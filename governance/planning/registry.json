@@ -330,7 +330,7 @@
       "path": "governance/planning/2026-12-02-work-process-evidence-v9.md",
       "status": "reference",
       "executable": false,
-      "reason": "Observed-incident and same-task replay evidence behind the local-checks bullet added to packages/design-system/ds-canonical/rules/work-process.md v9 (list the CI-mapped checks with scripts/ci-steps-for-changes.mjs instead of by judgment): in 0.1.0-beta.158 the PR CI went red five times in one day on steps the implementers had not run locally (GitHub Actions API readback), and replaying the same change ranges through the tool listed the red step 6 of 6 times; provenance only, the rule itself lives in that file."
+      "reason": "Observed-incident and same-task replay evidence behind the local-checks bullet added to packages/design-system/ds-canonical/rules/work-process.md v9 (list the CI-mapped checks with scripts/gates/static/ci-steps-for-changes.mjs instead of by judgment): in 0.1.0-beta.158 the PR CI went red five times in one day on steps the implementers had not run locally (GitHub Actions API readback), and replaying the same change ranges through the tool listed the red step 6 of 6 times; provenance only, the rule itself lives in that file."
     },
     {
       "path": "governance/planning/2026-12-07-work-process-evidence-v10.md",
@@ -342,7 +342,7 @@
       "path": "governance/planning/2026-12-01-datatable-row-height.md",
       "status": "reference",
       "executable": false,
-      "reason": "Provenance and acceptance definition for DataTable row height, wrapping and vertical alignment (BL-159 step one, BL-168 step two): the verbatim consensus quotes, the acceptance framework with control groups, how step one landed, the measurable definition of every step-two part, and how to use scripts/data-table-baseline-invariant.mjs (the pixel baseline gate, formerly data-table-baseline-compare.mjs); written by the step-one verifier so step two does not drift. Not a backlog (open work lives only in governance/backlog/items.json) and not a rule (the shipped behavior lives in packages/design-system/src/components/DataTable/data-table.spec.md)."
+      "reason": "Provenance and acceptance definition for DataTable row height, wrapping and vertical alignment (BL-159 step one, BL-168 step two): the verbatim consensus quotes, the acceptance framework with control groups, how step one landed, the measurable definition of every step-two part, and how to use scripts/tools/data-table-baseline-invariant.mjs (the pixel baseline gate, formerly data-table-baseline-compare.mjs); written by the step-one verifier so step two does not drift. Not a backlog (open work lives only in governance/backlog/items.json) and not a rule (the shipped behavior lives in packages/design-system/src/components/DataTable/data-table.spec.md)."
     },
     {
       "path": "governance/planning/2026-12-02-mini-calendar-research.md",
@@ -372,19 +372,19 @@
       "path": "governance/planning/2026-12-06-lockfile-maintenance-evidence.md",
       "status": "reference",
       "executable": false,
-      "reason": "Evidence home for backlog BL-233 (0.1.0-beta.161): the first DS lockfile maintenance (npm update without --package-lock-only, held measurement tools and renderer, esbuild 0.28.2 attestation failure), and the two-sided control of the weekly read-only scripts/check-lockfile-lag.mjs."
+      "reason": "Evidence home for backlog BL-233 (0.1.0-beta.161): the first DS lockfile maintenance (npm update without --package-lock-only, held measurement tools and renderer, esbuild 0.28.2 attestation failure), and the two-sided control of the weekly read-only scripts/gates/static/check-lockfile-lag.mjs."
     },
     {
       "path": "governance/planning/2026-12-07-work-process-evidence-v11.md",
       "status": "reference",
       "executable": false,
-      "reason": "Measured-cost evidence behind the merge-point sentence changed in packages/design-system/ds-canonical/rules/work-process.md v11 (the per-merge-point measurement now has a writer, scripts/agent-token-readback.mjs, a home, governance/merge-points/ledger.json, and a reader, release:status defense health that checks that every merge commit on the branch falls inside the coverage of one entry, one entry per merge point = one merge, push and CI readback): re-reading the local transcripts of the 0.1.0-beta.161 session up to 2026-12-07T02:42:22Z with the corrected attribution rules showed 51 subagents in 23 package groups; 4 of the 12 groups with numeric budgets exceeded them and none of it had been read back. Reference only; the rule lives in work-process.md."
+      "reason": "Measured-cost evidence behind the merge-point sentence changed in packages/design-system/ds-canonical/rules/work-process.md v11 (the per-merge-point measurement now has a writer, scripts/tools/agent-token-readback.mjs, a home, governance/merge-points/ledger.json, and a reader, release:status defense health that checks that every merge commit on the branch falls inside the coverage of one entry, one entry per merge point = one merge, push and CI readback): re-reading the local transcripts of the 0.1.0-beta.161 session up to 2026-12-07T02:42:22Z with the corrected attribution rules showed 51 subagents in 23 package groups; 4 of the 12 groups with numeric budgets exceeded them and none of it had been read back. Reference only; the rule lives in work-process.md."
     },
     {
       "path": "governance/planning/2026-12-07-threshold-source-measurements.md",
       "status": "reference",
       "executable": false,
-      "reason": "Evidence home for backlog BL-279 remainder (2) (0.1.0-beta.161 trig2c): re-runnable curl measurement of the demo image hosts (picsum maximum edge 5000, pravatar size cap 1000 and ?img= range 1..70) that the @value-source declarations of scripts/lib/launch-browser.mjs and scripts/demo-people-roster-invariant.mjs point to."
+      "reason": "Evidence home for backlog BL-279 remainder (2) (0.1.0-beta.161 trig2c): re-runnable curl measurement of the demo image hosts (picsum maximum edge 5000, pravatar size cap 1000 and ?img= range 1..70) that the @value-source declarations of scripts/lib/launch-browser.mjs and scripts/gates/static/demo-people-roster-invariant.mjs point to."
     },
     {
       "path": "governance/planning/2026-12-07-trig2b-trigger-measurements.md",
@@ -414,19 +414,25 @@
       "path": "governance/planning/2026-12-08-work-process-evidence-v13.md",
       "status": "reference",
       "executable": false,
-      "reason": "Incident and replay evidence behind packages/design-system/ds-canonical/rules/work-process.md v13 (item 7 gains the merge-point tool scripts/merge-point.mjs as a second exception; the merge-point section says shared files are delivered only as drafts shaped by scripts/schemas/shared-drafts.schema.json and checked/applied with that tool): the 0.1.0-beta.161 and 0.1.0-beta.162 merge points hit five shapes (askUser false, ledger backlog naming unfinished items, ledger rewritten with JSON.stringify, goal-coverage placeholder not renumbered, generated-file conflicts) and a whole-file take of a non-generated file; replaying the 0.1.0-beta.162 drafts against the pre-merge state stops all of them before any write. Reference only (BL-321); the rule lives in work-process.md."
+      "reason": "Incident and replay evidence behind packages/design-system/ds-canonical/rules/work-process.md v13 (item 7 gains the merge-point tool scripts/gates/static/merge-point.mjs as a second exception; the merge-point section says shared files are delivered only as drafts shaped by scripts/schemas/shared-drafts.schema.json and checked/applied with that tool): the 0.1.0-beta.161 and 0.1.0-beta.162 merge points hit five shapes (askUser false, ledger backlog naming unfinished items, ledger rewritten with JSON.stringify, goal-coverage placeholder not renumbered, generated-file conflicts) and a whole-file take of a non-generated file; replaying the 0.1.0-beta.162 drafts against the pre-merge state stops all of them before any write. Reference only (BL-321); the rule lives in work-process.md."
     },
     {
       "path": "governance/planning/2026-12-09-work-process-evidence-v14.md",
       "status": "reference",
       "executable": false,
-      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v14 (the merge-point sentence no longer says every PR push runs the full CI suite: draft PRs select browser jobs by change through scripts/ci-steps-for-changes.mjs, and release:auto requires one full-suite green run on the exact PR head before merge): read-only GitHub API check-runs, jobs and compare reads (no logs) for the last 24 pushes of the 0.1.0-beta.161 and 0.1.0-beta.162 PRs, replayed through the same selection, with per-push changed-file types, selected versus skipped browser jobs and saved machine minutes. Reference only (BL-340); the rule lives in work-process.md."
+      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v14 (the merge-point sentence no longer says every PR push runs the full CI suite: draft PRs select browser jobs by change through scripts/gates/static/ci-steps-for-changes.mjs, and release:auto requires one full-suite green run on the exact PR head before merge): read-only GitHub API check-runs, jobs and compare reads (no logs) for the last 24 pushes of the 0.1.0-beta.161 and 0.1.0-beta.162 PRs, replayed through the same selection, with per-push changed-file types, selected versus skipped browser jobs and saved machine minutes. Reference only (BL-340); the rule lives in work-process.md."
     },
     {
       "path": "governance/planning/2026-12-11-work-process-evidence-v15.md",
       "status": "reference",
       "executable": false,
       "reason": "Same-version comparison behind packages/design-system/ds-canonical/rules/work-process.md v15 (the per-version goal coverage review additionally compares, block by block, the components column of governance/backlog/goal-coverage.json with the planning sentences and lists dropped or means-less components, largest first): the first 0.1.0-beta.162 review compared the table with itself (gaps 17 to 16) and missed the total number of checks, while a read-only recheck against the planning sentences found 11 dropped components, 8 unlisted mechanisms and 1 wrong line; replaying the new verbatim-coverage judgement on the old table lists 4 uncovered goal segments. Reference only (BL-421); the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-12-scripts-placement-opening-bytes.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Byte measurement behind the A6 opening-load cap in scripts/gates/static/check-agents-bootstrap.mjs after BL-315 moved scripts into charter subfolders: the four always-loaded files grew from 82,594 to 82,784 bytes (+190) only because full script paths in them became longer; no rule sentence changed. Reference only (BL-315); the cap lives in check-agents-bootstrap.mjs."
     }
   ]
 }

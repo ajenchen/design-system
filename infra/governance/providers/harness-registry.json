@@ -28,7 +28,7 @@
     "schemaPath": "infra/governance/schemas/harness-authority-contracts.schema.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-authority-contracts",
-    "sha256": "a8d2aa2450aed8f2b39933a950ec63dd62a4ad76581e796fe18bf4a87bc6dad3",
+    "sha256": "aba810db174649d47c580a77fe5f0193b6ba8be03715845cceb68fd706e9c9de",
     "schemaSha256": "bba73861c87bc3047b70376e891a9464d525e9648fadd6e7d8fb406b57d10dce",
     "projectionPolicy": "registry-authority-and-claim-fields-are-exact-derived-projections"
   },
@@ -37,7 +37,7 @@
     "path": "infra/governance/providers/harness-source-inventory.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-source-inventory",
-    "sha256": "18b16e1c010f07d7ae8841076fae67f45d7dbe66cbd799db06b4eed19b79448b",
+    "sha256": "bc7fe309584173d9e72de50810a195d8eaf8822d605a0bbc7ecb84b9eeb15bc0",
     "closurePolicy": "every-discovered-source-exactly-one-execution-or-reviewed-exclusion"
   },
   "runner": {
@@ -111,7 +111,7 @@
       {
         "command": [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "browser-1"
         ],
@@ -120,7 +120,7 @@
       {
         "command": [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "browser-2"
         ],
@@ -129,7 +129,7 @@
       {
         "command": [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "browser-3"
         ],
@@ -138,7 +138,7 @@
       {
         "command": [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "browser-4"
         ],
@@ -147,7 +147,7 @@
       {
         "command": [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "browser-5"
         ],
@@ -156,7 +156,7 @@
       {
         "command": [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "browser-6"
         ],
@@ -165,7 +165,7 @@
       {
         "command": [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "core"
         ],
@@ -196,24 +196,24 @@
         ],
         [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "core"
         ]
       ],
       "testPaths": [
-        "scripts/test-setup-governance.mjs",
-        "scripts/test-propose-provider-cli-package-content.mjs",
-        "scripts/test-setup-provider-cli-toolchain.mjs",
-        "scripts/test-setup-workspace.mjs",
-        "scripts/test-verified-exact-npm-runtime.mjs",
-        "scripts/test-product-template-scaffold-lock.mjs"
+        "scripts/tests/test-setup-governance.mjs",
+        "scripts/tests/tools/test-propose-provider-cli-package-content.mjs",
+        "scripts/tests/test-setup-provider-cli-toolchain.mjs",
+        "scripts/tests/test-setup-workspace.mjs",
+        "scripts/tests/lib/test-verified-exact-npm-runtime.mjs",
+        "scripts/tests/test-product-template-scaffold-lock.mjs"
       ],
       "authorityPaths": [
         "package.json",
         "infra/governance/README.md",
         "scripts/setup-governance.mjs",
-        "scripts/propose-provider-cli-package-content.mjs",
+        "scripts/tools/propose-provider-cli-package-content.mjs",
         "scripts/test-fixtures/provider-cli-proposal-verifier-child.mjs",
         "scripts/setup-provider-cli-toolchain.mjs",
         "scripts/setup-workspace.mjs",
@@ -256,20 +256,20 @@
         ],
         [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "core"
         ]
       ],
       "testPaths": [
-        "scripts/test-sync-all-transaction.mjs",
-        "scripts/test-verify-upgrade-evidence.mjs",
-        "scripts/test-design-system-codemod.mjs",
+        "scripts/tests/test-sync-all-transaction.mjs",
+        "scripts/tests/test-verify-upgrade-evidence.mjs",
+        "scripts/tests/test-design-system-codemod.mjs",
         "infra/governance/test/consumerctl.test.mjs"
       ],
       "authorityPaths": [
-        "scripts/build-fork-governance.mjs",
-        "scripts/build-published-template-mirror.mjs",
+        "scripts/generators/build-fork-governance.mjs",
+        "scripts/tools/build-published-template-mirror.mjs",
         "scripts/lib/runtime-dependency-closure.mjs",
         "scripts/lib/consumer-control-plane-policy.mjs",
         "scripts/setup-provider-cli-toolchain.mjs",
@@ -337,7 +337,7 @@
         ]
       ],
       "testPaths": [
-        "scripts/test-sync-all-transaction.mjs",
+        "scripts/tests/test-sync-all-transaction.mjs",
         "infra/governance/test/reconcile-github.test.mjs"
       ],
       "authorityPaths": [
@@ -367,12 +367,12 @@
         ]
       ],
       "testPaths": [
-        "scripts/test-sync-all-transaction.mjs",
-        "scripts/test-run-gate-meta-tests-isolation.mjs"
+        "scripts/tests/test-sync-all-transaction.mjs",
+        "scripts/tests/test-run-gate-meta-tests-isolation.mjs"
       ],
       "authorityPaths": [
         "scripts/sync-all.mjs",
-        "scripts/run-gate-meta-tests.mjs",
+        "scripts/tools/run-gate-meta-tests.mjs",
         "scripts/lib/disposable-repository-snapshot.mjs"
       ],
       "executionClass": "fixture-integration",
@@ -406,8 +406,8 @@
         ]
       ],
       "testPaths": [
-        "scripts/test-provider-lifecycle.mjs",
-        "scripts/test-future-provider-fork-surface.mjs",
+        "scripts/tests/lib/test-provider-lifecycle.mjs",
+        "scripts/tests/test-future-provider-fork-surface.mjs",
         "packages/governance/test/provider-parity.test.mjs"
       ],
       "authorityPaths": [
@@ -432,7 +432,7 @@
       "commands": [
         [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "core"
         ],
@@ -444,9 +444,9 @@
         ]
       ],
       "testPaths": [
-        "scripts/test-setup-governance.mjs",
-        "scripts/test-setup-provider-cli-toolchain.mjs",
-        "scripts/test-setup-workspace.mjs",
+        "scripts/tests/test-setup-governance.mjs",
+        "scripts/tests/test-setup-provider-cli-toolchain.mjs",
+        "scripts/tests/test-setup-workspace.mjs",
         "infra/governance/test/authority-setup.test.mjs",
         "infra/governance/test/provider-surface.test.mjs"
       ],
@@ -469,8 +469,8 @@
         "infra/governance/providers/harness-source-inventory.json",
         "infra/governance/bin/run-harnesses.mjs",
         "infra/governance/lib/playwright-runtime.mjs",
-        "scripts/ensure-playwright-browsers.mjs",
-        "scripts/setup-authority-governance.mjs",
+        "scripts/gates/static/ensure-playwright-browsers.mjs",
+        "scripts/gates/static/setup-authority-governance.mjs",
         "scripts/setup-provider-cli-toolchain.mjs",
         "scripts/setup-workspace.mjs",
         "infra/governance/providers/provider-cli-toolchain.json",
@@ -514,22 +514,22 @@
         ],
         [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "core"
         ]
       ],
       "testPaths": [
-        "scripts/test-fork-governance.mjs",
-        "scripts/test-fork-story-invariants-override.mjs",
-        "scripts/test-consumer-governance.mjs",
-        "scripts/test-consumer-source-harness.mjs",
-        "scripts/test-product-template-scaffold-lock.mjs"
+        "scripts/tests/test-fork-governance.mjs",
+        "scripts/tests/test-fork-story-invariants-override.mjs",
+        "scripts/tests/test-consumer-governance.mjs",
+        "scripts/tests/test-consumer-source-harness.mjs",
+        "scripts/tests/test-product-template-scaffold-lock.mjs"
       ],
       "authorityPaths": [
-        "scripts/fork-governance-classification.json",
+        "scripts/data/fork-governance-classification.json",
         "scripts/fork-hook-overrides/check_story_invariants.sh",
-        "scripts/build-fork-governance.mjs",
+        "scripts/generators/build-fork-governance.mjs",
         "scripts/lib/provider-projection-contract.mjs",
         "scripts/product-template-scaffold-lock.mjs",
         "packages/governance/canonical/providers.json",
@@ -566,18 +566,18 @@
         ],
         [
           "node",
-          "scripts/test-codex-run-guarded.mjs"
+          "scripts/tests/tools/test-codex-run-guarded.mjs"
         ]
       ],
       "testPaths": [
         "infra/governance/test/provider-surface.test.mjs",
-        "scripts/test-deep-audit-evidence-schema-parity.mjs",
-        "scripts/test-provider-review-binding.mjs",
-        "scripts/test-review-capability-selection.mjs",
-        "scripts/test-codex-run-guarded.mjs"
+        "scripts/tests/test-deep-audit-evidence-schema-parity.mjs",
+        "scripts/tests/test-provider-review-binding.mjs",
+        "scripts/tests/test-review-capability-selection.mjs",
+        "scripts/tests/tools/test-codex-run-guarded.mjs"
       ],
       "authorityPaths": [
-        "scripts/provider-skill-semantics.json",
+        "scripts/data/provider-skill-semantics.json",
         "packages/governance/canonical/providers.json",
         "packages/governance/src/provider-review-binding.mjs",
         "infra/governance/providers/compatibility-matrix.json",
@@ -624,28 +624,28 @@
       "commands": [
         [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "core"
         ]
       ],
       "testPaths": [
-        "scripts/test-verify-mirror-evidence.mjs",
-        "scripts/test-verify-mirror-release.mjs",
-        "scripts/test-mirror-run-artifact-identity.mjs",
-        "scripts/test-product-template-scaffold-lock.mjs"
+        "scripts/tests/tools/test-verify-mirror-evidence.mjs",
+        "scripts/tests/tools/test-verify-mirror-release.mjs",
+        "scripts/tests/tools/test-mirror-run-artifact-identity.mjs",
+        "scripts/tests/test-product-template-scaffold-lock.mjs"
       ],
       "authorityPaths": [
         ".github/workflows/mirror-to-published-template.yml",
-        "scripts/build-published-template-mirror.mjs",
-        "scripts/generate-product-template-package-lock.mjs",
+        "scripts/tools/build-published-template-mirror.mjs",
+        "scripts/tools/generate-product-template-package-lock.mjs",
         "scripts/lib/github-actions-artifact-identity.mjs",
-        "scripts/mirror-run-artifact-identity.mjs",
-        "scripts/published-template-mirror-policy.json",
+        "scripts/tools/mirror-run-artifact-identity.mjs",
+        "scripts/data/published-template-mirror-policy.json",
         "scripts/product-template-scaffold-lock.mjs",
-        "scripts/release-finalizer-mirror-handoff.mjs",
-        "scripts/verify-mirror-evidence.mjs",
-        "scripts/verify-mirror-release.mjs",
+        "scripts/tools/release-finalizer-mirror-handoff.mjs",
+        "scripts/tools/verify-mirror-evidence.mjs",
+        "scripts/tools/verify-mirror-release.mjs",
         "scripts/verify-upgrade-provenance.mjs"
       ],
       "executionClass": "fixture-integration",
@@ -677,32 +677,32 @@
         ],
         [
           "node",
-          "scripts/test-check-src-republish.mjs"
+          "scripts/tests/tools/test-check-src-republish.mjs"
         ],
         [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "core"
         ]
       ],
       "testPaths": [
-        "scripts/test-release-bom.mjs",
-        "scripts/test-release-finalizer-mirror-handoff.mjs",
-        "scripts/test-install-candidate-dependencies.mjs",
-        "scripts/test-workflow-security.mjs",
+        "scripts/tests/test-release-bom.mjs",
+        "scripts/tests/tools/test-release-finalizer-mirror-handoff.mjs",
+        "scripts/tests/gates/static/test-install-candidate-dependencies.mjs",
+        "scripts/tests/test-workflow-security.mjs",
         "infra/governance/test/signed-release-tag.test.mjs",
-        "scripts/test-check-src-republish.mjs"
+        "scripts/tests/tools/test-check-src-republish.mjs"
       ],
       "authorityPaths": [
         ".github/workflows/release.yml",
         "scripts/lib/github-actions-artifact-identity.mjs",
         "scripts/release-bom-contract.mjs",
-        "scripts/release-sbom.mjs",
-        "scripts/release-finalizer-mirror-handoff.mjs",
-        "scripts/release-stage-run-identity.mjs",
+        "scripts/tools/release-sbom.mjs",
+        "scripts/tools/release-finalizer-mirror-handoff.mjs",
+        "scripts/tools/release-stage-run-identity.mjs",
         "scripts/verify-upgrade-provenance.mjs",
-        "scripts/install-candidate-dependencies.mjs"
+        "scripts/gates/static/install-candidate-dependencies.mjs"
       ],
       "executionClass": "fixture-integration",
       "certificationClaim": "external-readback-required",
@@ -731,7 +731,7 @@
         "infra/governance/test/reconcile-github.test.mjs"
       ],
       "authorityPaths": [
-        "scripts/build-fork-governance.mjs",
+        "scripts/generators/build-fork-governance.mjs",
         "scripts/lib/runtime-dependency-closure.mjs",
         "scripts/lib/consumer-control-plane-policy.mjs",
         "infra/governance/consumer-upgrade-protocol.json",
@@ -792,20 +792,20 @@
         ],
         [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "core"
         ]
       ],
       "testPaths": [
-        "scripts/test-governance-runtime-evidence.mjs",
-        "scripts/test-deep-audit-evidence-schema-parity.mjs",
-        "scripts/test-visual-baseline-review.mjs",
+        "scripts/tests/lib/test-governance-runtime-evidence.mjs",
+        "scripts/tests/test-deep-audit-evidence-schema-parity.mjs",
+        "scripts/tests/test-visual-baseline-review.mjs",
         "infra/governance/test/external-surface-evidence.test.mjs",
         "infra/governance/test/model-validation.test.mjs",
         "infra/governance/test/provider-runtime-conformance.test.mjs",
         "infra/governance/test/reconcile-github.test.mjs",
-        "scripts/test-authority-decision-evidence.mjs"
+        "scripts/tests/test-authority-decision-evidence.mjs"
       ],
       "authorityPaths": [
         "scripts/lib/deep-audit-evidence-contract.mjs",
@@ -838,14 +838,14 @@
         "packages/design-system/tools/visual-baseline/index.mjs",
         "packages/design-system/tools/visual-baseline/cli.mjs",
         "packages/design-system/tools/shared/safe-filesystem.mjs",
-        "scripts/build-fork-governance.mjs",
+        "scripts/generators/build-fork-governance.mjs",
         "scripts/lib/runtime-dependency-closure.mjs",
         "AGENTS.md",
         "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
         "packages/governance/src/authority-decision-evidence.mjs",
         "packages/governance/canonical/providers.json",
         "scripts/run-provider-hook.mjs",
-        "scripts/gen-codex-adapter.mjs"
+        "scripts/tools/gen-codex-adapter.mjs"
       ],
       "executionClass": "fixture-integration",
       "certificationClaim": "external-readback-required",
@@ -869,7 +869,7 @@
       "commands": [
         [
           "node",
-          "scripts/audit-gate-meta-test-coverage.mjs",
+          "scripts/gates/static/audit-gate-meta-test-coverage.mjs",
           "--check"
         ],
         [
@@ -886,56 +886,56 @@
         ],
         [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "core"
         ],
         [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "browser-1"
         ],
         [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "browser-2"
         ],
         [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "browser-3"
         ],
         [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "browser-4"
         ],
         [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "browser-5"
         ],
         [
           "node",
-          "scripts/run-gate-meta-tests.mjs",
+          "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "browser-6"
         ]
       ],
       "testPaths": [
-        "scripts/test-run-gate-meta-tests-isolation.mjs",
-        "scripts/test-gate-meta-test-exclusion-inventory.mjs"
+        "scripts/tests/test-run-gate-meta-tests-isolation.mjs",
+        "scripts/tests/test-gate-meta-test-exclusion-inventory.mjs"
       ],
       "authorityPaths": [
-        "scripts/audit-gate-meta-test-coverage.mjs",
-        "scripts/audit-gate-meta-test-coverage.baseline.json",
-        "scripts/run-gate-meta-tests.mjs",
-        "scripts/gate-meta-test-exclusions.json",
+        "scripts/gates/static/audit-gate-meta-test-coverage.mjs",
+        "scripts/data/audit-gate-meta-test-coverage.baseline.json",
+        "scripts/tools/run-gate-meta-tests.mjs",
+        "scripts/data/gate-meta-test-exclusions.json",
         "packages/design-system/ds-canonical/hooks/tests/run-all.sh"
       ],
       "executionClass": "fixture-integration",
@@ -957,15 +957,15 @@
     "coverageKind": "discovered-paired-mutation-zero-debt-ratchet",
     "inventoryCommand": [
       "node",
-      "scripts/audit-gate-meta-test-coverage.mjs",
+      "scripts/gates/static/audit-gate-meta-test-coverage.mjs",
       "--check"
     ],
     "isolatedRunnerCommand": [
       "node",
-      "scripts/run-gate-meta-tests.mjs"
+      "scripts/tools/run-gate-meta-tests.mjs"
     ],
-    "isolationTestPath": "scripts/test-run-gate-meta-tests-isolation.mjs",
-    "baselinePath": "scripts/audit-gate-meta-test-coverage.baseline.json",
+    "isolationTestPath": "scripts/tests/test-run-gate-meta-tests-isolation.mjs",
+    "baselinePath": "scripts/data/audit-gate-meta-test-coverage.baseline.json",
     "requiredOutcome": "all-discovered-checker-gates-covered-zero-debt",
     "statement": "Every discovered checker gate has one canonical paired mutation execution owner; live browser, registry, model, CI and managed-host owners remain required for external certification."
   }

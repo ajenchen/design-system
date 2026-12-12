@@ -65,7 +65,7 @@ export function fieldDefaultChromeCompounds(host: FieldChromeHost) {
     {
       mode: 'edit' as const,
       variant: 'default' as const,
-      // 框寬一律讀 --field-border-width(tokens/uiSize/uiSize.css;欄位家族不寫裸 `border`,閘 scripts/reading-context-invariant.mjs 靜態段)。framed-control = 看得見框的控件的記號、沒有樣式(BL-082 C2 / C3):edit / readonly / disabled 三態都帶,view 與 naked 不帶;貼內容的小容器那一邊直接碰到它時容器自己給 loose(規則與誰帶記號只住 tokens/layoutSpace/layoutSpace.spec.md「元件角色」的「看得見框的控件的記號」;選擇器在 layoutSpace.css top- / bottom-framed-control)
+      // 框寬一律讀 --field-border-width(tokens/uiSize/uiSize.css;欄位家族不寫裸 `border`,閘 scripts/gates/browser/reading-context-invariant.mjs 靜態段)。framed-control = 看得見框的控件的記號、沒有樣式(BL-082 C2 / C3):edit / readonly / disabled 三態都帶,view 與 naked 不帶;貼內容的小容器那一邊直接碰到它時容器自己給 loose(規則與誰帶記號只住 tokens/layoutSpace/layoutSpace.spec.md「元件角色」的「看得見框的控件的記號」;選擇器在 layoutSpace.css top- / bottom-framed-control)
       className: ['framed-control', 'bg-surface border-[length:var(--field-border-width)] border-border', 'hover:border-border-hover'],
     },
     // 開啟中(`data-field-open`,欄位外框自己掛的記號)= 維持**聚焦**的框:欄位 + 它自己打開的浮層 = 同一個欄位(field.spec.md「Field state machine」表)。
@@ -236,7 +236,7 @@ export const fieldWrapperStyles = cva(
           'bg-transparent !rounded-none !h-full',
           // 左右內距 = 格子內距 − 框寬(2026-11-25):框畫在格子邊上,字落在格子左右緣往內 --table-cell-px = 表頭字 = 靜止時的字
           // (靜止時 TD 給 --table-cell-px、下面 view×naked 左右不畫框)。修前寫 --table-cell-px,字在 13、表頭在 12,日期 / 選單欄靜止 12、
-          // 一進編輯跳到 13。規則住 field-controls.spec.md「軸二 variant」;閘 scripts/reading-context-invariant.mjs G7
+          // 一進編輯跳到 13。規則住 field-controls.spec.md「軸二 variant」;閘 scripts/gates/browser/reading-context-invariant.mjs G7
           // 下內距讀 --table-cell-pb(平常 = --table-cell-py;表格跟內容長、有下分隔線的列少 1px,data-table.css 同名段,2026-12-04 BL-168 (1))
           '!px-[calc(var(--table-cell-px)_-_var(--field-border-width))] !pt-[var(--table-cell-py)] !pb-[var(--table-cell-pb)]',
           // 框寬在這裡;框色(靜止 / 滑過)不在這條 —— 灰框只屬於沒有錯誤的那條(下一條)。2026-11-17 A55:灰框原本寫在這裡,
@@ -445,7 +445,7 @@ export function pressFieldClear(
  *   - Y:只有 wrap 模式套(單行由 wrapper `items-center` 置中,結果與 Y 相同);第一行 tag 的 y 因此
  *     恆等於單行時的 y,切換 wrap 不位移(舊 `py-1` 寫死 4px 會差 1px)。
  * Tag 高度消費同一個 token `--tag-height-*`(components/Tag/tag.css),沒有第二份字面值。
- * 消費者:Combobox(三條路徑)、Select tag 模式。閘:`scripts/tag-field-vertical-inset.mjs`。
+ * 消費者:Combobox(三條路徑)、Select tag 模式。閘:`scripts/gates/browser/tag-field-vertical-inset.mjs`。
  */
 // 2026-11-25:式子裡的「2px 邊框」改讀 2 × --field-border-width(值不變;框寬只有一個住處 tokens/uiSize/uiSize.css)
 export const fieldTagInsetX: Record<'sm' | 'md' | 'lg', string> = {
@@ -601,7 +601,7 @@ export const EMPTY_DISPLAY = '-'
  * Field family view path bare-span helper — `sm/md → text-body` / `lg → text-body-lg`,
  * 跨 9 元件 view 視覺尺寸統一(user 抓 LinkInput 字體跟其他 Field 不一致 = SSOT 違反)。
  * Consumer:LinkInput / Select / Combobox / DatePicker / TimePicker / PeoplePicker non-D-path bare-span 套此 class
- *(PeoplePicker 2026-11-17 補上,A100;六個元件 × showDisplayEndIcon 兩值的像素閘 scripts/field-view-font-size-invariant.mjs)。
+ *(PeoplePicker 2026-11-17 補上,A100;六個元件 × showDisplayEndIcon 兩值的像素閘 scripts/gates/browser/field-view-font-size-invariant.mjs)。
  */
 export const fieldDisplayTextClass = (size: 'sm' | 'md' | 'lg'): string =>
   size === 'lg' ? 'text-body-lg' : 'text-body'
@@ -619,7 +619,7 @@ export const fieldDisplayTextClass = (size: 'sm' | 'md' | 'lg'): string =>
  *     uiSize.css --field-control-py-* 的 −1px、本檔 tagPadding 的 −2px。2026-11-25 前沒扣 → 靜止 30 / 編輯 28(sm)。
  *   - 單行:`items-center`(垂直置中於 field 高度,= edit 單行)
  *   - 多行:`items-start` + `py-[var(--field-control-py-N)]`(頂對齊 + 上下內距,**= Textarea edit 同一 token**,textarea.tsx;
- *     read↔edit 零跳)。⚠️ 與 Textarea 同值 = SSOT 契約,`scripts/inline-edit-view-geometry-invariant.mjs`
+ *     read↔edit 零跳)。⚠️ 與 Textarea 同值 = SSOT 契約,`scripts/gates/static/inline-edit-view-geometry-invariant.mjs`
  *     機械鎖(Textarea py 一改即紅;min-h 的 −2px 同一支鎖)。
  *
  * 值-格式化路徑(Select→Tag / Date / avatar)同樣用此 helper **包住** `<Control mode="view">`(inline-edit.tsx
@@ -632,7 +632,7 @@ export const fieldViewGeometry = (size: 'sm' | 'md' | 'lg', multiline?: boolean)
     size === 'md' && 'min-h-[calc(var(--field-height-md)_-_2_*_var(--field-border-width))]',
     size === 'lg' && 'min-h-[calc(var(--field-height-lg)_-_2_*_var(--field-border-width))]',
     // 多行 view py 必等於 Textarea edit py(同一 --field-control-py-* token),否則
-    // InlineEdit 多行 read↔edit 垂直跳位;scripts/inline-edit-view-geometry-invariant.mjs 機械鎖。
+    // InlineEdit 多行 read↔edit 垂直跳位;scripts/gates/static/inline-edit-view-geometry-invariant.mjs 機械鎖。
     multiline && 'items-start',
     multiline && size === 'sm' && 'py-[var(--field-control-py-sm)]',
     multiline && size === 'md' && 'py-[var(--field-control-py-md)]',

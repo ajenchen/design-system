@@ -30,7 +30,7 @@ governance_provider_string_field instructionEntry >/dev/null 2>&1 || {
   exit 70
 }
 
-# 待辦唯一住處(2026-11-28;規則 governance/backlog/README.md,提交後由 scripts/backlog.mjs 守):
+# 待辦唯一住處(2026-11-28;規則 governance/backlog/README.md,提交後由 scripts/generators/backlog.mjs 守):
 # 在正本以外(含 tmp/** 交接資料夾)新建檔名像待辦清單的文件 → 擋。只在有正本的 repo 生效,
 # consumer repo 沒有 governance/backlog/items.json 就不擋。
 if [ -f "$PROJECT_DIR/governance/backlog/items.json" ]; then
@@ -46,6 +46,24 @@ if [ -f "$PROJECT_DIR/governance/backlog/items.json" ]; then
       ;;
   esac
 fi
+
+# scripts/ 子資料夾分類(BL-315 ②,0.1.0-beta.162):新檔直接放 scripts/ 第一層(出貨給消費端或 provider hook 入口、已登記的除外)、或放錯子資料夾(閘 / 測試 / 工具 / 產生器 / 資料)→ 擋並指名該放哪。
+# 判定只住 scripts/lib/script-placement.mjs(CI 閘 script-placement-invariant.mjs 用同一支,寫入當下只多一條「還沒接線的閘先放行」);
+# 沒有那支 lib 的 repo(消費端)不擋。lib 叫不起來 = 儀器失效,照本檔其他段 fail closed(exit 70)。
+case "$REL" in
+  scripts/*)
+    PLACEMENT_LIB="$PROJECT_DIR/scripts/lib/script-placement.mjs"
+    if [ -f "$PLACEMENT_LIB" ]; then
+      echo "$INPUT" | jq -r '.tool_input.content // ""' 2>/dev/null | node "$PLACEMENT_LIB" --new-file="$REL"
+      PLACEMENT_RC=$?
+      [ "$PLACEMENT_RC" = 2 ] && exit 2
+      if [ "$PLACEMENT_RC" != 0 ]; then
+        printf 'GOVERNANCE_INTEGRITY:SCRIPT_PLACEMENT_UNAVAILABLE:%s\n' "$PLACEMENT_RC" >&2
+        exit 70
+      fi
+    fi
+    ;;
+esac
 
 # Classification homes come from the canonical/provider registry. Adding a concrete future
 # provider therefore requires only registry data + generated surfaces,not a new shell branch.

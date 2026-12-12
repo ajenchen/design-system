@@ -4,7 +4,7 @@
 # release-version surfaces, provider adapters, fork/template views, and governance/generated +
 # control-plane.lock. Its unstaged-source guard runs before every generator, so a partially staged
 # canonical package version can never be propagated from the working tree into the index.
-node scripts/governance-build-graph.mjs --precommit || exit 1
+node scripts/gates/static/governance-build-graph.mjs --precommit || exit 1
 
 # 2026-05-06 v14.3 L3 防線:DataTable invariants 必過(width/edit-stability/Field-fills-cell)
 # 只在 data-table.tsx / cell-registry.tsx / column-types.ts 改動時跑(避免每 commit 都跑慢)
@@ -17,7 +17,7 @@ if [ -n "$CHANGED_DATATABLE" ]; then
     if ! npm run test:datatable-invariants --silent; then
       echo ""
       echo "✗ DataTable invariants 失敗,改動破壞 spec.md L4 不變條件 — 阻 commit。"
-      echo "  詳見 data-table.spec.md「六之二、Column 寬度 API」+ scripts/data-table-invariants.mjs"
+      echo "  詳見 data-table.spec.md「六之二、Column 寬度 API」+ scripts/gates/browser/data-table-invariants.mjs"
       exit 1
     fi
   fi

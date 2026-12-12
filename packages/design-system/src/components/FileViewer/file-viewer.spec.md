@@ -369,7 +369,7 @@ Radix DialogPrimitive 自動處理:
 - 所有 iconOnly button 皆有 `aria-label`(中文,跟 DS 其他元件風格一致)
 - Filmstrip `role="group"` + `aria-label` + thumb `<button>` + `aria-current`(非 tablist;見「Filmstrip 規則」段理由)
 - InfoPanel 用 `<aside aria-label="檔案詳細資訊">` 語意標記
-- **關閉後焦點還給開啟者**:FileViewer 由受控 `open` 開、沒有 Radix 觸發點,Radix 沒有東西可還 —— 與 `DialogContent` / `SheetContent` 消費同一支預設 `../../lib/overlay-focus-return.ts` `useTriggerlessFocusReturn`(`../Dialog/dialog.spec.md`「Focus return」):`onOpenAutoFocus` 最先記下當下握著焦點的元素(縮圖 / 「預覽」鈕…);**開啟者住在會跟著關掉的選單裡**(附件列「⋯」選單的「預覽」)→ 改記那個選單的觸發鈕(`persistentOpenerOf`)。`onCloseAutoFocus` 先跑 consumer 的 handler、沒被擋就還,時機同 `../Dialog/dialog.spec.md`「Focus return」:關閉的那一刻、不等收起動畫(`useExitStartFocusReturn` modal 路徑,一併撤掉這次開啟加上的 `aria-hidden`;閘 N-esc-tab-modal 的 FileViewer 那格)(標準 modal:按遮罩收起也還;並存模式 `persistentElements` 為非 modal:按在常駐區收起不搶、仍在卸載時還;指標收起不畫鍵盤框)。閘 `scripts/escape-and-focus-contract-invariant.mjs` F-menu-fileviewer。
+- **關閉後焦點還給開啟者**:FileViewer 由受控 `open` 開、沒有 Radix 觸發點,Radix 沒有東西可還 —— 與 `DialogContent` / `SheetContent` 消費同一支預設 `../../lib/overlay-focus-return.ts` `useTriggerlessFocusReturn`(`../Dialog/dialog.spec.md`「Focus return」):`onOpenAutoFocus` 最先記下當下握著焦點的元素(縮圖 / 「預覽」鈕…);**開啟者住在會跟著關掉的選單裡**(附件列「⋯」選單的「預覽」)→ 改記那個選單的觸發鈕(`persistentOpenerOf`)。`onCloseAutoFocus` 先跑 consumer 的 handler、沒被擋就還,時機同 `../Dialog/dialog.spec.md`「Focus return」:關閉的那一刻、不等收起動畫(`useExitStartFocusReturn` modal 路徑,一併撤掉這次開啟加上的 `aria-hidden`;閘 N-esc-tab-modal 的 FileViewer 那格)(標準 modal:按遮罩收起也還;並存模式 `persistentElements` 為非 modal:按在常駐區收起不搶、仍在卸載時還;指標收起不畫鍵盤框)。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-menu-fileviewer。
 - `DialogContent` 固定 `tabIndex={-1}`；`onOpenAutoFocus` 先執行 consumer handler,若未被取消則阻止 Radix 把焦點送到第一個 toolbar control,並主動 `focus({ preventScroll: true })` fullscreen shell。開啟後焦點立即位於 viewer/FocusScope 內,不留在被 `aria-hidden` 的背景 trigger,也不因首個 icon button focus 而誤觸 tooltip。consumer 若有專屬初始焦點可在 handler 中 `preventDefault()` 後自行聚焦。
 
 ---
@@ -388,6 +388,6 @@ Radix DialogPrimitive 自動處理:
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `layoutSpace.spec.md`

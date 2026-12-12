@@ -105,7 +105,7 @@ NEW_CONTENT=$(jq -r '
 
 grep -q '[^[:space:]]' <<<"$NEW_CONTENT" || exit 0
 
-# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程):
+# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/gates/static/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程):
 # 下一行 = E.1(*.principles.stories.tsx)/ E.2(*.ts / *.tsx)/ E.3(*.spec.md)三段範圍的聯集,不改行為
 # @replay-path-suffixes: .ts .tsx .spec.md
 case "$FILE_PATH" in *.ts|*.tsx|*.spec.md) ;; *) exit 0 ;; esac
@@ -239,7 +239,7 @@ esac
 #   ③ 量具失效(TypeScript 不在、tsx 解析失敗)→ GOVERNANCE_INTEGRITY exit 70,不得讀成「一致」。
 # 收窄後會放行的真違規(knowledge-prune SKILL「Hook 判定收窄」(1)):不是以 prop 字面量寫出的預設 —— 錨例那種幾何預設
 #   (「width 預設 = trigger 寬」)、表格欄位裡的預設、沒有反引號的散文、由具名常數或運算式決定的預設,以及 tsx 不在同一個資料夾。
-#   錨例那一類現在由各元件的瀏覽器閘量(SelectMenu 寬度 = scripts/overlay-height-cap-invariant.mjs W 列),本段不接。
+#   錨例那一類現在由各元件的瀏覽器閘量(SelectMenu 寬度 = scripts/gates/browser/overlay-height-cap-invariant.mjs W 列),本段不接。
 # 違規對照格(同上 (2)):tests/test_check_canonical_propagation.sh E.3.4(spec 寫 `size` 預設 `md`、tsx 是 'sm' → 擋;收窄前是提醒)
 #   與 E.3.5(與程式一致 → 不出聲;收窄前會提醒)。收窄前後全樹重放(104 份 spec 整檔當成改到的行):0 筆不一致,19 句有對到 tsx 預設而且一致。
 case "$FILE_PATH" in

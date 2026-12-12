@@ -226,7 +226,7 @@
        「作者應避免自訂捲軸樣式,會破壞外部一致性」https://developer.mozilla.org/en-US/docs/Web/CSS/::-webkit-scrollbar
      - web.dev:暗色模式要拿到正確的原生捲軸,用 `color-scheme`,不是自訂捲軸樣式
        https://web.dev/articles/color-scheme
-   機械防線 = `scripts/color-scheme-invariant.mjs` 的 C3(禁止「軌道原生 + 交會方塊 token」的混合擁有)。
+   機械防線 = `scripts/gates/browser/color-scheme-invariant.mjs` 的 C3(禁止「軌道原生 + 交會方塊 token」的混合擁有)。
    `--scrollbar-track` / `--scrollbar-thumb` 仍供 Firefox 那條路徑(上面沒被 `@supports` 蓋掉)使用。 */
 
 /* ────────────────────────────────────────────────────────────
@@ -348,7 +348,7 @@
    (GridRootStyles.ts `selectedStyles` 是實色,https://github.com/mui/mui-x/blob/c83b3dd6996f6913947b1be3e5d47655153ced60/packages/x-data-grid/src/components/containers/GridRootStyles.ts#L142-L151);
    AG Grid 讓列滑過透進區間(https://github.com/ag-grid/ag-grid/blob/0fee5b7b1e839ae23fe860e404042448f3c1375d/packages/ag-grid-community/src/theming/core/css/_grid-layout.css#L375-L392)
    —— 本 DS 取前者,理由是上面三條既有規則,不是世界級共識。
-   閘:scripts/data-table-invariants.mjs I31(兩主題量像素,含「非區間格仍變色、且與沒有區間的列同色」的對照)。 */
+   閘:scripts/gates/browser/data-table-invariants.mjs I31(兩主題量像素,含「非區間格仍變色、且與沒有區間的列同色」的對照)。 */
 [role='row'][data-hovered]:has(> [data-range-cell]) {
   background-color: transparent;
 }
@@ -361,11 +361,11 @@
    連結 / 鉛筆 / 勾選框(data-table.spec.md「試算表模式」與鍵盤段);那個控件自己有 DS 焦點框,格游標框(interaction layer
    的 `[data-selected-cell-id]`,`focus-ring-inset`)再畫一圈就是同一次互動兩個藍框(同心兩圈)。
    依據:focus-canonical.md「一個項目只有一個指示器」、user 原話「一個藍色 focus ring 就已經夠顯眼了」(同檔「來源總帳」)、
-   scripts/focus-indicator-invariants.mjs F2「一次互動只能有一個指示器」(容器不得在裡面有自帶框的控件被聚焦時再畫)。
+   scripts/gates/browser/focus-indicator-invariants.mjs F2「一次互動只能有一個指示器」(容器不得在裡面有自帶框的控件被聚焦時再畫)。
    判準是 `:focus-visible` —— **瀏覽器真的替那個控件畫框的時候**:滑鼠點勾選框不畫控件框(`:focus-visible` 不成立),格游標框照留,
    仍然只有一個。格游標跟著鍵盤焦點走到控件所在的那一格(data-table.tsx 根節點 onFocus),所以藏起來的框與控件在同一格;
    焦點回到格導覽(F2 / Esc)時這條不再成立,格游標框立刻回來。用 CSS 的 :has() 讓它跟著瀏覽器的焦點狀態走,不另存一份狀態。
-   閘:scripts/data-table-link-cell-invariant.mjs L9。
+   閘:scripts/gates/browser/data-table-link-cell-invariant.mjs L9。
    `:not([data-pointer-focus])`(2026-11-05,3f G-16):Shift+點擊勾選框之後瀏覽器會讓它 :focus-visible 成立,但 DS 不替它畫框
    (`../../lib/pointer-focus-guard.ts`)—— 控件沒畫框,格游標框就要照留,判準跟著「控件真的畫了框」走。 */
 [data-data-table-outer]:has([role='gridcell'] :focus-visible:not([data-pointer-focus])) [data-selected-cell-id] {
@@ -506,7 +506,7 @@
    控件自己的 ::before 鋪滿整格(格是 relative);試算表模式**沒選中的格點空白處第一下只選格**
    —— 格帶 data-dt-select-first 時先收起延伸區(只剩控件本身),選中後再點一下才執行。
    只動 display,不跟 Tailwind 的 before:absolute / inset / content 搶同一個屬性。
-   閘:scripts/data-table-link-cell-invariant.mjs L10(網址格)、scripts/data-table-invariants.mjs I33 / I44(布林格)。 */
+   閘:scripts/gates/browser/data-table-link-cell-invariant.mjs L10(網址格)、scripts/gates/browser/data-table-invariants.mjs I33 / I44(布林格)。 */
 [data-dt-select-first] [data-link-stretch]::before,
 [data-dt-select-first] [data-bool-stretch]::before {
   display: none;

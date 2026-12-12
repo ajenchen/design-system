@@ -18,7 +18,7 @@ import {
   runtimeTargetDigest,
 } from '../lib/provider-runtime-conformance.mjs'
 import { issuerRegistryDigest } from '../lib/issuer-registry.mjs'
-import { PROVIDER_REGISTRY } from '../../../scripts/gen-codex-adapter.mjs'
+import { PROVIDER_REGISTRY } from '../../../scripts/tools/gen-codex-adapter.mjs'
 import { createExternalRuntimeCertificationFixture } from './fixtures/external-runtime-certification-fixture.mjs'
 import {
   buildRepositorySubjectProof,

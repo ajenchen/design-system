@@ -20,7 +20,7 @@
  * 依 calendar.spec.md「四種檢視」那條「未實作的能力不預佔 API」等第二段一起定;本檔也不預留轉換參數。
  *
  * ── 判定表 ──
- * scripts/test-calendar-layout.mjs(每條規則一格以上的判定表 + `--selftest` 每條規則一個突變,各自必紅)。
+ * scripts/tests/test-calendar-layout.mjs(每條規則一格以上的判定表 + `--selftest` 每條規則一個突變,各自必紅)。
  */
 import { addDays, addHours, differenceInCalendarDays, format, isBefore, startOfDay, subMilliseconds } from 'date-fns'
 import { rangeConnectorSpan, type DateRangePart } from '../DatePicker/range-format'
@@ -703,7 +703,7 @@ export function toggleAllDayPatch(
 // ── 點事件的去向(2026-11-29;calendar.spec.md「日期格與事件方塊:可點或唯讀」)──────────────────────────────
 // 可點的一筆點了開內建詳情,還是交給產品的 `onEventClick`:有 `eventDetail`、而且 `shouldOpenDetail` 沒有把這一筆排除 → 內建詳情;
 // 其餘 → `onEventClick`(型別層保證這時它一定在)。唯讀(`readOnlyEvents` / 單筆 `readOnly`)在呼叫這一支之前就擋掉了(calendar.tsx eventModeOf)。
-// 只看明示的參數:`shouldOpenDetail` 不傳 = 全部開內建詳情(M23(f):不看 `onEventClick` 有沒有傳)。判定表:scripts/test-calendar-layout.mjs R1–R5。
+// 只看明示的參數:`shouldOpenDetail` 不傳 = 全部開內建詳情(M23(f):不看 `onEventClick` 有沒有傳)。判定表:scripts/tests/test-calendar-layout.mjs R1–R5。
 
 /** 開不開內建詳情:hasDetail = 有沒有傳 `eventDetail`;shouldOpenDetail = 依事件分流的那一支(沒傳 = 全部開) */
 export function calendarEventOpensDetail<E>(event: E, hasDetail: boolean, shouldOpenDetail: ((event: E) => boolean) | undefined): boolean {
@@ -713,7 +713,7 @@ export function calendarEventOpensDetail<E>(event: E, hasDetail: boolean, should
 
 // ── 事件的來源(2026-12-01,BL-112 / BL-127;calendar.spec.md「來源」)──────────────────────────────────
 // 來源 = 事件從哪裡來(某本行事曆、任務、公司活動);事件以 `eventSourceId` 指向 `eventSources` 裡的一筆。DS 只管機制(這三支),
-// 有哪些來源、資料從哪來、誰能動由產品定。三支都是純函式,calendar.tsx 只經它們判斷(判定表 scripts/test-calendar-layout.mjs S1–S4)。
+// 有哪些來源、資料從哪來、誰能動由產品定。三支都是純函式,calendar.tsx 只經它們判斷(判定表 scripts/tests/test-calendar-layout.mjs S1–S4)。
 
 /**
  * 顯示 / 隱藏:`visibility[id] === false` 的來源,它的事件不畫;沒有來源、或來源沒寫在 visibility 裡的照畫(沒寫 = 顯示,
@@ -739,7 +739,7 @@ export function calendarEventColor<C>(eventColor: C | undefined, source: { color
  *   沒有所屬來源(產品沒用來源)→ 照舊事件自己的顏色(→ 都沒有 = blue)。
  * - `onFill`:有底色的長相(長條、時間格淡底方塊)要不要在字前面畫這條 —— 只有屬於某個來源時畫;沒有來源照舊不畫(底色就是事件的顏色)。
  *   沒有底色的長相(有時段的透明列)一律畫,顏色照 `color`。
- * 底色另由 `calendarEventColor` 決定(類別色 → 來源色 → blue),兩者分開:有類別時底色與色條不同色系,沒類別時同色系。判定表 scripts/test-calendar-layout.mjs S6。
+ * 底色另由 `calendarEventColor` 決定(類別色 → 來源色 → blue),兩者分開:有類別時底色與色條不同色系,沒類別時同色系。判定表 scripts/tests/test-calendar-layout.mjs S6。
  */
 export function calendarEventBar<C>(eventColor: C | undefined, source: { color?: C } | undefined): { color: C | undefined; onFill: boolean } {
   return source ? { color: source.color, onFill: true } : { color: eventColor, onFill: false }
@@ -755,7 +755,7 @@ export type CalendarPeriodTitle =
  * 週 / 日 / 議程的工具列標題(user 2026-12-02 定 TITLE-MONTH;calendar-views.spec.md「工具列」標題):
  * 日 = 那一天的年月日(不寫星期,欄頭已有);週 / 議程 = 這一段的年月(日期在欄頭 / 每一天的標題上)——
  * 第一天與最後一天同年同月 → 一個月份;跨兩個月(含跨年)→ 月份區間(呼叫端用 Intl formatRange,寫法照語系 ICU)。
- * 月檢視不走這裡(照舊年月)。`days` 空(隱藏週末後一天都不剩)= referenceDate 那個月。判定表 scripts/test-calendar-layout.mjs S7。
+ * 月檢視不走這裡(照舊年月)。`days` 空(隱藏週末後一天都不剩)= referenceDate 那個月。判定表 scripts/tests/test-calendar-layout.mjs S7。
  */
 export function calendarPeriodTitle(view: 'week' | 'day' | 'agenda', days: readonly Date[], referenceDate: Date): CalendarPeriodTitle {
   if (view === 'day') return { kind: 'day', date: referenceDate }
@@ -775,7 +775,7 @@ export function calendarPeriodTitle(view: 'week' | 'day' | 'agenda', days: reado
  * - 有任何一段不同(zh-TW / ja-JP 的區間換成數字式「2026/7至2026/8」)→ 兩端各用單一月份標題整段寫,中間接 Intl 這個語系的區間連接字
  *   (`rangeConnectorSpan`,不寫死「至」「–」):zh-TW「2026年7月至2026年8月」、ja-JP「2026年7月～2026年8月」。
  * 同一個月(沒有起訖之分)= 照 formatRange(就是單一月份標題)。執行環境沒有 formatRangeToParts → 兩端各寫、中間「 – 」(同 calendar-formatters.ts formatRangeText 的退路)。
- * 判定表 scripts/test-calendar-layout.mjs S8(zh-TW / en-US / ja-JP × 同月 / 跨月 / 跨年)。
+ * 判定表 scripts/tests/test-calendar-layout.mjs S8(zh-TW / en-US / ja-JP × 同月 / 跨月 / 跨年)。
  */
 export function calendarMonthRangeText(formatter: Intl.DateTimeFormat, start: Date, end: Date): string {
   const capable = formatter as Intl.DateTimeFormat & { formatRangeToParts?: (startDate: Date, endDate: Date) => DateRangePart[] }

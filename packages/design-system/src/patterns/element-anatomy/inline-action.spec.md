@@ -30,7 +30,7 @@
 
 **Loading(明文 N/A)**:inline action **無 loading 態**——icon 級靶子沒有空間承載 spinner 且換渲會位移幾何,故不設 `aria-busy` / spinner surface。async 動作(row approve / retry / API delete)兩條路:(a) 觸發後由宿主層呈現 in-flight 結果(row pending 樣式 / Toast / optimistic update);(b) 需要使用者可感知的進行中狀態 → **升級為 `<Button loading>`**(行為見 `components/Button/button.spec.md`「loading」段),不用 inline action。double-trigger 防護由 consumer handler 冪等 / 重入 guard 承擔(對齊 `form-validation.spec.md`「Double-submit 防護」)。
 
-**Overlay trigger canonical**(2026-04-29 訂 / 2026-05-02 改 / 2026-05-05 prop 化):trigger 透過 `asChild` 作 DropdownMenu / Popover / Tooltip / HoverCard trigger 時,Radix 自動 set `data-state="open"`,**trigger 維持 host hover 樣式**直到浮層關閉。採**狀態極簡**(不另開「開著」的第 4 個 token);避免 state 增生 + 跨 host(neutral / colored)規則同步。**滑過才出現的 trigger(`ItemSuffix hoverReveal`)在浮層開著時也維持看得見**:指標離開那一列,⋯ 不消失(2026-12-02,BL-173;修前透明度 0、選單指向一顆看不見的鈕)。判準認 trigger 的 `aria-haspopup` + `aria-expanded="true"`(浮層才寫、就地展開的 Collapsible 不寫 `aria-haspopup`),一份住 `item-anatomy.tsx` `REVEAL_WHILE_POPUP_OPEN`;閘 `scripts/hover-reveal-open-menu-invariant.mjs`。
+**Overlay trigger canonical**(2026-04-29 訂 / 2026-05-02 改 / 2026-05-05 prop 化):trigger 透過 `asChild` 作 DropdownMenu / Popover / Tooltip / HoverCard trigger 時,Radix 自動 set `data-state="open"`,**trigger 維持 host hover 樣式**直到浮層關閉。採**狀態極簡**(不另開「開著」的第 4 個 token);避免 state 增生 + 跨 host(neutral / colored)規則同步。**滑過才出現的 trigger(`ItemSuffix hoverReveal`)在浮層開著時也維持看得見**:指標離開那一列,⋯ 不消失(2026-12-02,BL-173;修前透明度 0、選單指向一顆看不見的鈕)。判準認 trigger 的 `aria-haspopup` + `aria-expanded="true"`(浮層才寫、就地展開的 Collapsible 不寫 `aria-haspopup`),一份住 `item-anatomy.tsx` `REVEAL_WHILE_POPUP_OPEN`;閘 `scripts/gates/browser/hover-reveal-open-menu-invariant.mjs`。
 
 **2026-05-05 修正:overlay vs in-place 語意分離**。`Radix Collapsible.Trigger` 也 emit 同 `data-state="open"`,但語意完全不同(展開內容**接在下方非 floating**,user 不需追溯)。所以 `ItemInlineActionButton` 的「開著 = host hover」只認 `overlayTrigger?: boolean` prop,**default `false`**(事故經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。consumer 顯式宣告:
 
@@ -317,7 +317,7 @@ DatePicker / Combobox / Select / TimePicker / LinkInput 沒有 `endAction` / `en
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `alert.spec.md`
 - `breadcrumb.spec.md`

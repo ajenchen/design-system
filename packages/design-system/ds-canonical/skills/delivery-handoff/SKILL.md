@@ -63,9 +63,9 @@ Purpose: 產品 / feature 通過 prototype → audit → stakeholder 決策後�
 ### Phase 1 — Inventory 生成
 
 **Deterministic 源優先(2026-07-07 治理進化收尾:本 skill 原「幾乎零機械依賴」列冊補強)**:
-- Component / story 母集 = `node scripts/gen-ds-story-manifest.mjs` 產出的 manifest(禁憑記憶列)
+- Component / story 母集 = `node scripts/gates/static/gen-ds-story-manifest.mjs` 產出的 manifest(禁憑記憶列)
 - Token 使用 = `rg -o -- '--[a-z][a-z0-9-]*' <feature files> | sort | uniq -c`(機械計數,非印象;字元類含 0-9 — DS token 名 46% 含數字如 `--chart-1`/`--black-a02`,缺數字會截斷合併成假 key)
-- 消費統計交叉驗 `scripts/audit-orphan-tokens.mjs` 的消費通道邏輯(同一套 5 通道定義)
+- 消費統計交叉驗 `scripts/gates/static/audit-orphan-tokens.mjs` 的消費通道邏輯(同一套 5 通道定義)
 
 scan 目標 feature 的 code,自動 inventory:
 

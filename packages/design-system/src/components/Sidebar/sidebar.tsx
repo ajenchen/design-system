@@ -547,7 +547,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
     // 讀了版面,寬度的「改變前樣式」被定在掛上那一刻的寬(例:細列 48),接著同一個工作就定成展開寬 —— 有過渡就從 48 滑到 240
     // (修前實測主側欄佈局約 90ms 滑開;sidebar.spec.md「Sidebar 是持續存在的 chrome」不讓載入時整個 shell 改形)。
     // 掛上後第一個畫面畫完才掛過渡(兩個影格:第一個影格的樣式計算以定好的寬為「改變前樣式」);之後的開關、版面切換照常有過渡。
-    // 閘 scripts/app-shell-first-mount-width-invariant.mjs
+    // 閘 scripts/gates/browser/app-shell-first-mount-width-invariant.mjs
     const [widthMotionArmed, setWidthMotionArmed] = React.useState(false)
     React.useEffect(() => {
       let second = 0
@@ -579,7 +579,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
     // 收成細列 = `--sidebar-width-icon` / offcanvas 收掉 = 0。下方「寬 0 時不可操作」也從這個值導出,不另寫一份條件。
     // 2026-10-14 起單獨使用曾改走 `group-data-[collapsible=…]:!w-…` class,但它寫在帶 `group` 的元素**自己**身上:
     // `group-data-*` 編譯成後代選擇器(`:where(.group)[data-collapsible=…] *`),比不到 group 本身 → 收起後仍 240 寬
-    // (2026-10-15 r1b 複驗 F1;sidebar.spec.md「Collapsible」)。機械閘 `scripts/sidebar-standalone-collapse-invariant.mjs`。
+    // (2026-10-15 r1b 複驗 F1;sidebar.spec.md「Collapsible」)。機械閘 `scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs`。
     const railCollapsed = !expanded && collapsible === "icon"
     // 容器畫不畫分隔線:這一欄看得到寬(展開 / 細列),而且右緣沒有拖寬把手(把手自己畫線)—— 直接問這兩件事(BL-103)
     const drawsEdgeLine = (expanded || railCollapsed) && !resizable
@@ -963,7 +963,7 @@ const SidebarContent = React.forwardRef<
       // 只用鍵盤捲動時不出捲軸、聚焦項自己捲進視野(Radix `type="hover"` 只聽 pointerenter / pointerleave;`../ScrollArea/scroll-area.spec.md`
       // 「為什麼需要 ScrollArea」);捲軸貼細列右緣、不蓋到圖示與頭像。細列的捲軸軌道不接指標、只有滑塊接 —— 列鈕被捲軸蓋到的那段照樣點得到、會變色、會開 Tooltip
       // (2026-10-28 user 選「只在側欄細列讓軌道不接收滑鼠」,回覆原文「乙：只在側欄細列讓軌道不接收滑鼠。照這樣」;展開時與全 DS 其他捲動區照 ScrollArea 通則,點軌道跳頁)
-      // (`scripts/sidebar-standalone-collapse-invariant.mjs` 量 R5–R7)。
+      // (`scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs` 量 R5–R7)。
       // 2026-04-22(`76ef90ee`)這裡寫的是相反的「icon-collapsed 時不會露出 scroll chrome」;2026-05-21 起內層保持展開寬,捲軸其實一直在、只是畫在被裁掉的右緣。
       // 2026-10-21 user 回 E3(確認頁備註,UTC 09:23):「ds規定本來就應該盡量讓使用者在各種情況下都能看完完整內容吧？如果不出現捲軸要如何看完完整內容？？？」→ 細列也出捲軸。
       // 捲動區本身不當 Tab 停靠點(viewportTabIndex={-1};待辦總帳 B9,依 `../ScrollArea/scroll-area.spec.md:103`「內容已有自帶 focusable + 鍵盤處理的元素」時傳 -1):內容是一串串自帶方向鍵的 SidebarMenu,焦點落進任何一項都會把它捲進視野;先前 Tab 第一站是這個捲動區(「混合內容」實測第 1 站),停在上面按 ↓ 焦點不動。
@@ -983,7 +983,7 @@ const SidebarContent = React.forwardRef<
           // 直捲軸疊在右緣「調整選單寬度」把手之上(把手 `z-[1]`,resize-handle.tsx):把手命中帶內側 3px + 線那 1px 落在捲軸上,
           // 重疊那段由捲軸收、滑塊整條拖得到;把手在捲軸出現那段只剩外側 3px,捲軸收起或沒捲軸的高度照舊 7px
           // (`ds-canonical/references/hit-area-canonical.md`「例外的四個條件」第 4 條與「不得蓋住別人的把手」;
-          // `../../patterns/resize-handle/resize-handle.spec.md`「命中區」;閘 `scripts/sidebar-handle-scrollbar-hit-invariant.mjs`)
+          // `../../patterns/resize-handle/resize-handle.spec.md`「命中區」;閘 `scripts/gates/browser/sidebar-handle-scrollbar-hit-invariant.mjs`)
           "[&>[data-orientation=vertical]]:z-[2]"
         )}
       >
@@ -1286,7 +1286,7 @@ function SidebarGroupLabelSuffix({ children }: { children?: React.ReactNode }) {
 // 也就是標題列上緣),外框套**標題列同一份列公式**(sidebarGroupLabelVariants:同 py、同字級、同 px)再放列尾槽 —— 單行標題時
 // 垂直仍對齊標題文字、水平貼齊標題列尾;不擠動下方清單。標題換行或群組根本沒有標題時,它對的是「第一列該在的位置」。
 // DS 與 work-management 目前沒有任何一處走這條路(2026-10-27 grep:沒有 `SidebarGroupLabel asChild`、沒有無標題的群組動作)。
-// 機械閘:`scripts/row-suffix-first-line-invariant.mjs`(量圖示中線 vs 第一行文字中線)。退回路徑沒有 story(沒有真實用法可示範),
+// 機械閘:`scripts/gates/browser/row-suffix-first-line-invariant.mjs`(量圖示中線 vs 第一行文字中線)。退回路徑沒有 story(沒有真實用法可示範),
 // 2026-10-27 以暫時的探針 story 實測過一次(sm / md / lg × 兩種密度 × 淺深):asChild 標題的「+」與走列尾槽的群組逐格相同
 //(圖示中線 − 標題行盒中線 ≤ 0.02px、右距相同),群組高與清單上緣也逐格相同;沒有標題時圖示中線 = 第一列中線(差 ≤ 0.01)。
 //
@@ -1644,7 +1644,7 @@ const sidebarMenuButtonVariants = cva(
     // 內容層由 SidebarContent 的 `fillX` 鎖在細列寬,這一行管的是列鈕**自己**:有列尾動作的列,右內距是預留給動作的
     // (上方 inline paddingRight = loose + 動作寬 + loose,或 `group-has-[…menu-action]:pr-[…reserve]`),細列時動作收掉了、預留還在;
     // border-box 的寬不會小於左右內距之和,左側置中公式的 pl 加上它比細列寬(size md:標準密度 16 + 40 = 56 > 看得到的 47、寬鬆 24 + 48 = 72 > 63)
-    // → 列鈕被撐寬,Tooltip 離細列不是 8px、焦點框右邊被裁(`scripts/sidebar-standalone-collapse-invariant.mjs` 量)。
+    // → 列鈕被撐寬,Tooltip 離細列不是 8px、焦點框右邊被裁(`scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs` 量)。
     // `!` 蓋過 inline paddingRight 與 `group-has-[…menu-action]:pr-[…reserve]`。
     "group-data-[collapsible=icon]:!pr-0",
     // 2026-05-22 Approach 9 — 收合時所有 prefix center 鎖回 rail center
@@ -1851,7 +1851,7 @@ const SidebarMenuButton = React.forwardRef<
     // 後綴絕對定位、不在列鈕的排版裡,預留在列鈕的右內距 —— 收起時只留 cva 的 loose(字用滿整列),出現時才讓出上面那一段(字截斷讓位)。
     // 出現條件 = 後綴 ItemSuffix hoverGroup="menu-item" 那三條(滑過這一列 / 列裡有鍵盤焦點 / 後綴裡的選單開著),逐字同
     // item-anatomy.tsx SUFFIX_HOVER_REVEAL_BY_GROUP["menu-item"] + SUFFIX_HOVER_REVEAL_BASE(兩邊不同步 = 動作蓋到字或字讓出空位;
-    // scripts/hover-reveal-no-reserve-invariant.mjs 量側欄這一列兩態的字寬)。值走 CSS 變數:同一個 calc,出現時才由 class 套上。
+    // scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs 量側欄這一列兩態的字寬)。值走 CSS 變數:同一個 calc,出現時才由 class 套上。
     const revealReserve = hasActions && actionsReveal === "hover"
 
     const button = (

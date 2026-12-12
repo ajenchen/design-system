@@ -398,7 +398,7 @@ export const Stepper: Story = {
   render: () => <MerchantOnboarding />,
 }
 
-// ── 步驟導覽樹契約夾具(test-only;scripts/tree-view-step-navigation-invariant.mjs 量的就是這三棵樹)──────────
+// ── 步驟導覽樹契約夾具(test-only;scripts/gates/browser/tree-view-step-navigation-invariant.mjs 量的就是這三棵樹)──────────
 // 不給讀者看(test-only 不進側欄與文件頁):有自己頁面的大步驟依 user 2026-10-07 不做範例,它的規則只由這個夾具與閘守住。
 // 夾具:沒有自己頁面的大步驟(含巢狀)/ 有自己頁面的大步驟 / 停用的列 / 沒開 stepNavigation 的一般樹兩棵(沒開 expandOnSelect、開了 expandOnSelect;對照:不得變成步驟導覽)。
 // 每棵樹的選取與展開由這裡持有(受控),外層 data-selected / data-expanded 給閘讀;window.__treeStepFixture[name] 讓閘把狀態重設成指定的起點。
@@ -409,7 +409,7 @@ function StepFixtureTree({ name, label, initial, stepNavigation = true, expandOn
   const [selected, setSelected] = React.useState(initial.selected)
   const [expanded, setExpanded] = React.useState(() => new Set(initial.expanded))
   React.useEffect(() => {
-    // 閘用的掛鉤:scripts/tree-view-step-navigation-invariant.mjs 經 window.__treeStepFixture 把狀態重設成起點(f0dbaf5a 加,2026-10-14 複查)
+    // 閘用的掛鉤:scripts/gates/browser/tree-view-step-navigation-invariant.mjs 經 window.__treeStepFixture 把狀態重設成起點(f0dbaf5a 加,2026-10-14 複查)
     const w = window as unknown as { __treeStepFixture?: Record<string, (s: StepFixtureState) => void> }
     w.__treeStepFixture = { ...w.__treeStepFixture, [name]: (s) => { setSelected(s.selected); setExpanded(new Set(s.expanded)) } }
   }, [name])
@@ -799,7 +799,7 @@ function DocRowActions({ node, onDuplicate, onAddPage }: { node: DocNode; onDupl
     <>
       <DropdownMenu>
         {/* TooltipTrigger 放最內側:放外側時它的 data-state 蓋掉 DropdownMenuTrigger 的 open,overlayTrigger 的「選單開著維持底色」不出
-            (lib/toggle-under-tooltip.tsx 檔頭;scripts/context-menu-invariant.mjs Z2) */}
+            (lib/toggle-under-tooltip.tsx 檔頭;scripts/gates/browser/context-menu-invariant.mjs Z2) */}
         <Tooltip>
           <DropdownMenuTrigger asChild>
             <TooltipTrigger asChild>
@@ -1188,7 +1188,7 @@ export const MoveFromRowMenu: Story = {
 }
 
 // 選單打開快照(M15:浮層要截得到):第一頁「第一週要做的事」的 ⋯ 一打開就是開的 ——「上移」與「移入上一個資料夾」停用帶原因、
-// 「下移」「移出到上一層」可用。只服務截圖與 scripts/tree-view-move-menu-invariant.mjs 的量測,不是給讀者看的範例(story-rules「Technical probe visibility」)。
+// 「下移」「移出到上一層」可用。只服務截圖與 scripts/gates/browser/tree-view-move-menu-invariant.mjs 的量測,不是給讀者看的範例(story-rules「Technical probe visibility」)。
 export const MoveFromRowMenuOpen: Story = {
   name: '列選單裡的搬移 — 選單打開',
   tags: ['test-only'],

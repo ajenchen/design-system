@@ -175,7 +175,7 @@ test('live governance model encodes exact trust anchors, solo review settings, t
     assert.ok(at('run: npm run audit:a11y') > at('run: npx --no-install playwright install chromium'), 'Verify consumer must run audit:a11y on the built web apps after installing Chromium')
   }
   assert.doesNotMatch(templateAuditWorkflow, /setup:governance|GOVERNANCE_(?:CHECK|WRITER)_APP/)
-  // template 的接收升級 workflow(sync-design-system.yml)形狀只由 scripts/test-setup-governance.mjs 一處守(0.1.0-beta.152 起出貨,R22)。
+  // template 的接收升級 workflow(sync-design-system.yml)形狀只由 scripts/tests/test-setup-governance.mjs 一處守(0.1.0-beta.152 起出貨,R22)。
   assert.match(authorityVersionWorkflow, /uses: changesets\/action@[a-f0-9]{40}/)
   assert.match(authorityVersionWorkflow, /^on:\s*\n(?:  #.*\n)*  workflow_dispatch:\s*$/m)
   assert.doesNotMatch(authorityVersionWorkflow, /^\s+push:\s*$/m)

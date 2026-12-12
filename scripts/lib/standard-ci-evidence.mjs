@@ -13,7 +13,7 @@ import {
   selectReleaseConsumers,
 } from './release-consumer-selection.mjs'
 
-const PLAN_PATH = 'scripts/standard-ci-evidence-plan.json'
+const PLAN_PATH = 'scripts/data/standard-ci-evidence-plan.json'
 const CONSUMER_SELECTION_IMPLEMENTATION = 'scripts/lib/release-consumer-selection.mjs'
 const SCHEMA_PATH = 'scripts/schemas/standard-ci-evidence-observation.schema.json'
 const PACKAGE_MANIFESTS = Object.freeze({

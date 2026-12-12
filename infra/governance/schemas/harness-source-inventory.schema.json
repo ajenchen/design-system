@@ -98,11 +98,11 @@
     },
     "pairedMeta": {
       "type": "object",
-      "description": "Canonical isolated meta-test owner, partitioned into lanes. Every runnable gate meta-test belongs to exactly one lane; each lane runs as `node scripts/run-gate-meta-tests.mjs --lane <id>` in its own disposable snapshot with explicit per-test and per-lane budgets (registry outer deadline = totalTimeoutMs + 60 seconds). Exactly one lane has membership \"remainder\" (generated: runnable minus the declared lanes) and it must be storybook \"absent\"; \"lane-build\" lanes build Storybook once in the snapshot and require a browser. A member may also appear in direct when the registry intentionally owns an additional exact leaf command. The partition and budget rules are enforced by scripts/lib/gate-meta-test-inventory.mjs validateGateMetaLanes.",
+      "description": "Canonical isolated meta-test owner, partitioned into lanes. Every runnable gate meta-test belongs to exactly one lane; each lane runs as `node scripts/tools/run-gate-meta-tests.mjs --lane <id>` in its own disposable snapshot with explicit per-test and per-lane budgets (registry outer deadline = totalTimeoutMs + 60 seconds). Exactly one lane has membership \"remainder\" (generated: runnable minus the declared lanes) and it must be storybook \"absent\"; \"lane-build\" lanes build Storybook once in the snapshot and require a browser. A member may also appear in direct when the registry intentionally owns an additional exact leaf command. The partition and budget rules are enforced by scripts/lib/gate-meta-test-inventory.mjs validateGateMetaLanes.",
       "additionalProperties": false,
       "required": ["runner", "lanes"],
       "properties": {
-        "runner": {"const": "scripts/run-gate-meta-tests.mjs"},
+        "runner": {"const": "scripts/tools/run-gate-meta-tests.mjs"},
         "lanes": {
           "type": "array",
           "minItems": 1,
@@ -125,7 +125,7 @@
   },
   "$defs": {
     "gateMetaLaneBudgetMs": {"type": "integer", "minimum": 1000, "maximum": 21540000},
-    "gateMetaLaneMemberPath": {"type": "string", "pattern": "^scripts/test-[A-Za-z0-9._-]+\\.mjs$"},
+    "gateMetaLaneMemberPath": {"type": "string", "pattern": "^scripts/tests/(?:[a-z]+/)*test-[A-Za-z0-9._-]+\\.mjs$"},
     "gateMetaLaneId": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
     "gateMetaLaneMembership": {"enum": ["declared", "remainder"]},
     "gateMetaLaneOverrides": {
@@ -192,7 +192,7 @@
       "additionalProperties": false,
       "required": ["path", "sha256"],
       "properties": {
-        "path": {"const": "scripts/gate-meta-test-exclusions.json"},
+        "path": {"const": "scripts/data/gate-meta-test-exclusions.json"},
         "sha256": {"$ref": "#/$defs/sha256"}
       }
     },

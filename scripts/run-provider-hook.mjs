@@ -1750,10 +1750,10 @@ function firstAdapterNotice(key) {
 //   governance_control_plane.sh(PreToolUse 第 0 群,副本裡每次 Edit / Write 寫檔前都跑)
 //                           → node 執行 governance/generated/adapters/<provider>-hook.mjs,再經副本的 node_modules
 //                             載入 @qijenchen/governance/hook(副本的 node_modules 若是連結,載入的是連結指向的那一份);
-//   post_edit_dispatcher.sh → scripts/audit-preflight.mjs(lib/_governance_coverage_check.sh)、
-//                             scripts/compile-stories.mjs(lib/_story_compile_drift.sh);
-//   auto_regen_ds_barrel.sh → scripts/gen-component-indexes.mjs、scripts/gen-design-system-barrel.mjs;
-//   check_audit_post_report_validator.sh → scripts/verify-deep-audit-coverage.mjs;
+//   post_edit_dispatcher.sh → scripts/tools/audit-preflight.mjs(lib/_governance_coverage_check.sh)、
+//                             scripts/gates/static/compile-stories.mjs(lib/_story_compile_drift.sh);
+//   auto_regen_ds_barrel.sh → scripts/gates/static/gen-component-indexes.mjs、scripts/gates/static/gen-design-system-barrel.mjs;
+//   check_audit_post_report_validator.sh → scripts/tools/verify-deep-audit-coverage.mjs;
 //   check_item_list_gap.sh 與 lib/_app_shell_primary_header_consistency.sh、_header_with_tabs_border.sh、
 //   _chrome_header_handcraft.sh → hooks/lib/tsx-governance-analysis.mjs(本身取自 session 專案)從副本的
 //                             node_modules 載入 typescript(createRequire 以 cwd 的 package.json 為準)。

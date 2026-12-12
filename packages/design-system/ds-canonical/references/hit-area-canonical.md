@@ -241,7 +241,7 @@ rdg 該 cell 變 active、Glide 直接選列。
 |---|---|---|---|---|---|
 | 1 | `ItemInlineActionButton`(Tag dismiss / Field endAction / TreeItem / Menu / DropdownMenu / DataTable 巢狀 chevron / 各 panel 列 / **Sidebar 列鈕與群組鈕**全走它)| 懸停底色 18 / 18 / 22(`item-anatomy.tsx:130-134`)| 同一塊 —— 底色 span **刻意沒有** `pointer-events-none`,溢出的 1px 自己接住點擊再冒泡到 button(`item-anatomy.tsx#ItemInlineActionButton`)| 相等 | ✅ **2026-09-24 依 user 裁示修正並實測**:側欄列鈕量到 按鈕盒 16×16 / 懸停底色 18×18 / 圖示 16×16;底色邊緣**內** 1px 四面探針全打到它自己,邊緣**外** 2px 四面分別打到列鈕與列文字(沒有隱形帶)。修前命中 16.75×16.75,右緣與下緣各短約 1.25px |
 | 2 | `Button iconOnly`(Pagination 上下頁等)| 整個 button 盒(底色填滿)| 同一個盒 —— `aspect-square p-0`(`button.tsx` `ICON_ONLY_BASE` 宣告與 `resolvedIconOnly && ICON_ONLY_BASE` 套用處)| 相等 | ✅ |
-| 3 | `AgentFabDock` 主鈕(家 40 / 貼邊 28)| button 的 border box(圓角也在 button 上)| 同一個盒,並有機械閘逐點驗(`agent-panel-fab.spec.md`「遮擋與貼邊」段,`scripts/agent-fab-hit-area-invariant.mjs` H1/H4/H5)| 相等 | ✅ 本規則的原點 |
+| 3 | `AgentFabDock` 主鈕(家 40 / 貼邊 28)| button 的 border box(圓角也在 button 上)| 同一個盒,並有機械閘逐點驗(`agent-panel-fab.spec.md`「遮擋與貼邊」段,`scripts/gates/browser/agent-fab-hit-area-invariant.mjs` H1/H4/H5)| 相等 | ✅ 本規則的原點 |
 | 4 | `Slider` thumb | `h-4 w-4 rounded-full`(`slider.tsx:170`)| 同一個盒,無外擴 | 相等 | ✅ |
 | 5 | `FileItem` 整列主動作 | 整列 | 整列;透明覆蓋 button 是 `pointer-events-none`,只收鍵盤(`file-item.tsx#keyboardPrimaryAction`,理由在 `file-item.spec.md`「Row primary action 鍵盤可達且不 nested-interactive」條)| 相等 | ✅ |
 | 6 | `ResizeHandle` 的 1px 線 | 1px 線(距外緣 3px)| 7px 命中區,外推 3px(`resize-handle.tsx#HIT_ZONE`、`resize-handle.tsx#HIT_OUTSET`,`resize-handle.spec.md`「視覺 canonical(對齊 DataTable v11)」)| 命中 > 可視 | ✅ **線的例外,理由與世界級對照(含 URL)已在該 spec** |
@@ -255,7 +255,7 @@ rdg 該 cell 變 active、Glide 直接選列。
 | 14 | `DataTable` 排序表頭左區 | 整個左區,懸停回饋是 `hover:text-foreground` | 同一個左區(`role="button"` + `tabIndex` 就掛在它身上) | 相等 | ✅ 同上，表格不適用本規則;這一列本來就沒有隱形帶 |
 | 15 | `DatePicker.Range` 外框(起訖兩顆鈕外面的內距與 1px 邊框) | 整個外框(`hover:border-border-hover`,同 Field 家族) | 2026-09-27 前只有兩顆鈕(外框內距點了沒反應、游標卻是文字型);09-27 起整個外框(mousedown 開離指標最近那一段,游標手形) | 相等(09-27 起) | ✅ **2026-09-27 全面稽核實測抓到、當日修**:同家族 Select / Combobox / TimePicker / PeoplePicker 的外框本來就是點擊目標,它是 N53 那一族漏掉的第 7 處;規則、世界級出處與 user 條件式同意住 `components/DatePicker/date-picker.spec.md`「結構」段 |
 
-**第 4 輪掃描的完整結果(16 處非互動元素上的 onClick,逐處判定)**:合規 13 處 —— `FileUpload:401`(`role="button"` 的投放區,整區就是可視邊框內)、`FileViewer:1109`(lightbox 暗底點擊關閉,暗底本身可見)、`MenuItem:286`(整列懸停底色 = 整列命中)、`AgentPanel` 選項卡 ×2(搜 `group/agent-option`;選項卡 `bg-secondary` 常駐可見,整張卡即命中;內含真 `Checkbox` + `label` 故鍵盤可達;2026-09-26 起滑到整張卡時卡內的圓 / 方框照自己被 label 滑過的樣子變,一-4;**2026-11-03 更正**:「命中」只證明點得到,沒證明點了有效 —— 複選卡點標籤那一整行、點「其他」輸入格外框,卡與標籤 / 外框各切一次而抵銷(user 2026-10-29 第十一輪問句「為何多選的那道題目的選項那麼難按？」),已修成一下點擊只有一個主人,閘 `scripts/agent-decision-card-option-press-invariant.mjs` 逐點量切換次數)、`Rating` ×3 / `Calendar` ×3 / `Steps` / `FileItem` 皆已在上表逐案結案。待判 3 處即本列。
+**第 4 輪掃描的完整結果(16 處非互動元素上的 onClick,逐處判定)**:合規 13 處 —— `FileUpload:401`(`role="button"` 的投放區,整區就是可視邊框內)、`FileViewer:1109`(lightbox 暗底點擊關閉,暗底本身可見)、`MenuItem:286`(整列懸停底色 = 整列命中)、`AgentPanel` 選項卡 ×2(搜 `group/agent-option`;選項卡 `bg-secondary` 常駐可見,整張卡即命中;內含真 `Checkbox` + `label` 故鍵盤可達;2026-09-26 起滑到整張卡時卡內的圓 / 方框照自己被 label 滑過的樣子變,一-4;**2026-11-03 更正**:「命中」只證明點得到,沒證明點了有效 —— 複選卡點標籤那一整行、點「其他」輸入格外框,卡與標籤 / 外框各切一次而抵銷(user 2026-10-29 第十一輪問句「為何多選的那道題目的選項那麼難按？」),已修成一下點擊只有一個主人,閘 `scripts/gates/browser/agent-decision-card-option-press-invariant.mjs` 逐點量切換次數)、`Rating` ×3 / `Calendar` ×3 / `Steps` / `FileItem` 皆已在上表逐案結案。待判 3 處即本列。
 
 **盤點方法**(可複驗,**四輪**):`grep -rn "HIT_AREA\|hitArea\|hit-area\|hitSlop"`、
 `grep -rn -- "-inset-\|before:absolute\|after:absolute"`、

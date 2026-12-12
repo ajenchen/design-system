@@ -3,7 +3,7 @@ name: propose-options
 description: Auto-invoke when listing options / 建議 / 候選方案. Forces inline 7-Q principle check(M8 benchmark / M17 SSOT / Rule-of-3 / M10 subsumption)per option BEFORE listing. Failures filtered or labeled. Codifies「verify before propose」runtime discipline.
 ---
 
-<!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/propose-options/SKILL.md; provider: codex; do not edit this adapter view. -->
+<!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/propose-options/SKILL.md; provider: codex; do not edit this adapter view. -->
 
 <!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=codex; strategy=generated-binding-header; assumptionCount=3; assumptionFingerprint=sha256:3f2f72c912df95fa56c51f9620f6a76f5ce9fd59b3b1ab07c4e7d9b35fc939dd; evidence=packages/governance/canonical/providers.json#codex -->
 
@@ -176,10 +176,10 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 **規則**:批次收尾要 user 拍板 / 檢視時,做一份全新 artifact(新路徑 = 新網址),不在舊確認頁或總覽頁追加。內容只有兩類:真的需要 user 決策的題目(附原話、選項、前後圖;先過 memory 同檔 Sub-rule 6 四道篩)、需要 user 用眼睛判斷的東西(前後圖、要說「可以改」的基準圖、預覽站)。已定案、只知會、過程紀錄一律不放。
 **做法**:
 1. user 的判讀照四類分(選定 / 有條件同意 / 提問要回答 / 未回應),只有「提問要回答」「未回應」與新產生的真取捨進新頁。
-2. 「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目。純文字改動、說明頁(非範例)版寬 / 間距小調整:不截圖、不產對照圖,只做規格一致性檢查(描述跟規格與其他頁沒有矛盾);文字的意思變了 → 改列決策題。候選與分類由 `node scripts/user-review-page.mjs` 從 PR 對上一個發布 tag 的差異機器算出,不給看的理由寫在帳本條目 `reviewPage` 欄、驗得過才不上頁(欄位 → `references/props-naming.md`「相容政策」發版說明登記規則第 6 條)。
+2. 「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目。純文字改動、說明頁(非範例)版寬 / 間距小調整:不截圖、不產對照圖,只做規格一致性檢查(描述跟規格與其他頁沒有矛盾);文字的意思變了 → 改列決策題。候選與分類由 `node scripts/gates/static/user-review-page.mjs` 從 PR 對上一個發布 tag 的差異機器算出,不給看的理由寫在帳本條目 `reviewPage` 欄、驗得過才不上頁(欄位 → `references/props-naming.md`「相容政策」發版說明登記規則第 6 條)。
 3. 每一項帶脈絡(在哪一頁、為什麼改、改前改後各是什麼),禁止只丟代號;每張「之後」圖附量到的數字對規則(【AI 推導】,查無 user 原話,出處見 memory 同條;例「間距量到 12 = 規則 tight 12」)。
-4. 查證頁 / 對照頁 / 研究頁同一條範圍:只放這次因新規則或新決定而畫面改變、user 還沒看過成品的項目;畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放(完整清單留在交接資料夾或前一份頁)。這幾種頁與檢視頁同樣由 `node scripts/user-review-page.mjs --page` 產生骨架、AI 只填說明區塊;手寫的頁發布時被 hook `check_review_page_publish.sh` 擋。
-5. 基準圖審核頁:只放這次 PR 裡元件、範例或規格有變的那幾張,裁出變了的那一塊並附依據(哪次決策 / 哪條規格);已拍板決定造成、歸因只來自該決定 commit 的圖,AI 依決定自動套用,不放進審核頁(證不出只來自該決定的照舊放進來);「這次改了什麼」用同一台機器拍 main 與 PR 頭比對,不用審核包的舊基準圖。Storybook 說明文字、規格頁間距、舊基準圖落後、字型邊緣差異由 AI 逐張自查,頁上寫明「回『可以改』時一起換」,同一句「可以改」涵蓋整批。這些圖本機同機比對、不等 CI:合回點建置完就拍、就給 user,CI 同時在背景跑;修 CI 動到畫面才補那幾張重看。基準圖候選也由同一支 `scripts/user-review-page.mjs` 算(上一個發布 tag 以來有變的每一張),不給看的理由同樣寫帳本 `reviewPage`。
+4. 查證頁 / 對照頁 / 研究頁同一條範圍:只放這次因新規則或新決定而畫面改變、user 還沒看過成品的項目;畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放(完整清單留在交接資料夾或前一份頁)。這幾種頁與檢視頁同樣由 `node scripts/gates/static/user-review-page.mjs --page` 產生骨架、AI 只填說明區塊;手寫的頁發布時被 hook `check_review_page_publish.sh` 擋。
+5. 基準圖審核頁:只放這次 PR 裡元件、範例或規格有變的那幾張,裁出變了的那一塊並附依據(哪次決策 / 哪條規格);已拍板決定造成、歸因只來自該決定 commit 的圖,AI 依決定自動套用,不放進審核頁(證不出只來自該決定的照舊放進來);「這次改了什麼」用同一台機器拍 main 與 PR 頭比對,不用審核包的舊基準圖。Storybook 說明文字、規格頁間距、舊基準圖落後、字型邊緣差異由 AI 逐張自查,頁上寫明「回『可以改』時一起換」,同一句「可以改」涵蓋整批。這些圖本機同機比對、不等 CI:合回點建置完就拍、就給 user,CI 同時在背景跑;修 CI 動到畫面才補那幾張重看。基準圖候選也由同一支 `scripts/gates/static/user-review-page.mjs` 算(上一個發布 tag 以來有變的每一張),不給看的理由同樣寫帳本 `reviewPage`。
 6. 整頁的字(產生器寫死的字與 AI 填的說明都算)照 DS 規範寫言簡意賅、具體的中文人話,不用術語,讓人一看就懂;非寫不可的識別碼(檔名、編號、指令)緊跟中文解釋(memory 同檔 Sub-rule 1)。頁面要有手機版面:在手機上照螢幕寬度排版,不是把桌面寬度縮小顯示,長字(路徑、網址、識別碼)要換行,不撐出橫向捲動。依據:user 2026-12-07「而且檢視頁還沒有RWD,然後有按照ds規範言簡意賅具體中文且沒有術語的人話確保人類可以容易理解看得懂嗎？」(待辦正本 BL-328 evidence[0])。
 
 ### 引原話或規格行當依據前,先比原題與所在段落(原 Sub-rule 8)

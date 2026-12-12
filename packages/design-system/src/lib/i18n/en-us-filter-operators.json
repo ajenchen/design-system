@@ -1,5 +1,5 @@
 {
-  "$comment": "篩選運算子英文覆蓋表(BL-128):DS 每個運算子鍵(data-table-filter-panel.operator*)→ AG Grid advancedFilter 的哪個鍵、逐字英文。user 原話(BL-128 source):「篩選面板的運算子確保就是找一家最世界級的設計且運算子種類不小於我們的,然後直接參考，不同運算子的文案請勿分不同的設計系統去參考…」。一手查證四家(MUI X v9.18.1、AG Grid release-36.3.0、Airtable、HubSpot)都不涵蓋 DS 全部運算子;user 2026-12-01「篩選條件用字照你建議」= 整套逐字照 AG Grid,AG Grid 沒有的兩個鍵(has_all_of、相對日期)由 DS 照同一種小寫片語自補,每一筆 exception 寫明(2026-12-01 協調者更正:日期不晚於 / 不早於原先誤列為 AG Grid 沒有,實際 AG Grid 有 <= / >=,改用原字)。lib/i18n/en-us.ts 的運算子字 = 本表 text;exception 為 null 的 text = agGrid.text(本表記錄的 AG Grid 原文);閘 scripts/i18n-en-us-labels-invariant.mjs OP-AG 逐字比對。",
+  "$comment": "篩選運算子英文覆蓋表(BL-128):DS 每個運算子鍵(data-table-filter-panel.operator*)→ AG Grid advancedFilter 的哪個鍵、逐字英文。user 原話(BL-128 source):「篩選面板的運算子確保就是找一家最世界級的設計且運算子種類不小於我們的,然後直接參考，不同運算子的文案請勿分不同的設計系統去參考…」。一手查證四家(MUI X v9.18.1、AG Grid release-36.3.0、Airtable、HubSpot)都不涵蓋 DS 全部運算子;user 2026-12-01「篩選條件用字照你建議」= 整套逐字照 AG Grid,AG Grid 沒有的兩個鍵(has_all_of、相對日期)由 DS 照同一種小寫片語自補,每一筆 exception 寫明(2026-12-01 協調者更正:日期不晚於 / 不早於原先誤列為 AG Grid 沒有,實際 AG Grid 有 <= / >=,改用原字)。lib/i18n/en-us.ts 的運算子字 = 本表 text;exception 為 null 的 text = agGrid.text(本表記錄的 AG Grid 原文);閘 scripts/gates/browser/i18n-en-us-labels-invariant.mjs OP-AG 逐字比對。",
   "source": {
     "system": "AG Grid",
     "version": "release-36.3.0",

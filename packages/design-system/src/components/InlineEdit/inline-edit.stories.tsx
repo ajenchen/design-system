@@ -194,7 +194,7 @@ export const SelectTagField: Story = {
   },
 }
 
-// 量測夾具(test-only;BL-105,scripts/inline-edit-empty-delegated-invariant.mjs):傳了 renderRead 的欄位值是空的 —— view 態照
+// 量測夾具(test-only;BL-105,scripts/gates/browser/inline-edit-empty-delegated-invariant.mjs):傳了 renderRead 的欄位值是空的 —— view 態照
 // inline-edit.spec.md「空值」顯示 placeholder(text-fg-muted),不呼叫 renderRead。對照:同一欄有值時照常委派(畫 Tag)。
 export const EmptyDelegatedReadContract: Story = {
   name: '空值:委派讀取的欄位照樣顯示佔位字',

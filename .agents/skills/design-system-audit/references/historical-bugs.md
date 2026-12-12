@@ -313,7 +313,7 @@ repo 根的治理 bootstrap 檔,其 root→cwd 合併鏈超過預設 32KiB 上�
 
 ### 工具靜默陷阱(rsync 等長同秒 / rg 黏寫 flag / mktemp 失敗回空)
 
-| 工具靜默陷阱:`rsync -a` 等長同秒跳過 / `rg` 黏寫 `-rn` 的 `-r`=replace / `mktemp -d` 失敗回空 → `cd ""` 原地 → trap 刪掉 cwd | 必 `--checksum`、flag 分開寫;mktemp 後必 `[ -n "$V" ]` + `[ -d "$V" ]` 才可正規化／註冊 cleanup(2026-07-28)。**2026-09-18 beta.134 再犯**:consumer mirror 的 `package-lock.json` 換版號後與舊版**完全等長**(版本字串／resolved URL／integrity base64 三者都是固定長度,實測 292873 bytes 不變),clone 又與生成落在同一秒 → rsync 靜默跳過、lock 沒進 commit,直到 consumer 的 `npm ci` 才炸。**上游那句 `✓ lock pins the exact released version` 還是綠的,因為它驗的是來源那份、不是真的被複製過去的那份 —— 綠燈驗錯對象比沒有綠燈更騙人**。規則早就寫了、三處也遵守了,第四處漏掉 → 機械化 `scripts/rsync-checksum-invariant.mjs`(CI required,對照組用合成檔且必須只紅在合成檔上)。**2026-09-20 同一條的第二種形狀:驗了「怎麼判」,沒驗「判的那個值怎麼來」**——發版同意改綁分支後,判定表 8 格全綠、`npm run test:release-consent` 全綠,但餵給它的 `productVisibleFilesChanged` **恆回 true**(自家 helper `run()` 回 `{ok,stdout,stderr}` 沒有 `status`,寫成 `diff.status !== 0` 就是 `undefined !== 0`,恆真且零報錯),整個修正從第一天起是死的,是我刻意去驗它才抓到。**吃參數的純函式,參數邊界就是測試的天然盲點**:判定表把值當輸入,於是永遠測不到算那個值的程式。判準:純函式測試通過後,必再問「這個參數在正式流程裡是誰算的,那支有沒有被測」,並用**真實資料**(真 git commit、真 API 回應)跑兩面對照 —— 該 true 的一筆、該 false 的一筆,兩邊都找得到才算數,找不到對照組要 fail 而不是空跑當綠|
+| 工具靜默陷阱:`rsync -a` 等長同秒跳過 / `rg` 黏寫 `-rn` 的 `-r`=replace / `mktemp -d` 失敗回空 → `cd ""` 原地 → trap 刪掉 cwd | 必 `--checksum`、flag 分開寫;mktemp 後必 `[ -n "$V" ]` + `[ -d "$V" ]` 才可正規化／註冊 cleanup(2026-07-28)。**2026-09-18 beta.134 再犯**:consumer mirror 的 `package-lock.json` 換版號後與舊版**完全等長**(版本字串／resolved URL／integrity base64 三者都是固定長度,實測 292873 bytes 不變),clone 又與生成落在同一秒 → rsync 靜默跳過、lock 沒進 commit,直到 consumer 的 `npm ci` 才炸。**上游那句 `✓ lock pins the exact released version` 還是綠的,因為它驗的是來源那份、不是真的被複製過去的那份 —— 綠燈驗錯對象比沒有綠燈更騙人**。規則早就寫了、三處也遵守了,第四處漏掉 → 機械化 `scripts/gates/static/rsync-checksum-invariant.mjs`(CI required,對照組用合成檔且必須只紅在合成檔上)。**2026-09-20 同一條的第二種形狀:驗了「怎麼判」,沒驗「判的那個值怎麼來」**——發版同意改綁分支後,判定表 8 格全綠、`npm run test:release-consent` 全綠,但餵給它的 `productVisibleFilesChanged` **恆回 true**(自家 helper `run()` 回 `{ok,stdout,stderr}` 沒有 `status`,寫成 `diff.status !== 0` 就是 `undefined !== 0`,恆真且零報錯),整個修正從第一天起是死的,是我刻意去驗它才抓到。**吃參數的純函式,參數邊界就是測試的天然盲點**:判定表把值當輸入,於是永遠測不到算那個值的程式。判準:純函式測試通過後,必再問「這個參數在正式流程裡是誰算的,那支有沒有被測」,並用**真實資料**(真 git commit、真 API 回應)跑兩面對照 —— 該 true 的一筆、該 false 的一筆,兩邊都找得到才算數,找不到對照組要 fail 而不是空跑當綠|
 
 **2026-11-20 補:shell 本身的三種靜默形狀 + /dev/fd**(PROC 包。出處:2026-11-20 派工說明裡的 Bash 鐵律;本包在代理的 Bash 工具〔zsh 5.9〕逐一實測)。代理的 Bash 工具實際上是 zsh,照 sh 的習慣寫會在**不報錯、或只報一行**的情況下少做事,輸出看起來像「0 筆」或「工具不支援」:
 (1) `$V` 不拆字 —— `V="a b c"; for x in $V` 只跑一圈,印 `item:a b c`(zsh 預設不做 word splitting),多個參數變成一個;
@@ -321,7 +321,7 @@ repo 根的治理 bootstrap 檔,其 root→cwd 合併鏈超過預設 32KiB 上�
 (3) 萬用字元沒有匹配 —— `ls 不存在的目錄/*.txt` 印 `no matches found`,**那一行整行不跑**(下一行照跑);
 (4) `<(…)` / `>(…)` 走 /dev/fd,沙箱只擋**部分讀法**:同一個 session 裡 `cat <(…)` 與 bash 的 `comm <(…) <(…)` 讀得到,`diff <(…) <(…)` 卻是 `diff: /dev/fd/12: Operation not permitted`(結束碼 2)—— 換一支工具就壞,包在 `$(…)` 裡時失敗只剩一個空字串。bash 自己的 `while … done < <(…)` 在本沙箱讀得到(printf 2 行 → 讀到 2 行)。讀到 0 筆還有一個與沙箱無關的來源:`<(…)` 裡那支指令的結束碼整個被丟掉 —— `done < <(false)`、`find` 找不到目錄、`jq` 讀不到檔,都是讀到 0 行、迴圈結束碼 0、不報錯(2026-11-20 PROC 修正段實測,bash 3.2.57)。
 (5) `set -e` 不生效(2026-11-28 協調者實測:`emulate sh; set -e; false; echo after` 照印 after)—— 寫了 set -e 的指令串在中途失敗後照樣 commit:先推出 backlog --check 紅的 2474b0f0,同日本地又 commit 一次(56661b73,補在 d10f199a)。對照組:同三行交給 `bash -e -o pipefail -s <<'EOS'` 跑,停在 false、結束碼 1。機械面:`hooks/check_bash_command_shape.sh` (3) 提示(test 第 7 組正反各 3–4 格)。
-判準:在 zsh 裡跑 sh 寫法,第一行先 `emulate sh`;要失敗即停,整串交 `bash -e -s`;兩份輸出要比,先各自存成檔再比兩個檔;任何「0 筆 / 不支援 / 空」,先證明那個工具真的跑過(M32「回 0 筆先證明它拿得到資料」)。同族在 repo 裡的實例:`hooks/tests/run-all.sh` 的覆蓋率閉包原本是 `comm -23 <(…) <(…)`,comm 一失敗 UNTESTED 就是空字串 =「每支 hook 都有測試」,零報錯 —— 改成純 shell 集合差,`scripts/test-hook-test-fixture-guard-invariant.mjs` B14 在 PATH 放一支必定失敗的 comm,閉包照樣紅(舊寫法在同一格印 `Without: 0`)。
+判準:在 zsh 裡跑 sh 寫法,第一行先 `emulate sh`;要失敗即停,整串交 `bash -e -s`;兩份輸出要比,先各自存成檔再比兩個檔;任何「0 筆 / 不支援 / 空」,先證明那個工具真的跑過(M32「回 0 筆先證明它拿得到資料」)。同族在 repo 裡的實例:`hooks/tests/run-all.sh` 的覆蓋率閉包原本是 `comm -23 <(…) <(…)`,comm 一失敗 UNTESTED 就是空字串 =「每支 hook 都有測試」,零報錯 —— 改成純 shell 集合差,`scripts/tests/gates/static/test-hook-test-fixture-guard-invariant.mjs` B14 在 PATH 放一支必定失敗的 comm,閉包照樣紅(舊寫法在同一格印 `Without: 0`)。
 **同族盤點(2026-11-20 PROC 修正段更正:上一版只掃了 `hooks/tests/`,卻寫成「hook 樹內全掃」,commit 訊息還把 run-all 寫成「repo 內唯一一處」,兩句都不對)**。對整個 repo 全文掃 `<(`(`git grep -n -F '<(' HEAD`,不截斷,271 行;`.sh` 的 97 行逐行分開「真的 `<(…)`」與「regex / 字串 / 註解裡的 `<(`」;真的 `>(…)` 0 處):還會被執行的 `<(…)` 全是 `while … done < <(…)` 這一種讀法,共 30 處,都沒改(不在 PROC 範圍,交主線指派)。逐處「讀到 0 筆會怎樣」:
 - 正式 hook 3 處:`hooks/check_naming_and_abstraction.sh:125`(D.2 sibling stories namespace BLOCKER,`find` 列同目錄的 stories)—— 0 筆 = `INCONSISTENT` 維持空字串,**BLOCKER 靜默放行**;`hooks/check_story_invariants.sh` 讀 `@story-trait-rationale` 宣告的那一行(`grep '@story-trait-rationale:'`)—— 0 筆 = 合法宣告拿不到抵免,該 trait 被要求補 story(這一半偏嚴、會假紅),但「格式錯」「理由是延後」兩種 P0 **靜默消失**;`hooks/stop_passive_logging.sh:279`(`git diff --name-only HEAD` 判 gov_edited)—— 0 筆而且這一輪沒有新 commit = 那次 Stop 不寫 governance-drift.jsonl,只少一筆軟性紀錄,不擋任何東西(這段 R4 已於 2026-12-05 退役,行號不再存在,理由見該檔 R4 段)。
 - fork 啟動器 21 處(兩支 × 三份,三份內容逐位元相同:`ds-canonical/fork/launchers/`、`ds-canonical/templates/product-launchers/`、`template/ds-product-template/governance/bin/`):`fork-governance-dispatcher.sh:29 / :47` 與 SessionStart 前導啟動器(檔名 `inject_fork_governance_preamble` 加 `.sh`;不寫成一個字,是因為 hook-citation-liveness 閘把 `inject_` 開頭的 `.sh` 一律當 hook 名去 hook 樹找,這支是啟動器、不在 hook 樹)`:21 / :33`(`compgen -e` 清 GIT_* / LD_* / DYLD_* / BASH_ENV / NODE_OPTIONS 等注入變數與 *_TOOL_INPUT)、`dispatcher :33` 與 `preamble :25`(`compgen -A function` 清繼承函式)—— 0 筆 = **一個都沒清、照常往下跑**(只有 PATH 例外:迴圈後無條件重設);`dispatcher :97`(jq 讀 manifest 的 provider 環境對照)—— 0 筆 = 不做別名對照,jq 失敗也被 `2>/dev/null` 吃掉。兩支在迴圈上方的註解都寫這段是縱深防線,前面還有生成的 hook 指令自帶的清環境前綴(dispatcher :17–:22、preamble :11–:14),所以 0 筆是少一道,不是全沒有。
@@ -334,7 +334,7 @@ repo 根的治理 bootstrap 檔,其 root→cwd 合併鏈超過預設 32KiB 上�
 
 ### 拖曳 vs 點擊的判準(輸入代理會丟 move、延後 click)
 
-| 拖曳 vs 點擊只靠「收到幾個 pointermove」或「setTimeout(0) 內吞 click」= 輸入代理 / 遠端隔離環境靜默失效 | 代理會丟掉 / 合併 pointermove、讓 click 晚一個 task 送達;本機 Chromium 兩者都成立所以永遠重現不了(2026-09-16 FAB「拖一下就開面板」,程式碼自 9/8 起零改動)。判準必是**放開點離按下點的距離**,吞 click 的旗標由**下一次 pointerdown** 才清,鍵盤合成 click(detail 0)放行;閘 `scripts/agent-fab-drag-click-invariant.mjs` 用合成事件造「晚到的 click」與「0 個 move 放開在 80px 外」 |
+| 拖曳 vs 點擊只靠「收到幾個 pointermove」或「setTimeout(0) 內吞 click」= 輸入代理 / 遠端隔離環境靜默失效 | 代理會丟掉 / 合併 pointermove、讓 click 晚一個 task 送達;本機 Chromium 兩者都成立所以永遠重現不了(2026-09-16 FAB「拖一下就開面板」,程式碼自 9/8 起零改動)。判準必是**放開點離按下點的距離**,吞 click 的旗標由**下一次 pointerdown** 才清,鍵盤合成 click(detail 0)放行;閘 `scripts/gates/browser/agent-fab-drag-click-invariant.mjs` 用合成事件造「晚到的 click」與「0 個 move 放開在 80px 外」 |
 
 ### git commit 指定路徑的部分提交會鎖住 index
 
@@ -342,10 +342,10 @@ repo 根的治理 bootstrap 檔,其 root→cwd 合併鏈超過預設 32KiB 上�
 
 ### 寫了閘卻沒有任何執行面呼叫它
 
-| **寫了閘卻沒有任何執行面呼叫它** | spec 寫「由 `xxx.mjs` 機械強制」、腳本存在、甚至有包裝測試 —— 但 CI / npm script / hook 都沒提到它,那條保護是假的而且**零訊號**。2026-09-18 機械盤點:`scripts/*.mjs` 有**大量**名字像閘/測試卻不可達(把 CI + package.json + hooks + skills + infra/test 全算進來之後)。**確切數字不在本檔硬寫** —— 它會隨棘輪往下走,SSOT 是 `scripts/gate-reachability-baseline.json`(2026-09-20 prune 抓到本檔與 ci.yml 都還停在舊值 94,而 baseline 已是 93;2026-09-21 再降到 4)。**2026-09-21 補的第三種形狀**:量具把「被字面提到」當成「會被跑」的替身 —— 動態探索出來的執行路徑(`run-gate-meta-tests.mjs` 掃 pair、`run-harnesses.mjs` 讀 harness inventory)沒有任何地方會寫出被跑者的檔名,於是 63 支每晚真的在跑的測試被誤判成孤兒。閘要模出真正的執行路徑,不是只 grep 字串。同族錨例:推播閘(hook 在、6 個情境測試全綠,但真實入口被 `requires: peer-cli` 擋掉,從沒跑過)、native/custom parity 閘(只掛非 required 的 nightly)。**判準**:寫完任一支閘立刻問「誰呼叫它」,grep 執行面拿不到答案就等於沒寫。棘輪閘 `scripts/gate-reachability-invariant.mjs`(CI required)鎖 baseline,新增孤兒立刻紅。**同族第二種形狀(2026-09-19)**:文件講的那道防線**檔案根本不在**——hook home 自己的 README 在 Stop 區列 5 支 hook,其中 3 支(`stop_harvest_corrections` / `stop_capture_metrics` / `stop_meta_self_audit`)早在 2026-05-13 就折進 `stop_passive_logging.sh`、檔名已不存在,而「折進去」這件事就寫在同一張表的**上一列**。閘 `scripts/hook-citation-liveness-invariant.mjs`(CI required):文件提到的 hook 名必須存在於 canonical hook 樹,否則該行前後 3 行要明講它是舊名/已折/未實作 |
+| **寫了閘卻沒有任何執行面呼叫它** | spec 寫「由 `xxx.mjs` 機械強制」、腳本存在、甚至有包裝測試 —— 但 CI / npm script / hook 都沒提到它,那條保護是假的而且**零訊號**。2026-09-18 機械盤點:`scripts/*.mjs` 有**大量**名字像閘/測試卻不可達(把 CI + package.json + hooks + skills + infra/test 全算進來之後)。**確切數字不在本檔硬寫** —— 它會隨棘輪往下走,SSOT 是 `scripts/data/gate-reachability-baseline.json`(2026-09-20 prune 抓到本檔與 ci.yml 都還停在舊值 94,而 baseline 已是 93;2026-09-21 再降到 4)。**2026-09-21 補的第三種形狀**:量具把「被字面提到」當成「會被跑」的替身 —— 動態探索出來的執行路徑(`run-gate-meta-tests.mjs` 掃 pair、`run-harnesses.mjs` 讀 harness inventory)沒有任何地方會寫出被跑者的檔名,於是 63 支每晚真的在跑的測試被誤判成孤兒。閘要模出真正的執行路徑,不是只 grep 字串。同族錨例:推播閘(hook 在、6 個情境測試全綠,但真實入口被 `requires: peer-cli` 擋掉,從沒跑過)、native/custom parity 閘(只掛非 required 的 nightly)。**判準**:寫完任一支閘立刻問「誰呼叫它」,grep 執行面拿不到答案就等於沒寫。棘輪閘 `scripts/gates/static/gate-reachability-invariant.mjs`(CI required)鎖 baseline,新增孤兒立刻紅。**同族第二種形狀(2026-09-19)**:文件講的那道防線**檔案根本不在**——hook home 自己的 README 在 Stop 區列 5 支 hook,其中 3 支(`stop_harvest_corrections` / `stop_capture_metrics` / `stop_meta_self_audit`)早在 2026-05-13 就折進 `stop_passive_logging.sh`、檔名已不存在,而「折進去」這件事就寫在同一張表的**上一列**。閘 `scripts/gates/static/hook-citation-liveness-invariant.mjs`(CI required):文件提到的 hook 名必須存在於 canonical hook 樹,否則該行前後 3 行要明講它是舊名/已折/未實作 |
 ### 排程／手動 workflow 換了執行環境,PR 階段沒有任何 job 用同一個環境跑同一段命令(2026-09-23)
 
-Visual Regression 改成在釘死的 Playwright 容器裡跑之後,連續兩次都是 user 親手按下去才紅:#288 簽出旗標 `lfs: true` 在容器裡沒有 git-lfs(36 秒死);#289 第一步安裝依賴就死 —— closed git 為了 hermetic 把 HOME 與 global config 全遮掉,把 actions/checkout 寫進 global 的 `safe.directory` 也一起遮掉,而容器裡執行者是 root、簽出目錄屬 uid 1001,`git ls-files` exit 128「dubious ownership」(錯誤訊息當時只印 exit 碼,stderr 沒帶出來,根因是從容器身分反推的)。**同一種病**:「閘存在」≠「有人跑」的環境版 —— 命令在 runner 上綠不代表在容器裡綠。修:(1) closed git 只把呼叫端指名的 cwd 與**同擁有者**的祖先列成 `safe.directory`(command scope,不是 `*`;`closedGitSafeDirectories`);(2) `ci.yml` 新增 `container-closed-git` job,用**同一個映像**每支 PR 跑那條 workflow 開頭的命令 + `scripts/closed-git-foreign-owner-invariant.mjs` 三面對照組(裸 git 必拒 / closed git 必通 / 上層 `.git` 是別人的仍拒);(3) fingerprint 的錯誤訊息帶 stderr 第一行。判準:**任何只在排程／手動 workflow 裡出現的執行環境(容器映像、runner 標籤、簽出旗標),PR 閘裡必須有一個 job 在同一個環境跑它的開頭命令**,否則環境設定的錯要等下次排程或 user 才會被看見。
+Visual Regression 改成在釘死的 Playwright 容器裡跑之後,連續兩次都是 user 親手按下去才紅:#288 簽出旗標 `lfs: true` 在容器裡沒有 git-lfs(36 秒死);#289 第一步安裝依賴就死 —— closed git 為了 hermetic 把 HOME 與 global config 全遮掉,把 actions/checkout 寫進 global 的 `safe.directory` 也一起遮掉,而容器裡執行者是 root、簽出目錄屬 uid 1001,`git ls-files` exit 128「dubious ownership」(錯誤訊息當時只印 exit 碼,stderr 沒帶出來,根因是從容器身分反推的)。**同一種病**:「閘存在」≠「有人跑」的環境版 —— 命令在 runner 上綠不代表在容器裡綠。修:(1) closed git 只把呼叫端指名的 cwd 與**同擁有者**的祖先列成 `safe.directory`(command scope,不是 `*`;`closedGitSafeDirectories`);(2) `ci.yml` 新增 `container-closed-git` job,用**同一個映像**每支 PR 跑那條 workflow 開頭的命令 + `scripts/gates/static/closed-git-foreign-owner-invariant.mjs` 三面對照組(裸 git 必拒 / closed git 必通 / 上層 `.git` 是別人的仍拒);(3) fingerprint 的錯誤訊息帶 stderr 第一行。判準:**任何只在排程／手動 workflow 裡出現的執行環境(容器映像、runner 標籤、簽出旗標),PR 閘裡必須有一個 job 在同一個環境跑它的開頭命令**,否則環境設定的錯要等下次排程或 user 才會被看見。
 
 ### `tsc -b` **在本 repo 的 composite 設定下根本不檢查 DS 原始碼**
 
@@ -395,7 +395,7 @@ Visual Regression 改成在釘死的 Playwright 容器裡跑之後,連續兩次�
 - **重拍 baseline 走了五趟才到底**(2026-09-23,run #291 → #295,每趟往前一步):#291 歷史參考樹撞今天的弱點庫 → render-only 政策;#292 參考樹沒有 Chromium(`PLAYWRIGHT_BROWSERS_PATH=0` 各樹各裝)→ 重拍前自己裝;#293 參考樹用它自己八月版的截圖腳本,結束碼把「對舊 baseline 破預算」算失敗 → 結束碼政策抽純函式(重拍模式只有 render error 才紅)+ 儀器用今天的、內容用參考樹的;#294 歸因報告的裸 git 在容器裡撞 dubious ownership + 淺層簽出沒有 reference..HEAD 的歷史 → 改走 closed git + fetch-depth 0;#295 成功:identical 103 / within-budget 14 / approved-change-candidate 7,**穩定性再比 0 張超標**。每一步都是「在 runner 上綠、在容器裡紅」的環境差,而 PR 階段的容器 job 只跑開頭幾步 —— 判準:**一條只有排程／手動會跑的長 workflow,第一次在新環境跑到底之前,不要把「前幾步過了」當成「整條會過」**;每一趟都留下對照組與測試,下一次換環境不必再走五趟。
 - **同一天,兩個閘在一個零執行期改動的 PR 上紅(#159,前十次 CI 全綠)**:(a) 治理測試「optional transcript 寫入器持續追加 → exit 2」——期待值建立在「寫入器每 1–2ms 追加、runner 擷取窗更短,所以永遠抓不到靜止切面」這個**時序代理**上;寫入器被事件迴圈延遲一下,runner 拿到合法的靜止切面、尾 600 行含 canonical Read → 放行(0)。修法是讓期待值不依賴賽跑:Read 之後墊 700 筆完整記錄,兩條合法路徑都必然 2。(b) 表格列 hover 閘「捲動後 hover」7 個可用樣本中位 17ms,卻有 3 次「1.5 秒內沒變色」而判 lost(產品沒變色)——同一份程式在 10 分鐘前的 main 上綠;那一輪串流**靜置期**送幀間隔最大 1231ms(門檻 1500ms),機器在卡頓。現行政策只把「零幀」算儀器看不到,「有幀但機器卡到 hover 事件 1.5 秒內沒處理」仍歸產品。**尚未改政策**(單次觀察、且真 bug 的樣態與此相同,只靠幀有無分不開),先記下數據;再犯就要把「靜置期抖動超過門檻的一輪」以儀器失效名義紅、或對 lost 樣本重量一次,而不是指控產品。
 - **把 AI 抄成文件的程式行為當成「規則」,差點反著修(2026-09-23,M36(a) 的新形狀)**:重拍 baseline 看到日期區間中段 hover 有藍圈,我查到 `date-grid.spec.md` 寫「中段 hover ring 一併被壓制」、`date-picker.spec.md` 寫「無 hover 預覽」、story 說明寫「不出現第二層 hover ring」,就對 user 說「設計系統自己的定案是:中段 hover 不畫圈」並備好一行修法。user 反問「規則真的這樣說?確定是我說的?」—— 逐條 `git log -S` 查:三句分別是 2026-06-05「DOC_STALE 文件對齊 code」批次、07-05 deep-audit 對照套件原始碼、08-02 跨模型稽核(#28)寫的,**零 user 原話**;它們只是把當時程式「沒做預覽」抄成了規範。而 user 真正要的是反方向:停留時預覽「點下去會變成」的區間(五家世界級一致)。**判準**:文件裡一句沒有出處的「必 / 禁 / 一併壓制」,在拿它當「定案」之前先問「這句是誰、依什麼決定的」——`git log -S` 三十秒就有答案;答不出 user 原話或 benchmark,它就只是「程式現況的描述」,不是規則,更不能拿它去指控產品或反著修。與 M36(a)「規範的理由也要引得出原文」同根:那條管「理由」,這條管「規則本身」。
-- **重拍第六趟(同日,run #297,第一次用 target_ref 拍 PR 分支)**:HEAD 新增三則區間預覽 story,今天的場景清單蓋進 8/5 的參考樹後拍到 story 404 → render error 3 → 重拍模式唯一會紅的條件成立,整條紅。「HEAD 有、參考沒有」是正常的產品演進,不是儀器壞掉;修法是參考樹只拍它自己有的場景(用它建好的 `storybook-static/index.json` 過濾今天的清單,`scripts/visual-manifest-intersect.mjs`),差集交給歸因報告標 new-scenario。判準:**兩棵不同時間的樹共用一支儀器時,儀器的輸入(場景清單)要以「兩棵都有」為準,不是以「今天」為準**。同一批修改順手把歸因報告檔頭寫著「suspicious / unmapped / missing-new 出現即 exit 1」但程式從未執行的那條落實(M37 第八形狀的近親:註解裡的斷言)。
+- **重拍第六趟(同日,run #297,第一次用 target_ref 拍 PR 分支)**:HEAD 新增三則區間預覽 story,今天的場景清單蓋進 8/5 的參考樹後拍到 story 404 → render error 3 → 重拍模式唯一會紅的條件成立,整條紅。「HEAD 有、參考沒有」是正常的產品演進,不是儀器壞掉;修法是參考樹只拍它自己有的場景(用它建好的 `storybook-static/index.json` 過濾今天的清單,`scripts/gates/static/visual-manifest-intersect.mjs`),差集交給歸因報告標 new-scenario。判準:**兩棵不同時間的樹共用一支儀器時,儀器的輸入(場景清單)要以「兩棵都有」為準,不是以「今天」為準**。同一批修改順手把歸因報告檔頭寫著「suspicious / unmapped / missing-new 出現即 exit 1」但程式從未執行的那條落實(M37 第八形狀的近親:註解裡的斷言)。
 - **同日第三次 runner 卡頓誤紅(PR #161 第一輪)**:DataTable dpr1 perception 閘印「5 次都碰到擷取送幀缺口:這台機器目前擷取不完整(不是表格);各次最長缺口 87 / 77 / 92 / 107 / 113ms」—— 閘自己已正確指名儀器、不指控產品(這正是 M37 要的),只是同一天第三次撞到慢 runner;治理 token 沒有 actions:write 不能重跑單一 job,只能再推一個 commit。**一天三次**已經不是單次觀察:PR 階段的 perception 類閘在慢 runner 上的誤紅率需要量化(從 CI 歷史抓最近 30 次的 runner 卡頓判定次數),決定是「在 job 內自動重跑那一支」還是「移到排程 lane」——這件事還沒做,登記在此免得又變成沒人看的紅燈。
 - **把產品選項用散文＋artifact 列出來,再教 user 打通關密語(2026-09-23,M36(b) 的新形狀)**:填色日期格的焦點線我做了 C / D 兩張圖放在 artifact 裡,user 回「我會想要選D,因為 c的白線幾乎要切到文字了，你覺得呢？」—— 核准閘擋下所有 tsx 編輯(`EXACT_UI_UX_TARGET_BINDING_MISSING`:答案裡沒有 target 名、而且是問句),而我前一輪已經寫過「你的下一句話裡帶「三、四照修」,閘就放行」= 教 user 打我自己的閘的通關密語,是自鎖的變形。閘自己的註解(`packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs` 2026-09-12 撤回段)早就寫著:擴充核准語彙讓自己通過是自己批改自己的考卷,**真正的核准通道是 provider 的結構化選擇題工具**(harness 把 assistant 的題目原文與 user 選的選項一起記進 transcript;target 綁定來自 assistant 提案文字 + user 選的那個選項)。正解:先回答問題(同意 D 與理由),再用結構化選擇題把「DatePicker / DateGrid … styles/base.css」寫進題目、D 放第一個選項 —— user 一鍵,三個檔的編輯全部放行。**判準**:凡要 user 在產品選項間拍板,一律結構化選擇題(題目裡寫 target 名),不用散文列選項再等 user 打字;「請你回一句 X」出現在 reply 裡就是自鎖訊號(Mechanism 10 管的是被擋後交指令,這是它的前一步)。
 - **單格 hover 圈先閃一圈再變半圓(2026-09-23,M12 root-layer 修法)**:單格圈是 CSS `:hover`(指標一到就畫),框是 React 狀態(慢一幀),壓制圈的 class 掛在「停留後才出現」的 preview modifier 上,於是每次停留都閃。surface 修法是想辦法讓 React 更快;root 修法是壓制不能依賴慢的那一邊 —— 用「這一天停留會不會有框」當靜態 modifier(直接餵同一支純函式 `computeRangePreview`),停留前就掛好;順序不合與兩端都空時不掛,單格圈照畫。
@@ -416,9 +416,9 @@ Visual Regression 改成在釘死的 Playwright 容器裡跑之後,連續兩次�
 - **示範一載入就有鍵盤焦點框,第二次被抓(2026-09-23 晚;第一次 2026-09-08 只收了原生控件)**:user「我不要用滑鼠看範例結果直接就看到鍵盤焦點,我當下明明就沒有用鍵盤操作」。根因逐字讀 Chromium:只有真正的指標點擊會把上次聚焦來源記成滑鼠(`mouse_event_manager.cc` FocusType::kMouse),script focus 不更新(`document.cc`),合成點擊(userEvent.click 的 mousedown + focus() / element.click())之後元件自己 autoFocus 就落在 `!last_focus_from_mouse` 那一側。同一支 story 對照:真指標點擊 → 無框;`element.click()` → 有框。前 500 支 story 機械盤點:34 支載入即 `:focus-visible`,非刻意且畫得出線的 10 支(DatePicker 4 / Dialog 4 / Calendar 1 / DateGrid 1);截圖儀器 `visual-audit.mjs` 用 id regex 決定誰保留焦點、把不含關鍵字的 story 焦點 blur 掉才拍,所以**基準圖裡沒有框、Storybook 裡有框** —— 儀器把 user 看得到的東西擦掉。修法不逐支:預覽層 `settleDemoFocus`(每支 story 渲染完放掉畫得出線的鍵盤焦點,之後直到使用者第一次按鍵前程式再搬來的也放掉;`parameters.demoFocus='keep'` 宣告例外)+ 全 story 閘 + 儀器那份 regex 規則拆掉(M17)。**同日的兩個反覆**:(a) 第一版只在收尾量一次,全掃抓到 dialog long-content / list-body / tabs state-contract 三支在收尾之後才被 Radix 還焦點 / Dialog 聚焦捲動區 → 改成監聽到第一次按鍵;(b) 第二版全域開啟,結果 12 支用 `page.focus()` 量焦點框的閘會被它放掉焦點(區間閘鍵盤段當場紅:程式聚焦被放掉、方向鍵落在 body)—— **示範收尾是給人看的層,儀器不能吃到它**:只在管理介面的 iframe(`window.parent !== window`)或帶 `?demoFocus=on` 時才開,直接開 iframe.html 的儀器預設關,要拍「user 看到的畫面」的 visual-audit 自己帶 on。2026-09-08 那次把「用滑鼠開 modal 出鍵盤框」收成「禁原生 `<button>`」,是把一個實例當成類別 —— 同一族第二次才找到根因。
 - **「hover ?? focus」把一個沒人決定的優先順序寫進了程式(2026-09-23,同 M37 代理)**:第一版用兩個變數、滑鼠恆優先,結果滑鼠停著時方向鍵怎麼按框都不動。要保證的性質是「框在最後一個輸入的那一天」,拿來判斷的卻是「滑鼠有沒有值」—— 兩者在「滑鼠停著、鍵盤在動」時分開。修成單一 anchor + 來源標記,各自只清自己設的,滑鼠離開退回鍵盤焦點;閘 `datepicker-range-preview.mjs` 的互搶段在舊版必紅(對照組)。
 - **對照組只看「總數有紅」,一家量不到的假量具混在別家的紅裡過關(2026-09-24 發版前審查抓到,M32「儀器要先有對照組」的第二層)**:區間閘的 selftest 同時弄壞框 / 焦點 / 跨縫 / 鄰月 / 單月五樣,判定卻是 `fail > 0` —— 框那家紅了 74 條,跨縫那家**一條都沒紅也照樣綠**。而它真的量不到:跨縫段前一段留著鍵盤焦點 5/5,指標一離開格子預覽就退回 5/4→5/5 兩格,「最少幾格」永遠 ≥ 2,縫隙裡整條框消失的那一幀在儀器眼裡不存在(把 `::before` 縮回 0 也不紅)。修:每條斷言標家族、selftest 要求**每一家各自至少紅一條**;跨縫前先放掉鍵盤焦點並斷言「沒有任何框」。判準:對照組弄壞 N 樣,就要 N 個各自的紅,總數是假的。同一輪第二條:預覽層的示範收尾聽的是 iframe 自己的 keydown,鍵盤使用者從管理介面按 Tab 進畫布時 keydown 發生在**父文件**、iframe 只收到 focusin → 第一顆元素的框被當成程式搬來的放掉、第二次 Tab 才留得住。修:同源時一併聽父文件 keydown;對照組用管理介面真按 Tab(`parent-tab` 探針,第一顆必保住框)。
-- **發版信號印了五次沒人讀:`release:status` 從第一次讀回起就印 `publish stale-version`,我當成正常狀態,合併後機器才說「版號沒 bump,沒有東西可發」(2026-09-24)**:內容 PR #160 沒帶版號,只好再開 #162 補 beta.145 再合併一次。判準:內容 PR 開著的時候 `release:status` 的 publish 列若是 `stale-version`,就是這個 PR 要帶 bump(`packages/design-system/package.json` + `node scripts/sync-version-to-all-manifests.mjs`);印出來的信號沒有被讀到 = 沒有信號(M37)。同一天第二件:#162 併進 main 後,main 那一輪的 dpr2 job 在任何閘之前死在 `npm audit` 的 advisory 端點 `read ECONNRESET`(runner 網路),required fan-in 紅;PAT 沒 `actions:write`,`rerun-failed-jobs` 與 `workflow_dispatch` 都 403 —— **拿到新一輪 main CI 的唯一路徑是再合併一個 PR**。根治不是再合併一次,是把暫時性網路錯誤在 `runVerifiedHighVulnerabilityAudit` 重試 3 次(退避 2s/4s;真漏洞與格式錯誤不重試;用盡仍 fail closed),判定抽成 `isTransientAdvisoryEndpointFailure` 純函式,測試兩面對照。
+- **發版信號印了五次沒人讀:`release:status` 從第一次讀回起就印 `publish stale-version`,我當成正常狀態,合併後機器才說「版號沒 bump,沒有東西可發」(2026-09-24)**:內容 PR #160 沒帶版號,只好再開 #162 補 beta.145 再合併一次。判準:內容 PR 開著的時候 `release:status` 的 publish 列若是 `stale-version`,就是這個 PR 要帶 bump(`packages/design-system/package.json` + `node scripts/generators/sync-version-to-all-manifests.mjs`);印出來的信號沒有被讀到 = 沒有信號(M37)。同一天第二件:#162 併進 main 後,main 那一輪的 dpr2 job 在任何閘之前死在 `npm audit` 的 advisory 端點 `read ECONNRESET`(runner 網路),required fan-in 紅;PAT 沒 `actions:write`,`rerun-failed-jobs` 與 `workflow_dispatch` 都 403 —— **拿到新一輪 main CI 的唯一路徑是再合併一個 PR**。根治不是再合併一次,是把暫時性網路錯誤在 `runVerifiedHighVulnerabilityAudit` 重試 3 次(退避 2s/4s;真漏洞與格式錯誤不重試;用盡仍 fail closed),判定抽成 `isTransientAdvisoryEndpointFailure` 純函式,測試兩面對照。
 - **自己前一天才寫的閘,犯了 M32 第四題(2026-09-24,main 09d2eaa2 第二次假紅)**:`story-demo-focus-invariant` 用「根節點出現 + 900ms」當「play 跑完」的代理。同一份建置在 PR 上剛綠、本機 1042 支全綠;main 那一輪 runner 慢,Toast 朗讀區域 story 的 play 還在用合成點擊按第四顆按鈕(瀏覽器判成鍵盤焦點)閘就量了 → 指控一個不存在的問題。而 9/20 那條錨例(action-bar-toolbar 900ms)我三天前才讀過、同一天還修了它的同族。判準沒變:**等那件事本身**——preview.tsx 的 afterEach 跑完才蓋 `<html data-demo-focus-settled=<story id>>`(Storybook 的 afterEach 排在 play 之後、每支都跑),閘等這個章;證明與機器速度無關:selftest 把 CPU 節流 30 倍開同一支 story,「根節點 + 900ms」時章還沒蓋、等章再量乾淨,兩面都要成立。同一輪誤讀:avatar 閘印的 ✗ 是它 selftest 注入的對照組(下一行就是「✓ selftest…量具有效」),差點當成第二個紅 —— 讀 log 要讀到判定行,不是讀到第一個 ✗。
-- **consumer 的舊閘擋住裝有修法的新版(2026-09-24,beta.145 第五步 consumer 卡 45 分鐘逾時)**:WM 本地 `scripts/lib/governance-dependency-bootstrap.mjs` 是 beta.144 時代的舊版,把 registry 算出的 npm metavulnerability range 字串釘成身分(DS 495d1f84 已改成 `metavulnerabilityRangeCovers`),npm 12.1.0 之後 ordinary sync 的交易稽核永遠 GOV-SUPPLY-005 —— 而修法在它裝不上的 beta.145 裡;交易依契約只能執行 protected base 的閘(`candidateCodeExecutionAllowed: false`),所以不是 bug,是設計上的自鎖,出口是 legacy profile 自己的 one-time reviewed full-snapshot(`scripts/consumer-fullsnapshot-upgrade.mjs`;8/7 的 #83 就是為此寫的,前例 WM #47 / #56)。這次的輸入清單:template repo 兩個 mirror commit 的 `git archive` 樹(不是 DS 內的 template/ 目錄)、Release 資產 release-bom.json + scaffold lock(先 `--verify --phase published`)、`requiredChecksDigest = sha256(stableStringify(desired/github.json 的 product-consumer requiredChecks, 0))`(與 8/5 的 087dde12… 相同)、release-rings candidate 先推到目標版(DS #165);plan 的三個 conflict 就是 8/5 那三個 consumer-owned 路徑,具名確認後 reviewReady;`--apply` 後本地 `npm ci` + `governance:check` 的第一次 GOV-CONTENT-002「changed after its authenticated replay」是 npm ci 剛寫完檔案的瞬時變動,單獨重跑 0 diagnostics;分支名用 orchestrator 期望的 `automation/design-system-<version>`,它自己開 PR(WM #93)→ Verify consumer 綠 → 合併讀回,五步全 complete。**兩個副產物**:release-rings candidate 從 8/7 起就停在 beta.119(每次發版都沒推,只有走 full-snapshot 時才會被要求);WM 本地 node_modules 停在 beta.127 —— 本地驗證前先 `npm ci`。
+- **consumer 的舊閘擋住裝有修法的新版(2026-09-24,beta.145 第五步 consumer 卡 45 分鐘逾時)**:WM 本地 `scripts/lib/governance-dependency-bootstrap.mjs` 是 beta.144 時代的舊版,把 registry 算出的 npm metavulnerability range 字串釘成身分(DS 495d1f84 已改成 `metavulnerabilityRangeCovers`),npm 12.1.0 之後 ordinary sync 的交易稽核永遠 GOV-SUPPLY-005 —— 而修法在它裝不上的 beta.145 裡;交易依契約只能執行 protected base 的閘(`candidateCodeExecutionAllowed: false`),所以不是 bug,是設計上的自鎖,出口是 legacy profile 自己的 one-time reviewed full-snapshot(`scripts/tools/consumer-fullsnapshot-upgrade.mjs`;8/7 的 #83 就是為此寫的,前例 WM #47 / #56)。這次的輸入清單:template repo 兩個 mirror commit 的 `git archive` 樹(不是 DS 內的 template/ 目錄)、Release 資產 release-bom.json + scaffold lock(先 `--verify --phase published`)、`requiredChecksDigest = sha256(stableStringify(desired/github.json 的 product-consumer requiredChecks, 0))`(與 8/5 的 087dde12… 相同)、release-rings candidate 先推到目標版(DS #165);plan 的三個 conflict 就是 8/5 那三個 consumer-owned 路徑,具名確認後 reviewReady;`--apply` 後本地 `npm ci` + `governance:check` 的第一次 GOV-CONTENT-002「changed after its authenticated replay」是 npm ci 剛寫完檔案的瞬時變動,單獨重跑 0 diagnostics;分支名用 orchestrator 期望的 `automation/design-system-<version>`,它自己開 PR(WM #93)→ Verify consumer 綠 → 合併讀回,五步全 complete。**兩個副產物**:release-rings candidate 從 8/7 起就停在 beta.119(每次發版都沒推,只有走 full-snapshot 時才會被要求);WM 本地 node_modules 停在 beta.127 —— 本地驗證前先 `npm ci`。
 - **歷史參考樹撞今天的弱點資料庫**(同日,run #291):視覺回歸重拍把 8/5 的 commit 簽出到同一個容器重拍,那棵樹用它自己八月的治理程式裝依賴,`baseline-browser-mapping` 2.10.43 的 moderate advisory 是八月之後才登記的,舊閘照設計 fail closed —— 而且它永遠不可能修(相依是鎖在八月的)。這不是換參考 commit 能解的:任何歷史樹遲早都會撞到之後的 advisory。修:參考樹改用 **HEAD 的**治理程式安裝(`--root=.`),完整性(lock 精確安裝 / 簽章 / attestation)照舊 fail closed,只有弱點稽核在 `report-render-only-reference` 政策下「跑、印、記進 receipt、不擋」;政策名只在 workflow 明文指定,預設仍是 enforce;無憑證、用完即丟的渲染容器是它唯一的合法場景。判準:**「今天的閘」與「歷史的樹」不能用同一套弱點裁決**,但完整性裁決永遠同一套。
 - **合併後沒有讀回 main 那一輪 CI**(同日):我只盯了 PR head 的 check-run,合併後 `release:auto` 走到「版號沒 bump,沒有東西可發」就 exit 1,而那道錯排在 main CI 讀回**之前** —— main 紅了六個多小時沒人看見,直到下一件事(#290)撞上同一道閘。修:main CI 讀回搬到「沒東西可發」之前;判準:**合併完成的定義包含「main 那一輪 CI 讀回有裁決」**,不是「PR 綠 + merge 回 200」。
 
@@ -435,7 +435,7 @@ consumer 裝得上,由 beta.143 以 incident release 取代(帳本尾端改成 `
 
 - **2026-09-23 同一格再犯(儀器版)**:#161 併進 main 後 PR #160 與 main 衝突,GitHub 對有衝突的 PR **不啟動 pull_request workflow**,兩個 commit 只剩 Netlify 與 pull_request_target 的 4 個 check;我的 PR 監看腳本印「4/4 completed, red=[]」十輪,我照著回報「CI 都在跑」。「沒有紅」不是「有跑」:必過項**不存在**要以儀器失效紅,不是當綠燈等 —— 監看器改成「全部完成而必過項不存在 → MONITOR-BROKEN」。同根第二個:重拍 workflow 檔永遠來自 main、程式碼來自 target_ref,main 的 yml 呼叫 #161 才加的腳本,分支上沒有 → run #298 MODULE_NOT_FOUND;分支併 main 後才拍得成。判準:凡「拿 main 的流程跑分支的碼」,先問「流程引用的檔案在分支上有沒有」。
 
-- **2026-09-24 同一格再犯(產生檢視版,而且這次是 P0 批准閘整場消失)**:`check_substantive_edit_approval_preflight.sh` 從 PreToolUse 第 7 群搬到新的第 8 群,`registrations.json` 改對了、`git index` 裡的 claude 的產生 hook 設定檢視 也改對了,**但工作樹那份還停在 7 群** —— 而 Claude Code 在 session 開場就把工作樹那份讀進去凍住。結果:那道閘在舊群組已被移走、新群組沒有任何入口,**整場零覆蓋、零訊號**;事後還有 11 個受治理檔案被寫成「都過了 P0 閘」,實際上是「沒有任何東西攔它」。既有的兩支閘都看不到這裡 —— `gate-reachability-invariant.mjs` 查的是「腳本有沒有被執行面呼叫」(它有,registrations 有寫),`ci-gate-coverage.mjs` 查的是「npm script 有沒有接進 CI」(不相關)。斷的是**產生檢視**那一層。**拿 runtime 當儀器是全盲**:派工器是被那份過期檢視叫起來的,缺掉的那一群結構上不可能被觀察到。新閘 `scripts/provider-view-group-reachability-invariant.mjs`(required CI)離線比對兩份文件,另在 `session_start_governance_check.sh` Check 12 補一層「你**現在這個 session** 手上的檢視有沒有缺群組」—— CI 那支擋的是「送出去的東西」,SessionStart 那支擋的是「你手上的東西」,兩者不可互相代替。
+- **2026-09-24 同一格再犯(產生檢視版,而且這次是 P0 批准閘整場消失)**:`check_substantive_edit_approval_preflight.sh` 從 PreToolUse 第 7 群搬到新的第 8 群,`registrations.json` 改對了、`git index` 裡的 claude 的產生 hook 設定檢視 也改對了,**但工作樹那份還停在 7 群** —— 而 Claude Code 在 session 開場就把工作樹那份讀進去凍住。結果:那道閘在舊群組已被移走、新群組沒有任何入口,**整場零覆蓋、零訊號**;事後還有 11 個受治理檔案被寫成「都過了 P0 閘」,實際上是「沒有任何東西攔它」。既有的兩支閘都看不到這裡 —— `gate-reachability-invariant.mjs` 查的是「腳本有沒有被執行面呼叫」(它有,registrations 有寫),`ci-gate-coverage.mjs` 查的是「npm script 有沒有接進 CI」(不相關)。斷的是**產生檢視**那一層。**拿 runtime 當儀器是全盲**:派工器是被那份過期檢視叫起來的,缺掉的那一群結構上不可能被觀察到。新閘 `scripts/gates/static/provider-view-group-reachability-invariant.mjs`(required CI)離線比對兩份文件,另在 `session_start_governance_check.sh` Check 12 補一層「你**現在這個 session** 手上的檢視有沒有缺群組」—— CI 那支擋的是「送出去的東西」,SessionStart 那支擋的是「你手上的東西」,兩者不可互相代替。
 
   **而新閘的第一版自己就犯了它要防的那條(M37)**:它拿「`registrations.json` 裡有幾群」當「這個 provider 該派工哪幾群」,於是對 codex 報假紅 —— codex 的 `runtime.transcript.stability` 是 `unstable-opaque`,而該群唯一的 hook 宣告 `transcript: "stable-required"`,依 `resolveProviderHookEligibility` 它對 codex **本來就不適用**,那一群在 codex 檢視裡不存在是正確的。修法是**逐 provider 呼叫產生器用的同一支適用性函式**,不自己重寫規則;selftest 為此加了第四格對照組(同一份過期檢視:對 claude 必紅、對 codex 必綠)。判準再記一次:**寫完閘立刻問「我拿來判斷的這個值,在它要防的那種事故裡還成立嗎」,而且要用一個不是拿來建構它的 provider / 元件去試打。**
 
@@ -465,7 +465,7 @@ consumer 裝得上,由 beta.143 以 incident release 取代(帳本尾端改成 `
 
   **三次同一個病:照抄隔壁那一格怎麼寫,而不是先回去讀「這是哪一種邊界」。** 隔壁可能是另一種邊界,或是靠一個這一欄不會渲染的元件在畫。
 
-  **機械面**:`scripts/data-table-column-divider-invariant.mjs`(required CI)**不驗 class 有沒有寫**(那又是一個代理),直接量渲染出來的線:所有一般欄邊界必須同高同位。缺一條 → 高度 0 → 紅;畫成整高 → 高度不同 → 紅;撐滿造成的位移 → 位置不同 → 紅。四格對照組(含這三種錯法各一格)。真檔實測 14 條邊界全部 21.0px。
+  **機械面**:`scripts/gates/browser/data-table-column-divider-invariant.mjs`(required CI)**不驗 class 有沒有寫**(那又是一個代理),直接量渲染出來的線:所有一般欄邊界必須同高同位。缺一條 → 高度 0 → 紅;畫成整高 → 高度不同 → 紅;撐滿造成的位移 → 位置不同 → 紅。四格對照組(含這三種錯法各一格)。真檔實測 14 條邊界全部 21.0px。
 
   **判準**:畫任何一條線之前先答「**這是哪一種邊界**」,再去看那一種的幾何與畫法。**禁止看隔壁那一格怎麼寫就照抄。** 以及:任何「由某某機制接手」的退役說明,當場要驗證某某真的作用得到。
 
@@ -500,7 +500,7 @@ WM `Sync Design System` run 36303338183(repository_dispatch)在第 6 步「Apply
   ② live 先 `add -A` 再比 `--cached` → 相同;③ 新檔先放進 base 再同步(現行比對法)→ 相同。
 - **修法**(本 repo `scripts/sync-all.mjs`,隨下一版釋出到 consumer):live 端用**同一條**指令暫存(`add -A -- .`)、
   比同樣的 `--cached` diff,比完 `git reset -- .` 還原 index;下游契約不變(index 乾淨、HEAD 不動、新檔留在工作樹當
-  untracked 交給 PR 步驟 `git add --all`)。`scripts/test-sync-all-transaction.mjs` 新增「新增受管檔案」情境:
+  untracked 交給 PR 步驟 `git add --all`)。`scripts/tests/test-sync-all-transaction.mjs` 新增「新增受管檔案」情境:
   修法前必紅並指名那句、修法後綠(43 → 44 個 ✅,其餘情境不變)。
 - **為什麼 beta.146 還是要另外處理**:consumer 的同步永遠跑「升級前」的腳本(安全性質:交易期間不執行 incoming 程式),
   所以修法要到 beta.148 的同步才真正生效(beta.147 的同步跑的是 beta.146 那份)。beta.146 用第 ③ 格解:
@@ -525,7 +525,7 @@ WM `Sync Design System` run 36303338183(repository_dispatch)在第 6 步「Apply
 | 寫入的檔案在受管目錄 | 命令字串裡有沒有 `packages/design-system/src/` 這串字 | `cd` 進去用相對路徑、`perl -0pi` / `sed -E -i` | 依 cwd + `cd` 解析絕對路徑;旗標任何位置都認。**複核**:(1) 正式入口 `run-provider-hook.mjs` 原本把 payload 的 cwd 丟掉 —— 直接呼叫 hook 才擋、經入口放行,繞過入口的測試是假綠 → 入口轉交驗證過的 cwd(`packages/governance/test/plugin-hook-runtime.test.mjs` 經入口測);(2) 同族補齊 `bash -c` / `sh -c` 內層、`git checkout` / `git restore` 的路徑、rsync、install、`write_text` / `write_bytes`、`--write` / `--fix`,以及 find / git ls-files / 格式化工具的目錄參數;cd 只「加入」可能的目錄、不丟舊的(子 shell 裡的 cd 不影響外面);路徑解析搬到 `packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs#bashCommandWriteTargets`(bash 3.2 的字串替換是平方時間,1,500 行 heredoc 要十幾秒)(§18m);(3) 刻意不涵蓋刪除(rm / git rm / find -delete):Edit / Write 工具無法刪檔,擋下就沒有任何授權途徑,屬另一個政策問題。**複核二**:套補丁(`git apply 檔`、`patch -p1 < 檔`、`git am 檔`)指令字串裡沒有 .tsx 字樣 → 先把補丁寫到暫存檔再套用就繞過閘;改讀補丁標頭算目標(讀不到就保守擋受管根目錄,`--check` / `--stat` 不算);反方向,`cat > 筆記.md <<'EOF'` 主體裡提到的 .tsx 被當成寫入目標而誤擋 → 只有接收者是 cat / tee 且不再接管線時,主體當資料不掃(§18o) |
 | hook 檢查通過 | 子程序 exit 0 | 缺 jq 時每支 hook 讀到空欄位、走早退的 `exit 0` | **複核後的做法**:缺的工具換成探針放在 hook PATH 最後,這支 hook **實際呼叫了**才算受影響(直接量性質,不猜需求):PreToolUse 上負責擋的閘(outputMode blocking / governance-context-or-block)→ 擋下這次呼叫並說明缺什麼、怎麼裝;其他 hook → 只降級它自己、列名給模型。第一版「缺任一工具就整批跳過」會讓只用 bash / jq / node 的核准閘在缺 perl / python3 時一起失效(改前擋、改後放行)。**複核二**:「閘跑不起來 → 這次呼叫一律擋」又把**任何呼叫**當成閘要判的寫入(同一種代理):缺 jq 時連 `ls`、`git status`、`brew install jq` 都擋,AI 無法自己把工具裝回來(M36(b) 自鎖);開了紀錄又缺 python3 時,只是 `_log-fire.sh` 的旁路紀錄寫不成,核准閘就被當成跑不起來。現在(`scripts/lib/provider-hook-output-transport.mjs#classifyBlindHookCall`,判斷在 node、不依賴缺的工具):唯讀指令與「只安裝缺的工具」的指令永遠放行(仍列入降級名單),其餘只有落在那道閘自己的範圍內才擋(核准閘 = 受管產品檔、一人一分支閘 = 開分支 / push;判不出範圍的閘保守視為在範圍內);旁路紀錄標記 `GOVERNANCE_TOOL_PROBE_SIDE_CHANNEL` 不算需要該工具(`packages/governance/test/plugin-hook-runtime.test.mjs`「G4 複核二」三條,改前紅、改後綠) |
 
-另:一支 hook 自己的失敗(啟動失敗、逾時、輸出超量、非 UTF-8、被 signal 砍)過去讓整個設定群組跳過(UserPromptSubmit 三支一起消失),現在只降級它自己,而且降級名單跟著這一批的結果交給模型 —— 「沒跑成」不得讀成「通過」。**複核補上**:hook 印出保留的完整性標記(每支 canonical hook 共用的 `governance_hook_integrity_fail` 就是這條路)原本在一般模式仍讓整組跳過、只寫 stderr —— 一般模式的「fail closed」對 adapter 的意思其實是「整批放行」;現在同樣只降級那一支(嚴格模式維持 exit 70),入口自己出錯而整批跳過時也經 context 通道告訴模型。稽核維度的「擋 / 只提醒」原本靠散文自述(39 維只有部分標),dim 57 的散文還停在升級前的 WARN;現在由 `registrations.json` 的 outputMode 推導,推不出來的才逐條寫規則出處(`scripts/audit-coverage-matrix.mjs`)。
+另:一支 hook 自己的失敗(啟動失敗、逾時、輸出超量、非 UTF-8、被 signal 砍)過去讓整個設定群組跳過(UserPromptSubmit 三支一起消失),現在只降級它自己,而且降級名單跟著這一批的結果交給模型 —— 「沒跑成」不得讀成「通過」。**複核補上**:hook 印出保留的完整性標記(每支 canonical hook 共用的 `governance_hook_integrity_fail` 就是這條路)原本在一般模式仍讓整組跳過、只寫 stderr —— 一般模式的「fail closed」對 adapter 的意思其實是「整批放行」;現在同樣只降級那一支(嚴格模式維持 exit 70),入口自己出錯而整批跳過時也經 context 通道告訴模型。稽核維度的「擋 / 只提醒」原本靠散文自述(39 維只有部分標),dim 57 的散文還停在升級前的 WARN;現在由 `registrations.json` 的 outputMode 推導,推不出來的才逐條寫規則出處(`scripts/tools/audit-coverage-matrix.mjs`)。
 
 ## M37 第十三種形狀:拿「回覆裡出現哪些字」代替「交付物有沒有那個問題」(2026-12-07 → 12-08,BL-330)
 
@@ -682,7 +682,7 @@ meta-patterns.md 每個 session 都讀;M23 / M32 / M36 / M37 第 2 欄裡有日�
 
 ### project_provider_neutral_governance.md 舊制 consumer 的 full-snapshot 升級路線
 
-> - **舊制 consumer 的 full-snapshot 升級路線(歷史;work-management 退場後目前沒有 consumer 使用)**(2026-09-27 併入,待辦總帳 N32;依 `scripts/consumer-fullsnapshot-upgrade.mjs` 檔頭與 `a9b68596` commit 訊息重建,不確定的沒寫):受保護 control-plane 路徑的前綴含整個 `scripts/`,所以**任何一次改到 consumer 腳本的發版**都會讓 legacy profile consumer 的 ordinary sync 撞 `GOV-UPGRADE-BOOTSTRAP-001`(work-management 從 beta.113 一路卡到 beta.116;beta.145 則死在 `GOV-SUPPLY-005`)—— 結構性,不是某個 repo 特有;**new-snapshot 血統的 workspace 遇到同類發版時走的是 recurring reviewed control-plane 路線**(`template/ds-product-template/docs/04-ds-upgrade.md`「Recurring reviewed control-plane updates」),它的接收 workflow 在那種發版上會 fail closed、開不出升級 PR,屬預期。legacy profile 的出路 = 它自己的 one-time reviewed full-snapshot PR(前例 work-management #47 111→115、#56 116→118),固化成 `scripts/consumer-fullsnapshot-upgrade.mjs`:預設只做 plan + materialize + 獨立重算驗證並印摘要,`--apply` 才把已驗證的 snapshot 寫進 consumer 工作區並對齊版本面;推分支與開 PR 交給呼叫者。**Step 0** = `infra/governance/release-rings.json` 的 candidateRelease 綁定 exact release BOM bytes(欄位由 GitHub Release 資產與 registry 機械推導;前例 #68 / #81 / #165)。
+> - **舊制 consumer 的 full-snapshot 升級路線(歷史;work-management 退場後目前沒有 consumer 使用)**(2026-09-27 併入,待辦總帳 N32;依 `scripts/tools/consumer-fullsnapshot-upgrade.mjs` 檔頭與 `a9b68596` commit 訊息重建,不確定的沒寫):受保護 control-plane 路徑的前綴含整個 `scripts/`,所以**任何一次改到 consumer 腳本的發版**都會讓 legacy profile consumer 的 ordinary sync 撞 `GOV-UPGRADE-BOOTSTRAP-001`(work-management 從 beta.113 一路卡到 beta.116;beta.145 則死在 `GOV-SUPPLY-005`)—— 結構性,不是某個 repo 特有;**new-snapshot 血統的 workspace 遇到同類發版時走的是 recurring reviewed control-plane 路線**(`template/ds-product-template/docs/04-ds-upgrade.md`「Recurring reviewed control-plane updates」),它的接收 workflow 在那種發版上會 fail closed、開不出升級 PR,屬預期。legacy profile 的出路 = 它自己的 one-time reviewed full-snapshot PR(前例 work-management #47 111→115、#56 116→118),固化成 `scripts/tools/consumer-fullsnapshot-upgrade.mjs`:預設只做 plan + materialize + 獨立重算驗證並印摘要,`--apply` 才把已驗證的 snapshot 寫進 consumer 工作區並對齊版本面;推分支與開 PR 交給呼叫者。**Step 0** = `infra/governance/release-rings.json` 的 candidateRelease 綁定 exact release BOM bytes(欄位由 GitHub Release 資產與 registry 機械推導;前例 #68 / #81 / #165)。
 
 ### project_agent_ui_draft_model.md 歷史段(2026-08-11 規格與隔離令)
 
@@ -762,7 +762,7 @@ meta-patterns.md 每個 session 都讀;M23 / M32 / M36 / M37 第 2 欄裡有日�
 
 - 「邊框 / 背景」表 rich + `surface=upload-manager` 列的 Rationale 欄,原句「2026-06-03 codify（原僅 L116 旁註「consumer 自己移除 border」，現 `surface` prop 機械化）」拿掉的是:「原僅 L116 旁註「consumer 自己移除 border」，現 」(`L116` 是當時本檔的行號,拿掉前已不指向那句旁註)
 - 「可下載狀態 canonical」`surface="upload-manager"` 表的「Rich 容器」列,接在「**無邊框 + 無 bg**(面板自身是容器,avatar 作 item 邊界)」之後:「。**2026-06-03 修正:原寫「border card 永遠」與 surface=upload-manager 無邊框矛盾**」
-- 「upload-manager 浮層面板 composition」的「上下」條,接在「`scripts/layout-body-edges-invariant.mjs` 把絕對定位的進度條算成最後一個內容來量」之後:「(2026-11-17 A104 前略過它,量成說明字 → 面板底、誤登記為待修)」
+- 「upload-manager 浮層面板 composition」的「上下」條,接在「`scripts/gates/browser/layout-body-edges-invariant.mjs` 把絕對定位的進度條算成最後一個內容來量」之後:「(2026-11-17 A104 前略過它,量成說明字 → 面板底、誤登記為待修)」
 - 「Status ↔ Action hover-swap」的「幾何一致性」`mode="compact"` 條,接在「命中 ≡ 可視,owner = `packages/design-system/ds-canonical/references/hit-area-canonical.md`;」之後:「2026-09-24 把本檔兩處原文的「touch target」正名為命中區,本 DS 以滑鼠指標的精度為前提,尺寸不以觸控門檻推導」(後半句的規則改成指向 `hit-area-canonical.md`「本 DS 不採納觸控尺寸建議」)
 
 ### FileUpload:規則句裡夾著的四段修訂沿革(2026-06-03 / 2026-09-25 / 2026-09-26 / 2026-11-16)
@@ -789,7 +789,7 @@ meta-patterns.md 每個 session 都讀;M23 / M32 / M36 / M37 第 2 欄裡有日�
 - 「A11y 預設」`role="dialog"` 條,接在「(否則指向不存在的 id;」之後:「2026-10-20 前即是,獨立驗證 OV-15;」
 - 「A11y 預設」關閉後焦點條,改寫前整條原文:
 
-> - **關閉後焦點還給開啟者**(2026-09-30):FileViewer 由受控 `open` 開、沒有 Radix 觸發點,Radix 沒有東西可還 —— 此前關閉後焦點掉到 body(實測)。現在與 `DialogContent` / `SheetContent` 消費同一支預設 `packages/design-system/src/lib/overlay-focus-return.ts` `useTriggerlessFocusReturn`(2026-10-20 起;`packages/design-system/src/components/Dialog/dialog.spec.md`「Focus return」):`onOpenAutoFocus` 最先記下當下握著焦點的元素(縮圖 / 「預覽」鈕…);**開啟者住在會跟著關掉的選單裡**(附件列「⋯」選單的「預覽」)→ 改記那個選單的觸發鈕(`persistentOpenerOf`)。`onCloseAutoFocus` 先跑 consumer 的 handler、沒被擋就還,時機同 `packages/design-system/src/components/Dialog/dialog.spec.md`「Focus return」:關閉的那一刻、不等收起動畫(`useExitStartFocusReturn` modal 路徑,一併撤掉這次開啟加上的 `aria-hidden`;2026-11-04 前要等動畫播完,期間按 Tab 被吃掉,閘 N-esc-tab-modal 的 FileViewer 那格)(標準 modal:按遮罩收起也還;並存模式 `persistentElements` 為非 modal:按在常駐區收起不搶、仍在卸載時還;指標收起不畫鍵盤框)。2026-09-30 → 2026-10-20 本元件自己記開啟者、少了改記選單觸發鈕那一步 —— 從選單項開、關閉後焦點掉到 body(獨立驗證 OV-01 實測);閘 `scripts/escape-and-focus-contract-invariant.mjs` F-menu-fileviewer。
+> - **關閉後焦點還給開啟者**(2026-09-30):FileViewer 由受控 `open` 開、沒有 Radix 觸發點,Radix 沒有東西可還 —— 此前關閉後焦點掉到 body(實測)。現在與 `DialogContent` / `SheetContent` 消費同一支預設 `packages/design-system/src/lib/overlay-focus-return.ts` `useTriggerlessFocusReturn`(2026-10-20 起;`packages/design-system/src/components/Dialog/dialog.spec.md`「Focus return」):`onOpenAutoFocus` 最先記下當下握著焦點的元素(縮圖 / 「預覽」鈕…);**開啟者住在會跟著關掉的選單裡**(附件列「⋯」選單的「預覽」)→ 改記那個選單的觸發鈕(`persistentOpenerOf`)。`onCloseAutoFocus` 先跑 consumer 的 handler、沒被擋就還,時機同 `packages/design-system/src/components/Dialog/dialog.spec.md`「Focus return」:關閉的那一刻、不等收起動畫(`useExitStartFocusReturn` modal 路徑,一併撤掉這次開啟加上的 `aria-hidden`;2026-11-04 前要等動畫播完,期間按 Tab 被吃掉,閘 N-esc-tab-modal 的 FileViewer 那格)(標準 modal:按遮罩收起也還;並存模式 `persistentElements` 為非 modal:按在常駐區收起不搶、仍在卸載時還;指標收起不畫鍵盤框)。2026-09-30 → 2026-10-20 本元件自己記開啟者、少了改記選單觸發鈕那一步 —— 從選單項開、關閉後焦點掉到 body(獨立驗證 OV-01 實測);閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-menu-fileviewer。
 
 ### HoverCard:外殼常數、深色殼字色、focus trap 的修訂沿革(2026-05-27 / 2026-10-20)
 
@@ -807,7 +807,7 @@ meta-patterns.md 每個 session 都讀;M23 / M32 / M36 / M37 第 2 欄裡有日�
 - 同段 Esc 條,接在「都沒有了才取消編輯。」之後:「修前自訂控件沒有任何人宣告,放在 Dialog 裡按 Esc 直接連對話框一起關(實測)。」
 - 同段「exit 由 InlineEdit 保證」條,「宿主本身是外面 —— 」之後原文(規格改成「不能把「任何一層 popper / listbox / dialog」都當成本 edit 的,否則…」):「2026-11-03 前認的是「任何一層 popper / listbox / dialog」,連宿主也算,點宿主空白、Tab 到宿主裡的下一格都卡在 edit;」;同條段尾,接在「(進編輯 → 點範圍外空白 → 回到靜止;CI」之後:「。2026-11-25 前只有不在 CI 的手動探針」
 - 「幾何典範 › 對齊盒」標籤在上條,接在「(舊 `fieldCtx &&` gate 讓獨立使用不對齊 = bug,已移除)。」之後(規格改成「外伸量是 `--field-bleed`、不是 `--field-px`(後者漏了 1px 框,字會比標籤右 1px)。」):「2026-11-25 前外伸 `--field-px`(12)漏了 1px 框 → 字比標籤右 1px(InlineEdit 各範例、行事曆詳情都看得到),改讀 `--field-bleed` 修正。」
-- 同段 edit 態條,接在「Tag 進 edit 左移 9px(只來自 edit 的 tagPadding,可接受」之後:「;2026-11-25 前寫「~6px」,實量 9」;同條段尾,接在「InlineEdit 各範例一併掃」之後:「 —— 取代 2026-11-25 前不在 CI 的手動探針 `probe-inline-edit-align.mjs`」(那支探針 5c8f52cc 加入、eb985952 刪除,檔案已不存在,由 `scripts/reading-context-invariant.mjs` 取代)
+- 同段 edit 態條,接在「Tag 進 edit 左移 9px(只來自 edit 的 tagPadding,可接受」之後:「;2026-11-25 前寫「~6px」,實量 9」;同條段尾,接在「InlineEdit 各範例一併掃」之後:「 —— 取代 2026-11-25 前不在 CI 的手動探針 `probe-inline-edit-align.mjs`」(那支探針 5c8f52cc 加入、eb985952 刪除,檔案已不存在,由 `scripts/gates/browser/reading-context-invariant.mjs` 取代)
 - 「「底色範圍 = 輸入框範圍」不變量」段尾:「(舊版 read 外框 `w-full`+`-mx` 疊加 → 右側短一截、整塊左偏,已修;2026-07-16 -mx 由恆定改條件化;2026-07-17 進一步移除 fieldCtx gate → 純 orientation-aware,委派 view 統一 fieldViewGeometry field-px,standalone 也對齊。)」
 - 「點得到的範圍 = 底色範圍」段,接在「框寬住 `packages/design-system/src/tokens/uiSize/uiSize.spec.md`「Field 外框寬與框內字線」」之後:「,2026-11-25 前寫死 `-inset-px`,值不變」;接著原文(規格改成「只蓋到 padding box(`inset-0`)會讓外圈 1px 亮著卻點不進 edit,正是…要防的…。調的是命中區…」):「先前是 `inset-0`,只蓋到 padding box —— 外圈 1px 亮著卻點不進 edit(實測一般螢幕左 / 右 / 下三邊、Retina 8 點中 5 點),正是 `packages/design-system/ds-canonical/references/hit-area-canonical.md` 要防的「看到亮起來卻點不到」。修的是命中區、不是底色:底色與 edit 輸入框逐 pixel 對齊是本條不變量,不能縮。畫面不變,只有那 1px 的游標與點擊結果改變。」(`hit-area-canonical.md` 原寫成 `../../ds-canonical/…`,從規格所在目錄解析不到,規格一併改成 `ds-canonical/references/hit-area-canonical.md`)
 - 「鍵盤結算 SSOT」,接在「（2026-07-09 抽出」之後:「;原本 InlineEdit 漏 IME guard = 中文選字 Enter 誤提交半截組字 bug,現已修」
@@ -843,7 +843,7 @@ meta-patterns.md 每個 session 都讀;M23 / M32 / M36 / M37 第 2 欄裡有日�
 
 - 「關閉」條,接在「另在選填題那張圖留言(逐字,問句):「跳過要拿掉？」(AI 回答「要」)。」之後:「2026-09-02 到 2026-11-10:第一題 footer 左鈕是「跳過」(與 × 同一行為),× 的名字也是「跳過」;
   2026-11-11 到 11-15:× 的名字「跳過全部，用建議繼續」,按了把預選 / 已選的值當答案交出去(三題的卡停在第 1 題按 ×,連沒看到的第 2 題也算進去)。」
-- 「收起後的焦點」條,接在「㉒ 拿掉「欠一次」的接手 → O30 紅。」之後的獨立一行:「2026-11-11 前送出 / × 兩條路線焦點都落在 body(r3 實測)。(本句原寫成 `scripts/story-demo-focus-invariant.mjs`,那支裡沒有決策卡的格子,2026-11-12 更正。)」
+- 「收起後的焦點」條,接在「㉒ 拿掉「欠一次」的接手 → O30 紅。」之後的獨立一行:「2026-11-11 前送出 / × 兩條路線焦點都落在 body(r3 實測)。(本句原寫成 `scripts/gates/browser/story-demo-focus-invariant.mjs`,那支裡沒有決策卡的格子,2026-11-12 更正。)」
 - 「產題守則」第 8 條,接在「按 ×(或 Esc)取消,**什麼都不送**(「關閉」條)。」之後的獨立一行:「2026-11-11 到 11-15 的理由是「Skip(標題列 ×)明示用預設繼續」—— × 改成取消之後這個前提不在了,改寫成上一句。」
 - 「產題守則」第 11 條,接在「(名字「取消」,見「關閉」條」之後:「;2026-11-11 到 11-15 是「Skip = 全部用預設繼續」、× 名字「跳過全部，用建議繼續」;2026-11-11 拿掉 footer 跳過鈕」
 
@@ -865,8 +865,8 @@ meta-patterns.md 每個 session 都讀;M23 / M32 / M36 / M37 第 2 欄裡有日�
 (改前實測:面板開著時視窗 800 → 400,關面板的第一次 commit 寫進 DOM 的 `top` 是未夾的 700、合法上界 300;
 那一格沒被畫出來,靠的是 layout effect 內 setState 在 paint 前同步重繪)。現在靜止位置全由 CSS 對舞台錨定:
 貼邊 `top: clamp(50% − 14px, y, max(…, 100% − 2·loose − 68px))`、家 `top: calc(100% − loose − 40px)` + `right: var(--layout-space-loose)`,
-任何一格都不依賴量測;閘 `scripts/agent-panel-reopen-state.mjs` N30 段(殼重掛時 style 每一個被覆寫的舊值套到探針上量像素、
-rAF 逐格、回家過渡中途取樣)+ `scripts/test-agent-fab-drag-zones.mjs`(表達式與 JS 公式同一組常數)。
+任何一格都不依賴量測;閘 `scripts/gates/browser/agent-panel-reopen-state.mjs` N30 段(殼重掛時 style 每一個被覆寫的舊值套到探針上量像素、
+rAF 逐格、回家過渡中途取樣)+ `scripts/tests/test-agent-fab-drag-zones.mjs`(表達式與 JS 公式同一組常數)。
 (b) `resizable` 把手改用 `packages/design-system/src/patterns/resize-handle` 後 pointerdown 多了 `preventDefault()`,
 讓「拖欄寬時編輯中的 cell 自動結算」不再發生。**狀態的 owner 是 `packages/design-system/src/components/DataTable/data-table-known-defects.spec.md` 缺陷表 U 列**
 (「不修,登記為既定行為」,隨 `a7b2be94`(#124)登記):編輯中拖欄寬不再自動結算退出編輯,cell 維持編輯態、
@@ -915,7 +915,7 @@ owner `packages/design-system/ds-canonical/references/hit-area-canonical.md`「�
 - 「高度軸(怎麼長)」世界級對照段末尾,接在「Material / Polaris / Carbon 另以視窗為上限」之後(各家的一手來源連結都還在規格同一段):「(2026-11-16 逐家重讀原始碼後更正:原句寫五家都以視窗為上限,Atlassian 那一行只回 `auto`、Ant 是捲外層)」
 - 「關閉按鈕」Size canonical,接在「命中 ≡ 可視,owner = `ds-canonical/references/hit-area-canonical.md`;」之後:「2026-09-24 把原文的「touch target」正名為命中區 —— 本 DS 以滑鼠指標的精度為前提,尺寸不以觸控門檻推導」(後半句的規則改成指向 `hit-area-canonical.md`「本 DS 不採納觸控尺寸建議」)
 - 「動畫」表 `prefers-reduced-motion` 列,接在「實作:surfaceMotion 同一份」之後:「(2026-10-07 前寫的 `motion-reduce:animate-none` 權重輸給 `data-[state=…]:animate-*`,從沒生效,待辦總帳 T7)」(這個陷阱的規則住 `packages/design-system/src/tokens/motion/motion.spec.md`「何時播」與同段引的「更正」)
-- 「並存」的「閘」條,`scripts/agent-url-registry-demo-invariant.mjs` 的括號末尾,接在「AI agent 浮層態工具列可點 + Esc 分區」之後:「;2026-09-09 併入原 `agent-modal-coexistence-invariant.mjs`」(那支腳本從沒進過 git;`governance/planning/2026-09-06-focus-and-drag-remediation.md` 記「2026-09-09 退役,併入 agent-url-registry-demo-invariant.mjs S1」;檔案不存在)
+- 「並存」的「閘」條,`scripts/gates/browser/agent-url-registry-demo-invariant.mjs` 的括號末尾,接在「AI agent 浮層態工具列可點 + Esc 分區」之後:「;2026-09-09 併入原 `agent-modal-coexistence-invariant.mjs`」(那支腳本從沒進過 git;`governance/planning/2026-09-06-focus-and-drag-remediation.md` 記「2026-09-09 退役,併入 agent-url-registry-demo-invariant.mjs S1」;檔案不存在)
 
 ### DataTable 捲動效能「比值閘的 A/A 修正子與雜訊底」:2026-11-16 覆核改掉第一版的三處
 
@@ -957,7 +957,7 @@ Material 因此移到「由快到慢」最慢端」
 - 「1. AgentPanel(容器)」並存 modal 時只關面板條,接在「`lib/overlay-coexistence.ts` `withMaskHostSegments` / `logicalPath`」之後:「;2026-12-03 BL-218 前那段不在保留區,點了關掉的是 modal」
 - 同節「遮罩」條,接在「答「照你建議，目前應該只有螢幕太小的情況會收到影響，對嗎？」(BL-218;只在 AI agent 放不下、變浮層而且開著並存 modal 時畫面不同)。」之後的兩行:「**2026-12-03 前**遮罩與並存 Dialog 同一層 `z-30`,並存 modal 亮著疊在它上面、露在浮層左側卻不能用(點下去落到底下的遮罩 → 只關面板);
 那一格是 2026-09-16 依層級表提的「z-30 才不會壓過並存 modal z-40」(v14 來源總帳),被 2026-12-03 的決定取代(M36:舊說法留在 v14,不刪)。」
-- 同節「範圍」條,接在「單獨使用(不在 AppShell 裡)只蓋宿主。」之後(規格改留「閘 `scripts/dialog-coexistence-invariant.mjs` AS6。」):「2026-12-01 前只蓋 AppShell 根節點,App Bar 被設 inert 卻沒被蓋,看起來能點其實點不了(BL-100,下游 workspace 回報;閘 `scripts/dialog-coexistence-invariant.mjs` AS6)。」
+- 同節「範圍」條,接在「單獨使用(不在 AppShell 裡)只蓋宿主。」之後(規格改留「閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS6。」):「2026-12-01 前只蓋 AppShell 根節點,App Bar 被設 inert 卻沒被蓋,看起來能點其實點不了(BL-100,下游 workspace 回報;閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS6)。」
 - 「浮層時從代理導向 Main」實作契約,接在「`packages/design-system/src/components/AppShell/app-shell.spec.md`「版面規則」§4 末條」之後:「,2026-10-14 審查抓到模型的這一條沒有任何執行面呼叫它而補上」
 - 「量的是 AppShell 的版面寬」段,接在「把手外側命中與浮層時宿主不可操作」之後:「(2026-10-14 取代已 retired 的 `agent-panel-breakpoint.mjs`)」
 - 「5. AgentThinking」Chevron 條,接在「(本檔「動畫總表」」之後:「;2026-10-13 起,原本 150ms 與內容 200ms 不同步」
@@ -970,21 +970,21 @@ Material 因此移到「由快到慢」最慢端」
 - 同段選定條,接在「找不到就走標題觸發這條 fallback」之後:「;2026-09-30 前是關閉後 `setTimeout 0` 聚焦標題的另一份實作」
 - 「附:空狀態」,接在「(`packages/design-system/src/components/Empty/empty.spec.md`「文字不限寬」:行寬由容器 padding 控制)。」之後:「【更正 2026-11-14】2026-11-13(A5)包層補過上 `tight` / 下 `bottom`(說是「跟對話區同一組」),空狀態比正中高 18 / 16px,已拿掉。」
 - 「動畫總表」訊息 / 決策卡 / 送出↔停止 進場列,接在「值由元件的 tw-animate-css 幾何 class 帶」之後:「;原寫的 `--motion-enter-distance` 從沒被讀過、2026-11-15 退場」
-- 「Esc 與關閉語意」焦點段,接在「機械閘 `scripts/overlay-detached-anchor-invariant.mjs` A」之後:「;規格階段原寫「Esc 或點遮罩」,點遮罩那半依此收窄」
+- 「Esc 與關閉語意」焦點段,接在「機械閘 `scripts/gates/browser/overlay-detached-anchor-invariant.mjs` A」之後:「;規格階段原寫「Esc 或點遮罩」,點遮罩那半依此收窄」
 - 同節「關閉路徑」,接在「**浮層時點面板外的遮罩**(2026-09-17 user 裁示」之後:「;2026-09-16 到 09-17 之間是「點了不關」,已被取代」
 - 「禁止事項」決策卡外點關閉條,接在「Esc 2026-11-15 起 = 取消,見 `packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md`「關閉」條」之後:「。
   2026-11-15 前本條是「加 Esc / 外點關閉(阻擋語意)」—— × 當時是「用建議繼續」,Esc 沒有對應的動作;× 改成取消後,Esc 照鍵盤總則算同一個動作」
 
 ### Field Controls(`field-controls.spec.md`):規則句裡夾著的修訂沿革與量測經過(2026-06-27 → 2026-11-26)
 
-規格留規則句(`view` 用在三處、唯讀詳情區塊用 `DescriptionList`;InlineEdit 純文字零跳、Tag 左移 9px、像素量測由 `scripts/reading-context-invariant.mjs` 在 CI 量;Rating 唯讀 = 精簡版;載入中採 editable 派;cascade 閘是 required CI;依內容寬欄位打開前後欄寬不變、父層再變寬就放回去;唯讀鍵盤焦點恰好一個指示器;tag 模式四邊等距公式;可編輯格空著就是空著;view×default 透明邊讀 `--field-border-width`);下面是從規格拿掉的原文,依原出現順序,每條前面註明原本接在哪一句之後。手動探針 `scripts/probe-inline-edit-align.mjs` 2026-07-17(5c8f52cc)加入、隨 eb985952(beta.151)刪除(檔案已不存在),由 `scripts/reading-context-invariant.mjs` 取代。
+規格留規則句(`view` 用在三處、唯讀詳情區塊用 `DescriptionList`;InlineEdit 純文字零跳、Tag 左移 9px、像素量測由 `scripts/gates/browser/reading-context-invariant.mjs` 在 CI 量;Rating 唯讀 = 精簡版;載入中採 editable 派;cascade 閘是 required CI;依內容寬欄位打開前後欄寬不變、父層再變寬就放回去;唯讀鍵盤焦點恰好一個指示器;tag 模式四邊等距公式;可編輯格空著就是空著;view×default 透明邊讀 `--field-border-width`);下面是從規格拿掉的原文,依原出現順序,每條前面註明原本接在哪一句之後。手動探針 `scripts/probe-inline-edit-align.mjs` 2026-07-17(5c8f52cc)加入、隨 eb985952(beta.151)刪除(檔案已不存在),由 `scripts/gates/browser/reading-context-invariant.mjs` 取代。
 
 - 「軸一 `view` mode」,接在「(cell / InlineEdit 靜止態 / Field 層純顯示;」之後:「2026-11-26 前這裡寫「cell / InlineEdit / 詳情」,與第 2 點只寫 DataTable cell 互相矛盾 —— 」
 - 「InlineEdit 多行 / padding / 零位移契約」,接在「Tag 左移 9px(只來自 edit 的 tagPadding,接受」之後:「;2026-11-25 前寫「~6px」」
-- 同段,接在「像素量測:`scripts/reading-context-invariant.mjs`(CI」之後:「;取代 2026-11-25 前不在 CI 的手動探針 `probe-inline-edit-align.mjs`」(該探針檔案已不存在)
+- 同段,接在「像素量測:`scripts/gates/browser/reading-context-invariant.mjs`(CI」之後:「;取代 2026-11-25 前不在 CI 的手動探針 `probe-inline-edit-align.mjs`」(該探針檔案已不存在)
 - 「Boolean / 單選控件的 readonly」Rating 邊界,接在「規則與世界級對照見 `packages/design-system/src/components/Rating/rating.spec.md`「整顆與精簡版」規則 2」之後:「;2026-09-27 更正,本句先前寫「星星本身」與該 spec 相反」
 - 「Loading state」世界級流派表,Ant Input.Search 那一列之後的獨立一列:「| (原列的另外五家) | 讀取中改唯讀 / 停用 / 只疊視覺不阻礙輸入 —— 都沒有一手來源,2026-11-16 撤回 | — |」
-- 「哪些元件吃 `<Field disabled>` cascade」機械強制,接在「再跑配對測試 `scripts/test-check-field-cascade-resolve.mjs` 證明它會紅」之後:「;2026-11-20 接上。2026-11-17 到接上之前只有夜間 governance-harnesses.yml 帶跑,當時照實改寫過」
+- 「哪些元件吃 `<Field disabled>` cascade」機械強制,接在「再跑配對測試 `scripts/tests/gates/static/test-check-field-cascade-resolve.mjs` 證明它會紅」之後:「;2026-11-20 接上。2026-11-17 到接上之前只有夜間 governance-harnesses.yml 帶跑,當時照實改寫過」
 - 「寬度軸」單選同一條,接在「打的字比值寬才跟著長(」之後:「修前打開就撐成原生輸入框的固有寬,PeoplePicker 單人 151 → 204px;」
 - 同條多選文字標籤,接在「與 PeoplePicker 頭像串看的是同一層」之後、「規則 `packages/design-system/src/components/Combobox/combobox.spec.md`「單行溢出」」之前(原本由這一句開頭的左括號起頭):「(修前用欄位自己的 hug 寬量、整數 `clientWidth`,互為因果:「Electronics × Furniture × +1」279.8px,三顆都放應為 313.4px;
   2026-10-13 第一版只拆了「量自己」那一半、沒看父層:窄容器 192 → 400px 停在「Electronics +2」、120 → 400px 停在「+3」,獨立驗證抓到。」
@@ -994,7 +994,7 @@ Material 因此移到「由快到慢」最慢端」
 - 「View」LinkInput / PeoplePicker 預設 view 路徑,接在「= 採 AI 建議甲「維持預設不畫」,行為不變」之後:「。2026-11-15 前這裡寫下的理由只有相容,已撤」
 - 「null / undefined 值」表「可編輯 — table cell edit / focus」列,接在「編輯中的格子也不放提示字」之後:「(原寫的兩家產品對照沒有一手來源,2026-11-16 撤回)」
 - 「共享 contract」(d),接在「`packages/design-system/src/tokens/uiSize/uiSize.spec.md`「Field 外框寬與框內字線」」之後:「,2026-11-25 前寫死 `border-y border-r`,值不變」
-- 同條,接在「由 `scripts/reading-context-invariant.mjs` G1-V 在 CI 逐格量」之後:「(2026-11-25 取代不在 CI 的手動探針 `probe-inline-edit-align.mjs`)」(該探針檔案已不存在)
+- 同條,接在「由 `scripts/gates/browser/reading-context-invariant.mjs` G1-V 在 CI 逐格量」之後:「(2026-11-25 取代不在 CI 的手動探針 `probe-inline-edit-align.mjs`)」(該探針檔案已不存在)
 
 ### Input「寬度」改名紀錄:型別拿掉原生 `width` / `height` 前的實測(2026-11-15)
 
@@ -1013,8 +1013,8 @@ Material 因此移到「由快到慢」最慢端」
 - 「錯誤說明」開頭段,接在「「A11y 預設」要紅框之外必有文字(WCAG 1.4.1 / 3.3.1)」之後:「;修前 LinkInput 自己驗出不合法時只有紅框,使用端也拿不到不合法的草稿(只在合法時呼叫 `onChange`),想寫字也寫不了。」
 - 「可清除」按下條,接在「不另開 prop(範例:展示頁「儲存時查出的錯」)」之後:「。2026-11-22 前按 × 只清元件自己的草稿與紅框、不送事件,使用端給的錯一直留到結算」
 - 「readonly / disabled」readonly 焦點條的括號,原文「(一個 tab stop 一個指示器;修前 `focus-within` 讓連結外描邊 + 欄位邊框兩個同時出現)」(規格改成「`focus-within` 會讓…兩個同時出現」)
-- 同段 disabled 條的括號,原文「(2026-10-21,r1b fields F2:修前停用另寫一份,`mailto:` / `tel:` / `javascript:` / `data:` 在停用時畫成「-」、`ftp:` 只剩主機名;閘 `scripts/link-input-url-display-invariant.mjs` 判定表「停用時字與唯讀不同」必紅)」
-- 「A11y 預設 › Focus」段尾,接在「截斷 wrapper 不是正當障礙,修 wrapper、不改內描邊)」之後:「。2026-10-21 前三處外殼寫 `truncate`,框只剩右邊一條 2px(r1b DT-01;閘 `scripts/data-table-link-cell-invariant.mjs` L8)。」(規格把閘併進前一個括號)
+- 同段 disabled 條的括號,原文「(2026-10-21,r1b fields F2:修前停用另寫一份,`mailto:` / `tel:` / `javascript:` / `data:` 在停用時畫成「-」、`ftp:` 只剩主機名;閘 `scripts/tools/link-input-url-display-invariant.mjs` 判定表「停用時字與唯讀不同」必紅)」
+- 「A11y 預設 › Focus」段尾,接在「截斷 wrapper 不是正當障礙,修 wrapper、不改內描邊)」之後:「。2026-10-21 前三處外殼寫 `truncate`,框只剩右邊一條 2px(r1b DT-01;閘 `scripts/gates/browser/data-table-link-cell-invariant.mjs` L8)。」(規格把閘併進前一個括號)
 
 ### Carousel「指示點的命中區」:2026-09-24 的命中區實測表
 
@@ -1070,9 +1070,9 @@ Material 因此移到「由快到慢」最慢端」
 
 - 「Tag 操作」底下「全部清除」與「欄位內搜尋框的寬度」之間的整節(標題「新增選擇」,規格整節拿掉;不分裝置的規則住「單一路徑（不分裝置）」):「(2026-09-18 移除)此段原本描述觸控裝置的原生 `<select>` 只列未選中選項;該路徑已整個移除,見「單一路徑（不分裝置）」。」
 
-- 「欄位內搜尋框的寬度」的「世界級」清單之後那一段(規格留「範例:…;`scripts/visual-assertions.json` 量 Tag 與搜尋框等高、列距 4px、搜尋框不單獨佔一列。」+ 指向本段):
+- 「欄位內搜尋框的寬度」的「世界級」清單之後那一段(規格留「範例:…;`scripts/data/visual-assertions.json` 量 Tag 與搜尋框等高、列距 4px、搜尋框不單獨佔一列。」+ 指向本段):
 
-  **2026-09-30 前**:`flex-1 min-w-[60px]`(60px 固定下限,「低於 60px 使用者看不到自己打什麼」)。兩個後果(2026-09-30 實測):(a) `wrap` 時這一列剩不到 60px,**空的**搜尋框就自己換到下一列 —— 關著的欄位多一列空白(Combobox「欄位內搜尋 × 換行」320px 三顆 Tag、PeoplePicker「多人 × 欄位內搜尋」每人一顆標籤那一格;同一個版面在 main 上那一列 18px、2026-09-30 第一版 24px);(b) 單行時 Tag 的可見數沒有扣它的位,Tag 排滿後 60px 的框有 32px 被裁在欄位外,打的字只看得到最後幾個(main 就有)。「看得到打的字」寫成固定 px,在兩種版面都沒有真的保證到。範例:`combobox.stories.tsx`「欄位內搜尋 × 換行」(一開始五顆 Tag 排兩列,兩列剩下的寬都不到 60px —— 第一列三顆剩 15px、第二列兩顆剩 53px,正是 (a) 的版面;空的搜尋框接在第五顆後面、欄位兩列(320×60px),打的字放不下第二列才換到第三列(2026-11-18 實測:打「使用者研究與訪談」換到第三列、欄位 88px)。2026-11-18 前是三顆 Tag 一列,空的搜尋框接在第三顆後面)、`packages/design-system/src/components/PeoplePicker/people-picker.stories.tsx`「多人 × 欄位內搜尋」;`scripts/visual-assertions.json` 量 Tag 與搜尋框等高、列距 4px、搜尋框不單獨佔一列。
+  **2026-09-30 前**:`flex-1 min-w-[60px]`(60px 固定下限,「低於 60px 使用者看不到自己打什麼」)。兩個後果(2026-09-30 實測):(a) `wrap` 時這一列剩不到 60px,**空的**搜尋框就自己換到下一列 —— 關著的欄位多一列空白(Combobox「欄位內搜尋 × 換行」320px 三顆 Tag、PeoplePicker「多人 × 欄位內搜尋」每人一顆標籤那一格;同一個版面在 main 上那一列 18px、2026-09-30 第一版 24px);(b) 單行時 Tag 的可見數沒有扣它的位,Tag 排滿後 60px 的框有 32px 被裁在欄位外,打的字只看得到最後幾個(main 就有)。「看得到打的字」寫成固定 px,在兩種版面都沒有真的保證到。範例:`combobox.stories.tsx`「欄位內搜尋 × 換行」(一開始五顆 Tag 排兩列,兩列剩下的寬都不到 60px —— 第一列三顆剩 15px、第二列兩顆剩 53px,正是 (a) 的版面;空的搜尋框接在第五顆後面、欄位兩列(320×60px),打的字放不下第二列才換到第三列(2026-11-18 實測:打「使用者研究與訪談」換到第三列、欄位 88px)。2026-11-18 前是三顆 Tag 一列,空的搜尋框接在第三顆後面)、`packages/design-system/src/components/PeoplePicker/people-picker.stories.tsx`「多人 × 欄位內搜尋」;`scripts/data/visual-assertions.json` 量 Tag 與搜尋框等高、列距 4px、搜尋框不單獨佔一列。
 
 - 「邊界案例」Empty(no value selected)底下、`searchable` + `searchIn='trigger'` 子條之後的那一條子條(規格改成一行指向本段):「2026-09-30 之前,`searchIn='trigger'` 的輸入框只掛在「有 Tag」那一支(`combobox.tsx` `OverflowTagList` 的 `trailing`,該 prop 已移除)。後果(實測):空值時打字沒有任何反應;在清單裡取消最後一項,還在過濾清單的關鍵字跟輸入框一起消失、清單仍被看不見的字過濾;用鍵盤開啟時焦點停在觸發區、吞掉接著打的字;而且它自己多佔一個 Tab 停靠點。「搜尋」範例的第二個欄位一開始就帶著一個已選標籤(2026-11-18 前是 Electronics,之後是「前端工程」),所以只有把它清空後才看得到這個問題。」
 
@@ -1125,7 +1125,7 @@ Material 因此移到「由快到慢」最慢端」
 
 ### FieldControlGroup「選擇器覆蓋範圍」:觸控原生下拉被當成停用的經過與兩處修訂沿革(2026-11-11 / 2026-11-13 / 2026-11-15 / 2026-11-18)
 
-規格留規則句(`<option disabled>` 不算成員停用;瀏覽器閘 `scripts/field-open-border-invariant.mjs` 的 T 段守這件事;聚焦 z-index 4 比滑過高一層;欄位固定寬用自己的 `width` 數字;進 Popover 時 children 高度跟觸發點、間距吃 md;停用的 Select / NumberInput 不降 z-0);下面是從規格拿掉的原文,依原出現順序,每條前面註明原本接在哪一句之後。
+規格留規則句(`<option disabled>` 不算成員停用;瀏覽器閘 `scripts/gates/browser/field-open-border-invariant.mjs` 的 T 段守這件事;聚焦 z-index 4 比滑過高一層;欄位固定寬用自己的 `width` 數字;進 Popover 時 children 高度跟觸發點、間距吃 md;停用的 Select / NumberInput 不降 z-0);下面是從規格拿掉的原文,依原出現順序,每條前面註明原本接在哪一句之後。
 
 - 「行為機制」z-index focus 那一條,接在「比滑過高一層(2026-11-13 起」之後:「;改前與滑過同在 3」
 - 「Width 配置 canonical」Fixed,接在「`packages/design-system/src/components/Field/field-controls.spec.md`「寬度軸(width: fill / hug)」」之後:「;2026-11-15 前沒有這條管道,只能寫 `className="!w-[140px]"` 硬蓋」
@@ -1150,7 +1150,7 @@ Material 因此移到「由快到慢」最慢端」
 - 「L2:選取」四、互動,整 cell 區可點擊底下「理由已於 2026-09-24 換掉」那一條,接在「不拿觸控尺寸建議當依據。」之後:「同日我一度依據另一條規則把 `onClick` 拿掉,**也是錯的,當天改回來**。」
 - 同處「選取欄在格線模式下有自己的欄間線」那一條,接在「(user 2026-09-24 拍板補回來)。」之後(同一件事的 root cause 另見本段「DataTable「五、Header vs Body 的視覺區隔」」小節):「它曾有過專用規則,2026-05-12 退役時說好「走 inlineEdit canonical」,但 tsx 的選取欄分支在套上 `dtCellGrid` 之前就 early-return —— 舊線拿掉、新線沒接到,**兩頭落空**。實測全表 325 個格有格線、選取格是唯一沒有的那一個,勾選框與第一個資料欄視覺上併成同一個盒。」
 - 「Row drag」Handle 那一條,接在「故本條所述的隱藏只影響指標拖曳」之後(規格改以句號收):「;先前此處以「拖曳中的即時回饋是落點線 + dnd-kit live region」為由,描述的是已被拆除的鍵盤路徑,已更正。」
-- 同節「層級與並存」,接在「閘 `scripts/data-table-invariants.mjs` T8)。」之後:「修前寫死 `z-index: 50`,workspace 觸控點列後開並存對話框,把手畫在對話框上面。」
+- 同節「層級與並存」,接在「閘 `scripts/gates/browser/data-table-invariants.mjs` T8)。」之後:「修前寫死 `z-index: 50`,workspace 觸控點列後開並存對話框,把手畫在對話框上面。」
 - 同節「列拖曳的落點」,接在「dnd-kit 手上每一列的矩形都疊在內容最頂那一列的位置。」之後:「修前四種錯法(DS 範例「列拖曳 × 虛擬捲動」,0.1.0-beta.157 之後的 cfb19b4f 建置實跑):不捲動拖不上第一列(沒有落點線、播報「未變更順序」);捲到中段拖起、自動捲回頂在第一列放下 → 落點線在畫面外的列 22、落在那裡;指標在表頭上放開 → 落點線出現在某一列、照樣重排;在表身底下 70px(表格外)放開 → 落點線在畫面外的列、照樣重排。」
 - 「A11y 預設」Center body 捲動層那一條,接在「那時照唯讀模式帶 `tabIndex=0` + 名稱,捲不動才省」之後:「(修前寫「空表無 overflow 故省」,欄寬總和大時不成立)」
 - 同節欄寬把手那一條,接在「以 `aria-controls` 指向被調整的窗格)。」之後:「2026-10-20 前每顆都叫「調整欄寬」、沒有 `aria-controls`(r1b 複核 D2)。」
@@ -1249,7 +1249,7 @@ Material 因此移到「由快到慢」最慢端」
 | 水平跨格 5/20→5/21(30 小步) | 框最少仍有 **17** 格(0 = 縫裡整條框消失) |
 | 垂直跨列 5/20→5/27(30 小步) | 框最少仍有 **17** 格 |
 | **對照組**:拔掉 `data-day-grid` 錨點 | 兩條跨法都掉到 **0** —— 證明這組數字量得到機制在不在 |
-| `scripts/datepicker-range-preview.mjs` | 109 條全過(exit 0);`--selftest` 五個家族全部會紅,含 `crossing` |
+| `scripts/gates/browser/datepicker-range-preview.mjs` | 109 條全過(exit 0);`--selftest` 五個家族全部會紅,含 `crossing` |
 
 **不越出宿主**:第一格的命中左緣 42.5 落在 `month` 的 padding box(左緣 33)之內 9.5px,連 `<table>` 盒都沒出去。
 **不蓋鄰居**:相鄰兩格的命中盒水平間隙實測 **0.00px**(相切零重疊)。
@@ -1271,7 +1271,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 | 鍵盤把框移到 5/5 後,滑鼠仍停在 5/20 的角裡點 | —— | —— | 沒反應;游標 `auto`(對照:不按鍵盤 → 選到 5/20) |
 | 同上,但滑鼠停的是 5/4(剛好是鍵盤那個框的起點) | —— | —— | 沒反應;游標 `auto` |
 | 框亮著,改用手指點同一個角 | —— | —— | 沒反應(對照:滑鼠點 → 選到框著的那一天) |
-| `scripts/datepicker-range-preview.mjs` | 12 條紅(新增 10 條 + D1 的 2 條) | 10 條紅(全是新增的) | 136 條全過;`--selftest` 八個家族全部會紅 |
+| `scripts/gates/browser/datepicker-range-preview.mjs` | 12 條紅(新增 10 條 + D1 的 2 條) | 10 條紅(全是新增的) | 136 條全過;`--selftest` 八個家族全部會紅 |
 | **對照組**:拔掉 `data-day-grid` 錨點(中線橫向) | —— | —— | 縮掉 4 步(量具看得到閃) |
 
 - 「Spacing canonical」「兩張月曆之間不設 gap」底下「所以沒有、也不需要月間距 token —— 少一個可以漂的東西。」之後的續行:「同日稍早一度改成 `gap-[var(--layout-space-loose)]`,那是「再加一顆要維護的數字」,已撤回。」
@@ -1317,7 +1317,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 
 - 「Dismiss 預設」:「(見「A11y 預設」;2026-09-25 更正,原句「focus 離開 content 樹」被讀成 Tab 可以走出去,與實測不符)」
 - 「A11y 預設」Tab 留在面板裡條句尾:「2026-09-25 更正:本條原寫「預設 non-modal **不鎖焦點**」,R15 實測 Tab 出不去,與實作不符(待辦總帳 B11)」
-- 「禁止事項」巢狀浮層條的「來源」句尾:「2026-11-24 前本條寫「不在 Popover 內放 nested Popover:嵌套層級混亂、焦點管理崩壞」—— 2026-04-18 `21e26c4e` AI 補規格時寫的,沒有 user 原話也沒有出處,而且與 DS 現況矛盾:上面兩種用法、`Esc` 一層一層關與點外面規則,以及 CI 的巢狀浮層點外面閘 `scripts/overlay-nested-dismiss-invariant.mjs`。」
+- 「禁止事項」巢狀浮層條的「來源」句尾:「2026-11-24 前本條寫「不在 Popover 內放 nested Popover:嵌套層級混亂、焦點管理崩壞」—— 2026-04-18 `21e26c4e` AI 補規格時寫的,沒有 user 原話也沒有出處,而且與 DS 現況矛盾:上面兩種用法、`Esc` 一層一層關與點外面規則,以及 CI 的巢狀浮層點外面閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs`。」
 - 「按鈕彈出的清單」的「來源」句尾:「2026-12-03 前本段的判準只有一問「使用者 click 單項是否立即改變系統狀態?」—— 沒有 SelectMenu 型清單這一格,也沒有文意可見。」
 
 ### ProfileCard:四段修訂沿革(2026-05-18 寬度去重與標題改名 / 2026-09-25 引用更正 / 2026-10-20 前寫死英文)
@@ -1619,7 +1619,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 
 規則句留在 `packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md`「三個部位的機械把手」「SurfaceBody」「Body overflow canonical」「List-as-region in overlay body」;下面是原處的經過原文。
 
-- 「三個部位的機械把手」為什麼需要:「2026-09-17 錨:`scripts/overlay-list-as-region-invariant.mjs` 原本寫 `[data-slot="popover-title"]` 等三個選擇器,全 DS grep 起來**一個都不存在**(當時整包只有 `tabs-list` 一個 `data-slot`),等於三個死選擇器靠最後的 `h2` 兜著才沒變成空綠。同一天補上這三個真 handle,並給該閘加了「一個面板都沒量到就算紅」的地板。」
+- 「三個部位的機械把手」為什麼需要:「2026-09-17 錨:`scripts/gates/browser/overlay-list-as-region-invariant.mjs` 原本寫 `[data-slot="popover-title"]` 等三個選擇器,全 DS grep 起來**一個都不存在**(當時整包只有 `tabs-list` 一個 `data-slot`),等於三個死選擇器靠最後的 `h2` 兜著才沒變成空綠。同一天補上這三個真 handle,並給該閘加了「一個面板都沒量到就算紅」的地板。」
 - 「SurfaceBody」左右內距條:「(2026-11-17 前這一行寫死 `py-[var(--layout-space-tight)]`)」
 - 「SurfaceBody」永遠套 flex-1 條:「2026-05-31 infra-audit 修:原寫「無額外 flex 屬性」與 code(overlay-surface.tsx#SurfaceBody 恆套)矛盾。」
 - 「Body overflow canonical」上下內距條:「(2026-11-17 前寫死 `pb-bottom`)」
@@ -1664,7 +1664,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 - 「`--on-emphasis` / `--on-emphasis-dark` 配對」段原有的第三份實心底字色原則全文(D1:原則 owner 是 `tokens/categorical-color.ts`「實心底字色原則」,其中原話、實測、沿革逐字俱在;本檔「已定案(禁再問)」段為 standing decision 紀錄),此處留原文以備查:
   > **實心底字色原則(2026-11-26 user 決定,取代 2026-06-04 的「白字 ≥ 3:1 + green 例外」)**:step-6 實心底上,白字對比**不低於綠色** → `--on-emphasis`;低於綠色 → `--on-emphasis-dark`。綠色是 user 接受的最低白字對比,是原則的**基準、不是例外**;淺色、深色兩個模式各自和綠色在同一模式的值比(淺 2.47 / 深 2.21),兩個都達才是白字。user 原話(2026-11-26,節錄;三段全文與逐色實測表在 `tokens/categorical-color.ts`「實心底字色原則」):「我認為上面是要白色，請確保整個 ds 此類邏輯配色的地方都按這個 ssot」「應該照你建議啊，而且超奇怪，2.47都過了，2.77憑什麼不過？？？」「橘色要一起改啊，2.47以上的都應該過吧？」。
   >
-  > 實測(白字,淺 / 深):orange 2.51 / 2.24、turquoise 3.23 / 2.77 → 白;amber 1.98 / 1.78、lime 1.73 / 1.57、yellow 1.49 / 1.42 → 深。深字桶的深字對比照舊 ≥ 3:1(2026-06-04 user「以最低為原則」,solid chip / avatar 的字視為大粗字)。**換桶**(primitives 改了亮度,讓某色相跨過門檻)= 畫面變化,要 user 確認;原則本身要改 = 產品決策。機械:`scripts/categorical-color-invariants.mjs` I4 每次由 primitives 現算門檻、兩個方向都驗(該白卻深、該深卻白都紅),I6 擋元件自己寫死實心底的字色。2026-07-16 turquoise 曾被切成深字 —— 那次 user 核准的是深色 turquoise 的色相修正,切字色是 AI 連帶改動、沒有 user 原話;2026-11-26 改回白字。
+  > 實測(白字,淺 / 深):orange 2.51 / 2.24、turquoise 3.23 / 2.77 → 白;amber 1.98 / 1.78、lime 1.73 / 1.57、yellow 1.49 / 1.42 → 深。深字桶的深字對比照舊 ≥ 3:1(2026-06-04 user「以最低為原則」,solid chip / avatar 的字視為大粗字)。**換桶**(primitives 改了亮度,讓某色相跨過門檻)= 畫面變化,要 user 確認;原則本身要改 = 產品決策。機械:`scripts/gates/static/categorical-color-invariants.mjs` I4 每次由 primitives 現算門檻、兩個方向都驗(該白卻深、該深卻白都紅),I6 擋元件自己寫死實心底的字色。2026-07-16 turquoise 曾被切成深字 —— 那次 user 核准的是深色 turquoise 的色相修正,切字色是 AI 連帶改動、沒有 user 原話;2026-11-26 改回白字。
 - 「已定案(禁再問):類別色實心底的前景」段原根因句(D1,同內容在 `categorical-color.ts`「範圍為什麼要寫明(2026-12-01)」):「根因紀錄:原則當初被寫成「實心底上的**字**」,是 AI 整理時縮窄的,讓審查者把勾號當成另一條規則 —— 2026-12-01 起寫明範圍是「前景」。」
 - 「Hover 換色配對總則」兩則錨例:
   - 錨例 1(2026-09-25,Calendar 非當月格):靜止 `bg-muted`,滑過卻換成透明底的配對 `--neutral-hover` → 兩個主題都反向(淺 `#F5F5F5`→`#FAFAFA` 變淺、深 `#2F2F2F`→`#262626` 變暗)。修法(026d5788,user 選『可以，拿掉底色 (Recommended)』,選項由 AI 提供)= 格子改回透明,跟當月格同一對。
@@ -1724,7 +1724,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 規則句留在 `packages/design-system/src/tokens/motion/motion.spec.md` 各段;下面是原處的經過原文(逐字)。
 
 - 「進出場動畫 token」a11y 段下註:
-> **更正(2026-10-07,待辦總帳 T7)**:這一行原本寫「`motion-reduce:animate-none` 全 7 浮層統一關進出場動畫(overlay-motion SSOT 保證,無漏)」,與事實不符 —— 那條守衛的權重是 (0,1,0),被守的 `data-[state=open]:animate-in` / `data-[state=closed]:animate-out` 是 (0,2,0)(屬性選擇器多一級),不論先後都是後者贏,所以減少動態對全部浮層、TreeView、Accordion、AgentPanel 思考塊**從來沒有生效**(修前實測:reduce 下 Dialog 照播 0.25s、TreeView / Accordion 照播 0.2s;`scripts/open-close-motion-invariant.mjs` 對修前建置 R1 全紅)。
+> **更正(2026-10-07,待辦總帳 T7)**:這一行原本寫「`motion-reduce:animate-none` 全 7 浮層統一關進出場動畫(overlay-motion SSOT 保證,無漏)」,與事實不符 —— 那條守衛的權重是 (0,1,0),被守的 `data-[state=open]:animate-in` / `data-[state=closed]:animate-out` 是 (0,2,0)(屬性選擇器多一級),不論先後都是後者贏,所以減少動態對全部浮層、TreeView、Accordion、AgentPanel 思考塊**從來沒有生效**(修前實測:reduce 下 Dialog 照播 0.25s、TreeView / Accordion 照播 0.2s;`scripts/tools/open-close-motion-invariant.mjs` 對修前建置 R1 全紅)。
 - 「開合動畫」SSOT 表 `surfaceMotion` 列:「(Sheet 遮罩 2026-10-07 前自己寫、吃 tw-animate 預設 150ms / ease,沒接 token —— 與 `components/Dialog/dialog.spec.md`「動畫」表「Overlay:同上」不符,已收回)」
 - 「時長 —— 綁 token,不吃外掛預設」:「2026-07-14 引入 tw-animate-css 之後,舊 `styles/base.css` 的 `animate-collapsible-*`(150ms)與同名外掛工具類併進同一條規則、後寫者勝,實際一直是 200ms,卻和 `agent-panel.spec.md` 的 200ms 各寫各的(待辦總帳 T8);2026-10-07 刪掉 base.css 那份,實際時長收成 `--motion-duration-disclosure`(值沿用現況 200ms,畫面不變)。」
 - 「展開箭頭跟它打開的東西同步」登記簿說明:「—— 2026-10-20 前登記的 8 處有 7 處行號已過期,而閘當時「同一檔取最近的一行、不比距離」,過期了照樣綠(獨立驗證 OV-05;M37 用「這個檔有箭頭」代替「登記的那一行是箭頭」)」
@@ -1757,7 +1757,7 @@ User verbatim 2026-05-17:「每次抓出的問題你他媽要給我基於我們�
 
 ### Token system:搬家與收回紀錄、第 0 題舊寫法、側欄寬參數更正、世界級對照三處更正
 
-規則句留在 `packages/design-system/src/tokens/token-system.spec.md` 各段;下面是原處的經過原文(逐字)。`scripts/sidebar-standalone-collapse-invariant.mjs` R8 註解說「原話見 token-system.spec.md「搬家與收回的紀錄」」,那句原話在本條第一項。
+規則句留在 `packages/design-system/src/tokens/token-system.spec.md` 各段;下面是原處的經過原文(逐字)。`scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs` R8 註解說「原話見 token-system.spec.md「搬家與收回的紀錄」」,那句原話在本條第一項。
 
 - 「三類」下方「搬家與收回的紀錄」原段:
 

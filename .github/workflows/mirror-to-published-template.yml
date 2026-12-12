@@ -109,8 +109,8 @@ jobs:
           RELEASE_TREE: ${{ steps.identity.outputs.tree }}
         run: |
           set -euo pipefail
-          node source/scripts/release-set.mjs --artifacts "$GITHUB_WORKSPACE/release-artifacts"
-          node source/scripts/build-release-bom.mjs --verify \
+          node source/scripts/tools/release-set.mjs --artifacts "$GITHUB_WORKSPACE/release-artifacts"
+          node source/scripts/tools/build-release-bom.mjs --verify \
             --repo "$GITHUB_WORKSPACE/source" \
             --artifacts "$GITHUB_WORKSPACE/release-artifacts" \
             --bom "$GITHUB_WORKSPACE/release-artifacts/release-bom.json" \
@@ -120,7 +120,7 @@ jobs:
             --repository "$GITHUB_REPOSITORY" \
             --main-ref refs/remotes/origin/main \
             --require-sbom
-          node source/scripts/release-npm-readback.mjs \
+          node source/scripts/tools/release-npm-readback.mjs \
             --artifacts "$GITHUB_WORKSPACE/release-artifacts" \
             --bom "$GITHUB_WORKSPACE/release-artifacts/release-bom.json" \
             --repository "$GITHUB_REPOSITORY" \
@@ -135,13 +135,13 @@ jobs:
         run: |
           set -euo pipefail
           mirror="$RUNNER_TEMP/published-template"
-          test -f source/scripts/published-template-mirror-policy.json
-          node source/scripts/build-published-template-mirror.mjs --out="$mirror"
+          test -f source/scripts/data/published-template-mirror-policy.json
+          node source/scripts/tools/build-published-template-mirror.mjs --out="$mirror"
           node source/scripts/product-template-scaffold-lock.mjs --verify \
             --root "$mirror" \
             --lock "$GITHUB_WORKSPACE/release-artifacts/product-template-scaffold.lock.json" \
             --phase source
-          node source/scripts/generate-product-template-package-lock.mjs --prefix "$mirror" --expect-version "${RELEASE_TAG#v}"
+          node source/scripts/tools/generate-product-template-package-lock.mjs --prefix "$mirror" --expect-version "${RELEASE_TAG#v}"
           node source/scripts/product-template-scaffold-lock.mjs --verify \
             --root "$mirror" \
             --lock "$GITHUB_WORKSPACE/release-artifacts/product-template-scaffold.lock.json" \

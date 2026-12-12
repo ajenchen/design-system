@@ -5,7 +5,7 @@
 # 用法:governance_stop_block <id> <reason>
 #   <id> = 字面寫死的代號(英數與 -),要登記在 packages/design-system/ds-canonical/references/failure-class-registry.json
 #          的 stopChecks(judges = deliverable / reply-text;reply-text 必填 whyNotDeliverable)。
-#   輸出在 reason 最前面加 `[stop:<id>] `。標籤會跟著擋下訊息進對話紀錄,讀回腳本(scripts/agent-token-readback.mjs)
+#   輸出在 reason 最前面加 `[stop:<id>] `。標籤會跟著擋下訊息進對話紀錄,讀回腳本(scripts/tools/agent-token-readback.mjs)
 #   從紀錄數每個 <id> 擋幾次、擋下後有沒有改交付物 —— 不開遙測、hook 不多寫任何檔。
 #   GOVERNANCE_STOP_BLOCK_TRANSPORT 決定怎麼交給轉接層(照 registrations.json 該 hook 的 outputMode):
 #     decision(預設)= governance-decision:stdout 印一行 {governanceDecision:"block",reason} 並 exit 0(stop_self_audit.sh)

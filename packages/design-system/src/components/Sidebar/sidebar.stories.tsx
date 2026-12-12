@@ -260,7 +260,7 @@ const FOLDER_FILES: Record<string, FileRow[]> = {
  * 主區只有一張表格:直接接在標頭下,不放區段標題 + 說明(app-shell.spec.md「Main 內塞什麼」;user 2026-11-11 留言(逐字)
  * 「此外我覺得其實大部分的情境根本不用在主內容區又放上標題和描述，因為通常的情境是標頭的標題就可以完整表示這個頁面要幹嘛了吧」)。
  * 表格的讀屏名稱用 aria-label(原本的區段標題文字)。間距照 layoutSpace.spec.md「Page 情境」:標頭 → 有框的 DataTable = bounded region
- * = loose(規則 2)、左右 loose(規則 1)、表格 → 底 loose(規則 4 第 2 列)—— 四邊同為 loose;上下都由容器自判(頂 2026-12-04 BL-082 起,修前這裡手寫 pt)。閘 `scripts/header-first-gap-invariant.mjs`。
+ * = loose(規則 2)、左右 loose(規則 1)、表格 → 底 loose(規則 4 第 2 列)—— 四邊同為 loose;上下都由容器自判(頂 2026-12-04 BL-082 起,修前這裡手寫 pt)。閘 `scripts/gates/browser/header-first-gap-invariant.mjs`。
  * 2026-11-11 前 Dashboard(現名 Due soon)/ 專案兩處是 TableSection(區段標題 + 說明 + 表格,頂部 tight);資料夾 / 檔案兩處早就是表格直接接標頭。
  */
 function MainTable<T>({ label, columns, data }: { label: string; columns: DataTableProps<T>['columns']; data: T[] }) {
@@ -315,7 +315,7 @@ const FILE_VERSIONS: Record<string, FileVersionRow[]> = {
  * 專案樹:資料夾 → 檔案清單、檔案 → 這個檔案的版本紀錄(兩者都是 layoutSpace「Page 情境」:表格直接接在標頭下,同 MainTable)。
  * 頂部依 layoutSpace.spec.md 規則 2「標頭 → bounded region = loose」:標頭下第一個東西是有框的 DataTable(bounded region),
  * 所以 pt = loose(md 16 / lg 24),四邊同為 loose。
- * 閘 `scripts/header-first-gap-invariant.mjs`(2026-11-10 前兩處誤寫 tight —— 抄當時的 TableSection(第一個是區段標題 = element = tight)沒依第一個東西的角色重推規則 2)。
+ * 閘 `scripts/gates/browser/header-first-gap-invariant.mjs`(2026-11-10 前兩處誤寫 tight —— 抄當時的 TableSection(第一個是區段標題 = element = tight)沒依第一個東西的角色重推規則 2)。
  */
 function ProjectTreeView({ id }: { id: string }) {
   const node = PROJECTS_TREE.flatMap((p) => [p, ...(p.children ?? [])]).find((n) => n.id === id)
@@ -374,7 +374,7 @@ export const IconCollapse: Story = {
 // SidebarMenuAction 的 hover 階梯證據。2026-09-24 起它委派 `ItemInlineActionButton`(不再手刻),
 // 所以這則同時是「委派後幾何正確」的視覺回歸樣本:16 圖示 / 18 懸停底色。
 // 用 public Sidebar composition render 真實 row/action 關係,不直接複製 action class。
-// 第二列 = `showOnHover`(滑過才出現):沒出現不佔位、出現時字讓位(BL-221),scripts/hover-reveal-no-reserve-invariant.mjs 量這一列。
+// 第二列 = `showOnHover`(滑過才出現):沒出現不佔位、出現時字讓位(BL-221),scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs 量這一列。
 export const ActionHoverState: Story = {
   name: '側邊欄動作懸停狀態',
   tags: ['test-only'],
@@ -577,7 +577,7 @@ function FavoriteRowActions({ project, onUnfavorite }: { project: string; onUnfa
     <>
     <DropdownMenu>
       {/* TooltipTrigger 放最內側:放外側時它的 data-state 蓋掉 DropdownMenuTrigger 的 open,overlayTrigger 的「選單開著維持底色」不出
-          (lib/toggle-under-tooltip.tsx 檔頭;scripts/context-menu-invariant.mjs Z2) */}
+          (lib/toggle-under-tooltip.tsx 檔頭;scripts/gates/browser/context-menu-invariant.mjs Z2) */}
       <Tooltip>
         <DropdownMenuTrigger asChild>
           <TooltipTrigger asChild>

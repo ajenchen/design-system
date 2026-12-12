@@ -19,7 +19,7 @@ set -uo pipefail
 #   - typography:text-{xs..9xl} / font-{thin|light|semibold|black} / leading-{N} numeric / tracking-{wide..widest|tighter|tight}
 #   - radius:Tailwind 預設刻度裡不在四檔(sm / md / lg / full)的名字(xs / xl / 2xl / 3xl / 4xl)/ rounded(unscoped)/ rounded-[...] arbitrary(例外 rounded-[inherit])
 #   - elevation:shadow-{2xs|xs|sm|md|lg|xl|2xl|inner} / shadow(unscoped)
-#   (各類「Tailwind 預設名字 ⊆ allow ∪ block」由 scripts/token-allowlist-invariant.mjs 在 CI 逐名驗)
+#   (各類「Tailwind 預設名字 ⊆ allow ∪ block」由 scripts/gates/static/token-allowlist-invariant.mjs 在 CI 逐名驗)
 #   - shadcn alias:bg-popover / text-muted-foreground / bg-accent 等
 #   - primitive 色名:bg-neutral-N / text-blue-N 等(越過 semantic 層)
 #

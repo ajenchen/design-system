@@ -453,7 +453,7 @@ End: `N checked, L1 V1 violations, L2 V2 violations, L3 V3 content issues. Top 5
 ## 14. 命名一致性與 repository hygiene(2026-08-04 同步 dim 14 更名「Naming and repository hygiene」)
 
 **Type**: Absolute
-**Canonical source**: `packages/design-system/ds-canonical/references/naming-conventions.md`(命名)+ `references/repository-hygiene.md` 與 `repository-hygiene-policy.json`(topology;deterministic checker = `scripts/repository-hygiene-invariant.mjs`)
+**Canonical source**: `packages/design-system/ds-canonical/references/naming-conventions.md`(命名)+ `references/repository-hygiene.md` 與 `repository-hygiene-policy.json`(topology;deterministic checker = `scripts/gates/static/repository-hygiene-invariant.mjs`)
 **Rationale home**: N/A — naming rules are meta-rules with no legit exemption;hygiene 例外只認 policy json 內 path-bound 宣告
 
 ```
@@ -471,7 +471,7 @@ Checks:
 9. Single-file comment language consistency (中 file → 中 comments, 英 file → 英 comments)
 
 Repository hygiene(mechanical primary):
-10. Run `node scripts/repository-hygiene-invariant.mjs --profile=authority --check` — PASS 字面必在;
+10. Run `node scripts/gates/static/repository-hygiene-invariant.mjs --profile=authority --check` — PASS 字面必在;
     FAIL 逐條列 R1(transient junk)/R2(top-level 未宣告用途)/R3(symlink 漂移)/R4(重複內容)/
     future-reserved 契約逾期
 11. Judgment layer(LLM supplement,不取代 checker):six-class 歸類存疑檔(active/generated/
@@ -532,7 +532,7 @@ End: `Total issues found: M. Categories: [breakdown 1-10]`. Under 600 words. Don
 
 ## Running all dimensions in parallel(count per SKILL.md SSOT)
 
-Dispatch per `node scripts/dispatch-audit-dims.mjs --summary`(動態 batch plan,non-hardcoded)— 每 batch 使用一個獨立 worker 與獨立 result artifact。Heavy dims 各用獨立 context;若 provider 無 parallel-worker 能力則串行完整執行。
+Dispatch per `node scripts/tools/dispatch-audit-dims.mjs --summary`(動態 batch plan,non-hardcoded)— 每 batch 使用一個獨立 worker 與獨立 result artifact。Heavy dims 各用獨立 context;若 provider 無 parallel-worker 能力則串行完整執行。
 
 After all return:
 - Consolidate findings per file with line numbers
@@ -627,7 +627,7 @@ Forbidden in our code (these SHOULD be migrated to direct tokens):
 OK (these are OUR approved tokens, not shadcn aliases):
 - `bg-muted` (semantic.css keeps --muted as real token)
 - `bg-secondary` (promoted to real token)
-(2026-09-24 移除 `ring-ring`:焦點框 2026-09-07 起只剩三種幾何,`ring-*` 家族全數退役,列在「approved」等於叫稽核者放行回流。焦點框判準 owner = `ds-canonical/references/focus-canonical.md`「框怎麼畫」,機械閘 `scripts/focus-geometry-invariant.mjs` R1–R6。)
+(2026-09-24 移除 `ring-ring`:焦點框 2026-09-07 起只剩三種幾何,`ring-*` 家族全數退役,列在「approved」等於叫稽核者放行回流。焦點框判準 owner = `ds-canonical/references/focus-canonical.md`「框怎麼畫」,機械閘 `scripts/gates/static/focus-geometry-invariant.mjs` R1–R6。)
 
 Grep `packages/design-system/src/components/**/*.tsx` (exclude .stories/.anatomy/.principles which may legit show token references in demos).
 
@@ -1042,9 +1042,9 @@ For each DS component, grep 3 stories files。列每 manual story 的 scenario(v
 
 ## 27. Clean code 量化(auto-chain `/code-quality-audit`)
 
-**Type**: Absolute / **Canonical**: scripts/code-quality-audit.mjs / **Home**: 無
+**Type**: Absolute / **Canonical**: scripts/gates/static/code-quality-audit.mjs / **Home**: 無
 
-Chain `node scripts/code-quality-audit.mjs --scope=all`(`--deep`)or `--scope=changed`(default)。檢 `any` 使用 / dead export / tsx > 500 行(cap 800)/ function > 80 行 / circular dep / magic number。Report top offenders per rule。
+Chain `node scripts/gates/static/code-quality-audit.mjs --scope=all`(`--deep`)or `--scope=changed`(default)。檢 `any` 使用 / dead export / tsx > 500 行(cap 800)/ function > 80 行 / circular dep / magic number。Report top offenders per rule。
 
 ## 28. Manual story 拆分原則 alignment(對齊 Polaris/Carbon/Storybook)
 
@@ -1123,19 +1123,19 @@ Overlay primitive → SurfaceBody 中間 wrapper 必 `flex flex-col h-full`,斷�
 
 **Type**: Absolute / **Canonical**: `packages/design-system/ds-canonical/rules/story-rules.md`「Title 命名」 / **Home**: 無 escape
 
-**MUST chain `node scripts/audit-story-quality.mjs --check`**(SKILL.md Dim 40;判準以該 script 為準,禁 sub-agent 自判或抽樣取代)。Per-story regex check:`Design System/{Tokens|Patterns|Components|Internal}/{PascalCase Name}/{中文 subpage}` 結構;第一層英 / 子頁中文 / 子頁前**不**加元件名(❌ `MenuItem 展示` → ✓ `展示`)。Tokens/Patterns single-file 3-part exempt(per story-rules canonical)。
+**MUST chain `node scripts/gates/static/audit-story-quality.mjs --check`**(SKILL.md Dim 40;判準以該 script 為準,禁 sub-agent 自判或抽樣取代)。Per-story regex check:`Design System/{Tokens|Patterns|Components|Internal}/{PascalCase Name}/{中文 subpage}` 結構;第一層英 / 子頁中文 / 子頁前**不**加元件名(❌ `MenuItem 展示` → ✓ `展示`)。Tokens/Patterns single-file 3-part exempt(per story-rules canonical)。
 
 ## 41. Story name jargon(spec 內部代號)
 
 **Type**: Absolute / **Canonical**: story-rules.md「禁止」 / **Home**: 無 escape
 
-**MUST chain `node scripts/audit-story-quality.mjs --check`**(SKILL.md Dim 41;jargon 清單以該 script 為準,禁 sub-agent 抽樣)。Grep story `name:` field 含 spec 內部代號(例:`L1-L9 | canonical | spec X | Stream Y | W1-W6 | Phase N | Dim N | M-rule`)。Hook `check_story_invariants.sh` R5(post-write)同源。本 dim DS-wide batch verify。
+**MUST chain `node scripts/gates/static/audit-story-quality.mjs --check`**(SKILL.md Dim 41;jargon 清單以該 script 為準,禁 sub-agent 抽樣)。Grep story `name:` field 含 spec 內部代號(例:`L1-L9 | canonical | spec X | Stream Y | W1-W6 | Phase N | Dim N | M-rule`)。Hook `check_story_invariants.sh` R5(post-write)同源。本 dim DS-wide batch verify。
 
 ## 42. 範例佔位符 / 抽象代號
 
 **Type**: Absolute / **Canonical**: story-rules.md「禁止」 / **Home**: 無 escape(用真實業務情境替代)
 
-**MUST chain `node scripts/audit-story-quality.mjs --check`**(SKILL.md Dim 42;禁 sub-agent 抽樣)。Grep `.stories.tsx` body 含 `Option A/B/C` / `按鈕一` / `Foo/Bar/Baz` / `Lorem ipsum` / `Hello World` / `Test 1/2` 等。對齊 Polaris/Carbon 共識用 Jira/Stripe/Notion 真情境。
+**MUST chain `node scripts/gates/static/audit-story-quality.mjs --check`**(SKILL.md Dim 42;禁 sub-agent 抽樣)。Grep `.stories.tsx` body 含 `Option A/B/C` / `按鈕一` / `Foo/Bar/Baz` / `Lorem ipsum` / `Hello World` / `Test 1/2` 等。對齊 Polaris/Carbon 共識用 Jira/Stripe/Notion 真情境。
 
 ## 43. Reader-facing guidance + technical-probe classification
 
@@ -1161,7 +1161,7 @@ Per-element folder verify(判準同 SKILL.md Dim 44,intent-based):DS 是否想�
 
 ## 45. Mechanical output structural validation
 
-**Type**: Absolute / **Canonical**: `scripts/compile-stories.mjs` + `references/anatomy-standard.md` / **Home**: 無
+**Type**: Absolute / **Canonical**: `scripts/gates/static/compile-stories.mjs` + `references/anatomy-standard.md` / **Home**: 無
 
 對每元件跑 `compile-stories.mjs <Name>` 取 generated rows;grep 確認:
 - `AllSizes` 含所有 cva sizes
@@ -1193,19 +1193,19 @@ Per-file grep `packages/design-system/src/**/*.{tsx,css}` + consumer code,對 `u
 
 **Type**: Absolute / **Canonical**: `tokens/**/*.spec.md`「消費者」段 cross-verify / **Home**: spec.md「消費者」段
 
-跑 `node scripts/audit-orphan-tokens.mjs --check`(SKILL.md Dim 48 SSOT;**不用 raw grep `var()`** —— 會漏 Tailwind `@theme inline` bridge / `@utility` body / class-name match / JS literal mirror 等合法消費路徑而誤報)。script 判 0 consumer 且不落 structural-keep 類別 = retire 候選。同時驗 spec.md「消費者」段宣稱真有用。對齊 Polaris quarterly token audit + Material `theme-cleanup`。
+跑 `node scripts/gates/static/audit-orphan-tokens.mjs --check`(SKILL.md Dim 48 SSOT;**不用 raw grep `var()`** —— 會漏 Tailwind `@theme inline` bridge / `@utility` body / class-name match / JS literal mirror 等合法消費路徑而誤報)。script 判 0 consumer 且不落 structural-keep 類別 = retire 候選。同時驗 spec.md「消費者」段宣稱真有用。對齊 Polaris quarterly token audit + Material `theme-cleanup`。
 
 ## 49. a11y axe-core 自動跑 + WCAG contrast ratio(2026-05-17 新增,codex Q5 verdict)
 
 **Type**: Absolute / **Canonical**: WCAG AA(4.5:1 text / 3:1 UI)/ **Home**: spec.md「a11y 預設」段(escape rationale)
 
-**MUST chain `npm run a11y:check`**(`scripts/audit-a11y.mjs`:headless axe 對每 story 跑 wcag2a/wcag2aa 含 color-contrast AA + baseline-diff gate);contrast ≥ 4.5:1(text)/ 3:1(large text / UI element)。對齊 Carbon AVT 每 PR + Atlassian linter integration。addon 已裝(`packages/storybook-config/addons-preset.ts`)為 dev-time 輔助。
+**MUST chain `npm run a11y:check`**(`scripts/gates/browser/audit-a11y.mjs`:headless axe 對每 story 跑 wcag2a/wcag2aa 含 color-contrast AA + baseline-diff gate);contrast ≥ 4.5:1(text)/ 3:1(large text / UI element)。對齊 Carbon AVT 每 PR + Atlassian linter integration。addon 已裝(`packages/storybook-config/addons-preset.ts`)為 dev-time 輔助。
 
 ## 50. Bundle size budget per component(2026-05-17 新增,codex Q5 verdict)
 
 **Type**: Absolute / **Canonical**: `packages/design-system/bundle-budget.json`(原始 byte `totalKB`/`entriesKB` + 含相依 gzip 的 `sizeLimit` 段;根目錄 `.size-limit.mjs` 只由 `sizeLimit` 段推導)/ **Home**: spec.md「bundle impact」段
 
-Per component gzip size 上限(eg. Button ≤ 5KB / DataTable ≤ 50KB);CI fail if regress > 10%。對齊 Material UI `size-limit` + Material Web 公開 tracking + Ant tree-shake article + Polaris bundle audit。兩種上限同一份檔、同一支 `node scripts/check-bundle-size.mjs --init` 重設(2026-10-14 前 size-limit 上限另住 package.json,06-11 設定後沒人重設,排程 monitor 連紅;待辦總帳 SM3);package.json 再長出 `size-limit` 段或 `.size-limit.mjs` 被改成寫死陣列,`check:bundle-size` 紅。
+Per component gzip size 上限(eg. Button ≤ 5KB / DataTable ≤ 50KB);CI fail if regress > 10%。對齊 Material UI `size-limit` + Material Web 公開 tracking + Ant tree-shake article + Polaris bundle audit。兩種上限同一份檔、同一支 `node scripts/gates/static/check-bundle-size.mjs --init` 重設(2026-10-14 前 size-limit 上限另住 package.json,06-11 設定後沒人重設,排程 monitor 連紅;待辦總帳 SM3);package.json 再長出 `size-limit` 段或 `.size-limit.mjs` 被改成寫死陣列,`check:bundle-size` 紅。
 
 ## 51. Theme / density visual matrix(2026-05-17 新增,codex Q5 verdict)
 

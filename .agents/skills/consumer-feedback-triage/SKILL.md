@@ -3,7 +3,7 @@ name: consumer-feedback-triage
 description: 收到下游 / 消費者(產品 repo、範本、其他 session)對設計系統的回報時的收件分流 —— 逐字存原文、逐條查證每一句事實、分類(不成立 / 資訊不足 / 已修 / bug / 功能缺口 / UI·UX 真取捨)、每條寫根因、去重與同族合併;能從既有規格或 user 已決推得出的自己定、bug 照工作流程直接修,只有產品 / UI / UX 真取捨進批次決策頁。Invoke via /consumer-feedback-triage,或 UserPromptSubmit 注入「下游 / 消費者回報 → 收件分流」時,或 user 說「workspace 回報」「下游的問題」「消費者回饋」「上游清單請查證」。
 ---
 
-<!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md; provider: codex; do not edit this adapter view. -->
+<!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md; provider: codex; do not edit this adapter view. -->
 <!-- @implements AGENTS.md#遇不確定時的協議 「**grep 既有**(30 秒)→ **讀近親 spec.md** → **仍有真選擇才停下問** user」 sha:e11a3b349b28 -->
 <!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「**不得用問 user 代替工程判斷**」 sha:bf5d58ccf74c -->
 

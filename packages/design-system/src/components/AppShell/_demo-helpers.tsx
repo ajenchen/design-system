@@ -64,7 +64,7 @@ import {
 
 // ── MAIN_NAV(對齊 sidebar.stories.tsx baseline)────────────────────────
 // 側欄項目的字 = 那一頁標頭的字(同字):PageHeader 的 title 一律讀這裡的 label(`navLabel`),連 AI agent 回覆裡指向那一頁的連結字也讀同一份
-// (`../Sidebar/sidebar.spec.md`「選中項的字 = 那一頁標頭的字」;閘 `scripts/sidebar-label-matches-header-invariant.mjs`)。
+// (`../Sidebar/sidebar.spec.md`「選中項的字 = 那一頁標頭的字」;閘 `scripts/gates/browser/sidebar-label-matches-header-invariant.mjs`)。
 // 2026-11-15 前第四項是「Insights」(id insights、長條圖圖示):那一頁主區只剩「Sprint 42 還沒完成的議題」一張表(2026-11-11 拿掉區段標題與燃盡摘要),
 // 「Insights」說不出那張表 → 改「Active sprint」(id、網址、圖示一起換)【AI 推導 2026-11-15:選字】。
 
@@ -104,7 +104,7 @@ export const ACME_PROJECTS = [
 //   - 父 `<div flex items-center>` 已 provide 縱向對齊,ItemPrefix wrapper(`h-[1lh]`)冗餘
 //
 // SSOT 鎖定:頭像尺寸讀 CHROME_HEADER_AVATAR_PX(patterns/header-canonical/chrome-header-avatar.ts),
-// 它與 `--chrome-header-avatar-size: 1.5rem` token(`header-canonical.css`)由 scripts/token-twin-invariant.mjs 鎖住相等
+// 它與 `--chrome-header-avatar-size: 1.5rem` token(`header-canonical.css`)由 scripts/tools/token-twin-invariant.mjs 鎖住相等
 // (2026-11-15 前是字面值 24 + 註解同步,稽核 P03);canonical 見 `header-canonical.spec.md` 4.5「24px raw Avatar」。
 export const WorkspaceBrand = () => (
   <div className="flex items-center gap-2 min-w-0">
@@ -428,7 +428,7 @@ const SPRINT_OPEN_ISSUES: SprintIssueRow[] = [
  * 「此外我覺得其實大部分的情境根本不用在主內容區又放上標題和描述，因為通常的情境是標頭的標題就可以完整表示這個頁面要幹嘛了吧」——
  * 主區只有一塊內容,標頭已說明這頁是什麼,不再重複放標題與說明(app-shell.spec.md「Main 內塞什麼」);原標題改當表格的讀屏名稱(aria-label)。
  * 間距照 layoutSpace.spec.md「Page 情境」:標頭 → 有框的 DataTable = bounded region = loose(規則 2)、左右 loose(規則 1)、
- * 最後是有框的 DataTable → 底 loose(規則 4 第 2 列)—— 四邊同為 loose;上下都由容器自判(頂 2026-12-04 BL-082 起,修前這裡手寫 pt)。閘 `scripts/header-first-gap-invariant.mjs` appshell-active-sprint。
+ * 最後是有框的 DataTable → 底 loose(規則 4 第 2 列)—— 四邊同為 loose;上下都由容器自判(頂 2026-12-04 BL-082 起,修前這裡手寫 pt)。閘 `scripts/gates/browser/header-first-gap-invariant.mjs` appshell-active-sprint。
  */
 export function ActiveSprintView() {
   return (

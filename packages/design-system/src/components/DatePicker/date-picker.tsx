@@ -1116,7 +1116,7 @@ const RANGE_END_TEXT_CLASS = 'min-w-0 truncate'
 //   · 高對比模式(forced-colors):背景色會被強制換成底色(W3C css-color-adjust-1),淺藍底改用系統色 `Highlight` 鋪底、`HighlightText` 字
 //     (`forced-color-adjust: none` 只開在作用端;React Spectrum 同做法 https://unpkg.com/@react-spectrum/datepicker@3.14.1/src/styles.css L185-190);
 //     焦點框是 outline,該模式照畫。
-//   閘:scripts/datepicker-range-active-underline-invariant.mjs(像素量:盒子幾何、底色、焦點框、外框、無線、錯誤態、高對比)。
+//   閘:scripts/gates/browser/datepicker-range-active-underline-invariant.mjs(像素量:盒子幾何、底色、焦點框、外框、無線、錯誤態、高對比)。
 // 內縮量掛在外框上(兩顆共用);盒高 = Tag 高
 const RANGE_END_INSET = {
   sm: '[--range-end-inset:calc((var(--field-height-sm)_-_2_*_var(--field-border-width)_-_var(--tag-height-sm))_/_2)]',
@@ -1426,7 +1426,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
       // formatRange(選填,預設關):兩端都有值 → 一段文字(Intl formatRange:同一天合併、跨日寫兩端、起訖相同只寫一個值)。
       // 合併不了(一端空 / 解析不了 / 起點晚於終點 / showTime 但只有一端帶時間 / 環境沒有 formatRange)回 null → 照下方兩段版面,
       // 每一端仍用合併的同一套寫法(兩位數月日、時間跟語系;同一頁不會一列 07、一列 7)。
-      // 判定住 range-format.ts(判定表 scripts/test-date-range-format.mjs),規則 date-picker.spec.md「區間檢視合併(formatRange)」
+      // 判定住 range-format.ts(判定表 scripts/tests/test-date-range-format.mjs),規則 date-picker.spec.md「區間檢視合併(formatRange)」
       const rangeTextOptions = {
         showTime,
         showSeconds,

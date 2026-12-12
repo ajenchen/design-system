@@ -3,7 +3,7 @@
 # Token System 設計原則(SSOT,跨所有 token family)
 
 > **上游 canonical**:所有 token family 共同遵循的分類原則、判斷流程、擺放與命名規則住這裡;個別 family spec(color / typography / uiSize 等)與元件 spec 只講**自己那幾顆值是多少、為什麼**,不重述分類。
-> **分類資料不住這裡**:每個名字屬於哪一類、主人是誰、住哪個檔、哪份規格說明它、產品與設計系統誰可以讀 —— 唯一一份是給機器讀的 [`token-registry.json`](./token-registry.json),由 `scripts/token-creation-invariant.mjs`(CI 必跑)拿它驗每一次改動。本檔與其他文件**不再列任何「哪顆是哪一類」的表**。
+> **分類資料不住這裡**:每個名字屬於哪一類、主人是誰、住哪個檔、哪份規格說明它、產品與設計系統誰可以讀 —— 唯一一份是給機器讀的 [`token-registry.json`](./token-registry.json),由 `scripts/gates/static/token-creation-invariant.mjs`(CI 必跑)拿它驗每一次改動。本檔與其他文件**不再列任何「哪顆是哪一類」的表**。
 > 2026-11-11 改寫:舊版「5 層 + 兩張誰可以讀的表」對 342 顆裡的 194 顆說法跟 `README.md` 相反(GitHub issue #171);user 2026-11-10 拍板 token 第 1 題「1甲」改成本檔的三類 / 三題 / 三條規則。
 
 ## 一句話原則
@@ -67,7 +67,7 @@
 1. **主人決定三件事:住處、名字開頭、說明它的規格。**
    住處的意思是:預設值和每一段切換(寬鬆密度的覆寫、鎖回標準密度的回復、深色主題)都在同一個檔,不分家(閘 C3、C5)。住處原則上在主人那裡:原料 / 共用刻度在 `tokens/<類別>/`(閘 C3 驗在 `tokens/` 底下),元件的值在主人資料夾(閘 C3)。不在主人那裡的只有三種,理由寫在「擺放」:陰影(主人 elevation,跟顏色共用同一段明暗切換,住 `color/primitives.css`);執行期才由別的元件寫值、沒有預設宣告的元件的值,住處 = 寫它的檔(例:`--tag-max-inline-size`);搬家中的元件的值,暫時寄住在別的檔、分類表 `target` 已指向主人資料夾,搬完改 `home`。分類表 `home` 是 null 的不是例外,是待修的缺口(新名字閘 C2 不放行)。【AI 推導 2026-11-16:把分類表與「擺放」已有的情況補進規則 1 的字面,資料不動】【AI 推導 2026-11-16:「搬家中」是審查後補上的第三種 —— 閘本來就不擋 `target` 在主人資料夾的寄住(`--selftest` 的 `--fixture-parked-gap` 把它當該綠),只是這裡原本漏寫;同日閘 C3 補上元件的值 `home` 的檢查:住在主人資料夾以外、又不是搬家中或執行期寫值的,一律紅】
 2. **同一個值只有一個住處。**
-   程式需要數字版本時可以多一份對照常數;同一個檔裡結構上拆不掉的兩份 CSS 宣告也算一種(例:`--color-white` 在 `:root` 與 `@theme inline` 各一份)。兩種都必須由 `scripts/token-twin-invariant.mjs` 鎖住相等,登記清單只住該閘的 `TWIN_PAIRS` / `CSS_TWINS`(本檔不列,免得清單漂移)。對照常數只能用在不隨密度、明暗主題切換的值 —— 閘要求 CSS 端每一段宣告都等於同一個常數。讀的地方各自寫後備值(`var(--x, 預設)`)也是一份副本:同一顆在兩個以上的檔寫後備值,閘 C3 紅(補這條時已存在的副本逐檔列在分類表 `known.fallbackCopies`,單位是 `名字|檔`,只能變短 —— 已登記的名字在新的檔多一份照樣紅)。【AI 推導 2026-11-16:前兩句把閘已在執行的條件補成文字;後備值那句是新加的檢查,依據就是本條】
+   程式需要數字版本時可以多一份對照常數;同一個檔裡結構上拆不掉的兩份 CSS 宣告也算一種(例:`--color-white` 在 `:root` 與 `@theme inline` 各一份)。兩種都必須由 `scripts/tools/token-twin-invariant.mjs` 鎖住相等,登記清單只住該閘的 `TWIN_PAIRS` / `CSS_TWINS`(本檔不列,免得清單漂移)。對照常數只能用在不隨密度、明暗主題切換的值 —— 閘要求 CSS 端每一段宣告都等於同一個常數。讀的地方各自寫後備值(`var(--x, 預設)`)也是一份副本:同一顆在兩個以上的檔寫後備值,閘 C3 紅(補這條時已存在的副本逐檔列在分類表 `known.fallbackCopies`,單位是 `名字|檔`,只能變短 —— 已登記的名字在新的檔多一份照樣紅)。【AI 推導 2026-11-16:前兩句把閘已在執行的條件補成文字;後備值那句是新加的檢查,依據就是本條】
 3. **分類表只有一份,給機器讀;其他文件只指過去。**
    「誰可以讀」是分類表的一欄,不是另一套規則。新名字先登記才放行(閘 C1、C2)。
 
@@ -96,14 +96,14 @@
 
 - **原料、共用刻度**:`tokens/<類別>/`。陰影(`--elevation-*`)住 `color/primitives.css`:它跟顏色共用同一段 `[data-theme="dark"]` 切換,放同一個區塊改主題設定一處全聯動;拆出去就有兩處主題觸發點,容易「改 a 壞 b」。拆分條件是「陰影需要獨立的明暗切換」(例:高對比模式不變色但加重陰影),目前不成立。對齊:Atlassian 的 shadow 與 color 同在一份主題檔(atlassian-light.js `--ds-shadow-raised` 與 `--ds-text-subtlest` 同檔,[來源](https://unpkg.com/@atlaskit/tokens@20.9.0/dist/es2019/artifacts/themes/atlassian-light.js));Polaris `shadow` 與 `color` 同住 `themes/base/`([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-tokens/src/themes/base/shadow.ts#L41))。
 - **元件的值**:主人元件資料夾的樣式檔。預設、覆寫、回復三段一起搬(規則 1)。執行期才由別的元件寫值、沒有預設宣告的(例:`--tag-max-inline-size`,由裝 Tag 的那一列量出可用寬後寫入),住處 = 寫它的檔,分類表 `home` 列出每一個寫入的檔;說明仍住主人規格(`../components/Tag/tag.spec.md`「尺寸」)。【AI 推導 2026-11-16】閘 C3 兩個方向都驗:`home` 列出的檔真的寫了它;設計系統執行期檔裡寫它的檔都列在 `home`(字串拼出來的名字看不到,見「機器擋不住」)。搬家中的(還寄住在別的檔、分類表 `target` 已指向主人資料夾)也暫時不在主人那裡,搬完改 `home`(紀錄見「三類」下方「搬家與收回的紀錄」)。【AI 推導 2026-11-16:審查後補寫;閘 C3 對元件的值只放行這兩種不在主人資料夾的情況】
-- **用 `var()` 由別的 token 組出來、輸入會隨密度變的值**:公式只寫一份,宣告在 `:root` 與每個換密度的元素上(`uiSize/uiSize.css`「衍生值」段),不只寫在 `:root` —— 否則區塊換密度時它沿用整頁的值(`density/density.spec.md`「局部覆蓋」的保證;閘 `scripts/test-density-subtree-token-parity.mjs`)。主人在自己根元素上重算的也算數(`--table-cell-py` 在 DataTable 根元素的 `data-table-size` 上重算)。這條保證涵蓋哪些值、哪些不在內,住 `density/density.spec.md`「局部覆蓋」。
+- **用 `var()` 由別的 token 組出來、輸入會隨密度變的值**:公式只寫一份,宣告在 `:root` 與每個換密度的元素上(`uiSize/uiSize.css`「衍生值」段),不只寫在 `:root` —— 否則區塊換密度時它沿用整頁的值(`density/density.spec.md`「局部覆蓋」的保證;閘 `scripts/tests/test-density-subtree-token-parity.mjs`)。主人在自己根元素上重算的也算數(`--table-cell-py` 在 DataTable 根元素的 `data-table-size` 上重算)。這條保證涵蓋哪些值、哪些不在內,住 `density/density.spec.md`「局部覆蓋」。
 - **給 Tailwind class 用的轉接名**(例:`h-table-row-md` 背後的 `--spacing-table-row-md: var(--table-row-md)`)跟著本尊走;轉接名本身不登記,只檢查它指向的本尊有登記(閘 C1)。**哪些值開轉接名**(2026-11-15 寫下,稽核 N24):
   - 只為**產品可讀**(分類表 `product` 是 `read`)的值開,**整組開**,不挑單顆:共用刻度(例:`h-field-*`、`h-tree-indent-*`),以及主人規格點名產品可讀的元件的值(例:`h-table-row-*`)。
   - `product: no` 的值**不開**轉接名:轉接名寫在 `@theme inline`,會隨對外彙總檔 `styles/tokens.css` 發給產品,產品的 Tailwind 照樣產得出那個 class,等於把不開放的值開成對外寫法(閘 C7 只看本 repo `apps/`,擋不到外部產品)。2026-11-15 刪了分頁高 `h-tab-*`(稽核 P05);2026-12-06 刪了標籤高 `h-tag-*`(0.1.0-beta.161,BL-266:設計系統裡的讀者 —— Tag、Calendar、DatePicker.Range —— 改成直接讀 `--tag-height-*`,畫面不變;拿掉對外寫法屬工程,照 `../../ds-canonical/references/props-naming.md`「相容政策」登記變更帳本)。
   - **產品可讀的值與它的轉接名,不得只憑「設計系統 / WM 裡看不到讀者」就由 AI 刪。** 這類名字是對外合約,要不要退場由 user 決定,走 `orphan-tokens.spec.md`「退場流程」(分類表 `retired` 登記 user 原話;0.x 同一版刪、不留舊名,1.0 以後先保留一版 —— 相容政策 `../../ds-canonical/references/props-naming.md`「相容政策」),閘 C10 擋悄悄消失(2026-11-15 樹狀縮排 `h-tree-indent-*` 曾被這樣刪掉,同日還原)。
   - **新增**對外 class 名(例:替 `--layout-space-*` 開 `p-layout-space-loose` 這類寫法)是對外 API 命名,要 user 決定,而且先過命名三重檢驗;本條不自動補。
   【AI 推導 2026-11-15:照稽核 N24 建議的方向寫下,user 沒有逐字決定過這一條;依據是本檔「誰可以讀」表(元件的值預設產品不讀)與分類表 `product` 欄。目前只拿來刪 `product: no` 的分頁高轉接名,沒有新增任何 class】
-- 新的元件樣式檔一定要進對外彙總檔 `styles/tokens.css`(`node scripts/gen-figma-make-artifacts.mjs` 自動掃;被元件程式匯入的不收)或被元件程式匯入,否則安裝套件的產品拿不到值(2026-05-26 側欄寬事故;閘 C6)。彙總檔不手改:CI 跑產生器的 `--check`,提交的檔不等於產生器輸出就紅(2026-11-11 接上)。
+- 新的元件樣式檔一定要進對外彙總檔 `styles/tokens.css`(`node scripts/gates/static/gen-figma-make-artifacts.mjs` 自動掃;被元件程式匯入的不收)或被元件程式匯入,否則安裝套件的產品拿不到值(2026-05-26 側欄寬事故;閘 C6)。彙總檔不手改:CI 跑產生器的 `--check`,提交的檔不等於產生器輸出就紅(2026-11-11 接上)。
 
 ---
 
@@ -112,7 +112,7 @@
 - **名字開頭對到哪個主人,以分類表為準,不靠字面猜**(例:`--field-` 是共用刻度;`--table-row-` 的主人是表格;`--tab-` 的主人是分頁)。同開頭、不同主人的(`--chrome-header-height` 共用刻度、`--chrome-header-avatar-size` 標頭樣式自己的值)各寫完整名字一列,不再新增這種情況。
 - 原料(都是現有寫法):`--color-<色名>-<階>[-opaque]`、`--color-black`、`--color-white`、`--black-a<透明度>`、`--white-a<透明度>`、`--_<私有中介值>`。
 - 共用刻度:`--<用途或刻度名>-<屬性>[-<級距>]`。語意色沿用 Atlassian 流派不帶 `--color-` 前綴(`--primary-hover`,[來源](https://unpkg.com/@atlaskit/tokens@20.9.0/dist/es2019/artifacts/themes/atlassian-light.js));底色深度一組(`--canvas` / `--surface*` / `--overlay` / `--tooltip`)與互動狀態成對一組(`--bg-<state>` 配 `--fg-<state>`)是兩個家族,即使值相同也不合併(Polaris `color-bg` vs `color-bg-surface-disabled`,[來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-tokens/src/themes/base/color.ts#L258-L286))。
-- 元件的值:`--<主人的開頭>-<屬性>[-<級距>]`。**主人的開頭** = 分類表裡這個主人已經在用的第一段(例:DataTable 是 `--table-`、Tabs 是 `--tab-`);主人在分類表還沒有任何一列時,用主人名字的 kebab 寫法(例:`ProgressBar` → `--progress-bar-`)。說明它的規格住主人資料夾(`components/<主人>/` 或 `patterns/<主人>/`)。閘 C2 對新名字查這兩件事;第一段跟別的主人重複(本段第一條「不再新增這種情況」)閘不查,靠審查。【AI 推導 2026-11-16:原公式「`--<主人>-<屬性>`」跟分類表好幾列的開頭對不上(例:DataTable 的 `--table-`、Tabs 的 `--tab-`),改成以分類表為準,資料不動】【AI 推導 2026-11-16:kebab 後備的反例掃描 —— 分類表裡有元件的值的 7 個主人,有 4 個的第一個名字不是 kebab 寫法:DataTable `--table-`(kebab 是 `--data-table-`)、Tabs `--tab-`(`--tabs-`)、header-canonical `--chrome-header-`(`--header-canonical-`)、element-anatomy `--item-`(`--element-anatomy-`);照本條,它們當初的第一個名字都會被 C2 擋。仍採 kebab 的理由:這 4 個都早於本條,閘以同主人既有列的開頭為準,它們之後的新名字照舊用 `--table-` / `--tab-` / `--chrome-header-` / `--item-`,不受影響;主人還沒有任何列時,kebab 是唯一不用人判斷、機器算得出來的寫法(縮成單數、改用概念名都要人判斷,閘驗不了);主人名字是 `components/` / `patterns/` 底下唯一的資料夾名,kebab 寫法因此很少跟別的主人撞(仍可能撞到共用刻度,例:`Field` → `--field-`,這種靠審查)。閘沒有例外通道;真要用別的開頭,改本條與閘,不在分類表開例外】**元件內變數**不是 token、不登記進分類表:只在主人自己的元素上設值(inline style 或主人自己的 class;不在 `:root` / 密度 / 主題 / `@theme` 段宣告)、只有主人自己讀的變數,名字照樣用主人開頭(例:Sidebar 的 `--sidebar-rail-icon-slot`;合約寫在 pattern 規格、由 row primitive 注入的用那個 pattern 的開頭,例 `--item-icon-size`,見 `../patterns/element-anatomy/item-anatomy.spec.md`)。判準與閘同一條:`scripts/token-creation-invariant.mjs` 檔頭 C1 第一段(整頁生效、或被宣告它的資料夾以外讀到的名字才要登記)與 C9 第一段(只有主人自己在讀、又不切換的值不開全系統的名字)。(2026-11-13 AI 工程判斷:把閘早就在執行的判準補成文字;元件內變數「名字用主人開頭」是同日一起寫下的命名慣例,閘不查元件內變數的名字)
+- 元件的值:`--<主人的開頭>-<屬性>[-<級距>]`。**主人的開頭** = 分類表裡這個主人已經在用的第一段(例:DataTable 是 `--table-`、Tabs 是 `--tab-`);主人在分類表還沒有任何一列時,用主人名字的 kebab 寫法(例:`ProgressBar` → `--progress-bar-`)。說明它的規格住主人資料夾(`components/<主人>/` 或 `patterns/<主人>/`)。閘 C2 對新名字查這兩件事;第一段跟別的主人重複(本段第一條「不再新增這種情況」)閘不查,靠審查。【AI 推導 2026-11-16:原公式「`--<主人>-<屬性>`」跟分類表好幾列的開頭對不上(例:DataTable 的 `--table-`、Tabs 的 `--tab-`),改成以分類表為準,資料不動】【AI 推導 2026-11-16:kebab 後備的反例掃描 —— 分類表裡有元件的值的 7 個主人,有 4 個的第一個名字不是 kebab 寫法:DataTable `--table-`(kebab 是 `--data-table-`)、Tabs `--tab-`(`--tabs-`)、header-canonical `--chrome-header-`(`--header-canonical-`)、element-anatomy `--item-`(`--element-anatomy-`);照本條,它們當初的第一個名字都會被 C2 擋。仍採 kebab 的理由:這 4 個都早於本條,閘以同主人既有列的開頭為準,它們之後的新名字照舊用 `--table-` / `--tab-` / `--chrome-header-` / `--item-`,不受影響;主人還沒有任何列時,kebab 是唯一不用人判斷、機器算得出來的寫法(縮成單數、改用概念名都要人判斷,閘驗不了);主人名字是 `components/` / `patterns/` 底下唯一的資料夾名,kebab 寫法因此很少跟別的主人撞(仍可能撞到共用刻度,例:`Field` → `--field-`,這種靠審查)。閘沒有例外通道;真要用別的開頭,改本條與閘,不在分類表開例外】**元件內變數**不是 token、不登記進分類表:只在主人自己的元素上設值(inline style 或主人自己的 class;不在 `:root` / 密度 / 主題 / `@theme` 段宣告)、只有主人自己讀的變數,名字照樣用主人開頭(例:Sidebar 的 `--sidebar-rail-icon-slot`;合約寫在 pattern 規格、由 row primitive 注入的用那個 pattern 的開頭,例 `--item-icon-size`,見 `../patterns/element-anatomy/item-anatomy.spec.md`)。判準與閘同一條:`scripts/gates/static/token-creation-invariant.mjs` 檔頭 C1 第一段(整頁生效、或被宣告它的資料夾以外讀到的名字才要登記)與 C9 第一段(只有主人自己在讀、又不切換的值不開全系統的名字)。(2026-11-13 AI 工程判斷:把閘早就在執行的判準補成文字;元件內變數「名字用主人開頭」是同日一起寫下的命名慣例,閘不查元件內變數的名字)
 - **級距字尾**統一 `xs / sm / md / lg`(陰影例外用 `100 / 200` 數字階,同 Polaris `shadow-100`,[來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-tokens/src/themes/base/shadow.ts#L41-L45))。**禁**自創 `tiny` / `small` / `regular` / `large`。
 - **Tailwind 轉接不改名**:提供 class 的 token 必經 `@theme inline` 或 `@utility`,class 名 = token 名去掉 `--` 加必要的 class 前綴(`bg-` / `text-` / `h-`);**禁**在轉接裡改名(`--font-body-size` 不可橋成 `text-paragraph`)或改值(`--spacing-field-md: 32px` = 漂移),必用 `var()` 指回本尊:
 
@@ -132,11 +132,11 @@
 
 1. **分類表**:新名字加一列完整名字(`why` 必填;共用刻度寫 `scale` 或 `secondReader`);搬家改 `home`;退場刪那一列。**產品可讀**(`product` 不是 `no`)的名字與它的 Tailwind 轉接名退場,另要在分類表 `retired` 登記 user 原話(改名加 `renamedTo`;要不要留一版看相容政策 `../../ds-canonical/references/props-naming.md`「相容政策」—— 0.x 不留;閘 C10),並寫進變更帳本 `../../ds-changes.json`,流程住 `orphan-tokens.spec.md`「退場流程」。設計系統自己不讀、仍要保留的(例:產品層預留的 `--brand`),該列 `retain` 寫保留類別(類別只住 `orphan-tokens.spec.md`)。
 2. **規格**:主人的規格寫這顆值是多少、為什麼(新名字必須完整出現在該列 `spec` 那份規格,閘 C4)。
-3. **樣式檔**:預設與切換段同檔;新的元件樣式檔跑 `node scripts/gen-figma-make-artifacts.mjs` 進彙總檔。
+3. **樣式檔**:預設與切換段同檔;新的元件樣式檔跑 `node scripts/gates/static/gen-figma-make-artifacts.mjs` 進彙總檔。
 4. **Tailwind 轉接**:要 class 就補 `@theme inline` / `@utility`。
 5. **使用處**:改名或退場時全庫搜一次、一次改完(M10)。
 6. **展示頁**:產品可讀的共用刻度要有展示頁(色票 / 字級 / 間距 / 尺寸對照)。
-7. **跑閘**:`node scripts/token-creation-invariant.mjs`;有程式對照常數的再跑 `npm run test:token-twin`。
+7. **跑閘**:`node scripts/gates/static/token-creation-invariant.mjs`;有程式對照常數的再跑 `npm run test:token-twin`。
 
 **禁**留「下個 session 補展示頁」「之後再搜使用處」。
 
@@ -144,8 +144,8 @@
 
 ## 機器擋得住什麼、擋不住什麼
 
-閘 `scripts/token-creation-invariant.mjs`(檢查清單在檔頭,不在這裡重述)擋得住:放錯地方、沒登記、新名字靠開頭混過去、規格沒寫、密度覆寫漏回復、樣式檔沒進彙總檔、產品或元件讀了不該讀的、產品可讀的名字沒登記退場就消失(C10,2026-11-15)、顏色用詞混用(C11,2026-11-15;用詞住 `color/color.spec.md`「用詞」)、新的元件的值開頭不是主人的、或規格不在主人資料夾(C2)、新名字沒有住處(C2)、原料 / 共用刻度住在 `tokens/` 以外(C3)、元件的值住在主人資料夾以外又不是搬家中或執行期寫值(C3)、執行期寫值的元件的值有寫它的檔沒列進 `home`(C3)、同一顆的後備值寫在兩個以上的檔(C3,既有的副本逐檔列在 `known.fallbackCopies`,同一個名字多一個檔也紅)、產品寫任何登記的名字(C7)(以上 2026-11-16)。已知的舊缺漏(規格找不到的名字、元件直接讀原料的地方、漏回復)列在分類表 `known.*`,**只能變短**。
-C5 只看「名字有沒有出現在回復段」;「區塊裡的值真的等於整頁該密度」由 `scripts/test-density-subtree-token-parity.mjs` 在瀏覽器裡實算(量測範圍:對外彙總檔展開 ∪ 分類表住處是 `.css` 的檔;用 `var()` 組出來的值 C5 看不到)。
+閘 `scripts/gates/static/token-creation-invariant.mjs`(檢查清單在檔頭,不在這裡重述)擋得住:放錯地方、沒登記、新名字靠開頭混過去、規格沒寫、密度覆寫漏回復、樣式檔沒進彙總檔、產品或元件讀了不該讀的、產品可讀的名字沒登記退場就消失(C10,2026-11-15)、顏色用詞混用(C11,2026-11-15;用詞住 `color/color.spec.md`「用詞」)、新的元件的值開頭不是主人的、或規格不在主人資料夾(C2)、新名字沒有住處(C2)、原料 / 共用刻度住在 `tokens/` 以外(C3)、元件的值住在主人資料夾以外又不是搬家中或執行期寫值(C3)、執行期寫值的元件的值有寫它的檔沒列進 `home`(C3)、同一顆的後備值寫在兩個以上的檔(C3,既有的副本逐檔列在 `known.fallbackCopies`,同一個名字多一個檔也紅)、產品寫任何登記的名字(C7)(以上 2026-11-16)。已知的舊缺漏(規格找不到的名字、元件直接讀原料的地方、漏回復)列在分類表 `known.*`,**只能變短**。
+C5 只看「名字有沒有出現在回復段」;「區塊裡的值真的等於整頁該密度」由 `scripts/tests/test-density-subtree-token-parity.mjs` 在瀏覽器裡實算(量測範圍:對外彙總檔展開 ∪ 分類表住處是 `.css` 的檔;用 `var()` 組出來的值 C5 看不到)。
 
 擋不住、靠審查的人看分類表那一句 `why`:
 - **這顆值的主人是誰、該歸哪一類** —— 設計判斷。機器只確認「有登記、登記不互相打架」。
@@ -198,11 +198,11 @@ C5 只看「名字有沒有出現在回復段」;「區塊裡的值真的等於�
 - `color/color.spec.md` — 原料與語意色的具體規則(含標籤 / 頭像直接讀原料的分類色用途)
 - `uiSize/uiSize.spec.md` — 共用尺寸刻度
 - `typography/typography.spec.md`、`radius/radius.spec.md`、`opacity/opacity.spec.md`、`motion/motion.spec.md`、`layoutSpace/layoutSpace.spec.md`、`elevation/elevation.spec.md`
-- 閘:`scripts/token-creation-invariant.mjs`、`scripts/token-twin-invariant.mjs`
+- 閘:`scripts/gates/static/token-creation-invariant.mjs`、`scripts/tools/token-twin-invariant.mjs`
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `action-bar.spec.md`
 - `agent-panel.spec.md`

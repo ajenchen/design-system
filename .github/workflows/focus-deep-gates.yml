@@ -29,12 +29,12 @@ permissions:
 
 # 任何步驟失敗,失敗原因(輸出最後幾行)自動變成 check-run 註解(2026-12-07,0.1.0-beta.161 annot):步驟仍照
 # `bash --noprofile --norc -eo pipefail` 跑(與原本的 `bash -eo pipefail {0}` 等價)、輸出原樣、結束碼原樣;
-# 依據與邊界見 scripts/ci-tail-keep-annotations.mjs 檔頭「shell 模式」。退回 bash 的 job 各自寫明理由
+# 依據與邊界見 scripts/gates/static/ci-tail-keep-annotations.mjs 檔頭「shell 模式」。退回 bash 的 job 各自寫明理由
 #(簽出前就有 run 步驟 / 沒簽到 repo 根);有 working-directory 的步驟自帶往上退回 repo 根的路徑。
 # 由 infra/governance/test/ci-workflow-scope.test.mjs「任何 CI 步驟失敗都留下 check-run 註解」逐 job 斷言。
 defaults:
   run:
-    shell: node scripts/ci-tail-keep-annotations.mjs --shell {0}
+    shell: node scripts/gates/static/ci-tail-keep-annotations.mjs --shell {0}
 
 jobs:
   focus-deep-gates:
@@ -154,31 +154,31 @@ jobs:
         run: |
           # FOCUS_ARGS 空 = 全掃;有值 = `--component X --component Y`(改到的元件;名字不在索引裡會以儀器失效紅,不會靜默量 0 個)
           # shellcheck disable=SC2086
-          node scripts/focus-geometry-browser-audit.mjs $FOCUS_ARGS
+          node scripts/gates/browser/focus-geometry-browser-audit.mjs $FOCUS_ARGS
           # 對照組:把焦點視覺全部釘死,承擔者證明必須整批變紅(同一批元件上證)。
           # 不跑這一步的話,「無框但都有承擔者」那個綠燈不算證據。
           # shellcheck disable=SC2086
-          node scripts/focus-geometry-browser-audit.mjs --selftest $FOCUS_ARGS
+          node scripts/gates/browser/focus-geometry-browser-audit.mjs --selftest $FOCUS_ARGS
           # 反向檢查的對照組:把每一站都釘成內描邊,四周有空的那些必須被指名
           #(2026-09-10 加:原本「已內描邊」是直接豁免,宣告往內之後就永遠不再重驗 ——
           # 行內動作鈕因此帶著一句沒量過的註解活了兩個月)。
           # shellcheck disable=SC2086
-          node scripts/focus-geometry-browser-audit.mjs --selftest-inset $FOCUS_ARGS
+          node scripts/gates/browser/focus-geometry-browser-audit.mjs --selftest-inset $FOCUS_ARGS
 
       - name: DataTable scrollbar / scroll-cost / row-cache deep gates + control groups
         if: ${{ env.SCOPE != 'none' && env.RUN_DATATABLE == '1' && matrix.part == 'b' }}
         run: |
-          node scripts/data-table-scrollbar-visibility.mjs
-          node scripts/data-table-scrollbar-visibility.mjs --selftest
-          node scripts/data-table-scroll-cost.mjs --selftest
-          node scripts/data-table-row-cache-deps-invariant.mjs --selftest
+          node scripts/gates/browser/data-table-scrollbar-visibility.mjs
+          node scripts/gates/browser/data-table-scrollbar-visibility.mjs --selftest
+          node scripts/gates/browser/data-table-scroll-cost.mjs --selftest
+          node scripts/gates/static/data-table-row-cache-deps-invariant.mjs --selftest
       - name: Skip DataTable deep gates(這次沒改到 DataTable)
         if: ${{ env.SCOPE == 'changed' && env.RUN_DATATABLE != '1' && matrix.part == 'b' }}
         run: echo "↷ 沒改到 components/DataTable/,三支 DataTable 深掃不適用"
 
       - name: Menu message row control group
         if: ${{ env.SCOPE != 'none' && env.RUN_MENU == '1' && matrix.part == 'a' }}
-        run: node scripts/menu-message-row-invariant.mjs --selftest
+        run: node scripts/gates/browser/menu-message-row-invariant.mjs --selftest
       - name: Skip menu message row(這次沒改到它的 owner)
         if: ${{ env.SCOPE == 'changed' && env.RUN_MENU != '1' && matrix.part == 'a' }}
         run: echo "↷ 沒改到 Select / Combobox / Command / PeoplePicker / SelectMenu / Menu,選單訊息列對照組不適用"
@@ -225,5 +225,5 @@ jobs:
 
       - name: Mouse click draws no keyboard focus ring(full DS)+ control group
         run: |
-          node scripts/pointer-focus-ring-inventory.mjs --assert --emulate-tabs-mousedown-focus --emulate-focus-visible-option-ignored
-          node scripts/pointer-focus-ring-inventory.mjs --selftest
+          node scripts/gates/browser/pointer-focus-ring-inventory.mjs --assert --emulate-tabs-mousedown-focus --emulate-focus-visible-option-ignored
+          node scripts/gates/browser/pointer-focus-ring-inventory.mjs --selftest

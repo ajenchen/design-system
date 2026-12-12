@@ -23,7 +23,7 @@
  *
  * 型別:`satisfies I18nLabelCatalog`(由原始碼機械產生的全部鍵,`./i18n-label-catalog.ts`;2026-12-01 起篩選運算子也有英文,不再有待定鍵),
  * 讓「少一個鍵 / 多一個不存在的鍵 / 該給函式卻給字串」在 build:lib 就紅 —— DS 新增一個可換的字,這份字表沒補就編不過。
- * 閘 `scripts/i18n-en-us-labels-invariant.mjs` 另外實際取值(不是空字串、不含中文;函式依參數型別造樣本呼叫,複數兩面都呼叫),
+ * 閘 `scripts/gates/browser/i18n-en-us-labels-invariant.mjs` 另外實際取值(不是空字串、不含中文;函式依參數型別造樣本呼叫,複數兩面都呼叫),
  * 並在 `<I18nProvider labels={EN_US_LABELS}>` 裡渲染一批元件,量畫面上的字與讀屏名稱沒有中文。
  */
 import type { I18nLabelCatalog } from './i18n-label-catalog'
@@ -286,7 +286,7 @@ export const EN_US_LABELS = {
   // 運算子(`operator*` 30 個鍵)整套逐字取自 AG Grid release-36.3.0 advancedFilter(user 2026-12-01「篩選條件用字照你建議」,BL-128):
   // 覆蓋表 = `./en-us-filter-operators.json`(DS 鍵 → AG Grid 鍵與行號、逐字);AG Grid 沒有的兩個鍵標「AG Grid 沒有,DS 自己的字」——
   // operatorHasAllOf「is all of」、operatorIsRelative「is within」(日期不晚於 / 不早於是 AG Grid 原字 <= / >=;2026-12-01 協調者更正,原先誤列為例外)。
-  // 閘 scripts/i18n-en-us-labels-invariant.mjs OP-AG:這裡的字 = 覆蓋表 = 表裡記錄的 AG Grid 原文,例外只准這兩個。
+  // 閘 scripts/gates/browser/i18n-en-us-labels-invariant.mjs OP-AG:這裡的字 = 覆蓋表 = 表裡記錄的 AG Grid 原文,例外只准這兩個。
   'data-table-filter-panel': {
     operatorContains: 'contains',
     operatorDoesNotContain: 'does not contain',

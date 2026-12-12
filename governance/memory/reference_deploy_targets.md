@@ -96,4 +96,4 @@ macOS 會刪掉 `/private/tmp` 底下 **3 天沒被存取的檔案**(目錄殼�
 ## 交預覽連結給 user 之前必驗它是不是這個 commit(2026-09-11)
 
 **錨**:user 依我給的連結回報「還是非常卡頓」,那份預覽**落後兩個 commit** —— 他測的不是我修過的東西,而我當下無法確認;chunk 檔名 hash 不能當身分(同原始碼、不同環境 build 出來就不同)。
-**機制**:`build-storybook` 寫 `storybook-static/build-info.json`(`gen-build-info.mjs`);交連結前跑 `node scripts/verify-preview-head.mjs [--wait=600]`(自己推導分支網域;沙箱 node fetch 解不到外部主機名,走 curl)。**不符就不要說「你去看預覽」**。
+**機制**:`build-storybook` 寫 `storybook-static/build-info.json`(`gen-build-info.mjs`);交連結前跑 `node scripts/tools/verify-preview-head.mjs [--wait=600]`(自己推導分支網域;沙箱 node fetch 解不到外部主機名,走 curl)。**不符就不要說「你去看預覽」**。

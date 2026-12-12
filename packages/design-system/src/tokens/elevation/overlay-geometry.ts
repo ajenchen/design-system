@@ -35,8 +35,8 @@ export const OVERLAY_VIEWPORT_MAX_WIDTH = 'calc(100vw - 2rem)'
 // CommandList 寫死 18.75rem / Dialog 自己一套 heightCap),DropdownMenuSubContent 則完全沒有上限。現在:
 //   上限 = capHeight(可用高, 使用端的 maxHeight) —— 可用高只有兩種(錨定浮層 / modal),公式只有一條,使用端只能往更矮調。
 // 字串不是數字:要放進 inline style 與 `min()`;Tailwind class 讀不到 TS 常數,所以消費端一律寫 `style.maxHeight`。
-// 閘:scripts/overlay-height-ssot-invariant.mjs(靜態:浮層元件的高度上限只准從本檔來)、
-//     scripts/overlay-height-cap-invariant.mjs(執行期:夾具裡各種錨定浮層的 computed max-height = capHeight 的結果,不是全 DS 每個浮層)。
+// 閘:scripts/gates/browser/overlay-height-ssot-invariant.mjs(靜態:浮層元件的高度上限只准從本檔來)、
+//     scripts/gates/browser/overlay-height-cap-invariant.mjs(執行期:夾具裡各種錨定浮層的 computed max-height = capHeight 的結果,不是全 DS 每個浮層)。
 
 /**
  * 錨定浮層(Popover / HoverCard / DropdownMenu 與其子選單 / 放在它們裡面的 ProfileCard)的可用高:觸發點那一側到碰撞邊界的剩餘高度(已扣間距與 collisionPadding)。
@@ -58,7 +58,7 @@ export const MODAL_VIEWPORT_INSET = 'var(--layout-space-viewport-inset)'
 /**
  * Modal 所在區塊(containing block)的高:沒傳 `portalContainer` → 視窗;傳了 → 那個帶 transform 的舞台(fixed 以它為準)。
  * 另與 `100svh` 取小 = 行動裝置網址列那道安全帽(`100vh` 在網址列收合時大於實際可視高度,底部主要動作鈕會被切掉);桌機兩者等值。
- * 改回 `100svh` 時舞台裡的對話框會超出舞台(閘 scripts/dialog-width-invariant.mjs W3 的對照組就是這一刀)。
+ * 改回 `100svh` 時舞台裡的對話框會超出舞台(閘 scripts/gates/browser/dialog-width-invariant.mjs W3 的對照組就是這一刀)。
  */
 const MODAL_BLOCK_HEIGHT = 'min(100svh, 100%)'
 
@@ -73,7 +73,7 @@ export const MODAL_AVAILABLE_HEIGHT = `calc(${MODAL_BLOCK_HEIGHT} - ${MODAL_VIEW
  * https://github.com/emilkowalski/sonner/blob/8e4662b39255120b62138312058f5d77c0139a5e/src/styles.css#L430)。
  * Toast 自己不傳這些值(`toast.spec.md`「落點」〔UD-H31〕:落點一律 sonner 預設),所以這裡是**照抄 sonner 預設的一份鏡像**,不是 Toast 的設定;
  * 值不是 layout-space 的 loose(loose 跟密度切換,這組跟視窗寬切換,兩條軸只是數字湊巧相同)。
- * 閘 `scripts/coachmark-corner-invariant.mjs`:靜態讀 node_modules 裡 sonner 的建置比對三個值,真建置量「卡片右下 = Toast 右下」的像素(寬 / 窄視窗各一)。
+ * 閘 `scripts/gates/browser/coachmark-corner-invariant.mjs`:靜態讀 node_modules 裡 sonner 的建置比對三個值,真建置量「卡片右下 = Toast 右下」的像素(寬 / 窄視窗各一)。
  */
 export const VIEWPORT_CORNER_OFFSET = { wide: 24, narrow: 16 } as const
 
@@ -139,7 +139,7 @@ const LIST_ROW_HEIGHT = {
   },
 } as const
 
-/** 清單上方也在捲動區裡的固定高 = `CommandGroup` 的 `py-2` 上內距(`components/Command/command.tsx`;改那裡要改這裡,執行期閘 `scripts/overlay-height-cap-invariant.mjs` 量「最後一列切在半列」) */
+/** 清單上方也在捲動區裡的固定高 = `CommandGroup` 的 `py-2` 上內距(`components/Command/command.tsx`;改那裡要改這裡,執行期閘 `scripts/gates/browser/overlay-height-cap-invariant.mjs` 量「最後一列切在半列」) */
 const LIST_TOP_PADDING = '0.5rem'
 
 const listCaps = (kind: keyof typeof LIST_ROW_HEIGHT) => ({
@@ -183,7 +183,7 @@ export function coverAnchorPosition(anchor: OverlayRect, size: OverlaySize, view
 // ── 擺放(2026-12-08 BL-352;`elevation.spec.md`「擺放」= 唯一住所)──────────────────────────────────────────────
 // 每個錨定浮層(Popover / DropdownMenu 與子選單 / HoverCard / Tooltip;ContextMenu、SelectMenu、日期與時間選擇、Coachmark 經它們)交給 Radix 的
 // side / align / sideOffset / collisionPadding 只從本段與上方兩個常數來;何時改擺由 `lib/overlay-placement.ts` `useOverlayPlacement` 量了之後呼叫下面的純函式。
-// 靜態閘 scripts/overlay-placement-ssot-invariant.mjs、瀏覽器閘 scripts/overlay-placement-invariant.mjs。
+// 靜態閘 scripts/gates/browser/overlay-placement-ssot-invariant.mjs、瀏覽器閘 scripts/gates/browser/overlay-placement-invariant.mjs。
 // Radix 的碰撞只翻到對側、只沿對齊軸推回(`@radix-ui/react-popper` 1.4.1 dist/index.mjs:149-157
 // `shift({ mainAxis: true, crossAxis: false })`、`flip()` 不給 fallbackPlacements),左右都放不下時浮層照樣跑出視窗;寬又不能像高那樣壓。
 
@@ -339,8 +339,8 @@ export function coverAnchorHidden(anchor: OverlayRect, viewport: OverlaySize, cl
  * `middlewareData.hide?.referenceHidden`),所以錯位的那一幀不可能被畫出來 —— 不是「先畫錯再補救」。
  * 錨點正常時 `referenceHidden` 為 false,不影響任何既有行為。
  *
- * 機械閘:`scripts/overlay-detached-anchor-invariant.mjs`(藏錨點後浮層不得出現在視窗左上角;對照組關掉必紅)。
- * 例外:蓋在錨點上的浮層(`coverAnchor`)不交給 Radix 判,改由 DS 對真的錨點判(上方 `coverAnchorHidden`;閘 `scripts/overlay-cover-anchor-invariant.mjs` V / D 列)。
+ * 機械閘:`scripts/gates/browser/overlay-detached-anchor-invariant.mjs`(藏錨點後浮層不得出現在視窗左上角;對照組關掉必紅)。
+ * 例外:蓋在錨點上的浮層(`coverAnchor`)不交給 Radix 判,改由 DS 對真的錨點判(上方 `coverAnchorHidden`;閘 `scripts/gates/browser/overlay-cover-anchor-invariant.mjs` V / D 列)。
  * 一般擺法:Radix 照判(錯位那一幀不畫的保證),DS 再判一次、以 DS 的結果為準(`lib/overlay-anchor-visibility.ts`;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)。
  */
 export const OVERLAY_HIDE_WHEN_DETACHED = true

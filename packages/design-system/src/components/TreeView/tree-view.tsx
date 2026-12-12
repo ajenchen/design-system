@@ -33,7 +33,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/compone
 import { RESULT_STATUS_ICON } from '@/design-system/components/FileItem/file-item-status'
 import { STEP_STATUS_TEXT } from '@/design-system/components/Steps/step-status-text'
 import { useI18n, useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
-// 步驟導覽樹的判定(點大步驟的文字、Enter / 空白鍵、連點保護、列尾結果、灰底)—— 純函式,判定表 scripts/test-tree-step-navigation.mjs
+// 步驟導覽樹的判定(點大步驟的文字、Enter / 空白鍵、連點保護、列尾結果、灰底)—— 純函式,判定表 scripts/tests/test-tree-step-navigation.mjs
 import {
   isRepeatClick,
   pagelessStepContext,
@@ -45,8 +45,8 @@ import {
   type StepNode,
   type StepResult,
 } from './tree-step-navigation'
-// 「列上有小按鈕的一串」鍵盤路線的唯一判定與執行(與 Sidebar / FileUpload / Command 共用;判定表 scripts/test-roving-list-keyboard.mjs
-// + 樹專屬格 scripts/test-tree-keyboard-route.mjs;SSOT tree-view.spec.md「鍵盤導覽」,總帳 B9 + 〇節「按鍵規則合併」)
+// 「列上有小按鈕的一串」鍵盤路線的唯一判定與執行(與 Sidebar / FileUpload / Command 共用;判定表 scripts/tests/test-roving-list-keyboard.mjs
+// + 樹專屬格 scripts/tests/test-tree-keyboard-route.mjs;SSOT tree-view.spec.md「鍵盤導覽」,總帳 B9 + 〇節「按鍵規則合併」)
 import {
   ROVING_CONTROL_SELECTOR,
   applyRovingAction,

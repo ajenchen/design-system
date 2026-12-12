@@ -98,7 +98,7 @@ export interface I18nProviderProps {
  * **巢狀會合併**(2026-11-27,workspace H 組 H23):內層 provider 讀外層的 labels,以 componentKey 為單位合併 ——
  * 內層沒寫的 componentKey 照外層;同一個 componentKey 兩層都寫時以內層那一組為準(整組,不逐字合併)。
  * 修前內層整份取代外層,包一層只換某一區字的 provider,
- * 那一區裡其他元件的字就退回 DS 預設中文。閘:`scripts/i18n-labels-override-invariant.mjs` I-nest-* 兩格。
+ * 那一區裡其他元件的字就退回 DS 預設中文。閘:`scripts/tools/i18n-labels-override-invariant.mjs` I-nest-* 兩格。
  */
 // code-quality-allow: dead-export — public API surface — consumer-exposed for future use
 export function I18nProvider({ labels, children }: I18nProviderProps) {
@@ -175,7 +175,7 @@ function makeTranslate(labels: I18nLabels | null): I18nTranslate {
  * @internal 元件內部用:把一整份預設字物件(`labels` prop 的形狀)逐鍵解析成最終的字 ——
  * 每個鍵各自照「Fallback chain」:`labels` prop → I18nProvider `<componentKey>.<鍵>` → 預設。字串與函式(帶參數的句子)同一條路。
  * `keyPrefix`:同一個 componentKey 底下兩個零件的鍵會撞名時加前綴(I18nProvider 的鍵 = 前綴 + 鍵首字大寫;例 AgentDecisionCard 的 `decisionCancel`)。
- * 鍵清單就是預設字物件的鍵 —— `scripts/i18n-label-catalog.mjs` 由這裡機械讀出字表型別與 README 鍵清單。
+ * 鍵清單就是預設字物件的鍵 —— `scripts/gates/static/i18n-label-catalog.mjs` 由這裡機械讀出字表型別與 README 鍵清單。
  */
 export function resolveI18nLabels<T extends object>(
   t: I18nTranslate,

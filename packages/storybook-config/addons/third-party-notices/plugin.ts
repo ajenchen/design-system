@@ -34,7 +34,7 @@
 // 而且每個模組實際留在產物裡的長度(renderedLength)已經算好;檔名雜湊另由 augmentChunkHash 把那一行算進去,內容變了檔名就跟著變。
 // 有 sourcemap 時把對照表整體下移一行(mappings 前面補一個 `;`),行號仍然對得上。
 //
-// 檢查:DS 的 CI 在建好的 storybook-static 上跑 scripts/storybook-third-party-notices-invariant.mjs。
+// 檢查:DS 的 CI 在建好的 storybook-static 上跑 scripts/gates/browser/storybook-third-party-notices-invariant.mjs。
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -42,7 +42,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import { fileURLToPath } from 'node:url'
 import { brotliDecompressSync, inflateSync } from 'node:zlib'
 
-/** 聲明檔檔名(建置輸出根目錄)。與 scripts/storybook-third-party-notices-invariant.mjs 同名常數必須同值。 */
+/** 聲明檔檔名(建置輸出根目錄)。與 scripts/gates/browser/storybook-third-party-notices-invariant.mjs 同名常數必須同值。 */
 export const THIRD_PARTY_NOTICES_FILE = 'THIRD_PARTY_NOTICES.txt'
 /** 模組原始資料的位置(相對專案根目錄;不進建置產物)。與閘的同名常數必須同值。 */
 export const INVENTORY_DIR = 'node_modules/.cache/qijenchen-third-party-notices'

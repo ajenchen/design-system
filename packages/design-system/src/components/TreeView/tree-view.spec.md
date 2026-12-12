@@ -226,8 +226,8 @@ Chevron 是**展開/收合控件**,不是 prefix icon:`fg-muted`(指示色,hover
 
 ### 閘
 
-- 判定(純函式 + 序列判定表 + 改壞版必紅):`./tree-step-navigation.ts` ← `scripts/test-tree-step-navigation.mjs`。
-- 真瀏覽器(真的 DS TreeView,滑鼠雙擊 / 三擊、觸控快點、超過時間窗的兩下、連點後的焦點、捲動框裡被帶到的那一步看得到(含鍵盤 `→` 之後馬上 `↓`)、鍵盤、灰底、列尾結果與讀屏說明,淺色 / 深色):`scripts/tree-view-step-navigation-invariant.mjs`(`--selftest` 注入改壞版必紅)。範例「步驟引導」的三件事也在同一支:有紅叉的那一頁看得到錯誤(含範例一開始就有的那一格)、回到送出失敗的頁錯誤還在、頁面按鈕換頁後焦點在樹上目前那一步(2026-10-21,r1b TV-01 / TV-02)。
+- 判定(純函式 + 序列判定表 + 改壞版必紅):`./tree-step-navigation.ts` ← `scripts/tests/test-tree-step-navigation.mjs`。
+- 真瀏覽器(真的 DS TreeView,滑鼠雙擊 / 三擊、觸控快點、超過時間窗的兩下、連點後的焦點、捲動框裡被帶到的那一步看得到(含鍵盤 `→` 之後馬上 `↓`)、鍵盤、灰底、列尾結果與讀屏說明,淺色 / 深色):`scripts/gates/browser/tree-view-step-navigation-invariant.mjs`(`--selftest` 注入改壞版必紅)。範例「步驟引導」的三件事也在同一支:有紅叉的那一頁看得到錯誤(含範例一開始就有的那一格)、回到送出失敗的頁錯誤還在、頁面按鈕換頁後焦點在樹上目前那一步(2026-10-21,r1b TV-01 / TV-02)。
 
 ## 步驟結果(步驟導覽樹)
 
@@ -292,7 +292,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon:`fg-muted`(指示色,hover
 | `←` | 展開的資料夾 → 收合;收著的資料夾或葉節點 → 回上一層;最外層 → 不動 |
 | `Enter` / `Space` | 選取 =「到那一步」(等同點擊 label 會去的地方;`expandOnSelect` 連帶的展開與開合僅限指標點擊)。步驟導覽樹:沒有自己頁面的大步驟、目前那一步不在裡面 → 到第一個能前往的子步驟,沿路收著的大步驟只展開(永不收合)、焦點跟過去;目前那一步已在裡面 → 不動(原地展開 / 收合一律 `→` / `←`)。見「步驟導覽樹」 |
 | `Tab` / `Shift+Tab` | **一下就離開整棵樹**(別列、本列的按鈕都不在 Tab 路上) |
-| 打字(可見字元) | **打字跳位**(2026-09-29,待辦總帳 N46;`ds-canonical/references/keyboard-model-canonical.md` 五條判準第 2 條把「打字前導」列為樹必備):焦點移到**下一個**名字以該字開頭的可見列(從目前這一列的下一列往後找,到底繞回第一列;折疊大小寫);1 秒內連打多個字 = 以整串比對(「fr」→ Frontend);連打同一個字母而沒有名字以「bb」開頭時退回單字循環(在同字母的列之間輪流)。`Space` 不算(它是選取)。一手:W3C APG Tree View 逐字 "Type a character: focus moves to the next node with a name that starts with the typed character." / "Type multiple characters in rapid succession: focus moves to the next node with a name that starts with the string of characters typed."(<https://www.w3.org/WAI/ARIA/apg/patterns/treeview/>);1 秒的累積窗與同字母退回是 AI 推導。閘:`scripts/tree-view-keyboard-route-invariant.mjs` K1(真按鍵)+ `scripts/test-tree-keyboard-route.mjs`(判定表) |
+| 打字(可見字元) | **打字跳位**(2026-09-29,待辦總帳 N46;`ds-canonical/references/keyboard-model-canonical.md` 五條判準第 2 條把「打字前導」列為樹必備):焦點移到**下一個**名字以該字開頭的可見列(從目前這一列的下一列往後找,到底繞回第一列;折疊大小寫);1 秒內連打多個字 = 以整串比對(「fr」→ Frontend);連打同一個字母而沒有名字以「bb」開頭時退回單字循環(在同字母的列之間輪流)。`Space` 不算(它是選取)。一手:W3C APG Tree View 逐字 "Type a character: focus moves to the next node with a name that starts with the typed character." / "Type multiple characters in rapid succession: focus moves to the next node with a name that starts with the string of characters typed."(<https://www.w3.org/WAI/ARIA/apg/patterns/treeview/>);1 秒的累積窗與同字母退回是 AI 推導。閘:`scripts/gates/browser/tree-view-keyboard-route-invariant.mjs` K1(真按鍵)+ `scripts/tests/test-tree-keyboard-route.mjs`(判定表) |
 | `Cmd/Ctrl+Shift+↑` / `↓` | 重排:同層上移 / 下移(僅 `draggable` 時;詳「Drag and Drop → 鍵盤重排」) |
 | `Cmd/Ctrl+Shift+→` | 重排:移入上一個 sibling(需為 folder;收合時自動展開) |
 | `Cmd/Ctrl+Shift+←` | 重排:移出,成為 parent 的下一個 sibling |
@@ -321,7 +321,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon:`fg-muted`(指示色,hover
 - 樹狀表格的 `→`(收著先展開、展開後進列)、最右一格 `→` 不動、第一格 `←` 回列:[treegrid-pattern.html#L66-L80](https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/treegrid/treegrid-pattern.html#L66-L80)
 - Adobe 正式版樹預設「方向鍵進列」:[s2 TreeView.mdx#L391](https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/dev/s2-docs/pages/s2/TreeView.mdx#L391);它的樹是 `treegrid`:[useTree.ts#L57](https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/tree/useTree.ts#L57);`→` 進列裡的按鈕、`↓` 換列、Tab 直接離開:[GridList.test.js#L1118-L1129](https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria-components/test/GridList.test.js#L1118-L1129)
 - **AI 推導**(研究沒有明文要求的兩格):`←` 在收著 / 葉節點上回上一層 —— 樹的語意,Adobe 同([useGridListItem.ts#L501-L519](https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/gridlist/useGridListItem.ts#L501-L519));W3C 樹狀表格原文在這兩種列上是「不動」(#L78),本 DS 沿用樹的行為;按鈕上 `↑` / `↓` 換列 —— Adobe 方向鍵模式([useGridListItem.ts#L298-L309](https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/gridlist/useGridListItem.ts#L298-L309))。2026-09-26 前還有第三格「選單鈕的 `↓` 讓給按鈕」(對照微軟 Fluent 樹的例外 [useTreeItem.tsx#L201](https://github.com/microsoft/fluentui/blob/d27922755bebae866d9ffe86b7da44c27ec801ee/packages/react-components/react-tree/library/src/components/TreeItem/useTreeItem.tsx#L201)),已依 X6 統一成側欄做法(換下一列),理由是同一個 DS 裡「列上有小按鈕的一串」只有一張按鍵表。
-- 判定與執行 = `../../lib/roving-list-keyboard.ts`(2026-09-26 由本元件的 `tree-keyboard-route.ts` 與 Sidebar / FileUpload / Command 四份合一),本元件只讀樹自己的狀態(哪一列、展開與否、上一層)與重排。判定表 `scripts/test-roving-list-keyboard.mjs`(全宿主)+ `scripts/test-tree-keyboard-route.mjs`(樹專屬格,含舊路線對照組);瀏覽器量測 `scripts/tree-view-keyboard-route-invariant.mjs`(R3 = X7、R4 = X4)。鍵盤處理掛在捕獲階段(同 Sidebar),所以選單鈕自己的 `↓` 搶不到。
+- 判定與執行 = `../../lib/roving-list-keyboard.ts`(2026-09-26 由本元件的 `tree-keyboard-route.ts` 與 Sidebar / FileUpload / Command 四份合一),本元件只讀樹自己的狀態(哪一列、展開與否、上一層)與重排。判定表 `scripts/tests/test-roving-list-keyboard.mjs`(全宿主)+ `scripts/tests/test-tree-keyboard-route.mjs`(樹專屬格,含舊路線對照組);瀏覽器量測 `scripts/gates/browser/tree-view-keyboard-route-invariant.mjs`(R3 = X7、R4 = X4)。鍵盤處理掛在捕獲階段(同 Sidebar),所以選單鈕自己的 `↓` 搶不到。
 
 重排鍵位在 modifier 層,與導覽鍵完全正交(W3C 沒有拖放 pattern,重排屬 application-level 鍵位)。
 
@@ -480,7 +480,7 @@ Icon 尺寸跟 size tier(sm/md=16, lg=20);色 `fg-muted` → hover `fg-secondary
 - **Uniform**:同一棵樹全部列走同一種(都沒有自己的動作 → 全由 DS 補;都有自己的 ⋯ → 全由產品放),才符合上面「⋯ 所有 node 統一有」;只給部分列 `inlineActions` 本來就違反 Uniform,這時 DS 補的 ⋯ 只出現在沒給的那些列。
 - **消費端調整預設**(user 2026-12-04 原話:「可以，樹選乙但甲可列進暫緩的待辦且不強制消費端的選單一定要完美支援無障礙讓消費者可以調整預設的選項」):TreeView `moveActions` 決定放哪幾項、什麼順序(預設 `['up', 'down', 'inside', 'out']`;`[]` = 不放、DS 也不補 ⋯;只管選單,鍵盤重排與指標拖曳照舊);換成自己的選單項 = 自己的 ⋯ 裡放或不放 `TreeItemMoveItems`。**DS 不強制**:不以型別必填、執行期警告或閘要求消費端的選單含搬移項;拿掉了,這棵樹的點得到的替代路徑由產品自己負責。命名三重測試 → `../../../ds-canonical/references/props-naming.md`「拖曳的替代路徑:搬移項」。
 - **為什麼不是「Move → 對話框」**:Atlassian 的拖放設計準則對樹寫的是 ⋯ 裡放一個 Move、開對話框選位置(「However, for tree items, you add a `"move"` item to the more menu dropdown, and that `"move"` item should trigger a Modal.」,https://github.com/atlassian/pragmatic-drag-and-drop/blob/d5913ed39fcfddf52c3d6f5a7c61acd0900a9d82/packages/documentation/constellation/08-design-guidelines/index.mdx );Primer 的拖放無障礙準則也建議以對話框完成搬移(「Suggested ways include keyboard-specific dragging, click-and-drag, and dialogs to complete moving item(s).」,https://primer.style/accessibility/patterns/drag-and-drop )。四項 = 上一點 user 原話的「樹選乙」;「移到…」對話框是甲,原話「甲可列進暫緩的待辦」。理由:TreeView 只認得畫出來的列(收起的子樹不掛載,`tree-view.tsx` registry),對話框要列出整棵樹的上層候選得先新增資料 API;四項與鍵盤重排一一對應,現有資料就做得到。代價照實記:跨很多層搬要點很多下。
-- 閘 `scripts/tree-view-move-menu-invariant.mjs`(四項各自與鍵盤同一個鍵的結果比對、停用帶原因、DS 補的 ⋯ 只在沒有自己動作的列;`--selftest` 逐項弄壞必紅)。
+- 閘 `scripts/gates/browser/tree-view-move-menu-invariant.mjs`(四項各自與鍵盤同一個鍵的結果比對、停用帶原因、DS 補的 ⋯ 只在沒有自己動作的列;`--selftest` 逐項弄壞必紅)。
 
 ---
 
@@ -586,11 +586,11 @@ TreeView 真實展示需要**多層巢狀結構**才有意義(單節點無法體
 
 **SR 播報(重排)**:鍵盤重排結果經 TreeView 自有 sr-only `role="status"` polite live region 播報,容器 `aria-describedby` 指向 sr-only 操作說明(兩者僅 `draggable` 時渲染、皆在 `role="treegrid"` 之外——樹狀表格的合法 children 只有 row / rowgroup);文案可經 `reorderAnnouncements` prop 覆寫,詳「鍵盤重排」段。
 
-**驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作導覽 / 選取 / 展開收合 / 列上按鈕 / **拖曳重排**(無需滑鼠;重排走容器 handleKeyDown 的 `Cmd/Ctrl+Shift+方向鍵` 分支,非 dnd-kit `KeyboardSensor`,sensors 仍僅 `PointerSensor`,見「鍵盤重排」段)。鍵盤路線的機械驗證:`scripts/test-roving-list-keyboard.mjs` + `scripts/test-tree-keyboard-route.mjs`(判定表)+ `scripts/tree-view-keyboard-route-invariant.mjs`(瀏覽器實按,含對照組)+ 展示頁「列上的動作」story 的 play。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
+**驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作導覽 / 選取 / 展開收合 / 列上按鈕 / **拖曳重排**(無需滑鼠;重排走容器 handleKeyDown 的 `Cmd/Ctrl+Shift+方向鍵` 分支,非 dnd-kit `KeyboardSensor`,sensors 仍僅 `PointerSensor`,見「鍵盤重排」段)。鍵盤路線的機械驗證:`scripts/tests/test-roving-list-keyboard.mjs` + `scripts/tests/test-tree-keyboard-route.mjs`(判定表)+ `scripts/gates/browser/tree-view-keyboard-route-invariant.mjs`(瀏覽器實按,含對照組)+ 展示頁「列上的動作」story 的 play。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `accordion.spec.md`
 - `combobox.spec.md`

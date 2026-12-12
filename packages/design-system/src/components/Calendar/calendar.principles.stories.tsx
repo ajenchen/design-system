@@ -279,7 +279,7 @@ export const DetailBesideListRule: Story = {
   },
 }
 
-// 完整編輯的與會者:DS 的 PeoplePicker + 名冊裡的人(stories-helpers/data/people.ts;scripts/demo-people-roster-invariant.mjs)
+// 完整編輯的與會者:DS 的 PeoplePicker + 名冊裡的人(stories-helpers/data/people.ts;scripts/gates/static/demo-people-roster-invariant.mjs)
 const ATTENDEE_POOL = [demoPersonData('張美真', 64), demoPersonData('林伯彥', 64), demoPersonData('Alice Chen', 64), demoPersonData('Bob Lin', 64)]
 
 function FullEditExample() {

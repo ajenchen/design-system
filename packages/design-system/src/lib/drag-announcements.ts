@@ -35,7 +35,7 @@
 // 所以受控的 `columnOrder` / 資料順序**必須列全**;漏列的那一欄會讓消費者的
 // handler 靜默 `return prev`,而螢幕閱讀器仍聽到「已移動」。
 // 2026-09-07 錨:ColumnReorder story 的 columnOrder 漏了 `seller`(畫面 7 欄、state 6 個),
-// 拖到該欄時就是這個情況;已修 story,並由 `scripts/drag-runtime-contract.mjs` 守著。
+// 拖到該欄時就是這個情況;已修 story,並由 `scripts/gates/browser/drag-runtime-contract.mjs` 守著。
 //
 // **播報的禮貌等級 = polite,不是 assertive**(2026-09-27,待辦總帳 OE10):
 // dnd-kit 6.3.1 自己的 live region 寫死 `aria-live="assertive"`
@@ -344,7 +344,7 @@ type DragAnnouncements = ReturnType<typeof createDragAnnouncements>
  * `accessibility.announcements` 的四個函式把句子寫進 `liveRegion`(role=status、aria-live=polite)後
  * **回傳空字串**:dnd-kit 只在回傳值非 null 時寫進它自己的 assertive 區域,空字串寫進去也沒有東西可唸。
  * `liveRegion` 必須渲染在 DOM 裡(放在 DndContext 內外都可以);沒渲染 = 螢幕閱讀器整趟拖曳無聲,
- * 靜態閘 `scripts/drag-announcement-invariant.mjs` 會抓。
+ * 靜態閘 `scripts/gates/browser/drag-announcement-invariant.mjs` 會抓。
  *
  * **拖曳中的 `Esc` 只取消拖曳**(2026-10-01;規則 `ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」
  * 表的「拖曳中」列,`drag-canonical.md` invariant 8):dnd-kit 的 KeyboardSensor 把 `Esc` 當取消鍵(`@dnd-kit/core` 6.3.1 `defaultKeyboardCodes.cancel`)、

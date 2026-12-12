@@ -17,7 +17,7 @@
  *    依據:AGENTS.md「Decision／Engineering Authority」—— preview-canary 是附加 assurance,不得進入標準五步的
  *    blocking graph。「只開 PR、不等合併」這個區分是 AI 的工程判斷(2026-11-25),不是 user 逐字指定的。
  *
- * 2026-11-06 先寫在 `scripts/release-orchestrator.mjs`;2026-11-16 抽到這裡,因為深度稽核的
+ * 2026-11-06 先寫在 `scripts/tools/release-orchestrator.mjs`;2026-11-16 抽到這裡,因為深度稽核的
  * dim 64/66 證據(`scripts/lib/standard-ci-evidence-live-observer.mjs` 與
  * `scripts/lib/standard-ci-evidence.mjs`)原本對設定裡每一個 consumer 都要求升級證據:
  * 沒被要求升級的那次發版 dim 64/66 必紅,下一個 AI 就會為了讓它綠而去升級不該升的 consumer。

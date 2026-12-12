@@ -11,7 +11,7 @@
 
 ## 2. 改了什麼、全套的保證怎麼留住
 
-- 選 job 的對照只有一份:`scripts/ci-steps-for-changes.mjs`(本機清單已在用),CI 的 ci-scope job 跑它的 `--scope --ci`。分類不到的路徑、lock / .node-version、package.json 的 scripts 以外、ci.yml 的 jobs 以外與 ci-scope / verify、選 job 的程式本身 → 全套。
+- 選 job 的對照只有一份:`scripts/gates/static/ci-steps-for-changes.mjs`(本機清單已在用),CI 的 ci-scope job 跑它的 `--scope --ci`。分類不到的路徑、lock / .node-version、package.json 的 scripts 以外、ci.yml 的 jobs 以外與 ci-scope / verify、選 job 的程式本身 → 全套。
 - 只有草稿 PR 依改動選;push 到 main、手動、正式 PR、草稿轉正式(ready_for_review)一律全套。治理類 job 每次都跑。
 - 必過的 Verify 逐個判(`--fan-in`):略過的必須正好是 ci-scope 點名的、結果是 skipped,印「依改動略過:理由」;沒被點名卻 skipped = 紅。
 - 合併前 exact head 一定要有一次全套綠:release:auto 的 pr-checks 完成條件 `exact-head-full-ci-green`(`infra/governance/release-workflow.json`),判法 `scripts/lib/ci-full-suite.mjs`(run 與每個 job 的 head_sha 都是這個 head、ci.yml 展開的每個 job 名都在而且都跑了,一個 skipped 都不准;餵進必過檢查的那一組 —— verify、full-suite 與它們 needs 的閉包 —— 全 success。提示性的 verify-authority-candidate 要跑過、結論不擋,規格核對 R1);沒有就把 PR 轉正式觸發全套並等,紅或讀不到就不合併。
@@ -57,5 +57,5 @@
 
 ## 4. 開場固定載入的代價
 
-work-process.md 每個 session 開場都載入(`scripts/check-agents-bootstrap.mjs` A6)。v14 改一句「合回點」(把全套的保證從「每個 PR」改成「合併前 exact head」並指向 release:auto)與版本紀錄一列,合計 +185 bytes;改前開場正好等於上限 82,182。這一句不改,開場讀到的就是錯的保證(以為每個 PR 推送都跑全套)。
+work-process.md 每個 session 開場都載入(`scripts/gates/static/check-agents-bootstrap.mjs` A6)。v14 改一句「合回點」(把全套的保證從「每個 PR」改成「合併前 exact head」並指向 release:auto)與版本紀錄一列,合計 +185 bytes;改前開場正好等於上限 82,182。這一句不改,開場讀到的就是錯的保證(以為每個 PR 推送都跑全套)。
 **開場固定載入上限 = 82367 bytes**:改後實量,照 A6 慣例釘回實量、不留空位。

@@ -139,11 +139,11 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 
 **觸控**:長按 700ms 打開;iOS 不出系統的連結 / 圖片選單(觸發區 `-webkit-touch-callout: none`,同 Radix,<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L162>);Android 自己派的 `contextmenu` 也算長按。
 
-**驗證**:`scripts/context-menu-invariant.mjs`(右鍵位置、Shift+F10、Esc 還焦點、Tab 下一站、外面捲動收起、長按與之後的 click、產品在 onContextMenu 裡取消;--selftest 判定表、--control 錨點釘回 (0,0) 必紅)。`disabled` 的觸發區沒有範例、沒有閘量。axe 由 CI 判。
+**驗證**:`scripts/gates/browser/context-menu-invariant.mjs`(右鍵位置、Shift+F10、Esc 還焦點、Tab 下一站、外面捲動收起、長按與之後的 click、產品在 onContextMenu 裡取消;--selftest 判定表、--control 錨點釘回 (0,0) 必紅)。`disabled` 的觸發區沒有範例、沒有閘量。axe 由 CI 判。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `agent-panel-fab.spec.md`
 - `dropdown-menu.spec.md`

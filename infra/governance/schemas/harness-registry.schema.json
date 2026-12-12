@@ -111,10 +111,10 @@
       "required": ["coverageKind", "inventoryCommand", "isolatedRunnerCommand", "isolationTestPath", "baselinePath", "requiredOutcome", "statement"],
       "properties": {
         "coverageKind": {"const": "discovered-paired-mutation-zero-debt-ratchet"},
-        "inventoryCommand": {"const": ["node", "scripts/audit-gate-meta-test-coverage.mjs", "--check"]},
-        "isolatedRunnerCommand": {"const": ["node", "scripts/run-gate-meta-tests.mjs"], "description": "The complete isolated runner (every lane sequentially). The Harness registers each lane separately as this argv plus --lane <id>."},
-        "isolationTestPath": {"const": "scripts/test-run-gate-meta-tests-isolation.mjs"},
-        "baselinePath": {"const": "scripts/audit-gate-meta-test-coverage.baseline.json"},
+        "inventoryCommand": {"const": ["node", "scripts/gates/static/audit-gate-meta-test-coverage.mjs", "--check"]},
+        "isolatedRunnerCommand": {"const": ["node", "scripts/tools/run-gate-meta-tests.mjs"], "description": "The complete isolated runner (every lane sequentially). The Harness registers each lane separately as this argv plus --lane <id>."},
+        "isolationTestPath": {"const": "scripts/tests/test-run-gate-meta-tests-isolation.mjs"},
+        "baselinePath": {"const": "scripts/data/audit-gate-meta-test-coverage.baseline.json"},
         "requiredOutcome": {"const": "all-discovered-checker-gates-covered-zero-debt"},
         "statement": {"const": "Every discovered checker gate has one canonical paired mutation execution owner; live browser, registry, model, CI and managed-host owners remain required for external certification."}
       }
@@ -143,7 +143,7 @@
           "type": "array",
           "prefixItems": [
             {"const": "node"},
-            {"const": "scripts/run-gate-meta-tests.mjs"},
+            {"const": "scripts/tools/run-gate-meta-tests.mjs"},
             {"const": "--lane"},
             {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}
           ],
@@ -151,7 +151,7 @@
           "minItems": 4,
           "maxItems": 4
         },
-        {"const": ["node", "scripts/audit-gate-meta-test-coverage.mjs", "--check"]},
+        {"const": ["node", "scripts/gates/static/audit-gate-meta-test-coverage.mjs", "--check"]},
         {
           "type": "array",
           "prefixItems": [
@@ -179,7 +179,7 @@
           "type": "array",
           "prefixItems": [
             {"const": "node"},
-            {"type": "string", "pattern": "^scripts/test-[A-Za-z0-9._-]+\\.mjs$"}
+            {"type": "string", "pattern": "^scripts/tests/(?:[a-z]+/)*test-[A-Za-z0-9._-]+\\.mjs$"}
           ],
           "items": false,
           "minItems": 2,

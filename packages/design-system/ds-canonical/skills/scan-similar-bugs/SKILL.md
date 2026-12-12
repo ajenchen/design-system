@@ -81,7 +81,7 @@ grep -rnE "$ANTI_PATTERN" packages/design-system/src/ --include="*.tsx" \
 
 **Playwright visual scan**(慢,適合 geometry / a11y / interaction):
 ```bash
-node scripts/scan-asymmetric-icons.mjs   # 已存在,iconOnly visual scan template
+node scripts/tools/scan-asymmetric-icons.mjs   # 已存在,iconOnly visual scan template
 # 或 base 同 pattern 自寫 dim-specific scan
 ```
 

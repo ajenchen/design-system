@@ -13,7 +13,7 @@ import {
   DEPENDENCY_PROGRAM_PATHS,
   runAuthorityDependencySetup,
   runAuthorityGovernanceSetup,
-} from '../../../scripts/setup-authority-governance.mjs'
+} from '../../../scripts/gates/static/setup-authority-governance.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const PREREQUISITE_EXECUTABLES = Object.freeze(['bash', 'git', 'jq', 'python3'])
@@ -40,7 +40,7 @@ function assertClosedPrerequisiteCalls(calls, platform) {
 function runtimeFactory(root) {
   const artifact = resolveExactNpmRuntimeContract(root)
   // Spread the contract instead of re-listing fields, exactly like the sibling stub in
-  // scripts/test-setup-governance.mjs: re-listing went stale the moment the second overlay
+  // scripts/tests/test-setup-governance.mjs: re-listing went stale the moment the second overlay
   // (npm-runtime-tar-patch) was pinned, and the stale stub failed the real capability assertion.
   const securityOverlay = {
     schemaVersion: 1,
@@ -144,8 +144,8 @@ function successfulRunnerResult(args) {
   assert.ok(calls.slice(4, 7).every((call) => JSON.stringify(call.args.slice(0, trustArgs.length)) === JSON.stringify(trustArgs)))
   assert.deepEqual(calls.slice(4, 7).map((call) => call.args[trustArgs.length + 1]), ['ci', 'audit', 'audit'])
   assert.deepEqual(calls.slice(7).map((call) => call.args), [
-    ['scripts/ensure-playwright-browsers.mjs'],
-    ['scripts/governance-build-graph.mjs', '--check'],
+    ['scripts/gates/static/ensure-playwright-browsers.mjs'],
+    ['scripts/gates/static/governance-build-graph.mjs', '--check'],
   ])
   for (const call of calls) {
     for (const hostile of [
@@ -185,7 +185,7 @@ function successfulRunnerResult(args) {
     assert.equal(call.environment.NO_PROXY, 'localhost,registry.npmjs.org')
     for (const hostile of ['HTTP_PROXY', 'ALL_PROXY', 'SSL_CERT_FILE']) assert.equal(Object.hasOwn(call.environment, hostile), false, `${hostile} leaked`)
   }
-  assert.deepEqual(calls[7].args, ['scripts/ensure-playwright-browsers.mjs'])
+  assert.deepEqual(calls[7].args, ['scripts/gates/static/ensure-playwright-browsers.mjs'])
 }
 
 {
@@ -212,7 +212,7 @@ function successfulRunnerResult(args) {
 }
 
 {
-  assert.equal(AUTHORITY_DEPENDENCY_SETUP_COMMAND, 'node scripts/setup-authority-governance.mjs --dependencies-only')
+  assert.equal(AUTHORITY_DEPENDENCY_SETUP_COMMAND, 'node scripts/gates/static/setup-authority-governance.mjs --dependencies-only')
   const calls = []
   const result = await runAuthorityDependencySetup({
     root: ROOT,
@@ -242,7 +242,7 @@ function successfulRunnerResult(args) {
       return successfulRunnerResult(args)
     },
   })
-  assert.deepEqual(calls[7].args, ['scripts/ensure-playwright-browsers.mjs', '--with-deps'])
+  assert.deepEqual(calls[7].args, ['scripts/gates/static/ensure-playwright-browsers.mjs', '--with-deps'])
   assert.ok(calls.slice(4).every((call) => call.command === process.execPath && call.shell === false))
 }
 

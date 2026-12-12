@@ -289,7 +289,7 @@ hit-area-canonical 找例外理由,但根本沒有外擴這回事。
 - **落地**:非末項垂直 `li` 的最小高度 = 圓 + 兩端縫 + 垂直線地板(sm 48 / md 64 / lg 72;`steps.tsx` `verticalItemMinHeight`);有說明時列自然更高、不受影響。水平線外層的最短寬 = 12;寬度夠時線照舊撐滿,只有步驟名放不下(下一節)時線才停在 12。
 - **水平 12 的來源**:AI 建議、user 採納。2026-09-30 起水平也吃垂直的 24(再之前是 `min-w-4` 16px、沒入規格)—— 那是把 MUI 垂直的地板外推到水平,沒有一手依據(meta-patterns M8 跨類別外推)。user 2026-11-26 在決策卡 E12 另問「可能最小寬度8px?你看怎樣好」;AI 查證後建議 12(上面的規則;8 是縫不是線長),user 在畫面確認第一批(2026-11-26/27)E12w 卡選「照 12 做」。垂直維持 24。
 - **為什麼是根層修**:線長原本 = li 高 − 2r − 16(餘數),沒有說明時 md 只剩 2.2px、lg 是 0 —— 違反上方「對齊不變量」:指示欄節奏是元件本體,不得隨說明有無變動。
-- **閘**:`scripts/steps-connector-geometry-invariant.mjs`(量三尺寸無說明的垂直線高 ≥ 24、兩端縫 = 8;selftest 用修法前的實測 2.2 / 0 當對照組必紅。水平線 ≥ 12、步驟名被截斷時線 = 12,量法見下一節的「閘」)。
+- **閘**:`scripts/gates/browser/steps-connector-geometry-invariant.mjs`(量三尺寸無說明的垂直線高 ≥ 24、兩端縫 = 8;selftest 用修法前的實測 2.2 / 0 當對照組必紅。水平線 ≥ 12、步驟名被截斷時線 = 12,量法見下一節的「閘」)。
 
 ### 水平版步驟名放不下 → 單行截斷,截斷才顯提示;直式折行(2026-11-26,決策卡 E12)
 
@@ -302,7 +302,7 @@ hit-area-canonical 找例外理由,但根本沒有外擴這回事。
 - **依據**:DS 通則 `../Tooltip/tooltip.spec.md`「何時用」「截斷文字 → 用 tooltip 顯示完整內容。但只有當文字實際被截斷時才顯示」;Steps 屬於 item-anatomy 的列家族(本檔開頭「Layout Family」),家族檢查表 `../../patterns/element-anatomy/item-anatomy.spec.md`「新元件 checklist」第 9 條「截斷必配『截斷才顯』tooltip」。DS 已有的規則優先於外部做法(meta-patterns M23)。
 - **外部對照**:Carbon ProgressIndicator 明文放不下時截斷加提示([usage.mdx#L160-L164](https://github.com/carbon-design-system/carbon-website/blob/5e9cd1da43c32d3d3b991dc947b427f674da61a8/src/pages/components/progress-indicator/usage.mdx#L160-L164) 原文:「When there is not enough space, consider rewording the label or truncate the label text with an ellipsis and provide a tooltip to convey additional information.」);Adobe Spectrum CSS Steplist 名稱折行([index.css#L177-L186](https://github.com/adobe/spectrum-css/blob/70d3660a992a98837d8177d8c25dc5a282e8f361/components/steplist/index.css#L177-L186) `white-space: normal`);MUI Stepper 要求「Avoid using long step names in horizontal steppers.」([react-stepper.md](https://unpkg.com/@mui/material@9.5.0/docs/material-ui/react-stepper.md));Atlassian Progress tracker 要求「keep options to a single line of text, be short and concise (1-2 words)」([usage](https://atlassian.design/components/progress-tracker/usage));Ant Design Steps 5.27.4 在螢幕寬小於 532px 時自動改直式,看的是螢幕寬、不是外框寬([index.en-US.md#L54](https://github.com/ant-design/ant-design/blob/5.27.4/components/steps/index.en-US.md#L54))。各家都要求步驟名寫短;本 DS 取截斷的根據是 DS 自己的通則,不是外部做法的多寡。
 - **來源**:AI 建議、user 採納。user 2026-11-26 第七輪決策卡 E12 回「照你建議」(AI 建議丙:單行截斷,被截斷時才出現完整名稱);前一輪 user 原問句「c不就是原本嗎？為何不選c?c不是比較建議的方式？」。同一則回覆另問連接線最短寬要不要改小(「可能最小寬度8px?你看怎樣好」):查證後 AI 建議水平 12,user 在畫面確認第一批 E12w 卡選「照 12 做」,定案與依據見上一節「Connector 幾何」(水平 12、垂直 24)。
-- **閘**:`scripts/steps-connector-geometry-invariant.mjs` 水平三個場景(480 寬截斷不壓圓 + 水平線 ≥ 12 且步驟名被截斷時線 = 12 + 截斷才顯 tooltip、960 寬與修前同形、最後一步長名字不把前面擠成「…」);`--selftest` 在真建置上注入十一種破壞(含水平地板改回 24、改成 8;「拿掉截斷」與兩個地板注入在由實測字寬推導的窄寬上、本機字寬與 8px 字寬各一次,與機器字型無關),各自讓指定那一項紅,另跑三種綠面(字寬模擬到 8px 時修後的長名字場景、本機字寬與 8px 字寬時修後的推導窄寬場景都必須全綠)。
+- **閘**:`scripts/gates/browser/steps-connector-geometry-invariant.mjs` 水平三個場景(480 寬截斷不壓圓 + 水平線 ≥ 12 且步驟名被截斷時線 = 12 + 截斷才顯 tooltip、960 寬與修前同形、最後一步長名字不把前面擠成「…」);`--selftest` 在真建置上注入十一種破壞(含水平地板改回 24、改成 8;「拿掉截斷」與兩個地板注入在由實測字寬推導的窄寬上、本機字寬與 8px 字寬各一次,與機器字型無關),各自讓指定那一項紅,另跑三種綠面(字寬模擬到 8px 時修後的長名字場景、本機字寬與 8px 字寬時修後的推導窄寬場景都必須全綠)。
 
 **何時用 horizontal**:步驟 ≤ 5、重視「進度條」感、水平空間充足、不需要 per-step content 區。
 **何時用 vertical**:步驟 > 5、需要 description 或 content、行動裝置、主流程精靈。
@@ -408,7 +408,7 @@ Item-level **內容狀態色彩**(completed / current / upcoming / error indicat
 - **root `aria-label`**:consumer 透過 `<Steps aria-label="註冊流程進度">` 提供(透傳到 `<ol>`),命名此流程。對齊 Angular Material「The stepper and each step should be given a meaningful label via `aria-label` or `aria-labelledby`.」([stepper.md#L241](https://github.com/angular/components/blob/5856d87e9ebd802c6e608b9079f220ea9d5b84d1/src/material/stepper/stepper.md#L241))。
 - **sr-only 狀態文字**:每個 step header 含 visually-hidden `<span>`「第 N 步,共 M 步,{已完成 / 進行中 / 錯誤 / 未開始}」——indicator 是 `aria-hidden` 純視覺,故 sr-only 是螢幕報讀器**唯一**狀態來源(對齊 Carbon `--assistive-text` 慣例)。字住 `step-status-text.ts`,TreeView 步驟結果的「已完成」「錯誤」讀同一份。換語言經 I18nProvider:句子 `steps.stepPosition`(函式 `(step, total, status) => string`)、狀態字 `steps.statusCompleted` / `statusCurrent` / `statusError` / `statusReachable` / `statusUpcoming`。
 - **沒有 `aria-expanded` / `aria-controls`**(2026-09-30 拿掉;2026-07-05 `7e69aad7` 加的):header 點了是「跳到那一步」,不是切換一塊內容的顯示,WAI-ARIA disclosure trigger 的語意套上去會讓讀屏把導覽念成開合。目前那一步只由 `li` 的 `aria-current="step"` 說出來。對照:Carbon [`ProgressIndicator.tsx#L313-L348`](https://github.com/carbon-design-system/carbon/blob/7e1d5e5492fd70ab8ec901114898c12a374cea98/packages/react/src/components/ProgressIndicator/ProgressIndicator.tsx#L313-L348)—— 步是一顆 `<button>`,a11y 屬性只有 `disabled` / `aria-disabled` / `tabIndex`(其餘是 `type` / `className` / `onClick` / `onKeyDown` / `title` / `...rest`),全檔 0 個 `aria-expanded`;Cloudscape [`wizard-navigation.tsx#L137-L144`](https://github.com/cloudscape-design/components/blob/163e9b6f557905e06fdeced4dfeeedcb7564bbdb/src/wizard/wizard-navigation.tsx#L137-L144)—— 目前那一步是 `aria-current="step"` 的 `<span>`,全檔 0 個 `aria-expanded`。
-- **StepContent 內的 consumer-owned scroll region**:Steps 不替任意 children 猜測捲動語意。consumer 若在 StepContent 放 `overflow-x-auto` / `overflow-y-auto`,實際會 overflow 的 wrapper 必須是鍵盤可達的具名區域(`tabIndex={0}` + `role="region"` + `aria-label`)並使用 DS 內描邊焦點框(`focus-visible:focus-ring-inset`)。tab stop 必須落在真正控制 `scrollLeft` / `scrollTop` 的 wrapper,不可放在內層 `<pre>`。鍵盤到不到得了這類區域由 a11y 閘的 axe 規則 `scrollable-region-focusable`(wcag2a;`scripts/audit-a11y.mjs` `withTags` 的 tag 集合)看守;2026-09-30 起 DS 內沒有任何 story 示範這條(原本示範它的「多重展開模式」已退役),規則文字保留為 consumer 指引。
+- **StepContent 內的 consumer-owned scroll region**:Steps 不替任意 children 猜測捲動語意。consumer 若在 StepContent 放 `overflow-x-auto` / `overflow-y-auto`,實際會 overflow 的 wrapper 必須是鍵盤可達的具名區域(`tabIndex={0}` + `role="region"` + `aria-label`)並使用 DS 內描邊焦點框(`focus-visible:focus-ring-inset`)。tab stop 必須落在真正控制 `scrollLeft` / `scrollTop` 的 wrapper,不可放在內層 `<pre>`。鍵盤到不到得了這類區域由 a11y 閘的 axe 規則 `scrollable-region-focusable`(wcag2a;`scripts/gates/browser/audit-a11y.mjs` `withTags` 的 tag 集合)看守;2026-09-30 起 DS 內沒有任何 story 示範這條(原本示範它的「多重展開模式」已退役),規則文字保留為 consumer 指引。
 
 **Keyboard 行為**(Carbon 模型 — sequential Tab,非 tablist roving;Carbon 每步是原生 `<button>`、無方向鍵處理:[ProgressIndicator.tsx#L312](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/react/src/components/ProgressIndicator/ProgressIndicator.tsx#L312)):
 
@@ -422,7 +422,7 @@ Item-level **內容狀態色彩**(completed / current / upcoming / error indicat
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `horizontal-overflow.spec.md`
 - `item-anatomy.spec.md`

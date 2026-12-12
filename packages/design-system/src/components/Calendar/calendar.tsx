@@ -164,7 +164,7 @@ export {
 
 /**
  * 預設排法(不傳 `toolbar` 時畫的那一份)= 拆零件前的長相、同一份 DOM:左〔今天〕〔‹〕〔›〕+ 標題,右〔檢視切換〕〔+ 新事件〕
- * (action-bar.spec.md:109 標題在左、按鈕靠右;:121 primary 在業務層最右)。閘 scripts/calendar-toolbar-parts-invariant.mjs TP1 / TP2。
+ * (action-bar.spec.md:109 標題在左、按鈕靠右;:121 primary 在業務層最右)。閘 scripts/gates/browser/calendar-toolbar-parts-invariant.mjs TP1 / TP2。
  * 「新事件」只在頁面明示 `hideCreate` 時不畫 —— 看明示的旗標,不看回呼有沒有傳(M23(f))。不匯出。
  * 末端「…」不在這裡:產品沒放 `CalendarOverflowMenu` 時,Calendar 在工具列容器裡、內容之後接上(預設排法同一顆,calendar-toolbar-overflow.tsx)。
  */
@@ -272,7 +272,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const shownViews = viewOptions.map((item) => item.view)
   const enabledViews = viewOptions.filter((item) => !item.disabled).map((item) => item.view)
   // 預設檢視(BL-435):有月而且月沒停用 → 月;否則第一個沒停用的;全部停用 = 違反「停用項不得是目前的值」的契約,仍畫第一項、不讓畫面空掉
-  //(只問 calendar-layout.ts calendarDefaultView;判定表 scripts/test-calendar-layout.mjs V2)
+  //(只問 calendar-layout.ts calendarDefaultView;判定表 scripts/tests/test-calendar-layout.mjs V2)
   const fallbackView = calendarDefaultView(viewOptions) ?? shownViews[0]
   const [internalView, setInternalView] = React.useState<CalendarView>(() => defaultView ?? fallbackView)
   const requestedView = viewProp ?? internalView
@@ -281,7 +281,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     dsDevWarn('calendar/view-not-enabled', `[Calendar] view「${requestedView}」不在 views(${shownViews.join(' / ')})裡或已停用,先畫「${view}」。`)
   }
   // 檢視切換的順序(BL-435):產品照 views 陣列決定順序、DS 不自動排序;不是時間跨度由小到大(日 → 週 → 月)、議程最後 → 開發提醒(寫錯類)
-  //(只問 calendar-layout.ts calendarViewsOrderProblem;判定表 scripts/test-calendar-layout.mjs V1)
+  //(只問 calendar-layout.ts calendarViewsOrderProblem;判定表 scripts/tests/test-calendar-layout.mjs V1)
   if (process.env.NODE_ENV !== 'production') {
     const order = calendarViewsOrderProblem(shownViews)
     if (order) dsDevWarn('calendar/views-order', `[Calendar] views 的順序「${shownViews.join(' / ')}」不是時間跨度由小到大(日 → 週 → 月)、議程最後 → 改成「${order.expected.join(' / ')}」(停用的項目也照這個順序)。SSOT:calendar-views.spec.md「API」views。`)
@@ -301,7 +301,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   // calendar-layout.ts calendarEventOpensDetail(有 eventDetail、而且 shouldOpenDetail 沒有把這一筆排除);其餘一律交 onEventClick ——
   // 型別層保證這時它一定在(只有 onEventClick,或帶 shouldOpenDetail 時必填;M23(f) 不看回調在不在)。
   // 來源(calendar.spec.md「來源」,BL-112):事件以 eventSourceId 指向 eventSources 的一筆;唯讀與顏色只經 calendar-layout.ts 的純函式判
-  // (calendarEventIsReadOnly / calendarEventColor / calendarEventBar;判定表 scripts/test-calendar-layout.mjs S1–S4、S6)。
+  // (calendarEventIsReadOnly / calendarEventColor / calendarEventBar;判定表 scripts/tests/test-calendar-layout.mjs S1–S4、S6)。
   const sourceById = React.useMemo(() => new Map((eventSources ?? []).map((source) => [source.id, source] as const)), [eventSources])
   const eventSourceOf = (event: CalendarEvent) => (event.eventSourceId === undefined ? undefined : sourceById.get(event.eventSourceId))
   /** 這一筆畫出來的顏色:事件自己的 > 來源的 > blue(沒傳 / 認不得,resolveEventColor) */
@@ -610,7 +610,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       {/* 格子區 = 月格陣(role="grid")= 星期列(第一個 row,不捲)+ 週列(在 ScrollArea 裡捲)。
           外框只圍這一塊(calendar.spec.md「外殼」;同 DataTable dataTableVariants:bg-surface rounded-md overflow-hidden + 預設 border border-divider);
           框跟著貼邊走:不貼邊一定有框、貼邊(flush)框與圓角一起拿掉,格線保留。邊緣標記 data-layout-region="bounded" 跟著框走(layoutSpace.spec.md:225「元件根部宣告自己的邊緣」——
-          有完整外框的是這一塊;根節點沒有標記、容器自判穿得過去,layoutSpace.css 容器自判穿過沒有標記的包層,層數上限住產生器 scripts/gen-layout-space-edge-selectors.mjs):放進 DialogBody / SheetBody 這類
+          有完整外框的是這一塊;根節點沒有標記、容器自判穿得過去,layoutSpace.css 容器自判穿過沒有標記的包層,層數上限住產生器 scripts/gates/static/gen-layout-space-edge-selectors.mjs):放進 DialogBody / SheetBody 這類
           會自己給上下內距的容器且是最後一塊時,容器底自動 = loose。貼邊沒有外框 → 標 unbounded(沒有框的 region、格子自帶內距:容器底自動 = 0,
           = 貼邊「左右下都是邊距0」;layoutSpace.spec.md 總原則 ③ 第 6 條「自帶上下內距的清單」= unbounded,region 沒有視覺邊界【AI 推導 2026-11-29】)。
           星期列 2026-11-25 前在格陣外、沒有任何角色(稽核 D14);依 calendar.spec.md「A11y 預設」它是格陣的第一個 row、每格 columnheader。

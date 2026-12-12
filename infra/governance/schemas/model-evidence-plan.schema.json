@@ -8,7 +8,7 @@
     "$schema": { "const": "schemas/model-evidence-plan.schema.json" },
     "schemaVersion": { "const": 1 },
     "evidenceKind": { "const": "deep-audit-model-evidence-plan" },
-    "matrixSource": { "const": "scripts/audit-coverage-matrix.mjs" },
+    "matrixSource": { "const": "scripts/tools/audit-coverage-matrix.mjs" },
     "judgment": {
       "type": "object",
       "additionalProperties": false,

@@ -6,7 +6,7 @@
 #
 # 先認輸入的形狀,取出「這次寫進去的文字」(old_string → new_string 配對):
 #   (a) provider 原樣 —— Edit:tool_input.new_string(配 old_string);MultiEdit:tool_input.edits[] 每一筆。
-#       直接呼叫 dispatcher、deep-audit 整檔重播(scripts/produce-hook-enforced-evidence.mjs)是這個形狀。
+#       直接呼叫 dispatcher、deep-audit 整檔重播(scripts/tools/produce-hook-enforced-evidence.mjs)是這個形狀。
 #   (b) 正式入口 scripts/run-provider-hook.mjs 交給 hook 的 event-v1 形狀 —— 沒有 new_string、也沒有 edits[]
 #       (寫入類不帶原始 tool_input,逐檔 payload 只放 path / content / old_string,edits 會被刪掉),
 #       只剩 tool_input.content(這次寫進去的文字)與 tool_input.old_string。repo 慣例同

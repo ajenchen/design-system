@@ -65,7 +65,7 @@ import { SectionTitle, SectionDescription } from './section-heading'
  * 兩則以上 loose,由 `headingContentOf` 數);是一段文字 / 清單 → 不給,標題區 → 文字、文字之間都以 tight 排(= `ExampleSection paragraph`);
  * 沒走範例區、內容卻是示範區塊的規則 → 該則寫 `paragraph={false}`(標題區 → 內容照「幾塊」判,內容之間仍 tight)。
  *
- * 機械:`scripts/tutorial-page-invariant.mjs`(教學頁沒用本支、自抄 Section / Rule、手寫段落 / 規則間距、頁根自帶寬度 → 紅)。
+ * 機械:`scripts/gates/static/tutorial-page-invariant.mjs`(教學頁沒用本支、自抄 Section / Rule、手寫段落 / 規則間距、頁根自帶寬度 → 紅)。
  */
 
 /** 規則之間 = 段落之間 = loose × 2(user 2026-10-07 拍板 ②)。全 repo 只有這一處寫這個值。 */
@@ -174,7 +174,7 @@ export type HeadingContent = 'one' | 'many'
  * (1) 門檻跟著密度走的話,同一頁在 md 與 lg 會數出不同塊數 —— 用固定 `gap-3` / `gap-4` 排的示範不會跟著密度變寬;
  * (2) Storybook 的密度屬性是在這個判斷**之後**才套到 `<html>` 上(packages/storybook-config/preview.tsx 的 useEffect 晚於這裡的
  *     layout effect),判斷當下讀到的永遠是 md 的值。
- * 跟 layoutSpace.css 對不上由 `scripts/tutorial-page-invariant.mjs`(R14)抓。
+ * 跟 layoutSpace.css 對不上由 `scripts/gates/static/tutorial-page-invariant.mjs`(R14)抓。
  */
 const HEADING_BLOCK_MIN_GAP_PX = 12
 
@@ -342,11 +342,11 @@ function observeHeadingContent<T extends HTMLElement>(w: HeadingWatcher, el: T, 
  *    時重判一次。觀察的節點 = `watch` 回傳的(標題區之後的內容節點,含目前 display:none 的;`ExampleSection` 的還含標題區本身)+ `descentWatched`(判定往「只負責排版的
  *    容器」裡數到的那幾層的子節點,同日審查 A 第 2 輪補:只看前者時,排版容器裡面的內容後來才顯示不會重判 —— section-gap 的
  *    heading-reveal-in-wrapper 夾具列);比判定量到的多,見 `descentWatched`。重判之後觀察範圍跟著數法換路(下方 rAF 回呼;section-gap 夾具列 heading-reveal-staged-es)。修前只有第 1 點:內容原本在 display:none 的容器裡(收起來的分頁、摺疊區塊),
- *    判的時候量到的全是 0 → 判成一塊,之後容器打開、共用元件本身沒有重畫,就一直停在那個錯的判定(scripts/section-gap-invariant.mjs
+ *    判的時候量到的全是 0 → 判成一塊,之後容器打開、共用元件本身沒有重畫,就一直停在那個錯的判定(scripts/gates/browser/section-gap-invariant.mjs
  *    的 heading-reveal 列量的就是這個:先藏起來請產品判一次、再顯示,看距離有沒有回到該有的值)。
  *    做法是 ResizeObserver,三個選擇與理由:
  *    · **不會引發「ResizeObserver loop」錯誤**:觀察者的回呼裡不寫標記、只排一個 requestAnimationFrame,下一格再判、再寫。
- *      量過的(2026-11-15 fix-1,scripts/section-gap-invariant.mjs 的巢狀夾具兩列):外層區段裡放一個藏起來會翻面的內層區段,
+ *      量過的(2026-11-15 fix-1,scripts/gates/browser/section-gap-invariant.mjs 的巢狀夾具兩列):外層區段裡放一個藏起來會翻面的內層區段,
  *      回呼裡直接寫 → 顯示時瀏覽器發「ResizeObserver loop」(外層先掛、內層後掛,或同時掛,各 1–2 則);下一格才寫 → 0 則。
  *      現有說明頁沒有這種幾何(頁面上模擬直接寫跑 59 則有巢狀標題區的 story,0 則),所以由夾具守,不靠那四列真頁。
  *      【AI 推導,未量】其他「內容高度跟著間距變」的版面同理;代價:內容出現的那一格先畫舊距離,下一格改正。
@@ -391,7 +391,7 @@ export function useHeadingContent<T extends HTMLElement>(
           const current = ref.current
           if (!current) return
           // 重判後判定可能改走另一條路(例:排版容器從看不到變看得到,這下才往它裡面數)→ 觀察範圍跟著更新,不等下一次 render
-          // (scripts/section-gap-invariant.mjs 夾具列 heading-reveal-staged-es 守:少了這一步,那個容器裡之後才出現的內容不會重判、停在 tight)
+          // (scripts/gates/browser/section-gap-invariant.mjs 夾具列 heading-reveal-staged-es 守:少了這一步,那個容器裡之後才出現的內容不會重判、停在 tight)
           const nodes = collectRef.current(current)
           writeHeadingContent(current, nodes)
           observeHeadingContent(w, current, watchRef.current, nodes)

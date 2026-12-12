@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qijenchen.local/schemas/shared-drafts.schema.json",
-  "title": "共用檔草稿(各包交件;合回點由 scripts/merge-point.mjs 套進待辦正本 / 變更帳本 / 目標缺口表)",
-  "description": "BL-321(a):一包一份。不認得的欄位一律拒收(實作者交件前 node scripts/merge-point.mjs --check-draft <檔> 就會看到)。欄位值的細部規則(長度、列舉、跨欄位條件)由套用後的正本 schema 與帳本形狀檢查判定,這裡只收形狀。",
+  "title": "共用檔草稿(各包交件;合回點由 scripts/gates/static/merge-point.mjs 套進待辦正本 / 變更帳本 / 目標缺口表)",
+  "description": "BL-321(a):一包一份。不認得的欄位一律拒收(實作者交件前 node scripts/gates/static/merge-point.mjs --check-draft <檔> 就會看到)。欄位值的細部規則(長度、列舉、跨欄位條件)由套用後的正本 schema 與帳本形狀檢查判定,這裡只收形狀。",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -28,7 +28,7 @@
   },
   "$defs": {
     "localChecks": {
-      "description": "BL-385(2) 本機檢查收據:在這一包最後一個 commit、乾淨的工作樹跑 node scripts/ci-steps-for-changes.mjs --base=<包基底> --run --receipt=<檔>,把寫出的 JSON 原樣放進來(scripts/ci-steps-for-changes.mjs buildReceipt)。scripts/merge-point.mjs 交件(--check-draft)時要 head = 這個工作樹的 HEAD;合回(--apply)時要 head 已合進來;兩邊都要 dirty false、fails 0、exitCode 0,缺這一段就拒收(協調者自己的草稿在 manifest 寫 localChecksWaiver)。",
+      "description": "BL-385(2) 本機檢查收據:在這一包最後一個 commit、乾淨的工作樹跑 node scripts/gates/static/ci-steps-for-changes.mjs --base=<包基底> --run --receipt=<檔>,把寫出的 JSON 原樣放進來(scripts/gates/static/ci-steps-for-changes.mjs buildReceipt)。scripts/gates/static/merge-point.mjs 交件(--check-draft)時要 head = 這個工作樹的 HEAD;合回(--apply)時要 head 已合進來;兩邊都要 dirty false、fails 0、exitCode 0,缺這一段就拒收(協調者自己的草稿在 manifest 寫 localChecksWaiver)。",
       "type": "object",
       "additionalProperties": false,
       "required": ["tool", "base", "head", "dirty", "files", "steps", "ok", "fails", "skipped", "exitCode", "failed", "skippedSteps"],
@@ -63,7 +63,7 @@
         "askUser": { "const": true, "description": "AI 判定要問 user 才寫 true;不用問就不寫這欄(正本已有 true 要拿掉 → unset: [\"askUser\"])" },
         "blockedReason": { "type": "string", "minLength": 1 },
         "droppedReason": { "type": "string", "minLength": 1 },
-        "quoteCoverage": { "type": "array", "minItems": 1, "description": "整張取代(句子用 node scripts/backlog.mjs --scaffold 取逐字)" },
+        "quoteCoverage": { "type": "array", "minItems": 1, "description": "整張取代(句子用 node scripts/generators/backlog.mjs --scaffold 取逐字)" },
         "evidenceAdd": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
         "sourceAdd": {
           "type": "array",

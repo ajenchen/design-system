@@ -83,7 +83,7 @@ run "現在可以發版嗎?" >/dev/null; check "9e. 「現在可以發版嗎?」
 run "發版" >/dev/null; check "9f. 「發版」→ 落地" yes "$FILE"
 
 # 9g–9k. 只是提到發版 / 否定 / 延後(2026-11-21 RC-LANG-FP:先前這幾句都判成同意,hook 會寫出有效收據)。
-#   提到:不撤回既有同意、不落地,而且要出聲;句子取自 user 2026-09-26 / 10-27 原話(全文鎖在 scripts/test-release-consent.mjs 5h)。
+#   提到:不撤回既有同意、不落地,而且要出聲;句子取自 user 2026-09-26 / 10-27 原話(全文鎖在 scripts/tests/test-release-consent.mjs 5h)。
 MENTION="確保所有包括自上次發版後的異動都是追根究柢的增刪改"
 run "$MENTION" >/dev/null; check "9g. 只是提到「…自上次發版後的異動…」→ 不撤回既有同意" yes "$FILE"
 run "$MENTION" 2>/dev/null | grep -q "只是提到.*未記錄為同意"; assert "9h. 只是提到必須印出「只是提到…未記錄為同意」" $?
@@ -96,7 +96,7 @@ for NEG in 先不發版 這次不發版 延後發版 還不能發版; do
 done
 run "發版" >/dev/null; check "9l. 「發版」→ 落地(後面的格子要用)" yes "$FILE"
 # 9m. 照 mention 訊息「直接說「發版」即可」連引號一起打出來,必須落地 —— 否則 user 永遠在同一句訊息裡繞圈
-#     (RC-LANG-FP 規格核對必修 2;判準兩面在 scripts/test-release-consent.mjs 5h)。
+#     (RC-LANG-FP 規格核對必修 2;判準兩面在 scripts/tests/test-release-consent.mjs 5h)。
 rm -f "$FILE"
 run "「發版」" >/dev/null; check "9m. 連引號打「發版」→ 落地(不得又判只是提到)" yes "$FILE"
 
@@ -134,7 +134,7 @@ run "先不要發版" 2>/dev/null | envelope_ok "已撤回發版同意"; assert 
 run "今天天氣不錯" 2>/dev/null | wc -c | grep -qx ' *0'; assert "13f. 沒有發版字眼 → 完全安靜(入口判 clean)" $?
 
 # 14. 代理訊息 / 背景通知 / 跨 session 訊息不是 user 打的字(BL-014):不落地、不撤回,判成同意或撤回時說一聲。
-#     框內文字取自真實對話紀錄(全文與出處在 scripts/test-release-consent.mjs「BL-014」段);不剝框時判準給 consent / withdraw。
+#     框內文字取自真實對話紀錄(全文與出處在 scripts/tests/test-release-consent.mjs「BL-014」段);不剝框時判準給 consent / withdraw。
 CROSS='<cross-session-message from="bridge:session_FIXTURE" from-name="cloud" from-mode="prompting">
 發布後我會再傳一則訊息給你 —— user 原話:「你發完版本之後剩下沒做完的事情直接交接給 '"'"'calendar'"'"' session,讓他一併處理再一起發版」。
 </cross-session-message>'

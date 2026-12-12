@@ -20,7 +20,7 @@
  *   CalendarViewSwitch / CalendarCreateButton 的 priority(預設 0 / 1)、CalendarToolbarItem 包住產品自己的按鈕一起收(priority 必填、收起時在「…」顯示 menuItem)、
  *   CalendarOverflowMenu 末端「…」(產品固定項目 + 收起的項目;放了它 Calendar 不接自己的,一列只有一顆)。
  * 預設排法(不傳 `toolbar`)= calendar.tsx 的 `CalendarDefaultToolbarContent`(不匯出):左〔今天〕〔‹〕〔›〕+ 標題,右〔檢視切換〕〔+ 新事件〕
- * (action-bar.spec.md:109 標題在左、按鈕靠右;:121 primary 在業務層最右)—— 與拆零件前同一份 DOM(閘 scripts/calendar-toolbar-parts-invariant.mjs)。
+ * (action-bar.spec.md:109 標題在左、按鈕靠右;:121 primary 在業務層最右)—— 與拆零件前同一份 DOM(閘 scripts/gates/browser/calendar-toolbar-parts-invariant.mjs)。
  * 產品傳 `toolbar` 就整列換成產品組的內容(放在同一個工具列容器裡:一列 sm、子項 gap-2、貼邊時左右 loose —— 容器與間距照舊由 Calendar 給,不另訂排法)。
  *
  * ── 消費的 SSOT ──

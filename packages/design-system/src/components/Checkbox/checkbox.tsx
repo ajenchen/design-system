@@ -83,7 +83,7 @@ const COLORED_CHECKBOX_CLASS = [
 
 /**
  * 某色相的三個變數(值全取自 categorical-color.ts):實心底 step-6 與它上面的前景(勾號 / 半選橫槓)= `CAT_SOLID_TOKENS`、semantic hover。
- * 勾號色不在這裡自己判(scripts/categorical-color-invariants.mjs I4「勾號接線」格守這一行)。
+ * 勾號色不在這裡自己判(scripts/gates/static/categorical-color-invariants.mjs I4「勾號接線」格守這一行)。
  */
 function coloredCheckboxVars(color: CategoricalHue): React.CSSProperties {
   return {

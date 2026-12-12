@@ -446,7 +446,7 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
         // × 會一直亮到焦點離開(規則同 item-anatomy.tsx `SUFFIX_HOVER_REVEAL_BY_GROUP`;與 avatar.tsx `AVATAR_OWN_CUTOUT_CLASS` 的挖洞成對)。
         // **此行是移除鈕可見性的唯一 gating,刪掉 = 全部恆顯**(2026-08-05 anchor:撤 A 案時
         // 連同本行一起刪除,造成桌機 stack 所有 avatar 的 X 無條件顯示;mechanical guard
-        // 見 scripts/test-hover-revealed-affordances.mjs)。
+        // 見 scripts/tests/test-hover-revealed-affordances.mjs)。
         'opacity-0 group-hover/avatar:opacity-100 group-has-[:focus-visible]/avatar:opacity-100',
         // **不恆顯**(2026-08-05 user 否決前一版 A 案:「一般狀態直接把所有成員 avatar
         // 的 X 都秀出來,這樣看起來超亂」)。

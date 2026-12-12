@@ -486,7 +486,7 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
   //
   // 為什麼錨在 `data-day-grid` 而不是 `closest('table')`:標籤名是「剛好成立的觀察量」,不是要保證的性質
   //(M37);而且顯式屬性讓閘的對照組可以只用一行 `removeAttribute` 精準弄壞這個機制。
-  // 閘:`scripts/datepicker-range-preview.mjs`「跨格不閃」(中線)+「角落路線」(偏離中線、貼邊、斜穿交會處)+ 同檔 `--selftest` 對照組。
+  // 閘:`scripts/gates/browser/datepicker-range-preview.mjs`「跨格不閃」(中線)+「角落路線」(偏離中線、貼邊、斜穿交會處)+ 同檔 `--selftest` 對照組。
 
   // 記住最後一次停留的日子與它的 button:下方補送 leave、縫或角裡的點擊都用得到
   //(消費端 DatePicker 的 onDayMouseLeave 兩個參數都沒用到,但契約要求帶,不能亂編)。

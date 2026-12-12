@@ -62,7 +62,7 @@ Storybook 是**公開文件**,受眾是任何打開的設計師 / 開發者 / PM
 
 ## 視覺與文案品質
 
-- **Toolbar 範例**的示範框統一使用 `ChromeHeader`(滿版 + 短標題;`scripts/tutorial-page-invariant.mjs` R10 / T9 把關),不用裸 `ButtonGroup` 漂在半空
+- **Toolbar 範例**的示範框統一使用 `ChromeHeader`(滿版 + 短標題;`scripts/gates/static/tutorial-page-invariant.mjs` R10 / T9 把關),不用裸 `ButtonGroup` 漂在半空
 - 示範框標題模擬真實產品(2–4 字如「文件」「專案」),說明放在下方 `ExampleCaption`(2026-10-20 起各頁不再自抄 `Label`,共用 `stories-helpers/examples/example-captions.tsx`),不塞進標題導致文字與按鈕碰撞
 - 同一個 story 內的範例容器必須一致,不混用不同寬度
 - ❌/✅ 判斷放在 `ExampleCaption`(反例用 `warn`),不放在示範框標題內

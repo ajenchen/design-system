@@ -42,7 +42,7 @@ esac
 
 FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'overlay-open path extraction failed'
-# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程;
+# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/gates/static/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程;
 # 下一行與下面原本的判斷同一個範圍,不改行為)
 # @replay-path-suffixes: .stories.tsx
 case "$FILE" in *.stories.tsx) ;; *) exit 0 ;; esac

@@ -11,7 +11,7 @@
 // 只是那幾份第一個 spec 剛好跟主 spec 的 isInternal 一樣,所以沒紅 —— 綠是巧合,不是量對了。
 //
 // **判準**(沿用 repo 既有的慣例,不另立新規則):
-//   1. 與資料夾同名的 spec:`<kebab(資料夾名)>.spec.md`(`scripts/gen-design-system-barrel.mjs` 的 isInternalDir「dir-named spec」——
+//   1. 與資料夾同名的 spec:`<kebab(資料夾名)>.spec.md`(`scripts/gates/static/gen-design-system-barrel.mjs` 的 isInternalDir「dir-named spec」——
 //      它回答的是同一個問題:這個單元是不是 internal),或與資料夾名逐字相同(`tokens/layoutSpace/layoutSpace.spec.md`);
 //   2. 沒有同名的 spec、但資料夾裡只有一份 → 就是它(`compile-stories.mjs` 的 multi-primitive fallback:Menu → menu-item.spec.md);
 //   3. 沒有同名、又有兩份以上 → **判不了**(ambiguous),由呼叫端當成失敗,不准挑一份猜。
@@ -19,9 +19,9 @@
 
 /**
  * `SelectMenu` → `select-menu`;`layoutSpace` → `layout-space`;`element-anatomy` 不變。
- * 與 `scripts/gen-design-system-barrel.mjs` / `scripts/gen-component-indexes.mjs` 的 `pascalToKebab` 逐字同一個公式,
+ * 與 `scripts/gates/static/gen-design-system-barrel.mjs` / `scripts/gates/static/gen-component-indexes.mjs` 的 `pascalToKebab` 逐字同一個公式,
  * 不另立一份:barrel 的 isInternalDir 用它找「dir-named spec」判 internal,跟這裡回答的是同一件事。
- * (`scripts/compile-stories.mjs` 的 toKebab 只在連續大寫的縮寫字頭上不同,例 `UIKit`;目前沒有這種資料夾。)
+ * (`scripts/gates/static/compile-stories.mjs` 的 toKebab 只在連續大寫的縮寫字頭上不同,例 `UIKit`;目前沒有這種資料夾。)
  */
 export function kebabOfUnitDir(name) {
   return name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()

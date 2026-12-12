@@ -13,7 +13,7 @@
 # 名單只來自 runner 驗過的 corpus,不讀消費端可改的 node_modules(信任邊界同 utility-registry):
 #   - DS 作者 repo:corpus 裡的變更帳本 packages/design-system/ds-changes.json,由唯一實作 tools/changes/ledger.mjs
 #     (removedNamesDocument)當場投影;
-#   - fork:scripts/build-fork-governance.mjs 把同一支投影預先寫成 corpus 的 references/ds-removed-names.json,
+#   - fork:scripts/generators/build-fork-governance.mjs 把同一支投影預先寫成 corpus 的 references/ds-removed-names.json,
 #     並用 applyTransform 把下面 governance_ds_removed_names_document 的兩行改寫成讀那個檔(fork 不帶帳本工具)。
 # 「目前不存在」由帳本判:之後沒有同名的 behavior 條目、to 不是它自己。
 #

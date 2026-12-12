@@ -5,7 +5,7 @@ import { GhApiClient } from '../../infra/governance/bin/reconcile-github.mjs'
 import { loadActiveDeepAuditRun } from './deep-audit-evidence-contract.mjs'
 import { loadStandardCiEvidencePlan, standardCiEvidence, standardConsumerSelection } from './standard-ci-evidence.mjs'
 import { requestedConsumersFromEnv } from './release-consumer-selection.mjs'
-import { validateRegistryPackage } from '../release-npm-lib.mjs'
+import { validateRegistryPackage } from '../tools/release-npm-lib.mjs'
 import {
   resolveImmutableReleaseSnapshot,
   validateImmutableReleaseSnapshot,

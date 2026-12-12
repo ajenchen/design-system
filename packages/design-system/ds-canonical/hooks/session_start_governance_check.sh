@@ -22,7 +22,7 @@ set -uo pipefail
 #    8. MEMORY.md 索引條數 > contract.json 的 maxIndexEntries → BLOCKER;≥ 上限 − 2 且 > 上次 prune 記下的條數(最近一個
 #       prune commit 最後一行 Phase0-After 的第四格)→ PRUNE_TRIGGERS;那一行沒有第四格、或完整歷史沒有 prune commit → 只看
 #       ≥ 上限 − 2;基準量不到(shallow 看不到、git 讀不到、第四格不是數字)→ 印「量不到」
-#       (數法與上限都在 scripts/validate-memory-contract.mjs,和 CI 同一個函式)
+#       (數法與上限都在 scripts/tools/validate-memory-contract.mjs,和 CI 同一個函式)
 #    9. provider 分支 > 1(本機、遠端各算)、本機 main 與 origin/main 分叉 → PRUNE_TRIGGERS
 #   10. sync-governance-counters 抓到寫死數字漂移 → PRUNE_TRIGGERS
 #   12. provider 檢視有 hook 群組沒有派工入口 → PRUNE_TRIGGERS
@@ -134,7 +134,7 @@ fi
 #   基準是 /knowledge-prune 量的檔數,現況必須同一種數,否則棘輪比的是兩種東西。
 # soft 門檻 = 增量棘輪(2026-12-06 D6-B90 取代寫死的 26):基準 = 最近一個帶 `Phase0-After:` 的 commit 裡最後一行的
 #   第二格(<bootstrap 行數>/<hook 數>/<meta-patterns 字數>)。誰更新:/knowledge-prune 每個 prune commit 都必須帶這一行
-#   (knowledge-prune SKILL「Phase 3」、scripts/validate-knowledge-prune-run.mjs 驗格式),本檔只讀不寫。
+#   (knowledge-prune SKILL「Phase 3」、scripts/gates/static/validate-knowledge-prune-run.mjs 驗格式),本檔只讀不寫。
 #   為什麼不是固定值:26 是 2026-05-15 某次 audit 的庫存數,之後 hook 數長期停在 50 上下,固定門檻每個 session 都響 =
 #   沒有訊號;棘輪只在「比上次有證據的 prune 收尾時多」才響,prune 後收斂到新基準。
 #   量不到不當成沒超標(M37):hook 根目錄不存在、shallow clone 看不到 prune commit、最後一行格式壞、git log 失敗 → 印「量不到」;
@@ -168,7 +168,7 @@ if [ -z "$HOOK_COUNT" ]; then
   HOOK_COUNT=0
 fi
 # 60 是邊界不是基準(現值不在此硬寫;`npm run sync-counters` 會跑出):下一支 first-class hook 必先由
-# /knowledge-prune retire / consolidate 既有 hook 騰出空間。scripts/sync-governance-counters.mjs 讀下面第一個
+# /knowledge-prune retire / consolidate 既有 hook 騰出空間。scripts/tools/sync-governance-counters.mjs 讀下面第一個
 # `HOOK_COUNT" -gt <數字>` 當 hard cap —— soft 那支比的是變數,不得寫成數字。
 if [ "$HOOK_COUNT" -gt 60 ]; then
   BLOCKERS="${BLOCKERS}\n- Hook count ${HOOK_COUNT}(hard 60;含 root + lib/,排 retired/tests/ 與 _* helper)。超 60 = 先跑 /knowledge-prune 評估 retire / consolidate,不直接 re-raise。"
@@ -192,7 +192,7 @@ fi
 
 # Check 8: memory 索引條數(> 上限 → BLOCKER;≥ 上限 − 2 且比上次 prune 記下的條數多 → PRUNE_TRIGGERS)
 # 只數 committed 的 governance/memory(provider-neutral SSOT);home 底下的快取不影響判定。
-# 數法與上限都住在 scripts/validate-memory-contract.mjs。CI 用它的 validateMemoryContract 判紅;這裡叫同一支的
+# 數法與上限都住在 scripts/tools/validate-memory-contract.mjs。CI 用它的 validateMemoryContract 判紅;這裡叫同一支的
 # --index-budget —— 同一個 memoryIndexLinks 數 MEMORY.md 的索引條目,上限讀 contract.json 的 maxIndexEntries。
 # 還有誰用同一個函式,清單只寫在該檔 memoryIndexLinks 上方(本檔不重列)。
 # 本檔不另寫數法(M17)。改前數的是 governance/memory 的 .md 檔數,和 CI 判的不是同一個東西(2026-11-18 改)。
@@ -211,7 +211,7 @@ fi
 # 量不到(腳本缺、輸出不是預期的 JSON)不得當成「沒超標」:進 PRUNE_TRIGGERS 點名量具失效(M37 第八種形狀)。
 MEMORY_CONTRACT="$PROJECT_DIR/governance/memory/contract.json"
 if [ -f "$MEMORY_CONTRACT" ] && command -v node >/dev/null 2>&1; then
-  MEM_BUDGET_OUT=$(node scripts/validate-memory-contract.mjs --index-budget 2>&1 || true)
+  MEM_BUDGET_OUT=$(node scripts/tools/validate-memory-contract.mjs --index-budget 2>&1 || true)
   MEM_BUDGET=$(printf '%s' "$MEM_BUDGET_OUT" \
     | jq -r 'if (.entries | type) == "number" and (.maxIndexEntries | type) == "number" then "\(.entries) \(.maxIndexEntries)" else empty end' 2>/dev/null || true)
   if [[ "$MEM_BUDGET" =~ ^([0-9]+)\ ([1-9][0-9]*)$ ]]; then
@@ -245,7 +245,7 @@ if [ -f "$MEMORY_CONTRACT" ] && command -v node >/dev/null 2>&1; then
     fi
   else
     MEM_BUDGET_FIRST=$(printf '%s\n' "$MEM_BUDGET_OUT" | sed -n '1p' | cut -c1-160)
-    PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- Memory index 量不到(node scripts/validate-memory-contract.mjs --index-budget 回:${MEM_BUDGET_FIRST:-空});量不到 ≠ 沒超標,先修好量具再判斷。"
+    PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- Memory index 量不到(node scripts/tools/validate-memory-contract.mjs --index-budget 回:${MEM_BUDGET_FIRST:-空});量不到 ≠ 沒超標,先修好量具再判斷。"
   fi
 fi
 
@@ -283,12 +283,12 @@ fi
 
 # Check 10: SSOT auto-sync drift(2026-05-23 — sync-governance-counters drift report)
 SSOT_DRIFT=""
-if command -v node >/dev/null 2>&1 && [ -f scripts/sync-governance-counters.mjs ]; then
-  DRIFT_OUT=$(node scripts/sync-governance-counters.mjs --check --quiet 2>&1 || true)
+if command -v node >/dev/null 2>&1 && [ -f scripts/tools/sync-governance-counters.mjs ]; then
+  DRIFT_OUT=$(node scripts/tools/sync-governance-counters.mjs --check --quiet 2>&1 || true)
   if grep -q "Hardcoded drift detected" <<<"$DRIFT_OUT"; then
     SSOT_DRIFT=$(sed -n '/Hardcoded drift detected/,/^Log:/p' <<<"$DRIFT_OUT" | grep '^  - ' | awk 'NR <= 8')
     if [ -n "$SSOT_DRIFT" ]; then
-      PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- SSOT drift detected:\n${SSOT_DRIFT}\n  → 跑 node scripts/sync-governance-counters.mjs 看完整 + 對齊 SSOT 數字 / npm scope / plugin manifest。"
+      PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- SSOT drift detected:\n${SSOT_DRIFT}\n  → 跑 node scripts/tools/sync-governance-counters.mjs 看完整 + 對齊 SSOT 數字 / npm scope / plugin manifest。"
     fi
   fi
 fi
@@ -301,8 +301,8 @@ fi
 # 還被寫成「都過了 P0 閘」。CI 那支閘(test:provider-view-group-reachability)擋的是「送出去的東西」,
 # 這裡擋的是「你現在這個 session 手上的東西」—— 兩者不同,缺一不可。
 VIEW_REACH=""
-if command -v node >/dev/null 2>&1 && [ -f scripts/provider-view-group-reachability-invariant.mjs ]; then
-  REACH_OUT=$(node scripts/provider-view-group-reachability-invariant.mjs 2>&1 || true)
+if command -v node >/dev/null 2>&1 && [ -f scripts/gates/static/provider-view-group-reachability-invariant.mjs ]; then
+  REACH_OUT=$(node scripts/gates/static/provider-view-group-reachability-invariant.mjs 2>&1 || true)
   if grep -q "沒有派工入口" <<<"$REACH_OUT"; then
     VIEW_REACH=$(grep -E "^  \[|^      " <<<"$REACH_OUT" | awk 'NR <= 8')
     PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- ⚠️  本 session 有 hook 群組沒有派工入口(= 那些 hook 這個 session 完全不會被呼叫):\n${VIEW_REACH}\n  → 跑 npm run governance:generate 並**重開 session**;在那之前不得宣稱這些閘有覆蓋到任何改動。"

@@ -22,10 +22,10 @@ User 2026-05-15 + 2026-05-23 系列 directives codified per Rule-of-3 absorb pri
 
 ## Sub-rule 2 — Deterministic script not sub-agent judgment(原 deterministic_script)
 
-**Rule**:Dim 40/41/42(title canonical / name jargon / placeholder)**禁** sub-agent AI judgment 替代 deterministic script。**必 chain** `node scripts/audit-story-quality.mjs --check`，以 script 當次動態 inventory 證明全 stories / names 全掃，禁止硬寫歷史總數。
+**Rule**:Dim 40/41/42(title canonical / name jargon / placeholder)**禁** sub-agent AI judgment 替代 deterministic script。**必 chain** `node scripts/gates/static/audit-story-quality.mjs --check`，以 script 當次動態 inventory 證明全 stories / names 全掃，禁止硬寫歷史總數。
 
 Sub-agent dispatch prompt 必含:
-> 「先跑 `node scripts/audit-story-quality.mjs --check`,stderr 完整貼進 report;0 violations = CLEAN,有 violations 列具體 file:line。禁 sub-agent 自寫 grep / 自評 sample」
+> 「先跑 `node scripts/gates/static/audit-story-quality.mjs --check`,stderr 完整貼進 report;0 violations = CLEAN,有 violations 列具體 file:line。禁 sub-agent 自寫 grep / 自評 sample」
 
 **User 原話 2026-05-23**:「我他媽你確定 deep audit cross codex 跑完了?我不信現在所有的範例都有講具體言簡意賅的中文 ... 如果又被發現你他媽又再偷懶又再抽樣他媽該怎麼幹死你避免你下次再犯?」
 
@@ -38,7 +38,7 @@ Sub-agent dispatch prompt 必含:
 2. **設計原則 enumeration**:全 M-rule + spec.md `traits:` + `packages/design-system/ds-canonical/rules/*.md` + canonical hook invariant + SKILL discipline
 3. **Coverage matrix**:每原則 → audit dim 對應 / 「NO COVER (gap)」標記
 
-存 Git-owned `governance-runtime/evidence/audit/preflight/audit-preflight-{date}.json` 供 Phase 1 引用；實際絕對路徑由 `scripts/lib/governance-runtime-evidence.mjs` fail-closed 解析。`scripts/audit-preflight.mjs` 是 producer SSOT，任何 `.claude/logs` 舊檔只屬歷史 provenance，不能當 authority。
+存 Git-owned `governance-runtime/evidence/audit/preflight/audit-preflight-{date}.json` 供 Phase 1 引用；實際絕對路徑由 `scripts/lib/governance-runtime-evidence.mjs` fail-closed 解析。`scripts/tools/audit-preflight.mjs` 是 producer SSOT，任何 `.claude/logs` 舊檔只屬歷史 provenance，不能當 authority。
 
 **User 原話 2026-05-15**:「你完整稽核之前應該會先全面盤查全部檔案和所有設計原則對吧?我記得之前我有命令你要在 infra 定義這件事」+「上面的都完成之後,就去確保所有 infra 要求的任何設計準則在設計系統進階稽核都會全面涵蓋,並要確保現在和未來都會自動涵蓋」
 
@@ -55,8 +55,8 @@ Sub-agent dispatch prompt 必含 3 directives(verbatim,不可弱化):
 
 - `stop_self_audit.sh` 偵測 sub-agent prompt 含「sample / subset / top N / pick top / too many」+ `--deep` mode → **soft WARN**(命中只進 WARNINGS、由下一 turn 注入;而且只在讀過 codex reply 的 turn 才掃)。真 BLOCKER = 下一條(2026-07-10 hunt 判 OVERCLAIM,2026-09-29 覆核:hook `SAMPLE_RE` 仍不設 CRITICAL flag)
 - `check_audit_sample_escape.sh` pre + post Agent dispatch 雙向攔 sample escape keyword(2026-05-23;exit 2 BLOCKER)
-- `scripts/audit-preflight.mjs` 必先跑(design-system-audit SKILL Phase 0.5 directive)。**沒有任何 hook 檢查「24h 內有沒有 preflight log」**(2026-07-10 hunt 判 ORPHAN,2026-09-29 覆核 `stop_self_audit.sh` 仍無 preflight 機制);preflight 漏跑靠 SKILL 紀律
-- `scripts/audit-story-quality.mjs --check` deterministic 全掃 + ci.yml `npm run story-quality:check` step
+- `scripts/tools/audit-preflight.mjs` 必先跑(design-system-audit SKILL Phase 0.5 directive)。**沒有任何 hook 檢查「24h 內有沒有 preflight log」**(2026-07-10 hunt 判 ORPHAN,2026-09-29 覆核 `stop_self_audit.sh` 仍無 preflight 機制);preflight 漏跑靠 SKILL 紀律
+- `scripts/gates/static/audit-story-quality.mjs --check` deterministic 全掃 + ci.yml `npm run story-quality:check` step
 - design-system-audit SKILL Phase 0.5 mandatory directive
 - NO-SAMPLE directive 住在 `references/audit-prompts.md` 各 judgment dim 的「Coverage requirement」段(不是檔頭 template);deterministic script chain / preflight directive 住 design-system-audit SKILL.md dim 表與 Phase 0.5 / Phase 1 段(2026-07-10 hunt 判 OVERCLAIM「template 必含」,2026-09-29 覆核:檔頭 4000 字內無 NO-SAMPLE)
 

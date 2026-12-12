@@ -26,7 +26,7 @@
  *     明寫 `'middle'` 不擋(BL-428)。這支保持零相依,量測閘才能在 Node 直接跑真的這支。
  * 都不是 → `null`(可以置中)。`cellErrors` 不是擋因(BL-168 (8);0.1.0-beta.160 第一版曾是):錯誤只讓出錯的那一列靠上(`resolveRowVerticalAlign`)。
  *
- * 判定表與突變對照組:`scripts/data-table-invariants.mjs` I52。
+ * 判定表與突變對照組:`scripts/gates/browser/data-table-invariants.mjs` I52。
  */
 export type MiddleAlignBlock = 'editable' | 'wrap'
 
@@ -84,7 +84,7 @@ export function resolveRowVerticalAlign(tableAlign: 'top' | 'middle', row: { cel
 // 只提醒、不改對齊:對齊照舊只讀宣告(resolveRowVerticalAlign),DS 不拿量到的內容決定對齊。呼叫端(data-table.tsx)一處:
 //   - `readMiddleRowCells`:從畫面讀此刻照整張表置中的列 —— 每一列的高、每一格第一行盒的高與第一行離盒中線多遠
 //     (零相依:量法由呼叫端傳入;量測閘把原始碼注入頁面跑同一支)。
-//   - `undeclaredExtraContentRows`:判哪幾列「比其他置中列高、而且是某一格長出來的」(純函式;判定表 = scripts/data-table-invariants.mjs I52 的「沒宣告提醒」)。
+//   - `undeclaredExtraContentRows`:判哪幾列「比其他置中列高、而且是某一格長出來的」(純函式;判定表 = scripts/gates/browser/data-table-invariants.mjs I52 的「沒宣告提醒」)。
 //   - `splitExtraContentHits`:撐高的欄是換行欄 → 「明寫置中但列高會變」(BL-428);其他欄 → 「長出沒宣告的內容」(BL-416)。
 //   - `rowHeightVariesWarning` / `undeclaredExtraContentWarning`:兩則警告字句(逐一指名那幾列與撐高它們的欄)。
 // 兩則都是乙類(選擇的代價,可在消費端認領;lib/dev-warnings.ts 代號 `datatable/middle-row-height-varies` / `datatable/undeclared-extra-content`)。
@@ -106,7 +106,7 @@ export interface ExtraContentRowSample { rowIndex: number; height: number; cells
  *   (4) 第一行真的錯開(2026-12-11 核對後補;要保證的是「第一行在畫面上錯開」,(1) 的「比一行高」只是代理值 —— M37):
  *       這一格第一行的中線離盒中線超過 1px(`lineOff`)。只有部分列放了比一行高的**單一控件**(擁有者那一列純文字、其他列 32 的角色下拉)
  *       時,控件中線就是盒中線、跟同列文字同一條線,(1)(2)(3) 都成立但畫面沒錯開,照警告去宣告反而讓那一列靠上 → 不報。
- *       容差 1px:字面盒放進行盒會差半個像素(scripts/data-table-invariants.mjs `installLineBoxProbe` 註解量到的 CI 字型偏 0.5),
+ *       容差 1px:字面盒放進行盒會差半個像素(scripts/gates/browser/data-table-invariants.mjs `installLineBoxProbe` 註解量到的 CI 字型偏 0.5),
  *       與 I57 比中線的 ≤ 1 同一個容差;長出一行字至少錯開半行,遠大於它。量不到(NaN)不報。
  *   (5) 那一列比此刻置中列裡最矮的一列高(> 0.5px,只扣次像素的捨入;2026-12-11 BL-428):要保證的是「列高因內容而變」,
  *       (1)(3) 只看格子比一行高、比同欄最矮的高 —— 換行欄最多兩行、同一列另一格每一列都三行(列高不變)時兩件都成立卻不該報(同族代理,M37)。

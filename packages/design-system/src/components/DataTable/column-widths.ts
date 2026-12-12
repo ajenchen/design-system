@@ -3,7 +3,7 @@
  *
  * **為什麼獨立成一個模組**:它是唯一決定「每欄多寬」的地方 —— DataTable 的 header 與 body 都只
  * 「讀」它的輸出(對應 AG Grid v33 的 `AgColumn.actualWidth`)。抽出來的直接好處是它可以被
- * **純函式單測**(`scripts/test-distribute-column-widths.mjs`):撞上限後凍結、重分配那條分支
+ * **純函式單測**(`scripts/tests/test-distribute-column-widths.mjs`):撞上限後凍結、重分配那條分支
  * 在 story 裡不會被走到,只靠瀏覽器層的 I11 斷言等於沒有證據(2026-09-03 跨模型對照時發現)。
  */
 

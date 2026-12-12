@@ -12,7 +12,7 @@
  * 這是依 owner 證據推出的代理性質(M37):真正要保證的是「在 owner 那台畫對」;DS 的無頭 Chromium 147 把 clip-path 也畫對,量不到。
  * 圓洞的畫法 = 探針 F 格(owner 實機亮),非圓的洞(多層 mask 合成)owner 沒有實機看過 —— 驗收 = owner 在正式站肉眼看入口鈕不再變暗。
  * 2026-12-03 ~ 12-08 的判準「不得是兩段以上、全部只有直線的 path」(`straightMultiContour`)被讀回推翻(一筆畫也暗),已退場。
- * 呼叫端:`scripts/test-overlay-mask-geometry.mjs`(判定表 + 產生器的輸出)、`scripts/dialog-coexistence-invariant.mjs` AS8(頁面上每一個遮罩元素)—— 同一支函式。
+ * 呼叫端:`scripts/tests/test-overlay-mask-geometry.mjs`(判定表 + 產生器的輸出)、`scripts/gates/browser/dialog-coexistence-invariant.mjs` AS8(頁面上每一個遮罩元素)—— 同一支函式。
  *
  * ── 解析:`maskClipGeometry(shape)` ──
  * 量洞的閘(並存對話框 AS 段、網址註冊表 S8 / S10)要知道「外框多大、洞在哪」。洞的形狀住在命中層的 path(`maskShape` 的 `hitPath`,

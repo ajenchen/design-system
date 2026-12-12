@@ -240,7 +240,7 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
     // 理由:人員卡「一 label 一 row」+ React `key` 唯一性。預設欄位的值正規寫法是 `defaultFieldValues`,
     // 撞名時 DEV warn 指出來(那一筆應該搬去 defaultFieldValues);2026-11-16 起訊息不再稱它「舊寫法 / 遷移期」。
     // 文案:prop → I18nProvider 的 `profile-card` 那一組 → DS 預設中文(同 ProfileCardDefaultActions;lib/i18n/README.md「Fallback chain」)
-    // 鍵逐一寫成字面字串(不經包一層的 pick)—— scripts/i18n-label-catalog.mjs 由 t() 呼叫讀出字表的鍵
+    // 鍵逐一寫成字面字串(不經包一層的 pick)—— scripts/gates/static/i18n-label-catalog.mjs 由 t() 呼叫讀出字表的鍵
     const { t } = useI18n()
     const labels: ProfileCardLabels = {
       statusMessage: labelsOverride?.statusMessage ?? t('profile-card', 'statusMessage', DEFAULT_LABELS.statusMessage),

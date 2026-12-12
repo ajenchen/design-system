@@ -3,7 +3,7 @@ name: canonical-reviewer
 description: "Review governance changes in an isolated read-only context with explicit author identity, complete canonical evidence, and mutation detection."
 ---
 
-<!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/canonical-reviewer/SKILL.md + packages/governance/canonical/providers.json; do not edit this provider view. -->
+<!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/canonical-reviewer/SKILL.md + packages/governance/canonical/providers.json; do not edit this provider view. -->
 
 # canonical-reviewer — Codex adapter
 

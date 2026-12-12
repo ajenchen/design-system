@@ -12,7 +12,7 @@
  * 代價:該 story 在 docs 頁的 Controls 不會即時更新(官方文件明列),對 defaultOpen 快照類 story 無關緊要。
  *
  * 用法:`parameters: { docs: { story: openOverlayDocsStory('560px') } }`
- * 閘:`scripts/dialog-coexistence-invariant.mjs`「docs 隔離」段(靜態掃 stories + 瀏覽器量 docs 頁 `[role=dialog]` 可見數)。
+ * 閘:`scripts/gates/browser/dialog-coexistence-invariant.mjs`「docs 隔離」段(靜態掃 stories + 瀏覽器量 docs 頁 `[role=dialog]` 可見數)。
  * 規則:`ds-canonical/rules/story-rules.md`「預設開啟的模態浮層 story」。
  */
 export function openOverlayDocsStory(height = '560px') {

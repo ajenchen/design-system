@@ -28,7 +28,7 @@ import { toast, type ToastVariant } from '@/design-system/components/Toast/toast
 /**
  * 一次性動作做完的回饋:Toast 寫「做了什麼」。`variant` 預設 success;複製到剪貼簿(複製連結 / 分享連結)傳 `'neutral'` ——
  * toast.spec.md 變體表 neutral 那一列的例子就是「已複製到剪貼簿」,toast.stories.tsx 檔頭「複製類一律 neutral」。
- * 閘:scripts/audit-content-quality.mjs「複製類 Toast 用了 success」(test:content-quality)。
+ * 閘:scripts/gates/static/audit-content-quality.mjs「複製類 Toast 用了 success」(test:content-quality)。
  */
 export const done = (title: string, variant: ToastVariant = 'success') => () => { toast({ variant, title }) }
 

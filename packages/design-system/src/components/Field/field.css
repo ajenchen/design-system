@@ -3,7 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════
 
    規則與理由住 field.spec.md「閱讀情境」(唯一住所;本檔不重述幾何與出處)。由對外彙總檔 styles/tokens.css 匯入
-   (scripts/gen-figma-make-artifacts.mjs 掃描產生;token-creation-invariant C6 擋漏匯入),產品不必多寫任何一行。
+   (scripts/gates/static/gen-figma-make-artifacts.mjs 掃描產生;token-creation-invariant C6 擋漏匯入),產品不必多寫任何一行。
 
    誰掛記號(React 只負責掛記號,判斷只住這裡):
      data-field-scope   範圍 = 最外層 FieldGroup 的根;不在組裡的 Field,範圍就是它自己的根(field.tsx)
@@ -11,7 +11,7 @@
      data-field-mode="view" + data-field-orientation  Field 層純顯示:Field 的根本來就掛這兩個(field.tsx);控件外框也掛
                         data-field-mode,多認 data-field-orientation 才只認 Field 層(同 lib/pointer-focus-guard.ts 的區分)
 
-   判斷:範圍裡有就地編輯 → 閱讀情境(下面兩條規則的開頭是同一句判斷,scripts/reading-context-invariant.mjs S3 鎖兩條一字不差)。
+   判斷:範圍裡有就地編輯 → 閱讀情境(下面兩條規則的開頭是同一句判斷,scripts/gates/browser/reading-context-invariant.mjs S3 鎖兩條一字不差)。
    範圍裡有 Field 層純顯示 → 也是閱讀情境,但**只動標籤色**:純顯示的值本來就在控件欄左緣(field-controls.spec.md「軸一 view mode」),
    內縮那條不認它。純顯示有兩種寫法:在組裡 = 範圍 :has() 到它;不在組裡 = 它自己就是範圍(:has() 不含自己,所以另寫一句)。
    三句判斷都寫在標籤那一條,S3 一併鎖(標籤那條三句都在、內縮那條只有就地編輯那一句、別的檔不寫)。

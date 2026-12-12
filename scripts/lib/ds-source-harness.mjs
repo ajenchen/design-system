@@ -259,7 +259,7 @@ export function dsSourceTexts(root) {
  * 候選 class = 樹裡所有 .ts / .tsx 以空白與引號切開的字詞(tailwindcss 只為認得的 class 產出規則,其餘略過)+ `extraSources`(harness 原始碼);
  * 另把原始碼裡每個 `var(--x` 的 `--x` 也當候選(`dsCssCandidates`)—— compile().build() 把 `--` 開頭的候選標成使用中的主題變數,
  * 真實建置(Storybook / 產品的 @source 掃描)也會從 var(--x) 抽出 --x。修前只在 TS 字串裡用 var(--radius-full) 的主題變數不會被產出,
- * 量測頁上沒照片的頭像變方形(BL-394;閘 scripts/ds-harness-theme-vars-invariant.mjs)。
+ * 量測頁上沒照片的頭像變方形(BL-394;閘 scripts/tools/ds-harness-theme-vars-invariant.mjs)。
  * 量具可信度由各閘的突變證明(會紅的突變 = 那幾條 class 真的有編進來);這裡不做 lightningcss 壓平 —— Chromium 原生支援巢狀,
  * 選擇器的權重與產出順序和 build:lib 相同(`:is()` 取最高權重)。
  */

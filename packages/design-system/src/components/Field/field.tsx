@@ -194,7 +194,7 @@ interface FieldGroupContextValue {
 // 標籤色:閱讀情境(就地編輯或 Field 層純顯示 mode="view")→ fg-secondary,否則 foreground;停用另走 text-fg-disabled(停用優先,M24)
 const LABEL_COLOR_CLASS = 'text-[color:var(--scope-label-color,var(--foreground))]'
 // 水平排:沒有框的值(開關 / 單一勾選框,掛 FIELD_FRAMELESS_VALUE_ATTR = data-field-frameless-value)往右內縮到同一欄框內的字線;
-// 表單範圍 0。字面寫出屬性名(Tailwind 只掃字面 class,不認樣板字串);兩邊同名由 scripts/reading-context-invariant.mjs 靜態段 S2 鎖。
+// 表單範圍 0。字面寫出屬性名(Tailwind 只掃字面 class,不認樣板字串);兩邊同名由 scripts/gates/browser/reading-context-invariant.mjs 靜態段 S2 鎖。
 const FRAMELESS_VALUE_INSET_CLASS = '[&_[data-field-frameless-value]]:ml-[var(--scope-value-inset,0px)]'
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const FieldGroupContext = React.createContext<FieldGroupContextValue>({})

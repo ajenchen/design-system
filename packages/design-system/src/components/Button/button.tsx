@@ -44,7 +44,7 @@ const LINK_TONE = [
  * 獨立文字連結共用同一個焦點框,不另寫一套(兩者只差底線)。
  * `w-fit text-start`:任何容器裡盒都是字的寬、字從盒的左緣起排。放進會撐開子項的容器(`flex flex-col` 沒寫 `items-start`、`grid`)時,
  * 原生 `<button>` 會被撐滿整列、瀏覽器預設 `text-align: center` 讓字置中(2026-12-11 核對實量:480px 容器裡字左緣差 212px);
- * 這兩個 class 讓字仍跟內文對齊、命中區仍是字的盒(兩面對照:scripts/button-variant-invariant.mjs --browser)。
+ * 這兩個 class 讓字仍跟內文對齊、命中區仍是字的盒(兩面對照:scripts/gates/browser/button-variant-invariant.mjs --browser)。
  */
 const TEXT_LINK_CLASSES = [
   'inline w-fit text-start rounded-md focus-visible:focus-ring-inset',

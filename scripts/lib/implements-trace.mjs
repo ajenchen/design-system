@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * 規則出處(`@implements`)—— 判定的唯一實作(純函式 + 讀檔;呼叫端 = scripts/gate-reachability-invariant.mjs,PR CI 必過)。
+ * 規則出處(`@implements`)—— 判定的唯一實作(純函式 + 讀檔;呼叫端 = scripts/gates/static/gate-reachability-invariant.mjs,PR CI 必過)。
  *
  * 規則住 packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md「觸發層級」落地「規則出處」
  * (user 原話逐字在 governance/backlog/items.json BL-311 的 source);本檔只把它翻成機器判得出的幾條,不重寫規則。
- * 錨例 BL-310:scripts/apply-approved-baselines.mjs 引 AGENTS.md「Visual baseline」時漏了「／UI／UX 語意」,實作比規範窄,沒有任何機器抓到。
+ * 錨例 BL-310:scripts/tools/apply-approved-baselines.mjs 引 AGENTS.md「Visual baseline」時漏了「／UI／UX 語意」,實作比規範窄,沒有任何機器抓到。
  *
  * 宣告格式(唯一一種;寫在程式的註解行,.md 寫在 HTML 註解,清單列寫在 `implements` 字串陣列;引號一律用「」):
  *   @implements <canonical 檔>#<段落定位> 「<逐字引文>」 [value:<常數名>] sha:<段落雜湊 12 碼>
@@ -44,6 +44,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from './direct-run.mjs'
+import { scriptPathsByName } from './script-placement.mjs'
 import { uncoveredSentences } from './sentence-segments.mjs'
 
 /** canonical 檔的範圍(任務規格:AGENTS.md、ds-canonical/rules|references|skills、*.spec.md、infra/governance 的 contract 檔)。 */
@@ -90,7 +91,18 @@ export function discoverRuleFiles(root, listFiles = (dir) => { try { return read
 const DECL = /@implements\s+([^\s#「]+)#([^「\n]+?)\s*「(.*)」(?:\s+value:([A-Za-z_$][\w$]*))?(?:\s+sha:([0-9a-f]{12}))?/
 const REVIEWED = /@implements-reviewed\s+(\d{4}-\d{2}-\d{2})\s*[:：]\s*(\S.*)$/
 export const squash = (text) => String(text ?? '').replace(/\s+/g, '')
-export const hashSection = (section) => createHash('sha256').update(squash(section)).digest('hex').slice(0, 12)
+// 規則段落裡提到的腳本路徑先收成檔名形(scripts/<分類子資料夾>/x.mjs → scripts/x.mjs;身分 = 檔名、同名不准重複):
+// 腳本搬子資料夾不是規則改了,不該讓宣告這段的實作全部變舊(BL-315 一次搬 751 支時 306 筆宣告會一起紅)
+const SCRIPT_SUBDIR = /scripts\/(?:(?:gates|tools|generators|data|tests)(?:\/[a-z]+)*\/)(?=[A-Za-z0-9._-]+\.[a-z]+\b)/g
+const SCRIPT_REL = /^scripts\/(?:(?:gates|tools|generators|data|tests)(?:\/[a-z]+)*\/)?[^/]+\.mjs$/
+let scriptPathMap = null
+/** check:gate/<名> 的檔:閘住 scripts/ 哪個子資料夾都行(scripts/lib/script-placement.mjs 的 scriptPathsByName);找不到照舊回第一層路徑 */
+const scriptPathByName = (name) => {
+  if (!scriptPathMap) { try { scriptPathMap = scriptPathsByName(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')) } catch { scriptPathMap = new Map() } }
+  return scriptPathMap.get(name) ?? `scripts/${name}`
+}
+export const scriptPathInvariant = (text) => String(text ?? '').replace(SCRIPT_SUBDIR, 'scripts/')
+export const hashSection = (section) => createHash('sha256').update(squash(scriptPathInvariant(section))).digest('hex').slice(0, 12)
 
 /** 一行是不是註解行(只有註解行裡的宣告算數;程式字串裡的範例、夾具不算)。 */
 const commentLine = (line, kind) => {
@@ -516,17 +528,17 @@ export function declarationHome(id, { planCommands = {}, packageScripts = {}, re
   // lists 包新種類(0.1.0-beta.161):hook / husky / check:gate 都有自己的檔,宣告寫在檔頭;protection / consumer / adapter 沒有單一檔,宣告寫在列上
   if ((m = /^hook:(.+)$/.exec(id))) return { kind: 'file', path: `${HOOKS_DIR}/${m[1]}` }
   if ((m = /^husky:(.+)$/.exec(id))) return { kind: 'file', path: `.husky/${m[1]}` }
-  if ((m = /^check:gate\/(.+)$/.exec(id))) return { kind: 'file', path: `scripts/${m[1]}.mjs` }
+  if ((m = /^check:gate\/(.+)$/.exec(id))) return { kind: 'file', path: scriptPathByName(`${m[1]}.mjs`) }
   if ((m = /^check:knowledge-prune\/(D\d+)$/.exec(id))) {
     const path = KP_FILES.find((file) => new RegExp(`^#### ${m[1]} —`, 'm').test(readText(file) ?? '')) ?? KP_FILES[0]
     return { kind: 'section', path, anchor: `${m[1]} —` }
   }
   if ((m = /^check:deep-audit\/(.+)$/.exec(id))) {
     const argv = planCommands[m[1]] ?? []
-    if (argv[0] === 'node' && /^scripts\/[^/]+\.mjs$/.test(argv[1] ?? '')) return { kind: 'file', path: argv[1] }
+    if (argv[0] === 'node' && SCRIPT_REL.test(argv[1] ?? '')) return { kind: 'file', path: argv[1] }
     if (argv[0] === 'npm' && argv[1] === 'run') {
       const alias = argv.slice(2).find((token) => !token.startsWith('-'))
-      const only = /^node\s+(?:--test\s+)?(scripts\/[^\s/]+\.mjs)(?:\s+--\S+)*$/.exec(String(packageScripts[alias] ?? '').trim())?.[1]
+      const only = /^node\s+(?:--test\s+)?(scripts\/(?:(?:gates|tools|generators|data|tests)(?:\/[a-z]+)*\/)?[^\s/]+\.mjs)(?:\s+--\S+)*$/.exec(String(packageScripts[alias] ?? '').trim())?.[1]
       if (only) return { kind: 'file', path: only }
     }
     return { kind: 'row' }
@@ -593,13 +605,13 @@ if (isDirectRun(import.meta.url)) {
   }
   // --due:兩份規則出處欠債名單的到期日,真實時鐘(排程 packaging-canary.yml 跑;只用 node 內建,不需 npm ci)。--now=YYYY-MM-DD 釘住今天
   if (process.argv.includes('--due')) {
-    const base = JSON.parse(readFileSync(join(ROOT, 'scripts', 'gate-reachability-baseline.json'), 'utf8'))
+    const base = JSON.parse(readFileSync(join(ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8'))
     const today = arg('now') ?? new Date().toISOString().slice(0, 10)
     const ids = debtIdsOf(base)
     const { missing, expired } = judgeDue({ ids, due: base.implementsDue, today })
     console.log(`規則出處欠債到期(${today}):名單 ${ids.length} 筆;過期 ${expired.length} 筆;沒寫到期日 ${missing.length} 筆`)
     for (const { id, expires } of expired) console.log(`  ✗ ${id}:到期日 ${expires} 已過 —— 補 @implements 宣告,或照 rule-placement.md「觸發層級」T6 退場 / 併入既有一列`)
-    for (const id of missing) console.log(`  ✗ ${id}:沒有到期日與清不掉的理由(scripts/gate-reachability-baseline.json implementsDue)`)
+    for (const id of missing) console.log(`  ✗ ${id}:沒有到期日與清不掉的理由(scripts/data/gate-reachability-baseline.json implementsDue)`)
     process.exit(expired.length + missing.length ? 1 : 0)
   }
   const who = arg('who')

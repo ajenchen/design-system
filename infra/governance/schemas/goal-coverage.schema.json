@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qijenchen.dev/schemas/goal-coverage-v2.json",
   "title": "Goal coverage gaps (user's goal broken down top-down; gaps only shrink)",
-  "description": "governance/backlog/goal-coverage.json 的欄位規格。規則與驗法:governance/backlog/README.md「目標缺口表」與 scripts/backlog.mjs goalCoverageProblems(組成、原話覆蓋、新待辦 goalLink:BL-421);缺口數只准縮(scripts/lib/defense-health.mjs FROZEN_LIST_FILES)。",
+  "description": "governance/backlog/goal-coverage.json 的欄位規格。規則與驗法:governance/backlog/README.md「目標缺口表」與 scripts/generators/backlog.mjs goalCoverageProblems(組成、原話覆蓋、新待辦 goalLink:BL-421);缺口數只准縮(scripts/lib/defense-health.mjs FROZEN_LIST_FILES)。",
   "type": "object",
   "additionalProperties": false,
   "required": ["$schema", "schemaVersion", "_authority", "goal", "reviewerModel", "blocks", "gaps", "review"],
@@ -18,7 +18,7 @@
       "properties": {
         "backlog": { "$ref": "#/$defs/backlogId" },
         "source": { "type": "integer", "minimum": 0 },
-        "frame": { "type": "string", "minLength": 2, "description": "整句的主幹(例「確保做完會是一個」):八塊都掛在它下面,不是另外要量的一樣;只准是目標原話開頭到第一段塊引文之前那一段(去掉尾端標點與連接詞;scripts/backlog.mjs goalFrameProblem 驗),符合才在原話覆蓋時算已接" }
+        "frame": { "type": "string", "minLength": 2, "description": "整句的主幹(例「確保做完會是一個」):八塊都掛在它下面,不是另外要量的一樣;只准是目標原話開頭到第一段塊引文之前那一段(去掉尾端標點與連接詞;scripts/generators/backlog.mjs goalFrameProblem 驗),符合才在原話覆蓋時算已接" }
       }
     },
     "reviewerModel": { "description": "每版覆蓋核對由哪個模型跑(換模型只改這一欄);合回點紀錄 goal-review 那一包讀出的模型要等於它。", "type": "string", "pattern": "^[a-z][a-z0-9.-]+$" },

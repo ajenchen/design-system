@@ -249,10 +249,10 @@ expect_pass_silent "19. 對照組:中途全中文 → 放行"
 MT3="$TMP_DIR/mid3.jsonl"
 mid_transcript "$MT3" user "跑一下檢查" text "跑檢查:
 \`\`\`
-node scripts/token-creation-invariant.mjs --selftest
+node scripts/gates/static/token-creation-invariant.mjs --selftest
 ok all checks pass for the registry and the retired list
 \`\`\`
-看 \`scripts/token-creation-invariant.mjs\` 與 packages/design-system/src/tokens/token-registry.json 的結果。" tool "ok" text "$FINAL_ZH"
+看 \`scripts/gates/static/token-creation-invariant.mjs\` 與 packages/design-system/src/tokens/token-registry.json 的結果。" tool "ok" text "$FINAL_ZH"
 run_hook_mid "$MT3" "$FINAL_ZH"
 expect_pass_silent "20. 對照組:英文只在程式碼區塊、反引號與路徑裡 → 放行"
 

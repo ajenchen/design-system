@@ -107,7 +107,7 @@ Chip 使用單一高度，不暴露 size prop。既有使用場景（filter bar�
 
 ## 長標籤(2026-12-01,BL-146)
 
-標籤**單行**,chip 最寬 = 所在容器(`max-w-full`);放不下時標籤截斷(尾端省略號),**截斷了才**用 Tooltip 補全完整標籤(`../Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容。但只有當文字實際被截斷時才顯示」)。觸發點 = 整顆 chip(滑過與鍵盤聚焦都出)、量測點 = 標籤 —— 同 Tag(觸發 ≠ 量測元素,直接消費 `useTruncated`,`../../patterns/element-anatomy/truncated-text.tsx` 檔頭)。沒截斷時畫面與行為不變。最寬取「所在容器」不另訂數字【AI 推導 2026-12-01:沒有既有的 chip 最寬值;容器寬是「不撐破」這件事本身,不發明新尺寸】。由來:AgentMessage 附件的長檔名撐破使用者泡泡(下游 workspace 回報)。閘 `scripts/agent-message-overflow-invariant.mjs`。**恆包的 Tooltip 不得改到選中樣式**:filter chip 選中那顆仍是 `data-state="on"`、框與字 = primary(user 2026-07-06 定的選中配色)—— Tooltip 觸發點經 Slot 合併進來的 `data-state` 由 `../../lib/toggle-under-tooltip.tsx` 丟掉(Radix Toggle 把 props 展開在自己的記號之後,不丟會被蓋成 `closed`,選中與未選同色;同閘 E 格)。
+標籤**單行**,chip 最寬 = 所在容器(`max-w-full`);放不下時標籤截斷(尾端省略號),**截斷了才**用 Tooltip 補全完整標籤(`../Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容。但只有當文字實際被截斷時才顯示」)。觸發點 = 整顆 chip(滑過與鍵盤聚焦都出)、量測點 = 標籤 —— 同 Tag(觸發 ≠ 量測元素,直接消費 `useTruncated`,`../../patterns/element-anatomy/truncated-text.tsx` 檔頭)。沒截斷時畫面與行為不變。最寬取「所在容器」不另訂數字【AI 推導 2026-12-01:沒有既有的 chip 最寬值;容器寬是「不撐破」這件事本身,不發明新尺寸】。由來:AgentMessage 附件的長檔名撐破使用者泡泡(下游 workspace 回報)。閘 `scripts/gates/browser/agent-message-overflow-invariant.mjs`。**恆包的 Tooltip 不得改到選中樣式**:filter chip 選中那顆仍是 `data-state="on"`、框與字 = primary(user 2026-07-06 定的選中配色)—— Tooltip 觸發點經 Slot 合併進來的 `data-state` 由 `../../lib/toggle-under-tooltip.tsx` 丟掉(Radix Toggle 把 props 展開在自己的記號之後,不丟會被蓋成 `closed`,選中與未選同色;同閘 E 格)。
 
 ---
 
@@ -278,7 +278,7 @@ ColorMatrix:展示 default / hover / selected / disabled 四狀態的 bg / borde
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `agent-panel.spec.md`
 - `badge.spec.md`

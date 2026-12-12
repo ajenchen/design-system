@@ -1,4 +1,4 @@
-// 「選到就露出來」(scripts/overflow-reveal-selected-invariant.mjs)夾具那一段的頁面 —— 閘自己掛載的頁面,不是 story。
+// 「選到就露出來」(scripts/gates/browser/overflow-reveal-selected-invariant.mjs)夾具那一段的頁面 —— 閘自己掛載的頁面,不是 story。
 // 由 scripts/lib/storybook-css-fixture.mjs 用 esbuild 打包、配同一份 storybook 建置的 CSS 在本機靜態頁開。
 //
 // 為什麼不是 story(A7 ②,2026-11-14;design-horizontal-scroll.md 第三節):

@@ -11,7 +11,7 @@
 
 ## 每一包
 
-1. **實作**:一位實作者照該包規格(= `node scripts/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)與 repo 規則實作,依 `rules/self-verify.md` 自驗後 commit;檢查照「本機檢查」,回報附每支的 commit、指令、結束碼。規則落地若改變 user 已定過的畫面(決策紀錄 / 規格出處有 user 原話),停下回報,不得自行接受;user 沒要求的不動。
+1. **實作**:一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)與 repo 規則實作,依 `rules/self-verify.md` 自驗後 commit;檢查照「本機檢查」,回報附每支的 commit、指令、結束碼。規則落地若改變 user 已定過的畫面(決策紀錄 / 規格出處有 user 原話),停下回報,不得自行接受;user 沒要求的不動。
 2. **審查(規格核對)**:一位沒參與實作的審查者只做兩件事 ——
    - 規格逐項判「做到 / 漏做 / 做錯 / 做多」,每項附 檔:行;基準同第 1 點,user 類的報告第一張表 = 逐句覆蓋表逐列判定,協調者寫回 `review`(`governance/backlog/README.md` 第 11 條);
    - 跑改到的檔在 CI 對應的檢查,附指令與結果;實作者同一個 commit 有紀錄的引用、不重跑,只跑缺紀錄、commit 不符、與自己判「做錯」有關的。
@@ -21,7 +21,7 @@
 4. **有必修**:修一次 → 再驗一次(只看修正、只跑修正改到的檢查)。之後只有價值閘才再修:user 看得到的錯、CI 紅、user 要求。
 5. **規格內列的項目一律要做**。第 3 點的必修限制只管審查新冒出的發現,不是刪減規格的理由。
 6. **非必修發現**寫進追蹤,並標明價值閘判定(修或不修、依據哪一條)。這是價值閘的判定結果,不是把該做的事往後推;必修不得延後。
-7. 不另建流程工具(`scripts/ci-steps-for-changes.mjs`、`scripts/merge-point.mjs` 除外)、不另加審查輪數。
+7. 不另建流程工具(`scripts/gates/static/ci-steps-for-changes.mjs`、`scripts/gates/static/merge-point.mjs` 除外)、不另加審查輪數。
 8. 改到範例(`*.stories.tsx`)時,第 1 點實作與第 2 點規格核對都照 `rules/story-rules.md`「範例最高準則」與「Technical probe visibility」核對:只服務自動量測的 story 標 `test-only`,不做成給讀者看的範例。
 
 ## 本機檢查
@@ -40,9 +40,9 @@
 
 發版說明的登記照 `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」。
 
-各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿;交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/merge-point.mjs`(形狀與用法見檔頭)。
+各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿;交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。
 
-每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果(怎麼記、住哪、誰讀、何時停:`scripts/agent-token-readback.mjs` 檔頭)。這是「迭代」要附的證據來源。
+每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果(怎麼記、住哪、誰讀、何時停:`scripts/tools/agent-token-readback.mjs` 檔頭)。這是「迭代」要附的證據來源。
 
 每版推最後一輪前做一次目標覆蓋核對:由沒參與這一版規劃的模型(現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`),從同檔的目標原話往下重拆,固定回答三題 ——(A)這一版有沒有機制接手了原本由 AI 或人寫的產出,那份產出的規則逐句點過了沒;(B)哪幾支檢查還在判回覆用字、誤擋多少;(C)哪幾道檢查連續沒抓到真問題或誤擋過半、治理佔了多少。另逐塊比組成欄(`components`)與規劃原句,找掉了與沒手段的組成,最大的排第一。結果寫回同檔的 `review` 與 `gaps`。沒有這一版的紀錄 → `release:auto` 合併前停(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)。這是每版一次的核對,不是第 7 點說的每包審查輪數。
 
@@ -62,7 +62,7 @@ v4:本機照 CI 跑一輪機器 294 分,CI 同一套 20 分 58 秒;9 條紅只�
 
 - 流程只在本檔改。改動必附量測證據(同任務對照,或實測花費 / 品質),證據原文放 `governance/planning/` 新檔並登記在 `governance/planning/registry.json`。
 - 每次改動在「版本紀錄」加一列(版本 / 日期 / 改了什麼 / 證據檔路徑),同時改檔頭版本;檔頭版本必須等於最後一列。
-- 由 `scripts/work-process-ssot-invariant.mjs` 守(CI 必過):本檔每次載入、啟動面都指向、別處不重述、已退場說法不回流、引用路徑存在、「依據」段的數字在證據檔逐字出現。
+- 由 `scripts/gates/static/work-process-ssot-invariant.mjs` 守(CI 必過):本檔每次載入、啟動面都指向、別處不重述、已退場說法不回流、引用路徑存在、「依據」段的數字在證據檔逐字出現。
 
 ## 版本紀錄
 

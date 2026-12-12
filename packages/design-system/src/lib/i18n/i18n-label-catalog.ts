@@ -1,4 +1,4 @@
-// 自動產生 —— `node scripts/i18n-label-catalog.mjs --write`;不要手改(CI 跑 `--check` 比對原始碼)。
+// 自動產生 —— `node scripts/gates/static/i18n-label-catalog.mjs --write`;不要手改(CI 跑 `--check` 比對原始碼)。
 // 鍵與型別由原始碼裡的 t() / resolveI18nLabels / useI18nLabels 呼叫機械讀出(scripts/lib/i18n-catalog.mjs;lib/i18n/README.md「全部可換的鍵」)。
 
 /**

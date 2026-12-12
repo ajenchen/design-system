@@ -1,5 +1,5 @@
 {
-  "$comment": "third-party-notices 外掛用的授權全文。upstream:套件自己沒附授權檔時,上游同版 git tag 的授權檔逐字全文(套件名 + 版本都要對上才用);spdx:找不到同版上游授權檔時,依 package.json 授權欄附的 SPDX 標準全文,以及字型(OFL-1.1)的授權全文。每個檔都從 source 網址逐位元比對過(retrieved 那天)。DS 的 CI 閘(scripts/storybook-third-party-notices-invariant.mjs)讀同一份。規則見設計系統 repo 的 packages/design-system/ds-canonical/references/third-party-licenses.md。",
+  "$comment": "third-party-notices 外掛用的授權全文。upstream:套件自己沒附授權檔時,上游同版 git tag 的授權檔逐字全文(套件名 + 版本都要對上才用);spdx:找不到同版上游授權檔時,依 package.json 授權欄附的 SPDX 標準全文,以及字型(OFL-1.1)的授權全文。每個檔都從 source 網址逐位元比對過(retrieved 那天)。DS 的 CI 閘(scripts/gates/browser/storybook-third-party-notices-invariant.mjs)讀同一份。規則見設計系統 repo 的 packages/design-system/ds-canonical/references/third-party-licenses.md。",
   "upstream": [
     {
       "packages": ["storybook", "@storybook/addon-a11y", "@storybook/addon-docs", "@storybook/addon-links", "@storybook/builder-vite", "@storybook/react", "@storybook/react-dom-shim"],

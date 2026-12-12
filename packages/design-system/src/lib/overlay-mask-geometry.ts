@@ -6,7 +6,7 @@
  * 無頭像素閘在結構上量不到這一類,修法只能照 owner 實機讀回定。兩次讀回(逐格結果記在待辦總帳 `governance/backlog/items.json` BL-215 的 evidence):
  *   1. 2026-12-03 下游測試頁七格:宿主那段「外框 + 共用三邊的矩形洞、兩段都只有直線」的 path 畫錯 → 宿主那段改成**盒子幾何**(`yieldStrips`,
  *      舞台盒子以外最多四條矩形),挖洞改一筆畫的 path(當時 owner 看 ⑤ ⑥ 格是亮的)。
- *   2. 2026-12-09 DS 探針九格(AppShell 展示 test-only「遮罩挖洞畫法對照探針」,定修法後已拿掉;A–E 原文留在 scripts/test-overlay-mask-geometry.mjs 判定表;格子照 Tasks 詳情讀回的原尺寸、並存定位框 `z-40` + `translateZ(0)`),
+ *   2. 2026-12-09 DS 探針九格(AppShell 展示 test-only「遮罩挖洞畫法對照探針」,定修法後已拿掉;A–E 原文留在 scripts/tests/test-overlay-mask-geometry.mjs 判定表;格子照 Tasks 詳情讀回的原尺寸、並存定位框 `z-40` + `translateZ(0)`),
  *      user 原話逐字「a,b,c,d,e,x都是暗的」:A 一筆畫(160 起的輸出)、B 去掉零長度線段、C 159 兩段、D 兩段無零長度線段、E polygon 一筆畫 ——
  *      **每一種 clip-path 挖洞都畫錯**;F(`mask-image` 放射漸層挖洞)、G(入口鈕疊在遮罩上)與對照組 Y 亮,X(沒有洞)暗 = 儀器有效。
  *   所以挖洞**不再用 clip-path**,改用 F 的做法 —— `mask-image`(`maskShape`):
@@ -18,8 +18,8 @@
  *   命中由遮罩裡一張不畫任何像素的 `<svg>` 接(`hitPath`:外框與所有洞連成一筆畫的 evenodd path,= 2026-12-03 起 clip-path 的形狀)——
  *   點在洞外落在遮罩上(AI agent 浮層遮罩接住指標、點了關面板),點在洞裡穿過遮罩到常駐節點,與改之前一樣。
  *   宿主那段讓出照舊用盒子幾何(讀回 1 的修法,與挖洞無關)。
- * 守門:`scripts/lib/clip-path-shape.mjs` `maskUsesClipPath`(遮罩不得用 clip-path 挖洞)由 `scripts/test-overlay-mask-geometry.mjs`(本檔輸出 × 判定表、
- * 畫法對真實形狀逐點)與 `scripts/dialog-coexistence-invariant.mjs` AS8(頁面上每一個遮罩元素的 computed clip-path 與 mask-image)共用。
+ * 守門:`scripts/lib/clip-path-shape.mjs` `maskUsesClipPath`(遮罩不得用 clip-path 挖洞)由 `scripts/tests/test-overlay-mask-geometry.mjs`(本檔輸出 × 判定表、
+ * 畫法對真實形狀逐點)與 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS8(頁面上每一個遮罩元素的 computed clip-path 與 mask-image)共用。
  * 這是依 owner 證據推出的代理性質(M37):真正要保證的是「在 owner 那台畫對」。圓洞的畫法 = F 格,owner 實機看過是亮的;
  * 非圓的洞(入口鈕貼邊的半膠囊、模擬瀏覽器工具列的上圓角)用的多層 mask 合成 owner 沒有實機看過 —— 驗收 = owner 在正式站肉眼看入口鈕不再變暗(BL-215)。
  * 已知限制:標準 `mask-image` / `mask-composite` 要 Chrome 120 / Safari 15.4 / Firefox 53 以上;更舊的瀏覽器遮罩整張蓋上(洞不見,命中區照舊對)。DS 沒有宣告支援的瀏覽器範圍。
@@ -139,7 +139,7 @@ function holePaint(holes: readonly MaskHole[]): MaskPaint {
     const mt = Math.max(tl, tr), mb = Math.max(bl, br), ml = Math.max(tl, bl), mr = Math.max(tr, br)
     // 互相重疊的矩形(不相接,接縫才不會在非整數 DPR 漏亮線):中央十字兩條 + 四條貼邊帶(各自避開兩端的圓角)。
     // 十字在面積上被貼邊帶與圓角蓋滿,留著是為了蓋住貼邊帶互相相接的那條線(膠囊:上下兩條剛好在中線相接)
-    // —— 拿掉它逐點仍對、接縫會漏(`scripts/test-overlay-mask-geometry.mjs` 接縫檢查)
+    // —— 拿掉它逐點仍對、接縫會漏(`scripts/tests/test-overlay-mask-geometry.mjs` 接縫檢查)
     rect(h.x1 + ml, h.y1, h.x2 - mr, h.y2)
     rect(h.x1, h.y1 + mt, h.x2, h.y2 - mb)
     rect(h.x1 + tl, h.y1, h.x2 - tr, h.y2 - mb)

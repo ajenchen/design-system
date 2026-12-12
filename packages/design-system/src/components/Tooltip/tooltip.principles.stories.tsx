@@ -61,7 +61,7 @@ export const UsageGuidance: Story = {
           {/* 觸發鈕照 button.spec.md「danger prop」:後面還有一層確認 → secondary + danger;按了開確認框,警告寫在框裡(本則要教的正確位置) */}
           <Dialog>
             {/* TooltipTrigger 放最內側:放外側時它的 data-state(closed / delayed-open)蓋掉 DialogTrigger 的 open / closed
-                (lib/toggle-under-tooltip.tsx 檔頭「把 TooltipTrigger 放最內側」;scripts/context-menu-invariant.mjs Z2) */}
+                (lib/toggle-under-tooltip.tsx 檔頭「把 TooltipTrigger 放最內側」;scripts/gates/browser/context-menu-invariant.mjs Z2) */}
             <Tooltip>
               <DialogTrigger asChild>
                 <TooltipTrigger asChild>

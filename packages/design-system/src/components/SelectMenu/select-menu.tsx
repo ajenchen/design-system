@@ -663,7 +663,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
                   // 這列不是「一個選項」而是「不設限」,所以任何「算有幾個選項 / 是不是全選了」的東西
                   // 都必須把它排除掉。給它一個**結構性**記號,不要去比對 `unrestrictedValue` ——
                   // 那是消費端可以改的字串(prop),拿字串當判準等於把判準交給呼叫端。
-                  // 消費者:scripts/select-all-footer-invariant.mjs 的分母。
+                  // 消費者:scripts/gates/browser/select-all-footer-invariant.mjs 的分母。
                   data-unrestricted=""
                 >
                   {unrestrictedLabel}
@@ -736,7 +736,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
           {/* 底部(2026-09-17 user 拍板 A 案 SurfaceFooter + 兩態全選鈕;2026-12-03 BL-213 加 `showSelectAll` / `footer`):
               全選只在多選、本機過濾、有可選項、沒在搜尋時出現(遠端 = 部分清單,「全部」不成立);`footer` = 產品的附加動作,排在全選之後、同一排靠左
               (提交類不進來,見 footer prop)。為什麼是按鈕列、內距寫成列的 `--item-px`(本元件沒有 header,內容左邊界是列):
-              `patterns/overlay-surface/overlay-surface.spec.md`「底部區域」「要對齊誰」,機械閘 `scripts/overlay-footer-gutter-invariant.mjs`。
+              `patterns/overlay-surface/overlay-surface.spec.md`「底部區域」「要對齊誰」,機械閘 `scripts/gates/browser/overlay-footer-gutter-invariant.mjs`。
               全選鈕是普通命令按鈕、標籤會變、不加 `aria-pressed`:`select-menu.spec.md`「A11y」ARIA 段(W3C 按鈕規範原文在那裡)。 */}
           {((showSelectAll && multiple && !isRemote && selectableOptions.length > 0 && !search) || footer != null) && (
             <SurfaceFooter className="justify-start px-[var(--item-px,var(--field-px))]">

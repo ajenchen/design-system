@@ -14,7 +14,7 @@
 //   - 每個取樣點都要證明「那個像素是那一格自己的底」:指標點到的元素是那一格,或是它底下沒有自己底色的子孫
 //   - 非區間格的滑過色必須等於**沒有區間的列**的滑過色 —— 修法把滑過層從列搬到格子上,不准順手改掉一般格的樣子
 //
-// 使用者:scripts/data-table-invariants.mjs 的 I31(CI 必跑)。對照組:判定表在 scripts/test-data-table-range-hover.mjs。
+// 使用者:scripts/gates/browser/data-table-invariants.mjs 的 I31(CI 必跑)。對照組:判定表在 scripts/tests/lib/test-data-table-range-hover.mjs。
 
 import { PNG } from 'pngjs'
 import { openStory } from './launch-browser.mjs'
@@ -157,7 +157,7 @@ export async function measureRangeHoverPin(page, { origin, theme, notFound = nul
 export const formatPixel = hex
 
 /**
- * I31 的判定表(唯一住所;scripts/data-table-invariants.mjs 每次跑 I31 前先跑一遍,scripts/test-data-table-range-hover.mjs 單獨跑)。
+ * I31 的判定表(唯一住所;scripts/gates/browser/data-table-invariants.mjs 每次跑 I31 前先跑一遍,scripts/tests/lib/test-data-table-range-hover.mjs 單獨跑)。
  * 像素**全部來自 2026-09-25 的實測**(同一份 storybook-static,就地編輯 + 試算表浮層):
  *   A 現況(釘住規則尚未進建置):淺 pass、深 fail(#1C304A → #243851,與 R11 一致)
  *   B 注入 data-table.css 的釘住規則:兩主題 pass

@@ -43,7 +43,7 @@ const TooltipProvider = ({ delayDuration = MOTION_DELAY_PLAIN_MS, skipDelayDurat
 // 之後使用者自己捲動)一律照 Radix。同一種「自己造成的捲動不算」的例外,React Aria 也有:useCloseOnScroll 對 input / textarea
 // 的捲動不關(游標位置會讓它自己捲;「Ignore scroll events on any input or textarea as the cursor position can cause it to scroll」,
 // https://github.com/adobe/react-spectrum/blob/6dec77beccf0545a04318e6a01b8eb9cbe2dccc6/packages/react-aria/src/overlays/useCloseOnScroll.ts )。
-// 機械閘:scripts/sidebar-standalone-collapse-invariant.mjs R3k(主標頭佈局 820×700 真按 Tab 到細列列鈕)。
+// 機械閘:scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs R3k(主標頭佈局 820×700 真按 Tab 到細列列鈕)。
 const FOCUS_SCROLL_IDLE_MS = 150
 const FOCUS_SCROLL_MAX_MS = 1000
 
@@ -403,7 +403,7 @@ const TooltipContent = React.forwardRef<
       {...regionDensity}
       className={cn(
         // **刻意不設 `pointer-events: none`**(2026-09-04 撤回同日的錯誤改動;同日這檔翻了三次「加 → 改 → 撤」,
-        // 所以由機械閘守著:`scripts/agent-fab-hit-area-invariant.mjs` H6 量開著的 tooltip 本體與 Radix popper
+        // 所以由機械閘守著:`scripts/gates/browser/agent-fab-hit-area-invariant.mjs` H6 量開著的 tooltip 本體與 Radix popper
         // 外殼的 computed pointer-events ≠ none、H7 真指標從觸發點移進內容後仍開著):
         // 讓 tooltip 穿透會直接命中 WCAG **F95**「Failure of SC 1.4.13 due to content shown on hover
         // not being hoverable」—— 使用者(尤其用螢幕放大鏡的)無法把指標移上去閱讀。

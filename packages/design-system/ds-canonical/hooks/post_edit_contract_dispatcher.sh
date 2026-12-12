@@ -11,7 +11,7 @@
 #   各條的執法等級、判法、豁免寫法與全樹掃描結果只寫在各 helper 檔頭第 2 行起,這裡不重抄。
 # 為什麼不併進 post_edit_dispatcher.sh:那支的 helper 由 WP-15a 管(它自己的審計、它自己的新增行判法擁有者 lib/_added_lines.sh);
 #   兩組規則的範圍與規格不同,分開註冊,一支 helper 出錯只讓自己那組 fail closed。
-# fork 分類:DROP(四支原本都是 DROP;規則全是 DS 作者端的元件內部契約,scripts/fork-hook-classification.json)。
+# fork 分類:DROP(四支原本都是 DROP;規則全是 DS 作者端的元件內部契約,scripts/data/fork-hook-classification.json)。
 #
 # 輸出契約(registrations.json outputMode = governance-context-or-block;fail-closed 寫法照 chrome_header_dispatcher.sh):
 #   - 每支 helper:exit 0 不出聲 / exit 0 + stdout 恰好一個 PostToolUse governanceContext(既有違規清單)/

@@ -1,5 +1,5 @@
 // @internal — Calendar 的參數型別、事件型別、讀屏字串與其預設(BL-018 由 calendar.tsx 拆出,內容逐字搬移);不從 index 匯出
-// (scripts/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。
+// (scripts/gates/static/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。
 // 公開的型別(CalendarEvent / CalendarLabels / CalendarProps)由 calendar.tsx 轉出口,root barrel 照舊只從 calendar.tsx 拿。
 import * as React from 'react'
 import type { CategoricalColor } from '@/design-system/tokens/categorical-color'

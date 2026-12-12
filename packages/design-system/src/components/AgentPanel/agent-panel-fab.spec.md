@@ -31,7 +31,7 @@
   要在同一頁擺兩個代理入口,請各自給不同的 relative 舞台(2026-09-03 稽核補上的不變式)。
   **Toast 不為入口鈕讓位**:入口鈕在家時 Toast 仍落在套件預設角落,可能蓋住入口鈕 —— 刻意如此,不是 bug
   (user 2026-10-13 決定;規則、原話與理由只住 `../Toast/toast.spec.md`「落點」)。入口鈕不向 Toast 登記或提供任何幾何。
-  **層級**:入口鈕的提示(「問我或推走我」/「開啟智慧代理」,DS Tooltip)與 Toast 重疊時提示在上 —— 全 DS 層級表 `../../tokens/elevation/elevation.spec.md`「疊放順序」(Tooltip `z-[70]` > Toast `z-[60]`;入口鈕本身在常駐框架列 `z-20`,在所有浮層之下)。閘:`scripts/layer-order-invariant.mjs` 情境 A。
+  **層級**:入口鈕的提示(「問我或推走我」/「開啟智慧代理」,DS Tooltip)與 Toast 重疊時提示在上 —— 全 DS 層級表 `../../tokens/elevation/elevation.spec.md`「疊放順序」(Tooltip `z-[70]` > Toast `z-[60]`;入口鈕本身在常駐框架列 `z-20`,在所有浮層之下)。閘:`scripts/gates/browser/layer-order-invariant.mjs` 情境 A。
 - **遮擋與貼邊**(`AgentFabDock`;演進:2026-09-02 拖到邊 → hover 小鈕 → 拖曳自由座標 → 2026-09-03 user 拍板
   「只有家與貼邊兩種位置」→ 帶的幾何(寬 36、下半部)→ 帶的樣式(drop-target 底 + 三邊虛線框)。**用語統一**:
   位置叫「家 / 貼邊」、區域叫「帶」、動作文案叫「縮小按鈕 / 放大按鈕」,不再用「收到邊 / 收合 / 小鈕 / 藍框」):40 外徑 + loose 內距 = 佔右下 56×56(md)/ 64×64(lg),
@@ -69,12 +69,12 @@
     - **2026-09-04 對抗式稽核登記的兩條**:(a) **已修(2026-09-29,待辦總帳 N30)**:`AgentPanelDock` 開面板時整顆 `AgentFabDock` 被卸載,
       關回來是全新掛載 → 首格 `size` 為 0。現在靜止位置全由 CSS 對舞台錨定:
       貼邊 `top: clamp(50% − 14px, y, max(…, 100% − 2·loose − 68px))`、家 `top: calc(100% − loose − 40px)` + `right: var(--layout-space-loose)`,
-      任何一格都不依賴量測;閘 `scripts/agent-panel-reopen-state.mjs` N30 段(殼重掛時 style 每一個被覆寫的舊值套到探針上量像素、
-      rAF 逐格、回家過渡中途取樣)+ `scripts/test-agent-fab-drag-zones.mjs`(表達式與 JS 公式同一組常數)。
+      任何一格都不依賴量測;閘 `scripts/gates/browser/agent-panel-reopen-state.mjs` N30 段(殼重掛時 style 每一個被覆寫的舊值套到探針上量像素、
+      rAF 逐格、回家過渡中途取樣)+ `scripts/tests/test-agent-fab-drag-zones.mjs`(表達式與 JS 公式同一組常數)。
       (b) `resizable` 把手改用 `patterns/resize-handle` 後 pointerdown 多了 `preventDefault()`,
       讓「拖欄寬時編輯中的 cell 自動結算」不再發生。**狀態的 owner 是 `../DataTable/data-table-known-defects.spec.md` 缺陷表 U 列**,這裡不另記狀態。
       經過((a) 改前的 `placementStyle` 與實測數字;(b) 本段先前的寫法與 U 列矛盾、2026-09-27 以缺陷表為 owner 對齊)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
-    - **機械閘**:`scripts/agent-fab-hit-area-invariant.mjs` 掃 `elementFromPoint().closest('button')` 的
+    - **機械閘**:`scripts/gates/browser/agent-fab-hit-area-invariant.mjs` 掃 `elementFromPoint().closest('button')` 的
       **真實命中測試**(不是 class 或 rect 的字面值),逐點分類「在可視形狀內/外」(圓角半徑直接讀
       computed style,所以任何形態都適用),斷言 **H1 可視形狀內每一點都點得到(0 個死點)/
       H4 可視形狀外不得點得到(只容 1.5px 次像素,再多就是隱形帶)/ H5 定位殼不得大於鈕 /
@@ -94,7 +94,7 @@
     **拖曳的判準不是「中途收到幾個 pointermove」**:放開時若尚未判成拖曳,再以放開點走一次同一套位置計算(門檻 / 磁吸帶 / 落點),
     pointermove 被代理丟掉 / 合併(只剩按下與放開)時仍判成拖曳、仍落到同一個磁吸位置(舊版只在 pointermove 裡設 moved,0 個 move 放開在 80px 外會被當成點擊);
     已判成拖曳的手勢維持原判、落點取最後一次移動。
-    機械閘 `scripts/agent-fab-drag-click-invariant.mjs`(晚到 100ms 的 click 必被吞;0 個 move 放開在 80px 外不開面板;對照組先發 pointerdown 把旗標清掉必紅)。
+    機械閘 `scripts/gates/browser/agent-fab-drag-click-invariant.mjs`(晚到 100ms 的 click 必被吞;0 個 move 放開在 80px 外不開面板;對照組先發 pointerdown 把旗標清掉必紅)。
   - **右緣帶**(磁吸區;2026-09-03 user 留言拍板幾何):寬 36(= `--field-height-md`;游標離右緣 ≤ 36 即進帶,已在帶內時
     再多 16px 才算離開,遲滯防抖);上緣 = 貼邊鈕圓心落在視窗中線(鈕頂 = 舞台高 ÷ 2 − 14);下緣 = 貼邊鈕底離家頂一個
     loose(鈕頂 = 舞台高 − 2·loose − 68)。貼邊鈕只能從中線往下拖到家上方,永不與家重疊、不壓分頁列;矮視窗放不下時整帶
@@ -140,7 +140,7 @@
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `agent-panel.spec.md`
 - `toast.spec.md`

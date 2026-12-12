@@ -1,7 +1,7 @@
 // ── 閱讀情境的畫面與驗證夾具(field.spec.md「閱讀情境」)──────────────────────────────────────────────
 // 兩支都只給 test-only story 用(field.stories.tsx「閱讀情境:工作項目與行事曆事件詳情」「閱讀情境驗證」):
 //   ReadingContextDemo     真實情境 —— 工作項目詳情(標籤在左)+ 行事曆事件詳情(標籤在上),各有文字、日期、類別 Tag、負責人頭像、
-//                          開關、勾選框、editable=false 鎖定的值。給 scripts/reading-context-invariant.mjs 量,也是給 user 看的前後對照圖的唯一來源。
+//                          開關、勾選框、editable=false 鎖定的值。給 scripts/gates/browser/reading-context-invariant.mjs 量,也是給 user 看的前後對照圖的唯一來源。
 //   ReadingContextFixture  邊界 —— 只有一個就地編輯的組(編輯中不翻轉)、包一層的就地編輯、巢狀組(範圍 = 最外層)、不在組裡的單一欄位、
 //                          不能改的值(LK 標籤在左 / LKV 標籤在上:editable={false} 的文字與開關、標籤旁 ⓘ 說明為什麼不能改、
 //                          一列 readonly;2026-12-08 BL-355,取代原本的「閱讀情境裡的停用列」)、一般表單(對照:不得變)、
@@ -9,7 +9,7 @@
 // 照規格不混純顯示、不放停用:就地編輯的組裡不能改的值一律 editable={false}(不分權限不足或永遠不能改),不寫 disabled、
 // 不直接寫 mode="view"(inline-edit.spec.md「editable 閘」;readonly 可用、有代價,同段 —— 這裡寫 mode="readonly";
 // 原生 readOnly 在 Field 裡也有效(2026-12-10 BL-364),field-controls.spec.md「原生屬性與 mode」);純顯示的組(VG)另外一組,不放就地編輯。
-// 人員照片一律走名冊(stories-helpers/data/people.ts;本檔是 _demo-* 檔,scripts/demo-people-roster-invariant.mjs 會掃)。
+// 人員照片一律走名冊(stories-helpers/data/people.ts;本檔是 _demo-* 檔,scripts/gates/static/demo-people-roster-invariant.mjs 會掃)。
 // 每列 Field 帶 data-probe(組:欄名)與 data-kind(值的種類),閘靠它們指名;不影響畫面。
 import * as React from 'react'
 import { Field, FieldLabel, FieldGroup } from './field'

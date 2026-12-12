@@ -3,7 +3,7 @@
  * DropdownMenu 的「有原因的停用項」接法(待辦 BL-003;規則 dropdown-menu.spec.md「停用項的原因」,出處 tooltip.spec.md「觸發點是停用的控件」)。
  * dropdown-menu.tsx 的 Item / CheckboxItem / RadioItem 各接一處(主選單 / 子選單 / 右鍵選單同一份);型別 `DisabledReasonProps` 留在
  * dropdown-menu.tsx「停用原因」段。Command / SelectMenu(cmdk)同一套規則、不同做法,住 ../Command/command-disabled-reason.tsx。
- * 2026-12-08 從 dropdown-menu.tsx 原樣搬出(BL-352 擺放接線後該檔 840 行,超過 scripts/code-quality-audit.mjs 的 800 行上限;
+ * 2026-12-08 從 dropdown-menu.tsx 原樣搬出(BL-352 擺放接線後該檔 840 行,超過 scripts/gates/static/code-quality-audit.mjs 的 800 行上限;
  * 同 dropdown-menu-keyboard.ts 的拆法:主檔只留視覺層),行為不變。
  * @story-baseline: packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx#SwitchItems
  *

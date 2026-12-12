@@ -18,7 +18,7 @@
  * 按壓結束 = pointerup / mouseup,或這一下已不會有 click:瀏覽器取消它(pointercancel)、原生拖曳結束(dragend)、
  * 右鍵選單、視窗失焦。按住連結 / 圖片拖一段是原生拖曳:Chromium 送 dragstart → pointercancel → dragend,**不送 mouseup**
  * —— 只放掉 pointer 的話 mousedown 留下的「按著」永遠等不到結束,延後的事不做、之後鍵盤的也全被延後,直到下一次滑鼠點擊
- * (2026-10-01 驗證抓到後修,待辦總帳 N67;閘 `scripts/form-validation-contract-invariant.mjs` R2d-drag)。
+ * (2026-10-01 驗證抓到後修,待辦總帳 N67;閘 `scripts/gates/browser/form-validation-contract-invariant.mjs` R2d-drag)。
  * 按壓是整頁的事,全頁一份,有宿主掛著時才掛監聽(引用計數)。
  */
 

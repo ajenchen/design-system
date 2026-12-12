@@ -197,7 +197,7 @@ SegmentedControl 必須能塞進 `Field` 容器（就像 `Input` / `Button` / `S
 - 每個 item 變正方形（`aspect-square p-0`）
 - 每個 item 必須設定 `aria-label`（語意契約；TS 層做不到 conditional 強制，改以 dev-mode runtime `console.warn` 提醒）
 - 每個 item 自動以 `aria-label` 渲染 tooltip（與 Button icon-only 一致）
-- 包了 tooltip,選中樣式仍照「狀態」:選中那顆 `data-state="on"`、字與框 = primary。Tooltip 觸發點經 Slot 合併進來的 `data-state`(closed / delayed-open)由 `../../lib/toggle-under-tooltip.tsx` 丟掉,選中記號只認 Toggle 自己那一份(2026-12-01;修前選中那顆是 `closed`、字色同未選 —— 0.1.0-beta.157 實測如此,寫法自 0.1.0-beta.1 就在;閘 `scripts/agent-message-overflow-invariant.mjs` F)
+- 包了 tooltip,選中樣式仍照「狀態」:選中那顆 `data-state="on"`、字與框 = primary。Tooltip 觸發點經 Slot 合併進來的 `data-state`(closed / delayed-open)由 `../../lib/toggle-under-tooltip.tsx` 丟掉,選中記號只認 Toggle 自己那一份(2026-12-01;修前選中那顆是 `closed`、字色同未選 —— 0.1.0-beta.157 實測如此,寫法自 0.1.0-beta.1 就在;閘 `scripts/gates/browser/agent-message-overflow-invariant.mjs` F)
 
 ---
 
@@ -220,7 +220,7 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 - **整個 SegmentedControl disabled**：所有 item 變灰，不可互動
 - **個別 item disabled**：該 item 灰化，其他仍可選
 - Disabled item 不得是當前 value——consumer 必須確保 value 永遠落在可選 item 上
-- **停用、但說明原因(`disabledReason`,0.1.0-beta.158,BL-096)**:「看得到但還不能用」的選項(例:方案沒有的報表期間、還沒做好的檢視)傳 `disabled` + `disabledReason="…"`(參數名沿用 DropdownMenu `../DropdownMenu/dropdown-menu.spec.md`「停用項的原因」)。有原因的停用項:**方向鍵停得到、Enter / 空白 / 點擊不切換、值不變**;**滑過與聚焦出 Tooltip 說原因**(DS Tooltip 預設上方 —— 分段是橫排,上下不蓋到相鄰的選項;選單直排所以改側邊,同一條「不蓋其他選項」推出相反的邊【AI 推導】),時機沿用 DS Tooltip(滑過 0.5 秒、鍵盤停到立刻出、`Esc` 收提示);**讀屏固定念原因**(`aria-disabled` + 常駐 `aria-describedby` 指向項目裡的隱藏原因,不靠 Tooltip 開著);原因不寫進項目裡(`../Tooltip/tooltip.spec.md`「觸發點是停用的控件」)。長相照停用(`fg-disabled`、滑過不變色、禁止符號游標),不加 ⓘ。**只有圖示時**同一顆 Tooltip 先寫名稱、下一行寫原因(兩件都不能少)。**沒有原因的停用項照上一條**(方向鍵跳過)。整組 `disabled` 時原因不生效(全組跳過)。觸控上「點一下看原因」併 BL-006。consumer 自己傳的 `onClick` / `aria-describedby` 照留(接在前面 / 合併 id)。世界級:W3C APG 工具列「in circumstances where discoverability of a function is crucial, it may be helpful if disabled controls are focusable」(<https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/>);Primer SegmentedControl 停用「Applies `aria-disabled` to the button. This will disable certain functionality, such as `onClick` events.」(<https://github.com/primer/react/blob/main/packages/react/src/SegmentedControl/SegmentedControlButton.tsx>)。範例:展示「停用的選項說明原因」;Calendar 的檢視切換同一套(`../Calendar/calendar-parts.spec.md`「檢視先開一種」);機械 `scripts/disabled-reason-invariant.mjs`(SC-*:停得到 / 跳過、不改值、聚焦與滑過出原因、Tooltip 在上方、Esc、無障礙樹裡 disabled + 描述;`--selftest` 6 個對照組)。
+- **停用、但說明原因(`disabledReason`,0.1.0-beta.158,BL-096)**:「看得到但還不能用」的選項(例:方案沒有的報表期間、還沒做好的檢視)傳 `disabled` + `disabledReason="…"`(參數名沿用 DropdownMenu `../DropdownMenu/dropdown-menu.spec.md`「停用項的原因」)。有原因的停用項:**方向鍵停得到、Enter / 空白 / 點擊不切換、值不變**;**滑過與聚焦出 Tooltip 說原因**(DS Tooltip 預設上方 —— 分段是橫排,上下不蓋到相鄰的選項;選單直排所以改側邊,同一條「不蓋其他選項」推出相反的邊【AI 推導】),時機沿用 DS Tooltip(滑過 0.5 秒、鍵盤停到立刻出、`Esc` 收提示);**讀屏固定念原因**(`aria-disabled` + 常駐 `aria-describedby` 指向項目裡的隱藏原因,不靠 Tooltip 開著);原因不寫進項目裡(`../Tooltip/tooltip.spec.md`「觸發點是停用的控件」)。長相照停用(`fg-disabled`、滑過不變色、禁止符號游標),不加 ⓘ。**只有圖示時**同一顆 Tooltip 先寫名稱、下一行寫原因(兩件都不能少)。**沒有原因的停用項照上一條**(方向鍵跳過)。整組 `disabled` 時原因不生效(全組跳過)。觸控上「點一下看原因」併 BL-006。consumer 自己傳的 `onClick` / `aria-describedby` 照留(接在前面 / 合併 id)。世界級:W3C APG 工具列「in circumstances where discoverability of a function is crucial, it may be helpful if disabled controls are focusable」(<https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/>);Primer SegmentedControl 停用「Applies `aria-disabled` to the button. This will disable certain functionality, such as `onClick` events.」(<https://github.com/primer/react/blob/main/packages/react/src/SegmentedControl/SegmentedControlButton.tsx>)。範例:展示「停用的選項說明原因」;Calendar 的檢視切換同一套(`../Calendar/calendar-parts.spec.md`「檢視先開一種」);機械 `scripts/gates/browser/disabled-reason-invariant.mjs`(SC-*:停得到 / 跳過、不改值、聚焦與滑過出原因、Tooltip 在上方、Esc、無障礙樹裡 disabled + 描述;`--selftest` 6 個對照組)。
 
 ### focus-visible
 
@@ -288,7 +288,7 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `action-bar.spec.md`
 - `button.spec.md`

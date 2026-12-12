@@ -170,7 +170,7 @@ export const VirtualScrollRule: Story = {
       launchDate: '2026-04-18',
     }))
     // 門檻數字只有一個:data-table.tsx 的 VIRTUAL_THRESHOLD(30),規則住 data-table.spec.md「二、高度模式」的「虛擬捲動什麼時候啟用」。
-    // 2026-10-21 前本頁寫了四個門檻數字(兩組 50、兩組 100),彼此矛盾、也都不是程式的門檻(r1b DT-09;閘 scripts/data-table-tree-view-doc-invariant.mjs P2)。
+    // 2026-10-21 前本頁寫了四個門檻數字(兩組 50、兩組 100),彼此矛盾、也都不是程式的門檻(r1b DT-09;閘 scripts/gates/static/data-table-tree-view-doc-invariant.mjs P2)。
     return (
       <TutorialPage>
         <TutorialRule

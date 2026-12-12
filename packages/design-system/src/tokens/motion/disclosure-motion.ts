@@ -28,7 +28,7 @@
  *
  * keyframe 與工具類由 tw-animate-css 提供(styles/tokens.css 引入);DS 自己**不再**宣告同名 keyframe / 工具類
  * —— 舊 base.css 的 `animate-collapsible-*` 150ms / `animate-accordion-*` 200ms 從 2026-07-14 起就被同名外掛工具類蓋掉,
- * 兩份宣告各寫各的值(待辦總帳 T8),閘 `scripts/motion-ssot-invariant.mjs` 擋同名重宣告。
+ * 兩份宣告各寫各的值(待辦總帳 T8),閘 `scripts/tools/motion-ssot-invariant.mjs` 擋同名重宣告。
  */
 import { holdClosedEndState } from './closed-end-state'
 

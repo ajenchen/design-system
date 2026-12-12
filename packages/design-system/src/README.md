@@ -17,7 +17,7 @@
 
 ## 本層級(`packages/design-system/src/` 根)只收 `README.md` 與 `index.ts`
 
-`index.ts` 是 root barrel,由 `scripts/gen-design-system-barrel.mjs` 產生,勿手改。其餘 DS 內容必屬於上表某個子 dir。即使跨 pattern 的 taxonomy(如 4-Family Model)也住在最相關的 pattern topic 資料夾內(`patterns/element-anatomy/element-anatomy.spec.md`)—— 這樣 folder = topic home,不需要頂層 flat 檔案。
+`index.ts` 是 root barrel,由 `scripts/gates/static/gen-design-system-barrel.mjs` 產生,勿手改。其餘 DS 內容必屬於上表某個子 dir。即使跨 pattern 的 taxonomy(如 4-Family Model)也住在最相關的 pattern topic 資料夾內(`patterns/element-anatomy/element-anatomy.spec.md`)—— 這樣 folder = topic home,不需要頂層 flat 檔案。
 
 若未來真有 scope 橫跨 3+ 子 dir 且不屬任一 topic 的純 meta doc,才重新評估是否加頂層檔(屆時更新本 charter)。
 

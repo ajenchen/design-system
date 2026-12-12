@@ -1819,7 +1819,7 @@ expect_evidence_decision() { # <name> <exit> <decision> [reasonCode]
 }
 T_ROOT="$TMP_DIR/t-project"
 mkdir -p "$T_ROOT/governance/backlog" "$T_ROOT/packages/design-system/src/lib/i18n" "$T_ROOT/packages/design-system/src/components/Button"
-# 待辦編號用拆開的字串組:repo 的待辦掃描(scripts/backlog.mjs)把原始碼裡每個 BL-三位數 都當成指向正本的編號,fixture 編號不在正本
+# 待辦編號用拆開的字串組:repo 的待辦掃描(scripts/generators/backlog.mjs)把原始碼裡每個 BL-三位數 都當成指向正本的編號,fixture 編號不在正本
 T_B1="BL-""901"; T_B2="BL-""902"; T_B3="BL-""903"
 cat > "$T_ROOT/governance/backlog/items.json" <<JSON
 {"schemaVersion":1,"items":[

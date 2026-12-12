@@ -17,7 +17,7 @@ rg -U --no-filename -o "import \{[^}]+\} from '@qijenchen/design-system'" {targe
   sort | uniq -c | sort -rn
 ```
 
-元件母集與 story 對照以 `node scripts/gen-ds-story-manifest.mjs` 的 manifest 為準(SKILL.md「Deterministic 源優先」)。
+元件母集與 story 對照以 `node scripts/gates/static/gen-ds-story-manifest.mjs` 的 manifest 為準(SKILL.md「Deterministic 源優先」)。
 
 輸出:每個 DS 元件被 import 幾次。
 

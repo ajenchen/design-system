@@ -2,7 +2,7 @@
   "$schema": "schemas/model-evidence-plan.schema.json",
   "schemaVersion": 1,
   "evidenceKind": "deep-audit-model-evidence-plan",
-  "matrixSource": "scripts/audit-coverage-matrix.mjs",
+  "matrixSource": "scripts/tools/audit-coverage-matrix.mjs",
   "judgment": {
     "coveragePolicy": "all-design-system-and-rubric",
     "dimensions": [
