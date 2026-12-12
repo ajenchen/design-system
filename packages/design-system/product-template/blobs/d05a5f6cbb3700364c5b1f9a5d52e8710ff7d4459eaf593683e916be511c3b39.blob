@@ -218,7 +218,7 @@
 
 **FAIL 範例**:ImageViewer 單次滾輪從 100% 跳到 200% → ratio 2.0,違反世界級習慣
 
-**對應規則**:`world-class-benchmarks.md`「10. Zoom / step 幅度」;元件 spec 若有宣告 step 以 spec 為準
+**對應規則**:`world-class-benchmarks.md`「Figma zoom step」;元件 spec 若有宣告 step 以 spec 為準
 
 ---
 
