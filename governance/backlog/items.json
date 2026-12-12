@@ -15633,7 +15633,8 @@
       "suggestion": "實量:現行高度跟著視窗填滿(視窗 900 時對話框 804 高、寬 480)。拿掉底部按鈕列(關閉靠標題列 ×)。【AI 推導】建議 480:與對話框寬度檔 md 480 相同 = 正方形,直接解掉「長寬比怪」;400 是寬度檔 sm 的值、清單可見列較少;560 不在寬度檔位上。對話框高度規則照 dialog.spec.md:90–108(maxHeight 只能往更矮調),只改範例、不改元件。",
       "evidence": [
         "2026-12-12 截圖:tmp/wip-2026-11-25-backup/notes/b162/shots/dec162/2-對話框-現行(有footer、填滿).png / 2-對話框-最大高400(無footer).png / 2-對話框-最大高480(無footer).png / 2-對話框-最大高560(無footer).png",
-        "範例位置:packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx ShareMembersDialog;寬度檔位 packages/design-system/src/components/Dialog/dialog.tsx:73 DIALOG_WIDTH_TIERS sm 400 / md 480 / lg 640"
+        "範例位置:packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx ShareMembersDialog;寬度檔位 packages/design-system/src/components/Dialog/dialog.tsx:73 DIALOG_WIDTH_TIERS sm 400 / md 480 / lg 640",
+        "2026-12-12 20:56 user 在決策頁選 560(「至少560」取字面最窄 = 560);頁上「400、480 在寬度檔位、560 不在」是 AI 推導的理由,user 指出高度不必用寬度檔位 —— 屬實,dialog.spec.md:90–108 的 maxHeight 是任意數字、沒有檔位規定,已在留言串承認並撤回該理由"
       ],
       "source": [
         {
@@ -15645,6 +15646,11 @@
           "date": "2026-12-12",
           "quote": "這個modal的長寬比感覺有點怪，可能最大高度要小一點？",
           "ref": "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md「user 2026-12-12 晚一則訊息的決定與待辦」"
+        },
+        {
+          "date": "2026-12-12",
+          "quote": "高度本來就不一定要用寬度檔位吧？重點是比例美觀且可視範圍合理即可，感覺丙的可視範圍比較合理一點，我覺得至少560吧",
+          "ref": "0.1.0-beta.162 決策頁 https://claude.ai/artifact/V15itJG6UGyEoszZBVAT3a 留言 ebb3180e(貼在「丙 560」那張圖上)"
         }
       ],
       "quoteCoverage": [
@@ -15659,6 +15665,18 @@
           "sentence": "這個modal的長寬比感覺有點怪，可能最大高度要小一點？",
           "state": "open",
           "reason": "等決策頁選最大高度"
+        },
+        {
+          "source": 2,
+          "sentence": "高度本來就不一定要用寬度檔位吧？",
+          "state": "open",
+          "reason": "回答:對,高度沒有檔位規定(dialog.spec.md:90–108),頁上的檔位理由是 AI 推導、已撤回"
+        },
+        {
+          "source": 2,
+          "sentence": "重點是比例美觀且可視範圍合理即可，感覺丙的可視範圍比較合理一點，我覺得至少560吧",
+          "state": "open",
+          "reason": "已定:maxHeight 傳 560,拿掉底部按鈕列,實作包處理"
         }
       ],
       "order": 70,
