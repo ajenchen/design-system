@@ -187,10 +187,10 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 守:每支閘只在它那一格跑(兩格都跑 = 一次 CI 跑兩次;放錯格 = 切法跟實測對不上)、Chromium 安裝是兩格共用的一步、
   // 感知迴圈的截止時刻跟著感知迴圈那一格而且感知迴圈排在那一步最後(截止之後不能再接別的閘)、兩格上傳的 artifact 名不同(同一輪重名,第二格的上傳會失敗)。
   {
-    const splitJob = (id, parts = ['a', 'b']) => {
+    const splitJob = (id, parts = ['a', 'b'], { chromium = true } = {}) => {
       const raw = loadYaml(source).jobs[id]
       assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { part: parts } }, `${id} 是 ${parts.length} 格 matrix(part ${parts.join(' / ')})`)
-      assert.ok(raw.steps.some((s) => !s.if && (s.run ?? '').trim() === CHROMIUM_INSTALL_RUN), `${id}:Chromium 安裝是兩格共用的一步(不帶 if),每格只裝一次`)
+      if (chromium) assert.ok(raw.steps.some((s) => !s.if && (s.run ?? '').trim() === CHROMIUM_INSTALL_RUN), `${id}:Chromium 安裝是兩格共用的一步(不帶 if),每格只裝一次`)
       const commands = Object.fromEntries(parts.map((p) => [p, []]))
       for (const step of raw.steps) {
         const part = /^matrix\.part == '([a-z])'$/.exec(step.if ?? '')?.[1]
@@ -307,6 +307,14 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       const shared = loadYaml(source).jobs[id].steps.filter((s) => s.run && !s.if).map((s) => s.run.trim())
       assert.deepEqual(shared, ['npm run --silent setup:dependencies', 'npm run build:lib', 'npm run build-storybook', CHROMIUM_INSTALL_RUN], `${id}:兩格共用的步驟只有準備與 Chromium 安裝(閘步驟一律帶 matrix.part 的 if)`)
     }
+    // 2026-12-13(BL-046,0.1.0-beta.162):verify-static 拆兩格(PR 190 57f54eb09 run 49024810131 撞 15 分上限被取消;切法與數字記在 ci.yml 該 job 檔頭)。
+    // 這個 job 沒有瀏覽器(不檢查 Chromium 那一步):兩格共用的只准安裝依賴與 build:lib;第 b 格只跑焦點與拖曳(靜態)那一步,其餘每一步都在第 a 格
+    const verifyStatic = splitJob('verify-static', ['a', 'b'], { chromium: false })
+    assert.deepEqual(verifyStatic.raw.steps.filter((s) => s.run && !s.if).map((s) => s.run.trim()), ['npm run --silent setup:dependencies', 'npm run build:lib'], 'verify-static:兩格共用的步驟只有安裝依賴與 build:lib(閘步驟一律帶 matrix.part 的 if)')
+    assert.deepEqual(verifyStatic.raw.steps.filter((s) => s.if === "matrix.part == 'b'").map((s) => s.name), ['Focus and drag invariants (static)'], 'verify-static 第 b 格只有「Focus and drag invariants (static)」一步')
+    verifyStatic.onlyIn(/^npm run test:focus-suppression$/, 'b')
+    verifyStatic.onlyIn(/^npx --no-install tsc -b$/, 'a')
+    verifyStatic.onlyIn(/^npm run --silent build$/, 'a')
   }
   // 2026-12-01(BL-046):verify-browser-escape-focus-control 三格 → 四格(第 0 格多一趟基準,三格時一直是最慢的一格:pkg/b158 四輪 84–87%)。
   // 2026-12-06(BL-046,0.1.0-beta.161)四格 → 六格:突變長到 71 個,第 0 格八輪 92–98%、第 1–3 格 75–84%(數字與估值記在 ci.yml 該 job 檔頭)。

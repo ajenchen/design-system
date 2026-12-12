@@ -26,7 +26,8 @@ defaults:
 jobs:
   # 2026-12-06(BL-279 (d))原本第一個 job「Monitor packaging integrity(dims 85/88)」整支退場:它剩下的四步
   #(governance-build-graph --check、audit / test:workflow-security、check-dangling-infra-ref --check、check-skill-deadref --check)
-  # 每一條都逐字在 ci.yml verify-static 必過(job 與 step 都沒有 if、不是 matrix),而且都只隨 commit 變 —— 沒有任何 commit 時不會變壞,
+  # 每一條都逐字在 ci.yml verify-static 必過(2026-12-13 起 verify-static 拆 a / b 兩格 matrix,四條都在第 a 格、那兩步只帶 if: matrix.part == 'a',
+  # 第 a 格每個 PR 都跑;fan-in 讀兩格合起來的結果),而且都只隨 commit 變 —— 沒有任何 commit 時不會變壞,
   # 每週再跑一次 = rule-placement.md「觸發層級」T6(不該存在)。本檔只留下真的會「沒 commit 也變壞」的兩支(T3:上游 / registry)。
 
   # tar 通報限期接受到 TAR_ADVISORY_DISPOSITIONS 的 expiresOn(BL-193):每週查上游有沒有可能的真修
