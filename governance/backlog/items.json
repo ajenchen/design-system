@@ -16233,7 +16233,7 @@
       "id": "BL-452",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "rootCause": "preserve-selection-on-filter-kept-against-told-removal",
       "title": "表格「篩選後保留選取」這個開關:跟「N 個被篩選隱藏」那串字一起拿掉,還是留著 —— 目標 0.1.0-beta.162",
       "suggestion": "「N 個被篩選隱藏」那串字、範例、BulkActionBar hiddenByFilter / labels.hiddenSuffix 照你的條件拿掉(查證 6 家 0 家有這種計數)。剩下的是 DataTable 的 preserveSelectionOnFilter(預設關;開了之後,篩選掉的列仍算已選,批次動作會一起作用在看不到的列):甲 留著、計數顯示總數(已選 5 項);乙 一起拿掉,篩選一套用,看不到的列自動取消選取(已選 3 項 = 預設行為本來就是這樣)。2026-12-12 查證:6 家都做得到保留選取(Ant、Carbon、AG Grid、Polaris 保留;MUI 預設清除、可開)。【AI 推導】建議甲:預設不變(關),只留給「篩選後還要對先前選的列做批次操作」的產品自己開;世界級一致都提供。但這和我當時告訴你的「範例 + 功能都拿掉」(:304 列的功能清單含它)不同,所以由你定。",
@@ -16242,7 +16242,10 @@
         "規格 packages/design-system/src/components/DataTable/data-table.spec.md:374(default false)、:422;程式 data-table.tsx:2043、:4899",
         "違規經過:AI 在 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md:304 列選項 2「範例 + 功能都拿」含 preserveSelectionOnFilter,user 條件式同意(:329);研究後 :20 寫「留不留另問」,:8 改成 AI 自定保留、沒上頁(2026-12-12 稽核代理確認)",
         "2026-12-12 21:35 user 在決策頁第二份回「三題可以都照你建議」→ 甲 留著 preserveSelectionOnFilter(預設關);「N 個被篩選隱藏」字串照原條件拿掉;轉 user-directed 待實作(原話登記在 BL-453 source,同一句話只能對應一項)",
-        "2026-12-12 實作前後圖(dt452 包:scratchpad/shots/dt452/bab-principles-hint-banner-rule-before/after.png、bab-anatomy-inspector-before/after.png,協調者先看過再以 SendUserFile 給 user)user 2026-12-12T23:4x+0800 在對話裡看過圖後逐字回「上面那些圖可以」= 實作畫面確認;ds-changes 條目 reviewPage 寫 decided(backlog BL-452、quote = 決策原話、seen =「上面那些圖可以」),收尾成品頁不再放(user 同日「最後成品頁只放我沒確認過的」)。"
+        "2026-12-12 實作前後圖(dt452 包:scratchpad/shots/dt452/bab-principles-hint-banner-rule-before/after.png、bab-anatomy-inspector-before/after.png,協調者先看過再以 SendUserFile 給 user)user 2026-12-12T23:4x+0800 在對話裡看過圖後逐字回「上面那些圖可以」= 實作畫面確認;ds-changes 條目 reviewPage 寫 decided(backlog BL-452、quote = 決策原話、seen =「上面那些圖可以」),收尾成品頁不再放(user 同日「最後成品頁只放我沒確認過的」)。",
+        "dt452 實作(分支 worktree-agent-a5202e9d4af873fc6,基底 pkg/b162 44226ab3,commit e4a8a996):BulkActionBarProps.hiddenByFilter、BulkActionBarLabels.hiddenSuffix 與預設字、EN_US_LABELS / I18nLabelCatalog 的 bulk-action-bar.hiddenSuffix、i18n README 鍵表拿掉;componentMeta fg 拿掉 text-fg-muted;bulk-action-bar.spec.md 結構圖 / Slot count 區 / 顏色表 / API(移除紀錄 + 升版對照)/ 禁止事項,data-table.spec.md:422 改成 count 顯示總數;範例刪 HintBannerRule 第三則、Inspector 拿掉 hiddenByFilter 控制;閘 i18n-en-us-labels 場景與 action-row-order 行號跟著改。DataTable preserveSelectionOnFilter 不動(data-table.tsx:442 / :2043 / :4899)。",
+        "驗證:npm run build:lib exit 0、npm run typecheck:stories exit 0;舊寫法型別探針(<BulkActionBar hiddenByFilter={2}> / labels={{ hiddenSuffix }} / EN_US_LABELS['bulk-action-bar'].hiddenSuffix)tsc exit 2,三處 TS2322 / TS2353 / TS2339,新寫法同檔照過;前後圖(deviceScaleFactor 2,同一支腳本拍 ccb5fcd8 建置與 e4a8a996 建置):/private/tmp/claude-501/s/162536156518/scratchpad/shots/dt452/bab-principles-hint-banner-rule-{before,after}.png、bab-anatomy-inspector-{before,after}.png;改後兩則頁面文字 0 處「被篩選隱藏」/「hiddenByFilter」。",
+        "2026-12-12 23:45(+0800;時刻為協調者轉達的約略值)檢視頁:user 看過 dt452 四張前後圖後回「上面那些圖可以」(協調者轉達的逐字原話)—— 圖 = /private/tmp/claude-501/s/162536156518/scratchpad/shots/dt452/ 的 bab-principles-hint-banner-rule-before / -after、bab-anatomy-inspector-before / -after(拍 e4a8a996 的建置),晚於改到這些檔的最後一個 commit e4a8a996(2026-12-12T23:31+08:00)。"
       ],
       "source": [
         {
@@ -16268,46 +16271,145 @@
         {
           "source": 0,
           "sentence": "不要有「兩個被篩選隱藏」這種範例吧？",
-          "state": "open",
-          "reason": "已定:甲 留著 preserveSelectionOnFilter(預設關);「N 個被篩選隱藏」字串照原條件拿掉(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.principles.stories.tsx:170",
+              "anchor": "export const HintBannerRule: Story = {"
+            },
+            {
+              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.anatomy.stories.tsx:123",
+              "anchor": "export const Inspector: Story = {"
+            },
+            {
+              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.stories.tsx:48",
+              "anchor": "hiddenByFilter / labels.hiddenSuffix 整個拿掉"
+            }
+          ],
+          "reason": "設計原則「提示橫幅 — 用 Alert 不自刻」第三則(已選 3 項 · 2 個被篩選隱藏)整則刪除、設計規格「元件檢閱器」拿掉 hiddenByFilter 控制;落地處是兩則範例現在的開頭與展示檔的 story-history 註記。全 repo 再 grep「被篩選隱藏」只剩規格的移除紀錄與禁止事項(e4a8a996)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;2026-12-12 dt452 核對,工作樹 agent-a5202e9d4af873fc6、commit e4a8a996b):7 句逐列做到;必修兩項 —— i18n README 鍵數(1565ffec2,核對者重跑 i18n-label-catalog 與其測試 0)、帳本 hidden-suffix-text 條目已不實(合回點 676568c8a 之後由協調者刪除,BL-379 改掛同一批的 BulkActionBar.select-all-hint-rule)"
+          }
         },
         {
           "source": 0,
           "sentence": "這個是妳自己推導的，不是我定義的吧？",
-          "state": "open",
-          "reason": "已定:甲 留著 preserveSelectionOnFilter(預設關);「N 個被篩選隱藏」字串照原條件拿掉(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md:187",
+              "anchor": "`hiddenByFilter` 與 `labels.hiddenSuffix`(count 後接「· {M} 個被篩選隱藏」)0.1.0-beta.162 移除,不留舊名"
+            }
+          ],
+          "reason": "是:規格「API」移除段寫明「這串字當初沒有 user 需求出處(AI 推導)」,並逐字引 user 2026-12-12 原話與決策頁回覆",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;2026-12-12 dt452 核對,工作樹 agent-a5202e9d4af873fc6、commit e4a8a996b):7 句逐列做到;必修兩項 —— i18n README 鍵數(1565ffec2,核對者重跑 i18n-label-catalog 與其測試 0)、帳本 hidden-suffix-text 條目已不實(合回點 676568c8a 之後由協調者刪除,BL-379 改掛同一批的 BulkActionBar.select-all-hint-rule)"
+          }
         },
         {
           "source": 0,
           "sentence": "沒有明確需求不需要做這種客製化",
-          "state": "open",
-          "reason": "已定:甲 留著 preserveSelectionOnFilter(預設關);「N 個被篩選隱藏」字串照原條件拿掉(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md:187",
+              "anchor": "`hiddenByFilter` 與 `labels.hiddenSuffix`(count 後接「· {M} 個被篩選隱藏」)0.1.0-beta.162 移除,不留舊名"
+            },
+            {
+              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.tsx:151",
+              "anchor": "count 一律是選取總數"
+            }
+          ],
+          "reason": "hiddenByFilter prop 與 labels.hiddenSuffix 從元件、預設字、英文字表與字表型別全拿掉(0.x 不留舊名,傳舊寫法編譯錯誤:型別探針 TS2322 / TS2353 / TS2339);沒有另加新寫法",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;2026-12-12 dt452 核對,工作樹 agent-a5202e9d4af873fc6、commit e4a8a996b):7 句逐列做到;必修兩項 —— i18n README 鍵數(1565ffec2,核對者重跑 i18n-label-catalog 與其測試 0)、帳本 hidden-suffix-text 條目已不實(合回點 676568c8a 之後由協調者刪除,BL-379 改掛同一批的 BulkActionBar.select-all-hint-rule)"
+          }
         },
         {
           "source": 1,
           "sentence": "就算要有這串字，那個顏色也用得不太對吧？",
-          "state": "open",
-          "reason": "已定:甲 留著 preserveSelectionOnFilter(預設關);「N 個被篩選隱藏」字串照原條件拿掉(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md:98",
+              "anchor": "| **count(`已選 N 項`)** | `text-foreground` + `font-medium` |"
+            },
+            {
+              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.tsx:180",
+              "anchor": "fg: ['text-foreground'],"
+            }
+          ],
+          "reason": "對:那串字用 text-fg-muted,但 color.spec.md:95–96 把「次要資訊」給 text-fg-secondary、fg-muted 只給 placeholder / caption / 弱化圖示。字拿掉後顏色表那一列與 componentMeta 的 text-fg-muted 一起拿掉,count 只剩 text-foreground",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;2026-12-12 dt452 核對,工作樹 agent-a5202e9d4af873fc6、commit e4a8a996b):7 句逐列做到;必修兩項 —— i18n README 鍵數(1565ffec2,核對者重跑 i18n-label-catalog 與其測試 0)、帳本 hidden-suffix-text 條目已不實(合回點 676568c8a 之後由協調者刪除,BL-379 改掛同一批的 BulkActionBar.select-all-hint-rule)"
+          }
         },
         {
           "source": 1,
           "sentence": "root cause?",
-          "state": "open",
-          "reason": "已定:甲 留著 preserveSelectionOnFilter(預設關);「N 個被篩選隱藏」字串照原條件拿掉(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md:187",
+              "anchor": "`hiddenByFilter` 與 `labels.hiddenSuffix`(count 後接「· {M} 個被篩選隱藏」)0.1.0-beta.162 移除,不留舊名"
+            }
+          ],
+          "reason": "根因兩層:(1) 這串字本身是 AI 推導、沒有 user 需求出處就做成公開 API(規格 API 段已寫明);(2) 顏色當時沒查 color.spec.md 的文字層級表(M1 沒消費 SSOT),規格自己寫「次資訊」卻配了 placeholder 用的 fg-muted。整個功能拿掉後兩層都不再存在",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;2026-12-12 dt452 核對,工作樹 agent-a5202e9d4af873fc6、commit e4a8a996b):7 句逐列做到;必修兩項 —— i18n README 鍵數(1565ffec2,核對者重跑 i18n-label-catalog 與其測試 0)、帳本 hidden-suffix-text 條目已不實(合回點 676568c8a 之後由協調者刪除,BL-379 改掛同一批的 BulkActionBar.select-all-hint-rule)"
+          }
         },
         {
           "source": 1,
           "sentence": "然後更重要的是，我覺得我很少看到這樣的設計，感覺反而讓人更困惑到底選了幾個，目前肯定是沒有任何人用到這個",
-          "state": "open",
-          "reason": "已定:甲 留著 preserveSelectionOnFilter(預設關);「N 個被篩選隱藏」字串照原條件拿掉(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md:84",
+              "anchor": "N 一律是選取的總數"
+            },
+            {
+              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md:243",
+              "anchor": "❌ count 不另標「被篩選隱藏幾個」"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:422",
+              "anchor": "不另標被篩選隱藏幾個"
+            }
+          ],
+          "reason": "count 一律顯示選取總數(例:已選 5 列、篩選後看得到 3 列 → 已選 5 項),規格 Slot、禁止事項與 DataTable「L2 選取」六都寫明;repo 內 apps/ 與 template/ 0 處使用 hiddenByFilter(移除前全 repo grep)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;2026-12-12 dt452 核對,工作樹 agent-a5202e9d4af873fc6、commit e4a8a996b):7 句逐列做到;必修兩項 —— i18n README 鍵數(1565ffec2,核對者重跑 i18n-label-catalog 與其測試 0)、帳本 hidden-suffix-text 條目已不實(合回點 676568c8a 之後由協調者刪除,BL-379 改掛同一批的 BulkActionBar.select-all-hint-rule)"
+          }
         },
         {
           "source": 2,
           "sentence": "確認沒有其他世界級的設計這樣做就把功能一起拿掉",
-          "state": "open",
-          "reason": "已定:甲 留著 preserveSelectionOnFilter(預設關);「N 個被篩選隱藏」字串照原條件拿掉(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md:187",
+              "anchor": "`hiddenByFilter` 與 `labels.hiddenSuffix`(count 後接「· {M} 個被篩選隱藏」)0.1.0-beta.162 移除,不留舊名"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:422",
+              "anchor": "不另標被篩選隱藏幾個"
+            }
+          ],
+          "reason": "查證 6 家 0 家有這種計數(BL-452 evidence)→ 字串、範例、prop、字表鍵一起拿掉;DataTable preserveSelectionOnFilter 依決策甲留著(預設關,程式不動),開著時 count 顯示總數",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;2026-12-12 dt452 核對,工作樹 agent-a5202e9d4af873fc6、commit e4a8a996b):7 句逐列做到;必修兩項 —— i18n README 鍵數(1565ffec2,核對者重跑 i18n-label-catalog 與其測試 0)、帳本 hidden-suffix-text 條目已不實(合回點 676568c8a 之後由協調者刪除,BL-379 改掛同一批的 BulkActionBar.select-all-hint-rule)"
+          }
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-453",
