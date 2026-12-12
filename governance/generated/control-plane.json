@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:e9f64a78682a6cfe1738ae35cdda1809fb37fc201fe9e75d5ad880b4eba61f5e",
+      "hash": "sha256:ce3d6f6d291587a69d1354a10bc003bbf2b3739a04a02709326203b29c824570",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2649,12 +2649,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:23a69df6edfd33f01135efba2c264222af694d81deef5d8ba960f3b71e6556e4",
+      "hash": "sha256:b676c86f41ba9fdb290206dfcb34e4f16b058e9fd03dc663ed56d931071ea46a",
       "id": "provider-hook-runner",
       "mode": "0755",
       "ownerRepo": "design-system",
       "path": "scripts/run-provider-hook.mjs",
-      "size": 155710,
+      "size": 158164,
       "type": "file"
     },
     {
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 967,
-      "hash": "sha256:c45939acfd0d87fbc254188945e543f864a5aba17792e73b1e5c81bf636401d2",
+      "hash": "sha256:6603fca2e52ac1626afa28d32a6557b512bda85d4d6b376e673ff3292f05684b",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

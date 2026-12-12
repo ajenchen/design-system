@@ -2271,9 +2271,32 @@ if (!hookStrictIntegrity && batchMode) {
     observeBatch(`sibling-checkout:${PROJECT_ROOT}`)
   }
 }
+// ── BL-450(2026-12-12):發布工具不是寫 repo 檔,參數要原樣交給判內容的 hook ─────────────────────────────────
+// 改前:下方 compactToolInput 對非寫檔工具只留 command / prompt / script / skill / args —— publish_version 的 content 被丟掉,
+// 檢視頁發布閘(check_review_page_publish.sh)真頁假頁都判「沒有字串 content」而擋;publish_files 的 files[].path 被正規化
+// 當成「改到的檔」(providers.json 的 pathArrayFields 含 tool_input.files / tool_input.edits),路徑在 repo 外 → OUTSIDE_REPOSITORY,
+// 一般模式整批放行、閘根本沒跑。哪些工具算發布、閘讀哪些欄位,只住閘自己的 lib(review-page-guard.mjs 的 PUBLISH_TOOLS /
+// DOCS_TOOLS 與 publishedTexts / allStrings),這裡讀同一份清單,不另抄工具名:
+//   - 正規化時把這些工具的 tool_input 換成空物件(它們不寫 repo 檔,不得產生「改到的檔」);
+//   - 轉交:artifact 三支照閘讀的 title / content / files / edits;Claude Docs 三支的參數形狀不固定、閘讀全部字串(allStrings),整份轉交。
+// 載不到閘的 lib → 照改前(publish_version 會被閘以「判不到內容」擋、不會變鬆)。
+let publishToolKind = null
+if (typeof input.tool_name === 'string' && input.tool_name.startsWith('mcp__')) {
+  try {
+    const guardRoot = resolve(hookCorpusSnapshot.root, registry.canonical.roots.hooks)
+    const guardPath = resolve(guardRoot, 'lib/review-page-guard.mjs')
+    if (isContainedPath(guardRoot, guardPath) && existsSync(guardPath)) {
+      const guard = await import(pathToFileURL(guardPath).href)
+      if (Array.isArray(guard.PUBLISH_TOOLS) && guard.PUBLISH_TOOLS.includes(input.tool_name)) publishToolKind = 'artifact'
+      else if (Array.isArray(guard.DOCS_TOOLS) && guard.DOCS_TOOLS.includes(input.tool_name)) publishToolKind = 'docs'
+    }
+  } catch {
+    publishToolKind = null
+  }
+}
 const hookInput = normalizeProviderHookInput({
   provider,
-  input,
+  input: publishToolKind ? { ...input, tool_input: {} } : input,
   repoRoot: PROJECT_ROOT,
   limits: providerHookNormalizationLimits,
   checkpoint: (label) => remainingProviderHookBatchMs(`normalize:${label}`),
@@ -2379,6 +2402,14 @@ const compactToolInput = {}
 if (operation !== 'write') {
   for (const field of ['command', 'prompt', 'script', 'skill', 'args']) {
     if (typeof rawToolInput[field] === 'string') compactToolInput[field] = rawToolInput[field]
+  }
+}
+// BL-450:發布工具的參數(見上方 publishToolKind 的說明;形狀由閘自己判,形狀不認得閘會擋並指名)
+if (publishToolKind === 'docs') {
+  Object.assign(compactToolInput, rawToolInput)
+} else if (publishToolKind === 'artifact') {
+  for (const field of ['title', 'content', 'files', 'edits']) {
+    if (rawToolInput[field] !== undefined) compactToolInput[field] = rawToolInput[field]
   }
 }
 const changedFiles = hookInput.records.map((record) => {

@@ -144,6 +144,47 @@ publish_content "$JARGON_NOTE"; expect_block "說明區塊寫工程術語(白話
 write_manifest "$DIGEST" "$NO_FIG"
 publish_content "$NOTED"; expect_pass "還原 manifest 後原頁照樣放行"
 
+# ── 經派工入口(scripts/run-provider-hook.mjs,PreToolUse 第 N 群)走同一批(BL-450,2026-12-12)──
+# 改前入口只把 command 一類欄位交給 hook:publish_version 真頁假頁都 exit 2「沒有字串 content」;publish_files 的 files[].path
+# 被當成改到的檔、在 repo 外 → 「changed path escapes repository root」整批放行(exit 0),真頁假頁不分。直接餵 hook 的上面幾格
+# 測不到這一層(測試繞過入口 = 假綠)。兩種發布工具各一真一假,加 edit_version 與 Claude Docs 各一格看參數真的轉交到了。
+echo "== 經派工入口"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../../../.." && pwd -P)"
+P_GROUP=$(jq -r '.hooks.PreToolUse | to_entries[] | select(any(.value.hooks[]; .hook == "check_review_page_publish.sh")) | .key' \
+  "$SCRIPT_DIR/../registrations.json" 2>/dev/null)
+FAKE="$WORK/fake.html"
+printf '%s' '<!DOCTYPE html><title>0.1.0-beta.161</title><h2>要你看</h2><p>BL-270 五張基準</p>' > "$FAKE"
+run_entry() { # $1 = 工具名;$2 = tool_input JSON
+  local payload
+  payload=$(jq -cn --arg tn "$1" --argjson ti "$2" --arg cwd "$REPO_ROOT" \
+    '{hook_event_name: "PreToolUse", tool_name: $tn, tool_input: $ti, session_id: "review-page-entry-test", cwd: $cwd}')
+  STDERR=$(mktemp "$WORK/stderr.XXXXXX")
+  set +e
+  printf '%s' "$payload" | (cd "$REPO_ROOT" && env -i HOME="$HOME" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" GOVERNANCE_READ_ONLY=1 \
+    node scripts/run-provider-hook.mjs --provider claude --event PreToolUse --group "$P_GROUP") >"$WORK/entry-stdout" 2>"$STDERR"
+  EXIT=$?
+  set -e
+  STDERR_TEXT="$(cat "$STDERR")$(cat "$WORK/entry-stdout")"; rm -f "$STDERR"
+}
+if [ -n "$P_GROUP" ]; then
+  run_entry mcp__claude-artifacts__publish_version "$(jq -n --arg c "$NOTED" '{title: "0.1.0-beta.161", content: $c}')"
+  expect_pass "入口:publish_version 產生器的頁(改前 exit 2「沒有字串 content」)"
+  run_entry mcp__claude-artifacts__publish_version "$(jq -n --rawfile c "$FAKE" '{title: "0.1.0-beta.161", content: $c}')"
+  expect_block "入口:publish_version 手寫的檢視頁" "不是機器產生的檢視頁"
+  run_entry mcp__claude-artifacts__publish_files "$(jq -n --arg p "$PAGE" '{title: "0.1.0-beta.161", files: [{as: "index.html", path: $p}]}')"
+  expect_pass "入口:publish_files 指到產生器的頁"
+  run_entry mcp__claude-artifacts__publish_files "$(jq -n --arg p "$FAKE" '{title: "0.1.0-beta.161", files: [{as: "index.html", path: $p}]}')"
+  expect_block "入口:publish_files 指到手寫的檢視頁(改前 repo 外路徑整批放行)" "不是機器產生的檢視頁"
+  run_entry mcp__claude-artifacts__edit_version "$(jq -n '{slug: "s", base_version: "v", edits: [{old_text: "a", new_text: "<section data-review-item=\"9.9.9/z\">"}]}')"
+  expect_block "入口:edit_version 改檢視頁" "edit_version"
+  run_entry mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "0.1.0-beta.161 發版前檢視"}')"
+  expect_block "入口:Claude Docs 寫發版前檢視" "Claude Docs"
+  run_entry mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "季度目標:三項成果"}')"
+  expect_pass "入口:Claude Docs 一般文件"
+else
+  EXIT=1; STDERR_TEXT="registrations.json 找不到 check_review_page_publish.sh 的 PreToolUse 群組"; expect_pass "入口:找得到派工群組"
+fi
+
 git -C "$FX" -c user.email=t@t -c user.name=t commit -q --allow-empty -m later
 publish_content "$NOTED"; expect_block "head 過期(之後又有 commit)" "重新產生"
 
