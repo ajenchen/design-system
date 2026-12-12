@@ -87,7 +87,6 @@ export interface I18nLabelCatalog {
     ariaLabel: string
     clear: string
     count: (n: number) => string
-    hiddenSuffix: (hidden: number) => string
   }
   calendar: {
     addEventSource: string

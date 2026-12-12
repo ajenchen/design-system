@@ -127,7 +127,6 @@ export const Inspector: Story = {
 
 function InspectorInner() {
   const [selectionCount, setSelectionCount] = useState(3)
-  const [hidden, setHidden] = useState(0)
 
   return (
     <div className="grid grid-cols-[280px_1fr] gap-6 max-w-4xl">
@@ -139,18 +138,11 @@ function InspectorInner() {
             {[0, 3, 15, 50].map(n => <SegmentedControlItem key={n} value={String(n)}>{n}</SegmentedControlItem>)}
           </SegmentedControl>
         </ControlGroup>
-
-        <ControlGroup label="hiddenByFilter">
-          <SegmentedControl size="sm" aria-label="hiddenByFilter" value={String(hidden)} onValueChange={(v) => setHidden(Number(v))}>
-            {[0, 2, 10].map(n => <SegmentedControlItem key={n} value={String(n)}>{n}</SegmentedControlItem>)}
-          </SegmentedControl>
-        </ControlGroup>
       </div>
 
       <div className="border border-divider rounded-md bg-canvas">
         <BulkActionBar
           selection={Array.from({ length: selectionCount }, (_, i) => `r-${i}`)}
-          hiddenByFilter={hidden || undefined}
           actions={
             <>
               <Button variant="tertiary" size="md" startIcon={Archive}>封存</Button>

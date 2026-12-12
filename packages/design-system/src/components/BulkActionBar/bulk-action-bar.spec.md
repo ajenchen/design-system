@@ -66,8 +66,8 @@ benchmark:
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
-│ [✕] [已選 {N} 項 · {M} 個被篩選隱藏] │ [Action 1] [Action 2]       │
-│  ↑ clear  ↑ count + filter inline          ↑ batch actions(consumer)│
+│ [✕] [已選 {N} 項] │ [Action 1] [Action 2]                         │
+│  ↑ clear  ↑ count        ↑ batch actions(consumer)                  │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -81,7 +81,7 @@ benchmark:
 ### Slot
 
 - **`actions`**:consumer 提供 **md** Buttons(size rationale 見「Size canonical」);**一律 `variant=tertiary`**(含 destructive — `Trash` 等 icon + label 已辨識危險)— **不用 primary、destructive 不上 danger 紅填色**(2026-07-17 da3 決策清單第 19 題記為定案、查無 user 原話 —— 2026-12-06 knowledge-prune 改標 AI 推導;理由:批次刪除鈕點下去是**開確認 dialog**非直接刪,紅色強調留給 dialog 內確認最終不可逆 action;對齊 UX Movement / GitLab Pajamas「紅留給不可逆最終確認」;原指標『Inline destructive 不用高強調』在 button.spec.md 查無此節,來源不明)
-- **count 區**:`已選 {N} 項`(內建)+ inline filter hidden status `· {M} 個被篩選隱藏`(`hiddenByFilter` prop 傳入時)
+- **count 區**:`已選 {N} 項`(內建)。N 一律是選取的總數:`totalSelected` 是數字時用它,否則 `selection.length`;DataTable 開 `preserveSelectionOnFilter` 時,篩選後看不到的已選列也算在 N 裡(例:5 列已選、篩選後只看得到其中 3 列 → 照樣「已選 5 項」),不另標被篩選隱藏幾個(拿掉的依據與升版對照見「API」程式碼下方 `hiddenByFilter` 那段)
 - **clear**:`<Button iconOnly size=md variant=text dismiss />`(內建,觸發 `onClearSelection`)
 
 #### Size canonical(2026-05-04 升 SSOT)
@@ -96,7 +96,6 @@ benchmark:
 | 元素 | Token / weight | 理由 |
 |--|--|--|
 | **count(`已選 N 項`)** | `text-foreground` + `font-medium` | state-bearing 主資訊(user 在 selection mode + N items),非裝飾 → primary foreground；muted 化會弱化 state signal |
-| **`hiddenByFilter` suffix(`· M 個被篩選隱藏`)** | `text-fg-muted` + `font-normal` | 次資訊,視覺層次低於 count |
 | **clear X icon** | dismiss md(自動 fg-muted)| chrome dismiss canonical |
 
 ### 不含 page-level primary / 不含擴選提示列
@@ -169,8 +168,6 @@ interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement> {
   onClearSelection?: () => void
   /** 批次 actions(consumer 提供 md Button,一律 variant=tertiary,不用 primary / danger) */
   actions?: React.ReactNode
-  /** Filter 模式:hidden 數量,顯示在 count 區 inline 「已選 {N} 項 · {M} 個被篩選隱藏」 */
-  hiddenByFilter?: number
   /** 擴選整個 dataset 後的真總數;number 時 count 顯示此值,否則 fallback selection.length(見「Extend dataset pattern」) */
   totalSelected?: number | null
   /** i18n labels(Partial;逐鍵:本 prop → I18nProvider `bulk-action-bar.<鍵>` → exported canonical defaults,2026-12-01 起) */
@@ -181,12 +178,13 @@ interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement> {
 interface BulkActionBarLabels {
   count: (n: number) => string         // default 「已選 {n} 項」
   clear: string                         // default 「清除選取」(X aria-label)
-  hiddenSuffix: (hidden: number) => string  // default 「· {hidden} 個被篩選隱藏」(2026-12-10 BL-379 L-12:修前「被 filter 隱藏」中英夾雜)
   ariaLabel: string                     // default 「批次操作」(root role="group" 的 aria-label)
 }
 ```
 
 舊 key `toolbarAriaLabel`(role 2026-07-06 降級 "group" 時改名 `ariaLabel`)2026-11-15 移除,不留舊名(0.x 相容政策 = `ds-canonical/references/props-naming.md`「相容政策」)。升版對照:`labels={{ toolbarAriaLabel: '…' }}` → `labels={{ ariaLabel: '…' }}`。
+
+`hiddenByFilter` 與 `labels.hiddenSuffix`(count 後接「· {M} 個被篩選隱藏」)0.1.0-beta.162 移除,不留舊名(同上相容政策)。依據:這串字當初沒有 user 需求出處(AI 推導);user 2026-12-12 原話「我覺得我很少看到這樣的設計，感覺反而讓人更困惑到底選了幾個，目前肯定是沒有任何人用到這個」「確認沒有其他世界級的設計這樣做就把功能一起拿掉」;同日決策頁 user 回「三題可以都照你建議」→ 拿掉(待辦 BL-452,查證紀錄與原話出處在該項)。DataTable 的 `preserveSelectionOnFilter` 留著(預設關,`../DataTable/data-table.spec.md`「L2 選取」六),開著時 count 照上方「Slot」count 區顯示總數。升版對照:刪掉 `hiddenByFilter={…}`、`labels={{ hiddenSuffix: … }}` 與 I18nProvider 字表 `bulk-action-bar` 的 `hiddenSuffix`,不用補別的寫法。
 
 完整 default labels 由 component 內 export `BULK_ACTION_BAR_DEFAULT_LABELS`,consumer 可 spread 後 override；單一 default object 避免 runtime 文案與文件範例各自漂移。
 
@@ -242,7 +240,7 @@ interface BulkActionBarLabels {
 - ❌ 批次 action **不用 `variant="primary"` 或 `danger`**(留給 dialog 內最終不可逆 action);批次 destructive 仍用 `tertiary`,由 Trash icon + 動作文字表達語意(對齊上方 Slot / Action variant canonical)
 - ❌ 不用 contrast 底色 / box-shadow 製造「浮層」感(footer 是 layout 結構切割,不是 overlay)
 - ❌ 擴選提示列不在「全可見已選 + dataset 還有更多」之外的場景顯示(小 dataset 顯示提示是 noise);擴到全部後同一列改成「已選取全部 M 個項目。清除選取項目」
-- ❌ Filter hidden status 不獨立開提示列(進主 bar count 區 inline 即可)
+- ❌ count 不另標「被篩選隱藏幾個」—— 篩選後保留的選取照樣算進總數(見「Slot」count 區;依據見「API」`hiddenByFilter` 那段)
 
 ---
 

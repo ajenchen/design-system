@@ -95,7 +95,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 | `avatar` | `badgeAriaLabel()` · `hoverTriggerLabel` · `nameWithBadge()` |
 | `boolean-value` | `false` · `true` |
 | `breadcrumb` | `navigation` · `showCollapsed` |
-| `bulk-action-bar` | `ariaLabel` · `clear` · `count()` · `hiddenSuffix()` |
+| `bulk-action-bar` | `ariaLabel` · `clear` · `count()` |
 | `calendar` | `addEventSource` · `agenda()` · `agendaEmpty` · `agendaNext()` · `agendaPrev()` · `allDay` · `allDayCell()` · `create` · `dateNavigator` · `day()` · `dayGrid()` · `dayNext` · `dayPrev` · `detailAllDay` · `detailCategory` · `detailCategoryPlaceholder` · `detailClose` · `detailDescription` · `detailDescriptionPlaceholder` · `detailEnd` · `detailErrorEndBeforeStart` · `detailLocation` · `detailLocationPlaceholder` · `detailStart` · `detailTitle` · `event()` · `goToDay()` · `goToWeek()` · `grid()` · `more()` · `moreListClose` · `navigation` · `next` · `previous` · `slot()` · `today` · `todayPrefix` · `toolbarMore` · `viewAgenda` · `viewDay` · `viewMonth` · `viewNav()` · `viewSwitch` · `viewSwitchMenu()` · `viewWeek` · `weekGrid()` · `weekNext` · `weekNumber()` · `weekNumberHeader` · `weekPrev` |
 | `carousel` | `dotsLabel` · `goToSlide()` · `next` · `previous` · `regionLabel` · `slideLabel()` |
 | `chip` | `overflowMenu()` · `scrollLeft` · `scrollRight` |

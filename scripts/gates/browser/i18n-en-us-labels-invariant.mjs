@@ -299,7 +299,7 @@ const SCENES = {
   fileUpload: <FileUpload multiple files={FILES} onRemove={noop} onUpload={noop} />,
   dataTable: <DataTable columns={COLS} data={ROWS} pagination={{ pageSize: 10, showTotal: true, pageSizeOptions: [10, 20] }} getRowId={(r) => r.id} />,
   calendar: <Calendar locale="en-US" events={EVENTS} defaultReferenceDate={new Date(2026, 6, 15)} today={new Date(2026, 6, 15)} />,
-  bulkActionBar: <BulkActionBar selection={['r1', 'r2', 'r3']} hiddenByFilter={1} onClearSelection={noop} actions={<Button variant="tertiary" size="md">Archive</Button>} />,
+  bulkActionBar: <BulkActionBar selection={['r1', 'r2', 'r3']} onClearSelection={noop} actions={<Button variant="tertiary" size="md">Archive</Button>} />,
   steps: (
     <Steps aria-label="Checkout progress" value="shipping" completedValues={['cart']}>
       <StepItem value="cart"><StepLabel>Cart</StepLabel></StepItem>
