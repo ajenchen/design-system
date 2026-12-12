@@ -17,7 +17,7 @@
 //
 // 使用端(都 import 本檔,判定只有這一份):
 //   - scripts/governance-check.mjs —— GOV-WORKSPACE-001(版圖)與 GOV-WORKSPACE-BOUNDARY-001(匯入邊界);
-//     已安裝的 checker(consumer/governance-check.mjs)同樣 import ./lib/product-workspaces.mjs(scripts/build-fork-governance.mjs 隨 corpus 出貨)。
+//     已安裝的 checker(consumer/governance-check.mjs)同樣 import ./lib/product-workspaces.mjs(scripts/generators/build-fork-governance.mjs 隨 corpus 出貨)。
 //   - scripts/consumer-source-harness.mjs —— 受保護的建置 / 型別檢查要看到同一組 workspace。
 //   出貨的重播 hook(shell / python)只讀同一份登記檔判斷「這個檔在不在登記過的共用層」(packages/design-system/ds-canonical/
 //   hooks/lib/_provider_paths.sh 的 governance_shared_workspace_for_path、block_prototype_imports.py)。兩支各自照本檔的

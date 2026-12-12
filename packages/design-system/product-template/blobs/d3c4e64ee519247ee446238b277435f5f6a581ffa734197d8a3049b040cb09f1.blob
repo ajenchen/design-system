@@ -987,7 +987,7 @@ export function shellCommandRestoresHookTools(command, missingTools = []) {
 
 // 各道「寫入前把關」閘自己的管轄範圍(閘看不見時,只有範圍內的呼叫要擋)。沒列在這裡的閘 = 判不出範圍,
 // 保守視為所有呼叫都在範圍內。key 必須是 hooks/registrations.json 裡 PreToolUse 的擋型 hook
-//(scripts/test-provider-hook-output-transport.mjs 機械檢查,改名 / 刪除時會紅)。
+//(scripts/tests/lib/test-provider-hook-output-transport.mjs 機械檢查,改名 / 刪除時會紅)。
 const BLIND_GATE_SCOPES = Object.freeze({
   // 核准閘只判「寫到受管產品檔」;受管與否由 hooks/lib/approval-evidence.mjs#isGovernedApprovalTarget 判
   //(與 hook 內的 case 同一套規則,hook 測試 §18n 逐條比對)。算不出目標(null)→ 保守視為在範圍內。

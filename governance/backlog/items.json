@@ -1035,7 +1035,7 @@
       "id": "BL-025",
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "84eb821f7",
       "oldIds": [
         "K8",
         "M22-backlog",
@@ -1050,7 +1050,8 @@
         "2026-12-01 重核(main c706cbf7):git grep -l @benchmark-unverified-blanket -- packages/design-system/src → 120 個檔(未變)",
         "2026-12-01 重核(main c706cbf7):更正舊 evidence(查錯檔):關鍵字表不在 benchmark-citation.mjs(那支 grep Polaris 也是 0),而在 packages/design-system/ds-canonical/hooks/lib/benchmark-citation-sources.json(benchmark-citation.mjs:23 SOURCES_TABLE_PATH);該表已有 MUI(:142-143 name / mention \\bMUI\\b)與 mui.com(:38),共 80 家產品名,2e5c1b0c(v0.1.0-beta.149 起)就在",
         "`git grep -l @benchmark-unverified-blanket -- packages/design-system/src` 120 個檔",
-        "packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs 不含 MUI / mui.com(grep -c 0)"
+        "packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs 不含 MUI / mui.com(grep -c 0)",
+        "2026-12-12 scriptsia 包(65870324,BL-315 規格核對必修):.claude/tracker/m22-citation-backlog.md 刪除 —— 檔頭自述 2026-11-28 起是舊版鏡像、只留歷史,本項的驗證債只住待辦正本;本包沒動撤回數(`git grep -l @benchmark-unverified-blanket -- packages/design-system/src` 仍 120 個檔)。"
       ]
     },
     {
@@ -7301,7 +7302,7 @@
               "anchor": "甚至會讓使用者覺得壞掉為何沒出現東西吧"
             },
             {
-              "at": "scripts/hover-reveal-uniform-actions-invariant.mjs:3",
+              "at": "scripts/gates/browser/hover-reveal-uniform-actions-invariant.mjs:3",
               "anchor": "滑過才出現的操作:同一區塊每個選項滑過時出現的操作都一樣"
             }
           ],
@@ -7586,7 +7587,7 @@
           "source": 0,
           "sentence": "還有多少是類似情況？",
           "state": "open",
-          "reason": "「類似情況」= 寫了會跑卻沒人觸發的防線:孤兒 3、只在夜間 9 → trig2b 收到 0(預定,scripts/gate-reachability-baseline.json);test- 開頭只在夜間的 228 支只列數、名單沒有到期(coverage-review G5),沒有包處理 —— 合回後仍是未落地,不能整句改成已落地"
+          "reason": "「類似情況」= 寫了會跑卻沒人觸發的防線:孤兒 3、只在夜間 9 → trig2b 收到 0(預定,scripts/data/gate-reachability-baseline.json);test- 開頭只在夜間的 228 支只列數、名單沒有到期(coverage-review G5),沒有包處理 —— 合回後仍是未落地,不能整句改成已落地"
         },
         {
           "source": 0,
@@ -7629,7 +7630,7 @@
               "anchor": "人為觸發的到期條件"
             }
           ],
-          "reason": "trig2c(161 合回):人為 / on-demand 由決策表 T1 定義,22 列逐列宣告 humanDue(已宣告 20 列);還沒寫到期條件的 2 列(bug-fix-rhythm / story-writing)在 scripts/gate-reachability-baseline.json humanRowsWithoutDue,只准縮,屬本項標題 (4);bl341fix 291fa712 翻列",
+          "reason": "trig2c(161 合回):人為 / on-demand 由決策表 T1 定義,22 列逐列宣告 humanDue(已宣告 20 列);還沒寫到期條件的 2 列(bug-fix-rhythm / story-writing)在 scripts/data/gate-reachability-baseline.json humanRowsWithoutDue,只准縮,屬本項標題 (4);bl341fix 291fa712 翻列",
           "review": {
             "verdict": "做到",
             "by": "規格核對者(work-process 第 2、4 點再驗;沒參與 bl341fix 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch4):逐列對原話讀落地處原文、161 / 162 核對報告與實跑數字,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch4.md 第 1 段"
@@ -7788,7 +7789,7 @@
             {
               "text": "確保整個是有被聰明的模型驗證看過的",
               "state": "open",
-              "reason": "紀錄已落地:合回點紀錄每包存從對話紀錄讀出的模型(scripts/agent-token-readback.mjs:34「每包的模型 = 那包代理回覆的 message.model」),每版覆蓋核對的模型 ≠ reviewerModel 或量不到 → 發現(scripts/lib/defense-health.mjs:495,BL-341 規劃 2.0 / ledger 包 C1、C2)。「確保整個」還沒:只有每版覆蓋核對那一包比模型,各包規格核對由哪個模型做只記不比 —— 目標缺口 G-14 仍指本項,由每版覆蓋核對(步驟 V)判要不要收(bl341fix 291fa712 指過去)"
+              "reason": "紀錄已落地:合回點紀錄每包存從對話紀錄讀出的模型(scripts/tools/agent-token-readback.mjs:34「每包的模型 = 那包代理回覆的 message.model」),每版覆蓋核對的模型 ≠ reviewerModel 或量不到 → 發現(scripts/lib/defense-health.mjs:495,BL-341 規劃 2.0 / ledger 包 C1、C2)。「確保整個」還沒:只有每版覆蓋核對那一包比模型,各包規格核對由哪個模型做只記不比 —— 目標缺口 G-14 仍指本項,由每版覆蓋核對(步驟 V)判要不要收(bl341fix 291fa712 指過去)"
             }
           ],
           "review": {
@@ -8422,7 +8423,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/apply-approved-baselines.mjs:6",
+              "at": "scripts/tools/apply-approved-baselines.mjs:6",
               "anchor": "一則已拍板的 UI/UX 決定(待辦項 done、user 原話逐字在該項 source)造成的那張"
             },
             {
@@ -8442,15 +8443,15 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/user-review-page.mjs:31",
+              "at": "scripts/gates/static/user-review-page.mjs:31",
               "anchor": "肉眼看不出:機器自己量,不收 AI 填的數字"
             },
             {
-              "at": "scripts/user-review-page.mjs:27",
+              "at": "scripts/gates/static/user-review-page.mjs:27",
               "anchor": "說明頁(非元件非範例)"
             },
             {
-              "at": "scripts/apply-approved-baselines.mjs:13",
+              "at": "scripts/tools/apply-approved-baselines.mjs:13",
               "anchor": "參考重拍 → 新圖 逐像素沒變"
             }
           ],
@@ -8581,7 +8582,7 @@
             {
               "text": "是否所有該連動更新的地方都會自動更新？",
               "state": "open",
-              "reason": "「所有」還沒做到:還沒逐段判的既有規則段改到也不判(本項 part BL-335,缺口 G-10;gate-reachability 實跑 2262 段)、檢查只守一半看不出(BL-336,G-11)、技能內容沒量(BL-339,G-12)、必須宣告卻沒宣告的腳本 107 支(scripts/gate-reachability-baseline.json,只准縮)—— 這一版沒有包處理"
+              "reason": "「所有」還沒做到:還沒逐段判的既有規則段改到也不判(本項 part BL-335,缺口 G-10;gate-reachability 實跑 2262 段)、檢查只守一半看不出(BL-336,G-11)、技能內容沒量(BL-339,G-12)、必須宣告卻沒宣告的腳本 107 支(scripts/data/gate-reachability-baseline.json,只准縮)—— 這一版沒有包處理"
             }
           ],
           "review": {
@@ -8679,7 +8680,7 @@
             {
               "text": "不能用舊的去檢查吧？",
               "state": "open",
-              "reason": "沒宣告實作的檢查仍可能照舊的在查:必須宣告卻沒宣告的腳本 107 支、還沒逐段判的規則段 2262 段、抄了規則值還沒讀正本的程式(copiedValues)都在 scripts/gate-reachability-baseline.json 只准縮名單 —— 這一版沒有包處理(同第 1 列第 2 段)"
+              "reason": "沒宣告實作的檢查仍可能照舊的在查:必須宣告卻沒宣告的腳本 107 支、還沒逐段判的規則段 2262 段、抄了規則值還沒讀正本的程式(copiedValues)都在 scripts/data/gate-reachability-baseline.json 只准縮名單 —— 這一版沒有包處理(同第 1 列第 2 段)"
             }
           ],
           "review": {
@@ -8820,7 +8821,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/user-review-page.mjs:4",
+              "at": "scripts/gates/static/user-review-page.mjs:4",
               "anchor": "只放機器算出的「給看」項目"
             },
             {
@@ -8828,7 +8829,7 @@
               "anchor": "沒有機器標記卻像檢視頁"
             },
             {
-              "at": "scripts/apply-approved-baselines.mjs:6",
+              "at": "scripts/tools/apply-approved-baselines.mjs:6",
               "anchor": "一則已拍板的 UI/UX 決定(待辦項 done、user 原話逐字在該項 source)造成的那張"
             }
           ],
@@ -8848,7 +8849,7 @@
               "anchor": "不給看的理由寫在帳本條目 `reviewPage` 欄、驗得過才不上頁"
             },
             {
-              "at": "scripts/user-review-page.mjs:4",
+              "at": "scripts/gates/static/user-review-page.mjs:4",
               "anchor": "只放機器算出的「給看」項目"
             }
           ],
@@ -8864,11 +8865,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/user-review-page.mjs:31",
+              "at": "scripts/gates/static/user-review-page.mjs:31",
               "anchor": "肉眼看不出:機器自己量,不收 AI 填的數字"
             },
             {
-              "at": "scripts/user-review-page.mjs:27",
+              "at": "scripts/gates/static/user-review-page.mjs:27",
               "anchor": "說明頁(非元件非範例)"
             }
           ],
@@ -8905,7 +8906,7 @@
           "landed": [
             {
               "at": "packages/design-system/ds-canonical/references/props-naming.md:176",
-              "anchor": "**機械閘**:`scripts/user-review-page.mjs`"
+              "anchor": "**機械閘**:`scripts/gates/static/user-review-page.mjs`"
             },
             {
               "at": "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh:14",
@@ -8991,13 +8992,13 @@
             {
               "text": "盡可能地加速且最有效率且",
               "state": "open",
-              "reason": "量具已落地(合回點紀錄每包 token 與牆鐘:governance/merge-points/ledger.json、scripts/agent-token-readback.mjs);加速本身還沒:只改一行文字也跑全套(缺口 G-08 → BL-340)、「如期」讀數(缺口 G-09,本項 part)—— 這一段沒有包做完(bl341fix 由 pending-merge 拆出)"
+              "reason": "量具已落地(合回點紀錄每包 token 與牆鐘:governance/merge-points/ledger.json、scripts/tools/agent-token-readback.mjs);加速本身還沒:只改一行文字也跑全套(缺口 G-08 → BL-340)、「如期」讀數(缺口 G-09,本項 part)—— 這一段沒有包做完(bl341fix 由 pending-merge 拆出)"
             },
             {
               "text": "不浪費token",
               "state": "out-of-scope",
               "to": "BL-338",
-              "reason": "量具與帳已落地(scripts/agent-token-readback.mjs 讀對話紀錄 usage、每包預算對實際;release:status「檢查的帳」與治理佔比,packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:179);上限(governance/merge-points/ledger.json caps 的預設上限,162 收尾定)由 BL-338 接手(規劃 2.D);bl341fix 291fa712 分出"
+              "reason": "量具與帳已落地(scripts/tools/agent-token-readback.mjs 讀對話紀錄 usage、每包預算對實際;release:status「檢查的帳」與治理佔比,packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:179);上限(governance/merge-points/ledger.json caps 的預設上限,162 收尾定)由 BL-338 接手(規劃 2.D);bl341fix 291fa712 分出"
             },
             {
               "text": "且彷彿有腦袋一樣能夠自動自我迭代更新以確保永遠符合目標」理想是這樣？",
@@ -9068,7 +9069,7 @@
                   "anchor": "**user 類的原話逐句覆蓋**"
                 },
                 {
-                  "at": "scripts/backlog.mjs:146",
+                  "at": "scripts/generators/backlog.mjs:146",
                   "anchor": "export function quoteCoverageProblems"
                 }
               ],
@@ -9085,7 +9086,7 @@
               "landed": [
                 {
                   "at": "packages/design-system/ds-canonical/rules/work-process.md:14",
-                  "anchor": "照該包規格(= `node scripts/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)"
+                  "anchor": "照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)"
                 },
                 {
                   "at": "packages/design-system/ds-canonical/rules/work-process.md:16",
@@ -9116,7 +9117,7 @@
       "id": "BL-315",
       "oldIds": [],
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "done",
       "rootCause": "repo-information-architecture-unchecked",
       "title": "scripts/ 一層平放 922 個檔:0.1.0-beta.162 依 charter 分子資料夾(閘 / 測試 / 工具 / 產生器),路徑改動同 PR 改完所有呼叫點;同時處理 0.1.0-beta.161 檢查列出、2027-01-31 到期的各筆(scripts/ charter、scripts-unreferenced-tools、retired-or-stale-copies、fork-template-readme-name、.claude/scratch、.claude/tracker)",
       "valueGate": "③",
@@ -9131,9 +9132,15 @@
         "release:status 防線健康印這一段;發現鍵 defense-health/repository-ia/<規則>:<對象>,快到期 30 天起印 defense-health/repository-ia/due-soon:<id>。2027-01-01 起會出現:defense-health/repository-ia/due-soon:area:scripts、defense-health/repository-ia/due-soon:area:.claude/scratch、defense-health/repository-ia/due-soon:area:.claude/tracker、defense-health/repository-ia/due-soon:scripts-unreferenced-tools、defense-health/repository-ia/due-soon:retired-or-stale-copies、defense-health/repository-ia/due-soon:fork-template-readme-name(本項未結即點名它們)。",
         "建議刪除(交協調者 / user;本 session 禁用 rm / git rm):.claude/scratch/ 全部 19 個追蹤檔;.claude/baselines/a11y-baseline.json(正本在 infra/governance/baseline/);infra/governance/schemas/fleet-recovery-authorization.schema.json 與 governance-completion-readiness.schema.json(沒有程式讀這兩份 schema;同名 lib fleet-recovery-authorization.mjs 仍有人用,不刪);scripts/enable-agent-push.mjs(檔頭自述一次性)、scripts/gen-codex-a1b-brief.mjs(退役入口)、scripts/run-codex-phaseB-autoresume.sh 與 run-codex-judgment-autoresume.sh、scripts/release-published-integrity.mjs(檔頭說 workflow 呼叫,實際沒有任何 workflow 提到);主資料夾未追蹤的 ”/ 目錄(內含 .claude.json / history.jsonl,由 user 自己刪)。刪了之後對應 findings 會因「已不是孤兒」而紅 —— 同一 PR 拿掉那幾項。",
         "「容易查找、看懂」照實:機械面只有 R5 每區必有 charter(accepts 即「找什麼來這裡」)、R6 每檔被引用或寫明用途、R9 擋一層平放;住戶是否符合 charter 收 / 不收、檔名好不好懂、同用途分住兩處(generated/governance 與 governance/generated、.claude/benchmarks 與 governance/benchmarks)沒有機械面,只靠 charter 文字(packages/design-system/ds-canonical/references/repository-hygiene.md「Information architecture」段)。後者併入 162 搬檔一起看住處。",
-        "user 2026-12-09 08:2x 在 0.1.0-beta.162 session(session_01SyfCTGcviSsZ41VPkHbpkS)問:「整理 scripts 資料夾（BL-315）做完之後，會確保以後所有的增刪改都會自動符合新的框架？避免又變得亂七八糟？」(問句;協調者判是 user 在意的品質面 ③,併入本項:搬檔同 PR 補三件 —— ① CI 判定每支 scripts/ 檔住的子資料夾與它的類別相符(類別由檔案自己是什麼推:被 CI 步驟或 package.json test:/check: 呼叫的閘、node --test 測試、產生器、工具;不靠清單),放錯紅並指名該搬去哪;② 寫入當下:新檔直接放在 scripts/ 第一層或放錯子資料夾就擋;③ scripts/ 的 R9 一層平放豁免拿掉,之後再平放就紅。三件都要兩面對照。檔名好不好懂、同用途分住兩處沒有可靠的機械判準,照實留稽核(Dim 19)。)"
+        "user 2026-12-09 08:2x 在 0.1.0-beta.162 session(session_01SyfCTGcviSsZ41VPkHbpkS)問:「整理 scripts 資料夾（BL-315）做完之後，會確保以後所有的增刪改都會自動符合新的框架？避免又變得亂七八糟？」(問句;協調者判是 user 在意的品質面 ③,併入本項:搬檔同 PR 補三件 —— ① CI 判定每支 scripts/ 檔住的子資料夾與它的類別相符(類別由檔案自己是什麼推:被 CI 步驟或 package.json test:/check: 呼叫的閘、node --test 測試、產生器、工具;不靠清單),放錯紅並指名該搬去哪;② 寫入當下:新檔直接放在 scripts/ 第一層或放錯子資料夾就擋;③ scripts/ 的 R9 一層平放豁免拿掉,之後再平放就紅。三件都要兩面對照。檔名好不好懂、同用途分住兩處沒有可靠的機械判準,照實留稽核(Dim 19)。)",
+        "2026-12-12 scriptsia 包(wip/scriptsia2,起點 0821382d = 其他包合回後的分支頭):(4) 搬檔 = 確定性腳本 move-scripts.mjs(notes/b162/reports/scriptsia-move/,可在任何分支頭重跑)產生的單一 commit:752 支搬進 gates/browser 152 / gates/static 117 / tools 97 / data 29 / generators 9 / tests 69 / tests/gates/browser 133 / tests/gates/static 85 / tests/tools 37 / tests/lib 23 / tests/generators 1(另有本包新增的閘與測試各一支;規格核對後刪 3 支 tools,現行合計 774 支都住對);第一層留 23 支:出貨給消費端、消費端以同一路徑收到的 22 支(managed-repos.json 的 scripts/<檔> 與範本鏡像 ALLOWLIST),否則消費端的版面跟著變;加上 provider hook 入口 scripts/run-provider-hook.mjs(providers.json 的 hookEntrypoint)—— 路徑寫在每個 checkout 的 provider 設定裡,主資料夾的 .claude/settings.json 代理寫不進、又標了 skip-worktree,搬了它那份設定的每支 hook 都叫不到入口(判定第 0 條由 5c5837c0 加在搬檔 commit fcb27877 之前,搬檔就不搬它)。呼叫點(workflow、package.json、hook、技能、文件、node import、正規式裡跳脫過的路徑)同一個 commit 改完。",
+        "2026-12-12 scriptsia 包 evidence[9] 三件:① 分類唯一判定 scripts/lib/script-placement.mjs(placementProblems:260、newFileVerdict:307;類別由檔案自己推:出貨或 provider hook 入口 → 第一層、非程式 → data、測試 → tests/<受測檔的子資料夾>、build graph generate → generators、自動觸發 workflow 或 test / check 指令呼叫 → gates/browser|static、其餘 tools),CI 閘 scripts/gates/static/script-placement-invariant.mjs + 突變測試 scripts/tests/gates/static/test-script-placement-invariant.mjs(.github/workflows/ci.yml:654-655,verify-static);兩面:現行 774 支都住對 exit 0,10 格(全對綠、九種放錯各自紅並指名搬到哪)。② 寫入當下:packages/design-system/ds-canonical/hooks/enforce_home_charter.sh:51-62 呼叫同一支判定的 --new-file,scripts/ 第一層新檔或放錯子資料夾 exit 2、判定程式失效 exit 70;hook 測試 test_enforce_home_charter.sh Tests 11–15(16 PASS)。③ infra/governance/protected-root-classification.json 拿掉 scripts 的 review 到期豁免、補 5 個子資料夾 charter(:1456 起);repository-hygiene-invariant --profile=authority --check PASS(擠成一層 0)。",
+        "2026-12-12 scriptsia 包 evidence[7]:建議刪的檔以 git rm 刪除(5ea51fe6),findings 與 repository-hygiene-policy.json 的 .claude/scratch 重複群組同步拿掉。",
+        "2026-12-12 scriptsia 包 規格核對必修(65870324):title 列的到期各筆逐件處理 —— scripts-unreferenced-tools 刪 3 支(migrate-stories-meta-width.py 一次性遷移已做完;consumer-pr-open.mjs / consumer-run-approve.mjs 已由 orchestrator 用 canonical credential 開 consumer PR 取代,scripts/tools/release-orchestrator.mjs:3150),留 2 支在 scripts/tools charter 的 purposeGlobs 寫明用途(branch-cleanup.mjs、data-table-hover-follow.mjs);fork-template-readme-name:ds-canonical/templates/_README.md 改名 README.md;.claude/tracker:m22-citation-backlog.md(檔頭自述舊版鏡像,未結的債在 BL-025)刪除,charter 與 scripts/generators/backlog.mjs 的 ALLOWED_LIST_FILES 那列拿掉;evidence[8] 分住兩處:.claude/benchmarks(退役的 provider 快取,scripts/tests/lib/test-governance-runtime-evidence.mjs:372 斷言它不得復活)刪除,generated/governance(Claude plugin 執行期根目錄,infra/governance/lib/managed-host-assurance.mjs:24)與 governance/generated(治理編譯器輸出、由 governance/control-plane.lock.json 整包封存,多一個檔 packages/governance/src/common.mjs:262 的 GOV-SNAPSHOT-001 就紅)用途不同、各有外部契約 → 留兩處,兩邊 charter 的收 / 不收互相指名;findings 剩 3 筆(都不屬 BL-315),repository-hygiene-invariant 孤兒 0。goal-coverage 的 G-16 刪法見 notes/b162/reports/scriptsia-goal-coverage-g16.json(共用檔,協調者套)。",
+        "2026-12-12 scriptsia 包 合回須知:搬檔已在其他包合回後的分支頭 0821382d 重跑(fcb27877;步驟與重跑後檢查見 notes/b162/reports/scriptsia-impl.md §5、§14),合回前 main 若又前進,照同一步驟再重跑;governance/backlog/goal-coverage.json 有 8 條手段路徑指向搬走的檔(本草稿無此欄,協調者照 move-scripts.mjs --shared-draft 產的 .goal-coverage.json 套用或重跑時加 --include-shared);user-view.md 只有檔頭產生器路徑變,governance:generate 會重產。過渡期:ci.yml 的 verify-authority-candidate(advisory,不在 fan-in)跑 base 的 trusted/scripts/<舊路徑>,本 PR 會紅一次。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-316",
@@ -9351,7 +9358,7 @@
       "id": "BL-325",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "ismain-compare-breaks-on-symlinked-path",
       "title": "scripts 以 resolve(process.argv[1]) === fileURLToPath(import.meta.url) 判「直接執行」:macOS 經 /tmp(連到 /private/tmp)呼叫時兩邊不等,主程式不跑 —— ds-range-latest-root.mjs --check 什麼都不印就 exit 0(假綠,M32);同一判式 git grep 共 62 支",
       "valueGate": "recordOnly",
@@ -9359,9 +9366,11 @@
       "evidence": [
         "notes/b161/reports/rangefix-impl.md「附帶發現」3(本次用 pwd -P 的真實路徑繞過);scripts/ds-range-latest-root.mjs:109 const isMain = …;git grep -l \"resolve(process.argv\\[1\\]) === fileURLToPath(import.meta.url)\" -- scripts | wc -l → 62(ds161 0d0dee65)",
         "分診:CI 不受影響、不是 user 看得到的錯 → 記追蹤",
-        "0.1.0-beta.162 goalgap 包 BL-421 (8) 重判:不是誤判。實測:node /tmp/claude-501/b162-goalgap/scripts/ds-range-latest-root.mjs --check 無輸出 rc 0(主程式沒跑),同一支經實體路徑印 ✓;但各包本機檢查走 ci-steps-for-changes.mjs --run,從 ROOT(import.meta.url 的實體路徑)以相對路徑跑,cd /tmp/… 再相對路徑也印 ✓(node 的 cwd 是實體路徑)—— 只有手打 /tmp 絕對路徑會發作。同族腳本現在 64 支(git grep -l)。"
+        "0.1.0-beta.162 goalgap 包 BL-421 (8) 重判:不是誤判。實測:node /tmp/claude-501/b162-goalgap/scripts/ds-range-latest-root.mjs --check 無輸出 rc 0(主程式沒跑),同一支經實體路徑印 ✓;但各包本機檢查走 ci-steps-for-changes.mjs --run,從 ROOT(import.meta.url 的實體路徑)以相對路徑跑,cd /tmp/… 再相對路徑也印 ✓(node 的 cwd 是實體路徑)—— 只有手打 /tmp 絕對路徑會發作。同族腳本現在 64 支(git grep -l)。",
+        "2026-12-12 scriptsia 包:共用判定 scripts/lib/direct-run.mjs 的 isDirectRun(兩邊 realpathSync 再比),scripts/ 內同一判式全部改呼叫它(1ee59558;7 支閘的 import 被 codemod 插進探針原始碼字串,065ac716 以 acorn 搬回模組頂層、字串與基底逐字相同)。出貨給消費端的 3 支(product-template-scaffold-lock / refresh-fork-launchers / verify-upgrade-evidence)不 import 沒出貨的 lib,檔內同判法並註明理由(9ad7392d)。兩面:drag-announcement-invariant 經 codemod 壞掉時 ReferenceError 紅、修後綠;經 /tmp 連結路徑呼叫 ds-range-latest-root.mjs --check 會跑、會印結果。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-326",
@@ -10220,16 +10229,16 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/reading-context-invariant.mjs:4",
+              "at": "scripts/gates/browser/reading-context-invariant.mjs:4",
               "anchor": "@implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#editable 閘"
             },
             {
-              "at": "scripts/reading-context-invariant.mjs:56",
+              "at": "scripts/gates/browser/reading-context-invariant.mjs:56",
               "anchor": "G11 有就地編輯的區塊裡不能改的值"
             },
             {
               "at": "packages/design-system/src/components/InlineEdit/inline-edit.spec.md:66",
-              "anchor": "`scripts/reading-context-invariant.mjs` G11(CI)"
+              "anchor": "`scripts/gates/browser/reading-context-invariant.mjs` G11(CI)"
             }
           ],
           "reason": "閘用 @implements 綁「editable 閘」那一段的 sha:規格那段一改、閘沒跟著改或重新蓋章,gate-reachability 判紅;「區塊」沿用 field.spec.md「閱讀情境」同一個定義(data-field-scope + data-field-reading),不另寫一份",
@@ -10276,7 +10285,7 @@
                   "anchor": "有就地編輯的範圍裡不能改的值一律 `editable={false}`(不放停用的列"
                 },
                 {
-                  "at": "scripts/reading-context-invariant.mjs:56",
+                  "at": "scripts/gates/browser/reading-context-invariant.mjs:56",
                   "anchor": "G11 有就地編輯的區塊裡不能改的值"
                 }
               ]
@@ -10619,7 +10628,7 @@
               "anchor": "0 時不寫字(那條線就是捲動區頂"
             },
             {
-              "at": "scripts/calendar-month-invariant.mjs:3323",
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:3323",
               "anchor": "check('V14'"
             }
           ],
@@ -10647,7 +10656,7 @@
               "anchor": "width={CALENDAR_EVENT_DETAIL_WIDTH_PX}"
             },
             {
-              "at": "scripts/calendar-month-invariant.mjs:358",
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:358",
               "anchor": "detailWidth: 360"
             }
           ],
@@ -11337,7 +11346,7 @@
               "anchor": "**按下不搶焦點**"
             },
             {
-              "at": "scripts/datepicker-typeable-open.mjs:245",
+              "at": "scripts/gates/browser/datepicker-typeable-open.mjs:245",
               "anchor": "G1:'點文字區打開 → 日曆開、焦點在輸入框、輸入框零 focusout、焦點沒進過日曆'"
             }
           ],
@@ -11375,7 +11384,7 @@
               "anchor": "**留在欄位裡的打字處**"
             },
             {
-              "at": "scripts/datepicker-typeable-open.mjs:246",
+              "at": "scripts/gates/browser/datepicker-typeable-open.mjs:246",
               "anchor": "G2:'新頁第一次就點日曆圖示 → 日曆開、焦點在輸入框、焦點沒進過日曆'"
             }
           ],
@@ -11888,7 +11897,7 @@
               "anchor": "**何時出現**:有值,**或**欄位裡有打的字"
             },
             {
-              "at": "scripts/datepicker-typeable-open.mjs:249",
+              "at": "scripts/gates/browser/datepicker-typeable-open.mjs:249",
               "anchor": "G5:'沒有值、只打了一半的字 → × 出現;按了字清掉、不標錯、日曆收起、焦點留輸入框'"
             }
           ],
@@ -11955,7 +11964,7 @@
                   "anchor": "**字打在欄位裡的欄位,打開時箭頭換成 Search**"
                 },
                 {
-                  "at": "scripts/searchable-field-keys-invariant.mjs:201",
+                  "at": "scripts/gates/browser/searchable-field-keys-invariant.mjs:201",
                   "anchor": "{ id: 'I-select', family: 'I',"
                 }
               ]
@@ -11991,7 +12000,7 @@
               "anchor": "**清完之後**:單一值的欄位"
             },
             {
-              "at": "scripts/searchable-field-keys-invariant.mjs:188",
+              "at": "scripts/gates/browser/searchable-field-keys-invariant.mjs:188",
               "anchor": "{ id: 'X-inline-typed', family: 'X',"
             }
           ],
@@ -12059,7 +12068,7 @@
               "anchor": "**何時出現**:有值,**或**欄位裡有打的字"
             },
             {
-              "at": "scripts/datepicker-typeable-open.mjs:249",
+              "at": "scripts/gates/browser/datepicker-typeable-open.mjs:249",
               "anchor": "G5:'沒有值、只打了一半的字 → × 出現;按了字清掉、不標錯、日曆收起、焦點留輸入框'"
             }
           ],
@@ -12105,7 +12114,7 @@
               "anchor": "{searchable && open"
             },
             {
-              "at": "scripts/searchable-field-keys-invariant.mjs:201",
+              "at": "scripts/gates/browser/searchable-field-keys-invariant.mjs:201",
               "anchor": "{ id: 'I-select', family: 'I',"
             }
           ],
@@ -12958,7 +12967,7 @@
               "anchor": "| 情況 | 上下留白 | 例 |"
             },
             {
-              "at": "scripts/token-twin-invariant.mjs:214",
+              "at": "scripts/tools/token-twin-invariant.mjs:214",
               "anchor": "大頭像六格表(快速找 / 閱讀 × sm / md / lg)不是手挑的數字"
             }
           ],
@@ -13507,7 +13516,7 @@
               "anchor": "**一句話**:列有說明(名字 + 說明兩行)→ **大頭像**"
             },
             {
-              "at": "scripts/token-twin-invariant.mjs:214",
+              "at": "scripts/tools/token-twin-invariant.mjs:214",
               "anchor": "大頭像六格表(快速找 / 閱讀 × sm / md / lg)不是手挑的數字"
             }
           ],
@@ -13526,7 +13535,7 @@
               "anchor": "**大頭像怎麼來的**"
             },
             {
-              "at": "scripts/token-twin-invariant.mjs:214",
+              "at": "scripts/tools/token-twin-invariant.mjs:214",
               "anchor": "大頭像六格表(快速找 / 閱讀 × sm / md / lg)不是手挑的數字"
             }
           ],
@@ -13668,7 +13677,7 @@
               "anchor": "**用於 prefix slot;頭像尺寸只寫在這一節**"
             },
             {
-              "at": "scripts/token-twin-invariant.mjs:214",
+              "at": "scripts/tools/token-twin-invariant.mjs:214",
               "anchor": "大頭像六格表(快速找 / 閱讀 × sm / md / lg)不是手挑的數字"
             }
           ],
@@ -14405,10 +14414,10 @@
                 },
                 {
                   "at": ".github/workflows/ci.yml:625",
-                  "anchor": "node scripts/bulk-select-hint-invariant.mjs"
+                  "anchor": "node scripts/gates/static/bulk-select-hint-invariant.mjs"
                 }
               ],
-              "reason": "本項只負責提示列這一半:一個住處(BulkActionBar 規格)、DataTable 規格只放指向、四個範例住處同一種寫法,由 scripts/bulk-select-hint-invariant.mjs(CI verify-static)守;表格那一半在下一段(BL-409)"
+              "reason": "本項只負責提示列這一半:一個住處(BulkActionBar 規格)、DataTable 規格只放指向、四個範例住處同一種寫法,由 scripts/gates/static/bulk-select-hint-invariant.mjs(CI verify-static)守;表格那一半在下一段(BL-409)"
             },
             {
               "text": "然後表格列高的公式和對齊和排版都沒漂移且都能符合預期且沒有衝突且原則都搭得起來",
@@ -14690,7 +14699,7 @@
             },
             {
               "at": ".github/workflows/ci.yml:4289",
-              "anchor": "node --test scripts/test-defense-overlap.mjs"
+              "anchor": "node --test scripts/tests/lib/test-defense-overlap.mjs"
             }
           ],
           "review": {
@@ -14760,7 +14769,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/backlog.mjs:449",
+              "at": "scripts/generators/backlog.mjs:449",
               "anchor": "組成(BL-421 (1))"
             },
             {
@@ -14779,7 +14788,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/backlog.mjs:484",
+              "at": "scripts/generators/backlog.mjs:484",
               "anchor": "新登記的待辦要對到目標"
             },
             {
@@ -15005,7 +15014,7 @@
               "anchor": "actions?: React.ReactNode"
             },
             {
-              "at": "scripts/header-tabs-slot-invariants.mjs:165",
+              "at": "scripts/gates/browser/header-tabs-slot-invariants.mjs:165",
               "anchor": "async function runParity({ selftest }) {"
             }
           ],

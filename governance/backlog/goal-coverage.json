@@ -26,17 +26,17 @@
           "plain": "該宣告規則出處的程式都宣告了",
           "quote": "必須宣告的腳本沒有宣告 107 支",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:95",
-          "means": [{"what": "沒宣告的程式列進只准縮、有到期日的欠債名單", "ref": "scripts/gate-reachability-invariant.mjs:1035"}],
+          "means": [{"what": "沒宣告的程式列進只准縮、有到期日的欠債名單", "ref": "scripts/gates/static/gate-reachability-invariant.mjs:1035"}],
           "gaps": ["G-20"],
-          "measure": [{"what": "還沒宣告的支數", "cmd": "node -e \"console.log(require('./scripts/gate-reachability-baseline.json').gatesWithoutImplements.length)\"", "value": 110, "at": "264c0718"}]
+          "measure": [{"what": "還沒宣告的支數", "cmd": "node -e \"console.log(require('./scripts/data/gate-reachability-baseline.json').gatesWithoutImplements.length)\"", "value": 110, "at": "264c0718"}]
         },
         {
           "id": "ssot-copied",
           "plain": "程式抄了規則的值",
           "quote": "抄了規則的值、還沒讀正本的程式",
           "from": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:170",
-          "means": [{"what": "抄了值的程式列進只准縮、有到期日的欠債名單", "ref": "scripts/gate-reachability-invariant.mjs:1303"}],
-          "measure": [{"what": "還沒改讀正本的支數", "cmd": "node -e \"console.log(require('./scripts/gate-reachability-baseline.json').copiedValues.length)\"", "value": 67, "at": "264c0718"}]
+          "means": [{"what": "抄了值的程式列進只准縮、有到期日的欠債名單", "ref": "scripts/gates/static/gate-reachability-invariant.mjs:1303"}],
+          "measure": [{"what": "還沒改讀正本的支數", "cmd": "node -e \"console.log(require('./scripts/data/gate-reachability-baseline.json').copiedValues.length)\"", "value": 67, "at": "264c0718"}]
         },
         { "id": "ssot-best", "plain": "每一塊的做法對照業界最佳實務", "quote": "前者是每一塊做法的要求(有沒有對照業界)", "from": "governance/planning/2026-12-08-goal-coverage-plan.md:43", "gaps": ["G-19"] }
       ]
@@ -52,7 +52,7 @@
           "plain": "每批花費與產品佔比",
           "quote": "每做完一批會記花了多少 token、多少用在產品",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:25",
-          "means": [{"what": "每做完一批會記花了多少 token、多少用在產品", "ref": "governance/merge-points/ledger.json:3"}, {"what": "讀對話紀錄算每包花費、比派工預算", "ref": "scripts/agent-token-readback.mjs:2"}]
+          "means": [{"what": "每做完一批會記花了多少 token、多少用在產品", "ref": "governance/merge-points/ledger.json:3"}, {"what": "讀對話紀錄算每包花費、比派工預算", "ref": "scripts/tools/agent-token-readback.mjs:2"}]
         },
         {
           "id": "worth-budget",
@@ -116,7 +116,7 @@
           "plain": "本機只跑改到的檢查",
           "quote": "本機只跑改到的檢查",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:27",
-          "means": [{"what": "本機只跑改到的檢查", "ref": "scripts/ci-steps-for-changes.mjs:3"}]
+          "means": [{"what": "本機只跑改到的檢查", "ref": "scripts/gates/static/ci-steps-for-changes.mjs:3"}]
         },
         {
           "id": "speed-timeout",
@@ -163,7 +163,7 @@
           "plain": "品質是前提:求快、省 token 不得拿掉品質",
           "quote": "為前提之下",
           "from": "BL-313 source[0]",
-          "means": [{"what": "品質是前提,其下才求快求省", "ref": "AGENTS.md:128"}, {"what": "合併前那一輪全套一個略過都不准", "ref": "scripts/ci-steps-for-changes.mjs:6"}]
+          "means": [{"what": "品質是前提,其下才求快求省", "ref": "AGENTS.md:128"}, {"what": "合併前那一輪全套一個略過都不准", "ref": "scripts/gates/static/ci-steps-for-changes.mjs:6"}]
         }
       ]
     },
@@ -216,8 +216,8 @@
           "plain": "腳本的整理",
           "quote": "腳本 720 支平放一層",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:30",
-          "gaps": ["G-16"],
-          "measure": [{"what": "scripts 第一層的 .mjs 支數", "cmd": "git ls-tree --name-only HEAD scripts/ | grep -c '\\.mjs$'", "value": 741, "at": "264c0718"}]
+          "means": [{"what": "scripts/ 依自己是什麼分子資料夾:CI 閘逐檔判住處,寫入當下 hook 擋第一層放檔與放錯子資料夾", "ref": "scripts/gates/static/script-placement-invariant.mjs:6"}],
+          "measure": [{"what": "scripts 第一層的 .mjs 支數", "cmd": "git ls-tree --name-only HEAD scripts/ | grep -c '\\.mjs$'", "value": 741, "at": "264c0718"}, {"what": "scripts 第一層的 .mjs 支數", "cmd": "git ls-tree --name-only HEAD scripts/ | grep -c '\\.mjs$'", "value": 21, "at": "c95dd405"}]
         },
         { "id": "sus-cost", "plain": "治理花費上限", "quote": "治理花費沒有上限(同第 2 塊)", "from": "governance/planning/2026-12-08-goal-coverage-plan.md:30", "gaps": ["G-04"] },
         { "id": "sus-prune", "plain": "定期清", "quote": "每季清一次", "from": "governance/planning/2026-12-08-goal-coverage-plan.md:30", "means": [{"what": "規則檔有行數上限、每季清一次", "ref": "AGENTS.md:42"}] }
@@ -248,7 +248,7 @@
           "plain": "發現方向漏了",
           "quote": "只會發現「壞掉」,不會發現「不划算」或「方向漏了」",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:29",
-          "means": [{"what": "每版覆蓋核對逐塊比組成欄與規劃原句", "ref": "packages/design-system/ds-canonical/rules/work-process.md:47"}, {"what": "每個組成要有手段或缺口,兩者都沒有就紅", "ref": "scripts/backlog.mjs:449"}]
+          "means": [{"what": "每版覆蓋核對逐塊比組成欄與規劃原句", "ref": "packages/design-system/ds-canonical/rules/work-process.md:47"}, {"what": "每個組成要有手段或缺口,兩者都沒有就紅", "ref": "scripts/generators/backlog.mjs:449"}]
         },
         {
           "id": "self-followup",
@@ -262,7 +262,7 @@
           "plain": "核對的模型",
           "quote": "每一批是哪個模型核對的,沒有留在正式紀錄裡",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:29",
-          "means": [{"what": "每包是哪個模型做的,由機器從對話紀錄讀出來記帳", "ref": "scripts/agent-token-readback.mjs:36"}],
+          "means": [{"what": "每包是哪個模型做的,由機器從對話紀錄讀出來記帳", "ref": "scripts/tools/agent-token-readback.mjs:36"}],
           "gaps": ["G-14"]
         }
       ]
@@ -295,7 +295,7 @@
           "plain": "新登記的待辦對到目標哪一塊",
           "quote": "可以確保任務是一直符合目標在進行的嗎？",
           "from": "BL-421 source[0]",
-          "means": [{"what": "編號大於 BL-438 的工程 / 下游回報項要寫對到哪一塊的哪個組成;對到沒手段的組成不得只記、要進缺口表", "ref": "scripts/backlog.mjs:484"}]
+          "means": [{"what": "編號大於 BL-438 的工程 / 下游回報項要寫對到哪一塊的哪個組成;對到沒手段的組成不得只記、要進缺口表", "ref": "scripts/generators/backlog.mjs:484"}]
         }
       ]
     },
@@ -310,7 +310,7 @@
           "plain": "檢視頁放哪些由機器決定",
           "quote": "檢視頁由機器決定放哪些項目,不該看的不放",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:26",
-          "means": [{"what": "檢視頁由機器決定放哪些項目,不該看的不放", "ref": "scripts/user-review-page.mjs:17"}]
+          "means": [{"what": "檢視頁由機器決定放哪些項目,不該看的不放", "ref": "scripts/gates/static/user-review-page.mjs:17"}]
         },
         {
           "id": "take-rules",
@@ -345,7 +345,6 @@
     { "id": "G-12", "block": "ssot", "plain": "技能的內容有沒有跟著規則走,沒量過", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-14", "block": "self-improve", "plain": "每包實作用哪個模型,帳上有了;核對那一輪是哪個模型做的,帳上讀不到", "backlog": ["BL-279"], "since": "0.1.0-beta.162" },
     { "id": "G-15", "block": "sustainable", "plain": "39 份例外名單的到期日是同一天,到時會一起卡住發版", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
-    { "id": "G-16", "block": "sustainable", "plain": "腳本平放一層(第一層 741 支,數法見組成 sus-flat)", "backlog": ["BL-315"], "since": "0.1.0-beta.162" },
     { "id": "G-17", "block": "quality", "plain": "夜間定期檢查 6 支全紅:5 支卡在裝套件那一步、沒跑到檢查本身", "backlog": ["BL-055", "BL-212", "BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-19", "block": "ssot", "plain": "治理的做法有沒有對照業界最佳實務,沒有逐項查過", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-20", "block": "ssot", "plain": "必須宣告規則出處的腳本還有 110 支沒宣告(規劃時 107;數法見組成 ssot-undeclared)", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
@@ -366,7 +365,7 @@
     "gapsBefore": 17,
     "gapsAfter": 16,
     "answers": {
-      "A": "有。這一版新接手的是 scripts/merge-point.mjs --apply:代協調者把各包草稿寫進待辦正本與變更帳本,自己填查證 commit、給號、拿掉 doneRef;它沒有宣告接手,管那些欄位的規則住 governance/backlog/README.md(不算 canonical,現在指不到),沒有逐句點過。161 接手的檢視頁這一版已逐句點完(接手者 2 支、1 段、漏 0 處)。盤點出的 18 個接手機制其餘都還沒點;絆線只掃 143 份規則檔,props-naming.md:201 明寫「由 scripts/release-github-release.mjs … 產生」不在掃描範圍、沒被抓到。唯一項 BL-328",
+      "A": "有。這一版新接手的是 scripts/gates/static/merge-point.mjs --apply:代協調者把各包草稿寫進待辦正本與變更帳本,自己填查證 commit、給號、拿掉 doneRef;它沒有宣告接手,管那些欄位的規則住 governance/backlog/README.md(不算 canonical,現在指不到),沒有逐句點過。161 接手的檢視頁這一版已逐句點完(接手者 2 支、1 段、漏 0 處)。盤點出的 18 個接手機制其餘都還沒點;絆線只掃 143 份規則檔,props-naming.md:201 明寫「由 scripts/tools/release-github-release.mjs … 產生」不在掃描範圍、沒被抓到。唯一項 BL-328",
       "B": "結束前檢查登記 17 支,判回覆用字的 8 支(M8b、M10、M10b、M13、r1-mid、r1-reply、r1-codes、r2),各寫了為什麼改不了查成品。161 的 48 次擋下判出誤擋 20 次,四種形狀已修、三種樣本少的還沒。這一版的誤擋量不到:帳只記到 12-08 的兩個合回點,讀到擋下 1 次而且沒帶標籤;之後 36 個合回沒記。唯一項 BL-330(帳在 BL-338)",
       "C": "判不出來,因為帳的讀數是空的:結束前檢查只讀到 1 次、沒標籤;規格核對讀成核對 0 包、必修 0(同一份紀錄各包必修合計 24,核對代理沒被歸到包,是假的 0);PR CI 的真擋量不到;AI 技能 0 次執行。治理佔比量不到(bl316 沒有花費分類;12-08 之後 36 個合回沒記)。只看已記的兩個合回點:各包新處理 token 12,205,772,產品類 992,883(8.1%),協調者另 2,575,106;這一版預算 85,283,310、其餘佔比上限 16.4%,預設上限還沒定。唯一項 BL-338"
     }
