@@ -1576,6 +1576,179 @@ function measuredFigures(f, sameMachine, src, titleOf = () => '') {
  * 產生頁面(純函式)。回 { html, ids, skeletonDigest, manifest } —— html 的標記已帶 digest;manifest = 驗頁要的部分(CLI 另補 base / version / pageSha256)。
  * figures / sameMachine = pageFigures 的結果;沒給 → 每一項寫「沒有圖:…」、manifest.sameMachine = null(驗頁紅:量不到不當成沒有)。
  */
+// ── 卡片式檢視頁(2026-12-12 改版,樣本階段):一個看得到的變化 = 一張卡 ────────────────────────────────
+// 規則正本 = propose-options SKILL「給 user 的決策頁」第 2–4 點:只放元件畫面 / 互動有變的;每項帶脈絡(在哪、改前改後各是什麼、
+// 量到的數字);同一件事第二次出現的不放。卡只有:標題、一句「看這裡」(位置 + 從什麼變什麼 + 數字)、裁到差異區並標框的前後圖、
+// 至多一行「為什麼」;檔名、編號、拍法、像素 % 只進預設收合的「出處」。
+/** 範例框逐塊(同序號)的位置 / 大小改變:[{ i, a, b }];框數不同時只比兩邊都有的序號。 */
+export function rootChanges(baseRoots, headRoots) {
+  if (!Array.isArray(baseRoots) || !Array.isArray(headRoots)) return []
+  const n = Math.min(baseRoots.length, headRoots.length)
+  const out = []
+  for (let i = 0; i < n; i++) {
+    const a = baseRoots[i]
+    const b = headRoots[i]
+    if (a.x !== b.x || a.y !== b.y || a.w !== b.w || a.h !== b.h) out.push({ i, a, b })
+  }
+  return out
+}
+/** 一塊框在整張圖九宮格的哪一格(白話)。 */
+export const screenPlaceOf = (box, width, height) => {
+  const third = (v, n) => (v < n / 3 ? 0 : v < (2 * n) / 3 ? 1 : 2)
+  return `畫面${PLACE[third(box.y + box.h / 2, height)][third(box.x + box.w / 2, width)]}`
+}
+const STATE_LEAD = { focus: (s) => `鍵盤停在「${s.label}」時,`, click: (s) => `點了「${s.label}」之後,`, hover: (s) => `滑過第 ${Number(/-(\d+)$/.exec(s.key)?.[1] ?? 0) + 1} 列時,` }
+/**
+ * 規則 A(拍對狀態):改後範例框幾乎只剩觸發鈕(高度 ≤ 改前的 30%),而改後點了它會跳出一大塊(≥ 改前範例面積的一半)
+ * → 改後一律用打開那張,跟改前預設畫面並排;回 { state, dialog } 或 null。點到的按鈕改前改後不同不算「不能比」:結構改版本來就不同。
+ */
+export function openPair({ baseRoots, headRoots, headStates }) {
+  if (!baseRoots?.length || !headRoots?.length) return null
+  const area = (rs) => rs.reduce((n, r) => n + r.w * r.h, 0)
+  const tall = (rs) => Math.max(...rs.map((r) => r.y + r.h)) - Math.min(...rs.map((r) => r.y))
+  if (tall(headRoots) > 0.3 * tall(baseRoots)) return null
+  for (const st of headStates ?? []) {
+    if (st.state?.kind !== 'click' || !Array.isArray(st.roots)) continue
+    const popups = st.roots.slice(headRoots.length).filter((r) => r.w * r.h < 0.9 * st.width * st.height) // 蓋滿整頁的遮罩不算
+    const dialog = popups.sort((p, q) => q.w * q.h - p.w * p.h)[0]
+    if (dialog && dialog.w * dialog.h >= 0.5 * area(baseRoots)) return { state: st, dialog }
+  }
+  return null
+}
+/**
+ * 「看這裡」:位置 + 從什麼變什麼 + 量到的數字,全部從量測來(範例框前後的位置大小、差異框、整塊位移、狀態圖點 / 停在哪個名字)。
+ * 產生不出位置或 A→B → text = null、missing 寫缺什麼(驗頁紅,列給協調者寫進 notes.json;不准用空泛句頂替)。
+ */
+export function lookHere({ state = null, baseRoots, headRoots, staticCount = null, shape = null, width, height, open = null }) {
+  if (open) {
+    const a = Math.max(...baseRoots.map((r) => r.y + r.h)) - Math.min(...baseRoots.map((r) => r.y))
+    const b = Math.max(...headRoots.map((r) => r.y + r.h)) - Math.min(...headRoots.map((r) => r.y))
+    return { text: `改前範例直接展開;改後只剩「${open.state.state.label}」按鈕(範例高 ${a}→${b} 像素),點了才在${screenPlaceOf(open.dialog, width, height)}開 ${open.dialog.w}×${open.dialog.h} 的對話框`, missing: [] }
+  }
+  const lead = state ? (STATE_LEAD[state.kind] ?? STATE_LEAD.hover)(state) : ''
+  const all = rootChanges(baseRoots, headRoots)
+  const sized = all.some((c) => c.a.w !== c.b.w || c.a.h !== c.b.h)
+  const parts = []
+  for (const c of all) {
+    const popup = staticCount !== null && c.i >= staticCount
+    const where = screenPlaceOf(c.b, width, height)
+    const who = popup ? `跳出的那一塊(${where})` : `${where}那一塊`
+    const vals = []
+    if (c.a.w !== c.b.w) vals.push(['寬', c.a.w, c.b.w])
+    if (c.a.h !== c.b.h) vals.push(['高', c.a.h, c.b.h])
+    if (!vals.length && (popup || !sized)) {
+      if (c.a.x !== c.b.x) vals.push(['離畫面左邊', c.a.x, c.b.x])
+      if (c.a.y !== c.b.y) vals.push(['離畫面上緣', c.a.y, c.b.y])
+    }
+    if (!vals.length) continue
+    const prev = parts.at(-1)
+    if (prev && prev.who === who && prev.vals.map((v) => v[0]).join() === vals.map((v) => v[0]).join()) { prev.more.push(vals); continue }
+    parts.push({ who, vals, more: [] })
+  }
+  const say = (p) => {
+    const n = p.more.length + 1
+    const props = p.vals.map(([k], j) => `${k} ${[p.vals, ...p.more].map((v) => `${v[j][1]}→${v[j][2]}`).join('、')} 像素`)
+    return `${n > 1 ? p.who.replace('那一塊', ` ${n} 塊`) : p.who}${props.join('、')}`
+  }
+  let text = parts.slice(0, 2).map(say).join(';')
+  if (shape?.kind === 'move' && text) text += `,整塊${moveWords(shape.dx, shape.dy)}、內容不變`
+  const missing = []
+  if (!text) missing.push(shape ? `沒有範例框改了位置或大小(差異在${shape.where},約 ${shape.w}×${shape.h} 像素),量不到「從什麼變什麼」` : '量不到差異在哪')
+  return { text: text ? `${lead}${text}` : null, missing }
+}
+/** 範例名(story id 最後一段,kebab)→ 匯出名(Pascal):row-removal-focus → RowRemovalFocus。 */
+export const storyExportOf = (sceneId) => String(sceneId).split('--').pop().split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join('')
+/**
+ * 規則 B(歸對項目):改到這支範例(匯出的那個物件)的 commit → 帳本項。commit 訊息裡的待辦編號對到項目的 backlog,
+ * 或 commit 的 sha 寫在項目的待辦 evidence;只對到一項 → 歸它;對不到唯一一項 → maybe = 依改動行數排的 commit 標題(寫「可能來自」)。
+ * commits = [{ sha, subject, message, lines }](git log -L 那支範例的範圍,呼叫端給);items = [{ id, backlog: [編號] }]
+ */
+export function exampleSources(commits, items) {
+  const hit = new Set()
+  for (const c of commits) {
+    const ids = new Set(String(c.message ?? '').match(/BL-[0-9A-Z-]+/g) ?? [])
+    for (const it of items) if ((it.backlog ?? []).some((b) => ids.has(b)) || (it.commits ?? []).some((s) => c.sha.startsWith(s) || s.startsWith(c.sha))) hit.add(it.id)
+  }
+  const unexplained = commits.filter((c) => !items.some((it) => (it.backlog ?? []).some((b) => String(c.message ?? '').includes(b))))
+  if (hit.size === 1 && !unexplained.length) return { owner: [...hit][0], maybe: [] }
+  return { owner: null, maybe: [...commits].sort((a, b) => b.lines - a.lines).map((c) => ({ sha: c.sha, subject: c.subject, lines: c.lines })) }
+}
+/** git log -L 的輸出 → [{ sha, subject, message, lines }](lines = 該 commit 在這段範圍改的行數)。 */
+export function parseLogL(out) {
+  const commits = []
+  for (const chunk of String(out).split('\x1e').map((s) => s.trim()).filter(Boolean)) {
+    const [sha, subject, rest = ''] = chunk.split('\0')
+    const lines = rest.split('\n').filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---) /.test(l)).length
+    commits.push({ sha, subject, message: `${subject}\n${rest.split('\ndiff --git')[0]}`, lines })
+  }
+  return commits
+}
+/** 裁到差異區(cropBox)並在差異框畫 2 像素紅框(標框)。 */
+export function framedCrop(buf, diffBox) {
+  const src = PngImage.sync.read(buf)
+  const crop = cropBox(diffBox, src.width, src.height)
+  const out = PngImage.sync.read(cropPng(buf, crop))
+  const x0 = diffBox.x - crop.x
+  const y0 = diffBox.y - crop.y
+  for (let y = y0 - 2; y < y0 + diffBox.h + 2; y++) for (let x = x0 - 2; x < x0 + diffBox.w + 2; x++) {
+    if (x < 0 || y < 0 || x >= out.width || y >= out.height) continue
+    if (x >= x0 && x < x0 + diffBox.w && y >= y0 && y < y0 + diffBox.h) continue
+    const i = (y * out.width + x) * 4
+    out.data[i] = 220; out.data[i + 1] = 38; out.data[i + 2] = 38; out.data[i + 3] = 255
+  }
+  return PngImage.sync.write(out)
+}
+/** PNG 的寬高(只讀檔頭以外照解,夠用)。 */
+export const pngSize = (buf) => { const p = PngImage.sync.read(buf); return { width: p.width, height: p.height } }
+export const CARD_BODY_MAX = 120
+/** 卡片頁:要你決定(最上)→ 卡 → 頁尾(只改文字一行、到預覽站操作每項一行)。 */
+export function renderCards({ heading, decisions = [], cards, textOnlyCount = 0, operate = [] }) {
+  const card = (c) => `<section class="card" data-card="${esc(c.id)}">
+<h3>${esc(c.title ?? '(標題待補)')}</h3>
+<p class="look" data-look>${esc(c.look ?? '(看這裡待補)')}</p>
+<div class="pair"><figure><figcaption>改之前</figcaption><img src="${esc(c.before.src)}" alt="改之前"></figure><figure><figcaption>改之後</figcaption><img src="${esc(c.after.src)}" alt="改之後"></figure></div>
+${c.why ? `<p class="why" data-why>為什麼:${esc(c.why)}</p>` : ''}
+<details data-source><summary>出處</summary><ul>${c.source.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></details>
+</section>`
+  return `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(heading)}</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:1100px;margin:0 auto;padding:16px;overflow-wrap:anywhere}.card{border:1px solid #ddd;border-radius:8px;padding:12px 16px;margin:16px 0}.look{font-weight:600}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pair img{max-width:100%;border:1px solid #eee}figure{margin:0}figcaption{color:#666;font-size:14px}details{color:#555;font-size:14px}@media(max-width:640px){.pair{grid-template-columns:1fr}}@media(prefers-color-scheme:dark){body{background:#111;color:#eee}.card{border-color:#333}}</style></head><body>
+<h1>${esc(heading)}</h1>
+<h2>要你決定</h2>${decisions.length ? decisions.map((d) => `<section class="card" data-decision><h3>${esc(d.title)}</h3><p>${esc(d.ask)}</p></section>`).join('\n') : '<p>這次沒有要你決定的。</p>'}
+<h2>要你看(${cards.length} 張)</h2>
+${cards.map(card).join('\n')}
+<footer>
+${textOnlyCount ? `<p data-text-only-count>另有 ${textOnlyCount} 項只改文字,已做規格一致性檢查。</p>` : ''}
+${operate.length ? `<h2>到預覽站操作</h2><ul>${operate.map((o) => `<li data-operate>${esc(o)}</li>`).join('')}</ul>` : ''}
+</footer></body></html>`
+}
+/**
+ * 卡片頁驗的是真正要的性質(不是代理量具):每張卡有「看這裡」且含位置與 A→B 數字;每張卡的圖在範例框裡真的有變(manifest touched === true);
+ * 同一張圖只出現一次;出處以外沒有檔名 / 編號;每張卡正文(標題 + 看這裡 + 為什麼)≤ CARD_BODY_MAX 字。
+ */
+export function cardProblems(html, manifest) {
+  const out = []
+  const seen = new Map()
+  for (const sec of String(html).split('<section class="card" data-card="').slice(1)) {
+    const id = sec.slice(0, sec.indexOf('"'))
+    const look = /<p class="look" data-look>([^<]*)<\/p>/.exec(sec)?.[1] ?? ''
+    if (!look || look.includes('待補')) out.push(`「${id}」沒有「看這裡」—— 協調者寫進 notes.json`)
+    else {
+      if (!/畫面|列|塊|按鈕|對話框/.test(look)) out.push(`「${id}」的「看這裡」沒寫位置`)
+      if (!/\d+\s*→\s*\d+/.test(look)) out.push(`「${id}」的「看這裡」沒有「從什麼變什麼」的數字`)
+    }
+    const body = sec.replace(/<details[\s\S]*?<\/details>/, '')
+    const text = body.replace(/<figcaption>[^<]*<\/figcaption>/g, '').replace(/<[^>]+>/g, '').replace(/^[^>]*>/, '').replace(/\s+/g, '')
+    if ([...text].length > CARD_BODY_MAX + '為什麼:'.length) out.push(`「${id}」正文 ${[...text].length} 字 > ${CARD_BODY_MAX}`)
+    if (/\.(png|tsx?|md|css|json)\b|BL-\d|[0-9a-f]{7,40}\b/.test(text)) out.push(`「${id}」出處以外有檔名 / 編號`)
+    for (const m of body.matchAll(/<img src="([^"]+)"/g)) seen.set(m[1], (seen.get(m[1]) ?? 0) + 1)
+    const m = manifest?.cards?.[id]
+    if (!m) out.push(`manifest 沒有「${id}」`)
+    else if (m.touched !== true && !m.open) out.push(`「${id}」的圖範例框前後一樣(touched ${m.touched})—— 不放`)
+  }
+  for (const [src, n] of seen) if (n > 1) out.push(`同一張圖 ${src} 出現 ${n} 次`)
+  return out
+}
+
 export function renderPage({ version, base, head, repo, items, decisions, settled = [], preview, images = {}, figures = null, sameMachine = null }) {
   const ids = [...items.map((i) => i.id), ...decisions.map((d) => d.id)]
   // 圖只能經產生器放進骨架(ai-note 不准放圖):只收給看項目的 id,其餘一律拒絕
@@ -2298,6 +2471,38 @@ function selftest() {
     eq(pg.html.includes('點了範例裡的一個按鈕或選項之後拍的') && pg.html.includes('靜止時這個範例前後一樣,點了以後不一樣'), true, '圖說:點了以後才看得到')
     eq(pg.html.includes('點了「設計審查,上午10:00」'), true, '點了哪一個在出處')
     eq(pageProblems(pg.html, pg.manifest, { currentHead: HEAD40, readImage: rd(pg) }), [], '驗頁綠')
+  })
+  t('卡片式檢視頁(樣本):看這裡從量測產生(位置 + A→B);規則 A 拍對狀態;規則 B 歸對項目;驗頁驗真正要的性質', () => {
+    const W = 1440
+    const H = 900
+    const pop = lookHere({ state: { kind: 'focus', key: 'r0', label: 'Alice Chen' }, baseRoots: [{ x: 16, y: 68, w: 40, h: 40 }, { x: 12, y: 116, w: 322, h: 391 }], headRoots: [{ x: 16, y: 68, w: 40, h: 40 }, { x: 8, y: 116, w: 322, h: 391 }], staticCount: 1, shape: { kind: 'move', dx: -4, dy: 0 }, width: W, height: H })
+    eq(pop.text, '鍵盤停在「Alice Chen」時,跳出的那一塊(畫面左側中間)離畫面左邊 12→8 像素,整塊往左 4 像素、內容不變', '名片卡左移:位置 + 12→8 + 整塊位移')
+    const rows = lookHere({ baseRoots: [{ x: 16, y: 757, w: 576, h: 56 }, { x: 16, y: 850, w: 576, h: 57 }], headRoots: [{ x: 16, y: 757, w: 576, h: 51 }, { x: 16, y: 845, w: 576, h: 52 }], width: W, height: H })
+    eq(rows.text, '畫面左下角 2 塊高 56→51、57→52 像素', '兩列變矮:同一區併成一句,跟著上移的位置不另寫')
+    const nothing = lookHere({ baseRoots: [{ x: 0, y: 0, w: 10, h: 10 }], headRoots: [{ x: 0, y: 0, w: 10, h: 10 }], shape: { kind: 'region', where: '畫面正中間', w: 20, h: 20 }, width: W, height: H })
+    eq([nothing.text, nothing.missing.length], [null, 1], '對照組:範例框都沒變 → 產生不出、寫缺什麼(不頂替)')
+    // 規則 A(拍對狀態):改後範例只剩觸發鈕 → 改後用點開那張;對照組:改後範例還在 → 不換
+    const clicked = [{ file: 'o.png', state: { kind: 'click', label: '分享' }, roots: [{ x: 16, y: 142, w: 1408, h: 32 }, { x: 0, y: 0, w: 1440, h: 900 }, { x: 480, y: 48, w: 480, h: 804 }], width: W, height: H }]
+    const op = openPair({ baseRoots: [{ x: 16, y: 96, w: 1408, h: 318 }], headRoots: [{ x: 16, y: 142, w: 1408, h: 32 }], headStates: clicked })
+    eq([op?.state.file, op?.dialog.w], ['o.png', 480], '規則 A:改後只剩觸發鈕 → 用點開那張(蓋滿整頁的遮罩不算對話框)')
+    eq(openPair({ baseRoots: [{ x: 16, y: 96, w: 1408, h: 318 }], headRoots: [{ x: 16, y: 96, w: 1408, h: 300 }], headStates: clicked }), null, '規則 A 對照組:改後範例還在 → 不換')
+    // 規則 B(歸對項目):改到這支範例的 commit 只對到一項 → 歸它;對照組:另有對不到項目的 commit → 判不出、列可能來自
+    const its = [{ id: 'A', backlog: ['BL-1'] }, { id: 'B', backlog: ['BL-2'] }]
+    eq(exampleSources([{ sha: 'a1', subject: 'x', message: 'x(BL-1)', lines: 5 }], its), { owner: 'A', maybe: [] }, '規則 B:唯一來源 → 歸它')
+    eq(exampleSources([{ sha: 'a1', subject: 'x', message: 'x(BL-1)', lines: 5 }, { sha: 'b2', subject: 'y', message: 'y', lines: 9 }], its).maybe.map((m) => m.sha), ['b2', 'a1'], '規則 B 對照組:判不出 → 可能來自(改得多的在前)')
+    eq(parseLogL('\x1eabc\x00標題\x00\n\ndiff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1 +1 @@\n-a\n+b\n').map((c) => [c.sha, c.subject, c.lines]), [['abc', '標題', 2]], 'git log -L 輸出 → 每個 commit 改了幾行')
+    eq(storyExportOf('design-system-patterns-item-anatomy--row-removal-focus'), 'RowRemovalFocus', '範例名 → 匯出名')
+    // 驗頁:每條一面紅、好卡一面綠
+    const good = { id: 'c1', title: 'Avatar 範例:位置移了', look: pop.text, why: null, before: { src: 'img/a.png' }, after: { src: 'img/b.png' }, source: ['avatar-modes--focus-r0.png'] }
+    const man = { cards: { c1: { touched: true } } }
+    const page = (cards) => renderCards({ heading: 'h', cards })
+    eq(cardProblems(page([good]), man), [], '好卡 → 綠(檔名只在出處)')
+    eq(cardProblems(page([{ ...good, look: '名片卡位置變了' }]), man).some((p) => p.includes('從什麼變什麼')), true, '看這裡沒有 A→B → 紅')
+    eq(cardProblems(page([{ ...good, look: null }]), man).some((p) => p.includes('沒有「看這裡」')), true, '沒有看這裡 → 紅')
+    eq(cardProblems(page([good]), { cards: { c1: { touched: false } } }).some((p) => p.includes('範例框前後一樣')), true, '範例框沒變的圖 → 紅')
+    eq(cardProblems(page([{ ...good, why: '見 avatar.spec.md' }]), man).some((p) => p.includes('檔名')), true, '出處以外有檔名 → 紅')
+    eq(cardProblems(page([good, { ...good, id: 'c2' }]), { cards: { c1: { touched: true }, c2: { touched: true } } }).some((p) => p.includes('出現 2 次')), true, '同一張圖兩次 → 紅')
+    eq(cardProblems(page([{ ...good, why: '很長'.repeat(60) }]), man).some((p) => p.includes('正文')), true, '正文超過上限 → 紅')
   })
   t('BL-446 (2) 量具不穩 / 點的不是同一個:同一份建置重拍差超過門檻 → 不當成畫面改動(不放圖、寫「不能拿來比」、看不出也不成立);重拍一樣 → 照放;改前改後點到的名字不同 → 不比', () => {
     const CLICK = 'x--click-r0-9fec416c.png'
