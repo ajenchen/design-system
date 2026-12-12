@@ -66,7 +66,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs",
-        "sha256": "b1cb38580b54fa973c15a12477dac8c1cfb3c3775491e5e66dac0fbdef523126",
+        "sha256": "85ff670edb409d21783f289a65cae8ff750594fd28e2e953f8121831cf75998d",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh"
