@@ -34,7 +34,7 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 - 家族共同理由(value 軸)只住 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」
 - 本 API 目前採 controlled-only；query、value 與 async options 的 ownership 由 consumer 明確持有，避免元件內外同時維護來源不明的選取狀態
 
-**若未來要改 dual-mode**:需引入 `useControllable`(`hooks/use-controllable.ts`) + 測試 controlled↔uncontrolled switch 場景,屬 major API 擴充,目前不在 scope。
+**若未來要改 dual-mode**:需引入 `useControllable` helper(`hooks/use-controllable.ts`) + 測試 controlled↔uncontrolled switch 場景,屬 major API 擴充,目前不在 scope。
 
 ### Open-pair rationale:defaultOpen + onOpenChange,無 controlled open(2026-06-12 deep-audit R2 補)
 
@@ -45,7 +45,7 @@ value 軸 controlled-only;open 軸方向相反 — **uncontrolled-only**:`defaul
 - open 綁內部行為:關閉自動清 search(`../SelectMenu/select-menu.tsx`「浮層關閉 → 清空搜尋關鍵字」,經 `onSearchChange('')` 叫本元件清;`searchIn='trigger'` 另在清單裡每選 / 取消一項時清,規則 `../SelectMenu/select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」)/ Enter / Space / ArrowDown opener + Esc dismiss / trigger 內 inline input click 開啟、關著時在裡面打字也開啟。controlled `open` 要 consumer 忠實 echo 每一條內部 intent,漏接任一 → 卡開 / 卡關 / search 殘留
 - 世界級對照與家族共同理由(open 軸)只住 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」
 
-**若未來要開 controlled open**:同 value 軸引入 `useControllable`(`hooks/use-controllable.ts`) + 測 controlled↔uncontrolled switch,屬 major API 擴充,目前不在 scope。
+**若未來要開 controlled open**:同 value 軸引入 `useControllable` helper(`hooks/use-controllable.ts`) + 測 controlled↔uncontrolled switch,屬 major API 擴充,目前不在 scope。
 
 ---
 

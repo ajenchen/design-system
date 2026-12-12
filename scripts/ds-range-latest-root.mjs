@@ -92,6 +92,8 @@ export const NOT_IN_LANE = {
   'calendar-detail-viewport-invariant.mjs': '判定量 storybook-static(要先 build-storybook);只有 --selftest 用 ds-source-harness 把原始碼打包成對照組的基準頁,不認 --root',
   // 2026-12-10(0.1.0-beta.162 field 包,BL-364 / BL-381):Check 3 的 mode / size 判定表改成真的打包原始碼做 SSR 探針 → 開始 import ds-source-harness
   'check-field-cascade-resolve.mjs': '判的是 DS 自己的 Field context 解析順序(field-context.ts 的 useResolvedFieldMode / useResolvedFieldSize 與各控件有沒有呼叫它),不經任何依賴的版本相依行為;ds-source-harness 只用來把原始碼打包成 node SSR 探針,不開瀏覽器、不認 --root',
+  // 2026-12-12(0.1.0-beta.162 pointers 包,BL-394):新閘沒歸類 → 本檔 --check 紅(規格核對 pointers-review.md 必修 2)
+  'ds-harness-theme-vars-invariant.mjs': '判的是 ds-source-harness 自己產 CSS 時收不收原始碼 var(--x) 讀到的主題變數(compileDsCss 的候選字),跟依賴版本無關;瀏覽器層拿量測頁對 storybook-static 的同一顆頭像,要先 build-storybook,不認 --root',
 }
 
 /** lane 歸類的問題(空陣列 = 齊全) */

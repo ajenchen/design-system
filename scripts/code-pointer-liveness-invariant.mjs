@@ -14,10 +14,14 @@
  * (同一句是 GitHub 等外部原始碼的連結、或檔名在 DS 裡找不到 / 有多支同名又分不出是哪一支 —— 這幾種量不了,不判)。
  *
  * 第二條(2026-12-12,BL-378 L-05):DS 規格 / README(packages/design-system/src 的 .md)裡反引號包住的 hook 名(`useXxx` / `useXxx()`)與
- * JSX 元件名(`<Xxx …>`)必須在 DS 程式碼(非註解)裡出現過 —— 修前 8 份規格寫「引入 `useControllableState`」(DS 的 hook 叫
+ * JSX 元件名(`<Xxx …>`)、裸的多段 PascalCase 名(`FileDropzone`;2026-12-12 規格核對 pointers-review.md 必修 4 擴入 —— L-05 自己舉的例子就是裸名)
+ * 必須在 DS 程式碼(非註解)裡出現過 —— 修前 8 份規格寫「引入 `useControllableState`」(DS 的 hook 叫
  * `useControllable`,hooks/use-controllable.ts)、breadcrumb.spec 寫 `<TruncatedLabel>`(實際 `<TruncatedText>`)、patterns/README 寫
  * `useOverflowItems`(實際 `useScrollEdges` / `useOverflowIndices`)。放行:同一句講明是歷史、同一句是外部來源(網址 / 世界級 DS 或函式庫名)、
- * 反例(❌ / eg. / 例如);JSX 另放行假設句(未來 / 為什麼不 / 而非 / 專用 / 評估)與 React 內建元件。
+ * 反例(❌ / eg. / 例如)、段落標題講明是歷史(歷史 / 沿革 / 來由 / 經過);JSX 與裸名另放行假設句(未來 / 為什麼不 / 而非 / 專用 / 評估)、
+ * 否定句(不叫 / 不另取 / 沒有別處用 —— 講的正是 DS 沒有這個名字)與 React 內建元件;裸名另放行「同段(連續非空行,表格整張一段)寫了外部來源」
+ * —— 裸名多半是別家的內部零件(MUI `CalendarTransitionProps`、Carbon `ModalHeader`),別家名字常寫在同段上一行;代價:同段提到別家時,
+ * DS 自己寫錯的裸名也放過,hook 與 JSX 仍要同一句講明。單段名(`Button`)與全大寫縮寫開頭(`HTMLElement`)不收:前者多半是一般名詞、後者是平台型別。
  *
  * 第三條(2026-12-12,BL-378 L-06 / L-08):變更帳本(packages/design-system/ds-changes.json)記為已移除 / 已改名、而且現在不存在的名字
  * (清單 = packages/design-system/tools/changes/ledger.mjs 的 removedNamesProjection,消費端寫入檢查讀的同一份),不得在 DS 的 .md / .ts / .tsx / .css
@@ -31,13 +35,15 @@
  *   保證: DS 文件裡「`檔名` `符號`」指標的符號真的定義在那支檔裡(不是已搬走 / 已改名的舊位置);DS 規格裡反引號的 hook 名與 JSX 元件名真的存在於 DS 程式碼;
  *         帳本記為已移除的名字不在 DS 的規格與程式註解裡以現在式出現
  *   紅: 任一指標的符號不在那支檔裡、而且那一行沒講明是歷史 → 指名檔案:行號與指標,exit 1;a6390356 的原始碼紅 2 個(combobox.spec.md:134、tree-view.spec.md:460)。
- *       第二條:規格裡的 hook / JSX 元件名在 DS 程式碼找不到、那一句也不是歷史 / 外部 / 反例 → 指名檔案:行號與名字,exit 1;0559e351 的原始碼紅 16 個(useControllableState 11、TruncatedLabel、useField、useBreakpoint、ActionBar、useOverflowItems)
+ *       第二條:規格裡的 hook / JSX 元件名 / 裸名在 DS 程式碼找不到、也沒有上面的放行 → 指名檔案:行號與名字,exit 1;0559e351 的原始碼紅 16 個(useControllableState 11、TruncatedLabel、useField、useBreakpoint、ActionBar、useOverflowItems);
+ *       擴到裸名後 6ff7bd82 的原始碼紅 18 個(多出 field.spec.md:234 `FileDropzone`、breadcrumb.spec.md:190 `TruncateCell`),c0912f31 之後 0 個
  *       第三條:帳本已移除的名字以現在式出現 → 指名檔案:行號、名字與帳本條目 id,exit 1;帳本讀不到任何已移除的名字 = 儀器失效,exit 1;
  *       6ff7bd82 的原始碼紅 10 個(rowHeight="hug" 6:combobox.tsx、field.spec.md ×2、person-display.tsx、select.tsx、textarea.tsx;
  *       --motion-delay-plain / -rich / -close 3:motion.spec.md;--sidebar-width-min 1:sidebar.spec.md)
  *   綠: 全部指標都解得到定義;--selftest 的對照組(以 cases 為準:搬走了紅 / 同一句標了歷史放行 / 真的在放行 / 只在註解提到仍紅 /
  *       別句的「修前」不放行這一句 / 外部原始碼不判;第二條:不存在的 hook 紅 / 外部來源放行 / 存在的 hook 放行 / 不存在的 JSX 紅 /
- *       假設句的 JSX 放行 / React 內建放行 / 歷史放行;第三條:已移除的 token 現在式紅 / 同句講明退場放行 / 帶元件的參數值紅 /
+ *       假設句的 JSX 放行 / React 內建放行 / 歷史放行 / 裸名不存在紅 / 裸名存在放行 / 同段寫了外部來源放行裸名 / 同段外部不放行 hook /
+ *       否定句放行 / 歷史標題的整段放行 / 單段名不判;第三條:已移除的 token 現在式紅 / 同句講明退場放行 / 帶元件的參數值紅 /
  *       「歷史:」之後放行 / 名字只是前綴相同不判 / 程式註解下一行講明退場放行 / 不帶元件的同名參數不判)每次都跑,
  *       並要求這一趟至少解出 50 個指標(量具真的在讀,不是空掃)
  *
@@ -74,10 +80,17 @@ export function definesSymbol(source, symbol) {
 // ── 第二條:規格裡的 hook / JSX 元件名必須存在(BL-378 L-05)──
 const HOOK_NAME = /`(use[A-Z][\w$]*)(?:\(\))?`/g
 const JSX_NAME = /`<([A-Z][A-Za-z0-9]+)[^`]*>`/g
-const EXTERNAL_SOURCE = /https?:\/\/|github\.com|node_modules|@[a-z-]+\/|\b(MUI|Material|Ant|antd|Radix|Fluent|Mantine|AG ?Grid|Polaris|Atlassian|Atlaskit|Carbon|React Aria|Spectrum|Headless|Base UI|Chakra|Primer|Gestalt|SLDS|TanStack|dnd-kit|cmdk|Vaul|Sonner|react-day-picker|FullCalendar|Linear|Notion|Jira|Figma|Slack|Google|lucide)\b/i
-const SYMBOL_HISTORY = /曾|之前|原本|原名|搬出|搬到|搬進|改名|已移除|移除了|退役|修前|當時|舊的|舊名|過往|2026-\d\d-\d\d 前/
+// 裸的多段 PascalCase 名(`FileDropzone` / `CalendarTransitionProps`):反引號裡只有這個名字。單段名(`Button`)與全大寫縮寫開頭(`HTMLElement`)不收 ——
+// 前者多半是一般名詞、後者是平台型別;2026-12-12 規格核對 pointers-review.md 必修 4 擴進來(L-05 自己舉的例子就是裸名)
+const BARE_NAME = /`([A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+)`/g
+const EXTERNAL_SOURCE = /https?:\/\/|github\.com|node_modules|@[a-z-]+\/|消費端|\b(Agent SDK|WM|MUI|Material|Ant|antd|Radix|Fluent|Mantine|AG ?Grid|Polaris|Atlassian|Atlaskit|Carbon|React Aria|Spectrum|Headless|Base UI|Chakra|Primer|Gestalt|SLDS|TanStack|dnd-kit|cmdk|Vaul|Sonner|react-day-picker|FullCalendar|Linear|Notion|Jira|Figma|Slack|Google|lucide)\b/i
+const SYMBOL_HISTORY = /曾|之前|原本|原名|取代(?:原本|原|內部|舊)|搬出|搬到|搬進|改名|已移除|移除了|退役|修前|當時|舊的|舊名|過往|2026-\d\d-\d\d 前/
 const ANTI_EXAMPLE = /❌|eg\.|e\.g\.|例如|例:/
 const HYPOTHETICAL = /未來|future|為什麼不|而非|類自帶|專用|領域|評估|假設/i
+// 否定句(「不叫 `InfoButton`」「項目不另取 `ContextMenuItem`」「全 DS 沒有別處用 `OverLimit`」):講的正是 DS 裡沒有這個名字
+const NEGATION = /不叫|不另取|不取名|沒有別處用|不撞名/
+// 段落標題講明是歷史的整段(「### 歷史教訓」「#### 來由」)
+const HISTORY_HEADING = /歷史|沿革|來由|經過/
 const REACT_BUILTINS = new Set(['Profiler', 'Suspense', 'Fragment', 'StrictMode'])
 
 /** DS 程式碼(去掉註解)裡出現過的識別字 */
@@ -91,16 +104,34 @@ export function codeWords(sources) {
 export function findMissingSymbols(text, words) {
   const bad = []
   let checked = 0
-  text.split('\n').forEach((line, i) => {
-    const judge = (m, name, extraSkip) => {
+  const lines = text.split('\n')
+  // 每一行所在的段落(連續非空行;表格整張算一段)—— 裸名多半在講別家的內部零件,別家的名字常寫在同段的上一行
+  const paragraphOf = []
+  for (let i = 0; i < lines.length;) {
+    if (!lines[i].trim()) { paragraphOf[i] = ''; i += 1; continue }
+    let j = i
+    while (j < lines.length && lines[j].trim()) j += 1
+    const para = lines.slice(i, j).join('\n')
+    for (let k = i; k < j; k += 1) paragraphOf[k] = para
+    i = j
+  }
+  let heading = ''
+  let fence = false
+  lines.forEach((line, i) => {
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence
+    if (!fence && /^#{1,6}\s/.test(line)) heading = line
+    const judge = (m, name, extraSkip, paragraphExternal = false) => {
       checked += 1
       if (words.has(name)) return
       const sentence = sentenceAround(line, m.index, m.index + m[0].length)
-      if (EXTERNAL_SOURCE.test(sentence) || SYMBOL_HISTORY.test(sentence) || ANTI_EXAMPLE.test(sentence) || (extraSkip && HYPOTHETICAL.test(sentence))) return
+      if (EXTERNAL_SOURCE.test(sentence) || SYMBOL_HISTORY.test(sentence) || ANTI_EXAMPLE.test(sentence) || HISTORY_HEADING.test(heading)) return
+      if (extraSkip && (HYPOTHETICAL.test(sentence) || NEGATION.test(sentence))) return
+      if (paragraphExternal && EXTERNAL_SOURCE.test(paragraphOf[i])) return
       bad.push({ line: i + 1, name: m[0], text: line.trim().slice(0, 160) })
     }
     for (const m of line.matchAll(HOOK_NAME)) judge(m, m[1], false)
     for (const m of line.matchAll(JSX_NAME)) judge(m, m[1], true)
+    for (const m of line.matchAll(BARE_NAME)) judge(m, m[1], true, true)
   })
   return { bad, checked }
 }
@@ -200,7 +231,7 @@ function selftest() {
     { why: '同一行別的句子講到「修前」,不放行這一句的舊指標 → 仍然紅', text: '修前欄位會跳。量測住 `combobox.tsx` `useOverflowCount`', expectBad: true },
     { why: '外部原始碼的連結(GitHub)不是 DS 的檔 → 不判', text: 'Radix `dialog.tsx` `DialogOverlayImpl`(https://github.com/radix-ui/primitives/blob/main/packages/react/dialog/src/dialog.tsx)', expectBad: false },
   ]
-  const words = codeWords(['export function useControllable() {}\nconst TruncatedText = () => null'])
+  const words = codeWords(['export function useControllable() {}\nconst TruncatedText = () => null\nexport function FileUpload() {}'])
   const symbolCases = [
     { why: '第二條:規格寫的 hook 在 DS 程式碼裡不存在(實際叫 useControllable)→ 必須紅', text: '未來要改 dual-mode 需 `useControllableState` helper', expectBad: true },
     { why: '第二條:同名 hook 但那一句是外部來源(Radix)→ 放行', text: '對齊 Radix `useControllableState` 慣例', expectBad: false },
@@ -209,6 +240,13 @@ function selftest() {
     { why: '第二條:JSX 名字出現在假設句(為什麼用 prop 而非分離元件)→ 放行', text: '為什麼用 prop 而非分離 `<DateTimePicker>` 元件', expectBad: false },
     { why: '第二條:React 內建元件 → 放行', text: '`<Profiler>` 量 commit', expectBad: false },
     { why: '第二條:同一句講明是歷史 → 放行', text: '原名 `useOverflowItems`,已拆成兩支', expectBad: false },
+    { why: '第二條:裸的元件名不存在(= 起點 field.spec.md 寫「新增 `FileDropzone` 等同模式加」,實際是 FileUpload variant="dropzone")→ 必須紅', text: '新增 `FileDropzone` 等同模式加', expectBad: true },
+    { why: '第二條:裸的元件名真的存在 → 放行', text: '拖放區 `FileUpload` 宣告 block', expectBad: false },
+    { why: '第二條:裸名是別家的內部零件,別家名字寫在同段上一行 → 放行', text: '對照 MUI 的實作:\n清除掛在 `CalendarTransitionProps` 的 onMouseLeave', expectBad: false },
+    { why: '第二條:同段有別家名字只放行裸名,不放行 hook(hook 仍要同一句講明)→ 必須紅', text: '對照 MUI 的實作:\n需引入 `useControllableState`', expectBad: true },
+    { why: '第二條:否定句講的正是 DS 沒有這個名字 → 放行', text: '不叫 `InfoButton` —— 這顆點了不做事', expectBad: false },
+    { why: '第二條:段落標題講明是歷史 → 放行', text: '### 歷史教訓\n\n`ScrollArrow` 元件在兩處逐行複製', expectBad: false },
+    { why: '第二條:單段名(一般名詞)不收 → 不判', text: '`Toast` 之類的通知', expectBad: false },
   ]
   const ledger = { releases: {
     '0.1.0-beta.149': { changes: [{ id: '0.1.0-beta.149/--motion-delay-plain', surface: 'token', target: '--motion-delay-plain', change: 'removed', do: 'x', spec: 'x' },

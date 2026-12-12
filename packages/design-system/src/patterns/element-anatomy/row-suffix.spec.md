@@ -1,4 +1,5 @@
 <!-- @benchmark-cited: 2026-12-12 從 item-anatomy.spec.md 原文搬出(BL-373),外部對照各自在段內附一手來源(同 item-anatomy.spec.md 檔頭)。 -->
+<!-- @split-from: packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md -->
 # 列後面的東西(Row suffix)設計原則
 
 **Layout Family**:Family 1(選單項)+ Family 2(清單列)的子規格 —— 列的字後面、行尾、列尾放什麼與怎麼對齊;列本身的結構(四個 slot、前綴、24px 閾值)走 `item-anatomy.spec.md`。

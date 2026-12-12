@@ -1,3 +1,4 @@
+<!-- @split-from: packages/design-system/src/components/Field/field-controls.spec.md -->
 # 欄位互動:點欄位開關浮層、清除 ×、打開時焦點去哪
 
 **Layout Family**:Family 4(Field control)的子規格 —— 開浮層的欄位(Select / Combobox / PeoplePicker / DatePicker / TimePicker / 能打字的選單欄位)共用的互動;欄位本身的框架、mode、尺寸、寬度走 `field-controls.spec.md`。

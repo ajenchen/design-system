@@ -2,13 +2,15 @@
 /**
  * @gate-contract
  *   保證: 給 user 的檢視頁(決策頁 / 查證頁 / 研究頁 / 基準圖審核頁)只放機器算出的「給看」項目:候選由 PR 對上一個發布 tag 的差異算
- *        (改到預覽看得見的檔、*.spec.md 意思有變的段落、視覺基準圖),每個候選對到變更帳本涵蓋它的條目;條目的 reviewPage 欄寫了
+ *        (改到預覽看得見的檔、*.spec.md 意思有變的段落 —— 只改行號 / 空白 / 指標(hook 名、檔案路徑、路徑後的段名)不算,拆檔原文搬家不算 ——、
+ *        視覺基準圖),每個候選對到變更帳本涵蓋它的條目;條目的 reviewPage 欄寫了
  *        排除理由、而且理由機器驗得過才不上頁,驗不過或沒寫 → 一定上頁。頁面由本檔產生,AI 只補 ai-note 區塊的說明
  *   紅: --check:帳本「下一版」那一節的 reviewPage 欄形狀不對(ledger.mjs reviewPageProblems)→ exit 1;--verify-page 頁面多放項目 /
  *       骨架被改 / head 過期 /「要你看」有同機量測差異的項目頁上沒有它的前後圖、沒有圖的沒寫「沒有圖:<理由>」、有「要你看」卻沒有可用的
  *       同機量測 / 樣式不支援深色(淺色 / 深色 / 未設三種)→ exit 1;--selftest 對照組:每一種理由各拿掉一次 / 改壞一次 → 該候選被逼上頁;
  *       圖拿掉 → 紅、補回 → 綠;深色樣式拿掉 → 紅;只在滑過時有變的改動拿掉狀態圖 → 判成看不出(有狀態圖 → 上頁);範例檔改到元件、
- *       差異只在說明字 / 只改滑過樣子、狀態圖沒拍到 →「靜態圖拍不到」上頁(範例框裡拍到變化 → 照門檻)(BL-329)
+ *       差異只在說明字 / 只改滑過樣子、狀態圖沒拍到 →「靜態圖拍不到」上頁(範例框裡拍到變化 → 照門檻)(BL-329);規格只換指標 → 不是候選、
+ *       刪字 / 換元件名 / class / token → 是候選;拆檔(@split-from)原文搬家 → 不是候選、拿掉檔頭標記 → 每段都成候選、規則句指不過去(必修 3)
  *   綠: 每個候選都有驗得過的理由 → 給看集合為空;不看時間、不抽樣,同一份輸入兩次結果相同
  *
  * 規則正本(本檔只照做,不重述):
@@ -32,6 +34,8 @@
  * ds-canonical/references/props-naming.md「發版說明的登記規則」第 6 條),每一種怎麼驗:
  *   spec-restored  { skip, spec: "<repo 路徑>.spec.md:<行>" }   照舊規則修的錯:那一行所在的段落(空行分段)在上一個發布 tag 逐字存在
  *                  rule?: "<規則句>"                          (那一段這版補過說明時)改驗:規則句逐字在那一行、也逐字在上一個發布 tag 的同一檔
+ *                                                               拆檔:新規格檔頭寫 `<!-- @split-from: <來源>.spec.md -->`、上一個發布 tag 還沒有這個檔時,
+ *                                                               「上一個發布 tag 的同一檔」讀來源檔,新舊兩份算同一份(SPLIT_FROM;涵蓋來源檔的條目也涵蓋搬過來的段)
  *   decided        { skip, backlog: "BL-###", quote, seen }     user 已拍板、而且看過成品:待辦正本那一項 done;quote 逐字、完整子句出現在它的
  *                                                               source[].quote 或 evidence 裡 user 的引號內,而且不是問句(引文後面接問號也算,
  *                                                               scripts/lib/user-verbatim.mjs,與 apply-approved-baselines.mjs 同一支);seen = user
@@ -128,6 +132,70 @@ export function normalizeProse(text) {
     .trim()
 }
 
+// ── 只改指標的段落不算改(2026-12-12 BL-373 拆檔 / BL-378 指標修正;規格核對 pointers-review.md 必修 3)────────────
+// 指標 = 指向實作或文件的字:反引號裡的 hook 名(`useXxx`)、檔案路徑(反引號裡含 / 或以副檔名結尾;`x.spec.md` 不加反引號也算)、
+// 緊跟在路徑後面的段名「…」。換掉、補上、拿掉這些字(連同只包著它們的括號與頓號),規則本身沒變 —— 與行號同理,不算段落改動。
+// 元件名(`<Button>` / `FileUpload`)、常數、token、class、參數值、沒跟在路徑後面的段名都不算指標:換了可能就是換了做法 / 換了規則,照算改動。
+// 逐字(中日韓字一字一格)比最長共同子序列,每一處差異拿掉指標後兩邊都只剩空白或括號頓號才算「只改指標」;差異區太大(> POINTER_DIFF_CELLS)照算改動。
+const POINTER_TOKEN = /`[^`\n]*`|「[^」\n]*」|\s+|[A-Za-z0-9_$.\-/@~#:[\]]+|[\s\S]/gu
+const HOOK_POINTER = /^`use[A-Z][A-Za-z0-9]*(?:\(\))?`$/
+const PATH_POINTER = /^`(?:\.{1,2}\/)*(?:[\w@.~-]+\/)+[\w@.~[\]-]+(?:#[^`\s]*)?`$|^`[\w.-]+\.(?:tsx?|mjs|cjs|js|mdx?|css|json)(?:#[^`\s]*)?`$|^(?:\.{1,2}\/)*(?:[\w-]+\/)*[\w.-]+\.spec\.md$/
+const POINTER_GLUE = /^(?:\s+|[()()、,,/])$/
+export const POINTER_DIFF_CELLS = 2e7
+const isPath = (tok) => PATH_POINTER.test(tok)
+/** 一串字 → 字格;每格標記拿不拿得掉(指標、路徑後面的段名、括號頓號空白)。 */
+function pointerTokens(text) {
+  const toks = String(text).match(POINTER_TOKEN) ?? []
+  let lastSolid = ''
+  return toks.map((tok) => {
+    const droppable = HOOK_POINTER.test(tok) || isPath(tok) || POINTER_GLUE.test(tok) || (/^「/.test(tok) && isPath(lastSolid))
+    if (!/^\s+$/.test(tok)) lastSolid = tok
+    return { tok, droppable }
+  })
+}
+/** 兩段字是否只差指標(見上)。先比正規化後的字(行號、空白),一樣就是一樣。 */
+export function samePointerless(a, b) {
+  const na = normalizeProse(a)
+  const nb = normalizeProse(b)
+  if (na === nb) return true
+  const x = pointerTokens(na)
+  const y = pointerTokens(nb)
+  let s = 0
+  while (s < x.length && s < y.length && x[s].tok === y[s].tok) s++
+  let e = 0
+  while (e < x.length - s && e < y.length - s && x[x.length - 1 - e].tok === y[y.length - 1 - e].tok) e++
+  const mx = x.slice(s, x.length - e)
+  const my = y.slice(s, y.length - e)
+  if (mx.every((k) => k.droppable) && my.every((k) => k.droppable)) return true
+  if (mx.length * my.length > POINTER_DIFF_CELLS) return false
+  // 最長共同子序列;沒對上的字格每一格都要拿得掉
+  const n = mx.length
+  const m = my.length
+  const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1))
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = mx[i].tok === my[j].tok ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1])
+  let i = 0
+  let j = 0
+  while (i < n && j < m) {
+    if (mx[i].tok === my[j].tok) { i++; j++ } else if (dp[i + 1][j] >= dp[i][j + 1]) { if (!mx[i].droppable) return false; i++ } else { if (!my[j].droppable) return false; j++ }
+  }
+  return mx.slice(i).every((k) => k.droppable) && my.slice(j).every((k) => k.droppable)
+}
+
+// ── 拆檔(2026-12-12 BL-373;必修 3「排除理由跟著搬」)──────────────────────────────────────────────
+// 新規格檔頭寫 `<!-- @split-from: <repo 路徑>.spec.md -->`(可多行)= 段落從那份規格原文搬來。上一個發布 tag 還沒有這個檔時:
+// 段落改跟來源檔在 tag 的同名段比(標題層級不計;一樣 = 只是搬家,不是候選),來源檔裡搬走的段不當成刪掉;
+// 涵蓋來源檔的條目也涵蓋搬過來的段,spec-restored 引新檔的行時,「上一個發布 tag 的同一檔」改讀來源檔。
+export const SPLIT_FROM = /<!--\s*@split-from:\s*(\S+?\.spec\.md)\s*-->/g
+export const splitSources = (text) => [...String(text ?? '').matchAll(SPLIT_FROM)].map((m) => m[1])
+/** 那份規格在上一個發布 tag 的字:tag 有就是它;tag 還沒有、檔頭寫了拆檔來源 → 來源檔在 tag 的字(多個接起來);都沒有 → null */
+export function baseSpecText(path, readBase, readHead) {
+  const own = readBase(path)
+  if (own !== null && own !== undefined) return own
+  const parts = splitSources(readHead(path)).map((p) => readBase(p)).filter((x) => x !== null && x !== undefined)
+  return parts.length ? parts.join('\n\n') : null
+}
+const headingText = (h) => String(h).replace(/^#+\s*/, '').trim()
+
 /** spec.md 依標題切段(程式碼框裡的 # 不算標題);自動維護的「被引用」段不算內容。 */
 export function specSections(text) {
   const out = []
@@ -141,7 +209,7 @@ export function specSections(text) {
   return out.filter((s) => !/auto-maintained/.test(s.heading)).map((s) => ({ heading: s.heading, start: s.start, body: s.lines.join('\n') }))
 }
 
-/** base → head 意思有變的段落:[{ heading, start(head 行號;刪掉的段 = null), removed }] */
+/** base → head 意思有變的段落(只改指標不算,見 samePointerless):[{ heading, start(head 行號;刪掉的段 = null), removed }] */
 export function changedSpecSections(baseText, headText) {
   const key = (sections) => {
     const seen = new Map()
@@ -150,9 +218,24 @@ export function changedSpecSections(baseText, headText) {
   const before = new Map(key(specSections(baseText ?? '')).map((s) => [s.key, s]))
   const after = key(specSections(headText ?? ''))
   const out = []
-  for (const s of after) if (before.get(s.key)?.norm !== s.norm) out.push({ heading: s.heading, start: s.start, removed: false, body: s.body, baseBody: before.get(s.key)?.body ?? '' })
+  for (const s of after) if (!before.has(s.key) || (before.get(s.key).norm !== s.norm && !samePointerless(before.get(s.key).body, s.body))) out.push({ heading: s.heading, start: s.start, removed: false, body: s.body, baseBody: before.get(s.key)?.body ?? '' })
   const afterKeys = new Set(after.map((s) => s.key))
   for (const [k, s] of before) if (!afterKeys.has(k)) out.push({ heading: s.heading, start: null, removed: true, body: '', baseBody: s.body })
+  return out
+}
+
+/** 拆出去的新檔 vs 來源檔在上一個發布 tag 的同名段(標題層級不計):一樣 = 只是搬家;不一樣或 tag 沒有 = 候選。 */
+export function splitSpecSections(sourceBaseTexts, headText) {
+  const pool = sourceBaseTexts.flatMap((x) => specSections(x))
+  const used = new Set()
+  const out = []
+  for (const s of specSections(headText ?? '')) {
+    const k = pool.findIndex((b, i) => !used.has(i) && headingText(b.heading) === headingText(s.heading))
+    if (k >= 0) used.add(k)
+    const base = k >= 0 ? pool[k].body : null
+    if (base !== null && samePointerless(base, s.body)) continue
+    out.push({ heading: s.heading, start: s.start, removed: false, body: s.body, baseBody: base ?? '' })
+  }
   return out
 }
 
@@ -201,10 +284,30 @@ export function stripComments(src, { css = false, keepLines = false } = {}) {
  */
 export function computeCandidates({ changedFiles, readBase, readHead, patterns = PRODUCT_VISIBLE }) {
   const out = []
-  for (const path of [...new Set(changedFiles)].sort()) {
+  const files = [...new Set(changedFiles)].sort()
+  // 拆出去的新檔:來源檔 → 搬過去的段名(標題層級不計)
+  const movedOut = new Map()
+  const splitOf = new Map()
+  for (const path of files) {
+    if (!SPEC.test(path) || readBase(path) !== null) continue
+    const sources = splitSources(readHead(path))
+    if (!sources.length) continue
+    splitOf.set(path, sources)
+    for (const src of sources) {
+      const set = movedOut.get(src) ?? new Set()
+      for (const s of specSections(readHead(path) ?? '')) set.add(headingText(s.heading))
+      movedOut.set(src, set)
+    }
+  }
+  for (const path of files) {
     if (BASELINE.test(path)) { out.push({ id: `baseline:${path}`, type: 'baseline', path }); continue }
     if (SPEC.test(path)) {
-      for (const s of changedSpecSections(readBase(path), readHead(path))) out.push({ id: `spec:${path}#${s.heading}`, type: 'spec', path, section: s.heading, start: s.start, removed: s.removed, body: s.body, baseBody: s.baseBody })
+      const sources = splitOf.get(path)
+      const sections = sources ? splitSpecSections(sources.map((p) => readBase(p) ?? ''), readHead(path)) : changedSpecSections(readBase(path), readHead(path))
+      for (const s of sections) {
+        if (s.removed && movedOut.get(path)?.has(headingText(s.heading))) continue // 搬到拆出去的新檔,不是刪掉
+        out.push({ id: `spec:${path}#${s.heading}`, type: 'spec', path, section: s.heading, start: s.start, removed: s.removed, body: s.body, baseBody: s.baseBody, ...(sources ? { splitFrom: sources } : {}) })
+      }
       continue
     }
     if (!patterns.some((re) => re.test(path))) continue
@@ -238,11 +341,13 @@ export function sectionEntries(section, version) {
 
 /** 涵蓋候選的條目:paths 涵蓋那個檔;規格段落另認 spec 欄指到同一檔、段名是那一段的標題或寫在那一段裡(粗體小標)的條目。 */
 export function coveringRows(candidate, rows) {
+  // 拆出去的段:涵蓋來源檔的條目也涵蓋它(內容是從那裡搬來的)
+  const where = [candidate.path, ...(candidate.splitFrom ?? [])]
   return rows.filter(({ entry }) => {
-    if ((entry.paths ?? []).some((p) => pathCovers(p, candidate.path))) return true
+    if ((entry.paths ?? []).some((p) => where.some((w) => pathCovers(p, w)))) return true
     if (candidate.type !== 'spec') return false
     const ref = parseSpecRef(entry.spec)
-    return Boolean(ref && `${PKG}/${ref.path}` === candidate.path && (candidate.section.includes(ref.section) || String(candidate.body ?? '').includes(ref.section)))
+    return Boolean(ref && where.includes(`${PKG}/${ref.path}`) && (candidate.section.includes(ref.section) || String(candidate.body ?? '').includes(ref.section)))
   })
 }
 
@@ -274,11 +379,13 @@ export function verifyReason(reviewPage, candidate, ctx) {
     if (head === null) return { ok: false, detail: `${m[1]} 在 head 不存在` }
     const para = paragraphAt(head, Number(m[2]))
     if (!para) return { ok: false, detail: `${reviewPage.spec} 是空行或超出檔尾` }
-    const base = ctx.readBase(m[1])
+    // 拆出去的新檔在上一個發布 tag 不存在:改讀檔頭 @split-from 的來源檔(規則句是從那裡原文搬來的)
+    const base = baseSpecText(m[1], ctx.readBase, ctx.readHead)
     if (base === null) return { ok: false, detail: `${m[1]} 在上一個發布 tag 不存在 —— 新規格不是「修回」` }
     if (candidate.type === 'spec') {
-      // 規格段落的改動:引的規則要在同一份規格,而且改動的每一段都要含那句規則、或用「段名」指回規則所在的那一段
-      if (m[1] !== candidate.path) return { ok: false, detail: `規格段落的改動要引同一份規格(${candidate.path})裡沒變的規則` }
+      // 規格段落的改動:引的規則要在同一份規格(拆檔的新舊兩份算同一份),而且改動的每一段都要含那句規則、或用「段名」指回規則所在的那一段
+      const sameSpec = m[1] === candidate.path || (candidate.splitFrom ?? []).includes(m[1]) || splitSources(head).includes(candidate.path)
+      if (!sameSpec) return { ok: false, detail: `規格段落的改動要引同一份規格(${candidate.path})裡沒變的規則` }
       const ruleSection = specSections(head).filter((x) => x.start <= Number(m[2])).pop()
       const pointer = `「${String(ruleSection?.heading ?? '').replace(/^#+\s*/, '').replace(/[(（].*$/, '').trim()}」`
       const loose = changedParagraphs(candidate, ctx).filter((p) => !(reviewPage.rule && p.includes(reviewPage.rule)) && !p.includes(pointer))
@@ -1069,7 +1176,7 @@ export function componentLinesTouched(baseText, headText) {
 /** 規格候選那一段裡,上一個發布 tag 的同一檔沒有(正規化後)的行(清單項、表格列、長段落在 markdown 裡各是一行) */
 export function changedParagraphs(candidate, ctx) {
   const lines = (t) => String(t ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
-  const before = new Set(lines(ctx.readBase(candidate.path)).map(normalizeProse))
+  const before = new Set(lines(candidate.type === 'spec' ? baseSpecText(candidate.path, ctx.readBase, ctx.readHead) : ctx.readBase(candidate.path)).map(normalizeProse))
   return lines(candidate.body).filter((l) => !before.has(normalizeProse(l)))
 }
 
@@ -1468,6 +1575,47 @@ function selftest() {
   t('規格只改行號引用 / 空白 → 不是候選', () => {
     eq(changedSpecSections('## a\n\n見 x.tsx:12。\n', '## a\n\n見  x.tsx:18。\n'), [], '行號')
     eq(changedSpecSections('## a\n\n高 24。\n', '## a\n\n高 28。\n').length, 1, '字變了')
+  })
+  t('規格只改指標(hook 名、檔案路徑、路徑後的段名)→ 不是候選;刪字、沒跟路徑的段名、class、元件名、token 換了 → 是候選(BL-373 / BL-378,必修 3)', () => {
+    const sec = (body) => `## a\n\n${body}\n`
+    eq(changedSpecSections(sec('需引入 `useControllableState` helper + 測試'), sec('需引入 `useControllable` helper(`hooks/use-controllable.ts`) + 測試')), [], 'hook 換名、補路徑')
+    eq(changedSpecSections(sec('照「三個位置」放'), sec('照 `row-suffix.spec.md`「三個位置」放')), [], '同檔段名補上檔名')
+    eq(changedSpecSections(sec('見 `../Popover/popover.spec.md`「SSOT 適用範圍」'), sec('見 `../../tokens/elevation/elevation.spec.md`「擺放 › 適用範圍」')), [], '路徑連同後面的段名一起換')
+    eq(changedSpecSections(sec('需引入 `useControllableState` helper'), sec('需引入 `useControllable`')).length, 1, '刪了字(helper)')
+    eq(changedSpecSections(sec('照「三個位置」放'), sec('照「兩個位置」放')).length, 1, '沒跟路徑的段名')
+    eq(changedSpecSections(sec('高 `h-7`'), sec('高 `h-8`')).length, 1, 'class')
+    eq(changedSpecSections(sec('用 `<Button>`'), sec('用 `<IconButton>`')).length, 1, '元件名')
+    eq(changedSpecSections(sec('讀 `--item-px`'), sec('讀 `--field-px`')).length, 1, 'token')
+    eq(changedSpecSections(sec('見 `a.spec.md`「X」,高 24'), sec('見 `b.spec.md`「Y」,高 28')).length, 1, '換指標之外還改了數字')
+  })
+  t('拆檔(@split-from):跟來源檔在 tag 的同名段比;原文搬家不是候選、搬了又改是候選;來源檔搬走的段不算刪掉;涵蓋來源檔的條目跟著涵蓋;spec-restored 引新檔的行改讀來源檔(必修 3)', () => {
+    const SRC = 'packages/design-system/src/patterns/x/old.spec.md'
+    const NEW = 'packages/design-system/src/patterns/x/new.spec.md'
+    const baseT = { [SRC]: '# 舊\n\n## 留下\n\n不動。\n\n### 搬走原樣\n\n間距 = 列的右內距。\n\n### 搬走又改\n\n高 24。\n' }
+    const newBody = '# 新\n\n## 搬走原樣\n\n間距 = 列的右內距。\n\n## 搬走又改\n\n高 28。\n'
+    const run = (marker) => {
+      const headT = { [SRC]: '# 舊\n\n## 留下\n\n不動。\n', [NEW]: (marker ? `<!-- @split-from: ${SRC} -->\n` : '') + newBody }
+      const c = { readBase: (p) => baseT[p] ?? null, readHead: (p) => headT[p] ?? null }
+      return { c, cs: computeCandidates({ changedFiles: [SRC, NEW], ...c }) }
+    }
+    const names = (cs, p) => cs.filter((x) => x.path === p).map((x) => x.section.replace(/^#+\s*/, ''))
+    const { c, cs } = run(true)
+    eq(names(cs, NEW).includes('搬走原樣'), false, '原文搬家')
+    eq(names(cs, NEW).includes('搬走又改'), true, '搬了又改')
+    eq(names(cs, SRC), [], '來源檔搬走的段不算刪掉')
+    eq(cs.find((x) => x.path === NEW && x.section.includes('搬走又改')).splitFrom, [SRC], '記來源')
+    const moved = cs.find((x) => x.path === NEW && x.section.includes('搬走又改'))
+    eq(coveringRows(moved, [{ id: 'r', kind: 'updated', entry: { paths: [SRC] } }]).length, 1, '涵蓋來源檔的條目跟著涵蓋')
+    eq(coveringRows(moved, [{ id: 'r', kind: 'updated', entry: { spec: 'src/patterns/x/old.spec.md「搬走又改」' } }]).length, 1, 'spec 指來源檔的同名段也算')
+    const line = (c.readHead(NEW) ?? '').split('\n').findIndex((l) => l.includes('間距 = 列的右內距')) + 1
+    const rp = { skip: 'spec-restored', spec: `${NEW}:${line}`, rule: '間距 = 列的右內距' }
+    const fileCand = { id: 'file:x.tsx', type: 'file', path: 'x.tsx' }
+    eq(verifyReason(rp, fileCand, { ...c, backlog: new Map() }).ok, true, '規則句從來源檔搬來 → 照舊')
+    // 對照組:沒寫 @split-from → 原行為(新檔每段都是候選、來源檔的段算刪掉、引新檔的行指不過去)
+    const ctl = run(false)
+    eq(names(ctl.cs, NEW).includes('搬走原樣'), true, '對照組:沒標拆檔 → 搬家也算新段')
+    eq(names(ctl.cs, SRC).length, 2, '對照組:來源檔兩段算刪掉')
+    eq(verifyReason(rp, fileCand, { ...ctl.c, backlog: new Map() }).ok, false, '對照組:新檔在 tag 不存在')
   })
   const rowsWith = (rp, paths = [SPEC_PATH, TSX, ANAT, PNG]) => [{ id: '9.9.9/x', kind: 'updated', entry: { id: '9.9.9/x', paths, reviewPage: rp } }]
   const label = { [SPEC_PATH]: 'spec', [TSX]: 'tsx', [ANAT]: 'anat', [PNG]: 'png' }
@@ -2044,6 +2192,17 @@ function selftest() {
     eq(REVIEW_PAGE_SKIPS.length, 6, '六種理由')
     const ledger = { releases: { '9.9.9': { changes: [], updated: [{ id: '9.9.9/x', target: 't', note: '一句。', spec: 'src/a.spec.md「b」', paths: ['a/b/c.tsx'], reviewPage: { skip: 'nope' } }] } } }
     if (!ledgerShapeProblems(ledger).some((p) => p.includes('reviewPage'))) throw new Error('ledgerShapeProblems 沒驗 reviewPage')
+  })
+  t('noVisibleChange 的 spec(一段):形狀對 → 綠、寫錯 → 紅;只涵蓋那一段,同檔別段不算(paths 會連別段一起算)(必修 3)', () => {
+    const nvc = (e) => ledgerShapeProblems({ releases: { '9.9.9': { changes: [], noVisibleChange: [{ reason: '只改說法。', backlog: [B1], ...e }] } } })
+    eq(nvc({ spec: 'src/components/X/x.spec.md「尺寸」' }), [], '一段')
+    eq(nvc({ spec: 'src/components/X/x.spec.md' }).length > 0, true, '少段名')
+    const sec = (heading, body) => ({ id: `spec:${SPEC_PATH}#${heading}`, type: 'spec', path: SPEC_PATH, section: heading, body })
+    const row = { id: '9.9.9/noVisibleChange[0]', kind: 'noVisibleChange', entry: { spec: 'src/components/X/x.spec.md「尺寸」', reason: '只改說法。' } }
+    const byPaths = { ...row, entry: { paths: [SPEC_PATH], reason: '只改說法。' } }
+    eq(coveringRows(sec('### 尺寸', '高 28。'), [row]).length, 1, '那一段')
+    eq(coveringRows(sec('### 鍵盤', 'Esc 只關最內層。'), [row]).length, 0, '同檔別段不算')
+    eq(coveringRows(sec('### 鍵盤', 'Esc 只關最內層。'), [byPaths]).length, 1, '對照組:paths 連別段一起算')
   })
   const failed = results.filter((r) => !r[1])
   for (const [name, ok, msg] of results) console.log(`${ok ? '✔' : '✘'} ${name}${ok ? '' : `\n    ${msg}`}`)
