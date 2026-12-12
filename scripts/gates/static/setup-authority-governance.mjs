@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { spawnSync } from 'node:child_process'
-import { lstatSync, readFileSync, realpathSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -115,6 +115,29 @@ export function verifyAuthorityRuntime({
   })
 }
 
+// 被安裝的樹是不是 authority 樹(M37 三問,2026-12-12):要保證的是「這棵樹自己的 setup:dependencies 走的就是 authority 依賴 bootstrap」。
+// 裝自己這棵樹 → 入口就是本程式,逐字比 AUTHORITY_DEPENDENCY_SETUP_COMMAND。裝別棵樹(--root=<參考樹>)→ 那棵樹可以是任何舊 commit,
+// 本程式在那裡可能住在別的路徑(0.1.0-beta.162 把 scripts/ 第一層搬進子資料夾,main 的入口仍是 node scripts/setup-authority-governance.mjs);
+// 拿本程式的路徑字串去比,量到的是「程式搬過家沒有」,不是「那棵樹是不是 authority 樹」—— 參考樹安裝因此在搬家那一版全紅。
+// 別棵樹改成:入口必須是 `node <樹內路徑> --dependencies-only`,那個檔是那棵樹裡的一般檔,而且它自己逐字宣告
+// AUTHORITY_DEPENDENCY_SETUP_COMMAND 就是這一行 —— 與那棵樹自己的程式在原地會做的比對是同一件事;只讀不執行那棵樹的任何程式。
+const FOREIGN_DEPENDENCY_SETUP_COMMAND = /^node ((?:[A-Za-z0-9_-]+\/)+[A-Za-z0-9_.-]+\.mjs) --dependencies-only$/
+
+function assertTreeDependencySetupEntry(authorityRoot, manifest, { foreignTree }) {
+  const command = manifest.scripts?.['setup:dependencies']
+  if (!foreignTree) {
+    invariant(command === AUTHORITY_DEPENDENCY_SETUP_COMMAND, 'package.json authority dependency setup command drifted')
+    return
+  }
+  const entry = typeof command === 'string' ? command.match(FOREIGN_DEPENDENCY_SETUP_COMMAND)?.[1] : undefined
+  invariant(entry && existsSync(join(authorityRoot, entry)), `package.json authority dependency setup command drifted:${String(command)}`)
+  const declared = regularBytes(authorityRoot, entry).toString('utf8').split('\n')
+  invariant(
+    declared.includes(`export const AUTHORITY_DEPENDENCY_SETUP_COMMAND = '${command}'`),
+    `package.json authority dependency setup command drifted:${entry} does not declare itself as ${command}`,
+  )
+}
+
 function runStep(command, args, { root, env, runner, timeoutMs }) {
   return runClosedBootstrapStep(command, args, {
     root,
@@ -173,7 +196,7 @@ export async function runAuthorityDependencySetup({
     validateRoleRepository(authorityRoot) {
       const manifest = JSON.parse(regularBytes(authorityRoot, 'package.json').toString('utf8'))
       const lock = JSON.parse(regularBytes(authorityRoot, 'package-lock.json').toString('utf8'))
-      invariant(manifest.scripts?.['setup:dependencies'] === AUTHORITY_DEPENDENCY_SETUP_COMMAND, 'package.json authority dependency setup command drifted')
+      assertTreeDependencySetupEntry(authorityRoot, manifest, { foreignTree })
       invariant(manifest.packageManager === 'npm@11.19.0' && manifest.engines?.node === `>=${AUTHORITY_MINIMUM_NODE_VERSION}`, 'authority runtime declaration drifted')
       invariant(lock.packages?.['']?.engines?.node === `>=${AUTHORITY_MINIMUM_NODE_VERSION}`, 'package-lock authority runtime declaration drifted')
       invariant(resolveExactNpmArtifact(authorityRoot).version === '11.19.0', 'authority npm runtime must remain exactly 11.19.0')

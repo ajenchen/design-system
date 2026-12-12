@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, copyFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import { appendFileSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -271,7 +271,7 @@ await assert.rejects(
 {
   // 2026-12-04(PR #187「Build the reference (main) Storybook」0 分鐘紅):ci.yml 參考建置與 visual-regression.yml 重拍都用
   // HEAD 的程式 `--dependencies-only --root=<參考樹>` 裝一棵舊樹;舊樹沒有之後才加的程式檔(BL-217 的 npm-registry-mirror.mjs),
-  // 修前整份清單對參考樹抓 → ENOENT。這裡的參考樹只放三個安裝輸入、沒有任何 scripts/,就是「比程式舊」的最極端形狀。
+  // 修前整份清單對參考樹抓 → ENOENT。這裡的參考樹只放三個安裝輸入與它自己的入口檔、沒有任何其他 scripts/,就是「比程式舊」的最極端形狀。
   // 兩面:舊樹要裝得起來;安裝中改到參考樹的安裝輸入、或改到程式所在處的程式檔,都必須紅(守的東西沒有變少)。
   const scratch = []
   const directory = (prefix) => {
@@ -279,9 +279,21 @@ await assert.rejects(
     scratch.push(path)
     return path
   }
-  const referenceTree = () => {
+  // 2026-12-12(0.1.0-beta.162 搬檔,參考建置 ×8 紅 GOV-AUTHORITY-SETUP-001 dependency setup command drifted):參考樹的入口是**它自己那時候**的
+  // 路徑(main 的是 node scripts/setup-authority-governance.mjs),不是本程式現在的路徑。夾具照真實的舊樹放:package.json 的入口指向舊路徑,
+  // 舊路徑上是那棵樹自己的入口程式(只放它逐字宣告自己的那一行)。`entry` 給對照組換成別的形狀。
+  const LEGACY_ENTRY = 'scripts/setup-authority-governance.mjs'
+  const referenceTree = ({ entry = LEGACY_ENTRY, declares = `node ${LEGACY_ENTRY} --dependencies-only`, writeEntry = true } = {}) => {
     const tree = directory('authority-reference-tree-')
     for (const path of DEPENDENCY_INSTALL_INPUT_PATHS) copyFileSync(join(ROOT, path), join(tree, path))
+    const manifest = JSON.parse(readFileSync(join(tree, 'package.json'), 'utf8'))
+    assert.equal(manifest.scripts['setup:dependencies'], AUTHORITY_DEPENDENCY_SETUP_COMMAND, 'the fixture starts from the current entry before relocating it')
+    manifest.scripts['setup:dependencies'] = `node ${entry} --dependencies-only`
+    writeFileSync(join(tree, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`)
+    if (writeEntry) {
+      mkdirSync(dirname(join(tree, entry)), { recursive: true })
+      writeFileSync(join(tree, entry), `export const AUTHORITY_DEPENDENCY_SETUP_COMMAND = '${declares}'\n`)
+    }
     for (const args of [['init', '-q'], ['add', '-A']]) {
       const result = spawnSync('git', args, { cwd: tree, encoding: 'utf8' })
       assert.equal(result.status, 0, `git ${args.join(' ')} in the reference fixture:${result.stderr}`)
@@ -315,6 +327,25 @@ await assert.rejects(
       assert.deepEqual(result.steps, ['verified-exact-npm-runtime', 'locked-install', 'signature-audit', 'vulnerability-audit'])
       assert.equal(calls.filter((call) => isLockedInstall(call.args)).length, 1)
       assert.equal(calls.find((call) => isLockedInstall(call.args)).cwd, tree, 'the locked install must run inside the reference tree')
+    }
+    // 對照組:入口指到的檔沒有宣告自己是這一行(例:消費端的 setup 程式)、或入口檔不在那棵樹裡 → 仍然紅(守的是「它是 authority 樹」,沒有變少)。
+    for (const [label, shape] of [
+      ['an entry that does not declare itself as the authority dependency setup', { entry: 'scripts/setup-governance.mjs', declares: 'node scripts/setup-governance.mjs' }],
+      ['an entry file missing from the reference tree', { writeEntry: false }],
+    ]) {
+      const tree = referenceTree(shape)
+      await assert.rejects(
+        () => runAuthorityDependencySetup({
+          root: tree,
+          platform: 'linux',
+          nodeVersion: AUTHORITY_MINIMUM_NODE_VERSION,
+          vulnerabilityPolicy: 'report-render-only-reference',
+          runtimeFactory: runtimeFactory(tree),
+          runner: (_command, args) => successfulRunnerResult(args),
+        }),
+        /GOV-AUTHORITY-SETUP-001:package\.json authority dependency setup command drifted/,
+        `${label} must still fail the authority-role check`,
+      )
     }
     {
       const tree = referenceTree()
