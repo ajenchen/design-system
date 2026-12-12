@@ -13,8 +13,12 @@
 //     `git diff -M --diff-filter=R origin/main HEAD -- scripts/data/data-table-baseline-declared.json` 0 行,不限定時 R080 那一行在)
 //   - `-l0`:改名偵測的組合數不設上限;預設上限(diff.renameLimit)一超過,git 只印警告、退回只認完全相同的改名
 //   - 一個 rev 只算一次(同一個 reader 內快取),整個 repo 約 0.25 秒
+// 兩端比對認不出時,再逐個 commit 追(`git log --first-parent --diff-merges=first-parent -M -l0 --diff-filter=R <rev>..<head>`,
+// 新 → 舊一步步串起來;2026-12-13 加):搬檔那一步內容幾乎沒變、之後才大改的檔,兩端相似度掉到 50% 以下就配不成對
+//(0.1.0-beta.162 DataTable 像素基準宣告清單 362 → 663 筆,CI 把基準讀成 null → 兩筆舊宣告同時生效、五片紅)。這個 repo 約 0.3 秒,
+// 每個 rev 只算一次;淺 clone(歷史不完整)追不全 → 丟錯,不當成沒有。
 // 量法的邊界(照實寫):
-//   - 用的是 git 的相似度判定(預設 50%):搬了之後又改掉一半以上的檔認不出是改名 → 回 null;反過來,兩個不相干、內容相近的檔
+//   - 用的是 git 的相似度判定(預設 50%):**同一個 commit** 裡搬檔又改掉一半以上的認不出是改名 → 回 null;反過來,兩個不相干、內容相近的檔
 //     (例:以雜湊命名的 blob,一刪一加)會被配成改名。本 repo 讀這支的都是固定名字的設定 / 清單 / 腳本,不讀雜湊命名的檔
 //   - 改名只看 <rev> 與 <head> 兩端:工作樹裡還沒提交的 `git mv` 不算(CI 工作樹 = HEAD)
 //
@@ -59,6 +63,15 @@ export function parseRenameStatus(text) {
   return renames
 }
 
+/** `git log -z --format=%x01%H --name-status` 的輸出 → 每個 commit 一張改名表(新路徑 → 舊路徑),新的在前(純函式) */
+export function parseRenameLog(text) {
+  return String(text ?? '').split('\x01').filter((chunk) => chunk.trim()).map((chunk) => {
+    const end = chunk.indexOf('\0')
+    if (end < 0) throw new GitPathAtRevError(`改名歷史格式不對(commit 後面缺 NUL):${chunk.slice(0, 40)}`)
+    return parseRenameStatus(chunk.slice(end + 1).replace(/^\n+/, ''))
+  })
+}
+
 /**
  * @param {{ root?: string, git?: (args: string[]) => { ok: boolean, stdout: string, stderr?: string }, head?: string }} [options]
  * @returns {{ renamesFrom: (rev: string) => Map<string, string>, pathAt: (rev: string, path: string) => string | null,
@@ -78,6 +91,29 @@ export function createGitPathReader({ root = process.cwd(), git = spawnGitRunner
     return renameCache.get(rev)
   }
 
+  const historyCache = new Map()
+  /** rev..head 逐個 commit 的改名表(新的在前);淺 clone 丟錯 */
+  function renameStepsFrom(rev) {
+    if (!historyCache.has(rev)) {
+      const shallow = git(['rev-parse', '--is-shallow-repository'])
+      if (!shallow?.ok) fail('git rev-parse --is-shallow-repository', shallow)
+      if (String(shallow.stdout ?? '').trim() !== 'false') throw new GitPathAtRevError(`淺 clone:${rev}..${head} 的歷史可能不完整,逐個 commit 追不到改名 —— 不當成沒有`)
+      const r = git(['log', '-z', '--first-parent', '--diff-merges=first-parent', '-M', '-l0', '--no-color', '--no-ext-diff', '--diff-filter=R', '--name-status', '--format=%x01%H', `${rev}..${head}`])
+      if (!r?.ok) fail(`git log -M ${rev}..${head}(逐個 commit 找改名)`, r)
+      historyCache.set(rev, parseRenameLog(r.stdout))
+    }
+    return historyCache.get(rev)
+  }
+
+  /** 現在的 path 在 rev 那時候叫什麼:先比兩端,認不出再逐個 commit 往回串;都沒有 = undefined */
+  function renamedFrom(rev, path) {
+    const direct = renamesFrom(rev).get(path)
+    if (direct !== undefined) return direct
+    let current = path
+    for (const step of renameStepsFrom(rev)) if (step.has(current)) current = step.get(current)
+    return current === path ? undefined : current
+  }
+
   /** 正面證明「rev 是 commit、那棵樹沒有這個路徑」;證明不了就丟錯(沒觀察到 ≠ 不存在) */
   function assertAbsent(rev, path) {
     const kind = git(['cat-file', '-t', `${rev}^{commit}`])
@@ -90,7 +126,7 @@ export function createGitPathReader({ root = process.cwd(), git = spawnGitRunner
   /** 現在的 path 在 rev 那時候的路徑(沒改名 = 原路徑、改名 = 舊路徑);那時候真的沒有 = null */
   function pathAt(rev, path) {
     if (git(['cat-file', '-e', `${rev}:${path}`])?.ok) return path
-    const from = renamesFrom(rev).get(path)
+    const from = renamedFrom(rev, path)
     if (from !== undefined) {
       if (!git(['cat-file', '-e', `${rev}:${from}`])?.ok) throw new GitPathAtRevError(`改名表說 ${path} 在 ${rev} 叫 ${from},那棵樹卻讀不到它`)
       return from
@@ -103,7 +139,7 @@ export function createGitPathReader({ root = process.cwd(), git = spawnGitRunner
   function readAt(rev, path) {
     const shown = git(['show', `${rev}:${path}`])
     if (shown?.ok) return { path, text: String(shown.stdout ?? '') }
-    const from = renamesFrom(rev).get(path)
+    const from = renamedFrom(rev, path)
     if (from !== undefined) {
       const old = git(['show', `${rev}:${from}`])
       if (!old?.ok) fail(`git show ${rev}:${from}(${path} 改名前的路徑)`, old)
@@ -113,7 +149,7 @@ export function createGitPathReader({ root = process.cwd(), git = spawnGitRunner
     return null
   }
 
-  return { renamesFrom, pathAt, readAt }
+  return { renamesFrom, renamedFrom, pathAt, readAt }
 }
 
 /** 單次用:現在的 path 在 rev 那時候的路徑(null = 那時候真的沒有;git 失敗丟 GitPathAtRevError) */

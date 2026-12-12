@@ -6,7 +6,8 @@
 // @gate-contract
 //   保證: 現在的路徑在某個 commit 時「搬過」→ 讀到舊路徑那一份;「真的新加」→ null;rev 讀不到 / 證明不了沒有 → 丟錯(不是 null)。
 //         另重現 0.1.0-beta.162 DataTable 逐像素閘的症狀:宣告清單搬過檔,基準用新路徑讀不到 → 兩筆舊宣告同時生效、丟例外;
-//         跟著改名讀 → 只有這一次新加的那一筆生效
+//         跟著改名讀 → 只有這一次新加的那一筆生效;搬檔那一步沒改、之後才大改(兩端相似度 < 50%)→ 逐個 commit 追得到舊路徑
+//         (只比兩端的對照組認不出);淺 clone / 逐個追失敗 → 丟錯
 //   紅: 任一面錯(搬過的讀成 null、新加的讀到東西、讀不到被當成 null、對照組的天真讀法沒有失敗)→ 斷言失敗、exit 1
 //   綠: 全部符合 → exit 0
 import assert from 'node:assert/strict'
@@ -15,7 +16,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
-import { GitPathAtRevError, createGitPathReader, parseRenameStatus, pathAtRev, readFileAtRev } from '../../lib/git-path-at-rev.mjs'
+import { GitPathAtRevError, createGitPathReader, parseRenameLog, parseRenameStatus, pathAtRev, readFileAtRev } from '../../lib/git-path-at-rev.mjs'
 import { activeDeclarations, parseDeclarations } from '../../lib/data-table-baseline-judge.mjs'
 
 const MOVED_FROM = 'scripts/declared.json'
@@ -102,15 +103,49 @@ test('讀不到 ≠ 沒有:rev 不存在 → 丟錯;假 git 證明不了「那�
     assert.throws(() => pathAtRev('no-such-ref', FRESH, { root: repo.dir }), GitPathAtRevError)
   } finally { repo.cleanup() }
   // show 失敗、改名表空、cat-file 沒說是 commit(例:網路檔案系統壞掉、假的 origin/main)→ 量不到
-  const blind = (args) => (args[0] === 'show' || (args[0] === 'cat-file' && args[1] === '-e') ? { ok: false, stdout: '', stderr: 'fatal' } : { ok: true, stdout: '' })
+  // 新的兩個呼叫(是不是淺 clone、逐個 commit 追改名)照真的 git 回答:不是淺 clone、沒有改名
+  const history = (args) => (args[0] === 'rev-parse' ? { ok: true, stdout: 'false\n' } : args[0] === 'log' ? { ok: true, stdout: '' } : null)
+  const blind = (args) => history(args) ?? (args[0] === 'show' || (args[0] === 'cat-file' && args[1] === '-e') ? { ok: false, stdout: '', stderr: 'fatal' } : { ok: true, stdout: '' })
   assert.throws(() => createGitPathReader({ git: blind }).readAt('origin/main', 'x.json'), /確認 origin\/main 是 commit/)
   assert.throws(() => createGitPathReader({ git: blind }).pathAt('origin/main', 'x.json'), /確認 origin\/main 是 commit/)
   // 改名偵測本身失敗 → 丟錯(不當成沒有改名)
   const noDiff = (args) => (args[0] === 'diff' ? { ok: false, stdout: '', stderr: 'bad revision' } : { ok: false, stdout: '' })
   assert.throws(() => createGitPathReader({ git: noDiff }).readAt('origin/main', 'x.json'), /找改名/)
   // 有正面證明(是 commit、ls-tree 空)才是 null
-  const absent = (args) => (args[0] === 'cat-file' && args[1] === '-t' ? { ok: true, stdout: 'commit\n' } : args[0] === 'ls-tree' || args[0] === 'diff' ? { ok: true, stdout: '' } : { ok: false, stdout: '' })
+  const absent = (args) => history(args) ?? (args[0] === 'cat-file' && args[1] === '-t' ? { ok: true, stdout: 'commit\n' } : args[0] === 'ls-tree' || args[0] === 'diff' ? { ok: true, stdout: '' } : { ok: false, stdout: '' })
   assert.equal(createGitPathReader({ git: absent }).readAt('origin/main', 'x.json'), null)
+  // 淺 clone(歷史可能不完整)→ 丟錯,不回 null;逐個追改名的 git log 失敗 → 丟錯
+  const shallow = (args) => (args[0] === 'rev-parse' ? { ok: true, stdout: 'true\n' } : absent(args))
+  assert.throws(() => createGitPathReader({ git: shallow }).readAt('origin/main', 'x.json'), /淺 clone/)
+  const noLog = (args) => (args[0] === 'log' ? { ok: false, stdout: '', stderr: 'bad range' } : absent(args))
+  assert.throws(() => createGitPathReader({ git: noLog }).readAt('origin/main', 'x.json'), /逐個 commit 找改名/)
+})
+
+test('parseRenameLog:每個 commit 一張改名表,新的在前;沒有改名的 commit 不出現;格式壞丟錯', () => {
+  const steps = parseRenameLog('\x01aaa\0\nR100\0dir/b.json\0dir/c.json\0\x01bbb\0\nR097\0a.json\0dir/b.json\0')
+  assert.deepEqual(steps.map((m) => [...m]), [[['dir/c.json', 'dir/b.json']], [['dir/b.json', 'a.json']]])
+  assert.equal(parseRenameLog('').length, 0)
+  assert.throws(() => parseRenameLog('\x01沒有NUL'), GitPathAtRevError)
+})
+
+test('搬檔那一步沒改、之後才大改(兩端相似度 < 50%)→ 逐個 commit 追得到舊路徑;對照組:只比兩端認不出', () => {
+  const repo = fixtureRepo()
+  try {
+    // 在 move 之後再大改:清單從 3 筆長到 63 筆(0.1.0-beta.162 實際是 362 → 663 筆)
+    const grown = { schemaVersion: 1, entries: [...HEAD_DOC.entries, ...Array.from({ length: 60 }, (_, i) => entry(`stories|grown--${i}`, `BL-9${i}`))] }
+    writeFileSync(join(repo.dir, MOVED_TO), json(grown))
+    repo.run('add', '-A')
+    assert.equal(repo.run('commit', '-q', '-m', 'grow').status, 0, '夾具:commit grow')
+    const reader = createGitPathReader({ root: repo.dir })
+    assert.equal(reader.renamesFrom(repo.base).get(MOVED_TO), undefined, '對照組:只比兩端配不成對(否則這組證明不了逐個追的必要)')
+    const shown = reader.readAt(repo.base, MOVED_TO)
+    assert.equal(shown?.path, MOVED_FROM, '逐個 commit 追到舊路徑')
+    assert.deepEqual(JSON.parse(shown.text), BASE_DOC, '內容是基準那一份')
+    const candidate = parseDeclarations(grown, MOVED_TO)
+    const base = parseDeclarations(JSON.parse(shown.text), `${repo.base}:${shown.path}`)
+    assert.equal(activeDeclarations(candidate, base).size, 61, '生效的只有這次新加的 61 筆,兩筆舊宣告不生效(不丟例外)')
+    assert.equal(reader.pathAt(repo.base, FRESH), null, '真的新加的照樣是 null')
+  } finally { repo.cleanup() }
 })
 
 test('parseRenameStatus:-z 輸出只收改名;其他狀態略過;看不懂的狀態丟錯', () => {
