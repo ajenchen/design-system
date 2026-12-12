@@ -18,6 +18,8 @@ import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
+import { Empty } from '@/design-system/components/Empty/empty'
+import { FolderGit2, History } from 'lucide-react'
 
 const meta: Meta = {
   title: 'Design System/Components/Sheet/展示',
@@ -239,6 +241,58 @@ export const OpenSnapshot: Story = {
             <Button variant="tertiary">取消</Button>
           </SheetClose>
           <Button variant="primary">儲存</Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  ),
+}
+
+// 主體只有空狀態的兩種側滑面板(2026-12-12;empty.spec.md「垂直定位」判準第 2 條)—— 只給閘量(test-only,不進文件頁;開著的畫面依
+// story-rules.md「預設開啟的模態浮層 story」放 test-only)。閘:header-first-gap 的 sheet-empty-no-footer / sheet-empty-with-footer
+// 與姊妹閘 header-content-sides。兩則都不寫上下的 class:位置由 layoutSpace.css 認出形狀。
+// ① 沒有底部列:任務的活動紀錄(唯讀面板,沒有要送出的東西)。主體下緣是視窗底、不是畫出來的邊 → 靠上(標頭底 → 空狀態頂 = 2 × bottom)。
+export const EmptyBodyNoFooter: Story = {
+  name: '主體只有空狀態(沒有底部列)',
+  tags: ['test-only'],
+  render: () => (
+    <Sheet defaultOpen>
+      <SheetTrigger asChild>
+        <Button variant="tertiary">WM-208 活動紀錄</Button>
+      </SheetTrigger>
+      <SheetContent className="flex flex-col sm:max-w-lg">
+        <SheetHeader>
+          <SheetTitle>WM-208 活動紀錄</SheetTitle>
+        </SheetHeader>
+        <SheetBody>
+          <Empty icon={History} title="還沒有活動紀錄" description="有人指派、留言或變更這張任務的狀態時,紀錄會出現在這裡" />
+        </SheetBody>
+      </SheetContent>
+    </Sheet>
+  ),
+}
+
+// ② 有底部列:連結 GitHub 儲存庫,還沒有可選的儲存庫。主體上緣是標頭、下緣是底部列 → 置中(在主體可視高正中)。
+//    「連結」在沒有可選的儲存庫時不能按;安裝應用程式是外部步驟,不放成 Empty 的動作(dialog.spec.md「Footer 按鈕」同一條:整個表單的動作在底部列)。
+export const EmptyBodyWithFooter: Story = {
+  name: '主體只有空狀態(有底部列)',
+  tags: ['test-only'],
+  render: () => (
+    <Sheet defaultOpen>
+      <SheetTrigger asChild>
+        <Button variant="tertiary">連結儲存庫</Button>
+      </SheetTrigger>
+      <SheetContent className="flex flex-col sm:max-w-lg">
+        <SheetHeader>
+          <SheetTitle>連結 GitHub 儲存庫</SheetTitle>
+        </SheetHeader>
+        <SheetBody>
+          <Empty icon={FolderGit2} title="還沒有可連結的儲存庫" description="先在 GitHub 組織裡安裝 Acme 應用程式,儲存庫才會出現在這裡" />
+        </SheetBody>
+        <SheetFooter>
+          <SheetClose asChild>
+            <Button variant="tertiary">取消</Button>
+          </SheetClose>
+          <Button variant="primary" disabled>連結</Button>
         </SheetFooter>
       </SheetContent>
     </Sheet>

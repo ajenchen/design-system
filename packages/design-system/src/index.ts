@@ -830,6 +830,7 @@ export type {
 //   - patterns/element-anatomy:prefixBlockAlign
 //   - patterns/element-anatomy:rowEndSuffixStyle
 //   - patterns/element-anatomy:useRowAvatarScope
+//   - patterns/header-canonical:ChromeHeaderDefaultRoleContext
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_COVER_PLACEMENT(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_POINTER_OFFSET(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_PREFERRED_PLACEMENT(subpath 仍有)

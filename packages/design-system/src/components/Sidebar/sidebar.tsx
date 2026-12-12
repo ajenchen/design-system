@@ -854,13 +854,16 @@ const SidebarHeader = React.forwardRef<
     // 2026-05-21 v9 — restore main behavior(per user「不應該調整原本的樣式,只有說收起來的時候
     // 要調整 header logo 的位置使其與其下 icon 水平置中」):
     //   - Expanded mode:ChromeHeader default `px-loose`(16px L+R),avatar 跟 menu icon 對齊
-    //   - Collapsed mode:`!px-0 !justify-center` 拿掉 padding + 內容置中,WorkspaceBrand text
-    //     已 `group-data-[collapsible=icon]:hidden`,collapsed 只剩 avatar 24px,centered in 48px
-    //     square → avatar.center = 24 = menu icon center.x ✓
-    // 完全 match main 行為(v7 leadingRail / v8 -ml-1 surgical 全撤回)。
+    //   - Collapsed mode:靠左,左內距 = 下方 v14 公式 `(sidebar-width-icon − avatar)/2`、右內距 0;WorkspaceBrand text
+    //     已 `group-data-[collapsible=icon]:hidden`,collapsed 只剩 avatar 24px,avatar 中心落在細列中線 = menu icon 中心 ✓
+    //     (2026-12-12 前這裡寫「`!px-0 !justify-center` 內容置中」,是 v9 的做法;v14 起改公式靠左,註解沒跟著改,稽核 L-35)
+    // v7 leadingRail / v8 -ml-1 surgical 全撤回。
     <ChromeHeader
       ref={ref}
       tabsSlot={tabsSlot}
+      // 側欄標頭不當整頁的 banner(header-canonical.spec.md「7. Element contract」:只有頁頂那一條可以是 banner;2026-12-12 前它在 body 層、
+      // 被瀏覽器當成第二個 banner,稽核 M-01)。元素仍是 <header>;consumer 明寫 role 時以它為準(下方 {...props})
+      role="none"
       data-sidebar="header"
       className={cn(
         // 2026-05-21 v14 — rail-derived collapsed padding,full SSOT cascade(原註解把這句標成 user 的話,查無逐字原話、只能當轉述:

@@ -8,7 +8,7 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
 
 **Layout Family**:non-family(utility primitives module,本身不渲染 layout — 由消費端 family 1/3 提供 outer geometry)。
 
-**水平 overflow 的 canonical primitives + helper**——給任何「一排水平 items 可能塞不下容器」的元件(Tabs、ChipGroup、未來的 Steps horizontal、SegmentedControl overflow 等)共用。
+**水平 overflow 的 canonical primitives + helper**——給任何「一排水平 items 可能塞不下容器」的元件(現行消費者與明文不消費的元件見下方「消費者清單」;Steps 與 SegmentedControl 設計上不 overflow,列在同段 Non-consumers)共用。
 
 這是底層工具 module,**不是 UI 元件**。消費者組裝自己的 outer wrapper(border、gap、背景等元件特有樣式),但 overflow affordance(scroll arrows、menu trigger、fade mask)全部從本 module 取用。
 

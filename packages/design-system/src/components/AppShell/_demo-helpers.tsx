@@ -15,6 +15,7 @@ import {
   User,
   LogOut,
   FolderKanban,
+  MousePointerClick,
 } from 'lucide-react'
 import {
   Sidebar,
@@ -39,6 +40,7 @@ import {
 } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { Tag } from '@/design-system/components/Tag/tag'
+import { Empty } from '@/design-system/components/Empty/empty'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import { AccountMenu as AccountMenuPrimitive } from '@/design-system/components/AccountMenu/account-menu'
 import { DataTable, type DataTableProps } from '@/design-system/components/DataTable/data-table'
@@ -230,35 +232,39 @@ export function AcmeSidebar({
     <Sidebar collapsible={collapsible} widthRange={widthRange} backgroundColor={backgroundColor}>
       <AcmeSidebarHeader includeWorkspaceBrand={includeWorkspaceBrand} />
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {MAIN_NAV.map((item) => (
-                <SidebarMenuItem key={item.id}>
-                  <SidebarMenuButton
-                    id={item.id}
-                    startIcon={item.icon}
-                    tooltip={item.label}
-                  >
-                    {item.label}
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-        {/* 細列沒地方放展開的清單 → 細列時整組不顯示(同 Sidebar IconCollapse baseline 的 Projects 群組) */}
-        {projects ? (
-          <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-            <SidebarGroupLabel>{projects.label}</SidebarGroupLabel>
-            {projectItems(projects.items)}
+        {/* 主導覽地標:AppShell / Sidebar 都不自帶 <nav>,由產品包(app-shell.spec.md「A11y landmark」sidebar 列;2026-12-12 前範例沒包,稽核 M-01)。
+            包在 SidebarContent 裡、兩個群組外:群組仍是兄弟(分隔線 [&+&] 照舊),Sidebar 在版面列裡的那一層不變 */}
+        <nav aria-label="主要導覽">
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {MAIN_NAV.map((item) => (
+                  <SidebarMenuItem key={item.id}>
+                    <SidebarMenuButton
+                      id={item.id}
+                      startIcon={item.icon}
+                      tooltip={item.label}
+                    >
+                      {item.label}
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
           </SidebarGroup>
-        ) : includeProjects && (
-          <SidebarGroup collapsible value="projects" defaultOpen={false} className="group-data-[collapsible=icon]:hidden">
-            <SidebarGroupLabel>專案</SidebarGroupLabel>
-            {projectItems(ACME_PROJECTS)}
-          </SidebarGroup>
-        )}
+          {/* 細列沒地方放展開的清單 → 細列時整組不顯示(同 Sidebar IconCollapse baseline 的 Projects 群組) */}
+          {projects ? (
+            <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+              <SidebarGroupLabel>{projects.label}</SidebarGroupLabel>
+              {projectItems(projects.items)}
+            </SidebarGroup>
+          ) : includeProjects && (
+            <SidebarGroup collapsible value="projects" defaultOpen={false} className="group-data-[collapsible=icon]:hidden">
+              <SidebarGroupLabel>專案</SidebarGroupLabel>
+              {projectItems(ACME_PROJECTS)}
+            </SidebarGroup>
+          )}
+        </nav>
       </SidebarContent>
       {/* Footer 只 primary-sidebar(帳號在 sidebar 底);primary-header 帳號改放 SidebarHeader 右(見上),
           Menu 浮層時也不放 footer(誤用他 mode 慣例)。 */}
@@ -488,10 +494,16 @@ const PRIORITY_COLOR = {
  */
 export function IssueDetail({ issue }: { issue: Issue | null }) {
   if (!issue) {
+    // 還沒選議題:面板主體只放一個 Empty、不傳 placement → 面板下緣是視窗底、不是畫出來的邊 → 無框 → DS 擺成靠上、上下各 2 × bottom
+    // (empty.spec.md「垂直定位」判準第 2 條;layoutSpace.css「其他 DS 容器」右側面板那兩個選擇器,BL-392,2026-12-12 同日由置中改靠上)。左右照面板內容自帶的 loose(app-shell.spec.md「Aside body padding」)。
+    // 2026-12-12 前這裡是一行灰字「選一個 issue 看詳情」包在 data-layout-body 層裡,沒有任何範例走到
     return (
-      <div data-layout-body="fill" className="px-[var(--layout-space-loose)] text-fg-muted">
-        選一個 issue 看詳情
-      </div>
+      <Empty
+        icon={MousePointerClick}
+        title="還沒選議題"
+        description="在左邊的清單按一列的「詳情」,這裡會顯示那一筆的狀態、負責人與截止日"
+        className="px-[var(--layout-space-loose)]"
+      />
     )
   }
   return (

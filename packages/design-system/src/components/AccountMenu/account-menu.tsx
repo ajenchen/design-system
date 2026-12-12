@@ -34,7 +34,7 @@
  */
 import * as React from 'react'
 import { User, Settings, LogOut } from 'lucide-react'
-import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
+import { Avatar, type AvatarData, type AvatarProps } from '@/design-system/components/Avatar/avatar'
 import { CHROME_HEADER_AVATAR_PX } from '@/design-system/patterns/header-canonical/chrome-header-avatar'
 import {
   DropdownMenu,
@@ -56,8 +56,11 @@ export interface AccountMenuUser {
    * Avatar 資料(消費既有 `AvatarData` type)。`hoverCard` 刻意排除:帳號入口是「自己」,
    * 不掛 ProfileCard(per app-shell.spec.md 帳號入口 SSOT「不用 ProfileCard」);
    * `alt` 可省,fallback `name`。
+   * `status` = 在線狀態(型別直接取 Avatar 的 `status`;BL-423):原樣傳給觸發鈕裡的頭像,畫成 Avatar 既有的右下狀態點
+   * (24px 頭像 → 8px 點,avatar.spec.md「Status dot 尺寸與比例」);觸發鈕的讀屏名在 `triggerAriaLabel` 後面接上狀態文字
+   * (狀態點本身 aria-hidden,狀態要併進名稱 —— avatar.spec.md「Status dot a11y」)。
    */
-  avatar?: Omit<AvatarData, 'hoverCard' | 'alt'> & { alt?: string }
+  avatar?: Omit<AvatarData, 'hoverCard' | 'alt'> & { alt?: string; status?: AvatarProps['status'] }
 }
 
 export interface AccountMenuProps {
@@ -128,8 +131,21 @@ export const AccountMenu = React.forwardRef<HTMLButtonElement, AccountMenuProps>
     }
     const { t } = useI18n()
     // 取值順序:triggerAriaLabel prop → I18nProvider `account-menu.triggerAriaLabel` → 預設(account-menu.spec.md)
-    const triggerAriaLabel = triggerAriaLabelProp ?? t('account-menu', 'triggerAriaLabel', '帳號與設定')
+    const baseTriggerAriaLabel = triggerAriaLabelProp ?? t('account-menu', 'triggerAriaLabel', '帳號與設定')
     const avatar = user.avatar ?? {}
+    // 在線狀態併進觸發鈕的讀屏名(BL-423):觸發鈕的 aria-label 會蓋過裡面頭像的 alt,狀態點又是 aria-hidden(avatar.spec.md「Status dot a11y」),
+    // 所以狀態文字接在 aria-label 後面。狀態四個字沿用 ProfileCard 的 i18n 鍵與預設字(profile-card.tsx DEFAULT_LABELS.status,同一組 —— 換語言時兩處一起換);
+    // 兩段之間的接字 = `account-menu.triggerWithStatus`,中文預設「,」不加空白(同 avatar.nameWithBadge,DS 其他讀屏句的接法)
+    const statusLabel = avatar.status
+      ? {
+          online: t('profile-card', 'statusOnline', '線上'),
+          away: t('profile-card', 'statusAway', '離開'),
+          busy: t('profile-card', 'statusBusy', '忙碌'),
+          offline: t('profile-card', 'statusOffline', '離線'),
+        }[avatar.status]
+      : undefined
+    const triggerWithStatus = t('account-menu', 'triggerWithStatus', (label: string, status: string) => `${label},${status}`)
+    const triggerAriaLabel = statusLabel ? triggerWithStatus(baseTriggerAriaLabel, statusLabel) : baseTriggerAriaLabel
     // trigger className 不重列 DropdownMenuTrigger 自帶的 class —— 2026-09-07 刪:與 DropdownMenuTrigger 自帶的
     // dropdown-menu.tsx#DropdownMenuTrigger 逐字相同,經 Radix Slot(asChild)併到同一顆按鈕上 = 同一份宣告掛兩次
     return (

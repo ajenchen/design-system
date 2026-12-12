@@ -1,7 +1,7 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { ChevronUp, ChevronDown, MoreVertical, User, Bell, BellOff, Palette, Globe, SearchX, Trash2, Webhook } from 'lucide-react'
+import { Archive, ChevronUp, ChevronDown, MoreVertical, User, Bell, BellOff, Palette, Globe, SearchX, Trash2, Webhook } from 'lucide-react'
 import {
   Dialog, DialogTrigger, DialogContent, DialogHeader, DialogBody, DialogFooter, DialogTitle, DialogClose, DialogPaneHeader, DialogPaneTitle,
 } from './dialog'
@@ -1765,4 +1765,32 @@ export const EmptySettingsColumn: Story = {
   name: '左導覽右欄只有空狀態',
   tags: ['test-only'],
   render: () => <EmptySettingsColumnDialog />,
+}
+
+// 跟著內容高的對話框(height="hug")主體只有空狀態(2026-12-12,BL-392;empty.spec.md「垂直定位」判準第 1 條):專案「Q3 設計改版」還沒有封存的任務。
+// 高度跟著內容 → 空狀態自己撐出高度,上下各 --layout-space-bottom(48),由 layoutSpace.css 依 DialogContent 的 data-dialog-height 給,這裡不寫任何 class。
+// 只給閘量(test-only):header-first-gap 的 dialog-hug-empty(標頭底 → 空狀態頂)、layout-body-edges(空狀態底 → 主體底)。
+export const EmptyBodyHug: Story = {
+  name: '跟著內容高:主體只有空狀態',
+  tags: ['test-only'],
+  render: () => (
+    <Dialog defaultOpen>
+      <DialogTrigger asChild>
+        <Button variant="tertiary">封存的任務</Button>
+      </DialogTrigger>
+      <DialogContent height="hug">
+        <DialogHeader>
+          <DialogTitle>封存的任務</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <Empty icon={Archive} title="Q3 設計改版沒有封存的任務" description="任務封存後會出現在這裡,可以從這裡還原" />
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="tertiary">關閉</Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
 }

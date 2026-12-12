@@ -292,7 +292,7 @@ Tabs 是 **navigation anchor**，不是 compact control：
 
 **溢出模式(scroll / menu)的灰線畫在遮罩外(2026-11-17)**:溢出時 TabsList 在帶淡出遮罩(mask-image)的捲動容器裡,遮罩淡化的是整個內容 —— 灰線若是 TabsList 的 border,會跟著內容一起淡掉(scroll 模式右箭頭底下沒有線;menu 模式捲動區右端淡掉後才接上 ⌄ 的線,中間斷一格),「連成整條、右端達內容區邊緣」就不成立。所以溢出模式的灰線由捲動容器**外**那一層畫一條(橫跨淡出區、箭頭與 ⌄ 底下,一處 owner,`tabs.tsx` `TabsOverflowBaseline`);TabsList 的 border 只留 1px 透明列給選中底線疊合(見下節),不同時畫灰色 —— `--divider` 是半透明(9% 黑),兩條疊起來沒淡出的地方會變深。none 模式沒有遮罩,灰線仍是 TabsList 的 border。閘:`scripts/header-tabs-slot-invariants.mjs` W1-連續(沿 header 全寬逐點量分隔線那一列的像素,不能是背景色)。
 
-**TabsContent 與 TabsList 間距(2026-06-12 同一 commit 記為 user 拍板、查無原話 —— 2026-12-06 knowledge-prune 改標 AI 推導)**:`--layout-space-tight`(md 12px,density 連動),**內建於 TabsContent**(`mt-[var(--layout-space-tight)]`,className 可覆寫;full-height 佈局用 `mt-0`)。依 `layoutSpace.spec`「親疏 3 級」第一級(同 bundle,元件 spec own)+ 規則 3「直接功能依賴 = tight」精神;**不**取 Ant 的固定 16px(M23 自家 token 優先)。內容本身的排版歸 item-anatomy / 各內容元件管,本條只管 list↔content gap([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tabs/style/index.ts#L1133))。
+**TabsContent 與 TabsList 間距(2026-06-12 同一 commit 記為 user 拍板、查無原話 —— 2026-12-06 knowledge-prune 改標 AI 推導)**:`--layout-space-tight`(md 12px,density 連動),**內建於 TabsContent**(`mt-[var(--layout-space-tight)]`,className 可覆寫;full-height 佈局用 `mt-0`)。依 `layoutSpace.spec`「親疏 3 級」第一級(同 bundle,元件 spec own)+ 規則 3「直接功能依賴 = tight」精神;**不**取 Ant 的固定 16px(M23 自家 token 優先)。內容本身的排版歸 item-anatomy / 各內容元件管,本條只管 list↔content gap([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tabs/style/index.ts#L1133))。**DS 自己擺空狀態的兩處,面板裡只有一個沒傳 `placement` 的 Empty 時不給上外距**(2026-12-12,BL-392;`tabs.tsx` TabsContent 的兩個 `…:has-[>[data-empty]:not([data-empty-placement]):only-child]:mt-0`):AppShell 主內容區直接放的分頁面板、右側面板主體裡的分頁面板(兩處 Empty 都靠上、上下各 2 × bottom);分頁列 → 空狀態那一段只由 Empty 給(`../Empty/empty.spec.md`「垂直定位」),同 `layoutSpace.spec`規則 4「同一段距離只由一層給」【AI 推導】。其他地方(自己寫的卡片裡等,DS 判不出有沒有框)與有傳 `placement` 的照舊給上外距。
 
 > ⚠️ **此預設只在 TabsContent 緊接 tab bar 當直接 sibling 時成立**(standalone 頁面 tabs、ChromeHeader-as-sibling)。當 `tabsSlot` composition 把 tab bar 抬進 chrome header、TabsContent 留在 `DialogBody`/`SheetBody`/`SurfaceBody`(chrome scroll body,已自帶 `pt-/py-[var(--layout-space-tight)]`)內時,body 已擁有 header→content gap,TabsContent 的預設 `mt-tight` 會**雙重疊加**(md 24 / lg 32)。此時 TabsContent **必 `className="mt-0"`** 把 ownership 轉移給 body — 詳見下方「出現在 Dialog」段。一軸單一 spacing owner,per `item-anatomy.spec.md`「垂直 padding 歸屬」段。Hook `check_tabs_content_chrome_body_double_gap.sh` 機械強制。
 
@@ -417,6 +417,7 @@ Tabs anatomy 採 DS 標準結構 + 元件特有矩陣:
 - `carousel.spec.md`
 - `context-menu.spec.md`
 - `data-table.spec.md`
+- `empty.spec.md`
 - `header-canonical.spec.md`
 - `horizontal-overflow.spec.md`
 - `row-suffix.spec.md`

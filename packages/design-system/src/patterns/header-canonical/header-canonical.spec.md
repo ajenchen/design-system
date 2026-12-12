@@ -13,7 +13,7 @@ benchmark:
 
 # Header Canonical 設計原則
 
-> **Foundational SSOT rationale**(行數上限以 `check_file_size_budget.sh` 的 case 表為準,本檔走一般 spec 那一檔;2026-05-17 建檔時寫的「cap 800」case 表從沒列過):本 pattern 統一**所有 header 家族**(chrome page header + overlay header)的視覺契約 — border ownership / padding / 高度策略 / tabs 連動 / dismiss canonical。consumer(`SidebarHeader` / `FileViewer Toolbar+InfoPanel` / `AppShell PageHeader+GlobalHeader` / `Calendar 工具列` / `DialogHeader` / `DialogPaneHeader` / `SheetHeader` / `PopoverHeader` / `CoachmarkHeader` / 未來 Drawer)pointer 指向本 SSOT,**禁各自 hardcode**。
+> **Foundational SSOT rationale**(行數上限以 `check_file_size_budget.sh` 的 case 表為準,本檔走一般 spec 那一檔;2026-05-17 建檔時寫的「cap 800」case 表從沒列過):本 pattern 統一**所有 header 家族**(chrome page header + overlay header)的視覺契約 — border ownership / padding / 高度策略 / tabs 連動 / dismiss canonical。consumer(`SidebarHeader` / `FileViewer Toolbar+InfoPanel` / `AppShell PageHeader+GlobalHeader` / `DialogHeader` / `DialogPaneHeader` / `SheetHeader` / `PopoverHeader` / `CoachmarkHeader` / 未來 Drawer)pointer 指向本 SSOT,**禁各自 hardcode**。
 
 ## 選哪個 header(decision — 做任何 header 前先回答這題)
 
@@ -141,6 +141,8 @@ benchmark:
 
 ChromeHeader 內部用 `<header>` element(非 `<div>`)。HTML5 spec 允許 sectional content 多次 `<header>`(`role="banner"` 只 page top 一個,sectional 內 default `<header>` 不自動有 banner role)。統一 element contract 消除「何時用 header / 何時用 div」consumer drift。(與規則 6 背景所有權是兩個層級:6 是設計原則,本條是 code contract。)
 
+**不當 banner 的寫法 = `role="none"`**(2026-12-12,BL-382 M-01;稽核實量 AppShell 三則各 2 個 banner):`<header>` 直接在頁面層(外層只有 `<div>`)時瀏覽器一律當 banner,不只頁頂那一條 —— 所以不是頁頂的 chrome header 要明說不當地標。元素不換(本條不變),只加 `role="none"`(ARIA in HTML 允許 `header` 用 `none`;HTML 屬性照常往下傳,不另開 prop)。DS 內建兩處:`SidebarHeader` 一律 `role="none"`;AppShell `primary-header` 版面的頁標頭欄裡的 ChromeHeader 預設 `role="none"`(頁頂是 globalHeader;`../../components/AppShell/app-shell.spec.md`「A11y landmark」)。consumer 明寫 `role` 時以它為準。
+
 ---
 
 ## tabsSlot 連動(本 SSOT 最核心契約)
@@ -192,9 +194,10 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
   >
     <DialogTitle>專案設定</DialogTitle>
   </DialogHeader>
-  <DialogBody>                          {/* DialogBody 自管 px-loose + scroll */}
-    <TabsContent value="general">一般設定內容</TabsContent>
-    <TabsContent value="members">成員管理內容</TabsContent>
+  <DialogBody>                          {/* DialogBody 自管 px-loose + scroll;標頭 → 內容的距離由它給 */}
+    {/* mt-0:分頁列抬進標頭後,TabsContent 預設的 mt-tight 會跟 DialogBody 的上內距疊兩層(tabs.spec.md「TabsContent 與 TabsList 間距」) */}
+    <TabsContent value="general" className="mt-0">一般設定內容</TabsContent>
+    <TabsContent value="members" className="mt-0">成員管理內容</TabsContent>
   </DialogBody>
 </Tabs>
 ```
@@ -307,8 +310,8 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 - `lib/_app_shell_primary_header_consistency.sh`(2026-05-31 exit 2 BLOCK)— primary-header layout 必傳 `globalHeader` prop,缺則 BLOCKER
 - `lib/_header_with_tabs_border.sh`(2026-05-31 exit 2 BLOCK;2026-11-16 改成 tabsSlot 語意)— TypeScript 語法樹逐一看 header 元件(`ChromeHeader` / `SurfaceHeader` / `*Header`),把 `<Tabs>` / `<TabsList>` / `<TabsTrigger>` 放在 `tabsSlot` 以外的地方(children 等)→ BLOCKER,修法「改用 tabsSlot」
 - `lib/_tab_lg_chrome_header_equal.sh`(2026-05-31 exit 2 BLOCK,W3 pointer)— 從分類表 `tokens/token-registry.json` 讀兩顆的住處(現況 `tabs.css` / `uiSize.css`),分頁 lg 寫成 `var(--chrome-header-height)` 一行時相等由構造保證(2026-11-15 起的寫法);寫回字面值時 parse 後 assert `--tab-height-lg` 像素等於 `--chrome-header-height`,任一方獨自改 → BLOCKER
-- `lib/_chrome_header_handcraft.sh`(WARN,Phase 3 才升 P0)— grep 是否仍有 hardcoded `h-[var(--chrome-header-height)] border-b` 自刻 chrome header(該消費 ChromeHeader primitive)
-- （以上皆 lib helper,經 `chrome_header_dispatcher.sh` 統一 dispatch;無 standalone `check_*.sh` 檔。前 3 個 SSOT-canonical deterministic helper exit 2 傳播真 block;`_chrome_header_handcraft` 維持 warn）
+- `lib/_chrome_header_handcraft.sh`(擋多兇只住 hook 檔頭,本處不重述;2026-12-12 前這裡寫「WARN,Phase 3 才升 P0」,hook 2026-06-06 已升,稽核 L-33)— grep 是否仍有 hardcoded `h-[var(--chrome-header-height)] border-b` 自刻 chrome header(該消費 ChromeHeader primitive)
+- （以上皆 lib helper,經 `chrome_header_dispatcher.sh` 統一 dispatch;無 standalone `check_*.sh` 檔。各支擋多兇只住各自的 hook 檔頭與 `chrome_header_dispatcher.sh` 檔頭,本處不重述;2026-12-12 前本行寫「前 3 個…exit 2 傳播真 block」、手刻那一支「維持 warn」,與 hook 相反,稽核 L-33）
 
 ---
 
@@ -326,7 +329,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 
 ## A11y 預設
 
-- Header 用 `<header>` semantic element;**僅 page-top top-level chrome header** 暴露 `role="banner"` landmark。nested 在 sectioning content(`<aside>` / `<section>` / overlay)內的 `<header>` 對 SR **不暴露 banner role**(per WAI-ARIA APG + MDN:`<header>` 只在最近 sectioning ancestor 為 `<body>` 時才是 banner —— [APG banner 範例 L66-L76](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/landmarks/examples/banner.html#L66-L76)、[MDN header#L71](https://github.com/mdn/content/blob/46bc51a679f027efc49508a449f7539ee1adca22/files/en-us/web/html/reference/elements/header/index.md#L71))。ChromeHeader 是 layout primitive,**不硬塞 banner role**(與「7. Element contract」段一致)
+- Header 用 `<header>` semantic element;**僅 page-top top-level chrome header** 暴露 `role="banner"` landmark。nested 在 sectioning content(`<aside>` / `<section>` / overlay)內的 `<header>` 對 SR **不暴露 banner role**(per WAI-ARIA APG + MDN:`<header>` 只在最近 sectioning ancestor 為 `<body>` 時才是 banner —— [APG banner 範例 L66-L76](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/landmarks/examples/banner.html#L66-L76)、[MDN header#L71](https://github.com/mdn/content/blob/46bc51a679f027efc49508a449f7539ee1adca22/files/en-us/web/html/reference/elements/header/index.md#L71))。ChromeHeader 是 layout primitive,**不硬塞 banner role**(與「7. Element contract」段一致);不是頁頂、卻直接在頁面層的(側欄標頭、主標頭版面的頁標頭)加 `role="none"`,寫法與 DS 內建兩處見同段
 - Tabs 走 Radix Tabs(原生 `role="tablist" / role="tab" / aria-selected`)
 - Dismiss button `aria-label="關閉"`(close X)
 - 鍵盤:Tabs 左右方向鍵切換(Radix);Esc 觸發 dismiss(overlay 家族)

@@ -214,7 +214,7 @@ export const ConsumptionScenarioRule: Story = {
             2026-10-27:拿掉外面那層手刻的灰底框(bg-muted/40 不是 DS token,opacity.spec.md 只有 opacity-disabled;稽核 L056),
             說明改成使用者真的會看到的話。
             2026-12-09(BL-357 規格核對 S1):全頁浮層 = 有框撐滿 → placement="framed"(empty.spec.md「垂直定位」);
-            這張示範卡本身不定高,畫面不變 */}
+            這張示範卡本身不定高 = 高度跟著內容:2026-12-12 起 framed 在這種地方上下各 --layout-space-bottom,示範卡上下各多 48(真的浮層撐滿時照舊置中) */}
         <div className="w-96">
           <Empty
             placement="framed"

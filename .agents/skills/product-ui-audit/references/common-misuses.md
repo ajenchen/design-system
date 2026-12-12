@@ -152,7 +152,7 @@
 />
 ```
 
-**理由**:Empty 元件 own icon size(Avatar 48px)/ typography tier / gap token。自寫 drift 風險。上下也由 DS 擺:`placement` 看**空狀態取代的那一塊**的四個邊選,不是看外面的容器有沒有框 —— 照 `components/Empty/empty.spec.md`「垂直定位(DS 擺,消費端不寫上下 class)」的判準與「一翻兩瞪眼:放在哪就怎麼寫」那張表:四邊都是容器自己的邊(有框)→ 置中:DataTable 用 `emptyState`、DialogBody / SheetBody 裡只放一個 Empty 不傳、高度固定或撐滿的有框區域 `placement="framed"`、高度跟著內容走的卡片不傳;有一邊是別的內容、或根本沒有邊(無框:頁面 / 區段,或對話框 / 卡片裡上方還有別的內容,例:邀請欄下的清單清空)→ 靠上 `placement="page"`。原本包層的 `py-12` 與置中 class 拿掉,不搬到 Empty 上(寫入當下 C.8 會擋)。
+**理由**:Empty 元件 own icon size(Avatar 48px)/ typography tier / gap token。自寫 drift 風險。上下也由 DS 擺 —— 照 `components/Empty/empty.spec.md`「垂直定位(DS 擺,消費端不寫上下 class)」的判準與「一翻兩瞪眼:放在哪就怎麼寫」那張表(2026-12-12 版):先看容器高度,高度跟著內容(表格、`height="hug"` 的對話框、區塊卡片)→ 上下各 `--layout-space-bottom`(DataTable 用 `emptyState`、對話框主體只放一個 Empty 不傳、區塊卡片 `placement="framed"` 且卡片只寫左右內距);高度固定或撐滿時看**空狀態取代的那一塊**的上下兩邊(視窗邊緣不算邊):兩邊都是畫出來的邊 → 置中(`fill` 對話框 / 有底部列的側滑面板 / 有底部區的 AppShell 右側面板主體只放一個 Empty 不傳、其他有框區域 `placement="framed"`),否則靠上(AppShell 主內容區與沒有底部區的右側面板主體只放一個 Empty 不傳;其他頁面區段,或對話框 / 卡片裡上方還有別的內容,例:邀請欄下的清單清空 → `placement="page"`)。原本包層的 `py-12` 與置中 class 拿掉,不搬到 Empty 上(寫入當下 C.8 會擋)。
 
 ---
 

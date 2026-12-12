@@ -6,7 +6,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
 import { userEvent, within } from 'storybook/test'
 import { createColumnHelper } from '@tanstack/react-table'
-import { Search, Filter, ArrowUpDown, Info, ListChecks, FileText, CalendarDays, List, SquareKanban, Link2, ExternalLink, type LucideIcon } from 'lucide-react'
+import { Search, Filter, ArrowUpDown, Info, ListChecks, FileText, CalendarDays, List, SquareKanban, Link2, ExternalLink, MessageSquare, type LucideIcon } from 'lucide-react'
 import { AppShell, AppShellAside, SkipToMain, useAppShell } from './app-shell'
 import { AcmeSidebar, PageHeader, GlobalHeader, PlatformAppBar, ActiveSprintView, navLabel, ISSUES, ISSUE_DETAIL_WIDTH, IssueDetail, type Issue } from './_demo-helpers'
 import { SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
@@ -217,43 +217,56 @@ function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: {
 // - Main:Toolbar(search + filter + sort)+ DataTable(對齊 data-table.stories WithBulkActions)
 // - Aside:always-on header + close X + issue detail content
 // (開發備忘用一般註解,不進 docs —— 稽核 L136;讀者看的說明在 docs.description)
+/** 主側欄佈局的議題追蹤殼(「主側欄佈局」與「右側面板還沒選議題」共用;兩則只差一開始選了哪一筆) */
+function PrimarySidebarIssueTracker({ initialSelected }: { initialSelected: Issue | null }) {
+  const [activeId, setActiveId] = React.useState<string>('inbox')
+  const [asideOpen, setAsideOpen] = React.useState(true)
+  const [selected, setSelected] = React.useState<Issue | null>(initialSelected)
+
+  return (
+    <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
+      <AppShell
+        layout="primary-sidebar"
+        mainMinWidth={MAIN_MIN_WIDTH}
+        sidebar={<AcmeSidebar />}
+        header={
+          <PageHeader
+            title={navLabel(activeId)}
+          />
+        }
+        aside={
+          <AppShellAside title={selected ? selected.id : '詳情'} contentType="issue-detail" widthRange={ISSUE_DETAIL_WIDTH}>
+            <IssueDetail issue={selected} />
+          </AppShellAside>
+        }
+        asideOpen={asideOpen}
+        onAsideOpenChange={setAsideOpen}
+      >
+        <IssuesView
+          selectedId={selected?.id}
+          onSelectIssue={setSelected}
+        />
+      </AppShell>
+    </SidebarProvider>
+  )
+}
+
 export const PrimarySidebar: Story = {
   name: '主側欄佈局 — Linear 式議題追蹤',
   parameters: {
     docs: { description: { story: 'Linear 式議題追蹤:左側 Menu 頂天立地,頁首在主內容欄裡;點列尾的「詳情」鈕,右側打開那一筆議題的詳情。' } },
   },
-  render: () => {
-    const [activeId, setActiveId] = React.useState<string>('inbox')
-    const [asideOpen, setAsideOpen] = React.useState(true)
-    const [selected, setSelected] = React.useState<Issue | null>(ISSUES[0])
+  render: () => <PrimarySidebarIssueTracker initialSelected={ISSUES[0]} />,
+}
 
-    return (
-      <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
-        <AppShell
-          layout="primary-sidebar"
-          mainMinWidth={MAIN_MIN_WIDTH}
-          sidebar={<AcmeSidebar />}
-          header={
-            <PageHeader
-              title={navLabel(activeId)}
-            />
-          }
-          aside={
-            <AppShellAside title={selected ? selected.id : '詳情'} contentType="issue-detail" widthRange={ISSUE_DETAIL_WIDTH}>
-              <IssueDetail issue={selected} />
-            </AppShellAside>
-          }
-          asideOpen={asideOpen}
-          onAsideOpenChange={setAsideOpen}
-        >
-          <IssuesView
-            selectedId={selected?.id}
-            onSelectIssue={setSelected}
-          />
-        </AppShell>
-      </SidebarProvider>
-    )
+// 右側面板開著、還沒選議題(BL-392):面板主體只放一個 Empty、不傳 placement → DS 擺成靠上、上下各 2 × bottom
+// (empty.spec.md「垂直定位」:面板下緣是視窗底、不算邊 → 無框;layoutSpace.css「其他 DS 容器」)。閘:scripts/header-first-gap-invariant.mjs 的 appshell-aside-empty-top
+export const AsideNothingSelected: Story = {
+  name: '右側面板還沒選議題',
+  parameters: {
+    docs: { description: { story: '詳情面板開著,但還沒選任何議題:面板裡放空狀態,靠上擺(面板下緣是視窗底、不是畫出來的邊)。按清單任一列的「詳情」就換成那一筆。' } },
   },
+  render: () => <PrimarySidebarIssueTracker initialSelected={null} />,
 }
 
 // 右側面板的底部區(AppShellAside `footer`,BL-147):議題詳情捲動,留言輸入盒固定在面板底部、不跟著捲。
@@ -509,9 +522,11 @@ const BOARD_PROJECTS = [
 ] as const
 const BOARD_PROJECT = BOARD_PROJECTS[0]
 
-/** 範例沒有內容可放的頁:一句說明(同下方「另外兩個分頁」的寫法);主內容區 / 分頁內容沒有外框 → placement="page"(empty.spec.md「垂直定位」無框) */
+/** 範例沒有內容可放的頁:一句說明(同下方「另外兩個分頁」的寫法);主內容區 / 分頁內容沒有外框 → 靠上(empty.spec.md「垂直定位」無框)。
+ *  主內容區 / 分頁面板只放這一個 Empty,DS 自動擺(layoutSpace.css,BL-392),不傳 placement;左右 loose 寫在 className(主內容區 padding 0,
+ *  layoutSpace.spec.md 規則 1;同下方 FullPageState —— 2026-12-12 前沒寫、左右貼主內容區的邊,header-content-sides 新登記這一格時量出) */
 const BoardPageNote = ({ icon, children }: { icon: LucideIcon; children: string }) => (
-  <Empty placement="page" icon={icon} description={children} />
+  <Empty icon={icon} description={children} className="px-[var(--layout-space-loose)]" />
 )
 
 function BoardViewPage({ initialPrefs }: { initialPrefs?: React.ComponentProps<typeof BoardView>['initialPrefs'] }) {
@@ -663,18 +678,18 @@ export const PrimaryHeader: Story = {
 // ── 整頁 404 / 403(Empty 放在主內容區;empty.spec.md「整頁狀態」)──────────────────────────────
 // ── 消費的 SSOT ──
 //   - Empty(標題 + 說明 + 動作;標題 titleAs="h1" = 這一頁唯一的 h1,外觀仍是 Empty 標題那一格 —— empty.spec.md「A11y 預設」Title slot heading level、「整頁狀態」)
-//   - 主內容區沒有外框 → placement="page":empty.spec.md「垂直定位」無框那一列(頂部對齊、上下 2 × `--layout-space-bottom`,由 Empty 給;「整頁狀態」第 4 點,
-//     user 2026-11-28 選研究頁的甲、取代 C22 的「狀態置中」),左右照 layoutSpace.spec.md 規則 1 = `--layout-space-loose`(主內容區 padding 0,左右由這裡給)
+//   - 主內容區沒有外框 → 靠上:empty.spec.md「垂直定位」無框那一列(頂部對齊、上下 2 × `--layout-space-bottom`;「整頁狀態」第 4 點,
+//     user 2026-11-28 選研究頁的甲、取代 C22 的「狀態置中」)。主內容區只放一個 Empty 時由 DS 擺(layoutSpace.css,BL-392),不傳 placement;
+//     左右照 layoutSpace.spec.md 規則 1 = `--layout-space-loose`(主內容區 padding 0,左右由這裡給)
 //   - 導覽照常:primary-header 的 GlobalHeader(品牌、側欄開關、帳號)+ AcmeSidebar 與「主標頭佈局」那一則同一份(@story-baseline 同檔 PrimaryHeader)
 //   - 動作:404 = 回首頁(Dashboard);403 = 申請存取(empty.spec.md「何時用」容器級無權限提示那一條的 request-access 規則,整頁同樣適用)
 //   - Toast(申請送出的回饋;每個獨立 story root 掛一個 Toaster,toast.spec.md)
 // 閘:scripts/header-first-gap-invariant.mjs 的 appshell-full-page-404 / appshell-full-page-403(全域標頭底 → 狀態頂 = 2 × --layout-space-bottom、頁面唯一的 h1 = 狀態標題、有動作)。
 
-/** 整頁狀態:主內容區沒有外框 → placement="page"(貼上方、上下 2 × bottom,empty.spec.md「垂直定位」無框);標題 titleAs="h1"(頁面上唯一的 h1)。 */
+/** 整頁狀態:主內容區沒有外框 → 貼上方、上下 2 × bottom(empty.spec.md「垂直定位」無框;主內容區只放它,DS 自動擺,不傳 placement);標題 titleAs="h1"(頁面上唯一的 h1)。 */
 function FullPageState({ title, description, action }: { title: string; description: string; action: React.ReactNode }) {
   return (
     <Empty
-      placement="page"
       titleAs="h1"
       title={title}
       description={description}
@@ -1170,4 +1185,58 @@ export const CoexistingDialogOpenStartAppBarOverlay: Story = {
   name: '並存對話框開啟狀態(左側平台導覽列、浮層)',
   tags: ['test-only'],
   render: () => <CoexistShell appBar="start" frameWidth={900} openIssueId="ENG-1042" agent={coexistAgent} />,
+}
+
+// 右側面板主體只有空狀態、帶底部區(2026-12-12 規格核對必修;test-only 夾具):議題的留言面板還沒有人留言,留言輸入盒在底部區。
+// 面板上緣是標頭、下緣是底部區的上框線(SurfaceFooter border-t)→ 上下兩邊都是畫出來的邊 → 空狀態在主體可視高正中
+// (empty.spec.md「垂直定位」判準第 2 條;同有底部列的側滑面板)。Empty 不傳 placement,由 layoutSpace.css「右側面板有底部區」那一條擺。
+// 放在檔尾:不挪動前面各則的行號(別處有「app-shell.stories.tsx:行號」引用)。
+// 閘:scripts/header-first-gap-invariant.mjs 的 appshell-aside-empty-with-footer(--selftest (d) 拿掉底部區標記 → 紅)
+export const AsideEmptyWithFooter: Story = {
+  name: '右側面板主體只有空狀態(有底部區)',
+  tags: ['test-only'],
+  render: function AsideEmptyWithFooterStory() {
+    const [activeId, setActiveId] = React.useState<string>('inbox')
+    const [asideOpen, setAsideOpen] = React.useState(true)
+    const [comment, setComment] = React.useState('')
+    return (
+      <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
+        <AppShell
+          layout="primary-sidebar"
+          mainMinWidth={MAIN_MIN_WIDTH}
+          sidebar={<AcmeSidebar />}
+          header={<PageHeader title={navLabel(activeId)} />}
+          aside={
+            <AppShellAside
+              title="留言"
+              contentType="issue-comments"
+              widthRange={ISSUE_DETAIL_WIDTH}
+              footer={
+                <form onSubmit={(e) => { e.preventDefault(); if (comment.trim()) { toast({ title: '已送出留言' }); setComment('') } }}>
+                  <SurfaceFooter>
+                    <div className="min-w-0 flex-1">
+                      <Input aria-label="留言" placeholder="寫下第一則留言…" value={comment} onChange={(e) => setComment(e.target.value)} />
+                    </div>
+                    <Button type="submit" variant="primary">送出</Button>
+                  </SurfaceFooter>
+                </form>
+              }
+            >
+              <Empty
+                icon={MessageSquare}
+                title="ENG-1042 還沒有留言"
+                description="在下方輸入框留言,負責人 Alan Chen 會收到通知"
+                className="px-[var(--layout-space-loose)]"
+              />
+            </AppShellAside>
+          }
+          asideOpen={asideOpen}
+          onAsideOpenChange={setAsideOpen}
+        >
+          <IssuesView selectedId={ISSUES[0].id} onSelectIssue={() => undefined} />
+        </AppShell>
+        <Toaster />
+      </SidebarProvider>
+    )
+  },
 }

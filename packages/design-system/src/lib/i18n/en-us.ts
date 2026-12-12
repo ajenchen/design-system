@@ -44,6 +44,8 @@ export const EN_US_LABELS = {
     settings: 'Settings',
     signOut: 'Sign out',
     triggerAriaLabel: 'Account and settings',
+    // 觸發鈕讀屏名 + 在線狀態(BL-423):兩段之間英文逗號加空白,同 avatar.nameWithBadge(研究 158 第 5 節第 5 點的接法)
+    triggerWithStatus: (label, status) => `${label}, ${status}`,
   },
   'agent-panel': {
     addAttachment: 'Add attachment',

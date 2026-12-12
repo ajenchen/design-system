@@ -2,7 +2,8 @@
 /**
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding 「任何內容左右 padding 最終 = `loose`(對齊 inline 元件邊緣);**寫哪看元件本質**,不是 either-or。」 sha:0ca6ff0e48ac
  * @implements-reviewed 2026-12-10: 規則 1 段 Pattern C 那一列的例子改成現況(Command gutter="surface" / SortableList / Calendar 日期導覽 / Sidebar,列吃 `--item-px`、值只住 item-anatomy「Token: `--item-px`」;BL-383 M-08),規則本身與本檔引用那一句一字未改,判定不用改
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4:底部 「同一段距離只由一層給:容器給內距,元件不再加外距去推容器。」 sha:a27cebfaf6e5
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4:底部 「同一段距離只由一層給:容器給內距,元件不再加外距去推容器。」 sha:1b4d56c181d3
+ * @implements-reviewed 2026-12-12: 同段引用的範例行號因 BL-392 在 app-shell.stories.tsx 新增範例「右側面板還沒選議題」,附件清單那一行原封不動移到 368,「app-shell.stories.tsx:355」改成「app-shell.stories.tsx:368」,指的仍是同一個範例(owner-claims C6);規則意思沒變,判定不用改
  * @implements-reviewed 2026-12-09: 規則 4 段落裡引用的範例行號 2026-12-08 曾因 BL-215 探針多一行 import 從 183 改成 184(7b0ba8c0),探針拿掉後改回「app-shell.stories.tsx:185」,段落回到 0.1.0-beta.161 原文;規則意思沒變,判定不用改
  * @implements-reviewed 2026-12-09: 同一段的「AgentPanel 規格例外(agent-panel.tsx:1095)」因漂移包 6(BL-382,稽核 L-39)在 agent-panel.tsx 加一行 import 與兩行註解,那一行原封不動移到 1097,引用跟著改(owner-claims C6);規則意思沒變,判定不用改
  * @implements-reviewed 2026-12-11: 規則 4「容器自己判」那段的邊緣標記列舉補 `"control-row"`(控件列 = 總原則 ③ 第 1 條,最後一塊 → `tight`;DataTable 分頁列早在 data-table.tsx 宣告)與這個名字的 DS 內部依據(BL-090);本檔引用的「同一段距離只由一層給」一字未改、本檔也不判邊緣標記,判定不用改
@@ -64,7 +65,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, requireFreshStorybookBuild, StoryRenderInstrumentError } from './lib/launch-browser.mjs'
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
-import { CASES, NOT_COVERED, classifyFirst, expectedGap, installPageKit, openCase, srcFile } from './header-first-gap-invariant.mjs'
+import { CASES, DEFAULT_VIEWPORT, NOT_COVERED, classifyFirst, expectedGap, installPageKit, openCase, srcFile } from './header-first-gap-invariant.mjs'
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const staticArg = process.argv.find((a) => a.startsWith('--static='))
@@ -99,6 +100,8 @@ export const SIDES = {
   'dialog-body': { last: 'element', box: 'fill', pattern: 'AB' },
   // 主體只有空狀態(2026-11-27 H10):空狀態在撐滿的主體裡正中 → 底不套規則 4(原閘 centered),左右照 DialogBody 給 loose
   'dialog-empty-centered': { last: 'element', box: 'fill', pattern: 'AB' },
+  // 跟著內容高的對話框主體只有空狀態(2026-12-12;empty.spec.md「垂直定位」判準第 1 條):modal → 撐滿 → 底 = bottom(= 空狀態上下各 bottom 的下半;修前 tight 必紅),左右照 DialogBody 給 loose
+  'dialog-hug-empty': { last: 'element', box: 'fill', pattern: 'AB' },
   // 兩種設定對話框的空狀態(2026-12-01 BL-151):同上,底不套規則 4(原閘 centered);左右照 DialogBody / 右欄撐滿層給 loose
   'dialog-tab-empty-centered': { last: 'element', box: 'fill', pattern: 'AB' },
   'dialog-column-empty-centered': { last: 'element', box: 'fill', pattern: 'AB' },
@@ -119,6 +122,17 @@ export const SIDES = {
   // empty.spec.md「垂直定位」無框那一列),左右由包層給 loose(規則 1);最後一個東西是動作鈕(控件 = element)。原閘用 CASES body 指名主內容區(全域標頭的下一塊是整列),本檔量同一塊。
   'appshell-full-page-404': { last: 'element', box: 'fill', pattern: 'AB' },
   'appshell-full-page-403': { last: 'element', box: 'fill', pattern: 'AB' },
+  // DS 自動擺(2026-12-12 BL-392):看板分頁內容、右側面板還沒選只有空狀態 = 無框 → 底 2 × bottom(原閘 unframed;右側面板 BL-392 第一版登記置中,同日改靠上)
+  'appshell-board-tab-empty': { last: 'element', box: 'fill', pattern: 'AB' },
+  'appshell-aside-empty-top': { last: 'element', box: 'fill', pattern: 'AB' },
+  // 側滑面板主體只有空狀態(2026-12-12;empty.spec.md「垂直定位」判準第 2 條):沒有底部列 = 無框 → 底 2 × bottom(原閘 unframed);
+  // 有底部列 = 有框 → 置中、底不套規則 4(原閘 centered)。左右照 SheetBody 給 loose
+  'sheet-empty-no-footer': { last: 'element', box: 'fill', pattern: 'AB' },
+  'sheet-empty-with-footer': { last: 'element', box: 'fill', pattern: 'AB' },
+  // 2026-12-12 規格核對必修:右側面板有底部區、主體只有空狀態 = 上下都是畫出來的邊 → 置中(原閘 centered,同有底部列的側滑面板);
+  // 新對話空白頁在 1280×300 的矮視窗(原閘 centered + viewport;同一處、只換視窗高,左右與 1280×900 那一格同一套)
+  'appshell-aside-empty-with-footer': { last: 'element', box: 'fill', pattern: 'AB' },
+  'agentpanel-new-conversation-short': { last: 'element', box: 'fill', pattern: 'AB' },
 }
 
 /**
@@ -255,15 +269,15 @@ function selftest() {
   // 置中的格(原閘 centered;user 2026-11-14 在 A5 成品頁的留言 ②):底不套規則 4 —— 修後實量 0 綠;A5 建置的 48 也不在本閘紅(上下由原閘驗在可用範圍正中);
   // 左右照舊(改 tight 必紅);底沒量到照樣儀器失效。對照組:拿掉 centered(= A5 的判法:撐滿 → 第 1 列 48)→ 修後的底 0 必紅「應 48」,證明這一支真的在起作用
   const CENTERED = CASES.filter((c) => c.centered).map((c) => c.id)
-  expect(JSON.stringify([...CENTERED].sort()) === JSON.stringify(['agentpanel-new-conversation', 'dialog-column-empty-centered', 'dialog-empty-centered', 'dialog-tab-empty-centered']), `置中的格應是新對話空白頁、對話框主體只有空狀態、兩種設定對話框的空狀態(BL-151;與原閘同一份登記;整頁 404 / 403 2026-11-28 起是 unframed),實得 ${CENTERED.join(', ')}`)
-  for (const id of CENTERED.filter((x) => x !== 'agentpanel-new-conversation')) {
+  expect(JSON.stringify([...CENTERED].sort()) === JSON.stringify(['agentpanel-new-conversation', 'agentpanel-new-conversation-short', 'appshell-aside-empty-with-footer', 'dialog-column-empty-centered', 'dialog-empty-centered', 'dialog-tab-empty-centered', 'sheet-empty-with-footer']), `置中的格應是新對話空白頁(1280×900 與 1280×300 兩格)、對話框主體只有空狀態、兩種設定對話框的空狀態(BL-151)、有底部列的側滑面板、有底部區的右側面板(2026-12-12;與原閘同一份登記;整頁 404 / 403 2026-11-28 起、沒有底部區的右側面板 2026-12-12 起是 unframed),實得 ${CENTERED.join(', ')}`)
+  for (const id of CENTERED.filter((x) => !x.startsWith('agentpanel-new-conversation'))) {
     expect(judge(DENSITIES.map((d) => row(id, d, { bottom: 0 }))).length === 0, `${id} 置中的格底 0 應綠`)
     expect(judge([row(id, 'md', { left: 12 })]).some((s) => s.includes('左 = 12px')), `${id} 左改 tight 應紅`)
   }
   // 整頁 404 / 403(2026-11-28 起原閘登記 unframed;empty.spec.md「垂直定位」無框 → 上下 2 × bottom):底 = 96 綠;改回置中的底 0、規則 4 第 1 列的 48 都紅「無框」;
   // 左改 tight 紅;對照組:拿掉 unframed(= 當一般撐滿容器)→ 修後的底 96 紅「應 48」,證明這一支真的在起作用
   const UNFRAMED = CASES.filter((c) => c.unframed).map((c) => c.id)
-  expect(JSON.stringify([...UNFRAMED].sort()) === JSON.stringify(['appshell-full-page-403', 'appshell-full-page-404']), `無框的格應是整頁 404 / 403(與原閘同一份登記),實得 ${UNFRAMED.join(', ')}`)
+  expect(JSON.stringify([...UNFRAMED].sort()) === JSON.stringify(['appshell-aside-empty-top', 'appshell-board-tab-empty', 'appshell-full-page-403', 'appshell-full-page-404', 'sheet-empty-no-footer']), `無框的格應是整頁 404 / 403、看板分頁、右側面板、沒有底部列的側滑面板只有空狀態(BL-392 / 2026-12-12;與原閘同一份登記),實得 ${UNFRAMED.join(', ')}`)
   for (const id of UNFRAMED) {
     expect(judge(DENSITIES.map((d) => row(id, d, { bottom: 96 }))).length === 0, `${id} 無框的格底 96 應綠,實得 ${JSON.stringify(judge(DENSITIES.map((d) => row(id, d, { bottom: 96 }))))}`)
     for (const b of [0, 48]) expect(judge(DENSITIES.map((d) => row(id, d, { bottom: b }))).filter((s) => s.includes(`底 = ${b}px,應 96`) && s.includes('無框')).length === DENSITIES.length, `${id} 無框的格底 ${b} 應兩密度都紅「應 96 … 無框」`)
@@ -528,13 +542,19 @@ export const probeSides = ({ header, headerText = null, nth = 0, followStep, scr
 
 /** 開到盤點那一處再量(一格的完整量法;對照用的腳本可以換視窗高度後呼叫同一支,scroll: 'keep' = 不先捲回頂端)。 */
 export async function measureCase(page, origin, c, density, { scroll = 'top' } = {}) {
-  const opened = await openCase(page, origin, c, density)
-  if (opened) return opened
-  await installPageKit(page)
-  const r = await page.evaluate(probeSides, { header: c.header, headerText: c.headerText ?? null, nth: c.nth ?? 0, followStep: FOLLOW_STEP, scroll, body: c.body ?? null })
-  if (r.err) return r
-  const { lastF, firstF, ...rest } = r
-  return { ...rest, box: classifyBox(rest), last: classifyFirst(lastF), first: classifyFirst(firstF), centered: c.centered, unframed: c.unframed }
+  // 寫了 viewport 的格(原閘 CASES,例:矮視窗那一格)開之前換視窗、量完還原(同原閘 measureCase)
+  if (c.viewport) await page.setViewportSize(c.viewport)
+  try {
+    const opened = await openCase(page, origin, c, density)
+    if (opened) return opened
+    await installPageKit(page)
+    const r = await page.evaluate(probeSides, { header: c.header, headerText: c.headerText ?? null, nth: c.nth ?? 0, followStep: FOLLOW_STEP, scroll, body: c.body ?? null })
+    if (r.err) return r
+    const { lastF, firstF, ...rest } = r
+    return { ...rest, box: classifyBox(rest), last: classifyFirst(lastF), first: classifyFirst(firstF), centered: c.centered, unframed: c.unframed }
+  } finally {
+    if (c.viewport) await page.setViewportSize(DEFAULT_VIEWPORT)
+  }
 }
 
 async function measure() {
