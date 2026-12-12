@@ -1,5 +1,5 @@
 {
-  "description": "_generated: scripts/gen-codex-adapter.mjs; canonical hooks=packages/design-system/ds-canonical/hooks/registrations.json; provider=codex; digest=f36434ae307a99fe; native hooks are feedback only, hard CI remains authoritative.",
+  "description": "_generated: scripts/tools/gen-codex-adapter.mjs; canonical hooks=packages/design-system/ds-canonical/hooks/registrations.json; provider=codex; digest=f36434ae307a99fe; native hooks are feedback only, hard CI remains authoritative.",
   "hooks": {
     "PreToolUse": [
       {

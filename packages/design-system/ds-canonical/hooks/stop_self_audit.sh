@@ -266,10 +266,10 @@ fi
 #   deterministic 24 + judgment 26 + hook 39 + CI 2 四層,只做 claim-vs-code + 反應式補,user 憤怒)。
 #   verify-deep-audit-coverage.mjs = 機械閘;宣告完成 + ledger 有缺口 → BLOCK。
 run_deep_audit_coverage_verify() {
-  node scripts/verify-deep-audit-coverage.mjs \
+  node scripts/tools/verify-deep-audit-coverage.mjs \
     --self-provider "$SELF_PROVIDER"
 }
-if [ -n "$LAST_ASSISTANT" ] && [ -f scripts/verify-deep-audit-coverage.mjs ]; then
+if [ -n "$LAST_ASSISTANT" ] && [ -f scripts/tools/verify-deep-audit-coverage.mjs ]; then
   # 距離同 Mechanism 7:${U8C}{0,N}(N = 字數)+ LC_ALL=C。
   DEEPAUDIT_CLAIM_RE="(deep${U8C}?audit${U8C}{0,10}(完成|完整|done)|稽核${U8C}{0,8}(完整完美|全部完成|都${U8C}?跑完)|91${U8C}{0,6}dim${U8C}{0,8}(都|全)${U8C}{0,4}(跑|過|完|有證據)|Phase A${U8C}{0,6}完成)"
   DEEPAUDIT_NEG_RE="(未完成|還沒|尚未|缺口|gap|未跑|待跑|待驗|不算完成|覆蓋${U8C}{0,4}未|還有${U8C}{0,4}dim|待補)"
@@ -1061,7 +1061,7 @@ fi
 # 起因:同日 AI 回報只剩 A101、A41 兩件就請 user 說「發版」,user 追問後自查才查出 24 項。發版同意綁產品指紋,
 # 但「開口要同意之前先把機器看得到的那一半查乾淨」沒有機械面。SSOT = governance/memory/feedback_solo_dev_workflow.md 發版同意段。
 # 名稱照實:紀錄只涵蓋機器讀得到的項目(工作樹、預覽綁定、PR 必過檢查),零未解 ≠ 沒有遺漏(交接 process-audit 根因 9)。
-# 判定全部在 scripts/release-self-audit.mjs(這裡只搬資料):
+# 判定全部在 scripts/tools/release-self-audit.mjs(這裡只搬資料):
 #   ① 回覆 / 推播 / AskUserQuestion 題目裡,有沒有「請 user 現在說一句會被判成同意的話」—— 什麼字算同意只用
 #      release-consent-language.mjs 那一份判準;引述過去、解釋規則、回答「什麼時候會問你」、受理 user 本輪剛說的「發版」都不算;
 #      選項 label 直接交給同一份判準。
@@ -1077,7 +1077,7 @@ fi
 #   不做「同 hash 第二次降級」:那要開遙測才有狀態檔,這裡改用 transcript 本身判斷「擋過沒」。
 # 只在範圍內的文字含「 / 『 / “ 三種開引號之一、或有推播 / 提問時才叫 node(其餘 turn 零成本)。
 # 腳本不在(既有 fixture、consumer)= 不檢查,同 7c。
-RELEASE_SELF_AUDIT_SCRIPT="scripts/release-self-audit.mjs"
+RELEASE_SELF_AUDIT_SCRIPT="scripts/tools/release-self-audit.mjs"
 RSA_REASON=""
 if [ -f "$RELEASE_SELF_AUDIT_SCRIPT" ] && [ ! -L "$RELEASE_SELF_AUDIT_SCRIPT" ]; then
   RSA_FROM="${LAST_USER_LINE:-0}"
@@ -1460,11 +1460,11 @@ fi
 # 動態門檻(2026-10-07 收掉原 TODO):本機遙測(opt-in)的 `self-audit-baseline-counts.jsonl` 最近 10000 筆
 # 樣本 ≥ 100 時,門檻 = max(共識下限, ceil(baseline mean + 2σ))(Datadog Watchdog)—— 只會為了壓掉這位
 # user 平常就很高的基線而往上調,不會比共識下限更敏感。樣本不足 / 遙測沒開 / 資料壞掉(計算腳本 fail
-# closed)/ 腳本不在 → 共識下限。公式只有一份:`scripts/calc-self-audit-baseline.mjs --thresholds`(M17)。
+# closed)/ 腳本不在 → 共識下限。公式只有一份:`scripts/tools/calc-self-audit-baseline.mjs --thresholds`(M17)。
 # Baseline capture mechanism 在本檔結尾(每 turn 寫 trigger/topic count 不論 fire 與否)。
 TRIGGER_THRESHOLD=5
 TOPIC_THRESHOLD=10
-BASELINE_CALC="$PROJECT_DIR/scripts/calc-self-audit-baseline.mjs"
+BASELINE_CALC="$PROJECT_DIR/scripts/tools/calc-self-audit-baseline.mjs"
 if [ "$STATE_WRITES" = "1" ] && [ -f "$STATE_DIR/self-audit-baseline-counts.jsonl" ] \
   && [ -f "$BASELINE_CALC" ] && [ ! -L "$BASELINE_CALC" ]; then
   BASELINE_DYNAMIC=$(GOVERNANCE_STATE_DIR="$STATE_DIR" node "$BASELINE_CALC" --thresholds 2>/dev/null || true)
@@ -1758,7 +1758,7 @@ if [ "${CRITICAL_DEEPAUDIT_COVERAGE:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; th
     COVERAGE_OUTPUT=$(run_deep_audit_coverage_verify 2>/dev/null || true)
     GAPLINE=$(awk '/個 dim-證據缺口/ && !found { print; found=1 }' <<< "$COVERAGE_OUTPUT")
     REASON=$(printf '%s' \
-      "🚨 DEEP-AUDIT-COVERAGE BLOCKER(M7c,2026-07-12 user-authorized「不抽樣不偷懶…現在和未來可以確保嗎」):你宣告 deep audit 完成,但 neutral evidence verifier 未通過 — ${GAPLINE:-immutable run 的 91 dim / component 證據未閉合}。禁宣稱 done。跑 node scripts/verify-deep-audit-coverage.mjs --self-provider ${SELF_PROVIDER} 看缺哪些；provider set 與本次 second-opinion disposition 只由 active immutable manifest 決定。填完 Git-owned governance-runtime/evidence/deep-audit 內的 judgment / deterministic / hook-residue / ci-enforced / component-a1b 證據才可宣稱；OR 明寫『核心做完,dim 覆蓋待補』。否則 turn 不結束。" \
+      "🚨 DEEP-AUDIT-COVERAGE BLOCKER(M7c,2026-07-12 user-authorized「不抽樣不偷懶…現在和未來可以確保嗎」):你宣告 deep audit 完成,但 neutral evidence verifier 未通過 — ${GAPLINE:-immutable run 的 91 dim / component 證據未閉合}。禁宣稱 done。跑 node scripts/tools/verify-deep-audit-coverage.mjs --self-provider ${SELF_PROVIDER} 看缺哪些；provider set 與本次 second-opinion disposition 只由 active immutable manifest 決定。填完 Git-owned governance-runtime/evidence/deep-audit 內的 judgment / deterministic / hook-residue / ci-enforced / component-a1b 證據才可宣稱；OR 明寫『核心做完,dim 覆蓋待補』。否則 turn 不結束。" \
       "本機制起因:本 session AI 漏跑 91 dim 裡 deterministic 24 + judgment 26 + hook 39 + CI 2 四層,只做 claim-vs-code + 反應式補,user 憤怒。觸發器 = 宣告 deep audit 完成本身。")
     governance_stop_block M7c "$REASON"
   fi

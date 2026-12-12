@@ -2,7 +2,7 @@
  * AppShell 四區版面的可執行模型(2026-10-14;純函式,無 DOM、無時鐘、無隨機)。
  *
  * 規則的唯一住所是 `app-shell.spec.md`「版面規則(Menu / Main / Right panel / AI agent)」;本檔是那一節的可執行版本,
- * 判定表 `scripts/test-app-shell-layout-model.mjs`(user 2026-10-14 寫的每一個數字例子 + AI 走查;`--selftest` 注入改壞版必紅)。
+ * 判定表 `scripts/tests/test-app-shell-layout-model.mjs`(user 2026-10-14 寫的每一個數字例子 + AI 走查;`--selftest` 注入改壞版必紅)。
  * 註解裡的 `U:n` / `D:n` 指 user 2026-10-14 第一則原文 / 第二則原文與核准清單的第 n 行,
  * 逐字收錄於 `governance/planning/2026-10-14-app-shell-layout-user-spec.md`(以 `U:n` / `D:n` 標行)。
  *

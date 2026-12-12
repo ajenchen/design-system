@@ -153,7 +153,7 @@ export function validateDeterministicDeepAuditPlan(plan, { repoRoot = DEFAULT_RE
 
 export function loadDeterministicDeepAuditPlan({ repoRoot = DEFAULT_REPO_ROOT, planPath = null } = {}) {
   const root = resolve(repoRoot)
-  const path = resolve(planPath ?? resolve(root, 'scripts/deep-audit-deterministic-plan.json'))
+  const path = resolve(planPath ?? resolve(root, 'scripts/data/deep-audit-deterministic-plan.json'))
   const plan = JSON.parse(readFileSync(path, 'utf8'))
   return { ...validateDeterministicDeepAuditPlan(plan, { repoRoot: root }), path, repoRoot: root }
 }
@@ -195,7 +195,7 @@ export function expandDeterministicCoverage(planState, manifest, dim) {
 }
 
 export function assertDeterministicMatrixParity(planState, { repoRoot = planState.repoRoot ?? DEFAULT_REPO_ROOT } = {}) {
-  const source = readFileSync(resolve(repoRoot, 'scripts/audit-coverage-matrix.mjs'), 'utf8')
+  const source = readFileSync(resolve(repoRoot, 'scripts/tools/audit-coverage-matrix.mjs'), 'utf8')
   const matrixDims = [...source.matchAll(/(\d+):\s*\{\s*tier:\s*'DETERMINISTIC'/g)].map((match) => Number(match[1])).sort((a, b) => a - b)
   const planDims = [...planState.dimensionByNumber.keys()].sort((a, b) => a - b)
   if (stableStringify(matrixDims) !== stableStringify(planDims)) {
@@ -207,7 +207,7 @@ export function assertDeterministicMatrixParity(planState, { repoRoot = planStat
 export function canonicalDeterministicRunnerArgv({ dims, allowBuild = false, allowNetwork = false, allowPublishedRelease = false } = {}) {
   const normalizedDims = [...new Set((dims ?? []).map(Number))].sort((a, b) => a - b)
   if (!normalizedDims.length || normalizedDims.some((dim) => !Number.isInteger(dim) || dim <= 0)) fail('canonical runner argv requires dimensions')
-  const argv = ['node', 'scripts/run-deterministic-deep-audit.mjs', '--execute', `--dims=${normalizedDims.join(',')}`]
+  const argv = ['node', 'scripts/tools/run-deterministic-deep-audit.mjs', '--execute', `--dims=${normalizedDims.join(',')}`]
   if (allowBuild) argv.push('--allow-build')
   if (allowNetwork) argv.push('--allow-network')
   if (allowPublishedRelease) argv.push('--allow-published-release')
@@ -218,7 +218,7 @@ export function canonicalDeterministicRunnerArgv({ dims, allowBuild = false, all
 export function canonicalDeterministicCiRunnerArgv({ dims } = {}) {
   const normalizedDims = [...new Set((dims ?? []).map(Number))].sort((a, b) => a - b)
   if (!normalizedDims.length || normalizedDims.some((dim) => !Number.isInteger(dim) || dim <= 0)) fail('canonical CI runner argv requires dimensions')
-  return ['node', 'scripts/run-deterministic-deep-audit.mjs', '--from-ci', `--dims=${normalizedDims.join(',')}`]
+  return ['node', 'scripts/tools/run-deterministic-deep-audit.mjs', '--from-ci', `--dims=${normalizedDims.join(',')}`]
 }
 
 export function canonicalDeterministicUnobservedRunnerArgv({ dim, reasonCode } = {}) {
@@ -227,7 +227,7 @@ export function canonicalDeterministicUnobservedRunnerArgv({ dim, reasonCode } =
   }
   return [
     'node',
-    'scripts/run-deterministic-deep-audit.mjs',
+    'scripts/tools/run-deterministic-deep-audit.mjs',
     `--record-unobserved=${reasonCode}`,
     '--dims=83',
   ]

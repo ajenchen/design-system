@@ -106,7 +106,7 @@ benchmark:
 
 ### 擴選提示列(唯一住處)
 
-本頁(可見列)全選、而資料集還有沒選到的列時,BulkActionBar 上方出現一列提示,讓使用者一鍵擴到整個資料集;擴完同一列改成「已選取全部 M 個項目。清除選取項目」。**寫法只住這裡**:DataTable「選取 + 批次操作」(`data-table.stories.tsx` WithBulkActions)與本元件的三支範例(展示 / 設計規格 / 設計原則)都照這一個形式,`data-table.spec.md`「七、BulkActionBar 整合」只放指向;閘 `scripts/bulk-select-hint-invariant.mjs`(CI 必跑)逐支檢查這幾處的 Alert 都是同一個形式。
+本頁(可見列)全選、而資料集還有沒選到的列時,BulkActionBar 上方出現一列提示,讓使用者一鍵擴到整個資料集;擴完同一列改成「已選取全部 M 個項目。清除選取項目」。**寫法只住這裡**:DataTable「選取 + 批次操作」(`data-table.stories.tsx` WithBulkActions)與本元件的三支範例(展示 / 設計規格 / 設計原則)都照這一個形式,`data-table.spec.md`「七、BulkActionBar 整合」只放指向;閘 `scripts/gates/static/bulk-select-hint-invariant.mjs`(CI 必跑)逐支檢查這幾處的 Alert 都是同一個形式。
 
 ```tsx
 <Alert

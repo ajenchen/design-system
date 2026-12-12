@@ -11,7 +11,7 @@
       "skills": "packages/design-system/ds-canonical/skills"
     },
     "hookRegistrations": "packages/design-system/ds-canonical/hooks/registrations.json",
-    "skillSemantics": "scripts/provider-skill-semantics.json",
+    "skillSemantics": "scripts/data/provider-skill-semantics.json",
     "productSharedInstructionSource": "scripts/fork-role-sources/AGENTS.product.md",
     "reviewSelectionPolicies": {
       "highest-certified-independent-review-v1": {
@@ -258,7 +258,7 @@
         "contextOutputTransport": "claude-hook-specific",
         "stopDecisionTransport": "claude-decision-json",
         "branchNamespace": "claude/",
-        "memorySyncScript": "scripts/sync-memory.mjs"
+        "memorySyncScript": "scripts/tools/sync-memory.mjs"
       },
       "normalization": {
         "eventFields": [

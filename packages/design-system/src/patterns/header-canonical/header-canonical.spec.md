@@ -53,7 +53,7 @@ benchmark:
 
 **不在這一組**:左側 Sidebar 是導覽容器(`../../components/Sidebar/sidebar.spec.md`:38「應用程式的主導覽外殼」、:42 內容是 Family 1 選單項、:44「不是 … Sheet / Drawer」),只共用本檔的標頭視覺規則,不做能力等價(協調者 2026-12-11 依既有規格更正範圍);Popover 是錨在觸發點的輕量浮層(`../../components/Popover/popover.spec.md`:25「non-modal 輕量浮層」、:77「若需要大 title,視為該用 Dialog 而非 Popover」),不裝「跟對話框相同的內容」,不在這一組【AI 依既有規格判定】。
 
-**能力表**(閘 `scripts/header-tabs-slot-invariants.mjs`「能力等價」段逐格讀:寫成 `元件.prop` 的格,那個元件的型別上必須真的有這個 prop;寫 `元件` 的格,那個元件必須有匯出;寫 `—` 的格,那一列最後一欄必須寫理由;右側面板的 `tabsSlot` 還要真的轉給標頭的 ChromeHeader。改了 props 沒改表、或改了表沒改 props → 紅):
+**能力表**(閘 `scripts/gates/browser/header-tabs-slot-invariants.mjs`「能力等價」段逐格讀:寫成 `元件.prop` 的格,那個元件的型別上必須真的有這個 prop;寫 `元件` 的格,那個元件必須有匯出;寫 `—` 的格,那一列最後一欄必須寫理由;右側面板的 `tabsSlot` 還要真的轉給標頭的 ChromeHeader。改了 props 沒改表、或改了表沒改 props → 紅):
 
 <!-- container-capability-parity:start -->
 | 能力 | Sheet | Dialog | AppShellAside | 不等價的理由 |
@@ -109,7 +109,7 @@ benchmark:
 
 **程式表達**(local pattern token,對齊 `data-table.css` 既有 local-token 先例):
 - CSS:`--chrome-header-avatar-size: 1.5rem`(`header-canonical.css`)— 供 SidebarHeader 收合對齊公式消費
-- JS 端:設計系統內部讀程式對照常數 `CHROME_HEADER_AVATAR_PX = 24`(`chrome-header-avatar.ts`,`@internal`、不經 pattern index 對外匯出;Avatar API `size: number | 'fill'` 不接 CSS var)。CSS 值與這個常數由 `scripts/token-twin-invariant.mjs` 機器鎖住相等(2026-11-15 起;之前的做法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。產品端(含 `apps/template`)仍寫字面值 `size={24}`:要給產品一個名字讀,是對外 API 命名,待定(BL-028)
+- JS 端:設計系統內部讀程式對照常數 `CHROME_HEADER_AVATAR_PX = 24`(`chrome-header-avatar.ts`,`@internal`、不經 pattern index 對外匯出;Avatar API `size: number | 'fill'` 不接 CSS var)。CSS 值與這個常數由 `scripts/tools/token-twin-invariant.mjs` 機器鎖住相等(2026-11-15 起;之前的做法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。產品端(含 `apps/template`)仍寫字面值 `size={24}`:要給產品一個名字讀,是對外 API 命名,待定(BL-028)
 
 **Consumer rule**:
 - 在 chrome header 內放 avatar → **必用 raw `<Avatar size={24}>`**,**禁用 `<ItemAvatar>`**(會誤啟動 row anatomy lookup)
@@ -117,7 +117,7 @@ benchmark:
 - WorkspaceBrand demo 即此 pattern 的 reference implementation(`components/AppShell/_demo-helpers.tsx:WorkspaceBrand`)
 - **帳號入口(account entry)同規則**:primary-header globalHeader 右側的個人設定 avatar 也用 raw `<Avatar size={24}>`(reference:`components/AccountMenu/account-menu.tsx`,2026-07-30 F9 升 public 元件;demo wrapper 在 `_demo-helpers.tsx`)。放置 / 開帳號選單 / 邊距對稱 canonical 見 `../../components/AppShell/app-shell.spec.md`「帳號入口(Account entry)放置 SSOT」段。
 
-**Sync invariant**:`--chrome-header-avatar-size` CSS 值 + `CHROME_HEADER_AVATAR_PX`(WorkspaceBrand `_demo-helpers.tsx` + AccountMenu `components/AccountMenu/account-menu.tsx`(觸發鈕寬高與裡面的 Avatar)+ AgentPanel 標頭左側的 AgentLogo `components/AgentPanel/agent-panel.tsx`(品牌標誌,屬上面 Canonical 的 (a))三處讀它;AccountMenu 觸發鈕的 `size-6` 與 AgentLogo 的 `size={24}` 在 2026-12-09 前寫死、不在本清單,稽核 L-39;CSS 值與常數相等由 `scripts/token-twin-invariant.mjs` 擋)+ 產品範本 `apps/template` 的字面值 `size={24}` + `AVATAR_SIZE.inline.md = 24`(`item-anatomy.tsx` 的 `export const AVATAR_SIZE`)必同 24px 值。改 spec canonical 時 grep `--chrome-header-avatar-size` + `chrome header avatar canonical` keyword 找全 sync 點。
+**Sync invariant**:`--chrome-header-avatar-size` CSS 值 + `CHROME_HEADER_AVATAR_PX`(WorkspaceBrand `_demo-helpers.tsx` + AccountMenu `components/AccountMenu/account-menu.tsx`(觸發鈕寬高與裡面的 Avatar)+ AgentPanel 標頭左側的 AgentLogo `components/AgentPanel/agent-panel.tsx`(品牌標誌,屬上面 Canonical 的 (a))三處讀它;AccountMenu 觸發鈕的 `size-6` 與 AgentLogo 的 `size={24}` 在 2026-12-09 前寫死、不在本清單,稽核 L-39;CSS 值與常數相等由 `scripts/tools/token-twin-invariant.mjs` 擋)+ 產品範本 `apps/template` 的字面值 `size={24}` + `AVATAR_SIZE.inline.md = 24`(`item-anatomy.tsx` 的 `export const AVATAR_SIZE`)必同 24px 值。改 spec canonical 時 grep `--chrome-header-avatar-size` + `chrome header avatar canonical` keyword 找全 sync 點。
 
 ### 5. Title typography
 
@@ -174,7 +174,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 - Row 1:children(title + close X / actions)— 跟 single-row 模式同 padding,但 border-b 撤掉
 - Row 2:tabsSlot 包在 `<div className={HEADER_TABS_SLOT_WRAPPER_CLASS}>`(= `[&_[data-tabs-inset]]:px-[var(--layout-space-loose)]`,`chrome-header.tsx` 單一 SSOT const;wrapper 本身**不** inset,只用 CSS arbitrary variant 對契約元素注入內 padding)
   - **選取契約 = `data-tabs-inset` attribute(v5,2026-11-29)**:Tabs 在「要吃容器內距」的那一層自標 `data-tabs-inset`(`tabs.tsx` `TABS_INSET_ATTR`):**none 模式(沒有尾端插槽)= `role=tablist` 元素**(灰線是它的 border、要跨滿,內距只把分頁推進來);**scroll / menu 模式與有尾端插槽時 = 分頁列最外層**(灰線 `TabsOverflowBaseline` 那一層)—— 內距落在捲動區、⌄、尾端插槽、左右箭頭**外面**,灰線 absolute 貼 padding box 照樣跨滿到 header 邊。wrapper 用 descendant selector,不依賴 DOM 深度(beta.86 overlay 包裹層教訓;v1–v5 歷史錨 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。`role=tablist` 元素仍自標 `data-slot="tabs-list"`(對齊 shadcn v4 tabs.tsx `data-slot` idiom,https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/tabs.tsx;閘與量測讀它),只是不再當注入對象
-  - **溢出模式的幾何 = 獨立使用的幾何**(v5)【AI 推導】:⌄ / 尾端插槽 / 右箭頭右緣離 header 邊一份 loose;捲動區停在內容邊(捲到底時分頁字不切在 header 邊上);最後一個分頁的字到 ⌄ = 一份 loose(`tabs.spec.md`「尾端插槽」幾何表);第一個分頁的字對齊 header content row(本條)。閘:`scripts/header-tabs-slot-invariants.mjs` W2-溢出(標準與寬鬆密度,對照組把內距搬回 tablist 必紅)
+  - **溢出模式的幾何 = 獨立使用的幾何**(v5)【AI 推導】:⌄ / 尾端插槽 / 右箭頭右緣離 header 邊一份 loose;捲動區停在內容邊(捲到底時分頁字不切在 header 邊上);最後一個分頁的字到 ⌄ = 一份 loose(`tabs.spec.md`「尾端插槽」幾何表);第一個分頁的字對齊 header content row(本條)。閘:`scripts/gates/browser/header-tabs-slot-invariants.mjs` W2-溢出(標準與寬鬆密度,對照組把內距搬回 tablist 必紅)
   - **TabsList 全 dialog 寬 = TabsList 自帶,wrapper 不注入寬度**:none 模式 `w-full`(tabs.tsx 自帶)→ 自身 `border-b border-divider` 延展全 dialog 寬 = W1 視覺一條線;scroll / menu 模式 `min-w-full`(border 列隨溢出內容成長;blanket `w-full` 會把 border 截在可視寬 → **禁**由 wrapper 注入寬度)—— 溢出模式這條 border 只留透明列,看得到的灰線是 Tabs 畫在捲動遮罩外、橫跨整列的那一條(2026-11-17,`tabs.spec.md`「TabsList 容器寬度」)
   - **padding-x = px-loose**(none 模式在 TabsList 內、溢出模式在分頁列外層)→ triggers 從 px-loose 內邊起,對齊 header content row(W2 alignment 達成;三種 overflow 模式同享)
   - Selected trigger 2px primary 真 overlay 1px gray 線(`tabs.spec.md`「Underline 與 TabsList border 的視覺關係」;溢出模式蓋在遮罩外那一條之上)
@@ -208,7 +208,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 - ❌ 在 TabsContent 上加 padding(會跟 DialogBody 自己給的內距重複:左右 px-loose、上下由容器依 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 2 / 4 給)
 - ❌ 把 `<TabsList>` 寫進 header 的 children(不走 `tabsSlot`):header 照樣自畫 border-b,跟 TabsList 自己的 border-b 疊成雙線;hook `_header_with_tabs_border.sh` 擋
 
-**Verify**:write-time 由 `chrome_header_dispatcher.sh` 經 lib helper(`_tab_lg_chrome_header_equal.sh` + `_header_with_tabs_border.sh`,2026-05-31 升 exit 2 BLOCK)把關;render-level 由 `scripts/header-tabs-slot-invariants.mjs` 量(W1 / W2 / W2-溢出 / W3 / W4,CI 必跑);其餘 pixel-quantified visual probe 走 `/visual-audit --scope=changed`。
+**Verify**:write-time 由 `chrome_header_dispatcher.sh` 經 lib helper(`_tab_lg_chrome_header_equal.sh` + `_header_with_tabs_border.sh`,2026-05-31 升 exit 2 BLOCK)把關;render-level 由 `scripts/gates/browser/header-tabs-slot-invariants.mjs` 量(W1 / W2 / W2-溢出 / W3 / W4,CI 必跑);其餘 pixel-quantified visual probe 走 `/visual-audit --scope=changed`。
 
 **Rationale**:對齊 Carbon verbatim「first label should always align to other content in the space」(`carbondesignsystem.com/components/tabs/usage`)。「by inheritance 不重複設」:tabs container 不主動畫 padding,讓外層 container 統一管,左右內距才只有一個住所。
 
@@ -222,7 +222,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 
 **Token alignment 強連動**:`--tab-height-lg` md=48 / lg=56 與 `--chrome-header-height` md=48 / lg=56 **像素完全相等**(`--chrome-header-height` 是共用刻度,住 `tokens/uiSize/uiSize.css`;`--tab-height-lg` 是 Tabs 的值,2026-11-11 起住 `components/Tabs/tabs.css`;兩顆住處的唯一登記在 `tokens/token-registry.json`;`globals.css` 只是 aggregator,不定義此 token)— 這是「lg tabs 取代 chrome header」的 SSOT linkage 鐵證。
 
-**Enforcement = CSS alias,一個住處**(2026-11-15 改;稽核 P04 / B6;【AI 推導 2026-11-15】依 `tokens/token-system.spec.md` 規則 2「同一個值只有一個住處」做的工程修正,user 沒有逐字決定過這一改,值逐格不變):`components/Tabs/tabs.css`「衍生值」段寫一行 `--tab-height-lg: var(--chrome-header-height)`,宣告在 `:root` 與每個換密度的元素上(`[data-density]` / `[data-ui-size]` / `[data-layout-space]`),每一層用該處的標頭高重算 —— 改標頭高,lg 分頁自動跟著,不再有「只改一邊」這回事(2026-05-17 起「兩份字面值 + hook assert」的舊做法與它為何不成立 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。**機制**:`chrome_header_dispatcher.sh` → `lib/_tab_lg_chrome_header_equal.sh` 認得這一行 alias(相等由構造保證,只再驗標頭高三段完整);有人寫回字面值時照舊逐段比對、不等就擋;區塊換密度時的實際值由 `scripts/test-density-subtree-token-parity.mjs` 在瀏覽器實算。
+**Enforcement = CSS alias,一個住處**(2026-11-15 改;稽核 P04 / B6;【AI 推導 2026-11-15】依 `tokens/token-system.spec.md` 規則 2「同一個值只有一個住處」做的工程修正,user 沒有逐字決定過這一改,值逐格不變):`components/Tabs/tabs.css`「衍生值」段寫一行 `--tab-height-lg: var(--chrome-header-height)`,宣告在 `:root` 與每個換密度的元素上(`[data-density]` / `[data-ui-size]` / `[data-layout-space]`),每一層用該處的標頭高重算 —— 改標頭高,lg 分頁自動跟著,不再有「只改一邊」這回事(2026-05-17 起「兩份字面值 + hook assert」的舊做法與它為何不成立 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。**機制**:`chrome_header_dispatcher.sh` → `lib/_tab_lg_chrome_header_equal.sh` 認得這一行 alias(相等由構造保證,只再驗標頭高三段完整);有人寫回字面值時照舊逐段比對、不等就擋;區塊換密度時的實際值由 `scripts/tests/test-density-subtree-token-parity.mjs` 在瀏覽器實算。
 
 ### Rule W4:Tabs row 與 header content row 為 flush stack(無 negative margin)
 
@@ -290,9 +290,9 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 </ChromeHeader>
 ```
 
-**`contentRowRef` —— 給消費端接收合的那一列**(2026-12-06 BL-253,0.1.0-beta.161;工程,下游回報「帶 tabsSlot 時第一列拿不到 ref」):三種模式都指向 children 的直接父層 —— 單列 = header 本身(與 `ref` 同一個元素)、`tabsSlot` = 第一列、`leadingRail` = rail 右邊那一格。標題列要自己收合按鈕時,把 `useOverflowCollapse` 的 `containerRef` 給它(`../action-bar/action-bar.spec.md` 七「量法」:hook 量容器寬與直接子項);`ref` 在 `tabsSlot` 模式是外層直向的 header,接上去量到的是兩列的外框。ChromeHeader 仍只負責 slot 排版、不自己收合(「只負責 slot 排版」同下方「Action loading / disabled 歸屬」那一句;「不自己收合」是 BL-253 協調者 2026-12-06 判定維持乙(開放第一列 ref)時新加的界線;行事曆工具列那種由元件自己收合的做法住在元件裡,`../../components/Calendar/calendar-toolbar-context.ts`)。命名三重 test:(1) 列的名字照抄本檔既有詞「header content row」(Rule W2 / W4),ref 參數 `<部位>Ref` 同 DataTable `apiRef`、FileUpload `openRef`;(2) 世界級把內部元素的 ref 開成 `<部位>Ref`:MUI InputBase `inputRef`「Pass a ref to the `input` element.」(<https://cdn.jsdelivr.net/npm/@mui/material@7.3.6/InputBase/InputBase.d.ts> L106–L109)、Mantine ScrollArea `viewportRef`「Assigns viewport element (scrollable container) ref」(<https://cdn.jsdelivr.net/npm/@mantine/core@7.17.8/lib/components/ScrollArea/ScrollArea.d.ts> L24–L25);(3) DS 別處沒有同名參數(`../../components/FileItem/file-item.tsx` 的內部變數 `contentRow` 也指放內容的那一列、不公開,同字同義)。閘:`scripts/action-bar-toolbar-invariant.mjs`「標題列」段的 tabs 組(對照組:第一列拿不到這個 ref → 列溢出)。
+**`contentRowRef` —— 給消費端接收合的那一列**(2026-12-06 BL-253,0.1.0-beta.161;工程,下游回報「帶 tabsSlot 時第一列拿不到 ref」):三種模式都指向 children 的直接父層 —— 單列 = header 本身(與 `ref` 同一個元素)、`tabsSlot` = 第一列、`leadingRail` = rail 右邊那一格。標題列要自己收合按鈕時,把 `useOverflowCollapse` 的 `containerRef` 給它(`../action-bar/action-bar.spec.md` 七「量法」:hook 量容器寬與直接子項);`ref` 在 `tabsSlot` 模式是外層直向的 header,接上去量到的是兩列的外框。ChromeHeader 仍只負責 slot 排版、不自己收合(「只負責 slot 排版」同下方「Action loading / disabled 歸屬」那一句;「不自己收合」是 BL-253 協調者 2026-12-06 判定維持乙(開放第一列 ref)時新加的界線;行事曆工具列那種由元件自己收合的做法住在元件裡,`../../components/Calendar/calendar-toolbar-context.ts`)。命名三重 test:(1) 列的名字照抄本檔既有詞「header content row」(Rule W2 / W4),ref 參數 `<部位>Ref` 同 DataTable `apiRef`、FileUpload `openRef`;(2) 世界級把內部元素的 ref 開成 `<部位>Ref`:MUI InputBase `inputRef`「Pass a ref to the `input` element.」(<https://cdn.jsdelivr.net/npm/@mui/material@7.3.6/InputBase/InputBase.d.ts> L106–L109)、Mantine ScrollArea `viewportRef`「Assigns viewport element (scrollable container) ref」(<https://cdn.jsdelivr.net/npm/@mantine/core@7.17.8/lib/components/ScrollArea/ScrollArea.d.ts> L24–L25);(3) DS 別處沒有同名參數(`../../components/FileItem/file-item.tsx` 的內部變數 `contentRow` 也指放內容的那一列、不公開,同字同義)。閘:`scripts/gates/browser/action-bar-toolbar-invariant.mjs`「標題列」段的 tabs 組(對照組:第一列拿不到這個 ref → 列溢出)。
 
-**不開**:`density?: 'md'|'lg'` 自由 prop(M21 違反 — 任意 density 等於 cva-on-pattern,該由 density context 決定)。原本的 `lockDensity="lg"`(fullscreen viewer escape hatch)**已移除(2026-11-14,AI 建議;user 沒說過要拿掉)**——理由:只鎖標題列會跟內容左緣不對齊,要鎖密度就鎖整塊(`density.spec.md` Anti-patterns「把 density/layout-space lock 設在 header primitive」;做法見同檔「Canonical 情境 3 — 局部覆蓋」)。2026-06-15 FileViewer 改為全 surface 繼承 page density 後就沒有 consumer。ChromeHeader 一律跟所在那一塊的密度,標題列元件上不准直接寫 `data-density` / `data-ui-size` / `data-layout-space`(閘 `scripts/overlay-density-lock-invariant.mjs` L3)。`ChromeHeader` 的抽取依據是 Sidebar 與 FileViewer 曾重複擁有同一份 header contract；目前兩者皆直接消費此 primitive，實作位置見 `sidebar.tsx` / `file-viewer.tsx`，歷史 signature 留在 git history 而非 spec。
+**不開**:`density?: 'md'|'lg'` 自由 prop(M21 違反 — 任意 density 等於 cva-on-pattern,該由 density context 決定)。原本的 `lockDensity="lg"`(fullscreen viewer escape hatch)**已移除(2026-11-14,AI 建議;user 沒說過要拿掉)**——理由:只鎖標題列會跟內容左緣不對齊,要鎖密度就鎖整塊(`density.spec.md` Anti-patterns「把 density/layout-space lock 設在 header primitive」;做法見同檔「Canonical 情境 3 — 局部覆蓋」)。2026-06-15 FileViewer 改為全 surface 繼承 page density 後就沒有 consumer。ChromeHeader 一律跟所在那一塊的密度,標題列元件上不准直接寫 `data-density` / `data-ui-size` / `data-layout-space`(閘 `scripts/gates/browser/overlay-density-lock-invariant.mjs` L3)。`ChromeHeader` 的抽取依據是 Sidebar 與 FileViewer 曾重複擁有同一份 header contract；目前兩者皆直接消費此 primitive，實作位置見 `sidebar.tsx` / `file-viewer.tsx`，歷史 signature 留在 git history 而非 spec。
 
 ### 空 children / action state 契約(rendering contract)
 
@@ -345,7 +345,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `account-menu.spec.md`
 - `agent-panel.spec.md`

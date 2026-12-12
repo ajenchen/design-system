@@ -121,7 +121,7 @@ esac
 
 # Common filters
 case "$TOOL" in Edit|Write|MultiEdit) ;; *) exit 0 ;; esac
-# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/hook-ci-replay-invariant.mjs 照它只對 .stories.tsx 啟動子行程)
+# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/gates/static/hook-ci-replay-invariant.mjs 照它只對 .stories.tsx 啟動子行程)
 # @replay-path-suffixes: .stories.tsx
 case "$FILE_PATH" in *.stories.tsx) ;; *) exit 0 ;; esac
 
@@ -549,7 +549,7 @@ rule_category() {
 
   # 2026-06-11 deep-audit R2(n=36):category-matrix.json 為 SSOT(對齊 audit dim 11)—
   # traitShape != true 的 category(internal=optional / pattern / token / template)不跑 trait 檢查。
-  # Category resolution 消費既有 classification SSOT(M23,scripts/category-classification-invariant.mjs
+  # Category resolution 消費既有 classification SSOT(M23,scripts/gates/static/category-classification-invariant.mjs
   # L73-77 resolveCategory):internal 權威訊號 = frontmatter `internal: true` OR traits `- isInternal`
   # (9 元件用 trait 形式:Command / SelectMenu / HoverCard 等);patterns/ → pattern;其餘 components/
   # → component。Registry path 用 GOVERNANCE_PROJECT_DIR fallback(R8 同 idiom,防相對路徑靜默失效)。

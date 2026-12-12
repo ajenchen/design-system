@@ -32,7 +32,7 @@ import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
  * (popover.tsx PopoverContent;tokens/elevation/elevation.spec.md 配對規則)。**不含內距**:ProfileCard 自帶內距,自訂內容自己加。
  * hover-card.spec.md「純行為 primitive」表第 1 列的唯一住所:Avatar hoverCard 內建外殼(avatar.tsx)與所有 story 都消費這一份。
  * 2026-10-20 前這個殼在 DS 裡手抄 14 處、寫法各異(陰影寫在 class / style、有無字色),其中 6 處沒有陰影、1 處連底色邊框都沒有
- * (獨立驗證 OV-V03 / OV-06;M17)。閘:scripts/overlay-story-contract-invariant.mjs S2(HoverCardContent 一律消費這兩份常數)。
+ * (獨立驗證 OV-V03 / OV-06;M17)。閘:scripts/gates/browser/overlay-story-contract-invariant.mjs S2(HoverCardContent 一律消費這兩份常數)。
  */
 export const HOVER_CARD_SURFACE_CLASS = 'bg-surface-raised text-foreground border border-border rounded-lg shadow-[var(--elevation-200)]'
 
@@ -112,7 +112,7 @@ const HoverCardContent = React.forwardRef<
   // Portal 到 body 讓 CSS 繼承 chain 從 app root data-theme 起算,不受 trigger subtree 污染。
   //
   // collisionPadding = OVERLAY_COLLISION_PADDING(8,與其他錨定浮層同一個;elevation.spec.md「擺放」)。2026-12-08 BL-352 前是 12,
-  // 理由寫「Radix / browser rounding 讓 visual padding 少 1-2px」—— 實測不成立(scripts/overlay-placement-invariant.mjs E 列量貼邊的卡片離視窗邊 = 8)。
+  // 理由寫「Radix / browser rounding 讓 visual padding 少 1-2px」—— 實測不成立(scripts/gates/browser/overlay-placement-invariant.mjs E 列量貼邊的卡片離視窗邊 = 8)。
   <HoverCardPrimitive.Portal>
     <HoverCardPrimitive.Content
       ref={contentRef}

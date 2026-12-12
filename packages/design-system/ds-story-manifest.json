@@ -4,7 +4,7 @@
     "canonicalSource": "M31 codex synthesis 2026-05-27 dual-track",
     "consumedBy": [
       "packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh#r2_story_baseline",
-      "scripts/composition-fidelity-visual-diff.mjs",
+      "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
     "generatedAt": "2026-12-11T20:23:54.863Z"

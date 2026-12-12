@@ -536,7 +536,7 @@ export const ProjectViewsPanelOpen: Story = {
 }
 
 // ── 分頁拖曳排序(量測用;BL-061)──
-// scripts/tabs-reorder-invariant.mjs 量這一則:每一格 [data-reorder-case] 一組分頁,目前的順序寫在 data-tab-order(產品持有的順序,onReorder 收到就改)。
+// scripts/gates/browser/tabs-reorder-invariant.mjs 量這一則:每一格 [data-reorder-case] 一組分頁,目前的順序寫在 data-tab-order(產品持有的順序,onReorder 收到就改)。
 // on-pointer / on-keyboard = 開了開關(none 模式);off = 同一組分頁**不傳** enableReorder(產品預設;對照:拖了、按移動鍵都不得變);
 // scroll = 溢出捲動(量邊緣捲動);disabled = 第二個分頁停用(停用的不能拖);manual = activationMode="manual"(Enter / 空白鍵照舊啟用焦點所在的分頁)。
 // 分頁名稱用專案檢視的真實名稱;value 用 view-* 內部 id —— 閘驗讀屏只念名稱、不念 id。
@@ -593,7 +593,7 @@ export const ReorderContract: Story = {
 }
 
 // ── 尾端插槽幾何(量測用)──
-// scripts/header-tabs-slot-invariants.mjs W4 量這一則:每一格 [data-geometry-case] 一組分頁,「+」一律畫出來並在 data-reported-overflowing
+// scripts/gates/browser/header-tabs-slot-invariants.mjs W4 量這一則:每一格 [data-geometry-case] 一組分頁,「+」一律畫出來並在 data-reported-overflowing
 // 寫下 DS 給的 overflowing(閘拿它跟實際幾何比);「workspace 互斥」那一格照 ProjectViews 的寫法(放不下就不畫「+」)。
 // 標準密度與寬鬆密度各一份(寬鬆密度用 data-density="lg" 包住)。分頁字數取長一點、外框取窄一點:CI 沒有中文字型時字變窄,仍要溢出。
 const GEOMETRY_TABS = ['清單檢視', '行事曆檢視', '本週到期的任務', 'Sprint 24 看板', '設計審查排程', '上線前檢查清單', '卡關中的任務', '指派給我的任務']

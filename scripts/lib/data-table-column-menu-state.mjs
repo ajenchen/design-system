@@ -8,8 +8,8 @@
 // 為什麼收成一份:同一個「⌄ 收著沒」原本只有 modifier-click-focus-invariant.mjs 自己量一行(只看寬 0);
 // data-table-multi-sort-invariant.mjs 的 D 兩格也要量同一件事。兩份各寫各的,下次收起的寫法一改(例:改回 display)就只會修到一份(M17)。
 //
-// 消費者:scripts/data-table-multi-sort-invariant.mjs(D:桌機靜止時 ⌄ 收起,含已排序的欄)、
-//         scripts/modifier-click-focus-invariant.mjs(P:Shift+點過排序區、指標移開後 ⌄ 收起)。
+// 消費者:scripts/gates/browser/data-table-multi-sort-invariant.mjs(D:桌機靜止時 ⌄ 收起,含已排序的欄)、
+//         scripts/gates/browser/modifier-click-focus-invariant.mjs(P:Shift+點過排序區、指標移開後 ⌄ 收起)。
 // 判定的對照(寬 0 但不透明 / 透明但有寬 / 找不到 → 都不算收起)在 data-table-multi-sort-invariant.mjs 的 D 段每次都跑。
 
 /**

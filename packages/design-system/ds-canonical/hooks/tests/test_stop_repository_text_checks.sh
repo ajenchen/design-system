@@ -105,8 +105,8 @@ fi
 # 真 node + 專案內 fixture 腳本(原 test_stop_repository_command_context.sh):repository command 被 JSON 包好
 REAL="$TMP_ROOT/real"
 mkdir -p "$REAL/scripts"
-printf 'console.log("[P0] fixture content drift")\n' > "$REAL/scripts/audit-content-quality.mjs"
-printf 'console.log("GAPS fixture canonical keyword")\n' > "$REAL/scripts/extract-canonical-rules.mjs"
+printf 'console.log("[P0] fixture content drift")\n' > "$REAL/scripts/gates/static/audit-content-quality.mjs"
+printf 'console.log("GAPS fixture canonical keyword")\n' > "$REAL/scripts/tools/extract-canonical-rules.mjs"
 STDOUT_TEXT=$(printf '{"hook_event_name":"Stop","last_assistant_message":"fixture"}\n' | GOVERNANCE_PROJECT_DIR="$REAL" bash "$HOOK" 2>/dev/null)
 if msg_has '[P0] fixture content drift' && msg_has 'GAPS fixture canonical keyword'; then
   pass 'real repository commands are JSON-wrapped'

@@ -26,9 +26,9 @@ GIT_DIR="$(cd "$GIT_DIR" && pwd -P)"
 EVIDENCE_ROOT="$GIT_DIR/governance-runtime/evidence"
 cp "$REPO_ROOT/scripts/lib/governance-runtime-evidence.mjs" "$PROJECT_DIR/scripts/lib/governance-runtime-evidence.mjs"
 # Mechanism 3 動態門檻的唯一實作(hook 呼叫 `--thresholds`;Tests 25-27)
-cp "$REPO_ROOT/scripts/calc-self-audit-baseline.mjs" "$PROJECT_DIR/scripts/calc-self-audit-baseline.mjs"
+cp "$REPO_ROOT/scripts/tools/calc-self-audit-baseline.mjs" "$PROJECT_DIR/scripts/tools/calc-self-audit-baseline.mjs"
 cp "$REPO_ROOT/packages/governance/src/closed-tool-execution.mjs" "$PROJECT_DIR/scripts/lib/closed-tool-execution.mjs"
-cat > "$PROJECT_DIR/scripts/verify-deep-audit-coverage.mjs" <<'VERIFY_FIXTURE'
+cat > "$PROJECT_DIR/scripts/tools/verify-deep-audit-coverage.mjs" <<'VERIFY_FIXTURE'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -57,7 +57,7 @@ VERIFY_FIXTURE
     printf "  %s: { tier: '%s' },\n" "$dim" "$tier"
   done
   echo '}'
-} > "$PROJECT_DIR/scripts/audit-coverage-matrix.mjs"
+} > "$PROJECT_DIR/scripts/tools/audit-coverage-matrix.mjs"
 printf 'export const Button = 1\n' > "$PROJECT_DIR/packages/design-system/src/components/Button/button.tsx"
 export GOVERNANCE_PROJECT_DIR="$PROJECT_DIR"
 export GOVERNANCE_STATE_DIR="$GIT_DIR/governance-runtime/state"
@@ -266,7 +266,7 @@ printf '%s\n' '{"dim":3,"hook":"poison","residueCount":0,"findings":[]}' > "$PRO
 printf '%s\n' '{"component":"Button","claimsVerified":1,"falseClaims":[]}' > "$PROJECT_DIR/.claude/logs/claude-a1b-deep/Button.json"
 cp "$PROJECT_DIR/.claude/logs/claude-a1b-deep/Button.json" "$PROJECT_DIR/.claude/logs/codex-phaseB/Button.json"
 set +e
-(cd "$PROJECT_DIR" && node scripts/verify-deep-audit-coverage.mjs --self-provider alpha >/dev/null 2>&1)
+(cd "$PROJECT_DIR" && node scripts/tools/verify-deep-audit-coverage.mjs --self-provider alpha >/dev/null 2>&1)
 VERIFY_FIXTURE_EXIT=$?
 set -e
 [ "$VERIFY_FIXTURE_EXIT" = "1" ] || { echo "FATAL: incomplete verifier fixture must exit 1, got $VERIFY_FIXTURE_EXIT"; exit 1; }
@@ -276,7 +276,7 @@ run_test "Test 10: poisoned .claude deep-audit ledger → block" 1 "" "deep audi
 
 # Test 11: the hook accepts a manifest-authorized one-run waiver after `.claude` deletion,
 # and never forwards adapter-injected ambient peer metadata as a verifier assertion.
-# Full immutable run/envelope closure belongs to scripts/test-verify-deep-audit-coverage.mjs;
+# Full immutable run/envelope closure belongs to scripts/tests/tools/test-verify-deep-audit-coverage.mjs;
 # this focused fixture proves argument wiring and that provider-home poison is never authority.
 mkdir -p "$EVIDENCE_ROOT/deep-audit"
 printf '%s\n' '{"secondOpinion":"waived-by-user"}' > "$EVIDENCE_ROOT/deep-audit/fixture-complete.json"
@@ -849,7 +849,7 @@ run_test_locales "Test 79: 「你執行下面這行」+ 不帶 ! 的程式碼區
 
 # Tests 80-92(2026-11-21,工作包 E7):Mechanism 12 發版前機器可讀項目自我稽核。
 # user 2026-11-17 原話「你他媽確定沒有遺漏或亂做其他東西了齁？不要每次我還要再三詢問你你他媽才會知道自己錯在哪」。
-# 這組驗 hook 的接線(哪些字送進判定、範圍從哪裡算、紀錄在哪、擋下的理由從哪來);逐句判定表與紀錄判定表在 scripts/test-release-self-audit.mjs。
+# 這組驗 hook 的接線(哪些字送進判定、範圍從哪裡算、紀錄在哪、擋下的理由從哪來);逐句判定表與紀錄判定表在 scripts/tests/tools/test-release-self-audit.mjs。
 # 專用 fixture:一個有產品檔、有 upstream 的 Git repo(用 clone 建 upstream,不 push),判定腳本照抄本 repo 的版本。
 RSA_SRC="$TMPDIR/release-src"
 RSA_PROJECT="$TMPDIR/release-project"
@@ -878,7 +878,7 @@ for (const file of seen) {
 }
 console.log(`rsa fixture: 照抄 ${seen.size} 個檔(${[...seen].map((file) => relative(root, file)).sort().join(' ')})`)
 RSA_COPY
-node "$TMPDIR/rsa-copy-import-chain.mjs" "$REPO_ROOT" "$RSA_SRC" scripts/release-self-audit.mjs scripts/release-orchestrator.mjs \
+node "$TMPDIR/rsa-copy-import-chain.mjs" "$REPO_ROOT" "$RSA_SRC" scripts/tools/release-self-audit.mjs scripts/tools/release-orchestrator.mjs \
   || { echo "  FAIL  rsa fixture: import 鏈照抄失敗"; FAIL=$((FAIL+1)); }
 cp "$REPO_ROOT/infra/governance/release-workflow.json" "$RSA_SRC/infra/governance/"
 printf 'export const Button = 1\n' > "$RSA_SRC/packages/design-system/src/components/Button/button.tsx"
@@ -892,15 +892,15 @@ RSA_RECORD_DIR="$(cd "$(git -C "$RSA_PROJECT" rev-parse --absolute-git-dir)" && 
 # 紀錄產生器:正式的 collectSelfAudit / writeSelfAuditRecord,只把 CI 讀回換成合成的(green / failed);
 # tampered = 拿未解的紀錄,手把 pr-checks 改成 ok、未解數改成 0,不重算 sha256(模擬 AI 手改紀錄)。
 cat > "$TMPDIR/rsa-write-record.mjs" <<RSA_WRITER
-import { FRESH_CONSUMER_CHECK_NAME, collectSelfAudit, writeSelfAuditRecord } from '$RSA_PROJECT/scripts/release-self-audit.mjs'
-import { classifyVersionBump } from '$RSA_PROJECT/scripts/release-orchestrator.mjs'
+import { FRESH_CONSUMER_CHECK_NAME, collectSelfAudit, writeSelfAuditRecord } from '$RSA_PROJECT/scripts/tools/release-self-audit.mjs'
+import { classifyVersionBump } from '$RSA_PROJECT/scripts/tools/release-orchestrator.mjs'
 const mode = process.argv[2]
 const green = mode === 'green'
 const record = collectSelfAudit({
   // 版號讀回也換成合成的(2026-11-28 R100 加的 version-bump 必備來源):fixture 不碰網路,版號一律「還沒發布過」
   readVersionBump: () => classifyVersionBump({ version: '0.0.1', publishedState: false }),
   // 合併前全新專案那一關(2026-12-04 BL-220 加的 fresh-consumer 必備來源):一律合成成綠 —— 這組只驗 hook 接線,
-  // 「CI 紅」那一面只讓 pr-checks 未解(Test 90 斷言未解恰 1 項);fresh-consumer 自己的兩面在 scripts/test-release-self-audit.mjs
+  // 「CI 紅」那一面只讓 pr-checks 未解(Test 90 斷言未解恰 1 項);fresh-consumer 自己的兩面在 scripts/tests/tools/test-release-self-audit.mjs
   readFreshConsumerCheck: ({ headSha }) => [{ id: 1, name: FRESH_CONSUMER_CHECK_NAME, headSha, status: 'completed', conclusion: 'success', url: null }],
   readPullRequestChecks: ({ headSha }) => ({
     status: green ? 'complete' : 'failed',
@@ -1148,7 +1148,7 @@ cap_case() {
   {
     for i in $(seq 1 "$3"); do printf 'spec line %s\n' "$i"; done
     if [ "$4" -gt 0 ]; then
-      printf '## 被引用(auto-maintained by scripts/add-reciprocal-pointers.mjs)\n'
+      printf '## 被引用(auto-maintained by scripts/gates/static/add-reciprocal-pointers.mjs)\n'
       for i in $(seq 2 "$4"); do printf -- '- pointer %s\n' "$i"; done
     fi
   } > "$PROJECT_DIR/$CAP_SPEC_REL"

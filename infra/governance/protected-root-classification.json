@@ -192,7 +192,7 @@
       "classification": "canonical-source",
       "excludes": [],
       "allowAbsent": false,
-      "reason": "Canonical Node.js version read by every workflow setup-node step, the dev container, and Netlify (scripts/node-version-ssot-invariant.mjs)."
+      "reason": "Canonical Node.js version read by every workflow setup-node step, the dev container, and Netlify (scripts/gates/static/node-version-ssot-invariant.mjs)."
     },
     {
       "id": "root-npmrc",
@@ -309,7 +309,7 @@
       "classification": "generated-output",
       "excludes": [],
       "allowAbsent": false,
-      "reason": "User-facing backlog view generated from governance/backlog/items.json by scripts/backlog.mjs."
+      "reason": "User-facing backlog view generated from governance/backlog/items.json by scripts/generators/backlog.mjs."
     },
     {
       "id": "governance-archive",
@@ -927,7 +927,7 @@
     }
   ],
   "repositoryAreas": {
-    "note": "BL-315(0.1.0-beta.161):全 repo 第一層(資料夾與檔)、第二層資料夾的封閉分類與 charter(收什麼 / 不收什麼)。誰讀:scripts/repository-hygiene-invariant.mjs R2(頂層用途)與 R5–R8;規則 = packages/design-system/ds-canonical/references/repository-hygiene.md「Information architecture」。charter 住這裡、不住各資料夾 README:生成視圖與 provider 目錄放不了手寫 README,而且閘要讀得到。",
+    "note": "BL-315(0.1.0-beta.161):全 repo 第一層(資料夾與檔)、第二層資料夾的封閉分類與 charter(收什麼 / 不收什麼)。誰讀:scripts/gates/static/repository-hygiene-invariant.mjs R2(頂層用途)與 R5–R8;規則 = packages/design-system/ds-canonical/references/repository-hygiene.md「Information architecture」。charter 住這裡、不住各資料夾 README:生成視圖與 provider 目錄放不了手寫 README,而且閘要讀得到。",
     "categories": {
       "product-source": "設計系統與產品的原始碼、套件與建置設定(使用者最終拿到的東西從這裡來)",
       "product-distribution": "發給下游的範本與第一方 consumer app",
@@ -1382,7 +1382,7 @@
         "path": "governance/merge-points",
         "kind": "directory",
         "category": "governance",
-        "accepts": "合回點實測帳本 ledger.json(work-process.md「合回點」;只由 scripts/agent-token-readback.mjs --record 追加,讀者 = scripts/lib/defense-health.mjs)",
+        "accepts": "合回點實測帳本 ledger.json(work-process.md「合回點」;只由 scripts/tools/agent-token-readback.mjs --record 追加,讀者 = scripts/lib/defense-health.mjs)",
         "rejects": "手寫或手改的實測、其他帳本與追蹤清單(待辦只住 governance/backlog)、規則正文"
       },
       {
@@ -1422,11 +1422,11 @@
           },
           {
             "glob": "packages/design-system/src/components/*/index.ts",
-            "purpose": "package.json exports「./components/*」的公開子路徑入口(scripts/gen-component-indexes.mjs 產生)"
+            "purpose": "package.json exports「./components/*」的公開子路徑入口(scripts/gates/static/gen-component-indexes.mjs 產生)"
           },
           {
             "glob": "packages/design-system/src/patterns/*/index.ts",
-            "purpose": "package.json exports「./patterns/*」的公開子路徑入口(scripts/gen-component-indexes.mjs 產生)"
+            "purpose": "package.json exports「./patterns/*」的公開子路徑入口(scripts/gates/static/gen-component-indexes.mjs 產生)"
           }
         ]
       },
@@ -1579,11 +1579,11 @@
         "id": "scripts-unreferenced-tools",
         "kind": "orphan",
         "paths": [
-          "scripts/branch-cleanup.mjs",
-          "scripts/consumer-pr-open.mjs",
-          "scripts/consumer-run-approve.mjs",
-          "scripts/data-table-hover-follow.mjs",
-          "scripts/migrate-stories-meta-width.py"
+          "scripts/tools/branch-cleanup.mjs",
+          "scripts/tools/consumer-pr-open.mjs",
+          "scripts/tools/consumer-run-approve.mjs",
+          "scripts/tools/data-table-hover-follow.mjs",
+          "scripts/tools/migrate-stories-meta-width.py"
         ],
         "disposition": "沒有任何執行面、文件或匯出提到的 scripts/ 工具。0.1.0-beta.162 依 BL-315 刪掉建議刪的 5 支(BL-315 evidence[7]);剩下這幾支到期前逐支決定:接進執行面、在 scripts/tools charter 寫明用途,或刪除",
         "expiresOn": "2027-01-31"

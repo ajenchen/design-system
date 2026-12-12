@@ -34,11 +34,11 @@ set -uo pipefail
 #
 # 判定的唯一實作 = lib/benchmark-citation.mjs(關鍵字 / 網域 / 來源比對、段落切法、tsx 只看註解與 note=、
 # md 跳過程式碼框、逐家比對、元件規格禁標記)。本 hook 只把「這次寫入的文字」交給它,
-# 全樹檢查 scripts/benchmark-citation-invariant.mjs(CI 必跑)讀同一支 —— 兩邊不准各寫一份。
+# 全樹檢查 scripts/gates/static/benchmark-citation-invariant.mjs(CI 必跑)讀同一支 —— 兩邊不准各寫一份。
 #
 # 本 hook 只看這一次寫進去的字(寫入當下的加速器,不是信任邊界):沒被改到的舊段從來不經過這裡。
-# 舊段的現況與「只准變少」的棘輪在全樹檢查:`node scripts/benchmark-citation-invariant.mjs --list`
-# 列出每一段,已知清單在 scripts/benchmark-citation-baseline.json。
+# 舊段的現況與「只准變少」的棘輪在全樹檢查:`node scripts/gates/static/benchmark-citation-invariant.mjs --list`
+# 列出每一段,已知清單在 scripts/data/benchmark-citation-baseline.json。
 # (2026-11-16 A29 更正:此處原寫「元件規格在 beta.107 已清完 D9 證據債」—— 從沒有全樹量過;
 #  2026-11-05 K8 盤點元件規格光原 13 名稱就有 237 段沒來源。A29 以逐家比對重量後元件規格清到 0,
 #  元件規格不在棘輪裡,新的一段沒來源就紅。)

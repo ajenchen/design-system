@@ -30,7 +30,7 @@ v1 7 categories(A 視覺 variant / B field control / C selection / D structural 
 
 ### Conditional traits → required stories
 
-元件在 **spec.md frontmatter** 的 `traits: [...]` 宣告,hook `check_story_invariants.sh` R3(write-time)+ `/design-system-audit` Dim 29(batch)會驗證 required stories 齊全(`scripts/compile-stories.mjs` 只比對 spec 與 tsx 的 sizes / variants,宣告 hasSizes / hasVariants 時兩邊不得為空):
+元件在 **spec.md frontmatter** 的 `traits: [...]` 宣告,hook `check_story_invariants.sh` R3(write-time)+ `/design-system-audit` Dim 29(batch)會驗證 required stories 齊全(`scripts/gates/static/compile-stories.mjs` 只比對 spec 與 tsx 的 sizes / variants,宣告 hasSizes / hasVariants 時兩邊不得為空):
 
 | Trait | 何時宣告 | Required stories(traits 觸發後必有) |
 |-------|---------|----------------------------------|
@@ -104,7 +104,7 @@ v1 7 categories(A 視覺 variant / B field control / C selection / D structural 
 - Hook `check_story_invariants.sh` R3 category — pre-write enforcement(攔不符 trait core)
 - `/design-system-audit` Dim 29 — periodic verify
 - `/new-component` Phase 5 — 新元件 trait-based scaffold
-- `check_story_invariants.sh` R3 + `/design-system-audit` Dim 29 — trait → required stories check(`scripts/compile-stories.mjs` 只比對 spec 與 tsx 的 sizes / variants)
+- `check_story_invariants.sh` R3 + `/design-system-audit` Dim 29 — trait → required stories check(`scripts/gates/static/compile-stories.mjs` 只比對 spec 與 tsx 的 sizes / variants)
 
 # Principles canonical(設計原則層,2026-04-26 加)
 
@@ -138,7 +138,7 @@ v1 7 categories(A 視覺 variant / B field control / C selection / D structural 
 - split style 必涵蓋至少 2 個不同 decision dimensions:`WhenToUse` / `WhenNotToUse` / `Vs*Rule` / `ContentGuidelines`
 - 新元件預設用單一完整 `UsageGuidance`(何時用 + 何時不用 + sibling boundary)
 
-**規則**:**ONE complete `UsageGuidance` is sufficient**。不得為了湊數再開第二篇；額外 principles story 只有在教 distinct topic 且通過 earn-existence 2-test 時才保留。若採 split style，至少需要 2 個不同 decision dimensions；任意兩個 implementation notes／視覺重演不能靠 export 數量取得 compliance。Audit `audit-content-quality.mjs` 與 hook `check_canonical_propagation.sh` E.1 同規則。 **使用指引的固定骨架(2026-10-20,補在同一行,不移動被引用的行號)**:`UsageGuidance` 的 story 名稱一律「使用指引」;`TutorialPage` 底下**依序剛好三段** `<UsageSection kind="when">` / `"whenNot"` / `"siblings"` —— 段名「何時用」/「何時不用」/「和相近元件怎麼選」只住在 `src/stories-helpers/examples/tutorial-page.tsx` 的 `USAGE_SECTION_TITLES`,各頁不手寫段名、不在段落外放前言。段裡放清單(`TutorialList`)或規則(`TutorialRule`);內容準則、尺寸、動態這類別的主題另開一則 story,不塞進使用指引(三段的世界級對照見上表「Universal core」)。出處:user 2026-10-20「你提的問題可以都照你建議」(主 session 轉達;對應教學頁稽核 T4 的建議甲)。上面的 split style(例:InlineEdit)照舊接受。機械:`scripts/tutorial-page-invariant.mjs` R9。
+**規則**:**ONE complete `UsageGuidance` is sufficient**。不得為了湊數再開第二篇；額外 principles story 只有在教 distinct topic 且通過 earn-existence 2-test 時才保留。若採 split style，至少需要 2 個不同 decision dimensions；任意兩個 implementation notes／視覺重演不能靠 export 數量取得 compliance。Audit `audit-content-quality.mjs` 與 hook `check_canonical_propagation.sh` E.1 同規則。 **使用指引的固定骨架(2026-10-20,補在同一行,不移動被引用的行號)**:`UsageGuidance` 的 story 名稱一律「使用指引」;`TutorialPage` 底下**依序剛好三段** `<UsageSection kind="when">` / `"whenNot"` / `"siblings"` —— 段名「何時用」/「何時不用」/「和相近元件怎麼選」只住在 `src/stories-helpers/examples/tutorial-page.tsx` 的 `USAGE_SECTION_TITLES`,各頁不手寫段名、不在段落外放前言。段裡放清單(`TutorialList`)或規則(`TutorialRule`);內容準則、尺寸、動態這類別的主題另開一則 story,不塞進使用指引(三段的世界級對照見上表「Universal core」)。出處:user 2026-10-20「你提的問題可以都照你建議」(主 session 轉達;對應教學頁稽核 T4 的建議甲)。上面的 split style(例:InlineEdit)照舊接受。機械:`scripts/gates/static/tutorial-page-invariant.mjs` R9。
 
 ## Canonical naming(取代既有 drift 變體)
 
@@ -176,7 +176,7 @@ v1 7 categories(A 視覺 variant / B field control / C selection / D structural 
 - **教學框說明文字(Rule 的 note)** = `text-caption` + `text-fg-muted`(`color.spec.md`「文字 / Icon 層級」caption 列;2026-10-20 起不再逐頁選字色),行高用字級本身的 1.3,不疊 `leading-relaxed`(`typography.spec.md:74-77`「`text-caption`（12px）/ `text-footnote`（10px）：全部 lh 1.3 固定」)。
 - **卡片 / 列裡「標題 ↔ 說明」**(同一個文字塊)= `--item-gap-label-desc-*`(`item-anatomy.spec.md`「兩種閱讀模式」),不是 tight、不是寫死 4 / 8px。
 - **標題**一律 `<h1>`–`<h6>` + DS 字級:**教學頁段落標題 = `<h2>` `text-h3`(24px)`font-semibold` + `border-divider` 淺分隔線**(`typography.spec.md` Token 表 text-h3「子區塊標題」—— 教學頁的段落就是頁裡的子區塊;同一個 ② 拍板);**規則標題 = `<h3>` `text-h6`(14px)`font-semibold`**;其餘教學框小標用 `text-h5`(16px)/ `text-h6`(`typography.spec.md:111-114`);範例裡的產品標題 `font-medium`;chrome 標題沿用 `text-body-lg font-medium`(header-canonical)。段落 / 規則標題由 tutorial-page.tsx 畫,各頁不手寫。
-- 機械:`scripts/story-layer-drift-invariant.mjs`((b) 寫死間距 / (c) div 當標題 / (d) 不存在的字級或 DS 顏色、設計原則層寫死的任意字級 text-[Npx]);`scripts/tutorial-page-invariant.mjs`(教學頁繞過共用元件 —— 含 CSF2 函式 story、自抄 Rule / Section(看結構不看名字)、手寫段落 / 規則間距(margin / padding / 空白塊 / style,含前綴)、共用元件不再是 ② → 紅;2026-10-20 起另收 R9 使用指引骨架、R10 說明 / 清單 / 連結 / 對錯記號 / 反引號 / 範例自然寬度 / 工具列示範框(用 ChromeHeader,不手刻寫死高度的標題列)的單一住所、R11 空的範例區、R12 Tokens / Patterns 文件頁的手刻段落)。
+- 機械:`scripts/gates/static/story-layer-drift-invariant.mjs`((b) 寫死間距 / (c) div 當標題 / (d) 不存在的字級或 DS 顏色、設計原則層寫死的任意字級 text-[Npx]);`scripts/gates/static/tutorial-page-invariant.mjs`(教學頁繞過共用元件 —— 含 CSF2 函式 story、自抄 Rule / Section(看結構不看名字)、手寫段落 / 規則間距(margin / padding / 空白塊 / style,含前綴)、共用元件不再是 ② → 紅;2026-10-20 起另收 R9 使用指引骨架、R10 說明 / 清單 / 連結 / 對錯記號 / 反引號 / 範例自然寬度 / 工具列示範框(用 ChromeHeader,不手刻寫死高度的標題列)的單一住所、R11 空的範例區、R12 Tokens / Patterns 文件頁的手刻段落)。
 
 ## 強制機制
 

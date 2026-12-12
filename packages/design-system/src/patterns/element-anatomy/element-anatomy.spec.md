@@ -78,7 +78,7 @@ Taxonomy 跟 F1+F2 runtime primitive **co-locate 在同 folder** 是 `packages/d
 
 不能舉一反三的不分類。**Composite 類再細分三子類**,因為三類的設計約束不同。
 
-**屬不屬於 Family 1–4,以元件自己 spec frontmatter 的 `family:` 為準**(`scripts/audit-layout-family-frontmatter.mjs` 認的就是它);下面各類只收 frontmatter 不是 1–4 的元件、分子類講共同約束。frontmatter 是 1–4、外殼是浮層或頁面的(括號註明的那幾個),列照所屬 Family,外殼照對應那一類的共同約束。
+**屬不屬於 Family 1–4,以元件自己 spec frontmatter 的 `family:` 為準**(`scripts/gates/static/audit-layout-family-frontmatter.mjs` 認的就是它);下面各類只收 frontmatter 不是 1–4 的元件、分子類講共同約束。frontmatter 是 1–4、外殼是浮層或頁面的(括號註明的那幾個),列照所屬 Family,外殼照對應那一類的共同約束。
 
 ### Self-contained primitive(獨立視覺 atom,無 slot 結構)
 
@@ -211,7 +211,7 @@ Consumer 自建 chrome-like div 帶 bg/border/shadow 時,參考上表或就近�
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `button.spec.md`
 - `calendar.spec.md`

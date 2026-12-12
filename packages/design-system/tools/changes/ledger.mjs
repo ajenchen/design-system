@@ -6,14 +6,14 @@
 // 每個條目(含 noVisibleChange)可帶 backlog: ["BL-###"] = 它解掉的 DS 待辦編號;已發布節的條目由新節的 errata { supersedes, backlog } 補登。
 // 哪些改動算哪一類、誰在什麼時候登記:ds-canonical/references/props-naming.md「相容政策」(唯一住處)。
 // 呼叫端:
-//   - scripts/public-surface-invariant.mjs —— 公開介面比對閘(帳本形狀、與偵測到的破壞性差異逐條對應)
-//   - scripts/release-notes-coverage-invariant.mjs —— 發版說明涵蓋閘(改到預覽看得見的檔 / 新增出口都要有 added / updated / changes / noVisibleChange 涵蓋)
+//   - scripts/gates/static/public-surface-invariant.mjs —— 公開介面比對閘(帳本形狀、與偵測到的破壞性差異逐條對應)
+//   - scripts/gates/static/release-notes-coverage-invariant.mjs —— 發版說明涵蓋閘(改到預覽看得見的檔 / 新增出口都要有 added / updated / changes / noVisibleChange 涵蓋)
 //   - tools/codemods/index.mjs —— `qijenchen-ds-codemod upgrade`(選節、套 fix、列剩下的;只讀 changes)
-//   - scripts/release-github-release.mjs —— GitHub Release 說明的「新增 / 行為與畫面變更 / 破壞性變更」三段(renderReleaseNotes + releaseNotesMissingFromText)
-//   - scripts/build-fork-governance.mjs —— 消費端 hook 的「曾刪除或改名的名字」名單(removedNamesDocument → fork references/ds-removed-names.json)
+//   - scripts/tools/release-github-release.mjs —— GitHub Release 說明的「新增 / 行為與畫面變更 / 破壞性變更」三段(renderReleaseNotes + releaseNotesMissingFromText)
+//   - scripts/generators/build-fork-governance.mjs —— 消費端 hook 的「曾刪除或改名的名字」名單(removedNamesDocument → fork references/ds-removed-names.json)
 //   - ds-canonical/hooks/lib/_ds_removed_names.sh —— DS 作者 repo 裡由 CLI `removed-names` 當場投影同一份名單
-//   - scripts/backlog.mjs —— 待辦正本 done 項(doneRef = 版號)↔ 帳本 backlog 的對應(backlogMentions)
-//   - scripts/user-review-page.mjs —— 給 user 的檢視頁:條目的 reviewPage(不上頁的理由)形狀由 reviewPageProblems 驗,理由真偽由該檔對 git / 待辦正本驗
+//   - scripts/generators/backlog.mjs —— 待辦正本 done 項(doneRef = 版號)↔ 帳本 backlog 的對應(backlogMentions)
+//   - scripts/gates/static/user-review-page.mjs —— 給 user 的檢視頁:條目的 reviewPage(不上頁的理由)形狀由 reviewPageProblems 驗,理由真偽由該檔對 git / 待辦正本驗
 //   - scripts/governance-check.mjs(產品端 governance:check)—— 以同一套讀法(內嵌,檢查器不載入受管以外的程式)算出已裝版本解掉的編號,
 //     擋產品還留著的 `@ds-workaround BL-###` 暫時做法與等上游的待辦列
 // 本檔只准用 node 內建模組:Release 的 publish job 沒有 npm install,消費端的升版指令也不該多帶依賴。
@@ -41,7 +41,7 @@ const NOTE_KEYS = Object.freeze({ added: new Set(['id', 'target', 'note', 'spec'
 const EXEMPTION_KEYS = new Set(['paths', 'exports', 'spec', 'reason', 'backlog', 'reviewPage'])
 /**
  * 條目的 reviewPage = 這一條涵蓋的改動「不上給 user 的檢視頁」的理由(DS 作者端用;消費端升版不讀)。只有這六種,每種要帶的欄位固定;
- * 理由對不對(段落有沒有變、待辦是不是 done、原話在不在、只改註解)由 scripts/user-review-page.mjs 對著 git 與待辦正本驗,這裡只驗形狀。
+ * 理由對不對(段落有沒有變、待辦是不是 done、原話在不在、只改註解)由 scripts/gates/static/user-review-page.mjs 對著 git 與待辦正本驗,這裡只驗形狀。
  * 寫法與時點:ds-canonical/references/props-naming.md「發版說明的登記規則」第 6 條。
  */
 export const REVIEW_PAGE_SKIPS = Object.freeze(['spec-restored', 'decided', 'asked', 'docs-only', 'imperceptible', 'text-only'])
@@ -49,10 +49,10 @@ const REVIEW_PAGE_KEYS = Object.freeze({
   'spec-restored': ['skip', 'spec', 'rule'],
   decided: ['skip', 'backlog', 'quote', 'seen'],
   // 這條的改動由待辦正本那一項代表,不再在「要你看」重出:還在問 → 決策題(頁面「要你決定」);user 已答、還沒做完的 user 類待辦
-  // → 頁面「已定案、下一版做」一行(驗法 scripts/user-review-page.mjs userAnswer)
+  // → 頁面「已定案、下一版做」一行(驗法 scripts/gates/static/user-review-page.mjs userAnswer)
   asked: ['skip', 'backlog'],
   'docs-only': ['skip'],
-  // 肉眼看不出由 scripts/user-review-page.mjs 自己重量(像素差對門檻),不收 AI 填的數字
+  // 肉眼看不出由 scripts/gates/static/user-review-page.mjs 自己重量(像素差對門檻),不收 AI 填的數字
   imperceptible: ['skip'],
   'text-only': ['skip'],
 })
@@ -207,7 +207,7 @@ function entryShapeProblems(e, where, { erratum = false } = {}) {
 /**
  * 條目的 paths = 這一條涵蓋的 repo 檔案:寫完整檔案路徑,或以「/」結尾的資料夾(涵蓋底下所有檔)。
  * 不准用萬用字元;資料夾至少三層,`packages/<套件>/src/` 底下至少五層(要指到 `src/<類別>/<名字>/`)——
- * 一條寫 `packages/design-system/src/` 就把整個 DS 蓋掉,等於沒登記(發版說明涵蓋閘:scripts/release-notes-coverage-invariant.mjs)。
+ * 一條寫 `packages/design-system/src/` 就把整個 DS 蓋掉,等於沒登記(發版說明涵蓋閘:scripts/gates/static/release-notes-coverage-invariant.mjs)。
  */
 export function pathsProblems(paths, where) {
   if (!Array.isArray(paths) || !paths.length) return [`${where}:paths 要是非空陣列(repo 路徑;資料夾以「/」結尾)`]
@@ -380,7 +380,7 @@ export function entriesBetween(ledger, { from = null, to }) {
  *   - 勘誤補登(errata 的 backlog):寫在新節、resolvedIn = 被更正條目所在的節(已發布節不改,所以用這個補);
  *   - noVisibleChange 的 backlog(做完但沒有畫面 / API 變化;寫在做完那一版或之後的節補登):resolvedIn = 所在的節(= 最晚在這一版)。
  * 回 [{ id, section, resolvedIn, via: 'changes' | 'added' | 'updated' | 'errata' | 'noVisibleChange', entry: 條目 id(noVisibleChange = null), reason? }],
- * 依節的版本、帳本內順序排。DS 端 scripts/backlog.mjs 比對正本;產品端 governance-check.mjs 內嵌同一套讀法。
+ * 依節的版本、帳本內順序排。DS 端 scripts/generators/backlog.mjs 比對正本;產品端 governance-check.mjs 內嵌同一套讀法。
  */
 export function backlogMentions(ledger, { to = null } = {}) {
   const sections = ledgerSections(ledger).filter(([version]) => !to || compareVersions(version, to) <= 0)

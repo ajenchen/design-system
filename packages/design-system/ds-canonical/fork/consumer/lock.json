@@ -199,5 +199,5 @@
     }
   },
   "authority": "provider-neutral governance check + protected CI",
-  "generatedBy": "scripts/build-fork-governance.mjs"
+  "generatedBy": "scripts/generators/build-fork-governance.mjs"
 }

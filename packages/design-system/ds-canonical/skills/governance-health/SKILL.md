@@ -52,8 +52,8 @@ resolver 只允許真實 Git directory 下的 `governance-runtime/`，並逐檔�
 | **User correction signals**(per session)| `user-corrections.jsonl` count + sample | 超過門檻 = 需 codify(門檻見下方「2c」:唯一 SSOT 是 `session_start_governance_check.sh` Check 3)|
 | **File size trend**(weekly snapshot)| `$GOVERNANCE_TELEMETRY_DIR/metric-snapshots.jsonl`(若存在)裡 `tag:"auto-daily"` 列的 `instruction_lines` | repository instruction 增速 > 5 line/week = sprawl alert |
 | **Benchmark freshness**(external)| `infra/governance/runtime/benchmarks/last-fetch.txt` | > 30 天 = 過期 |
-| **Infra-ref integrity**(2026-05-30 加,根因防線)| `node scripts/check-dangling-infra-ref.mjs` + `node scripts/check-skill-deadref.mjs`(fail-open report)| bucket-B > 0(死 hook ref)OR removed-section/line-number ref > 0 OR product spec cite generated provider instruction adapter = infra-self drift → 提議 repoint。錨例:2026-05-30 抓 40 處死 hook ref + env-smoke set-e bug；2026-08-02 抓 33 specs / 41 refs authority drift |
-| **判準化佔比 trend**(2026-07-07 加,治理進化方向 1 KPI)| `node scripts/audit-coverage-matrix.mjs`(PURE-JUDGMENT / HOOK / DETERMINISTIC 三級計數)| PURE-JUDGMENT 佔比應逐月持平或降;連 2 月上升 = deep-audit C.0b 判準化 harvest 沒在跑 → flag。SSOT → `governance/planning/2026-07-07-governance-evolution-roadmap.md` |
+| **Infra-ref integrity**(2026-05-30 加,根因防線)| `node scripts/gates/static/check-dangling-infra-ref.mjs` + `node scripts/gates/static/check-skill-deadref.mjs`(fail-open report)| bucket-B > 0(死 hook ref)OR removed-section/line-number ref > 0 OR product spec cite generated provider instruction adapter = infra-self drift → 提議 repoint。錨例:2026-05-30 抓 40 處死 hook ref + env-smoke set-e bug；2026-08-02 抓 33 specs / 41 refs authority drift |
+| **判準化佔比 trend**(2026-07-07 加,治理進化方向 1 KPI)| `node scripts/tools/audit-coverage-matrix.mjs`(PURE-JUDGMENT / HOOK / DETERMINISTIC 三級計數)| PURE-JUDGMENT 佔比應逐月持平或降;連 2 月上升 = deep-audit C.0b 判準化 harvest 沒在跑 → flag。SSOT → `governance/planning/2026-07-07-governance-evolution-roadmap.md` |
 
 ### Phase 2 — Analysis(fire-driven auto-propose)
 

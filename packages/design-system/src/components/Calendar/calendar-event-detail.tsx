@@ -1,5 +1,5 @@
 // @internal — Calendar 內部的事件詳情浮層(calendar.spec.md「事件詳情浮層」);不從 index 匯出
-// (scripts/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 Calendar 資料夾裡的檔用(calendar.tsx、詳情狀態 ./calendar-detail-state.ts、參數 ./calendar-props.tsx)。
+// (scripts/gates/static/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 Calendar 資料夾裡的檔用(calendar.tsx、詳情狀態 ./calendar-detail-state.ts、參數 ./calendar-props.tsx)。
 import * as React from 'react'
 import type { CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { Popover, PopoverAnchor, PopoverBody, PopoverContent, PopoverHeader, PopoverTitle } from '@/design-system/components/Popover/popover'
@@ -216,7 +216,7 @@ export function CalendarEventDetailPopover<E>({
           {/* 事件詳情的客製(calendar.spec.md「事件詳情浮層」外殼 / 標題列;只寫在本元件,不改 Popover / overlay-surface 通則 ——
               user 2026-11-27「…如果要客製化的部分是很niche的，其實用不著推回主幹吧？」):
               版面間距大檔只動 layout-space 一軸,控制項大小照舊(density.spec.md:91「局部覆蓋」<div data-layout-space="lg">;
-              不寫在 PopoverContent 上 —— 浮層內容根元素只准鎖 md,scripts/overlay-density-lock-invariant.mjs L2)。
+              不寫在 PopoverContent 上 —— 浮層內容根元素只准鎖 md,scripts/gates/browser/overlay-density-lock-invariant.mjs L2)。
               這一層要把 flex-col / min-h-0 往下傳,內文才捲得動(M25 整鏈 forward:PopoverContent flex-col overflow-hidden → 這層 → PopoverBody flex-1 min-h-0)。 */}
           <div data-layout-space="lg" className="flex flex-col flex-1 min-h-0">
             {/* 標題列:一般浮層的樣子 —— 標準 PopoverHeader(內建 ×)+ PopoverTitle 放事件名稱,一律如此(可改 / 只能看都一樣)【DT-TITLE(定)】。

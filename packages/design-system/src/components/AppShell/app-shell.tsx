@@ -8,7 +8,7 @@
  *
  * ── 消費的 SSOT ──
  * - 四區版面規則:`app-shell.spec.md`「版面規則」(user 2026-10-14 規格);計算全部經 `./layout-model.ts` 的 `reduceLayout` / `deriveLayout`
- *   (本檔不算任何版面數字,只量寬度、轉交動作、把結果交給面板 —— 判定表 `scripts/test-app-shell-layout-model.mjs` 檢查這件事)
+ *   (本檔不算任何版面數字,只量寬度、轉交動作、把結果交給面板 —— 判定表 `scripts/tests/test-app-shell-layout-model.mjs` 檢查這件事)
  * - 面板登記契約:`./app-shell-context.ts`(三個面板怎麼交出設定、拿回顯示方式)
  * - 拖寬把手:`patterns/resize-handle`(Right panel 左緣;Menu 與 AI agent 的把手在各自元件裡)
  * - 細列寬 `--sidebar-width-icon`、浮層另一側留白 `--layout-space-viewport-inset`、Menu 預設初始寬 `--sidebar-width`:量實際寬,不寫死

@@ -9,7 +9,7 @@
 //
 // ── 消費的 SSOT ──
 // - 色與字:`bg-surface` / `text-fg` / `border-border` / `text-caption` / `font-mono`(tokens;不寫色碼、不寫任意值)
-// - 入口鈕與關閉鈕的名稱:AgentPanel 預設文案「開啟智慧代理」「關閉面板」(與交接草稿、scripts/agent-url-registry-demo-invariant.mjs 同一組)
+// - 入口鈕與關閉鈕的名稱:AgentPanel 預設文案「開啟智慧代理」「關閉面板」(與交接草稿、scripts/gates/browser/agent-url-registry-demo-invariant.mjs 同一組)
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 

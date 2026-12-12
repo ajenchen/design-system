@@ -36,35 +36,35 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 # --- Build isolated project dir with stub gen scripts ----------------------
 # index 腳本只需成功 run;barrel 腳本控制是否印 'generated'(emission gate)。
 mkdir -p "$TMP_DIR/scripts" "$TMP_DIR/.claude/logs"
-cat > "$TMP_DIR/scripts/gen-component-indexes.mjs" <<'EOF'
+cat > "$TMP_DIR/scripts/gates/static/gen-component-indexes.mjs" <<'EOF'
 console.log("component indexes regenerated");
 EOF
 
 # Default barrel stub = 印 'generated'(讓 in-scope case 會 emit)
 write_barrel_with_generated() {
-  cat > "$TMP_DIR/scripts/gen-design-system-barrel.mjs" <<'EOF'
+  cat > "$TMP_DIR/scripts/gates/static/gen-design-system-barrel.mjs" <<'EOF'
 console.log("barrel src/index.ts generated with 12 components");
 EOF
 }
 # Alt barrel stub = 不印 'generated'(模擬 no-op,emission 應被抑制)
 write_barrel_without_generated() {
-  cat > "$TMP_DIR/scripts/gen-design-system-barrel.mjs" <<'EOF'
+  cat > "$TMP_DIR/scripts/gates/static/gen-design-system-barrel.mjs" <<'EOF'
 console.log("nothing changed; up to date");
 EOF
 }
 write_index_failure() {
-  cat > "$TMP_DIR/scripts/gen-component-indexes.mjs" <<'EOF'
+  cat > "$TMP_DIR/scripts/gates/static/gen-component-indexes.mjs" <<'EOF'
 console.error("fixture index failure");
 process.exit(9);
 EOF
 }
 write_index_success() {
-  cat > "$TMP_DIR/scripts/gen-component-indexes.mjs" <<'EOF'
+  cat > "$TMP_DIR/scripts/gates/static/gen-component-indexes.mjs" <<'EOF'
 console.log("component indexes regenerated");
 EOF
 }
 write_barrel_failure() {
-  cat > "$TMP_DIR/scripts/gen-design-system-barrel.mjs" <<'EOF'
+  cat > "$TMP_DIR/scripts/gates/static/gen-design-system-barrel.mjs" <<'EOF'
 console.error("fixture barrel failure");
 process.exit(11);
 EOF

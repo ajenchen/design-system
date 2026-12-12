@@ -12,7 +12,7 @@
 
 | 項 | Artifact(SSOT)| 驗證 |
 |---|---|---|
-| 稽核覆蓋 100%(91 dim × 雙軌 + A.1b 64×2)| `node scripts/verify-deep-audit-coverage.mjs` → **exit 0** | ledger 機械驗證 |
+| 稽核覆蓋 100%(91 dim × 雙軌 + A.1b 64×2)| `node scripts/tools/verify-deep-audit-coverage.mjs` → **exit 0** | ledger 機械驗證 |
 | codex Phase B(A.1b 64 元件)| `.claude/logs/codex-phaseB/*.json`(58)+ 前期 6 | 全 genuine,零 SKIP |
 | codex 判準 27 dim | `.claude/logs/codex-dim-audit/dim-*.json`(27/27)| 自癒 wrapper 4 cycles 補完 |
 | codex 判準比稿裁定(259 raw→104 confirmed)| `.claude/logs/codex-judgment-reconcile/dim-*.json`(27)| M31 no-pass-through |

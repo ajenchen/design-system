@@ -11,7 +11,7 @@
  * 這裡讓內容元件自己知道:說明元件掛上時向最近的內容元件登記(`useRegisterDescription`),內容元件沒有任何登記、consumer 也沒自己指定時,
  * 把 `aria-describedby` 拿掉(`descriptionPresenceProps`)。有說明就照 Radix 原樣指向它。
  * 消費者:`DialogContent` / `DialogDescription`、`SheetContent` / `SheetDescription`;FileViewer 沒有說明元件,直接傳 `aria-describedby={undefined}`。
- * 閘:`scripts/overlay-story-contract-invariant.mjs` R7(開著的 Dialog / Sheet / FileViewer 的 `aria-describedby` 不是指向存在的元素就是不寫)。
+ * 閘:`scripts/gates/browser/overlay-story-contract-invariant.mjs` R7(開著的 Dialog / Sheet / FileViewer 的 `aria-describedby` 不是指向存在的元素就是不寫)。
  */
 
 import * as React from 'react'

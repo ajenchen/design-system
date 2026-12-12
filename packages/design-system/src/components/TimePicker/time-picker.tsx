@@ -537,7 +537,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
                 沒有任何內容左邊界可以對齊。所以 footer 的 px 不是「對齊誰」,是**面板自己的內距** ——
                 取 `layout-space-tight`,與同一顆 footer 的 `py-tight` 成對(12/12 方正內距)。
                 判準與對照表:`patterns/overlay-surface/overlay-surface.spec.md`「要對齊誰」;
-                機械閘 `scripts/overlay-footer-gutter-invariant.mjs` 對這種面板只檢查「內距必須是既有 layout token」。
+                機械閘 `scripts/gates/browser/overlay-footer-gutter-invariant.mjs` 對這種面板只檢查「內距必須是既有 layout token」。
                 此刻 mr-auto 把確定推右,視覺等同原 justify-between。 */}
             <SurfaceFooter className="px-[var(--layout-space-tight)]">
               <Button variant="text" size="sm" onClick={handleNow} className="mr-auto">

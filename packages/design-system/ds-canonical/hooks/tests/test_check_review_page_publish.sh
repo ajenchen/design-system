@@ -27,7 +27,7 @@ FX="$WORK/repo"
 mkdir -p "$FX" && git -C "$FX" init -q && git -C "$FX" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
 HEAD_SHA=$(git -C "$FX" rev-parse HEAD)
 PAGE="$WORK/page.html"
-# 夾具頁照 scripts/user-review-page.mjs renderPage 的格式(標記 + data-review-item + ai-note);指紋用 guard 的 digest 模式算(同一支算法)
+# 夾具頁照 scripts/gates/static/user-review-page.mjs renderPage 的格式(標記 + data-review-item + ai-note);指紋用 guard 的 digest 模式算(同一支算法)
 cat > "$PAGE" <<HTML
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">

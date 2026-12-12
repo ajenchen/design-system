@@ -46,7 +46,7 @@ export const Default: Story = {
 //   inline 進 count 區、不開 hint banner」規則;展示版無新增約束(earn-existence 2-test 雙 NO)→ retire。
 //   hiddenByFilter inline 呈現 canonical home = principles HintBannerRule。
 
-// 擴選提示列(bulk-action-bar.spec.md「擴選提示列」是唯一住處;DataTable「選取 + 批次操作」同一種寫法,閘 scripts/bulk-select-hint-invariant.mjs):
+// 擴選提示列(bulk-action-bar.spec.md「擴選提示列」是唯一住處;DataTable「選取 + 批次操作」同一種寫法,閘 scripts/gates/static/bulk-select-hint-invariant.mjs):
 // 灰底 Alert(neutral)+ 前綴 Info 圖示 + 句中的動作連結 Button variant="link" inline(user 2026-12-10「提示改成灰底加句中連結，然後提示要有前綴 info icon」)。
 // 唯一出現條件:本頁全選 + 資料集還有沒選到的
 export const WithExtendDatasetHint: Story = {

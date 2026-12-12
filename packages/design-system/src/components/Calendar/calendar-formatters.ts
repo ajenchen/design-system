@@ -1,5 +1,5 @@
 // @internal — Calendar 的日期 / 時間格式化器(Intl.DateTimeFormat 依 locale 各 memo 一次)與區間字;BL-018 由 calendar.tsx 拆出,內容逐字搬移;不從 index 匯出
-// (scripts/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 Calendar 資料夾裡的檔用。
+// (scripts/gates/static/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 Calendar 資料夾裡的檔用。
 // 詳情開始 / 結束兩欄的日期段 = DatePicker 的預設日期寫法(兩位數月日);月格時間的預設 = DS 日期元件共用的時間寫法(12 / 24 跟語系)——
 // 同一份常數,不在 Calendar 另寫一份(DATE-TIME(定)2026-11-26;calendar.spec.md「資料語意」時間顯示、「事件詳情浮層」時間欄)
 import * as React from 'react'

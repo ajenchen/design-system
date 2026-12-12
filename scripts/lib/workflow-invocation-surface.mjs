@@ -398,7 +398,7 @@ export function workflowRunText(source) {
  * **歸屬以單一指令為單位**:先接回 `\` 續行,再以換行 / `&&` / `||` / `;` / `|` 切成一條條指令,
  * 一條指令裡同時有「第一個 scripts/x.mjs」與 `--selftest` 旗標,才算 x 的對照組有人跑。
  * 2026-11-18 量到的反例:`npm run test:agent-panel-invariants` 是
- * `node scripts/agent-fab-hit-area-invariant.mjs && … && node scripts/agent-fab-drag-click-invariant.mjs --selftest`
+ * `node scripts/gates/browser/agent-fab-hit-area-invariant.mjs && … && node scripts/gates/browser/agent-fab-drag-click-invariant.mjs --selftest`
  * —— 整行掃 `--selftest` 會把後面那支的對照組記到前面五支頭上(它們在 PR 只跑現況)。
  * `--selftest-force-ink` 之類的長旗標不算 `--selftest`。
  */

@@ -5,8 +5,8 @@ import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import test from 'node:test'
-import { buildClaudePluginHookView } from '../../../scripts/gen-codex-adapter.mjs'
-import { buildProviderRuntimeValidator } from '../../../scripts/gen-provider-runtime-validator.mjs'
+import { buildClaudePluginHookView } from '../../../scripts/tools/gen-codex-adapter.mjs'
+import { buildProviderRuntimeValidator } from '../../../scripts/tools/gen-provider-runtime-validator.mjs'
 import {
   buildProviderHookLaunchArgv,
   providerHookGroupId,

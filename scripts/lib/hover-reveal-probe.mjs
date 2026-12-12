@@ -1,12 +1,12 @@
 // 滑過才出現的操作:頁面裡的量具(一份,兩個呼叫端)
 //
 // 認列與區塊的規則只住這裡(BL-272 閘的判定依據 row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」第一段;規則說明見
-// scripts/hover-reveal-uniform-actions-invariant.mjs 檔頭):頁上每一個 .hover-reveal-collapsed → 它屬於哪一種列(group-hover/<群組>
+// scripts/gates/browser/hover-reveal-uniform-actions-invariant.mjs 檔頭):頁上每一個 .hover-reveal-collapsed → 它屬於哪一種列(group-hover/<群組>
 // 或格內的 hover-reveal-overlay)→ 那一列 → 那一列所在的區塊 → 區塊裡看得見的同類列。
 //
 // 呼叫端:
-//   - scripts/hover-reveal-uniform-actions-invariant.mjs:比每一列滑過出現的操作(control 弄壞第一個區塊做對照組)
-//   - scripts/visual-audit.mjs --review-states:檢視頁同機量測的狀態圖(BL-329)。mark = 屬性名 → 每一列掛 mark="r<區塊序>-<列序>",
+//   - scripts/gates/browser/hover-reveal-uniform-actions-invariant.mjs:比每一列滑過出現的操作(control 弄壞第一個區塊做對照組)
+//   - scripts/gates/browser/visual-audit.mjs --review-states:檢視頁同機量測的狀態圖(BL-329)。mark = 屬性名 → 每一列掛 mark="r<區塊序>-<列序>",
 //     呼叫端逐列用真實指標滑過、拍一張(同一份建置、同一則 story 每次掛的序號相同;改前改後兩份建置照序號配對)
 //
 // 這是 page.evaluate 的函式本體:不准引用模組裡的其他東西(Playwright 只送函式原始碼進頁面)。

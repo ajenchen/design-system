@@ -195,7 +195,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     // user 原話:「要點了會有反應的才加，並確保加上去之後不會有任何視覺奇怪的地方，且按鈕的互動樣式也是自然疊加上去吧？用再亮一層這樣的措辭是否不夠精準？」
     // → 只有傳了 onClick 的列 / 卡才有滑過底色;沒傳就沒有(✓→下載鈕的換位照舊,那顆鈕有自己的滑過色)。
     // 換上什麼色依「平常底色」配對(tokens/color/color.spec.md「Hover 換色配對總則」),直接寫在下方各 mode 的 cn() 裡、
-    // 跟靜止底同一次呼叫 —— scripts/hover-own-pair-invariant.mjs 才看得到這一對:
+    // 跟靜止底同一次呼叫 —— scripts/gates/static/hover-own-pair-invariant.mjs 才看得到這一對:
     //   rich + form 卡片 bg-surface(「底」)→ 底不換,疊一層 bg-interaction-hover
     //   compact 小膠囊 bg-secondary → 換成自己的下一階 bg-secondary-hover
     //   透明的列(compact 有進度條、upload-manager 的列)→ 換成 bg-neutral-hover
@@ -397,7 +397,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
             // 幾何(2026-09-24 user 拍板「可以照你建議內描邊」):**內描邊**。原本寫的 `ring-2 ring-ring`
             // 是 2026-09-07 就退役的第二套機制,只因閘的舊 regex 只認裸寫的 `focus-visible:ring-2`、
             // 不認這裡的 `has-[…:focus-visible]:` 括號變體才活到今天(該洞同日已補,見
-            // scripts/focus-geometry-invariant.mjs R2)。
+            // scripts/gates/static/focus-geometry-invariant.mjs R2)。
             // **理由是結構性的**:拿到焦點的是下面那顆 `opacity-0` 的隱形整列鈕,它自己畫不出框,
             // 指示器改畫在列上 —— 這是 focus-canonical「刻意不畫的唯一合法理由是指示器畫在別的元素上,
             // 而且必須指得出承擔者」認可的形狀,承擔者就是本行所在的這個列 div。全域外描邊只作用在

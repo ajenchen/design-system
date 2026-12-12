@@ -15,8 +15,8 @@
  *   - judgment(regex 不可判)→ 至少一道防線(通常是帶 auditDim 的稽核技能,AI 判斷、沒有紅燈證明 —— 表上照實印 0)
  *   - remediating → 不要求(由 audit-failure-class-coverage.mjs 驗 plan)
  *   - catches 指到不存在的類別 = 紅(改名 / 刪類沒同步)
- * 誰用:scripts/audit-failure-class-coverage.mjs(PR CI 的閘)、release:status 防線健康(scripts/lib/defense-health.mjs 印表、
- * scripts/release-orchestrator.mjs 讀)。
+ * 誰用:scripts/gates/static/audit-failure-class-coverage.mjs(PR CI 的閘)、release:status 防線健康(scripts/lib/defense-health.mjs 印表、
+ * scripts/tools/release-orchestrator.mjs 讀)。
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'

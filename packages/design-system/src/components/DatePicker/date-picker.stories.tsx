@@ -125,7 +125,7 @@ export const Clearable: Story = {
   },
 }
 
-// test-only(2026-12-09 dptype):scripts/datepicker-typeable-open.mjs G5 / G7 量「可打字 + 可清除」的 ×
+// test-only(2026-12-09 dptype):scripts/gates/browser/datepicker-typeable-open.mjs G5 / G7 量「可打字 + 可清除」的 ×
 //(規則住 ../Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」二)。
 export const TypedClearable: Story = {
   name: '可直接輸入日期且可清除',
@@ -392,7 +392,7 @@ export const ShowTimeRangePopoverOpen: Story = {
 /* ── 區間預覽(2026-09-23 user 拍板):滑鼠停在哪一天,就框出「點下去會變成」的區間 ──
    規則表與原話:date-picker.spec.md「區間預覽」;畫法:DateGrid RANGE_PREVIEW_CLASSNAMES。
    三則各教一個狀態(延長 / 縮小 / 重選開始日);play 只開對應那一端並標記停留目標,真實 CSS :hover 由
-   visual-audit 的 Playwright 在截圖前建立;幾何由 scripts/datepicker-range-preview.mjs 逐格量。 */
+   visual-audit 的 Playwright 在截圖前建立;幾何由 scripts/gates/browser/datepicker-range-preview.mjs 逐格量。 */
 const rangePreviewPlay = (which: 'start' | 'end', hoverDay: string) => async ({ canvasElement }: { canvasElement: HTMLElement }) => {
   const triggers = canvasElement.querySelectorAll<HTMLButtonElement>('button[aria-haspopup="dialog"]')
   const trigger = triggers[which === 'start' ? 0 : 1]

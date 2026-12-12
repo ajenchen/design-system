@@ -135,7 +135,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-artifacts
-          node "$RUNNER_TEMP/recovery-tools/scripts/release-recover-npm-assets.mjs" \
+          node "$RUNNER_TEMP/recovery-tools/scripts/tools/release-recover-npm-assets.mjs" \
             --version "${RELEASE_TAG#v}" \
             --artifacts "$GITHUB_WORKSPACE/release-artifacts" \
             --git-head "${{ needs.resolve-recovery-request.outputs.release_commit }}"
@@ -144,8 +144,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/run-verified-npm.mjs -- sbom --workspaces --package-lock-only --sbom-format=cyclonedx > "$RUNNER_TEMP/release.sbom.raw.json"
-          node scripts/release-sbom.mjs \
+          node scripts/tools/run-verified-npm.mjs -- sbom --workspaces --package-lock-only --sbom-format=cyclonedx > "$RUNNER_TEMP/release.sbom.raw.json"
+          node scripts/tools/release-sbom.mjs \
             --input "$RUNNER_TEMP/release.sbom.raw.json" \
             --output "$GITHUB_WORKSPACE/release-artifacts/release.sbom.cdx.json" \
             --tag "$RELEASE_TAG" \
@@ -155,7 +155,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/build-published-template-mirror.mjs --out="$RUNNER_TEMP/release-product-template"
+          node scripts/tools/build-published-template-mirror.mjs --out="$RUNNER_TEMP/release-product-template"
           node scripts/product-template-scaffold-lock.mjs \
             --root "$RUNNER_TEMP/release-product-template" \
             --output "$GITHUB_WORKSPACE/release-artifacts/product-template-scaffold.lock.json" \
@@ -165,7 +165,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/build-release-bom.mjs \
+          node scripts/tools/build-release-bom.mjs \
             --repo "$GITHUB_WORKSPACE" \
             --artifacts "$GITHUB_WORKSPACE/release-artifacts" \
             --output "$GITHUB_WORKSPACE/release-artifacts/release-bom.json" \
@@ -178,7 +178,7 @@ jobs:
             --require-clean \
             --require-release-ref \
             --allow-repository-dispatch
-          node scripts/build-release-bom.mjs --verify \
+          node scripts/tools/build-release-bom.mjs --verify \
             --repo "$GITHUB_WORKSPACE" \
             --artifacts "$GITHUB_WORKSPACE/release-artifacts" \
             --bom "$GITHUB_WORKSPACE/release-artifacts/release-bom.json" \
@@ -194,7 +194,7 @@ jobs:
 
       - name: Bind the exact six-file release set
         run: >-
-          node scripts/release-set.mjs
+          node scripts/tools/release-set.mjs
           --artifacts "$GITHUB_WORKSPACE/release-artifacts"
           --github-output "$GITHUB_OUTPUT"
 
@@ -202,7 +202,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          node scripts/release-github-release.mjs
+          node scripts/tools/release-github-release.mjs
           --artifacts "$GITHUB_WORKSPACE/release-artifacts"
           --repository "$GITHUB_REPOSITORY"
           --tag "${{ needs.resolve-recovery-request.outputs.tag }}"

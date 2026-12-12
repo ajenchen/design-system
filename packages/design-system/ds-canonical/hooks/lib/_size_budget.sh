@@ -17,7 +17,7 @@
 #       「讀不到」不等於「不在表內」,呼叫端不得當成放行。provider 只在第 4 段用到:spec / memory / rules /
 #       canonical SKILL 只看路徑就能判,provider 壞了照樣量(測試 Test 26–28 兩面都守著)。
 #   governance_size_measure <檔案> <lines|chars>
-#       印 `手寫量<TAB>被扣掉的量`。扣掉的是 scripts/add-reciprocal-pointers.mjs 自動維護的「## 被引用(auto-maintained…)」段
+#       印 `手寫量<TAB>被扣掉的量`。扣掉的是 scripts/gates/static/add-reciprocal-pointers.mjs 自動維護的「## 被引用(auto-maintained…)」段
 #      (標題行起,到下一個 `## ` 標題或檔尾為止;段後若還有手寫章節照算)—— 該段長度只取決於有幾份 spec 指向本檔,
 #       作者刪不掉也不該刪,量它就是拿代理當性質(M37)。chars = Unicode 字元數(與 UTF-8 locale 下的 `wc -m` 同值),
 #       不受執行環境 locale 影響。
@@ -44,7 +44,7 @@ _governance_size_emit() {
 }
 
 # memory 每檔行數:數字只住在 governance/memory/contract.json 的 maxLinesPerMemory
-#(scripts/validate-memory-contract.mjs 用同一個值讓 CI 紅);這裡讀它,不再寫第二個 100。
+#(scripts/tools/validate-memory-contract.mjs 用同一個值讓 CI 紅);這裡讀它,不再寫第二個 100。
 _governance_size_memory_max_lines() {
   local corpus contract
   corpus="$(governance_corpus_root)" || return 1
@@ -63,7 +63,7 @@ governance_size_budget() {
     governance/memory/*.md)
       max_lines="$(_governance_size_memory_max_lines)" || return 2
       # BUDGET = TRANSITION = contract 上限:寫完超過而且變長 → 呼叫端擋;沒變長只提醒。這一類另有 CI 會擋,label 照實講出來。
-      _governance_size_emit "$max_lines" "$max_lines" lines "memory file(CI fails above this cap: scripts/validate-memory-contract.mjs)"
+      _governance_size_emit "$max_lines" "$max_lines" lines "memory file(CI fails above this cap: scripts/tools/validate-memory-contract.mjs)"
       return 0 ;;
     # Super-foundational SSOT spec(item-anatomy = Family 1+2 跨 10+ 消費者 SSOT,唯一例外)
     */item-anatomy.spec.md)
@@ -146,7 +146,7 @@ governance_size_budget() {
 
 # design-system-audit SKILL.md 是 audit dim 的 registry 正本(2026-11-18 訂;取代該檔「Budget note」的散文豁免):
 #   - 「## The audit dimensions」段(38649f5a 實量:第 36–223 行共 188 行,91 列 dim)不能拆出去 ——
-#     scripts/dispatch-audit-dims.mjs、sync-governance-counters.mjs、audit-preflight.mjs、audit-coverage-matrix.mjs
+#     scripts/tools/dispatch-audit-dims.mjs、sync-governance-counters.mjs、audit-preflight.mjs、audit-coverage-matrix.mjs
 #     都直接讀這一個檔、用 `| N | **title**` 解析 dim 列;拆檔就是同時改四支 parser 的來源。所以這段不受一般 SKILL 的 250 行管。
 #   - 段外的散文(同次量 209 行)仍照一般 SKILL 的標準:
 #     BUDGET = 188 + 250 = 438 → 440;TRANSITION = 188 + 400 = 588 → 590。

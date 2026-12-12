@@ -19,7 +19,7 @@
   "coverage_by_dim": {
     "1": {
       "tier": "HOOK-ENFORCED",
-      "mechanism": "post_edit_dispatcher.sh → lib/_story_compile_drift.sh(scripts/compile-stories.mjs --all --check:tsx componentMeta ↔ spec frontmatter 的 key;cva defaultVariants 預設值三方比對沒有機械量具,audit-time 判;2026-11-18 D4-02 修 scope —— 原 `*/design-system/components/*` 自搬家後從未觸發)",
+      "mechanism": "post_edit_dispatcher.sh → lib/_story_compile_drift.sh(scripts/gates/static/compile-stories.mjs --all --check:tsx componentMeta ↔ spec frontmatter 的 key;cva defaultVariants 預設值三方比對沒有機械量具,audit-time 判;2026-11-18 D4-02 修 scope —— 原 `*/design-system/components/*` 自搬家後從未觸發)",
       "enforcement": "block-and-warn",
       "enforcement_source": "rule:post_edit_dispatcher.sh → lib/_story_compile_drift.sh:這次編輯的元件 compile-stories --all --check 有 drift → exit 2(別的元件的 drift 只列 context)",
       "hook_events": [
@@ -31,13 +31,13 @@
     },
     "2": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 2(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 2(argv/capability/coverage SSOT)",
       "id": "DS-DIM-002",
       "critical": true
     },
     "3": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 3(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 3(argv/capability/coverage SSOT)",
       "id": "DS-DIM-003",
       "critical": true
     },
@@ -55,7 +55,7 @@
     },
     "5": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 5(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 5(argv/capability/coverage SSOT)",
       "id": "DS-DIM-005",
       "critical": true
     },
@@ -85,7 +85,7 @@
     },
     "10": {
       "tier": "PURE-JUDGMENT",
-      "mechanism": "a11y aria-label DS-wide AI judgment + scripts/audit-a11y.mjs(axe-core deterministic);dispatch 必 全 components grep aria-label coverage",
+      "mechanism": "a11y aria-label DS-wide AI judgment + scripts/gates/browser/audit-a11y.mjs(axe-core deterministic);dispatch 必 全 components grep aria-label coverage",
       "id": "DS-DIM-010",
       "critical": false
     },
@@ -123,19 +123,19 @@
     },
     "14": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 14(argv/capability/coverage SSOT);mechanical repository-wide naming/topology/transient/symlink/exact-duplicate closure，另保留 home/file purpose AI judgment layer",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 14(argv/capability/coverage SSOT);mechanical repository-wide naming/topology/transient/symlink/exact-duplicate closure，另保留 home/file purpose AI judgment layer",
       "id": "DS-DIM-014",
       "critical": true
     },
     "15": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 15(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 15(argv/capability/coverage SSOT)",
       "id": "DS-DIM-015",
       "critical": true
     },
     "16": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 16(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 16(argv/capability/coverage SSOT)",
       "id": "DS-DIM-016",
       "critical": true
     },
@@ -189,7 +189,7 @@
     },
     "23": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 23(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 23(argv/capability/coverage SSOT)",
       "id": "DS-DIM-023",
       "critical": true
     },
@@ -213,7 +213,7 @@
     },
     "27": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 27(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 27(argv/capability/coverage SSOT)",
       "id": "DS-DIM-027",
       "critical": true
     },
@@ -298,7 +298,7 @@
     },
     "36": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 36(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 36(argv/capability/coverage SSOT)",
       "id": "DS-DIM-036",
       "critical": true
     },
@@ -334,19 +334,19 @@
     },
     "40": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 40(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 40(argv/capability/coverage SSOT)",
       "id": "DS-DIM-040",
       "critical": true
     },
     "41": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 41(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 41(argv/capability/coverage SSOT)",
       "id": "DS-DIM-041",
       "critical": true
     },
     "42": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 42(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 42(argv/capability/coverage SSOT)",
       "id": "DS-DIM-042",
       "critical": true
     },
@@ -364,7 +364,7 @@
     },
     "45": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 45(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 45(argv/capability/coverage SSOT)",
       "id": "DS-DIM-045",
       "critical": true
     },
@@ -388,25 +388,25 @@
     },
     "48": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 48(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 48(argv/capability/coverage SSOT)",
       "id": "DS-DIM-048",
       "critical": true
     },
     "49": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 49(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 49(argv/capability/coverage SSOT)",
       "id": "DS-DIM-049",
       "critical": true
     },
     "50": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 50(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 50(argv/capability/coverage SSOT)",
       "id": "DS-DIM-050",
       "critical": true
     },
     "51": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 51(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 51(argv/capability/coverage SSOT)",
       "id": "DS-DIM-051",
       "critical": true
     },
@@ -479,7 +479,7 @@
     },
     "58": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 58(argv/capability/coverage SSOT);scripts/test-fork-governance.mjs 驗兩道 consumer 端執行面的兩面:template 出貨的 SessionStart launcher governance/bin/inject_fork_governance_preamble.sh(已安裝套件或 fork manifest 缺 → GOVERNANCE-COMMON-INSTRUCTION-UNAVAILABLE + npm run setup:all;不改工作樹)與 consumer 已安裝的 hard gate fork/consumer/governance-check.mjs(committed launcher 缺 → GOV-ADAPTER-005;manifest 缺 → GOV-CORPUS-001;npm run governance:check 與 setup:all 經 scripts/setup-governance.mjs 呼叫)。這兩面只在夜間 governance-harnesses.yml 與每週 packaging-canary.yml 跑,PR 必過跑不到;template 的 consumer CI(audit.yml)也不跑這道 hard gate。2026-11-21 前掛 SessionStart hook check_plugin_fork_health.sh,已 retired:DS repo 內早退、fork 分類 DROP、plugin 在非 ds-author target 不跑 = 沒有任何部署情境會出聲",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 58(argv/capability/coverage SSOT);scripts/tests/test-fork-governance.mjs 驗兩道 consumer 端執行面的兩面:template 出貨的 SessionStart launcher governance/bin/inject_fork_governance_preamble.sh(已安裝套件或 fork manifest 缺 → GOVERNANCE-COMMON-INSTRUCTION-UNAVAILABLE + npm run setup:all;不改工作樹)與 consumer 已安裝的 hard gate fork/consumer/governance-check.mjs(committed launcher 缺 → GOV-ADAPTER-005;manifest 缺 → GOV-CORPUS-001;npm run governance:check 與 setup:all 經 scripts/setup-governance.mjs 呼叫)。這兩面只在夜間 governance-harnesses.yml 與每週 packaging-canary.yml 跑,PR 必過跑不到;template 的 consumer CI(audit.yml)也不跑這道 hard gate。2026-11-21 前掛 SessionStart hook check_plugin_fork_health.sh,已 retired:DS repo 內早退、fork 分類 DROP、plugin 在非 ds-author target 不跑 = 沒有任何部署情境會出聲",
       "id": "DS-DIM-058",
       "critical": true
     },
@@ -647,7 +647,7 @@
     },
     "75": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 75(argv/capability/coverage SSOT);npm run test:setup-governance(scripts/test-setup-governance.mjs)驗 setup:all 依 committed exact lock 安裝、驗簽、高風險 audit 後才跑已安裝的 hooks-off checker,缺 lock / 多一份 shrinkwrap / 設定注入一律在安裝前擋;版本漂移由 checker 的 GOV-VERSION / GOV-PACKAGE-LOCK / GOV-SUPPLY / GOV-DEPS 擋。這一面只在夜間 governance-harnesses.yml 跑,PR 必過跑不到。2026-11-21 前另有 check_plugin_fork_health.sh 的 r2(legacy Claude plugin marketplace 版本差異提示,自述 non-authoritative),已 retired:只在 Claude + plugin + fork 才會跑,而 plugin 在非 ds-author target 一律不跑",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 75(argv/capability/coverage SSOT);npm run test:setup-governance(scripts/tests/test-setup-governance.mjs)驗 setup:all 依 committed exact lock 安裝、驗簽、高風險 audit 後才跑已安裝的 hooks-off checker,缺 lock / 多一份 shrinkwrap / 設定注入一律在安裝前擋;版本漂移由 checker 的 GOV-VERSION / GOV-PACKAGE-LOCK / GOV-SUPPLY / GOV-DEPS 擋。這一面只在夜間 governance-harnesses.yml 跑,PR 必過跑不到。2026-11-21 前另有 check_plugin_fork_health.sh 的 r2(legacy Claude plugin marketplace 版本差異提示,自述 non-authoritative),已 retired:只在 Claude + plugin + fork 才會跑,而 plugin 在非 ds-author target 一律不跑",
       "id": "DS-DIM-075",
       "critical": true
     },
@@ -665,7 +665,7 @@
     },
     "77": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 77(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 77(argv/capability/coverage SSOT)",
       "id": "DS-DIM-077",
       "critical": true
     },
@@ -731,37 +731,37 @@
     },
     "83": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 83(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 83(argv/capability/coverage SSOT)",
       "id": "DS-DIM-083",
       "critical": true
     },
     "84": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 84(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 84(argv/capability/coverage SSOT)",
       "id": "DS-DIM-084",
       "critical": true
     },
     "85": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 85(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 85(argv/capability/coverage SSOT)",
       "id": "DS-DIM-085",
       "critical": true
     },
     "86": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 86(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 86(argv/capability/coverage SSOT)",
       "id": "DS-DIM-086",
       "critical": true
     },
     "87": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 87(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 87(argv/capability/coverage SSOT)",
       "id": "DS-DIM-087",
       "critical": true
     },
     "88": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 88(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 88(argv/capability/coverage SSOT)",
       "id": "DS-DIM-088",
       "critical": true
     },
@@ -785,7 +785,7 @@
     },
     "91": {
       "tier": "DETERMINISTIC",
-      "mechanism": "scripts/deep-audit-deterministic-plan.json dimension 91(argv/capability/coverage SSOT)",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 91(argv/capability/coverage SSOT)",
       "id": "DS-DIM-091",
       "critical": true
     }

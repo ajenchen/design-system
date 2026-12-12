@@ -1,5 +1,5 @@
 // @internal — Calendar 內部的月格陣(星期列 + 週列;calendar.spec.md「Cell 規則」「間距」「A11y 預設」;BL-018 由 calendar.tsx 拆出,JSX 逐字搬移);不從 index 匯出
-// (scripts/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 Calendar 資料夾裡的檔用。
+// (scripts/gates/static/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 Calendar 資料夾裡的檔用。
 // 狀態(停靠點、量到的欄寬與 k、「+N」清單開在哪一天、詳情)都在 Calendar 本體(calendar.tsx 與 ./calendar-month-keyboard.ts / ./calendar-month-measure.ts / ./calendar-detail-state.ts),本檔只畫。
 import * as React from 'react'
 import { format, isSameDay, isSameMonth } from 'date-fns'
@@ -319,7 +319,7 @@ export function CalendarMonthGrid({
                           手形游標的範圍 = 整格 = 命中區(上方 gridcell 的 cursor-pointer)。指在唯讀的列上點了什麼都不發生,游標也是箭頭(cursor-default)。
                           這顆鈕本身沒有任何 hover 樣式、平日底色透明,所以它不是另一個獨立目標,而是同一個目標的鍵盤入口 + 焦點框幾何;
                           它完全落在宿主格內、動作與宿主相同,不會生出隱形帶也搶不走別人的點擊。
-                          規格 → `calendar.spec.md`「Cell 規則」的「命中區」條;量測 → scripts/calendar-month-invariant.mjs(日期框離格邊 4 / 4、高 24)。
+                          規格 → `calendar.spec.md`「Cell 規則」的「命中區」條;量測 → scripts/gates/browser/calendar-month-invariant.mjs(日期框離格邊 4 / 4、高 24)。
                           唯讀的格:日期數字是同一個盒、同一組字級與今天 pill,只是 <span>(不是按鈕、沒有手形游標) */}
                       {/* 日期列左右裁切:格子不裁左右(讓長條畫過去),比格子寬的日期框(窄欄的「7月1日」、長的語系月份字)改由這一層裁 ——
                           往兩側延伸一個格子內距(-mx + px),裁切邊 = 格子的內距框,與 2026-11-25 前整格 overflow-hidden 的裁切邊相同;

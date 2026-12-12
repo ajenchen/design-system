@@ -102,14 +102,14 @@ const CLOSED_TOOL_SHARED_AUTHORITY = Object.freeze({
     exportTarget: './src/closed-tool-execution.mjs',
     archiveBuilderSourceId: 'release-bom-builder',
     archiveEntry: 'package/src/closed-tool-execution.mjs',
-    packExecutionOwner: Object.freeze({ kind: 'test-path', path: 'scripts/test-release-bom.mjs' }),
+    packExecutionOwner: Object.freeze({ kind: 'test-path', path: 'scripts/tests/test-release-bom.mjs' }),
   }),
   executedTestOwnerPaths: Object.freeze([
     'infra/governance/test/harness-registry.test.mjs',
-    'scripts/test-consumer-governance.mjs',
-    'scripts/test-fork-governance.mjs',
-    'scripts/test-product-template-scaffold-lock.mjs',
-    'scripts/test-release-bom.mjs',
+    'scripts/tests/test-consumer-governance.mjs',
+    'scripts/tests/test-fork-governance.mjs',
+    'scripts/tests/test-product-template-scaffold-lock.mjs',
+    'scripts/tests/test-release-bom.mjs',
   ]),
   claims: Object.freeze({
     proves: Object.freeze([
@@ -125,15 +125,15 @@ const CLOSED_TOOL_SHARED_AUTHORITY = Object.freeze({
   forkConsumerLockPath: 'packages/design-system/ds-canonical/fork/consumer/lock.json',
   templateConsumerLockPath: 'template/ds-product-template/governance/lock.json',
 })
-const GOVERNANCE_BUILD_GRAPH_PATH = 'scripts/governance-build-graph.json'
+const GOVERNANCE_BUILD_GRAPH_PATH = 'scripts/data/governance-build-graph.json'
 const SOURCE_INVENTORY_PATH = 'infra/governance/providers/harness-source-inventory.json'
 const ALL_HARNESS_RUNNER = ['node', 'infra/governance/bin/run-harnesses.mjs']
 const SUITE_RUNNER_PATH = 'infra/governance/bin/run-harness-suite.mjs'
 const CANONICAL_HOOK_SUITE = ['node', SUITE_RUNNER_PATH, '--suite', 'canonical-hook-behavioral']
 // 全部 lane 依序跑的完整 runner(本機用;metaTestCoverage.isolatedRunnerCommand)。harness 註冊的是各 lane:
-// `node scripts/run-gate-meta-tests.mjs --lane <id>`(gateMetaLaneCommand),見 pairedMeta.lanes。
-const META_RUNNER = ['node', 'scripts/run-gate-meta-tests.mjs']
-const COVERAGE_CHECK = ['node', 'scripts/audit-gate-meta-test-coverage.mjs', '--check']
+// `node scripts/tools/run-gate-meta-tests.mjs --lane <id>`(gateMetaLaneCommand),見 pairedMeta.lanes。
+const META_RUNNER = ['node', 'scripts/tools/run-gate-meta-tests.mjs']
+const COVERAGE_CHECK = ['node', 'scripts/gates/static/audit-gate-meta-test-coverage.mjs', '--check']
 export const HARNESS_SETUP_OUTER_RESERVE_MS = 60_000
 
 function invariant(condition, message) {
@@ -307,11 +307,11 @@ export function validateHarnessSharedAuthorityClosures(closures, {
     `Harness shared closed-tool authority was manually duplicated into domain authorityPaths:${duplicatedDomainAuthority.join(',')}`,
   )
   const requiredManifestBindings = new Map([
-    ['exact-fork-governance-builder', 'scripts/build-fork-governance.mjs'],
-    ['exact-published-template-mirror-builder', 'scripts/build-published-template-mirror.mjs'],
-    ['exact-published-template-mirror-policy', 'scripts/published-template-mirror-policy.json'],
+    ['exact-fork-governance-builder', 'scripts/generators/build-fork-governance.mjs'],
+    ['exact-published-template-mirror-builder', 'scripts/tools/build-published-template-mirror.mjs'],
+    ['exact-published-template-mirror-policy', 'scripts/data/published-template-mirror-policy.json'],
     ['governance-package-contract', 'packages/governance/package.json'],
-    ['release-bom-builder', 'scripts/build-release-bom.mjs'],
+    ['release-bom-builder', 'scripts/tools/build-release-bom.mjs'],
   ])
   for (const [sourceId, path] of requiredManifestBindings) {
     manifestSourcePath(manifestById, sourceId, path, 'Harness closed-tool supporting authority')
@@ -935,24 +935,24 @@ function validateRequiredConsumers(runner, repoRoot, packageJson) {
       invariant(source.includes('runWorkspacePostCreate({ root })'), `Harness consumer ${consumer.path} lacks the structured authority-setup invocation`)
       const workspacePostCreateImport = ['from', "'../scripts/lib/workspace-post-create.mjs'"].join(' ')
       invariant(source.includes(workspacePostCreateImport), `Harness consumer ${consumer.path} does not bind the shared workspace wrapper`)
-      invariant(packageJson.scripts?.['setup:governance'] === 'node scripts/setup-authority-governance.mjs', 'authority package setup:governance command drifted')
-      invariant(packageJson.scripts?.['setup:dependencies'] === 'node scripts/setup-authority-governance.mjs --dependencies-only', 'authority package setup:dependencies command drifted')
+      invariant(packageJson.scripts?.['setup:governance'] === 'node scripts/gates/static/setup-authority-governance.mjs', 'authority package setup:governance command drifted')
+      invariant(packageJson.scripts?.['setup:dependencies'] === 'node scripts/gates/static/setup-authority-governance.mjs --dependencies-only', 'authority package setup:dependencies command drifted')
       invariant(packageJson.scripts?.['setup:all'] === 'node scripts/setup-workspace.mjs', 'authority package setup:all command drifted')
       const wrapperSource = readFileSync(resolveRepoPath(repoRoot, 'scripts/lib/workspace-post-create.mjs', 'shared workspace setup implementation', { fileOnly: true }), 'utf8')
       invariant(/\['complete provider-neutral workspace setup', process\.execPath, \[workspaceSetup\]\]/.test(wrapperSource), 'shared workspace wrapper no longer directly executes setup:all')
       invariant(/runner\(command, args, \{[\s\S]*shell: false,/.test(wrapperSource), 'shared workspace wrapper no longer enforces structured shell:false execution')
       const workspaceSetupSource = readFileSync(resolveRepoPath(repoRoot, 'scripts/setup-workspace.mjs', 'complete workspace setup implementation', { fileOnly: true }), 'utf8')
       invariant(
-        /\['node scripts\/setup-authority-governance\.mjs', Object\.freeze\(\{[\s\S]*?path: 'scripts\/setup-authority-governance\.mjs',[\s\S]*?hookSetup: true,[\s\S]*?\}\)\],/.test(workspaceSetupSource),
+        /\['node scripts\/gates\/static\/setup-authority-governance\.mjs', Object\.freeze\(\{[\s\S]*?path: 'scripts\/gates\/static\/setup-authority-governance\.mjs',[\s\S]*?hookSetup: true,[\s\S]*?\}\)\],/.test(workspaceSetupSource),
         'setup:all no longer binds the authority role setup',
       )
       invariant(
-        /const hookSetup = roleSetup\.hookSetup[\s\S]*?regularFile\(root, 'scripts\/setup-governance-hooks\.mjs'\)[\s\S]*?if \(hookSetup\) \{[\s\S]*?run\(process\.execPath, \[hookSetup\]/.test(workspaceSetupSource),
+        /const hookSetup = roleSetup\.hookSetup[\s\S]*?regularFile\(root, 'scripts\/tools\/setup-governance-hooks\.mjs'\)[\s\S]*?if \(hookSetup\) \{[\s\S]*?run\(process\.execPath, \[hookSetup\]/.test(workspaceSetupSource),
         'setup:all no longer closes the authority Git-hook setup before governance',
       )
       invariant(/run\(process\.execPath, \[governance\]/.test(workspaceSetupSource) && /run\(process\.execPath, \[providerCli\]/.test(workspaceSetupSource), 'setup:all no longer closes governance then provider CLI setup')
       invariant(/runner\(command, args, \{[\s\S]*shell: false,/.test(workspaceSetupSource), 'setup:all no longer enforces structured shell:false execution')
-      const setupSource = readFileSync(resolveRepoPath(repoRoot, 'scripts/setup-authority-governance.mjs', 'authority setup implementation', { fileOnly: true }), 'utf8')
+      const setupSource = readFileSync(resolveRepoPath(repoRoot, 'scripts/gates/static/setup-authority-governance.mjs', 'authority setup implementation', { fileOnly: true }), 'utf8')
       invariant(/^\s*const dependencies = await runAuthorityDependencySetup\(/m.test(setupSource), 'authority setup no longer composes the exact dependency bootstrap')
       invariant(/^\s*await runAuthorityAllHarnessStep\(\{ root, environment, runner \}\)\s*$/m.test(setupSource), 'authority setup no longer executes the timeout-derived all-Harness step')
       invariant(/await import\('\.\.\/infra\/governance\/lib\/harness-registry\.mjs'\)/.test(setupSource), 'authority setup must defer the Harness contract until the exact dependency bootstrap is complete')
@@ -1152,7 +1152,7 @@ export function validateHarnessRegistry(registry, { repoRoot = DEFAULT_REPO_ROOT
   }
   invariant(JSON.stringify(overrideKeys) === JSON.stringify([...overrideKeys].sort()), 'Harness timeout overrides must be sorted by exact argv')
   // 每條 suite / gate meta-test lane 的外層上限 = inventory 的預算 + 60 秒:runner 在預算內自己收尾並點名,外層砍殺永遠不會先到
-  //(2026-10-14,SM2)。算法只有 deriveHarnessOuterDeadlines 一份,產生器 scripts/sync-harness-authority-bindings.mjs 用同一支寫 registry
+  //(2026-10-14,SM2)。算法只有 deriveHarnessOuterDeadlines 一份,產生器 scripts/generators/sync-harness-authority-bindings.mjs 用同一支寫 registry
   //(2026-12-08 起;之前手抄兩處,合回時被蓋錯);這裡驗手改或合回蓋錯的值。
   for (const deadline of deriveHarnessOuterDeadlines(inventory)) {
     const timeout = timeoutByCommand.get(commandKey(deadline.command))

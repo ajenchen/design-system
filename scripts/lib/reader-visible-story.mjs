@@ -2,7 +2,7 @@
 // story 檔裡「讀者看得到的部分」(BL-097,2026-12-03)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// 發版同意綁的是「user 在預覽看得到的內容」(scripts/release-orchestrator.mjs productContentDigest)。
+// 發版同意綁的是「user 在預覽看得到的內容」(scripts/tools/release-orchestrator.mjs productContentDigest)。
 // 先前 story 檔整檔算進指紋,於是只改 `tags: ['test-only']` 的量測範例 —— 預覽站側欄與 Autodocs 都不列出它
 // (packages/storybook-config/preview.tsx:46 docs filter、addons/ds-devmode/manager.tsx:23 側欄;
 //  story-rules.md「Technical probe visibility」)—— 也讓 user 的同意失效、要他再說一次發版。

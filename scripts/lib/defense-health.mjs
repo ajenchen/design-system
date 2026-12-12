@@ -4,7 +4,7 @@
 // 「觸發層級」一節;本檔只把它算出來。讀不到一律標「量不到」,不當成 0、不當成綠(M37 第八種形狀:沒觀察到 ≠ 沒發生)。
 //
 // 本檔分兩層:純函式(判定,test-defense-health.mjs 用判定表測)與 readDefenseHealth(讀 GitHub / git / 本機,注入式)。
-// 只讀:每一個 GitHub 請求都是 GET。誰印:scripts/release-orchestrator.mjs printReport;誰擋:release:auto 合併前 ——
+// 只讀:每一個 GitHub 請求都是 GET。誰印:scripts/tools/release-orchestrator.mjs printReport;誰擋:release:auto 合併前 ——
 // 每一種發現(排程升級、從沒成功過、量不到、假紅、零捕獲退場候選、檢查總量變多、技能到期、該由人看、凍結名單變長、合回點超預算 / 必修數連續上升 /
 // CI 第一次讀回連續沒綠、每個合回點有沒有紀錄、CI 時間餘裕)都要有一項未結待辦的 evidence 有一條整條等於它的鍵,否則不合併
 // (BL-313 閉合;點名 = openItemsNaming;判定 = defenseFindings + defenseMergeStop,
@@ -14,7 +14,7 @@
 // (1) 要保證的性質(work-process.md「合回點」逐字):「每個合回點記一次實測」。一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次:
 //     一次可以合回好幾包;CI 紅修正後再推仍是同一個合回點(輪數記在 ci.rounds)。merge commit 不是合回點。
 // (2) 實際拿來判的值:ledger 一筆 = 一個合回點,帶 head(推到 PR、CI 讀回的那個 commit)與 covers(上一筆之後到 head 為止,這條分支上
-//     合回別的分支的 merge commit;寫入者 scripts/agent-token-readback.mjs --record 從 git 算,不由人填)。讀者驗:這條分支
+//     合回別的分支的 merge commit;寫入者 scripts/tools/agent-token-readback.mjs --record 從 git 算,不由人填)。讀者驗:這條分支
 //     (origin/main..HEAD、trackFrom 之後、第二個 parent 不在 origin/main 上)每一個合回 merge commit 恰好落在一筆的 covers 裡、
 //     每一筆至少涵蓋一個、同一個 merge commit 不記兩次;分支上有合回時這一版至少一筆。趨勢一筆算一點 = 一個合回點。
 // (3) 兩者何時分開:(a) 兩個合回點只記成一筆(推兩次、讀兩次 CI、只記最後一次)—— git 看不出推過幾次,讀者抓不到;
@@ -139,7 +139,7 @@ export const IMPLEMENTS_DUE_KEY_PREFIX = 'defense-health/implements-due/'
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url))
 
 /**
- * 規則出處欠債過期(BL-311;2026-12-07 規格核對必修 3):scripts/gate-reachability-baseline.json 各份帶到期日名單
+ * 規則出處欠債過期(BL-311;2026-12-07 規格核對必修 3):scripts/data/gate-reachability-baseline.json 各份帶到期日名單
  * (implementsMissing / gatesWithoutImplements / ruleCoveragePending / copiedValues,id 清單 = implements-debt.mjs debtIdsOf)
  * 過了到期日的每一筆 → 一項發現(defenseFindings 收進 findings),鍵 = defense-health/implements-due/<id>;沒有未結待辦的 evidence 有一條整條等於鍵 → 合併前停。
  * 「點名」只認整條鍵(不認提到檔名),所以拿一項提到 packaging-canary.yml 的舊待辦擋不住。baseline 讀不到 = null → defenseFindings 記成量不到 defense-health/unmeasured/implements-due,照 BL-313 同樣要點名才放行。
@@ -182,15 +182,15 @@ export const DEFENSE_MERGE_STOP = 'defense-escalation-untracked'
 
 /** 發現的鍵的前綴:未結待辦寫進這個鍵(整段逐字)= 有人在處理那一項發現。鍵逐字比對,不認近似字(避免「整筆文字碰巧提到檔名就算處理中」)。 */
 export const FINDING_KEY_PREFIX = 'defense-health/'
-/** 合回點紀錄(寫入者 = scripts/agent-token-readback.mjs --record,協調者合回步驟補必修數與 CI 第一次讀回)。 */
+/** 合回點紀錄(寫入者 = scripts/tools/agent-token-readback.mjs --record,協調者合回步驟補必修數與 CI 第一次讀回)。 */
 export const MERGE_POINT_LEDGER = 'governance/merge-points/ledger.json'
-/** 目標缺口表(BL-341 規劃 2.0;規則與驗法 = governance/backlog/README.md「四個檔」、scripts/backlog.mjs goalCoverageProblems)。 */
+/** 目標缺口表(BL-341 規劃 2.0;規則與驗法 = governance/backlog/README.md「四個檔」、scripts/generators/backlog.mjs goalCoverageProblems)。 */
 export const GOAL_COVERAGE_FILE = 'governance/backlog/goal-coverage.json'
 /**
- * 凍結名單(只准縮)。這裡比 origin/main 那一份,名單變長 = 一項發現:gate-reachability baseline(scripts/gate-reachability-invariant.mjs 寫);
+ * 凍結名單(只准縮)。這裡比 origin/main 那一份,名單變長 = 一項發現:gate-reachability baseline(scripts/gates/static/gate-reachability-invariant.mjs 寫);
  * 目標缺口表(缺口數只准縮、新增要點名 → 鍵 defense-health/list-growth/gaps/<數>;它的每個頂層欄位都會被數,新增一塊 blocks 也算變長)。
  */
-export const FROZEN_LIST_FILES = ['scripts/gate-reachability-baseline.json', GOAL_COVERAGE_FILE]
+export const FROZEN_LIST_FILES = ['scripts/data/gate-reachability-baseline.json', GOAL_COVERAGE_FILE]
 
 /**
  * 合回點趨勢(純函式;BL-313)。ledger = governance/merge-points/ledger.json 解析後的物件,讀不到 = null。
@@ -521,7 +521,7 @@ export function defenseFindings(health, backlogItems) {
     for (const item of merges?.findings || []) push(item.kind, item.key, item.detail)
     // 規則出處欠債過期(BL-311):readDefenseHealth 讀 baseline 算的 implementsDue;baseline 讀不到(null)= 量不到,同樣要點名
     if (health.implementsDue !== undefined) {
-      if (!Array.isArray(health.implementsDue)) push('unmeasured', U('implements-due'), '規則出處欠債名單(scripts/gate-reachability-baseline.json)沒有讀回')
+      if (!Array.isArray(health.implementsDue)) push('unmeasured', U('implements-due'), '規則出處欠債名單(scripts/data/gate-reachability-baseline.json)沒有讀回')
       else for (const item of health.implementsDue) push('implements-due', item.key, `規則出處欠債 ${item.id} 到期日 ${item.expires} 已過`)
     }
     // 凍結名單到期(G5):registry 讀不到(null)= 量不到,同樣要點名
@@ -709,7 +709,7 @@ export function dueHumanReviews({ rows = [], branchChanges, lastRun }) {
 export const VALUE_ROLE_KINDS = ['fixture', 'control-injection', 'output-cap']
 export function readThresholdLedger(root) {
   let baseline
-  try { baseline = JSON.parse(readFileSync(join(root, 'scripts', 'gate-reachability-baseline.json'), 'utf8')) } catch (error) { return { state: 'unreadable', reason: `讀不到 scripts/gate-reachability-baseline.json(${error.message})` } }
+  try { baseline = JSON.parse(readFileSync(join(root, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')) } catch (error) { return { state: 'unreadable', reason: `讀不到 scripts/data/gate-reachability-baseline.json(${error.message})` } }
   const unsourced = baseline?.unsourcedThresholds
   const roles = baseline?.valueRoles
   if (!Array.isArray(unsourced) || !Array.isArray(roles)) return { state: 'unreadable', reason: 'baseline 沒有 unsourcedThresholds / valueRoles 陣列' }
@@ -761,7 +761,7 @@ export const REPOSITORY_IA_DISCOVERY_KIND = 'repository-ia'
  * 讀不到 / 不是 JSON / 沒有 informationArchitecture 段 = { error },不當成 0。spawn 可注入(測試用)。
  */
 export function readRepositoryIaViaGate(root, { spawn = spawnSync } = {}) {
-  const run = spawn(process.execPath, ['--', 'scripts/repository-hygiene-invariant.mjs', '--profile=authority', '--json'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 120_000 })
+  const run = spawn(process.execPath, ['--', 'scripts/gates/static/repository-hygiene-invariant.mjs', '--profile=authority', '--json'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 120_000 })
   let parsed = null
   try { parsed = JSON.parse(run?.stdout ?? '') } catch { parsed = null }
   const ia = parsed?.informationArchitecture
@@ -784,7 +784,7 @@ export function formatRepositoryIaLines(ia) {
   const mark = ia.violations ? '🔴' : ia.dueSoon ? '🔔' : 'ⓘ'
   const lines = [`   ${mark} 資訊架構(BL-315):charter ${ia.areas} 區、未分類 ${ia.unclassified};孤兒 ${ia.orphans}(已登記到期日 ${ia.orphansListed});混住 ${ia.mixed}(已登記 ${ia.mixedListed});${ia.crowded === undefined ? "" : `擠成一層 ${ia.crowded};`}` +
     `重複群組 ${ia.duplicateGroups}(已宣告 ${ia.declaredDuplicateGroups});工作樹未追蹤 ${ia.untracked};過期 ${ia.expired}、30 天內到期 ${ia.dueSoon}${ia.nearestExpiry ? `(最近 ${ia.nearestExpiry})` : ''}` +
-    (ia.violations ? ` —— ${ia.violations} 條違規,PR CI 會紅(node scripts/repository-hygiene-invariant.mjs --check --list)` : '')]
+    (ia.violations ? ` —— ${ia.violations} 條違規,PR CI 會紅(node scripts/gates/static/repository-hygiene-invariant.mjs --check --list)` : '')]
   const discoveries = Array.isArray(ia.discoveries) ? ia.discoveries : []
   for (const key of discoveries.slice(0, 8)) lines.push(`      ${key}`)
   if (discoveries.length > 8) lines.push(`      …另 ${discoveries.length - 8} 個(--json 看全部)`)
@@ -929,8 +929,8 @@ export function formatDefenseHealthLines(health) {
   }
 
   const debt = health?.implementsDue
-  if (!Array.isArray(debt)) lines.push('   🚫 規則出處欠債到期:量不到(scripts/gate-reachability-baseline.json 讀不到;鍵 defense-health/unmeasured/implements-due)')
-  else if (!debt.length) lines.push('   ⓘ 規則出處欠債到期:沒有過期的(名單與到期日 = scripts/gate-reachability-baseline.json implementsDue)')
+  if (!Array.isArray(debt)) lines.push('   🚫 規則出處欠債到期:量不到(scripts/data/gate-reachability-baseline.json 讀不到;鍵 defense-health/unmeasured/implements-due)')
+  else if (!debt.length) lines.push('   ⓘ 規則出處欠債到期:沒有過期的(名單與到期日 = scripts/data/gate-reachability-baseline.json implementsDue)')
   for (const item of debt || []) {
     const tracked = item.trackedBy === null ? '待辦讀不到,證明不了有人在處理 —— release:auto 不合併'
       : item.trackedBy.length ? `處理中:${item.trackedBy.join('、')}` : `沒有未結待辦的 evidence 有一條整條等於「${item.key}」—— release:auto 不合併;補宣告 / 判完那份規則檔,或在未結待辦的 evidence 寫那一條鍵`
@@ -984,7 +984,7 @@ function readOverlap({ zeroCatch, history, scheduleFiles, ciWorkflowFile, readWo
  * readBacklog() → items 陣列或 null;deepAuditLastAt() → Date 或 null;workflowRunFiles = on: workflow_run 的 workflow 檔名。
  * 篩選寫在網址上 ≠ 回來的就是那種東西(GitHub 對不認得的參數靜默忽略):每一筆都拿自己的欄位對一次篩選,對不上 = 量不到。
  */
-export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readAdapterFailures, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), now = new Date() }) {
+export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readAdapterFailures, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), now = new Date() }) {
   const backlogItems = (() => { try { return readBacklog() } catch { return null } })()
   const health = { schedules: monitors ? escalateScheduledMonitors({ monitors, backlogItems }) : null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
   const base = `repos/${repository}/actions/workflows`

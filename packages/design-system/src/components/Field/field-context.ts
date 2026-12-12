@@ -225,7 +225,7 @@ export function useRegisterFieldPreferredSize(preferred?: FieldSize | null): voi
  * 同組同高:一個範圍(最外層 FieldGroup)裡各列登記的控件偏好尺寸 → 整組沒寫 size 的列共用的那一個(field.spec.md「閱讀情境」)。
  * 沒有人登記 → null(各列照舊:自己的控件偏好 → md)。**偏好不同時取最小的**(sm < md < lg)【AI 推導 2026-11-25】:
  * 同組只能有一個高度(uiSize.spec.md「默認對齊」),結果不能取決於各列掛載的先後;目前唯一的宣告者是 InlineEdit 的 sm,
- * 所以今天不會出現兩種偏好。純函式;判定表在 scripts/test-reading-context-invariant.mjs。
+ * 所以今天不會出現兩種偏好。純函式;判定表在 scripts/tests/gates/browser/test-reading-context-invariant.mjs。
  */
 const FIELD_SIZE_ORDER: Record<FieldSize, number> = { sm: 0, md: 1, lg: 2 }
 export function resolveGroupPreferredSize(registered: Iterable<FieldSize>): FieldSize | null {
@@ -286,7 +286,7 @@ export function useResolvedFieldDisabled(disabledProp?: boolean | null): boolean
  * https://github.com/chakra-ui/chakra-ui/blob/a1005f7f129f225058e7616c52e580b6cf8dcfdc/packages/components/src/form-control/use-form-control.ts#L81 );
  * Ark UI `mergeProps(field?.getInputProps(), props)`(控件自己的 props 蓋過 Field.Root 給的,
  * https://github.com/chakra-ui/ark/blob/e09ce9dc7c27b6d14258eca4119f546f2b69b680/packages/react/src/components/field/field-input.tsx#L13 )。
- * 判定表:scripts/check-field-cascade-resolve.mjs Check 3(真的 Field + 真的控件靜態渲染)。
+ * 判定表:scripts/gates/static/check-field-cascade-resolve.mjs Check 3(真的 Field + 真的控件靜態渲染)。
  * cell:mode prop 必有 → step 1 命中、fieldCtx=null → 完全 inert(Δ=0)。`disabled` 傳已 resolve 的 boolean 或未預設 prop。
  */
 export function useResolvedFieldMode({

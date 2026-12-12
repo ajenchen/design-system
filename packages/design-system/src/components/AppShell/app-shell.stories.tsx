@@ -260,7 +260,7 @@ export const PrimarySidebar: Story = {
 }
 
 // 右側面板開著、還沒選議題(BL-392):面板主體只放一個 Empty、不傳 placement → DS 擺成靠上、上下各 2 × bottom
-// (empty.spec.md「垂直定位」:面板下緣是視窗底、不算邊 → 無框;layoutSpace.css「其他 DS 容器」)。閘:scripts/header-first-gap-invariant.mjs 的 appshell-aside-empty-top
+// (empty.spec.md「垂直定位」:面板下緣是視窗底、不算邊 → 無框;layoutSpace.css「其他 DS 容器」)。閘:scripts/gates/browser/header-first-gap-invariant.mjs 的 appshell-aside-empty-top
 export const AsideNothingSelected: Story = {
   name: '右側面板還沒選議題',
   parameters: {
@@ -270,7 +270,7 @@ export const AsideNothingSelected: Story = {
 }
 
 // 右側面板的底部區(AppShellAside `footer`,BL-147):議題詳情捲動,留言輸入盒固定在面板底部、不跟著捲。
-// 內容與內距由產品自帶(app-shell.spec.md「Aside 底部區」;同 body 的 Pattern B)。scripts/app-shell-aside-footer-invariant.mjs 量這一則。
+// 內容與內距由產品自帶(app-shell.spec.md「Aside 底部區」;同 body 的 Pattern B)。scripts/gates/browser/app-shell-aside-footer-invariant.mjs 量這一則。
 export const AsideFooterComposer: Story = {
   name: '右側面板底部的留言輸入盒',
   parameters: {
@@ -684,7 +684,7 @@ export const PrimaryHeader: Story = {
 //   - 導覽照常:primary-header 的 GlobalHeader(品牌、側欄開關、帳號)+ AcmeSidebar 與「主標頭佈局」那一則同一份(@story-baseline 同檔 PrimaryHeader)
 //   - 動作:404 = 回首頁(Dashboard);403 = 申請存取(empty.spec.md「何時用」容器級無權限提示那一條的 request-access 規則,整頁同樣適用)
 //   - Toast(申請送出的回饋;每個獨立 story root 掛一個 Toaster,toast.spec.md)
-// 閘:scripts/header-first-gap-invariant.mjs 的 appshell-full-page-404 / appshell-full-page-403(全域標頭底 → 狀態頂 = 2 × --layout-space-bottom、頁面唯一的 h1 = 狀態標題、有動作)。
+// 閘:scripts/gates/browser/header-first-gap-invariant.mjs 的 appshell-full-page-404 / appshell-full-page-403(全域標頭底 → 狀態頂 = 2 × --layout-space-bottom、頁面唯一的 h1 = 狀態標題、有動作)。
 
 /** 整頁狀態:主內容區沒有外框 → 貼上方、上下 2 × bottom(empty.spec.md「垂直定位」無框;主內容區只放它,DS 自動擺,不傳 placement);標題 titleAs="h1"(頁面上唯一的 h1)。 */
 function FullPageState({ title, description, action }: { title: string; description: string; action: React.ReactNode }) {
@@ -852,7 +852,7 @@ function IssueAssistant({ onOpenActiveSprint, persistentElements }: { onOpenActi
  * Menu 浮層(Sheet)以 `portalContainer` 傳送進帶 transform 的畫布,側板與遮罩不跑出視窗。2026-10-14 版用裸 `<div style={{ width }}>` 釘殼寬:
  * AI agent 浮層停在畫面中段、右側一大片空白,Menu 浮層的遮罩蓋到殼外(2026-10-15 r1b 複驗 F10)。
  * `agent`:AI agent 由 story 自己給(拿到換頁函式與「浮層時仍要可用的節點」,回傳 AgentPanelDock)—— 有沒有預設開著的 AI agent 寫在 story 上看得到,
- * docs 隔離閘(`scripts/dialog-coexistence-invariant.mjs` D 靜態)也才判得出來;沒給 = 沒有 AI agent。
+ * docs 隔離閘(`scripts/gates/browser/dialog-coexistence-invariant.mjs` D 靜態)也才判得出來;沒給 = 沒有 AI agent。
  * `keep` = 模擬瀏覽器的工具列:它不是宿主(`stories-helpers/scene/simulated-browser.tsx` 檔頭契約),AI agent 浮層開著時網址列仍要點得到 →
  * 傳進 AgentPanel 的 `persistentElements`(同 agent-panel / file-viewer 展示的寫法;2026-10-20 r1b 複核 D3:漏傳時工具列整條被設成 inert)。
  * 沒有網址的 modal(Menu 浮層是 Sheet)照既有做法蓋住一切、不保留工具列(agent-panel 展示的刪除確認框同理)。
@@ -1157,7 +1157,7 @@ export const CoexistingDialogAgentOverlay: Story = {
   render: () => <CoexistShell frameWidth={900} agent={coexistAgent} />,
 }
 
-// 開啟狀態(M15;截圖 / a11y / scripts/dialog-coexistence-invariant.mjs AS 段量的就是這兩則):一開場就開著 ENG-1042 的詳情對話框,
+// 開啟狀態(M15;截圖 / a11y / scripts/gates/browser/dialog-coexistence-invariant.mjs AS 段量的就是這兩則):一開場就開著 ENG-1042 的詳情對話框,
 // AppShell 上方多一條平台 App Bar(在 AppShell 外;量「並存遮罩蓋到 AppShell 外、點它關對話框」)。
 // 第二則畫布 900 + Right panel 開著:Main 600 + 細列 48 + 詳情 320 放不下 → 殼水平捲、任務助理是浮層(量「水平捲動時框不跑」「遮罩蓋 Right」)。
 export const CoexistingDialogOpen: Story = {
@@ -1172,7 +1172,7 @@ export const CoexistingDialogOpenOverlay: Story = {
   render: () => <CoexistShell appBar="top" frameWidth={900} openIssueId="ENG-1042" asideIssueId="ENG-1041" agent={coexistAgent} />,
 }
 
-// 左側平台 App Bar(2026-11-29 下游 workspace 回報的平台形狀;scripts/dialog-coexistence-invariant.mjs AS 段「左側 App Bar」量的就是這兩則):
+// 左側平台 App Bar(2026-11-29 下游 workspace 回報的平台形狀;scripts/gates/browser/dialog-coexistence-invariant.mjs AS 段「左側 App Bar」量的就是這兩則):
 // AppShell 的 portalContainer = App Bar 右邊那一塊(帶 transform,Menu 浮層從它的左緣開始),並存的宿主 = 整個畫布(AppShell 的 coexistence.maskContainer)。
 // 量:遮罩蓋到 App Bar、對話框本體在遮罩之上、點 App Bar 關對話框;第二則畫布 900 → 任務助理放不下、是浮層(浮層與它的遮罩蓋在對話框上面,BL-218)。
 export const CoexistingDialogOpenStartAppBar: Story = {
@@ -1191,7 +1191,7 @@ export const CoexistingDialogOpenStartAppBarOverlay: Story = {
 // 面板上緣是標頭、下緣是底部區的上框線(SurfaceFooter border-t)→ 上下兩邊都是畫出來的邊 → 空狀態在主體可視高正中
 // (empty.spec.md「垂直定位」判準第 2 條;同有底部列的側滑面板)。Empty 不傳 placement,由 layoutSpace.css「右側面板有底部區」那一條擺。
 // 放在檔尾:不挪動前面各則的行號(別處有「app-shell.stories.tsx:行號」引用)。
-// 閘:scripts/header-first-gap-invariant.mjs 的 appshell-aside-empty-with-footer(--selftest (d) 拿掉底部區標記 → 紅)
+// 閘:scripts/gates/browser/header-first-gap-invariant.mjs 的 appshell-aside-empty-with-footer(--selftest (d) 拿掉底部區標記 → 紅)
 export const AsideEmptyWithFooter: Story = {
   name: '右側面板主體只有空狀態(有底部區)',
   tags: ['test-only'],

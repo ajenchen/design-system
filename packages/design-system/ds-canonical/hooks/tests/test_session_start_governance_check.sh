@@ -295,7 +295,7 @@ teardown_proj
 echo "Test 10: read-only replay has zero workspace writes"
 setup_proj
 mkdir -p "$TMP_PROJ/scripts"
-cat > "$TMP_PROJ/scripts/sync-governance-counters.mjs" <<'EOF'
+cat > "$TMP_PROJ/scripts/tools/sync-governance-counters.mjs" <<'EOF'
 import { writeFileSync } from 'node:fs'
 if (!process.argv.includes('--check')) writeFileSync('counter-was-rewritten', 'bad\n')
 EOF
@@ -358,7 +358,7 @@ REACH_REG_13=$(jq -r '.canonical.hookRegistrations' "$REPO_ROOT_13/$REGISTRY_13"
 CLAUDE_VIEW_13=$(jq -r '.providers[] | select(.id == "claude") | .hookConfig' "$REPO_ROOT_13/$REGISTRY_13")
 REACH_VIEWS_13=$(jq -r '.providers[] | select(.capabilities.nativeHooks == true and .hookConfigFormat == "json") | .hookConfig' "$REPO_ROOT_13/$REGISTRY_13")
 FIXTURE_OK_13=1
-for f in scripts/provider-view-group-reachability-invariant.mjs scripts/lib/provider-runtime-contract.mjs \
+for f in scripts/gates/static/provider-view-group-reachability-invariant.mjs scripts/lib/provider-runtime-contract.mjs \
          scripts/lib/provider-hook-output-transport.mjs \
          packages/governance/src/provider-review-binding.mjs packages/governance/src/canonical-order.mjs \
          "$REGISTRY_13" "$REACH_REG_13" $REACH_VIEWS_13; do
@@ -369,7 +369,7 @@ for f in scripts/provider-view-group-reachability-invariant.mjs scripts/lib/prov
 done
 if [ "$FIXTURE_OK_13" = "1" ]; then
   # 對照組:文件齊全 → 真實腳本在 fixture 裡要綠,hook 要安靜(證明 fixture 本身不是紅的來源)
-  CONTROL_OUT_13=$(cd "$TMP_PROJ" && node scripts/provider-view-group-reachability-invariant.mjs 2>&1); CONTROL_RC_13=$?
+  CONTROL_OUT_13=$(cd "$TMP_PROJ" && node scripts/gates/static/provider-view-group-reachability-invariant.mjs 2>&1); CONTROL_RC_13=$?
   run_hook
   CONTROL_HOOK_EXIT_13="$EXIT"; CONTROL_HOOK_OUT_13="$STDOUT_TEXT"
   # 弄壞:拿掉 claude 檢視 PreToolUse 最後一群;期望的群組序號 = 原群數 − 1,失去覆蓋的 hook 名從 registrations 讀
@@ -494,7 +494,7 @@ write_memory_index() {
 memory_fixture() {  # $1 = 索引條數;$2 = 要不要放 validator(1/0)
   mkdir -p "$TMP_PROJ/scripts"
   cp "$REPO_ROOT_16/governance/memory/contract.json" "$TMP_PROJ/governance/memory/contract.json"
-  [ "$2" = "1" ] && cp "$REPO_ROOT_16/scripts/validate-memory-contract.mjs" "$TMP_PROJ/scripts/validate-memory-contract.mjs"
+  [ "$2" = "1" ] && cp "$REPO_ROOT_16/scripts/tools/validate-memory-contract.mjs" "$TMP_PROJ/scripts/tools/validate-memory-contract.mjs"
   write_memory_index "$1"
 }
 if printf '%s' "$MAX_16" | grep -qE '^[0-9]+$' && [ "$MAX_16" -ge 4 ]; then

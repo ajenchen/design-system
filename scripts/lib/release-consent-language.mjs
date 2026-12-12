@@ -29,7 +29,7 @@
 // 4. **條件 / 延後**:命中 conditionalMarkers 的字面(等我／確認後／明天／如果…)+ 同意詞 → deferred。
 //    分界只有「有沒有命中清單的字」,判準不懂條件在誰身上;兩個方向都有已知誤判。
 //    例句、「…做完了就發版」為何不收、待辦,寫在函式內第 4 步;
-//    `scripts/test-release-consent.mjs` 5e、5f 鎖住現況(2026-11-18)。
+//    `scripts/tests/test-release-consent.mjs` 5e、5f 鎖住現況(2026-11-18)。
 // 5. 沒有同意詞 → none。
 // 6. **問句**(可以嗎／是否／…嗎／?)→ question。保守側:
 //    不記錄、也不撤回,而且**必須印出來讓人知道它被擋了**(靜默丟棄才是真正的傷害)。
@@ -42,7 +42,7 @@
 // AI 那一側(release-self-audit Mechanism 12:AI 是不是在請 user 說同意)用 `isReleaseRequestPhrase`,
 // 它也只是套用上面這份判定,不另寫詞表;寫在本檔下方。
 //
-// 任何一邊的修改都要同時更新 SSOT 與兩面對照測試(`scripts/test-release-consent.mjs`),
+// 任何一邊的修改都要同時更新 SSOT 與兩面對照測試(`scripts/tests/test-release-consent.mjs`),
 // 對照組必須用磁碟上真實出現過的原話當 fixture —— 不會紅的對照組是零證據。
 
 import { readFileSync } from 'node:fs'
@@ -69,7 +69,7 @@ export function loadConsentPolicy(path = WORKFLOW_PATH) {
  * 這則輸入裡「user 自己打的字」(BL-014,2026-12-03)。UserPromptSubmit 的 prompt 不一定是 user 打的:
  * 背景任務通知(`[SYSTEM NOTIFICATION …` + `<task-notification>`)、跨 session 訊息(`<cross-session-message from=…>`)、
  * 代理訊息(`<agent-message …>` / `<teammate-message …>`)都以 user turn 送進來,裡面常有「發版」字眼 ——
- * 實例(都在對話紀錄裡發生過,`scripts/test-release-consent.mjs`「BL-014」段當 fixture):跨 session 訊息轉述
+ * 實例(都在對話紀錄裡發生過,`scripts/tests/test-release-consent.mjs`「BL-014」段當 fixture):跨 session 訊息轉述
  * 「…讓他一併處理再一起發版」判成同意、子代理報告「…後說『發版』」判成同意、子代理報告「…讀回少一條就不發布」判成撤回。
  * 判同意 / 撤回只看 user 自己的字:
  *   - nonUserPreambles 任一個出現處起,到它後面第一個 nonUserFrames 框收尾為止整段拿掉(後面沒有框收尾 → 拿到結尾);
@@ -207,12 +207,12 @@ export function classifyConsentPrompt(text, policy = loadConsentPolicy()) {
   //    **「…做完了就發版」這一類判 consent,原因只是清單裡沒有它的字**(例:「現在該做的任務都做完了就發版」)。
   //    2026-11-17 自查(交接 logs/self-audit-2026-11-17.json)提議把它加進清單,不採
   //    (該次工作交接 OPEN-ITEMS B1、規劃 ND1),5e 鎖住。查得到的依據只有一句 user 原話,
-  //    governance/memory/feedback_solo_dev_workflow.md:12(同句在 scripts/release-orchestrator.mjs:111):
+  //    governance/memory/feedback_solo_dev_workflow.md:12(同句在 scripts/tools/release-orchestrator.mjs:111):
   //    「你他媽我從頭到尾就這樣要求,也沒有新增任何設計需求?你他媽到底是要我說發版說到何時?」
   //    —— 那句是 2026-09-20 針對「同意綁 commit／分支、切一次工作就要重講」說的;
   //    拿來套到這一類(改判 deferred 會逼 user 再講一次「發版」)是 AI 推導。
   //    以下也是 AI 推導:這類說法是 user 把「做完」交給 AI 判;保護不靠再問 user,而是同意綁產品指紋
-  //    (scripts/release-orchestrator.mjs `consentCoversHead`),預覽看得見的檔一動就失效、要重新確認,
+  //    (scripts/tools/release-orchestrator.mjs `consentCoversHead`),預覽看得見的檔一動就失效、要重新確認,
   //    合併前 required CI 仍要全綠;AI 誤報「做完」是回報誠實的問題,改判準修不到它。
   //    照 455f1583 的意圖,這一類也算條件句;不收是 ND1 只對這一類的刻意例外,不是放過其他條件句的理由。
   //    (本檔判定順序第 1 點的例句「我不是老早就說滿足我的要求就發版了嗎?」沒標出處、對不到原始對話,
@@ -252,7 +252,7 @@ export function classifyConsentPrompt(text, policy = loadConsentPolicy()) {
   //    只放在問句之後、consent 之前:只會把原本的 consent 改成 mention,不動其他判定(5g 鎖的 10 句判定不變)。
   //    刻意保守、已知會擋到的:「發版到 npm」「發布新版本」這類同意詞後面直接接受詞的說法 → mention(hook 會出聲,
   //    請 user 直接說「發版」);流程設計本來就是請 user 說「發版」兩個字(AGENTS.md 1.5),真句表與 N1 回覆「可以改，發版」都在句尾。
-  //    `scripts/test-release-consent.mjs` 5h 兩面鎖住,並在記憶體裡拿掉兩份清單證明這幾格量得到。
+  //    `scripts/tests/test-release-consent.mjs` 5h 兩面鎖住,並在記憶體裡拿掉兩份清單證明這幾格量得到。
   //    句尾也收收尾的引號 / 括號(」』”"’'）)]】〕〉》)、刪節號(…⋯)、emoji,以及只在訊息最後的冒號(RC-LANG-FP 規格核對必修 2):
   //    hook 對 mention 印「直接說「發版」即可」,user 照著連引號打出 「發版」 若仍判 mention,就永遠落不了地(繞圈);
   //    「發版🙏」「可以改，發版🙏」「（發版）」也是同一類。代價照實寫:轉述句「你說「發版」。」也判 consent
@@ -265,7 +265,7 @@ export function classifyConsentPrompt(text, policy = loadConsentPolicy()) {
   //    「發版 謝謝你們之前的幫忙,但先不要」—— 照原文比對,判定與沒有詞表時相同(mention);同意詞後面先接受詞(「發版到 npm 謝謝」)也是 mention。
   //    刻意保守的邊界:「發版 謝謝。另外那個也看一下」這種禮貌詞後面另起一句的也照原文判 mention(hook 會出聲)。
   //    沒有禮貌詞、標點直接接字的(「發版，但先不要」= consent)是 RC-LANG-FP 既有的標點邊界,這次不動。
-  //    否定 / 條件 / 問句在前面幾步就判定,不受詞表影響。`scripts/test-release-consent.mjs` 5i 兩面鎖住:逐條拿掉詞證明量得到,
+  //    否定 / 條件 / 問句在前面幾步就判定,不受詞表影響。`scripts/tests/test-release-consent.mjs` 5i 兩面鎖住:逐條拿掉詞證明量得到,
   //    並把每一句只接禮貌詞的同意句後面接上「，但先不要」這類尾巴,逐句核對判定與沒有詞表時相同。
   if (!consentPhraseUses(value, policy).directive) {
     return { verdict: 'mention', reason: '講的是別次或已發生的事,或把發版當名詞 / 修飾語用;沒有一處是在指示現在發版' }
@@ -283,7 +283,7 @@ export function classifyConsentPrompt(text, policy = loadConsentPolicy()) {
  *   mention 且每一處都緊接 上次 / 已 / 沒 …(「還原已發布的 Button tertiary xs」)→ 不算:講的是別次或已發生的發版。
  *     base 判 consent、算在要,是誤判(user 2026-10-27 回覆裡引的選項文字就是這句)。
  *   question / deferred / withdraw / none → 不算。「先不發版」這類 RC-LANG-FP 新判 withdraw 的,base 判 consent、算在要,現在不算。
- * 兩面在 scripts/test-release-self-audit.mjs「AI 端:同意詞後面還接著字」那一段鎖住(RC-LANG-FP 規格核對必修 1)。
+ * 兩面在 scripts/tests/tools/test-release-self-audit.mjs「AI 端:同意詞後面還接著字」那一段鎖住(RC-LANG-FP 規格核對必修 1)。
  */
 export function isReleaseRequestPhrase(text, policy = loadConsentPolicy()) {
   const { verdict } = classifyConsentPrompt(text, policy)

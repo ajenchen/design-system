@@ -1,5 +1,5 @@
 // 已安裝的 @qijenchen/design-system 套件裡,治理 hook 會讀的發布檔(路徑相對於套件根目錄)。
-// 假 fork(scripts/test-fork-governance.mjs)與 consumer clean-room(scripts/test-consumer-governance.mjs)兩種夾具,
+// 假 fork(scripts/tests/test-fork-governance.mjs)與 consumer clean-room(scripts/tests/test-consumer-governance.mjs)兩種夾具,
 // 都要把這些檔放在跟 npm 包一樣的相對路徑(package.json files 含 src/**/*.{tsx,ts,css} 與 src/**/*.json;
 // `npm pack --dry-run` 列得到 src/tokens/layoutSpace/layoutSpace.css)。少放一份 = 夾具比真的 consumer 弱:
 // 2026-11-09 packaging canary 就是 fork 夾具沒放 layoutSpace.css,check_layout_space_magic_numbers.sh 讀幻覺 token 白名單時

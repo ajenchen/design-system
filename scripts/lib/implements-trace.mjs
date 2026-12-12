@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * 規則出處(`@implements`)—— 判定的唯一實作(純函式 + 讀檔;呼叫端 = scripts/gate-reachability-invariant.mjs,PR CI 必過)。
+ * 規則出處(`@implements`)—— 判定的唯一實作(純函式 + 讀檔;呼叫端 = scripts/gates/static/gate-reachability-invariant.mjs,PR CI 必過)。
  *
  * 規則住 packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md「觸發層級」落地「規則出處」
  * (user 原話逐字在 governance/backlog/items.json BL-311 的 source);本檔只把它翻成機器判得出的幾條,不重寫規則。
- * 錨例 BL-310:scripts/apply-approved-baselines.mjs 引 AGENTS.md「Visual baseline」時漏了「／UI／UX 語意」,實作比規範窄,沒有任何機器抓到。
+ * 錨例 BL-310:scripts/tools/apply-approved-baselines.mjs 引 AGENTS.md「Visual baseline」時漏了「／UI／UX 語意」,實作比規範窄,沒有任何機器抓到。
  *
  * 宣告格式(唯一一種;寫在程式的註解行,.md 寫在 HTML 註解,清單列寫在 `implements` 字串陣列;引號一律用「」):
  *   @implements <canonical 檔>#<段落定位> 「<逐字引文>」 [value:<常數名>] sha:<段落雜湊 12 碼>
@@ -593,13 +593,13 @@ if (isDirectRun(import.meta.url)) {
   }
   // --due:兩份規則出處欠債名單的到期日,真實時鐘(排程 packaging-canary.yml 跑;只用 node 內建,不需 npm ci)。--now=YYYY-MM-DD 釘住今天
   if (process.argv.includes('--due')) {
-    const base = JSON.parse(readFileSync(join(ROOT, 'scripts', 'gate-reachability-baseline.json'), 'utf8'))
+    const base = JSON.parse(readFileSync(join(ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8'))
     const today = arg('now') ?? new Date().toISOString().slice(0, 10)
     const ids = debtIdsOf(base)
     const { missing, expired } = judgeDue({ ids, due: base.implementsDue, today })
     console.log(`規則出處欠債到期(${today}):名單 ${ids.length} 筆;過期 ${expired.length} 筆;沒寫到期日 ${missing.length} 筆`)
     for (const { id, expires } of expired) console.log(`  ✗ ${id}:到期日 ${expires} 已過 —— 補 @implements 宣告,或照 rule-placement.md「觸發層級」T6 退場 / 併入既有一列`)
-    for (const id of missing) console.log(`  ✗ ${id}:沒有到期日與清不掉的理由(scripts/gate-reachability-baseline.json implementsDue)`)
+    for (const id of missing) console.log(`  ✗ ${id}:沒有到期日與清不掉的理由(scripts/data/gate-reachability-baseline.json implementsDue)`)
     process.exit(expired.length + missing.length ? 1 : 0)
   }
   const who = arg('who')

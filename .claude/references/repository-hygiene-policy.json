@@ -28,7 +28,7 @@
   "profiles": {
     "authority": {
       "developerHomePaths": {
-        "reason": "BL-412:公開 repo 的追蹤檔不准寫本機家目錄絕對路徑(路徑裡有帳號名與雲端硬碟資料夾名 / 信箱);換成 repo 相對路徑或 <佔位>。R10,scripts/repository-hygiene-invariant.mjs developerHomePathViolations",
+        "reason": "BL-412:公開 repo 的追蹤檔不准寫本機家目錄絕對路徑(路徑裡有帳號名與雲端硬碟資料夾名 / 信箱);換成 repo 相對路徑或 <佔位>。R10,scripts/gates/static/repository-hygiene-invariant.mjs developerHomePathViolations",
         "placeholderUsers": ["alice", "example", "linuxbrew", "reviewer", "runner", "test", "x"],
         "pendingRemovals": []
       },
@@ -73,7 +73,7 @@
             ".devcontainer/devcontainer-lock.json",
             "template/ds-product-template/.devcontainer/devcontainer-lock.json"
           ],
-          "reason": "the product template ships the same dev container lock (scripts/build-fork-governance.mjs maps it; scripts/test-setup-governance.mjs reads both copies)",
+          "reason": "the product template ships the same dev container lock (scripts/generators/build-fork-governance.mjs maps it; scripts/tests/test-setup-governance.mjs reads both copies)",
           "reviewBy": "2027-06-05"
         },
         {
@@ -81,7 +81,7 @@
             ".devcontainer/post-create.mjs",
             "template/ds-product-template/.devcontainer/post-create.mjs"
           ],
-          "reason": "the product template ships the same dev container post-create script (copied by scripts/build-published-template-mirror.mjs and scripts/build-fork-governance.mjs)",
+          "reason": "the product template ships the same dev container post-create script (copied by scripts/tools/build-published-template-mirror.mjs and scripts/generators/build-fork-governance.mjs)",
           "reviewBy": "2027-06-05"
         },
         {
@@ -93,7 +93,7 @@
             "packages/storybook-config/LICENSE",
             "template/ds-product-template/LICENSE"
           ],
-          "reason": "one MIT license text per distribution unit (BL-406): npm packs only files inside each package folder, so every publishable package carries its own LICENSE, and the template folder's copy becomes the published template repo's root LICENSE (scripts/build-published-template-mirror.mjs ALLOWLIST)",
+          "reason": "one MIT license text per distribution unit (BL-406): npm packs only files inside each package folder, so every publishable package carries its own LICENSE, and the template folder's copy becomes the published template repo's root LICENSE (scripts/tools/build-published-template-mirror.mjs ALLOWLIST)",
           "reviewBy": "2027-06-05"
         },
         {

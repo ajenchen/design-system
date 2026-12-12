@@ -34,7 +34,7 @@ type Layout = 'column' | 'wrap'
  *   跟主規則打架 —— 拿掉,行高 13(ssot「只知會」④:story 說明 10px 字的行高 15 → 13);
  * - 字色 `text-fg-muted`:color.spec.md「文字 / Icon 層級」caption 列;
  * - `warn` = 反例的說明(`text-error font-medium`,沿用 44 份原本的寫法)。
- * 各頁不再自定說明元件(閘:scripts/tutorial-page-invariant.mjs)。
+ * 各頁不再自定說明元件(閘:scripts/gates/static/tutorial-page-invariant.mjs)。
  */
 export function ExampleCaption({ children, warn }: { children: React.ReactNode; warn?: boolean }) {
   return <p className={cn('text-footnote', warn ? 'text-error font-medium' : 'text-fg-muted')}>{children}</p>

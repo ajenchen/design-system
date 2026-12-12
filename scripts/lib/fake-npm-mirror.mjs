@@ -77,7 +77,7 @@ export async function startFakeNpmMirror({
   upstreamVersions = false,
   onRequest = null,
   // 伺服器關閉閒置 keep-alive 連線的毫秒數(Node 預設 5000)。測試把它調短,用來重現「事件迴圈被 spawnSync 卡住時,
-  // 用戶端拿到池裡已被伺服器關掉的連線」(scripts/test-verified-exact-npm-runtime.mjs)。
+  // 用戶端拿到池裡已被伺服器關掉的連線」(scripts/tests/lib/test-verified-exact-npm-runtime.mjs)。
   keepAliveTimeoutMs = null,
 } = {}) {
   if (!pathPrefix.startsWith('/') || !pathPrefix.endsWith('/')) throw new Error('fake npm mirror: pathPrefix must start and end with /')

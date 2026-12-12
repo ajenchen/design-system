@@ -34,7 +34,7 @@ export type CoexistenceTargets = () => Element[]
 /**
  * 「保留這些節點、其餘全部 inert」的唯一實作,**自己記帳**,不借 `aria-hidden` 套件的 `suppressOthers` / `inertOthers`。
  *
- * ── 為什麼不能借(2026-10-07 根因;閘 scripts/agent-url-registry-demo-invariant.mjs S5 / S7 殘留抑制兩列)──
+ * ── 為什麼不能借(2026-10-07 根因;閘 scripts/gates/browser/agent-url-registry-demo-invariant.mjs S5 / S7 殘留抑制兩列)──
  * `aria-hidden`(1.2.6,`node_modules/aria-hidden/dist/es2015/index.js`)整個模組只有**一份**「這個節點被幾個鎖蓋著」的計數
  * (模組層的 `counterMap`),不分控制屬性:Radix 的 modal Dialog / Popover / Menu 呼叫 `hideOthers`(控制 `aria-hidden`),
  * 這裡原本呼叫 `suppressOthers`(控制 `inert`),兩者記在同一格。解鎖時誰把那一格減到 0,就只拿掉**它自己**的屬性 ——
@@ -55,7 +55,7 @@ export type CoexistenceTargets = () => Element[]
  * (inert = 從無障礙樹拿掉)。這裡保留播報區連同它到 body 的祖先鏈(鏈上其他兄弟照樣 inert)。
  * **但只保留不在任何控件裡的播報區**:`aria-hidden` 只影響讀屏,`inert` 還會擋鍵盤與指標 —— 保留一條祖先鏈就等於把鏈上每個節點
  * 都放出來,鏈上若有可操作的控件(例:可搜尋 Select 的欄位外框,裡面常駐「已移除『X』」播報區),那個被蓋住的控件就變回可聚焦,
- * 違反「被蓋住的宿主不得留下可聚焦控件」(scripts/agent-panel-invariants.mjs B;scripts/agent-url-registry-demo-invariant.mjs S9,2026-10-07 實測抓到)。
+ * 違反「被蓋住的宿主不得留下可聚焦控件」(scripts/agent-panel-invariants.mjs B;scripts/gates/browser/agent-url-registry-demo-invariant.mjs S9,2026-10-07 實測抓到)。
  * 控件自己的播報區跟著控件一起被擋是對的:那個控件此刻不能操作,它的播報也沒有對象。
  * 播報區**自己裡面**的互動元素(例:Toast 的「復原」)保持可用,與一般 modal 下 Toast 仍可點的行為相同。
  *
@@ -126,7 +126,7 @@ function inertOutside(targets: Element[]): () => void {
  *   - 抑制(`useOverlayCoexistence`)讀保留集合時經過這裡:誰保留舞台那段,就連宿主那段一起保留(不被設成 inert)。
  *   - 框外判定(`createPersistentGuard`)用「邏輯上的傳遞路徑」(`logicalPath`):路徑經過宿主那段時,接上舞台那段的祖先鏈 ——
  *     同 React 事件穿過 portal 照元件樹冒泡。要在**按下當時**接:觸控時框外判定延到 click,那時代理遮罩(兩段)已經卸載、對應表已清掉。
- * 對應表由宿主那段登記(`CoexistenceMaskHostSegment`)。閘:scripts/dialog-coexistence-invariant.mjs AS9(滑鼠與觸控)。
+ * 對應表由宿主那段登記(`CoexistenceMaskHostSegment`)。閘:scripts/gates/browser/dialog-coexistence-invariant.mjs AS9(滑鼠與觸控)。
  */
 const maskHostSegments = new WeakMap<Element, Element>()
 const maskStageOf = new WeakMap<Element, Element>()
@@ -288,7 +288,7 @@ function CoexistenceMaskHostSegment({ keep, stageRef, className, attrs }: {
 
 /**
  * 一段遮罩照 `maskShape` 的結果畫:有洞 = `mask-*` 挖洞、本身不接指標(命中交給 `maskHitLayer`);整塊被蓋住 = 不畫也不接指標;沒有洞 = 不改。
- * 不用 clip-path(檔頭 `CoexistenceMask` 說明;閘 `scripts/dialog-coexistence-invariant.mjs` AS8)。
+ * 不用 clip-path(檔頭 `CoexistenceMask` 說明;閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS8)。
  */
 function maskStyle(shape: MaskShape): React.CSSProperties {
   if (shape.kind === 'covered') return { visibility: 'hidden' }
@@ -456,7 +456,7 @@ function recordPressPaths() {
  *       關閉中仍在)→ 認過一次的浮層 id 記憶(其他浮層的關閉階段)。屬性還在時以屬性為準(觸發器已不在保留區 → 不算)。
  *   (3) 目標在疊在上面的另一個 dialog 裡(沒有 URL 的確認框;v14 第 9 題「取消後兩邊恢復」)—— 裝著本浮層的外層 dialog 不算(它是宿主)。
  *
- * ── 三條都以「按下當時」的目標判斷(2026-11-28 下游回報;閘 scripts/agent-url-registry-demo-invariant.mjs S16)──
+ * ── 三條都以「按下當時」的目標判斷(2026-11-28 下游回報;閘 scripts/gates/browser/agent-url-registry-demo-invariant.mjs S16)──
  * 不變式:**按下當時在保留區裡的目標不算框外**。Radix 對觸控(`pointerType === 'touch'`)把框外判定延到 click 才發
  * (`@radix-ui/react-dismissable-layer` `usePointerDownOutside`:touch 分支把 handleAndDispatchPointerDownOutsideEvent 掛到 document 的 click),
  * 而 click 的 React handler 先跑(入口鈕 → 面板開、代理遮罩 → 面板收),React 在根節點 listener 之後的 microtask 提交、document listener 之前
@@ -505,7 +505,7 @@ export function createPersistentGuard(keep: CoexistenceTargets, getSelf: () => E
     }
     // (3)「疊在上面的」另一個 dialog —— 裝著本浮層的外層 dialog 不算(2026-11-03):`portalContainer` 指到另一個 dialog 裡面的容器時,
     // 外層 dialog 是本浮層的宿主,不是疊在上面的確認框;修前「自己以外的任何一個 dialog」連宿主也算,點宿主空白不關(與 SelectMenu
-    // 「任何一個 popper 殼」同一個形狀;閘 scripts/overlay-nested-dismiss-invariant.mjs C 列)
+    // 「任何一個 popper 殼」同一個形狀;閘 scripts/gates/browser/overlay-nested-dismiss-invariant.mjs C 列)
     // 「最近的 dialog 祖先」從同一條祖先鏈找(= closest,但按下時已卸載的目標用按下當時的鏈)
     const other = chain.find((el) => el.getAttribute('role') === 'dialog')
     const self = getSelf()

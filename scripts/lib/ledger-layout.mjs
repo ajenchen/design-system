@@ -2,14 +2,14 @@
 //
 // 讀法住 packages/design-system/tools/changes/ledger.mjs(隨 npm 出貨);寫回只在 DS 作者端,所以住這裡。
 // 排版:最上層($comment、releases)照原樣;每一節展開,節裡每一段一行一條(條目是單行 JSON.stringify),空段寫 []。
-// 只重排「最後一節」(下一版):已發布的節逐位元不改(內容由 scripts/public-surface-invariant.mjs 對上一個發布 tag 驗),
+// 只重排「最後一節」(下一版):已發布的節逐位元不改(內容由 scripts/gates/static/public-surface-invariant.mjs 對上一個發布 tag 驗),
 // 而且它們的舊排版不一定是這一套(例:0.1.0-beta.156 的 "changes": [ 換行 ])。
 //
 // 為什麼要一支共用的(2026-12-08,b162 合回點):協調者手動修帳本時用 JSON.stringify(…, null, 2) 整份重寫,
-// 一條一行的排版被展開成約 12k 行的 diff;合回工具(scripts/merge-point.mjs)與人工修補都改呼叫這裡:
+// 一條一行的排版被展開成約 12k 行的 diff;合回工具(scripts/gates/static/merge-point.mjs)與人工修補都改呼叫這裡:
 //   - 程式改帳本:writeLedgerRelease(repoRoot, version, section)
-//   - 手動改壞排版之後:node scripts/merge-point.mjs --format-ledger(前面各節取回 HEAD 的原文,只重排最後一節)
-// 排版有沒有照這一套:lastReleaseLayoutProblems(由 scripts/public-surface-invariant.mjs 在 CI 驗)。
+//   - 手動改壞排版之後:node scripts/gates/static/merge-point.mjs --format-ledger(前面各節取回 HEAD 的原文,只重排最後一節)
+// 排版有沒有照這一套:lastReleaseLayoutProblems(由 scripts/gates/static/public-surface-invariant.mjs 在 CI 驗)。
 // 本檔只用 node 內建模組。
 
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -79,7 +79,7 @@ export function lastReleaseLayoutProblems(text) {
   const at = lastBlockStart(text, version)
   const want = `\n${renderReleaseBlock(version, doc.releases[version])}${TAIL}`
   if (at < 0 || text.slice(at) !== want) {
-    return [`${LEDGER_PATH} releases["${version}"] 的排版不是共用寫回函式的輸出(每段一行一條)—— 別用 JSON.stringify 整份重寫;改完跑 node scripts/merge-point.mjs --format-ledger 重排(scripts/lib/ledger-layout.mjs)`]
+    return [`${LEDGER_PATH} releases["${version}"] 的排版不是共用寫回函式的輸出(每段一行一條)—— 別用 JSON.stringify 整份重寫;改完跑 node scripts/gates/static/merge-point.mjs --format-ledger 重排(scripts/lib/ledger-layout.mjs)`]
   }
   return []
 }

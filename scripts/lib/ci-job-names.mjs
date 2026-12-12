@@ -1,7 +1,7 @@
 /**
  * CI job 名字常數(BL-340,2026-12-09):ci.yml 的 ci-scope / fan-in / 全套 job 名與「可略過 job 的 if」逐字。
  * 獨立成葉節點(不 import 任何東西、載入時不讀檔):release-orchestrator 經 lib/ci-full-suite.mjs 用到它,
- * 原本住在 scripts/ci-steps-for-changes.mjs,那支載入時就讀 package.json → 發版自我稽核的假專案沒有 package.json,
+ * 原本住在 scripts/gates/static/ci-steps-for-changes.mjs,那支載入時就讀 package.json → 發版自我稽核的假專案沒有 package.json,
  * 整組 rsa 測試 rc=1(98223118 hooks-linux 紅)。ci-steps-for-changes.mjs 照舊 re-export,既有 import 不動。
  */
 export const SCOPE_JOB = 'ci-scope'

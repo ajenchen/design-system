@@ -453,7 +453,7 @@ function RenameMemberForm({ member, onSave }: { member: TeamMember; onSave: (lab
 
 /** 狀態行為:兩棵真的會動的樹 —— 選取 / 展開各自獨立;列上的「重新命名」打開改名對話框、「刪除」真的把那一列拿掉
  *  (稽核 L097:名稱用真實檔名、說明放 Desc、動作要有反應;2026-10-27 前兩顆都是空的 onClick)。
- *  「工程團隊樹」的結構與按鈕名稱是 scripts/tree-view-keyboard-route-invariant.mjs 實按量的對象(Engineering ▸ Frontend ▸ Alice / Bob,
+ *  「工程團隊樹」的結構與按鈕名稱是 scripts/gates/browser/tree-view-keyboard-route-invariant.mjs 實按量的對象(Engineering ▸ Frontend ▸ Alice / Bob,
  *  每列「重新命名」「刪除」;列上打字跳位 b / a / f / e),不改。 */
 function StateBehaviorDemo() {
   const [selected, setSelected] = React.useState<Set<string>>(new Set(['resume']))

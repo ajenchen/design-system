@@ -118,7 +118,7 @@ classify shadow "$(grep -nE '\bshadow-(2xs|xs|sm|md|lg|xl|2xl|inner)\b' "$FILE_P
 # ── Check 4: 原料色名當 Tailwind utility(silent fail)─────────────────────
 # 原料 token 只在 :root 宣告,沒經 semantic.css 的 @theme inline 橋接 → bg-neutral-3 編譯後不生成任何規則。
 # 歷史 bug:2026-04-22 FileItem compact static bg 用 `bg-neutral-3` 完全沒底色。
-# 色相 ⊇ tokens/color/primitives.css 的色相(scripts/token-allowlist-invariant.mjs 逐色相驗;2026-11-15 補 amber / lime / magenta / turquoise)
+# 色相 ⊇ tokens/color/primitives.css 的色相(scripts/gates/static/token-allowlist-invariant.mjs 逐色相驗;2026-11-15 補 amber / lime / magenta / turquoise)
 PRIMITIVE_PATTERN='\b(bg|text|border|ring|fill|stroke|shadow|outline|decoration|divide|placeholder|caret|accent)-(neutral|blue|red|green|yellow|orange|purple|pink|cyan|teal|indigo|violet|deep-orange|amber|lime|magenta|turquoise)-[0-9]+\b'
 classify primitive "$(grep -nE "$PRIMITIVE_PATTERN" "$FILE_PATH" 2>/dev/null)" "$REGISTRY_OK" \
   '原料色名當 Tailwind utility(silent fail)' \

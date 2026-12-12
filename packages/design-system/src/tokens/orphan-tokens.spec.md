@@ -2,7 +2,7 @@
 spec: orphan-tokens
 scope: token 保留 / 退場分類 SSOT(retire vs structural-keep;2026-11-15 收編原 ds-canonical/references/structural-token-retention.md)
 audit_dim: design-system-audit Dim 48
-script: scripts/audit-orphan-tokens.mjs
+script: scripts/gates/static/audit-orphan-tokens.mjs
 benchmark:
   - Material Design Tokens M3 — 完整 1-10 色階保留 https://m3.material.io/styles/color/the-color-system/key-colors-tones
   - Atlassian Design Tokens — palette tier 結構性保留 https://atlassian.design/foundations/color-new
@@ -14,7 +14,7 @@ benchmark:
 
 > **Foundational context**(2026-05-21 codify:user 要求把該退役的是否真的該退役、還是應該結構性保留全盤確認一次、做到好,之後不要再拿同一題回來問,尤其是 Palette tier —— 轉述;那段對話紀錄已不存在、登記簿查無原話):**永久解決**「audit 每次抓 X 個 orphan tokens」噪音。本 spec 明文哪些 token 結構性保留 + 自動 audit script 識別,user 不需重複確認同一題。
 
-> **保留 / 退場分類只住這裡**(2026-11-15 收編):原 `packages/design-system/ds-canonical/references/structural-token-retention.md` 的 6 類併入本檔,那份檔只剩一行指標。給機器讀的只有分類表 `token-registry.json` 兩處 —— `retention`(每一類的鍵與按名字歸類的規則)與各列的 `retain`(單顆名字屬哪一類,例:`--brand`);本檔寫每一類的理由,不再寫識別規則(規則只住分類表,兩份必然漂移)。本檔每類標題裡的反引號字 = 分類表 `retention` 的鍵,兩邊由閘 `scripts/token-creation-invariant.mjs` C1 比對;`audit-orphan-tokens.mjs` 直接讀分類表,不內建第二份。
+> **保留 / 退場分類只住這裡**(2026-11-15 收編):原 `packages/design-system/ds-canonical/references/structural-token-retention.md` 的 6 類併入本檔,那份檔只剩一行指標。給機器讀的只有分類表 `token-registry.json` 兩處 —— `retention`(每一類的鍵與按名字歸類的規則)與各列的 `retain`(單顆名字屬哪一類,例:`--brand`);本檔寫每一類的理由,不再寫識別規則(規則只住分類表,兩份必然漂移)。本檔每類標題裡的反引號字 = 分類表 `retention` 的鍵,兩邊由閘 `scripts/gates/static/token-creation-invariant.mjs` C1 比對;`audit-orphan-tokens.mjs` 直接讀分類表,不內建第二份。
 > **為什麼收編【AI 推導 2026-11-15】**:2026-11-15 `--brand` 被誤刪,其中一環就是保留規則住兩處 —— 本檔沒列 `--brand`,只有那份參考檔第 2 類寫「預留給 consumer-layer(`src/app` / product UI)消費的品牌色 token」;稽核只對本檔,於是把它當成沒人保護的孤兒(經過見下方 §9)。
 
 ## Scope(何時用 / 何時不用)
@@ -35,7 +35,7 @@ benchmark:
 | **產品端讀取** | 產品 repo 的 `bg-brand`、`var(--radius-sm)` | 設計系統 repo 裡根本看不到;WM 也只是其中一個產品 |
 | **token 檔裡一般 CSS 屬性讀 `var()`**(2026-11-20 補,偵測器 2.1b) | `layoutSpace.css` 的 `[data-layout-body] { padding-top: var(--layout-body-start) }`(容器自己算底距,值只在這條規則裡被讀) | 不是 grep 漏抓,是偵測器自己的略過規則太寬:token 檔裡 `--a: var(--b)` 只是把名字接到另一個名字,不算有人用 `--b`,所以 `var()` 掃描整個略過 token 檔 —— 連同一個檔裡真的拿來畫東西的一般屬性也一起略過,`--layout-body-start` / `-end` 因此被判成孤兒(夜間 orphan-tokens 紅) |
 
-**修法**:`scripts/audit-orphan-tokens.mjs` 用 comprehensive consumer detection 涵蓋 5 條消費路徑,真實 orphan count drops from 175 → 0(2026-05-21 baseline)。5 條 = `var()` 直接讀、`@theme inline`、`@utility`、class-name、JS literal;其中 `var()` 直接讀分兩半:token 檔以外的 `.tsx` / `.ts` / `.css` 全收,token 檔裡只收一般 CSS 屬性(屬性名不是 `--` 開頭)值裡的 `var()`,自訂屬性宣告 `--a: var(--b)` 不算(上表最後一列;偵測器 2.1 / 2.1b,meta-test `scripts/test-audit-orphan-tokens.mjs` 2a 兩面都驗)。表裡的「產品端」掃不到,所以產品可讀的名字另有退場規則(下方「退場流程」)。
+**修法**:`scripts/gates/static/audit-orphan-tokens.mjs` 用 comprehensive consumer detection 涵蓋 5 條消費路徑,真實 orphan count drops from 175 → 0(2026-05-21 baseline)。5 條 = `var()` 直接讀、`@theme inline`、`@utility`、class-name、JS literal;其中 `var()` 直接讀分兩半:token 檔以外的 `.tsx` / `.ts` / `.css` 全收,token 檔裡只收一般 CSS 屬性(屬性名不是 `--` 開頭)值裡的 `var()`,自訂屬性宣告 `--a: var(--b)` 不算(上表最後一列;偵測器 2.1 / 2.1b,meta-test `scripts/tests/gates/static/test-audit-orphan-tokens.mjs` 2a 兩面都驗)。表裡的「產品端」掃不到,所以產品可讀的名字另有退場規則(下方「退場流程」)。
 
 ---
 
@@ -43,7 +43,7 @@ benchmark:
 
 每類標題裡的反引號字是分類表 `retention` 的鍵。有歸類規則的,腳本按名字歸類;沒有的(目前只有 `reservation`),由分類表那一列的 `retain` 指名。分類依據是 token 的用途與對外合約,不是「目前設計系統裡有沒有人用」。
 
-每類目前有幾個沒人讀,以 `node scripts/audit-orphan-tokens.mjs` 印的「Structural-keep classification」為準(腳本只印每類沒人讀的數與全部宣告的總數 Declared,不印每類宣告了幾個),標題不寫數字(2026-12-11 前標題寫的 77 / 14 / 17 … 早已過期,BL-380 L-25)。
+每類目前有幾個沒人讀,以 `node scripts/gates/static/audit-orphan-tokens.mjs` 印的「Structural-keep classification」為準(腳本只印每類沒人讀的數與全部宣告的總數 Declared,不印每類宣告了幾個),標題不寫數字(2026-12-11 前標題寫的 77 / 14 / 17 … 早已過期,BL-380 L-25)。
 
 ### 1. `palette` — Palette tier 完整 1-10 色階(structural)
 
@@ -118,7 +118,7 @@ benchmark:
 **(一)產品可讀(`product` 是 `read`)的名字,與它的 Tailwind 轉接名**:
 1. **要不要退場由 user 決定**(改的是對外的 token 組,屬產品 / UI SSOT)。「設計系統與已知產品(本 repo `apps/`、WM)都沒有讀者」可以列為提案理由之一,但 AI 不得只憑它自己刪 —— 還要說得出這個名字為什麼沒有意義(用途寫不出、與別的名字同值重複……)。
 2. 分類表 `retired` 登記一筆:`name`、`quote`(user 原話,逐字)、`quoteDate`;改名另寫 `renamedTo`(新名字)。這是**授權紀錄**,不是相容:**0.x / 預發布版同一版直接刪**,不留舊名、不標 deprecated(相容政策 `../../ds-canonical/references/props-naming.md`「相容政策」,版本判斷 `scripts/lib/compat-policy.mjs`);1.0 以後的正式版才多寫 `deprecatedIn`(標 deprecated、名字仍在的那一版)與 `removedIn`(真正刪掉的那一版,不得等於 `deprecatedIn`),先保留一版。刪掉的名字(與它的 Tailwind 轉接名、改名的新名字)同一版寫進變更帳本(`../../ds-changes.json`,surface `token`;GitHub Release「破壞性變更」由它產生)。
-3. 閘 `scripts/token-creation-invariant.mjs` C10:對照基準(與 main 的分岔點、HEAD),產品可讀的名字在工作樹不再宣告、又不在 `retired` → 紅;`retired` 缺 user 原話 / 日期 → 紅;1.0 以後的正式版缺兩個版本或兩版相同 → 紅。
+3. 閘 `scripts/gates/static/token-creation-invariant.mjs` C10:對照基準(與 main 的分岔點、HEAD),產品可讀的名字在工作樹不再宣告、又不在 `retired` → 紅;`retired` 缺 user 原話 / 日期 → 紅;1.0 以後的正式版缺兩個版本或兩版相同 → 紅。
 
 **(二)產品不讀(`product: no`)的名字**:`audit-orphan-tokens.mjs` 跑完跨 5 消費機制 verify 仍 0 consumer + 不落任何保留類別 → 才算真 retire 候選。走 retire flow:
 1. **Grep DS-wide** `*.spec.md` 看是否文件 cite 該 token 名(可能是「設計師未來會用」承諾)
@@ -130,14 +130,14 @@ benchmark:
 ## 邊界案例
 
 - **Audit 間 token 重獲消費者(0 → N)**:audit 為每次執行的即時 snapshot(無跨次狀態),token 重獲消費後自動退出 retire 候選;0.x 沒有 deprecation period(相容政策);1.0 以後產品可讀的名字先保留一版(見「退場流程」(一))
-- **新 structural-keep token**:不在 baseline → `--check` fail,需 `--update` 顯式 justify(防 regex 過寬 silent absorb;baseline 縮減不 fail)— baseline SSOT `scripts/audit-orphan-tokens.baseline.json`
+- **新 structural-keep token**:不在 baseline → `--check` fail,需 `--update` 顯式 justify(防 regex 過寬 silent absorb;baseline 縮減不 fail)— baseline SSOT `scripts/data/audit-orphan-tokens.baseline.json`
 - **Dark-mode token mirror 驗證**:非本 audit scope — script 只驗「消費存在性」,不驗 light / dark 配對完整性
 
 ## Audit chain
 
 - **Dim 48**(= `design-system-audit/SKILL.md` 的「Unused / orphan token detector」audit 維度)— chain 本 spec + `audit-orphan-tokens.mjs --check`(not raw `grep var()`);保留分類由腳本讀分類表 `retention` 與各列 `retain`
-- **三方一致**:本檔每類標題的鍵 ↔ 分類表 `retention` ↔ 各列 `retain` 指到的鍵,由 `scripts/token-creation-invariant.mjs` C1 比對(PR CI 必跑)
-- **CI**:required CI —— `ci.yml` governance-control-plane job 的「Slow static gates that used to run only nightly」直呼 `node scripts/audit-orphan-tokens.mjs --check`(fail = real orphan 出現,或新名字落進保留類別卻不在 baseline),接著跑配對測試 `scripts/test-audit-orphan-tokens.mjs`:注入一顆假 orphan、注入只被自訂屬性讀的名字、拿掉分類表的一類,證明三種都會紅(2026-11-20 接上;接上之前的跑法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
+- **三方一致**:本檔每類標題的鍵 ↔ 分類表 `retention` ↔ 各列 `retain` 指到的鍵,由 `scripts/gates/static/token-creation-invariant.mjs` C1 比對(PR CI 必跑)
+- **CI**:required CI —— `ci.yml` governance-control-plane job 的「Slow static gates that used to run only nightly」直呼 `node scripts/gates/static/audit-orphan-tokens.mjs --check`(fail = real orphan 出現,或新名字落進保留類別卻不在 baseline),接著跑配對測試 `scripts/tests/gates/static/test-audit-orphan-tokens.mjs`:注入一顆假 orphan、注入只被自訂屬性讀的名字、拿掉分類表的一類,證明三種都會紅(2026-11-20 接上;接上之前的跑法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 - **Hook**:無 hook(本 audit run-time / monthly cadence,非 PreToolUse 攔截場景)
 
 ## Audit Dim 48 false-positive 經驗(2026-05-17,user 抓教訓;原 structural-token-retention.md)
@@ -154,7 +154,7 @@ narrow grep(只看 utility class hit)會漏掉 `var()` 直接讀、template lite
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `color.spec.md`
 - `motion.spec.md`

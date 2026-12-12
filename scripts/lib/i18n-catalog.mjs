@@ -3,8 +3,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // 兩支閘共用這一份讀法(只讀,不改任何檔):
-//   · scripts/i18n-label-catalog.mjs —— (a) 由 t() / resolveI18nLabels() 呼叫產生「全部可換的鍵」型別與 README 鍵清單,CI 比對;
-//   · scripts/i18n-hardcoded-cjk-invariant.mjs —— (b) 出貨原始碼裡畫面 / 讀屏看得到的中文,必須是某個鍵的 DS 預設(在 t() 第三個參數裡,
+//   · scripts/gates/static/i18n-label-catalog.mjs —— (a) 由 t() / resolveI18nLabels() 呼叫產生「全部可換的鍵」型別與 README 鍵清單,CI 比對;
+//   · scripts/gates/static/i18n-hardcoded-cjk-invariant.mjs —— (b) 出貨原始碼裡畫面 / 讀屏看得到的中文,必須是某個鍵的 DS 預設(在 t() 第三個參數裡,
 //     或在交給 resolveI18nLabels / useI18nLabels 的預設字物件裡)。
 //
 // 讀法 = TypeScript 型別檢查器(不是正規表示式):鍵與值的型別取自原始碼本身 —— 預設字是函式時,型別就是它的參數簽名;
@@ -465,14 +465,14 @@ export function scanHardcodedCjk(program, defaultRanges, { dsRoot = DS_ROOT, fil
 // ── 產出:型別檔與 README 鍵清單(同一份字表)──────────────────────────────────────
 export const CATALOG_TS_REL = 'src/lib/i18n/i18n-label-catalog.ts'
 export const README_REL = 'src/lib/i18n/README.md'
-export const README_START = '<!-- i18n-label-catalog:start(scripts/i18n-label-catalog.mjs --write 產生,不要手改)-->'
+export const README_START = '<!-- i18n-label-catalog:start(scripts/gates/static/i18n-label-catalog.mjs --write 產生,不要手改)-->'
 export const README_END = '<!-- i18n-label-catalog:end -->'
 
 const propKey = (k) => (/^[A-Za-z_$][\w$]*$/.test(k) ? k : `'${k}'`)
 
 export function renderCatalogTs(table) {
   const out = [
-    '// 自動產生 —— `node scripts/i18n-label-catalog.mjs --write`;不要手改(CI 跑 `--check` 比對原始碼)。',
+    '// 自動產生 —— `node scripts/gates/static/i18n-label-catalog.mjs --write`;不要手改(CI 跑 `--check` 比對原始碼)。',
     '// 鍵與型別由原始碼裡的 t() / resolveI18nLabels / useI18nLabels 呼叫機械讀出(scripts/lib/i18n-catalog.mjs;lib/i18n/README.md「全部可換的鍵」)。',
     '',
     '/**',

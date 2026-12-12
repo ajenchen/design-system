@@ -36,7 +36,7 @@
      --field-height-* 重算(2026-11-11 前只寫在 :root —— 整頁換密度成立,區塊換密度時卻沿用整頁的值:
      實測整頁 md、區塊 data-density="lg",單行高的多行盒(行高 21px、上下 1px 框)量到 32px,同區塊單行 Input 是 36px)。
      消費者:Textarea edit base + fieldViewGeometry 多行 view(兩者相等 = InlineEdit 多行零跳契約,
-     由 scripts/inline-edit-view-geometry-invariant.mjs 機械鎖)。
+     由 scripts/gates/static/inline-edit-view-geometry-invariant.mjs 機械鎖)。
      DataTable cell 不消費此 token,自有 --table-cell-py 公式——但 2026-09-04 起**兩式同型、都帶 -1px**:
      原註解寫「cell 的 padding 載體無邊框」所以不需要減,那是錯的(載體無邊框 ≠ 內容無邊框);
      cell 內的內容載體同樣是 view × naked,自帶 1px 透明上下框,自動行高下那 2px 會進總高。 */
@@ -49,7 +49,7 @@
      消費者:全域焦點框往外畫的間隙(styles/base.css `:focus-visible` outline-offset)、頭像堆疊挖空的縫與狀態圓點 /
      計數徽章的挖空縫(avatar.tsx)、上傳列進度條與焦點框之間的縫(file-item.tsx)、步驟條外圈與圓之間的縫(steps.tsx)。
      JS 雙生:tokens/uiSize/stack-gap.ts `STACK_GAP_PX`(遮罩幾何與 outline 內距要用數字算),由
-     scripts/token-twin-invariant.mjs 機械鎖住兩邊相等。設計理由住 avatar.spec.md「頭像堆疊(疊在一起時)」段。 */
+     scripts/tools/token-twin-invariant.mjs 機械鎖住兩邊相等。設計理由住 avatar.spec.md「頭像堆疊(疊在一起時)」段。 */
   --stack-gap: 2px;
   /* 頭像重疊量 --avatar-stack-overlap 2026-11-11 搬到 components/Avatar/avatar.css(主人 = Avatar;token「2甲」第三批) */
 
@@ -62,7 +62,7 @@
      fieldWrapperStyles、Textarea、InlineEdit 靜止外框),所以它是「框有多寬」的原因、不是旁邊另抄的一份數字;
      替框寬補位的算式也讀它(本檔 --field-control-py-* 與 --field-bleed、fieldTagInsetX / Y、fieldViewGeometry、
      DataTable --table-cell-py、Textarea 行數上限、InlineEdit 命中區、LinkInput 延伸區、併排欄位組的重疊)。
-     欄位家族的框不准寫裸 `border` 這類寫死寬度的樣式:閘 scripts/reading-context-invariant.mjs 靜態段。
+     欄位家族的框不准寫裸 `border` 這類寫死寬度的樣式:閘 scripts/gates/browser/reading-context-invariant.mjs 靜態段。
      值與理由住 uiSize.spec.md「Field 外框寬與框內字線」。 */
   --field-border-width: 1px;
 
@@ -150,7 +150,7 @@
    所以公式只寫這一份,宣告在 :root 與每個可能換密度的元素上,每一層都用自己的輸入重算。
    元件的值也照這個做法:側欄收合細列寬 --sidebar-width-icon 住 components/Sidebar/sidebar.css 的同名段(2026-11-11 搬走;
    它另一個輸入是側欄的 size,所以那一段還多在 SidebarProvider 外層重算一次)。
-   閘:scripts/test-density-subtree-token-parity.mjs(區塊裡每一顆 token = 整頁直接設成那個密度的值,瀏覽器實算)。 */
+   閘:scripts/tests/test-density-subtree-token-parity.mjs(區塊裡每一顆 token = 整頁直接設成那個密度的值,瀏覽器實算)。 */
 :root,
 [data-density],
 [data-ui-size],

@@ -3,7 +3,7 @@
  *
  * 規則住 button.spec.md「連結的三種樣子」的「擺錯位置時的開發提醒」;判斷式與字句住 ./link-placement.ts(純函式),本檔只量、只印。
  * 只在非正式建置跑(`process.env.NODE_ENV !== 'production'`,lib/dev-warnings.ts 檔頭):正式建置 `useLinkPlacementCheck` 是原樣交回 ref 的
- * 一行函式,量測、判斷式與字句整段連同 import 被打包器刪掉(兩面對照:scripts/button-variant-invariant.mjs R9)。
+ * 一行函式,量測、判斷式與字句整段連同 import 被打包器刪掉(兩面對照:scripts/gates/browser/button-variant-invariant.mjs R9)。
  * 只在瀏覽器端、掛載後量一次;只讀(getBoundingClientRect、Range、getComputedStyle),不寫任何樣式,量的結果不拿來改排版
  *(量只為提醒 —— 垂直置中原則同一句話)。量不到(沒畫出來、沒有字)= 不報。
  *

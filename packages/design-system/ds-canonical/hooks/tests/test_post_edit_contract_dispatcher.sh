@@ -230,7 +230,7 @@ reset_stubs
 run_stub '{'; expect_integrity "D-18. 壞 JSON → 70" "不是有效的 PostToolUse"
 run_stub "$(jq -nc '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:"a.tsx",new_string:"x"}}')"
 expect_integrity "D-19. PreToolUse 事件(原 field_controls 格 1)→ 70(只註冊在 PostToolUse)" "不是有效的 PostToolUse"
-run_stub "$(jq -nc '{hook_event_name:"PostToolUse",tool_name:"Read",tool_input:{file_path:"scripts/visual-audit.mjs"}}')"
+run_stub "$(jq -nc '{hook_event_name:"PostToolUse",tool_name:"Read",tool_input:{file_path:"scripts/gates/browser/visual-audit.mjs"}}')"
 expect_integrity "D-20. 非寫入工具(原 pixel 格 5)→ 70(matcher 只有 Write|Edit|MultiEdit)" "不是有效的 PostToolUse"
 run_stub "$(jq -nc '{hook_event_name:"PostToolUse",tool_name:"Edit",tool_input:{file_path:"",new_string:"x"}}')"
 expect_integrity "D-21. file_path 空字串 → 70" "不是有效的 PostToolUse"

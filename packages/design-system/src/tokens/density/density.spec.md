@@ -40,7 +40,7 @@ Density 由**兩個獨立維度**構成,並配合一個 convenience attribute �
 - **為什麼**:`data-density` 是兩軸的便捷開關(本節開頭);單軸屬性是更明確的意圖(2026-11-11 前兩者同權重、讓情境 2 失效的經過,稽核 R7-01 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 - **寫法**:便捷屬性那一半寫成 `[data-density="…"]:not([data-ui-size])`(版面間距那一軸是 `:not([data-layout-space])`),全部有密度段的檔同一寫法:`uiSize.css`、`layoutSpace.css`、`Tabs/tabs.css`、`DataTable/data-table.css`(`Sidebar/sidebar.css` 2026-11-13 起沒有密度段:唯一有密度覆寫的那一顆圖示欄退場,收合寬只剩下方「衍生值」那種寫法)。
 - **JS 端同一條規則**:要在程式裡算「某個元素在哪一檔」時(例:浮層讀觸發點那一區,見「浮層跟觸發點」),用同一個解析順序,不另訂。
-- **閘**:`scripts/test-density-subtree-token-parity.mjs` 的同元素雙屬性、整頁解耦、兩層巢狀三類組合(期望值由同檔 `resolveTiers()` 依本節規則算)。
+- **閘**:`scripts/tests/test-density-subtree-token-parity.mjs` 的同元素雙屬性、整頁解耦、兩層巢狀三類組合(期望值由同檔 `resolveTiers()` 依本節規則算)。
 
 ## 解耦用法(canonical 情境)
 
@@ -61,7 +61,7 @@ Density 由**兩個獨立維度**構成,並配合一個 convenience attribute �
   - **錨點是 `virtualRef` 時**(Radix 不畫錨點元素,例:Calendar 示範的 `<PopoverAnchor virtualRef>`):讀 `virtualRef.current` 指到的元素;它是只有量測方法的物件時讀它的 `contextElement`;兩者都不是元素 → 改讀觸發點;連觸發點都沒有 → 不寫(= 整頁)。
   - **【AI 推導】**上面三條是實作邊界的工程答案,不是 user 逐字決定;user 定的只有「跟按鈕」與「蓋住整頁的跟整頁」。
 - **世界級**:React Spectrum 的浮層在 Portal 裡再包一層 Provider([Overlay.tsx#L78-L86](https://github.com/adobe/react-spectrum/blob/360e35170568dfc99a2baaa78e6b7bdd36458d91/packages/@adobe/react-spectrum/src/overlays/Overlay.tsx#L78-L86)),那一層的 scale(medium / large)沒指定時沿用最近一層上層 Provider —— 觸發點所在那一區([Provider.tsx#L64](https://github.com/adobe/react-spectrum/blob/360e35170568dfc99a2baaa78e6b7bdd36458d91/packages/@adobe/react-spectrum/src/provider/Provider.tsx#L64):`scale = prevContext ? prevContext.scale : autoScale`)。
-- **閘**:`scripts/overlay-density-follows-trigger-invariant.mjs`(瀏覽器實量:七種浮層 × 整頁標準 / 寬鬆 × 標準 / 寬鬆密度區塊 = 28 格,每一格的每一條分開判;期望值當場在那一區的元素上量 token)。Popover 版的 sm 下拉在 uiSize「產品對齊用的共用尺寸」story 上量:選項列高 = 那一區的 `--field-height-sm` = 觸發點高,Popover 版面間距仍 16。其餘六種在閘自己的夾具頁量(`scripts/test-fixtures/overlay-density-regions/fixture.tsx`;DS 沒有「密度和整頁不同的區塊裡放這幾種浮層」的 story):下拉選單的列高 = 那一區的 `--field-height-md` = 觸發鈕高;子選單的列高 = 那一區的 `--field-height-md` = 主選單列高;HoverCard 裡人員卡的動作鈕高 = 那一區的 `--field-height-sm`;Tooltip 內容裡 `--field-height-sm` 的計算值 = 那一區的值(Tooltip 沒有會跟密度變的像素,量的是 token 計算值);日期區間(只有錨點)與日期單日的日期格高、寬 = 那一區的 `--field-height-sm`。版面間距:日期區間跟 Select 一樣仍 16(鎖);下拉選單、HoverCard、Tooltip 內容的 `--layout-space-loose` = 那一區的值(不鎖;下拉選單、Tooltip 的元件本身不消費這顆 token;HoverCard 的內容由使用端放,DS 範例在 HoverCardContent 上用 `p-[var(--layout-space-loose)]`(HoverCard 的展示與設計原則兩份 story),所以這一條保的是使用端照範例寫時看得到的內距;夾具裡的人員卡不消費這顆 token —— 三種量的都是 token 計算值)。對照組(`--selftest`,每一種都比「紅的集合 = 期望的集合」):`ui-size-gone` 拿掉內容根元素的控制項檔位 → 每一種「區塊 ≠ 整頁」的 2 格紅、其餘綠;版面間距三種就地破法 —— `lock-gone`(鎖不見、留下讀到的值)、`attr-gone`(屬性整個不見)、`forced-md`(不該鎖的被硬寫 md)—— 各自只紅該紅的 2 格;`sub-reparent` 把子選單的包層搬到 body → 只有子選單「區塊 ≠ 整頁」的 2 格紅;token 讀不到、沒有那一則 story 的建置必須判成儀器失效(結束碼 2),不讀成紅或綠。「整頁標準 / 標準密度區塊」那一格對版面間距沒有鑑別力(鎖著、跟區塊、跟整頁都是 16),只當對照。**【AI 推導】**每一種浮層量哪個元素、對哪一顆 token,是照下表逐列落成的格子,不是 user 逐字決定。
+- **閘**:`scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs`(瀏覽器實量:七種浮層 × 整頁標準 / 寬鬆 × 標準 / 寬鬆密度區塊 = 28 格,每一格的每一條分開判;期望值當場在那一區的元素上量 token)。Popover 版的 sm 下拉在 uiSize「產品對齊用的共用尺寸」story 上量:選項列高 = 那一區的 `--field-height-sm` = 觸發點高,Popover 版面間距仍 16。其餘六種在閘自己的夾具頁量(`scripts/test-fixtures/overlay-density-regions/fixture.tsx`;DS 沒有「密度和整頁不同的區塊裡放這幾種浮層」的 story):下拉選單的列高 = 那一區的 `--field-height-md` = 觸發鈕高;子選單的列高 = 那一區的 `--field-height-md` = 主選單列高;HoverCard 裡人員卡的動作鈕高 = 那一區的 `--field-height-sm`;Tooltip 內容裡 `--field-height-sm` 的計算值 = 那一區的值(Tooltip 沒有會跟密度變的像素,量的是 token 計算值);日期區間(只有錨點)與日期單日的日期格高、寬 = 那一區的 `--field-height-sm`。版面間距:日期區間跟 Select 一樣仍 16(鎖);下拉選單、HoverCard、Tooltip 內容的 `--layout-space-loose` = 那一區的值(不鎖;下拉選單、Tooltip 的元件本身不消費這顆 token;HoverCard 的內容由使用端放,DS 範例在 HoverCardContent 上用 `p-[var(--layout-space-loose)]`(HoverCard 的展示與設計原則兩份 story),所以這一條保的是使用端照範例寫時看得到的內距;夾具裡的人員卡不消費這顆 token —— 三種量的都是 token 計算值)。對照組(`--selftest`,每一種都比「紅的集合 = 期望的集合」):`ui-size-gone` 拿掉內容根元素的控制項檔位 → 每一種「區塊 ≠ 整頁」的 2 格紅、其餘綠;版面間距三種就地破法 —— `lock-gone`(鎖不見、留下讀到的值)、`attr-gone`(屬性整個不見)、`forced-md`(不該鎖的被硬寫 md)—— 各自只紅該紅的 2 格;`sub-reparent` 把子選單的包層搬到 body → 只有子選單「區塊 ≠ 整頁」的 2 格紅;token 讀不到、沒有那一則 story 的建置必須判成儀器失效(結束碼 2),不讀成紅或綠。「整頁標準 / 標準密度區塊」那一格對版面間距沒有鑑別力(鎖著、跟區塊、跟整頁都是 16),只當對照。**【AI 推導】**每一種浮層量哪個元素、對哪一顆 token,是照下表逐列落成的格子,不是 user 逐字決定。
 
 | 浮層 | 密度來源 | 鎖 | 理由 |
 |------|---------|----|------|
@@ -102,9 +102,9 @@ document.documentElement.setAttribute('data-ui-size', 'lg')
 - 有寬鬆密度覆寫的值,「鎖回標準密度」段要有它(閘 `token-creation-invariant.mjs` C5);
 - 用 `var()` 由別的 token 組出來的值(例:側欄收合寬 `--sidebar-width-icon`)不能只寫在 `:root` —— 瀏覽器在宣告它的元素上就把 `var()` 代換掉,子孫繼承代換後的結果([W3C CSS Custom Properties Level 1](https://www.w3.org/TR/css-variables-1/#defining-variables):Computed value =「specified value with variables substituted」),區塊換密度時它不會重算。所以這類值住各檔自己的「衍生值」段(例:`../uiSize/uiSize.css`、`../../components/Sidebar/sidebar.css`),宣告在 `:root` 與每個換密度的元素上(側欄收合寬另一個輸入是側欄的 `size`,所以它還多在 `SidebarProvider` 外層重算一次 —— `../../components/Sidebar/sidebar.spec.md`「尺寸規範」)。
 
-**保證到哪裡**【AI 推導 2026-11-16】:「每一顆 token」指樣式檔裡宣告的值(對外彙總檔 `styles/tokens.css` 展開後的全部宣告,加上分類表住處是 `.css` 的檔)。不在這條保證裡的:(1) 執行期量出來、寫進 inline style 的值(例:`--tag-max-inline-size`)—— 它跟著量的當下;(2) 元件內變數(例:Sidebar 的 `--sidebar-rail-icon-slot`)—— 它跟著元件參數,不跟密度;(3) 元件畫出來的幾何 —— 有些元件另有自己的閘(例:浮層 `scripts/overlay-density-follows-trigger-invariant.mjs`、側欄收合 `scripts/sidebar-standalone-collapse-invariant.mjs`)。程式裡的對照常數不跟密度走,但 `../token-system.spec.md` 規則 2 只准它用在不隨密度切換的值,所以不會破這條。
+**保證到哪裡**【AI 推導 2026-11-16】:「每一顆 token」指樣式檔裡宣告的值(對外彙總檔 `styles/tokens.css` 展開後的全部宣告,加上分類表住處是 `.css` 的檔)。不在這條保證裡的:(1) 執行期量出來、寫進 inline style 的值(例:`--tag-max-inline-size`)—— 它跟著量的當下;(2) 元件內變數(例:Sidebar 的 `--sidebar-rail-icon-slot`)—— 它跟著元件參數,不跟密度;(3) 元件畫出來的幾何 —— 有些元件另有自己的閘(例:浮層 `scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs`、側欄收合 `scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs`)。程式裡的對照常數不跟密度走,但 `../token-system.spec.md` 規則 2 只准它用在不隨密度切換的值,所以不會破這條。
 
-閘 `scripts/test-density-subtree-token-parity.mjs` 在瀏覽器裡實算 32 種組合(單一屬性區塊、同元素雙屬性、整頁解耦、兩個單軸屬性 = 便捷屬性、兩層巢狀)× 上面範圍內的全部 token。
+閘 `scripts/tests/test-density-subtree-token-parity.mjs` 在瀏覽器裡實算 32 種組合(單一屬性區塊、同元素雙屬性、整頁解耦、兩個單軸屬性 = 便捷屬性、兩層巢狀)× 上面範圍內的全部 token。
 
 ## 動態切換
 
@@ -151,13 +151,13 @@ document.documentElement.setAttribute('data-layout-space', 'md')
 
 - ❌ 元件同時設 `data-density` + `data-ui-size` 表達「兩軸同檔」(重複;要解耦就只寫兩個單軸屬性)。真的同時出現時以單軸屬性為準(「同一個元素帶兩種屬性」),不是未定義
 - ❌ **用 `data-density` master switch 鎖浮層**(連 ui-size 一起鎖 → 內部控件 / 選單 item 對不上觸發點)。只鎖該元件真正消費的 dial(見情境 1 表)
-- ❌ **把 density/layout-space lock 設在 header primitive(ChromeHeader / SurfaceHeader)而非 surface 根**——header 鎖、body 沒鎖 → 左緣不對齊(FileViewer 圖二 bug)。lock 一律放 surface 根容器(頁面上的一塊見情境 3;浮層要不要鎖、鎖在哪見情境 1)。ChromeHeader 原本專做這件事的 `lockDensity` 參數 2026-11-14 移除(AI 建議;user 沒說過要拿掉);閘 `scripts/overlay-density-lock-invariant.mjs` L3 擋標題列元件(含把屬性轉交給它的 DialogHeader / SidebarHeader 等)上直接寫 `data-density` / `data-ui-size` / `data-layout-space`
+- ❌ **把 density/layout-space lock 設在 header primitive(ChromeHeader / SurfaceHeader)而非 surface 根**——header 鎖、body 沒鎖 → 左緣不對齊(FileViewer 圖二 bug)。lock 一律放 surface 根容器(頁面上的一塊見情境 3;浮層要不要鎖、鎖在哪見情境 1)。ChromeHeader 原本專做這件事的 `lockDensity` 參數 2026-11-14 移除(AI 建議;user 沒說過要拿掉);閘 `scripts/gates/browser/overlay-density-lock-invariant.mjs` L3 擋標題列元件(含把屬性轉交給它的 DialogHeader / SidebarHeader 等)上直接寫 `data-density` / `data-ui-size` / `data-layout-space`
 - ❌ 為了追求表面一致性硬把 Dialog button 綁 lg ui-size(犧牲 header 高度 / strapline 彈性)
 - ❌ **鎖 Dialog 的 layout-space**(2026-06-16 定論;【出處更正 2026-11-27,R87】「定論」沒有附 user 原話,查無 = AI 推導)—— 理由見情境 1 表 Dialog 列(layout-space 就管「dialog body padding」,鎖它 = 自相矛盾;寬鬆需求在 lg 階自然滿足)。Popover/Coachmark 鎖 md 是另一回事(空間效率、消費 layout-space token、且為非阻斷錨定浮層)
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `coachmark.spec.md`
 - `dropdown-menu.spec.md`

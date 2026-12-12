@@ -2,7 +2,7 @@
  * @internal — DropdownMenu 的鍵盤接線:選單開著按 Tab、子選單裡按 Esc(2026-09-25 user 拍板,待辦總帳 B10 / B11)。
  * 不進 barrel(只有 dropdown-menu.tsx 消費)。
  *
- * 2026-09-26 從 dropdown-menu.tsx 拆出(該檔 879 行,超過 `scripts/code-quality-audit.mjs` 的 800 行上限;
+ * 2026-09-26 從 dropdown-menu.tsx 拆出(該檔 879 行,超過 `scripts/gates/static/code-quality-audit.mjs` 的 800 行上限;
  * 待辦總帳〇節「dropdown-menu.tsx 879 行超過 800 行上限,拆檔」)。拆法:dropdown-menu.tsx 只留視覺層,
  * 開關狀態 / 觸發點登記 / Tab / Esc 全部住這裡;「從觸發點算下一站」合併進 `lib/focus-after-trigger.ts`(與 SelectMenu 共用一份)。
  *
@@ -23,7 +23,7 @@ import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 
 /**
  * Radix 「點到 / 聚焦到外面」事件(與 @radix-ui/react-dismissable-layer dist/index.d.ts 的 PointerDownOutsideEvent | FocusOutsideEvent 同形)。
- * 在這裡寫形狀、不 import Radix:匯入錨定浮層套件的檔要登記在擺放閘(scripts/overlay-placement-ssot-invariant.mjs P2c),這支只是鍵盤接線
+ * 在這裡寫形狀、不 import Radix:匯入錨定浮層套件的檔要登記在擺放閘(scripts/gates/browser/overlay-placement-ssot-invariant.mjs P2c),這支只是鍵盤接線
  */
 type MenuOutsideInteractionEvent = CustomEvent<{ originalEvent: PointerEvent }> | CustomEvent<{ originalEvent: FocusEvent }>
 

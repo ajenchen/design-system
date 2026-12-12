@@ -291,7 +291,7 @@ export const SwitchItems: StoryObj = {
     },
   },
   render: () => <SwitchDemo />,
-  // 打開選單給截圖與讀者看到開關外觀;整列點擊切換 / 選單不關 / 開關不可聚焦的量測在 scripts/dropdown-menu-keyboard-invariant.mjs 的 W 情境
+  // 打開選單給截圖與讀者看到開關外觀;整列點擊切換 / 選單不關 / 開關不可聚焦的量測在 scripts/gates/browser/dropdown-menu-keyboard-invariant.mjs 的 W 情境
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const body = within(canvasElement.ownerDocument.body)

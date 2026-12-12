@@ -140,7 +140,7 @@ Media + Body 合稱**內容區**:超過可用高度時只有這一區捲動,Head
 - **超過時內容區捲動**:Header(標題列)與 Footer(步驟計數 / 按鈕)不縮、永遠看得到;中間的內容區(Media + Body)包 `ScrollArea` 捲動 —— 與長內容 Popover 同款(`../../patterns/overlay-surface/overlay-surface.spec.md`「Popover 例外」「Coachmark」)
 - **鍵盤**:內容區真的捲得動時才進 Tab 順序(`tabIndex=0`,焦點框是 ScrollArea 自帶的 inset DS focus ring,`../ScrollArea/scroll-area.spec.md`),聚焦後方向鍵 / PageDown / End 捲動;放得下時不多這一站(overlay-surface.spec.md「Focus ownership」:短內容不是捲動區)
 - **放得下時畫面不變**:內容區高度 = 內容高度,Media 照樣貼齊外殼(「Media 區規則」位置)、Body 內距照 overlay-surface
-- 機械檢查:`scripts/overlay-story-contract-invariant.mjs` R19(放得下時說明底不低於頁腳頂、內容區不是 Tab 停點)/ R20(展示檔裡標 `tags: ['test-only']` 的「內容超過可用高度:捲動回歸量測夾具」:內容區捲得動、可用鍵盤捲到底、標題列與頁腳在畫面內;夾具故意塞超長說明,只給量具用,不是範例)
+- 機械檢查:`scripts/gates/browser/overlay-story-contract-invariant.mjs` R19(放得下時說明底不低於頁腳頂、內容區不是 Tab 停點)/ R20(展示檔裡標 `tags: ['test-only']` 的「內容超過可用高度:捲動回歸量測夾具」:內容區捲得動、可用鍵盤捲到底、標題列與頁腳在畫面內;夾具故意塞超長說明,只給量具用,不是範例)
 
 ---
 
@@ -158,7 +158,7 @@ Media + Body 合稱**內容區**:超過可用高度時只有這一區捲動,Head
 - **開與關**:沒有觸發點 —— 進頁面就出現傳 `defaultOpen`,或用受控 `open`。關閉:推進鍵 / 略過 / ×(有 `kind` 時)/ `Esc`(焦點在卡片裡);**點外面、焦點離開都不關**(一直停著的卡片不能在使用者按 Tab 或點頁面時就被關掉)。
 - **鍵盤**:開啟時**不搶焦點**。`⌥T` / `Alt+T`(Toast 的熱鍵,`../Toast/toast.spec.md`「A11y 預設」)從頁面跳進卡片,落點 = 卡片容器(同錨定:Tab 才到按鈕、Enter 不誤推進);焦點已在卡片裡時再按一次,照舊跳進 Toast 通知清單。卡片也在頁面 Tab 順序的最後。`Esc` 只在焦點在卡片裡時關閉(`../../lib/overlay-escape.ts` `useEscapeRegion`;不經 Radix 的全文件 `Esc`,所以不會搶走 Dialog 的 `Esc`);關閉後焦點回到進卡片之前的地方(`../../lib/overlay-focus-return.ts` `returnFocusToOpener`)。
 - **讀屏**:卡片出現時 polite 播報「卡片名稱 alt+T」(名稱 = 標題列文字與主標題;熱鍵寫法同 Toast 通知清單的地標名稱「通知 alt+T」);卡片照舊 `role="dialog"`,名稱同錨定。
-- 機械檢查:`scripts/coachmark-corner-invariant.mjs`(靜態:鏡像的距離、斷點、熱鍵 = sonner 建置裡的值;真建置:寬 / 窄視窗卡片右下 = 同頁 Toast 右下、焦點在外 Esc 不關 / 在內關、⌥T 進得去、播報;`--selftest` 各注入一種壞法必紅)
+- 機械檢查:`scripts/gates/browser/coachmark-corner-invariant.mjs`(靜態:鏡像的距離、斷點、熱鍵 = sonner 建置裡的值;真建置:寬 / 窄視窗卡片右下 = 同頁 Toast 右下、焦點在外 Esc 不關 / 在內關、⌥T 進得去、播報;`--selftest` 各注入一種壞法必紅)
 
 ---
 
@@ -167,7 +167,7 @@ Media + Body 合稱**內容區**:超過可用高度時只有這一區捲動,Head
 - **比例**:預設 16:9(`mediaRatio` prop 預設 `16/9`),由 `AspectRatio` 鎖長寬比 — 同一段 tour 各步驟維持一致比例,consumer 不需自己算高度。需要時 consumer 可傳 `mediaRatio`(如 `4/3` 產品截圖 / `1/1` 方圖 / `3/4` 直式)覆寫
 - **背景**:預設 `bg-muted`(當內容是 illustration 或透明 PNG 時有底色)
 - **邊緣**:圓角切齊靠外殼裁切(見「與 Popover 的關係」)——media 不自帶圓角
-- **位置**【AI 推導 2026-11-13;畫面沒有改,只把原本沒寫的寫下來】:Media 是外殼的一個分區,跟 Header / Body / Footer 同層(見「Anatomy」),分區與分區直接相接、中間不留距離 —— 左右貼外殼內緣;上緣:沒有 Header 時貼外殼頂,有 Header 時貼 Header 底下那條分隔線;下緣直接接 Body(圖 → 內文標題的距離 = PopoverBody 自己的上內距)。Media 不是 Body 裡的內容,所以不套「標頭 → 第一個內容」那張表(SSOT:`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 2「適用範圍與量法三點」(1):結構分區 = 元件規格的 Anatomy 明列為跟 Header / Body 同層的一格)。由 `scripts/overlay-story-contract-invariant.mjs` 的 R17(上緣)/ R18(左右)機械檢查(有 / 沒有 Header 的兩則展示 × 標準 / 寬鬆密度量像素)
+- **位置**【AI 推導 2026-11-13;畫面沒有改,只把原本沒寫的寫下來】:Media 是外殼的一個分區,跟 Header / Body / Footer 同層(見「Anatomy」),分區與分區直接相接、中間不留距離 —— 左右貼外殼內緣;上緣:沒有 Header 時貼外殼頂,有 Header 時貼 Header 底下那條分隔線;下緣直接接 Body(圖 → 內文標題的距離 = PopoverBody 自己的上內距)。Media 不是 Body 裡的內容,所以不套「標頭 → 第一個內容」那張表(SSOT:`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 2「適用範圍與量法三點」(1):結構分區 = 元件規格的 Anatomy 明列為跟 Header / Body 同層的一格)。由 `scripts/gates/browser/overlay-story-contract-invariant.mjs` 的 R17(上緣)/ R18(左右)機械檢查(有 / 沒有 Header 的兩則展示 × 標準 / 寬鬆密度量像素)
 - **支援內容**:image / video / SVG illustration / animated GIF / Lottie
 - **禁止**:不放互動元件(按鈕 / 輸入框)——media 純視覺說明,互動一律走 footer
 - **示意圖**(2026-12-01,下游轉達、user 列入 BL-120 範圍):上一條的「互動元件」= 按了會觸發事件的元件。要畫「介面長什麼樣」的示意時,用本來就不能互動的標記畫(`div` / `span` / 圖片 / SVG;不用 `<button>` / `<input>`、不加 tabindex 與事件),畫成按鈕的樣子可以,整塊示意加 `inert` + `aria-hidden`(點不到、Tab 不進、讀屏不念 —— 圖要講的事寫在標題 / 說明裡)。圖區的風格與配色可以跳脫 DS 的外觀,畫出來的介面架構要看得出是原系統
@@ -281,7 +281,7 @@ disabled / layout-space 繼承 Popover(鎖 `data-layout-space="md"` 保持 heade
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `aspect-ratio.spec.md`
 - `overlay-surface.spec.md`

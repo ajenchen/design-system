@@ -105,7 +105,7 @@ Radix primitive + 本 DS a11y 橋接:
 - **Scrollbar 非 tab stop**:scrollbar thumb 不搶焦點,使用鍵盤的使用者透過 viewport 捲動(Radix 內建)
 - **Pointer 支援**:thumb 可拖曳,track 可 click-to-jump(Radix 內建)(例外:Sidebar 收成細列時軌道不接指標、只有 thumb 接,`../Sidebar/sidebar.spec.md`「收起後的寬」)
 
-本元件已內建 `tabIndex`(預設 = 捲得動時 0、放得下時不掛;`viewportTabIndex={-1}` / `{null}` 依上述兩種 owner 情境 opt-out;閘 `scripts/scroll-area-tab-stop-invariant.mjs`)+ focus ring(滿足 axe `scrollable-region-focusable`)。但 Viewport 預設**無 `role` / accessible name**——**若 scroll 區域有具體語意(如「留言列表」「程式碼區塊」),consumer 應提供 `aria-label`**,否則 SR 只報「可捲動區域」無內容描述;純視覺裝飾容器可省略。(本段 2026-05-31 / 09-05 / 09-24 等更正原句 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
+本元件已內建 `tabIndex`(預設 = 捲得動時 0、放得下時不掛;`viewportTabIndex={-1}` / `{null}` 依上述兩種 owner 情境 opt-out;閘 `scripts/gates/browser/scroll-area-tab-stop-invariant.mjs`)+ focus ring(滿足 axe `scrollable-region-focusable`)。但 Viewport 預設**無 `role` / accessible name**——**若 scroll 區域有具體語意(如「留言列表」「程式碼區塊」),consumer 應提供 `aria-label`**,否則 SR 只報「可捲動區域」無內容描述;純視覺裝飾容器可省略。(本段 2026-05-31 / 09-05 / 09-24 等更正原句 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 
 ---
 
@@ -117,7 +117,7 @@ Radix primitive + 本 DS a11y 橋接:
   DS 原本從沒宣告過 `color-scheme`(計算值 `normal`)→ dark mode 下瀏覽器照樣畫亮色捲軸
   (user 2026-09-12 截圖)。現在 `tokens/color/semantic.css` 在 `:root, [data-theme]` 宣告 `color-scheme: light`、
   在 `[data-theme="dark"]` 宣告 `color-scheme: dark`,巢狀 theme 邊界一併翻。
-  機械閘 `scripts/color-scheme-invariant.mjs`(C1 計算值 = theme / C1b 巢狀邊界 / C2 用原生控制項當觀測器
+  機械閘 `scripts/gates/browser/color-scheme-invariant.mjs`(C1 計算值 = theme / C1b 巢狀邊界 / C2 用原生控制項當觀測器
   確認**瀏覽器真的照做**,不只驗宣告存在)。
 - **Density**:scrollbar 寬度不受 density 影響(功能性 primitive,不隨 field-height / layout-space 放大縮小)
 - **Disabled**:ScrollArea 無互動狀態——內容是否可操作由 consumer 決定,captured 容器本身不 disable
@@ -151,7 +151,7 @@ Radix Viewport 內建 wrapper `min-width:100%; display:table`——這是**水�
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `coachmark.spec.md`
 - `data-table-known-defects.spec.md`

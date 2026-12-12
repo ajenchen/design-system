@@ -23,7 +23,7 @@ In your entry CSS file (commonly `globals.css` / `index.css` / `main.css`):
 
 That's it. One import loads the full token system in canonical order (primitives → semantic → typography → uiSize → layoutSpace → radius → opacity → motion).
 
-> **Why one import is enough**: the aggregator at `styles/tokens` is auto-generated from `src/tokens/**/*.css` by `scripts/gen-figma-make-artifacts.mjs`. CI guards prevent drift, so when a new token category lands in a future release, your single import inherits it without code change on your side. See `scripts/gen-figma-make-artifacts.mjs` for the SSOT propagation contract.
+> **Why one import is enough**: the aggregator at `styles/tokens` is auto-generated from `src/tokens/**/*.css` by `scripts/gates/static/gen-figma-make-artifacts.mjs`. CI guards prevent drift, so when a new token category lands in a future release, your single import inherits it without code change on your side. See `scripts/gates/static/gen-figma-make-artifacts.mjs` for the SSOT propagation contract.
 
 ## Step 3 — Use components
 
@@ -92,7 +92,7 @@ export default function App() {
 The Figma Make consumer surface is a thin layer over the DS SSOT. The aggregator at `styles/tokens` is generated, not authored:
 
 - **Source of truth**: `packages/design-system/src/tokens/**/*.css`
-- **Generator**: `scripts/gen-figma-make-artifacts.mjs`
+- **Generator**: `scripts/gates/static/gen-figma-make-artifacts.mjs`
 - **CI guard**: `release.yml` audit gates run `--check` mode before each publish
 - **Adding a new token category in DS repo**: author the new CSS file → run generator → commit aggregator alongside. Consumers `npm update` and inherit automatically.
 

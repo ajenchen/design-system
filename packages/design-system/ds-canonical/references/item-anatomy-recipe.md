@@ -110,7 +110,7 @@ interface MyItemProps {
 
 **用 `group-has-[:focus-visible]`,不要用 `group-focus-within`**——後者會被 mouse click 觸發。
 
-**瞬間出現,不寫 `transition-opacity`**——滑過才出現的按鈕屬 hover 回饋,一律瞬間(`tokens/motion/motion.spec.md`「hover 回饋不做過渡」,2026-09-26 由底色延伸到字色、外框與滑過淡入;`scripts/hover-instant-invariant.mjs` 會擋)。group 名是 `menu-item` / `tree-item` / `row` 之一時,直接用 `<ItemSuffix hoverReveal hoverGroup=…>`,不要自己抄這串 class。
+**瞬間出現,不寫 `transition-opacity`**——滑過才出現的按鈕屬 hover 回饋,一律瞬間(`tokens/motion/motion.spec.md`「hover 回饋不做過渡」,2026-09-26 由底色延伸到字色、外框與滑過淡入;`scripts/gates/static/hover-instant-invariant.mjs` 會擋)。group 名是 `menu-item` / `tree-item` / `row` 之一時,直接用 `<ItemSuffix hoverReveal hoverGroup=…>`,不要自己抄這串 class。
 
 ### Step 5 — Single selection(如需)
 

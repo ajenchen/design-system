@@ -1,5 +1,5 @@
 #!/bin/bash
-# 執法等級:擋 —— 「每條原則都有 audit dim 涵蓋」由 scripts/audit-preflight.mjs --check 確定性量測;改完治理檔後有缺口 → exit 2(D4-02 審計 2026-11-18 起)。
+# 執法等級:擋 —— 「每條原則都有 audit dim 涵蓋」由 scripts/tools/audit-preflight.mjs --check 確定性量測;改完治理檔後有缺口 → exit 2(D4-02 審計 2026-11-18 起)。
 #
 # _governance_coverage_check.sh — PostToolUse helper(由 post_edit_dispatcher.sh 依序呼叫,不算 hook 數):
 # 偵測 governance file edit(meta-patterns / spec.md / hook / SKILL / rules / bootstrap)
@@ -13,7 +13,7 @@
 #   - 當次 report 合法、coverageGaps = 0 → 不出聲。
 #   - 當次 report 合法、coverageGaps > 0 → 擋(exit 2):新原則要補 audit dim 進 design-system-audit/SKILL.md,
 #     或撤掉原則;heuristic 誤判 → 修 audit-preflight 的判法(不是放行)。量的是整個 corpus(這條性質本來就是全域的),
-#     2026-11-20 全樹唯讀(81df56e4)`node scripts/audit-preflight.mjs --check --json` = 91 dims、86 條原則、0 gap,所以缺口一定是之後才出現的。
+#     2026-11-20 全樹唯讀(81df56e4)`node scripts/tools/audit-preflight.mjs --check --json` = 91 dims、86 條原則、0 gap,所以缺口一定是之後才出現的。
 #   - 逐條豁免:在 references/principle-dim-map.json 把那條原則寫成 `"dims": []`(audit-preflight 認定「已明示不設 dim」,不算缺口);
 #     要寫就寫在那條原則自己的項目上(一條一筆),不是在本 helper 放行。
 #   - 量具失效(腳本不在 / 是 symlink、結束碼不是 0 或 1、輸出不是合法 report、gap 數與清單長度對不上)
@@ -40,14 +40,14 @@ GOV_RE='(meta-patterns\.md|(^|/)([^/]+\.)?spec\.md$|check_.*\.sh$|/SKILL\.md$|pa
 grep -qE "$GOV_RE" <<<"$FILE_PATH" || exit 0
 
 PROJECT_DIR="${GOVERNANCE_PROJECT_DIR:-$(pwd)}"
-PREFLIGHT="$PROJECT_DIR/scripts/audit-preflight.mjs"
+PREFLIGHT="$PROJECT_DIR/scripts/tools/audit-preflight.mjs"
 if [ ! -f "$PREFLIGHT" ] || [ -L "$PREFLIGHT" ]; then
   integrity "audit-preflight verifier unavailable:${PREFLIGHT}"
 fi
 
 # 跑 preflight check mode(read-only;exit 1 if gap)。stdout 是當次 machine report,
 # 不讀 dated file,因此不可能把舊 report 當成新 edit 的證據。
-if PREFLIGHT_OUT=$(cd "$PROJECT_DIR" && node scripts/audit-preflight.mjs --check --json 2>/dev/null); then
+if PREFLIGHT_OUT=$(cd "$PROJECT_DIR" && node scripts/tools/audit-preflight.mjs --check --json 2>/dev/null); then
   PREFLIGHT_EXIT=0
 else
   PREFLIGHT_EXIT=$?
@@ -79,4 +79,4 @@ fi
 GAP_SAMPLE=$(jq -r '.gaps[:5] | .[]' <<<"$PREFLIGHT_OUT" 2>/dev/null | paste -sd ',' -)
 governance_emit_verdict "⛔ Governance coverage gap(audit-preflight --check):改完 ${FILE_PATH##*/} 之後有 ${GAP_COUNT} 條原則沒有任何 audit dim 涵蓋(前 5 條:${GAP_SAMPLE})。
 修法:新加的原則 → 補 audit dim 進 packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md(並更新 references/principle-dim-map.json);
-判法誤判 → 修 scripts/audit-preflight.mjs 的判法,不是放行。全清單:node scripts/audit-preflight.mjs --check --json" ""
+判法誤判 → 修 scripts/tools/audit-preflight.mjs 的判法,不是放行。全清單:node scripts/tools/audit-preflight.mjs --check --json" ""

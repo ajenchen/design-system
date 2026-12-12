@@ -29,7 +29,7 @@
  *   反例(不採):Mantine 寫死週一(https://github.com/mantinedev/mantine/blob/master/packages/@mantine/dates/src/components/DatesProvider/DatesProvider.tsx)、
  *   Fluent 寫死週日(https://github.com/microsoft/fluentui/blob/master/packages/react/src/components/Calendar/Calendar.base.tsx)。
  *
- * 內建表只用在第 3 步,而且必須跟執行環境的 CLDR 逐地區相同:`scripts/test-week-start.mjs` 對每一個地區代碼比對
+ * 內建表只用在第 3 步,而且必須跟執行環境的 CLDR 逐地區相同:`scripts/tests/test-week-start.mjs` 對每一個地區代碼比對
  * 「原生 getWeekInfo」與「本表」,不同就紅(表是 2026-11-24 用 Node 24.14.0 / ICU 78.2 / CLDR 48.0 逐地區產生的;週末表同法,2026-11-25)。
  * 第一週的 `minDays` 表沒有原生可比,改對測試內嵌的 CLDR 48 快照逐地區比對。
  *
@@ -76,7 +76,7 @@ export const DEFAULT_DATE_LOCALE = 'zh-TW'
 
 // CLDR 週資料(supplemental weekData `firstDay`):地區沒列 = 世界預設(001)= 週一,所以表只列不是週一的地區。
 // 由 Node 24.14.0 / ICU 78.2 / CLDR 48.0 的 `new Intl.Locale('und-' + 地區).getWeekInfo()` 逐一產生(AA–ZZ,略過別名);
-// 執行環境的 CLDR 改了,scripts/test-week-start.mjs 的逐地區比對會紅,照它印的差異更新這裡。
+// 執行環境的 CLDR 改了,scripts/tests/test-week-start.mjs 的逐地區比對會紅,照它印的差異更新這裡。
 const FIRST_DAY_GROUPS: ReadonlyArray<readonly [WeekStartsOn, string]> = [
   [0, 'AG AS BD BR BS BT BW BZ CA CO DM DO ET GT GU HK HN ID IL IN IS JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW'],
   [5, 'MV'],
@@ -90,7 +90,7 @@ const WORLD_FIRST_DAY: WeekStartsOn = 1
 // CLDR 週資料(supplemental weekData `weekendStart` / `weekendEnd`):地區沒列 = 世界預設(001)= 週六、週日,所以表只列週末不是六日的地區。
 // 值是 0–6(週日 = 0)。產生法與 FIRST_DAY_GROUPS 相同:Node 24.14.0 / ICU 78.2 / CLDR 48.0 的
 // `new Intl.Locale('und-' + 地區).getWeekInfo().weekend` 逐一產生(AA–ZZ,略過別名);執行環境的 CLDR 改了,
-// scripts/test-week-start.mjs 的逐地區比對會紅,照它印的差異更新這裡。
+// scripts/tests/test-week-start.mjs 的逐地區比對會紅,照它印的差異更新這裡。
 // 這張表與下面的 minDays 表都寫成字面值、用到才查(不在模組載入時建 Map / Set):只用 resolveWeekStartsOn / DEFAULT_DATE_LOCALE 的元件
 // (DateGrid、DatePicker、DataTable、Calendar)打包時整段被拿掉,size-limit 不因這兩張表變大(2026-11-25 實測)。
 const WEEKEND_GROUPS: ReadonlyArray<readonly [readonly number[], string]> = [
@@ -104,7 +104,7 @@ const WORLD_WEEKEND: readonly number[] = [6, 0]
 // CLDR 週資料 `minDays`(一年的第一週至少要有幾天落在那一年):地區沒列 = 世界預設(001)= 1,所以表只列 4 天的地區。
 // 一手來源:unicode-org/cldr-json 的 cldr-core 48.0.0 supplemental/weekData.json
 // (https://unpkg.com/cldr-core@48.0.0/supplemental/weekData.json,與上面兩張表同一版 CLDR 48)。該檔的 `AN`(荷屬安地列斯,已停用的地區碼)
-// 不列:Intl.Locale 把 `und-AN` 正規化成 `CW`,查表時永遠拿不到 AN。scripts/test-week-start.mjs 內嵌同一份快照逐地區比對。
+// 不列:Intl.Locale 把 `und-AN` 正規化成 `CW`,查表時永遠拿不到 AN。scripts/tests/test-week-start.mjs 內嵌同一份快照逐地區比對。
 const FIRST_WEEK_FOUR_DAYS = 'AD AT AX BE BG CH CZ DE DK EE ES FI FJ FO FR GB GF GG GI GP GR HU IE IM IS IT JE LI LT LU MC MQ NL NO PL PT RE RU SE SJ SK SM VA'
 
 // `-u-fw-` 的值 → 0–6(Unicode TR35「fw」key)

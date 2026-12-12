@@ -1,8 +1,8 @@
 // 「每一格第一行同一條線」量測夾具(test-only;data-table.stories.tsx「第一行對齊夾具」渲染它)。
-// 只服務自動量測:scripts/data-table-invariants.mjs I14(第一行中線 / 單行列高)與 I1–I4(進編輯第一行位移);
+// 只服務自動量測:scripts/gates/browser/data-table-invariants.mjs I14(第一行中線 / 單行列高)與 I1–I4(進編輯第一行位移);
 // 2026-12-01 起也給 I50–I52(標準列高 standardRowHeight、整列置中 verticalAlign,BL-159):含表格格子裡的表格(`c_inner` / `c_inner48`,
 // 量內外兩張表各自的 x)與放在 Dialog 裡(`inDialog`,量進場縮放時的虛擬捲動估計值)。
-// 2026-12-08 起也給 I58(BL-362:不限高的表外框縮窄後捲軸凹槽要重量)與 scripts/data-table-header-scroll-sync.mjs A5
+// 2026-12-08 起也給 I58(BL-362:不限高的表外框縮窄後捲軸凹槽要重量)與 scripts/gates/browser/data-table-header-scroll-sync.mjs A5
 // (BL-360:只用 Tab 與方向鍵捲到最右欄與最後一列;`headerControls: false` = 表頭沒有可聚焦控件)。
 // 一張表、設定可換:量測腳本經網址參數 `tblcfg`(JSON)或 `window.__tblSet(cfg)` 換組合,不必每個組合各寫一則 story。
 // 規則出處:data-table.spec.md「四、行高模式」的第一行規則。
@@ -95,7 +95,7 @@ export interface FirstLineFixtureConfig {
   /** 有 extraRows 時是否用 getRowHasExtraContent 宣告(不寫 = 宣告;false = 長出內容卻沒宣告,規格「垂直對齊」邊角 ④ / 閘的對照組) */
   extraDeclared?: boolean
   /** 表頭可聚焦控件(排序區、⌄ 欄位選單)。不寫 = DataTable 預設(有);false = 全欄不排序 + `enableColumnMenu={false}`,表頭沒有任何 Tab 停點
-   *  (BL-360 鍵盤捲動閘的「表頭沒有可聚焦控件」那一組,scripts/data-table-header-scroll-sync.mjs A5) */
+   *  (BL-360 鍵盤捲動閘的「表頭沒有可聚焦控件」那一組,scripts/gates/browser/data-table-header-scroll-sync.mjs A5) */
   headerControls?: boolean
   /** 換行欄 t_wrapclamp 的行數上限(`meta.maxLines`;不寫 = 2)。BL-428:上限 2 + 每一列都三行的 c_threeline = 列高不變(明寫置中照做、0 則提醒);
    *  放寬到 4 再讓某一列的字變長(longNoteRows)= 有一列比別列高(必提醒、指名那一列與換行欄;data-table-invariants I52) */
@@ -232,7 +232,7 @@ function buildColumn(key: string, editable: boolean, opts: { wrapMaxLines?: numb
     case 'c_twoline': return { id: key, header: 'C two-line', meta: { width: 220 }, cell: ({ row }) => (
       <span className="flex items-center gap-2 min-w-0">
         <Avatar size={32} src={row.original.owner.avatarUrl} alt={row.original.owner.name} />
-        {/* @item-gap-exempt: 量測探針 = 產品不包 DataTableCellContent、自己手寫兩行字的格(I14 量格子保證第一行;scripts/data-table-invariants.mjs I57 註明不在範圍;BL-409) */}
+        {/* @item-gap-exempt: 量測探針 = 產品不包 DataTableCellContent、自己手寫兩行字的格(I14 量格子保證第一行;scripts/gates/browser/data-table-invariants.mjs I57 註明不在範圍;BL-409) */}
         <span className="flex flex-col min-w-0"><span className="truncate">{row.original.owner.name}</span><span className="truncate text-caption text-fg-secondary">{row.original.email}</span></span>
       </span>
     ) }
@@ -261,7 +261,7 @@ function buildColumn(key: string, editable: boolean, opts: { wrapMaxLines?: numb
     case 'f_assignee': return { id: key, header: 'F assignee', meta: { width: 240 }, cell: ({ row }) => (
       <DataTableCellContent>
         <ItemPrefix><Avatar size={24} src={row.original.owner.avatarUrl} alt={row.original.owner.name} /></ItemPrefix>
-        {/* @item-gap-exempt: 對照組 = 使用端手寫 24 的頭像 + 兩行字(scripts/data-table-invariants.mjs I57 必判錯、指名大小與中線),刻意不經 avatar + description;BL-409 */}
+        {/* @item-gap-exempt: 對照組 = 使用端手寫 24 的頭像 + 兩行字(scripts/gates/browser/data-table-invariants.mjs I57 必判錯、指名大小與中線),刻意不經 avatar + description;BL-409 */}
         <span className="flex flex-col min-w-0"><span className="truncate">{row.original.owner.name}</span><span className="truncate text-caption text-fg-secondary">{row.original.email}</span></span>
       </DataTableCellContent>
     ) }

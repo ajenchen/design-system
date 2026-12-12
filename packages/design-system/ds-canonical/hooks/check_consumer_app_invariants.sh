@@ -559,7 +559,7 @@ fi
 # C5 類別色實心底的字色不得寫死:任一類別色相 step-6 當底 + 寫死 text-white / text-black。
 # 2026-11-26 改:原本只認「深字桶 yellow/amber/orange/lime + text-white」,桶的名單寫死在這裡,原則一改就說錯話
 # (orange 那天改成白字)。字色由 tokens/categorical-color.ts「實心底字色原則」決定(user 2026-11-26),
-# 消費端只准拿 CAT_SOLID / CAT_SOLID_TOKENS 的配對;DS repo 內同一條規則的 CI 閘 = scripts/categorical-color-invariants.mjs I6。
+# 消費端只准拿 CAT_SOLID / CAT_SOLID_TOKENS 的配對;DS repo 內同一條規則的 CI 閘 = scripts/gates/static/categorical-color-invariants.mjs I6。
 if grep -qE '(^|[^A-Za-z0-9_-])text-(white|black)([^A-Za-z0-9_-]|$)' <<<"$CONTENT" && \
    grep -qE 'bg-\[var\(--color-(blue|green|deep-orange|yellow|red|orange|amber|lime|turquoise|indigo|purple|magenta)-6\)\]' <<<"$CONTENT" && \
    ! grep -q '@cat-solid-ok:' <<<"$CONTENT"; then

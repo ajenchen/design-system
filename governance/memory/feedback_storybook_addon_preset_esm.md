@@ -57,7 +57,7 @@ storybookjs/storybook `MIGRATION.md`「From version 9.x to 10.0.0」:
 ## How to apply
 
 1. 改 preset 一律改 `preset.ts`(ESM),`npm -w @qijenchen/storybook-config run build` 後才有 dist。
-2. 本機兩面驗:DS root `npm run build-storybook` + published template 鏡像(`scripts/build-published-template-mirror.mjs`)裝兩包 tgz 後 `storybook build`;
+2. 本機兩面驗:DS root `npm run build-storybook` + published template 鏡像(`scripts/tools/build-published-template-mirror.mjs`)裝兩包 tgz 後 `storybook build`;
    以 `storybook-static/sb-addons/*ds-devmode*` 存在與 preview bundle 含 `__ds_devmode_overlay__` 為準,工具列開關由 `npm run devmode:test` 驗。
 3. peerDependencies 跟 dependencies 的 addon 版號對齊(10.6.9 的 addon 本身要求 `storybook ^10.6.9`)。
 

@@ -4,25 +4,25 @@
 // @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「內容只有兩類」 sha:56d3e3e5573d
 // @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「已定案、只知會、過程紀錄一律不放。」 sha:56d3e3e5573d
 // @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「需要 user 用眼睛判斷的東西(前後圖、要說「可以改」的基準圖、預覽站)」 sha:56d3e3e5573d
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「這幾種頁與檢視頁同樣由 `node scripts/user-review-page.mjs --page` 產生骨架、AI 只填說明區塊」 sha:56d3e3e5573d
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「這幾種頁與檢視頁同樣由 `node scripts/gates/static/user-review-page.mjs --page` 產生骨架、AI 只填說明區塊」 sha:56d3e3e5573d
 // @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「禁止只丟代號」 sha:56d3e3e5573d
 // @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「整頁的字(產生器寫死的字與 AI 填的說明都算)」 sha:56d3e3e5573d
 // @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「不用術語」 sha:56d3e3e5573d
 // @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「頁面要有手機版面:在手機上照螢幕寬度排版,不是把桌面寬度縮小顯示,長字(路徑、網址、識別碼)要換行,不撐出橫向捲動。」 sha:56d3e3e5573d
 // @implements-reviewed 2026-12-08: 段落加了第 6 點「頁面要有手機版面」(新增 layoutProblems 判定)與「整頁的字…中文人話」(本檔不判字,見 textOnlyRules);原有兩條引文的判定不用改
-// 接手(meta-patterns M7 子規則「接手不取代」):本檔是「只准 AI 填 ai-note 區」的守門,與產生器同一段規則;逐句標記見 scripts/user-review-page.mjs 檔頭。
+// 接手(meta-patterns M7 子規則「接手不取代」):本檔是「只准 AI 填 ai-note 區」的守門,與產生器同一段規則;逐句標記見 scripts/gates/static/user-review-page.mjs 檔頭。
 // @takes-over packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁
 //
 // 兩個呼叫端讀同一支:
-//   - scripts/user-review-page.mjs —— 產生頁面骨架(只放「給看」的項目,有量測差異的項目自己放前後圖)、寫 manifest、--verify-page 驗頁
+//   - scripts/gates/static/user-review-page.mjs —— 產生頁面骨架(只放「給看」的項目,有量測差異的項目自己放前後圖)、寫 manifest、--verify-page 驗頁
 //   - check_review_page_publish.sh(PreToolUse,發布當下)—— 頁面裡的項目 id ⊆ manifest 的給看集合、骨架沒被改、ai-note 區塊裡沒有圖或連結、
 //     「要你看」有同機量測差異的項目頁上有它的前後圖(沒有圖的寫一行機器理由)、樣式支援淺色 / 深色 / 未設、頁面大小與內嵌圖數在上限內;
 //     沒有機器標記卻像檢視頁的頁 → 擋(手寫的檢視頁就是 2026-12-07 那次放了 8 項不該放的來源)。給 user 看的頁一律要帶標記,
 //     「像不像檢視頁」只是沒帶標記時的攔截網,所以寧寬勿窄(錯擋 = 改由產生器出頁,不會漏給)。
 //   受保護的發布路:claude-artifacts publish_version / publish_files / edit_version、Claude Docs batch / update / create。
-//   不受保護(hook 掛不上或判不到內容):聊天回覆裡的圖與連結、推播、上傳素材(upload_asset)、Netlify 預覽連結本身 —— 見 scripts/user-review-page.mjs 檔頭。
+//   不受保護(hook 掛不上或判不到內容):聊天回覆裡的圖與連結、推播、上傳素材(upload_asset)、Netlify 預覽連結本身 —— 見 scripts/gates/static/user-review-page.mjs 檔頭。
 //
-// 頁面格式(由 scripts/user-review-page.mjs 產生,AI 只准改 ai-note 區塊裡的字):
+// 頁面格式(由 scripts/gates/static/user-review-page.mjs 產生,AI 只准改 ai-note 區塊裡的字):
 //   <meta name="ds-review-page" content="v1;repo=<絕對路徑>;head=<40 碼 sha>;digest=<sha256>">
 //   每一項 <section data-review-item="<id>"> … <!--ai-note:<id>-->(AI 補的說明)<!--/ai-note:<id>--> … </section>
 //   digest = 把每個 ai-note 區塊的內容清空之後整頁的 sha256;manifest(<git-common-dir>/governance-runtime/review-page/manifest.json)
@@ -117,10 +117,10 @@ export const pageItemIds = (html) => [...String(html).matchAll(/data-review-item
  */
 export function pageProblems(html, manifest, { currentHead = null } = {}) {
   const marker = parseMarker(html)
-  if (!marker) return ['頁面沒有 ds-review-page 機器標記 —— 檢視頁要由 scripts/user-review-page.mjs 產生,不手寫']
+  if (!marker) return ['頁面沒有 ds-review-page 機器標記 —— 檢視頁要由 scripts/gates/static/user-review-page.mjs 產生,不手寫']
   const problems = []
   if (marker.format !== REVIEW_PAGE_FORMAT) problems.push(`標記格式「${marker.format}」不認得(只認 ${REVIEW_PAGE_FORMAT})`)
-  if (!manifest) return [...problems, `找不到產生器寫的 manifest(${marker.repo ?? '?'} 的 <git-common-dir>/${MANIFEST_RELATIVE})—— 先跑 node scripts/user-review-page.mjs --page`]
+  if (!manifest) return [...problems, `找不到產生器寫的 manifest(${marker.repo ?? '?'} 的 <git-common-dir>/${MANIFEST_RELATIVE})—— 先跑 node scripts/gates/static/user-review-page.mjs --page`]
   if (marker.head !== manifest.head) problems.push(`頁面標記的 head ${marker.head} 不是 manifest 的 ${manifest.head} —— 頁面是舊的,重新產生`)
   if (currentHead === null) problems.push('讀不到產生頁面那個 repo 現在的 HEAD(量不到不當成相同)')
   else if (currentHead !== manifest.head) problems.push(`manifest 是 ${manifest.head} 算的,repo 現在是 ${currentHead} —— 之後又有 commit,給看集合可能變了,重新產生`)
@@ -165,7 +165,7 @@ export function layoutProblems(html) {
   const page = String(html)
   const head = /<head[^>]*>([\s\S]*?)<\/head>/i.exec(page)?.[1] ?? ''
   const css = [...page.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n')
-  return REVIEW_PAGE_LAYOUT.filter(([where, re]) => !re.test(where === 'head' ? head : css)).map(([, , what]) => `頁面沒有手機版面:缺 ${what} —— 產生器的骨架(scripts/user-review-page.mjs renderPage / PAGE_STYLE)`)
+  return REVIEW_PAGE_LAYOUT.filter(([where, re]) => !re.test(where === 'head' ? head : css)).map(([, , what]) => `頁面沒有手機版面:缺 ${what} —— 產生器的骨架(scripts/gates/static/user-review-page.mjs renderPage / PAGE_STYLE)`)
 }
 
 /** 純函式:頁面樣式有沒有支援淺色 / 深色 / 未設三種(REVIEW_PAGE_THEME),有沒有寫死色值。 */
@@ -205,7 +205,7 @@ export function shotsOnPage(section) {
  */
 export function figureProblems(html, manifest) {
   if (!manifest) return []
-  if (!Array.isArray(manifest.look) || !manifest.figures || typeof manifest.figures !== 'object') return ['manifest 沒有「要你看」的圖清單(look / figures)—— 舊版產生器寫的,重新產生(node scripts/user-review-page.mjs --page --same-machine=<目錄>)']
+  if (!Array.isArray(manifest.look) || !manifest.figures || typeof manifest.figures !== 'object') return ['manifest 沒有「要你看」的圖清單(look / figures)—— 舊版產生器寫的,重新產生(node scripts/gates/static/user-review-page.mjs --page --same-machine=<目錄>)']
   const out = []
   if (manifest.look.length && !manifest.sameMachine?.base) {
     out.push(`有 ${manifest.look.length} 項「要你看」卻沒有可用的同機量測(${manifest.sameMachine?.problem ?? '產生頁面時沒帶 --same-machine'})—— 量不到哪幾項要放前後圖,不當成沒有;--measure 拍上一個發布 tag 與 head 後帶 --same-machine 重新產生`)
@@ -291,7 +291,7 @@ export function guardDecision(toolName, input, deps) {
     const all = allStrings(input).join('\n')
     const hit = all.match(REVIEW_PAGE_WORDS) ?? (all.includes(REVIEW_ITEM_ATTR) || all.includes('<!--ai-note:') ? [REVIEW_ITEM_ATTR] : null)
     if (!hit) return { block: false, message: '' }
-    return { block: true, message: `Claude Docs 文件寫著「${hit[0]}」—— 給 user 看 / 拍板的內容不放 Docs:一律由 node scripts/user-review-page.mjs --page 產生、以 artifact 整頁發布(項目由機器從 PR 差異算,排除理由要驗得過)。規則正本 propose-options SKILL「給 user 的決策頁」。` }
+    return { block: true, message: `Claude Docs 文件寫著「${hit[0]}」—— 給 user 看 / 拍板的內容不放 Docs:一律由 node scripts/gates/static/user-review-page.mjs --page 產生、以 artifact 整頁發布(項目由機器從 PR 差異算,排除理由要驗得過)。規則正本 propose-options SKILL「給 user 的決策頁」。` }
   }
   if (!PUBLISH_TOOLS.includes(toolName)) return { block: false, message: '' }
   const { texts, unknownShape } = publishedTexts(toolName, input, deps.readFile)
@@ -302,14 +302,14 @@ export function guardDecision(toolName, input, deps) {
   const hasMarker = all.includes(`name="${REVIEW_PAGE_MARKER}"`) || all.includes(REVIEW_ITEM_ATTR) || all.includes('<!--ai-note:')
   if (isEdit) {
     if (!hasMarker && !REVIEW_PAGE_WORDS.test(all)) return { block: false, message: '' }
-    return { block: true, message: '檢視頁不用 edit_version 局部改:改帳本理由或 ai-note 說明後,重跑 node scripts/user-review-page.mjs --page 再用 publish_version / publish_files 整頁發布(局部改判不到整頁的項目集合)。' }
+    return { block: true, message: '檢視頁不用 edit_version 局部改:改帳本理由或 ai-note 說明後,重跑 node scripts/gates/static/user-review-page.mjs --page 再用 publish_version / publish_files 整頁發布(局部改判不到整頁的項目集合)。' }
   }
   const pages = texts.filter((t) => t.label !== 'title')
   const marked = pages.filter((t) => parseMarker(t.text))
   if (!marked.length) {
     if (!REVIEW_PAGE_WORDS.test(all)) return { block: false, message: '' }
     const word = all.match(REVIEW_PAGE_WORDS)[0]
-    return { block: true, message: `這頁寫著「${word}」卻不是機器產生的檢視頁。給 user 看 / 拍板的頁一律由 node scripts/user-review-page.mjs --page 產生(候選由 PR 差異算、排除理由要機器驗得過),AI 只補 ai-note 區塊的說明;規則正本 propose-options SKILL「給 user 的決策頁」。` }
+    return { block: true, message: `這頁寫著「${word}」卻不是機器產生的檢視頁。給 user 看 / 拍板的頁一律由 node scripts/gates/static/user-review-page.mjs --page 產生(候選由 PR 差異算、排除理由要機器驗得過),AI 只補 ai-note 區塊的說明;規則正本 propose-options SKILL「給 user 的決策頁」。` }
   }
   const problems = []
   for (const page of marked) {

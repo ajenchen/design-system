@@ -65,7 +65,7 @@ export function pressLandedInDom(event: DomPressEvent): boolean {
  * 2026-12-04 同族全修(BL-214,M10):觸發欄位的開關(`FIELD_TRIGGER_OWN_CLICK`:SelectMenu / DatePicker)、FileItem 整列、
  * TreeView 列(展開箭頭)、AgentPanel 對話紀錄列、DataTable 選取格 / 表頭全選格 / 巢狀列箭頭所在的格。
  * 全 DS 的 click 一律不擋冒泡;僅有的例外(鍵盤、拖曳 / 長按後吞掉的那一下、同原生 disabled 的鈕)與理由逐檔列在
- * 閘 `scripts/inner-click-outside-dismiss-invariant.mjs` 的 ALLOWED_STOPS,新增一處擋冒泡就紅。
+ * 閘 `scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs` 的 ALLOWED_STOPS,新增一處擋冒泡就紅。
  */
 export function pressLandedOnInner(event: DomPressEvent, selector: string): boolean {
   if (!(event.target instanceof Element)) return false

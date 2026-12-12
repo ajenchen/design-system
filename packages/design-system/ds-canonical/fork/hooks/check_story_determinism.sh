@@ -4,7 +4,7 @@
 #
 # Why:story 用真實時間/亂數 → VR baseline 換日假 breach(anchor:2026-07-07 calendar 三 scenario
 # 0.07–0.51% 週期性假紅,三修才根治:story 釘日期 → 元件內部時間 → runner 偏移時鐘)。
-# runner 層已有偏移時鐘兜底(scripts/visual-audit.mjs),本 hook = 寫入層提前攔,
+# runner 層已有偏移時鐘兜底(scripts/gates/browser/visual-audit.mjs),本 hook = 寫入層提前攔,
 # 讓 determinism 在出生點就成立(非 VR 撞到才修)。
 #
 # 偵測(新寫入內容):裸 `new Date()`(無參數)/ `Date.now()` / `Math.random()`。
@@ -16,7 +16,7 @@
 #   - exit 0 時若有任何輸出 → 包成 {"governanceContext":{hookEventName,message}} 走 stdout,adapter 轉成模型看得到的 additionalContext。
 #   - 不再「寫 stderr、exit 0」:官方 hooks 文件 exit code 0 段「Claude never sees stderr from a hook that exits 0」
 #     (https://code.claude.com/docs/en/hooks);repo 自己的 hook 證據判法也把 diagnostic 的 stderr 判成 integrity failure
-#     (scripts/test-produce-hook-enforced-evidence.mjs 的 `invisible warning` 那格)。
+#     (scripts/tests/tools/test-produce-hook-enforced-evidence.mjs 的 `invisible warning` 那格)。
 #   - consumer CI(scripts/governance-check.mjs 重播)命中 = GOV-CONTENT-001 BLOCKER(diagnostic 時是 GOV-CONTENT-003)。
 #   - 讀不懂輸入(jq / awk 失敗)→ GOVERNANCE_INTEGRITY exit 70,不當成「沒命中」放行。
 #

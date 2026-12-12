@@ -233,7 +233,7 @@ export const LoadingFirstOpen: Story = {
   ),
 }
 
-// test-only:停用原因與產品自己的說明並存(scripts/disabled-reason-invariant.mjs CMD-A;BL-096 規格核對 N3)——
+// test-only:停用原因與產品自己的說明並存(scripts/gates/browser/disabled-reason-invariant.mjs CMD-A;BL-096 規格核對 N3)——
 // 「封存專案」停用、給了原因,產品另外用 aria-describedby 指一段常駐說明;讀屏的描述要兩段都在(合併,不互相蓋掉)。
 export const DisabledReasonWithOwnDescription: Story = {
   name: '停用原因與自帶說明並存',

@@ -5,7 +5,7 @@
  * 不認 CSS var —— Tooltip / HoverCard / Avatar / OverflowIndicator 一直讀這三個常數。
  * 2026-11-15 前 motion.css 另有一份 `--motion-delay-*` CSS 鏡像,執行期沒有任何 CSS 讀者、產品也不讀,
  * 已退場(稽核 P09;tokens/orphan-tokens.spec.md 原 §8「JS literal mirror」保留理由同日撤掉),
- * scripts/audit-motion-delay-invariants.mjs 的「CSS 對 JS」那一半跟著拿掉。改值只改這裡。
+ * scripts/gates/static/audit-motion-delay-invariants.mjs 的「CSS 對 JS」那一半跟著拿掉。改值只改這裡。
  * (進出場動畫 token 為純 CSS 驅動,由 tw-animate-css 消費,不需 JS 鏡像。)
  *
  * SSOT:本檔(值)+ `motion.spec.md`「三層 tier 系統」(各檔用途與為什麼)。

@@ -1,6 +1,6 @@
 # tokens/ Charter
 
-> **分類原則**(三類 / 三題 / 三條規則)→ `token-system.spec.md`。**分類資料**(每個名字屬於哪一類、主人、住處、說明它的規格、產品與設計系統誰可以讀)→ `token-registry.json`,唯一一份、給機器讀,`scripts/token-creation-invariant.mjs` 在 CI 拿它驗每一次改動。本 README 只是資料夾地圖,**不列「哪顆是公開 / 內部」的表**(2026-11-11:舊表與 `token-system.spec.md` 對 194 顆說法相反,GitHub issue #171)。
+> **分類原則**(三類 / 三題 / 三條規則)→ `token-system.spec.md`。**分類資料**(每個名字屬於哪一類、主人、住處、說明它的規格、產品與設計系統誰可以讀)→ `token-registry.json`,唯一一份、給機器讀,`scripts/gates/static/token-creation-invariant.mjs` 在 CI 拿它驗每一次改動。本 README 只是資料夾地圖,**不列「哪顆是公開 / 內部」的表**(2026-11-11:舊表與 `token-system.spec.md` 對 194 顆說法相反,GitHub issue #171)。
 
 ## 這裡只收:design token 定義 + spec + stories
 

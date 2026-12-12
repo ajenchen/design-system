@@ -58,7 +58,7 @@ Scan repository authority `governance/memory/*.md`(禁止以 `~/.claude/**` 或 
 - 6 月無 git log 變動 + **現況已不符** + 不在 `governance/memory/MEMORY.md` index head = stale candidate(per SKILL.md `# Retire rules` Memory file 列)
 - file 存在但 MEMORY.md 沒 entry = orphan(可能 retire 漏刪)
 - entry 存在但 file 不在 = broken pointer
-- **Planning 狀態**(2026-11-17 改判法):以 `node scripts/validate-planning-registry.mjs` 為準 —— 每份 planning 都要登記在 `governance/planning/registry.json` 並有 status;只檢查 `status: active` 的計畫有沒有入口指標(MEMORY.md「Project (active work)」或 AGENTS 導航)。舊判法(逐檔拿檔名去 memory 搜)會把已登記的 reference / completed 文件誤報成孤兒(2026-11-17 實測 48 份裡 44 份誤報)。
+- **Planning 狀態**(2026-11-17 改判法):以 `node scripts/tools/validate-planning-registry.mjs` 為準 —— 每份 planning 都要登記在 `governance/planning/registry.json` 並有 status;只檢查 `status: active` 的計畫有沒有入口指標(MEMORY.md「Project (active work)」或 AGENTS 導航)。舊判法(逐檔拿檔名去 memory 搜)會把已登記的 reference / completed 文件誤報成孤兒(2026-11-17 實測 48 份裡 44 份誤報)。
 
 **Output**:stale / orphan / broken pointer 3-class list
 
@@ -70,7 +70,7 @@ Scan 全 repo:
 - `@benchmark-unverified-blanket` marker(per file retraction;codify 後該 backfill cite 變 verified)
 - spec.md / tsx 含 world-class DS keyword(Material / Polaris / Carbon / Ant / Atlassian / Apple)但無 inline URL / GitHub path / screenshot ref
 - 過期 benchmark(cite URL 是 v3 但 framework 已 v5)
-- 固定量具(2026-11-17 加):`node scripts/benchmark-citation-invariant.mjs --list`(CI 看得到的段)/ `node scripts/exemption-expiry-invariant.mjs --report`(豁免到期)/ 拿掉 `@benchmark-unverified-blanket` 後用同一支 `packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs` 再判一次(看標記底下藏了幾段)。tsx 的債只列清單,補來源走 `/design-system-audit`(本 skill 不動 code)
+- 固定量具(2026-11-17 加):`node scripts/gates/static/benchmark-citation-invariant.mjs --list`(CI 看得到的段)/ `node scripts/tools/exemption-expiry-invariant.mjs --report`(豁免到期)/ 拿掉 `@benchmark-unverified-blanket` 後用同一支 `packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs` 再判一次(看標記底下藏了幾段)。tsx 的債只列清單,補來源走 `/design-system-audit`(本 skill 不動 code)
 
 **Output**:per (file, claim) cite debt entry + 建議 WebFetch 補 source
 

@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { compareUtf8Bytes } from './provider-lifecycle.mjs'
 
-export const GATE_META_TEST_EXCLUSIONS = 'scripts/gate-meta-test-exclusions.json'
+export const GATE_META_TEST_EXCLUSIONS = 'scripts/data/gate-meta-test-exclusions.json'
 export const GATE_META_TEST_EXECUTION_CLASSES = Object.freeze([
   'deterministic-isolated',
   'environmental-observation',
@@ -207,7 +207,7 @@ export function createGateMetaTestInventory({
 // Gate meta-test lanes(2026-10-14,待辦總帳 SM2)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// **為什麼要分 lane**:`scripts/run-gate-meta-tests.mjs` 原本把全部 meta-test 一支接一支跑在**一個**
+// **為什麼要分 lane**:`scripts/tools/run-gate-meta-tests.mjs` 原本把全部 meta-test 一支接一支跑在**一個**
 // 45 分鐘上限底下(harness-registry timeoutMs 2700000),輸出全部存到最後才印。支數 64 → 147、而且快照裡
 // 第 53 支 `test-data-table-invariants` 會順手 build storybook,排在它後面的瀏覽器 meta-test 從「略過」變成真跑
 // —— 09-22 → 09-28 連 7 晚在 2,700,222 ~ 2,706,603 ms 被外層砍掉,零診斷,8 個 domain 一起紅。
@@ -215,7 +215,7 @@ export function createGateMetaTestInventory({
 // 現在的契約(單一住所:`infra/governance/providers/harness-source-inventory.json` 的 `pairedMeta`,
 // 驗證與判讀只有這一份實作 —— harness 驗證、同步產生器、runner 三處都呼叫這裡):
 //   · 每支 meta-test **恰好屬於一個 lane**;lane 各自是一條 harness 指令
-//     `node scripts/run-gate-meta-tests.mjs --lane <id>`,各自一個拋棄式快照、各自一個外層上限。
+//     `node scripts/tools/run-gate-meta-tests.mjs --lane <id>`,各自一個拋棄式快照、各自一個外層上限。
 //   · `membership: "remainder"` 的 lane(恰好一個,storybook 必須是 absent)收「沒宣告在別的 lane 的全部」,
 //     成員由 `npm run governance:generate` 產生;其餘 lane 的成員是**人寫的宣告**。
 //   · `storybook: "lane-build"` 的 lane 由 runner 在快照裡**先 build 一次** storybook(build:lib + build-storybook,
@@ -229,7 +229,7 @@ export function createGateMetaTestInventory({
 //     harness 外層上限 = totalTimeoutMs + GATE_META_LANE_OUTER_RESERVE_MS(與 suite 同一條規則;registry 那一列由 governance:generate
 //     推導,算法 infra/governance/lib/harness-source-inventory.mjs deriveHarnessOuterDeadlines —— 改預算只改 inventory),
 //     所以外層的砍殺永遠不會比 runner 自己的判定先到 —— lane 不可能無聲地超過自己的上限。
-export const GATE_META_TEST_RUNNER = 'scripts/run-gate-meta-tests.mjs'
+export const GATE_META_TEST_RUNNER = 'scripts/tools/run-gate-meta-tests.mjs'
 export const GATE_META_LANE_STORYBOOK_MODES = Object.freeze(['absent', 'lane-build'])
 export const GATE_META_LANE_MEMBERSHIPS = Object.freeze(['declared', 'remainder'])
 // runner 內部在 lane 截止前留給「移除快照 + 印摘要」的時間;外層再多留 60 秒(同 suite 的 +60 秒規則)。
@@ -344,7 +344,7 @@ function validateGateMetaLaneShapes(pairedMeta) {
 // 這裡在**宣告層**判:meta-test 經 runGateSelftestMeta 跑的閘(或 meta-test 自己)呼叫了「沒有建置就印 MISSING-BUILD」的
 // 那幾個入口(lib/launch-browser.mjs 的 requireStorybookBuild / requireFreshStorybookBuild、讀 storybook-static 的
 // lib/a11y-static-server.mjs startA11yStaticServer)→ 它需要建置。這是代理量(M37):真正的性質是「跑起來印缺建置」,
-// 由夜間 runner 的 misassigned 判定(scripts/run-gate-meta-tests.mjs)當後盾;這裡讓 governance:check(每個 PR,
+// 由夜間 runner 的 misassigned 判定(scripts/tools/run-gate-meta-tests.mjs)當後盾;這裡讓 governance:check(每個 PR,
 // harness-authority-bindings 階段的 --check)在合併前就紅,而不是等到合併後的夜間。新的建置入口要加進這條式子。
 // 認得的兩種寫法:`runGateSelftestMeta('scripts/x.mjs'…)`,以及 `const GATE = 'scripts/x.mjs'` 再 `runGateSelftestMeta(GATE…)`
 //(2026-12-06 規格核對 M1:第二種原本認不出,17 支用它、其中 5 支需要建置,放回 core 時 PR 照綠)。

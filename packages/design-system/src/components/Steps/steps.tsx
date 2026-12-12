@@ -71,7 +71,7 @@ const INDICATOR_BOX_WIDTH: Record<StepsSize, number> = {
 // 不得隨說明有無變動。所以非末項的垂直 li 給最小高度 = 圓 + 兩端縫 + 垂直線地板(sm 48 / md 64 / lg 72;有說明時自然更高、不受影響)。
 // 水平版放不下時先縮步驟名(單行截斷),線停在水平最短寬、不再被擠出去壓到下一步的圓(steps.spec.md「水平版步驟名放不下」)。
 // 要調最短寬只改對應的那一行(垂直列高 verticalItemMinHeight 讀垂直、水平線外層 minWidth 讀水平)。
-// 閘:`scripts/steps-connector-geometry-invariant.mjs`。
+// 閘:`scripts/gates/browser/steps-connector-geometry-invariant.mjs`。
 const CONNECTOR_GAP_PX = 8
 const CONNECTOR_MIN_VERTICAL_PX = 24
 const CONNECTOR_MIN_HORIZONTAL_PX = 12

@@ -79,7 +79,7 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
     fontToken: 'text-body', font: '14px',
     icon: 16,
     tagSize: 'tag-sm', tagHeight: '20px',
-    // 公式 SSOT = Field/field-wrapper.tsx fieldTagInsetX/Y(扣 2px 邊框;閘 scripts/tag-field-vertical-inset.mjs)
+    // 公式 SSOT = Field/field-wrapper.tsx fieldTagInsetX/Y(扣 2px 邊框;閘 scripts/gates/browser/tag-field-vertical-inset.mjs)
     tagPaddingCalc: '(field-height-sm − 2px − tag-height-sm) / 2', tagInset: '3px',
     tagGap: '4px',
   },

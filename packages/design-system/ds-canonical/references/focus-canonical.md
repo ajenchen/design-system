@@ -109,7 +109,7 @@ user 原話(問句):「滑鼠會搶反白的元件,搶完之後,那鍵盤是否�
 | 瀏覽器 `:hover` / `:focus-visible`(DS 的 Sidebar / Tabs / DataTable / TimePicker 欄走真焦點) | pseudo-class | pseudo-class | 兩個獨立 pseudo-class,同一元素可同時 match(每一顆網頁上的按鈕都是這樣) |
 | Material 3 / [material-web `_menu-item.scss`](https://raw.githubusercontent.com/material-components/material-web/main/menu/internal/menuitem/_menu-item.scss) | `md-ripple` 的 `hover-state-layer-*`([`_md-sys-state.scss`](https://raw.githubusercontent.com/material-components/material-web/main/tokens/versions/v0_192/_md-sys-state.scss):hover 0.08 / focus 0.12 / pressed 0.12) | `md-focus-ring`(獨立元素) | 兩個獨立元素,各畫各的 |
 | [VS Code `listWidget.ts`](https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/base/browser/ui/list/listWidget.ts) `DefaultStyleController.style()` | `.monaco-list-row:hover:not(.selected):not(.focused) { background-color: listHoverBackground }` | `.monaco-list:focus .monaco-list-row.focused { outline: 1px solid listFocusOutline; outline-offset: -1px }` + `listFocusBackground` | **部分反例**:焦點列自帶 `listFocusBackground`(底色通道已被焦點佔走),所以 hover 底色在焦點列上被 `:not(.focused)` 排除;hover 別列時兩者同時可見。DS 的鍵盤框不佔底色通道,所以同一列上底色 + 框可疊(AI 推導,見來源總帳) |
-| TreeView(DS 自家;2026-09-25 起列上 roving tabindex 真焦點,待辦總帳 B9 —— 之前是 `aria-activedescendant` 虛擬游標 + `useInputModality`) | CSS `:hover` | 列的 `focus-visible:focus-ring-inset`(瀏覽器 `:focus-visible`) | 獨立;`scripts/virtual-cursor-modality-invariant.mjs` E1/E2 實測同一列底色 + 框都在 |
+| TreeView(DS 自家;2026-09-25 起列上 roving tabindex 真焦點,待辦總帳 B9 —— 之前是 `aria-activedescendant` 虛擬游標 + `useInputModality`) | CSS `:hover` | 列的 `focus-visible:focus-ring-inset`(瀏覽器 `:focus-visible`) | 獨立;`scripts/gates/browser/virtual-cursor-modality-invariant.mjs` E1/E2 實測同一列底色 + 框都在 |
 
 **兩類怎麼分**:滑鼠移過去反白會不會跟過來(規則一的例外)。會 → 反白是唯一游標,適用本節;不會 → 常駐清單,hover 與框獨立。
 DS 內屬於前者的:`CommandItem`(Select / SelectMenu / Combobox / PeoplePicker / Command inline+dialog / AgentPanel 歷史清單都經它)與
@@ -133,7 +133,7 @@ DropdownMenu 四種項目(Item / SubTrigger / CheckboxItem / RadioItem)。其餘
 | **插入點控件**(`<input>` 文字類 / `<textarea>` / `[contenteditable]`;Field 家族控件另由 wrapper 邊框轉色承擔) | **不畫框**;指示 = 閃動的 caret(+ 欄位邊框轉 primary,`field-wrapper.tsx#fieldDefaultChromeCompounds`) | user 同上;可機械判別的定義見「問題一之二」B 類 |
 | **Field 家族控件本身**(Select / PeoplePicker / DatePicker / TimePicker / Combobox 的關閉觸發器 —— `fieldWrapperStyles` 的 wrapper 自己拿到焦點,tabIndex=0) | **不畫外框**;指示 = 邊框轉 primary,與同一個 Field 可打字時的指示相同(`field-wrapper.tsx` edit compounds:`focus-within:!border-primary` + `focus-visible:outline-none`)。**欄位自己的浮層開著時**(焦點可能已搬進浮層)外框維持同一個指示 —— 規則、記號與邊界只寫在 `components/Field/field.spec.md`「Field state machine SSOT」,本列不重述 | **浮層開著那一句**:2026-11-12 AI 建議、user 採納(逐字句首「我覺得可以照你建議」),來源與世界級對照在 `field.spec.md` 同一段。**其餘**:**2026-09-10 AI 依一致性推導**(不是 user 拍板;user 原話是問句:「Combobox 和 select 這兩大類的鍵盤焦點是否設計不一致?一個用鍵盤選完按 esc 不會在field control出現藍色鍵盤焦點外框,另一個則會,請問這是否有SSOT…請確保追根究柢把問題按照合理的原則解決」):Combobox 焦點留在輸入框(插入點,規則本身不畫框),Select 類關閉後焦點回 wrapper 才多一圈外框 —— 同一個 Field 家族兩種長相。原則:Field 的焦點指示是邊框轉色,不分可不可打字、不分滑鼠鍵盤(C 類「它就是這個 tab stop 的框」;這是**編輯態**的觸發條件 —— 唯讀只認鍵盤,見下一列);Material outlined Select、Ant Select 聚焦也只有欄位邊框。閘:`virtual-cursor-modality-invariant.mjs` G / H 段 |
 
-| **唯讀的 Field 控件**(`<input readonly>` / `<textarea readonly>` / 唯讀三兄弟 Checkbox・Switch・RadioGroup / 唯讀觸發器 / NumberInput 唯讀值框 —— 可 Tab、不可編輯) | **不畫外框**;指示 = **邊框轉主色 1px**(長相與可編輯的同一個欄位一樣),**只在鍵盤聚焦時畫 —— 滑鼠點不變**(點標籤、點過再按 Shift、Tab 進來後再點一下,都算滑鼠;點過之後真的按了鍵,照「什麼時候畫(真焦點)」那列回來)。焦點落在欄位裡**自己會畫框的東西**(LinkInput 的連結、PeoplePicker 的頭像)時由它自己的全域外描邊承擔,欄位邊框不亮(一個 tab stop 一個指示器,本節下方) | **長相**:user 2026-09-10 18:46 原話「為何不是模擬 field control focus 的樣式？field control focus應該是 1px的 border？對吧？」。**什麼時候畫**:user 2026-11-11 原話「確認 polaris真的就是這樣的話那就照你建議」—— AI 建議的是 Shopify Polaris 的做法,查證成立:現行 `s-text-field` 官方範例(https://shopify.dev/docs/api/app-home/latest/web-components/forms/text-field 「Store URL」)唯讀滑鼠點 0 變化、Tab 才出藍環,同頁可編輯欄位滑鼠點會亮(兩輪實機,藍色像素 0 / 201 / 204);它 shadow root 裡有唯讀專屬規則 `.input-wrapper.read-only:has(input:focus, textarea:focus) { box-shadow: none; }`,鍵盤另掛 `keyboard-focus` class。這與多數世界級不同(MUI `InputBase` 任何聚焦都 `setFocused(true)`,https://github.com/mui/material-ui/blob/dbf007c3406c7d7352089377cf620ceca6fee666/packages/mui-material/src/InputBase/InputBase.js#L410-L423;Carbon `&:focus, &:active` 一律畫,https://github.com/carbon-design-system/carbon/blob/80f17733a57230ed2958a78d68e2c9e800660e1f/packages/styles/scss/components/text-input/_text-input.scss#L72-L76),是 user 看過對照後的選擇。標準面:WCAG 2.4.7 只要求鍵盤焦點可見 ——「Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.」,Understanding 寫滑鼠時「While not normatively required, authors may consider still providing an explicit focus indicator for these cases.」(https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html)。**歷程**:`ring-*` idiom 於 0cad81e8 退役時沒有補替代品 → 唯讀一度**零指示**;2026-09-10 上午先補成全域外描邊,下午依上面那句改成邊框轉色,觸發條件順帶寫成 `focus-within`(滑鼠鍵盤都亮 —— **AI 推導,不是 user 原話**);2026-11-11 依上面那句改成只認鍵盤,同時修掉 LinkInput / PeoplePicker 唯讀時鍵盤一個 tab stop 兩個指示器(連結 / 頭像外描邊 + 欄位邊框)。**不在此列**:DataTable 試算表模式的格游標(滑鼠點唯讀格照樣移游標,`components/DataTable/data-table.spec.md`「試算表模式(`spreadsheetMode`):點格、焦點框、區間色」,user 2026-09-26 同意);view 純顯示、InlineEdit `editable=false` 本來就不可聚焦。**落地**:`field-wrapper.tsx` readonly compound —— wrapper `focus-visible:not-data-pointer-focus:!border-primary`(自己是 tab stop)+ `has-[:is(input,textarea):focus-visible:not([data-pointer-focus])]:!border-primary`(裡面是唯讀文字框;只認文字框,連結 / 頭像不算)+ `focus-visible:outline-none`(@focus-suppress C);control(`<textarea>`)`focus-visible:not-data-pointer-focus:!border-primary`。唯讀文字框滑鼠點瀏覽器也判 `:focus-visible`(Chromium `selector_checker.cc` `is_text_input`、Firefox `nsFocusManager.cpp`,不看 readonly),這一個差異由 `lib/pointer-focus-guard.ts` `installReadonlyPointerFocusGuard` 補(document 層、元件端零接線)。閘 `scripts/readonly-focus-pointer-invariant.mjs` |
+| **唯讀的 Field 控件**(`<input readonly>` / `<textarea readonly>` / 唯讀三兄弟 Checkbox・Switch・RadioGroup / 唯讀觸發器 / NumberInput 唯讀值框 —— 可 Tab、不可編輯) | **不畫外框**;指示 = **邊框轉主色 1px**(長相與可編輯的同一個欄位一樣),**只在鍵盤聚焦時畫 —— 滑鼠點不變**(點標籤、點過再按 Shift、Tab 進來後再點一下,都算滑鼠;點過之後真的按了鍵,照「什麼時候畫(真焦點)」那列回來)。焦點落在欄位裡**自己會畫框的東西**(LinkInput 的連結、PeoplePicker 的頭像)時由它自己的全域外描邊承擔,欄位邊框不亮(一個 tab stop 一個指示器,本節下方) | **長相**:user 2026-09-10 18:46 原話「為何不是模擬 field control focus 的樣式？field control focus應該是 1px的 border？對吧？」。**什麼時候畫**:user 2026-11-11 原話「確認 polaris真的就是這樣的話那就照你建議」—— AI 建議的是 Shopify Polaris 的做法,查證成立:現行 `s-text-field` 官方範例(https://shopify.dev/docs/api/app-home/latest/web-components/forms/text-field 「Store URL」)唯讀滑鼠點 0 變化、Tab 才出藍環,同頁可編輯欄位滑鼠點會亮(兩輪實機,藍色像素 0 / 201 / 204);它 shadow root 裡有唯讀專屬規則 `.input-wrapper.read-only:has(input:focus, textarea:focus) { box-shadow: none; }`,鍵盤另掛 `keyboard-focus` class。這與多數世界級不同(MUI `InputBase` 任何聚焦都 `setFocused(true)`,https://github.com/mui/material-ui/blob/dbf007c3406c7d7352089377cf620ceca6fee666/packages/mui-material/src/InputBase/InputBase.js#L410-L423;Carbon `&:focus, &:active` 一律畫,https://github.com/carbon-design-system/carbon/blob/80f17733a57230ed2958a78d68e2c9e800660e1f/packages/styles/scss/components/text-input/_text-input.scss#L72-L76),是 user 看過對照後的選擇。標準面:WCAG 2.4.7 只要求鍵盤焦點可見 ——「Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.」,Understanding 寫滑鼠時「While not normatively required, authors may consider still providing an explicit focus indicator for these cases.」(https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html)。**歷程**:`ring-*` idiom 於 0cad81e8 退役時沒有補替代品 → 唯讀一度**零指示**;2026-09-10 上午先補成全域外描邊,下午依上面那句改成邊框轉色,觸發條件順帶寫成 `focus-within`(滑鼠鍵盤都亮 —— **AI 推導,不是 user 原話**);2026-11-11 依上面那句改成只認鍵盤,同時修掉 LinkInput / PeoplePicker 唯讀時鍵盤一個 tab stop 兩個指示器(連結 / 頭像外描邊 + 欄位邊框)。**不在此列**:DataTable 試算表模式的格游標(滑鼠點唯讀格照樣移游標,`components/DataTable/data-table.spec.md`「試算表模式(`spreadsheetMode`):點格、焦點框、區間色」,user 2026-09-26 同意);view 純顯示、InlineEdit `editable=false` 本來就不可聚焦。**落地**:`field-wrapper.tsx` readonly compound —— wrapper `focus-visible:not-data-pointer-focus:!border-primary`(自己是 tab stop)+ `has-[:is(input,textarea):focus-visible:not([data-pointer-focus])]:!border-primary`(裡面是唯讀文字框;只認文字框,連結 / 頭像不算)+ `focus-visible:outline-none`(@focus-suppress C);control(`<textarea>`)`focus-visible:not-data-pointer-focus:!border-primary`。唯讀文字框滑鼠點瀏覽器也判 `:focus-visible`(Chromium `selector_checker.cc` `is_text_input`、Firefox `nsFocusManager.cpp`,不看 readonly),這一個差異由 `lib/pointer-focus-guard.ts` `installReadonlyPointerFocusGuard` 補(document 層、元件端零接線)。閘 `scripts/gates/browser/readonly-focus-pointer-invariant.mjs` |
 
 **底色只有兩個主人:滑鼠 hover 與「選中」。** 鍵盤游標不借用它們的顏色
 (user 2026-09-07:「不要一下用底色一下用邊框來標示焦點」;2026-09-09:「都不需要上底色」)。疊加時各說各的:
@@ -141,7 +141,7 @@ DropdownMenu 四種項目(Item / SubTrigger / CheckboxItem / RadioItem)。其餘
 | 疊加 | 長相 | 說明 |
 |---|---|---|
 | **選中 × 游標** | **框疊在選中底色上**(`bg-neutral-selected` + 框) | 底色說「這是選中的」,框說「游標在這裡」,兩個通道互不取消 |
-| **預覽框 × 游標**(DateGrid 區間預覽) | 框跟最後一個輸入走、鍵盤框留在焦點日;可分離、可同時存在 | 框不是游標,只回答「現在點下去會變成什麼」;hover 不搬、不抹鍵盤焦點(規則一)。owner `components/DatePicker/date-picker.spec.md`「區間預覽」,閘 `scripts/datepicker-range-preview.mjs` 互搶段 |
+| **預覽框 × 游標**(DateGrid 區間預覽) | 框跟最後一個輸入走、鍵盤框留在焦點日;可分離、可同時存在 | 框不是游標,只回答「現在點下去會變成什麼」;hover 不搬、不抹鍵盤焦點(規則一)。owner `components/DatePicker/date-picker.spec.md`「區間預覽」,閘 `scripts/gates/browser/datepicker-range-preview.mjs` 互搶段 |
 | **hover × 游標 —— 不搶反白的常駐清單**(TreeView / Sidebar / Tabs / DataTable / TimePicker 欄 / DateGrid 日期格;滑鼠停在鍵盤游標所在的那一列) | **底色 + 框都在** | 底色照 hover 規則出現、框照游標規則出現,兩個獨立狀態(瀏覽器 `:hover` / `:focus-visible` 本來就獨立;規則一「兩類元件」第二表) |
 | **hover × 游標 —— 會搶反白的浮層選單**(cmdk / Radix Menu) | **沒有這一格**:反白只有一個主人,只會是「滑鼠搬的 → 底色」或「鍵盤搬的 → 框」其中一種 | 滑鼠移過就把反白搶走(那就是 hover 的樣子);鍵盤搬走反白後,滑鼠停留列**不再有底色**(項目上沒有任何 `hover:` 樣式;滑鼠停著不算搶,只有 pointer move 才算);滑鼠再動就連框一起搶回來。規則一「兩類元件」第一表逐家對驗 |
 | 選中 × hover | 選中底色釘住不變 | owner = `item-anatomy.spec.md`「選中 × 互動疊加」,本檔不重述 |
@@ -179,7 +179,7 @@ MUI Autocomplete 只在 `reason === 'keyboard'` 才加 `Mui-focusVisible`,打字
 TreeView 2026-09-25 起是列上真焦點,框交給瀏覽器的 `:focus-visible`,不再經 `useInputModality`(待辦總帳 B9)。
 錨:user 2026-09-08「為何我用滑鼠一開 select 選單明明就沒有鍵盤操作,卻會直接出現鍵盤焦點?」——
 cmdk 開啟時把游標放在已選項上(`select-menu.tsx` `defaultValue={selectedOption?.value}`),
-畫框規則沒有模態條件,滑鼠一點開就畫。閘:`scripts/virtual-cursor-modality-invariant.mjs`
+畫框規則沒有模態條件,滑鼠一點開就畫。閘:`scripts/gates/browser/virtual-cursor-modality-invariant.mjs`
 (A 滑鼠開不畫 / A2 指標 hover 有底色無框 / B 鍵盤移回必畫 / B2 鍵盤游標列有框且底色 = 非游標列 / C 純鍵盤開立刻畫 /
 **D 搶來搶去四步**:滑鼠到 A(底色)→ ↓ 到 B(B 框、B 無底色、A 底色消失)→ 滑鼠到 C(B 框消失、C 底色無框)→ 停在 C 按 ↑(C 底色消失、B 框),
 11 個會搶反白的目標 + SubTrigger / **E 常駐清單**:鍵盤框在時 hover 同列或別列,底色與框同時存在;`--selftest` 對照組把兩類都釘回舊行為,全部 'new' 斷言必紅)。
@@ -219,9 +219,9 @@ cmdk 開啟時把游標放在已選項上(`select-menu.tsx` `defaultValue={selec
 | 位置(往內,而且**元素自己的底色就是主色**) | **1px `--on-emphasis` 白線,退 3px**(`outline-offset: -3px`),寫 `[&>button]:focus-visible:focus-ring-inset-emphasis` 掛在填色格的 modifier 上;目前只有 DateGrid 的選中日 / 區間端點 | 「問題二」→「填色元素上的內描邊」:藍線畫在藍底上同色看不見;白線貼最外圈只是把藍圓削小;退進去、外圈留藍(user 2026-09-23 拍板 D) |
 | 圓角 | 跟著元素的 `border-radius` | `outline` 原生行為,不必特別處理(「不需要為它開分支」) |
 | 位置(框的一段被元素**自己**貼邊的內容疊住) | 幾何不變 —— 仍是 `focus-ring-inset`,只是掛在與元素同形同大的 `::before`「框圖層」上,被疊住的那一段(兩端各多 2px 縫)用遮罩挖空、露出真正的底;**不是第四種幾何**(線寬、顏色、退距、圓角都沒變)。框畫在元素本身時,元素是那段內容的祖先,遮罩會連內容一起挖掉,所以要另一層。目前唯一案例:FileItem compact 列底的進度條(FileUpload 清單列共用) | `components/FileItem/file-item.spec.md`「焦點框 × 貼著列底的進度條」;機制 `file-item.tsx` `FILE_ITEM_RING_LAYER_CLASS` / `fileItemRingCutoutStyle`。方向 user 2026-09-26 選、挖空 + 縫 AI 推導(本檔「這條規則的來源總帳」) |
-| 只准三種幾何 | 全域外描邊 / `focus-ring-inset` / 填色元素專用的 `focus-ring-inset-emphasis`;禁 `ring-offset-*`、禁 `focus-visible:ring-*`、禁手寫三件組、禁手寫其他退距 | `scripts/focus-geometry-invariant.mjs` R1–R6 |
-| 什麼時候畫(真焦點) | 瀏覽器 `:focus-visible`,**只修正瀏覽器跟本規則不一樣的地方**(第一個:單獨按下的修飾鍵不算鍵盤操作)。Chromium 只把帶 Ctrl / Alt / ⌘ 的按鍵排除在外,單獨的 Shift 照算(`keyboard_event_manager.cc`「If this keydown did not involve a meta-key press, update the keyboard event state and trigger :focus-visible matching」,https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/core/input/keyboard_event_manager.cc),而且點已經聚焦的元素不會把狀態清回滑鼠 —— 於是滑鼠點過的按鈕再按 Shift、或 Shift+點同一個按鈕,框就出來,與上一句「滑鼠點按鈕不畫框」衝突。React Aria 把單獨的修飾鍵排除在鍵盤模態之外(`@react-aria/interactions@3.25.0` `useFocusVisible.ts#L63-L66` `isValidKey`,https://github.com/adobe/react-spectrum/blob/%40react-aria/interactions%403.25.0/packages/%40react-aria/interactions/src/useFocusVisible.ts#L63-L66);規格把啟發式交給瀏覽器(Selectors 4「If the user interacts with the page via a pointing device … don’t indicate focus.」https://drafts.csswg.org/selectors-4/#the-focus-visible-pseudo)。做法:DS 自己定義了「修飾鍵+點擊」行為的控件(目前只有 DataTable 排序區、列勾選框、表格根節點)掛 `lib/pointer-focus-guard.ts`,聚焦那一刻照瀏覽器判斷、之後單獨的修飾鍵不讓框出來、真的按鍵框照回來;畫框的 CSS 一律寫 `:focus-visible:not([data-pointer-focus])`。**第二個差異(2026-11-11)**:唯讀的 `<input>` / `<textarea>` 滑鼠點下去瀏覽器也判 `:focus-visible`(把它當文字輸入),而唯讀欄位只認鍵盤(規則二「唯讀的 Field 控件」列)—— 同一個屬性、同一支 helper 的 `installReadonlyPointerFocusGuard`,把唯讀文字框照「不接受鍵盤輸入的元素」算(Selectors 4 的建議本來就是這樣分)。**第三個差異(2026-12-01,BL-106)**:元件在**指標按下的那一下**自己呼叫 `focus()`(程式聚焦)—— Radix Tabs 1.2.1 `TabsTrigger` onMouseDown `event.currentTarget.focus()`(https://unpkg.com/@radix-ui/react-tabs@1.2.1/dist/index.mjs)、Radix Slider 1.3 按軌道時 focus 把手;Chromium 依之前的互動判程式聚焦,頁上沒被滑鼠點過或剛用過鍵盤時就判 `:focus-visible` → 滑鼠一點就畫框。按著指標時落下的焦點就是指標給的(Radix 自己在 Slider 1.6 改成 `focus({ focusVisible: false })`,同一個意思,https://unpkg.com/@radix-ui/react-slider@1.6.1/dist/index.mjs)—— 同一支 helper 記「指標按著」(`installPointerPressTracking`),那段時間裡聚焦一律掛 `data-pointer-focus`;Tabs 分頁與 Slider 把手掛 `pointerFocusGuard`;DropdownMenu 觸發鈕也掛(2026-12-12,BL-444:點觸發鈕收起時選單在按下那一下就收起,關閉那一刻 DS 程式聚焦觸發鈕 —— 比瀏覽器自己的滑鼠聚焦早,修前畫出框) | 元件不判斷模態 —— 判斷仍是瀏覽器的,共用 helper 只補這三個差異;閘 `scripts/modifier-click-focus-invariant.mjs`(指標情境不畫、鍵盤對照必畫)、`scripts/readonly-focus-pointer-invariant.mjs`(唯讀欄位)、`scripts/pointer-focus-ring-inventory.mjs`(真滑鼠點一下量焦點框;取樣 = 每則範例都開、同一元件同一種控件只點前 2 次、每則最多 8 次、只點初始畫面上的控件(浮層內容不點):PR 量 Tabs / Slider 與 DropdownMenu 觸發鈕的兩條收起路徑(點觸發鈕收起 / 滑鼠點選項收起)、排程量全 DS;鍵盤 Tab 走到必畫) |
-| 什麼時候畫(常駐清單) | 真焦點(規則一「兩類元件」第二表那幾個;TreeView 2026-09-25 起也是,待辦總帳 B9)= 瀏覽器 `:focus-visible`;容器 `aria-activedescendant` 型(TimePicker 欄)= 容器 `:focus-visible` 時畫在被指到的那一格(`time-columns.tsx` `group-focus-visible/listbox:`);常駐虛擬游標若再出現,才照 WICG 模態判準畫(上一節;`useInputModality()` 零消費者實作 2026-09-26 已刪,屆時重建) | 上一節;`scripts/virtual-cursor-modality-invariant.mjs` |
+| 只准三種幾何 | 全域外描邊 / `focus-ring-inset` / 填色元素專用的 `focus-ring-inset-emphasis`;禁 `ring-offset-*`、禁 `focus-visible:ring-*`、禁手寫三件組、禁手寫其他退距 | `scripts/gates/static/focus-geometry-invariant.mjs` R1–R6 |
+| 什麼時候畫(真焦點) | 瀏覽器 `:focus-visible`,**只修正瀏覽器跟本規則不一樣的地方**(第一個:單獨按下的修飾鍵不算鍵盤操作)。Chromium 只把帶 Ctrl / Alt / ⌘ 的按鍵排除在外,單獨的 Shift 照算(`keyboard_event_manager.cc`「If this keydown did not involve a meta-key press, update the keyboard event state and trigger :focus-visible matching」,https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/core/input/keyboard_event_manager.cc),而且點已經聚焦的元素不會把狀態清回滑鼠 —— 於是滑鼠點過的按鈕再按 Shift、或 Shift+點同一個按鈕,框就出來,與上一句「滑鼠點按鈕不畫框」衝突。React Aria 把單獨的修飾鍵排除在鍵盤模態之外(`@react-aria/interactions@3.25.0` `useFocusVisible.ts#L63-L66` `isValidKey`,https://github.com/adobe/react-spectrum/blob/%40react-aria/interactions%403.25.0/packages/%40react-aria/interactions/src/useFocusVisible.ts#L63-L66);規格把啟發式交給瀏覽器(Selectors 4「If the user interacts with the page via a pointing device … don’t indicate focus.」https://drafts.csswg.org/selectors-4/#the-focus-visible-pseudo)。做法:DS 自己定義了「修飾鍵+點擊」行為的控件(目前只有 DataTable 排序區、列勾選框、表格根節點)掛 `lib/pointer-focus-guard.ts`,聚焦那一刻照瀏覽器判斷、之後單獨的修飾鍵不讓框出來、真的按鍵框照回來;畫框的 CSS 一律寫 `:focus-visible:not([data-pointer-focus])`。**第二個差異(2026-11-11)**:唯讀的 `<input>` / `<textarea>` 滑鼠點下去瀏覽器也判 `:focus-visible`(把它當文字輸入),而唯讀欄位只認鍵盤(規則二「唯讀的 Field 控件」列)—— 同一個屬性、同一支 helper 的 `installReadonlyPointerFocusGuard`,把唯讀文字框照「不接受鍵盤輸入的元素」算(Selectors 4 的建議本來就是這樣分)。**第三個差異(2026-12-01,BL-106)**:元件在**指標按下的那一下**自己呼叫 `focus()`(程式聚焦)—— Radix Tabs 1.2.1 `TabsTrigger` onMouseDown `event.currentTarget.focus()`(https://unpkg.com/@radix-ui/react-tabs@1.2.1/dist/index.mjs)、Radix Slider 1.3 按軌道時 focus 把手;Chromium 依之前的互動判程式聚焦,頁上沒被滑鼠點過或剛用過鍵盤時就判 `:focus-visible` → 滑鼠一點就畫框。按著指標時落下的焦點就是指標給的(Radix 自己在 Slider 1.6 改成 `focus({ focusVisible: false })`,同一個意思,https://unpkg.com/@radix-ui/react-slider@1.6.1/dist/index.mjs)—— 同一支 helper 記「指標按著」(`installPointerPressTracking`),那段時間裡聚焦一律掛 `data-pointer-focus`;Tabs 分頁與 Slider 把手掛 `pointerFocusGuard`;DropdownMenu 觸發鈕也掛(2026-12-12,BL-444:點觸發鈕收起時選單在按下那一下就收起,關閉那一刻 DS 程式聚焦觸發鈕 —— 比瀏覽器自己的滑鼠聚焦早,修前畫出框) | 元件不判斷模態 —— 判斷仍是瀏覽器的,共用 helper 只補這三個差異;閘 `scripts/gates/browser/modifier-click-focus-invariant.mjs`(指標情境不畫、鍵盤對照必畫)、`scripts/gates/browser/readonly-focus-pointer-invariant.mjs`(唯讀欄位)、`scripts/gates/browser/pointer-focus-ring-inventory.mjs`(真滑鼠點一下量焦點框;取樣 = 每則範例都開、同一元件同一種控件只點前 2 次、每則最多 8 次、只點初始畫面上的控件(浮層內容不點):PR 量 Tabs / Slider 與 DropdownMenu 觸發鈕的兩條收起路徑(點觸發鈕收起 / 滑鼠點選項收起)、排程量全 DS;鍵盤 Tab 走到必畫) |
+| 什麼時候畫(常駐清單) | 真焦點(規則一「兩類元件」第二表那幾個;TreeView 2026-09-25 起也是,待辦總帳 B9)= 瀏覽器 `:focus-visible`;容器 `aria-activedescendant` 型(TimePicker 欄)= 容器 `:focus-visible` 時畫在被指到的那一格(`time-columns.tsx` `group-focus-visible/listbox:`);常駐虛擬游標若再出現,才照 WICG 模態判準畫(上一節;`useInputModality()` 零消費者實作 2026-09-26 已刪,屆時重建) | 上一節;`scripts/gates/browser/virtual-cursor-modality-invariant.mjs` |
 | 什麼時候畫(會搶反白的浮層選單,cmdk / Radix) | `useCursorMover() === 'keyboard'` 才掛 `focus-ring-inset`,否則反白上 `bg-neutral-hover`(反白來歷:方向鍵 / Home / End / PageUp / PageDown / Tab / Esc,或非文字輸入框上的任何鍵 / 滑鼠移過項目 `markPointerGrab`;停著不算、在文字輸入框裡打字不算) | 上一節;同一支閘 D 段 |
 | **選中 × 游標** | 框疊在 `bg-neutral-selected` 上 | 規則二疊加表 |
 | **hover × 游標(常駐清單)** | `bg-neutral-hover` + 框都在 | 規則二疊加表 |
@@ -350,7 +350,7 @@ cmdk 開啟時把游標放在已選項上(`select-menu.tsx` `defaultValue={selec
 問題一給的是判準(可不可以被操作),但「可以操作、卻不是自己畫瀏覽器那圈外框」的情況一直只寫成一句
 「指示器畫在別的元素上」,太抽象、每次都要重新想。下面把它拆成**四類**,是 2026-09-07
 用真瀏覽器逐站 Tab 過去、把全 DS 所有「聚焦了但自己沒畫框」的站點分類出來的結果
-(`scripts/focus-geometry-browser-audit.mjs`)。**2026-09-09 改寫**:表的意思從「誰可以不畫」
+(`scripts/gates/browser/focus-geometry-browser-audit.mjs`)。**2026-09-09 改寫**:表的意思從「誰可以不畫」
 改成「**框由誰畫**」——四類裡只有 B 是真的不畫,其餘三類都有框,只是畫的人不是瀏覽器預設那圈。
 舊表的 **D 類(選單未選中項用 hover 同色底當游標)已整類撤回**(來源總帳),沒有替代品:那些列現在就是畫框。
 
@@ -359,13 +359,13 @@ cmdk 開啟時把游標放在已選項上(`select-menu.tsx` `defaultValue={selec
 不准寫行號;`檔名.tsx:行號` 只准指同一個檔。原因是一次真實事故:data-table.tsx 的 A 類標記把承擔者寫成 data-table-interaction-layer.tsx 當時第 379 行,
 4bc1b6e9 在對方檔案上方加了 4 行註解,承擔者 `CELL_RING_STYLES.selected` 一字未改、只被推到 383 行,閘卻在**另一個檔**紅 ——
 行號只在寫下的那一刻剛好等於承擔者(M37 代理)。同次盤點 8 個行號指標有 4 個已過期,其中 3 個因為同檔另有證據而從沒被驗過。
-`scripts/focus-suppression-registry.mjs` 現在:跨檔寫行號 → 紅;標記裡寫出來的**每一個**指標(含旁白)都要指得到、而且指到的程式
+`scripts/gates/static/focus-suppression-registry.mjs` 現在:跨檔寫行號 → 紅;標記裡寫出來的**每一個**指標(含旁白)都要指得到、而且指到的程式
 (剝掉註解後)真的有畫框;只寫 `:行號` 沒寫檔名 → 紅。
 
 | 類 | 判準(**看什麼**) | 框由誰畫 | 實例 |
 |---|---|---|---|
 | **A. 虛擬游標／程式游標** | 它身上有 `aria-activedescendant`;或它是函式庫管理游標的項目(cmdk `data-selected` / Radix `data-highlighted`);或元件 state 管的程式游標(DataTable 試算表模式的格游標,框由 `data-table-interaction-layer.tsx` 畫,2026-09-26),而瀏覽器的 `:focus-visible` 看不到那個游標 | **元件自己**,畫在**被指到的那一項**上(`focus-ring-inset`;常駐清單的容器看自己的 `:focus-visible`、會搶反白的選單看反白來歷 `useCursorMover`;容器／項目抑制瀏覽器預設外框) | DataTable 根 / TimePicker 欄(`time-columns.tsx` 被指到的 option)/ DropdownMenu 項(`dropdown-menu.tsx` `radixCursorClass`)/ CommandItem(`command.tsx`)。TreeView 2026-09-25 起改列上真焦點(待辦總帳 B9),已不屬本類 |
-| **B. 插入點控件** | **可機械判別**:標籤名是 `input`(`type` 為文字類:未指定 / text / search / email / url / tel / password / number)或 `textarea`,或元素帶 `contenteditable`。Field 家族控件在此之上另有 wrapper 邊框轉色(`field-wrapper.tsx#fieldDefaultChromeCompounds` `focus-within:!border-primary`)。grep 判準 = `scripts/focus-suppression-registry.mjs` 的 `evidence.B`(往上 40 行找得到 `<input>` / `<textarea>`,或共用 style 常數所服務的檔案真的渲染該標籤) | **唯一不畫框的例外**。指示 = 閃動的插入點(caret);Field 家族再加欄位邊框轉 primary | Input / Textarea / Combobox / DatePicker / Command 與 SelectMenu 搜尋框 / AgentPromptInput |
+| **B. 插入點控件** | **可機械判別**:標籤名是 `input`(`type` 為文字類:未指定 / text / search / email / url / tel / password / number)或 `textarea`,或元素帶 `contenteditable`。Field 家族控件在此之上另有 wrapper 邊框轉色(`field-wrapper.tsx#fieldDefaultChromeCompounds` `focus-within:!border-primary`)。grep 判準 = `scripts/gates/static/focus-suppression-registry.mjs` 的 `evidence.B`(往上 40 行找得到 `<input>` / `<textarea>`,或共用 style 常數所服務的檔案真的渲染該標籤) | **唯一不畫框的例外**。指示 = 閃動的插入點(caret);Field 家族再加欄位邊框轉 primary | Input / Textarea / Combobox / DatePicker / Command 與 SelectMenu 搜尋框 / AgentPromptInput |
 | **C. 祖先畫框(邊框轉色)** | 從**自己往上**找,有元素在聚焦時改邊框(`focus-within:` / `:has(…:focus-visible)` / `focus-visible:border-`) | **那個元素**(可以是自己這圈外框,也可以是祖先);它就是這個 tab stop 的框。自己的 `::before` 框圖層(「框怎麼畫」框圖層列)也算自己這圈 —— 元素本身抑制全域外描邊,承擔者寫成掛 `focus-visible:before:focus-ring-inset` 那一行的 `檔名.tsx:行號`(同檔;2026-09-26 FileUpload 清單列)。撐滿整張卡的 `::after` 框圖層同理:卡片標題鈕抑制自己的外描邊,框畫在伸展到整張卡的 `::after`(幾何 = 全域預設 2px `--ring` 往外 `--stack-gap`、圓角同卡),承擔者寫成掛 `focus-visible:after:outline-<寬>` 那一行的 `檔名.tsx:行號`(2026-12-05,0.1.0-beta.160 看板範例 `_board-card.tsx` 照抄 workspace 看板卡片;閘 `focus-suppression-registry.mjs` 認得這種承擔者【AI 推導:照抄的畫面不動,只補登記】) | 欄位外框自己(Combobox / TimePicker 觸發器那一行,承擔者 `field-wrapper.tsx#fieldDefaultChromeCompounds`)/ 祖先畫(InlineEdit 外層 div 的 `[&:has(button:focus-visible)]:border-primary`)/ DatePicker 範圍模式兩顆鈕(各自另畫焦點框,見下) |
 | **E. 浮層程式落點** | 它 `tabIndex=-1`,而且是浮層開啟時被程式 `.focus()` 的殼 | **回規則一(問題一)**:殼本身不可操作 → 不畫;它不在 Tab 順序裡(`-1` 是 Radix 設的,不必也不能拿掉)。若某個殼是 `tabIndex≥0` 的空焦點站,修法是**拿掉 tabIndex**,不是畫框。內部控件各自有指示 | Popover / HoverCard / DropdownMenuContent / FileViewer / Dialog / Sheet(2026-11-26 補:裡面沒有可聚焦控件時開啟落點退回殼本身,修前畫出 2px 框) |
 
@@ -385,7 +385,7 @@ cmdk 開啟時把游標放在已選項上(`select-menu.tsx` `defaultValue={selec
 那本身就是「我在這裡」——這也是 WCAG 對文字欄位不另外要求外框的原因。
 所以判準應該是**「它是不是 `<input>` 文字類 / `<textarea>` / `[contenteditable]`」**(看標籤名與屬性,一眼可答),
 不是「它屬不屬於某個元件族」(要認得出來)。user 2026-09-09 追問「『單一狀態控制項』這個又是如何具體判別?」——
-答案就是這三個標籤／屬性,而且 `scripts/focus-suppression-registry.mjs` 的 B 類證據檢查(`evidence.B`)就是照這個判的。
+答案就是這三個標籤／屬性,而且 `scripts/gates/static/focus-suppression-registry.mjs` 的 B 類證據檢查(`evidence.B`)就是照這個判的。
 
 Field 家族在此之上**額外**有欄位邊框轉 primary(`field-wrapper.tsx#fieldDefaultChromeCompounds`),那是加成不是必要條件。
 **`type="checkbox"` / `"radio"` / `"range"` 的 `<input>` 不是插入點控件**——沒有 caret,照規則二畫框(DS 的 Checkbox / Radio / Slider 都畫)。
@@ -407,10 +407,10 @@ RANGE-END(定)2026-11-27,user 原話(逐字,問句;⏎ = 原文換行):「那為
 最後一版壓在欄位框下邊上,RANGE-FOCUS-BAR(定)),那條線不在規則二允許的指示裡,由上述原話取代;外框要不要一起亮的確認結果與歷程住 owner。
 規則 owner = `packages/design-system/src/components/DatePicker/date-picker.spec.md`「Active-end 機制」視覺指示。
 
-機械強制:`scripts/focus-suppression-registry.mjs` 把同檔內承擔者字串相同的 C 類分組,
+機械強制:`scripts/gates/static/focus-suppression-registry.mjs` 把同檔內承擔者字串相同的 C 類分組,
 ≥2 個就要求每一處後 8 行內有 `focus-visible:` 的非 `outline-none` 樣式。
 對照組驗過(2026-09-08,當時的寫法):拿掉 `focus-visible:underline` → 閘紅並指名兩行;補回 → 綠。
-範圍模式的兩顆 2026-11-27 起不再抑制焦點框(自己畫),不經過這道分組;它們的框由 `scripts/datepicker-range-active-underline-invariant.mjs` 量像素(K 列)。
+範圍模式的兩顆 2026-11-27 起不再抑制焦點框(自己畫),不經過這道分組;它們的框由 `scripts/gates/browser/datepicker-range-active-underline-invariant.mjs` 量像素(K 列)。
 
 ### C 類為什麼是「從自己往上」而不是「往上」
 
@@ -449,7 +449,7 @@ RANGE-END(定)2026-11-27,user 原話(逐字,問句;⏎ = 原文換行):「那為
    浮層落點排第 2 是因為它最容易被誤判成 A(兩者都是「容器拿到焦點」)——
    差別是浮層那個沒有 `aria-activedescendant`,一查就分得開。
 3. **每一類都要求寫出承擔者是誰**,而且承擔者是**具體的 file:line 或 class**,不是「別的元素」(別檔寫 `檔名.tsx#宣告名`,不寫行號,見上方「指標怎麼寫」)。
-   寫不出來就代表判斷錯了 —— `scripts/focus-suppression-registry.mjs` 機械強制這一點。
+   寫不出來就代表判斷錯了 —— `scripts/gates/static/focus-suppression-registry.mjs` 機械強制這一點。
 
 ### 這張表之前是怎麼寫的(2026-09-07 user 問「未修改前到底怎麼定義」,原文保留)
 
@@ -477,7 +477,7 @@ RANGE-END(定)2026-11-27,user 原話(逐字,問句;⏎ = 原文換行):「那為
 - 每次遇到新的輸入類控件,都要重走那三步推論一次。
 
 現在 B 類把三步全部寫出來了:**誰承擔(`field-wrapper.tsx#fieldDefaultChromeCompounds`)、憑什麼合法(實測 5.19:1 / 5.35:1 過 AA)、
-以及「所以輸入框自己不畫」**,而且 `scripts/focus-suppression-registry.mjs` 要求每一處都在現場寫明承擔者。
+以及「所以輸入框自己不畫」**,而且 `scripts/gates/static/focus-suppression-registry.mjs` 要求每一處都在現場寫明承擔者。
 
 ### B 類為什麼合法 —— 有量過,不是宣稱
 
@@ -557,7 +557,7 @@ DataTable 的 boolean 儲存格,量到勾選框四邊淨空 0px → 先前判「
 也不是執行期逐個實例去量。所以:
 
 - 每個元件(元素種類)在規格裡只有一個答案:按鈕、SidebarMenuAction、PeoplePicker 的移除 ×(12px 鈕,左右是疊在一起的頭像,不算鄰居)、Calendar 事件列與跨日長條(列距 4、格內距 4)往外;選單項、tab、Calendar 唯讀日期格(`readOnlyDates`,焦點在格子本身,格與格零間距)、DateGrid 日期格(格間 4px 縫裡跑著區間 track 與預覽框,2026-09-23 改判往內;藍底格另走「填色元素上的內描邊」)往內。
-  答案寫在該元件的 class 上(往外 = 什麼都不寫;往內 = `focus-ring-inset`),閘 `scripts/focus-suppression-registry.mjs` 對著 class 查。
+  答案寫在該元件的 class 上(往外 = 什麼都不寫;往內 = `focus-ring-inset`),閘 `scripts/gates/static/focus-suppression-registry.mjs` 對著 class 查。
 - 同一個底層元件被**另一個元件**放進貼邊的位置(例:Tag 把移除 × 放進 24 高、上下淨空 3px 的盒子裡),往內的決定由**那個外層元件**的規格與 class 承擔,
   底層元件本身維持預設往外 —— 不是底層元件自己長兩套。驗算表裡的「Tag 的移除 ×」(上下淨空 3 → 內,寫在 TagDismiss)與「SidebarMenuAction」(四周有餘 → 外)
   就是同一種可聚焦元素在兩個宿主裡各有一個答案,而各自的答案都只有一個。
@@ -598,7 +598,7 @@ user 2026-09-23 拍板 D(逐字:「我會想要選D,因為 c的白線幾乎要�
   特異性高過 button 自己的 `focus-visible:focus-ring-inset`;非填色格照舊 2px 藍線。
 - **不外擴**:它不是第四種選擇題,只是「往內」在填色底上的變體。往外畫的填色元件(primary Button)框在元素外面的頁面底上,不適用;
   DS 內目前只有 DateGrid 的選中日 / 區間端點符合「往內 + 填色」,再有新案例要先過同一張量表。
-- 閘:`scripts/focus-geometry-invariant.mjs` R6(禁手寫其他退距)+ `scripts/datepicker-range-preview.mjs`(量 DateGrid 兩種格的 outline 三件組)。
+- 閘:`scripts/gates/static/focus-geometry-invariant.mjs` R6(禁手寫其他退距)+ `scripts/gates/browser/datepicker-range-preview.mjs`(量 DateGrid 兩種格的 outline 三件組)。
 
 ## 套回實測值驗證(六組各自只得到一個答案)
 
@@ -607,8 +607,8 @@ user 2026-09-23 拍板 D(逐字:「我會想要選D,因為 c的白線幾乎要�
 | PeoplePicker 移除 × | 左右鄰居 1.64px / −0.02px,**但都是疊在一起的頭像** | 疊層不算鄰居 → 無限制;無裁切祖先 | **外 +2px** |
 | AgentPanel 思考過程 | 下方鄰距 **0.00px**(正常流內容) | A(0 < 4) | **內 −2px** |
 | DateGrid 日期格 | 上右下三面各 **4.00px**,**但那 4px 縫裡跑著區間 track(td `::before`)與預覽框(td `::after`)** | A:縫隙被正當障礙佔用(2026-09-23 重跑;09-16 的這一列只量了淨空、沒看縫裡有什麼) | **內 −2px**;藍底格白線退 3px(「填色元素上的內描邊」)|
-| Calendar 事件列與跨日長條(含 `renderEventTile` 自訂方塊外層;長條的框畫在整段上)| 列距 4、格子內距 4(2026-11-25 起;之前 `gap-0.5` = 2px → 內)→ 四周最小淨空 **4.00px**(`scripts/calendar-month-invariant.mjs` 量列距與格內距,E3 事件列、E4 長條的焦點框往外)| 都不命中(4.00 算放得下)| **外 +2px** |
-| Calendar「+N」(2026-11-26 起是按鈕;佔第 k 列)| 上方列距 4、左右與下方格子內距 4 → 四周最小淨空 **4.00px**(`scripts/calendar-month-invariant.mjs` ML 區塊量「+N」的焦點框往外)| 都不命中(4.00 算放得下)| **外 +2px** |
+| Calendar 事件列與跨日長條(含 `renderEventTile` 自訂方塊外層;長條的框畫在整段上)| 列距 4、格子內距 4(2026-11-25 起;之前 `gap-0.5` = 2px → 內)→ 四周最小淨空 **4.00px**(`scripts/gates/browser/calendar-month-invariant.mjs` 量列距與格內距,E3 事件列、E4 長條的焦點框往外)| 都不命中(4.00 算放得下)| **外 +2px** |
+| Calendar「+N」(2026-11-26 起是按鈕;佔第 k 列)| 上方列距 4、左右與下方格子內距 4 → 四周最小淨空 **4.00px**(`scripts/gates/browser/calendar-month-invariant.mjs` ML 區塊量「+N」的焦點框往外)| 都不命中(4.00 算放得下)| **外 +2px** |
 | Calendar「+N」清單裡的事件列(原生 `<button>`)| 上:內文捲動區的頂邊 **0**(標題列在捲動區外、body 頂部 0,第一列貼著頂邊;2026-11-27 前這一列把標題列算成上方淨空,鍵盤打開時第一列的框上緣被捲動區切掉)/ 下:列距 4、底部內距 12 / 左右清單內距 16 → 最小淨空 **0** | A(0 < 4;裁切邊就是元素貼著的捲動區頂邊,見「為什麼不必要」)| **內 −2px** |
 | Calendar 唯讀日期格(`readOnlyDates`,焦點在格子本身)| 格與格之間 **0**(格線相鄰)| A(0 < 4) | **內 −2px** |
 | Field 唯讀三兄弟 | 上方 FieldLabel **4.00px** | 都不命中(但 2026-09-10 起唯讀不畫外框,改邊框轉主色 —— 見規則二「唯讀的 Field 控件」列,這一列只留幾何結論)| **外 +2px**(若哪天要畫框)|
@@ -707,10 +707,10 @@ user 2026-09-07 拍板「A9用甲啊」(全域 `outline`),附條件是「確保�
 
 不是逐站用眼睛看,是兩支機械閘:
 
-- **靜態** `scripts/focus-geometry-invariant.mjs`(selftest 9/9):守「只准兩種幾何」。
+- **靜態** `scripts/gates/static/focus-geometry-invariant.mjs`(selftest 9/9):守「只准兩種幾何」。
   R1 禁 `ring-offset-*` / R2 禁 `focus-visible:ring-*` / R3 禁 `outline-none` 與
   `focus-ring-inset` 同字串打架 / R4 禁抄全域 / R5 禁手寫內描邊三件組(必須消費 utility)。
-- **動態** `scripts/focus-geometry-browser-audit.mjs`:真 Playwright、真 Tab、逐站算出框實際
+- **動態** `scripts/gates/browser/focus-geometry-browser-audit.mjs`:真 Playwright、真 Tab、逐站算出框實際
   佔到的外框,再檢查它有沒有越過**會裁切的**祖先、或壓到不重疊的鄰居。
   結果:**72 站外描邊正確 / 1 站已知殘留 / 10 站無框且指示器都在別的元素上**。
 

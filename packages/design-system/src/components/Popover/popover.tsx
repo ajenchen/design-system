@@ -81,7 +81,7 @@ const Popover = ({ children, open: openProp, defaultOpen, onOpenChange, ...props
 Popover.displayName = "Popover"
 
 /**
- * 點外面關閉:補回新版 Radix 弄丟的那一下(2026-12-05,BL-261;閘 `scripts/inner-click-outside-dismiss-invariant.mjs` 的 A-rename / A-delete,
+ * 點外面關閉:補回新版 Radix 弄丟的那一下(2026-12-05,BL-261;閘 `scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs` 的 A-rename / A-delete,
  * 拿掉本段的突變 `popover-dropped-press-unguarded` 只在「延到 click 才判點外」的樹上紅)。
  *
  * 為什麼:Radix popover 1.3 起點外關閉延到 click 才判(`deferPointerDownOutside: true`,@radix-ui/react-dismissable-layer 1.2 的
@@ -175,7 +175,7 @@ PopoverTrigger.displayName = PopoverPrimitive.Trigger.displayName
 // 與上一次不同才 `context.onAnchorChange`)。所以交給 Radix 的 ref 的 current 是 getter:consumer 的 current 是同一個東西 → 回同一個包裝;
 // 換成另一個 → 回一個綁定新錨點的新包裝;null → null —— 與直接把 consumer 的 virtualRef 交給 Radix 時,Radix 看到的「換了沒」逐次相同。
 // 只交一個永遠不變的包裝時:浮層還掛著(收起動畫中又被打開、或一直開著)consumer 改指另一個元素,Radix 不重算 → 浮層停在舊錨點、內容卻是新的
-// (Calendar 示範殼開著時點另一個事件;閘 scripts/overlay-cover-anchor-invariant.mjs M 列,對照突變 = 那個寫法)。
+// (Calendar 示範殼開著時點另一個事件;閘 scripts/gates/browser/overlay-cover-anchor-invariant.mjs M 列,對照突變 = 那個寫法)。
 type CoverAwareAnchor = { getBoundingClientRect: () => DOMRect; readonly contextElement: Element | undefined }
 type MeasurableSource = { getBoundingClientRect?: () => DOMRect }
 

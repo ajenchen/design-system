@@ -2,7 +2,7 @@
 # 0.1.0-beta.162 目標拆解與三條根因的落地規劃(BL-341)
 
 - 規劃者:Fable 5.2(`claude-fable-5-2`),2026-12-08。只做規劃,不實作。協調者 2026-12-08 原樣收進 repo(交接夾原檔 `notes/b162/reports/goal-breakdown.md`);第 2 段 2.D 的正本改法已照做(見 BL-341 evidence)。
-- 規格基準:`node scripts/backlog.mjs --brief BL-341` 的輸出(`notes/b162/brief-BL-341.md`)。
+- 規格基準:`node scripts/generators/backlog.mjs --brief BL-341` 的輸出(`notes/b162/brief-BL-341.md`)。
 - 實況:`/private/tmp/claude-501/ds162-goal`(detached `d7989568` = origin/main `84eb821f` + 升版號與 162 待辦草稿)。全程唯讀:沒有改 repo、沒有 commit、沒有推、沒有觸發 workflow、沒有下載 CI 日誌。唯一寫入是本檔。
 - 對照組:161 的覆蓋核對 `notes/b161/reports/coverage-review.md`(下稱「上一輪」)。
 - 每個判斷的證據在第 1 段後半的「工程對照」。沒查到的一律寫「未查證」,集中列在檔末。
@@ -58,35 +58,35 @@
 
 ### 工程對照(給協調者;可用術語)
 
-每塊的證據。指令都在 `cd /private/tmp/claude-501/ds162-goal` 之後跑。`RS` = `npm run -s release:status` 在 d7989568 的輸出(2026-12-08 實跑,exit 0)。`GR` = `node scripts/gate-reachability-invariant.mjs` 的輸出(同日實跑,exit 0,4.6 秒)。
+每塊的證據。指令都在 `cd /private/tmp/claude-501/ds162-goal` 之後跑。`RS` = `npm run -s release:status` 在 d7989568 的輸出(2026-12-08 實跑,exit 0)。`GR` = `node scripts/gates/static/gate-reachability-invariant.mjs` 的輸出(同日實跑,exit 0,4.6 秒)。
 
 **E1 不用你追問**
 
-- 現有手段:`quoteCoverage` 逐句表與 `--brief`(`governance/backlog/README.md:28–34`;`scripts/backlog.mjs:120` `splitSentences`、`:193` 只給 user 類;CI = `ci.yml:156–158`,job `verify-static`)。
+- 現有手段:`quoteCoverage` 逐句表與 `--brief`(`governance/backlog/README.md:28–34`;`scripts/generators/backlog.mjs:120` `splitSentences`、`:193` 只給 user 類;CI = `ci.yml:156–158`,job `verify-static`)。
 - 現有手段只有文字的:M10 自檢第 (3) 維(`packages/design-system/ds-canonical/rules/meta-patterns.md:33`)。`grep -rn -l 目標覆蓋 scripts packages/design-system/ds-canonical infra governance/memory AGENTS.md` 只回 `scripts/lib/defense-health.mjs`(:256,一句註解)、`self-verify.md`(:19)、`meta-patterns.md`、`historical-bugs.md` —— 沒有任何程式讀「目標」。
 - 缺 ①:BL-341 evidence[2][3](六項 user 追問才查出;161 收尾沒重跑覆蓋核對)。
 - 缺 ②:未結的 engineering / consumer-report 130 項裡,21 項的 title / suggestion / evidence 帶 user 逐字原話(BL-028 046 121 122 169 212 219 274 275 328 329 330 331 335 336 337 338 339 340 341 343),`backlog.mjs:193` 不准這兩類有逐句表。BL-341 evidence[0] 那句「為何又要我問才發現…」不在任何一項的 `source`(只在 BL-341 / BL-342 / BL-343 的 evidence)。機器驗不到「user 說的話有沒有逐字進 source」是 README 自己寫明的(`README.md:33`)。
-- 缺 ③:未結 user 類項的逐句表有 12 列(含分段)標 `pending-merge`,其中 10 列的預定檔已在這棵樹上(BL-311 六列、BL-279 兩列、BL-313 兩列;例:BL-313 預定的 `scripts/agent-token-readback.mjs`、`governance/merge-points/ledger.json` 都已存在)。機器不逼未結項在合回後翻狀態(`README.md:30`)。
+- 缺 ③:未結 user 類項的逐句表有 12 列(含分段)標 `pending-merge`,其中 10 列的預定檔已在這棵樹上(BL-311 六列、BL-279 兩列、BL-313 兩列;例:BL-313 預定的 `scripts/tools/agent-token-readback.mjs`、`governance/merge-points/ledger.json` 都已存在)。機器不逼未結項在合回後翻狀態(`README.md:30`)。
 
 **E2 每道檢查要划算**
 
-- 現有手段:`scripts/agent-token-readback.mjs:2–45`(讀本機對話紀錄的 usage、派工預算、產品類 / 工具類切法 `:149–153`);`governance/merge-points/ledger.json`(2 筆);`scripts/lib/defense-health.mjs:180` `classifyMergePoints`(超預算、必修連升、CI 首讀連續沒綠 → 發現);`:277` `defenseFindings` + `:357` `defenseMergeStop`(沒點名就停)。
+- 現有手段:`scripts/tools/agent-token-readback.mjs:2–45`(讀本機對話紀錄的 usage、派工預算、產品類 / 工具類切法 `:149–153`);`governance/merge-points/ledger.json`(2 筆);`scripts/lib/defense-health.mjs:180` `classifyMergePoints`(超預算、必修連升、CI 首讀連續沒綠 → 發現);`:277` `defenseFindings` + `:357` `defenseMergeStop`(沒點名就停)。
 - 缺 ①:RS「合回點趨勢…b161-final 5,483,029 / 203,317,158、產品類 6.9%、必修 14、CI 首讀 failure(到綠 3 輪) → b161-pagefix 520,365 / 21,941,440、產品類 0%」。上限:0 處(BL-338)。協調者自己的花費沒有歸到任何一包(ledger 第二筆 `coordinator.tokens.fresh` 3,850,604)。
 - 缺 ②:`failure-class-registry.json` `defenses` 153 列,有 `costSeconds` 的 42 列、`_meta.defenseRule`(:7)自己寫「粗估,AI 推導」;有 `catches` 的 11 列。零捕獲只算 PR CI job、觀察窗 50 次(`defense-health.mjs:57`、`:399`),RS 這次印「零捕獲退場候選:量不到」。
-- 缺 ③:`grep -c 'Stop hook feedback' scripts/agent-token-readback.mjs scripts/lib/defense-health.mjs` 都是 0;hook 觸發紀錄的遙測預設關(`hooks/_log-fire.sh:111`)。53 次的數法與分布在 BL-330。
+- 缺 ③:`grep -c 'Stop hook feedback' scripts/tools/agent-token-readback.mjs scripts/lib/defense-health.mjs` 都是 0;hook 觸發紀錄的遙測預設關(`hooks/_log-fire.sh:111`)。53 次的數法與分布在 BL-330。
 - 現成但沒人算的:核對划不划算 = ledger 每包的 `perRole.review.fresh` 對 `requiredFixes`(例:trace 核對 221,027 新處理 token、必修 4;page 核對 39,642、必修 2)。
 
 **E3 機器接手後不能少做**
 
-- 現有手段:`scripts/user-review-page.mjs:14–18`(5 句 `@implements`)、`hooks/lib/review-page-guard.mjs:4–5`(2 句),都指 `propose-options/SKILL.md#給 user 的決策頁`(:156–163)。
+- 現有手段:`scripts/gates/static/user-review-page.mjs:14–18`(5 句 `@implements`)、`hooks/lib/review-page-guard.mjs:4–5`(2 句),都指 `propose-options/SKILL.md#給 user 的決策頁`(:156–163)。
 - 缺:那一段照 `splitSentences` 切出 16 句,有宣告引到的 6 句;而且「每一項帶脈絡…禁止只丟代號;每張『之後』圖附量到的數字對規則」是同一句,宣告只引後半,前半沒人守卻算有蓋到。接手的句子在 `SKILL.md:162`(「由 … `--page` 產生骨架、AI 只填說明區塊;手寫的頁發布時被 hook … 擋」)。原則只在記憶檔一行(`governance/memory/feedback_ai_ground_truth_unreliable_mechanical_primary.md:69`「新 layer always expand never replace」),沒有機械面。
 - 反方向判定是「一段有任何一條宣告就算有人守」(`scripts/lib/implements-trace.mjs:25` (h);`gate-reachability-invariant.mjs:1114`、`:1149`)。
 
 **E4 快、如期**
 
-- 現有手段:`scripts/ci-steps-for-changes.mjs:3–12`(本機照改到的檔列步驟);CI 時間餘裕(`defense-health.mjs:339`;RS 印 24 個 job 逼近上限)。
+- 現有手段:`scripts/gates/static/ci-steps-for-changes.mjs:3–12`(本機照改到的檔列步驟);CI 時間餘裕(`defense-health.mjs:339`;RS 印 24 個 job 逼近上限)。
 - 缺 ①:`ci.yml` 4,248 行、`jobs:` 底下 42 個 job 定義(matrix 展開前),`grep -n -E 'paths:|paths-ignore|changed-files' .github/workflows/ci.yml` 無輸出 = 沒有照改到的檔選 job。89–90 個 job、約 871 機器分鐘、約 35 分鐘是 BL-340 的數字,這次沒重量(不准讀 CI)。
-- 缺 ②:`grep -n -E 'leadTime|lead-time|如期' scripts/lib/defense-health.mjs scripts/lib/failure-class-coverage.mjs scripts/release-orchestrator.mjs` 只回一行無關註解(`release-orchestrator.mjs:2555`)。BL-313 逐句表第 3 段「並確保所有都是以確保產出品質如期完美完整為前提之下」狀態 `open`、理由「沒有包處理」。user 講過如期的後果:`governance/memory/feedback_orchestration_verify_before_scale.md:36`(11-05「好幾個禮拜都沒有發版」)。
+- 缺 ②:`grep -n -E 'leadTime|lead-time|如期' scripts/lib/defense-health.mjs scripts/lib/failure-class-coverage.mjs scripts/tools/release-orchestrator.mjs` 只回一行無關註解(`release-orchestrator.mjs:2555`)。BL-313 逐句表第 3 段「並確保所有都是以確保產出品質如期完美完整為前提之下」狀態 `open`、理由「沒有包處理」。user 講過如期的後果:`governance/memory/feedback_orchestration_verify_before_scale.md:36`(11-05「好幾個禮拜都沒有發版」)。
 
 **E5 SSOT**
 
@@ -112,7 +112,7 @@
 
 - 現有手段:RS 最後一行「22 類 —— protected 17 類裡 17 類有紅燈證明的防線、judgment 5 類由 AI 稽核兜底…宣告 catches 的防線 11 道,有紅燈證明 9 道」。
 - 缺 ①:RS「共 6 支:5 紅…」;`governance-harnesses.yml` 連續 115 次沒全綠(BL-055)、`a11y-and-size.yml` 連 5 次(BL-290)、`ci-instrument-rerun.yml` 該出手 48 次成功 0 次(BL-280)、`packaging-canary.yml` 連 2 次且「沒有任何未結待辦點名它」(失敗的 job 是「Rule-provenance debt due dates(BL-311)」)。
-- 缺 ②:`grep -n consumer-report scripts/lib/defense-health.mjs scripts/release-orchestrator.mjs` = 0 行(正本有 consumer-report 81 項,done 72)。
+- 缺 ②:`grep -n consumer-report scripts/lib/defense-health.mjs scripts/tools/release-orchestrator.mjs` = 0 行(正本有 consumer-report 81 項,done 72)。
 
 **跟上一輪(161 覆蓋核對)對照**
 
@@ -143,7 +143,7 @@
 
 **為什麼需要**:BL-341 要求「每版發版前 release:status 印這張表的缺口數(只准縮),新增缺口要點名」。第 1 段那張表現在只是一份報告,下一版沒有任何東西會讀它。
 
-**住處**:新檔 `governance/backlog/goal-coverage.json`(待辦資料夾的第四個檔)。選這裡的理由:缺口每一條都指向待辦編號,要驗「那一項還沒結」;目標原話要驗「逐字出自某一項的 source」—— 兩件事 `scripts/backlog.mjs --check` 都已經會做,而且它已在 `governance:check` 與 PR CI 裡(`ci.yml:156–158`)。不新開資料夾(新資料夾要過資訊架構 charter,BL-315)。
+**住處**:新檔 `governance/backlog/goal-coverage.json`(待辦資料夾的第四個檔)。選這裡的理由:缺口每一條都指向待辦編號,要驗「那一項還沒結」;目標原話要驗「逐字出自某一項的 source」—— 兩件事 `scripts/generators/backlog.mjs --check` 都已經會做,而且它已在 `governance:check` 與 PR CI 裡(`ci.yml:156–158`)。不新開資料夾(新資料夾要過資訊架構 charter,BL-315)。
 
 形狀(頂層 `gaps` 要是平的陣列,現成的「名單變長」判定才數得到,見下;那支判定會數這個檔每一個頂層欄位,所以新增一塊 `blocks` 也會被當成變長、同樣要點名):
 
@@ -197,7 +197,7 @@
 
 | 判什麼 | 擴哪支 | 兩面對照 | CI |
 |---|---|---|---|
-| `blocks[].quote` 逐字出自 `goal` 指的那一項 source;每個缺口有待辦編號、而且那一項未結(已結 → 紅,逼人刪缺口或換去處);`means[].ref` 的檔存在、行號在檔內 | `scripts/backlog.mjs --check`(落地處驗法已有,第 11 條) | `--selftest` 加四格:改一個字的 quote → 紅;缺口指向 done 的項 → 紅;缺口沒寫待辦 → 紅;還原 → 綠 | 既有 `ci.yml:156–158`(`verify-static`),不加步驟 |
+| `blocks[].quote` 逐字出自 `goal` 指的那一項 source;每個缺口有待辦編號、而且那一項未結(已結 → 紅,逼人刪缺口或換去處);`means[].ref` 的檔存在、行號在檔內 | `scripts/generators/backlog.mjs --check`(落地處驗法已有,第 11 條) | `--selftest` 加四格:改一個字的 quote → 紅;缺口指向 done 的項 → 紅;缺口沒寫待辦 → 紅;還原 → 綠 | 既有 `ci.yml:156–158`(`verify-static`),不加步驟 |
 | 缺口數比 origin/main 多 → 發現 `defense-health/list-growth/gaps/<數>`,沒有未結待辦點名就停 | `defense-health.mjs:169` `FROZEN_LIST_FILES` 加這個檔(一行);`frozenListGrowth`(:258)原樣可用 | `test-defense-health.mjs` 判定表加兩格:18 → 19 沒點名 → 停;點名 → 過 | 既有 `ci.yml:4036`(`governance-control-plane`) |
 | 這一版沒有核對紀錄(`review.version` ≠ `package.json` 版號)→ 發現 `defense-health/goal-review/version-<版號>` | `defenseFindings`(:277)加一種 | 同上判定表:版號不符 → 發現;相符 → 無;檔讀不到 → 量不到(不當成有做) | 同上 |
 | 核對的模型不是自己填的:合回點紀錄裡包名 `goal-review` 的那一包,帶對話紀錄讀出的模型(`agent-token-readback.mjs:75` 已解析),要等於 `reviewerModel` | `agent-token-readback.mjs` `groupByPackage`(:300)多存 `models`;`classifyMergePoints`(:180)多判一條 | `test-agent-token-readback.mjs` 夾具:模型不符 → 發現;相符 → 無 | 既有 `ci.yml:4039` |
@@ -215,13 +215,13 @@
 
 `meta-patterns.md` M7(:30),接在 M34 子規則之後(逐字):
 
-> **+ Sub-rule 接手不取代(2026-12-08,BL-328)**:任何機制(產生器、骨架、自動填寫、只准 AI 填某一區的守門)接手原本由 AI 或人照某段規則寫的產出時,接手的程式在檔頭逐段宣告 `@takes-over <canonical 檔>#<段>`(管那份產出的每一段規則都要列),該段的每一句(一句有幾個要求就分段)只能是兩種:**機器擋**(有 `@implements` 引到那一段字)或 **AI 仍要做**(列進 `failure-class-registry.json` `textOnlyRules`,理由寫明 AI 在產出的哪一區做);兩種都不是 → 紅。機器只擋下限,不得把 AI 仍要做的那一區關掉。機械面 = `scripts/gate-reachability-invariant.mjs`;錨例 → historical-bugs.md「M7」。
+> **+ Sub-rule 接手不取代(2026-12-08,BL-328)**:任何機制(產生器、骨架、自動填寫、只准 AI 填某一區的守門)接手原本由 AI 或人照某段規則寫的產出時,接手的程式在檔頭逐段宣告 `@takes-over <canonical 檔>#<段>`(管那份產出的每一段規則都要列),該段的每一句(一句有幾個要求就分段)只能是兩種:**機器擋**(有 `@implements` 引到那一段字)或 **AI 仍要做**(列進 `failure-class-registry.json` `textOnlyRules`,理由寫明 AI 在產出的哪一區做);兩種都不是 → 紅。機器只擋下限,不得把 AI 仍要做的那一區關掉。機械面 = `scripts/gates/static/gate-reachability-invariant.mjs`;錨例 → historical-bugs.md「M7」。
 
 錨例的經過寫進 `historical-bugs.md`(M-rule 那一格有長度提醒,`check_file_size_budget.sh:312–321`)。
 
 **檢查**
 
-- 擴哪支:`scripts/lib/implements-trace.mjs`(解析 `@takes-over`、逐句分段覆蓋)+ `scripts/gate-reachability-invariant.mjs`(把結果併進紅燈)。逐句與分段的演算法不新寫:搬 `scripts/backlog.mjs:120` 的 `splitSentences` 與第 11 條的分段驗法(「段與段之間只准剩標點與空白」)到共用 lib,兩邊同一支。
+- 擴哪支:`scripts/lib/implements-trace.mjs`(解析 `@takes-over`、逐句分段覆蓋)+ `scripts/gates/static/gate-reachability-invariant.mjs`(把結果併進紅燈)。逐句與分段的演算法不新寫:搬 `scripts/generators/backlog.mjs:120` 的 `splitSentences` 與第 11 條的分段驗法(「段與段之間只准剩標點與空白」)到共用 lib,兩邊同一支。
 - 判什麼:
   1. 被 `@takes-over` 指到的段,切句後每一個字(標點、空白、markdown 記號除外)都要落在某條 `@implements` 的引文裡,或某筆 `textOnlyRules` 的片段裡(`textOnlyRules` 加選填欄 `quote`)。沒落到的片段逐條列出、紅。
   2. 被指到的段不吃 `ruleCoveragePending` 的豁免(同 BL-335「改到就要判」的做法)。
@@ -254,7 +254,7 @@
   3. **逐支處理**:B1 量完,誤擋的照 BL-330 已知形狀修判定(把 user 問句重述成標題、描述用的「強制」、BL-334 的「收回」);能改查交付物的改;改不了的留 `reply-text` 受門檻管。
 - 兩面對照:
   - `hooks/tests/test_stop_self_audit.sh`:加一支沒登記 `<id>` 就擋的合成檢查 → 測試紅;登記 → 綠。每個已知誤擋形狀各一組(誤擋句 → 不擋;真違規句 → 照擋)。
-  - `scripts/test-agent-token-readback.mjs` 夾具:`[stop:M13]` 後接純文字回覆 → 記「只改說法」;後接 Edit → 記「補了東西」。
+  - `scripts/tests/tools/test-agent-token-readback.mjs` 夾具:`[stop:M13]` 後接純文字回覆 → 記「只改說法」;後接 Edit → 記「補了東西」。
 - CI:既有 `npm run hooks:test`(`ci.yml:3911`,job `hooks-linux`)與 `ci.yml:4039`。不加步驟。
 
 **M37 三問(對這個量法自己問)**:要保證的性質是「擋下後交付物真的變好」;拿來判的是「下一則有沒有寫檔類工具呼叫」;兩者會分開(AI 可以跑一個無關的寫入)。所以「只改說法」的次數是誤擋的**下限**,不是全部。規則與報表都照下限寫,不宣稱是誤擋率本身。
@@ -281,7 +281,7 @@ M32 有 14 處實作宣告要重蓋。
 
 > ## 檢查的帳:每道防線划不划算(本節是唯一住處)
 >
-> - 每道防線(`failure-class-registry.json` `defenses` 每一列、`stopChecks` 每一支)由機器記三個讀數:**真擋**(擋下後交付物有改;CI = 那個 job 紅過而且不是重跑就綠)、**誤擋**(擋下後只改了說法;CI = 重跑就綠)、**花費**(CI 機器分鐘;被擋多出的回合與 token;技能一次執行的 token)。讀數住 `governance/merge-points/ledger.json`,由 `scripts/agent-token-readback.mjs --record` 與 `scripts/lib/defense-health.mjs` 算,不由人填;讀不到 = 量不到,不當成 0。
+> - 每道防線(`failure-class-registry.json` `defenses` 每一列、`stopChecks` 每一支)由機器記三個讀數:**真擋**(擋下後交付物有改;CI = 那個 job 紅過而且不是重跑就綠)、**誤擋**(擋下後只改了說法;CI = 重跑就綠)、**花費**(CI 機器分鐘;被擋多出的回合與 token;技能一次執行的 token)。讀數住 `governance/merge-points/ledger.json`,由 `scripts/tools/agent-token-readback.mjs --record` 與 `scripts/lib/defense-health.mjs` 算,不由人填;讀不到 = 量不到,不當成 0。
 > - `release:status`「防線健康」列帳。下列各算一項發現,沒有未結待辦點名 → 與 T3 同一個合併前停點:判回覆文字的檢查只改說法的比例過半(樣本至少 10 次);有出手、連續 2 版零真擋;這一版「不是 user 點名的治理」佔比超過 `ledger.json` `caps` 的上限。
 > - 被點名的防線三選一:改成查交付物、放寬、移除(退場判法照 `/knowledge-prune`「只移除有證據的噪音」)。
 > - 門檻(過半、10 次、2 版)是 AI 推導的初值:過半 = 這道檢查製造的重工比它擋下的多;2 版沿用「觸發層級」的連續 2 次;兩版實測後重定,改值只改本節。
@@ -299,7 +299,7 @@ M32 有 14 處實作宣告要重蓋。
 | 規格核對 | 每包必修數(ledger `requiredFixes`) | — | 核對的 token(ledger `perRole.review.fresh`) | 都有,只差印出來 |
 | AI 跑的技能 | 量不到(發現數沒有機器讀得到的格式) | — | ledger `skills`(已記) | 花費有、真擋量不到,照實印量不到 |
 
-- 擴哪支:`scripts/agent-token-readback.mjs`(讀標籤、每包抓 `BL-編號`、每包存模型、ledger schema 加欄;`validateLedger` :344)+ `scripts/lib/defense-health.mjs`(列帳、三種新發現)。
+- 擴哪支:`scripts/tools/agent-token-readback.mjs`(讀標籤、每包抓 `BL-編號`、每包存模型、ledger schema 加欄;`validateLedger` :344)+ `scripts/lib/defense-health.mjs`(列帳、三種新發現)。
 - 治理佔比怎麼算:這一版 ledger 各筆的新處理 token 分三份 —— 產品類(寫過預覽看得見的檔,現有切法 `:149–153`)/ user 點名的治理(那一包的 BL 是 user 類,或 `valueGate` ①②③)/ 其餘(含協調者沒歸到包的)。上限判「其餘」的佔比。
 - 上限的初值:**現在定不出來**。BL-338 寫「依近三版實測」,ledger 只有 161 的兩筆,再加 11-20 那次的 72.6%(`work-process.md:53`)。做法:162 開工時協調者先在 `ledger.json` `caps` 寫這一版的版預算(總量與「其餘」佔比的計畫值、理由),判定先比「計畫對實際」;162 收尾有第三筆實測後,把預設上限寫進 `caps`。沒寫版預算也沒有預設 → 量不到,算一項發現(不當成沒超)。
 - 兩面對照(`test-defense-health.mjs` 判定表):擋 12 次、只改說法 8 次 → 發現;3 次 → 無;樣本 4 次 → 量不到。兩版都有出手、真擋都是 0 → 發現;第二版真擋 1 → 無。計畫 60%、實際 80% → 發現;55% → 無;沒計畫沒預設 → 量不到的發現。
@@ -338,18 +338,18 @@ M32 有 14 處實作宣告要重蓋。
 
 | 步 | 做什麼 | 改哪些檔 | 驗收 | 大小 | 先後 |
 |---|---|---|---|---|---|
-| S0 | 正本整理(2.D 全表);逐句表 10 列翻狀態 | `governance/backlog/items.json` | `npm run governance:generate && npm run governance:check`;`node scripts/backlog.mjs --brief BL-311 BL-328 BL-330 BL-338` 讀回 | M | **最先**。之後每一包的規格 = 這些項的 `--brief` |
-| R | 規則文字一包做完:M10、M7、M37、M32、work-process v12 + 證據檔 + registry、rule-placement 新節、AGENTS.md 5 字、historical-bugs 三段錨例 | `rules/meta-patterns.md`、`rules/work-process.md`、`references/rule-placement.md`(design-system-audit 下)、`AGENTS.md`、`historical-bugs.md`、`governance/planning/` 新檔與 `registry.json`;重蓋宣告的檔(M10 5 處、M7 1、M37 11、M32 14、AGENTS 自主執行 3、work-process 合回點 1) | `node scripts/lib/implements-trace.mjs --who=<檔>#<段>` 列出要重蓋的 → `--stamp-files=` + 各加一行 `@implements-reviewed`;`npm run governance:generate`;`npm run test:gate-reachability`;`node scripts/work-process-ssot-invariant.mjs`;`bash packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree < /dev/null` | M | S0 之後。**單獨一包、不拆**(四條都改同一個檔,拆了會互撞)。注意:`rule-placement.md` 不在「還沒逐段判」名單上,新開的「檢查的帳」一節在同一個 PR 頭要有實作宣告(C2 的程式會宣告),C2 合回前本機這一步會紅,屬預期 |
-| G1 | 目標缺口表:新檔、schema、`--check` 四條判定、`--selftest`、README 加一列 | `governance/backlog/goal-coverage.json`、`infra/governance/schemas/` 新 schema、`scripts/backlog.mjs`、`governance/backlog/README.md` | `node scripts/backlog.mjs --check`;`node scripts/backlog.mjs --selftest`(四格弄壞各自紅) | M | S0 之後;可與 R 平行 |
-| G2 | 缺口變長要點名、每版核對到期、RS 印一行;順手修 undefined 標籤 | `scripts/lib/defense-health.mjs`、`scripts/test-defense-health.mjs` | `node --test scripts/test-defense-health.mjs`;`npm run -s release:status` 看到「目標缺口:18 個」 | S–M | G1 之後 |
-| A1 | 逐句分段引擎搬到共用 lib;`@takes-over` 解析與強制覆蓋;絆線;selftest | `scripts/lib/`(新共用檔或併入 `user-verbatim.mjs`)、`scripts/backlog.mjs`、`scripts/lib/implements-trace.mjs`、`scripts/gate-reachability-invariant.mjs` | `npm run test:gate-reachability`(主判定綠 + selftest 四組對照);`node scripts/backlog.mjs --selftest` 仍綠 | L | S0、R 之後 |
-| A2 | 第一次套用:先把白話、手機版面兩條補成「給 user 的決策頁」的規則句(附 user 原話出處);檢視頁產生器宣告接手,那一段逐句標(現有 16 句,6 句已有引文) | `skills/propose-options/SKILL.md`、`scripts/user-review-page.mjs`、`failure-class-registry.json`(`textOnlyRules`) | `npm run test:gate-reachability`;`node scripts/user-review-page.mjs --selftest` | M | A1 之後。產出 = BL-328 的完整待修清單 |
-| A3 | 盤點其他接手者,各自管它的是哪幾段規則。已知一個:`backlog.mjs --generate` 寫 `user-view.md`(`scripts/backlog.mjs:22`、`:38`、`:425`)。`compile-stories.mjs` 檔頭寫只印到 stdout 並驗漂移(:2–13),看起來不是接手者(只讀了檔頭) | 只讀;結果寫進 BL-328 evidence | 清單每筆附 檔:行 | S | 隨時可做,唯讀 |
+| S0 | 正本整理(2.D 全表);逐句表 10 列翻狀態 | `governance/backlog/items.json` | `npm run governance:generate && npm run governance:check`;`node scripts/generators/backlog.mjs --brief BL-311 BL-328 BL-330 BL-338` 讀回 | M | **最先**。之後每一包的規格 = 這些項的 `--brief` |
+| R | 規則文字一包做完:M10、M7、M37、M32、work-process v12 + 證據檔 + registry、rule-placement 新節、AGENTS.md 5 字、historical-bugs 三段錨例 | `rules/meta-patterns.md`、`rules/work-process.md`、`references/rule-placement.md`(design-system-audit 下)、`AGENTS.md`、`historical-bugs.md`、`governance/planning/` 新檔與 `registry.json`;重蓋宣告的檔(M10 5 處、M7 1、M37 11、M32 14、AGENTS 自主執行 3、work-process 合回點 1) | `node scripts/lib/implements-trace.mjs --who=<檔>#<段>` 列出要重蓋的 → `--stamp-files=` + 各加一行 `@implements-reviewed`;`npm run governance:generate`;`npm run test:gate-reachability`;`node scripts/gates/static/work-process-ssot-invariant.mjs`;`bash packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree < /dev/null` | M | S0 之後。**單獨一包、不拆**(四條都改同一個檔,拆了會互撞)。注意:`rule-placement.md` 不在「還沒逐段判」名單上,新開的「檢查的帳」一節在同一個 PR 頭要有實作宣告(C2 的程式會宣告),C2 合回前本機這一步會紅,屬預期 |
+| G1 | 目標缺口表:新檔、schema、`--check` 四條判定、`--selftest`、README 加一列 | `governance/backlog/goal-coverage.json`、`infra/governance/schemas/` 新 schema、`scripts/generators/backlog.mjs`、`governance/backlog/README.md` | `node scripts/generators/backlog.mjs --check`;`node scripts/generators/backlog.mjs --selftest`(四格弄壞各自紅) | M | S0 之後;可與 R 平行 |
+| G2 | 缺口變長要點名、每版核對到期、RS 印一行;順手修 undefined 標籤 | `scripts/lib/defense-health.mjs`、`scripts/tests/lib/test-defense-health.mjs` | `node --test scripts/tests/lib/test-defense-health.mjs`;`npm run -s release:status` 看到「目標缺口:18 個」 | S–M | G1 之後 |
+| A1 | 逐句分段引擎搬到共用 lib;`@takes-over` 解析與強制覆蓋;絆線;selftest | `scripts/lib/`(新共用檔或併入 `user-verbatim.mjs`)、`scripts/generators/backlog.mjs`、`scripts/lib/implements-trace.mjs`、`scripts/gates/static/gate-reachability-invariant.mjs` | `npm run test:gate-reachability`(主判定綠 + selftest 四組對照);`node scripts/generators/backlog.mjs --selftest` 仍綠 | L | S0、R 之後 |
+| A2 | 第一次套用:先把白話、手機版面兩條補成「給 user 的決策頁」的規則句(附 user 原話出處);檢視頁產生器宣告接手,那一段逐句標(現有 16 句,6 句已有引文) | `skills/propose-options/SKILL.md`、`scripts/gates/static/user-review-page.mjs`、`failure-class-registry.json`(`textOnlyRules`) | `npm run test:gate-reachability`;`node scripts/gates/static/user-review-page.mjs --selftest` | M | A1 之後。產出 = BL-328 的完整待修清單 |
+| A3 | 盤點其他接手者,各自管它的是哪幾段規則。已知一個:`backlog.mjs --generate` 寫 `user-view.md`(`scripts/generators/backlog.mjs:22`、`:38`、`:425`)。`compile-stories.mjs` 檔頭寫只印到 stdout 並驗漂移(:2–13),看起來不是接手者(只讀了檔頭) | 只讀;結果寫進 BL-328 evidence | 清單每筆附 檔:行 | S | 隨時可做,唯讀 |
 | B1 | 先量:讀 161 那個 session 的對話紀錄,53 次逐次判真擋 / 只改說法;逐支讀判定碼,定 `judges` | 只讀;結果寫 `governance/planning/` 證據檔 | 每支附次數、樣本句、判定 | S–M | 隨時可做,唯讀 |
 | B2 | 共同出口 + `[stop:<id>]` 標籤 + `stopChecks` 登記 | `hooks/stop_self_audit.sh`、`hooks/check_propose_discipline.sh`、hook 共用 lib、`failure-class-registry.json`、`hooks/tests/test_stop_self_audit.sh` | `npm run hooks:test -- test_stop_self_audit.sh test_check_propose_discipline.sh`;沒登記的合成檢查 → 紅 | M | R 之後 |
 | B3 | 修已知誤擋形狀(含 BL-334);能改查交付物的改 | 同 B2 的 hook 與 `hooks/lib/ask-route.mjs` | 每個形狀一組兩面測試 | M(B1 後才定得準) | B1、B2 之後 |
-| C1 | 讀回腳本:讀標籤算擋下帳、每包抓 BL 編號、每包存模型、ledger schema 加欄 | `scripts/agent-token-readback.mjs`、`scripts/test-agent-token-readback.mjs`、`governance/merge-points/ledger.json`(`caps` 與新欄) | `node --test scripts/test-agent-token-readback.mjs` | M | BL / 模型那一半可立刻做;標籤那一半在 B2 之後 |
-| C2 | 防線健康列帳 + 三種新發現 + 核對模型比對 | `scripts/lib/defense-health.mjs`、`scripts/test-defense-health.mjs` | `node --test scripts/test-defense-health.mjs`;RS 出現帳 | M | C1、G2 之後(同一個檔,接在 G2 後面做,不平行) |
+| C1 | 讀回腳本:讀標籤算擋下帳、每包抓 BL 編號、每包存模型、ledger schema 加欄 | `scripts/tools/agent-token-readback.mjs`、`scripts/tests/tools/test-agent-token-readback.mjs`、`governance/merge-points/ledger.json`(`caps` 與新欄) | `node --test scripts/tests/tools/test-agent-token-readback.mjs` | M | BL / 模型那一半可立刻做;標籤那一半在 B2 之後 |
+| C2 | 防線健康列帳 + 三種新發現 + 核對模型比對 | `scripts/lib/defense-health.mjs`、`scripts/tests/lib/test-defense-health.mjs` | `node --test scripts/tests/lib/test-defense-health.mjs`;RS 出現帳 | M | C1、G2 之後(同一個檔,接在 G2 後面做,不平行) |
 | C3 | 162 的版預算寫進 `caps`;162 收尾定預設上限 | `governance/merge-points/ledger.json` | RS 的治理佔比行不再是量不到 | S | C1 之後 |
 | V | 第一次每版核對(就是 162 的收尾那一次) | `goal-coverage.json` 的 `review`、`gaps` | RS 沒有 `goal-review` 發現 | 一次派工 | 全部之後 |
 
@@ -360,7 +360,7 @@ M32 有 14 處實作宣告要重蓋。
 - 會互撞的手寫檔(161 的教訓,BL-321、BL-322):
   - `failure-class-registry.json`:A2(`textOnlyRules`)、B2(`stopChecks`)、G2(若登記 `frozenListDue`)都要改 —— 三包各改不同的頂層欄位,合回順序固定 A2 → B2 → G2,或由協調者代改。
   - `scripts/lib/defense-health.mjs` 與它的測試:G2 與 C2 —— 排成先後,不平行。
-  - `scripts/backlog.mjs`:G1 與 A1(搬 `splitSentences`)—— A1 排在 G1 之後。
+  - `scripts/generators/backlog.mjs`:G1 與 A1(搬 `splitSentences`)—— A1 排在 G1 之後。
 - BL-340(CI 照改到的檔選 job)不在這份清單裡,排在 C2 之後,用帳的數字當它的「先量」。
 
 ### 每版的定期機制

@@ -38,7 +38,7 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
 **分頁列直接拖曳排序**(TabsList `enableReorder`,2026-12-01 BL-061;`components/Tabs/tabs-reorder.tsx`)是這一類的水平版:同一組指標感測器與每一項的接線,
 `horizontalListSortingStrategy`;**鍵盤不用抓取模式**(`useSortableListSensors({ keyboard: false })`):分頁的 Enter / 空白鍵是啟用鍵,改走下方 invariant 7
 「情境 → 鍵位」表的「分頁列」列(Ctrl+Shift+Page Up / Page Down 每按即移)。被拖的是分頁本身(沒有把手),只取指標 listener 與操作說明、
-不掛 dnd-kit 的 `role` / `tabIndex`(分頁的 `role="tab"` 與 roving tabindex 不動)。規則住 `components/Tabs/tabs.spec.md`「拖曳排序」,閘 `scripts/tabs-reorder-invariant.mjs`。
+不掛 dnd-kit 的 `role` / `tabIndex`(分頁的 `role="tab"` 與 roving tabindex 不動)。規則住 `components/Tabs/tabs.spec.md`「拖曳排序」,閘 `scripts/gates/browser/tabs-reorder-invariant.mjs`。
 
 ### 小型可排序清單的命名（2026-11-29，AGENTS.md「命名與語言一致性」三重 test；【AI 推導】）
 
@@ -114,7 +114,7 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    操作說明與提起句的字跟著情境走:`useDragAccessibility({ keyboard })`(`'grab'` 預設 = 抓取模式的 `instructions` / `pickedUp`;
    `'tab-list'` = `tabListInstructions` / `pickedUpPointer`:只有指標拖曳,提起句只念放開放下、Esc 取消,不教抓取模式的鍵;
    `'none'` = `pointerInstructions` / `pickedUpPointer`:只說指標怎麼拖、操作說明不教任何鍵,提起句同 `'tab-list'`)。
-   三者的對照只有一份:`lib/drag-announcements.ts` `KEYBOARD_WORDING`;閘 `scripts/drag-announcement-invariant.mjs` 格 `TAB-LIST-*` / `POINTER-ONLY-*` / `GRAB-UNCHANGED`。
+   三者的對照只有一份:`lib/drag-announcements.ts` `KEYBOARD_WORDING`;閘 `scripts/gates/browser/drag-announcement-invariant.mjs` 格 `TAB-LIST-*` / `POINTER-ONLY-*` / `GRAB-UNCHANGED`。
 
 6. **Pointer 與鍵盤都要可完成合法操作**：TreeView 使用自建鍵盤分支(Cmd/Ctrl+Shift+方向鍵,每按即 commit)——
    dnd-kit `KeyboardSensor` 是「按住 → 方向鍵搬 → 放開」的抓取模式,啟動鍵 Enter / 空白鍵正是樹的「選取目前列」
@@ -127,7 +127,7 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    Popover / Dialog 關掉(排序面板 / 欄位面板裡鍵盤搬條件時按 `Esc`,2026-10-01 實測一下少兩層),DataTable 自己的 `Esc`(清格游標)也跟著動。
    每個 `DndContext`(2026-12-01 起含 Tabs 分頁列)一律 spread `lib/drag-announcements.ts` `useDragAccessibility().escapeLayer` 到裝著可拖項目的容器:拖曳中掛上
    `data-escape-layer` 讓浮層守門留住這一下,並在捕獲階段把它標成**獨占**(`lib/overlay-escape.ts` `claimEscape`),容器與其他控件的
-   `isEscapeForControl` 都讀到 false。閘:`scripts/escape-and-focus-contract-invariant.mjs` E-drag / E-drag-table。
+   `isEscapeForControl` 都讀到 false。閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` E-drag / E-drag-table。
    **範圍 = 焦點在拖曳中可能停的地方全部**:浮層守門從焦點往上找這一層,指標拖曳時焦點可能還在面板裡清單外的控件上(搜尋框、「加排序」;
    Safari / macOS Firefox 點按鈕不移焦點),所以清單放在面板裡時掛在**面板根**,不是清單上(`SortableList` 的 `escapeLayerElement`;
    2026-12-04 BL-078 一度縮到清單、規格核對抓到後改回)。閘:同一支的 E-drag-pointer(焦點留在清單外的「加排序」、點按鈕不移焦點時指標拖曳;
@@ -164,7 +164,7 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    (`createDragAnnouncements().onDragEnd` 回 `undefined`,同 `onDragOver` 回 `undefined` = 不念),polite 區域留著前一句;結果出來呼叫端念:
    寫進去了 `announceMoved(outcome)`(與同步放下同一句)、沒寫進去 `announceUnchanged()`(「未變更順序」)。沒寫進去 = 回 `false`、Promise 解成 `false`
    或被拒絕(DataTable `onRowMove` / `onRowReorder`,`../../src/components/DataTable/data-table.spec.md` Row drag「產品自己的規則」)。
-   閘:`scripts/drag-announcement-invariant.mjs`(靜態接線 + 打包實跑:英文字表 / 名稱與位置 / 沒名稱 / 不念 id / 落點是自己不念 / 之前之後 / 目的地容器 / 寫回要等結果,突變對照組)。
+   閘:`scripts/gates/browser/drag-announcement-invariant.mjs`(靜態接線 + 打包實跑:英文字表 / 名稱與位置 / 沒名稱 / 不念 id / 落點是自己不念 / 之前之後 / 目的地容器 / 寫回要等結果,突變對照組)。
 
 ## Collision canonical
 
@@ -187,7 +187,7 @@ cancel 的 DataTable canvas drag。
 虛擬捲動的列全疊在最頂那一列 —— 捲回最頂時每一列都「中」、表頭上與表格外放開也會中。DataTable 列因此改看畫面:
 `data-table.tsx` `rowDropCollisionDetection`(2026-12-04 前叫 `sameParentCollisionDetection`)有指標座標時只用 `elementsFromPoint`(略過拖影)找落點,
 仍在被拖的那一列 / 不同層(樹狀模式改問判斷回呼、擋自己的子孫)/ 不是這張表的列 → 沒有落點;沒有指標座標才退回同一層的 `rectIntersection`。
-閘:`scripts/data-table-invariants.mjs` G1–G7。欄位重排(表頭格沒有 transform)照上面的寫法。
+閘:`scripts/gates/browser/data-table-invariants.mjs` G1–G7。欄位重排(表頭格沒有 transform)照上面的寫法。
 
 ## Future-reserved（保留，不是現行承諾）
 
@@ -197,8 +197,8 @@ cancel 的 DataTable canvas drag。
 DataTable nested row 的 cross-parent / inside reparent 已於 2026-12-04 啟動(0.1.0-beta.160,BL-084):新 API
 `onRowMove(sourceId, targetId, 'before' | 'after' | 'inside')` + `canDropRow` + `enableSubRowDrag`,descendant
 cycle prevention 與位置換算住 `data-table` 的 `lib/row-move.ts`,inside 視覺消費 `dropIndicatorInside`,鍵盤 / 單指標路徑 =
-列 ⋯ 選單;virtualized cases(虛擬捲動中段放進去、指標停在左 / 右釘選欄的格上放開 = 同一列)由 `scripts/data-table-invariants.mjs` T9 量
-(對照組 `scripts/test-data-table-invariants.mjs` ㉘ (i)(j));`onRowReorder(sourceId, targetId, 'before' | 'after')` 型別不變、樹狀模式不呼叫它,仍不得被文件誤寫成支援 `inside`。
+列 ⋯ 選單;virtualized cases(虛擬捲動中段放進去、指標停在左 / 右釘選欄的格上放開 = 同一列)由 `scripts/gates/browser/data-table-invariants.mjs` T9 量
+(對照組 `scripts/tests/gates/browser/test-data-table-invariants.mjs` ㉘ (i)(j));`onRowReorder(sourceId, targetId, 'before' | 'after')` 型別不變、樹狀模式不呼叫它,仍不得被文件誤寫成支援 `inside`。
 TreeView 與 DataTable 的分段比例相同,但仍各自一份判斷(TreeView 另有 X 軸縮排層級),依上一條暫不抽。
 
 ## Historical closure

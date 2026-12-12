@@ -43,7 +43,7 @@ TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""') \
 FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""') \
   || governance_hook_integrity_fail 'audit validator file path could not be decoded'
 
-# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程):
+# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/gates/static/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程):
 # 下面每一種報告檔名都以 .json / .md 結尾,下一行不改行為
 # @replay-path-suffixes: .json .md
 case "$FILE_PATH" in *.json|*.md) ;; *) exit 0 ;; esac
@@ -112,8 +112,8 @@ fi
 # provider binding, evidence-tree, and one-provider coverage in one readback.
 if [ "$REVIEW_MODE" = waived ]; then
   WAIVER_PROOF=""
-  if [ -f "$PROJECT_DIR/scripts/verify-deep-audit-coverage.mjs" ]; then
-    WAIVER_PROOF=$(node "$PROJECT_DIR/scripts/verify-deep-audit-coverage.mjs" \
+  if [ -f "$PROJECT_DIR/scripts/tools/verify-deep-audit-coverage.mjs" ]; then
+    WAIVER_PROOF=$(node "$PROJECT_DIR/scripts/tools/verify-deep-audit-coverage.mjs" \
       --repo-root "$PROJECT_DIR" --json 2>/dev/null || true)
   fi
   if ! printf '%s' "$WAIVER_PROOF" | jq -e '
@@ -335,7 +335,7 @@ if [ "${DIM_COUNT:-0}" -ge 10 ] && [ "$IS_FINAL_REPORT" -eq 1 ] && [ -f "$ACTIVE
   # non-zero *after* the parser has already printed its own "unknown", so `|| echo unknown` appended a
   # second one and the status read "unknownunknown". Parsed with jq, not `node -e` — inline dynamic
   # Node code in an active hook violates the harness shell-safety policy (assertReviewedBashSafety).
-  COVERAGE_JSON=$(node "$PROJECT_DIR/scripts/verify-deep-audit-coverage.mjs" --repo-root "$PROJECT_DIR" --json 2>/dev/null || true)
+  COVERAGE_JSON=$(node "$PROJECT_DIR/scripts/tools/verify-deep-audit-coverage.mjs" --repo-root "$PROJECT_DIR" --json 2>/dev/null || true)
   COVERAGE_STATUS=$(printf '%s' "$COVERAGE_JSON" | jq -r '.coverageStatus // "unknown"' 2>/dev/null || true)
   COVERAGE_STATUS=${COVERAGE_STATUS:-unknown}
   if [ "$COVERAGE_STATUS" = unknown ]; then

@@ -37,7 +37,7 @@
 
 **規則放哪裡**:本檔只做每 session 導航,不是 home taxonomy 的第二份 SSOT。Level 1–9 的唯一 owner／scope／flowchart 是 `skills/design-system-audit/references/rule-placement.md`。Provider views 只作 discovery/delivery,不得反向成為 semantic owner。
 
-**行數預算**(數值不在本檔重述):各檔上限 = `check_file_size_budget.sh` 的 case 表;開場檔總行數、hook 數、memory 筆數門檻 = `session_start_governance_check.sh` 檔頭「Checks + thresholds」與 Check 1 / 7 / 8;memory 的 CI 正本 = `governance/memory/contract.json`;動態值以 `scripts/sync-governance-counters.mjs` 跑出為準。
+**行數預算**(數值不在本檔重述):各檔上限 = `check_file_size_budget.sh` 的 case 表;開場檔總行數、hook 數、memory 筆數門檻 = `session_start_governance_check.sh` 檔頭「Checks + thresholds」與 Check 1 / 7 / 8;memory 的 CI 正本 = `governance/memory/contract.json`;動態值以 `scripts/tools/sync-governance-counters.mjs` 跑出為準。
 
 **Anti-bloat** 三層(L1 檔案大小閘 / L2 fire log / L3 `/knowledge-prune`)的 owner、觸發條件、遙測開關與「只移除有證據的噪音」鐵律 → `skills/knowledge-prune/SKILL.md`,本檔不重述。
 
@@ -104,7 +104,7 @@
 | 步驟 | AUTO 動作與完成條件 |
 |---|---|
 | 1 `pr-checks` | 編輯、生成、測試、commit、push、建立／更新唯一 PR(**draft**);自行修到 required CI green 且 conversations resolved;**回報 Netlify deploy preview 連結**(`deploy-preview-<PR>--<site>.netlify.app`)給 user 檢視 |
-| 1.5 **發版同意(ASK)** | **user 看過預覽後在對話說「發版」** → hook `record_release_consent.sh` 落地 receipt(`.git/governance-runtime/release-consent/current.json`,schemaVersion 3);缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布;問句／否定不算同意。**同意綁「user 看過的產品內容」,不綁 commit、不綁分支**(commit 與分支是 agent 切工作的單位,不是 user 授權的單位):內容沒變 → 換幾個 commit、幾條分支都算數;**預覽看得見的內容變了 → 必須重新確認**;明確否定 → 撤回。可見集合以 `scripts/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE` 為準(散文不維護第二份清單)。**一份同意 = 一次 final release**(帳本在 receipt 的 `releases`;第二次需 incident 證據,否則 fail closed)。兩次修正的來龍去脈與 user 原話見 `governance/memory/feedback_solo_dev_workflow.md`。 |
+| 1.5 **發版同意(ASK)** | **user 看過預覽後在對話說「發版」** → hook `record_release_consent.sh` 落地 receipt(`.git/governance-runtime/release-consent/current.json`,schemaVersion 3);缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布;問句／否定不算同意。**同意綁「user 看過的產品內容」,不綁 commit、不綁分支**(commit 與分支是 agent 切工作的單位,不是 user 授權的單位):內容沒變 → 換幾個 commit、幾條分支都算數;**預覽看得見的內容變了 → 必須重新確認**;明確否定 → 撤回。可見集合以 `scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE` 為準(散文不維護第二份清單)。**一份同意 = 一次 final release**(帳本在 receipt 的 `releases`;第二次需 incident 證據,否則 fail closed)。兩次修正的來龍去脈與 user 原話見 `governance/memory/feedback_solo_dev_workflow.md`。 |
 | 2 `merge` | 有 receipt 後以 exact-head CAS squash merge 進 protected `main`,立即讀回 main |
 | 3 `publish` | 從 protected main 自動發布 immutable exact version;禁 mutable dependency tag |
 | 4 `readback` | 讀回 GitHub Release、npm 三包 exact 版及其全新專案建置;未過不算完成 |
@@ -138,7 +138,7 @@
 **同時優化 7 軸**:言簡意賅／效率+效能／SSOT 鐵律／易懂維護擴充／世界級+一致設計語言／完整 self-verify／自動 self-improve。**反 pattern**(禁):「省工」「下次再做」「下個 session」「OK 嗎?」過度 ASK、shortcut 避 verify。
 **自主模式觸發語**:「依原則自主」「不需問」「馬不停蹄」「全部做完」「自動」→ autonomous mode。
 **Propose 前自驗**:propose／列 option／宣稱發現「問題」前照 `propose-options` SKILL Q0(M18)。
-**SSOT auto-sync invariant**:跨 file 數字禁 hardcode 多處;以 `scripts/sync-governance-counters.mjs` 機械對齊。
+**SSOT auto-sync invariant**:跨 file 數字禁 hardcode 多處;以 `scripts/tools/sync-governance-counters.mjs` 機械對齊。
 
 <!-- canonical-decision-authority:start -->
 **Decision／Engineering Authority**:user 只拍板產品／UI／UX SSOT 真取捨及可感知／產品語意變更(behavior/interaction/IA/visual/token/layout/content/a11y/canonical rules);核准 = user 在對話中對 **exact target + choice** 說可(**「我說可以就是可以,就是授權」— user 2026-08-04 verbatim**;最新一則 user 訊息的明確 blanket 授權即核准當下 pending 的 exact 提案)。引用/條件/舊 scope/跨 target 無效。其餘工程/external writes 皆 Standing Authorization AUTO,含已核准 UI／UX 實作/機械 generation/sync,與 `infra/governance/release-workflow.json` 的五步;依 frozen scope、SSOT、required checks、security、least privilege、rollback/readback 收斂,不逐 milestone 重問。**Deep Audit 必須在單一 branch／PR 完成 remediation 與 local/CI candidate validation**,禁把 immutable publish 當 iteration/test loop,**每次 audit 最多一次 final release**;額外 release 需 incident evidence ref。Certification/rollout/preview-canary/independent review 都是**明確要求時**的附加 assurance,不得進入標準五步的 blocking graph。(digest 佐證等細則見 `governance/memory/feedback_ship_then_revert_anti_pattern.md`。)
@@ -163,11 +163,11 @@
 | `asChild ? Slot : Native` 內部 JSX 仍渲染多 children | React.Children.only runtime fail;asChild 分支只傳 consumer child |
 | 工具靜默陷阱:`rsync -a` 等長同秒跳過 / `rg -rn` 的 `-r`=replace / `mktemp -d` 失敗回空 / `git commit -- <路徑>`(部分提交)鎖 index 讓 pre-commit 掛掉 / zsh 當 sh 寫(`$V` 不拆字、`echo ====` 吃掉後面每一行、萬用字元沒匹配整行不跑)/ `<(…)` 的 /dev/fd 被沙箱擋 | `--checksum`、flag 分開寫、mktemp 後驗非空、`git add` 後不帶路徑 commit、zsh 先 `emulate sh`、兩份輸出各存成檔再比;「0 筆／不支援」先證明工具真的跑了;參數要問「正式流程裡是誰算的」並跑兩面對照。詳 historical-bugs.md |
 | DS css 不在 tokens.css aggregator 也沒被 tsx import = orphan | consumer 靜默拿不到 |
-| 驗證環境陷阱:storybook-smoke 驗舊 build = 假綠 / `file://` 開 storybook 不渲染不報錯 / hook 測試直跑留 fixture `.git/` 進 corpus | smoke 有 stale-build guard;瀏覽器閘起本機靜態站(含 `var()` 的簡寫用 `r.cssText`);hook 測試:run-all.sh 每支 suite 後的汙染偵測 + CI 的 `scripts/hook-test-fixture-guard-invariant.mjs`。詳 historical-bugs.md |
+| 驗證環境陷阱:storybook-smoke 驗舊 build = 假綠 / `file://` 開 storybook 不渲染不報錯 / hook 測試直跑留 fixture `.git/` 進 corpus | smoke 有 stale-build guard;瀏覽器閘起本機靜態站(含 `var()` 的簡寫用 `r.cssText`);hook 測試:run-all.sh 每支 suite 後的汙染偵測 + CI 的 `scripts/gates/static/hook-test-fixture-guard-invariant.mjs`。詳 historical-bugs.md |
 | SMIL `begin="indefinite"` 掛上後沒人 `beginElement()` = 永不起跑 | 觸發 key 必含每個會新掛動畫的狀態段;驗 `getStartTime()`。詳 historical-bugs.md |
 | 拖曳 vs 點擊只靠 pointermove 數或吞 click = 輸入代理下失效 | 判準是放開點離按下點的距離;吞 click 旗標由下一次 pointerdown 清。詳 historical-bugs.md |
 
-量具類兩條 ——「量 focus 顏色不等 transition」、「寫了閘卻沒有任何執行面呼叫它」—— 住 meta-patterns M32(對照組四問、(c))與 M37④;棘輪 `scripts/gate-reachability-invariant.mjs` + `scripts/provider-view-group-reachability-invariant.mjs`(CI required)。詳 historical-bugs.md。
+量具類兩條 ——「量 focus 顏色不等 transition」、「寫了閘卻沒有任何執行面呼叫它」—— 住 meta-patterns M32(對照組四問、(c))與 M37④;棘輪 `scripts/gates/static/gate-reachability-invariant.mjs` + `scripts/gates/static/provider-view-group-reachability-invariant.mjs`(CI required)。詳 historical-bugs.md。
 
 新 bug → 歸 Meta-Pattern OR 本表 1 行;> 10 條 = 漏寫,評估 meta-merge 既有 M-rule。
 

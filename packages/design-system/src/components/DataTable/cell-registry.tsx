@@ -552,7 +552,7 @@ function UrlCell({ value, meta, mode, size, isEditable, onRequestEdit, onCommit,
     // 修 I1:原無條件 true 違反「= isEditable」knob 等式(field-controls.spec.md cell 例外),改等式。
     // 可編輯時再給 viewEditAction:鉛筆由 LinkInput 畫在自己外殼的右側槽(data-table.spec.md 編輯表 url 列),是滑鼠唯一的編輯入口。出現時機 = `revealGroup: 'cell'`(item-anatomy ItemSuffix
     // hoverReveal 同一份,`hoverGroup="cell"` 出現時浮在字上:滑過格 / 格裡有鍵盤焦點,不用 focus-within —— r1b DT-06;瞬間出現不淡入;
-    // guard scripts/test-hover-revealed-affordances.mjs)。鈕自己 stopPropagation:鉛筆已經進編輯,不讓格的點擊規則再處理一次。
+    // guard scripts/tests/test-hover-revealed-affordances.mjs)。鈕自己 stopPropagation:鉛筆已經進編輯,不讓格的點擊規則再處理一次。
     // 不可編 URL 不給(純 view 顯示連結,無編輯入口)。
     // 格裡鉛筆以外點了開連結,能不能編輯都一樣(2026-11-06 user「照①乙②b」;data-table.spec.md「Navigate-valued cell 通用類別」):
     // `linkHitAreaFromHost` 讓連結的延伸範圍鋪到格(格本來就 `relative`);試算表沒選中的格第一下只選格(data-table.css)。

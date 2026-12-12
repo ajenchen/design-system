@@ -1,7 +1,0 @@
-#!/usr/bin/env node
-import { printRetiredModelResult, runRetiredModelEntrypoint } from './lib/retired-model-entrypoint.mjs'
-
-runRetiredModelEntrypoint('scripts/run-codex-phaseB.mjs').then(printRetiredModelResult).catch((error) => {
-  process.stderr.write(`${error.message}\n`)
-  process.exitCode = 2
-})

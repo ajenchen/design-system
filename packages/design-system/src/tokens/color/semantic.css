@@ -200,7 +200,7 @@
   --overlay:              var(--black-a45);
   --tooltip:              var(--color-neutral-9-opaque);
 
-  /* 文字 / Icon —— --foreground 是實色(2026-12-01,BL-141:黑 85% 疊白的同一色,深色 -opaque 解出來同為白 100%、不覆寫;次要以下照舊 alpha;規則與原話住 color.spec.md「文字 / Icon 層級」,閘 scripts/foreground-opaque-invariant.mjs) */
+  /* 文字 / Icon —— --foreground 是實色(2026-12-01,BL-141:黑 85% 疊白的同一色,深色 -opaque 解出來同為白 100%、不覆寫;次要以下照舊 alpha;規則與原話住 color.spec.md「文字 / Icon 層級」,閘 scripts/tools/foreground-opaque-invariant.mjs) */
   --foreground:           var(--color-neutral-9-opaque);
   --fg-secondary:         var(--color-neutral-8);
   --fg-muted:             var(--color-neutral-7);
@@ -216,7 +216,7 @@
      命名:配對白↔深;不用「inverse」(已保留給 --inverse-* 反相 surface 命名空間),不用 mode 字眼
      (token 名一律不編碼 light/dark mode,mode 靠 redefinition)。
      分桶判準 = 實心底字色原則(2026-11-26 user 決定,取代 2026-06-04 的「白字 ≥ 3:1 + green 例外」):
-        白字對比不低於綠色 → 白、低於 → 深;綠色是基準不是例外,淺 / 深兩個模式各自比。user 原話、逐色實測表與沿革住 tokens/categorical-color.ts「實心底字色原則」,機械 = scripts/categorical-color-invariants.mjs I4 / I6。
+        白字對比不低於綠色 → 白、低於 → 深;綠色是基準不是例外,淺 / 深兩個模式各自比。user 原話、逐色實測表與沿革住 tokens/categorical-color.ts「實心底字色原則」,機械 = scripts/gates/static/categorical-color-invariants.mjs I4 / I6。
         深字桶的深字對比照舊 ≥ 3:1(2026-06-04 user「以最低為原則」,solid chip/avatar 視大粗字)。
      消費者:Avatar / Tag solid color variants、Steps filled indicator、Calendar today、Tooltip、
      warning solid surface(黃底深字)等 —— 「亮底深字」一律消費 --on-emphasis-dark(不再有 warning 專屬 token)。
@@ -544,7 +544,7 @@
      配對值為 light mode neutral-* 的鏡射（black @ 2% / 4%）
      --inverse-fg = 淺色主題的 --foreground(鏡射,同 --inverse-neutral-*):實色,黑 85% 疊白的同一色
      (2026-12-01,BL-163:原 --black-a85 半透明,反相底在深色是白 100%,疊出來同一個顏色,只拿掉透明度 ——
-      主要文字實色、次要以下 alpha,規則與原話住 color.spec.md「文字 / Icon 層級」,閘 scripts/foreground-opaque-invariant.mjs IF1 / IF2)。
+      主要文字實色、次要以下 alpha,規則與原話住 color.spec.md「文字 / Icon 層級」,閘 scripts/tools/foreground-opaque-invariant.mjs IF1 / IF2)。
      不能讀 --color-neutral-9-opaque:深色主題覆寫了 --_na9 = 100%,這裡解出來是白;85% = 淺色 --_na9 那一階(--black-a85 同一階)。 */
   --inverse-fg:               color-mix(in srgb, var(--color-black) 85%, var(--color-white));
   --inverse-neutral-hover:    var(--black-a02);
@@ -683,7 +683,7 @@
    不用本組;型態切換(例:未按下 → 已按下)不在本條。
    背景圖不做過渡,motion.spec.md「hover 回饋不做過渡」天然成立。tailwind-merge 已在 lib/utils.ts 登記為 bg-image 群組,
    與 bg-surface 等底色 class 不互刪(不登記會把底色刪掉,2026-09-25 以 tailwind-merge 3.5 實測)。
-   機械防線:scripts/hover-own-pair-invariant.mjs(本組只准疊在「底」上;「底」換成 --neutral-* 仍紅)——
+   機械防線:scripts/gates/static/hover-own-pair-invariant.mjs(本組只准疊在「底」上;「底」換成 --neutral-* 仍紅)——
    該閘從本檔讀 `@utility bg-* { background-image: linear-gradient(var(--X), var(--X)) }`,改名或改寫法要同步它。
    預期值(R14 §4.1 實測)只寫在 color.spec.md「Hover 換色配對總則」表「底」列。 */
 @utility bg-interaction-hover {

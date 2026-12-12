@@ -17,7 +17,7 @@
 | 0.1.0-beta.161 目標覆蓋核對 | Fable 5.2 | 約 0.61M(輸出 97,356 + 快取寫入 515,655;input 未列) | 17,272,942 | 74 個回合 | 報告自述「約 09:3x–10:2x」(沒有逐筆時間) | `reports/coverage-review.md:13`(寫報告前從對話紀錄實讀) |
 | 0.1.0-beta.162 目標拆解規劃(本次) | `claude-fable-5-2` | 431,800(input 50 + 輸出 111,401 + 快取寫入 320,349) | 4,955,791 | 25 則回覆、38 次工具呼叫 | 約 20 分(02:06:40Z–02:26:37Z) | 交件自報「新處理約 0.43M token、約 38 回合、約 20 分鐘」;2026-12-08 從本機子代理對話紀錄重讀,數字如左 |
 
-- 名詞同 v11 證據檔:「新處理的」= input + output + 快取寫入。回覆數照 `scripts/agent-token-readback.mjs` 的數法(同一則回覆的多筆紀錄只算一次);交件自報的「38 回合」是工具呼叫次數。
+- 名詞同 v11 證據檔:「新處理的」= input + output + 快取寫入。回覆數照 `scripts/tools/agent-token-readback.mjs` 的數法(同一則回覆的多筆紀錄只算一次);交件自報的「38 回合」是工具呼叫次數。
 - 兩次的範圍不同:161 那次是核對(讀六包的工作樹與報告),162 這次是拆解加整套配套規劃(讀規則檔與程式)。規劃 2.0 據此估每版一次核對約 0.6–1M 新處理 token、約 60 分鐘。
 
 ## 3. 換什麼、怎麼管它的花費
@@ -32,7 +32,7 @@
 - 同一天 `meta-patterns.md` M10 第 3 維加一句指過來(這一維每版做一次並留紀錄)。
 - 機械面(目標缺口檔、`backlog.mjs --check` 的判定、`release:status` 防線健康的目標缺口行與 `defense-health/goal-review/version-<版號>` 發現)照規劃第 3 段步驟 G1、G2 在同一版落地;判定與鍵以 `scripts/lib/defense-health.mjs` 檔頭為準。
 
-## 5. 開場固定載入變大多少(`scripts/check-agents-bootstrap.mjs` A6 上限的出處)
+## 5. 開場固定載入變大多少(`scripts/gates/static/check-agents-bootstrap.mjs` A6 上限的出處)
 
 - 改前實量 79,240 bytes(AGENTS.md + CLAUDE.md + `rules/meta-patterns.md` + `rules/work-process.md`),上限 79,425。
 - 這一版規則包:meta-patterns.md +1,725(M10 / M7 / M32 / M37 四句,規劃逐字、不能縮)、work-process.md +850(本檔第 4 節那一段 + 版本紀錄一列)、AGENTS.md +13(派工預算加「治理佔比」)。

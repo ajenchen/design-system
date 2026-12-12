@@ -625,7 +625,7 @@ MenuItem 承載 Switch 時,**整列 row 的 click = toggle 這個 control**(不�
 | 閱讀 sm / md | 44 | 51 / 55 | 44 | 39 / 43 | 36 / 40 |
 | 閱讀 lg | 47 | 59 | 47 | 47 | 44 |
 
-兩行字高 = 名字一行 + 2 + 說明一行(字級與行高見「兩種閱讀模式」);列高 = 欄位高(sm 28 / md 32 / lg 36)+ 2 + 說明一行(下方「列的上下留白」的公式)。機械:`scripts/token-twin-invariant.mjs` 從字級、間距、欄位高這幾組設定值重算這張表,跟 `AVATAR_SIZE` 對不上就紅。
+兩行字高 = 名字一行 + 2 + 說明一行(字級與行高見「兩種閱讀模式」);列高 = 欄位高(sm 28 / md 32 / lg 36)+ 2 + 說明一行(下方「列的上下留白」的公式)。機械:`scripts/tools/token-twin-invariant.mjs` 從字級、間距、欄位高這幾組設定值重算這張表,跟 `AVATAR_SIZE` 對不上就紅。
 
 - **同一份選單 / 名單只用一種頭像**:任一列有說明 → 每一列都用大頭像(沒有說明的那幾列也是)—— 混著用,每一列文字的起點會左右錯開。DropdownMenu / Command 裡的 MenuItem、CheckboxGroup / RadioGroup 裡帶頭像的勾選 / 單選列自動做到(`RowAvatarScope`;沒有說明的那幾列跟著頭像長高、名字(與勾選框 / 圓圈)對頭像中間);以零件自組的清單,每一列都寫 `mode="block"`,沒有說明的那幾列一樣跟著頭像長高、名字對頭像中間(`ItemAvatar` 在列上設最矮高度,同 MenuItem;下方「列的上下留白」),不用手寫數字。
 - **跟著 size 走的對齊**:> 24px 而且有說明 → 對齊「名字 + 說明」文字塊的中間(上方「24px 閾值對齊規則」);≤ 24px 或沒有說明 → 對齊第一行。消費者自己指定小頭像配說明也合法,那時頭像對齊第一行。
@@ -684,11 +684,11 @@ List-as-region 用 `Command` 的 **`gutter="surface"`**(= 在 Command 根寫 `--
 這顆變數本身仍由 DS 內部寫(`token-registry.json` 的分類維持產品只讀 —— audit-r7 P13 建議的「加參數、分類表維持 read」那一條);
 產品要換列的內距走 `gutter`,不直接寫變數。
 **禁止寫在單列的 `className`**:`CommandItem` 等兩層結構會讓它落在外層 wrapper 與本層相加
-(2026-09-17 實測 16+12=28px,標題 17px / 勾選框 29px)。機械閘 `scripts/overlay-list-as-region-invariant.mjs`。
+(2026-09-17 實測 16+12=28px,標題 17px / 勾選框 29px)。機械閘 `scripts/gates/browser/overlay-list-as-region-invariant.mjs`。
 
 | Token | 預設 | 消費者 |
 |---|---|---|
-| `--item-px` | `var(--field-px)`(12px) | `menuItemVariants`(`components/Menu/menu-item.tsx`)、`treeItemVariants` 的 `menu` indent 檔位(`components/TreeView/tree-view.tsx`)、**選單底部的 `SurfaceFooter`**(`components/SelectMenu/select-menu.tsx`;為了讓 footer 的按鈕左緣跟列前緣同一條線 —— 判準在 `../overlay-surface/overlay-surface.spec.md`「要對齊誰」,機械閘 `scripts/overlay-footer-gutter-invariant.mjs`)|
+| `--item-px` | `var(--field-px)`(12px) | `menuItemVariants`(`components/Menu/menu-item.tsx`)、`treeItemVariants` 的 `menu` indent 檔位(`components/TreeView/tree-view.tsx`)、**選單底部的 `SurfaceFooter`**(`components/SelectMenu/select-menu.tsx`;為了讓 footer 的按鈕左緣跟列前緣同一條線 —— 判準在 `../overlay-surface/overlay-surface.spec.md`「要對齊誰」,機械閘 `scripts/gates/browser/overlay-footer-gutter-invariant.mjs`)|
 
 **不在此範圍**:Button / Chip / SegmentedControl 的水平內距跟著 **role** 走
 (`components/Button/button.spec.md`「padding 跟著 role」),與 content gutter 是不同概念,維持各自的值。
@@ -953,7 +953,7 @@ Primitive 直接封裝 scanning / reading 兩種 typography:
 block 公式 `h-[calc(1lh+2px+desc_1lh)]` 中的 `2px` 走同一組 gap token(依 mode/size 選 `--item-gap-label-desc-<reading|scanning>[-lg]`,見上方「兩種閱讀模式」SSOT 段)。改 gap 值一處,inline 跟 block 兩層 formula 同步動。(原 hard-code 處與兩次改寫經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 
 **Enforcement**:
-- 寫入時的 hook `check_item_content_primitive.sh`(2026-04-23 加)已 retired(→ `packages/design-system/ds-canonical/hooks/retired/`);現役是閘 `scripts/item-content-leading-coherence.mjs` (B)(2026-12-10 BL-409,PR CI 必過):DS 內(含範例與夾具)**手寫的名字 + 說明兩行字** —— 上下疊的兩行、第二行是說明的字樣(`text-caption` / `text-footnote` / `text-fg-secondary` / `text-fg-muted`),而且是列的內容(前面有頭像 / 圖示 / 前綴,或在 `DataTableCellContent` 裡)—— 沒用 `ItemContent`、也沒用 `--item-gap-label-desc-<mode>[-lg]` 間距 token(硬寫 `mt-0.5` / `gap-0.5` 一樣算沒用)就擋下,印 檔:行;卡片與面板的標頭、說明圖的標註不是列,不在範圍。刻意手寫(例:量測探針、閘的對照組)在那兩行的外層上方寫 `{/* @item-gap-exempt: <理由>;<指標或日期> */}`(同一行或上面三行內;指標 = 檔案路徑 / 待辦編號 / commit、日期 = YYYY-MM-DD,兩樣都沒有會被 `scripts/exemption-expiry-invariant.mjs` 判無主擋下);理由寫不出來就照上面 2 擇 1 改。
+- 寫入時的 hook `check_item_content_primitive.sh`(2026-04-23 加)已 retired(→ `packages/design-system/ds-canonical/hooks/retired/`);現役是閘 `scripts/gates/static/item-content-leading-coherence.mjs` (B)(2026-12-10 BL-409,PR CI 必過):DS 內(含範例與夾具)**手寫的名字 + 說明兩行字** —— 上下疊的兩行、第二行是說明的字樣(`text-caption` / `text-footnote` / `text-fg-secondary` / `text-fg-muted`),而且是列的內容(前面有頭像 / 圖示 / 前綴,或在 `DataTableCellContent` 裡)—— 沒用 `ItemContent`、也沒用 `--item-gap-label-desc-<mode>[-lg]` 間距 token(硬寫 `mt-0.5` / `gap-0.5` 一樣算沒用)就擋下,印 檔:行;卡片與面板的標頭、說明圖的標註不是列,不在範圍。刻意手寫(例:量測探針、閘的對照組)在那兩行的外層上方寫 `{/* @item-gap-exempt: <理由>;<指標或日期> */}`(同一行或上面三行內;指標 = 檔案路徑 / 待辦編號 / commit、日期 = YYYY-MM-DD,兩樣都沒有會被 `scripts/tools/exemption-expiry-invariant.mjs` 判無主擋下);理由寫不出來就照上面 2 擇 1 改。
 
 **兩種模式差在行高與說明字級(見上表)。** 快速找的說明降一級字級 —— 名字是要認的目標、說明是輔助,字級差讓眼睛先抓到名字。
 
@@ -983,7 +983,7 @@ block 公式 `h-[calc(1lh+2px+desc_1lh)]` 中的 `2px` 走同一組 gap token(�
 | 列和列之間有分隔線(設定頁一條一條的列) | `--layout-space-tight`,最後一列下面不留(底由容器給) | 設定頁、檔案資訊 |
 | 這一列是某一塊的標頭,外層已經留了白 | 0 | 留言最上面那一列(頭像 + 名字 + 時間) |
 
-- **公式只住一處**:`../../components/Field/field-wrapper.tsx` 的 `fieldRowPaddingY`。程式裡用 `item-anatomy.tsx` 的 **`ROW_TEXT_PADDING[scanning 快速找 | reading 閱讀][sm | md | lg]`**:字級 + 上下留白一起給,以零件自組的列一律用它(MenuItem、SelectionItem 照自己的 `readingMode` 查同一張,都是它)。機械:`scripts/story-layer-drift-invariant.mjs` 的 (e) 列留白 —— DS 範例裡,列有頭像 / 名字零件(`ItemAvatar` / `ItemContent` / `ItemLabel`)又寫死上下留白就紅,`@layout-space-magic-ok` 不放行。列裡的大頭像比字高時(大頭像、沒有說明),列跟著頭像長高:同一條公式把欄位高換成「欄位高與頭像取大的」(`--item-row-min-h`;MenuItem 與 CheckboxGroup / RadioGroup 裡的 SelectionItem 自己設,以零件自組的列由 `ItemAvatar mode="block"` 設在它的父元素 = 列上)。量測:`scripts/row-suffix-first-line-invariant.mjs` 前綴段「頭像不超出列」。
+- **公式只住一處**:`../../components/Field/field-wrapper.tsx` 的 `fieldRowPaddingY`。程式裡用 `item-anatomy.tsx` 的 **`ROW_TEXT_PADDING[scanning 快速找 | reading 閱讀][sm | md | lg]`**:字級 + 上下留白一起給,以零件自組的列一律用它(MenuItem、SelectionItem 照自己的 `readingMode` 查同一張,都是它)。機械:`scripts/gates/static/story-layer-drift-invariant.mjs` 的 (e) 列留白 —— DS 範例裡,列有頭像 / 名字零件(`ItemAvatar` / `ItemContent` / `ItemLabel`)又寫死上下留白就紅,`@layout-space-magic-ok` 不放行。列裡的大頭像比字高時(大頭像、沒有說明),列跟著頭像長高:同一條公式把欄位高換成「欄位高與頭像取大的」(`--item-row-min-h`;MenuItem 與 CheckboxGroup / RadioGroup 裡的 SelectionItem 自己設,以零件自組的列由 `ItemAvatar mode="block"` 設在它的父元素 = 列上)。量測:`scripts/gates/browser/row-suffix-first-line-invariant.mjs` 前綴段「頭像不超出列」。
 - **有分隔線那一列** = `../../components/DescriptionList/description-list.spec.md`「Horizontal orientation(divided=true)」同一個做法;**最後一列不留、當標頭給 0** = `../../tokens/layoutSpace/layoutSpace.spec.md`「同一段距離只由一層給」。
 - **出處**:user 2026-12-10(逐字)「為何不直接套用 select menu item 的高度邏輯？」「這樣反而又不一致了吧？而且select menu item不是有一個運算公式嗎？拿第一行行高來算的公式？你直接拿算好的padding 來套用反而很奇怪吧？」;「此外在設定頁面很常會有一條一條的 item 用分隔線分隔，這種情況我就覺得item上下可以直接用 tight 當內距，這是消費者可以自訂義的範疇，對吧？」;「1.我聽不懂你具體要幹麻，但反正如果是需要靠分隔線才能比較清楚明確劃分的，就會讓 item 上下變成tight間距，此外，感覺 item anatomy也要可以有被消費者客製化的能力，例如把上下左有內距都拿掉拿來作為 comment 的 header 之類的，然後每個 comment 之間可能是 loose的間距，這些都是有可能發生的吧」;「所以之後 item 大部分都會長得跟選單內的item的高度邏輯很類似?若是的話，這次會如何ssot?」;「1.規格可以寫但範例不一定要有，其他沒意見」(第二、三列只寫規格,範例不另加)。2026-12-10 前頁面列表寫死 `py-3`(12)。
 
@@ -1181,7 +1181,7 @@ Selection control(Dropdown / Menu / List / SegmentedControl / Chip)的 item 視�
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `alert.spec.md`
 - `avatar.spec.md`

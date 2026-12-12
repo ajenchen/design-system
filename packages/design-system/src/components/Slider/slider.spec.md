@@ -86,7 +86,7 @@ benchmark:
 | **Thumb** 邊框 disabled | `border-border`(= Range disabled 同色)| `--border` |
 | **Thumb** hover | border 升 hover 階(light mode 淺一階 lift,= Button primary hover 邏輯)+ 陰影 `--elevation-100` | `--primary-hover` |
 | **Thumb** active(按壓拖曳) | border 深一階 `primary-active`(= Button active 邏輯)+ 陰影 `--elevation-200` | `--primary-active` |
-| **Thumb** focus | 全域外描邊(`styles/base.css` `:focus-visible`,往外 2px;元件不寫 `outline-none`、不寫 `focus-visible:border-*`);**只在鍵盤聚焦時畫** —— 指標按軌道 / 把手時 Radix 自己 focus() 把手,把手掛 `lib/pointer-focus-guard.ts` 的 `pointerFocusGuard`,按著指標時落下的焦點不畫框(2026-12-01,BL-106;`ds-canonical/references/focus-canonical.md` 第三個差異;閘 `scripts/pointer-focus-ring-inventory.mjs`)| `--ring` |
+| **Thumb** focus | 全域外描邊(`styles/base.css` `:focus-visible`,往外 2px;元件不寫 `outline-none`、不寫 `focus-visible:border-*`);**只在鍵盤聚焦時畫** —— 指標按軌道 / 把手時 Radix 自己 focus() 把手,把手掛 `lib/pointer-focus-guard.ts` 的 `pointerFocusGuard`,按著指標時落下的焦點不畫框(2026-12-01,BL-106;`ds-canonical/references/focus-canonical.md` 第三個差異;閘 `scripts/gates/browser/pointer-focus-ring-inventory.mjs`)| `--ring` |
 | **Disabled cursor** | `cursor-not-allowed` + hover 陰影關閉 | — |
 
 ### 為什麼 thumb 是**白底 + 邊框**,不是**實心 primary**
@@ -297,7 +297,7 @@ Inspector 提供 `min` / `max` / `step` / `defaultValue` × `size` 即時調整(
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `elevation.spec.md`
 - `number-input.spec.md`

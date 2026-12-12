@@ -208,9 +208,9 @@ passive_fixture() {
   printf '# shared\n' > "$TMP_PROJECT/AGENTS.md"
   (cd "$TMP_PROJECT" && git init -q && git add AGENTS.md && GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t git commit -q -m init)
   RUNTIME_ROOT="$TMP_PROJECT/.git/governance-runtime"
-  # R5 的評分程式換成固定輸出(70 分、一維 60 分 → 兩個觸發條件都成立);正式的在 scripts/score-infra-best-practice.mjs
+  # R5 的評分程式換成固定輸出(70 分、一維 60 分 → 兩個觸發條件都成立);正式的在 scripts/tools/score-infra-best-practice.mjs
   printf '%s\n' "process.stdout.write(JSON.stringify({finalScore:70,dimensions:[{dim:'D9 fixture',score:60,value:'v'}]}))" \
-    > "$TMP_PROJECT/scripts/score-infra-best-practice.mjs"
+    > "$TMP_PROJECT/scripts/tools/score-infra-best-practice.mjs"
   TRANSCRIPT_FIXTURE="$TMP_PROJECT/transcript.jsonl"
   printf '%s\n' '{"type":"user","message":{"role":"user","content":"這樣不對,應該先跑測試"}}' > "$TRANSCRIPT_FIXTURE"
 }
@@ -262,7 +262,7 @@ INJECT_HOOK="$SCRIPT_DIR/../inject_pending_self_audit.sh"
 r5_score_fixture() {
   # $1 = 維度分數、$2 = 總分(都 ≥ 80 → 沒有提醒;任一 < 80 → 有提醒)
   printf '%s\n' "process.stdout.write(JSON.stringify({finalScore:$2,dimensions:[{dim:'D9 fixture',score:$1,value:'v'}]}))" \
-    > "$TMP_PROJECT/scripts/score-infra-best-practice.mjs"
+    > "$TMP_PROJECT/scripts/tools/score-infra-best-practice.mjs"
 }
 r5_round() {
   # 一次 Stop,接著下一則訊息的注入;注入輸出放 INJECT_TEXT

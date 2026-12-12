@@ -79,7 +79,7 @@ export { ICON_SIZE } from "@/design-system/tokens/uiSize/icon-size"
  *   - `block` = 快速找(說明是職稱 / 信箱 / 編號 / 大小這類短資料):32 / 32 / 40
  *   - `blockReading` = 閱讀(說明是要讀完的句子):36 / 40 / 44
  *   推導(規格同段):① 不超過名字一行 + 間距 + 說明一行的行高總和;② 標準密度下,上下兩列頭像的距離 > 12
- *  (= 頁面列表頭像到文字的距離);兩條都符合的最大 4 的倍數。`scripts/token-twin-invariant.mjs`
+ *  (= 頁面列表頭像到文字的距離);兩條都符合的最大 4 的倍數。`scripts/tools/token-twin-invariant.mjs`
  *  (`judgeAvatarTable`)從字級、行高、間距與欄位高 token 重算這六格,對不上就紅。
  *
  * **用法**:列裡用 `<ItemAvatar>`(自動查列尺寸與字的種類),不要自己 import 這張表、不要硬寫 `size={32}`。

@@ -284,7 +284,7 @@
         "replyArtifactPrefix": "claude-reply"
       },
       "contextOutputTransport": "claude-hook-specific",
-      "memorySyncScript": "scripts/sync-memory.mjs",
+      "memorySyncScript": "scripts/tools/sync-memory.mjs",
       "stopDecisionTransport": "claude-decision-json",
       "transcript": {
         "access": {

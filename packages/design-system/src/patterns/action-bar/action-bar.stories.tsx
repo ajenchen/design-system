@@ -469,7 +469,7 @@ export const Dividers: Story = {
    ③ 降級照末端溢出:封存(低頻,priority 最低、不給 iconOnlyFallback)最先收進「…」;編輯 / 分享(圖示本身認得出 = 第四節脈絡無關那一類
       【AI 推導:示範】)依 priority 先只剩圖示,兩顆都只剩圖示仍放不下才收進「…」;主按鈕「指派」priority 最高、不給 → 一直留著字,最後才收。
    誰先收、誰能只剩圖示由產品決定;這裡的值是示範【AI 推導】。結果該出現在畫面上的(編輯、指派、匯入、統計、建立任務)不接(同檔頭 F-S2 說明)。
-   閘 scripts/action-bar-toolbar-invariant.mjs「標題列」段:test-only「收合量測:標題列」兩組按鈕 × 短 / 長標題,同寬逐格量。 */
+   閘 scripts/gates/browser/action-bar-toolbar-invariant.mjs「標題列」段:test-only「收合量測:標題列」兩組按鈕 × 短 / 長標題,同寬逐格量。 */
 interface TitleRowAction { id: string; label: string; icon: LucideIcon; priority: number; variant: 'primary' | 'tertiary'; iconOnlyFallback?: boolean; done?: (subject: string) => string; doneVariant?: Parameters<typeof done>[1] }
 /** 議題頁頁首:有低頻項(封存)—— 第一步是把它收進「…」 */
 const ISSUE_TITLE_ROW_ACTIONS: TitleRowAction[] = [
@@ -811,7 +811,7 @@ export const DismissVsDanger: Story = {
    「全螢幕」是單一按鈕的群組(第七節第 3 條:不需要溢出,空間極端不足時整個隱藏,它左邊那條分隔線一起藏)。
    誰先收(priority,數字越大越晚收)由產品決定;這裡的值是示範【AI 推導】:插入群的低頻項 0 → 格式群的低頻項 1 → 各群次要項 2–4
    → 全螢幕 5 → 群組代表 6(第七節的順序:先收各群低頻項、再收到只剩群組代表、單一按鈕的群組在極窄時整個隱藏)。
-   閘 scripts/action-bar-toolbar-invariant.mjs「收合」段改第一個 [data-collapse-frame] 的寬逐格量:
+   閘 scripts/gates/browser/action-bar-toolbar-invariant.mjs「收合」段改第一個 [data-collapse-frame] 的寬逐格量:
    全部放得下 → 不收、沒有觸發鈕;放不下 → 依 priority 收、收了東西的那一組才出觸發鈕、再放回一顆就放不下。
    2026-11-29(BL-040):有觸發鈕的群組留一顆代表(priority 最高的,第七節第 2 條)—— 極窄時不會剩觸發鈕夾在兩條線之間;
    段落群的觸發鈕常駐(registerTrigger(group, { pinned: true }):標題 / 程式碼區塊這些低頻樣式本來就收在選單裡,放不下時同一群再收進同一個選單)【AI 推導:示範】;
@@ -909,7 +909,7 @@ export const CollapseMeasureContract: Story = {
       → 依 priority 先收成只剩圖示(照 iconOnlyIndices 畫成 Button iconOnly + aria-label,自動 Tooltip,第四節),兩顆都收成圖示之後才收進「…」;
    ④ 主按鈕「新增議題」priority 最高、不給 iconOnlyFallback → 一直留著字,最後才收進「…」(第 3 條「主按鈕最後保留 label」)。
    誰先收、誰能只剩圖示由產品決定;這裡的值是示範【AI 推導】。
-   閘 scripts/action-bar-toolbar-invariant.mjs「收文字」段改 [data-label-frame] 的寬逐格量:全部放得下 → 不收;放不下 → 照上面的順序
+   閘 scripts/gates/browser/action-bar-toolbar-invariant.mjs「收文字」段改 [data-label-frame] 的寬逐格量:全部放得下 → 不收;放不下 → 照上面的順序
    一步一步收、退回最後一步就放不下;只剩圖示的那幾顆讀屏名 = 原本的字、有 Tooltip;換樣子時握著焦點的那一顆焦點不掉。 */
 // 複製類的 Toast 用 neutral(toast.spec.md 變體表 neutral 例「已複製到剪貼簿」)
 interface IssueToolbarAction { id: string; label: string; icon: LucideIcon; priority: number; variant: 'primary' | 'tertiary'; iconOnlyFallback?: boolean; done: string; doneVariant?: Parameters<typeof done>[1] }
@@ -967,7 +967,7 @@ export const LabelCollapseMeasureContract: Story = {
 
 /* ── 收合量測:標題列(test-only,2026-12-04 BL-183)── 同一個 TitleRow(上方「溢出機制」的標題列),兩組按鈕各一對短 / 長標題框:
    議題頁(有低頻項,第一步是收進「…」)與專案頁首(沒有低頻項,第一步就是只剩圖示 —— 下游回報的那一型;量的時候標題若照樣撐開,
-   只有這一型會卡在只剩圖示、放寬變不回有字),另加帶分頁列的議題頁首(2026-12-06 BL-253:收合接在 ChromeHeader 的第一列)。閘 scripts/action-bar-toolbar-invariant.mjs「標題列」段把框改成同一個寬、逐格量:
+   只有這一型會卡在只剩圖示、放寬變不回有字),另加帶分頁列的議題頁首(2026-12-06 BL-253:收合接在 ChromeHeader 的第一列)。閘 scripts/gates/browser/action-bar-toolbar-invariant.mjs「標題列」段把框改成同一個寬、逐格量:
    每組兩列按鈕在同一階、標題不比下限窄、標題右緣 = 第一顆看得見的按鈕左緣 − loose、列不溢出、按鈕不被擠、退回最後一步就放不下(縮與放兩個方向)。 */
 const TITLE_ROW_MEASURE_SETS: { set: string; actions: TitleRowAction[]; short: TitleRowSubject; long: TitleRowSubject; tabs?: TitleRowTab[] }[] = [
   { set: 'issue', actions: ISSUE_TITLE_ROW_ACTIONS, short: TITLE_ROW_SHORT, long: TITLE_ROW_LONG },
@@ -1014,7 +1014,7 @@ export const TitleRowBreakpointMeasureContract: Story = {
 
 /* ── 收合量測:會縮的下拉(test-only,2026-12-05 BL-183 延伸)── 任務詳情標題下那一排(下游回報的那一排):「類型」「狀態」兩個 Select
    各包在一層會縮、不撐開、宣告了下限的 div + 撐開的空白 + 業務按鈕。規則 action-bar.spec.md 七「搜尋框 / 標題」第一列:可壓縮的項目先縮到下限,
-   按鈕才收;按鈕在第幾階只看列寬,與下拉的值長短無關。兩個框同寬、值一短一長;閘 scripts/action-bar-toolbar-invariant.mjs「會縮的子項」段逐格量。
+   按鈕才收;按鈕在第幾階只看列寬,與下拉的值長短無關。兩個框同寬、值一短一長;閘 scripts/gates/browser/action-bar-toolbar-invariant.mjs「會縮的子項」段逐格量。
    下限值只為量測【AI 推導】;產品端照規格「越小越好、因地制宜」自訂。 */
 const SHRINK_ROW_SELECT_MIN = 'min-w-24'
 const SHRINK_ROW_ACTIONS: TitleRowAction[] = [

@@ -74,7 +74,7 @@ const thisMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(
 const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1)
 const nextMonth = nextMonthStart.getFullYear() + '-' + String(nextMonthStart.getMonth() + 1).padStart(2, '0')
 // 事件資料照 calendar.spec.md「資料語意」:end 一律不含 —— 全天事件寫到隔天(7/20–7/22 三天 = start 20、end 23),有時段的寫真的時間;
-// 只有日期、start = end 的「含」寫法會被當成零長度並在開發期警告(scripts/calendar-render-contract-invariant.mjs 載入每則範例,有一句 [Calendar] 警告就紅)。
+// 只有日期、start = end 的「含」寫法會被當成零長度並在開發期警告(scripts/gates/static/calendar-render-contract-invariant.mjs 載入每則範例,有一句 [Calendar] 警告就紅)。
 // 讀者看的情境都是中文產品:月份標題 / 星期名照中文排(元件的 locale 預設 2026-11-24 起是 'zh-TW'(calendar.tsx `locale = DEFAULT_DATE_LOCALE`),之前是 'en-US';
 // 2026-11-18 前沒傳,畫面是「July 2026」「Sun–Sat」配中文介面 —— 稽核 A113,AGENTS.md「單一檔案不中英夾雜」)。
 // test-only 的鍵盤夾具不是給人看的,照元件預設。
@@ -732,7 +732,7 @@ const projectTaskEvents: CalendarEvent[] = [
  * - 篩選包 `CalendarToolbarItem`,`priority` 給得比「新增任務」(`CalendarCreateButton` 預設 1)小 → 先收;收起後在「…」裡是同一份選項的子選單。
  * - 「…」用 `CalendarOverflowMenu`:匯出、行事曆設定固定放在裡面(常駐),收起的篩選與「新增任務」接在後面 —— 一列只有一顆「…」
  *  (2026-12-05 前產品得自己畫「更多」、明示 hideCreate 把新增放進去,否則窄寬時兩顆;BL-244)。
- * `filterPriority`:只給 test-only「改 priority 的量測頁」換順序用(閘 scripts/calendar-toolbar-parts-invariant.mjs PR1),讀者看的那一則用預設 0。
+ * `filterPriority`:只給 test-only「改 priority 的量測頁」換順序用(閘 scripts/gates/browser/calendar-toolbar-parts-invariant.mjs PR1),讀者看的那一則用預設 0。
  */
 function ProjectTasksCalendar({ filterPriority = 0 }: { filterPriority?: number }) {
   const [mineOnly, setMineOnly] = React.useState(false)
@@ -819,7 +819,7 @@ export const ProductComposedToolbar: Story = {
 }
 
 // ── 量測夾具(test-only,不進文件頁):同一則工具列,篩選的 priority 換成 2(比「新增任務」的 1 大)──
-// 窄寬時「新增任務」先收、篩選後收:收的先後跟著產品給的數字變(scripts/calendar-toolbar-parts-invariant.mjs PR1 對照上面那一則);
+// 窄寬時「新增任務」先收、篩選後收:收的先後跟著產品給的數字變(scripts/gates/browser/calendar-toolbar-parts-invariant.mjs PR1 對照上面那一則);
 // 只服務量測(story-rules.md「Technical probe visibility」)。
 export const ProductComposedToolbarPriorityProbe: Story = {
   name: '量測夾具:工具列由產品自己組(篩選比新增晚收)',
@@ -1126,7 +1126,7 @@ function SidebarNavigatorCalendar() {
           views={ALL_VIEWS}
           // 開頁是日檢視(貼邊的時間格):0.1.0-beta.161 以前沒寫 defaultView 就開第一個(日),beta.162 起沒寫會開月
           //(calendar-views.spec.md「API」預設檢視【DEFAULT-MONTH(定)】)→ 明寫,畫面維持原樣。
-          // 貼邊時間格的例外登記(scripts/layout-body-edges-exceptions.json calendar-flush-time-grid-sidebar-sources)量的就是開頁這一格
+          // 貼邊時間格的例外登記(scripts/data/layout-body-edges-exceptions.json calendar-flush-time-grid-sidebar-sources)量的就是開頁這一格
           defaultView="day"
           eventSources={WORKSPACE_SOURCES}
           eventSourceVisibility={visibility}
@@ -1174,7 +1174,7 @@ export const AddEventSourceDialogOpenProbe: Story = {
 // ── 量測夾具(test-only,不進文件頁):有來源色條的議程列,鍵盤焦點框要畫在色條上面 ──
 // 議程列 / 清單列的焦點框往內畫在外層按鈕上;2026-12-01 規格核對 A:畫顏色的內層若變成定位元素,框會被蓋住(淺色整個不見)。
 // 切到週檢視:時間格「上線演練」方塊(方塊圓角比色條大)的色條四角要左右對稱 —— 方塊不得裁到色條(user 2026-12-02「圖一這裡的圓角沒有對稱欸」)。
-// scripts/calendar-month-invariant.mjs sourceStrip 區塊 SS5 / SS9 量這一則;只服務量測(story-rules.md「Technical probe visibility」)。
+// scripts/gates/browser/calendar-month-invariant.mjs sourceStrip 區塊 SS5 / SS9 量這一則;只服務量測(story-rules.md「Technical probe visibility」)。
 const sourceStripAgendaEvents: CalendarEvent[] = [
   { id: 'sa1', title: 'v2.0 上線', start: `${thisMonth}-15`, end: `${thisMonth}-16`, allDay: true, eventSourceId: 'tasks', color: 'red', categoryId: 'launch' },
   { id: 'sa2', title: '結帳頁改版設計稿', start: `${thisMonth}-16`, end: `${thisMonth}-17`, allDay: true, eventSourceId: 'tasks' },
@@ -1204,7 +1204,7 @@ export const SourceStripAgendaFocusProbe: Story = {
 // curated 視覺基準的行事曆場景原本都是月檢視、沒有來源:週檢視的來源色條(有時段方塊的四角、全天列的有底色長相)與
 // 週 / 日 / 議程縮短後的標題(「2026年7月」)跑掉,Visual Regression 比不到。這一則開在 7/5–7/11 那一週(「衝刺規劃會議」1.5 小時、
 // 「設計審查」1 小時、「結帳頁改版設計稿」綠底綠條、「下半年規劃日」藍底藍條);今天不在這一週,沒有現在時間線。
-// 只服務視覺回歸(scripts/visual-assertions.json;story-rules.md「Technical probe visibility」)。
+// 只服務視覺回歸(scripts/data/visual-assertions.json;story-rules.md「Technical probe visibility」)。
 export const SourceStripWeekBaselineProbe: Story = {
   name: '量測夾具:多個來源的週檢視(視覺基準)',
   tags: ['test-only'],
@@ -1314,7 +1314,7 @@ export const TicketTiles: Story = {
 }
 
 /**
- * 預設排法 = 用零件照預設順序組起來(test-only,給 scripts/calendar-toolbar-parts-invariant.mjs 比對):
+ * 預設排法 = 用零件照預設順序組起來(test-only,給 scripts/gates/browser/calendar-toolbar-parts-invariant.mjs 比對):
  * 同一組資料,一則不傳 `toolbar`(團隊行事曆:週檢視),這一則傳零件組的預設排法 —— 兩邊的工具列 DOM 與每個零件的位置必須一模一樣。
  */
 export const ToolbarPartsDefaultComposition: Story = {
@@ -1437,7 +1437,7 @@ function PlatformDateFormatCalendar({ eventDateFormat }: { eventDateFormat?: Dat
 export const EnglishUiPlatformDateFormat: Story = {
   name: '英文介面、平台統一日期寫法',
   // eventDateFormat 放在 args:控制面板拿掉它就看得到沒傳時的寫法(en-US「07/15/2026」);閘 calendar-month-invariant DF1 / DF2 兩種都量,
-  // 「畫面沒有中文」另由 scripts/date-segment-format-invariant.mjs 在原始碼層量(同一個寫法函式)
+  // 「畫面沒有中文」另由 scripts/tools/date-segment-format-invariant.mjs 在原始碼層量(同一個寫法函式)
   args: { eventDateFormat: PLATFORM_DATE_FORMAT },
   parameters: {
     docs: {
@@ -1555,7 +1555,7 @@ export const EventClickAnchor: Story = {
 
 // 詳情只能看(test-only 夾具;calendar.spec.md「事件詳情浮層」內文欄位【AI 推導】「isEditable 為 false 時空欄位不列、各欄位 InlineEdit editable={false}」):
 // 客戶端行事曆同步進來的會議,本產品不能改 → isEditable 一律 false。這一筆沒有地點、說明、類別,只能看時也不畫全天【ALLDAY-VIEW(定)】→ 詳情只列時間;
-// 每一欄都不可點(沒有隱形的編輯鈕)。scripts/calendar-month-invariant.mjs DT-readonly 量這一則。
+// 每一欄都不可點(沒有隱形的編輯鈕)。scripts/gates/browser/calendar-month-invariant.mjs DT-readonly 量這一則。
 export const DetailViewOnly: Story = {
   name: '詳情只能看',
   tags: ['test-only'],
@@ -1580,7 +1580,7 @@ export const DetailViewOnly: Story = {
 
 // 詳情交回的修改(test-only 夾具):onEventChange 每呼叫一次記一筆(畫在範例下方的紀錄列,閘從 DOM 讀),
 // 標題故意長到在格子裡被截斷(關詳情後焦點回到截斷方塊時不跳提示的量測用,DT-tip)。標題列放產品自己的兩個操作「延後一週」「延到下個月」(eventDetail.actions;事件被移走時詳情跟到新位置 / 留在原位、焦點歸還的量測用)。
-// scripts/calendar-month-invariant.mjs DT-commit / DT-move / DT-fallback 量這一則。
+// scripts/gates/browser/calendar-month-invariant.mjs DT-commit / DT-move / DT-fallback 量這一則。
 const shiftDays = (value: string | Date, days: number): string | Date => {
   if (value instanceof Date) return new Date(value.getFullYear(), value.getMonth(), value.getDate() + days, value.getHours(), value.getMinutes())
   const [date, time] = value.split('T')
@@ -1623,7 +1623,7 @@ export const DetailChangeLog: Story = {
 
 // 英文產品覆寫讀屏字串(test-only 夾具):`labels` 逐鍵換掉 DS 預設的繁中(calendar.spec.md「A11y 預設」字串可覆寫),
 // 已有個別參數的字串(‹ › / 月份導覽 / 今天 / 新事件)照用那些參數。play 斷言覆寫真的生效、沒有一句預設中文漏出來;
-// scripts/calendar-month-invariant.mjs 也開這一則量(對照組:把名稱改回預設中文 → 紅)。
+// scripts/gates/browser/calendar-month-invariant.mjs 也開這一則量(對照組:把名稱改回預設中文 → 紅)。
 // 同一則也是 `eventTimeFormat` 的夾具:英文產品要 24 小時制(10:00,不是 en-US 預設的 10:00 AM;calendar.spec.md「資料語意」時間顯示「eventTimeFormat 可覆寫」)。
 const ENGLISH_LABELS: CalendarLabels = {
   grid: (monthTitle) => `Calendar, ${monthTitle}`,
@@ -1734,7 +1734,7 @@ export const EmptyCalendar: Story = {
 // 滑鼠點日期格的空白處(不是日期數字鈕、不是事件方塊)後,鍵盤停靠點與焦點都搬到這一天的日期鈕 ——
 // 之後方向鍵從這一格出發,而不是從上一次鍵盤停的那一格。test-only:以 play 當閘
 // (story-demo-focus 閘會載入每支 story 並跑 play,斷言不成立就紅);對照組 = 先把停靠點放在別的日子,證明真的搬過來。
-// 點日期鈕本身、按「今天」搬停靠點兩條由 scripts/calendar-month-invariant.mjs 量(那支同時量月格的版面)。
+// 點日期鈕本身、按「今天」搬停靠點兩條由 scripts/gates/browser/calendar-month-invariant.mjs 量(那支同時量月格的版面)。
 export const CellBlankClickMovesKeyboardStop: Story = {
   name: '點格內空白帶鍵盤位置',
   tags: ['test-only'],

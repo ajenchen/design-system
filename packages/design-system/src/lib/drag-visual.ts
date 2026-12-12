@@ -285,7 +285,7 @@ export function reconstructFullRowGhost(
   // 格子下內距少 1px,分隔線含在列高裡)一丟,格子多 1px,影子比被拖那一列高 1px。有列操作欄(含 DS 自動補的 ⋯)的表都走這一條。
   // 歸因(探針逐一拿掉影子列的屬性量高度):只有拿掉 data-row-divider 會變高;拿掉 inline style(min-height)不變。
   // 規則跟單區那條一樣:影子 = 來源列本身(屬性 / class / style 全留),只重設定位相關的 inline style。
-  // 閘:scripts/data-table-invariants.mjs I50「拖曳影子:影子列高 = 被拖那一列」;對照組 test-data-table-invariants.mjs ㉙。
+  // 閘:scripts/gates/browser/data-table-invariants.mjs I50「拖曳影子:影子列高 = 被拖那一列」;對照組 test-data-table-invariants.mjs ㉙。
   const primaryRow =
     allRows.find((r) => r.dataset.rowDragSource === 'true') ?? allRows[0]
   const wrap = primaryRow.cloneNode(false) as HTMLElement

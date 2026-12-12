@@ -1,4 +1,4 @@
-// @internal 模組:Tabs 內部用,子路徑 index 不轉出口(scripts/gen-component-indexes.mjs 檔頭 @internal 排除);對外的四個型別由 tabs.tsx 轉出口
+// @internal 模組:Tabs 內部用,子路徑 index 不轉出口(scripts/gates/static/gen-component-indexes.mjs 檔頭 @internal 排除);對外的四個型別由 tabs.tsx 轉出口
 import * as React from 'react'
 import {
   DropdownMenu,
@@ -28,7 +28,7 @@ import {
 // ⌄ 與尾端插槽用**同一個**外框:緊接在捲動區(none 模式 = tablist)後面、左邊空 `--layout-space-loose`、右邊不加留白
 // (⌄ 原本就是這樣,不改它)、讓出最底那 1px 分隔線列(pb-px,與分頁文字同一條中線)。兩者幾何相同是 user 的描述
 // (2026-11-29:「這個add與最後一個tabs的距離和尺寸和至少的右邊距，其實都跟下拉箭頭一樣」),所以是一個常數,不是兩份同值。
-// 閘:scripts/header-tabs-slot-invariants.mjs W4(插槽與 ⌄ 的距離 / 尺寸 / 右留白逐一比)。
+// 閘:scripts/gates/browser/header-tabs-slot-invariants.mjs W4(插槽與 ⌄ 的距離 / 尺寸 / 右留白逐一比)。
 /** @internal Tabs 內部用(⌄ 與尾端插槽的外框) */
 export const TABS_TRAILING_CONTROL_CLASS = 'flex-shrink-0 pl-[var(--layout-space-loose)] pb-px flex items-center'
 

@@ -1585,7 +1585,7 @@ export const OpenSnapshot = {
   ),
 }
 
-// 「長內容」「主體放清單」開著的樣子 —— 只給視覺基準拍(scripts/visual-assertions.json 的 dialog-long-content / dialog-list-body)。
+// 「長內容」「主體放清單」開著的樣子 —— 只給視覺基準拍(scripts/data/visual-assertions.json 的 dialog-long-content / dialog-list-body)。
 // 8eb473c7(#169)讓這兩則讀者 story 按了才開(D2 甲)之後,兩個場景仍指著讀者 story,只拍得到觸發鈕(main 每週比對 82% / 70% 超標)。
 // 開著的畫面依 story-rules.md「預設開啟的模態浮層 story」放 test-only;用的是讀者 story 同一支元件,內容不會分岔。
 export const LongContentOpen = {
@@ -1609,7 +1609,7 @@ export const ListBodyOpen = {
 
    讀法:Dialog 開著、Popover 也開著時,連按 Tab 應該**永遠停在 Dialog 內**。
    若焦點跑到 Dialog 外(例如背景那顆按鈕),就證實焦點鎖被廢掉了。
-   量測由 `scripts/dialog-focus-trap-poc.mjs` 執行。 */
+   量測由 `scripts/tools/dialog-focus-trap-poc.mjs` 執行。 */
 export const FocusTrapWithConcurrentOverlay: Story = {
   name: '焦點鎖 × 並存浮層',
   // @example-basis: dialog.spec.md:342「焦點鎖在 Dialog 內，Tab 循環不逃出」

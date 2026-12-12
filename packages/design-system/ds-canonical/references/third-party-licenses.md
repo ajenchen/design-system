@@ -18,5 +18,5 @@
 
 - Storybook:共用 preset 的 `third-party-notices` 外掛(`packages/storybook-config/addons/third-party-notices/plugin.ts`,經 `sharedAddons` 載入)在建置時輸出 `THIRD_PARTY_NOTICES.txt`(JS 模組、CSS 模組與沿 `@import` / `@plugin` 找到的套件、帶 Tailwind 檔頭的 CSS、node_modules 來的資產、管理介面、字型),並在 axe-core 檔最前面加原始碼位置。套件沒附授權檔時補的全文住在 `packages/storybook-config/addons/third-party-notices/licenses/`(`index.json` 登記每份的套件、版本與來源網址,每個檔都跟來源逐位元組比對過);新的沒附授權檔的套件照上面的順序補進去。
 - DS 的 `.storybook/main.ts` 用外掛的 `extraNotices` 選項把 `packages/design-system/THIRD_PARTY_NOTICES.md` 併進 `THIRD_PARTY_NOTICES.txt`;下游沒有這份就不傳。
-- DS 的 CI 在建好的 `storybook-static` 上跑 `scripts/storybook-third-party-notices-invariant.mjs`:自己從建置的模組清單認套件(CSS 自己沿 `@import` 找)、讀已安裝的授權檔與建置裡每個字型的 name 表,跟聲明檔逐套件、逐字型對;缺一節、缺全文、缺版權行、專案聲明沒併入都紅。
+- DS 的 CI 在建好的 `storybook-static` 上跑 `scripts/gates/browser/storybook-third-party-notices-invariant.mjs`:自己從建置的模組清單認套件(CSS 自己沿 `@import` 找)、讀已安裝的授權檔與建置裡每個字型的 name 表,跟聲明檔逐套件、逐字型對;缺一節、缺全文、缺版權行、專案聲明沒併入都紅。
 - design-system 的 npm `dist` 把相依全部當外部套件、不打包第三方程式;自己原始碼裡照抄 / 改寫的第三方程式聲明在 `packages/design-system/THIRD_PARTY_NOTICES.md`。

@@ -477,7 +477,7 @@ export const FunctionalHighlight: Story = {
 }
 
 // ── 主題自管量測(test-only)───────────────────────────────────────────────
-// color.spec.md「主題」的量測對象:`scripts/theme-switch-invariant.mjs` (b)。情境 = 產品的設定頁(BL-358 evidence[1]:
+// color.spec.md「主題」的量測對象:`scripts/gates/browser/theme-switch-invariant.mjs` (b)。情境 = 產品的設定頁(BL-358 evidence[1]:
 // Settings › Appearance 選 Light / Dark / 跟著系統):範例自己寫 `<html data-theme>`,寫法同平台 —— 算出的主題變了才寫
 //(「跟著系統」與「深色」在系統深色下算出同一個值,不會再寫一次)。只給量測(story-rules.md「Technical probe visibility」)。
 type ThemePreference = 'system' | 'light' | 'dark'

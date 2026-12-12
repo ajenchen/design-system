@@ -7,7 +7,7 @@ import {
   playwrightBrowserCacheCandidate,
   resolveProvisionedPlaywrightRuntime,
 } from '../lib/playwright-runtime.mjs'
-import { ensurePlaywrightBrowsers, verifyPlaywrightBrowserReadback } from '../../../scripts/ensure-playwright-browsers.mjs'
+import { ensurePlaywrightBrowsers, verifyPlaywrightBrowserReadback } from '../../../scripts/gates/static/ensure-playwright-browsers.mjs'
 import { verifiedNodeTrustArgs } from '../../../scripts/lib/verified-exact-npm-runtime.mjs'
 
 const BROWSER_VERSION = '147.0.7727.15'

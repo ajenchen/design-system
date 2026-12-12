@@ -24,7 +24,7 @@ write_file() {
 git -C "$FIXTURE" init -q
 GIT_DIR="$(git -C "$FIXTURE" rev-parse --absolute-git-dir)"
 mkdir -p "$FIXTURE/scripts/lib"
-cp "$ROOT/scripts/audit-preflight.mjs" "$FIXTURE/scripts/audit-preflight.mjs"
+cp "$ROOT/scripts/tools/audit-preflight.mjs" "$FIXTURE/scripts/tools/audit-preflight.mjs"
 cp "$ROOT/scripts/lib/governance-runtime-evidence.mjs" "$FIXTURE/scripts/lib/governance-runtime-evidence.mjs"
 cp "$ROOT/packages/governance/src/closed-tool-execution.mjs" "$FIXTURE/scripts/lib/closed-tool-execution.mjs"
 printf '| **M1** | canonical fixture | evidence |\n' | write_file 'packages/design-system/ds-canonical/rules/meta-patterns.md'
@@ -63,8 +63,8 @@ echo '  PASS  passing current-run report ignores poisoned provider/workspace rep
 
 # An exit code alone is not a machine report. A broken preflight process is an instrument failure
 # (exit 70),never a gap and never a silent pass.
-cp "$FIXTURE/scripts/audit-preflight.mjs" "$FIXTURE/scripts/audit-preflight.real.mjs"
-printf '%s\n' 'process.exit(1)' > "$FIXTURE/scripts/audit-preflight.mjs"
+cp "$FIXTURE/scripts/tools/audit-preflight.mjs" "$FIXTURE/scripts/audit-preflight.real.mjs"
+printf '%s\n' 'process.exit(1)' > "$FIXTURE/scripts/tools/audit-preflight.mjs"
 run_hook "$PAYLOAD"
 expect_integrity 'missing current-run machine report fails closed as an instrument failure'
 
@@ -77,10 +77,10 @@ run_hook "$NON_GOV_PAYLOAD"
 [ "$EXIT" -eq 0 ] && [ ! -s "$FIXTURE/.hook-stdout" ] && [ ! -s "$FIXTURE/.hook-stderr" ] || { echo "FAIL: ordinary documentation triggered governance coverage"; exit 1; }
 echo '  PASS  ordinary documentation remains out of scope'
 
-rm "$FIXTURE/scripts/audit-preflight.mjs"
+rm "$FIXTURE/scripts/tools/audit-preflight.mjs"
 run_hook "$PAYLOAD"
 expect_integrity 'missing verifier executable fails closed'
-mv "$FIXTURE/scripts/audit-preflight.real.mjs" "$FIXTURE/scripts/audit-preflight.mjs"
+mv "$FIXTURE/scripts/audit-preflight.real.mjs" "$FIXTURE/scripts/tools/audit-preflight.mjs"
 
 # 兩面對照:同一份 fixture,拿掉 M1 的 dim 對應 → 擋(exit 2,只寫 stderr,帶出當次的缺口);還原 → 不出聲。
 printf '%s\n' '{"mRules":{},"traits":{},"hooks":{"fixture":{"dims":[1]}}}' > "$MAP"

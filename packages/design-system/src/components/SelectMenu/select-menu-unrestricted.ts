@@ -1,7 +1,7 @@
 /**
  * @internal — 只給 select-menu.tsx 用,不進元件出口(gen-component-indexes 看檔頭 10 行的這個記號排除)。
  * SelectMenu「不限」列什麼時候出現,與兩條開發模式警告(規則 select-menu-unrestricted.spec.md「出現條件」;互斥與全選分母仍住 select-menu.tsx 的
- * handleSelect / handleSelectAll,那段刻意不拆)。2026-12-08 從 select-menu.tsx 原樣搬出(該檔 823 行,超過 scripts/code-quality-audit.mjs
+ * handleSelect / handleSelectAll,那段刻意不拆)。2026-12-08 從 select-menu.tsx 原樣搬出(該檔 823 行,超過 scripts/gates/static/code-quality-audit.mjs
  * 凍結的 814 行;同 select-menu-keyboard.ts / select-menu-text.ts 的拆法),判斷與警告字一字未改。
  *
  * ── 消費的 SSOT ──

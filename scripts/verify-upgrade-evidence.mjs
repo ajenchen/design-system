@@ -153,7 +153,7 @@ export function readInstalledTemplatePackageManifest(root) {
   return parsed
 }
 
-/** 純函式:回 { manifest(新物件), changes:[{field,key,from,to}], notes:[字串] }。判定表在 scripts/test-verify-upgrade-evidence.mjs。 */
+/** 純函式:回 { manifest(新物件), changes:[{field,key,from,to}], notes:[字串] }。判定表在 scripts/tests/test-verify-upgrade-evidence.mjs。 */
 export function alignTemplateSecurityPins({
   consumer,
   baseTemplate = null,
@@ -775,7 +775,7 @@ export async function reconstructExpectedUpgrade({
     // 稽核結果不同,繼承的弱點被判成「這次升級新引入」(workspace 2026-12-02 main 0fb0373:外掛 0.7.0 底下的 glob 在提交的
     // 鎖檔裡是巢狀舊版,overrides 釘的 14.0.3 只在重算後生效 → 外掛與 react-vite 兩筆 package-not-vulnerable-in-base)。
     // 所以 base 稽核前先跑候選同一條指令、不帶新版號:之後兩邊唯一的差別就是這次升級改的版號。這一步只影響差集的
-    // base 那一邊;候選的安裝、簽章、overlay 與完整性檢查一律照舊(兩面對照在 scripts/test-verify-upgrade-evidence.mjs)。
+    // base 那一邊;候選的安裝、簽章、overlay 與完整性檢查一律照舊(兩面對照在 scripts/tests/test-verify-upgrade-evidence.mjs)。
     run(process.execPath, verifiedNpmNodeArgv(cli, [
       'install', '--legacy-peer-deps', '--ignore-scripts', '--no-audit', '--no-fund',
       `--registry=${registry}`,
@@ -883,7 +883,7 @@ export async function reconstructExpectedUpgrade({
       baseLabel: 'the consumer protected base',
     })
     const packages = exactInstalledUpgradePackages(sandbox, expectedVersion, trustPolicy, registryPolicy)
-    // BL-197 發版前的升級 dry-run(scripts/verify-fresh-consumer-from-packed-release.mjs --upgrade-dry-run)停在這裡:
+    // BL-197 發版前的升級 dry-run(scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs --upgrade-dry-run)停在這裡:
     // 差集已裁決(introduced 一律在上一行之前擋下)、候選是鎖檔精確安裝的那一份(packages 帶 integrity,呼叫端比對本 commit 打包的位元組)。
     // 之後的出處驗證要已發布的 GitHub Release 與 npm attestation,發版前不可能有,所以 dry-run 不往下走、也不產生任何可套用的證據。
     if (stopAfterDependencyAudit) {

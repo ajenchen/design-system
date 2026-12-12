@@ -65,7 +65,7 @@
 16. C19 兩欄 dialog:拍板題 — (a) 實作 DialogSplitBody API(根治,升 DS_API_FIXED)or (b) 只上 r3 簽名。原拍板「不進 DS」導致 canonical 無家 → 建議 (a) 重議。
 
 **批次 C — 常設閘(治理的治理;稽核確認基本原則)**:
-17. `failure-class-coverage-matrix.json` 升 registry:新增 `scripts/audit-failure-class-coverage.mjs --check` — 每 class 必為 {MECHANICAL_CONSUMER, DS_API_FIXED} 或帶 documented JUDGMENT rationale + audit-dim pointer,否則 exit 1;wire 進 deep-audit 為新 dim(91)+ release preflight。**這條 = user 說的「建立治理的基本原則」機械化**:以後每抓一類新 failure,registry 加 row → 閘強制它終須有防線,deep-audit 每輪自動驗。
+17. `failure-class-coverage-matrix.json` 升 registry:新增 `scripts/gates/static/audit-failure-class-coverage.mjs --check` — 每 class 必為 {MECHANICAL_CONSUMER, DS_API_FIXED} 或帶 documented JUDGMENT rationale + audit-dim pointer,否則 exit 1;wire 進 deep-audit 為新 dim(91)+ release preflight。**這條 = user 說的「建立治理的基本原則」機械化**:以後每抓一類新 failure,registry 加 row → 閘強制它終須有防線,deep-audit 每輪自動驗。
 
 ## 驗收條件
 

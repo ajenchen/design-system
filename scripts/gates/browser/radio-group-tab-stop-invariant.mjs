@@ -1,0 +1,375 @@
+#!/usr/bin/env node
+/**
+ * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#A11y 預設 「整組只佔一個 Tab 停留點,方向鍵在選項間移動」 sha:792184f1f5f3
+ * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#Orientation 「`horizontal` | `flex flex-wrap gap-4` | 短 label 並排(Email / Push / SMS)」 sha:86f1cef69faa
+ * @gate-contract
+ *   保證: 每一個可操作的 RadioGroup(role="radiogroup",至少一個圓沒停用)整組只佔一個 Tab 停留點 ——
+ *        從群組前一格按 Tab 只停一次就離開、從後一格按 Shift+Tab 也只停一次就離開;停的那一個是已選的圓,
+ *        沒有已選就是第一個可用的圓(radio-group.spec.md「Focus」:「整組只佔一個 Tab 停留點,方向鍵在選項間移動」;
+ *        WAI-ARIA APG Radio Group「Keyboard Interaction」https://www.w3.org/WAI/ARIA/apg/patterns/radio/ 逐字:
+ *        "Tab and Shift + Tab: Move focus into and out of the radio group. When focus moves into a radio group:
+ *        If a radio button is checked, focus is set on the checked button. If none of the radio buttons are checked,
+ *        focus is set on the first radio button in the group.")
+ *   紅: 任一群組的 Tab / Shift+Tab 停留圓數 ≠ 1(每個圓各一個停留點 = 2026-06-05 409b91da 起的實況;或整組 0 個停留點),
+ *        或停的不是已選 / 第一個可用的圓 → 指名 story、第幾組、方向、實際停留序列並 exit 1;
+ *        `--selftest` 以頁面層注入三種病(每個圓都 tabindex=0 / 整組拿掉停留點 / 進群組時焦點被搶到非已選的圓)各自必須被指名紅
+ *   綠: 每組兩個方向各停一次、停在對的圓上時綠;Tab 次數是真按數出來的,不是從 tabindex 屬性推算
+ *
+ *   保證(排列方向,2026-11-26 加): RadioGroup 的 orientation 真的決定版面,版面與 CheckboxGroup 同一張表(checkbox.spec.md「Orientation」,
+ *        該檔「Radio 共用本規格」)—— aria-orientation="horizontal" 的群組前兩個選項在同一列、同一列相鄰選項的水平間距 = Checkbox 展示頁
+ *        「水平排列」那一組實量的相鄰間距(不寫死 16,兩邊都量);RadioGroup 自己 story 裡的直排群組,相鄰選項列距 = 0(零外部間距,
+ *        列距由 SelectionItem 的 py 獨家擁有)。全部量 getBoundingClientRect 像素,不看 class 字串。
+ *   紅: 橫排群組的選項上下堆疊(2026-11-26 前根節點寫死 grid 的實況)/ 同一列間距 ≠ Checkbox 橫排 / 直排列距 ≠ 0 → 指名 story、第幾組、
+ *        實量值並 exit 1;`--selftest` 另以頁面層樣式注入三種病(橫排變直排 / 橫排間距改 8 / 直排加 8 列距)各自必須被指名紅。
+ *        Checkbox 參考組量不到、或量到的橫排群組 / 直排選項對少於下限 = 儀器失效(exit 2),不當通過。
+ *        AgentPanel 決策卡的單選題是卡片式選項(卡片間距屬該元件),直排列距只量 RadioGroup 自己的 story。
+ *
+ * ── 為什麼有這支 ──
+ *
+ * 2026-11-04 n6(決策卡清除選取)審查時實按發現:RadioGroup 每個圓各是一個 Tab 停留點,三個圓 Tab 三下才出得去。
+ * 根因在 radio-group.tsx 的 RadioGroupItem 寫 `tabIndex={effectiveReadonly ? -1 : undefined}`:Radix RadioGroup 把
+ * 這個 prop 放進 Radio(子元素),外層 RovingFocusGroup.Item 以 asChild(Slot)合併 —— Slot 合併時**子元素的 prop 蓋掉
+ * slot 的 prop**,於是 roving 給的 `tabIndex: isCurrentTabStop ? 0 : -1`(@radix-ui/react-roving-focus 1.1.11
+ * dist/index.mjs:153)被明寫的 `undefined` 蓋掉,每顆 `<button role="radio">` 回到瀏覽器預設可 Tab。
+ * 既有的 composite-role-keyboard 閘只問「同檔有沒有鍵盤證據」(檔頭明說不判斷鍵盤寫得對不對),Radix 的 roving 在檔裡,
+ * 所以它綠 —— 證據存在 ≠ 行為成立,這件事只能實按。
+ *
+ * ── 量法 ──
+ *
+ * 每則 story 的每個看得見、至少一個圓可用的 role="radiogroup":在它正前方與正後方各插一顆哨兵鈕(只為了有確定的起點,
+ * 不改群組本身),焦點放前哨兵 → 連按 Tab,記下每一下落在本組的哪一個圓,直到焦點離開本組的圓為止;再從後哨兵連按
+ * Shift+Tab 做一次。上限 = 圓數 + 2 下(超過就是出不去,照實紅)。每則 story 開新文件,群組之間不共用狀態。
+ * 開不起來 / 找不到群組 = 儀器失效(exit 2),不是產品裁決,也不當通過。
+ *
+ * ── 怎麼認「這是 RadioGroup」(2026-12-06,BL-233 合回點)──
+ *
+ * 2026-12-06 前用 role="radiogroup" 認。@radix-ui/react-toggle-group 1.2 起單選的 ToggleGroup(DS 的 SegmentedControl)也輸出
+ * role="radiogroup"(1.2.2 dist/index.mjs:28;1.1.11 是 role="group"),於是 RadioGroup 設計規格頁 inspector 那幾個分段控制被當成
+ * RadioGroup,套上 RadioGroup 的直排列距規則,紅 −28px(CI 47655181678)—— 拿 role 代替「是不是 RadioGroup」(M37)。
+ * 現在照 Radix 公開的狀態詞分:RadioGroup.Item 的 data-state 是 checked / unchecked,ToggleGroup.Item 是 on / off
+ * (兩者都是 Radix 文件寫明的樣式 API,分的是「單選圓」與「切換鈕」兩種元件,不是版面細節)。role="radiogroup" 的群組
+ * 裡的圓一個都不是這兩套狀態詞 = 認不出來是哪一種 → 儀器失效,不默默略過。
+ *
+ * Run: `node scripts/gates/browser/radio-group-tab-stop-invariant.mjs [--selftest] [--static-dir <Storybook 建置>]`
+ *      (`npm run test:radio-group-tab-stop` = 主跑 + --selftest;CI:verify-browser-field-dialog-steps)
+ */
+
+import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireFreshStorybookBuild } from '../../lib/launch-browser.mjs'
+import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { readFileSync } from 'node:fs'
+import { join, dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const __dirname = dirname(fileURLToPath(import.meta.url))
+const ROOT = join(__dirname, '../../..')
+const staticDirArg = process.argv.find((a) => a.startsWith('--static-dir='))?.slice('--static-dir='.length)
+  ?? (process.argv.includes('--static-dir') ? process.argv[process.argv.indexOf('--static-dir') + 1] : null)
+const STATIC = resolve(staticDirArg ?? join(ROOT, 'storybook-static'))
+const SELFTEST = process.argv.includes('--selftest')
+
+requireFreshStorybookBuild(STATIC, [
+  'packages/design-system/src/components/RadioGroup/radio-group.tsx',
+  'packages/design-system/src/components/RadioGroup/radio-group.stories.tsx',
+  'packages/design-system/src/components/RadioGroup/radio-group.anatomy.stories.tsx',
+  'packages/design-system/src/components/AgentPanel/agent-panel.tsx',
+  'packages/design-system/src/components/SelectionControl/selection-item.tsx',
+  'packages/design-system/src/components/Checkbox/checkbox-group.tsx',
+  'packages/design-system/src/components/Checkbox/checkbox.stories.tsx',
+])
+
+/**
+ * 量測對象 = RadioGroup 自己的全部 story(從建置的 index.json 取,新增 story 自動納入)+ 唯一的 DS 內消費者
+ * AgentPanel 決策卡的單選題(必答 / 選填各一則;n6 就是在這裡實按發現的)。
+ */
+const index = JSON.parse(readFileSync(join(STATIC, 'index.json'), 'utf8'))
+const OWN = Object.values(index.entries).filter((e) => e.type === 'story' && e.id.startsWith('design-system-components-radiogroup-')).map((e) => e.id)
+/** RadioGroup 的群組(見檔頭「怎麼認」);頁面端要用時當參數傳進去 */
+const RADIO_GROUP = '[role="radiogroup"]:has([role="radio"][data-state="checked"], [role="radio"][data-state="unchecked"])'
+/** 切換鈕組(SegmentedControl 等):role="radiogroup" 但狀態詞是 on / off —— 不是本閘的量測對象 */
+const TOGGLE_GROUP = '[role="radiogroup"]:has([role="radio"][data-state="on"], [role="radio"][data-state="off"])'
+const CONSUMERS = ['design-system-components-agentpanel-展示--decision-card-open', 'design-system-components-agentpanel-展示--decision-card-optional']
+const STORIES = [...OWN, ...CONSUMERS]
+if (OWN.length < 5) { console.error(`✗ INSTRUMENT-FAIL RadioGroup Tab 停留點:index.json 只找到 ${OWN.length} 則 RadioGroup story(建置不完整?)`); process.exit(2) }
+for (const id of CONSUMERS) if (!index.entries[id]) { console.error(`✗ INSTRUMENT-FAIL RadioGroup Tab 停留點:index.json 沒有 ${id}`); process.exit(2) }
+/** 排列方向的參考組:Checkbox 展示頁「水平排列」(<CheckboxGroup orientation="horizontal">),橫排間距的對照值從這裡實量。 */
+const CHECKBOX_HORIZONTAL = 'design-system-components-checkbox-展示--horizontal'
+if (!index.entries[CHECKBOX_HORIZONTAL]) { console.error(`✗ INSTRUMENT-FAIL RadioGroup 排列方向:index.json 沒有 ${CHECKBOX_HORIZONTAL}(橫排間距沒有參考值)`); process.exit(2) }
+/** 像素容差:相鄰兩列的邊界是同一個版面算出來的,只容許次像素捨入。 */
+const PX_TOLERANCE = 0.5
+/** 樣式注入的病(只在 --selftest):<style> 一次插進 head,之後才渲染的群組照樣吃到。 */
+const STYLE = (css) => `(() => { const s = document.createElement('style'); s.setAttribute('data-selftest-fault', ''); s.textContent = ${JSON.stringify(css)}; (document.head || document.documentElement).appendChild(s) })()`
+
+/** 頁面層注入的病要從安裝那一刻就成立,也要蓋到之後才渲染的群組(先跑一次再觀察之後的變動)。 */
+const SICK = (fn) => `(() => { const f = ${fn}; f(); new MutationObserver(f).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['tabindex', 'data-state'] }) })()`
+/** 對照組(只在 --selftest):不改元件原始碼,在頁面層把病造出來 —— 量具抓不到它們,就抓不到它們回來。 */
+const FAULTS = {
+  everyStop: {
+    expect: ['forward-count', 'backward-count'],
+    what: '① 每個圓各一個停留點(修前實況:明寫的 tabIndex 蓋掉 roving)',
+    script: SICK(`() => { for (const r of document.querySelectorAll('[role="radiogroup"] [role="radio"]:not([disabled])')) if (r.getAttribute('tabindex') !== '0') r.setAttribute('tabindex', '0') }`),
+  },
+  noStop: {
+    expect: ['forward-count', 'backward-count'],
+    what: '② 整組沒有停留點(Tab 直接跳過群組)',
+    script: SICK(`() => { for (const g of document.querySelectorAll('[role="radiogroup"]')) { if (g.getAttribute('tabindex') !== '-1') g.setAttribute('tabindex', '-1'); for (const r of g.querySelectorAll('[role="radio"]')) if (r.getAttribute('tabindex') !== '-1') r.setAttribute('tabindex', '-1') } }`),
+  },
+  wrongTarget: {
+    expect: ['forward-target'],
+    what: '③ 進群組時焦點落在不是已選的那個圓',
+    // 從群組外進來(relatedTarget 不在本組的圓 / 控件上;Radix 的群組根節點先拿到焦點再轉給已選的圓,根節點本身算「外面」)且落在已選的圓 → 改送到本組另一個可用的圓
+    script: `document.addEventListener('focusin', (e) => { const t = e.target; const g = t instanceof Element && t.getAttribute('role') === 'radio' && t.closest('[role="radiogroup"]'); if (!g || (e.relatedTarget && e.relatedTarget !== g && g.contains(e.relatedTarget))) return; if (t.getAttribute('aria-checked') !== 'true') return; const other = [...g.querySelectorAll('[role="radio"]:not([disabled])')].find((r) => r !== t); if (other) setTimeout(() => other.focus(), 0) }, true)`,
+  },
+  // 排列方向的三種病只動版面,不需要真按 Tab(layoutOnly:跳過停留點的走訪,只量版面)
+  horizontalStacked: {
+    layoutOnly: true,
+    expect: ['horizontal-row'],
+    what: '④ 橫排群組被排成直排(2026-11-26 前的實況:根節點寫死 grid,orientation 只改方向鍵)',
+    script: STYLE('[role="radiogroup"][aria-orientation="horizontal"] { display: grid !important }'),
+  },
+  horizontalGap: {
+    layoutOnly: true,
+    expect: ['horizontal-gap'],
+    what: '⑤ 橫排間距跟 Checkbox 橫排不一樣(改成 8px)',
+    script: STYLE('[role="radiogroup"][aria-orientation="horizontal"] { column-gap: 8px !important }'),
+  },
+  verticalGap: {
+    layoutOnly: true,
+    expect: ['vertical-gap'],
+    what: '⑥ 直排群組外加列距(修前 anatomy 範例手寫的 flex flex-col gap-2 = 8px)',
+    script: STYLE('[role="radiogroup"]:not([aria-orientation="horizontal"]) { display: flex !important; flex-direction: column !important; row-gap: 8px !important }'),
+  },
+}
+
+/**
+ * 一個群組的「選項列」= 群組的直屬子元素裡含有本組圓的那些(帶 label 的是 SelectionItem 那一列,沒 label 的就是圓本身)。
+ * 回傳每列的框;sel = 群組選擇器,role = 選項的 role(radio / checkbox)。
+ */
+const measureRows = (sel, role) => page.evaluate(({ sel, role }) => {
+  return [...document.querySelectorAll(`#storybook-root ${sel}`)].map((g, gi) => {
+    const own = (el) => (el.getAttribute('role') === role ? el : el.querySelector(`[role="${role}"]`))
+    const rows = [...g.children].filter((c) => { const r = own(c); return r && (role !== 'radio' || r.closest('[role="radiogroup"]') === g) })
+    const visible = g.checkVisibility() && g.getBoundingClientRect().width > 0
+    const name = g.getAttribute('aria-label') || (g.getAttribute('aria-labelledby') && document.getElementById(g.getAttribute('aria-labelledby').split(' ')[0])?.textContent?.trim()) || ''
+    return {
+      gi, visible, name: name.slice(0, 30), orientation: g.getAttribute('aria-orientation'),
+      rows: rows.map((c) => { const b = c.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right } }),
+    }
+  })
+}, { sel, role })
+
+/** Checkbox 橫排參考組的相鄰間距(像素,實量);量不到 = 儀器失效。 */
+async function measureCheckboxReference() {
+  await openStory(page, storyUrl(CHECKBOX_HORIZONTAL), { settleFrames: 10, notFound: server.notFound })
+  const groups = (await measureRows('[role="group"]', 'checkbox')).filter((g) => g.visible && g.rows.length >= 2)
+  if (groups.length !== 1) throw new StoryRenderInstrumentError(`${CHECKBOX_HORIZONTAL}:應有一組看得見、至少兩個選項的 CheckboxGroup,實得 ${groups.length} 組`)
+  const [a, b] = groups[0].rows
+  if (Math.abs(a.top - b.top) > PX_TOLERANCE) throw new StoryRenderInstrumentError(`${CHECKBOX_HORIZONTAL}:參考組前兩個選項不在同一列(top ${a.top} / ${b.top})—— 參考值不可用`)
+  const gap = b.left - a.right
+  if (!(gap > 0)) throw new StoryRenderInstrumentError(`${CHECKBOX_HORIZONTAL}:參考組相鄰間距 ${gap}px ≤ 0 —— 參考值不可用`)
+  return gap
+}
+
+/** 本則 story 的排列方向檢查(見檔頭「保證(排列方向)」);own = 是不是 RadioGroup 自己的 story(直排列距只量自己的)。 */
+async function layoutResults(id, own) {
+  const results = []
+  for (const g of (await measureRows(RADIO_GROUP, 'radio')).filter((x) => x.visible && x.rows.length >= 2)) {
+    const tag = `${id} 第 ${g.gi + 1} 組${g.name ? `「${g.name}」` : ''}(${g.rows.length} 個選項)`
+    const r = g.rows
+    if (g.orientation === 'horizontal') {
+      layoutMeasured.horizontalGroups++
+      const sameRow = Math.abs(r[0].top - r[1].top) <= PX_TOLERANCE
+      results.push({ id: 'horizontal-row', story: id, pass: sameRow, label: `${tag} orientation="horizontal" 前兩個選項在同一列`, detail: `第 1 / 2 個選項 top = ${r[0].top.toFixed(1)} / ${r[1].top.toFixed(1)}px` })
+      for (let i = 1; i < r.length; i++) {
+        if (Math.abs(r[i - 1].top - r[i].top) > PX_TOLERANCE) continue // 換行到下一列的那一對不量水平間距
+        const gap = r[i].left - r[i - 1].right
+        results.push({ id: 'horizontal-gap', story: id, pass: Math.abs(gap - checkboxGap) <= PX_TOLERANCE, label: `${tag} 第 ${i} / ${i + 1} 個選項水平間距 = Checkbox 橫排 ${checkboxGap}px`, detail: `實量 ${gap.toFixed(1)}px` })
+      }
+    } else if (own) {
+      for (let i = 1; i < r.length; i++) {
+        layoutMeasured.verticalPairs++
+        const gap = r[i].top - r[i - 1].bottom
+        results.push({ id: 'vertical-gap', story: id, pass: Math.abs(gap) <= PX_TOLERANCE, label: `${tag} 直排第 ${i} / ${i + 1} 個選項列距 = 0(零外部間距)`, detail: `實量 ${gap.toFixed(1)}px` })
+      }
+    }
+  }
+  return results
+}
+
+const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
+process.once('exit', (code) => { if (code && server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', ')) })
+const browser = await launchBrowserOrSkip({}, { cleanup: () => server.stop() })
+const storyUrl = (id) => `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`
+// 全程一個分頁(--single-process 下關掉最後一個分頁會連瀏覽器一起關)
+const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+const flush = () => page.evaluate(() => new Promise((r) => setTimeout(() => setTimeout(r, 0), 0)))
+
+/** 本則 story 裡可量的群組:看得見、至少一個圓沒停用。回傳每組的圓數、已選的是第幾個、第一個可用的是第幾個。 */
+const listGroups = () => page.evaluate((sel) => {
+  const groups = [...document.querySelectorAll(`#storybook-root ${sel}`)]
+  return groups.map((g, gi) => {
+    const radios = [...g.querySelectorAll('[role="radio"]')].filter((r) => r.closest('[role="radiogroup"]') === g)
+    const enabled = radios.map((r, i) => (!r.disabled && r.getAttribute('aria-disabled') !== 'true' ? i : -1)).filter((i) => i >= 0)
+    const checked = radios.findIndex((r) => r.getAttribute('aria-checked') === 'true' && !r.disabled)
+    const visible = g.checkVisibility() && g.getBoundingClientRect().width > 0
+    const name = g.getAttribute('aria-label') || (g.getAttribute('aria-labelledby') && document.getElementById(g.getAttribute('aria-labelledby').split(' ')[0])?.textContent?.trim()) || ''
+    const otherFocusables = [...g.querySelectorAll('input, textarea, select, button, a[href], [tabindex]')].filter((el) => el.getAttribute('role') !== 'radio' && !el.disabled).length
+    return { gi, radios: radios.length, enabled, checked, visible, otherFocusables, name: name.slice(0, 30) }
+  })
+}, RADIO_GROUP)
+
+/** role="radiogroup" 但既不是 RadioGroup、也不是切換鈕組的群組數(認不出來 = 儀器失效);另回切換鈕組數(只印出,不量) */
+const classifyRadiogroups = () => page.evaluate(({ radio, toggle }) => {
+  const all = [...document.querySelectorAll('#storybook-root [role="radiogroup"]')]
+  return { unknown: all.filter((g) => !g.matches(radio) && !g.matches(toggle) && g.querySelector('[role="radio"]')).length, toggle: all.filter((g) => g.matches(toggle) && !g.matches(radio)).length }
+}, { radio: RADIO_GROUP, toggle: TOGGLE_GROUP })
+
+/** 在第 gi 組正前 / 正後插哨兵,焦點放上去;回傳是否成功。 */
+const arm = (gi, where) => page.evaluate(({ gi, where, sel }) => {
+  for (const s of document.querySelectorAll('[data-tabstop-sentinel]')) s.remove()
+  const g = document.querySelectorAll(`#storybook-root ${sel}`)[gi]
+  if (!g) return false
+  const s = document.createElement('button')
+  s.type = 'button'
+  s.textContent = `sentinel-${where}`
+  s.setAttribute('data-tabstop-sentinel', where)
+  g.parentNode.insertBefore(s, where === 'before' ? g : g.nextSibling)
+  s.focus()
+  return document.activeElement === s
+}, { gi, where, sel: RADIO_GROUP })
+
+/**
+ * 焦點目前在第 gi 組的第幾個圓;不是本組的圓時 radio = -1,inGroup = 焦點仍在本組容器裡(例:決策卡單選題最後的「其他」輸入格 ——
+ * 它是另一個控件、各自一個停留點,不算圓的停留點,也不算離開群組)。
+ */
+const where = (gi) => page.evaluate(({ gi, sel }) => {
+  const g = document.querySelectorAll(`#storybook-root ${sel}`)[gi]
+  const a = document.activeElement
+  const desc = a ? `${a.tagName.toLowerCase()}${a.getAttribute('role') ? `[role=${a.getAttribute('role')}]` : ''}${a.getAttribute('data-tabstop-sentinel') ? `(${a.getAttribute('data-tabstop-sentinel')})` : ''}` : 'null'
+  if (!g || !a || a.getAttribute('role') !== 'radio' || a.closest('[role="radiogroup"]') !== g) return { radio: -1, inGroup: !!(g && a && a !== g && g.contains(a)), el: desc }
+  const radios = [...g.querySelectorAll('[role="radio"]')].filter((r) => r.closest('[role="radiogroup"]') === g)
+  return { radio: radios.indexOf(a), inGroup: true, el: 'radio' }
+}, { gi, sel: RADIO_GROUP })
+
+/** 從哨兵連按 key,記下每一下停在本組哪個圓(本組裡的其他控件照走不記),直到焦點離開本組。 */
+async function walk(gi, key, cap) {
+  const stops = []
+  let last = null
+  for (let i = 0; i < cap; i++) {
+    await page.keyboard.press(key)
+    await flush()
+    const w = await where(gi)
+    last = w
+    if (w.radio < 0 && !w.inGroup) return { stops, exitedTo: w.el, stuck: false }
+    if (w.radio >= 0) stops.push(w.radio)
+  }
+  return { stops, exitedTo: last?.el ?? null, stuck: true }
+}
+
+async function runStory(id, fault) {
+  const f = fault ? FAULTS[fault] : null
+  const beforeSettle = f ? async (p) => { await p.addScriptTag({ content: f.script }) } : null
+  // 有的 story(色彩矩陣、唯讀示範)本來就沒有可操作的 radiogroup:那則記「沒有群組」,不是失敗;
+  // 但消費者 story 一定要有,而且全部加起來的群組數有下限(見主迴圈),免得整支閘量到 0 組還說通過
+  await openStory(page, storyUrl(id), { settleFrames: 10, notFound: server.notFound, beforeSettle })
+  const kinds = await classifyRadiogroups()
+  if (kinds.unknown) throw new StoryRenderInstrumentError(`${id}:${kinds.unknown} 個 role="radiogroup" 的群組認不出是 RadioGroup(checked / unchecked)還是切換鈕組(on / off)—— 不能默默略過`)
+  if (kinds.toggle) togglesSkipped.set(id, kinds.toggle)
+  const groups = (await listGroups()).filter((g) => g.visible && g.enabled.length > 0)
+  if (!groups.length && CONSUMERS.includes(id)) throw new StoryRenderInstrumentError(`${id}:消費者 story 裡沒有看得見、可操作的 radiogroup`)
+  measured.set(id, groups.length)
+  // 排列方向先量(還沒插哨兵、還沒按鍵,版面是 story 原樣)
+  const results = await layoutResults(id, OWN.includes(id))
+  if (f?.layoutOnly) return results
+  for (const g of groups) {
+    const expectTarget = g.checked >= 0 ? g.checked : g.enabled[0]
+    const cap = g.radios + g.otherFocusables + 2
+    const tag = `${id} 第 ${g.gi + 1} 組${g.name ? `「${g.name}」` : ''}(${g.radios} 個圓,已選 ${g.checked >= 0 ? `第 ${g.checked + 1} 個` : '無'})`
+    for (const [dir, key, sentinel] of [['forward', 'Tab', 'before'], ['backward', 'Shift+Tab', 'after']]) {
+      if (!(await arm(g.gi, sentinel))) throw new StoryRenderInstrumentError(`${tag}:哨兵拿不到焦點`)
+      const w = await walk(g.gi, key, cap)
+      const label = dir === 'forward' ? 'Tab' : 'Shift+Tab'
+      const seq = `停留 ${w.stops.length ? w.stops.map((i) => `第 ${i + 1} 個圓`).join(' → ') : '(沒有停)'}${w.stuck ? `,按 ${cap} 下還在群組裡` : `,之後離開到 ${w.exitedTo}`}`
+      results.push({ id: `${dir}-count`, story: id, pass: w.stops.length === 1 && !w.stuck, label: `${tag} ${label} 只停一次`, detail: seq })
+      if (dir === 'forward' && w.stops.length >= 1) {
+        results.push({ id: 'forward-target', story: id, pass: w.stops[0] === expectTarget, label: `${tag} Tab 進群組停在${g.checked >= 0 ? '已選的圓' : '第一個可用的圓'}(第 ${expectTarget + 1} 個)`, detail: seq })
+      }
+    }
+  }
+  return results
+}
+
+const runs = SELFTEST ? Object.keys(FAULTS) : [null]
+const report = []
+/** 每則 story 量到幾組(主跑時印出;總組數低於下限 = 儀器失效)。 */
+const measured = new Map()
+/** 每則 story 略過的切換鈕組(role="radiogroup"、狀態詞 on / off;主跑時印出) */
+const togglesSkipped = new Map()
+/** 下限:2026-11-05 在 52ec0b6a 建置實數 RadioGroup 自己的 story 合計 20 組;少於 15 組 = story 被改到量不到,不是通過。 */
+const MIN_GROUPS = 15
+/** 排列方向量到的橫排群組 / 直排相鄰選項對(主跑時印出;低於下限 = 儀器失效)。 */
+const layoutMeasured = { horizontalGroups: 0, verticalPairs: 0 }
+/** 下限:2026-11-26 實數見主跑輸出;橫排 = 展示頁「水平排列」+ 設計規格頁的即時預覽兩組,少於 2 組 = 橫排範例被改到量不到。 */
+const MIN_HORIZONTAL_GROUPS = 2
+const MIN_VERTICAL_PAIRS = 10
+let checkboxGap
+try {
+  checkboxGap = await measureCheckboxReference()
+} catch (e) {
+  console.error(`✗ INSTRUMENT-FAIL RadioGroup 排列方向:${e?.message ?? String(e)}`)
+  await browser.close(); await server.stop(); process.exit(2)
+}
+console.log(`Checkbox 橫排參考間距(${CHECKBOX_HORIZONTAL}):${checkboxGap}px`)
+for (const fault of runs) {
+  const results = []
+  let error = null
+  for (const id of STORIES) {
+    try {
+      results.push(...await runStory(id, fault))
+    } catch (e) {
+      const msg = e instanceof StoryRenderInstrumentError ? e.message : (e?.message ?? String(e))
+      if (!SELFTEST) {
+        console.error(`✗ INSTRUMENT-FAIL RadioGroup Tab 停留點:${id} 量測途中失敗 —— ${msg}`)
+        await browser.close(); await server.stop(); process.exit(2)
+      }
+      error = `${id}:${msg}`
+      break
+    }
+  }
+  report.push({ fault, results, error })
+}
+await browser.close()
+await server.stop()
+
+if (SELFTEST) {
+  let ok = true
+  for (const r of report) {
+    const f = FAULTS[r.fault]
+    const red = new Set(r.results.filter((x) => !x.pass).map((x) => x.id))
+    const caught = !r.error && f.expect.every((id) => red.has(id))
+    ok = ok && caught
+    console.log(`${caught ? '✓' : '✗'} selftest ${f.what}:${caught ? `被 ${f.expect.join(' / ')} 指名紅(${r.results.filter((x) => !x.pass).length} 格)` : `沒抓到(該紅 ${f.expect.join(' / ')},實際紅 ${[...red].join(' / ') || '無'}${r.error ? `;途中 ${r.error}` : ''})`}`)
+  }
+  console.log(ok ? `\n✓ selftest:${report.length} 種病都被指名,量具會紅` : '\n✗ selftest:沒抓全(這支閘是假綠)')
+  process.exit(ok ? 0 : 1)
+}
+
+const { results } = report[0]
+const ownGroups = OWN.reduce((n, id) => n + (measured.get(id) ?? 0), 0)
+console.log(`量到的群組:${[...measured].map(([id, n]) => `${id.replace(/^design-system-components-/, '')}=${n}`).join('、')}`)
+if (togglesSkipped.size) console.log(`略過的切換鈕組(role="radiogroup"、狀態詞 on / off,不是 RadioGroup):${[...togglesSkipped].map(([id, n]) => `${id.replace(/^design-system-components-/, '')}=${n}`).join('、')}`)
+if (ownGroups < MIN_GROUPS) {
+  console.error(`✗ INSTRUMENT-FAIL RadioGroup Tab 停留點:RadioGroup 自己的 story 只量到 ${ownGroups} 組(下限 ${MIN_GROUPS})—— story 被改到量不到,不能算通過`)
+  process.exit(2)
+}
+console.log(`排列方向量到:橫排群組 ${layoutMeasured.horizontalGroups} 組、直排相鄰選項 ${layoutMeasured.verticalPairs} 對`)
+if (layoutMeasured.horizontalGroups < MIN_HORIZONTAL_GROUPS || layoutMeasured.verticalPairs < MIN_VERTICAL_PAIRS) {
+  console.error(`✗ INSTRUMENT-FAIL RadioGroup 排列方向:橫排群組 ${layoutMeasured.horizontalGroups} 組(下限 ${MIN_HORIZONTAL_GROUPS})/ 直排相鄰選項 ${layoutMeasured.verticalPairs} 對(下限 ${MIN_VERTICAL_PAIRS})—— 範例被改到量不到,不能算通過`)
+  process.exit(2)
+}
+const failed = results.filter((r) => !r.pass)
+for (const r of failed) console.log(`✗ ${r.id} | ${r.label} | ${r.detail}`)
+if (failed.length) {
+  console.error(`\n✗ RadioGroup Tab 停留點 / 排列方向:${failed.length} / ${results.length} 格失敗(${new Set(failed.map((r) => r.story)).size} / ${STORIES.length} 則 story)`)
+  process.exit(1)
+}
+console.log(`✓ RadioGroup Tab 停留點與排列方向全過:${STORIES.length} 則 story、${results.length} 格(每組 Tab / Shift+Tab 各停一次,停在已選 / 第一個可用的圓;橫排同一列、間距 = Checkbox 橫排 ${checkboxGap}px;直排列距 0)`)

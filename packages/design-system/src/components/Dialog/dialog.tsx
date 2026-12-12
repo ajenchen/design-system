@@ -69,7 +69,7 @@ const DialogClose = DialogPrimitive.Close
 // 寫在那邊的常數註解。寬度那條算法(下方 maxWidth)也讀同一個 MODAL_VIEWPORT_INSET。
 // 寬度檔位(2026-11-15 A18;user 2026-11-11「對話框寬:訂檔位」,定義與用途 → dialog.spec.md「寬度檔位」)。值 = 寬螢幕時的寬,也是上限。
 // 檔位表**只住這裡**與 spec 那張表(元件級常數,同 Toast 360、AgentPanel 400 / 640;不開全域 token)。DS 自己的元件、範例只寫檔名。
-// 閘:scripts/dialog-width-invariant.mjs(1440 寬量到這四個值;--selftest 把表改壞必紅)。
+// 閘:scripts/gates/browser/dialog-width-invariant.mjs(1440 寬量到這四個值;--selftest 把表改壞必紅)。
 const DIALOG_WIDTH_TIERS = { sm: 400, md: 480, lg: 640, xl: 960 } as const
 type DialogWidthTier = keyof typeof DIALOG_WIDTH_TIERS
 // 所在區塊(containing block)的寬 / 高:沒傳 portalContainer → 視窗;傳了 → 那個帶 transform 的舞台(fixed 以它為準)。
@@ -209,7 +209,7 @@ const DialogContent = React.forwardRef<
   // `removeScrollBar` 保留預設 true,與一般 modal 同款:body 有捲軸時拿掉並以 padding 補寬防跳版;並排佈局 body 沒捲軸 → gap 0,
   // 開關對話框常駐區 0px 位移(閘量)。
   // **限制**:常駐區自己 portal 到 body 的非模態浮層不在 shards 裡,滾輪會被擋 —— 與已裝版本 Radix 在一般 modal 裡開 Popover 同款限制。
-  // 閘:scripts/dialog-coexist-scroll-lock-invariant.mjs(舞台空白處合成滾輪 scrollTop 不變 / 常駐區清單會動 / 一般 modal 照舊鎖;--selftest 在頁面上拆掉鎖必紅)。
+  // 閘:scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs(舞台空白處合成滾輪 scrollTop 不變 / 常駐區清單會動 / 一般 modal 照舊鎖;--selftest 在頁面上拆掉鎖必紅)。
   const [scrollShards, setScrollShards] = React.useState<Array<{ current: Element }>>(NO_SCROLL_SHARDS)
   React.useEffect(() => {
     if (!persistentElements || !contentEl) { setScrollShards(NO_SCROLL_SHARDS); return }
@@ -349,7 +349,7 @@ const DialogContent = React.forwardRef<
         // 是為了在 keyframe 的 `transform` 裡重寫置中位移(v3 的 -translate-x-1/2 也走 transform,會被 keyframe 蓋掉);
         // Tailwind v4 的 -translate-x-1/2 改寫進獨立的 `translate` 屬性,不再被 keyframe 蓋掉,兩者相加 = 第一幀
         // 中心落在視窗中心左 w/2、上 0.48h 處(實測 -240px / -90.72px)。shadcn v4 版本已把這兩組 class 拿掉。
-        // 閘:scripts/dialog-coexistence-invariant.mjs「進場第一幀」(靜態禁同用 + 第一幀幾何 + 對照組)。開著換寬(`width` 換檔)= surfaceResizeMotion:250ms 兩頭緩、中心不動,打開那一下不過渡、減少動態下直接換(dialog.spec.md「動畫」表「開著換寬」列;產品只改 `width`)。
+        // 閘:scripts/gates/browser/dialog-coexistence-invariant.mjs「進場第一幀」(靜態禁同用 + 第一幀幾何 + 對照組)。開著換寬(`width` 換檔)= surfaceResizeMotion:250ms 兩頭緩、中心不動,打開那一下不過渡、減少動態下直接換(dialog.spec.md「動畫」表「開著換寬」列;產品只改 `width`)。
         surfaceMotion, surfaceResizeMotion,
         "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0",
         "data-[state=closed]:zoom-out-95 not-data-[state=closed]:zoom-in-95",
@@ -608,7 +608,7 @@ export const dialogMeta = {
   variants: {
 
   },
-  // 寬度檔位(2026-11-15 A18):key 對齊 dialog.spec.md frontmatter `sizes`(scripts/compile-stories.mjs 比對 key);
+  // 寬度檔位(2026-11-15 A18):key 對齊 dialog.spec.md frontmatter `sizes`(scripts/gates/static/compile-stories.mjs 比對 key);
   // 數值只住上方 DIALOG_WIDTH_TIERS 與 spec 檔位表,這裡不再寫一份(寬度檔沒有控件的高度 / 圖示 / 字級三欄)。
   sizes: {
     sm: {},

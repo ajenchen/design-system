@@ -82,7 +82,7 @@ import {
 // 值只寫這一處:這個數字經 TabsList 外層的 `--tab-focus-room` 給 CSS 讀,遮罩 / 揭露 / inlineAction 幾何直接用數字。
 // CSS 讀它一律帶後備值 0px(`var(--tab-focus-room,0px)`):`tabsTriggerVariants` 是公開出口,在 TabsList 外單獨用時沒有這個變數,
 // 沒後備值的話選中底線的 left / right 失效、寬度變 0(2026-11-27 規格核對抓到);後備 0 = 補內距之前的樣子。閘:F7「單獨使用」那一格。
-// 閘:scripts/focus-indicator-invariants.mjs F7(框內緣到字 ≥ 2、平常畫面字與底線位置不變)。
+// 閘:scripts/gates/browser/focus-indicator-invariants.mjs F7(框內緣到字 ≥ 2、平常畫面字與底線位置不變)。
 const TABS_FOCUS_RING_WIDTH_PX = 2 // = styles/base.css `@utility focus-ring-inset` 的線寬(outline: 2px)
 const TABS_FOCUS_ROOM_PX = TABS_FOCUS_RING_WIDTH_PX + STACK_GAP_PX
 const TABS_FOCUS_ROOM_STYLE = { '--tab-focus-room': `${TABS_FOCUS_ROOM_PX}px` } as React.CSSProperties
@@ -277,7 +277,7 @@ function TabsOverflowBaseline() {
  *   - scroll / menu 模式、或 none + 尾端插槽 → 分頁列最外層(灰線 TabsOverflowBaseline 那一層):內距落在捲動區、⌄、尾端插槽**外面**,
  *     灰線 absolute 貼 padding box 照樣跨滿到邊。2026-11-29 前一律注入在 tablist(捲動區**裡面**):內距跟著內容捲走(捲到底分頁字被切在
  *     頁首邊上)、套不到 ⌄ / 尾端插槽(⌄ 右緣貼頁首邊、最後一個字到 ⌄ 32 = 兩份 loose)—— user 2026-11-29 原話(問句):「為何 tabs內的元素看起來幾乎貼邊？」。
- * 閘:scripts/header-tabs-slot-invariants.mjs W2-溢出(頁首裡 ⌄ / 箭頭 / 捲動區的內距、最後一個字到 ⌄,標準與寬鬆密度)。
+ * 閘:scripts/gates/browser/header-tabs-slot-invariants.mjs W2-溢出(頁首裡 ⌄ / 箭頭 / 捲動區的內距、最後一個字到 ⌄,標準與寬鬆密度)。
  */
 const TABS_INSET_ATTR = { 'data-tabs-inset': '' } as const
 

@@ -2,7 +2,7 @@
 // 兩道 CI 步驟在驗同一件事時,出錯兩道一起紅 —— 兩道都「擋過東西」,零捕獲(defense-health.mjs zeroCatchCandidates)永遠列不到它們。
 // 本檔量「A 紅的時候 B 是不是一定也紅」,列出候選交 /knowledge-prune 判合併或退場(SKILL.md D1「檢查版」);不自動刪任何東西。
 //
-// 本檔只放純函式(判定;scripts/test-defense-overlap.mjs 用判定表測)。讀 CI 歷史不另寫讀法:defense-health.mjs 的 readDefenseHealth
+// 本檔只放純函式(判定;scripts/tests/lib/test-defense-overlap.mjs 用判定表測)。讀 CI 歷史不另寫讀法:defense-health.mjs 的 readDefenseHealth
 //(零捕獲那一份讀法)在同一次讀回裡把 run 清單與每次失敗的 job 清單(job 物件帶 steps)交給 measureOverlap,結果放 health.overlap,
 // 防線健康的發現鍵 defense-health/overlap/<A 的步驟鍵>(讀數放 detail);量不到 = defense-health/unmeasured/overlap。
 // 排程(nightly)同一套:readDefenseHealth 另讀每支排程 workflow 最近的排程 run,只取每段連紅的第一次(見檔頭 3h)。
@@ -54,7 +54,7 @@ const SHARD_SUFFIX = /\s*\(\d+\/\d+\)$/
 /** GitHub 自己加的步驟(不是 ci.yml 寫的檢查)。 */
 const PLATFORM_STEP = /^(?:Set up job|Complete job|Post .+)$/
 /** 只裝東西、不判對錯的指令(ci.yml run 每一行都是這幾種,那一步才算環境準備)。 */
-const SETUP_LINE = /^(?:npm run --silent setup:dependencies|npx --no-install playwright install\b.*|node scripts\/ci-install-cjk-font\.mjs|(?:sudo )?(?:DEBIAN_FRONTEND=\S+ )*apt-get\b.*)$/
+const SETUP_LINE = /^(?:npm run --silent setup:dependencies|npx --no-install playwright install\b.*|node scripts\/gates\/static\/ci-install-cjk-font\.mjs|(?:sudo )?(?:DEBIAN_FRONTEND=\S+ )*apt-get\b.*)$/
 
 const lower = (value) => String(value ?? '').toLowerCase()
 const commandLines = (run) => String(run ?? '').split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
@@ -360,7 +360,7 @@ export function candidateMutantSources(result, { packageScripts, readScript }) {
 // 用 then 讓本檔先求值完,環上再回來讀本檔時已經是求值完的模組。
 if (isDirectRun(import.meta.url)) {
   const args = process.argv.slice(2)
-  import('../release-orchestrator.mjs').then(({ defenseHealthForReport, loadReleaseWorkflow, scheduledMonitorsForReport }) => {
+  import('../tools/release-orchestrator.mjs').then(({ defenseHealthForReport, loadReleaseWorkflow, scheduledMonitorsForReport }) => {
     const repository = args.find((arg) => arg.startsWith('--repo='))?.slice('--repo='.length) || loadReleaseWorkflow().automation.repository
     const health = defenseHealthForReport(repository, scheduledMonitorsForReport(repository))
     if (health?.error) throw new Error(health.error)

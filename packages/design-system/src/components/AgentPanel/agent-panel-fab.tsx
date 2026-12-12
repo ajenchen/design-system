@@ -312,12 +312,12 @@ const findZone = (p: Point, s: Stage, active: SnapZone | null): SnapZone | null 
 /**
  * 拖曳中的指標 → 判區用的舞台座標:x 夾在 [0, 舞台寬](超出右緣讀作右緣),y 不夾(理由見 `useSnapDrag` onMove 註解)。
  * 抽成純函式的原因:onMove 只有在 pointer capture 讓 `clientX` 超出視窗時才會走到「夾」這一步,沒有任何 story
- * 或瀏覽器閘會產生那種座標 —— 規則要有可重跑的證據,只能在這裡直接測(`scripts/test-agent-fab-drag-zones.mjs`)。
+ * 或瀏覽器閘會產生那種座標 —— 規則要有可重跑的證據,只能在這裡直接測(`scripts/tests/test-agent-fab-drag-zones.mjs`)。
  */
 const dragPoint = (s: Stage, dx: number, dy: number): Point => ({ x: clamp(dx, 0, s.w), y: dy })
 
 /**
- * @internal 拖曳磁吸的純函式與常數(無 DOM),只給 `scripts/test-agent-fab-drag-zones.mjs` 單測消費;
+ * @internal 拖曳磁吸的純函式與常數(無 DOM),只給 `scripts/tests/test-agent-fab-drag-zones.mjs` 單測消費;
  * 不是 consumer API(root barrel 排除,per-component subpath `export *` 仍看得到)。
  */
 export const AGENT_FAB_DRAG_INTERNALS = { BAND_PX, DOCK_PX, FAB_PX, HYSTERESIS, dockMinY, dockMaxY, dragPoint, findZone, SNAP_ZONES, placementStyle } as const
@@ -367,7 +367,7 @@ function useSnapDrag(opts: {
     // (實測 pointerup → click 0ms),但遠端隔離 / 輸入代理(user 的 Windows 機器把 *.netlify.app 送進 thin client,
     // 見 governance/memory/reference_perf_validation_same_host.md)或任何讓 click 晚一個 task 送達的環境,旗標已清、click 漏過去。
     // 改成**不看時間**:旗標由下一次 pointerdown(新手勢開始)才清;鍵盤合成的 click(detail === 0)永遠放行。
-    // 機械閘:scripts/agent-fab-drag-click-invariant.mjs(晚到的 click 必被吞;對照組把旗標清掉必紅)。
+    // 機械閘:scripts/gates/browser/agent-fab-drag-click-invariant.mjs(晚到的 click 必被吞;對照組把旗標清掉必紅)。
     suppressClickRef.current = true
   }
   const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -411,7 +411,7 @@ function useSnapDrag(opts: {
       // 但使用者的心智是「我已經推到最右邊了,而且更右邊根本沒有東西」。
       // 夾在舞台內之後,「超出右緣」讀作「就在右緣」,與那個心智一致;往左拖遠仍然正常離開帶
       // (夾的是上界,不是把所有位置都拉進來)。y 不夾 —— 帶的上下確實有合法的「不在帶內」區域。
-      // 這條規則由純函式 `dragPoint` 承載,單測 `scripts/test-agent-fab-drag-zones.mjs` 守著
+      // 這條規則由純函式 `dragPoint` 承載,單測 `scripts/tests/test-agent-fab-drag-zones.mjs` 守著
       // (2026-09-05 稽核:修好當天唯一的證據是一次手動合成指標紀錄,拿掉「夾」所有既有閘照樣綠)。
       const p = dragPoint(stage, ev.clientX - originX, ev.clientY - originY)
       d.zone = findZone(p, stage, d.zone)
@@ -878,7 +878,7 @@ const AgentPanelDock = React.forwardRef<HTMLDivElement, AgentPanelDockProps>(
     // 使用者用**鍵盤**關閉(浮層時 Esc、焦點在 × 上按 Enter / 空白鍵)→ 入口鈕重掛後把焦點交給它(agent-panel.spec.md「Esc 與關閉語意」
     // 焦點段:入口鈕在面板開著時卸載、關閉時重掛,要還給新掛上的那一顆;WCAG 2.4.3 管的是鍵盤順序)。
     // 指標關閉(點 ×、點遮罩)不搬:搬過去會讓入口鈕的提示在點完之後自己彈出來(Radix Tooltip 被程式聚焦就開),
-    // 指標使用者不需要焦點接力(機械閘 scripts/overlay-detached-anchor-invariant.mjs A)。
+    // 指標使用者不需要焦點接力(機械閘 scripts/gates/browser/overlay-detached-anchor-invariant.mjs A)。
     // 版面造成的關閉(AppShell §4 連帶關閉)走 `link.setOpen`,不搬焦點 —— 那由 AppShell 的後備處理(焦點回 Main,K7)。
     const focusFabAfterCloseRef = React.useRef(false)
     const fabShellRef = React.useRef<HTMLDivElement | null>(null)
@@ -905,7 +905,7 @@ const AgentPanelDock = React.forwardRef<HTMLDivElement, AgentPanelDockProps>(
     // 唯一的訊號是 `pageshow` 且 `event.persisted === true`(一般載入的 pageshow 是 persisted:false,不動)。
     // 「關閉」由本元件做(它是開關的 owner;受控時走 onOpenChange(false) 交給消費端);「新對話」那半句是宿主的
     // (面板不知道對話),宿主聽同一個事件重設,與它自己的「重新整理」同一段(示範 agent-panel.stories.tsx UrlRegistryScene)。
-    // 閘:`scripts/agent-url-registry-demo-invariant.mjs` S14(合成 pageshow:persisted:true 必關、persisted:false 必不動)。
+    // 閘:`scripts/gates/browser/agent-url-registry-demo-invariant.mjs` S14(合成 pageshow:persisted:true 必關、persisted:false 必不動)。
     React.useEffect(() => {
       const onPageShow = (event: PageTransitionEvent) => {
         if (event.persisted) setOpen(false)

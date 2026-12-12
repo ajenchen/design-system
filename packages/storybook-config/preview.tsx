@@ -52,7 +52,7 @@ export const sharedParameters = {
     // 還在載入時點進 story → docs 在 `#storybook-docs[hidden]` 裡渲染成殭屍:裡面所有預設開啟的浮層 portal 到 body、錨點
     // 0×0,被定位到視窗左上角 (0, 8) 還搶走焦點,直到 reload 才消失(AgentPanel「歷史浮層開啟」快照就是 user 看到的那個)。
     // 守衛:render 前後都看 View 是否已把 docs 容器藏起來(`showStory()` 給 `#storybook-docs` 加 `hidden`,index.js:5533-5534;
-    // `prepareForDocs()` 會在任何 docs render 之前同步拿掉它,所以守衛不會誤殺正常 docs)。閘:`scripts/storybook-docs-race-invariant.mjs`。
+    // `prepareForDocs()` 會在任何 docs render 之前同步拿掉它,所以守衛不會誤殺正常 docs)。閘:`scripts/gates/browser/storybook-docs-race-invariant.mjs`。
     // 2026-11-25 升 10.6.9 後重讀:同一段在 `storybook/dist/preview/runtime.js` 36454-36472(`await docsParameter.renderer()` 之後
     // 照樣不檢查 teardown)、`showStory()` 在 38085-38087,競態形狀沒變,守衛照留;DocsRenderer 仍由 `@storybook/addon-docs` 根匯出。
     renderer: async () => {
@@ -100,7 +100,7 @@ export const sharedParameters = {
 // user 原話:「我不要用滑鼠看範例結果直接就看到鍵盤焦點,我當下明明就沒有用鍵盤操作」。
 // 每支 story 渲染(含 play)完成後:焦點若被判成鍵盤焦點、而且真的畫出 outline,就放掉;只放掉「畫得出線」的 ——
 // 容器(outline none)與文字輸入框(插入點)不動,焦點行為照舊。要示範焦點的 story(滑鼠移過 / 鍵盤聚焦、焦點鎖、
-// 焦點接力)用 `parameters.demoFocus = 'keep'` 宣告;閘 `scripts/story-demo-focus-invariant.mjs` 讀 `<html data-demo-focus>`
+// 焦點接力)用 `parameters.demoFocus = 'keep'` 宣告;閘 `scripts/gates/browser/story-demo-focus-invariant.mjs` 讀 `<html data-demo-focus>`
 // 逐支驗。規則 owner:ds-canonical/rules/story-rules.md「示範 = 滑鼠使用者」。
 export type DemoFocus = 'mouse' | 'keep'
 const demoFocusOf = (parameters: Record<string, unknown> | undefined): DemoFocus =>
@@ -177,7 +177,7 @@ export const sharedAfterEach: Preview['afterEach'] = [
 // 這裡就不寫主題:這個 effect 排在範例子樹的 effect 之後,照工具列寫會把範例掛載時寫的主題蓋掉,之後工具列一切換又蓋一次
 //(BL-358 evidence[1])。參數名照 Storybook addon-themes 的 `parameters.themes.disable`(它的全域鍵同樣叫 `theme`),
 // 兩半都照它:這裡不寫主題,管理介面的工具列「主題」在這則範例上不出現(addons/ds-devmode/ThemeTool.tsx)。
-// 閘:scripts/theme-switch-invariant.mjs。
+// 閘:scripts/gates/browser/theme-switch-invariant.mjs。
 type ThemesParameters = { themes?: { disable?: boolean } }
 const storyOwnsThemeOf = (parameters: Record<string, unknown> | undefined) =>
   (parameters as ThemesParameters | undefined)?.themes?.disable === true

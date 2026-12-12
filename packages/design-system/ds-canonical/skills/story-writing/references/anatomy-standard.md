@@ -54,11 +54,11 @@ export const Overview = {
 - **ColorMatrix**:applicable 如元件有 variant / hue / severity / theme。N/A 僅當元件色彩完全繼承 context(例 HoverCard 繼承 page theme 無自己 palette)
 - **SizeMatrix**:applicable 如元件有 size prop(sm/md/lg)。固定尺寸才 N/A(Notice / Chip / Avatar 的特定固定場合)
 - **StateBehavior**:applicable 如元件有任何互動 state(hover / selected / disabled / loading / error / focus)。純靜態 indicator(Badge / Tag)才 N/A
-- **Accessibility**(2026-04-24 加,對齊 Material / Polaris / Atlassian 專章):applicable 如元件有任何鍵盤互動 / ARIA / focus 管理。內含:ARIA props 對照表 / Keyboard map(Tab/Enter/Esc/arrow)/ Focus order 圖 / WCAG AA 對比 snapshot。純視覺 indicator(Badge / Tag / Separator)才 N/A。**Migration strategy**(歷史):當時 existing 元件**不 retroactively backfill**;新元件 / 重大修改時建。現行 `scripts/audit-content-quality.mjs` Check 5a(CI `test:content-quality`)已對每個 anatomy 檔要求 Accessibility 或 `@anatomy-rationale` 理由
+- **Accessibility**(2026-04-24 加,對齊 Material / Polaris / Atlassian 專章):applicable 如元件有任何鍵盤互動 / ARIA / focus 管理。內含:ARIA props 對照表 / Keyboard map(Tab/Enter/Esc/arrow)/ Focus order 圖 / WCAG AA 對比 snapshot。純視覺 indicator(Badge / Tag / Separator)才 N/A。**Migration strategy**(歷史):當時 existing 元件**不 retroactively backfill**;新元件 / 重大修改時建。現行 `scripts/gates/static/audit-content-quality.mjs` Check 5a(CI `test:content-quality`)已對每個 anatomy 檔要求 Accessibility 或 `@anatomy-rationale` 理由
 
 **嚴格警告**:曾經被誤用「applicable-where-meaningful」放行大量元件跳 Inspector,造成 anatomy 紙本文件不如世界級。**2026-04-21 audit 重修:policy 改回「6-canonical 預設全建(含 Accessibility),N/A 要硬 rationale」**。N/A 不是省工通行證。
 
-### 允許的偏離(design-system-audit Dim 13 + `scripts/audit-content-quality.mjs` Check 5a enforce)
+### 允許的偏離(design-system-audit Dim 13 + `scripts/gates/static/audit-content-quality.mjs` Check 5a enforce)
 
 #### `@anatomy-rationale:` 檔頭註解(scope-N/A 的 canonical escape)
 
@@ -76,7 +76,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 **何時不用**:section 只是還沒填完 — 補完內容,不要拿 escape 規避。
 **世界級對照**:對齊 ESLint `eslint-disable-next-line {rule}` 的 per-line allowlist idiom — 每個豁免必有具名 rule + 一行 rationale,不允許整檔默默繞過。
 
-`scripts/audit-content-quality.mjs` Check 5a(與 `check_story_invariants.sh` R3 的 trait credit)識別 `@anatomy-rationale:` block(R1 整檔跳過 anatomy):列出的 section 視為 legitimately N/A;未列出的 missing section 仍 violation。
+`scripts/gates/static/audit-content-quality.mjs` Check 5a(與 `check_story_invariants.sh` R3 的 trait credit)識別 `@anatomy-rationale:` block(R1 整檔跳過 anatomy):列出的 section 視為 legitimately N/A;未列出的 missing section 仍 violation。
 
 #### 其他允許的偏離
 
@@ -142,7 +142,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 
 **Migration**:
 - 新元件 / 元件重大修改時**強制**建
-- 歷史:當時**既有元件不 retroactively backfill**(尊重 user 2026-04-24 指示);現行由 `scripts/audit-content-quality.mjs` Check 5a 對每個 anatomy 檔要求 Accessibility 或 `@anatomy-rationale` 理由
+- 歷史:當時**既有元件不 retroactively backfill**(尊重 user 2026-04-24 指示);現行由 `scripts/gates/static/audit-content-quality.mjs` Check 5a 對每個 anatomy 檔要求 Accessibility 或 `@anatomy-rationale` 理由
 - `/design-system-audit` Dim 13 batch verify 缺 Accessibility story → flag
 - 新元件 checklist 加 `Accessibility story 建立`
 

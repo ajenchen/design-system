@@ -21,7 +21,7 @@
    (rendered DOM 驗證:attr=3 但 computed=1.75px,實畫 0.80px vs 設計 1.50px)。
    限定後:lucide 預設(attr=2)→ 1.75;顯式 prop(3 / 2.5 / 1.75)→ attribute 直接生效。
    補償值 SSOT → packages/design-system/ds-canonical/references/ui-dev-rules.md「小尺寸 icon stroke 補償」
-   1.75 另有一份程式常數:tokens/uiSize/icon-size.ts `MAIN_ICON_STROKE_WIDTH`(Pill 家族下拉箭頭的線粗照它算,跟旁邊主圖示同粗,BL-270);兩份由 scripts/token-twin-invariant.mjs 比對,只改一邊 CI 紅。 */
+   1.75 另有一份程式常數:tokens/uiSize/icon-size.ts `MAIN_ICON_STROKE_WIDTH`(Pill 家族下拉箭頭的線粗照它算,跟旁邊主圖示同粗,BL-270);兩份由 scripts/tools/token-twin-invariant.mjs 比對,只改一邊 CI 紅。 */
 .lucide[stroke-width='2'] {
   stroke-width: 1.75;
 }
@@ -40,7 +40,7 @@
      外殼不另設字級(`patterns/overlay-surface/overlay-surface.spec.md`「SurfaceBody」)。
      2026-11-24 前這裡沒設字級,那些文字吃到瀏覽器預設 16px,比 14px 的浮層標題還大。
      行高照寫 1.5:Tailwind preflight 也在 html 設了 1.5(無單位,子元素依自己的字級重算),結果相同;
-     寫在這裡是為了讓整頁預設不依賴 preflight。閘 `scripts/global-body-font-invariant.mjs`。 */
+     寫在這裡是為了讓整頁預設不依賴 preflight。閘 `scripts/gates/browser/global-body-font-invariant.mjs`。 */
   body {
     background-color: var(--canvas);
     color: var(--foreground);
@@ -199,7 +199,7 @@
  * 跟定位過的元素排在同一層、畫在沒定位的東西之上(CSS 2.1 附錄 E;滑鼠命中照同一個順序)—— 鈕沒定位就被字蓋住:
  * 0.1.0-beta.160–161 自訂格的鈕中心最上層是字,沒有手指游標、沒有滑過底色、按了按到字(user 2026-12-10「滑過才出現的按鈕的範例的按鈕是連cursor 都沒出現」)。
  * 鈕定位後跟那一層同層,在樹的順序上排在內容後面 → 畫在上面、點得到;不設 z-index(不另開一層,不越過表格自己的框線與浮層)。
- * LinkInput 鉛筆外殼原本就自己加了 `relative`(鉛筆要畫在連結延伸區上面),所以網址格 / 標題格當時沒壞。閘 scripts/hover-reveal-no-reserve-invariant.mjs P 項。 */
+ * LinkInput 鉛筆外殼原本就自己加了 `relative`(鉛筆要畫在連結延伸區上面),所以網址格 / 標題格當時沒壞。閘 scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs P 項。 */
 @utility hover-reveal-overlay {
   position: relative;
   :where(.group\/cell):hover &,
@@ -208,7 +208,7 @@
     overflow: visible;
     opacity: 1;
     justify-content: flex-end;
-    /* 往回挪一個列的 gap-2(= Tailwind gap-2 的寫法;item-anatomy.tsx ROW_GAP、ItemSuffix 的 gap-2;scripts/hover-reveal-no-reserve-invariant.mjs --selftest 比對) */
+    /* 往回挪一個列的 gap-2(= Tailwind gap-2 的寫法;item-anatomy.tsx ROW_GAP、ItemSuffix 的 gap-2;scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs --selftest 比對) */
     margin-inline-start: calc(var(--spacing) * -2);
     margin-inline-end: 0 !important;
   }
@@ -220,7 +220,7 @@
  * 遮罩會裁掉盒子外面的東西:出現時往外多長 `--stack-gap + 2px`(焦點框在元素外 2px 起、寬 2px,styles/base.css 全域 `:focus-visible`)再用負外距抵回 ——
  * 內容框位置不變、焦點框不被裁(鈕底下那一段除外:那裡本來就被鈕蓋住)。
  * `mask-clip: no-clip`:Chromium 把滑鼠命中也裁在遮罩的盒子裡(預設 border-box),連結的延伸區(`data-link-stretch` 的 ::before,蓋滿整格)
- * 在盒子外的那一段就滑不到、點不到 —— 滑進格子上下空白處時連結不變色、點了不開(2026-12-06 實測;閘 scripts/data-table-link-cell-invariant.mjs L13 g)。
+ * 在盒子外的那一段就滑不到、點不到 —— 滑進格子上下空白處時連結不變色、點了不開(2026-12-06 實測;閘 scripts/gates/browser/data-table-link-cell-invariant.mjs L13 g)。
  * no-clip 只拿掉這一層裁切;盒子外沒有遮罩圖層,畫出來的樣子不變(延伸區本身透明)。
  * 遮罩讓這一格自成一層、蓋在沒定位的東西上面 —— 後面的鈕所以要定位(上面 `hover-reveal-overlay` 的 `position: relative`)。
  * 鈕的寬:一顆 = `--field-height-xs`(格內鈕 = Button text xs iconOnly,inline-action.spec.md),兩顆再加鈕間 gap-2;格內最多兩顆(第三顆起收進「⋯」選單)。
@@ -266,4 +266,4 @@
  * 2026-10-07 刪掉這裡原本的 `@keyframes collapsible-* / accordion-*` 與 `@utility animate-collapsible-*`(150ms)/
  * `animate-accordion-*`(200ms):tw-animate-css 自 2026-07-14 引入後有同名的 theme 工具類,建置後兩份宣告併進同一條規則、
  * 後寫的 `animation:` 勝出 —— 這裡的 150ms 從那天起就沒生效過,卻和 agent-panel.spec.md 的 200ms 各寫各的(待辦總帳 T8)。
- * 同名重宣告的機械防線:scripts/motion-ssot-invariant.mjs。 */
+ * 同名重宣告的機械防線:scripts/tools/motion-ssot-invariant.mjs。 */

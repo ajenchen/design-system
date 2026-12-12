@@ -356,7 +356,7 @@ function InlineEditImpl<T = string>(
   //     由 Field 內縮到同一條框內字線(field.spec.md「閱讀情境」)。
   //   只依 orientation、不依 fieldCtx(2026-07-17 移除 `fieldCtx &&` gate:standalone 預設 vertical,舊 gate 讓它不外伸 → 不對齊)。
   //   外伸進容器內距 = 刻意(滑過 / 編輯才顯真實邊界)→ consumer 的容器左右內距要 ≥ --field-bleed(detail panel / card 的 16 > 13;
-  //   閘 scripts/reading-context-invariant.mjs 量框不出容器內緣)。
+  //   閘 scripts/gates/browser/reading-context-invariant.mjs 量框不出容器內緣)。
   const alignBleed =
     orientation === 'vertical'
       ? '-mx-[var(--field-bleed)] w-[calc(100%_+_2_*_var(--field-bleed))]'
@@ -478,7 +478,7 @@ function InlineEditImpl<T = string>(
           data-field-reading=""
           className={cn(
             // hover 底色瞬間切換,不做過渡(user 2026-09-10 拍板「第三題改成全部瞬間」;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」)
-            // 框寬讀 --field-border-width(與編輯中的輸入框同一顆;欄位家族不寫裸 `border`,閘 scripts/reading-context-invariant.mjs 靜態段)
+            // 框寬讀 --field-border-width(與編輯中的輸入框同一顆;欄位家族不寫裸 `border`,閘 scripts/gates/browser/reading-context-invariant.mjs 靜態段)
             'relative flex min-w-0 rounded-md border-[length:var(--field-border-width)] border-transparent',
             alignBleed,
             // editable 才有 hover 底色 + 鍵盤 focus 藍框(Field focus 語言,非 Button ring);

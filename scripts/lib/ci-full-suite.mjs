@@ -3,7 +3,7 @@
  * 合併前 exact head 一定要有一次「全套」CI 綠(BL-340,2026-12-09)—— release:auto 的 pr-checks 完成條件 exact-head-full-ci-green
  *(infra/governance/release-workflow.json)。
  *
- * 為什麼要這一條:PR CI 依改動選 job 之後(scripts/ci-steps-for-changes.mjs --scope;草稿 PR 才選、正式 PR 一律全套),
+ * 為什麼要這一條:PR CI 依改動選 job 之後(scripts/gates/static/ci-steps-for-changes.mjs --scope;草稿 PR 才選、正式 PR 一律全套),
  * 必過的 Verify 在「依改動略過」時也是綠的 —— 「Verify 綠」不再等於「全套綠」。合併前那一個 commit 跑全套,
  * 必須是機器擋的,不是約定。
  *

@@ -1815,7 +1815,7 @@ const assertMonotonicNonProviderAuthority = (previousCorpus, currentCorpus, { ex
 // 跳版(BL-209,2026-12-02 workspace 157 → 159):目標版綁的前一版(immutableHead.releaseVersion)不是現在裝的那一版 →
 // 回一個說人話、指名下一步的錯誤(sync-all 失敗路徑再補上確切的下一版號);前一版相同卻對不上 = 快照被改過,回 null 讓呼叫端照舊擋。
 // 跳版會撞到的四個擋下點(前一版 provider 視圖 / 快照本體 / 前一版雜湊 / immutableHead 三欄)都先問它。
-// 判定看「目標綁的前一版」這個性質本身,不是看兩個快照的雜湊不同(雜湊不同還可能是竄改)。純函式,判定表在 scripts/test-skipped-release-upgrade.mjs。
+// 判定看「目標綁的前一版」這個性質本身,不是看兩個快照的雜湊不同(雜湊不同還可能是竄改)。純函式,判定表在 scripts/tests/test-skipped-release-upgrade.mjs。
 export function skippedReleaseError(previousLifecycle, currentLifecycle) {
   const boundPrevious = currentLifecycle?.immutableHead?.releaseVersion
   const installed = previousLifecycle?.releaseVersion

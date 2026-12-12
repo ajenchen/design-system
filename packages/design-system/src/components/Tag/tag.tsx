@@ -29,8 +29,8 @@ function getMeasureCtx() {
 }
 
 /**
- * Tag 盒高(px)。CSS 側住所是 `--tag-height-*`(本資料夾 tag.css),兩者必須相等 —— 靜態鎖 `scripts/token-twin-invariant.mjs`,
- * 閘 `scripts/tag-field-vertical-inset.mjs` I7 量實際 rect 高度對齊這裡。消費者:tagMeta.sizes、Combobox(chevron 鎖第一行的高度)。
+ * Tag 盒高(px)。CSS 側住所是 `--tag-height-*`(本資料夾 tag.css),兩者必須相等 —— 靜態鎖 `scripts/tools/token-twin-invariant.mjs`,
+ * 閘 `scripts/gates/browser/tag-field-vertical-inset.mjs` I7 量實際 rect 高度對齊這裡。消費者:tagMeta.sizes、Combobox(chevron 鎖第一行的高度)。
  */
 export const TAG_HEIGHT_PX = { sm: 20, md: 24, lg: 24 } as const
 

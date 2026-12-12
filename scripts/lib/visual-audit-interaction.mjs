@@ -1,5 +1,5 @@
 const INTERACTION_KEYS = new Set(['action', 'selector'])
-// 場景清單(scripts/visual-assertions.json 的 interaction)只收 hover;執行端另收 click / focus,給檢視頁同機量測的狀態圖用
+// 場景清單(scripts/data/visual-assertions.json 的 interaction)只收 hover;執行端另收 click / focus,給檢視頁同機量測的狀態圖用
 //(visual-audit.mjs --review-states,BL-329:點了 / 用鍵盤 Tab 進範例才出現的改動,靜態圖與滑過都拍不到)
 const MANIFEST_ACTIONS = new Set(['hover'])
 const EXECUTABLE_ACTIONS = new Set(['hover', 'click', 'focus'])

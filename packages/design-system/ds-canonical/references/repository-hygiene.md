@@ -41,7 +41,7 @@ renewed with evidence, activated, or removed.
 ## Mechanical core
 
 `packages/design-system/ds-canonical/references/repository-hygiene-policy.json` is the topology
-and exception SSOT. `node scripts/repository-hygiene-invariant.mjs --profile=authority --check`
+and exception SSOT. `node scripts/gates/static/repository-hygiene-invariant.mjs --profile=authority --check`
 enforces (rule ids as reported by the script):
 
 - R2: every top-level home has a declared purpose(authority profile 的頂層用途只住

@@ -8,11 +8,11 @@
  *   5. 觸發欄位上的三條按鍵規則(2026-10-07,待辦總帳 K1–K3):`moveHighlightToFirst`(一鍵清空後反白回第一列)、
  *      `isRemoveLastValueKey`(關鍵字空白的 Backspace = 按最後一個值的 ×)、`routeTypingToSearch`(焦點在欄位本身時打字 → 打開清單、字進搜尋框);
  *      移除時的讀屏播報區住 `select-menu-removal-status.tsx`
- * 2026-09-25 搬家理由(AI 推導):select-menu.tsx 已 799 行,加 3 會超過 `scripts/code-quality-audit.mjs` 的 800 行上限;
+ * 2026-09-25 搬家理由(AI 推導):select-menu.tsx 已 799 行,加 3 會超過 `scripts/gates/static/code-quality-audit.mjs` 的 800 行上限;
  * 三者同一件事(跨子樹的鍵盤 / 焦點接線),與清單渲染無關。
  * 2026-09-26:「從觸發欄位算下一站」與 DropdownMenu 合成一份 `lib/focus-after-trigger.ts`(待辦總帳〇節「按鍵規則合併」)。
  * 2026-12-03(BL-213):SelectMenu 公開後,本檔仍是 DS 內部接線 —— 檔頭與第一行 import 之間空一行 = 模組層 @internal
- * (scripts/gen-design-system-barrel.mjs),select-menu.tsx 轉出的五個名字不進 root front-door。
+ * (scripts/gates/static/gen-design-system-barrel.mjs),select-menu.tsx 轉出的五個名字不進 root front-door。
  */
 
 import * as React from 'react'

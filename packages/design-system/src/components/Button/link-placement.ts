@@ -13,7 +13,7 @@
  *     = 它自己的留白(盒邊到字邊),容差 1px;靠終點擺的量右緣;置中或整寬的不報(字沒有要對齊的那條邊)。
  * 量不到(沒有上一個區塊)= 沒有可比的那條邊,不報 —— 用錯的定義本身就是「跟上一個區塊比」。
  *
- * 判定表與兩面對照組(弄壞會紅、正確不紅):scripts/button-variant-invariant.mjs R6。
+ * 判定表與兩面對照組(弄壞會紅、正確不紅):scripts/gates/browser/button-variant-invariant.mjs R6。
  */
 
 import type { DsDevWarningCode } from '@/design-system/lib/dev-warnings'

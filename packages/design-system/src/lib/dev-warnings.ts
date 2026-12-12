@@ -12,7 +12,7 @@
  * 消費端要收提醒就另建一份開發模式建置(`NODE_ENV=development vite build`,範本 `npm run audit:a11y` 這樣做)。
  *
  * 兩支:
- *   - `dsDevWarn(code, message, { subject, detail })`:印一則提醒。代號必須登記在 `DS_DEV_WARNINGS`(型別擋 + `scripts/ds-dev-warning-invariant.mjs`
+ *   - `dsDevWarn(code, message, { subject, detail })`:印一則提醒。代號必須登記在 `DS_DEV_WARNINGS`(型別擋 + `scripts/gates/static/ds-dev-warning-invariant.mjs`
  *     擋:src 裡 console.warn / console.error 不經這裡 = 紅、呼叫不在 NODE_ENV 判斷底下 = 紅、代號沒登記 = 紅)。字句原樣印、句尾加代號與類別;
  *     頁面放了收集器(`globalThis.__QIJENCHEN_DS_DEV_WARNINGS__ = []`)就同時記一筆 `{ code, kind, subject, message }`。
  *     `subject` = 哪一個(例:哪張表),消費端認領檔的「哪張表」比對的就是它。

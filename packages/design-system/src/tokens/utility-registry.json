@@ -252,7 +252,7 @@
       "rounded-full",
       "rounded-[inherit]"
     ],
-    "allow_note": "allow 必須逐字等於 radius.spec.md「四檔」表的 class 欄 + 「唯一的 bracket 寫法」(閘 scripts/token-allowlist-invariant.mjs);rounded-[inherit] 是 passthrough 非 radius 值(clip 到父容器圓角,token utility 無法表達;anchor scroll-area.tsx Viewport)— 唯一合法 arbitrary bracket。block.out_of_range = Tailwind 4.2.2 預設刻度(xs / sm / md / lg / xl / 2xl / 3xl / 4xl)裡不在 allow 的名字(同一支閘拿 node_modules/tailwindcss/theme.css 逐名比對);rounded-xs:2026-11-15 2px 這一檔改名 sm 之後,xs 回到 Tailwind 預設、不歸設計系統管",
+    "allow_note": "allow 必須逐字等於 radius.spec.md「四檔」表的 class 欄 + 「唯一的 bracket 寫法」(閘 scripts/gates/static/token-allowlist-invariant.mjs);rounded-[inherit] 是 passthrough 非 radius 值(clip 到父容器圓角,token utility 無法表達;anchor scroll-area.tsx Viewport)— 唯一合法 arbitrary bracket。block.out_of_range = Tailwind 4.2.2 預設刻度(xs / sm / md / lg / xl / 2xl / 3xl / 4xl)裡不在 allow 的名字(同一支閘拿 node_modules/tailwindcss/theme.css 逐名比對);rounded-xs:2026-11-15 2px 這一檔改名 sm 之後,xs 回到 Tailwind 預設、不歸設計系統管",
     "block": {
       "out_of_range": [
         "rounded-xs",
@@ -542,7 +542,7 @@
         "text-red-7",
         "border-blue-3"
       ],
-      "rationale": "primitive 色名作 utility = 越過 semantic 層。依用途選語意色(color.spec.md「Surface 分層」「文字層級」「muted / secondary」等用途表),不要換成 var() bracket 讀原料(bg-[var(--color-blue-6)] 同樣是越過語意層,color.spec.md「禁止事項」;只有 Tag / Avatar / Calendar 的類別色例外,token-registry.json --color- 那一列)。enforcement primitive-color-family 的色相 ⊇ primitives.css 的色相 ∪ Tailwind 預設色相(閘 scripts/token-allowlist-invariant.mjs)"
+      "rationale": "primitive 色名作 utility = 越過 semantic 層。依用途選語意色(color.spec.md「Surface 分層」「文字層級」「muted / secondary」等用途表),不要換成 var() bracket 讀原料(bg-[var(--color-blue-6)] 同樣是越過語意層,color.spec.md「禁止事項」;只有 Tag / Avatar / Calendar 的類別色例外,token-registry.json --color- 那一列)。enforcement primitive-color-family 的色相 ⊇ primitives.css 的色相 ∪ Tailwind 預設色相(閘 scripts/gates/static/token-allowlist-invariant.mjs)"
     }
   }
 }

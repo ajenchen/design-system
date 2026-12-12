@@ -23,7 +23,7 @@
 //     (例:別家的 `size` 預設 `middle`)→ 不判。同資料夾多個元件同名 prop 預設不同時,spec 的值等於其中任一個就算一致。
 // 不判(收窄後會放行的真違規;commit 與 check_canonical_propagation.sh E.3 段照實寫):
 //   不是以 prop 字面量表達的預設 —— 例 2026-05-04 SelectMenu「width 預設跟 trigger 同寬」被 PopoverContent `w-72` 蓋掉
-//   (那一類由各元件的瀏覽器閘量,SelectMenu 寬度 = scripts/overlay-height-cap-invariant.mjs W 列);
+//   (那一類由各元件的瀏覽器閘量,SelectMenu 寬度 = scripts/gates/browser/overlay-height-cap-invariant.mjs W 列);
 //   預設寫在表格欄位(| prop | 型別 | 預設 |)或沒有反引號的散文;預設由具名常數 / 運算式決定;tsx 不在同一個資料夾。
 
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs'

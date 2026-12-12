@@ -58,7 +58,7 @@ function SpaceRow({ utility, mdValue, lgValue, usage }: {
 
 
 // ── 標題塊量測(test-only)────────────────────────────────────────────────
-// layoutSpace.spec.md 規則 3「標題塊」的量測對象:`scripts/section-gap-invariant.mjs` 的 title-block 列。
+// layoutSpace.spec.md 規則 3「標題塊」的量測對象:`scripts/gates/browser/section-gap-invariant.mjs` 的 title-block 列。
 // DS 文件頁先不改(user 2026-11-27 選「先不改」)→ 不做讀者範例,只給量測(story-rules.md「Technical probe visibility」)。
 // 情境:任務類型設定頁的三塊。data-tb-gap = 上面那一列(text = 字列、control = 有框控件列),data-tb-gap-to = 它下面那一列;
 // data-tb-block = 一整塊(塊與塊之間 loose)。標題字級用內文 14 / 21 + font-medium【AI 推導 2026-11-27:規格算法「14px 字、行高 21」】。
@@ -177,7 +177,7 @@ export const TitleBlockProbe: Story = {
 }
 
 // ── 容器自判穿層量測(test-only)──────────────────────────────────────────
-// layoutSpace.spec.md 規則 4「容器自己判」的量測對象:`scripts/layout-body-edges-invariant.mjs`(全 story 掃描 + --selftest υ)。
+// layoutSpace.spec.md 規則 4「容器自己判」的量測對象:`scripts/gates/browser/layout-body-edges-invariant.mjs`(全 story 掃描 + --selftest υ)。
 // 情境(workspace 0.1.0-beta.154 回報 C4a 的結構):任務類型設定對話框,標頭內含分頁(dialog.stories「標頭內含分頁」同一個寫法),
 // 「狀態」分頁 = TabsContent → 分頁元件根 → section(標題塊:標題 → 表)→ DataTable —— 有框的表格在第三層包層裡、是主體最後一塊
 // → 主體底 = loose(BL-037 修前 css 只穿兩層,這裡底 48)。只給量測(story-rules.md「Technical probe visibility」)。
@@ -245,7 +245,7 @@ export const ContainerEdgeThroughTabsProbe: Story = {
 // ── 容器自判:帶分頁列的表格 + footer(test-only)────────────────────────────
 // layoutSpace.spec.md 規則 4 表「有框區塊自己的控件列」那一格(BL-081,user 2026-11-29 定甲):DataTable 帶分頁列、是主體最後一塊、
 // 容器後面接 footer → 分頁列下方 = tight(與上方工具列對稱;分頁列標 data-layout-region="control-row")。
-// 擋住頁面的對話框(fill)與貼內容的浮層(hug)各一則;`scripts/layout-body-edges-invariant.mjs` 全 story 掃描量到,--selftest φ 另做對照組。
+// 擋住頁面的對話框(fill)與貼內容的浮層(hug)各一則;`scripts/gates/browser/layout-body-edges-invariant.mjs` 全 story 掃描量到,--selftest φ 另做對照組。
 type ImportRun = { file: string; rows: string; status: string }
 const importCol = createColumnHelper<ImportRun>()
 const importColumns = [

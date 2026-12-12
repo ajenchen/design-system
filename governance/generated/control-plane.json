@@ -22,7 +22,7 @@
       "id": "audit-coverage-matrix-source",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/audit-coverage-matrix.mjs",
+      "path": "scripts/tools/audit-coverage-matrix.mjs",
       "size": 40273,
       "type": "file"
     },
@@ -49,7 +49,7 @@
       "id": "bundle-size-gate",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/check-bundle-size.mjs",
+      "path": "scripts/gates/static/check-bundle-size.mjs",
       "size": 19732,
       "type": "file"
     },
@@ -58,7 +58,7 @@
       "id": "bundle-size-gate-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/test-check-bundle-size.mjs",
+      "path": "scripts/tests/gates/static/test-check-bundle-size.mjs",
       "size": 12994,
       "type": "file"
     },
@@ -486,7 +486,7 @@
       "id": "deep-audit-coverage-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/test-verify-deep-audit-coverage.mjs",
+      "path": "scripts/tests/tools/test-verify-deep-audit-coverage.mjs",
       "size": 50972,
       "type": "file"
     },
@@ -495,7 +495,7 @@
       "id": "deep-audit-coverage-verifier",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/verify-deep-audit-coverage.mjs",
+      "path": "scripts/tools/verify-deep-audit-coverage.mjs",
       "size": 30806,
       "type": "file"
     },
@@ -504,7 +504,7 @@
       "id": "deep-audit-deterministic-plan",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/deep-audit-deterministic-plan.json",
+      "path": "scripts/data/deep-audit-deterministic-plan.json",
       "size": 22798,
       "type": "file"
     },
@@ -531,7 +531,7 @@
       "id": "deep-audit-deterministic-runner",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/run-deterministic-deep-audit.mjs",
+      "path": "scripts/tools/run-deterministic-deep-audit.mjs",
       "size": 41977,
       "type": "file"
     },
@@ -540,7 +540,7 @@
       "id": "deep-audit-deterministic-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/test-run-deterministic-deep-audit.mjs",
+      "path": "scripts/tests/tools/test-run-deterministic-deep-audit.mjs",
       "size": 33653,
       "type": "file"
     },
@@ -567,7 +567,7 @@
       "id": "deep-audit-evidence-schema-parity-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/test-deep-audit-evidence-schema-parity.mjs",
+      "path": "scripts/tests/test-deep-audit-evidence-schema-parity.mjs",
       "size": 15245,
       "type": "file"
     },
@@ -603,7 +603,7 @@
       "id": "deep-audit-hook-evidence-plan-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/test-hook-evidence-plan.mjs",
+      "path": "scripts/tests/lib/test-hook-evidence-plan.mjs",
       "size": 3453,
       "type": "file"
     },
@@ -612,7 +612,7 @@
       "id": "deep-audit-hook-evidence-producer",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/produce-hook-enforced-evidence.mjs",
+      "path": "scripts/tools/produce-hook-enforced-evidence.mjs",
       "size": 30738,
       "type": "file"
     },
@@ -621,7 +621,7 @@
       "id": "deep-audit-hook-evidence-producer-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/test-produce-hook-enforced-evidence.mjs",
+      "path": "scripts/tests/tools/test-produce-hook-enforced-evidence.mjs",
       "size": 17328,
       "type": "file"
     },
@@ -675,7 +675,7 @@
       "id": "deep-audit-run-preparer",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/prepare-deep-audit-run.mjs",
+      "path": "scripts/tools/prepare-deep-audit-run.mjs",
       "size": 5075,
       "type": "file"
     },
@@ -684,7 +684,7 @@
       "id": "deep-audit-waived-self-review-importer",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/import-waived-self-review.mjs",
+      "path": "scripts/tools/import-waived-self-review.mjs",
       "size": 2446,
       "type": "file"
     },
@@ -702,7 +702,7 @@
       "id": "deep-audit-waived-self-review-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/test-import-waived-self-review.mjs",
+      "path": "scripts/tests/tools/test-import-waived-self-review.mjs",
       "size": 9182,
       "type": "file"
     },
@@ -805,7 +805,7 @@
       "id": "exact-baseline-mirror-sync-entrypoint",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/sync-governance-baseline-mirrors.mjs",
+      "path": "scripts/generators/sync-governance-baseline-mirrors.mjs",
       "size": 4965,
       "type": "file"
     },
@@ -814,7 +814,7 @@
       "id": "exact-candidate-dependency-installer",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/install-candidate-dependencies.mjs",
+      "path": "scripts/gates/static/install-candidate-dependencies.mjs",
       "size": 6462,
       "type": "file"
     },
@@ -958,7 +958,7 @@
       "id": "exact-fork-governance-builder",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/build-fork-governance.mjs",
+      "path": "scripts/generators/build-fork-governance.mjs",
       "size": 128860,
       "type": "file"
     },
@@ -967,7 +967,7 @@
       "id": "exact-fork-governance-classification",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/fork-governance-classification.json",
+      "path": "scripts/data/fork-governance-classification.json",
       "size": 6031,
       "type": "file"
     },
@@ -985,7 +985,7 @@
       "id": "exact-gate-meta-test-auditor",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/audit-gate-meta-test-coverage.mjs",
+      "path": "scripts/gates/static/audit-gate-meta-test-coverage.mjs",
       "size": 20827,
       "type": "file"
     },
@@ -994,7 +994,7 @@
       "id": "exact-gate-meta-test-baseline",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/audit-gate-meta-test-coverage.baseline.json",
+      "path": "scripts/data/audit-gate-meta-test-coverage.baseline.json",
       "size": 1726,
       "type": "file"
     },
@@ -1084,7 +1084,7 @@
       "id": "exact-governance-metadata-generator",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/generate-governance-metadata.mjs",
+      "path": "scripts/generators/generate-governance-metadata.mjs",
       "size": 885,
       "type": "file"
     },
@@ -1111,7 +1111,7 @@
       "id": "exact-governance-snapshot-entrypoint",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/governance-snapshot.mjs",
+      "path": "scripts/tools/governance-snapshot.mjs",
       "size": 1380,
       "type": "file"
     },
@@ -1120,7 +1120,7 @@
       "id": "exact-harness-authority-binding-generator",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/sync-harness-authority-bindings.mjs",
+      "path": "scripts/generators/sync-harness-authority-bindings.mjs",
       "size": 6469,
       "type": "file"
     },
@@ -1138,7 +1138,7 @@
       "id": "exact-memory-contract-validator",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/validate-memory-contract.mjs",
+      "path": "scripts/tools/validate-memory-contract.mjs",
       "size": 7272,
       "type": "file"
     },
@@ -1147,7 +1147,7 @@
       "id": "exact-mirror-evidence-verifier",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/verify-mirror-evidence.mjs",
+      "path": "scripts/tools/verify-mirror-evidence.mjs",
       "size": 7226,
       "type": "file"
     },
@@ -1156,7 +1156,7 @@
       "id": "exact-mirror-release-verifier",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/verify-mirror-release.mjs",
+      "path": "scripts/tools/verify-mirror-release.mjs",
       "size": 6007,
       "type": "file"
     },
@@ -1165,7 +1165,7 @@
       "id": "exact-mirror-run-artifact-identity",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/mirror-run-artifact-identity.mjs",
+      "path": "scripts/tools/mirror-run-artifact-identity.mjs",
       "size": 9407,
       "type": "file"
     },
@@ -1201,7 +1201,7 @@
       "id": "exact-planning-registry-validator",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/validate-planning-registry.mjs",
+      "path": "scripts/tools/validate-planning-registry.mjs",
       "size": 9660,
       "type": "file"
     },
@@ -1219,7 +1219,7 @@
       "id": "exact-provider-adapter-sync-entrypoint",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/sync-ds-canonical.mjs",
+      "path": "scripts/generators/sync-ds-canonical.mjs",
       "size": 2804,
       "type": "file"
     },
@@ -1237,7 +1237,7 @@
       "id": "exact-provider-cli-package-content-proposer",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/propose-provider-cli-package-content.mjs",
+      "path": "scripts/tools/propose-provider-cli-package-content.mjs",
       "size": 22217,
       "type": "file"
     },
@@ -1336,7 +1336,7 @@
       "id": "exact-published-template-mirror-builder",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/build-published-template-mirror.mjs",
+      "path": "scripts/tools/build-published-template-mirror.mjs",
       "size": 26602,
       "type": "file"
     },
@@ -1345,7 +1345,7 @@
       "id": "exact-published-template-mirror-policy",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/published-template-mirror-policy.json",
+      "path": "scripts/data/published-template-mirror-policy.json",
       "size": 2683,
       "type": "file"
     },
@@ -1354,7 +1354,7 @@
       "id": "exact-release-finalizer-mirror-handoff",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/release-finalizer-mirror-handoff.mjs",
+      "path": "scripts/tools/release-finalizer-mirror-handoff.mjs",
       "size": 15903,
       "type": "file"
     },
@@ -1363,7 +1363,7 @@
       "id": "exact-release-version-sync-entrypoint",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/sync-version-to-all-manifests.mjs",
+      "path": "scripts/generators/sync-version-to-all-manifests.mjs",
       "size": 19811,
       "type": "file"
     },
@@ -1462,7 +1462,7 @@
       "id": "exact-template-package-lock-generator",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/generate-product-template-package-lock.mjs",
+      "path": "scripts/tools/generate-product-template-package-lock.mjs",
       "size": 3874,
       "type": "file"
     },
@@ -1561,7 +1561,7 @@
       "id": "gate-meta-test-exclusions",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/gate-meta-test-exclusions.json",
+      "path": "scripts/data/gate-meta-test-exclusions.json",
       "size": 1369,
       "type": "file"
     },
@@ -1579,7 +1579,7 @@
       "id": "gate-meta-test-inventory-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/test-gate-meta-test-exclusion-inventory.mjs",
+      "path": "scripts/tests/test-gate-meta-test-exclusion-inventory.mjs",
       "size": 14035,
       "type": "file"
     },
@@ -1588,7 +1588,7 @@
       "id": "gate-meta-test-isolation-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/test-run-gate-meta-tests-isolation.mjs",
+      "path": "scripts/tests/test-run-gate-meta-tests-isolation.mjs",
       "size": 26985,
       "type": "file"
     },
@@ -1597,7 +1597,7 @@
       "id": "gate-meta-test-runner",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/run-gate-meta-tests.mjs",
+      "path": "scripts/tools/run-gate-meta-tests.mjs",
       "size": 25172,
       "type": "file"
     },
@@ -1653,7 +1653,7 @@
       "id": "governance-authority-setup-cli",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/setup-authority-governance.mjs",
+      "path": "scripts/gates/static/setup-authority-governance.mjs",
       "size": 14508,
       "type": "file"
     },
@@ -1682,7 +1682,7 @@
       "id": "governance-build-graph-definition",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/governance-build-graph.json",
+      "path": "scripts/data/governance-build-graph.json",
       "size": 29445,
       "type": "file"
     },
@@ -1691,7 +1691,7 @@
       "id": "governance-build-graph-runner",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/governance-build-graph.mjs",
+      "path": "scripts/gates/static/governance-build-graph.mjs",
       "size": 57401,
       "type": "file"
     },
@@ -1709,7 +1709,7 @@
       "id": "governance-build-graph-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/test-governance-build-graph.mjs",
+      "path": "scripts/tests/gates/static/test-governance-build-graph.mjs",
       "size": 76002,
       "type": "file"
     },
@@ -1937,7 +1937,7 @@
       "id": "governance-hook-setup-cli",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/setup-governance-hooks.mjs",
+      "path": "scripts/tools/setup-governance-hooks.mjs",
       "size": 3007,
       "type": "file"
     },
@@ -1946,7 +1946,7 @@
       "id": "governance-hook-setup-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/test-setup-governance-hooks.mjs",
+      "path": "scripts/tests/tools/test-setup-governance-hooks.mjs",
       "size": 3710,
       "type": "file"
     },
@@ -2033,7 +2033,7 @@
       "id": "governance-playwright-setup-cli",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/ensure-playwright-browsers.mjs",
+      "path": "scripts/gates/static/ensure-playwright-browsers.mjs",
       "size": 6859,
       "type": "file"
     },
@@ -2318,7 +2318,7 @@
       "id": "plugin-alias-contract-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/test-plugin-alias-contract.mjs",
+      "path": "scripts/tests/lib/test-plugin-alias-contract.mjs",
       "size": 7704,
       "type": "file"
     },
@@ -2327,7 +2327,7 @@
       "id": "plugin-alias-generator",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/sync-plugin-aliases.mjs",
+      "path": "scripts/generators/sync-plugin-aliases.mjs",
       "size": 11634,
       "type": "file"
     },
@@ -2336,7 +2336,7 @@
       "id": "plugin-alias-generator-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/test-sync-plugin-aliases.mjs",
+      "path": "scripts/tests/generators/test-sync-plugin-aliases.mjs",
       "size": 5684,
       "type": "file"
     },
@@ -2363,7 +2363,7 @@
       "id": "privileged-change-adversarial-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/test-privileged-change-authorization.mjs",
+      "path": "scripts/tests/test-privileged-change-authorization.mjs",
       "size": 33428,
       "type": "file"
     },
@@ -2381,7 +2381,7 @@
       "id": "privileged-change-verifier",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/verify-privileged-change.mjs",
+      "path": "scripts/gates/static/verify-privileged-change.mjs",
       "size": 22137,
       "type": "file"
     },
@@ -2518,7 +2518,7 @@
       "id": "protected-root-classification-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/test-governance-protected-roots.mjs",
+      "path": "scripts/tests/lib/test-governance-protected-roots.mjs",
       "size": 30031,
       "type": "file"
     },
@@ -2536,7 +2536,7 @@
       "id": "provider-adapter-generator",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/gen-codex-adapter.mjs",
+      "path": "scripts/tools/gen-codex-adapter.mjs",
       "size": 90208,
       "type": "file"
     },
@@ -2626,7 +2626,7 @@
       "id": "provider-hook-output-transport-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
-      "path": "scripts/test-provider-hook-output-transport.mjs",
+      "path": "scripts/tests/lib/test-provider-hook-output-transport.mjs",
       "size": 36964,
       "type": "file"
     },
@@ -2733,7 +2733,7 @@
       "id": "provider-neutral-residue-guard",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/check-provider-neutral-ssot-residue.mjs",
+      "path": "scripts/gates/static/check-provider-neutral-ssot-residue.mjs",
       "size": 25102,
       "type": "file"
     },
@@ -2742,7 +2742,7 @@
       "id": "provider-neutral-residue-guard-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/test-check-provider-neutral-ssot-residue.mjs",
+      "path": "scripts/tests/gates/static/test-check-provider-neutral-ssot-residue.mjs",
       "size": 18070,
       "type": "file"
     },
@@ -2760,7 +2760,7 @@
       "id": "provider-review-binding-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/test-provider-review-binding.mjs",
+      "path": "scripts/tests/test-provider-review-binding.mjs",
       "size": 31347,
       "type": "file"
     },
@@ -2832,7 +2832,7 @@
       "id": "provider-skill-semantics",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/provider-skill-semantics.json",
+      "path": "scripts/data/provider-skill-semantics.json",
       "size": 18948,
       "type": "file"
     },
@@ -2878,7 +2878,7 @@
       "id": "release-bom-builder",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/build-release-bom.mjs",
+      "path": "scripts/tools/build-release-bom.mjs",
       "size": 21428,
       "type": "file"
     },
@@ -2905,7 +2905,7 @@
       "id": "release-finalization-receipt-writer",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/release-npm-finalization-receipt.mjs",
+      "path": "scripts/tools/release-npm-finalization-receipt.mjs",
       "size": 4240,
       "type": "file"
     },
@@ -2914,7 +2914,7 @@
       "id": "release-finalization-verifier",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/release-npm-finalize-verify.mjs",
+      "path": "scripts/tools/release-npm-finalize-verify.mjs",
       "size": 10141,
       "type": "file"
     },
@@ -2932,7 +2932,7 @@
       "id": "release-github-release-writer",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/release-github-release.mjs",
+      "path": "scripts/tools/release-github-release.mjs",
       "size": 20720,
       "type": "file"
     },
@@ -2941,7 +2941,7 @@
       "id": "release-npm-approver",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/release-npm-approve.mjs",
+      "path": "scripts/tools/release-npm-approve.mjs",
       "size": 5233,
       "type": "file"
     },
@@ -2950,7 +2950,7 @@
       "id": "release-npm-direct-publisher",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/release-npm-publish.mjs",
+      "path": "scripts/tools/release-npm-publish.mjs",
       "size": 7725,
       "type": "file"
     },
@@ -2959,7 +2959,7 @@
       "id": "release-npm-library",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/release-npm-lib.mjs",
+      "path": "scripts/tools/release-npm-lib.mjs",
       "size": 33577,
       "type": "file"
     },
@@ -2968,7 +2968,7 @@
       "id": "release-npm-promoter",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/release-npm-promote.mjs",
+      "path": "scripts/tools/release-npm-promote.mjs",
       "size": 9531,
       "type": "file"
     },
@@ -2977,7 +2977,7 @@
       "id": "release-npm-recovery",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/release-npm-stage-recover.mjs",
+      "path": "scripts/tools/release-npm-stage-recover.mjs",
       "size": 3986,
       "type": "file"
     },
@@ -2986,7 +2986,7 @@
       "id": "release-npm-registry-readback",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/release-npm-readback.mjs",
+      "path": "scripts/tools/release-npm-readback.mjs",
       "size": 2269,
       "type": "file"
     },
@@ -2995,7 +2995,7 @@
       "id": "release-npm-rejector",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/release-npm-reject.mjs",
+      "path": "scripts/tools/release-npm-reject.mjs",
       "size": 4751,
       "type": "file"
     },
@@ -3004,7 +3004,7 @@
       "id": "release-remote-tag-guard",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/release-remote-tag.mjs",
+      "path": "scripts/tools/release-remote-tag.mjs",
       "size": 4159,
       "type": "file"
     },
@@ -3022,7 +3022,7 @@
       "id": "release-sbom-normalizer",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/release-sbom.mjs",
+      "path": "scripts/tools/release-sbom.mjs",
       "size": 6213,
       "type": "file"
     },
@@ -3031,7 +3031,7 @@
       "id": "release-set-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/release-set.mjs",
+      "path": "scripts/tools/release-set.mjs",
       "size": 4789,
       "type": "file"
     },
@@ -3049,7 +3049,7 @@
       "id": "release-stage-run-identity",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/release-stage-run-identity.mjs",
+      "path": "scripts/tools/release-stage-run-identity.mjs",
       "size": 9012,
       "type": "file"
     },
@@ -3058,7 +3058,7 @@
       "id": "release-supply-chain-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/test-release-bom.mjs",
+      "path": "scripts/tests/test-release-bom.mjs",
       "size": 6858,
       "type": "file"
     },
@@ -3076,7 +3076,7 @@
       "id": "release-workflow-security-auditor",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/audit-workflow-security.mjs",
+      "path": "scripts/gates/static/audit-workflow-security.mjs",
       "size": 35343,
       "type": "file"
     },
@@ -3085,7 +3085,7 @@
       "id": "release-workflow-security-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/test-workflow-security.mjs",
+      "path": "scripts/tests/test-workflow-security.mjs",
       "size": 41728,
       "type": "file"
     },
@@ -3154,7 +3154,7 @@
       "id": "review-capability-selection-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/test-review-capability-selection.mjs",
+      "path": "scripts/tests/test-review-capability-selection.mjs",
       "size": 53543,
       "type": "file"
     },
@@ -3181,7 +3181,7 @@
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
-      "path": "scripts/release-orchestrator.mjs",
+      "path": "scripts/tools/release-orchestrator.mjs",
       "size": 277452,
       "type": "file"
     },
@@ -3417,7 +3417,7 @@
         "files": [
           "SKILL.md"
         ],
-        "module": "scripts/gen-codex-adapter.mjs"
+        "module": "scripts/tools/gen-codex-adapter.mjs"
       },
       "requiredTargetExtras": [],
       "sharedDigests": [
@@ -3656,7 +3656,7 @@
         "files": [
           "SKILL.md"
         ],
-        "module": "scripts/gen-codex-adapter.mjs"
+        "module": "scripts/tools/gen-codex-adapter.mjs"
       },
       "requiredTargetExtras": [],
       "sharedDigests": [

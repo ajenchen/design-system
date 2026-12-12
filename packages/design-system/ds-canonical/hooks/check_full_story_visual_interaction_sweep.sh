@@ -44,7 +44,7 @@ esac
 
 FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'full-story sweep path extraction failed'
-# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程;
+# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/gates/static/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程;
 # 下一行的範圍包含下面原本的判斷,不改行為)
 # @replay-path-suffixes: .json
 case "$FILE" in *.json) ;; *) exit 0 ;; esac
@@ -109,7 +109,7 @@ if [ "$STORY_COUNT" -lt "$MANIFEST_TOTAL" ]; then
     manifest.totalStories: $MANIFEST_TOTAL
     缺失: $((MANIFEST_TOTAL - STORY_COUNT)) stories
 
-  per ds-story-manifest.json SSOT(scripts/gen-ds-story-manifest.mjs:59)+ user 2026-05-27
+  per ds-story-manifest.json SSOT(scripts/gates/static/gen-ds-story-manifest.mjs:59)+ user 2026-05-27
   「請你不要給我抽樣,因為你一抽樣就是會有東西壞掉,務必要全部檢查」directive.
 
   修法 2 選 1:

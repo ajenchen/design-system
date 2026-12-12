@@ -609,7 +609,7 @@ export function sanitizeHarnessEnvironment(environment = process.env, { isolated
 }
 
 /**
- * 隔離子行程的環境,夜間執行器(executeHarnessCommand)與 PR 上跑夜間測試的 scripts/run-nightly-harness-for-changes.mjs 共用這一份,
+ * 隔離子行程的環境,夜間執行器(executeHarnessCommand)與 PR 上跑夜間測試的 scripts/gates/static/run-nightly-harness-for-changes.mjs 共用這一份,
  * 兩邊不各自組。先在外層環境解析已驗過、lock 對得上的 Playwright 瀏覽器快取(明寫的可疑 PLAYWRIGHT_BROWSERS_PATH 在這裡就同步擋下,
  * 早於建隔離 HOME);childEnvironment(isolatedHome) = sanitizeHarnessEnvironment(拿掉憑證、隔離 HOME / TMP)再以
  * PLAYWRIGHT_BROWSERS_PATH 指向那份快取。只 sanitize 不帶 = 隔離 HOME 後預設快取(~/.cache/ms-playwright)就不見了,

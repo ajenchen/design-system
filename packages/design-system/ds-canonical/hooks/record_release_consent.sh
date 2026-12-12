@@ -48,7 +48,7 @@ PROMPT=$(printf '%s' "$INPUT" | jq -r '.prompt // ""' 2>/dev/null || echo "")
 SELF_DIR=$(cd "$(dirname "$0")" && pwd)
 REPO_ROOT=$(cd "$SELF_DIR/../../../.." && pwd)
 LANG_CLI="$REPO_ROOT/scripts/lib/release-consent-language.mjs"
-ORCH="$REPO_ROOT/scripts/release-orchestrator.mjs"
+ORCH="$REPO_ROOT/scripts/tools/release-orchestrator.mjs"
 [ -f "$LANG_CLI" ] || exit 0
 [ -f "$ORCH" ] || exit 0
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0

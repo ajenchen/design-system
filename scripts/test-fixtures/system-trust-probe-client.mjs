@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-// Test-only HTTPS client for the system trust-store probe in scripts/test-verified-exact-npm-runtime.mjs.
+// Test-only HTTPS client for the system trust-store probe in scripts/tests/lib/test-verified-exact-npm-runtime.mjs.
 // It reproduces the two TLS clients of the locked setup chain against a local server whose certificate is
 // signed by a probe CA: `default` is Node's default trust (the locked npm child; the caller decides whether
 // `--use-system-ca` is on the node argv), `anchors` is the in-process registry download, which passes

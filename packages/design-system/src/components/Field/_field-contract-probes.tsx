@@ -27,10 +27,10 @@ import { SectionTitle } from '@/design-system/stories-helpers/examples/section-h
 // 欄位上用文字畫的值(只選「不限」、PeoplePicker 多人只選 1 位的名字)打開時讓位給欄位內搜尋框;讓位**不改欄寬**——
 // 它原本的寬留在搜尋框那一格,依內容寬(owner = field-controls.spec.md「寬度軸(width: fill / hug)」)的欄位打開前後、
 // 打的字沒超過值之前欄寬都不變;關著時與不可搜尋的「不限」、同寬的單人欄位長得一樣(窄欄位長標籤的截斷點、名字放得下就完整)。
-// 規則住 select-menu-unrestricted.spec.md「欄位顯示」與 people-picker.spec.md §C;閘 `scripts/searchable-field-keys-invariant.mjs` 逐格量。
+// 規則住 select-menu-unrestricted.spec.md「欄位顯示」與 people-picker.spec.md §C;閘 `scripts/gates/browser/searchable-field-keys-invariant.mjs` 逐格量。
 // K7(2026-10-13):單選的 Select / PeoplePicker 依內容寬,打開前後欄寬不變(修前打開時撐成搜尋框的固有寬,151 → 204px)—— 同一支閘量。
 // K6(2026-10-13):依內容寬的多選文字標籤不再縮成只剩「+N」(修前標籤可見數用自己的 hug 寬量,互為因果)——
-// 三顆放得下就三顆都在;容器真的放不下才收進 +N,容器再變寬就放回來。閘 `scripts/tag-overflow-room-invariant.mjs`
+// 三顆放得下就三顆都在;容器真的放不下才收進 +N,容器再變寬就放回來。閘 `scripts/gates/browser/tag-overflow-room-invariant.mjs`
 //(逐格畫面、兩種時序;「窄容器」那一欄另把父層拉成 192 → 400 → 120 → 400px 逐格看)。
 // 放在 Field 而不是 Combobox / PeoplePicker:量的是寬度軸,而且可搜尋選單焦點閘(searchable-menu-focus,掃那幾個元件目錄)
 // 會在這些依內容寬 / 窄欄位上挑選多項。關著的長相與既有範例相同、互動後的欄寬沒有新畫面,所以 test-only(story-rules「Technical probe visibility」)。
@@ -153,8 +153,8 @@ function F3Cells() {
 // 最後三種是當控件的按鈕(2026-11-26 user C9「可見元素的邊界要看起來對齊」;field.spec.md「閱讀情境」的「檢視態的按鈕」):
 // 沒有框的(連結樣 / 文字)看得見的是字與圖示 → 字 / 圖示齊左;有框的看得見的是框 → 框齊左(閘另量沒有框的按鈕左右緣 = 內容、有框的框與內距還在)。
 // 值的第一行中線 = 控件欄頂 + field-height / 2(RadioGroup 修前高 5.5 / lg 7.5px)。規則住 field-controls.spec.md
-// 「軸一 view mode」(user 2026-10-21 C1 甲);`scripts/reading-context-invariant.mjs` G1-V 在 CI 逐格量(`data-view-case` 是它找格子的錨;
-// 2026-11-25 取代不在 CI 的手動探針 probe-inline-edit-align.mjs)。`scripts/field-text-left-edge-invariant.mjs` 另量其中一部分格子的
+// 「軸一 view mode」(user 2026-10-21 C1 甲);`scripts/gates/browser/reading-context-invariant.mjs` G1-V 在 CI 逐格量(`data-view-case` 是它找格子的錨;
+// 2026-11-25 取代不在 CI 的手動探針 probe-inline-edit-align.mjs)。`scripts/gates/browser/field-text-left-edge-invariant.mjs` 另量其中一部分格子的
 // 「值左緣 = 控件左緣」(跳過 Tag、頭像、前面還有東西的字;格數記在 field-text-left-edge-inventory.json)。
 // 長相與既有範例(Field 展示「欄位狀態連動」、各控件「四模式」)相同,沒有新畫面,所以 test-only(story-rules「Technical probe visibility」)。
 const viewPriority = [

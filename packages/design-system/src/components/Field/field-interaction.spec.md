@@ -49,11 +49,11 @@
 - 來源:不能打字進浮層 = user 2026-06-01 #15「拍板 A」(原話只在程式註解 `../SelectMenu/select-menu.tsx` `handleNonSearchableAutoFocus` 上方;規格與治理檔找不到逐字原話);整條收成一處 = user 2026-12-09「接受（建議）」。實作:Popover 預設落點 `../Popover/popover.tsx` `handlePopoverOpenAutoFocus`;能打字的欄位各自擋掉預設(Select / Combobox 欄位內搜尋 `onOpenAutoFocus`;DatePicker 指標打開時日期格不 `autoFocus`、`onOpenAutoFocus` 擋預設)。
 - 不是欄位的浮層(DataTable 欄位顯示 / 篩選 / 排序面板、DropdownMenu / ContextMenu)不在本段,落點另案(待辦總帳)。
 
-閘:`scripts/inner-click-outside-dismiss-invariant.mjs`(點欄位內零件不開不關、Combobox 欄位內搜尋有字點框不關)、`scripts/searchable-field-keys-invariant.mjs`(X 族:× 出現條件、單選清完收起、多選不收;C 族:開著點欄位;I 族:打開時換成搜尋圖示、只聚焦不換;K2 多選清完反白、F1 焦點回欄位照舊)、`scripts/datepicker-typeable-open.mjs`(可打字日期:按下零失焦、開著點不關、點圖示焦點留輸入框、打一半點框不驗證、× 清一半的字並收起、`↓` 進日期格);各有兩面對照組。
+閘:`scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs`(點欄位內零件不開不關、Combobox 欄位內搜尋有字點框不關)、`scripts/gates/browser/searchable-field-keys-invariant.mjs`(X 族:× 出現條件、單選清完收起、多選不收;C 族:開著點欄位;I 族:打開時換成搜尋圖示、只聚焦不換;K2 多選清完反白、F1 焦點回欄位照舊)、`scripts/gates/browser/datepicker-typeable-open.mjs`(可打字日期:按下零失焦、開著點不關、點圖示焦點留輸入框、打一半點框不驗證、× 清一半的字並收起、`↓` 進日期格);各有兩面對照組。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `combobox.spec.md`
 - `date-grid.spec.md`
