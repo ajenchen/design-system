@@ -15437,7 +15437,7 @@
         "block": "sustainable",
         "component": "sus-checks"
       },
-      "title": "檢查的總量比上一個發布點多(防線健康第一次讀數):scripts 下 .mjs 與 ci.yml 頂層 job 都變多,新加的檢查有沒有既有的可併或該退場還沒判",
+      "title": "只剩:可併候選 overlay-placement-ssot-invariant 併入 overlay-height-ssot-invariant(兩支都是純靜態語法樹閘、掃同一份 overlay-geometry.ts 與同一批浮層內容元素,各有一份 POLICY 表;併後 823 行超過 800 行預算,要先抽共用 lib,兩條 @implements 都留)與檢查重疊鍵合併後再判 —— v0.1.0-beta.161 → 162 新增的檢查已逐支判完(40 留、0 退場、0 沒有執行面)",
       "suggestion": "照 knowledge-prune SKILL.md:26 與 D1「檢查版」:列出 v0.1.0-beta.161 之後新增的 .mjs 與 ci.yml job(git diff --name-status v0.1.0-beta.161 HEAD -- scripts .github/workflows/ci.yml),逐支判併入既有的、退場或留著(寫理由);判退場照 rule-placement.md 的退場程序。evidence 的兩個鍵帶讀數,每次讀數變了要換成 release:status 印的新鍵",
       "evidence": [
         "defense-health/check-total/scripts-mjs/866",
@@ -15447,7 +15447,8 @@
         "2026-12-13 0.1.0-beta.162 收尾 release:status(HEAD 260d5fa1d):兩個發現交本項(knowledge-prune D1 檢查版判可併或退場):scripts 下 .mjs 支數讀數 866 → 868;檢查重疊候選「Verify static › Focused governance and release SSOT checks」與「Verify authority candidate › Execute protected-base governance policy」一起紅 a=2 —— 後者在本 PR 因 BL-293 第二種形狀必紅,重疊讀數受它汙染,合併後再判",
         "defense-health/check-total/scripts-mjs/870",
         "defense-health/overlap/Verify static(tsc + tests + build) › Focused governance and release SSOT checks",
-        "2026-12-13 支數 868 → 870:BL-464 新增 scripts/lib/static-route-registry.mjs(本機開不了連接埠時的請求攔截供檔登記處)與它的測試 scripts/tests/lib/test-static-route-registry.mjs(規格核對必修後改名,對齊受測檔) —— 前者是新功能的模組、不是檢查,後者是它的兩面對照,都不是可併的重複檢查"
+        "2026-12-13 支數 868 → 870:BL-464 新增 scripts/lib/static-route-registry.mjs(本機開不了連接埠時的請求攔截供檔登記處)與它的測試 scripts/tests/lib/test-static-route-registry.mjs(規格核對必修後改名,對齊受測檔) —— 前者是新功能的模組、不是檢查,後者是它的兩面對照,都不是可併的重複檢查",
+        "2026-12-13 協調者(knowledge-prune D1 檢查版逐支判,唯讀代理判、協調者讀報告):git diff --name-status -M v0.1.0-beta.161 HEAD -- scripts 的 A 共 59 支 .mjs,其中 18 支是 BL-315(fcb27877d)搬家、相似度低於 50% 被拆成刪 + 增(-M10% 與同檔名舊路徑 scripts/<同檔名> 核對),真新增 41 支、真刪 5 支(consumer-pr-open、consumer-run-approve、enable-agent-push、gen-codex-a1b-brief、release-published-integrity),41 − 5 = 834 → 870。41 支:檢查 10、對照測試 13、功能模組 14、工具 4;判定留 40、可併 1(見標題)、該退場 0、沒有執行面 0(6 支配對測試只在 infra/governance/providers/harness-source-inventory.json 的夜間 lane 執行,ds-dev-warning-invariant 經 test:public-surface、board-scroll-edge-invariant 經 test:board-scroll-edge、static-route-registry 測試經 test:static-route-fallback 間接串接)。看過重疊判留:calendar-detail-viewport-invariant 與 overlay-placement-invariant 的 V/P 同驗 elevation 規格「擺放」第 3 條,前者另有 S / N 與真行事曆實量、是 BL-351 回歸錨,後者另有 F/W/E 多家族;script-placement-invariant 判分類、repository-hygiene-invariant R9 只數量。ci.yml 頂層 job 42 → 45 的三個:ci-scope(選 job,非檢查)、full-suite(只在全套那一輪出現必過名字,併進 verify 會失去分流)、verify-nightly-harness-for-changes(夜間測試依 import 閉包前移到 PR,夜間仍兜底)—— 都留。價值閘:可併候選收益小、風險中,不是 user 看得到的錯 / CI 紅,本版不動"
       ],
       "verifiedAt": "84eb821f7"
     },
