@@ -15723,7 +15723,11 @@
         "2026-12-12 實測(ds162 @d1779efeb,第 3 群 --group-id g9b38d5bf18f70410):publish_version 帶 content 經派工入口 → 真頁與假頁都 exit 2「publish_version 沒有字串 content」;publish_files 指向 scratchpad 的頁 → 真頁與假頁都 exit 0,GOVERNANCE_WARNING「changed path escapes repository root」(放行)",
         "同樣兩份頁直接餵 packages/design-system/ds-canonical/hooks/check_review_page_publish.sh(不經派工入口):真頁 exit 0、假頁 exit 2(兩種工具都是)→ 閘本身判得對,問題只在派工入口",
         "原因行:scripts/run-provider-hook.mjs「const compactToolInput = {}」之後只複製 command / prompt / script / skill / args;origin/main 同一段相同"
-      ]
+      ],
+      "goalLink": {
+        "block": "takeover",
+        "component": "take-page"
+      }
     }
   ]
 }
