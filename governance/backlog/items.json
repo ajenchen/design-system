@@ -15533,7 +15533,7 @@
       "id": "BL-446",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "review-page-generator-cannot-carry-release-sized-change",
       "title": "發版檢視頁產生器在這一版用不了:圖一律內嵌、整頁上限 48 張,量測有疑似不穩的點擊圖,參考圖「看過」用時間判斷",
       "valueGate": "③",
@@ -15545,9 +15545,11 @@
         "0.1.0-beta.162 檢視頁(ds162 49d73422):補帳本後給看 115 項、87 項帶圖、65 張不同的圖超門檻;--page exit 2,放到第 44 個內嵌圖 3,399,988 bytes 就停(BulkActionBar.disabled-reason-rule 第一張前後圖)",
         "BulkActionBar 點擊圖差 92.9%、行事曆混合明細點擊圖差 89.8%,疑似量測不穩,未做同建置兩次對照",
         "16 張 curated 參考圖:user 12/10 19:10 看圖,寫回圖的 commit 19:32,產生器以時間判 seen 必擋",
-        "2026-12-12 user 逐字「有圖給我看就先給我，最後成品頁只放我沒確認過的，都沒有圖要確認就直接發版」:(1) 有前後圖就先以 SendUserFile 給、不等成品頁;(2) 成品頁只放還沒確認的,已確認的條目在 ds-changes reviewPage 寫 skip:asked + 該項待辦編號(既有排除機制,不另造);(3)「直接發版」是條件句,依 AGENTS.md「# Git / release canonical」1.5 不算發版同意(hook 也判條件句未記錄),最後沒有待確認的圖時只傳一行最終預覽網址等 user 說。"
+        "2026-12-12 user 逐字「有圖給我看就先給我，最後成品頁只放我沒確認過的，都沒有圖要確認就直接發版」:(1) 有前後圖就先以 SendUserFile 給、不等成品頁;(2) 成品頁只放還沒確認的,已確認的條目在 ds-changes reviewPage 寫 skip:asked + 該項待辦編號(既有排除機制,不另造);(3)「直接發版」是條件句,依 AGENTS.md「# Git / release canonical」1.5 不算發版同意(hook 也判條件句未記錄),最後沒有待確認的圖時只傳一行最終預覽網址等 user 說。",
+        "0.1.0-beta.162 規格核對複驗(work-process 第 4 點;沒參與實作;2026-12-13;不是 independent review):必修 1 做到 —— 新增 ownsPicture(scripts/tools/user-review-page.mjs:548),歸屬過濾改用它(:1014),selftest(:2742-2748)兩面都測;另以 smF 量測在記憶體重算:16 個參考圖項目都不再寫「只改規格說明」,原本圖不見的 6 項拿回與 b6f2ddb4b 版相同的圖。必修 2 做到 —— exampleSources 註解(:1667-1674)與 cardProblems 註解(:1734-1742)逐句對程式相符。本機:named-constant-drift --selftest 0、named-constant-drift 0、file-size --check-tree 0、code-quality-audit --check 0(P0=0);實作者同批 commit 有紀錄的 selftest 32/32、test:review-page 0、hook 測試 27/27 引用不重跑。無新必修。非必修(價值閘:修,依據 ③ 出成品頁要用):用現行帳本算頁時驗頁紅,原因是帳本 AI 說明裡的字(--item-gap-label-desc-scanning、spec.md、BL-253)出現在出處段以外 —— 出成品頁前由 BL-459 清掉。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-447",
