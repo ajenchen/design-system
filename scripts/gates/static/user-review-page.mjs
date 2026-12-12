@@ -829,8 +829,72 @@ export function rootsTouched(baseBuf, baseRoots, headBuf, headRoots) {
     const n = pixelmatch(ca.data, cb.data, null, w, h, { threshold: PIXELMATCH_THRESHOLD })
     if (n > 0) return { touched: true, detail: `第 ${i + 1} 塊範例框裡 ${n} 個像素不同` }
   }
+  // 每一塊內容都一樣,但有一塊移了位置:往左右移(說明字推不出左右位移),或上下移而框外沒有任何差異(沒有說明字把它推下去)
+  // → 範例本身的位置變了(例:浮層 collisionPadding 12 → 8,名片卡整塊往左 4 像素),算碰到,不當成「只有說明字變」(BL-446 核對第 5 點實例)
+  const moved = baseRoots.map((a, i) => ({ i, dx: headRoots[i].x - a.x, dy: headRoots[i].y - a.y })).filter((m) => m.dx || m.dy)
+  if (moved.length) {
+    const sideways = moved.find((m) => m.dx)
+    const outside = sideways ? null : diffOutsideBoxes(A, B, [...baseRoots, ...headRoots])
+    const m = sideways ?? (outside === 0 ? moved[0] : null)
+    if (m) return { touched: true, detail: `第 ${m.i + 1} 塊範例整塊${moveWords(m.dx, m.dy)}、內容不變` }
+  }
   return { touched: false, detail: `${baseRoots.length} 塊範例框前後都一樣` }
 }
+/** 兩張同尺寸圖在所有框以外的差異像素數(pixelmatch 判成差異色的);尺寸不同 → null。 */
+function diffOutsideBoxes(A, B, boxes) {
+  if (A.width !== B.width || A.height !== B.height) return null
+  const out = new PngImage({ width: A.width, height: A.height })
+  pixelmatch(A.data, B.data, out.data, A.width, A.height, { threshold: PIXELMATCH_THRESHOLD })
+  let n = 0
+  for (let y = 0; y < A.height; y++) for (let x = 0; x < A.width; x++) {
+    const i = (y * A.width + x) * 4
+    if (out.data[i] !== 255 || out.data[i + 1] !== 0 || out.data[i + 2] !== 0) continue
+    if (!boxes.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h)) n++
+  }
+  return n
+}
+/** 位移的白話:dx < 0 往左、> 0 往右;dy < 0 往上、> 0 往下(像素)。 */
+export const moveWords = (dx, dy) => [dx < 0 ? `往左 ${-dx} 像素` : dx > 0 ? `往右 ${dx} 像素` : '', dy < 0 ? `往上 ${-dy} 像素` : dy > 0 ? `往下 ${dy} 像素` : ''].filter(Boolean).join('、')
+const PLACE = [['左上角', '上方中間', '右上角'], ['左側中間', '正中間', '右側中間'], ['左下角', '下方中間', '右下角']]
+/**
+ * 差異在畫面哪裡、是什麼形狀(BL-446 核對第 5 點:圖說只寫百分比看不出變在哪):先拿差異框,再試 ±maxShift 像素內的整塊位移,
+ * 框裡每個像素都等於改前圖位移後的同一點(殘差 0)→ { kind: 'move', dx, dy };否則 { kind: 'region' }。where = 框中心在整張圖九宮格的哪一格。
+ */
+export function diffShape(baseBuf, headBuf, box, maxShift = 4) {
+  if (!baseBuf || !headBuf || !box) return null
+  const A = PngImage.sync.read(baseBuf)
+  const B = PngImage.sync.read(headBuf)
+  if (A.width !== B.width || A.height !== B.height) return null
+  const cx = box.x + box.w / 2
+  const cy = box.y + box.h / 2
+  const third = (v, n) => (v < n / 3 ? 0 : v < (2 * n) / 3 ? 1 : 2)
+  const where = box.w >= (A.width * 2) / 3 && box.h >= (A.height * 2) / 3 ? '大半個畫面' : `畫面${PLACE[third(cy, A.height)][third(cx, A.width)]}`
+  const shifts = []
+  for (let dy = -maxShift; dy <= maxShift; dy++) for (let dx = -maxShift; dx <= maxShift; dx++) if (dx || dy) shifts.push([dx, dy])
+  shifts.sort((a, b) => Math.abs(a[0]) + Math.abs(a[1]) - Math.abs(b[0]) - Math.abs(b[1]))
+  const same = (dx, dy) => {
+    for (let y = box.y; y < box.y + box.h; y++) {
+      const sy = y - dy
+      if (sy < 0 || sy >= A.height) return false
+      for (let x = box.x; x < box.x + box.w; x++) {
+        const sx = x - dx
+        if (sx < 0 || sx >= A.width) return false
+        const i = (y * B.width + x) * 4
+        const j = (sy * A.width + sx) * 4
+        if (B.data[i] !== A.data[j] || B.data[i + 1] !== A.data[j + 1] || B.data[i + 2] !== A.data[j + 2] || B.data[i + 3] !== A.data[j + 3]) return false
+      }
+    }
+    return true
+  }
+  // 「一整塊」要沿位移方向比位移長得多(> 2×位移 + 2):只有一條邊移了(元件長高 4 像素、底邊往下 4 像素)差異框只有薄薄一條,不說成整塊移
+  const whole = (dx, dy) => (!dx || box.w > 2 * Math.abs(dx) + 2) && (!dy || box.h > 2 * Math.abs(dy) + 2)
+  for (const [dx, dy] of shifts) if (whole(dx, dy) && same(dx, dy)) return { kind: 'move', dx, dy, where, w: box.w - Math.abs(dx), h: box.h - Math.abs(dy) }
+  return { kind: 'region', where, w: box.w, h: box.h }
+}
+/** 圖說的形狀句。 */
+export const shapeWords = (shape) => !shape ? ''
+  : shape.kind === 'move' ? `變的是${shape.where}約 ${shape.w}×${shape.h} 像素的一整塊:整塊${moveWords(shape.dx, shape.dy)}、內容不變`
+    : `變的地方在${shape.where}(約 ${shape.w}×${shape.h} 像素的一塊)`
 /** 同一對量測、同一張圖的範例框比對只算一次。 */
 export function makeTouchDiffer() {
   const cache = new Map()
@@ -922,19 +986,23 @@ export function pageFigures(items, ctx) {
   }
   const { base, head } = pair
   const placed = new Map() // 場景圖檔名 → 放圖的那一項
+  const later = [] // 先算完每項量到哪幾張,再判同一張圖的歸屬、放圖
   for (const item of items) {
     const seen = new Map()
     let staticMiss = null
     for (const c of item.candidates) {
       const own = candidateShots(c, ctx, pair).shots
-      for (const s of own) if (!seen.has(s.file)) seen.set(s.file, s)
+      for (const s of own) { if (!seen.has(s.file)) seen.set(s.file, { ...s, via: [] }); seen.get(s.file).via.push(c) }
       // 範例檔改到元件、範例本身都沒拍到變化 / 改到互動當下才畫得出來的樣子、狀態圖沒拍到 → 照實標「靜態圖拍不到」(圖照放)
       // 點到不同鈕 / 量具不穩的圖不算「拍到變化」(BL-446 核對必修 1 同族):只拿能比的圖判靜態圖拍不到
       const comparable = own.filter((s) => !shotTrouble(s, ctx, pair))
       const miss = comparable.length && comparable.every((s) => ctx.diffShot(base, head, s.file)) ? staticMissOf(c, comparable, ctx, pair) : null
       if (miss?.miss && !staticMiss) staticMiss = { kind: miss.kind, detail: miss.miss }
     }
-    const shots = [...seen.values()]
+    // 歸屬(BL-446 核對第 6 點):規格說明等不進建置的檔(NON_RENDERING;.md 不進建置)改不了畫面 →
+    // 只靠這種候選量到的圖,差異不會來自這一項,不掛在這一項
+    const seenAll = [...seen.values()]
+    const shots = seenAll.filter((s) => s.via.some((c) => renderingChanges([c.path]).length))
     const judged = shots.map((s) => ({ ...s, d: ctx.diffShot(base, head, s.file), trouble: shotTrouble(s, ctx, pair) }))
     // 只在滑過 / 點了 / 聚焦時有變的狀態圖照放(就算整張差異在門檻內:滑過才出現的通常只是一顆小鈕)
     const stateOnly = new Set(judged.every((s) => s.d) ? stateOnlyChanges(shots, ctx, pair).filter((h) => h.still === false).map((h) => h.file) : [])
@@ -953,7 +1021,8 @@ export function pageFigures(items, ctx) {
       .sort((a, b) => Number(b.t.touched === true) - Number(a.t.touched === true) || (b.d.pct ?? Infinity) - (a.d.pct ?? Infinity))
     const lost = unmeasured.length ? `另 ${unmeasured.length} 張在量測裡缺圖或 sha256 不符(量不到):${unmeasured.join('、')}` : ''
     let none = null
-    if (!shots.length) none = `沒有圖:沒有量測場景拍到 ${item.candidates.map((c) => c.path).filter((p, i, a) => a.indexOf(p) === i).join('、')}(scripts/data/visual-assertions.json 的場景與補拍都對不到)—— 量不到,看預覽站`
+    if (!shots.length && seenAll.length) none = `沒有圖:改到的只有規格說明等不進建置的檔(${[...new Set(item.candidates.map((c) => c.path))].slice(0, 3).join('、')})—— 量到的 ${seenAll.length} 張畫面差異不會來自這項;純文字改動不放對照圖,只核對說明與規格一致`
+    else if (!shots.length) none = `沒有圖:沒有量測場景拍到 ${item.candidates.map((c) => c.path).filter((p, i, a) => a.indexOf(p) === i).join('、')}(scripts/data/visual-assertions.json 的場景與補拍都對不到)—— 量不到,看預覽站`
     else if (!measured.length && troubled.length) none = `沒有圖:${troubled.length} 張圖不能拿來比(${troubleCounts(troubled)})—— ${troubled.slice(0, 3).map((t) => t.detail).join(';')}${troubled.length > 3 ? `;另 ${troubled.length - 3} 張同上` : ''},看預覽站`
     else if (!measured.length && textOnly.length) none = `沒有圖:${textOnly.length} 張有差異的圖都只在範例以外的說明字變了、範例框前後一樣(${textOnly.slice(0, 3).join('、')})—— 純文字改動不放對照圖,只核對說明與規格一致`
     else if (!measured.length) {
@@ -963,18 +1032,38 @@ export function pageFigures(items, ctx) {
         ? `沒有圖:量到的 ${within} 張場景前後差異都 ≤ 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(最大 ${worst}%)—— 改動不在這些靜態畫面上(互動 / 行為),看預覽站${lost ? `;${lost}` : ''}`
         : `沒有圖:${lost}`
     }
-    const f = { measured: measured.map((s) => s.file), shots: [], refs: [], omitted: [], troubled: measured.length ? troubled : [], textOnly, none, staticMiss }
+    const f = { measured: measured.map((s) => s.file), shots: [], refs: [], omitted: [], elsewhere: [], troubled: measured.length ? troubled : [], textOnly, none, staticMiss }
     figures[item.id] = f
-    measured.forEach((s, rank) => {
+    later.push({ item, f, measured })
+  }
+  // 同一張圖有好幾項量到(BL-446 核對第 6 點):判得出歸屬就只掛在造成它的那一項。判法 = 候選對到這張圖的方式:
+  // 改到這個場景自己的範例檔 / 基準圖(最具體;candidateShots「共用層扣掉範例檔這版自己改了的場景,畫面差歸那個範例檔自己的條目」同一條)
+  // 的只有一項 → 歸它;其餘(元件目錄、共用層)判不出 —— 量測只記範例框、沒記差異那一塊是哪個元件 —— 照舊掛,圖說寫「可能來自」
+  const specific = (c, s) => (STORY.test(c.path) && c.path === s.story) || (BASELINE.test(c.path) && c.path.split('/').pop() === s.file)
+  const claims = new Map()
+  for (const { item, measured } of later) for (const s of measured) claims.set(s.file, [...(claims.get(s.file) ?? []), { id: item.id, specific: s.via.some((c) => specific(c, s)) }])
+  const ownerOf = (file) => { const sp = (claims.get(file) ?? []).filter((x) => x.specific); return sp.length === 1 ? sp[0].id : null }
+  for (const { item, f, measured } of later) {
+    const mine = measured.filter((s) => !ownerOf(s.file) || ownerOf(s.file) === item.id)
+      .sort((a, b) => Number(ownerOf(b.file) === item.id) - Number(ownerOf(a.file) === item.id))
+    for (const s of measured) if (!mine.includes(s)) f.elsewhere.push({ file: s.file, item: ownerOf(s.file) })
+    f.measured = mine.map((s) => s.file)
+    mine.forEach((s, rank) => {
       if (rank >= FIGURES_PER_ITEM) { f.omitted.push(s.file); return }
       const first = placed.get(s.file)
       if (first) { f.refs.push({ file: s.file, item: first }); return }
       placed.set(s.file, item.id)
       const box = s.d.verdict === 'dimension-mismatch' ? null : cropBox(s.d.box, s.d.width, s.d.height)
       const pic = (rec) => { const buf = rec.read(s.file); return imageAsset(box ? cropPng(buf, box) : buf) }
-      f.shots.push({ file: s.file, scene: s.id, verdict: s.d.verdict, pct: s.d.pct, width: s.d.width, height: s.d.height, box, before: pic(base), after: pic(head), state: s.state ?? null, touched: s.t.touched, stateOnly: s.stateOnly })
+      const shape = s.d.verdict === 'dimension-mismatch' ? null : diffShape(base.read(s.file), head.read(s.file), s.d.box)
+      const maybe = ownerOf(s.file) ? [] : (claims.get(s.file) ?? []).map((x) => x.id)
+      f.shots.push({ file: s.file, scene: s.id, verdict: s.d.verdict, pct: s.d.pct, width: s.d.width, height: s.d.height, box, before: pic(base), after: pic(head), state: s.state ?? null, touched: s.t.touched, stateOnly: s.stateOnly, shape, maybe })
     })
+    if (!mine.length && f.elsewhere.length && !f.none) {
+      f.none = `沒有圖:量到有差異的 ${f.elsewhere.length} 張圖歸別項(${[...new Set(f.elsewhere.map((e) => e.item))].join('、')}:那一項改到這個場景自己的範例檔)—— 這項本身沒有放圖的畫面`
+    }
   }
+  for (const { f } of later) for (const e of f.elsewhere) e.linked = placed.get(e.file) === e.item
   return { figures, sameMachine: { base: base.commit, head: head.commit, repeats: { base: Boolean(pair.repeats?.base), head: Boolean(pair.repeats?.head) } } }
 }
 /**
@@ -1415,6 +1504,8 @@ export function plainNone(none) {
     const parts = [m(/點到的不是同一個 (\d+) 張/) ? `改前改後點到的不是同一個按鈕 ${m(/點到的不是同一個 (\d+) 張/)} 張` : '', m(/量具不穩 (\d+) 張/) ? `拍照工具同一份程式拍兩次就不一樣 ${m(/量具不穩 (\d+) 張/)} 張` : ''].filter(Boolean)
     return `拍到的畫面這次比不出改前改後(${parts.join('、')}),請直接打開預覽站看。`
   }
+  if (raw.startsWith('沒有圖:改到的只有規格說明等不進建置的檔')) return '這一項只改到規格說明文字,不會改變畫面;量到的畫面差異來自別的改動,照規則不放對照圖,只核對說明與規格一致。'
+  if (raw.startsWith('沒有圖:量到有差異的') && raw.includes('歸別項')) return '這一項量到的畫面差異歸別的項目(那一項改到這個畫面自己的範例),這一項本身沒有放圖的畫面。'
   if (raw.startsWith('沒有圖:') && raw.includes('只在範例以外的說明字變了')) return '這個改動只改到說明文字,範例畫面改前改後一樣;純文字改動不放對照圖,只核對說明與規格一致。'
   if (raw.startsWith('沒有圖:量到的')) return '拍到的畫面改前改後幾乎一樣(差異小到看不出來),改動可能在互動或行為上,請打開預覽站操作看看。'
   return '改前改後的畫面這次比不了,請直接打開預覽站看。'
@@ -1436,7 +1527,9 @@ function measuredFigures(f, sameMachine, src, titleOf = () => '') {
     const row = s.state ? Number(/-(\d+)$/.exec(s.state.key)?.[1] ?? 0) + 1 : null
     const how = !s.state ? '' : kind === 'click' ? '點了範例裡的一個按鈕或選項之後拍的(點了哪一個寫在出處):'
       : kind === 'focus' ? '用鍵盤 Tab 進範例、停在第一個可以操作的地方時拍的:' : `滑過範例裡第 ${row} 列時拍的:`
-    const what = `${how}${diff}${s.touched === false ? ';這張的差異只在說明文字等範例以外的地方,範例本身前後一樣' : ''}`
+    const shape = shapeWords(s.shape)
+    const others = (s.maybe ?? []).length > 1 ? `;差異可能來自:${s.maybe.map((id) => `「${titleOf(id)}」`).join('、')}(這幾項都改到這個範例會用到的檔;量測沒記差異那一塊是哪個元件,判不出是哪一項)` : ''
+    const what = `${how}${diff}${shape ? `;${shape}` : ''}${others}`
     const cropped = s.box && (s.box.w !== s.width || s.box.h !== s.height)
     src.push(`拍的畫面:${s.scene}${s.state ? ` ${doing(s.state)}(${s.state.key})` : ''}(${s.file};${s.verdict === 'dimension-mismatch' ? '前後尺寸不同' : `像素差 ${s.pct}%,pixelmatch 0.1,同 visual-audit.mjs`}${s.touched === true ? ';範例框裡有變化' : s.touched === false ? ';範例框前後一樣' : ';範例框量不到'}${s.stateOnly ? `;靜止那張範例框前後一樣 = 只在${when}有變` : ''}${cropped ? `;裁出 x${s.box.x} y${s.box.y} ${s.box.w}×${s.box.h},整張 ${s.width}×${s.height}` : ''};改前 ${String(sameMachine?.base ?? '').slice(0, 8)} 建置、改後 ${String(sameMachine?.head ?? '').slice(0, 8)} 建置)`)
     return `<figure class="shot" id="${shotAnchor(s.file)}" data-review-shot="${esc(s.file)}">
@@ -1445,6 +1538,10 @@ function measuredFigures(f, sameMachine, src, titleOf = () => '') {
 </figure>`
   })
   // 同一張場景圖已經放在前面某一項:只寫指向,不再放一次(SKILL「同一件事第二次出現的一律不放」)
+  for (const e of f.elsewhere ?? []) {
+    shots.push(`<p class="hint" data-elsewhere-shot>這一項也量到一個有變的畫面,但差異歸「${esc(titleOf(e.item))}」那一項(那一項改到這個場景自己的範例檔)${e.linked ? `,<a href="#${shotAnchor(e.file)}">圖放在那裡</a>` : ''}。</p>`)
+    src.push(`歸別項的圖:${e.file}(歸項目 ${e.item};判法:改到場景自己範例檔的只有那一項)`)
+  }
   for (const r of f.refs ?? []) {
     shots.push(`<p class="hint" data-review-shot-ref="${esc(r.file)}">這一項也改到同一個畫面,前後圖放在「${esc(titleOf(r.item))}」那一項,<a href="#${shotAnchor(r.file)}">跳到那張圖</a>。</p>`)
     src.push(`同一張圖:${r.file}(前後圖放在項目 ${r.item})`)
@@ -1991,7 +2088,11 @@ function selftest() {
     eq(rootsTouched(base, null, paint([TEXT, COMP]), ROOT).touched, null, '沒記框 = 量不到')
     eq(rootsTouched(base, [], paint([TEXT, COMP]), []).touched, null, '畫面裡沒有範例框 = 量不到')
     const low = [{ x: 20, y: 180, w: 110, h: 40, tag: 'div' }]
-    eq(rootsTouched(paint([[30, 185, 40, 10]]), low, paint([[30, 195, 40, 5]]), [{ ...low[0], y: 190 }]).touched, false, '下移後超出圖的部分不比,看得到的部分一樣')
+    eq(rootsTouched(paint([[30, 185, 40, 10]]), low, paint([[20, 20, 50, 4], [30, 195, 40, 5]]), [{ ...low[0], y: 190 }]).touched, false, '下移後超出圖的部分不比,看得到的部分一樣(上方說明字多了一段)')
+    // 核對第 5 點實例(名片卡整塊往左 4 像素):內容一樣但整塊左右移 / 上下移而框外沒有任何差異 → 範例本身移了,算碰到;對照組 = 上面「說明字多一行、範例整塊下移」→ 沒碰到
+    const card = [{ x: 24, y: 100, w: 40, h: 20, tag: 'div' }]
+    eq(rootsTouched(paint([TEXT, [30, 105, 20, 10]]), card, paint([TEXT, [26, 105, 20, 10]]), [{ ...card[0], x: 20 }]), { touched: true, detail: '第 1 塊範例整塊往左 4 像素、內容不變' }, '整塊往左 4 像素 → 碰到')
+    eq(rootsTouched(paint([TEXT, [30, 105, 20, 10]]), card, paint([TEXT, [30, 109, 20, 10]]), [{ ...card[0], y: 104 }]).touched, true, '整塊往下、框外沒有差異 → 碰到')
   })
   t('BL-329 補拍:改到的範例檔裡每一則讀者看得到、不是 curated 的 story 都拍(檔裡有 curated 場景也一樣);test-only / curated / 沒改的檔不拍', () => {
     const F = './packages/design-system/src/components/X/x.stories.tsx'
@@ -2390,6 +2491,30 @@ function selftest() {
     const sp = render(shared, sf)
     eq([(sp.html.match(/<figure class="shot"/g) ?? []).length, (sp.html.match(/data-review-shot-ref="x\.png"/g) ?? []).length, sp.html.includes('前後圖放在「P 的改動」那一項')], [1, 1, true], '頁上同一張圖只出現一次 + 一個指向')
     eq(probs(sp), [], '同圖一次 → 綠')
+    // 核對第 6 點:兩項都只靠元件目錄量到(判不出)→ 照舊掛,圖說寫「可能來自」兩項
+    eq([sf.figures.P.shots[0].maybe, sp.html.includes('差異可能來自:「P 的改動」、「Q 的改動」'), jargonProblems(sp.html)], [['P', 'Q'], true, []], '判不出 → 可能來自兩項')
+    // 只改規格說明(.md 不進建置)的那一項:圖不掛在它下面、寫「只改到規格說明文字」;對照組 = 上面 Q 改的是 x2.tsx → 照舊掛
+    const withSpec = [{ id: 'P', candidates: [{ path: TSX }] }, { id: 'S', candidates: [{ type: 'spec', path: SPEC_PATH, section: '## 尺寸' }] }].map((it) => ({ ...it, reasons: ['條目沒有 reviewPage 排除理由'], rows: [{ entry: { target: `${it.id} 的改動` } }] }))
+    const ws = pageFigures(withSpec, cShared)
+    eq([ws.figures.P.shots.map((x) => [x.file, x.maybe]), ws.figures.S.refs, ws.figures.S.measured, /^沒有圖:改到的只有規格說明等不進建置的檔/.test(ws.figures.S.none ?? '')], [[['x.png', ['P']]], [], [], true], '只改規格說明 → 圖不掛在它下面')
+    const wsPage = render(withSpec, ws)
+    eq([wsPage.html.includes('這一項只改到規格說明文字,不會改變畫面'), wsPage.html.includes('差異可能來自'), probs(wsPage)], [true, false, []], '規格那項寫理由、圖說不寫可能來自(只剩一項)、驗頁綠')
+    // 判得出:改到這個場景自己的範例檔的只有一項 → 只掛在它下面;另一項寫「歸別項」;對照組 = 上面 P / Q(都不是範例檔)→ 判不出
+    const withStory = [{ id: 'P', candidates: [{ path: TSX }] }, { id: 'V', candidates: [{ type: 'file', path: SHOTS[0].story }] }].map((it) => ({ ...it, reasons: ['條目沒有 reviewPage 排除理由'], rows: [{ entry: { target: `${it.id} 的改動` } }] }))
+    const wv = pageFigures(withStory, cShared)
+    eq([wv.figures.V.shots.map((x) => [x.file, x.maybe]), wv.figures.P.shots.length, wv.figures.P.refs, wv.figures.P.elsewhere, /^沒有圖:量到有差異的 1 張圖歸別項/.test(wv.figures.P.none ?? '')], [[['x.png', []]], 0, [], [{ file: 'x.png', item: 'V', linked: true }], true], '判得出 → 只掛在改到範例檔的那一項')
+    const wvPage = render(withStory, wv)
+    eq([(wvPage.html.match(/<figure class="shot"/g) ?? []).length, wvPage.html.includes('差異歸「V 的改動」那一項'), probs(wvPage)], [1, true, []], '歸別項:頁上一張圖、另一項寫歸誰、驗頁綠')
+    // 核對第 5 點:圖說寫差異在哪、什麼形狀。整塊往左 4 像素(殘差 0)→ 寫位移;長高 4 像素(只有底邊移)→ 不說成整塊移,寫位置
+    const blockBase = paint([TEXT, [30, 105, 20, 12]])
+    const moveShape = diffShape(blockBase, paint([TEXT, [26, 105, 20, 12]]), pngDiffOf(blockBase, paint([TEXT, [26, 105, 20, 12]])).box)
+    eq([moveShape.kind, moveShape.dx, moveShape.dy, shapeWords(moveShape)], ['move', -4, 0, '變的是畫面左側中間約 20×12 像素的一整塊:整塊往左 4 像素、內容不變'], '整塊往左 4 像素')
+    const grow = paint([TEXT, [30, 105, 20, 16]])
+    const growShape = diffShape(blockBase, grow, pngDiffOf(blockBase, grow).box)
+    eq([growShape.kind, shapeWords(growShape)], ['region', '變的地方在畫面左側中間(約 20×4 像素的一塊)'], '對照組:長高(只有底邊移)→ 寫位置,不說整塊移')
+    const moveCtx = ctx({ sameMachine: { records: [rec3(BASE_SHA, { 'x.png': paint([[20, 20, 160, 100], [30, 140, 60, 40]]) }), rec3(HEAD_SHA, { 'x.png': paint([[20, 20, 160, 100], [26, 140, 60, 40]]) })] } })
+    const mf = pageFigures(shared.slice(0, 1), moveCtx)
+    eq([mf.figures.P.none, render(shared.slice(0, 1), mf).html.includes('變的是畫面左下角約 60×40 像素的一整塊:整塊往左 4 像素、內容不變')], [null, true], '頁上圖說寫位移(差異 0.8% 的那張)')
     const fig1 = /<figure class="shot"[\s\S]*?<\/figure>/.exec(sp.html)[0]
     const dup = sp.html.replace(/(<p class="hint" data-review-shot-ref="x\.png">)/, `${fig1}$1`)
     if (!pageProblems(dup, sp.manifest, { currentHead: HEAD40, readImage: rd(sp) }).some((p) => p.includes('放了 2 次'))) throw new Error('同一張圖放兩次沒紅')
