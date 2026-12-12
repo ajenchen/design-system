@@ -929,7 +929,9 @@ export function pageFigures(items, ctx) {
       const own = candidateShots(c, ctx, pair).shots
       for (const s of own) if (!seen.has(s.file)) seen.set(s.file, s)
       // 範例檔改到元件、範例本身都沒拍到變化 / 改到互動當下才畫得出來的樣子、狀態圖沒拍到 → 照實標「靜態圖拍不到」(圖照放)
-      const miss = own.length && own.every((s) => ctx.diffShot(base, head, s.file)) ? staticMissOf(c, own, ctx, pair) : null
+      // 點到不同鈕 / 量具不穩的圖不算「拍到變化」(BL-446 核對必修 1 同族):只拿能比的圖判靜態圖拍不到
+      const comparable = own.filter((s) => !shotTrouble(s, ctx, pair))
+      const miss = comparable.length && comparable.every((s) => ctx.diffShot(base, head, s.file)) ? staticMissOf(c, comparable, ctx, pair) : null
       if (miss?.miss && !staticMiss) staticMiss = { kind: miss.kind, detail: miss.miss }
     }
     const shots = [...seen.values()]
@@ -939,23 +941,29 @@ export function pageFigures(items, ctx) {
     const unmeasured = judged.filter((s) => !s.d).map((s) => s.file)
     // 先放拍到範例本身變化的(狀態圖常是這種),再照差異大小 —— 不讓「只拍到說明字」的那張排第一(161 BL-272)
     const differs = (s) => s.d && (s.d.verdict === 'content-change' || s.d.verdict === 'dimension-mismatch' || stateOnly.has(s.file))
-    // 量具不穩 / 點的不是同一個:前後差異不當成畫面改動(BL-446 (2)),只寫一行理由
-    const troubled = judged.filter((s) => s.trouble && differs(s)).map((s) => s.trouble.detail)
-    const measured = judged.filter((s) => !s.trouble && differs(s))
+    // 量具不穩 / 點的不是同一個:前後差異不當成畫面改動(BL-446 (2)),只寫一行理由;差異在門檻內也一樣不能比,
+    // 不得落到「改前改後幾乎一樣」(BL-446 核對必修 1:0.217% 的點到不同鈕被印成幾乎一樣)
+    const troubled = judged.filter((s) => s.trouble && s.d).map((s) => s.trouble)
+    const differing = judged.filter((s) => !s.trouble && differs(s))
       .map((s) => ({ ...s, t: ctx.touchShot?.(base, head, s.file) ?? { touched: null }, stateOnly: stateOnly.has(s.file) }))
+    // 範例框前後一樣、差異只在說明字(touched === false)→ 不上頁(propose-options SKILL「給 user 的決策頁」第 2 點:
+    // 純文字改動不截圖、不產對照圖,只做規格一致性檢查);量不到(null)照放並在圖說標明
+    const textOnly = differing.filter((s) => s.t.touched === false).map((s) => s.file)
+    const measured = differing.filter((s) => s.t.touched !== false)
       .sort((a, b) => Number(b.t.touched === true) - Number(a.t.touched === true) || (b.d.pct ?? Infinity) - (a.d.pct ?? Infinity))
     const lost = unmeasured.length ? `另 ${unmeasured.length} 張在量測裡缺圖或 sha256 不符(量不到):${unmeasured.join('、')}` : ''
     let none = null
     if (!shots.length) none = `沒有圖:沒有量測場景拍到 ${item.candidates.map((c) => c.path).filter((p, i, a) => a.indexOf(p) === i).join('、')}(scripts/data/visual-assertions.json 的場景與補拍都對不到)—— 量不到,看預覽站`
-    else if (!measured.length && troubled.length) none = `沒有圖:${troubled.length} 張有差異的圖不能拿來比 —— ${troubled.slice(0, 3).join(';')}${troubled.length > 3 ? `;另 ${troubled.length - 3} 張同上` : ''},看預覽站`
+    else if (!measured.length && troubled.length) none = `沒有圖:${troubled.length} 張圖不能拿來比(${troubleCounts(troubled)})—— ${troubled.slice(0, 3).map((t) => t.detail).join(';')}${troubled.length > 3 ? `;另 ${troubled.length - 3} 張同上` : ''},看預覽站`
+    else if (!measured.length && textOnly.length) none = `沒有圖:${textOnly.length} 張有差異的圖都只在範例以外的說明字變了、範例框前後一樣(${textOnly.slice(0, 3).join('、')})—— 純文字改動不放對照圖,只核對說明與規格一致`
     else if (!measured.length) {
-      const worst = Math.max(0, ...judged.filter((s) => s.d).map((s) => s.d.pct ?? 0))
+      const worst = Math.max(0, ...judged.filter((s) => s.d && !s.trouble).map((s) => s.d.pct ?? 0))
       const within = judged.length - unmeasured.length
       none = within
         ? `沒有圖:量到的 ${within} 張場景前後差異都 ≤ 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(最大 ${worst}%)—— 改動不在這些靜態畫面上(互動 / 行為),看預覽站${lost ? `;${lost}` : ''}`
         : `沒有圖:${lost}`
     }
-    const f = { measured: measured.map((s) => s.file), shots: [], refs: [], omitted: [], troubled: measured.length ? troubled : [], none, staticMiss }
+    const f = { measured: measured.map((s) => s.file), shots: [], refs: [], omitted: [], troubled: measured.length ? troubled : [], textOnly, none, staticMiss }
     figures[item.id] = f
     measured.forEach((s, rank) => {
       if (rank >= FIGURES_PER_ITEM) { f.omitted.push(s.file); return }
@@ -973,7 +981,7 @@ export function pageFigures(items, ctx) {
  * 一張圖在這對量測裡能不能拿來比(BL-446 (2),M32 儀器先有對照組、M37 同檔名 ≠ 同一個操作):
  * - 量具不穩:同一份建置重拍(measurementPair 的 repeats)那張與第一次差超過門檻 / 尺寸不同 → 前後差異分不出是畫面改了還是量具晃;
  * - 點的不是同一個:狀態圖改前改後點 / 聚焦到的東西名字不同(例 action-bar 第一顆鈕從「刪除」換成「分享」)→ 比的不是同一個操作。
- * 回 null(可以比)或 { kind: 'unstable' | 'mismatch', detail }。沒有重拍 → 不判不穩(sameMachine.repeats 照實寫沒有重拍)。
+ * 回 null(可以比)或 { kind: 'unstable' | 'mismatch', detail }。沒有重拍 → 不判不穩(manifest 的 sameMachine.repeats 照實記沒有重拍)。
  */
 export function shotTrouble(shot, ctx, pair) {
   for (const side of ['base', 'head']) {
@@ -989,6 +997,30 @@ export function shotTrouble(shot, ctx, pair) {
     return { kind: 'mismatch', detail: `點的不是同一個:${shot.file} 改前${doing({ ...shot.state, label: l.base })}、改後${doing({ ...shot.state, label: l.head })}—— 比的不是同一個操作` }
   }
   return null
+}
+/**
+ * 一個帳本條目在頁面上的標題(白話):target 是機器識別欄(token 名、型別路徑…)不能為了白話改;target 本身過得了白話閘就用它,
+ * 否則用說明句(note / do / reason)的第一句,識別碼只進出處段。回 null = 沒有 target。
+ */
+export function plainTitleOf(entry) {
+  const target = entry?.target
+  if (!target) return null
+  const plain = (text) => !jargonProblems(`<p>${esc(text)}</p>`).length
+  if (plain(target)) return { title: target, id: null }
+  for (const text of [entry.note, entry.do, entry.reason]) {
+    const first = String(text ?? '').split(/[。;;]/)[0].trim()
+    if (first && plain(first)) return { title: first.length > 60 ? `${first.slice(0, 60)}…` : first, id: target }
+  }
+  return { title: '這項改動(識別碼收在出處)', id: target }
+}
+/** 不能比的圖依原因分開數(BL-446 核對 N2):點到的不是同一個 / 量具不穩各幾張。 */
+export function troubleCounts(troubled) {
+  const n = (kind) => troubled.filter((t) => t.kind === kind).length
+  return [n('mismatch') ? `點到的不是同一個 ${n('mismatch')} 張` : '', n('unstable') ? `量具不穩 ${n('unstable')} 張` : ''].filter(Boolean).join('、')
+}
+const troublePlain = (troubled) => {
+  const n = (kind) => troubled.filter((t) => t.kind === kind).length
+  return [n('mismatch') ? `改前改後點到的不是同一個按鈕 ${n('mismatch')} 張` : '', n('unstable') ? `拍照工具同一份程式拍兩次就不一樣 ${n('unstable')} 張` : ''].filter(Boolean).join('、')
 }
 /** 同一對量測、同一張圖只算一次(一個場景常被好幾個候選共用)。 */
 export function makeShotDiffer() {
@@ -1378,7 +1410,12 @@ export function plainNone(none) {
   const raw = String(none ?? '')
   if (raw.startsWith('沒有圖:沒有同機量測')) return '這次沒有拍改前改後的畫面來比,請直接打開預覽站看。'
   if (raw.startsWith('沒有圖:沒有量測場景拍到')) return '自動拍照沒有拍到這個改動的畫面,請直接打開預覽站看。'
-  if (/^沒有圖:\d+ 張有差異的圖不能拿來比/.test(raw)) return raw.includes('量具不穩') ? '這個改動拍到的畫面,同一份程式拍兩次就不一樣(拍照工具不穩),這次比不出改前改後,請直接打開預覽站看。' : '改前改後點到的不是同一個按鈕,這次比不出來,請打開預覽站操作看看。'
+  if (/^沒有圖:\d+ 張圖不能拿來比/.test(raw)) {
+    const m = (re) => Number(re.exec(raw)?.[1] ?? 0)
+    const parts = [m(/點到的不是同一個 (\d+) 張/) ? `改前改後點到的不是同一個按鈕 ${m(/點到的不是同一個 (\d+) 張/)} 張` : '', m(/量具不穩 (\d+) 張/) ? `拍照工具同一份程式拍兩次就不一樣 ${m(/量具不穩 (\d+) 張/)} 張` : ''].filter(Boolean)
+    return `拍到的畫面這次比不出改前改後(${parts.join('、')}),請直接打開預覽站看。`
+  }
+  if (raw.startsWith('沒有圖:') && raw.includes('只在範例以外的說明字變了')) return '這個改動只改到說明文字,範例畫面改前改後一樣;純文字改動不放對照圖,只核對說明與規格一致。'
   if (raw.startsWith('沒有圖:量到的')) return '拍到的畫面改前改後幾乎一樣(差異小到看不出來),改動可能在互動或行為上,請打開預覽站操作看看。'
   return '改前改後的畫面這次比不了,請直接打開預覽站看。'
 }
@@ -1413,8 +1450,12 @@ function measuredFigures(f, sameMachine, src, titleOf = () => '') {
     src.push(`同一張圖:${r.file}(前後圖放在項目 ${r.item})`)
   }
   if (f.troubled?.length) {
-    shots.push(`<p class="hint" data-troubled-shots>另外 ${f.troubled.length} 個畫面也有差異,但不能拿來比(拍照工具同一份程式拍兩次就不一樣,或改前改後點到的不是同一個按鈕),沒有放圖。</p>`)
-    for (const t of f.troubled) src.push(t)
+    shots.push(`<p class="hint" data-troubled-shots>另外 ${f.troubled.length} 個畫面不能拿來比(${troublePlain(f.troubled)}),沒有放圖。</p>`)
+    for (const t of f.troubled) src.push(t.detail)
+  }
+  if (f.textOnly?.length && (f.shots?.length || f.refs?.length || f.omitted?.length)) {
+    shots.push(`<p class="hint" data-text-only-shots>另外 ${f.textOnly.length} 個畫面只有範例以外的說明字變了、範例本身前後一樣,照規則不放對照圖。</p>`)
+    for (const file of f.textOnly) src.push(`只有說明字變了(範例框前後一樣):${file}`)
   }
   if (f.omitted?.length) {
     shots.push(`<p class="hint" data-omitted-shots>另外 ${f.omitted.length} 個畫面也有變,頁面放不下(每項最多 ${FIGURES_PER_ITEM} 張),請到預覽站看。</p>`)
@@ -1426,7 +1467,7 @@ function measuredFigures(f, sameMachine, src, titleOf = () => '') {
   }
   if (f.staticMiss) {
     const what = f.staticMiss.kind === 'example'
-      ? `這個範例改到了元件,但自動拍的畫面(包括滑過、點擊、鍵盤聚焦的狀態)裡元件本身前後一樣${f.shots?.length ? ',上面的圖只拍到說明文字等其他地方的差異' : ''};改動可能要其他操作(拖拉、連續幾步)才看得到`
+      ? `這個範例改到了元件,但自動拍的畫面(包括滑過、點擊、鍵盤聚焦的狀態)裡元件本身前後一樣${f.shots?.length || f.textOnly?.length ? ',拍到的差異只在說明文字等其他地方' : ''};改動可能要其他操作(拖拉、連續幾步)才看得到`
       : `這項改到了滑過、點開、聚焦、按下或點了以後才出現的樣子,自動拍的畫面沒拍到${f.shots?.length ? '(上面的圖是拍到的其他差異)' : ''}`
     shots.push(`<p class="no-figure" data-static-miss>${STATIC_MISS}:${what},請打開預覽站操作看看。</p>`)
     src.push(`機器的「靜態圖拍不到」理由:${f.staticMiss.detail.replace(new RegExp(`^${STATIC_MISS}:`), '')}`)
@@ -1445,17 +1486,19 @@ export function renderPage({ version, base, head, repo, items, decisions, settle
   if (stray.length) throw new Error(`--images 有不在給看集合的項目:${stray.join('、')}`)
   const fig = figures ?? pageFigures(items, { sameMachine: null }).figures
   const figs = (id) => (images[id] ?? []).map((im) => `<figure><img src="${esc(im.src)}" alt="${esc(im.caption ?? '')}" style="max-width:100%"><figcaption>${esc(im.caption ?? '')}</figcaption></figure>`).join('\n')
-  const titleOfItem = (item) => { const t = (item?.rows ?? []).map((r) => r.entry?.target).filter(Boolean); return t.length ? t.join("、") : "這項改動(改動清單沒寫標題)" }
+  const titleOfItem = (item) => { const t = (item?.rows ?? []).map((r) => plainTitleOf(r.entry)?.title).filter(Boolean); return t.length ? t.join('、') : '這項改動(改動清單沒寫標題)' }
   const byId = new Map(items.map((i) => [i.id, i]))
   const look = items.map((item) => {
     const es = (item.rows ?? []).map((r) => r.entry ?? {})
     const backlog = [...new Set(es.flatMap((e) => e.backlog ?? []))]
-    const title = es.map((e) => e.target).filter(Boolean)
+    const titled = es.map(plainTitleOf).filter(Boolean)
+    const title = titled.map((x) => x.title)
     const specs = [...new Set(es.map((e) => e.spec).filter(Boolean))]
     const where = [...new Set(item.candidates.map(plainWhere))]
     const src = item.candidates.map((c) => (c.type === 'spec' ? `改到的檔:${c.path}「${c.section.replace(/^#+\s*/, '')}」` : `改到的檔:${c.path}`))
     if (specs.length) src.push(`規格出處:${specs.join('、')}`)
     if (backlog.length) src.push(`待辦編號:${backlog.join('、')}`)
+    for (const x of titled) if (x.id) src.push(`識別碼:${x.id}`)
     src.push(`項目編號:${item.id}`, ...item.reasons.map((r) => `機器判斷:${r}`))
     const shots = measuredFigures(fig[item.id], sameMachine, src, (id) => titleOfItem(byId.get(id)))
     return `<section ${'data-review-item'}="${esc(item.id)}">
@@ -2064,18 +2107,22 @@ function selftest() {
       return { sm, f: sm.figures[items[0].id], pg: renderPage({ version: '9.9.9', base: 'v9.9.8', head: HEAD40, repo: '/r', items, decisions: [], preview: '', ...sm }) }
     }
     const both = page(rec3(BASE_SHA, { 'x.png': paint([TEXT, COMP]), [STATE]: paint([TEXT, COMP]) }, roots, states), rec3(HEAD_SHA, { 'x.png': twoLines, [STATE]: paint([TEXT, COMP, [100, 110, 15, 15]]) }, roots, states))
-    eq(both.f.shots.map((x) => x.file), [STATE, 'x.png'], '拍到範例變化的狀態圖排第一(差異 % 比較小也一樣)')
+    eq([both.f.shots.map((x) => x.file), both.f.textOnly], [[STATE], ['x.png']], '拍到範例變化的狀態圖上頁;只拍到說明字的那張不上頁(SKILL 決策頁第 2 點)')
     eq(both.f.staticMiss, null, '有拍到 → 沒有「靜態圖拍不到」')
-    eq(both.pg.html.includes('滑過範例裡第 1 列時拍的') && both.pg.html.includes('這張的差異只在說明文字等範例以外的地方'), true, '圖說:滑過第幾列 / 只拍到說明字')
+    eq([both.pg.html.includes('滑過範例裡第 1 列時拍的'), both.pg.html.includes('另外 1 個畫面只有範例以外的說明字變了')], [true, true], '圖說:滑過第幾列;只拍到說明字的那張照實寫一行')
     eq(jargonProblems(both.pg.html), [], '列名(README.md)只進出處,圖說白話')
     eq(both.pg.html.includes('滑過「README.md」'), true, '列名在出處')
     const textOnly = page(rec3(BASE_SHA, { 'x.png': paint([TEXT, COMP]) }, roots), rec3(HEAD_SHA, { 'x.png': twoLines }, roots))
-    eq(textOnly.f.shots.map((x) => x.file), ['x.png'], '只拍到說明字的那張照放')
+    eq([textOnly.f.shots.length, textOnly.f.textOnly], [0, ['x.png']], '只拍到說明字的那張不放')
     eq(textOnly.f.staticMiss.kind === 'example' && textOnly.f.staticMiss.detail.startsWith(STATIC_MISS), true, '靜態圖拍不到(機器理由)')
-    eq(/<p class="no-figure" data-static-miss>靜態圖拍不到:這個範例改到了元件[^<]*上面的圖只拍到說明文字/.test(textOnly.pg.html), true, '頁上一行「靜態圖拍不到」')
+    eq(/<p class="no-figure" data-static-miss>靜態圖拍不到:這個範例改到了元件[^<]*拍到的差異只在說明文字/.test(textOnly.pg.html), true, '頁上一行「靜態圖拍不到」')
     eq(pageProblems(textOnly.pg.html, textOnly.pg.manifest, { currentHead: HEAD40, readImage: rd(textOnly.pg) }), [], '驗頁綠(骨架、白話、圖都對)')
     eq(pageProblems(textOnly.pg.html.replace(/<p class="no-figure" data-static-miss>[^<]*<\/p>/, ''), textOnly.pg.manifest, { currentHead: HEAD40 }).length > 0, true, '拿掉「靜態圖拍不到」那一行 → 驗頁紅(骨架被改)')
     eq(textOnly.pg.manifest.figures[Object.keys(textOnly.pg.manifest.figures)[0]].staticMiss !== null, true, 'manifest 記下靜態圖拍不到')
+    // 核對必修 1 同族:狀態圖改前改後點到的不是同一個(名字不同)→ 不算「拍到範例變化」,照實寫靜態圖拍不到;對照組 = 上面 both(名字一樣、拍到 → 沒有這一行)
+    const renamed = { 'x.png': [{ file: STATE, key: 'r0-0', label: '2026 Q4 路線圖' }] }
+    const swappedState = page(rec3(BASE_SHA, { 'x.png': paint([TEXT, COMP]), [STATE]: paint([TEXT, COMP]) }, roots, states), rec3(HEAD_SHA, { 'x.png': paint([TEXT, COMP]), [STATE]: paint([TEXT, COMP, [100, 110, 15, 15]]) }, roots, renamed))
+    eq([swappedState.f.shots.length, swappedState.f.staticMiss?.kind ?? null, /^沒有圖:1 張圖不能拿來比/.test(swappedState.f.none ?? '')], [0, 'example', true], '點到不同的狀態圖不算拍到 → 靜態圖拍不到 + 不能拿來比')
     // 只在滑過時有變、整張差異在門檻內(161 BL-272「列上的操作」多一顆小鈕):那張狀態圖照放,圖說照實寫
     const tiny = page(rec3(BASE_SHA, { 'x.png': paint([TEXT, COMP]), [STATE]: paint([TEXT, COMP]) }, roots, states), rec3(HEAD_SHA, { 'x.png': paint([TEXT, COMP]), [STATE]: paint([TEXT, COMP, [110, 112, 5, 5]]) }, roots, states))
     eq(tiny.f.shots.map((x) => [x.file, x.verdict, x.stateOnly]), [[STATE, 'within-budget', true]], '門檻內的滑過狀態圖照放')
@@ -2160,8 +2207,8 @@ function selftest() {
     const roots = { 'x.png': ROOT, [CLICK]: ROOT }
     const st = (label) => ({ 'x.png': [{ file: CLICK, kind: 'click', key: 'r0-9fec416c', label }] })
     const src = { readBase: (q) => baseFiles[q] ?? null, readHead: (q) => headFiles[q] ?? null }
-    const build = ({ again = null, baseLabel = '設計審查', headLabel = '設計審查', head = detail } = {}) => {
-      const records = [rec3(BASE_SHA, { 'x.png': still, [CLICK]: still }, roots, st(baseLabel)), rec3(HEAD_SHA, { 'x.png': still, [CLICK]: head }, roots, st(headLabel))]
+    const build = ({ again = null, baseLabel = '設計審查', headLabel = '設計審查', head = detail, headStatic = still } = {}) => {
+      const records = [rec3(BASE_SHA, { 'x.png': still, [CLICK]: still }, roots, st(baseLabel)), rec3(HEAD_SHA, { 'x.png': headStatic, [CLICK]: head }, roots, st(headLabel))]
       if (again) records.push({ ...rec3(HEAD_SHA, { 'x.png': still, [CLICK]: again }, roots, st(headLabel)), id: `${HEAD_SHA}-repeat`, repeat: true })
       const c = ctx({ ...src, sameMachine: { records }, touchShot: makeTouchDiffer() })
       const { items } = classify({ candidates: [{ id: `file:${TSX}`, type: 'file', path: TSX }], rows: rowsWith(undefined, [TSX]), ctx: c })
@@ -2171,24 +2218,52 @@ function selftest() {
     }
     // 重拍跟第一次不一樣(量具晃)→ 不放圖、none 寫量具不穩;看不出也不成立(量不到)
     const shaky = build({ again: other })
-    eq([shaky.f.shots.length, shaky.f.measured, /^沒有圖:1 張有差異的圖不能拿來比 —— 量具不穩:x--click-r0-9fec416c\.png 同一份 head建置拍兩次差/.test(shaky.f.none ?? '')], [0, [], true], '量具不穩:不放圖、寫理由')
+    eq([shaky.f.shots.length, shaky.f.measured, /^沒有圖:1 張圖不能拿來比\(量具不穩 1 張\)—— 量具不穩:x--click-r0-9fec416c\.png 同一份 head建置拍兩次差/.test(shaky.f.none ?? '')], [0, [], true], '量具不穩:不放圖、寫理由')
     eq([shaky.judged.verdict, /量具不穩/.test(shaky.judged.checks[0].detail)], ['show', true], '量具不穩 → 看不出不成立')
-    eq(shaky.sm.sameMachine.repeats, { base: false, head: true }, '頁上照實寫有沒有重拍')
+    eq(shaky.sm.sameMachine.repeats, { base: false, head: true }, 'manifest 照實記有沒有重拍')
     const shakyPage = renderPage({ version: '9.9.9', base: 'v9.9.8', head: HEAD40, repo: '/r', items: shaky.items, decisions: [], preview: '', ...shaky.sm })
-    eq([shakyPage.html.includes('拍照工具不穩'), (shakyPage.html.match(/<figure class="shot"/g) ?? []).length], [true, 0], '頁上白話:拍照工具不穩、沒有前後圖')
+    eq([shakyPage.html.includes('拍照工具同一份程式拍兩次就不一樣 1 張'), (shakyPage.html.match(/<figure class="shot"/g) ?? []).length], [true, 0], '頁上白話:拍照工具不穩(照原因寫張數)、沒有前後圖')
     eq(pageProblems(shakyPage.html, shakyPage.manifest, { currentHead: HEAD40, readImage: rd(shakyPage) }), [], '量具不穩那項驗頁綠(有「沒有圖:理由」)')
     if (!pageProblems(shakyPage.html.replace(/<p class="no-figure" data-no-figure>[^<]*<\/p>/, ''), shakyPage.manifest, { currentHead: HEAD40, readImage: rd(shakyPage) }).length) throw new Error('拿掉量具不穩的理由沒紅')
     // 對照組:重拍跟第一次一樣 → 照放前後圖
     const steady = build({ again: detail })
     eq([steady.f.shots.map((x) => x.file), steady.f.none], [[CLICK], null], '重拍一樣 → 照放')
     eq(steady.judged.verdict, 'show', '重拍一樣、差異超過門檻 → 照常上頁')
-    // 沒有重拍 → 不判不穩(照放),頁上照實寫沒有重拍
+    // 沒有重拍 → 不判不穩(照放),manifest 照實記沒有重拍(頁面不寫:BL-446 規格沒要求)
     const noRepeat = build()
-    eq([noRepeat.f.shots.map((x) => x.file), noRepeat.sm.sameMachine.repeats], [[CLICK], { base: false, head: false }], '沒有重拍 → 照放、照實寫')
+    eq([noRepeat.f.shots.map((x) => x.file), noRepeat.sm.sameMachine.repeats], [[CLICK], { base: false, head: false }], '沒有重拍 → 照放、manifest 照實記')
     // 點的不是同一個(改前「刪除」、改後「分享」)→ 不放圖;名字一樣 → 照放(上面 steady)
     const swapped = build({ baseLabel: '刪除', headLabel: '分享', head: other })
     eq([swapped.f.shots.length, /點的不是同一個:x--click-r0-9fec416c\.png 改前點了「刪除」、改後點了「分享」/.test(swapped.f.none ?? '')], [0, true], '點的不是同一個 → 不比')
     eq(/點的不是同一個/.test(swapped.judged.checks[0].detail), true, '點的不是同一個 → 看不出不成立')
+    // 核對必修 1:差異在門檻內(範例框裡 50 像素 = 0.125%)的點到不同鈕 / 量具不穩 → 仍寫「不能拿來比」,不得印成「幾乎一樣」;
+    // 對照組:同一顆鈕、沒有重拍問題、同樣 0.125% → 照放(只在點了以後有變)
+    const small = paint([TEXT, COMP, [80, 115, 10, 5]])
+    const smallSwap = build({ baseLabel: '刪除', headLabel: '分享', head: small })
+    eq([smallSwap.f.shots.length, /^沒有圖:1 張圖不能拿來比\(點到的不是同一個 1 張\)/.test(smallSwap.f.none ?? ''), plainNone(smallSwap.f.none).includes('幾乎一樣'), plainNone(smallSwap.f.none).includes('點到的不是同一個按鈕 1 張')], [0, true, false, true], '門檻內的點到不同鈕 → 不能拿來比')
+    const smallShaky = build({ again: other, head: small })
+    eq([smallShaky.f.shots.length, /^沒有圖:1 張圖不能拿來比\(量具不穩 1 張\)/.test(smallShaky.f.none ?? ''), plainNone(smallShaky.f.none).includes('幾乎一樣')], [0, true, false], '門檻內的量具不穩 → 不能拿來比')
+    const smallOk = build({ head: small })
+    eq([smallOk.f.shots.map((x) => x.file), smallOk.f.none], [[CLICK], null], '對照組:門檻內、能比 → 照放')
+    // 核對 N2:頁上「不能拿來比」那行照原因分開數;對照組:改回固定句 → 紅(突變)
+    const mixed = structuredClone(steady.sm)
+    mixed.figures[steady.items[0].id].troubled = [{ kind: 'mismatch', detail: 'a' }, { kind: 'unstable', detail: 'b' }, { kind: 'mismatch', detail: 'c' }]
+    const mixedPage = renderPage({ version: '9.9.9', base: 'v9.9.8', head: HEAD40, repo: '/r', items: steady.items, decisions: [], preview: '', ...mixed })
+    eq([mixedPage.html.includes('另外 3 個畫面不能拿來比(改前改後點到的不是同一個按鈕 2 張、拍照工具同一份程式拍兩次就不一樣 1 張)'), troubleCounts(mixed.figures[steady.items[0].id].troubled)], [true, '點到的不是同一個 2 張、量具不穩 1 張'], '不能拿來比:原因分開寫、各寫幾張')
+    // 核對第 4 點(propose-options SKILL「給 user 的決策頁」第 2 點):範例框前後一樣、只有說明字變(touched === false)→ 不放圖,
+    // 寫「只改到說明文字」;對照組:範例框裡有變(touched === true)→ 照放
+    const textOnly = build({ head: still, headStatic: paint([TEXT, COMP, [20, 40, 60, 10]]) })
+    eq([textOnly.f.shots.length, /只在範例以外的說明字變了/.test(textOnly.f.none ?? ''), plainNone(textOnly.f.none).includes('只改到說明文字')], [0, true, true], '只有說明字變 → 不放圖、寫理由')
+    const inFrame = build({ head: still, headStatic: detail })
+    eq([inFrame.f.shots.map((x) => [x.file, x.touched]), inFrame.f.none], [[['x.png', true]], null], '對照組:範例框裡有變 → 照放')
+    const textOnlyPage = renderPage({ version: '9.9.9', base: 'v9.9.8', head: HEAD40, repo: '/r', items: textOnly.items, decisions: [], preview: '', ...textOnly.sm })
+    eq([(textOnlyPage.html.match(/<figure class="shot"/g) ?? []).length, pageProblems(textOnlyPage.html, textOnlyPage.manifest, { currentHead: HEAD40, readImage: rd(textOnlyPage) })], [0, []], '只有說明字變那項:頁上 0 張圖、驗頁綠')
+    // 標題:target 是機器識別碼(例 --table-cell-pb)→ 標題用說明句第一句、識別碼進出處;對照組:target 本身白話 → 照用
+    const tItems = structuredClone(steady.items)
+    tItems[0].rows = [{ ...(tItems[0].rows?.[0] ?? {}), entry: { ...(tItems[0].rows?.[0]?.entry ?? {}), target: '--table-cell-pb', do: '表格格底內距改掛到新的列屬性,表格畫面不變。自己寫的選擇器要跟著改。' } }]
+    const tPage = renderPage({ version: '9.9.9', base: 'v9.9.8', head: HEAD40, repo: '/r', items: tItems, decisions: [], preview: '', ...steady.sm })
+    eq([/<h3>表格格底內距改掛到新的列屬性,表格畫面不變<\/h3>/.test(tPage.html), tPage.html.includes('識別碼:--table-cell-pb'), jargonProblems(tPage.html)], [true, true, []], '識別碼標題 → 白話標題、識別碼進出處')
+    eq([plainTitleOf({ target: 'AccountMenuUser.avatar.status', note: 'x' }), plainTitleOf({ target: '--x-y' }), plainTitleOf({})], [{ title: 'AccountMenuUser.avatar.status', id: null }, { title: '這項改動(識別碼收在出處)', id: '--x-y' }, null], '對照組:白話 target 照用;沒有說明句 → 固定句、識別碼進出處')
   })
   t('頁面項目 = 一件事:同一個待辦的條目併成一項;只改註解那條不因同檔另一條的程式差異再出一項', () => {
     const row = (id, paths, backlog) => ({ id, kind: 'updated', entry: { id, target: id, paths, ...(backlog ? { backlog } : {}) } })
