@@ -15462,6 +15462,50 @@
       ],
       "verifiedAt": "84eb821f7",
       "doneRef": "0.1.0-beta.162"
+    },
+    {
+      "id": "BL-445",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "review-162-residuals",
+      "title": "0.1.0-beta.162 規格核對留下的小項(都判不修:user 看不到、CI 不紅、user 沒要求;集中一處免得散失)",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "none": "集合項:各小項價值閘判只記,單項開工時才對各自的目標組成"
+      },
+      "suggestion": "每一小項各自只在它變成 user 看得到的錯、CI 紅或 user 要求時才開工;改到對應的檔或閘時順手修。照 BL-297(161 小項)前例集中:各小項沒有對應的未結項、單獨開項是灌水。",
+      "evidence": [
+        "0.1.0-beta.162 合回點(ds162 pfocus 52f9a37c、pointers 67a24f35)協調者逐條判各包規格核對報告的非必修;每一小項的現況檔:行在報告原文"
+      ],
+      "parts": [
+        {
+          "oldId": "pfocus N3",
+          "text": "hover-reveal-open-menu 閘 H3 只量 :focus-visible,焦點守衛掛上之後量不到「框被 data-pointer-focus 擋掉」;鍵盤 Esc 收起選單時要畫框,目前只有核對者的暫存探針證據、沒有常駐閘",
+          "evidence": "tmp/wip-2026-11-25-backup/notes/b162/reports/pfocus-review.md 第四節 N3"
+        },
+        {
+          "oldId": "pointers A(第一輪)",
+          "text": "field-controls.spec.md:311、combobox.spec.md:180 的段名指標要經 row-suffix / field-interaction 指標段多轉一次才到正文",
+          "evidence": "tmp/wip-2026-11-25-backup/notes/b162/reports/pointers-review.md 第四節"
+        },
+        {
+          "oldId": "pointers A(再驗)",
+          "text": "發版檢視頁新認的「拆檔標記 @split-from / 只差在指標的段」在三種構造樣本(同一路徑換指到另一段規則、換指到另一份規格、換 hook)會把真的改動也藏掉;本版實際被藏的 33 段逐段查過全是換指標",
+          "evidence": "tmp/wip-2026-11-25-backup/notes/b162/reports/pointers-review.md 第八節;scripts/user-review-page.mjs"
+        },
+        {
+          "oldId": "pointers CoachmarkHeader",
+          "text": "header-canonical.spec.md:16 把 CoachmarkHeader 列在現行消費者,程式裡沒有這個名字(Coachmark 標題列用 PopoverHeader);規格那個字要改成實際元件",
+          "evidence": "tmp/wip-2026-11-25-backup/notes/b162/reports/pointers-review.md 第八節;pointers-impl.md:86(協調者已更正報告)"
+        },
+        {
+          "oldId": "pointers B–G / 再驗 B–F",
+          "text": "其餘非必修(死連結閘比字面寬、FileDropzone 字面差異、row-suffix-first-line 檔頭留覆核紀錄、報告引用空轉的大小檢查等)逐條判定與價值閘依據見報告",
+          "evidence": "tmp/wip-2026-11-25-backup/notes/b162/reports/pointers-review.md 第四節、第八節"
+        }
+      ],
+      "verifiedAt": "84eb821f7"
     }
   ]
 }
