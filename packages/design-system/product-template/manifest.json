@@ -1410,7 +1410,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "267f4f69287ae2abfa61ef2b84037717dc391112b2b41cec99d42001c0995960",
+      "sha256": "ef3f943c56ed8189293607884227c620bf20559a2908be789e5adca754fab0f7",
       "mode": "644"
     },
     {
@@ -1495,7 +1495,7 @@
     },
     {
       "path": "scripts/consumer-source-harness.mjs",
-      "sha256": "1ae35ad2cc38da06712d7a4418927b35084e59488493fc667f7b2bec92bff488",
+      "sha256": "aa0998a9a34f573e5d8b8eeffe815fcf5797bc31ab43e4084d731f84910227f2",
       "mode": "644"
     },
     {
@@ -1515,7 +1515,7 @@
     },
     {
       "path": "scripts/lib/a11y-static-server.mjs",
-      "sha256": "c22322959d2898bc8ebb6c95077bd4c97499f49a690e1fe00f2220e8f809f4ef",
+      "sha256": "9f7345425d593a20866a77c6c63c72fad022191162de65cbeb6b50aa85a5af1b",
       "mode": "644"
     },
     {
@@ -1555,7 +1555,7 @@
     },
     {
       "path": "scripts/lib/launch-browser.mjs",
-      "sha256": "8286a9b767396945d8c788a165ba29006e670ab753fbd9171e487f32ea2e77b9",
+      "sha256": "3431b949c833f76dda73935e2df7101897b407bdfa9defe741838e91845715c8",
       "mode": "644"
     },
     {
@@ -1571,6 +1571,11 @@
     {
       "path": "scripts/lib/provider-lifecycle.mjs",
       "sha256": "9aabb2c98efc454b8555308a34830e6590b034b10a63f76f788fbd4cf37ce7e7",
+      "mode": "644"
+    },
+    {
+      "path": "scripts/lib/static-route-registry.mjs",
+      "sha256": "cf6c6a72719f5b823648f538e5725b8e41d763f8f2b6bff9d4e2073f8e37e54c",
       "mode": "644"
     },
     {

@@ -1095,7 +1095,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/423729840acdd43c812f17c245b871716c6b60f76e4d3e94864d0e34a815bf8d.blob",
-      "sha256": "1ae35ad2cc38da06712d7a4418927b35084e59488493fc667f7b2bec92bff488",
+      "sha256": "aa0998a9a34f573e5d8b8eeffe815fcf5797bc31ab43e4084d731f84910227f2",
       "source": "scripts/consumer-source-harness.mjs",
       "classification": null,
       "destination": "scripts/consumer-source-harness.mjs"
@@ -1143,7 +1143,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/5af0a46760af338d51fd0f7950675f8e97f7d2f09386b8818fcd7a58e6654e75.blob",
-      "sha256": "8286a9b767396945d8c788a165ba29006e670ab753fbd9171e487f32ea2e77b9",
+      "sha256": "3431b949c833f76dda73935e2df7101897b407bdfa9defe741838e91845715c8",
       "source": "scripts/lib/launch-browser.mjs",
       "classification": null,
       "destination": "scripts/lib/launch-browser.mjs"
@@ -1287,7 +1287,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/92e4828cdcb96ff0d01daa16f6885f24045a8e72820665650f2a1890dc3a446c.blob",
-      "sha256": "c22322959d2898bc8ebb6c95077bd4c97499f49a690e1fe00f2220e8f809f4ef",
+      "sha256": "9f7345425d593a20866a77c6c63c72fad022191162de65cbeb6b50aa85a5af1b",
       "source": "scripts/lib/a11y-static-server.mjs",
       "classification": null,
       "destination": "scripts/lib/a11y-static-server.mjs"
@@ -1467,6 +1467,14 @@
       "source": "scripts/lib/canonical-path-containment.mjs",
       "classification": null,
       "destination": "scripts/lib/canonical-path-containment.mjs"
+    },
+    {
+      "schemaVersion": 1,
+      "file": "consumer/managed-files/ff57e192eb5ab4ae0a26ee9ba6ef322e815a19e5cfe9bf2370d8c2cb26c1f79b.blob",
+      "sha256": "cf6c6a72719f5b823648f538e5725b8e41d763f8f2b6bff9d4e2073f8e37e54c",
+      "source": "scripts/lib/static-route-registry.mjs",
+      "classification": null,
+      "destination": "scripts/lib/static-route-registry.mjs"
     },
     {
       "schemaVersion": 1,
@@ -1767,7 +1775,7 @@
     {
       "schemaVersion": 1,
       "file": "manifest.json",
-      "sha256": "024647c45fb42e2afad42c4c6344be3ec56559b7b6856b32474418bb4dc1feb5",
+      "sha256": "e079e1838c788c105496ed5adcb019adf268021a4f98dcfb6a3de9860463bc84",
       "source": null,
       "classification": null,
       "destination": null
