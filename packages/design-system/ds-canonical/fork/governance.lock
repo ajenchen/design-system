@@ -975,7 +975,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-content-debt.mjs",
-      "sha256": "085636bb0557218c27717cbf1d2484e5fd1b3d93b0f0a0196cad4955d66e0167",
+      "sha256": "598c03b1c5c94459593783e2e5f61589266e81e9f050d76e57fafb44ee7455c4",
       "source": "scripts/tools/governance-content-debt.mjs",
       "classification": null,
       "destination": null
