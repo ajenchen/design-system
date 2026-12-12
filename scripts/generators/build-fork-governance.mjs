@@ -398,6 +398,8 @@ const MANAGED_FILE_SOURCES = {
   // audit-consumer-a11y.mjs 2026-09-25 起用共用的 openStory(document 模式)證明 app 真的渲染出來才跑 axe
   //(bundle 404 / 空白 #root 不再被讀成 0 個違規);openStory 住在 launch-browser,它再 import render-health。
   'scripts/lib/launch-browser.mjs': join(ROOT, 'scripts/lib/launch-browser.mjs'),
+  // a11y-static-server.mjs 與 launch-browser.mjs 2026-12-13 起 import 它(本機開不了連接埠時改由瀏覽器請求攔截供檔,BL-464)。
+  'scripts/lib/static-route-registry.mjs': join(ROOT, 'scripts/lib/static-route-registry.mjs'),
   'scripts/lib/browser-gate-markers.mjs': join(ROOT, 'scripts/lib/browser-gate-markers.mjs'),
   'scripts/lib/storybook-render-health.mjs': join(ROOT, 'scripts/lib/storybook-render-health.mjs'),
   // The product receives the complete implementation, not the monorepo-only re-export adapter.
