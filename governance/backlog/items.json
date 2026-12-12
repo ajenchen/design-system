@@ -15520,6 +15520,25 @@
         }
       ],
       "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-446",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "review-page-generator-cannot-carry-release-sized-change",
+      "title": "發版檢視頁產生器在這一版用不了:圖一律內嵌、整頁上限 48 張,量測有疑似不穩的點擊圖,參考圖「看過」用時間判斷",
+      "valueGate": "③",
+      "goalLink": {
+        "none": "檢視頁是發版前給 user 看成品的唯一管道;產生器的修補不對應單一目標組成"
+      },
+      "suggestion": "(1) 圖改成頁面旁的獨立檔(成品以多檔發布)或分頁,拿掉 48 張 / 3.56MB 的單頁上限,--verify-page 照樣驗項目 ⊆ 給看集合;同一張圖被多項引用只放一次(SKILL「同一件事第二次出現的一律不放」)。(2) 點擊 / 鍵盤狀態圖先做對照組:同一份建置量兩次,差異超過門檻的場景判儀器不穩、量具修到穩定再用(M32);不得把不穩的差異當畫面改動給 user 看。(3) 參考圖的「user 看過」改比對 user 看的那張圖與 repo 內容是否相同(內容雜湊),不比 commit 時間(M37:時間是代理)。",
+      "evidence": [
+        "0.1.0-beta.162 檢視頁(ds162 49d73422):補帳本後給看 115 項、87 項帶圖、65 張不同的圖超門檻;--page exit 2,放到第 44 個內嵌圖 3,399,988 bytes 就停(BulkActionBar.disabled-reason-rule 第一張前後圖)",
+        "BulkActionBar 點擊圖差 92.9%、行事曆混合明細點擊圖差 89.8%,疑似量測不穩,未做同建置兩次對照",
+        "16 張 curated 參考圖:user 12/10 19:10 看圖,寫回圖的 commit 19:32,產生器以時間判 seen 必擋"
+      ],
+      "verifiedAt": "84eb821f7"
     }
   ]
 }
