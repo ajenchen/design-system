@@ -86,6 +86,15 @@ jobs:
     name: Verify static(tsc + tests + build)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # 2026-12-13 拆兩格 matrix(part a / b;同 verify-browser-datatable,不調高上限、job id 不變;做法照 release-orchestrator.mjs「CI 時間餘裕」:只拆平行、不調高 timeout-minutes):
+    # PR #190 57f54eb09(run 49024810131)跑滿 15 分被取消,停在「Focused governance and release SSOT checks」。main 上這個 job 一路變長
+    # (11-30 398 秒 → 12-02 656 秒 → 12-07 587 秒,用到上限 44–73%),這一輪每一步又慢約一倍(焦點與拖曳 448 秒 / main 175–344 秒;登記的測試 125 秒 / main 27–61 秒)。
+    # 切法照那一輪的時間戳:第 b 格只跑「焦點與拖曳(靜態)」(最重的一步,慢機器 7.5 分;全是靜態閘,不讀 storybook-static、不用 tsc 產物),
+    # 第 a 格跑其餘每一步(順序不變)。估慢機器第 a 格約 10 分、第 b 格約 9 分(含準備)。
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     steps:
       - name: Checkout reviewed source
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -107,6 +116,7 @@ jobs:
         run: npm run build:lib
 
       - name: TypeScript project check
+        if: matrix.part == 'a'
         run: |
           npx --no-install tsc -b
           # stories 的型別檢查:tsconfig.stories.json 註解宣稱「CI gate 強制」,但 2026-09-08 盤點 grep 全 workflow 為 0 —— 本 PR 自己寫壞的
@@ -118,9 +128,11 @@ jobs:
       # 「觸發層級」T4),本機 8 秒(上一步 tsc -b 已建好增量,這裡實際多的是 vite build);指令與 scripts/data/deep-audit-deterministic-plan.json 的
       # build-production-app 逐字相同,深度稽核 --from-ci 讀這一步的結果、不在本機重跑。
       - name: Root production app build
+        if: matrix.part == 'a'
         run: npm run --silent build
 
       - name: Verify the shipped Storybook manifest
+        if: matrix.part == 'a'
         run: |
           npm run build-storybook
           /usr/bin/git diff --exit-code -- packages/design-system/ds-story-manifest.json
@@ -157,6 +169,7 @@ jobs:
       # 需要瀏覽器的併進上一步(那裡已經有 storybook 與 chromium)。
 
       - name: Focus and drag invariants (static)
+        if: matrix.part == 'b'
         run: |
           npm run test:focus-suppression
           node scripts/gates/static/focus-geometry-invariant.mjs
@@ -423,6 +436,7 @@ jobs:
           node scripts/tests/gates/browser/test-i18n-en-us-labels-invariant.mjs
 
       - name: Registered test scripts nothing was running
+        if: matrix.part == 'a'
         run: |
           npm run test:release-consent
           # 發版前機器可讀項目自我稽核(2026-11-21,工作包 E7):向 user 要「發版」前必須有綁產品指紋與 HEAD、零未解、由腳本照機器讀回產生的紀錄,
@@ -564,6 +578,7 @@ jobs:
       #     刻意的設計(刪節號、捲動區、輪播下一張、逃出的絕對定位徽章、浮層、緊密行距…)不判 error;真瀏覽器那一面在 self_clocked.sh。
       # 需要 Chromium 的實拍對照在 scripts/tests/self_clocked.sh,不在這裡。四支合計約 2 秒。
       - name: Product film skill self-tests (no browser)
+        if: matrix.part == 'a'
         run: |
           node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_camlint_live.mjs
           node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_capture_selfclock.cjs
@@ -573,6 +588,7 @@ jobs:
       # 消費端 CSS 入口必備三片段(tailwind / tokens / @source 掃 DS 原始碼);只用 tokens 的入口(影片引擎)登記在閘裡,閘直接量它沒有 import DS 元件。
       # 2026-12-11(BL-377)以前沒有任何 workflow 呼叫這支,它在 HEAD 上結束碼 1 也沒人知道。純 Node,不到 1 秒。
       - name: Consumer CSS entry fragments
+        if: matrix.part == 'a'
         run: node scripts/verify-consumer-css-entry.mjs
 
       # 2026-11-20(knowledge-prune WP-21):下面這些閘原本只有夜間 governance-harnesses.yml 經各自的配對 meta-test 在跑 ——
@@ -581,6 +597,7 @@ jobs:
       # 在當下 HEAD 上主判定與紅面都綠的接進來:每支先跑主判定(紅了直接印出違規在哪),再跑它的紅面
       # (配對 meta-test 或 --selftest,證明它在該紅的時候會紅)。
       - name: Static gates that used to run only nightly
+        if: matrix.part == 'a'
         run: |
           # Field 控件的 size / mode / disabled 一律經 resolver hook 解析(field-controls.spec.md「Field context cascade — SSOT」)。
           # 規格那一段寫「機械強制」,2026-11-17 對帳時它其實只在夜間跑(8f824bc7 把規格改成照實寫);這裡讓那句話成真。純靜態,約 1 秒。
@@ -687,6 +704,7 @@ jobs:
           #     → generate-governance-metadata.mjs 跑(gate-reachability 看不到資料驅動的呼叫)。
 
       - name: Cloud portability gates (provider config survivability)
+        if: matrix.part == 'a'
         run: |
           node --test scripts/tests/test-cloud-portability-invariants.mjs
           node scripts/tests/lib/test-claude-permission-policy.mjs
@@ -744,6 +762,7 @@ jobs:
           getent hosts tuf-repo-cdn.sigstore.dev > /dev/null
 
       - name: Focused governance and release SSOT checks
+        if: matrix.part == 'a'
         run: |
           node --test infra/governance/test/ci-workflow-scope.test.mjs
           # Harness 登記與夜間分段的一致性(2026-12-06,BL-055 夜間第一次讀回):lane 預算 = 單支預算的和 + 建置 + 清理、登記的外層上限
@@ -821,6 +840,7 @@ jobs:
           node scripts/tests/tools/test-release-github-release.mjs
 
       - name: Build React 19 consumer template
+        if: matrix.part == 'a'
         working-directory: apps/template
         # 步驟的工作目錄是 apps/template,註解 shell 的路徑往上退兩層回 repo 根(檔頭 defaults 註解)
         shell: node ../../scripts/gates/static/ci-tail-keep-annotations.mjs --shell {0}
@@ -830,6 +850,7 @@ jobs:
       # 宣告它 pr-ci(T4:確定性、防壞東西進 main),但 2026-12-07 之前 PR 只跑上面 apps/template 底下同名的 build,根目錄這一份只在排程
       # a11y-and-size.yml 跑 —— 宣告不實(BL-279 (8),規格核對再驗 3.5)。照決策表補 PR 端;tsc -b 上一步已跑過,這裡是增量。
       - name: Build the root production app (deep audit build-production-app)
+        if: matrix.part == 'a'
         run: npm run --silent build
 
   # The governance hooks are shell, and until now nothing ever executed them on Linux — they were

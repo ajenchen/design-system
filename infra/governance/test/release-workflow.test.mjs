@@ -2831,10 +2831,10 @@ test('BL-281 同族:shim 的 pr checks 403 退路 —— 某一輪的 jobs 讀�
 // 判法只看 check-run / job 的 head_sha 與實際 job 集合(M37:不用名字存在、不用 MERGED、不用 rollup 代替)。
 test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五步狀態、觸發全套(草稿 → 正式)', () => {
   const ciDoc = yaml.parse(readFileSync(resolve(ROOT, '.github/workflows/ci.yml'), 'utf8'))
-  // (1) 名字展開:對真的 ci.yml 展開,比對 2026-12-08 全套 run 48017343495 讀回的 87 個 job 名(GET jobs;本次新增的 ci-scope 是第 88 個)
+  // (1) 名字展開:對真的 ci.yml 展開,比對 2026-12-08 全套 run 48017343495 讀回的 87 個 job 名(GET jobs;本次新增的 ci-scope 是第 88 個;2026-12-13 Verify static 拆 a / b 兩格,多一個)
   const expected = expectedCiJobNames(ciDoc)
   assert.equal(expected.why, null)
-  for (const name of ['Verify static(tsc + tests + build)', 'Verify browser(DataTable pixel gates) (a)', 'Verify browser(DataTable pixel baseline gate) (5/6)', 'Hook CI replay(0/6)', 'Nightly harness tests touched by this change(2/3)', 'Verify(tsc + tests + compile + build)', 'CI scope(依改動選 job)', 'Verify authority candidate without credentials']) {
+  for (const name of ['Verify static(tsc + tests + build) (a)', 'Verify static(tsc + tests + build) (b)', 'Verify browser(DataTable pixel gates) (a)', 'Verify browser(DataTable pixel baseline gate) (5/6)', 'Hook CI replay(0/6)', 'Nightly harness tests touched by this change(2/3)', 'Verify(tsc + tests + compile + build)', 'CI scope(依改動選 job)', 'Verify authority candidate without credentials']) {
     assert.ok(expected.names.includes(name), `展開的 job 名要有「${name}」`)
   }
   assert.equal(new Set(expected.names).size, expected.names.length, 'job 名不得重複')
