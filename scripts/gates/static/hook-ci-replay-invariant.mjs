@@ -52,10 +52,10 @@
  */
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { availableParallelism, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { interpretProviderHookChildResult } from '../../lib/provider-hook-output-transport.mjs'
 import { parseReplayPathScope, replayPathInScope, REPLAY_PATH_SCOPE_MARKER } from '../../lib/replay-path-scope.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
@@ -202,7 +202,7 @@ function startChild(command, commandArgs, options) {
 }
 
 /** 與 governance-check.mjs replayInvocation 逐欄相同的 payload 與環境(corpus 根 = DS repo 本身)。 */
-export function replayInvocation({ root, file, body, registration, memoDir, hookPath, limits, provider = 'ci-replay' }) {
+export function replayInvocation({ root, file, body, registration, memoDir, hookPath, limits, provider = 'ci-replay', nodeOptions = '' }) {
   const absoluteFile = join(root, file)
   const proposedState = registration.inputContract === 'proposed-text-v1' ? { schemaVersion: 1, path: file, kind: 'text', content: body } : null
   const materialized = { file_path: absoluteFile, path: absoluteFile, content: body, new_string: body, ...(proposedState ? { governance_write_state: proposedState } : {}) }
@@ -244,6 +244,8 @@ export function replayInvocation({ root, file, body, registration, memoDir, hook
         GOVERNANCE_TRANSCRIPT_TRUST: 'unavailable',
         GOVERNANCE_WRITE_STATE_TRUST: proposedState ? 'runner-v1' : 'unavailable',
         GOVERNANCE_REPLAY_MEMO_DIR: memoDir,
+        // 只有新檔模式帶(hiddenModuleLoader):其餘與 governance-check.mjs 逐欄相同
+        ...(nodeOptions ? { NODE_OPTIONS: nodeOptions } : {}),
       },
     },
   }
@@ -267,7 +269,7 @@ export function interpretResult({ registration, result }) {
 }
 
 /** 重播:回傳 { cells: Map<key, {registration, file, detail}>, executions, prefiltered, files, integrity: [] }。 */
-export async function replay({ root, hooks, files, concurrency, syntheticBodies = null, asNew = false, provider = 'ci-replay' }) {
+export async function replay({ root, hooks, files, concurrency, syntheticBodies = null, asNew = false, provider = 'ci-replay', nodeOptions = '' }) {
   const registrations = JSON.parse(readFileSync(join(root, REGISTRATIONS), 'utf8'))
   const plans = []
   for (const hook of hooks) {
@@ -319,7 +321,7 @@ export async function replay({ root, hooks, files, concurrency, syntheticBodies 
   const worker = async () => {
     while (next < jobs.length) {
       const { file, plan } = jobs[next++]
-      const invocation = replayInvocation({ root, file, body: bodyOf(file), registration: plan.registration, memoDir, hookPath: plan.hookPath, limits, provider })
+      const invocation = replayInvocation({ root, file, body: bodyOf(file), registration: plan.registration, memoDir, hookPath: plan.hookPath, limits, provider, nodeOptions })
       const started = Date.now()
       const result = await startChild(invocation.command, invocation.args, invocation.options)
       perHookMs.set(plan.registration.hook, (perHookMs.get(plan.registration.hook) ?? 0) + Date.now() - started)
@@ -366,26 +368,66 @@ export async function replayAddedFiles({ root, hooks, base, concurrency }) {
   try {
     for (const file of added) {
       const body = readFileSync(join(root, file), 'utf8')
-      const hidden = `${join(tree, file)}.hook-ci-replay-hidden`
-      renameSync(join(tree, file), hidden)
-      try {
-        for (const provider of providers) {
-          const one = await replay({ root: tree, hooks, files: [file], concurrency, syntheticBodies: { [file]: body }, asNew: true, provider })
-          for (const [key, cell] of one.cells) {
-            const named = `${key}(provider ${provider})`
-            result.cells.set(named, cell)
-          }
-          result.integrity.push(...one.integrity.map((row) => ({ ...row, key: `${row.key}(provider ${provider})` })))
-          result.executions += one.executions
-          result.prefiltered += one.prefiltered
-        }
-      } finally {
-        renameSync(hidden, join(tree, file))
-      }
+      const one = await replayHiddenNewFile({ tree, holder, file, body, hooks, providers, concurrency })
+      for (const [key, cell] of one.cells) result.cells.set(key, cell)
+      result.integrity.push(...one.integrity)
+      result.executions += one.executions
+      result.prefiltered += one.prefiltered
     }
   } finally {
     spawnSync('git', ['worktree', 'remove', '--force', tree], { cwd: root, encoding: 'utf8' })
     rmSync(holder, { recursive: true, force: true })
+  }
+  return result
+}
+
+/**
+ * 一個新增檔的新檔模式重播(每個 provider 各一次):把它從 tree 移開 → 跑 → 移回。
+ * 「寫入當下那個檔還不在」要模擬的是**寫入目標**不在;hook 自己叫的程式(例:enforce_home_charter → script-placement.mjs →
+ * direct-run.mjs → browser-gate-markers.mjs)仍是 HEAD 那一份、完整的(2026-12-12,0.1.0-beta.162 Hook CI replay 0/6:
+ * 把 PR 新增的 browser-gate-markers.mjs 移開,連帶讓判定程式 import 不到它,三個 provider 都判儀器失效 —— 量到的是「重播把 hook 的程式弄壞了」,
+ * 不是那個新檔的判定,M37)。所以移開的同時,給 hook 底下的 node 一個 import 解析器:**只有**「找不到模組、而且要的正是被移開的那個檔」
+ * 才改讀移開後的那一份;目錄列舉、存在判斷看到的仍是「檔還不在」。只認 .mjs / .json(格式由副檔名唯一決定);其他副檔名照舊找不到 = 照舊儀器失效。
+ * `hiddenModuleLoader: false` 只給 selftest 的對照組用(證明移開真的會弄壞判定程式、解析器真的接住了)。
+ */
+const HIDDEN_MODULE_FORMAT = { '.mjs': 'module', '.json': 'json' }
+
+export async function replayHiddenNewFile({ tree, holder, file, body, hooks, providers, concurrency, hiddenModuleLoader = true }) {
+  const target = join(tree, file)
+  const hidden = `${target}.hook-ci-replay-hidden`
+  const format = HIDDEN_MODULE_FORMAT[file.slice(file.lastIndexOf('.'))]
+  let nodeOptions = ''
+  if (hiddenModuleLoader && format) {
+    const hooksSource = [
+      // Node 以解析過符號連結的真實路徑比對(macOS /tmp → /private/tmp),鍵值一律用 realpath
+      `const HIDDEN = ${JSON.stringify({ [pathToFileURL(realpathSync(target)).href]: pathToFileURL(`${realpathSync(target)}.hook-ci-replay-hidden`).href })}`,
+      `const FORMAT = ${JSON.stringify(format)}`,
+      'export async function resolve(specifier, context, nextResolve) {',
+      '  try { return await nextResolve(specifier, context) } catch (error) {',
+      "    if (error?.code !== 'ERR_MODULE_NOT_FOUND' || !context.parentURL) throw error",
+      '    let url = null',
+      '    try { url = new URL(specifier, context.parentURL).href } catch { throw error }',
+      '    if (!Object.hasOwn(HIDDEN, url)) throw error',
+      '    return { url: HIDDEN[url], format: FORMAT, shortCircuit: true }',
+      '  }',
+      '}',
+    ].join('\n')
+    const loader = join(holder, 'hidden-module-loader.mjs')
+    writeFileSync(loader, `import { register } from 'node:module'\nregister(${JSON.stringify(`data:text/javascript,${encodeURIComponent(hooksSource)}`)})\n`)
+    nodeOptions = `--import=${pathToFileURL(loader).href}`
+  }
+  const result = { cells: new Map(), integrity: [], executions: 0, prefiltered: 0 }
+  renameSync(target, hidden)
+  try {
+    for (const provider of providers) {
+      const one = await replay({ root: tree, hooks, files: [file], concurrency, syntheticBodies: { [file]: body }, asNew: true, provider, nodeOptions })
+      for (const [key, cell] of one.cells) result.cells.set(`${key}(provider ${provider})`, cell)
+      result.integrity.push(...one.integrity.map((row) => ({ ...row, key: `${row.key}(provider ${provider})` })))
+      result.executions += one.executions
+      result.prefiltered += one.prefiltered
+    }
+  } finally {
+    renameSync(hidden, target)
   }
   return result
 }
@@ -448,8 +490,44 @@ async function selftest() {
   expect(!notesNew.cells.size && !notesNew.integrity.length && notesNew.executions === 1, 'S13 新檔模式:一般檔名 → 綠(而且真的跑了一次)')
   const ciProvider = await asNewRun(todoProbe, 'ci-replay')
   expect(ciProvider.integrity.length === 1 && !ciProvider.cells.size, 'S14 新檔模式用沒登記的 provider → 儀器失效(不讀成通過)')
+  // S15 新檔模式:新增檔正好在 hook 判定程式的 import 鏈上(enforce_home_charter → script-placement.mjs 靜態 import 到的檔)。
+  // 對照組(不給解析器)必須儀器失效 = 移開真的弄壞了判定程式;給解析器 → 綠、真的跑了一次 = 判的是那個新檔,不是重播的副作用。
+  const closureFile = staticImportClosure(root, 'scripts/lib/script-placement.mjs').find((rel) => rel !== 'scripts/lib/script-placement.mjs' && rel.endsWith('.mjs'))
+  if (!closureFile) instrument('S15:scripts/lib/script-placement.mjs 已經沒有 import 任何 repo 內的 .mjs —— 換一支 hook 判定程式當對照組')
+  const s15Holder = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'hook-ci-replay-s15-'))
+  const s15Tree = join(s15Holder, 'tree')
+  const s15Made = spawnSync('git', ['worktree', 'add', '--detach', '--quiet', s15Tree, 'HEAD'], { cwd: root, encoding: 'utf8' })
+  if (s15Made.status !== 0) { rmSync(s15Holder, { recursive: true, force: true }); instrument(`S15:git worktree add 失敗:${s15Made.stderr}`) }
+  try {
+    if (existsSync(join(root, 'node_modules'))) symlinkSync(join(root, 'node_modules'), join(s15Tree, 'node_modules'))
+    const s15Body = readFileSync(join(root, closureFile), 'utf8')
+    const s15 = (hiddenModuleLoader) => replayHiddenNewFile({ tree: s15Tree, holder: s15Holder, file: closureFile, body: s15Body, hooks: ['enforce_home_charter.sh'], providers: ['claude'], concurrency: 1, hiddenModuleLoader })
+    const broken = await s15(false)
+    expect(broken.integrity.length === 1 && /ERR_MODULE_NOT_FOUND|resolve/.test(broken.integrity[0].detail), `S15 對照組:新增檔 ${closureFile} 在判定程式的 import 鏈上,移開又不給解析器 → 儀器失效`)
+    const healed = await s15(true)
+    expect(!healed.integrity.length && !healed.cells.size && healed.executions === 1, `S15 同一格給解析器 → 綠且真的跑了一次(判的是 ${closureFile} 這個新檔)`)
+  } finally {
+    spawnSync('git', ['worktree', 'remove', '--force', s15Tree], { cwd: root, encoding: 'utf8' })
+    rmSync(s15Holder, { recursive: true, force: true })
+  }
   if (failures.length) { console.log(`SELFTEST FAIL:${failures.length} 題`); process.exit(1) }
   console.log('SELFTEST PASS')
+}
+
+/** repo 相對路徑起點的靜態相對 import 閉包(只追 `from './x'` / `import './x'`;S15 用來找「在判定程式 import 鏈上」的檔)。 */
+export function staticImportClosure(root, start) {
+  const seen = new Set()
+  const queue = [start]
+  while (queue.length) {
+    const rel = queue.shift()
+    if (seen.has(rel) || !existsSync(join(root, rel))) continue
+    seen.add(rel)
+    const text = readFileSync(join(root, rel), 'utf8')
+    for (const match of text.matchAll(/^\s*(?:import|export)\b[^'"]*?(?:from\s+)?['"](\.{1,2}\/[^'"]+)['"]/gm)) {
+      queue.push(join(dirname(rel), match[1]).split('\\').join('/'))
+    }
+  }
+  return [...seen]
 }
 
 /** 分片:依路徑雜湊決定一個檔屬於哪一片(與清單順序無關,基準的「要縮」也照同一個判定只看自己這一片)。 */
