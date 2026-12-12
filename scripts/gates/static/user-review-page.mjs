@@ -1734,7 +1734,7 @@ export function cardProblems(html, manifest) {
     if (!look || look.includes('待補')) out.push(`「${id}」沒有「看這裡」—— 協調者寫進 notes.json`)
     else {
       if (!/畫面|列|塊|按鈕|對話框/.test(look)) out.push(`「${id}」的「看這裡」沒寫位置`)
-      if (!/\d+\s*→\s*\d+/.test(look)) out.push(`「${id}」的「看這裡」沒有「從什麼變什麼」的數字`)
+      if (!/\S\s*→\s*\S/.test(look)) out.push(`「${id}」的「看這裡」沒有「從什麼變什麼」(A→B;結構改版可寫字,例「列尾從 × → 角色選擇器」)`)
     }
     const body = sec.replace(/<details[\s\S]*?<\/details>/, '')
     const text = body.replace(/<figcaption>[^<]*<\/figcaption>/g, '').replace(/<[^>]+>/g, '').replace(/^[^>]*>/, '').replace(/\s+/g, '')
@@ -2498,6 +2498,7 @@ function selftest() {
     const page = (cards) => renderCards({ heading: 'h', cards })
     eq(cardProblems(page([good]), man), [], '好卡 → 綠(檔名只在出處)')
     eq(cardProblems(page([{ ...good, look: '名片卡位置變了' }]), man).some((p) => p.includes('從什麼變什麼')), true, '看這裡沒有 A→B → 紅')
+    eq(cardProblems(page([{ ...good, look: '分享名單每列列尾從 × → 角色選擇器' }]), man).some((p) => p.includes('從什麼變什麼')), false, '結構改版用字寫 A→B → 不紅')
     eq(cardProblems(page([{ ...good, look: null }]), man).some((p) => p.includes('沒有「看這裡」')), true, '沒有看這裡 → 紅')
     eq(cardProblems(page([good]), { cards: { c1: { touched: false } } }).some((p) => p.includes('範例框前後一樣')), true, '範例框沒變的圖 → 紅')
     eq(cardProblems(page([{ ...good, why: '見 avatar.spec.md' }]), man).some((p) => p.includes('檔名')), true, '出處以外有檔名 → 紅')
