@@ -15561,7 +15561,8 @@
       "evidence": [
         "2026-12-12 實量與截圖:tmp/wip-2026-11-25-backup/notes/b162/shots/dec162/1-列高-現行自然長.png / 1-列高-48.png / 1-列高-56.png / 1-列高-64.png(暫存工作樹 /private/tmp/claude-501/b162-dec 拍,data-table.stories.tsx 加的拍圖用範例不提交)",
         "範例位置:packages/design-system/src/components/DataTable/data-table.stories.tsx RowHeightStandardThumbnails;規格 data-table.spec.md:129 的說法要一起改寫並記 12/12 原話",
-        "間距階:packages/design-system/src/tokens/uiSize/uiSize.css --layout-space-tight 12px / --layout-space-loose 16px(md 密度)"
+        "間距階:packages/design-system/src/tokens/uiSize/uiSize.css --layout-space-tight 12px / --layout-space-loose 16px(md 密度)",
+        "2026-12-12 20:53 user 在決策頁回「每列多4即可」→ 讀法取字面最窄:每一列比現在高 4(standardRowHeight 44),不是頁上的甲 48 / 乙 56 / 丙 64;已在留言串寫明讀法可更正"
       ],
       "source": [
         {
@@ -15578,6 +15579,11 @@
           "date": "2026-12-12",
           "quote": "我原本是覺得標準列高要訂得比標準高看怎樣比較美觀",
           "ref": "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md「user 2026-12-12 晚一則訊息的決定與待辦」"
+        },
+        {
+          "date": "2026-12-12",
+          "quote": "每列多4即可",
+          "ref": "0.1.0-beta.162 決策頁 https://claude.ai/artifact/V15itJG6UGyEoszZBVAT3a 留言 5dbfe4cb(貼在「現在(沒設列高)」那張圖上)"
         }
       ],
       "quoteCoverage": [
@@ -15604,6 +15610,12 @@
           "sentence": "我原本是覺得標準列高要訂得比標準高看怎樣比較美觀",
           "state": "open",
           "reason": "等決策頁選值"
+        },
+        {
+          "source": 3,
+          "sentence": "每列多4即可",
+          "state": "open",
+          "reason": "已定:standardRowHeight 傳 44(每列 71→75,依 48→79 的實量線性推算),實作包實量確認後改 landed"
         }
       ],
       "order": 69,
