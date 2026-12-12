@@ -15708,6 +15708,22 @@
       "order": 71,
       "orderReason": "你 2026-12-12 在 0.1.0-beta.162 檢視頁與對話裡提出、要在 162 發版前定案(tar 期限 2027-01-13)",
       "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-450",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "②",
+      "verifiedAt": "84eb821f7",
+      "rootCause": "provider-hook-dispatcher-drops-artifact-publish-input",
+      "title": "檢視頁發布閘在正常 session 裡判不到內容:派工入口把發布工具的參數只留 command 一類欄位(content、files、edits、title 全丟),帶內容發布一律被擋;從 repo 外的檔案發布則被當成寫檔、因路徑在 repo 外直接放行",
+      "suggestion": "scripts/run-provider-hook.mjs 的 compactToolInput(非寫檔只留 command / prompt / script / skill / args)要為 claude-artifacts 的 publish_version / publish_files / edit_version 與 Claude Docs 的 batch / update / create 轉交 title、content、files、edits;publish_files 不該被當成 repo 寫檔(路徑在 repo 外 → 現在是 OUTSIDE_REPOSITORY 放行)。補兩面測試:經派工入口送真檢視頁 → 0、手寫假頁 → 2(兩種發布工具都要);hook 重播語料補這兩筆。",
+      "evidence": [
+        "2026-12-12 實測(ds162 @d1779efeb,第 3 群 --group-id g9b38d5bf18f70410):publish_version 帶 content 經派工入口 → 真頁與假頁都 exit 2「publish_version 沒有字串 content」;publish_files 指向 scratchpad 的頁 → 真頁與假頁都 exit 0,GOVERNANCE_WARNING「changed path escapes repository root」(放行)",
+        "同樣兩份頁直接餵 packages/design-system/ds-canonical/hooks/check_review_page_publish.sh(不經派工入口):真頁 exit 0、假頁 exit 2(兩種工具都是)→ 閘本身判得對,問題只在派工入口",
+        "原因行:scripts/run-provider-hook.mjs「const compactToolInput = {}」之後只複製 command / prompt / script / skill / args;origin/main 同一段相同"
+      ]
     }
   ]
 }
