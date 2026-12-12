@@ -1554,12 +1554,14 @@ function measuredFigures(f, sameMachine, src, titleOf = () => '') {
 </figure>`
   })
   // 同一張場景圖已經放在前面某一項:只寫指向,不再放一次(SKILL「同一件事第二次出現的一律不放」)
+  // 指向那一句不得說「這一項也改到同一個畫面」:refs 是「候選檔也是這個場景的輸入」,不是「這一項造成了那張圖的差異」——
+  // 0.1.0-beta.162 成品頁兩項(清單列頭像、選單頭像尺寸)的指向因此帶到無關的按鈕連結 / 焦點框圖(M37:用場景輸入代替差異歸屬)
   for (const e of f.elsewhere ?? []) {
     shots.push(`<p class="hint" data-elsewhere-shot>這一項也量到一個有變的畫面,但差異歸「${esc(titleOf(e.item))}」那一項(那一項改到這個場景自己的範例檔)${e.linked ? `,<a href="#${shotAnchor(e.file)}">圖放在那裡</a>` : ''}。</p>`)
     src.push(`歸別項的圖:${e.file}(歸項目 ${e.item};判法:改到場景自己範例檔的只有那一項)`)
   }
   for (const r of f.refs ?? []) {
-    shots.push(`<p class="hint" data-review-shot-ref="${esc(r.file)}">這一項也改到同一個畫面,前後圖放在「${esc(titleOf(r.item))}」那一項,<a href="#${shotAnchor(r.file)}">跳到那張圖</a>。</p>`)
+    shots.push(`<p class="hint" data-review-shot-ref="${esc(r.file)}">這一項改到的檔也用在同一個畫面(那張圖的差異是不是這一項造成的,量測判不出),前後圖放在「${esc(titleOf(r.item))}」那一項,<a href="#${shotAnchor(r.file)}">跳到那張圖</a>。</p>`)
     src.push(`同一張圖:${r.file}(前後圖放在項目 ${r.item})`)
   }
   if (f.troubled?.length) {
