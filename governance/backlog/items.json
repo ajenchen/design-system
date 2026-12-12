@@ -9422,7 +9422,8 @@
         "分診:不是 user 看得到的錯、CI 不紅、user 沒要求;161 收尾時 user 額度剩約 4%,協調者判記追蹤、照實告知 user(不宣稱已跑)",
         "價值閘由只記改 ③(協調者 2026-12-11):suggestion 寫「162 開工第一批」與只記自相矛盾;它填的是目標「做出來的東西是對的」Q2(靠 AI 稽核的 5 類沒有執行證據)與「自己會改進」I1,兩個組成目前零手段(tmp/wip-2026-11-25-backup/notes/b162/reports/goal-measures-audit.md §3.1)。目標原話見 BL-341 evidence(user 2026-12-06)。本版由協調者做,收尾前",
         "2026-12-13 協調者:/scan-similar-bugs 這條分支已有 Similar-Bugs-Scan 紀錄(release:status ⓘ);/governance-health 跑完(遙測沒開 → 觸發次數與趨勢量不到、不提名退場 / 升級;死引用 0、技能死連結 0;判準化佔比 PURE-JUDGMENT 25 / 89;外部參考 5 份抓到 4 份)並記執行紀錄;/canonical-reviewer 跑完並記執行紀錄 —— 同一家 provider 審同一家 provider 寫的,結論標 REVIEW-BLOCKED、不算獨立審查;它抓到的 governance:check 產物過時(會讓 CI 紅)與帳本 do 拿掉變數名兩條已在本版修,另兩條既有問題記 BL-466 / BL-467。剩 /design-system-audit 量不到(深度稽核證據不跟 clone 走)",
-        "2026-12-13 協調者:第 (4) 點照技能判 —— design-system-audit SKILL.md「機械觸發」寫「最後一次 deep audit 證據超過 90 天;讀不到證據標量不到」,證據住 <git 目錄>/governance-runtime/evidence/deep-audit、不跟 clone 走,這台機器沒有 → 量不到、算不出是否到期(scripts/lib/defense-health.mjs dueAiSkills);deep audit 屬 Tier 3、不是 user 看得到的錯 / CI 紅 / user 要求,本版不開,鍵 defense-health/unmeasured/design-system-audit 留本項點名。(1) 掃描已有紀錄,鍵 defense-health/skill-due/scan-similar-bugs 照 suggestion 移掉;/canonical-reviewer 在 173a2b158 的兩個治理檔(只換雜湊)後再跑一次並記執行紀錄"
+        "2026-12-13 協調者:第 (4) 點照技能判 —— design-system-audit SKILL.md「機械觸發」寫「最後一次 deep audit 證據超過 90 天;讀不到證據標量不到」,證據住 <git 目錄>/governance-runtime/evidence/deep-audit、不跟 clone 走,這台機器沒有 → 量不到、算不出是否到期(scripts/lib/defense-health.mjs dueAiSkills);deep audit 屬 Tier 3、不是 user 看得到的錯 / CI 紅 / user 要求,本版不開,鍵 defense-health/unmeasured/design-system-audit 留本項點名。(1) 掃描已有紀錄,鍵 defense-health/skill-due/scan-similar-bugs 照 suggestion 移掉;/canonical-reviewer 在 173a2b158 的兩個治理檔(只換雜湊)後再跑一次並記執行紀錄",
+        "2026-12-13 協調者:/canonical-reviewer 改由不同 provider(Codex,唯讀、獨立 context,工作樹指紋前後相同)審 28120206c 與 173a2b158 —— 第一輪 REVIEW-BLOCKED(本機 shell 起不來、28120206c 還沒推);推上 57f54eb09 後第二輪 FINDINGS 1 項:28120206c 當下 governance/control-plane.lock.json:2217 的基線目錄摘要沒跟著更新,已由後續 6150ee6c2(governance:generate)修正、HEAD 一致;另判手改單一鍵與 --baseline-write 全掃等價(audit-a11y.mjs:79、:339;frozenListDue 量鍵數 795 → 795 不違反只准縮)、3 個新節點屬 color.spec.md:103 已定案的同一種對比債;173a2b158 兩個雜湊重算相符。審查原文:scratchpad cxreview/reply.md、cxreview2/reply.md(不跟 repo 走)。重記執行紀錄於 57f54eb09 之後"
       ],
       "verifiedAt": "84eb821f7"
     },
@@ -15526,7 +15527,8 @@
       "evidence": [
         "0.1.0-beta.162 合回點(ds162 pfocus 52f9a37c、pointers 67a24f35)協調者逐條判各包規格核對報告的非必修;每一小項的現況檔:行在報告原文",
         "2026-12-13 CI 包(c5145238f)規格核對非必修 1:scripts/tools/apply-approved-baselines.mjs:309-317 用新路徑讀「拍照那個 commit」的 scripts/gates/browser/visual-audit.mjs,拍照 commit 早於 BL-315 搬家時讀不到 → 明說讀不到而紅(誤紅、不是靜默漏判),屬 git-path-at-rev 同族邊緣。判不修:user 看不到、CI 現在不紅、user 沒要求;要補時改用 scripts/lib/git-path-at-rev.mjs readFileAtRev",
-        "2026-12-13 /canonical-reviewer:governance:check 的 fork-template 那一步錯誤訊息印的路徑是 template/governance/lock.json(不存在),實際檔是 template/ds-product-template/governance/lock.json —— 判不修:只影響錯誤訊息,檢查本身判得對"
+        "2026-12-13 /canonical-reviewer:governance:check 的 fork-template 那一步錯誤訊息印的路徑是 template/governance/lock.json(不存在),實際檔是 template/ds-product-template/governance/lock.json —— 判不修:只影響錯誤訊息,檢查本身判得對",
+        "2026-12-13 Codex 審查 28120206c(a11y 基線 19 → 22)時核出:該 commit 訊息把多出的 3 個節點歸因成通知範例的「10:42」「昨天」「週一」時間字 —— 錯;時間字在 9c42479de 的父 commit 就有(git show 9c42479de^:packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx),多出的是 9c42479de 新增「通知設定每一列…」段落的說明字、粗體、註腳(CI job 150766402471 節點 20–22,都是 text-fg-muted 3.36:1,color.spec.md:103 已定案涵蓋)。commit 已推、不改歷史,更正記在這裡。判不修:數字 22 本身對、CI 不紅、user 看不到"
       ],
       "parts": [
         {
