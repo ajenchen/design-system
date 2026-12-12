@@ -16180,6 +16180,23 @@
       },
       "order": 75,
       "orderReason": "你 2026-12-12 在 0.1.0-beta.162 檢視頁留言指出、要在 162 發版前改好(tar 期限 2027-01-13)"
+    },
+    {
+      "id": "BL-457",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "①",
+      "verifiedAt": "84eb821f7",
+      "rootCause": "hook-project-root-stale-session-start-hint",
+      "title": "session 換資料夾後,結束前檢查拿舊資料夾當專案根:檢查程式用新資料夾的、要檢查的檔卻去舊資料夾找,找不到就整支沒跑(user 手機上看到一長串 Cannot find module)",
+      "suggestion": "scripts/run-provider-hook.mjs 約 :1676–1694:專案根優先取明示提示(GOVERNANCE_PROJECT_DIR / CLAUDE_PROJECT_DIR),cwd 只當備援。session 用 change_directory 移到同一專案的另一份 checkout 後,CLAUDE_PROJECT_DIR 仍是開 session 時的資料夾,而 hook 程式本身是新 cwd 那份(settings 指令是相對路徑 node scripts/run-provider-hook.mjs)→ 程式與專案根分屬兩份 checkout(M37:開 session 時的值被當成「現在在哪個專案」)。修法:提示指向的 checkout 與執行中的 hook 程式所在 checkout 是同一專案的不同副本時,以執行中那份為準並警告一次;提示指向 plugin cache 這種非 checkout 的情況維持現行。兩面測試:提示 = 舊副本、程式 = 新副本 → 專案根 = 新副本;提示 = 消費者專案、程式在 plugin cache → 專案根 = 消費者專案。同族:packages/design-system/ds-canonical/hooks 下用 $PROJECT_DIR/scripts/… 的 6 支都受影響,修入口一處即全修。",
+      "evidence": [
+        "2026-12-12 user 手機截圖:Stop says: Content-quality Stop check execution failed (exit 1) … Cannot find module /Users/chenqiren/…/my-project/scripts/gates/static/audit-content-quality.mjs。實查:session 已移到 /private/tmp/claude-501/ds162(pkg/b162,scripts 已分子資料夾);.claude/settings.json Stop 指令 = node scripts/run-provider-hook.mjs(相對 cwd = ds162);stop_repository_text_checks.sh:13 PROJECT_DIR=${GOVERNANCE_PROJECT_DIR:-$(pwd)},:24 node \"$PROJECT_DIR/scripts/gates/static/audit-content-quality.mjs\";主資料夾在 main 84eb821f7,該檔在 scripts/audit-content-quality.mjs(舊位置)。同族 6 支 hook 用 $PROJECT_DIR/scripts/…。"
+      ],
+      "goalLink": {
+        "none": "治理檢查的可靠性:結束前檢查在換資料夾後靜默不跑(user 看得到的錯)"
+      }
     }
   ]
 }
