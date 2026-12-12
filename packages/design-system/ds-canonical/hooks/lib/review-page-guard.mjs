@@ -16,7 +16,8 @@
 // 兩個呼叫端讀同一支:
 //   - scripts/gates/static/user-review-page.mjs —— 產生頁面骨架(只放「給看」的項目,有量測差異的項目自己放前後圖)、寫 manifest、--verify-page 驗頁
 //   - check_review_page_publish.sh(PreToolUse,發布當下)—— 頁面裡的項目 id ⊆ manifest 的給看集合、骨架沒被改、ai-note 區塊裡沒有圖或連結、
-//     「要你看」有同機量測差異的項目頁上有它的前後圖(沒有圖的寫一行機器理由)、樣式支援淺色 / 深色 / 未設、頁面大小與內嵌圖數在上限內;
+//     「要你看」有同機量測差異的項目頁上有它的前後圖(沒有圖的寫一行機器理由;同一張圖放在前面的項目、後面寫指向也算)、
+//     同一張圖只放一次、頁面引用的圖檔(img/<內容 sha256>.png)跟頁面一起發且沒被換、樣式支援淺色 / 深色 / 未設、頁面大小與內嵌圖數在上限內;
 //     沒有機器標記卻像檢視頁的頁 → 擋(手寫的檢視頁就是 2026-12-07 那次放了 8 項不該放的來源)。給 user 看的頁一律要帶標記,
 //     「像不像檢視頁」只是沒帶標記時的攔截網,所以寧寬勿窄(錯擋 = 改由產生器出頁,不會漏給)。
 //   受保護的發布路:claude-artifacts publish_version / publish_files / edit_version、Claude Docs batch / update / create。
@@ -32,7 +33,7 @@
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
-import { isAbsolute, join, resolve } from 'node:path'
+import { isAbsolute, join, posix, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const REVIEW_PAGE_MARKER = 'ds-review-page'
@@ -52,7 +53,7 @@ export const PUBLISH_TOOLS = Object.freeze(['mcp__claude-artifacts__publish_vers
 /** Claude Docs 的寫入工具:文件不能當檢視頁(檢視頁只准由產生器出、以 artifact 發布),像檢視頁 → 擋。 */
 export const DOCS_TOOLS = Object.freeze(['mcp__claude_ai_Claude_Docs__batch', 'mcp__claude_ai_Claude_Docs__update', 'mcp__claude_ai_Claude_Docs__create'])
 
-/** 一頁的上限:整份 ≤ 4 MiB、內嵌圖(data: URI)少於 50 個(產生器放圖時照這兩個數字收,驗頁再擋一次)。 */
+/** 一頁 html 的上限:整份 ≤ 4 MiB、內嵌圖(data: URI)少於 50 個。產生器的圖是頁面旁的獨立檔(BL-446),這兩個數字只擋把圖塞回 html 的頁。 */
 export const REVIEW_PAGE_MAX_BYTES = 4 * 1024 * 1024
 export const REVIEW_PAGE_MAX_DATA_URIS = 49
 /**
@@ -114,8 +115,9 @@ export const pageItemIds = (html) => [...String(html).matchAll(/data-review-item
 /**
  * 純函式:頁面對 manifest 的問題(空陣列 = 通過)。
  * manifest = { head, skeletonDigest, ids: [...] }(產生器寫的);currentHead = 產生頁面的那個 repo 現在的 HEAD(null = 讀不到)。
+ * readImage(src) → Buffer | null:讀頁面旁的圖檔(img/<sha256>.png,相對頁面);沒給 → 頁上有圖檔就紅(驗不到圖不當成有圖)。
  */
-export function pageProblems(html, manifest, { currentHead = null } = {}) {
+export function pageProblems(html, manifest, { currentHead = null, readImage = null } = {}) {
   const marker = parseMarker(html)
   if (!marker) return ['頁面沒有 ds-review-page 機器標記 —— 檢視頁要由 scripts/gates/static/user-review-page.mjs 產生,不手寫']
   const problems = []
@@ -133,7 +135,7 @@ export function pageProblems(html, manifest, { currentHead = null } = {}) {
     const hit = AI_NOTE_MEDIA.exec(body)
     if (hit) problems.push(`ai-note:${id} 區塊裡有圖或連結(「${hit[0]}」)—— 說明區塊只准放字;圖與連結由產生器放進骨架(--images / --preview)`)
   }
-  problems.push(...themeProblems(html), ...layoutProblems(html), ...jargonProblems(html), ...figureProblems(html, manifest), ...sizeProblems(html))
+  problems.push(...themeProblems(html), ...layoutProblems(html), ...jargonProblems(html), ...figureProblems(html, manifest), ...imageProblems(html, readImage), ...sizeProblems(html))
   return problems
 }
 
@@ -187,11 +189,40 @@ function sectionOf(html, id) {
   const end = page.indexOf('</section>', start)
   return page.slice(start, end < 0 ? page.length : end)
 }
-/** 一項 section 裡帶前後兩張內嵌圖的量測圖(<figure data-review-shot="檔名"> 裡至少兩個 data:image/png 的 <img>)。 */
+/** 頁面旁的圖檔:img/<內容 sha256>.png(產生器寫,檔名就是內容雜湊)。 */
+export const REVIEW_IMAGE_SRC = /^img\/([0-9a-f]{64})\.png$/
+const SHOT_IMG = /<img\b[^>]*\bsrc="(?:data:image\/png;base64,[A-Za-z0-9+/=]{16,}|img\/[0-9a-f]{64}\.png)"/g
+/**
+ * 一段 html 裡帶前後兩張圖的量測圖(<figure data-review-shot="檔名"> 裡至少兩個圖:頁面旁的 img/<sha256>.png,或舊頁的 data:image/png 內嵌)。
+ * 回 Map(檔名 → 幾個這種 figure)。
+ */
 export function shotsOnPage(section) {
-  const out = new Set()
+  const out = new Map()
   for (const m of String(section ?? '').matchAll(/<figure\b[^>]*\bdata-review-shot="([^"]+)"[^>]*>([\s\S]*?)<\/figure>/g)) {
-    if ((m[2].match(/<img\b[^>]*\bsrc="data:image\/png;base64,[A-Za-z0-9+/=]{16,}"/g) ?? []).length >= 2) out.add(m[1])
+    if ((m[2].match(SHOT_IMG) ?? []).length >= 2) out.set(m[1], (out.get(m[1]) ?? 0) + 1)
+  }
+  return out
+}
+/** 一項 section 裡「同一張圖放在別項」的指向(<p data-review-shot-ref="檔名">)。 */
+export const shotRefsOnPage = (section) => new Set([...String(section ?? '').matchAll(/<[^>]+\bdata-review-shot-ref="([^"]+)"/g)].map((m) => m[1]))
+
+/**
+ * 純函式:頁面引用的圖檔(img/<sha256>.png)都在、內容雜湊 = 檔名。readImage(src) → Buffer | null。
+ * 紅:沒給讀圖的方法卻有圖檔 / 圖檔不在 / 內容被換掉(雜湊 ≠ 檔名)/ src 不是 img/<sha256>.png 形狀卻指向本機檔。
+ */
+export function imageProblems(html, readImage) {
+  const srcs = [...new Set([...emptyAiNotes(html).matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1]).filter((src) => !/^(?:data:|https?:)/.test(src)))]
+  if (!srcs.length) return []
+  const out = []
+  const bad = srcs.filter((src) => !REVIEW_IMAGE_SRC.test(src))
+  if (bad.length) out.push(`頁面引用的本機圖不是產生器寫的 img/<內容 sha256>.png:${bad.slice(0, 3).join('、')}`)
+  const files = srcs.filter((src) => REVIEW_IMAGE_SRC.test(src))
+  if (!files.length) return out
+  if (typeof readImage !== 'function') return [...out, `頁面引用 ${files.length} 個圖檔,驗頁時讀不到圖檔(沒給讀圖的方法)—— 驗不到圖不當成有圖`]
+  for (const src of files) {
+    const buf = readImage(src)
+    if (!buf) { out.push(`圖檔 ${src} 不在頁面旁(發布時要跟頁面一起)—— 量不到不當成有圖`); continue }
+    if (sha256(buf) !== REVIEW_IMAGE_SRC.exec(src)[1]) out.push(`圖檔 ${src} 的內容雜湊 ≠ 檔名 —— 圖被換過`)
   }
   return out
 }
@@ -210,16 +241,21 @@ export function figureProblems(html, manifest) {
   if (manifest.look.length && !manifest.sameMachine?.base) {
     out.push(`有 ${manifest.look.length} 項「要你看」卻沒有可用的同機量測(${manifest.sameMachine?.problem ?? '產生頁面時沒帶 --same-machine'})—— 量不到哪幾項要放前後圖,不當成沒有;--measure 拍上一個發布 tag 與 head 後帶 --same-machine 重新產生`)
   }
+  // 同一張圖只放一次(SKILL「同一件事第二次出現的一律不放」;BL-446):整頁同一個場景圖只准一個前後圖
+  const pageShots = shotsOnPage(emptyAiNotes(html))
+  for (const [file, n] of pageShots) if (n > 1) out.push(`同一張圖「${file}」在頁上放了 ${n} 次 —— 第二次起只寫指向`)
   for (const id of manifest.look) {
     const f = manifest.figures[id]
     const section = sectionOf(html, id)
     if (!section) { out.push(`頁面少了「要你看」的「${id}」`); continue }
     if (!f || !Array.isArray(f.measured)) { out.push(`manifest 沒記「${id}」的圖 —— 重新產生`); continue }
     const onPage = shotsOnPage(section)
+    // 指向別項的圖:那張圖要真的在頁上(放在別的項目裡)
+    const refs = new Set([...shotRefsOnPage(section)].filter((file) => pageShots.has(file)))
     if (f.measured.length) {
-      const hit = f.measured.filter((file) => onPage.has(file))
+      const hit = f.measured.filter((file) => onPage.has(file) || refs.has(file))
       if (!hit.length) out.push(`「${id}」同機量測有 ${f.measured.length} 張場景超過門檻(${f.measured.slice(0, 3).join('、')}${f.measured.length > 3 ? ' …' : ''}),頁上沒有它的前後圖`)
-      const lost = (f.shown ?? []).filter((file) => !onPage.has(file))
+      const lost = [...(f.shown ?? []).filter((file) => !onPage.has(file)), ...(f.refs ?? []).filter((file) => !refs.has(file))]
       if (hit.length && lost.length) out.push(`「${id}」產生器放的前後圖被拿掉:${lost.join('、')}`)
     } else if (!/<[^>]+\bdata-no-figure\b[^>]*>\s*沒有圖:[^<]+/.test(section) || typeof f.none !== 'string' || !f.none.startsWith('沒有圖:')) {
       out.push(`「${id}」沒有前後圖,也沒寫機器理由「沒有圖:…」`)
@@ -244,6 +280,7 @@ export function sizeProblems(html) {
  */
 export function publishedTexts(toolName, input, readFile) {
   const texts = []
+  const published = new Map() // publish_files 一起發的檔:served 路徑 → 本機路徑(驗頁面旁的圖檔)
   const add = (label, text) => { if (typeof text === 'string' && text) texts.push({ label, text }) }
   if (!input || typeof input !== 'object') return { texts, unknownShape: 'tool_input 不是物件' }
   add('title', input.title)
@@ -252,6 +289,7 @@ export function publishedTexts(toolName, input, readFile) {
     add('content', input.content)
   } else if (toolName === 'mcp__claude-artifacts__publish_files') {
     if (!Array.isArray(input.files)) return { texts, unknownShape: 'publish_files 沒有 files 陣列' }
+    for (const f of input.files) if (f && typeof f === 'object' && typeof f.as === 'string' && typeof f.path === 'string') published.set(posix.normalize(f.as), f.path)
     for (const f of input.files) {
       if (!f || typeof f !== 'object') return { texts, unknownShape: 'publish_files.files 有不是物件的項目' }
       if (!/\.html?$/i.test(String(f.as ?? f.path ?? ''))) continue
@@ -270,7 +308,7 @@ export function publishedTexts(toolName, input, readFile) {
   } else {
     return { texts, unknownShape: `不認得的工具 ${toolName}` }
   }
-  return { texts, unknownShape: null }
+  return { texts, unknownShape: null, published }
 }
 
 /**
@@ -294,7 +332,7 @@ export function guardDecision(toolName, input, deps) {
     return { block: true, message: `Claude Docs 文件寫著「${hit[0]}」—— 給 user 看 / 拍板的內容不放 Docs:一律由 node scripts/gates/static/user-review-page.mjs --page 產生、以 artifact 整頁發布(項目由機器從 PR 差異算,排除理由要驗得過)。規則正本 propose-options SKILL「給 user 的決策頁」。` }
   }
   if (!PUBLISH_TOOLS.includes(toolName)) return { block: false, message: '' }
-  const { texts, unknownShape } = publishedTexts(toolName, input, deps.readFile)
+  const { texts, unknownShape, published } = publishedTexts(toolName, input, deps.readFile)
   // 參數形狀不認得 = 判不到這一頁是不是檢視頁;量不到不當成沒有(M37 第八種形狀)→ 擋並指名要改的地方
   if (unknownShape) return { block: true, message: `檢視頁發布檢查判不到這次發布的內容(${unknownShape})。工具參數形狀變了 → 改 packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs 的 publishedTexts。` }
   const isEdit = toolName === 'mcp__claude-artifacts__edit_version'
@@ -317,7 +355,10 @@ export function guardDecision(toolName, input, deps) {
     const repo = marker.repo && isAbsolute(marker.repo) ? marker.repo : null
     if (!repo) { problems.push(`${page.label}:標記沒有絕對路徑 repo`); continue }
     const manifest = deps.readManifest(repo)
-    for (const p of pageProblems(page.text, manifest, { currentHead: deps.headOf(repo) })) problems.push(`${page.label}:${p}`)
+    // 圖檔要跟頁面一起發(publish_files 的同一批,相對頁面的路徑);publish_version 只有一頁 → 頁上有圖檔就讀不到 = 紅
+    const dir = posix.dirname(posix.normalize(String(page.label)))
+    const readImage = (src) => { const local = published?.get(posix.normalize(posix.join(dir, src))); return local ? (deps.readBinary ?? defaultDeps.readBinary)(local) : null }
+    for (const p of pageProblems(page.text, manifest, { currentHead: deps.headOf(repo), readImage })) problems.push(`${page.label}:${p}`)
   }
   return problems.length
     ? { block: true, message: `檢視頁發布檢查沒過:\n- ${problems.join('\n- ')}` }
@@ -335,6 +376,7 @@ export function manifestPath(repo) {
 }
 const defaultDeps = {
   readFile: (p) => { try { return readFileSync(p, 'utf8') } catch { return null } },
+  readBinary: (p) => { try { return readFileSync(p) } catch { return null } },
   readManifest: (repo) => {
     const p = manifestPath(repo)
     if (!p || !existsSync(p)) return null
