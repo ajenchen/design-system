@@ -16053,6 +16053,23 @@
           "reason": "待決策頁回覆(BL-453)"
         }
       ]
+    },
+    {
+      "id": "BL-454",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "verifiedAt": "84eb821f7",
+      "rootCause": "stale-provenance-markers-and-duplicate-menu-criterion-162",
+      "title": "規格出處標記過時與下拉選單第二套判準(162 稽核找出,規格整理、不改畫面)",
+      "suggestion": "照 2026-12-12「該問沒問」稽核的表 3 逐項改出處,不改畫面:(1) item-anatomy.spec.md:893「名字粗細」改引 user 12/10 原話(清單部分已同意),表格那段等 BL-453 回覆後再標;(2) ds-changes.json:1433 與 BL-409 evidence 的「待 user 看圖確認」(1)(2) 改成 user 12/12 已說保留 2px;(3) empty.spec.md:152 把 BL-357 建議原句改標 AI 推導;(4) calendar.spec.md:369「AI 推導,預覽時請 user 看」與交接 :654 事件詳情 5 個推測細節 —— 下一份檢視頁「要你看」;(5) row-suffix.spec.md:165「待 user 看預覽確認」(表格格內滑過才出現的鈕)—— 同上;(6) BL-374 Select 單選打字中 Backspace 不收起 —— 同上;(7) dropdown-menu.spec.md:26 第二套判準「選完要保留選中狀態 → SelectMenu」與 popover.spec.md:125(唯一住處,user 12/03 同意)打架 → 改成指向 popover.spec.md;BL-451 回覆後一起做。另記:BL-392 乙 / 丙依 user 抱怨推得出(篩 1),出處要寫 user 原話而非 AI 建議句;BL-248 深色 × 對比 4.74→3.98 依 categorical-color.ts:73–74 既有原則(篩 3)。",
+      "evidence": [
+        "2026-12-12 唯讀稽核代理報告(筆記 799 行、規格差異 188 行標記、待辦 204 編號全掃),結論已逐條核對:NEXT-SESSION-162.md:246/:247/:283/:304/:329/:331/:337、items.json BL-409 evidence;Carbon / Spectrum / W3C 原文已在瀏覽器逐字核對"
+      ],
+      "goalLink": {
+        "none": "規格出處與判準一致性整理;對應 user 2026-12-12「還有什麼類似這樣你他媽忘記叫我決策但其實按照工作規範其實必須我決策？」的清查結果"
+      }
     }
   ]
 }
