@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:ffd117b16971e542da249ba333b6bc7e28fd693e0295455a7d61a048027d7cf0",
+      "hash": "sha256:298b5a9e1d6a01121194235a6bf8c49d1928220ab104ad34cc0f13ec0c794a7b",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
