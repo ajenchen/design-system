@@ -1341,6 +1341,8 @@ export function plainHeading(heading) {
     .replace(/[(（]\s*\[[^\]]*\]\([^)]*\)\s*[)）]/g, '')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/<?https?:\/\/[^\s)）>]+>?/g, '')
+    .replace(/(?:[\w.-]+\/){2,}([\w.-]+)/g, '$1')
+    .replace(/\bfrontmatter\b/gi, '檔頭')
     .replace(/\b([\w-]+)(\.spec)?\.(?:tsx?|jsx?|mjs|cjs|json|mdx?|png|css|html|sh|ya?ml)\b/g, (_, base, spec) => (spec ? `${base} 規格` : base))
     .replace(/(?<![\w-])--([a-z][\w-]*)/g, '$1')
     .replace(/\s*[,，;；、]?\s*BL-\d+(?:\s*[,，、]\s*BL-\d+)*/g, '')
@@ -2347,10 +2349,10 @@ function selftest() {
     eq(jargonProblems(page.html), [], '產生器的字白話(出處段以外)')
     // 規格段名帶來源連結 / 待辦編號 / --變數 / 檔名,共用程式主詞帶副檔名(BL-446 最終頁 123 處):plainWhere 之後白話;原樣段名 → 紅(兩面)
     {
-      const raw = '## API skeleton(對齊 X)([來源](https://github.com/a/b/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/c.mdx)) · `--item-px` · row-suffix.spec.md(2026-12-11,BL-427)'
+      const raw = '## API skeleton(對齊 X)([來源](https://github.com/a/b/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/c.mdx)) · `--item-px` · row-suffix.spec.md(2026-12-11,BL-427)· ds-canonical/references/hit-area.md · frontmatter'
       const where = plainWhere({ path: 'packages/design-system/src/lib/date-locale.ts', type: 'spec', section: raw })
       eq(jargonProblems(`<p>${esc(where)}</p>`), [], '規格段名與共用程式主詞白話')
-      eq(where, 'date-locale 共用程式的規格「API skeleton(對齊 X) · item-px · row-suffix 規格(2026-12-11)」', '段名只留字面')
+      eq(where, 'date-locale 共用程式的規格「API skeleton(對齊 X) · item-px · row-suffix 規格(2026-12-11)· hit-area · 檔頭」', '段名只留字面')
       if (jargonProblems(`<p>${esc(raw)}</p>`).length < 4) throw new Error('原樣段名沒紅(對照組)')
     }
     const rejig = (html1) => { const h0 = html1.replace(/;digest=[0-9a-f]+"/, ';digest="'); const dg = skeletonDigest(h0); return { html: h0.replace(';digest="', `;digest=${dg}"`), manifest: { ...page.manifest, skeletonDigest: dg } } }
