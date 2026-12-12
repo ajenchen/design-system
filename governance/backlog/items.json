@@ -16146,6 +16146,40 @@
       "goalLink": {
         "none": "發版同意閘的正確性(2026-09-02 錨:未經同意被發出);ASK 集合 user-release-consent 的機械前提"
       }
+    },
+    {
+      "id": "BL-456",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "valueGate": "①",
+      "verifiedAt": "84eb821f7",
+      "rootCause": "page-list-row-inline-padding-no-shared-constant",
+      "title": "頁面清單列左右內距漂移:兩則手刻範例用 12、規格是 16(內容與列尾間距也要 16)—— 目標 0.1.0-beta.162",
+      "suggestion": "item-anatomy.stories.tsx:1638、:1649 自組列外框 px-[--field-px](12)→ 照 item-anatomy.spec.md:997(頁面列表左右 16;同檔 :274–275 照寫 px-4)改 16;內容 ↔ 列尾 gap-3 照 row-suffix.spec.md「列的右端後綴與內容的最小距離」跟右內距一起 16。同族:circular-progress.principles.stories.tsx:61,照 :997 判「容器已有左右留白 → 0」或 16。根因:頁面列左右內距沒有共用常數也沒有閘 → 擴既有閘(不新寫)擋手刻列外框用 --field-px;改完重拍前後圖。",
+      "source": [
+        {
+          "date": "2026-12-12",
+          "quote": "下面兩個可能是手刻的範例，有漂移吧？",
+          "ref": "0.1.0-beta.162 檢視頁留言 thread 48a6fadf(舊帳號 artifact;記在 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md「user 留言 ③」)"
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "下面兩個可能是手刻的範例，有漂移吧？",
+          "state": "open",
+          "reason": "已回 user:有漂移(12 vs 規格 16);待實作包照規格改 3 處 + 擴既有閘 + 重拍"
+        }
+      ],
+      "evidence": [
+        "NEXT-SESSION-162.md:311 協調者已實查:item-anatomy.stories.tsx:1638、:1649 px-[--field-px]=12;item-anatomy.spec.md:997 頁面列表左右 16;row-suffix.spec.md 後綴與內容最小距離 = 右內距"
+      ],
+      "goalLink": {
+        "none": "DS 範例須照規格(範例最高準則);user 指出的視覺漂移"
+      },
+      "order": 75,
+      "orderReason": "你 2026-12-12 在 0.1.0-beta.162 檢視頁留言指出、要在 162 發版前改好(tar 期限 2027-01-13)"
     }
   ]
 }
