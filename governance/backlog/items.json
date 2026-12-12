@@ -8057,7 +8057,8 @@
         ".github/workflows/ci.yml:4007-4008 這個 job「不進 `verify` fan-in(跟 anchor 一樣是提示性,不是 required check)」",
         "PR #189 run 47655181678(head aea11c9e0)job 146099881522 第 7 步「Install and audit candidate with the protected-base lock-bound npm runtime」failure,日誌第 325 行「❌ candidate dependency verification failed:GOV-NPM-RUNTIME-001:installed npm audit-closure package drifted:node_modules/npm-runtime-tar-patch」(跑的是 main 160 的程式:runtime 7.5.22 套候選 7.5.24 的樹)",
         "defense-health/merge-point/ci-first-red",
-        "0.1.0-beta.161 收尾 release:status(HEAD feae0836):合回點 CI 第一次讀回連續 2 個沒綠(failure → failure),兩次唯一的紅都是本項的「Verify authority candidate without credentials」(設計上在 PR 會紅,第 16 輪 run 47801658351、第 22 輪 89 項中唯一紅)"
+        "0.1.0-beta.161 收尾 release:status(HEAD feae0836):合回點 CI 第一次讀回連續 2 個沒綠(failure → failure),兩次唯一的紅都是本項的「Verify authority candidate without credentials」(設計上在 PR 會紅,第 16 輪 run 47801658351、第 22 輪 89 項中唯一紅)",
+        "0.1.0-beta.162(2026-12-13):同一個 job 的第二種形狀 —— BL-315 (4)(fcb27877d)把 scripts/verify-privileged-change.mjs 等三支搬到 scripts/gates/static/,候選的 ci.yml 照新路徑叫 trusted/scripts/gates/static/verify-privileged-change.mjs,但 trusted = main 還在舊路徑 → Cannot find module(run 49003022267 job 150724017685 第 6 步;BL-315 之後每一輪都紅:48988408198 / 48993023284 / 48997555746)。不能在步驟加「新路徑沒有就用舊路徑」的退路:scripts/gates/static/audit-workflow-security.mjs:498-501 把四支驗證器的指令寫法鎖成固定形狀(WF-BASE-VERIFIER),加退路會讓工作流程安全稽核紅。價值閘判定:不修 —— 提示性 job、不進 verify fan-in(release:auto 只要求它跑過),合併後 main 有新路徑,下一支 PR 恢復;代價是 0.1.0-beta.162 這支 PR 的特權改動沒有 base 驗證器的結構檢查,收尾時照實寫進交接。"
       ],
       "verifiedAt": "eae977678"
     },
