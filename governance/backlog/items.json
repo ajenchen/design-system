@@ -8063,7 +8063,8 @@
         "PR #189 run 47655181678(head aea11c9e0)job 146099881522 第 7 步「Install and audit candidate with the protected-base lock-bound npm runtime」failure,日誌第 325 行「❌ candidate dependency verification failed:GOV-NPM-RUNTIME-001:installed npm audit-closure package drifted:node_modules/npm-runtime-tar-patch」(跑的是 main 160 的程式:runtime 7.5.22 套候選 7.5.24 的樹)",
         "defense-health/merge-point/ci-first-red",
         "0.1.0-beta.161 收尾 release:status(HEAD feae0836):合回點 CI 第一次讀回連續 2 個沒綠(failure → failure),兩次唯一的紅都是本項的「Verify authority candidate without credentials」(設計上在 PR 會紅,第 16 輪 run 47801658351、第 22 輪 89 項中唯一紅)",
-        "0.1.0-beta.162(2026-12-13):同一個 job 的第二種形狀 —— BL-315 (4)(fcb27877d)把 scripts/verify-privileged-change.mjs 等三支搬到 scripts/gates/static/,候選的 ci.yml 照新路徑叫 trusted/scripts/gates/static/verify-privileged-change.mjs,但 trusted = main 還在舊路徑 → Cannot find module(run 49003022267 job 150724017685 第 6 步;BL-315 之後每一輪都紅:48988408198 / 48993023284 / 48997555746)。不能在步驟加「新路徑沒有就用舊路徑」的退路:scripts/gates/static/audit-workflow-security.mjs:498-501 把四支驗證器的指令寫法鎖成固定形狀(WF-BASE-VERIFIER),加退路會讓工作流程安全稽核紅。價值閘判定:不修 —— 提示性 job、不進 verify fan-in(release:auto 只要求它跑過),合併後 main 有新路徑,下一支 PR 恢復;代價是 0.1.0-beta.162 這支 PR 的特權改動沒有 base 驗證器的結構檢查,收尾時照實寫進交接。"
+        "0.1.0-beta.162(2026-12-13):同一個 job 的第二種形狀 —— BL-315 (4)(fcb27877d)把 scripts/verify-privileged-change.mjs 等三支搬到 scripts/gates/static/,候選的 ci.yml 照新路徑叫 trusted/scripts/gates/static/verify-privileged-change.mjs,但 trusted = main 還在舊路徑 → Cannot find module(run 49003022267 job 150724017685 第 6 步;BL-315 之後每一輪都紅:48988408198 / 48993023284 / 48997555746)。不能在步驟加「新路徑沒有就用舊路徑」的退路:scripts/gates/static/audit-workflow-security.mjs:498-501 把四支驗證器的指令寫法鎖成固定形狀(WF-BASE-VERIFIER),加退路會讓工作流程安全稽核紅。價值閘判定:不修 —— 提示性 job、不進 verify fan-in(release:auto 只要求它跑過),合併後 main 有新路徑,下一支 PR 恢復;代價是 0.1.0-beta.162 這支 PR 的特權改動沒有 base 驗證器的結構檢查,收尾時照實寫進交接。",
+        "2026-12-13 協調者:0.1.0-beta.162 另一個必紅形狀 —— PR 190 全套 run 49015900911 這個 job 停在 Cannot find module …/trusted/scripts/gates/static/verify-privileged-change.mjs:BL-315 把它搬進 scripts/gates/static/,候選的 ci.yml 照新路徑呼叫,trusted 簽出是 main、檔還在舊路徑。合併後 main 有新路徑就消失;提示性 job,不進必過那一組(scripts/lib/ci-full-suite.mjs 檔頭)"
       ],
       "verifiedAt": "eae977678"
     },
@@ -9410,12 +9411,12 @@
       "valueGate": "③",
       "suggestion": "162 開工第一批:(1) /scan-similar-bugs 範圍 = 0.1.0-beta.161 的修正 commit,結果寫進 commit 的 Similar-Bugs-Scan 行;(2) /canonical-reviewer 審 161 改的治理檔;(3) /governance-health 照技能 Phase 5 記一筆;(4) deep audit 照技能觸發條件判是否到期。跑完把對應鍵從 evidence 移掉。",
       "evidence": [
-        "defense-health/skill-due/scan-similar-bugs",
         "defense-health/unmeasured/design-system-audit",
         "0.1.0-beta.161 release:status(e052aa75)防線健康列出;各包實作者與規格核對者在包內做過同族盤點(M10 同族全修),但沒有 batch-end 的全庫掃描,也沒有獨立 context 的治理審查紀錄",
         "分診:不是 user 看得到的錯、CI 不紅、user 沒要求;161 收尾時 user 額度剩約 4%,協調者判記追蹤、照實告知 user(不宣稱已跑)",
         "價值閘由只記改 ③(協調者 2026-12-11):suggestion 寫「162 開工第一批」與只記自相矛盾;它填的是目標「做出來的東西是對的」Q2(靠 AI 稽核的 5 類沒有執行證據)與「自己會改進」I1,兩個組成目前零手段(tmp/wip-2026-11-25-backup/notes/b162/reports/goal-measures-audit.md §3.1)。目標原話見 BL-341 evidence(user 2026-12-06)。本版由協調者做,收尾前",
-        "2026-12-13 協調者:/scan-similar-bugs 這條分支已有 Similar-Bugs-Scan 紀錄(release:status ⓘ);/governance-health 跑完(遙測沒開 → 觸發次數與趨勢量不到、不提名退場 / 升級;死引用 0、技能死連結 0;判準化佔比 PURE-JUDGMENT 25 / 89;外部參考 5 份抓到 4 份)並記執行紀錄;/canonical-reviewer 跑完並記執行紀錄 —— 同一家 provider 審同一家 provider 寫的,結論標 REVIEW-BLOCKED、不算獨立審查;它抓到的 governance:check 產物過時(會讓 CI 紅)與帳本 do 拿掉變數名兩條已在本版修,另兩條既有問題記 BL-466 / BL-467。剩 /design-system-audit 量不到(深度稽核證據不跟 clone 走)"
+        "2026-12-13 協調者:/scan-similar-bugs 這條分支已有 Similar-Bugs-Scan 紀錄(release:status ⓘ);/governance-health 跑完(遙測沒開 → 觸發次數與趨勢量不到、不提名退場 / 升級;死引用 0、技能死連結 0;判準化佔比 PURE-JUDGMENT 25 / 89;外部參考 5 份抓到 4 份)並記執行紀錄;/canonical-reviewer 跑完並記執行紀錄 —— 同一家 provider 審同一家 provider 寫的,結論標 REVIEW-BLOCKED、不算獨立審查;它抓到的 governance:check 產物過時(會讓 CI 紅)與帳本 do 拿掉變數名兩條已在本版修,另兩條既有問題記 BL-466 / BL-467。剩 /design-system-audit 量不到(深度稽核證據不跟 clone 走)",
+        "2026-12-13 協調者:第 (4) 點照技能判 —— design-system-audit SKILL.md「機械觸發」寫「最後一次 deep audit 證據超過 90 天;讀不到證據標量不到」,證據住 <git 目錄>/governance-runtime/evidence/deep-audit、不跟 clone 走,這台機器沒有 → 量不到、算不出是否到期(scripts/lib/defense-health.mjs dueAiSkills);deep audit 屬 Tier 3、不是 user 看得到的錯 / CI 紅 / user 要求,本版不開,鍵 defense-health/unmeasured/design-system-audit 留本項點名。(1) 掃描已有紀錄,鍵 defense-health/skill-due/scan-similar-bugs 照 suggestion 移掉;/canonical-reviewer 在 173a2b158 的兩個治理檔(只換雜湊)後再跑一次並記執行紀錄"
       ],
       "verifiedAt": "84eb821f7"
     },
