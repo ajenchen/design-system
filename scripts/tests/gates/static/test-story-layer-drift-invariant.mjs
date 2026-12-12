@@ -236,7 +236,7 @@ check('規則出處仍在(spec 行被改掉,閘的說明就會指錯地方)', ()
     // (c) 不收 span 的出處:chrome 文字(workspace brand / user name)明文用 span + text-body-lg font-medium
     ['packages/design-system/src/components/Sidebar/sidebar.spec.md', 265, 'text-body-lg font-medium'],
     // test-only 不在範圍的出處
-    ['packages/design-system/ds-canonical/rules/story-rules.md', 50, 'Technical probe visibility'],
+    ['packages/design-system/ds-canonical/rules/story-rules.md', 53, 'Technical probe visibility'],
     // 三層各收哪些規則的出處(檔頭「範圍」逐行引用 :15-17)
     ['packages/design-system/ds-canonical/rules/story-rules.md', 15, '| 1 展示 | `*.stories.tsx`'],
     ['packages/design-system/ds-canonical/rules/story-rules.md', 16, '| 2 設計規格 | `*.anatomy.stories.tsx`'],
@@ -252,7 +252,7 @@ check('規則出處仍在(spec 行被改掉,閘的說明就會指錯地方)', ()
     ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 274, '元件自身刻意固定'],
     ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 278, '判準一句話'],
     ['packages/design-system/src/components/Tag/tag.spec.md', 234, 'Tag 與 Tag 之間：`gap-1`'],
-    ['packages/design-system/src/components/FileItem/file-item.spec.md', 264, 'compact form `gap-1`'],
+    ['packages/design-system/src/components/FileItem/file-item.spec.md', 266, 'compact form `gap-1`'],
   ]
   for (const [rel, n, needle] of cites) assert.ok(line(rel, n).includes(needle), `${rel}:${n} 應含「${needle}」,實得「${line(rel, n).slice(0, 80)}」`)
   for (const rule of Object.values(RULES)) if (rule.owner.includes('.spec.md:')) assert.match(rule.owner, /spec\.md:\d+/)
@@ -297,6 +297,8 @@ check('story 標記引用的每一個 `*.spec.md:N` 都指得到(檔在、行號
 // 閘的檔案、分類器、字級 token、出處原文照真檔複製;三層各一支夾具 story;node_modules 用 symlink(typescript / tailwindcss)。
 const FIXTURE_FILES = [
   SELF,
+  // 閘 import 的共用庫(讀基準時跟著改名找舊路徑);0.1.0-beta.162 BL-315 起閘住 scripts/gates/static/,相對路徑 ../../lib/
+  'scripts/lib/git-path-at-rev.mjs',
   'packages/design-system/ds-canonical/hooks/lib/_provider_paths.sh',
   'packages/design-system/ds-canonical/hooks/lib/_micro_geometry.sh',
   // 分類器建 JSX 樹前用它遮註解(_micro_geometry.sh 找不到就失敗);2026-12-01 前夾具漏了這一支
@@ -362,6 +364,8 @@ function createFixtureRepo() {
   writeFileSync(join(dir, 'package.json'), '{ "name": "story-layer-drift-fixture", "private": true }\n')
   writeFileSync(join(dir, '.gitignore'), 'node_modules\n')
   symlinkSync(join(REPO, 'node_modules'), join(dir, 'node_modules'))
+  // --write-baseline 寫到 scripts/data/(0.1.0-beta.162 BL-315 搬家後的位置),夾具 repo 要先有這個資料夾
+  mkdirSync(join(dir, 'scripts', 'data'), { recursive: true })
   fxGit(dir, 'init', '-q', '-b', 'work')
   const sink = []
   assert.equal(runCli({ repo: dir, argv: ['--write-baseline'], env: {}, out: (l) => sink.push(l), err: (l) => sink.push(l) }), 0, sink.join('\n'))

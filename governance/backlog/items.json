@@ -17173,6 +17173,23 @@
       "goalLink": {
         "none": "發布頁的守門派送,不對應目標缺口"
       }
+    },
+    {
+      "id": "BL-468",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "84eb821f7",
+      "valueGate": "recordOnly",
+      "title": "scripts/tests/gates/static/test-story-layer-drift-invariant.mjs 沒有任何執行面呼叫它(ci.yml / package.json 都沒有),BL-315 搬檔後壞了三處也沒有紅",
+      "rootCause": "CI 只跑 story-layer-drift-invariant.mjs --selftest 與判定(npm run test:story-layer-drift),這支測試檔是另一份更完整的兩面測試,卻沒有接線;gate-reachability 只盤閘、不盤 scripts/tests 下的測試檔有沒有人跑(M37 第四種:閘存在 ↔ 檔案存在)",
+      "suggestion": "把它接進 ci.yml 跑 story-layer-drift 的那一步(或 package.json test:story-layer-drift),並讓 gate-reachability 也盤 scripts/tests/** 的執行面;兩面對照:拿掉接線 → reachability 紅。判只記:CI 不紅、user 看不到、user 沒要求;這版已手修三處壞掉的地方(見 evidence)",
+      "evidence": [
+        "2026-12-13 協調者在修 git-path-at-rev 時跑同族測試發現:story-rules.md:50 → 53、file-item.spec.md:264 → 266 兩處行號(BL-315 fcb27877d 改到規格行),夾具缺 scripts/data/ 資料夾與 scripts/lib/git-path-at-rev.mjs(閘 import 它)—— 三處已修;最後一段在本機沙箱因子程序沒有 TMPDIR、mkdtemp /tmp 被擋(EPERM),是環境限制,不是測試失敗"
+      ],
+      "goalLink": {
+        "none": "測試檔的執行面盤點,不對應目標缺口"
+      }
     }
   ]
 }

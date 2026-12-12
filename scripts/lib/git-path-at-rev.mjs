@@ -13,8 +13,9 @@
 //     `git diff -M --diff-filter=R origin/main HEAD -- scripts/data/data-table-baseline-declared.json` 0 行,不限定時 R080 那一行在)
 //   - `-l0`:改名偵測的組合數不設上限;預設上限(diff.renameLimit)一超過,git 只印警告、退回只認完全相同的改名
 //   - 一個 rev 只算一次(同一個 reader 內快取),整個 repo 約 0.25 秒
-// 兩端比對認不出時,再逐個 commit 追(`git log --first-parent --diff-merges=first-parent -M -l0 --diff-filter=R <rev>..<head>`,
-// 新 → 舊一步步串起來;2026-12-13 加):搬檔那一步內容幾乎沒變、之後才大改的檔,兩端相似度掉到 50% 以下就配不成對
+// 兩端比對認不出時,再逐個 commit 追(`git log --topo-order --diff-merges=off -M -l0 --diff-filter=R <rev>..<head>`,
+// 新 → 舊一步步串起來;2026-12-13 加;**不帶 --first-parent**:CI 跑在 PR 合併預覽 commit(第一個父節點是 main),只沿第一父節點走
+// 只看得到那一個 merge,而 merge 對 main 的差異又是兩端比對、認不出改名 —— 0.1.0-beta.162 第一版帶了它,本機綠、CI 六片照紅):搬檔那一步內容幾乎沒變、之後才大改的檔,兩端相似度掉到 50% 以下就配不成對
 //(0.1.0-beta.162 DataTable 像素基準宣告清單 362 → 663 筆,CI 把基準讀成 null → 兩筆舊宣告同時生效、五片紅)。這個 repo 約 0.3 秒,
 // 每個 rev 只算一次;淺 clone(歷史不完整)追不全 → 丟錯,不當成沒有。
 // 量法的邊界(照實寫):
@@ -98,20 +99,34 @@ export function createGitPathReader({ root = process.cwd(), git = spawnGitRunner
       const shallow = git(['rev-parse', '--is-shallow-repository'])
       if (!shallow?.ok) fail('git rev-parse --is-shallow-repository', shallow)
       if (String(shallow.stdout ?? '').trim() !== 'false') throw new GitPathAtRevError(`淺 clone:${rev}..${head} 的歷史可能不完整,逐個 commit 追不到改名 —— 不當成沒有`)
-      const r = git(['log', '-z', '--first-parent', '--diff-merges=first-parent', '-M', '-l0', '--no-color', '--no-ext-diff', '--diff-filter=R', '--name-status', '--format=%x01%H', `${rev}..${head}`])
+      const r = git(['log', '-z', '--topo-order', '--diff-merges=off', '-M', '-l0', '--no-color', '--no-ext-diff', '--diff-filter=R', '--name-status', '--format=%x01%H', `${rev}..${head}`])
       if (!r?.ok) fail(`git log -M ${rev}..${head}(逐個 commit 找改名)`, r)
       historyCache.set(rev, parseRenameLog(r.stdout))
     }
     return historyCache.get(rev)
   }
 
-  /** 現在的 path 在 rev 那時候叫什麼:先比兩端,認不出再逐個 commit 往回串;都沒有 = undefined */
-  function renamedFrom(rev, path) {
+  /**
+   * 現在的 path 在 rev 那時候叫什麼:先比兩端(via direct),認不出再逐個 commit 往回串(via history);都沒有 = undefined。
+   * via history 串到的最舊名字不一定在 rev 那棵樹裡:檔案是 rev 之後才新增、之後又搬家的,串回去是它新增時的名字 ——
+   * 那種情況呼叫端要再正面證明兩個名字在 rev 都不存在才回 null(兩端比對的改名一定兩邊都在,讀不到就是錯)。
+   */
+  function originOf(rev, path) {
     const direct = renamesFrom(rev).get(path)
-    if (direct !== undefined) return direct
+    if (direct !== undefined) return { from: direct, via: 'direct' }
     let current = path
     for (const step of renameStepsFrom(rev)) if (step.has(current)) current = step.get(current)
-    return current === path ? undefined : current
+    return current === path ? undefined : { from: current, via: 'history' }
+  }
+  function renamedFrom(rev, path) {
+    return originOf(rev, path)?.from
+  }
+  /** via history 串到的名字在 rev 讀不到:正面證明兩個名字在 rev 都不存在(= rev 之後才新增、之後才搬家)→ true;證明不了丟錯 */
+  function bornAfter(rev, path, origin) {
+    if (origin.via !== 'history') return false
+    assertAbsent(rev, origin.from)
+    assertAbsent(rev, path)
+    return true
   }
 
   /** 正面證明「rev 是 commit、那棵樹沒有這個路徑」;證明不了就丟錯(沒觀察到 ≠ 不存在) */
@@ -126,10 +141,12 @@ export function createGitPathReader({ root = process.cwd(), git = spawnGitRunner
   /** 現在的 path 在 rev 那時候的路徑(沒改名 = 原路徑、改名 = 舊路徑);那時候真的沒有 = null */
   function pathAt(rev, path) {
     if (git(['cat-file', '-e', `${rev}:${path}`])?.ok) return path
-    const from = renamedFrom(rev, path)
-    if (from !== undefined) {
-      if (!git(['cat-file', '-e', `${rev}:${from}`])?.ok) throw new GitPathAtRevError(`改名表說 ${path} 在 ${rev} 叫 ${from},那棵樹卻讀不到它`)
-      return from
+    const origin = originOf(rev, path)
+    if (origin !== undefined) {
+      const { from } = origin
+      if (git(['cat-file', '-e', `${rev}:${from}`])?.ok) return from
+      if (bornAfter(rev, path, origin)) return null
+      throw new GitPathAtRevError(`改名表說 ${path} 在 ${rev} 叫 ${from},那棵樹卻讀不到它`)
     }
     assertAbsent(rev, path)
     return null
@@ -139,9 +156,11 @@ export function createGitPathReader({ root = process.cwd(), git = spawnGitRunner
   function readAt(rev, path) {
     const shown = git(['show', `${rev}:${path}`])
     if (shown?.ok) return { path, text: String(shown.stdout ?? '') }
-    const from = renamedFrom(rev, path)
-    if (from !== undefined) {
+    const origin = originOf(rev, path)
+    if (origin !== undefined) {
+      const { from } = origin
       const old = git(['show', `${rev}:${from}`])
+      if (!old?.ok && bornAfter(rev, path, origin)) return null
       if (!old?.ok) fail(`git show ${rev}:${from}(${path} 改名前的路徑)`, old)
       return { path: from, text: String(old.stdout ?? '') }
     }

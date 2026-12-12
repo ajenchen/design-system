@@ -763,6 +763,8 @@ test('凍結名單那一行印檔名(修「凍結名單 undefined」);origin/mai
   const gitNew = (args) => {
     if (args[0] === 'show') return args[1].endsWith(GOAL_COVERAGE_FILE) ? { ok: false, stdout: '' } : { ok: true, stdout: JSON.stringify({ a: [1] }) }
     if (args[0] === 'cat-file') return { ok: true, stdout: 'commit\n' }
+    // git-path-at-rev 兩端比對認不出時會逐個 commit 追改名,先問是不是淺 clone(0.1.0-beta.162 加):完整 clone 答 false,其餘(log / diff / ls-tree)空輸出
+    if (args[0] === 'rev-parse' && args[1] === '--is-shallow-repository') return { ok: true, stdout: 'false\n' }
     return { ok: true, stdout: '' }
   }
   const fresh = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: gitNew, readFrozenList: (file) => heads[file], version: real.review.version })

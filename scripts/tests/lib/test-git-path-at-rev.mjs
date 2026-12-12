@@ -148,6 +148,56 @@ test('搬檔那一步沒改、之後才大改(兩端相似度 < 50%)→ 逐個 c
   } finally { repo.cleanup() }
 })
 
+test('CI 的 PR 合併預覽 commit(第一個父節點 = main):搬檔與大改都在分支上 → 照樣追得到舊路徑;對照組:只沿第一父節點走追不到', () => {
+  const repo = fixtureRepo()
+  try {
+    const grown = { schemaVersion: 1, entries: [...HEAD_DOC.entries, ...Array.from({ length: 60 }, (_, i) => entry(`stories|grown--${i}`, `BL-9${i}`))] }
+    // fixtureRepo 的 move 在 main 上;改成:main 退回 base,move + grow 都在分支 pr 上,再在 main 造合併預覽 commit
+    assert.equal(repo.run('branch', 'pr').status, 0, '夾具:branch pr')
+    assert.equal(repo.run('checkout', '-q', 'pr').status, 0, '夾具:checkout pr')
+    writeFileSync(join(repo.dir, MOVED_TO), json(grown))
+    repo.run('add', '-A')
+    assert.equal(repo.run('commit', '-q', '-m', 'grow').status, 0, '夾具:commit grow')
+    assert.equal(repo.run('checkout', '-q', 'main').status, 0, '夾具:checkout main')
+    assert.equal(repo.run('reset', '-q', '--hard', repo.base).status, 0, '夾具:main 退回 base')
+    assert.equal(repo.run('merge', '-q', '--no-ff', '-m', 'Merge pr into main', 'pr').status, 0, '夾具:合併預覽 commit')
+    const parent1 = repo.run('rev-parse', 'HEAD^1').stdout.trim()
+    assert.equal(parent1, repo.base, '夾具:合併 commit 的第一個父節點是 main(= base)')
+    const firstParentOnly = repo.run('log', '-z', '--first-parent', '--diff-merges=first-parent', '-M', '-l0', '--diff-filter=R', '--name-status', '--format=%x01%H', `${repo.base}..HEAD`)
+    assert.equal(parseRenameLog(firstParentOnly.stdout).length, 0, '對照組:只沿第一父節點走,一個改名都看不到(0.1.0-beta.162 第一版的寫法,CI 六片紅)')
+    const reader = createGitPathReader({ root: repo.dir })
+    assert.equal(reader.renamesFrom(repo.base).get(MOVED_TO), undefined, '對照組:只比兩端也配不成對')
+    const shown = reader.readAt(repo.base, MOVED_TO)
+    assert.equal(shown?.path, MOVED_FROM, '走整段歷史追到舊路徑')
+    assert.deepEqual(JSON.parse(shown.text), BASE_DOC, '內容是基準那一份')
+    assert.equal(reader.pathAt(repo.base, FRESH), null, '真的新加的照樣是 null')
+  } finally { repo.cleanup() }
+})
+
+test('基準之後才新增、之後又搬家的檔 → null(逐個 commit 串回去是它新增時的名字,那個名字在基準也不存在);兩個名字都要正面證明不存在', () => {
+  const repo = fixtureRepo()
+  try {
+    // 0.1.0-beta.162 實例:scripts/board-scroll-edge-invariant.mjs 在分支上新增,BL-315 再搬到 scripts/gates/browser/ —— 第一版走整段歷史時讀成「讀不到舊路徑」丟錯
+    const BORN = 'scripts/born-on-branch.mjs'
+    const LATER = 'scripts/gates/born-on-branch.mjs'
+    const body = Array.from({ length: 40 }, (_, i) => `export const line${i} = ${i} // 夾具:夠長,git 認得出是改名`).join('\n') + '\n'
+    writeFileSync(join(repo.dir, BORN), body)
+    repo.run('add', '-A')
+    assert.equal(repo.run('commit', '-q', '-m', 'born').status, 0, '夾具:commit born')
+    mkdirSync(join(repo.dir, 'scripts/gates'), { recursive: true })
+    assert.equal(repo.run('mv', BORN, LATER).status, 0, '夾具:git mv')
+    assert.equal(repo.run('commit', '-q', '-m', 'move born').status, 0, '夾具:commit move born')
+    const reader = createGitPathReader({ root: repo.dir })
+    assert.equal(reader.renamedFrom(repo.base, LATER), BORN, '前提:逐個 commit 串得到新增時的名字(否則這組證明不了要處理它)')
+    assert.equal(reader.pathAt(repo.base, LATER), null, 'pathAt:基準時還沒有 → null,不是丟錯')
+    assert.equal(reader.readAt(repo.base, LATER), null, 'readAt:同上')
+    // 對照組:證明不了「基準沒有」(假 git 的 ls-tree 失敗)→ 照樣丟錯,不回 null
+    const real = (args) => { const r = spawnSync('git', args, { cwd: repo.dir, encoding: 'utf8' }); return { ok: r.status === 0, stdout: r.stdout, stderr: r.stderr } }
+    const blindTree = createGitPathReader({ root: repo.dir, git: (args) => (args[0] === 'ls-tree' ? { ok: false, stdout: '', stderr: '假的 ls-tree 失敗' } : real(args)) })
+    assert.throws(() => blindTree.readAt(repo.base, LATER), GitPathAtRevError, '證明不了不存在 → 丟錯')
+  } finally { repo.cleanup() }
+})
+
 test('parseRenameStatus:-z 輸出只收改名;其他狀態略過;看不懂的狀態丟錯', () => {
   assert.deepEqual([...parseRenameStatus('R080\0a/old.json\0b/new.json\0')], [['b/new.json', 'a/old.json']])
   assert.deepEqual([...parseRenameStatus('M\0x.json\0R100\0o\0n\0A\0y.json\0C075\0c1\0c2\0')], [['n', 'o']])
