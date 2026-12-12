@@ -17092,6 +17092,24 @@
       "goalLink": {
         "none": "規格核對留下的小項彙整,不對應目標缺口"
       }
+    },
+    {
+      "id": "BL-464",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "in-progress",
+      "verifiedAt": "ee8831d97",
+      "valueGate": "③",
+      "rootCause": "本機沙箱不准開本機連接埠(listen 回 EPERM),startA11yStaticServer 起不了伺服器 —— 每一支開 storybook-static 再用瀏覽器量的閘、檢視頁同機量測(user-review-page.mjs --measure)在本機都跑不了,只能等 CI;成品頁因此拿不到同機量測,肉眼看不出的改動排不出頁面",
+      "title": "本機開不了連接埠時,靜態建置改由瀏覽器請求攔截供檔:瀏覽器閘與檢視頁同機量測在本機也能跑",
+      "suggestion": "a11y-static-server.mjs 在 listen 回 EPERM 且不在 CI 時改登記瀏覽器請求攔截(lib/static-route-registry.mjs),同一份快照、同一支 respondA11yStaticRequest;launchBrowser 開的 context 自動接上;visual-audit 加 --static-dir,檢視頁量測改由它自己供檔,供檔方式寫進 report.json 並算進儀器指紋。價值閘 ③:user 原話「最後成品頁只放我沒確認過的」(2026-12-12)—— 沒有同機量測就排不出肉眼看不出的改動",
+      "evidence": [
+        "2026-12-13 本機 node:net listen → EPERM(data-table-invariants、user-review-page --measure 起不了);改沙箱設定不是 user 的決定也不必要(M36(b′)第 3 題:有已驗證的等價傳輸就換傳輸)",
+        "2026-12-13 煙霧測試:攔截版開影片素材庫範例 4 列、isSecureContext true、缺檔 404 記帳;data-table-invariants 在本機以攔截供檔跑到 I59"
+      ],
+      "goalLink": {
+        "none": "本機驗證速度與檢視頁完整性(發版前成品頁只放沒確認過的)"
+      }
     }
   ]
 }

@@ -128,6 +128,7 @@
     "test:datatable-column-divider": "node scripts/gates/browser/data-table-column-divider-invariant.mjs && node scripts/gates/browser/data-table-column-divider-invariant.mjs --selftest",
     "test:storybook-static-snapshot": "node scripts/tests/lib/test-storybook-static-snapshot.mjs",
     "test:launch-browser": "node scripts/tests/lib/test-launch-browser.mjs",
+    "test:static-route-fallback": "node scripts/tests/lib/test-static-route-fallback.mjs",
     "test:open-story": "node scripts/tests/test-open-story.mjs --require-storybook-build",
     "test:overlay-footer-gutter": "npm run test:overlay-footer-gutter-scan && npm run test:overlay-footer-gutter-breaks",
     "test:overlay-footer-gutter-scan": "node scripts/gates/browser/overlay-footer-gutter-invariant.mjs && node scripts/gates/browser/overlay-footer-gutter-invariant.mjs --selftest && node scripts/gates/browser/overlay-footer-gutter-invariant.mjs --selftest --story=design-system-components-datatable-展示--column-visibility-panel-states --expect-ref=無角色列",

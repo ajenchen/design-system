@@ -77,7 +77,7 @@ import pixelmatch from 'pixelmatch'
 import { PNG } from 'pngjs'
 import { writeFile, readFile } from 'node:fs/promises'
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import {
@@ -127,7 +127,9 @@ const ARGS_KV = Object.fromEntries(
   }),
 )
 const AUTO_START = ARGS_SET.has('--auto-start')
-const STATIC_STORYBOOK = ARGS_SET.has('--static')
+// --static-dir=<目錄>:服務指定的那份建置(user-review-page.mjs --measure 拍上一個發布 tag 與 head 兩份建置用);--static = 本 repo 的 storybook-static
+const STATIC_DIR = ARGS_KV['--static-dir'] ? resolve(ARGS_KV['--static-dir']) : null
+const STATIC_STORYBOOK = ARGS_SET.has('--static') || Boolean(STATIC_DIR)
 const HEADED = ARGS_SET.has('--headed')
 const RETINA = ARGS_SET.has('--retina') // 預設 1x,Layer B AI 可讀(2x 超 2000px 限制);--retina opt-in for debug
 const SCOPE = ARGS_KV['--scope'] ?? 'changed' // changed | all | component:<name>
@@ -852,6 +854,8 @@ function filterScenarios(allScenarios) {
 }
 
 let ownedStaticServer = null
+/** 'external-url'(--storybook-url)/ 'loopback-server' / 'request-route'(owned 建置的供檔方式)。 */
+let storybookTransport = 'external-url'
 let browser = null
 /**
  * 整個 run 共用同一個 context / page。
@@ -912,9 +916,11 @@ async function main() {
   }
 
   if (AUTO_START || STATIC_STORYBOOK) {
-    const staticDirectory = join(PROJECT_ROOT, 'storybook-static')
+    const staticDirectory = STATIC_DIR ?? join(PROJECT_ROOT, 'storybook-static')
     ownedStaticServer = await startA11yStaticServer({ rootDirectory: staticDirectory, defaultFile: 'iframe.html' })
     storybookUrl = ownedStaticServer.origin
+    // 供檔方式寫進 report.json(本機開不了連接埠時是瀏覽器請求攔截,見 lib/static-route-registry.mjs);檢視頁量測把它算進儀器指紋
+    storybookTransport = ownedStaticServer.transport ?? 'loopback-server'
     console.log(`[visual-audit] owned static Storybook 就緒(${storybookUrl})`)
   } else {
     const ready = await waitForStorybook(storybookUrl, 5_000)
@@ -998,6 +1004,7 @@ async function main() {
 
   const report = {
     generatedAt: new Date().toISOString(),
+    transport: storybookTransport,
     totalContrastViolations,
     totalGeometryViolations,
     totalA11yViolations,

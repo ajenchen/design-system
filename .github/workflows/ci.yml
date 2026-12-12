@@ -2521,6 +2521,9 @@ jobs:
           # 對照組搬到這裡 —— 不存在的 id / 被擋的 story 檔 / 渲染不完 / play 沒跑完 / 空畫面 / 頁面例外 / 永遠不靜止必判儀器失效,
           # 晚 3 秒到的 story 檔必須等到。合成頁與機器快慢無關;--require-storybook-build 另在本 job 的真實建置上驗三題。
           npm run test:open-story
+          # 本機開不了連接埠(EPERM)時靜態建置改由瀏覽器請求攔截供檔(2026-12-13,lib/static-route-registry.mjs):只在 EPERM + 不在 CI 才改、
+          # 只有 launchBrowser 開的瀏覽器拿得到、stop 撤銷;對照組 = 沒經 launchBrowser 的瀏覽器拿不到同一個 origin。CI 這裡驗的是攔截版本身。
+          npm run test:static-route-fallback
           # Field 家族 view 字級 = edit 字級(2026-09-15,user 抓 RadioGroup view 裸 span 吃到 16px):量每個「四模式」story 的
           # view 段與 edit 段 computed font-size 相等;對照組把 view 硬改 16px 必全紅。SSOT field-controls.spec.md (e)。
           npm run test:field-view-typography

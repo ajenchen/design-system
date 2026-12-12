@@ -105,7 +105,6 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFile
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { ensureRuntimeEvidenceDirectory } from '../../lib/governance-runtime-evidence.mjs'
 import { verifyBuildManifest } from '../../lib/storybook-static-snapshot.mjs'
 import { PRODUCT_VISIBLE } from '../../tools/release-orchestrator.mjs'
@@ -583,7 +582,7 @@ export function measurementPair(ctx) {
     const hint = near.length ? `;${near[0][0].commit.slice(0, 12)} 那一份之後又改了 ${near[0][1].length} 個會進建置的檔(例 ${near[0][1][0]})` : ''
     return { problem: `同機量測裡沒有 head(${ctx.headCommit.slice(0, 12)})的建置${hint} —— 要重拍` }
   }
-  if (base.instrument !== head.instrument) return { problem: `兩份量測用的儀器不同(visual-audit / 斷言檔 / scripts/lib 指紋 ${base.instrument.slice(0, 8)} ≠ ${head.instrument.slice(0, 8)})—— 不是同一支儀器` }
+  if (base.instrument !== head.instrument) return { problem: `兩份量測用的儀器不同(供檔方式 / visual-audit / 斷言檔 / scripts/lib 指紋 ${base.instrument.slice(0, 8)} ≠ ${head.instrument.slice(0, 8)})—— 不是同一支儀器` }
   // 重拍(同一份建置、同一支儀器再量一次;目錄 <commit>-repeat):有就拿來分「量具不穩」與畫面改動(BL-446 (2))
   const again = (rec) => sm.records.find((r) => r.repeat && r.commit === rec.commit && r.instrument === rec.instrument) ?? null
   return { base, head, repeats: { base: again(base), head: again(head) } }
@@ -1216,10 +1215,12 @@ function docLayoutChunks(staticDir, headSha) {
   })
 }
 
-/** 儀器指紋:visual-audit.mjs + 斷言檔 + scripts/lib 全部 .mjs(任何一支變了 = 不同儀器;多算只會讓排除驗不過,不會漏給)。 */
-function instrumentDigest() {
+/** 儀器指紋:供檔方式 + visual-audit.mjs + 斷言檔 + scripts/lib 全部 .mjs(任何一項變了 = 不同儀器;多算只會讓排除驗不過,不會漏給)。 */
+function instrumentDigest(transport) {
+  if (!['loopback-server', 'request-route'].includes(transport)) throw new Error(`visual-audit 的 report.json 沒寫供檔方式(transport = ${transport})—— 分不出這份量測用的是哪一種儀器`)
   const files = ['scripts/gates/browser/visual-audit.mjs', 'scripts/data/visual-assertions.json', ...readdirSync(join(ROOT, 'scripts/lib')).filter((f) => f.endsWith('.mjs')).sort().map((f) => `scripts/lib/${f}`)]
   const h = createHash('sha256')
+  h.update(`transport\0${transport}\n`)
   for (const f of files) h.update(`${f}\0${createHash('sha256').update(readFileSync(join(ROOT, f))).digest('hex')}\n`)
   return h.digest('hex')
 }
@@ -1251,15 +1252,13 @@ async function measure({ staticDir, outDir, base = null, head = 'HEAD' }) {
   const statesFile = join(tmp, 'review-states.json')
   writeFileSync(statesFile, JSON.stringify({ docChunks, interact }))
   const evidence = ensureRuntimeEvidenceDirectory({ repoRoot: ROOT, relativePath: 'visual/visual-audit' })
-  const server = await startA11yStaticServer({ rootDirectory: staticDir, defaultFile: 'iframe.html' })
+  // 建置交給 visual-audit 自己服務(--static-dir):本機開不了連接埠時它改用瀏覽器請求攔截,攔截只在開瀏覽器的那個行程裡有效
+  //(2026-12-13,lib/static-route-registry.mjs);供檔方式寫在 report.json 的 transport,算進儀器指紋 —— 兩份量測供檔方式不同 = 儀器不同。
   const started = Date.now()
-  let code
-  try {
-    code = await new Promise((done) => {
-      const child = spawn(process.execPath, [join(ROOT, 'scripts/gates/browser/visual-audit.mjs'), `--storybook-url=${server.origin}`, '--scope=all', '--no-a11y', '--no-diff', `--extra-scenarios=${extraFile}`, `--review-states=${statesFile}`], { cwd: ROOT, stdio: 'inherit' })
-      child.on('close', done)
-    })
-  } finally { await server.stop() }
+  const code = await new Promise((done) => {
+    const child = spawn(process.execPath, [join(ROOT, 'scripts/gates/browser/visual-audit.mjs'), `--static-dir=${staticDir}`, '--scope=all', '--no-a11y', '--no-diff', `--extra-scenarios=${extraFile}`, `--review-states=${statesFile}`], { cwd: ROOT, stdio: 'inherit' })
+    child.on('close', done)
+  })
   const report = JSON.parse(readFileSync(join(evidence, 'report.json'), 'utf8'))
   if (Date.parse(report.generatedAt) < started) throw new Error(`visual-audit 沒寫出這一次的 report.json(結束碼 ${code})—— 拍到的不是這份建置`)
   const target = join(outDir, info.commit)
@@ -1292,7 +1291,7 @@ async function measure({ staticDir, outDir, base = null, head = 'HEAD' }) {
   }
   const stateShots = Object.values(states).flat().filter((st) => shots[st.file])
   const byKind = (k) => stateShots.filter((st) => st.kind === k).length
-  const record = { format: SAME_MACHINE_FORMAT, interact, commit: info.commit, version: info.version ?? null, buildManifestSha256: info.manifest.sha256, capturedAt: new Date().toISOString(), instrument: instrumentDigest(), range: { base: range.baseRef, head: range.headSha }, visualAuditExit: code, renderErrors: report.totalRenderErrors ?? null, extras: Object.fromEntries(extras.map((x) => [x.file, x.id])), shots, missing, review, states, stateErrors }
+  const record = { format: SAME_MACHINE_FORMAT, interact, commit: info.commit, version: info.version ?? null, buildManifestSha256: info.manifest.sha256, capturedAt: new Date().toISOString(), instrument: instrumentDigest(report.transport), transport: report.transport, range: { base: range.baseRef, head: range.headSha }, visualAuditExit: code, renderErrors: report.totalRenderErrors ?? null, extras: Object.fromEntries(extras.map((x) => [x.file, x.id])), shots, missing, review, states, stateErrors }
   writeFileSync(join(target, 'measure.json'), `${JSON.stringify(record, null, 2)}\n`)
   console.log(`同機量測:${info.commit.slice(0, 12)}(curated ${scenarios.length} + 補拍 ${extras.length};範圍 ${range.baseRef} → ${range.headSha.slice(0, 12)})拍到 ${Object.keys(shots).length} 張(含狀態圖:滑過 ${byKind('hover')}、鍵盤聚焦 ${byKind('focus')}、點擊 ${byKind('click')} 張;另拍點擊 / 聚焦的場景 ${interact.length} 個)、缺 ${missing.length} 張、狀態圖量不到 ${Object.keys(stateErrors).length} 處 → ${target}`)
 }

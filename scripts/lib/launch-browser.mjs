@@ -53,13 +53,27 @@ import { fileURLToPath } from 'node:url'
 import { deflateSync } from 'node:zlib'
 import { chromium } from 'playwright'
 import { createRenderHealthMonitor } from './storybook-render-health.mjs'
+import { attachStaticRoutes } from './static-route-registry.mjs'
 
 /** 本 repo 沙箱起得了 Chromium 的必要參數。 */
 export const SANDBOX_ARGS = ['--single-process', '--no-sandbox']
 
+/**
+ * 起 Chromium。開出來的每個 context(newContext / newPage)都接上 static-route-registry.mjs 登記的請求攔截供檔
+ *(2026-12-13:本機不准開連接埠時,a11y-static-server.mjs 改登記攔截;沒有任何登記時什麼都不裝,行為不變)。
+ */
 export async function launchBrowser(options = {}) {
   const { args = [], ...rest } = options
-  return chromium.launch({ headless: true, ...rest, args: [...SANDBOX_ARGS, ...args] })
+  const browser = await chromium.launch({ headless: true, ...rest, args: [...SANDBOX_ARGS, ...args] })
+  const newContext = browser.newContext.bind(browser)
+  browser.newContext = async (...contextArgs) => attachStaticRoutes(await newContext(...contextArgs))
+  const newPage = browser.newPage.bind(browser)
+  browser.newPage = async (...pageArgs) => {
+    const page = await newPage(...pageArgs)
+    await attachStaticRoutes(page.context())
+    return page
+  }
+  return browser
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

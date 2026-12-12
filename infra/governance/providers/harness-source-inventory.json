@@ -377,6 +377,7 @@
         "scripts/tests/lib/test-provider-hook-output-transport.mjs",
         "scripts/tests/lib/test-provider-lifecycle.mjs",
         "scripts/tests/lib/test-replay-path-scope.mjs",
+        "scripts/tests/lib/test-static-route-fallback.mjs",
         "scripts/tests/lib/test-storybook-static-snapshot.mjs",
         "scripts/tests/lib/test-verified-exact-npm-runtime.mjs",
         "scripts/tests/lib/test-visual-audit-interaction.mjs",

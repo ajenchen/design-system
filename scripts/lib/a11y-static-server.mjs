@@ -3,6 +3,7 @@ import { createServer } from 'node:http'
 import path from 'node:path'
 import { isContainedPath } from './canonical-path-containment.mjs'
 import { snapshotStorybookStatic } from './storybook-static-snapshot.mjs'
+import { registerStaticRoute } from './static-route-registry.mjs'
 
 const LOOPBACK_HOST = '127.0.0.1'
 const CONTENT_TYPES = new Map([
@@ -64,6 +65,46 @@ export function resolveA11yStaticFile(rootDirectory, requestUrl, { defaultFile =
   }
 }
 
+/**
+ * 一個請求的回應(伺服器與請求攔截共用同一支,M17):只收 GET / HEAD;路徑照 resolveA11yStaticFile 判;
+ * 找不到的路徑記進 notFound(不含 query)。
+ * @returns {{ status: number, headers: Record<string, string>, body: Buffer | null }}
+ */
+export function respondA11yStaticRequest({ root, url, method, defaultFile = 'index.html', notFound = [] }) {
+  if (!['GET', 'HEAD'].includes(method || '')) return { status: 405, headers: { Allow: 'GET, HEAD' }, body: null }
+  const file = resolveA11yStaticFile(root, url || '/', { defaultFile })
+  if (!file) {
+    notFound.push((url || '/').split(/[?#]/, 1)[0])
+    return { status: 404, headers: {}, body: null }
+  }
+  try {
+    const bytes = fs.readFileSync(file)
+    return {
+      status: 200,
+      headers: { 'Content-Type': CONTENT_TYPES.get(path.extname(file)) || 'application/octet-stream', 'Content-Length': String(bytes.length) },
+      body: method === 'HEAD' ? null : bytes,
+    }
+  } catch {
+    return { status: 404, headers: {}, body: null }
+  }
+}
+
+/**
+ * 開不了伺服器時要不要改用請求攔截(2026-12-13):只有「本機不准開連接埠」(listen 回 EPERM)而且不在 CI 才改;
+ * CI 一定要真的伺服器(開不起來 = 環境壞了,照樣丟出),其他錯誤(EADDRINUSE、EACCES…)也照樣丟出。
+ * @returns {'route' | 'rethrow'}
+ */
+export function staticTransportAfterListenError(error, env = process.env) {
+  if (error?.code !== 'EPERM') return 'rethrow'
+  if (env.GITHUB_ACTIONS === 'true' || env.CI === 'true') return 'rethrow'
+  return 'route'
+}
+
+// 攔截用的 origin:127.0.0.1 照樣是「安全來源」(與伺服器同一種來源語意);埠號挑不在 Chromium 禁用名單、
+// 也不是常見服務的高位埠,每份各用一個。沒接上攔截的請求會連線失敗(紅),不會連到別的東西拿到內容。
+let routeOriginCount = 0
+const ROUTE_PORT_BASE = 47001
+
 /** Start one owned ephemeral loopback server and return its unforgeable origin + awaited stop. */
 // **Storybook 建置一律從本次獨佔的快照供檔**(2026-09-24):根目錄裡有 build-info.json(= 一份完整的
 // `npm run build-storybook` 產物)時,先凍結成快照再服務,不再每次請求讀活目錄。錨例:
@@ -72,7 +113,11 @@ export function resolveA11yStaticFile(rootDirectory, requestUrl, { defaultFile =
 // 根目錄(consumer dist 等)照舊直接服務;建置不完整或複製期間被重建 → 以「儀器失效」的名義丟出。
 // `notFound` 是同源 404 帳本:快照不會再變,任何 404 都是「建置缺檔」或「story 要了不存在的檔」,
 // 呼叫端失敗時應一併印出,不讓「儀器沒拿到檔」被讀成「元件沒渲染」。
-export async function startA11yStaticServer({ rootDirectory, defaultFile = 'index.html', snapshot = 'auto' } = {}) {
+// **本機開不了連接埠時改用請求攔截**(2026-12-13,見 static-route-registry.mjs):回傳同一個形狀,多一個
+// `transport`('loopback-server' | 'request-route');攔截只有 launch-browser.mjs 的 launchBrowser 開的瀏覽器拿得到。
+// `transport: 'request-route'` 可明確指定(測試用);預設 'auto' = 先開伺服器,EPERM 且不在 CI 才改。
+export async function startA11yStaticServer({ rootDirectory, defaultFile = 'index.html', snapshot = 'auto', transport = 'auto' } = {}) {
+  if (!['auto', 'request-route'].includes(transport)) fail(`transport must be 'auto' or 'request-route'(got ${transport})`)
   const liveRoot = canonicalStaticRoot(rootDirectory)
   safeDefaultFile(defaultFile)
   // 「這是一份 Storybook 建置」的判定:有完成標記,或目錄就叫 storybook-static。後者沒有標記 = 別人正在重建
@@ -85,39 +130,29 @@ export async function startA11yStaticServer({ rootDirectory, defaultFile = 'inde
   const root = frozen ? canonicalStaticRoot(frozen.dir) : liveRoot
   const notFound = []
   if (frozen) process.once('exit', () => frozen.dispose())
+  const snapshotInfo = frozen ? Object.freeze({ dir: frozen.dir, buildInfo: frozen.buildInfo }) : null
+  if (transport === 'request-route') return startRequestRoute({ root, defaultFile, notFound, frozen, snapshotInfo })
   const server = createServer((request, response) => {
-    if (!['GET', 'HEAD'].includes(request.method || '')) {
-      response.statusCode = 405
-      response.setHeader('Allow', 'GET, HEAD')
-      response.end()
-      return
-    }
-    const file = resolveA11yStaticFile(root, request.url || '/', { defaultFile })
-    if (!file) {
-      notFound.push((request.url || '/').split(/[?#]/, 1)[0])
-      response.statusCode = 404
-      response.end()
-      return
-    }
-    try {
-      const bytes = fs.readFileSync(file)
-      response.setHeader('Content-Type', CONTENT_TYPES.get(path.extname(file)) || 'application/octet-stream')
-      response.setHeader('Content-Length', String(bytes.length))
-      response.end(request.method === 'HEAD' ? undefined : bytes)
-    } catch {
-      response.statusCode = 404
-      response.end()
-    }
+    const { status, headers, body } = respondA11yStaticRequest({ root, url: request.url || '/', method: request.method, defaultFile, notFound })
+    response.statusCode = status
+    for (const [name, value] of Object.entries(headers)) response.setHeader(name, value)
+    response.end(body ?? undefined)
   })
 
-  await new Promise((resolveListening, rejectListening) => {
-    const reject = (error) => rejectListening(error)
-    server.once('error', reject)
-    server.listen(0, LOOPBACK_HOST, () => {
-      server.off('error', reject)
-      resolveListening()
+  try {
+    await new Promise((resolveListening, rejectListening) => {
+      const reject = (error) => rejectListening(error)
+      server.once('error', reject)
+      server.listen(0, LOOPBACK_HOST, () => {
+        server.off('error', reject)
+        resolveListening()
+      })
     })
-  })
+  } catch (error) {
+    if (staticTransportAfterListenError(error) !== 'route') throw error
+    console.error(`[static] 本機不准開連接埠(${error.code}),${path.basename(liveRoot)} 改由瀏覽器請求攔截供檔 —— 只有 lib/launch-browser.mjs 開的瀏覽器拿得到,Node 端 fetch 會連線失敗`)
+    return startRequestRoute({ root, defaultFile, notFound, frozen, snapshotInfo })
+  }
   // 伺服器本身不再把事件迴圈釘住(2026-09-18)。
   // 根因錨:`overlay-footer-gutter-invariant.mjs` 在 CI 上印完「✓ 通過」之後**空轉 13 分鐘**直到 job 撞 25 分上限被砍;
   // 同一天查出四支全 story 掃描的閘寫的是 `await server.close?.()` —— 這個物件根本**沒有 `close`**(只有 `stop`),
@@ -153,9 +188,42 @@ export async function startA11yStaticServer({ rootDirectory, defaultFile = 'inde
     /** 同源 404 帳本(路徑,不含 query);呼叫端失敗時印出 `[...new Set(server.notFound)]`。 */
     notFound,
     /** 本次服務的建置快照(沒有 build-info.json 的根目錄為 null)。 */
-    snapshot: frozen ? Object.freeze({ dir: frozen.dir, buildInfo: frozen.buildInfo }) : null,
+    snapshot: snapshotInfo,
     /** 正在服務的根目錄(有快照 = 快照目錄;沒有 = 原根目錄)。讀清單一律從這裡讀,見 readServedStorybookIndex。 */
     servedRoot: root,
+    /** 'loopback-server'(真的伺服器)或 'request-route'(瀏覽器請求攔截;見 static-route-registry.mjs)。 */
+    transport: 'loopback-server',
+  })
+}
+
+/** 請求攔截版:同一份快照、同一支 respondA11yStaticRequest,回傳與伺服器同形狀的物件。 */
+async function startRequestRoute({ root, defaultFile, notFound, frozen, snapshotInfo }) {
+  routeOriginCount += 1
+  const port = ROUTE_PORT_BASE + routeOriginCount
+  const origin = `http://${LOOPBACK_HOST}:${port}`
+  const unregister = await registerStaticRoute(origin, async (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    const { status, headers, body } = respondA11yStaticRequest({ root, url: `${url.pathname}${url.search}`, method: request.method(), defaultFile, notFound })
+    await route.fulfill({ status, headers, ...(body ? { body } : {}) })
+  })
+  let stopped = false
+  const stop = async () => {
+    if (stopped) return
+    stopped = true
+    await unregister()
+    frozen?.dispose()
+  }
+  return Object.freeze({
+    host: LOOPBACK_HOST,
+    port,
+    origin,
+    stop,
+    close: stop,
+    notFound,
+    snapshot: snapshotInfo,
+    servedRoot: root,
+    transport: 'request-route',
   })
 }
 
