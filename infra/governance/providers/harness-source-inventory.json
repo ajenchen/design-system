@@ -771,14 +771,6 @@
         "memberTimeoutMs": 180000,
         "memberTimeoutOverrides": [
           {
-            "path": "scripts/tests/test-audit-consumer-a11y.mjs",
-            "timeoutMs": 240000
-          },
-          {
-            "path": "scripts/tests/gates/static/test-audit-orphan-tokens.mjs",
-            "timeoutMs": 240000
-          },
-          {
             "path": "scripts/tests/gates/browser/test-data-table-panel-reset-clear-invariant.mjs",
             "timeoutMs": 600000
           },
@@ -787,20 +779,28 @@
             "timeoutMs": 1800000
           },
           {
-            "path": "scripts/tests/gates/static/test-governance-build-graph.mjs",
-            "timeoutMs": 900000
-          },
-          {
-            "path": "scripts/tests/tools/test-import-waived-self-review.mjs",
-            "timeoutMs": 300000
-          },
-          {
             "path": "scripts/tests/gates/browser/test-inner-click-outside-dismiss-invariant.mjs",
             "timeoutMs": 600000
           },
           {
             "path": "scripts/tests/gates/browser/test-overlay-nested-dismiss-invariant.mjs",
             "timeoutMs": 1140000
+          },
+          {
+            "path": "scripts/tests/gates/static/test-audit-orphan-tokens.mjs",
+            "timeoutMs": 240000
+          },
+          {
+            "path": "scripts/tests/gates/static/test-governance-build-graph.mjs",
+            "timeoutMs": 900000
+          },
+          {
+            "path": "scripts/tests/test-audit-consumer-a11y.mjs",
+            "timeoutMs": 240000
+          },
+          {
+            "path": "scripts/tests/tools/test-import-waived-self-review.mjs",
+            "timeoutMs": 300000
           },
           {
             "path": "scripts/tests/tools/test-verify-deep-audit-coverage.mjs",
