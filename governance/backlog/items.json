@@ -15546,7 +15546,8 @@
       "evidence": [
         "0.1.0-beta.162 檢視頁(ds162 49d73422):補帳本後給看 115 項、87 項帶圖、65 張不同的圖超門檻;--page exit 2,放到第 44 個內嵌圖 3,399,988 bytes 就停(BulkActionBar.disabled-reason-rule 第一張前後圖)",
         "BulkActionBar 點擊圖差 92.9%、行事曆混合明細點擊圖差 89.8%,疑似量測不穩,未做同建置兩次對照",
-        "16 張 curated 參考圖:user 12/10 19:10 看圖,寫回圖的 commit 19:32,產生器以時間判 seen 必擋"
+        "16 張 curated 參考圖:user 12/10 19:10 看圖,寫回圖的 commit 19:32,產生器以時間判 seen 必擋",
+        "2026-12-12 user 逐字「有圖給我看就先給我，最後成品頁只放我沒確認過的，都沒有圖要確認就直接發版」:(1) 有前後圖就先以 SendUserFile 給、不等成品頁;(2) 成品頁只放還沒確認的,已確認的條目在 ds-changes reviewPage 寫 skip:asked + 該項待辦編號(既有排除機制,不另造);(3)「直接發版」是條件句,依 AGENTS.md「# Git / release canonical」1.5 不算發版同意(hook 也判條件句未記錄),最後沒有待確認的圖時只傳一行最終預覽網址等 user 說。"
       ],
       "verifiedAt": "84eb821f7"
     },
@@ -15955,7 +15956,8 @@
         "截圖:tmp/wip-2026-11-25-backup/notes/b162/shots/dec162/5-被篩選隱藏-現行與甲乙.png(現行 / 甲 / 乙三排)",
         "規格 packages/design-system/src/components/DataTable/data-table.spec.md:374(default false)、:422;程式 data-table.tsx:2043、:4899",
         "違規經過:AI 在 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md:304 列選項 2「範例 + 功能都拿」含 preserveSelectionOnFilter,user 條件式同意(:329);研究後 :20 寫「留不留另問」,:8 改成 AI 自定保留、沒上頁(2026-12-12 稽核代理確認)",
-        "2026-12-12 21:35 user 在決策頁第二份回「三題可以都照你建議」→ 甲 留著 preserveSelectionOnFilter(預設關);「N 個被篩選隱藏」字串照原條件拿掉;轉 user-directed 待實作(原話登記在 BL-453 source,同一句話只能對應一項)"
+        "2026-12-12 21:35 user 在決策頁第二份回「三題可以都照你建議」→ 甲 留著 preserveSelectionOnFilter(預設關);「N 個被篩選隱藏」字串照原條件拿掉;轉 user-directed 待實作(原話登記在 BL-453 source,同一句話只能對應一項)",
+        "2026-12-12 實作前後圖(dt452 包:scratchpad/shots/dt452/bab-principles-hint-banner-rule-before/after.png、bab-anatomy-inspector-before/after.png,協調者先看過再以 SendUserFile 給 user)user 逐字回「上面那些圖可以」= 實作畫面確認;ds-changes 條目 reviewPage 寫 {skip:asked, backlog:BL-452},收尾成品頁不再放(user 同日「最後成品頁只放我沒確認過的」)。"
       ],
       "source": [
         {
