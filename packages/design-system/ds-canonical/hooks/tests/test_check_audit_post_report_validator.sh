@@ -23,7 +23,7 @@ trap 'rm -rf "$TMPDIR_TEST"' EXIT
 mkdir -p "$TMPDIR_TEST/.claude/logs"
 mkdir -p "$TMPDIR_TEST/corpus/packages/governance/canonical" \
   "$TMPDIR_TEST/corpus/canonical/skills/design-system-audit/references" \
-  "$TMPDIR_TEST/scripts"
+  "$TMPDIR_TEST/scripts/tools"
 cat > "$TMPDIR_TEST/scripts/tools/verify-deep-audit-coverage.mjs" <<'EOF'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'

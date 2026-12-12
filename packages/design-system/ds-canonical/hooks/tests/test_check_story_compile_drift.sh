@@ -15,7 +15,7 @@ PROJECT=$(mktemp -d)
 trap 'rm -rf "$PROJECT"' EXIT
 PROJECT="$(cd "$PROJECT" && pwd -P)"
 COMP_DIR="$PROJECT/packages/design-system/src/components/Foo"
-mkdir -p "$COMP_DIR" "$PROJECT/scripts"
+mkdir -p "$COMP_DIR" "$PROJECT/scripts/gates/static"
 printf '%s\n' 'export const fooMeta = {' '  component: "Foo",' '} as const' > "$COMP_DIR/foo.tsx"
 printf '%s\n' 'export const FooPart = () => null' > "$COMP_DIR/foo-part.tsx"
 printf '%s\n' '---' 'traits: []' '---' > "$COMP_DIR/foo.spec.md"

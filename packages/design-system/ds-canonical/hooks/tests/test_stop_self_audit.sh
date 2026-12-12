@@ -18,7 +18,7 @@ if [ -z "${TMPDIR:-}" ] || [ ! -d "$TMPDIR" ]; then
 fi
 trap 'rm -rf "$TMPDIR"' EXIT
 PROJECT_DIR="$TMPDIR/project"
-mkdir -p "$PROJECT_DIR/scripts/lib" \
+mkdir -p "$PROJECT_DIR/scripts/lib" "$PROJECT_DIR/scripts/tools" \
   "$PROJECT_DIR/packages/design-system/src/components/Button"
 git -C "$PROJECT_DIR" init -q
 GIT_DIR="$(git -C "$PROJECT_DIR" rev-parse --absolute-git-dir)"

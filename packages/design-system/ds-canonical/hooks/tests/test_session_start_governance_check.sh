@@ -294,7 +294,7 @@ teardown_proj
 #   任何寫入仍由下面的整樹指紋抓。)
 echo "Test 10: read-only replay has zero workspace writes"
 setup_proj
-mkdir -p "$TMP_PROJ/scripts"
+mkdir -p "$TMP_PROJ/scripts/tools"
 cat > "$TMP_PROJ/scripts/tools/sync-governance-counters.mjs" <<'EOF'
 import { writeFileSync } from 'node:fs'
 if (!process.argv.includes('--check')) writeFileSync('counter-was-rewritten', 'bad\n')
@@ -492,9 +492,11 @@ write_memory_index() {
   done
 }
 memory_fixture() {  # $1 = 索引條數;$2 = 要不要放 validator(1/0)
-  mkdir -p "$TMP_PROJ/scripts"
+  mkdir -p "$TMP_PROJ/scripts/tools" "$TMP_PROJ/scripts/lib"
   cp "$REPO_ROOT_16/governance/memory/contract.json" "$TMP_PROJ/governance/memory/contract.json"
   [ "$2" = "1" ] && cp "$REPO_ROOT_16/scripts/tools/validate-memory-contract.mjs" "$TMP_PROJ/scripts/tools/validate-memory-contract.mjs"
+  # validator 判「直接執行」用共用的 lib/direct-run.mjs(BL-325;它再 import 同資料夾的 browser-gate-markers.mjs),fixture 要一起放
+  [ "$2" = "1" ] && cp "$REPO_ROOT_16/scripts/lib/direct-run.mjs" "$REPO_ROOT_16/scripts/lib/browser-gate-markers.mjs" "$TMP_PROJ/scripts/lib/"
   write_memory_index "$1"
 }
 if printf '%s' "$MAX_16" | grep -qE '^[0-9]+$' && [ "$MAX_16" -ge 4 ]; then

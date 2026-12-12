@@ -23,7 +23,7 @@ write_file() {
 
 git -C "$FIXTURE" init -q
 GIT_DIR="$(git -C "$FIXTURE" rev-parse --absolute-git-dir)"
-mkdir -p "$FIXTURE/scripts/lib"
+mkdir -p "$FIXTURE/scripts/lib" "$FIXTURE/scripts/tools"
 cp "$ROOT/scripts/tools/audit-preflight.mjs" "$FIXTURE/scripts/tools/audit-preflight.mjs"
 cp "$ROOT/scripts/lib/governance-runtime-evidence.mjs" "$FIXTURE/scripts/lib/governance-runtime-evidence.mjs"
 cp "$ROOT/packages/governance/src/closed-tool-execution.mjs" "$FIXTURE/scripts/lib/closed-tool-execution.mjs"

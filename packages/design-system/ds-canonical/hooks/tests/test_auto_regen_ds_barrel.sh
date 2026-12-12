@@ -35,7 +35,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 # --- Build isolated project dir with stub gen scripts ----------------------
 # index 腳本只需成功 run;barrel 腳本控制是否印 'generated'(emission gate)。
-mkdir -p "$TMP_DIR/scripts" "$TMP_DIR/.claude/logs"
+mkdir -p "$TMP_DIR/scripts/gates/static" "$TMP_DIR/.claude/logs"
 cat > "$TMP_DIR/scripts/gates/static/gen-component-indexes.mjs" <<'EOF'
 console.log("component indexes regenerated");
 EOF

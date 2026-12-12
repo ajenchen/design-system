@@ -204,7 +204,7 @@ rm -rf "$TMP_PROJECT"
 passive_fixture() {
   TMP_PROJECT=$(mktemp -d)
   [ -n "${TMP_PROJECT:-}" ] && [ -d "$TMP_PROJECT" ] || { echo "❌ mktemp -d failed(TMP_PROJECT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
-  mkdir -p "$TMP_PROJECT/.agents/skills/demo" "$TMP_PROJECT/scripts"
+  mkdir -p "$TMP_PROJECT/.agents/skills/demo" "$TMP_PROJECT/scripts/tools"
   printf '# shared\n' > "$TMP_PROJECT/AGENTS.md"
   (cd "$TMP_PROJECT" && git init -q && git add AGENTS.md && GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t git commit -q -m init)
   RUNTIME_ROOT="$TMP_PROJECT/.git/governance-runtime"
