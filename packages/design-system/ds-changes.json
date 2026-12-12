@@ -1531,7 +1531,9 @@
         {"paths":["packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md","packages/design-system/src/tokens/token-system.spec.md"],"backlog":["BL-315"],"reason":"腳本搬到新資料夾後,這幾段規格裡寫的腳本位置跟著改成新位置;規則內容一字未改,元件畫面與 API 不變。"},
         {"spec":"src/tokens/orphan-tokens.spec.md「(檔頭)」","backlog":["BL-315"],"reason":"腳本搬到新資料夾後,這份規格開頭記的檢查腳本位置跟著改成新位置;規則內容一字未改,元件畫面與 API 不變。"},
         {"spec":"src/tokens/orphan-tokens.spec.md「Audit chain」","backlog":["BL-315"],"reason":"腳本搬到新資料夾後,這一段寫的檢查腳本位置跟著改成新位置;規則內容一字未改,元件畫面與 API 不變。"},
-        {"backlog":["BL-464"],"reason":"設計系統內部與出貨給產品的本機供檔工具:本機開不了連接埠時,改由瀏覽器請求攔截供應靜態建置的檔(檢查與量測在本機也能跑);元件畫面與 API 不變。"}
+        {"backlog":["BL-464"],"reason":"設計系統內部與出貨給產品的本機供檔工具:本機開不了連接埠時,改由瀏覽器請求攔截供應靜態建置的檔(檢查與量測在本機也能跑);元件畫面與 API 不變。"},
+        {"backlog":["BL-404"],"reason":"設計系統自己的 CI:日期欄位「可打字開啟」檢查每組共用一個瀏覽器與頁面、閘尾印計時帳,焦點類 a 格從 968 秒降到 324 秒;元件畫面與 API 不變。"},
+        {"backlog":["BL-275"],"reason":"設計系統自己的發版前檢查:全新專案經要 token 的公司鏡像安裝那一輪與三個對照組在 CI 讀回通過;元件畫面與 API 不變。"}
       ]
     }
   }

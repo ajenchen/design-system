@@ -1813,7 +1813,7 @@
       "status": "in-progress",
       "verifiedAt": "84eb821f7",
       "oldIds": [],
-      "title": "CI job 逼近時間上限:161 已拆 escape 對照組(四格 → 六格)、TreeView 鍵盤 + 步驟導覽 + Toast(拆兩格)、searchable fields(兩格 → 三格,Tag 列逐格閘加 --shard)、footer gutter(主跑加 --shard 分兩片,a / b 各一片)—— 只剩 PR CI 讀回驗四者,另 layout (b) / verify-static / nested-dismiss (0/5) 各一次 ≥ 80% 待新讀回重判(PR CI 第 12 輪 run 47778372805 讀回:拆後各格最高 16.9 / 25 分;剩合併後 main 一輪讀回,與 release:status 另列逼近上限的 job)",
+      "title": "只剩:合併後 main 一輪讀回與 release:status 另列逼近上限的 job —— 161 拆的四者(escape 對照組、TreeView、searchable fields、footer gutter)與 layout (b) / verify-static / nested-dismiss (0/5) 在 PR 190 全套 run 49015900911 都 < 80%(最高 nested-dismiss 75.8%)",
       "rootCause": "ci-job-timeout-headroom",
       "valueGate": "③",
       "suggestion": "0.1.0-beta.155:照既有做法拆 matrix 分片(CIFIX2「DS-wide story sweeps」那一套,每格各自 timeout-minutes;ci-workflow-scope.test.mjs 釘結構),不調高 timeout。先拆交接點名的兩個 job(DataTable handles + dpr1、field / dialog / steps gates + changed-component visual audit);同族其餘四個以 a40acfca 那輪讀回的耗時重判,仍 ≥ 80% 的一起拆",
@@ -1844,7 +1844,8 @@
         "0.1.0-beta.161 收尾 release:status(HEAD feae0836):protected main 最新一輪 CI 有 18 個 job 逼近或會碰到 timeout(例 escape 對照組 (0/4)、TreeView 鍵盤 + 步驟導覽 + Toast、searchable field keys);鍵依 main 而定,161 合併前不變",
         "2026-12-08 0.1.0-beta.162 BL-348:防線健康 ci-headroom 的鍵不再帶 job 數(原 defense-health/ci-headroom/22、/18 兩條併成上面一條 defense-health/ci-headroom);數字照樣印在 detail",
         "2026-12-10 合回點 2:CI 48469919164 的 verify-browser-focus-inputs 撞 25 分上限被取消,照本項拆成三格 matrix(part a / b / c,ci.yml 該 job 檔頭記逐支 CI 秒數),CI 48482228311 三格全綠(a 18.9 分 → 依 CI 秒數重切,估 15.4 分)。之後 release:status 零捕獲退場候選 0 → 4 個:這三格(job 名加了 (a) / (b) / (c),最近 50 次 PR CI 的擋下紀錄是記在舊名底下,新名還沒有歷史,不等於量到它沒擋過東西)與「CI scope(依改動選 job)」(選 job 的那一步,不跑產品判定)。退不退場照 release:status 交 /knowledge-prune 判;下一條是 release:status 要的鍵",
-        "defense-health/zero-catch"
+        "defense-health/zero-catch",
+        "2026-12-13 CI 讀回(沒參與實作的子代理逐日誌讀,報告 scratchpad/cireadback/report.md):PR 190 全套 run 49015900911:escape 對照組六格最高 1136 s(75.7% of 25 分)、TreeView 438/380 s(48.7%/42.2% of 15 分)、searchable fields 最高 856 s(57.1%)、footer gutter 347/426 s(38.6%/47.3%);layout (b) 998 s(66.5%)、Verify static 375 s(41.7%)、nested-dismiss (0/5) 1137 s(75.8%);91 個 job 無一 ≥ 80%。"
       ]
     },
     {
@@ -6445,7 +6446,7 @@
       "kind": "engineering",
       "status": "in-progress",
       "verifiedAt": "84eb821f7",
-      "title": "只剩:0.1.0-beta.161 維護後鎖檔的 PR CI 全套讀回(storybook 型瀏覽器閘、視覺回歸、a11y 基線、bundle size;Radix 1.1.x → 1.2–1.5、tailwindcss 4.3.5 只有 CI 量得到)—— 本版鎖檔維護與每週唯讀落後檢查已做",
+      "title": "只剩:0.1.0-beta.161 維護後鎖檔的視覺回歸與 bundle size 讀回 —— storybook 型瀏覽器閘與 a11y 基線已在 PR 190 全套 run 49015900911 讀回(73 個 Verify browser 72 綠,唯一紅與鎖檔無關);本版鎖檔維護與每週唯讀落後檢查已做",
       "rootCause": "ds-lockfile-no-scheduled-maintenance",
       "valueGate": "①",
       "suggestion": "照 MUI / Chakra 的做法定期把鎖檔往前推:每月(MUI renovate lockFileMaintenance 每月 1 號)或每次發版前刪鎖檔照範圍重解,跑全套 CI(含 storybook 型瀏覽器閘)與供應鏈閘,開一個 PR;第一次排在 0.1.0-beta.160 合回之後。範圍內最新 lane 照留(四家都沒有,是 DS 多一層)。另一條路是精確版本:Chakra 只把它包的原語層 Ark UI 釘精確版(\"@ark-ui/react\": \"5.40.0\"),其餘 ^;DS 若比照只釘 Radix,要與 BL-195(產品不能自己升)一起判。",
@@ -6464,7 +6465,8 @@
         "2026-12-07 b160 → b161 在 145 個 curated 場景的畫面差異(本機兩份建置各拍一次逐張比):只有 BL-270 箭頭線寬 5 張(button-state-behavior、dropdownmenu-basic / groups / item-hover / open-snapshot;各 22–38 個像素、pixelmatch 0.1 判 0);Radix 升版、radix 包修正、BL-266 Tag 高度寫法 0 張。12-03 排程紅(run 47021000950,main f7f55380)紅在第 8 步「Install and audit with the lock-verified npm runtime」,不是視覺比對(只讀 jobs API 的步驟結論,未讀日誌)。只剩:合併前在 pkg 分支重推重拍請求,讀回第 17 步綠與審核包(apply-approved-baselines.mjs 把 scripts/visual-assertions.json 算進「拍照後被改要重拍」)。",
         "2026-12-07 0.1.0-beta.161 vis2 包(wp/vis2 8fc563c5):第二次重拍 run 47713406771(pkg/b161 61b84bd9)第 17 步再紅的原因 = 合回 5555f083 時 scripts/visual-assertions.json 衝突取了另一包的版本,那份只改了 AccountMenu 等高那條(選擇器 :not([data-radix-scroll-area-viewport] > *),與 vis 包等價),Chip 間距那條仍是 #storybook-root [role=\"group\"] —— toggle-group 1.2.2 多選根是 toolbar → selectorMissing。本機照第 16 → 17 步在 61b84bd9 重跑:16 rc=0、17 rc=1,幾何違規 1(就是這條)、對比 / render / diff error 0、像素 145 張 diffPixels 全 0;8fc563c5 把選擇器改回 [role=\"toolbar\"] 後(判準與期望值不動),同一個 Chip 場景 rc=0。",
         "同包 M32 第四問(機器慢時還綠嗎):CDP Emulation.setCPUThrottlingRate 4×(對照組:同一段 JS 2e7 迴圈 19ms → 76ms → 18ms,節流真的掛上;跑時每頁 74–126ms)在 8fc563c5 照第 16 → 17 步跑:16 rc=0、17 兩次結果見 reports/vis-impl.md §8.3。",
-        "0.1.0-beta.162 cifix7(d9eab0d6,合進 pkg/b162 190f7f60):scripts/data-table-baseline-declared.json 裡 BL-233 名下(鎖檔維護那次)的舊條目,對 BL-380 跳過連結底色造成的 7 則 AppShell 像素差異不生效,另補 7 筆 BL-380 名下的宣告;BL-233 本身剩下的事(0.1.0-beta.161 維護後鎖檔的 PR CI 全套讀回)不變"
+        "0.1.0-beta.162 cifix7(d9eab0d6,合進 pkg/b162 190f7f60):scripts/data-table-baseline-declared.json 裡 BL-233 名下(鎖檔維護那次)的舊條目,對 BL-380 跳過連結底色造成的 7 則 AppShell 像素差異不生效,另補 7 筆 BL-380 名下的宣告;BL-233 本身剩下的事(0.1.0-beta.161 維護後鎖檔的 PR CI 全套讀回)不變",
+        "2026-12-13 CI 讀回(沒參與實作的子代理逐日誌讀,報告 scratchpad/cireadback/report.md):PR 190 全套 run 49015900911 在 tailwindcss 4.3.5 / Radix 1.3.2 鎖檔上:73 個 Verify browser job 72 success(唯一紅 a11y (0/2) 是 item-anatomy 19→22);視覺回歸未觸發、bundle size 步驟因 Verify static 先紅在 owner-claims 而未執行,這兩項待下一輪。"
       ]
     },
     {
@@ -7397,8 +7399,8 @@
       "oldIds": [],
       "kind": "engineering",
       "valueGate": "③",
-      "status": "in-progress",
-      "verifiedAt": "eae977678",
+      "status": "done",
+      "verifiedAt": "84eb821f7",
       "rootCause": "fresh-consumer-mirror-without-auth",
       "title": "只剩:CI 讀回 —— 發版前「全新專案經公司鏡像安裝」要 token 的鏡像那一輪(verify-fresh-consumer job)全鏈綠、對照組 (h1)–(h3) 各自紅且指名、輸出沒有 token 值 —— 0.1.0-beta.161",
       "suggestion": "scripts/verify-fresh-consumer-from-packed-release.mjs 加一輪:假鏡像開 requireToken(scripts/lib/fake-npm-mirror.mjs 已支援、目前沒有任何測試用到),專案的 governance/npm-registry.json 用 auth.kind environment-variable 指一個環境變數名,CI 給值 → setup:all、build 必須過;對照組:不給那個環境變數 → 安裝必須以 401 失敗且指名、輸出不得出現 token 值。放同一個 verify-fresh-consumer job。",
@@ -7408,8 +7410,10 @@
         "scripts/test-npm-registry-mirror.mjs:73-83 只測設定檔的 auth 參照形狀(環境變數名 / user-npmrc、不收值),沒有連到要驗證的鏡像",
         "發布後的 verify-published-consumer 走官方 npm、不經鏡像(.github/workflows/verify-published-consumer.yml)",
         "0.1.0-beta.161 64806efd(wp/rel):scripts/verify-fresh-consumer-from-packed-release.mjs tokenMirrorRound —— 打包模式在 (a)–(d) 之後另起 requireToken 的假鏡像、另一個全新專案、另一份全新 npm 快取;governance/npm-registry.json auth = { kind: environment-variable, name: FRESH_CONSUMER_MIRROR_TOKEN }(值每次隨機,只進子行程環境與假鏡像暫存資料夾裡的 config.json(fake-npm-mirror.mjs:339-342),不進消費端專案檔、不進輸出;ci.yml 不需要 secret);使用者的 npm 經使用者 npmrc 的 ${FRESH_CONSUMER_MIRROR_TOKEN} 參照建鎖檔 → setup:all → build 必須過、鏡像紀錄 0 個 401;對照組 (h1) 使用者的 npm 沒設變數 → E401、不寫鎖檔、鏡像紀錄有 401;(h2) setup 沒設變數 → GOV-NPM-REGISTRY-001 指名變數、鏡像 0 個請求;(h3) setup 給錯值 → HTTP 401、鏡像紀錄有 401;全部輸出不得出現 token 值。ci.yml 只在 verify-fresh-consumer job 加兩行註解",
-        "0.1.0-beta.161 本機兩面(無 TLS 信任也做得到的部分):npm 11.19.0 對 requireToken 假鏡像,使用者 npmrc ${變數} 參照 —— 給對值 200、沒設變數與給錯值都是 npm error code E401,輸出不含 token;resolveNpmRegistryCredential 沒設變數 → GOV-NPM-REGISTRY-001 ... auth names environment variable FRESH_CONSUMER_MIRROR_TOKEN, but it is not set in this shell。setup:all 那一段(h3 的 HTTP 401 字句出自 scripts/lib/verified-exact-npm-runtime.mjs:772)本機不能驗:驗證過的下載器只信任系統憑證庫,本機沙箱不能放測試 CA(同 BL-220)"
-      ]
+        "0.1.0-beta.161 本機兩面(無 TLS 信任也做得到的部分):npm 11.19.0 對 requireToken 假鏡像,使用者 npmrc ${變數} 參照 —— 給對值 200、沒設變數與給錯值都是 npm error code E401,輸出不含 token;resolveNpmRegistryCredential 沒設變數 → GOV-NPM-REGISTRY-001 ... auth names environment variable FRESH_CONSUMER_MIRROR_TOKEN, but it is not set in this shell。setup:all 那一段(h3 的 HTTP 401 字句出自 scripts/lib/verified-exact-npm-runtime.mjs:772)本機不能驗:驗證過的下載器只信任系統憑證庫,本機沙箱不能放測試 CA(同 BL-220)",
+        "2026-12-13 CI 讀回(沒參與實作的子代理逐日誌讀,報告 scratchpad/cireadback/report.md):PR 190 全套 run 49015900911,job『Verify fresh consumer』(150766088770,494 秒):要 token 的鏡像綠面 install / setup:all / build 全過(鏡像 1542 個請求、0 個 401),對照組 (h1) 指名 E401、(h2) 指名 GOV-NPM-REGISTRY-001 / FRESH_CONSUMER_MIRROR_TOKEN、(h3) 指名 HTTP 401,該段輸出無 token 值。"
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-276",
@@ -7419,7 +7423,7 @@
       "status": "in-progress",
       "verifiedAt": "84eb821f7",
       "rootCause": "ci-runner-no-cjk-font-geometry",
-      "title": "CI 瀏覽器 job 裝固定版本中文字型(甲)與五支量字閘收斂成共用 probeCjkFont 已落地 —— 剩:PR CI 讀回(34 個 job 都印「✓ 中文字型 fonts-wqy-zenhei 0.9.45-8 已裝」、五支閘印「中文字型:WenQuanYi Zen Hei」且照樣綠、job 時間影響、a11y 閘 linuxOnly 四個指紋沒有增加);既有 12 支量字幾何閘逐支判定(呼叫 probeCjkFont 或寫 @font-independent 理由;凍結名單 infra/governance/test/ci-workflow-scope.test.mjs FONT_PREMISE_UNCLASSIFIED,只准縮)",
+      "title": "CI 瀏覽器 job 裝固定版本中文字型(甲)與五支量字閘收斂成共用 probeCjkFont 已落地、PR CI 讀回已過(PR 190 全套 run 49015900911)—— 只剩:既有 12 支量字幾何閘逐支判定(呼叫 probeCjkFont 或寫 @font-independent 理由;凍結名單 infra/governance/test/ci-workflow-scope.test.mjs FONT_PREMISE_UNCLASSIFIED,只准縮)",
       "suggestion": "二選一後全面落地:(甲)CI 瀏覽器 job 裝固定版本的中文字型(fonts-noto-cjk,鎖版本與雜湊),讓 CI 的字寬接近使用者;要先量裝字型對各 job 時間與既有基準圖的影響;(乙)抽共用 helper(scripts/lib)讓「範例字要伸到某處 / 要溢出 / 要換行」的情境由閘自己做出來,加一道不變式:瀏覽器閘若量字的幾何,必須呼叫 helper 或宣告不靠字型的理由。不論哪一個,五支既有的各自做法(steps-connector 模擬 8px、overflow-reveal-selected 撐寬、header-tabs-slot 判儀器失效、searchable-menu typedVisibleProblem、hover-reveal 接長字)收斂成一份。",
       "evidence": [
         "CI run 47604498908(690df745):Verify browser(focus, drag…)紅 2 項 —— 格內鉛筆(標題格,單行截斷)、格內兩顆鈕(自訂格,換行)「拿掉遮罩後鈕底下也只有 0.0% 是字」;CI 量到自訂格內容高 21(一行),本機 42(兩行)",
@@ -7433,7 +7437,8 @@
         "0.1.0-beta.161 規格核對非必修(價值閘 recordOnly;PR CI 讀回時一併看):reports/ci-review.md 非必修 4 —— scripts/ci-install-cjk-font.mjs 每個來源試 3 次、每次上限 120 秒(AbortSignal.timeout(120_000))、間隔 2 / 4 秒,Azure 鏡像掛住不回時約 6 分才退到 Launchpad,足以讓 15 分上限的 TreeView 兩格逼近上限 → 建議單次逾時降到約 30 秒;非必修 6 —— 同檔 :33「與使用者、視覺回歸容器同一份字型」只部分成立(容器另裝 fonts-ipafont-gothic / fonts-unifont,fontconfig 未必挑 WenQuanYi;字寬都是 1em,幾何目的達到);非必修 10 —— 字型裝上後 scripts/layout-body-edges-exceptions.json 這類「只准變少」清單也可能因字寬增減,讀回時與 a11y 基線一起看",
         "0.1.0-beta.161 nightly 規格核對非必修 N6(reports/nightly-review.md 第 4 節):.github/workflows/governance-harnesses.yml 沒有呼叫 scripts/ci-install-cjk-font.mjs(:72 只跑 setup:playwright -- --with-deps,會裝 fonts-wqy-zenhei 也會裝 fonts-ipafont-gothic);探針要求同一套字型畫全部字,夜間 lane 的 5 支量字閘若印「不是同一套字型」之類的儀器失效,根因在這裡(hover-reveal-no-reserve 是 161 才搬進 browser-2)。價值閘 recordOnly,夜間讀回時看",
         "PR CI 第 11、12 輪(run 47770594392、47778372805)所有 browser job 綠;「34 個 job 印字型已裝、五支閘印 WenQuanYi Zen Hei」要讀 job 日誌,0.1.0-beta.161 收尾的 session 讀不到(分類器擋日誌下載),這一格讀回仍待辦",
-        "2026-12-09 0.1.0-beta.162 dtscroll 包 3fed8f15(BL-360):scripts/data-table-header-scroll-sync.mjs 的 A5 用 createRange() 量字框、沒呼叫 probeCjkFont —— 量的兩格是英文(「Electronics」「In progress」,字框 126px < 欄寬 150px),不經中文字型 → 檔頭宣告 @font-independent 附理由(本項「既有量字幾何閘逐支判定」的一支;ci-workflow-scope 本機紅 → 綠)。規格核對 review-dtscroll.md M1 抓到 commit 說明提到本項卻沒回寫,由協調者合回時補"
+        "2026-12-09 0.1.0-beta.162 dtscroll 包 3fed8f15(BL-360):scripts/data-table-header-scroll-sync.mjs 的 A5 用 createRange() 量字框、沒呼叫 probeCjkFont —— 量的兩格是英文(「Electronics」「In progress」,字框 126px < 欄寬 150px),不經中文字型 → 檔頭宣告 @font-independent 附理由(本項「既有量字幾何閘逐支判定」的一支;ci-workflow-scope 本機紅 → 綠)。規格核對 review-dtscroll.md M1 抓到 commit 說明提到本項卻沒回寫,由協調者合回時補",
+        "2026-12-13 CI 讀回(沒參與實作的子代理逐日誌讀,報告 scratchpad/cireadback/report.md):PR 190 全套 run 49015900911:『✓ 中文字型 fonts-wqy-zenhei 0.9.45-8 已裝』印在 77 個 job(73 Verify browser + fresh consumer + 3 Nightly harness,安裝 0.7–7.0 秒);五支量字閘(searchable-menu-focus 等)印『中文字型:WenQuanYi Zen Hei』且 job 全綠;a11y linuxOnly 四個指紋無新增;12 支凍結名單仍未縮。(標題原寫 34 個 job 是 161 當時的數;現在裝字型的 job 是 77 個,五支量字閘與 a11y 指紋兩條讀回條件都成立)"
       ]
     },
     {
@@ -7824,7 +7829,8 @@
         "defense-health/never-succeeded/ci-instrument-rerun.yml",
         "0.1.0-beta.161 release:status(e052aa75):ci-instrument-rerun.yml 最近 100 次觸發該出手 54 次、成功 0 次 —— main 上跑的是 161 修正前的版本;合併後下一次真的儀器失效紅時讀回",
         "2026-12-08 ci 包 510d8f79:目標缺口表(governance/backlog/goal-coverage.json)G-17 拿掉 BL-290(本版做完),這個缺口仍由 BL-055 / BL-280 / BL-311 接手 —— BL-280 本身這版沒有改動",
-        "2026-12-10 cifix190 讀回(gh api,只讀 check-runs / annotations / jobs):PR CI run 48253336977(ab59e744,attempt 1)的「Verify browser(DataTable pixel gates) (b)」job 148128875599 紅,annotations 寫「main/gesture:3 趟全部作廢,一趟可用的都不剩 —— 這是儀器失效(只收到 9 張呈現幀,screencast 沒在工作),不是這個 build 變慢」,branch/gesture 2 趟可用且零空白。接著的「CI instrument-fail rerun」run 48258991619:decide job 148147751006 success、「Re-run failed CI jobs once」148148000567 skipped,48253336977 仍是 attempt 1 —— 同一輪另有 10 個非儀器失效的紅 job(DataTable 基準閘 0/6–5/6、Verify static、calendar month skeleton 1/3、a11y 1/2、Verify fan-in),照設計不重跑。這不是本項等的「合併後真的儀器失效、decide 判 true 且重跑成功」那一次,本項狀態不變。下一輪 CI run 48395683119(d35379dd)的 (b) job 148631891262 綠"
+        "2026-12-10 cifix190 讀回(gh api,只讀 check-runs / annotations / jobs):PR CI run 48253336977(ab59e744,attempt 1)的「Verify browser(DataTable pixel gates) (b)」job 148128875599 紅,annotations 寫「main/gesture:3 趟全部作廢,一趟可用的都不剩 —— 這是儀器失效(只收到 9 張呈現幀,screencast 沒在工作),不是這個 build 變慢」,branch/gesture 2 趟可用且零空白。接著的「CI instrument-fail rerun」run 48258991619:decide job 148147751006 success、「Re-run failed CI jobs once」148148000567 skipped,48253336977 仍是 attempt 1 —— 同一輪另有 10 個非儀器失效的紅 job(DataTable 基準閘 0/6–5/6、Verify static、calendar month skeleton 1/3、a11y 1/2、Verify fan-in),照設計不重跑。這不是本項等的「合併後真的儀器失效、decide 判 true 且重跑成功」那一次,本項狀態不變。下一輪 CI run 48395683119(d35379dd)的 (b) job 148631891262 綠",
+        "2026-12-13 CI 讀回(沒參與實作的子代理逐日誌讀,報告 scratchpad/cireadback/report.md):main 上 ci-instrument-rerun 對 PR 190 全套 run 49015900911 的讀回(run 49019576431,job 150777719648):curl 讀日誌成功、rerun=false(帶標記 0 個、fan-in 紅 1)、rerun job skipped;判 true 並成功重跑那一面仍待下一次真實儀器失效。"
       ]
     },
     {
@@ -9735,7 +9741,8 @@
         "選項 B(user 2026-12-09 授權)本機部分做完:ci.yml 新增 full-suite job —— name 依 ci-scope 的 mode 分流(selective →「Full suite(依改動那一輪,不是全套)」,其餘含 ci-scope 紅的空字串 →「Full suite(合併前 exact head 全套)」= 第二個必過 context)、if: always()(skipped 的必過檢查 GitHub 當通過)、needs = verify 的全部上游 + verify,判定 scripts/ci-steps-for-changes.mjs --full-suite(fullSuiteVerdict:ci-scope success、mode = full、skip 空、每個上游 success;selective exit 0 只印說明)。名字只住 scripts/lib/ci-full-suite.mjs(FULL_SUITE_CHECK_NAME / fullSuiteNameExpression),ci.yml 運算式、desired context、release-orchestrator 讀的展開名、ci-instrument-rerun.yml 的 FULL_SUITE_JOB 由 infra/governance/test/ci-workflow-scope.test.mjs 斷言同一字串、跨 workflow 唯一。release-orchestrator:gh-shim pr checks --required 對缺席的必過 context 補 expected / pending 列(缺席 ≠ 通過);觸發全套取消掉的那一輪留下的紅 Verify,正式 PR 上有一輪在跑時判 full-suite-running(等,不當紅了停);讀回另核「必過名字綠的那一輪必過那一組不得有 skipped」(名字分流壞了 → red);main 自動重跑與 ci-instrument-rerun 把 Full suite 也當 fan-in。治理:infra/governance/desired/github.json design-system-authority requiredChecks 加第二筆(欄位照 Verify)、model-validation 與 schema 改成恰好 {Verify, Full suite};5 個 workflow 身分綁定照 governance:workflow-identities:propose → apply-reviewed 更新(提案 digest a185f9a5…);reconcile workflowPreflight 加結構檢查 requiredContextProducerFailures(產生必過 context 的 job 唯一、有 needs 必 always()、名字運算式只准那一種分流 —— 取代認不得草稿條件的 skip 正則,規格核對 S3)。兩面對照:test-ci-steps-for-changes.mjs 全套必過檢查判定表 + CLI;ci-workflow-scope.test.mjs 求值器代 mode = full / selective / '' 三格,名字對調、改成 != full、拿掉 always() 都指名紅;release-workflow.test.mjs 草稿缺席 → full-suite-missing、修前不補列的對照組走到 merge;reconcile-github.test.mjs 結構檢查判定表;model-validation.test.mjs 拿掉 / 改名 Full suite 都紅。GitHub 寫入(ruleset 19814669 加第二個 required check)未做,順序與指令在 ci340b-impl.md「協調者要執行的外部寫入」。",
         "0.1.0-beta.162 ci340b 規格核對(work-process 第 2 點;沒參與實作;Opus 5.5 claude-opus-5-5,2026-12-09,wip/ci340b 8e161ab9;不是 independent review):上一輪必修 R1 / R2 都照方向修好 —— R1:真實 head 探針(只 GET)c7c5bf05 → green(只有提示性 verify-authority-candidate 紅,寫明不擋)、de152c41 → green;判定表含「真實形狀 → green」「authority candidate skipped → missing」兩格;把必過那一組改回全部名字(弄壞一次)→ release-workflow 測試指名紅。R2:v14 證據檔第 3 節、ci340 草稿 evidence 第 2 條、ci340-impl.md 第 61 行與交棒 5 三處數字與限定一致(6,530 / 3,667 / 47–83)。選項 B 安全面:ci.yml full-suite job 名字依 ci-scope mode 分流、if: always()、needs = verify 與它的 42 個上游(只缺提示性的 verify-authority-candidate);--full-suite 要 ci-scope success、mode = full、skip 空、每個上游 success;release:auto 對缺席的必過 context 補 expected 列。草稿轉正式、重跑(含重跑草稿時期的舊 run)、force push、cache 命中、ci-scope 失敗、讀不到 check-runs 都不會產生必過名字的綠或讓 release:auto 放行;另弄壞 6 處(撤 R1、--full-suite 把 skipped 當過、不檢查 skip 清單、名字運算式導錯、needs 少一個瀏覽器 job、讀回不核名字分流)都由測試指名紅。外部寫入:用 live GET(ruleset 19814669)離線組 PUT 本體 = 原樣只多 {Full suite, 15368} 一筆、回退本體 = 原樣全部可寫欄位;模擬 PUT 之後的 reconcile plan(只 GET)required checks 與 desired 相同,剩下的差異只有既有的 do_not_enforce_on_create、require_extra_approval_for_unattributed_changes 兩欄(用 origin/main 的 desired 與程式跑一次也是這兩欄)。reconcile --apply 被既有條件擋屬實(producer 只認 pull_request 事件、三個 repo applyAuthorization 都是 null),改走「以 live 為底只加一筆」的直接 PUT 合理,沒有繞過正在運作的防線。必修 1 條(內容不實):v14 證據檔第 18 行寫 ruleset「用 reconcile 加上」,與同包建議的直接 PUT 不符。",
         "0.1.0-beta.162 gov 包:本包沒有可做的程式工作(full-suite job、ci-scope 分流、release-orchestrator 讀全套已在 ci340 / ci340b 包);剩協調者的外部寫入(ruleset 19814669 加「Full suite(合併前 exact head 全套)」,integration 15368)與上 main 後的 CI 讀回,狀態維持 in-progress",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "2026-12-13 CI 讀回(沒參與實作的子代理逐日誌讀,報告 scratchpad/cireadback/report.md):草稿期 run 48997555746 / 48993023284(只改 items.json)CI scope 印『跑 1 / 略過 33』,實際 24 個 job、約 107 機器分鐘;正式轉換後 run 49015900911 印『全套;跑 34 / 略過 0』,91 個 job、約 955 機器分鐘。"
       ],
       "verifiedAt": "84eb821f7",
       "source": [
@@ -9874,7 +9881,8 @@
         "2026-12-08 0.1.0-beta.162 ci 包讀回(gh api,同 120 個 run):這個 job 121 次執行 = 綠 76、紅 14、取消 31;「對照組(--sabotage=on)跑完了卻沒紅」只有 146665980116 一次(該步 931 秒,綠的近 5 次 774–807 秒);另 13 次紅全在安裝依賴。註解最後 40 行只有預掛緩衝段的數字,斷言 sabotage 那個子行程量到的毫秒不在註解裡;同 run 有 artifact datatable-scroll-perception-controls(id 16066006000)未下載。根因未定,見 notes/b162/reports/ci-impl.md",
         "0.1.0-beta.162 ci 包必修修正 01b5c86f:根因有證據(gh api GET 取 check run 146665980116 的 artifact datatable-scroll-perception-controls,delayed/attempts.json 與 runtime-on.log)—— --sabotage=on 五次子行程每次都 exit 1(殼 45–50 幀、延遲 408–476ms,偵測器每次都量到),但父層把五次都作廢(送幀缺口 / 整窗跳轉 / 缺口 / 跳轉 / 跳轉),最後一次是整窗跳轉 → 改走慢機器判準;慢機器判準照 AD62 容許「先出殼不留白」,於是判綠 exit 0,對照組報「偵測器失效」。= suggestion 猜的第二種「重試把弄壞的那次作廢」。停頓的那幾次,沒弄壞的產品在慢機器上也會先出殼,所以那一跑分不出延遲是弄壞的還是機器慢 —— 是量不到,不是偵測器失效。修法:scripts/lib/scroll-perception-budget.mjs controlRunOutcome 分 red / slow-path / detector-failed(只有 'on' 會走 slow-path;'ink' 留白在慢機器判準下照樣紅);test-data-table-scroll-perception.mjs 遇 slow-path 冷卻 30 秒(A26 同一個冷卻)重跑一次,判準不變,再走慢機器判準就紅成 INSTRUMENT-FAIL、不報偵測器失效。單元格用那次 artifact 的作廢形狀當 fixture;兩面:不分慢機器路徑 → --unit-only exit 1 指名「量不到」那格;ink 也當量不到 → exit 1 指名 ink 那格;還原 exit 0",
         "2026-12-10 CI 讀回:pkg/b162 連兩輪紅在同一個 job「Verify browser(DataTable perception gates)」—— run 48532880287(311c70e8)與 run 48554004740(b20d5032,job 149178814331)。b20d5032 只改待辦 JSON 與治理產物、沒動任何程式;後者日誌結尾是 scripts/test-data-table-scroll-perception.mjs:367 拋出「A failed capture is not a successful control」(量測擷取失敗被判為儀器失效,不是 DataTable 本身紅)。同輪其餘 32 個 job 綠、26 個 skipped;本機逾時的 test-sync-ds-canonical-recovery.mjs 在這輪 CI 沒紅。",
-        "0.1.0-beta.162 ci2 包 bbe9d230:scripts/lib/data-table-content-metrics.mjs captureGapLimitMs(dpr1 100ms / dpr2 130ms)、scripts/lib/scroll-perception-budget.mjs STALL_FRACTION / CONTROL_PEAK_PX_S=1500 / CONTROL_DPR=2 / stallToleranceMs、test-data-table-scroll-perception.mjs 單元判定表(含三則 CI 紅的逐次形狀重播)與對照組改 --peak=1500 --dpr=2;本機 10 種閘變體(dpr1/dpr2 × peak 1500/3000/4500、bursts、wheel)皆 exit 0,對照組連跑 5 次皆兩行 PASS(弄壞的那面都紅)。--unit-only exit 0。CI 讀回(同一 runner 多輪)待合回點推送後;b4828dc3 補 CONTROL_PEAK_PX_S 的 @value-source(gate-reachability 門檻出處)"
+        "0.1.0-beta.162 ci2 包 bbe9d230:scripts/lib/data-table-content-metrics.mjs captureGapLimitMs(dpr1 100ms / dpr2 130ms)、scripts/lib/scroll-perception-budget.mjs STALL_FRACTION / CONTROL_PEAK_PX_S=1500 / CONTROL_DPR=2 / stallToleranceMs、test-data-table-scroll-perception.mjs 單元判定表(含三則 CI 紅的逐次形狀重播)與對照組改 --peak=1500 --dpr=2;本機 10 種閘變體(dpr1/dpr2 × peak 1500/3000/4500、bursts、wheel)皆 exit 0,對照組連跑 5 次皆兩行 PASS(弄壞的那面都紅)。--unit-only exit 0。CI 讀回(同一 runner 多輪)待合回點推送後;b4828dc3 補 CONTROL_PEAK_PX_S 的 @value-source(gate-reachability 門檻出處)",
+        "2026-12-13 CI 讀回(沒參與實作的子代理逐日誌讀,報告 scratchpad/cireadback/report.md):PR 190 全套 run 49015900911,job『Verify browser(DataTable perception gates)』(150766402013,970 秒)對照組 on 量到 delay 214.9ms / 28 幀、ink 留白 18 幀,兩種都紅;同分支另 3 輪全套同 job 也綠(49004325561 / 49010005778 / 49013132522),4 輪皆非慢機器樣本,『與機器速度無關』仍待慢 runner 才讀得到。"
       ],
       "verifiedAt": "84eb821f7"
     },
@@ -12777,7 +12785,8 @@
         "同族先例:BL-052(done,lane-local-checks-miss-ci-mapped-gates)後才有 ci-steps-for-changes;BL-237 / BL-283(done)補了 glob 與執行器 —— 工具已齊,這次是有列沒跑",
         "0.1.0-beta.162 ci2 包 983aa293:scripts/ci-steps-for-changes.mjs buildReceipt / --receipt(要 --run 與 --base、不跟 --job)、scripts/schemas/shared-drafts.schema.json $defs/localChecks、scripts/merge-point.mjs localChecksProblems 接進 --check-draft 與 --apply(manifest localChecksWaiver ≥ 6 字才放行並印出);merge-point --selftest PASS 33 ✓、test-ci-steps-for-changes 88 項全過;六個兩面對照(拿掉 fails 檢查 / apply 接線 / check-draft 接線 / head==HEAD / buildReceipt 少 fails / receipt 要 base)皆先紅後還原",
         "0.1.0-beta.162 ci2 包第一次照收據實跑抓到 --run 本身兩個假紅並修:1013b2a4 runnerUnits env 預設 GITHUB_BASE_REF=main(否則跟合併基底比的閘在 CI=true 下退回 HEAD^、只比最後一個 commit);949a642d 同一個 job 裡讀到「只在 CI 那一步」產出的 tmp/<名> 的後一步一起 SKIP(參考 Storybook 沒建 → 比例閘必紅「沒有 iframe.html」是缺前置不是判定)。test-ci-steps-for-changes 90 格全過,兩條各自拿掉就紅",
-        "0.1.0-beta.162 ci2 包核對必修 c47d509d(收據範圍照 work-process 本機檢查:瀏覽器步驟只跑腳本 / import / ci.yml 行 / 別名改到的、axe 只由 CI 判、uses: 簽出資料夾與 needs / runner.temp env 的步驟 SKIP 寫理由;merge-point manifest 加 reviewChecks 核對者收據)+ 171b53ce(環境前提:stderr 被系統憑證訊息污染 / node_modules 是捷徑 / 缺 lock 對得上的 Playwright headless shell,逐支腳本機械判,不成立記 SKIP「由 CI 判」)。171b53ce 乾淨工作樹整份收據(--base=7999fcfd,54 步):OK 29、SKIP 24(含只在 CI 的行 10、瀏覽器步驟只因原始碼路徑列入 3、環境前提不成立 3、同 job 只在 CI 的 tmp/ 產物 2、uses: 簽出的 trusted/ 2、needs env 2、runner.temp env 1、axe 只由 CI 判 1)、FAIL 1(Hook CI replay:chrome_header_dispatcher.sh 對 data-table.tsx 子行程 ETIMEDOUT,INSTRUMENT-FAIL;同一台機器另有瀏覽器檢查,這一步 2668 秒,c47d509d 那一輪 1238 秒且綠;單步重跑 2622 秒仍 1 格逾時),所以收據沒放進草稿 localChecks"
+        "0.1.0-beta.162 ci2 包核對必修 c47d509d(收據範圍照 work-process 本機檢查:瀏覽器步驟只跑腳本 / import / ci.yml 行 / 別名改到的、axe 只由 CI 判、uses: 簽出資料夾與 needs / runner.temp env 的步驟 SKIP 寫理由;merge-point manifest 加 reviewChecks 核對者收據)+ 171b53ce(環境前提:stderr 被系統憑證訊息污染 / node_modules 是捷徑 / 缺 lock 對得上的 Playwright headless shell,逐支腳本機械判,不成立記 SKIP「由 CI 判」)。171b53ce 乾淨工作樹整份收據(--base=7999fcfd,54 步):OK 29、SKIP 24(含只在 CI 的行 10、瀏覽器步驟只因原始碼路徑列入 3、環境前提不成立 3、同 job 只在 CI 的 tmp/ 產物 2、uses: 簽出的 trusted/ 2、needs env 2、runner.temp env 1、axe 只由 CI 判 1)、FAIL 1(Hook CI replay:chrome_header_dispatcher.sh 對 data-table.tsx 子行程 ETIMEDOUT,INSTRUMENT-FAIL;同一台機器另有瀏覽器檢查,這一步 2668 秒,c47d509d 那一輪 1238 秒且綠;單步重跑 2622 秒仍 1 格逾時),所以收據沒放進草稿 localChecks",
+        "2026-12-13 CI 讀回(沒參與實作的子代理逐日誌讀,報告 scratchpad/cireadback/report.md):PR 190 全套 run 49015900911:DataTable pixel baseline gate 六片(0/6–5/6)全綠且各印 baseline PASS(現況乾淨);a11y axe (0/2)(150766402471)紅在 item-anatomy--row-end-positions 19→22(已由 28120206c 改基線,待新全套讀回),Empty / InlineEdit 無回歸。"
       ],
       "verifiedAt": "84eb821f7"
     },
@@ -14213,7 +14222,8 @@
         "合回點 2 代理回報(2026-12-10):ci-instrument-rerun 48514054889 決定不重跑,理由「Full suite(合併前 exact head 全套)有失敗步驟沒印 INSTRUMENT-FAIL」;那一輪的 Full suite 只是匯總上游、上游 DataTable dpr2 是量具失效(10 次量測全部作廢、腳本自判 INSTRUMENT-FAIL),但腳本只把 Verify 當匯總 job。",
         "同一份回報:行事曆月檢視閘 (1/3)「Overlay placement SSOT」自我測試找不到要替換的文字時也印 INSTRUMENT-FAIL(stylemerge 在那一列多了 style, 之後),那類每次都紅,重跑沒有用;已在 c6dc4ef2 修那一處。",
         "0.1.0-beta.162 ci2 包 80c50e3b + fb3556ef:.github/workflows/ci-instrument-rerun.yml(FULL_SUITE_SELECTIVE_JOB、awk 認 SELFTEST-STALE)、scripts/lib/selftest-stale-marker.mjs(常數獨立模組,不動 launch-browser / browser-gate-markers)、9 個突變錨點出處帶標記(ds-source-harness replaceOnce + popover 環境突變、calendar-render-contract、test-calendar-layout ×2、test-date-range-format、test-week-start、datepicker-range-active-underline、escape-and-focus-contract、action-bar-toolbar);infra/governance/test/ci-workflow-scope.test.mjs 18/18(判表兩列各有拿掉那一段就翻盤的對照組、家族全掃);端到端:弄壞 test-week-start 錨點跑 --selftest → exit 2 印「INSTRUMENT-FAIL: SELFTEST-STALE …」。偏離建議一處:建議寫「改印別的標記(不是 INSTRUMENT-FAIL)」,實作保留 INSTRUMENT-FAIL 並在同一行加 SELFTEST-STALE(理由見報告「AI 自定」)",
-        "0.1.0-beta.162 ci2 包核對必修 c47d509d:同類「原始碼字面對不上、每次必紅」再補 4 處帶 SELFTEST_STALE_MARKER(ds-source-harness 依賴環境沒套上 / 突變目標沒打包、i18n-en-us-labels Popover 墊片、form-validation-contract 突變目標沒打包),共 13 處;ci-workflow-scope.test.mjs 家族判準加「(突變 / 墊片 / 環境)沒套上」、下限 13,頁面上量到的「密度沒套上」「對照組沒套上」不算(對照斷言);拿掉 form-validation 那一處標記 → 測試紅並指名該檔:行"
+        "0.1.0-beta.162 ci2 包核對必修 c47d509d:同類「原始碼字面對不上、每次必紅」再補 4 處帶 SELFTEST_STALE_MARKER(ds-source-harness 依賴環境沒套上 / 突變目標沒打包、i18n-en-us-labels Popover 墊片、form-validation-contract 突變目標沒打包),共 13 處;ci-workflow-scope.test.mjs 家族判準加「(突變 / 墊片 / 環境)沒套上」、下限 13,頁面上量到的「密度沒套上」「對照組沒套上」不算(對照斷言);拿掉 form-validation 那一處標記 → 測試紅並指名該檔:行",
+        "2026-12-13 CI 讀回(沒參與實作的子代理逐日誌讀,報告 scratchpad/cireadback/report.md):PR 190 全套 run 49015900911 的 main 上舊版 ci-instrument-rerun(run 49019576431,job 150777719648)判 rerun=false(帶標記 0 個、fan-in 紅 1、擋下 1),且把『Full suite(合併前 exact head 全套)』當一般失敗擋下 —— 162 的匯總名單改動要合回 main 後的下一次真實儀器失效才讀得到。"
       ],
       "verifiedAt": "84eb821f7"
     },
@@ -14221,16 +14231,18 @@
       "id": "BL-404",
       "oldIds": [],
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "done",
       "rootCause": "focus-gate-shard-a-datepicker-typeable-slow",
       "valueGate": "②",
       "title": "焦點類 a 格 CI 968 秒:datepicker-typeable-open 已改成每組共用一個瀏覽器與頁面(開瀏覽器 41 → 6 次,本機 103.8 → 71.0 秒,0.1.0-beta.162 ci2 包),閘尾印計時帳;只剩 CI 讀回 a 格 < 750 秒(仍 ≥ 750 才單獨切一格)",
       "suggestion": "先量 datepicker-typeable-open 在 CI 慢在哪(開瀏覽器次數 × 每次啟動成本,或等待條件);能共用同一個瀏覽器 / 頁面就共用(launch-browser.mjs 的 openStory 已支援同頁換 story),不能就把它單獨切一格。目標:a 格回到上限一半以下,不放寬上限。",
       "evidence": [
         "合回點 2 代理回報(2026-12-10):datepicker-typeable-open 在 CI 跑 788 秒,本機只要 101 秒(每次跑會開 40 次瀏覽器);焦點類拆出來的 a 格因此要 968 秒,約占上限的 65%,建議指定負責人。拆格與重切在 1f81accd、221d3164。",
-        "0.1.0-beta.162 ci2 包 aefb43f9:scripts/datepicker-typeable-open.mjs runAll 每組一個瀏覽器 + 一頁、每個流程 openStory 整頁導航(新文件)+ 滑鼠歸位;計時帳(launch / open / 其餘);本機前 103.8s(41 launches 9.6s、46 opens 39.8s)→ 後 71.0s(6 launches 1.4s、46 opens 31.5s);34 行全過、對照組判定前後一致;.github/workflows/ci.yml verify-browser-focus-inputs 檔頭註解寫目標與讀回方式。估 a 格約 610–690 秒,待 CI 讀回"
+        "0.1.0-beta.162 ci2 包 aefb43f9:scripts/datepicker-typeable-open.mjs runAll 每組一個瀏覽器 + 一頁、每個流程 openStory 整頁導航(新文件)+ 滑鼠歸位;計時帳(launch / open / 其餘);本機前 103.8s(41 launches 9.6s、46 opens 39.8s)→ 後 71.0s(6 launches 1.4s、46 opens 31.5s);34 行全過、對照組判定前後一致;.github/workflows/ci.yml verify-browser-focus-inputs 檔頭註解寫目標與讀回方式。估 a 格約 610–690 秒,待 CI 讀回",
+        "2026-12-13 CI 讀回(沒參與實作的子代理逐日誌讀,報告 scratchpad/cireadback/report.md):PR 190 全套 run 49015900911,job『Verify browser(focus, drag, date picker and link input gates) (a)』(150766402802)324 秒(< 750,原 968);datepicker-typeable-open 計時帳 總 126.7 秒、開瀏覽器 6 次共 0.3 秒(原 788 秒、41 次)。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-405",
