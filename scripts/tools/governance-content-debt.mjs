@@ -110,9 +110,12 @@ function writeBaselineAtomically(repo, document) {
   }
 }
 
+// 預設 checker = 跟本檔「同目錄出貨」的那支(scripts/generators/build-fork-governance.mjs 把兩支一起寫進 corpus 的 consumer/)。
+// 本檔只以出貨那一份執行(消費端 governance:debt = node_modules/…/ds-canonical/fork/consumer/governance-content-debt.mjs),
+// 所以相對路徑照出貨後的排法寫,不照 DS 原始碼樹裡的位置(BL-315 搬進 scripts/tools/ 後原始碼兩支不同層,出貨後仍是同層)。
 export function runContentDebt({
   argv = process.argv.slice(2),
-  checker = join(dirname(fileURLToPath(import.meta.url)), '../governance-check.mjs'),
+  checker = join(dirname(fileURLToPath(import.meta.url)), 'governance-check.mjs'),
   spawn = spawnSync,
   out = console.log,
   err = console.error,
