@@ -15552,9 +15552,8 @@
     {
       "id": "BL-447",
       "oldIds": [],
-      "kind": "user-decision",
+      "kind": "user-directed",
       "status": "open",
-      "scope": "product-ui-ux-decision",
       "rootCause": "video-library-example-standard-row-height-value",
       "title": "影片素材庫範例改成示範「自訂列高」:每一列要設多高(48 / 56 / 64)—— 目標 0.1.0-beta.162",
       "suggestion": "實量(本機 Storybook、同一份資料):不傳 = 每列 71(縮圖上下空白約 9.5 / 7.5);傳 48 → 79(約 13.5 / 11.5,平均約 12 = 間距 tight 12);傳 56 → 87(約 17.5 / 15.5,平均約 16 = 間距 loose 16);傳 64 → 95(約 21.5 / 19.5,不落在任何間距階)。表頭四種都 40。【AI 推導】建議 56:這個範例的用途是讓人看出「自訂列高」的效果,56 增高 16 一眼看得出、縮圖上下空白落在 loose 16,也是 user 自己舉的例子;48 只增高 8、不易看出差別;64 不落在間距階。另:縮圖上方空白比下方多約 2px,不論選哪個值都要查明修掉。",
@@ -15562,7 +15561,8 @@
         "2026-12-12 實量與截圖:tmp/wip-2026-11-25-backup/notes/b162/shots/dec162/1-列高-現行自然長.png / 1-列高-48.png / 1-列高-56.png / 1-列高-64.png(暫存工作樹 /private/tmp/claude-501/b162-dec 拍,data-table.stories.tsx 加的拍圖用範例不提交)",
         "範例位置:packages/design-system/src/components/DataTable/data-table.stories.tsx RowHeightStandardThumbnails;規格 data-table.spec.md:129 的說法要一起改寫並記 12/12 原話",
         "間距階:packages/design-system/src/tokens/uiSize/uiSize.css --layout-space-tight 12px / --layout-space-loose 16px(md 密度)",
-        "2026-12-12 20:53 user 在決策頁回「每列多4即可」→ 讀法取字面最窄:每一列比現在高 4(standardRowHeight 44),不是頁上的甲 48 / 乙 56 / 丙 64;已在留言串寫明讀法可更正"
+        "2026-12-12 20:53 user 在決策頁回「每列多4即可」→ 讀法取字面最窄:每一列比現在高 4(standardRowHeight 44),不是頁上的甲 48 / 乙 56 / 丙 64;已在留言串寫明讀法可更正",
+        "2026-12-12 user 已在決策頁 e2c2cae8 回覆(見 source 最後一句)→ 由 user-decision 轉 user-directed,待實作包照定案做"
       ],
       "source": [
         {
@@ -15625,16 +15625,16 @@
     {
       "id": "BL-448",
       "oldIds": [],
-      "kind": "user-decision",
+      "kind": "user-directed",
       "status": "open",
-      "scope": "product-ui-ux-decision",
       "rootCause": "share-members-dialog-aspect-ratio-max-height",
       "title": "分享對話框(成員清單範例)拿掉底部按鈕列,最大高度要壓到多少(400 / 480 / 560)—— 目標 0.1.0-beta.162",
       "suggestion": "實量:現行高度跟著視窗填滿(視窗 900 時對話框 804 高、寬 480)。拿掉底部按鈕列(關閉靠標題列 ×)。【AI 推導】建議 480:與對話框寬度檔 md 480 相同 = 正方形,直接解掉「長寬比怪」;400 是寬度檔 sm 的值、清單可見列較少;560 不在寬度檔位上。對話框高度規則照 dialog.spec.md:90–108(maxHeight 只能往更矮調),只改範例、不改元件。",
       "evidence": [
         "2026-12-12 截圖:tmp/wip-2026-11-25-backup/notes/b162/shots/dec162/2-對話框-現行(有footer、填滿).png / 2-對話框-最大高400(無footer).png / 2-對話框-最大高480(無footer).png / 2-對話框-最大高560(無footer).png",
         "範例位置:packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx ShareMembersDialog;寬度檔位 packages/design-system/src/components/Dialog/dialog.tsx:73 DIALOG_WIDTH_TIERS sm 400 / md 480 / lg 640",
-        "2026-12-12 20:56 user 在決策頁選 560(「至少560」取字面最窄 = 560);頁上「400、480 在寬度檔位、560 不在」是 AI 推導的理由,user 指出高度不必用寬度檔位 —— 屬實,dialog.spec.md:90–108 的 maxHeight 是任意數字、沒有檔位規定,已在留言串承認並撤回該理由"
+        "2026-12-12 20:56 user 在決策頁選 560(「至少560」取字面最窄 = 560);頁上「400、480 在寬度檔位、560 不在」是 AI 推導的理由,user 指出高度不必用寬度檔位 —— 屬實,dialog.spec.md:90–108 的 maxHeight 是任意數字、沒有檔位規定,已在留言串承認並撤回該理由",
+        "2026-12-12 user 已在決策頁 e2c2cae8 回覆(見 source 最後一句)→ 由 user-decision 轉 user-directed,待實作包照定案做"
       ],
       "source": [
         {
@@ -15686,9 +15686,8 @@
     {
       "id": "BL-449",
       "oldIds": [],
-      "kind": "user-decision",
+      "kind": "user-directed",
       "status": "open",
-      "scope": "product-ui-ux-decision",
       "rootCause": "row-suffix-over-24px-alignment-removed-2026-06-12",
       "title": "清單列的列尾比 24px 大(例如 32px 下拉)而且有第二行說明時,列尾對第一行還是對兩行中間 —— 目標 0.1.0-beta.162",
       "suggestion": "實量(沒有前綴的兩行列、列尾 32px 下拉):對第一行 = 下拉上緣貼齊列頂 0px、下方 17.6px;對兩行中間 = 上下各 8.8px。歷史:2026-06-12 以前 item-anatomy.spec.md 寫列尾與前綴用同一條 24px 公式(大於 24px → 對兩行中間,a342a9717 版 :389 / :502),9935caf90(2026-06-12 深度稽核)以「零實作」改成列尾一律對第一行,查無 user 對這題的原話。世界級 8 家:對齊頂端 3(Polaris、Carbon、Primer)、置中 3(Material 3、Ant、Atlassian)、查不到 2;0 家依列尾大小切換,0 家限制列尾不超過 24px 或建議改用大前綴。【AI 推導】建議乙(恢復舊規則:列尾大於 24px 且有說明 → 對兩行中間,用既有的 ROW_END_BLOCK_WHEN_DESCRIBED);不採「列尾限 24px」(0 家這樣做)。沒有前綴、列尾不大於 24px 的兩行列照舊對第一行(user 12/12 已定,另補理由句)。",
@@ -15697,7 +15696,8 @@
         "現行規格:packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:30–35;舊規則:git show a342a9717:packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md 第 389、502 行;改掉的 commit 9935caf90",
         "世界級對照(2026-12-12 研究代理查證 8 家,結果記在 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md「0000000」段):對齊頂端 Polaris、Carbon、Primer;置中 Material 3、Ant、Atlassian;查不到 2 家",
         "2026-12-12 21:0x 條件查證:item-anatomy.spec.md:601–603「字後面的東西限 24px 高 … 列尾 … ≤ 24px … 比 24 高的東西沒有位置可放」是 5b220c4f3(2026-12-09,AI 寫,未發布)加的 = 決策頁的丙;決策頁漏寫這一點(只寫「0 家這樣做、不建議」),已在留言串承認。該句與現有範例衝突:分享對話框角色鈕 Button text size sm = h-field-sm 28px(button.tsx:215;md 密度 --field-height-sm 28)放在列尾(item-anatomy.stories.tsx:1780),靠大頭像列的兩行對齊盒才放得下。",
-        "乙的乾淨寫法(一條規則,實作時寫進 item-anatomy.spec.md「24px 閾值對齊規則」、row-suffix.spec.md 對齊表與 601–603):前綴照舊(≤24 對第一行、>24 + 說明對兩行字中間);列尾用同一個 24 判準 —— 有說明時,前綴或列尾任一高過 24 → 列尾對兩行字中間,其餘對第一行;名字後面與行尾仍限 24(一行高的盒子)。row-suffix.spec.md「一條限制」表的條件跟著從「大前綴 + 說明」改成「大前綴或大列尾 + 說明」。數值只用既有 PREFIX_BLOCK_FORMULA / ROW_END_BLOCK_WHEN_DESCRIBED,不新增。世界級 3 / 3 分歧,不違背。"
+        "乙的乾淨寫法(一條規則,實作時寫進 item-anatomy.spec.md「24px 閾值對齊規則」、row-suffix.spec.md 對齊表與 601–603):前綴照舊(≤24 對第一行、>24 + 說明對兩行字中間);列尾用同一個 24 判準 —— 有說明時,前綴或列尾任一高過 24 → 列尾對兩行字中間,其餘對第一行;名字後面與行尾仍限 24(一行高的盒子)。row-suffix.spec.md「一條限制」表的條件跟著從「大前綴 + 說明」改成「大前綴或大列尾 + 說明」。數值只用既有 PREFIX_BLOCK_FORMULA / ROW_END_BLOCK_WHEN_DESCRIBED,不新增。世界級 3 / 3 分歧,不違背。",
+        "2026-12-12 user 已在決策頁 e2c2cae8 回覆(見 source 最後一句)→ 由 user-decision 轉 user-directed,待實作包照定案做"
       ],
       "source": [
         {
@@ -15771,6 +15771,288 @@
         "block": "takeover",
         "component": "take-page"
       }
+    },
+    {
+      "id": "BL-451",
+      "oldIds": [],
+      "kind": "user-decision",
+      "status": "open",
+      "scope": "product-ui-ux-decision",
+      "rootCause": "share-dialog-role-selector-approved-bordered-reversed-without-asking",
+      "title": "分享對話框的角色選擇器:撤回你先前同意的「改成有框的下拉」,維持無框文字選單嗎 —— 目標 0.1.0-beta.162",
+      "suggestion": "【AI 推導】建議甲:維持無框文字按鈕 + 選單(DropdownMenu:檢視者 / 編輯者單選打勾、分隔線、紅字「移除」→ 確認框),寬度跟字走、靠右。理由:(1) 同一個清單要放「移除」這個動作,只有選單能放 —— Primer、Carbon、Spectrum、Fluent、Atlassian 明文允許選單混放單選項與動作;下拉欄位只能放值(GitLab Pajamas:清單底部的動作不能改變選項的狀態);(2) DS 已定的判準 popover.spec.md:117–125(user 2026-12-03 同意):勾了就生效、只有選單項 → DropdownMenu;(3) Google、Dropbox、Figma、Notion、Confluence 都把移除放在同一個下拉;有截圖的 5 家觸發鈕都無框、跟字走,0 家固定寬;(4) Spectrum 明文:清單每列重複的控制項用無框,完整外框會和列內容搶視覺。乙(有框下拉)時「移除」只能另放一顆鈕(user 2026-12-09 說過這種「超級少看到」)。底層元件各家多未公開,唯一查得到原始碼的 GitLab 是下拉選擇框 + 移除另放(2026-12-12 代理查證)。另:dropdown-menu.spec.md:26 的第二套判準(選完要保留選中狀態 → SelectMenu)與 popover.spec.md:125 打架,屬規格整理,實作包一起改成指向 popover.spec.md。",
+      "evidence": [
+        "截圖:tmp/wip-2026-11-25-backup/notes/b162/shots/dec162/3-角色-現行無框跟字長(字數不同時).png(甲)/ 3-角色-②有框下拉+列尾移除鈕.png(乙)/ 3-角色-①無框固定寬(字數不同時).png(0 家這樣做,不列選項)",
+        "現行程式 packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1778–1793;規格 item-anatomy.spec.md:1040",
+        "違規經過:user 同意乙(tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md:331),AI 在 :337 寫「拍兩版圖給 user 選」,之後在 :8 自己定甲且不上頁、沒告訴 user(2026-12-12 稽核代理確認)",
+        "世界級:Carbon menu usage https://carbondesignsystem.com/components/menu/usage/ (逐字核對)、Spectrum 決策樹 https://react-spectrum.adobe.com/.well-known/skills/react-spectrum-s2/references/guides/component-decision-tree.md (逐字核對)、GitLab https://design.gitlab.com/components/dropdown-overview 、Primer https://primer.style/product/components/action-menu/guidelines"
+      ],
+      "source": [
+        {
+          "date": "2026-12-12",
+          "quote": "role應該是固定寬度的field吧？看起來比較整齊？",
+          "ref": "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md:312"
+        },
+        {
+          "date": "2026-12-12",
+          "quote": "對話框的角色選擇器可以改成有框的下拉",
+          "ref": "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md:331"
+        },
+        {
+          "date": "2026-12-12",
+          "quote": "世界級的設計都是當成一個選項",
+          "ref": "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md:334"
+        },
+        {
+          "date": "2026-12-12",
+          "quote": "世界級的設計就是把他做成一個選項的樣子，難道世界級的設計不是field是按鈕？",
+          "ref": "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md:337"
+        },
+        {
+          "date": "2026-12-12",
+          "quote": "選了就改變label的行為不是跟field很像嗎？你真的有查證？以及若是用按鈕，寬度應該會變成跟著內容長，且按鈕本身就是靠右吧？",
+          "ref": "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md:43"
+        },
+        {
+          "date": "2026-12-12",
+          "quote": "所以分享那個對話框的角色要選什麼元件以及為何，你給我結論了嗎？這個不是有交接？",
+          "ref": "0.1.0-beta.162 對話 2026-12-12 深夜(本 session)"
+        },
+        {
+          "date": "2026-12-12",
+          "quote": "待辦不是叫你研究世界級的設計到底是用什麼元件以及為何？",
+          "ref": "0.1.0-beta.162 對話 2026-12-12 深夜(本 session)"
+        },
+        {
+          "date": "2026-12-12",
+          "quote": "所以每一家都是按鈕？且按鈕label是可以隨著所選選項變換彷彿field?",
+          "ref": "0.1.0-beta.162 對話 2026-12-12 深夜(本 session)"
+        }
+      ],
+      "order": 72,
+      "orderReason": "2026-12-12 稽核找出:AI 自己定了、沒問你的產品決定,要在 162 發版前由你定案(tar 期限 2027-01-13)",
+      "verifiedAt": "84eb821f7",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "role應該是固定寬度的field吧？",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-451)"
+        },
+        {
+          "source": 0,
+          "sentence": "看起來比較整齊？",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-451)"
+        },
+        {
+          "source": 1,
+          "sentence": "對話框的角色選擇器可以改成有框的下拉",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-451)"
+        },
+        {
+          "source": 2,
+          "sentence": "世界級的設計都是當成一個選項",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-451)"
+        },
+        {
+          "source": 3,
+          "sentence": "世界級的設計就是把他做成一個選項的樣子，難道世界級的設計不是field是按鈕？",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-451)"
+        },
+        {
+          "source": 4,
+          "sentence": "選了就改變label的行為不是跟field很像嗎？",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-451)"
+        },
+        {
+          "source": 4,
+          "sentence": "你真的有查證？",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-451)"
+        },
+        {
+          "source": 4,
+          "sentence": "以及若是用按鈕，寬度應該會變成跟著內容長，且按鈕本身就是靠右吧？",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-451)"
+        },
+        {
+          "source": 5,
+          "sentence": "所以分享那個對話框的角色要選什麼元件以及為何，你給我結論了嗎？",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-451)"
+        },
+        {
+          "source": 5,
+          "sentence": "這個不是有交接？",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-451)"
+        },
+        {
+          "source": 6,
+          "sentence": "待辦不是叫你研究世界級的設計到底是用什麼元件以及為何？",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-451)"
+        },
+        {
+          "source": 7,
+          "sentence": "所以每一家都是按鈕？",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-451)"
+        },
+        {
+          "source": 7,
+          "sentence": "且按鈕label是可以隨著所選選項變換彷彿field?",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-451)"
+        }
+      ]
+    },
+    {
+      "id": "BL-452",
+      "oldIds": [],
+      "kind": "user-decision",
+      "status": "open",
+      "scope": "product-ui-ux-decision",
+      "rootCause": "preserve-selection-on-filter-kept-against-told-removal",
+      "title": "表格「篩選後保留選取」這個開關:跟「N 個被篩選隱藏」那串字一起拿掉,還是留著 —— 目標 0.1.0-beta.162",
+      "suggestion": "「N 個被篩選隱藏」那串字、範例、BulkActionBar hiddenByFilter / labels.hiddenSuffix 照你的條件拿掉(查證 6 家 0 家有這種計數)。剩下的是 DataTable 的 preserveSelectionOnFilter(預設關;開了之後,篩選掉的列仍算已選,批次動作會一起作用在看不到的列):甲 留著、計數顯示總數(已選 5 項);乙 一起拿掉,篩選一套用,看不到的列自動取消選取(已選 3 項 = 預設行為本來就是這樣)。2026-12-12 查證:6 家都做得到保留選取(Ant、Carbon、AG Grid、Polaris 保留;MUI 預設清除、可開)。【AI 推導】建議甲:預設不變(關),只留給「篩選後還要對先前選的列做批次操作」的產品自己開;世界級一致都提供。但這和我當時告訴你的「範例 + 功能都拿掉」(:304 列的功能清單含它)不同,所以由你定。",
+      "evidence": [
+        "截圖:tmp/wip-2026-11-25-backup/notes/b162/shots/dec162/5-被篩選隱藏-現行與甲乙.png(現行 / 甲 / 乙三排)",
+        "規格 packages/design-system/src/components/DataTable/data-table.spec.md:374(default false)、:422;程式 data-table.tsx:2043、:4899",
+        "違規經過:AI 在 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md:304 列選項 2「範例 + 功能都拿」含 preserveSelectionOnFilter,user 條件式同意(:329);研究後 :20 寫「留不留另問」,:8 改成 AI 自定保留、沒上頁(2026-12-12 稽核代理確認)"
+      ],
+      "source": [
+        {
+          "date": "2026-12-12",
+          "quote": "不要有「兩個被篩選隱藏」這種範例吧？這個是妳自己推導的，不是我定義的吧？沒有明確需求不需要做這種客製化",
+          "ref": "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md:304(舊帳號檢視頁留言 93c6f728)"
+        },
+        {
+          "date": "2026-12-12",
+          "quote": "就算要有這串字，那個顏色也用得不太對吧？root cause?然後更重要的是，我覺得我很少看到這樣的設計，感覺反而讓人更困惑到底選了幾個，目前肯定是沒有任何人用到這個",
+          "ref": "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md:311"
+        },
+        {
+          "date": "2026-12-12",
+          "quote": "確認沒有其他世界級的設計這樣做就把功能一起拿掉",
+          "ref": "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md:329"
+        }
+      ],
+      "order": 73,
+      "orderReason": "2026-12-12 稽核找出:AI 自己定了、沒問你的產品決定,要在 162 發版前由你定案(tar 期限 2027-01-13)",
+      "verifiedAt": "84eb821f7",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "不要有「兩個被篩選隱藏」這種範例吧？",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-452)"
+        },
+        {
+          "source": 0,
+          "sentence": "這個是妳自己推導的，不是我定義的吧？",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-452)"
+        },
+        {
+          "source": 0,
+          "sentence": "沒有明確需求不需要做這種客製化",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-452)"
+        },
+        {
+          "source": 1,
+          "sentence": "就算要有這串字，那個顏色也用得不太對吧？",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-452)"
+        },
+        {
+          "source": 1,
+          "sentence": "root cause?",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-452)"
+        },
+        {
+          "source": 1,
+          "sentence": "然後更重要的是，我覺得我很少看到這樣的設計，感覺反而讓人更困惑到底選了幾個，目前肯定是沒有任何人用到這個",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-452)"
+        },
+        {
+          "source": 2,
+          "sentence": "確認沒有其他世界級的設計這樣做就把功能一起拿掉",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-452)"
+        }
+      ]
+    },
+    {
+      "id": "BL-453",
+      "oldIds": [],
+      "kind": "user-decision",
+      "status": "open",
+      "scope": "product-ui-ux-decision",
+      "rootCause": "name-weight-extended-to-table-cells-without-asking",
+      "title": "表格裡「一列就是一個人 / 一個檔案」那一格的名字要不要跟名單一樣加粗(成員表、匯入預覽、影片庫)—— 目標 0.1.0-beta.162",
+      "suggestion": "你 2026-12-10 同意的是清單:名單裡的名字 medium、設定列 / 選單 / 選項一般(item-anatomy.spec.md「名字粗細」)。2026-12-11 的 1bcb5ee44 把它延伸到表格格子,並自己切成兩種格:一列就是一個人 / 檔案的那一格 → medium(成員表的成員、影片庫的影片);人只是這一列的某個屬性(議題清單的「指派人」)→ 一般。這一步延伸與切法都是 AI 推導,已實作、還沒問你。甲 維持(表格照名單規則加粗,兩種格照上面切);乙 表格格子一律一般(名字 + 說明之間的 2px 照你 12/12 說的保留)。【AI 推導】建議甲:一列就是一個人的表,讀起來就是成員名單,同一個 DS 裡名單與成員表的名字粗細一致;「屬性格」不加粗,避免一張議題表裡指派人比議題名還搶眼。",
+      "evidence": [
+        "前後圖:tmp/wip-2026-11-25-backup/notes/b162/shots/cellcontent-RowHeightMiddleMembers-改前.png / -改後.png;cellcontent-CellErrorsImportPreview-改前 / 改後;cellcontent-RowHeightStandardThumbnails-改前 / 改後",
+        "規格 packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:891–897(:893 仍標「AI 解讀,待 user 在檢視頁確認」—— 清單部分 user 12/10 已同意,出處標記要改);commit 1bcb5ee44(2026-12-11 00:20)",
+        "違規經過:items.json BL-409 evidence 自寫「表格兩種格的切法是本包往下推的【AI 推導】…待 user 看圖確認」,BL-409 已標 done 但沒給 user 看(2026-12-12 稽核代理確認)"
+      ],
+      "source": [
+        {
+          "date": "2026-12-10",
+          "quote": "選單之外的名字粗細感覺可以按照成員列表那樣？",
+          "ref": "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md:724"
+        },
+        {
+          "date": "2026-12-10",
+          "quote": "上面成品頁面都照你建議，但我覺得自訂列高感覺不用有範例？畢竟我們建議的是用我們公式自動算出的？所以其實直接讓 table row按照我們的公司自然長就好？，empty和item anatomy原則現在處理的進度怎樣",
+          "ref": "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md:774"
+        }
+      ],
+      "order": 74,
+      "orderReason": "2026-12-12 稽核找出:AI 自己定了、沒問你的產品決定,要在 162 發版前由你定案(tar 期限 2027-01-13)",
+      "verifiedAt": "84eb821f7",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "選單之外的名字粗細感覺可以按照成員列表那樣？",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-453)"
+        },
+        {
+          "source": 1,
+          "sentence": "上面成品頁面都照你建議，但我覺得自訂列高感覺不用有範例？",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-453)"
+        },
+        {
+          "source": 1,
+          "sentence": "畢竟我們建議的是用我們公式自動算出的？",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-453)"
+        },
+        {
+          "source": 1,
+          "sentence": "所以其實直接讓 table row按照我們的公司自然長就好？",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-453)"
+        },
+        {
+          "source": 1,
+          "sentence": "，empty和item anatomy原則現在處理的進度怎樣",
+          "state": "open",
+          "reason": "待決策頁回覆(BL-453)"
+        }
+      ]
     }
   ]
 }
