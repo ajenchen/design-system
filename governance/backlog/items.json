@@ -15548,6 +15548,166 @@
         "16 張 curated 參考圖:user 12/10 19:10 看圖,寫回圖的 commit 19:32,產生器以時間判 seen 必擋"
       ],
       "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-447",
+      "oldIds": [],
+      "kind": "user-decision",
+      "status": "open",
+      "scope": "product-ui-ux-decision",
+      "rootCause": "video-library-example-standard-row-height-value",
+      "title": "影片素材庫範例改成示範「自訂列高」:每一列要設多高(48 / 56 / 64)—— 目標 0.1.0-beta.162",
+      "suggestion": "實量(本機 Storybook、同一份資料):不傳 = 每列 71(縮圖上下空白約 9.5 / 7.5);傳 48 → 79(約 13.5 / 11.5,平均約 12 = 間距 tight 12);傳 56 → 87(約 17.5 / 15.5,平均約 16 = 間距 loose 16);傳 64 → 95(約 21.5 / 19.5,不落在任何間距階)。表頭四種都 40。【AI 推導】建議 56:這個範例的用途是讓人看出「自訂列高」的效果,56 增高 16 一眼看得出、縮圖上下空白落在 loose 16,也是 user 自己舉的例子;48 只增高 8、不易看出差別;64 不落在間距階。另:縮圖上方空白比下方多約 2px,不論選哪個值都要查明修掉。",
+      "evidence": [
+        "2026-12-12 實量與截圖:tmp/wip-2026-11-25-backup/notes/b162/shots/dec162/1-列高-現行自然長.png / 1-列高-48.png / 1-列高-56.png / 1-列高-64.png(暫存工作樹 /private/tmp/claude-501/b162-dec 拍,data-table.stories.tsx 加的拍圖用範例不提交)",
+        "範例位置:packages/design-system/src/components/DataTable/data-table.stories.tsx RowHeightStandardThumbnails;規格 data-table.spec.md:129 的說法要一起改寫並記 12/12 原話",
+        "間距階:packages/design-system/src/tokens/uiSize/uiSize.css --layout-space-tight 12px / --layout-space-loose 16px(md 密度)"
+      ],
+      "source": [
+        {
+          "date": "2026-12-12",
+          "quote": "我覺得這個範例可以呈現自訂列高標準的範例",
+          "ref": "0.1.0-beta.162 檢視頁留言 1ddaf80a(舊帳號 artifact;原話記在 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md「user 2026-12-12 晚一則訊息的決定與待辦」)"
+        },
+        {
+          "date": "2026-12-12",
+          "quote": "我選「2. 改這個範例來示範自訂列高，例如傳 56:每一列都變高，縮圖上下的空白也變多。」因為本來自然的東西應該就不用特別說明",
+          "ref": "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md「user 2026-12-12 晚一則訊息的決定與待辦」"
+        },
+        {
+          "date": "2026-12-12",
+          "quote": "我原本是覺得標準列高要訂得比標準高看怎樣比較美觀",
+          "ref": "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md「user 2026-12-12 晚一則訊息的決定與待辦」"
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "我覺得這個範例可以呈現自訂列高標準的範例",
+          "state": "open",
+          "reason": "已定:範例改成示範自訂列高,值等決策頁"
+        },
+        {
+          "source": 1,
+          "sentence": "我選「2. 改這個範例來示範自訂列高，例如傳 56:每一列都變高，縮圖上下的空白也變多。」",
+          "state": "open",
+          "reason": "已定:改法照這句,值等決策頁"
+        },
+        {
+          "source": 1,
+          "sentence": "因為本來自然的東西應該就不用特別說明",
+          "state": "open",
+          "reason": "已定:範例說明照這句改寫"
+        },
+        {
+          "source": 2,
+          "sentence": "我原本是覺得標準列高要訂得比標準高看怎樣比較美觀",
+          "state": "open",
+          "reason": "等決策頁選值"
+        }
+      ],
+      "order": 69,
+      "orderReason": "你 2026-12-12 在 0.1.0-beta.162 檢視頁與對話裡提出、要在 162 發版前定案(tar 期限 2027-01-13)",
+      "verifiedAt": "73fbf0821"
+    },
+    {
+      "id": "BL-448",
+      "oldIds": [],
+      "kind": "user-decision",
+      "status": "open",
+      "scope": "product-ui-ux-decision",
+      "rootCause": "share-members-dialog-aspect-ratio-max-height",
+      "title": "分享對話框(成員清單範例)拿掉底部按鈕列,最大高度要壓到多少(400 / 480 / 560)—— 目標 0.1.0-beta.162",
+      "suggestion": "實量:現行高度跟著視窗填滿(視窗 900 時對話框 804 高、寬 480)。拿掉底部按鈕列(關閉靠標題列 ×)。【AI 推導】建議 480:與對話框寬度檔 md 480 相同 = 正方形,直接解掉「長寬比怪」;400 是寬度檔 sm 的值、清單可見列較少;560 不在寬度檔位上。對話框高度規則照 dialog.spec.md:90–108(maxHeight 只能往更矮調),只改範例、不改元件。",
+      "evidence": [
+        "2026-12-12 截圖:tmp/wip-2026-11-25-backup/notes/b162/shots/dec162/2-對話框-現行(有footer、填滿).png / 2-對話框-最大高400(無footer).png / 2-對話框-最大高480(無footer).png / 2-對話框-最大高560(無footer).png",
+        "範例位置:packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx ShareMembersDialog;寬度檔位 packages/design-system/src/components/Dialog/dialog.tsx:73 DIALOG_WIDTH_TIERS sm 400 / md 480 / lg 640"
+      ],
+      "source": [
+        {
+          "date": "2026-12-12",
+          "quote": "我認為圖二不用footer",
+          "ref": "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md「user 2026-12-12 晚一則訊息的決定與待辦」"
+        },
+        {
+          "date": "2026-12-12",
+          "quote": "這個modal的長寬比感覺有點怪，可能最大高度要小一點？",
+          "ref": "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md「user 2026-12-12 晚一則訊息的決定與待辦」"
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "我認為圖二不用footer",
+          "state": "open",
+          "reason": "已定:拿掉底部按鈕列,隨決策包一起做"
+        },
+        {
+          "source": 1,
+          "sentence": "這個modal的長寬比感覺有點怪，可能最大高度要小一點？",
+          "state": "open",
+          "reason": "等決策頁選最大高度"
+        }
+      ],
+      "order": 70,
+      "orderReason": "你 2026-12-12 在 0.1.0-beta.162 檢視頁與對話裡提出、要在 162 發版前定案(tar 期限 2027-01-13)",
+      "verifiedAt": "73fbf0821"
+    },
+    {
+      "id": "BL-449",
+      "oldIds": [],
+      "kind": "user-decision",
+      "status": "open",
+      "scope": "product-ui-ux-decision",
+      "rootCause": "row-suffix-over-24px-alignment-removed-2026-06-12",
+      "title": "清單列的列尾比 24px 大(例如 32px 下拉)而且有第二行說明時,列尾對第一行還是對兩行中間 —— 目標 0.1.0-beta.162",
+      "suggestion": "實量(沒有前綴的兩行列、列尾 32px 下拉):對第一行 = 下拉上緣貼齊列頂 0px、下方 17.6px;對兩行中間 = 上下各 8.8px。歷史:2026-06-12 以前 item-anatomy.spec.md 寫列尾與前綴用同一條 24px 公式(大於 24px → 對兩行中間,a342a9717 版 :389 / :502),9935caf90(2026-06-12 深度稽核)以「零實作」改成列尾一律對第一行,查無 user 對這題的原話。世界級 8 家:對齊頂端 3(Polaris、Carbon、Primer)、置中 3(Material 3、Ant、Atlassian)、查不到 2;0 家依列尾大小切換,0 家限制列尾不超過 24px 或建議改用大前綴。【AI 推導】建議乙(恢復舊規則:列尾大於 24px 且有說明 → 對兩行中間,用既有的 ROW_END_BLOCK_WHEN_DESCRIBED);不採「列尾限 24px」(0 家這樣做)。沒有前綴、列尾不大於 24px 的兩行列照舊對第一行(user 12/12 已定,另補理由句)。",
+      "evidence": [
+        "2026-12-12 截圖:tmp/wip-2026-11-25-backup/notes/b162/shots/dec162/4-列尾32-現行對第一行.png / 4-列尾32-提議對兩行中間.png(通知設定清單範例,暫存工作樹拍)",
+        "現行規格:packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:30–35;舊規則:git show a342a9717:packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md 第 389、502 行;改掉的 commit 9935caf90",
+        "世界級對照(2026-12-12 研究代理查證 8 家,結果記在 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md「0000000」段):對齊頂端 Polaris、Carbon、Primer;置中 Material 3、Ant、Atlassian;查不到 2 家"
+      ],
+      "source": [
+        {
+          "date": "2026-12-12",
+          "quote": "前幾版的規則有看列尾多大吧？只是後來被AI刪了？",
+          "ref": "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md「user 2026-12-12 晚一則訊息的決定與待辦」"
+        },
+        {
+          "date": "2026-12-12",
+          "quote": "前綴不超過24px,那列尾也應該建議不超過24px?如果列尾超過24px,應該建議用大前綴圖示？",
+          "ref": "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md「user 2026-12-12 晚一則訊息的決定與待辦」"
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "前幾版的規則有看列尾多大吧？",
+          "state": "open",
+          "reason": "查證:舊規則有,2026-06-12 由 9935caf90 拿掉,查無 user 原話"
+        },
+        {
+          "source": 0,
+          "sentence": "只是後來被AI刪了？",
+          "state": "open",
+          "reason": "查證:是 AI 改的(深度稽核),等決策頁"
+        },
+        {
+          "source": 1,
+          "sentence": "前綴不超過24px,那列尾也應該建議不超過24px?",
+          "state": "open",
+          "reason": "查證:世界級 0 家限制列尾 24px,等決策頁"
+        },
+        {
+          "source": 1,
+          "sentence": "如果列尾超過24px,應該建議用大前綴圖示？",
+          "state": "open",
+          "reason": "查證:世界級 0 家建議改大前綴,等決策頁"
+        }
+      ],
+      "order": 71,
+      "orderReason": "你 2026-12-12 在 0.1.0-beta.162 檢視頁與對話裡提出、要在 162 發版前定案(tar 期限 2027-01-13)",
+      "verifiedAt": "73fbf0821"
     }
   ]
 }
