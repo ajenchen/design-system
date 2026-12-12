@@ -1401,6 +1401,9 @@ ${sourceBlock([`待辦編號:${d.id}(${d.kind}${d.askUser ? ',askUser' : ''})`])
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="ds-review-page" content="${REVIEW_PAGE_FORMAT};repo=${esc(repo)};head=${esc(head)};digest=">
 <title>${esc(version)} ${decisionsOnly ? '決策頁' : '檢視頁'}</title>
+<meta name="claude:search" content="${decisionsOnly
+    ? '設計系統一個版本的決策頁:每一題列出使用者說過的話、幾個選項的前後對照截圖與量到的數字,以及建議選哪一個。看完圖回覆選項即可。單欄文件版面,手機也能讀。'
+    : '設計系統一個版本的檢視頁:列出這一版要使用者決定的題目與要用眼睛確認的畫面改動,每項附前後對照截圖、量到的數字與出處。單欄文件版面,手機也能讀。'}">
 <style>${PAGE_STYLE}</style>
 </head><body>
 <h1>${esc(version)} ${decisionsOnly ? '決策頁' : '檢視頁'}</h1>
