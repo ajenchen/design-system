@@ -15,15 +15,17 @@
  */
 import * as React from 'react'
 import { escapeLayerProps, isEscapeForControl, isEscapeTakenElsewhere } from '@/design-system/lib/overlay-escape'
-import { useCompositeFieldBlur, fieldOpenProps } from '@/design-system/lib/composite-field-focus'
+import { useCompositeFieldBlur, useOwnTreeEvents, fieldOpenProps } from '@/design-system/lib/composite-field-focus'
 import { Calendar as CalendarIcon, ArrowRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
-import { readonlyTabStopProps, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, nakedCellRowModeAlign, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
+import { readonlyTabStopProps, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, nakedCellRowModeAlign, fieldDisplayTextClass, focusFieldInputFromChrome } from '@/design-system/components/Field/field-wrapper'
 import { FieldClearButton } from '@/design-system/components/Field/field-clear-button'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Popover, PopoverTrigger, PopoverAnchor, PopoverContent } from '@/design-system/components/Popover/popover'
+import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
+import { OVERLAY_PREFERRED_PLACEMENT } from '@/design-system/tokens/elevation/overlay-geometry'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
@@ -48,7 +50,8 @@ import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { DEFAULT_DATE_LOCALE, resolveWeekStartsOn, type WeekStartsOn } from '@/design-system/lib/date-locale'
-import { FIELD_TRIGGER_OWN_CLICK, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { FIELD_TRIGGER_OWN_CLICK, fieldClickToggles, keepFocusOnPointerPress, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { POINTER_FOCUS_ATTR, pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { resolveI18nLabels, useI18n, useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 
 // ── Format ──────────────────────────────────────────────────────────────────
@@ -251,14 +254,14 @@ function addDays(date: Date, n: number): Date {
 // DatePicker showTime / Range showTime 共用的右側時間 panel(canonical 2026-05-03 v8)。
 //
 // ── Caption row alignment canonical(永遠跟 calendar 年月對齊)──
-// 結構必須符合 DateGrid month_caption 同樣的 pt-3 + h-field-xs + mb-3 規格,讓 title
+// 結構必須符合 DateGrid month_caption 同樣的「上內距 var(--field-px) + h-field-xs + mb-3」規格(date-grid.spec.md「Caption row alignment canonical」),讓 title
 // 跟 calendar 月份標題(如「2026年4月」)字 baseline 在同一 Y 座標(垂直對齊)。
 // Y 座標推導:
 //   - panel root 的上內距**讀跟 DateGrid 根一樣的運算式**,所以「對齊」是綁定的、不是靠人記得同步
 //   - h-field-xs = 24px header,title 純 flex items-center justify-center → 真正水平+垂直置中
 //   - mb-3 = 12px gap 對齊 DateGrid month_caption mb-3
 //   → title text center Y = 12 + 12 = 24px(from CalendarTimeContainer top)
-//   → calendar caption text center Y = 12(p-3 top)+ 12(caption row half)= 24px ✓ 同一 Y
+//   → calendar caption text center Y = 12(月曆上內距 var(--field-px))+ 12(caption row half)= 24px ✓ 同一 Y
 // 2026-09-18:原本兩邊各寫死 `p-3` / `pt-3`(都是字面 12),靠這行 ⚠️ 註解提醒人「改一邊要記得改另一邊」。
 // DateGrid 每張月曆的**上下**內距讀 `var(--field-px)`(左右才讀 `--item-px`,2026-12-05 拆開),這裡跟著讀同一個運算式 ——
 // 兩邊綁在同一個來源,不再有「其中一邊忘了跟」的空間(先前那種靠註解的雙鎖是紙老虎)。
@@ -270,10 +273,10 @@ function addDays(date: Date, n: number): Date {
 // 同層級 caption 視覺對稱,引入 divider 會破對稱。
 //
 // ── Bottom padding canonical(0)──
-// Root 用 pt-3 而非 py-3:bottom = 0,讓 columns 連續延伸到 SurfaceFooter border-t。
+// Root 只帶上內距(pt-[var(--field-px)])、不帶下內距:bottom = 0,讓 columns 連續延伸到 SurfaceFooter border-t。
 // Ant / Material time picker idiom — time list 視覺感「continuous scroll」延伸到 footer
 // divider,bottom padding 12px 反而讓 list 看起來「截斷」。
-// 此處與 DateGrid p-3(bottom 12)有意 asymmetric:Calendar cells 不該撞 footer divider
+// 此處與 DateGrid 每張月曆的下內距(var(--field-px))有意 asymmetric:Calendar cells 不該撞 footer divider
 // (cells 是離散 grid),time list 是 scroll list 撞 divider 反而合理。
 
 interface TimePickerSidePanelProps {
@@ -639,8 +642,6 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const displayDate = React.useMemo(() => isoToDate(displayValue), [displayValue])
     const draftDate = React.useMemo(() => isoToDate(draft), [draft])
     const draftTime = isoToTimeParts(draft) ?? { hours: 0, minutes: 0, seconds: 0 }
-    const showClear = clearable && (needConfirm ? draft : value) && isEditable
-
     const displayCommitted = formatDateOrDateTime(value, showTime, showSeconds, { formatOptions, locale, format })
     const displayLive = formatDateOrDateTime(displayValue, showTime, showSeconds, { formatOptions, locale, format })
 
@@ -649,23 +650,18 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const [inputInvalid, setInputInvalid] = React.useState(false)
     // 只給 onBlur 用:組字中失焦不提交半截(失焦不是鍵盤事件,isImeComposing 判不了;鍵盤那一側走 isImeComposing)
     const composingRef = React.useRef(false)
-    // 2026-09-07:記住浮層是**怎麼被打開的**。
-    // 指標開啟 → 焦點留在輸入框(使用者正在用滑鼠,可能還想打字;日曆用點的即可)
-    // 鍵盤開啟 → 焦點進日曆(否則鍵盤使用者 navigate 不了日期格,那是 W3C APG
-    //            date-picker combobox 明文要求「focus moves into the dialog」的理由)
-    // 兩條路各自成立,不是二選一 —— 這也是 user 2026-09-07 問同時出現是不是更好用的正解:
-    // 好用的是**滑鼠那條**,鍵盤那條不能為了它犧牲可操作性。
-    const openedByPointerRef = React.useRef(false)
+    // 一鍵清空 × 有值、或可打字時框裡有字(含打到一半、還不是日期的字)就出現(2026-12-09 dptype;
+    // 規則與 user 原話住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
+    const showClear = clearable && (!!(needConfirm ? draft : value) || (typeable && inputDraft !== '')) && isEditable
+    // 可打字時,浮層打開的那一下焦點去哪(規則同上一份 spec 的「打開時焦點去哪」;date-picker.spec.md「可輸入模式的開啟行為」指回去):
+    // 指標打開(點輸入框、日曆圖示、欄位空白)→ 焦點留在輸入框,日曆不拿焦點;鍵盤 ↓ / Alt+↓ 打開 → 焦點進日期格(W3C APG date-picker combobox
+    // 「focus moves into the dialog」,鍵盤使用者要能走日期格)。不可打字時一律進日期格(照舊)。
+    // 2026-12-09 前:旗標掛在 <input> 的 pointerdown,日曆一律 autoFocus、指標打開時下一幀再把焦點搶回輸入框 ——
+    // 第一次就點圖示 / 內距時旗標沒設,焦點留在日期格(⑤ bug);搶回之前輸入框先失焦一次。現在指標打開時日曆不 autoFocus,
+    // 也擋掉 Popover 預設的開啟落點(onOpenAutoFocus;日曆 autoFocus 時 Radix FocusScope 見焦點已在裡面、不派這個事件,
+    // 這就是舊註解「實測沒被派發」的原因),焦點從頭到尾不離開輸入框。初值 true:defaultOpen 不是指標打開的。
+    const [openFocusInGrid, setOpenFocusInGrid] = React.useState(true)
     const typedInputRef = React.useRef<HTMLInputElement | null>(null)
-    // 指標開啟時把焦點送回輸入框。
-    // **不用 `onOpenAutoFocus` 攔截**:實測那個事件在本組合下根本沒被派發
-    //(探針顯示 handler 從未執行,焦點卻仍被移到日曆內的按鈕),追 Radix 內部只會愈追愈深。
-    // 這裡改成「開啟後下一幀把焦點要回來」—— 不依賴任何第三方內部行為,而且驗得到。
-    React.useEffect(() => {
-      if (!open || !typeable || !openedByPointerRef.current) return
-      const id = requestAnimationFrame(() => typedInputRef.current?.focus())
-      return () => cancelAnimationFrame(id)
-    }, [open, typeable])
     // Sync input draft from committed displayLive(value change from outside)— 不要在 user
     // 打字期間覆寫。透過 ref 比較:committed vs current draft 是否從相同 source。
     const lastDisplayLiveRef = React.useRef(displayLive)
@@ -717,6 +713,10 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const fieldFocus = useCompositeFieldBlur<React.FocusEvent<HTMLDivElement>>({
       onBlur: onBlurProp, popupId, triggerRef: fieldTriggerRef,
     })
+    // 欄位自己的零件(清除 ×)上的按下不算「按在外面」(2026-12-09 dptype;同 SelectMenu onInteractOutside,判準 lib/composite-field-focus.ts useOwnTreeEvents
+    // 以元件樹認):× 隨清空卸載,Radix 到 click 才判點外面時找不到它、會當成外面而關 —— 修前日曆「按 × 會關」就是這樣來的,不是規則。
+    // 現在由 × 自己照規則收起(單日清完一律收起,見下方 onClear),Radix 不再多關一次(consumer 的 onOpenChange 不收到兩次 false)
+    const ownTree = useOwnTreeEvents()
 
     // mode='view'(Phase B2 2026-05-05):純內容輸出 — 對齊原 DatePickerDisplay sub-component(retired)。
     //   Default(showDisplayEndIcon=false):無 Field wrapper / 無 Calendar icon —— 裸 span(理由:檢視態只顯示值,見 prop docblock)。
@@ -795,6 +795,25 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // 面板與欄位上的字:labels prop → I18nProvider `date-picker.*` → 預設(hook 在上方 early return 之前取 t,這裡只解析)
     const labels: DatePickerLabels = resolveI18nLabels(t, 'date-picker', DEFAULT_DATE_PICKER_LABELS, labelsOverride)
 
+    // 觸發欄位的點擊(規則住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」;preventDefault = Radix 不跑自己的開關):
+    // 按在一鍵清空 × 上不開關浮層(× 不擋冒泡 —— BL-214,擋了別的浮層「點外面關閉」會失效 —— 由這裡略過);
+    // 開著時點欄位(輸入框、日曆圖示、空白):可打字 = 只開不關,不可打字 = 切換(判準 lib/pointer-press.ts fieldClickToggles,SelectMenu 同一支;2026-12-09 dptype)。
+    // 可打字時指標打開 → 日曆不拿焦點(上方 openFocusInGrid)
+    const handleFieldClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+      if (pressLandedOnInner(e, FIELD_TRIGGER_OWN_CLICK)) { e.preventDefault(); return }
+      if (open && !fieldClickToggles({ typeable: !!typeable, closesOnPick: true, hasTypedText: inputDraft !== '' })) { e.preventDefault(); return }
+      if (!open && typeable) setOpenFocusInGrid(false)
+    }
+    // 可打字時按在欄位上(日曆圖示、空白、清除 ×)焦點不離開輸入框(2026-12-09 dptype):輸入框握著焦點 → 擋預設
+    // (lib/pointer-press.ts keepFocusOnPointerPress,Select / Combobox 觸發欄位同一支);還沒聚焦 → 點外框 = 點輸入處
+    // (Field/field-wrapper.tsx focusFieldInputFromChrome,Input 同一支;按鈕照它自己的行為)。修前按圖示 / 空白時輸入框先失焦 ——
+    // 打到一半的字被當成提交、標成格式錯 —— 焦點再被下一幀搶回。consumer 的 onMouseDown 先跑(同下方 onKeyDown 的順序)
+    const handleFieldMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+      props.onMouseDown?.(e)
+      if (!typeable) return
+      if (!keepFocusOnPointerPress(e, e.currentTarget, typedInputRef.current)) focusFieldInputFromChrome(e)
+    }
+
     return (
       <Popover open={open} onOpenChange={setOpen}>
         {/* 截斷 tooltip:恆 wrap(truncated-text.spec.md always-wrap),未截斷或 popover 開啟時
@@ -802,9 +821,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
             data-state 在 TooltipTrigger 內以 triggerProps 後 spread 勝出;反序會被 tooltip 的 data-state 蓋掉。
             (外框「開著 = 聚焦的框」不靠 data-state,認欄位自己的 `data-field-open`,見下方外框上的 fieldOpenProps。) */}
         <Tooltip open={triggerTooltipActive ? undefined : false}>
-          {/* 按在一鍵清空 × 上不開關浮層:× 不擋冒泡(BL-214,擋了別的浮層「點外面關閉」會失效),由這裡略過;preventDefault = Radix 不跑自己的開關 */}
-          <PopoverTrigger asChild type={undefined} ref={fieldTriggerRef} {...fieldFocus.trigger}
-            onClick={(e) => { if (pressLandedOnInner(e, FIELD_TRIGGER_OWN_CLICK)) e.preventDefault() }}>
+          <PopoverTrigger asChild type={undefined} ref={fieldTriggerRef} {...fieldFocus.trigger} {...ownTree.capture} onClick={handleFieldClick}>
             <TooltipTrigger asChild>
               <div
                 ref={ref}
@@ -843,11 +860,12 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                 {...(!typeable && name ? ({ name } as unknown as React.HTMLAttributes<HTMLDivElement>) : null)}
                 // 「自己的浮層開著」的記號(外框維持聚焦的樣子):外框自己掛、寫在 `{...props}` 之後(lib/composite-field-focus.ts 檔頭「誰掛記號」)
                 {...fieldOpenProps(open)}
+                onMouseDown={handleFieldMouseDown}
                 // Radix PopoverTrigger 只 compose onClick(onOpenToggle),`<div>` trigger 無
                 // native Enter/Space→click → 自建 onKeyDown 開 popover(對齊 select.tsx desktop
                 // trigger canonical:Enter/Space → 開;Esc → 關)。typeable 模式不攔 — 內層
-                // <input> 自有 Enter/Esc 語意(commit / reset draft),Calendar icon click 開
-                // popover(Material/Ant typed-date idiom),避免 div 層 keydown 與 input 衝突。
+                // <input> 自有 Enter/Esc 語意(commit / reset draft);點欄位任何地方都開(見上方 handleFieldClick),
+                // 避免 div 層 keydown 與 input 衝突。
                 onKeyDown={typeable ? undefined : (e) => {
                   // consumer 先跑(getInputProps 的 Esc 回復:只在這一下歸它時,lib/overlay-escape.ts),擋了預設就不走元件的
                   onKeyDownProp?.(e)
@@ -865,7 +883,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                   // popover(Material/**Ant** typed-date idiom)」—— **對 Ant 而言是反的**。
                   // Ant Design 官方文件逐字:「By clicking the input box, you can select a date from a
                   // popup calendar」,且 `inputReadOnly` 預設 false(可同時打字)。
-                  // 現行:點欄位任何地方都開,焦點留在輸入框(見上方 openedByPointerRef)。
+                  // 現行:點欄位任何地方都開(開著不關)、焦點留在輸入框(見上方 handleFieldClick / openFocusInGrid)。
                   // a11y(2026-07-14 dim-10 修):input 持完整 combobox 語意(id/name/state,APG
                   // editable-combobox)— 外層 div 已讓位(見上方 role/tabIndex 註解);ArrowDown
                   // 開 popover 補鍵盤開啟路徑(原僅 icon click 可開,鍵盤 user 無入口)。
@@ -913,17 +931,14 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                       onKeyDownProp?.(e)
                       if (e.defaultPrevented) return
                       if (e.key === 'Enter') { e.preventDefault(); handleInputCommit(inputDraft) }
-                      if (e.key === 'ArrowDown' && !open) { e.preventDefault(); openedByPointerRef.current = false; setOpen(true) }
+                      // 鍵盤 ↓ 打開 = 焦點進日期格(上方 openFocusInGrid)
+                      if (e.key === 'ArrowDown' && !open) { e.preventDefault(); setOpenFocusInGrid(true); setOpen(true) }
                     }}
                     // 失焦提交草稿;consumer 的 onBlur 由外層欄位的 PopoverTrigger 轉(輸入框 + 日曆浮層 = 同一個欄位,見上方 fieldFocus),排在提交之後
                     onBlur={() => { if (!composingRef.current) handleInputCommit(inputDraft) }}
-                    // 2026-09-07(user 問點下去為何不是直接開日曆同時可以打字):
-                    // 原本這裡 `stopPropagation` 把點擊吞掉,所以只有點到圖示那一小塊才會開。
-                    // Ant Design 官方文件逐字:「By clicking the input box, you can select a date
-                    // from a popup calendar」,而且 `inputReadOnly` 預設 false(可同時打字)——
-                    // 我們原本註解寫「Calendar icon 仍 click 開 popover(Material/**Ant** idiom)」
-                    // 對 Ant 而言是**反的**。現在點欄位任何地方都開,焦點留在輸入框。
-                    onPointerDown={() => { openedByPointerRef.current = true }}
+                    // 2026-09-07(user 問點下去為何不是直接開日曆同時可以打字):原本這裡 `stopPropagation` 把點擊吞掉,只有點到圖示那一小塊才會開。
+                    // Ant Design 官方文件逐字:「By clicking the input box, you can select a date from a popup calendar」,而且 `inputReadOnly`
+                    // 預設 false(可同時打字)。現在點輸入框 = 點欄位(上方 handleFieldClick),這裡不另掛指標事件
                   />
                 ) : (
                   // ref = 截斷量測點(值 span 是截斷元素;tooltip trigger 在外層 host div,見 triggerTruncationRef 註解)
@@ -941,10 +956,16 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                     // Clear = 立刻 commit + 同步 draft(對齊 user 體感 / Ant trigger X 慣例)
                     // 不走 needConfirm「等確定」語義 — X 在 trigger 上是 standard clear affordance,
                     // 應立刻清空。dual-state 必同步:value('') + draft(null),否則 popover 開
-                    // 著時 displayValue=draft 仍顯示舊值(see line 318: displayValue = needConfirm ? draft : value)。
+                    // 著時 displayValue=draft 仍顯示舊值(displayValue = needConfirm ? draft : value)。
+                    // 2026-12-09 dptype(規則與 user 原話住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」):
+                    // 連輸入框裡打的字一起清(修前靠「值變了 → 同步輸入框」,值本來就空時打的字清不掉);沒有值、只清打的字時不送 onChange;
+                    // 單日 / 日期加時間清完一律收起(修前是 × 隨清空卸載、Radix 誤判成點外面才關,不是規則)
                     onClear={() => {
-                      onChange?.('')
+                      if (value) onChange?.('')
                       setDraft(null)
+                      setInputDraft('')
+                      setInputInvalid(false)
+                      if (open) setOpen(false)
                     }}
                   />
                 )}
@@ -956,17 +977,23 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
           </PopoverTrigger>
           <TooltipContent>{triggerTooltipActive ? displayLive : null}</TooltipContent>
         </Tooltip>
+        {/* 欄位類選單:日曆比欄位寬、欄位在容器右三分之一 → 右緣對齊欄位(lib/overlay-placement.ts;elevation.spec.md「擺放」第 2 條) */}
+        <FieldMenuAlignScope>
         <PopoverContent
           id={popupId}
           {...fieldFocus.popup}
           className="w-auto p-0"
-          align="start"
+          align={OVERLAY_PREFERRED_PLACEMENT.fieldMenu.align}
           aria-label={labels.panelLabel}
           // 可打字時觸發點(外層 div)不可聚焦,Radix 關閉時還給它 = 什麼都沒還 → 鍵盤開日曆(焦點進日曆)再按 Esc 收起,焦點掉到 body
           //(2026-10-01 實測;Range 同型早已自接,見下方 RangeDatePicker)。改還給輸入框 —— 全 DS 一支 lib/overlay-focus-return.ts:
           // 鍵盤收起 / 在日曆裡挑日期 → 回輸入框(指標挑的不畫鍵盤框);點外面收起不搶;焦點已被別處接走不搶。不可打字時觸發欄位本身可聚焦,照 Radix 原樣
           // 關掉的那一下補量欄位的 blur(fieldFocus.popupClosed):排在還焦點之後
           onCloseAutoFocus={(e) => { if (typeable) returnFocusToOpener(e, typedInputRef.current, { noTrigger: true }); fieldFocus.popupClosed() }}
+          // 可打字 + 指標打開:擋掉 Popover 預設的開啟落點(日曆第一個可聚焦的東西),焦點留在輸入框(上方 openFocusInGrid)
+          onOpenAutoFocus={typeable && !openFocusInGrid ? (e) => e.preventDefault() : undefined}
+          // 按在欄位自己的零件上(清除 ×)不算外面(上方 ownTree)
+          onInteractOutside={(e) => { if (ownTree.owns(e.detail.originalEvent)) e.preventDefault() }}
         >
           {/* a11y(2026-07-14 dim-10 修):Radix PopoverContent 自帶 role="dialog"(popover.tsx#PopoverContent)
               — 內層 div 原本重複 role="dialog" 形成雙層 nested unnamed dialog,改為純 layout div,
@@ -1005,7 +1032,8 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                       }
                     }}
                     defaultMonth={displayDate ?? undefined}
-                    autoFocus
+                    // 打開時日期格拿焦點:不可打字一律拿;可打字只在鍵盤 ↓ 打開時拿(指標打開焦點留在輸入框,上方 openFocusInGrid)
+                    autoFocus={!typeable || openFocusInGrid}
                   />
                 }
                 timePanel={
@@ -1024,13 +1052,12 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
               />
             </ScrollArea>
             {(showTime || needConfirm) && (
-              // Footer:消費 SurfaceFooter SSOT(border-t + py-tight;左右內距不覆寫 = 預設 loose 16px,
-              // 對齊的是第一個日期格左緣(DateGrid p-3 12 + border-spacing-1 4 = 16),實測差 0。
-              // 判準 owner:patterns/overlay-surface/overlay-surface.spec.md「要對齊誰」;
-              // ⚠️ 兩個 16 是不相干的字面值剛好相等,改 DateGrid p-3 時 footer 不會跟著動,
-              // 不再 hand-coded p-2 / Separator / ml-auto wrapper 三層垃圾)。
+              // Footer:消費 SurfaceFooter SSOT(border-t + py-tight;不再 hand-coded p-2 / Separator / ml-auto wrapper 三層垃圾)。
+              // 左右內距**覆寫**成 `px-[var(--item-px,var(--field-px))]` = DateGrid 每張月曆左右內距同一個運算式(下一行 className),
+              // footer 按鈕因此跟第一欄日期格對齊。判準與數值不在這裡重述:date-picker.spec.md 底部 footer 那條
+              //(「左右內距覆寫成 12px」)、date-grid.spec.md「Spacing canonical」、overlay-surface.spec.md「要對齊誰」。
               // 「此刻」加 mr-auto 把後面 button 推右(對齊 Ant `marginInlineStart: auto` on OK)。
-              // 2026-07-05 D4:gate 由 `showTime` 改 `(showTime || needConfirm)` 對齊 Range(:1068)—
+              // 2026-07-05 D4:gate 由 `showTime` 改 `(showTime || needConfirm)` 對齊 Range(本檔 `DatePickerRange` 的 footer 同一條 gate)—
               // date-only `needConfirm` 時 onSelect 只寫 draft 且不關 popover,footer「確定」是唯一
               // commit 路徑,原 gate 漏渲 footer = draft 永遠無法 commit 的死路。
               <SurfaceFooter className="px-[var(--item-px,var(--field-px))]">
@@ -1044,6 +1071,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
             )}
           </div>
         </PopoverContent>
+        </FieldMenuAlignScope>
       </Popover>
     )
   }
@@ -1082,12 +1110,13 @@ const RANGE_END_TEXT_CLASS = 'min-w-0 truncate'
 //     「gap-2 + 箭頭 mx-2 − 內縮」;結束端右側撐到「gap-2 − 內縮」,不碰右側圖示)。
 //   · 面板開著那一端(`data-active-end`)= 狀態 → 鋪 `--primary-subtle`(focus-canonical.md「底色只有兩個主人:滑鼠 hover 與『選中』」);
 //     欄位錯誤時換 `--error-subtle`(作用端指示的顏色跟外框走,同 2026-11-26 線色 = 框色的原則)【AI 推導】。
-//   · 面板關著、鍵盤停在那一顆 = 規則二畫框:`focus-visible:focus-ring-inset`(淨空 = 內縮 < 4 → 往內;一個元件一種畫法,大尺寸 5 也往內);
+//   · 面板關著、鍵盤停在那一顆 = 規則二畫框:`focus-visible:not-data-pointer-focus:focus-ring-inset`(淨空 = 內縮 < 4 → 往內;一個元件一種畫法,大尺寸 5 也往內);
+//     滑鼠點外框空白處時外框程式聚焦的那一顆帶 data-pointer-focus,不畫(base.css「用 focus-ring-inset 的元素」那一句;BL-301 —— 只掛守衛、這裡沒排除標記,框照畫)。
 //     欄位外框照 field-wrapper.tsx `focus-within:!border-primary` 一起轉主色(框中框,同 Combobox 裡 Tag 的 × 被 Tab 到的長相)。
 //   · 高對比模式(forced-colors):背景色會被強制換成底色(W3C css-color-adjust-1),淺藍底改用系統色 `Highlight` 鋪底、`HighlightText` 字
 //     (`forced-color-adjust: none` 只開在作用端;React Spectrum 同做法 https://unpkg.com/@react-spectrum/datepicker@3.14.1/src/styles.css L185-190);
 //     焦點框是 outline,該模式照畫。
-//   閘:scripts/datepicker-range-active-underline-invariant.mjs(像素量:盒子幾何、底色、焦點框、外框、無線、錯誤態、高對比)。
+//   閘:scripts/gates/browser/datepicker-range-active-underline-invariant.mjs(像素量:盒子幾何、底色、焦點框、外框、無線、錯誤態、高對比)。
 // 內縮量掛在外框上(兩顆共用);盒高 = Tag 高
 const RANGE_END_INSET = {
   sm: '[--range-end-inset:calc((var(--field-height-sm)_-_2_*_var(--field-border-width)_-_var(--tag-height-sm))_/_2)]',
@@ -1095,7 +1124,7 @@ const RANGE_END_INSET = {
   lg: '[--range-end-inset:calc((var(--field-height-lg)_-_2_*_var(--field-border-width)_-_var(--tag-height-lg))_/_2)]',
 } as const
 const RANGE_END_HEIGHT = { sm: 'h-[var(--tag-height-sm)]', md: 'h-[var(--tag-height-md)]', lg: 'h-[var(--tag-height-lg)]' } as const
-const RANGE_END_BOX = 'rounded-md focus-visible:focus-ring-inset forced-colors:data-[active-end=true]:forced-color-adjust-none forced-colors:data-[active-end=true]:bg-[color:Highlight] forced-colors:data-[active-end=true]:text-[color:HighlightText]'
+const RANGE_END_BOX = 'rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset forced-colors:data-[active-end=true]:forced-color-adjust-none forced-colors:data-[active-end=true]:bg-[color:Highlight] forced-colors:data-[active-end=true]:text-[color:HighlightText]'
 const RANGE_END_BOX_START = '-ml-[calc(var(--field-px)_-_var(--range-end-inset))] pl-[calc(var(--field-px)_-_var(--range-end-inset))] -mr-[calc(var(--spacing)_*_4_-_var(--range-end-inset))] pr-[calc(var(--spacing)_*_4_-_var(--range-end-inset))]'
 const RANGE_END_BOX_END = '-ml-[calc(var(--spacing)_*_4_-_var(--range-end-inset))] pl-[calc(var(--spacing)_*_4_-_var(--range-end-inset))] -mr-[calc(var(--spacing)_*_2_-_var(--range-end-inset))] pr-[calc(var(--spacing)_*_2_-_var(--range-end-inset))]'
 
@@ -1222,6 +1251,9 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
     // 依 Radix non-modal 慣例不搶焦 —— 判斷住全 DS 一支 lib/overlay-focus-return.ts(2026-09-30 前本檔自己記 hasInteractedOutside)。
     const startBtnRef = React.useRef<HTMLButtonElement>(null)
     const endBtnRef = React.useRef<HTMLButtonElement>(null)
+    // 欄位自己的零件(清除 ×)上的按下不算「按在外面」(2026-12-09 dptype;同單日、SelectMenu,判準 lib/composite-field-focus.ts useOwnTreeEvents):
+    // × 隨清空卸載,DOM 判斷找不到它;區間清完由 × 自己收起(下方 handleClearRange),Radix 不再多關一次
+    const rangeTree = useOwnTreeEvents()
 
     // Draft sync canonical(2026-07-14 dim-26 V4 修,升級 2026-05-02 v3):
     // - open=false(關閉期間):controlled value 變更**必**同步 draft — needConfirm 顯示層讀
@@ -1351,9 +1383,11 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
     // 按鈕隨清空卸載:焦點在它身上先交給起始日那顆鈕,不掉到 body(Field 共用的 × ../Field/field-clear-button.tsx 先交接再呼叫這支)。
     // Clear = 立刻 commit + 同步 draft(對齊 single mode + user 體感)
     // dual-state 同步,否則 popover 開著時 displayValue=draft 仍顯示舊 [start, end]
+    // 清完一律收起(2026-12-09 dptype;單一值欄位 = 單選、單日、日期加時間、時間、區間都收,規則住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
     const handleClearRange = () => {
       onChange?.([null, null])
       setDraft([null, null])
+      if (open) setOpen(false)
     }
     const openWithActive = (which: 'start' | 'end') => {
       setActiveEnd(which)
@@ -1392,7 +1426,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
       // formatRange(選填,預設關):兩端都有值 → 一段文字(Intl formatRange:同一天合併、跨日寫兩端、起訖相同只寫一個值)。
       // 合併不了(一端空 / 解析不了 / 起點晚於終點 / showTime 但只有一端帶時間 / 環境沒有 formatRange)回 null → 照下方兩段版面,
       // 每一端仍用合併的同一套寫法(兩位數月日、時間跟語系;同一頁不會一列 07、一列 7)。
-      // 判定住 range-format.ts(判定表 scripts/test-date-range-format.mjs),規則 date-picker.spec.md「區間檢視合併(formatRange)」
+      // 判定住 range-format.ts(判定表 scripts/tests/test-date-range-format.mjs),規則 date-picker.spec.md「區間檢視合併(formatRange)」
       const rangeTextOptions = {
         showTime,
         showSeconds,
@@ -1456,7 +1490,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
           <TruncatedText className={cn('flex-1', !endIso && 'text-fg-muted', resolvedMode === 'disabled' && 'text-fg-disabled')}>
             {endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale, format }) : resolvedPlaceholder[1]}
           </TruncatedText>
-          {/* 2026-06-26 類型身份 indicator:readonly 不顯示 / disabled 保留(fg-disabled)— 對齊單一 DatePicker(:488)+ SSOT;Range 無 naked-cell 變體故 gate = resolvedMode==='disabled' */}
+          {/* 2026-06-26 類型身份 indicator:readonly 不顯示 / disabled 保留(fg-disabled)— 對齊單一 DatePicker(本檔 `DatePicker` 的同一段「類型身份 indicator」)+ SSOT;Range 無 naked-cell 變體故 gate = resolvedMode==='disabled' */}
           {resolvedMode === 'disabled' && (
             <ItemSuffix className="pointer-events-none">
               <CalendarIcon size={iconSize} className="text-fg-disabled" aria-hidden />
@@ -1468,7 +1502,8 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
 
     return (
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverAnchor asChild>
+        {/* 元件樹記號(rangeTree)掛在 Anchor 上:Slot 與外框自己的 handler 組合,不蓋掉 consumer 經 {...props} 傳的 */}
+        <PopoverAnchor asChild {...rangeTree.capture}>
           <div
             ref={ref}
             id={idProp ?? fieldCtx?.id}
@@ -1501,7 +1536,12 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
               const mid = s && en ? (s.right + en.left) / 2 : Number.POSITIVE_INFINITY
               const which = e.clientX <= mid ? 'start' : 'end'
               e.preventDefault()
-              ;(which === 'start' ? startBtnRef : endBtnRef).current?.focus()
+              // 這是指標按著的那一下程式聚焦那一端 = 滑鼠點,不畫鍵盤焦點框(focus-canonical.md「什麼時候畫」第三個差異;BL-301:
+              // 先用過鍵盤時 Chromium 把這次程式聚焦判成 :focus-visible)。那一顆已經聚焦時不會再有 focus 事件,所以先標再聚焦;
+              // 沒聚焦的那一顆聚焦時由它自己的 pointerFocusGuard.onFocus 照「指標按著」再標一次,之後真的按鍵 / 失焦由同一支拿掉
+              const endBtn = (which === 'start' ? startBtnRef : endBtnRef).current
+              endBtn?.setAttribute(POINTER_FOCUS_ATTR, '')
+              endBtn?.focus()
               openWithActive(which)
             }}
             {...props}
@@ -1518,6 +1558,11 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                   type="button"
                   ref={startBtnRef}
                   onClick={() => openWithActive('start')}
+                  // 指標按著時落下的焦點不畫框、真的按鍵才畫(外框空白處按下時程式聚焦這一顆,見上方外框 onMouseDown;BL-301)
+                  onPointerDown={pointerFocusGuard.onPointerDown}
+                  onFocus={pointerFocusGuard.onFocus}
+                  onKeyDown={pointerFocusGuard.onKeyDown}
+                  onBlur={pointerFocusGuard.onBlur}
                   data-active-end={open && activeEnd === 'start' ? 'true' : undefined}
                   aria-label={startAriaLabel}
                   aria-haspopup="dialog"
@@ -1544,6 +1589,11 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                   type="button"
                   ref={endBtnRef}
                   onClick={() => openWithActive('end')}
+                  // 同起始端那顆(BL-301)
+                  onPointerDown={pointerFocusGuard.onPointerDown}
+                  onFocus={pointerFocusGuard.onFocus}
+                  onKeyDown={pointerFocusGuard.onKeyDown}
+                  onBlur={pointerFocusGuard.onBlur}
                   data-active-end={open && activeEnd === 'end' ? 'true' : undefined}
                   aria-label={endAriaLabel}
                   aria-haspopup="dialog"
@@ -1576,9 +1626,11 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
             </ItemSuffix>
           </div>
         </PopoverAnchor>
+        {/* 欄位類選單:日曆比欄位寬、欄位在容器右三分之一 → 右緣對齊欄位(lib/overlay-placement.ts;elevation.spec.md「擺放」第 2 條) */}
+        <FieldMenuAlignScope>
         <PopoverContent
           className="w-auto p-0"
-          align="start"
+          align={OVERLAY_PREFERRED_PLACEMENT.fieldMenu.align}
           aria-label={labels.rangePanelLabel}
           // 2026-07-05 D4 focus 回復(機制詳 startBtnRef 上方註解):Esc / 確定 / 選完自動關 → 回焦 active 端 button
           // (Anchor-only 時 Radix 內建的 triggerRef.focus() 恆 null no-op)— 對齊 Ant RangePicker 關閉後焦點回 active 端輸入格;
@@ -1588,11 +1640,13 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
           // 「點 end input → activeEnd='end' + 開 popover」、「結構」點外框開最近的那一段)。Radix popover 1.3 起點外關閉延到 click 才判
           // (@radix-ui/react-dismissable-layer 1.2 `deferPointerDownOutside`):鈕的 onClick 先換作用端(面板本來就開著),接著延後的
           // 「點外面」把面板關掉 = 換端變成關面板(0.1.0-beta.161 CI layout-body-edges 儀器失效;1.1.15 按下當下先關、click 再開回來,
-          // 結果是開著)。清除鈕(×)照舊:清空、面板關(與升版前同一個結果)。
+          // 結果是開著)。清除鈕(×)也不是點外面(2026-12-09 dptype):清完由它自己收起(handleClearRange),修前是這裡放行、讓 Radix 當成點外面關;
+          // 它隨清空卸載、DOM 上找不到,所以另以元件樹認(rangeTree)。
           onPointerDownOutside={(e) => {
-            const target = e.detail.originalEvent.target
+            const original = e.detail.originalEvent
+            const target = original.target
             const frame = startBtnRef.current?.closest('[data-field-mode]')
-            if (target instanceof Element && frame?.contains(target) && !target.closest('[data-field-clear]')) e.preventDefault()
+            if (rangeTree.owns(original) || (target instanceof Element && frame?.contains(target))) e.preventDefault()
           }}
         >
           {/* a11y(2026-07-14 dim-10 修):accessible name 收斂到外層 PopoverContent(Radix 自帶
@@ -1658,7 +1712,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                       // 2026-08-11 修偏移:!bg-primary 連 hover 也壓死 → 端點 hover 零回饋,違反
                       // date-grid.spec.md「選中日 hover 底色升階」(端點可再點
                       // 重選範圍 = 可取消家族,依 user 原則該有回饋)。補顯式 hover 升階(同 !important,
-                      // hover 變體更特定故 hover 時勝出;ring-0 壓制照舊,spec:120)。
+                      // hover 變體更特定故 hover 時勝出;ring-0 壓制照舊,date-grid.spec.md「組合狀態(state stacking order)」)。
                       '[&>button]:!bg-primary [&>button]:hover:!bg-primary-hover [&>button]:!text-on-emphasis [&>button]:hover:!ring-0',
                       // 藍底上的鍵盤焦點 = 1px 白線退 3px(同 DateGrid selected;端點不掛 RDP selected,要自己帶)
                       EMPHASIS_FOCUS_RING_CLASSNAME,
@@ -1666,7 +1720,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                       RANGE_TRACK_CLASSNAMES.start,
                     ),
                     rangeEnd: cn(
-                      // 2026-08-11:同 rangeStart — 補 hover 升階(spec:121),鏡像。
+                      // 2026-08-11:同 rangeStart — 補 hover 升階(date-grid.spec.md「組合狀態(state stacking order)」),鏡像。
                       '[&>button]:!bg-primary [&>button]:hover:!bg-primary-hover [&>button]:!text-on-emphasis [&>button]:hover:!ring-0',
                       EMPHASIS_FOCUS_RING_CLASSNAME,
                       RANGE_TRACK_CLASSNAMES.end,
@@ -1724,8 +1778,8 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
             />
             </ScrollArea>
             {(showTime || needConfirm) && (
-            // Footer 消費 SurfaceFooter SSOT(border-t + py-tight;左右內距不覆寫,理由見上方 764 行同款註解
-            // 與 patterns/overlay-surface/overlay-surface.spec.md「要對齊誰」)。
+            // Footer 消費 SurfaceFooter SSOT(border-t + py-tight);左右內距覆寫成跟單日 footer 同一個運算式(下一行 className),
+            // 理由見單日 DatePicker 的 footer 註解(date-picker.spec.md 底部 footer 那條、overlay-surface.spec.md「要對齊誰」)。
             // showTime Range 無「此刻」(對齊 Ant `showNow={multiple ? false : showNow}`)→ 只有 確定 走 justify-end。
             // date-only Range needConfirm:左 此刻(mr-auto)+ 右 確定。
             <SurfaceFooter className="px-[var(--item-px,var(--field-px))]">
@@ -1754,6 +1808,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
           )}
           </div>
         </PopoverContent>
+        </FieldMenuAlignScope>
       </Popover>
     )
   },

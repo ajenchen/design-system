@@ -3,7 +3,7 @@ name: propose-options
 description: Auto-invoke when listing options / 建議 / 候選方案. Forces inline 7-Q principle check(M8 benchmark / M17 SSOT / Rule-of-3 / M10 subsumption)per option BEFORE listing. Failures filtered or labeled. Codifies「verify before propose」runtime discipline.
 ---
 
-<!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/propose-options/SKILL.md; provider: claude; do not edit this adapter view. -->
+<!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/propose-options/SKILL.md; provider: claude; do not edit this adapter view. -->
 
 <!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=claude; strategy=generated-binding-header; assumptionCount=3; assumptionFingerprint=sha256:3f2f72c912df95fa56c51f9620f6a76f5ce9fd59b3b1ab07c4e7d9b35fc939dd; evidence=packages/governance/canonical/providers.json#claude -->
 
@@ -16,7 +16,8 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 <!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M18 「列 option / 建議前必 inline 跑 **Q0 Pre-ASK self-verify problem 真存在**」 sha:943affd3da2a -->
 <!-- @implements-reviewed 2026-12-07: M18 的 M21 子規則後綴清單補上「Rich / Variant)」,對齊 check_naming_and_abstraction.sh D.1 早就有的 Variant(規格核對必修 4:程式與規則不一致);本技能宣告的是 Q0 那一句,後綴清單不在 Q0 判準裡,Q0 步驟不用改 -->
 <!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「提建議也算定 pattern,給 option 必對照 DS canonical + ≥3 家世界級,**禁憑印象列部分家**」 sha:bf5d58ccf74c -->
-<!-- @implements AGENTS.md#自主執行 canonical 「**Propose 前自驗**:propose／列 option／宣稱發現「問題」前照 `propose-options` SKILL Q0(M18)」 sha:303cd4a664a8 -->
+<!-- @implements AGENTS.md#自主執行 canonical 「**Propose 前自驗**:propose／列 option／宣稱發現「問題」前照 `propose-options` SKILL Q0(M18)」 sha:ca7e5f2b251f -->
+<!-- @implements-reviewed 2026-12-08: 這段這版把派工預算改成「代理數/花費/牆鐘/治理佔比」(加治理佔比,BL-338);本檔宣告實作的那一句沒變,判定不用改 -->
 
 # /propose-options — Propose-time 7-Q Gate
 
@@ -161,17 +162,25 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 ## 回覆與決策頁紀律(固定子規則;user 原話與錨例住 governance/memory/feedback_propose_discipline.md 同名 Sub-rule)
 
 ### 問句必正面回答,禁虛構矛盾(原 Sub-rule 3)
-**規則**:user 訊息以「好不好 / 行不行 / 可以嗎 / 對吧 / 是不是 / 不是更 X 嗎」結尾 = 要一個裁決,不是要一段分析。第一句先給「是 / 不是 / 有條件的是(條件是什麼)」,再展開理由與代價;鋪陳分析卻不表態、或反問回去 = 違反。禁自己虛構一個矛盾再自己否掉(「這看起來衝突…其實不衝突」):有疑問直接問,沒疑問就別提。
-**做法**:回覆開頭一句表態;真的無法表態,明說「我還缺什麼才能判」,不用分析填充。表態成立的結論當場登記進總帳(meta-patterns M10「自檢不得只做單句層級」)。
+**規則**:user 訊息以「好不好 / 行不行 / 可以嗎 / 對吧 / 是不是 / 不是更 X 嗎」結尾 = 要一個裁決,不是要一段分析。第一句先給「是 / 不是 / 有條件的是(條件是什麼)」,再展開理由與代價;鋪陳分析卻不表態、或反問回去 = 違反。要查證才答得出的,這一句放在查完那一次答覆的開頭,查證前只說怎麼查(下一節第 2 點)。禁自己虛構一個矛盾再自己否掉(「這看起來衝突…其實不衝突」):有疑問直接問,沒疑問就別提。
+**做法**:答覆開頭一句表態;真的無法表態,明說「我還缺什麼才能判」,不用分析填充。表態成立的結論當場登記進總帳(meta-patterns M10「自檢不得只做單句層級」)。
+
+### 一題只答一次:不先給沒查過的結論、不查完再補、不答完原地等(2026-12-09,BL-331)
+**規則**:同一個問題只給一次答覆;兩段說法不同,user 不知道該信哪一段。
+1. 答得出的直接答,第一句就是答案。
+2. 要查證才答得出的:第一句只說要怎麼查,不先給結論;查完再一次給答案。不先答一個沒查過的結論、查完再補一段或更正。
+3. 答完就結束這一輪,不再重述已答過的內容。還在跑的背景工作(CI、子代理、背景指令)完成時平台會叫醒你,那時只報新的結果;不在答完之後原地等(例:Yield 這類等待工具)、等完回來再寫一次;答完之後的推播也不再接一段重述。
+**機械面(只在 DS 作者 repo;產品 repo 不裝這兩支檢查,三點都靠寫的當下自查)**:問句注入檢查 `check_propose_without_benchmark` 在 user 問句注入這三點;結束前檢查 `stop_self_audit` 的 Mechanism 9 只在第一次查證之前只寫了一句、不超過 200 位元組時,才改看查完那一次答覆的開頭 —— 查證前已經先答一段的,照樣提醒;Mechanism 15 記下第 3 點的「答完之後原地等」(工具呼叫的先後)、下一回合注入。回來寫的那一段是不是重述,機器不判,由寫的當下照第 3 點自查。
 
 ### 給 user 的決策頁:開新頁,只放「要你決定」與「要你看」(原 Sub-rule 7)
 **規則**:批次收尾要 user 拍板 / 檢視時,做一份全新 artifact(新路徑 = 新網址),不在舊確認頁或總覽頁追加。內容只有兩類:真的需要 user 決策的題目(附原話、選項、前後圖;先過 memory 同檔 Sub-rule 6 四道篩)、需要 user 用眼睛判斷的東西(前後圖、要說「可以改」的基準圖、預覽站)。已定案、只知會、過程紀錄一律不放。
 **做法**:
 1. user 的判讀照四類分(選定 / 有條件同意 / 提問要回答 / 未回應),只有「提問要回答」「未回應」與新產生的真取捨進新頁。
-2. 「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目。純文字改動、說明頁(非範例)版寬 / 間距小調整:不截圖、不產對照圖,只做規格一致性檢查(描述跟規格與其他頁沒有矛盾);文字的意思變了 → 改列決策題。候選與分類由 `node scripts/user-review-page.mjs` 從 PR 對上一個發布 tag 的差異機器算出,不給看的理由寫在帳本條目 `reviewPage` 欄、驗得過才不上頁(欄位 → `references/props-naming.md`「相容政策」發版說明登記規則第 6 條)。
+2. 「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目。純文字改動、說明頁(非範例)版寬 / 間距小調整:不截圖、不產對照圖,只做規格一致性檢查(描述跟規格與其他頁沒有矛盾);文字的意思變了 → 改列決策題。候選與分類由 `node scripts/gates/static/user-review-page.mjs` 從 PR 對上一個發布 tag 的差異機器算出,不給看的理由寫在帳本條目 `reviewPage` 欄、驗得過才不上頁(欄位 → `references/props-naming.md`「相容政策」發版說明登記規則第 6 條)。
 3. 每一項帶脈絡(在哪一頁、為什麼改、改前改後各是什麼),禁止只丟代號;每張「之後」圖附量到的數字對規則(【AI 推導】,查無 user 原話,出處見 memory 同條;例「間距量到 12 = 規則 tight 12」)。
-4. 查證頁 / 對照頁 / 研究頁同一條範圍:只放這次因新規則或新決定而畫面改變、user 還沒看過成品的項目;畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放(完整清單留在交接資料夾或前一份頁)。這幾種頁與檢視頁同樣由 `node scripts/user-review-page.mjs --page` 產生骨架、AI 只填說明區塊;手寫的頁發布時被 hook `check_review_page_publish.sh` 擋。
-5. 基準圖審核頁:只放這次 PR 裡元件、範例或規格有變的那幾張,裁出變了的那一塊並附依據(哪次決策 / 哪條規格);已拍板決定造成、歸因只來自該決定 commit 的圖,AI 依決定自動套用,不放進審核頁(證不出只來自該決定的照舊放進來);「這次改了什麼」用同一台機器拍 main 與 PR 頭比對,不用審核包的舊基準圖。Storybook 說明文字、規格頁間距、舊基準圖落後、字型邊緣差異由 AI 逐張自查,頁上寫明「回『可以改』時一起換」,同一句「可以改」涵蓋整批。這些圖本機同機比對、不等 CI:合回點建置完就拍、就給 user,CI 同時在背景跑;修 CI 動到畫面才補那幾張重看。基準圖候選也由同一支 `scripts/user-review-page.mjs` 算(上一個發布 tag 以來有變的每一張),不給看的理由同樣寫帳本 `reviewPage`。
+4. 查證頁 / 對照頁 / 研究頁同一條範圍:只放這次因新規則或新決定而畫面改變、user 還沒看過成品的項目;畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放(完整清單留在交接資料夾或前一份頁)。這幾種頁與檢視頁同樣由 `node scripts/gates/static/user-review-page.mjs --page` 產生骨架、AI 只填說明區塊;手寫的頁發布時被 hook `check_review_page_publish.sh` 擋。
+5. 基準圖審核頁:只放這次 PR 裡元件、範例或規格有變的那幾張,裁出變了的那一塊並附依據(哪次決策 / 哪條規格);已拍板決定造成、歸因只來自該決定 commit 的圖,AI 依決定自動套用,不放進審核頁(證不出只來自該決定的照舊放進來);「這次改了什麼」用同一台機器拍 main 與 PR 頭比對,不用審核包的舊基準圖。Storybook 說明文字、規格頁間距、舊基準圖落後、字型邊緣差異由 AI 逐張自查,頁上寫明「回『可以改』時一起換」,同一句「可以改」涵蓋整批。這些圖本機同機比對、不等 CI:合回點建置完就拍、就給 user,CI 同時在背景跑;修 CI 動到畫面才補那幾張重看。基準圖候選也由同一支 `scripts/gates/static/user-review-page.mjs` 算(上一個發布 tag 以來有變的每一張),不給看的理由同樣寫帳本 `reviewPage`。
+6. 整頁的字(產生器寫死的字與 AI 填的說明都算)照 DS 規範寫言簡意賅、具體的中文人話,不用術語,讓人一看就懂;非寫不可的識別碼(檔名、編號、指令)緊跟中文解釋(memory 同檔 Sub-rule 1)。頁面要有手機版面:在手機上照螢幕寬度排版,不是把桌面寬度縮小顯示,長字(路徑、網址、識別碼)要換行,不撐出橫向捲動。依據:user 2026-12-07「而且檢視頁還沒有RWD,然後有按照ds規範言簡意賅具體中文且沒有術語的人話確保人類可以容易理解看得懂嗎？」(待辦正本 BL-328 evidence[0])。
 
 ### 引原話或規格行當依據前,先比原題與所在段落(原 Sub-rule 8)
 **規則**:拿 user 舊話當理由去擋 / 撤回 / 擴大這次的工作時,先寫一行「原題:」(原話回答的是哪一題:哪個元件、誰蓋在誰上面、在解什麼問題)再對照這次情境;條件不同就不准當依據,改從規格推,推不出就問 user。原話只用來證明「user 定過這件事」,不用來替新情境找撐腰;拿原話當範圍 / 限制時,範圍只從原話字面 + 它回答的那一題推,AI 解讀欄、帳本摘要、交接轉述都不是範圍;「不要改壞 X」≠「不要改 X」。規格行(spec / rules / references)當理由去建議 / 擋 / 撤回 / 擴大時同一套:主線自己讀原文,把該行放回它所在的段落(何時用 / 何時不用 / 適用對象)比對,對象不同就不准拿它當理由。子代理的引文或待決題,主線轉述給 user(含寫進題目或選項說明)前必親自核對;待決題先 grep DS 既有裁示,立場外的不問、照立場收掉,剩下的才過 memory 同檔 Sub-rule 6 四道篩。

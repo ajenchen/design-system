@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { Button } from '@/design-system/components/Button/button'
 import { ProgressBar } from '@/design-system/components/ProgressBar/progress-bar'
-import { ItemContent, ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemContent, ItemPrefix, ItemSuffix, ROW_END_BLOCK_WHEN_DESCRIBED } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { RESULT_STATUS_ICON } from './file-item-status'
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
@@ -31,6 +31,7 @@ const FILE_ITEM_OWN_CLICK = 'button, a[href], [data-file-item-actions]'
  *   多行 description（size / status message）。
  *   有 bar → justify-between（bar 底部對齊 avatar）
  *   無 bar → justify-center（文字垂直置中對齊 avatar）
+ *   列尾(百分比 / 狀態 / 動作鈕):有說明 → 對「檔名一行 + 間距 + 說明一行」的中間(2026-12-09 user 定);縮圖照舊靠上。
  *
  * status 可選。不傳 = 已上傳檔案（無 bar，可點擊下載）。
  * onClick → cursor-pointer + 滑過底色(只有點了會有反應的才加,依平常底色配對;詳 spec「滑過」段,待辦總帳 B12)。
@@ -172,6 +173,9 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
       onDownload,
       onRetry,
       className,
+      // 外面傳進來的 style(產品自己給的,或 ContextMenuTrigger asChild 經 Slot 合進來的 WebkitTouchCallout)要跟列自己的版面合併,
+      // 不得留在 ...props 裡:那樣展開時會整個取代下方列自己的 style,左右內距消失(0.1.0-beta.158 起右鍵選單範例的檔案列就是這樣)
+      style,
       ...props
     },
     ref,
@@ -191,7 +195,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     // user 原話:「要點了會有反應的才加，並確保加上去之後不會有任何視覺奇怪的地方，且按鈕的互動樣式也是自然疊加上去吧？用再亮一層這樣的措辭是否不夠精準？」
     // → 只有傳了 onClick 的列 / 卡才有滑過底色;沒傳就沒有(✓→下載鈕的換位照舊,那顆鈕有自己的滑過色)。
     // 換上什麼色依「平常底色」配對(tokens/color/color.spec.md「Hover 換色配對總則」),直接寫在下方各 mode 的 cn() 裡、
-    // 跟靜止底同一次呼叫 —— scripts/hover-own-pair-invariant.mjs 才看得到這一對:
+    // 跟靜止底同一次呼叫 —— scripts/gates/static/hover-own-pair-invariant.mjs 才看得到這一對:
     //   rich + form 卡片 bg-surface(「底」)→ 底不換,疊一層 bg-interaction-hover
     //   compact 小膠囊 bg-secondary → 換成自己的下一階 bg-secondary-hover
     //   透明的列(compact 有進度條、upload-manager 的列)→ 換成 bg-neutral-hover
@@ -213,9 +217,10 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
       />
     ) : null
 
-    // suffix 對齊 label 第一行(item-anatomy「24px 閾值對齊規則」小 suffix canonical):
-    // icons 16 ≤ 24 屬小 suffix,統一 h-[1lh] inline(由 ItemSuffix primitive 提供),
-    // 不因 desc wrap 改公式。兩 mode 同公式,跟 item-anatomy 一致。
+    // 列尾對哪裡(row-suffix.spec.md「列後面的東西:三個位置」;file-item.spec.md「Suffix 24px 閾值」):
+    //   compact(小圖示的列)→ 一行高、對檔名那一行(ItemSuffix 預設);
+    //   rich(48 縮圖 = 大前綴)+ 有說明 → 對「檔名一行 + 間距 + 說明一行」的中間(2026-12-09 user 定;說明換成兩行以上也留在前兩行中間);
+    //   rich 沒有說明 → 對檔名那一行。列尾放的東西都 ≤ 24px(百分比字、16 的狀態圖示、Button xs)。
 
     // Status slot 幾何(2026-04-23 user 統一):rich + compact 都用 `var(--field-height-xs)`(24)
     // 容器,裡面 Button xs iconOnly variant="text"(auto data-unbounded)。
@@ -223,6 +228,13 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     // 收斂到 1lh(同 compact row 內容高),視覺與命中區仍 24(命中 ≡ 可視,見
     // ds-canonical/references/hit-area-canonical.md;2026-09-24 把原文的「touch target」正名為命中區)。
     const slotHw = 'var(--field-height-xs)'
+
+    // 列尾按鈕(狀態格的換位鈕 + actions)的焦點框往內畫的唯一情形(BL-179;file-item.spec.md「焦點框 × 貼著列底的進度條」→「列尾按鈕」):
+    // compact 列有 status(列底有進度條)而且只有檔名一行(沒有說明)—— 列尾對齊的那一行就是緊貼進度條的那一行,
+    // 鈕底到進度條頂 3.09px < 4(form / upload-manager 兩種 surface 實測相同),往外 4px 的框會壓到進度條;
+    // 進度條在上傳中的列是正當障礙(拿掉畫面就壞)→ 往內(ds-canonical/references/focus-canonical.md「問題二」)。
+    // 有說明(compact 只有錯誤說明)時列尾在第一行、離進度條 20.69px;rich 的列尾離進度條 14.11px → 兩者照全域往外。
+    const rowEndAboveBar = !isRich && hasStatus && !showDesc
 
     const hoverAction =
       status === 'completed' && onDownload ? { icon: Download, onClick: onDownload, label: t('file-item', 'download', (fileName: string) => `下載 ${fileName}`)(name) } :
@@ -267,20 +279,28 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     // div 的 flex items-center gap-2 shrink-0 h-[1lh];多出的 ml-auto 為 no-op(左鄰
     // ItemContent 是 flex-1,已把 suffix 推到右緣)→ 像素相等。hoverReveal 預設 false,
     // 不干擾本檔自有的 statusSlot hover-swap 機制(group-hover/row 系)。
+    // 2026-12-09:rich + 有說明時對齊盒改成兩行字的高(下方 ROW_END_BLOCK_WHEN_DESCRIBED);其餘仍是一行高。
     const suffix = (
       <ItemSuffix
-        // 列的右端後綴:與檔名 / 說明的最小距離 = 列的右內距(2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。
+        // 列的右端後綴:與檔名 / 說明的最小距離 = 列的右內距(2026-11-29 user;row-suffix.spec.md「列的右端後綴與內容的最小距離」)。
         // 值 = fileItemRowPadX:rich 與 compact 兩種列的 paddingInline 都讀同一份
         rowPaddingEnd={fileItemRowPadX(surface)}
         className={cn(
+          // rich:縮圖在內容外一層(不是排在前面的 `<ItemPrefix align="block">`),ItemSuffix 自己看不到這是大前綴的列 → 由這裡告訴它。
+          // 公式仍只住 item-anatomy.tsx(PREFIX_BLOCK_FORMULA);列高不變(說明存在時內容本來就 ≥ 這個高)
+          isRich && ROW_END_BLOCK_WHEN_DESCRIBED,
           // data-unbounded chrome-canonical trick:let Button xs (24) live inside h-[1lh]
           // wrapper(compact ~18.2 / rich ~18.2 scanning)without pushing row height。
           // 視覺/hit area 仍 24,layout footprint 收斂到 1lh。同 overlay-surface
           // 的 SurfaceHeader dismiss canonical(2026-04-22 v5)。
+          // rich + 有說明時對齊盒已是兩行字的高(≥ 24),這段負 margin 不再有擠壓作用,鈕照樣置中在盒子中間 —— 留著是給其餘情形(compact、rich 沒有說明)。
           // **child selector `[&>[data-unbounded]]`(非 descendant)**:只針對 suffix
           // wrapper **直接子元素**(statusSlot span、actions Button)套 margin,
           // 避免 status slot 內部 hover-swap Button(nested)也套造成 layout 跳動。
           '[&>[data-unbounded]]:my-[calc((1lh-var(--field-height-xs))/2)]',
+          // 緊貼進度條的那一行 → 列尾每一顆鈕的焦點框往內(見上方 rowEndAboveBar;外層元件承擔往內的決定,
+          // 鈕本身維持預設往外 —— focus-canonical.md「同一個底層元件被另一個元件放進貼邊的位置」,寫法同 tag.tsx 頭像槽)
+          rowEndAboveBar && '[&_*:focus-visible]:focus-ring-inset',
         )}
       >
         {status === 'uploading' && isRich && (
@@ -377,7 +397,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
             // 幾何(2026-09-24 user 拍板「可以照你建議內描邊」):**內描邊**。原本寫的 `ring-2 ring-ring`
             // 是 2026-09-07 就退役的第二套機制,只因閘的舊 regex 只認裸寫的 `focus-visible:ring-2`、
             // 不認這裡的 `has-[…:focus-visible]:` 括號變體才活到今天(該洞同日已補,見
-            // scripts/focus-geometry-invariant.mjs R2)。
+            // scripts/gates/static/focus-geometry-invariant.mjs R2)。
             // **理由是結構性的**:拿到焦點的是下面那顆 `opacity-0` 的隱形整列鈕,它自己畫不出框,
             // 指示器改畫在列上 —— 這是 focus-canonical「刻意不畫的唯一合法理由是指示器畫在別的元素上,
             // 而且必須指得出承擔者」認可的形狀,承擔者就是本行所在的這個列 div。全域外描邊只作用在
@@ -405,7 +425,8 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
             onClick && (surface === 'upload-manager' ? 'hover:bg-neutral-hover' : 'hover:bg-interaction-hover'),
             className,
           )}
-          style={{ paddingInline: fileItemRowPadX(surface) }}
+          // 外面的 style 先放、列自己的內距後放:左右內距與列尾後綴的最小距離同一個來源(fileItemRowPadX),不讓外面蓋掉
+          style={{ ...style, paddingInline: fileItemRowPadX(surface) }}
           onClick={handleRowClick}
           {...rowA11y}
           {...props}
@@ -475,7 +496,8 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
           onClick && (hasStatus ? 'hover:bg-neutral-hover' : 'hover:bg-secondary-hover'),
           className,
         )}
-        style={{ paddingInline: compactPadX, ...compactPadBlock, ...ringCutout }}
+        // 外面的 style 先放、列自己的版面後放:內距與進度條的左右 / 底、焦點框的挖空是同一組數字(compactBarInset),外面蓋掉其中一個就對不齊
+        style={{ ...style, paddingInline: compactPadX, ...compactPadBlock, ...ringCutout }}
         onClick={handleRowClick}
         {...rowA11y}
         {...props}

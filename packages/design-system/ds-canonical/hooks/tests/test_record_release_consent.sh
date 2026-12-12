@@ -83,7 +83,7 @@ run "現在可以發版嗎?" >/dev/null; check "9e. 「現在可以發版嗎?」
 run "發版" >/dev/null; check "9f. 「發版」→ 落地" yes "$FILE"
 
 # 9g–9k. 只是提到發版 / 否定 / 延後(2026-11-21 RC-LANG-FP:先前這幾句都判成同意,hook 會寫出有效收據)。
-#   提到:不撤回既有同意、不落地,而且要出聲;句子取自 user 2026-09-26 / 10-27 原話(全文鎖在 scripts/test-release-consent.mjs 5h)。
+#   提到:不撤回既有同意、不落地,而且要出聲;句子取自 user 2026-09-26 / 10-27 原話(全文鎖在 scripts/tests/test-release-consent.mjs 5h)。
 MENTION="確保所有包括自上次發版後的異動都是追根究柢的增刪改"
 run "$MENTION" >/dev/null; check "9g. 只是提到「…自上次發版後的異動…」→ 不撤回既有同意" yes "$FILE"
 run "$MENTION" 2>/dev/null | grep -q "只是提到.*未記錄為同意"; assert "9h. 只是提到必須印出「只是提到…未記錄為同意」" $?
@@ -96,7 +96,7 @@ for NEG in 先不發版 這次不發版 延後發版 還不能發版; do
 done
 run "發版" >/dev/null; check "9l. 「發版」→ 落地(後面的格子要用)" yes "$FILE"
 # 9m. 照 mention 訊息「直接說「發版」即可」連引號一起打出來,必須落地 —— 否則 user 永遠在同一句訊息裡繞圈
-#     (RC-LANG-FP 規格核對必修 2;判準兩面在 scripts/test-release-consent.mjs 5h)。
+#     (RC-LANG-FP 規格核對必修 2;判準兩面在 scripts/tests/test-release-consent.mjs 5h)。
 rm -f "$FILE"
 run "「發版」" >/dev/null; check "9m. 連引號打「發版」→ 落地(不得又判只是提到)" yes "$FILE"
 
@@ -133,8 +133,47 @@ run "發版" 2>/dev/null | envelope_ok "已記錄發版同意"; assert "13d. 落
 run "先不要發版" 2>/dev/null | envelope_ok "已撤回發版同意"; assert "13e. 撤回的提示是合格外殼" $?
 run "今天天氣不錯" 2>/dev/null | wc -c | grep -qx ' *0'; assert "13f. 沒有發版字眼 → 完全安靜(入口判 clean)" $?
 
+# 13g–13l. BL-455(2026-12-12):發版是目的不是指令 / 條件在 user 身上 / 沒有問號的問句 → 不落地、要出聲;明確同意照舊落地。
+#   前三句是 user 原話逐字(判準兩面與逐詞對照組在 scripts/tests/test-release-consent.mjs 5j)。改前這三句都寫出收據。
+rm -f "$FILE"
+for TEXT in "照你建議，並確保所有待辦都有處理完，把該做或是現在可以做的待辦做一做準備發版" \
+            "沒有我要確認的圖就可以發版" \
+            "還要多久才能發版" \
+            "準備發版" \
+            "發版前先把待辦做完"; do
+  rm -f "$FILE"; run "$TEXT" >/dev/null; check "13g. 「${TEXT}」→ 不落地" no "$FILE"
+done
+run "照你建議，並確保所有待辦都有處理完，把該做或是現在可以做的待辦做一做準備發版" 2>/dev/null | envelope_ok "條件或延後"
+assert "13h. 「…準備發版」必須出聲(條件或延後,合格外殼)" $?
+run "沒有我要確認的圖就可以發版" 2>/dev/null | envelope_ok "條件或延後"; assert "13i. 「沒有我要確認的圖就可以發版」必須出聲(條件或延後)" $?
+run "還要多久才能發版" 2>/dev/null | envelope_ok "判為問句"; assert "13j. 「還要多久才能發版」必須出聲(問句)" $?
+for TEXT in "發版" "可以發版了"; do
+  rm -f "$FILE"
+  run "$TEXT" >/dev/null; check "13k. 「${TEXT}」→ 仍落地(另一面)" yes "$FILE"
+done
+# 13l. 問句不撤回既有同意(上一格剛落地)
+run "還要多久才能發版" >/dev/null; check "13l. 「還要多久才能發版」不撤回既有同意" yes "$FILE"
+
+# 13m–13p. BL-458(2026-12-12 第三次修正;同日規格核對改寫實):提示照新規則說 —— 之後的改動,成品頁要你看、要你決定的
+#   都是 0 項就不用再說一次,還有就停下列給你(細則 release-workflow.json bindingRationale;判定在 release-orchestrator.mjs
+#   consentReviewCoverage,兩面在 test-release-consent.mjs 第 12 段)。條件句「沒有圖要確認就直接發版」照 BL-455 不落地;
+#   事先直接說「發版」= 事先同意(13d / 13k)。13p:條件 / 延後的提示不再叫 user「確認完再說一次」(改前紅)。
+rm -f "$FILE"
+SAID_OK=$(run "發版" 2>/dev/null)
+printf '%s' "$SAID_OK" | envelope_ok "成品頁要你看、要你決定的都是 0 項就不用再說一次"; assert "13m. 落地成功的提示寫新規則:成品頁 0 項就不用再說一次" $?
+printf '%s' "$SAID_OK" | envelope_ok "還有就停下列給你"; assert "13n. 落地成功的提示寫新規則:還有項目就停下列出" $?
+printf '%s' "$SAID_OK" | grep -q '逐項看圖確認過'; [ $? -ne 0 ]; assert "13n. 不寫成「逐項看圖確認過」(排除理由不只看過圖,說法要寫實)" $?
+printf '%s' "$SAID_OK" | grep -q '只有預覽看得見的內容變了才需要重新確認'; [ $? -ne 0 ]; assert "13n. 舊說法(內容一變就要重新確認)不再出現" $?
+for TEXT in "沒有圖要確認就直接發版" "有圖給我看就先給我，最後成品頁只放我沒確認過的，都沒有圖要確認就直接發版"; do
+  rm -f "$FILE"; run "$TEXT" >/dev/null; check "13o. 「${TEXT}」→ 條件句不落地" no "$FILE"
+done
+run "沒有圖要確認就直接發版" 2>/dev/null | envelope_ok "條件或延後"; assert "13o. 「沒有圖要確認就直接發版」必須出聲(條件或延後)" $?
+DEFERRED=$(run "等我看完預覽再發版" 2>/dev/null)
+printf '%s' "$DEFERRED" | envelope_ok "要事先同意就直接說「發版」"; assert "13p. 條件 / 延後的提示:事先直接說「發版」即可" $?
+printf '%s' "$DEFERRED" | grep -q '確認完再說一次'; [ $? -ne 0 ]; assert "13p. 條件 / 延後的提示不再叫 user「確認完再說一次」" $?
+
 # 14. 代理訊息 / 背景通知 / 跨 session 訊息不是 user 打的字(BL-014):不落地、不撤回,判成同意或撤回時說一聲。
-#     框內文字取自真實對話紀錄(全文與出處在 scripts/test-release-consent.mjs「BL-014」段);不剝框時判準給 consent / withdraw。
+#     框內文字取自真實對話紀錄(全文與出處在 scripts/tests/test-release-consent.mjs「BL-014」段);不剝框時判準給 consent / withdraw。
 CROSS='<cross-session-message from="bridge:session_FIXTURE" from-name="cloud" from-mode="prompting">
 發布後我會再傳一則訊息給你 —— user 原話:「你發完版本之後剩下沒做完的事情直接交接給 '"'"'calendar'"'"' session,讓他一併處理再一起發版」。
 </cross-session-message>'
@@ -183,6 +222,7 @@ git switch -q -C main
 run "發版" >/dev/null; check "16a. main 上「發版」→ 記待綁定 pending.json" yes "$PENDING"
 check "16a'. main 上「發版」→ 不寫 current.json(待綁定不覆蓋任何內容)" no "$FILE"
 run "發版" 2>/dev/null | envelope_ok "待綁定"; assert "16b. main 上落地待綁定的提示是合格外殼、說明待綁定" $?
+run "發版" 2>/dev/null | envelope_ok "那時還沒有預覽 → 綁你說話當下 main 的內容"; assert "16b'. main 上的提示寫明還沒有預覽時綁說話當下 main 的內容(BL-458 規格核對必修 2)" $?
 rm -f "$PENDING"
 run "要不要發版?" >/dev/null; check "16c. main 上問句 → 不記待綁定" no "$PENDING"
 run "等我看完預覽再發版" >/dev/null; check "16d. main 上條件句 → 不記待綁定" no "$PENDING"

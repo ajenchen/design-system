@@ -7,7 +7,7 @@
  * 「這句我覺得沒問題：「DS 提供各自的標準零件和一組預設排法。行事曆的零件是上一段、今天、下一段、期間標題、檢視切換、新事件；表格是搜尋、篩選、排序、欄位顯示。」」
  *
  * ── 零件(六個 + 包住導覽鈕的 nav)──
- *   CalendarNavigation   導覽區 <nav aria-label>(「A11y 預設」第一條:‹ / 今天 / › 包在 nav landmark 裡;名稱照舊 navAriaLabel / labels.viewNav)
+ *   CalendarNavigation   導覽區 <nav aria-label>(「A11y 預設」第一條:今天 / ‹ / › 包在 nav landmark 裡;名稱照舊 navAriaLabel / labels.viewNav)
  *   CalendarPrevButton   上一段 ‹(text sm 圖示鈕;名稱照舊 prevAriaLabel / labels.weekPrev …)
  *   CalendarTodayButton  今天(tertiary sm;字照舊 todayLabel)
  *   CalendarNextButton   下一段 ›
@@ -19,8 +19,8 @@
  * 誰先收由產品定(2026-12-05 第 12 項;calendar-parts.spec.md「工具列」「窄寬時誰先收」):
  *   CalendarViewSwitch / CalendarCreateButton 的 priority(預設 0 / 1)、CalendarToolbarItem 包住產品自己的按鈕一起收(priority 必填、收起時在「…」顯示 menuItem)、
  *   CalendarOverflowMenu 末端「…」(產品固定項目 + 收起的項目;放了它 Calendar 不接自己的,一列只有一顆)。
- * 預設排法(不傳 `toolbar`)= calendar.tsx 的 `CalendarDefaultToolbarContent`(不匯出):左〔‹〕〔今天〕〔›〕+ 標題,右〔檢視切換〕〔+ 新事件〕
- * (action-bar.spec.md:109 標題在左、按鈕靠右;:121 primary 在業務層最右)—— 與拆零件前同一份 DOM(閘 scripts/calendar-toolbar-parts-invariant.mjs)。
+ * 預設排法(不傳 `toolbar`)= calendar.tsx 的 `CalendarDefaultToolbarContent`(不匯出):左〔今天〕〔‹〕〔›〕+ 標題,右〔檢視切換〕〔+ 新事件〕
+ * (action-bar.spec.md:109 標題在左、按鈕靠右;:121 primary 在業務層最右)—— 與拆零件前同一份 DOM(閘 scripts/gates/browser/calendar-toolbar-parts-invariant.mjs)。
  * 產品傳 `toolbar` 就整列換成產品組的內容(放在同一個工具列容器裡:一列 sm、子項 gap-2、貼邊時左右 loose —— 容器與間距照舊由 Calendar 給,不另訂排法)。
  *
  * ── 消費的 SSOT ──
@@ -55,9 +55,10 @@ import {
 } from './calendar-toolbar-context'
 // 末端「…」的實作(產品放的與 Calendar 自己接上的同一份;@internal)
 import { CalendarToolbarOverflowMenu } from './calendar-toolbar-overflow'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
- * 導覽區:把上一段 / 今天 / 下一段包成 `<nav aria-label>`(calendar.spec.md「A11y 預設」第一條)。名稱跟著檢視換
+ * 導覽區:把今天 / 上一段 / 下一段包成 `<nav aria-label>`(calendar.spec.md「A11y 預設」第一條)。名稱跟著檢視換
  * (月 = `navAriaLabel`、週 / 日 / 議程 = `labels.viewNav`),由 Calendar 給。子項間距 gap-2(按鈕群 8px)。
  */
 export function CalendarNavigation({ children }: { children: React.ReactNode }) {
@@ -94,7 +95,7 @@ export function CalendarNextButton() {
 }
 
 /**
- * 期間標題:月 =「2026年7月」、週 / 議程 = 年月(跨月 = 月份區間)、日 = 年月日不寫星期【TITLE-MONTH(定)】。字樣 `text-body-lg font-medium`(header-canonical.spec.md:100),
+ * 期間標題:月 =「2026年7月」、週 / 議程 = 年月(跨月 = 月份區間)、日 = 年月日不寫星期【TITLE-MONTH(定)】。字樣 `text-body-lg font-medium`(header-canonical.spec.md:124),
  * 層級由 Calendar 的 `titleAs` 給;截斷才出完整文字提示(tooltip.spec.md「截斷文字」)。它撐開中間(flex-1),後面的零件因此靠右。
  * 標題列規則(action-bar.spec.md 第七節「搜尋框 / 標題」,2026-12-04 BL-183 延伸到行事曆):它是工具列裡**唯一可壓縮**的項目 ——
  * 明確下限 = Calendar 的 `titleMinWidth`(預設 128,D13)、沒有上限;與右邊的零件之間 = loose(工具列欄距 gap-2 + 這裡補 loose − gap-2,
@@ -199,7 +200,7 @@ export function CalendarCreateButton({ priority = DEFAULT_CREATE_PRIORITY }: Cal
   const registerCreate = register(priority)
   if (create === 'hidden') {
     if (process.env.NODE_ENV !== 'production') {
-      console.warn('[Calendar] 傳了 hideCreate(新增入口由頁面提供)又在 toolbar 裡放 <CalendarCreateButton>:這一顆不畫。')
+      dsDevWarn('calendar/create-button-hidden', '[Calendar] 傳了 hideCreate(新增入口由頁面提供)又在 toolbar 裡放 <CalendarCreateButton>:這一顆不畫。')
     }
     return null
   }

@@ -4,7 +4,7 @@
     "round": 5,
     "scope": "唯讀深研(禁改 code)。獨立驗證前情 inline-edit-final-ssot.json + inline-edit-ssot-deep.json 三結論,逐行 file:line + WebFetch ≥3 家世界級對照。三題:(Q1) display 該不該拆 naked vs default / default×display 有無真消費者 /(Q2) auto-sm 解法(useResolvedFieldSize + static fieldPreferredSize)是否成立 + forwardRef 這關 /(Q3) cell 三態(readonly/disabled/editable)對齊世界級 or 過度設計。",
     "method": "全庫 grep 逐一判定 mode=display 消費點 × variant × 高度來源;逐行讀 field-wrapper/field/inline-edit/field-context/radio-group/checkbox-group/cell-registry/data-table tsx;WebFetch AG Grid / MUI X / Handsontable / Ant + WebSearch readonly-vs-disabled ARIA 語意。對前情結論做對抗性再驗,凡我親證的標 VERIFIED,凡我修正的標 REFINED。",
-    "repoRoot": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project",
+    "repoRoot": ".",
     "token_baseline_reconfirmed": "field-height sm28/md32/lg36 (uiSize.css);table-row sm32/md40/lg48 — 兩獨立 token family。field-px=12px 固定。"
   },
 

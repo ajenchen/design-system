@@ -2,8 +2,9 @@
 name: scan-similar-bugs
 description: Run at batch end when release:status lists it under 防線健康(≥ 2 fix commits on the branch without a scan) — extracts root-cause anti-pattern, greps DS-wide for same pattern, runs visual verify, batches related fixes. Closes M10 mechanical gap. Invoke via /scan-similar-bugs.
 ---
-<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs` grep DS-wide」 sha:0a4aecf49523 -->
-<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「修任一條有同族的缺陷時,**必當場列出同族全部呼叫點逐一判定**,不得只改觸發的那一個」 sha:0a4aecf49523 -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs` grep DS-wide」 sha:dd795fc7207a -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「修任一條有同族的缺陷時,**必當場列出同族全部呼叫點逐一判定**,不得只改觸發的那一個」 sha:dd795fc7207a -->
+<!-- @implements-reviewed 2026-12-08: M10 這版在第 3 維後加了「每版做一次並留紀錄」一句(每版一次目標覆蓋核對,機械面是防線健康的目標缺口行,由 BL-341 G2 落地);本檔宣告實作的那一句沒變,判定不用改 -->
 
 # /scan-similar-bugs — Fix-time DS-wide Exhaustive Scan
 
@@ -80,7 +81,7 @@ grep -rnE "$ANTI_PATTERN" packages/design-system/src/ --include="*.tsx" \
 
 **Playwright visual scan**(慢,適合 geometry / a11y / interaction):
 ```bash
-node scripts/scan-asymmetric-icons.mjs   # 已存在,iconOnly visual scan template
+node scripts/tools/scan-asymmetric-icons.mjs   # 已存在,iconOnly visual scan template
 # 或 base 同 pattern 自寫 dim-specific scan
 ```
 

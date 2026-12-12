@@ -98,7 +98,7 @@ export const FAQ: Story = {
 
 export const SettingsSections: Story = {
   name: '設定分組',
-  // 每段展開後是「設定名稱 → 目前值」的唯讀摘要 = DescriptionList(story-rules.md:84「key/value 用 DescriptionList」),列距由它擁有
+  // 每段展開後是「設定名稱 → 目前值」的唯讀摘要 = DescriptionList(story-rules.md「整頁情境」「key/value 用 DescriptionList」),列距由它擁有
   render: () => (
     <div className="max-w-[640px]">
       <Accordion type="multiple" defaultValue={['notifications']}>

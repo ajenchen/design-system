@@ -136,7 +136,7 @@ export const ContentTypeChoice: Story = {
       >
         <MiniSidebar activeId={MAIN_NAV[0].id}>
           <SidebarHeader>
-            {/* Chrome header canonical:raw <Avatar size={24}> per header-canonical.spec.md:57-72 + text-body-lg per chrome typography */}
+            {/* Chrome header canonical:raw <Avatar size={24}> per header-canonical.spec.md:81-96 + text-body-lg per chrome typography */}
             {/* @layout-space-magic-ok: 品牌 Avatar ↔ 名稱 8px —— 規格沒寫 8 這個值(layoutSpace.spec.md「刻意固定值 OK」表只把這類列為 micro / 控件內部間距,sidebar.spec.md「Chrome 內的 text element」只定字級),不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
             <div className="flex items-center gap-2">
               <Avatar size={24} shape="square" color="blue" solid alt="Acme" />
@@ -323,7 +323,7 @@ export const SettingsScenario: Story = {
         title="SidebarGroup 扁平化"
         note="若子頁等重要且需一鍵直達,用 SidebarGroupLabel 當純視覺分段標題,子項全部是獨立頂層 SidebarMenuItem。少見,只在子項確實高頻使用時才用。"
       >
-        {/* 導覽項必帶穩定 id(sidebar.spec.md「禁止:SidebarMenuButton 不傳 id」)—
+        {/* 導覽項必帶穩定 id(sidebar.spec.md「Single selection › SidebarMenuButton 不傳 `id`」)—
             id 進 SidebarProvider 單一 activeId selection 模型,漏 id = 啞 item 無法 active。 */}
         <MiniSidebar activeId="settings-general">
           <SidebarContent>

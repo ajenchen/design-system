@@ -63,7 +63,7 @@ Deep audit cross codex
 **D4 Orphan tokens 全盤 audit + 永久 suppress 機制**
 - 175 grep-orphan → comprehensive 5-path consumer detection → 真 retire = 0
 - 131 grep-orphan 落 8 個 structural-keep 範疇:palette 1-10(77)/ magenta-turquoise(14)/ mask alpha(16)/ chart reserved(0)/ state variants(8)/ neutral palette(13)/ SOP semantic 5-piece(1)/ JS literal mirror hover-delay(2)
-- 新 `scripts/audit-orphan-tokens.mjs` SSOT
+- 新 `scripts/gates/static/audit-orphan-tokens.mjs` SSOT
 - 新 `packages/design-system/src/tokens/orphan-tokens.spec.md` canonical
 - design-system-audit SKILL Dim 48 升級
 
@@ -83,8 +83,8 @@ Deep audit cross codex
 ### Verify artifacts
 
 - `npx tsc -b` PASS
-- `node scripts/audit-orphan-tokens.mjs --check` ✅ 0 真孤兒
-- `node scripts/code-quality-audit.mjs` ✅ 0 findings
+- `node scripts/gates/static/audit-orphan-tokens.mjs --check` ✅ 0 真孤兒
+- `node scripts/gates/static/code-quality-audit.mjs` ✅ 0 findings
 - 5/5 regex 新 pattern match test PASS
 
 ---
@@ -100,7 +100,7 @@ Deep audit cross codex
    - `packages/design-system/src/components/AppShell/app-shell.tsx`(D2 marker)
    - `packages/design-system/src/components/Select/select.tsx` + `select.spec.md`(D3 dual-mode)
    - `packages/design-system/src/tokens/orphan-tokens.spec.md`(D4 SSOT 新建)
-   - `scripts/audit-orphan-tokens.mjs`(D4 audit script 新建)
+   - `scripts/gates/static/audit-orphan-tokens.mjs`(D4 audit script 新建)
    - `.claude/hooks/check_substantive_edit_approval_preflight.sh` + `.claude/hooks/stop_self_audit.sh`(M34 regex)
    - `.claude/skills/design-system-audit/SKILL.md`(Dim 48 升級)
    - `packages/design-system/src/tokens/utility-registry.json`(token stories exception)
@@ -109,8 +109,8 @@ Deep audit cross codex
 ### Layer B 各自驗證
 
 1. `npx tsc -b`
-2. `node scripts/audit-orphan-tokens.mjs --check`
-3. `node scripts/code-quality-audit.mjs --scope=packages/design-system/src/components`
+2. `node scripts/gates/static/audit-orphan-tokens.mjs --check`
+3. `node scripts/gates/static/code-quality-audit.mjs --scope=packages/design-system/src/components`
 4. grep verify 我宣稱的 file:line 真實性
 
 ### Layer C 比稿(3 column verdict per decision)

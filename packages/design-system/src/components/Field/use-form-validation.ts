@@ -235,7 +235,7 @@ export function useFormValidation<T extends FieldValues>(
   // 每次 render 從 errors store 的**內容**重建,不以物件身分 memo:RHF 的 setError / clearErrors 原地改同一個
   // errors 物件(react-hook-form 7.80 `index.esm.mjs` clearErrors 用 `unset(_formState.errors, …)`、setError 用
   // `set(_formState.errors, …)`),身分不變 → 以身分為相依的快取只會在初始物件被換掉那一次更新,之後錯誤永遠
-  // 清不掉(2026-10-01 修,規則 5 / 6 / 7;閘 scripts/form-validation-contract-invariant.mjs)。
+  // 清不掉(2026-10-01 修,規則 5 / 6 / 7;閘 scripts/gates/browser/form-validation-contract-invariant.mjs)。
   const errors: Partial<Record<keyof T, string>> = {}
   for (const key of Object.keys(rhfErrors)) {
     const msg = (rhfErrors as Record<string, { message?: string } | undefined>)[key]?.message

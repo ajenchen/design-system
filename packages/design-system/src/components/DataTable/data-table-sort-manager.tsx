@@ -9,8 +9,8 @@ import { useSortableListItem } from '@/design-system/lib/drag-sortable-list'
 import { SortableList } from '@/design-system/components/SortableList/sortable-list'
 import { Button } from '@/design-system/components/Button/button'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
-import { SurfaceHeader, SurfaceBody, COMPACT_HEADER_SLOT } from '@/design-system/patterns/overlay-surface/overlay-surface'
-import { PopoverTitle, PopoverClose } from '@/design-system/components/Popover/popover'
+import { SurfaceHeader, COMPACT_HEADER_SLOT } from '@/design-system/patterns/overlay-surface/overlay-surface'
+import { PopoverTitle, PopoverClose, PopoverBody } from '@/design-system/components/Popover/popover'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { getColumnHeader, getColumnId, getColumnLabel, getColumnMeta, resolveColumnName } from './lib/column-meta'
 import { usePanelBulkAction } from './lib/panel-bulk-action'
@@ -204,8 +204,10 @@ function DataTableSortManagerInner<TData>({
       </SurfaceHeader>
 
       {/* Body — 條件 list + inline 加排序 CTA(對齊 filter panel canonical Q3+Q6,2026-05-04)
-          無條件時 CTA 直接顯示,不需要 Empty 大區塊 */}
-      <SurfaceBody className="flex flex-col gap-[var(--layout-space-tight)]">
+          無條件時 CTA 直接顯示,不需要 Empty 大區塊。
+          用 PopoverBody(= SurfaceBody + data-popover-body,長相不變;2026-12-10 BL-386):打開時焦點落在 body 第一個控件(第一列的拖曳把手,沒有排序 = 「加排序」),
+          popover.spec.md「A11y 預設」開啟焦點 —— 修前用裸 SurfaceBody,Popover 找不到 body、改按全內容順序挑,有「恢復預設」時落在標題列那顆 */}
+      <PopoverBody className="flex flex-col gap-[var(--layout-space-tight)]">
         {sorting.length > 0 && (
           // 條件列之間 = tight(與下方「加排序」那一排同一個 gap:SortableList 自己是 SurfaceBody 的一個子項,列在它裡面照樣隔 tight)
           <SortableList
@@ -256,7 +258,7 @@ function DataTableSortManagerInner<TData>({
           ) : null}
         </div>
         {bulk.liveRegion}
-      </SurfaceBody>
+      </PopoverBody>
     </div>
   )
 }

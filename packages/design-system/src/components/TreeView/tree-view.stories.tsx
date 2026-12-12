@@ -398,7 +398,7 @@ export const Stepper: Story = {
   render: () => <MerchantOnboarding />,
 }
 
-// ── 步驟導覽樹契約夾具(test-only;scripts/tree-view-step-navigation-invariant.mjs 量的就是這三棵樹)──────────
+// ── 步驟導覽樹契約夾具(test-only;scripts/gates/browser/tree-view-step-navigation-invariant.mjs 量的就是這三棵樹)──────────
 // 不給讀者看(test-only 不進側欄與文件頁):有自己頁面的大步驟依 user 2026-10-07 不做範例,它的規則只由這個夾具與閘守住。
 // 夾具:沒有自己頁面的大步驟(含巢狀)/ 有自己頁面的大步驟 / 停用的列 / 沒開 stepNavigation 的一般樹兩棵(沒開 expandOnSelect、開了 expandOnSelect;對照:不得變成步驟導覽)。
 // 每棵樹的選取與展開由這裡持有(受控),外層 data-selected / data-expanded 給閘讀;window.__treeStepFixture[name] 讓閘把狀態重設成指定的起點。
@@ -409,7 +409,7 @@ function StepFixtureTree({ name, label, initial, stepNavigation = true, expandOn
   const [selected, setSelected] = React.useState(initial.selected)
   const [expanded, setExpanded] = React.useState(() => new Set(initial.expanded))
   React.useEffect(() => {
-    // 閘用的掛鉤:scripts/tree-view-step-navigation-invariant.mjs 經 window.__treeStepFixture 把狀態重設成起點(f0dbaf5a 加,2026-10-14 複查)
+    // 閘用的掛鉤:scripts/gates/browser/tree-view-step-navigation-invariant.mjs 經 window.__treeStepFixture 把狀態重設成起點(f0dbaf5a 加,2026-10-14 複查)
     const w = window as unknown as { __treeStepFixture?: Record<string, (s: StepFixtureState) => void> }
     w.__treeStepFixture = { ...w.__treeStepFixture, [name]: (s) => { setSelected(s.selected); setExpanded(new Set(s.expanded)) } }
   }, [name])
@@ -642,7 +642,7 @@ export const WithCheckboxKeyboardContract: Story = {
 /** 鍵盤路線夾具用的樹:按鈕執行後把動作寫在下方讀數,play 用它驗證「Enter 執行按鈕自己的動作、焦點留在按鈕」。只在 test-only 那一則用 */
 const RowActionsContractTree = () => {
   const [lastAction, setLastAction] = React.useState<string | null>(null)
-  // 每一列都是 ⋯ + ＋(item-anatomy.spec.md「滑過才出現的列尾後綴」第一段:同一區塊每列滑過出現的操作一樣;BL-272)
+  // 每一列都是 ⋯ + ＋(row-suffix.spec.md「滑過才出現的列尾後綴」第一段:同一區塊每列滑過出現的操作一樣;BL-272)
   const more = (name: string) => ({ icon: MoreVertical, label: '更多操作', onClick: () => setLastAction(`更多操作 —「${name}」`) })
   const add = (name: string) => ({ icon: Plus, label: '新增頁面', onClick: () => setLastAction(`新增頁面 —「${name}」`) })
   return (
@@ -764,7 +764,7 @@ export const RowActionsKeyboardContract: Story = {
 
 // ── 列上的動作(讀者看的版本)────────────────────────────────────────────
 // 知識庫的文件樹:每一列的「更多操作」打開選單(複製連結 / 建立副本),「新增頁面」在這一頁底下加一頁並展開 —— 每一列都有這兩顆
-//(同一區塊每列滑過出現的操作一樣 = item-anatomy.spec.md「滑過才出現的列尾後綴」第一段,BL-272;Notion 側欄任何一頁都能再放子頁:
+//(同一區塊每列滑過出現的操作一樣 = row-suffix.spec.md「滑過才出現的列尾後綴」第一段,BL-272;Notion 側欄任何一頁都能再放子頁:
 // 「if you hover over any existing page in your sidebar, you'll see a `+` appear. Click that to add a page nested inside that page.」
 // https://www.notion.com/help/navigate-with-the-sidebar )。
 // 平常隱藏、滑過或鍵盤焦點在這一列時出現;鍵盤路線見 docs 說明,自動驗證在 test-only「列上的動作 — 鍵盤路線」。
@@ -799,7 +799,7 @@ function DocRowActions({ node, onDuplicate, onAddPage }: { node: DocNode; onDupl
     <>
       <DropdownMenu>
         {/* TooltipTrigger 放最內側:放外側時它的 data-state 蓋掉 DropdownMenuTrigger 的 open,overlayTrigger 的「選單開著維持底色」不出
-            (lib/toggle-under-tooltip.tsx 檔頭;scripts/context-menu-invariant.mjs Z2) */}
+            (lib/toggle-under-tooltip.tsx 檔頭;scripts/gates/browser/context-menu-invariant.mjs Z2) */}
         <Tooltip>
           <DropdownMenuTrigger asChild>
             <TooltipTrigger asChild>
@@ -1188,7 +1188,7 @@ export const MoveFromRowMenu: Story = {
 }
 
 // 選單打開快照(M15:浮層要截得到):第一頁「第一週要做的事」的 ⋯ 一打開就是開的 ——「上移」與「移入上一個資料夾」停用帶原因、
-// 「下移」「移出到上一層」可用。只服務截圖與 scripts/tree-view-move-menu-invariant.mjs 的量測,不是給讀者看的範例(story-rules「Technical probe visibility」)。
+// 「下移」「移出到上一層」可用。只服務截圖與 scripts/gates/browser/tree-view-move-menu-invariant.mjs 的量測,不是給讀者看的範例(story-rules「Technical probe visibility」)。
 export const MoveFromRowMenuOpen: Story = {
   name: '列選單裡的搬移 — 選單打開',
   tags: ['test-only'],

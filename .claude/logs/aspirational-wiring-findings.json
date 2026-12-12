@@ -16,7 +16,7 @@
   ],
   "resumeWorkflow": {
    "runId": "wf_8c020486-ae8",
-   "scriptPath": "/Users/chenqiren/.claude/projects/-Users-chenqiren-Library-CloudStorage-GoogleDrive-qijenchen-gmail-com--------my-project/3fb5856b-7b97-40a4-afa1-5db311326bea/workflows/scripts/aspirational-wiring-hunt-wf_8c020486-ae8.js"
+   "scriptPath": "~/.claude/projects/<my-project 專案資料夾>/3fb5856b-7b97-40a4-afa1-5db311326bea/workflows/scripts/aspirational-wiring-hunt-wf_8c020486-ae8.js"
   },
   "status_2026_07_10_2130": {
    "wave1_commit": "947f2f5a(13 條 + Validator H 上膛 + 2 隱藏 bug)",

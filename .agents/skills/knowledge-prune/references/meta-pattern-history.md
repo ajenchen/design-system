@@ -1,6 +1,6 @@
 # Meta-Pattern 合併 / 降級歷史分析(從 rules/meta-patterns.md 搬出)
 
-> 2026-11-17 knowledge-prune(A40 第 7 筆)從 `rules/meta-patterns.md` 開頭搬來,原文不改。那份檔每個 session 都要讀,這幾段是 2026-05 的歷史分析、不是規則本身;現行 `@watch` 規則仍留在 meta-patterns.md 分群表下方。數字(25 skills、本季 net add 12 等)是當時的量測,現值以 `scripts/sync-governance-counters.mjs` 與 skills 目錄實數為準。
+> 2026-11-17 knowledge-prune(A40 第 7 筆)從 `rules/meta-patterns.md` 開頭搬來,原文不改。那份檔每個 session 都要讀,這幾段是 2026-05 的歷史分析、不是規則本身;現行 `@watch` 規則仍留在 meta-patterns.md 分群表下方。數字(25 skills、本季 net add 12 等)是當時的量測,現值以 `scripts/tools/sync-governance-counters.mjs` 與 skills 目錄實數為準。
 
 ## 2026-05-22 fold prune(原 meta-patterns.md 當時第 18 行後半)
 

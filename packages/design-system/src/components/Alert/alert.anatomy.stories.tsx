@@ -50,9 +50,10 @@ export const Overview: Story = {
                 ['variant', "'neutral' | 'info' | 'success' | 'warning' | 'error'", "'neutral'", '語意類型(決定 icon + 色彩)'],
                 ['appearance', "'subtle' | 'solid'", "'subtle'", '視覺重量(淺底邊框 vs 飽和底色)'],
                 ['placement', "'inline' | 'fixed'", "'inline'", 'inline 嵌內容 vs fixed 頂部全域警告'],
-                ['title', 'ReactNode', '必填', '主要訊息'],
+                ['icon', 'LucideIcon', '照 variant', '前綴圖示;換掉 variant 給的圖示、顏色仍照 variant(neutral 預設沒有圖示)'],
+                ['title', 'ReactNode', '必填', '主要訊息;動作是句子的一部分時,句中放 Button variant="link" inline'],
                 ['description', 'ReactNode', '—', '補充說明'],
-                ['endContent', 'ReactNode', '—', '右側操作區（CTA 按鈕等）'],
+                ['endContent', 'ReactNode', '—', '右側操作區（跟句子分開讀的 CTA 按鈕等）'],
                 ['dismissible', 'boolean', 'true', '搭配 onDismiss 顯示右上角關閉按鈕(兩者同時成立才渲染 X)'],
                 ['onDismiss', '() => void', '—', '按下關閉按鈕時觸發;未傳則不渲染 X(2026-07-05 D4)'],
               ].map(([p, t, d, desc]) => (
@@ -213,16 +214,16 @@ export const StateBehavior: Story = {
       <div>
         <H3>Close button 互動狀態</H3>
         <Desc>
-          Chrome corner close 用 Button iconOnly <code>dismiss</code> size="xs"(通知橫幅家族的準則)。現行 canonical 為兩分:notification banner family(Notice / Alert / Toast,px-4 py-3 固定)dismiss 用 <code>xs</code>;overlay surface(Dialog / Sheet / Popover)另走 <code>sm</code> + unbounded 負 margin trick。corner 屬 action group region,實務上可與 refresh / share 等 Button 並排(用 ButtonDivider 分群),必須統一 Button primitive + 同 family 全 xs。<code>dismiss</code> prop 自動套 <code>variant="text"</code> + icon <code>fg-muted</code> 弱化,hover 時恢復 foreground。
+          Chrome corner close 用 Button iconOnly <code>dismiss</code> size="xs"(通知橫幅家族的準則)。現行 canonical 為兩分:notification banner family(Notice / Alert / Toast,px-4 py-3 固定)dismiss 用 <code>xs</code>;overlay surface(Dialog / Sheet / Popover)另走 <code>sm</code> + unbounded 負 margin trick。corner 屬 action group region,實務上可與 refresh / share 等 Button 並排(用 ButtonDivider 分群),必須統一 Button primitive + 同 family 全 xs。外觀(variant、顏色、hover)照 Button <code>dismiss</code>(button.spec.md「dismiss prop 規則」),下表是它現在的值。
         </Desc>
         <div className="overflow-x-auto">
           <table className="text-caption border-collapse">
             <thead><tr><Th>State</Th><Th>視覺</Th><Th>Token</Th></tr></thead>
             <tbody>
               <tr><Td>default</Td><Td>Button xs iconOnly(24×24),X icon 16,fg-muted</Td><Td mono>text-fg-muted(<code>dismiss</code> override)</Td></tr>
-              <tr><Td>hover</Td><Td>Button bg 套 neutral-hover,icon 升 foreground</Td><Td mono>bg-neutral-hover / text-foreground</Td></tr>
+              <tr><Td>hover</Td><Td>Button bg 套 neutral-hover,icon 往前一階到 fg-secondary</Td><Td mono>bg-neutral-hover / text-fg-secondary</Td></tr>
               <tr><Td>focus</Td><Td>2px 外描邊(鍵盤導航;全域 <code>:focus-visible</code> 規則,Button 不寫任何 class)</Td><Td mono>outline: 2px solid var(--ring) / outline-offset: 2px(全域規則,無 class)</Td></tr>
-              <tr><Td>solid appearance</Td><Td>icon 隨 variant 的 data-theme:info / success / error(dark theme)白字,warning(light theme)深字</Td><Td mono>text-fg-muted → hover text-foreground(隨 data-theme 翻轉)</Td></tr>
+              <tr><Td>solid appearance</Td><Td>icon 隨 variant 的 data-theme:info / success / error(dark theme)白字,warning(light theme)深字</Td><Td mono>text-fg-muted → hover text-fg-secondary(隨 data-theme 翻轉)</Td></tr>
             </tbody>
           </table>
         </div>

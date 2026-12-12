@@ -16,6 +16,8 @@ trap 'rm -rf -- "$FAULT_DIR"' EXIT
 # 2026-11-27 r72:hook 改成 source lib/_comment_mask.sh(缺 lib = GOVERNANCE_INTEGRITY exit 70,與 check_consumer_code_quality 同);
 # 注入故障的複本放在 FAULT_DIR,旁邊要有同一份 lib,否則每一格都先停在「helper unavailable」,測不到它要測的故障。
 mkdir -p "$FAULT_DIR/lib" && cp "$DIR/../lib/_comment_mask.sh" "$FAULT_DIR/lib/_comment_mask.sh"
+# 2026-12-06(BL-153):hook 開頭也 source lib/_provider_paths.sh(共用層範圍判斷),同理放一份
+cp "$DIR/../lib/_provider_paths.sh" "$FAULT_DIR/lib/_provider_paths.sh"
 awk '
   { print }
   $0 == "r1_no_ds_catalog() {" { print "return 1" }
@@ -52,6 +54,91 @@ else
   echo "SUB-FAIL: real consumer policy blocker contract changed (exit $rc)"
   fail=1
 fi
+
+# 2026-12-06(BL-153):產品登記過的共用層 packages/<名> 在 r3 範圍內(同一份違規照擋);沒登記 = 不在範圍(對照組)
+SHARED_PROJECT="$FAULT_DIR/shared-project"
+mkdir -p "$SHARED_PROJECT/packages/ui/src" "$SHARED_PROJECT/governance"
+# 絕對路徑先在外面算好:DIR 可能是相對路徑,子 shell cd 進 SHARED_PROJECT 之後再算會落到 FAULT_DIR 那份注入故障的複本
+REAL_HOOK="$(cd "$DIR/.." && pwd)/check_consumer_app_invariants.sh"
+shared_r3() {
+  set +e
+  printf '%s' '{"tool_name":"Write","tool_input":{"file_path":"packages/ui/src/Choice.tsx","content":"<RadioGroupItem value=\"a\" />"}}' \
+    | (cd "$SHARED_PROJECT" && GOVERNANCE_PROJECT_DIR="$SHARED_PROJECT" bash "$REAL_HOOK") \
+        >"$FAULT_DIR/shared.stdout" 2>"$FAULT_DIR/shared.stderr"
+  rc=$?
+  set -e
+}
+shared_r3
+if [ "$rc" -eq 0 ] && [ ! -s "$FAULT_DIR/shared.stderr" ]; then
+  echo "PASS: unregistered packages/ui is out of scope (control)"
+else
+  echo "SUB-FAIL: unregistered packages/ui should be out of scope (exit $rc;$(head -c 300 "$FAULT_DIR/shared.stderr"))"
+  fail=1
+fi
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"]}\n' >"$SHARED_PROJECT/governance/shared-workspaces.json"
+shared_r3
+if [ "$rc" -eq 2 ] && grep -qF 'CONSUMER-DS-PRIMITIVE-MISUSE BLOCKER' "$FAULT_DIR/shared.stderr"; then
+  echo "PASS: registered shared layer packages/ui is checked like an app"
+else
+  echo "SUB-FAIL: registered shared layer packages/ui was not checked (exit $rc;$(head -c 300 "$FAULT_DIR/shared.stderr"))"
+  fail=1
+fi
+
+# BL-153 r4:登記過的共用層 packages/<名> 的 story title 一律 Packages/<名>/ 開頭(story-rules.md「Title 命名」Shared layers 列);
+# 冒用 Apps/ 與其他前綴都擋並指名共用層,@app-story-title-skip 照用;沒登記的 packages/ 不在範圍。
+shared_r4() { # $1 = hook, $2 = title, $3 = 額外的一行(可空), $4 = 引號(預設單引號), $5 = 檔案路徑(預設共用層)
+  local payload q="${4:-}"
+  [ -n "$q" ] || q="'"
+  payload=$(jq -nc --arg title "$2" --arg extra "$3" --arg q "$q" --arg path "${5:-packages/ui/src/Badge.stories.tsx}" \
+    '{tool_name:"Write",tool_input:{file_path:$path,content:($extra + "export default { title: " + $q + $title + $q + " }\n")}}')
+  set +e
+  printf '%s' "$payload" | (cd "$SHARED_PROJECT" && GOVERNANCE_PROJECT_DIR="$SHARED_PROJECT" bash "$1") \
+    >"$FAULT_DIR/r4.stdout" 2>"$FAULT_DIR/r4.stderr"
+  rc=$?
+  set -e
+}
+expect_r4() { # $1 = 期望 rc, $2 = 說明, $3 = 擋下時 stderr 必須含的字(可空)
+  local ok=0
+  if [ "$rc" -eq 0 ] && [ "$1" -eq 0 ] && [ ! -s "$FAULT_DIR/r4.stderr" ] && [ ! -s "$FAULT_DIR/r4.stdout" ]; then ok=1; fi
+  if [ "$rc" -eq 2 ] && [ "$1" -eq 2 ] && grep -qF 'SHARED LAYER STORY TITLE BLOCKER' "$FAULT_DIR/r4.stderr" \
+    && grep -qF 'packages/ui' "$FAULT_DIR/r4.stderr" && { [ -z "${3:-}" ] || grep -qF "$3" "$FAULT_DIR/r4.stderr"; }; then ok=1; fi
+  if [ "$ok" -eq 1 ]; then
+    echo "PASS: $2"
+  else
+    echo "SUB-FAIL: $2 (exit $rc;$(head -c 300 "$FAULT_DIR/r4.stderr"))"
+    fail=1
+  fi
+}
+shared_r4 "$REAL_HOOK" 'Packages/ui/Badge' ''
+expect_r4 0 "r4: registered shared layer story titled Packages/ui/… passes"
+shared_r4 "$REAL_HOOK" 'Packages/ui/Badge' '' '"'
+expect_r4 0 "r4: double-quoted Packages/ui/… passes"
+for _bad in 'Shared/ui/Badge' 'ui/Badge' 'Packages/billing/Badge' 'Packages/uikit/Badge' 'Packages/ui'; do
+  shared_r4 "$REAL_HOOK" "$_bad" ''
+  expect_r4 2 "r4: registered shared layer story titled $_bad blocks and names Packages/ui/" "title: 'Packages/ui/<Page Purpose>'"
+done
+shared_r4 "$REAL_HOOK" 'Apps/billing/Badge' ''
+expect_r4 2 "r4: registered shared layer story impersonating Apps/billing/… blocks" '冒用'
+shared_r4 "$REAL_HOOK" 'Apps/billing/Badge' '// @app-story-title-skip: migrated from apps/billing, moves next release
+'
+expect_r4 0 "r4: escape marker still applies to an Apps/… shared-layer story"
+shared_r4 "$REAL_HOOK" 'Shared/ui/Badge' '// @app-story-title-skip: legacy sidebar group kept for the Q3 design review
+'
+expect_r4 0 "r4: escape marker still applies to a wrong-prefix shared-layer story"
+# app 的 r4 不變:apps/<名> 裡寫 Packages/ 照樣是 app 的錯
+shared_r4 "$REAL_HOOK" 'Packages/ui/Invoice Summary' '' '' 'apps/billing/src/Invoice.stories.tsx'
+if [ "$rc" -eq 2 ] && grep -qF 'CONSUMER APP STORY TITLE BLOCKER' "$FAULT_DIR/r4.stderr" && grep -qF 'Apps/billing/' "$FAULT_DIR/r4.stderr"; then
+  echo "PASS: r4: an app story titled Packages/… still blocks as an app story"
+else
+  echo "SUB-FAIL: r4: an app story titled Packages/… should block as an app story (exit $rc;$(head -c 300 "$FAULT_DIR/r4.stderr"))"
+  fail=1
+fi
+mv "$SHARED_PROJECT/governance/shared-workspaces.json" "$FAULT_DIR/shared-workspaces.json.off"
+for _title in 'Apps/billing/Badge' 'Shared/ui/Badge'; do
+  shared_r4 "$REAL_HOOK" "$_title" ''
+  expect_r4 0 "r4 control: unregistered packages/ui story titled $_title is out of scope"
+done
+mv "$FAULT_DIR/shared-workspaces.json.off" "$SHARED_PROJECT/governance/shared-workspaces.json"
 
 # Full-file provider replays can be much larger than a pipe buffer.  Keep the
 # first match at byte zero so a producer | grep -q implementation reliably

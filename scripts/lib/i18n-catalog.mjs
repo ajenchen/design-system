@@ -3,8 +3,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // 兩支閘共用這一份讀法(只讀,不改任何檔):
-//   · scripts/i18n-label-catalog.mjs —— (a) 由 t() / resolveI18nLabels() 呼叫產生「全部可換的鍵」型別與 README 鍵清單,CI 比對;
-//   · scripts/i18n-hardcoded-cjk-invariant.mjs —— (b) 出貨原始碼裡畫面 / 讀屏看得到的中文,必須是某個鍵的 DS 預設(在 t() 第三個參數裡,
+//   · scripts/gates/static/i18n-label-catalog.mjs —— (a) 由 t() / resolveI18nLabels() 呼叫產生「全部可換的鍵」型別與 README 鍵清單,CI 比對;
+//   · scripts/gates/static/i18n-hardcoded-cjk-invariant.mjs —— (b) 出貨原始碼裡畫面 / 讀屏看得到的中文,必須是某個鍵的 DS 預設(在 t() 第三個參數裡,
 //     或在交給 resolveI18nLabels / useI18nLabels 的預設字物件裡)。
 //
 // 讀法 = TypeScript 型別檢查器(不是正規表示式):鍵與值的型別取自原始碼本身 —— 預設字是函式時,型別就是它的參數簽名;
@@ -374,7 +374,8 @@ export function devMarkerReason(line) {
 }
 
 const NODE_ENV_GUARD = /process\.env\.NODE_ENV\s*!==?\s*['"]production['"]/
-/** 被呼叫的函式本體只是把參數交給 console.*(例 `const warn = (msg) => console.warn(…)`、`warnStepOnce(key, msg)`)→ 它的參數也是開發者訊息 */
+/** 被呼叫的函式本體只是把參數交給 console.*(例 `const warn = (msg) => console.warn(…)`、`warnStepOnce(key, msg)`)→ 它的參數也是開發者訊息。
+ *  可以隔幾層:本體呼叫的函式本身會交給 console.*(例 `warnStepOnce` → DS 開發提醒出口 `dsDevWarn` → console.warn;2026-12-11 BL-429) */
 function forwardsToConsole(checker, call, cache) {
   if (!checker) return false
   const e = call.expression
@@ -386,10 +387,12 @@ function forwardsToConsole(checker, call, cache) {
   if (cache.has(d)) return cache.get(d)
   const fn = ts.isVariableDeclaration(d) ? d.initializer : d
   let hit = false
+  cache.set(d, false) // 遞迴中先當「不是」,互相呼叫不會無限遞迴
   if (fn && (ts.isArrowFunction(fn) || ts.isFunctionExpression(fn) || ts.isFunctionDeclaration(fn)) && fn.body) {
     const scan = (n) => {
       if (hit) return
       if (ts.isPropertyAccessExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'console') hit = true
+      else if (ts.isCallExpression(n) && forwardsToConsole(checker, n, cache)) hit = true
       ts.forEachChild(n, scan)
     }
     scan(fn.body)
@@ -434,7 +437,15 @@ export function scanHardcodedCjk(program, defaultRanges, { dsRoot = DS_ROOT, fil
     const lines = sf.text.split('\n')
     const devMarked = (n) => {
       const ln = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line
-      return [lines[ln], lines[ln - 1] ?? ''].some((l) => !!devMarkerReason(l))
+      if ([lines[ln], lines[ln - 1] ?? ''].some((l) => !!devMarkerReason(l))) return true
+      // 整個宣告標一次(2026-12-11 BL-429,DS 開發提醒的代號登記表):宣告那一行的上一行標 `i18n-dev-only: <理由>` → 整個初始值都算
+      for (let p = n.parent; p; p = p.parent) {
+        if (ts.isVariableStatement(p)) {
+          const at = sf.getLineAndCharacterOfPosition(p.getStart(sf)).line
+          return !!devMarkerReason(lines[at - 1] ?? '')
+        }
+      }
+      return false
     }
     const visit = (node) => {
       let text = null
@@ -454,14 +465,14 @@ export function scanHardcodedCjk(program, defaultRanges, { dsRoot = DS_ROOT, fil
 // ── 產出:型別檔與 README 鍵清單(同一份字表)──────────────────────────────────────
 export const CATALOG_TS_REL = 'src/lib/i18n/i18n-label-catalog.ts'
 export const README_REL = 'src/lib/i18n/README.md'
-export const README_START = '<!-- i18n-label-catalog:start(scripts/i18n-label-catalog.mjs --write 產生,不要手改)-->'
+export const README_START = '<!-- i18n-label-catalog:start(scripts/gates/static/i18n-label-catalog.mjs --write 產生,不要手改)-->'
 export const README_END = '<!-- i18n-label-catalog:end -->'
 
 const propKey = (k) => (/^[A-Za-z_$][\w$]*$/.test(k) ? k : `'${k}'`)
 
 export function renderCatalogTs(table) {
   const out = [
-    '// 自動產生 —— `node scripts/i18n-label-catalog.mjs --write`;不要手改(CI 跑 `--check` 比對原始碼)。',
+    '// 自動產生 —— `node scripts/gates/static/i18n-label-catalog.mjs --write`;不要手改(CI 跑 `--check` 比對原始碼)。',
     '// 鍵與型別由原始碼裡的 t() / resolveI18nLabels / useI18nLabels 呼叫機械讀出(scripts/lib/i18n-catalog.mjs;lib/i18n/README.md「全部可換的鍵」)。',
     '',
     '/**',

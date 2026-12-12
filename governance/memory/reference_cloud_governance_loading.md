@@ -53,7 +53,7 @@ metadata:
 - 2026-06-17 的單一 claude.ai/code 真機 session 曾同時看到 proactive 指引，且在手刻
   `<table>` 時收到 consumer misuse BLOCKER。這只證明那個 target/snapshot 的兩條路徑，
   **不得再描述為「cloud 100% 蓋章」或所有環境無條件生效**。
-- 副產:fork telemetry 僅在 explicit opt-in 時寫入 Git metadata 下的 `governance-runtime/`，不再把 shared runtime state 綁到任一 provider home。SSOT 分類 = `scripts/fork-governance-classification.json`。
+- 副產:fork telemetry 僅在 explicit opt-in 時寫入 Git metadata 下的 `governance-runtime/`，不再把 shared runtime state 綁到任一 provider home。SSOT 分類 = `scripts/data/fork-governance-classification.json`。
 
 **時效注意**:provider 行為、cloud image 與外部 controls 都會變；任何 current claim 必重驗並綁定
 provider/model/version、target、commit/tree、lock 與 evidence expiry。

@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qijenchen.dev/schemas/goal-coverage-v2.json",
+  "title": "Goal coverage gaps (user's goal broken down top-down; gaps only shrink)",
+  "description": "governance/backlog/goal-coverage.json 的欄位規格。規則與驗法:governance/backlog/README.md「目標缺口表」與 scripts/generators/backlog.mjs goalCoverageProblems(組成、原話覆蓋、新待辦 goalLink:BL-421);缺口數只准縮(scripts/lib/defense-health.mjs FROZEN_LIST_FILES)。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schemaVersion", "_authority", "goal", "reviewerModel", "blocks", "gaps", "review"],
+  "properties": {
+    "$schema": { "const": "../../infra/governance/schemas/goal-coverage.schema.json" },
+    "schemaVersion": { "const": 2 },
+    "_authority": { "const": "governance/backlog/README.md" },
+    "goal": {
+      "description": "目標原話的出處:待辦正本某一項的 source[序號](原話逐字住那裡,這裡不抄)。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["backlog", "source"],
+      "properties": {
+        "backlog": { "$ref": "#/$defs/backlogId" },
+        "source": { "type": "integer", "minimum": 0 },
+        "frame": { "type": "string", "minLength": 2, "description": "整句的主幹(例「確保做完會是一個」):八塊都掛在它下面,不是另外要量的一樣;只准是目標原話開頭到第一段塊引文之前那一段(去掉尾端標點與連接詞;scripts/generators/backlog.mjs goalFrameProblem 驗),符合才在原話覆蓋時算已接" }
+      }
+    },
+    "reviewerModel": { "description": "每版覆蓋核對由哪個模型跑(換模型只改這一欄);合回點紀錄 goal-review 那一包讀出的模型要等於它。", "type": "string", "pattern": "^[a-z][a-z0-9.-]+$" },
+    "blocks": { "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/block"} },
+    "gaps": { "type": "array", "items": {"$ref": "#/$defs/gap"} },
+    "review": { "$ref": "#/$defs/review" }
+  },
+  "$defs": {
+    "backlogId": { "type": "string", "pattern": "^BL-(?:\\d{3,}|NEW-\\d+)$" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.]+)?$" },
+    "block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "rank", "quotes", "plain", "components"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+        "rank": { "type": "integer", "minimum": 1, "description": "1 = 最大的沒手段的塊(最缺的排最前面)" },
+        "quotes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 2 },
+          "description": "目標原話的逐字片段(一塊可以接不相連的幾段;八塊合起來要蓋滿原話,BL-421 (6))"
+        },
+        "plain": { "type": "string", "minLength": 2, "description": "給 user 看的一句白話" },
+        "components": { "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/component"}, "description": "這一塊要量的每一樣(BL-421 (1));每一樣要嘛有現有手段、要嘛有缺口列" }
+      }
+    },
+    "gap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "block", "plain", "backlog", "since"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^G-\\d{2,}$" },
+        "block": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+        "plain": { "type": "string", "minLength": 2 },
+        "backlog": { "type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/backlogId"}, "description": "接手這個缺口的未結待辦(至少一項)" },
+        "since": { "$ref": "#/$defs/version" }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "date", "model", "gapsBefore", "gapsAfter", "answers"],
+      "properties": {
+        "version": { "$ref": "#/$defs/version" },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "model": { "type": "string", "pattern": "^[a-z][a-z0-9.-]+$" },
+        "ref": { "type": "string", "minLength": 4, "description": "核對 / 規劃的交件出處" },
+        "gapsBefore": { "anyOf": [{"type": "integer", "minimum": 0}, {"type": "null"}], "description": "上一次核對後的缺口數;第一次 = null" },
+        "gapsAfter": { "type": "integer", "minimum": 0 },
+        "answers": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["A", "B", "C"],
+          "properties": { "A": {"type": "string", "minLength": 2}, "B": {"type": "string", "minLength": 2}, "C": {"type": "string", "minLength": 2} }
+        }
+      }
+    },
+    "mean": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["what", "ref"],
+      "properties": { "what": {"type": "string", "minLength": 2}, "ref": {"type": "string", "pattern": "^[^\\s:]+:\\d+$", "description": "檔:行(檔要在 repo 追蹤、行號在檔內)"} }
+    },
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "plain", "quote", "from"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+        "plain": { "type": "string", "minLength": 2, "description": "這一樣是什麼(白話)" },
+        "quote": { "type": "string", "minLength": 2, "description": "逐字取自 from 的那一句(規劃的量法句、規則句或 user 原話)" },
+        "from": { "type": "string", "pattern": "^(?:[^\\s:]+:\\d+|BL-\\d{3,} source\\[\\d+\\])$", "description": "出處:檔:行,或 BL-xxx source[n](user 原話)" },
+        "means": { "type": "array", "items": {"$ref": "#/$defs/mean"} },
+        "gaps": { "type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^G-\\d{2,}$"}, "description": "這一樣量不到 / 沒手段時,接手的缺口列 id" },
+        "measure": {
+          "type": "array",
+          "minItems": 1,
+          "description": "讀數的數法(BL-421 (9)(a):寫成可重現的指令,誰跑都同一個數)",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["what", "cmd", "value", "at"],
+            "properties": {
+              "what": { "type": "string", "minLength": 2 },
+              "cmd": { "type": "string", "minLength": 4 },
+              "value": { "type": "number" },
+              "at": { "type": "string", "pattern": "^[0-9a-f]{7,40}$", "description": "跑出這個數的 commit" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

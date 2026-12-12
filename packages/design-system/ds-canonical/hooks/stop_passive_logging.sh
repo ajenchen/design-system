@@ -236,7 +236,7 @@ rule_capture_metrics() {
 
 # ─────────────────────────────────────────────────────────────────────────────
 # R5 — infra best-practice score(原 stop_meta_self_audit.sh,2026-05-13 fold)
-#   per-Stop scripts/score-infra-best-practice.mjs(8 dim,0-100)
+#   per-Stop scripts/tools/score-infra-best-practice.mjs(8 dim,0-100)
 #   regression / dim < 80 → log warning to provider-neutral runtime state(內容跟上一筆相同就不寫,見函式尾)
 #   silent log only(no provider-native context transport)
 # ─────────────────────────────────────────────────────────────────────────────
@@ -246,7 +246,7 @@ rule_infra_best_practice_score() {
   score_history_file="$(state_file score-history.jsonl)" || return 0
   local score_output current_score prev_score=0 warnings="" drop low_dims
 
-  score_output=$(node scripts/score-infra-best-practice.mjs --json 2>/dev/null)
+  score_output=$(node scripts/tools/score-infra-best-practice.mjs --json 2>/dev/null)
   [ -z "$score_output" ] && return 0
 
   current_score=$(echo "$score_output" | jq -r '.finalScore // 0' 2>/dev/null || echo 0)

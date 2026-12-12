@@ -142,7 +142,7 @@ export function useScrollByPage<T extends HTMLElement>(
 // 現在揭露只住這裡:消費者宣告「哪些元素是項目、選中寫在哪個屬性」,觸發來源不再分滑鼠 / 鍵盤 / 選單 / 程式。
 
 /**
- * 揭露目標的捲動位置(純函式;閘 `scripts/overflow-reveal-selected-invariant.mjs` 量的就是它的結果)。
+ * 揭露目標的捲動位置(純函式;閘 `scripts/gates/browser/overflow-reveal-selected-invariant.mjs` 量的就是它的結果)。
  * - 置中:項目中心對齊容器可視寬的中心;
  * - 夾住:算出來 < 0 或 > 最大捲動量時夾到兩端(到底時不留空白,此時項目落在靠那一端的半邊);
  * - 項目比「扣掉兩側遮擋後的可讀寬」還寬(置中也會被兩側箭頭 + 淡出切掉):改把開頭對齊左側可讀邊 ——【AI 推導】
@@ -326,7 +326,7 @@ export interface HorizontalOverflowLabels {
 
 /**
  * 解析讀屏名稱(每個鍵各自取):`overrides` → I18nProvider `<componentKey>.<鍵>` → `defaults`(字串與函式同一條路)。
- * `defaults` 請傳 module 層常數(memo 依它)。呼叫端的 `componentKey` 寫字面字串 —— `scripts/i18n-label-catalog.mjs` 由呼叫端讀出鍵。
+ * `defaults` 請傳 module 層常數(memo 依它)。呼叫端的 `componentKey` 寫字面字串 —— `scripts/gates/static/i18n-label-catalog.mjs` 由呼叫端讀出鍵。
  */
 export function useHorizontalOverflowLabels(
   componentKey: string,

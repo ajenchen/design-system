@@ -1,3 +1,5 @@
+// @overlay-open-skip: 2026-12-11 BL-026 —— 唯一的浮層是「四模式」disabled 那一格停用欄位外層的 Tooltip(一句純文字說明停用原因),這一格看的是欄位的停用樣子;
+// 提示打開的樣子 = Tooltip 本身,由 tooltip.stories.tsx「基本用法」與 tooltip.anatomy.stories.tsx(defaultOpen)拍。預設打開會蓋住上一格「readonly」的欄位。
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Search, Eye, EyeOff, X } from 'lucide-react'

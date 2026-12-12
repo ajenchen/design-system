@@ -110,11 +110,12 @@ export const UsageGuidance: Story = {
       </UsageSection>
 
       <UsageSection kind="siblings">
+        {/* 判準只住 popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」;2026-12-12 前這裡寫「選完之後畫面需要保留選中狀態嗎?」= 第二套判準(BL-454(7)) */}
         <TutorialRule
-          title="判斷法：「選完之後畫面需要保留選中狀態嗎？」"
-          note="需要 → Select / SelectMenu；不需要（點完即執行動作）→ DropdownMenu"
+          title="判斷法：先問勾了就生效還是要按套用，再看清單需要什麼"
+          note="勾了就生效、只有選單項（動作、勾選、單選）→ DropdownMenu；另外要搜尋框或底部按鈕 → SelectMenu 型清單；要按「套用」才生效 → 面板（Popover）。欄位觸發的選值 → Select / Combobox"
         >
-          <ExampleCaption>一句話判斷:點完後使用者還需要看到「目前選了什麼」就用 Select / SelectMenu;只是觸發一個動作、選完即關閉就用 DropdownMenu。</ExampleCaption>
+          <ExampleCaption>選完後觸發鈕顯示目前的值(例:分享名單的角色「編輯者 ▾」)仍是 DropdownMenu 的單選項:勾了就生效、清單裡只有選單項。判準的唯一住處是 Popover 規格「按鈕彈出的清單:選單、選單型清單、面板」。</ExampleCaption>
         </TutorialRule>
       </UsageSection>
     </TutorialPage>

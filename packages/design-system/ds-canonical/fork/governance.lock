@@ -63,7 +63,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/delivery-handoff/references/handoff-template.md",
-      "sha256": "ffa3dd1fbdcd2fb6f55582f8c8b5d5bc6706227261a93eeeab1fc0fc7150a01f",
+      "sha256": "7b725e02c38dafc2130f2ad3030b4da62e1cec4ada80625ba6832a2f86a3f661",
       "source": "providers/codex/skills/delivery-handoff",
       "classification": null,
       "destination": null
@@ -415,7 +415,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-story-film/scripts/capture.cjs",
-      "sha256": "ba3ccee19ac9924785ac467917a01b5d7001bdfd72c832eafa92e2311a00f561",
+      "sha256": "6d660726062bf542d635a4408c5c0b6ab745dec78a909c8fb9af07789f607197",
       "source": "providers/codex/skills/product-story-film",
       "classification": null,
       "destination": null
@@ -799,7 +799,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "4bb3b135b8cf17034bf0bc4eb36759e16dc7454d3013bd396d3d110fa6c0ea8a",
+      "sha256": "f55c2fac6e13e038e648f1a8d292a31c8d1bf58250416b475926280e37798547",
       "source": "providers/codex/skills/product-ui-audit",
       "classification": null,
       "destination": null
@@ -807,7 +807,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "f00d0ca51491ed3744bde725e454b2f6f73423db7e1580b732a22df1b9602743",
+      "sha256": "a977845de4067b31a1aaf69988b7a5670f3aece1ae216876394c8a21588fc8d3",
       "source": "providers/codex/skills/product-ui-audit",
       "classification": null,
       "destination": null
@@ -823,7 +823,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/propose-options/SKILL.md",
-      "sha256": "6459be93fd9988988936048594825ced6ba44a95bf4fcc4849aa056f1a3333a5",
+      "sha256": "8fd28e18cf4c38c0fbc67fb00c70d4e4f7a13feffdf6d14cc55648388b1dee1e",
       "source": "providers/codex/skills/propose-options",
       "classification": null,
       "destination": null
@@ -855,7 +855,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/prototype/references/checkpoints.md",
-      "sha256": "2dcfc11d9c6f2f579de0fea3bd94d6f79de40fe2c1a699605fb260b9af573807",
+      "sha256": "70ff0f7ce7573ff66f08006ed172c7a6698ca42c25ae772122cd351c4ffdffc4",
       "source": "providers/codex/skills/prototype",
       "classification": null,
       "destination": null
@@ -887,7 +887,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "3fdb2fb54c73fb616b93d4fc0527d917e0ad7163963ca9997fbb8a4ef30cac9b",
+      "sha256": "7f905eb8c43e6a9db62666389030b5b8e6c09eef36bf2c63087bf555451748af",
       "source": "providers/codex/skills/scan-similar-bugs",
       "classification": null,
       "destination": null
@@ -927,7 +927,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/visual-audit/references/visual-checklist.md",
-      "sha256": "d05a5f6cbb3700364c5b1f9a5d52e8710ff7d4459eaf593683e916be511c3b39",
+      "sha256": "bddc5f14ff3fbdb1346ac07cc8cbb0a6c640a0f5309e03219f960ff2876da514",
       "source": "providers/codex/skills/visual-audit",
       "classification": null,
       "destination": null
@@ -951,7 +951,7 @@
     {
       "schemaVersion": 1,
       "file": "common/closed-tool-execution.mjs",
-      "sha256": "642b3e788646545918fd47900841bb2f13b19252995a4235e1f9b6c039688cda",
+      "sha256": "bdf2b5152baf43527b6efbbb62498b5cd1e1c4304b31a3454d7968ccb13c5773",
       "source": "packages/governance/src/closed-tool-execution.mjs",
       "classification": null,
       "destination": null
@@ -967,7 +967,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "9f528aec330dcb5db62f7c8e5493faf6f6910456ccb87f31e6486a52d4d53c46",
+      "sha256": "718378ceca109e7840cf7d9b80ec53bce1a5b301c80a2b0892f2a097517436b4",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -975,15 +975,15 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-content-debt.mjs",
-      "sha256": "1c9bc383702d364667cffc9bb4a5d5847c3c392f6986d09ba4da3fb991fa1b24",
-      "source": "scripts/governance-content-debt.mjs",
+      "sha256": "598c03b1c5c94459593783e2e5f61589266e81e9f050d76e57fafb44ee7455c4",
+      "source": "scripts/tools/governance-content-debt.mjs",
       "classification": null,
       "destination": null
     },
     {
       "schemaVersion": 1,
       "file": "consumer/lib/closed-tool-execution.mjs",
-      "sha256": "642b3e788646545918fd47900841bb2f13b19252995a4235e1f9b6c039688cda",
+      "sha256": "bdf2b5152baf43527b6efbbb62498b5cd1e1c4304b31a3454d7968ccb13c5773",
       "source": "packages/governance/src/closed-tool-execution.mjs",
       "classification": null,
       "destination": null
@@ -993,6 +993,30 @@
       "file": "consumer/lib/npm-registry-mirror.mjs",
       "sha256": "33006d8fade916016647437729b60d62f7641c5e88ced327b401518715391317",
       "source": "scripts/lib/npm-registry-mirror.mjs",
+      "classification": null,
+      "destination": null
+    },
+    {
+      "schemaVersion": 1,
+      "file": "consumer/lib/product-workspaces.mjs",
+      "sha256": "09f8bf5922e3ad0487d7d9718655b788d5719ac78aa31efa9bc9b49b3bb16ea8",
+      "source": "scripts/lib/product-workspaces.mjs",
+      "classification": null,
+      "destination": null
+    },
+    {
+      "schemaVersion": 1,
+      "file": "consumer/lib/tailwind-utility-worker.cjs",
+      "sha256": "904bc4aacbd1c34f7717fa6929f7fc22c88135d48e015f5c0e139044f7966bf7",
+      "source": "scripts/lib/tailwind-utility-worker.cjs",
+      "classification": null,
+      "destination": null
+    },
+    {
+      "schemaVersion": 1,
+      "file": "consumer/lib/tailwind-utility.cjs",
+      "sha256": "2374460f460d7186b37d4d461f964871618065fc4aa5ab046846ac1d3f619ab9",
+      "source": "scripts/lib/tailwind-utility.cjs",
       "classification": null,
       "destination": null
     },
@@ -1015,7 +1039,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/145aab4b4fc470fc9ba7679b4a1d87d4f6a6d604940bd40f8d675c8af696498f.blob",
-      "sha256": "1ba3db5800c08bd1c01487881d4b333935bef401637a7a1358cf4d4726f1d90a",
+      "sha256": "909050998ef5ecaf06b14da32907207316455b04be82b00d57d0709cf86bea6a",
       "source": "scripts/lib/consumer-control-plane-policy.mjs",
       "classification": null,
       "destination": "scripts/lib/consumer-control-plane-policy.mjs"
@@ -1039,7 +1063,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/2d1ef5617a5ce3c39ad9aae1c42af7d199f9270c0a0ccb490b63d62dbc6913db.blob",
-      "sha256": "642b3e788646545918fd47900841bb2f13b19252995a4235e1f9b6c039688cda",
+      "sha256": "bdf2b5152baf43527b6efbbb62498b5cd1e1c4304b31a3454d7968ccb13c5773",
       "source": "packages/governance/src/closed-tool-execution.mjs",
       "classification": null,
       "destination": "scripts/lib/closed-tool-execution.mjs"
@@ -1055,7 +1079,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/3c86a5e4ebab690ca3a4ea40e456036c6568190d900e57885b4da25a510c1352.blob",
-      "sha256": "e57421ff52ee68510bf070009f25941aa5ff45126c08e32d571c57fd76b59d3a",
+      "sha256": "ed46cda0d121fd4bd81bd83c3904284b43ee6e74122b4dd4e44055d85a001144",
       "source": "infra/governance/schemas/content-debt-baseline.schema.json",
       "classification": null,
       "destination": "governance/schemas/content-debt-baseline.schema.json"
@@ -1071,7 +1095,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/423729840acdd43c812f17c245b871716c6b60f76e4d3e94864d0e34a815bf8d.blob",
-      "sha256": "f4c6a350c40fbc4a3651a7166526d50c2f43b19a663e1d396aabe590b898ab9a",
+      "sha256": "aa0998a9a34f573e5d8b8eeffe815fcf5797bc31ab43e4084d731f84910227f2",
       "source": "scripts/consumer-source-harness.mjs",
       "classification": null,
       "destination": "scripts/consumer-source-harness.mjs"
@@ -1079,7 +1103,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/46f10bc55cdfdf834d0749eebff42ea0bb8576f361b36d2b6ba1851354c50150.blob",
-      "sha256": "d46d3003bd7ae1540310ef4b322d377836b6767dd1aad865711cefe227144d4a",
+      "sha256": "ee1c416e0f3e311a635c8ea53eacdfbad6b43830bf360e3200d68bb20bafe955",
       "source": "scripts/lib/governance-dependency-bootstrap.mjs",
       "classification": null,
       "destination": "scripts/lib/governance-dependency-bootstrap.mjs"
@@ -1087,7 +1111,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/475fba657eaeb8abd88f60635f3eadab27a9d0d3114ba4fffc65f43a2a0fe6e2.blob",
-      "sha256": "c637614e6fe92614ce4a3ca5e75b31a26192436c2f4675bfff831cbbe1343389",
+      "sha256": "e956824746f3030e4351e69bebed95cb3e6226926ff3f5b58218537fef00d488",
       "source": "scripts/setup-workspace.mjs",
       "classification": null,
       "destination": "scripts/setup-workspace.mjs"
@@ -1095,7 +1119,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/566d16c80543409d12c49b0979eb0c882106a4840b948820268b221dd85801ac.blob",
-      "sha256": "11db69d1383dd2b86838648a38978a019a341d14f56e4c958632664f8fac4709",
+      "sha256": "ea76bcb30d0d569d7e45e8da1a2811cfdc95518724ecc8d629a8f619b52d2696",
       "source": "scripts/lib/consumer-output-roots.mjs",
       "classification": null,
       "destination": "scripts/lib/consumer-output-roots.mjs"
@@ -1119,7 +1143,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/5af0a46760af338d51fd0f7950675f8e97f7d2f09386b8818fcd7a58e6654e75.blob",
-      "sha256": "5ebc0faf1f65c49db2fd560d41b2356ed80600e346990a03bdc6af42185d20ee",
+      "sha256": "3431b949c833f76dda73935e2df7101897b407bdfa9defe741838e91845715c8",
       "source": "scripts/lib/launch-browser.mjs",
       "classification": null,
       "destination": "scripts/lib/launch-browser.mjs"
@@ -1135,7 +1159,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/63061e05969667005020166ea2ae7df3c96663f7a928e7dd3eebc1471022df56.blob",
-      "sha256": "ea52c91f3f823fe6687cd83585754c3e9c537560fbc53a124fc9a2782ca58182",
+      "sha256": "73850b9c42080ab126d03230c538eb0c4e0318daca7e442f6f409fdaa84a1fd9",
       "source": "scripts/refresh-fork-launchers.mjs",
       "classification": null,
       "destination": "scripts/refresh-fork-launchers.mjs"
@@ -1143,7 +1167,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/65410b66e8799a560e07b71779c186fed2a0ef50575ac44745df7a0938a9c2b4.blob",
-      "sha256": "7cdcd0d8d148c13f7ca82212d553c3a2a19659064e1ddc1e9f29b748a98598eb",
+      "sha256": "be2a22ccfe01da55aebdadace45a6a863b428d5f2112b903303a47355d476a2e",
       "source": "scripts/product-template-scaffold-lock.mjs",
       "classification": null,
       "destination": "scripts/product-template-scaffold-lock.mjs"
@@ -1151,7 +1175,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/68bfcddff9c4a16388c248cd34fb66163e9e64b3d809a48ef3984f6ae4ff6d12.blob",
-      "sha256": "dc01361bbc81c075ea256bd7707de657364fbf06d898ab45589b27c020c49f54",
+      "sha256": "8d6faeb845244da5374fa7839e1c4b516182d9a2046795ddfc3d95d75e10cfe3",
       "source": "scripts/lib/storybook-static-snapshot.mjs",
       "classification": null,
       "destination": "scripts/lib/storybook-static-snapshot.mjs"
@@ -1183,7 +1207,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7937321877e5c34c27dae36c0d507d21cd42fa3f46a8f11a284b8b4a52b6faa4.blob",
-      "sha256": "4ff0c2f9355b322127b5d37f54fd09f92fbc062724b574731561e016da9858d7",
+      "sha256": "7b59b6c8e139a25baceb593e136de12a6cdf69724edb5a42eee649ed07507ca2",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": "scripts/lint-ds-internal-imports.mjs"
@@ -1223,7 +1247,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7eb6cc60abfdabaf6617c336058fad1454ccde08889295767bfd9b7fd153cc6e.blob",
-      "sha256": "714cffc22825517d8ff6569ea0dfd80ecd2a4300dcc9a8a14229e06c1427e56a",
+      "sha256": "d68fc1708cf4aced0c862dfe88750af54805cf04b9df10d1884950f4575a2d95",
       "source": "scripts/lib/verified-exact-npm-runtime.mjs",
       "classification": null,
       "destination": "scripts/lib/verified-exact-npm-runtime.mjs"
@@ -1239,10 +1263,18 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "fae4ab8f3b8b04cee01aee0e2902780172a60979e04376dc447182e5042df70f",
+      "sha256": "7b5b2c961091642b3fb4717eb1eaf309ba64f729dc6902ed6fb23fd02957d021",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
+    },
+    {
+      "schemaVersion": 1,
+      "file": "consumer/managed-files/91e4dbb760fbe335e8e06fdeadda104511abc271e29d5fdbab44bf343bc632c8.blob",
+      "sha256": "2374460f460d7186b37d4d461f964871618065fc4aa5ab046846ac1d3f619ab9",
+      "source": "scripts/lib/tailwind-utility.cjs",
+      "classification": null,
+      "destination": "scripts/lib/tailwind-utility.cjs"
     },
     {
       "schemaVersion": 1,
@@ -1255,7 +1287,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/92e4828cdcb96ff0d01daa16f6885f24045a8e72820665650f2a1890dc3a446c.blob",
-      "sha256": "c22322959d2898bc8ebb6c95077bd4c97499f49a690e1fe00f2220e8f809f4ef",
+      "sha256": "7c8515c455463955f6929f7e329dea3808b28307846912bc63a2602e078db63b",
       "source": "scripts/lib/a11y-static-server.mjs",
       "classification": null,
       "destination": "scripts/lib/a11y-static-server.mjs"
@@ -1263,7 +1295,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/93a89f16f6717d1e4e4e27ec20ef916e3355c7aa890ca74cd9b12db30d8a899f.blob",
-      "sha256": "b519879ec2c46aded62aafad98fa6ff54d2b246dc92edb3f90fbc4a21cc39595",
+      "sha256": "b123977ad7977ab76c30c42a900b59891ab411b5cedb0d970a4b041d8a3b0a38",
       "source": "template/ds-product-template/.github/workflows/audit.yml",
       "classification": null,
       "destination": ".github/workflows/audit.yml"
@@ -1279,7 +1311,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/9791c85388d2e2e2bd564e2550fadc3351c4c960a47ce838098afcba7544eb90.blob",
-      "sha256": "b25f0d11ab761fb15f4e0b08f5e0a20a1589c434c76d491e82caa265d912cd9c",
+      "sha256": "189a9eeefa0d4df7f951d72f9d9512a41bcbfad16ad01df97cd979845e9c43ec",
       "source": "scripts/verify-upgrade-evidence.mjs",
       "classification": null,
       "destination": "scripts/verify-upgrade-evidence.mjs"
@@ -1294,24 +1326,48 @@
     },
     {
       "schemaVersion": 1,
+      "file": "consumer/managed-files/a5c6c26f97dbdf1fc12fdc19ebcef68382f837e008cc838e9a8c28aed9f0ce36.blob",
+      "sha256": "09f8bf5922e3ad0487d7d9718655b788d5719ac78aa31efa9bc9b49b3bb16ea8",
+      "source": "scripts/lib/product-workspaces.mjs",
+      "classification": null,
+      "destination": "scripts/lib/product-workspaces.mjs"
+    },
+    {
+      "schemaVersion": 1,
       "file": "consumer/managed-files/ab072e7f2eca51f0e18a5e18c4b333260ee5d219a12cc6df5bb2d683f0b2734d.blob",
-      "sha256": "ebeadea1587e2221b4cf421030effbad46437a715a482032fc5b11f70a7bade3",
+      "sha256": "e2bd25643274fd75c721e307534e79a2d79af983c079fbc7c8a85a5f890b2179",
       "source": "scripts/sync-all.mjs",
       "classification": null,
       "destination": "scripts/sync-all.mjs"
     },
     {
       "schemaVersion": 1,
+      "file": "consumer/managed-files/baeba9beebb63f0902c0655007734b403f91ed0f6d70c6f32f18288aadac0c28.blob",
+      "sha256": "904bc4aacbd1c34f7717fa6929f7fc22c88135d48e015f5c0e139044f7966bf7",
+      "source": "scripts/lib/tailwind-utility-worker.cjs",
+      "classification": null,
+      "destination": "scripts/lib/tailwind-utility-worker.cjs"
+    },
+    {
+      "schemaVersion": 1,
       "file": "consumer/managed-files/bc44cabad181f766611dab6a8f52d81100afadd50ac59799015e8ba7bf46d9eb.blob",
-      "sha256": "352b4500fcae5e4e9d4435ac643f5b9ad8014d4627f22f4295b437563c4b531e",
+      "sha256": "4db86c95325690361eddd80d933095e4103c74d13180336049b8bccfa7797b43",
       "source": "scripts/setup-governance.mjs",
       "classification": null,
       "destination": "scripts/setup-governance.mjs"
     },
     {
       "schemaVersion": 1,
+      "file": "consumer/managed-files/c0669a95d8dd4422b31ff9320f3ffd267bae53e02e0da68601fcd2304a15d06f.blob",
+      "sha256": "893614d85f29c232283635605d3386bf6ee4d8b7e53836d3dc475f7844ca5209",
+      "source": "scripts/lib/browser-gate-markers.mjs",
+      "classification": null,
+      "destination": "scripts/lib/browser-gate-markers.mjs"
+    },
+    {
+      "schemaVersion": 1,
       "file": "consumer/managed-files/c4aa767f11714467de0038a2149cf78074baddc17fc6a9e074b6aed7544c6f3c.blob",
-      "sha256": "a16545ea8d4f5224d8133f0bb0b68d5489d8e106fe7594488a78e0e5718b99cc",
+      "sha256": "fb7689d36087d175d55f96f5fc6b2f924e99c3068cde7e1bc1c6c2201f77f605",
       "source": "scripts/verify-consumer-css-entry.mjs",
       "classification": null,
       "destination": "scripts/verify-consumer-css-entry.mjs"
@@ -1367,7 +1423,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e71c65f45c6af7ce12b6b3c0d8028f185da5b719e2050c9b2a6b243d41ae4878.blob",
-      "sha256": "88b91561eb108197bce7faf8ca08721002812b7bf8d70b34818f137d978666c8",
+      "sha256": "32fe766486e4252702ec6adcd90587f52aeea73ee1dcd0c1a4a6944a0578d11d",
       "source": "scripts/audit-consumer-a11y.mjs",
       "classification": null,
       "destination": "scripts/audit-consumer-a11y.mjs"
@@ -1414,6 +1470,14 @@
     },
     {
       "schemaVersion": 1,
+      "file": "consumer/managed-files/ff57e192eb5ab4ae0a26ee9ba6ef322e815a19e5cfe9bf2370d8c2cb26c1f79b.blob",
+      "sha256": "18b373de201da826b793bcc031d6b5a9f1254be25f4af0d3107a57a3da7cd10e",
+      "source": "scripts/lib/static-route-registry.mjs",
+      "classification": null,
+      "destination": "scripts/lib/static-route-registry.mjs"
+    },
+    {
+      "schemaVersion": 1,
       "file": "hooks/_log-fire.sh",
       "sha256": "df8895d9e184f4d358a6ae9f9a6472142a2b5039de9c33e030281da454ee81ff",
       "source": "_log-fire.sh",
@@ -1423,7 +1487,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/block_prototype_imports.py",
-      "sha256": "49a518fe509374ef2777778fca47187f5b4b44849bdf44cd51953e9db8f24a87",
+      "sha256": "c95cfa3358832fbb33d37920df6d4863f70e9fb597e2bd3c4c7fefdccb22d459",
       "source": "block_prototype_imports.py",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1431,7 +1495,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "1f5e632036b014796513e5209ff9b6c422a4886cb0dc3d69ea247d70114b317c",
+      "sha256": "1e258a21c9662481af2c830734a6baaca55e6065816efab454465da6f744080c",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1439,7 +1503,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_code_quality.sh",
-      "sha256": "5e37f171f64a90bce9258846e3bed14c6d1b428b9cb0986f7ba983bd095eab41",
+      "sha256": "cdcf683b263d34bf103f7832c12090d5acad0ecbb5a221a55f63b042401b10ac",
       "source": "check_consumer_code_quality.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1447,7 +1511,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_ds_anchor_preflight.sh",
-      "sha256": "08ca545d5750adc96e7690a32ff54b372d37872e753b55b7af592e7bb4bf735b",
+      "sha256": "03079844932b20f72904d67f843fbab683a1d980d02e887dc5ab9419fb3bcfaa",
       "source": "check_ds_anchor_preflight.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1455,7 +1519,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_dynamic_tailwind_class.sh",
-      "sha256": "4b594725abbb4b462efd5a302e002c5b5decfbcca105ff9fc5c2293cc5131bb6",
+      "sha256": "8b7007e79094c246e7fe3220abd48fbba98296aefa5554580af70442102085ec",
       "source": "check_dynamic_tailwind_class.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1463,7 +1527,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_escape_marker_abuse.sh",
-      "sha256": "1590dcdda2611d07101172ee96a15d8c11a319c1122a508fe2c87aa3ee05e42b",
+      "sha256": "c8e7681781dba286bb7b7e41a9ca7657c7b59df3d0fd35a62adddd0165463ea9",
       "source": "check_escape_marker_abuse.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1471,7 +1535,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_field_family_invariants.sh",
-      "sha256": "219d962a9dfadcc49638be7a758426a7c649da4ee3100dc57ac77f7f5608930d",
+      "sha256": "259b76222ea96caef4b3169a4a6e673a22b70452d7ea35349b9d346079e3210e",
       "source": "check_field_family_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1495,7 +1559,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_layout_space_magic_numbers.sh",
-      "sha256": "0854067151aefff6c13c81d24aa151bff49fe202cfa188ca4ac3f60e79ae0151",
+      "sha256": "56f231cb8df4fe82d93d4a4eee2038b72dafe0ce231e93d0c0e0f15557b9b966",
       "source": "check_layout_space_magic_numbers.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1503,7 +1567,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_opacity_token_usage.sh",
-      "sha256": "a3d0b563d21af54e24814c30daba852c7c8dc07c7cc8cc9343c776f2cb7d7ffd",
+      "sha256": "deba035e082b301458aca1da7cbe23ff867e6f05c30abcd158b5bf135219936b",
       "source": "check_opacity_token_usage.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1511,7 +1575,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_pattern_invariants.sh",
-      "sha256": "9259cc8014b4f75a2f9c23f3004b48c5f4140330ddc1ee74ab1c64612894917a",
+      "sha256": "a737910e72fee3e8ca08db4b6a4439ff6943308ad4c7bbededc375af40bbcf71",
       "source": "check_pattern_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1519,7 +1583,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_sidebar_avatar_canonical.sh",
-      "sha256": "51eb26d3bcd75ade2b964c1f18644919455897be960d2dbbe94fce256ff80c0f",
+      "sha256": "f14bb86fd97dcbd9dff24273037a0efa617d75a9feb96ae8d83d83b65c86ff00",
       "source": "check_sidebar_avatar_canonical.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1527,7 +1591,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_story_determinism.sh",
-      "sha256": "feba8c2cbafc34d7de56fbd18f410c8d3b6f3ff639db25411f3af99616f28d98",
+      "sha256": "0956e16287a005ef0a101edf2351a9eaaefee56d2abc70f83dd7aded97192a35",
       "source": "check_story_determinism.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1535,7 +1599,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_story_invariants.sh",
-      "sha256": "cda2919eac99f579e9368eb8f4ce3ee46b6a584237fd13b103d70a4f3e27f307",
+      "sha256": "028ed9e55e2103c880081bc880e525e8def55a1206b236989a2a2bb490a1189e",
       "source": "check_story_invariants.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1543,7 +1607,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_tabs_content_chrome_body_double_gap.sh",
-      "sha256": "f5c1cf20026123d5cd626218e4297696804131a7ef1035f26d38dbd44591f15f",
+      "sha256": "98d8207b7eb8e41355f6af26cd8d88bff5440b79258500129dc69f01cd1d5692",
       "source": "check_tabs_content_chrome_body_double_gap.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1551,7 +1615,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_tailwind_wildcard_in_docs.sh",
-      "sha256": "2671980483e5f10a4f3af533178f35ec372807b1788d18d03ab51b28f57c695c",
+      "sha256": "c402fe72f9b7abfed38afa380b3a9527c0b27c5764192536c173363a51b5ac72",
       "source": "check_tailwind_wildcard_in_docs.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1559,7 +1623,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/inject_deploy_url_after_push.sh",
-      "sha256": "4ebc54f64a4c70e60a8c08a20781be86dfb48f8fcd10ce926877dc6b5c86f8b6",
+      "sha256": "880ac4758a03af4e4b4e00aa0a57fcd9462f1dfcc073a813124db639955d53ae",
       "source": "inject_deploy_url_after_push.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1575,7 +1639,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_ds_removed_names.sh",
-      "sha256": "07a79b1af5d50070b9aeb39c21fcc7e4acc54bdaf968812c656fdd76c924942f",
+      "sha256": "f117792af0555fcd3679af2162160972b283019aeed32ec9bb1a0d15fb60b179",
       "source": "lib/_ds_removed_names.sh",
       "classification": "HELPER",
       "destination": null
@@ -1591,7 +1655,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_micro_geometry.sh",
-      "sha256": "e31b71e37657ff339c62f79bd9b584f14c469f71bc157017cfd0e135cf5eab3f",
+      "sha256": "4375402302249cb0b94eec48af743863fcc780d47efb3d404553cd2b93153a66",
       "source": "lib/_micro_geometry.sh",
       "classification": "HELPER",
       "destination": null
@@ -1599,7 +1663,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_provider_paths.sh",
-      "sha256": "c9067a77a3c3ee47cdf1a1c836afff10e04dbd7cf534d003b4227b8f280db88a",
+      "sha256": "df84018bd81573ccde3efde7b52c529d5b9d5150aabfdb1332422dc3cfb7352f",
       "source": "lib/_provider_paths.sh",
       "classification": "HELPER",
       "destination": null
@@ -1607,7 +1671,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/tsx-governance-analysis.mjs",
-      "sha256": "e1b26967fad39d9b7dbd4aac8eb2a568eca910cd6857e6fd1ffd4b1b99f0157b",
+      "sha256": "4193e8f96343ceda5d2f709d4db60125756ea115f79db964fb84d614fe7a4170",
       "source": "lib/tsx-governance-analysis.mjs",
       "classification": "HELPER",
       "destination": null
@@ -1695,7 +1759,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/provider-hook-output-transport.mjs",
-      "sha256": "0cd67de61a49b7a0b822df368d5430fff44b9addf85150784d7d63ba323ed178",
+      "sha256": "d3c4e64ee519247ee446238b277435f5f6a581ffa734197d8a3049b040cb09f1",
       "source": "scripts/lib/provider-hook-output-transport.mjs",
       "classification": null,
       "destination": null
@@ -1711,7 +1775,7 @@
     {
       "schemaVersion": 1,
       "file": "manifest.json",
-      "sha256": "8fa3772ab18ced76ee6a79a0669d335c7745826b7f16f4787357383b0bb95088",
+      "sha256": "e079e1838c788c105496ed5adcb019adf268021a4f98dcfb6a3de9860463bc84",
       "source": null,
       "classification": null,
       "destination": null
@@ -1775,7 +1839,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/delivery-handoff/references/handoff-template.md",
-      "sha256": "ffa3dd1fbdcd2fb6f55582f8c8b5d5bc6706227261a93eeeab1fc0fc7150a01f",
+      "sha256": "7b725e02c38dafc2130f2ad3030b4da62e1cec4ada80625ba6832a2f86a3f661",
       "source": "skills/delivery-handoff/references/handoff-template.md",
       "classification": null,
       "destination": null
@@ -2127,7 +2191,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-story-film/scripts/capture.cjs",
-      "sha256": "ba3ccee19ac9924785ac467917a01b5d7001bdfd72c832eafa92e2311a00f561",
+      "sha256": "6d660726062bf542d635a4408c5c0b6ab745dec78a909c8fb9af07789f607197",
       "source": "skills/product-story-film/scripts/capture.cjs",
       "classification": null,
       "destination": null
@@ -2511,7 +2575,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "4bb3b135b8cf17034bf0bc4eb36759e16dc7454d3013bd396d3d110fa6c0ea8a",
+      "sha256": "f55c2fac6e13e038e648f1a8d292a31c8d1bf58250416b475926280e37798547",
       "source": "skills/product-ui-audit/references/audit-checks.md",
       "classification": null,
       "destination": null
@@ -2519,7 +2583,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "f00d0ca51491ed3744bde725e454b2f6f73423db7e1580b732a22df1b9602743",
+      "sha256": "a977845de4067b31a1aaf69988b7a5670f3aece1ae216876394c8a21588fc8d3",
       "source": "skills/product-ui-audit/references/common-misuses.md",
       "classification": null,
       "destination": null
@@ -2535,7 +2599,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/propose-options/SKILL.md",
-      "sha256": "c828c0ba3c423d209bb1f0aeab7cc206b967f0d5161c8d2376598cfb46149a0a",
+      "sha256": "83137ce0ee49288ecc51d1fca50a5be6c5a7bdfd6deac064e1cd905c962c4d55",
       "source": "skills/propose-options/SKILL.md",
       "classification": null,
       "destination": null
@@ -2567,7 +2631,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/prototype/references/checkpoints.md",
-      "sha256": "2dcfc11d9c6f2f579de0fea3bd94d6f79de40fe2c1a699605fb260b9af573807",
+      "sha256": "70ff0f7ce7573ff66f08006ed172c7a6698ca42c25ae772122cd351c4ffdffc4",
       "source": "skills/prototype/references/checkpoints.md",
       "classification": null,
       "destination": null
@@ -2599,7 +2663,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "cd697f2a57bb429ae2e275e59e8b43b0c3f6ca753fb351d7996b16c3a914a38b",
+      "sha256": "77a574e1ac40a92dda331f566fe7584c49d08f3dc528156c8a81288f99e0288a",
       "source": "skills/scan-similar-bugs/SKILL.md",
       "classification": null,
       "destination": null
@@ -2639,7 +2703,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/visual-audit/references/visual-checklist.md",
-      "sha256": "d05a5f6cbb3700364c5b1f9a5d52e8710ff7d4459eaf593683e916be511c3b39",
+      "sha256": "bddc5f14ff3fbdb1346ac07cc8cbb0a6c640a0f5309e03219f960ff2876da514",
       "source": "skills/visual-audit/references/visual-checklist.md",
       "classification": null,
       "destination": null
@@ -2703,7 +2767,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/delivery-handoff/references/handoff-template.md",
-      "sha256": "ffa3dd1fbdcd2fb6f55582f8c8b5d5bc6706227261a93eeeab1fc0fc7150a01f",
+      "sha256": "7b725e02c38dafc2130f2ad3030b4da62e1cec4ada80625ba6832a2f86a3f661",
       "source": "skills/delivery-handoff/references/handoff-template.md",
       "classification": null,
       "destination": null
@@ -3055,7 +3119,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-story-film/scripts/capture.cjs",
-      "sha256": "ba3ccee19ac9924785ac467917a01b5d7001bdfd72c832eafa92e2311a00f561",
+      "sha256": "6d660726062bf542d635a4408c5c0b6ab745dec78a909c8fb9af07789f607197",
       "source": "skills/product-story-film/scripts/capture.cjs",
       "classification": null,
       "destination": null
@@ -3439,7 +3503,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "4bb3b135b8cf17034bf0bc4eb36759e16dc7454d3013bd396d3d110fa6c0ea8a",
+      "sha256": "f55c2fac6e13e038e648f1a8d292a31c8d1bf58250416b475926280e37798547",
       "source": "skills/product-ui-audit/references/audit-checks.md",
       "classification": null,
       "destination": null
@@ -3447,7 +3511,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "f00d0ca51491ed3744bde725e454b2f6f73423db7e1580b732a22df1b9602743",
+      "sha256": "a977845de4067b31a1aaf69988b7a5670f3aece1ae216876394c8a21588fc8d3",
       "source": "skills/product-ui-audit/references/common-misuses.md",
       "classification": null,
       "destination": null
@@ -3463,7 +3527,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/propose-options/SKILL.md",
-      "sha256": "6459be93fd9988988936048594825ced6ba44a95bf4fcc4849aa056f1a3333a5",
+      "sha256": "8fd28e18cf4c38c0fbc67fb00c70d4e4f7a13feffdf6d14cc55648388b1dee1e",
       "source": "skills/propose-options/SKILL.md",
       "classification": null,
       "destination": null
@@ -3495,7 +3559,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/prototype/references/checkpoints.md",
-      "sha256": "2dcfc11d9c6f2f579de0fea3bd94d6f79de40fe2c1a699605fb260b9af573807",
+      "sha256": "70ff0f7ce7573ff66f08006ed172c7a6698ca42c25ae772122cd351c4ffdffc4",
       "source": "skills/prototype/references/checkpoints.md",
       "classification": null,
       "destination": null
@@ -3527,7 +3591,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "3fdb2fb54c73fb616b93d4fc0527d917e0ad7163963ca9997fbb8a4ef30cac9b",
+      "sha256": "7f905eb8c43e6a9db62666389030b5b8e6c09eef36bf2c63087bf555451748af",
       "source": "skills/scan-similar-bugs/SKILL.md",
       "classification": null,
       "destination": null
@@ -3567,7 +3631,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/visual-audit/references/visual-checklist.md",
-      "sha256": "d05a5f6cbb3700364c5b1f9a5d52e8710ff7d4459eaf593683e916be511c3b39",
+      "sha256": "bddc5f14ff3fbdb1346ac07cc8cbb0a6c640a0f5309e03219f960ff2876da514",
       "source": "skills/visual-audit/references/visual-checklist.md",
       "classification": null,
       "destination": null
@@ -3583,7 +3647,7 @@
     {
       "schemaVersion": 1,
       "file": "references/ds-removed-names.json",
-      "sha256": "53369252fa46cc447e443cb99855a3287220778fe23702886d671041fda6b414",
+      "sha256": "7659c5d07979fb08175902f399b3123351996c2be994937a4352e6914455efeb",
       "source": "packages/design-system/ds-changes.json",
       "classification": null,
       "destination": null
@@ -3591,7 +3655,7 @@
     {
       "schemaVersion": 1,
       "file": "references/story-baseline-registry.json",
-      "sha256": "59402462d1287ffc548ae1b11fa0207019b69c366f0b52e9f35c3e76d6b07e38",
+      "sha256": "6ed6c78fd3367791ad158de27c28c316954d69a65b4813a7a3b7e835db580f4c",
       "source": "packages/design-system/ds-canonical/references/story-baseline-registry.json",
       "classification": null,
       "destination": null
@@ -3607,7 +3671,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.json",
-      "sha256": "d48f8e0df9706f0c0a278d0528d0aad68d99ce334ddffa72686c8b1bebbcc30b",
+      "sha256": "9836a3a187e69305248f2b137a090bfb33b6aeb51084ab794ac8dab27c6a1ca2",
       "source": "packages/design-system/src/tokens/utility-registry.json",
       "classification": null,
       "destination": null
@@ -3615,7 +3679,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.schema.json",
-      "sha256": "6a729457f70d78104b3ebf09042fdbac34067b60d9645bb683bdb42400af1d0c",
+      "sha256": "e00267b15e3eb78eb2829c914cbc656f0e23007d38edf3429ed1d112b00156ba",
       "source": "packages/design-system/src/tokens/utility-registry.schema.json",
       "classification": null,
       "destination": null
@@ -3679,7 +3743,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/delivery-handoff/references/handoff-template.md",
-      "sha256": "ffa3dd1fbdcd2fb6f55582f8c8b5d5bc6706227261a93eeeab1fc0fc7150a01f",
+      "sha256": "7b725e02c38dafc2130f2ad3030b4da62e1cec4ada80625ba6832a2f86a3f661",
       "source": null,
       "classification": null,
       "destination": null
@@ -4031,7 +4095,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-story-film/scripts/capture.cjs",
-      "sha256": "ba3ccee19ac9924785ac467917a01b5d7001bdfd72c832eafa92e2311a00f561",
+      "sha256": "6d660726062bf542d635a4408c5c0b6ab745dec78a909c8fb9af07789f607197",
       "source": null,
       "classification": null,
       "destination": null
@@ -4415,7 +4479,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "4bb3b135b8cf17034bf0bc4eb36759e16dc7454d3013bd396d3d110fa6c0ea8a",
+      "sha256": "f55c2fac6e13e038e648f1a8d292a31c8d1bf58250416b475926280e37798547",
       "source": null,
       "classification": null,
       "destination": null
@@ -4423,7 +4487,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "f00d0ca51491ed3744bde725e454b2f6f73423db7e1580b732a22df1b9602743",
+      "sha256": "a977845de4067b31a1aaf69988b7a5670f3aece1ae216876394c8a21588fc8d3",
       "source": null,
       "classification": null,
       "destination": null
@@ -4439,7 +4503,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/propose-options/SKILL.md",
-      "sha256": "6eabc38f182428fc5bba06ae8d699fcf3228b2c728619a41aa14572e73337a2e",
+      "sha256": "8a90aa227537bd12a9b49040f3ff27f9c9b53a2bb445bc975f20b5e2a988c19e",
       "source": null,
       "classification": null,
       "destination": null
@@ -4471,7 +4535,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/prototype/references/checkpoints.md",
-      "sha256": "2dcfc11d9c6f2f579de0fea3bd94d6f79de40fe2c1a699605fb260b9af573807",
+      "sha256": "70ff0f7ce7573ff66f08006ed172c7a6698ca42c25ae772122cd351c4ffdffc4",
       "source": null,
       "classification": null,
       "destination": null
@@ -4503,7 +4567,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/scan-similar-bugs/SKILL.md",
-      "sha256": "59565567c4a1b1a32ab0ba396a02a1073c7d1adfa680cc12ed7cf67d437deb29",
+      "sha256": "dacdb361bf7c4e634603567ea24994cc12b337d326e000cc9828a24e2ede9917",
       "source": null,
       "classification": null,
       "destination": null
@@ -4543,7 +4607,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/visual-audit/references/visual-checklist.md",
-      "sha256": "d05a5f6cbb3700364c5b1f9a5d52e8710ff7d4459eaf593683e916be511c3b39",
+      "sha256": "bddc5f14ff3fbdb1346ac07cc8cbb0a6c640a0f5309e03219f960ff2876da514",
       "source": null,
       "classification": null,
       "destination": null

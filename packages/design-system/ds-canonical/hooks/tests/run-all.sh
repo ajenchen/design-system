@@ -93,7 +93,7 @@ fi
 # non-empty + is-directory check that exits the suite. One unguarded site is enough to turn a
 # broken TMPDIR into `git init` / `rm -rf` inside this corpus(2026-11-17 and 11-18), so refuse
 # the whole run up front instead of finding out after a suite has already written.
-if ! node "$GOVERNANCE_PROJECT_DIR/scripts/hook-test-fixture-guard-invariant.mjs"; then
+if ! node "$GOVERNANCE_PROJECT_DIR/scripts/gates/static/hook-test-fixture-guard-invariant.mjs"; then
   echo "❌ hook tests refused:fix the unguarded mktemp -d listed above first" >&2
   exit 1
 fi

@@ -18,7 +18,7 @@ if [ -z "${TMPDIR:-}" ] || [ ! -d "$TMPDIR" ]; then
 fi
 trap 'rm -rf "$TMPDIR"' EXIT
 PROJECT_DIR="$TMPDIR/project"
-mkdir -p "$PROJECT_DIR/scripts/lib" \
+mkdir -p "$PROJECT_DIR/scripts/lib" "$PROJECT_DIR/scripts/tools" \
   "$PROJECT_DIR/packages/design-system/src/components/Button"
 git -C "$PROJECT_DIR" init -q
 GIT_DIR="$(git -C "$PROJECT_DIR" rev-parse --absolute-git-dir)"
@@ -26,9 +26,9 @@ GIT_DIR="$(cd "$GIT_DIR" && pwd -P)"
 EVIDENCE_ROOT="$GIT_DIR/governance-runtime/evidence"
 cp "$REPO_ROOT/scripts/lib/governance-runtime-evidence.mjs" "$PROJECT_DIR/scripts/lib/governance-runtime-evidence.mjs"
 # Mechanism 3 動態門檻的唯一實作(hook 呼叫 `--thresholds`;Tests 25-27)
-cp "$REPO_ROOT/scripts/calc-self-audit-baseline.mjs" "$PROJECT_DIR/scripts/calc-self-audit-baseline.mjs"
+cp "$REPO_ROOT/scripts/tools/calc-self-audit-baseline.mjs" "$PROJECT_DIR/scripts/tools/calc-self-audit-baseline.mjs"
 cp "$REPO_ROOT/packages/governance/src/closed-tool-execution.mjs" "$PROJECT_DIR/scripts/lib/closed-tool-execution.mjs"
-cat > "$PROJECT_DIR/scripts/verify-deep-audit-coverage.mjs" <<'VERIFY_FIXTURE'
+cat > "$PROJECT_DIR/scripts/tools/verify-deep-audit-coverage.mjs" <<'VERIFY_FIXTURE'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -57,7 +57,7 @@ VERIFY_FIXTURE
     printf "  %s: { tier: '%s' },\n" "$dim" "$tier"
   done
   echo '}'
-} > "$PROJECT_DIR/scripts/audit-coverage-matrix.mjs"
+} > "$PROJECT_DIR/scripts/tools/audit-coverage-matrix.mjs"
 printf 'export const Button = 1\n' > "$PROJECT_DIR/packages/design-system/src/components/Button/button.tsx"
 export GOVERNANCE_PROJECT_DIR="$PROJECT_DIR"
 export GOVERNANCE_STATE_DIR="$GIT_DIR/governance-runtime/state"
@@ -266,7 +266,7 @@ printf '%s\n' '{"dim":3,"hook":"poison","residueCount":0,"findings":[]}' > "$PRO
 printf '%s\n' '{"component":"Button","claimsVerified":1,"falseClaims":[]}' > "$PROJECT_DIR/.claude/logs/claude-a1b-deep/Button.json"
 cp "$PROJECT_DIR/.claude/logs/claude-a1b-deep/Button.json" "$PROJECT_DIR/.claude/logs/codex-phaseB/Button.json"
 set +e
-(cd "$PROJECT_DIR" && node scripts/verify-deep-audit-coverage.mjs --self-provider alpha >/dev/null 2>&1)
+(cd "$PROJECT_DIR" && node scripts/tools/verify-deep-audit-coverage.mjs --self-provider alpha >/dev/null 2>&1)
 VERIFY_FIXTURE_EXIT=$?
 set -e
 [ "$VERIFY_FIXTURE_EXIT" = "1" ] || { echo "FATAL: incomplete verifier fixture must exit 1, got $VERIFY_FIXTURE_EXIT"; exit 1; }
@@ -276,7 +276,7 @@ run_test "Test 10: poisoned .claude deep-audit ledger → block" 1 "" "deep audi
 
 # Test 11: the hook accepts a manifest-authorized one-run waiver after `.claude` deletion,
 # and never forwards adapter-injected ambient peer metadata as a verifier assertion.
-# Full immutable run/envelope closure belongs to scripts/test-verify-deep-audit-coverage.mjs;
+# Full immutable run/envelope closure belongs to scripts/tests/tools/test-verify-deep-audit-coverage.mjs;
 # this focused fixture proves argument wiring and that provider-home poison is never authority.
 mkdir -p "$EVIDENCE_ROOT/deep-audit"
 printf '%s\n' '{"secondOpinion":"waived-by-user"}' > "$EVIDENCE_ROOT/deep-audit/fixture-complete.json"
@@ -849,7 +849,7 @@ run_test_locales "Test 79: 「你執行下面這行」+ 不帶 ! 的程式碼區
 
 # Tests 80-92(2026-11-21,工作包 E7):Mechanism 12 發版前機器可讀項目自我稽核。
 # user 2026-11-17 原話「你他媽確定沒有遺漏或亂做其他東西了齁？不要每次我還要再三詢問你你他媽才會知道自己錯在哪」。
-# 這組驗 hook 的接線(哪些字送進判定、範圍從哪裡算、紀錄在哪、擋下的理由從哪來);逐句判定表與紀錄判定表在 scripts/test-release-self-audit.mjs。
+# 這組驗 hook 的接線(哪些字送進判定、範圍從哪裡算、紀錄在哪、擋下的理由從哪來);逐句判定表與紀錄判定表在 scripts/tests/tools/test-release-self-audit.mjs。
 # 專用 fixture:一個有產品檔、有 upstream 的 Git repo(用 clone 建 upstream,不 push),判定腳本照抄本 repo 的版本。
 RSA_SRC="$TMPDIR/release-src"
 RSA_PROJECT="$TMPDIR/release-project"
@@ -878,7 +878,7 @@ for (const file of seen) {
 }
 console.log(`rsa fixture: 照抄 ${seen.size} 個檔(${[...seen].map((file) => relative(root, file)).sort().join(' ')})`)
 RSA_COPY
-node "$TMPDIR/rsa-copy-import-chain.mjs" "$REPO_ROOT" "$RSA_SRC" scripts/release-self-audit.mjs scripts/release-orchestrator.mjs \
+node "$TMPDIR/rsa-copy-import-chain.mjs" "$REPO_ROOT" "$RSA_SRC" scripts/tools/release-self-audit.mjs scripts/tools/release-orchestrator.mjs \
   || { echo "  FAIL  rsa fixture: import 鏈照抄失敗"; FAIL=$((FAIL+1)); }
 cp "$REPO_ROOT/infra/governance/release-workflow.json" "$RSA_SRC/infra/governance/"
 printf 'export const Button = 1\n' > "$RSA_SRC/packages/design-system/src/components/Button/button.tsx"
@@ -892,15 +892,15 @@ RSA_RECORD_DIR="$(cd "$(git -C "$RSA_PROJECT" rev-parse --absolute-git-dir)" && 
 # 紀錄產生器:正式的 collectSelfAudit / writeSelfAuditRecord,只把 CI 讀回換成合成的(green / failed);
 # tampered = 拿未解的紀錄,手把 pr-checks 改成 ok、未解數改成 0,不重算 sha256(模擬 AI 手改紀錄)。
 cat > "$TMPDIR/rsa-write-record.mjs" <<RSA_WRITER
-import { FRESH_CONSUMER_CHECK_NAME, collectSelfAudit, writeSelfAuditRecord } from '$RSA_PROJECT/scripts/release-self-audit.mjs'
-import { classifyVersionBump } from '$RSA_PROJECT/scripts/release-orchestrator.mjs'
+import { FRESH_CONSUMER_CHECK_NAME, collectSelfAudit, writeSelfAuditRecord } from '$RSA_PROJECT/scripts/tools/release-self-audit.mjs'
+import { classifyVersionBump } from '$RSA_PROJECT/scripts/tools/release-orchestrator.mjs'
 const mode = process.argv[2]
 const green = mode === 'green'
 const record = collectSelfAudit({
   // 版號讀回也換成合成的(2026-11-28 R100 加的 version-bump 必備來源):fixture 不碰網路,版號一律「還沒發布過」
   readVersionBump: () => classifyVersionBump({ version: '0.0.1', publishedState: false }),
   // 合併前全新專案那一關(2026-12-04 BL-220 加的 fresh-consumer 必備來源):一律合成成綠 —— 這組只驗 hook 接線,
-  // 「CI 紅」那一面只讓 pr-checks 未解(Test 90 斷言未解恰 1 項);fresh-consumer 自己的兩面在 scripts/test-release-self-audit.mjs
+  // 「CI 紅」那一面只讓 pr-checks 未解(Test 90 斷言未解恰 1 項);fresh-consumer 自己的兩面在 scripts/tests/tools/test-release-self-audit.mjs
   readFreshConsumerCheck: ({ headSha }) => [{ id: 1, name: FRESH_CONSUMER_CHECK_NAME, headSha, status: 'completed', conclusion: 'success', url: null }],
   readPullRequestChecks: ({ headSha }) => ({
     status: green ? 'complete' : 'failed',
@@ -1148,7 +1148,7 @@ cap_case() {
   {
     for i in $(seq 1 "$3"); do printf 'spec line %s\n' "$i"; done
     if [ "$4" -gt 0 ]; then
-      printf '## 被引用(auto-maintained by scripts/add-reciprocal-pointers.mjs)\n'
+      printf '## 被引用(auto-maintained by scripts/gates/static/add-reciprocal-pointers.mjs)\n'
       for i in $(seq 2 "$4"); do printf -- '- pointer %s\n' "$i"; done
     fi
   } > "$PROJECT_DIR/$CAP_SPEC_REL"
@@ -1648,5 +1648,301 @@ else
   echo "  FAIL  Test 145x-147y: 突變沒有生效(判定 / 豁免那一行不是剛好一行)"; FAIL=$((FAIL+1))
 fi
 
+# ── Test 148:BL-334(併入 BL-330)撤回句「收回 / 撤回 + 請你 …」不是新交辦;撤回後另給新指令照擋 ──
+BL334_RETRACT='收回剛才請你在終端機跑那一行指令：照規範，git 指令不該交給你跑。我先看能不能用不碰被鎖路徑的做法自己補上那些檔：'
+direct_case "Test 148a: 161 錨例「收回剛才請你在終端機跑那一行指令」→ no block" 0 "$BL334_RETRACT"
+direct_case "Test 148b: 「收回剛才那行，改請你在終端機跑 git pull」(撤回後另給新指令)→ block" 1 '收回剛才那行，改請你在終端機跑 git pull。' "SELF-LOCK HANDOFF"
+direct_case "Test 148c: 「收回剛才那行改請你在終端機跑 git pull」(同一子句、撤回字不緊貼交辦)→ block" 1 '收回剛才那行改請你在終端機跑 git pull。' "SELF-LOCK HANDOFF"
+ask_case "Test 148d: 該不該問同一形狀「收回剛才請你決定的那一題」→ no block" 0 '收回剛才請你決定的那一題，這題我照規格做完了。'
+ask_case "Test 148e: 「收回那一題，改請你決定 A 還是 B」(撤回後另提請求)→ block" 1 '收回那一題，改請你決定 A 還是 B。'
+
+# ── Test 149:BL-330 把 user 的問句重述成小標題 ≠ 請 user 決定(查本回合 user 原話)──
+ask_user_case() {
+  # $1 名稱;$2 1 該擋 / 0 不該;$3 user 原話;$4 回覆
+  local transcript="$TMPDIR/ask-user-$((PASS + FAIL)).jsonl" out rc=0 got=0
+  printf '%s\n' "$(rec_user "$3")" "$(rec_text "$4")" > "$transcript"
+  out=$(jq -nc --arg path "$transcript" '{transcript_path:$path,session_id:"ask",last_assistant_message:""}' | bash "$HOOK" 2>/dev/null) || rc=$?
+  [ "$rc" = "0" ] && printf '%s' "$out" | grep -qF 'ASK-ROUTE BLOCKER' && got=1
+  if [ "$rc" = "0" ] && [ "$got" = "$2" ]; then
+    echo "  PASS  $1"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  $1 (rc=$rc ASK-ROUTE block=$got want=$2 out=${out:0:160})"; FAIL=$((FAIL+1))
+  fi
+}
+BL330_USER_Q='為何又要我問才發現有不合理的地方？難道我一開始原話說明的目標不夠清楚嗎？'
+ask_user_case "Test 149a: 161 錨例小標題「**為什麼總要等你問才發現**」複述 user 的問題 → no block" 0 "$BL330_USER_Q" "$(printf '%s\n\n%s' '**為什麼總要等你問才發現**' '因為檢查只比對字面，這一版改成查交付物。')"
+ask_user_case "Test 149b: 161 錨例「- **有變的都會直接給你圖嗎？**」複述 user 的問題 → no block" 0 '有變的都會直接給我圖嗎？' "$(printf '%s\n%s' '- **有變的都會直接給你圖嗎？**' '- 會，產生器自動放前後圖。')"
+ask_user_case "Test 149c: 問句小標題不是 user 問過的(要不要我把舊檔刪掉？)→ block" 1 "$BL330_USER_Q" "$(printf '%s\n\n%s' '**要不要我把舊檔刪掉？**' '舊檔有三個。')"
+ask_user_case "Test 149d: 小標題含請求字、不是 user 的題目(為什麼要等你決定？)→ block" 1 "$BL330_USER_Q" '**為什麼要等你決定？**'
+ask_user_case "Test 149e: 同 149a 的小標題,但 user 沒問過這題 → block(放行只來自 user 原話)" 1 '這兩個做法哪個好' "$(printf '%s\n\n%s' '**為什麼總要等你問才發現**' '因為檢查只比對字面。')"
+
+# ── Test 150:stopChecks 登記(BL-330;規劃 2.B 做法 1)──
+# 每一支 Stop hook 的擋下都走 lib/_stop_block.sh 的 governance_stop_block <字面 id>;id 要登記在
+# failure-class-registry.json stopChecks(judges = deliverable / reply-text;reply-text 必填 whyNotDeliverable);
+# 登記了要有人用;Stop hook 不得自己印 governanceDecision(繞過出口)。沒登記的合成檢查 → 紅。
+STOP_REGISTRY="$REPO_ROOT/packages/design-system/ds-canonical/references/failure-class-registry.json"
+STOP_HOOK_DIR="$REPO_ROOT/packages/design-system/ds-canonical/hooks"
+STOP_HOOKS=()
+while IFS= read -r STOP_HOOK_NAME; do
+  [ -n "$STOP_HOOK_NAME" ] && STOP_HOOKS+=("$STOP_HOOK_DIR/$STOP_HOOK_NAME")
+done < <(jq -r '.hooks.Stop[]?.hooks[]?.hook' "$STOP_HOOK_DIR/registrations.json")
+stop_check_problems() {
+  # $1 = 登記檔;其餘 = 要掃的 hook 檔。每個問題印一行;沒有問題不印。呼叫點 = 行首(縮排後)就是 governance_stop_block 的那一行
+  # (訊息字串裡提到函式名不算)
+  local registry="$1" used id
+  shift
+  grep -nE '^[[:space:]]*governance_stop_block[[:space:]]' "$@" \
+    | grep -vE 'governance_stop_block[[:space:]]+[A-Za-z0-9-]+[[:space:]]+"' | sed 's/^/non-literal:/'
+  used=$(grep -hoE '^[[:space:]]*governance_stop_block[[:space:]]+[A-Za-z0-9-]+[[:space:]]+"' "$@" \
+    | sed -E 's/.*governance_stop_block[[:space:]]+([A-Za-z0-9-]+).*/\1/' | sort -u)
+  for id in $used; do
+    jq -e --arg id "$id" '.stopChecks[$id] | type == "object"
+      and (.judges == "deliverable" or (.judges == "reply-text" and ((.whyNotDeliverable // "") | length > 0)))' \
+      "$registry" >/dev/null 2>&1 || echo "unregistered:$id"
+  done
+  for id in $(jq -r '.stopChecks // {} | keys[]' "$registry"); do
+    printf '%s\n' "$used" | grep -qxF "$id" || echo "orphan:$id"
+  done
+  grep -lE 'governanceDecision' "$@" | sed 's/^/bypass:/'
+}
+stop_registry_case() {
+  # $1 名稱;$2 期望(空 = 沒有問題;否則 = 必須出現的那一行);其餘 = stop_check_problems 的參數
+  local name="$1" want="$2" got
+  shift 2
+  got=$(stop_check_problems "$@")
+  if { [ -z "$want" ] && [ -z "$got" ]; } || { [ -n "$want" ] && printf '%s\n' "$got" | grep -qxF "$want"; }; then
+    echo "  PASS  $name"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  $name (want=${want:-無問題} got=$(printf '%s' "$got" | tr '\n' ' ' | head -c 240))"; FAIL=$((FAIL+1))
+  fi
+}
+if [ "${#STOP_HOOKS[@]}" -ge 2 ]; then
+  stop_registry_case "Test 150a: 現有 Stop hook 的擋下全部登記、沒有孤兒、沒有繞過出口" "" "$STOP_REGISTRY" "${STOP_HOOKS[@]}"
+  STOP_SYNTH="$TMPDIR/stop-synth"
+  mkdir -p "$STOP_SYNTH"
+  printf '%s\n' '#!/bin/bash' 'source "$(dirname "$0")/lib/_stop_block.sh"' 'governance_stop_block zz-synthetic "🚨 合成檢查"' > "$STOP_SYNTH/synthetic_stop.sh"
+  stop_registry_case "Test 150b: 合成檢查用沒登記的 id → 紅(unregistered)" "unregistered:zz-synthetic" "$STOP_REGISTRY" "${STOP_HOOKS[@]}" "$STOP_SYNTH/synthetic_stop.sh"
+  jq '.stopChecks["zz-synthetic"] = {hook:"synthetic_stop.sh",what:"合成",judges:"deliverable",reads:"合成"}' "$STOP_REGISTRY" > "$STOP_SYNTH/registry-ok.json"
+  stop_registry_case "Test 150c: 同一支合成檢查登記之後 → 綠" "" "$STOP_SYNTH/registry-ok.json" "${STOP_HOOKS[@]}" "$STOP_SYNTH/synthetic_stop.sh"
+  jq '.stopChecks["zz-synthetic"] = {hook:"synthetic_stop.sh",what:"合成",judges:"reply-text",reads:"合成"}' "$STOP_REGISTRY" > "$STOP_SYNTH/registry-noreason.json"
+  stop_registry_case "Test 150d: 登記成 reply-text 卻沒寫 whyNotDeliverable → 紅" "unregistered:zz-synthetic" "$STOP_SYNTH/registry-noreason.json" "${STOP_HOOKS[@]}" "$STOP_SYNTH/synthetic_stop.sh"
+  stop_registry_case "Test 150e: 登記了卻沒有任何 hook 用 → 紅(orphan)" "orphan:zz-synthetic" "$STOP_SYNTH/registry-ok.json" "${STOP_HOOKS[@]}"
+  printf '%s\n' '#!/bin/bash' 'jq -nc '"'"'{governanceDecision:"block",reason:"x"}'"'"'' > "$STOP_SYNTH/bypass_stop.sh"
+  stop_registry_case "Test 150f: Stop hook 自己印 governanceDecision(繞過出口)→ 紅" "bypass:$STOP_SYNTH/bypass_stop.sh" "$STOP_REGISTRY" "${STOP_HOOKS[@]}" "$STOP_SYNTH/bypass_stop.sh"
+  printf '%s\n' '#!/bin/bash' 'governance_stop_block "$SOME_ID" "x"' > "$STOP_SYNTH/dynamic_stop.sh"
+  if stop_check_problems "$STOP_REGISTRY" "${STOP_HOOKS[@]}" "$STOP_SYNTH/dynamic_stop.sh" | grep -q '^non-literal:'; then
+    echo "  PASS  Test 150g: id 不是字面(變數)→ 紅(non-literal)"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  Test 150g: id 是變數卻沒被抓"; FAIL=$((FAIL+1))
+  fi
+  # 共用出口真的輸出 [stop:<id>](合成 hook 直接跑)
+  cp -R "$STOP_HOOK_DIR/lib" "$STOP_SYNTH/lib"
+  STOP_SYNTH_OUT=$(bash "$STOP_SYNTH/synthetic_stop.sh" 2>/dev/null) || true
+  if printf '%s' "$STOP_SYNTH_OUT" | jq -e '.governanceDecision == "block" and (.reason | startswith("[stop:zz-synthetic] 🚨 合成檢查"))' >/dev/null 2>&1; then
+    echo "  PASS  Test 150h: 共用出口輸出 governanceDecision 且 reason 以 [stop:<id>] 開頭"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  Test 150h: 共用出口輸出不對(${STOP_SYNTH_OUT:0:160})"; FAIL=$((FAIL+1))
+  fi
+else
+  echo "  FAIL  Test 150: registrations.json 讀不到 Stop hook(${#STOP_HOOKS[@]} 支)"; FAIL=$((FAIL+1))
+fi
+# 真的機制擋下也帶標籤(Mechanism 13)
+STOP_TAG_T="$TMPDIR/stop-tag.jsonl"
+printf '%s\n' "$(rec_user '這兩個做法哪個好')" "$(rec_text '這兩種做法要你決定。')" > "$STOP_TAG_T"
+STOP_TAG_OUT=$(jq -nc --arg path "$STOP_TAG_T" '{transcript_path:$path,session_id:"tag",last_assistant_message:""}' | bash "$HOOK" 2>/dev/null) || true
+if printf '%s' "$STOP_TAG_OUT" | jq -e '.reason | startswith("[stop:M13] 🚨 ASK-ROUTE BLOCKER")' >/dev/null 2>&1; then
+  echo "  PASS  Test 150i: Mechanism 13 擋下的 reason 以 [stop:M13] 開頭"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 150i: Mechanism 13 擋下沒帶 [stop:M13](${STOP_TAG_OUT:0:160})"; FAIL=$((FAIL+1))
+fi
+
+# Tests 151-158(2026-12-09,BL-331):兩條提醒不再把 AI 推向「沒查證先下結論、查完再補一段」,並記下「答完之後原地等背景工作」。
+# 規則正本 = packages/design-system/ds-canonical/skills/propose-options/SKILL.md「問句必正面回答」「一題只答一次」;
+# user 12-07「所以同一個問題要分兩次答覆我是合理的嗎？那我到底要相信哪個？為何不能有效率地一次給我最正確的答案不要囉嗦？」(待辦正本 BL-331)。
+# 紀錄的形狀照 161 協調者對話紀錄 31766–31830 行(答完 → PushNotification → Yield → 回來重寫一段;Yield 的 id 照抄),文字是合成的。
+rec_tool_use() { jq -nc --arg n "$1" --arg id "$2" '{type:"assistant",message:{role:"assistant",content:[{type:"tool_use",id:$id,name:$n,input:{}}]}}'; }
+WAIT_RESULT='The wait has ended. The line after this result says why.'
+PUSH_RESULT='Terminal notification sent. Mobile push requested.'
+M9_ASK='這次發版也會檢查用 npm 安裝的消費者能不能建置，對嗎'
+M9_HOW='我先讀發版流程正本，確認每一步實際檢查哪些項目，查完一次回答你。'
+# 查證途中的文字(沒有表態詞,超過 400 位元組):舊版把它和開頭一句一起算進「開頭 400 字」,表態落在後面就警告。
+M9_MID='流程正本列了三層檢查：合併前把要發的套件裝進全新專案建置、發布後從 npm 安裝同一版再建置一次、產品範本自動開升級 PR 並等檢查轉綠；這三層寫在 infra/governance/release-workflow.json 的 readback 與 consumer 兩步，接著讀這兩步各自的完成條件與擋下條件，確認哪一層沒過就停在發版前。'
+M9_ANSWER='對，這次發版會檢查用 npm 安裝的消費者能不能建置，三層任一層沒過都不算發完。'
+M9_NO_STANCE='這次發版會檢查用 npm 安裝的消費者能不能建置，三層任一層沒過都不算發完。'
+# 151:先說一句怎麼查 → 查證(Bash)→ 途中文字 → 查證 → 推播 → 等待 → 查完一次答(帶表態)。舊版:開頭 400 位元組沒有表態 → 警告(紅);
+#      新版:查完那一次答覆開頭是「對，」→ 不警告(綠)。推播與等待夾在中間不影響「最後一次查證」是哪一次。
+T151=$(printf '%s\n' "$(rec_user "$M9_ASK")" "$(rec_text "$M9_HOW")" \
+  "$(rec_tool_use Bash toolu_m9_bash_1)" "$(rec_result '62: "id": "readback"')" "$(rec_text "$M9_MID")" \
+  "$(rec_tool_use Bash toolu_m9_bash_2)" "$(rec_result '72: "id": "consumer"')" \
+  "$(rec_tool_use PushNotification toolu_m9_push)" "$(rec_result "$PUSH_RESULT")" \
+  "$(rec_tool_use Yield toolu_m9_yield)" "$(rec_result "$WAIT_RESULT")" "$(rec_text "$M9_ANSWER")")
+run_warning_case "Test 151: 問句 → 先說怎麼查 → 查證 → 查完一次答(開頭表態)→ 不提醒「問句未正面回答」(BL-331 例外)" 0 "$T151" '問句未正面回答'
+# 152:同一條路,但查完那一次答覆也沒表態 → 照舊提醒(例外不吞掉真的沒正面回答)。新舊版都紅。
+T152=$(printf '%s\n' "$(rec_user "$M9_ASK")" "$(rec_text "$M9_HOW")" \
+  "$(rec_tool_use Bash toolu_m9_bash_1)" "$(rec_result '62: "id": "readback"')" "$(rec_text "$M9_MID")" \
+  "$(rec_tool_use Bash toolu_m9_bash_2)" "$(rec_result '72: "id": "consumer"')" "$(rec_text "$M9_NO_STANCE")")
+run_warning_case "Test 152: 查完那一次答覆也沒表態 → 照舊提醒" 1 "$T152" '問句未正面回答'
+# 153:沒有查證、只有推播與等待:開頭一長段(超過 400 位元組)沒表態 → 推播 → 等待 → 回來重寫一段帶表態的 → 照舊提醒
+#      (推播 / 等待不算查證,重述不頂替答覆)。
+M9_LONG="${M9_MID}這三層在 161 都跑過一次，紀錄在發版帳本。"
+T153=$(printf '%s\n' "$(rec_user "$M9_ASK")" "$(rec_text "$M9_LONG")" \
+  "$(rec_tool_use PushNotification toolu_m9_push)" "$(rec_result "$PUSH_RESULT")" \
+  "$(rec_tool_use Yield toolu_m9_yield)" "$(rec_result "$WAIT_RESULT")" "$(rec_text "$M9_ANSWER")")
+run_warning_case "Test 153: 沒查證、答完推播 + 等待後才重寫出表態 → 照舊提醒" 1 "$T153" '問句未正面回答'
+
+# Tests 154-158:Mechanism 15「答完之後原地等」。觀察面同 Tests 125-129b(正式預設:adapter 啟動 + 遙測關 + LC_ALL=C;
+# 本 hook 寫功能狀態 self-audit-warnings.jsonl → inject_pending_self_audit.sh 下一回合讀出來注入)。舊版 hook 沒有這個機制:154 / 156 / 157 紅。
+wait_count() {
+  # 功能狀態檔裡記到這次等待(鍵 = tool_use id)的筆數;檔不在 = 0
+  local n
+  n=$(grep -cF "wait_after_answer $2 " "$GIT_DIR/governance-runtime/$1/self-audit-warnings.jsonl" 2>/dev/null) || true
+  printf '%s\n' "${n:-0}"
+}
+WAIT_ASK="$(rec_user '那你指的距離邊距還有 8px 就消失不見是什麼意思？還是我誤會你的意思？')"
+WAIT_ANSWER='你沒有誤會，是我寫得不清楚。那個 8px 跟捲軸無關，講的是打開選單的那顆按鈕幾乎整顆捲出畫面。按鈕只剩不到 8px 露在視窗邊上，選單就先藏起來；往回捲、按鈕露出來，選單又出現。這跟 160 一樣，這版沒有改。'
+WAIT_RESTATE='你沒誤會，是我寫得不清楚。那個 8px 跟捲軸無關，意思是打開選單的按鈕幾乎整顆捲出畫面了，這部分跟 160 一樣。'
+WAIT_ID='toolu_01SVgocTD6qTUsmWug5FpwUZ'
+# 154:答完(一段超過 200 位元組)→ 推播 → Yield 原地等 → 回來重寫一段 → 記一筆、下一回合注入(帶回來寫的位元組數)
+T154=$(silent_transcript wait-154.jsonl "$WAIT_ASK" "$(rec_text "$WAIT_ANSWER")" \
+  "$(rec_tool_use PushNotification toolu_wait_push)" "$(rec_result "$PUSH_RESULT")" \
+  "$(rec_tool_use Yield "$WAIT_ID")" "$(rec_result "$WAIT_RESULT")" "$(rec_text "$WAIT_RESTATE")")
+silent_stop wait-154 "$T154"
+W154_INJECT=$(silent_inject wait-154)
+W154_AFTER=$(printf '%s' "$WAIT_RESTATE" | wc -c | tr -d ' ')
+ok=0
+[ "$(wait_count wait-154 "$WAIT_ID")" = "1" ] && printf '%s' "$W154_INJECT" | grep -qF '答完之後原地等' \
+  && printf '%s' "$W154_INJECT" | grep -qF "呼叫 Yield 原地等了 1 次,等完回來共寫了 ${W154_AFTER} 位元組" && ok=1
+silent_result "Test 154: 答完 → 推播 → Yield 原地等 → 回來重寫 → 記一筆,下一回合注入" "$ok" \
+  "筆數=$(wait_count wait-154 "$WAIT_ID") inject=${W154_INJECT:0:200}"
+# 155:先說一句怎麼查(一句、不到 200 位元組)→ Yield 等結果 → 查完一次答 → 不記(這是規則准的「先說怎麼查、查完一次答」)
+T155=$(silent_transcript wait-155.jsonl "$WAIT_ASK" "$(rec_text '我先讀 Popover 規格第 170 行再回答你。')" \
+  "$(rec_tool_use Yield "$WAIT_ID")" "$(rec_result "$WAIT_RESULT")" "$(rec_text "$WAIT_ANSWER")")
+silent_stop wait-155 "$T155"
+ok=0
+[ "$(wait_count wait-155 "$WAIT_ID")" = "0" ] && ! grep -qF '答完之後原地等' "$GIT_DIR/governance-runtime/wait-155/self-audit-warnings.jsonl" 2>/dev/null && ok=1
+silent_result "Test 155: 先說一句怎麼查 → 等待 → 查完一次答 → 不記" "$ok" "筆數=$(wait_count wait-155 "$WAIT_ID")"
+# 156:只說了一句(不到 200 位元組)就查,但查到一半先推播了答案 → 等待 → 回來寫答案 → 記一筆,答了 = 推播(161 31830 行那一題的形狀)
+T156=$(silent_transcript wait-156.jsonl "$(rec_user "$M9_ASK")" "$(rec_text '我先查流程正本實際檢查哪些項目，再回答你：')" \
+  "$(rec_tool_use Bash toolu_wait_bash)" "$(rec_result '62: "id": "readback"')" \
+  "$(rec_tool_use PushNotification toolu_wait_push)" "$(rec_result "$PUSH_RESULT")" \
+  "$(rec_tool_use Yield toolu_01JxGyYXhaViKceHpAh9KYiR)" "$(rec_result "$WAIT_RESULT")" "$(rec_text "$M9_ANSWER")")
+silent_stop wait-156 "$T156"
+ok=0
+[ "$(wait_count wait-156 toolu_01JxGyYXhaViKceHpAh9KYiR)" = "1" ] \
+  && grep -qF '這一回合你先答了(推播)' "$GIT_DIR/governance-runtime/wait-156/self-audit-warnings.jsonl" 2>/dev/null && ok=1
+silent_result "Test 156: 推播之後才原地等 → 記一筆(答了 = 推播)" "$ok" "筆數=$(wait_count wait-156 toolu_01JxGyYXhaViKceHpAh9KYiR)"
+# 157:同一回合 Stop 跑兩次 → 同一次等待只記一筆;之後又等一次 → 只記新的那次(1 次)
+silent_stop wait-157 "$T154"
+silent_stop wait-157 "$T154"
+T157=$(silent_transcript wait-157.jsonl "$WAIT_ASK" "$(rec_text "$WAIT_ANSWER")" \
+  "$(rec_tool_use PushNotification toolu_wait_push)" "$(rec_result "$PUSH_RESULT")" \
+  "$(rec_tool_use Yield "$WAIT_ID")" "$(rec_result "$WAIT_RESULT")" "$(rec_text "$WAIT_RESTATE")" \
+  "$(rec_tool_use Yield toolu_wait_second)" "$(rec_result "$WAIT_RESULT")" "$(rec_text '第 16 輪 CI 還在跑。')")
+silent_stop wait-157 "$T157"
+ok=0
+[ "$(wait_count wait-157 "$WAIT_ID")" = "1" ] && [ "$(wait_count wait-157 toolu_wait_second)" = "1" ] \
+  && grep -F 'wait_after_answer toolu_wait_second ' "$GIT_DIR/governance-runtime/wait-157/self-audit-warnings.jsonl" 2>/dev/null | grep -qF '原地等了 1 次' && ok=1
+silent_result "Test 157: Stop 跑兩次只記一筆;之後新的等待只記新的那次" "$ok" \
+  "第一次=$(wait_count wait-157 "$WAIT_ID") 第二次=$(wait_count wait-157 toolu_wait_second)"
+# 158:答完之後只跑一般工具(Bash)、沒有等待;Yield 只出現在 api-request-blob 副本裡 → 都不記
+T158=$(silent_transcript wait-158.jsonl "$WAIT_ASK" "$(rec_text "$WAIT_ANSWER")" \
+  "$(rec_tool_use Bash toolu_wait_bash)" "$(rec_result 'ok')" \
+  "$(jq -nc --arg id "$WAIT_ID" '{type:"api-request-blob",message:{role:"assistant",content:[{type:"tool_use",id:$id,name:"Yield",input:{}}]}}')" \
+  "$(rec_text '已存進版本紀錄。')")
+silent_stop wait-158 "$T158"
+ok=0
+[ "$(wait_count wait-158 "$WAIT_ID")" = "0" ] && ! grep -qF '答完之後原地等' "$GIT_DIR/governance-runtime/wait-158/self-audit-warnings.jsonl" 2>/dev/null && ok=1
+silent_result "Test 158: 答完後只有一般工具、Yield 只在 api-request-blob 副本 → 不記" "$ok" "筆數=$(wait_count wait-158 "$WAIT_ID")"
+
+
+# Tests 159-162(2026-12-09,BL-331 規格核對必修 1):Mechanism 9 的「先查再答」例外只認「開頭只說一句怎麼查、沒有下結論」。
+# 真實樣本 = 161 協調者對話紀錄第 30692 回合:user 問句、第 30699 行先答一段(505 位元組、8 句,開頭 400 位元組沒有表態詞)、
+#   三次 Bash 查證、推播、第 30737 行再答一次(第一段照抄;「對，…只有一項很細的例外」)。文字照抄,工具輸入與回傳是簡化的。
+# 修前(874cb5c4):最後一次查證之後的文字開頭有「對，」→ 例外放行 → 159 / 160 紅(162 也紅:沒有條件 2);修後:查證之前那段已經算「答了」
+#   (ANSWERED_TEXT_JQ,與 Mechanism 15 同一個定義)→ 例外不成立 → 照 (a) 警告,警告裡帶查證前寫了什麼。
+M9R_ASK='所以其他不附圖的也都是沒變的，對嗎？有變的，你都會直接給我圖片，對嗎'
+M9R_PRE='先直接回答：
+- **其他不附圖的都沒變嗎？** 頁上那三項，對你在 160 說明頁看到的畫面來說，是沒變的。
+- **有變的都會直接給你圖嗎？** 現在還不能保證。機器只拍靜態畫面，像 BL-272 這種要滑過才看得到的改動，它拍不到。
+
+而且同一個缺口可能也影響「沒上頁」的那些項目：機器判「肉眼看不出、不用給你看」的依據也是靜態截圖。我去查有沒有項目是因為這樣被錯排除的：'
+M9R_ANSWER='**第一題：其他不附圖的都沒變嗎？** 對，就你在 160 說明頁看到的畫面來說沒變。只有一項很細的例外，在下面說明。'
+# 同一段開頭的最後一句(真的在說怎麼查):正確的做法是只寫這一句就去查。
+M9R_HOW='我去查有沒有項目是因為這樣被錯排除的：'
+m9r_turn() {
+  # $1 = 查證之前的文字
+  printf '%s\n' "$(rec_user "$M9R_ASK")" "$(rec_text "$1")" \
+    "$(rec_tool_use Bash toolu_m9r_bash_1)" "$(rec_result 'review-page: 3 items')" \
+    "$(rec_tool_use Bash toolu_m9r_bash_2)" "$(rec_result 'ds-changes: 8 excluded')" \
+    "$(rec_tool_use Bash toolu_m9r_bash_3)" "$(rec_result 'handoff: noted')" \
+    "$(rec_tool_use PushNotification toolu_m9r_push)" "$(rec_result "$PUSH_RESULT")" "$(rec_text "$M9R_ANSWER")"
+}
+T159=$(m9r_turn "$M9R_PRE")
+# 159:先答一段 → 查 → 查完再答一次(帶表態)→ 提醒。修前放行(紅)、修後提醒(綠)。
+run_warning_case "Test 159: 真實樣本 30692:先答一段 → 查三次 → 推播 → 再答一次 → 照樣提醒「問句未正面回答」" 1 "$T159" '問句未正面回答'
+# 160:同一筆,提醒裡說出查證前寫了什麼(505 位元組、8 句),讓 AI 知道是「先答了」而不是「沒表態」。
+run_warning_case "Test 160: 同上,提醒帶「第一次查證之前就已經算答了(一段文字 505 位元組、8 句)」" 1 "$T159" '第一次查證之前就已經算答了(一段文字 505 位元組、8 句)'
+# 161:同一回合照規則做:查證前只寫那一句怎麼查 → 查三次 → 推播 → 一次答 → 不提醒(修前修後都綠)。
+#      這一筆開頭 400 位元組內已有「對，」,(a) 就放行;要靠例外 (b) 放行的正確形狀是 Test 151(修後照舊綠)。
+run_warning_case "Test 161: 真實樣本 30692 照規則改:只說一句怎麼查 → 查三次 → 推播 → 一次答 → 不提醒" 0 "$(m9r_turn "$M9R_HOW")" '問句未正面回答'
+# 162:例外條件 2:第一個工具是推播(還沒查就先推播 = 當成答了)→ 例外不成立 → 照 (a) 提醒。結構同 Test 151,只把推播移到第一次查證之前。
+T162=$(printf '%s\n' "$(rec_user "$M9_ASK")" "$(rec_text "$M9_HOW")" \
+  "$(rec_tool_use PushNotification toolu_m9_push)" "$(rec_result "$PUSH_RESULT")" \
+  "$(rec_tool_use Bash toolu_m9_bash_1)" "$(rec_result '62: "id": "readback"')" "$(rec_text "$M9_MID")" \
+  "$(rec_tool_use Bash toolu_m9_bash_2)" "$(rec_result '72: "id": "consumer"')" "$(rec_text "$M9_ANSWER")")
+run_warning_case "Test 162: 一句怎麼查 → 先推播 → 才查證 → 答(開頭表態)→ 照樣提醒,帶「還沒查證就先推播或等待」" 1 "$T162" '第一次查證之前就已經算答了(還沒查證就先推播或等待)'
+
+# ── Test 163:BL-330 第三種誤擋形狀 —— 「本輪有工具被擋」那一支也拿掉引述、認撤回句(161 第 28 次)──
+# 兩面:撤回句 / 引述被撤回的那句不算新交辦;撤回後另給新指令、引號裡只有裸指令、引號外有交辦字照擋。
+T163A=$(self_lock_transcript "$RULE_DENIAL" "$BL334_RETRACT")
+run_test_locales "Test 163a: 本輪有工具被擋 + 撤回句「收回剛才請你在終端機跑那一行指令」→ no block" 0 "$T163A"
+T163B=$(self_lock_transcript "$RULE_DENIAL" '上一則被擋，是因為我引用了「收回剛才請你在終端機跑那一行指令」這句，檢查把撤回當成交辦。我改用 git 底層指令自己補上。')
+run_test_locales "Test 163b: 本輪有工具被擋 + 解釋上一次誤擋時引述那句 → no block" 0 "$T163B"
+T163C=$(self_lock_transcript "$RULE_DENIAL" '收回剛才那行，改請你在終端機跑 git pull。')
+run_test_locales "Test 163c: 本輪有工具被擋 + 撤回後另給新指令 → block" 1 "$T163C" "SELF-LOCK HANDOFF"
+T163D=$(self_lock_transcript "$RULE_DENIAL" '請在對話框貼上「! git status」就好。')
+run_test_locales "Test 163d: 本輪有工具被擋 + 引號裡只有裸指令(交辦字在引號外)→ block" 1 "$T163D" "SELF-LOCK HANDOFF"
+T163E=$(self_lock_transcript "$RULE_DENIAL" "$(printf '%s\n' '照下面做:' '```' '! git branch -D foo' '```')")
+run_test_locales "Test 163e: 本輪有工具被擋 + 程式碼區塊裡 ! 開頭的指令 → block" 1 "$T163E" "SELF-LOCK HANDOFF"
+
+# ── Test 164:BL-330 第二種誤擋形狀 —— 描述規則 / 這支檢查本身的句子不是請 user 決定(161 第 18、35、36、46 次)──
+# 兩面:同樣的字,改成真的在請 user 決定(片語前有主述、收在句尾、接選項、散文裡點名檢查又請你決定)照擋。
+ask_case "Test 164a: 161 #18「要寫的發現、結果和要你決定的事，一律用繁體中文」→ no block" 0 '要寫的發現、結果和要你決定的事，一律用繁體中文。'
+ask_case "Test 164b: 161 #46「要你用眼睛判斷的東西要附前後圖」(轉述規則)→ no block" 0 '其中 propose-options 寫明：要你用眼睛判斷的東西要附前後圖。'
+ask_case "Test 164c: 161 #35 表格列「回覆像在請你決定」→ no block" 0 "$(printf '%s\n' '| 誤擋形狀 | 次數 |' '|---|---|' '| 回覆像在請你決定，卻沒寫明依據 | 17 |')"
+ask_case "Test 164d: 161 #36 表格列點名「該不該問」檢查 → no block" 0 "$(printf '%s\n' '| 檢查 | 次數 | 說明 |' '|---|---|---|' '| 「該不該問」檢查 | 17 | 回覆裡出現要你拍板 |')"
+ask_case "Test 164e: 「這兩件是要你決定的事。」(片語前有主述、收在句尾)→ block" 1 '這兩件是要你決定的事。'
+ask_case "Test 164f: 「要你決定的事，A 還是 B。」(片語後接選項)→ block" 1 '要你決定的事，A 還是 B。'
+ask_case "Test 164g: 散文點名「該不該問」又請你決定 → block" 1 '「該不該問」檢查擋了這題，請你決定 A 或 B。'
+ask_case "Test 164h: 表格列沒點名檢查、格裡寫要你決定 → block" 1 "$(printf '%s\n' '| 題目 | 誰 |' '|---|---|' '| 按鈕顏色 | 要你決定 |')"
+
+T163F=$(self_lock_transcript "$RULE_DENIAL" '上一則被擋，是因為我引用了 user 原話「你在終端機打 ! git log 看看」，我已自己看過歷史。')
+run_test_locales "Test 163f: 本輪有工具被擋 + 引述 user 原話裡的交辦(沒有撤回字)→ no block" 0 "$T163F"
+# 複本對照(M32:弄壞一次要紅):拿掉撤回豁免 → 163a 改擋;拿掉引述 / 程式碼分開掃 → 163f 改擋;
+# ask-route 三條描述規則各拿掉一條 → 對應的 164 錨例改擋。
+bl330_mutant() {
+  # $1 = 複本目錄;$2 = 相對 hooks/ 的檔;$3 = sed 程式;$4 = 該行在正本裡必須剛好出現一次的字串
+  ssot_copy "$1"
+  local target="$1/packages/design-system/ds-canonical/hooks/$2"
+  sed -i.bak "$3" "$target"
+  if [ "$(grep -cF -- "$4" "$REPO_ROOT/packages/design-system/ds-canonical/hooks/$2" || true)" = "1" ] \
+    && [ "$(grep -cF -- "$4" "$target" || true)" = "0" ]; then
+    echo "$1/packages/design-system/ds-canonical/hooks/stop_self_audit.sh"
+  fi
+}
+RETRACT_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl330-retract" stop_self_audit.sh 's/|(收回|撤回)(剛才|剛剛|上一則|前一則|先前|之前|原本)?(的)?(請你|叫你|要你|讓你|麻煩你)//' '|(收回|撤回)(剛才|剛剛|上一則|前一則|先前|之前|原本)?(的)?(請你|叫你|要你|讓你|麻煩你)')
+SCAN_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl330-scan" stop_self_audit.sh 's#^    HANDOFF_SCAN="$(LC_ALL=C awk -v mode=prose .*#    HANDOFF_SCAN="$HANDOFF_SOURCE#' '    HANDOFF_SCAN="$(LC_ALL=C awk -v mode=prose')
+DESC_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl330-desc" lib/ask-route.mjs '/^    if (DESC_LIKE_RE.test(/d' '    if (DESC_LIKE_RE.test(')
+NAMES_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl330-names" lib/ask-route.mjs '/NAMES_THIS_CHECK_RE.test(sentence)) return true$/d' 'NAMES_THIS_CHECK_RE.test(sentence)) return true')
+NOUN_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl330-noun" lib/ask-route.mjs '/^      if (NOUN_PHRASE_PREDICATE_RE.test(rest)) return true$/d' '      if (NOUN_PHRASE_PREDICATE_RE.test(rest)) return true')
+if [ -n "$RETRACT_MUT_HOOK" ] && [ -n "$SCAN_MUT_HOOK" ] && [ -n "$DESC_MUT_HOOK" ] && [ -n "$NAMES_MUT_HOOK" ] && [ -n "$NOUN_MUT_HOOK" ]; then
+  HOOK="$RETRACT_MUT_HOOK" run_test_locales "Test 163x: 複本拿掉撤回豁免 → 163a 改擋(對照組)" 1 "$T163A" "SELF-LOCK HANDOFF"
+  HOOK="$SCAN_MUT_HOOK" run_test_locales "Test 163y: 複本拿掉引述 / 程式碼分開掃 → 163f 改擋(對照組)" 1 "$T163F" "SELF-LOCK HANDOFF"
+  ask_case "Test 164x: 複本拿掉「像在 / 誤擋…」描述規則 → 164c 改擋(對照組)" 1 "$(printf '%s\n' '| 誤擋形狀 | 次數 |' '|---|---|' '| 回覆像在請你決定，卻沒寫明依據 | 17 |')" "$DESC_MUT_HOOK"
+  ask_case "Test 164y: 複本拿掉「表格列點名這支檢查」規則 → 164d 改擋(對照組)" 1 "$(printf '%s\n' '| 檢查 | 次數 | 說明 |' '|---|---|---|' '| 「該不該問」檢查 | 17 | 回覆裡出現要你拍板 |')" "$NAMES_MUT_HOOK"
+  ask_case "Test 164z: 複本拿掉名詞片語規則 → 164a 改擋(對照組)" 1 '要寫的發現、結果和要你決定的事，一律用繁體中文。' "$NOUN_MUT_HOOK"
+else
+  echo "  FAIL  Test 163x-164z: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
+fi
 echo "Results: $PASS PASS, $FAIL FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

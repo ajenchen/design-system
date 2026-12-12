@@ -1,8 +1,8 @@
 // 深度稽核讀「同一個 commit 的 PR CI 結果」(BL-279 第 4 點:確定性的檢查進 PR CI,技能讀同 commit 的 CI 結果、不重跑)。
 // 規則唯一住處 = packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md「觸發層級」兩條補充第 1 條;
 // 本檔只做三件事:(1) 從 ci.yml 算出深度稽核計畫裡每條指令在 CI 哪一個 job / step 跑(純函式);(2) 判一次 CI 執行能不能替那一維作證
-//(純函式,判定表在 scripts/test-deep-audit-ci-attestation.mjs);(3) 以注入的唯讀 GET 讀 GitHub。
-// 誰呼叫:scripts/run-deterministic-deep-audit.mjs --from-ci(寫收據)、scripts/verify-deep-audit-coverage.mjs(驗收據)。
+//(純函式,判定表在 scripts/tests/lib/test-deep-audit-ci-attestation.mjs);(3) 以注入的唯讀 GET 讀 GitHub。
+// 誰呼叫:scripts/tools/run-deterministic-deep-audit.mjs --from-ci(寫收據)、scripts/tools/verify-deep-audit-coverage.mjs(驗收據)。
 //
 // 接受規則(全部成立才接受;任一不成立 = 不接受,改在本機 --execute 跑,不是「當成過了」):
 //   1. CI 執行的 head_sha 與稽核快照的 HEAD 逐字相同(40 碼);稽核時工作樹必須乾淨(含未追蹤檔),否則 CI 驗的不是稽核的內容。
@@ -33,7 +33,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
-import { ciSteps } from '../ci-steps-for-changes.mjs'
+import { ciSteps } from '../gates/static/ci-steps-for-changes.mjs'
 
 // shell 續行(行尾 `\` + 換行)先接成一行,再把空白收成一格
 const norm = (value) => String(value ?? '').replace(/\\\r?\n/g, ' ').replace(/\s+/g, ' ').trim()
@@ -45,7 +45,7 @@ const NPM_RUN = /^npm run(?: --silent)? ([A-Za-z0-9:_.-]+)(?: -- (.+))?$/
  * 值 = 寫著「切法是分割、聯集對上整份」的那一處(審查讀;test-deep-audit-ci-attestation.mjs 驗那個檔裡真有這個函式)。
  */
 export const SHARD_PARTITIONS = Object.freeze({
-  'node scripts/audit-a11y.mjs': 'scripts/lib/a11y-gate.mjs#a11yShardIndex',
+  'node scripts/gates/browser/audit-a11y.mjs': 'scripts/lib/a11y-gate.mjs#a11yShardIndex',
 })
 
 /**
@@ -59,18 +59,18 @@ export const SHARD_PARTITIONS = Object.freeze({
  */
 export const CRASH_OUTPUT_PATTERNS = Object.freeze(['Cannot find module', 'SyntaxError', 'ReferenceError', 'npm ERR!', 'could not determine executable'])
 export const EXIT_IMPLIES_COMPLETION = Object.freeze({
-  'repository-hygiene': { file: 'scripts/repository-hygiene-invariant.mjs', quotes: ['return result.ok ? 0 : 1', 'repository-hygiene-invariant PASS'], why: '結束碼 0 只在 result.ok,那個分支印 PASS;FAIL 的分支都回 1' },
-  'a11y-all-stories': { file: 'scripts/audit-a11y.mjs', quotes: ['Refusing false-green pass.', 'running axe-core against ${stories.length} stories'], why: '0 stories(過濾前 / 後)都 process.exit(1);掃描前無條件印 running axe-core against N stories' },
-  'composition-fidelity': { file: 'scripts/composition-fidelity-visual-diff.mjs', quotes: ['Required composition-fidelity gate is vacuous', 'Found ${identityMappings.length} identity-verify mapping(s)'], why: '--require-mappings 下 0 個 mapping / 無效標記 → exit 2;能往下走才印 Found N;static dir 找不到也是非零' },
-  'fork-governance-harness': { file: 'scripts/test-fork-governance.mjs', quotes: ['if (fail !== 0) process.exitCode = 1', 'FORK-GOVERNANCE HARNESS PASS'], why: 'fail = 0 才印 PASS,否則 exitCode 1' },
-  'dogfood-prepublish': { file: 'scripts/dogfood-prepublish-verify.mjs', quotes: ['DOGFOOD PASS', 'DOGFOOD FAIL'], why: 'vite build 成功才印 PASS;失敗印 FAIL 後 process.exit(1)' },
-  'failure-class-coverage': { file: 'scripts/audit-failure-class-coverage.mjs', quotes: ["errors.push('registry 空", 'if (CHECK) process.exit(1)'], why: 'registry 空是 errors 的一筆,--check 下有 errors 就 exit 1' },
-  'consumer-setup-governance': { file: 'scripts/test-setup-governance.mjs', quotes: ['afterEach(() => { completedTests += 1 })', 'if (completedTests === 0) process.exitCode = 1', "assert.ok(completedTests > 0, 'test-setup-governance:0 題跑完"], why: '0 題跑完時 after 斷言失敗、node --test 非零結束;結束碼 0 ⇒ 至少一題跑完且全過 ⇒ ℹ pass ≥ 1(2026-12-07 規格核對必修 3)' },
-  'data-table-row-mode': { file: 'scripts/audit-data-table-row-mode-ssot.mjs', quotes: ['if (instrumentFail) process.exit(1)'], why: '量具讀不到要掃的檔 → instrumentFail → exit 1;計畫的「anchor not found」整個 scripts/ 沒有程式印(2026-12-07 git grep 只有計畫本身)' },
+  'repository-hygiene': { file: 'scripts/gates/static/repository-hygiene-invariant.mjs', quotes: ['return result.ok ? 0 : 1', 'repository-hygiene-invariant PASS'], why: '結束碼 0 只在 result.ok,那個分支印 PASS;FAIL 的分支都回 1' },
+  'a11y-all-stories': { file: 'scripts/gates/browser/audit-a11y.mjs', quotes: ['Refusing false-green pass.', 'running axe-core against ${stories.length} stories'], why: '0 stories(過濾前 / 後)都 process.exit(1);掃描前無條件印 running axe-core against N stories' },
+  'composition-fidelity': { file: 'scripts/gates/browser/composition-fidelity-visual-diff.mjs', quotes: ['Required composition-fidelity gate is vacuous', 'Found ${identityMappings.length} identity-verify mapping(s)'], why: '--require-mappings 下 0 個 mapping / 無效標記 → exit 2;能往下走才印 Found N;static dir 找不到也是非零' },
+  'fork-governance-harness': { file: 'scripts/tests/test-fork-governance.mjs', quotes: ['if (fail !== 0) process.exitCode = 1', 'FORK-GOVERNANCE HARNESS PASS'], why: 'fail = 0 才印 PASS,否則 exitCode 1' },
+  'dogfood-prepublish': { file: 'scripts/gates/static/dogfood-prepublish-verify.mjs', quotes: ['DOGFOOD PASS', 'DOGFOOD FAIL'], why: 'vite build 成功才印 PASS;失敗印 FAIL 後 process.exit(1)' },
+  'failure-class-coverage': { file: 'scripts/gates/static/audit-failure-class-coverage.mjs', quotes: ["errors.push('registry 空", 'if (CHECK) process.exit(1)'], why: 'registry 空是 errors 的一筆,--check 下有 errors 就 exit 1' },
+  'consumer-setup-governance': { file: 'scripts/tests/test-setup-governance.mjs', quotes: ['afterEach(() => { completedTests += 1 })', 'if (completedTests === 0) process.exitCode = 1', "assert.ok(completedTests > 0, 'test-setup-governance:0 題跑完"], why: '0 題跑完時 after 斷言失敗、node --test 非零結束;結束碼 0 ⇒ 至少一題跑完且全過 ⇒ ℹ pass ≥ 1(2026-12-07 規格核對必修 3)' },
+  'data-table-row-mode': { file: 'scripts/gates/static/audit-data-table-row-mode-ssot.mjs', quotes: ['if (instrumentFail) process.exit(1)'], why: '量具讀不到要掃的檔 → instrumentFail → exit 1;計畫的「anchor not found」整個 scripts/ 沒有程式印(2026-12-07 git grep 只有計畫本身)' },
   // 0.1.0-beta.161 meta:計畫指令改成與 PR CI 逐字相同(帶 --migration-debt-ratchet)、凍結名單清空後,棘輪的結束碼 0 才蘊含計畫的完成條件。
   // 「名單空」是這條蘊含的前提(名單有 N 支時結束碼 0 照樣印「; N skipped」)—— 引句 `const MIGRATION_DEBT = []` 把前提釘住:名單一加回,
   // test-deep-audit-ci-attestation.mjs 的出處檢查就紅;同檔另有一題實跑假元件樹,證明「有任何略過 ⇒ 結束碼非零」的紅面。
-  'compile-stories': { file: 'scripts/compile-stories.mjs', quotes: ['const MIGRATION_DEBT = []', 'if (ok.length === 0) {', "if (!debt) problems.push(", 'else if (!MIGRATION_DEBT.includes(item.component)) problems.push(', 'if (problems.length) {'], why: '--check 下 0 支一致 → exit 1、任何 drift → exit 1;--migration-debt-ratchet 下每一支略過的元件都成為一筆 problem(不是遷移欠債 → problem;是欠債但不在名單 → problem,名單是空的所以一律是),有 problem 就 exit 1;能走到 exit 0 只剩「≥ 1 支一致、0 drift、0 略過」,那一步無條件印「✅ N component(s) canonical aligned; 0 skipped」(N ≥ 1)= 計畫的 minimumOutputMatches 成立、rejectOutputPatterns 都不中;當機類一律非零結束' },
+  'compile-stories': { file: 'scripts/gates/static/compile-stories.mjs', quotes: ['const MIGRATION_DEBT = []', 'if (ok.length === 0) {', "if (!debt) problems.push(", 'else if (!MIGRATION_DEBT.includes(item.component)) problems.push(', 'if (problems.length) {'], why: '--check 下 0 支一致 → exit 1、任何 drift → exit 1;--migration-debt-ratchet 下每一支略過的元件都成為一筆 problem(不是遷移欠債 → problem;是欠債但不在名單 → problem,名單是空的所以一律是),有 problem 就 exit 1;能走到 exit 0 只剩「≥ 1 支一致、0 drift、0 略過」,那一步無條件印「✅ N component(s) canonical aligned; 0 skipped」(N ≥ 1)= 計畫的 minimumOutputMatches 成立、rejectOutputPatterns 都不中;當機類一律非零結束' },
 })
 
 /** 計畫指令的完成條件是不是「結束碼 0 就成立」(接受規則 7)。純函式。 */
@@ -126,7 +126,7 @@ function shardPartitionOf(step, wanted, lineForms) {
 
 /**
  * 計畫裡每條指令 → CI 裡跑它的 step 清單 [{ job, jobName, matrix, step, onlyCell?, shards? }]。找不到 = 空陣列(那條指令不能由 CI 作證)。
- * steps = scripts/ci-steps-for-changes.mjs 的 ciSteps(ci.yml,含準備步驟);packageScripts = package.json scripts。純函式。
+ * steps = scripts/gates/static/ci-steps-for-changes.mjs 的 ciSteps(ci.yml,含準備步驟);packageScripts = package.json scripts。純函式。
  * onlyCell = 那一步只在 matrix 某一格跑(規則 4a);shards = 分片(規則 4b)。step.checkout === 'other' 的 job 不算(規則 4)。
  */
 export function mapPlanCommandsToCiSteps({ commands, steps, packageScripts }) {

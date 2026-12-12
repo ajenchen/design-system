@@ -17,7 +17,9 @@
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板」 sha:899ed713ee1e
 # @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#NO-SAMPLE 「每 dim 必 **DS-wide ALL components**(60+ 元件全掃),不 sample subset」 sha:7c53d307c3b7
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Audit report JSON `storyResults.length === manifest.totalStories`(動態讀 `ds-story-manifest.json`,禁 hardcode 數字」 sha:921321c025de
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Audit report JSON `storyResults.length === manifest.totalStories`(動態讀 `ds-story-manifest.json`,禁 hardcode 數字」 sha:61b53138e52e
+# @implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
+# @implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
@@ -42,7 +44,7 @@ esac
 
 FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'full-story sweep path extraction failed'
-# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程;
+# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/gates/static/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程;
 # 下一行的範圍包含下面原本的判斷,不改行為)
 # @replay-path-suffixes: .json
 case "$FILE" in *.json) ;; *) exit 0 ;; esac
@@ -107,7 +109,7 @@ if [ "$STORY_COUNT" -lt "$MANIFEST_TOTAL" ]; then
     manifest.totalStories: $MANIFEST_TOTAL
     缺失: $((MANIFEST_TOTAL - STORY_COUNT)) stories
 
-  per ds-story-manifest.json SSOT(scripts/gen-ds-story-manifest.mjs:59)+ user 2026-05-27
+  per ds-story-manifest.json SSOT(scripts/gates/static/gen-ds-story-manifest.mjs:59)+ user 2026-05-27
   「請你不要給我抽樣,因為你一抽樣就是會有東西壞掉,務必要全部檢查」directive.
 
   修法 2 選 1:

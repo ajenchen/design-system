@@ -3,7 +3,7 @@
 // 規範位置 = 每個 workspace 根(repo 根、apps/<name>,DS repo 另有 packages/<name>)的**直接子資料夾**,而且名字在下面清單裡。
 // 不按名字到處略過:原始碼放在 apps/x/src/dist 或 apps/x/src/build 照樣要掃(按名字略過 = 取個像輸出的資料夾名就能躲過檢查)。
 //
-// 巢狀子專案的輸出(BL-138,2026-12-03;例 apps/mnp/<名稱>/dist):規範位置以外的資料夾,**兩個條件都由機器證明**才略過 ——
+// 巢狀子專案的輸出(BL-138,2026-12-03;例 apps/<app>/<名稱>/dist):規範位置以外的資料夾,**兩個條件都由機器證明**才略過 ——
 // 名字在同一份清單裡,而且 git 把**整個資料夾**列為「未追蹤且被 .gitignore 忽略」(`git ls-files --others --ignored
 // --exclude-standard --directory`;資料夾裡只要有一個追蹤中的檔,git 就只逐檔列、不列整個資料夾)。所以:
 //   · 追蹤中的檔永遠照掃(提交進 repo 的原始碼,取什麼資料夾名都躲不掉);未追蹤但沒被忽略的新檔照掃;
@@ -11,13 +11,13 @@
 //   · 不是這個 repo 的 git 頂層(沒有 git、在外層 repo 裡、git 跑不起來)→ 一個巢狀資料夾都不略過(照舊全掃)。
 // 判定:untrackedIgnoredOutputDirectories(純函式)。git 由呼叫端跑:governance-check.mjs 用 runClosedGit,
 // lint-ds-internal-imports.mjs / consumer-source-harness.mjs 用本檔的 readUntrackedIgnoredOutputDirectories,
-// hook 端 _micro_geometry.sh 以 python 跑同一組參數(逐字相同由 scripts/test-setup-governance.mjs 守)。
+// hook 端 _micro_geometry.sh 以 python 跑同一組參數(逐字相同由 scripts/tests/test-setup-governance.mjs 守)。
 //
 // 使用端:
 //   - scripts/lint-ds-internal-imports.mjs、scripts/consumer-source-harness.mjs —— import 本檔(兩支與本檔都以受管檔出貨給產品 repo)
 //   - scripts/governance-check.mjs —— 以單一檔出貨給產品 repo(不能 import),同一份清單寫成字面值
 //   - packages/design-system/ds-canonical/hooks/lib/_micro_geometry.sh —— hook 端(shell + python)同一份清單寫成字面值
-//   後兩處與本檔逐字相同由 scripts/test-setup-governance.mjs 的「consumer output roots」測試守(漂移就紅)。
+//   後兩處與本檔逐字相同由 scripts/tests/test-setup-governance.mjs 的「consumer output roots」測試守(漂移就紅)。
 import { spawnSync } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import { basename, dirname, resolve } from 'node:path'

@@ -107,18 +107,20 @@ const FallbackRenderer: React.FC<FileRendererProps> = ({ file, onCapabilitiesCha
   }, [onCapabilitiesChange])
 
   // 放得下置中、放不下整區捲動(empty.spec.md「垂直定位」有框那一列,2026-11-28):同 DialogBody 的最小高度 + 整區捲動 —— 舞台本身是捲動區
-  // (ScrollArea fillX fillY,捲軸用 ScrollArea:build-ui-canonicals.md「overflow 使用三規則」),裡面一層 min-h-full 再垂直置中、p-8 在這一層裡;
-  // 放得下時 Empty 在舞台正中(與修前同位置),放不下時這一層跟著內容長高、整個舞台從頂開始捲,視窗縮放時位置連續、不跳。
+  // (ScrollArea fillX fillY,捲軸用 ScrollArea:build-ui-canonicals.md「overflow 使用三規則」),Empty placement="framed" 是撐滿層裡唯一的一個 →
+  // 至少撐滿可視高再垂直置中(2026-12-08 BL-357 起由 Empty 自己擺,不再手寫置中的包層),p-8 在 Empty 上;
+  // 放得下時 Empty 在舞台正中(與修前同位置),放不下時 Empty 跟著內容長高、整個舞台從頂開始捲,視窗縮放時位置連續、不跳。
   // 捲動區照 ScrollArea 預設:放不下時才是 Tab 停點(鍵盤捲得到),放得下時不多這一站(同 DialogBody;BL-042,scroll-area.spec.md「鍵盤捲動」)。
   return (
     <ScrollArea fillX fillY className="w-full h-full">
-      <div className="flex min-h-full flex-col items-center justify-center p-8">
-        <Empty
-          icon={FileText}
-          title={file.name}
-          description={labels.previewUnavailable(file.mimeType || 'unknown')}
-        />
-      </div>
+      {/* @empty-placement-ok: p-8 是舞台四邊同值的內距(有框置中、上下同值,不改上下位置;empty.spec.md「垂直定位」有框那一列寫明 FileViewer 四邊 p-8) */}
+      <Empty
+        placement="framed"
+        className="p-8"
+        icon={FileText}
+        title={file.name}
+        description={labels.previewUnavailable(file.mimeType || 'unknown')}
+      />
     </ScrollArea>
   )
 }
@@ -667,7 +669,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
                 // 有圖時圖填滿整格、看不到底(待辦總帳 A9③,2026-09-29;畫面不變)。
                 'shrink-0 rounded-md overflow-hidden',
                 // 2026-09-07 C14:選中與鍵盤焦點原本都是 `ring-2` + `--ring: var(--primary)`
-                // (semantic.css:337 是全 repo 唯一定義)→ 已選中的縮圖被聚焦時 **0 像素變化**,
+                // (`semantic.css#--ring` 是全 repo 唯一定義)→ 已選中的縮圖被聚焦時 **0 像素變化**,
                 // 違反 APG「selected 必須與 focus 指示器在視覺上可區分」。
                 // 解法:兩者走不同通道 + 不同位置 —— 選中留在 ring(box-shadow,貼著圖),
                 // 焦點改走 outline 並**往內**畫。往內的理由(2026-09-10 重量後改寫):
@@ -1165,7 +1167,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
             // @focus-suppress E — E 浮層程式落點;承擔者:dialog 殼,開啟時程式聚焦;內部工具列/縮圖各自有指示
             // 並存(有 persistentElements)降到並存 modal 的 z-40,與 Dialog 同一格(dialog.spec.md「並存」層級句):AI agent 浮層 z-[45]
             // 要蓋在它上面;一般(modal)維持 z-50。2026-10-14 前並存時仍是 z-50,會蓋住 AI agent 浮層(層級表記為已知不一致,本次對齊)。
-            // 層級表 tokens/elevation/elevation.spec.md「疊放順序」第 4 / 6 列;閘 scripts/layer-order-invariant.mjs E(真建置量 z)。
+            // 層級表 tokens/elevation/elevation.spec.md「疊放順序」第 4 / 6 列;閘 scripts/gates/browser/layer-order-invariant.mjs E(真建置量 z)。
             persistentElements ? 'fixed inset-0 z-40 outline-none' : 'fixed inset-0 z-50 outline-none',
             surfaceMotion,
             'data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0',

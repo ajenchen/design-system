@@ -9,7 +9,7 @@
  * 列 id 本身含 `__`、又剛好是另一列 id 的前綴時會配錯(列 `a` 與列 `a__b` 都配得上 `a__b__c`)。
  * 這裡要求前綴之後剩下的**正好是一個存在的欄 id**。格鍵格式本身有歧義時(列 `a` + 欄 `b__c` 與列 `a__b` + 欄 `c` 都組成 `a__b__c`),
  * 兩列都會被 data-table.tsx 的 `isEditingThisCell` 當成編輯中,這裡也兩列都回 —— 與畫面上「誰在編輯」同一個答案,多掛一列無害。
- * 判定表與兩面對照(前綴代理那一版必須紅):`scripts/test-data-table-editing-rows.mjs`。
+ * 判定表與兩面對照(前綴代理那一版必須紅):`scripts/tests/test-data-table-editing-rows.mjs`。
  */
 
 /** 編輯狀態的格鍵(`${rowId}__${colId}`)。 */

@@ -52,7 +52,7 @@ Purpose: design-system-audit audits the **DS itself**(spec / cva / SSOT 三方�
 Feature-scoped UI audit 不擴張到無關檔案；但 release、full-repo 或 deep audit 必先依
 `node_modules/@qijenchen/design-system/ds-canonical/references/repository-hygiene.md` 完成一次
 Git-index + nonignored worktree inventory。若 authority repo 的 portable gate 可用，執行
-`node scripts/repository-hygiene-invariant.mjs --profile=product-consumer --check`；否則依同一
+`node scripts/gates/static/repository-hygiene-invariant.mjs --profile=product-consumer --check`；否則依同一
 canonical 手動分類。未掛載的 registered repo 是 unobserved，不可寫成 PASS。
 
 每個 dimension 獨立檢查,產出 findings。詳細 grep pattern + rule 見 `references/audit-checks.md`。

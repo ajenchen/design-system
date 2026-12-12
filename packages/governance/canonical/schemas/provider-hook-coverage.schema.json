@@ -13,7 +13,7 @@
       "additionalProperties": false,
       "required": ["generator", "canonicalHookRegistry", "providerRegistry", "inputSha256"],
       "properties": {
-        "generator": { "const": "scripts/gen-codex-adapter.mjs" },
+        "generator": { "const": "scripts/tools/gen-codex-adapter.mjs" },
         "canonicalHookRegistry": { "$ref": "#/$defs/repositoryPath" },
         "providerRegistry": { "const": "packages/governance/canonical/providers.json" },
         "inputSha256": {

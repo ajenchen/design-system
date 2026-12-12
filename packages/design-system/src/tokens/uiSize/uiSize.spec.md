@@ -138,7 +138,7 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 | `--field-border-width` | 1px | 欄位外框寬,不隨 size / density。欄位家族的框**直接讀它畫**(`../../components/Field/field-wrapper.tsx` `fieldWrapperStyles`、Textarea、InlineEdit 靜止外框),所以它是「框有多寬」的原因,不是旁邊另抄的一份數字 |
 | `--field-bleed` | `calc(var(--field-border-width) + var(--field-px))` = 13px | **框內字線**:欄位框外緣到框裡第一個字的距離。同一個距離三種用法 —— 標籤在上時,就地編輯的框往左右各外伸這麼多,字落在標籤左緣(`../../components/InlineEdit/inline-edit.spec.md`「對齊盒」;可編輯標題列的讓位同一顆,`../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「可編輯標題的標題列」);標籤在左的閱讀情境裡,沒有框的值(開關、單一勾選框)往右內縮這麼多,落在同一欄框內的字線上(`../../components/Field/field.spec.md`「閱讀情境」);DataTable 篩選面板的 Where / 唯讀 And / Or 文字標籤左內距也是它,字落在同一欄 And/Or 下拉框內的字線上(`../../components/DataTable/data-table.spec.md`「四、UI canonical」第一點) |
 
-**替框寬補位的算式都讀 `--field-border-width`**,不寫死 1px / 2px:本檔 `--field-control-py-*`、`--field-bleed`;`fieldTagInsetX` / `fieldTagInsetY`、`fieldViewGeometry` 的高度下限(`field-wrapper.tsx`);DataTable `--table-cell-py`(`components/DataTable/data-table.css`);Textarea 行數上限;InlineEdit 命中區與 LinkInput 延伸區多蓋的一圈;併排欄位組的重疊(`FieldControlGroup`)。欄位家族的框不准寫裸 `border` 這類寫死寬度的樣式,閘 `scripts/reading-context-invariant.mjs` 靜態段(B1 / B2)與瀏覽器段 G9(畫出來的框寬 = 這顆、`--field-bleed` 公式、標題讓位解出來 = `--field-bleed`)。**分類**:兩顆都是共用刻度(Field 家族各元件、DataTable、浮層標題列都讀;第二個讀者見上表),`--field-bleed` 由公式組成,住 `uiSize.css`「衍生值」段在每個換密度的元素上重算。**產品不讀**(`../token-registry.json` `product: no`):它們是欄位內部的幾何,產品要對齊用 `--field-px` / `--field-height-*` 與元件本身(下方「產品對齊用」的 12 顆不變)。
+**替框寬補位的算式都讀 `--field-border-width`**,不寫死 1px / 2px:本檔 `--field-control-py-*`、`--field-bleed`;`fieldTagInsetX` / `fieldTagInsetY`、`fieldViewGeometry` 的高度下限(`field-wrapper.tsx`);DataTable `--table-cell-py`(`components/DataTable/data-table.css`);Textarea 行數上限;InlineEdit 命中區與 LinkInput 延伸區多蓋的一圈;併排欄位組的重疊(`FieldControlGroup`)。欄位家族的框不准寫裸 `border` 這類寫死寬度的樣式,閘 `scripts/gates/browser/reading-context-invariant.mjs` 靜態段(B1 / B2)與瀏覽器段 G9(畫出來的框寬 = 這顆、`--field-bleed` 公式、標題讓位解出來 = `--field-bleed`)。**分類**:兩顆都是共用刻度(Field 家族各元件、DataTable、浮層標題列都讀;第二個讀者見上表),`--field-bleed` 由公式組成,住 `uiSize.css`「衍生值」段在每個換密度的元素上重算。**產品不讀**(`../token-registry.json` `product: no`):它們是欄位內部的幾何,產品要對齊用 `--field-px` / `--field-height-*` 與元件本身(下方「產品對齊用」的 12 顆不變)。
 
 ## Stack Gap(2026-09-27 抽 token,M17;同日抽的頭像重疊量 2026-11-15 起說明住 Avatar 規格)
 
@@ -146,7 +146,7 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 |-------|-----|------|
 | `--stack-gap` | 2px | 「疊在一起的兩樣東西」之間的縫,全 DS 同一個值:全域焦點框往外畫的間隙(`styles/base.css` `:focus-visible` outline-offset)、頭像堆疊 / 狀態圓點 / 計數徽章 / 移除 × 的挖空縫(`avatar.tsx`)、上傳列進度條與焦點框之間的縫(`file-item.tsx`)、步驟條外圈與圓之間的縫(`steps.tsx`)。抽 token 前是 6 處字面值 |
 
-**分類**:`--stack-gap` 是共用刻度(不屬於任何一個元件,所以不帶元件名)。頭像重疊量是頭像的值(選人元件讀它是為了把頭像疊起來,沒有頭像就沒有重疊量),值、用法、住處都在 `../../components/Avatar/avatar.spec.md`「頭像堆疊(疊在一起時)」段(2026-11-15 從本表搬去,稽核 P15;分類表該列 `spec` 同日改指那份)。要不要開 token 的門檻只住 `../token-system.spec.md` 判斷流程第 0 題,本檔不重述。**JS 雙生**:遮罩與 outline 內距要用數字算,所以各有一份 JS 常數(`tokens/uiSize/stack-gap.ts` `STACK_GAP_PX`、`avatar.tsx` `AVATAR_STACK_OVERLAP_PX`),由 `scripts/token-twin-invariant.mjs` 機械鎖住兩邊相等(只改一邊 CI 會紅)。**設計理由**(縫為何 2px、為何挖空不畫外圈)只住 `components/Avatar/avatar.spec.md`「頭像堆疊(疊在一起時)」段,本檔不重述。
+**分類**:`--stack-gap` 是共用刻度(不屬於任何一個元件,所以不帶元件名)。頭像重疊量是頭像的值(選人元件讀它是為了把頭像疊起來,沒有頭像就沒有重疊量),值、用法、住處都在 `../../components/Avatar/avatar.spec.md`「頭像堆疊(疊在一起時)」段(2026-11-15 從本表搬去,稽核 P15;分類表該列 `spec` 同日改指那份)。要不要開 token 的門檻只住 `../token-system.spec.md` 判斷流程第 0 題,本檔不重述。**JS 雙生**:遮罩與 outline 內距要用數字算,所以各有一份 JS 常數(`tokens/uiSize/stack-gap.ts` `STACK_GAP_PX`、`avatar.tsx` `AVATAR_STACK_OVERLAP_PX`),由 `scripts/tools/token-twin-invariant.mjs` 機械鎖住兩邊相等(只改一邊 CI 會紅)。**設計理由**(縫為何 2px、為何挖空不畫外圈)只住 `components/Avatar/avatar.spec.md`「頭像堆疊(疊在一起時)」段,本檔不重述。
 
 ## Field Control Vertical Padding 與 Tree Indent(2026-11-11 補進規格)
 
@@ -154,8 +154,8 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 
 | Token | 值 | 用法 |
 |-------|-----|------|
-| `--field-control-py-sm` / `--field-control-py-md` / `--field-control-py-lg` | `calc((var(--field-height-*) - 1lh) / 2 - var(--field-border-width))` | 讓「只有一行的多行盒」跟同 size 單行 Input 等高的上下內距。`1lh` 在使用端解析成那個元素自己的行高,減一個 `--field-border-width` 補 border-box 裡上下各一條框。跟著 `--field-height-*` 隨密度變;公式住 `uiSize.css`「衍生值」段,在每個換密度的元素上重算(閘 `scripts/test-density-subtree-token-parity.mjs`)。讀者:Textarea 編輯態、多行 view(`Field/field-wrapper.tsx`;兩者相等 = InlineEdit 多行零跳,閘 `scripts/inline-edit-view-geometry-invariant.mjs`)、AgentPanel 輸入盒 |
-| `--tree-indent-sm` / `--tree-indent-md` / `--tree-indent-lg` | 1.5rem(24px)/ 1.5rem(24px)/ 1.75rem(28px) | 每一層巢狀往右縮的量 = 展開箭頭 + 箭頭與文字的間距(16 + 8 / 20 + 8)。級距跟元件 `size` 走、不隨密度變。讀者:DataTable 巢狀列縮排(`data-table.tsx`);TreeView 用同值的程式常數 `tree-view.tsx` `INDENT_STEP`,由 `scripts/token-twin-invariant.mjs` 鎖住兩邊相等 |
+| `--field-control-py-sm` / `--field-control-py-md` / `--field-control-py-lg` | `calc((var(--field-height-*) - 1lh) / 2 - var(--field-border-width))` | 讓「只有一行的多行盒」跟同 size 單行 Input 等高的上下內距。`1lh` 在使用端解析成那個元素自己的行高,減一個 `--field-border-width` 補 border-box 裡上下各一條框。跟著 `--field-height-*` 隨密度變;公式住 `uiSize.css`「衍生值」段,在每個換密度的元素上重算(閘 `scripts/tests/test-density-subtree-token-parity.mjs`)。讀者:Textarea 編輯態、多行 view(`Field/field-wrapper.tsx`;兩者相等 = InlineEdit 多行零跳,閘 `scripts/gates/static/inline-edit-view-geometry-invariant.mjs`)、AgentPanel 輸入盒 |
+| `--tree-indent-sm` / `--tree-indent-md` / `--tree-indent-lg` | 1.5rem(24px)/ 1.5rem(24px)/ 1.75rem(28px) | 每一層巢狀往右縮的量 = 展開箭頭 + 箭頭與文字的間距(16 + 8 / 20 + 8)。級距跟元件 `size` 走、不隨密度變。讀者:DataTable 巢狀列縮排(`data-table.tsx`);TreeView 用同值的程式常數 `tree-view.tsx` `INDENT_STEP`,由 `scripts/tools/token-twin-invariant.mjs` 鎖住兩邊相等 |
 
 ## 產品對齊用(讀來對齊、不可覆寫)
 
@@ -226,10 +226,10 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 | Avatar 內 icon | `components/Avatar/avatar.spec.md`「內部元素比例」 | `round_even(size × 0.6)` formula | Material / Apple HIG |
 | Empty illustration | `components/Empty/empty.tsx`(LucideIcon 分支包 `<Avatar size={48}>`) | Avatar 48 wrap → icon 28(Avatar formula derived)| Empty-state canonical |
 | FileViewer thumb | `components/FileViewer/file-viewer.tsx#Filmstrip`(`THUMB_SIZE` 與 `FileText size={20}`) | thumb 64 → icon 20(file-type indicator hardcode 無公式)| Thumbnail UI 慣例 |
-| CircularProgress | `components/CircularProgress/circular-progress.tsx:86` | `strokeWidth = max(2, round(size/10))` stroke ring 厚度非 icon | Geometric scaling |
+| CircularProgress | `components/CircularProgress/circular-progress.tsx:87` | `strokeWidth = max(2, round(size/10))` stroke ring 厚度非 icon | Geometric scaling |
 | Steps indicator icon | `components/Steps/steps.tsx#INDICATOR_ICON_SIZE` | `INDICATOR_ICON_SIZE {sm:0, md:16, lg:20}`(sm 因圓圈 8px 太小)| Indicator-internal |
-| Slider thumb/track | `components/Slider/slider.spec.md:86` | thumb 16 / track 4px 固定不隨 size 變(視覺 single tier)| Material 3 / iOS / Ant / Radix 固定 thumb | <!-- @benchmark-unverified -->
-| Checkbox/Switch check | `components/Checkbox/checkbox.tsx:53` + `components/Switch/switch.tsx:83` | `{sm:12, md:12, lg:16}` form-control internal + stroke 下限 12 | iOS HIG / Material 3 / Polaris | <!-- @benchmark-unverified -->
+| Slider thumb/track | `components/Slider/slider.spec.md`「視覺規格(單一組,不隨 size 變)」 | thumb 16 / track 4px 固定不隨 size 變(視覺 single tier)| Material 3 / iOS / Ant / Radix 固定 thumb | <!-- @benchmark-unverified -->
+| Checkbox/Switch check | `components/Checkbox/checkbox.tsx#checkIconSize` + `components/Switch/switch.tsx#switchMeta`(`sizes.*.iconSize`) | `{sm:12, md:12, lg:16}` form-control internal + stroke 下限 12 | iOS HIG / Material 3 / Polaris | <!-- @benchmark-unverified -->
 
 **程式化 SSOT**:`tokens/uiSize/icon-size.ts#ICON_SIZE` `ICON_SIZE = {sm:16, md:16, lg:20}` 是本 tier 的 type-safe const;`patterns/element-anatomy/item-anatomy.tsx` re-export 同一個 binding 給 row primitive。**Form control 從 `tokens/uiSize/icon-size.ts` import**(避 components→patterns 反向 dependency);token 層執行期不 import patterns / components(0.1.0-beta.161 前宣告住 item-anatomy,icon-size.ts 頂層一讀它,只用 Button 的下游打包就連帶打進整個 item-anatomy)。
 
@@ -261,11 +261,11 @@ Tag 有自己的尺寸定義（見 `tag.spec.md`），與 Field 的配對透過 
 
 | Token | md | lg | 消費者 |
 |-------|----|----|--------|
-| `--chrome-header-height` | 48px | 56px | Sidebar header/footer、主內容 page header、app top bar、**Overlay family chrome**(Dialog / Sheet / Popover / Coachmark header + footer,透過 `patterns/overlay-surface` 的 SurfaceHeader / SurfaceFooter padding-based 公式自然閉合等值 48/56,**無 min-h 強鎖**(詳 overlay-surface.spec.md「Chrome dismiss size canonical」))、**Chrome family ChromeHeader primitive**(`patterns/header-canonical/chrome-header.tsx`,Sidebar / FileViewer Toolbar+InfoPanel 消費)|
+| `--chrome-header-height` | 48px | 56px | 讀這個變數的:Sidebar header、主內容 page header、app top bar、**Chrome family ChromeHeader primitive**(`patterns/header-canonical/chrome-header.tsx`,Sidebar / FileViewer Toolbar+InfoPanel 消費)。**不讀、只是等值**:Dialog / Sheet header(SurfaceHeader padding-based 公式自然閉合 48/56,無 min-h 強鎖)。**不等值**:Popover / Coachmark header 45(版面間距鎖 md,`../density/density.spec.md`「Tier alignment」)、Sidebar footer 隨內容(`../../components/Sidebar/sidebar.spec.md`「Chrome header / footer 高度」)。2026-12-11 前本列把 Popover / Coachmark 與 Sidebar footer 也列成這個高度(BL-380 M-13)|
 
 ### Canonical 意圖(AR47,2026-04-21)
 
-**任何跨整個 app 的 chrome 區域(Sidebar header/footer、全域 top bar、主內容 page header)都用同一個 token,不自訂高度**。
+**任何跨整個 app 的 chrome 區域(Sidebar header、全域 top bar、主內容 page header)都用同一個 token,不自訂高度**(Sidebar footer 隨內容,見上表)。
 
 | ❌ 反例 | ✓ canonical |
 |---------|-------------|
@@ -335,7 +335,7 @@ Tag 有自己的尺寸定義（見 `tag.spec.md`），與 Field 的配對透過 
 | **Fixed-height**(剛性)| `h-[var(--chrome-header-height)]` + `items-center` | 「content 永遠單行固定結構,不會 grow」 | Sidebar / FileViewer toolbar / FileViewer InfoPanel / app top bar / page header |
 | **Padding-based**(彈性)| `py-[var(--layout-space-tight)]` + unbounded slot trick | 「content 可以 grow — 小標 / 說明」 | Dialog / Sheet / Popover / Coachmark header + footer |
 
-**兩個 pattern 在單行 content 下視覺等效都是 48/56,但語義不同 — 選錯違反元件設計意圖**。
+**兩個 pattern 在單行 content 下視覺等效(Dialog / Sheet 是 48/56;Popover / Coachmark 版面間距鎖 md,是 45,`../density/density.spec.md`「Tier alignment」),但語義不同 — 選錯違反元件設計意圖**。
 
 ---
 
@@ -358,7 +358,7 @@ Tag 有自己的尺寸定義（見 `tag.spec.md`），與 Field 的配對透過 
 
 #### 本 DS 當前分類
 
-- **Fixed-h**:Sidebar header/footer / FileViewer toolbar + InfoPanel header / app top bar(grep verify)
+- **Fixed-h**:Sidebar header / FileViewer toolbar + InfoPanel header / app top bar(grep verify;Sidebar footer 隨內容,不屬此類)
 - **Padding-based**(via SurfaceHeader/Footer):Dialog / Sheet / Popover / Coachmark header + footer
 - **獨立 banner family**(不屬 chrome canonical):Notice / Alert / Toast(`px-4 py-3` fixed)
 
@@ -368,7 +368,7 @@ Tag 有自己的尺寸定義（見 `tag.spec.md`），與 Field 的配對透過 
 
 #### Overlay family 的 padding-based 實作
 
-Overlay family 套 v5 `data-unbounded` slot trick(Button unbounded → SurfaceHeader 套負 my calc → 視覺 / a11y / 幾何同時對齊 chrome-header-height)。**完整細節**:`patterns/overlay-surface/overlay-surface.spec.md`「Chrome dismiss size canonical」。
+Overlay family 套 v5 `data-unbounded` slot trick(Button unbounded → SurfaceHeader 套負 my calc → 視覺 / a11y / 幾何同時對齊 chrome-header-height)。**完整細節**:`patterns/overlay-surface/overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」。
 
 ---
 
@@ -499,7 +499,7 @@ const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `app-shell.spec.md`
 - `breadcrumb.spec.md`

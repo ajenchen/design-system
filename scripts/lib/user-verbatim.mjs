@@ -1,7 +1,7 @@
 /**
  * user 原話在待辦正本裡的定位與問句判定 —— 唯一實作。
  *
- * 呼叫端:scripts/user-review-page.mjs(檢視頁 decided 排除理由)、scripts/apply-approved-baselines.mjs(基準圖核准綁已拍板決定,BL-310)。
+ * 呼叫端:scripts/gates/static/user-review-page.mjs(檢視頁 decided 排除理由)、scripts/tools/apply-approved-baselines.mjs(基準圖核准綁已拍板決定,BL-310)。
  * 本檔的函式原住 apply-approved-baselines.mjs(bl310 包 d9fbe3ad:180–271),逐字搬來共用;那支改成從這裡 import / re-export,不另留一份。
  * M36:問句 ≠ 同意;引文要逐字、完整子句,半句或 AI 轉述不算。
  */

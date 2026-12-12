@@ -15,14 +15,14 @@ PROJECT=$(mktemp -d)
 trap 'rm -rf "$PROJECT"' EXIT
 PROJECT="$(cd "$PROJECT" && pwd -P)"
 COMP_DIR="$PROJECT/packages/design-system/src/components/Foo"
-mkdir -p "$COMP_DIR" "$PROJECT/scripts"
+mkdir -p "$COMP_DIR" "$PROJECT/scripts/gates/static"
 printf '%s\n' 'export const fooMeta = {' '  component: "Foo",' '} as const' > "$COMP_DIR/foo.tsx"
 printf '%s\n' 'export const FooPart = () => null' > "$COMP_DIR/foo-part.tsx"
 printf '%s\n' '---' 'traits: []' '---' > "$COMP_DIR/foo.spec.md"
 printf '%s\n' 'export const Story = {}' > "$COMP_DIR/foo.stories.tsx"
 CALLS="$PROJECT/calls.log"
 # 替身:記下每次呼叫的參數,依 STUB_MODE 印出 compile-stories.mjs --all --check 的各種結果
-cat > "$PROJECT/scripts/compile-stories.mjs" <<'STUB'
+cat > "$PROJECT/scripts/gates/static/compile-stories.mjs" <<'STUB'
 import { appendFileSync } from 'node:fs'
 appendFileSync(process.env.STUB_CALLS, `${process.argv.slice(2).join(' ')}\n`)
 const mode = process.env.STUB_MODE
@@ -82,10 +82,10 @@ if [ "$EXIT" -eq 70 ] && grep -qF 'GOVERNANCE_INTEGRITY:' "$PROJECT/stderr"; the
 run_case "$COMP_DIR/foo.tsx" crash
 if [ "$EXIT" -eq 70 ] && grep -qF 'GOVERNANCE_INTEGRITY:' "$PROJECT/stderr"; then ok 'verifier crash fails closed'; else bad 'crash'; fi
 
-mv "$PROJECT/scripts/compile-stories.mjs" "$PROJECT/scripts/compile-stories.mjs.off"
+mv "$PROJECT/scripts/gates/static/compile-stories.mjs" "$PROJECT/scripts/compile-stories.mjs.off"
 run_case "$COMP_DIR/foo.tsx" clean
 if [ "$EXIT" -eq 70 ] && grep -qF 'verifier unavailable' "$PROJECT/stderr"; then ok 'missing verifier fails closed'; else bad 'missing verifier'; fi
-mv "$PROJECT/scripts/compile-stories.mjs.off" "$PROJECT/scripts/compile-stories.mjs"
+mv "$PROJECT/scripts/compile-stories.mjs.off" "$PROJECT/scripts/gates/static/compile-stories.mjs"
 
 # 真的 repo、真的 compile-stories.mjs:Button 的 tsx 有 componentMeta,現況全綠 → 不出聲
 set +e

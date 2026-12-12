@@ -346,8 +346,10 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
       >
         <PopoverTitle>{labels.title}</PopoverTitle>
       </PopoverHeader>
-      {/* 搜尋框:固定零件、恆顯示(2026-11-15 前要傳 searchable 才有 —— M23(f);data-table.spec.md L4「欄位顯示面板的固定零件」) */}
-      <div className="shrink-0 px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)]">
+      {/* 搜尋框:固定零件、恆顯示(2026-11-15 前要傳 searchable 才有 —— M23(f);data-table.spec.md L4「欄位顯示面板的固定零件」)。
+          `data-popover-body`(2026-12-10,BL-386):搜尋框釘在清單上方、不跟清單捲,所以不在 PopoverBody 裡;標上這一區也是 body,
+          打開時焦點才落在它(popover.spec.md「A11y 預設」開啟焦點:body 第一個表單控件),修前落在清單第一列的拖曳把手、跳過一直在的搜尋框 */}
+      <div className="shrink-0 px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)]" data-popover-body="">
         <Input
           size="md"
           placeholder={labels.searchPlaceholder}
@@ -387,7 +389,7 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
                 id={id}
                 locked={locked}
                 dragHandleLabel={labels.dragToReorder}
-                // 列的右端後綴(顯示 / 隱藏):與欄名的最小距離 = 本列右內距 loose(2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)
+                // 列的右端後綴(顯示 / 隱藏):與欄名的最小距離 = 本列右內距 loose(2026-11-29 user;row-suffix.spec.md「列的右端後綴與內容的最小距離」)
                 endContent={
                   <ItemInlineActionButton
                     icon={visible ? Eye : EyeOff}

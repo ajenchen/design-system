@@ -307,6 +307,72 @@ export function providerHookGroupId(event, group) {
   return `g${digest.slice(0, 16)}`
 }
 
+// 登記表的 matcher 投影成 provider 設定檔裡的 matcher(依 providers.json 的 adapter.hookView.matcherAliases;
+// 例 codex 的 Edit → Edit|edit_file|apply_patch)。產生器(gen-codex-adapter)與入口的舊設定對應(下一支)共用這一支。
+export function projectProviderHookMatcher(matcher, aliases = {}) {
+  if (!matcher) return ''
+  const values = new Set()
+  for (const token of matcher.split('|')) for (const value of aliases?.[token] || [token]) values.add(value)
+  return [...values].join('|')
+}
+
+const LEGACY_GROUP_ARGUMENT = /(?:^|\s)--group\s+(0|[1-9][0-9]*)(?=\s|$)/
+const LEGACY_EVENT_ARGUMENT = /(?:^|\s)--event\s+([A-Za-z][A-Za-z0-9]*)(?=\s|$)/
+
+/**
+ * BL-349(2026-12-08):派工命令沒帶 `--group-id` 的舊設定檔,照「登記身分」對到 registrations.json 的群組,不照序號。
+ * 為什麼:主資料夾的 .claude 被平台鎖住、跟不上 main(161 發布後設定檔 PreToolUse 8 組、登記表 9 組);main 在第 3 組
+ * 插了一組之後,舊設定的第 3–7 組全部對到別組,每次呼叫都「event/group payload mismatch」整批放行 —— 檢查等於沒做。
+ * 身分 = 設定檔裡帶 `--event <event> --group <n>` 的那一組的 matcher + 它在同 event、同 matcher 各組中的第幾個;
+ * 登記表那邊用 projectProviderHookMatcher 投影後的 matcher 比。同 matcher 的組數兩邊不同 = 真的對不上(不猜)。
+ * 純函式:不讀檔,呼叫端給設定檔該 event 的群組陣列與登記表該 event 的群組陣列。
+ * 回 { index, viewPosition, inSync, uncovered, reason }:
+ *   index     = 登記表群組序號;null = 對不上(reason 說明)
+ *   inSync    = 設定檔與登記表逐組同 matcher、同序(對應結果 = 原序號,也沒有沒入口的組)
+ *   uncovered = 登記表有、設定檔沒有入口的群組({ index, matcher }),本 session 不會跑
+ */
+export function resolveLegacyProviderHookGroup({ event, groupIndex, viewGroups, registrationGroups, matcherAliases = {} } = {}) {
+  const views = Array.isArray(viewGroups) ? viewGroups : []
+  const registrations = Array.isArray(registrationGroups) ? registrationGroups : []
+  const commandsOf = (group) => (Array.isArray(group?.hooks) ? group.hooks : [])
+    .map((hook) => (typeof hook?.command === 'string' ? hook.command : ''))
+  const positions = views
+    .map((group, position) => [position, group])
+    .filter(([, group]) => commandsOf(group).some((command) => {
+      const groupMatch = command.match(LEGACY_GROUP_ARGUMENT)
+      const eventMatch = command.match(LEGACY_EVENT_ARGUMENT)
+      return groupMatch && Number(groupMatch[1]) === groupIndex && (!eventMatch || eventMatch[1] === event)
+    }))
+    .map(([position]) => position)
+  const viewMatchers = views.map((group) => (typeof group?.matcher === 'string' ? group.matcher : ''))
+  const registrationMatchers = registrations.map((group) => projectProviderHookMatcher(group?.matcher || '', matcherAliases))
+  const count = (list, matcher) => list.filter((value) => value === matcher).length
+  const uncovered = registrationMatchers
+    .map((matcher, index) => ({ index, matcher }))
+    .filter(({ matcher }) => count(viewMatchers, matcher) < count(registrationMatchers, matcher))
+  const inSync = viewMatchers.length === registrationMatchers.length
+    && viewMatchers.every((matcher, index) => matcher === registrationMatchers[index])
+  const base = { viewPosition: positions.length === 1 ? positions[0] : null, inSync, uncovered }
+  if (positions.length !== 1) {
+    return { ...base, index: null, reason: `設定檔裡帶 --event ${event} --group ${groupIndex} 的群組有 ${positions.length} 組(要剛好 1 組)` }
+  }
+  const matcher = viewMatchers[positions[0]]
+  const ordinal = viewMatchers.slice(0, positions[0]).filter((value) => value === matcher).length
+  const candidates = registrationMatchers
+    .map((value, index) => [index, value])
+    .filter(([, value]) => value === matcher)
+    .map(([index]) => index)
+  const viewCount = count(viewMatchers, matcher)
+  if (candidates.length !== viewCount) {
+    return {
+      ...base,
+      index: null,
+      reason: `matcher「${matcher || '(全部)'}」設定檔 ${viewCount} 組、登記表 ${candidates.length} 組,對不上`,
+    }
+  }
+  return { ...base, index: candidates[ordinal], reason: null }
+}
+
 /**
  * Materialize the one canonical repository hook-runner invocation for an
  * event/matcher group. Generators pass the canonical event while validators
@@ -921,7 +987,7 @@ export function shellCommandRestoresHookTools(command, missingTools = []) {
 
 // 各道「寫入前把關」閘自己的管轄範圍(閘看不見時,只有範圍內的呼叫要擋)。沒列在這裡的閘 = 判不出範圍,
 // 保守視為所有呼叫都在範圍內。key 必須是 hooks/registrations.json 裡 PreToolUse 的擋型 hook
-//(scripts/test-provider-hook-output-transport.mjs 機械檢查,改名 / 刪除時會紅)。
+//(scripts/tests/lib/test-provider-hook-output-transport.mjs 機械檢查,改名 / 刪除時會紅)。
 const BLIND_GATE_SCOPES = Object.freeze({
   // 核准閘只判「寫到受管產品檔」;受管與否由 hooks/lib/approval-evidence.mjs#isGovernedApprovalTarget 判
   //(與 hook 內的 case 同一套規則,hook 測試 §18n 逐條比對)。算不出目標(null)→ 保守視為在範圍內。

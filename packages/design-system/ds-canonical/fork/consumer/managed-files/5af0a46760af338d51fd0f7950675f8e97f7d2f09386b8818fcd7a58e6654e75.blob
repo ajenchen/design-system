@@ -53,13 +53,27 @@ import { fileURLToPath } from 'node:url'
 import { deflateSync } from 'node:zlib'
 import { chromium } from 'playwright'
 import { createRenderHealthMonitor } from './storybook-render-health.mjs'
+import { attachStaticRoutes } from './static-route-registry.mjs'
 
 /** 本 repo 沙箱起得了 Chromium 的必要參數。 */
 export const SANDBOX_ARGS = ['--single-process', '--no-sandbox']
 
+/**
+ * 起 Chromium。開出來的每個 context(newContext / newPage)都接上 static-route-registry.mjs 登記的請求攔截供檔
+ *(2026-12-13:本機不准開連接埠時,a11y-static-server.mjs 改登記攔截;沒有任何登記時什麼都不裝,行為不變)。
+ */
 export async function launchBrowser(options = {}) {
   const { args = [], ...rest } = options
-  return chromium.launch({ headless: true, ...rest, args: [...SANDBOX_ARGS, ...args] })
+  const browser = await chromium.launch({ headless: true, ...rest, args: [...SANDBOX_ARGS, ...args] })
+  const newContext = browser.newContext.bind(browser)
+  browser.newContext = async (...contextArgs) => attachStaticRoutes(await newContext(...contextArgs))
+  const newPage = browser.newPage.bind(browser)
+  browser.newPage = async (...pageArgs) => {
+    const page = await newPage(...pageArgs)
+    await attachStaticRoutes(page.context())
+    return page
+  }
+  return browser
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -75,11 +89,12 @@ export async function launchBrowser(options = {}) {
 //   MISSING-BUILD    沒有 storybook 建置(gate-meta lane 的拋棄式快照裡本來就沒有)→ 缺前置,略過
 //   STALE-BUILD      建置比原始碼舊 → 缺前置,略過
 //   INSTRUMENT-FAIL  儀器失效:開了卻沒量到(StoryRenderInstrumentError / 建置快照不完整)→ 紅,**絕不略過**
-export const SKIPPED_ENV_MARKER = 'SKIPPED-ENV'
-export const BROWSER_REQUIRED_MARKER = 'BROWSER-REQUIRED'
-export const MISSING_BUILD_MARKER = 'MISSING-BUILD'
-export const STALE_BUILD_MARKER = 'STALE-BUILD'
-export const INSTRUMENT_FAIL_MARKER = 'INSTRUMENT-FAIL'
+// 五個標記的值住在 browser-gate-markers.mjs(不載入任何套件;0.1.0-beta.162:direct-run.mjs 從這裡 import 標記,
+// 連帶把 playwright 拉進沒裝套件的排程 job,packaging-canary「Rule-provenance debt due dates」run 47904799887 因此紅)。
+import {
+  BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, SKIPPED_ENV_MARKER, STALE_BUILD_MARKER,
+} from './browser-gate-markers.mjs'
+export { BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, SKIPPED_ENV_MARKER, STALE_BUILD_MARKER }
 
 /**
  * 等 story 各段訊號(渲染完成 / waitFor / 請求結束)的預設天花板。成功一律由訊號本身決定,天花板只在訊號永遠不來時才用到
@@ -1001,7 +1016,7 @@ function installTimerLedgerInPage({ key, horizonMs }) {
 // 訂 STORY_RENDER_PHASE_CHANGED('storyRenderPhaseChanged',帶 renderId / storyId / newPhase)與
 // PLAY_FUNCTION_THREW_EXCEPTION('playFunctionThrewException',帶序列化的錯誤);storybookRenderState 看到這一次 render 的
 // renderId 進過 errored,就回 errored(awaitStorybookRender 照舊丟 render-errored)。
-// 對照組:scripts/test-open-story.mjs「play 拋錯但 phase 照樣走到 finished(10.x 形狀)」。
+// 對照組:scripts/tests/test-open-story.mjs「play 拋錯但 phase 照樣走到 finished(10.x 形狀)」。
 export const RENDER_ERROR_LEDGER_KEY = '__dsStorybookRenderErrors'
 function installRenderErrorLedgerInPage(key) {
   if (window[key]) return
@@ -1067,7 +1082,7 @@ export async function installRenderErrorLedger(page) {
 // exit 0,audit-error 0;與 infra/governance/baseline/a11y-baseline.json 逐則逐規則比:756 組裡比基線多 0 組、
 // 比基線少 4 組(color-contrast 節點 −1~−2,coachmark / combobox / field / select 各一則),其餘相同。
 // opts.storybookHighlight = true 保留 Storybook 原樣(要量 highlight 本身的閘用;目前沒有)。
-// 對照組:scripts/test-open-story.mjs 真實建置段「Storybook highlight 關 / 開兩面」。
+// 對照組:scripts/tests/test-open-story.mjs 真實建置段「Storybook highlight 關 / 開兩面」。
 function disableStorybookHighlightInPage() {
   // 只動 preview 文件(iframe.html);管理介面與非 Storybook 頁原樣
   if (!/\/iframe\.html$/.test(location.pathname)) return

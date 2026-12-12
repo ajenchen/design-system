@@ -12,6 +12,7 @@ const noArbitraryTailwindValues = require('./rules/no-arbitrary-tailwind-values'
 const noShadcnCompatAlias = require('./rules/no-shadcn-compat-alias');
 const noUndefinedLayoutToken = require('./rules/no-undefined-layout-token');
 const noDynamicTailwindClass = require('./rules/no-dynamic-tailwind-class');
+const noUndefinedTailwindUtility = require('./rules/no-undefined-tailwind-utility');
 
 const pkg = require('./package.json');
 
@@ -25,6 +26,7 @@ const plugin = {
     'no-shadcn-compat-alias': noShadcnCompatAlias,
     'no-undefined-layout-token': noUndefinedLayoutToken,
     'no-dynamic-tailwind-class': noDynamicTailwindClass,
+    'no-undefined-tailwind-utility': noUndefinedTailwindUtility,
   },
   configs: {},
 };
@@ -41,6 +43,7 @@ Object.assign(plugin.configs, {
       'design-system/no-shadcn-compat-alias': 'error',
       'design-system/no-undefined-layout-token': 'error',
       'design-system/no-dynamic-tailwind-class': 'error',
+      'design-system/no-undefined-tailwind-utility': 'error',
     },
   },
 });

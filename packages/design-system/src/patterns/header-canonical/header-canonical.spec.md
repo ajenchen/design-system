@@ -13,7 +13,7 @@ benchmark:
 
 # Header Canonical 設計原則
 
-> **Foundational SSOT rationale**(行數上限以 `check_file_size_budget.sh` 的 case 表為準,本檔走一般 spec 那一檔;2026-05-17 建檔時寫的「cap 800」case 表從沒列過):本 pattern 統一**所有 header 家族**(chrome page header + overlay header)的視覺契約 — border ownership / padding / 高度策略 / tabs 連動 / dismiss canonical。consumer(`SidebarHeader` / `FileViewer Toolbar+InfoPanel` / `AppShell PageHeader+GlobalHeader` / `Calendar 工具列` / `DialogHeader` / `DialogPaneHeader` / `SheetHeader` / `PopoverHeader` / `CoachmarkHeader` / 未來 Drawer)pointer 指向本 SSOT,**禁各自 hardcode**。
+> **Foundational SSOT rationale**(行數上限以 `check_file_size_budget.sh` 的 case 表為準,本檔走一般 spec 那一檔;2026-05-17 建檔時寫的「cap 800」case 表從沒列過):本 pattern 統一**所有 header 家族**(chrome page header + overlay header)的視覺契約 — border ownership / padding / 高度策略 / tabs 連動 / dismiss canonical。consumer(`SidebarHeader` / `FileViewer Toolbar+InfoPanel` / `AppShell PageHeader+GlobalHeader` / `DialogHeader` / `DialogPaneHeader` / `SheetHeader` / `PopoverHeader` / `CoachmarkHeader` / 未來 Drawer)pointer 指向本 SSOT,**禁各自 hardcode**。
 
 ## 選哪個 header(decision — 做任何 header 前先回答這題)
 
@@ -47,6 +47,30 @@ benchmark:
 
 **為什麼兩家族?** 因 overlay 標題區可能附小標 / 說明(Dialog / Sheet 標題 + 說明、決策卡小標 + 題目)— 剛性高度會切掉。Chrome 家族 永遠 single-row(toolbar / nav)— 剛性高度給 layout 預測性。兩 pattern 並存(對齊 `tokens/uiSize/uiSize.spec.md`「Chrome header 選型 canonical」的「Decision tree(必走)」)。
 
+## 可裝任意內容的容器:標頭與底部能力等價(2026-12-11,BL-427)
+
+**規則**:可裝任意內容的容器 —— Sheet、Dialog、右側面板(`AppShellAside`)—— 標頭與底部能力等價;不等價的那一格要在下表最後一欄寫理由。依據:user 2026-12-11 原話(逐字)「右側標頭要可開分頁反正就是SSOT ,sheet和對話框都可以，結果右側欄不行不是很怪嗎？他們不是都是可以裝相同內容的容器？那應該要盡量有等價的設計吧？」(待辦 BL-427)。等價指**能力**(有沒有那個位置、怎麼傳),不是長相:三者各照自己的家族畫(Sheet / Dialog = A. Padding-based,右側面板 = B. Fixed-height,上方「定位」)。
+
+**不在這一組**:左側 Sidebar 是導覽容器(`../../components/Sidebar/sidebar.spec.md`:38「應用程式的主導覽外殼」、:42 內容是 Family 1 選單項、:44「不是 … Sheet / Drawer」),只共用本檔的標頭視覺規則,不做能力等價(協調者 2026-12-11 依既有規格更正範圍);Popover 是錨在觸發點的輕量浮層(`../../components/Popover/popover.spec.md`:25「non-modal 輕量浮層」、:77「若需要大 title,視為該用 Dialog 而非 Popover」),不裝「跟對話框相同的內容」,不在這一組【AI 依既有規格判定】。
+
+**能力表**(閘 `scripts/gates/browser/header-tabs-slot-invariants.mjs`「能力等價」段逐格讀:寫成 `元件.prop` 的格,那個元件的型別上必須真的有這個 prop;寫 `元件` 的格,那個元件必須有匯出;寫 `—` 的格,那一列最後一欄必須寫理由;右側面板的 `tabsSlot` 還要真的轉給標頭的 ChromeHeader。改了 props 沒改表、或改了表沒改 props → 紅):
+
+<!-- container-capability-parity:start -->
+| 能力 | Sheet | Dialog | AppShellAside | 不等價的理由 |
+|---|---|---|---|---|
+| 標題(截斷時滑過出全文) | `SheetTitle` | `DialogTitle` | `AppShellAside.title` | |
+| 標題下的說明 / 標題上的小標 | `SheetDescription` | `DialogDescription` | — | 右側面板標頭是 B. Fixed-height 家族(上方「定位」:chrome 家族永遠一列、剛性高度給版面預測性,跟頁首同高);說明放面板內容的第一段(`../../components/AppShell/app-shell.spec.md`「Aside 標頭」) |
+| 分頁列 | `SheetHeader.tabsSlot` | `DialogHeader.tabsSlot` | `AppShellAside.tabsSlot` | |
+| 標頭右側操作(與 × 之間 DS 放分隔線) | `SheetHeader.actions` | `DialogHeader.actions` | `AppShellAside.actions` | |
+| 關閉 ×(內建、恆渲染) | `SheetHeader` | `DialogHeader` | `AppShellAside` | |
+| 標題前的返回鈕 | — | — | — | 三者的主標頭都沒有(SheetHeader / DialogHeader 的型別拿掉了 `back`);只有對話框裡的欄內標頭有(`DialogPaneHeader.onBack`,`../../components/Dialog/dialog.spec.md`「欄內標頭(DialogPaneHeader)」) |
+| 底部區(在捲動區之外、不跟著捲) | `SheetFooter` | `DialogFooter` | `AppShellAside.footer` | |
+| 內容捲動(ScrollArea) | `SheetBody` | `DialogBody` | `AppShellAside.children` | |
+| 內容自帶左右內距 | `SheetBody` | `DialogBody` | — | 刻意:右側面板內容異質(清單貼邊、表格 flush、表單才要內距),由內容自帶(`../../components/AppShell/app-shell.spec.md`「Aside body padding」) |
+<!-- container-capability-parity:end -->
+
+**分頁怎麼接**:三者同一個寫法 —— `tabsSlot={<TabsList size="sm">…</TabsList>}`,`TabsContent` 放在內容裡,`<Tabs>` 要同時包住標頭與內容:Sheet / Dialog 包在 `SheetContent` / `DialogContent` 裡面(下方 Rule W2「Consumer 用法」);右側面板的標頭在 `AppShellAside` 自己裡面,所以 `<Tabs className="contents">` 包住整個 `<AppShellAside>`(`contents` 讓面板仍是版面列的直接子節點,同 `../../components/AgentPanel/agent-panel.stories.tsx` 包整個舞台的寫法)。
+
 ---
 
 ## 跨家族共同視覺契約(both A + B)
@@ -75,17 +99,17 @@ benchmark:
   - **A 家族(SurfaceHeader)**:走 SurfaceHeader 的右側按鈕位(`actions`;Dialog / Sheet / Popover 已內建 ×),分隔線由 DS 放,consumer 禁止在 children 自刻 —— 規則住 `../overlay-surface/overlay-surface.spec.md`「SurfaceHeader」右側按鈕位。
   - **B 家族(ChromeHeader)**:右側放 `<ButtonGroup>`(操作 + `ButtonDivider` + 關閉),照本 pattern 的 canonical 範例 `header-canonical.stories.tsx` SingleRow(ButtonDivider 要住在自動高度的 ButtonGroup 裡,`action-bar.spec.md`「分隔線幾何」前提)。
 
-### 4.5 Chrome header avatar SSOT(2026-05-21 codify per user directive;2026-06-17 擴涵 account entry)
+### 4.5 Chrome header avatar SSOT(2026-05-21 AI 建議、user 採納;2026-06-17 擴涵 account entry;2026-12-08 user 定兩種密度都維持 24)
 
-**Canonical**:Chrome header avatar = **24px,density-fixed,row-size-fixed**。涵蓋同一條 chrome header 內**兩種** avatar,皆 24px:**(a) 品牌 mark**(WorkspaceBrand,左)+ **(b) 帳號入口 account entry**(primary-header globalHeader 右側的個人設定 avatar)。同一條 chrome header 內所有 avatar 尺寸一致。
+**Canonical**:Chrome header avatar = **24px,density-fixed,row-size-fixed**。涵蓋同一條 chrome header 內**兩種** avatar,皆 24px:**(a) 品牌 mark**(WorkspaceBrand,左)+ **(b) 帳號入口 account entry**(primary-header globalHeader 右側的個人設定 avatar)。同一條 chrome header 內所有 avatar 尺寸一致。標頭高跟著密度走(標準密度 48、寬鬆密度 56,`--chrome-header-height`),頭像不跟:兩種密度都是 24。設計理由(AI,2026-05-21):chrome header avatar(品牌或帳號)是身份識別 mark,視覺穩定優於 density 緊鬆 / row size 調整;**帳號入口雖可互動,互動感由 focus ring + hover 提供,不靠把 avatar 放大到 field height**(button 的尺寸跟著 density 走 `--field-height-*`,avatar 不綁同邏輯;2026-09-24 更正原文的「button 跟 density 走 touch target 邏輯」—— 本 DS 以滑鼠指標的精度為前提,尺寸不以觸控門檻推導,見 `ds-canonical/references/hit-area-canonical.md`)。
+- **出處**:2026-05-21 是 AI 建議、user 採納(本段標題原寫「per user directive」不實,2026-12-09 更正,BL-361)。commit 96995f6d 記的 user 原話(逐字)是方向核可與採納:「我覺得A方向對」(commit 註:ChromeHeader / header-context SSOT lock 方向)、「都照你建議做」(commit 註:從 minimal A 升 local-token 路徑);「不隨密度變」是 AI 提案的內容,當時要修的是寬鬆密度下側欄收合時 logo 偏左 8px。**2026-12-08 user 定兩種密度都維持 24**:user 先問「另外 header的avatar 和logo的尺寸也不隨著density lg有所變化的原因是？好奇這種尺寸的ｈｅａｄｅｒ,世界級的設計大概都會用多大的avatar?」,看過實量(AppShell「主標頭」範例:標頭 48 / 56、切換側欄鈕 28 / 32、品牌圖與帳號頭像 24 / 24)與三家帳號頭像尺寸的對照(24 / 28 / 28,就是下一條那三家;標頭高當時只列了 56 那一家,另兩家的標頭高 2026-12-09 才補查)後,理由照 user 原話(逐字;第一則節錄後半,前半講側欄尺寸):「目前desnsity的字體大小都不會變對吧？然後其實logo的尺寸跟目前其後方的字體大小是比較匹配的,所以好像不應該變大，如果字體是不變的話  而 avatar 感覺要不就是取決於logo大小要不就是取決於按鈕大小？如此視覺才會比較平衡？」、「我覺得 avatar 在48px header用24px比較美觀也比較不會讓重點失焦 所以可能都維持24px比較好？」。字級不變屬實:密度只切元件高度 / 內距與版面間距(`../../tokens/density/density.spec.md` 開頭的表),`../../tokens/typography/typography.css` 沒有依密度切換的規則【判讀:協調者 2026-12-08:12:06 原句句末是問號,讀為定案(協調者 12:08 回覆「這個決定我已經記下」,user 之後沒有異議);「都維持」= 標準 / 寬鬆兩種密度的品牌圖與帳號頭像都維持 24;user 原句只講到 48px 標頭】。
+- **世界級對照**(只比帳號頭像;2026-12-09 逐行讀原始碼核對,BL-361):三家的頭像尺寸都寫死在元件裡、不讀標頭高度。Atlassian 頂列預設 48、全高側欄加上加高開關時 56([top-nav.js](https://unpkg.com/@atlaskit/navigation-system@7.2.1/dist/es2019/ui/page-layout/top-nav/top-nav.js) 第 50–51 行),帳號鈕的頭像 `size: "small"`([profile.js](https://unpkg.com/@atlaskit/navigation-system@7.2.1/dist/es2019/ui/top-nav-items/profile.js) 第 14–18 行)= 24([constants.js](https://unpkg.com/@atlaskit/avatar@25.11.0/dist/es2019/constants.js) 第 1–3 行),兩種高度都是 24;Polaris 13.9.5 頂列 56([global.css#L41](https://github.com/Shopify/polaris-react-archive/blob/b0a13b7a5058817c3dcf7346020c9e4a44be8148/polaris-react/src/components/AppProvider/global.css#L41)、[TopBar.module.css#L4](https://github.com/Shopify/polaris-react-archive/blob/b0a13b7a5058817c3dcf7346020c9e4a44be8148/polaris-react/src/components/TopBar/TopBar.module.css#L4)),使用者選單頭像 `size="md"`([UserMenu.tsx#L80-L81](https://github.com/Shopify/polaris-react-archive/blob/b0a13b7a5058817c3dcf7346020c9e4a44be8148/polaris-react/src/components/TopBar/components/UserMenu/UserMenu.tsx#L80-L81))= 28([Avatar.module.css#L5](https://github.com/Shopify/polaris-react-archive/blob/b0a13b7a5058817c3dcf7346020c9e4a44be8148/polaris-react/src/components/Avatar/Avatar.module.css#L5));Ant Design Pro-layout 7.22.6 標頭沒給高度時 56([style.ts#L17](https://github.com/ant-design/pro-components/blob/9b4b8f281e72d8209d7696923e30d4d4cde97ddc/packages/layout/src/components/GlobalHeader/style.ts#L17)),帳號頭像 `size={28}`([ActionsContent.tsx#L32](https://github.com/ant-design/pro-components/blob/9b4b8f281e72d8209d7696923e30d4d4cde97ddc/packages/layout/src/components/GlobalHeader/ActionsContent.tsx#L32))。本 DS 跟 Atlassian 一樣 24、兩種高度都不變;Polaris 與 Ant Design Pro 在 56 的標頭用 28 —— 對照只說明 24–28 都在世界級範圍內,選 24 依的是上一條 user 的判斷,不是「世界級都用 24」。原文「5 家世界級共識…皆固定 24px」與 Polaris 原始碼不符、其餘幾家沒有出處,已拿掉。
 
-對齊 5 家世界級共識(Linear / Notion / Figma / Slack / Polaris chrome header brand mark 皆固定 24px,不 density-scale 也不 row-size-scale;GitHub 20 / Atlassian small 24 / Linear 右上帳號 avatar 同屬此小尺寸區間)。設計理由:chrome header avatar(品牌或帳號)是身份識別 mark,視覺穩定優於 density 緊鬆 / row size 調整;**帳號入口雖可互動,互動感由 focus ring + hover 提供,不靠把 avatar 放大到 field height**(button 的尺寸跟著 density 走 `--field-height-*`,avatar 不綁同邏輯;2026-09-24 更正原文的「button 跟 density 走 touch target 邏輯」—— 本 DS 以滑鼠指標的精度為前提,尺寸不以觸控門檻推導,見 `ds-canonical/references/hit-area-canonical.md`)。 <!-- @benchmark-unverified: see frontmatter benchmark list for canonical DS source URL -->
-
-**Chrome header 不是 row context**:無 sm/md/lg row size lookup 需求 → chrome header 內 avatar 用 **raw `<Avatar size={24}>`**,**不用 `<ItemAvatar>`**(後者是 row primitive anatomy helper,scope 是 row context — 詳 `item-anatomy.spec.md`「Scope 例外:Chrome header 不是 row context」段)。
+**Chrome header 不是 row context**:無 sm/md/lg row size lookup 需求 → chrome header 內 avatar 用 **raw `<Avatar size={24}>`**,**不用 `<ItemAvatar>`**(後者是 row primitive anatomy helper,scope 是 row context — row 用法詳 `../element-anatomy/item-anatomy.spec.md`「列裡怎麼放頭像和圖示」)。
 
 **程式表達**(local pattern token,對齊 `data-table.css` 既有 local-token 先例):
 - CSS:`--chrome-header-avatar-size: 1.5rem`(`header-canonical.css`)— 供 SidebarHeader 收合對齊公式消費
-- JS 端:設計系統內部讀程式對照常數 `CHROME_HEADER_AVATAR_PX = 24`(`chrome-header-avatar.ts`,`@internal`、不經 pattern index 對外匯出;Avatar API `size: number | 'fill'` 不接 CSS var)。CSS 值與這個常數由 `scripts/token-twin-invariant.mjs` 機器鎖住相等(2026-11-15 起;之前的做法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。產品端(含 `apps/template`)仍寫字面值 `size={24}`:要給產品一個名字讀,是對外 API 命名,待定(BL-028)
+- JS 端:設計系統內部讀程式對照常數 `CHROME_HEADER_AVATAR_PX = 24`(`chrome-header-avatar.ts`,`@internal`、不經 pattern index 對外匯出;Avatar API `size: number | 'fill'` 不接 CSS var)。CSS 值與這個常數由 `scripts/tools/token-twin-invariant.mjs` 機器鎖住相等(2026-11-15 起;之前的做法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。產品端(含 `apps/template`)仍寫字面值 `size={24}`:要給產品一個名字讀,是對外 API 命名,待定(BL-028)
 
 **Consumer rule**:
 - 在 chrome header 內放 avatar → **必用 raw `<Avatar size={24}>`**,**禁用 `<ItemAvatar>`**(會誤啟動 row anatomy lookup)
@@ -93,7 +117,7 @@ benchmark:
 - WorkspaceBrand demo 即此 pattern 的 reference implementation(`components/AppShell/_demo-helpers.tsx:WorkspaceBrand`)
 - **帳號入口(account entry)同規則**:primary-header globalHeader 右側的個人設定 avatar 也用 raw `<Avatar size={24}>`(reference:`components/AccountMenu/account-menu.tsx`,2026-07-30 F9 升 public 元件;demo wrapper 在 `_demo-helpers.tsx`)。放置 / 開帳號選單 / 邊距對稱 canonical 見 `../../components/AppShell/app-shell.spec.md`「帳號入口(Account entry)放置 SSOT」段。
 
-**Sync invariant**:`--chrome-header-avatar-size` CSS 值 + `CHROME_HEADER_AVATAR_PX`(WorkspaceBrand `_demo-helpers.tsx` + AccountMenu `components/AccountMenu/account-menu.tsx` 兩處讀它;前兩者相等由 `scripts/token-twin-invariant.mjs` 擋)+ 產品範本 `apps/template` 的字面值 `size={24}` + `AVATAR_SIZE.inline.md = 24`(`item-anatomy.tsx` 的 `export const AVATAR_SIZE`)必同 24px 值。改 spec canonical 時 grep `--chrome-header-avatar-size` + `chrome header avatar canonical` keyword 找全 sync 點。
+**Sync invariant**:`--chrome-header-avatar-size` CSS 值 + `CHROME_HEADER_AVATAR_PX`(WorkspaceBrand `_demo-helpers.tsx` + AccountMenu `components/AccountMenu/account-menu.tsx`(觸發鈕寬高與裡面的 Avatar)+ AgentPanel 標頭左側的 AgentLogo `components/AgentPanel/agent-panel.tsx`(品牌標誌,屬上面 Canonical 的 (a))三處讀它;AccountMenu 觸發鈕的 `size-6` 與 AgentLogo 的 `size={24}` 在 2026-12-09 前寫死、不在本清單,稽核 L-39;CSS 值與常數相等由 `scripts/tools/token-twin-invariant.mjs` 擋)+ 產品範本 `apps/template` 的字面值 `size={24}` + `AVATAR_SIZE.inline.md = 24`(`item-anatomy.tsx` 的 `export const AVATAR_SIZE`)必同 24px 值。改 spec canonical 時 grep `--chrome-header-avatar-size` + `chrome header avatar canonical` keyword 找全 sync 點。
 
 ### 5. Title typography
 
@@ -117,11 +141,13 @@ benchmark:
 
 ChromeHeader 內部用 `<header>` element(非 `<div>`)。HTML5 spec 允許 sectional content 多次 `<header>`(`role="banner"` 只 page top 一個,sectional 內 default `<header>` 不自動有 banner role)。統一 element contract 消除「何時用 header / 何時用 div」consumer drift。(與規則 6 背景所有權是兩個層級:6 是設計原則,本條是 code contract。)
 
+**不當 banner 的寫法 = `role="none"`**(2026-12-12,BL-382 M-01;稽核實量 AppShell 三則各 2 個 banner):`<header>` 直接在頁面層(外層只有 `<div>`)時瀏覽器一律當 banner,不只頁頂那一條 —— 所以不是頁頂的 chrome header 要明說不當地標。元素不換(本條不變),只加 `role="none"`(ARIA in HTML 允許 `header` 用 `none`;HTML 屬性照常往下傳,不另開 prop)。DS 內建兩處:`SidebarHeader` 一律 `role="none"`;AppShell `primary-header` 版面的頁標頭欄裡的 ChromeHeader 預設 `role="none"`(頁頂是 globalHeader;`../../components/AppShell/app-shell.spec.md`「A11y landmark」)。consumer 明寫 `role` 時以它為準。
+
 ---
 
 ## tabsSlot 連動(本 SSOT 最核心契約)
 
-當 header 帶 Tabs 時,**6 條 lockstep 規則**。Tabs 進 header 只有一條路:`tabsSlot`(ChromeHeader / SurfaceHeader,以及繼承它們的 SidebarHeader / DialogHeader / SheetHeader);把 `<Tabs>` / `<TabsList>` 寫進 header 的 children 由 hook `_header_with_tabs_border.sh` 擋。舊的 `withTabs` 布林 2026-11-16 移除(`../../../ds-canonical/references/props-naming.md`「相容政策」;登記在變更帳本 `../../../ds-changes.json`;移除理由原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
+當 header 帶 Tabs 時,**6 條 lockstep 規則**。Tabs 進 header 只有一條路:`tabsSlot`(ChromeHeader / SurfaceHeader,以及繼承它們的 SidebarHeader / DialogHeader / SheetHeader,與右側面板 `AppShellAside` 的 `tabsSlot` —— 2026-12-11 起,轉給它標頭的 ChromeHeader,見下方「可裝任意內容的容器」);把 `<Tabs>` / `<TabsList>` 寫進 header 的 children 由 hook `_header_with_tabs_border.sh` 擋。舊的 `withTabs` 布林 2026-11-16 移除(`../../../ds-canonical/references/props-naming.md`「相容政策」;登記在變更帳本 `../../../ds-changes.json`;移除理由原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
 ### Rule W1:Border ownership = semantic vs paint 拆分
 
@@ -148,7 +174,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 - Row 1:children(title + close X / actions)— 跟 single-row 模式同 padding,但 border-b 撤掉
 - Row 2:tabsSlot 包在 `<div className={HEADER_TABS_SLOT_WRAPPER_CLASS}>`(= `[&_[data-tabs-inset]]:px-[var(--layout-space-loose)]`,`chrome-header.tsx` 單一 SSOT const;wrapper 本身**不** inset,只用 CSS arbitrary variant 對契約元素注入內 padding)
   - **選取契約 = `data-tabs-inset` attribute(v5,2026-11-29)**:Tabs 在「要吃容器內距」的那一層自標 `data-tabs-inset`(`tabs.tsx` `TABS_INSET_ATTR`):**none 模式(沒有尾端插槽)= `role=tablist` 元素**(灰線是它的 border、要跨滿,內距只把分頁推進來);**scroll / menu 模式與有尾端插槽時 = 分頁列最外層**(灰線 `TabsOverflowBaseline` 那一層)—— 內距落在捲動區、⌄、尾端插槽、左右箭頭**外面**,灰線 absolute 貼 padding box 照樣跨滿到 header 邊。wrapper 用 descendant selector,不依賴 DOM 深度(beta.86 overlay 包裹層教訓;v1–v5 歷史錨 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。`role=tablist` 元素仍自標 `data-slot="tabs-list"`(對齊 shadcn v4 tabs.tsx `data-slot` idiom,https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/tabs.tsx;閘與量測讀它),只是不再當注入對象
-  - **溢出模式的幾何 = 獨立使用的幾何**(v5)【AI 推導】:⌄ / 尾端插槽 / 右箭頭右緣離 header 邊一份 loose;捲動區停在內容邊(捲到底時分頁字不切在 header 邊上);最後一個分頁的字到 ⌄ = 一份 loose(`tabs.spec.md`「尾端插槽」幾何表);第一個分頁的字對齊 header content row(本條)。閘:`scripts/header-tabs-slot-invariants.mjs` W2-溢出(標準與寬鬆密度,對照組把內距搬回 tablist 必紅)
+  - **溢出模式的幾何 = 獨立使用的幾何**(v5)【AI 推導】:⌄ / 尾端插槽 / 右箭頭右緣離 header 邊一份 loose;捲動區停在內容邊(捲到底時分頁字不切在 header 邊上);最後一個分頁的字到 ⌄ = 一份 loose(`tabs.spec.md`「尾端插槽」幾何表);第一個分頁的字對齊 header content row(本條)。閘:`scripts/gates/browser/header-tabs-slot-invariants.mjs` W2-溢出(標準與寬鬆密度,對照組把內距搬回 tablist 必紅)
   - **TabsList 全 dialog 寬 = TabsList 自帶,wrapper 不注入寬度**:none 模式 `w-full`(tabs.tsx 自帶)→ 自身 `border-b border-divider` 延展全 dialog 寬 = W1 視覺一條線;scroll / menu 模式 `min-w-full`(border 列隨溢出內容成長;blanket `w-full` 會把 border 截在可視寬 → **禁**由 wrapper 注入寬度)—— 溢出模式這條 border 只留透明列,看得到的灰線是 Tabs 畫在捲動遮罩外、橫跨整列的那一條(2026-11-17,`tabs.spec.md`「TabsList 容器寬度」)
   - **padding-x = px-loose**(none 模式在 TabsList 內、溢出模式在分頁列外層)→ triggers 從 px-loose 內邊起,對齊 header content row(W2 alignment 達成;三種 overflow 模式同享)
   - Selected trigger 2px primary 真 overlay 1px gray 線(`tabs.spec.md`「Underline 與 TabsList border 的視覺關係」;溢出模式蓋在遮罩外那一條之上)
@@ -168,9 +194,10 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
   >
     <DialogTitle>專案設定</DialogTitle>
   </DialogHeader>
-  <DialogBody>                          {/* DialogBody 自管 px-loose + scroll */}
-    <TabsContent value="general">一般設定內容</TabsContent>
-    <TabsContent value="members">成員管理內容</TabsContent>
+  <DialogBody>                          {/* DialogBody 自管 px-loose + scroll;標頭 → 內容的距離由它給 */}
+    {/* mt-0:分頁列抬進標頭後,TabsContent 預設的 mt-tight 會跟 DialogBody 的上內距疊兩層(tabs.spec.md「TabsContent 與 TabsList 間距」) */}
+    <TabsContent value="general" className="mt-0">一般設定內容</TabsContent>
+    <TabsContent value="members" className="mt-0">成員管理內容</TabsContent>
   </DialogBody>
 </Tabs>
 ```
@@ -181,7 +208,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 - ❌ 在 TabsContent 上加 padding(會跟 DialogBody 自己給的內距重複:左右 px-loose、上下由容器依 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 2 / 4 給)
 - ❌ 把 `<TabsList>` 寫進 header 的 children(不走 `tabsSlot`):header 照樣自畫 border-b,跟 TabsList 自己的 border-b 疊成雙線;hook `_header_with_tabs_border.sh` 擋
 
-**Verify**:write-time 由 `chrome_header_dispatcher.sh` 經 lib helper(`_tab_lg_chrome_header_equal.sh` + `_header_with_tabs_border.sh`,2026-05-31 升 exit 2 BLOCK)把關;render-level 由 `scripts/header-tabs-slot-invariants.mjs` 量(W1 / W2 / W2-溢出 / W3 / W4,CI 必跑);其餘 pixel-quantified visual probe 走 `/visual-audit --scope=changed`。
+**Verify**:write-time 由 `chrome_header_dispatcher.sh` 經 lib helper(`_tab_lg_chrome_header_equal.sh` + `_header_with_tabs_border.sh`,2026-05-31 升 exit 2 BLOCK)把關;render-level 由 `scripts/gates/browser/header-tabs-slot-invariants.mjs` 量(W1 / W2 / W2-溢出 / W3 / W4,CI 必跑);其餘 pixel-quantified visual probe 走 `/visual-audit --scope=changed`。
 
 **Rationale**:對齊 Carbon verbatim「first label should always align to other content in the space」(`carbondesignsystem.com/components/tabs/usage`)。「by inheritance 不重複設」:tabs container 不主動畫 padding,讓外層 container 統一管,左右內距才只有一個住所。
 
@@ -195,7 +222,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 
 **Token alignment 強連動**:`--tab-height-lg` md=48 / lg=56 與 `--chrome-header-height` md=48 / lg=56 **像素完全相等**(`--chrome-header-height` 是共用刻度,住 `tokens/uiSize/uiSize.css`;`--tab-height-lg` 是 Tabs 的值,2026-11-11 起住 `components/Tabs/tabs.css`;兩顆住處的唯一登記在 `tokens/token-registry.json`;`globals.css` 只是 aggregator,不定義此 token)— 這是「lg tabs 取代 chrome header」的 SSOT linkage 鐵證。
 
-**Enforcement = CSS alias,一個住處**(2026-11-15 改;稽核 P04 / B6;【AI 推導 2026-11-15】依 `tokens/token-system.spec.md` 規則 2「同一個值只有一個住處」做的工程修正,user 沒有逐字決定過這一改,值逐格不變):`components/Tabs/tabs.css`「衍生值」段寫一行 `--tab-height-lg: var(--chrome-header-height)`,宣告在 `:root` 與每個換密度的元素上(`[data-density]` / `[data-ui-size]` / `[data-layout-space]`),每一層用該處的標頭高重算 —— 改標頭高,lg 分頁自動跟著,不再有「只改一邊」這回事(2026-05-17 起「兩份字面值 + hook assert」的舊做法與它為何不成立 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。**機制**:`chrome_header_dispatcher.sh` → `lib/_tab_lg_chrome_header_equal.sh` 認得這一行 alias(相等由構造保證,只再驗標頭高三段完整);有人寫回字面值時照舊逐段比對、不等就擋;區塊換密度時的實際值由 `scripts/test-density-subtree-token-parity.mjs` 在瀏覽器實算。
+**Enforcement = CSS alias,一個住處**(2026-11-15 改;稽核 P04 / B6;【AI 推導 2026-11-15】依 `tokens/token-system.spec.md` 規則 2「同一個值只有一個住處」做的工程修正,user 沒有逐字決定過這一改,值逐格不變):`components/Tabs/tabs.css`「衍生值」段寫一行 `--tab-height-lg: var(--chrome-header-height)`,宣告在 `:root` 與每個換密度的元素上(`[data-density]` / `[data-ui-size]` / `[data-layout-space]`),每一層用該處的標頭高重算 —— 改標頭高,lg 分頁自動跟著,不再有「只改一邊」這回事(2026-05-17 起「兩份字面值 + hook assert」的舊做法與它為何不成立 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。**機制**:`chrome_header_dispatcher.sh` → `lib/_tab_lg_chrome_header_equal.sh` 認得這一行 alias(相等由構造保證,只再驗標頭高三段完整);有人寫回字面值時照舊逐段比對、不等就擋;區塊換密度時的實際值由 `scripts/tests/test-density-subtree-token-parity.mjs` 在瀏覽器實算。
 
 ### Rule W4:Tabs row 與 header content row 為 flush stack(無 negative margin)
 
@@ -263,9 +290,9 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 </ChromeHeader>
 ```
 
-**`contentRowRef` —— 給消費端接收合的那一列**(2026-12-06 BL-253,0.1.0-beta.161;工程,下游回報「帶 tabsSlot 時第一列拿不到 ref」):三種模式都指向 children 的直接父層 —— 單列 = header 本身(與 `ref` 同一個元素)、`tabsSlot` = 第一列、`leadingRail` = rail 右邊那一格。標題列要自己收合按鈕時,把 `useOverflowCollapse` 的 `containerRef` 給它(`../action-bar/action-bar.spec.md` 七「量法」:hook 量容器寬與直接子項);`ref` 在 `tabsSlot` 模式是外層直向的 header,接上去量到的是兩列的外框。ChromeHeader 仍只負責 slot 排版、不自己收合(下方「Action loading / disabled 歸屬」同一句;行事曆工具列那種由元件自己收合的做法住在元件裡,`../../components/Calendar/calendar-toolbar-context.ts`)。命名三重 test:(1) 列的名字照抄本檔既有詞「header content row」(Rule W2 / W4),ref 參數 `<部位>Ref` 同 DataTable `apiRef`、FileUpload `openRef`;(2) 世界級把內部元素的 ref 開成 `<部位>Ref`:MUI InputBase `inputRef`「Pass a ref to the `input` element.」(<https://cdn.jsdelivr.net/npm/@mui/material@7.3.6/InputBase/InputBase.d.ts> L106–L109)、Mantine ScrollArea `viewportRef`「Assigns viewport element (scrollable container) ref」(<https://cdn.jsdelivr.net/npm/@mantine/core@7.17.8/lib/components/ScrollArea/ScrollArea.d.ts> L24–L25);(3) DS 別處沒有同名參數(`../../components/FileItem/file-item.tsx` 的內部變數 `contentRow` 也指放內容的那一列、不公開,同字同義)。閘:`scripts/action-bar-toolbar-invariant.mjs`「標題列」段的 tabs 組(對照組:第一列拿不到這個 ref → 列溢出)。
+**`contentRowRef` —— 給消費端接收合的那一列**(2026-12-06 BL-253,0.1.0-beta.161;工程,下游回報「帶 tabsSlot 時第一列拿不到 ref」):三種模式都指向 children 的直接父層 —— 單列 = header 本身(與 `ref` 同一個元素)、`tabsSlot` = 第一列、`leadingRail` = rail 右邊那一格。標題列要自己收合按鈕時,把 `useOverflowCollapse` 的 `containerRef` 給它(`../action-bar/action-bar.spec.md` 七「量法」:hook 量容器寬與直接子項);`ref` 在 `tabsSlot` 模式是外層直向的 header,接上去量到的是兩列的外框。ChromeHeader 仍只負責 slot 排版、不自己收合(「只負責 slot 排版」同下方「Action loading / disabled 歸屬」那一句;「不自己收合」是 BL-253 協調者 2026-12-06 判定維持乙(開放第一列 ref)時新加的界線;行事曆工具列那種由元件自己收合的做法住在元件裡,`../../components/Calendar/calendar-toolbar-context.ts`)。命名三重 test:(1) 列的名字照抄本檔既有詞「header content row」(Rule W2 / W4),ref 參數 `<部位>Ref` 同 DataTable `apiRef`、FileUpload `openRef`;(2) 世界級把內部元素的 ref 開成 `<部位>Ref`:MUI InputBase `inputRef`「Pass a ref to the `input` element.」(<https://cdn.jsdelivr.net/npm/@mui/material@7.3.6/InputBase/InputBase.d.ts> L106–L109)、Mantine ScrollArea `viewportRef`「Assigns viewport element (scrollable container) ref」(<https://cdn.jsdelivr.net/npm/@mantine/core@7.17.8/lib/components/ScrollArea/ScrollArea.d.ts> L24–L25);(3) DS 別處沒有同名參數(`../../components/FileItem/file-item.tsx` 的內部變數 `contentRow` 也指放內容的那一列、不公開,同字同義)。閘:`scripts/gates/browser/action-bar-toolbar-invariant.mjs`「標題列」段的 tabs 組(對照組:第一列拿不到這個 ref → 列溢出)。
 
-**不開**:`density?: 'md'|'lg'` 自由 prop(M21 違反 — 任意 density 等於 cva-on-pattern,該由 density context 決定)。原本的 `lockDensity="lg"`(fullscreen viewer escape hatch)**已移除(2026-11-14,AI 建議;user 沒說過要拿掉)**——理由:只鎖標題列會跟內容左緣不對齊,要鎖密度就鎖整塊(`density.spec.md` Anti-patterns「把 density/layout-space lock 設在 header primitive」;做法見同檔「Canonical 情境 3 — 局部覆蓋」)。2026-06-15 FileViewer 改為全 surface 繼承 page density 後就沒有 consumer。ChromeHeader 一律跟所在那一塊的密度,標題列元件上不准直接寫 `data-density` / `data-ui-size` / `data-layout-space`(閘 `scripts/overlay-density-lock-invariant.mjs` L3)。`ChromeHeader` 的抽取依據是 Sidebar 與 FileViewer 曾重複擁有同一份 header contract；目前兩者皆直接消費此 primitive，實作位置見 `sidebar.tsx` / `file-viewer.tsx`，歷史 signature 留在 git history 而非 spec。
+**不開**:`density?: 'md'|'lg'` 自由 prop(M21 違反 — 任意 density 等於 cva-on-pattern,該由 density context 決定)。原本的 `lockDensity="lg"`(fullscreen viewer escape hatch)**已移除(2026-11-14,AI 建議;user 沒說過要拿掉)**——理由:只鎖標題列會跟內容左緣不對齊,要鎖密度就鎖整塊(`density.spec.md` Anti-patterns「把 density/layout-space lock 設在 header primitive」;做法見同檔「Canonical 情境 3 — 局部覆蓋」)。2026-06-15 FileViewer 改為全 surface 繼承 page density 後就沒有 consumer。ChromeHeader 一律跟所在那一塊的密度,標題列元件上不准直接寫 `data-density` / `data-ui-size` / `data-layout-space`(閘 `scripts/gates/browser/overlay-density-lock-invariant.mjs` L3)。`ChromeHeader` 的抽取依據是 Sidebar 與 FileViewer 曾重複擁有同一份 header contract；目前兩者皆直接消費此 primitive，實作位置見 `sidebar.tsx` / `file-viewer.tsx`，歷史 signature 留在 git history 而非 spec。
 
 ### 空 children / action state 契約(rendering contract)
 
@@ -283,8 +310,8 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 - `lib/_app_shell_primary_header_consistency.sh`(2026-05-31 exit 2 BLOCK)— primary-header layout 必傳 `globalHeader` prop,缺則 BLOCKER
 - `lib/_header_with_tabs_border.sh`(2026-05-31 exit 2 BLOCK;2026-11-16 改成 tabsSlot 語意)— TypeScript 語法樹逐一看 header 元件(`ChromeHeader` / `SurfaceHeader` / `*Header`),把 `<Tabs>` / `<TabsList>` / `<TabsTrigger>` 放在 `tabsSlot` 以外的地方(children 等)→ BLOCKER,修法「改用 tabsSlot」
 - `lib/_tab_lg_chrome_header_equal.sh`(2026-05-31 exit 2 BLOCK,W3 pointer)— 從分類表 `tokens/token-registry.json` 讀兩顆的住處(現況 `tabs.css` / `uiSize.css`),分頁 lg 寫成 `var(--chrome-header-height)` 一行時相等由構造保證(2026-11-15 起的寫法);寫回字面值時 parse 後 assert `--tab-height-lg` 像素等於 `--chrome-header-height`,任一方獨自改 → BLOCKER
-- `lib/_chrome_header_handcraft.sh`(WARN,Phase 3 才升 P0)— grep 是否仍有 hardcoded `h-[var(--chrome-header-height)] border-b` 自刻 chrome header(該消費 ChromeHeader primitive)
-- （以上皆 lib helper,經 `chrome_header_dispatcher.sh` 統一 dispatch;無 standalone `check_*.sh` 檔。前 3 個 SSOT-canonical deterministic helper exit 2 傳播真 block;`_chrome_header_handcraft` 維持 warn）
+- `lib/_chrome_header_handcraft.sh`(擋多兇只住 hook 檔頭,本處不重述;2026-12-12 前這裡寫「WARN,Phase 3 才升 P0」,hook 2026-06-06 已升,稽核 L-33)— grep 是否仍有 hardcoded `h-[var(--chrome-header-height)] border-b` 自刻 chrome header(該消費 ChromeHeader primitive)
+- （以上皆 lib helper,經 `chrome_header_dispatcher.sh` 統一 dispatch;無 standalone `check_*.sh` 檔。各支擋多兇只住各自的 hook 檔頭與 `chrome_header_dispatcher.sh` 檔頭,本處不重述;2026-12-12 前本行寫「前 3 個…exit 2 傳播真 block」、手刻那一支「維持 warn」,與 hook 相反,稽核 L-33）
 
 ---
 
@@ -302,7 +329,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 
 ## A11y 預設
 
-- Header 用 `<header>` semantic element;**僅 page-top top-level chrome header** 暴露 `role="banner"` landmark。nested 在 sectioning content(`<aside>` / `<section>` / overlay)內的 `<header>` 對 SR **不暴露 banner role**(per WAI-ARIA APG + MDN:`<header>` 只在最近 sectioning ancestor 為 `<body>` 時才是 banner —— [APG banner 範例 L66-L76](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/landmarks/examples/banner.html#L66-L76)、[MDN header#L71](https://github.com/mdn/content/blob/46bc51a679f027efc49508a449f7539ee1adca22/files/en-us/web/html/reference/elements/header/index.md#L71))。ChromeHeader 是 layout primitive,**不硬塞 banner role**(與「7. Element contract」段一致)
+- Header 用 `<header>` semantic element;**僅 page-top top-level chrome header** 暴露 `role="banner"` landmark。nested 在 sectioning content(`<aside>` / `<section>` / overlay)內的 `<header>` 對 SR **不暴露 banner role**(per WAI-ARIA APG + MDN:`<header>` 只在最近 sectioning ancestor 為 `<body>` 時才是 banner —— [APG banner 範例 L66-L76](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/landmarks/examples/banner.html#L66-L76)、[MDN header#L71](https://github.com/mdn/content/blob/46bc51a679f027efc49508a449f7539ee1adca22/files/en-us/web/html/reference/elements/header/index.md#L71))。ChromeHeader 是 layout primitive,**不硬塞 banner role**(與「7. Element contract」段一致);不是頁頂、卻直接在頁面層的(側欄標頭、主標頭版面的頁標頭)加 `role="none"`,寫法與 DS 內建兩處見同段
 - Tabs 走 Radix Tabs(原生 `role="tablist" / role="tab" / aria-selected`)
 - Dismiss button `aria-label="關閉"`(close X)
 - 鍵盤:Tabs 左右方向鍵切換(Radix);Esc 觸發 dismiss(overlay 家族)
@@ -318,7 +345,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `account-menu.spec.md`
 - `agent-panel.spec.md`

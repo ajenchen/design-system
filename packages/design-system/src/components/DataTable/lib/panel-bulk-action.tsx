@@ -10,7 +10,7 @@
 //      使用者再改任何一處就清空 —— 下一次按同一顆時文字從空變回來,讀屏才會再唸(同一句文字不變 = 不播報)。
 //      欄位顯示面板底部「顯示全部 / 全部隱藏」也走這裡播報(2026-11-21,A74 ⑤):那顆按下去不消失、只換字,焦點留在它身上,
 //      但讀屏不一定唸出聚焦中按鈕換了的名字 → 一樣要播報結果;它只改顯示 / 隱藏,所以由 `run` 的第 4 個參數只交出那一半(不碰順序)。
-//   規格:`../data-table.spec.md` L4「Header 恢復預設 / 清除全部」;閘:`scripts/data-table-panel-reset-clear-invariant.mjs`。
+//   規格:`../data-table.spec.md` L4「Header 恢復預設 / 清除全部」;閘:`scripts/gates/browser/data-table-panel-reset-clear-invariant.mjs`。
 
 import * as React from 'react'
 

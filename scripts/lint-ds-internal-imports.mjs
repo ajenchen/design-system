@@ -27,7 +27,7 @@ const FORBIDDEN_PATTERNS = [
 
 // 建置輸出只在規範位置略過(workspace 根 apps/<name> / packages/<name> 的直接子資料夾,清單 = lib/consumer-output-roots.mjs;
 // 2026-11-27 上游判定 B4):以前按名字略過所有叫 dist 的資料夾,原始碼放在 src/dist 也被跳過。
-// 巢狀子專案的輸出(apps/mnp/<名稱>/dist)只在 git 證明整個資料夾未追蹤且被忽略時略過(BL-138,同一份清單)。
+// 巢狀子專案的輸出(apps/<app>/<名稱>/dist)只在 git 證明整個資料夾未追蹤且被忽略時略過(BL-138,同一份清單)。
 function walk(dir, workspaceRoot, nestedOutputs) {
   const out = []
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

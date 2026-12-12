@@ -315,7 +315,7 @@ function LayoutRuleDemo(raw: LayoutRuleArgs) {
 // - Main + 並排面板的最小寬合計超過版面寬時,各自維持最小寬、整個殼水平捲動;按「顯示詳情」打開的 Right 一定捲到整個看得到。
 // - Menu 的「專案」群組在浮層裡展開,收回、放寬回並排後仍是展開的(浮層與版面上兩份共用狀態)。
 // - 「結束 Sprint 42」的確認框開著時把視窗縮窄、AI agent 變浮層,確認框仍在最上面可以按。
-// 機械閘 `scripts/app-shell-layout-invariant.mjs` 用這一頁在真實視窗寬度下逐條比對可執行模型 `layout-model.ts`。
+// 機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs` 用這一頁在真實視窗寬度下逐條比對可執行模型 `layout-model.ts`。
 // (開發備忘用一般註解,不進 docs —— 稽核 L136;讀者看的說明在 docs.description)
 export const StateBehavior: StoryObj<LayoutRuleArgs> = {
   name: '狀態行為',
@@ -363,13 +363,14 @@ export const Accessibility: Story = {
       <ul className="text-body space-y-2 list-disc pl-5">
         <li>
           <strong>Landmark</strong>:<code>&lt;header&gt;</code> / <code>&lt;aside&gt;</code> / <code>&lt;main&gt;</code> 各自有對應的無障礙地標角色。
-          <code>&lt;header&gt;</code>(ChromeHeader)在兩種模式下都只被 <code>&lt;div&gt;</code> 包覆
-          (body-scoped、與 <code>&lt;main&gt;</code> 並排而非子層),依 W3C HTML-AAM 都得到 implicit <code>role=banner</code>
-          (整站層級標頭)——<code>&lt;div&gt;</code> 外層不會 scope out banner,只有 <code>main/article/aside/nav/section</code> 才會。
+          每頁只有頁頂那一條標頭是 <code>role=banner</code>(整站層級標頭):主側欄版面是頁標頭、主標頭版面是全域標頭。
+          <code>&lt;header&gt;</code> 只被 <code>&lt;div&gt;</code> 包覆時瀏覽器一律當 banner(只有 <code>main/article/aside/nav/section</code> 才會 scope out),
+          所以不是頁頂的兩種標頭帶 <code>role="none"</code>:側欄標頭(SidebarHeader 自帶)、主標頭版面的頁標頭(AppShell 自動給)。
         </li>
         <li>
           <strong>Menu 導覽地標</strong>:<code>&lt;Sidebar&gt;</code> 自身渲染 <code>&lt;div&gt;</code>(不自帶 <code>&lt;nav&gt;</code> / <code>role=navigation</code>),
-          navigation landmark 責任交給 consumer——需自行用 <code>&lt;nav aria-label="Main"&gt;</code> 包住 <code>&lt;Sidebar&gt;</code>。
+          navigation landmark 責任交給 consumer——在 <code>&lt;SidebarContent&gt;</code> 裡、導覽群組外包 <code>&lt;nav aria-label="主要導覽"&gt;</code>
+          (Menu 浮層那一份也在地標內)。
         </li>
         <li><strong>Skip to main</strong>:按 <kbd>Tab</kbd> 第一站是「跳到主要內容」連結 → 跳到 <code>#app-shell-main</code>(WCAG 2.4.1)</li>
         <li><strong>Keyboard shortcuts</strong>:<kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd> = 按 Menu 開關(同 Sidebar)/ <kbd>⌘.</kbd> / <kbd>Ctrl+.</kbd> = 按 Right panel 開關(打開算使用者主動要求)</li>

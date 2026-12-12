@@ -12,7 +12,7 @@ import type { CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 // Row primitive 共用常數——統一從 item-layout pattern module 引入
-import { ICON_SIZE, AVATAR_SIZE, ItemContent, ItemSuffix, type ItemSuffixProps, itemPrefixAlignVariants, ROW_PADDING_BY_SIZE, rowEndSuffixStyle } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, ItemContent, ItemSuffix, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 /**
  * MenuItem — 所有 menu 類元件的共用視覺佈局層
@@ -22,12 +22,17 @@ import { ICON_SIZE, AVATAR_SIZE, ItemContent, ItemSuffix, type ItemSuffixProps, 
  * 互動行為由各 menu 的 Radix primitive 外層控制。
  *
  * ── 結構 ──
- *   [checkbox?]  [startIcon? | avatar?]  [label + description?]
+ *   [checkbox?]  [startIcon? | avatar?]  [label + description?]  [tag?]  [endContent? | 開關?]
  *
  * ── Prefix 對齊規則（24px 閾值）──
  *   prefix ≤ 24px  → h-[1lh]，對齊第一行 label
  *   prefix > 24px  → h-[calc(1lh+var(--item-gap-label-desc-scanning)+desc_1lh)](size-aware -scanning[-lg] 變體)，對齊文字區塊
  *   無 description → prefix 上限 24px
+ *
+ * ── 後綴的位置（row-suffix.spec.md「列後面的東西:三個位置」）──
+ *   tag                 → 第一行行尾，對第一行
+ *   endContent / 開關   → 列尾，跟 prefix 同一條線（同一個 cva、同一條公式）
+ *   大頭像 + 說明的列同時有 tag 與 endContent / 開關 → 後者排在第一行行尾、tag 的右邊，這一列不放列尾（「一翻兩瞪眼:這樣東西放哪」第 1 題）
  *
  * ── Size ──
  *   sm / md / lg — 單行高度對齊 field-height token
@@ -70,11 +75,16 @@ const menuItemVariants = cva(
   ],
   {
     variants: {
-      // 消費 ROW_PADDING_BY_SIZE SSOT(item-anatomy.tsx 導出)
+      // 字級 + 上下留白 = item-anatomy.tsx `ROW_TEXT_PADDING[字的種類][列尺寸]`(快速找那一排就是 ROW_PADDING_BY_SIZE,側欄 / 樹狀同一份);
       // 改一處 → 全 row primitive 自動同步(消除前 SidebarMenuButton 獨立實作 risk)
-      size: ROW_PADDING_BY_SIZE,
+      readingMode: { scanning: '', reading: '' },
+      size: { sm: '', md: '', lg: '' },
     },
+    compoundVariants: (['scanning', 'reading'] as const).flatMap((readingMode) =>
+      (['sm', 'md', 'lg'] as const).map((size) => ({ readingMode, size, class: ROW_TEXT_PADDING[readingMode][size] })),
+    ),
     defaultVariants: {
+      readingMode: 'scanning',
       size: 'md',
     },
   }
@@ -94,6 +104,11 @@ export interface MenuItemProps
   children: React.ReactNode
   /** 次要說明文字，顯示在 label 下方 */
   description?: React.ReactNode
+  /**
+   * 說明那一行的字(item-anatomy.spec.md「兩種閱讀模式」):預設 `"scanning"` 快速找 —— 說明是辨認用的短資料(信箱、職稱、編號);
+   * 說明是要讀完的句子時傳 `"reading"` 閱讀(字級、行高、上下留白、大頭像尺寸一起換)。
+   */
+  readingMode?: RowTextKind
   /** 左側 icon（LucideIcon），與 avatar / startContent 互斥 */
   startIcon?: LucideIcon
   /** startIcon 的 className 透傳(2026-07-08 WM 戰役:status 類彩色 icon 需求;disabled 色仍勝出) */
@@ -202,6 +217,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
       disabled,
       header,
       message,
+      readingMode = 'scanning',
       size,
       labelMaxLines = 1,
       descMaxLines = 1,
@@ -215,19 +231,30 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     const descClampClass = lineClampClass(descMaxLines)
     const iconPx = ICON_SIZE[sizeKey]
 
-    // ── 決定 avatar 容器尺寸 + 對齊模式 ──
-    // 有 description → 使用 block 尺寸（32/40px），block 對齊
-    // 無 description → 使用 inline 尺寸（20/24px），inline 對齊
+    // ── 決定 avatar 容器尺寸 + 對齊模式(item-anatomy.spec.md「Avatar 尺寸選擇」)──
+    // 同一份選單只用一種頭像:這一列或同一份選單裡任一列「頭像 + 說明」→ 大頭像(依 `readingMode` 查那張表:快速找 32/32/40、閱讀 36/40/44);
+    // 整份選單都沒有說明 → 小頭像(20/24/24)。對齊:有說明對齊文字塊,沒有說明對齊第一行。
+    const bigAvatar = useRowAvatarScope(!!avatar, !!description)
     const avatarPx = avatar
-      ? (description ? AVATAR_SIZE.block[sizeKey] : AVATAR_SIZE.inline[sizeKey])
+      ? (bigAvatar ? blockAvatarSize(readingMode, sizeKey) : AVATAR_SIZE.inline[sizeKey])
       : 0
     const isBlockAlign = avatarPx > 24 && !!description
+    // 大頭像卻沒有說明:列至少跟頭像一樣高(fieldRowPaddingY 的 --item-row-min-h;小列 / 大列會比欄位高多 4,一般列剛好等高)。
+    // 每一列都設(沒有就 0),不從外層繼承。
+    const rowMinH = bigAvatar && !description ? avatarPx : 0
 
     const prefixAlign = isBlockAlign
-      ? (`block-${sizeKey}` as const)
+      ? prefixBlockAlign(readingMode, sizeKey)
       : 'inline'
 
     const hasPrefix = !!StartIcon || !!avatar || !!startContent || checkbox
+    // 列尾盒裡有 > 24px 的東西(欄位高的下拉等)+ 說明 → 列尾也對兩行字中間,不論前綴(row-suffix.spec.md「列尾對哪裡」;BL-449)
+    const rowEndRef = React.useRef<HTMLDivElement | null>(null)
+    const rowEndTall = useRowEndTall(rowEndRef, !!description && (!!endContent || !!switchIndicator))
+    const blockRowEnd = isBlockAlign || (rowEndTall && !!description)
+    // 整列的操作 / 控制(快捷鍵、箭頭、值、開關…)。放哪照 row-suffix.spec.md「一翻兩瞪眼:這樣東西放哪」:
+    // 大前綴或大列尾 + 說明的列又有 `tag`(第一行行尾)→ 列尾會和它不同高 → 排在第一行行尾、`tag` 的右邊(第 1 題);其餘 → 列尾(第 2 題)
+    const hasRowEnd = (!!endContent || !!switchIndicator) && !(blockRowEnd && !!tag)
 
     // 列尾只有一顆滑過才出現的後綴(見下方後綴容器處的說明;停用的列照舊包容器,吃容器的 opacity-disabled)
     const hoverRevealEnd = !tag && !switchIndicator && !disabled && React.isValidElement<ItemSuffixProps>(endContent)
@@ -297,7 +324,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
         data-selected={selected ? '' : undefined}
         data-disabled={disabled ? '' : undefined}
         className={cn(
-          menuItemVariants({ size }),
+          menuItemVariants({ readingMode, size }),
           !disabled && (interactive ? 'cursor-pointer' : '[[cmdk-item]_&]:cursor-pointer'),
           !disabled && !selected && interactive && 'hover:bg-neutral-hover',
           // 選中列滑鼠 hover 釘住不變(上行條件互斥;SSOT = item-anatomy「選中 × 互動疊加」)。
@@ -314,12 +341,14 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
         // 2026-07-04 robustness:先 spread 其餘 props、後放 guarded handlers — 消除
         // 「handler 置前 + 後方 runtime filter 同名 key」對屬性順序的隱性依賴,行為不變
         {...Object.fromEntries(Object.entries(props).filter(([k]) => k !== 'onClick' && k !== 'onKeyDown'))}
+        style={{ '--item-row-min-h': `${rowMinH}px`, ...props.style } as React.CSSProperties}
         onClick={disabled ? undefined : props.onClick}
         onKeyDown={disabled ? undefined : props.onKeyDown}
       >
         {/* Prefix 對齊容器 */}
         {hasPrefix && (
-          <div className={cn(itemPrefixAlignVariants({ align: prefixAlign }))}>
+          // data-prefix-align:同一列的列尾(下方後綴容器、或直接當列尾的 `<ItemSuffix hoverReveal>`)跟前綴對同一條線
+          <div data-prefix-align={isBlockAlign ? 'block' : undefined} className={cn(itemPrefixAlignVariants({ align: prefixAlign }))}>
             {checkbox && (
               // 2026-07-14 a11y(axe nested-interactive):此 checkbox 是純視覺 indicator —— checked
               // ARIA state 由外層 row 單一 owner 宣告(Radix menuitemcheckbox / cmdk option /
@@ -372,13 +401,12 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           </div>
         )}
 
-        {/* Content — 消費 ItemContent primitive(SSOT)。
-            scanning mode 跟隨 size:sm/md = caption,lg = body(desc 比 label lg 16 小 1 tier)。
+        {/* Content — 消費 ItemContent primitive(SSOT)。字的種類照 `readingMode`(預設快速找:sm/md 說明 caption,lg 說明 body)。
             labelClampClass / descClampClass 透過 className escape hatch 傳入(MenuItem 特化 labelMaxLines / descMaxLines 語意)。 */}
         <ItemContent
           label={children}
           description={description}
-          mode="scanning"
+          mode={readingMode}
           size={sizeKey === 'lg' ? 'lg' : 'md'}
           descriptionTone={disabled ? 'disabled' : 'secondary'}
           labelTruncate={false}
@@ -388,17 +416,24 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
 
         {hoverRevealEnd ? (
           // 列尾只有一顆滑過才出現的後綴(`<ItemSuffix hoverReveal>`,例 AgentPanel 對話列的改名 / 刪除)→ 它直接當本列的右端後綴,不再包下面那層容器:
-          // 那層有自己的補距、又吃列的 gap,包著的話後綴收起(寬 0)時那段仍佔位,字提早截斷(BL-221;item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
+          // 那層有自己的補距、又吃列的 gap,包著的話後綴收起(寬 0)時那段仍佔位,字提早截斷(BL-221;row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
           // 與內容的最小距離改由它自己的 rowPaddingEnd 給(同一個運算式 MENU_ITEM_PX),只在出現時才佔。
           React.cloneElement(hoverRevealEnd, { rowPaddingEnd: hoverRevealEnd.props.rowPaddingEnd ?? MENU_ITEM_PX })
         ) : (tag || endContent || switchIndicator) && (
           // @row-slot-handcraft-allow: MenuItem 自身即 row primitive（item-anatomy Family 1 owner），此 tag/endContent 容器是 MenuItem 自有 suffix slot 實作，非外部 consumer hand-craft → 不再 wrap ItemSuffix
-          // 這是列的右端後綴:與內容的最小距離 = 本列的右內距(2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。
+          // 這是列的右端後綴:與內容的最小距離 = 本列的右內距(2026-11-29 user;row-suffix.spec.md「列的右端後綴與內容的最小距離」)。
           // 傳的是 cva 寫內距的同一個運算式(MENU_ITEM_PX),容器換 `--item-px`(Command `gutter="surface"` 等)時一起動;
           // 後綴之間仍是下面的 gap-2,子選單指示那組的 gap-1 住在 DropdownMenuSubTrigger 的 endContent 裡、不受影響。
+          // 位置(row-suffix.spec.md「列後面的東西:三個位置」):`tag` = 第一行行尾;`endContent` / 開關 = 整列的操作或控制。
+          // hasRowEnd(上方)= 這一盒是列尾:對齊盒 = 前綴的對齊盒(同一個 cva、同一條公式:大頭像或列尾裡有 > 24px 的東西 + 說明時對兩行字中間,其餘一行高)。
+          // 否則這一盒是第一行行尾(一行高):只有 `tag`,或大頭像 + 說明的列 `tag` 與操作同在 —— 操作排在 `tag` 右邊,
+          // 行尾與列尾不以不同基準同時出現(同段「一條限制」)。
           <div
+            ref={rowEndRef}
+            data-item-slot={hasRowEnd ? 'row-end' : 'label-line-end'}
             className={cn(
-              'flex items-center gap-2 shrink-0 h-[1lh] ml-auto',
+              itemPrefixAlignVariants({ align: hasRowEnd && blockRowEnd ? prefixBlockAlign(readingMode, sizeKey) : 'inline' }),
+              'ml-auto',
               disabled && 'opacity-disabled',
             )}
             style={rowEndSuffixStyle(MENU_ITEM_PX)}

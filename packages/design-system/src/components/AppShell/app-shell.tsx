@@ -8,7 +8,7 @@
  *
  * ── 消費的 SSOT ──
  * - 四區版面規則:`app-shell.spec.md`「版面規則」(user 2026-10-14 規格);計算全部經 `./layout-model.ts` 的 `reduceLayout` / `deriveLayout`
- *   (本檔不算任何版面數字,只量寬度、轉交動作、把結果交給面板 —— 判定表 `scripts/test-app-shell-layout-model.mjs` 檢查這件事)
+ *   (本檔不算任何版面數字,只量寬度、轉交動作、把結果交給面板 —— 判定表 `scripts/tests/test-app-shell-layout-model.mjs` 檢查這件事)
  * - 面板登記契約:`./app-shell-context.ts`(三個面板怎麼交出設定、拿回顯示方式)
  * - 拖寬把手:`patterns/resize-handle`(Right panel 左緣;Menu 與 AI agent 的把手在各自元件裡)
  * - 細列寬 `--sidebar-width-icon`、浮層另一側留白 `--layout-space-viewport-inset`、Menu 預設初始寬 `--sidebar-width`:量實際寬,不寫死
@@ -21,13 +21,12 @@
  */
 
 import * as React from 'react'
-import { X as XIcon } from 'lucide-react'
-import { Button } from '@/design-system/components/Button/button'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
-import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
+import { ChromeHeader, ChromeHeaderDefaultRoleContext } from '@/design-system/patterns/header-canonical/chrome-header'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { cn } from '@/lib/utils'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import {
   PANEL_PLACEMENT_ORDER,
@@ -52,6 +51,7 @@ import {
 } from './app-shell-context'
 import { AppShellAgentHost, AppShellCoexistenceFrame, useAppShellCoexistence, type AppShellCoexistence } from './app-shell-coexistence'
 import { SkipToMain } from './app-shell-skip-link'
+import { AppShellAsideHeaderContent } from './app-shell-aside-header'
 
 export type { PanelDisplay, PanelWidthRange, AppShellCoexistence }
 
@@ -115,6 +115,17 @@ export interface AppShellAsideProps {
   defaultWidth?: number
   /** 一次調整寬度結束時的新紀錄(拖曳放開且有位移、鍵盤每按一下;只點一下不發)。要跨重新整理記住就存這個值。 */
   onWidthCommit?: (width: number) => void
+  /**
+   * 標頭分頁列(2026-12-11,BL-427;`app-shell.spec.md`「Aside 標頭」、`header-canonical.spec.md`「tabsSlot 連動」):轉給標頭的 ChromeHeader,
+   * 標題那一列下面多一列分頁(分隔線改由分頁列畫、跨滿面板寬)。傳 `<TabsList size="sm">…</TabsList>`;`<Tabs className="contents">` 包住整個
+   * `<AppShellAside>`(TabsList 與放在 children 裡的 TabsContent 要在同一個 Tabs 底下;`contents` 讓 aside 仍是版面列的直接子節點)。同 SheetHeader / DialogHeader 的 `tabsSlot`。
+   */
+  tabsSlot?: React.ReactNode
+  /**
+   * 標頭右側操作(2026-12-11,BL-427):排在 × 左邊,兩者之間 DS 自動放分隔線(`action-bar.spec.md`「五、分隔線規則」第 3 條;
+   * 同 SheetHeader / DialogHeader 的 `actions`)。只傳按鈕,標題列的控件一律 `size="sm"`、預設 `variant="text"`。
+   */
+  actions?: React.ReactNode
   /** Children content */ children: React.ReactNode
   /** 選填的底部區(2026-12-01,BL-147;`app-shell.spec.md`「Aside body padding」同一條 Pattern B):放在捲動區之外、不跟著捲(例:討論串的輸入盒);內容與內距由產品自帶。 */ footer?: React.ReactNode
   className?: string
@@ -445,9 +456,7 @@ function useAppShellLayoutEngine(options: {
     registerWidth: (panel, registration, callbacks) => {
       const problem = validatePanelWidthRange(registration.widthRange)
       if (problem) {
-        if (process.env.NODE_ENV !== 'production') {
-          console.warn(`[AppShell] ${panel} 內容類型「${registration.contentType}」的寬度設定不合法 —— ${problem}(「版面規則」§1)`)
-        }
+        if (process.env.NODE_ENV !== 'production') dsDevWarn('app-shell/panel-width-range-invalid', `[AppShell] ${panel} 內容類型「${registration.contentType}」的寬度設定不合法 —— ${problem}(「版面規則」§1)`)
         return () => {}
       }
       const entry: Registered = { registration, callbacks }
@@ -615,7 +624,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
   ) => {
     React.useEffect(() => {
       if (process.env.NODE_ENV !== 'production' && !(Number.isFinite(mainMinWidth) && mainMinWidth > 0)) {
-        console.warn(`[AppShell] mainMinWidth 必須是正數(「版面規則」§1),收到 ${String(mainMinWidth)}`)
+        dsDevWarn('app-shell/main-min-width-invalid', `[AppShell] mainMinWidth 必須是正數(「版面規則」§1),收到 ${String(mainMinWidth)}`)
       }
     }, [mainMinWidth])
     const [asideOpenInternal, setAsideOpenInternal] = React.useState(false)
@@ -680,11 +689,9 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
     const mainColumn = (
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden" style={{ minWidth: mainMinWidth }} data-app-shell-main-column="">
         {header && (
-          // Header 在 main column 內(main col sibling,非 main descendant)。ChromeHeader 自
-          // 2026-05-20 起 render `<header>`(chrome-header.tsx);依 W3C HTML-AAM,`<div>` wrapper
-          // 不 scope out banner(只有 main/article/aside/nav/section 能)→ 仍得 implicit banner ✓
-          // (對齊 app-shell.spec.md「W3C ARIA in HTML banner rule」段)。
-          <div className="flex-shrink-0">{header}</div>
+          // Header 在 main column 內(非 main descendant;`<div>` 不 scope out banner)。整頁只有一個 banner = 頁頂那一條(app-shell.spec.md「A11y landmark」):
+          // primary-sidebar 這條就是頁頂 → 原生 banner;primary-header 頁頂是 globalHeader → 這條裡的 ChromeHeader role="none"(2026-12-12 前兩條都是 banner,稽核 M-01)
+          <div className="flex-shrink-0">{layout === 'primary-header' ? <ChromeHeaderDefaultRoleContext.Provider value="none">{header}</ChromeHeaderDefaultRoleContext.Provider> : header}</div>
         )}
         <main
           id="app-shell-main"
@@ -752,7 +759,7 @@ AppShell.displayName = 'AppShell'
  *   - 2026-10-14 前「viewport < 768 走右側 Sheet」整支退場(D:30 清單 #49)
  */
 const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
-  ({ title, contentType = DEFAULT_CONTENT_TYPE, widthRange, defaultWidth, onWidthCommit, children, footer, className }, ref) => {
+  ({ title, contentType = DEFAULT_CONTENT_TYPE, widthRange, defaultWidth, onWidthCommit, tabsSlot, actions, children, footer, className }, ref) => {
     const { setAsideOpen } = useAppShell()
     const range = widthRange ?? {
       min: PANEL_WIDTH_MIN_DEFAULT,
@@ -762,7 +769,6 @@ const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
     const panel = useAppShellPanel('right', { contentType, widthRange: range, defaultWidth }, { onWidthCommit })
     // 把手以 aria-controls 指向自己調整的這一欄(W3C APG Window Splitter;resize-handle.spec.md API `ariaControls`;Menu 的把手早已如此)(來源:https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/windowsplitter/windowsplitter-pattern.html#L95)
     const asideId = React.useId()
-    // × 的讀屏名稱:I18nProvider 的 `app-shell.closePanel` → DS 預設「關閉」(同 Dialog / Sheet / Popover 標題列 ×,lib/i18n/README.md「Fallback chain」)
     const { t } = useI18n()
     if (!panel || panel.display !== 'side-by-side' || panel.width === undefined || !panel.range) return null
 
@@ -796,21 +802,12 @@ const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
           onValueCommit={panel.onResizeCommit}
           onDraggingChange={panel.onDraggingChange}
         />
-        {/* always-on header(title + close X)+ body(ScrollArea;padding 由內容自帶,spec「Aside body padding」)。
-            2026-05-20 migrate 消費 ChromeHeader primitive(header-canonical.spec.md「6. Background ownership」:
-            nested chrome header 透明繼承 parent,aside 自身已 bg-surface)。 */}
-        <ChromeHeader>
-          <h2 className="text-body-lg font-medium flex-1 truncate">{title}</h2>
-          <Button
-            iconOnly
-            dismiss
-            size="sm"
-            startIcon={XIcon}
-            aria-label={t('app-shell', 'closePanel', '關閉') /* i18n-allow: DS 預設 */}
-            onClick={() => setAsideOpen(false)}
-          />
+        {/* always-on header + body(ScrollArea;padding 由內容自帶,spec「Aside body padding」;主體只放一個 Empty → 沒有底部區時靠上、上下各 2 × bottom(下緣是視窗底、不算邊),有底部區時在主體可視高置中(下緣是底部區的上框線),layoutSpace.css 認 data-app-shell-aside-body / data-app-shell-aside-footer,BL-392)。
+            2026-05-20 起消費 ChromeHeader(header-canonical.spec.md「6. Background ownership」:aside 自身已 bg-surface);標題列內容 → ./app-shell-aside-header.tsx(BL-427) */}
+        <ChromeHeader tabsSlot={tabsSlot}>
+          <AppShellAsideHeaderContent title={title} actions={actions} onClose={() => setAsideOpen(false)} />
         </ChromeHeader>
-        <ScrollArea className="flex-1 min-h-0">
+        <ScrollArea className="flex-1 min-h-0" data-app-shell-aside-body="">
           {children}
         </ScrollArea>{footer != null && <div data-app-shell-aside-footer="" className="shrink-0">{footer}</div>}{/* 底部區:捲動區之外、不捲(BL-147) */}
       </aside>

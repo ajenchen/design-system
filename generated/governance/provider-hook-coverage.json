@@ -2,13 +2,13 @@
   "$schema": "../../../governance/canonical/schemas/provider-hook-coverage.schema.json",
   "schemaVersion": 2,
   "generated": {
-    "generator": "scripts/gen-codex-adapter.mjs",
+    "generator": "scripts/tools/gen-codex-adapter.mjs",
     "canonicalHookRegistry": "packages/design-system/ds-canonical/hooks/registrations.json",
     "providerRegistry": "packages/governance/canonical/providers.json",
     "inputSha256": {
       "hookRegistrations": "sha256:ebeaddc1717fa017b070eeb592d35028790c04982d70aaf652600baa227e5d7b",
-      "providerRegistry": "sha256:7cdd905e2ea802981de19d6c48cf5c8f9fc3680e2f7acb7682e2ab58da61eadf",
-      "coverageSchema": "sha256:7320ac4cf37a731f1e79428bad46561e285a491460c3daf16b9bb42bdd1765a4"
+      "providerRegistry": "sha256:f42edcf12a93a1742b4e9e600c1d8c623e1937c79b798bb5a8b6c2155f9d6cba",
+      "coverageSchema": "sha256:747d9f8c642af560d0f55b1d005ebaac88db4620221fb1cf9df4440fa85b3c34"
     }
   },
   "policy": {
@@ -1674,7 +1674,7 @@
               "--authority-decision",
               "verify"
             ],
-            "evidence": "scripts/test-authority-decision-evidence.mjs",
+            "evidence": "scripts/tests/test-authority-decision-evidence.mjs",
             "detail": "The existing provider-neutral hook runner prepares and verifies one content-addressed authority receipt with the canonical classifier; native projection remains feedback-only and every untested runtime remains not-certified."
           }
         },
@@ -2225,7 +2225,7 @@
               "--authority-decision",
               "verify"
             ],
-            "evidence": "scripts/test-authority-decision-evidence.mjs",
+            "evidence": "scripts/tests/test-authority-decision-evidence.mjs",
             "detail": "The existing provider-neutral hook runner prepares and verifies one content-addressed authority receipt with the canonical classifier; native projection remains feedback-only and every untested runtime remains not-certified."
           }
         },

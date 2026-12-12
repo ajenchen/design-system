@@ -12,7 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK="$SCRIPT_DIR/../block_prototype_imports.py"
 # Empty fixture roots turn later `cd "$VAR" && pwd -P` normalization into the caller's
 # working directory and make cleanup traps destructive. Fail closed instead —— each root is
-# checked immediately after it is created(scripts/hook-test-fixture-guard-invariant.mjs).
+# checked immediately after it is created(scripts/gates/static/hook-test-fixture-guard-invariant.mjs).
 PROJECT_ROOT=$(mktemp -d)
 [ -n "${PROJECT_ROOT:-}" ] && [ -d "$PROJECT_ROOT" ] || { echo "❌ mktemp -d failed(PROJECT_ROOT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 OUTSIDE_RUNTIME=$(mktemp -d)
@@ -242,6 +242,29 @@ export const X = () => <Other />
 EOF
 run_hook "${F9#$PROJECT_ROOT/}"
 expect_pass "Test 9 consumer app exploration file exempt"
+
+# ── Test 9b(2026-12-06,BL-153):產品登記過的共用層 packages/<名>/src 同 app 的 src;沒登記 = 不在範圍(對照組)──
+echo ""
+echo "Test 9b: registered shared layer packages/<name>/src imports explorations → block; unregistered → pass"
+mkdir -p "$PROJECT_ROOT/packages/ui/src" "$PROJECT_ROOT/governance"
+F9B="$PROJECT_ROOT/packages/ui/src/violation.tsx"
+cat >"$F9B" <<'EOF'
+import { ProtoX } from './explorations/prototype'
+export const X = () => <ProtoX />
+EOF
+run_hook "packages/ui/src/violation.tsx"
+expect_pass "Test 9b-control unregistered packages/ui out of scope"
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"]}\n' >"$PROJECT_ROOT/governance/shared-workspaces.json"
+run_hook "packages/ui/src/violation.tsx"
+expect_block "Test 9b registered shared layer production import blocked" "Blocked"
+# BL-422:登記檔可省略的 hosts(組合殼 apps/<名>)。只認兩個鍵的讀檔會在這格靜默放行(修前 = 紅,證明測得到)
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"],"hosts":["apps/platform"]}\n' >"$PROJECT_ROOT/governance/shared-workspaces.json"
+run_hook "packages/ui/src/violation.tsx"
+expect_block "Test 9c registry with hosts still registers the shared layer" "Blocked"
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"],"hosts":["packages/platform"]}\n' >"$PROJECT_ROOT/governance/shared-workspaces.json"
+run_hook "packages/ui/src/violation.tsx"
+expect_pass "Test 9c-control malformed hosts (not apps/<name>) = registry ignored, same as the checker"
+rm -rf "$PROJECT_ROOT/packages" "$PROJECT_ROOT/governance"
 
 # ── Test 10: telemetry is off by default and never recreates .claude/ ────────
 echo ""

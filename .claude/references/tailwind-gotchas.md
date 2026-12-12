@@ -45,7 +45,7 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md`「Tailwi
 
 **曾發生的 bug**(2026-10-14,2026-10-15 r1b 複驗 F1):Sidebar 外框同時是 `group`,又在自己身上寫 `group-data-[collapsible=icon]:!w-[var(--sidebar-width-icon)]` → 單獨使用的 Sidebar 收起後仍 240 寬。
 **正解**:要比自己的屬性就用自己的變體(`data-[collapsible=icon]:…`),或把那條 class 放到子元素;能由同一個值算出的寬度直接給 style(Sidebar 現行做法)。
-**機械閘**:`scripts/sidebar-standalone-collapse-invariant.mjs` 靜態段掃全 DS 的 `.tsx` / `.ts`:同一個元素的 class 來源(`className=` 屬性,以及 `cn(` / `clsx(` / `twMerge(` / `cva(` 的引數 —— cva 的 base 與各 variant 套在同一個元素上)裡同時有 `group` 與 `group-*` 變體、或 `peer` 與 `peer-*` 變體 → 紅;疊加變體(`md:group-hover:`)算,具名只配同名(`group/x` 配不具名的 `group-*` 不算)。2026-10-20 前只看 `className=`、只認 `group-` 開頭的單一變體(r1b 複核 D5)。
+**機械閘**:`scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs` 靜態段掃全 DS 的 `.tsx` / `.ts`:同一個元素的 class 來源(`className=` 屬性,以及 `cn(` / `clsx(` / `twMerge(` / `cva(` 的引數 —— cva 的 base 與各 variant 套在同一個元素上)裡同時有 `group` 與 `group-*` 變體、或 `peer` 與 `peer-*` 變體 → 紅;疊加變體(`md:group-hover:`)算,具名只配同名(`group/x` 配不具名的 `group-*` 不算)。2026-10-20 前只看 `className=`、只認 `group-` 開頭的單一變體(r1b 複核 D5)。
 
 ---
 

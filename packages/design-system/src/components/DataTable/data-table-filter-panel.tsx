@@ -6,8 +6,8 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import type { SelectOption } from '@/design-system/components/Select/select'
-import { SurfaceHeader, SurfaceBody, COMPACT_HEADER_SLOT } from '@/design-system/patterns/overlay-surface/overlay-surface'
-import { PopoverTitle, PopoverClose } from '@/design-system/components/Popover/popover'
+import { SurfaceHeader, COMPACT_HEADER_SLOT } from '@/design-system/patterns/overlay-surface/overlay-surface'
+import { PopoverTitle, PopoverClose, PopoverBody } from '@/design-system/components/Popover/popover'
 import { resolveWeekStartsOn } from '@/design-system/lib/date-locale'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import type { ColumnType } from './column-types'
@@ -423,7 +423,9 @@ function DataTableFilterPanelInner<TData>({
       {/* Body — flat / nested 條件;空條件 → 直接顯 + 加篩選 CTA(對齊 Notion / Airtable / Linear inline 派,
           無條件時不需要 Empty 元件大區塊,單顆 CTA 引導即可。SurfaceFooter 整層拔除,
           + Add filter / + 加篩選器 inline 緊貼最後一條 row,讓 user 感受到「條件」與「加入」屬同一語境)。上下內距 = SurfaceBody 預設的 tight,平鋪 / 巢狀 / 群組清光都一樣:條件列與群組是一串(縫 = 下面的塊距 tight)→ 頂 = 預設 tight、不比縫窄(layoutSpace.spec.md 總原則 ③ 第 3 條;群組框有底色也照一串);只剩「加入篩選器」那一排 = 一筆 → tight;底與頂同值。只由 body 這一層給,群組框不加外距。data-table.spec.md L4「巢狀群組的間距」;【更正 2026-11-14】A70 曾在群組在前時改成 loose(py),user 同日下午問篩選條件第一個距頂是不是應該對齊條件之間的距離(問句;layoutSpace.spec.md 規則 2「一串同樣的條目」有原話),AI 評估同意,改回*/}
-      <SurfaceBody className="flex flex-col gap-[var(--layout-space-tight)]">
+      {/* 用 PopoverBody(= SurfaceBody + data-popover-body,長相不變;2026-12-10 BL-386):打開時焦點落在 body 第一個控件(第一列的欄位下拉;
+          沒有條件 = 「加入篩選器」),popover.spec.md「A11y 預設」開啟焦點 —— 修前用裸 SurfaceBody,有「恢復預設」時落在標題列那顆 */}
+      <PopoverBody className="flex flex-col gap-[var(--layout-space-tight)]">
         {flatTree && flatTree.children.map((cond, idx) => (
           <FilterRow
             key={cond.id}
@@ -481,7 +483,7 @@ function DataTableFilterPanelInner<TData>({
           ) : null}
         </div>
         {bulk.liveRegion}
-      </SurfaceBody>
+      </PopoverBody>
     </div>
   )
 }

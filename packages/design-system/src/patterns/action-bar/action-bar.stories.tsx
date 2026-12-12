@@ -27,7 +27,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/compon
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { TutorialPage, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
-import { done, DemoToggle as Toggle, DemoMenu, ConfirmDelete } from '@/design-system/stories-helpers/examples/demo-actions'
+import { done, DemoToggle as Toggle, DemoMenu, ConfirmDelete, ConfirmTrash } from '@/design-system/stories-helpers/examples/demo-actions'
 import { TITLE_ROW_TITLE_GAP, TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
 
 const meta: Meta = {
@@ -57,6 +57,8 @@ const TutorialRule = createTutorialRule({ examples: true })
    - 有開關狀態的(篩選 / 排序 / 分組 / 全螢幕 / 粗體 / 斜體 / 底線)= `pressed` 切換(Button 本來的 toggle);
    - 溢出(···、更多格式、更多插入)與設定 = 打開它收的選單;說明 = 打開說明浮層;
    - 刪除(text + danger)= 先開確認框再刪(button.spec.md「danger prop」表:text + danger「工具列刪除 icon(有後續確認)」);
+     不可復原的刪除收進末端溢出(`DemoMenu` 的 `confirmDelete`),列上看得見的 danger 鈕只用可還原的「移到垃圾桶」(`ConfirmTrash`)
+     —— action-bar.spec.md「danger 可見性」(2026-12-10 BL-379 M-09);
    - 關閉 ✕ = 收起這條操作列,原位留「重新開啟」(同 header-canonical 總覽的 Closable);
    - 結果本來就不在畫面上的一次性動作(匯出 / 新增 / 儲存 / 發佈 / 複製連結…)= 做完跳 Toast(UD-B26「然後送出成功跳提示」);
    - 結果應該出現在畫面上、這裡卻沒有那個畫面的(編輯、插入、復原 / 重做、上傳要先選檔、套用格式或篩選)不接,
@@ -155,10 +157,11 @@ export const RoleIdentification: Story = {
       >
         <ToolbarFrame title="文件管理">
           <ButtonGroup>
-            <ConfirmDelete noun="文件" target="選取的 3 份文件">{(open) => <Button variant="text" size="sm" danger iconOnly startIcon={Trash2} aria-label="刪除" onClick={open} />}</ConfirmDelete>
             <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={on} onClick={flip} />}</Toggle>
             <Button variant="tertiary" size="sm" startIcon={Download} onClick={done('已匯出 3 份文件')}>匯出</Button>
             <Button variant="primary" size="sm" startIcon={Plus} onClick={done('已新增「未命名文件」')}>新增</Button>
+            {/* 刪除不可復原 → 收進末端溢出(action-bar.spec.md「danger 可見性」;2026-12-10 BL-379 M-09,修前攤在列上);沒有工具層,⋯ 直接接在後面不加線 */}
+            <DemoMenu items={['移動到資料夾', { label: '刪除', confirmDelete: { noun: '文件', target: '選取的 3 份文件' } }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" /></DemoMenu>
           </ButtonGroup>
         </ToolbarFrame>
         <ExampleCaption>移除任一個，使用者就無法完成任務</ExampleCaption>
@@ -217,13 +220,15 @@ export const Structure: Story = {
       >
           <ToolbarFrame title="文件">
             <ButtonGroup>
-              <ConfirmDelete noun="文件" target="選取的 3 份文件">{(open) => <Button variant="text" size="sm" danger iconOnly startIcon={Trash2} aria-label="刪除" onClick={open} />}</ConfirmDelete>
+              <Button variant="text" size="sm" iconOnly startIcon={Share2} aria-label="分享" onClick={done('已複製分享連結', 'neutral')} />
               <Button variant="tertiary" size="sm" startIcon={Download} onClick={done('已匯出 3 份文件')}>匯出</Button>
               <Button variant="primary" size="sm" startIcon={Plus} onClick={done('已新增「未命名文件」')}>新增</Button>
               <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
+              {/* 刪除不可復原 → 收進末端溢出(action-bar.spec.md「danger 可見性」;2026-12-10 BL-379 M-09,修前攤在業務層最左) */}
+              <DemoMenu items={['移動到資料夾', { label: '刪除', confirmDelete: { noun: '文件', target: '選取的 3 份文件' } }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" /></DemoMenu>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>靠右對齊 → primary 在業務層最右；刪除（低強調）在業務操作最左端，遠離主按鈕降低誤觸風險；工具操作收尾</ExampleCaption>
+          <ExampleCaption>靠右對齊 → primary 在業務層最右，視覺重量往左遞減（text 的「分享」在業務操作最左端）；工具操作收尾；不常用又不可復原的刪除收進末端 ⋯，不攤在列上</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
@@ -252,7 +257,7 @@ export const Structure: Story = {
             <DemoMenu items={[{ label: '複製連結', done: '已複製連結', doneVariant: 'neutral' }, '移動到資料夾']}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" /></DemoMenu>
           </ButtonGroup>
         </ToolbarFrame>
-        <ExampleCaption>有框按鈕結尾（tertiary + primary）→ 接無框工具操作：沒有對上任何加線理由，所以不加</ExampleCaption>
+        <ExampleCaption>有框按鈕結尾（tertiary + primary）→ 接末端溢出 ⋯（溢出鈕不算工具層）：沒有對上任何加線理由，所以不加</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),
@@ -279,7 +284,8 @@ export const Dividers: Story = {
               <Button variant="text" size="sm" iconOnly startIcon={Edit} aria-label="編輯" />
               <Button variant="text" size="sm" iconOnly startIcon={Download} aria-label="匯出" onClick={done('已匯出檔案')} />
               <ButtonDivider />
-              <ConfirmDelete noun="檔案" target="「2026 Q3 營收報告.pdf」">{(open) => <Button variant="text" danger size="sm" iconOnly startIcon={Trash2} aria-label="刪除" onClick={open} />}</ConfirmDelete>
+              {/* 列上看得見的 danger 只准「高頻且可逆」(action-bar.spec.md「danger 可見性」)→ 移到垃圾桶、可還原;2026-12-10 BL-379 M-09 前是不可復原的刪除 */}
+              <ConfirmTrash noun="檔案" target="「2026 Q3 營收報告.pdf」">{(open) => <Button variant="text" danger size="sm" iconOnly startIcon={Trash2} aria-label="移到垃圾桶" onClick={open} />}</ConfirmTrash>
             </ButtonGroup>
           </ToolbarFrame>
           <ExampleCaption>✅ 不同類別（一般 vs 危險）— 分隔線標記邊界</ExampleCaption>
@@ -319,7 +325,7 @@ export const Dividers: Story = {
               <Button variant="text" size="sm" iconOnly startIcon={Edit} aria-label="編輯" />
               <Button variant="text" size="sm" iconOnly startIcon={Share2} aria-label="分享" onClick={done('已複製分享連結', 'neutral')} />
               <ButtonDivider />
-              <ConfirmDelete noun="檔案" target="「2026 Q3 營收報告.pdf」">{(open) => <Button variant="text" danger size="sm" iconOnly startIcon={Trash2} aria-label="刪除" onClick={open} />}</ConfirmDelete>
+              <ConfirmTrash noun="檔案" target="「2026 Q3 營收報告.pdf」">{(open) => <Button variant="text" danger size="sm" iconOnly startIcon={Trash2} aria-label="移到垃圾桶" onClick={open} />}</ConfirmTrash>
             </ButtonGroup>
           </ToolbarFrame>
           <ExampleCaption>danger 是普通按鈕，功能域差距夠大時可選加分隔線</ExampleCaption>
@@ -463,7 +469,7 @@ export const Dividers: Story = {
    ③ 降級照末端溢出:封存(低頻,priority 最低、不給 iconOnlyFallback)最先收進「…」;編輯 / 分享(圖示本身認得出 = 第四節脈絡無關那一類
       【AI 推導:示範】)依 priority 先只剩圖示,兩顆都只剩圖示仍放不下才收進「…」;主按鈕「指派」priority 最高、不給 → 一直留著字,最後才收。
    誰先收、誰能只剩圖示由產品決定;這裡的值是示範【AI 推導】。結果該出現在畫面上的(編輯、指派、匯入、統計、建立任務)不接(同檔頭 F-S2 說明)。
-   閘 scripts/action-bar-toolbar-invariant.mjs「標題列」段:test-only「收合量測:標題列」兩組按鈕 × 短 / 長標題,同寬逐格量。 */
+   閘 scripts/gates/browser/action-bar-toolbar-invariant.mjs「標題列」段:test-only「收合量測:標題列」兩組按鈕 × 短 / 長標題,同寬逐格量。 */
 interface TitleRowAction { id: string; label: string; icon: LucideIcon; priority: number; variant: 'primary' | 'tertiary'; iconOnlyFallback?: boolean; done?: (subject: string) => string; doneVariant?: Parameters<typeof done>[1] }
 /** 議題頁頁首:有低頻項(封存)—— 第一步是把它收進「…」 */
 const ISSUE_TITLE_ROW_ACTIONS: TitleRowAction[] = [
@@ -587,7 +593,7 @@ export const Overflow: Story = {
             <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Bold} aria-label="粗體" pressed={on} onClick={flip} />}</Toggle>
             <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Italic} aria-label="斜體" pressed={on} onClick={flip} />}</Toggle>
             <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Underline} aria-label="底線" pressed={on} onClick={flip} />}</Toggle>
-            {/* 這條編輯器工具列靠左 → 群組溢出選單 align="start"(popover.spec.md「Align 對齊 canonical」;DemoMenu 預設 end 給列尾溢出) */}
+            {/* 這條編輯器工具列靠左 → 群組溢出選單 align="start"(elevation.spec.md「擺放」第 2 條;DemoMenu 預設 end 給列尾溢出) */}
             <DemoMenu align="start" items={['套用刪除線', '套用程式碼格式']}><Button variant="text" size="sm" iconOnly startIcon={ChevronDown} aria-label="更多格式" /></DemoMenu>
             <ButtonDivider />
             {/* 群組 B：插入元素（無溢出，全部攤開） */}
@@ -636,23 +642,23 @@ export const CommonMistakes: Story = {
             <ButtonGroup>
               {/* ↺ 是工具操作，放在業務層是錯的 */}
               <Button variant="text" size="sm" iconOnly startIcon={RefreshCw} aria-label="重新載入" onClick={done('已重新載入文件清單')} />
-              <ConfirmDelete noun="文件" target="選取的 3 份文件">{(open) => <Button variant="text" size="sm" danger iconOnly startIcon={Trash2} aria-label="刪除" onClick={open} />}</ConfirmDelete>
+              <Button variant="text" size="sm" iconOnly startIcon={Share2} aria-label="分享" onClick={done('已複製分享連結', 'neutral')} />
               <ButtonDivider />
               <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption warn>❌ ↺（工具）與 🗑（業務）混在業務層，角色邊界失效</ExampleCaption>
+          <ExampleCaption warn>❌ ↺（工具）與分享（業務）混在業務層，角色邊界失效</ExampleCaption>
           <ToolbarFrame title="文件">
             <ButtonGroup>
-              {/* 業務層：危險操作在 text 群組末尾 */}
-              <ConfirmDelete noun="文件" target="選取的 3 份文件">{(open) => <Button variant="text" size="sm" danger iconOnly startIcon={Trash2} aria-label="刪除" onClick={open} />}</ConfirmDelete>
+              {/* 業務層(2026-12-10 BL-379 M-09:修前這裡是攤在列上、不可復原的刪除 → 換成分享;刪除該收進溢出,見「排列與結構」) */}
+              <Button variant="text" size="sm" iconOnly startIcon={Share2} aria-label="分享" onClick={done('已複製分享連結', 'neutral')} />
               <ButtonDivider />
               {/* 工具層：↺ 在業務層右側末端 */}
               <Button variant="text" size="sm" iconOnly startIcon={RefreshCw} aria-label="重新載入" onClick={done('已重新載入文件清單')} />
               <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>✅ 業務層放刪除；工具層放重新載入與設定，角色清楚分離</ExampleCaption>
+          <ExampleCaption>✅ 業務層放分享；工具層放重新載入與設定，角色清楚分離</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
@@ -805,7 +811,7 @@ export const DismissVsDanger: Story = {
    「全螢幕」是單一按鈕的群組(第七節第 3 條:不需要溢出,空間極端不足時整個隱藏,它左邊那條分隔線一起藏)。
    誰先收(priority,數字越大越晚收)由產品決定;這裡的值是示範【AI 推導】:插入群的低頻項 0 → 格式群的低頻項 1 → 各群次要項 2–4
    → 全螢幕 5 → 群組代表 6(第七節的順序:先收各群低頻項、再收到只剩群組代表、單一按鈕的群組在極窄時整個隱藏)。
-   閘 scripts/action-bar-toolbar-invariant.mjs「收合」段改第一個 [data-collapse-frame] 的寬逐格量:
+   閘 scripts/gates/browser/action-bar-toolbar-invariant.mjs「收合」段改第一個 [data-collapse-frame] 的寬逐格量:
    全部放得下 → 不收、沒有觸發鈕;放不下 → 依 priority 收、收了東西的那一組才出觸發鈕、再放回一顆就放不下。
    2026-11-29(BL-040):有觸發鈕的群組留一顆代表(priority 最高的,第七節第 2 條)—— 極窄時不會剩觸發鈕夾在兩條線之間;
    段落群的觸發鈕常駐(registerTrigger(group, { pinned: true }):標題 / 程式碼區塊這些低頻樣式本來就收在選單裡,放不下時同一群再收進同一個選單)【AI 推導:示範】;
@@ -903,7 +909,7 @@ export const CollapseMeasureContract: Story = {
       → 依 priority 先收成只剩圖示(照 iconOnlyIndices 畫成 Button iconOnly + aria-label,自動 Tooltip,第四節),兩顆都收成圖示之後才收進「…」;
    ④ 主按鈕「新增議題」priority 最高、不給 iconOnlyFallback → 一直留著字,最後才收進「…」(第 3 條「主按鈕最後保留 label」)。
    誰先收、誰能只剩圖示由產品決定;這裡的值是示範【AI 推導】。
-   閘 scripts/action-bar-toolbar-invariant.mjs「收文字」段改 [data-label-frame] 的寬逐格量:全部放得下 → 不收;放不下 → 照上面的順序
+   閘 scripts/gates/browser/action-bar-toolbar-invariant.mjs「收文字」段改 [data-label-frame] 的寬逐格量:全部放得下 → 不收;放不下 → 照上面的順序
    一步一步收、退回最後一步就放不下;只剩圖示的那幾顆讀屏名 = 原本的字、有 Tooltip;換樣子時握著焦點的那一顆焦點不掉。 */
 // 複製類的 Toast 用 neutral(toast.spec.md 變體表 neutral 例「已複製到剪貼簿」)
 interface IssueToolbarAction { id: string; label: string; icon: LucideIcon; priority: number; variant: 'primary' | 'tertiary'; iconOnlyFallback?: boolean; done: string; doneVariant?: Parameters<typeof done>[1] }
@@ -961,7 +967,7 @@ export const LabelCollapseMeasureContract: Story = {
 
 /* ── 收合量測:標題列(test-only,2026-12-04 BL-183)── 同一個 TitleRow(上方「溢出機制」的標題列),兩組按鈕各一對短 / 長標題框:
    議題頁(有低頻項,第一步是收進「…」)與專案頁首(沒有低頻項,第一步就是只剩圖示 —— 下游回報的那一型;量的時候標題若照樣撐開,
-   只有這一型會卡在只剩圖示、放寬變不回有字),另加帶分頁列的議題頁首(2026-12-06 BL-253:收合接在 ChromeHeader 的第一列)。閘 scripts/action-bar-toolbar-invariant.mjs「標題列」段把框改成同一個寬、逐格量:
+   只有這一型會卡在只剩圖示、放寬變不回有字),另加帶分頁列的議題頁首(2026-12-06 BL-253:收合接在 ChromeHeader 的第一列)。閘 scripts/gates/browser/action-bar-toolbar-invariant.mjs「標題列」段把框改成同一個寬、逐格量:
    每組兩列按鈕在同一階、標題不比下限窄、標題右緣 = 第一顆看得見的按鈕左緣 − loose、列不溢出、按鈕不被擠、退回最後一步就放不下(縮與放兩個方向)。 */
 const TITLE_ROW_MEASURE_SETS: { set: string; actions: TitleRowAction[]; short: TitleRowSubject; long: TitleRowSubject; tabs?: TitleRowTab[] }[] = [
   { set: 'issue', actions: ISSUE_TITLE_ROW_ACTIONS, short: TITLE_ROW_SHORT, long: TITLE_ROW_LONG },
@@ -1008,7 +1014,7 @@ export const TitleRowBreakpointMeasureContract: Story = {
 
 /* ── 收合量測:會縮的下拉(test-only,2026-12-05 BL-183 延伸)── 任務詳情標題下那一排(下游回報的那一排):「類型」「狀態」兩個 Select
    各包在一層會縮、不撐開、宣告了下限的 div + 撐開的空白 + 業務按鈕。規則 action-bar.spec.md 七「搜尋框 / 標題」第一列:可壓縮的項目先縮到下限,
-   按鈕才收;按鈕在第幾階只看列寬,與下拉的值長短無關。兩個框同寬、值一短一長;閘 scripts/action-bar-toolbar-invariant.mjs「會縮的子項」段逐格量。
+   按鈕才收;按鈕在第幾階只看列寬,與下拉的值長短無關。兩個框同寬、值一短一長;閘 scripts/gates/browser/action-bar-toolbar-invariant.mjs「會縮的子項」段逐格量。
    下限值只為量測【AI 推導】;產品端照規格「越小越好、因地制宜」自訂。 */
 const SHRINK_ROW_SELECT_MIN = 'min-w-24'
 const SHRINK_ROW_ACTIONS: TitleRowAction[] = [

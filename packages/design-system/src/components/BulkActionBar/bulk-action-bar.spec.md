@@ -18,7 +18,7 @@ benchmark:
 
 選取多項 item(table row / list item)後浮現的批次操作列。**不獨立於選取狀態存在**——無選取時隱藏,有選取時浮現(完整判準含 `totalSelected` 反向選取例外,見「Extend dataset pattern」)。
 
-**Layout Family**:非 1-4 family — composite / multi-section(自 own layout:clear 區 + count 區 + batch actions 區;**不含** page-level primary / hint banner,見下方同名段)。
+**Layout Family**:非 1-4 family — composite / multi-section(自 own layout:clear 區 + count 區 + batch actions 區;**不含** page-level primary / 擴選提示列,見下方同名段)。
 
 其 identity 由 selection lifecycle 決定：零選取時不存在，非零選取時呈現只作用於該 selection 的 actions；永遠顯示的 page toolbar 不屬於本 primitive。
 
@@ -66,22 +66,22 @@ benchmark:
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
-│ [✕] [已選 {N} 項 · {M} 個被 filter 隱藏] │ [Action 1] [Action 2]   │
-│  ↑ clear  ↑ count + filter inline          ↑ batch actions(consumer)│
+│ [✕] [已選 {N} 項] │ [Action 1] [Action 2]                         │
+│  ↑ clear  ↑ count        ↑ batch actions(consumer)                  │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
 - 全 md Buttons(`same-row consistency`,close X 同 size;rationale 見下方「Size canonical」)
 - `gap-2`(8px)+ `<ButtonDivider />`(自帶 mx-1 = 12px 視覺距離)
 - `px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]`
-- 自然高度 56md / 68lg(md Button `--field-height-md` 32/36 + `py-[var(--layout-space-tight)]` 12/16 ×2;對齊 SurfaceFooter / DataTable toolbar canonical)
+- 自然高度 57md / 69lg(md Button `--field-height-md` 32/36 + `py-[var(--layout-space-tight)]` 12/16 ×2 + 恆在的上框線 `border-t` 1px(見「視覺與動畫」邊界);不含框線的內容高 56 / 68 對齊 SurfaceFooter / DataTable toolbar canonical;2026-12-10 BL-379 L-13 更正,修前寫 56 / 68 沒算框線)
 - `selection.length === 0` **且** `totalSelected` 為 0/未設 → 回 null 不佔 layout(反向選取 all 模式 `totalSelected > 0` 但可見列全 excluded 時仍顯示,見「Extend dataset pattern」)
 - **寬度邊界**:actions 為單行 flex 排列(`gap-2`),無折行、無內建 overflow 收納;寬度受限場景由 consumer 控制 action 數量
 
 ### Slot
 
 - **`actions`**:consumer 提供 **md** Buttons(size rationale 見「Size canonical」);**一律 `variant=tertiary`**(含 destructive — `Trash` 等 icon + label 已辨識危險)— **不用 primary、destructive 不上 danger 紅填色**(2026-07-17 da3 決策清單第 19 題記為定案、查無 user 原話 —— 2026-12-06 knowledge-prune 改標 AI 推導;理由:批次刪除鈕點下去是**開確認 dialog**非直接刪,紅色強調留給 dialog 內確認最終不可逆 action;對齊 UX Movement / GitLab Pajamas「紅留給不可逆最終確認」;原指標『Inline destructive 不用高強調』在 button.spec.md 查無此節,來源不明)
-- **count 區**:`已選 {N} 項`(內建)+ inline filter hidden status `· {M} 個被 filter 隱藏`(`hiddenByFilter` prop 傳入時)
+- **count 區**:`已選 {N} 項`(內建)。N 一律是選取的總數:`totalSelected` 是數字時用它,否則 `selection.length`;DataTable 開 `preserveSelectionOnFilter` 時,篩選後看不到的已選列也算在 N 裡(例:5 列已選、篩選後只看得到其中 3 列 → 照樣「已選 5 項」),不另標被篩選隱藏幾個(拿掉的依據與升版對照見「API」程式碼下方 `hiddenByFilter` 那段)
 - **clear**:`<Button iconOnly size=md variant=text dismiss />`(內建,觸發 `onClearSelection`)
 
 #### Size canonical(2026-05-04 升 SSOT)
@@ -96,13 +96,36 @@ benchmark:
 | 元素 | Token / weight | 理由 |
 |--|--|--|
 | **count(`已選 N 項`)** | `text-foreground` + `font-medium` | state-bearing 主資訊(user 在 selection mode + N items),非裝飾 → primary foreground；muted 化會弱化 state signal |
-| **`hiddenByFilter` suffix(`· M 個被 filter 隱藏`)** | `text-fg-muted` + `font-normal` | 次資訊,視覺層次低於 count |
 | **clear X icon** | dismiss md(自動 fg-muted)| chrome dismiss canonical |
 
-### 不含 page-level primary / 不含 hint banner
+### 不含 page-level primary / 不含擴選提示列
 
 - **page-level Submit / Save**:跟 selection 無關,consumer 自擺,不耦合 BulkActionBar 生命週期
-- **Hint banner**(擴 dataset 提示):用 `<Alert variant="info" placement="fixed">` 黏在 BulkActionBar 上方,**不在 BulkActionBar 內部 hardcode**。Alert 的 `title` 接 ReactNode 可塞 inline `<button>` 連結
+- **擴選提示列**(擴 dataset 提示):consumer 用 Alert 黏在 BulkActionBar 上方,**不在 BulkActionBar 內部 hardcode**;寫法見下一段
+
+### 擴選提示列(唯一住處)
+
+本頁(可見列)全選、而資料集還有沒選到的列時,BulkActionBar 上方出現一列提示,讓使用者一鍵擴到整個資料集;擴完同一列改成「已選取全部 M 個項目。清除選取項目」。**寫法只住這裡**:DataTable「選取 + 批次操作」(`data-table.stories.tsx` WithBulkActions)與本元件的三支範例(展示 / 設計規格 / 設計原則)都照這一個形式,`data-table.spec.md`「七、BulkActionBar 整合」只放指向;閘 `scripts/gates/static/bulk-select-hint-invariant.mjs`(CI 必跑)逐支檢查這幾處的 Alert 都是同一個形式。
+
+```tsx
+<Alert
+  variant="neutral"
+  icon={Info}
+  placement="fixed"
+  dismissible={false}
+  title={<>已選取本頁全部 {n} 個。{' '}<Button variant="link" inline onClick={selectAll}>點此選取全部 {M} 個項目</Button></>}
+/>
+```
+
+| 部位 | 寫法 | 依據 |
+|---|---|---|
+| 底色 | `variant="neutral"`(灰底 `bg-muted`,不用 info 藍底) | user 2026-12-10 原話「提示改成灰底加句中連結，然後提示要有前綴 info icon」;選取範圍是中性資訊,不是狀態訊息(`../Notice/notice.spec.md`「Variant」neutral 列) |
+| 前綴圖示 | `icon={Info}`(顏色照 neutral = `text-fg-muted`) | 同一句原話「提示要有前綴 info icon」;`icon` 的規則住 `../Notice/notice.spec.md`「前綴圖示」 |
+| 動作 | 放在 `title` 句子裡的 `<Button variant="link" inline>`,**不用 `endContent`**(那會把動作推到最右邊、離開句子) | 同一句原話「句中連結」;`inline` 的規則住 `../Button/button.spec.md`「連結的三種樣子」 |
+| 位置 | `placement="fixed"`(直角、無框)黏在 BulkActionBar 正上方 | 下方「Placement」 |
+| 關閉 | `dismissible={false}` —— 提示跟著選取狀態出現 / 消失,沒有「關掉」這件事 | 「禁止事項」最後兩條 |
+
+❌ 手刻 `<div>` 當提示列(沒有 `role="status"`、字級與內距跟 Alert 不一致)/ 原生 `<button>` 自己加連結色 class / 用 `variant="info"` 藍底 / 動作放 `endContent`。
 
 ---
 
@@ -114,7 +137,7 @@ BulkActionBar 是 plain block(無 positioning 邏輯),consumer 用 flex column �
 <div className="flex flex-col">
   <Toolbar />                                    {/* 永遠保留,selection 期間可用 */}
   <DataTable selection={...} ... />
-  {showHint && <Alert variant="info" placement="fixed" title={<>...inline link CTA...</>} />}
+  {showHint && <Alert variant="neutral" icon={Info} placement="fixed" dismissible={false} title={<>…句子…<Button variant="link" inline>…</Button></>} />}
   {selection.length > 0 && <BulkActionBar selection={...} actions={...} />}
 </div>
 ```
@@ -145,8 +168,6 @@ interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement> {
   onClearSelection?: () => void
   /** 批次 actions(consumer 提供 md Button,一律 variant=tertiary,不用 primary / danger) */
   actions?: React.ReactNode
-  /** Filter 模式:hidden 數量,顯示在 count 區 inline 「已選 {N} 項 · {M} 個被 filter 隱藏」 */
-  hiddenByFilter?: number
   /** 擴選整個 dataset 後的真總數;number 時 count 顯示此值,否則 fallback selection.length(見「Extend dataset pattern」) */
   totalSelected?: number | null
   /** i18n labels(Partial;逐鍵:本 prop → I18nProvider `bulk-action-bar.<鍵>` → exported canonical defaults,2026-12-01 起) */
@@ -157,16 +178,17 @@ interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement> {
 interface BulkActionBarLabels {
   count: (n: number) => string         // default 「已選 {n} 項」
   clear: string                         // default 「清除選取」(X aria-label)
-  hiddenSuffix: (hidden: number) => string  // default 「· {hidden} 個被 filter 隱藏」
   ariaLabel: string                     // default 「批次操作」(root role="group" 的 aria-label)
 }
 ```
 
 舊 key `toolbarAriaLabel`(role 2026-07-06 降級 "group" 時改名 `ariaLabel`)2026-11-15 移除,不留舊名(0.x 相容政策 = `ds-canonical/references/props-naming.md`「相容政策」)。升版對照:`labels={{ toolbarAriaLabel: '…' }}` → `labels={{ ariaLabel: '…' }}`。
 
+`hiddenByFilter` 與 `labels.hiddenSuffix`(count 後接「· {M} 個被篩選隱藏」)0.1.0-beta.162 移除,不留舊名(同上相容政策)。依據:這串字當初沒有 user 需求出處(AI 推導);user 2026-12-12 原話「我覺得我很少看到這樣的設計，感覺反而讓人更困惑到底選了幾個，目前肯定是沒有任何人用到這個」「確認沒有其他世界級的設計這樣做就把功能一起拿掉」;同日決策頁 user 回「三題可以都照你建議」→ 拿掉(待辦 BL-452,查證紀錄與原話出處在該項)。DataTable 的 `preserveSelectionOnFilter` 留著(預設關,`../DataTable/data-table.spec.md`「L2 選取」六),開著時 count 照上方「Slot」count 區顯示總數。升版對照:刪掉 `hiddenByFilter={…}`、`labels={{ hiddenSuffix: … }}` 與 I18nProvider 字表 `bulk-action-bar` 的 `hiddenSuffix`,不用補別的寫法。
+
 完整 default labels 由 component 內 export `BULK_ACTION_BAR_DEFAULT_LABELS`,consumer 可 spread 後 override；單一 default object 避免 runtime 文案與文件範例各自漂移。
 
-**Hint banner(擴 dataset 提示)不在本 API**:由 consumer 用 `<Alert variant="info" placement="fixed">` 配 ReactNode title 帶 inline link 自組,黏在 BulkActionBar 上方。Alert / Notice 的 `title` + `description` 已支援 ReactNode(2026-04-28)。
+**擴選提示列不在本 API**:由 consumer 用 Alert 自組、黏在 BulkActionBar 上方,寫法見上方「擴選提示列(唯一住處)」。
 
 ### 批次操作進行中(loading / 防重複提交 / 選取保留)
 
@@ -191,9 +213,9 @@ interface BulkActionBarLabels {
 - BulkActionBar 整體用 `role="group"` + `aria-label`(default `"批次操作"`,由 `labels.ariaLabel` 決定,可 override)。**降級 rationale(2026-07-06 記為 user 拍板,來源不明:登記簿查無原話)**:原宣告 `role="toolbar"` 但未實作 APG toolbar 方向鍵 roving 契約(「Left Arrow: Moves focus to the previous control.」「Right Arrow: Moves focus to the next control.」https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/toolbar/toolbar-pattern.html#L59-L72)(AT 告知「工具列」但方向鍵無反應 = 空承諾);改 `role="group"` 語意誠實,Tab 序照 DOM(見下)。
 - count 文字用 `aria-live="polite"` + `aria-atomic="true"`(selection 變更時 SR 整句重讀「已選 3 項」)
 - Clear button:`aria-label="清除選取"`
-- Hint banner 用 `role="status"` + `aria-live="polite"`(state 切換時通知)
+- 擴選提示列(Alert)自帶 `role="status"` + `aria-live="polite"`(state 切換時通知);句中連結是原生 `<button>`(`Button inline`),Tab 停得到、Enter / 空白觸發
 - 鍵盤:Esc → `onClearSelection()`(consumer 應監聽 page-level keydown 觸發);Tab 序按 DOM 順序 = clear(X)→ actions(count 是純文字 span,非互動元素 → 不參與 Tab)
-- Disabled action(無權限等)用 Button `disabled` + tooltip 解釋,**不藏 action**(避免 user 困惑)
+- Disabled action(無權限等)用 Button `disabled` + `disabledReason="…"` 解釋(元件自己掛 Tooltip、讀屏念原因、Tab 停得到;`../Button/button.spec.md`「disabled」停用但說明原因),**不藏 action**(避免 user 困惑)。不要自己在原生 `disabled` 鈕外面包 Tooltip —— 原生停用鈕收不到指標事件,說明出不來(2026-12-10 BL-379 M-10 更正)
 - **焦點接力(2026-09-29,待辦總帳 N46)**:選取清空 / 批次動作把選取消掉時本列整個卸載;鍵盤焦點若正停在列內(清除 × 或動作鈕),元件把焦點還給「進入本列之前」的元素(focus 事件的 relatedTarget,通常是列的勾選框或表格),同 Dialog 的 return-focus 契約;那個元素已不在文件裡就不動。沒有新 prop(內建 fallback,`meta-patterns` M23(f))。閘:`bulk-action-bar.stories.tsx`「清除後焦點回到勾選框」play(story-demo-focus 閘載入每支 story 並跑 play)
 
 ---
@@ -217,8 +239,8 @@ interface BulkActionBarLabels {
 - ❌ 不替代既有 toolbar 永久(只在 selection > 0 期間,clear 後恢復)
 - ❌ 批次 action **不用 `variant="primary"` 或 `danger`**(留給 dialog 內最終不可逆 action);批次 destructive 仍用 `tertiary`,由 Trash icon + 動作文字表達語意(對齊上方 Slot / Action variant canonical)
 - ❌ 不用 contrast 底色 / box-shadow 製造「浮層」感(footer 是 layout 結構切割,不是 overlay)
-- ❌ Hint banner 不在「全可見已選 + dataset 還有更多」之外的場景顯示(小 dataset 顯示 hint 是 noise)
-- ❌ Filter hidden status 不獨立開 hint banner(進主 bar count 區 inline 即可)
+- ❌ 擴選提示列不在「全可見已選 + dataset 還有更多」之外的場景顯示(小 dataset 顯示提示是 noise);擴到全部後同一列改成「已選取全部 M 個項目。清除選取項目」
+- ❌ count 不另標「被篩選隱藏幾個」—— 篩選後保留的選取照樣算進總數(見「Slot」count 區;依據見「API」`hiddenByFilter` 那段)
 
 ---
 
@@ -235,5 +257,6 @@ BulkActionBar 高度由內容自然撐高(`py-[var(--layout-space-tight)]` + md 
 - `../DataTable/data-table.spec.md`「L2 選取」段 — DataTable 端 selection state + 整合方式
 - `../../patterns/action-bar/action-bar.spec.md` — toolbar 操作排列規則,本元件繼承 batch action 排序原則
 - `../Button/button.spec.md` — Action button variant 規則
-- `../Notice/notice.spec.md` — hint banner 視覺繼承(role / aria-live 同源)
+- `../Notice/notice.spec.md` — 擴選提示列視覺繼承(role / aria-live 同源;前綴圖示 `icon`)
+- `../Button/button.spec.md`「連結的三種樣子」— 擴選提示列的句中連結(`inline`)
 - `../../tokens/color/color.spec.md` — toolbar bg / divider semantic token

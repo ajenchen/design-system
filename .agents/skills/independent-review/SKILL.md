@@ -3,7 +3,7 @@ name: independent-review
 description: "Obtain an evidence-bound, read-only second opinion on product-consumer changes from a distinct certified peer provider without acquiring DS-author authority."
 ---
 
-<!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/independent-review/SKILL.md + packages/governance/canonical/providers.json; do not edit this provider view. -->
+<!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/independent-review/SKILL.md + packages/governance/canonical/providers.json; do not edit this provider view. -->
 
 # independent-review — Codex adapter
 

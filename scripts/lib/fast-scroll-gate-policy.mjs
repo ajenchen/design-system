@@ -1,6 +1,6 @@
 /**
  * 快速捲動閘的「效能門檻判定政策」(2026-09-11 從 data-table-fast-scroll.mjs 抽出成純函式,
- * 好讓 scripts/test-fast-scroll-gate-policy.mjs 拿真實 CI 數字當判定表驗它)。
+ * 好讓 scripts/tests/lib/test-fast-scroll-gate-policy.mjs 拿真實 CI 數字當判定表驗它)。
  *
  * 政策:效能門檻判**同一 build 的中位數**,不判單趟最大值;另留一道「單趟天花板 = 門檻 × ceiling」
  * 擋單趟災難級停頓。理由與證據見 data-table-fast-scroll.mjs 斷言段的註解。
@@ -70,7 +70,7 @@ export const longTaskLimit = (absoluteLimit, viewportDrawMs) =>
  * 那一版對 main 的比值是 0.55,**不會誤紅**;而把主執行緒最長任務從 66 推到 661ms 的那一版,
  * 對應的空白會遠超過 main 的 1.25 倍。
  */
-// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:292 「快速捲動閘(`scripts/data-table-fast-scroll.mjs`)對參考建置的比值門檻 1.25」
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:308 「快速捲動閘(`scripts/gates/browser/data-table-fast-scroll.mjs`)對參考建置的比值門檻 1.25」
 export const BLANK_RATIO_LIMIT = 1.25
 
 /** 回傳 'pass' | 'fail';ref 缺席時回 'skip'(呼叫端要印出來,不可靜默)。 */
@@ -116,11 +116,11 @@ export const refRatioVerdict = (buildMedian, refMedian, limit = BLANK_RATIO_LIMI
  * **R1d 起**這 4 項 cap 紅都是兩邊重疊、對數 t 也分不開,改判不指控:b5757ee6 兩項、0464ba54 一項見判定表那三列(0464ba54 與零改動的
  * a3045925 是 1.14×);a6d2ee1d 那項是 gesture 長工合計 233 / 110 / 331 對 212 / 153 / 109(job 108516432763,1.52×,秩檢定 p = 0.20、
  * 對數 t p = 0.25),不在 R1d 重判的 72 個 job 裡(早於 09-29),這裡另外算過。
- * 判定表在 `scripts/test-fast-scroll-gate-policy.mjs`(CI 真實數字,逐列註明 commit)。
+ * 判定表在 `scripts/tests/lib/test-fast-scroll-gate-policy.mjs`(CI 真實數字,逐列註明 commit)。
  */
-// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:299 「fail-cap 且這一項不放寬(中央區最長連續空白超過 1.5×,`capBasis = no-noise-allowance`)」
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:315 「fail-cap 且這一項不放寬(中央區最長連續空白超過 1.5×,`capBasis = no-noise-allowance`)」
 export const RATIO_HARD_CAP = 1.5
-// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:312 「單項 α = 0.05(3 對 3 完全分開恰好 p = 0.05)」
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:328 「單項 α = 0.05(3 對 3 完全分開恰好 p = 0.05)」
 export const RATIO_ALPHA = 0.05
 /**
  * 灰區加量的上限(2026-10-14 覆核後改):每種跑法最多再交錯量 `MAX_EXTRA_ROUNDS` 輪(每輪每個 build 一趟);
@@ -150,7 +150,7 @@ export const RATIO_ALPHA = 0.05
  * 期望 ≈ 11.8 分、最壞(全落慢峰、追蹤開銷每趟 10 秒)≈ 17.2 分 + 60 秒 ≈ 18.2 分,仍在 22 分線以下(ci.yml 該 job 檔頭)。
  */
 export const MAX_EXTRA_ROUNDS = 2
-// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:421 「兩個 job 各自一份 60 秒預算」
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:437 「兩個 job 各自一份 60 秒預算」
 export const EXTRA_ROUNDS_JOB_BUDGET_MS = 60 * 1000
 
 /** 一輪加量的牆鐘估計 = 這種跑法目前最慢那一趟 × build 數(理由見上);沒有任何一趟的時間 → NaN(呼叫端不得開輪)。 */

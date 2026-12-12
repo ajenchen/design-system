@@ -250,7 +250,7 @@ export const HugWidthMultiStack: Story = {
 export const MultiRemoveFocusContract: Story = {
   name: '移除焦點接力驗證',
   // 示範焦點是本則的主題(story-rules「示範 = 滑鼠使用者」):不放掉 play 造出的鍵盤焦點
-  // @example-basis: packages/design-system/src/components/PeoplePicker/people-picker.spec.md:341「下一個 remove control → 前一個 → owner combobox trigger」「移到只剩 1 位時…焦點回欄位」
+  // @example-basis: packages/design-system/src/components/PeoplePicker/people-picker.spec.md:342「下一個 remove control → 前一個 → owner combobox trigger」「移到只剩 1 位時…焦點回欄位」
   parameters: { demoFocus: 'keep' },
   tags: ['test-only'],
   render: () => <MultiPicker />,
@@ -286,7 +286,7 @@ export const StackRemoveOverlayProbe: Story = {
 }
 
 // 單人 vs 多人只選 1 位的對照 probe(2026-12-01,BL-098):多人只選 1 位降階成單人樣子,互動也跟單人一樣 —— 滑過頭像只出名片、
-// 沒有移除 ×(people-picker.spec.md §C「互動」列、§E「互動」列)。瀏覽器閘 scripts/people-picker-sole-person-parity-invariant.mjs
+// 沒有移除 ×(people-picker.spec.md §C「互動」列、§E「互動」列)。瀏覽器閘 scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs
 // 逐格滑過頭像:單人欄位(負責人)是基準,多人 1 位的兩種搜尋位置都不得有移除鈕、頭像那一塊與基準逐像素相同;
 // 檢視用的 MultiPersonDisplay 剩 1 人(就算傳了 onRemove)與 PersonDisplay 同一條。最後一格兩人的頭像堆疊是儀器對照:
 // 滑過必須看得到 ×(證明滑過真的生效),閘的對照組也從這一格複製 × 放回多人 1 位那格(= 修前的 DOM)必紅。

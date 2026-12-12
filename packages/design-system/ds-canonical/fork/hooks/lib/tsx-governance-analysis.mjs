@@ -458,7 +458,7 @@ function analyzeChromeHeaderHandcraft() {
 //       且含 border 或 shadow-[var(--elevation-100)](elevation.spec.md「頁面內容層」);
 //   (d) 父元素與往上所有祖先都不是浮層:元件名不含下方 OVERLAY_NAME 任一字;原生元素的 className(含條件式裡的字串)
 //       不含浮層記號(rounded-lg / bg-surface-raised / elevation-200 系 / fixed / absolute;radius.spec.md
-//       「rounded-lg 浮層外殼」、elevation.spec.md「--elevation-200 浮層」)。
+//       「rounded-lg 浮層外殼」、elevation.spec.md「層級」的 `--elevation-200` 浮層)。
 //   (e) 區塊寫在具名的元件 / 變數 / 函式裡(例 `const BillingBlock = () => <div …>`)時,同一檔裡任何一處引用這個名字
 //       (`<BillingBlock />`、`{block}`、`renderBlock()`)落在浮層底下(祖先照 (d) 判;或引用處本身又在另一個被浮層引用的
 //       名字裡,一路往上推到不再增加)→ 不遮 = 照擋。外層每一層具名宣告都要查,任一層被浮層引用就算。

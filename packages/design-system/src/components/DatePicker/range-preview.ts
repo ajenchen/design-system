@@ -1,5 +1,5 @@
 /**
- * @internal — DatePicker.Range 的「區間預覽」判定 —— 純函式,供判定表逐格驗(scripts/test-range-preview.mjs)。
+ * @internal — DatePicker.Range 的「區間預覽」判定 —— 純函式,供判定表逐格驗(scripts/tests/test-range-preview.mjs)。
  * 不進 barrel / subpath(consumer 用不到它;只有 DatePicker 內部與測試消費)。
  *
  * SSOT:`date-picker.spec.md`「區間預覽」(規則表 + user 2026-09-23 原話);

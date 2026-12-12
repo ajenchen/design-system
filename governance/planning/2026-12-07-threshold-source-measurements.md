@@ -3,7 +3,7 @@
 
 > 這一份是 `@value-source` 指得到的**實測紀錄**(`skills/design-system-audit/references/rule-placement.md`「觸發層級」落地「門檻出處」)。
 > 只收「一次實測就立得起出處」的門檻:量的是外部主機本身的行為,值就是量到的那個數。量不到、或值是 AI 取的餘量的門檻不寫在這裡,
-> 留在 `scripts/gate-reachability-baseline.json` 的 `unsourcedThresholds`(只准縮;寫不出真出處就不編,M36)。
+> 留在 `scripts/data/gate-reachability-baseline.json` 的 `unsourcedThresholds`(只准縮;寫不出真出處就不編,M36)。
 
 ## 量什麼、誰引用
 
@@ -11,9 +11,9 @@
 |---|---|---|---|
 | `PICSUM_MAX_EDGE` | 5000 | `scripts/lib/launch-browser.mjs`(示範圖本機替身的真站模型) | picsum 真站接受的最大邊長 |
 | `PRAVATAR_MAX_EDGE` | 1000 | `scripts/lib/launch-browser.mjs`(頭像本機替身的真站模型) | pravatar 要求超過上限的尺寸時回幾 px |
-| `MAX_PX` | 1000 | `scripts/demo-people-roster-invariant.mjs`(名冊網址的 px 上限) | 同上 |
-| `MAX_IMG` | 70 | `scripts/demo-people-roster-invariant.mjs`(名冊 `?img=` 編號上限) | pravatar 的 `?img=` 有幾張 |
-| `PIXEL_DIFF_THRESHOLD` | 0.1 | `scripts/visual-audit.mjs`(pixelmatch 的顏色差門檻) | repo 鎖定的 pixelmatch 預設 threshold 是多少(2026-12-07 規格核對補量) |
+| `MAX_PX` | 1000 | `scripts/gates/static/demo-people-roster-invariant.mjs`(名冊網址的 px 上限) | 同上 |
+| `MAX_IMG` | 70 | `scripts/gates/static/demo-people-roster-invariant.mjs`(名冊 `?img=` 編號上限) | pravatar 的 `?img=` 有幾張 |
+| `PIXEL_DIFF_THRESHOLD` | 0.1 | `scripts/gates/browser/visual-audit.mjs`(pixelmatch 的顏色差門檻) | repo 鎖定的 pixelmatch 預設 threshold 是多少(2026-12-07 規格核對補量) |
 
 ## 方法(可重跑)
 
@@ -66,4 +66,4 @@ grep -n 'threshold' node_modules/pixelmatch/index.js | head -3
 56:    const maxDelta = 35215 * threshold * threshold;
 ```
 
-判讀:`package.json` 宣告 `"pixelmatch": "^7.1.0"`,裝到的 7.1.0 預設 `threshold = 0.1`;`scripts/visual-audit.mjs` 的 `PIXEL_DIFF_THRESHOLD = 0.1` 就是套件預設值,不是另訂。升 pixelmatch 時重跑這兩行,預設變了就改常數與這一段。
+判讀:`package.json` 宣告 `"pixelmatch": "^7.1.0"`,裝到的 7.1.0 預設 `threshold = 0.1`;`scripts/gates/browser/visual-audit.mjs` 的 `PIXEL_DIFF_THRESHOLD = 0.1` 就是套件預設值,不是另訂。升 pixelmatch 時重跑這兩行,預設變了就改常數與這一段。

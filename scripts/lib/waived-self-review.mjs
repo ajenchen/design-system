@@ -100,7 +100,7 @@ function resolveInputPath(repository, inputPath) {
 
 export function loadAuditCoverageTiers(repoRoot) {
   let source
-  try { source = readFileSync(resolve(repoRoot, 'scripts/audit-coverage-matrix.mjs'), 'utf8') }
+  try { source = readFileSync(resolve(repoRoot, 'scripts/tools/audit-coverage-matrix.mjs'), 'utf8') }
   catch (error) { fail(`audit coverage matrix is unavailable:${error.message}`) }
   const entries = [...source.matchAll(/(\d+):\s*\{\s*tier:\s*'([^']+)'/g)]
     .map((match) => [Number(match[1]), match[2]])

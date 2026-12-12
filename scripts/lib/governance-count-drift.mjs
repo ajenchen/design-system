@@ -1,7 +1,7 @@
 // governance-count-drift.mjs — 治理文件裡「寫死的總數」與實數比對(sync-governance-counters.mjs 的掃描核心)
 //
 // 抽成純函式的理由(M37):判斷式與「掃哪些檔」都要能被 meta-test 直接測,而 sync-governance-counters.mjs
-// 必須真的消費這裡的函式 —— 不得各寫一份。scripts/test-sync-governance-counters.mjs 同時測判定表、
+// 必須真的消費這裡的函式 —— 不得各寫一份。scripts/tests/tools/test-sync-governance-counters.mjs 同時測判定表、
 // 檔案清單(「那個值是誰算的」),以及跑一次真的 sync-governance-counters.mjs 證明它接的是這一份。
 //
 // 2026-11-21 knowledge-prune WP-10(H-R2):掃描範圍從 9 份人工挑的檔加寬到 AGENTS.md、canonical skills 的

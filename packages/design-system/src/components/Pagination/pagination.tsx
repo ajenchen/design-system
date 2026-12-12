@@ -51,7 +51,8 @@ type PaginationSlot = number | 'ellipsis-start' | 'ellipsis-end'
  *   1 no-sizer     ── 收「每頁筆數」(是**設定**,不是導覽)
  *   2 compact      ── 格位 7 → 5(**同一模式,視窗變小**;轉 sibling 參數)
  *   3 pages-only   ── 收「第 x–y 筆」(是 opt-in **資訊**)
- *   (再窄)         ── 一列不換行不截斷,整條橫向可捲
+ *   4 no-boundary  ── 收頭尾頁碼(`boundary` 1 → 0;剩 上一頁 · … · 現在頁 · … · 下一頁)
+ *   (再窄)         ── 沒有下一階,也不捲(pagination.spec.md「為什麼不捲」;2026-12-10 BL-379 L-14 更正,修前這行寫「整條橫向可捲」、也漏列第 4 階)
  *
  * **量的是容器不是視窗**(ResizeObserver,對齊 Carbon 用 container query 的量測語意:https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/pagination/_pagination.scss#L44-L62 ):
  * 視窗可能是 1440px 而表格被側欄擠成 300px,`sm:`/`lg:` 這類視窗斷點在那個情境一律判「寬螢幕」。

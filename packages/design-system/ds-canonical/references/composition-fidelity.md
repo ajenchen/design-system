@@ -19,14 +19,14 @@
 |---|---|---|
 | **1 marker(conformance 意圖)** | consumer wrap 高風險 primitive 必標 `// @story-baseline: <DS-path>#<export>` cite canonical | `check_consumer_app_invariants.sh(r2,2026-06-11 merge)`(P0)+ `check_story_invariants.sh` R7 |
 | **2 靜態 conformance(主防線)** | consumer 用對 token/primitive、沒 simplified mock、沒硬寫色值/字級/間距/shadow、沒 API-misuse | `check_consumer_app_invariants.sh(r3,2026-06-11 merge)`(P0,含 2026-06-02 Pattern 8 硬寫 token)+ `check_layout_space_magic_numbers.sh`(P0 間距)+ `check_story_invariants.sh` R8(P0,registry antiPattern)+ `check_sidebar_avatar_canonical.sh`(r1 chrome header avatar / r2 SidebarMenuButton wrap,2026-11-18 merge) |
-| **3 pixel/DOM identity(opt-in,窄用)** | 僅「忠實複製 replica」或「同 story 跨版本回歸」才比 render identity | `scripts/composition-fidelity-visual-diff.mjs`,**只比標了 `@composition-fidelity-mode` 的 mapping**;單獨 `@story-baseline` = conformance 不做 identity diff |
+| **3 pixel/DOM identity(opt-in,窄用)** | 僅「忠實複製 replica」或「同 story 跨版本回歸」才比 render identity | `scripts/gates/browser/composition-fidelity-visual-diff.mjs`,**只比標了 `@composition-fidelity-mode` 的 mapping**;單獨 `@story-baseline` = conformance 不做 identity diff |
 
 **層 3 為何 opt-in(2026-06-02)**:`@story-baseline` 單獨 = conformance 意圖(交層 2 驗)。pixel/DOM identity 只在該 consumer story **額外標** `@composition-fidelity-mode: pixel|shell-only|structural` 才跑(用於忠實複製 / same-story 回歸)。不帶 `--require-mappings` 時 0 個 opt-in → script exit 0(conformance 由層 2 保證);CI 與排程都帶 `--require-mappings`,0 個可執行對照 = 紅(見下「層 3 用法」)。**禁** 拿產品範本(內容刻意不同)去 pixel 比 DS showcase。
 
 ## 層 3 用法(opt-in 時)
 
 ```bash
-node scripts/composition-fidelity-visual-diff.mjs \
+node scripts/gates/browser/composition-fidelity-visual-diff.mjs \
   --ds-static=storybook-static \
   --consumer-static=storybook-static \
   --consumer-root=apps/template \
@@ -34,7 +34,7 @@ node scripts/composition-fidelity-visual-diff.mjs \
   --threshold-pct=0.5
 ```
 
-現行兩條執行路徑(同一份指令,只 checkout 本 repo、build 一次 storybook,樣板 story 已在同一份 build 內):(a) PR CI `.github/workflows/ci.yml` 的「Composition fidelity —— 樣板複製品 vs DS canonical(像素 + DOM)」步驟(2026-10-14 起);(b) `.github/workflows/composition-fidelity.yml` 手動執行(失敗時上傳差異圖;每週排程 2026-12-07 退場 —— 與 (a) 逐字重複,而這份比對只隨 commit 變)。兩條都帶 `--require-mappings`:一組可執行的對照都沒有或標記寫壞 → exit 2(排程那支另有一步先 grep `apps/template/src` 的 `@composition-fidelity-mode`,0 命中 → exit 1);標記 regex 在 `scripts/composition-fidelity-visual-diff.mjs`(搜 `@composition-fidelity-mode`)。**build-storybook 前必先 `build:lib`**,否則 storybook-config tsc 找不到 `@qijenchen/design-system` 型別 = TS2307。現役 opt-in sentinel = `apps/template/src/CompositionFidelityReplica.stories.tsx`(Button#IconOnly 忠實複製 replica,mode pixel,經 mirror 傳播到 ds-product-template),讓 gate 名實相符。
+現行兩條執行路徑(同一份指令,只 checkout 本 repo、build 一次 storybook,樣板 story 已在同一份 build 內):(a) PR CI `.github/workflows/ci.yml` 的「Composition fidelity —— 樣板複製品 vs DS canonical(像素 + DOM)」步驟(2026-10-14 起);(b) `.github/workflows/composition-fidelity.yml` 手動執行(失敗時上傳差異圖;每週排程 2026-12-07 退場 —— 與 (a) 逐字重複,而這份比對只隨 commit 變)。兩條都帶 `--require-mappings`:一組可執行的對照都沒有或標記寫壞 → exit 2(排程那支另有一步先 grep `apps/template/src` 的 `@composition-fidelity-mode`,0 命中 → exit 1);標記 regex 在 `scripts/gates/browser/composition-fidelity-visual-diff.mjs`(搜 `@composition-fidelity-mode`)。**build-storybook 前必先 `build:lib`**,否則 storybook-config tsc 找不到 `@qijenchen/design-system` 型別 = TS2307。現役 opt-in sentinel = `apps/template/src/CompositionFidelityReplica.stories.tsx`(Button#IconOnly 忠實複製 replica,mode pixel,經 mirror 傳播到 ds-product-template),讓 gate 名實相符。
 
 ## 不該做的事
 

@@ -7,9 +7,9 @@
  * ── 消費的 SSOT ──
  * - spec refs: calendar.spec.md「資料語意」「跨日長條」「格內排序」「每格筆數與「+N」」、Cell 規則「隱藏週末」、「禁止事項」(不重造 date math)
  * - date math: date-fns(addDays / addHours / isBefore / startOfDay / subMilliseconds / differenceInCalendarDays / format)—— 逐日一律日曆日,不寫固定毫秒;
- *   詳情時間欄與全天切換寫回事件的時刻一律是牆上時間字串("YYYY-MM-DDTHH:mm"),不拿毫秒加減
+ *   詳情開始 / 結束兩欄與全天切換寫回事件的時刻一律是牆上時間字串("YYYY-MM-DDTHH:mm"),不拿毫秒加減
  * - i18n: Intl.Collator(標題排序,依 locale memo)
- * - 慣例: 開發期警告寫法同 select-menu.tsx(`process.env.NODE_ENV !== 'production'` + `console.warn('[元件名] …')`)
+ * - 慣例: 開發期警告一律經 DS 開發提醒出口(`lib/dev-warnings.ts` 的 `process.env.NODE_ENV !== 'production'` + `dsDevWarn(代號, '[元件名] …')`;2026-12-11 BL-429)
  *
  * ── 輸入用結構型別 ──
  * 只讀 `CalendarLayoutEvent` 那四個欄位,不 import calendar.tsx(免循環 import);Calendar 的 `CalendarEvent` 天生符合,
@@ -20,10 +20,11 @@
  * 依 calendar.spec.md「四種檢視」那條「未實作的能力不預佔 API」等第二段一起定;本檔也不預留轉換參數。
  *
  * ── 判定表 ──
- * scripts/test-calendar-layout.mjs(每條規則一格以上的判定表 + `--selftest` 每條規則一個突變,各自必紅)。
+ * scripts/tests/test-calendar-layout.mjs(每條規則一格以上的判定表 + `--selftest` 每條規則一個突變,各自必紅)。
  */
 import { addDays, addHours, differenceInCalendarDays, format, isBefore, startOfDay, subMilliseconds } from 'date-fns'
 import { rangeConnectorSpan, type DateRangePart } from '../DatePicker/range-format'
+import { dsDevWarn } from '../../lib/dev-warnings'
 
 // ── 型別 ─────────────────────────────────────────────────────────────────────────────
 
@@ -189,19 +190,19 @@ export function normalizeEvents<E extends CalendarLayoutEvent>(events: readonly 
     let end = parseEventDate(event.end)
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
       if (process.env.NODE_ENV !== 'production') {
-        console.warn(`[Calendar] 事件「${event.title}」的 start / end 解析不了(收 "YYYY-MM-DD"、"YYYY-MM-DDTHH:mm"、帶 offset 或 Z 的時間、Date),這一筆不畫。`)
+        dsDevWarn('calendar/event-date-unparseable', `[Calendar] 事件「${event.title}」的 start / end 解析不了(收 "YYYY-MM-DD"、"YYYY-MM-DDTHH:mm"、帶 offset 或 Z 的時間、Date),這一筆不畫。`)
       }
       continue
     }
     const allDay = event.allDay ?? (isDateOnlyString(event.start) && isDateOnlyString(event.end))
     if (isBefore(end, start)) {
       if (process.env.NODE_ENV !== 'production') {
-        console.warn(`[Calendar] 事件「${event.title}」的 start 晚於 end,先當成開始那一刻的零長度事件、畫在開始那天。`)
+        dsDevWarn('calendar/event-start-after-end', `[Calendar] 事件「${event.title}」的 start 晚於 end,先當成開始那一刻的零長度事件、畫在開始那天。`)
       }
       end = start
     } else if (allDay && end.getTime() === start.getTime()) {
       if (process.env.NODE_ENV !== 'production') {
-        console.warn(`[Calendar] 全天事件「${event.title}」的 end 與 start 相同:end 一律不含(RFC 5545),一天的全天事件 end 要寫隔天(例 start "2026-07-20"、end "2026-07-21")。先當成零長度、畫在開始那天。`)
+        dsDevWarn('calendar/all-day-end-not-exclusive', `[Calendar] 全天事件「${event.title}」的 end 與 start 相同:end 一律不含(RFC 5545),一天的全天事件 end 要寫隔天(例 start "2026-07-20"、end "2026-07-21")。先當成零長度、畫在開始那天。`)
       }
     }
     const kind = classifyEvent(start, end, allDay)
@@ -398,7 +399,10 @@ export const CALENDAR_DAY_MINUTES = 24 * 60
 /** 時間格裡畫出來的一塊(某一筆事件在這一天的那一段) */
 export interface CalendarTimePiece<E extends CalendarLayoutEvent = CalendarLayoutEvent> {
   readonly entry: NormalizedCalendarEvent<E>
-  /** 這一天裡的開始 / 結束(牆上分鐘 0–1440;結束至少 = 開始 + 最短畫的長度) */
+  /**
+   * 這一天裡的開始 / 結束(牆上分鐘;結束至少 = 開始 + 最短畫的長度)。開始 0–1439;結束可以超過 1440:
+   * 23:30 之後開始的短事件撐到最短長度時畫過 24:00 那條線,不壓回 24:00【MIDNIGHT-EXTEND(定)】(時間格在底下多留那一段,calendar-time-grid.tsx)。
+   */
   readonly startMinute: number
   readonly endMinute: number
   /** 第幾道(0 起,最左 = 0) */
@@ -431,7 +435,7 @@ const wallMinute = (date: Date) => date.getHours() * 60 + date.getMinutes()
 /**
  * 一天一欄的版面。`columnWidth` = 這一欄放事件的寬(px;還沒量到 = `Infinity`,全部並排);`minLaneWidth` = 一道最窄(60,
  * calendar-geometry.ts `CALENDAR_NARROW_COLUMN_MAX_PX`);`moreWidth(n)` = 寫「+n」的那一道要多寬(px,含左右縫);
- * `minMinutes` = 最短畫多長(零長度的截止時刻也看得到一條);`rangeFirstDay` / `rangeLastDay` = 這一段看得見的第一天 / 最後一天(延續旗標的界線)。
+ * `minMinutes` = 最短畫多長(零長度的截止時刻也看得到一條;撐出來的結束可以過 24:00,不壓回【MIDNIGHT-EXTEND(定)】);`rangeFirstDay` / `rangeLastDay` = 這一段看得見的第一天 / 最後一天(延續旗標的界線)。
  */
 export function layoutTimeDay<E extends CalendarLayoutEvent>(options: {
   day: Date
@@ -464,7 +468,8 @@ export function layoutTimeDay<E extends CalendarLayoutEvent>(options: {
     const endsHere = !isBefore(nextDay, entry.end)
     const start = startsHere ? wallMinute(entry.start) : 0
     const rawEnd = endsHere && !zero && entry.end.getTime() !== nextDay.getTime() ? wallMinute(entry.end) : zero ? start : CALENDAR_DAY_MINUTES
-    const end = Math.min(CALENDAR_DAY_MINUTES, Math.max(rawEnd, start + options.minMinutes))
+    // 撐到最短長度後不壓回 24:00【MIDNIGHT-EXTEND(定)】:23:30 之後開始的照樣一整行字,畫過 24:00 那條線(2026-12-09 前壓回 24:00、字被裁掉)
+    const end = Math.max(rawEnd, start + options.minMinutes)
     segs.push({
       entry, start, end, lane: 0,
       segment: {
@@ -575,15 +580,15 @@ export function layoutDay<E extends CalendarLayoutEvent>(options: {
     }))
 }
 
-// ── 詳情浮層的時間欄與「全天」切換(calendar.spec.md「事件詳情浮層」內文欄位「時間」「全天」、切換全天【Q16(定)】)──────────────
-// 詳情的時間欄是一個 DatePicker.Range(兩端 = 本地、不帶 offset 的字串;全天時只有日期、結束日「含」);事件的 end 一律「不含」,
+// ── 詳情浮層的開始 / 結束兩欄與「全天」切換(calendar.spec.md「事件詳情浮層」內文欄位「開始 / 結束」「全天」、切換全天【Q16(定)】)──────────────
+// 詳情的開始、結束各是一個 DatePicker(2026-12-08 BL-353 前是一個 DatePicker.Range;值 = 本地、不帶 offset 的字串;全天時只有日期、結束日「含」);事件的 end 一律「不含」,
 // 進出在這裡換算一天(calendar.tsx 不另算)。寫回事件的值一律是本地牆上時間字串:"YYYY-MM-DD"(全天)/ "YYYY-MM-DDTHH:mm"(有時段),
 // 與 CalendarEvent.start / end 收的格式同一套(parseEventDate);原值帶 offset 的,改過之後變成本地時間字串【AI 推導】。
 
-/** 詳情時間欄的值:DatePicker.Range 的兩端(全天 = 只有日期、結束日含;有時段 = 本地時刻) */
+/** 詳情開始 / 結束兩欄的值:[開始, 結束](全天 = 只有日期、結束日含;有時段 = 本地時刻) */
 export type CalendarDetailRange = [string, string]
 
-/** 時間欄 / 全天切換寫回事件的欄位(詳情交給 `onEventChange` 的 patch 裡時間那一部分) */
+/** 開始 / 結束兩欄、全天切換寫回事件的欄位(詳情交給 `onEventChange` 的 patch 裡時間那一部分) */
 export interface CalendarTimePatch {
   start: string
   end: string
@@ -610,16 +615,58 @@ const hourString = (hour: number) => `${String(hour).padStart(2, '0')}:00`
 
 type DetailTimeSource = Pick<NormalizedCalendarEvent, 'allDay' | 'start' | 'end' | 'firstDay' | 'lastDay'>
 
-/** 一筆正規化後的事件 → 詳情時間欄的值(全天:畫出來的第一天 – 最後一天〔含〕;有時段:開始 – 結束那一刻) */
+/** 一筆正規化後的事件 → 詳情開始 / 結束兩欄的值(全天:畫出來的第一天 – 最後一天〔含〕;有時段:開始 – 結束那一刻) */
 export function detailRangeOf(entry: DetailTimeSource): CalendarDetailRange {
   return entry.allDay ? [dayString(entry.firstDay), dayString(entry.lastDay)] : [minuteString(entry.start), minuteString(entry.end)]
 }
 
-/** 詳情時間欄改完的值 → 寫回事件的時間欄位(全天:結束日含 → end 不含,加一個日曆日) */
+/** 詳情開始 / 結束兩欄改完的值 → 寫回事件的時間欄位(全天:結束日含 → end 不含,加一個日曆日) */
 export function rangeToTimePatch(range: CalendarDetailRange, allDay: boolean): CalendarTimePatch {
   if (!allDay) return { start: range[0], end: range[1], allDay: false }
   const lastDay = parseEventDate(range[1].slice(0, 10))
   return { start: range[0].slice(0, 10), end: dayString(addDays(lastDay, 1)), allDay: true }
+}
+
+// ── 詳情的「開始」「結束」兩欄(2026-12-08 BL-353;calendar.spec.md「事件詳情浮層」內文欄位「開始 / 結束」)──────────────
+// 起訖拆成兩欄後,每一欄各自提交一端(2026-12-08 前是一個 DatePicker.Range 兩端一起選)。另一端怎麼跟:
+// - 改開始 = 整筆移過去、長度不變(結束跟著移)—— user 2026-12-12 定案(calendar-decision-ledger.spec.md DT-START-SHIFT(定)):
+//   只限行事曆事件(長度是事件本身的一部分,改開始 = 改期);一般日期區間(DatePicker.Range)兩端各自獨立、另一端不動,不外推;
+// - 改結束 = 只改結束【AI 推導】;早於開始 = 回 null(不交回;詳情用它判斷「留在編輯中、結束欄標錯」,calendar-event-detail.tsx;結束欄的日曆另把開始日之前畫成不可選)。
+// 長度用牆上時間算(日曆日 + 一天裡的分鐘),不用毫秒差 —— 日光節約那天也是原本的幾點到幾點(本檔「逐日計算一律用日曆日」)。
+
+const minutesOfDay = (date: Date) => date.getHours() * 60 + date.getMinutes()
+const MINUTES_PER_DAY = 24 * 60
+
+/** 詳情「開始」欄改完 → 寫回的時間欄位:整筆移到新的開始、長度不變(全天:天數不變;有時段:牆上時間的長度不變) */
+export function startChangePatch(range: CalendarDetailRange, allDay: boolean, nextStart: string): CalendarTimePatch {
+  if (allDay) {
+    const first = parseEventDate(range[0].slice(0, 10))
+    const last = parseEventDate(range[1].slice(0, 10))
+    const day = parseEventDate(nextStart.slice(0, 10))
+    return rangeToTimePatch([dayString(day), dayString(addDays(day, differenceInCalendarDays(last, first)))], true)
+  }
+  const start = parseEventDate(range[0])
+  const end = parseEventDate(range[1])
+  const nextStartAt = parseEventDate(nextStart)
+  const length = differenceInCalendarDays(end, start) * MINUTES_PER_DAY + minutesOfDay(end) - minutesOfDay(start)
+  const total = minutesOfDay(nextStartAt) + length
+  const endDay = addDays(parseEventDate(dayString(nextStartAt)), Math.floor(total / MINUTES_PER_DAY))
+  const endMinutes = ((total % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY
+  const hh = String(Math.floor(endMinutes / 60)).padStart(2, '0')
+  const mm = String(endMinutes % 60).padStart(2, '0')
+  return { start: minuteString(nextStartAt), end: `${dayString(endDay)}T${hh}:${mm}`, allDay: false }
+}
+
+/** 詳情「結束」欄改完 → 只改結束(全天:結束日「含」→ end「不含」);早於開始 → null(不交回) */
+export function endChangePatch(range: CalendarDetailRange, allDay: boolean, nextEnd: string): CalendarTimePatch | null {
+  if (allDay) {
+    const first = range[0].slice(0, 10)
+    const last = nextEnd.slice(0, 10)
+    return last < first ? null : rangeToTimePatch([first, last], true)
+  }
+  const start = parseEventDate(range[0])
+  const end = parseEventDate(nextEnd)
+  return end.getTime() < start.getTime() ? null : { start: minuteString(start), end: minuteString(end), allDay: false }
 }
 
 /**
@@ -657,7 +704,7 @@ export function toggleAllDayPatch(
 // ── 點事件的去向(2026-11-29;calendar.spec.md「日期格與事件方塊:可點或唯讀」)──────────────────────────────
 // 可點的一筆點了開內建詳情,還是交給產品的 `onEventClick`:有 `eventDetail`、而且 `shouldOpenDetail` 沒有把這一筆排除 → 內建詳情;
 // 其餘 → `onEventClick`(型別層保證這時它一定在)。唯讀(`readOnlyEvents` / 單筆 `readOnly`)在呼叫這一支之前就擋掉了(calendar.tsx eventModeOf)。
-// 只看明示的參數:`shouldOpenDetail` 不傳 = 全部開內建詳情(M23(f):不看 `onEventClick` 有沒有傳)。判定表:scripts/test-calendar-layout.mjs R1–R5。
+// 只看明示的參數:`shouldOpenDetail` 不傳 = 全部開內建詳情(M23(f):不看 `onEventClick` 有沒有傳)。判定表:scripts/tests/test-calendar-layout.mjs R1–R5。
 
 /** 開不開內建詳情:hasDetail = 有沒有傳 `eventDetail`;shouldOpenDetail = 依事件分流的那一支(沒傳 = 全部開) */
 export function calendarEventOpensDetail<E>(event: E, hasDetail: boolean, shouldOpenDetail: ((event: E) => boolean) | undefined): boolean {
@@ -667,7 +714,7 @@ export function calendarEventOpensDetail<E>(event: E, hasDetail: boolean, should
 
 // ── 事件的來源(2026-12-01,BL-112 / BL-127;calendar.spec.md「來源」)──────────────────────────────────
 // 來源 = 事件從哪裡來(某本行事曆、任務、公司活動);事件以 `eventSourceId` 指向 `eventSources` 裡的一筆。DS 只管機制(這三支),
-// 有哪些來源、資料從哪來、誰能動由產品定。三支都是純函式,calendar.tsx 只經它們判斷(判定表 scripts/test-calendar-layout.mjs S1–S4)。
+// 有哪些來源、資料從哪來、誰能動由產品定。三支都是純函式,calendar.tsx 只經它們判斷(判定表 scripts/tests/test-calendar-layout.mjs S1–S4)。
 
 /**
  * 顯示 / 隱藏:`visibility[id] === false` 的來源,它的事件不畫;沒有來源、或來源沒寫在 visibility 裡的照畫(沒寫 = 顯示,
@@ -693,7 +740,7 @@ export function calendarEventColor<C>(eventColor: C | undefined, source: { color
  *   沒有所屬來源(產品沒用來源)→ 照舊事件自己的顏色(→ 都沒有 = blue)。
  * - `onFill`:有底色的長相(長條、時間格淡底方塊)要不要在字前面畫這條 —— 只有屬於某個來源時畫;沒有來源照舊不畫(底色就是事件的顏色)。
  *   沒有底色的長相(有時段的透明列)一律畫,顏色照 `color`。
- * 底色另由 `calendarEventColor` 決定(類別色 → 來源色 → blue),兩者分開:有類別時底色與色條不同色系,沒類別時同色系。判定表 scripts/test-calendar-layout.mjs S6。
+ * 底色另由 `calendarEventColor` 決定(類別色 → 來源色 → blue),兩者分開:有類別時底色與色條不同色系,沒類別時同色系。判定表 scripts/tests/test-calendar-layout.mjs S6。
  */
 export function calendarEventBar<C>(eventColor: C | undefined, source: { color?: C } | undefined): { color: C | undefined; onFill: boolean } {
   return source ? { color: source.color, onFill: true } : { color: eventColor, onFill: false }
@@ -709,7 +756,7 @@ export type CalendarPeriodTitle =
  * 週 / 日 / 議程的工具列標題(user 2026-12-02 定 TITLE-MONTH;calendar-views.spec.md「工具列」標題):
  * 日 = 那一天的年月日(不寫星期,欄頭已有);週 / 議程 = 這一段的年月(日期在欄頭 / 每一天的標題上)——
  * 第一天與最後一天同年同月 → 一個月份;跨兩個月(含跨年)→ 月份區間(呼叫端用 Intl formatRange,寫法照語系 ICU)。
- * 月檢視不走這裡(照舊年月)。`days` 空(隱藏週末後一天都不剩)= referenceDate 那個月。判定表 scripts/test-calendar-layout.mjs S7。
+ * 月檢視不走這裡(照舊年月)。`days` 空(隱藏週末後一天都不剩)= referenceDate 那個月。判定表 scripts/tests/test-calendar-layout.mjs S7。
  */
 export function calendarPeriodTitle(view: 'week' | 'day' | 'agenda', days: readonly Date[], referenceDate: Date): CalendarPeriodTitle {
   if (view === 'day') return { kind: 'day', date: referenceDate }
@@ -729,7 +776,7 @@ export function calendarPeriodTitle(view: 'week' | 'day' | 'agenda', days: reado
  * - 有任何一段不同(zh-TW / ja-JP 的區間換成數字式「2026/7至2026/8」)→ 兩端各用單一月份標題整段寫,中間接 Intl 這個語系的區間連接字
  *   (`rangeConnectorSpan`,不寫死「至」「–」):zh-TW「2026年7月至2026年8月」、ja-JP「2026年7月～2026年8月」。
  * 同一個月(沒有起訖之分)= 照 formatRange(就是單一月份標題)。執行環境沒有 formatRangeToParts → 兩端各寫、中間「 – 」(同 calendar-formatters.ts formatRangeText 的退路)。
- * 判定表 scripts/test-calendar-layout.mjs S8(zh-TW / en-US / ja-JP × 同月 / 跨月 / 跨年)。
+ * 判定表 scripts/tests/test-calendar-layout.mjs S8(zh-TW / en-US / ja-JP × 同月 / 跨月 / 跨年)。
  */
 export function calendarMonthRangeText(formatter: Intl.DateTimeFormat, start: Date, end: Date): string {
   const capable = formatter as Intl.DateTimeFormat & { formatRangeToParts?: (startDate: Date, endDate: Date) => DateRangePart[] }
@@ -757,4 +804,29 @@ export function calendarEventIsReadOnly(
   readOnlyEvents: boolean | undefined,
 ): boolean {
   return readOnlyEvents === true || event.readOnly === true || source?.readOnly === true
+}
+
+// ── 檢視的順序與預設(calendar-views.spec.md「API」views;BL-435,user 2026-12-11 採乙 + 「預設開月、沒有月才開第一個」)──
+
+/** 檢視依時間跨度由小到大(日 → 週 → 月),議程放最後;views 的順序照這個先後(停用的項目一樣算) */
+export const CALENDAR_VIEW_ORDER = ['day', 'week', 'month', 'agenda'] as const
+
+/**
+ * views 的順序對不對(產品照陣列決定畫的順序,DS 不自動排序;排錯 → 開發提醒,寫錯類):
+ * 後一項排在前一項之前(照 CALENDAR_VIEW_ORDER)就是排錯,回該怎麼排;排對 → null。同一種寫兩次不在這條規則裡。
+ */
+export function calendarViewsOrderProblem(views: readonly string[]): { expected: string[] } | null {
+  const rank = (view: string) => CALENDAR_VIEW_ORDER.indexOf(view as (typeof CALENDAR_VIEW_ORDER)[number])
+  for (let i = 1; i < views.length; i++) {
+    if (rank(views[i]) < rank(views[i - 1])) return { expected: [...views].sort((a, b) => rank(a) - rank(b)) }
+  }
+  return null
+}
+
+/**
+ * 沒寫 defaultView 也沒受控 view 時開哪一個,也是 view 指到停用 / 不在 views 裡的項目時改畫的那一個:
+ * views 裡有月、而且月沒停用 → 月;否則第一個沒停用的;全部停用(違反契約)→ 第一項,不讓畫面空掉。
+ */
+export function calendarDefaultView<V extends string>(options: readonly { view: V; disabled: boolean }[]): V | undefined {
+  return options.find((item) => item.view === 'month' && !item.disabled)?.view ?? options.find((item) => !item.disabled)?.view ?? options[0]?.view
 }

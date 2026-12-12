@@ -103,7 +103,7 @@ export const TokenCell = ({ token, display }: { token: string; display?: string 
 
 /* ═══════════════════════════════════════════════════════════════════════════
    設計規格頁「元件檢閱器 / 色彩對照表」的小工具(2026-10-27 BA-helper-dedup)
-   原本各頁逐字抄一份(scripts/story-helper-duplication-baseline.json:TkVal 16 份、PropRow 12 + 2 份、BpZone 10 份、
+   原本各頁逐字抄一份(scripts/data/story-helper-duplication-baseline.json:TkVal 16 份、PropRow 12 + 2 份、BpZone 10 份、
    Swatch 9 + 3 + 2 份、TokenAnnotation 3 + 2 份、SizeSpec 3 份、Z 2 份)。收成這一份;各頁改 import 由各家族的 *-dedup 項做,
    改用後逐則像素 0 差(預設值與各抄本相同;抄本之間本來就不同的地方用參數保留,寫在各支的說明)。
    ═══════════════════════════════════════════════════════════════════════════ */

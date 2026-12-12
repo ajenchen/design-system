@@ -1,4 +1,4 @@
-// 「Textarea 撐滿」閘(scripts/textarea-fill-height-invariant.mjs)的測試夾具 —— 閘自己掛載的頁面,不是 story。
+// 「Textarea 撐滿」閘(scripts/gates/browser/textarea-fill-height-invariant.mjs)的測試夾具 —— 閘自己掛載的頁面,不是 story。
 // 由 scripts/lib/storybook-css-fixture.mjs 用 esbuild 從原始碼打包、配同一份 storybook 建置的 CSS 在本機靜態頁開,
 // 量到的是「這次 checkout 的 textarea.tsx / field.tsx + 那份建置的樣式」。
 //

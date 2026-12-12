@@ -6,10 +6,11 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 import type { FieldMode, FieldVariant } from "@/design-system/components/Field/field-types"
-import { fieldFramelessValueProps, useFieldContext, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from "@/design-system/components/Field/field-context"
+import { fieldFramelessValueProps, useFieldContext, useFieldSurface, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from "@/design-system/components/Field/field-context"
 import { useControllable } from "@/design-system/hooks/use-controllable"
 import { fieldWrapperStyles } from "@/design-system/components/Field/field-wrapper"
 import { SelectionItem } from "@/design-system/components/SelectionControl/selection-item"
+import type { RowTextKind } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { BooleanValueIcon, useBooleanValueLabel } from "@/design-system/components/SelectionControl/boolean-value"
 import type { LucideIcon } from "lucide-react"
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
@@ -82,7 +83,7 @@ const COLORED_CHECKBOX_CLASS = [
 
 /**
  * 某色相的三個變數(值全取自 categorical-color.ts):實心底 step-6 與它上面的前景(勾號 / 半選橫槓)= `CAT_SOLID_TOKENS`、semantic hover。
- * 勾號色不在這裡自己判(scripts/categorical-color-invariants.mjs I4「勾號接線」格守這一行)。
+ * 勾號色不在這裡自己判(scripts/gates/static/categorical-color-invariants.mjs I4「勾號接線」格守這一行)。
  */
 function coloredCheckboxVars(color: CategoricalHue): React.CSSProperties {
   return {
@@ -151,6 +152,11 @@ export interface CheckboxProps
   /** 可選左側 avatar(label 前)— 同上,SelectionItem 槽轉發 */
   avatar?: AvatarData
   /**
+   * 說明那一行的字(item-anatomy.spec.md「兩種閱讀模式」;轉發 SelectionItem):預設 `"reading"` 閱讀 —— 說明是要讀完的句子;
+   * 說明是辨認用的短資料(挑人時的信箱、職稱)傳 `"scanning"` 快速找。
+   */
+  readingMode?: RowTextKind
+  /**
    * readonly 模式：鎖定互動但維持 checked/unchecked 視覺正確。
    * 與 disabled 的差異：readonly 不降色（可讀），disabled 降色（弱化）。
    * 用於表單 readonly 呈現、DataTable cell 非編輯態。
@@ -191,6 +197,7 @@ const Checkbox = React.forwardRef<
       label,
       icon,
       avatar,
+      readingMode,
       description,
       readOnly = false,
       disabled,
@@ -227,6 +234,10 @@ const Checkbox = React.forwardRef<
     const insideField = fieldCtx?.hasFieldWrapper === true
     const insideGroup = checkboxGroupCtx?.inGroup === true
     const shouldSuppressLabel = insideField && !insideGroup
+    // 「沒有框的值」記號只給直接放在 Field 裡的單一勾選框;當 InlineEdit 的檢視委派(renderRead,例:editable={false} 鎖定的布林值)時
+    // 值的位置已由 InlineEdit 的檢視幾何給,再掛記號會被 Field 多內縮一次(2026-12-08 BL-355;同 switch.tsx)
+    const fieldSurface = useFieldSurface()
+    const framelessInField = shouldSuppressLabel && fieldSurface !== 'inline-edit'
     const effectiveLabel = shouldSuppressLabel ? undefined : label
     const effectiveDescription = shouldSuppressLabel ? undefined : description
 
@@ -251,7 +262,7 @@ const Checkbox = React.forwardRef<
     // 2026-06-12 修:原本只看 resolvedDisabled(prop/fieldCtx),mode='disabled' 無人消費
     // → disabled boolean cell 渲出可 focus 的正常外觀 checkbox(違 field-controls.spec L286)
     const effectiveDisabled = resolvedDisabled || resolvedMode === 'disabled'
-    // readonly 灰框 size:走 SSOT resolver(prop > ctx > 'md',field-context.ts:169-180)
+    // readonly 灰框 size:走 SSOT resolver(傳了 fallback 'md':prop > Field 明確指定的 size > 'md',不接表格尺寸;field-context.ts useResolvedFieldSize)
     const resolvedBoxSize = useResolvedFieldSize(size ?? undefined, 'md') as 'sm' | 'md' | 'lg'
 
     // 2026-07-04 修:view / readonly-in-Field 分支的裸 span/div 原丟棄剩餘 props
@@ -314,7 +325,7 @@ const Checkbox = React.forwardRef<
           {...restDomProps}
           // 沒有框的值:單獨放進 Field 時掛記號,水平排閱讀情境由 Field 內縮到框內字線(field.spec.md「閱讀情境」);
           // CheckboxGroup 裡的選項不掛(那是一組選項列,不是這一欄的值)
-          {...fieldFramelessValueProps(shouldSuppressLabel)}
+          {...fieldFramelessValueProps(framelessInField)}
           ref={ref as React.Ref<HTMLSpanElement>}
           role="img"
           aria-label={viewAriaLabel}
@@ -379,7 +390,7 @@ const Checkbox = React.forwardRef<
         aria-describedby={fieldCtx?.descriptionId}
         className={cn(checkboxVariants({ size }), color && COLORED_CHECKBOX_CLASS, className)}
         // 沒有框的值:單獨放進 Field 時掛記號(同上方 view 分支;CheckboxGroup 裡的選項不掛)
-        {...fieldFramelessValueProps(shouldSuppressLabel)}
+        {...fieldFramelessValueProps(framelessInField)}
         {...props}
         // 類別色的三個變數(consumer 自己的 style 照併、排在後面)
         style={color ? { ...coloredCheckboxVars(color), ...props.style } : props.style}
@@ -417,6 +428,7 @@ const Checkbox = React.forwardRef<
         description={effectiveDescription}
         icon={icon}
         avatar={avatar}
+        readingMode={readingMode}
         htmlFor={inputId}
         disabled={effectiveDisabled}
         size={sizeKey}

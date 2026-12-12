@@ -8,6 +8,7 @@
 // 規格:`../data-table.spec.md`「工具面板的寬度」;命名:`ds-canonical/references/props-naming.md`「尺寸參數」。
 import * as React from 'react'
 import { OVERLAY_VIEWPORT_MAX_WIDTH } from '@/design-system/tokens/elevation/overlay-geometry'
+import { dsDevWarn } from '../../../lib/dev-warnings'
 
 /** 三個工具面板共用的寬度參數(數字一律 px) */
 export interface DataTablePanelWidthProps {
@@ -64,7 +65,7 @@ export function useWarnBelowPanelFloor(name: string, width: number | undefined, 
     const rootPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
     const floorPx = floor.rem * rootPx + (floor.px ?? 0)
     if (width < floorPx) {
-      console.warn(`[${name}] width={${width}} 比面板下限 ${Math.round(floorPx)}px 窄,照下限畫(下限保護列不被擠壞;data-table.spec.md「工具面板的寬度」)。`)
+      dsDevWarn('datatable/panel-width-below-floor', `[${name}] width={${width}} 比面板下限 ${Math.round(floorPx)}px 窄,照下限畫(下限保護列不被擠壞;data-table.spec.md「工具面板的寬度」)。`)
     }
   }, [name, width, floor.rem, floor.px])
 }

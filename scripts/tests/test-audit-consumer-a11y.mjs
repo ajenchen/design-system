@@ -1,0 +1,817 @@
+#!/usr/bin/env node
+/**
+ * @gate-contract
+ *   保證: 範本 Verify consumer 的 a11y 檢查(scripts/audit-consumer-a11y.mjs)照產品的 governance/a11y-debt-baseline.json 判:登記過的違規不擋、沒登記的規則或節點變多必紅、變少綠並提示 --prune、清單沒理由或被手改必紅、有 app 量不到必是 INSTRUMENT-FAIL 而且 --record / --prune 不寫檔;不帶參數時另以真瀏覽器證明真的 axe 違規會紅、空白頁 / bundle 缺檔是儀器失效
+ *   紅: 判定表 7 格各自指名(第 7 格 = 量不到的 app 的登記不算變少;拿掉 unmeasured 跳過 → 第 7 格與「登記過的 app 量不到」對照組紅,2026-12-04 實跑)(例:把 evaluateConsumerA11yDebt 的「比登記多」改成「有就算」→「登記過、數量相同 → 綠」那一格紅,2026-11-30 實跑);對照組新增 / 增量 / 手改 / 掃描不完整各自斷言輸出點名哪個 app × 規則
+ *   綠: 純函式與假伺服器 / 假 axe,沒有時間或機器速度依賴(固定的 now、固定的量測值),同一輸入每次同一結果;`--decision-table` 在 CI verify-static 跑
+ *
+ *   DS 開發提醒的認領(2026-12-11 BL-429;認領檔 governance/ds-dev-warning-claims.txt,規則住 DS src/lib/README.md「dev-warnings.ts」):
+ *   保證: 沒認領的代價類提醒紅、寫錯類提醒紅(認領了也紅)、認領寫錯類代號紅、認領不存在的代號紅、認領了這次沒觸發只印;
+ *         認領檔寫壞紅;讀不到代號登記表 / 頁面沒回報提醒(收集器沒量到)= INSTRUMENT-FAIL 紅,不讀成「沒有提醒」。
+ *   紅 / 綠: `--decision-table` 的 runDevWarningDecisionTable —— 解析表 6 格(合法一份 + 寫壞五種)、判定表 10 格、經 runConsumerA11yAudit 的兩面對照
+ *         (沒認領紅 → 認領綠且照印 → 拿掉認領紅)、開發模式建置建不出來 = INSTRUMENT-FAIL、登記表讀取三格(合成模組:讀得到 / 類別不對 / 不存在)。
+ *         真瀏覽器那一面在完整 meta-test(runMetaTest:開發模式建置的頁面在收集器裡記一則 → 紅 / 認領 → 綠 / 拿掉 → 紅;
+ *         同一則只記在正式建置的頁面 → 不算,提醒只從開發模式建置讀),收集器由 auditUrlWithAxe 在開發模式建置的頁面程式跑之前放
+ *         (2026-12-11 協調者採乙案:DS 的開發檢查只在非正式建置跑)。這裡的「開發模式建置」是 apps/<app>/dist-dev 的複本(靜態頁,
+ *         不跑 vite);真的 `NODE_ENV=development vite build` + 真的 DS 記得進去在 dogfood-prepublish-verify.mjs 的暫存消費端
+ *         (裝好的 DS、消費端 Vite 建置、消費端認領檔四面)與 data-table-invariants I52(開發模式 Storybook)。
+ */
+
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import {
+  A11Y_DEBT_BASELINE_PATH,
+  DS_DEV_WARNING_CLAIMS_PATH,
+  amendA11yDebtBaseline,
+  emptyA11yDebtBaseline,
+  evaluateConsumerA11yDebt,
+  evaluateDsDevWarnings,
+  loadDsDevWarningRegistry,
+  parseA11yDebtBaseline,
+  parseConsumerA11yArgs,
+  parseDsDevWarningClaims,
+  proposeA11yDebtBaseline,
+  runConsumerA11yAudit as runConsumerA11yAuditWithRegistry,
+  startStaticServer,
+} from '../audit-consumer-a11y.mjs'
+
+// 假的代號登記表(形狀同 DS 出口 dist/lib/dev-warnings.js 匯出的 DS_DEV_WARNINGS / DS_DEV_WARNING_COLLECTOR_KEY):
+// 不依賴本機有沒有 build:lib。真的登記表與 DS 真的記得進收集器,由 ds-dev-warning-invariant 與 data-table-invariants I52 證。
+const FIXTURE_COLLECTOR = '__FIXTURE_DS_DEV_WARNINGS__'
+const FIXTURE_REGISTRY_SOURCE = `export const DS_DEV_WARNING_COLLECTOR_KEY = '${FIXTURE_COLLECTOR}'
+export const DS_DEV_WARNINGS = {
+  'datatable/middle-row-height-varies': { kind: 'tradeoff', summary: '明寫置中、列高會變' },
+  'datatable/max-height-invalid': { kind: 'misuse', summary: 'maxHeight 不是有效長度' },
+}
+`
+const FIXTURE_REGISTRY = new Map([
+  ['datatable/middle-row-height-varies', { kind: 'tradeoff', summary: '明寫置中、列高會變' }],
+  ['datatable/max-height-invalid', { kind: 'misuse', summary: 'maxHeight 不是有效長度' }],
+])
+const fixtureRegistry = async () => ({ registry: FIXTURE_REGISTRY, collectorKey: FIXTURE_COLLECTOR })
+// 開發模式建置的替身:apps/<app>/dist-dev 有就複製它,沒有就複製 dist(靜態頁在兩種建置裡相同)。真的 vite 建置在 dogfood 那一步。
+const copyDevBuild = async ({ appDir, outDir }) => {
+  const source = existsSync(join(appDir, 'dist-dev')) ? join(appDir, 'dist-dev') : join(appDir, 'dist')
+  cpSync(source, outDir, { recursive: true })
+}
+const runConsumerA11yAudit = (options) => runConsumerA11yAuditWithRegistry({ loadDevWarningRegistry: fixtureRegistry, buildDevApp: async () => {}, ...options })
+const auditResult = (violations, devWarnings = []) => ({ violations, devWarnings })
+
+const SELF = fileURLToPath(import.meta.url)
+const CHILD_FLAG = '--fixture-child'
+const VALID_PAGE = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Consumer accessibility fixture</title>
+  </head>
+  <body>
+    <main>
+      <h1>Workspace settings</h1>
+      <button type="button">Save settings</button>
+    </main>
+  </body>
+</html>
+`
+// 頁面在收集器裡記一則代價類提醒(模擬 DS 在開發模式建置看到收集器時的行為;收集器由 auditUrlWithAxe 在開發模式那一頁的程式跑之前放)
+const DEV_WARNING_PAGE = VALID_PAGE.replace('</body>', `<script>
+if (Array.isArray(globalThis.${FIXTURE_COLLECTOR})) globalThis.${FIXTURE_COLLECTOR}.push({ code: 'datatable/middle-row-height-varies', kind: 'tradeoff', subject: 'Approvals', message: '[DataTable] fixture taller row' })
+</script>
+</body>`)
+const BUTTON_NAME_VIOLATION = VALID_PAGE.replace('>Save settings</button>', '></button>')
+
+// 真實 consumer app 的形狀(Vite + React build):index.html 只有空的 #root,內容全靠 bundle 掛上。
+// 這是「bundle 404 / bundle 載入後什麼都沒掛 → 空白頁 → axe 0 違規 → 舊版印 ✅ All apps pass、exit 0」
+// 那個錨例的最小重現(2026-09-25,M37:沒量到被讀成沒發生)。
+const SPA_BUNDLE_PATH = '/assets/index-3f9a1c.js'
+const SPA_SHELL = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Workspace settings</title>
+    <script type="module" src="${SPA_BUNDLE_PATH}"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
+`
+const SPA_BUNDLE = `document.getElementById('root').innerHTML =
+  '<main><h1>Workspace settings</h1><button type="button">Save settings</button></main>'
+`
+// bundle 載得到、也執行了,但什麼都沒掛上(例:路由沒對到、render 被條件擋掉)
+const SPA_BUNDLE_MOUNTS_NOTHING = 'export {}\n'
+// 網頁 app 的原始碼入口(Vite 的 app 根目錄 index.html);內容不影響判定,有這個檔 = 網頁 app
+const SOURCE_ENTRY = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>source entry</title></head><body><div id="root"></div></body></html>\n'
+// 只有程式庫的 app(workspace 的 agent / docs / drive…:build 只有 tsc -b,沒有 index.html、dist 裡只有 .js / .d.ts)
+function writeLibraryOnlyApp(appsDir, name) {
+  mkdirSync(join(appsDir, name, 'dist'), { recursive: true })
+  writeFileSync(join(appsDir, name, 'package.json'), `{"name":"@product/${name}","private":true,"scripts":{"build":"tsc -b"}}\n`)
+  writeFileSync(join(appsDir, name, 'dist', 'index.js'), 'export const ready = true\n')
+  writeFileSync(join(appsDir, name, 'dist', 'index.d.ts'), 'export declare const ready: boolean\n')
+}
+
+function captureLogger() {
+  const lines = []
+  return {
+    lines,
+    text: () => lines.join('\n'),
+    log: (...parts) => { lines.push(parts.join(' ')) },
+    error: (...parts) => { lines.push(parts.join(' ')) },
+  }
+}
+
+// 不起瀏覽器:伺服器與 axe 換成假的,只看「哪些 app 被量、哪些被略過、結束碼」
+async function runDiscoveryProbe(appsDir) {
+  const logger = captureLogger()
+  const audited = []
+  const status = await runConsumerA11yAudit({
+    appsDir,
+    logger,
+    startServer: async () => ({ origin: 'http://127.0.0.1:49153', async stop() {} }),
+    auditUrl: async ({ app }) => { audited.push(app); return auditResult([]) },
+  })
+  return { status, audited, text: logger.text() }
+}
+
+// BL-074(2026-11-29 workspace 回報):不是網頁 app 的略過並列名、網頁 app 沒建出照舊紅、混合時只量網頁的、全部略過不得印成通過。
+async function runNonWebAppDiscoveryProbe(fixtureRoot) {
+  // (1) 混合:網頁 app(根目錄 index.html + dist/index.html)與兩個只有程式庫的 app → 只量網頁的、略過的逐一列名、綠
+  const mixedDir = join(fixtureRoot, 'mixed-apps')
+  mkdirSync(join(mixedDir, 'tasks', 'dist'), { recursive: true })
+  writeFileSync(join(mixedDir, 'tasks', 'index.html'), SOURCE_ENTRY)
+  writeFileSync(join(mixedDir, 'tasks', 'dist', 'index.html'), VALID_PAGE)
+  writeLibraryOnlyApp(mixedDir, 'agent')
+  writeLibraryOnlyApp(mixedDir, 'repo-health')
+  // 舊版的錨例(修前):第一個只有程式庫的 app 就 throw,一個都沒量 —— 這裡要綠、而且真的量到網頁 app
+  const mixed = await runDiscoveryProbe(mixedDir)
+  assert.equal(mixed.status, 0, `library-only apps must be skipped, not stop the whole audit\n${mixed.text}`)
+  assert.deepEqual(mixed.audited, ['tasks'], `only the web app may be audited\n${mixed.text}`)
+  assert.match(mixed.text, /Skipped \(not web apps[^\n]*: agent, repo-health/, `skipped apps must be listed by name\n${mixed.text}`)
+  assert.doesNotMatch(mixed.text, /invalid consumer build/, `a library-only app is not a broken build\n${mixed.text}`)
+
+  // (2) 有入口卻沒建出來 = 建置壞了:照舊紅、點名,不得被當成「不是網頁 app」靜默略過(M37)
+  const brokenDir = join(fixtureRoot, 'broken-apps')
+  mkdirSync(join(brokenDir, 'tasks', 'dist'), { recursive: true })
+  writeFileSync(join(brokenDir, 'tasks', 'index.html'), SOURCE_ENTRY)
+  writeFileSync(join(brokenDir, 'tasks', 'dist', 'index.html'), VALID_PAGE)
+  mkdirSync(join(brokenDir, 'calendar'), { recursive: true })
+  writeFileSync(join(brokenDir, 'calendar', 'index.html'), SOURCE_ENTRY)
+  writeLibraryOnlyApp(brokenDir, 'agent')
+  const broken = await runDiscoveryProbe(brokenDir)
+  assert.equal(broken.status, 1, `a web app (root index.html) without dist/index.html must stay red\n${broken.text}`)
+  assert.match(broken.text, /invalid consumer build:calendar: dist\/index\.html/, `the unbuilt web app must be named\n${broken.text}`)
+  assert.deepEqual(broken.audited, [], `a broken build blocks before anything is audited\n${broken.text}`)
+  // 對照組:補上建置輸出 → 綠(證明上面紅的原因就是缺 dist/index.html)
+  mkdirSync(join(brokenDir, 'calendar', 'dist'), { recursive: true })
+  writeFileSync(join(brokenDir, 'calendar', 'dist', 'index.html'), VALID_PAGE)
+  const repaired = await runDiscoveryProbe(brokenDir)
+  assert.equal(repaired.status, 0, `once the web app is built the audit must pass\n${repaired.text}`)
+  assert.deepEqual(repaired.audited, ['calendar', 'tasks'])
+
+  // (3) 只有建置輸出、根目錄沒有 index.html(非 Vite 的建置)仍是網頁 app:有頁面就量,不得因為缺原始碼入口而略過
+  const builtOnlyDir = join(fixtureRoot, 'built-only-apps')
+  mkdirSync(join(builtOnlyDir, 'docs-site', 'dist'), { recursive: true })
+  writeFileSync(join(builtOnlyDir, 'docs-site', 'dist', 'index.html'), VALID_PAGE)
+  const builtOnly = await runDiscoveryProbe(builtOnlyDir)
+  assert.equal(builtOnly.status, 0, builtOnly.text)
+  assert.deepEqual(builtOnly.audited, ['docs-site'], `a built page must be audited even without a source entry\n${builtOnly.text}`)
+
+  // (4) 全部都不是網頁 app:一個都沒量到 ≠ 0 個違規 —— 紅、明說,不得印「pass」
+  const libraryOnlyDir = join(fixtureRoot, 'library-only-apps')
+  writeLibraryOnlyApp(libraryOnlyDir, 'agent')
+  writeLibraryOnlyApp(libraryOnlyDir, 'docs')
+  const libraryOnly = await runDiscoveryProbe(libraryOnlyDir)
+  assert.equal(libraryOnly.status, 1, `nothing measured must not pass\n${libraryOnly.text}`)
+  assert.match(libraryOnly.text, /No web app to audit[^\n]*agent, docs[^\n]*Nothing was measured/, libraryOnly.text)
+  assert.doesNotMatch(libraryOnly.text, /pass WCAG|0 WCAG violations/, `skipped-only must never read as a pass\n${libraryOnly.text}`)
+  assert.deepEqual(libraryOnly.audited, [])
+}
+
+// ── 既有欠債清單(BL-101,2026-11-30;workspace 升 0.1.0-beta.155 被擋的回報):判定表 + 對照組 ─────────────────
+// 不起瀏覽器:伺服器與 axe 換成假的,量到什麼由 measured 決定。單位 = app × axe 規則 → 節點數。
+const violation = (id, count) => ({
+  id,
+  description: `fixture ${id}`,
+  nodes: Array.from({ length: count }, (_, index) => ({ html: `<span data-i="${index}">9:25 AM</span>`, target: [`span:nth-child(${index + 1})`] })),
+})
+async function runDebtProbe(appsDir, measured, debt = { mode: 'gate' }) {
+  const logger = captureLogger()
+  const status = await runConsumerA11yAudit({
+    appsDir,
+    logger,
+    debt,
+    now: () => new Date('2026-11-30T02:00:00.000Z'),
+    startServer: async () => ({ origin: 'http://127.0.0.1:49154', async stop() {} }),
+    auditUrl: async ({ app }) => {
+      const value = measured[app]
+      if (value instanceof Error) throw value
+      return auditResult(value ?? [])
+    },
+  })
+  return { status, text: logger.text() }
+}
+
+export async function runDebtDecisionTable() {
+  // (1) 純函式判定表
+  const baseline = { registrations: [], entries: new Map([['chat|color-contrast', { nodes: 21, registration: 1 }]]) }
+  const table = [
+    ['登記過、數量相同 → 綠', [['chat|color-contrast', 21]], true, 0, 0],
+    ['登記過、數量變少 → 綠 + 提示縮短', [['chat|color-contrast', 18]], true, 0, 1],
+    ['登記過、全部修好 → 綠 + 提示縮短', [], true, 0, 1],
+    ['登記過、數量變多 → 紅(增量)', [['chat|color-contrast', 24]], false, 1, 0],
+    ['沒登記的規則 → 紅(新增)', [['chat|color-contrast', 21], ['mnp|scrollable-region-focusable', 1]], false, 1, 0],
+    ['同一規則換到沒登記的 app → 紅', [['mnp|color-contrast', 1]], false, 1, 1],
+  ]
+  for (const [label, current, ok, regressions, improved] of table) {
+    const verdict = evaluateConsumerA11yDebt({ fingerprints: new Map(current), baseline })
+    assert.equal(verdict.ok, ok, label)
+    assert.equal(verdict.regressions.length, regressions, `${label}:regressions`)
+    assert.equal(verdict.improved.length, improved, `${label}:improved`)
+  }
+  // 第 7 格(2026-12-04,BL-107 第 1 項):登記過的 app 這次量不到(INSTRUMENT-FAIL)→ 它的登記不算「變少」、不提示 --prune,改列「沒量到」
+  // (修前:量不到 = 0 個 → improved 1 格、印「21 recorded → 0 now」;M37 第八種形狀「沒觀察到 ≠ 沒發生」)
+  {
+    const verdict = evaluateConsumerA11yDebt({ fingerprints: new Map(), baseline, unmeasured: ['chat'] })
+    assert.equal(verdict.improved.length, 0, '登記過的 app 量不到 → 不算變少(improved 0)')
+    assert.deepEqual(verdict.notMeasured, [{ key: 'chat|color-contrast', recorded: 21 }], '登記過的 app 量不到 → 列在 notMeasured')
+    const other = evaluateConsumerA11yDebt({ fingerprints: new Map(), baseline, unmeasured: ['mnp'] })
+    assert.equal(other.improved.length, 1, '量不到的是別的 app → 這筆照常判「全部修好」')
+  }
+
+  // record 只變長、prune 只變短(純函式)
+  const empty = parseA11yDebtBaseline(emptyA11yDebtBaseline())
+  const recordArgs = { by: 'chat owner', reason: 'color.spec.md --fg-muted 定案值;Chat 凍結中', recordedAt: '2026-11-30T02:00:00.000Z', release: '0.1.0-beta.156' }
+  const recorded = proposeA11yDebtBaseline({ mode: 'record', fingerprints: new Map([['chat|color-contrast', 24]]), baseline: empty, ...recordArgs })
+  assert.deepEqual(recorded.entries, [{ app: 'chat', ruleId: 'color-contrast', nodes: 24, registration: 1 }])
+  assert.equal(recorded.registrations[0].reason, recordArgs.reason)
+  const recordedParsed = parseA11yDebtBaseline(recorded)
+  assert.equal(proposeA11yDebtBaseline({ mode: 'record', fingerprints: new Map([['chat|color-contrast', 20]]), baseline: recordedParsed, ...recordArgs }), null, 'record never shrinks')
+  const pruned = proposeA11yDebtBaseline({ mode: 'prune', fingerprints: new Map([['chat|color-contrast', 20]]), baseline: recordedParsed })
+  assert.equal(pruned.entries[0].nodes, 20, 'prune shrinks to the measured count')
+  assert.equal(proposeA11yDebtBaseline({ mode: 'prune', fingerprints: new Map([['chat|color-contrast', 30]]), baseline: recordedParsed }), null, 'prune never grows')
+  const cleared = proposeA11yDebtBaseline({ mode: 'prune', fingerprints: new Map(), baseline: recordedParsed })
+  assert.deepEqual([cleared.entries, cleared.registrations], [[], []], 'everything fixed → empty list, registrations dropped')
+  assert.deepEqual(cleared, emptyA11yDebtBaseline(), 'a pruned-to-empty list equals the template list')
+  // 範本附的空清單(build-fork-governance.mjs 複製到 template/ds-product-template/governance/)= 寫入端產生的那一份,逐位元組
+  const seed = readFileSync(fileURLToPath(new URL('../../packages/design-system/ds-canonical/templates/a11y-debt-baseline.json', import.meta.url)), 'utf8')
+  assert.equal(seed, `${JSON.stringify(emptyA11yDebtBaseline(), null, 2)}\n`, 'template seed must equal emptyA11yDebtBaseline()')
+  parseA11yDebtBaseline(JSON.parse(seed))
+
+  // 清單形狀:沒理由 / 手改 / 指向不存在的登記 → 丟(閘紅)
+  const noReason = structuredClone(recorded)
+  noReason.registrations[0].reason = ' '
+  assert.throws(() => parseA11yDebtBaseline(noReason), /reason must state why/)
+  const handGrown = structuredClone(recorded)
+  handGrown.entries[0].nodes = 40
+  assert.throws(() => parseA11yDebtBaseline(handGrown), /entriesSha256 does not match/)
+  const handAdded = structuredClone(recorded)
+  handAdded.entries.push({ app: 'mnp', ruleId: 'scrollable-region-focusable', nodes: 1, registration: 2 })
+  assert.throws(() => parseA11yDebtBaseline(handAdded), /does not name a registration/)
+
+  // --amend(BL-434):只換那一筆的說明、重算摘要;其餘(登記人 / 時間 / 版本 / 條目)逐欄不動;手改說明仍紅;不存在的登記、空 / 超過上限的說明 → 丟(不寫檔)
+  {
+    const twoRegistrations = proposeA11yDebtBaseline({
+      mode: 'record', fingerprints: new Map([['chat|color-contrast', 24], ['mnp|scrollable-region-focusable', 2]]), baseline: parseA11yDebtBaseline(recorded),
+      by: 'mnp owner', reason: 'MNP 表格捲動區既有欠債', recordedAt: '2026-12-01T02:00:00.000Z', release: '0.1.0-beta.157',
+    })
+    const amended = amendA11yDebtBaseline({ document: twoRegistrations, id: 1, reason: 'Chat 凍結中;--fg-muted 是 color.spec.md 已定案的值' })
+    assert.equal(amended.changed, true)
+    parseA11yDebtBaseline(amended.document)
+    assert.equal(amended.document.registrations[0].reason, 'Chat 凍結中;--fg-muted 是 color.spec.md 已定案的值')
+    assert.deepEqual({ ...amended.document.registrations[0], reason: null }, { ...twoRegistrations.registrations[0], reason: null }, 'by / recordedAt / release stay')
+    assert.deepEqual(amended.document.registrations[1], twoRegistrations.registrations[1], 'other registrations stay')
+    assert.deepEqual(amended.document.entries, twoRegistrations.entries, 'entries stay')
+    assert.notEqual(amended.document.entriesSha256, twoRegistrations.entriesSha256, 'the digest is recomputed')
+    assert.equal(JSON.stringify(amended.document).includes(recordArgs.reason), false, 'the old reason is not kept anywhere in the file')
+    assert.equal(amendA11yDebtBaseline({ document: amended.document, id: 1, reason: amended.document.registrations[0].reason }).changed, false, 'same reason → unchanged')
+    // 對照組:沒有 --amend 時唯一的改法是手改 → 摘要對不上 → 紅
+    const handAmended = structuredClone(twoRegistrations)
+    handAmended.registrations[0].reason = 'Chat 凍結中;--fg-muted 是 color.spec.md 已定案的值'
+    assert.throws(() => parseA11yDebtBaseline(handAmended), /entriesSha256 does not match/)
+    assert.throws(() => amendA11yDebtBaseline({ document: handAmended, id: 1, reason: 'x' }), /entriesSha256 does not match/, 'a hand-edited list cannot be amended')
+    assert.throws(() => amendA11yDebtBaseline({ document: twoRegistrations, id: 3, reason: 'x' }), /registration 3 does not exist\(registrations: #1, #2\)/)
+    assert.throws(() => amendA11yDebtBaseline({ document: twoRegistrations, id: 1, reason: '   ' }), /registrations\[0\]\.reason must state why/)
+    assert.throws(() => amendA11yDebtBaseline({ document: twoRegistrations, id: 1, reason: 'x'.repeat(2001) }), /registrations\[0\]\.reason must state why[^\n]*1–2000 characters/)
+  }
+
+  // CLI 文法
+  assert.deepEqual(parseConsumerA11yArgs([]), { repo: null, mode: 'gate', by: null, reason: null, registration: null })
+  assert.deepEqual(parseConsumerA11yArgs(['--amend', '2', '--reason', 'new']), { repo: null, mode: 'amend', by: null, reason: 'new', registration: 2 })
+  assert.throws(() => parseConsumerA11yArgs(['--amend', '2']), /--amend <id> needs --reason/)
+  assert.throws(() => parseConsumerA11yArgs(['--amend', '2', '--reason', 'x', '--by', 'y']), /takes no --by/)
+  assert.throws(() => parseConsumerA11yArgs(['--amend', 'two', '--reason', 'x']), /registration id/)
+  assert.throws(() => parseConsumerA11yArgs(['--amend', '2', '--reason', '']), /--reason needs a value/)
+  assert.throws(() => parseConsumerA11yArgs(['--amend', '2', '--reason', 'x'.repeat(2001)]), /at most 2000 characters/)
+  assert.throws(() => parseConsumerA11yArgs(['--prune', '--amend', '2', '--reason', 'x']), /mutually exclusive/)
+  assert.equal(parseConsumerA11yArgs(['--prune']).mode, 'prune')
+  assert.throws(() => parseConsumerA11yArgs(['--record']), /needs --by <who> and --reason <why>/)
+  assert.throws(() => parseConsumerA11yArgs(['--record', '--by', 'x']), /needs --by <who> and --reason <why>/)
+  assert.throws(() => parseConsumerA11yArgs(['--prune', '--reason', 'x']), /only go with --record/)
+  assert.throws(() => parseConsumerA11yArgs(['--record', '--prune', '--by', 'x', '--reason', 'y']), /mutually exclusive/)
+
+  // (2) 對照組:真的跑 runConsumerA11yAudit(假的伺服器 / axe),清單是磁碟上的檔
+  const root = mkdtempSync(join(tmpdir(), 'consumer-a11y-debt-'))
+  try {
+    const appsDir = join(root, 'apps')
+    for (const app of ['chat', 'mnp']) {
+      mkdirSync(join(appsDir, app, 'dist'), { recursive: true })
+      writeFileSync(join(appsDir, app, 'index.html'), SOURCE_ENTRY)
+      writeFileSync(join(appsDir, app, 'dist', 'index.html'), VALID_PAGE)
+    }
+    mkdirSync(join(root, 'governance'))
+    const debtFile = join(root, A11Y_DEBT_BASELINE_PATH)
+    const chat21 = { chat: [violation('color-contrast', 21)] }
+
+    // 沒有清單 = 空清單:既有違規照舊紅(155 的行為)
+    const before = await runDebtProbe(appsDir, chat21)
+    assert.equal(before.status, 1, before.text)
+    assert.match(before.text, /chat › color-contrast:21 node\(s\), not recorded/)
+    assert.match(before.text, /no baseline file/)
+
+    // 範本附的空清單:同樣紅
+    writeFileSync(debtFile, `${JSON.stringify(emptyA11yDebtBaseline(), null, 2)}\n`)
+    assert.equal((await runDebtProbe(appsDir, chat21)).status, 1, 'an empty list records nothing')
+
+    // 第一次升級的合規登記:--record 寫檔,之後同樣的量測 → 綠(而且不說成「通過 WCAG」)
+    const record = await runDebtProbe(appsDir, chat21, { mode: 'record', by: 'workspace session', reason: 'Chat 凍結中;--fg-muted 是 color.spec.md 已定案的值' })
+    assert.equal(record.status, 0, record.text)
+    const written = JSON.parse(readFileSync(debtFile, 'utf8'))
+    assert.deepEqual(written.entries, [{ app: 'chat', ruleId: 'color-contrast', nodes: 21, registration: 1 }])
+    assert.equal(written.registrations[0].release, null, 'no installed DS package in the fixture → release null')
+    const same = await runDebtProbe(appsDir, chat21)
+    assert.equal(same.status, 0, same.text)
+    assert.match(same.text, /No WCAG 2 A \+ AA violation beyond governance\/a11y-debt-baseline\.json[^\n]*recordedA11yDebt=21/)
+    assert.doesNotMatch(same.text, /All apps pass/, 'recorded debt is not a compliance claim')
+
+    // 新增一筆(另一個 app 的新規則)→ 紅;還原 → 綠
+    const added = await runDebtProbe(appsDir, { ...chat21, mnp: [violation('scrollable-region-focusable', 1)] })
+    assert.equal(added.status, 1, added.text)
+    assert.match(added.text, /mnp › scrollable-region-focusable:1 node\(s\), not recorded/)
+    assert.equal((await runDebtProbe(appsDir, chat21)).status, 0, 'restored → green')
+
+    // 增量(同一規則節點變多)→ 紅
+    const grown = await runDebtProbe(appsDir, { chat: [violation('color-contrast', 24)] })
+    assert.equal(grown.status, 1, grown.text)
+    assert.match(grown.text, /chat › color-contrast:24 node\(s\), 21 recorded/)
+
+    // 減少 → 綠 + 提示更新;--prune 縮短;縮短後回到原量 → 紅(清單只准變短)
+    const fewer = await runDebtProbe(appsDir, { chat: [violation('color-contrast', 18)] })
+    assert.equal(fewer.status, 0, fewer.text)
+    assert.match(fewer.text, /npm run audit:a11y -- --prune[^\n]*\n\s+- chat › color-contrast:21 recorded → 18 now/)
+    assert.equal((await runDebtProbe(appsDir, { chat: [violation('color-contrast', 18)] }, { mode: 'prune' })).status, 0)
+    assert.equal(JSON.parse(readFileSync(debtFile, 'utf8')).entries[0].nodes, 18)
+    assert.equal((await runDebtProbe(appsDir, chat21)).status, 1, 'after pruning, the old count is a regression again')
+
+    // 清單變長沒理由(手加一條)→ 紅,而且在量之前就紅;還原 → 綠
+    const good = readFileSync(debtFile, 'utf8')
+    const tampered = JSON.parse(good)
+    tampered.entries.push({ app: 'mnp', ruleId: 'scrollable-region-focusable', nodes: 1, registration: 1 })
+    writeFileSync(debtFile, `${JSON.stringify(tampered, null, 2)}\n`)
+    const handEdited = await runDebtProbe(appsDir, { chat: [violation('color-contrast', 18)], mnp: [violation('scrollable-region-focusable', 1)] })
+    assert.equal(handEdited.status, 1, handEdited.text)
+    assert.match(handEdited.text, /invalid a11y debt baseline:[^\n]*entriesSha256 does not match/)
+    writeFileSync(debtFile, good)
+    assert.equal((await runDebtProbe(appsDir, { chat: [violation('color-contrast', 18)] })).status, 0, 'restored list → green')
+
+    // --amend 走真的 CLI(不 build、不開瀏覽器):改說明 → 寫檔、同樣的量測照舊綠;登記不存在 → 紅並指名、檔案不動
+    {
+      const cli = (...args) => spawnSync(process.execPath, ['--', fileURLToPath(new URL('../audit-consumer-a11y.mjs', import.meta.url)), '--repo', root, ...args], { encoding: 'utf8' })
+      const amendedCli = cli('--amend', '1', '--reason', 'Chat 凍結中(說明更正)')
+      assert.equal(amendedCli.status, 0, `${amendedCli.stdout}${amendedCli.stderr}`)
+      assert.match(amendedCli.stdout, /--amend changed the reason of registration #1[^\n]*entriesSha256 recomputed/)
+      const afterAmend = JSON.parse(readFileSync(debtFile, 'utf8'))
+      assert.equal(afterAmend.registrations[0].reason, 'Chat 凍結中(說明更正)')
+      assert.deepEqual(afterAmend.entries, JSON.parse(good).entries)
+      assert.equal((await runDebtProbe(appsDir, { chat: [violation('color-contrast', 18)] })).status, 0, 'amended list → the same measurement stays green')
+      const amendedBytes = readFileSync(debtFile, 'utf8')
+      const unknown = cli('--amend', '7', '--reason', 'x')
+      assert.equal(unknown.status, 1, unknown.stderr)
+      assert.match(unknown.stderr, /--amend refused, nothing was written:[^\n]*registration 7 does not exist/)
+      assert.equal(readFileSync(debtFile, 'utf8'), amendedBytes, 'a refused --amend writes nothing')
+      writeFileSync(debtFile, good)
+    }
+
+    // 掃描不完整 = 儀器失效:清單蓋不掉、不讀成綠;--record / --prune 拒寫
+    const partial = { chat: [violation('color-contrast', 18)], mnp: new Error('fixture: page never rendered') }
+    const incomplete = await runDebtProbe(appsDir, partial)
+    assert.equal(incomplete.status, 1, incomplete.text)
+    assert.match(incomplete.text, /INSTRUMENT-FAIL/)
+    assert.doesNotMatch(incomplete.text, /No WCAG 2 A \+ AA violation beyond|All apps pass/)
+    for (const mode of ['record', 'prune']) {
+      const refused = await runDebtProbe(appsDir, partial, mode === 'record' ? { mode, by: 'x', reason: 'y' } : { mode })
+      assert.equal(refused.status, 1, refused.text)
+      assert.match(refused.text, new RegExp(`--${mode} refused:the scan is incomplete`))
+      assert.equal(readFileSync(debtFile, 'utf8'), good, `--${mode} must not write after an incomplete scan`)
+    }
+    // 登記過的那個 app 自己量不到:不得印成「18 recorded → 0 now」+ 提示 --prune;改印「沒量到」(BL-107 第 1 項)
+    const ownFail = await runDebtProbe(appsDir, { chat: new Error('fixture: page never rendered'), mnp: [] })
+    assert.equal(ownFail.status, 1, ownFail.text)
+    assert.match(ownFail.text, /INSTRUMENT-FAIL/)
+    assert.doesNotMatch(ownFail.text, /recorded → 0 now|shrink the list/, '量不到的 app 不得被讀成「變少、可以縮短清單」')
+    assert.match(ownFail.text, /chat › color-contrast:18 recorded, not measured/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+  console.log('✅ consumer a11y debt list:判定表 7 格(含量不到的 app 不算變少)+ record 只變長 / prune 只變短 + --amend 只換說明並重算摘要(手改說明仍紅、不存在的登記 / 空或超長說明拒寫)+ 沒理由 / 手改 / 指向不存在的登記 → 紅 + 對照組(新增 / 增量 → 紅、減少 → 綠並提示 --prune、掃描不完整 → INSTRUMENT-FAIL 且拒寫、登記過的 app 量不到不提示 --prune)')
+}
+
+// ── DS 開發提醒的認領(BL-429)──────────────────────────────────────────────────────────────────────
+const VARIES = 'datatable/middle-row-height-varies'
+const MISUSE = 'datatable/max-height-invalid'
+const record = (code, subject = 'Approvals', message = `[DataTable] ${code}`) => ({ code, subject, message })
+
+export async function runDevWarningDecisionTable() {
+  // (1) 認領檔解析
+  const parsed = parseDsDevWarningClaims([
+    '# 代號 | 哪一個 | 理由',
+    '',
+    `${VARIES} | Approvals | 擁有者決定置中,較高列往下漂是已知代價`,
+    `${VARIES} | - | 沒有名字的那張表`,
+  ].join('\n'))
+  assert.deepEqual(parsed.errors, [], '合法的認領檔不該有錯')
+  assert.deepEqual(parsed.claims.map((c) => [c.code, c.subject, c.line]), [[VARIES, 'Approvals', 3], [VARIES, '-', 4]], '註解與空行略過、行號照原檔')
+  for (const [label, text, why] of [
+    ['只有兩欄', `${VARIES} | Approvals`, /三欄/],
+    ['代號不是 元件/情況', 'MiddleVaries | Approvals | 理由', /不是「元件\/情況」/],
+    ['哪一個空白', `${VARIES} |  | 理由`, /哪一個/],
+    ['理由空白', `${VARIES} | Approvals | `, /理由是空的/],
+    ['重複認領', `${VARIES} | Approvals | 一\n${VARIES} | Approvals | 二`, /重複認領/],
+  ]) {
+    const { errors } = parseDsDevWarningClaims(text)
+    assert.equal(errors.length, 1, `認領檔 ${label} → 一筆錯`)
+    assert.match(errors[0].why, why, `認領檔 ${label} 的說明`)
+  }
+
+  // (2) 判定表(純函式)
+  const claim = (code, subject = 'Approvals') => ({ code, subject, reason: '理由', line: 1 })
+  const judge = (records, claims) => evaluateDsDevWarnings({ recordsByApp: { workspace: records }, claims, registry: FIXTURE_REGISTRY })
+  const types = (verdict) => verdict.red.map((item) => item.type).sort().join(',')
+  const table = [
+    ['代價類沒認領 → 紅', [record(VARIES)], [], 'unclaimed', 0, 0],
+    ['代價類認領了 → 綠、照印', [record(VARIES)], [claim(VARIES)], '', 1, 0],
+    ['認領的是別張表 → 這張紅、那條沒觸發只印', [record(VARIES)], [claim(VARIES, 'Invoices')], 'unclaimed', 0, 1],
+    ['寫錯類 → 紅(不能認領)', [record(MISUSE)], [], 'misuse', 0, 0],
+    ['寫錯類又認領 → 兩條都紅', [record(MISUSE)], [claim(MISUSE)], 'claimed-misuse,misuse', 0, 0],
+    ['認領了寫錯類代號(沒觸發)→ 紅', [], [claim(MISUSE)], 'claimed-misuse', 0, 0],
+    ['認領了不存在的代號 → 紅', [], [claim('datatable/no-such-warning')], 'claimed-unknown', 0, 0],
+    ['認領了、這次沒觸發 → 綠、只印', [], [claim(VARIES)], '', 0, 1],
+    ['頁面記到登記表沒有的代號 → 紅', [record('datatable/no-such-warning')], [], 'unknown-record', 0, 0],
+    ['同一張表同一則記兩次 → 算一次', [record(VARIES), record(VARIES)], [], 'unclaimed', 0, 0],
+  ]
+  for (const [label, records, claims, wantRed, wantClaimed, wantUnused] of table) {
+    const verdict = judge(records, claims)
+    assert.equal(types(verdict), wantRed, `${label}:紅的種類`)
+    assert.equal(verdict.claimed.length, wantClaimed, `${label}:認領照印`)
+    assert.equal(verdict.unusedClaims.length, wantUnused, `${label}:沒觸發只印`)
+  }
+
+  // (3) 經 runConsumerA11yAudit 的兩面對照:沒認領紅 → 認領綠且照印 → 拿掉認領紅;認領檔寫壞紅;讀不到登記表 = 儀器失效
+  const root = mkdtempSync(join(tmpdir(), 'consumer-dev-warning-'))
+  try {
+    const appsDir = join(root, 'apps')
+    mkdirSync(join(appsDir, 'workspace', 'dist'), { recursive: true })
+    writeFileSync(join(appsDir, 'workspace', 'index.html'), SOURCE_ENTRY)
+    writeFileSync(join(appsDir, 'workspace', 'dist', 'index.html'), VALID_PAGE)
+    const claimsPath = join(root, DS_DEV_WARNING_CLAIMS_PATH)
+    mkdirSync(join(root, 'governance'), { recursive: true })
+    const run = async (records, options = {}) => {
+      const logger = captureLogger()
+      const seen = []
+      const status = await runConsumerA11yAudit({
+        appsDir,
+        logger,
+        startServer: async () => ({ origin: 'http://127.0.0.1:49155', async stop() {} }),
+        auditUrl: async ({ devWarningCollectorKey }) => { seen.push(devWarningCollectorKey); return auditResult([], records) },
+        ...options,
+      })
+      return { status, text: logger.text(), seen }
+    }
+
+    const unclaimed = await run([record(VARIES)])
+    assert.equal(unclaimed.status, 1, '沒認領的代價類提醒 → 紅')
+    assert.deepEqual(unclaimed.seen, [FIXTURE_COLLECTOR], '收集器名照登記表傳給量測')
+    assert.match(unclaimed.text, new RegExp(`workspace › ${VARIES} \\| Approvals:選擇的代價,沒有認領`), '指名 app、代號、哪張表')
+    assert.match(unclaimed.text, new RegExp(`加一行:${VARIES} \\| Approvals \\| <理由>`), '告訴產品怎麼認領')
+
+    writeFileSync(claimsPath, `# 代號 | 哪一個 | 理由\n${VARIES} | Approvals | 擁有者決定置中\n`)
+    const claimed = await run([record(VARIES)])
+    assert.equal(claimed.status, 0, `認領了 → 綠\n${claimed.text}`)
+    assert.match(claimed.text, new RegExp(`DS dev warning claimed — workspace › ${VARIES} \\| Approvals`), '認領的照印')
+
+    const notFired = await run([])
+    assert.equal(notFired.status, 0, '認領了、這次沒觸發 → 綠')
+    assert.match(notFired.text, /這次沒有觸發\(只印、不紅/, '沒觸發只印')
+
+    writeFileSync(claimsPath, '# 拿掉認領\n')
+    const removed = await run([record(VARIES)])
+    assert.equal(removed.status, 1, '拿掉認領 → 紅(兩面對照)')
+
+    writeFileSync(claimsPath, `${MISUSE} | Approvals | 想認領寫錯\n`)
+    const claimedMisuse = await run([])
+    assert.equal(claimedMisuse.status, 1, '認領寫錯類代號 → 紅')
+    assert.match(claimedMisuse.text, /認領了寫錯類的代號/)
+
+    writeFileSync(claimsPath, 'datatable/no-such-warning | Approvals | 拼錯\n')
+    const claimedUnknown = await run([])
+    assert.equal(claimedUnknown.status, 1, '認領不存在的代號 → 紅')
+    assert.match(claimedUnknown.text, /認領了不存在的代號/)
+
+    writeFileSync(claimsPath, `${VARIES} | Approvals\n`)
+    const malformed = await run([record(VARIES)])
+    assert.equal(malformed.status, 1, '認領檔寫壞 → 紅')
+    assert.match(malformed.text, /ds-dev-warning-claims\.txt:1 要寫成「代號 \| 哪一個 \| 理由」三欄/)
+
+    writeFileSync(claimsPath, '')
+    const misuse = await run([record(MISUSE)])
+    assert.equal(misuse.status, 1, '寫錯類提醒 → 紅')
+    assert.match(misuse.text, /寫錯類,不能認領/)
+
+    const clean = await run([])
+    assert.equal(clean.status, 0, '沒有提醒 → 綠')
+    assert.match(clean.text, /0 DS dev warnings/)
+
+    const noRegistry = await run([], { loadDevWarningRegistry: async () => { throw new Error('fixture: registry missing') } })
+    assert.equal(noRegistry.status, 1, '讀不到登記表 → 紅')
+    assert.match(noRegistry.text, /INSTRUMENT-FAIL DS dev-warning registry unreadable/, '讀不到登記表 = 儀器失效,不是「沒有提醒」')
+    assert.deepEqual(noRegistry.seen, [], '讀不到登記表就不量(不讀成 0 則)')
+
+    const noDevBuild = await run([], { buildDevApp: async () => { throw new Error('fixture: vite build failed') } })
+    assert.equal(noDevBuild.status, 1, '開發模式建置建不出來 → 紅')
+    assert.match(noDevBuild.text, /INSTRUMENT-FAIL[^\n]*fixture: vite build failed/, '建不出來 = 儀器失效(看不到提醒),不是「沒有提醒」')
+    assert.deepEqual(noDevBuild.seen, [], '建不出開發模式建置就不量')
+
+    // (4) 登記表讀取(合成模組檔,同 DS dist/lib/dev-warnings.js 的形狀)
+    const modulePath = join(root, 'dev-warnings.js')
+    writeFileSync(modulePath, FIXTURE_REGISTRY_SOURCE)
+    const loaded = await loadDsDevWarningRegistry({ modulePath })
+    assert.equal(loaded.collectorKey, FIXTURE_COLLECTOR)
+    assert.deepEqual([...loaded.registry.keys()], [VARIES, MISUSE])
+    const badKind = join(root, 'dev-warnings-bad.js')
+    writeFileSync(badKind, FIXTURE_REGISTRY_SOURCE.replace("kind: 'misuse'", "kind: 'maybe'"))
+    await assert.rejects(loadDsDevWarningRegistry({ modulePath: badKind }), /形狀不對/, '類別不是 misuse / tradeoff → 丟錯')
+    await assert.rejects(loadDsDevWarningRegistry({ modulePath: join(root, 'missing.js') }), /讀不到 DS 開發提醒的代號登記表/, '模組不存在 → 丟錯')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+  console.log('✅ DS dev-warning claims:解析表 6 格 + 判定表 10 格 + 經 audit 的兩面對照(沒認領紅 → 認領綠且照印 → 拿掉紅)+ 認領寫錯類 / 不存在 / 寫壞紅 + 讀不到登記表 / 建不出開發模式建置 = INSTRUMENT-FAIL + 登記表讀取 3 格')
+}
+
+// 子行程用真的登記表讀取(loadDsDevWarningRegistry 讀合成模組檔,同 DS dist 的形狀)
+async function runFixtureChild(appsDir, registryModulePath) {
+  return runConsumerA11yAuditWithRegistry({ appsDir, loadDevWarningRegistry: () => loadDsDevWarningRegistry({ modulePath: registryModulePath }), buildDevApp: copyDevBuild })
+}
+
+function runFixture(appsDir) {
+  const registryModulePath = join(appsDir, '..', 'fixture-dev-warnings.js')
+  writeFileSync(registryModulePath, FIXTURE_REGISTRY_SOURCE)
+  return spawnSync(process.execPath, ['--', SELF, CHILD_FLAG, appsDir, registryModulePath], {
+    encoding: 'utf8',
+    env: process.env,
+    // 上限,不是判據:儀器失效的案例要等滿「根節點出現內容」的上限(15s)才判,慢的 runner 上一次約 25–40s;
+    // 被這個上限砍掉會變成 status=null 的誤紅(M32 第四問:機器慢的時候還會綠嗎)。
+    timeout: 120_000,
+    maxBuffer: 4 * 1024 * 1024,
+  })
+}
+
+async function runMetaTest() {
+  const fixtureRoot = mkdtempSync(join(tmpdir(), 'consumer-a11y-meta-'))
+  const appsDir = join(fixtureRoot, 'apps')
+  const pagePath = join(appsDir, 'workspace', 'dist', 'index.html')
+
+  try {
+    mkdirSync(join(appsDir, 'workspace', 'dist'), { recursive: true })
+    writeFileSync(join(appsDir, 'workspace', 'index.html'), SOURCE_ENTRY)
+    writeFileSync(pagePath, VALID_PAGE)
+    // 真實 consumer 的形狀:旁邊有一個只有程式庫的 app —— 下面真起瀏覽器的基準 / 突變 / 還原三趟都帶著它跑
+    writeLibraryOnlyApp(appsDir, 'agent')
+
+    await runNonWebAppDiscoveryProbe(fixtureRoot)
+
+    const quietLogger = { log() {}, error() {} }
+    const startupFailure = await runConsumerA11yAudit({
+      appsDir,
+      logger: quietLogger,
+      startServer: async () => { throw new Error('fixture startup failure') },
+      auditUrl: async () => auditResult([]),
+    })
+    assert.equal(startupFailure, 1, 'server startup failure must block instead of auditing another process')
+
+    let stopped = false
+    const auditFailure = await runConsumerA11yAudit({
+      appsDir,
+      logger: quietLogger,
+      startServer: async () => ({
+        origin: 'http://127.0.0.1:49151',
+        async stop() {
+          await new Promise(resolve => setTimeout(resolve, 10))
+          stopped = true
+        },
+      }),
+      auditUrl: async () => { throw new Error('fixture transport failure') },
+    })
+    assert.equal(auditFailure, 1, 'audit transport failure must block')
+    assert.equal(stopped, true, 'owned server shutdown must be awaited after audit failure')
+
+    for (const [label, malformedAxeResult] of [
+      ['missing violations array', { devWarnings: [] }],
+      ['malformed violation nodes', auditResult([{ id: 'color-contrast', description: 'fixture violation', nodes: 'not-an-array' }])],
+      ['malformed node shape', auditResult([{ id: 'color-contrast', description: 'fixture violation', nodes: [{}] }])],
+      ['bare violations array (no dev-warning report)', []],
+      ['dev warnings not measured (collector missing)', auditResult([], null)],
+      ['malformed dev-warning record', auditResult([], [{ code: 'datatable/middle-row-height-varies' }])],
+    ]) {
+      let malformedStopped = false
+      const malformedStatus = await runConsumerA11yAudit({
+        appsDir,
+        logger: quietLogger,
+        startServer: async () => ({
+          origin: 'http://127.0.0.1:49152',
+          async stop() {
+            await new Promise(resolve => setTimeout(resolve, 5))
+            malformedStopped = true
+          },
+        }),
+        auditUrl: async () => malformedAxeResult,
+      })
+      assert.equal(malformedStatus, 1, `${label} must fail closed instead of being interpreted as zero violations`)
+      assert.equal(malformedStopped, true, `${label} path must await owned server shutdown`)
+    }
+
+    const firstDist = join(fixtureRoot, 'first-dist')
+    const secondDist = join(fixtureRoot, 'second-dist')
+    mkdirSync(firstDist)
+    mkdirSync(secondDist)
+    writeFileSync(join(firstDist, 'index.html'), '<!doctype html><title>first-owned-server</title>')
+    writeFileSync(join(secondDist, 'index.html'), '<!doctype html><title>second-owned-server</title>')
+    const [firstServer, secondServer] = await Promise.all([
+      startStaticServer({ distPath: firstDist }),
+      startStaticServer({ distPath: secondDist }),
+    ])
+    try {
+      assert.match(firstServer.origin, /^http:\/\/127\.0\.0\.1:\d+$/)
+      assert.match(secondServer.origin, /^http:\/\/127\.0\.0\.1:\d+$/)
+      assert.notEqual(firstServer.origin, secondServer.origin, 'concurrent audits must own distinct ephemeral ports')
+      assert.match(await (await fetch(firstServer.origin)).text(), /first-owned-server/)
+      assert.match(await (await fetch(secondServer.origin)).text(), /second-owned-server/)
+    } finally {
+      await Promise.all([firstServer.stop(), secondServer.stop()])
+    }
+
+    const original = readFileSync(pagePath)
+    rmSync(pagePath)
+    try {
+      assert.equal(
+        await runConsumerA11yAudit({ appsDir, logger: quietLogger, auditUrl: async () => auditResult([]) }),
+        1,
+        'an empty/missing dist index must block before a directory listing can be audited',
+      )
+    } finally {
+      writeFileSync(pagePath, original)
+    }
+
+    const baseline = runFixture(appsDir)
+    assert.ifError(baseline.error)
+    assert.equal(
+      baseline.status,
+      0,
+      `valid closed fixture must pass\nstdout:\n${baseline.stdout}\nstderr:\n${baseline.stderr}`,
+    )
+    assert.match(baseline.stdout, /Apps to audit: workspace\n/, `only the web app is audited\n${baseline.stdout}`)
+    assert.match(baseline.stdout, /Skipped \(not web apps[^\n]*: agent/, `the library-only app is listed as skipped\n${baseline.stdout}`)
+
+    const originalPage = readFileSync(pagePath)
+    try {
+      writeFileSync(pagePath, BUTTON_NAME_VIOLATION)
+      const mutated = runFixture(appsDir)
+      assert.ifError(mutated.error)
+      assert.equal(mutated.status, 1, 'a real unnamed-button WCAG violation must exit nonzero')
+      assert.match(
+        `${mutated.stdout}\n${mutated.stderr}`,
+        /button-name/,
+        'the failure must come from the real axe button-name rule',
+      )
+      assert.doesNotMatch(
+        `${mutated.stdout}\n${mutated.stderr}`,
+        /INSTRUMENT-FAIL/,
+        'a measured WCAG violation is a product verdict, not an instrument failure',
+      )
+    } finally {
+      writeFileSync(pagePath, originalPage)
+    }
+
+    assert.deepEqual(readFileSync(pagePath), originalPage, 'fixture bytes must be restored before the final probe')
+    const restored = runFixture(appsDir)
+    assert.ifError(restored.error)
+    assert.equal(
+      restored.status,
+      0,
+      `restored fixture must pass\nstdout:\n${restored.stdout}\nstderr:\n${restored.stderr}`,
+    )
+
+    // ── DS 開發提醒(BL-429)真瀏覽器兩面:開發模式建置的頁面記一則代價類提醒 → 沒認領紅 → 認領綠且照印 → 拿掉認領紅 ──
+    // 正式建置(dist)放乾淨的頁、開發模式建置(dist-dev)放會記提醒的頁:讀到提醒 = 讀的是開發模式建置
+    const devRoot = join(fixtureRoot, 'dev-warning')
+    const devAppsDir = join(devRoot, 'apps')
+    mkdirSync(join(devAppsDir, 'approvals', 'dist'), { recursive: true })
+    mkdirSync(join(devAppsDir, 'approvals', 'dist-dev'), { recursive: true })
+    writeFileSync(join(devAppsDir, 'approvals', 'index.html'), SOURCE_ENTRY)
+    writeFileSync(join(devAppsDir, 'approvals', 'dist', 'index.html'), VALID_PAGE)
+    writeFileSync(join(devAppsDir, 'approvals', 'dist-dev', 'index.html'), DEV_WARNING_PAGE)
+    const devClaims = join(devRoot, DS_DEV_WARNING_CLAIMS_PATH)
+    mkdirSync(join(devRoot, 'governance'), { recursive: true })
+    const devUnclaimed = runFixture(devAppsDir)
+    assert.ifError(devUnclaimed.error)
+    assert.equal(devUnclaimed.status, 1, `a collected, unclaimed tradeoff warning must block\n${devUnclaimed.stdout}\n${devUnclaimed.stderr}`)
+    assert.match(`${devUnclaimed.stdout}\n${devUnclaimed.stderr}`, /approvals › datatable\/middle-row-height-varies \| Approvals:選擇的代價,沒有認領/)
+    writeFileSync(devClaims, 'datatable/middle-row-height-varies | Approvals | 擁有者決定置中\n')
+    const devClaimed = runFixture(devAppsDir)
+    assert.equal(devClaimed.status, 0, `a claimed tradeoff warning must pass\n${devClaimed.stdout}\n${devClaimed.stderr}`)
+    assert.match(devClaimed.stdout, /DS dev warning claimed — approvals › datatable\/middle-row-height-varies \| Approvals/)
+    writeFileSync(devClaims, '')
+    const devRemoved = runFixture(devAppsDir)
+    assert.equal(devRemoved.status, 1, 'removing the claim must block again')
+    // 反過來:只有正式建置的頁面記提醒、開發模式建置乾淨 → 0 則、綠(提醒只從開發模式建置讀,正式建置的頁面不算)
+    writeFileSync(join(devAppsDir, 'approvals', 'dist', 'index.html'), DEV_WARNING_PAGE)
+    writeFileSync(join(devAppsDir, 'approvals', 'dist-dev', 'index.html'), VALID_PAGE)
+    const devOnlyInProduction = runFixture(devAppsDir)
+    assert.equal(devOnlyInProduction.status, 0, `a warning recorded only by the production page must not count\n${devOnlyInProduction.stdout}\n${devOnlyInProduction.stderr}`)
+    assert.match(devOnlyInProduction.stdout, /0 DS dev warnings/)
+
+    // ── 空白 app / bundle 缺檔:必須是「儀器失效」的紅,絕不是「0 個違規 → 通過」(兩面對照)──
+    const spaAppsDir = join(fixtureRoot, 'spa-apps')
+    const spaDist = join(spaAppsDir, 'billing', 'dist')
+    const spaBundle = join(spaDist, ...SPA_BUNDLE_PATH.split('/').filter(Boolean))
+    mkdirSync(join(spaDist, 'assets'), { recursive: true })
+    writeFileSync(join(spaAppsDir, 'billing', 'index.html'), SOURCE_ENTRY)
+    writeFileSync(join(spaDist, 'index.html'), SPA_SHELL)
+    writeFileSync(spaBundle, SPA_BUNDLE)
+
+    const spaIntact = runFixture(spaAppsDir)
+    assert.ifError(spaIntact.error)
+    assert.equal(
+      spaIntact.status,
+      0,
+      `a bundle-rendered app must pass once its root has content\nstdout:\n${spaIntact.stdout}\nstderr:\n${spaIntact.stderr}`,
+    )
+    assert.match(spaIntact.stdout, /All apps pass WCAG 2 A \+ AA/)
+
+    const assertInstrumentFailure = (run, label, reason) => {
+      const text = `${run.stdout}\n${run.stderr}`
+      assert.ifError(run.error)
+      assert.equal(run.status, 1, `${label} must exit nonzero\n${text}`)
+      assert.match(text, /\bINSTRUMENT-FAIL\b/, `${label} must be reported as an instrument failure (not measured), not as a product verdict\n${text}`)
+      assert.match(text, /billing/, `${label} must name the app that was not measured\n${text}`)
+      assert.match(text, reason, `${label} must say why the page was not measured\n${text}`)
+      assert.doesNotMatch(text, /All apps pass|0 WCAG violations/, `${label} must never be read as zero violations\n${text}`)
+      assert.doesNotMatch(text, /have a11y issues/, `${label} must not accuse the product of a11y issues it was never measured for\n${text}`)
+    }
+
+    rmSync(spaBundle)
+    try {
+      assertInstrumentFailure(
+        runFixture(spaAppsDir),
+        'a missing bundle (dist/assets 404, empty #root)',
+        new RegExp(`404 ${SPA_BUNDLE_PATH.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
+      )
+    } finally {
+      writeFileSync(spaBundle, SPA_BUNDLE)
+    }
+
+    writeFileSync(spaBundle, SPA_BUNDLE_MOUNTS_NOTHING)
+    try {
+      assertInstrumentFailure(runFixture(spaAppsDir), 'a bundle that mounts nothing (blank app)', /empty document root/)
+    } finally {
+      writeFileSync(spaBundle, SPA_BUNDLE)
+    }
+
+    const spaRestored = runFixture(spaAppsDir)
+    assert.ifError(spaRestored.error)
+    assert.equal(
+      spaRestored.status,
+      0,
+      `restored bundle-rendered app must pass\nstdout:\n${spaRestored.stdout}\nstderr:\n${spaRestored.stderr}`,
+    )
+  } finally {
+    rmSync(fixtureRoot, { recursive: true, force: true })
+  }
+
+  console.log('✅ consumer a11y paired mutation: owned loopback server + build integrity + real axe violation fail closed + DS dev warning collected before page scripts (unclaimed red / claimed green / claim removed red) + blank app / missing bundle = INSTRUMENT-FAIL + non-web apps skipped by name / unbuilt web app stays red / skipped-only never passes')
+}
+
+// --decision-table:只跑欠債清單的判定表與對照組(不起瀏覽器,約 1 秒;CI verify-static 跑這一段)
+if (process.argv[2] === CHILD_FLAG) {
+  process.exitCode = await runFixtureChild(process.argv[3], process.argv[4])
+} else if (process.argv[2] === '--decision-table') {
+  await runDebtDecisionTable()
+  await runDevWarningDecisionTable()
+} else {
+  await runDebtDecisionTable()
+  await runDevWarningDecisionTable()
+  await runMetaTest()
+}

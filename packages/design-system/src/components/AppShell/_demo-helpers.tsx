@@ -15,6 +15,7 @@ import {
   User,
   LogOut,
   FolderKanban,
+  MousePointerClick,
 } from 'lucide-react'
 import {
   Sidebar,
@@ -39,6 +40,7 @@ import {
 } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { Tag } from '@/design-system/components/Tag/tag'
+import { Empty } from '@/design-system/components/Empty/empty'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import { AccountMenu as AccountMenuPrimitive } from '@/design-system/components/AccountMenu/account-menu'
 import { DataTable, type DataTableProps } from '@/design-system/components/DataTable/data-table'
@@ -62,7 +64,7 @@ import {
 
 // ── MAIN_NAV(對齊 sidebar.stories.tsx baseline)────────────────────────
 // 側欄項目的字 = 那一頁標頭的字(同字):PageHeader 的 title 一律讀這裡的 label(`navLabel`),連 AI agent 回覆裡指向那一頁的連結字也讀同一份
-// (`../Sidebar/sidebar.spec.md`「選中項的字 = 那一頁標頭的字」;閘 `scripts/sidebar-label-matches-header-invariant.mjs`)。
+// (`../Sidebar/sidebar.spec.md`「選中項的字 = 那一頁標頭的字」;閘 `scripts/gates/browser/sidebar-label-matches-header-invariant.mjs`)。
 // 2026-11-15 前第四項是「Insights」(id insights、長條圖圖示):那一頁主區只剩「Sprint 42 還沒完成的議題」一張表(2026-11-11 拿掉區段標題與燃盡摘要),
 // 「Insights」說不出那張表 → 改「Active sprint」(id、網址、圖示一起換)【AI 推導 2026-11-15:選字】。
 
@@ -90,7 +92,7 @@ export const ACME_PROJECTS = [
 // 2026-05-21 v15 — Chrome header avatar SSOT, semantic-correct revise(per user 抓 v14
 // RowSizeProvider hijack 是 semantic 漂移 + 「想辦法在語言正確下修到正確」directive):
 //
-// Chrome header **不是 row context**(per `item-anatomy.spec.md:545` 規則 scope 是 row primitive
+// Chrome header **不是 row context**(per `item-anatomy.spec.md:539` 規則 scope 是 row primitive
 // consumer + `header-canonical.spec.md` 4.5 chrome header avatar SSOT)。Chrome header avatar
 // 是 spec-level canonical 24px、density-fixed、row-size-fixed,跟 row-anatomy 的 sm/md/lg
 // lookup 邏輯無關。
@@ -102,7 +104,7 @@ export const ACME_PROJECTS = [
 //   - 父 `<div flex items-center>` 已 provide 縱向對齊,ItemPrefix wrapper(`h-[1lh]`)冗餘
 //
 // SSOT 鎖定:頭像尺寸讀 CHROME_HEADER_AVATAR_PX(patterns/header-canonical/chrome-header-avatar.ts),
-// 它與 `--chrome-header-avatar-size: 1.5rem` token(`header-canonical.css`)由 scripts/token-twin-invariant.mjs 鎖住相等
+// 它與 `--chrome-header-avatar-size: 1.5rem` token(`header-canonical.css`)由 scripts/tools/token-twin-invariant.mjs 鎖住相等
 // (2026-11-15 前是字面值 24 + 註解同步,稽核 P03);canonical 見 `header-canonical.spec.md` 4.5「24px raw Avatar」。
 export const WorkspaceBrand = () => (
   <div className="flex items-center gap-2 min-w-0">
@@ -230,35 +232,39 @@ export function AcmeSidebar({
     <Sidebar collapsible={collapsible} widthRange={widthRange} backgroundColor={backgroundColor}>
       <AcmeSidebarHeader includeWorkspaceBrand={includeWorkspaceBrand} />
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {MAIN_NAV.map((item) => (
-                <SidebarMenuItem key={item.id}>
-                  <SidebarMenuButton
-                    id={item.id}
-                    startIcon={item.icon}
-                    tooltip={item.label}
-                  >
-                    {item.label}
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-        {/* 細列沒地方放展開的清單 → 細列時整組不顯示(同 Sidebar IconCollapse baseline 的 Projects 群組) */}
-        {projects ? (
-          <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-            <SidebarGroupLabel>{projects.label}</SidebarGroupLabel>
-            {projectItems(projects.items)}
+        {/* 主導覽地標:AppShell / Sidebar 都不自帶 <nav>,由產品包(app-shell.spec.md「A11y landmark」sidebar 列;2026-12-12 前範例沒包,稽核 M-01)。
+            包在 SidebarContent 裡、兩個群組外:群組仍是兄弟(分隔線 [&+&] 照舊),Sidebar 在版面列裡的那一層不變 */}
+        <nav aria-label="主要導覽">
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {MAIN_NAV.map((item) => (
+                  <SidebarMenuItem key={item.id}>
+                    <SidebarMenuButton
+                      id={item.id}
+                      startIcon={item.icon}
+                      tooltip={item.label}
+                    >
+                      {item.label}
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
           </SidebarGroup>
-        ) : includeProjects && (
-          <SidebarGroup collapsible value="projects" defaultOpen={false} className="group-data-[collapsible=icon]:hidden">
-            <SidebarGroupLabel>專案</SidebarGroupLabel>
-            {projectItems(ACME_PROJECTS)}
-          </SidebarGroup>
-        )}
+          {/* 細列沒地方放展開的清單 → 細列時整組不顯示(同 Sidebar IconCollapse baseline 的 Projects 群組) */}
+          {projects ? (
+            <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+              <SidebarGroupLabel>{projects.label}</SidebarGroupLabel>
+              {projectItems(projects.items)}
+            </SidebarGroup>
+          ) : includeProjects && (
+            <SidebarGroup collapsible value="projects" defaultOpen={false} className="group-data-[collapsible=icon]:hidden">
+              <SidebarGroupLabel>專案</SidebarGroupLabel>
+              {projectItems(ACME_PROJECTS)}
+            </SidebarGroup>
+          )}
+        </nav>
       </SidebarContent>
       {/* Footer 只 primary-sidebar(帳號在 sidebar 底);primary-header 帳號改放 SidebarHeader 右(見上),
           Menu 浮層時也不放 footer(誤用他 mode 慣例)。 */}
@@ -377,7 +383,7 @@ export function PageHeader({
    * 標題 flex-1 推開、操作靠右、按鈕一律 size="sm"(同 header-canonical.stories.tsx SingleRow)。
    * 空間不足時照 action-bar.spec.md 七「搜尋框 / 標題」:標題先縮到下限,操作群不被擠(shrink-0)。這個範例頁首不接收合:
    * `actions` 包在 shrink-0 的 ButtonGroup 裡、寬由內容決定,不合 useOverflowCollapse 的前提(use-overflow-items.ts「前提」:容器的寬不由內容決定);
-   * 現有呼叫端(Calendar 範例頁的 CalendarPage)只放一顆「建立」,末端溢出:單一按鈕的群組不需要溢出。要收好幾顆有字按鈕 → 不走 `actions`,照 action-bar.stories.tsx TitleRow 拿頁首本身當容器。
+   * 現有呼叫端(Calendar 範例頁的 CalendarPage)只放一顆「建立」,action-bar.spec.md 七「群組溢出的操作列」第 3 條:單一按鈕的群組不需要溢出。要收好幾顆有字按鈕 → 不走 `actions`,照 action-bar.stories.tsx TitleRow 拿頁首本身當容器。
    */
   actions?: React.ReactNode
 }) {
@@ -422,7 +428,7 @@ const SPRINT_OPEN_ISSUES: SprintIssueRow[] = [
  * 「此外我覺得其實大部分的情境根本不用在主內容區又放上標題和描述，因為通常的情境是標頭的標題就可以完整表示這個頁面要幹嘛了吧」——
  * 主區只有一塊內容,標頭已說明這頁是什麼,不再重複放標題與說明(app-shell.spec.md「Main 內塞什麼」);原標題改當表格的讀屏名稱(aria-label)。
  * 間距照 layoutSpace.spec.md「Page 情境」:標頭 → 有框的 DataTable = bounded region = loose(規則 2)、左右 loose(規則 1)、
- * 最後是有框的 DataTable → 底 loose(規則 4 第 2 列)—— 四邊同為 loose;上下都由容器自判(頂 2026-12-04 BL-082 起,修前這裡手寫 pt)。閘 `scripts/header-first-gap-invariant.mjs` appshell-active-sprint。
+ * 最後是有框的 DataTable → 底 loose(規則 4 第 2 列)—— 四邊同為 loose;上下都由容器自判(頂 2026-12-04 BL-082 起,修前這裡手寫 pt)。閘 `scripts/gates/browser/header-first-gap-invariant.mjs` appshell-active-sprint。
  */
 export function ActiveSprintView() {
   return (
@@ -488,10 +494,16 @@ const PRIORITY_COLOR = {
  */
 export function IssueDetail({ issue }: { issue: Issue | null }) {
   if (!issue) {
+    // 還沒選議題:面板主體只放一個 Empty、不傳 placement → 面板下緣是視窗底、不是畫出來的邊 → 無框 → DS 擺成靠上、上下各 2 × bottom
+    // (empty.spec.md「垂直定位」判準第 2 條;layoutSpace.css「其他 DS 容器」右側面板那兩個選擇器,BL-392,2026-12-12 同日由置中改靠上)。左右照面板內容自帶的 loose(app-shell.spec.md「Aside body padding」)。
+    // 2026-12-12 前這裡是一行灰字「選一個 issue 看詳情」包在 data-layout-body 層裡,沒有任何範例走到
     return (
-      <div data-layout-body="fill" className="px-[var(--layout-space-loose)] text-fg-muted">
-        選一個 issue 看詳情
-      </div>
+      <Empty
+        icon={MousePointerClick}
+        title="還沒選議題"
+        description="在左邊的清單按一列的「詳情」,這裡會顯示那一筆的狀態、負責人與截止日"
+        className="px-[var(--layout-space-loose)]"
+      />
     )
   }
   return (

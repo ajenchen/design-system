@@ -3,6 +3,7 @@ import * as React from 'react'
 import { InfoTooltip } from '@/design-system/components/InfoTooltip/info-tooltip'
 import { cn } from '@/lib/utils'
 import { blockActivation, stripActivationHandlers, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 // (本行原是 Tooltip 的 import;2026-11-27 標籤旁的 ⓘ 改用公開元件 InfoTooltip,這一行保留成註解,別處以行號引用本檔不位移)
 
 /**
@@ -28,15 +29,16 @@ import { blockActivation, stripActivationHandlers, useFocusableDisabled } from '
  *   垂直對齊 Input 中線；Input 等自身為 field-height 的 primitive 填滿。
  *
  * ── Horizontal mode 的 label 垂直對齊 ───────────────────────────────────
- * FieldLabel 在 horizontal 模式下使用公式：
- *     padding-top: calc((var(--field-height-{size}) - 1lh) / 2)
+ * FieldLabel 在 horizontal 模式下依 controlLayout 分兩套(規則住 field.spec.md「Horizontal 模式 label 垂直對齊」A / B;
+ * 實作在下方 FieldLabel 的 isHorizontal 分支):
+ *   inline 控件(Input / Select / Switch …):min-h-field-{size} + flex flex-col justify-center
+ *     單行 label(≤ field-height)→ 置中,第一行與控件中線對齊
+ *     多行 label(> field-height)→ 容器被撐大、justify-center 無作用 → 齊頂,與控件上緣同高(grid items-start)
+ *   block 控件(RadioGroup / CheckboxGroup):padding-top: calc((var(--field-height-{size}) - 1lh) / 2)
+ *     label 第一行永遠對齊第一個選項的第一行(SelectionItem 自帶同一個 py)
  *
- * 單行 label → 文字第一行與 input 中線對齊（視覺置中）
- * 多行 label → 第一行仍與 input 中線對齊，其餘行往下流（label 高度超過
- *              input 時視覺上仍保持與 input 內容同一基準線）
- *
- * 此公式 tracks field-height 和 line-height 的變動，size 切換或字體
- * 調整時自動連動，不需 JS 測量。
+ * 兩套都只用 CSS,跟著 field-height 與行高連動,size 切換或字體調整不需 JS 測量。
+ *(2026-12-10 BL-381 M-26 照實作更正:舊檔頭只寫 padding-top 一套,並說多行 label 第一行仍對中線,inline 時不成立。)
  *
  * ── Horizontal mode 的 label 寬度 ───────────────────────────────────────
  * 透過 labelWidth prop(單一 Field)或 FieldGroup 的同名 labelWidth(整組)→ 直接寫進 grid 的第一欄
@@ -89,15 +91,20 @@ function resolveSlotKind(node: React.ReactNode): SlotKind {
  *
  * Convention：block primitive 在自己的元件檔案掛 static `fieldLayout = 'block'` 屬性,
  * Field 在 render 時讀 `child.type.fieldLayout`。預設 'inline'。
+ * 同一個元件依 variant 分屬兩種時(FileUpload:`dropzone` 是區塊、`button` 是行內,field.spec.md「如何宣告 block primitive」),
+ * 宣告寫成「收這個元素的 props、回傳 'block' | 'inline'」的函式。
  *
  * 為什麼是「任一」而非「全部」：實務上 Field 一個 control area 通常只有一個 control,
  * 但若 consumer 同時放多個 child(例如 RadioGroup + 一段補充文字節點),只要其中有 block
  * primitive,整個 area 就應該以 block 模式佈局,確保第一行對齊正確。
  */
+type FieldLayoutDeclaration = FieldControlLayout | ((props: Record<string, unknown>) => FieldControlLayout)
+
 function detectControlLayout(controlNodes: React.ReactNode[]): FieldControlLayout {
   for (const node of controlNodes) {
     if (!React.isValidElement(node)) continue
-    const layout = (node.type as { fieldLayout?: FieldControlLayout } | null | undefined)?.fieldLayout
+    const declared = (node.type as { fieldLayout?: FieldLayoutDeclaration } | null | undefined)?.fieldLayout
+    const layout = typeof declared === 'function' ? declared(node.props as Record<string, unknown>) : declared
     if (layout === 'block') return 'block'
   }
   return 'inline'
@@ -187,7 +194,7 @@ interface FieldGroupContextValue {
 // 標籤色:閱讀情境(就地編輯或 Field 層純顯示 mode="view")→ fg-secondary,否則 foreground;停用另走 text-fg-disabled(停用優先,M24)
 const LABEL_COLOR_CLASS = 'text-[color:var(--scope-label-color,var(--foreground))]'
 // 水平排:沒有框的值(開關 / 單一勾選框,掛 FIELD_FRAMELESS_VALUE_ATTR = data-field-frameless-value)往右內縮到同一欄框內的字線;
-// 表單範圍 0。字面寫出屬性名(Tailwind 只掃字面 class,不認樣板字串);兩邊同名由 scripts/reading-context-invariant.mjs 靜態段 S2 鎖。
+// 表單範圍 0。字面寫出屬性名(Tailwind 只掃字面 class,不認樣板字串);兩邊同名由 scripts/gates/browser/reading-context-invariant.mjs 靜態段 S2 鎖。
 const FRAMELESS_VALUE_INSET_CLASS = '[&_[data-field-frameless-value]]:ml-[var(--scope-value-inset,0px)]'
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const FieldGroupContext = React.createContext<FieldGroupContextValue>({})
@@ -250,7 +257,7 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     // https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/Labelled/Labelled.tsx )
     const labelAction = labelActionNodes.length > 0 ? labelActionNodes : null
     if (process.env.NODE_ENV !== 'production' && labelAction && labelNodes.length === 0) {
-      console.warn('[Field] <FieldLabelAction> 只畫在標籤行右端;這個 Field 沒有 <FieldLabel>,所以不畫(field.spec.md「Field 次要 action 的預留位置」)')
+      dsDevWarn('field/label-action-without-label', '[Field] <FieldLabelAction> 只畫在標籤行右端;這個 Field 沒有 <FieldLabel>,所以不畫(field.spec.md「Field 次要 action 的預留位置」)')
     }
     const labelArea = labelAction
       ? <FieldLabelActionContext.Provider value={labelAction}>{labelNodes}</FieldLabelActionContext.Provider>
@@ -336,7 +343,7 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     )
 
     // Control area：兩種佈局模型,「第一行內容中線」都錨在 field-height/2,
-    // 跟 FieldLabel 在 horizontal 模式下的 padding-top 公式自然對齊。
+    // 跟 FieldLabel 在 horizontal 模式下的對齊自然一致(inline:標籤 min-h + justify-center;block:標籤 padding-top 公式)。
     //
     // - inline: min-h-field-{size} + items-center
     //   單行 control(Input、Button 等)中線置中於 min-h box。
@@ -458,6 +465,8 @@ const FieldLabel = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
     const htmlFor = htmlForProp ?? ctx?.id
     // 純顯示(`<Field mode="view">`)底下沒有輸入框可對:`<label for>` 指向不存在的控件 = a11y 錯(axe label 類規則),
     // 改渲 span(同 id,控件的 aria-labelledby 照樣接得到)。
+    // 直接讀 ctx.mode(不走 useResolvedFieldMode):這是 Field 讀自己的 mode prop,不是子控件解析 cascade;
+    // resolver 是給控件合併「自己的 prop + Field 狀態」用的(field-controls.spec.md「Field context cascade」),Field/ 本身在 check-field-cascade-resolve.mjs 豁免(BL-381 L-30 判放行)
     const isViewMode = ctx?.mode === 'view'
     const isHorizontal = ctx?.orientation === 'horizontal'
     const controlLayout = ctx?.controlLayout ?? 'inline'

@@ -105,8 +105,8 @@ F1(補機械鎖 script)、F3(min-w-0)、number-input tight-pipe、spec mode-unio
 - **cell disabled(其實 readonly)vs InlineEdit disabled(真條件停用)** 的共同原則明文化。
 
 ### A5. Storybook 內容規範機械化(治理失職修復)
-- **4 條規範進 gate**(`scripts/audit-story-quality.mjs`):① name 禁驗證/實作意圖(「(Tag 對齊)」)② demo 語言一致 ③ 禁 CSS 術語當 caption ④ trait 宣告卻沒 migration。每條 breadth-test。
-- **三層存在機械腳本**(`scripts/check-three-layer-stories.mjs`,新):enumerate public components 缺 anatomy/principles → 列出;接 release:preflight。**InlineEdit 是全 64 元件唯一缺兩層的**。
+- **4 條規範進 gate**(`scripts/gates/static/audit-story-quality.mjs`):① name 禁驗證/實作意圖(「(Tag 對齊)」)② demo 語言一致 ③ 禁 CSS 術語當 caption ④ trait 宣告卻沒 migration。每條 breadth-test。
+- **三層存在機械腳本**(`scripts/gates/static/check-three-layer-stories.mjs`,新):enumerate public components 缺 anatomy/principles → 列出;接 release:preflight。**InlineEdit 是全 64 元件唯一缺兩層的**。
 - **修 dim-11 假證據**:residue 寫「全元件三層齊備」是假的(AI 重放冒充機械證據)→ 改機械腳本。
 - **補 InlineEdit anatomy + principles stories**。
 - **DS-wide 掃**:~11 個 verification-intent story names(尺寸與 Button 對齊×4、TreeView/Slider/Toast 等)humanize。
@@ -124,7 +124,7 @@ F1(補機械鎖 script)、F3(min-w-0)、number-input tight-pipe、spec mode-unio
 - **knowledge-prune nudge 關閉**:hook-quality 58 hot/16 warm/7 cool/1 false-positive dead → 成熟無真冗餘
 
 ## C. 驗證計畫(實作後必跑)
-`npx tsc -b` / `npm run build:lib` / `npm run typecheck:stories` / `node scripts/data-table-invariants.mjs`(39/39)/ `node scripts/audit-story-quality.mjs --check` / `node scripts/check-three-layer-stories.mjs` / `audit-content-quality --check` / build storybook + playwright pixel 實測(鎖定 display vs InlineEdit read 零偏差、Tag 置中偏差 ~0)。
+`npx tsc -b` / `npm run build:lib` / `npm run typecheck:stories` / `node scripts/gates/browser/data-table-invariants.mjs`(39/39)/ `node scripts/gates/static/audit-story-quality.mjs --check` / `node scripts/gates/static/check-three-layer-stories.mjs` / `audit-content-quality --check` / build storybook + playwright pixel 實測(鎖定 display vs InlineEdit read 零偏差、Tag 置中偏差 ~0)。
 
 ## D. Field 4-mode SSOT 表(已達共識,對齊 HTML/ARIA/Polaris/Ant)
 

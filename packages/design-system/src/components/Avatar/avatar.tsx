@@ -129,7 +129,7 @@ function useDocumentTheme(): string | null {
 /**
  * @internal
  * 第 2 項起往左疊的量。CSS 雙生:`components/Avatar/avatar.css` `--avatar-stack-overlap`(2026-11-11 從 uiSize.css 搬來;class 字串裡用它;
- * 這個數字給量寬與遮罩幾何用),兩邊相等由 scripts/token-twin-invariant.mjs 鎖住。
+ * 這個數字給量寬與遮罩幾何用),兩邊相等由 scripts/tools/token-twin-invariant.mjs 鎖住。
  */
 export const AVATAR_STACK_OVERLAP_PX = 2
 /**
@@ -353,7 +353,7 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
     const nameWithBadge = t('avatar', 'nameWithBadge', (name: string, badge: string) => `${name},${badge}`)
     // 2026-05-13 R3.5(per codex Q3 verdict + user 拍「想盡辦法 auto-handle prereq」):
     // Avatar self-dim when in disabled Field wrapper context(取代既有 wrapper opacity-disabled blanket
-    // 逃生艙 — color.spec.md:757 specific-disabled-color canonical)。
+    // 逃生艙 — color.spec.md「兩種 disabled 策略:何時用哪個」specific-disabled-color canonical)。
     // Scope:`useResolvedFieldDisabled()`(= fieldCtx.disabled,涵蓋 <Field disabled> 與 <Field mode="disabled">),標準 Field
     // 家族 wrapper disabled 時才 dim;**沒包在 Field wrapper 內的 standalone Avatar**(ProfileCard / FileItem /
     // HoverCard / Dialog 等 display 場景)**不變淡** —— 那些場景沒有「停用的欄位」可以跟【AI 推導 2026-11-16:讀行為推出來的理由,原文只寫了相容】。對齊 avatar.spec.md「Avatar 在 disabled
@@ -500,7 +500,7 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
     // 而 shrink-0 只擋主軸收縮,擋不住交叉軸拉伸(直向 flex 拉寬;grid 由 justify-self 管,align-self 也碰不到),
     // 所以要鎖寬只能用 w-fit。root 一被撐寬會同時壞三處:狀態圓點 / badgeCount(相對 root 絕對定位)、
     // :focus-visible 焦點框(畫在 root 的 border box,帶 rounded-full → 變膠囊)、hoverCard 的 Radix 錨點(浮層橫向偏移)。
-    // fill 模式的語意就是填滿父容器,必須排除。機械閘:scripts/avatar-anchor-box-invariant.mjs。
+    // fill 模式的語意就是填滿父容器,必須排除。機械閘:scripts/gates/browser/avatar-anchor-box-invariant.mjs。
     // fill 模式最外層 = 父容器的寬高(size-full;有無 status / badge 兩條分支共用這一個 class):內層是 inline-size 容器查詢
     // (containerType: inline-size),不貢獻寬度 —— 最外層若沒有自己的寬高,整顆量起來 0×0(2026-11-27,workspace H 組 H14;
     // avatar.spec.md「兩種模式」'fill' 那列 = 填滿父容器)。

@@ -1,6 +1,6 @@
-// DataTable 逐像素基準對照閘(scripts/data-table-baseline-invariant.mjs)的判定 —— 純函式,不開瀏覽器。
+// DataTable 逐像素基準對照閘(scripts/tools/data-table-baseline-invariant.mjs)的判定 —— 純函式,不開瀏覽器。
 // 兩件事:① 宣告清單檔裡哪幾筆在這一次生效(activeDeclarations);② 比完之後結束碼是什麼(judgeBaselineRun)。
-// 判定表與突變在閘的 --selftest(scripts/test-data-table-baseline-invariant.mjs 跑它)。
+// 判定表與突變在閘的 --selftest(scripts/tests/tools/test-data-table-baseline-invariant.mjs 跑它)。
 //
 // **宣告清單為什麼要對基準那一份取差**(2026-12-04,BL-168 第 0 項):清單檔進 repo、跟著改畫面的 commit 一起改;合併之後,
 // 下一支 PR 的基準(main)已經含那次改動,清單裡那幾筆在下一支 PR 一定「宣告了卻沒變」。若要求每次發版後有人去清空清單,
@@ -136,7 +136,7 @@ export function judgeBaselineRun({ planned, universe = planned, results, declare
 /**
  * 基準建置從哪來(2026-12-04,datatable3 規格核對必修 M1)—— 純函式。
  * 性質(逐字,同閘檔頭):基準 = **合併基底的那一份建置**。預設路徑 tmp/ref-storybook 由 CI 的參考建置那一步建;
- * 夜間 gate-meta 的 lane(scripts/run-gate-meta-tests.mjs,storybook: "lane-build")只建候選一份,沒有參考建置。
+ * 夜間 gate-meta 的 lane(scripts/tools/run-gate-meta-tests.mjs,storybook: "lane-build")只建候選一份,沒有參考建置。
  * 那裡候選本身就是合併基底建的(在 main 上跑:HEAD = origin/main = 合併基底):候選的 build-info.json commit = 合併基底,
  * 而且建置輸入沒有未提交的改動 —— 兩件**直接量**「這份建置的內容 = 合併基底的內容」,不拿「在哪個 lane / 叫什麼名字」代替(M37)。
  * 這時基準與候選是同一份位元組:「畫面有變的集合」依定義是空的,唯一要判的是「這一次生效的宣告也是空的」;

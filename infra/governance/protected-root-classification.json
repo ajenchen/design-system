@@ -192,7 +192,7 @@
       "classification": "canonical-source",
       "excludes": [],
       "allowAbsent": false,
-      "reason": "Canonical Node.js version read by every workflow setup-node step, the dev container, and Netlify (scripts/node-version-ssot-invariant.mjs)."
+      "reason": "Canonical Node.js version read by every workflow setup-node step, the dev container, and Netlify (scripts/gates/static/node-version-ssot-invariant.mjs)."
     },
     {
       "id": "root-npmrc",
@@ -309,7 +309,7 @@
       "classification": "generated-output",
       "excludes": [],
       "allowAbsent": false,
-      "reason": "User-facing backlog view generated from governance/backlog/items.json by scripts/backlog.mjs."
+      "reason": "User-facing backlog view generated from governance/backlog/items.json by scripts/generators/backlog.mjs."
     },
     {
       "id": "governance-archive",
@@ -927,7 +927,7 @@
     }
   ],
   "repositoryAreas": {
-    "note": "BL-315(0.1.0-beta.161):全 repo 第一層(資料夾與檔)、第二層資料夾的封閉分類與 charter(收什麼 / 不收什麼)。誰讀:scripts/repository-hygiene-invariant.mjs R2(頂層用途)與 R5–R8;規則 = packages/design-system/ds-canonical/references/repository-hygiene.md「Information architecture」。charter 住這裡、不住各資料夾 README:生成視圖與 provider 目錄放不了手寫 README,而且閘要讀得到。",
+    "note": "BL-315(0.1.0-beta.161):全 repo 第一層(資料夾與檔)、第二層資料夾的封閉分類與 charter(收什麼 / 不收什麼)。誰讀:scripts/gates/static/repository-hygiene-invariant.mjs R2(頂層用途)與 R5–R8;規則 = packages/design-system/ds-canonical/references/repository-hygiene.md「Information architecture」。charter 住這裡、不住各資料夾 README:生成視圖與 provider 目錄放不了手寫 README,而且閘要讀得到。",
     "categories": {
       "product-source": "設計系統與產品的原始碼、套件與建置設定(使用者最終拿到的東西從這裡來)",
       "product-distribution": "發給下游的範本與第一方 consumer app",
@@ -950,6 +950,10 @@
       {
         "glob": "**/README.md",
         "purpose": "資料夾說明的通用慣例(人讀入口;npm 套件頁也讀)"
+      },
+      {
+        "glob": "**/LICENSE",
+        "purpose": "授權全文:GitHub 依檔名辨識 repo 授權;npm 依檔名把套件根的 LICENSE 一律打包,不看 package.json files(npm-packlist 內建規則)"
       },
       {
         "glob": "**/.gitignore",
@@ -1091,12 +1095,8 @@
         "path": "scripts",
         "kind": "directory",
         "category": "automation",
-        "accepts": "閘、測試、工具、產生器與它們的夾具 / schema / lib",
-        "rejects": "產品原始碼、治理正文、一次性輸出與報告(輸出寫 tmp/ 或 runtime 證據根)",
-        "review": {
-          "date": "2027-01-31",
-          "note": "暫時一層平放,0.1.0-beta.162 依 BL-315 分子資料夾(閘 / 測試 / 工具 / 產生器)"
-        }
+        "accepts": "腳本,依「自己是什麼」分子資料夾:gates / tests / tools / generators / data(判定 scripts/lib/script-placement.mjs),與共用的 lib / schemas / test-fixtures;第一層只留出貨給消費端、消費端以同一路徑收到的檔(managed-repos.json / 範本鏡像 ALLOWLIST)與 provider hook 入口(providers.json 的 hookEntrypoint)",
+        "rejects": "產品原始碼、治理正文、一次性輸出與報告(輸出寫 tmp/ 或 runtime 證據根)"
       },
       {
         "path": "src",
@@ -1153,6 +1153,12 @@
         "kind": "file",
         "category": "documentation",
         "accepts": "貢獻者指南"
+      },
+      {
+        "path": "LICENSE",
+        "kind": "file",
+        "category": "documentation",
+        "accepts": "整個 repo 的 MIT 授權全文(BL-406;各發布套件與範本資料夾各放一份同文)"
       },
       {
         "path": "components.json",
@@ -1241,20 +1247,6 @@
         "rejects": "手寫子代理;改 canonical 再生成"
       },
       {
-        "path": ".claude/baselines",
-        "kind": "directory",
-        "category": "provider-view",
-        "accepts": "Claude 本機保留的 a11y 基線檔",
-        "rejects": "新的基線(基線正本住 infra/governance/baseline)"
-      },
-      {
-        "path": ".claude/benchmarks",
-        "kind": "directory",
-        "category": "provider-view",
-        "accepts": "世界級設計系統原始碼抓取腳本與說明(抓下來的內容被 .gitignore 擋)",
-        "rejects": "抓下來的第三方原始碼"
-      },
-      {
         "path": ".claude/logs",
         "kind": "directory",
         "category": "provider-view",
@@ -1286,17 +1278,6 @@
         "rejects": "手寫規則"
       },
       {
-        "path": ".claude/scratch",
-        "kind": "directory",
-        "category": "provider-view",
-        "accepts": "舊 session 的暫存(codex brief、重現紀錄)",
-        "rejects": "任何新檔(暫存寫 tmp/ 或 $TMPDIR)",
-        "review": {
-          "date": "2027-01-31",
-          "note": "追蹤中的暫存檔,建議整個刪除(交協調者);到期前處理"
-        }
-      },
-      {
         "path": ".claude/scripts",
         "kind": "directory",
         "category": "provider-view",
@@ -1309,17 +1290,6 @@
         "category": "provider-view",
         "accepts": "舊的視覺稽核報告快照",
         "rejects": "新快照(視覺基線住 infra/governance/baseline)"
-      },
-      {
-        "path": ".claude/tracker",
-        "kind": "directory",
-        "category": "provider-view",
-        "accepts": "M22 引用待補清單",
-        "rejects": "待辦(待辦只住 governance/backlog/items.json)",
-        "review": {
-          "date": "2027-01-31",
-          "note": "與「待辦只住 governance/backlog」衝突的舊追蹤檔;到期前併入待辦正本或刪除"
-        }
       },
       {
         "path": ".claude/skills",
@@ -1346,8 +1316,8 @@
         "path": "generated/governance",
         "kind": "directory",
         "category": "governance",
-        "accepts": "build graph 產生的治理計數、覆蓋矩陣與 runtime validator",
-        "rejects": "手寫的檔案;改內容改上游正本再 governance:generate"
+        "accepts": "build graph 步驟(scripts/data/governance-build-graph.json)產生的治理計數、覆蓋矩陣與 runtime validator;整個資料夾也是 Claude plugin 執行期的根目錄之一(infra/governance/lib/managed-host-assurance.mjs)",
+        "rejects": "手寫的檔案;治理編譯器(@qijenchen/governance)的輸出 —— 那住 governance/generated。改內容改上游正本再 governance:generate"
       },
       {
         "path": "governance/archive",
@@ -1380,8 +1350,8 @@
         "path": "governance/generated",
         "kind": "directory",
         "category": "governance",
-        "accepts": "build graph 產生的治理投影",
-        "rejects": "手寫的檔案;改內容改上游正本再 governance:generate"
+        "accepts": "治理編譯器(@qijenchen/governance;packages/governance/canonical/manifest.json 的 outputDirectory)產生的控制面投影與 provider adapter,由 governance/control-plane.lock.json 整包封存",
+        "rejects": "手寫的檔案;build graph 步驟產生的計數 / 矩陣 —— 那住 generated/governance(這裡多放一個檔,編譯器的封存比對 GOV-SNAPSHOT-001 就紅)。改內容改上游正本再 governance:generate"
       },
       {
         "path": "governance/memory",
@@ -1394,7 +1364,7 @@
         "path": "governance/merge-points",
         "kind": "directory",
         "category": "governance",
-        "accepts": "合回點實測帳本 ledger.json(work-process.md「合回點」;只由 scripts/agent-token-readback.mjs --record 追加,讀者 = scripts/lib/defense-health.mjs)",
+        "accepts": "合回點實測帳本 ledger.json(work-process.md「合回點」;只由 scripts/tools/agent-token-readback.mjs --record 追加,讀者 = scripts/lib/defense-health.mjs)",
         "rejects": "手寫或手改的實測、其他帳本與追蹤清單(待辦只住 governance/backlog)、規則正文"
       },
       {
@@ -1434,11 +1404,11 @@
           },
           {
             "glob": "packages/design-system/src/components/*/index.ts",
-            "purpose": "package.json exports「./components/*」的公開子路徑入口(scripts/gen-component-indexes.mjs 產生)"
+            "purpose": "package.json exports「./components/*」的公開子路徑入口(scripts/gates/static/gen-component-indexes.mjs 產生)"
           },
           {
             "glob": "packages/design-system/src/patterns/*/index.ts",
-            "purpose": "package.json exports「./patterns/*」的公開子路徑入口(scripts/gen-component-indexes.mjs 產生)"
+            "purpose": "package.json exports「./patterns/*」的公開子路徑入口(scripts/gates/static/gen-component-indexes.mjs 產生)"
           }
         ]
       },
@@ -1483,6 +1453,13 @@
         "rejects": "打包產物"
       },
       {
+        "path": "scripts/data",
+        "kind": "directory",
+        "category": "automation",
+        "accepts": "腳本讀寫的資料:基準、清單、例外表、計畫、設定(JSON 等非程式檔)",
+        "rejects": "程式(閘 / 測試 / 工具 / 產生器住各自的子資料夾)、JSON schema(住 scripts/schemas)、執行輸出"
+      },
+      {
         "path": "scripts/fork-hook-overrides",
         "kind": "directory",
         "category": "automation",
@@ -1497,11 +1474,25 @@
         "rejects": "設計系統 repo 自己的 bootstrap"
       },
       {
+        "path": "scripts/gates",
+        "kind": "directory",
+        "category": "automation",
+        "accepts": "閘:自動觸發的 workflow 或 package.json test / check 指令呼叫的檢查;gates/browser 直接開瀏覽器,gates/static 不開(判定 scripts/lib/script-placement.mjs)",
+        "rejects": "測試(住 scripts/tests)、只手動跑的工具(住 scripts/tools)、產生器、共用模組(住 scripts/lib)"
+      },
+      {
+        "path": "scripts/generators",
+        "kind": "directory",
+        "category": "automation",
+        "accepts": "產生器:governance-build-graph.json 某個 stage 的 generate 入口",
+        "rejects": "閘、測試、工具、共用模組"
+      },
+      {
         "path": "scripts/lib",
         "kind": "directory",
         "category": "automation",
         "accepts": "閘與工具共用的模組",
-        "rejects": "可直接執行的閘本體(住 scripts/ 一層,0.1.0-beta.162 起依 BL-315 分子資料夾)"
+        "rejects": "可直接執行的閘 / 工具 / 產生器本體(住 scripts/gates、scripts/tools、scripts/generators)"
       },
       {
         "path": "scripts/package-role-sources",
@@ -1531,6 +1522,30 @@
         ]
       },
       {
+        "path": "scripts/tests",
+        "kind": "directory",
+        "category": "automation",
+        "accepts": "測試:test-*.mjs / *.test.mjs / import node:test 的檔;住處照受測檔的子資料夾(tests/gates/static/test-x.mjs 測 gates/static/x.mjs),沒有同名受測腳本的住 tests/ 第一層",
+        "rejects": "閘本體、工具、夾具(住 scripts/test-fixtures)"
+      },
+      {
+        "path": "scripts/tools",
+        "kind": "directory",
+        "category": "automation",
+        "accepts": "工具:人或代理手動跑、被別的腳本呼叫、只在手動 / 發布 workflow 跑的腳本",
+        "rejects": "閘(自動觸發的 workflow 或 test / check 指令呼叫的)、測試、產生器、共用模組",
+        "purposeGlobs": [
+          {
+            "glob": "scripts/tools/branch-cleanup.mjs",
+            "purpose": "手動工具:squash 合併後清本機分支 —— 分支尖端等於某個已合併 PR 的 head 才刪(squash 後 git 的祖先判定恆為未合併),對不上就跳過;用法見檔頭"
+          },
+          {
+            "glob": "scripts/tools/data-table-hover-follow.mjs",
+            "purpose": "手動量測:游標連續移動時 DataTable 列高亮跟不跟得上(固定節奏送滑鼠移動,量頁面實收次數與最大間隔);與 data-table-hover-after-scroll.mjs(單次延遲)、measure:data-table-hover-scroll-cost 同族,回報 hover 卡頓時跑"
+          }
+        ]
+      },
+      {
         "path": "scripts/user-probe",
         "kind": "directory",
         "category": "automation",
@@ -1552,44 +1567,6 @@
       }
     ],
     "findings": [
-      {
-        "id": "scripts-unreferenced-tools",
-        "kind": "orphan",
-        "paths": [
-          "scripts/branch-cleanup.mjs",
-          "scripts/consumer-pr-open.mjs",
-          "scripts/consumer-run-approve.mjs",
-          "scripts/data-table-hover-follow.mjs",
-          "scripts/enable-agent-push.mjs",
-          "scripts/gen-codex-a1b-brief.mjs",
-          "scripts/migrate-stories-meta-width.py",
-          "scripts/release-published-integrity.mjs",
-          "scripts/run-codex-judgment-autoresume.sh",
-          "scripts/run-codex-phaseB-autoresume.sh"
-        ],
-        "disposition": "沒有任何執行面、文件或匯出提到的 scripts/ 工具。0.1.0-beta.162 依 BL-315 分子資料夾時逐支決定:接進執行面、在新子資料夾 charter 寫明用途,或刪除(建議刪除清單見 BL-315 證據)",
-        "expiresOn": "2027-01-31"
-      },
-      {
-        "id": "retired-or-stale-copies",
-        "kind": "orphan",
-        "paths": [
-          ".claude/baselines/a11y-baseline.json",
-          "infra/governance/schemas/fleet-recovery-authorization.schema.json",
-          "infra/governance/schemas/governance-completion-readiness.schema.json"
-        ],
-        "disposition": "舊基線複本(現行正本 infra/governance/baseline/a11y-baseline.json,scripts/audit-a11y.mjs 讀那一份)、沒有任何程式讀的兩份 schema:建議刪除(BL-315 證據列出),刪除前沒有讀者",
-        "expiresOn": "2027-01-31"
-      },
-      {
-        "id": "fork-template-readme-name",
-        "kind": "orphan",
-        "paths": [
-          "packages/design-system/ds-canonical/templates/_README.md"
-        ],
-        "disposition": "fork-template 階段整個資料夾複製的說明檔,檔名不是 README.md 慣例所以沒被認出;到期前改名 README.md 或併進 ds-canonical 的說明",
-        "expiresOn": "2027-01-31"
-      },
       {
         "id": "backlog-user-view-beside-source",
         "kind": "mixed",

@@ -3,7 +3,7 @@ name: consumer-feedback-triage
 description: 收到下游 / 消費者(產品 repo、範本、其他 session)對設計系統的回報時的收件分流 —— 逐字存原文、逐條查證每一句事實、分類(不成立 / 資訊不足 / 已修 / bug / 功能缺口 / UI·UX 真取捨)、每條寫根因、去重與同族合併;能從既有規格或 user 已決推得出的自己定、bug 照工作流程直接修,只有產品 / UI / UX 真取捨進批次決策頁。Invoke via /consumer-feedback-triage,或 UserPromptSubmit 注入「下游 / 消費者回報 → 收件分流」時,或 user 說「workspace 回報」「下游的問題」「消費者回饋」「上游清單請查證」。
 ---
 
-<!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md; provider: claude; do not edit this adapter view. -->
+<!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md; provider: claude; do not edit this adapter view. -->
 <!-- @implements AGENTS.md#遇不確定時的協議 「**grep 既有**(30 秒)→ **讀近親 spec.md** → **仍有真選擇才停下問** user」 sha:e11a3b349b28 -->
 <!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「**不得用問 user 代替工程判斷**」 sha:bf5d58ccf74c -->
 
@@ -92,13 +92,14 @@ M12 三問:根本不變式是什麼 / 症狀在哪一層 / 修在哪一層。只
 
 - 照 `rules/work-process.md` 實作 + 規格核對 → 合回;排程照共同 bootstrap「分診與預算」,不排進這一版的寫進追蹤並標價值閘判定。
 - 把待辦正本裡的下游項目排進某一版之前,沒過 Step 2 通用性一關的(該關 2026-11-29 才加,之前分流的都沒過)先補跑、結果寫進該項 evidence —— 2026-11-29 晚重排 BL-040 時只查「仍屬實、答應過」,沒重判「該不該由 DS 做」,user 追問(逐字節錄)「你確定你有按照工作規範評估到底下游回報的是否該做嗎？沒有的話，root cause是什麼？」。
+- 排版 / 改排程時,凡已對下游預告過版本的項目(回覆裡說過第 N 版會補),移出那一版的同一步就通知下游:新的版號,或改成不預告版號;不等新版出貨才說(傳訊時機見 Step 7 第 (3) 種)。2026-11-29 回覆 workspace 說 155 版會補,研究時移到 156 沒通知,BL-065 / 038 / 066 跳票、由下游先發現(BL-110)。
 - 出貨內容有變 → 照 `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」登記帳本。
 - 修好的條目在分流紀錄補 commit 與帳本 id。
 
 ### Step 7 — 回覆消費者
 
 - 內容:每條判定、事實更正(哪句不實、正確的是什麼,附 檔:行)、它現在該做什麼(維持暫時做法 / 新版後拿掉 / 改用某個既有寫法)。不得含 user 尚未核准的產品決定。
-- 時機(workspace 端 2026-11-26 轉達的回報節奏):只在兩種時候傳訊 —— (1) 新版上 npm 並讀回一致:確切版號 + 本版修好、會影響它暫時做法的編號;(2) 需要它改程式時(API 改名、規則變嚴)。查證結果與決策進度不逐條回傳。
+- 時機(workspace 端 2026-11-26 轉達的回報節奏;第 (3) 種 2026-12-11 依 BL-110 加):只在三種時候傳訊 —— (1) 新版上 npm 並讀回一致:確切版號 + 本版修好、會影響它暫時做法的編號;(2) 需要它改程式時(API 改名、規則變嚴);(3) 已對它預告過版本的項目改了排程(Step 6):編號 + 新版號或「不再預告」。查證結果與決策進度不逐條回傳。
 - 傳輸照來訊框裡寫的回覆方式。
 
 ### Step 8 — 紀錄

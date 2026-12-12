@@ -81,20 +81,25 @@ if not isinstance(policy, dict) or set(policy) != expected_keys:
 # 帶這個寫死間距的元素本身是欄位群組(field_group_elements / field_group_roles)、橫排,直屬子元素裡至少 N 個是欄位
 # 或包著欄位(field_control_elements)。以前數「這一行往下 16 行內有幾個 <Field」,Combobox 屬性一長第二個欄位就落在範圍外被擋。
 # 2026-12-01(BL-158,同族):其餘各條也全部改看 JSX 結構,不再有任何「往下 / 往上 N 行」或「同一行」的證據(M37:行數是代理,
-# 屬性一長就誤擋、元素關掉以後的東西還會被算進來)。每一條都對「帶這個寫死間距的元素」(owner,nodes_at_line)判:
+# 屬性一長就誤擋、元素關掉以後的東西還會被算進來)。每一條都對「帶這個寫死間距的元素」(owner:開標籤自己帶著這個寫死間距的那個元素)判:
 #   utilities / utilities_any / utilities_none、magic_tokens_exact / _subset —— owner 自己的 class 與寫死間距;
 #   owner_any —— owner 的開標籤(`<名字 屬性…`)符合其中一個正規式(取代 same_line_any);
 #   subtree_text_all —— owner 開標籤之後、關標籤之前的內容(註解已遮罩)含這些字(例:.map();
 #   subtree_components + subtree_min —— owner 的子樹裡至少 N 個這些元件(取代 nearby_components / nearby_all 的 <元件);
+#   item_components + item_min —— owner 的清單項(直屬子元素、攤開 Fragment;寫在 {…} 運算式裡的只算 .map( 的回傳,map_item)
+#     至少 N 個是這些元件(2026-12-11 BL-166:file-item-list 以前用 subtree_*,子樹任何深度有 FileItem 就放行);
+#   item_companions(要配 item_components)—— 清單項不夠時的另一種證據:owner 的直屬子元素有這些元件之一(例:FileUpload),
+#     且另有一個直屬子元素(可在 {cond && …} 裡)本身就是這筆登記的清單(同一組條件、不含 item_companions,只接一層);
+#     file-item.spec.md「List wrapper 本身不加視覺」:上傳控件到它的清單同包一層 flex-col gap-N(BL-166 規格核對必修 1)。
 #   ancestor_any —— owner 的祖先鏈(parent 一路往上)有這些元件之一(取代 ancestor_line_limit 的「往上 24 行」);
 #   direct_children_all + direct_children_min、field_children_min —— 見上。
 SPEC_PATTERN_KEYS = {
     "id", "utilities", "utilities_any", "utilities_none", "magic_tokens_exact", "magic_tokens_subset", "owner_any",
-    "subtree_text_all", "subtree_components", "subtree_min", "ancestor_any",
+    "subtree_text_all", "subtree_components", "subtree_min", "item_components", "item_min", "item_companions", "ancestor_any",
     "direct_children_all", "direct_children_min", "field_children_min", "source",
 }
 # 整數鍵的 (下限, 上限);field_children_min 下限 2:規則 5 是「並列」,一個欄位不成列
-SPEC_PATTERN_INT_KEYS = {"subtree_min": (1, 8), "direct_children_min": (1, 8), "field_children_min": (2, 8)}
+SPEC_PATTERN_INT_KEYS = {"subtree_min": (1, 8), "item_min": (1, 8), "direct_children_min": (1, 8), "field_children_min": (2, 8)}
 spec_patterns = policy["spec_registered_patterns"]
 if not isinstance(spec_patterns, list) or not spec_patterns:
     raise ValueError("canonical micro-geometry spec patterns are invalid")
@@ -105,6 +110,8 @@ for pattern in spec_patterns:
         or not {"id", "utilities", "source"} <= set(pattern)
         or ("magic_tokens_exact" in pattern) == ("magic_tokens_subset" in pattern)
         or ("subtree_components" in pattern) != ("subtree_min" in pattern)
+        or ("item_components" in pattern) != ("item_min" in pattern)
+        or ("item_companions" in pattern and "item_components" not in pattern)
         or ("direct_children_all" in pattern) != ("direct_children_min" in pattern)
     ):
         raise ValueError("canonical micro-geometry spec pattern shape is invalid")
@@ -191,6 +198,8 @@ TITLE_BLOCK_LIST_KEYS = {
     "heading_row_button_forced_text_flags", "heading_row_button_default_text_flags", "heading_row_components",
     "heading_row_text_elements", "heading_row_wrappers", "heading_row_group_wrappers", "bordered_components",
     "bordered_utilities", "bordered_roles", "bordered_region_values", "option_group_components", "option_group_roles",
+    "option_group_generic_roles", "option_control_components", "option_control_roles", "option_control_input_types",
+    "option_control_wrappers",
 }
 TITLE_BLOCK_STR_KEYS = {"heading_row_button_component", "rationale", "rationale_path"}
 TITLE_BLOCK_OBJ_KEYS = {"bordered_component_frame_props"}
@@ -441,20 +450,6 @@ def jsx_tree(lines):
     return root
 
 
-def nodes_at_line(lines, index, utilities):
-    """這一行落在哪些元素的開標籤裡、而且那個開標籤自己帶著這幾個 utility(className 可以寫在 `<DataTable` 的下一行;
-    同一行有好幾個開標籤時只算真的帶這個寫死間距的那幾個)。"""
-    found = []
-    todo = list(jsx_tree(lines)["children"])
-    while todo:
-        node = todo.pop()
-        first, last = node["open_lines"]
-        if first <= index <= last and all(has_utility(node["attrs"], u) for u in utilities):
-            found.append(node)
-        todo.extend(rendered_kids(node))
-    return found
-
-
 def rendered_kids(node):
     """子元素加上屬性裡的 JSX(props):都會畫在這個元素裡;「直屬子元素」另用 dom_children(不含 props)。"""
     return node["children"] + node.get("props", [])
@@ -532,7 +527,8 @@ def has_class_attr(node):
 
 def is_semantic_list(lines, node):
     """語意清單(同質列表,列距由清單自己決定):元素本身是 ul / ol 或 role="list"、直排 flex-col,直屬子元素(攤開 Fragment)
-    至少兩個 li / role="listitem";或只寫一個,但它是 {….map(…)} 產生的(寫在運算式裡、元素內容有 .map()。
+    至少兩個 li / role="listitem";或只寫一個,但它本身是 `.map(` 的回傳(map_item;2026-12-11 BL-166 起 —— 以前只看
+    「寫在運算式裡、元素內容有 .map(」,`{open && <li/>}` 加上別處的 .map( 就放行)。
     以前數「這一行往下 16 行內的 <li」:li 的內容一長第二個就落在範圍外,清單關掉以後的 li 也會被算進來。"""
     attrs = node["attrs"]
     if not has_utility(attrs, "flex-col") or not (node["name"] in list_containers or has_role(attrs, list_container_roles)):
@@ -541,15 +537,14 @@ def is_semantic_list(lines, node):
         (kid, expr) for kid, expr in dom_children(node)
         if kid["name"] in list_items or has_role(kid["attrs"], list_item_roles)
     ]
-    return len(items) >= 2 or (
-        len(items) >= 1 and any(expr for _, expr in items) and ".map(" in node_inner_text(lines, node)
-    )
+    return len(items) >= 2 or any(map_item(lines, node, kid) for kid, _ in items)
 
 
 def is_assist_chip_row(lines, node):
     """chip.spec.md「一排 assist chip(訊息附件以外)」:元素本身是 ul / ol 而且寫了 role="list"、flex + flex-wrap(不是 flex-col),
     直屬子元素(攤開 Fragment)有 li;子樹裡的 Chip 全是 variant="assist"(字面值;寫成運算式判不出 = 不算);
-    li 與 assist chip 各至少兩個,或內容有 .map(。以前在「往下 16 行、截到第一個 </ul>」的範圍裡數。"""
+    li 與 assist chip 各至少兩個,或 li 本身是 `.map(` 的回傳(map_item;2026-12-11 BL-166 起,以前只看內容有 .map()。
+    以前在「往下 16 行、截到第一個 </ul>」的範圍裡數。"""
     attrs = node["attrs"]
     if not (
         has_utility(attrs, "flex") and not has_utility(attrs, "flex-col")
@@ -560,7 +555,7 @@ def is_assist_chip_row(lines, node):
     items = [kid for kid, _ in dom_children(node) if kid["name"] in list_items]
     chips = [n for n in iter_subtree(node) if n["name"] == chip_row["item_component"]]
     assist = [c for c in chips if jsx_prop(c, "variant") == ("literal", chip_row["item_variant"])]
-    mapped = ".map(" in node_inner_text(lines, node)
+    mapped = any(map_item(lines, node, kid) for kid in items)
     return (
         len(chips) >= 1 and len(chips) == len(assist) and len(items) >= 1
         and (mapped or (len(items) >= 2 and len(assist) >= 2))
@@ -571,9 +566,12 @@ def is_assist_chip_row(lines, node):
 # 判準只住規格;這裡只認結構證據(registry chain.rationale)。每一步拿不出證據 = 不是一串 = 不放行。
 # map 的回傳:元素本身緊接在 `{xs.map((x) => (` 或 `{xs.map((x) => { …; return (` 後面(只容許中間的參數、型別與不含 JSX 的敘述)。
 # 只看「元素是不是那個 callback 的回傳值」,不看「內容裡有沒有 .map(」(BL-166 記的語意清單判法那種寬)。
-_MAP_ARROW_RE = re.compile(r"^\{\s*[^{}<]*?\.map\(\s*(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=()]*)?=>\s*(?:\(\s*)?$")
+# 呼叫 .map 的對象可含一層物件字面值(`Array.from({ length: 4 }).map(`);箭頭 / return 到元素之間允許空白與 JS 註解(`=> (\n  // @layout-space-magic-ok: …\n  <li>`):註解不改變「回傳的就是這個元素」。
+# 2026-12-11 BL-166 後語意清單只認 map_return,CircularProgress 原則頁的這個寫法因此被誤判(story-layer-drift 抓到)。
+_MAP_GAP = r"(?:\s|//[^\n]*(?:\n|$)|/\*(?:[^*]|\*(?!/))*\*/)*"
+_MAP_ARROW_RE = re.compile(r"^\{\s*(?:[^{}<]|\{[^{}<]*\})*?\.map\(\s*(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=()]*)?=>" + _MAP_GAP + r"(?:\(" + _MAP_GAP + r")?$")
 _MAP_BLOCK_RE = re.compile(
-    r"^\{\s*[^{}<]*?\.map\(\s*(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=()]*)?=>\s*\{[^<]*?\breturn\s*(?:\(\s*)?$"
+    r"^\{\s*(?:[^{}<]|\{[^{}<]*\})*?\.map\(\s*(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=()]*)?=>\s*\{[^<]*?\breturn" + _MAP_GAP + r"(?:\(" + _MAP_GAP + r")?$"
 )
 _DECL_RE = re.compile(
     r"^(?:export[ \t]+)?(?:default[ \t]+)?(?:declare[ \t]+)?(?:async[ \t]+)?"
@@ -601,6 +599,20 @@ def map_return(lines, kid):
         return False
     prefix = jsx_tree(lines)["text"][start:kid["start_offset"]]
     return _MAP_ARROW_RE.match(prefix) is not None or _MAP_BLOCK_RE.match(prefix) is not None
+
+
+def map_item(lines, owner, kid):
+    """owner 的清單項(dom_children 攤開 Fragment 後的直屬子元素)是不是 `.map(` 的回傳:它本身,或它與 owner 之間包著它的
+    Fragment(`{xs.map((x) => <Fragment key>…</Fragment>)}`)是 map_return。2026-12-11 BL-166:語意清單 / chip 列 / 檔案清單的
+    「map 產生」只認這個,不再看「內容裡有沒有 .map(」。"""
+    node = kid
+    while True:
+        if map_return(lines, node):
+            return True
+        parent = node["parent"]
+        if parent is None or parent is owner or parent["name"] not in FRAGMENT_NAMES:
+            return False
+        node = parent
 
 
 def icon_imports(lines):
@@ -727,15 +739,11 @@ def entry_has_evidence(lines, entry):
 def chain_entries(lines, node, wrapper_ok=True):
     """node 本身是一串(直排 flex + flex-col):直屬子元素全是同一個 .map( 的回傳,而且每筆拿得出有框 / 移除鈕的證據;
     最後可以多一排「加一筆」。或 node 只包 [一串, 加一筆那排](SortableList 的列只能放在它裡面)。回傳每一筆的元素;不是 = None。
-    不看縫的值(縫另由 is_chain_seam 判)。一個控件裡的選項(③ 第 4 條「不算一串」)不是一串:元素本身或它的祖先是選項群組 → None。"""
+    不看縫的值(縫另由 is_chain_seam 判)。一個控件裡的選項(③ 第 4 條「不算一串」)不是一串:元素本身或它的祖先是選項群組 → None
+    (一般分組 role=group 看的是這一串的每一筆是不是單選 / 複選控件,見 is_option_group)。"""
     attrs = node["attrs"]
     if not (has_class_attr(node) and has_utility(attrs, "flex") and has_utility(attrs, "flex-col")):
         return None
-    up = node
-    while up is not None and up["name"] is not None:
-        if is_option_group(up):
-            return None
-        up = up["parent"]
     kids = list(node["children"])
     if kids and not kids[-1]["in_expr"] and is_add_row(lines, kids[-1]):
         kids.pop()
@@ -757,6 +765,11 @@ def chain_entries(lines, node, wrapper_ok=True):
         entries.append(entry)
     if not entries or not all(entry_has_evidence(lines, entry) for entry in entries):
         return None
+    up = node
+    while up is not None and up["name"] is not None:
+        if is_option_group(lines, up, entries):
+            return None
+        up = up["parent"]
     return entries
 
 
@@ -1026,25 +1039,52 @@ def is_bordered_self(node):
     )
 
 
-def is_option_group(node):
-    """元素本身宣告是一個控件的一組選項(RadioGroup / CheckboxGroup / role=radiogroup|group;名單住 registry title_block.option_group_*)。
-    規則 3 的選項卡群組與 ③ 第 4 條「不算一串」共用這一個判定。"""
-    return node["name"] in title_block["option_group_components"] or any(
-        re.search(rf"\brole\s*=\s*['\"]{re.escape(role)}['\"]", node["attrs"]) for role in title_block["option_group_roles"]
-    )
+def is_option_control(lines, node):
+    """一個單選 / 複選控件(③ 第 4 條「一個控件裡的選項」的那一個選項;名單住 registry title_block.option_control_*):
+    option_control_components、role 屬於 option_control_roles、type 是字面值 option_control_input_types 的 <input>,
+    或 option_control_wrappers(<label>)的子樹裡有其中一個(原生寫法 <label><input type="checkbox" />…</label>);
+    同一個檔案裡定義的元件看它回傳的根元素(entry_targets)。"""
+    def control(target):
+        if target["name"] in title_block["option_control_components"] or has_role(target["attrs"], title_block["option_control_roles"]):
+            return True
+        state, value = jsx_prop(target, "type")
+        return target["name"] == "input" and state == "literal" and value in title_block["option_control_input_types"]
+    for target in entry_targets(lines, node):
+        if control(target):
+            return True
+        if target["name"] in title_block["option_control_wrappers"] and any(control(kid) for kid in iter_subtree(target)):
+            return True
+    return False
 
 
-def is_bordered_node(node):
+def is_option_group(lines, node, members=None):
+    """元素本身是一個控件的一組選項。規則 3 的選項卡群組與 ③ 第 4 條「不算一串」共用這一個判定(名單住 registry title_block):
+    option_group_components(RadioGroup / CheckboxGroup)或 role 屬於 option_group_roles(radiogroup)—— 宣告本身就是選項群組;
+    role 屬於 option_group_generic_roles(group)只是一般分組(ARIA group),成員全是單選 / 複選控件(is_option_control)才算。
+    成員 = 直屬子元素(攤開 Fragment);一串往上找祖先時傳那一串的每一筆(members)。
+    2026-12-08 BL-346:原本 role=group 一律算選項群組 —— 給一串加有名字的 role=group(SortableList role="group" aria-label)就被當成
+    控件的選項,一串的縫與列內間距誤擋(workspace field-settings-shared.tsx);role 是代理,改量成員(M37)。"""
+    attrs = node["attrs"]
+    if node["name"] in title_block["option_group_components"] or has_role(attrs, title_block["option_group_roles"]):
+        return True
+    if not has_role(attrs, title_block["option_group_generic_roles"]):
+        return False
+    if members is None:
+        members = [kid for kid, _ in dom_children(node)]
+    return bool(members) and all(is_option_control(lines, member) for member in members)
+
+
+def is_bordered_node(lines, node):
     """有框內容只看元素本身(規格列舉):DataTable / 搜尋列 / 工具列 / 自帶 border / bounded 邊緣標記;
-    或選項卡群組 —— 元素本身宣告是一組選項(RadioGroup / CheckboxGroup / role=radiogroup|group),而且直屬子元素每一張都自帶 border。
+    或選項卡群組 —— 元素本身是一個控件的一組選項(is_option_group),而且直屬子元素每一張都自帶 border。
     不從「第一個子元素有框」推:容器只是包著有框的東西,本身不是那一個有框內容。"""
     if is_bordered_self(node):
         return True
     kids = node["children"]
-    return is_option_group(node) and bool(kids) and all(has_any_utility(kid["attrs"], title_block["bordered_utilities"]) for kid in kids)
+    return is_option_group(lines, node) and bool(kids) and all(has_any_utility(kid["attrs"], title_block["bordered_utilities"]) for kid in kids)
 
 
-def title_block_node_ok(node, utility):
+def title_block_node_ok(lines, node, utility):
     """規則 3「標題塊」三種寫法之一 → True;其餘(缺標題、底下不是有框內容、數字不是 8)→ False。"""
     attrs = node["attrs"]
     if not re.search(r"\bclass(?:Name)?\s*=", attrs):
@@ -1059,7 +1099,7 @@ def title_block_node_ok(node, utility):
         return (
             has_utility(attrs, "flex") and has_utility(attrs, "flex-col")
             and len(kids) == 2 and not any(kid["in_expr"] for kid in kids)
-            and is_heading_row(kids[0]) and is_bordered_node(kids[1])
+            and is_heading_row(kids[0]) and is_bordered_node(lines, kids[1])
         )
     if node["in_expr"] or at < 0:
         return False
@@ -1068,9 +1108,9 @@ def title_block_node_ok(node, utility):
             return False
         nxt = siblings[at + 1]
         # 同一段距離只由一邊給:下一個兄弟再帶 mt-2 = 疊成 16
-        return not nxt["in_expr"] and not has_utility(nxt["attrs"], "mt-2") and is_bordered_node(nxt)
+        return not nxt["in_expr"] and not has_utility(nxt["attrs"], "mt-2") and is_bordered_node(lines, nxt)
     if utility == "mt-2":
-        if not is_bordered_node(node) or at == 0:
+        if not is_bordered_node(lines, node) or at == 0:
             return False
         prev = siblings[at - 1]
         return not prev["in_expr"] and not has_utility(prev["attrs"], "mb-2") and is_heading_row(prev)
@@ -1114,18 +1154,32 @@ def owner_micro_route(lines, node, line_tokens):
     here = own & set(line_tokens)
     if any(spec_pattern_owner_ok(lines, node, pattern) for pattern in spec_patterns):
         return True
-    if len(own) == 1 and own <= set(title_block["spacing_utilities"]) and title_block_node_ok(node, next(iter(own))):
+    if len(own) == 1 and own <= set(title_block["spacing_utilities"]) and title_block_node_ok(lines, node, next(iter(own))):
         return True
     if is_heading_row_gap(node, own):
         return True
     # 標題列同時帶列內微距與往下一塊的 mb-2(`flex items-center gap-1 mb-2`):兩個各自成立才放行
     if any(
         u != "gap-2" and u in own and own - {u}
-        and title_block_node_ok(node, u) and is_heading_row_gap(node, own - {u})
+        and title_block_node_ok(lines, node, u) and is_heading_row_gap(node, own - {u})
         for u in title_block["spacing_utilities"]
     ):
         return True
     return bool(here) and here <= allowed_gaps and owner_is_micro(lines, node, here)
+
+
+def companion_list_ok(lines, node, pattern):
+    """item_companions:owner 的直屬子元素有其中一個元件(例:FileUpload),另有一個直屬子元素本身就是這筆登記的清單
+    (同一組條件判,但拿掉 item_companions —— 只接一層,不讓「上傳控件 + 另一個並排包」一路往下疊)。清單換成任意深度才有
+    FileItem 的包裝(`<Preview>{files.map(…)}</Preview>`)不算,照擋。"""
+    companions = set(pattern.get("item_companions", ()))
+    if not companions:
+        return False
+    kids = [kid for kid, _ in dom_children(node)]
+    if not any(kid["name"] in companions for kid in kids):
+        return False
+    inner = {key: value for key, value in pattern.items() if key != "item_companions"}
+    return any(kid["name"] not in companions and spec_pattern_owner_ok(lines, kid, inner) for kid in kids)
 
 
 def spec_pattern_owner_ok(lines, node, pattern):
@@ -1151,6 +1205,11 @@ def spec_pattern_owner_ok(lines, node, pattern):
     if "subtree_components" in pattern:
         wanted = set(pattern["subtree_components"])
         if sum(1 for child in iter_subtree(node) if child["name"] in wanted) < pattern["subtree_min"]:
+            return False
+    if "item_components" in pattern:
+        wanted = set(pattern["item_components"])
+        items = [kid for kid, expr in dom_children(node) if kid["name"] in wanted and (not expr or map_item(lines, node, kid))]
+        if len(items) < pattern["item_min"] and not companion_list_ok(lines, node, pattern):
             return False
     if "ancestor_any" in pattern and not has_ancestor(node, set(pattern["ancestor_any"])):
         return False
@@ -1220,7 +1279,7 @@ if mode == "filter-layout-candidates":
     for candidate in filter_layout_candidates(payload, candidates.splitlines()):
         print(candidate)
 elif mode == "filter-layout-candidates-files":
-    # 好幾個檔一次判(scripts/story-layer-drift-invariant.mjs 全樹掃描用):payload = JSON [{"text", "lines": [行號…]}],
+    # 好幾個檔一次判(scripts/gates/static/story-layer-drift-invariant.mjs 全樹掃描用):payload = JSON [{"text", "lines": [行號…]}],
     # 每個檔各自建 JSX 樹 —— 不把檔接成一份(接起來時上一檔沒關上的元素會把下一檔的元素收成子元素)。
     # 輸出每個檔「不是 canonical micro」的行號:JSON [[行號…], …],順序與輸入相同。
     files = json.loads(payload)
@@ -1250,7 +1309,7 @@ elif mode == "repo-markers":
     #(GOVERNANCE_REPLAY_MEMO_DIR,0700、同一使用者),第一個算到的子行程寫入、之後的照讀;鍵 = 掃描根的實際路徑。
     # 只認 CI 重播(GOVERNANCE_STATIC_REPLAY=1):寫入當下的檔每次都在變,不能共用。暫存夾或紀錄不合規格一律丟錯(fail closed)。
     # 兩面:hooks/tests/test_check_escape_marker_abuse.sh 預放一筆不同的紀錄 → 結果跟著紀錄走(證明真的讀它);
-    # scripts/test-consumer-governance.mjs 共用 / 不共用(--replay-reference)兩份報告的診斷逐筆相同。
+    # scripts/tests/test-consumer-governance.mjs 共用 / 不共用(--replay-reference)兩份報告的診斷逐筆相同。
     memo_path = None
     memo_dir = os.environ.get("GOVERNANCE_REPLAY_MEMO_DIR", "")
     if memo_dir:
@@ -1286,13 +1345,13 @@ elif mode == "repo-markers":
             sys.exit(0)
     output = []
     # 規範位置的建置輸出只在 app 根(apps/<name>)的直接子資料夾略過;清單正本 scripts/lib/consumer-output-roots.mjs
-    #(hook 端寫成字面值,逐字相同由 scripts/test-setup-governance.mjs 守;2026-11-27 上游判定 B4)。
+    #(hook 端寫成字面值,逐字相同由 scripts/tests/test-setup-governance.mjs 守;2026-11-27 上游判定 B4)。
     # root 是 apps/<name> 時 app 根 = root;root 是 apps/ 時 app 根 = root 的每個子資料夾。
     output_names = ('node_modules', 'dist', 'build', 'coverage', 'storybook-static', '.next', '.turbo', '.cache', '.vite')
     app_depth = 0 if os.path.basename(os.path.dirname(root)) == "apps" else 1
-    # 巢狀子專案的輸出(apps/mnp/<名稱>/dist;BL-138):名字在清單裡、而且 git 把整個資料夾列為未追蹤且被忽略才略過。
+    # 巢狀子專案的輸出(apps/<app>/<名稱>/dist;BL-138):名字在清單裡、而且 git 把整個資料夾列為未追蹤且被忽略才略過。
     # 判定與理由同 scripts/lib/consumer-output-roots.mjs untrackedIgnoredOutputDirectories(參數逐字相同由
-    # scripts/test-setup-governance.mjs 守);專案根不是 git 頂層 / git 跑不起來 → 不略過(照舊全掃)。
+    # scripts/tests/test-setup-governance.mjs 守);專案根不是 git 頂層 / git 跑不起來 → 不略過(照舊全掃)。
     untracked_ignored_git_args = ('ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--directory')
     project_root = os.path.dirname(os.path.dirname(root)) if app_depth == 0 else os.path.dirname(root)
     nested_outputs = set()

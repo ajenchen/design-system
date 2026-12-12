@@ -145,7 +145,7 @@ export const InContext = {
 
 /* ═══════════════════════════════════════════════════════════════════════════
    size="fill" 填滿父容器(test-only,2026-11-27,workspace H 組 H14)
-   給 scripts/avatar-anchor-box-invariant.mjs 的 fill 那一格量「最外層 = 父容器的寬高、看得見的圓 = 最外層」:
+   給 scripts/gates/browser/avatar-anchor-box-invariant.mjs 的 fill 那一格量「最外層 = 父容器的寬高、看得見的圓 = 最外層」:
    產品自己排的成員格由父層決定 40×40,三種內容(照片 / 姓名首字 / 團隊圖示)各一顆。修前最外層沒有寬高、內層是 inline-size 容器查詢 → 整顆 0×0。
    ═══════════════════════════════════════════════════════════════════════════ */
 

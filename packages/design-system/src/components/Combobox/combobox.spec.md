@@ -34,7 +34,7 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 - 家族共同理由(value 軸)只住 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」
 - 本 API 目前採 controlled-only；query、value 與 async options 的 ownership 由 consumer 明確持有，避免元件內外同時維護來源不明的選取狀態
 
-**若未來要改 dual-mode**:需引入 `useControllableState` helper + 測試 controlled↔uncontrolled switch 場景,屬 major API 擴充,目前不在 scope。
+**若未來要改 dual-mode**:需引入 `useControllable` helper(`hooks/use-controllable.ts`) + 測試 controlled↔uncontrolled switch 場景,屬 major API 擴充,目前不在 scope。
 
 ### Open-pair rationale:defaultOpen + onOpenChange,無 controlled open(2026-06-12 deep-audit R2 補)
 
@@ -45,7 +45,7 @@ value 軸 controlled-only;open 軸方向相反 — **uncontrolled-only**:`defaul
 - open 綁內部行為:關閉自動清 search(`../SelectMenu/select-menu.tsx`「浮層關閉 → 清空搜尋關鍵字」,經 `onSearchChange('')` 叫本元件清;`searchIn='trigger'` 另在清單裡每選 / 取消一項時清,規則 `../SelectMenu/select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」)/ Enter / Space / ArrowDown opener + Esc dismiss / trigger 內 inline input click 開啟、關著時在裡面打字也開啟。controlled `open` 要 consumer 忠實 echo 每一條內部 intent,漏接任一 → 卡開 / 卡關 / search 殘留
 - 世界級對照與家族共同理由(open 軸)只住 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」
 
-**若未來要開 controlled open**:同 value 軸引入 `useControllableState` helper + 測 controlled↔uncontrolled switch,屬 major API 擴充,目前不在 scope。
+**若未來要開 controlled open**:同 value 軸引入 `useControllable` helper(`hooks/use-controllable.ts`) + 測 controlled↔uncontrolled switch,屬 major API 擴充,目前不在 scope。
 
 ---
 
@@ -99,12 +99,12 @@ value 軸 controlled-only;open 軸方向相反 — **uncontrolled-only**:`defaul
 - **決定與「+N」的數字在同一次畫面更新前定案**:掛載與值變了的時候在 layout effect 裡量、收、改數字(layout effect 的 setState 在同一次畫面更新前同步重繪);之後的重算由 ResizeObserver 觸發(回呼在下一格畫面之前跑),以 `flushSync` 同步提交。任何一格畫面都不會是「Tag 收了、數字還沒變」或「數字對、Tag 還沒收」。
 - 溢出指示器 `+N` 顯示被隱藏的數量
 - Hover 溢出指示器時,popover 顯示完整的隱藏 Tag 清單
-- **Tag 列的容器**一律掛 `../OverflowIndicator/overflow-tag-list.tsx` `TAG_ROW_CONTAINER_CLASS`(`relative isolate`;檢視態的 Tag 列、唯讀 / 停用欄位外框、編輯態的 Tag 區、AgentPanel 輸入盒附件列四個容器共用):`relative` 讓「+N」量尺待在被裁切的容器裡;`isolate` 讓每顆 Tag 的疊放值(= 項目數 − 索引,聚焦時 = 項目數 + 1,沒有上限)只在這一列裡比,不漏到外層去跟黏住的表頭、浮層比。2026-10-14 前只有編輯態那一列 `isolate`(層級表複驗抓到)。層級表 `../../tokens/elevation/elevation.spec.md`「疊放順序」第 1 列;閘 `scripts/layer-order-invariant.mjs` D(真建置逐項量:每一顆用變數疊放的 Tag,所在那一列都自成疊放脈絡)
+- **Tag 列的容器**一律掛 `../OverflowIndicator/overflow-tag-list.tsx` `TAG_ROW_CONTAINER_CLASS`(`relative isolate`;檢視態的 Tag 列、唯讀 / 停用欄位外框、編輯態的 Tag 區、AgentPanel 輸入盒附件列四個容器共用):`relative` 讓「+N」量尺待在被裁切的容器裡;`isolate` 讓每顆 Tag 的疊放值(= 項目數 − 索引,聚焦時 = 項目數 + 1,沒有上限)只在這一列裡比,不漏到外層去跟黏住的表頭、浮層比。2026-10-14 前只有編輯態那一列 `isolate`(層級表複驗抓到)。層級表 `../../tokens/elevation/elevation.spec.md`「疊放順序」第 1 列;閘 `scripts/gates/browser/layer-order-invariant.mjs` D(真建置逐項量:每一顆用變數疊放的 Tag,所在那一列都自成疊放脈絡)
 - **一次掛載只量一次(2026-09-10 的效能目標;2026-10-13 換掉錯的前提)**:掛載時量一趟即定案。ResizeObserver 送來的每一發先跟這次決定用過的輸入比 —— 容器內容寬、每顆看得見的 Tag 寬、搜尋框量尺寬、欄位外框父層的寬都一樣,「+N」的寬等於這次決定量到的那一個,就不重算;`observe()` 必送的初始觀測回報的就是剛定案的版面,所以填滿寬的儲存格掛載只跑一趟。依內容寬而且有東西收進「+N」時多一趟(收起之後欄位本來就會變窄)。
   由來:虛擬捲動時每個新進視窗的儲存格都掛一次 Combobox。2026-10-13 user 回報「在某些機器是正常的在某些卻是有問題的」(DataTable「專案排程全功能整合」標籤格(backend + spike)一點就變「+2」)。經過(修前 / 修後的量測趟數與幾何讀取、2026-09-10 版「各自吞掉初始觀測」的前提錯在哪、同一個 60px 在頭像堆疊的前例)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
   **不可改成「捲動中延後量測」**:初始狀態是**全部標籤都顯示**,延後會讓標籤在捲動中溢出儲存格。
 - 世界級:rc-overflow(Ant Design 單行多選 responsive 用的就是它)—— 「+N」一律渲染以量真寬(<https://github.com/react-component/overflow/blob/f1c801c98d76af8763448d3c55f88a7fc40ab5bc/src/Overflow.tsx#L133-L138>),不顯示時 `opacity: 0` + 絕對定位、仍量得到(<https://github.com/react-component/overflow/blob/f1c801c98d76af8763448d3c55f88a7fc40ab5bc/src/Item.tsx#L74-L83>);最後兩顆放得下就不留「+N」的位、在 layout effect 裡定案(<https://github.com/react-component/overflow/blob/f1c801c98d76af8763448d3c55f88a7fc40ab5bc/src/Overflow.tsx#L247-L316>);「+N」寬取前後兩次的較大值以免閃動(<https://github.com/react-component/overflow/blob/f1c801c98d76af8763448d3c55f88a7fc40ab5bc/src/Overflow.tsx#L125-L126>)—— 這一條本元件**不跟**(AI 推導):取大值是為了跨畫格的兩次量測不來回跳,本元件每次決定都在畫面更新前一次做完、逐個候選量自己的「+N」,沒有跨畫格的前一次;跟了反而留下上面那段「放得下卻 +N」的窗。
-- 機械閘:`scripts/overflow-indicator-containment.mjs`(「+N」不出容器,只數畫出來的「+N」,看不見的量尺不算)、`scripts/tag-overflow-room-invariant.mjs`(**每一格畫面**都不能「還有空位卻顯示 +N」或數字對不上,「多放一顆」用那時真的會顯示的「+N」的寬判;一般時序與強制「點擊與 React 補畫之間沒有畫格」兩種都量,含 DataTable 標籤格 RDM-101 / RDM-105 點進編輯、填滿寬欄位每 0.25px 一步的寬度掃描、依內容寬欄位父層 192 → 400 → 120 → 400px;看哪些 story 由 import 圖走得到 OverflowTagList 的全部 story 決定,有 Tag 列卻沒列進清單就紅。修前 0fe34e2e 兩種時序都紅;2026-10-13 第一版修法在寬度掃描與父層來回兩段紅)。
+- 機械閘:`scripts/gates/browser/overflow-indicator-containment.mjs`(「+N」不出容器,只數畫出來的「+N」,看不見的量尺不算)、`scripts/gates/browser/tag-overflow-room-invariant.mjs`(**每一格畫面**都不能「還有空位卻顯示 +N」或數字對不上,「多放一顆」用那時真的會顯示的「+N」的寬判;一般時序與強制「點擊與 React 補畫之間沒有畫格」兩種都量,含 DataTable 標籤格 RDM-101 / RDM-105 點進編輯、填滿寬欄位每 0.25px 一步的寬度掃描、依內容寬欄位父層 192 → 400 → 120 → 400px;看哪些 story 由 import 圖走得到 OverflowTagList 的全部 story 決定,有 Tag 列卻沒列進清單就紅。修前 0fe34e2e 兩種時序都紅;2026-10-13 第一版修法在寬度掃描與父層來回兩段紅)。
 
 ---
 
@@ -122,7 +122,7 @@ Keyboard focus 在移除後依序交給下一個可見 Tag remove button；沒�
 
 ### 全部清除
 
-`clearable` 在有值時顯示 clear all 按鈕，一次清除所有選項。位於最右側，ChevronDown 左邊。清單開著時按它,反白回到第一列(同打開一個空欄位;開了「不限」時第一列就是「不限」本身 —— `../SelectMenu/select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」一鍵清空之後反白那一條,2026-10-07 待辦總帳 K2)。
+`clearable` 在有值時顯示 clear all 按鈕，一次清除所有選項;`searchIn='trigger'` 時欄位裡只打了字(還沒有值)也顯示,按了清掉打的字(2026-12-09;何時出現、清什麼、讀屏名稱,全欄位家族一條,住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」二)。位於最右側，ChevronDown 左邊。清單開著時按它,清單**不收**(多選)、反白回到第一列(同打開一個空欄位;開了「不限」時第一列就是「不限」本身 —— `../SelectMenu/select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」一鍵清空之後反白那一條,2026-10-07 待辦總帳 K2)。
 
 **清空後焦點**:按鈕隨清空卸載 —— 焦點在它身上(鍵盤 Tab 到它按 `Enter` / 空白、或 Chrome 滑鼠按下給了焦點)時先交給 owner:`searchable` + `searchIn='trigger'` 是欄位內的搜尋框,其餘是觸發區;不掉到 `body`(與上一段 Tag × 同一個 owner,交接只有一支 `../Field/field-wrapper.tsx` `keepFieldFocusBeforeUnmount`,Select / TimePicker / DatePicker 同用)。搜尋框握著焦點、浮層開著時按它,焦點留在搜尋框(上一段)。打到一半的關鍵字一起清(兩種搜尋框位置都是;2026-09-30 起,規則與三家查證住 `../SelectMenu/select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」一鍵清空列)。世界級:rc-select 清空後聚焦容器(<https://github.com/react-component/select/blob/59dd34ad6e216a3935fa2b5c50521cd3f0448567/src/BaseSelect/index.tsx#L711-L721>)。2026-09-30 前:鍵盤按「清除全部」後焦點落在 `body`(實測,PeoplePicker 多選「一鍵清空」)。
 
@@ -133,7 +133,7 @@ Keyboard focus 在移除後依序交給下一個可見 Tag remove button；沒�
 - `wrap`:打的字放不下這一列剩下的寬時,搜尋框整個換到下一列;空的時候不會自己佔一整列 —— **關著的欄位不會多出一列空白**。換到下一列時字從那一列的起點開始,與 Tag 盒的左緣同一條線(Tag 內距公式 `../Field/field-wrapper.tsx` `fieldTagInsetX` 那條邊;見下方「世界級」最後一條)。
 - 單行(+N):搜尋框要的寬算進「看得見幾個 Tag」—— 放不下時把最後幾個 Tag 收進 +N,讓出打字的位置;關著也算進去,點開時欄位才不跳(這一格是 AI 2026-10-01 寫的;user 2026-10-27 對確認題 Q3 回覆照 AI 建議 = 維持)。Combobox 的 DOM 量測(`../OverflowIndicator/overflow-tag-list.tsx` `useOverflowCount`)與 PeoplePicker 頭像堆疊的公式(`../PeoplePicker/people-picker.tsx`)讀同一支量尺(`combobox.tsx` `findInlineSearchMirror`),打字變寬就重算。
 
-**作法**:外層一格 grid,裡面一顆看不見的量尺(內容 = 打的字 + 一個空白;沒有值也還沒打字時 = 提示字)與輸入框疊在同一格;量尺撐出這一格要的寬、輸入框填滿這一格;外層 `flex: 1 1 auto` —— 基準寬 = 量尺寬(決定放不放得下這一列),再吃掉這一列剩下的空間。`wrap` 已有 Tag、還沒打字時這一格閒著:基準寬 0(`flex: 1 1 0%`)、負外距抵掉前一道 Tag 間距(插入點由輸入框的 `text-indent` 補回原位),Tag 換列判斷用這一列的寬當 Tag 上限 —— 只吃剩下的空間、不參與換列,所以每顆 Tag 都撐滿一列時也不多一列空白(2026-10-28 前照量尺寬參與換列,窄欄位多一列)。**那一格的欄寬上限是整列**(`grid-template-columns: minmax(0, 100%)`):字比整列還長時框停在整列寬、輸入框自己捲動。輸入框自己不帶寬(`width: 0`、`min-width: 100%`):原生輸入框就算 `size=1` 也有約 14px 的固有寬,會被算進 flex 基準寬 —— 三顆 Tag 排滿、這一列只剩 11px 時空的輸入框就自己擠到下一列(2026-10-01 實測);不帶寬之後基準寬只剩量尺,排版時再撐滿那一格(`combobox.tsx`)。不用 JS 量字寬、不訂任何 px 常數。2026-09-30 第三輪只寫了外層 `max-w-full`:它只管得到外框,管不到隱含的 auto 欄 —— 欄寬跟著量尺(不換行)長,輸入框就跟著字長出欄位、插入點被切在欄位外(2026-10-01 實測 67 字時超出欄位 135–218px、單行全選收進 +N 之後仍超出 110px;main 上沒有這個問題);`scripts/searchable-menu-focus-invariant.mjs` `[typed-visible]` 另量一串比整列還長的字(框的右緣不超出欄位、框真的捲過去)。輸入框其餘樣式消費 `../Field/field-wrapper.tsx` `bareInputStyles`(字級與行高繼承欄位:sm/md `text-body`、lg `text-body-lg`;placeholder `text-fg-muted`;截斷省略;停用色;焦點抑制宣告),與 Select 觸發欄位內的搜尋框同一份;本元件只另加文字游標(`FIELD_TEXT_ENTRY_CURSOR`)與一列 Tag 高(`TAG_HEIGHT_PX`:與 Tag 同列、或換到下一列時,那一列都照「列數 × Tag 高」公式,`../Field/field-controls.spec.md`「Tag 自己的 y」)。
+**作法**:外層一格 grid,裡面一顆看不見的量尺(內容 = 打的字 + 一個空白;沒有值也還沒打字時 = 提示字)與輸入框疊在同一格;量尺撐出這一格要的寬、輸入框填滿這一格;外層 `flex: 1 1 auto` —— 基準寬 = 量尺寬(決定放不放得下這一列),再吃掉這一列剩下的空間。`wrap` 已有 Tag、還沒打字時這一格閒著:基準寬 0(`flex: 1 1 0%`)、負外距抵掉前一道 Tag 間距(插入點由輸入框的 `text-indent` 補回原位),Tag 換列判斷用這一列的寬當 Tag 上限 —— 只吃剩下的空間、不參與換列,所以每顆 Tag 都撐滿一列時也不多一列空白(2026-10-28 前照量尺寬參與換列,窄欄位多一列)。**那一格的欄寬上限是整列**(`grid-template-columns: minmax(0, 100%)`):字比整列還長時框停在整列寬、輸入框自己捲動。輸入框自己不帶寬(`width: 0`、`min-width: 100%`):原生輸入框就算 `size=1` 也有約 14px 的固有寬,會被算進 flex 基準寬 —— 三顆 Tag 排滿、這一列只剩 11px 時空的輸入框就自己擠到下一列(2026-10-01 實測);不帶寬之後基準寬只剩量尺,排版時再撐滿那一格(`combobox.tsx`)。不用 JS 量字寬、不訂任何 px 常數。2026-09-30 第三輪只寫了外層 `max-w-full`:它只管得到外框,管不到隱含的 auto 欄 —— 欄寬跟著量尺(不換行)長,輸入框就跟著字長出欄位、插入點被切在欄位外(2026-10-01 實測 67 字時超出欄位 135–218px、單行全選收進 +N 之後仍超出 110px;main 上沒有這個問題);`scripts/gates/browser/searchable-menu-focus-invariant.mjs` `[typed-visible]` 另量一串比整列還長的字(框的右緣不超出欄位、框真的捲過去)。輸入框其餘樣式消費 `../Field/field-wrapper.tsx` `bareInputStyles`(字級與行高繼承欄位:sm/md `text-body`、lg `text-body-lg`;placeholder `text-fg-muted`;截斷省略;停用色;焦點抑制宣告),與 Select 觸發欄位內的搜尋框同一份;本元件只另加文字游標(`FIELD_TEXT_ENTRY_CURSOR`)與一列 Tag 高(`TAG_HEIGHT_PX`:與 Tag 同列、或換到下一列時,那一列都照「列數 × Tag 高」公式,`../Field/field-controls.spec.md`「Tag 自己的 y」)。
 
 **世界級**:
 
@@ -142,14 +142,14 @@ Keyboard focus 在移除後依序交給下一個可見 Tag remove button；沒�
 - MUI Autocomplete 不同:輸入框 `width: 0`、`minWidth: 30`(<https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/Autocomplete/Autocomplete.js#L112-L115>)、`flexGrow: 1`(同檔 <https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/Autocomplete/Autocomplete.js#L192-L196>)—— 固定下限,這一列剩不到 30px 時同樣會自己換到一列空白。本 DS 取前兩家。
 - 換到下一列時字從哪裡開始(AI 推導 —— 本 DS 的規格沒有寫過「搜尋框單獨一列」的內距,照世界級實測寫):Ant 的輸入框換列後從那一列的起點開始,只有它是整個欄位第一格時才另加內距(<https://github.com/ant-design/ant-design/blob/bde03c864b2e9feb7f86f86d8a4b4451f8aefa6a/components/select/style/select-input-multiple.ts#L88-L91>);react-select 的輸入框是值容器(`display: flex`、`flexWrap: 'wrap'`,<https://github.com/JedWatson/react-select/blob/052e864b4990a67c4ee416851c34d1eb7b58267b/packages/react-select/src/components/containers.tsx#L90-L93>)裡的一般項目,只帶自己的外距 `baseUnit / 2`(<https://github.com/JedWatson/react-select/blob/052e864b4990a67c4ee416851c34d1eb7b58267b/packages/react-select/src/components/Input.tsx#L53-L60>),換列後同樣從列首排起。本 DS 的 flex 換列天然就是這樣:列首 = Tag 區的內距邊 = Tag 盒左緣。空值時(沒有 Tag)欄位內距退回 `--field-px`,提示字的左緣與不可搜尋的欄位相同(見「邊界案例」Empty)。
 
-範例:`combobox.stories.tsx`「欄位內搜尋 × 換行」、`../PeoplePicker/people-picker.stories.tsx`「多人 × 欄位內搜尋」;`scripts/visual-assertions.json` 量 Tag 與搜尋框等高、列距 4px、搜尋框不單獨佔一列。經過(2026-09-30 前的 `flex-1 min-w-[60px]` 固定下限在 `wrap` / 單行兩種版面的後果、範例版面的實測與沿革)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
+範例:`combobox.stories.tsx`「欄位內搜尋 × 換行」、`../PeoplePicker/people-picker.stories.tsx`「多人 × 欄位內搜尋」;`scripts/data/visual-assertions.json` 量 Tag 與搜尋框等高、列距 4px、搜尋框不單獨佔一列。經過(2026-09-30 前的 `flex-1 min-w-[60px]` 固定下限在 `wrap` / 單行兩種版面的後果、範例版面的實測與沿革)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
 ---
 
 ## readonly / disabled 的 Tag
 
 - 沒有 dismiss 按鈕——不可操作
-- ChevronDown:**readonly 不顯示**(純值、不可開下拉)/ **disabled 保留**(類型身份 indicator,`fg-disabled`,`pointer-events-none`)/ naked cell 依 `showDisplayEndIcon`(2026-06-26)
+- ChevronDown:**readonly 不顯示**(純值、不可開下拉)/ **disabled 保留**(類型身份 indicator,`fg-disabled`,`pointer-events-none`)/ naked cell 依 `showDisplayEndIcon`(2026-06-26)。`searchIn='trigger'` 打開時換成搜尋圖示、關上換回(2026-12-09;浮層內搜尋與不可搜尋照舊轉;規則住 `../Field/field-controls.spec.md`「下拉箭頭（Select / Combobox）與類型身份 indicator」段)
 - 沒有 clear 按鈕——不可清除
 - 溢出行為與 edit 模式相同（+N 指示器）
 
@@ -177,9 +177,9 @@ Keyboard focus 在移除後依序交給下一個可見 Tag remove button；沒�
 - **Empty(no search results)**:dropdown body 內渲 `emptyText`(Combobox 暴露 `emptyText` prop 並 forward 給 SelectMenu;未傳時走 SelectMenu 預設「沒有選項」;渲成一列 `MenuItem message`,與 1 筆結果等高、無最小高度、不用 `Empty`,SSOT `select-menu.spec.md`「Empty state」)——只在真的沒有任何可選時;遠端搜尋還沒打字是建議群組或「輸入關鍵字搜尋」提示列(`select-menu.spec.md`「Suggestions」)。Combobox **暴露 `creatable` / `onCreate` / `createLabel` prop 並 forward 給 SelectMenu**(2026-07-18 user 拍板;搜尋非空且無完全同名既有選項時,dropdown 顯 create row `Plus + createLabel`)——邏輯/顯示/互動 SSOT 住在 SelectMenu(`select-menu.tsx#showCreate` 顯隱 / render)。(2026-09-18 起不分裝置皆生效;原本只在桌機路徑生效的限制隨原生路徑一起移除。)對齊 Ant tags / react-select Creatable([來源](https://github.com/JedWatson/react-select/blob/4b6948078684bee394e09dd8e7cdc2d7f89e0fad/packages/react-select/src/useCreatable.ts#L82-L95)、[來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/select/index.en-US.md#L94))。
 - **Empty(no value selected)**:`value=[]` 時不渲 Tag 區,欄位內距退回標準 `--field-px`(同一個 `hasTags` 判斷式)。提示文字一律是 `placeholder`(未傳時「選擇…」;舊名 `emptyPlaceholder` 2026-11-15 移除,見 `../Field/field-controls.spec.md`「共享 contract」(b))。**由誰顯示它,看搜尋框在哪**:
   - 不可搜尋 / `searchIn='menu'`:一顆 placeholder span(`text-fg-muted`、單行省略)。
-  - `searchable` + `searchIn='trigger'`:**欄位內的搜尋框恆在**,不論有無已選、浮層開或關都渲染,永遠是 Tag 區的最後一格。空值時它佔滿 Tag 區,由自己的 `placeholder` 屬性顯示同一句字(字級、顏色、左緣與上一條的 span 逐像素相同,sm / md / lg 實測 0 差異);開啟後插入點就在這裡,打字即過濾,關著時打字也會把清單打開(焦點停在觸發區本身時打字同樣 —— 焦點交給這個搜尋框、字落進來,`../SelectMenu/select-menu.spec.md`「A11y 預設」Keyboard 段,2026-10-07)。有 Tag 時接在後面、不顯示提示字(`../PeoplePicker/people-picker.spec.md` §E「Avatar-presence → placeholder」)。**只選「不限」時**它佔滿 Tag 區,「不限」照單選欄位的讓位做法畫在同一格(關著黑字、打開還沒打字變灰色提示且讀屏略過、一打字就讓位、字刪光回來;`../SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」欄位內搜尋框那一條,2026-10-07 待辦總帳 K4)—— 2026-10-01 起這裡寫「(Tag 或只選「不限」)接在後面」,畫出來是「不限 fo」(值與關鍵字同字級同色、只隔 4px),查不到 user 看過或同意的紀錄,依 DS 自己那條規則(欄位上用文字畫的值一打字就讓位)更正。狀態轉換時不換輸入框:第一次選(空 → 有值)、在清單裡取消最後一項或按最後一個 Tag 的 ×(有值 → 空)都不卸載;焦點與關鍵字照 `../SelectMenu/select-menu.spec.md`「A11y 預設」Focus 段與「搜尋關鍵字何時保留、何時清空」走。它不是另一個 Tab 停靠點(`tabIndex=-1`,見「禁止事項」單一鍵盤聚焦點):開啟時由 `onOpenAutoFocus` 把焦點交給它,滑鼠點它也會聚焦。
+  - `searchable` + `searchIn='trigger'`:**欄位內的搜尋框恆在**,不論有無已選、浮層開或關都渲染,永遠是 Tag 區的最後一格。空值時它佔滿 Tag 區,由自己的 `placeholder` 屬性顯示同一句字(字級、顏色、左緣與上一條的 span 逐像素相同,sm / md / lg 實測 0 差異);開啟後插入點就在這裡,打字即過濾,關著時打字也會把清單打開(焦點停在觸發區本身時打字同樣 —— 焦點交給這個搜尋框、字落進來,`../SelectMenu/select-menu.spec.md`「A11y 預設」Keyboard 段,2026-10-07)。有 Tag 時接在後面、不顯示提示字(`../PeoplePicker/people-picker.spec.md` §E「Avatar-presence → placeholder」)。**只選「不限」時**它佔滿 Tag 區,「不限」照單選欄位的讓位做法畫在同一格(關著黑字、打開還沒打字變灰色提示且讀屏略過、一打字就讓位、字刪光回來;`../SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」欄位內搜尋框那一條,2026-10-07 待辦總帳 K4)—— 2026-10-01 起這裡寫「(Tag 或只選「不限」)接在後面」,畫出來是「不限 fo」(值與關鍵字同字級同色、只隔 4px),查不到 user 看過或同意的紀錄,依 DS 自己那條規則(欄位上用文字畫的值一打字就讓位)更正。狀態轉換時不換輸入框:第一次選(空 → 有值)、在清單裡取消最後一項或按最後一個 Tag 的 ×(有值 → 空)都不卸載;焦點與關鍵字照 `../SelectMenu/select-menu.spec.md`「A11y 預設」Focus 段與「搜尋關鍵字何時保留、何時清空」走。它不是另一個 Tab 停靠點(`tabIndex=-1`,見「禁止事項」單一鍵盤聚焦點):開啟時由 `onOpenAutoFocus` 把焦點交給它,滑鼠點它也會聚焦。開著時點它 = 點欄位:框裡有打的字不關、沒字切換(2026-12-09;2026-12-09 前它自己標成欄位的零件、點它一律只開不關);打開時後綴箭頭換成搜尋圖示 —— 兩條都住 `../Field/field-controls.spec.md`(「點欄位開關浮層、清除 ×、打開時焦點去哪」一、「下拉箭頭」段)。
   - 經過(2026-09-30 之前輸入框只掛在「有 Tag」那一支的四個後果,實測)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段;規則見上一條與「禁止事項」。
-  - 機械閘:`scripts/searchable-menu-focus-invariant.mjs` 對每一個欄位內搜尋 × 多選,按 Tag 的 × 移到 value=[] 後量搜尋框看得見、點得到、打得進字、`Enter` 選得到且清空關鍵字(規則與整支閘的範圍見 `../SelectMenu/select-menu.spec.md`「A11y 預設」Focus 段)。
+  - 機械閘:`scripts/gates/browser/searchable-menu-focus-invariant.mjs` 對每一個欄位內搜尋 × 多選,按 Tag 的 × 移到 value=[] 後量搜尋框看得見、點得到、打得進字、`Enter` 選得到且清空關鍵字(規則與整支閘的範圍見 `../SelectMenu/select-menu.spec.md`「A11y 預設」Focus 段)。
 - **Dark mode / density**:走 Field + SelectMenu SSOT 自動 adapt。
 
 ## 驗證時機
@@ -238,7 +238,7 @@ Combobox **只有一條實作**:觸發區是一個 `role="combobox"` 的容器�
 Tab 聚焦觸發區，方向鍵在選項間移動，Enter 選取，Esc 關閉。**觸控裝置看到的跟桌機完全一樣。**
 
 **開著時按 Tab + 觸發區宣告的彈出型別**(2026-09-25 待辦總帳 B11「多選下拉(有全選)行為不變、只改宣告」):
-`searchIn='menu'`(預設,可搜尋與否皆同)時,開啟後 DOM 焦點進到浮層,Tab / Shift+Tab 在面板裡繞圈(浮層內搜尋框(有的話)→ 清單 → 全選鈕),
+(開啟時焦點落點的全家族規則住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」三;下列是本元件的落地。)`searchIn='menu'`(預設,可搜尋與否皆同)時,開啟後 DOM 焦點進到浮層,Tab / Shift+Tab 在面板裡繞圈(浮層內搜尋框(有的話)→ 清單 → 全選鈕),
 觸發區宣告 `aria-haspopup="dialog"`;`searchIn='trigger'` 時焦點留在觸發區(可搜尋時在欄位內的搜尋框;它恆在,空值也一樣)、清單靠該輸入框上的 `aria-activedescendant`,
 宣告 `aria-haspopup="listbox"`;Tab 照 DOM 順序走 —— 頁面上觸發區後面還有可 Tab 的元素就走到那裡、浮層隨之收起,觸發區已是頁面最後一格時會走進掛在 body 最後的浮層(清單捲動區、全選鈕)並在裡面繞圈(2026-09-30 實測;完整說明與已登記的結構工作見 `../SelectMenu/select-menu.spec.md`「A11y 預設」Keyboard 多選 Tab 列)。宣告與 `onOpenAutoFocus` 用同一個條件(`combobox.tsx`)。
 滑鼠點選與 `Enter` 選完,焦點都不離開開啟時的落點(兩種 `searchIn` 皆同)。
@@ -268,7 +268,7 @@ Tab 聚焦觸發區，方向鍵在選項間移動，Enter 選取，Esc 關閉。
 在舊的觸控路徑不被消費,現在恢復作用。`Select` 有自己的 `NativeSelect`(單選退原生 picker),
 **不在本次範圍**,維持不變。
 
-**閘**:`scripts/combobox-single-path-invariant.mjs` —— 在 `hasTouch + isMobile`(`(pointer: coarse)`
+**閘**:`scripts/gates/browser/combobox-single-path-invariant.mjs` —— 在 `hasTouch + isMobile`(`(pointer: coarse)`
 為真)的瀏覽器 context 下確認欄位裡沒有原生 `<select>`、點下去開的是 cmdk 浮層、且搜尋 / 全選 footer /
 「不限」列 / 分組分隔線都在、浮層不溢出。對照組把浮層拔掉並塞回原生 `<select>`,必須紅。
 **這是全 repo 第一支會開觸控模擬的斷言型閘**(在此之前唯一會帶 `--touch` 的腳本只截圖、不做斷言,
@@ -291,7 +291,7 @@ Tab 聚焦觸發區，方向鍵在選項間移動，Enter 選取，Esc 關閉。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `action-bar.spec.md`
 - `agent-panel.spec.md`

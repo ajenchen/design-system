@@ -45,7 +45,7 @@ Pagination 是「大量資料切成多頁後的位置導覽」——顯示當前
 | 無盡瀏覽 feed(activity stream / 通知列表) | 虛擬滾動或 load-more,不是頁碼 |
 | 資料表且已用 `<DataTable>` | `<DataTable pagination>` 內建(不要自己在表格下手排 standalone Pagination) |
 | 精靈流程「上一步 / 下一步」 | `Steps`(流程進度)+ Button——頁碼是**位置導覽**,不是流程推進 |
-| 檢視切換(清單 / 看板 / 時間軸) | `SegmentedControl`(互斥選值) |
+| 檢視切換(清單 / 看板 / 時間軸) | 工具列尺度用 `SegmentedControl`(互斥選值);頁面層級、使用者自建的檢視分頁用 `Tabs`(`../Tabs/tabs.spec.md`「Tabs 與 SegmentedControl 的分界」) |
 | 資料不足 2 頁且未來也不會成長 | 不放 Pagination(元件本身單頁仍照常渲染;`total <= 0` 才不渲染——見邊界案例) |
 
 ## 近親分界
@@ -85,14 +85,14 @@ Pagination 是「大量資料切成多頁後的位置導覽」——顯示當前
 - `showTotal`(opt-in):左側 range 格式「第 x–y 筆,共 N 筆」——Ant「1-20 of 85 items」([demo/total.tsx#L15](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/pagination/demo/total.tsx#L15),Ant 本身無預設格式、這是官方範例)/ MUI「1–5 of 13」(預設 [TablePagination.js#L140-L141](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/TablePagination/TablePagination.js#L140-L141))/ Carbon「1–10 of 128 items」(預設 [Pagination.tsx#L223](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/react/src/components/Pagination/Pagination.tsx#L223))三家共識,非單純總數。
 - `pageSizeOptions`(opt-in):頁碼右側顯示「N 筆/頁」選單，並消費既有 `Select size="sm"`。變更每頁筆數時自動回第 1 頁，避免換大 pageSize 後停在超界頁而出現 clamp 歧義。
 - 兩者皆未開 = 純頁碼 inline 形態(consumer layout 決定對齊;表格情境靠右由 DataTable 處理)。
-- **換字**(2026-11-26 起,E10;之前這兩段字寫死、改不了):`labels?: Partial<PaginationLabels>`,只給要換的鍵、其餘用 DS 預設 —— `range(start, end, total)` = 左側 range 資訊(預設「第 x–y 筆,共 N 筆」)、`pageSizeOption(size)` = 選單每一項與觸發鈕上的字(預設「N 筆/頁」)。兩個都是**函式**:句子裡有數字、各語言語序不同(同 `../Coachmark/coachmark.spec.md` 的 `labels.step(current, total)`)。2026-12-01 起(BL-086)也可經 I18nProvider `pagination.range` / `pagination.pageSizeOption` 給函式,取值順序照 `lib/i18n/README.md`「Fallback chain」(`labels` → I18nProvider → 預設;字表給錯型別 = 不採用、用預設)。不傳 = 畫面不變。DataTable 的 `pagination` 設定原樣轉發(`../DataTable/data-table.spec.md`「L5:分頁」)。閘 `scripts/i18n-labels-override-invariant.mjs`(P / DT 列)。
+- **換字**(2026-11-26 起,E10;之前這兩段字寫死、改不了):`labels?: Partial<PaginationLabels>`,只給要換的鍵、其餘用 DS 預設 —— `range(start, end, total)` = 左側 range 資訊(預設「第 x–y 筆,共 N 筆」)、`pageSizeOption(size)` = 選單每一項與觸發鈕上的字(預設「N 筆/頁」)。兩個都是**函式**:句子裡有數字、各語言語序不同(同 `../Coachmark/coachmark.spec.md` 的 `labels.step(current, total)`)。2026-12-01 起(BL-086)也可經 I18nProvider `pagination.range` / `pagination.pageSizeOption` 給函式,取值順序照 `lib/i18n/README.md`「Fallback chain」(`labels` → I18nProvider → 預設;字表給錯型別 = 不採用、用預設)。不傳 = 畫面不變。DataTable 的 `pagination` 設定原樣轉發(`../DataTable/data-table.spec.md`「L5:分頁」)。閘 `scripts/tools/i18n-labels-override-invariant.mjs`(P / DT 列)。
 
 ---
 
 ## 窄容器階梯(RWD,2026-09-04)
 
 **量的是容器不是視窗。** 表格被側欄擠窄時,視窗可能還有 1440px —— Tailwind 的 `sm:`/`lg:` 與
-Ant Pagination 的 `responsive`(`useBreakpoint`,[Pagination.tsx#L99-L120](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/pagination/Pagination.tsx#L99-L120);`useBreakpoint` 是 grid 的視窗斷點 hook,L22)量的都是視窗,在那個情境一律判「寬螢幕」不會動。
+Ant Pagination 的 `responsive`(`useBreakpoint`,[Pagination.tsx#L99-L120](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/pagination/Pagination.tsx#L99-L120);Ant 的 `useBreakpoint` 是 grid 的視窗斷點 hook,L22)量的都是視窗,在那個情境一律判「寬螢幕」不會動。
 [Carbon 是唯一用 container query 的一家](https://github.com/carbon-design-system/carbon/blob/f577d3573ab87b97fb774a3482402ffed375aa1b/packages/styles/scss/components/pagination/_pagination.scss#L44-L45)
 (`container-type: inline-size` + `@container pagination (max-width: 42rem)`),量測語意對。
 我們用 `ResizeObserver` 而不是 CSS container query,因為第 2 階(改格位數)本來就得在 JS 做,
@@ -138,7 +138,7 @@ Ant Pagination 的 `responsive`(`useBreakpoint`,[Pagination.tsx#L99-L120](https:
   [MUI `usePagination` 的 `boundaryCount=1` / `siblingCount=1`](https://github.com/mui/material-ui/blob/e9e46749dc031d9938411bb12adbfc1054f20672/packages/mui-material/src/usePagination/usePagination.js#L7-L18)
   與 [Primer 的 `marginPageCount=1` / `surroundingPageCount=2`](https://github.com/primer/react/blob/31c717c3901f0940af23c40e0c54de9f54f9036c/packages/react/src/Pagination/Pagination.tsx#L128-L130)
   都把這兩顆旋鈕開成公開 API,只是交給開發者手填。**「隨容器寬自動轉」沒有現成一家在做,是我們的組合**(M22 誠實標註)。
-- **機械閘** = `scripts/pagination-narrow-ladder-invariant.mjs`(`npm run test:pagination-invariants`),
+- **機械閘** = `scripts/gates/browser/pagination-narrow-ladder-invariant.mjs`(`npm run test:pagination-invariants`),
   載入「窄容器階梯」story 的五個固定寬度容器 —— 各自在掛載時由 layout effect 收斂,不依賴
   ResizeObserver(背景分頁不送 RO callback,靠 RO 的驗證在很多環境會空轉)。
   斷言:P1 資訊文字 ≤ 1 行(量 `rect.height / lineHeight`,不是查 class)/ P2 階梯單調不回頭 /
@@ -204,7 +204,7 @@ Ant Pagination 的 `responsive`(`useBreakpoint`,[Pagination.tsx#L99-L120](https:
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `data-table.spec.md`
 - `horizontal-overflow.spec.md`

@@ -28,11 +28,12 @@ import {
   validateHarnessSharedAuthorityClosures,
 } from '../lib/harness-registry.mjs'
 import { HARNESS_REST_PART, harnessExecutionParts } from '../lib/harness-runner.mjs'
+import { projectHarnessTimeoutOverrides } from '../lib/harness-source-inventory.mjs'
 import { GATE_META_LANE_CLEANUP_RESERVE_MS } from '../../../scripts/lib/gate-meta-test-inventory.mjs'
 
 const registry = readHarnessRegistry()
 const authorityContract = readHarnessAuthorityContracts()
-const META_TEST_INVENTORY_SCRIPT = 'scripts/audit-gate-meta-test-coverage.mjs'
+const META_TEST_INVENTORY_SCRIPT = 'scripts/gates/static/audit-gate-meta-test-coverage.mjs'
 const META_TEST_INVENTORY_ARGS = ['--check']
 
 const writeFixtureFile = (root, path, body) => {
@@ -54,11 +55,11 @@ test('shared closed-tool authority closure binds thin adapter, byte projections,
   const sourcePaths = new Map([
     [closure.canonicalSourceId, canonicalPath],
     [closure.adapter.sourceId, 'scripts/lib/closed-tool-execution.mjs'],
-    ['exact-fork-governance-builder', 'scripts/build-fork-governance.mjs'],
-    ['exact-published-template-mirror-builder', 'scripts/build-published-template-mirror.mjs'],
-    ['exact-published-template-mirror-policy', 'scripts/published-template-mirror-policy.json'],
+    ['exact-fork-governance-builder', 'scripts/generators/build-fork-governance.mjs'],
+    ['exact-published-template-mirror-builder', 'scripts/tools/build-published-template-mirror.mjs'],
+    ['exact-published-template-mirror-policy', 'scripts/data/published-template-mirror-policy.json'],
     ['governance-package-contract', 'packages/governance/package.json'],
-    ['release-bom-builder', 'scripts/build-release-bom.mjs'],
+    ['release-bom-builder', 'scripts/tools/build-release-bom.mjs'],
   ])
   const manifest = {
     sources: [...sourcePaths].map(([id, path]) => ({
@@ -81,7 +82,7 @@ test('shared closed-tool authority closure binds thin adapter, byte projections,
     )
     writeFixtureFile(
       fixtureRoot,
-      'scripts/build-fork-governance.mjs',
+      'scripts/generators/build-fork-governance.mjs',
       [
         "const source = 'packages/governance/src/closed-tool-execution.mjs'",
         "const common = 'common/closed-tool-execution.mjs'",
@@ -93,7 +94,7 @@ test('shared closed-tool authority closure binds thin adapter, byte projections,
     )
     writeFixtureFile(
       fixtureRoot,
-      'scripts/build-published-template-mirror.mjs',
+      'scripts/tools/build-published-template-mirror.mjs',
       [
         "const source = 'packages/governance/src/closed-tool-execution.mjs'",
         "const destination = 'scripts/lib/closed-tool-execution.mjs'",
@@ -102,7 +103,7 @@ test('shared closed-tool authority closure binds thin adapter, byte projections,
     )
     writeFixtureFile(
       fixtureRoot,
-      'scripts/published-template-mirror-policy.json',
+      'scripts/data/published-template-mirror-policy.json',
       `${JSON.stringify({
         schemaVersion: 2,
         exactPaths: [managedDestination],
@@ -130,7 +131,7 @@ test('shared closed-tool authority closure binds thin adapter, byte projections,
       ']',
       '',
     ].join('\n')
-    writeFixtureFile(fixtureRoot, 'scripts/build-release-bom.mjs', releaseBuilderBody)
+    writeFixtureFile(fixtureRoot, 'scripts/tools/build-release-bom.mjs', releaseBuilderBody)
     for (const projection of closure.directProjections) {
       writeFixtureFile(fixtureRoot, projection.path, canonicalBody)
     }
@@ -190,7 +191,7 @@ test('shared closed-tool authority closure binds thin adapter, byte projections,
       consumerLockBody,
     )
     for (const owner of closure.executedTestOwners) {
-      writeFixtureFile(fixtureRoot, owner.path, owner.path === 'scripts/test-release-bom.mjs'
+      writeFixtureFile(fixtureRoot, owner.path, owner.path === 'scripts/tests/test-release-bom.mjs'
         ? "execFileSync('npm', ['pack', 'packages/governance'])\n"
         : '// fixture execution owner\n')
     }
@@ -358,7 +359,7 @@ test('shared closed-tool authority closure binds thin adapter, byte projections,
 
     writeFixtureFile(
       fixtureRoot,
-      'scripts/build-release-bom.mjs',
+      'scripts/tools/build-release-bom.mjs',
       releaseBuilderBody.replace("    'package/src/closed-tool-execution.mjs',\n", ''),
     )
     assert.throws(
@@ -370,7 +371,7 @@ test('shared closed-tool authority closure binds thin adapter, byte projections,
       }),
       /does not require the closed-tool npm archive entry/,
     )
-    writeFixtureFile(fixtureRoot, 'scripts/build-release-bom.mjs', releaseBuilderBody)
+    writeFixtureFile(fixtureRoot, 'scripts/tools/build-release-bom.mjs', releaseBuilderBody)
 
     const authorityPoisonedManifest = structuredClone(manifest)
     authorityPoisonedManifest.sources.push({
@@ -429,7 +430,7 @@ test('Harness registry is closed, complete and bound to real no-symlink authorit
   assert.ok(cloudEntry.testPaths.includes('infra/governance/test/authority-setup.test.mjs'))
   assert.ok(cloudEntry.authorityPaths.includes('scripts/lib/verified-exact-npm-runtime.mjs'))
   assert.ok(cloudEntry.authorityPaths.includes('package.json'))
-  assert.ok(cloudEntry.authorityPaths.includes('scripts/setup-authority-governance.mjs'))
+  assert.ok(cloudEntry.authorityPaths.includes('scripts/gates/static/setup-authority-governance.mjs'))
   assert.ok(cloudEntry.authorityPaths.includes('scripts/setup-workspace.mjs'))
   assert.ok(cloudEntry.authorityPaths.includes('scripts/setup-provider-cli-toolchain.mjs'))
   assert.ok(cloudEntry.authorityPaths.includes('infra/governance/bin/run-harnesses.mjs'))
@@ -492,7 +493,7 @@ test('Harness registry is closed, complete and bound to real no-symlink authorit
   assert.throws(() => validateHarnessRegistry(shellRunner), /committed Node entrypoint/)
 
   for (const unreviewedCommand of [
-    ['node', 'scripts/run-gate-meta-tests.mjs', '--extra'],
+    ['node', 'scripts/tools/run-gate-meta-tests.mjs', '--extra'],
     ['node', 'infra/governance/bin/run-harness-suite.mjs', '--suite=governance-script-remainder'],
     ['node', '--test', 'infra/governance/test/harness-registry.test.mjs', '--test-name-pattern', 'only'],
     ['node', 'scripts/sync-all.mjs'],
@@ -539,7 +540,7 @@ test('Harness registry is closed, complete and bound to real no-symlink authorit
   )
 
   const duplicateDirect = structuredClone(registry)
-  duplicateDirect.entries[0].commands.push(['node', 'scripts/test-codex-run-guarded.mjs'])
+  duplicateDirect.entries[0].commands.push(['node', 'scripts/tests/tools/test-codex-run-guarded.mjs'])
   assert.throws(() => validateHarnessRegistry(duplicateDirect), /exact command once|exactly one registry command/)
 
   const uniqueCommands = [...new Map(registry.entries.flatMap(entry => entry.commands).map(command => [JSON.stringify(command), command])).values()]
@@ -735,7 +736,7 @@ test('independent claim authority SSOT rejects missing claims, sources, owners a
 
   const missingOwner = structuredClone(authorityContract)
   const installContract = missingOwner.entries.find(entry => entry.domain === 'install')
-  installContract.executedTestOwners = installContract.executedTestOwners.filter(owner => owner.path !== 'scripts/test-propose-provider-cli-package-content.mjs')
+  installContract.executedTestOwners = installContract.executedTestOwners.filter(owner => owner.path !== 'scripts/tests/tools/test-propose-provider-cli-package-content.mjs')
   assert.throws(
     () => validateHarnessAuthorityContractDocument(missingOwner, { registry }),
     /owner outside its entry closure|testPaths drifted/,
@@ -776,12 +777,12 @@ test('independent claim authority SSOT rejects missing claims, sources, owners a
     ['rollback', 'infra/governance/bin/reconcile-github.mjs'],
     ['process-crash', 'scripts/sync-all.mjs'],
     ['provider-lifecycle', 'packages/governance/canonical/providers.json'],
-    ['template-consumer', 'scripts/build-fork-governance.mjs'],
+    ['template-consumer', 'scripts/generators/build-fork-governance.mjs'],
     ['second-opinion', 'packages/governance/src/provider-review-binding.mjs'],
-    ['mirror', 'scripts/generate-product-template-package-lock.mjs'],
+    ['mirror', 'scripts/tools/generate-product-template-package-lock.mjs'],
     ['release', 'scripts/release-bom-contract.mjs'],
     ['fleet', 'infra/governance/schemas/consumer-fanout-dispatch-evidence.schema.json'],
-    ['fake-green', 'scripts/audit-gate-meta-test-coverage.mjs'],
+    ['fake-green', 'scripts/gates/static/audit-gate-meta-test-coverage.mjs'],
   ]
   for (const [domain, path] of criticalAuthorities) {
     const missingAuthority = structuredClone(registry)
@@ -821,16 +822,16 @@ test('meta-test inventory derives full zero-debt checker coverage while preservi
   ])
   assert.equal(derived.fullMutationCoverageClaim, true)
 
-  const exclusions = JSON.parse(readFileSync(resolve(DEFAULT_REPO_ROOT, 'scripts/gate-meta-test-exclusions.json'), 'utf8'))
+  const exclusions = JSON.parse(readFileSync(resolve(DEFAULT_REPO_ROOT, 'scripts/data/gate-meta-test-exclusions.json'), 'utf8'))
   exclusions.entries.push({
     stem: 'check-branch-protection',
     executionClass: 'environmental-observation',
     portabilityPolicy: 'excluded',
-    harness: 'scripts/test-check-branch-protection.mjs',
-    fallback: 'manual opt-in live readback: node scripts/check-branch-protection.mjs --check --repository ajenchen/design-system',
+    harness: 'scripts/tests/tools/test-check-branch-protection.mjs',
+    fallback: 'manual opt-in live readback: node scripts/tools/check-branch-protection.mjs --check --repository ajenchen/design-system',
     executionOwner: {
       kind: 'source-reference',
-      path: 'scripts/check-branch-protection.mjs',
+      path: 'scripts/tools/check-branch-protection.mjs',
       evidence: 'check-branch-protection',
     },
     reason: 'Mutation fixture deliberately reclassifies one deterministic policy evaluator as an external-only observation.',
@@ -853,7 +854,7 @@ test('gate meta-test lanes: one registered command per declared lane, outer dead
   const inventory = JSON.parse(readFileSync(resolve(DEFAULT_REPO_ROOT, 'infra/governance/providers/harness-source-inventory.json'), 'utf8'))
   const lanes = inventory.pairedMeta.lanes
   assert.ok(lanes.length >= 2, 'browser-heavy meta-tests must live in their own lane(s)')
-  const laneCommand = id => ['node', 'scripts/run-gate-meta-tests.mjs', '--lane', id]
+  const laneCommand = id => ['node', 'scripts/tools/run-gate-meta-tests.mjs', '--lane', id]
   const key = command => JSON.stringify(command)
   const registered = new Set(registry.entries.flatMap(entry => entry.commands).map(key))
   const fakeGreen = registry.entries.find(entry => entry.domain === 'fake-green')
@@ -866,7 +867,7 @@ test('gate meta-test lanes: one registered command per declared lane, outer dead
       `lane ${lane.id} outer deadline is not derived from its budget`,
     )
   }
-  assert.equal(registered.has(key(['node', 'scripts/run-gate-meta-tests.mjs'])), false, 'the bare all-lane runner may not be registered as one Harness command')
+  assert.equal(registered.has(key(['node', 'scripts/tools/run-gate-meta-tests.mjs'])), false, 'the bare all-lane runner may not be registered as one Harness command')
 
   // 夜間一段一個 job(2026-12-03,BL-055;原本整份一個 job ≥ lane 合計 + 45、≤ 360,lane 長不大,11-30 七條 lane 六條撞預算):
   // matrix 必須恰好列出 harnessExecutionParts 的每一段,每段 job 上限 ≥ 段內外層上限的和 + setup 保留、≤ 360,
@@ -886,7 +887,7 @@ test('gate meta-test lanes: one registered command per declared lane, outer dead
   const remainder = lanes.find(lane => lane.membership === 'remainder')
   const bare = structuredClone(registry)
   for (const entry of bare.entries) {
-    entry.commands = entry.commands.map(command => (key(command) === key(laneCommand(remainder.id)) ? ['node', 'scripts/run-gate-meta-tests.mjs'] : command))
+    entry.commands = entry.commands.map(command => (key(command) === key(laneCommand(remainder.id)) ? ['node', 'scripts/tools/run-gate-meta-tests.mjs'] : command))
   }
   assert.throws(() => validateHarnessRegistry(bare), /Harness whitelist|argument shape|source-execution topology/)
 
@@ -903,6 +904,42 @@ test('gate meta-test lanes: one registered command per declared lane, outer dead
   for (const entry of droppedLane.entries) entry.commands = entry.commands.filter(command => key(command) !== key(laneCommand(declared.id)))
   droppedLane.runner.timeoutOverrides = droppedLane.runner.timeoutOverrides.filter(override => key(override.command) !== key(laneCommand(declared.id)))
   assert.throws(() => validateHarnessRegistry(droppedLane), /lane is not registered|source-execution topology/)
+})
+
+test('outer deadlines are generated from the inventory: a stale suite / lane row is rebuilt, other rows are kept', () => {
+  // 2026-12-08:a8ce2c81 把 browser-3 預算改 9480000、外層改 9540000,9e3ce23e 合回時外層被蓋回 9240000(預算留新值)—— 外層原本手抄兩處。
+  // 現在 suite / lane 列由 scripts/generators/sync-harness-authority-bindings.mjs 以 projectHarnessTimeoutOverrides 產生(governance:generate),
+  // validateHarnessRegistry 以同一支 deriveHarnessOuterDeadlines 驗。
+  const inventory = JSON.parse(readFileSync(resolve(DEFAULT_REPO_ROOT, 'infra/governance/providers/harness-source-inventory.json'), 'utf8'))
+  const key = command => JSON.stringify(command)
+  const rowOf = (overrides, command) => overrides.find(override => key(override.command) === key(command))
+  // 現況:提交的 registry 就是推導結果(governance:check 裡 sync-harness-authority-bindings --check 的同一個判斷)
+  assert.deepEqual(projectHarnessTimeoutOverrides(inventory, registry.runner.timeoutOverrides), registry.runner.timeoutOverrides)
+  // 合回蓋錯的形狀:一條 lane 的外層被蓋回舊值 → 推導改回「預算 + 60 秒」,其餘列不動
+  const lane = inventory.pairedMeta.lanes[0]
+  const laneCommand = ['node', 'scripts/tools/run-gate-meta-tests.mjs', '--lane', lane.id]
+  const stale = registry.runner.timeoutOverrides.map(override => (key(override.command) === key(laneCommand) ? { ...override, timeoutMs: override.timeoutMs - 300_000 } : override))
+  assert.deepEqual(projectHarnessTimeoutOverrides(inventory, stale), registry.runner.timeoutOverrides)
+  // 改預算只改 inventory,registry 那一列跟著走(lane 與 suite 同一條)
+  const bumped = structuredClone(inventory)
+  bumped.pairedMeta.lanes[0].totalTimeoutMs += 300_000
+  bumped.suites[0].totalTimeoutMs += 60_000
+  const projectedBump = projectHarnessTimeoutOverrides(bumped, registry.runner.timeoutOverrides)
+  assert.equal(rowOf(projectedBump, laneCommand).timeoutMs, lane.totalTimeoutMs + 300_000 + 60_000)
+  const suiteCommand = ['node', 'infra/governance/bin/run-harness-suite.mjs', '--suite', inventory.suites[0].id]
+  assert.equal(rowOf(projectedBump, suiteCommand).timeoutMs, inventory.suites[0].totalTimeoutMs + 60_000 + 60_000)
+  // 其他指令的手寫上限原樣保留;inventory 已沒有的 lane 那一列拿掉;結果照 argv 排序(validateHarnessRegistry 要求的順序)
+  const handWritten = { command: ['node', '--test', 'infra/governance/test/harness-registry.test.mjs'], timeoutMs: 123_000 }
+  const ghost = { command: ['node', 'scripts/tools/run-gate-meta-tests.mjs', '--lane', 'ghost'], timeoutMs: 1_000 }
+  const projected = projectHarnessTimeoutOverrides(inventory, [ghost, ...registry.runner.timeoutOverrides, handWritten])
+  assert.equal(rowOf(projected, handWritten.command)?.timeoutMs, 123_000)
+  assert.equal(rowOf(projected, ghost.command), undefined)
+  const keys = projected.map(override => key(override.command))
+  assert.deepEqual(keys, [...keys].sort())
+  // 驗證端用同一支推導:被蓋回舊值的 registry 照樣紅、點名那條 lane
+  const drifted = structuredClone(registry)
+  drifted.runner.timeoutOverrides = stale
+  assert.throws(() => validateHarnessRegistry(drifted), new RegExp(`lane outer process-group deadline must equal its source-inventory lane budget plus 60 seconds:${lane.id}$`))
 })
 
 // 夜間 workflow 的 matrix 對照段清單(BL-055)。回傳問題清單,空 = 綠。setup 保留 15 分:checkout + 安裝 + build:lib +
@@ -962,7 +999,7 @@ test('nightly harness matrix judge: missing / extra / short / over-360 / unwired
 })
 
 test('product-template classification keeps every DS-author workflow out of the consumer skill role', () => {
-  const classification = JSON.parse(readFileSync(resolve(DEFAULT_REPO_ROOT, 'scripts/fork-governance-classification.json'), 'utf8'))
+  const classification = JSON.parse(readFileSync(resolve(DEFAULT_REPO_ROOT, 'scripts/data/fork-governance-classification.json'), 'utf8'))
   const skillItems = classification.homes.skills.items
   const bucketFor = new Map()
   for (const item of skillItems) {

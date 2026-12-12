@@ -1,4 +1,4 @@
-import { verifyProviderCliPackageContentProposal } from '../propose-provider-cli-package-content.mjs'
+import { verifyProviderCliPackageContentProposal } from '../tools/propose-provider-cli-package-content.mjs'
 
 const [, , rootPath, proposalPath, tarballBase64, ...unexpected] = process.argv
 if (!rootPath || !proposalPath || !tarballBase64 || unexpected.length > 0) {

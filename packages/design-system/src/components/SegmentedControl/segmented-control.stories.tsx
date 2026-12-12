@@ -61,7 +61,7 @@ export const DisabledWithReason: Story = {
   },
 }
 
-// test-only:停用原因的瀏覽器閘(scripts/disabled-reason-invariant.mjs)量的那幾組 ——
+// test-only:停用原因的瀏覽器閘(scripts/gates/browser/disabled-reason-invariant.mjs)量的那幾組 ——
 // 文字組:「看板」停用沒給原因(對照:方向鍵跳過)、「時間軸」停用給原因(停得到、Enter 不切換、出原因);
 // 只有圖示組:「靠右」停用給原因(Tooltip 同時寫名稱與原因)。
 export const DisabledReasonProbe: Story = {

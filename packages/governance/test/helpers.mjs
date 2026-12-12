@@ -25,7 +25,7 @@ export async function makeRepository() {
     groupIndex: 0,
   }).join(' ')
   const projected = (sourcePath, body, provider) => {
-    const marker = `<!-- _generated: scripts/gen-codex-adapter.mjs; source: ${sourcePath}; provider: ${provider}; do not edit this adapter view. -->\n`
+    const marker = `<!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: ${sourcePath}; provider: ${provider}; do not edit this adapter view. -->\n`
     const frontmatter = body.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n/)
     return frontmatter ? frontmatter[0] + '\n' + marker + body.slice(frontmatter[0].length) : marker + body
   }
@@ -57,9 +57,9 @@ export async function makeRepository() {
     '.agents/skills/shared-tool/SKILL.md': projected('packages/design-system/ds-canonical/skills/shared-tool/SKILL.md', sharedSkill, 'codex'),
     '.agents/skills/shared-tool/scripts/run.mjs': '#!/usr/bin/env node\n',
     'packages/governance/README.md': '# Governance fixture\n',
-    'scripts/provider-skill-semantics.json': '{"schemaVersion":2,"policy":{},"skills":[]}\n',
+    'scripts/data/provider-skill-semantics.json': '{"schemaVersion":2,"policy":{},"skills":[]}\n',
     'scripts/schemas/provider-skill-semantics.schema.json': '{"type":"object"}\n',
-    'scripts/gen-codex-adapter.mjs': `export function projectSharedSkillMarkdown(content, sourceRel, provider) {\n  const marker = \`<!-- _generated: scripts/gen-codex-adapter.mjs; source: \${sourceRel}; provider: \${provider}; do not edit this adapter view. -->\\n\`\n  const frontmatter = content.match(/^---\\r?\\n[\\s\\S]*?\\r?\\n---\\r?\\n/)\n  return frontmatter ? frontmatter[0] + '\\n' + marker + content.slice(frontmatter[0].length) : marker + content\n}\n`,
+    'scripts/tools/gen-codex-adapter.mjs': `export function projectSharedSkillMarkdown(content, sourceRel, provider) {\n  const marker = \`<!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: \${sourceRel}; provider: \${provider}; do not edit this adapter view. -->\\n\`\n  const frontmatter = content.match(/^---\\r?\\n[\\s\\S]*?\\r?\\n---\\r?\\n/)\n  return frontmatter ? frontmatter[0] + '\\n' + marker + content.slice(frontmatter[0].length) : marker + content\n}\n`,
     'scripts/run-provider-hook.mjs': '#!/usr/bin/env node\nprocess.exit(0)\n',
   }
   for (const [path, body] of Object.entries(sourceFiles)) {

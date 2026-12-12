@@ -34,12 +34,12 @@ concurrency:
   cancel-in-progress: false
 
 # 任何步驟失敗,失敗原因(輸出最後幾行)自動變成 check-run 註解(2026-12-07,0.1.0-beta.161 annot;同 ci.yml 檔頭 defaults,
-# 依據與邊界見 scripts/ci-tail-keep-annotations.mjs 檔頭「shell 模式」)。原本沒寫 shell(= `bash -e {0}`,不帶 pipefail);
+# 依據與邊界見 scripts/gates/static/ci-tail-keep-annotations.mjs 檔頭「shell 模式」)。原本沒寫 shell(= `bash -e {0}`,不帶 pipefail);
 # 這支每一步都是單一指令、沒有管線,加上 pipefail 不改任何一步的結果(2026-12-07 逐步查過)。BL-055 讀回時 annotation 只有
 # 「Process completed with exit code 1」、指不出哪支 harness —— 這一層補上。
 defaults:
   run:
-    shell: node scripts/ci-tail-keep-annotations.mjs --shell {0}
+    shell: node scripts/gates/static/ci-tail-keep-annotations.mjs --shell {0}
 
 jobs:
   all-harness:
@@ -52,11 +52,11 @@ jobs:
         include:
           # 每段 = lane 預算(harness-source-inventory.json totalTimeoutMs)+ 1 分外層 + 15 分 setup;judgeNightlyHarnessMatrix 驗。
           # 2026-12-06(BL-055 夜間第一次讀回):browser-4 原 140 < 145(lane 129 + 1 + 15);lane 預算改照實測單支預算的和重算。
-          - { part: browser-1, timeout: 160 }
-          - { part: browser-2, timeout: 167 }
-          - { part: browser-3, timeout: 169 }
-          - { part: browser-4, timeout: 169 }
-          - { part: browser-5, timeout: 162 }
+          - { part: browser-1, timeout: 171 }
+          - { part: browser-2, timeout: 172 }
+          - { part: browser-3, timeout: 174 }
+          - { part: browser-4, timeout: 174 }
+          - { part: browser-5, timeout: 167 }
           - { part: browser-6, timeout: 177 }
           - { part: core, timeout: 109 }
           - { part: non-meta, timeout: 226 }

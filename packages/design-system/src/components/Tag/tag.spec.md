@@ -201,7 +201,7 @@ Inline Action 的其他規則（尺寸、hover 背景 pattern）不變。
 
 **Tag 內 icon 統一 16px**，不分 Tag 尺寸。
 
-**盒高的 token(唯一住所)**：`--tag-height-sm` = 1.25rem(20px)、`--tag-height-md` = 1.5rem(24px)、`--tag-height-lg` = 1.5rem(24px，md alias)，住本資料夾 `tag.css`(2026-11-11 從 `tokens/uiSize/uiSize.css` 搬來，user 2026-11-10 token「2甲」第二批；名字與值不變，產品經對外彙總檔 `styles/tokens.css` 拿到)。沒有 Tailwind 轉接名(`h-tag-*` 2026-12-06 刪除,0.1.0-beta.161,BL-266:分類表 `product: no` 的值不開,規則住 `../../tokens/token-system.spec.md`「擺放」),讀者都直接讀 token。讀者：本元件 cva、`Field/field-wrapper.tsx` 的 `fieldTagInsetX` / `fieldTagInsetY`(下方「圓角與間距」的四邊等距公式)、`DatePicker.Range` 作用端盒子的高(`../DatePicker/date-picker.spec.md`「Active-end 機制」)、`Calendar`(事件列、日期框、「+N」列、星期列內容盒的高 = Tag md 盒高,`h-[var(--tag-height-md)]` / `min-w-[var(--tag-height-md)]`;JS 側 `calendar-geometry.ts` 的列高常數與 `TAG_HEIGHT_PX.md` 同值、由 `scripts/calendar-geometry-invariant.mjs` 鎖住(不 import,免得整個 Tag 模組進 Calendar 的包),`../Calendar/calendar.spec.md`「間距」)。程式對照常數 `tag.tsx` `TAG_HEIGHT_PX`(兩邊相等由 `scripts/token-twin-invariant.mjs` 靜態鎖住；畫出來的高度由 `scripts/tag-field-vertical-inset.mjs` I7 量)。分類與誰可以讀 → `tokens/token-registry.json`「--tag-height-」那一列。只准這一個住所(M17;2026-09-15 收斂前的散落經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
+**盒高的 token(唯一住所)**：`--tag-height-sm` = 1.25rem(20px)、`--tag-height-md` = 1.5rem(24px)、`--tag-height-lg` = 1.5rem(24px，md alias)，住本資料夾 `tag.css`(2026-11-11 從 `tokens/uiSize/uiSize.css` 搬來，user 2026-11-10 token「2甲」第二批；名字與值不變，產品經對外彙總檔 `styles/tokens.css` 拿到)。沒有 Tailwind 轉接名(`h-tag-*` 2026-12-06 刪除,0.1.0-beta.161,BL-266:分類表 `product: no` 的值不開,規則住 `../../tokens/token-system.spec.md`「擺放」),讀者都直接讀 token。讀者：本元件 cva、`Field/field-wrapper.tsx` 的 `fieldTagInsetX` / `fieldTagInsetY`(下方「圓角與間距」的四邊等距公式)、`DatePicker.Range` 作用端盒子的高(`../DatePicker/date-picker.spec.md`「Active-end 機制」)、`Calendar`(事件列、日期框、「+N」列、星期列內容盒的高 = Tag md 盒高,`h-[var(--tag-height-md)]` / `min-w-[var(--tag-height-md)]`;JS 側 `calendar-geometry.ts` 的列高常數與 `TAG_HEIGHT_PX.md` 同值、由 `scripts/gates/static/calendar-geometry-invariant.mjs` 鎖住(不 import,免得整個 Tag 模組進 Calendar 的包),`../Calendar/calendar.spec.md`「間距」)。程式對照常數 `tag.tsx` `TAG_HEIGHT_PX`(兩邊相等由 `scripts/tools/token-twin-invariant.mjs` 靜態鎖住；畫出來的高度由 `scripts/gates/browser/tag-field-vertical-inset.mjs` I7 量)。分類與誰可以讀 → `tokens/token-registry.json`「--tag-height-」那一列。只准這一個住所(M17;2026-09-15 收斂前的散落經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
 **寬度上限 `--tag-max-inline-size`**(Tag 的值,沒有預設宣告):Tag 的 `max-width` 讀它 —— 預設 `min(var(--tag-max-inline-size, 10rem), 10rem)`(上限 160px,裝 Tag 的那一列量到更窄時取更小的);`unbounded` 時 `var(--tag-max-inline-size, 100%)`(`tag.tsx`)。寫它的是**裝 Tag 的那一列**:`../OverflowIndicator/overflow-tag-list.tsx` 量出這一列扣掉「+N」與欄位內搜尋框之後的可用寬,寫成 px(為什麼不用百分比見 `tag.tsx` 那段註解);Combobox 換行加欄位內搜尋時寫 `100%`(`../Combobox/combobox.tsx`)。拿掉 Tag 這個值就沒有意義 → Tag 的值;產品不讀不寫。2026-11-15 前叫 `--combobox-tag-area-inline-size`:名字掛 Combobox,實際讀它、決定它意思的是 Tag,寫它的主要是共用的標籤列;規格也沒有寫它 —— 依 `../../tokens/token-system.spec.md` 規則 1 改名、補進本段,值與行為不變(稽核 P17)。【AI 推導 2026-11-15:主人選 Tag 是照判斷流程第 2 題(拿掉誰它就沒意義)判的;同一份稽核的 B4 建議過主人是標籤列,兩條都在稽核裡,選了只改名、不動寫入端 API 的這一條】
 
@@ -232,7 +232,7 @@ Inline Action 的其他規則（尺寸、hover 背景 pattern）不變。
 
 - 圓角：統一 `rounded-md`（4px）
 - Tag 與 Tag 之間：`gap-1`（4px）
-- Field 內包含 Tag 時，Field 的 padding 改為 **`(field-height − 2px 邊框 − tag-height) / 2`**（sm 3 / md 3 / lg 5），確保 tag **四邊等距**。公式單一來源 = `Field/field-wrapper.tsx` `fieldTagInsetX` / `fieldTagInsetY`（Combobox 三條路徑與 Select tag 模式共用）。**必扣邊框**：padding 在邊框內側量，而垂直置中發生在內高裡(2026-09-15 修前的像素實測 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。閘：`scripts/tag-field-vertical-inset.mjs` I4（左隙 = 上隙 ±0.5px，含對照組）。
+- Field 內包含 Tag 時，Field 的 padding 改為 **`(field-height − 2px 邊框 − tag-height) / 2`**（sm 3 / md 3 / lg 5），確保 tag **四邊等距**。公式單一來源 = `Field/field-wrapper.tsx` `fieldTagInsetX` / `fieldTagInsetY`（Combobox 三條路徑與 Select tag 模式共用）。**必扣邊框**：padding 在邊框內側量，而垂直置中發生在內高裡(2026-09-15 修前的像素實測 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。閘：`scripts/gates/browser/tag-field-vertical-inset.mjs` I4（左隙 = 上隙 ±0.5px，含對照組）。
 
 ---
 
@@ -279,7 +279,7 @@ Tag 是**純視覺 indicator**(非互動 control,互動版本是 Chip),預設 AR
 - **Removable Tag**(`onRemove` 存在):inline X close 走 `<ItemInlineActionButton icon={X} size="md" aria-label="移除 {name}" />`(item-anatomy SSOT 的原生 `<button>`,非 `Button` 元件)— 對齊 inline-action canonical(`patterns/element-anatomy/inline-action.spec.md`)。**名稱來源**:`removeAriaLabel` prop 優先,否則取字串 children;**若 children 是非字串 ReactNode(如 avatar + 排版節點)且未傳 `removeAriaLabel`,aria-label 會退化成泛稱「移除」**——多個 Tag 並排時 SR 無法區分移除哪一個,故非字串 children 必傳 `removeAriaLabel`。句型「移除 {name}」/「移除」可經 I18nProvider `tag.remove`(函式,`(name?) => string`,沒有名稱時參數是 undefined)換
 - **Keyboard**:靜態 Tag 不取得 focus(無互動);**例外:截斷時條件性 `tabIndex=0`**(2026-07-06 拍板)——全文 tooltip 需鍵盤可達,APG Tooltip pattern 原文「popup 在元素收到鍵盤焦點或 hover 時顯示」= trigger 可 focus 是 W3C 官方前提;Radix Tooltip focus-open 自動生效,未截斷不入 tab 序。dismissible 的 X 走原生 button 鍵盤(Tab → focus → Enter/Space → dismiss)([來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/tooltip/tooltip-pattern.html#L27))
 - **Color-only 語意警告**:Tag 用色相區分狀態時必有文字 label 或 prefix icon(色盲 user 友好);對齊 WCAG 1.4.1「不僅靠顏色傳達」
-- **驗證**:Storybook a11y addon panel 0 critical violation;WCAG AA contrast ≥ 4.5:1(text)/ 3:1(icon)
+- **驗證**:Storybook a11y addon panel 0 critical violation。**對比照實寫**(2026-12-11 BL-033 改;改前寫「WCAG AA contrast ≥ 4.5:1(text)/ 3:1(icon)」,有色 Tag 沒有全部做到):字 4.5:1 / 圖示 3:1 是目標,下面兩處先從寬、不拿 AA 門檻當改色理由 ——(1) **淡底(subtle)的 step-7 前景**(字;圖示與移除 × 不另設色、跟字同色):yellow / lime / amber / green / orange 未達 AA,user 2026-09-29 確認維持 step-7,實測數字與原話住 `../../tokens/color/color.spec.md`「文字色 Step 原則」的「例外：step-6 滿版底色上的字不用 step-7…」那段,本檔不抄;(2) **實心底(solid)的字與移除 ×**:照同檔「已定案(禁再問):類別色實心底的前景以綠色為基準」。這幾格 axe 量到的 color-contrast 記在 `infra/governance/baseline/a11y-baseline.json` 當已知帳。先從寬的依據(user 原話,逐字):「我認為就只是針對某些地方的對比度的檢查可以先從寬 而不是叫你完全耍廢忽視真的是問題的問題欸」(`governance/memory/feedback_propose_discipline.md` Sub-rule 9 更正 2;錨例即有色 Tag 淡底字)—— 從寬 = 仍記帳追蹤,不是不管
 
 ## 相關
 
@@ -296,7 +296,7 @@ Tag 用 Canvas `measureText` 判截斷(flex 內 `scrollWidth` 不可靠)。一�
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `avatar.spec.md`
 - `badge.spec.md`

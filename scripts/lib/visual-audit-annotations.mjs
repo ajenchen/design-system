@@ -3,13 +3,13 @@
 // 為什麼:重拍 job 第 17 步(Instrument stability)紅了兩次,check-run 註解只有「exit code 1」—— 不下載日誌就不知道是哪個
 // 場景、哪條斷言。日誌裡其實有,但 workflow 把輸出接 `| tail -12`,真正的原因早被截掉。
 // 做法:結束前把**讓結束碼變 1 的每一項**各印一行 `::error title=visual-audit::<名稱> <種類> <量到的數字>`,
-// GitHub 把它變成 check-run annotation(API 讀得到、不用下載日誌);workflow 用 scripts/ci-tail-keep-annotations.mjs
+// GitHub 把它變成 check-run annotation(API 讀得到、不用下載日誌);workflow 用 scripts/gates/static/ci-tail-keep-annotations.mjs
 // 取代 `tail`,這幾行不會被截掉。
 //
 // 判準一字不改:哪些項目算「失敗」照 lib/visual-audit-exit-policy.mjs 的同一張表 ——
 //   一般模式:contrast / geometry / 像素超預算 / render error / diff error;
 //   --update-baseline:只有 render error(其餘供參,不讓結束碼變 1,所以也不印成 error)。
-// 不變式(判定表在 scripts/test-visual-baseline-review.mjs):「有指名行」⇔「結束碼 1」,而且指名行數 = 結束碼看的那幾個計數相加
+// 不變式(判定表在 scripts/tests/test-visual-baseline-review.mjs):「有指名行」⇔「結束碼 1」,而且指名行數 = 結束碼看的那幾個計數相加
 // (超過上限時 = 列出的 + 彙總行裡的「另有 N 項」)。只在環境變數 GITHUB_ACTIONS=true 時印(本機輸出不變)。
 
 // @value-role: output-cap — 最多印幾行指名行(超過的併成「另有 N 項」),結束碼不看它

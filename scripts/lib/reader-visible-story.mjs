@@ -2,9 +2,9 @@
 // story 檔裡「讀者看得到的部分」(BL-097,2026-12-03)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// 發版同意綁的是「user 在預覽看得到的內容」(scripts/release-orchestrator.mjs productContentDigest)。
+// 發版同意綁的是「user 在預覽看得到的內容」(scripts/tools/release-orchestrator.mjs productContentDigest)。
 // 先前 story 檔整檔算進指紋,於是只改 `tags: ['test-only']` 的量測範例 —— 預覽站側欄與 Autodocs 都不列出它
-// (packages/storybook-config/preview.tsx:51 docs filter、addons/ds-devmode/manager.tsx:22 側欄;
+// (packages/storybook-config/preview.tsx:46 docs filter、addons/ds-devmode/manager.tsx:23 側欄;
 //  story-rules.md「Technical probe visibility」)—— 也讓 user 的同意失效、要他再說一次發版。
 // 2026-11-30 PR #182 實例,user 逐字:「但是那個東西按照工作流程你本來就不會給我看吧？因為那個判斷不是要給我看的？」
 // 那是 M37:拿「檔案位置」代替「user 看得到的內容有沒有變」。
@@ -20,7 +20,9 @@
 // 檔裡根本沒有 'test-only' 字樣 → 回 null,呼叫端照舊用整檔 blob(與改前指紋逐位元相同)。
 // 解析有語法錯誤 → 回 null(保守:整檔照算,user 看得到的東西一定不會漏算)。
 
+import { readFileSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { pathToFileURL } from 'node:url'
 
 const require = createRequire(import.meta.url)
 let tsModule
@@ -118,7 +120,7 @@ function assignmentTarget(ts, statement) {
 /**
  * @returns {null | { hidden: true } | { hidden: false, source: string, testOnlyStories: string[] }}
  */
-export function readerVisibleStorySource(sourceText, fileName = 'story.tsx') {
+function analyzeReaderVisibility(sourceText, fileName) {
   const text = String(sourceText ?? '')
   if (!text.includes(TEST_ONLY)) return null
   const ts = typescript()
@@ -227,6 +229,13 @@ export function readerVisibleStorySource(sourceText, fileName = 'story.tsx') {
     }
   }
 
+  return { hidden: false, ts, sourceFile, statements, reachable, reachableNames, testOnly }
+}
+
+export function readerVisibleStorySource(sourceText, fileName = 'story.tsx') {
+  const analysis = analyzeReaderVisibility(sourceText, fileName)
+  if (!analysis || analysis.hidden) return analysis
+  const { ts, sourceFile, statements, reachable, reachableNames, testOnly } = analysis
   // 3. 輸出:保留的敘述連同前導註解;import 只留連得到的綁定
   const parts = []
   statements.forEach((statement, index) => {
@@ -249,4 +258,45 @@ export function readerVisibleStorySource(sourceText, fileName = 'story.tsx') {
   })
   parts.push(sourceFile.endOfFileToken.getFullText(sourceFile))
   return { hidden: false, source: parts.join('\n'), testOnlyStories: [...testOnly].sort() }
+}
+
+/**
+ * 讀者看不到的行(BL-318,2026-12-11):給要保留原檔行號的判定用(check_story_invariants.sh R5 story 名稱)。
+ * 判定與 readerVisibleStorySource 同一份(analyzeReaderVisibility),只換輸出:沒保留的頂層敘述(test-only story、
+ * 只被它們用到的宣告)所佔的行號區間(1 起算、含頭尾;從敘述本體起算,不含前導註解)。
+ * @returns {null | { hidden: true } | { hidden: false, ranges: Array<[number, number]> }}
+ *   null = 檔裡沒有 'test-only' / 解析器載不到 / 語法錯誤 → 呼叫端照整檔判(保守)。
+ */
+export function readerHiddenLineRanges(sourceText, fileName = 'story.tsx') {
+  const analysis = analyzeReaderVisibility(sourceText, fileName)
+  if (!analysis || analysis.hidden) return analysis
+  const { sourceFile, statements, reachable } = analysis
+  const lineOf = (position) => sourceFile.getLineAndCharacterOfPosition(position).line + 1
+  const ranges = []
+  statements.forEach((statement, index) => {
+    if (reachable.has(index)) return
+    ranges.push([lineOf(statement.getStart(sourceFile)), lineOf(statement.getEnd())])
+  })
+  return { hidden: false, ranges }
+}
+
+// CLI(hook 用):node scripts/lib/reader-visible-story.mjs --hidden-lines <story 檔>
+//   印一行:`whole`(照整檔判)/ `hidden`(整檔讀者看不到)/ `ranges <a>-<b> …`(這些行讀者看不到)
+const invokedDirectly = () => {
+  try {
+    return Boolean(process.argv[1]) && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+  } catch {
+    return false
+  }
+}
+if (invokedDirectly()) {
+  const [flag, file] = process.argv.slice(2)
+  if (flag !== '--hidden-lines' || !file) {
+    process.stderr.write('用法:node scripts/lib/reader-visible-story.mjs --hidden-lines <story 檔>\n')
+    process.exit(2)
+  }
+  const result = readerHiddenLineRanges(readFileSync(file, 'utf8'), file)
+  if (!result) process.stdout.write('whole\n')
+  else if (result.hidden) process.stdout.write('hidden\n')
+  else process.stdout.write(`ranges${result.ranges.map(([a, b]) => ` ${a}-${b}`).join('')}\n`)
 }

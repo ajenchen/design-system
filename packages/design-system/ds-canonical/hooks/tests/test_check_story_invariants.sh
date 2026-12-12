@@ -637,7 +637,7 @@ run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/compone
 '
 expect_pass_silent "28j. R12 Button 自家展示場 → 不檢查"
 
-# 28k–28n(2026-11-27 r72):同一個元素帶 danger 的 secondary 是 button.spec.md:228 明文允許的組合 → 不算;照元素判
+# 28k–28n(2026-11-27 r72):同一個元素帶 danger 的 secondary 是 button.spec.md:229 明文允許的組合 → 不算;照元素判
 # 28k. 單行 variant="secondary" danger → silent
 run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Dialog/dialog.principles.stories.tsx" '
 <Button variant="secondary" danger startIcon={Trash2}>永久刪除專案</Button>
@@ -676,6 +676,83 @@ run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/compone
 <Button variant="secondary" danger={isRisky}>移除成員</Button>
 '
 expect_pass_silent "28p. R12 danger={變數} → silent"
+
+# 28q–28t(2026-12-11 BL-318 R2):Button 自家 stories 的逐字複本(composition-fidelity identity 比對)跟著豁免;
+# 其餘複本照判(兩面對照:同一段內容只換檔頭)。
+R12_REPLICA_BODY='
+<Button size="sm" iconOnly variant="secondary" startIcon={Download} aria-label="下載" />
+'
+run_hook "PreToolUse" "Write" "/foo/my-project/apps/template/src/CompositionFidelityReplica.stories.tsx" "// @composition-fidelity-mode: pixel
+// @story-baseline: @qijenchen/design-system/components/Button/button.stories.tsx#IconOnly
+$R12_REPLICA_BODY"
+expect_pass_silent "28q. R12 Button stories 的 pixel 複本 → silent"
+
+run_hook "PreToolUse" "Write" "/foo/my-project/apps/template/src/CompositionFidelityReplica.stories.tsx" "// @composition-fidelity-mode: shell-only
+// @story-baseline: @qijenchen/design-system/components/Button/button.stories.tsx#IconOnly
+$R12_REPLICA_BODY"
+expect_block "28r. R12 shell-only(內容刻意不同)→ 照判 P0 block" "R12 secondary_variant_pair"
+
+run_hook "PreToolUse" "Write" "/foo/my-project/apps/template/src/CompositionFidelityReplica.stories.tsx" "// @composition-fidelity-mode: pixel
+// @story-baseline: @qijenchen/design-system/components/Toast/toast.stories.tsx#Default
+$R12_REPLICA_BODY"
+expect_block "28s. R12 baseline 指向別的元件 → 照判 P0 block" "R12 secondary_variant_pair"
+
+R12_FILLER=$(printf '<p>第 %s 段說明</p>\n' 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16)
+run_hook "PreToolUse" "Write" "/foo/my-project/apps/template/src/CompositionFidelityReplica.stories.tsx" "$R12_FILLER
+$R12_REPLICA_BODY
+// @composition-fidelity-mode: pixel
+// @story-baseline: @qijenchen/design-system/components/Button/button.stories.tsx#IconOnly"
+expect_block "28t. R12 標記不在檔頭(寫在檔尾)→ 照判 P0 block" "R12 secondary_variant_pair"
+
+# 28u–28x(2026-12-11 BL-318 R1):R5 只管讀者看得到的 story 名稱;test-only story 不在側欄、不進 Autodocs。
+# 判定 = scripts/lib/reader-visible-story.mjs(發版同意算可見內容的同一份)。
+R5_DISK="$TMP_DIR/r5-mixed.stories.tsx"
+cat > "$R5_DISK" <<'R5A'
+const meta = { title: 'Fixtures/R5' }
+export default meta
+export const Probe = {
+  name: '量測用(canonical)',
+  tags: ['test-only'],
+}
+R5A
+run_hook "PostToolUse" "Edit" "$R5_DISK" "(any update marker)"
+expect_pass_silent "28u. R5 test-only story 的名稱 → silent"
+
+cat > "$R5_DISK" <<'R5B'
+const meta = { title: 'Fixtures/R5' }
+export default meta
+export const Probe = {
+  name: '量測用(canonical)',
+  tags: ['test-only'],
+}
+export const Visible = {
+  name: '基本(canonical)',
+}
+R5B
+run_hook "PostToolUse" "Edit" "$R5_DISK" "(any update marker)"
+expect_warn "28v. R5 同檔讀者看得到的 story 仍警告" "8:"
+if grep -qF '4:' <<< "$STDOUT_TEXT"; then
+  echo "  FAIL  28v'. 警告不該列 test-only 那一行(第 4 行)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 28v'"
+else
+  echo "  PASS  28v'. 警告只列讀者看得到的那一行"; PASS=$((PASS+1))
+fi
+
+cat > "$R5_DISK" <<'R5C'
+const meta = { title: 'Fixtures/R5', tags: ['test-only'] }
+export default meta
+export const Probe = { name: 'L2 量測' }
+R5C
+run_hook "PostToolUse" "Edit" "$R5_DISK" "(any update marker)"
+expect_pass_silent "28w. R5 meta 整檔 test-only → silent"
+
+cat > "$R5_DISK" <<'R5D'
+const meta = { title: 'Fixtures/R5' }
+export default meta
+// 只在註解提到 test-only,沒有任何 story 標它
+export const Visible = { name: 'L2 基本' }
+R5D
+run_hook "PostToolUse" "Edit" "$R5_DISK" "(any update marker)"
+expect_warn "28x. R5 檔裡只有 test-only 字樣、沒標 story → 照判" "L<n>"
 
 # 29. Multiple PostToolUse warnings from independent rules must become one exact envelope.
 STORIES_MULTI="$TMP_DIR/multi-warning.stories.tsx"
@@ -1098,6 +1175,64 @@ else
   echo "  FAIL  52. metacharacter TMPDIR cleanup contract (exit=$EXIT)"
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 52. TMPDIR cleanup safety"
 fi
+
+# ── BL-232(2026-12-11):R1 三個比對缺口,每項兩面 ─────────────────────────────────────────────
+# (2) A.2 / A.5 用共用遮罩(lib/_comment_mask.sh)切出的行:註解裡寫的 <table> / <button> / {/* <input> */} 不算;真控件照擋。
+run_hook "PreToolUse" "Write" "$STORIES_BTN" '
+// 這裡不用 <table>,改用 DataTable
+// 這裡不要用 <button>
+export const Demo = { render: () => (
+  <div>
+    {/* <input> 是舊寫法 */}
+    <Button>送出</Button>
+  </div>
+) };
+'
+expect_pass_silent "BL232-2a. 註解裡的 <table> / <button> / {/* <input> */} → silent"
+run_hook "PreToolUse" "Write" "$STORIES_BTN" '
+// 這裡不要用 <button>
+export const Demo = { render: () => <button type="button" className="rounded-md border px-3 py-2">送出</button> };
+'
+expect_block "BL232-2b. 註解之外的真 <button>(同檔也有註解)→ BLOCK" "A.5 raw form control"
+run_hook "PreToolUse" "Write" "$STORIES_BTN" '
+// 這裡不用 <table>
+export const Demo = { render: () => <table><tbody><tr><td>x</td></tr></tbody></table> };
+'
+expect_block "BL232-2c. 註解之外的真 <table> → BLOCK" "A.2 raw <table>"
+
+# (3) B:開標籤裡的 {…}(含 =>)不再截斷比對
+run_hook "PreToolUse" "Write" "$STORIES_BTN" '
+export const Demo = { render: () => <Button onClick={() => setOpen(false)}>關閉</Button> };
+'
+expect_block "BL232-3a. <Button onClick={() => setOpen(false)}>關閉</Button> → BLOCK" "B dismiss via label"
+run_hook "PreToolUse" "Write" "$STORIES_BTN" '
+export const Demo = { render: () => <Button onClick={() => { setOpen(false) }}>儲存</Button> };
+'
+expect_pass_silent "BL232-3b. 同樣的 onClick、標籤不是關閉類(儲存)→ silent"
+
+# (1) proposed-text-v1 有寫入前內容(磁碟上的檔)→ 只報這次寫入新出現的違規;CI 靜態重播照舊整份判
+DIFF_REL="packages/design-system/src/components/Foo/before-image.stories.tsx"
+DIFF_FP="$TMP_DIR/$DIFF_REL"
+mkdir -p "$(dirname "$DIFF_FP")"
+printf '%s\n' '<table><tr><td>舊表</td></tr></table>' > "$DIFF_FP"
+trusted_payload() {
+  jq -cn --arg fp "$DIFF_FP" --arg rel "$DIFF_REL" --arg proposed "$1" \
+    '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,governance_write_state:{schemaVersion:1,path:$rel,kind:"text",content:$proposed}}}'
+}
+run_raw_trusted "$(trusted_payload $'<table><tr><td>舊表</td></tr></table>\n<p>新增說明</p>')"
+expect_pass_silent "BL232-1a. 既有的 <table> 沒動、只加一行無關內容 → silent"
+run_raw_trusted "$(trusted_payload $'<table><tr><td>舊表</td></tr></table>\n<table><tr><td>新表</td></tr></table>')"
+expect_block "BL232-1b. 新加一個 <table> → BLOCK" "新表"
+run_raw_trusted "$(trusted_payload $'<table><tr><td>舊表</td></tr></table>\n<table><tr><td>舊表</td></tr></table>')"
+expect_block "BL232-1c. 一模一樣的 <table> 再加一份(數量多了)→ BLOCK" "A.2 raw <table>"
+printf '%s\n' '<DropdownMenuTrigger asChild>' '  <button type="button" aria-label="帳號">A</button>' '</DropdownMenuTrigger>' > "$DIFF_FP"
+run_raw_trusted "$(trusted_payload $'<DropdownMenuTrigger>\n  <button type="button" aria-label="帳號">A</button>\n</DropdownMenuTrigger>')"
+expect_block "BL232-1d. 沒改 <button> 那行、但拿掉上一行的 asChild(違規是這次才出現的)→ BLOCK" "A.5 raw form control"
+printf '%s\n' '<table><tr><td>舊表</td></tr></table>' > "$DIFF_FP"
+export GOVERNANCE_STATIC_REPLAY=1
+run_raw_trusted "$(trusted_payload $'<table><tr><td>舊表</td></tr></table>\n<p>新增說明</p>')"
+unset GOVERNANCE_STATIC_REPLAY
+expect_block "BL232-1e. CI 靜態重播(磁碟 = 同一份)照舊整份判,既有的 <table> 照擋" "A.2 raw <table>"
 
 echo ""
 echo "=== Summary ==="

@@ -1,4 +1,7 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
+// @overlay-open-skip: 2026-12-11 BL-026 —— 本檔為設計原則頁,唯一的浮層是「長路徑中段折疊」⋯ 打開的 DropdownMenu(三個一般選單項,沒有自己的版面);
+// 規則教的是麵包屑本身「首尾保留、中段折疊」,看的是關著的那一列。選單打開的樣子 = DropdownMenu 本身,由 dropdown-menu.stories.tsx 的 test-only「開啟狀態」(defaultOpen)拍;
+// 麵包屑 ⋯ 真的打得開由 breadcrumb.stories.tsx 的 test-only「整合 Router Link — 自動摺疊保留導航」play 點開驗證(斷言完按 Esc 關回)。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Home, Search } from 'lucide-react'
 import {
@@ -334,7 +337,7 @@ export const ScopeRule: Story = {
           </Breadcrumb>
           {/* 反例要教的只有「功能塞進麵包屑那一列」這一件事。原本塞兩顆按了沒反應的按鈕(「新增元件」「邀請成員」);
               換成本身就能用的搜尋框(打得進字),反例照樣成立、畫面上不留死按鈕(F-S2;範例依據 Q-specimen 判可推導) */}
-          <Input size="sm" placeholder="搜尋元件" aria-label="搜尋元件" startIcon={Search} className="w-48" />
+          <Input size="sm" placeholder="搜尋元件" aria-label="搜尋元件" startIcon={Search} width={192} />
         </div>
         {/* 說明字只陳述 breadcrumb.spec.md:230「不得在 Breadcrumb 裡嵌入複雜互動元素」(dropdown、search、avatar picker);
             規格沒寫搜尋該放哪裡,這裡不替規格補一句 */}

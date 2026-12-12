@@ -14,7 +14,7 @@
  *   - 一組都沒有 → 回空陣列,呼叫端不畫 ⌄(連外層與展開時的 8px 都不畫)。
  *   - 整張表 `enableColumnMenu={false}`(workspace 2026-11-27 追加:產品表頭一律不要 ⌄)→ 恆回空陣列;排序區照常可點,不經本檔。
  * 項目 id = 該項在 `DataTableLabels` 裡的字的鍵名,呼叫端直接拿 id 取字,不另寫對照。
- * 零依賴(只有型別 import):判定表 `scripts/test-data-table-sort-cycle.mjs` 直接用 node 載入本檔。
+ * 零依賴(只有型別 import):判定表 `scripts/tests/test-data-table-sort-cycle.mjs` 直接用 node 載入本檔。
  */
 import type { SortMenuItem } from './sort-cycle'
 

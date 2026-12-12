@@ -55,7 +55,7 @@ runtime 根本不讀 `.claude/hooks/**` ——
 `packages/governance/canonical/providers.json` 的 `canonical.roots.hooks` 指向
 `packages/design-system/ds-canonical/hooks`,dispatcher(`run-provider-hook.mjs:1655`)從那裡取。
 全 repo 搜尋 `.claude/hooks` 的非生成引用,零執行期消費者;
-`scripts/build-published-template-mirror.mjs:352-364` 反而會在 mirror 含 `.claude/hooks` 時**報錯**,
+`scripts/tools/build-published-template-mirror.mjs:352-364` 反而會在 mirror 含 `.claude/hooks` 時**報錯**,
 `infra/governance/protected-root-classification.json:95` 把 template 的 `.claude/hooks` 列為必須缺席的
 tombstone。也就是 template 與 fork 早已遷移到 provider-neutral launcher,**只有 DS repo 自己還揹著
 這 229 個純鏡像**,而它們唯一的作用就是讓 drift check 有東西可比 —— 也正是每次治理改動都要人類
@@ -83,7 +83,7 @@ step 5 已複驗為**已收斂,直接劃掉**(見下)。step 6 的 Linux CI 覆�
 `hooks-linux` job 落地拿到驗證能力,下一個 PR 再改 —— 這是排序,不是省工。
 step 5 的精確實情(2026-08-04 複驗):真正重複的是 `hooks/hooks.json:78,166` 的字串字面
 與 `scripts/lib/provider-hook-output-transport.mjs:54` 的常數;
-`scripts/test-provider-hook-output-transport.mjs:156` 是測試釘值(合理,不算重複);
+`scripts/tests/lib/test-provider-hook-output-transport.mjs:156` 是測試釘值(合理,不算重複);
 `packages/governance/src/closed-tool-execution.mjs:58` 是 **gh 候選路徑**,與該 PATH 是不同概念,
 **不得合併**。
 
@@ -172,7 +172,7 @@ Deep Audit 的 64/66 則是「結構上補不了」,不是沒做完(見 §4)。
 
 5. **收 SSOT 缺口**:那串 PATH(`…/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin`)排除生成視圖後
    仍有 4 個非生成 owner:`hooks/hooks.json`、`packages/governance/src/closed-tool-execution.mjs`、
-   `scripts/lib/provider-hook-output-transport.mjs`、`scripts/test-provider-hook-output-transport.mjs`。
+   `scripts/lib/provider-hook-output-transport.mjs`、`scripts/tests/lib/test-provider-hook-output-transport.mjs`。
    收斂成單一住所。**注意**:`closed-tool-execution.mjs:56-70` 的 darwin/linux 分開列候選是
    **正確的平台差異,不是重複**,不要合併。
 
@@ -190,7 +190,7 @@ Deep Audit 的 64/66 則是「結構上補不了」,不是沒做完(見 §4)。
 **64/66 補不了是結構性的,不是沒做完。三重鎖死:**
 1. beta.108 已 immutable(GitHub API 實測 `immutable=true`,beta.107/106 為 false)。
 2. `infra/governance/release-workflow.json:15` `maximumFinalReleasesPerAudit: 1`,`:16-19` 只允許
-   `post-publish-blocker`/`security-incident` 追加發版;`scripts/release-orchestrator.mjs:76-98` 硬驗。
+   `post-publish-blocker`/`security-incident` 追加發版;`scripts/tools/release-orchestrator.mjs:76-98` 硬驗。
    → **發 beta109 補件本身就是 canonical 禁止的行為。**
 3. `scripts/lib/standard-ci-evidence.mjs:110` 要求 `protectedMain.head === release.commit`,
    但 PR #38 合入後 main 已離開 `70a56cc1` → 程式上永久不可能重現。
@@ -204,11 +204,11 @@ Deep Audit 的 64/66 則是「結構上補不了」,不是沒做完(見 §4)。
 
 **但有三件它沒說明的**:
 - compliance 維度另有 2 個 trust downgrade(waived self-review
-  `scripts/verify-deep-audit-coverage.mjs:325-331`、dim 83 UNOBSERVED `:338-340`)
+  `scripts/tools/verify-deep-audit-coverage.mjs:325-331`、dim 83 UNOBSERVED `:338-340`)
   → **即使 64/66 補齊,`promotionEligible` 仍是 `false`**。
 - `.git/governance-runtime/evidence/deep-audit/runs/` **0 個檔案**(同層 visual/release/
   authority-decision 都在)→ baton 宣稱的 deterministic/hook complete **無法獨立覆核**;
-  `scripts/verify-deep-audit-coverage.mjs:359` 以 `loadActiveDeepAuditRun({ requireCurrent: true })`
+  `scripts/tools/verify-deep-audit-coverage.mjs:359` 以 `loadActiveDeepAuditRun({ requireCurrent: true })`
   讀 run manifest,現在任何回頭驗證都 fail closed。
 - 這次 run 走 machine evidence-contract,沒產生 `audit-report-*.json`/`C1-final-report*.md`,
   而 report-validator 只在寫這些檔時 fire → **它結構上根本沒被觸發過**。
@@ -238,7 +238,7 @@ Deep Audit 的 64/66 則是「結構上補不了」,不是沒做完(見 §4)。
 - 「寫死 PATH 找不到 node」→ 錯,node 在 `/usr/local/bin/node`,在該 PATH 內。
 - 「hook 本身壞掉」→ 錯,照 hook 原樣受限環境跑 SessionStart:exit 0、正常 JSON。
 - 「缺 node_modules 會 crash」→ 部分錯:多數路徑 fail-open;真正 crash 的是 RC-2 的入口。
-- 「settings.json 綁死本機」→ 錯,全檔無 `/Users/chenqiren`。
+- 「settings.json 綁死本機」→ 錯,全檔無 `/Users/<帳號>`。
 - 「corpus 封印在雲端必然失敗」→ 錯,封印預設關閉,且從不驗 repo 內目錄 mode。
 - 「生成視圖漂移」→ 錯,`.claude/hooks` 與 `ds-canonical/hooks` byte-identical 且 mode 一致。
 - 「Codex 弄壞 cloud 環境」→ 錯,回歸窗口在 `e21f5395`/`69604635`(07-27/28),早於 Codex 那批工作。

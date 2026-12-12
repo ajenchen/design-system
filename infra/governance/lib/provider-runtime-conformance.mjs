@@ -21,7 +21,7 @@ import { arch, hostname, platform, tmpdir, userInfo as operatingSystemUserInfo }
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { inspectContract } from '../../../packages/governance/src/contract.mjs'
-import { PROVIDER_REGISTRY, buildProviderSkillDriver } from '../../../scripts/gen-codex-adapter.mjs'
+import { PROVIDER_REGISTRY, buildProviderSkillDriver } from '../../../scripts/tools/gen-codex-adapter.mjs'
 import { verifyProviderCliRuntimeForCertification } from '../../../scripts/setup-provider-cli-toolchain.mjs'
 import {
   relativeRuntimeImports,
@@ -141,7 +141,7 @@ const RUNNER_BOOTSTRAP_ROOTS = Object.freeze([
 // line to it would turn the block off (packages/design-system/ds-canonical/hooks/tests/
 // test_stop_self_audit.sh Tests 28/29 pin that block / no-block pair). Before 2026-11-18 this probe used
 // check_orphan_ds_css.sh with an orphaned fixture stylesheet; that hook was retired because CI's
-// scripts/token-creation-invariant.mjs C6 enforces the same rule.
+// scripts/gates/static/token-creation-invariant.mjs C6 enforces the same rule.
 const STOP_PROBE_HOOK = 'stop_self_audit.sh'
 const STOP_PROBE_ASSISTANT_MESSAGE = '執行期一致性探針(合成句,不是任何人說過的話):你 10-21 的原話：「探針合成引文」,所以這次改動要撤回。'
 const STOP_PROBE_REASON_MARKER = 'QUOTE-SCOPE BLOCKER'
@@ -161,8 +161,8 @@ const GENERATED_ADAPTER_RUNTIME_INPUTS = Object.freeze([
   'packages/governance/src/hook-api.mjs',
 ])
 const CLAUDE_REVIEWER_RUNTIME_INPUTS = Object.freeze([
-  'scripts/gen-codex-adapter.mjs',
-  'scripts/provider-skill-semantics.json',
+  'scripts/tools/gen-codex-adapter.mjs',
+  'scripts/data/provider-skill-semantics.json',
   'packages/design-system/ds-canonical/skills/canonical-reviewer/SKILL.md',
   'packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md',
   'packages/design-system/ds-canonical/adapters/claude/agents/canonical-reviewer.md',

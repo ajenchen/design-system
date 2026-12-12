@@ -2,7 +2,8 @@
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M28 「鐵律:1 chat(session)= 1 working branch + 1 PR」 sha:b196eaed9f7b
-# @implements AGENTS.md#Git / release canonical 「**禁止**:direct push main / 同 chat 多 branch 或多 PR」 sha:37f18f7b15fa
+# @implements AGENTS.md#Git / release canonical 「**禁止**:direct push main / 同 chat 多 branch 或多 PR」 sha:457a92f9222c
+# @implements-reviewed 2026-12-12: 這段改了 1.5 發版同意的覆蓋範圍 —— 「必須重新確認」改成「從同意那版起算的成品頁(含待決題)0 項才免重新確認」(BL-458,含同日規格核對改寫實;判定在 release-orchestrator.mjs consentReviewCoverage),另刪了退役清單那句重複的檔案指標;本處實作的那一句字沒變、意思沒變,判定不用改。
 set -uo pipefail
 # PreToolUse hook: enforce protected-main solo-work canonical (M28)
 # SSOT: governance/memory/feedback_solo_dev_workflow.md + AGENTS.md # Git / release canonical

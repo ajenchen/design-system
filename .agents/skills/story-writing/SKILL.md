@@ -3,7 +3,7 @@ name: story-writing
 description: Guide for writing Storybook stories (.stories.tsx / .principles.stories.tsx / .anatomy.stories.tsx) with world-class example quality. Enforces real-product scenarios, 「人」+「舉一反三」tests, Rule-note 原則優先於結論, and anatomy 6-story structure(含 A11y,2026-04-24). Invoke when user says「寫 story」「新增範例」「補 anatomy」「principles story」or is about to create/edit any `.stories.tsx` file in design-system.
 ---
 
-<!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/story-writing/SKILL.md; provider: codex; do not edit this adapter view. -->
+<!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/story-writing/SKILL.md; provider: codex; do not edit this adapter view. -->
 <!-- @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「**Earn-existence 2 test**:(a) 教別 story 沒教的原則?(b) 移除後 spec 理解 degrade?兩題皆 NO → retire」 sha:208d1cfe642d -->
 <!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「**範例必真實業務場景**——Jira / Stripe / Notion / Figma 可辨識情境」 sha:bf5d58ccf74c -->
 
@@ -114,14 +114,14 @@ Checkpoint: 寫完後必驗:
 
 若 meta 使用 `tags: ['autodocs']`，另確認 `parameters.docs.description.component` 已用人話說清
 用途與何時用／近親分界；這是 Docs 首屏導讀，不是貼 component 名或 API 摘要。最後跑
-`node scripts/audit-content-quality.mjs --check`，缺導讀、stub、抽象名稱、可見符號圖或 raw Markdown
+`node scripts/gates/static/audit-content-quality.mjs --check`，缺導讀、stub、抽象名稱、可見符號圖或 raw Markdown
 任一項都不得交付。
 
 若 story 只供 automation probe(hover/focus/open snapshot、效能量測、import smoke)，在 story-level
 標 `tags: ['test-only']`：shared runtime 只把它從 sidebar + Autodocs 隱藏，仍保留 direct URL、index
 與 a11y/interaction runner。不得用 `!autodocs`，也不得搭配 `!dev` / `!test`；reader-facing scenario
 不得為了縮短目錄而誤標 test-only。語意與 regression 由 `story-rules.md` +
-`scripts/test-storybook-test-only-semantics.mjs` 看守。
+`scripts/tests/test-storybook-test-only-semantics.mjs` 看守。
 
 ## References
 

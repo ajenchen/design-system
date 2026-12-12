@@ -4,7 +4,7 @@
 **Status**:Phase 1-4 完成 2026-04-25(57/59 aligned 0 drift);**2026-05-01 verified 60/60 aligned 0 skipped**(當時 inventory 的 phase 1+2 structure done)。本文件現為 historical reference：目前 `compile-stories.mjs` 可在 stdout 編譯 canonical rows並做 spec/tsx metadata drift check，但不寫入 story files；執行 authority 是 `packages/design-system/ds-canonical/rules/story-rules.md`、`story-auto-compile-migrate` skill 與 deterministic audit。Phase 5 只是 future-reserved idea，沒有 consumer requirement 前不得自行重啟。
 - Phase 1(tsx `componentMeta`):56 元件 migrate 完成 + 2 已完成合規 + Button 手動 world-class refs
 - Phase 2(spec YAML frontmatter):variants / sizes auto-fill + Badge/Tag world-class refs 填 + `componentMeta.tokens` 自動 grep 填(2026-04-25)
-- Phase 3(compile script):`scripts/compile-stories.mjs --all --check` 0 drift
+- Phase 3(compile script):`scripts/gates/static/compile-stories.mjs --all --check` 0 drift
 - Phase 4(drift detection hook):`check_story_compile_drift.sh` PreToolUse 自動 verify
 - Phase 5(自動產生 canonical story rows):deferred,待有 consumer 需求
 **Goal**:stories 的 canonical 部分(variant 矩陣 / token 對照 / do-don't 列表)由 **spec.md + tsx 自動編譯產生**,人只寫「real-product scenarios」(Jira/Stripe 劇情)。保證 stories 永遠跟 spec + tsx 同步,零漂移。
@@ -39,7 +39,7 @@
                    │
                    ▼
 ┌─────────────────────────────────────────────────────┐
-│ scripts/compile-stories.mjs(編譯器)                  │
+│ scripts/gates/static/compile-stories.mjs(編譯器)                  │
 │ 1. 讀 spec frontmatter                              │
 │ 2. 讀 tsx 的 `componentMeta` export                  │
 │ 3. 合 / 驗證一致性                                   │
@@ -141,7 +141,7 @@ related:
 
 ### Phase 3 — Compile script
 
-`scripts/compile-stories.mjs` 讀 meta + frontmatter,產 `.anatomy.stories.tsx` 的 canonical section:
+`scripts/gates/static/compile-stories.mjs` 讀 meta + frontmatter,產 `.anatomy.stories.tsx` 的 canonical section:
 
 ```js
 import { buttonMeta } from '@/design-system/components/Button/button'
@@ -175,9 +175,9 @@ writeStory('button.anatomy.stories.tsx', {
 ```
 
 **Phase 3 deliverable**:
-- `scripts/compile-stories.mjs` 主編譯器
+- `scripts/gates/static/compile-stories.mjs` 主編譯器
 - `scripts/lib/{frontmatter,story-gen,merge,validate}.mjs` helpers
-- `package.json` 加 `"compile-stories": "node scripts/compile-stories.mjs"`
+- `package.json` 加 `"compile-stories": "node scripts/gates/static/compile-stories.mjs"`
 - Pre-commit hook:`compile-stories` + `git diff` — 若有 drift → fail commit
 
 ### Phase 4 — Integration + Migration

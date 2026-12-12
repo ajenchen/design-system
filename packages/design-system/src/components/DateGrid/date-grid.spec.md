@@ -203,7 +203,7 @@ DateGrid 是 internal primitive(見「定位」),一般 consumer 經 `DatePicker
    `onMouseLeave: () => setRangePreviewDay(null)`),2026-09-24 照 MUI 做「縫裡不清」時沒一起做這一半。
    兩張月曆並排時每張各是一張格陣:兩張之間的空白算離開(`../DatePicker/date-picker.spec.md`「滑鼠離開**日期格區**」)。
    縫與角裡照亮(維持上一天)不變;「偏離中線橫越時仍會閃」(D2)由第 2 條的「角」解決。
-   閘:`scripts/datepicker-range-preview.mjs`「慢慢移出」段(`exit` 家族,含對照組;(c) 路線貼上緣 2px,先穿過角再出去)。
+   閘:`scripts/gates/browser/datepicker-range-preview.mjs`「慢慢移出」段(`exit` 家族,含對照組;(c) 路線貼上緣 2px,先穿過角再出去)。
 5. `handleGridClick` / `handleGridPointerDown` / `handleGridMouseMove` / `handleDayFocus`(2026-09-26):框亮著時在縫或角裡點下去 = 點停留日,
    游標同為手形;`handleDayFocus` 只記「滑鼠停留之後,鍵盤又移了看得見的焦點」(最後一個輸入是鍵盤 → 縫與角不接點擊),不改任何焦點行為 ——
    見下一節「縫與角裡的點擊」。
@@ -270,7 +270,7 @@ React Aria 實測相同,R20 已指出 —— 它在「月曆裡、但不在按�
 Ant 靠「整格都是那一天」達成同樣的「亮了就點得到」,但它能點的方格(36)大於畫出來的方塊(24),正是本 DS 09-24 撤掉的那條路(上方「日期格的命中區 = 可視形狀」)。
 Ant 整格是手形(上表 `#L364-L367`),與本節「點得到的縫與角是手形」同一個道理。
 
-閘:`scripts/datepicker-range-preview.mjs` 的 `corner` 家族(四條角落路線,每步 1px)與 `gapclick` 家族(角、縫各點一次 + 沒有框時的對照面),
+閘:`scripts/gates/browser/datepicker-range-preview.mjs` 的 `corner` 家族(四條角落路線,每步 1px)與 `gapclick` 家族(角、縫各點一次 + 沒有框時的對照面),
 兩家各有 `--selftest` 對照組(把「離開圓進到角」改寫成離開格陣 / 攔下縫與角裡的點擊並把游標蓋回 auto → 必須紅)。
 
 **依據不是觸控尺寸建議** —— 本 DS 明確不以「手指要多大才點得到」當命中區的依據
@@ -309,7 +309,7 @@ Ant 整格是手形(上表 `#L364-L367`),與本節「點得到的縫與角是手
 - day cell 固定 `h-field-sm w-[var(--field-height-sm)]`(28px @ md / 32px @ lg)
 - week header 同寬,`h-field-sm`
 - **Cell 之間 gap = 4px(H + V)**:走 table-native `border-separate border-spacing-1`,不用 grid layout(grid 會 break border-spacing)
-- **Caption row alignment canonical**:`pt-3 + h-field-xs + mb-3 = 12 + 24 + 12 = 48px`
+- **Caption row alignment canonical**:上內距 `var(--field-px)` + `h-field-xs` + `mb-3`(md = 12 + 24 + 12 = 48px)—— 上內距是運算式不是 `pt-3`(2026-12-11 前這行寫 `pt-3`,實作 2026-09-18 起讀 `var(--field-px)`)
   - DateGrid month_caption + TimePickerSidePanel header **必走同樣 48px caption row 結構**
   - title text vertical center Y 一致 = 12 + 12 = 24px(from container top)
   - 兩邊的上內距讀同一個運算式 `var(--field-px)`(本節第一條「`DatePicker` 的 footer 與右側時間欄的上內距讀**同一個運算式**」;`TimePickerSidePanel` root 刻意 bottom = 0,見 date-picker.tsx docblock),不是兩個要手動同步的字面值
@@ -327,7 +327,7 @@ Prev/Next chevron 用 `<Button variant="text" size="xs" iconOnly>`(DS primitive 
 | **單月**(DatePicker 單日 / 單月區間 / 有時間的區間、Calendar 的導覽小月曆) | 年月標題**靠左**(左緣 = 第一欄日期格左緣);‹ › **兩顆相鄰一起靠右**(右緣 = 最後一欄日期格右緣),兩顆之間 `gap-2`(8)。Tab 順序 = 看到的順序(標題 → ‹ → ›)。`navLayout="after"`;兩顆包在 RDP 的 `Nav` 容器裡,容器 `role="none"`、不帶名稱(不新增地標;2026-12-04 前沒有地標) | MUI X 標題容器 `marginRight: 'auto'`、後接 `PickersArrowSwitcher`(<https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-date-pickers/src/PickersCalendarHeader/PickersCalendarHeader.tsx#L57-L70>、<https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-date-pickers/src/PickersCalendarHeader/PickersCalendarHeader.tsx#L245-L255>);Fluent v9 年月鈕 `flexGrow: 1`、`textAlign: 'left'`,後接 `CalendarDayNavigationButtons`(<https://github.com/microsoft/fluentui/blob/f46aa451a1c809eb3fd22a23437500d23c96abd7/packages/react-components/react-calendar-compat/library/src/components/CalendarDay/useCalendarDayStyles.styles.ts#L47-L63>、<https://github.com/microsoft/fluentui/blob/f46aa451a1c809eb3fd22a23437500d23c96abd7/packages/react-components/react-calendar-compat/library/src/components/CalendarDay/CalendarDay.tsx#L63-L77>);react-day-picker v9.14.0「`after`: Displays the buttons after the caption. This ensures the tab order matches the visual order.」(<https://github.com/gpbl/react-day-picker/blob/v9.14.0/src/types/props.ts#L228-L241>)。兩顆之間 8 是 DS 自己的按鈕群微距(Calendar 工具列 `<nav>` 同值)【AI 推導】 |
 | **多月並排**(DatePicker 區間的兩張月曆) | **兩端各一顆(2026-12-04 定案;user「如果確認mui也是照妳建議的那樣，那就照你建議」,協調者查證條件成立:MUI X 區間標頭 `isPreviousHidden={monthIndex !== 0}`、`isNextHidden={monthIndex !== calendars - 1}`,<https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-date-pickers-pro/src/PickersRangeCalendarHeader/PickersRangeCalendarHeader.tsx#L72-L84>)**:‹ 在第一張左上、› 在最後一張右上、每張年月置中(`navLayout="around"`)。單月的排法不外推到多月(M8:跨類別外推是新主張),查證結果多月三家都是「兩端各一顆、年月置中」,沒有一家把兩顆收在最後一張右邊 | MUI X 多月標頭 `justifyContent: 'space-between'`、第一張只留 ‹、最後一張只留 ›(<https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-date-pickers-pro/src/PickersRangeCalendarHeader/PickersRangeCalendarHeader.tsx#L18-L25>、<https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-date-pickers-pro/src/PickersRangeCalendarHeader/PickersRangeCalendarHeader.tsx#L72-L84>);Polaris 標頭 `justify-content: space-between`、年月 `alignment="center"`(<https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/DatePicker/DatePicker.module.css#L140-L146>、<https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/DatePicker/components/Month/Month.tsx#L161-L167>);rc-picker(Ant Design 的底層)第一張 `hideNext`、第二張 `hidePrev`(<https://github.com/react-component/picker/blob/b92dd5b71bfd2735d22950933b37ffce76bc8478/src/PickerInput/Popup/PopupPanel.tsx#L80-L101>),Ant Design 面板 `textAlign: 'center'`(<https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/date-picker/style/panel.ts#L195-L201>) |
 
-閘:`scripts/date-grid-header-invariant.mjs`(兩種密度量單月標題左緣 = 第一欄格左緣、‹ › 相鄰且右緣 = 最後一欄格右緣、Tab 順序 = 看到的順序;多月 ‹ 在第一張、› 在最後一張)。
+閘:`scripts/gates/browser/date-grid-header-invariant.mjs`(兩種密度量單月標題左緣 = 第一欄格左緣、‹ › 相鄰且右緣 = 最後一欄格右緣、Tab 順序 = 看到的順序;多月 ‹ 在第一張、› 在最後一張)。
 
 **Icon 顏色 = Button 預設 `text-foreground`(neutral-9 實色;2026-12-01 起不透明,BL-141,`../../tokens/color/color.spec.md`「文字 / Icon 層級」)**,**對齊 DS 一致設計語言**(M23):
 - Icon-only Button 預設 = neutral-9(本 DS 既有 canonical)
@@ -360,7 +360,7 @@ Range 起訖使用 stadium 端點，讓連續區間有清楚的開始、延伸�
 
 **世界級同一套(元件參數優先,沒給才由語系經 CLDR 推)**:React Aria 先 `getWeekInfo()`、再看 `-fw-` 擴充、最後查 CLDR 表(https://github.com/adobe/react-spectrum/blob/main/packages/@internationalized/date/src/queries.ts),Calendar 的 `firstDayOfWeek` 覆寫語系推出的預設(https://react-aria.adobe.com/Calendar)。Atlassian 的 `weekStartDay` 沒給才從 locale 推(https://atlassian.design/components/calendar/code),不支援 `getWeekInfo` 時用內建 CLDR 48 例外表(https://unpkg.com/@atlaskit/locale@5.5.0/dist/es2019/internal/localization-provider/get-week-info.js)。MUI X Scheduler 先 `getWeekInfo()`、瀏覽器不支援時改用地區週資料、支援 `-u-fw-mon`(https://mui.com/x/react-scheduler/event-calendar/localization/)。
 
-**例**(判定表在 `scripts/test-week-start.mjs`,原生 / 舊屬性 / 內建表三條路同結果):zh-TW、zh-Hant-TW、zh-HK、zh-SG、en-US = 週日;zh-CN、zh-Hans-CN、en-GB、de-DE = 週一;zh-TW-u-fw-mon = 週一。
+**例**(判定表在 `scripts/tests/test-week-start.mjs`,原生 / 舊屬性 / 內建表三條路同結果):zh-TW、zh-Hant-TW、zh-HK、zh-SG、en-US = 週日;zh-CN、zh-Hans-CN、en-GB、de-DE = 週一;zh-TW-u-fw-mon = 週一。
 
 **這條規則不管的**:`-u-rg-`(地區覆寫)只有原生那條路認,內建表照語系本身的地區查(ICU 對 `-u-rg-` 的接受規則實測不規則,後備不猜,細節在 `date-locale.ts` 檔頭)。週末是哪幾天、第一週怎麼算(週數)不在這條規則裡。
 
@@ -374,7 +374,7 @@ Range 起訖使用 stadium 端點，讓連續區間有清楚的開始、延伸�
 | 語系字串(或沒傳),語言不是英文 | `Intl.DateTimeFormat` 照語系寫:標題 `{ month: 'long', year: 'numeric' }`(react-day-picker 自己對年在前語系用的同一組選項,`node_modules/react-day-picker/dist/esm/classes/DateLib.js` `formatMonthYear`)、星期 `{ weekday: 'narrow' }`、月份下拉 `{ month: 'long' }`。zh-TW =「2026年8月」「日 一 二 三 四 五 六」(與傳 date-fns zhTW 物件畫出來的星期列同一組字) |
 | 語系字串,語言是英文(en-US / en-GB …) | 照 react-day-picker 內建英文(「August 2026」「Su Mo …」),與 2026-12-04 前相同 |
 
-年份下拉照舊只寫數字。consumer 傳的 `formatters` 逐鍵勝過上表。**為什麼改**:DatePicker 的 `locale` 是語系字串,2026-12-04 前沒交給 DateGrid,選單裡的日曆不論語系一律英文,與預設 zh-TW 不符(BL-182 前置)。唯一實作 `date-grid.tsx` `gridTextFormattersFor`;閘 `scripts/date-segment-format-invariant.mjs` GRID-TEXT-*(畫出來的字)+ `scripts/test-week-start.mjs`(DatePicker 每個 `<DateGrid` 都帶 `locale`)。
+年份下拉照舊只寫數字。consumer 傳的 `formatters` 逐鍵勝過上表。**為什麼改**:DatePicker 的 `locale` 是語系字串,2026-12-04 前沒交給 DateGrid,選單裡的日曆不論語系一律英文,與預設 zh-TW 不符(BL-182 前置)。唯一實作 `date-grid.tsx` `gridTextFormattersFor`;閘 `scripts/tools/date-segment-format-invariant.mjs` GRID-TEXT-*(畫出來的字)+ `scripts/tests/test-week-start.mjs`(DatePicker 每個 `<DateGrid` 都帶 `locale`)。
 
 ---
 
@@ -393,10 +393,10 @@ Range 起訖使用 stadium 端點，讓連續區間有清楚的開始、延伸�
 react-day-picker v9 自動處理:
 - **鍵盤**：ArrowLeft/Right 切日,ArrowUp/Down 切週,Shift+ArrowLeft/Right 切月、Shift+ArrowUp/Down 切年,PageUp/Down 切月、Shift+PageUp/Down 切年,Home/End 切週首尾
 - **ARIA**：`role="grid"` + 日格 `role="gridcell" aria-selected`
-- **Focus**：`autoFocus` prop 自動 focus 到選中日(或今天)
+- **Focus**：`autoFocus` prop 自動 focus 到選中日(或今天)。DatePicker 什麼時候傳它(不能打字一律傳;可打字只在鍵盤 `↓` 打開時傳)由全欄位家族的規則決定(2026-12-09),住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」三
 - **Locale**：`locale` prop(語系字串或 date-fns 語系物件)控制月份與星期標頭語言,見上方「語系」;週首日見上方「週起始日」(由語系代碼經 CLDR 推,不讀物件裡寫的值)
 
-**DS 自訂部分**:day button 的焦點框由本元件 classNames 覆寫為 DS 焦點幾何(`focus-visible:focus-ring-inset`,填色格 `focus-ring-inset-emphasis`,見上方 cell state 表「focus-visible」列;非 RDP 預設樣式);SR 文案經 RDP `labels` API 提供中文 default(nav「上一個月 / 下一個月」、day / weekday / grid 等全繁中,對齊 2026-07-04 全庫 SR label 中文 canonical),consumer 傳 `labels` 可逐鍵覆寫(i18n),不在 components override 內 hardcode `aria-label`(會蓋死覆寫通道);DS 自己的字(‹ › 名稱、「今天,」前綴、「,已選取」後綴、月份 / 年份下拉、週數與週數欄頭)也可經 I18nProvider `date-grid.*` 換(`previous` / `next` / `todayPrefix` / `selectedSuffix` / `monthDropdown` / `yearDropdown` / `weekNumber(n)` / `weekNumberHeader`,0.1.0-beta.158 起;預設字與先前寫死的相同),`labels` 的整支函式照舊勝過它。讀屏名稱裡的**日期**(日期鈕 / 格、月份格陣、星期名)跟 `locale` 的語系代碼走(Intl,同 Calendar 讀屏日期跟 `locale`),沒傳 `locale` = DS 預設語系 zh-TW(「2026年7月15日 星期三」,與 2026-12-01 前寫死的相同);2026-12-01 前固定 zh-TW,傳英文語系時畫面英文、讀屏仍念中文日期(閘 `scripts/date-segment-format-invariant.mjs` GRID-EN / GRID-DEFAULT)。其餘 consumer 無需額外處理,保留 react-day-picker API 即可。
+**DS 自訂部分**:day button 的焦點框由本元件 classNames 覆寫為 DS 焦點幾何(`focus-visible:focus-ring-inset`,填色格 `focus-ring-inset-emphasis`,見上方 cell state 表「focus-visible」列;非 RDP 預設樣式);SR 文案經 RDP `labels` API 提供中文 default(nav「上一個月 / 下一個月」、day / weekday / grid 等全繁中,對齊 2026-07-04 全庫 SR label 中文 canonical),consumer 傳 `labels` 可逐鍵覆寫(i18n),不在 components override 內 hardcode `aria-label`(會蓋死覆寫通道);DS 自己的字(‹ › 名稱、「今天,」前綴、「,已選取」後綴、月份 / 年份下拉、週數與週數欄頭)也可經 I18nProvider `date-grid.*` 換(`previous` / `next` / `todayPrefix` / `selectedSuffix` / `monthDropdown` / `yearDropdown` / `weekNumber(n)` / `weekNumberHeader`,0.1.0-beta.158 起;預設字與先前寫死的相同),`labels` 的整支函式照舊勝過它。讀屏名稱裡的**日期**(日期鈕 / 格、月份格陣、星期名)跟 `locale` 的語系代碼走(Intl,同 Calendar 讀屏日期跟 `locale`),沒傳 `locale` = DS 預設語系 zh-TW(「2026年7月15日 星期三」,與 2026-12-01 前寫死的相同);2026-12-01 前固定 zh-TW,傳英文語系時畫面英文、讀屏仍念中文日期(閘 `scripts/tools/date-segment-format-invariant.mjs` GRID-EN / GRID-DEFAULT)。其餘 consumer 無需額外處理,保留 react-day-picker API 即可。
 
 ---
 
@@ -432,7 +432,7 @@ DateGrid 本元件是**對 `react-day-picker` 的 `<DayPicker>` 元件薄包裝*
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `calendar-parts.spec.md`
 - `calendar.spec.md`

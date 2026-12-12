@@ -6,7 +6,7 @@ World-class design system — components, patterns, tokens, hooks (single source
 npm install @qijenchen/design-system
 ```
 
-Tailwind v4 + React 18+ project required. License: UNLICENSED (internal use).
+Tailwind v4 + React 18+ project required. License: MIT (see `LICENSE`).
 
 ---
 
@@ -19,13 +19,15 @@ Tailwind v4 + React 18+ project required. License: UNLICENSED (internal use).
 | GitHub 範本 repo | 在 [`ajenchen/ds-product-template`](https://github.com/ajenchen/ds-product-template) 按 **Use this template**,再 clone |
 | npm | `npx --package @qijenchen/design-system@<確切版本> qijenchen-ds-init my-product`(已裝好本套件時:`npx qijenchen-ds-init my-product`) |
 
-**等價保證**:兩個入口出自同一個產生器(DS repo 的 `scripts/build-published-template-mirror.mjs`),npm 入口寫出的檔與同版本的範本 repo 路徑、內容、執行權限逐位元相同。唯一例外是 `package-lock.json`:範本 repo 的由發版流程產生,npm 入口由你第一次 `npm install --package-lock-only` 產生。DS repo 的 CI 每個 PR 都用發版的同一個打包方式打出套件、實跑 `qijenchen-ds-init`,與產生器的輸出逐檔比對(`scripts/test-product-template-init.mjs`)。
+**等價保證**:兩個入口出自同一個產生器(DS repo 的 `scripts/tools/build-published-template-mirror.mjs`),npm 入口寫出的檔與同版本的範本 repo 路徑、內容、執行權限逐位元相同。唯一例外是 `package-lock.json`:範本 repo 的由發版流程產生,npm 入口由你第一次 `npm install --package-lock-only` 產生。DS repo 的 CI 每個 PR 都用發版的同一個打包方式打出套件、實跑 `qijenchen-ds-init`,與產生器的輸出逐檔比對(`scripts/tests/test-product-template-init.mjs`)。
 
 `qijenchen-ds-init` 只寫進還不存在或空的資料夾(只有 `.git` 也可以),寫之前先驗套件內每個檔的 sha256,失敗不留半套。建好之後照它印的下一步做:`git init`(需要時)→ `npm install --package-lock-only` → `npm run setup:all`。加 `--setup` 就由它在寫完檔後依序跑完這三步(已有 `.git` 就跳過 `git init`);簽章驗證與治理檢查照常跑、不跳過,任一步失敗就停在那一步、以非 0 結束,並印出從哪一步接著跑(寫好的檔不刪):
 
 ```bash
 npx --package @qijenchen/design-system@<確切版本> qijenchen-ds-init my-product --setup
 ```
+
+**GitHub 遠端與受保護的 `main` 要你自己設**:npm 入口建好的資料夾沒有遠端,先在 GitHub 建一個空 repo,`git remote add origin <網址>` 再推 `main`;兩個入口都要在 GitHub 把 `main` 設成受保護(branch ruleset:合併要走 PR、核准數 0、對話串要解決,必過的檢查只有一個 `Verify consumer`(範本的 `.github/workflows/audit.yml`),禁 force push 與刪除)。產品端 `AGENTS.md` 的流程(一件工作一條分支、一個 PR,進受保護的 `main`)以它為前提,範本裡沒有任何東西能替你開這個設定。
 
 **最後一步要你自己做:在專案資料夾重開 Claude Code**(第一次會問要不要信任這個資料夾,選信任;用 Codex 也在這個資料夾開)。在別的資料夾開,專案的規則(`AGENTS.md` / `CLAUDE.md`)、hooks、skills 都不會載入,也沒有提示;資料夾沒選信任,專案的 `AGENTS.md` / `CLAUDE.md` 不會載入。重開只能由你做,`qijenchen-ds-init` 建好時(有沒有 `--setup` 都一樣)會再醒目提示一次。既有專案只要用元件,照下面「Quick start」即可,不必跑它。
 
@@ -77,7 +79,7 @@ createRoot(document.getElementById('root')!).render(
 ```tsx
 import { SidebarProvider } from '@qijenchen/design-system'
 
-<SidebarProvider activeId={currentRouteId} onSelect={setActiveId}>
+<SidebarProvider activeId={currentRouteId} onActiveChange={setActiveId}>
   <Sidebar>...</Sidebar>
   <main>...</main>
 </SidebarProvider>
@@ -101,7 +103,7 @@ Token system 用 `data-theme="light"|"dark"` attribute 切換,非 class-based。
 import { Button, Avatar, Dialog } from '@qijenchen/design-system'
 
 <Button variant="primary">儲存</Button>
-<Avatar name="Wendy" />
+<Avatar alt="Wendy" />
 <Dialog>...</Dialog>
 ```
 
@@ -174,8 +176,8 @@ Token `--font-sans` stack = `Roboto, -apple-system, BlinkMacSystemFont, "Segoe U
 
 | 症狀 | 原因 / 修法 |
 |---|---|
-| 元件 render 但**完全沒樣式** | 漏 `@source` directive(Tailwind v4 不掃 node_modules),補 globals.css `@source '../node_modules/@qijenchen/design-system/**/*.{js,ts,jsx,tsx}'` |
-| `Failed to resolve "./dist/globals.css"` | beta.6 以前 exports map bug,升 `@beta` latest (beta.7+ 已 fix) |
+| 元件 render 但**完全沒樣式** | 漏 `@source` directive(Tailwind v4 不掃 node_modules),補 globals.css `@source '../node_modules/@qijenchen/design-system/src/**/*.{js,ts,jsx,tsx}'`(與上方「Quick start」CSS entry 第 3 行同一條) |
+| `Failed to resolve "./dist/globals.css"` | beta.6 以前 exports map bug(beta.7 起已修);改裝 beta.7 以後的確切版本(`npm install -E @qijenchen/design-system@<確切版本>`),不要用 `@beta` / `latest` 這類會移動的標籤 |
 | iconOnly Button 卡死 / warn | App root 缺 `<TooltipProvider>` |
 | Sidebar selection 行為怪 | 不用 `isActive={true}`,改用 `<SidebarProvider activeId={...}>` |
 | Dark mode 不切換 | 確認 `<html data-theme="dark">`(attribute,非 class)|
@@ -185,4 +187,4 @@ Token `--font-sans` stack = `Roboto, -apple-system, BlinkMacSystemFont, "Segoe U
 
 ## License
 
-UNLICENSED — internal use only.
+MIT — 全文見本套件的 `LICENSE`。部分元件改寫自 shadcn/ui 等 MIT 授權的開源專案,它們的版權與授權聲明收在 `THIRD_PARTY_NOTICES.md`(兩份都隨 npm 套件發布)。

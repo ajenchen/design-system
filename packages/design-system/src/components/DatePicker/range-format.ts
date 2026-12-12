@@ -1,6 +1,6 @@
 /**
  * @internal — DatePicker 的日期時間文字:Range 檢視模式 `formatRange` 的合併判定、帶時間時的預設寫法、打字解析認上下午 —— 純函式,
- * 供判定表逐格驗(scripts/test-date-range-format.mjs)。不進 barrel / subpath(元件資料夾的 index 只轉出口 .tsx;consumer 用不到它,
+ * 供判定表逐格驗(scripts/tests/test-date-range-format.mjs)。不進 barrel / subpath(元件資料夾的 index 只轉出口 .tsx;consumer 用不到它,
  * 只有 DatePicker、TimePicker、Calendar 內部與測試消費)。
  *
  * ── 消費的 SSOT ──

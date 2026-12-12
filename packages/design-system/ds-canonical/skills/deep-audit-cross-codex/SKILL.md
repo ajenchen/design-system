@@ -59,7 +59,7 @@ When the active run has `reviewSelection.kind=provider-review-capability-selecti
 materialize synthetic broker envelopes. Complete the local review against the frozen run,
 write the canonical self-attested JSON bundle, then import it once with:
 
-`node scripts/import-waived-self-review.mjs --input <absolute-or-repository-contained-path> [--evidence-root <path>] --json`
+`node scripts/tools/import-waived-self-review.mjs --input <absolute-or-repository-contained-path> [--evidence-root <path>] --json`
 
 Bundle shape SSOT: `scripts/schemas/deep-audit-evidence-contract.schema.json#/$defs/waivedSelfReview`.
 

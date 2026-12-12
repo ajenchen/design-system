@@ -46,6 +46,8 @@ FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // .file_path //
 case "$FILE_PATH" in *.js|*.jsx|*.ts|*.tsx|*.cjs|*.cjsx|*.cts|*.ctsx|*.mjs|*.mjsx|*.mts|*.mtsx|*.css|*.md) ;; *) exit 0 ;; esac
 QUALITY=0
 printf '%s' "$FILE_PATH" | grep -Eq '(^|/)apps/[^/]+/src/.*\.[cm]?[jt]sx?$' && QUALITY=1
+# 產品登記過的共用層(BL-153)的 src 同 app 的 src
+printf '%s' "$FILE_PATH" | grep -Eq '(^|/)packages/[^/]+/src/.*\.[cm]?[jt]sx?$' && governance_in_shared_workspace "$FILE_PATH" && QUALITY=1
 KIND=""
 case "$FILE_PATH" in
   */node_modules/*|*/dist/*) ;;
@@ -218,7 +220,7 @@ if grep -Eq 'layout="primary-header"|layout=\{('\''|")primary-header('\''|")\}' 
   fi
 fi
 
-# 帳號入口 duplicate(2026-07-30 WM F9 layer 3;app-shell.spec.md「帳號入口放置 SSOT」:帳號入口只能出現一次)。
+# 帳號入口 duplicate(2026-07-30 WM F9 layer 3;app-shell.spec.md「帳號入口(Account entry)放置 SSOT」:帳號入口只能出現一次)。
 # 上段攔「宣告 primary-header + SidebarFooter」;本段補 mode 字面不在檔內的 dual-entry 缺口(WM 錨例 =
 # apps/work/src/App.tsx pre-fix 1a26bd1^:SidebarHeader 右上 avatar 帳號選單與 SidebarFooter user 區並存):
 #   header 帳號簽名 = SidebarHeader block 內 <AccountMenu> OR(<DropdownMenuTrigger> + <Avatar>/<ItemAvatar>
@@ -266,7 +268,9 @@ if [ -n "$KIND" ]; then
     || governance_hook_integrity_fail 'removed-names target path could not be made project-relative'
   REMOVED_SCOPE=1
   case "$KIND" in
-    code) printf '%s' "$REL" | grep -Eq '^(apps/[^/]+/)?src/' || REMOVED_SCOPE=0 ;;
+    code) printf '%s' "$REL" | grep -Eq '^(apps/[^/]+/)?src/' \
+      || { printf '%s' "$REL" | grep -Eq '^packages/[^/]+/src/' && governance_in_shared_workspace "$FILE_PATH"; } \
+      || REMOVED_SCOPE=0 ;;
     doc) printf '%s' "$REL" | grep -Eq '^docs/|^governance/overlay\.md$' || REMOVED_SCOPE=0 ;;
   esac
   [ "$KIND" = doc ] && [ -f "$PROJECT_ROOT/packages/design-system/ds-changes.json" ] && REMOVED_SCOPE=0

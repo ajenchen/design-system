@@ -4,7 +4,7 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { createColumnHelper } from '@tanstack/react-table'
-import { Pencil, Trash2, MoreVertical, Search, Filter, Eye, Download, Plus, ArrowUpDown, Copy, Bug, BookOpen, SquareCheck } from 'lucide-react'
+import { Pencil, Trash2, MoreVertical, Search, Filter, Eye, Download, Plus, ArrowUpDown, Copy, Bug, BookOpen, SquareCheck, Info } from 'lucide-react'
 import { DataTable, DataTableCellContent, type DataTableApi, type DataTableColumnDef, type DataTableLabels, type DataTableRowMoveAction, type DataTableSelection } from './data-table'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { Tag } from '@/design-system/components/Tag/tag'
@@ -28,13 +28,16 @@ import { Button } from '@/design-system/components/Button/button'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { Input } from '@/design-system/components/Input/input'
 import { Select } from '@/design-system/components/Select/select'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BulkActionBar } from '@/design-system/components/BulkActionBar/bulk-action-bar'
 import { Alert } from '@/design-system/components/Alert/alert'
 import { Popover, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { DataTableRowMoveItems } from './data-table-row-move'
-import { Field, FieldLabel, FieldError, useFormValidation } from '@/design-system/components/Field/field'
+import { Field, FieldLabel, FieldDescription, FieldError, useFormValidation } from '@/design-system/components/Field/field'
+import { Slider } from '@/design-system/components/Slider/slider'
+import { UNFREEZE_MIN_SCROLL_AREA_PX } from './lib/pinned-fit'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { DataToolbar } from '@/design-system/stories-helpers/scene/data-toolbar'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -50,7 +53,7 @@ import { InFieldWidthFixture } from './_in-field-width-fixture'
 // ── Person sample data canonical ──
 // 對齊 ProfileCard.stories「Default」預設呈現:name + subtitle + status + statusMessage + fields
 // avatar.spec.md DS-wide:所有 person avatar hover 必出現 ProfileCard,展示資訊一致(不可精簡)
-// 兩個預設欄位(ID / 員工編號)走 PersonData 的 id / employeeNumber,不寫進 fields —— 2026-10-21 前 ID 寫在 fields:被去重後排到「員工編號」後面,員工編號則是「-」、副標卻寫著 EMP-xxxx(profile-card.spec.md「舊寫法用 `fields` 傳同名欄位的 story 已全部改走 `defaultFieldValues`」;閘 overlay-story-contract S8)
+// 兩個預設欄位(ID / 員工編號)走 PersonData 的 id / employeeNumber,不寫進 fields —— 2026-10-21 前 ID 寫在 fields:被去重後排到「員工編號」後面,員工編號則是「-」、副標卻寫著 EMP-xxxx(profile-card.spec.md「兩個預設欄位」;閘 overlay-story-contract S8)
 import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
 import { productCatalog } from '@/design-system/stories-helpers/data/product-catalog'
 import { orderColumns, ORDER_ROWS } from '@/design-system/stories-helpers/data/order-table'
@@ -481,12 +484,13 @@ const ISSUES: Issue[] = [
 export const RowAutoHeightCustomCells: Story = {
   name: '自動行高 × 自訂儲存格',
   parameters: {
-    docs: { description: { story: '指派人(頭像 + 名字 + email)與標籤是自訂儲存格,用 `DataTableCellContent` 包起來:指派人用 `avatar` + `description`(這張表有換行欄、整張靠上,頭像是一行字高、對齊第一行),比一行字高的 Tag 放進 `ItemPrefix`。第一行跟標題、狀態對在同一條線;標題換行把列撐高時,第一行(含頭像)位置不變,多的高度往下長。' } },
+    docs: { description: { story: '指派人(頭像 + 名字 + email)與標籤是自訂儲存格,用 `DataTableCellContent` 包起來:指派人用 `avatar` + `description`(這張表有換行欄、整張靠上,頭像是一行字高、對齊第一行),比一行字高的 Tag 放進 `ItemPrefix`。這一列代表議題,指派人只是它的一個屬性,名字用一般粗細(item-anatomy「名字粗細」)。第一行跟標題、狀態對在同一條線;標題換行把列撐高時,第一行(含頭像)位置不變,多的高度往下長。' } },
   },
   render: () => {
     const cols: DataTableColumnDef<Issue>[] = [
       { accessorKey: 'key', header: 'Key', meta: { type: 'string', wrap: true, width: 110 } },
       { accessorKey: 'title', header: '標題', meta: { type: 'string', wrap: true, width: 320 } },
+      // 這一列代表議題,人只是「指派人」這一欄的屬性 → 名字一般粗細(item-anatomy.spec.md「名字粗細」;data-table.spec.md「十一之一」)
       { id: 'assignee', header: '指派人', meta: { width: 260 }, cell: ({ row }) => (
         <DataTableCellContent avatar={{ src: row.original.assignee.avatarUrl, alt: row.original.assignee.name }} description={row.original.email}>
           {row.original.assignee.name}
@@ -505,8 +509,8 @@ export const RowAutoHeightCustomCells: Story = {
   },
 }
 
-// 自訂儲存格裡滑過才出現的鈕(2026-12-06 BL-251;item-anatomy.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」):
-// 團隊文件清單的標題格,滑過 / 鍵盤走到才出現「在側邊預覽」「複製連結」兩顆。閘 scripts/hover-reveal-no-reserve-invariant.mjs 量第一列
+// 自訂儲存格裡滑過才出現的鈕(2026-12-06 BL-251;row-suffix.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」):
+// 團隊文件清單的標題格,滑過 / 鍵盤走到才出現「在側邊預覽」「複製連結」兩顆。閘 scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs 量第一列
 // (兩顆、換行的格:出現時不擠字、不重新換行、列高不變、鈕底下的字淡出)。
 interface TeamDoc { id: string; title: string; owner: string; updatedAt: string }
 const TEAM_DOCS: TeamDoc[] = [
@@ -566,14 +570,15 @@ const PROJECT_MEMBERS: ProjectMember[] = [
 export const RowHeightMiddleMembers: Story = {
   name: '自動行高 × 整列置中:專案成員',
   parameters: {
-    docs: { description: { story: '內容高度可以預期的表(不能就地編輯、沒有換行欄)不寫 `verticalAlign` 就整列置中:列照樣跟著最高的內容長(這裡是 32 的角色下拉),每一格、勾選框與列尾操作都對在列的中線。成員格用 `DataTableCellContent` 的 `avatar` + `description`:置中的表裡頭像是大一號(`block`)、對齊名字 + email 整塊的中心。有可編輯欄或換行欄的表,不寫時自動靠上(第一行規則);想一律靠上就寫 `verticalAlign="top"`。' } },
+    docs: { description: { story: '內容高度可以預期的表(不能就地編輯、沒有換行欄)不寫 `verticalAlign` 就整列置中:列照樣跟著最高的內容長(這裡是 32 的角色下拉),每一格、勾選框與列尾操作都對在列的中線。成員格用 `DataTableCellContent` 的 `avatar` + `description`:置中的表裡頭像是大一號(`block`)、對齊名字 + email 整塊的中心;這一列代表那位成員,名字用 medium(item-anatomy「名字粗細」)。有可編輯欄或換行欄的表,不寫時自動靠上(第一行規則);想一律靠上就寫 `verticalAlign="top"`。' } },
   },
   render: function ProjectMembersStory() {
     const [roles, setRoles] = React.useState<Record<string, string>>(() => Object.fromEntries(PROJECT_MEMBERS.map((m) => [m.id, m.role])))
     const cols: DataTableColumnDef<ProjectMember>[] = [
+      // 這一列代表那個人 → 名字 medium(item-anatomy.spec.md「名字粗細」;data-table.spec.md「十一之一」)
       { id: 'member', header: '成員', meta: { width: 300 }, cell: ({ row }) => (
         <DataTableCellContent avatar={{ src: row.original.person.avatarUrl, alt: row.original.person.name }} description={row.original.email}>
-          {row.original.person.name}
+          <span className="font-medium">{row.original.person.name}</span>
         </DataTableCellContent>
       ) },
       { id: 'role', header: '角色', meta: { width: 180 }, cell: ({ row }) => (
@@ -619,18 +624,20 @@ export const CellErrorsImportPreview: Story = {
   render: () => {
     const cols: DataTableColumnDef<ImportPreviewRow>[] = [
       { accessorKey: 'line', header: 'CSV 行號', meta: { type: 'number', width: 100 } },
+      // 每一列是一位要匯入的成員(這一列代表那個人)→ 名字 medium(item-anatomy.spec.md「名字粗細」;data-table.spec.md「十一之一」)
       { id: 'member', header: '成員', meta: { width: 300 }, cell: ({ row }) => (
         <DataTableCellContent avatar={{ src: row.original.person.avatarUrl, alt: row.original.person.name }} description={row.original.email}>
-          {row.original.person.name}
+          <span className="font-medium">{row.original.person.name}</span>
         </DataTableCellContent>
       ) },
       { accessorKey: 'department', header: '部門', meta: { width: 200 } },
       { id: 'role', header: '角色', meta: { width: 200 }, cell: ({ row }) => (
         <DataTableCellContent>
-          {/* 第二行是產品提示、會換行(不截斷,所以不用 description):字級字色同 DataTableCellContent 的 description(caption 12px + fg-secondary,spec「十一之一」) */}
+          {/* 第二行是產品提示、會換行(不截斷,所以不用 description):字級、字色、與第一行的間距同 DataTableCellContent 的 description
+              (caption 12px + fg-secondary + --item-gap-label-desc-scanning,item-anatomy「兩種閱讀模式」快速找;spec「十一之一」) */}
           <span className="flex min-w-0 flex-col">
             <span className="truncate">{row.original.role}</span>
-            {row.original.currentRole && <span className="text-caption text-fg-secondary">目前是「{row.original.currentRole}」,匯入後會更新</span>}
+            {row.original.currentRole && <span className="mt-[var(--item-gap-label-desc-scanning)] text-caption text-fg-secondary">目前是「{row.original.currentRole}」,匯入後會更新</span>}
           </span>
         </DataTableCellContent>
       ) },
@@ -650,10 +657,64 @@ export const CellErrorsImportPreview: Story = {
   },
 }
 
-// 自訂標準列高(standardRowHeight,2026-12-01 BL-159;data-table.spec.md「四、行高模式」):3C 零售品牌的商品影片庫 —— 縮圖比一行字高很多,
-// 縮圖很高、每一列內容從同一條線開始比較好讀,所以寫 verticalAlign="top"(這張表沒有擋因,不寫會整列置中);標準列高調成 56(寬鬆密度 64),
-// 一行的列、內距與第一行的位置都照 56 重算,
-// 縮圖那一格 = 縮圖高 + 同一組上下內距。
+// 明寫置中 × 換行欄(2026-12-11 BL-428;data-table.spec.md「四、行高模式」垂直對齊):財務的費用報銷核准清單 ——
+// 報銷事由是換行欄、最多兩行(meta.maxLines: 2);申請人格每一列都是三行(名字 + 部門 + 員工編號),事由怎麼換行都撐不過它
+// → 不管資料怎麼變,每一列都一樣高,產品可以明寫 verticalAlign="middle":DS 照做置中(不寫時有換行欄會自動靠上),
+// 開發時實量,有一列比其他置中列高才提醒並指名(這張表每一列等高,0 則提醒;data-table-invariants I52 量)。
+interface ExpenseClaim { id: string; person: PersonData; department: string; reason: string; amount: number; submittedAt: string }
+const EXPENSE_CLAIMS: ExpenseClaim[] = [
+  { id: 'EXP-2025-0312', person: SELLERS[0], department: '業務一部', reason: '東京客戶拜訪高鐵與計程車', amount: 3860, submittedAt: '2025/03/12' },
+  { id: 'EXP-2025-0315', person: SELLERS[1], department: '業務二部', reason: '季度經銷商大會場地租借、茶點與講者交通費,依合約分攤三家經銷商後的本公司負擔部分', amount: 48200, submittedAt: '2025/03/15' },
+  { id: 'EXP-2025-0318', person: SELLERS[2], department: '行銷部', reason: '新加坡展覽攤位設計費', amount: 26500, submittedAt: '2025/03/18' },
+  { id: 'EXP-2025-0321', person: SELLERS[4], department: '客戶成功部', reason: '香港客戶教育訓練講義印製與快遞,客戶要求紙本並於訓練前一天送達會場', amount: 5240, submittedAt: '2025/03/21' },
+  { id: 'EXP-2025-0322', person: SELLERS[5], department: '業務三部', reason: '雪梨出差住宿兩晚', amount: 15800, submittedAt: '2025/03/22' },
+]
+export const RowHeightMiddleWrapExpenses: Story = {
+  name: '明寫置中 × 換行欄:費用報銷核准',
+  parameters: {
+    docs: { description: { story: '有換行欄的表,不寫 `verticalAlign` 會自動靠上(換行欄可能撐高某幾列)。這張表的報銷事由最多兩行(`meta.maxLines: 2`),申請人格每一列都是三行,事由怎麼換行都撐不過它 —— 不管資料怎麼變,每一列都一樣高,所以產品明寫 `verticalAlign="middle"`,DS 照做整列置中。判斷只有一句:不管資料怎麼變,每一列都一樣高嗎?是 → 可以寫 `middle`;不是 → 不寫或寫 `top`;仍要置中 → 寫 `middle` 並在消費端認領提醒。DS 開發時會實量,有一列比其他置中列高就提醒並指名那一列與撐高它的欄(規則見規格「四、行高模式」垂直對齊)。' } },
+  },
+  render: () => {
+    const cols: DataTableColumnDef<ExpenseClaim>[] = [
+      // 這一列代表一筆申請 → 申請人名字 medium(item-anatomy.spec.md「名字粗細」);第二、三行字級 / 字色 / 間距同 DataTableCellContent 的 description
+      // (caption 12px + fg-secondary + --item-gap-label-desc-scanning;spec「十一之一」),每一列都三行 = 這一欄每一列一樣高
+      { id: 'applicant', header: '申請人', meta: { width: 240 }, cell: ({ row }) => (
+        <DataTableCellContent>
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate font-medium">{row.original.person.name}</span>
+            <span className="mt-[var(--item-gap-label-desc-scanning)] truncate text-caption text-fg-secondary">{row.original.department}</span>
+            <span className="truncate text-caption text-fg-secondary">{row.original.person.employeeNumber}</span>
+          </span>
+        </DataTableCellContent>
+      ) },
+      { accessorKey: 'reason', header: '報銷事由', meta: { type: 'string', wrap: true, maxLines: 2, width: 300 } },
+      { accessorKey: 'amount', header: '金額', meta: { type: 'currency', prefix: 'NT$', width: 130 } },
+      { accessorKey: 'submittedAt', header: '送出日期', meta: { type: 'date', width: 130 } },
+    ]
+    return (
+      <div className="max-w-4xl">
+        <DataTable
+          aria-label="待核准的費用報銷"
+          columns={cols}
+          data={EXPENSE_CLAIMS}
+          getRowId={(r) => r.id}
+          maxHeight="none"
+          verticalAlign="middle"
+          selectable
+        />
+      </div>
+    )
+  },
+}
+
+// 自訂標準列高(data-table.spec.md「四、行高模式」標準列高):3C 零售品牌的商品影片庫,傳 standardRowHeight={48}(中尺寸那一檔 40)
+// —— 每一列多 8px,縮圖上下的空白也跟著變多(列高 71 → 79 = 縮圖 54 + 上下內距各 12 + 分隔線 1);表頭不跟。
+// 依據(BL-447;user 2026-12-12 逐字):「我覺得這個範例可以呈現自訂列高標準的範例」「我選「2. 改這個範例來示範自訂列高，例如傳 56:每一列都變高，縮圖上下的空白也變多。」
+// 因為本來自然的東西應該就不用特別說明」「每列多4即可」—— 所以說明只講自訂列高,不說明縮圖照公式長高(那是本來就會的事)。
+// 2026-12-13 44 → 48(BL-461;user 逐字「這樣的話，那個縮圖的範例的列高想再客製化+4」「然後確保第一列真的上下邊距對稱」)。
+// 2026-12-10 → 12-12 這一支曾不傳 standardRowHeight(BL-397);量測在 test-only 夾具 _first-line-fixture.tsx(data-table-invariants I50–I52),
+// 這一支本身另由 I50「有縮圖的範例」量每一列縮圖到上面那條線(第一列 = 表頭線)與到自己分隔線的距離相等、= 公式值;改 x 要一起改那一條。
+// 縮圖很高、每一列內容從同一條線開始比較好讀,所以寫 verticalAlign="top"(這張表沒有擋因,不寫會整列置中)。
 // 縮圖 = AspectRatio 16:9 + 示範照片(寫法同 AspectRatio/aspect-ratio.stories.tsx「4/3 產品照片」;不放手刻灰底佔位 —— story-rules「禁止佔位符」)。
 // 每張照片都是已看過內容的 seed(對照出處:../Carousel/_carousel-demo.ts LAPTOP_PHOTOS、../AspectRatio/aspect-ratio.stories.tsx),影片標題配照片內容。
 interface VideoAsset { id: string; title: string; summary: string; photoSeed: string; status: { text: string; color: 'green' | 'blue' | 'neutral' }; views: number; uploadedAt: string }
@@ -664,9 +725,9 @@ const VIDEO_ASSETS: VideoAsset[] = [
   { id: 'v4', title: '黑膠唱盤保養:唱針與唱臂的清潔', summary: '客服常見問題影片,先給門市人員內部試看', photoSeed: 'demo-558', status: { text: '草稿', color: 'neutral' }, views: 0, uploadedAt: '2025/03/20' }, // Picsum 39:唱盤與唱臂
 ]
 export const RowHeightStandardThumbnails: Story = {
-  name: '自動行高 × 自訂標準列高:影片素材庫',
+  name: '自訂標準列高:影片素材庫',
   parameters: {
-    docs: { description: { story: '`standardRowHeight` 調的是「一行的列有多高」(這裡 56;寬鬆密度自動 +8):內距、第一行的位置、表頭都照它重算,內容多的列照樣往下長。縮圖很高,每一列從同一條線開始比較好讀,所以寫 `verticalAlign="top"`(這張表沒有可編輯欄、換行欄,不寫會整列置中)。產品自組的「+ 新增」列要同高時用 `dataTableStandardRowHeight(size, 56)`。' } },
+    docs: { description: { story: '想讓每一列都高一點時傳 `standardRowHeight`:這裡傳 48(中尺寸預設 40),每一列多 8px,縮圖上下的空白也跟著變多;表頭維持該尺寸那一檔。縮圖很高,每一列從同一條線開始比較好讀,所以寫 `verticalAlign="top"`。' } },
   },
   render: () => {
     const cols: DataTableColumnDef<VideoAsset>[] = [
@@ -678,8 +739,9 @@ export const RowHeightStandardThumbnails: Story = {
           </AspectRatio>
         </div>
       ) },
+      // 這一列代表那支影片(檔案)→ 標題 medium(item-anatomy.spec.md「名字粗細」第一列「這一列代表的人、檔案、專案」;data-table.spec.md「十一之一」)
       { id: 'video', header: '影片', meta: { width: 360 }, cell: ({ row }) => (
-        <DataTableCellContent description={row.original.summary}>{row.original.title}</DataTableCellContent>
+        <DataTableCellContent description={row.original.summary}><span className="font-medium">{row.original.title}</span></DataTableCellContent>
       ) },
       { id: 'status', header: '狀態', meta: { width: 120 }, cell: ({ row }) => (
         <DataTableCellContent><ItemPrefix><Tag color={row.original.status.color}>{row.original.status.text}</Tag></ItemPrefix></DataTableCellContent>
@@ -689,7 +751,7 @@ export const RowHeightStandardThumbnails: Story = {
     ]
     return (
       <div className="max-w-5xl">
-        <DataTable columns={cols} data={VIDEO_ASSETS} getRowId={(v) => v.id} maxHeight="none" standardRowHeight={56} verticalAlign="top" />
+        <DataTable columns={cols} data={VIDEO_ASSETS} getRowId={(v) => v.id} maxHeight="none" standardRowHeight={48} verticalAlign="top" />
       </div>
     )
   },
@@ -935,6 +997,77 @@ export const PinnedColumns: Story = {
   },
 }
 
+/* ── 凍結欄自動解凍(2026-12-08,BL-363;規則 data-table.spec.md 三區域架構「Left / Right 區」的「凍結欄 RWD」句,BL-005)──
+   表格外框寬由範例自己的拉桿控制(不是 DataTable 的參數)。讀數只為了讓讀者看見門檻:表格框寬 = 根節點內容寬(不含外框線),
+   可捲動區 = 表頭中間區的寬(= 表格框寬 − 左凍結區 − 右區,含垂直捲軸,跟規格的量法同一個;2026-12-08 實測兩者逐值相等),
+   門檻讀 lib/pinned-fit.ts 的常數,不另寫數字。產品用不到這段量測 —— 凍結 / 解凍是 DataTable 自己做的。 */
+const UNFREEZE_DEMO_MIN = 240
+const UNFREEZE_DEMO_MAX = 880
+function PinnedAutoUnfreezeDemo() {
+  const { rows, editButton, moreMenu, dialogs } = useProductRowActions(sampleData)
+  const [width, setWidth] = React.useState(UNFREEZE_DEMO_MAX)
+  const frameRef = React.useRef<HTMLDivElement>(null)
+  const [reading, setReading] = React.useState<{ frame: number; scroll: number; frozen: string[] } | null>(null)
+  React.useLayoutEffect(() => {
+    const host = frameRef.current
+    const root = host?.querySelector<HTMLElement>('[data-data-table-outer]')
+    const center = root?.querySelector<HTMLElement>('[data-datatable-header-panel="center"]')
+    if (!root || !center) return
+    const read = () => {
+      const left = root.querySelector('[data-datatable-header-panel="left"]')
+      const frozen = left ? [...left.querySelectorAll<HTMLElement>('[role="columnheader"]')].map((h) => h.textContent?.trim() ?? '').filter(Boolean) : []
+      setReading({ frame: root.clientWidth, scroll: center.offsetWidth, frozen })
+    }
+    read()
+    // 解凍 / 恢復只改左區與中間區的分界(表格框寬不變)→ 看表頭中間區的寬;框寬由拉桿改 → 看根節點
+    const ro = new ResizeObserver(read)
+    ro.observe(root)
+    ro.observe(center)
+    return () => ro.disconnect()
+  }, [])
+  return (
+    <>
+      <Toaster />
+      <ExampleStack>
+        <ExampleSection title="拖窄表格,看凍結欄逐欄解凍"
+          description="SKU 與 Product 凍結在左側、列操作固定在右側。可捲動區小於門檻時,從最靠捲動區(最右邊)的凍結欄開始解凍,一欄不夠再解下一欄;拉寬到同一個門檻就恢復凍結。右側的列操作不會解凍。">
+          <Field>
+            <FieldLabel>表格寬度</FieldLabel>
+            <Slider value={[width]} onValueChange={(v) => setWidth(v[0] ?? UNFREEZE_DEMO_MAX)} min={UNFREEZE_DEMO_MIN} max={UNFREEZE_DEMO_MAX} step={1} />
+            <FieldDescription>
+              {reading
+                ? `表格框寬 ${reading.frame} px:可捲動區 ${reading.scroll} px / 門檻 ${UNFREEZE_MIN_SCROLL_AREA_PX} px;凍結中:${reading.frozen.join('、') || '無(全部解凍)'}`
+                : `門檻 ${UNFREEZE_MIN_SCROLL_AREA_PX} px`}
+            </FieldDescription>
+          </Field>
+          <div ref={frameRef} data-unfreeze-demo-frame="" style={{ width, maxWidth: '100%' }}>
+            <DataTable
+              columns={columnsWithPrice}
+              data={rows}
+              maxHeight="none"
+              getRowId={(row) => row.sku}
+              pinnedLeftColumns={['sku', 'name']}
+              rowActions={(row) => <>{editButton(row)}{moreMenu(row)}</>}
+            />
+          </div>
+        </ExampleSection>
+      </ExampleStack>
+      {dialogs}
+    </>
+  )
+}
+export const PinnedAutoUnfreeze: Story = {
+  name: '凍結欄自動解凍',
+  parameters: {
+    docs: {
+      description: {
+        story: '窄螢幕上凍結欄會吃掉可捲動的空間。DataTable 會在可捲動區不到門檻時自動把凍結欄逐欄解凍,寬度回來再恢復;產品傳的 pinnedLeftColumns 不用改。拉桿與讀數是這則範例自己的,不是 DataTable 的參數。',
+      },
+    },
+  },
+  render: () => <PinnedAutoUnfreezeDemo />,
+}
+
 /* ── Inline Edit（視覺模式）── */
 /* ── Inline Edit canonical(2026-05-05 v3 user 統一):單一 story 覆蓋全 11 cell type ── */
 const CATEGORY_OPTIONS = [
@@ -1110,7 +1243,7 @@ export const InlineEdit: Story = {
 // 合約客戶的續約由業務管理(editable 回 false)→ 唯讀格,兩種欄都畫 ✓ / ✗。
 // 點擊範圍(2026-11-27,data-table.spec.md「格的主要動作:整格是點擊範圍」):一般模式格裡任何地方點了都切換;
 // 試算表模式點控件本身一下就切換、點空白處第一下選格、已選的格再點一下切換,選取欄一下就勾。
-// scripts/data-table-invariants.mjs I44 量這兩則。
+// scripts/gates/browser/data-table-invariants.mjs I44 量這兩則。
 interface SubscriptionRow { id: string; customer: string; plan: string; paid: boolean; autoRenew: boolean; contract: boolean }
 const SUBSCRIPTION_ROWS: SubscriptionRow[] = [
   { id: 'C-1001', customer: 'ACME 股份有限公司', plan: '企業版', paid: true, autoRenew: true, contract: true },
@@ -1190,7 +1323,7 @@ export const BooleanControlSpreadsheet: Story = {
 
 // ── 可開啟的文字欄(type: 'title' + meta.onRowOpen;user 2026-11-27 H7;data-table.spec.md「Navigate-valued cell 通用類別」)──
 // 任務標題點了開這一筆的詳情(產品自己決定怎麼開,這裡是對話框);能編輯時滑過出現鉛筆,按鉛筆才改標題。
-// 字靜止是主文字色、滑過整格才換連結色。scripts/data-table-link-cell-invariant.mjs L12 量「量測頁」那一則。
+// 字靜止是主文字色、滑過整格才換連結色。scripts/gates/browser/data-table-link-cell-invariant.mjs L12 量「量測頁」那一則。
 interface OpsTaskRow { id: string; title: string; status: string; owner: string; summary: string }
 const TASK_STATUS_OPTIONS = [
   { value: 'todo', label: '未開始' },
@@ -1299,7 +1432,7 @@ export const OpenableTitleProbe: Story = {
 // ── 標題欄字前的前置節點(meta.getRowStartContent;0.1.0-beta.160 BL-201;data-table.spec.md「可開啟的文字欄」的「前置節點」)──
 // 產品待辦清單:每一筆的類型圖示在標題字前、同一格(Jira / Linear 的工作項清單、Notion 資料庫標題欄字前的頁面圖示同類)。
 // 前置節點在開詳情的連結裡(點它 = 開、單色圖示跟著連結色);打字狀態不畫(link-input.spec.md「值的前綴圖示」);換不換行照 meta.wrap。
-// 前置節點裡放什麼(類型方塊的規格)另見待辦 BL-010,這裡用線性圖示示意。scripts/data-table-link-cell-invariant.mjs L13 量「量測頁」那一則。
+// 前置節點裡放什麼(類型方塊的規格)另見待辦 BL-010,這裡用線性圖示示意。scripts/gates/browser/data-table-link-cell-invariant.mjs L13 量「量測頁」那一則。
 interface BacklogItem { id: string; kind: 'bug' | 'story' | 'task'; title: string; status: string; summary: string }
 const BACKLOG_KIND: Record<BacklogItem['kind'], { icon: typeof Bug; label: string }> = {
   bug: { icon: Bug, label: '缺陷' },
@@ -1401,7 +1534,7 @@ export const TitleStartContentProbe: Story = {
 
 // ── 程式指定焦點格(apiRef.focusCell;2026-11-29 工作區 H12;data-table.spec.md「Focus」段)──
 // 盤點表 500 列(虛擬捲動)、試算表模式:輸入 SKU 按「前往」→ 格游標移到那一列的價格格,看不到的先捲過去;找不到 = focusCell 回 false。
-// scripts/data-table-invariants.mjs I45 量這一則(含一般模式的量測頁)。
+// scripts/gates/browser/data-table-invariants.mjs I45 量這一則(含一般模式的量測頁)。
 const FOCUS_CELL_ROWS = generateLargeData(500)
 // 一般模式量測頁:價格可就地編輯 → 價格格是 Tab 停靠點,focusCell 把焦點放在格上
 const FOCUS_CELL_EDITABLE_COLUMNS = [
@@ -1465,7 +1598,7 @@ export const FocusCellProbe: Story = {
 }
 
 // 表頭沒有可聚焦內容 + 橫向溢出(test-only,2026-11-30 BL-102;workspace 0.1.0-beta.155 回報:載入中的骨架表全欄不排序、關掉 ⌄、
-// 沒開欄寬拖拉,欄寬總和 880 > 表寬 600)。scripts/data-table-header-scroll-sync.mjs A1 / A2 量:axe scrollable-region-focusable 0、
+// 沒開欄寬拖拉,欄寬總和 880 > 表寬 600)。scripts/gates/browser/data-table-header-scroll-sync.mjs A1 / A2 量:axe scrollable-region-focusable 0、
 // 指標停在表頭上橫向滾輪 / 觸控橫滑時表身與表頭一起捲。
 const NO_FOCUSABLE_HEADER_COLUMNS = baseColumns.map((c) => ({ ...c, enableSorting: false }))
 export const NoFocusableHeaderProbe: Story = {
@@ -1548,7 +1681,7 @@ export const InlineEditWithSpreadsheetOverlay: Story = {
   },
 }
 
-// 試算表游標契約(test-only,2026-09-26):給 `scripts/data-table-invariants.mjs` I32 步驟 4、5 量兩件事 ——
+// 試算表游標契約(test-only,2026-09-26):給 `scripts/gates/browser/data-table-invariants.mjs` I32 步驟 4、5 量兩件事 ——
 //   1. 游標所在的列被篩掉(篩選 / 換頁 / 刪除)→ 游標清掉,不留懸空的 id;Tab 進表時從第一列重新起算,
 //      根節點與格游標框恆只出現一個(修前:id 留著、格不在、根節點也不畫 = 鍵盤聚焦零指示)。
 //   2. 鍵盤移動時游標格捲進可視範圍(60 列、限高 → 虛擬捲動;修前:游標走到畫面外就沒有任何指示)。
@@ -1971,6 +2104,13 @@ const SPRINT_TASK_COLUMNS_PINNED = [
 
 /** 產品規則量測頁(BL-257):已完成的任務鎖定、不能搬 */
 const sprintTaskCanDrag = (task: SprintTask) => task.status !== 'done'
+/** 產品規則量測頁(BL-316):鎖定的列為什麼不能搬 —— 停用把手的 Tooltip、⋯ 停用搬移項念這一句 */
+const sprintTaskDragDisabledReason = () => '已完成的任務不能移動,要調整請先重新開啟'
+/**
+ * 產品規則量測頁(BL-316):鎖定原因由誰給。`product` = 傳 getRowDragDisabledReason;`default` = 不傳,念表格預設
+ * (`labels.rowDragDisabledReason`)。閘以網址 `&args=lockReason:default` 切換(data-table-invariants T11)
+ */
+type SprintLockReason = 'product' | 'default'
 /** 產品規則量測頁(BL-257):播報與「移到…」念工作項目編號 */
 const sprintTaskName = (task: SprintTask) => task.id
 /** 產品規則量測頁(BL-257):寫回要等伺服器;「撰寫結帳流程端對端測試」剛被別人改過 → 伺服器拒絕(版本衝突) */
@@ -1987,14 +2127,25 @@ const SPRINT_MOVE_MENUS = {
   none: [],
 } satisfies Record<string, readonly DataTableRowMoveAction[] | undefined>
 type SprintMoveMenu = keyof typeof SPRINT_MOVE_MENUS
+/**
+ * 產品規則量測頁(BL-296):寫回怎麼回。閘以網址 `&args=rowWrite:<名>` 切換(data-table-invariants T12)
+ * - `server` = 等伺服器 300ms;SHOP-104 剛被別人改過 → 伺服器回 false(預設)
+ * - `local-check` = SHOP-104 有還沒儲存的編輯 → 前端當場擋下、回 false(不送伺服器)
+ * - `offline` = 網路斷線 → SHOP-104 的請求失敗(Promise 被拒絕)
+ * - `slow` = 伺服器忙,每一筆等 1.5 秒(量「結果出來之前使用者已經開始下一趟」)
+ */
+const SPRINT_ROW_WRITES = ['server', 'local-check', 'offline', 'slow'] as const
+type SprintRowWrite = (typeof SPRINT_ROW_WRITES)[number]
+const SPRINT_SLOW_SAVE_DELAY_MS = 1500
 
 /**
  * `twoLevels` = 這個團隊的「子任務底下不能再有子任務」規則(傳給 canDropRow);量測頁關掉它,只剩 DS 自己擋的結構(自己 / 子孫 / 原位)。
  * `long` = 長清單、表格有高度上限(虛擬捲動)、編號欄釘在左邊、狀態欄釘在右邊(量測頁)
- * `productRules` = 產品規則量測頁(BL-257):已完成的鎖定(getRowCanDrag)、念編號(getRowName)、寫回等伺服器且可能失敗(onRowMove 回 Promise)、
- *   放到不能放的列上方跳提示(onRowDropRejected)
+ * `productRules` = 產品規則量測頁(BL-257):已完成的鎖定(getRowCanDrag;BL-316 起把手與 ⋯ 搬移項停用、帶原因 getRowDragDisabledReason)、
+ *   念編號(getRowName)、寫回等伺服器且可能失敗(onRowMove 回 Promise)、放到不能放的列上方跳提示(onRowDropRejected)
+ * `reorderOnly` = 只傳 `onRowReorder`(非樹狀模式,只能同一層前後換;BL-296 量 rowMoveActions 在這個模式略過「移到…」)
  */
-function SprintTaskMoveDemo({ twoLevels = true, long = false, productRules = false, moveMenu = 'all' }: { twoLevels?: boolean; long?: boolean; productRules?: boolean; moveMenu?: SprintMoveMenu }) {
+function SprintTaskMoveDemo({ twoLevels = true, long = false, productRules = false, moveMenu = 'all', lockReason = 'product', rowWrite = 'server', reorderOnly = false }: { twoLevels?: boolean; long?: boolean; productRules?: boolean; moveMenu?: SprintMoveMenu; lockReason?: SprintLockReason; rowWrite?: SprintRowWrite; reorderOnly?: boolean }) {
   const [tasks, setTasks] = React.useState<SprintTask[]>(long ? SPRINT_TASKS_LONG : SPRINT_TASKS)
   const [expanded, setExpanded] = React.useState<ExpandedState>(long ? true : { 'SHOP-101': true })
   // 產品規則量測頁的提示:寫回失敗 = error(動作沒成功),放到不能放的地方 = warning(說明規則)
@@ -2015,14 +2166,26 @@ function SprintTaskMoveDemo({ twoLevels = true, long = false, productRules = fal
   }
   // 產品規則量測頁:先送伺服器,成功才改畫面;失敗回 false(DS 念「未變更順序」),畫面上說明原因
   const saveRowMove = async (sourceId: string, targetId: string, position: 'before' | 'after' | 'inside') => {
-    await new Promise((resolve) => { setTimeout(resolve, SPRINT_SAVE_DELAY_MS) })
-    if (sourceId === SPRINT_CONFLICT_ID) {
+    await new Promise((resolve) => { setTimeout(resolve, rowWrite === 'slow' ? SPRINT_SLOW_SAVE_DELAY_MS : SPRINT_SAVE_DELAY_MS) })
+    if (rowWrite === 'offline' && sourceId === SPRINT_CONFLICT_ID) {
+      setNotice({ variant: 'error', text: `網路連線中斷,${sourceId} 沒有移動。連線恢復後再試一次。` })
+      throw new Error(`${sourceId}:網路連線中斷`)
+    }
+    if (rowWrite === 'server' && sourceId === SPRINT_CONFLICT_ID) {
       setNotice({ variant: 'error', text: `${sourceId} 剛被張家豪改過,沒有移動。重新整理後再試一次。` })
       return false
     }
     setNotice(null)
     handleRowMove(sourceId, targetId, position)
     return true
+  }
+  // 前端先檢查(`local-check`):有還沒儲存的編輯就當場擋下(同步回 false,不送伺服器)
+  const writeRowMove = (sourceId: string, targetId: string, position: 'before' | 'after' | 'inside') => {
+    if (rowWrite === 'local-check' && sourceId === SPRINT_CONFLICT_ID) {
+      setNotice({ variant: 'error', text: `${sourceId} 有還沒儲存的編輯,先儲存再移動。` })
+      return false
+    }
+    return saveRowMove(sourceId, targetId, position)
   }
   // 放開在不能放的列上:說明是哪一條規則擋下(放進自己的子任務 = DS 擋的結構;其餘 = 這個團隊的兩層規則)
   const rejectDrop = (sourceId: string, targetId: string) => {
@@ -2032,7 +2195,13 @@ function SprintTaskMoveDemo({ twoLevels = true, long = false, productRules = fal
   }
   return (
     // 提示與表格之間 = tight(同一塊的說明與內容);只有產品規則量測頁有提示,其餘維持原本的單層外框
-    <div className={productRules ? 'flex max-w-3xl flex-col gap-[var(--layout-space-tight)]' : 'max-w-3xl'} data-move-menu={productRules ? moveMenu : undefined}>
+    <div
+      className={productRules ? 'flex max-w-3xl flex-col gap-[var(--layout-space-tight)]' : 'max-w-3xl'}
+      data-move-menu={productRules ? moveMenu : undefined}
+      data-lock-reason={productRules ? lockReason : undefined}
+      data-row-write={productRules ? rowWrite : undefined}
+      data-reorder-only={productRules ? String(reorderOnly) : undefined}
+    >
       {notice && <div data-row-move-notice=""><Alert variant={notice.variant} title={notice.text} dismissible={false} /></div>}
       <DataTable
         columns={long ? SPRINT_TASK_COLUMNS_PINNED : SPRINT_TASK_COLUMNS}
@@ -2043,9 +2212,11 @@ function SprintTaskMoveDemo({ twoLevels = true, long = false, productRules = fal
         getRowId={(row) => row.id}
         enableRowDrag
         enableSubRowDrag
-        canDropRow={twoLevels ? canDropRow : undefined}
-        onRowMove={productRules ? saveRowMove : handleRowMove}
+        canDropRow={twoLevels && !reorderOnly ? canDropRow : undefined}
+        onRowMove={reorderOnly ? undefined : productRules ? writeRowMove : handleRowMove}
+        onRowReorder={reorderOnly ? writeRowMove : undefined}
         getRowCanDrag={productRules ? sprintTaskCanDrag : undefined}
+        getRowDragDisabledReason={productRules && lockReason === 'product' ? sprintTaskDragDisabledReason : undefined}
         getRowName={productRules ? sprintTaskName : undefined}
         onRowDropRejected={productRules ? rejectDrop : undefined}
         rowMoveActions={SPRINT_MOVE_MENUS[moveMenu]}
@@ -2081,15 +2252,27 @@ export const SubtaskMoveUnrestricted: Story = {
   render: () => <SprintTaskMoveDemo twoLevels={false} />,
 }
 
-// 量測頁(data-table-invariants T11–T15;2026-12-06 BL-257):產品自己的規則 —— 已完成的任務鎖定(沒有把手、沒有 ⋯ 搬移項)、
-// 播報與「移到…」念編號、寫回等伺服器 300ms 且 SHOP-104 會被拒絕(版本衝突:不念「已移動」、順序不變)、放到判斷回呼擋下的列上方跳提示;
-// `moveMenu` = 列 ⋯ 放哪幾個搬移項(rowMoveActions,T15 以網址參數切換;預設 all = 不傳)
+// 量測頁(data-table-invariants T11–T15;2026-12-06 BL-257):產品自己的規則 —— 已完成的任務鎖定(BL-316 起:把手滑過出現但停用、
+// 滑上去說原因;⋯ 搬移項照列、停用、帶同一句原因)、播報與「移到…」念編號、寫回等伺服器 300ms 且 SHOP-104 會被拒絕
+// (版本衝突:不念「已移動」、順序不變)、放到判斷回呼擋下的列上方跳提示;
+// `moveMenu` = 列 ⋯ 放哪幾個搬移項(rowMoveActions,T15 以網址參數切換;預設 all = 不傳);
+// `lockReason` = 鎖定原因由產品給或用表格預設(T11 以網址參數切換;預設 product);
+// `rowWrite` = 寫回怎麼回(T12 以網址參數切換;預設 server,見 SPRINT_ROW_WRITES);
+// `reorderOnly` = 只傳 onRowReorder 的非樹狀模式(T15 以網址參數切換;預設 false)
 export const SubtaskMoveProductRules: Story = {
   name: '任務與子任務 × 搬移:產品規則(量測頁)',
   tags: ['test-only'],
-  args: { moveMenu: 'all' },
-  argTypes: { moveMenu: { control: 'select', options: Object.keys(SPRINT_MOVE_MENUS), description: '列 ⋯ 放哪幾個搬移項(DataTable rowMoveActions)' } },
-  render: (args) => <SprintTaskMoveDemo productRules moveMenu={(args as { moveMenu: SprintMoveMenu }).moveMenu} />,
+  args: { moveMenu: 'all', lockReason: 'product', rowWrite: 'server', reorderOnly: false },
+  argTypes: {
+    moveMenu: { control: 'select', options: Object.keys(SPRINT_MOVE_MENUS), description: '列 ⋯ 放哪幾個搬移項(DataTable rowMoveActions)' },
+    lockReason: { control: 'select', options: ['product', 'default'], description: '鎖定原因:產品給(getRowDragDisabledReason)/ 表格預設(labels.rowDragDisabledReason)' },
+    rowWrite: { control: 'select', options: SPRINT_ROW_WRITES, description: '寫回怎麼回:等伺服器 / 前端當場擋下 / 網路斷線(Promise 被拒絕)/ 伺服器忙(1.5 秒)' },
+    reorderOnly: { control: 'boolean', description: '只傳 onRowReorder(非樹狀模式,只能同一層前後換)' },
+  },
+  render: (args) => {
+    const { moveMenu, lockReason, rowWrite, reorderOnly } = args as { moveMenu: SprintMoveMenu; lockReason: SprintLockReason; rowWrite: SprintRowWrite; reorderOnly: boolean }
+    return <SprintTaskMoveDemo productRules moveMenu={moveMenu} lockReason={lockReason} rowWrite={rowWrite} reorderOnly={reorderOnly} />
+  },
 }
 
 // 「移到…」對話框開著的畫面(截圖 / a11y 閘用;M15):點「串接新版金流 API」的 ⋯ → 移到…
@@ -2120,7 +2303,7 @@ export const SubtaskMoveVirtualPinned: Story = {
 
 // ── 樹狀表 + 可開啟的標題欄(BL-258;下游 workspace 2026-12-05 回報「連結鋪滿整格的點擊區可能疊在展開箭頭上」)──
 // 第一欄同時有展開箭頭(Nested rows)與開詳情的延伸點擊範圍(data-table.spec.md「格的主要動作:整格是點擊範圍」):點箭頭只展開 / 收合、不開詳情,
-// 點標題與格裡其他空白照樣開詳情。scripts/data-table-link-cell-invariant.mjs L14 量這一則。
+// 點標題與格裡其他空白照樣開詳情。scripts/gates/browser/data-table-link-cell-invariant.mjs L14 量這一則。
 /** 這一筆詳情的站內網址(示意路徑,同上方「可開啟的文字欄」量測頁):有網址 = 標題是真連結 */
 const sprintTaskHref = (row: SprintTask) => `/ops/tasks/${row.id}`
 function TreeTitleProbeTable({ probe, onRowOpen, withHref = false, spreadsheet = false }: { probe: string; onRowOpen: (row: SprintTask) => void; withHref?: boolean; spreadsheet?: boolean }) {
@@ -2362,21 +2545,25 @@ export const WithBulkActions: Story = {
         {(showHint || selectedCount > 0) && (
           <div className="flex flex-col">
             {showHint && (
-              // 提示列的動作放 Alert 自己的 endContent,用 Button variant="link"(button.tsx「內文連結(inline reading)」那一型)——
-              // 之前是句子裡的原生 button 元素,還附了「DS 尚無 inline text link primitive、Alert 無 action slot」的豁免標記,兩句都不成立
+              // 擴選提示列:寫法只住 bulk-action-bar.spec.md「擴選提示列」(灰底 neutral + 前綴 Info 圖示 + 句中連結 Button variant="link" inline;
+              // user 2026-12-10「提示改成灰底加句中連結，然後提示要有前綴 info icon」),BulkActionBar 範例同一種寫法;閘 scripts/gates/static/bulk-select-hint-invariant.mjs
               <Alert
                 variant="neutral"
+                icon={Info}
                 placement="fixed"
                 dismissible={false}
                 title={
-                  isAll
-                    ? `已選取全部 ${TOTAL} 個項目${selection.excluded.length > 0 ? `(排除 ${selection.excluded.length} 個)` : ''}。`
-                    : `已選取本頁全部 ${selectedCount} 個。`
-                }
-                endContent={
-                  isAll
-                    ? <Button variant="link" onClick={() => setSelection({ mode: 'include', ids: [] })}>清除選取項目</Button>
-                    : <Button variant="link" onClick={() => setSelection({ mode: 'all', excluded: [] })}>點此選取全部 {TOTAL} 個項目</Button>
+                  isAll ? (
+                    <>
+                      已選取全部 {TOTAL} 個項目{selection.excluded.length > 0 ? `(排除 ${selection.excluded.length} 個)` : ''}。{' '}
+                      <Button variant="link" inline onClick={() => setSelection({ mode: 'include', ids: [] })}>清除選取項目</Button>
+                    </>
+                  ) : (
+                    <>
+                      已選取本頁全部 {selectedCount} 個。{' '}
+                      <Button variant="link" inline onClick={() => setSelection({ mode: 'all', excluded: [] })}>點此選取全部 {TOTAL} 個項目</Button>
+                    </>
+                  )
                 }
               />
             )}
@@ -2477,6 +2664,69 @@ export const SelectionSingleMode: Story = {
           selection={selection}
           onSelectionChange={setSelection}
           getRowId={(row) => row.sku}
+        />
+      </div>
+    )
+  },
+}
+
+/* ── L2 Selection — 多選但不給全選(showSelectAll,2026-12-11 BL-408)──
+   簽核清單:費用報銷 / 採購 / 差旅的核准流程不同,產品規則 = 選了類別才給全選,免得一鍵把不同流程的單據勾進同一批。
+   閘 scripts/gates/browser/data-table-invariants.mjs I59 讀這則(「全部」時表頭沒有勾選框、Cmd/Ctrl+A 不全選;選了類別之後兩者都回來)。 */
+type ApprovalRequest = { id: string; category: '費用報銷' | '採購' | '差旅'; subject: string; applicant: string; amount: number }
+const APPROVAL_REQUESTS: ApprovalRequest[] = [
+  { id: 'EXP-2041', category: '費用報銷', subject: '拜訪新竹客戶計程車資', applicant: '林怡君', amount: 860 },
+  { id: 'PO-1187', category: '採購', subject: '設計組 27 吋螢幕 × 2', applicant: '陳建宏', amount: 23800 },
+  { id: 'TRV-0352', category: '差旅', subject: '東京展會 3 天住宿與機票', applicant: '王雅婷', amount: 48600 },
+  { id: 'EXP-2043', category: '費用報銷', subject: '季度團隊聚餐', applicant: '張志明', amount: 5400 },
+  { id: 'PO-1190', category: '採購', subject: 'Figma 年訂閱(10 席)', applicant: '黃詩涵', amount: 54000 },
+  { id: 'EXP-2047', category: '費用報銷', subject: '客戶簡報印刷', applicant: '李宗翰', amount: 1250 },
+  { id: 'TRV-0355', category: '差旅', subject: '高雄門市巡店高鐵來回', applicant: '吳佩珊', amount: 2980 },
+]
+const approvalCol = createColumnHelper<ApprovalRequest>()
+const approvalColumns = [
+  approvalCol.accessor('id', { header: '單號', meta: { type: 'string', width: 110 } }),
+  approvalCol.accessor('category', { header: '類別', meta: { type: 'select', width: 110 } }),
+  approvalCol.accessor('subject', { header: '事由', meta: { type: 'string', width: 260 } }),
+  approvalCol.accessor('applicant', { header: '申請人', meta: { type: 'string', width: 120 } }),
+  approvalCol.accessor('amount', { header: '金額', meta: { type: 'currency', prefix: 'NT$', width: 130 } }),
+]
+const APPROVAL_CATEGORIES = ['費用報銷', '採購', '差旅'] as const
+
+export const SelectionWithoutSelectAll: Story = {
+  name: '多選但不給全選',
+  render: () => {
+    const [category, setCategory] = React.useState<string>('all')
+    const [selection, setSelection] = React.useState<DataTableSelection>({ mode: 'include', ids: [] })
+    const rows = category === 'all' ? APPROVAL_REQUESTS : APPROVAL_REQUESTS.filter((r) => r.category === category)
+    return (
+      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
+        <p className="text-caption text-fg-muted">
+          待簽核單據:不同類別的核准流程不同,選「全部」時只能逐列勾 —— 表頭不給全選、<kbd>Cmd/Ctrl+A</kbd> 也不全選
+          (<code>showSelectAll={'{false}'}</code>);選了類別之後全選才出現。逐列勾選、<kbd>Shift</kbd> 區間選、<kbd>Esc</kbd> 清除兩種情況都照舊。
+        </p>
+        <SegmentedControl
+          size="sm"
+          aria-label="單據類別"
+          value={category}
+          onValueChange={(v) => {
+            if (!v) return
+            setCategory(v)
+            setSelection({ mode: 'include', ids: [] })
+          }}
+        >
+          <SegmentedControlItem value="all">全部</SegmentedControlItem>
+          {APPROVAL_CATEGORIES.map((c) => <SegmentedControlItem key={c} value={c}>{c}</SegmentedControlItem>)}
+        </SegmentedControl>
+        <DataTable
+          columns={approvalColumns}
+          data={rows}
+          maxHeight="none"
+          selectable
+          showSelectAll={category !== 'all'}
+          selection={selection}
+          onSelectionChange={setSelection}
+          getRowId={(row) => row.id}
         />
       </div>
     )
@@ -2782,7 +3032,7 @@ export const FilterPanelStates: Story = {
 
 /* ── 排序面板 — 各種狀態(2026-11-11)──
  * 「恢復預設」與「清除全部」是兩件事(user 2026-11-11):前者回到產品存的排序(defaultSorting,與目前不同才出現),後者清掉全部排序(clearable,預設開、有排序才出現)。
- * 規格:data-table.spec.md L4「Header 恢復預設 / 清除全部」;閘 scripts/data-table-panel-reset-clear-invariant.mjs。
+ * 規格:data-table.spec.md L4「Header 恢復預設 / 清除全部」;閘 scripts/gates/browser/data-table-panel-reset-clear-invariant.mjs。
  */
 type SavedFilterIssue = { key: string; summary: string; priority: string; status: string; dueDate: string; updatedAt: string }
 const issueCol = createColumnHelper<SavedFilterIssue>()
@@ -2830,7 +3080,7 @@ export const SortPanelStates: Story = {
  * (2026-11-15 起恆在、不靠參數;user 同日留言問句:「為何這個範例沒有搜尋框也沒有 drag?我們本來的元件不是有嗎？」、
  * 「“是我寫範例時漏接了”為何可以漏接？這幾個面板不都是有很多地方是固定設計的「元件」嗎」);三個狀態都接必填的
  * columnOrder + onColumnOrderChange,與產品工具列那則同一組 lockedIds。
- * 規格:data-table.spec.md L4「Header 恢復預設 / 清除全部」;閘 scripts/data-table-panel-reset-clear-invariant.mjs。
+ * 規格:data-table.spec.md L4「Header 恢復預設 / 清除全部」;閘 scripts/gates/browser/data-table-panel-reset-clear-invariant.mjs。
  */
 const ISSUE_VISIBILITY_COLUMNS = ISSUE_SORT_COLUMNS.map((c) => ({ id: c.accessorKey, label: typeof c.header === 'string' ? c.header : c.accessorKey }))
 /** 欄位定義順序 = 這個專案的預設順序(不傳 defaultColumnOrder 時「恢復預設」回到這個順序) */
@@ -3022,7 +3272,7 @@ const FilterPanelLabelsAndLimitHarness = () => {
 
 // 自動化夾具(test-only,2026-10-21 r1b DT-05):畫布是給 play 斷言用的六組狀態(英文子選單標籤、上限邊界、預填),不是讀者看的情境 ——
 // story-rules.md「Technical probe visibility」:只服務 automation 的 story 標 test-only(不進側欄與 Autodocs,index / 直接網址 / a11y / 互動 runner 照跑)。
-// 修前沒有 tags,側欄與 docs 頁都看得到 'English child-picker labels'、'Prefill consumed: yes' 這類夾具標題。回歸清單:scripts/test-storybook-test-only-semantics.mjs。
+// 修前沒有 tags,側欄與 docs 頁都看得到 'English child-picker labels'、'Prefill consumed: yes' 這類夾具標題。回歸清單:scripts/tests/test-storybook-test-only-semantics.mjs。
 export const FilterPanelLabelsAndLimit: Story = {
   name: '進階篩選 — 標籤與條件上限',
   tags: ['test-only'],
@@ -3135,7 +3385,7 @@ export const RowDragInteractive: Story = {
   },
 }
 
-// 列拖曳把手在 DS Dialog 裡(test-only,2026-11-26,workspace F 組 F3):給 `scripts/data-table-handle-clip-invariant.mjs` P5 量
+// 列拖曳把手在 DS Dialog 裡(test-only,2026-11-26,workspace F 組 F3):給 `scripts/gates/browser/data-table-handle-clip-invariant.mjs` P5 量
 // 「把手中心 = 表格外框左緣、列中心」。Dialog 置中靠 `-translate-x/y-1/2`(獨立的 translate 屬性)→ fixed 把手的定位基準換成 Dialog,
 // 修前把手偏出 Dialog 的原點。設定照 workspace 回報的那一組(enableRowDrag、size="sm"、當時的 rowHeight="hug";0.1.0-beta.160 起列高只有這一種、參數已移除)。
 // SKU / 商品名換行(BL-168 (2) 逐欄換行):columnsWithPrice 也給其他表用,照 codemod 的指示另開一份、只在這張表標 wrap: true。
@@ -3182,10 +3432,10 @@ export const RowDragInDialog: Story = {
   },
 }
 
-// 每列操作數量不一(test-only,2026-11-27,workspace H 組 H8):給 `scripts/data-table-invariants.mjs` I43 量
+// 每列操作數量不一(test-only,2026-11-27,workspace H 組 H8):給 `scripts/gates/browser/data-table-invariants.mjs` I43 量
 // 「每一列的操作格都沒被裁、表頭與表身右區同寬」。總部鎖定的商品(第一列)沒有操作、草稿商品(第三列)可編輯也可刪除、其他只能編輯;
 // 修前表頭佔位只畫第一列那一份(null)→ 右區只剩內距寬,第三列的兩顆鈕被裁掉。下面那張 200 列有虛擬捲動,走「虛擬範圍裡的列」那條路。
-// 日期格的不可選日期(test-only;BL-142,scripts/data-table-invariants.mjs I46):截止日不可早於這一列的開始日 ——
+// 日期格的不可選日期(test-only;BL-142,scripts/gates/browser/data-table-invariants.mjs I46):截止日不可早於這一列的開始日 ——
 // meta.disabledDate(date, row) 依列限制,編輯器日曆上早於開始日的那幾天不能選(長相與行為照 DatePicker「不可選日期」)。
 type MilestoneRow = { id: string; milestone: string; start: string; due: string }
 const MILESTONE_ROWS: MilestoneRow[] = [
@@ -3280,7 +3530,7 @@ export const RowActionsVaryingWidth: Story = {
   },
 }
 
-// 表頭 ⌄ 欄位選單的項目(test-only,2026-11-27,workspace H42):給 `scripts/data-table-multi-sort-invariant.mjs` C 段量
+// 表頭 ⌄ 欄位選單的項目(test-only,2026-11-27,workspace H42):給 `scripts/gates/browser/data-table-multi-sort-invariant.mjs` C 段量
 // 「選單沒有任何項目的欄不畫 ⌄」「分隔線只在兩組之間」「labels / I18nProvider 換掉選單與排序的字」。
 // 第一張照 workspace 回報的設定:關掉欄位隱藏(tableOptions.enableHiding: false)、SKU 不可排序 —— 修前 SKU 滑過仍出現 ⌄、點開是空選單,
 // 可排序欄的選單底部多一條分隔線;第二張同一份欄、開著隱藏(對照:分隔線在排序與「隱藏欄位」之間);
@@ -3841,7 +4091,7 @@ export const RoadmapAllInOne: Story = {
 
 /* ── Feature-split perf budget story(2026-05-14 codex perf debate verdict;2026-06-12 deep-audit
    R2 重建 — 2026-05-17 stories 整併批次誤 retire,但 spec(data-table-scroll-performance.spec.md)「六之三」Case B hard gate +
-   scripts/runtime-perf-datatable.mjs:20 仍指向本 story,gate 形同不可跑):──────────────────
+   scripts/tools/runtime-perf-datatable.mjs:20 仍指向本 story,gate 形同不可跑):──────────────────
    獨立 perf 量測 story — 同 Roadmap 13 cols rich-cell data(useRoadmapColumns SSOT),但**禁用**
    row drag / column reorder / column resize / selection / spreadsheet overlay,只保 inline edit
    view。目的:隔離 feature-stack 疊加 cost(SortableRowProvider / filter / sort / columnOrder
@@ -3908,7 +4158,7 @@ export const WithPagination: Story = {
   ),
 }
 
-// ── 三個狀態面板的標題列右側按鈕位(測試;閘 scripts/overlay-header-actions-invariant.mjs)──
+// ── 三個狀態面板的標題列右側按鈕位(測試;閘 scripts/gates/browser/overlay-header-actions-invariant.mjs)──
 // 面板放在 Popover 根(不開浮層)裡、照產品用法傳 onClose,並給一份與目前不同的預設(defaultSorting / defaultValue),讓「恢復預設 + 分隔線 + ×」三者都在;
 // 欄位顯示面板的標題列 = PopoverHeader + actions,與 overlay-surface「標題列右側按鈕位(測試)」的 popover-header 那格同一條路徑,不在這裡重複
 //(它的 footer 一展開就讓 overlay-footer-gutter 閘假紅:列是無 role 的 div、閘認不得,改回 body 左緣比 —— 已記 found.md)。
@@ -3951,7 +4201,7 @@ export const HeaderActionsFixture: Story = {
   },
 }
 
-// 第一行對齊夾具(test-only,2026-11-28 BL-045):給 scripts/data-table-invariants.mjs I14(每格第一行中線、單行列高)
+// 第一行對齊夾具(test-only,2026-11-28 BL-045):給 scripts/gates/browser/data-table-invariants.mjs I14(每格第一行中線、單行列高)
 // 與 I1–I4(進編輯第一行位移)量 —— 一張表、組合由量測腳本經 `tblcfg` 網址參數 / window.__tblSet 換(_first-line-fixture.tsx)。
 export const FirstLineMatrix: Story = {
   name: '第一行對齊夾具',
@@ -3959,7 +4209,7 @@ export const FirstLineMatrix: Story = {
   render: () => <FirstLineFixture />,
 }
 
-// 放進 Field 的寬度夾具(test-only,2026-12-01 BL-123):給 scripts/data-table-in-field-width-invariant.mjs 量表格最外層寬 = Field 控件列寬
+// 放進 Field 的寬度夾具(test-only,2026-12-01 BL-123):給 scripts/gates/browser/data-table-in-field-width-invariant.mjs 量表格最外層寬 = Field 控件列寬
 //(直排 / 標籤在左 / 有分頁列)、consumer 寫寬照 consumer、不在 Field 裡照舊依內容寬(_in-field-width-fixture.tsx;data-table.spec.md「十之一、放進 Field」)。
 export const InFieldWidthContract: Story = {
   name: '放進 Field 的寬度驗證',

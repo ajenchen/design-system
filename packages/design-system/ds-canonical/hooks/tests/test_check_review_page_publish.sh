@@ -27,13 +27,14 @@ FX="$WORK/repo"
 mkdir -p "$FX" && git -C "$FX" init -q && git -C "$FX" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
 HEAD_SHA=$(git -C "$FX" rev-parse HEAD)
 PAGE="$WORK/page.html"
-# 夾具頁照 scripts/user-review-page.mjs renderPage 的格式(標記 + data-review-item + ai-note);指紋用 guard 的 digest 模式算(同一支算法)
+# 夾具頁照 scripts/gates/static/user-review-page.mjs renderPage 的格式(標記 + data-review-item + ai-note);指紋用 guard 的 digest 模式算(同一支算法)
 cat > "$PAGE" <<HTML
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="ds-review-page" content="v1;repo=$FX;head=$HEAD_SHA;digest=">
 <title>9.9.9 檢視頁</title>
-<style>:root{color-scheme:light dark;--fg:#1f2328;--bg:#ffffff}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--fg:#e6edf3;--bg:#0d1117}}:root[data-theme=dark]{--fg:#e6edf3;--bg:#0d1117}:root[data-theme=light]{--fg:#1f2328;--bg:#ffffff}body{color:var(--fg);background:var(--bg)}</style>
+<style>:root{color-scheme:light dark;--fg:#1f2328;--bg:#ffffff}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--fg:#e6edf3;--bg:#0d1117}}:root[data-theme=dark]{--fg:#e6edf3;--bg:#0d1117}:root[data-theme=light]{--fg:#1f2328;--bg:#ffffff}body{color:var(--fg);background:var(--bg);overflow-wrap:anywhere}</style>
 </head><body>
 <h1>9.9.9 檢視頁</h1>
 <h2>要你決定</h2>
@@ -41,9 +42,10 @@ cat > "$PAGE" <<HTML
 <h2>要你看</h2>
 <section data-review-item="9.9.9/x">
 <h3>Tag 高度</h3>
-<dl><dt>在哪</dt><dd>packages/design-system/src/components/Tag/tag.tsx</dd></dl>
+<dl><dt>改在哪裡</dt><dd>Tag 元件本身</dd></dl>
 <p class="no-figure" data-no-figure>沒有圖:量到的 1 張場景前後差異都 ≤ 門檻 0.5%(最大 0.1%)</p>
 <div class="note"><!--ai-note:9.9.9/x--><p class="hint">改前 / 改後各是什麼</p><!--/ai-note:9.9.9/x--></div>
+<details class="source" data-review-source><summary>出處</summary><ul><li>改到的檔:packages/design-system/src/components/Tag/tag.tsx</li></ul></details>
 </section>
 </body></html>
 HTML
@@ -127,8 +129,61 @@ publish_content "$(cat "$WORK/alt.html")"; expect_block "沒圖也沒寫「沒�
 LIGHT_ONLY=$(printf '%s' "$ORIG" | sed 's#<style>.*</style>#<style>body{color:\#1f2328}section{border:1px solid \#d0d7de}</style>#')
 restamp "$LIGHT_ONLY"; write_manifest "$ALT_DIGEST" "$NO_FIG"
 publish_content "$(cat "$WORK/alt.html")"; expect_block "樣式寫死淺色(不支援深色)" "不支援深色"
+NO_VIEWPORT=$(printf '%s' "$ORIG" | sed '/<meta name="viewport"/d')
+restamp "$NO_VIEWPORT"; write_manifest "$ALT_DIGEST" "$NO_FIG"
+publish_content "$(cat "$WORK/alt.html")"; expect_block "沒有 viewport(手機用桌面寬度縮小)" "沒有手機版面"
+NO_WRAP=$(printf '%s' "$ORIG" | sed 's#;overflow-wrap:anywhere##')
+restamp "$NO_WRAP"; write_manifest "$ALT_DIGEST" "$NO_FIG"
+publish_content "$(cat "$WORK/alt.html")"; expect_block "長字不換行" "overflow-wrap"
+PATH_OUT=$(printf '%s' "$ORIG" | sed 's#<dd>Tag 元件本身</dd>#<dd>packages/design-system/src/components/Tag/tag.tsx</dd>#')
+restamp "$PATH_OUT"; write_manifest "$ALT_DIGEST" "$NO_FIG"
+publish_content "$(cat "$WORK/alt.html")"; expect_block "路徑寫在出處段以外(白話)" "檔案路徑"
+write_manifest "$DIGEST" "$NO_FIG"
+JARGON_NOTE=$(printf '%s' "$ORIG" | sed 's#<!--ai-note:9.9.9/x--><p class="hint">[^<]*</p><!--/ai-note:9.9.9/x-->#<!--ai-note:9.9.9/x--><p>reviewPage 沒寫所以上頁</p><!--/ai-note:9.9.9/x-->#')
+publish_content "$JARGON_NOTE"; expect_block "說明區塊寫工程術語(白話)" "工程術語"
 write_manifest "$DIGEST" "$NO_FIG"
 publish_content "$NOTED"; expect_pass "還原 manifest 後原頁照樣放行"
+
+# ── 經派工入口(scripts/run-provider-hook.mjs,PreToolUse 第 N 群)走同一批(BL-450,2026-12-12)──
+# 改前入口只把 command 一類欄位交給 hook:publish_version 真頁假頁都 exit 2「沒有字串 content」;publish_files 的 files[].path
+# 被當成改到的檔、在 repo 外 → 「changed path escapes repository root」整批放行(exit 0),真頁假頁不分。直接餵 hook 的上面幾格
+# 測不到這一層(測試繞過入口 = 假綠)。兩種發布工具各一真一假,加 edit_version 與 Claude Docs 各一格看參數真的轉交到了。
+echo "== 經派工入口"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../../../.." && pwd -P)"
+P_GROUP=$(jq -r '.hooks.PreToolUse | to_entries[] | select(any(.value.hooks[]; .hook == "check_review_page_publish.sh")) | .key' \
+  "$SCRIPT_DIR/../registrations.json" 2>/dev/null)
+FAKE="$WORK/fake.html"
+printf '%s' '<!DOCTYPE html><title>0.1.0-beta.161</title><h2>要你看</h2><p>BL-270 五張基準</p>' > "$FAKE"
+run_entry() { # $1 = 工具名;$2 = tool_input JSON
+  local payload
+  payload=$(jq -cn --arg tn "$1" --argjson ti "$2" --arg cwd "$REPO_ROOT" \
+    '{hook_event_name: "PreToolUse", tool_name: $tn, tool_input: $ti, session_id: "review-page-entry-test", cwd: $cwd}')
+  STDERR=$(mktemp "$WORK/stderr.XXXXXX")
+  set +e
+  printf '%s' "$payload" | (cd "$REPO_ROOT" && env -i HOME="$HOME" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" GOVERNANCE_READ_ONLY=1 \
+    node scripts/run-provider-hook.mjs --provider claude --event PreToolUse --group "$P_GROUP") >"$WORK/entry-stdout" 2>"$STDERR"
+  EXIT=$?
+  set -e
+  STDERR_TEXT="$(cat "$STDERR")$(cat "$WORK/entry-stdout")"; rm -f "$STDERR"
+}
+if [ -n "$P_GROUP" ]; then
+  run_entry mcp__claude-artifacts__publish_version "$(jq -n --arg c "$NOTED" '{title: "0.1.0-beta.161", content: $c}')"
+  expect_pass "入口:publish_version 產生器的頁(改前 exit 2「沒有字串 content」)"
+  run_entry mcp__claude-artifacts__publish_version "$(jq -n --rawfile c "$FAKE" '{title: "0.1.0-beta.161", content: $c}')"
+  expect_block "入口:publish_version 手寫的檢視頁" "不是機器產生的檢視頁"
+  run_entry mcp__claude-artifacts__publish_files "$(jq -n --arg p "$PAGE" '{title: "0.1.0-beta.161", files: [{as: "index.html", path: $p}]}')"
+  expect_pass "入口:publish_files 指到產生器的頁"
+  run_entry mcp__claude-artifacts__publish_files "$(jq -n --arg p "$FAKE" '{title: "0.1.0-beta.161", files: [{as: "index.html", path: $p}]}')"
+  expect_block "入口:publish_files 指到手寫的檢視頁(改前 repo 外路徑整批放行)" "不是機器產生的檢視頁"
+  run_entry mcp__claude-artifacts__edit_version "$(jq -n '{slug: "s", base_version: "v", edits: [{old_text: "a", new_text: "<section data-review-item=\"9.9.9/z\">"}]}')"
+  expect_block "入口:edit_version 改檢視頁" "edit_version"
+  run_entry mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "0.1.0-beta.161 發版前檢視"}')"
+  expect_block "入口:Claude Docs 寫發版前檢視" "Claude Docs"
+  run_entry mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "季度目標:三項成果"}')"
+  expect_pass "入口:Claude Docs 一般文件"
+else
+  EXIT=1; STDERR_TEXT="registrations.json 找不到 check_review_page_publish.sh 的 PreToolUse 群組"; expect_pass "入口:找得到派工群組"
+fi
 
 git -C "$FX" -c user.email=t@t -c user.name=t commit -q --allow-empty -m later
 publish_content "$NOTED"; expect_block "head 過期(之後又有 commit)" "重新產生"

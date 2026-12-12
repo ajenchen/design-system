@@ -35,6 +35,12 @@ runtime. Native hook absence never counts as certification and protected CI rema
    `git init` and `npm install --package-lock-only` before step 2. Adding `--setup` to that command runs
    `git init` (skipped when `.git` exists), `npm install --package-lock-only`, and step 2 for you, in order;
    it stops at the first failing step with a non-zero exit and prints the commands to resume from there.
+   Either way, the GitHub remote and its protection are yours to set up. The npm-created folder has no
+   remote: create an empty GitHub repository, then `git remote add origin <url>` and push `main`. For both
+   entry points, protect `main` with a branch ruleset: merges go through a pull request (0 approvals,
+   conversations resolved), the only required status check is `Verify consumer` (from `audit.yml`), and
+   force pushes and deletion are blocked. `AGENTS.md` assumes this protected `main` (one task, one
+   branch, one PR into it); nothing in this repository can turn it on for you.
 2. Install the committed snapshot:
 
    ```text
@@ -361,4 +367,4 @@ See `docs/01-first-time-setup.md` through `docs/05-troubleshooting.md` for task-
 
 ## License
 
-UNLICENSED — internal use only.
+MIT — see [`LICENSE`](LICENSE).

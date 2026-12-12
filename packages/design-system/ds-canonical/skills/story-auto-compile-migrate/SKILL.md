@@ -29,7 +29,7 @@ description: Batch-migrate design system components to Story Auto-Compile Phase 
 ### Phase 0 — Scan 未 migrated 元件
 
 ```bash
-node scripts/compile-stories.mjs --all 2>&1 | grep "Skipped"
+node scripts/gates/static/compile-stories.mjs --all 2>&1 | grep "Skipped"
 ```
 
 得清單(default 模式 `Skipped(N):` 行):每元件 `{Name}(reason: no componentMeta export | no frontmatter)`。(`--check` 模式只印 drift / skipped 總數,不含 per-component reason。)
@@ -108,7 +108,7 @@ Authority:ENGINEERING-AUTO；直接進 Phase 2。只有填值會創造新的產�
 ### Phase 3 — Verify + commit
 
 ```bash
-node scripts/compile-stories.mjs --all --check
+node scripts/gates/static/compile-stories.mjs --all --check
 ```
 
 必 0 drift。跑 `npm run build:lib` 確認 tsx export 無 break(設計系統本庫的 `tsc -b` 不檢查 DS 原始碼)。
@@ -156,6 +156,6 @@ Agent 依 public contract、owning spec、consumer evidence與 rollback 自行�
 ## References
 
 - `governance/planning/story-auto-compile.md` — historical 4-phase plan + current non-executable status
-- `scripts/compile-stories.mjs` — compile + verify
+- `scripts/gates/static/compile-stories.mjs` — compile + verify
 - `packages/design-system/ds-canonical/skills/story-writing/references/anatomy-standard.md` — 6-story canonical
 - `packages/design-system/ds-canonical/skills/new-component/SKILL.md` — 新建元件流程(本 skill 為已建元件 migration)

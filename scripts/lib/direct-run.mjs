@@ -3,7 +3,7 @@
 // **為什麼不能只比字串(M37)**:經符號連結的路徑叫它時(macOS /tmp → /private/tmp、/var → /private/var,
 // 或任何掛在 symlink 底下的 checkout),process.argv[1] 是連結那一份,import.meta.url 卻是 Node 解析過符號連結的真實路徑 ——
 // 兩個字串不相等 → 判成「被 import」→ 什麼都不跑、0 行輸出、exit 0,連不存在的建置都是「綠」。
-// 審查 A 的實測:`node /tmp/…/scripts/doc-heading-inventory-invariant.mjs --static=/nonexistent` → 0 行、exit 0;
+// 審查 A 的實測:`node /tmp/…/scripts/gates/browser/doc-heading-inventory-invariant.mjs --static=/nonexistent` → 0 行、exit 0;
 // 同一個指令改走 /private/tmp → MISSING-BUILD、exit 2。CI 從實際目錄用相對路徑叫,不受影響;本機、驅動或 harness 用絕對路徑叫就會出事。
 // 判準:兩邊各自 realpath 之後相等。任一邊解析不了(argv[1] 不存在等)→ false。
 // (data-table-row-estimate-density-invariant.mjs 先用了這個寫法,2026-11-14 抽到這裡;全庫同族還有幾十支只比字串的,另列給主線排。)
@@ -15,7 +15,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, SKIPPED_ENV_MARKER, STALE_BUILD_MARKER,
-} from './launch-browser.mjs'
+} from './browser-gate-markers.mjs'
 
 /**
  * @param {string} importMetaUrl 呼叫端的 import.meta.url

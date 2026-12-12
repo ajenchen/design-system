@@ -14,18 +14,21 @@ paths:
 |---|------|-----------|------|-----------|
 | 1 展示 | `*.stories.tsx` | trait-based v2 | `check_story_invariants.sh` R3 category | 29 |
 | 2 設計規格 | `*.anatomy.stories.tsx` | 6-canonical(Overview / Inspector / ColorMatrix / SizeMatrix / StateBehavior / Accessibility)| —(6-canonical 由 Dim 13 batch verify + `compile-stories.mjs --check` 兜底;`check_story_invariants.sh` R1 = 展示層 hand-craft 偵測,2026-06-11 起豁免 anatomy 檔)| 13 |
-| 3 設計原則 | `*.principles.stories.tsx` | ONE complete `UsageGuidance` sufficient；split style 才需 ≥ 2 個 distinct decision dimensions；額外 story 必須 earn existence；版面一律用 `src/stories-helpers/examples/tutorial-page.tsx`(category-templates.md「教學框的間距與標題」,閘 `scripts/tutorial-page-invariant.mjs`) | `check_canonical_propagation.sh` E.1 principles | 30 |
+| 3 設計原則 | `*.principles.stories.tsx` | ONE complete `UsageGuidance` sufficient；split style 才需 ≥ 2 個 distinct decision dimensions；額外 story 必須 earn existence；版面一律用 `src/stories-helpers/examples/tutorial-page.tsx`(category-templates.md「教學框的間距與標題」,閘 `scripts/gates/static/tutorial-page-invariant.mjs`) | `check_canonical_propagation.sh` E.1 principles | 30 |
 
 ## Title 命名
 
-**2 namespace canonical**(2026-05-28 codify per template create-app duplicate-id bug anchor):
+**2 namespace canonical**(DS 與產品兩族;產品族的第一層跟著資料夾根走:`apps/` → `Apps/`、登記過的共用層 `packages/` → `Packages/`。2026-05-28 codify per template create-app duplicate-id bug anchor;共用層列 2026-12-08 加,BL-153):
 
 | Repo / Path | Title pattern | 用途 |
 |---|---|---|
 | **DS repo** `packages/design-system/**/*.stories.tsx` | `Design System/{Tokens|Patterns|Components|Internal|Internal Patterns}/{Name}/{展示|設計規格|設計原則}` | DS 元件 / token / pattern building block |
 | **Consumer apps**(template / fork repos)`apps/**/*.stories.tsx` | `Apps/{app-kebab-name}/{Page Purpose}` | 產品 UI composition demo(eg. `Apps/order-dashboard/AppShell Dashboard`)|
+| **Shared layers**(只在產品 repo 登記過的共用層,`governance/shared-workspaces.json`)`packages/**/*.stories.tsx` | `Packages/{name}/{Page Purpose}`(`{name}` = `packages/` 後那一層資料夾名) | 多個 app 共用的產品區塊 demo(eg. `Packages/billing-ui/Invoice Summary`)|
 
-**Why 不統一**:DS 是 building block library(可重用元件),consumer apps 是 product UI 真實 composition demo(整頁、整 flow)。Namespace 不同 = Storybook sidebar 兩塊清楚分區。
+**Why 不統一**:DS 是 building block library(可重用元件),consumer apps 是 product UI 真實 composition demo(整頁、整 flow);共用層是產品自己給多個 app 共用的區塊,和 app 分開一塊。Namespace 不同 = Storybook sidebar 清楚分區。
+
+**共用層列的出處**:照 Consumer apps 列既有的取法(資料夾 `apps/<名>` → `Apps/<名>/`)推得 `packages/<名>` → `Packages/<名>/`【AI 推導 2026-12-08,不是 user 拍板】。機械強制 = `check_consumer_app_invariants.sh` r4:登記過的共用層裡,title 不是 `Packages/<名>/` 開頭、或冒用 `Apps/` → 擋並指名共用層(`// @app-story-title-skip:` 照用);沒登記的 `packages/` 不在範圍。
 
 **Universal rule**:第一層英 / PascalCase 或 kebab-name / 子頁中文 / 子頁前不加元件名(❌ `MenuItem 展示` → ✅ `展示`)。
 
@@ -44,15 +47,15 @@ paths:
 **Autodocs component 導讀必寫**:reader-facing、非 anatomy 的 meta 只要標
 `tags: ['autodocs']`，就必在 `parameters.docs.description.component` 用 1–3 句人話回答
 「這個單元解決什麼」與「何時用／何時改用近親」。不可只重複 component 名、props 或內部代號，
-也不可用 TODO/WIP stub。機械 gate=`scripts/audit-content-quality.mjs --check`；語意是否真的提供
+也不可用 TODO/WIP stub。機械 gate=`scripts/gates/static/audit-content-quality.mjs --check`；語意是否真的提供
 用途與選擇判準仍由 Deep Audit Storybook content judgment 全量判讀。
 
 **Technical probe visibility**:只服務 hover/focus/open snapshot、效能量測、import smoke 等
 automation 的 story，在該 story 本身標 `tags: ['test-only']`。Shared Storybook runtime 會把它從
 sidebar 與 Autodocs 教學內容排除，但仍保留在 story index、direct URL、a11y/interaction runner。
 禁止用 `!autodocs` 代替，也禁止再加 `!dev` / `!test` 把 probe 從 index 或測試面移除；真正
-reader-facing 的 scenario 不得標 `test-only`。機械 gate=`scripts/audit-content-quality.mjs --check`，
-回歸 inventory=`scripts/test-storybook-test-only-semantics.mjs`。
+reader-facing 的 scenario 不得標 `test-only`。機械 gate=`scripts/gates/static/audit-content-quality.mjs --check`，
+回歸 inventory=`scripts/tests/test-storybook-test-only-semantics.mjs`。
 
 ## 範例最高準則
 
@@ -91,7 +94,7 @@ reader-facing 的 scenario 不得標 `test-only`。機械 gate=`scripts/audit-co
 - **meta 是 `layout: 'centered'` 的檔案改用 `parameters: openOverlayParameters('<高度>')`**(= `layout: 'padded'` + 同一組 docs 參數):SB 8.6 Canvas block 的 layout 取值順序是 `parameters.layout` 先於 `docs.canvas.layout`,docs 專用參數蓋不過 meta;centered 的 docs 畫布是 flex 置中、iframe 縮成內建 300px(對話框被擠到 204px,2026-09-09 實測)。canvas 只差觸發鈕從置中變左上,對話框本來就 fixed 置中。
 - **開著的快照只放 test-only「開啟狀態」**:M15 規定 stakeholder flow 必須有開著的快照 story,由那一則承接;讀者看的 story 不靠一進頁就開著來滿足 M15。
 - **錨點錄**(Dialog docs 頁,1280×800):修前 4 個可見 `[role=dialog]` + 7 個 fixed 開啟節點疊在同一份文件;修後 0 個(各自進 iframe)。
-- **閘**:`scripts/dialog-coexistence-invariant.mjs`「docs 隔離」段 —— 靜態掃全部 `*.stories.tsx`(模態浮層 + 預設開啟 + 非 test-only 卻缺 `openOverlayDocsStory(` / `openOverlayParameters(` / `inline: false` → 紅;追進 story 用到的同檔 module 層元件;AppShell 裡 `AgentPanelDock defaultOpen` 算預設開啟)+ 瀏覽器量 Dialog docs 頁 `[role=dialog]` 可見數必 0、每個隔離 iframe ≥ 600px 寬、canvas OpenSnapshot 仍開著;AppShell / AgentPanel 展示 docs 頁在 1440 與 1180 視窗頂層 `[inert]` = 0、焦點不在 story 裡。
+- **閘**:`scripts/gates/browser/dialog-coexistence-invariant.mjs`「docs 隔離」段 —— 靜態掃全部 `*.stories.tsx`(模態浮層 + 預設開啟 + 非 test-only 卻缺 `openOverlayDocsStory(` / `openOverlayParameters(` / `inline: false` → 紅;追進 story 用到的同檔 module 層元件;AppShell 裡 `AgentPanelDock defaultOpen` 算預設開啟)+ 瀏覽器量 Dialog docs 頁 `[role=dialog]` 可見數必 0、每個隔離 iframe ≥ 600px 寬、canvas OpenSnapshot 仍開著;AppShell / AgentPanel 展示 docs 頁在 1440 與 1180 視窗頂層 `[inert]` = 0、焦點不在 story 裡。
 
 ## 元件一律定義在 module 層,禁寫在 `render()` 裡(2026-09-17)
 
@@ -104,7 +107,7 @@ reader-facing 的 scenario 不得標 `test-only`。機械 gate=`scripts/audit-co
 ## 按鈕 variant:單獨的按鈕一律 tertiary(2026-09-18)
 
 - **規則的主人是 `components/Button/button.spec.md`「Variant 控制視覺強調等級」表**,本節只是 story 層的落地與閘:
-  `secondary` **只用在正面與負面選項並存時代表正面那個**(儲存草稿 vs 放棄變更);單獨的觸發鈕 / 取消 / 一般輔助動作一律 `tertiary`——那也是 cva 預設(`button.tsx:219`,2026-06-06 從 primary 改過來)。
+  `secondary` **只用在正面與負面選項並存時代表正面那個**(儲存草稿 vs 放棄變更);單獨的觸發鈕 / 取消 / 一般輔助動作一律 `tertiary`——那也是 cva 預設(`button.tsx` `buttonVariants` 的 `defaultVariants`,2026-06-06 從 primary 改過來)。
 - **錨**:2026-09-18 user 問「按鈕預設不是應該用 tertiary 嗎?我沒有特別要求為何要使用 secondary?root cause 是什麼?我們的 ds 的設計原則寫得不夠清楚嗎?」——查證後 **原則寫得很清楚,缺的是閘**:當天全 DS story 內 54 處 `variant="secondary"`,扣掉 Button 自家的 variant 展示 22 處,其餘 30 處**一處都沒有並存的負面選項**(機械驗過 ±4 行內無 `danger` 兄弟),全是單獨觸發鈕或輔助動作。同日一次全改成 `tertiary`。
 - **閘**:`check_story_invariants.sh` R12 `secondary_variant_pair`(P0 BLOCKER)。Button 自家 stories 是 variant 展示場,天然豁免;真的成對時檔內寫 `// @secondary-pair: <並存的負面選項是什麼>`。
 
@@ -113,7 +116,7 @@ reader-facing 的 scenario 不得標 `test-only`。機械 gate=`scripts/audit-co
 - **user 原話**:「我不要用滑鼠看範例結果直接就看到鍵盤焦點,我當下明明就沒有用鍵盤操作」。同題 2026-09-08 已出現過一次(下方「禁原生控件」那條的錨:用滑鼠開 modal 就出鍵盤框),當時只收了原生控件這一支,沒收根因。
 - **根因不在元件**:Chromium 只把真正的指標點擊記成滑鼠聚焦(`selector_checker.cc` `!last_focus_from_mouse || had_keyboard_event`,`document.cc` 忽略 script focus);示範用的合成點擊(`userEvent.click` / `element.click()`)不算,之後元件自己把焦點搬進浮層(Radix FocusScope / react-day-picker autoFocus / dialog.tsx),瀏覽器就判成 `:focus-visible` 畫出鍵盤框。真人用滑鼠點開不會這樣。
 - **落地在預覽層,不逐支改**:`packages/storybook-config/preview.tsx` `settleDemoFocus` —— 每支 story 渲染(含 play)完成後,焦點若被判成鍵盤焦點又真的畫出 outline 就放掉;之後**直到使用者第一次按鍵或按下指標之前**,任何再被程式搬來的這種焦點也一律放掉(Radix 選單關閉後還焦點給觸發鈕、Dialog 量完內文後聚焦捲動區,都在渲染收尾之後才發生 —— 2026-09-23 全掃抓到 dialog long-content / list-body / tabs state-contract 三支)。只放掉畫得出線的,容器(outline none)與文字輸入框不動。**只在人看的情境開**:在 Storybook 管理介面的 iframe 裡(`window.parent !== window`)才收尾;閘直接開 `iframe.html` 用 `page.focus()` 量焦點框時視為儀器、不收尾(第一版全域開啟,區間閘的鍵盤段當場被放掉焦點而紅);要看 user 畫面的儀器自己帶 `?demoFocus=on`(visual-audit 拍基準圖、story-demo-focus 閘),`?demoFocus=off` 強制關。邊界:Storybook「在新分頁開啟 canvas」的真人也會被當儀器(看得到程式搬來的框;那是直接開 iframe.html,無法與儀器區分)。鍵盤使用者從管理介面按 Tab 進畫布時,keydown 發生在父文件、iframe 只收到 focusin —— 收尾同時聽父文件(同源)的 keydown,第一次 Tab 就停手,第一顆元素保住框(2026-09-24 審查抓到的回歸,修前會把它放掉)。afterEach 在每次 render(含改 control 的 rerender)都會重新掛監聽,用過鍵盤後改 control 再被程式搬焦點時仍會放掉 —— 可接受,再按一次鍵就恢復。**要示範焦點的 story**(滑鼠移過 / 鍵盤聚焦、焦點鎖、焦點接力、play 裡明寫 `.focus()` 或 `userEvent.keyboard`)寫 `parameters: { demoFocus: 'keep' }`,沒寫就是滑鼠使用者。
-- **閘**:`scripts/story-demo-focus-invariant.mjs`(CI「DS-wide story sweeps」)逐支載入全部 story,**等 afterEach 蓋的 `<html data-demo-focus-settled=<story id>>`**(= play 與收尾都跑完;不用固定睡眠當代理,2026-09-24 慢 runner 上 Toast 的 play 還在點按鈕就被量到而假紅),`<html data-demo-focus>` 不是 keep 卻留著畫得出線的鍵盤焦點 → 紅;`--selftest` 用真鍵盤 Tab 造一個框證明儀器看得到,並把 CPU 節流 30 倍證明「固定睡眠量不到、等章量得到」。截圖儀器 `visual-audit.mjs` 不再另有一份 blur 規則(2026-09-23 前它用 id regex 決定誰保留焦點,把 user 看得到的框擦掉才拍)。
+- **閘**:`scripts/gates/browser/story-demo-focus-invariant.mjs`(CI「DS-wide story sweeps」)逐支載入全部 story,**等 afterEach 蓋的 `<html data-demo-focus-settled=<story id>>`**(= play 與收尾都跑完;不用固定睡眠當代理,2026-09-24 慢 runner 上 Toast 的 play 還在點按鈕就被量到而假紅),`<html data-demo-focus>` 不是 keep 卻留著畫得出線的鍵盤焦點 → 紅;`--selftest` 用真鍵盤 Tab 造一個框證明儀器看得到,並把 CPU 節流 30 倍證明「固定睡眠量不到、等章量得到」。截圖儀器 `visual-audit.mjs` 不再另有一份 blur 規則(2026-09-23 前它用 id regex 決定誰保留焦點,把 user 看得到的框擦掉才拍)。
 
 ## 禁止
 

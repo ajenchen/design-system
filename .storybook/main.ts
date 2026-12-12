@@ -2,6 +2,7 @@
 // 共用 addons + framework + docs config 從 package import；canonical ds-devmode 亦由 shared preset 單一路徑載入
 // 2026-05-26 改用 npm package path(`@qijenchen/storybook-config/preset`)而非 monorepo relative —
 // 真正 dogfood consumer code path,確保 published package 也跑得起來(monorepo `workspaces:` 自動 resolve)
+import { fileURLToPath } from 'node:url'
 import type { StorybookConfig } from '@storybook/react-vite'
 import {
   sharedAddons,
@@ -19,12 +20,23 @@ const config: StorybookConfig = {
   // Namespace 區隔:`Design System/...`(DS internal)vs `Apps/<name>/...`(per check_consumer_app_story_title.sh enforced)。
   stories: [...sharedStoryGlobs, '../apps/**/*.stories.@(tsx|mdx)'],
 
-  addons: [
-    ...sharedAddons,
-    // 2026-05-26 DS-internal HTML viewer addon(2026-05-26 移出 shared preset 因 consumer 缺 peer deps)。
-    // 9.x 起它的 preview 直接 import `prettier/standalone`(peer `prettier ^3.7.1`),根 devDependencies 有 prettier 才 load 得起來。
-    '@whitespace/storybook-addon-html',
-  ],
+  // 2026-12-10 拿掉 @whitespace/storybook-addon-html(看 HTML 的側欄):它是 AGPL-3.0 授權,
+  // 程式會隨對外部署的 Storybook 送到訪客瀏覽器。不要再加回來;要看 HTML 用瀏覽器開發者工具。
+  // 2026-12-11 第三方授權聲明:DS 元件原始碼裡改寫自 shadcn/ui 的部分(MIT)隨公開 Storybook 散布,
+  // 把 DS 自己的聲明檔交給 third-party-notices 外掛,逐字併進 THIRD_PARTY_NOTICES.txt(下游沒有這份就不傳)。
+  addons: sharedAddons.map((addon) =>
+    addon === '@qijenchen/storybook-config/addons/third-party-notices/preset'
+      ? {
+          name: addon,
+          options: {
+            extraNotices: [{
+              title: '@qijenchen/design-system: third-party material adapted into its own source',
+              path: fileURLToPath(new URL('../packages/design-system/THIRD_PARTY_NOTICES.md', import.meta.url)),
+            }],
+          },
+        }
+      : addon,
+  ),
 
   features: sharedFeatures,
   framework: sharedFramework,

@@ -21,7 +21,7 @@
  * (dark-mode 方向 pre-computed,**不可**用 primitive step-5,否則 dark mode 反向)。12 色相皆已定義。
  *
  * **加色相**:加進 `CATEGORICAL_HUES` + 下列 5 個 map 各補一行字面值(key X 用 `--color-X-*`,1:1)。
- * **機械防線**:`scripts/categorical-color-invariants.mjs` I1(current required CI / deterministic audit chain)強制 map 的 key X 的值含 `--color-X-`(名實一致,禁 offset;原引 hook 名不存在,2026-07-04 修)。
+ * **機械防線**:`scripts/gates/static/categorical-color-invariants.mjs` I1(current required CI / deterministic audit chain)強制 map 的 key X 的值含 `--color-X-`(名實一致,禁 offset;原引 hook 名不存在,2026-07-04 修)。
  */
 
 /** 12 個 categorical 色相。⚠️ 順序 = **categorical 指派序**(圖表系列鄰色最大區辨:blue→green→deep-orange→yellow→red…),**非** primitives.css 檔內宣告序 — 兩者本就不同,map 以名為 key 故功能無涉;**禁**為「對齊」重排(重排 = 圖表系列換色 = 視覺 breaking)。 */
@@ -76,14 +76,14 @@ export const CAT_SUBTLE: Record<CategoricalHue, string> = {
  * 範圍為什麼要寫明(2026-12-01):本段原本寫成「實心底上的**字**」—— 是 AI 整理 user 原話時縮窄的;0.1.0-beta.158 開發中,審查者與協調者
  * 因此把勾選框的勾號當成另一條規則,照 3:1 另立一張表(CAT_SOLID_INDICATOR)把 green / orange 的勾號改成深色,user 否決、已撤回。
  * user 原話(2026-12-01,逐字):「我他媽不是已經說過 tag 那題了嗎？green 6 配白色是可以接受的，對比對大於這個的就是一樣邏輯，你他媽不要再來給我亂 看你到底要怎樣解決這個 root cause,你應該沒有把原本的 tag 改成不如我預期的顏色吧？然後這個勾選框的配色就是跟 tag 的那個配色是一樣的吧？你看要不要給我圖確認」
- * 機械:`scripts/categorical-color-invariants.mjs` I4「單一來源」格(本檔決定實心底前景的表只准這兩張)與「勾號接線」格(Checkbox `color` 的勾號 = CAT_SOLID_TOKENS[color].text);
+ * 機械:`scripts/gates/static/categorical-color-invariants.mjs` I4「單一來源」格(本檔決定實心底前景的表只准這兩張)與「勾號接線」格(Checkbox `color` 的勾號 = CAT_SOLID_TOKENS[color].text);
  * 已定案紀錄 `./color/color.spec.md`「已定案(禁再問):類別色實心底的前景以綠色為基準」。
  * user 原話(2026-11-26,依序逐字):
  *   1.「turquoise的 solid tag的配色為何其上字體不是跟blue上的字體顏色一樣都是白色？這是何時改的？這個沒經過我同意吧？我認為上面是要白色，請確保整個 ds 此類邏輯配色的地方都按這個 ssot」
  *   2. 選「白字,照綠色先例登記例外 (Recommended)」並寫「應該照你建議啊，而且超奇怪，2.47都過了，2.77憑什麼不過？？？」
  *   3.「橘色要一起改啊，2.47以上的都應該過吧？」
  *   「以綠色為基準、兩個模式各自比較」是依這三段整理成一條的寫法,回覆 user 時已列出、user 未反對【AI 整理;深色門檻 2.21 是 AI 推導 —— user 原話只提到淺色的 2.47】。
- * 實測(oklch → 相對亮度;`scripts/categorical-color-invariants.mjs` I4 每次由 primitives 現算門檻,並逐格核對下表 —— 數字或字色和現算不符就紅):
+ * 實測(oklch → 相對亮度;`scripts/gates/static/categorical-color-invariants.mjs` I4 每次由 primitives 現算門檻,並逐格核對下表 —— 數字或字色和現算不符就紅):
  *   | 色相 | 淺 白字 | 深 白字 | 字 |
  *   | green | 2.47 | 2.21 | 白(基準) |
  *   | blue | 5.20 | 3.69 | 白 |

@@ -9,6 +9,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { ICON_SIZE, ItemContent, ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
  * Notice — Toast / Alert 共用的視覺佈局層
@@ -35,7 +36,7 @@ import { useI18n } from '@/design-system/lib/i18n/i18n-context'
  * 用 Button iconOnly dismiss **size="xs"** — 非 Inline Action、非自刻 button。
  * Rationale(Notification banner family canonical):
  * - Notice / Alert / Toast 屬 **notification banner family**(ephemeral、px-4 py-3 固定不隨 density),
- *   dismiss 是邊角小 affordance,xs 視覺不搶眼不跟 content 競爭。見 `overlay-surface.spec.md`
+ *   dismiss 是邊角小 affordance,xs 視覺不搶眼不跟 content 競爭。見 `overlay-chrome-sizing.spec.md`
  *   「Chrome dismiss size canonical」(overlay header 走 sm native + 負 margin trick;xs 只用於 notification banner family)
  * - Close 左側可加 refresh / share(action group region),皆統一 xs
  * - `dismiss` prop 自動套 variant="text" + fg-muted override
@@ -69,13 +70,19 @@ const NOTICE_LAYOUT = [
   // token `--item-gap-label-desc-reading` 名實相符。詳 notice.spec.md「Typography」段。
   'text-body',
   // 水平內距寫在元件的值 --notice-px(token-system.spec.md「命名」的元件的值:主人 Notice、Alert 也寫,所以登記在 token-registry.json;值 = px-4 的 16px,不變):右側操作區(列的右端後綴)讀同一顆當「與內容的最小距離」
-  //(2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。Alert fixed 換的是這顆變數(alert.tsx),兩邊一起動。
+  //(2026-11-29 user;row-suffix.spec.md「列的右端後綴與內容的最小距離」)。Alert fixed 換的是這顆變數(alert.tsx),兩邊一起動。
   '[--notice-px:1rem] px-[var(--notice-px)] py-3',
 ].join(' ')
 
 export interface NoticeProps
   extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   variant?: NoticeVariant
+  /**
+   * 前綴圖示(2026-12-10,BL-411)。不傳 = 照 variant(neutral 沒有圖示,其餘是狀態圖示,見 `VARIANT_ICON`);
+   * 傳了 = 換成這一顆,顏色仍照 variant(`iconClassName`)。用途:中性灰底的提示要帶圖示(例:擴選提示列的 `Info`,
+   * bulk-action-bar.spec.md「擴選提示列」)。規則與世界級出處住 notice.spec.md「前綴圖示」。
+   */
+  icon?: LucideIcon
   title: React.ReactNode
   description?: React.ReactNode
   endContent?: React.ReactNode
@@ -105,6 +112,7 @@ const Notice = React.forwardRef<HTMLDivElement, NoticeProps>(
   (
     {
       variant = 'neutral',
+      icon,
       title,
       description,
       endContent,
@@ -122,7 +130,8 @@ const Notice = React.forwardRef<HTMLDivElement, NoticeProps>(
     const { t } = useI18n()
     // 取值順序:dismissAriaLabel prop → I18nProvider `notice.dismissAriaLabel` → DS 預設
     const dismissAriaLabel = dismissAriaLabelProp ?? t('notice', 'dismissAriaLabel', '關閉通知') // i18n-allow: DS 預設
-    const StatusIcon = VARIANT_ICON[variant]
+    // 傳了 icon 就用它,否則照 variant 的狀態圖示(neutral 為 null = 不畫);顏色兩種情況都由 iconClassName(照 variant)給
+    const StatusIcon = icon ?? VARIANT_ICON[variant]
 
     // 2026-07-05 D4:X 渲染條件 = dismissible(預設 true)**且**有傳 onDismiss — 原 `dismissible &&`
     // 單獨判斷讓預設用法 <Alert title="…"/> 渲染一顆死 X(controlled-only 不自我移除,onClick=undefined
@@ -131,7 +140,7 @@ const Notice = React.forwardRef<HTMLDivElement, NoticeProps>(
     const showDismiss = dismissible !== false && onDismiss != null
     if (process.env.NODE_ENV !== 'production' && dismissible === true && onDismiss == null) {
       // 只在「顯式傳 dismissible={true} 卻沒接 onDismiss」的消費端矛盾時提示(預設 undefined 不吵)
-      console.warn('[Notice] dismissible=true 但未傳 onDismiss,關閉鈕不會渲染(需同時提供 onDismiss)。')
+      dsDevWarn('notice/dismissible-without-handler', '[Notice] dismissible=true 但未傳 onDismiss,關閉鈕不會渲染(需同時提供 onDismiss)。')
     }
 
     return (
@@ -228,7 +237,7 @@ export const noticeMeta = {
   component: 'Notice',
   family: 2, // Family 2（List item layout）消費者 — 對齊 notice.spec.md frontmatter family: 2 + body「Layout Family」段
   variants: {
-    neutral: { purpose: '一般訊息、系統公告;無情緒色、不掛 status icon(title-only icon-less 形態)' },
+    neutral: { purpose: '一般訊息、系統公告;無情緒色、預設不掛 status icon(title-only icon-less 形態;要前綴圖示時傳 icon,例:擴選提示列的 Info)' },
     info: { purpose: '資訊提示(版本更新、流程說明);Info icon' },
     success: { purpose: '操作成功確認;CircleCheck icon' },
     warning: { purpose: '可恢復警告(未儲存變更、連線不穩);TriangleAlert icon' },

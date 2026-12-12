@@ -32,38 +32,24 @@ function buildEscapeChecker(sourceCode, marker) {
 }
 
 /**
- * 由字串 raw text 內的 match index 推回 source 位置(template literal 可跨行)。
- */
-function locOfIndex(baseLoc, rawText, index) {
-  let line = baseLoc.line;
-  let lastNewline = -1;
-  for (let i = 0; i < index && i < rawText.length; i++) {
-    if (rawText[i] === '\n') {
-      line++;
-      lastNewline = i;
-    }
-  }
-  const column =
-    line === baseLoc.line ? baseLoc.column + index : index - lastNewline - 1;
-  return { line, column };
-}
-
-/**
  * 產生 rule visitor:對每個 string Literal / TemplateElement 呼叫
- * `scan(rawText, report)`,report(matchIndex, data) 會自動處理 escape 行豁免 + loc。
+ * `findViolations(rawText, node)`,回報時自動處理 escape 行豁免 + loc。
+ * 第二個參數 node 給需要看字串所在情境的規則用(no-undefined-tailwind-utility);只看字串本身的規則可以不理它。
  *
  * @param {import('eslint').Rule.RuleContext} context
  * @param {string|null} escapeMarker per-line escape 註解 marker(null = 無)
  * @param {string} messageId
- * @param {(rawText: string) => Array<{index: number, length?: number, data: object}>} findViolations
+ * @param {(rawText: string, node: object) => Array<{index: number, length?: number, data: object, messageId?: string}>} findViolations
  */
 function createStringVisitors(context, escapeMarker, messageId, findViolations) {
   const sourceCode = context.sourceCode || context.getSourceCode();
   const isEscapedLine = buildEscapeChecker(sourceCode, escapeMarker);
 
-  function check(node, rawText) {
-    for (const { index, data, length } of findViolations(rawText)) {
-      const start = locOfIndex(node.loc.start, rawText, index);
+  // contentOffset:rawText 第一個字離 node.loc.start 幾格(Literal 的 rawText 含開頭引號 = 0;TemplateElement 見下)。
+  function check(node, rawText, contentOffset = 0) {
+    const base = { line: node.loc.start.line, column: node.loc.start.column + contentOffset };
+    for (const { index, data, length, messageId: ownMessageId } of findViolations(rawText, node)) {
+      const start = locOfIndex(base, rawText, index);
       if (isEscapedLine(start.line)) continue;
       context.report({
         node,
@@ -71,7 +57,7 @@ function createStringVisitors(context, escapeMarker, messageId, findViolations) 
           start,
           end: { line: start.line, column: start.column + (length || 1) },
         },
-        messageId,
+        messageId: ownMessageId || messageId,
         data,
       });
     }
@@ -83,9 +69,22 @@ function createStringVisitors(context, escapeMarker, messageId, findViolations) 
       check(node, sourceCode.getText(node));
     },
     TemplateElement(node) {
-      check(node, node.value.raw);
+      // ESLint 的 TemplateElement(espree / typescript-estree)位置從分隔符算起(開頭的 ` 或 ${…} 的 }),
+      // value.raw 從下一格開始:不補這一格,template 裡的違規欄位會早一格(BL-431 兩條路徑逐格對照時抓到)。
+      check(node, node.value.raw, 1);
     },
   };
 }
 
-module.exports = { createStringVisitors, buildEscapeChecker, locOfIndex };
+// ── class 情境判斷(no-undefined-tailwind-utility 用;前三條規則靠專屬簽名不需要)──────────────
+// 判定(isInClassContext / classTokens)與字串位置換算(locOfIndex)唯一住在 @qijenchen/design-system 出貨的
+// tailwind-utility.cjs(消費端 governance:check 讀同一份,BL-431);這裡轉出,舊的 require 路徑照用。
+const { isInClassContext, classTokens, locOfIndex } = require('./ds-tailwind-utility');
+
+module.exports = {
+  createStringVisitors,
+  buildEscapeChecker,
+  locOfIndex,
+  isInClassContext,
+  classTokens,
+};

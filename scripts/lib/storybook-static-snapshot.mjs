@@ -15,7 +15,7 @@
 // 「路徑 storybook-static 底下當下剛好有的東西」—— 把「路徑」當成「建置身分」。
 //
 // 正解:守衛通過之後,把那份建置複製到只有本次執行讀得到的暫存目錄,後續一律從快照供檔。
-// 身分標記用既有的 build-info.json(scripts/gen-build-info.mjs):它是 `npm run build-storybook`
+// 身分標記用既有的 build-info.json(scripts/gates/static/gen-build-info.mjs):它是 `npm run build-storybook`
 // **最後**寫的檔、內含 builtAt 毫秒時間戳,而重建的第一步會把它刪掉 —— 所以
 //   「複製前後都存在且逐位元組相同」⇔「複製期間沒有任何重建開始或結束」。
 // 不存在 = 目前沒有完整的建置(正在重建或從沒建完),以**儀器失效**的名義紅,不指控被測物。
@@ -28,7 +28,7 @@
 //   清單裡的檔不見了 / 大小不同 → 以儀器失效拒絕,點名前幾個檔(「這不是被測元件的失敗」);
 //   清單外多出來的檔(衝突副本、部署時另寫的 deployment.json)→ 不影響量測,只記一筆說明;
 //   舊建置沒有 manifest → 印一行警告照常放行(CI 每次都重建,這個分支只會出現在本機舊產物上)。
-// 注意:本檔會交付給 consumer(scripts/build-fork-governance.mjs),不得 import 本 repo 限定的模組;
+// 注意:本檔會交付給 consumer(scripts/generators/build-fork-governance.mjs),不得 import 本 repo 限定的模組;
 // 「儀器失效」的標記字 INSTRUMENT-FAIL 與 scripts/lib/launch-browser.mjs 相同(test-storybook-static-snapshot 斷言)。
 
 import { createHash } from 'node:crypto'

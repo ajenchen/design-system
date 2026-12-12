@@ -11,7 +11,7 @@ export type CalendarView = 'month' | 'week' | 'day' | 'agenda'
  * 行事曆的零件是工具列容器的直屬子項(收合 hook 要求),沒有包一層操作群,所以每一顆各自不縮。
  * Button 零件(下拉鈕、新事件、末端「…」)由 Button 自己保證不被擠(button.spec.md「橫排裡不被擠」,BL-243;起因 2026-12-04 user 抓到「新事件」被擠扁),
  * 要另外帶這個 class 的是**非 Button** 的零件:導覽區 `<nav>`、檢視切換的 SegmentedControl(三顆 Button 上也帶著,與 Button 自帶的重複、畫面不變)。
- * 閘 scripts/calendar-toolbar-parts-invariant.mjs NW10(每顆零件寬 = 不受擠時的寬、內容不超出)。
+ * 閘 scripts/gates/browser/calendar-toolbar-parts-invariant.mjs NW10(每顆零件寬 = 不受擠時的寬、內容不超出)。
  */
 export const TOOLBAR_ITEM_NO_SHRINK = 'shrink-0'
 

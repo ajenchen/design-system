@@ -216,8 +216,8 @@ SurfaceFooter.displayName = 'SurfaceFooter'
 // (本檔尾:別處以行號引用本檔前段,新增的常數放這裡不讓行號位移;module 層 const 在 render 時已初始化)
 // 關閉 × 對齊標題第一行(2026-10-27,OV-ga02):標題區有說明(DialogDescription,dialog.spec.md「Header 可成長」)時,`items-center` 把 ×
 // 放在「標題 + 說明」兩行塊的正中(實測比標題第一行低 11.5px)。× 經 CHROME_UNBOUNDED_SLOT 的縮位佔位 = 標題行高(slot),所以只要它靠上,
-// 就落在第一行;單行標題時兩者等高,位置不變。規則照列尾的同一條:item-anatomy.spec.md「24px 閾值對齊規則(Prefix)與 Suffix inline 對齊」
-//(Suffix 一律對齊第一行 label)。世界級(2026-10-28 讀原始碼):shadcn(Radix)Dialog 關閉鈕 `absolute top-4 right-4`
+// 就落在第一行;單行標題時兩者等高,位置不變。規則照列尾的同一條:row-suffix.spec.md「列後面的東西:三個位置」
+//(沒有大前綴的列,列尾對第一行)。世界級(2026-10-28 讀原始碼):shadcn(Radix)Dialog 關閉鈕 `absolute top-4 right-4`
 //(https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/dialog.tsx)、Carbon modal `.cds--modal-close-button`
 // `inset-block-start: 0`(https://github.com/carbon-design-system/carbon/blob/main/packages/styles/scss/components/modal/_modal.scss)、
 // Primer Dialog `.HeaderInner { display: flex }` 不置中、關閉鈕是固定高度 → 靠上(https://github.com/primer/react/blob/main/packages/react/src/Dialog/Dialog.module.css)。
@@ -226,7 +226,7 @@ const DISMISS_FIRST_LINE = '[&>[data-dismiss]]:self-start'
 
 /**
  * 標題區小標(eyebrow):放在標題正上方、同一欄。字樣 / 間距 / 行數 / 與說明不並用 → overlay-surface.spec.md「SurfaceHeader」標題區。
- * 一行:超出截斷,截斷時滑過出全文(tooltip.spec.md「截斷文字 → tooltip」,同 DialogTitle 的 TruncatedText display="block")。
+ * 一行:超出截斷,截斷時滑過出全文(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容」,同 DialogTitle 的 TruncatedText display="block")。
  * 與標題的距離由小標自己帶(mb),同 DialogDescription 由說明自己帶 mt —— 標題元件不必知道上下有沒有東西。
  * × 不因小標而移動:× 的佔位是標題一行高、靠上(CHROME_UNBOUNDED_SLOT + DISMISS_FIRST_LINE),小標只把左欄撐高。
  */
@@ -255,7 +255,7 @@ export interface SurfaceHeaderProps {
    * 右側操作區(標題列操作:上一筆 / 下一筆、複製連結、恢復預設、更多 ⋮ …)。只傳按鈕:排序與 variant 照 `action-bar.spec.md` 二、三節
    * (預設 `variant="text"`,無外框鈕不撐高標題列;有外框的允許,標題列自然長高)。
    * 與 `dismiss` 都有時,SurfaceHeader 自動在兩者之間放分隔線(`action-bar.spec.md`「五、分隔線規則」第 3 條,兩側各 12 =「分隔線幾何」);
-   * **禁**在 children 自刻右側操作區或分隔線(閘 `scripts/overlay-header-actions-invariant.mjs`)。
+   * **禁**在 children 自刻右側操作區或分隔線(閘 `scripts/gates/browser/overlay-header-actions-invariant.mjs`)。
    */
   actions?: React.ReactNode
   /**

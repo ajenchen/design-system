@@ -4,7 +4,7 @@
 
 ## Storybook Handoff Page 結構
 
-位置: `apps/{app}/src/features/{feature-slug}/{feature-slug}.handoff.stories.tsx`(consumer story 一律在 `apps/**`,`rules/story-rules.md`「Title 命名」2 namespace canonical)
+位置: `apps/{app}/src/features/{feature-slug}/{feature-slug}.handoff.stories.tsx`(handoff story 屬於某個 app 的功能,一律在 `apps/**`;title 照 `rules/story-rules.md`「Title 命名」Consumer apps 列)
 
 Title: `Apps/{app-kebab-name}/{Feature Name} Handoff`
 

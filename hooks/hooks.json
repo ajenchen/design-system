@@ -1,5 +1,5 @@
 {
-  "description": "_generated: scripts/gen-codex-adapter.mjs; canonical hooks=packages/design-system/ds-canonical/hooks/registrations.json; provider=claude-plugin; transport-profile=claude-authority-full; repository-role=authority; governance-role=ds-author; projection=full-canonical-registrations; corpus and target roots remain isolated.",
+  "description": "_generated: scripts/tools/gen-codex-adapter.mjs; canonical hooks=packages/design-system/ds-canonical/hooks/registrations.json; provider=claude-plugin; transport-profile=claude-authority-full; repository-role=authority; governance-role=ds-author; projection=full-canonical-registrations; corpus and target roots remain isolated.",
   "hooks": {
     "PreToolUse": [
       {

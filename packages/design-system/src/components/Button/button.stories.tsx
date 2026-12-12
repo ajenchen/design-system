@@ -1,4 +1,5 @@
 // @story-history: hasSizes 由 anatomy.stories.tsx SizeMatrix auto-compile owns size showcase(2026-05-15 F-migration);Default scenario 由 Pressed / IconOnly / 各 variant 真實業務情境 story 覆蓋。
+import { useId, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within } from 'storybook/test'
 import { Plus, Trash2, Search, ChevronDown, Settings, Download, Bell, RefreshCw, Maximize2, Save, X } from 'lucide-react'
@@ -18,7 +19,7 @@ const meta: Meta<typeof Button> = {
   parameters: {
     docs: {
       description: {
-        component: '用於觸發送出、儲存、確認或工具列動作，並以強調等級表達操作優先序。純跨頁導覽或內文連結改用 Link / `<a>`；多選一的持續狀態改用 SegmentedControl。',
+        component: '用於觸發送出、儲存、確認或工具列動作，並以強調等級表達操作優先序。外觀像連結時用 `link` 變體,依擺的位置分三種樣子(按鈕組裡 / 句子裡 `inline` / 內容裡自己一行 `standalone`);純跨頁導覽底層用 `<a href>`(要連結的外觀就 `asChild` 包它)；多選一的持續狀態改用 SegmentedControl。',
       },
     },
   },
@@ -97,6 +98,33 @@ export const Default: Story = {
       <Button variant="link">查看填寫說明</Button>
     </div>
   ),
+}
+
+/**
+ * 獨立文字連結(`standalone`,button.spec.md「連結的三種樣子」③):內容裡自己一行的連結 —— 沒有盒子、沒有底線,字跟上面的內文同一條左緣。
+ * 情境:簽核流程裡的一則審核意見,內文最多兩行,「查看全部」展開整段(點了是展開 = 動作 → 原生 button;展開後換成「收合」)。
+ */
+function ReviewComment() {
+  const [open, setOpen] = useState(false)
+  const bodyId = useId()
+  return (
+    <div className="flex max-w-md flex-col items-start gap-[var(--layout-space-tight)]">
+      <div>
+        <p className="text-caption text-fg-muted">林怡君 · 財務部 · 第 2 關審核</p>
+        <p id={bodyId} className={open ? 'text-body' : 'text-body line-clamp-2'}>
+          {'差旅費比上季多了 18%,請補上出差行程與核銷單據。另外廠商報價只附了一家,依採購辦法需要三家比價;補齊後我再簽核,若時程趕不上月底結帳,請先在備註寫明預計補件日期,我會通知會計保留這筆預算。'}
+        </p>
+      </div>
+      <Button variant="link" standalone aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((v) => !v)}>
+        {open ? '收合' : '查看全部'}
+      </Button>
+    </div>
+  )
+}
+
+export const StandaloneLink: Story = {
+  name: '獨立文字連結',
+  render: () => <ReviewComment />,
 }
 
 export const Pressed: Story = {
@@ -214,7 +242,7 @@ export const IconOnly: Story = {
           <Button size="sm" iconOnly variant="primary"   startIcon={Plus}     aria-label="新增" onClick={done('已新增「未命名文件」')} />
           <Button size="sm" iconOnly variant="secondary" startIcon={Download}  aria-label="下載" onClick={done('已下載「2026 Q3 營收報告.pdf」')} />
           <Button size="sm" iconOnly variant="tertiary"  startIcon={Search}    aria-label="搜尋" />
-          {/* 這一列靠左:選單 align="start"(popover.spec.md「Align 對齊 canonical」觸發點在左 → start;DemoMenu 預設 end 給列尾的溢出鈕) */}
+          {/* 這一列靠左:選單 align="start"(elevation.spec.md「擺放」第 2 條觸發點在左 → start;DemoMenu 預設 end 給列尾的溢出鈕) */}
           <DemoMenu align="start" items={SETTINGS_MENU}><Button size="sm" iconOnly variant="text" startIcon={Settings} aria-label="設定" /></DemoMenu>
           <DemoToggle defaultOn>{(on, flip) => <Button size="sm" iconOnly variant="text" pressed={on} onClick={flip} startIcon={Maximize2} aria-label={on ? '全螢幕（開啟中）' : '全螢幕'} />}</DemoToggle>
         </div>
@@ -362,7 +390,7 @@ export const DismissHoverState: Story = {
   name: '關閉按鈕懸停狀態',
   tags: ['test-only'],
   render: () => (
-    // 關閉鈕住列尾槽 ItemSuffix(h-[1lh]),對齊標題第一行(item-anatomy.spec.md「Suffix 一律 `h-[1lh]` inline 對齊第一行 label」;
+    // 關閉鈕住列尾槽 ItemSuffix,對齊標題第一行(row-suffix.spec.md「列後面的東西:三個位置」:沒有大前綴的列,列尾對第一行;
     // 同 Notice / Alert / Toast 的關閉鈕);容器設 text-body 讓 1lh = 標題行高。2026-10-27 前是 items-center,× 落在兩行字塊正中、比標題中線低約 8px
     <div className="flex items-start gap-3 rounded-md border border-divider bg-surface p-4 text-body">
       <div className="min-w-0 flex-1">

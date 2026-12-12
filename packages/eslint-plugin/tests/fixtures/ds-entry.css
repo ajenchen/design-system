@@ -1,0 +1,4 @@
+/* 測試用入口:跟消費者入口同形(@import "tailwindcss" + DS tokens),DS tokens 直接指 repo 裡的正本,
+   測的就是這一版 DS 主題(packages/design-system/src/styles/tokens.css)。 */
+@import "tailwindcss";
+@import "../../../design-system/src/styles/tokens.css";

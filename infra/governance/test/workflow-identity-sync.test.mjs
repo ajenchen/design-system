@@ -97,7 +97,13 @@ function build(fx) {
   })
 }
 
-test('two unique stale workflows fan out to exactly three authority bindings and every consumer source is still read once', t => {
+test('two unique stale workflows fan out to every authority binding they back and every consumer source is still read once', t => {
+  // 期望的綁定數從 desired 數出來,不寫死:ci.yml 兩個必過檢查(Verify、Full suite —— BL-340 選項 B 加第二筆)
+  // + release.yml 的 npm-release 環境與 tag source = 4。下一行把這次數出來的值釘住,desired 多 / 少一筆都要回來看這格。
+  const expectedBindings = workflowBindings(DESIRED)
+    .filter(binding => MUTATED.includes(binding.path) && INVENTORY.workflowIdentitySources[binding.profile].repositoryId === 'design-system')
+    .length
+  assert.equal(expectedBindings, 4)
   const fx = fixture(t)
   const counts = new Map()
   const result = synchronizeWorkflowIdentities(fx.desired(), {
@@ -108,13 +114,13 @@ test('two unique stale workflows fan out to exactly three authority bindings and
       return { text: readFileSync(path, 'utf8') }
     },
   })
-  assert.equal(result.changes.length, 3)
+  assert.equal(result.changes.length, expectedBindings)
   assert.equal(new Set(result.changes.map(change => change.sourceId)).size, 2)
   assert.equal(result.uniqueWorkflowCount, counts.size)
   assert.ok([...counts.values()].every(count => count === 1))
 
   const proposal = build(fx).proposal
-  assert.equal(proposal.changes.length, 3)
+  assert.equal(proposal.changes.length, expectedBindings)
   assert.equal(proposal.requiredChangedPaths.length, 3)
   assert.ok(proposal.changes.every(change => change.after.semanticVersion === 2))
   assert.equal(proposal.authorizationStatus, 'not-performed')

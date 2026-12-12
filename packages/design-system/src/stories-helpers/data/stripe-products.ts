@@ -4,7 +4,7 @@ import type { SelectOption } from '@/design-system/components/Select/select'
 
 /**
  * Story 範例用的寬欄位商品表(2026-10-27 收成一份):ScrollArea 設計規格頁與設計原則頁的水平捲動示範原本各抄一份逐字相同的
- * 資料與欄位定義(scripts/story-helper-duplication-baseline.json 的 STRIPE_PRODUCTS / PRODUCT_COLUMNS 兩組)。
+ * 資料與欄位定義(scripts/data/story-helper-duplication-baseline.json 的 STRIPE_PRODUCTS / PRODUCT_COLUMNS 兩組)。
  * 欄寬加總刻意超過一般容器寬,示範「捲動由外層 ScrollArea 擁有、DataTable 不啟內部捲軸」。
  * 2026-10-28(稽核 L094):原本把 Stripe 自己的服務(新創設立、詐欺偵測、碳移除)當成有庫存的商品、毛利空值用全形「—」;
  * 改成商家在 Stripe 後台上架的實體商品(有庫存、毛利都有值)。展示頁同一則情境也用這一份。

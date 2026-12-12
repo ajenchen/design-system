@@ -43,7 +43,9 @@
 #   3. MARKER_RE 廣化(M7/M34 broad):@<x>-allow 家族用廣義 regex 自動納管,免 enum drift。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「空理由在任何數量都擋;consumer 每檔 ≥3 種 / ≥5 個、每個 apps/<name> 10 個 = 超過額度」 sha:921321c025de
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「空理由在任何數量都擋;consumer 每檔 ≥3 種 / ≥5 個、每個 apps/<name> 10 個 = 超過額度」 sha:61b53138e52e
+# @implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
+# @implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
@@ -81,6 +83,9 @@ case "$FILE" in *.tsx|*.ts) ;; *) exit 0 ;; esac
 #   IS_DS=node_modules/@qijenchen/design-system/src tsx/ts → 只跑 justification gate(DS 有大量 legit exception,不套數量上限避免誤殺)
 IS_CONSUMER=0; IS_DS=0
 if governance_hook_grep_q 'escape-marker consumer scope matcher failed' "$FILE" -qE '/(apps|consumer)/.*\.(tsx|ts)$'; then IS_CONSUMER=1; fi
+# 產品登記過的共用層(BL-153,governance/shared-workspaces.json;判定住 lib/_provider_paths.sh)同 app 一樣算產品碼
+EDIT_SHARED=$(governance_shared_workspace_for_path "$FILE")
+[ -n "$EDIT_SHARED" ] && IS_CONSUMER=1
 if governance_hook_grep_q 'escape-marker DS scope matcher failed' "$FILE" -qE 'node_modules/@qijenchen/design-system/src/.*\.(tsx|ts)$'; then IS_DS=1; fi
 if [ "$IS_CONSUMER" -eq 0 ] && [ "$IS_DS" -eq 0 ]; then exit 0; fi
 
@@ -246,7 +251,16 @@ EOF
         governance_hook_integrity_fail 'escape-marker app scan root is a symlink'
       fi
     fi
-    if [ "$SCAN_ROOT" != "$APPS_ROOT" ] && [ ! -e "$SCAN_ROOT" ]; then
+    # 編輯檔在登記過的共用層(BL-153)→ 計數根 = 那個 packages/<name>,自己一份額度;app 的計數根是 apps/<name>,
+    # 本來就不含共用層(「B1 的計數一併排除共用層」)。
+    if [ -n "$EDIT_SHARED" ]; then
+      SCAN_ROOT="$PROJECT_ROOT/$EDIT_SHARED"
+      SCAN_LABEL="$EDIT_SHARED"
+      if [ -L "$SCAN_ROOT" ]; then
+        governance_hook_integrity_fail 'escape-marker shared-layer scan root is a symlink'
+      fi
+    fi
+    if [ -z "$EDIT_SHARED" ] && [ "$SCAN_ROOT" != "$APPS_ROOT" ] && [ ! -e "$SCAN_ROOT" ]; then
       # apps/<x> 還不存在 → 退回整個 apps/ 計數(必修 1 擇一:不 fail closed)。理由:新 app 由 npm run create-app 先建好
       # 資料夾,不存在只剩手動第一筆或路徑異常;以前這裡把存量當 0 = ratchet 整個關掉。退回全 apps 計數讓 ratchet 不關、
       # 最壞是多擋一次並指名 apps/**;fail closed 會把合法的第一筆報成「儀器失效」,訊息不實。

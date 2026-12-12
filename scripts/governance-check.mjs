@@ -2,7 +2,7 @@
 // @implements AGENTS.md#本專案 AI 治理核心 「強制層 = provider-neutral governance verifier、受保護 CI 與外部 required check;只有這些控制實際啟用且證據綁定當次 commit 才可宣稱 compliant」 sha:546c6e389690
 // Provider-neutral consumer hard gate. Read-only by construction: no install, repair, refresh,
 // registry lookup, or generated-file write. `--content-debt-proposal` only computes the next
-// content-debt baseline (record / prune) or the complete per-finding listing (list) into the JSON
+// content-debt baseline (record / prune / amend) or the complete per-finding listing (list) into the JSON
 // report; the separate governance-content-debt writer stores it. Native Claude/Codex hooks are optional accelerators;
 // this check binds all provider views to the same immutable release BOM and npm payload.
 
@@ -26,6 +26,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
+import { createRequire } from 'node:module'
 import { availableParallelism } from 'node:os'
 import { dirname, resolve, join, relative, isAbsolute, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -43,6 +44,18 @@ import {
   isRegistryTarballForPolicy,
   readNpmRegistryPolicy,
 } from './lib/npm-registry-mirror.mjs'
+// BL-153:產品 workspace 版圖(apps/* 與登記過的共用層 packages/<名稱>)與跨 app 匯入邊界唯一判定處;corpus 也出貨同一支
+//(consumer/lib/product-workspaces.mjs),consumer-source-harness 讀同一份判定。
+import {
+  PRODUCT_SHARED_WORKSPACES_PATH,
+  WORKSPACE_BOUNDARY_ESCAPE,
+  boundaryWorkspaceRoles,
+  scanWorkspaceBoundaries,
+  sharedWorkspaceLayout,
+} from './lib/product-workspaces.mjs'
+// BL-431:「寫在 class 裡、看起來是 utility 的字串,Tailwind 用消費者實際建置的同一套 DS 主題產生得出樣式」的唯一判定處;corpus 也出貨同一支
+//(consumer/lib/tailwind-utility.cjs + 它的 worker),ESLint 規則 no-undefined-tailwind-utility 引用套件裡出貨的那一份。
+import tailwindUtility from './lib/tailwind-utility.cjs'
 // This checker is also shipped as the standalone `consumer/governance-check.mjs` corpus entry,
 // where repository managed files have not necessarily been materialized yet. Keep the exact
 // comparator dependency-free at this bootstrap boundary.
@@ -75,6 +88,9 @@ const PRODUCT_BACKLOG_PATH = `governance/${PRODUCT_BACKLOG_DIRECTORY}/items.json
 const contentDebtProposalMode = args.includes('--content-debt-proposal') ? valueOf('--content-debt-proposal') : undefined
 const contentDebtRegistrant = valueOf('--by')
 const contentDebtReason = valueOf('--reason')
+// amend(BL-434):改既有一筆登記的 reason。新說明的內容(空 / 超過上限 / 控制字元)不在這裡 exit 64,
+// 由下方提案照實拒絕並指名(上限只住 validateContentDebtBaseline 用的同一個 contentDebtText)。
+const contentDebtAmendRegistration = valueOf('--registration')
 const contentDebtText = (value, max) => typeof value === 'string'
   && value.trim().length > 0
   && value.length <= max
@@ -84,7 +100,7 @@ const contentDebtText = (value, max) => typeof value === 'string'
 // (1292 次 hook 執行)串行約 110 秒,時間幾乎都花在逐一等子行程。子行程最多同時 replayConcurrency 個
 //(預設 min(8, 可用核心數 − 1)、至少 2 —— 時間花在等子行程,2 核的 GitHub 標準 runner 也要並行;2026-12-05 workspace 回報私有 repo CI 只拿到 1;--replay-concurrency N 指定 1–64),**結果一律照 (檔, hook) 固定順序處理**,
 // 所以診斷、hookExecutions、attestationDigest 與 N = 1(等於以前的串行)逐位元相同;並行度不進報告。
-// 兩面:scripts/test-consumer-governance.mjs 同一份帶違規的 fixture 以 N = 1 與 N = 4 各跑一次、比整份報告,並量同時在跑的子行程數。
+// 兩面:scripts/tests/test-consumer-governance.mjs 同一份帶違規的 fixture 以 N = 1 與 N = 4 各跑一次、比整份報告,並量同時在跑的子行程數。
 const replayConcurrencyArgument = args.includes('--replay-concurrency') ? String(valueOf('--replay-concurrency')) : null
 const replayConcurrency = replayConcurrencyArgument === null
   ? Math.max(2, Math.min(8, availableParallelism() - 1))
@@ -98,18 +114,20 @@ const replayConcurrency = replayConcurrencyArgument === null
 // - 掃描結果共用(第 2 步):每次執行建一個私有暫存夾經 GOVERNANCE_REPLAY_MEMO_DIR 給子行程,escape 標記的整個 app 計數
 //   同一個 app 只掃一次(hooks/lib/_micro_geometry.sh repo-markers)。
 // --replay-reference = 兩件都不做(每個檔 × 每支 hook 都啟動、每次都重掃 = 2026-12-04 以前的重播;兩面對照與除錯用)。
-// 兩面:scripts/test-consumer-governance.mjs 同一份帶違規的 fixture 以預設與 --replay-reference 各跑一次,診斷逐筆相同、
+// 兩面:scripts/tests/test-consumer-governance.mjs 同一份帶違規的 fixture 以預設與 --replay-reference 各跑一次,診斷逐筆相同、
 // 預設的 hookExecutions + prefilteredPairs = 參照的 hookExecutions;宣告與提早結束條件的一致性由 scripts/lib/replay-path-scope.mjs
-//(build 時)與 scripts/test-replay-path-scope.mjs 守。
+//(build 時)與 scripts/tests/lib/test-replay-path-scope.mjs 守。
 const replayReference = args.includes('--replay-reference')
 if (
   replayConcurrency === null
-  || (contentDebtProposalMode !== undefined && !['list', 'record', 'prune'].includes(contentDebtProposalMode))
+  || (contentDebtProposalMode !== undefined && !['list', 'record', 'prune', 'amend'].includes(contentDebtProposalMode))
   || (contentDebtProposalMode === 'record' && (!contentDebtText(contentDebtRegistrant, 200) || !contentDebtText(contentDebtReason, 2000)))
-  || (contentDebtProposalMode !== 'record' && (args.includes('--by') || args.includes('--reason')))
+  || (contentDebtProposalMode === 'amend' && (!/^[1-9][0-9]{0,15}$/.test(contentDebtAmendRegistration || '') || typeof contentDebtReason !== 'string' || args.includes('--by')))
+  || (contentDebtProposalMode !== 'record' && contentDebtProposalMode !== 'amend' && (args.includes('--by') || args.includes('--reason')))
+  || (contentDebtProposalMode !== 'amend' && args.includes('--registration'))
   || (contentDebtProposalMode !== undefined && !asJson)
 ) {
-  console.error('usage: governance-check.mjs [--repo <dir>] [--hooks-off] [--replay-concurrency <1-64>] [--replay-reference] [--json [--content-debt-proposal (list | prune | record --by <who> --reason <why>)]]')
+  console.error('usage: governance-check.mjs [--repo <dir>] [--hooks-off] [--replay-concurrency <1-64>] [--replay-reference] [--json [--content-debt-proposal (list | prune | record --by <who> --reason <why> | amend --registration <id> --reason <new reason>)]]')
   process.exit(64)
 }
 const canonicalOutputRoots = new Set()
@@ -528,11 +546,17 @@ if (
 // Otherwise source-controlled paths such as apps/template/src/build/evil.ts or a nested
 // node_modules/.codex/config.toml could evade both replay and discovery merely by choosing a
 // generated-looking directory name. The only workspace output roots trusted here are direct
-// children of the protected apps/* workspaces used by the base-owned consumer source harness.
-const canonicalWorkspacePatterns = ['apps/*']
-if (JSON.stringify(pkg?.workspaces) !== JSON.stringify(canonicalWorkspacePatterns)) {
-  add('GOV-CONTENT-001', 'BLOCKER', `consumer workspaces must equal the protected roots:${canonicalWorkspacePatterns.join(',')}`)
+// children of the protected apps/* workspaces and of the registered shared layers (BL-153) used by
+// the base-owned consumer source harness.
+// BL-153:共用層 = 產品自有 governance/shared-workspaces.json 登記過的 packages/<名稱>;沒登記 → workspaces 照舊只能是 apps/*。
+// BL-422:同一份登記檔可省略的 hosts 列組合殼(存在的 apps/<名稱>);殼仍是 app,只在下方匯入邊界多一個角色。
+const productWorkspaceLayout = sharedWorkspaceLayout(repo, pkg?.workspaces)
+const canonicalWorkspacePatterns = productWorkspaceLayout.expectedWorkspaces
+if (productWorkspaceLayout.workspacesProblem) {
+  add('GOV-CONTENT-001', 'BLOCKER', `consumer workspaces must equal the protected roots:${canonicalWorkspacePatterns.join(',')}`, productWorkspaceLayout.workspacesProblem)
 }
+for (const problem of productWorkspaceLayout.problems) add('GOV-WORKSPACE-001', 'BLOCKER', problem)
+const sharedWorkspaceRoots = productWorkspaceLayout.shared.map((path) => join(repo, path))
 const canonicalScanRoots = [repo]
 const appsRoot = join(repo, 'apps')
 if (!repositoryPathIsSafe(appsRoot) || !pathEntryExists(appsRoot) || !lstatSync(appsRoot).isDirectory()) {
@@ -553,7 +577,8 @@ if (!repositoryPathIsSafe(appsRoot) || !pathEntryExists(appsRoot) || !lstatSync(
     canonicalScanRoots.push(workspace)
   }
 }
-// 清單正本 scripts/lib/consumer-output-roots.mjs(本檔以單一檔出貨、不 import;逐字相同由 scripts/test-setup-governance.mjs 守)
+canonicalScanRoots.push(...sharedWorkspaceRoots)
+// 清單正本 scripts/lib/consumer-output-roots.mjs(本檔以單一檔出貨、不 import;逐字相同由 scripts/tests/test-setup-governance.mjs 守)
 const generatedOutputNames = ['node_modules', 'dist', 'build', 'coverage', 'storybook-static', '.next', '.turbo', '.cache', '.vite']
 canonicalOutputRoots.add(resolve(repo, '.git'))
 discoveryTraversalExcludedRoots.add(resolve(repo, '.git'))
@@ -565,9 +590,9 @@ for (const scanRoot of canonicalScanRoots) {
   }
 }
 for (const path of canonicalOutputRoots) canonicalReplayExcludedRoots.add(path)
-// BL-138(2026-12-03):巢狀子專案的建置輸出(apps/mnp/<名稱>/dist)。規範位置以外只在兩個條件都由機器證明時略過:
+// BL-138(2026-12-03):巢狀子專案的建置輸出(apps/<app>/<名稱>/dist)。規範位置以外只在兩個條件都由機器證明時略過:
 // 名字在 generatedOutputNames 裡,而且 git 把整個資料夾列為未追蹤且被忽略(判定與理由見 scripts/lib/consumer-output-roots.mjs
-// untrackedIgnoredOutputDirectories;本檔以單一檔出貨,同一段判定寫在這裡,參數逐字相同由 scripts/test-setup-governance.mjs 守)。
+// untrackedIgnoredOutputDirectories;本檔以單一檔出貨,同一段判定寫在這裡,參數逐字相同由 scripts/tests/test-setup-governance.mjs 守)。
 // 追蹤中的檔一律照掃,未追蹤但沒被忽略的新檔照掃,CI 乾淨 checkout 結果不變;git 不是本 repo 頂層 / 讀不到 → 不略過。
 // 只影響原始碼重播:provider 控制面探索(discoveryTraversalExcludedRoots)照舊走進這些資料夾。
 if (closedRepositoryGitReady) {
@@ -597,11 +622,16 @@ canonicalReplayExcludedFiles.add(resolve(repo, CONTENT_DEBT_BASELINE_PATH))
 // 產品自有的 a11y 欠債清單(2026-11-30,BL-101):讀它、驗它的是 Verify consumer 的 scripts/audit-consumer-a11y.mjs,
 // 這裡只給它一個固定住處(下方 fixedGovernanceEntryNames),同理不當產品原始碼重播。
 canonicalReplayExcludedFiles.add(resolve(repo, 'governance/a11y-debt-baseline.json'))
+// 產品自有的 DS 開發提醒認領檔(2026-12-11,BL-429):讀它、驗它的同樣是 scripts/audit-consumer-a11y.mjs(一行一條「代號 | 哪一個 | 理由」),
+// 同理只給固定住處、不當產品原始碼重播(理由欄是產品自己寫的字)。
+canonicalReplayExcludedFiles.add(resolve(repo, 'governance/ds-dev-warning-claims.txt'))
 // 產品待辦正本(2026-12-01,BL-066):是資料、由下方「DS 待辦與暫時做法」驗,同理不當產品原始碼重播。
 canonicalReplayExcludedFiles.add(resolve(repo, PRODUCT_BACKLOG_PATH))
+// 共用層登記檔(BL-153):是資料、由上方 GOV-WORKSPACE-001 驗,同理不當產品原始碼重播。
+canonicalReplayExcludedFiles.add(resolve(repo, PRODUCT_SHARED_WORKSPACES_PATH))
 
 if (bom) {
-  if (bom.schemaVersion !== 1 || bom.role !== 'template-consumer' || bom.generatedBy !== 'scripts/build-fork-governance.mjs') {
+  if (bom.schemaVersion !== 1 || bom.role !== 'template-consumer' || bom.generatedBy !== 'scripts/generators/build-fork-governance.mjs') {
     add('GOV-BOM-002', 'BLOCKER', 'governance lock identity/schema is not canonical')
   }
   evidence.bomSha256 = fileSha(bomPath)
@@ -626,29 +656,33 @@ for (const [name, lockKey] of [['@qijenchen/design-system', 'designSystem'], ['@
 // lock 裡也不得有任何巢狀的第二份(不論版號:兩份同版也是兩個模組實例)。
 const governedWorkspacePackages = ['@qijenchen/design-system', '@qijenchen/storybook-config']
 const workspaceDependencySections = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']
+// BL-153:登記過的共用層(packages/<名稱>)同樣是 workspace,同一條規則。
+const versionGovernedWorkspaces = []
 if (repositoryPathIsSafe(appsRoot) && pathEntryExists(appsRoot) && lstatSync(appsRoot).isDirectory()) {
-  for (const name of readdirSync(appsRoot).sort()) {
-    const workspaceManifest = join(appsRoot, name, 'package.json')
-    if (!isRegularFile(workspaceManifest)) continue
-    let workspacePackage
-    try {
-      workspacePackage = JSON.parse(readFileSync(workspaceManifest, 'utf8'))
-    } catch (error) {
-      add('GOV-WORKSPACE-VERSION-001', 'BLOCKER', `apps/${name}/package.json is not valid JSON`, error.message)
-      continue
-    }
-    for (const section of workspaceDependencySections) {
-      for (const packageName of governedWorkspacePackages) {
-        const declared = workspacePackage?.[section]?.[packageName]
-        if (declared === undefined) continue
-        const rootVersion = deps[packageName]
-        if (declared !== rootVersion) {
-          add(
-            'GOV-WORKSPACE-VERSION-001',
-            'BLOCKER',
-            `apps/${name}/package.json ${section}.${packageName}=${declared} differs from the root declaration ${rootVersion || 'missing'}; the app would install its own copy. Run npm run sync:workspace-dependencies -- --set ${rootVersion || '<root version>'} and reinstall.`,
-          )
-        }
+  for (const name of readdirSync(appsRoot).sort()) versionGovernedWorkspaces.push(`apps/${name}`)
+}
+versionGovernedWorkspaces.push(...productWorkspaceLayout.shared)
+for (const workspacePath of versionGovernedWorkspaces) {
+  const workspaceManifest = join(repo, workspacePath, 'package.json')
+  if (!isRegularFile(workspaceManifest)) continue
+  let workspacePackage
+  try {
+    workspacePackage = JSON.parse(readFileSync(workspaceManifest, 'utf8'))
+  } catch (error) {
+    add('GOV-WORKSPACE-VERSION-001', 'BLOCKER', `${workspacePath}/package.json is not valid JSON`, error.message)
+    continue
+  }
+  for (const section of workspaceDependencySections) {
+    for (const packageName of governedWorkspacePackages) {
+      const declared = workspacePackage?.[section]?.[packageName]
+      if (declared === undefined) continue
+      const rootVersion = deps[packageName]
+      if (declared !== rootVersion) {
+        add(
+          'GOV-WORKSPACE-VERSION-001',
+          'BLOCKER',
+          `${workspacePath}/package.json ${section}.${packageName}=${declared} differs from the root declaration ${rootVersion || 'missing'}; the ${workspacePath.startsWith('apps/') ? 'app' : 'shared layer'} would install its own copy. Run npm run sync:workspace-dependencies -- --set ${rootVersion || '<root version>'} and reinstall.`,
+        )
       }
     }
   }
@@ -662,6 +696,31 @@ for (const [entryPath, entry] of Object.entries(packageLock?.packages || {})) {
       'BLOCKER',
       `package-lock.json nests a second ${packageName}@${entry?.version || 'unknown'} at ${entryPath}; ${entryPath.slice(0, -suffix.length)} resolves that copy instead of the root ${deps[packageName] || 'missing'}`,
     )
+  }
+}
+
+// BL-153:跨 app 匯入邊界(判定正本 scripts/lib/product-workspaces.mjs 的 workspaceImportBlocked)。app 不得匯入別的 app、
+// 共用層不得匯入任何 app;app → 共用層、共用層 → 共用層可以。BL-422:登記檔 hosts 列的 app 標成組合殼 —— 殼可以匯入 app 與
+// 共用層,任何 app、共用層與別的殼都不得匯入殼。建置輸出與 node_modules 不掃(同上方重播排除);讀不到 / 太大的檔照擋(沒讀到 ≠ 沒越界)。
+if (repositoryRootSafe) {
+  const boundaryWorkspaces = boundaryWorkspaceRoles(
+    canonicalScanRoots.filter((root) => root !== repo && !sharedWorkspaceRoots.includes(root))
+      .map((root) => relative(repo, root).replaceAll('\\', '/')),
+    productWorkspaceLayout,
+  )
+  const boundaryScan = scanWorkspaceBoundaries(repo, boundaryWorkspaces, {
+    isExcludedDirectory: (absolute) => canonicalReplayExcludedRoots.has(resolve(absolute)),
+    maxFileBytes: maxReplaySourceBytes,
+  })
+  for (const violation of boundaryScan.violations) {
+    add(
+      'GOV-WORKSPACE-BOUNDARY-001',
+      'BLOCKER',
+      `${violation.file}:${violation.line} imports '${violation.specifier}' across the workspace boundary (${violation.from} -> ${violation.to}): ${violation.reason}. A reasoned exemption is a comment on that line or the line above: // ${WORKSPACE_BOUNDARY_ESCAPE} <reason>`,
+    )
+  }
+  for (const entry of boundaryScan.unreadable) {
+    add('GOV-WORKSPACE-BOUNDARY-001', 'BLOCKER', `workspace source could not be read for the import boundary check:${entry}`)
   }
 }
 
@@ -2621,9 +2680,12 @@ if (!repositoryPathIsSafe(governanceRoot) || !pathEntryExists(governanceRoot) ||
   }
   // content-debt-baseline.json:產品自有的內容欠債基準(2026-11-26),固定住處,形狀與 digest 由下方內容重播前驗證。
   // a11y-debt-baseline.json:產品自有的 a11y 欠債清單(2026-11-30,BL-101),形狀與 digest 由 audit-consumer-a11y.mjs 驗。
+  // ds-dev-warning-claims.txt:產品自有、可省略的 DS 開發提醒認領檔(2026-12-11,BL-429),格式與四種判定由 audit-consumer-a11y.mjs 驗。
   // npm-registry.json:產品自有、可省略的下載來源設定(BL-217),形狀由 scripts/lib/npm-registry-mirror.mjs 驗(上方 GOV-NPM-REGISTRY-001)。
+  // shared-workspaces.json:產品自有、可省略的共用層登記(BL-153;可省略的組合殼 hosts,BL-422),形狀由 scripts/lib/product-workspaces.mjs 驗(上方 GOV-WORKSPACE-001)。
   const fixedGovernanceEntryNames = new Set([
-    'a11y-debt-baseline.json', 'consumer-governance.md', 'content-debt-baseline.json', 'lock.json', 'lock.schema.json', 'npm-registry.json', 'overlay.md',
+    'a11y-debt-baseline.json', 'consumer-governance.md', 'content-debt-baseline.json', 'ds-dev-warning-claims.txt', 'lock.json', 'lock.schema.json',
+    'npm-registry.json', 'overlay.md', 'shared-workspaces.json',
   ])
   const directGovernanceDataName = /^[a-z0-9][a-z0-9._-]*\.json$/
   const authenticatedManagedGovernanceEntries = []
@@ -3039,6 +3101,11 @@ const interpretReplayResult = ({ hook, status, stdout, stderr }) => {
 const contentDebtByFingerprint = (left, right) => compareUtf8Bytes(left.fingerprint, right.fingerprint)
   || compareUtf8Bytes(left.text, right.text)
   || (left.registration ?? 0) - (right.registration ?? 0)
+// 內容欠債基準收的規則:hook 重播的兩條,加上 governance:check 自己的未定義 utility 檢查(BL-431;它的「hook / event」固定為下兩個名字)。
+const UNDEFINED_UTILITY_RULE = 'GOV-UNDEFINED-UTILITY-001'
+const UNDEFINED_UTILITY_DEBT_HOOK = 'undefined-tailwind-utility'
+const UNDEFINED_UTILITY_DEBT_EVENT = 'governance:check'
+const CONTENT_DEBT_RULES = ['GOV-CONTENT-001', 'GOV-CONTENT-003', UNDEFINED_UTILITY_RULE]
 const contentDebtEntryKey = (entry) => [entry.file, entry.hook, entry.event, entry.ruleId].join('\u0000')
 const contentDebtPairKey = (file, hook, event) => [file, hook, event].join('\u0000')
 const contentDebtDigest = ({ registrations, entries }) => sha256(JSON.stringify({
@@ -3126,7 +3193,7 @@ const validateContentDebtBaseline = (document) => {
   let previousKey = null
   for (const [index, entry] of document.entries.entries()) {
     closed(entry, ['ruleId', 'file', 'hook', 'event', 'items'], `entry[${index}]`)
-    if (!['GOV-CONTENT-001', 'GOV-CONTENT-003'].includes(entry.ruleId)) fail(`entry[${index}].ruleId is not a content rule`)
+    if (!CONTENT_DEBT_RULES.includes(entry.ruleId)) fail(`entry[${index}].ruleId is not a content rule`)
     if (!canonicalManagedRepositoryPath(entry.file)) fail(`entry[${index}].file is not a canonical repository path`)
     if (!contentDebtText(entry.hook, 512) || !contentDebtText(entry.event, 128)) fail(`entry[${index}] hook/event is invalid`)
     const key = contentDebtEntryKey(entry)
@@ -3562,10 +3629,121 @@ if (verifiedReplayCorpus) {
   }
 }
 
+// ── class 裡寫了 DS 主題產生不出樣式的 utility(GOV-UNDEFINED-UTILITY-001;BL-431,workspace 0.1.0-beta.161 回報)──────────
+// 錨例:workspace 寫 text-fg-placeholder / text-fg-success / text-fg-link / text-fg-danger(DS 沒有這四個顏色),Tailwind 不報錯、
+// 不產生樣式,畫面靜默變成繼承色,governance:check 全綠。要保證的性質(逐字):「寫在 class 裡、看起來是 utility 的字串,
+// Tailwind 用消費者實際建置的同一套 DS 主題產生得出樣式」。
+// - 判定 = ./lib/tailwind-utility.cjs(ESLint 規則同一份):TypeScript 解析 → class 情境 → Tailwind 編譯器實測,不手抄清單。
+// - 範圍 = 產品程式:apps/<名稱>/ 與登記過的共用層 packages/<名稱>/ 底下的 js / jsx / ts / tsx(含 m / c 前綴,不含 .d.ts)。
+// - 主題 = 消費者實際建置用的入口:app 裡每個 `@import "tailwindcss"` 的 .css(產品自己加的 @theme / @utility / 一般 class 一併認得,
+//   所以標了 @ds-workaround 的暫時做法只要真的有樣式就不紅 —— 靠判定本身,不看標記);app 沒有入口 → DS 寫給消費者的兩行入口;
+//   有多個入口、或共用層(每個 app 的建置都吃它)→ 任一份入口產生得出就不算錯。
+// - TypeScript 與 Tailwind 從產品 repo 解析(@qijenchen/design-system 依賴 typescript;Tailwind 是產品自己的建置工具),
+//   不從 checker 所在處解析(setup:all 從私有快照執行 checker)。載不起來 = 儀器失效,照擋並寫原因,不默默放行。
+// - 沒有豁免標記(不看 @ds-workaround 或任何標記)。已經存在的發現與 hook 重播的內容發現同一套內容欠債基準:
+//   npm run governance:debt -- --record 登記(要寫誰、為什麼)、登記數照報、新增的照擋、修掉的要 --prune(基準只准縮小)。
+//   不另開第二條路;也因為不收進基準的話,升級前已登記的欠債(例:shadcn 相容別名 bg-popover,hook 早就擋、已登記)
+//   升級後會被這道新檢查重擋、而且沒有任何出路(2026-12-11 test-consumer-governance 內容欠債夾具實測)。
+// - 欠債的一格 = 規則 + 檔 + hook(undefined-tailwind-utility)+ event(governance:check);一行 = `"class" at 行:欄`,
+//   比對時數字正規化(行號變動不算新發現),同名多處照數量比。儀器失效不算完整掃描:--record / --list 照拒絕。
+// 位置:必須在「內容欠債收尾」之前(收尾要看到這裡的發現,才算得出待移除與未登記)。
+const UNDEFINED_UTILITY_SOURCE = /\.(?:[cm]?[jt]sx?)$/
+const TAILWIND_ENTRY_IMPORT = /@import\s+(?:url\(\s*)?['"]tailwindcss['"]/
+const undefinedUtilityEvidence = { files: 0, findings: 0, themes: [], unavailable: [] }
+let undefinedUtilityComplete = true
+{
+  const productRoots = [
+    ...new Set(sourceFiles
+      .map((file) => relative(repo, file).replaceAll('\\', '/'))
+      .map((rel) => /^apps\/[^/]+\//.exec(rel)?.[0])
+      .filter(Boolean)),
+  ].sort(compareUtf8Bytes)
+  const sharedRoots = productWorkspaceLayout.shared.map((path) => `${path.replace(/\/+$/, '')}/`)
+  const filesByRoot = new Map([...productRoots, ...sharedRoots].map((root) => [root, { sources: [], entries: [] }]))
+  for (const file of sourceFiles) {
+    const rel = relative(repo, file).replaceAll('\\', '/')
+    const root = [...filesByRoot.keys()].find((candidate) => rel.startsWith(candidate))
+    if (!root) continue
+    if (UNDEFINED_UTILITY_SOURCE.test(rel) && !/\.d\.[cm]?ts$/.test(rel)) filesByRoot.get(root).sources.push({ file, rel })
+    else if (rel.endsWith('.css')) {
+      let css = null
+      try { css = readFileSync(file, 'utf8') } catch { /* 讀不到的 .css 由內容重播照擋(GOV-CONTENT-002) */ }
+      if (css !== null && TAILWIND_ENTRY_IMPORT.test(css)) filesByRoot.get(root).entries.push(rel)
+    }
+  }
+  const sourceCount = [...filesByRoot.values()].reduce((total, group) => total + group.sources.length, 0)
+  if (sourceCount > 0) {
+    let ts = null
+    try {
+      ts = createRequire(join(repo, 'package.json'))('typescript')
+      if (typeof ts.createSourceFile !== 'function') throw new Error('typescript has no createSourceFile')
+    } catch (error) {
+      undefinedUtilityEvidence.unavailable.push('typescript')
+      undefinedUtilityComplete = false
+      add(UNDEFINED_UTILITY_RULE, 'BLOCKER', `class names in ${sourceCount} product source file(s) were not checked: typescript cannot be loaded from this repository (it ships as a dependency of @qijenchen/design-system; run the locked install first). This is an instrument failure, not a pass`, error?.message || String(error))
+    }
+    const oracles = new Map()
+    const judgeFor = (entry) => {
+      const key = entry || '<design-system default entry>'
+      if (!oracles.has(key)) {
+        const oracle = tailwindUtility.getOracle(repo, entry ? join(repo, entry) : undefined)
+        const failure = oracle.judge([]) === null ? oracle.error : null
+        oracles.set(key, { judge: oracle.judge, failure })
+        if (failure) {
+          undefinedUtilityEvidence.unavailable.push(key)
+          undefinedUtilityComplete = false
+          add(UNDEFINED_UTILITY_RULE, 'BLOCKER', `class names built from ${key} were not checked: the Tailwind v4 compiler could not load this theme. This is an instrument failure, not a pass (needs tailwindcss v4 with @tailwindcss/vite or @tailwindcss/postcss installed, and a CSS entry that builds)`, failure)
+        } else undefinedUtilityEvidence.themes.push(key)
+      }
+      return oracles.get(key)
+    }
+    const allAppEntries = productRoots.flatMap((root) => filesByRoot.get(root).entries)
+    for (const [root, group] of filesByRoot) {
+      if (!ts || group.sources.length === 0) continue
+      const entries = productRoots.includes(root) ? group.entries : allAppEntries
+      const themes = (entries.length ? entries : [null]).map(judgeFor)
+      if (themes.some((theme) => theme.failure)) continue
+      const judge = tailwindUtility.combineJudges(themes.map((theme) => theme.judge))
+      const themeLabel = entries.length ? entries.join(' / ') : 'the design-system default entry (@import "tailwindcss" + @import "@qijenchen/design-system/styles/tokens")'
+      for (const { file, rel } of group.sources) {
+        let text
+        try { text = readFileSync(file, 'utf8') } catch { continue /* 讀不到的原始碼由內容重播照擋(GOV-CONTENT-002) */ }
+        undefinedUtilityEvidence.files += 1
+        const findings = tailwindUtility.scanSourceText({ ts, text, fileName: rel, judge })
+        if (findings === null) {
+          undefinedUtilityComplete = false
+          add(UNDEFINED_UTILITY_RULE, 'BLOCKER', `${rel}: class names were not checked: the Tailwind compiler stopped answering. This is an instrument failure, not a pass`)
+          continue
+        }
+        contentDebtReplayedPairs.add(contentDebtPairKey(rel, UNDEFINED_UTILITY_DEBT_HOOK, UNDEFINED_UTILITY_DEBT_EVENT))
+        if (findings.length === 0) continue
+        undefinedUtilityEvidence.findings += findings.length
+        const detail = findings.map((finding) => `"${finding.cls}" at ${finding.line}:${finding.column + 1}`).join('\n')
+        const observed = { ruleId: UNDEFINED_UTILITY_RULE, file: rel, hook: UNDEFINED_UTILITY_DEBT_HOOK, event: UNDEFINED_UTILITY_DEBT_EVENT, items: contentDebtItems(detail) }
+        contentDebtObserved.set(contentDebtEntryKey(observed), observed)
+        // 基準外的那幾處才擋(沒有基準 = 全部);同名多處只比數量,多出來的是報告裡較後面的那幾處(與 hook 重播同一個規則)。
+        const rows = contentDebtReportLines(detail).map((row, index) => ({ ...row, finding: findings[index] }))
+        const shown = completeContentReplay ? contentDebtMinus(rows, contentDebtBaselineByKey.get(contentDebtEntryKey(observed))?.items || []) : rows
+        for (const { finding } of shown) {
+          add(
+            UNDEFINED_UTILITY_RULE,
+            'BLOCKER',
+            `${rel}:${finding.line}:${finding.column + 1} "${finding.cls}" looks like a Tailwind utility, but the theme this code is built with (${themeLabel}) produces no style for it; the page silently falls back to the inherited value (text color, border color, font size) and nothing else reports it`,
+            `Use a token the design system defines: colors are listed in node_modules/@qijenchen/design-system/src/tokens/color/color.spec.md (semantic.css, "Tailwind utility 一覽"), type sizes in src/tokens/typography/typography.spec.md. A class you add yourself (@theme, @utility, or a plain class) must be defined in the CSS entry the app builds with. There is no exemption marker; a finding that already existed before this check can be recorded as content debt with ${CONTENT_DEBT_COMMAND} -- --record (it stays reported, and new ones still block).`,
+          )
+          contentViolationDiagnostics.add(diagnostics.at(-1))
+        }
+      }
+    }
+  }
+}
+evidence.undefinedUtilities = undefinedUtilityEvidence
+
 // 內容欠債收尾:基準裡已不存在的要求移除;已登記數量照實報出(登記 ≠ 合規)。
 const contentReplayComplete = Boolean(verifiedReplayCorpus)
   && !replaySkippedForPreexistingBlocker
   && !diagnostics.some((diagnostic) => diagnostic.ruleId === 'GOV-CONTENT-002')
+  && undefinedUtilityComplete
 const sourceFileSet = new Set(sourceFiles.map((file) => relative(repo, file).replaceAll('\\', '/')))
 const contentDebtStale = []
 if (contentDebtBaseline && contentReplayComplete) {
@@ -3655,7 +3833,7 @@ evidence.exemptions = {
 //   GOV-DS-WORKAROUND-002 標記格式不對,或編號不在任何未結列的 dsBacklog(沒登記的暫時做法)→ 擋
 //   GOV-DS-WORKAROUND-003 等上游的列沒有 DS 編號(waiting-upstream 沒有 dsBacklog,或其他未結列的字寫「等上游」卻沒有 dsBacklog)→ 擋
 //   GOV-BACKLOG-001 產品待辦檔形狀不對 → 擋
-// 規則與格式只住 governance/consumer-governance.md「Backlog and handoff」。對照組:scripts/test-consumer-governance.mjs。
+// 規則與格式只住 governance/consumer-governance.md「Backlog and handoff」。對照組:scripts/tests/test-consumer-governance.mjs。
 const PRODUCT_BACKLOG_STATUSES = ['open', 'in-progress', 'blocked', 'waiting-upstream', 'done', 'dropped']
 const PRODUCT_BACKLOG_UNRESOLVED = new Set(['open', 'in-progress', 'blocked', 'waiting-upstream'])
 const PRODUCT_BACKLOG_ITEM_KEYS = new Set(['id', 'title', 'status', 'dsBacklog', 'blockedReason', 'doneRef', 'droppedReason', 'evidence', 'verifiedAt', 'notes'])
@@ -3839,6 +4017,7 @@ evidence.dsWorkarounds = {
   resolvedInInstalledLedger: resolvedDsBacklog.size,
   markers: dsWorkaroundMarkers,
 }
+
 // 每一格「目前有、基準沒有」的發現:--list 印的、--record 登記的、GOV-CONTENT-001 / 003 擋的,都是這同一個集合。
 const contentDebtUnrecorded = () => [...contentDebtObserved.keys()].sort(compareUtf8Bytes).flatMap((key) => {
   const observed = contentDebtObserved.get(key)
@@ -3860,6 +4039,57 @@ if (contentDebtProposalMode === 'list') {
       stale: contentDebtStale.map(({ entry, stale }) => ({ ruleId: entry.ruleId, file: entry.file, hook: entry.hook, event: entry.event, items: stale })),
     },
   }
+} else if (contentDebtProposalMode === 'amend') {
+  // 改既有一筆登記的說明(BL-434;workspace 2026-12-11 回報:說明寫錯或含擁有者禁用的字,手改會被 entriesSha256 擋,
+  // 工具外重算雜湊 = 繞過檢查)。只換那一筆的 reason;by / recordedAt / release、note、所有條目不動,entriesSha256 由這裡重算。
+  // 不看重播結果:說明與發現無關,有效的基準就能改。不另記修改紀錄欄位(舊說明不寫回檔案;改了什麼看 PR diff)。
+  const registrationId = Number(contentDebtAmendRegistration)
+  const known = (contentDebtBaseline?.registrations || []).map((registration) => `#${registration.id}`).join(', ')
+  let refused = null
+  if (!contentDebtBaseline && !contentDebtBaselineError) refused = `${CONTENT_DEBT_BASELINE_PATH} does not exist, so there is no registration to amend`
+  else if (contentDebtBaselineError) {
+    refused = `${CONTENT_DEBT_BASELINE_PATH} is invalid (GOV-CONTENT-DEBT-001), so its registrations cannot be amended; restore it (git checkout -- ${CONTENT_DEBT_BASELINE_PATH}) first:${contentDebtBaselineError}`
+  } else if (!contentDebtBaseline.registrations.some((registration) => registration.id === registrationId)) {
+    refused = `registration #${contentDebtAmendRegistration} does not exist in ${CONTENT_DEBT_BASELINE_PATH} (registrations:${known || 'none'})`
+  } else if (typeof contentDebtReason !== 'string' || contentDebtReason.trim().length === 0) {
+    refused = 'the new reason is empty: every registration states why the debt is accepted'
+  } else if (contentDebtReason.length > 2000) {
+    refused = `the new reason is ${contentDebtReason.length} characters; the limit is 2000`
+  } else if (!contentDebtText(contentDebtReason, 2000)) {
+    refused = 'the new reason must be NFC-normalized text without control characters'
+  }
+  let proposal = { mode: 'amend', refused, document: null, summary: null }
+  if (!refused) {
+    const previous = contentDebtBaseline.registrations.find((registration) => registration.id === registrationId)
+    const document = {
+      $schema: contentDebtBaseline.$schema,
+      schemaVersion: contentDebtBaseline.schemaVersion,
+      kind: contentDebtBaseline.kind,
+      note: contentDebtBaseline.note,
+      registrations: contentDebtBaseline.registrations.map((registration) => (
+        registration.id === registrationId ? { ...registration, reason: contentDebtReason } : { ...registration }
+      )),
+      entries: contentDebtBaseline.entries.map((entry) => ({ ...entry, items: entry.items.map((item) => ({ ...item })) })),
+      entriesSha256: null,
+    }
+    document.entriesSha256 = contentDebtDigest(document)
+    validateContentDebtBaseline(document)
+    proposal = {
+      mode: 'amend',
+      refused: null,
+      document,
+      summary: {
+        added: 0,
+        removed: 0,
+        entries: document.entries.length,
+        findings: document.entries.reduce((total, entry) => total + entry.items.length, 0),
+        registration: document.registrations.find((registration) => registration.id === registrationId),
+        changed: previous.reason !== contentDebtReason,
+        replacedInvalidBaseline: false,
+      },
+    }
+  }
+  evidence.contentDebt.proposal = proposal
 } else if (contentDebtProposalMode !== undefined) {
   const structuralBlockers = diagnostics.filter((diagnostic) => (
     diagnostic.severity === 'BLOCKER'
@@ -4029,6 +4259,13 @@ if (replayMemoDirectory) {
     rmSync(replayMemoDirectory, { recursive: true, force: true, maxRetries: 3 })
   } catch {}
 }
+// --list 的「其他會擋的(登記不了)」:收尾才算,才看得到所有檢查的結果。可登記的 = 內容發現(hook 重播與未定義 utility 逐處的那些);
+// 同一條規則的儀器失效(例:typescript 載不起來)不是發現,登記不了,列在這裡。
+if (evidence.contentDebt?.proposal?.listing) {
+  evidence.contentDebt.proposal.listing.notRecordable = diagnostics
+    .filter((diagnostic) => diagnostic.severity === 'BLOCKER' && !contentViolationDiagnostics.has(diagnostic) && !/^GOV-CONTENT-(00[13]|DEBT-00[12])$/.test(diagnostic.ruleId))
+    .map(({ ruleId, message }) => ({ ruleId, message }))
+}
 const ok = !diagnostics.some((diagnostic) => diagnostic.severity === 'BLOCKER')
 // Content-address the complete compliance input, not merely the package version. Two products at
 // the same release therefore cannot share an attestation digest unless their source snapshot,
@@ -4063,5 +4300,5 @@ else {
 // 2026-11-27(產品 canary 回報):stdout 是管線時 process.stdout.write 是非同步的,寫完立刻 process.exit() 會丟掉
 // 還沒送出的部分 —— workspace 的 --json 報告 182,001 bytes,governance:debt 經 spawnSync 只收到 146,176 bytes,
 // JSON.parse 失敗,--list / --record 都做不了。改成只設結束碼、讓程式自然結束:本檔到這裡已沒有計時器、子行程或
-// 其他會讓程式掛住的東西(子行程全是同步呼叫),自然結束前 Node 會把 stdout 寫完。對照組在 scripts/test-consumer-governance.mjs。
+// 其他會讓程式掛住的東西(子行程全是同步呼叫),自然結束前 Node 會把 stdout 寫完。對照組在 scripts/tests/test-consumer-governance.mjs。
 process.exitCode = ok ? 0 : 1

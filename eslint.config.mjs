@@ -1,16 +1,37 @@
-// ESLint 只開兩條 React hooks 規則(2026-09-29,待辦總帳 N40):`rules-of-hooks` 與 `exhaustive-deps`。
-// 這是 repo 第一份 eslint 設定,範圍刻意只到 DS 原始碼與 apps;其他規則不開(型別由 build:lib / tsc 守,格式由既有閘守)。
+// ESLint 只開三條規則:React hooks 兩條(2026-09-29,待辦總帳 N40)+ 未定義的 Tailwind utility 一條(2026-12-11,BL-431)。
+// 範圍刻意只到 DS 原始碼與 apps;其他規則不開(型別由 build:lib / tsc 守,格式由既有閘守)。
 // 為什麼要:exhaustive-deps 抓的是 effect / callback / memo 漏掉相依造成的過期閉包 —— 那種 bug 在畫面上是「有時候不更新」,
 // 沒有任何像素閘量得到。stale-closure 的修法要逐處判斷(補相依 / 改成 ref / 真的刻意只跑一次要寫理由),不准整批 disable。
+// no-undefined-tailwind-utility(packages/eslint-plugin,同一份外掛 recommended 裡的那條):class 裡看起來是 utility、
+// 但 Tailwind 用這份 DS 主題產生不出樣式的字(text-fg-link 這類幻覺顏色)—— 畫面靜默變繼承色,tsc / build / 其他閘全綠。
+// 判定 = Tailwind 編譯器實測(入口 src/globals.css = Storybook 建置的同一份),範圍含 stories;首掃抓到 2 處真錯並已修。
+// 外掛用相對路徑載入:node_modules 裡的 workspace 連結可能指到別的工作樹,相對路徑永遠是這份原始碼。
 import tseslint from 'typescript-eslint'
 import reactHooks from 'eslint-plugin-react-hooks'
+import designSystem from './packages/eslint-plugin/index.js'
+
+const languageOptions = { parser: tseslint.parser, parserOptions: { ecmaVersion: 'latest', sourceType: 'module', ecmaFeatures: { jsx: true } } }
 
 export default [
   {
     files: ['packages/design-system/src/**/*.{ts,tsx}', 'apps/**/src/**/*.{ts,tsx}'],
     ignores: ['**/*.stories.tsx', '**/dist/**', '**/storybook-static/**'],
-    languageOptions: { parser: tseslint.parser, parserOptions: { ecmaVersion: 'latest', sourceType: 'module', ecmaFeatures: { jsx: true } } },
+    languageOptions,
     plugins: { 'react-hooks': reactHooks },
     rules: { 'react-hooks/rules-of-hooks': 'error', 'react-hooks/exhaustive-deps': 'error' },
+  },
+  {
+    files: ['packages/design-system/src/**/*.{ts,tsx}', 'apps/**/src/**/*.{ts,tsx}'],
+    ignores: ['**/dist/**', '**/storybook-static/**'],
+    languageOptions,
+    plugins: { 'design-system': designSystem },
+    rules: { 'design-system/no-undefined-tailwind-utility': ['error', { cssEntry: 'src/globals.css' }] },
+  },
+  // stories 只跑上面那條:stories 裡既有的 `eslint-disable-next-line react-hooks/exhaustive-deps` 註解要認得規則名
+  // (登記外掛、不開規則),也不把它們當「沒作用的註解」報 —— hooks 兩條本來就不掃 stories,這裡維持原樣。
+  {
+    files: ['**/*.stories.tsx'],
+    plugins: { 'react-hooks': reactHooks },
+    linterOptions: { reportUnusedDisableDirectives: 'off' },
   },
 ]

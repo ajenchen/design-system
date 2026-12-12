@@ -153,7 +153,7 @@
       ],
       "properties": {
         "path": {
-          "const": "scripts/propose-provider-cli-package-content.mjs"
+          "const": "scripts/tools/propose-provider-cli-package-content.mjs"
         },
         "sha256": {
           "$ref": "#/$defs/sha256"

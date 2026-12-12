@@ -23,7 +23,7 @@ variants:
     when: "文字樣式 — low emphasis / toolbar embedded。**iconOnly 按鈕預設**(對齊 action-bar「純動作工具→text」+ Material 3「icon-only = no fill」)"
     world-class: ["Ant Button type=text", "Material Text Button", "Material 3 icon-only no-fill"]
   link:
-    when: "內文連結 — inline reading context"
+    when: "外觀像連結。依擺的位置分三種樣子:跟其他按鈕排一組 = 不加 / 句子裡 = `inline` / 內容裡自己一行 = `standalone`;依點了做什麼選元素:做動作 = 原生 button、換頁 = `asChild` 包 `<a href>`(見「連結的三種樣子」)"
     world-class: ["Polaris Link", "Ant Button type=link"]  # ([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Link/Link.tsx#L35)、[來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/button/Button.tsx#L129))
 sizes:
   xs: { when: "row-embedded inline(FileItem rich action / DataTable row action)" }
@@ -76,10 +76,10 @@ Button 是最基礎的互動元件，用於觸發操作或導覽。
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 純 navigation 跨頁(無 state change)| `Link` / HTML `<a>` | Button 語義是「觸發動作」,navigation 用 anchor SR 朗讀「link」而非「button」 |
-| Inline 段落內可點文字 | HTML `<a>` 或 `link` variant standalone | `link` variant 不嵌入段落(見 link variant 規則),段落內用原生 `<a>` |
+| 純 navigation 跨頁(無 state change)| `Link` / HTML `<a>`;要連結的外觀 → `<Button variant="link" asChild>` 包 `<a href>`(三種樣子都可以,見「連結的三種樣子」) | Button 語義是「觸發動作」,navigation 用 anchor SR 朗讀「link」而非「button」;`asChild` 時底層就是那個 `<a>`,外觀借 Button |
+| 句子裡的導覽(換頁 / 開網址)| `<Button variant="link" inline asChild>` 包 `<a href>` | 底層是真連結,外觀同句中連結;句子裡的**動作**(不換頁)不包 `<a>`,見「連結的三種樣子」 |
 | Tab-style 同層切換(總覽 / 成員 / 設定)| `Tabs` / `SegmentedControl` | 「多選一」radio 語義,不是動作觸發 |
-| Toggle filter / view-mode 多選一(列表 / 看板 / 時間軸)| `SegmentedControl` | 同上,不是 `pressed` button |
+| Toggle filter / view-mode 多選一,工具列尺度(列表 / 看板 / 時間軸,跟其他控件並排)| `SegmentedControl`;頁面層級、使用者自建的檢視分頁(尾端「+」新增一個檢視)用 `Tabs` | 同上,不是 `pressed` button;分界照 `../Tabs/tabs.spec.md`「Tabs 與 SegmentedControl 的分界」與「尾端插槽」 |
 | Status / data indicator(non-action,例「3 件待處理」label)| `Tag` / `Badge` | Indicator passive 語義(font-normal / cursor-text),Button 是 action(font-medium / cursor-pointer) |
 | Avatar / icon 純展示(non-clickable)| `Avatar` / `Icon` | 無 interactive 語義不應 Button |
 
@@ -96,6 +96,7 @@ Button 是最基礎的互動元件，用於觸發操作或導覽。
 - 單行不 wrap
 - Label 兩側隱性 4px 呼吸(icon ↔ label / label ↔ suffix 對稱)
 - 右側 suffix(badge + endIcon)內部 4px
+- `badge` 傳入 Badge 元件（通知計數指示器）。Badge 層級受按鈕底色的 contrast floor 約束——深色底按鈕（primary、secondary+danger）floor 為 `high`（`high` / `critical` 可直接用；`low` / `medium` 被迫 bump 是設計錯配訊號），詳見 `badge.spec.md`「各容器的 contrast floor 對照」
 
 **間距機制(對齊 button.tsx 實作)**:
 - Has-label → 外層 `gap-1`(sm/md/lg;xs 為 `gap-0`)+ label 兩側隱性 `px-1` **並用**:label 兩側對稱呼吸由 `px-1` 單一規則產生;icon ↔ label 實際視覺間距 = gap + padding = 8px(xs 為 4px)
@@ -161,18 +162,6 @@ Tag md 和 Button xs 同 24px，但：
 
 ---
 
-## 內部結構（簡要，完整見 Pill Layout SSOT）
-
-```
-[startIcon?]  [label]  [badge? + endIcon?]
-```
-
-- `startIcon`：最多一個，放在最左側
-- `badge` 和 `endIcon` 可同時出現在右側
-- `badge` 傳入 Badge 元件（通知計數指示器）。Badge 層級受按鈕底色的 contrast floor 約束——深色底按鈕（primary、secondary+danger）floor 為 `high`（`high` / `critical` 可直接用；`low` / `medium` 被迫 bump 是設計錯配訊號），詳見 `badge.spec.md`「各容器的 contrast floor 對照」
-
----
-
 ## Variant — 視覺強調等級
 
 Variant 控制**視覺強調等級**（visual weight），不決定語意意圖。
@@ -183,7 +172,7 @@ Variant 控制**視覺強調等級**（visual weight），不決定語意意圖�
 | `secondary` | 正面與負面選項**並存**時，代表正面那個（例：儲存草稿 vs 放棄） |
 | `tertiary` | **最常用**的非主要按鈕；取消、關閉、一般輔助操作都用這個 |
 | `text` | 低視覺權重；適合不需要特別強調的輔助動作 |
-| `link` | 帶使用者前往其他頁面的按鈕，視覺上像連結但需要 button 行為。放在內容區，不用於操作列，不嵌入段落文字（段落內用 HTML `<a>` 代替）|
+| `link` | 外觀像連結。**依擺的位置選樣子**:內容區裡跟其他按鈕排成一組(表單底部、卡片底部、空狀態的按鈕組)→ 不加(按鈕型連結,有高度與內距);句子裡、前後有字 → `inline`(句中連結,有底線);內容裡自己一行(內文下方的「查看全部」「顯示更多」、區塊標題列右側的「查看全部」)→ `standalone`(獨立文字連結,沒有底線)。**依點了做什麼選元素**:做動作(開對話框、展開、選取)→ 原生 button(預設);換頁 / 開網址 → `asChild` 包 `<a href>`。工具列不用(`../../patterns/action-bar/action-bar.spec.md`「三、Variant 與排序」)。完整規則見下方「連結的三種樣子」 |
 
 > **`tertiary` 是日常最常用的變體。** 確認/取消配對、表單與對話框的輔助操作、卡片上的 CTA 幾乎都用 tertiary。工具列裡的按鈕照 `../../patterns/action-bar/action-bar.spec.md`「三之一、tertiary vs text 的選擇」:工具列本身暗示可點,純圖示的工具鈕、整排都無框的帶字鈕用 `text`;同一排已有帶框的帶字鈕時,帶字鈕跟著 `tertiary`(BL-191)。
 
@@ -196,24 +185,36 @@ Variant 控制**視覺強調等級**（visual weight），不決定語意意圖�
   <details><summary>為什麼不是 Material Tonal / Polaris Default / Carbon Secondary(2026-09-18 更正)</summary>([來源](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/_md-comp-filled-tonal-button.scss)、[來源](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/button/_button.scss#L143-L151))
 
   這三個對照是錯的,**已更正的只有這行文字,視覺與程式一行未動**:
-  - Material `Filled Tonal` 是**填色**鈕:它的 token 清單只有 `container-color`(底色)**沒有任何 outline token**
-    (<https://github.com/material-components/material-web/blob/main/tokens/_md-comp-filled-tonal-button.scss>),
-    而本元件是透明底 + 有框,兩者剛好相反。
-  - Carbon `Secondary` 也是填色:`@include button-theme($button-secondary, transparent, $text-on-color, …)` —— 底色實心、邊框透明;
-    真正對得上的是 Carbon `Tertiary`:`@include button-theme(transparent, $button-tertiary, $button-tertiary, …)` ——
-    **透明底、框與字同一顆主色**,逐項與本元件相同
-    (<https://github.com/carbon-design-system/carbon/blob/main/packages/styles/scss/components/button/_button.scss>)。
-  - Ant 的對應是 `ghost`:底 `token.ghostBg`(透明)、字 `token.colorPrimary`;Ant 的 `default` 才是中性框中性字
-    (`token.defaultColor` / `token.defaultBorderColor` / `token.defaultBg`,
-    <https://github.com/ant-design/ant-design/blob/master/components/button/style/variant.ts>)—— 中性那組是本元件的 `tertiary`,不是 `secondary`。
-  - Bootstrap `button-outline-variant` 把 `--bs-btn-color` 與 `--bs-btn-border-color` 都設成同一個變體色(mixin 參數 `$color`)、底維持透明
-    (<https://github.com/twbs/bootstrap/blob/main/scss/mixins/_buttons.scss>),是最直白的同款。
+  - Material `Filled Tonal` 是**填色**鈕:它的 token 清單只有 `container-color`(底色)**沒有任何 outline token** (<https://github.com/material-components/material-web/blob/main/tokens/_md-comp-filled-tonal-button.scss>), 而本元件是透明底 + 有框,兩者剛好相反。
+  - Carbon `Secondary` 也是填色:`@include button-theme($button-secondary, transparent, $text-on-color, …)` —— 底色實心、邊框透明; 真正對得上的是 Carbon `Tertiary`:`@include button-theme(transparent, $button-tertiary, $button-tertiary, …)` —— **透明底、框與字同一顆主色**,逐項與本元件相同 (<https://github.com/carbon-design-system/carbon/blob/main/packages/styles/scss/components/button/_button.scss>)。
+  - Ant 的對應是 `ghost`:底 `token.ghostBg`(透明)、字 `token.colorPrimary`;Ant 的 `default` 才是中性框中性字 (`token.defaultColor` / `token.defaultBorderColor` / `token.defaultBg`, <https://github.com/ant-design/ant-design/blob/master/components/button/style/variant.ts>)—— 中性那組是本元件的 `tertiary`,不是 `secondary`。
+  - Bootstrap `button-outline-variant` 把 `--bs-btn-color` 與 `--bs-btn-border-color` 都設成同一個變體色(mixin 參數 `$color`)、底維持透明 (<https://github.com/twbs/bootstrap/blob/main/scss/mixins/_buttons.scss>),是最直白的同款。
 
   **`tertiary` 對的是 Polaris `secondary`,不是 Polaris `tertiary`**:Polaris 的 tertiary 沒有框也沒有底(`.variantTertiary` 不設 box-shadow,沿用 `.Button` 的 `--pc-button-box-shadow: transparent`、`--pc-button-bg: transparent`),本元件 tertiary 是中性框中性字;Polaris 有框的中性鈕是 `secondary`(`--p-shadow-button` + `--p-color-bg-fill`)([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Button/Button.module.css#L145-L152))。
   </details>
 - `tertiary` ≈ Material `Outlined` / Ant `type="default"` / Polaris `secondary`([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Button/Button.module.css#L134-L141)、[來源](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/button/outlined-button.ts#L25)、[來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/button/Button.tsx#L125))
 - `text` ≈ Material `Text` / Polaris `tertiary` / Ant `type="text"` / Atlassian `subtle`([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Button/Button.module.css#L154-L155)、[來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Button/Button.module.css#L145-L152)、[來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/button/Button.tsx#L130)、[來源](https://unpkg.com/@atlaskit/button@25.7.0/dist/types/old-button/types.d.ts))
 - `link` ≈ Polaris `Plain+removeUnderline=false` / Ant `type="link"`([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Button/Button.module.css#L160)、[來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/button/Button.tsx#L129))
+
+### 連結的三種樣子(按鈕型 / 句中 / 獨立文字)
+
+**依擺的位置選樣子,依點了做什麼選元素**(2026-12-11,BL-432)。出處:② 句中連結來自 2026-12-10 BL-411 擴選提示列,user 原話「提示改成灰底加句中連結，然後提示要有前綴 info icon」;三種的分法來自 user 2026-12-11 ——「所以意思是連結型按鈕會分兩種，一種跟按鈕尺寸長得一樣另一種跟純文字連結幾乎長得一樣只差在不會有底線」「此外也會有純文字連結」,同日更早問的「但是點擊不是另開新頁且hover不得出現底線之類的？」;「底線看位置、元素看功能」是協調者據此提的修正版(AI 建議,user 的分法原本隱含「動作無底線、換頁有底線」,與句中一律底線衝突),user 同日採納:「確保符合我們一致的設計語言且不違背世界級的設計就照你建議確保SSOT確保沒有漂移」。
+
+| 樣子 | 擺的位置(何時用) | 長相 | 寫法 |
+|---|---|---|---|
+| ① 按鈕型連結 | 內容區裡跟其他按鈕排成一組:表單底部、卡片底部、空狀態的按鈕組。工具列不用(`../../patterns/action-bar/action-bar.spec.md`「三、Variant 與排序」) | 跟同尺寸按鈕同高、有左右內距、沒有底線,滑過換字色 | `<Button variant="link">` |
+| ② 句中連結 | 句子裡、前後有字(例:擴選提示列「已選取本頁全部 50 個。點此選取全部 5,370 個項目」) | 沒有高度、內距、最小寬與框;字型、字級、字重、行高跟著句子;平常就有底線,滑過只換色 | `<Button variant="link" inline>` |
+| ③ 獨立文字連結 | 內容裡自己一行:內文下方的「查看全部」「顯示更多」、區塊標題列右側的「查看全部」 | 與 ② 同一個沒有盒子的外形與字型繼承,只差**沒有底線**:字的左緣就是盒的左緣,跟上下的內文同一條邊(放在任何容器裡盒都是字的寬,見下方「② ③ 共同的部分」);滑過只換字色,底線不出現也不消失 | `<Button variant="link" standalone>` |
+
+**選元素**:點了做動作(開對話框、展開、選取)→ 原生 `<button type="button">`(預設);換頁 / 開網址 → 同一個樣子加 `asChild` 包 `<a href>`(例:`<Button variant="link" standalone asChild><a href="/approvals/history">查看全部</a></Button>`),外觀與三種一致、底層是真連結(讀屏念「連結」,可在新分頁開、可複製網址;同上方「何時不用」表第一列)。站外網址開新分頁與讀屏預告照 `../LinkInput/link-input.spec.md`「新分頁預告」。`inline` / `standalone` 只配 `variant="link"`,兩者擇一(兩個都傳時照 `inline` 畫、開發期 `console.warn`),**DS 不替你判斷**是哪一種 —— 寫的人依位置明寫。
+
+**② ③ 共同的部分**(`button.tsx` 的 `TEXT_LINK_CLASSES`,② 再加底線;底、框、字色與滑過 / 按住 / 停用的顏色同 `link`,三種共用 `LINK_TONE` 一處):沒有盒子,所以不收 `size` / `startIcon` / `endIcon` / `badge` / `overlayBadge` / `iconOnly` / `dismiss` / `loading` / `pressed` / `width`(傳了會被忽略,開發期 `console.warn` 列出是哪幾個)。不加 `asChild` 時 DOM 是原生 `<button type="button">`:Tab 停得到、Enter / 空白觸發、`disabled` + `disabledReason` 照常;焦點框往內畫(`focus-visible:focus-ring-inset`:句中的字上下貼著行的邊,單行標題會把往外的框裁掉,屬 `ds-canonical/references/focus-canonical.md`「框怎麼畫」的「被裁切／貼鄰居」;③ 用同一個框,兩者只差底線)。原生 `<button>` 寫 `display: inline` 時瀏覽器仍以 inline-block 排(2026-12-11 Chromium 實測 computed display = `inline-block`):同基線、不撐高,但連結那段字不會在中間換行,放不下時整段移到下一行 —— 連結字要短。命中區 = 字的盒,滑過換字色,合 `ds-canonical/references/hit-area-canonical.md`「一、可以操作的東西」第 1 條。**任何容器都是字的盒**(`w-fit text-start`):放進會撐開子項的容器(`flex flex-col` 沒寫 `items-start`、`grid`)時,原生 `<button>` 會被撐滿整列、瀏覽器預設的置中讓字離開內文的左緣(2026-12-11 核對實量:480px 容器裡差 212px),所以盒寬固定為字寬、字從左緣起排;兩面對照在 `scripts/gates/browser/button-variant-invariant.mjs --browser`(三種容器裡字左緣與內文、盒寬與字寬各差 ≤ 1px)。
+
+**底線**:② 平常就有底線(`underline`,寫法同 FileItem 錯誤說明裡的「查看紀錄」,`../FileItem/file-item.spec.md`「Description ReactNode 可含 clickable 元素」);滑過只換色、底線不增不減(同 `tokens/color/color.spec.md`「連結 hover = 換色」)。① 與 ③ 不在句子裡,不加。依據:句中連結若只靠顏色跟前後文區分,W3C F73 判為不合格 1.4.1,原文「Link underlines or some other non-color visual distinction are required」(範圍:對看得到顏色的人可辨認時;https://www.w3.org/WAI/WCAG22/Techniques/failures/F73);G183 只在連結「only distinguished from the surrounding static text through the use of a different color」時才放行,條件是連結字對周圍文字至少 3:1(https://www.w3.org/WAI/WCAG22/Techniques/general/G183),而 2026-12-11 實測 `text-primary` 對周圍文字只有 2.92:1。底線只看位置,不拿來分站內站外(見下方「世界級對照」)。這條是 AI 推導(2026-12-11 協調者依上述量測判定,BL-411),不是 user 拍板。
+
+**擺錯位置時的開發提醒**(四種都算「寫錯」,不可認領 —— 分類是 AI 推導,經 user「就照你建議」採納;(d) 是 AI 決定,2026-12-11 依 BL-432【剩餘】(4)「並決定按鈕型連結放進句子要不要提醒改 ②」補上):(a) 按鈕型連結單獨放在內容裡 —— 同一行沒有其他按鈕、也沒有字,且字左緣比同容器上一個區塊的字左緣多縮的量 = 它自己的左留白(容差 1px;靠右擺的量右緣;整寬或置中的不報)→ 提醒改用 ③;(b) ③ 放進句子 —— 同一行前後有非空白文字 → 提醒改用 ②;(c) ② 自己一行 —— 同一行前後沒有文字 → 提醒改用 ③;(d) 按鈕型連結放進句子 —— 同一行前後有非空白文字 → 提醒改用 ②(句子裡的連結一律 ②,上面三列表「句子裡、前後有字」那一列不分樣子;同一行有字時判 (d)、不判 (a))。「同一行」= 跟連結在同一個行內排版:flex / grid 的子項不算(區塊標題列右側的「查看全部」不算放進句子)。四個代號、類別與說明只住 DS 開發提醒出口的登記表(`lib/dev-warnings.ts` 的 `DS_DEV_WARNINGS`:`button/link-button-alone-in-content`、`button/standalone-link-in-sentence`、`button/inline-link-on-own-line`、`button/link-button-in-sentence`),`link-placement.ts` 的 `LinkPlacementCode` 從登記表推出、不另寫一份。判斷式是純函式 `link-placement.ts` 的 `judgeLinkPlacement`(判定表與兩面對照組:`scripts/gates/browser/button-variant-invariant.mjs` R6);量在 `link-placement-measure.ts`:只在開發模式(`process.env.NODE_ENV !== 'production'`,正式建置整段連同 import 被刪)、瀏覽器端、掛載後量一次;只讀 —— 字與盒的位置(`getBoundingClientRect`、`Range`),以及判斷「是不是行內的一段、是不是絕對定位、左右方向、內距與最小寬」要讀的計算樣式(`getComputedStyle`)—— 不寫任何樣式,只為提醒、不拿來改排版。**現況**:已接上(2026-12-11)—— Button 掛載後量一次,擺錯就經唯一出口 `dsDevWarn` 印出;開發模式建置的兩面對照是 `scripts/gates/browser/button-variant-invariant.mjs` R9(`--browser`:審核意見下方的按鈕型連結要報、改成 ③ 不報、跟按鈕排一組不報、句中 ③ 要報、自己一行的 ② 要報、句中按鈕型連結要報;正式建置同一份夾具 0 則、打包裡沒有提醒字句)。
+
+**世界級對照**:連結的樣子看位置 —— Carbon 把連結分成 Standalone「Used on their own or directly following content and do not use underlines.」與 Inline「Used within a sentence or paragraph and is styled with an underline.」(https://carbondesignsystem.com/components/link/usage/ ,2026-12-11 讀;範圍:Carbon 的獨立連結「only have an underline in the hover state, focus state, and active state.」—— 本 DS 的 ③ 滑過不出底線,照 DS 自己的「連結 hover = 換色」與本段開頭的 user 原話,M23);Atlassian 預設有底線「The default link appearance has an underline and color, making it distinguishable from regular text」,動作與導覽分元素「Links are for navigation and URL changes, while buttons are for on-page actions such as form submissions or opening modals.」(https://atlassian.design/components/link/usage ,2026-12-11 讀;範圍:這句講的是元素選擇,本 DS 的動作一律是原生 button、只借連結的外觀);GOV.UK 預設底線「Links are blue and underlined by default.」,拿掉底線只在「Only do this if the context tells the user that the text is a link, even without the underline.」(https://design-system.service.gov.uk/styles/links/ ,2026-12-11 讀;範圍:只在情境本身讓人看得出那段字是連結時 —— ③ 自己一行、緊跟在內容後面算不算,是 AI 依 Carbon Standalone「Used on their own or directly following content」的定義判定為算);Primer Link 的 `inline`「Set to true for links adjacent to text, underlining them for clear visibility and improved accessibility.」(https://primer.style/product/components/link/ ;原始碼 https://github.com/primer/react/blob/main/packages/react/src/Link/Link.tsx#L23-L28,2026-12-10 讀 main)。沒有網址的連結用 `<button>`、放進文字裡 —— MUI 文件「If a link doesn't have a meaningful href, it should be rendered using a `<button>` element」(https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/docs/data/material/components/links/links.md#L46);Polaris Link 沒傳 `url` 時渲染 `<button type="button">`(https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Link/Link.tsx#L58-L82),放在 Banner 文字裡自動改單色(https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Link/Link.tsx#L50)。**命名**:`inline` 同 Carbon Link 的 `inline`「Specify whether you want the inline version of this control」(https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/react/src/components/Link/Link.tsx#L44-L47)與 Primer Link 的 `inline`(同上);`standalone` 同 Carbon usage 的 Standalone(同上)與 React Spectrum S2 Link 的 `isStandalone`「Whether the link is on its own vs inside a longer string of text.」(https://github.com/adobe/react-spectrum/blob/main/packages/@react-spectrum/s2/src/Link.tsx ,2026-12-11 讀 main;本 DS 的布林參數不加 `is`,同 `inline` / `iconOnly` / `loading`)。用 prop 不另開元件(M18 Sub-rule M21 第 1 題:Button 加 prop 就做得到同一個 DOM)。
 
 ---
 
@@ -329,7 +330,7 @@ const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 
 ### loading
 
-顯示 `CircularProgress`(indeterminate),設定 `aria-busy`,**可聚焦的停用**:`aria-disabled` + `data-disabled-focusable`、擋掉 click 與表單隱含送出、焦點留著、Tab 走得到(2026-10-01,確認頁 F9 ②,user 回覆同上「disabled」段;待辦總帳 N69)。長相與原生停用相同 —— 靜止、滑過、按住都是(灰底、禁止符號游標;`styles/base.css` 把 `disabled:` 變體擴成「原生 :disabled 或 [data-disabled-focusable]」,`button.tsx` 在這個狀態拿掉 `aria-disabled:` 開頭的那一整組 class),**不是**下方「狀態疊加」表 `aria-disabled` 列那套不透明度 + 滑過釘在原本填色的長相(閘 `scripts/escape-and-focus-contract-invariant.mjs` F-look)。規則與出處 `ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」。disabled + loading 並存時視覺同樣是 disabled neutral token 為底,spinner 照常渲染(`text-current` 繼承 disabled 文字色)。
+顯示 `CircularProgress`(indeterminate),設定 `aria-busy`,**可聚焦的停用**:`aria-disabled` + `data-disabled-focusable`、擋掉 click 與表單隱含送出、焦點留著、Tab 走得到(2026-10-01,確認頁 F9 ②,user 回覆同上「disabled」段;待辦總帳 N69)。長相與原生停用相同 —— 靜止、滑過、按住都是(灰底、禁止符號游標;`styles/base.css` 把 `disabled:` 變體擴成「原生 :disabled 或 [data-disabled-focusable]」,`button.tsx` 在這個狀態拿掉 `aria-disabled:` 開頭的那一整組 class),**不是**下方「狀態疊加」表 `aria-disabled` 列那套不透明度 + 滑過釘在原本填色的長相(閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-look)。規則與出處 `ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」。disabled + loading 並存時視覺同樣是 disabled neutral token 為底,spinner 照常渲染(`text-current` 繼承 disabled 文字色)。
 
 **CircularProgress 永遠在左側(`startIcon` 位置)**,方向與行動發起一致:
 - 有 `startIcon` → icon 換成 CircularProgress(同位置替換)
@@ -429,7 +430,7 @@ Button 在 `<Field>` 裡、沒有框(`text` / `link`)且不是只有圖示時另
 - ❌ Dismiss Button 用 `variant="primary/secondary/tertiary"` — `dismiss` prop 內部強制 text,傳其他 variant 無效
 - ❌ X close 用 Inline Action 在 chrome corner — corner 屬 action group region(多 action 排列 + Separator),必 Button
 
-> **多選一（radio group）不要用 `pressed`。** 視圖切換（清單 / 看板 / 時間軸，三選一）是 radio group 語意，應使用 Segmented Control。`pressed` 只描述「這個按鈕自己的功能是否開啟」。
+> **多選一（radio group）不要用 `pressed`。** 工具列尺度的視圖切換（清單 / 看板 / 時間軸，三選一）是 radio group 語意，應使用 Segmented Control；頁面層級、使用者自建的檢視分頁用 Tabs（`../Tabs/tabs.spec.md`「Tabs 與 SegmentedControl 的分界」）。`pressed` 只描述「這個按鈕自己的功能是否開啟」。
 
 > **`pressed` 與 `:active` 的差異**——`:active` 是 CSS 瞬間 click 回饋（按下去那一刻），`pressed` 是 ARIA 持續 toggle on 狀態（按下後一直維持）。Button text variant 的 pressed 狀態同時支援 `:active`（再次點擊時的深一階回饋），兩者透過不同 token 表達（見 `color.spec.md` 的「active vs selected」段落）。
 
@@ -453,7 +454,7 @@ Button 在 `<Field>` 裡、沒有框(`text` / `link`)且不是只有圖示時另
 - **世界級都把「不被擠」放在按鈕本身**:shadcn/ui button 基底 class 開頭是 `inline-flex shrink-0 items-center justify-center`,圖示尺寸(`size-9` 等)共用同一個基底(<https://github.com/shadcn-ui/ui/blob/9c96bbc1bbcc076aa14f7cf55af1da479220f8bf/apps/v4/registry/new-york-v4/ui/button.tsx#L7>);Radix Themes 所有按鈕共用的 `.rt-BaseButton` 寫 `flex-shrink: 0;`(<https://github.com/radix-ui/themes/blob/1faff10ac26ae17f09944d418c6949b93fc6b566/packages/radix-ui-themes/src/components/_internal/base-button.css#L5>);Primer `.ButtonBase` 寫 `min-width: max-content;`(L4),只有圖示的 `&:where(.IconButton)` 改 `min-width: unset;` 並另寫 `flex-shrink: 0;`(L118、L122)(<https://github.com/primer/react/blob/2cd07c3840298950d5d8ae677c88b38cf7594ea0/packages/react/src/Button/ButtonBase.module.css#L4>、<https://github.com/primer/react/blob/2cd07c3840298950d5d8ae677c88b38cf7594ea0/packages/react/src/Button/ButtonBase.module.css#L115-L122>)。對照:Ant Design 按鈕基底只寫 `whiteSpace: 'nowrap'`,整個樣式檔沒有 `flexShrink`(<https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/button/style/index.ts#L37>)—— 本 DS 跟前三家。
 - **`width="fill"` 不加**:fill = `w-full`,在橫排裡靠收縮跟鄰居分寬(兩顆 fill 各一半);加了 `shrink-0` 每顆都要 100%,整列爆出去。Primer 的撐滿 `&:where([data-block='block'])` 也只寫 `width: 100%;`,不碰 flex(<https://github.com/primer/react/blob/2cd07c3840298950d5d8ae677c88b38cf7594ea0/packages/react/src/Button/ButtonBase.module.css#L224-L225>)。
 - **空間不夠時按鈕怎麼讓位**:不靠被擠 —— 照 `../../patterns/action-bar/action-bar.spec.md`「末端溢出」先收成只剩圖示、再收進「…」;列裡可壓縮的是搜尋框 / 標題、並排的下拉這類項目,各寫明確下限、先縮到下限按鈕才收(同檔「搜尋框 / 標題」)。consumer 在 `className` 明寫 `shrink` / `flex-1` / `flex-auto` 仍會蓋過(元件自己的 class 排在 consumer 之前:tailwind-merge 裡 `shrink` 與 `shrink-0` 同一組、後者勝;`flex-1` / `flex-auto` 是另一組,但與 shrink 那組衝突,寫在後面一樣拿掉 `shrink-0`),等於自己接手「被擠時字怎麼辦」;DS 的元件與範例沒有這種寫法。
-- **閘**:`scripts/overlay-footer-gutter-invariant.mjs`「hug 按鈕不被擠」格(全 story 掃描:每一顆看得見的 hug Button 內容不超出按鈕;放在橫排 flex 列裡的,把列壓成 1px 寬後寬度仍不變;判準與對照組見該檔檔頭)。
+- **閘**:`scripts/gates/browser/overlay-footer-gutter-invariant.mjs`「hug 按鈕不被擠」格(全 story 掃描:每一顆看得見的 hug Button 內容不超出按鈕;放在橫排 flex 列裡的,把列壓成 1px 寬後寬度仍不變;判準與對照組見該檔檔頭)。
 
 ---
 
@@ -465,11 +466,12 @@ Button 在 `<Field>` 裡、沒有框(`text` / `link`)且不是只有圖示時另
 - ❌ icon-only 不得省略 `aria-label`——tooltip 由元件自動產生，但 `aria-label` 是必要輸入
 - ❌ 不得引用 `lucide-react` 以外的 icon
 - ❌ `startIcon` 不得放超過一個
-- ❌ `link` variant 不得嵌入段落文字——用 HTML `<a>` 代替
+- ❌ 按鈕型連結(不帶 `inline` / `standalone` 的 `link`)不得嵌入段落文字(高度與內距會撐高那一行、字重與句子不同)——句子裡用 `inline`,換頁時再加 `asChild` 包 `<a href>`
+- ❌ `standalone` 不得放進句子(句中連結要有底線)、`inline` 不得自己一行、按鈕型連結不得單獨放在內容裡跟內文錯開 —— 三種擺錯位置的判準與開發提醒見「連結的三種樣子」
 - ❌ 沒有 `variant="destructive"` / `variant="ghost"`(shadcn 的名字,[來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/button.tsx#L12-L18)):危險操作用 `danger`(搭 primary / secondary / text),低強調用 `variant="text"`。2026-11-15 前這兩個值會在執行期被靜默轉成 primary + danger / text,已移除(0.x 相容政策,`ds-canonical/references/props-naming.md`「相容政策」)
-- ❌ `danger` 僅支援 `primary`、`secondary`、`text`——`tertiary` + danger 無對應 compoundVariant,會靜默渲染成一般 tertiary（灰、無紅色 danger 視覺,並非等同 secondary),`link` + danger 語義矛盾（連結暗示導覽，非破壞）
+- ❌ `danger` 僅支援 `primary`、`secondary`、`text`——`tertiary` + danger 無對應 compoundVariant,會靜默渲染成一般 tertiary（灰、無紅色 danger 視覺,並非等同 secondary),`link` + danger 同樣沒有對應的 compoundVariant(`link` 的用法見上方 Variant 表與「連結的三種樣子」)
 - ❌ `pressed` 不得用於多選一——應使用 Segmented Control
-- ❌ `pressed` 不得套用於 `primary` / `link`——主要操作不應 toggle、link 語意為導覽
+- ❌ `pressed` 不得套用於 `primary` / `link`——主要操作不應 toggle;`link` 沒有按下的外觀(pressed 只在 secondary / tertiary / text 有視覺效果,句中與獨立文字連結不收 pressed,見「連結的三種樣子」)
 - ❌ `iconOnly` 不可與 `endIcon` 或 `badge` 並用——會破壞正方形結構
 
 ---
@@ -497,7 +499,7 @@ N/A(action trigger,無資料層)。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `action-bar.spec.md`
 - `alert.spec.md`

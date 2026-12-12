@@ -15,7 +15,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import {
-  OVERLAY_SIDE_OFFSET,
+  OVERLAY_PREFERRED_PLACEMENT, OVERLAY_SIDE_OFFSET,
   VIEWPORT_CORNER_NARROW_QUERY,
   VIEWPORT_CORNER_OFFSET,
   viewportCornerAvailableHeight,
@@ -188,7 +188,7 @@ export interface CoachmarkProps extends Omit<React.HTMLAttributes<HTMLDivElement
  * DS 的 `<Toaster>` 不傳 hotkey;toast.spec.md「A11y 預設」⌥T)。判定式照抄 sonner 的
  * `hotkey.every((key) => event[key] || event.code === key)`
  * (同檔 https://github.com/emilkowalski/sonner/blob/8e4662b39255120b62138312058f5d77c0139a5e/src/index.tsx#L751-L768)。
- * 閘 scripts/coachmark-corner-invariant.mjs 讀 node_modules 裡 sonner 的建置比對這個預設值。
+ * 閘 scripts/gates/browser/coachmark-corner-invariant.mjs 讀 node_modules 裡 sonner 的建置比對這個預設值。
  */
 const CORNER_HOTKEY = ['altKey', 'KeyT'] as const
 const isCornerHotkey = (event: KeyboardEvent) =>
@@ -244,8 +244,8 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
       isLastStep = false,
       doneLabel: doneLabelProp,
       labels: labelsOverride,
-      side = 'bottom',
-      align = 'center',
+      side = OVERLAY_PREFERRED_PLACEMENT.popover.side,
+      align = OVERLAY_PREFERRED_PLACEMENT.popover.align,
       sideOffset = OVERLAY_SIDE_OFFSET,
       className,
       ...props

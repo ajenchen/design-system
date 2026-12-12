@@ -233,24 +233,25 @@ C_CANONICAL_MICRO_SAME_LINE='const Meta = () => <span className="flex items-cent
 run_hook "Write" "$CONSUMER" "content" "$C_CANONICAL_MICRO_SAME_LINE"
 expect_pass "N13. same-line proven canonical micro marker excluded from ceiling"
 
-# N14.(2026-11-27 H2 + H3 + H4)規格登記的寫法(頁面列表列 gap-3 px-4 py-3 + 頭像 / Item 零件)上方的
+# N14.(2026-11-27 H2 + H3 + H4)規格登記的寫法(頁面列表列 gap-3 px-4 + 頭像 / Item 零件)上方的
 # layout 標記已經多餘,不佔每檔額度 —— 與 N11 同一個判法,只是分類器多認一種規格寫法。
+# (2026-12-10 清單列一包:登記的寫法拿掉 py-3 —— 上下改消費 ROW_TEXT_PADDING;N14 / N15 一起改,對照組才不會因 py-3 本身失效)
 C_SPEC_PATTERN_MARKER='// @layout-space-magic-ok: legacy rationale for the page list row
-const Row = () => <div className="flex items-start gap-3 px-4 py-3"><Avatar src={u.photo} alt={u.name} /><ItemContent label={u.name} /></div>;
+const Row = () => <div className="flex items-start gap-3 px-4"><Avatar src={u.photo} alt={u.name} /><ItemContent label={u.name} /></div>;
 // @ds-misuse-allow: one true exception
 // @benchmark-unverified cited in audit notes
 export const App = 1;'
 run_hook "Write" "$CONSUMER" "content" "$C_SPEC_PATTERN_MARKER"
 expect_pass "N14. spec-registered page-list row marker excluded from per-file ceiling"
 
-# N15. 反例對照:同一組 gap-3 px-4 py-3 旁邊沒有頭像 / Item 零件 → 不是規格寫法 → 標記照佔額度 → 三族湊滿就擋
+# N15. 反例對照:同一組 gap-3 px-4 旁邊沒有頭像 / Item 零件 → 不是規格寫法 → 標記照佔額度 → 三族湊滿就擋
 C_SPEC_PATTERN_LOOKALIKE='// @layout-space-magic-ok: claimed page list row
-const Row = () => <div className="flex items-start gap-3 px-4 py-3"><Info /><span>維護通知</span></div>;
+const Row = () => <div className="flex items-start gap-3 px-4"><Info /><span>維護通知</span></div>;
 // @ds-misuse-allow: one true exception
 // @benchmark-unverified cited in audit notes
 export const App = 1;'
 run_hook "Write" "$CONSUMER" "content" "$C_SPEC_PATTERN_LOOKALIKE"
-expect_block "N15. lookalike gap-3 px-4 py-3 without avatar / Item parts still consumes ceiling" "$BLOCK_NEEDLE"
+expect_block "N15. lookalike gap-3 px-4 without avatar / Item parts still consumes ceiling" "$BLOCK_NEEDLE"
 
 # N16.(2026-12-06,BL-278)layoutSpace 總原則 ③ 第 3 條「一串」:workspace 為了過檢查在一串的縫(flex-col gap-2)上面寫的
 # layout 標記已經多餘,不佔每檔額度 —— 與 N11 / N14 同一支分類器(CI 重播也是同一支)。
@@ -489,6 +490,44 @@ expect_pass "Q6d. -ok 家族寫了理由 → 放行"
 run_hook "Write" "$CONSUMER" "content" '// @anatomy-rationale:
 // 這支 anatomy 只有兩個零件,理由寫在下一行'
 expect_pass "Q6e. -rationale 家族是多行說明開頭,不算空理由 → 放行"
+
+# ── S-series(2026-12-06,BL-153):產品登記過的共用層 packages/<名>(governance/shared-workspaces.json)──────────
+# 共用層的檔同 app 一樣算產品碼(每檔額度 + 自己一份 repo 額度,計數根 = 那個 packages/<名>);app 的計數根是 apps/<名>,
+# 不含共用層。對照組:沒登記的 packages/<名> 不在範圍(與修前相同)。
+SHARED_FILE="$TMP_DIR/packages/ui/src/Toolbar.tsx"
+mkdir -p "$TMP_DIR/packages/ui/src" "$TMP_DIR/governance"
+run_hook "Write" "$SHARED_FILE" "content" "$C_3DISTINCT"
+expect_not_block "S0. 沒有登記檔:packages/ui 不在範圍(對照組,與修前相同)"
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"]}\n' > "$TMP_DIR/governance/shared-workspaces.json"
+run_hook "Write" "$SHARED_FILE" "content" "$C_3DISTINCT"
+expect_block "S1. 登記過的共用層:同一份 3 種標記照每檔額度擋" "$BLOCK_NEEDLE"
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"],"extra":true}\n' > "$TMP_DIR/governance/shared-workspaces.json"
+run_hook "Write" "$SHARED_FILE" "content" "$C_3DISTINCT"
+expect_not_block "S2. 登記檔形狀不對 → hook 視同沒有共用層(由 governance:check 擋登記檔)"
+# BL-422:登記檔可省略的 hosts(組合殼 apps/<名>)。只認兩個鍵的讀檔會在這格靜默放行(修前 = 紅,證明測得到)
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"],"hosts":["apps/platform"]}\n' > "$TMP_DIR/governance/shared-workspaces.json"
+run_hook "Write" "$SHARED_FILE" "content" "$C_3DISTINCT"
+expect_block "S2b. 登記檔帶 hosts:共用層照樣認得、照每檔額度擋" "$BLOCK_NEEDLE"
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"],"hosts":["packages/platform"]}\n' > "$TMP_DIR/governance/shared-workspaces.json"
+run_hook "Write" "$SHARED_FILE" "content" "$C_3DISTINCT"
+expect_not_block "S2c. hosts 寫成 packages/<名>(形狀不對,與 checker 同判)→ hook 視同沒有共用層"
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"],"hosts":["apps/platform","apps/platform"]}\n' > "$TMP_DIR/governance/shared-workspaces.json"
+run_hook "Write" "$SHARED_FILE" "content" "$C_3DISTINCT"
+expect_not_block "S2d. hosts 重複(形狀不對)→ hook 視同沒有共用層"
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"]}\n' > "$TMP_DIR/governance/shared-workspaces.json"
+i=1
+while [ "$i" -le 11 ]; do
+  printf '// @ds-misuse-allow: seeded shared reason %s\n' "$i" > "$TMP_DIR/packages/ui/src/seed$i.tsx"
+  i=$((i + 1))
+done
+seed_app alpha 3
+run_hook "Write" "$SHARED_FILE" "content" '<div /> // @ds-misuse-allow: ui'
+expect_block "S3. 共用層存量 11 ≥ 額度:計數根 = packages/ui,指名它" "ESCAPE-MARKER-REPO-RATCHET"
+case "$STDERR_TEXT" in *"packages/ui escape marker 存量已 11"*) PASS=$((PASS + 1)); echo "  PASS  S3b. 訊息指名 packages/ui 與它自己的存量";;
+  *) FAIL=$((FAIL + 1)); FAILED_TESTS="$FAILED_TESTS\n  - S3b"; echo "  FAIL  S3b. 訊息沒指名 packages/ui:$STDERR_TEXT";; esac
+run_hook "Write" "$TMP_DIR/apps/alpha/src/new.tsx" "content" '<div /> // @ds-misuse-allow: alpha'
+expect_not_block "S4. app 的計數根 apps/alpha 不含共用層的 11 個(alpha 3 + 1 < 額度)"
+rm -rf "$TMP_DIR/packages" "$TMP_DIR/governance" "$TMP_DIR/apps"; mkdir -p "$TMP_DIR/apps/template/src"
 
 echo ""
 echo "=== Summary ==="

@@ -2,7 +2,7 @@
  "confirmed": [
   {
    "title": "Coachmark 鍵盤路徑機制性斷裂 — Tab 離開 trigger 即觸發 focus-outside dismiss,CTA 鍵盤永遠到不了",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Coachmark/coachmark.tsx:170",
+   "fileLine": "packages/design-system/src/components/Coachmark/coachmark.tsx:170",
    "phase": "keyboard",
    "severity": "P1",
    "detail": "coachmark.tsx:170 `onOpenAutoFocus={(e) => e.preventDefault()}` 讓焦點停在 trigger(spec 明文的 documented 決策),但 code comment(L168-169)與 coachmark.spec.md L169/L206 宣稱「想推進者自行 tab 到 CTA 再 Enter」— 這在機制上不成立:Radix Popover 預設 modal=false(react-popover/dist/index.mjs:35 `modal = false`、:226 `trapped: trapFocus=false`),content portal 在 body 末端;焦點在 trigger(= DismissableLayer 之外)時按 Tab,焦點落到頁面下一個 focusable(仍在 layer 外)→ react-dismissable-layer/dist/index.mjs:191 `focusin` listener → onFocusOutside → :57 `if (!event.defaultPrevented) onDismiss()`(NonModal 的 onInteractOutside 只在 target 是 trigger 或 pointerdown 時 preventDefault)→ **Coachmark 直接關閉**。結果:鍵盤使用者完全無法按到 Previous / Skip / Next(多步 tour 鍵盤無法推進,只能 Esc 退出);且焦點停在 PopoverTrigger 上按 Enter = toggle 關閉浮層。popover.spec.md A11y 段自己也明文「焦點離開 content 樹 → DismissableLayer dismiss」,與 coachmark 的宣稱互相矛盾。A.1b claim-vs-code 比對抓不到此題(claim 與 code comment 一致,錯在跨 lib runtime 機制)。",
@@ -16,7 +16,7 @@
   },
   {
    "title": "Toast 自動關閉計時器不因鍵盤焦點暫停 — 鍵盤使用者跟 4 秒倒數賽跑才按得到 復原/重試",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Toast/toast.tsx:83-85",
+   "fileLine": "packages/design-system/src/components/Toast/toast.tsx:83-85",
    "phase": "five-states",
    "severity": "P1",
    "detail": "sonner 2.0.7 source 驗證:計時器僅在 `expanded || interacting || isDocumentHidden` 時暫停(node_modules/sonner/dist/index.mjs:605);`interacting` 只由 onPointerDown/onPointerUp 設定(:1140-1142),`expanded` 只由 onMouseEnter/onMouseMove(:1128-1129)或 hotkey ⌥T(:1049-1053)設定。toast `<li>` 有 `tabIndex: 0`(:645)= 一般 Tab 可達,但 **Tab 進 toast 不觸發任何 pause** → 滑鼠 hover 暫停倒數(anatomy story L227 有文件)、鍵盤 focus 不暫停。DS `toast()` 預設 `duration = 4000`(toast.tsx:83)且不分 variant / 有無 action — 鍵盤或 switch 使用者要在 4 秒內 Tab 到 `復原`/`重試` action button(spec L47 明文支持 undo 場景),實務上常失敗即消失,WCAG 2.2.1(Timing Adjustable)風險。世界級對照:Carbon actionable notification 預設 persistent、Material Snackbar 帶 action 建議加長,Polaris toast with action 建議 ≥10s。",
@@ -170,7 +170,7 @@
   },
   {
    "title": "NumberInput 無 draft state — 負號/小數中間態被 controlled 回寫吃掉",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/NumberInput/number-input.tsx:129-140",
+   "fileLine": "packages/design-system/src/components/NumberInput/number-input.tsx:129-140",
    "phase": "five-states",
    "severity": "P1",
    "detail": "edit 分支直接 value={value ?? ''} 控制 input,handleChange 把 raw '-' 映射為 onChange(null)、'1.' 映射為 onChange(1)。確定性失敗案例:欄位已有值 5,使用者全選後打「-」→ onChange(null) → 值變動觸發 re-render → DOM 被重設為空,負號被吃掉;接著打 5 得到 +5,無法輸入 -5。小數中間態('1.'、'0.0')能否存活取決於 parent setState 是否 Object.is bailout — 用 object state({...form, price:v})或 RHF 觸發 re-render 的場景 '.' 一樣被吃。spec(number-input.spec.md:109-110)只記載 NaN-ignore 與顯示層負號格式化,未記載此輸入限制;inputMode='decimal' + precision/貨幣範例(85.5%)明示支援小數,故非 documented exception。",
@@ -184,7 +184,7 @@
   },
   {
    "title": "Textarea naked variant error+focus 顯藍非紅 — Q1 canonical 鏡射漏 naked 分支",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Textarea/textarea.tsx:140",
+   "fileLine": "packages/design-system/src/components/Textarea/textarea.tsx:140",
    "phase": "focus",
    "severity": "P1",
    "detail": "field-wrapper.tsx 的 Q1 修法把 focus 藍全部移進 error:false compound(default:109 / bare:145 / naked:202 三處都有 gate),但 textarea.tsx 只鏡射了 default(:81)與 bare(:108)— naked edit compound(:140)的 'focus-visible:!border-primary focus-visible:hover:!border-primary' 沒有 error:false gate。已驗證 Tailwind v4 variant 註冊順序為 focus-within → hover → focus → focus-visible(node_modules/tailwindcss/dist/chunk-F4544Y4M.mjs),focus-visible 規則在 CSS 後段、同 specificity 同 !important → 蓋過 error compound(:112)的 focus-within:!border-error;且 textarea 屬文字輸入元素,瀏覽器對任何 focus 都匹配 :focus-visible → naked cell 內出錯的 Textarea 一聚焦(滑鼠或鍵盤)紅框即變藍,違反 Q1「聚焦時 error 紅保留」canonical。field-wrapper.tsx:150 明文「variant 不分 — naked cell 內 error 同樣紅框」。",
@@ -198,7 +198,7 @@
   },
   {
    "title": "LinkInput 視覺紅框漏接 fieldCtx.invalid — aria-invalid 與紅框不同步",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/LinkInput/link-input.tsx:170",
+   "fileLine": "packages/design-system/src/components/LinkInput/link-input.tsx:170",
    "phase": "aria",
    "severity": "P1",
    "detail": "link-input.tsx:170 的 error = errorProp || localError,不含 fieldCtx.invalid;:258 fieldWrapperStyles 只吃這個 error → <Field invalid><LinkInput/></Field> 不顯紅框。但 :273/:276 的 aria-invalid / aria-errormessage 卻 inline 加了 fieldCtx?.invalid → AT 聽到 invalid、視覺卻是正常框(聚焦還變藍),aria 與視覺分裂。違反 field-controls.spec.md:156 resolver 契約「error/invalid = useResolvedFieldInvalid(prop) = prop OR fieldCtx.invalid」— 12 控件紅框收斂輪 LinkInput 是唯一沒 import useResolvedFieldInvalid 的 Field family 文字控件(:7 import 清單可證)。另 showLink 分支(:237-252)在 fieldCtx.invalid 時也完全無 error 呈現。",
@@ -212,7 +212,7 @@
   },
   {
    "title": "readOnly 的 Checkbox/Switch/RadioGroupItem 可被 label 點擊繞過 — 鎖互動失守",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Checkbox/checkbox.tsx:284",
+   "fileLine": "packages/design-system/src/components/Checkbox/checkbox.tsx:284",
    "phase": "five-states",
    "severity": "P1",
    "detail": "standalone readOnly 的鎖互動只靠 cva pointer-events-none + tabIndex=-1(checkbox.tsx:34,259 / switch.tsx:59,240 / radio-group.tsx:180,279),但三者帶 inline label 時都渲染 <label htmlFor={inputId}>(Checkbox/RadioGroupItem 經 SelectionItem selection-item.tsx:174、Switch 自家 switch.tsx:273)。Radix Root 是 <button>(labelable element),點 label 觸發瀏覽器 synthetic click activation 直達 button — 這不是 pointer event,pointer-events:none 攔不到 → readOnly checkbox/switch/radio 點文字即 toggle(uncontrolled 直接翻視覺;controlled 照樣 fire onCheckedChange/onValueChange)。違反 checkbox.spec.md:252「readOnly …鎖互動但保留 checked 視覺」與 field-controls.spec.md:73「standalone readOnly 維持原樣鎖互動」明文契約。",
@@ -226,7 +226,7 @@
   },
   {
    "title": "useFormValidation.handleSubmit 無 double-submit 防護、無 isSubmitting、onSubmit rejection 未接",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Field/use-form-validation.ts:190-229",
+   "fileLine": "packages/design-system/src/components/Field/use-form-validation.ts:190-229",
    "phase": "five-states",
    "severity": "P1",
    "detail": "規則 9 明定業務/async 驗證(API 查名稱重複等)defer 到 submit,但 handleSubmit 在 await onSubmit(current) 期間:(a) 無 re-entrancy guard — 使用者連點 submit / 連按 Enter 會並發呼叫 onSubmit 兩次(重複建立資源的經典事故);(b) return 值只有 submitDisabled(dirty 驅動),不暴露 isSubmitting → consumer 無法做 Button loading / disable,spec 的「不可配置的預設」哲學下 consumer 也沒有掛載點自防;(c) onSubmit throw/reject 時無 try/catch → unhandled rejection,錯誤被吞、表單無任何回饋(違反五態「error 不吞」)。世界級對照:RHF formState.isSubmitting 內建 + submit 期間自動擋重入;Polaris/Mantine form 皆暴露 submitting。form-validation.spec.md 全文無 double-submit / busy 記載(已 grep 驗證),非 documented exception。",
@@ -508,7 +508,7 @@
  "p2": [
   {
    "title": "Toast action button 按下後不 dismiss — 留下重複觸發(double-undo / double-retry)窗口",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Toast/toast.tsx:41-43",
+   "fileLine": "packages/design-system/src/components/Toast/toast.tsx:41-43",
    "phase": "five-states",
    "severity": "P2",
    "detail": "`actionButton` 的 onClick 直接透傳 `action.onClick`,未串 `dismiss()`(dismiss 只接在 Notice 的 onDismiss X 上,toast.tsx:39)。使用者按「復原」後 toast 仍停留至倒數結束,期間可再按第二次 → `handleUndo` 被 invoke 兩次(P5 double-submit 防護缺口,除非每個 consumer 自己做 idempotent)。世界級 idiom:Material Snackbar / Polaris toast / sonner 內建 action(sonner source 中內建 action button click 後呼叫 deleteToast)都是 action 觸發即關閉。",
@@ -516,7 +516,7 @@
   },
   {
    "title": "SheetOverlay 缺 prefers-reduced-motion 豁免 — 與 DialogOverlay canonical 不對稱",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Sheet/sheet.tsx:54",
+   "fileLine": "packages/design-system/src/components/Sheet/sheet.tsx:54",
    "phase": "animation",
    "severity": "P2",
    "detail": "DialogOverlay(dialog.tsx:44)有 `motion-reduce:animate-none`;SheetContent(sheet.tsx:70)也有完整 `motion-reduce:transition-none + duration-0` 豁免;唯獨 SheetOverlay(sheet.tsx:54)的 `animate-in/animate-out fade` 沒有任何 motion-reduce 豁免。已 grep 全庫 css 確認無全域 `prefers-reduced-motion` 兜底 → reduce-motion 使用者開 Sheet 時 backdrop 仍跑 fade 動畫,同 DS 內兩個 modal overlay 行為不一致。",
@@ -524,7 +524,7 @@
   },
   {
    "title": "HoverCardContent 缺 motion-reduce 豁免 — fade/zoom/slide 動畫在 reduce-motion 下仍播放",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/HoverCard/hover-card.tsx:57-61",
+   "fileLine": "packages/design-system/src/components/HoverCard/hover-card.tsx:57-61",
    "phase": "animation",
    "severity": "P2",
    "detail": "hover-card.tsx:57-61 的 `animate-in/animate-out + fade + zoom-95 + slide-in-from-*` 沒有 `motion-reduce:animate-none`;同家族 Popover(popover.tsx:70)、Tooltip(tooltip.tsx:38)、DialogOverlay/Content(dialog.tsx:44/109)全都有。HoverCard 是 hover 高頻觸發浮層(Avatar NameCard / OverflowIndicator),reduce-motion 使用者反而吃到最頻繁的 zoom+slide 動畫。",
@@ -532,7 +532,7 @@
   },
   {
    "title": "DS Tooltip Root 預設 delayDuration=500 蓋死 Provider 層設定 — 應用層 TooltipProvider delayDuration 成為死配置",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Tooltip/tooltip.tsx:16-18",
+   "fileLine": "packages/design-system/src/components/Tooltip/tooltip.tsx:16-18",
    "phase": "animation",
    "severity": "P2",
    "detail": "Radix source 驗證(react-tooltip/dist/index.mjs:87):`delayDuration = delayDurationProp ?? providerContext.delayDuration` — Root prop 一旦 defined 就贏。DS `Tooltip` wrapper 用 default parameter 永遠傳 defined 值(HOVER_DELAY_PLAIN_MS=500)給 Root → 應用層 `<TooltipProvider delayDuration={X}>` 的統一設定被所有 DS tooltip 靜默忽略。這違反 ui-development.md「全域外觀配置(delay)由應用層 Provider 統一設定」的 canonical:Provider 這條 config 通道實質失效,只剩 per-instance override 可用。現況兩邊 default 同為 500 所以視覺無症狀,屬沉默陷阱(consumer 調 Provider 發現無效)。",
@@ -540,7 +540,7 @@
   },
   {
    "title": "Popover openAutoFocus 單一 querySelector 依 DOM 序取第一 match — header 內互動元素會搶走 body 首元素焦點,且 bare fallback 漏 select",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Popover/popover.tsx:40-42",
+   "fileLine": "packages/design-system/src/components/Popover/popover.tsx:40-42",
    "phase": "focus",
    "severity": "P2",
    "detail": "`handlePopoverOpenAutoFocus` 把 `[data-popover-body] …` scoped selectors 和 bare fallback(`input,textarea,button:not([data-dismiss])`)合併在同一個 querySelector — querySelector 對逗號分隔 selector 回傳的是**文件順序**第一個 match,非 selector 順序。PopoverHeader 在 body 之前,所以 header 內任何非 dismiss 的互動元素(header title 列的按鈕、tabsSlot 的 tab)會比 body 第一個 input 先 match → 焦點落 header,違反 popover.spec.md A11y 段自己宣告的「開啟時焦點落在 body 第一個可互動元素」canonical(Dialog/Sheet 版本因只用 scoped selector 沒此問題)。另 bare fallback 清單漏 `select:not([disabled])`,與 scoped 清單不對稱。",
@@ -548,7 +548,7 @@
   },
   {
    "title": "PopoverTitle 未自動接線 aria-labelledby — 一般 Popover 的 role=dialog 預設無 accessible name",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Popover/popover.tsx:145-155",
+   "fileLine": "packages/design-system/src/components/Popover/popover.tsx:145-155",
    "phase": "aria",
    "severity": "P2",
    "detail": "PopoverContent 是 Radix `role=\"dialog\"`(react-popover/dist/index.mjs:246),但 Radix Popover 沒有 Title primitive,DS 的 `PopoverTitle` 只是裸 `<h2>` 無 id / 無 context 接線 → 消費 `PopoverHeader + PopoverTitle` 的一般 popover(filter panel / settings popover)dialog 無 accessible name。DS 內只有 Coachmark 手動用 useId 接 `aria-labelledby`(coachmark.tsx:155-156、171);popover.spec.md A11y 段只寫「ARIA(Radix 內建)」未告知 consumer 要自己接 name。對照:Radix Dialog 的 DialogTitle 透過 context 自動 wire aria-labelledby;Dialog/Sheet 因此免費拿到,Popover 家族獨缺。",
@@ -684,7 +684,7 @@
   },
   {
    "title": "Checkbox/Switch display 模式轉發的 aria-label 落在無 role 的 span — ARIA name-prohibited,AT 不讀",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Checkbox/checkbox.tsx:215-216",
+   "fileLine": "packages/design-system/src/components/Checkbox/checkbox.tsx:215-216",
    "phase": "aria",
    "severity": "P2",
    "detail": "回答本輪指定問題「display 模式 props 轉發 — aria-label 真到 DOM?」:有到 DOM(restDomProps spread 已驗證,checkbox.tsx:215 / switch.tsx:200-201),但落點是無 role 的 <span>(implicit role=generic)— ARIA 1.2 對 generic role 屬 naming prohibited,aria-label 會被 axe 標 aria-prohibited-attr、多數 AT 忽略 → 2026-07-04 該修的目的(consumer aria-label 生效)對 Checkbox/Switch display 實際未達成;boolean display cell 被 AT 唸成「✓」/「em dash」無語意。RadioGroup display 分支(radio-group.tsx:103,107)因有 role='group' 不受影響。",
@@ -692,7 +692,7 @@
   },
   {
    "title": "RadioGroup / SegmentedControl edit 路徑不接 fieldCtx.labelId — Field 內群組無 accessible name",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/RadioGroup/radio-group.tsx:146-156",
+   "fileLine": "packages/design-system/src/components/RadioGroup/radio-group.tsx:146-156",
    "phase": "aria",
    "severity": "P2",
    "detail": "field-context.ts:25-28 明文契約:div-based role 控件 <label for> 無效,需 aria-labelledby={labelId}。RadioGroup 的 readonly-in-Field 分支(:127)有接 aria-labelledby,但 edit 主路徑的 Radix Root(role=radiogroup,:146-156)完全沒接 id 也沒接 labelId → <Field><FieldLabel>方案</FieldLabel><RadioGroup>…</Field> 的 radiogroup 無名(axe aria-toggle-field-name 類違規),FieldLabel htmlFor={ctx.id} 也懸空。SegmentedControl(segmented-control.tsx:122-139,Radix 渲 role='group',已讀 node_modules 源碼驗證)整檔不讀 fieldCtx.labelId,同樣無名。對照 Slider(slider.tsx:70,166)/ Rating(rating.tsx:164)/ TimePicker / DatePicker 皆已接線 — 這兩支是 Field 家族 labelId 接線的漏網。",
@@ -700,7 +700,7 @@
   },
   {
    "title": "Field context 永遠發 descriptionId/errorId — 無 FieldDescription 時 aria-describedby 懸空",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Field/field.tsx:201-218",
+   "fileLine": "packages/design-system/src/components/Field/field.tsx:201-218",
    "phase": "aria",
    "severity": "P2",
    "detail": "Field 已把 children 分桶(descriptionNodes/errorNodes,field.tsx:184-195)卻沒用這個資訊:contextValue 無條件帶 descriptionId/errorId。Input(input.tsx:185)/ NumberInput / Textarea / LinkInput / Checkbox(:260)/ Switch(:241)一律 aria-describedby={fieldCtx?.descriptionId} → Field 內沒放 FieldDescription 的常見用法(只有 label + control)產生指向不存在 id 的 aria-describedby,axe aria-valid-attr-value(serious)違規、AT 行為未定義。同理 <Field invalid> 但 FieldError children 為空(field.tsx:460 return null)時,aria-errormessage 指向不存在的 errorId。",
@@ -708,7 +708,7 @@
   },
   {
    "title": "Checkbox/Switch/RadioGroup edit 路徑不同步 fieldCtx.invalid 到 aria-invalid",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Checkbox/checkbox.tsx:252-263",
+   "fileLine": "packages/design-system/src/components/Checkbox/checkbox.tsx:252-263",
    "phase": "aria",
    "severity": "P2",
    "detail": "三者的 readonly-in-Field 分支都寫了 aria-invalid={fieldCtx?.invalid || undefined}(checkbox.tsx:238 / switch.tsx:218 / radio-group.tsx:128),證明意圖是同步;但 edit 主路徑(可互動、也是 error 最需要宣告的狀態)完全沒接:<Field invalid><FieldLabel>同意條款</FieldLabel><Checkbox/></Field>(必勾同意的經典表單錯誤場景)下 checkbox 無 aria-invalid,AT 聽不到欄位出錯(FieldError role=alert 只在訊息「出現當下」廣播一次)。文字四控件已全接 useResolvedFieldInvalid,boolean/單選三控件是缺口。",
@@ -716,7 +716,7 @@
   },
   {
    "title": "LinkInput Enter/Escape 結束編輯後 input unmount — 焦點掉到 body",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/LinkInput/link-input.tsx:204-211",
+   "fileLine": "packages/design-system/src/components/LinkInput/link-input.tsx:204-211",
    "phase": "focus",
    "severity": "P2",
    "detail": "編輯中按 Enter → blur → handleBlur commit → 若 URL 合法 showLink=true → input 分支 unmount,焦點落到 document.body;按 Escape(:206-210)setEditing(false) 同樣切回 showLink 分支 unmount input,焦點消失。鍵盤使用者 commit/cancel 後必須從頭 tab 回來。世界級 inline-edit(Atlassian inline edit / PatternFly inline edit)canonical:commit/cancel 後焦點回到 read view 或 edit trigger。進場方向已做對(handleEdit :172-179 rAF focus input),出場方向漏了對稱處理。",
@@ -724,7 +724,7 @@
   },
   {
    "title": "useFormValidation Escape 回復髒值時不 stopPropagation — Dialog 內一鍵同時回復+關窗",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Field/use-form-validation.ts:178-183",
+   "fileLine": "packages/design-system/src/components/Field/use-form-validation.ts:178-183",
    "phase": "keyboard",
    "severity": "P2",
    "detail": "規則 4 的 Escape handler 無條件 resetField + clearErrors,但不判斷欄位是否 dirty、也不 stopPropagation。DS 表單的主要宿主是 Dialog/Sheet(Radix 皆 Escape 關閉):使用者在欄位打了一半按 Escape 想「取消這格」,事件冒泡到 Dialog → 整個表單關閉,所有欄位輸入一起丟失 — 「回復原值」的保護反而觸發更大的資料損失。世界級對照:VS Code / Figma inline 編輯的 Escape 由輸入層消費(消費掉才不外冒);Radix Dialog 官方 escape hatch 即是 content 層 onEscapeKeyDown 或子層 stopPropagation。",
@@ -732,7 +732,7 @@
   },
   {
    "title": "focusFirstError 以 validate 物件 key 順序定「第一個錯誤」— 非 DOM 順序",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Field/use-form-validation.ts:110-119",
+   "fileLine": "packages/design-system/src/components/Field/use-form-validation.ts:110-119",
    "phase": "focus",
    "severity": "P2",
    "detail": "規則 8「anchor 到第一個錯誤」的 formatErrors 收集順序 = Object.keys(validate) 插入順序(:197),focusFirstError 依此順序取第一個命中的 DOM element。consumer 的 validate 物件 key 順序與表單視覺順序不一致時(重構欄位排序、validate 按邏輯分組書寫皆常見),focus 會跳到視覺上不是第一個的錯誤欄位,與 spec form-validation.spec.md:44「第一個錯誤」語意漂移。世界級 canonical(GOV.UK error summary / Polaris)= DOM order 定序。",
@@ -740,7 +740,7 @@
   },
   {
    "title": "Switch thumb 位移動畫 transition-all 無 prefers-reduced-motion 防護",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Switch/switch.tsx:247",
+   "fileLine": "packages/design-system/src/components/Switch/switch.tsx:247",
    "phase": "animation",
    "severity": "P2",
    "detail": "全家族動畫皆 150ms(<400ms 達標),但 Switch Thumb 用 transition-all 包含 translate-x 位移(20-24px),是本組件群唯一的位置型動畫;已 grep 全 DS,prefers-reduced-motion 處理只存在 CircularProgress(circular-progress.tsx),Switch 無 gate。Material / Polaris 皆全域尊重 reduced-motion;幅度雖小,DS 層缺這條 canonical 意味未來更大的位移動畫也不會被攔。",
@@ -748,7 +748,7 @@
   },
   {
    "title": "Input/NumberInput/LinkInput display 分支丟棄 id — FieldLabel htmlFor 懸空(Textarea 已做對)",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Input/input.tsx:119-153",
+   "fileLine": "packages/design-system/src/components/Input/input.tsx:119-153",
    "phase": "aria",
    "severity": "P2",
    "detail": "Textarea display 分支有把 id={inputId} + aria-describedby 放上 display <div>(textarea.tsx:222-226),維持 FieldLabel htmlFor 關聯與描述連結;但 Input display 分支(input.tsx:121-152)、NumberInput 非 edit 分支(number-input.tsx:108-126)、LinkInput display 分支(link-input.tsx:144-166)都沒帶 id → <Field mode='display'> 時 FieldLabel htmlFor={ctx.id} 指向不存在的 id(label-for 懸空),AT 無法把 label 與展示值關聯(Carbon read-only 派 canonical 是保留關聯)。同族四控件同一 mode 行為不一致 = SSOT 漂移。",

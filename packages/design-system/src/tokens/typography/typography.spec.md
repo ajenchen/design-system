@@ -24,12 +24,12 @@ Typography 由三個獨立維度組成，分開疊加：
 **font-weight 等同 `<strong>` 的疊加邏輯：**
 - 不加 = 400，一般文字
 - `font-medium` = 500，行內中等強調
-- `font-bold` = 700，強調（等同 `<strong>`）。**以上三階是元件與產品範例的全部字重**;`font-semibold`(600)只用在文件外框的標題 —— 教學頁的段落標題與規則標題(`stories-helpers/examples/tutorial-page.tsx`):來源 user 2026-10-07「第一題照你建議」,採 AI 同日建議 ②「段落標題 text-h3 半粗體 + 淺分隔線、只用在教學頁」(`ds-canonical/skills/story-writing/references/category-templates.md`「教學框的間距與標題」);設計規格頁的小標(`stories-helpers/anatomy/anatomy-utils.tsx` `H3`;main `ec7466f5` 是 `font-bold`)與展示頁畫布上的分組小標(main 只有 4 處:Avatar 3、item-anatomy 1)改成 600,是 `7ec9cb61`(2026-10-07 AI 全 DS 範例掃除)改的;user 2026-10-27 回「Q2照你建議」—— 採 AI 建議 ③ 維持 600(題目:設計規格頁小標與展示頁分組小標要不要跟教學頁一樣用 600),定案。元件、pattern、token 原始碼不得出現 `font-semibold`(閘 `scripts/owner-claims-invariant.mjs` C4;r1b OTH-06)
+- `font-bold` = 700，強調（等同 `<strong>`）。**以上三階是元件與產品範例的全部字重**;`font-semibold`(600)只用在文件外框的標題 —— 教學頁的段落標題與規則標題(`stories-helpers/examples/tutorial-page.tsx`):來源 user 2026-10-07「第一題照你建議」,採 AI 同日建議 ②「段落標題 text-h3 半粗體 + 淺分隔線、只用在教學頁」(`ds-canonical/skills/story-writing/references/category-templates.md`「教學框的間距與標題」);設計規格頁的小標(`stories-helpers/anatomy/anatomy-utils.tsx` `H3`;main `ec7466f5` 是 `font-bold`)與展示頁畫布上的分組小標(main 只有 4 處:Avatar 3、item-anatomy 1)改成 600,是 `7ec9cb61`(2026-10-07 AI 全 DS 範例掃除)改的;user 2026-10-27 回「Q2照你建議」—— 採 AI 建議 ③ 維持 600(題目:設計規格頁小標與展示頁分組小標要不要跟教學頁一樣用 600),定案。元件、pattern、token 原始碼不得出現 `font-semibold`(閘 `scripts/gates/static/owner-claims-invariant.mjs` C4;r1b OTH-06)
 
 
 ## Token 表
 
-允許清單的來源:本表、上方「設計原則」表的字重、下方「line-height 覆蓋」與「既定 role」兩段框起來的 utility(閘 `scripts/token-allowlist-invariant.mjs` 驗 `../utility-registry.json` 的 `typography.allow` 逐字相等,並驗 Tailwind 預設的 `text-*` / `font-*` / `leading-*` / `tracking-*` 名字全部被擋)。選字級照「用途」欄,不照 Tailwind 名字對應。
+允許清單的來源:本表、上方「設計原則」表的字重、下方「line-height 覆蓋」與「既定 role」兩段框起來的 utility(閘 `scripts/gates/static/token-allowlist-invariant.mjs` 驗 `../utility-registry.json` 的 `typography.allow` 逐字相等,並驗 Tailwind 預設的 `text-*` / `font-*` / `leading-*` / `tracking-*` 名字全部被擋)。選字級照「用途」欄,不照 Tailwind 名字對應。
 
 <!-- typography-allow-size:start -->
 | Utility        | font-size | line-height | 用途 |
@@ -61,7 +61,7 @@ Typography 由三個獨立維度組成，分開疊加：
 - **產品要別的字級**:在那個元素上用元件參數或 `text-*` className(照上方 Token 表的用途選);不覆寫 `--font-body-size`(`../token-system.spec.md`「產品不寫任何 token」、「產品要『設定』元件的值,走元件參數,不覆寫 token」)。
 - **2026-11-24 前**沒設整頁字級時的實測經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 - **依據**:user 2026-11-24 追問(逐字)「那是否直接改全域預設字體比較乾淨且符合世界級的設計？此外這個預設會是我們的字體token 嗎？然後，如果消費者要改寫就自己再去針對元件改？」,選 AI 擬的選項「照全域做 (Recommended)」,並說「確定是世界級的設計就照你建議」。行高照寫、浮層外殼不另設這兩點【AI 推導 2026-11-24】。
-- **閘**:`scripts/global-body-font-invariant.mjs`(`npm run test:global-body-font`,CI 必跑;`--selftest` 對照組):靜態比對 `base.css` 的 `body` 字級必須是 `var(--font-body-size)`、行高必須等於 `@utility text-body` 的行高;瀏覽器開 Popover / Dialog / Sheet 的浮層 story,經 Portal 掛出去、繼承整頁預設的內文必須是 14px,外殼與 Body 不另設字級(body 暫改 20px 做 A/B,跟著變的才是繼承來的)。
+- **閘**:`scripts/gates/browser/global-body-font-invariant.mjs`(`npm run test:global-body-font`,CI 必跑;`--selftest` 對照組):靜態比對 `base.css` 的 `body` 字級必須是 `var(--font-body-size)`、行高必須等於 `@utility text-body` 的行高;瀏覽器開 Popover / Dialog / Sheet 的浮層 story,經 Portal 掛出去、繼承整頁預設的內文必須是 14px,外殼與 Body 不另設字級(body 暫改 20px 做 A/B,跟著變的才是繼承來的)。
 
 **世界級對照**(兩派;本 DS 採第一派):
 - 整頁預設寫在 `body`、浮層內文繼承:MUI CssBaseline「Set the `theme.typography.body1` style on the `<body>` element.」([來源](https://raw.githubusercontent.com/mui/material-ui/master/docs/data/material/components/css-baseline/css-baseline.md)),Dialog 內文繼承它,要固定字級的 `DialogContentText` 自己指定 `variant="body1"`([來源](https://raw.githubusercontent.com/mui/material-ui/master/packages/mui-material/src/DialogContentText/DialogContentText.js));Primer CSS 的 body 寫 `font-size: var(--body-font-size, $body-font-size)`、`$body-font-size: 14px !default`([來源](https://raw.githubusercontent.com/primer/css/main/src/base/base.scss)),Primer React Dialog 的 `.Body` 不設字級([來源](https://raw.githubusercontent.com/primer/react/main/packages/react/src/Dialog/Dialog.module.css));Salesforce Lightning(SLDS)在 body 設 `font-size: 0.8125rem`,`.slds-modal__content` 不設、繼承 body([來源](https://cdn.jsdelivr.net/npm/@salesforce-ux/design-system@2.264.3/assets/styles/salesforce-lightning-design-system.css))。
@@ -223,7 +223,7 @@ Tailwind / Apple SF 的 9 階 weight scale(Apple:「SF Pro features nine weights
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `empty.spec.md`
 - `popover.spec.md`

@@ -1,7 +1,7 @@
 <!-- Authority/status: governance/planning/registry.json -->
 # AppShell 版面規則 —— user 2026-10-14 原文(逐字)與核准清單
 
-> **用途**:`packages/design-system/src/components/AppShell/app-shell.spec.md`「版面規則(Menu / Main / Right panel / AI agent)」、`layout-model.ts` 與 `scripts/test-app-shell-layout-model.mjs` 引用的 `U:n` / `D:n` 指本檔。
+> **用途**:`packages/design-system/src/components/AppShell/app-shell.spec.md`「版面規則(Menu / Main / Right panel / AI agent)」、`layout-model.ts` 與 `scripts/tests/test-app-shell-layout-model.mjs` 引用的 `U:n` / `D:n` 指本檔。
 > 下面兩個區塊每一行開頭的 `U:n` / `D:n` 是原始檔的行號,後面隔一個空格是那一行的**逐字**內容(空行省略,其餘一字未改;由腳本從原始檔逐行產生)。
 > - `U` = `tmp/wip-2026-10-13/appshell/user-spec-2026-10-14.md`:user 2026-10-14 第一則(六節規格逐字,與對 D1 / D2 / D3 / D7 等題的回覆)。
 > - `D` = `tmp/wip-2026-10-13/appshell/user-decisions-2026-10-14b.md`:D:1–14 是 user 2026-10-14 第二則逐字;D:16 起是 **AI 依原文整理**的定案清單 —— 其中 D:22–30(4a–4i)是 AI 的建議,user 以 D:10「其他app shell 我沒意見的部分確保符合我們一致的設計語言且不違背世界級的設計,就照你建議做」核准(核准判準見 `AGENTS.md`「Decision／Engineering Authority」);D:19 是 AI 對 user D:6 的整理;D:31 是 user D:12 的問句、AI 確認。

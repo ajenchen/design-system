@@ -69,7 +69,7 @@ prefix icon 跟 label 同色（foreground），不是 fg-muted——Prefix icon 
 |---|---|---|---|
 | 型別 | `LucideIcon` | `AvatarData` | `ReactNode` |
 | 角色 | **描述**性質（形容詞） | **代表**身份（名詞） | 圖示/頭像表達不了的視覺(類型徽章、狀態組合點) |
-| 尺寸 | 16/20px（**元件自動控**） | 由 description 決定：無 desc → 20/24/24px，有 desc → 32/32/40px(**元件自動推導**) | consumer 自理,對齊 `ICON_SIZE[size]` |
+| 尺寸 | 16/20px（**元件自動控**） | 由 description 決定(**元件自動推導**):沒有說明 → 小頭像;有說明 → 大頭像,而且同一份選單只用一種(下方「avatar 尺寸推導」) | consumer 自理,對齊 `ICON_SIZE[size]` |
 | disabled | 自動 `fg-disabled` 換色 | 不變暗（自有 fieldCtx self-dim 體系） | 容器自動 `opacity-disabled` |
 | 對齊 | 永遠 inline（≤ 24px） | 無 desc → inline；有 desc → block | inline(同 startIcon 容器) |
 
@@ -77,17 +77,9 @@ prefix icon 跟 label 同色（foreground），不是 fg-muted——Prefix icon 
 
 ### avatar 尺寸推導
 
-inline（無 description）= 對應 size 的 Tag 高度：
+尺寸只住 `../../patterns/element-anatomy/item-anatomy.spec.md`「Avatar 尺寸選擇」(小頭像那一列;大頭像照 `readingMode` 查 —— 預設快速找那一列,說明是要讀完的句子時傳 `readingMode="reading"` 查閱讀那一列,字級、行高、上下留白一起換;判準見同檔「兩種閱讀模式」),本檔不另寫數字。DropdownMenu 的 Item / CheckboxItem / RadioItem 與 CommandItem 收同一個 `readingMode` 轉給本元件。
 
-| sm | md | lg |
-|---|---|---|
-| 20px | 24px | 24px |
-
-block（有 description）= `floor₈(1lh + 2px + desc_1lh)`：
-
-| sm | md | lg |
-|---|---|---|
-| 32px | 32px | 40px |
+- **同一份選單只用一種頭像**:任一列有頭像 + 說明 → 整份選單每一列的頭像都用大的(子選單是另一份,自己判);沒有說明的那幾列跟著頭像長高(列高 = 欄位高與頭像取大的,同一條上下留白公式),名字對頭像中間。混著用,每一列文字的起點會左右錯開(user 2026-12-10「建議不要混著用吧？？文字左邊起點對不起來不就會變得亂七八糟？」)。DropdownMenu / Command 的內容層內建 `RowAvatarScope`,MenuItem 自己登記,consumer 不用寫;單獨用 MenuItem(沒有這兩個容器)時逐列判斷。
 
 ---
 
@@ -107,25 +99,19 @@ description 降一級：sm/md 的 label 14px → description 12px；lg 的 label
 
 ---
 
-## Suffix 對齊(實作限制)
+## 後綴的位置與對齊(`tag` / `endContent` / 開關)
 
-依 `item-anatomy.spec.md` 的對齊規則,suffix 應該套用 24px 閾值公式(跟 prefix 同公式但獨立判斷)。但 **MenuItem 的實作把 suffix 寫死成 `h-[1lh]` inline 對齊**——只支援 ≤24px 的小 suffix(Tag、ChevronRight、Badge、計數)。
+規則只住 `../../patterns/element-anatomy/row-suffix.spec.md`「列後面的東西:三個位置」;MenuItem 的參數對到的位置:
 
-### 為什麼 hardcode
+| 參數 | 位置 | 對齊 |
+|---|---|---|
+| `tag` | 第一行行尾 | 第一行 |
+| `endContent`、`switchIndicator` | 列尾 | 跟前綴同一條線:一般的列(圖示 / 小頭像 / 沒有說明)= 第一行;大頭像 + 說明 = 頭像那條線 |
 
-選單選項的 suffix 99% 是小元素,不會超過 24px。為了避免每個 consumer 都要思考 suffix 對齊規則,MenuItem 直接套用最常見的 inline 對齊。
-
-### 限制
-
-如果你要塞大塊 suffix(thumbnail 40px、stacked badge、multi-line text),**MenuItem 會把它對齊到 label 第一行而不是文字塊中心**,視覺上會跟它修飾的對象失聯。
-
-### 解法
-
-需要大塊 suffix 的場景應該:
-
-1. **重新評估這個東西是不是 menu item**——如果 suffix 是大塊內容,可能是閱讀式列(DS 不另做 ListItem 元件,以 slot 零件組,見 item-anatomy.spec.md 判斷流程「閱讀式」那一支)而非 menu item
-2. **包一個 wrapper 元件**——consumer 自己組合 prefix + content + 大塊 suffix,套用 item-anatomy.spec.md 的完整 4-slot 規則
-3. 不要 hack `endContent` 塞大東西進去——layout 會壞
+- 大頭像 + 說明的列同時有 `tag` 與 `endContent` / 開關時,後者排在第一行行尾、`tag` 的右邊,這一列不放列尾(同上規格「這樣東西放哪」第 1 題),不會出現兩種高度。
+- 名字後面、第二行行尾:MenuItem 尚未提供(同上規格「怎麼寫」)。
+- 後綴放的東西 ≤ 24px 高(Tag、箭頭、Badge、計數、快捷鍵、開關)。比 24 高的東西(縮圖、疊起來的 badge、多行字)沒有位置可放:不要塞進 `endContent`;那種列多半是頁面上的列,以 slot 零件組(item-anatomy.spec.md 判斷流程「頁面上、overlay body 內」那一支)。
+- 2026-12-09 前本段標題是「Suffix 對齊(實作限制)」,寫「後綴寫死一行高、對第一行」;大頭像 + 說明、右邊只有 `endContent` / 開關的列,列尾由第一行改跟頭像(DS 內沒有這種列的範例,畫面不變);同一列還有 `tag` 的照舊在第一行。
 
 ---
 
@@ -269,7 +255,7 @@ disabled 時：文字（label / description）與 `startIcon` 套 `fg-disabled`�
 
 - 把 `<MenuItem>` 當選單項、卻不放在選單外層裡 → ❌(失去外層選單的無障礙 / 鍵盤 / 焦點管理);產品自己的可點列經子路徑包成自己的元件後可用(見「何時用 / 何時不用」表那一列,BL-079)
 - 單選選中要加 ✓ 勾號 → ❌,DS 用 `bg-neutral-selected` 高亮(勾號影響 prefix 對齊,見「選中指示器」)
-- suffix 可塞大塊內容 → ❌,實作寫死 inline 對齊只支援 ≤24px(見「Suffix 對齊(實作限制)」)
+- suffix 可塞大塊內容 → ❌,後綴只放 ≤24px 高的東西(見「後綴的位置與對齊」)
 
 ---
 
@@ -322,7 +308,7 @@ MenuItem 的狀態色(default / hover / selected / disabled)是**結構性的**�
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `context-menu.spec.md`
 - `data-table.spec.md`

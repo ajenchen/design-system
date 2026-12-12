@@ -15,7 +15,7 @@
  * 修前(2026-11-03 → 11-11):循環三態(升冪 → 降冪 → 清除)、一般點擊清掉其他欄、⌄「取消排序」清掉全部。
  * 為什麼不用 TanStack 內建的 `getToggleSortingHandler`(2026-11-03 前用它;v8.21.3 `RowSorting.ts` toggleSorting):
  *   它的一般點擊看「這一欄是不是多重排序的最後一欄」決定清不清其他欄,第一下方向看第一列的值是不是字串(`getAutoSortDir`,
- *   數字 / 人員 / 日期物件欄第一下降冪),兩者都不是本 DS 的規則;判定表的對照組保留那段修前行為(`scripts/test-data-table-sort-cycle.mjs`)。
+ *   數字 / 人員 / 日期物件欄第一下降冪),兩者都不是本 DS 的規則;判定表的對照組保留那段修前行為(`scripts/tests/test-data-table-sort-cycle.mjs`)。
  */
 import type { SortingState } from '@tanstack/react-table'
 

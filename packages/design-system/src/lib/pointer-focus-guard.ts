@@ -28,9 +28,11 @@
  *
  * **誰掛**:DS 自己替它定義了「修飾鍵+點擊」行為的控件 —— 目前只有 DataTable 的排序區(Shift+點擊加進多重排序)、
  * 列勾選框與表格根節點(Shift+點擊選一段區間;點選取格的空白處焦點落在根節點)。全 DS `shiftKey` / `metaKey` / `ctrlKey` 的其他用處都在鍵盤處理裡(2026-11-05 grep)。
- * 新增「修飾鍵+點擊」的控件時一起掛,閘 `scripts/modifier-click-focus-invariant.mjs`。
+ * 新增「修飾鍵+點擊」的控件時一起掛,閘 `scripts/gates/browser/modifier-click-focus-invariant.mjs`。
  * 2026-12-01 起另掛在「指標按下時元件自己 focus()」的控件:Tabs 分頁、Slider 把手(下方「按著指標的那一下被程式聚焦」;BL-106,
- * 全 DS 實測 `scripts/pointer-focus-ring-inventory.mjs` 找出的就是這兩種)。
+ * 全 DS 實測 `scripts/gates/browser/pointer-focus-ring-inventory.mjs` 找出的就是這兩種);2026-12-12 加 DatePicker.Range 起訖兩顆鈕(點外框空白處時
+ * 外框的 onMouseDown 程式聚焦離指標最近的那一端,BL-301;同一支閘的 FRAME_PROBES 量);同日加 DropdownMenu 觸發鈕(BL-444):點觸發鈕收起選單,
+ * 選單在按下那一下就收起、關閉那一刻 DS 程式聚焦觸發鈕(`components/DropdownMenu/dropdown-menu-keyboard.ts` `triggerPointerFocusHandlers`)。
  *
  * **第二個使用者:唯讀欄位(2026-11-11,`installReadonlyPointerFocusGuard`,見檔尾)** —— 同一個屬性、同一個「真的按了鍵才拿掉」,
  * 只多補瀏覽器的第二個差異:唯讀的 `<input>` / `<textarea>` 滑鼠點下去瀏覽器照樣判 `:focus-visible`。
@@ -64,7 +66,7 @@ interface GuardEvent {
 // 第三個差異:元件(多半是第三方)在**指標按下的那一下**自己呼叫 focus() —— Radix Tabs 1.2.1 `TabsTrigger` 的 onMouseDown
 // `event.currentTarget.focus()`(https://unpkg.com/@radix-ui/react-tabs@1.2.1/dist/index.mjs 第 127–130 行;DS 依賴範圍 ^1.1.13,產品端裝到 1.2.1)、
 // Radix Slider 1.3.x 按軌道時 `thumbs[i]?.focus()`。這是程式聚焦,Chromium 依「之前有沒有滑鼠聚焦 / 鍵盤事件」判 :focus-visible,
-// 頁上還沒被滑鼠點過或剛用過鍵盤時就判成立 → 滑鼠點一下就畫框(workspace 2026-11-30 回報;全 DS 實測 scripts/pointer-focus-ring-inventory.mjs)。
+// 頁上還沒被滑鼠點過或剛用過鍵盤時就判成立 → 滑鼠點一下就畫框(workspace 2026-11-30 回報;全 DS 實測 scripts/gates/browser/pointer-focus-ring-inventory.mjs)。
 // Radix 自己在 Slider 1.6 改成 `focus({ focusVisible: false })`(https://unpkg.com/@radix-ui/react-slider@1.6.1/dist/index.mjs `onPointerDown`),
 // 同一個意思:**按著指標時落下的焦點就是指標給的**。這裡直接問這件事本身(M37):document 層記「指標按著」(pointerdown 起,click / pointercancel /
 // dragstart / 真的按鍵 / 1 秒後止 —— 觸控的相容 mousedown 在 pointerup 之後才送,所以不在 pointerup 就止),那段時間裡聚焦一律掛 data-pointer-focus。
@@ -151,7 +153,7 @@ export const pointerFocusGuard = {
 //     `data-pointer-focus`;否則不掛。
 //   - 已經聚焦的唯讀欄位被指標再按一下 → 掛(同 `pointerFocusGuard.onPointerDown`);之後真的按了鍵 → 拿掉;失焦 → 拿掉。
 //   畫框的 CSS 一律帶 `:not([data-pointer-focus])`(`components/Field/field-wrapper.tsx` readonly compound)。
-// 可編輯欄位不經這裡:它們最近的 `[data-field-mode]` 是 `edit`,行為與修前完全相同(閘 `scripts/readonly-focus-pointer-invariant.mjs` E 段)。
+// 可編輯欄位不經這裡:它們最近的 `[data-field-mode]` 是 `edit`,行為與修前完全相同(閘 `scripts/gates/browser/readonly-focus-pointer-invariant.mjs` E 段)。
 
 /** 控件宿主:帶 `data-field-mode` 的欄位外框 / 控件本身。Field 外層容器也帶這個屬性(`field.tsx`,同時帶 `data-field-orientation`),不算。 */
 const FIELD_HOST_SELECTOR = '[data-field-mode]:not([data-field-orientation])'

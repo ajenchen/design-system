@@ -23,7 +23,7 @@ import {
   PROVIDER_REGISTRY,
   PROVIDER_SKILL_SEMANTICS,
   validateProviderSkillSemantics,
-} from '../../../scripts/gen-codex-adapter.mjs'
+} from '../../../scripts/tools/gen-codex-adapter.mjs'
 
 const GOVERNANCE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const REPO_ROOT = resolve(GOVERNANCE_ROOT, '../..')
@@ -375,7 +375,7 @@ test('cloud post-create paths preserve authority and product-consumer role bound
   assert.match(sharedWrapper, /\['complete provider-neutral workspace setup', process\.execPath, \[workspaceSetup\]\]/)
   assert.match(sharedWrapper, /shell: false/)
   const setupAll = readFileSync(resolve(REPO_ROOT, 'scripts/setup-workspace.mjs'), 'utf8')
-  assert.match(setupAll, /scripts\/setup-authority-governance\.mjs/)
+  assert.match(setupAll, /scripts\/gates\/static\/setup-authority-governance\.mjs/)
   assert.match(setupAll, /scripts\/setup-provider-cli-toolchain\.mjs/)
   assert.match(setupAll, /setup:all/)
 
@@ -755,7 +755,7 @@ test('Codex matcher projection retains native Bash/Edit/Write names and additive
 })
 
 test('provider skill registry rejects same-provider peers and unknown provider inheritance', () => {
-  const registryPath = resolve(REPO_ROOT, 'scripts/provider-skill-semantics.json')
+  const registryPath = resolve(REPO_ROOT, 'scripts/data/provider-skill-semantics.json')
   const schemaPath = resolve(REPO_ROOT, 'scripts/schemas/provider-skill-semantics.schema.json')
   const registry = readJson(registryPath)
   const schema = readJson(schemaPath)

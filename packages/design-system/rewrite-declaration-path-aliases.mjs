@@ -44,7 +44,7 @@
 //
 // 用法:node rewrite-declaration-path-aliases.mjs -p tsconfig.json [--check]
 //   --check:只檢查不寫入;只要還有任何別名要改寫或任何違規就 exit 1。這就是「dist 不殘留別名」的
-//   後置條件:對建好的 dist 再跑一次,改寫數必須是 0(scripts/test-rewrite-declaration-path-aliases.mjs)。
+//   後置條件:對建好的 dist 再跑一次,改寫數必須是 0(scripts/tests/test-rewrite-declaration-path-aliases.mjs)。
 
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'

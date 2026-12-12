@@ -1,6 +1,7 @@
 // code-quality-allow: file-size — foundational composite(TreeView owns tree logic + TreeItem + drag-drop + keyboard;拆 sub-component 會把 register/unregister 跨檔傳 ref 複雜化超過可讀性 gain)
 import * as React from 'react'
 import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
+import { dsDevWarn, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
 import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { radixTriggerOf, replaceRemovedOpener } from '@/design-system/lib/overlay-focus-return'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
@@ -19,7 +20,7 @@ import {
 import { ChevronRight, MoreVertical } from 'lucide-react'
 import { cva } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
-import { dragSourceClass, dropIndicatorRow, dropIndicatorInside, DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
+import { dragSourceClass, dragGhostClass, dropIndicatorRow, dropIndicatorInside, DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
 import { DRAG_ANNOUNCEMENT_DEFAULT_LABELS, type DragItemInfo, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { cn } from '@/lib/utils'
 import { disclosureMotion, disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
@@ -32,7 +33,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/compone
 import { RESULT_STATUS_ICON } from '@/design-system/components/FileItem/file-item-status'
 import { STEP_STATUS_TEXT } from '@/design-system/components/Steps/step-status-text'
 import { useI18n, useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
-// 步驟導覽樹的判定(點大步驟的文字、Enter / 空白鍵、連點保護、列尾結果、灰底)—— 純函式,判定表 scripts/test-tree-step-navigation.mjs
+// 步驟導覽樹的判定(點大步驟的文字、Enter / 空白鍵、連點保護、列尾結果、灰底)—— 純函式,判定表 scripts/tests/test-tree-step-navigation.mjs
 import {
   isRepeatClick,
   pagelessStepContext,
@@ -44,8 +45,8 @@ import {
   type StepNode,
   type StepResult,
 } from './tree-step-navigation'
-// 「列上有小按鈕的一串」鍵盤路線的唯一判定與執行(與 Sidebar / FileUpload / Command 共用;判定表 scripts/test-roving-list-keyboard.mjs
-// + 樹專屬格 scripts/test-tree-keyboard-route.mjs;SSOT tree-view.spec.md「鍵盤導覽」,總帳 B9 + 〇節「按鍵規則合併」)
+// 「列上有小按鈕的一串」鍵盤路線的唯一判定與執行(與 Sidebar / FileUpload / Command 共用;判定表 scripts/tests/test-roving-list-keyboard.mjs
+// + 樹專屬格 scripts/tests/test-tree-keyboard-route.mjs;SSOT tree-view.spec.md「鍵盤導覽」,總帳 B9 + 〇節「按鍵規則合併」)
 import {
   ROVING_CONTROL_SELECTOR,
   applyRovingAction,
@@ -264,10 +265,10 @@ const hasAccessibleName = (el: Element) =>
 const warnedUnnamedAction = new WeakSet<Element>()
 /** 開發模式警告只發一次(同一個訊息鍵) */
 const warnedStepMisuse = new Set<string>()
-const warnStepOnce = (key: string, message: string) => {
+const warnStepOnce = (key: string, code: DsDevWarningCode, message: string) => {
   if (process.env.NODE_ENV === 'production' || warnedStepMisuse.has(key)) return
   warnedStepMisuse.add(key)
-  console.warn(message)
+  dsDevWarn(code, message)
 }
 
 // 步驟結果的讀屏文字(列的 aria-describedby 指過去;tree-view.spec.md「步驟結果」)。
@@ -482,7 +483,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     // ── Accessible name dev-warn(2026-07-18:兌現 spec「Accessible name 必填契約」段承諾 —
     //    原 spec 宣稱有此 console.warn 但 code 缺,spec-code drift;補上使兩者一致)──
     //    role="treegrid" 名稱無法從子節點推導,缺 aria-label / aria-labelledby → SR 只讀出角色名。
-    //    對齊 Button / Tag 的 dev-only 誤用警告 idiom;production 不觸發。
+    //    對齊 Button / Tag 的 dev-only 誤用警告 idiom(經 dsDevWarn 印);production 不觸發、不進 bundle。
     const ariaLabel = props['aria-label']
     const ariaLabelledby = props['aria-labelledby']
     React.useEffect(() => {
@@ -491,7 +492,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         ariaLabel == null &&
         ariaLabelledby == null
       ) {
-        console.warn(
+        dsDevWarn(
+          'tree-view/missing-accessible-name',
           '[DS] TreeView:role="treegrid" 缺 accessible name — 請傳 aria-label(直接字串)或 aria-labelledby(指向可見標題 id)其一。' +
             '兩者皆缺時螢幕閱讀器只讀出角色名、無法辨識用途(WAI-ARIA 要求 treegrid 具 accessible name)。',
         )
@@ -847,7 +849,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     const stepTree = stepNavigation && selectionMode === 'single'
     const expandOnSelect = expandOnSelectProp || stepTree
     if (process.env.NODE_ENV !== 'production' && stepNavigation && selectionMode !== 'single') {
-      warnStepOnce(`step-mode:${ariaLabel ?? ariaLabelledby ?? ''}`, '[DS] TreeView:stepNavigation 只用在單選的樹(selectionMode="single";tree-view.spec.md「步驟導覽樹」),其他選取模式不會變成步驟導覽。')
+      warnStepOnce(`step-mode:${ariaLabel ?? ariaLabelledby ?? ''}`, 'tree-view/step-navigation-needs-single-selection', '[DS] TreeView:stepNavigation 只用在單選的樹(selectionMode="single";tree-view.spec.md「步驟導覽樹」),其他選取模式不會變成步驟導覽。')
     }
     // 只展開、永不收合:點大步驟的文字「會換位置」時用(2026-10-07 前這裡一律 toggleExpand —— 從別處點已展開的大步驟會選它又把它收起,總帳 T5)
     const expandIds = React.useCallback(
@@ -905,7 +907,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         else pagelessBig = true
       }
       if (pageBig && pagelessBig) {
-        warnStepOnce(`mixed:${ariaLabel ?? ariaLabelledby ?? ''}`,
+        warnStepOnce(`mixed:${ariaLabel ?? ariaLabelledby ?? ''}`, 'tree-view/step-tree-mixed-big-steps',
           '[DS] TreeView 步驟導覽樹:同一棵樹同時有「有自己頁面」與「沒有自己頁面」(selectable={false})兩種大步驟 —— 規格要求一棵樹只用其中一種(tree-view.spec.md「步驟導覽樹」),否則灰底代顯與列尾結果在同一棵樹裡會有兩套規則。')
       }
     })
@@ -1375,8 +1377,9 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
                 const IconComp = info?.icon
                 return (
                   <div className={cn(
-                    'flex items-center gap-2 rounded-lg bg-surface border border-border pointer-events-none',
-                    'shadow-[var(--elevation-200)]',
+                    // 外殼(底色 / 邊框 / 圓角 / 陰影)只住 lib/drag-visual.ts dragGhostClass;這裡只排裡面
+                    dragGhostClass,
+                    'flex items-center gap-2 pointer-events-none',
                     size === 'lg' ? 'text-body-lg leading-compact px-4 py-2' : 'text-body leading-compact px-3 py-1.5',
                   )}>
                     {IconComp && <IconComp size={ICON_SIZE[size]} className="shrink-0" aria-hidden />}
@@ -1577,10 +1580,10 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
       : null
     const statusTextId = React.useId()
     if (process.env.NODE_ENV !== 'production') {
-      if (!selectable && !hasChildren) warnStepOnce(`inert:${id}`, `[DS] TreeItem「${id}」:selectable={false} 用在沒有子步驟的列 —— 沒有自己頁面、底下也沒有步驟可去,點了不會有任何反應(tree-view.spec.md「步驟導覽樹」)。`)
-      if (!selectable && !stepTree) warnStepOnce(`scope:${id}`, `[DS] TreeItem「${id}」:selectable={false} 只用在步驟導覽樹(TreeView stepNavigation;tree-view.spec.md「步驟導覽樹」)。`)
-      if (pageless && status !== undefined) warnStepOnce(`pageless-status:${id}`, `[DS] TreeItem「${id}」:沒有自己頁面的大步驟沒有自己的結果,status 被忽略 —— 它收起時由 TreeView 替子步驟代顯(tree-view.spec.md「步驟結果」)。`)
-      if (status !== undefined && !stepTree) warnStepOnce(`status-scope:${id}`, `[DS] TreeItem「${id}」:status 只在步驟導覽樹(TreeView stepNavigation)畫出來(tree-view.spec.md「步驟結果」)。`)
+      if (!selectable && !hasChildren) warnStepOnce(`inert:${id}`, 'tree-view/unselectable-leaf-step', `[DS] TreeItem「${id}」:selectable={false} 用在沒有子步驟的列 —— 沒有自己頁面、底下也沒有步驟可去,點了不會有任何反應(tree-view.spec.md「步驟導覽樹」)。`)
+      if (!selectable && !stepTree) warnStepOnce(`scope:${id}`, 'tree-view/unselectable-outside-step-tree', `[DS] TreeItem「${id}」:selectable={false} 只用在步驟導覽樹(TreeView stepNavigation;tree-view.spec.md「步驟導覽樹」)。`)
+      if (pageless && status !== undefined) warnStepOnce(`pageless-status:${id}`, 'tree-view/status-on-pageless-step', `[DS] TreeItem「${id}」:沒有自己頁面的大步驟沒有自己的結果,status 被忽略 —— 它收起時由 TreeView 替子步驟代顯(tree-view.spec.md「步驟結果」)。`)
+      if (status !== undefined && !stepTree) warnStepOnce(`status-scope:${id}`, 'tree-view/status-outside-step-tree', `[DS] TreeItem「${id}」:status 只在步驟導覽樹(TreeView stepNavigation)畫出來(tree-view.spec.md「步驟結果」)。`)
     }
 
     // 點列的文字 / 按 Enter / 空白鍵:一支判斷(resolveStepActivation),指標與鍵盤只差 source
@@ -1728,7 +1731,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
         controls.forEach((el) => {
           if (!hasAccessibleName(el) && !warnedUnnamedAction.has(el)) {
             warnedUnnamedAction.add(el)
-            console.warn(`[DS] TreeItem「${id}」:inlineActionsSlot 裡有一個可聚焦元素沒有可讀名稱 —— 請加 aria-label 或可見文字。`, el)
+            dsDevWarn('tree-view/inline-action-unnamed', `[DS] TreeItem「${id}」:inlineActionsSlot 裡有一個可聚焦元素沒有可讀名稱 —— 請加 aria-label 或可見文字。`, { detail: el })
           }
         })
       }
@@ -1902,7 +1905,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
               // ── Multi mode ──
               //   - default text 維持 fg-secondary muted(跟 single 對齊 hierarchy)
               //   - selected → 視覺信號只在 checkbox(auto-render below),text 不變、bg 不變
-              //   - 對齊 SelectMenu multi pattern(menu-item.tsx:214-215 selected → bg only;multi → checkbox only)
+              //   - 對齊 SelectMenu multi pattern(menu-item.tsx:230-231 selected → bg only;multi → checkbox only)
               // multi-selected 也維持 fg-secondary(上方註解「text 不變」;原 !isSelected 條件讓 multi-selected 掉到繼承色)
               // 灰底那一列(單選選中的列;步驟導覽樹另含收起時代顯的大步驟,見 stepMarker)= text-foreground,其餘 muted
               !disabled && mutedText && 'text-fg-secondary',
@@ -1956,7 +1959,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
                 *     (對齊 SelectMenu multi pattern;consumer 不用手寫 checkbox)
                 *   - selectionMode='multiple' + consumer 傳 checkbox → 用 consumer 的(parent-child cascade 等 advanced)
                 *   - selectionMode='single' / 'none' → 不 render checkbox(text-foreground + bg 雙信號表 selected)
-                * 對齊 cite:menu-item.tsx:214-215(MenuItem selected bg)+ select-menu.tsx#SelectMenu(multi = `checkbox={multiple}`) */}
+                * 對齊 cite:menu-item.tsx:230-231(MenuItem selected bg)+ select-menu.tsx#SelectMenu(multi = `checkbox={multiple}`) */}
               {(checkbox || selectionMode === 'multiple') && (
                 <ItemPrefix className="pointer-events-none">
                   {/* 2026-07-05 D4 修:auto-render Checkbox 補 tabIndex={-1} — 勾選框的 root 是原生 button
@@ -1991,7 +1994,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
                   圖示與顏色 = FileItem 同一份(RESULT_STATUS_ICON);停用的列照 M24 一律停用色。讀屏文字掛在列的 aria-describedby。 */}
               {stepTree && (
                 // 列的右端後綴(有它時它是最左那一個):與標籤的最小距離 = 列的右內距 --tree-view-px(列 style 的 paddingRight 同一顆;
-                // 2026-11-29 user,item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。寬 = 圖示尺寸的槽照舊(content-box,距離長在槽外)
+                // 2026-11-29 user,row-suffix.spec.md「列的右端後綴與內容的最小距離」)。寬 = 圖示尺寸的槽照舊(content-box,距離長在槽外)
                 <ItemSuffix data-tree-status={rowResult?.result ?? ''} data-tree-status-proxy={rowResult?.proxy ? '' : undefined} rowPaddingEnd="var(--tree-view-px)" style={{ width: iconPx }}>
                   {rowResult?.result && (() => {
                     const { icon: ResultIcon, color } = RESULT_STATUS_ICON[rowResult.result]
@@ -2213,9 +2216,12 @@ function readStepNodes(children: React.ReactNode, ownerId: string): StepNode[] {
       })
       return
     }
-    warnStepOnce(`unknown-child:${ownerId}`,
-      `[DS] TreeItem「${ownerId}」:步驟導覽樹的子步驟要直接寫成 <TreeItem>(可用 Fragment / 陣列 / 條件渲染)—— 包了一層的子項讀不到,` +
-        '它的結果不會算進收起時的代顯,點大步驟也找不到它(tree-view.spec.md「禁止事項」)。')
+    // 呼叫端也要包判斷:warnStepOnce 內部的開頭 return 擋不住這裡組好的字句與代號進正式建置
+    if (process.env.NODE_ENV !== 'production') {
+      warnStepOnce(`unknown-child:${ownerId}`, 'tree-view/step-child-not-tree-item',
+        `[DS] TreeItem「${ownerId}」:步驟導覽樹的子步驟要直接寫成 <TreeItem>(可用 Fragment / 陣列 / 條件渲染)—— 包了一層的子項讀不到,` +
+          '它的結果不會算進收起時的代顯,點大步驟也找不到它(tree-view.spec.md「禁止事項」)。')
+    }
   })
   return nodes
 }

@@ -4,7 +4,7 @@
  *
  * 單行 Tag 列 + 「+N」:放得下幾顆、其餘收進「+N」的唯一實作(2026-10-13 自 combobox.tsx 抽出,AgentPanel 附件列改用同一份 ——
  * 修前附件列另有一份:`useOverflowIndices` + 寫死 48px 的「+N」寬、全部放得下也照留,與 Combobox 修前同一個缺口)。
- * 規則 `../Combobox/combobox.spec.md`「單行溢出」;閘 `scripts/tag-overflow-room-invariant.mjs`(逐格畫面、兩種時序)。
+ * 規則 `../Combobox/combobox.spec.md`「單行溢出」;閘 `scripts/gates/browser/tag-overflow-room-invariant.mjs`(逐格畫面、兩種時序)。
  */
 import * as React from 'react'
 import { flushSync } from 'react-dom'
@@ -24,7 +24,7 @@ export const TAG_ROW_GAP_PX = 4
  * - `isolate`:每顆 Tag 的疊放值 `--overflow-tag-stack-z` = 項目數 − 索引、聚焦時 = 項目數 + 1,**沒有上限**(四十幾顆 Tag 的表格格就是四十幾)——
  *   只能在這一列裡比,不能漏到外層去跟黏住的表頭、浮層比。與 `../Avatar/avatar.tsx` `AVATAR_STACK_CLASS`(頭像堆疊列)同一件事,
  *   對齊 Primer `.AvatarStack { isolation: isolate }`。全 DS 層級表 `../../tokens/elevation/elevation.spec.md`「疊放順序」第 1 列;(來源:https://github.com/primer/react/blob/62d32c94ac730847a4557441b65a6a48334201a3/packages/react/src/AvatarStack/AvatarStack.module.css#L2-L12)
- *   閘 `scripts/layer-order-invariant.mjs` D(真建置逐項量:每一顆用變數疊放的項目,所在那一列都自成疊放脈絡)。
+ *   閘 `scripts/gates/browser/layer-order-invariant.mjs` D(真建置逐項量:每一顆用變數疊放的項目,所在那一列都自成疊放脈絡)。
  */
 export const TAG_ROW_CONTAINER_CLASS = 'relative isolate'
 
@@ -331,7 +331,7 @@ export function OverflowTagList({ items, size, wrap, renderTag, renderHiddenTag,
   // 行盒基線、沉到底部 → tag 區 21.8px、tag 上隙 3.9 / 下隙 2.1。md/lg 的 Tag 是 24px ≥ 21,盒子被撐滿才看不出來。
   // flex 容器沒有行盒:高度 = Tag 高度,wrapper `items-center` 直接對 Tag 的盒子置中(sm 3/3、md 3/3、lg 5/5)。
   // Select 的 tag 模式沒有這層 wrapper,一直是正的 —— 這層 wrapper 是 useOverflowCount 量寬用的,寬度量法不變
-  //(flex 容器在 flex row 裡 shrink-0 的 max-content 寬 = 內容寬,跟區塊盒相同)。閘:`scripts/tag-field-vertical-inset.mjs`。
+  //(flex 容器在 flex row 裡 shrink-0 的 max-content 寬 = 內容寬,跟區塊盒相同)。閘:`scripts/gates/browser/tag-field-vertical-inset.mjs`。
   return (
     <span ref={listRef} className="contents">
       {items.map((item, i) => (

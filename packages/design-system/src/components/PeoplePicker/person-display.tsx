@@ -166,7 +166,7 @@ function PersonAvatar({
 
 // 2026-05-14 item-anatomy SSOT fix(per codex+Layer A 共識 path (a) + user 拍板「全部做完」):
 // outer 改 items-start + Avatar 外包 ItemPrefix primitive consumption。單行視覺 = items-center 等效;
-// 多行(DataTable rowHeight="hug" 的 cell)避免 avatar+name center 整 row 不對齊 first-line text top。M1 消費既有
+// 多行(DataTable 比一行高的列裡的 cell)避免 avatar+name center 整 row 不對齊 first-line text top。M1 消費既有
 // 對齊 TreeView / MenuItem / SelectionItem 共用 ItemPrefix wrap chevron/icon/avatar canonical。
 //
 // **單人顯示 = 單人欄位與「多人只選 1 位」共用的同一支**(people-picker.spec.md §E「互動:滑過頭像不出移除 ×」,owner = 本函式;BL-098):
@@ -405,7 +405,7 @@ MultiPersonDisplay.displayName = 'MultiPersonDisplay'
 //   - **X icon size=12 strokeWidth=3**(icon 跟底色一樣大,對齊 checkbox checkmark
 //     sm/md stroke 規格;2026-06-12 同步 checkbox 2026-05-18 簡化 3.5→3,SSOT →
 //     packages/design-system/ds-canonical/references/ui-dev-rules.md「小尺寸 icon stroke 補償」)
-//   - **text-on-emphasis**(白 X;2026-12-04 拿掉原寫的「確保飽和色底對比」—— 底是中性灰 --surface-strong,不是飽和色)
+//   - **text-on-emphasis-dark**(深 ×;2026-12-11 由白 × 改,BL-248):照 color.spec.md「實心底字色原則」—— 中性 step-6 實心底同樣適用,白 × 對淺色 #BFBFBF 只有 1.84,低於綠色 2.47 → 深;兩個模式同一桶(深色 #737373 上深 × 約 3.98)
 //   - **位置 `absolute -top-px -right-1`**(top -1px / right -4px,右緣凸出 avatar 外 4px —
 //     v15.15 user-confirmed asymmetric canonical,rationale 見下方 className 內註解)
 //
@@ -438,15 +438,15 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
         // 聚焦時的藍框由全域 `:focus-visible` 外描邊畫,不再與白環搶同一個 box-shadow 屬性。
         'rounded-full',
         // bg-surface-strong = neutral-6-opaque / hover = neutral-7-opaque(both modes,
-        // step-7 dark 公式自動 lighter → engaged 跨 mode 對稱)
-        'bg-surface-strong text-on-emphasis hover:bg-surface-strong-hover',
+        // step-7 dark 公式自動 lighter → engaged 跨 mode 對稱);× 用深色前景(上方「Visual canonical」第四點)
+        'bg-surface-strong text-on-emphasis-dark hover:bg-surface-strong-hover',
         // a11y(codex P1 fix):opacity 而非 display:none — element 在 DOM/tab-order,
         // keyboard 可達。滑過頭像,或鍵盤焦點在頭像群組裡(`:focus-visible`)時出現 ——
         // 用 has-[:focus-visible] 不用 focus-within:滑鼠點過頭像(打開名片)也會讓 focus-within 成立,
         // × 會一直亮到焦點離開(規則同 item-anatomy.tsx `SUFFIX_HOVER_REVEAL_BY_GROUP`;與 avatar.tsx `AVATAR_OWN_CUTOUT_CLASS` 的挖洞成對)。
         // **此行是移除鈕可見性的唯一 gating,刪掉 = 全部恆顯**(2026-08-05 anchor:撤 A 案時
         // 連同本行一起刪除,造成桌機 stack 所有 avatar 的 X 無條件顯示;mechanical guard
-        // 見 scripts/test-hover-revealed-affordances.mjs)。
+        // 見 scripts/tests/test-hover-revealed-affordances.mjs)。
         'opacity-0 group-hover/avatar:opacity-100 group-has-[:focus-visible]/avatar:opacity-100',
         // **不恆顯**(2026-08-05 user 否決前一版 A 案:「一般狀態直接把所有成員 avatar
         // 的 X 都秀出來,這樣看起來超亂」)。

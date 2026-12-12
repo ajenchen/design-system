@@ -9,6 +9,7 @@ import { useTruncated } from "@/design-system/hooks/use-truncated"
 import { ItemInlineActionButton } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { CAT_SUBTLE, CAT_SOLID, CAT_INTERACT } from "@/design-system/tokens/categorical-color"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 // ── Tag（inline label）─────────────────────────────────────────────────────
 // 用於分類標籤、狀態標記、多選已選值。
@@ -28,8 +29,8 @@ function getMeasureCtx() {
 }
 
 /**
- * Tag 盒高(px)。CSS 側住所是 `--tag-height-*`(本資料夾 tag.css),兩者必須相等 —— 靜態鎖 `scripts/token-twin-invariant.mjs`,
- * 閘 `scripts/tag-field-vertical-inset.mjs` I7 量實際 rect 高度對齊這裡。消費者:tagMeta.sizes、Combobox(chevron 鎖第一行的高度)。
+ * Tag 盒高(px)。CSS 側住所是 `--tag-height-*`(本資料夾 tag.css),兩者必須相等 —— 靜態鎖 `scripts/tools/token-twin-invariant.mjs`,
+ * 閘 `scripts/gates/browser/tag-field-vertical-inset.mjs` I7 量實際 rect 高度對齊這裡。消費者:tagMeta.sizes、Combobox(chevron 鎖第一行的高度)。
  */
 export const TAG_HEIGHT_PX = { sm: 20, md: 24, lg: 24 } as const
 
@@ -193,7 +194,8 @@ function TagInner(
   // 內部結構;原僅 jsdoc/spec 約束會靜默通過 → 2026-07-05 對齊 Button overlayBadge dev-warn
   // 先例(button.tsx「Dev-mode warning」段)補齊家族一致 runtime 防線。
   if (process.env.NODE_ENV !== 'production' && Icon && avatar) {
-    console.warn(
+    dsDevWarn(
+      'tag/icon-and-avatar',
       '[DS Tag] `icon` 與 `avatar` 互斥(同為 prefix slot),同時傳會並列渲染破壞 Tag 內部結構,請只擇一。SSOT:tag.spec.md Props 表 + tag.principles.stories.tsx IconRule。'
     )
   }

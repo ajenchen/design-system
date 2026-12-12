@@ -1,0 +1,930 @@
+{
+  "$schema-note": "scripts/gates/browser/visual-audit.mjs 消費此檔。每個 scenario 含:id(Storybook id)或 url(外部) / file(輸出 png 檔名,必唯一:基準圖與歸因報告都以檔名為鍵) / 可選 globals({theme:'light'|'dark', density:'md'|'lg'}:同一則 story 用 Storybook 全域 toolbar 的另一組值再拍一張,值域封閉在 scripts/lib/visual-audit-geometry.mjs,寫錯在載入時就停) / 可選 interaction({action:'hover',selector}:截圖前由 Playwright locator.hover() 維持真實 CSS :hover,selector 必唯一且缺失/重複 fail-closed) / 可選 assertions[](DOM 幾何 / 顏色測量陣列;type = equalHeight | padding4Sided{symmetric?: all|horizontal|vertical, expected?} | gap{expected, axis?: both|row|column} | color{property, expected} | sharesRow{peers, scope?};每條對選到的全部元素判,選不到 = selectorMissing;契約 SSOT = scripts/lib/visual-audit-geometry.mjs 檔頭) / 可選 rationale(scenario-level 合理偏離說明,對齊 CLAUDE.md 稽核 canonical 優先順序 ladder)。assertion 內也可加 rationale 欄位讓個別檢查宣告合理偏離。id 從 curl http://localhost:6006/index.json 取得真實值。新場景沒有 Ubuntu 基準圖:一般模式會記 diff error(fail-closed),要照 .github/workflows/visual-regression.yml 檔頭的 update_baseline 流程補拍。",
+  "scenarios": [
+    {
+      "id": "design-system-components-datepicker-展示--default",
+      "file": "datepicker-basic.png"
+    },
+    {
+      "id": "design-system-components-datepicker-展示--range-picker",
+      "file": "datepicker-range.png"
+    },
+    {
+      "id": "design-system-components-datepicker-展示--size-alignment",
+      "file": "datepicker-sizes.png"
+    },
+    {
+      "id": "design-system-components-datepicker-展示--with-error",
+      "file": "datepicker-error.png"
+    },
+    {
+      "id": "design-system-components-datepicker-展示--show-time",
+      "file": "datepicker-show-time.png"
+    },
+    {
+      "id": "design-system-components-datepicker-展示--show-time-range",
+      "file": "datepicker-show-time-range.png"
+    },
+    {
+      "id": "design-system-components-datepicker-展示--range-popover-open",
+      "file": "datepicker-range-popover-open.png"
+    },
+    {
+      "id": "design-system-components-datepicker-展示--show-time-popover-open",
+      "file": "datepicker-show-time-popover-open.png"
+    },
+    {
+      "id": "design-system-components-datepicker-展示--show-time-range-popover-open",
+      "file": "datepicker-show-time-range-popover-open.png"
+    },
+    {
+      "id": "design-system-components-datepicker-展示--range-preview-extend",
+      "file": "datepicker-range-preview-extend.png",
+      "interaction": {
+        "action": "hover",
+        "selector": "[data-visual-hover-target]"
+      },
+      "rationale": "區間預覽(2026-09-23 user 拍板):play() 開結束日那一端並標記 5/20,截圖前由 visual-audit 的 Playwright locator.hover() 建立真實 :hover;預期 5/4→5/20 有藍色細框、右端半圓、灰色軌道仍在。幾何由 scripts/gates/browser/datepicker-range-preview.mjs 逐格量,這裡只留影像。"
+    },
+    {
+      "id": "design-system-components-datepicker-展示--range-preview-shrink",
+      "file": "datepicker-range-preview-shrink.png",
+      "interaction": {
+        "action": "hover",
+        "selector": "[data-visual-hover-target]"
+      },
+      "rationale": "區間預覽:停留在中段 5/7,框只到 5/7、落在軌道裡;停留日不畫單格圈(原「範圍中段:滑鼠移過抑制」場景由此取代)。"
+    },
+    {
+      "id": "design-system-components-datepicker-展示--range-preview-start",
+      "file": "datepicker-range-preview-start.png",
+      "interaction": {
+        "action": "hover",
+        "selector": "[data-visual-hover-target]"
+      },
+      "rationale": "區間預覽:正在選開始日、停留在 5/1,框從 5/1 到 5/12,停留日是左端半圓(缺口朝右);兩月視圖不渲染鄰月日子,停留點取本月的 5/1。"
+    },
+    {
+      "id": "design-system-components-calendar-展示--team-calendar",
+      "file": "calendar-event-team.png"
+    },
+    {
+      "id": "design-system-components-calendar-展示--content-publishing-schedule",
+      "file": "calendar-event-publishing.png"
+    },
+    {
+      "id": "design-system-components-calendar-展示--empty-calendar",
+      "file": "calendar-event-empty.png"
+    },
+    {
+      "id": "design-system-components-calendar-展示--sidebar-date-navigator-and-sources",
+      "file": "calendar-event-sources-month.png",
+      "rationale": "BL-186:有來源(eventSources)的月檢視 —— 有底色長相的來源色條(「v2.0 上線」紅底綠條、跨週「上線前程式碼凍結」、「結帳頁改版設計稿」綠底綠條、「下半年規劃日」藍底藍條)與只有色條的有時段列(「設計審查」「上線演練」);上面三張行事曆場景都沒設來源,看不到 CLICKUP-BAR / BAR-2PX 的有底色長相。"
+    },
+    {
+      "id": "design-system-components-calendar-展示--source-strip-week-baseline-probe",
+      "file": "calendar-event-sources-week.png",
+      "rationale": "BL-186:有來源的週檢視(7/5–7/11)—— 時間格方塊的來源色條四角(「衝刺規劃會議」1.5 小時、「設計審查」1 小時)、全天列的有底色長相,以及週 / 日 / 議程縮短後的標題「2026年7月」。test-only 夾具,只服務視覺回歸。"
+    },
+    {
+      "id": "design-system-components-timepicker-展示--meeting-slot",
+      "file": "timepicker-meeting.png"
+    },
+    {
+      "id": "design-system-components-timepicker-展示--shop-business-hours",
+      "file": "timepicker-shop-hours.png"
+    },
+    {
+      "id": "design-system-components-timepicker-展示--flight-departure-time",
+      "file": "timepicker-flight.png"
+    },
+    {
+      "id": "design-system-components-timepicker-設計規格--mode-matrix",
+      "file": "timepicker-modes.png"
+    },
+    {
+      "id": "design-system-components-fileviewer-展示--figma-design-review",
+      "file": "fileviewer-figma.png"
+    },
+    {
+      "id": "design-system-components-fileviewer-展示--jira-attachments",
+      "file": "fileviewer-jira.png"
+    },
+    {
+      "id": "design-system-components-fileviewer-展示--gmail-attachment-preview",
+      "file": "fileviewer-gmail.png"
+    },
+    {
+      "id": "design-system-components-fileviewer-展示--open-snapshot",
+      "file": "fileviewer-open-snapshot.png",
+      "rationale": "visual-audit canonical open state — full toolbar + renderer + action-bar;對齊 Dialog / Sheet / Popover OpenSnapshot pattern"
+    },
+    {
+      "id": "design-system-components-rating-展示--in-field",
+      "file": "rating-in-field.png"
+    },
+    {
+      "id": "design-system-components-rating-設計規格--size-matrix",
+      "file": "rating-sizes.png"
+    },
+    {
+      "id": "design-system-components-carousel-展示--homepage-hero-banner",
+      "file": "carousel-hero.png"
+    },
+    {
+      "id": "design-system-components-carousel-展示--product-image-gallery",
+      "file": "carousel-gallery.png"
+    },
+    {
+      "id": "design-system-components-coachmark-展示--tips-multi-step",
+      "file": "coachmark-tips-multistep.png"
+    },
+    {
+      "id": "design-system-components-coachmark-展示--multi-step-tour",
+      "file": "coachmark-new-features.png"
+    },
+    {
+      "id": "design-system-internal-dategrid-展示--range",
+      "file": "dategrid-range.png"
+    },
+    {
+      "id": "design-system-internal-dategrid-展示--single",
+      "file": "dategrid-single.png"
+    },
+    {
+      "id": "design-system-components-badge-設計原則--placement-rule",
+      "file": "badge-placement.png"
+    },
+    {
+      "id": "design-system-components-datatable-展示--pinned-columns",
+      "file": "datatable-pinned.png"
+    },
+    {
+      "id": "design-system-components-sheet-展示--create-project-right",
+      "file": "sheet-create-project.png"
+    },
+    {
+      "id": "design-system-components-sheet-展示--edit-user-right",
+      "file": "sheet-edit-user.png"
+    },
+    {
+      "id": "design-system-components-sheet-展示--open-snapshot",
+      "file": "sheet-open-snapshot.png",
+      "rationale": "visual-audit canonical open state — Sheet chrome(Header / Body / Footer)完整;對齊 Dialog OpenSnapshot pattern"
+    },
+    {
+      "id": "design-system-components-button-展示--icon-only",
+      "file": "button-icon-only.png"
+    },
+    {
+      "id": "design-system-components-button-設計規格--color-matrix",
+      "file": "button-color-matrix.png",
+      "assertions": [
+        {
+          "name": "色彩對照表全部按鈕等高(size=sm,不分 variant / danger / disabled)",
+          "type": "equalHeight",
+          "selector": "#storybook-root td button",
+          "rationale": "N37(待辦總帳 2026-09-25 :325):兩張表的按鈕都是 size=sm(button.anatomy.stories.tsx ColorMatrix),variant / danger / disabled 只改色不改高;button.tsx sizeVariants sm = h-field-sm(28px)。覆核實測 2026-09-29 n=32 全 28px;對照組把第 5 顆高度改 32px → 紅(actual[4]=32)。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-button-設計規格--size-matrix",
+      "file": "button-size-matrix.png"
+    },
+    {
+      "id": "design-system-components-button-設計規格--state-behavior",
+      "file": "button-state-behavior.png"
+    },
+    {
+      "id": "design-system-components-button-展示--hover-focus-state",
+      "file": "button-hover-focus-state.png",
+      "interaction": {
+        "action": "hover",
+        "selector": "[data-visual-hover-target]"
+      },
+      "rationale": "Interactive state capture — play() 建立第二顆 Button 的 focus；截圖前由 visual-audit 的 Playwright locator.hover() 維持第一顆 Button 的 CSS :hover,同張驗 hover bg + focus ring。"
+    },
+    {
+      "id": "design-system-components-button-展示--tooltip-visible",
+      "file": "button-tooltip-visible.png",
+      "rationale": "Interactive state capture — play() focus 觸發 iconOnly Button 自動 tooltip(Radix warm-up + content render 需 ~1000ms),補靜態 snapshot 看不到 tooltip 的 gap"
+    },
+    {
+      "id": "design-system-components-dialog-展示--default",
+      "file": "dialog-basic.png"
+    },
+    {
+      "id": "design-system-components-dialog-展示--with-form",
+      "file": "dialog-form.png"
+    },
+    {
+      "id": "design-system-components-dialog-展示--destructive",
+      "file": "dialog-destructive.png"
+    },
+    {
+      "id": "design-system-components-dialog-展示--list-body-open",
+      "file": "dialog-list-body.png",
+      "rationale": "Body 放 list canonical(overlay-surface.spec.md「List-as-region」)— body 撤 chrome padding、清單外框自帶上下 8px、每列自帶 px-loose(列前緣對齊 header / footer)。拍 test-only「主體放清單:開啟狀態」(「查看成員」那一則開著);8eb473c7(#169)讀者 story 改成按了才開(D2 甲)後,指著讀者 story 只拍得到三顆觸發鈕。下面兩條斷言選擇器都限在 [role=\"dialog\"] 裡:對話框沒開 = selectorMissing 紅,不會再靜默拍成只有按鈕",
+      "assertions": [
+        {
+          "name": "成員列左右內距 = loose 16px(列前緣對齊 header 標題)",
+          "type": "padding4Sided",
+          "selector": "[role=\"dialog\"] [role=\"listitem\"]",
+          "symmetric": "horizontal",
+          "expected": 16
+        },
+        {
+          "name": "清單外框上下 = 8px(body 撤 chrome padding,上下呼吸由清單自己帶)",
+          "type": "padding4Sided",
+          "selector": "[role=\"dialog\"] [role=\"list\"]",
+          "symmetric": "vertical",
+          "expected": 8
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-dialog-展示--long-content-open",
+      "file": "dialog-long-content.png",
+      "rationale": "長內容 body 捲動 canonical — MEMBERS 全名冊的全部成員超出視窗,驗證預設高度(填滿)+ body 區捲動;成員列 py-2(Family 2 reading 節奏)。拍 test-only「長內容:開啟狀態」;8eb473c7(#169)讀者 story 改成按了才開(D2 甲)後,指著讀者 story 只拍得到觸發鈕。斷言選擇器限在 [role=\"dialog\"] 裡:對話框沒開 = selectorMissing 紅",
+      "assertions": [
+        {
+          "name": "成員列左右內距 = loose 16px(列前緣對齊 header 標題)",
+          "type": "padding4Sided",
+          "selector": "[role=\"dialog\"] [role=\"listitem\"]",
+          "symmetric": "horizontal",
+          "expected": 16
+        },
+        {
+          "name": "清單外框上下 = 8px(body 撤 chrome padding,上下呼吸由清單自己帶)",
+          "type": "padding4Sided",
+          "selector": "[role=\"dialog\"] [role=\"list\"]",
+          "symmetric": "vertical",
+          "expected": 8
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-dialog-展示--open-snapshot",
+      "file": "dialog-open-snapshot.png",
+      "rationale": "開啟狀態 snapshot — visual-audit 專用,用 defaultOpen 讓 Playwright 抓到 Dialog chrome(Header/Body/Footer),補 Layer A/B 先前只抓到 trigger 按鈕的 MINOR gap",
+      "assertions": [
+        {
+          "name": "DialogFooter 按鈕間距 = 8px",
+          "type": "gap",
+          "selector": "[data-dialog-footer]",
+          "expected": 8,
+          "rationale": "覆核實測 n=1、gap 8px(md pad 12/16、lg pad 16/24 都不影響 gap);注入 12px 紅。"
+        },
+        {
+          "name": "DialogFooter 內按鈕等高(tertiary 與 danger 同高)",
+          "type": "equalHeight",
+          "selector": "[data-dialog-footer] button",
+          "rationale": "覆核實測 n=2(取消 tertiary / 確認刪除 danger),md 32+32 / lg 36+36;第一顆改 28 → [28,32] 紅。鑑別力來自兩顆是不同 variant。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-popover-展示--filter-panel",
+      "file": "popover-filter-panel.png"
+    },
+    {
+      "id": "design-system-components-popover-展示--open-snapshot",
+      "file": "popover-open-snapshot.png",
+      "rationale": "開啟狀態 snapshot — visual-audit 專用,用 defaultOpen 讓 Playwright 抓到 Popover chrome(Header+X / Body / Footer),補 Layer A/B 先前只抓到 trigger 按鈕的 MINOR gap",
+      "assertions": [
+        {
+          "name": "PopoverFooter 內按鈕等高",
+          "type": "equalHeight",
+          "selector": "[data-popover-footer] button",
+          "rationale": "覆核實測 n=2,md 28+28 / lg 32+32;第一顆改 32 → [32,28] 紅。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-popover-設計規格--color-matrix",
+      "file": "popover-color-matrix.png"
+    },
+    {
+      "id": "design-system-components-alert-展示--corner-action-group",
+      "file": "alert-corner-action-group.png"
+    },
+    {
+      "id": "design-system-components-alert-展示--with-description",
+      "file": "alert-with-description.png"
+    },
+    {
+      "id": "design-system-components-alert-設計規格--color-matrix",
+      "file": "alert-color-matrix.png"
+    },
+    {
+      "id": "design-system-internal-notice-展示--inline-variants",
+      "file": "notice-inline-variants.png"
+    },
+    {
+      "id": "design-system-internal-notice-展示--deployment-success",
+      "file": "notice-deployment.png"
+    },
+    {
+      "id": "design-system-components-fileitem-展示--rich",
+      "file": "fileitem-rich.png"
+    },
+    {
+      "id": "design-system-components-fileitem-展示--compact",
+      "file": "fileitem-compact.png"
+    },
+    {
+      "id": "design-system-components-fileitem-展示--hover-swap",
+      "file": "fileitem-hover-swap.png",
+      "interaction": {
+        "action": "hover",
+        "selector": "[data-visual-hover-target]"
+      },
+      "rationale": "Hover swap 由 visual-audit 的 Playwright locator.hover() 直接套在第一個 rich row host,讓 group-hover 將 completed 狀態圖示替換成 Download。"
+    },
+    {
+      "id": "design-system-components-fileitem-設計規格--color-matrix",
+      "file": "fileitem-color-matrix.png"
+    },
+    {
+      "id": "design-system-components-fileitem-設計規格--state-behavior",
+      "file": "fileitem-state-behavior.png"
+    },
+    {
+      "id": "design-system-components-dropdownmenu-展示--default",
+      "file": "dropdownmenu-basic.png"
+    },
+    {
+      "id": "design-system-components-dropdownmenu-展示--groups",
+      "file": "dropdownmenu-groups.png"
+    },
+    {
+      "id": "design-system-components-dropdownmenu-展示--open-snapshot",
+      "file": "dropdownmenu-open-snapshot.png",
+      "rationale": "開啟狀態 snapshot — visual-audit 專用,用 defaultOpen 讓 Playwright 抓到 Dropdown chrome(item / icon / shortcut / separator),補 Layer A/B 先前只抓到 trigger 按鈕的 MINOR gap",
+      "assertions": [
+        {
+          "name": "MenuItem 內部 gap = 8px(icon ↔ 文字)",
+          "type": "gap",
+          "selector": "[role=\"menuitem\"] [role=\"presentation\"]",
+          "expected": 8,
+          "rationale": "menuItemVariants base 的 gap-2。覆核實測 n=3(皆有 startIcon + 快捷鍵)gap 8px;注入 4px 紅。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-dropdownmenu-展示--item-hover",
+      "file": "dropdownmenu-item-hover.png",
+      "interaction": {
+        "action": "hover",
+        "selector": "[data-visual-hover-target]"
+      },
+      "rationale": "Interactive state capture — defaultOpen 建立 Radix Portal；截圖前由 visual-audit 的 Playwright locator.hover() 維持第一個 menu item 的 CSS :hover highlight(bg-neutral-hover)。"
+    },
+    {
+      "id": "design-system-patterns-item-anatomy--icon-action-primitive-decision",
+      "file": "item-anatomy-icon-action-decision.png"
+    },
+    {
+      "id": "design-system-patterns-item-anatomy--inspector",
+      "file": "item-anatomy-inspector.png"
+    },
+    {
+      "id": "design-system-components-combobox-展示--modes",
+      "file": "combobox-modes.png"
+    },
+    {
+      "id": "design-system-components-combobox-展示--searchable",
+      "file": "combobox-searchable.png"
+    },
+    {
+      "id": "design-system-components-combobox-展示--searchable-inline-wrap",
+      "file": "combobox-searchable-inline-wrap.png",
+      "assertions": [
+        {
+          "name": "欄位內搜尋框與 Tag 等高(一列 Tag 高)",
+          "type": "equalHeight",
+          "selector": "[data-visual-inline-wrap] [data-tag-root], [data-visual-inline-wrap] [role=\"combobox\"] input:not([type=\"hidden\"])",
+          "rationale": "field-controls.spec.md「wrap 總高 = 2px 邊框 + 2×內距 + 列數×Tag 高 + (列數−1)×4px」:搜尋框所在那一列也是一列 Tag 高(combobox.spec.md「欄位內搜尋框的寬度」)。選擇器刻意不用 2026-09-30 才加的 aria-autocomplete —— 修前的建置上也選得到,斷言才驗得到修前的形狀(不是 selectorMissing)。實測 2026-10-01:三顆 Tag + 搜尋框全 24px、欄位 320×32(一列);修前的元件程式配同一則範例:搜尋框 18.19px(紅)。"
+        },
+        {
+          "name": "Tag 區列距與欄距 = 4px",
+          "type": "gap",
+          "selector": "[data-visual-inline-wrap] [role=\"combobox\"] > div:first-child",
+          "expected": 4,
+          "rationale": "Tag 間距固定 4px(combobox.tsx GAP;combobox.anatomy「每個 size 對應的 token」);wrap 時同一個 gap 就是列距 —— 公式裡的 (列數−1)×4px。"
+        },
+        {
+          "name": "關著的欄位、關鍵字空:搜尋框不單獨佔一列",
+          "type": "sharesRow",
+          "selector": "[data-visual-inline-wrap] [role=\"combobox\"] input:not([type=\"hidden\"])",
+          "peers": "[data-tag-root]",
+          "scope": "[role=\"combobox\"]",
+          "rationale": "combobox.spec.md「欄位內搜尋框的寬度」:最小寬 = 打的字 + 插入點,空的時候接在最後一顆 Tag 後面、不換到空白的一列。範例一開始的最後一列剩不到 60px —— 正是修前會多一列空白的版面(2026-11-18 起五顆 Tag 兩列、第二列剩 53px;之前三顆 Tag 一列、剩 15px)。實測 2026-10-01:搜尋框與三顆 Tag 同在第一列;修前的元件程式(60px 固定下限)配同一則範例,同一個斷言紅(同列 0 顆,搜尋框單獨在第二列)。2026-09-30 這裡寫的「修前同一個斷言紅」不成立:當時範例是四顆 Tag(修前修後一樣兩列),選擇器又用了修前沒有的 aria-autocomplete,在修前只會 selectorMissing。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-peoplepicker-展示--multi-inline-search",
+      "file": "peoplepicker-multi-inline-search.png",
+      "assertions": [
+        {
+          "name": "有人的欄位、關鍵字空:搜尋框不單獨佔一列",
+          "type": "sharesRow",
+          "selector": "[role=\"combobox\"]:has([data-collection-remove]) input:not([type=\"hidden\"])",
+          "peers": "[data-collection-remove], [data-tag-root], [data-overflow-indicator]",
+          "scope": "[role=\"combobox\"]",
+          "rationale": "combobox.spec.md「欄位內搜尋框的寬度」(PeoplePicker 多選包 Combobox):頭像堆疊與每人一顆標籤兩格,搜尋框都接在最後一位後面。選擇器不用 2026-09-30 才加的 aria-autocomplete(修前的建置上也選得到)。實測 2026-09-30 兩格都同列;修前的元件程式配同一則範例,「會議記錄寄給」(兩顆標籤)那格紅 —— 搜尋框自己換到第二列、欄位多一列空白(同列 0 顆)。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-accordion-展示--faq",
+      "file": "accordion-faq.png"
+    },
+    {
+      "id": "design-system-components-appshell-設計規格--overview",
+      "file": "appshell-overview.png"
+    },
+    {
+      "id": "design-system-components-aspectratio-展示--product-photo-4-x-3",
+      "file": "aspectratio-product-photo-4-x-3.png"
+    },
+    {
+      "id": "design-system-components-avatar-展示--modes",
+      "file": "avatar-modes.png"
+    },
+    {
+      "id": "design-system-components-breadcrumb-展示--default",
+      "file": "breadcrumb-default.png"
+    },
+    {
+      "id": "design-system-components-bulkactionbar-設計規格--overview",
+      "file": "bulkactionbar-overview.png"
+    },
+    {
+      "id": "design-system-components-chart-展示--bar-chart-revenue",
+      "file": "chart-bar-chart-revenue.png"
+    },
+    {
+      "id": "design-system-components-checkbox-展示--states",
+      "file": "checkbox-states.png"
+    },
+    {
+      "id": "design-system-components-chip-展示--default",
+      "file": "chip-default.png",
+      "assertions": [
+        {
+          "name": "ChipGroup chip 間距 = gap-2(8px)",
+          "type": "gap",
+          "selector": "#storybook-root [role=\"toolbar\"]",
+          "expected": 8,
+          "rationale": "chip.spec.md:57 逐字「各自獨立 pill,gap-2」(Chip 之所以是 Chip,就是彼此不連體)。chip.tsx 三種 layout 都寫死 gap-2;覆核實測 md/lg 皆 8px,注入 12px 紅。2026-12-07(BL-233 鎖檔):@radix-ui/react-toggle-group 1.1.11 → 1.2.2 的根元素 role 由 group 改成 type=multiple 時 toolbar(dist/index.mjs:32;single 是 radiogroup),chip.spec.md「ARIA / Pattern」照繼承 Radix 預設;舊選擇器選不到 → selectorMissing,重拍 job 第 17 步因此紅(run 47701350281;合回 5555f083 時衝突取了另一邊沒改這條的版本,run 47713406771 再紅一次)。改後同一個 ChipGroup 根量到 8px,注入 12px 紅。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-circularprogress-展示--default",
+      "file": "circularprogress-default.png"
+    },
+    {
+      "id": "design-system-internal-command-展示--command-palette",
+      "file": "command-command-palette.png"
+    },
+    {
+      "id": "design-system-components-descriptionlist-展示--user-profile",
+      "file": "descriptionlist-user-profile.png"
+    },
+    {
+      "id": "design-system-components-empty-展示--search-no-results",
+      "file": "empty-search-no-results.png"
+    },
+    {
+      "id": "design-system-components-field-展示--vertical",
+      "file": "field-vertical.png",
+      "assertions": [
+        {
+          "name": "FieldGroup 欄位間距 = --layout-space-loose(md 16px)",
+          "type": "gap",
+          "selector": "[data-field-group]",
+          "expected": 16,
+          "rationale": "2026-09-12 user 拍板:表單欄位間距是系統級設定,由 density 統一決定,不開放 per-instance 選檔。實測該 story 有 1 個 [data-field-group]、gap 16px。"
+        },
+        {
+          "name": "Field vertical 內部節奏 gap = 4px",
+          "type": "gap",
+          "selector": "[data-field-orientation=\"vertical\"]",
+          "expected": 4,
+          "rationale": "field.spec.md「樣式規範」表逐字「Field 內部 gap（vertical） | `gap-1`（4px）」。覆核實測 n=4,md 與 lg 皆 4px(非 density 函數);注入 8px 紅。與同 scenario 既有的 FieldGroup gap=16 是互補兩層(欄位內 vs 欄位間)。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-fieldcontrolgroup-設計規格--overview",
+      "file": "fieldcontrolgroup-overview.png"
+    },
+    {
+      "id": "design-system-components-fileupload-展示--resume-upload",
+      "file": "fileupload-resume-upload.png"
+    },
+    {
+      "id": "design-system-internal-hovercard-展示--person-profile-card",
+      "file": "hovercard-person-profile-card.png"
+    },
+    {
+      "id": "design-system-components-inlineedit-展示--states",
+      "file": "inlineedit-states.png",
+      "interaction": {
+        "action": "hover",
+        "selector": "[data-visual-hover-target]"
+      },
+      "rationale": "play() 負責把第三列切到 edit mode 並標記第二列 view button；截圖前由 visual-audit 的 Playwright locator.hover() 維持第二列 CSS :hover。"
+    },
+    {
+      "id": "design-system-components-input-展示--modes",
+      "file": "input-modes.png",
+      "assertions": [
+        {
+          "name": "Input 四模式同高 — read↔edit 零跳",
+          "type": "equalHeight",
+          "selector": "[data-field-mode]:not([data-field-orientation])",
+          "rationale": "field-controls.spec.md「InlineEdit 多行 / padding / 零位移契約(Model A)」段逐字「read↔edit 零跳 = view 與 edit 同一顆控件、只差 chrome」。覆核實測 n=4,md 全 32 / lg 全 36;重放 2026-05-13 已被推翻的 view 收合 → [32,23,32,32] 紅。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-linkinput-展示--default",
+      "file": "linkinput-basic.png"
+    },
+    {
+      "id": "design-system-components-profilecard-設計規格--overview",
+      "file": "profilecard-basic.png"
+    },
+    {
+      "id": "design-system-components-numberinput-展示--modes",
+      "file": "numberinput-modes.png"
+    },
+    {
+      "id": "design-system-internal-overflowindicator-展示--combobox-tag-overflow",
+      "file": "overflowindicator-combobox-tag-overflow.png"
+    },
+    {
+      "id": "design-system-components-pagination-展示--full-bar",
+      "file": "pagination-full-bar.png"
+    },
+    {
+      "id": "design-system-components-peoplepicker-展示--single",
+      "file": "peoplepicker-single.png"
+    },
+    {
+      "id": "design-system-components-progressbar-展示--default",
+      "file": "progressbar-default.png"
+    },
+    {
+      "id": "design-system-components-radiogroup-設計規格--state-behavior",
+      "file": "radiogroup-states.png"
+    },
+    {
+      "id": "design-system-components-scrollarea-展示--vertical-issue-list",
+      "file": "scrollarea-vertical-issue-list.png"
+    },
+    {
+      "id": "design-system-components-segmentedcontrol-設計規格--overview",
+      "file": "segmentedcontrol-default.png"
+    },
+    {
+      "id": "design-system-components-select-展示--modes",
+      "file": "select-modes.png"
+    },
+    {
+      "id": "design-system-components-selectmenu-展示--single-select",
+      "file": "selectmenu-single-select.png"
+    },
+    {
+      "id": "design-system-components-separator-展示--horizontal",
+      "file": "separator-horizontal.png"
+    },
+    {
+      "id": "design-system-components-sidebar-展示--icon-collapse",
+      "file": "sidebar-icon-collapse.png"
+    },
+    {
+      "id": "design-system-components-skeleton-展示--document-loading",
+      "file": "skeleton-document-loading.png"
+    },
+    {
+      "id": "design-system-components-slider-設計規格--overview",
+      "file": "slider-default.png"
+    },
+    {
+      "id": "design-system-components-sortablelist-展示--project-views",
+      "file": "sortablelist-project-views.png",
+      "rationale": "0.1.0-beta.160 新元件(BL-078)。可點的列:把手 + 類型圖示 + 名稱,目前的檢視標選中底色;清單外框 List-as-region(上下 8、列左右 loose,前緣對齊標題),底部「新增檢視」固定在 PopoverFooter(sortable-list.spec.md「結構」「組成面板」)。"
+    },
+    {
+      "id": "design-system-components-sortablelist-展示--project-views",
+      "file": "sortablelist-project-views--dark.png",
+      "globals": { "theme": "dark" },
+      "rationale": "深色主題版:選中列底色與把手 / 圖示的 fg 在深色面板上的對照。"
+    },
+    {
+      "id": "design-system-components-sortablelist-展示--board-columns",
+      "file": "sortablelist-board-columns.png",
+      "rationale": "不能點、沒有後綴的列;鎖定列的把手位換 16px 鎖頭、名稱停用色,字起點與可拖的列同一條線(sortable-list.spec.md「結構」)。"
+    },
+    {
+      "id": "design-system-components-sortablelist-展示--with-end-content",
+      "file": "sortablelist-with-end-content.png",
+      "rationale": "帶後綴(眼睛)的列,同 DataTable 欄位顯示面板的列;後綴與名稱的最小距離 = 列的右內距。"
+    },
+    {
+      "id": "design-system-components-steps-展示--default",
+      "file": "steps-default.png"
+    },
+    {
+      "id": "design-system-components-switch-展示--states",
+      "file": "switch-states.png"
+    },
+    {
+      "id": "design-system-components-tabs-展示--default",
+      "file": "tabs-default.png"
+    },
+    {
+      "id": "design-system-components-tag-設計規格--color-matrix",
+      "file": "tag-all-variants.png"
+    },
+    {
+      "id": "design-system-components-textarea-展示--default",
+      "file": "textarea-default.png"
+    },
+    {
+      "id": "design-system-components-toast-設計規格--color-matrix",
+      "file": "toast-all-variants.png"
+    },
+    {
+      "id": "design-system-components-tooltip-展示--default",
+      "file": "tooltip-default.png"
+    },
+    {
+      "id": "design-system-components-treeview-展示--file-browser",
+      "file": "treeview-file-browser.png"
+    },
+    {
+      "id": "design-system-internal-menu-展示--default",
+      "file": "menu-menuitem-basic.png"
+    },
+    {
+      "id": "design-system-internal-selectioncontrol-展示--notification-preferences",
+      "file": "selectioncontrol-notification-preferences.png"
+    },
+    {
+      "id": "design-system-components-accountmenu-展示--open-snapshot",
+      "file": "accountmenu-open-snapshot.png",
+      "rationale": "beta.97 AccountMenu public composite 的 canonical 展開狀態;defaultOpen 固定呈現 identity label、個人資料、設定與獨立登出分組。",
+      "assertions": [
+        {
+          "name": "AccountMenu 標題列與選項列等高",
+          "type": "equalHeight",
+          "selector": "[role=\"menu\"] [role=\"presentation\"]:not([data-radix-scroll-area-viewport] > *)",
+          "rationale": "覆核實測 n=4(標題 + 3 選項)md 全 32 / lg 全 36;只給標題列加 padding-top:12px → [37.09,32,32,32] 紅,同時證實第一顆確實是 font-medium 標題列。2026-12-07(BL-233 依賴升版):react-scroll-area 1.4.1 起捲動區內容層(viewport 的子層,包住整份選單)也帶 role=presentation,不排除就多選到一個整份選單高的元素 [161,32,32,32,32](CI 47701484705)—— 排除它,量的仍是標題列與選項列。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-patterns-header-anatomy--with-tabs",
+      "file": "header-with-tabs.png",
+      "rationale": "beta.97 Header W2 data-slot contract 基本場景;TabsList trigger inset 對齊 header content row,底線由 TabsList 自畫。"
+    },
+    {
+      "id": "design-system-patterns-header-anatomy--with-tabs-overflow-scroll",
+      "file": "header-with-tabs-overflow-scroll.png",
+      "rationale": "beta.97 Header W2 × overflow=scroll;窄容器下保留 px-loose trigger inset、min-w-full border 與水平捲動 affordance。2026-11-17 起分頁列灰線畫在淡出遮罩外,右箭頭底下也連著(tabs.spec.md「TabsList 容器寬度」)。"
+    },
+    {
+      "id": "design-system-patterns-header-anatomy--with-tabs-overflow-menu",
+      "file": "header-with-tabs-overflow-menu.png",
+      "rationale": "beta.97 Header W2 × overflow=menu;多層 wrapper 下仍由 data-slot=tabs-list 套用 inset,並保留 show-all navigator。2026-11-17 起分頁列灰線一條畫到 ⌄ 底下,淡出那段不再斷開(tabs.spec.md「TabsList 容器寬度」)。"
+    },
+    {
+      "id": "design-system-patterns-item-anatomy--inline-action-hover-state",
+      "file": "item-inline-action-hover-state.png",
+      "interaction": {
+        "action": "hover",
+        "selector": "[data-visual-hover-target]"
+      },
+      "rationale": "beta.97 弱化 icon 一階 root invariant；story 靜態標記唯一 target,截圖前由 visual-audit 的 Playwright locator.hover() 建立最終 CSS :hover,驗 fg-muted → fg-secondary + neutral-hover 背景。"
+    },
+    {
+      "id": "design-system-components-fileupload-展示--remove-hover-state",
+      "file": "fileupload-remove-hover-state.png",
+      "interaction": {
+        "action": "hover",
+        "selector": "[data-visual-hover-target]"
+      },
+      "rationale": "beta.97 FileUpload 內建 file-list remove consumer；play() 定位並標記內建按鈕,截圖前由 visual-audit 的 Playwright locator.hover() 擁有最終 CSS :hover。"
+    },
+    {
+      "id": "design-system-components-sidebar-展示--action-hover-state",
+      "file": "sidebar-action-hover-state.png",
+      "interaction": {
+        "action": "hover",
+        "selector": "[data-visual-hover-target]"
+      },
+      "rationale": "SidebarMenuAction 的 hover 階梯。2026-09-24 起它不再手刻,改委派 ItemInlineActionButton(16 圖示 / 18 懸停底色),所以這條同時守著委派後的階梯沒跑掉；story 靜態標記唯一 target,截圖前由 visual-audit 的 Playwright locator.hover() 建立最終 CSS :hover,驗 fg-muted → fg-secondary 一階。"
+    },
+    {
+      "id": "design-system-components-treeview-展示--action-hover-state",
+      "file": "treeview-action-hover-state.png",
+      "interaction": {
+        "action": "hover",
+        "selector": "[data-visual-hover-target]"
+      },
+      "rationale": "beta.97 TreeItem 展開/收合 action 直接 consumer；play() 定位並標記 chevron,截圖前由 visual-audit 的 Playwright locator.hover() 維持最終 CSS :hover,驗一階 icon 色與 neutral-hover 背景。"
+    },
+    {
+      "id": "design-system-components-tag-展示--dismiss-hover-state",
+      "file": "tag-dismiss-hover-state.png",
+      "interaction": {
+        "action": "hover",
+        "selector": "[data-visual-hover-target]"
+      },
+      "rationale": "beta.97 neutral subtle Tag remove 分支；play() 定位並標記 onRemove action,截圖前由 visual-audit 的 Playwright locator.hover() 維持最終 CSS :hover,驗 primitive fg-muted → fg-secondary。Chip dismiss 明確 N/A:chip.spec.md 禁止 Filter Chip 提供 dismiss,移除 filter 由 deselect 承擔。"
+    },
+    {
+      "id": "design-system-components-button-展示--dismiss-hover-state",
+      "file": "button-dismiss-hover-state.png",
+      "interaction": {
+        "action": "hover",
+        "selector": "[data-visual-hover-target]"
+      },
+      "rationale": "beta.97 Button dismiss 手刻 consumer；story 靜態標記唯一 target,截圖前由 visual-audit 的 Playwright locator.hover() 建立 chrome close X 的最終 CSS :hover,驗 fg-muted → fg-secondary 一階。"
+    },
+    {
+      "id": "design-system-components-datatable-展示--nested-rows-expander-hover-state",
+      "file": "datatable-nested-rows-expander-hover-state.png",
+      "interaction": {
+        "action": "hover",
+        "selector": "[data-visual-hover-target]"
+      },
+      "rationale": "beta.97 DataTable nested row expander 手刻 consumer；story play 只驗 component pointer path 並標記唯一 target,截圖前由 visual-audit 的 Playwright locator.hover() 擁有最終 CSS :hover,驗 fg-muted → fg-secondary 一階。"
+    },
+    {
+      "id": "design-system-components-button-設計規格--color-matrix",
+      "file": "button-color-matrix--dark.png",
+      "globals": { "theme": "dark" },
+      "rationale": "深色主題版(2026-09-29,待辦總帳 OE8:126 場景 0 深色)。同一則 story 用 Storybook globals theme:dark 拍;Button 8 variant × 6 state + danger 的深色 token 全在這一張。幾何斷言與淺色版同一條(高度不隨主題變)。",
+      "assertions": [
+        {
+          "name": "色彩對照表全部按鈕等高(深色)",
+          "type": "equalHeight",
+          "selector": "#storybook-root td button",
+          "rationale": "同淺色版 N37;深色只換色 token,不得改高。覆核實測 2026-09-29(globals theme:dark 讀回 <html data-theme=\"dark\">、body 近黑)n=32 全 28px;對照組第 5 顆改 32px → 紅。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-field-展示--vertical",
+      "file": "field-vertical--dark.png",
+      "globals": { "theme": "dark" },
+      "rationale": "深色主題版(2026-09-29,OE8)。Field 標籤 / 說明 / 錯誤 / 控件邊框的深色 token 對照;兩條 gap 斷言與淺色版同(間距不隨主題變)。",
+      "assertions": [
+        {
+          "name": "FieldGroup 欄位間距 = --layout-space-loose(md 16px)(深色)",
+          "type": "gap",
+          "selector": "[data-field-group]",
+          "expected": 16,
+          "rationale": "同淺色版;density 決定、主題不影響。"
+        },
+        {
+          "name": "Field vertical 內部節奏 gap = 4px(深色)",
+          "type": "gap",
+          "selector": "[data-field-orientation=\"vertical\"]",
+          "expected": 4,
+          "rationale": "同淺色版 field.spec.md「樣式規範」表「Field 內部 gap（vertical） | `gap-1`（4px）」。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-field-展示--mixed-control-alignment",
+      "file": "field-mixed-control-alignment.png",
+      "rationale": "一般表單的基準圖(2026-11-25 閱讀情境):標籤在上 / 並排 / 標籤在左三種一般表單,各有輸入框、勾選框、開關 —— 閱讀情境會動到的三件事(標籤色、開關與勾選框的位置、同組列高)在沒有就地編輯的表單上都不得變(field.spec.md「閱讀情境」:沒有就地編輯 = 一般表單,畫面與 2026-11-25 前逐像素相同)。這則 story 改動前就存在,重拍帶 reference_ref 時在同一個容器比改動前後;同一份建置的計算值另由 scripts/gates/browser/reading-context-invariant.mjs G4 在每支 PR 量。"
+    },
+    {
+      "id": "design-system-components-field-展示--mixed-control-alignment",
+      "file": "field-mixed-control-alignment--dark.png",
+      "globals": { "theme": "dark" },
+      "rationale": "深色主題版:一般表單的標籤在深色底上仍是 --foreground(閱讀情境才是 --fg-secondary),開關 / 勾選框位置與列高同淺色版。"
+    },
+    {
+      "id": "design-system-components-datatable-展示--pinned-columns",
+      "file": "datatable-pinned--dark.png",
+      "globals": { "theme": "dark" },
+      "rationale": "深色主題版(2026-09-29,OE8)。釘選欄的陰影 / 分隔線 / 表頭底色在深色底上的對照(2026-09-26 深色淡階改半透明後,表格是最容易看出「淡底比底暗」的地方)。"
+    },
+    {
+      "id": "design-system-components-sidebar-展示--icon-collapse",
+      "file": "sidebar-icon-collapse--dark.png",
+      "globals": { "theme": "dark" },
+      "rationale": "深色主題版(2026-09-29,OE8)。側欄底色 / 選中項 / 分隔線的深色 token 對照。"
+    },
+    {
+      "id": "design-system-components-dialog-展示--open-snapshot",
+      "file": "dialog-open-snapshot--dark.png",
+      "globals": { "theme": "dark" },
+      "rationale": "深色主題版(2026-09-29,OE8)。浮層底色 / 遮罩 / Header-Body-Footer 分隔線在深色的對照;兩條幾何斷言與淺色版同。",
+      "assertions": [
+        {
+          "name": "DialogFooter 按鈕間距 = 8px(深色)",
+          "type": "gap",
+          "selector": "[data-dialog-footer]",
+          "expected": 8,
+          "rationale": "同淺色版。"
+        },
+        {
+          "name": "DialogFooter 內按鈕等高(深色)",
+          "type": "equalHeight",
+          "selector": "[data-dialog-footer] button",
+          "rationale": "同淺色版(取消 tertiary / 確認刪除 danger)。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-infotooltip-展示--section-heading",
+      "file": "info-tooltip-section-heading.png",
+      "rationale": "InfoTooltip(2026-11-27 線 I):兩個區塊標題旁的 ⓘ,平常淡色(fg-muted)、預設 16、不上底色。",
+      "assertions": [
+        {
+          "name": "標題 ↔ ⓘ 間距 = 4px(行內容器 inline-flex gap-1)",
+          "type": "gap",
+          "selector": "#storybook-root .inline-flex:has(> [data-slot=\"info-tooltip\"])",
+          "expected": 4,
+          "axis": "column",
+          "rationale": "info-tooltip.spec.md「與旁邊文字的距離」:4px = gap-1,同 FieldLabel 那一行(field.spec.md「FieldLabel `info` icon」);元件本身不帶外距。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-infotooltip-展示--metric-label",
+      "file": "info-tooltip-metric-label-hover.png",
+      "interaction": {
+        "action": "hover",
+        "selector": "[data-slot=\"info-tooltip\"]"
+      },
+      "rationale": "InfoTooltip 滑過:ⓘ 深一階(fg-secondary)、不上底色、游標一般箭頭,Tooltip 顯示 info 那一句(info-tooltip.spec.md「長相與互動」)。這一則只有一顆 ⓘ,hover selector 唯一。",
+      "assertions": [
+        {
+          "name": "數值標籤 ↔ ⓘ 間距 = 4px",
+          "type": "gap",
+          "selector": "#storybook-root .inline-flex:has(> [data-slot=\"info-tooltip\"])",
+          "expected": 4,
+          "axis": "column",
+          "rationale": "同上一則(info-tooltip.spec.md「與旁邊文字的距離」)。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-infotooltip-設計規格--size-matrix",
+      "file": "info-tooltip-size-matrix.png",
+      "rationale": "InfoTooltip 尺寸對照表:sm / md 16、lg 20(ICON_SIZE;info-tooltip.spec.md「尺寸」)。只留影像,尺寸數值由表格讀 ICON_SIZE。"
+    },
+    {
+      "id": "design-system-components-contextmenu-展示--view-tabs",
+      "file": "contextmenu-view-tabs.png",
+      "rationale": "ContextMenu(BL-077):右鍵選單合到分頁鈕上(ContextMenuTrigger asChild),分頁自己的選中記號(data-state=active → 字色 foreground + 底線)不能被觸發層蓋掉。0.1.0-beta.158 規格核對抓到:觸發層把 data-state=closed 寫進子元素、Radix Tabs 把收到的參數展開在自己那一份之後 → 選中的「看板」變未選中的樣子。",
+      "assertions": [
+        {
+          "name": "選中的分頁字色 = foreground(#262626;未選中是 0.65 透明黑)",
+          "type": "color",
+          "selector": "[data-probe=\"view-tabs\"] [role=\"tab\"][aria-selected=\"true\"]",
+          "property": "color",
+          "expected": "#262626",
+          "rationale": "tabs.tsx 選中樣式 data-[state=active]:text-foreground;同頁 Tabs 展示「基本」選中那顆量到 color(srgb 0.15 0.15 0.15)= #262626。注入:觸發層寫 data-state=closed(24a0b4ff 的建置)→ 量到 0.65 透明黑,紅。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-contextmenu-展示--file-list",
+      "file": "contextmenu-file-list.png",
+      "rationale": "ContextMenu(BL-077):檔案清單,每列一個右鍵選單 + 列尾看得見的「更多動作」入口(同一份項目)。"
+    },
+    {
+      "id": "design-system-components-contextmenu-展示--table-rows",
+      "file": "contextmenu-table-rows.png",
+      "rationale": "ContextMenu(BL-077):整張表一個右鍵選單 + 每列的「更多動作」(DataTable rowActions,同一份項目)。"
+    },
+    {
+      "id": "design-system-components-contextmenu-展示--open-snapshot",
+      "file": "contextmenu-open-snapshot.png",
+      "rationale": "ContextMenu(BL-077)開啟狀態:play 在第一個檔案上派 contextmenu,選單開在指標右 2px;外觀 = DropdownMenuContent。",
+      "assertions": [
+        {
+          "name": "MenuItem 內部 gap = 8px(icon ↔ 文字)",
+          "type": "gap",
+          "selector": "[role=\"menuitem\"] [role=\"presentation\"]",
+          "expected": 8,
+          "rationale": "項目 = DropdownMenuItem(menuItemVariants base 的 gap-2),同 dropdownmenu-open-snapshot 那一條;右鍵選單不另做一套外觀。"
+        }
+      ]
+    }
+  ]
+}

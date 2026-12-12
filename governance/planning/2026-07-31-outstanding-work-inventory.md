@@ -30,7 +30,7 @@ authority；standard release 的唯一 machine execution SSOT 是 `infra/governa
 
 ### Exact local state（接手時不可丟棄）
 
-- PR #22 worktree：`/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project`
+- PR #22 worktree：`.`
   - branch `claude/remove-app-verdict-authz`，final head `740dcc03883f7b2f56a93dc1fc55e71cb2c9893e`
   - PR `https://github.com/ajenchen/design-system/pull/22` 已於 `2026-08-01T06:21:55Z` squash merge
   - protected `main` merge SHA `9052def15e138b34f5b2066c278bae2fb8501401`；final head 與 merge tree 完全相同
@@ -104,13 +104,13 @@ authority；standard release 的唯一 machine execution SSOT 是 `infra/governa
 - **FAIL（candidate 真紅燈，需修）**：`Verify(tsc + tests + compile + build)`，run `30679561262` /
   job `91313734593`，02:13:15→03:01:04，於 **step 14 `Fork-governance corpus + harness`** 執行 42m37s 後 exit 1，
   其後 20+ steps 全 skipped。該 step 依序跑四個命令；後三個
-  （`audit:workflow-security`、`governance:workflow-identities:check`、`node scripts/governance-build-graph.mjs --check`）
+  （`audit:workflow-security`、`governance:workflow-identities:check`、`node scripts/gates/static/governance-build-graph.mjs --check`）
   已在 PR #22 的 exact tree 本機重跑，**全部 exit 0**，因此失敗必在 `npm run test:governance-harnesses` 之內。
   精確失敗 suite 尚未定位：job log 需 repository admin 權限（未授權讀取回 403），run artifacts = 0，
   且本 sandbox 無法完整重現（見下節）。
 - 兩個既有紅燈 `Verify authority candidate without credentials`（= `governance-anchor.yml` 的 job）與
   `Publish Governance App verdict` 已定性：protected base `origin/main` 的
-  `scripts/verify-privileged-change.mjs` 仍是舊 ceremony 版（仍含 `issuePrivilegedChangeAuthorization`、
+  `scripts/gates/static/verify-privileged-change.mjs` 仍是舊 ceremony 版（仍含 `issuePrivilegedChangeAuthorization`、
   `verifyBootstrapTransition`、`bootstrapComments`），故任何動到 privileged path 的 PR 必紅。
   `mergeable_state=unstable`（而非 `blocked`）證明兩者都**不是** blocking required check。
   本 Genesis candidate merge 進 main 後即自然轉綠。不得改寫成綠燈。
@@ -209,9 +209,9 @@ overrides `infra/governance/release-workflow.json` and must not introduce anothe
 | Provider / CI 基礎 | `Edit`／`MultiEdit` provider hook transport、workflow-security crash、managed-CI frozen job-key drift、sandbox-safe canonical sync 均已修；harness registry／source inventory／compatibility matrix 已同步 source。 |
 | User 拍板的 DS source | AccountMenu 明確 no-email；FileViewer open focus 移入可聚焦 viewer shell；FilterPanel 只新增完整 `labels` 與 `maxConditions`（含 child pickers、deep merge、所有新增路徑 cap）；全域 compatibility 收斂為 LTR-only；Calendar 新增 `today?: Date` 並移除機械證成的空 week/day/size surface；ResizeHandle 降為誠實 pointer-only presentation；FieldControlGroup 移除空 `size` API。 |
 | A11y 非對比度債 | Command separator required-children、DatePicker／Tabs IDREF、Steps／Overlay Surface scroll focus、TreeView consumer checkbox tab stop，以及既有 story 非對比度 violations 已修。權威 full scan：981/981 stories、719 fingerprints、5,108 nodes，**唯一 rule = `color-contrast`**；critical=0；baseline-diff gate = 0 regression。 |
-| A11y fail-closed | `scripts/audit-a11y.mjs` 現檢查 Storybook `#error-message`；play／render failure 會成為 `audit-error`，不再把 HTTP 200 的錯誤頁當 Axe 綠燈。Avatar fallback story 亦改為內嵌成功圖 + 同源 404，移除外部 DNS 對 `networkidle` 的不確定性。 |
+| A11y fail-closed | `scripts/gates/browser/audit-a11y.mjs` 現檢查 Storybook `#error-message`；play／render failure 會成為 `audit-error`，不再把 HTTP 200 的錯誤頁當 Axe 綠燈。Avatar fallback story 亦改為內嵌成功圖 + 同源 404，移除外部 DNS 對 `networkidle` 的不確定性。 |
 | Visual scenario truthfulness | Manifest 為 124 個唯一 scenario／file，12 個 interaction 全為 Playwright 真實 hover；stories 只標記 deterministic target，不用 `userEvent.hover` 假裝最終 CSS state。DatePicker range-middle 改用穩定 `data-day="2026-05-07"` locator。Final Layer A：124/124 render、12/12 interaction passed、0 render error、0 geometry violation。 |
-| Release source chain | `release.yml` 只 stage：執行 read-only trust preflight，產 attempt-bound `npm-stage-${tag}-${run_id}-${run_attempt}` 與 closed 9-field finalizer handoff；`release-finalize.yml` 精確下載同一 artifact。兩條 workflow 共用 `scripts/release-sbom.mjs`，SBOM 由 tag/tree deterministic 重建；成功 finalizer 才可觸發 template mirror。 |
+| Release source chain | `release.yml` 只 stage：執行 read-only trust preflight，產 attempt-bound `npm-stage-${tag}-${run_id}-${run_attempt}` 與 closed 9-field finalizer handoff；`release-finalize.yml` 精確下載同一 artifact。兩條 workflow 共用 `scripts/tools/release-sbom.mjs`，SBOM 由 tag/tree deterministic 重建；成功 finalizer 才可觸發 template mirror。 |
 | GitHub reconciler | 已移除 `gh` shell-out，改以封閉 Node `fetch` 邊界；拒絕 cross-origin、fragment、dot segment、encoded traversal、method escape，且 `redirect: "error"`。Plan/read-only transport 可用；`--apply` 沒有被本輪執行。 |
 | Governance planning | overlay motion、body max-height、cell indicator、Storybook taxonomy 等 planning status 已指回現行 machine/spec authority；role-aware evidence schema、provider compatibility/harness authority、release trust tests與文件同步。Active／executable plan 正文現由 `validate-planning-registry.mjs` 機械禁止把 commit／push／PR／merge／release／rollout 等工程動作綁回 user／owner approval；P2H 與精確 human-only action 保留。 |
 
@@ -242,11 +242,11 @@ overrides `infra/governance/release-workflow.json` and must not introduce anothe
 
 ### 2-B. Visual
 
-- Authority manifest：`scripts/visual-assertions.json`
+- Authority manifest：`scripts/data/visual-assertions.json`
 - Runtime report：
   `.git/governance-runtime/evidence/visual/visual-audit/report.json`
 - Final local command：
-  `node scripts/visual-audit.mjs --auto-start --scope=all --no-diff --no-a11y`
+  `node scripts/gates/browser/visual-audit.mjs --auto-start --scope=all --no-diff --no-a11y`
 - Result：124 scenarios、12/12 hover interactions passed、0 render error、0 geometry violation。
   因命令明確使用 `--no-diff --no-a11y`，report 內 diff／a11y 的 0 代表**未執行**，不得寫成
   pixel regression 或 WCAG PASS。
@@ -263,7 +263,7 @@ overrides `infra/governance/release-workflow.json` and must not introduce anothe
 
 ### 2-C. Release / workflow
 
-- `scripts/test-release-bom.mjs`、workflow YAML parse、workflow-security（220/220）、
+- `scripts/tests/test-release-bom.mjs`、workflow YAML parse、workflow-security（220/220）、
   workflow auditor（18 workflows）、harness registry／inventory（22/22）、deep-audit 與
   governance build-graph targeted checks均已通過。
 - 本輪 workflow 變更後，已用 canonical

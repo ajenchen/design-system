@@ -97,7 +97,7 @@ export interface ButtonDividerProps extends React.HTMLAttributes<HTMLDivElement>
  *
  * **前提**：必須放在自動高度的 cluster 內。直接置於固定高度容器（如 48px chrome header）時
  * 基準會退化成容器高——CSS 無法在容器有明確高度時看見「最高手足」。由
- * `scripts/test-action-divider-placement.mjs` 機械把關。
+ * `scripts/tests/test-action-divider-placement.mjs` 機械把關。
  *
  * **水平間距**：自身兩端各 4px，與 `gap-2` 容器合成 12px 視覺距離。
  *
@@ -117,7 +117,7 @@ const ButtonDivider = React.forwardRef<HTMLDivElement, ButtonDividerProps>(
         role={decorative ? 'none' : 'separator'}
         aria-orientation={decorative ? undefined : orientation}
         data-orientation={orientation}
-        // 穩定標記:讓像素量測(scripts/measure-action-dividers.mjs)只鎖 action region 群組線,
+        // 穩定標記:讓像素量測(scripts/gates/browser/measure-action-dividers.mjs)只鎖 action region 群組線,
         // 不會誤抓版面切分家族(DataTable 欄界 / 欄寬把手 / Steps connector — 那些不適用本幾何)。
         data-action-divider=""
         className={cn(

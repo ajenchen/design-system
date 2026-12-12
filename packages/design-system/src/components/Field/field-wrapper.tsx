@@ -65,7 +65,7 @@ export function fieldDefaultChromeCompounds(host: FieldChromeHost) {
     {
       mode: 'edit' as const,
       variant: 'default' as const,
-      // 框寬一律讀 --field-border-width(tokens/uiSize/uiSize.css;欄位家族不寫裸 `border`,閘 scripts/reading-context-invariant.mjs 靜態段)。framed-control = 看得見框的控件的記號、沒有樣式(BL-082 C2 / C3):edit / readonly / disabled 三態都帶,view 與 naked 不帶;貼內容的小容器那一邊直接碰到它時容器自己給 loose(規則與誰帶記號只住 tokens/layoutSpace/layoutSpace.spec.md「元件角色」的「看得見框的控件的記號」;選擇器在 layoutSpace.css top- / bottom-framed-control)
+      // 框寬一律讀 --field-border-width(tokens/uiSize/uiSize.css;欄位家族不寫裸 `border`,閘 scripts/gates/browser/reading-context-invariant.mjs 靜態段)。framed-control = 看得見框的控件的記號、沒有樣式(BL-082 C2 / C3):edit / readonly / disabled 三態都帶,view 與 naked 不帶;貼內容的小容器那一邊直接碰到它時容器自己給 loose(規則與誰帶記號只住 tokens/layoutSpace/layoutSpace.spec.md「元件角色」的「看得見框的控件的記號」;選擇器在 layoutSpace.css top- / bottom-framed-control)
       className: ['framed-control', 'bg-surface border-[length:var(--field-border-width)] border-border', 'hover:border-border-hover'],
     },
     // 開啟中(`data-field-open`,欄位外框自己掛的記號)= 維持**聚焦**的框:欄位 + 它自己打開的浮層 = 同一個欄位(field.spec.md「Field state machine」表)。
@@ -213,7 +213,7 @@ export const fieldWrapperStyles = cva(
       // naked variant — cell-as-input substrate(Notion / Airtable / Excel canonical)
       //
       // ── 2026-05-06 v14:revert v12 → v9 baseline + keep v13.3 ──
-      // v12 `!absolute -inset-px` 跟 DataTable 自動行高(rowHeight="hug")不相容(Field 抽 layout flow → cell 塌 42px;
+      // v12 `!absolute -inset-px` 跟 DataTable 列高跟內容長(當時要寫 rowHeight="hug",0.1.0-beta.160 起每一列都是)不相容(Field 抽 layout flow → cell 塌 42px;
       // user production 回報 Field 沒撐滿 cell、比改之前還糟)→ revert。
       //
       // v14 = v9 baseline border-based state machine + v13.3 focus !important。
@@ -236,9 +236,9 @@ export const fieldWrapperStyles = cva(
           'bg-transparent !rounded-none !h-full',
           // 左右內距 = 格子內距 − 框寬(2026-11-25):框畫在格子邊上,字落在格子左右緣往內 --table-cell-px = 表頭字 = 靜止時的字
           // (靜止時 TD 給 --table-cell-px、下面 view×naked 左右不畫框)。修前寫 --table-cell-px,字在 13、表頭在 12,日期 / 選單欄靜止 12、
-          // 一進編輯跳到 13。規則住 field-controls.spec.md「軸二 variant」;閘 scripts/reading-context-invariant.mjs G7
-          // 下內距讀 --table-cell-pb(平常 = --table-cell-py;表格跟內容長、有下分隔線的列少 1px,data-table.css 同名段,2026-12-04 BL-168 (1))
-          '!px-[calc(var(--table-cell-px)_-_var(--field-border-width))] !pt-[var(--table-cell-py)] !pb-[var(--table-cell-pb)]',
+          // 一進編輯跳到 13。規則住 field-controls.spec.md「軸二 variant」;閘 scripts/gates/browser/reading-context-invariant.mjs G7
+          // 上下內距讀同一個 --table-cell-py(有下分隔線的列已在格子層扣掉線寬,data-table.css「格子的上下內距」段;2026-12-12 BL-447)
+          '!px-[calc(var(--table-cell-px)_-_var(--field-border-width))] !pt-[var(--table-cell-py)] !pb-[var(--table-cell-py)]',
           // 框寬在這裡;框色(靜止 / 滑過)不在這條 —— 灰框只屬於沒有錯誤的那條(下一條)。2026-11-17 A55:灰框原本寫在這裡,
           // 而這條排在共用的錯誤條(FIELD_DEFAULT_CHROME_COMPOUNDS 最後一條,不分 variant)之後,tailwind-merge 保留後寫的
           // `border-border` / `hover:border-border-hover`、拿掉錯誤條的 `border-error` / `hover:border-error-hover` → 無框款 × 驗證錯誤
@@ -272,7 +272,7 @@ export const fieldWrapperStyles = cva(
         // Edit mode 不動(`!h-full` 保留 — border 必滿格對齊 cell border)。
         // 2026-07-16 round16:view×naked 保持 bare(cell substrate,host TD 給 padding)— 與 view×default
         // (edit 幾何減 chrome 與左內距、留 py 與右側)本質不同用途,**不 collapse**(round14 合併是錯的)。
-        // 2026-11-25:透明框只留上下 —— 上下是行高契約(DataTable --table-cell-py 減掉的那一份,data-table.css 第四節註解);
+        // 2026-11-25:透明框只留上下 —— 上下是行高契約(DataTable 第一行盒 --table-first-line 算進去的那 2 × 框寬,data-table.css「格子的上下內距」段);
         // 左右那兩條原本讓字落在 TD 內距 + 1 = 13,比表頭字(12)多 1。字線規則住 field-controls.spec.md「軸二 variant」;閘 G7
         mode: 'view',
         variant: 'naked',
@@ -445,7 +445,7 @@ export function pressFieldClear(
  *   - Y:只有 wrap 模式套(單行由 wrapper `items-center` 置中,結果與 Y 相同);第一行 tag 的 y 因此
  *     恆等於單行時的 y,切換 wrap 不位移(舊 `py-1` 寫死 4px 會差 1px)。
  * Tag 高度消費同一個 token `--tag-height-*`(components/Tag/tag.css),沒有第二份字面值。
- * 消費者:Combobox(三條路徑)、Select tag 模式。閘:`scripts/tag-field-vertical-inset.mjs`。
+ * 消費者:Combobox(三條路徑)、Select tag 模式。閘:`scripts/gates/browser/tag-field-vertical-inset.mjs`。
  */
 // 2026-11-25:式子裡的「2px 邊框」改讀 2 × --field-border-width(值不變;框寬只有一個住處 tokens/uiSize/uiSize.css)
 export const fieldTagInsetX: Record<'sm' | 'md' | 'lg', string> = {
@@ -465,12 +465,18 @@ export const fieldTagInsetY: Record<'sm' | 'md' | 'lg', string> = {
  * **這條式子的唯一住所**(2026-11-26 起名實相符;之前 item-anatomy.tsx 的 `ROW_PADDING_BY_SIZE` 另寫一份,這裡卻寫「只住這裡」):
  * - SelectionItem(Checkbox / Radio 選項列)、Switch 自帶標題的設定列:閱讀模式,直接用本表
  * - `ROW_PADDING_BY_SIZE`(選單 / 側欄 / 樹狀等列,掃描模式 `leading-compact`):由本表組成,不再自己寫式子
+ * - 自己組的名單列(item-anatomy.tsx `ROW_TEXT_PADDING`,快速找 / 閱讀兩種字 × 三種尺寸):同樣由本表組成
  * 住在這支輕量檔、不住 item-anatomy:Switch 不必為了這一行去 import 整支 item-anatomy / selection-item(那兩支會連帶 Avatar)。
+ *
+ * 式子裡的「欄位高」實際取 `max(欄位高, --item-row-min-h)`:`--item-row-min-h` 預設 0(= 原式)。只有「這一列放大頭像、
+ * 卻沒有說明」時設成頭像直徑(MenuItem、SelectionItem(CheckboxGroup / RadioGroup 裡)設在自己的列上;以零件自組的列由 item-anatomy.tsx `ItemAvatar mode="block"` 設在父元素 = 列上;
+ * item-anatomy.spec.md「Avatar 尺寸選擇」同一份名單只用一種頭像),
+ * 列高 = max(欄位高, 頭像),頭像不超出列的底色。式子仍只住這裡,設值的一方只給「最矮多高」,不另寫一條上下留白。
  */
 export const fieldRowPaddingY: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'py-[calc((var(--field-height-sm)_-_1lh)_/_2)]',
-  md: 'py-[calc((var(--field-height-md)_-_1lh)_/_2)]',
-  lg: 'py-[calc((var(--field-height-lg)_-_1lh)_/_2)]',
+  sm: 'py-[calc((max(var(--field-height-sm),var(--item-row-min-h,0px))_-_1lh)_/_2)]',
+  md: 'py-[calc((max(var(--field-height-md),var(--item-row-min-h,0px))_-_1lh)_/_2)]',
+  lg: 'py-[calc((max(var(--field-height-lg),var(--item-row-min-h,0px))_-_1lh)_/_2)]',
 }
 
 export const nakedCellRowModeAlign = 'group-data-[row-mode=auto]/cell:items-start'
@@ -583,7 +589,8 @@ export function readonlyTabStopProps(
 
 // 2026-07-08 user 拍板(verbatim「我從頭到尾哪裡有說要用全形的」):空值符號 = **半形 hyphen
 // `-`(U+002D)**，非全形 em dash `—`(U+2014)。不可編輯(readonly / standalone view /
-// table 不可編輯 cell)空值一律此符號 + `text-fg-muted`。分流邏輯 SSOT = field-context.ts
+// table 不可編輯 cell)空值一律此符號 + `text-foreground`(停用時 `text-fg-disabled`;顏色 SSOT = field-context.ts
+// `fieldEmptyColorClass`,`text-fg-muted` 列在 field-controls.spec.md 禁止 —— 2026-12-10 BL-381 L-29 更正舊註解)。分流邏輯 SSOT = field-context.ts
 // `useFieldEmptyDisplay()`(table-cell 可編輯 → 空白；其餘 → 本常數)。
 // 世界級對照:Ant ProTable `columnEmptyText` 預設 `'-'`(U+002D 半形)
 //   https://github.com/ant-design/pro-components/blob/master/src/table/Table.tsx
@@ -594,7 +601,7 @@ export const EMPTY_DISPLAY = '-'
  * Field family view path bare-span helper — `sm/md → text-body` / `lg → text-body-lg`,
  * 跨 9 元件 view 視覺尺寸統一(user 抓 LinkInput 字體跟其他 Field 不一致 = SSOT 違反)。
  * Consumer:LinkInput / Select / Combobox / DatePicker / TimePicker / PeoplePicker non-D-path bare-span 套此 class
- *(PeoplePicker 2026-11-17 補上,A100;六個元件 × showDisplayEndIcon 兩值的像素閘 scripts/field-view-font-size-invariant.mjs)。
+ *(PeoplePicker 2026-11-17 補上,A100;六個元件 × showDisplayEndIcon 兩值的像素閘 scripts/gates/browser/field-view-font-size-invariant.mjs)。
  */
 export const fieldDisplayTextClass = (size: 'sm' | 'md' | 'lg'): string =>
   size === 'lg' ? 'text-body-lg' : 'text-body'
@@ -612,7 +619,7 @@ export const fieldDisplayTextClass = (size: 'sm' | 'md' | 'lg'): string =>
  *     uiSize.css --field-control-py-* 的 −1px、本檔 tagPadding 的 −2px。2026-11-25 前沒扣 → 靜止 30 / 編輯 28(sm)。
  *   - 單行:`items-center`(垂直置中於 field 高度,= edit 單行)
  *   - 多行:`items-start` + `py-[var(--field-control-py-N)]`(頂對齊 + 上下內距,**= Textarea edit 同一 token**,textarea.tsx;
- *     read↔edit 零跳)。⚠️ 與 Textarea 同值 = SSOT 契約,`scripts/inline-edit-view-geometry-invariant.mjs`
+ *     read↔edit 零跳)。⚠️ 與 Textarea 同值 = SSOT 契約,`scripts/gates/static/inline-edit-view-geometry-invariant.mjs`
  *     機械鎖(Textarea py 一改即紅;min-h 的 −2px 同一支鎖)。
  *
  * 值-格式化路徑(Select→Tag / Date / avatar)同樣用此 helper **包住** `<Control mode="view">`(inline-edit.tsx
@@ -625,7 +632,7 @@ export const fieldViewGeometry = (size: 'sm' | 'md' | 'lg', multiline?: boolean)
     size === 'md' && 'min-h-[calc(var(--field-height-md)_-_2_*_var(--field-border-width))]',
     size === 'lg' && 'min-h-[calc(var(--field-height-lg)_-_2_*_var(--field-border-width))]',
     // 多行 view py 必等於 Textarea edit py(同一 --field-control-py-* token),否則
-    // InlineEdit 多行 read↔edit 垂直跳位;scripts/inline-edit-view-geometry-invariant.mjs 機械鎖。
+    // InlineEdit 多行 read↔edit 垂直跳位;scripts/gates/static/inline-edit-view-geometry-invariant.mjs 機械鎖。
     multiline && 'items-start',
     multiline && size === 'sm' && 'py-[var(--field-control-py-sm)]',
     multiline && size === 'md' && 'py-[var(--field-control-py-md)]',

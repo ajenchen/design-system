@@ -163,9 +163,9 @@
             "immutableReleases": {"const": true},
             "requiredChecks": {
               "type": "array",
-              "minItems": 1,
-              "maxItems": 1,
-              "allOf": [{"$ref": "#/$defs/containsAuthorityVerifyCheck"}]
+              "minItems": 2,
+              "maxItems": 2,
+              "allOf": [{"$ref": "#/$defs/containsAuthorityVerifyCheck"}, {"$ref": "#/$defs/containsAuthorityFullSuiteCheck"}]
             },
             "tagPolicy": {
               "type": "object",
@@ -306,6 +306,24 @@
       "required": ["context", "integration", "trustSource", "workflow", "requiredEvents", "releaseRequiredEvents"],
       "properties": {
         "context": {"const": "Verify(tsc + tests + compile + build)"},
+        "integration": {"const": "githubActions"},
+        "trustSource": {"const": "repository-workflow"},
+        "workflow": {"const": ".github/workflows/ci.yml"},
+        "requiredEvents": {"const": ["pull_request"]},
+        "releaseRequiredEvents": {"const": ["push"]}
+      }
+    },
+    "containsAuthorityFullSuiteCheck": {
+      "type": "array",
+      "contains": {"$ref": "#/$defs/authorityFullSuiteCheckIdentity"},
+      "minContains": 1,
+      "maxContains": 1
+    },
+    "authorityFullSuiteCheckIdentity": {
+      "type": "object",
+      "required": ["context", "integration", "trustSource", "workflow", "requiredEvents", "releaseRequiredEvents"],
+      "properties": {
+        "context": {"const": "Full suite(合併前 exact head 全套)"},
         "integration": {"const": "githubActions"},
         "trustSource": {"const": "repository-workflow"},
         "workflow": {"const": ".github/workflows/ci.yml"},
