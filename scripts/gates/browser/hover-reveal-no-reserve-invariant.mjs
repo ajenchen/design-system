@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#滑過才出現的列尾後綴 「**沒出現時不佔位,內容用滿整列;出現時內容截斷讓位**。」 sha:fd79fa0965da
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#格內滑過才出現的鈕 「**一格最多兩顆**」 sha:e058eb4656e6
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#格內滑過才出現的鈕 「**一格最多兩顆**」 sha:f95d7740149e
 // @implements-reviewed 2026-12-12: 「**沒出現時不佔位,內容用滿整列;出現時內容截斷讓位**。」所在的段從 item-anatomy.spec.md 原文搬到「row-suffix.spec.md」(BL-373),規則沒改,判定不用改
 // @implements-reviewed 2026-12-12: 兩段從 item-anatomy.spec.md 原文搬到 row-suffix.spec.md(BL-373),規則文字沒改;補上本閘一直在量的「格內滑過才出現的鈕」那一段的宣告,判定不用改
+// @implements-reviewed 2026-12-12: 「格內滑過才出現的鈕」只把「單行的格一併浮在字上」那句的出處從 AI 判讀改成 user 原話(BL-251 檢視頁留言「都照你建議」與對話「可以，DataTable BL-251 照題 1 甲、題 2 甲進 160」;BL-454(5)),規則與「一格最多兩顆」一字未改,判定不用改
 // ═══════════════════════════════════════════════════════════════════════════
 // 滑過才出現的後綴:沒出現不佔位(BL-221,2026-12-03);出現時 —— 列尾 / 表頭截斷讓位,格內浮在字上、被蓋住的字淡出(BL-251,2026-12-06)
 // ═══════════════════════════════════════════════════════════════════════════

@@ -14318,7 +14318,8 @@
         "0.1.0-beta.162 cellcontent(wip/cellcontent 1bcb5ee4):DataTableCellContent 的名字 + 說明改用 <ItemContent mode=\"scanning\">(data-table.tsx:827),拿掉手寫的第二份;block 頭像改由 ItemAvatar 讀 ItemContent 的說明種類對齊整塊字中心。規格:item-anatomy.spec.md:971「名字行高」一列寫明由外層的列給、表格格子 = 表格第一行行高;:986 名字粗細補表格兩種格;:1015 消費表補 DataTable;data-table.spec.md:331 改成指向 item-anatomy、兩行列 +2px、名字粗細、會換行的提示用間距 token。",
         "改前改後同一支量測(Storybook 7999fcfd 對 1bcb5ee4,Playwright headless):成員表(整列置中)兩行列 55.59 → 57.59、表身 222.36 → 230.36,頭像中心 − 兩行字塊中心 0 → 0;議題清單(靠上)兩行列 55.59 → 57.59、換行列 61 不變,名字字頂 − 同列 Key / 標題 / 標籤 / 狀態字頂 0 → 0,頭像中心 − 名字那一行中心 0 → 0;匯入預覽 55.59 / 80.59 / 111 / 55.59 / 55.59 → 57.59 / 82.59 / 111 / 57.59 / 57.59,齊頂列第一行差 0 → 0;影片庫 71 不變。名字 ↔ 說明 0 → 2,名字行高 21px(14 × 1.5)前後相同。",
         "閘 scripts/item-content-leading-coherence.mjs (B)(DS 內手寫的名字 + 說明兩行字,沒用 ItemContent 也沒用間距 token 就擋下;接進 ci.yml verify-static :309-314):修前真檔 6 處全紅(data-table.tsx:822、_first-line-fixture.tsx:109 / :218 / :235、data-table.stories.tsx:633、progress-bar.principles.stories.tsx:149),修後 0;selftest (A) 4 格 + (B) 15 格兩面、meta-test 真檔注入必紅還原必綠。reading-context G10 加名字 ↔ 說明間距(對照組「間距改回 0」必紅)。DataTable 像素基準(86a4db3c、465d3e79):有變的 8 則 = 上述 4 則範例 × 標準 / 寬鬆;其中縮圖兩則併進同 key 既有的「0.1.0-beta.162 表頭不跟標準列高 + 範例不傳 standardRowHeight」那一筆(同一個 key 一個 PR 只能一筆生效,change 改為「… + BL-409」),另 6 則各一筆 BL-409;對 origin/main 與 7999fcfd 兩個基底算生效筆數都不丟例外,縮圖兩則以 CI 預設基底實跑「有變的 2 則與宣告相符」;第一行夾具 matrix / edit 115 項相同。寬鬆密度實量(globals=density:lg):成員 63.59 → 65.59、議題清單 63.59 → 65.59(換行列 69 不變)、匯入預覽 63.59 / 88.59 / 119 / 63.59 / 63.59 → 65.59 / 90.59 / 119 / 65.59 / 65.59、縮圖 79 不變。",
-        "改到 user 定過的畫面(work-process 第 1 點;規格核對 cellcontent-review.md ⑤),待 user 看圖確認:(1) 名字 ↔ 說明 0 → 2px、兩行字的列 +2px;(2) 匯入預覽角色格提示與 ProgressBar 設計原則頁「驗證信用卡中」說明行下移 2px —— 兩項都改到 user 2026-12-04「只改顏色，字維持 12px」那次定的畫面(notes/b160/decisions-morning.md:144-146);(3) 名字 400 → 500(成員、匯入預覽、影片庫)不在 12-04 範圍,但「名字粗細」整條規則本身在 item-anatomy.spec.md:982 標「AI 解讀,待 user 確認」,表格兩種格的切法是本包往下推的【AI 推導】(:993)。前後圖:notes/b162/shots/cellcontent-*-改前 / 改後.png。"
+        "改到 user 定過的畫面(work-process 第 1 點;規格核對 cellcontent-review.md ⑤),待 user 看圖確認:(1) 名字 ↔ 說明 0 → 2px、兩行字的列 +2px;(2) 匯入預覽角色格提示與 ProgressBar 設計原則頁「驗證信用卡中」說明行下移 2px —— 兩項都改到 user 2026-12-04「只改顏色，字維持 12px」那次定的畫面(notes/b160/decisions-morning.md:144-146);(3) 名字 400 → 500(成員、匯入預覽、影片庫)不在 12-04 範圍,但「名字粗細」整條規則本身在 item-anatomy.spec.md:982 標「AI 解讀,待 user 確認」,表格兩種格的切法是本包往下推的【AI 推導】(:993)。前後圖:notes/b162/shots/cellcontent-*-改前 / 改後.png。",
+        "2026-12-13 更正「待 user 看圖確認」兩項(BL-454(2)):ProgressBar 說明行 2px —— user 2026-12-12 深夜「為何這個要問我？這個按照ssot不就是要保留2px嗎？…0px難道不是漂移嗎？」(出處 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md(my-project 交接筆記,舊帳號對話當下記錄) 第 337 行;引文裡的 … 是筆記原樣),保留 2px、撤回提問;表格兩種格的名字粗細 —— user 2026-12-12 21:35 決策頁「三題可以都照你建議」(見 BL-453 evidence)→ 甲。兩項都已有 user 原話,不再是待確認"
       ],
       "valueGate": "①",
       "verifiedAt": "84eb821f7",
@@ -15657,7 +15658,7 @@
       "id": "BL-448",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "rootCause": "share-members-dialog-aspect-ratio-max-height",
       "title": "分享對話框(成員清單範例)拿掉底部按鈕列,最大高度要壓到多少(400 / 480 / 560)—— 目標 0.1.0-beta.162",
       "suggestion": "實量:現行高度跟著視窗填滿(視窗 900 時對話框 804 高、寬 480)。拿掉底部按鈕列(關閉靠標題列 ×)。【AI 推導】建議 480:與對話框寬度檔 md 480 相同 = 正方形,直接解掉「長寬比怪」;400 是寬度檔 sm 的值、清單可見列較少;560 不在寬度檔位上。對話框高度規則照 dialog.spec.md:90–108(maxHeight 只能往更矮調),只改範例、不改元件。",
@@ -15688,37 +15689,82 @@
         {
           "source": 0,
           "sentence": "我認為圖二不用footer",
-          "state": "open",
-          "reason": "已定:拿掉底部按鈕列,隨決策包一起做"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1809",
+              "anchor": "不放底部按鈕列:改權限、移除都是改了就生效"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         },
         {
           "source": 1,
           "sentence": "這個modal的長寬比感覺有點怪，可能最大高度要小一點？",
-          "state": "open",
-          "reason": "等決策頁選最大高度"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1761",
+              "anchor": "最大高 560(user 2026-12-12「我覺得至少560吧」,BL-448)"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1763",
+              "anchor": "<DialogContent maxHeight={560}>"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         },
         {
           "source": 2,
           "sentence": "高度本來就不一定要用寬度檔位吧？",
-          "state": "open",
-          "reason": "回答:對,高度沒有檔位規定(dialog.spec.md:90–108),頁上的檔位理由是 AI 推導、已撤回"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1761",
+              "anchor": "只往更矮調,沒有檔位"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         },
         {
           "source": 2,
           "sentence": "重點是比例美觀且可視範圍合理即可，感覺丙的可視範圍比較合理一點，我覺得至少560吧",
-          "state": "open",
-          "reason": "已定:maxHeight 傳 560,拿掉底部按鈕列,實作包處理"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1761",
+              "anchor": "最大高 560(user 2026-12-12「我覺得至少560吧」,BL-448)"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1763",
+              "anchor": "<DialogContent maxHeight={560}>"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         }
       ],
       "order": 70,
       "orderReason": "你 2026-12-12 在 0.1.0-beta.162 檢視頁與對話裡提出、要在 162 發版前定案(tar 期限 2027-01-13)",
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-449",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "rootCause": "row-suffix-over-24px-alignment-removed-2026-06-12",
       "title": "清單列的列尾比 24px 大(例如 32px 下拉)而且有第二行說明時,列尾對第一行還是對兩行中間 —— 目標 0.1.0-beta.162",
       "suggestion": "實量(沒有前綴的兩行列、列尾 32px 下拉):對第一行 = 下拉上緣貼齊列頂 0px、下方 17.6px;對兩行中間 = 上下各 8.8px。歷史:2026-06-12 以前 item-anatomy.spec.md 寫列尾與前綴用同一條 24px 公式(大於 24px → 對兩行中間,a342a9717 版 :389 / :502),9935caf90(2026-06-12 深度稽核)以「零實作」改成列尾一律對第一行,查無 user 對這題的原話。世界級 8 家:對齊頂端 3(Polaris、Carbon、Primer)、置中 3(Material 3、Ant、Atlassian)、查不到 2;0 家依列尾大小切換,0 家限制列尾不超過 24px 或建議改用大前綴。【AI 推導】建議乙(恢復舊規則:列尾大於 24px 且有說明 → 對兩行中間,用既有的 ROW_END_BLOCK_WHEN_DESCRIBED);不採「列尾限 24px」(0 家這樣做)。沒有前綴、列尾不大於 24px 的兩行列照舊對第一行(user 12/12 已定,另補理由句)。",
@@ -15728,7 +15774,10 @@
         "世界級對照(2026-12-12 研究代理查證 8 家,結果記在 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md「0000000」段):對齊頂端 Polaris、Carbon、Primer;置中 Material 3、Ant、Atlassian;查不到 2 家",
         "2026-12-12 21:0x 條件查證:item-anatomy.spec.md:601–603「字後面的東西限 24px 高 … 列尾 … ≤ 24px … 比 24 高的東西沒有位置可放」是 5b220c4f3(2026-12-09,AI 寫,未發布)加的 = 決策頁的丙;決策頁漏寫這一點(只寫「0 家這樣做、不建議」),已在留言串承認。該句與現有範例衝突:分享對話框角色鈕 Button text size sm = h-field-sm 28px(button.tsx:215;md 密度 --field-height-sm 28)放在列尾(item-anatomy.stories.tsx:1780),靠大頭像列的兩行對齊盒才放得下。",
         "乙的乾淨寫法(一條規則,實作時寫進 item-anatomy.spec.md「24px 閾值對齊規則」、row-suffix.spec.md 對齊表與 601–603):前綴照舊(≤24 對第一行、>24 + 說明對兩行字中間);列尾用同一個 24 判準 —— 有說明時,前綴或列尾任一高過 24 → 列尾對兩行字中間,其餘對第一行;名字後面與行尾仍限 24(一行高的盒子)。row-suffix.spec.md「一條限制」表的條件跟著從「大前綴 + 說明」改成「大前綴或大列尾 + 說明」。數值只用既有 PREFIX_BLOCK_FORMULA / ROW_END_BLOCK_WHEN_DESCRIBED,不新增。世界級 3 / 3 分歧,不違背。",
-        "2026-12-12 user 已在決策頁 e2c2cae8 回覆(見 source 最後一句)→ 由 user-decision 轉 user-directed,待實作包照定案做"
+        "2026-12-12 user 已在決策頁 e2c2cae8 回覆(見 source 最後一句)→ 由 user-decision 轉 user-directed,待實作包照定案做",
+        "user 2026-12-12 深夜原話(出處 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md(my-project 交接筆記,舊帳號對話當下記錄) 第 343 行):「有不超過24px的前綴時，列尾一樣對齊第一行？我覺得是，否則對齊的基線就會歪七扭八？用這樣推到底該做什麼選擇？」—— row-suffix.spec.md「為什麼沒有前綴、列尾 ≤ 24px 的兩行列仍對第一行」引的就是這句",
+        "user 2026-12-12 深夜原話(出處 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md(my-project 交接筆記,舊帳號對話當下記錄) 第 346 行):「除非列尾裝了超過24px的元件才會變成跟兩行垂直置中？」—— row-suffix.spec.md「2026-12-12 補:列尾也看自己多大(BL-449)」引的就是這句",
+        "2026-12-13 清單列包:規格(row-suffix.spec.md、item-anatomy.spec.md)、範例(通知設定卡片)、閘(row-suffix-first-line-invariant)照乙;元件程式 item-anatomy.tsx(useRowEndTall、ItemSuffix)與 menu-item.tsx(列尾盒)在實作者 session 被 check_substantive_edit_approval_preflight 擋下(user 選乙的原話在舊帳號決策頁留言 c26fe35f,hook 只讀本對話);user 2026-12-13 在本對話回「BL-449 照乙，可以」後由協調者在主簽出照核對者判「與規格一致」的改法套用,npm run build:lib exit 0;瀏覽器閘本機不准綁埠,交 CI"
       ],
       "source": [
         {
@@ -15751,37 +15800,103 @@
         {
           "source": 0,
           "sentence": "前幾版的規則有看列尾多大吧？",
-          "state": "open",
-          "reason": "查證:舊規則有,2026-06-12 由 9935caf90 拿掉,查無 user 原話"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:108",
+              "anchor": "2026-12-12 補:列尾也看自己多大(BL-449)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         },
         {
           "source": 0,
           "sentence": "只是後來被AI刪了？",
-          "state": "open",
-          "reason": "查證:是 AI 改的(深度稽核),等決策頁"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:108",
+              "anchor": "2026-06-12 深度稽核(9935caf90)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         },
         {
           "source": 1,
           "sentence": "前綴不超過24px,那列尾也應該建議不超過24px?",
-          "state": "open",
-          "reason": "查證:世界級 0 家限制列尾 24px,等決策頁"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:603",
+              "anchor": "**列尾可以放比 24 高的東西**"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:108",
+              "anchor": "沒有一家依"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         },
         {
           "source": 1,
           "sentence": "如果列尾超過24px,應該建議用大前綴圖示？",
-          "state": "open",
-          "reason": "查證:世界級 0 家建議改大前綴,等決策頁"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:603",
+              "anchor": "**列尾可以放比 24 高的東西**"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:108",
+              "anchor": "沒有一家依"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         },
         {
           "source": 2,
           "sentence": "確保符合我們ds一致設計語言且不違背世界級設計且不漂移且SSOT且整個item anatomy設計原則合理乾淨簡潔一氣呵成且沒有衝突且SSOT且在各種情境都有一翻兩瞪眼的建議用法就照你建議",
-          "state": "open",
-          "reason": "已定:乙(條件查證見 evidence;603 行一起改),實作包處理並附前後圖"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:603",
+              "anchor": "**列尾可以放比 24 高的東西**"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:260",
+              "anchor": "export function useRowEndTall("
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:1313",
+              "anchor": "tall && ROW_END_BLOCK_WHEN_DESCRIBED,"
+            },
+            {
+              "at": "packages/design-system/src/components/Menu/menu-item.tsx:253",
+              "anchor": "const rowEndTall = useRowEndTall(rowEndRef"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         }
       ],
       "order": 71,
       "orderReason": "你 2026-12-12 在 0.1.0-beta.162 檢視頁與對話裡提出、要在 162 發版前定案(tar 期限 2027-01-13)",
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-450",
@@ -15807,7 +15922,7 @@
       "id": "BL-451",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "rootCause": "share-dialog-role-selector-approved-bordered-reversed-without-asking",
       "title": "分享對話框的角色選擇器:撤回你先前同意的「改成有框的下拉」,維持無框文字選單嗎 —— 目標 0.1.0-beta.162",
       "suggestion": "【AI 推導】建議甲:維持無框文字按鈕 + 選單(DropdownMenu:檢視者 / 編輯者單選打勾、分隔線、紅字「移除」→ 確認框),寬度跟字走、靠右。理由:(1) 同一個清單要放「移除」這個動作,只有選單能放 —— Primer、Carbon、Spectrum、Fluent、Atlassian 明文允許選單混放單選項與動作;下拉欄位只能放值(GitLab Pajamas:清單底部的動作不能改變選項的狀態);(2) DS 已定的判準 popover.spec.md:117–125(user 2026-12-03 同意):勾了就生效、只有選單項 → DropdownMenu;(3) Google、Dropbox、Figma、Notion、Confluence 都把移除放在同一個下拉;有截圖的 5 家觸發鈕都無框、跟字走,0 家固定寬;(4) Spectrum 明文:清單每列重複的控制項用無框,完整外框會和列內容搶視覺。乙(有框下拉)時「移除」只能另放一顆鈕(user 2026-12-09 說過這種「超級少看到」)。底層元件各家多未公開,唯一查得到原始碼的 GitLab 是下拉選擇框 + 移除另放(2026-12-12 代理查證)。另:dropdown-menu.spec.md:26 的第二套判準(選完要保留選中狀態 → SelectMenu)與 popover.spec.md:125 打架,屬規格整理,實作包一起改成指向 popover.spec.md。",
@@ -15867,82 +15982,252 @@
         {
           "source": 0,
           "sentence": "role應該是固定寬度的field吧？",
-          "state": "open",
-          "reason": "已定:甲 維持無框選單(DropdownMenu;移除留在同一選單最後)(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:26",
+              "anchor": "判準只住 `../Popover/popover.spec.md`"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "anchor": "- **角色選擇器的出處**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         },
         {
           "source": 0,
           "sentence": "看起來比較整齊？",
-          "state": "open",
-          "reason": "已定:甲 維持無框選單(DropdownMenu;移除留在同一選單最後)(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:26",
+              "anchor": "判準只住 `../Popover/popover.spec.md`"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "anchor": "- **角色選擇器的出處**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         },
         {
           "source": 1,
           "sentence": "對話框的角色選擇器可以改成有框的下拉",
-          "state": "open",
-          "reason": "已定:甲 維持無框選單(DropdownMenu;移除留在同一選單最後)(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:26",
+              "anchor": "判準只住 `../Popover/popover.spec.md`"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "anchor": "- **角色選擇器的出處**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         },
         {
           "source": 2,
           "sentence": "世界級的設計都是當成一個選項",
-          "state": "open",
-          "reason": "已定:甲 維持無框選單(DropdownMenu;移除留在同一選單最後)(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:26",
+              "anchor": "判準只住 `../Popover/popover.spec.md`"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "anchor": "- **角色選擇器的出處**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         },
         {
           "source": 3,
           "sentence": "世界級的設計就是把他做成一個選項的樣子，難道世界級的設計不是field是按鈕？",
-          "state": "open",
-          "reason": "已定:甲 維持無框選單(DropdownMenu;移除留在同一選單最後)(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:26",
+              "anchor": "判準只住 `../Popover/popover.spec.md`"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "anchor": "- **角色選擇器的出處**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         },
         {
           "source": 4,
           "sentence": "選了就改變label的行為不是跟field很像嗎？",
-          "state": "open",
-          "reason": "已定:甲 維持無框選單(DropdownMenu;移除留在同一選單最後)(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:26",
+              "anchor": "判準只住 `../Popover/popover.spec.md`"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "anchor": "- **角色選擇器的出處**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         },
         {
           "source": 4,
           "sentence": "你真的有查證？",
-          "state": "open",
-          "reason": "已定:甲 維持無框選單(DropdownMenu;移除留在同一選單最後)(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:26",
+              "anchor": "判準只住 `../Popover/popover.spec.md`"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "anchor": "- **角色選擇器的出處**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         },
         {
           "source": 4,
           "sentence": "以及若是用按鈕，寬度應該會變成跟著內容長，且按鈕本身就是靠右吧？",
-          "state": "open",
-          "reason": "已定:甲 維持無框選單(DropdownMenu;移除留在同一選單最後)(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:26",
+              "anchor": "判準只住 `../Popover/popover.spec.md`"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "anchor": "- **角色選擇器的出處**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         },
         {
           "source": 5,
           "sentence": "所以分享那個對話框的角色要選什麼元件以及為何，你給我結論了嗎？",
-          "state": "open",
-          "reason": "已定:甲 維持無框選單(DropdownMenu;移除留在同一選單最後)(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:26",
+              "anchor": "判準只住 `../Popover/popover.spec.md`"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "anchor": "- **角色選擇器的出處**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         },
         {
           "source": 5,
           "sentence": "這個不是有交接？",
-          "state": "open",
-          "reason": "已定:甲 維持無框選單(DropdownMenu;移除留在同一選單最後)(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:26",
+              "anchor": "判準只住 `../Popover/popover.spec.md`"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "anchor": "- **角色選擇器的出處**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         },
         {
           "source": 6,
           "sentence": "待辦不是叫你研究世界級的設計到底是用什麼元件以及為何？",
-          "state": "open",
-          "reason": "已定:甲 維持無框選單(DropdownMenu;移除留在同一選單最後)(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:26",
+              "anchor": "判準只住 `../Popover/popover.spec.md`"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "anchor": "- **角色選擇器的出處**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         },
         {
           "source": 7,
           "sentence": "所以每一家都是按鈕？",
-          "state": "open",
-          "reason": "已定:甲 維持無框選單(DropdownMenu;移除留在同一選單最後)(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:26",
+              "anchor": "判準只住 `../Popover/popover.spec.md`"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "anchor": "- **角色選擇器的出處**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         },
         {
           "source": 7,
           "sentence": "且按鈕label是可以隨著所選選項變換彷彿field?",
-          "state": "open",
-          "reason": "已定:甲 維持無框選單(DropdownMenu;移除留在同一選單最後)(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:26",
+              "anchor": "判準只住 `../Popover/popover.spec.md`"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1045",
+              "anchor": "- **角色選擇器的出處**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-452",
@@ -16120,7 +16405,7 @@
       "id": "BL-454",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "verifiedAt": "84eb821f7",
       "rootCause": "stale-provenance-markers-and-duplicate-menu-criterion-162",
@@ -16133,7 +16418,8 @@
       ],
       "goalLink": {
         "none": "規格出處與判準一致性整理;對應 user 2026-12-12「還有什麼類似這樣你他媽忘記叫我決策但其實按照工作規範其實必須我決策？」的清查結果"
-      }
+      },
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-455",
@@ -16158,7 +16444,7 @@
       "id": "BL-456",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "84eb821f7",
       "rootCause": "page-list-row-inline-padding-no-shared-constant",
       "title": "頁面清單列左右內距漂移:兩則手刻範例用 12、規格是 16(內容與列尾間距也要 16)—— 目標 0.1.0-beta.162",
@@ -16174,8 +16460,25 @@
         {
           "source": 0,
           "sentence": "下面兩個可能是手刻的範例，有漂移吧？",
-          "state": "open",
-          "reason": "已回 user:有漂移(12 vs 規格 16);待實作包照規格改 3 處 + 擴既有閘 + 重拍"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:290",
+              "anchor": "<ItemSuffix rowPaddingEnd=\"1rem\" rowColumnGap=\"0.75rem\">"
+            },
+            {
+              "at": "packages/design-system/src/components/CircularProgress/circular-progress.principles.stories.tsx:61",
+              "anchor": "'flex items-start gap-2 border border-border rounded-md px-4'"
+            },
+            {
+              "at": "scripts/gates/static/story-layer-drift-invariant.mjs:287",
+              "anchor": "(e) 第二種(2026-12-12,BL-456)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Sonnet 5.5 claude-sonnet-5-5,2026-12-13 清單列包核對,工作樹 agent-a3e4fe327765bdda2 基底 44226ab30):逐列對原話讀落地處原文;必修三項(引文出處、設定列字重、BL-449 元件程式)由協調者修正後再驗"
+          }
         }
       ],
       "evidence": [
@@ -16185,7 +16488,8 @@
         "none": "DS 範例須照規格(範例最高準則);user 指出的視覺漂移"
       },
       "order": 75,
-      "orderReason": "你 2026-12-12 在 0.1.0-beta.162 檢視頁留言指出、要在 162 發版前改好(tar 期限 2027-01-13)"
+      "orderReason": "你 2026-12-12 在 0.1.0-beta.162 檢視頁留言指出、要在 162 發版前改好(tar 期限 2027-01-13)",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-457",
@@ -16198,7 +16502,7 @@
       "title": "session 換資料夾後,結束前檢查拿舊資料夾當專案根:檢查程式用新資料夾的、要檢查的檔卻去舊資料夾找,找不到就整支沒跑(user 手機上看到一長串 Cannot find module)",
       "suggestion": "scripts/run-provider-hook.mjs 約 :1676–1694:專案根優先取明示提示(GOVERNANCE_PROJECT_DIR / CLAUDE_PROJECT_DIR),cwd 只當備援。session 用 change_directory 移到同一專案的另一份 checkout 後,CLAUDE_PROJECT_DIR 仍是開 session 時的資料夾,而 hook 程式本身是新 cwd 那份(settings 指令是相對路徑 node scripts/run-provider-hook.mjs)→ 程式與專案根分屬兩份 checkout(M37:開 session 時的值被當成「現在在哪個專案」)。修法:提示指向的 checkout 與執行中的 hook 程式所在 checkout 是同一專案的不同副本時,以執行中那份為準並警告一次;提示指向 plugin cache 這種非 checkout 的情況維持現行。兩面測試:提示 = 舊副本、程式 = 新副本 → 專案根 = 新副本;提示 = 消費者專案、程式在 plugin cache → 專案根 = 消費者專案。同族:packages/design-system/ds-canonical/hooks 下用 $PROJECT_DIR/scripts/… 的 6 支都受影響,修入口一處即全修。",
       "evidence": [
-        "2026-12-12 user 手機截圖:Stop says: Content-quality Stop check execution failed (exit 1) … Cannot find module /Users/chenqiren/…/my-project/scripts/gates/static/audit-content-quality.mjs。實查:session 已移到 /private/tmp/claude-501/ds162(pkg/b162,scripts 已分子資料夾);.claude/settings.json Stop 指令 = node scripts/run-provider-hook.mjs(相對 cwd = ds162);stop_repository_text_checks.sh:13 PROJECT_DIR=${GOVERNANCE_PROJECT_DIR:-$(pwd)},:24 node \"$PROJECT_DIR/scripts/gates/static/audit-content-quality.mjs\";主資料夾在 main 84eb821f7,該檔在 scripts/audit-content-quality.mjs(舊位置)。同族 6 支 hook 用 $PROJECT_DIR/scripts/…。"
+        "2026-12-12 user 手機截圖:Stop says: Content-quality Stop check execution failed (exit 1) … Cannot find module /Users/<帳號>/…/my-project/scripts/gates/static/audit-content-quality.mjs。實查:session 已移到 /private/tmp/claude-501/ds162(pkg/b162,scripts 已分子資料夾);.claude/settings.json Stop 指令 = node scripts/run-provider-hook.mjs(相對 cwd = ds162);stop_repository_text_checks.sh:13 PROJECT_DIR=${GOVERNANCE_PROJECT_DIR:-$(pwd)},:24 node \"$PROJECT_DIR/scripts/gates/static/audit-content-quality.mjs\";主資料夾在 main 84eb821f7,該檔在 scripts/audit-content-quality.mjs(舊位置)。同族 6 支 hook 用 $PROJECT_DIR/scripts/…。"
       ],
       "goalLink": {
         "none": "治理檢查的可靠性:結束前檢查在換資料夾後靜默不跑(user 看得到的錯)"

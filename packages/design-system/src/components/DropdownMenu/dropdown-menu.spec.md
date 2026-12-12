@@ -23,7 +23,7 @@ DropdownMenu 是按鈕觸發的**動作選單**——使用者從中選擇一個
 
 ### 與 SelectMenu 的區別
 
-SelectMenu 是**選值**(選完後值留在 field 裡),DropdownMenu 是**執行**(選完後觸發動作,選單關閉)。判斷標準:「選完之後,畫面上是否需要保留選中狀態?」需要 → SelectMenu;不需要 → DropdownMenu。
+SelectMenu 是**選值**(選完後值留在 field 裡),DropdownMenu 是**執行**(選完後觸發動作,選單關閉)。按鈕彈出的清單用哪一個,判準只住 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」(勾了就生效、只有選單項 → DropdownMenu;另外要搜尋框或底部按鈕 → SelectMenu 型清單),本檔不另立第二套。2026-12-12 前這裡另寫一句判斷標準「選完之後,畫面上是否需要保留選中狀態?」需要 → SelectMenu,與該段打架:分享名單的角色選擇器選完後觸發鈕顯示目前的角色,照該段仍是 DropdownMenu 的 RadioItem(`../../patterns/element-anatomy/item-anatomy.spec.md`「消費元件預設」頁面列表「列尾改權限」那一列;BL-451 user 2026-12-12「三題可以都照你建議」定甲 = 維持選單),依 BL-454(7) 改成指向。
 
 心智模型:SelectMenu 的選單是 **field 的延伸**(使用者在「編輯欄位裡的值」,trigger 持續顯示當前值);DropdownMenu 的選單是**動作清單**(執行一次性動作後選單消失,畫面不留痕)。CheckboxItem / RadioItem 雖涉「選擇」,屬即時生效設定非選值(見「Item 類型」)。
 
@@ -42,7 +42,7 @@ SelectMenu 是**選值**(選完後值留在 field 裡),DropdownMenu 是**執行*
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 選值（選項留在 field 裡）| `Select` / `SelectMenu` | DropdownMenu 點完即關閉，不保留選中狀態 |
+| 選值（選項留在 field 裡）| `Select` / `SelectMenu` | 值要留在欄位裡;按鈕彈出的清單用哪一個照 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」(本檔「與 SelectMenu 的區別」) |
 | 主要 CTA（儲存、送出）| `Button` | 主要動作應該直接可見，不該隱藏在選單裡 |
 | 切換平行視圖 | `Tabs` / `SegmentedControl` | view 切換應該持續可見，不是 one-shot |
 | 少於 3 個動作 | 直接放 Button | 2 個動作用 menu 是多餘的藏匿 |

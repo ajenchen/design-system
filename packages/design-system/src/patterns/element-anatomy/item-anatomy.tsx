@@ -225,6 +225,7 @@ const ROW_END_FOLLOW_PREFIX = [
  * 掛在 `<ItemSuffix className>`:同一行的 `<ItemContent>` 有說明 → 列尾的對齊盒 = 同一條公式的高度
  *(名字一行 + 間距 + 說明一行的中間);沒有說明 → 維持一行高。變數由 ItemSuffix 自己宣告(ROW_END_FOLLOW_PREFIX),這裡只讀、不另寫公式。
  * 產品端組列用 `<ItemPrefix align="block">`,列尾自動跟,不用這個。
+ * ItemSuffix 自己裡面有 > 24px 的東西時也掛這一組(下方 useRowEndTall)。
  */
 export const ROW_END_BLOCK_WHEN_DESCRIBED = [
   "[[data-item-desc=scanning]~&]:h-[var(--item-prefix-block-scanning)]",
@@ -232,6 +233,48 @@ export const ROW_END_BLOCK_WHEN_DESCRIBED = [
   "[[data-item-desc=reading]~&]:h-[var(--item-prefix-block-reading)]",
   "[[data-item-desc=reading-lg]~&]:h-[var(--item-prefix-block-reading-lg)]",
 ].join(" ")
+
+// ── 列尾自己比 24px 高(row-suffix.spec.md「列尾對哪裡」第二列;2026-12-12 BL-449)──────────────
+//
+// 列尾裡畫出來的東西最高的那一個 > 24px(欄位高的下拉、28 的角色鈕)→ 有說明時列尾對兩行字中間(同大前綴那個盒子),不論前綴;
+// 24 = 前綴的同一個閾值(上方「Prefix 對齊高度:24px 閾值公式」)。這一題要知道子元素畫出來多高,CSS 選擇器看不到 → 掛上後量:
+// useLayoutEffect 在畫面畫出來之前跑,首繪不會先錯;之後大小再變(密度切換改欄位高)由 ResizeObserver 接。
+// 有沒有說明仍交給 CSS(ROW_END_BLOCK_WHEN_DESCRIBED 的兄弟選擇器 / MenuItem 自己的 description),說明出現 / 消失不必另盯。
+// 量 offsetHeight(版面高,不吃 transform):浮層開場的縮放動畫不會把 26px 量成 24.7。
+const ROW_END_TALL_THRESHOLD_PX = 24
+
+function rowEndTallestChildPx(el: Element): number {
+  let max = 0
+  for (const child of Array.from(el.children)) {
+    const h = child instanceof HTMLElement ? child.offsetHeight : child.getBoundingClientRect().height
+    // display: contents 的包裝(沒有自己的盒子)→ 看它裡面
+    max = Math.max(max, h === 0 && getComputedStyle(child).display === "contents" ? rowEndTallestChildPx(child) : h)
+  }
+  return max
+}
+
+/**
+ * @internal 列尾容器量自己裡面最高的東西是否 > 24px(ItemSuffix、MenuItem 的列尾盒)。
+ * `enabled = false` 一律回 false、不量(例:表格格內浮在字上的鈕,不是列尾)。
+ */
+export function useRowEndTall(ref: React.RefObject<HTMLElement | null>, enabled: boolean): boolean {
+  const [tall, setTall] = React.useState(false)
+  // 不帶依賴:列尾的內容由呼叫端 render 決定,每次 render 後重量一次(值沒變 React 不重繪)
+  React.useLayoutEffect(() => {
+    const el = ref.current
+    if (!enabled || !el) {
+      setTall(false)
+      return
+    }
+    const measure = () => setTall(rowEndTallestChildPx(el) > ROW_END_TALL_THRESHOLD_PX)
+    measure()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(measure)
+    for (const child of Array.from(el.children)) observer.observe(child)
+    return () => observer.disconnect()
+  })
+  return tall
+}
 
 // ── Helper components ──────────────────────────────────────────────────────
 
@@ -1116,7 +1159,8 @@ export function rowEndSuffixStyle(rowPaddingEnd: string, rowColumnGap: string = 
 // ── Item suffix slot ──────────────────────────────────────────────────────
 //
 // `<ItemSuffix>` — 列尾:整列最右邊的容器(row-suffix.spec.md「列後面的東西:三個位置」;另兩個位置「名字後面」「行尾」在 `<ItemContent>`)。
-// - 對齊前綴那條線(ROW_END_FOLLOW_PREFIX):前綴 ≤ 24px 或沒有說明 → 一行高、對第一行;大前綴 + 說明 → 前綴的對齊盒(同一條公式)。
+// - 對齊前綴那條線(ROW_END_FOLLOW_PREFIX):前綴與列尾都 ≤ 24px 或沒有說明 → 一行高、對第一行;大前綴或列尾裡有 > 24px 的東西
+//   + 說明 → 前綴的對齊盒(同一條公式;列尾自己大的那一半由 useRowEndTall 量、掛 ROW_END_BLOCK_WHEN_DESCRIBED,2026-12-12 BL-449)。
 //   2026-12-09 前是「一律一行高、對第一行,跟前綴各自獨立」(取代紀錄見規格同段「來由」)
 // - `ml-auto`:靠右
 // - `gap-2`:多個 inline action 之間的標準間距(inline-action.spec.md canonical SSOT)
@@ -1248,27 +1292,38 @@ export interface ItemSuffixProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 export const ItemSuffix = React.forwardRef<HTMLSpanElement, ItemSuffixProps>(
-  ({ className, hoverReveal = false, hoverGroup = "menu-item", rowPaddingEnd, rowColumnGap, style, ...props }, ref) => (
-    <span
-      ref={ref}
-      // 宿主認得出「這是一顆滑過才出現的後綴」(MenuItem 後綴容器只裝它時不再包一層;Sidebar 列鈕的預留跟它的出現條件走)
-      data-hover-reveal={hoverReveal ? "" : undefined}
-      // 位置記號(量測閘認位置用,不帶樣式):列尾;名字後面 / 行尾的記號在 ItemContent
-      data-item-slot="row-end"
-      className={cn(
-        ROW_END_FOLLOW_PREFIX,
-        "shrink-0 ml-auto flex items-center gap-2",
-        hoverReveal && (hoverGroup === "cell" ? SUFFIX_HOVER_REVEAL_OVERLAY : [SUFFIX_HOVER_REVEAL_BASE, SUFFIX_HOVER_REVEAL_BY_GROUP[hoverGroup]]),
-        className
-      )}
-      style={
-        hoverReveal
-          // 格內浮在字上:與內容只隔列的 gap,不吃 rowPaddingEnd(格不是列的右端)
-          ? { ...hoverRevealSuffixStyle(hoverGroup === "cell" ? undefined : rowPaddingEnd, rowColumnGap), ...style }
-          : rowPaddingEnd ? { ...rowEndSuffixStyle(rowPaddingEnd, rowColumnGap), ...style } : style
-      }
-      {...props}
-    />
-  )
+  ({ className, hoverReveal = false, hoverGroup = "menu-item", rowPaddingEnd, rowColumnGap, style, ...props }, forwardedRef) => {
+    const localRef = React.useRef<HTMLSpanElement | null>(null)
+    const setRef = React.useCallback((el: HTMLSpanElement | null) => {
+      localRef.current = el
+      if (typeof forwardedRef === "function") forwardedRef(el)
+      else if (forwardedRef) forwardedRef.current = el
+    }, [forwardedRef])
+    // 列尾裡有 > 24px 的東西 → 有說明時對兩行字中間(useRowEndTall 上方說明);格內浮在字上的鈕不是列尾、不量
+    const tall = useRowEndTall(localRef, !(hoverReveal && hoverGroup === "cell"))
+    return (
+      <span
+        ref={setRef}
+        // 宿主認得出「這是一顆滑過才出現的後綴」(MenuItem 後綴容器只裝它時不再包一層;Sidebar 列鈕的預留跟它的出現條件走)
+        data-hover-reveal={hoverReveal ? "" : undefined}
+        // 位置記號(量測閘認位置用,不帶樣式):列尾;名字後面 / 行尾的記號在 ItemContent
+        data-item-slot="row-end"
+        className={cn(
+          ROW_END_FOLLOW_PREFIX,
+          tall && ROW_END_BLOCK_WHEN_DESCRIBED,
+          "shrink-0 ml-auto flex items-center gap-2",
+          hoverReveal && (hoverGroup === "cell" ? SUFFIX_HOVER_REVEAL_OVERLAY : [SUFFIX_HOVER_REVEAL_BASE, SUFFIX_HOVER_REVEAL_BY_GROUP[hoverGroup]]),
+          className
+        )}
+        style={
+          hoverReveal
+            // 格內浮在字上:與內容只隔列的 gap,不吃 rowPaddingEnd(格不是列的右端)
+            ? { ...hoverRevealSuffixStyle(hoverGroup === "cell" ? undefined : rowPaddingEnd, rowColumnGap), ...style }
+            : rowPaddingEnd ? { ...rowEndSuffixStyle(rowPaddingEnd, rowColumnGap), ...style } : style
+        }
+        {...props}
+      />
+    )
+  }
 )
 ItemSuffix.displayName = "ItemSuffix"

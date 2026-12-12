@@ -5,8 +5,8 @@
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2:頂部 「第 3 列 = ③ 第 1 條預設(element:控件列、input / button / alert、文字)」 sha:903a86c53bf7
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。」 sha:a781ad4c8500
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「1. **預設** = `tight`」 sha:a781ad4c8500
- * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「有任何一邊不是:是別的內容(例:上方的邀請欄)、是視窗邊緣(**視窗邊緣不算邊**)、或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。」 sha:ee1266785700
- * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「自己寫的卡片照同一條規則手寫 —— 空狀態出現時卡片的底內距寫 0」 sha:ee1266785700
+ * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「有任何一邊不是:是別的內容(例:上方的邀請欄)、是視窗邊緣(**視窗邊緣不算邊**)、或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。」 sha:f6950f3a4156
+ * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「自己寫的卡片照同一條規則手寫 —— 空狀態出現時卡片的底內距寫 0」 sha:f6950f3a4156
  * @implements-reviewed 2026-12-12: 規格核對兩條必修 —— 表的「有框、高度固定或撐滿的區域」位置欄拿掉「上下至少各 bottom」(framed 改成上下可伸縮的留白,撐滿區域變矮時仍置中)、右側面板拆成有底部區(置中)/ 沒有底部區(靠上);兩句引文一字未改。判定跟著改:新格 agentpanel-new-conversation-short(1280×300 置中,修前 48 / 5 紅)、appshell-aside-empty-with-footer(置中,修前靠上 96 紅),--selftest 判定表與 (d) 真建置對照各加兩格
  * @implements-reviewed 2026-12-12: 同日第三次,判準第 1 條加「上下各 `--layout-space-bottom`」(48,一份結論留白;user「照你建議」);兩句引文一字未改。判定跟著改:新格 dialog-hug-empty(framed:標頭底 → 空狀態頂 = bottom),--selftest 判定表(tight / 2 × bottom 紅)與 (d) 拿掉 data-dialog-height → 紅、放回綠
  * @implements-reviewed 2026-12-12: 判準改成「先看容器高度;撐滿 / 固定高時上下兩邊都是畫出來的邊才置中」,新加「視窗邊緣不算邊」(user 2026-12-12 方向「基本上是甲的方向」)。判定跟著改:右側面板那一格由 centered 改 unframed(id appshell-aside-empty-top),加側滑面板兩格(sheet-empty-no-footer = unframed、sheet-empty-with-footer = centered);--selftest 靠上三格同一組判定表(0 / 疊 tight / 置中 360 紅),(d) 拿掉「其他 DS 容器」那一條紅、無底部列塞底部列紅、有底部列拿掉標記紅
@@ -15,6 +15,7 @@
  * @implements-reviewed 2026-12-10: 「垂直定位」加「自己寫的有框卡片裡,靠上的空狀態是最後一塊 → 卡片底內距寫 0,空狀態底 → 卡片框 = 2 × bottom」(BL-401)。判定跟著改:BELOW_CONTENT_CASES 加對話 / 通知面板兩格(登記 frame,另比「空狀態內容底 → 卡片框」),上方的內容找不到兄弟時往上一層找;對照組 (e) 加 ④ 卡片底內距改回 loose 紅
  * @implements-reviewed 2026-12-10: 「垂直定位」只把範例名「列尾移除後的焦點」改成「分享名單:角色選擇器與移除確認」(story id 不變,本檔量的就是這一則清空後的空狀態);本檔引用的那一句一字未改,判定不用改
  * @implements-reviewed 2026-12-09: 規格三處補了靠上的空狀態下面那一段怎麼給 —— empty.spec「垂直定位」無框那一列「下面那一段也只由 Empty 給」(下面留多少由 user 定:「上下各 96（建議）」)、layoutSpace.spec 總原則第 6 條「整頁狀態與靠上的空狀態」、規則 2「它是主體最後一塊時,下面那一段只由 Empty 給、主體的底內距歸 0」;本檔引用的六句一字未改,頂部各格與「空狀態上方是別的內容」那一格的判定不用改(下面那一段到主體底由 layout-body-edges 的 exceptions 登記量);同日 empty.spec「垂直定位」再收說法 —— 兩張表合成一張(原有框 / 無框兩列那張表的做法搬到「每一列怎麼做到」、沿革搬到段尾「來由」),判準兩條與本檔引用的那一句一字未改,量的值與判定不用改
+ * @implements-reviewed 2026-12-12: 「垂直定位」卡片上下那一句(BL-357)加標 AI 推導與出處(BL-454),判準與兩句引文一字未改,判定不用改
  * @gate-contract
  *   保證: layoutSpace.spec.md 規則 2「標頭 → 第一個東西」依第一個東西的角色決定距離 ——
  *         bounded region(有框的表格 / 卡 / 面板)= loose、unbounded region(自帶 py 的清單 / nav)= 0、element(標題 / 文字 / 欄位 / 按鈕 / 工具列)= tight。

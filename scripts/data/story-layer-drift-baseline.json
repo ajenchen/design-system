@@ -16,7 +16,7 @@
     "div-heading": 0,
     "unknown-typography": 0,
     "story-counter-example": 4,
-    "layout-space-magic-ok": 282
+    "layout-space-magic-ok": 283
   },
   "files": {
     "packages/design-system/src/components/AccountMenu/account-menu.stories.tsx": {
@@ -130,10 +130,12 @@
     },
     "packages/design-system/src/components/CircularProgress/circular-progress.principles.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 4,
+        "count": 6,
         "hits": [
           "1d6fc2e75bc1",
           "2eb690f8e049",
+          "5beb1ac7cae1",
+          "c0ec5192421b",
           "db1118f22972",
           "fb90923d5080"
         ]
@@ -207,7 +209,7 @@
       "layout-space-magic-ok": {
         "count": 1,
         "hits": [
-          "be267c864d74"
+          "2acd92f09985"
         ]
       }
     },
@@ -501,7 +503,7 @@
     },
     "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 73,
+        "count": 72,
         "hits": [
           "087d8635074b",
           "0bce48f677f7",
@@ -526,8 +528,6 @@
           "38736cc147ab",
           "38e8bb3f474d",
           "3afc979b91e2",
-          "40e54528824e",
-          "40e54528824e",
           "443a934d38a1",
           "460a98b2b7ba",
           "46ac55d9736d",
@@ -549,6 +549,7 @@
           "8017d9c053be",
           "807e7d3bb026",
           "87d3fc7f3287",
+          "8bcb5bbf71d8",
           "8f5ade646a85",
           "9fc991968666",
           "b0c50982df04",

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Field/field-interaction.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「滑鼠那條好用(邊看日曆邊打字),鍵盤那條不能為它犧牲可操作性」 sha:b284a1f4936e
+// @implements packages/design-system/src/components/Field/field-interaction.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「滑鼠那條好用(邊看日曆邊打字),鍵盤那條不能為它犧牲可操作性」 sha:6c38b28117d3
 // @implements-reviewed 2026-12-12: 「滑鼠那條好用(邊看日曆邊打字),鍵盤那條不能為它犧牲可操作性」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
+// @implements-reviewed 2026-12-12: 同段清除那一列的「AI 推導,維持現狀」換成出處(select-menu.spec.md 鍵盤 Backspace 那一列 + MUI / react-select / React Aria / Headless UI 原始碼;BL-454(6)),規則本身與「滑鼠那條好用」一字未改,判定不用改
 // ═══════════════════════════════════════════════════════════════════════════
 // 可輸入 DatePicker 的開啟行為 —— 滑鼠留在輸入框、鍵盤進日曆
 // ═══════════════════════════════════════════════════════════════════════════

@@ -12,7 +12,7 @@
 
 > 「一列的字後面放什麼、放哪、怎麼對齊」的唯一住處(2026-12-09 user 定)。各元件規格只寫自己的參數對到哪個位置,不重寫規則。
 
-**一句話**:放在某一行的東西對那一行;放在列尾的東西對前綴那條線。**對齊由 DS 固定,產品只選位置與內容**(下面的「建議放」是建議,產品可依情境調整;對齊不能改)。
+**一句話**:放在某一行的東西對那一行;放在列尾的東西對前綴那條線(列尾自己比 24px 高、又有說明時,這條線就是兩行字中間,同大前綴)。**對齊由 DS 固定,產品只選位置與內容**(下面的「建議放」是建議,產品可依情境調整;對齊不能改)。
 
 ```
 [前綴]  名字 [名字後面] ············ [第一行行尾]  [列尾]
@@ -31,8 +31,10 @@
 
 | 這一列 | 列尾對 |
 |---|---|
-| 前綴 ≤ 24px、沒有前綴、或沒有說明 | 第一行 |
-| 大前綴(> 24px)+ 有說明 | 前綴的對齊盒中線 =「名字一行 + 間距 + 說明一行」的中間。**不是整列中間**:說明有兩行以上時,前綴和列尾都留在前兩行中間 |
+| 前綴 ≤ 24px 或沒有前綴、列尾裡的東西也都 ≤ 24px;或沒有說明 | 第一行 |
+| 有說明,而且大前綴(> 24px)或列尾裡有 > 24px 的東西(欄位高的下拉、28 的角色鈕) | 前綴的對齊盒中線 =「名字一行 + 間距 + 說明一行」的中間(同一條公式)。**不是整列中間**:說明有兩行以上時,前綴和列尾都留在前兩行中間 |
+
+**為什麼沒有前綴、列尾 ≤ 24px 的兩行列仍對第一行**:同一份清單常有的列有小圖示、有的沒有;沒有前綴的列要跟小前綴的列同一條線(第一行),否則同一份清單的列尾高低不一;≤ 24px 的東西對第一行時落在列的上內距裡、不凸出【AI 推導,依 user 2026-12-12 推理「有不超過24px的前綴時，列尾一樣對齊第一行？我覺得是，否則對齊的基線就會歪七扭八？用這樣推到底該做什麼選擇？」】。**為什麼 > 24px 的列尾改對兩行中間**:它對第一行會凸出第一行(實量:掃描式 md 列上內距約 6.9px,32px 下拉對第一行中線約凸出 5.5px;沒有前綴的兩行列放 32px 下拉,對第一行 = 下拉上緣貼齊列頂 0px、下方 17.6px,對兩行中間 = 上下各 8.8px),小尺寸可能壓到上一列;佔兩行高的東西就對兩行中間,跟大前綴同一個盒子(經過與原話見「來由」)。量法(誰算大):列尾裡畫出來的東西,最高的那一個的高度 > 24px,不看它是什麼元件。
 
 唯一的例外在前綴、不在列尾:FileItem 大縮圖版的縮圖靠上,不置中在兩行字中間(2026-04-23 user 校準,見 `../../components/FileItem/file-item.spec.md`「Rich Avatar 對齊的明文例外」)。它的列尾照上表,對「檔名一行 + 間距 + 說明一行」的中間(2026-12-09 user 定)。
 
@@ -42,17 +44,18 @@
 
 | 這一列 | 右邊怎麼放 | 題 |
 |---|---|---|
-| 前綴 ≤ 24px、沒有前綴、或沒有說明 | 列尾就在第一行,和第一行行尾同一條線:兩者都能用(例:設定列「繁體中文 ›」) | 2、3 |
+| 前綴與列尾都 ≤ 24px(或沒有前綴)、或沒有說明 | 列尾就在第一行,和第一行行尾同一條線:兩者都能用(例:設定列「繁體中文 ›」) | 2、3 |
 | 大前綴 + 有說明,右邊有要上下比較的東西 | 列尾會落在兩行之間,和行尾不同高 → 只用行尾:操作排在第一行行尾的最右邊(例:通知列「10:42 ⋯」) | 1、3 |
-| 大前綴 + 有說明,右邊只有操作 | 只用列尾,跟前綴同一條線(例:成員名單的 ×) | 2 |
-| 大前綴 + 有說明,操作滑過 / 聚焦才出現、出現時行尾藏起 | 兩者沒有同時看得到 → 操作放列尾(這種成組切換尚未提供,見「怎麼寫」) | 2 |
+| 大前綴或大列尾 + 有說明,右邊只有操作 | 只用列尾,對兩行字中間(例:成員名單的 ×、通知設定列的頻率下拉) | 2 |
+| 大列尾 + 有說明,右邊還有要上下比較的東西 | 比 24 高的控件放不進行尾(行尾限 24px)→ 這一列不放行尾,要比較的值就寫在控件上(下拉顯示目前的值)【AI 推導:由上面兩列與 `item-anatomy.spec.md`「名字後面與行尾限 24px 高」推出】 | 2 |
+| 大前綴或大列尾 + 有說明,操作滑過 / 聚焦才出現、出現時行尾藏起 | 兩者沒有同時看得到 → 操作放列尾(這種成組切換尚未提供,見「怎麼寫」) | 2 |
 | 第一行行尾 + 第二行行尾 | 各跟各的行,可以並存(例:聊天列表右上時間、右下未讀數) | 3 |
 
 ### 一翻兩瞪眼:這樣東西放哪
 
 | 從上往下問,第一個「是」就是答案 | 是 → 放 | 例 |
 |---|---|---|
-| 1. 它是對整列做事的操作或控制,而且這一列的列尾會和行尾不同高嗎?(= 大前綴 + 有說明的列,右邊又同時看得到第 3 題的東西) | **第一行行尾**,排在最右邊;這一列不放列尾。鈕 ≤ 24px,不撐高那一行 | 通知列時間右邊的「⋯」;大頭像 + 說明的選單項,標籤右邊的箭頭 |
+| 1. 它是對整列做事的操作或控制,而且這一列的列尾會和行尾不同高嗎?(= 大前綴 + 有說明的列,右邊又同時看得到第 3 題的東西;操作本身比 24 高 → 上表「大列尾 + 有說明」那一列) | **第一行行尾**,排在最右邊;這一列不放列尾。鈕 ≤ 24px,不撐高那一行 | 通知列時間右邊的「⋯」;大頭像 + 說明的選單項,標籤右邊的箭頭 |
 | 2. 它是對整列做事的操作或控制嗎?(緊貼操作、或滑過會換成操作的狀態,算同一組) | **列尾** | ×、⋯、開關、勾選、下拉、前往箭頭、快捷鍵;FileItem 的百分比與 ✓ / ✗ |
 | 3. 使用者會上下比較它、每一列都到同一個位置找它嗎? | **第一行行尾**;第一行行尾塞不下 → **第二行行尾** | 時間、狀態、未讀數、金額、目前的值;每一列都有的標籤、釘選圖示 |
 | 4. 它是補充這個名字、只有部分列才有嗎? | **名字後面**;名字設成可換行的列 → **第一行行尾** | 「外部」「你」「新」、已驗證、靜音;只有部分列才有的標籤、釘選圖示、狀態文字 |
@@ -69,6 +72,7 @@
 | 檔案列(大縮圖 + 說明) | 大縮圖 | — | — | — | 百分比、✓ / ✗、下載、×(右邊只有操作那一組 → 第 2 題) |
 | 選單項 | 小圖示 | 「新」標籤 | 標籤 | — | 快捷鍵、箭頭、開關 |
 | 設定列 | 無或小圖示 | — | 目前的值 | — | 開關、前往箭頭 |
+| 設定列(名字 + 說明,列尾是欄位高的下拉) | 無或小圖示 | — | 不放(值寫在下拉上) | — | 下拉,對兩行字中間 |
 | 側欄項 | 小圖示 | — | 計數 | — | 滑過的 ＋ / ⋯ |
 | 搜尋結果 / 命令面板 | 圖示 | 類型標籤 | 日期 | — | 快捷鍵 |
 | 任務列 | 勾選框 | 標籤 | 到期日、負責人 | 專案名 | ⋯ |
@@ -82,7 +86,7 @@
 | 第二行行尾 | `<ItemContent descriptionLineEndContent>`(要有 `description`) | 尚未提供 |
 | 列尾 | `<ItemSuffix>` | `endContent`、`switchIndicator`(DropdownMenu 的 `badge` / `endIcon` / `shortcut` 都組進 `endContent`) |
 
-- **MenuItem**:`tag` 是第 3 題的東西(第一行行尾),`endContent` / `switchIndicator` 是整列的操作或控制(第 2 題 → 列尾)。小前綴或沒有說明的列,列尾就在第一行,所以「值 + 箭頭」一起放 `endContent` 與分開放畫面相同。大頭像 + 說明的列:沒有 `tag` → `endContent` 是列尾,跟頭像同一條線;有 `tag` → `endContent` 排在第一行行尾、`tag` 的右邊(第 1 題)。
+- **MenuItem**:`tag` 是第 3 題的東西(第一行行尾),`endContent` / `switchIndicator` 是整列的操作或控制(第 2 題 → 列尾)。小前綴或沒有說明的列,列尾就在第一行,所以「值 + 箭頭」一起放 `endContent` 與分開放畫面相同。大頭像 + 說明的列:沒有 `tag` → `endContent` 是列尾,跟頭像同一條線;有 `tag` → `endContent` 排在第一行行尾、`tag` 的右邊(第 1 題)。`endContent` 裡有比 24 高的東西 + 說明(不論前綴):沒有 `tag` → 列尾對兩行字中間;有 `tag` → 同上排在第一行行尾(行尾限 24,這是誤用,見「一條限制」)。
 - 行尾是這一列最右端的東西(後面沒有列尾)時,`ItemContent` 傳 `rowPaddingEnd`(同 `ItemSuffix`):它與字的最小距離 = 列的右內距(「列的右端後綴與內容的最小距離」)。
 - 名字設成可換行(`labelTruncate={false}`)的列不放名字後面(它會排在名字那一塊的右邊,不是最後一個字後面),改放行尾。
 - 行尾的純文字預設弱化色(`text-fg-muted`),字級同那一行。照第 1 題排在第一行行尾的操作,寫在 `labelLineEndContent` 裡、放最後一個(例:`<><span>10:42</span><Button size="xs" iconOnly … /></>`)。
@@ -100,6 +104,8 @@
 ### 來由(2026-12-09 取代的舊規則)
 
 2026-12-09 前本檔只有一個後綴位置,寫「Suffix 一律 `h-[1lh]` inline 對齊第一行 label,跟 prefix 各自獨立」。user 看了成員清單(大頭像 + 兩行字 + 列尾 ×:× 浮在右上,和頭像不同線)後定三個位置與上面那條限制。舊規則在新規則裡 =「第一行行尾」加「小前綴列的列尾」,那些列畫面不變;變的只有「大前綴 + 說明的列尾」(第一行 → 跟前綴)。被取代的原句 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段 Item Anatomy 小節。下一節同日改名:舊標題「24px 閾值對齊規則(Prefix)與 Suffix inline 對齊」→ 現名(後綴的對齊搬到本節;變更帳本 0.1.0-beta.162 那一節較早登記的條目寫的是舊標題,指的是同一節)。「這樣東西放哪」第 1 題的依據:同日 user 問「所以大avatar配兩行的列但是右上角行尾放不超過24px的'...'是合法的,對吧？」,答合法,條件是這一列右邊不同時出現列尾的東西。同日較早的版本把它寫成行尾那一格的一句附註,判斷表仍寫「對整列做事的操作 → 列尾」、限制表寫「擇一」,三處各說各話;改成現在這張表後,其餘各表都由題號推出。
+
+**2026-12-12 補:列尾也看自己多大(BL-449)**。user 問(逐字)「前幾版的規則有看列尾多大吧？只是後來被AI刪了？」—— 查證屬實:2026-06-01 版的 `item-anatomy.spec.md`(a342a9717 第 389、502 行)寫後綴跟前綴同一條 24px 公式、「`suffix > 24px` 的場景雖然罕見,但**完全套用同一條公式**」;2026-06-12 深度稽核(9935caf90)以「零實作」改成後綴一律一行高,查無 user 對這題的原話。user 又問(逐字)「前綴不超過24px,那列尾也應該建議不超過24px?如果列尾超過24px,應該建議用大前綴圖示？」與「除非列尾裝了超過24px的元件才會變成跟兩行垂直置中？」;研究查 8 家清單元件,二行列的列尾貼上與置中各 3 家、查不到 2 家,沒有一家依列尾大小切換,也沒有一家把列尾限在 24px 或建議改用大前綴(2026-12-12 研究代理,逐家出處未存檔,search-only confidence)→ 不採「列尾限 24px」。決策頁(0.1.0-beta.162,留言 c26fe35f 貼在選項乙「列尾 > 24px + 有說明 → 對兩行中間」)user 原話(逐字)「確保符合我們ds一致設計語言且不違背世界級設計且不漂移且SSOT且整個item anatomy設計原則合理乾淨簡潔一氣呵成且沒有衝突且SSOT且在各種情境都有一翻兩瞪眼的建議用法就照你建議」= 乙。實作只用既有的 `PREFIX_BLOCK_FORMULA` / `ROW_END_BLOCK_WHEN_DESCRIBED`(`item-anatomy.tsx`),不新增數值。
 
 ---
 
@@ -162,7 +168,7 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 
 **鈕在字的上層,滑鼠與點擊都落在鈕上**(2026-12-10):鈕出現時,每顆鈕中心最上層的元素是那顆鈕、游標是手指、按下去按到的是鈕。被蓋住的那一格掛了遮罩就自成一層,蓋在沒定位的東西上面(滑鼠命中照畫的順序),所以鈕本身要定位(`hover-reveal-overlay` 的 `position: relative`,不設 z-index)。實測(user 2026-12-10 逐字「滑過才出現的按鈕的範例的按鈕是連cursor 都沒出現」):0.1.0-beta.160–161 的自訂格範例,滑到「新進工程師入職指南」那一格再移到「在側邊預覽」鈕中心,`document.elementFromPoint` 是前面那段字(`span.hover-reveal-overlay-content`,游標 auto);鈕本身 cursor pointer、看得見,卻沒有滑過底色、按了範例紀錄不寫入。同一份建置拿掉遮罩、或把鈕外框改成 `position: relative`,兩種都量到鈕本身、紀錄寫入「預覽 DOC-2」。LinkInput 鉛筆(網址格 / 標題格)外殼本來就自己加了 `relative`,當時量到的是鉛筆本身。
 
-**user 原話與判讀**:2026-12-05 DS 160 session(逐字)「我不喜歡乙，所以正因此原因才會有其他設計系統做出了cell hover 才出現的按鈕是不佔位置的且會有像是 tab item 溢出的那種淡出漸層讓被按鈕蓋住的文字也有淡出效果？」、「「換行標題格的丙」這個要做成足夠通用吧？例如可以再多一個按鈕，最多兩個按鈕之類的，以及所有hover可以出現按鈕的cell 也都應該ssot,這是這個待辦要研究的吧」(乙 = 預留寬度,丙 = 本節)。單行的格(網址格、沒換行的標題格)一併浮在字上、取代 2026-12-03 格內「擠字」那一題 = **AI 判讀**(把「ssot」讀成同一種排法),待 user 看預覽確認(`governance/planning/2026-12-06-bl251-cell-hover-actions-overlay.md` 第四節題 1)。**對照(一手,釘 commit)**:Fluent 2 `TableCellActions` 絕對定位貼右、不佔位,官方範例兩顆(<https://github.com/microsoft/fluentui/blob/ca03c4c48574f8704f1c1442599a97fef5a12e68/packages/react-components/react-table/library/src/components/TableCellActions/useTableCellActionsStyles.styles.ts#L14-L28>、<https://github.com/microsoft/fluentui/blob/ca03c4c48574f8704f1c1442599a97fef5a12e68/packages/react-components/react-table/stories/src/Table/CellActions.stories.tsx#L94-L97>);Polaris Navigation 動作條絕對定位、左側漸層淡出字尾、`MAX_SECONDARY_ACTIONS = 2`(<https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Navigation/Navigation.module.css#L615-L653>、<https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Navigation/components/Item/Item.tsx#L23>);Carbon Data table「When the overflow menu contains fewer than three options, keep the actions inline as icon buttons instead.」(<https://github.com/carbon-design-system/carbon-website/blob/998144a36a4ccaaa0305c7c9f3a538ca7de96686/src/pages/components/data-table/usage.mdx#L580-L609>);Notion 表格標題格的 OPEN 在浮層裡、不佔位(官方說明「In tables, hover over your first column and click the OPEN button that appears.」<https://www.notion.com/help/intro-to-databases>;2026-12-03 公開頁 DOM 實測 <https://chocolate-laser-64f.notion.site/1fe1c826760080f68e61c5be7695e0c2>);Firefox 分頁溢出用 `mask-image` 淡化字本身(<https://github.com/mozilla-firefox/firefox/blob/b3adef4f7c1f5f785f810b1aedf222582a7af6dc/browser/themes/shared/tabbrowser/tabs.css#L967-L978>)。完整表與逐句出處在上述 planning 檔。**機械閘**:`scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs` 的格內表面(網址格、單行與換行標題格、兩顆的自訂格:出現時內容寬 / 高與列高不變、鈕貼內容右緣對第一行、鈕底下的字淡出、最多兩顆、鍵盤 Tab 得到且出現;每顆鈕中心 `elementFromPoint` 是那顆鈕、游標是手指,真滑鼠按第一顆落在鈕上、自訂格範例紀錄寫入;對照組 `--control-squeeze` / `--control-mask` 必紅,鈕在字上層那一項以修前建置 94439a2f 跑紅一次為證)。
+**user 原話與判讀**:2026-12-05 DS 160 session(逐字)「我不喜歡乙，所以正因此原因才會有其他設計系統做出了cell hover 才出現的按鈕是不佔位置的且會有像是 tab item 溢出的那種淡出漸層讓被按鈕蓋住的文字也有淡出效果？」、「「換行標題格的丙」這個要做成足夠通用吧？例如可以再多一個按鈕，最多兩個按鈕之類的，以及所有hover可以出現按鈕的cell 也都應該ssot,這是這個待辦要研究的吧」(乙 = 預留寬度,丙 = 本節)。單行的格(網址格、沒換行的標題格)一併浮在字上、取代 2026-12-03 格內「擠字」那一題:協調者原本把「ssot」讀成同一種排法(`governance/planning/2026-12-06-bl251-cell-hover-actions-overlay.md` 第四節題 1),user 2026-12-06 看過改前改後實拍後定案 —— 檢視頁「BL-251 表格格子裡滑過才出現的鉛筆:改動前後與兩題」(artifact dff96591)留言串 3e311471(逐字)「都照你建議」(= 題 1 甲:單行的格也蓋在字上、字尾淡出;題 2 甲:表頭 ⌄ 不算格子),對話(逐字)「可以，DataTable BL-251 照題 1 甲、題 2 甲進 160」(出處 `governance/backlog/items.json` BL-251 evidence 最後兩則)。**對照(一手,釘 commit)**:Fluent 2 `TableCellActions` 絕對定位貼右、不佔位,官方範例兩顆(<https://github.com/microsoft/fluentui/blob/ca03c4c48574f8704f1c1442599a97fef5a12e68/packages/react-components/react-table/library/src/components/TableCellActions/useTableCellActionsStyles.styles.ts#L14-L28>、<https://github.com/microsoft/fluentui/blob/ca03c4c48574f8704f1c1442599a97fef5a12e68/packages/react-components/react-table/stories/src/Table/CellActions.stories.tsx#L94-L97>);Polaris Navigation 動作條絕對定位、左側漸層淡出字尾、`MAX_SECONDARY_ACTIONS = 2`(<https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Navigation/Navigation.module.css#L615-L653>、<https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Navigation/components/Item/Item.tsx#L23>);Carbon Data table「When the overflow menu contains fewer than three options, keep the actions inline as icon buttons instead.」(<https://github.com/carbon-design-system/carbon-website/blob/998144a36a4ccaaa0305c7c9f3a538ca7de96686/src/pages/components/data-table/usage.mdx#L580-L609>);Notion 表格標題格的 OPEN 在浮層裡、不佔位(官方說明「In tables, hover over your first column and click the OPEN button that appears.」<https://www.notion.com/help/intro-to-databases>;2026-12-03 公開頁 DOM 實測 <https://chocolate-laser-64f.notion.site/1fe1c826760080f68e61c5be7695e0c2>);Firefox 分頁溢出用 `mask-image` 淡化字本身(<https://github.com/mozilla-firefox/firefox/blob/b3adef4f7c1f5f785f810b1aedf222582a7af6dc/browser/themes/shared/tabbrowser/tabs.css#L967-L978>)。完整表與逐句出處在上述 planning 檔。**機械閘**:`scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs` 的格內表面(網址格、單行與換行標題格、兩顆的自訂格:出現時內容寬 / 高與列高不變、鈕貼內容右緣對第一行、鈕底下的字淡出、最多兩顆、鍵盤 Tab 得到且出現;每顆鈕中心 `elementFromPoint` 是那顆鈕、游標是手指,真滑鼠按第一顆落在鈕上、自訂格範例紀錄寫入;對照組 `--control-squeeze` / `--control-mask` 必紅,鈕在字上層那一項以修前建置 94439a2f 跑紅一次為證)。
 
 ---
 

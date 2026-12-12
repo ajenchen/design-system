@@ -12,7 +12,7 @@ import type { CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 // Row primitive 共用常數——統一從 item-layout pattern module 引入
-import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, ItemContent, ItemSuffix, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, ItemContent, ItemSuffix, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 /**
  * MenuItem — 所有 menu 類元件的共用視覺佈局層
@@ -248,9 +248,13 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
       : 'inline'
 
     const hasPrefix = !!StartIcon || !!avatar || !!startContent || checkbox
+    // 列尾盒裡有 > 24px 的東西(欄位高的下拉等)+ 說明 → 列尾也對兩行字中間,不論前綴(row-suffix.spec.md「列尾對哪裡」;BL-449)
+    const rowEndRef = React.useRef<HTMLDivElement | null>(null)
+    const rowEndTall = useRowEndTall(rowEndRef, !!description && (!!endContent || !!switchIndicator))
+    const blockRowEnd = isBlockAlign || (rowEndTall && !!description)
     // 整列的操作 / 控制(快捷鍵、箭頭、值、開關…)。放哪照 row-suffix.spec.md「一翻兩瞪眼:這樣東西放哪」:
-    // 大頭像 + 說明的列又有 `tag`(第一行行尾)→ 列尾會和它不同高 → 排在第一行行尾、`tag` 的右邊(第 1 題);其餘 → 列尾(第 2 題)
-    const hasRowEnd = (!!endContent || !!switchIndicator) && !(isBlockAlign && !!tag)
+    // 大前綴或大列尾 + 說明的列又有 `tag`(第一行行尾)→ 列尾會和它不同高 → 排在第一行行尾、`tag` 的右邊(第 1 題);其餘 → 列尾(第 2 題)
+    const hasRowEnd = (!!endContent || !!switchIndicator) && !(blockRowEnd && !!tag)
 
     // 列尾只有一顆滑過才出現的後綴(見下方後綴容器處的說明;停用的列照舊包容器,吃容器的 opacity-disabled)
     const hoverRevealEnd = !tag && !switchIndicator && !disabled && React.isValidElement<ItemSuffixProps>(endContent)
@@ -421,13 +425,14 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           // 傳的是 cva 寫內距的同一個運算式(MENU_ITEM_PX),容器換 `--item-px`(Command `gutter="surface"` 等)時一起動;
           // 後綴之間仍是下面的 gap-2,子選單指示那組的 gap-1 住在 DropdownMenuSubTrigger 的 endContent 裡、不受影響。
           // 位置(row-suffix.spec.md「列後面的東西:三個位置」):`tag` = 第一行行尾;`endContent` / 開關 = 整列的操作或控制。
-          // hasRowEnd(上方)= 這一盒是列尾:對齊盒 = 前綴的對齊盒(同一個 cva、同一條公式:大頭像 + 說明時跟頭像同一條線,其餘一行高)。
+          // hasRowEnd(上方)= 這一盒是列尾:對齊盒 = 前綴的對齊盒(同一個 cva、同一條公式:大頭像或列尾裡有 > 24px 的東西 + 說明時對兩行字中間,其餘一行高)。
           // 否則這一盒是第一行行尾(一行高):只有 `tag`,或大頭像 + 說明的列 `tag` 與操作同在 —— 操作排在 `tag` 右邊,
           // 行尾與列尾不以不同基準同時出現(同段「一條限制」)。
           <div
+            ref={rowEndRef}
             data-item-slot={hasRowEnd ? 'row-end' : 'label-line-end'}
             className={cn(
-              itemPrefixAlignVariants({ align: hasRowEnd ? prefixAlign : 'inline' }),
+              itemPrefixAlignVariants({ align: hasRowEnd && blockRowEnd ? prefixBlockAlign(readingMode, sizeKey) : 'inline' }),
               'ml-auto',
               disabled && 'opacity-disabled',
             )}

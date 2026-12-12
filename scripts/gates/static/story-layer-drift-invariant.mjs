@@ -2,15 +2,16 @@
 /**
  * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit Button 狀態 「**新建**(Create) | **不看填了沒、填對沒,一律 enabled**」 sha:859facb25fdc
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「是「並列/區塊/chrome/header→content/content→action 的 macro 結構間距、規則說該縮放」→ 用 token」 sha:f99b58b39c0a
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的上下留白 「字級 + 上下留白一起給,以零件自組的列一律用它」 sha:aec91e4cdc7a
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的上下留白 「字級 + 上下留白一起給,以零件自組的列一律用它」 sha:a4fff7b0de83
  * @implements-reviewed 2026-12-10: 同段最後一句「列跟著頭像長高」把「目前只有 MenuItem 內建」改成「以零件自組的列由 ItemAvatar 設」(BL-390);本檔引用的「字級 + 上下留白一起給」一字未改,(e) 列留白的判定不用改
  * @implements-reviewed 2026-12-12: 同段最後一句「列跟著頭像長高」的設值者補上 CheckboxGroup / RadioGroup 裡的 SelectionItem(BL-441,寫入者清單照實補齊);本檔引用的「字級 + 上下留白一起給,以零件自組的列一律用它」一字未改,(e) 列留白的判定不用改
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#可以調的地方 「裸的 `var(--field-px)` 是欄位控件的左右,不是列的」 sha:2321740e7d8e
  * @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「| 3 設計原則 | `*.principles.stories.tsx` |」 sha:3a21a9234e8e
  * @gate-contract
  *   保證: DS 的 story 三層(展示 / 設計規格 / 設計原則,不含 test-only 夾具)不會「新增」四種範例層漂移 ——
  *         (a) 新建表單停用主送出鈕、(b) 寫死間距、(c) 用 div / p 做標題、(d) DS 沒有的字級 / 顏色 class(含任意字級 text-[Npx]);
  *         每檔每條規則的命中數(含兩種放行標記本身)不得高於 scripts/data/story-layer-drift-baseline.json(棘輪);
- *         (e) 列裡有頭像 / 名字零件的列不寫死上下留白(不進棘輪、標記不放行)。
+ *         (e) 列裡有頭像 / 名字零件的列不寫死上下留白、左右不借欄位的 --field-px(不進棘輪、標記不放行)。
  *   紅: 任一檔任一規則比基準多、新檔有命中、基準比 merge-base 實測寬或格式不合、CI 裡數字變少卻沒收緊基準、有任何一處 (e) → 指名 file:line 並 exit 1;
  *       --selftest 以 82f24938 原版 Rating 與合成新檔證明四條規則各自在指定行紅(細則見下)。
  *   綠: 命中數不高於基準時綠;乾淨的合成檔與合法標記 0 筆;純靜態(TypeScript AST + 既有分類器)、不讀時間、不開瀏覽器,
@@ -283,6 +284,10 @@ const COUNTER_KEY = 'story-counter-example'
 // (e) 列留白:列裡直接放的頭像 / 名字零件,與它們所在那一列手寫的上下留白(p / py / pt / pb 的任何值;0 = 不留,合法)
 const ROW_PARTS = new Set(['ItemAvatar', 'ItemContent', 'ItemLabel'])
 const ROW_VERTICAL_PADDING = /^-?(?:p|py|pt|pb)-(?!0$)\S+$/
+// (e) 第二種(2026-12-12,BL-456):同一列的左右直接借欄位控件的 --field-px(12)。列的左右只有三種(item-anatomy.spec.md「可以調的地方」左右那一列):
+// 選單吃 --item-px(預設才落回 --field-px,寫成 var(--item-px,var(--field-px)) 不算)、頁面列表 16、放在已有左右留白的容器裡 0;
+// 裸的 var(--field-px) 是欄位控件的左右,不是列的 —— 錨例:item-anatomy.stories.tsx「Same-row consistency」兩則精簡列、circular-progress 原則頁載入列
+const ROW_FIELD_PX = /^-?(?:p|px|pl|pr|ps|pe)-\[var\(--field-px\)\]$/
 /** 基準裡「被 @layout-space-magic-ok 放行的寫死間距」那一格(2026-10-06 審查:逃生口原本無上限、不進棘輪,6 個字的理由就能放行任何新間距) */
 const ESCAPE_KEY = 'layout-space-magic-ok'
 const FINGERPRINT = /^[0-9a-f]{12}$/
@@ -862,6 +867,7 @@ function collect(rel, text, instruments) {
       // (含 `{cond && <ItemAvatar />}` 這種包在運算式裡的)有頭像 / 名字零件、而且它是原生元素(div / li / a …;DS 元件如 HoverCardContent 的內距
       // 是卡片的,不是列的)= 它就是那一列;它的 className 字面上寫了上下留白 → 紅。
       // 上下留白只住 ROW_TEXT_PADDING(式子在 fieldRowPaddingY),以識別字傳進來的不是字面字、不收。不進棘輪,逃生口與反例標記都不放行。
+      // 同一列的左右寫成裸的 var(--field-px) → 也紅(ROW_FIELD_PX;列的左右照 item-anatomy.spec.md「可以調的地方」,不借欄位控件的那一段)。
       const parts = []
       const findParts = (n) => {
         if (isElement(n)) { parts.push(tagOf(n)); return }
@@ -876,7 +882,8 @@ function collect(rel, text, instruments) {
         const line = lineStartingAt(sf, node.getStart(sf))
         for (const w of words) {
           const base = utilityBase(w)
-          if (ROW_VERTICAL_PADDING.test(base)) stats.rowPadding.push({ file: rel, line, token: base, text: (lines[line - 1] ?? '').trim() })
+          if (ROW_VERTICAL_PADDING.test(base)) stats.rowPadding.push({ file: rel, line, token: base, kind: 'vertical', text: (lines[line - 1] ?? '').trim() })
+          else if (ROW_FIELD_PX.test(base)) stats.rowPadding.push({ file: rel, line, token: base, kind: 'field-px', text: (lines[line - 1] ?? '').trim() })
         }
       }
     }
@@ -1754,6 +1761,17 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   expect(rowPad(SYNTHETIC_DRIFT, ['  <HoverCardContent className="p-4"><ItemContent label="a" /></HoverCardContent>']) === '', 'DS 元件(卡片)的內距不是列 0 筆')
   expect(rowPad(SYNTHETIC_ANATOMY, ['  <div className="flex gap-3 py-2"><ItemContent label="a" /></div>']) === '', '設計規格層(量測矩陣)不收,同 (b)')
   expect(rowPad(SYNTHETIC_DRIFT, ['  <div className="flex gap-3 py-2"><Avatar /><span>a</span></div>']) === '', '不是頭像 / 名字零件(原生 Avatar + span)不收 —— 那一類歸 (b)')
+  // (e) 第二種:列的左右借欄位的 --field-px(2026-12-12,BL-456)—— 修前真形狀(item-anatomy.stories.tsx「Same-row consistency」精簡列、circular-progress 原則頁載入列)紅,
+  // 修後的 px-4、選單的 var(--item-px,var(--field-px))、欄位控件(子層沒有列零件)、設計規格層 0 筆
+  const fieldPxRow = (body) => rowPad(SYNTHETIC_DRIFT, body)
+  const compactRowBefore = ['  <div className={cn(\'flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-[var(--field-px)]\', ROW_TEXT_PADDING.scanning.md)}><ItemContent className="flex-1" label="季度預算.xlsx" description="陳志明 · 昨天更新" mode="scanning" /><ItemSuffix /></div>']
+  expect(fieldPxRow(compactRowBefore) === '2:px-[var(--field-px)]', `修前精簡列(左右 --field-px)應紅,實得「${fieldPxRow(compactRowBefore)}」`)
+  expect(fieldPxRow(['  <ul>{items.map((i) => (', '    <li key={i} className={cn(\'flex items-start gap-2 border border-border rounded-md px-[var(--field-px)]\', ROW_TEXT_PADDING.reading.md)}><ItemPrefix /><ItemContent label="a" /></li>', '  ))}</ul>']) === '3:px-[var(--field-px)]', '修前載入列(map 裡的 li、ItemPrefix + ItemContent)應紅')
+  expect(fieldPxRow(['  <>', '  {/* @layout-space-magic-ok: 左右沿用欄位那一段 12px */}', '  <div className="flex gap-3 pl-[var(--field-px)] pr-4"><ItemContent label="a" /></div>', '  </>']) === '4:pl-[var(--field-px)]', '逃生口不放行;只有一邊(pl-)也算')
+  expect(fieldPxRow(['  <div className={cn(\'flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-4\', ROW_TEXT_PADDING.scanning.md)}><ItemContent label="a" /><ItemSuffix rowPaddingEnd="1rem" rowColumnGap="0.75rem" /></div>']) === '', '修後 px-4 0 筆')
+  expect(fieldPxRow(['  <div className="flex gap-2 px-[var(--item-px,var(--field-px))]"><ItemContent label="a" /></div>']) === '', '選單列吃 --item-px(預設落回 --field-px)0 筆')
+  expect(fieldPxRow(['  <div className="flex items-center gap-2 px-[var(--field-px)]"><input aria-label="a" /><ChevronDown /></div>']) === '', '欄位控件(子層沒有列零件)0 筆')
+  expect(rowPad(SYNTHETIC_ANATOMY, ['  <div className="flex gap-3 px-[var(--field-px)]"><ItemContent label="a" /></div>']) === '', '設計規格層(量測矩陣)不收,同 (b)')
 
   if (problems.length) {
     log('✗ story-layer-drift-invariant --selftest 失敗:')
@@ -1779,6 +1797,7 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   log('  · 逃生口進棘輪:放行的字記帳(micro 行不算)、新增紅、基準記了綠、比 base 多只列 review、規格層不收;理由數 code point(3 個 emoji 不算 6 字)')
   log('  · base 候選:本機只認 origin/main(不退回本地 main / HEAD)、CI PR 先比 origin/<GITHUB_BASE_REF>、CI push 先比 HEAD^、--base= 只認指定的;任何環境都不跟 HEAD 自己比')
   log('  · (e) 列留白兩面:列裡有 ItemAvatar / ItemContent 又寫 py-2(含逃生口、cn() 裡的任意值、包在運算式裡的零件)→ 紅;ROW_TEXT_PADDING、面板內距、py-0、DS 元件卡片、設計規格層、原生 Avatar → 0 筆')
+  log('  · (e) 列左右兩面(BL-456):修前精簡列 / 載入列的 px-[var(--field-px)]、逃生口下的 pl-[var(--field-px)] → 紅;修後 px-4、選單的 var(--item-px,var(--field-px))、欄位控件、設計規格層 → 0 筆')
   log(`  · 掃除前真檔(a89b6610):${LAYER_BEFORE_FIXTURES.map((fx) => `${fx.story.split('/').pop()} ${fx.expected.map((k) => k.slice(0, k.indexOf(':'))).join(' ')}`).join(';')} 全紅,對基準比都是新增`)
   log(`  · 重建後 Rating:(a)(c)(d) 0 筆;(b) ${spacing.length} 筆${spacing.length ? ` = ${RATING_STORY}:${spacing[0].line} gap-2,與 CreateProjectForm 表單底列逐字相同(待拍板)` : ''}`)
   return true
@@ -1916,10 +1935,18 @@ export function runCli({ repo = REPO, argv = [], env = process.env, out = consol
     out(`  ${keyLabel(COUNTER_KEY)}:目前 ${counterTotal} / 基準 ${baseline.totals[COUNTER_KEY] ?? 0}`)
     out(`  ${keyLabel(ESCAPE_KEY)}:目前 ${escapeTotal} / 基準 ${baseline.totals[ESCAPE_KEY] ?? 0}`)
     out(`  ${baseLine}`)
-    out(`  列留白(列裡有頭像 / 名字零件卻手寫上下留白;不進基準、標記不放行):目前 ${stats.rowPadding.length}`)
+    out(`  列留白(列裡有頭像 / 名字零件卻手寫上下留白、或左右借欄位的 --field-px;不進基準、標記不放行):目前 ${stats.rowPadding.length}`)
     if (stats.rowPadding.length) {
-      err(`\n✗ ${stats.rowPadding.length} 處列留白寫死 —— 列的上下留白用 item-anatomy.tsx 的 ROW_TEXT_PADDING[快速找 | 閱讀][sm | md | lg](item-anatomy.spec.md「列的上下留白」;要別的值照同檔「可以調的地方」,不用 @layout-space-magic-ok):`)
-      for (const h of stats.rowPadding) err(`  ${h.file}:${h.line}  ${h.token}\n    > ${h.text.slice(0, 140)}`)
+      const vertical = stats.rowPadding.filter((h) => h.kind !== 'field-px')
+      const fieldPx = stats.rowPadding.filter((h) => h.kind === 'field-px')
+      if (vertical.length) {
+        err(`\n✗ ${vertical.length} 處列留白寫死 —— 列的上下留白用 item-anatomy.tsx 的 ROW_TEXT_PADDING[快速找 | 閱讀][sm | md | lg](item-anatomy.spec.md「列的上下留白」;要別的值照同檔「可以調的地方」,不用 @layout-space-magic-ok):`)
+        for (const h of vertical) err(`  ${h.file}:${h.line}  ${h.token}\n    > ${h.text.slice(0, 140)}`)
+      }
+      if (fieldPx.length) {
+        err(`\n✗ ${fieldPx.length} 處列的左右借了欄位的 --field-px —— 列的左右照 item-anatomy.spec.md「可以調的地方」左右那一列:頁面列表 16(px-4)、放在已有左右留白的容器裡 0、選單吃 --item-px;列尾與內容的距離跟著右內距(ItemSuffix 的 rowPaddingEnd / rowColumnGap,row-suffix.spec.md「列的右端後綴與內容的最小距離」):`)
+        for (const h of fieldPx) err(`  ${h.file}:${h.line}  ${h.token}\n    > ${h.text.slice(0, 140)}`)
+      }
       return 1
     }
     if (increases.length) {

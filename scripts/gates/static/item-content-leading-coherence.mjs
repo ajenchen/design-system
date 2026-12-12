@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#兩種閱讀模式 「| `leading-compact` (1.3) | 預設 (1.5) |」 sha:20d4ffea6802
-// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#兩種閱讀模式 「**Consumer 消費 2 擇 1**」 sha:20d4ffea6802
+// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#兩種閱讀模式 「| `leading-compact` (1.3) | 預設 (1.5) |」 sha:8c6f62fc5df4
+// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#兩種閱讀模式 「**Consumer 消費 2 擇 1**」 sha:8c6f62fc5df4
 // @implements-reviewed 2026-12-10: 「兩種閱讀模式」改成單一判準「看說明那一行」(拿掉「場景」那把尺),表頭「Label 行高」改叫「名字行高」,1.3 / 1.5 兩個值一字未改;本檔查的是「套了 leading-compact 就要傳 mode="scanning"」,判定不用改
 // @implements-reviewed 2026-12-10: 同一段再改(核對必修 10):拿掉「照元件走」、改成「預設不符合這一列的說明時,自己指定」(MenuItem / Checkbox / Radio 收 readingMode);1.3 / 1.5 兩個值與 mode 的對應沒變,本檔「套了 leading-compact 就要傳 mode="scanning"」照舊
 // @implements-reviewed 2026-12-10: BL-409:「名字行高」那一列表頭加註「外層的列給、ItemContent 不設、表格格子不吃這一列」,1.3 / 1.5 兩個值一字未改,(A) 判定不用改(引文改成只引兩個值);同段 Enforcement 新增本檔 (B) 並復用 @item-gap-exempt 標記、名字粗細加表格兩列 —— (B) 是本次新加的判定(selftest 兩面 + meta-test 真檔注入)
 // @implements-reviewed 2026-12-10: 同一段的子段「名字粗細」再改(規格核對再驗):「設定列:不論列尾是開關、前往箭頭,還是整列點了進下一頁 | 一般」,拿掉「設定項目」算名字;只動字重,1.3 / 1.5 行高與 mode 的對應沒變,本檔判定不用改
 // @implements-reviewed 2026-12-11: BL-409 規格核對必修 4:同段 Enforcement 教的豁免寫法補「要帶指標或日期」(`@item-gap-exempt: <理由>;<指標或日期>`,沒有會被 exemption-expiry-invariant 判無主);(A)(B) 判定不變,本檔修法字串同步改
+// @implements-reviewed 2026-12-12: 同段子段「名字粗細」只改兩句的出處標記(BL-453 user「三題可以都照你建議」→【AI 建議、user 採納】),1.3 / 1.5 與「2 擇 1」一字未改,判定不用改
 /**
  * @gate-contract
  *   保證: (A) 套了 leading-compact 的 <ItemContent> 必對它傳 mode="scanning";(B) DS 內(含範例與夾具)前面有頭像 / 圖示 / 前綴、

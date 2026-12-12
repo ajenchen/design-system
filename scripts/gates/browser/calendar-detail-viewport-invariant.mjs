@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**3. 左右兩側都放不下**」 sha:ff5e7c4c7a85
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「左右兩側都放不下」 sha:4ed2403ebd8a
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「左右兩側都放不下」 sha:beddd13a82df
 // @implements-reviewed 2026-12-08: popover.spec.md「左右兩側都放不下」的「來源」改成只引 BL-351 正本有的原話(加「兩邊都放不下為何不是放在事件下？ssot?」、「再不行 → 上方」標 AI 推導);擺法規則一字未改,本閘判定不用改(同 commit 補了 --selftest 對照組)
 // @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」只把閘說明裡的「:6 種視窗」改成「六種視窗」(舊寫法被 owner-claims 讀成檔名:行號);擺法規則一字未改,本閘判定不用改
 // @implements-reviewed 2026-12-08: BL-352 把「左右兩側都放不下」從 popover.spec.md 原文搬到 elevation.spec.md「擺放」第 3 條(推到每個錨定浮層,align 改成跟著錨點在容器裡的位置 —— 行事曆格陣不在對話框裡,容器 = 視窗,與搬前相同;從「+N」清單打開時錨點是清單浮層裡那一列,容器 = 清單浮層,與搬前不同,elevation.spec.md 第 3 條已標 AI 推導);calendar.spec.md 只把指標改指那裡;擺法順序一字未改,本閘判定不用改(突變 push-preferred-side 的錨點改到 anchorAlign 那一行)
@@ -12,6 +12,7 @@
 // @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」結束列的引文段名改成 form-validation.spec.md 原文的「驗證分層」(原寫「兩層驗證」;規格核對 batch5b 非必修);擺法規則一字未改,本閘判定不用改
 // @implements-reviewed 2026-12-08: 規格只改第 4 條「寫死的值」表裡 DropdownMenu 停用原因那一列的檔名(dropdown-menu.tsx →「components/DropdownMenu/dropdown-menu-disabled-reason.tsx」:停用原因整段 2026-12-08 原樣搬出,主檔超過 800 行上限);元素、值、理由與第 1–3 條一字未改,本閘判定不用改
 // @implements-reviewed 2026-12-09: calendar.spec.md「事件詳情浮層」寬 288 → 360(DT-WIDTH-360(定),user「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」「還是詳情先選360？」);常數 CALENDAR_EVENT_DETAIL_WIDTH_PX 加回 calendar-geometry.ts;位置那一列與「左右兩側都放不下」的擺法規則一字未改。本閘的 P / V / S / N 用畫面上量到的詳情寬現算,判定不用改;--selftest 情境列的前提在基準那一趟照 360 逐列核對,R0–R4 都成立(見下方校準紀錄),SELFTEST_ROWS 不用重校
+// @implements-reviewed 2026-12-12: calendar.spec.md「事件詳情浮層」只改內文欄位幾列的出處(開始列:改開始整筆移由 user 2026-12-12 定案、範圍限行事曆事件,DT-START-SHIFT;結束列補驗證出處;全天列改引 switch.spec.md 與 Atlassian / Carbon 原文;挑欄位那句補預設欄名與 Stripe 對照;BL-454(4)),「左右兩側都放不下」與擺法一字未改,本閘量的位置判定不用改
 /**
  * @gate-contract
  *   保證: Calendar 事件詳情浮層(`PopoverContent side="right" align="start"`)在各種視窗大小都整塊留在視窗內、開在有空間的那一側

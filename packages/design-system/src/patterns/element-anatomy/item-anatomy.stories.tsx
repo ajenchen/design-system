@@ -1,6 +1,6 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // @anatomy-exempt: Item Anatomy pattern spec 的教學 story,使用 raw <table> 呈現 token/align/primitive 對照表(類似 Figma inspect)。DataTable 的密度 / row 交互行為不適合純文件靜態對照;此為 pattern 自身 anatomy 檔,屬合理例外。
-// @story-baseline: packages/design-system/src/components/Dialog/dialog.stories.tsx#ListBody(「分享名單:角色選擇器與移除確認」的分享對話框:觸發鈕 + 標頭 + 主體 + 「關閉」頁尾照這一則)
+// @story-baseline: packages/design-system/src/components/Dialog/dialog.stories.tsx#ListBody(「分享名單:角色選擇器與移除確認」的分享對話框:觸發鈕 + 標頭 + 主體照這一則;不放頁尾,關閉靠標題列 ×,BL-448)
 import type { Meta } from '@storybook/react-vite'
 import { useId, useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
@@ -34,6 +34,7 @@ import { ExampleSection } from '@/design-system/stories-helpers/examples/tutoria
 import { ItemAvatar, ItemContent, ItemIcon, ROW_TEXT_PADDING, RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { Input } from '@/design-system/components/Input/input'
+import { Select } from '@/design-system/components/Select/select'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { Badge } from '@/design-system/components/Badge/badge'
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
@@ -1634,26 +1635,28 @@ export const IconActionPrimitiveDecision = {
           />
         </div>
         <ExampleCaption>✅ 都用 Button xs iconOnly(24 固定,同一個列尾槽)</ExampleCaption>
-        {/* @layout-space-magic-ok: 內容 ↔ 動作群 12px = 本列的右內距(row-suffix.spec.md「列的右端後綴與內容的最小距離」);左右 = 欄位同一段 --field-px,上下 = ROW_TEXT_PADDING(同檔「列的上下留白」) */}
-        <div className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-[var(--field-px)]', ROW_TEXT_PADDING.scanning.md)}>
+        {/* 精簡列 = 以零件自組的頁面列表列(item-anatomy.spec.md「頁面列表」):左右 16(px-4,本身有框、外面沒有左右留白)、列距 12(gap-3);
+            上下 = ROW_TEXT_PADDING(同檔「列的上下留白」);內容 ↔ 動作群 = 右內距 16,由 ItemSuffix 的 rowPaddingEnd + rowColumnGap 補(row-suffix.spec.md「列的右端後綴與內容的最小距離」);2026-12-12 前左右借欄位的 --field-px(12),BL-456 */}
+        <div className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-4', ROW_TEXT_PADDING.scanning.md)}>
           <ItemContent className="flex-1" label="季度預算.xlsx" description="陳志明 · 昨天更新" mode="scanning" />
-          {/* 列尾動作群消費 suffix 槽 primitive(ItemSuffix 自帶 8px 槽距、h-[1lh] 對齊第一行) */}
-          <ItemSuffix>
+          {/* 列尾動作群消費 suffix 槽 primitive(ItemSuffix 自帶 8px 槽距、跟名字第一行對齊) */}
+          <ItemSuffix rowPaddingEnd="1rem" rowColumnGap="0.75rem">
             <ItemInlineActionButton icon={RotateCw} size="sm" aria-label="重新整理" onClick={done('已重新整理「季度預算.xlsx」')} />
             <ItemInlineActionButton icon={Download} size="sm" aria-label="下載" onClick={done('已下載「季度預算.xlsx」')} />
             <DemoMenu items={['重新命名', '移動到資料夾']}><ItemInlineActionButton icon={MoreVertical} size="sm" aria-label="更多" /></DemoMenu>
           </ItemSuffix>
         </div>
         <ExampleCaption>✅ 精簡列:都用 Inline Action(icon 16,hover-bg 18,size="sm",同一個列尾槽)</ExampleCaption>
-        {/* @layout-space-magic-ok: 內容 ↔ 動作群 12px = 本列的右內距(row-suffix.spec.md「列的右端後綴與內容的最小距離」);左右 = 欄位同一段 --field-px,上下 = ROW_TEXT_PADDING(同檔「列的上下留白」) */}
-        <div className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-[var(--field-px)]', ROW_TEXT_PADDING.scanning.md)}>
+        {/* 精簡列 = 以零件自組的頁面列表列(item-anatomy.spec.md「頁面列表」):左右 16(px-4,本身有框、外面沒有左右留白)、列距 12(gap-3);
+            上下 = ROW_TEXT_PADDING(同檔「列的上下留白」);內容 ↔ 動作群 = 右內距 16,由 ItemSuffix 的 rowPaddingEnd + rowColumnGap 補(row-suffix.spec.md「列的右端後綴與內容的最小距離」);2026-12-12 前左右借欄位的 --field-px(12),BL-456 */}
+        <div className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-4', ROW_TEXT_PADDING.scanning.md)}>
           <ItemContent className="flex-1" label="季度預算.xlsx" description="陳志明 · 昨天更新" mode="scanning" />
-          <ItemSuffix>
+          <ItemSuffix rowPaddingEnd="1rem" rowColumnGap="0.75rem">
             <ItemInlineActionButton icon={RotateCw} size="sm" aria-label="重新整理" onClick={done('已重新整理「季度預算.xlsx」')} />
             <Button variant="text" size="xs" iconOnly startIcon={Download} aria-label="下載" onClick={done('已下載「季度預算.xlsx」')} />
           </ItemSuffix>
         </div>
-        <ExampleCaption warn>❌ 禁止混 Inline Action + Button(box 尺寸不一致)</ExampleCaption>
+        <ExampleCaption warn>❌ 禁止混 Inline Action + Button(box 尺寸與圖示顏色都不一致)</ExampleCaption>
       </TutorialRule>
       {/* Overflow menu icon canonical */}
       <TutorialRule
@@ -1755,7 +1758,9 @@ function ShareMembersDialog({ defaultOpen = false, initialMembers = PROJECT_MEMB
       <DialogTrigger asChild>
         <Button variant="tertiary">分享「官網改版」</Button>
       </DialogTrigger>
-      <DialogContent>
+      {/* 最大高 560(user 2026-12-12「我覺得至少560吧」,BL-448):高度照 dialog.spec.md「最大高度(上限)」只往更矮調,沒有檔位;
+          預設高度軸 fill = 撐到上限,名單多了由主體捲 */}
+      <DialogContent maxHeight={560}>
         <DialogHeader>
           <DialogTitle>分享「官網改版」</DialogTitle>
         </DialogHeader>
@@ -1801,11 +1806,7 @@ function ShareMembersDialog({ defaultOpen = false, initialMembers = PROJECT_MEMB
               放在上面那層間距容器的外面:邀請欄底 → 空狀態頂只有 Empty 自己的那一段,不再疊一個清單間距 */}
           {members.length === 0 && <Empty placement="page" title="還沒有其他人加入" description="在上方輸入同事的 Email 邀請加入。" />}
         </DialogBody>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="tertiary">關閉</Button>
-          </DialogClose>
-        </DialogFooter>
+        {/* 不放底部按鈕列:改權限、移除都是改了就生效,沒有要確認的整批動作;關閉靠標題列 ×(user 2026-12-12「我認為圖二不用footer」,BL-448) */}
         {/* 確認框疊在分享對話框上(dialog.spec.md「禁止事項」第一條收窄後允許的二次確認;Esc 只關最上層) */}
         <RemoveMemberConfirm member={pending} open={confirmOpen} onOpenChange={setConfirmOpen} onConfirm={remove} />
       </DialogContent>
@@ -2066,6 +2067,40 @@ function NotificationPanel() {
   )
 }
 
+const NOTIFY_FREQUENCY = [
+  { value: 'instant', label: '立即' },
+  { value: 'daily', label: '每日彙整' },
+  { value: 'weekly', label: '每週彙整' },
+  { value: 'off', label: '不通知' },
+]
+const NOTIFY_SETTINGS = [
+  { id: 'mention', label: '有人提及你或留言', description: '在你參與的專案裡被 @,或你的檔案有新留言', frequency: 'instant' },
+  { id: 'progress', label: '專案進度', description: '你追蹤的專案有任務完成或延期', frequency: 'daily' },
+  { id: 'due', label: '任務到期提醒', description: '到期前一天提醒負責人與追蹤的人', frequency: 'off' },
+]
+
+/** NotificationSettingsCard:通知設定(沒有前綴,名字 + 說明兩行,列尾是欄位高的下拉)。下拉真的能選。 */
+function NotificationSettingsCard() {
+  return (
+    <div className="w-[480px] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
+      <ul aria-label="通知方式" className="flex flex-col">
+        {NOTIFY_SETTINGS.map((s) => (
+          // 說明是要讀的句子 → 閱讀,上下 = 閱讀那一排的共用寫法
+          // @layout-space-magic-ok: 內容到列尾 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的卡片裡 → 左右 0(同表 padding-x 那一列)
+          <li key={s.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
+            <ItemContent className="flex-1" label={s.label} description={s.description} />
+            {/* 列尾 = 欄位高的下拉(> 24px)+ 有說明 → 對兩行字的中間(row-suffix.spec.md「列尾對哪裡」第二列);三列同寬,右緣對齊。
+                與字的最小距離 = 右邊的留白(卡片給 loose)、列距 12 → 兩個都傳(spec「列的右端後綴與內容的最小距離」) */}
+            <ItemSuffix rowPaddingEnd="var(--layout-space-loose)" rowColumnGap="0.75rem">
+              <Select width={144} options={NOTIFY_FREQUENCY} defaultValue={s.frequency} aria-label={`${s.label}:通知頻率`} />
+            </ItemSuffix>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 export const RowEndPositions = {
   name: '列後面的三個位置',
   render: () => (
@@ -2096,6 +2131,14 @@ export const RowEndPositions = {
         {/* 面板同第一段(示意用的通知欄:搜尋與名單一個框);列同第一段(通知內容是要讀的句子 → 閱讀)。時間包一層 span:行尾盒裡每一樣東西各是一個元素(量測閘逐樣量) */}
         <NotificationPanel />
         <ExampleCaption>時間和「更多」都對名字那一行;頭像在兩行中間。第二列的說明換成兩行,兩樣仍留在第一行。</ExampleCaption>
+      </TutorialRule>
+
+      <TutorialRule
+        title="列尾比 24 高:對兩行字的中間"
+        note={<>通知設定每一列右邊是一個欄位高的下拉,比 24 高 → 有說明時列尾對<strong>名字 + 說明兩行的中間</strong>,跟大頭像那一盒同一條線;沒有前綴也一樣。對第一行的話,下拉會貼到列頂、下面空一大截。沒有前綴、列尾又都 ≤ 24(箭頭、開關、24 的鈕)才對第一行。目前的值直接寫在下拉上,這種列不另放行尾。</>}
+      >
+        <NotificationSettingsCard />
+        <ExampleCaption>下拉在名字與說明兩行的中間;三列的下拉同寬、右緣對齊。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),

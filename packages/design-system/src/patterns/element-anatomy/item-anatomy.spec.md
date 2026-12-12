@@ -520,7 +520,7 @@ Consumer 不需手動插 Separator——把同類 items 包進 Group,自動分�
 
 Menu item / dropdown item 的 suffix 是**可以**塞 Switch / Checkbox / Select 的——世界級 dropdown menu(macOS / Windows / VS Code 的 View menu、Notion 的 page options)普遍用 menu item + trailing toggle/checkmark 呈現「此項 on/off」。**條件**:必須遵守 item-anatomy 的對齊 + 點擊語義規則。 <!-- @benchmark-unverified -->
 
-**視覺對齊**:它是整列的控制 → 放哪、對哪裡都照 `row-suffix.spec.md`「列後面的東西:三個位置」(一般是**列尾**:小前綴或沒有說明 → 第一行;大前綴 + 說明 → 前綴那條線)。Switch(sm/md 20×40、lg 24×48)與 Checkbox(16 / 20)高度都 ≤ 24,放進列尾的對齊盒不撐高那一行,不需特殊邏輯。
+**視覺對齊**:它是整列的控制 → 放哪、對哪裡都照 `row-suffix.spec.md`「列後面的東西:三個位置」(一般是**列尾**:前綴與列尾都 ≤ 24px、或沒有說明 → 第一行;大前綴或大列尾 + 說明 → 兩行字中間那條線)。Switch(sm/md 20×40、lg 24×48)與 Checkbox(16 / 20)高度都 ≤ 24,放進列尾的對齊盒不撐高那一行,不需特殊邏輯。
 
 **點擊語義**(關鍵):
 
@@ -584,7 +584,7 @@ MenuItem 承載 Switch 時,**整列 row 的 click = toggle 這個 control**(不�
 
 ## 24px 閾值對齊規則(前綴那條線;control 與列尾跟著它)
 
-**核心原則**:前綴的對齊容器高度由**自己內容物的大小**決定(下表)。同一列裡屬於整列的東西 —— control 與**列尾** —— 跟前綴對同一條線;屬於某一行的東西(名字後面、行尾)對自己那一行,不看本表。字後面的東西放哪、怎麼對齊 → `row-suffix.spec.md`「列後面的東西:三個位置」。
+**核心原則**:前綴的對齊容器高度由**自己內容物的大小**決定(下表)。同一列裡屬於整列的東西 —— control 與**列尾** —— 跟前綴對同一條線;**列尾自己裝了比 24px 高的東西**(欄位高的下拉、28 的角色鈕)也照下表「> 24px」兩列算,有說明就對文字塊中心、不論前綴多大(2026-12-12,BL-449;經過與原話在 `row-suffix.spec.md`「來由」)。屬於某一行的東西(名字後面、行尾)對自己那一行,不看本表。字後面的東西放哪、怎麼對齊 → `row-suffix.spec.md`「列後面的東西:三個位置」。
 
 ### 公式(prefix slot)
 
@@ -598,9 +598,9 @@ MenuItem 承載 Switch 時,**整列 row 的 click = toggle 這個 control**(不�
 
 公式只有一份:`item-anatomy.tsx` 的 `PREFIX_BLOCK_FORMULA`;前綴、control、列尾都讀它,不另寫。
 
-### 字後面的東西限 24px 高
+### 名字後面與行尾限 24px 高;列尾可以比 24 高
 
-名字後面、行尾、列尾放的東西都 ≤ 24px 高(文字、圖示、Tag、Badge、開關、24 的鈕):名字後面與行尾是一行高的盒子(24 的鈕溢出、不撐高那一行),列尾是前綴的對齊盒。比 24 高的東西(縮圖、疊起來的 badge)**沒有位置可放**,屬 API 擴充 —— 先回本檔補規則再動零件。
+名字後面與行尾放的東西 ≤ 24px 高(文字、圖示、Tag、Badge、開關、24 的鈕):它們是一行高的盒子(24 的鈕溢出、不撐高那一行)。**列尾可以放比 24 高的東西**(欄位高的下拉、分享名單 28 的角色鈕):它跟前綴用同一條 24px 判準 —— 有說明 → 對 label + gap + description 第一行的中間(上表 > 24px 那一列的同一個盒子),沒有說明 → 第一行;列尾與行尾不同時出現(`row-suffix.spec.md`「一條限制」)。比 24 高、又不是整列操作的東西(縮圖、疊起來的 badge)**沒有位置可放**,屬 API 擴充 —— 先回本檔補規則再動零件。2026-12-12 前這段寫列尾也限 24(2026-12-09 AI 寫、5b220c4f3,未發布),與分享名單 28 的角色鈕衝突,BL-449 改成現在這樣。
 
 外部對照:Material 3 List 一、二行的列 leading 與 trailing 都垂直置中(同一條線),三行的列才一起靠上([來源](https://github.com/androidx/androidx/blob/7c22902f7b511e1f475ee4389824090fe417cd75/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1193)、[來源](https://github.com/androidx/androidx/blob/7c22902f7b511e1f475ee4389824090fe417cd75/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1221))。
 
@@ -890,7 +890,7 @@ Block 模式時 checkbox 不在 label 第一行——它跟 avatar 在同一高�
 
 ### 名字粗細
 
-**一條:名單裡的名字 medium,其餘一般;同一份清單每一列一樣。** 【AI 解讀,待 user 在檢視頁確認;原話 16】
+**一條:名單裡的名字 medium,其餘一般;同一份清單每一列一樣。** 名單名字 medium 是 user 2026-12-10 提的方向(逐字,問句)「選單之外的名字粗細感覺可以按照成員列表那樣？」;「其餘一般、同一份清單每一列一樣」與下表表格兩種格的切法是 AI 推導,user 2026-12-12 在決策頁第二份對 BL-453(表格兩種格,甲 = 維持)回「三題可以都照你建議」【AI 建議、user 採納;BL-453 的建議句把「名單名字 medium、設定列 / 選單 / 選項一般」與表格兩種格一起列出】。
 
 | 列上的字 | 粗細 | 例 |
 |---|---|---|
@@ -901,7 +901,7 @@ Block 模式時 checkbox 不在 label 第一行——它跟 avatar 在同一高�
 
 **同一份清單每一列都一樣**:不看那一列有沒有說明,也不看列尾是什麼。
 
-- **出處**:user 2026-12-10(逐字,問句)「選單之外的名字粗細感覺可以按照成員列表那樣？」。協調者 2026-12-10 的解讀:選單以外的名單(人 / 檔案 / 專案這類「名字」)名字一律 medium,同一份清單不論那一列有沒有說明都一樣;選單選項、表單選項(勾選 / 圓圈 / 開關後面的選項文字)一律一般。協調者 2026-12-10(規格核對再驗)再定:設定列不論列尾是開關、箭頭還是點進下一頁,一律算「選項」、一般 —— 前一版把「設定項目」算名字(medium)、開關後面的字算選項(一般),同一份設定清單會一粗一細,已拿掉。「勾選列挑人算選項」是實作者照這條往下分的【AI 推導 2026-12-10】。表格的兩種格(一列就是一個人 / 一個檔案的那一格 medium;人只是這一列某個屬性的那一格一般)是 BL-409 實作者照第一列「這一列代表的人、檔案、專案」往下分的【AI 推導 2026-12-10】。2026-12-10 更早的版本用「有沒有說明」「清單裡有沒有混表單選項」決定粗細,同樣會一粗一細,已拿掉。
+- **出處**:user 2026-12-10(逐字,問句)「選單之外的名字粗細感覺可以按照成員列表那樣？」。協調者 2026-12-10 的解讀:選單以外的名單(人 / 檔案 / 專案這類「名字」)名字一律 medium,同一份清單不論那一列有沒有說明都一樣;選單選項、表單選項(勾選 / 圓圈 / 開關後面的選項文字)一律一般。協調者 2026-12-10(規格核對再驗)再定:設定列不論列尾是開關、箭頭還是點進下一頁,一律算「選項」、一般 —— 前一版把「設定項目」算名字(medium)、開關後面的字算選項(一般),同一份設定清單會一粗一細,已拿掉。「勾選列挑人算選項」是實作者照這條往下分的【AI 推導 2026-12-10】。表格的兩種格(一列就是一個人 / 一個檔案的那一格 medium;人只是這一列某個屬性的那一格一般)是 BL-409 實作者照第一列「這一列代表的人、檔案、專案」往下分的【AI 推導 2026-12-10;user 2026-12-12 對 BL-453 甲「三題可以都照你建議」採納】。2026-12-10 更早的版本用「有沒有說明」「清單裡有沒有混表單選項」決定粗細,同樣會一粗一細,已拿掉。
 - **外部對照**(2026-12-10 讀,一手):選單外兩行列的名字加重 —— Shopify Polaris ResourceList 範例名字 `fontWeight="bold"`(<https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris.shopify.com/pages/examples/resource-list-default.tsx#L41-L43>)、GitHub Primer ActionList 有說明時名字 semibold(<https://github.com/primer/react/blob/b2b9b1cb1193958f790ea5bb6dfaf157ed77d6ac/packages/react/src/ActionList/ActionList.module.css#L649-L656>);不加重 —— Fluent Persona(<https://github.com/microsoft/fluentui/blob/c7502a4a5ce11e7c0c8b924f443b4fcdabf1c7b0/packages/react-components/react-persona/library/src/components/Persona/usePersonaStyles.styles.ts#L219-L222>)、Ant Design List 標題(<https://github.com/ant-design/ant-design/blob/46d76cf4dc7812cf032ed6cf095f91f1bd50e8ce/components/list/style/index.ts#L271-L275>)、Material Web list headline(<https://github.com/material-components/material-web/blob/96dc665cea8e0e03e888b10c2c7d12f9d972399e/tokens/versions/v0_192/_md-comp-list.scss#L112-L113>)。兩邊都有世界級做法(2 家加重、3 家不加),名字那一列照 user 的話。
 
 **SSOT 架構(2026-04-23;2026-05-31 起為 4 個 mode×size 變體)**:
@@ -999,6 +999,8 @@ block 公式 `h-[calc(1lh+2px+desc_1lh)]` 中的 `2px` 走同一組 gap token(�
 | 頭像到文字 | 選單 8、頁面列表 12 | —— | 不超過頭像左邊的留白(列自己給的左內距;列給 0 時是容器給的那段)。理由見下方「頁面列表」那一列 |
 | 塊與塊之間 | 列貼列(0) | 一則則留言之間 `loose` | 照 `../../tokens/layoutSpace/layoutSpace.spec.md` 的親疏 |
 | 已定的例外 | FileItem 有框的大檔案列(rich、`surface=form`)四邊 12 | —— | 照 `../../components/FileItem/file-item.spec.md`「Padding」;user 2026-12-09「File item 照舊不變」 |
+
+- **左右不借欄位那一段**:裸的 `var(--field-px)` 是欄位控件的左右,不是列的;機械 = `scripts/gates/static/story-layer-drift-invariant.mjs` 的 (e),DS 範例裡列有頭像 / 名字零件又把左右寫成 `var(--field-px)` 就紅(選單的 `var(--item-px,var(--field-px))` 不算)。起因 = user 2026-12-12 看「Same-row consistency」兩則精簡列(逐字)「下面兩個可能是手刻的範例，有漂移吧？」(BL-456)。
 
 ## 消費元件預設
 

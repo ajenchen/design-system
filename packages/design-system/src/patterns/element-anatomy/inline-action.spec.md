@@ -184,7 +184,7 @@ Row action 的 affordance 是「次要功能」,不是 primary CTA。Button chro
 
 ### Same-row consistency rule(防混用)
 
-**同一 row 所有 icon action 必同一類**(不混 Inline Action + Button)— 消除 box size 不一致造成 gap 斷裂(InlineAction 16+18 vs Button text sm 28)。
+**同一 row 所有 icon action 必同一類**(不混 Inline Action + Button)— 消除 box size 不一致造成 gap 斷裂(InlineAction 16+18 vs Button text sm 28),以及圖示顏色不一(Inline Action 預設 `text-fg-muted`,item-anatomy.tsx `ItemInlineActionButton`;Button text 是 `text-foreground`,button.tsx text variant)。
 
 **範例(panel list row 內 inline action)**:
 ```

@@ -111,7 +111,7 @@ SOURCE-STRIP 原話三則(逐字;2026-12-01 同日由 CLICKUP-BAR 取代,原話�
 | 代號 | 決定 | user 原話(逐字)/ 出處 |
 |---|---|---|
 | DT-FIELDS(定) | 產品依事件挑要顯示哪幾個內建欄位(`eventDetail.fields(event)`,不傳 = 全部),自己的欄位照舊放 `eventDetail.renderExtra`、同一個 FieldGroup(見「事件詳情浮層」挑欄位;名字、清單形狀、只決定有沒有不決定順序 =【AI 推導】) | 「詳情的部分照你建議選a讓產品挑要顯示哪些...」(選項 a 是 AI 擬的) |
-| DT-SPLIT(定) | 詳情的起訖拆成「開始」「結束」兩列、寬回到 Popover 預設 288(**這半句 2026-12-09 由 DT-WIDTH-360(定) 取代**)。**取代** TIMEFIELD(定)在詳情裡的一段合併文字(DatePicker 的 `formatRange` 選項本身照留)、DETAIL-WIDTH(定)的 416 與 DT-CUSTOM(定)裡的「寬 432」;DT-CUSTOM 其餘各項不變。各自一個 Field、改開始整筆移、改結束只改結束 =【AI 推導】;結束早於開始 = 留在編輯中、結束欄標錯 + 一句說明(照 InlineEdit「驗證」與 form-validation 既有規則,2026-12-08 規格核對 M7)(見「事件詳情浮層」內文欄位「開始 / 結束」、寬) | 「popover內我覺得好像可以把起訖拆開」(參考做法 B = 起訖拆兩列、全部用窄寬;選項由 AI 擬) |
+| DT-SPLIT(定) | 詳情的起訖拆成「開始」「結束」兩列、寬回到 Popover 預設 288(**這半句 2026-12-09 由 DT-WIDTH-360(定) 取代**)。**取代** TIMEFIELD(定)在詳情裡的一段合併文字(DatePicker 的 `formatRange` 選項本身照留)、DETAIL-WIDTH(定)的 416 與 DT-CUSTOM(定)裡的「寬 432」;DT-CUSTOM 其餘各項不變。各自一個 Field、改結束只改結束 =【AI 推導】;改開始整筆移原為【AI 推導】,2026-12-12 由 DT-START-SHIFT(定)定案(見下方該表);結束早於開始 = 留在編輯中、結束欄標錯 + 一句說明(照 InlineEdit「驗證」與 form-validation 既有規則,2026-12-08 規格核對 M7)(見「事件詳情浮層」內文欄位「開始 / 結束」、寬) | 「popover內我覺得好像可以把起訖拆開」(參考做法 B = 起訖拆兩列、全部用窄寬;選項由 AI 擬) |
 | TILE-BOUNDARY(定) | `renderEventTile`:外層(位置、寬、命中、按鈕角色、鍵盤、焦點框)由本元件擁有,內容由產品畫,DS 不提供自訂方塊的版型或零件(見「事件方塊」`renderEventTile` 的分界)—— 協調者依現行規格確認屬實,寫明 | (問句)「自訂事件方塊那一題，我們應該只要提供下游可以客製化事件的內容的彈性 但我們不用定義版型或是元件吧？」 |
 | DT-EXAMPLE(定) | 範例不出現手刻的詳情浮層:「產品自己的詳情」改成「任務用內建詳情」;要示範產品自己處理點擊的範例,點任務開標準 DS Dialog | 「我不想要範例出現這種客製化的，因為這個客製化太醜了」 |
 
@@ -128,6 +128,12 @@ SOURCE-STRIP 原話三則(逐字;2026-12-01 同日由 CLICKUP-BAR 取代,原話�
 | 代號 | 決定 | user 原話(逐字)/ 出處 |
 |---|---|---|
 | DT-WIDTH-360(定) | 事件詳情寬 360(`PopoverContent` 的 `width` = `./calendar-geometry.ts` `CALENDAR_EVENT_DETAIL_WIDTH_PX`,只在本元件傳;Popover 預設 288 與寬度檔位不動;見「事件詳情浮層」寬)。**取代** DT-SPLIT(定)的「寬回到 Popover 預設 288」;DT-SPLIT 其餘(起訖拆兩列、各自一個 Field、改開始整筆移、結束早於開始的處理)不變。開始 / 結束進編輯照樣不被裁(閘 DT-time-fit) | user 2026-12-09(逐字)「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」;再問「還是詳情先選360？」(問句;協調者回同意,轉為本條指示) |
+
+### user 決定(2026-12-12 原話「在行事曆這個情境確實可以照你建議」,事件詳情改開始時結束怎麼跟,全句見下表)
+
+| 代號 | 決定 | user 原話(逐字)/ 出處 |
+|---|---|---|
+| DT-START-SHIFT(定) | 事件詳情改「開始」= 整筆移過去、長度不變(結束跟著移;全天 = 天數不變;`./calendar-layout.ts` `startChangePatch`)。**範圍只限行事曆事件**:事件的長度是它本身的一部分(一場一小時的會議改時段還是一小時),改開始 = 改期;一般日期區間(`DatePicker.Range`、DataTable 篩選的日期區間)兩端是各自獨立的界線,照 `../DatePicker/date-picker.spec.md`「不可選日期」Range 那條與「驗證」Range mode 那條(另一端不動),不外推。依據 = 主流行事曆產品的做法(不是「行事曆都這樣」):Outlook 增益集 API「If the `setAsync` method is called on the start property, the `end` property will be adjusted to maintain the duration of the appointment as previously set.」(<https://learn.microsoft.com/en-us/javascript/api/outlook/office.time>);同為排程類的 MUI X Scheduler 是另一派:只改開始、結束不動(<https://github.com/mui/mui-x/blob/7d519f393030491ca035d9cea95da98258b6b47e/packages/x-scheduler/src/internals/components/event-dialog/EventDialog.test.tsx#L303-L320>「should keep the untouched end byte-identical when only the start date is edited」)。取代 DT-SPLIT(定)裡「改開始整筆移 =【AI 推導】」那半句(見「事件詳情浮層」內文欄位「開始」列) | user 2026-12-12 對「改了開始時間,結束時間怎麼跟」(甲 = 整筆移 / 乙 = 結束不動;選項由 AI 擬)回(逐字)「在行事曆這個情境確實可以照你建議，但整筆一起移不見得適用所有情境，所以整筆一起移比較像是為了行事曆這種有議程事件的特殊設計？」(前半句「在行事曆這個情境確實可以照你建議」= 同意甲;後半句是範圍,不是推翻) |
 
 BL-004 紀錄裡「AI 直接定」的四項(全天列塞不下 = 月格「+N」清單、空白時段滑過不變色只有手形、拖選中 = DataTable 區間格淡藍、議程一次 7 天)與「先照建議做、做出圖給 user 看」的時間格整點線 + 半點淡虛線,都是 AI 推導,不在本表。
 

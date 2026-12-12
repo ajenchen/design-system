@@ -446,7 +446,7 @@ DatePicker 套 `React.forwardRef` + `displayName`;`DatePickerProps` extends `Omi
 走 Field SSOT(`Field/form-validation.spec.md`)。DatePicker 為 form control,validation 行為:
 
 - `required` + `value=null` → submit 時 trigger error,`aria-invalid="true"` + error border
-- Range mode:start > end → invalid;component 內建 `isOutOfRangeOrder` 在 picker 端視覺 disable 違序日期(activeEnd='end' 時 `date < start` disable;activeEnd='start' 時 `date > end` disable),consumer 仍應在 submit 端確保 start 先 commit 才接受 end
+- Range mode:start > end → invalid;component 內建 `isOutOfRangeOrder` 在 picker 端視覺 disable 違序日期(activeEnd='end' 時 `date < start` disable;activeEnd='start' 時 `date > end` disable),consumer 仍應在 submit 端確保 start 先 commit 才接受 end。另一端不跟著移;行事曆事件詳情改開始整筆移是事件專屬的例外,理由與範圍見 `../Calendar/calendar.spec.md`「事件詳情浮層」內文欄位「開始」列(DT-START-SHIFT(定))
 - Typed input(`typeable=true`):`parseDateInput` 失敗 → `aria-invalid`,blur 觸發 error message;解析成功但落在 `disabledDate` 回 `true` 的日子,同樣處理(見「不可選日期」)
 - Validation timing:typed input → blur + submit;picker pick → onChange 即時(已選有效日期不需延遲)
 
