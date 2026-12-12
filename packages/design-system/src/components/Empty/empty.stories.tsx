@@ -168,9 +168,10 @@ export const NoPermission: Story = {
   render: () => (
     <>
       <Toaster />
-      {/* @layout-space-magic-ok: 有框容器包 Empty 的外框內距 32px —— 這是框自己的內距;empty.spec.md「垂直定位」那一張表,卡片那一列的寫法是「卡片照常寫自己的內距;Empty 不傳 `placement`、不另加上下、不給最小高度」,內距的值規格沒有規定、屬框自己,沿用已發布值(v0.1.0-beta.147 ec7466f5 同值) */}
-      <div className="border border-border rounded-md p-8 max-w-md">
+      {/* @layout-space-magic-ok: 區塊卡片左右的內距 32px 是框自己的(沿用已發布值,v0.1.0-beta.147 ec7466f5 同值);上下由 Empty placement="framed" 給各 --layout-space-bottom(empty.spec.md「垂直定位」區塊卡片那一列,2026-12-12 起與表格同一份 48;修前卡片四邊 p-8、Empty 不傳 placement → 上下 32) */}
+      <div className="border border-border rounded-md px-8 max-w-md">
         <Empty
+          placement="framed"
           icon={Lock}
           title="你沒有檢視這個專案的權限"
           description="請聯絡專案擁有者要求存取,或返回你有權限的工作區"

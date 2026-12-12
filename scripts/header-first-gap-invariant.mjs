@@ -5,8 +5,9 @@
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2:頂部 「第 3 列 = ③ 第 1 條預設(element:控件列、input / button / alert、文字)」 sha:903a86c53bf7
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。」 sha:a781ad4c8500
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「1. **預設** = `tight`」 sha:a781ad4c8500
- * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「有任何一邊不是:是別的內容(例:上方的邀請欄)、是視窗邊緣(**視窗邊緣不算邊**)、或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。」 sha:24ad1eabcab4
- * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「自己寫的卡片照同一條規則手寫 —— 空狀態出現時卡片的底內距寫 0」 sha:24ad1eabcab4
+ * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「有任何一邊不是:是別的內容(例:上方的邀請欄)、是視窗邊緣(**視窗邊緣不算邊**)、或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。」 sha:bef56a2cd979
+ * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「自己寫的卡片照同一條規則手寫 —— 空狀態出現時卡片的底內距寫 0」 sha:bef56a2cd979
+ * @implements-reviewed 2026-12-12: 同日第三次,判準第 1 條加「上下各 `--layout-space-bottom`」(48,一份結論留白;user「照你建議」);兩句引文一字未改。判定跟著改:新格 dialog-hug-empty(framed:標頭底 → 空狀態頂 = bottom),--selftest 判定表(tight / 2 × bottom 紅)與 (d) 拿掉 data-dialog-height → 紅、放回綠
  * @implements-reviewed 2026-12-12: 判準改成「先看容器高度;撐滿 / 固定高時上下兩邊都是畫出來的邊才置中」,新加「視窗邊緣不算邊」(user 2026-12-12 方向「基本上是甲的方向」)。判定跟著改:右側面板那一格由 centered 改 unframed(id appshell-aside-empty-top),加側滑面板兩格(sheet-empty-no-footer = unframed、sheet-empty-with-footer = centered);--selftest 靠上三格同一組判定表(0 / 疊 tight / 置中 360 紅),(d) 拿掉「其他 DS 容器」那一條紅、無底部列塞底部列紅、有底部列拿掉標記紅
  * @implements-reviewed 2026-12-12: 規格核對必修 2 —— 分頁內容那一列收窄成「主內容區直接放的分頁內容(頁首分頁的 `TabsContent`)只有空狀態」,其他沒有外框的分頁內容放回傳 placement 那一列(自己寫的有框卡片裡的分頁不再被擺成無框)。本檔引用的兩句一字未改;判定跟著改:selftest (d) 的上外距 class 換成 tabs.tsx 只在主內容區直接放的分頁面板、Empty 沒傳 placement 時才有的那一個,拿掉 DS 自動擺只算 layoutSpace.css 的規則(Tailwind 產生的 class 選擇器帶反斜線,不算)
  * @implements-reviewed 2026-12-12: 「垂直定位」加 DS 自動擺的三種容器(BL-392:Empty 沒傳 placement、是唯一的東西時,AppShell 主內容區 / TabsContent = 無框靠上、AppShellAside 主體 = 有框置中)與情境表兩列。判定跟著改:CASES 加 appshell-board-tab-empty(無框)/ appshell-aside-empty-centered(置中),整頁 404 / 403 改量自動擺;--selftest (d) 在真建置拿掉那幾條 DS 規則必紅、放回綠。本檔引用的兩句一字未改
@@ -115,6 +116,8 @@ const AGENT_PANEL_HEADER = '[data-agent-panel-mode] header'
  *   「內容底 → 下一塊頂」改量「內容底 → 那一塊底」。
  * unframed = 無框容器裡的狀態(empty.spec.md「垂直定位」無框 → 頂部對齊 + 上下 2 × bottom;目前:整頁 404 / 403、看板分頁內容、右側面板、沒有底部列的側滑面板只有空狀態):不比規則 2 的值,
  *   改驗「標頭底 → 內容頂」= 2 × `--layout-space-bottom`(從第一個內容的外層讀,同 loose / tight);底由姊妹閘比(bottomWant 的 unframed)。
+ * framed = 有框、高度跟著內容的容器裡只有空狀態(empty.spec.md「垂直定位」判準第 1 條:上下各 bottom;2026-12-12 user「照你建議」;目前:height="hug" 的對話框):
+ *   不比規則 2 的值,改驗「標頭底 → 內容頂」= `--layout-space-bottom`;底由 layout-body-edges 與姊妹閘比(modal → 撐滿 → bottom)。
  * body = 標頭之後那一塊的選擇器(沒寫 = pageKit.findBody 找同層下一個看得見的兄弟)。只給「標頭的下一塊不是內容區」的格(整頁狀態:全域標頭的下一塊是 Menu + 主內容欄整列)。
  * fullPage = { heading, action }:整頁 404 / 403(empty.spec.md「整頁狀態」)—— 頁面上看得見的 h1 只能有一個、在那一塊裡、字 = heading;
  *   那一塊裡要看得到字 = action 的按鈕 / 連結。少了任一樣 → 紅(產品,不是儀器失效);沒量到 → 儀器失效。
@@ -164,6 +167,10 @@ export const CASES = [
   // 頁尾浮在中間)。兩格都在 1280×900 開 fill 高度的對話框,撐滿時上下各 ≥ 260,這裡要求 ≥ 100 才算「主體撐滿、空狀態在正中」
   { id: 'dialog-tab-empty-centered', story: `${C}dialog-展示--empty-tab-panel`, header: SURFACE_HEADER, waitFor: '[role="dialog"] [role="tabpanel"] [data-empty]', role: 'bounded', centered: true, minCenteredGap: 100, nextBlock: '頁尾', src: `${DS}components/Dialog/dialog.stories.tsx#EmptyTabPanel`, label: 'Dialog 標頭內含分頁、這一頁只有空狀態 → Empty(在主體可視區正中:標頭底 → 空狀態頂 = 空狀態底 → 頁尾頂)' },
   { id: 'dialog-column-empty-centered', story: `${C}dialog-展示--empty-settings-column`, header: SURFACE_HEADER, headerText: '通知', waitFor: '[role="dialog"] [data-empty]', role: 'bounded', centered: true, minCenteredGap: 100, availableEnd: 'body', nextBlock: '右欄底', src: `${DS}components/Dialog/dialog.stories.tsx#EmptySettingsColumnDialog`, label: 'Dialog 左導覽 + 右內容、右欄只有空狀態 → Empty(在右欄可視區正中:欄內標頭底 → 空狀態頂 = 空狀態底 → 右欄底)' },
+  // 跟著內容高的對話框(height="hug")主體只有空狀態(2026-12-12 BL-392;empty.spec.md「垂直定位」判準第 1 條,user「照你建議」:有框、高度跟著內容 → 上下各 bottom):
+  // 標頭底 → 空狀態頂 = bottom(framed;底由 layout-body-edges 量)。修前跟撐滿的對話框同一條置中規則、主體上下各 tight(12 / 16)。test-only 夾具(defaultOpen);
+  // 對照組在 --selftest (d):拿掉 DialogContent 的 data-dialog-height(= 修前認不出跟著內容)→ 紅
+  { id: 'dialog-hug-empty', story: `${C}dialog-展示--empty-body-hug`, header: SURFACE_HEADER, waitFor: '[role="dialog"] [data-empty]', role: 'bounded', framed: true, src: `${DS}components/Dialog/dialog.stories.tsx#EmptyBodyHug`, label: 'Dialog height="hug" 主體只有空狀態 → Empty(標頭底 → 空狀態頂 = bottom,上下各 bottom)' },
   { id: 'sheet-body', story: `${C}sheet-展示--open-snapshot`, header: SURFACE_HEADER, waitFor: '[role="dialog"] label', role: 'element', src: `${DS}components/Sheet/sheet.tsx#SheetBody`, label: 'Sheet → 第一個欄位' },
   { id: 'surface-body', story: 'design-system-internal-patterns-overlay-surface--three-part-structure', header: SURFACE_HEADER, waitFor: '[data-slot="surface-body"] p', role: 'element', src: `${DS}patterns/overlay-surface/overlay-surface.tsx#SurfaceBody`, label: 'SurfaceHeader / Body / Footer 三段 → 內文第一段' },
   { id: 'header-anatomy-surface', story: 'design-system-patterns-header-anatomy--overview', header: SURFACE_HEADER, waitFor: '[data-slot="surface-body"] dl', role: 'element', src: `${DS}patterns/overlay-surface/overlay-surface.tsx#SurfaceBody`, label: 'Header 元件總覽 SurfaceHeader → DescriptionList' },
@@ -240,6 +247,7 @@ const RULE = { bounded: 'bounded region → loose', unbounded: 'unbounded region
  * scrolled = 量的當下第一個內容所在各層捲動區的捲動位置(捲回頂端後讀回;必須是 0);scroller = 那個捲動區在訊息裡的稱呼(CASES)。
  * 置中的格(centered: true)另帶 after(最後一個內容底 → 標頭那一塊之後的下一塊頂)與 afterWhat(下一塊的描述);gap = 標頭底 → 第一個內容頂。
  * 無框的格(unframed: true)另帶 bottom(第一個內容外層讀到的 --layout-space-bottom);期望 gap = 2 × bottom。
+ * 有框、高度跟著內容的格(framed: true)同樣讀 bottom;期望 gap = bottom(empty.spec.md「垂直定位」判準第 1 條)。
  */
 export function judge(rows) {
   const failures = []
@@ -264,6 +272,10 @@ export function judge(rows) {
       if (!(r.bottom > 0)) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 讀不到 --layout-space-bottom(無框的格頂距 = 2 × bottom,無從比)`); continue }
       const want = 2 * r.bottom
       if (Math.abs(r.gap - want) > TOL) failures.push(`${where} 登記為無框容器裡的狀態,但 標頭底 → 內容頂 = ${r.gap}px,應 ${want}(empty.spec.md「垂直定位」無框 → 頂部對齊 + 上下 2 × bottom;「整頁狀態」第 4 點)—— 包層改回置中、或拿掉了上內距`)
+    } else if (r.framed) {
+      // 有框、高度跟著內容(height="hug" 的對話框;user 2026-12-12「照你建議」):空狀態自己撐出高度、上下各 bottom —— 頂距 = bottom
+      if (!(r.bottom > 0)) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 讀不到 --layout-space-bottom(有框、高度跟著內容的格頂距 = bottom,無從比)`); continue }
+      if (Math.abs(r.gap - r.bottom) > TOL) failures.push(`${where} 登記為有框、高度跟著內容的容器裡只有空狀態,但 標頭底 → 內容頂 = ${r.gap}px,應 ${r.bottom}(empty.spec.md「垂直定位」判準第 1 條:上下各 bottom)—— 主體回到置中規則的上下 tight、或疊成 2 × bottom`)
     } else {
       const want = wantGap(r)
       const why = r.topException ? `例外:${r.topException.why}` : `規則 2:${RULE[r.role]}`
@@ -301,11 +313,14 @@ function selftest() {
   const centeredRow = (id, density, gap, after = gap) => ({ ...row(id, 'element', 'element', density, gap), centered: true, after, afterWhat: '輸入框' })
   // 無框的格(CASES unframed):頂距期望 = 2 × bottom
   const unframedRow = (id, density, gap) => ({ ...row(id, 'element', 'element', density, gap), unframed: true })
+  // 有框、高度跟著內容的格(CASES framed):頂距期望 = bottom
+  const framedRow = (id, density, gap) => ({ ...row(id, 'element', 'element', density, gap), framed: true })
   // 整頁狀態的格(CASES fullPage):量測另帶頁面上看得見的 h1 與主內容區裡的動作(修後 = 唯一的 h1 是狀態標題、動作在)
   const fullGot = (c, over = {}) => ({ h1s: [{ text: c.fullPage.heading, inBody: true }], actions: [c.fullPage.action], ...over })
   const withFull = (c) => (c.fullPage ? { fullPage: c.fullPage, fullPageGot: fullGot(c) } : {})
   const good = CASES.flatMap((c) => DENSITIES.map((d) => (c.centered ? { ...centeredRow(c.id, d, 326.5), ...withFull(c) }
     : c.unframed ? { ...unframedRow(c.id, d, 2 * T[d].bottom), ...withFull(c) }
+      : c.framed ? framedRow(c.id, d, T[d].bottom)
       : row(c.id, c.role, c.role, d, wantGap({ ...c, ...T[d] })))))
   expect(judge(good).length === 0, `修後形狀應綠,實得 ${JSON.stringify(judge(good))}`)
   expect(new Set(CASES.map((c) => c.id)).size === CASES.length, 'CASES id 不得重複')
@@ -385,6 +400,20 @@ function selftest() {
     expect(judge([{ ...centeredRow(id, 'md', 276.5, 276.5), afterWhat: '頁尾', minCenteredGap: min }]).length === 0, `${id} 空狀態在撐滿的主體正中(上下相等、上段 ≥ ${min})應綠`)
   }
   expect(CASES.every((c) => !(c.centered && c.unframed)), '同一格不得同時登記 centered 與 unframed(置中 / 貼上二擇一)')
+  expect(CASES.every((c) => [c.centered, c.unframed, c.framed].filter(Boolean).length <= 1), '同一格 centered / unframed / framed 三擇一')
+  // 跟著內容高的對話框主體只有空狀態(2026-12-12;empty.spec.md「垂直定位」判準第 1 條):頂距 bottom(48)綠;修前置中規則的上下 tight(md 12 / lg 16)紅;
+  // 疊成無框的 2 × bottom(96)紅 —— 都紅「有框、高度跟著內容」、不判儀器失效;bottom 讀不到 → 儀器失效。真建置的對照在 (d)
+  const HUG_EMPTY = 'dialog-hug-empty'
+  const framedIds = CASES.filter((c) => c.framed).map((c) => c.id)
+  expect(JSON.stringify(framedIds) === JSON.stringify([HUG_EMPTY]), `有框、高度跟著內容的格目前只有 ${HUG_EMPTY},實得 ${JSON.stringify(framedIds)}`)
+  for (const d of DENSITIES) {
+    expect(judge([framedRow(HUG_EMPTY, d, T[d].bottom)]).length === 0, `${HUG_EMPTY} @${d} 頂距 ${T[d].bottom} 應綠`)
+    for (const [gap, what] of [[T[d].tight, '修前:置中規則的上下 tight'], [2 * T[d].bottom, '疊成無框的 2 × bottom']]) {
+      const bad = judge([framedRow(HUG_EMPTY, d, gap)])
+      expect(bad.length === 1 && bad[0].includes('有框、高度跟著內容') && !bad[0].includes(INSTRUMENT_FAIL_MARKER), `${HUG_EMPTY} @${d} ${what}(頂距 ${gap})應紅「有框、高度跟著內容」、不判儀器失效,實得 ${JSON.stringify(bad)}`)
+    }
+  }
+  expect(judge([{ ...framedRow(HUG_EMPTY, 'md', 48), bottom: NaN }]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER) && s.includes('--layout-space-bottom')), `${HUG_EMPTY} bottom 讀不到應判儀器失效`)
   // 對話框主體只有空狀態(2026-11-27 H10):修前內層只有內容高 → 空狀態貼頂(標頭底 → 空狀態頂 = tight 12;空狀態底 → 頁尾頂 = 剩下的)必紅;上下同值綠。真建置的對照在 (d)
   const dlgStuck = judge([{ ...centeredRow(DIALOG_EMPTY, 'md', 12, 560), afterWhat: '頁尾' }])
   expect(dlgStuck.length === 1 && dlgStuck[0].includes('在可用範圍正中') && !dlgStuck[0].includes(INSTRUMENT_FAIL_MARKER), `對話框空狀態貼頂應紅(不是儀器失效),實得 ${JSON.stringify(dlgStuck)}`)
@@ -723,7 +752,7 @@ async function probeCase(page, c, { scroll = 'top' } = {}) {
   const tableNameGot = c.tableName ? await page.evaluate((sel) => [...document.querySelectorAll(sel)].map((t) => t.getAttribute('aria-label') ?? '').filter(Boolean), c.waitFor) : undefined
   // 置中的格:judge 比「標頭底 → 內容頂」(gap)與「內容底 → 下一塊頂」(after);下一塊的稱呼優先用 CASES 寫的(例:輸入框),沒寫用 DOM 描述
   const centered = c.centered ? { centered: true, afterWhat: c.nextBlock ?? r.afterWhat, ...(c.minCenteredGap ? { minCenteredGap: c.minCenteredGap } : {}) } : {}
-  return { ...r, ...centered, ...(c.unframed ? { unframed: true } : {}), role: classifyFirst(r.f), tableName: c.tableName, tableNameGot, scroller: c.scroller, topException: c.topException, fullPage: c.fullPage }
+  return { ...r, ...centered, ...(c.unframed ? { unframed: true } : {}), ...(c.framed ? { framed: true } : {}), role: classifyFirst(r.f), tableName: c.tableName, tableNameGot, scroller: c.scroller, topException: c.topException, fullPage: c.fullPage }
 }
 
 /** 開到盤點那一處再量(一格的完整量法;對照用的腳本可以換視窗高度後呼叫同一支)。 */
@@ -981,6 +1010,30 @@ async function selftestFullPage() {
       const back = await measureNow()
       expect(back.length === 0, `${where} 還原後應綠,實得 ${plain(back)}`)
       console.log(`  (d) ${where}:預設上外距 + 只有 Empty 不給上外距綠 / 拿掉那個 class 紅 ${stacked.length} 筆 / 還原綠`)
+    }
+    // 跟著內容高的對話框主體只有空狀態(2026-12-12):現況綠(頂距 bottom);拿掉 DialogContent 的 data-dialog-height(= 修前認不出跟著內容,
+    // 主體回到置中規則的上下 tight)→ 必紅「有框、高度跟著內容」、不判儀器失效;放回 → 綠。證明 layoutSpace.css 那一條真的靠這個標記判
+    for (const c of CASES.filter((x) => x.id === 'dialog-hug-empty')) {
+      const density = 'md'
+      const where = `${c.id} @${density}`
+      const opened = await openCase(page, server.origin, c, density)
+      if (opened) { expect(false, `${where} 開不起來:${opened.err}`); continue }
+      const measureNow = async () => judge([{ id: c.id, density, declared: c.role, ...(await probeCase(page, c)) }]).filter((s) => !s.includes('密度沒套上'))
+      const now = await measureNow()
+      expect(now.length === 0, `${where} 現況應綠,實得 ${plain(now)}`)
+      const mark = (on) => page.evaluate((on) => {
+        const dlg = document.querySelector(on ? '[role="dialog"][data-probe-unmarked]' : '[role="dialog"][data-dialog-height="hug"]')
+        if (!dlg) return false
+        if (on) { dlg.removeAttribute('data-probe-unmarked'); dlg.setAttribute('data-dialog-height', 'hug') } else { dlg.removeAttribute('data-dialog-height'); dlg.setAttribute('data-probe-unmarked', '') }
+        return true
+      }, on)
+      expect(await mark(false), `${where} 找不到 data-dialog-height="hug" 的對話框 —— 對照組沒造成`)
+      const unmarked = await measureNow()
+      expect(unmarked.some((s) => s.includes('有框、高度跟著內容')) && unmarked.every((s) => !s.includes(INSTRUMENT_FAIL_MARKER)), `${where} 拿掉 data-dialog-height(= 修前)應紅「有框、高度跟著內容」、不判儀器失效,實得 ${plain(unmarked)}`)
+      expect(await mark(true), `${where} 放回 data-dialog-height 沒成功`)
+      const back = await measureNow()
+      expect(back.length === 0, `${where} 放回後應綠,實得 ${plain(back)}`)
+      console.log(`  (d) ${where}:現況綠 / 拿掉 data-dialog-height 紅 ${unmarked.length} 筆 / 放回綠`)
     }
     // 有底部列的側滑面板(2026-12-12):現況置中綠;拿掉底部列的 data-sheet-footer 標記(= layoutSpace.css 認成沒有底部列)→ 靠上 → 必紅「在可用範圍正中」、
     // 不判儀器失效;放回 → 綠。證明「有底部列 → 照舊置中」這一半真的靠底部列判
@@ -1255,7 +1308,7 @@ if (isMain) {
     for (const r of below) console.log(`  ${r.id.padEnd(30)} ${r.density}  〔空狀態上方是別的內容:${r.aboveName}底 → 空狀態頂 ${r.gap ?? '-'} / 內容底 → 外框底 ${r.below ?? '-'}${r.frame ? ` / 內容底 → 卡片框 ${r.frameGap ?? '-'}` : ''}(都應 = 2 × bottom = ${2 * r.bottom});內容底 → 可用範圍底 ${r.after ?? '-'}〕${r.err ?? ''}`)
     const failures = [...judge(rows), ...judgeBelowContent(below)]
     if (failures.length) { console.error('❌ header-first-gap FAIL:\n  ' + failures.join('\n  ')); process.exit(1) }
-    console.log(`✅ header-first-gap PASS(${CASES.length} 處 × md / lg:標頭 → 第一個東西依角色 = bounded loose / unbounded 0 / element tight;例外 ${CASES.filter((c) => c.topException).length} 格照登記的 token、置中 ${CASES.filter((c) => c.centered).length} 格在可用範圍正中、無框 ${CASES.filter((c) => c.unframed).length} 格頂距 = 2 × bottom;空狀態上方是別的內容 ${BELOW_CONTENT_CASES.length} 格靠上、上下各 2 × bottom(其中自己寫的卡片 ${BELOW_CONTENT_CASES.filter((c) => c.frame).length} 格到卡片框也是 2 × bottom);不在 CASES 的 ${NOT_COVERED.length} 類理由見 NOT_COVERED)`)
+    console.log(`✅ header-first-gap PASS(${CASES.length} 處 × md / lg:標頭 → 第一個東西依角色 = bounded loose / unbounded 0 / element tight;例外 ${CASES.filter((c) => c.topException).length} 格照登記的 token、置中 ${CASES.filter((c) => c.centered).length} 格在可用範圍正中、無框 ${CASES.filter((c) => c.unframed).length} 格頂距 = 2 × bottom、有框且高度跟著內容 ${CASES.filter((c) => c.framed).length} 格頂距 = bottom;空狀態上方是別的內容 ${BELOW_CONTENT_CASES.length} 格靠上、上下各 2 × bottom(其中自己寫的卡片 ${BELOW_CONTENT_CASES.filter((c) => c.frame).length} 格到卡片框也是 2 × bottom);不在 CASES 的 ${NOT_COVERED.length} 類理由見 NOT_COVERED)`)
   } catch (error) {
     if (error instanceof StoryRenderInstrumentError) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:${error.message}`); process.exit(1) }
     throw error

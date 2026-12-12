@@ -5715,7 +5715,7 @@ function DataTableInner<TData>(
           <div role={spreadsheetMode ? 'gridcell' : 'cell'} aria-colspan={table.getVisibleLeafColumns().length} className="flex-1 flex">
             <div
               data-datatable-empty=""
-              className="sticky left-0 flex items-center justify-center py-12"
+              className="sticky left-0 flex items-center justify-center py-[var(--layout-space-bottom)]"
               style={{ width: emptyVisibleWidth > 0 ? emptyVisibleWidth : '100%' }}
             >
               {emptyContent}

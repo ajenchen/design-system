@@ -18,23 +18,24 @@ import { useRowSize } from '@/design-system/patterns/element-anatomy/item-anatom
  * description 字級隨 RowSizeContext 變（sm/md → text-body 14px,lg → text-body-lg 16px）。
  *
  * 上下的位置由 DS 擺,消費端不寫上下內距 / 外距 / 高度 / 置中(empty.spec.md「垂直定位」;BL-357)。
- *   判準:看空狀態取代的那一塊的四個邊 —— 四邊都是容器自己的邊(框線、分隔線、標頭 / 底部列)→ 置中;
- *   有任何一邊是別的內容(例:對話框裡邀請欄下面的清單清空),或根本沒有邊(頁面區段)→ 靠上。
- *   寫法(放哪只寫在規格那一張表):靠上 → `placement="page"`;置中、高度固定或撐滿的區域 → `placement="framed"`;
- *   置中、由容器擺的(DataTable `emptyState`、DialogBody / SheetBody 只放一個 Empty、高度跟著內容走的卡片)→ 不傳。
+ *   判準(2026-12-12):先看容器高度 —— 高度跟著內容(表格、height="hug" 的對話框、區塊卡片)→ 有框,上下各 `--layout-space-bottom`;
+ *   高度固定或撐滿 → 上下兩邊都是畫出來的邊(框線、分隔線、標頭 / 底部列;視窗邊緣不算)才置中,否則靠上(上下各 2 × bottom)。
+ *   寫法(放哪只寫在規格那一張表):靠上 → `placement="page"`;有框(區塊卡片、高度固定或撐滿的有框區域)→ `placement="framed"`;
+ *   由容器擺的(DataTable `emptyState`、DialogBody / SheetBody / AppShell 主內容區與右側面板主體只放一個 Empty)→ 不傳。
  *   寫入當下由 check_pattern_invariants.sh C.8 擋手寫的上下 class(DS 與產品同一支)。
  */
 
 /**
  * Empty 上下怎麼擺(empty.spec.md「垂直定位」那一張表的「寫法」欄)。值只住這裡:
- * - `page`:靠上(那一塊有一邊是別的內容,或沒有邊)→ 上下各 2 × `--layout-space-bottom`(整頁 404 / 403 同,「整頁狀態」第 4 點)
- * - `framed`:置中、高度固定或撐滿的區域 → 撐滿那個區域剩下的高、內容置中(上下同值由置中本身給,Empty 不另加上下內距)。
+ * - `page`:無框、靠上(那一塊有一邊是別的內容、視窗邊緣,或沒有邊)→ 上下各 2 × `--layout-space-bottom`(整頁 404 / 403 同,「整頁狀態」第 4 點)
+ * - `framed`:有框 → 上下至少各 `--layout-space-bottom`(框已說明範圍,一份結論留白):高度跟著內容的區塊卡片就是上下各 bottom;
+ *   高度固定或撐滿的區域另撐滿剩下的高、內容置中(放得下時位置與只置中相同,放不下時上下仍留 bottom、整區捲動)。
  *   `flex-1` 給上下排的容器(`flex flex-col`);`only:min-h-full` 給只放這一個 Empty 的容器(ScrollArea `fillY` 的撐滿層、定高的區塊)。
  */
 export type EmptyPlacement = 'page' | 'framed'
 const PLACEMENT_CLASS: Record<EmptyPlacement, string> = {
   page: 'py-[calc(var(--layout-space-bottom)*2)]',
-  framed: 'flex-1 only:min-h-full justify-center',
+  framed: 'flex-1 only:min-h-full justify-center py-[var(--layout-space-bottom)]',
 }
 
 export interface EmptyProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -49,9 +50,9 @@ export interface EmptyProps extends React.HTMLAttributes<HTMLDivElement> {
    */
   titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
   /**
-   * 上下怎麼擺(empty.spec.md「垂直定位」那一張表;值見 `EmptyPlacement`):靠上 → `page`;置中、高度固定或撐滿的區域 → `framed`。
-   * 不傳 = 容器擺:DataTable `emptyState`、DialogBody / SheetBody 只放一個 Empty 時由它們擺(上下 / 置中都不用寫);
-   * 高度跟著內容走的卡片用卡片自己的內距;FileUpload 拖放區這類元件內建的 Empty 也不傳。
+   * 上下怎麼擺(empty.spec.md「垂直定位」那一張表;值見 `EmptyPlacement`):無框靠上 → `page`;有框(區塊卡片、高度固定或撐滿的有框區域)→ `framed`。
+   * 不傳 = 容器擺:DataTable `emptyState`、DialogBody / SheetBody / AppShell 主內容區與右側面板主體只放一個 Empty 時由它們擺(上下 / 置中都不用寫);
+   * FileUpload 拖放區這類元件內建的 Empty 也不傳。
    */
   placement?: EmptyPlacement
   /** 必填的情境說明；不得用空字串代替載入中或其他狀態。 */

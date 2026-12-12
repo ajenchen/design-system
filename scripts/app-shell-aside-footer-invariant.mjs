@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/AppShell/app-shell.spec.md#API skeleton 「**Aside 底部區(`footer`,選填;2026-12-01,BL-147)**:放在捲動區**之外**、不跟著捲的一區(例:討論串的留言輸入盒,永遠在面板底部)」 sha:40734c2ef4e3
+// @implements packages/design-system/src/components/AppShell/app-shell.spec.md#API skeleton 「**Aside 底部區(`footer`,選填;2026-12-01,BL-147)**:放在捲動區**之外**、不跟著捲的一區(例:討論串的留言輸入盒,永遠在面板底部)」 sha:4e903a6bc089
+// @implements-reviewed 2026-12-12: 同日第二次,Aside body padding 那一句改成「DS 擺成靠上、上下各 2 × `bottom`(面板下緣是視窗底、不算邊),不傳 `placement`」(BL-392,空狀態預設靠上);只動主體裡的空狀態,footer 那一句一字未改,判定不用改
 // @implements-reviewed 2026-12-12: 「API skeleton」的 Aside body padding 補一句「主體只放一個 Empty 時不包內距層、DS 在面板可視高置中」(BL-392);footer 那一句一字未改,判定不用改
 // @implements-reviewed 2026-12-11: 同段 Sub-component 簽名加了「onWidthCommit? tabsSlot? actions? footer?」裡的 tabsSlot / actions,並多一段「Aside 標頭(`tabsSlot` / `actions`,選填」(BL-427);兩者都在標頭,footer 仍在捲動區之外、貼面板底部,判定不用改
 // ═══════════════════════════════════════════════════════════════════════════

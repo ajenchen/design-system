@@ -266,6 +266,15 @@
     justify-content: center;
     --layout-body-end: var(--layout-body-start);
   }
+  /* 跟著內容高的對話框(height="hug",DialogContent 帶 data-dialog-height="hug")主體只放一個 Empty(2026-12-12;empty.spec.md「垂直定位」判準第 1 條,
+     user 2026-12-12「照你建議」,原話與來源總帳在那一段):高度跟著內容 → 沒有多出來的空間可置中,空狀態自己撐出高度、上下各 bottom
+     (有框:框已說明範圍,一份結論留白)。修前跟撐滿的對話框同一條(上一條),上下都是 tight(12 / 16)。形狀與「看得見」的判法同上一條;
+     撐滿(fill,預設)的對話框不在這一條,照上一條置中;只認沒傳 placement 的 Empty(有傳的照它自己的)。機械:scripts/header-first-gap-invariant.mjs dialog-hug-empty(頂)+ layout-body-edges(底)。 */
+  [data-dialog-height="hug"] [data-dialog-body] [data-layout-body="fill"]:has(> [data-empty]:not([data-empty-placement]):nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host]))),
+  [data-dialog-height="hug"] [data-dialog-body] [data-layout-body="fill"]:has(> [role="tabpanel"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])) > [data-empty]:not([data-empty-placement]):only-child) {
+    --layout-body-start: var(--layout-space-bottom);
+    --layout-body-end: var(--layout-space-bottom);
+  }
   /* 側滑面板沒有底部列(2026-12-12;empty.spec.md「垂直定位」判準第 2 條,user 2026-12-12 方向「基本上是甲的方向」,原話與來源總帳在那一段):
      SheetBody 撐滿視窗高,下緣是視窗邊緣、不是畫出來的邊 → 不置中、靠上:主體上下內距歸 0,Empty 上下各 2 × bottom(下方「其他 DS 容器」那一條;
      = placement="page",標頭底 → 空狀態頂 = 2 × bottom)。有 SheetFooter(data-sheet-footer)= 上下兩邊都是畫出來的邊 → 照上一條置中。

@@ -324,6 +324,8 @@ const DialogContent = React.forwardRef<
       // 效果:md page → body px-loose 16 / header py-tight 12(header 48);lg page → 24 / 16(header 56),隨 page。
       // 「modal 要寬鬆」需求在 lg 階自然滿足(Polaris modal 16 = 世界級下限,證明 md 16 合格);「button 不撐高
       // header」由 ui-size 繼承 page 解決(button=page sm),與 layout-space 鎖不鎖無關 → 故不需鎖。
+      // data-dialog-height:高度軸給樣式認(layoutSpace.css:hug 的主體只放一個 Empty → 上下各 bottom;fill 照舊置中 —— empty.spec.md「垂直定位」判準第 1 條)
+      data-dialog-height={height}
       onOpenAutoFocus={handleOpenAutoFocus}
       onCloseAutoFocus={exitFocus.onCloseAutoFocus}
       {...guardOutside}

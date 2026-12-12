@@ -100,6 +100,8 @@ export const SIDES = {
   'dialog-body': { last: 'element', box: 'fill', pattern: 'AB' },
   // 主體只有空狀態(2026-11-27 H10):空狀態在撐滿的主體裡正中 → 底不套規則 4(原閘 centered),左右照 DialogBody 給 loose
   'dialog-empty-centered': { last: 'element', box: 'fill', pattern: 'AB' },
+  // 跟著內容高的對話框主體只有空狀態(2026-12-12;empty.spec.md「垂直定位」判準第 1 條):modal → 撐滿 → 底 = bottom(= 空狀態上下各 bottom 的下半;修前 tight 必紅),左右照 DialogBody 給 loose
+  'dialog-hug-empty': { last: 'element', box: 'fill', pattern: 'AB' },
   // 兩種設定對話框的空狀態(2026-12-01 BL-151):同上,底不套規則 4(原閘 centered);左右照 DialogBody / 右欄撐滿層給 loose
   'dialog-tab-empty-centered': { last: 'element', box: 'fill', pattern: 'AB' },
   'dialog-column-empty-centered': { last: 'element', box: 'fill', pattern: 'AB' },
