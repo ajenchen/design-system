@@ -10,7 +10,7 @@
   "contractDigest": "sha256:dee8ab57596c059979bea88ced371306a1363622e3aade5849560051db2a133b",
   "files": [
     {
-      "hash": "sha256:df7f0ae87fa5f4c8d86cae944d376b3c08fe748ff964cae897423c655f488e53",
+      "hash": "sha256:e5218b06031fc57525a42a01bf5bdf81674108df99e90bc417cb72a272cf500e",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59919,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:edb2c5a00cf54bee64562bdf202ccfd99ddfac614739a11a078fad5d9450d964",
+      "hash": "sha256:3faa952dd0d0acf8774c2031fba3d9c8f08c47b534482fa0edff4e62d531f525",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 142645,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:81878974797a08383d865530767ee5563636e61b36b9f45c98ed6f5ee3ac347b",
+  "inputDigest": "sha256:8eca575de13862804d118519cab25c0947fb6a957c5ff4c90559e1146223c9aa",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:b1bc2d9b398ec3a0d29f1264620ed7082e42f4fa864737f6fd130aec14e36aa2",
+  "snapshotDigest": "sha256:f2530be25969f477349d9cdf9f12d9b59ebefc475088c00d3706e311ad8e6e7a",
   "sources": [
     {
       "hash": "sha256:0f82d65aad2fb93cf5c4c0d0df4954d1f2631921d279ebd7cbc00cc2487bf242",
@@ -2547,7 +2547,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 17,
-      "hash": "sha256:011754099d6d9cdf528708e40c115e2f938286709f740bb9c7a7542e79d36812",
+      "hash": "sha256:bc5a49d4c0a1e0f9851547f404f5592220e7c47252c0684bac9e45e18fd734c1",
       "id": "governance-package-test-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3193,12 +3193,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:93d546f0bb2f335822514ec5804b7dea9f2621989f8ec7dda824b78a974946d5",
+      "hash": "sha256:23a69df6edfd33f01135efba2c264222af694d81deef5d8ba960f3b71e6556e4",
       "id": "provider-hook-runner",
       "mode": "0755",
       "ownerRepo": "design-system",
       "path": "scripts/run-provider-hook.mjs",
-      "size": 152370,
+      "size": 155710,
       "type": "file"
     },
     {
@@ -3640,7 +3640,7 @@
         "scripts/generated/"
       ],
       "files": 967,
-      "hash": "sha256:231aa77aedf04b07b295754c4b537f1b8e74bbb0da958e2199b7d82f8da3cead",
+      "hash": "sha256:c45939acfd0d87fbc254188945e543f864a5aba17792e73b1e5c81bf636401d2",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
