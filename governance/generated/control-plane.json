@@ -186,7 +186,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 154,
-      "hash": "sha256:e310b35caf2af69dfbef9827eb03bd761e794dbf415b2f575038c8fe689d2419",
+      "hash": "sha256:70bbe0f9341b8931cd6688f0a78601aa246c9d0a1b5ad4ac2d92fa8d78949fa2",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3524,10 +3524,10 @@
           "targetDigest": "sha256:50da9c4f0000bf623f7de4ed4a0a4de93fe011806cba79965fa723bb60953659"
         },
         {
-          "expectedTargetDigest": "sha256:5fa50b7ad5fd7ad2c88f49ace64c11353b420f911ebc40f17ae05cbdee75b05d",
+          "expectedTargetDigest": "sha256:a215c5ff2f0e8a0529f2c0e9bc55af33ddf7ed419c8173fa4cac39289f49e02a",
           "name": "performance-audit",
-          "sourceDigest": "sha256:465d8817e351afd092a580f75de3288692adc11769dcb7cdf12e32bd472cbafa",
-          "targetDigest": "sha256:5fa50b7ad5fd7ad2c88f49ace64c11353b420f911ebc40f17ae05cbdee75b05d"
+          "sourceDigest": "sha256:bd53874a5bd173fc7f517fe1a6b5ed646243f8a6c63d0582db55e97f3d1d7ec5",
+          "targetDigest": "sha256:a215c5ff2f0e8a0529f2c0e9bc55af33ddf7ed419c8173fa4cac39289f49e02a"
         },
         {
           "expectedTargetDigest": "sha256:6009737bc5b546b0f0b37b5f17f486a26a598b25b21650c72d8d00b5d024146d",
@@ -3763,10 +3763,10 @@
           "targetDigest": "sha256:2b831a9903736138320eb057368696400664b37b00d7358ecd95c6e7699a28ec"
         },
         {
-          "expectedTargetDigest": "sha256:c420bd0e4622d3e31db0509eb05ae7736d0f2fb872cf2c4db6f7a07144371296",
+          "expectedTargetDigest": "sha256:69c8ebd631225891a6a2465fc21d141d261c2d3517e0bc6197d028f5c78658a5",
           "name": "performance-audit",
-          "sourceDigest": "sha256:465d8817e351afd092a580f75de3288692adc11769dcb7cdf12e32bd472cbafa",
-          "targetDigest": "sha256:c420bd0e4622d3e31db0509eb05ae7736d0f2fb872cf2c4db6f7a07144371296"
+          "sourceDigest": "sha256:bd53874a5bd173fc7f517fe1a6b5ed646243f8a6c63d0582db55e97f3d1d7ec5",
+          "targetDigest": "sha256:69c8ebd631225891a6a2465fc21d141d261c2d3517e0bc6197d028f5c78658a5"
         },
         {
           "expectedTargetDigest": "sha256:32868c1634323a27931d74ce6c8de870aef038b9f765383f66e0d53193c076e8",

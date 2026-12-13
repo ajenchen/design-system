@@ -10,7 +10,7 @@
   "contractDigest": "sha256:dee8ab57596c059979bea88ced371306a1363622e3aade5849560051db2a133b",
   "files": [
     {
-      "hash": "sha256:a29a8c09bde64436309011f577c19ee5c438e22b8f9bb0d2908dc928e1bf7f6b",
+      "hash": "sha256:685106db9b4ae7ff5d5fa268f09f09bf0a38c8ddfcde45474bb55f8b747532db",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59919,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e91c2142044cfb6210fe2709c93767bb0e325c79acf8f5990033afd51603b4ac",
+      "hash": "sha256:b59def1bcbde5d5b6f997f9e274d66f4fd73ede58535a7617096dc8b2f127b52",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 142646,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:81926d19954530fbbd2e3d075a18279ca96a4d93df0ff5e5f0d4f3f7525fe18e",
+  "inputDigest": "sha256:ae139d6be8052f4792c6c2cdaa3367091861975886c46f6abf7b165b5120490d",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -186,10 +186,10 @@
           "targetDigest": "sha256:50da9c4f0000bf623f7de4ed4a0a4de93fe011806cba79965fa723bb60953659"
         },
         {
-          "expectedTargetDigest": "sha256:5fa50b7ad5fd7ad2c88f49ace64c11353b420f911ebc40f17ae05cbdee75b05d",
+          "expectedTargetDigest": "sha256:a215c5ff2f0e8a0529f2c0e9bc55af33ddf7ed419c8173fa4cac39289f49e02a",
           "name": "performance-audit",
-          "sourceDigest": "sha256:465d8817e351afd092a580f75de3288692adc11769dcb7cdf12e32bd472cbafa",
-          "targetDigest": "sha256:5fa50b7ad5fd7ad2c88f49ace64c11353b420f911ebc40f17ae05cbdee75b05d"
+          "sourceDigest": "sha256:bd53874a5bd173fc7f517fe1a6b5ed646243f8a6c63d0582db55e97f3d1d7ec5",
+          "targetDigest": "sha256:a215c5ff2f0e8a0529f2c0e9bc55af33ddf7ed419c8173fa4cac39289f49e02a"
         },
         {
           "expectedTargetDigest": "sha256:6009737bc5b546b0f0b37b5f17f486a26a598b25b21650c72d8d00b5d024146d",
@@ -425,10 +425,10 @@
           "targetDigest": "sha256:2b831a9903736138320eb057368696400664b37b00d7358ecd95c6e7699a28ec"
         },
         {
-          "expectedTargetDigest": "sha256:c420bd0e4622d3e31db0509eb05ae7736d0f2fb872cf2c4db6f7a07144371296",
+          "expectedTargetDigest": "sha256:69c8ebd631225891a6a2465fc21d141d261c2d3517e0bc6197d028f5c78658a5",
           "name": "performance-audit",
-          "sourceDigest": "sha256:465d8817e351afd092a580f75de3288692adc11769dcb7cdf12e32bd472cbafa",
-          "targetDigest": "sha256:c420bd0e4622d3e31db0509eb05ae7736d0f2fb872cf2c4db6f7a07144371296"
+          "sourceDigest": "sha256:bd53874a5bd173fc7f517fe1a6b5ed646243f8a6c63d0582db55e97f3d1d7ec5",
+          "targetDigest": "sha256:69c8ebd631225891a6a2465fc21d141d261c2d3517e0bc6197d028f5c78658a5"
         },
         {
           "expectedTargetDigest": "sha256:32868c1634323a27931d74ce6c8de870aef038b9f765383f66e0d53193c076e8",
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:2a741287187b334afc8d391f405432faa21c487b1ba8f751e82b689f00077baf",
+  "snapshotDigest": "sha256:cbb1c68940340fbf54fa4c2629b1f5835c7eabdb4291b93f04022ca9caf476bb",
   "sources": [
     {
       "hash": "sha256:5cfbf6d872b3de6782d8595b348cf11eeeab3cc4978f169c4128f07c51383cf6",
@@ -730,7 +730,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 154,
-      "hash": "sha256:e310b35caf2af69dfbef9827eb03bd761e794dbf415b2f575038c8fe689d2419",
+      "hash": "sha256:70bbe0f9341b8931cd6688f0a78601aa246c9d0a1b5ad4ac2d92fa8d78949fa2",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",

@@ -55,7 +55,7 @@
     },
     {
       "path": ".agents/skills/performance-audit/SKILL.md",
-      "sha256": "cb5d60eebf1937b555d3f1e88a2cf1ff8318f8bc5a78397bcb5fdc5afe4940c5",
+      "sha256": "124f690c552d3b99176cda20755552997ceca6ebb81f0d2cad7ea7cefb1638e0",
       "mode": "644"
     },
     {
@@ -635,7 +635,7 @@
     },
     {
       "path": ".claude/skills/performance-audit/SKILL.md",
-      "sha256": "7ead74f4e8b3b604f6ef84a556ee8783976757ab7ad586a9c38a357457973fe8",
+      "sha256": "170cb0ec2ccbebfd75a26827e1fe1d06f9e846f3df9049402a007a9235cb43f9",
       "mode": "644"
     },
     {
@@ -1410,7 +1410,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "8dbc0a571047f0a4426f50ddd3bf3269c6f7553daf96a6aaca48393a54f84478",
+      "sha256": "91e8fb4a9f3bc34a8c1be287184e6c1fe21a2e0d03cae1a7c976a490a9e96f96",
       "mode": "644"
     },
     {
