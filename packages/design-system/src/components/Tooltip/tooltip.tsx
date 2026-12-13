@@ -103,6 +103,7 @@ const TooltipSuppressedContext = React.createContext(false)
 // 包著字的 span 一直由 TooltipTrigger 裡同一個 TriggerElement 畫,Radix Trigger 掛在它旁邊(TriggerBridge),span 不重掛(這條 canonical 要守的就是它);
 // 內容是觸發點的兄弟、不是祖先,掛不掛不影響 span。壓住的提示畫面上本來就沒有內容 → 畫面、span 的屬性與讀屏樹不變。
 // Radix Root 照舊一直掛著(它是 TooltipTrigger / TooltipContent 的祖先,要換就會讓 span 重掛)。
+// TooltipContent 帶 `forceMount` 也一樣:本元件的 Portal 沒帶 forceMount,關著時修前本來就不掛內容(2026-12-13 修前修後實測相同)。
 const TooltipLiveContext = React.createContext(true)
 
 /** 比對用的字:連續空白(含換行、不換行空白、全形空白,即 JS `\s`)併成一個半形空白、去掉頭尾;其餘逐字比(大小寫、標點不同 = 不同字) */
