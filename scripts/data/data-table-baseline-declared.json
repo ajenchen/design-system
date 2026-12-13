@@ -3401,6 +3401,20 @@
       "replacement": "h-[var(--table-standard-row,var(--table-row-$1))]",
       "change": "0.1.0-beta.162 表頭不跟標準列高",
       "reason": "表頭列的高改讀尺寸檔(data-table.tsx headerRowHeight = h-[var(--table-row-{size})]),不再讀 --table-standard-row;沒傳 standardRowHeight 的表兩者同值、畫面不變。傳了的表另列在 entries(DS 範例原本只有影片素材庫傳;它在 0.1.0-beta.162 同版改成不傳,兩項畫面變化併在同一筆 entries)"
+    },
+    {
+      "attr": "class",
+      "pattern": "animate-overlay-enter(?![\\w-])",
+      "replacement": "animate-in",
+      "change": "0.1.0-beta.163 BL-481 浮層進場交給合成器",
+      "reason": "BL-481(a1ed7755 起,a451b14f 改以 @utility 宣告):進出場改播 DS 自己的 `animate-overlay-enter`(tokens/motion/motion.css),不再播 tw-animate-css 的 `animate-in`。兩份 keyframe 讀同一組 --tw-enter-* / --tw-exit-* 變數、時長與曲線逐字相同,只少一行值為 0 的 filter: blur(…);overlay-motion.ts ENTER_EXIT 與 agent-panel.tsx / _board-toolbar.tsx 手寫的進場 class 同步換名(motion.spec.md「開合動畫」)。截圖時動畫已播完,靜止畫面不變。實量:PR 195 第一輪 CI(e2739488,第 0 / 1 / 4 片)沒宣告卻有變 34 則,逐元素全部幾何 0 / style 0 / 像素 0、只有 class;下載的比對檔(第 1 片 changed.json / result.jsonl)每一筆 class 差都落在這個名字(AI 面板送出 / 停止鈕的 className 結尾、浮層 Popover / Dialog / Sheet 的 ENTER_EXIT)"
+    },
+    {
+      "attr": "class",
+      "pattern": "animate-overlay-exit(?![\\w-])",
+      "replacement": "animate-out",
+      "change": "0.1.0-beta.163 BL-481 浮層出場交給合成器",
+      "reason": "BL-481(a1ed7755 起,a451b14f 改以 @utility 宣告):進出場改播 DS 自己的 `animate-overlay-exit`(tokens/motion/motion.css),不再播 tw-animate-css 的 `animate-out`。兩份 keyframe 讀同一組 --tw-enter-* / --tw-exit-* 變數、時長與曲線逐字相同,只少一行值為 0 的 filter: blur(…);overlay-motion.ts ENTER_EXIT 與 agent-panel.tsx / _board-toolbar.tsx 手寫的進場 class 同步換名(motion.spec.md「開合動畫」)。截圖時動畫已播完,靜止畫面不變。實量:PR 195 第一輪 CI(e2739488,第 0 / 1 / 4 片)沒宣告卻有變 34 則,逐元素全部幾何 0 / style 0 / 像素 0、只有 class;下載的比對檔(第 1 片 changed.json / result.jsonl)每一筆 class 差都落在這個名字(AI 面板送出 / 停止鈕的 className 結尾、浮層 Popover / Dialog / Sheet 的 ENTER_EXIT)"
     }
   ]
 }
