@@ -141,7 +141,7 @@
 - 型別:`npm run build:lib` exit 0。
 - 預設值:`TooltipContent` 的六個預設值(side / align / sideOffset / avoidCollisions / collisionPadding / hideWhenDetached)兩層都寫、讀同一組 overlay-geometry 常數 —— 對外的 `TooltipContent` 給 `public-surface-invariant.mjs` 讀(第一版只寫在內層,被它抓到「預設不見了」6 筆),交給 Radix Content 的 `TooltipContentImpl` 給 `overlay-placement-ssot-invariant.mjs` P1 驗(第二版只寫在外層,被它抓到 4 筆「讀到沒有預設值的參數」);現在兩支閘與 `--selftest` 都綠,`build:lib` exit 0。
 - 本機檢查兩項非程式紅:① `release-notes-coverage` 指 tooltip.tsx 漏登記 —— 帳本那條還在草稿(共用檔只交草稿),在套了草稿的複本上重跑為 0;② `Dogfood prepublish` 的 `npm pack` 在沙箱裡讀寫 `~/.npm/_cacache` 被擋(EPERM),改用可寫的暫存快取重跑 exit 0。
-- 既有瀏覽器閘(open-close-motion-invariant N0、tooltip / overlay / focus / DataTable 像素等)由 `ci-steps-for-changes.mjs --run` 在最後一個 commit 跑,收據放在草稿 `localChecks`。
+- 本機檢查照 `ci-steps-for-changes.mjs --run` 在最後一個 commit 跑(收據放在草稿 `localChecks`):非瀏覽器步驟全跑;瀏覽器步驟(tooltip / overlay / focus / DataTable 像素等 65 支)照 work-process.md 由 CI 判,本機不跑。另外因為規格點名要守 N0,用最後一個 commit 建的 Storybook 手動跑了一次 `npm run test:open-close-motion`(含 N0 與 Tooltip 進退場):現況綠、對照組會紅。
 
 ### 影響範圍
 
