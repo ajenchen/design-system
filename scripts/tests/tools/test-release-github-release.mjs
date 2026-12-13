@@ -220,9 +220,10 @@ check('判定:同路徑同內容在某條分支上才算;同路徑不同內容�
     assert.equal(result.status, 0, `git ${args.join(' ')}:${result.stderr}`)
     return result.stdout.trim()
   }
+  // 以字面路徑啟動(harness 來源政策:node 的腳本參數必須是字面字串);--repo 指定受測 repo,cwd 只決定腳本路徑怎麼解析
   const coverage = (work, tagCommit, remote = 'origin') => spawnSync(process.execPath, [
-    join(ROOT, 'scripts/tools/release-source-coverage.mjs'), '--repo', work, '--remote', remote, '--tag', 'v1.2.3', '--commit', tagCommit,
-  ], { env, encoding: 'utf8' })
+    'scripts/tools/release-source-coverage.mjs', '--repo', work, '--remote', remote, '--tag', 'v1.2.3', '--commit', tagCommit,
+  ], { cwd: ROOT, env, encoding: 'utf8' })
   try {
     const origin = join(root, 'origin.git')
     const work = join(root, 'work')
