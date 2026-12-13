@@ -1200,7 +1200,8 @@ function shimRowFromStatus(status, conclusionRaw, name, workflow) {
  *(cli/cli v2.105.0 pkg/cmd/pr/checks/aggregate.go#L96-L119 eliminateDuplicates:依 startedAt 由新到舊、
  * 鍵 = Name/Workflow.Name/Event)。shim 與真 gh 是兩份平行實作(BL-281 同族),少了這一步就把被取代的那一輪也算進來。
  * 2026-12-13 錨(BL-474,PR 194 head 53d8ffdae):release:auto 草稿 → 正式時,同一個 head 上依改動那一輪被 concurrency
- * 取消、它的「Full suite」以紅收尾;全套那一輪 92 個 job 全綠,真 gh 讀到必過 1 列綠,shim 兩輪都讀 → pr-checks failed。
+ * 取消、它的必過項 Verify(tsc + tests + compile + build)以紅收尾;全套那一輪 92 個 job 全綠,真 gh 讀到必過 1 列綠,
+ * shim 兩輪都讀(一綠一紅)→ pr-checks failed。
  * 輸入每項 { key, startedAt, ... };回傳保留原順序、每個 key 只剩最新那一項(同時間取先出現的)。
  */
 export function latestCheckRows(items) {
