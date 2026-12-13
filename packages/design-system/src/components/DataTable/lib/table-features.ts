@@ -20,7 +20,9 @@
  * `manualPagination || !paginatedRowModel` 判斷)。
  *
  * 排序 / 篩選的內建函式整包註冊(`sortFns` / `filterFns`):沒寫 `meta.type` 的欄走 TanStack 的 `'auto'`
- * 自動判斷,v9 的 `'auto'` 只會選到有註冊的內建函式;整包註冊才與 v8 的自動判斷結果相同。
+ * 自動判斷,v9 的 `'auto'` 只會選到有註冊的內建函式;整包註冊,`'auto'` 才選得到 `text` / `alphanumeric` / `datetime`。
+ * 與 v8 的差別只在 v8 的自動判斷跳過前 10 列:沒寫 `meta.type` 的字串欄在 ≤ 10 列的表,v8 分大小寫、v9 不分
+ * (`./column-sorting.ts` 檔頭;帳本 0.1.0-beta.163 `DataTable.untyped-string-sort`)。
  */
 import {
   columnFilteringFeature,

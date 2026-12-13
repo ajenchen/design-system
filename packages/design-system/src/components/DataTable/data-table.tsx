@@ -2729,7 +2729,7 @@ function DataTableInner<TData extends RowData>(
   // `_scrollToOffset(offset, { adjustments: delta })`(`@tanstack/virtual-core/src/index.ts:1091-1094`),程式捲動 `scrollToOffset` 走 `_startScroll`、不帶 adjustments;
   // 3.13.23 同一個分法,行號 1051-1052 / 1197);每次 scroll 事件歸零(`onCenterBodyScroll`)。
   // **3.20.0 起不在保證內(WebKit 限定)**:Safari 滾輪事件後 150ms 內、iOS 手指拖動中、橡皮筋回彈中,補償改成「暫扣」(`_canWriteScroll` 為 false →
-  // `_holdOffset`,不呼叫 scrollToFn),之後放手寫回時也不帶 adjustments(同檔 1422 / 1470)—— 這段時間裡由 React 改密度,錨點照 BL-180 當場算。
+  // `_holdOffset`,不呼叫 scrollToFn),之後放手寫回時也不帶 adjustments(3.20.0 `@tanstack/virtual-core/src/index.ts:1422`、`@tanstack/virtual-core/src/index.ts:1470` 的 `_scrollToOffset(this.getScrollOffset())`)—— 這段時間裡由 React 改密度,錨點照 BL-180 當場算。
   const compensatedSinceScrollRef = React.useRef(false)
   const densitySignalSeqRef = React.useRef(0)
   const densityEpochRef = React.useRef(densityEpoch)
@@ -3231,9 +3231,9 @@ function DataTableInner<TData extends RowData>(
   // 沒有錨點(估計值是因為 size / standardRowHeight 變的)才照下方當場算。換算之後**立刻在表身補發一次 scroll 事件**。
   // 為什麼要補發【AI 推導,工程修正;2026-12-02 驗證者逐步追蹤 + 試改版七種情境實量;2026-12-13 BL-011 升 virtual-core 3.20.0 重驗】:
   // 換算(`scrollToOffset`)之後、瀏覽器的 scroll 事件到之前,虛擬化器記的捲動位置還是舊的,這段窗口裡任何一次列高補償都算錯。
-  // 兩代錯法不同:3.13.23 的 `resizeItem` 寫 `scrollTo(記下的捲動位置 + 累計補償量)`(`src/index.ts:1034-1062`),把換算整個蓋掉
+  // 兩代錯法不同:3.13.23 的 `resizeItem` 寫 `scrollTo(記下的捲動位置 + 累計補償量)`(`@tanstack/virtual-core/src/index.ts:1034-1062`),把換算整個蓋掉
   // (2026-12-02 實量展示「自動行高」第 4 張表捲到 990、標準 → 寬鬆:換算寫 1016,下一次補償寫 1403,頂端列 18 → 24);
-  // 3.19.x 起改成指令讀回前(`_awaitingCommandReadBack`,3.20.0 `src/index.ts:3231`)這段窗口的補償直接不做 —— 錨點上方的列在這段時間變高,錨點列就被往下推。
+  // 3.19.x 起改成指令讀回前(`_awaitingCommandReadBack`,3.20.0 `@tanstack/virtual-core/src/index.ts:3231`)這段窗口的補償直接不做 —— 錨點上方的列在這段時間變高,錨點列就被往下推。
   // 補發的那一次讓虛擬化器當下讀到新位置,之後的補償從對的位置算起;瀏覽器本來就會為這次捲動位置改變送一次真的,只是早幾毫秒。
   // 三版同一個場景的重演數字(錨點列此刻 807;不補發 / 補發):3.13.23 = 1093 / 807、3.19.17 = 800 / 807、3.20.0 = 800 / 807
   // —— 閘 `scripts/gates/browser/data-table-row-estimate-density-invariant.mjs` 的 `tanstackStaleOffsetCheck`(--selftest 跑,含兩面假套件)。
