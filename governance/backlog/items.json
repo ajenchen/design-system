@@ -10297,9 +10297,12 @@
         "found-by/user-followup",
         "2026-12-13 0.1.0-beta.162 收尾 release:status(HEAD 260d5fa1d):這一版結束前檢查擋下 257 次沒有 [stop:<id>] 標籤(擋下標籤由 BL-330 在 hook 那邊寫,這一版前段的擋下在它落地之前)—— 量不到是哪一支,治理佔比的上限照本項等第三筆實測",
         "defense-health/unmeasured/stop-untagged",
-        "2026-12-13 BL-488 研究報告第二版 C6 / T9(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md):Stop 擋下 316 次沒有標籤、判不了「只改說法過半」;補標籤後照 rule-placement.md:179 判;源自 user 原話的三條(PushNotification、問句必正面回答、SSOT 必 P0)被點名時照 :180 三選一選「改成查交付物」,條文與原話不動。另:PushNotification 警告在沒有該工具的子代理也照發 = bug(feedback_push_always_call.md 寫能力缺席不阻擋),併入本項 AUTO 修,要有兩面測試"
+        "2026-12-13 BL-488 研究報告第二版 C6 / T9(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md):Stop 擋下 316 次沒有標籤、判不了「只改說法過半」;補標籤後照 rule-placement.md:179 判;源自 user 原話的三條(PushNotification、問句必正面回答、SSOT 必 P0)被點名時照 :180 三選一選「改成查交付物」,條文與原話不動。另:PushNotification 警告在沒有該工具的子代理也照發 = bug(feedback_push_always_call.md 寫能力缺席不阻擋),併入本項 AUTO 修,要有兩面測試",
+        "2026-12-14 包 3 做 evidence[14] 那一段(commit 41090ec4):Push 閘的能力原本取 providers.json 的 capabilities.pushNotification(整個 provider 的宣告,每個 Claude runtime 都拿到 GOVERNANCE_PUSH_NOTIFICATION_AVAILABLE=1)—— M37:provider 有 ≠ 這個 runtime 有。改成看這一個 agent 的工具清單(對話紀錄 deferred_tools_delta 的 addedNames / removedNames 依序累加;stop_self_audit.sh:1354、:1373):清單沒有 PushNotification → 不要求不警告;帶 agent_id 讀子代理自己的紀錄,讀不到 = 不可證 → 不要求(governance/memory/feedback_push_always_call.md:21「無 capability／不可證 availability = 不 call、不 warn、不 block」;同檔 :16 補上新的能力來源,commit 見交件報告);清單讀不到(舊紀錄)→ 照舊。規則與 user 原話不動。兩面:test_stop_self_audit_push_gate.sh 16 格(含真實入口 run-provider-hook.mjs);弄壞(只看 provider 宣告)→ 6 格紅,入口不轉交 agent_id → 真實入口那格紅,還原全綠",
+        "2026-12-14 實況:2026-12-13 晚 11 份子代理紀錄 0 筆 Stop / SubagentStop hook 事件、0 筆 Push 警告(子代理目前收不到 Stop),子代理的 deferred_tools_delta 沒有 PushNotification;所以「子代理照發」在當晚沒有實例,缺陷是能力來源錯(任何沒有該工具的 Claude runtime —— headless、雲端子 session、日後 Stop 傳到子代理 —— 都會被要求呼叫它呼叫不了的工具)。協調者有此工具,17:20 / 19:22 / 19:29 / 20:14 四次背景通知叫醒的回覆被 M6 擋,照 Mechanism 6「背景通知叫醒的回覆沒人在看,要自己推播」的設計與 user 原話「通知都先強制推,等到我覺得不好用再調整」(governance/memory/feedback_push_always_call.md:3)屬正常,不改",
+        "2026-12-14 Stop 擋下標籤現況(evidence[14] 第一句):2026-12-13 協調者對話紀錄有標籤 26 次([stop:M6] 12、[stop:M13] 10、[stop:r2] 3、[stop:M10] 1);沒標籤 13 次 = 5 次在 BL-330 進到該資料夾之前(第一個標籤 11:07:52Z)+ 8 次來自 user 層的 ~/.claude/hooks/reply-language-gate.mjs(「回覆語言閘」,不在 repo,repo 標不到)。11:07 之後 repo 的 Stop 擋下全都有標籤。照 rule-placement.md:179 判「只改說法過半」要每個標籤 ≥ 10 筆樣本:當晚 M6 12、M13 10 夠,判定與帳本不在本包(evidence[14] 後半與 parts 1–3 等第三次量測)"
       ],
-      "verifiedAt": "84eb821f7",
+      "verifiedAt": "908917564",
       "parts": [
         {
           "oldId": "BL-338-1",
@@ -18555,19 +18558,26 @@
       "id": "BL-497",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "in-progress",
       "valueGate": "③",
       "rootCause": "informational-hook-output-noise",
       "goalLink": {
         "block": "worth-it",
         "component": "worth-write"
       },
-      "title": "hook 純資訊輸出每次都注入 context(barrel 重生、「既有違規,不擋」、spec 行數警告、SessionStart 的 /knowledge-prune 指令連子代理都收到),12 天後續被重讀約 1.6 億 token",
-      "suggestion": "只在「擋下」或「新違規」時輸出;既有違規移到 release:status;SessionStart 指令只給協調者 session;emulate sh 提示(動作守門、沒有 CI 那一份)不靜音。hook 測試加輸出快照兩面對照(新違規仍輸出、既有違規不輸出)",
+      "title": "hook 純資訊輸出:寫入當下已只在擋下或新違規時出聲(0.1.0-beta.163);只剩兩件 —— (1) release:status 逐支列出既有違規還剩幾筆(現在 release:status 只逐份印凍結名單的長度與到期日);(2) 問句提醒跳過非 user 框的判斷是第二份,要改用 release-consent-language.mjs 的 userVoiceOfPrompt",
+      "suggestion": "(1) scripts/lib/defense-health.mjs 讀 scripts/data/hook-ci-replay-baseline.json 的 cells,依 hook 分組印筆數(只讀、不擋);兩面:造一筆 cell → 該支筆數 +1。(2) release-consent-language.mjs 的 --question 改判 isQuestionText(userVoiceOfPrompt(全文))(只剩框 → statement),拿掉 check_propose_without_benchmark.sh:85 自己的 PROMPT_HARNESS_FRAME_RE;它多認的「[Subagent hand-back]」「Another (Claude )?session sent a message:」先查對話紀錄確認真有這兩種框,有才補進 release-workflow.json 的 nonUserPreambles(那份同時管發版同意,保守側:只會少判同意),再跑 test-release-consent 與 test_check_propose_without_benchmark.sh Test 39–42",
       "evidence": [
-        "2026-12-13 BL-488 研究報告第二版 T5(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C5、第 8 節 T5);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])"
+        "2026-12-13 BL-488 研究報告第二版 T5(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C5、第 8 節 T5);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])",
+        "2026-12-14 包 3(commit 41090ec4):既有違規寫入當下不輸出、只在 CI 靜態重播輸出 —— packages/design-system/ds-canonical/hooks/lib/_added_lines.sh:195(hook-ci-replay-invariant 靠重播輸出判違規,所以重播照舊);barrel 只在真的改了檔時出聲 —— auto_regen_ds_barrel.sh:95;檔案大小提醒只在這次寫入變長 / 某格新超標或變更長時出聲 —— check_file_size_budget.sh:303、:329;SessionStart 子代理不輸出、壓縮後只留 BLOCKERS —— session_start_governance_check.sh:436;agent_id / source 由 scripts/run-provider-hook.mjs:2457 轉交;emulate sh 提示不動",
+        "2026-12-14 同族(M37「role=user 的紀錄 ≠ user 說的話」,協調者觀察的根因):stop_self_audit.sh Mechanism 3 原本拿最近 200 行每一筆 role=user 紀錄當 user 的話(背景通知、子代理交回、hook 回饋、壓縮摘要全算),每次 Stop 都重寫警告 → 改成只數 human、只在 user 剛說的那一句有貢獻時提醒(stop_self_audit.sh:1524、:1539);lib/_turn_boundary.sh:52 壓縮後的接續摘要(isCompactSummary,開頭先有 artifact 通知所以舊字首比不到)歸為注入 —— 2026-12-13 協調者對話紀錄 整晚 33 筆「human」裡 15 筆是這種摘要(第 33 筆本身就是第 15 筆摘要;至 20:35Z 是 32 筆裡 14 筆);check_propose_without_benchmark.sh:85 問句提醒跳過背景通知 / 子代理交回 / 別的 session 訊息(規則文字 ANSWER_ONCE_RULE 不動)",
+        "2026-12-14 實量(2026-12-13 協調者 ad410fb7 + 32 份子代理紀錄,scratchpad measure.mjs 逐筆 attachment):SessionStart 子代理 40 次 71,911 字元 → 0;協調者 19 次 35,882 字元(1 次開場 + 18 次壓縮後)→ 壓縮後 18 次不再帶 /knowledge-prune 指令與首答提醒(只留 BLOCKERS);barrel 260 次 95,334 字元 → 只剩真的改檔那幾次;既有違規 24 次 15,764 字元 → 0;檔案大小提醒 49 次 19,504 字元 → 只剩變長那幾次;問句提醒在背景通知上 20 次 × 178 = 3,560 → 0;背景通知叫醒後注入的 trigger-phrase / Topic 提醒 17 則(整則 15,591 字元,上限)→ 0;emulate sh 提示 93 次 15,903 字元照留",
+        "2026-12-14 同族列舉(M10 同族全修):inject_pending_self_audit.sh:63-68 的 ACK 判定也拿對話紀錄最後 50 行裡 role=user 紀錄的最後 3 行文字當 user 的話 —— 方向是少注入(背景通知裡的「收到」會壓掉一次注入),不是 user 看得到的錯、CI 不紅、user 沒要求 → 價值閘不修,記在這裡",
+        "2026-12-14 兩面對照:test_check_token_hygiene / code_quality / overlay_handcraft / story_compile_drift / post_edit_dispatcher / post_edit_contract_dispatcher 的既有違規格改成「寫入當下不出聲 + 同一筆重播列清單」;弄壞 _added_lines.sh:195 → token hygiene 6 格紅、還原全綠;test_auto_regen_ds_barrel.sh 15 / 15b / 15c(弄壞判法 → 15 紅);test_check_file_size_budget.sh 25a / 25e–25h(GROWS 恆 1 → 25a、25e 與 grow / edit / multi 三格紅;單格不比寫入前 → 25g 紅、25h 綠);test_session_start_governance_check.sh Test 22(不看 agent_id → subagent-not-silent 紅);test_check_propose_without_benchmark.sh Test 39–42(不看框 → 39–41 紅);test_stop_self_audit.sh Test 27b–27h(改回數所有 role=user → 27d、27h 紅,583 / 585)",
+        "2026-12-14 包 3 自查:check_propose_without_benchmark.sh:85 的 PROMPT_HARNESS_FRAME_RE 與 scripts/lib/release-consent-language.mjs:80 userVoiceOfPrompt(清單 = release-workflow.json 的 nonUserFrames / nonUserPreambles,BL-014)判的是同一件事 —— 第二份(M23 / M17);預算用完沒改,交回協調者",
+        "2026-12-14 包 3 規格核對再驗(notes/b163/spec-check-hook.md 之後的複驗):scripts/data/hook-ci-replay-baseline.json 標「只准縮」,但沒有任何閘擋它變長 —— hook-ci-replay-invariant.mjs:10 只擋名單外的新違規、要求縮掉已不紅的格;--update-baseline(:581–592)把新違規寫進名單一起提交重播就綠;defense-health.mjs:236 FROZEN_LIST_FILES 只放 gate-reachability-baseline 與 goal-coverage,frozen-list-due.mjs 只看到期日,ci.yml:4211 只有註解。價值閘:user 看不到、CI 不紅、user 沒要求 → 不修,記在這裡(與本項「release:status 逐支列出既有違規」同一處可一起接)"
       ],
-      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+      "verifiedAt": "908917564"
     },
     {
       "id": "BL-498",
