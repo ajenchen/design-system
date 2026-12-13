@@ -34,7 +34,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { FAN_IN_JOB } from './ci-job-names.mjs'
+import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB } from './ci-job-names.mjs'
 import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME } from './ci-full-suite.mjs'
 import { isDirectRun } from './direct-run.mjs'
 
@@ -51,6 +51,10 @@ export const OVERLAP_MIN_TOGETHER = 2
 export const STEP_SEPARATOR = ' › '
 /** 分片後綴 ` (2/6)` / `(0/3)`:同一個 job 切成幾片跑同一組步驟,合成一步看(與 defense-health.mjs 假紅歸族去後綴同一個樣式)。 */
 const SHARD_SUFFIX = /\s*\(\d+\/\d+\)$/
+/** GitHub 給 matrix job 顯示名加的格名後綴 ` (a)` / ` (a, chromium)`(前面有空格;BL-482 (3):verify-static 拆 (a)/(b) 後同一步被分成兩個鍵)。 */
+const MATRIX_SUFFIX = / \([^()]*\)$/
+/** job 顯示名 → 同一個 job 的各格合成一個(去分片、去格名後綴)。重疊與假紅的鍵都用它;零捕獲另用 ci.yml 的 job 鍵(ciJobKeys)。純函式。 */
+export const jobFamily = (jobName) => String(jobName).replace(SHARD_SUFFIX, '').replace(MATRIX_SUFFIX, '')
 /** GitHub 自己加的步驟(不是 ci.yml 寫的檢查)。 */
 const PLATFORM_STEP = /^(?:Set up job|Complete job|Post .+)$/
 /** 只裝東西、不判對錯的指令(ci.yml run 每一行都是這幾種,那一步才算環境準備)。 */
@@ -59,7 +63,38 @@ const SETUP_LINE = /^(?:npm run --silent setup:dependencies|npx --no-install pla
 const lower = (value) => String(value ?? '').toLowerCase()
 const commandLines = (run) => String(run ?? '').split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
 
-export const stepKey = (jobName, stepName) => `${String(jobName).replace(SHARD_SUFFIX, '')}${STEP_SEPARATOR}${stepName}`
+/** 步驟鍵:`<job 身分> › <步驟名>`。job 身分 = 顯示名去後綴(jobFamily);零捕獲傳 ci.yml 的 job 鍵(沒有後綴,jobFamily 不動它)—— 同一支函式、同一種鍵。 */
+export const stepKey = (jobName, stepName) => `${jobFamily(jobName)}${STEP_SEPARATOR}${stepName}`
+
+const escapeRegExp = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/**
+ * ci.yml(已 parse)→ (job 顯示名) → job 鍵 或 null(BL-482 (1):名字 ≠ 身分,M37)。顯示名 = job 的 name 範本把 `${{ … }}` 代進值,
+ * matrix job 的 name 沒用到 matrix 值時 GitHub 另加 ` (值, 值)` 後綴。範本裡的運算式:帶單引號字串的(`a && 'X' || 'Y'` 這種挑名字)
+ * 只認那幾個字串,其餘認任何字;好幾個 job 都對得上 → 取字面最長的那個,一樣長 = 認不出(null,不猜)。純函式。
+ */
+export function ciJobKeys(doc) {
+  const jobs = doc && typeof doc === 'object' && doc.jobs && typeof doc.jobs === 'object' ? doc.jobs : null
+  if (!jobs) return null
+  const matchers = Object.entries(jobs).map(([key, job]) => {
+    const template = typeof job?.name === 'string' ? job.name : key
+    let literal = 0
+    const source = template.split(/(\$\{\{[\s\S]*?\}\})/).map((part) => {
+      if (!part.startsWith('${{')) { literal += part.length; return escapeRegExp(part) }
+      const choices = [...part.matchAll(/'([^']*)'/g)].map((match) => match[1])
+      if (!choices.length || !/&&|\|\|/.test(part)) return '.*?'
+      literal += Math.min(...choices.map((choice) => choice.length))
+      return `(?:${choices.map(escapeRegExp).join('|')})`
+    }).join('')
+    return { key, pattern: new RegExp(`^${source}(?: \\([^()]*\\))?$`), literal }
+  })
+  return (displayName) => {
+    const hits = matchers.filter((matcher) => matcher.pattern.test(String(displayName ?? '')))
+    if (!hits.length) return null
+    const best = Math.max(...hits.map((hit) => hit.literal))
+    const top = hits.filter((hit) => hit.literal === best)
+    return top.length === 1 ? top[0].key : null
+  }
+}
 
 /**
  * ci.yml(已 parse)→ 哪些 job 是彙整(skipJobs:fan-in 與全套兩種名字)、哪些步驟名是環境準備(setupSteps:uses: 的動作,
@@ -70,6 +105,9 @@ export function ciStepRoles(doc) {
   if (!jobs) return null
   const skipJobs = new Set([FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME])
   if (jobs[FAN_IN_JOB]) skipJobs.add(typeof jobs[FAN_IN_JOB].name === 'string' ? jobs[FAN_IN_JOB].name : FAN_IN_JOB)
+  // BL-482 (6):CI scope 是路由(依改動選 job,其他 job 的 if 讀它的輸出),不是檢查 —— 零捕獲與重疊的母體都扣掉,跟彙整在同一處宣告
+  if (jobs[SCOPE_JOB]) skipJobs.add(typeof jobs[SCOPE_JOB].name === 'string' ? jobs[SCOPE_JOB].name : SCOPE_JOB)
+  const skipJobKeys = new Set([FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB])
   const setupSteps = new Set()
   const runsByStep = new Map()
   for (const job of Object.values(jobs)) {
@@ -83,7 +121,7 @@ export function ciStepRoles(doc) {
   }
   // 同一個步驟名在一處是準備、另一處是檢查 → 不當準備(寧可多量,不吃掉檢查)
   for (const name of runsByStep.keys()) setupSteps.delete(name)
-  return { skipJobs, setupSteps, runsByStep }
+  return { skipJobs, skipJobKeys, setupSteps, runsByStep }
 }
 
 /**
@@ -92,23 +130,113 @@ export function ciStepRoles(doc) {
  * 其餘(skipped / cancelled / null)= unobserved。分片合併:任一片 caught → caught;否則任一片 unobserved → unobserved;全 passed → passed。
  * 清單裡沒有的步驟 = 看不到(呼叫端一律當 unobserved,不當 passed)。純函式。
  */
-export function stepOutcomes(jobs, { skipJobs = new Set(), setupSteps = new Set() } = {}) {
+export function stepOutcomes(jobs, { skipJobs = new Set(), skipJobKeys = new Set(), setupSteps = new Set(), jobKeyOf = null, unresolved = null } = {}) {
   const rank = { passed: 0, unobserved: 1, caught: 2 }
   const out = new Map()
   for (const job of Array.isArray(jobs) ? jobs : []) {
     const jobName = String(job?.name ?? '')
     if (!jobName || skipJobs.has(jobName)) continue
+    // jobKeyOf(顯示名) → ci.yml 的 job 鍵(零捕獲;BL-482 (1));認不出 → 整個 job 不算,記進 unresolved(不拿顯示名頂替身分)
+    const identity = jobKeyOf ? jobKeyOf(jobName) : jobName
+    if (identity === null || identity === undefined) { unresolved?.add(jobName); continue }
+    if (jobKeyOf && skipJobKeys.has(identity)) continue
     const jobFailed = lower(job.conclusion) === 'failure'
+    // BL-482 (5):同一個 job 裡前面有步驟被取消,後面 if: always() 的步驟拿不到前提接著紅 = 取消造成的,不算抓到
+    let cancelledBefore = false
+    let brokenBefore = false
     for (const step of Array.isArray(job.steps) ? job.steps : []) {
       const name = String(step?.name ?? '')
-      if (!name || PLATFORM_STEP.test(name) || setupSteps.has(name)) continue
-      const conclusion = lower(step.conclusion)
-      const outcome = conclusion === 'success' ? 'passed' : conclusion === 'failure' && jobFailed ? 'caught' : 'unobserved'
-      const key = stepKey(jobName, name)
+      const conclusion = lower(step?.conclusion)
+      const marks = () => { if (conclusion === 'cancelled') cancelledBefore = true; if (conclusion === 'failure' || conclusion === 'cancelled') brokenBefore = true }
+      if (!name || PLATFORM_STEP.test(name) || setupSteps.has(name)) { marks(); continue }
+      // 前面沒有步驟紅 / 取消卻跳過 = 條件不成立(例 if: matrix.part == 'a' 在 (b) 格),這一格沒有這一步:不記,免得合格後把別格的「綠」蓋成看不到
+      if (conclusion === 'skipped' && !brokenBefore) continue
+      const outcome = conclusion === 'success' ? 'passed' : conclusion === 'failure' && jobFailed && !cancelledBefore ? 'caught' : 'unobserved'
+      marks()
+      const key = stepKey(identity, name)
       if (!out.has(key) || rank[outcome] > rank[out.get(key)]) out.set(key, outcome)
     }
   }
   return out
+}
+
+/**
+ * 零捕獲的母體(BL-482 (1)(2)(6)):現行 ci.yml 每個檢查步驟一個鍵 stepKey(job 鍵, 步驟名) —— 與重疊同一種鍵,matrix 各格 / 分片同一步合成一個;
+ * 扣掉彙整與路由 job(skipJobKeys)、uses: 動作與只裝東西的步驟(setupSteps)、沒有名字的步驟(GitHub 顯示名對不回 ci.yml)。
+ * byRun = run 內容 → 現行鍵(步驟搬到別的 job 時,用「那一步跑的指令」對回現在跑它的步驟)。純函式;讀不懂 → null。
+ */
+export function ciStepUniverse(doc) {
+  const roles = ciStepRoles(doc)
+  if (!roles) return null
+  const keys = []
+  const byRun = new Map()
+  for (const [jobKey, job] of Object.entries(doc.jobs)) {
+    if (roles.skipJobKeys.has(jobKey)) continue
+    for (const step of Array.isArray(job?.steps) ? job.steps : []) {
+      if (typeof step?.name !== 'string' || typeof step.run !== 'string' || roles.setupSteps.has(step.name) || PLATFORM_STEP.test(step.name)) continue
+      const key = stepKey(jobKey, step.name)
+      if (keys.includes(key)) continue
+      keys.push(key)
+      const text = commandLines(step.run).join('\n')
+      byRun.set(text, [...(byRun.get(text) || []), key])
+    }
+  }
+  return { keys, byRun, roles }
+}
+
+/** ci.yml(已 parse)→ (job 鍵, 步驟名) → 那一步的 run 內容(去註解、去空行)。純函式。 */
+function runTextOf(doc, jobKey, stepName) {
+  const step = (doc?.jobs?.[jobKey]?.steps || []).find((item) => item?.name === stepName && typeof item.run === 'string')
+  return step ? commandLines(step.run).join('\n') : null
+}
+
+/**
+ * 零捕獲(BL-482):窗內每一次失敗或被取代(取消)的 PR CI,依那次 head_sha 的 ci.yml 把 job 顯示名還原成 job 鍵(ciJobKeys),
+ * 每一步記 抓到 / 跑完(機會)。母體 = 現行 ci.yml 的步驟(ciStepUniverse);歷史上的鍵不在母體 → 用 run 內容對回現行唯一那一步,對不回就不算。
+ * 候選 = 一次都沒抓到、而且跑完至少 minOpportunities 次;跑完不到 = 量不到(沒觀察到 ≠ 沒發生,M37 第八種形狀),另列、不當候選。
+ * 抓到 / 看不到的判法與重疊同一支 stepOutcomes(取消後 always() 連帶紅不算、條件不成立的跳過不記)。
+ * runs = [{ id, head_sha }];jobsByRun = Map(id → jobs);docsBySha = Map(sha → 那一版 ci.yml 或 null)。
+ * 有 run 的 ci.yml 讀不到、或有紅的 job 顯示名認不出 → ok: false(那次可能藏著真擋,不讀成零捕獲)。純函式。
+ */
+export function zeroCatchSteps({ runs, jobsByRun, docsBySha, currentDoc, minOpportunities }) {
+  const universe = ciStepUniverse(currentDoc)
+  if (!universe) return { ok: false, reason: '現行 ci.yml 讀不懂(沒有 jobs),排不出母體' }
+  const tally = new Map(universe.keys.map((key) => [key, { caught: 0, opportunities: 0 }]))
+  const unreadableShas = new Set()
+  const unresolvedFailed = new Set()
+  for (const run of Array.isArray(runs) ? runs : []) {
+    const jobs = jobsByRun instanceof Map ? jobsByRun.get(String(run.id)) : null
+    const doc = docsBySha instanceof Map ? docsBySha.get(String(run.head_sha)) : null
+    if (!Array.isArray(jobs)) return { ok: false, reason: `run ${run.id} 的 job 清單沒讀到` }
+    if (!doc?.jobs) { unreadableShas.add(String(run.head_sha)); continue }
+    const roles = ciStepRoles(doc)
+    const jobKeyOf = ciJobKeys(doc)
+    const unresolved = new Set()
+    const outcomes = stepOutcomes(jobs, { skipJobs: roles.skipJobs, skipJobKeys: roles.skipJobKeys, setupSteps: roles.setupSteps, jobKeyOf, unresolved })
+    for (const name of unresolved) if (jobs.some((job) => job?.name === name && lower(job.conclusion) === 'failure')) unresolvedFailed.add(name)
+    for (const [key, outcome] of outcomes) {
+      let current = tally.has(key) ? key : null
+      if (!current) {
+        const at = key.indexOf(STEP_SEPARATOR)
+        const moved = universe.byRun.get(runTextOf(doc, key.slice(0, at), key.slice(at + STEP_SEPARATOR.length))) || []
+        current = moved.length === 1 ? moved[0] : null
+      }
+      if (!current || outcome === 'unobserved') continue
+      const row = tally.get(current)
+      row.opportunities += 1
+      if (outcome === 'caught') row.caught += 1
+    }
+  }
+  if (unreadableShas.size) return { ok: false, reason: `${unreadableShas.size} 個 head_sha 的 ci.yml 讀不到(git 與 contents API 都沒有),還原不了 job 鍵` }
+  if (unresolvedFailed.size) return { ok: false, reason: `紅過的 job 顯示名對不回那一版 ci.yml 的 job 鍵:${[...unresolvedFailed].sort().join('、')}` }
+  const rows = [...tally.entries()].map(([key, row]) => ({ key, ...row }))
+  return {
+    ok: true,
+    caught: rows.filter((row) => row.caught > 0).length,
+    candidates: rows.filter((row) => row.caught === 0 && row.opportunities >= minOpportunities).map((row) => row.key).sort(),
+    unmeasured: rows.filter((row) => row.caught === 0 && row.opportunities < minOpportunities).map((row) => ({ key: row.key, opportunities: row.opportunities })).sort((a, b) => a.key.localeCompare(b.key)),
+    universe: rows.length,
+  }
 }
 
 /**
@@ -133,13 +261,16 @@ export function historyRuns({ runs, jobsByRun, roles }) {
     const branch = `${run.workflow_id ?? ''}\u0000${String(run.head_branch ?? '')}`
     const conclusion = lower(run.conclusion)
     if (conclusion === 'success') { lastSeen.set(branch, new Map()); continue }
-    if (conclusion !== 'failure') continue
+    // BL-482 (5):被下一次推送取代(取消)的 run 裡,job 自己跑完才紅的也是真擋(stepOutcomes 已排除取消造成的連帶紅)
+    if (conclusion !== 'failure' && conclusion !== 'cancelled') continue
     const runId = String(run.id)
     if (Number(run.run_attempt) >= 2) { excluded.push({ runId, why: `第 ${run.run_attempt} 次嘗試仍紅:分不出儀器失效與真紅` }); continue }
     const jobs = jobsByRun instanceof Map ? jobsByRun.get(runId) : jobsByRun?.[runId]
-    if (!Array.isArray(jobs)) { excluded.push({ runId, why: 'job 清單沒讀到' }); continue }
+    const superseded = conclusion === 'cancelled'
+    // 取消的 run 大多沒有真紅:沒讀到 job 清單 / 沒有一步抓到就略過,不記成「不算的失敗」
+    if (!Array.isArray(jobs)) { if (!superseded) excluded.push({ runId, why: 'job 清單沒讀到' }); continue }
     const outcomes = stepOutcomes(jobs, roles)
-    if (![...outcomes.values()].includes('caught')) { excluded.push({ runId, why: '沒有一步算得上抓到(紅的只有彙整 / 環境準備 / 取消 / 逾時)' }); continue }
+    if (![...outcomes.values()].includes('caught')) { if (!superseded) excluded.push({ runId, why: '沒有一步算得上抓到(紅的只有彙整 / 環境準備 / 取消 / 逾時)' }); continue }
     const prior = lastSeen.get(branch) || new Map()
     const fresh = new Set([...outcomes].filter(([key, outcome]) => outcome === 'caught' && prior.get(key) !== 'caught').map(([key]) => key))
     usable.push({ runId, branch: String(run.head_branch ?? ''), outcomes, fresh })
@@ -170,17 +301,19 @@ export function overlapCounts(usable) {
       let together = 0
       let onlyA = 0
       let blind = 0
+      const blindRuns = []
       for (const index of aRuns) {
         const run = usable[index]
         const outcome = run.outcomes.get(b)
         if (outcome === 'caught' && freshOf(run).has(b)) together += 1
         else if (outcome === 'passed') onlyA += 1
-        else blind += 1
+        else { blind += 1; if (run.runId !== undefined) blindRuns.push(String(run.runId)) }
       }
       if (!together && !onlyA) continue
       let onlyB = 0
       for (const index of caughtIn.get(b) || []) if (usable[index].outcomes.get(a) === 'passed') onlyB += 1
-      pairs.push({ a, b, together, onlyA, onlyB, blind })
+      // blindRuns(BL-482 (7)):A 新抓到、B 那次看不到的 run —— 反例的候選,要逐次讀內容才判得了涵蓋與否
+      pairs.push({ a, b, together, onlyA, onlyB, blind, blindRuns })
     }
   }
   return pairs.sort((x, y) => y.together - x.together || x.a.localeCompare(y.a) || x.b.localeCompare(y.b))
@@ -271,12 +404,15 @@ export function scriptsOfRun(run, packageScripts = {}, depth = 0) {
  * 可跨跑 = 這一步跑到的每一支腳本都 `export const MUTANTS`、而且有 isDirectRun 守門(import 不會跑起來);
  * 其餘一律量不到並附理由。多數閘的突變只在自己的量測裡注入(DOM / CSS / 記憶體裡的原文),別的檢查看不到,本來就跨不過去。
  */
-export function stepMutantSource({ step, roles, packageScripts, readScript }) {
+export function stepMutantSource({ step, roles, packageScripts, readScript, sharedWith = null }) {
   const stepName = String(step).slice(String(step).indexOf(STEP_SEPARATOR) + STEP_SEPARATOR.length)
   const runs = [...new Set(roles?.runsByStep?.get(stepName) || [])]
   if (!runs.length) return { state: 'unmeasured', reason: 'ci.yml 找不到這個步驟名的 run', scripts: [] }
   if (runs.length > 1) return { state: 'unmeasured', reason: `ci.yml 有 ${runs.length} 段不同的 run 叫這個步驟名,對不出是哪一段`, scripts: [] }
-  const scripts = scriptsOfRun(runs[0], packageScripts)
+  // BL-482 (7):B 也跑的腳本(兩邊共用的建置前提,例 build-storybook 的產生器)不算 A 的檢查 —— 突變它,B 紅只證明前提壞了
+  const bRuns = sharedWith ? [...new Set(roles?.runsByStep?.get(String(sharedWith).slice(String(sharedWith).indexOf(STEP_SEPARATOR) + STEP_SEPARATOR.length)) || [])] : []
+  const shared = new Set(bRuns.flatMap((run) => scriptsOfRun(run, packageScripts)))
+  const scripts = scriptsOfRun(runs[0], packageScripts).filter((script) => !shared.has(script))
   if (!scripts.length) return { state: 'unmeasured', reason: '這一步沒有跑任何 scripts/*.mjs(對不到突變組)', scripts }
   const missing = []
   for (const script of scripts) {
@@ -314,7 +450,7 @@ export function mergeStepRoles(rolesList) {
   const runsByStep = new Map()
   for (const roles of rolesList) for (const [name, runs] of roles.runsByStep) runsByStep.set(name, [...(runsByStep.get(name) || []), ...runs])
   const setupSteps = new Set(rolesList.flatMap((roles) => [...roles.setupSteps]).filter((name) => !runsByStep.has(name)))
-  return { skipJobs: new Set(rolesList.flatMap((roles) => [...roles.skipJobs])), setupSteps, runsByStep }
+  return { skipJobs: new Set(rolesList.flatMap((roles) => [...roles.skipJobs])), skipJobKeys: new Set(rolesList.flatMap((roles) => [...(roles.skipJobKeys || [])])), setupSteps, runsByStep }
 }
 
 /**
@@ -336,7 +472,8 @@ export function formatOverlapLines(result) {
   const lines = [`檢查重疊:最近 ${result.window ?? '?'} 次 PR CI${scheduled},可用的失敗 ${result.usableRuns ?? '?'} 次(不算 ${result.excluded?.length ?? '?'} 次);量得到 ${result.measurablePairs} 對,其中 ${result.distinctPairs} 對證明不涵蓋、候選 ${result.candidates?.length ?? 0} 對;看不夠 ${result.insufficientPairs} 對`]
   for (const pair of result.candidates || []) {
     const source = pair.mutantSource ? `;突變確認:${pair.mutantSource.state === 'importable' ? '可跨跑' : '量不到'}(${pair.mutantSource.reason})` : ''
-    lines.push(`  候選:${pair.a} 紅時 ${pair.b} 也紅 —— a=${pair.together} b=${pair.onlyA} c=${pair.onlyB} 看不到=${pair.blind}${pair.mutual ? '(反方向也是)' : ''}${source}`)
+    const counter = pair.blindRuns?.length ? `;反例待讀(A 紅、B 看不到):run ${pair.blindRuns.join('、')}` : ''
+    lines.push(`  候選:${pair.a} 紅時 ${pair.b} 也紅 —— a=${pair.together} b=${pair.onlyA} c=${pair.onlyB} 看不到=${pair.blind}${pair.mutual ? '(反方向也是)' : ''}${counter}${source}`)
   }
   return lines
 }
@@ -351,7 +488,7 @@ export async function readCiDoc(root = REPO_ROOT, file = 'ci.yml') {
 
 /** 每個候選的突變確認第一步:A 這一步的突變組跨不跨得過去(靜態;見 stepMutantSource)。 */
 export function candidateMutantSources(result, { packageScripts, readScript }) {
-  return (result?.candidates || []).map((pair) => ({ ...pair, mutantSource: stepMutantSource({ step: pair.a, roles: result.roles, packageScripts, readScript }) }))
+  return (result?.candidates || []).map((pair) => ({ ...pair, mutantSource: stepMutantSource({ step: pair.a, roles: result.roles, packageScripts, readScript, sharedWith: pair.b }) }))
 }
 
 // 直接跑:node scripts/lib/defense-overlap.mjs [--json] [--repo=<owner/repo>] —— 只讀,讀法 = release:status 防線健康那一份

@@ -13,7 +13,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import {
   classifyMergePoints, classifyShouldFire, defenseFindings, defenseMergeStop, dueAiSkills, frozenListGrowth, dueHumanReviews, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
-  lastSkillRun, lastSkillRunAcross, newestDeepAuditEvidenceAcross, newestSkillRun, remoteRepositoryKey, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, zeroCatchCandidates,
+  lastSkillRun, lastSkillRunAcross, newestDeepAuditEvidenceAcross, newestSkillRun, remoteRepositoryKey, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, windowByPrs,
   readThresholdLedger,
   formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings, frozenListDueFindings,
   FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth,
@@ -348,8 +348,32 @@ test('假紅歸族:同一個 job 名歸一族;matrix 的 (i/n) 後綴不影響�
   ])
 })
 
-test('零捕獲候選:失敗過的 job 不列,沒失敗過的列;只是候選', () => {
-  assert.deepEqual(zeroCatchCandidates({ universe: ['A', 'B', 'C'], failedRuns: [{ failedJobs: ['B'] }] }), ['A', 'C'])
+// 修前量法(a1ed7755 scripts/lib/defense-health.mjs zeroCatchCandidates 逐字):最近一次綠的 job 顯示名 vs 失敗 run 的 job 顯示名逐字比。
+// 留在測試裡當兩面對照的「修前」那一面(BL-482:拿它跑判定表前兩格要紅 —— 拆格與分片造出假候選);程式裡已換成 zeroCatchSteps。
+const legacyZeroCatch = ({ universe, failedRuns }) => {
+  const caught = new Set((failedRuns || []).flatMap((run) => run.failedJobs || []))
+  return [...new Set(universe || [])].filter((job) => !caught.has(job)).sort()
+}
+
+test('零捕獲兩面對照(BL-482):修前量法在「拆格前舊名失敗」「分片 0/6 擋」兩格造出假候選;修後同一份歷史不列', async () => {
+  const { zeroCatchSteps } = await import('../../lib/defense-overlap.mjs')
+  const oldDoc = { jobs: { 'verify-static': { name: 'Verify static(tsc + tests + build)', steps: [{ name: 'Lint', run: 'npm run lint' }] }, hooks: { name: 'Hook CI replay(${{ matrix.shard }})', steps: [{ name: 'Replay', run: 'node replay.mjs' }] } } }
+  const newDoc = { jobs: { 'verify-static': { name: 'Verify static(tsc + tests + build)', strategy: { matrix: { part: ['a', 'b'] } }, steps: [{ name: 'Lint', run: 'npm run lint' }] }, hooks: { name: 'Hook CI replay(${{ matrix.shard }})', steps: [{ name: 'Replay', run: 'node replay.mjs' }] } } }
+  const failedJobs = [{ name: 'Verify static(tsc + tests + build)', conclusion: 'failure', steps: [{ name: 'Lint', conclusion: 'failure' }] }, { name: 'Hook CI replay(0/6)', conclusion: 'failure', steps: [{ name: 'Replay', conclusion: 'failure' }] }]
+  const greenNames = ['Verify static(tsc + tests + build) (a)', 'Verify static(tsc + tests + build) (b)', 'Hook CI replay(0/6)', 'Hook CI replay(1/6)']
+  // 修前:拆格後的 (a)/(b) 與分片 1/6 沒有一個名字逐字對得上失敗清單 → 3 個假候選(紅)
+  assert.deepEqual(legacyZeroCatch({ universe: greenNames, failedRuns: [{ failedJobs: failedJobs.map((job) => job.name) }] }), ['Hook CI replay(1/6)', 'Verify static(tsc + tests + build) (a)', 'Verify static(tsc + tests + build) (b)'])
+  // 修後:依 head_sha 那一版還原 job 鍵、以步驟為單位 → 兩步都擋過,0 個候選(綠)
+  const result = zeroCatchSteps({ runs: [{ id: 1, head_sha: 'old' }], jobsByRun: new Map([['1', failedJobs]]), docsBySha: new Map([['old', oldDoc]]), currentDoc: newDoc, minOpportunities: 1 })
+  assert.equal(result.ok, true, JSON.stringify(result))
+  assert.deepEqual(result.candidates, [])
+  assert.equal(result.caught, 2)
+})
+
+test('windowByPrs:最近 N 個 PR(head_branch 第一次出現的順序)的全部 run;不夠 N 個就照實回幾個', () => {
+  const runs = [{ id: 6, head_branch: 'c' }, { id: 5, head_branch: 'b' }, { id: 4, head_branch: 'c' }, { id: 3, head_branch: 'a' }, { id: 2, head_branch: 'z' }, { id: 1, head_branch: 'b' }]
+  assert.deepEqual(windowByPrs(runs, 3), { runs: runs.filter((run) => run.id !== 2), prs: 3 })
+  assert.deepEqual(windowByPrs(runs.slice(0, 2), 3).prs, 2)
 })
 
 test('到期的 T5 技能:2 個修正 commit 沒掃 → /scan-similar-bugs 到期;記了掃描 → 不到期;讀不到 → 量不到', () => {
@@ -659,20 +683,37 @@ test('readDefenseHealth:PR CI 回 0 筆 → 量不到(證明不了查詢拿得�
 
 test('readDefenseHealth:重跑才綠的前一次失敗 job 歸族;job 清單不完整 → 量不到', () => {
   const runs = { workflow_runs: [
-    { id: 1, event: 'pull_request', status: 'completed', conclusion: 'success', run_attempt: 2 },
-    { id: 2, event: 'pull_request', status: 'completed', conclusion: 'failure', run_attempt: 1 },
+    { id: 1, event: 'pull_request', status: 'completed', conclusion: 'success', run_attempt: 2, head_branch: 'feature/a', head_sha: 'b'.repeat(40) },
+    { id: 2, event: 'pull_request', status: 'completed', conclusion: 'failure', run_attempt: 1, head_branch: 'feature/a', head_sha: 'a'.repeat(40) },
+  ] }
+  const CURRENT_CI = { jobs: {
+    static: { name: 'Verify static', steps: [{ name: 'Unit tests', run: 'npm test' }] },
+    lint: { name: 'Lint', steps: [{ name: 'ESLint', run: 'npm run lint' }] },
+    docs: { name: 'Docs', steps: [{ name: 'Build docs', run: 'npm run docs' }] },
+  } }
+  const attemptJobs = { total_count: 2, jobs: [{ run_id: 1, name: 'Verify static', conclusion: 'failure' }, { run_id: 1, name: 'Lint', conclusion: 'success' }] }
+  const failedJobs = { total_count: 3, jobs: [
+    { run_id: 2, name: 'Lint', conclusion: 'failure', steps: [{ name: 'ESLint', conclusion: 'failure' }] },
+    { run_id: 2, name: 'Verify static', conclusion: 'success', steps: [{ name: 'Unit tests', conclusion: 'success' }] },
+    { run_id: 2, name: 'Docs', conclusion: 'success', steps: [{ name: 'Build docs', conclusion: 'success' }] },
   ] }
   const ok = readDefenseHealth({
-    ...base, workflowRunFiles: [],
-    githubBatch: fakeBatch([
-      [/ci\.yml\/runs/, runs],
-      [/runs\/1\/attempts\/1\/jobs/, { total_count: 2, jobs: [{ run_id: 1, name: 'Verify static', conclusion: 'failure' }, { run_id: 1, name: 'Lint', conclusion: 'success' }] }],
-      [/runs\/2\/jobs/, { total_count: 2, jobs: [{ run_id: 2, name: 'Lint', conclusion: 'failure' }, { run_id: 2, name: 'Verify static', conclusion: 'success' }] }],
-      [/runs\/1\/jobs/, { total_count: 3, jobs: [{ run_id: 1, name: 'Verify static', conclusion: 'success' }, { run_id: 1, name: 'Lint', conclusion: 'success' }, { run_id: 1, name: 'Docs', conclusion: 'success' }] }],
-    ]),
+    ...base, workflowRunFiles: [], readWorkflowDoc: () => CURRENT_CI,
+    readCiDocsAt: (shas) => new Map(shas.map((sha) => [sha, sha === 'a'.repeat(40) ? CURRENT_CI : null])),
+    githubBatch: fakeBatch([[/ci\.yml\/runs/, runs], [/runs\/1\/attempts\/1\/jobs/, attemptJobs], [/runs\/2\/jobs/, failedJobs]]),
   })
   assert.deepEqual(ok.falseReds.families.map((family) => family.job), ['Verify static'])
-  assert.deepEqual(ok.zeroCatch.candidates, ['Docs', 'Verify static'])
+  // 零捕獲:母體 = 現行 ci.yml 的步驟;失敗那一次依 head_sha 讀那一版 ci.yml(這裡注入)還原 job 鍵 —— Lint 擋過,Docs / Verify static 跑完 1 次 < 門檻 → 量不到
+  assert.equal(ok.zeroCatch.ok, true, JSON.stringify(ok.zeroCatch))
+  assert.deepEqual(ok.zeroCatch.candidates, [])
+  assert.deepEqual(ok.zeroCatch.unmeasured.map((row) => row.key), ['docs › Build docs', 'static › Unit tests'])
+  assert.equal(ok.zeroCatch.caught, 1)
+  assert.equal(ok.zeroCatch.prs, 1)
+  assert.match(formatDefenseHealthLines(ok).join('\n'), /零捕獲量不到\(跑完不到 3 次/)
+  // 那一版 ci.yml 讀不到(git 與 contents API 都沒有)→ 量不到,不讀成零捕獲
+  const blind = readDefenseHealth({ ...base, workflowRunFiles: [], readWorkflowDoc: () => CURRENT_CI, githubBatch: fakeBatch([[/ci\.yml\/runs/, runs], [/runs\/1\/attempts\/1\/jobs/, attemptJobs], [/runs\/2\/jobs/, failedJobs]]) })
+  assert.equal(blind.zeroCatch.ok, false)
+  assert.match(blind.zeroCatch.reason, /ci\.yml 讀不到/)
   const partial = readDefenseHealth({
     ...base, workflowRunFiles: [],
     githubBatch: fakeBatch([

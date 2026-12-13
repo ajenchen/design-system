@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements AGENTS.md#Git / release canonical 「從 protected main 自動發布 immutable exact version」 sha:457a92f9222c
 /**
  * BL-486:Release Recover 建 GitHub Release 之前,逐檔比「tag commit 上的 workflow 檔」與「遠端每一條分支上的 workflow 檔」。
  *

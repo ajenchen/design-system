@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements AGENTS.md#Git / release canonical 「完成後才清 remote/local branch 並 `git switch main && git pull --ff-only`」 sha:457a92f9222c
 // 2026-08-12 governed branch cleanup(anti-self-lock SSOT 配套)。
 // Squash merge 後 git 的 ancestor 判定必為 UNMERGED(失敗記憶索引明載),裸 -D 又是盲刪。
 // 本 script 的 fail-closed 判準:該分支尖端 commit == 某個「已合併 PR」的 head sha
