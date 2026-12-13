@@ -307,11 +307,24 @@ type Relayed = { attrs: RelayProps; handlerKeys: readonly string[] }
 const isHandlerKey = (key: string) => /^on[A-Z]/.test(key)
 /** 壓住、還沒掛 Radix 時給 span 的 onClick(見 TooltipTrigger 的 spanProps):什麼都不做,只讓元素跟修前一樣掛著 onclick */
 const keepClickTarget = () => {}
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && Object.getPrototypeOf(value) === Object.prototype
+/**
+ * 轉接的一個值算不算沒變:跟 React 更新 DOM 的判法一樣 —— style 這種一層的物件逐鍵比(React 也是逐個 style 屬性比),其餘比身分。
+ * 為什麼 style 不能比身分:Radix Trigger 外面那層 PopperAnchor 以 asChild(Slot)合併 props,每次重繪都產生新的 style 物件
+ *(@radix-ui/react-slot mergeProps:`{ ...slotPropValue, ...childPropValue }`)—— 比身分永遠判成「變了」。
+ */
+function sameRelayValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (!isPlainObject(a) || !isPlainObject(b)) return false
+  const aKeys = Object.keys(a)
+  return aKeys.length === Object.keys(b).length && aKeys.every((key) => Object.prototype.hasOwnProperty.call(b, key) && Object.is(a[key], b[key]))
+}
 function sameRelayed(prev: Relayed, attrs: RelayProps, handlerKeys: readonly string[]): boolean {
   if (prev.handlerKeys.length !== handlerKeys.length || prev.handlerKeys.some((key, i) => key !== handlerKeys[i])) return false
   const prevKeys = Object.keys(prev.attrs)
   const nextKeys = Object.keys(attrs)
-  return prevKeys.length === nextKeys.length && nextKeys.every((key) => Object.is(prev.attrs[key], attrs[key]))
+  return prevKeys.length === nextKeys.length && nextKeys.every((key) => sameRelayValue(prev.attrs[key], attrs[key]))
 }
 
 /**
@@ -360,6 +373,8 @@ const TooltipTrigger = React.forwardRef<
   const radixProps = React.useRef<RelayProps>({})
   const trampolines = React.useRef(new Map<string, (event: unknown) => void>())
   const [relayed, setRelayed] = React.useState<Relayed | null>(null)
+  // 最後一次交給 setRelayed 的值(比對用,不從 state 的 prev 讀):見 relay 的註解
+  const lastRelayed = React.useRef<Relayed | null>(null)
   const attachRadix = React.useCallback(() => {
     const radix = radixRef.current
     if (!radix || radix.node === nodeRef.current) return
@@ -387,7 +402,17 @@ const TooltipTrigger = React.forwardRef<
       if (radixRef.current) radixRef.current.ref = nextRef
       else radixRef.current = { ref: nextRef, node: null }
       attachRadix()
-      setRelayed((prev) => (prev && sameRelayed(prev, attrs, handlerKeys) ? prev : { attrs, handlerKeys }))
+      // 沒變就不更新;變了才交一個「值」給 setRelayed(不用 updater 函式)。TriggerBridge 每次重繪都會轉接,所以這裡必須收斂:
+      // (1) 比對要跟 React 更新 DOM 同一個判法(sameRelayValue:style 逐鍵比),否則 Slot 每次新產生的 style 物件會一直判成變了;
+      // (2) 比對對象是上一次交出去的值(lastRelayed),不是 updater 的 prev —— StrictMode 為新掛上的 TriggerBridge 重跑 layout effect
+      //     是在 passive 階段、以較低的優先序送出這次轉接;之後 layout effect 送出的同步更新重繪時會跳過它,並把排在它後面的更新
+      //     從較早的 base 重放(react-dom 18.3 updateReducer;實測同一批更新每次重繪都從同一個舊值重放)。updater 每次重放都回傳
+      //     新物件 → 這個元件重繪 → TriggerBridge 重繪又轉接一次 → 停不下來。交值的更新重放幾次結果都是同一個物件。
+      const prev = lastRelayed.current
+      if (prev && sameRelayed(prev, attrs, handlerKeys)) return
+      const changed = { attrs, handlerKeys }
+      lastRelayed.current = changed
+      setRelayed(changed)
     },
     [attachRadix],
   )

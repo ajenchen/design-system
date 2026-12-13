@@ -6,7 +6,7 @@
 - 範圍:`packages/design-system/src/` 全部元件與 patterns,**除了** DataTable 整個目錄(另一位實作者正在重做捲動結構)與 Dialog(第一輪已做)。
 - 依據:`packages/design-system/ds-canonical/skills/performance-audit/SKILL.md` Phase 0(全掃再判)→ Phase 1–2(render / memo)→ F。Phase 3(bundle)沒做:已有 `npm run check:bundle-size` 閘。
 - 程式版本:分支 `pkg/b163-perf`,基底 `pkg/b163` e39736fe。實裝版本:React 18.3.1、cmdk 1.1.1、`@radix-ui/react-tooltip` 1.4.4、`@radix-ui/react-popper` 1.4.3、`@radix-ui/react-slot` 1.5.3、`@radix-ui/react-dropdown-menu` 2.2.4、`@radix-ui/react-menu` 2.2.4、`@radix-ui/react-popover` 1.3.4;Chrome for Testing headless(`scripts/lib/launch-browser.mjs`,`--single-process`)。
-- 改了一支元件程式:`components/Tooltip/tooltip.tsx`(長清單打開,見「修正:壓住的截斷提示少掛元件」);畫面、DOM 屬性與讀屏樹修前修後相同。
+- 改了一支元件程式:`components/Tooltip/tooltip.tsx`(長清單打開,見「修正:壓住的截斷提示少掛元件」);畫面、DOM 屬性與讀屏樹修前修後相同。第二輪規格核對抓到 7f4219c2 那一版有兩種停不下來的重繪(傳 `style` 給 `TooltipTrigger`;StrictMode 下從壓住直接變 `open={true}`),已修(見「第二輪規格核對必修 1、2」);修前修後對照加進這兩種情況(各自一般模式與 StrictMode)後仍全部相同,並擴 `scripts/gates/browser/overlay-placement-invariant.mjs` 的 T 列在 CI 守住。
 
 ---
 
@@ -14,7 +14,7 @@
 
 1. **全掃(不抽樣)**:Storybook 1154 個 story(85 個標題群,DataTable / Dialog 以外全部)逐一載入、靜置後錄 0.7 秒閒置 trace。0 個載入失敗、0 個沒渲染。閒置時還在主執行緒逐幀重畫的只有 **AgentPanel**(招喚 / 思考狀態的品牌動態,SMIL + 微光字);其餘元件閒置時主執行緒 0 次重畫。Chart 的重畫是 recharts 掛載動畫,靜置 3.5 秒後歸零。
 2. **使用者最感受得到的代價 = 長清單打開**:300 個選項的 Select(可搜尋)與 DropdownMenu,修前點擊處理中位數 76–83ms,同項數的裸 cmdk + Radix Popover 24.2ms、裸 Radix DropdownMenu 29.2ms。消融證實其中約四成來自**每一列標題外面那一層截斷提示(Tooltip)**。
-3. 那層提示是規格定的:`patterns/element-anatomy/truncated-text.spec.md:40-42`「`open` 控制而非條件 wrap(canonical)」—— 永遠包、靠 `open` 壓住。Ant Design 的同一件事也是「啟用省略就一律包、用 disabled 壓住」(見對標表),做法本身是同款;改的是「壓住時少掛元件」。
+3. 那層提示是規格定的:`patterns/element-anatomy/truncated-text.spec.md:40-42`「`open` 控制而非條件 wrap(canonical)」—— 永遠包、靠 `open` 壓住。Ant Design 的同一件事也是「啟用省略就一律包、用 disabled 壓住」([`components/typography/Base/EllipsisTooltip.tsx`](https://raw.githubusercontent.com/ant-design/ant-design/master/components/typography/Base/EllipsisTooltip.tsx) 第 21–26 行:沒有 title 或沒開省略才直接回傳 children,否則一律包 `<Tooltip {...tooltipProps} disabled={!isEllipsis || disabled}>`,沒截斷時也包著、只是停用),做法本身是同款;改的是「壓住時少掛元件」。
 4. **修正後**(同一台機器、交錯量測 15 輪中位數):DropdownMenu 76.0 → **52.3ms**(拿掉提示層 46.2)、Select 75.7 → **57.6ms**(拿掉提示層 47.7)。DropdownMenu 落在目標(≤ 52.1ms)邊上,Select 沒有達到目標(≤ 53.0ms):剩下的差距是每列一直要掛著的 Radix Tooltip Root(它是觸發點的祖先,換掉就會讓 span 重掛,違反上述規格)。細節與剩下的唯一做法見「修正」一節。
 5. **Tabs 行內動作捲動**:量到了,每次捲動事件主執行緒處理最多 1.13ms(CPU 4 倍),整幀主執行緒最多約 3.7ms —— 在 10ms 以下,不修。
 6. **長清單虛擬化**:1000 / 3000 列(CPU 4 倍)DS 打開 0.5 / 1.4–1.5 秒,裸底層 0.17–0.26 / 0.46–0.69 秒;虛擬化會改到鍵盤 Home / End、讀屏的項目總數與位置、瀏覽器頁內搜尋 → **屬 user 決定**(數字與選項見「長清單虛擬化」一節)。
@@ -100,6 +100,19 @@
 - Radix Tooltip Root 照舊一直掛(它是 TooltipTrigger / TooltipContent 的祖先,換掉就會讓 span 重掛)。
 - `TooltipContent` 帶 `forceMount`:本元件的 Portal 沒帶 forceMount,關著時修前本來就不掛內容;修前修後實測相同(`force-parity.mjs`:內容 0 個、觸發點屬性相同、畫面 0 像素差)。
 
+### 第二輪規格核對必修 1、2:兩種停不下來的重繪(2026-12-13 修)
+
+7f4219c2 那一版的轉接(`TriggerBridge` 每次重繪都在 layout effect 把 Radix 給的 props 交給 `TooltipTrigger`,判成不同才 `setRelayed`)有兩種情況停不下來:React 報「Maximum update depth exceeded」、整棵樹卸掉、觸發點消失。修前(e39736fe)兩種都正常。兩種都是「轉接沒變就不更新」這條沒守住,症狀在不同層:
+
+| | 情境 | 根因(M12 三問:要守的、症狀在哪一層、修在哪一層) | 修法(`tooltip.tsx`) |
+|---|---|---|---|
+| 必修 1 | 傳 `style` 給 `TooltipTrigger`(一般模式與 StrictMode 都會) | 要守的:同一組 props 轉接一次就停。症狀在比對:7f4219c2 用 `Object.is` 逐鍵比,而 Radix Trigger 外層的 `PopperAnchor` 以 Slot 合併 props,每次重繪都產生新的 style 物件(`@radix-ui/react-slot` 1.5.3 `dist/index.mjs:96-97`,`{ ...slotPropValue, ...childPropValue }`)→ 永遠判成變了 → 重繪 → 再轉接。修在比對的判準本身 | `sameRelayValue`:跟 React 更新 DOM 同一個判法 —— 一層的純物件(style)逐鍵比,其餘比身分 |
+| 必修 2 | StrictMode 下從壓住(`open={false}`、沒有 `onOpenChange`)直接變 `open={true}`(`tooltip.spec.md`「受控開關」的受控用法) | 插 log 追到 React 的更新佇列:壓住解除後 Radix Trigger 與 `TriggerBridge` 才掛上;StrictMode 為新掛上的元件重跑 layout effect 是在 passive effect 階段做的(`react-dom` 18.3.1 `cjs/react-dom.development.js:27095` `commitDoubleInvokeEffectsInDEV(root.current, true)`,在 `flushPassiveEffectsImpl` 裡;那一段的更新優先序降成 Default,`:27016`)。重跑那一次轉接送出的更新,優先序比之後 layout effect 送出的(同步)低 → 同步的那幾次重繪都**跳過**它,並把排在它後面的更新留在佇列、每次從舊的 base 重放(`updateReducer`,`:15748` 起的 `isSubsetOfLanes` 分支)。7f4219c2 的轉接用 updater 函式(`prev => 相同 ? prev : { attrs, handlerKeys }`),每次重放都從舊值算起、回傳**新物件** → state 又變 → 重繪 → `TriggerBridge` 再轉接 → 又一個同步更新 → 停不下來(log 實測:同一批更新每次重繪都從 `data-radix-popper-side=undefined` 重放,到 React 上限都不收斂)。症狀在 React 佇列層;根在「沒變就不更新」寫在會被重放的 updater 裡 | 送出前判:跟**上一次送出的值**(`lastRelayed` ref)比,不同才 `setRelayed(值)`,不用 updater。交值的更新不論重放幾次結果都是同一個物件,state 身分收斂 |
+
+- 因果對照(探針,不進 repo):只把 StrictMode 重跑那一次的送出拿掉、其餘照 7f4219c2 → 迴圈消失、0 個例外;照 7f4219c2 原樣 → 3 個例外。證明是那一次低優先序更新造成的重放,不是別的轉接。
+- 修前修後對照:用核對者的探針(10 個情境 × 一般模式 / StrictMode = 20 組,比觸發點屬性、提示文字、提示位置與大小、焦點、ref、例外與事件紀錄;commit 數不比),修前(e39736fe)對修後(本次)**20 組全部相同**;同一支探針對 7f4219c2 → `style` 兩種模式、`prog`(= 必修 2)StrictMode 三組不同(都是例外 + 樹卸掉)。原始輸出在交接資料夾 `component-perf/out/probe-*.txt`。
+- CI 防線(擴既有、不新建工具):`scripts/gates/browser/overlay-placement-invariant.mjs` 加 T 列 —— 它本來就把 DS 原始碼打包進空白頁、量 Tooltip。另打包一支 **React 開發版**的小 harness(StrictMode 的 effect 重跑只在開發版;只在本閘用 `depEnv` 把 react / react-dom / scheduler 換成開發版,共用的 `ds-source-harness.mjs` 不動),一般模式與 StrictMode 各掛一次:`T-trigger-style`(必修 1)、`T-suppressed-open`(必修 2)、對照列 `C-trigger-strict-dev`(StrictMode 那一掛的掛載 effect 跑 2 次 —— 證明真的是開發版,否則必修 2 那列的綠燈是零證據)。`--selftest` 加兩個根因突變:`tooltip-relay-style-identity`(比對改回比身分)只紅 `T-trigger-style`、`tooltip-relay-updater-replay`(改回 updater)只紅 `T-suppressed-open`。兩面對照:`--root=` 指到 7f4219c2 的樹 → `T-trigger-style`、`T-suppressed-open` 兩列紅、其餘 29 列綠(必修 2 只在 StrictMode 那一掛紅、一般模式那一掛綠,與探針一致);現行原始碼 31 列全綠;e39736fe(BL-481 之前)的樹 31 列全綠;`--selftest` 15 個根因突變各自剛好紅該紅的列、契約 28 條全被覆蓋、exit 0(本機 1 分 25 秒;T 列整支 harness 一趟約 3 秒)。輸出在交接資料夾 `component-perf/out/overlay-placement-T-*.txt`。
+
 ### 量測(修前 / 修後 / 拿掉提示層,同一台機器交錯量測)
 
 | 情境 | 修前 | 修後 | 拿掉提示層(消融) | 修後 − 消融 | 目標 |
@@ -114,8 +127,14 @@
 | 300 列 Select,負載重 5 輪 | 116.3ms | 87.1ms | 74.7ms | +12.4ms | — |
 | 最後一版程式(預設值兩層都寫)再量 15 輪,只取機器安靜那一群† DropdownMenu | 71.5ms | 52.7ms | 45.7ms | +7.0ms | 同上 |
 | 同上 Select | 70.4ms | 52.3ms | 46.5ms | +5.8ms | 同上 |
+| 必修 1、2 修好後,同量法再量 15 輪 × 兩趟(負載 7–11)‡ DropdownMenu | 100.1 / 93.5ms | 72.1 / 65.8ms | 64.9 / 57.9ms | +7.2 / +7.9ms | — |
+| 同上 Select | 101.1 / 100.7ms | 77.0 / 74.5ms | 62.5 / 62.9ms | +14.5 / +11.6ms | — |
+| 全部截斷(列寬強制 110px)10 輪,必修 1、2 修好後:DropdownMenu 打開 / Esc 關閉 | 92.4 / 50.3ms | 68.0 / 51.7ms | — | — | — |
+| 同上 Select 打開 / Esc 關閉 | 96.1 / 59.0ms | 64.7 / 62.5ms | — | — | — |
 
 † 這一輪機器有兩種狀態:三個建置都會整批慢約 18ms(修前 70 ↔ 88、消融 45 ↔ 63),跟建置無關,所以整體中位數不能拿來比(DropdownMenu 修後 53.4、Select 52.7、消融 61.9 / 51.5)。表中每個建置只取離自己最低值 10ms 以內的那幾輪(6–10 輪)再取中位數;原始逐輪數字在交接資料夾 `component-perf/out/interleave-fixG-15.txt`、`interleave-fixG-9.txt`。最後一版的修前修後 DOM、讀屏樹、提示出現時機與位置也重比過一次,結果相同。
+
+‡ 兩趟都遇到機器負載高(1 分鐘負載 7–11):三個建置整批變慢,修前 93–101ms(安靜時 70–76),絕對值不能跟上面幾列比、也不能拿來對目標。看比例:提示層剩下的成本 =(修後 − 消融)÷(修前 − 消融),DropdownMenu 兩趟 20% / 22%、Select 38% / 31%,與必修 1、2 修之前(第一列:DropdownMenu 6.1 ÷ 29.8 = 20%、Select 9.9 ÷ 28.0 = 35%)同一水準。程式面:必修 1、2 改的是轉接(`sameRelayValue`、`lastRelayed`),轉接只在提示活著(Radix Trigger 掛上)時才跑;長清單打開時沒截斷的列都是壓住的、不掛 `TriggerBridge`,打開這條路執行的程式沒有變。全部截斷那兩列:打開變快(每列不再先掛再判),Esc 關閉 DropdownMenu +1.4ms、Select +3.5ms(全部截斷時每一列的提示都是活的,關閉時多卸 Radix Trigger 與內容);核對者先前 5 輪量到 Select +12ms 沒有重現。原始逐輪數字:`component-perf/out/interleave-fixH-15-loaded.txt`、`interleave-fixH-15-loaded-2.txt`、`narrow110-origE-fixG-fixH-10.txt`(origE = 修前建置、fixG = 7f4219c2、fixH = 本次;fixG 那一欄同一輪:DropdownMenu 67.1 / 52.8ms、Select 71.7 / 64.4ms)。
 
 - **對照組**:「修前」就是拿掉修正的同一份程式(`harness/dist`,分支修正前的建置),同一輪交錯量到 76.0 / 75.7ms,跟本輪最早的修前數字(76.5 / 82.8ms)同一水準 —— 量具在修正拿掉時會回到修前的數字。
 - **結果**:提示層的成本(修前 − 消融)DropdownMenu 少掉約八成(29.8 → 6.1ms)、Select 少掉約六成五到七成五(28.0 → 7.3–9.9ms)。DropdownMenu 落在目標邊上(52.3 對 52.1),**Select 沒有穩定達到目標**(53.9–57.6 對 53.0;最後一版在機器安靜時量到 52.3,絕對值在 53.0 之內,但比同一輪的消融多 5.8ms,超過「消融 + 5」的允許量)。
@@ -137,6 +156,7 @@
 | 沒截斷不出提示 | 寬 400px(全部沒截斷)滑過第一列 1.5 秒;同時比每列 DOM、讀屏樹、整頁像素 | 兩個情境修前修後都沒有 `role=tooltip`、span 屬性 `data-state=closed` 相同;DOM 0 列不同、讀屏樹(253 / 259 個節點)0 個不同、0 像素差 |
 | 鍵盤移動經過截斷的列 | 截斷(寬 110px)後用 ArrowDown 移 3 列,每列等 1.2 秒 | 兩個情境修前修後都不出提示,焦點落在同一列、選單位置相同 |
 | forceMount | 壓住的提示內容帶 forceMount | 修前修後都不掛內容,0 像素差 |
+| 必修 1、2 的情境與其餘受控用法(第二輪規格核對後加) | 核對者的探針:傳 `style`(一開始就活的 / 壓住後變活的)、壓住後直接變 `open={true}`、晚到的 `onOpenChange`、ref、壓住時鍵盤進出、讀屏描述、點擊、非受控、壓住後補 handler 共 10 個情境 × 一般模式 / StrictMode,比觸發點屬性、提示文字、提示位置與大小、焦點、ref、例外與事件紀錄(commit 數不比) | 修前(e39736fe)對修後 20 組全部相同。7f4219c2 有 3 組不同(`style` 兩種模式、壓住後直接變 `open={true}` 的 StrictMode:都是例外 + 樹卸掉),本次已修 |
 
 - 型別:`npm run build:lib` exit 0。
 - 預設值:`TooltipContent` 的六個預設值(side / align / sideOffset / avoidCollisions / collisionPadding / hideWhenDetached)兩層都寫、讀同一組 overlay-geometry 常數 —— 對外的 `TooltipContent` 給 `public-surface-invariant.mjs` 讀(第一版只寫在內層,被它抓到「預設不見了」6 筆),交給 Radix Content 的 `TooltipContentImpl` 給 `overlay-placement-ssot-invariant.mjs` P1 驗(第二版只寫在外層,被它抓到 4 筆「讀到沒有預設值的參數」);現在兩支閘與 `--selftest` 都綠,`build:lib` exit 0。
@@ -210,6 +230,8 @@
 ## 修或不修
 
 - **修**:長清單打開的截斷提示層(`components/Tooltip/tooltip.tsx`),畫面不變、DOM 與讀屏樹不變。DropdownMenu 落在目標邊上,Select 沒有達標,剩的差距與唯一的下一步見「修正」一節。
+- **修**(第二輪規格核對必修 1、2):7f4219c2 轉接停不下來的兩種情況,見「第二輪規格核對必修 1、2」。
+- **不修**(第二輪規格核對非必修 2):全部截斷時 Select 的 Esc 關閉稍慢。必修 1、2 修好後同一輪重量 10 輪:修前 59.0 → 修後 62.5ms(+3.5ms;DropdownMenu 50.3 → 51.7ms),核對者 5 輪量到的 +12ms 沒有重現;全部截斷時每一列的提示都變成活的、關閉時多卸 Radix Trigger 與內容,這是修正的預期代價,在 10ms 以下 → 依 skill Non-goals 不修。
 - **不修**:其餘項目都在 10ms 以下或沒有量到代價(含 Tabs 行內動作捲動,量到最多 1.13ms / 事件),依 skill Non-goals 不修。
 - **交 user 決定**:長清單虛擬化(見上一節)。
 
@@ -227,4 +249,5 @@
 
 - 寫檔守門擋下在 repo 內直接改 `item-anatomy.tsx` 做消融(判成 UI/UX 改動);改成把複本放在 repo 外、經 harness 的 vite 別名替換,repo 檔案沒動。
 - 寫檔守門(`check_substantive_edit_approval_preflight`)擋下用指令把 DS 原始碼複製到 repo 外做原型(`cp -R … perf-out/proto`,判定 `EXACT_UI_UX_TARGET_BINDING_MISSING`);依設計,指令寫到 `packages/design-system/src/` 形狀的路徑一律擋。沒有繞,改用編輯工具直接改 `tooltip.tsx`,守門放行。修前的對照建置改用 `git show` 取出的 `tooltip.tsx` 放在 repo 外、經 vite 別名替換。
+- 修必修 1、2 時,同一個寫檔守門擋下用指令把修好的 `tooltip.tsx` 複製到 repo 外的探針資料夾(判成改 DS 原始碼);沒有繞,探針改成直接打包 repo 裡那支檔(不複製、不改),7f4219c2 與 e39736fe 兩版照舊用 `git show` 取出放在 repo 外。
 - 沒做:真瀏覽器每幀時間 / INP(同第一輪,儀器限制);側欄收合在重頁面的量測;bundle(Phase 3)。
