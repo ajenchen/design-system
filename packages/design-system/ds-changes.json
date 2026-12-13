@@ -1585,7 +1585,8 @@
         {"backlog":["BL-459"],"reason":"0.1.0-beta.162 發版收尾整批結項(release:auto 五步 complete、讀回 run 49089771401);162 那一節已發布不改,在這一版登記。不出貨新內容,元件畫面與 API 不變。"},
         {"backlog":["BL-482"],"reason":"DS 自己的 CI 設定與檢查盤點(.github/workflows/ci.yml,/knowledge-prune D6):零捕獲量具改以步驟為單位、窗拉到 3 個 PR 後逐支判,verify-static 同一格重複的根目錄建置併成一步,其餘 126 步留;不出貨給產品,元件畫面與 API 不變。"},
         {"backlog":["BL-491"],"reason":"DS 自己的治理檢查(scripts/gates/static/provider-view-group-reachability-invariant.mjs):舊 hook 設定沒帶群組 id 時,改照入口同一支函式判派工到哪一群,不再報錯組別;不出貨給產品,元件畫面與 API 不變。"},
-        {"backlog":["BL-492"],"reason":"DS 自己的寫入當下守門(packages/design-system/ds-canonical/hooks/check_main_branch_workbench.sh):在 main 上把已追蹤檔整份寫回 HEAD 已提交的內容時放行(等於還原),其餘照擋;不出貨給產品,元件畫面與 API 不變。"}
+        {"backlog":["BL-492"],"reason":"DS 自己的寫入當下守門(packages/design-system/ds-canonical/hooks/check_main_branch_workbench.sh):在 main 上把已追蹤檔整份寫回 HEAD 已提交的內容時放行(等於還原),其餘照擋;不出貨給產品,元件畫面與 API 不變。"},
+        {"paths":["packages/design-system/src/components/Tooltip/tooltip.tsx"],"reason":"從一開始就壓住的提示(open={false} 且沒有 onOpenChange,例如沒截斷的截斷提示)先不掛 Radix 的觸發點與內容,長清單打開變快。包著字的元素不重掛,畫面、元素屬性、讀屏樹與截斷時的提示出現時機和位置都跟修前相同(逐列 DOM、讀屏樹與逐像素比對)。 傳 style 給 TooltipTrigger、StrictMode 下從壓住直接變 open={true} 兩種情況也與修前相同(一般模式與 StrictMode 各比一次;第二輪規格核對抓到 7f4219c2 在這兩種情況停不下來重繪,已修)。"}
       ]
     }
   }

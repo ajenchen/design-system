@@ -17840,7 +17840,7 @@
     {
       "id": "BL-481",
       "oldIds": [],
-      "title": "元件效能對標世界級設計系統,對話框優先:先跑 /performance-audit,再取 ≥ 3 家一手來源比;每幀時間在本機看得見的真瀏覽器量",
+      "title": "元件效能對標世界級設計系統:對話框與全部元件已盤點、≥ 3 家一手來源已比,長清單截斷提示層已減重(300 列 DropdownMenu 76 → 52ms、Select 76 → 58ms);剩 Select 再降 5ms(Radix Root 也不掛)、長清單虛擬化(user 決定)與真瀏覽器每幀時間",
       "kind": "user-directed",
       "source": [
         {
@@ -17861,7 +17861,7 @@
       ],
       "rootCause": "component-performance-benchmark-dialog-first",
       "status": "in-progress",
-      "verifiedAt": "c1b414128",
+      "verifiedAt": "908917564",
       "evidence": [
         "2026-12-13 待辦正本沒有對話框效能的未結項(grep 對話框 / Dialog + 效能 / perf 0 筆),所以新開",
         "2026-12-13 量法限制:headless 的 rAF 釘在 16.7ms,每幀時間量具無效(meta-patterns M32 (g)),要在看得見的分頁量",
@@ -17873,7 +17873,15 @@
         "2026-12-13 開啟不在掛載當下讀版面:use-truncated.ts 預設時機拿掉首次同步 check()(layoutEffect 照舊)、scroll-area.tsx useViewportOverflows 首次量測交給 ResizeObserver;同一量測頁 N=5 點擊處理中位數 修前 114.8 → 修後 70.5ms(裸 Radix 63.0),強制整頁重算(>1 萬元素、帶堆疊)3 → 2(裸 Radix 1;剩下多的那次是 Esc 當下還焦點,keyboard-model-canonical 定的時機,總量相同);CPU 4 倍 N=3 修後 287 對裸 Radix 255;對照組 thrash=20 照舊抓得到(強制 S/L 28/22 對 8/2)。開啟落點 lib/focus-after-trigger.ts firstOpenFocusTarget 只認輸入框 / 按鈕,不受捲動區 tabindex 晚一幀影響。規格:Dialog「效能」段、truncated-text.spec.md timing 列。 瀏覽器閘在修後建置上(另建的 storybook,確認兩檔內容與建置時相同)全綠:scroll-area-tab-stop、focus-geometry-browser-audit、overlay-story-contract(43 項)、calendar-month(356 格)、overlay-height-cap(18 格)。",
         "2026-12-13 看得見的瀏覽器每幀時間 / INP 這一輪儀器失效、不是產品裁決:內建瀏覽器分頁 visibilityState=visible、rAF 16.7ms,但 session 沒有顯示在任何視窗,Event Timing 的 presentation 248–1808ms、LoAF 最長 1003ms,10 次開關裡一半的點擊沒被處理(處理時間 0)→ 影格被系統延後送出,看不到每幀時間。要在 user 看著的視窗(或可見分頁的 Chrome)重跑:同網域、CPU 1 / 4 倍、Windows 捲軸幾何、每變體 10 次、web-vitals INP attribution(報告建議第 3 項)。",
         "2026-12-13 範圍重核(user 問「其中一個待辦會讓元件效能對標世界級的設計系統，對嗎？」):原話「元件的效能…對標世界級的設計系統，尤其是對話框的效能等等」的範圍是全部元件、對話框優先;目前只做了對話框與共用同一條開關路的 Sheet / FileViewer。下一步:對話框收尾後,其餘元件以 /performance-audit 全掃(NO-SAMPLE),先挑會被大量重複渲染或常開關的(DataTable 以外的列表、浮層、選單、Tooltip、Tabs 等),每個發現照 M26 取 ≥ 3 家一手來源比。修法一律不改畫面與互動(既有 UI/UX 不得改壞);改到看得到的地方就停下附前後圖給 user。",
-        "2026-12-13 協調者核對範圍:原話「元件的效能感覺也可以檢查一下對標世界級的設計系統,尤其是對話框的效能等等」(交接 NEXT-SESSION-163.md:17)指全部元件。非對話框元件的盤點與改善已派工(pkg/b163-perf),但 DataTable 因 BL-011 第 2 步正在重做捲動結構而排除;F2 的驗收只量捲動(錯位、快速捲動空白、橫向幀距),沒涵蓋 DataTable 其他效能(首次渲染、排序 / 篩選、內嵌編輯延遲、欄寬調整)。所以 F2 合回 pkg/b163 後,同一套量法(≥ 3 家對標、修前後數字、對照組、看得見的樣子不變)對 DataTable 再做一次,在 0.1.0-beta.163 內完成,不另開待辦。"
+        "2026-12-13 協調者核對範圍:原話「元件的效能感覺也可以檢查一下對標世界級的設計系統,尤其是對話框的效能等等」(交接 NEXT-SESSION-163.md:17)指全部元件。非對話框元件的盤點與改善已派工(pkg/b163-perf),但 DataTable 因 BL-011 第 2 步正在重做捲動結構而排除;F2 的驗收只量捲動(錯位、快速捲動空白、橫向幀距),沒涵蓋 DataTable 其他效能(首次渲染、排序 / 篩選、內嵌編輯延遲、欄寬調整)。所以 F2 合回 pkg/b163 後,同一套量法(≥ 3 家對標、修前後數字、對照組、看得見的樣子不變)對 DataTable 再做一次,在 0.1.0-beta.163 內完成,不另開待辦。",
+        "2026-12-13 第二輪 /performance-audit(pkg/b163-perf e5928b68 → 4c67983b;報告 governance/planning/2026-12-13-bl481-component-performance.md):DataTable / Dialog 以外 1154 個 story 逐一載入、靜置 0.8 秒後錄 0.7 秒閒置 trace(85 個標題群、0 載入失敗、0 沒渲染)。閒置時主執行緒逐幀重畫只有 AgentPanel 招喚 / 思考的品牌動態(SMIL + background-position 微光;閒置 1 秒主執行緒 RunTask 90.4ms ≈ 1.5ms / 幀,其中 Paint 180 次 13.0ms、樣式 120 次 11.3ms、Layout 60 次 4.9ms,前 16 名沒有 JS 呼叫)→ 不修(每幀約 1.5ms、改合成器做法會改樣子);Chart 是 recharts 掛載動畫,靜置 3.5 秒後 0。對照組:CircularProgress animate-spin、Skeleton animate-pulse 閒置 Paint 0 次,量具分得開。",
+        "2026-12-13 第二輪長清單(harness 同 origin、N=5 中位數、CPU 1 倍、headless,不是每幀時間):300 列打開點擊處理 DS Select(可搜尋)82.8ms、DS DropdownMenu 76.5ms;裸 Radix Popover + cmdk 24.2ms、裸 Radix DropdownMenu 29.2ms。消融只拿掉 item-anatomy.tsx ItemContent 標題那層 Tooltip(span 與 useTruncated 照留,複本在 repo 外經 vite 別名替換)→ Select 48.0、DropdownMenu 47.1ms:差距約四成在每列截斷提示層。該層是規格定的(patterns/element-anatomy/truncated-text.spec.md:40-42「永遠包、open 壓住」,條件包會讓 span 重掛),Ant Design EllipsisTooltip 也是開了省略就一律包、用 disabled 壓住(https://raw.githubusercontent.com/ant-design/ant-design/master/components/typography/Base/EllipsisTooltip.tsx 第 21–26 行:沒有 title 或沒開省略才直接回傳 children,否則一律包 <Tooltip {...tooltipProps} disabled={!isEllipsis || disabled}>) → 做法同款,改善方向是同一棵樹變輕(本輪已做,見下方修正)或長清單虛擬化(Ant Select virtual 預設 true;MUI Autocomplete react-window、React Aria <Virtualizer>、cmdk「Good performance up to 2,000-3,000 items」都是選用;見下方研究)。",
+        "2026-12-13 第二輪其餘 hot path 都在 10ms 以下或未量到代價(skill Non-goals 不列):overlay-anchor-visibility judge 300 列打開 3 次共 7.1ms;use-truncated 每列 rAF / setTimeout(100) 300 列合計約 6.6ms;Tabs 行內動作見下方量測;Sidebar 寬度過渡 / ProgressBar width / Carousel 指示點寬度未在重頁面量到代價、改 transform 會改樣子 → 不開題。",
+        "2026-12-13 第二輪修正(pkg/b163-perf 0b7e37f6 → 7f4219c2,components/Tooltip/tooltip.tsx;第二輪規格核對必修 1、2 修在 63770f61,見下方「必修 1、2」那一條):從一開始就壓住(open=false 且沒有 onOpenChange)的提示先不掛 Radix Trigger 與 TooltipContent,Radix Trigger 改掛在 span 旁邊(TriggerBridge)把 props / ref 轉給同一個 span,span 永不重掛(守 truncated-text.spec.md:40-42);第一次不壓住起兩樣都掛上並一直掛著。交錯量測 15 輪中位數(同機器、修前 / 修後 / 消融輪流跑):300 列 DropdownMenu 點擊處理 76.0 → 52.3ms(消融 46.2,目標 ≤ 52.1 落在邊上;負載低的前 11 輪 51.8 / 46.1)、Select 75.7 → 57.6ms(消融 47.7;前 11 輪 53.9 / 46.6,目標 ≤ 53.0 未達)。對照組 = 修正前建置同輪 76.0 / 75.7ms。最後一版程式(預設值兩層都寫)再量 15 輪:機器整批忽快忽慢約 18ms(三個建置都一樣),只取各建置離自己最低值 10ms 內的輪次取中位數 → DropdownMenu 修前 71.5 / 修後 52.7 / 消融 45.7、Select 70.4 / 52.3 / 46.5(比消融多 7.0 / 5.8ms,都超過「消融 + 5」)。把根的四個 context 併成一個試過:9 輪 68.4 → 67.4ms 在雜訊內,已撤回。剩下的差距是每列一直要掛的 Radix Tooltip Root;再降只剩把 Root 搬到 span 旁邊、TooltipContent 轉到 Root 底下畫一條路,會讓 consumer 包在 Tooltip 與 TooltipContent 之間的 context 讀不到(對外行為改變),本包沒做。",
+        "2026-12-13 第二輪修正的修前修後相同證據(parity.mjs / frames.mjs / focus-parity.mjs / force-parity.mjs,原始輸出在交接資料夾 component-perf/):60 列 DropdownMenu 與 Select 每列 outerHTML 0 列不同;讀屏樹(CDP getFullAXTree)截斷時 433 / 439 個節點、沒截斷時 253 / 259 個節點 0 個不同(第一版漏了 Radix 給 span 的 onClick,每列少一個 generic 節點,被這項抓到後補空 onClick);打開整頁 0 像素差(寬 110px 全截斷、400px 全沒截斷);Select 截斷滑過出提示 修前 517ms / 修後 519ms(最後一版 513 / 509ms)、提示文字相同、提示開著時整頁 0 像素差(DropdownMenu 列內層 pointer-events-none,兩邊都不出提示);進場 7 個時間點逐幀 0 像素差;出場 7 張中 6 張 0、75ms 一張 1005 像素在清單捲軸(滑鼠離開後捲軸消失的時刻差不到 25ms,不在提示上);鍵盤 ArrowDown 經過截斷列兩邊都不出提示;沒截斷滑過 1.5 秒兩邊都不出提示;forceMount 內容兩邊都不掛。npm run build:lib exit 0;TooltipContent 六個預設值兩層都寫、讀同一組 overlay-geometry 常數(只寫內層時 public-surface-invariant 抓到 6 筆「預設不見」,只寫外層時 overlay-placement-ssot-invariant P1 抓到 4 筆「沒有預設值的參數」;現兩支閘與 --selftest 綠)。最後一個 commit 建的 Storybook 手動跑 npm run test:open-close-motion(含 N0 與 Tooltip 進退場):現況綠、對照組會紅。 第二輪規格核對後加比:核對者的探針 10 個情境(傳 style、壓住後直接變 open={true}、晚到的 onOpenChange、ref、壓住時鍵盤進出、讀屏描述、點擊、非受控等)× 一般模式 / StrictMode = 20 組,比觸發點屬性、提示文字、提示位置與大小、焦點、ref、例外與事件紀錄 → 修前(e39736fe)對修後 20 組全部相同(7f4219c2 有 5 組例外 + 樹卸掉:傳 style 的兩個情境 × 兩種模式、壓住後直接變 open={true} 的 StrictMode,已修)。",
+        "2026-12-13 第二輪 Tabs 行內動作捲動(tabs.tsx:781-810)量到:Storybook 範例墊高 6000px、每幀捲 50px 共 60 次、CPU 4 倍、3 次中位數 —— 帶後綴(1 個行內動作)主執行緒 RunTask 223.4ms、scroll 派送合計 16.9ms、單次最長 1.02ms(3 次最多 1.13);對照「預設」(沒有行內動作)84.7 / 6.7 / 0.60ms;ContextMenu 檢視分頁(3 個)119.6 / 7.7 / 0.90ms。整幀主執行緒最多約 3.7ms、單次事件 ≤ 1.13ms,都在 10ms 以下 → 不修。",
+        "2026-12-13 第二輪長清單虛擬化研究(只研究):修正後 CPU 4 倍 N=3 —— DropdownMenu 1000 / 3000 列打開 500.1 / 1379.4ms(裸 Radix 258.8 / 692.2)、Esc 405.5 / 1205.8ms(裸 106.0 / 285.8);Select 1000 / 3000 列打開 494.9 / 1472.8ms(裸 cmdk 170.1 / 460.6)、篩選 143.6 / 977.2ms(裸 39.5 / 137.6)。四家:Ant Select virtual 預設 true(listHeight 256);MUI Autocomplete、React Aria <Virtualizer>、cmdk(「Good performance up to 2,000-3,000 items」)都是選用。虛擬化會改:Home / End(cmdk getValidItems() 用 querySelectorAll、Radix Menu 2.2.4 dist/index.mjs:354-358 用已掛上的項目集合 → 只到已畫出的列)、讀屏「共幾項」(WAI-ARIA 1.2:aria-setsize / aria-posinset「Not required if all elements in the set are present in the DOM」→ 虛擬化後每列要自己標)、瀏覽器頁內搜尋找不到沒畫出的列 → 屬 user 決定(scope product-ui-ux-decision,AGENTS.md#canonical-decision-authority):要不要虛擬化、預設開 / 超過 N 列才開 / consumer 自己開。",
+        "2026-12-13 第二輪規格核對必修 1、2(pkg/b163-perf 63770f61,components/Tooltip/tooltip.tsx):7f4219c2 的觸發點轉接有兩種停不下來的重繪(React「Maximum update depth exceeded」、整棵樹卸掉、觸發點消失;修前 e39736fe 正常)。① 傳 style 給 TooltipTrigger(一般模式與 StrictMode):Radix 外層 PopperAnchor 以 Slot 合併 props,每次重繪產生新的 style 物件(@radix-ui/react-slot 1.5.3 dist/index.mjs:96-97),Object.is 逐鍵比永遠判成變了 → 比對改成跟 React 更新 DOM 同一個判法(sameRelayValue:一層純物件逐鍵比)。② StrictMode 下從壓住(open={false}、沒有 onOpenChange)直接變 open={true}:StrictMode 為新掛上的 TriggerBridge 重跑 layout effect 是在 passive 階段、以 Default 優先序送出(react-dom 18.3.1 cjs/react-dom.development.js:27095 commitDoubleInvokeEffectsInDEV、:27016),之後的同步更新重繪時跳過它、把後面的更新從舊 base 重放(updateReducer :15748 起),updater 每次重放回傳新物件 → 停不下來;只拿掉那一次送出 → 迴圈消失(因果對照)→ 改成跟上一次送出的值(lastRelayed ref)比、不同才 setRelayed(值)。CI 防線:擴 scripts/gates/browser/overlay-placement-invariant.mjs T 列(另打包 React 開發版小 harness,一般模式與 StrictMode 各掛):T-trigger-style、T-suppressed-open + 對照列 C-trigger-strict-dev(StrictMode 掛載 effect 跑 2 次);--root=7f4219c2 的樹 → 兩列紅、其餘 29 列綠;現行原始碼與 e39736fe 的樹 31 列全綠;--selftest 加 tooltip-relay-style-identity / tooltip-relay-updater-replay 兩個突變,15 個突變各自剛好紅該紅的列、契約 28 條全覆蓋、exit 0(等上限用全閘既有的 WAIT_CAP_MS,不另設門檻;gate-reachability-invariant exit 0)。修好後同量法重量(交錯 15 輪 × 兩趟,機器負載 7–11、三個建置整批變慢,絕對值不比目標):300 列 DropdownMenu 修前 100.1 / 93.5、修後 72.1 / 65.8、消融 64.9 / 57.9ms;Select 101.1 / 100.7、77.0 / 74.5、62.5 / 62.9ms;提示層剩下的成本比例(修後 − 消融)÷(修前 − 消融)DropdownMenu 20% / 22%、Select 38% / 31%,與修之前(20% / 35%)同一水準;轉接只在提示活著時才跑,長清單打開時壓住的列不掛 TriggerBridge,打開這條路的程式沒變。全部截斷(列寬 110px)10 輪:DropdownMenu 打開 92.4 → 68.0、Esc 關閉 50.3 → 51.7ms;Select 打開 96.1 → 64.7、Esc 59.0 → 62.5ms(+3.5ms,核對者 5 輪的 +12ms 沒重現;全部截斷時每列提示都活著、關閉多卸 Radix Trigger 與內容,10ms 以下不修)。原始輸出在交接資料夾 component-perf/out/。"
       ],
       "order": 78,
       "orderReason": "你 2026-12-13 同一句交代(表格升級之後提到),0.1.0-beta.163 起一起做",
@@ -18452,6 +18460,24 @@
           "reason": "已在 pkg/b163-tbl2 做好(data-table.tsx onKeyUp、data-table.spec.md:447、閘 I60),隨 BL-011 捲動結構合回 pkg/b163"
         }
       ]
+    },
+    {
+      "id": "BL-505",
+      "oldIds": [],
+      "kind": "engineering",
+      "askUser": true,
+      "status": "open",
+      "rootCause": "long-list-virtualization-undecided",
+      "valueGate": "③",
+      "goalLink": {
+        "none": "產品元件效能的題目(由 user 交代的 BL-481 拆出),不屬治理目標覆蓋表的任何一塊"
+      },
+      "title": "長清單(DropdownMenu / Select / Combobox)要不要虛擬化:3000 列在 CPU 4 倍下打開 1.4–1.5 秒(裸底層 0.46–0.69 秒),虛擬化會改到 Home / End、讀屏的「第幾項共幾項」與瀏覽器頁內搜尋 —— 開不開、預設開、超過 N 列才開,還是交給使用端自己開,交 user 決定",
+      "suggestion": "決策頁出題(product-ui-ux-decision,AGENTS.md#canonical-decision-authority):附三種做法各自會改到的行為(Home / End 只跳到畫出的列、每列要補 aria-setsize / aria-posinset、⌘F 找不到沒畫出的列)與 1000 / 3000 列的打開時間;四家做法:Ant 預設開,MUI、React Aria、cmdk 選用。user 選定後照 BL-481 的量法實作,附加 / 不加兩面量測。",
+      "evidence": [
+        "2026-12-14 由 BL-481 第二輪研究拆出:governance/planning/2026-12-13-bl481-component-performance.md:189-236(數字 :20、四家做法 :207-209、會改到的行為 :211-218、交 user :236)。300 列以下的長清單已由截斷提示層減重處理(DropdownMenu 76.0 → 52.3ms、Select 75.7 → 57.6ms,0.1.0-beta.163 合回 perf),本題只管更長的清單。"
+      ],
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
     }
   ]
 }
