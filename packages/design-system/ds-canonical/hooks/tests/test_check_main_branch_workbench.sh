@@ -114,5 +114,46 @@ STDERR_TEXT=$(cat "$stderr_file")
 rm -f "$stdout_file" "$stderr_file"
 expect_block "14. 對照組:沒有 python3、算不出實體位置 → 不放行(fail closed)"
 
+# 2026-12-14(BL-492):Write 的內容與 HEAD 已提交的那一份逐位元組相同 = 還原,放行;其餘照擋(兩面對照)
+run_write() {
+  local file_path="$1" content="$2" path_override="${3:-}"
+  local payload stdout_file stderr_file
+  payload=$(jq -n --arg fp "$file_path" --arg c "$content" '{tool_name:"Write",tool_input:{file_path:$fp,content:$c}}')
+  stdout_file=$(mktemp); stderr_file=$(mktemp)
+  set +e
+  if [ -n "$path_override" ]; then
+    printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$REPO_MAIN" PATH="$path_override" /bin/bash "$HOOK" >"$stdout_file" 2>"$stderr_file"
+  else
+    printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$REPO_MAIN" bash "$HOOK" >"$stdout_file" 2>"$stderr_file"
+  fi
+  EXIT=$?
+  set -e
+  STDERR_TEXT=$(cat "$stderr_file")
+  rm -f "$stdout_file" "$stderr_file"
+}
+mkdir -p "$REPO_MAIN/.claude"
+printf '{\n  "hooks": {}\n}\n' > "$REPO_MAIN/.claude/settings.json"
+git -C "$REPO_MAIN" add .claude/settings.json && git -C "$REPO_MAIN" commit -qm settings
+printf '{ "stale": true }\n' > "$REPO_MAIN/.claude/settings.json"
+run_write "$REPO_MAIN/.claude/settings.json" "$(git -C "$REPO_MAIN" show HEAD:.claude/settings.json)
+"
+expect_pass "15. main 上 Write 受追蹤檔、內容與 HEAD 逐位元組相同(還原已提交版)→ 放行"
+run_write "$REPO_MAIN/.claude/settings.json" '{
+  "hookz": {}
+}
+'
+expect_block "16. 對照組:內容只差一個位元組(hooks → hookz)→ 仍擋"
+run_write "$REPO_MAIN/.claude/settings.json" '{ "stale": true }
+'
+expect_block "17. 對照組:內容等於工作樹的舊版、不等於 HEAD → 仍擋"
+run_write "$REPO_MAIN/src/brand-new.ts" 'x
+'
+expect_block "18. 對照組:HEAD 沒有這個檔(新檔)→ 仍擋"
+run_write "$REPO_MAIN/.claude/settings.json" "$(git -C "$REPO_MAIN" show HEAD:.claude/settings.json)
+" "$NO_PY_BIN"
+expect_block "19. 對照組:沒有 python3、比不了內容 → 不放行(fail closed)"
+run_hook "$REPO_MAIN/.claude/settings.json" "$REPO_MAIN" Edit
+expect_block "20. 對照組:Edit(局部替換)同一檔 → 仍擋"
+
 echo "Passed: $PASS / $((PASS + FAIL))"
 [ "$FAIL" -eq 0 ]

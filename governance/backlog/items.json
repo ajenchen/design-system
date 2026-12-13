@@ -18138,6 +18138,26 @@
       },
       "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a",
       "doneRef": "0.1.0-beta.163"
+    },
+    {
+      "id": "BL-492",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "valueGate": "③",
+      "rootCause": "main-folder-locked-claude-paths-drift",
+      "title": "主分支工作台守門分不出「把工作樹還原成 main 已提交版」與「在 main 上改檔」:主資料夾舊 hook 設定要還原成現行版時先被擋,平台的權限提示跳不出來",
+      "suggestion": "check_main_branch_workbench.sh:Write 的整份內容與 HEAD 已追蹤的那一份逐位元組相同才放行(等於還原,不會讓 main 多出沒經 PR 的東西);Edit / MultiEdit、新檔、內容差一個位元組、沒有 python3 / git 讀不到一律照擋。163 發版、主資料夾更新到新版後,再寫一次 .claude/settings.json 讓平台跳權限提示",
+      "evidence": [
+        "2026-12-14 user 問「提示呢？」—— 協調者在主資料夾 Write .claude/settings.json(內容 = 主資料夾 HEAD 908917564 那一份,權限與沙箱段比對相同、只差 hook 段)時,PreToolUse 先被本閘以 PROTECTED-MAIN WORKBENCH BLOCKER 擋下,平台的權限提示沒有機會出現。M36(b):自家治理設定的鎖,改 canonical owner 走 PR,不用 GOVERNANCE_BYPASS_MAIN_WORKBENCH 繞過",
+        "2026-12-14 修:hooks/tests/test_check_main_branch_workbench.sh 加 15–20 格(還原放行;差一位元組、等於工作樹舊版、新檔、沒有 python3、Edit 照擋),20/20 綠;對照組兩種:拿掉例外 → 第 15 格紅;只看 HEAD 有沒有這個檔、不比內容 → 第 16、17 格紅"
+      ],
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-check"
+      },
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a",
+      "doneRef": "0.1.0-beta.163"
     }
   ]
 }
