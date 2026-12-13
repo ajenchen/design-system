@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:97ea761605214d1787403bbd67afd51d69ab3f409839281a1e721fb644dd9c8c",
+      "hash": "sha256:aa90d36333cb9e01cb26806b15abc38221c19b8bd8cbd2d3aca7de3790904b78",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -186,7 +186,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 154,
-      "hash": "sha256:bd8ce149d3f6d02f63c30c287e63cd3aea21c8403a844667e6d4f9fd77d09ced",
+      "hash": "sha256:c9b3699d14d0cc2fd788287369e04a1bab7ff2706cfc63c1ecf049d3d7d8042d",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3482,10 +3482,10 @@
           "targetDigest": "sha256:12741b36e4786d8941baaef879b5cf709c73c5adeda76833d0c9c1530c06121e"
         },
         {
-          "expectedTargetDigest": "sha256:8e1b977194dc027a00657948e7a1b097e519875d05d74066758013e526e24179",
+          "expectedTargetDigest": "sha256:63d3bf23bc33435d78d4b49e6155579d90a3765b993c49a257dcff73d75f3379",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:0ef72af9ac354be9593bf0e5f7f3b55a2e3a822ccf299d319b54dd7160acb96e",
-          "targetDigest": "sha256:8e1b977194dc027a00657948e7a1b097e519875d05d74066758013e526e24179"
+          "sourceDigest": "sha256:ff26bd367eebd2bea58b1718338a8d6764f8f55cd9ec68523299856abb657a93",
+          "targetDigest": "sha256:63d3bf23bc33435d78d4b49e6155579d90a3765b993c49a257dcff73d75f3379"
         },
         {
           "expectedTargetDigest": "sha256:7c7d485bc8dd6add6861b6e61284560af96f49b67e64f16ca29f52e0a058c06e",
@@ -3721,10 +3721,10 @@
           "targetDigest": "sha256:987572a3695da46f942219f394847b1faa4e6e322c94cae569a6283d3c09239e"
         },
         {
-          "expectedTargetDigest": "sha256:a95006b1299b600c365dc63be7ddb602217dd19c132befd9a7f9b614c53bbdb5",
+          "expectedTargetDigest": "sha256:c8bddae3cb01bdf9841711361b7eed7c55946d844b8ff603a2a3f5e27759955c",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:0ef72af9ac354be9593bf0e5f7f3b55a2e3a822ccf299d319b54dd7160acb96e",
-          "targetDigest": "sha256:a95006b1299b600c365dc63be7ddb602217dd19c132befd9a7f9b614c53bbdb5"
+          "sourceDigest": "sha256:ff26bd367eebd2bea58b1718338a8d6764f8f55cd9ec68523299856abb657a93",
+          "targetDigest": "sha256:c8bddae3cb01bdf9841711361b7eed7c55946d844b8ff603a2a3f5e27759955c"
         },
         {
           "expectedTargetDigest": "sha256:04efb18c16b0124e3db3d649d4a11d7329ee4f275103a8149b39085ae758d902",
