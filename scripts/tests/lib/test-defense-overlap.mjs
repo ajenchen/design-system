@@ -1,5 +1,5 @@
-// @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D1 — Duplicate across homes(Rule-of-3) 「**一起新紅至少 2 次、A 從沒單獨紅過**(B 有跑完而且綠的那幾次 = A 單獨紅)→ A 是被 B 涵蓋的候選」 sha:747bb9b35ab6
-// @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D1 — Duplicate across homes(Rule-of-3) 「沒有突變組 = 量不到,不判重疊」 sha:747bb9b35ab6
+// @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D1 — Duplicate across homes(Rule-of-3) 「**一起新紅至少 2 次、A 從沒單獨紅過**(B 有跑完而且綠的那幾次 = A 單獨紅)→ A 是被 B 涵蓋的候選」 sha:16e9df586d52
+// @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D1 — Duplicate across homes(Rule-of-3) 「沒有突變組 = 量不到,不判重疊」 sha:16e9df586d52
 // scripts/lib/defense-overlap.mjs 的判定表(BL-420 檢查重疊,0.1.0-beta.162 規格 (5)):每一格都是兩面 ——
 // 「兩步總是一起紅」→ 候選;「各自單獨紅過」→ 不是候選;「資料空 / 全是環境紅」→ 量不到(不讀成沒重疊,M37 第八個形狀)。
 // 歷史一律經 defense-health.mjs 的 readDefenseHealth(零捕獲那一份讀法,release:status 防線健康同一支)讀假的 GitHub 回應、
@@ -18,6 +18,7 @@ const LIB = new URL('../../lib/defense-overlap.mjs', import.meta.url)
 const REPO = 'acme/widgets'
 const realDoc = await real.readCiDoc()
 const FAN_IN_NAME = realDoc?.jobs?.verify?.name
+const SCOPE_NAME = realDoc?.jobs?.['ci-scope']?.name
 
 // ── 假的 GitHub:只認零捕獲那一份讀法會送的兩種路徑,其餘 404 ──
 const run = (id, conclusion, { branch = 'feature/a', at, attempt = 1 } = {}) => ({
@@ -35,7 +36,7 @@ function fakeGitHub(history, { brokenRunId = null, schedules = {}, unreadable = 
   const byId = new Map(all.map(({ run: r, jobs }) => [String(r.id), jobs ?? [job('Lint', 'success', [step('ESLint', 'success')])]]))
   return (paths) => paths.map((path) => {
     requested.push(path)
-    if (path === `repos/${REPO}/actions/workflows/ci.yml/runs?event=pull_request&status=completed&per_page=50`) {
+    if (path === `repos/${REPO}/actions/workflows/ci.yml/runs?event=pull_request&status=completed&per_page=100&page=1`) {
       const runs = [...history].reverse().map(({ run: r }) => r)
       return { ok: true, code: 200, text: JSON.stringify({ total_count: runs.length, workflow_runs: runs }) }
     }
@@ -73,11 +74,39 @@ const measure = (m, history, options = {}) => readHealth(m, history, options).ov
 const A = (conclusion) => job('Verify static(tsc + tests + build)', conclusion === 'success' ? 'success' : 'failure', [step('Focus and drag invariants (static)', conclusion)])
 const B = (conclusion) => job('Verify browser(overlay gates) (a)', conclusion === 'success' ? 'success' : 'failure', [step('Overlay invariants (browser)', conclusion)])
 const KEY_A = 'Verify static(tsc + tests + build) › Focus and drag invariants (static)'
-const KEY_B = 'Verify browser(overlay gates) (a) › Overlay invariants (browser)'
+// B 的 job 顯示名帶 matrix 格名後綴 (a);鍵是同一個 job 各格合一的身分(BL-482 (3):jobFamily 去格名後綴)
+const KEY_B = 'Verify browser(overlay gates) › Overlay invariants (browser)'
 const fanIn = (conclusion) => job(FAN_IN_NAME, conclusion, [step('Every verify job must have succeeded', conclusion)])
 const green = (id, options) => ({ run: run(id, 'success', options) })
 const red = (id, jobs, options) => ({ run: run(id, 'failure', options), jobs })
 const pairOf = (result, a, b) => (result.candidates || []).find((pair) => pair.a === a && pair.b === b)
+
+// ── 零捕獲的夾具:兩版 ci.yml(舊 = 拆格前 / 步驟搬家前;新 = 現行)。顯示名照 GitHub 的規則:name 沒用 matrix 值 → 另加「 (值)」 ──
+const OLD_CI = { jobs: {
+  'ci-scope': { name: 'CI scope(依改動選 job)', steps: [{ name: 'Pick jobs by change', run: 'node scope.mjs' }] },
+  'verify-static': { name: 'Verify static(tsc + tests + build)', steps: [{ name: 'Checkout', uses: 'actions/checkout@v4' }, { name: 'Lint', run: 'npm run lint' }, { name: 'Typecheck', run: 'npm run tsc' }] },
+  legacy: { name: 'Legacy gates', steps: [{ name: 'Gate X', run: 'node gate-x.mjs' }] },
+} }
+const NEW_CI = { jobs: {
+  'ci-scope': { name: 'CI scope(依改動選 job)', steps: [{ name: 'Pick jobs by change', run: 'node scope.mjs' }] },
+  'verify-static': { name: 'Verify static(tsc + tests + build)', strategy: { matrix: { part: ['a', 'b'] } }, steps: [{ name: 'Checkout', uses: 'actions/checkout@v4' }, { name: 'Install', run: 'npm run --silent setup:dependencies' }, { name: 'Lint', if: "matrix.part == 'a'", run: 'npm run lint' }, { name: 'Typecheck', if: "always() && matrix.part == 'b'", run: 'npm run tsc' }] },
+  hooks: { name: 'Hook CI replay(${{ matrix.shard }})', strategy: { matrix: { shard: ['0/6', '1/6'] } }, steps: [{ name: 'Replay', run: 'node replay.mjs' }] },
+  sweeps: { name: 'Verify browser(sweeps)', strategy: { matrix: { part: ['a', 'c'] } }, steps: [{ name: 'Sweep A', if: "matrix.part == 'a'", run: 'node sweep-a.mjs' }, { name: 'Sweep C', if: "matrix.part == 'c'", run: 'node sweep-c.mjs' }, { name: 'Gate X (moved)', run: 'node gate-x.mjs' }] },
+  verify: { name: 'Verify(tsc + tests + compile + build)', steps: [{ name: 'Every verify job must have succeeded', run: 'node fan-in.mjs' }] },
+} }
+const ZDOCS = new Map([['old', OLD_CI], ['new', NEW_CI]])
+const zjob = (name, conclusion, steps) => ({ name, conclusion, steps: [{ name: 'Set up job', conclusion: 'success' }, ...steps.map(([stepName, stepConclusion]) => ({ name: stepName, conclusion: stepConclusion }))] })
+const zrun = (id, sha, jobs, conclusion = 'failure') => ({ run: { id, head_sha: sha, conclusion }, jobs })
+/** n 次失敗的 run(紅的只有 Replay 以外不相干的東西):每一步都跑完綠 —— 給每一步 n 次機會 */
+const passes = (sha, n) => Array.from({ length: n }, (_, i) => zrun(100 + i, sha, [
+  zjob('Verify static(tsc + tests + build) (a)', 'success', [['Install', 'success'], ['Lint', 'success'], ['Typecheck', 'skipped']]),
+  zjob('Verify static(tsc + tests + build) (b)', 'success', [['Install', 'success'], ['Lint', 'skipped'], ['Typecheck', 'success']]),
+  zjob('Hook CI replay(0/6)', 'success', [['Replay', 'success']]),
+  zjob('Verify browser(sweeps) (a)', 'success', [['Sweep A', 'success'], ['Sweep C', 'skipped'], ['Gate X (moved)', 'success']]),
+  zjob('Verify browser(sweeps) (c)', 'success', [['Sweep A', 'skipped'], ['Sweep C', 'success'], ['Gate X (moved)', 'success']]),
+  zjob('CI scope(依改動選 job)', 'success', [['Pick jobs by change', 'success']]),
+]))
+const zc = (m, entries, min = 3) => m.zeroCatchSteps({ runs: entries.map((entry) => entry.run), jobsByRun: new Map(entries.map((entry) => [String(entry.run.id), entry.jobs])), docsBySha: ZDOCS, currentDoc: NEW_CI, minOpportunities: min })
 
 // ── 判定表:每一列 = [名稱, (m) => 這一列對不對(true / 說明字串)] ──
 const ROWS = [
@@ -228,6 +257,72 @@ const ROWS = [
     return (guarded.state === 'importable' && guarded.scripts.length === 3 && unguarded.state === 'unmeasured' && /守門/.test(unguarded.reason)
       && missing.state === 'unmeasured' && /沒有匯出 MUTANTS/.test(missing.reason) && dup.state === 'unmeasured') || JSON.stringify({ guarded, unguarded, missing, dup })
   }],
+  // ── BL-482:身分、被取代的 run、取消連帶紅、條件跳過、路由 job、反例(重疊這一側);零捕獲那一側在下面的 ZERO_ROWS ──
+  ['matrix 格名後綴 (a) / (b) 是同一個 job:B 在 (a) 紅一次、在 (b) 紅一次 → 合成一步,a=2 候選', (m) => {
+    const Bx = (part) => job(`Verify browser(overlay gates) (${part})`, 'failure', [step('Overlay invariants (browser)', 'failure')])
+    const r = measure(m, [red(1, [A('failure'), Bx('a')]), green(2), red(3, [A('failure'), Bx('b')]), green(4)])
+    return (pairOf(r, KEY_A, KEY_B)?.together === 2) || JSON.stringify(r.candidates)
+  }],
+  ['被取代(取消)的 run 裡 job 自己跑完才紅 → 算一次抓到:一次取消 + 一次失敗 → a=2 候選', (m) => {
+    const r = measure(m, [{ run: run(1, 'cancelled'), jobs: [A('failure'), B('failure')] }, green(2), red(3, [A('failure'), B('failure')]), green(4)])
+    return (pairOf(r, KEY_A, KEY_B)?.together === 2) || JSON.stringify(r)
+  }],
+  ['取消後 always() 連帶紅不算:前一步被取消、後面那步紅 → 不是抓到(只剩一次一起紅 → 量不到)', (m) => {
+    const cascade = (jobName, stepName) => job(jobName, 'failure', [step('Long gate', 'cancelled'), step(stepName, 'failure')])
+    const r = measure(m, [{ run: run(1, 'cancelled'), jobs: [cascade('Verify static(tsc + tests + build)', 'Focus and drag invariants (static)'), cascade('Verify browser(overlay gates) (a)', 'Overlay invariants (browser)')] }, green(2), red(3, [A('failure'), B('failure')]), green(4)])
+    return (r.state === 'unmeasured' && !pairOf(r, KEY_A, KEY_B)) || JSON.stringify(r)
+  }],
+  ['條件不成立的跳過(前面沒紅)不是看不到:B 在 (a) 綠、在 (b) 被 if 跳過 → B 算綠,A 單獨紅 → 不是候選、量得到', (m) => {
+    const Bparts = [job('Verify browser(overlay gates) (a)', 'success', [step('Overlay invariants (browser)', 'success')]), job('Verify browser(overlay gates) (b)', 'success', [step('Overlay invariants (browser)', 'skipped')])]
+    const r = measure(m, [red(1, [A('failure'), ...Bparts]), green(2), red(3, [A('failure'), ...Bparts]), green(4)])
+    const pair = (r.pairs || []).find((item) => item.a === KEY_A && item.b === KEY_B)
+    return (r.state === 'measured' && !pairOf(r, KEY_A, KEY_B) && r.distinctPairs >= 1) || JSON.stringify({ state: r.state, reason: r.reason, distinct: r.distinctPairs, pair })
+  }],
+  ['路由 job(CI scope)跟著紅也不算:不會變成 A 的涵蓋者', (m) => {
+    const scope = job(SCOPE_NAME, 'failure', [step('Pick jobs by change', 'failure')])
+    const r = measure(m, [red(1, [A('failure'), B('success'), scope]), green(2), red(3, [A('failure'), B('success'), scope]), green(4)])
+    return (r.state === 'measured' && !JSON.stringify(r.candidates).includes('Pick jobs by change')) || JSON.stringify(r.candidates)
+  }],
+  ['反例:A 紅、B 那次看不到的 run 逐次列出(run id)', (m) => {
+    const blindB = job('Verify browser(overlay gates) (a)', 'cancelled', [step('Overlay invariants (browser)', 'cancelled')])
+    const r = measure(m, [red(1, [A('failure'), B('failure')]), green(2), red(3, [A('failure'), B('failure')]), green(4), red(5, [A('failure'), blindB]), green(6)])
+    return (JSON.stringify(pairOf(r, KEY_A, KEY_B)?.blindRuns) === '["5"]') || JSON.stringify(r.candidates)
+  }],
+  // ── 零捕獲(BL-482 判定表四格 + 機會數 + 路由 + 搬家 + 讀不到):直接測純函式 zeroCatchSteps;readDefenseHealth 接線在 test-defense-health.mjs ──
+  ['零捕獲 (1) 拆格前舊名失敗 → 新名 (a)/(b) 算擋過:Lint 不列候選', (m) => {
+    const r = zc(m, [zrun(1, 'old', [zjob('Verify static(tsc + tests + build)', 'failure', [['Lint', 'failure']])]), ...passes('new', 3)])
+    return (r.ok && !r.candidates.includes('verify-static › Lint') && r.candidates.includes('verify-static › Typecheck')) || JSON.stringify(r)
+  }],
+  ['零捕獲 (2) 分片 0/6 擋 → 1/6 不列(同一個 job 鍵的同一步)', (m) => {
+    const r = zc(m, [zrun(1, 'new', [zjob('Hook CI replay(0/6)', 'failure', [['Replay', 'failure']]), zjob('Hook CI replay(1/6)', 'success', [['Replay', 'success']])]), ...passes('new', 3)])
+    return (r.ok && !r.candidates.some((key) => key.startsWith('hooks ›'))) || JSON.stringify(r)
+  }],
+  ['零捕獲 (3) 只在 part c 跑的步驟擋 → part a 那一步照列', (m) => {
+    const r = zc(m, [zrun(1, 'new', [zjob('Verify browser(sweeps) (c)', 'failure', [['Sweep C', 'failure']]), zjob('Verify browser(sweeps) (a)', 'success', [['Sweep A', 'success']])]), ...passes('new', 3)])
+    return (r.ok && r.candidates.includes('sweeps › Sweep A') && !r.candidates.includes('sweeps › Sweep C')) || JSON.stringify(r)
+  }],
+  ['零捕獲 (4) 取消 run 裡 always() 連帶紅 → 不算擋過;同一個取消 run 裡 job 自己跑完才紅 → 算', (m) => {
+    const cascade = zrun(1, 'new', [zjob('Verify static(tsc + tests + build) (b)', 'failure', [['Install', 'cancelled'], ['Typecheck', 'failure']]), zjob('Verify browser(sweeps) (c)', 'failure', [['Sweep C', 'failure']])], 'cancelled')
+    const r = zc(m, [cascade, ...passes('new', 3)])
+    return (r.ok && r.candidates.includes('verify-static › Typecheck') && !r.candidates.includes('sweeps › Sweep C')) || JSON.stringify(r)
+  }],
+  ['零捕獲:跑完不到門檻次數 → 量不到、不列候選(沒觀察到 ≠ 沒擋過)', (m) => {
+    const r = zc(m, [zrun(1, 'new', [zjob('Verify static(tsc + tests + build) (a)', 'success', [['Lint', 'success']])])])
+    return (r.ok && !r.candidates.includes('verify-static › Lint') && r.unmeasured.some((row) => row.key === 'verify-static › Lint' && row.opportunities === 1)) || JSON.stringify(r)
+  }],
+  ['零捕獲:路由 job(CI scope)不在母體', (m) => {
+    const r = zc(m, passes('new', 3))
+    return (r.ok && !r.candidates.some((key) => key.startsWith('ci-scope')) && !r.unmeasured.some((row) => row.key.startsWith('ci-scope'))) || JSON.stringify(r)
+  }],
+  ['零捕獲:步驟搬到別的 job → 用跑的指令對回現在那一步(舊 job 擋過 = 新那一步擋過)', (m) => {
+    const r = zc(m, [zrun(1, 'old', [zjob('Legacy gates', 'failure', [['Gate X', 'failure']])]), ...passes('new', 3)])
+    return (r.ok && !r.candidates.includes('sweeps › Gate X (moved)')) || JSON.stringify(r)
+  }],
+  ['零捕獲:head_sha 的 ci.yml 讀不到 / 紅過的 job 顯示名認不出 → 量不到(不讀成零捕獲)', (m) => {
+    const unreadable = zc(m, [zrun(1, 'missing', [zjob('Verify static(tsc + tests + build) (a)', 'failure', [['Lint', 'failure']])]), ...passes('new', 3)])
+    const unknown = zc(m, [zrun(1, 'new', [zjob('Mystery job', 'failure', [['Lint', 'failure']])]), ...passes('new', 3)])
+    return (unreadable.ok === false && /讀不到/.test(unreadable.reason) && unknown.ok === false && /Mystery job/.test(unknown.reason)) || JSON.stringify({ unreadable, unknown })
+  }],
 ]
 
 function runTable(m) {
@@ -250,9 +345,19 @@ const MUTANTS = [
   ['看不到當成綠(沒跑完算只 A 紅)', (src) => src.replace("else if (outcome === 'passed') onlyA += 1", "else if (outcome !== 'caught') onlyA += 1")],
   ['看不夠也判量得到', (src) => src.replace('if (!measurable.length) {', 'if (false) {')],
   ['彙整 job 不跳過', (src) => src.replace('if (!jobName || skipJobs.has(jobName)) continue', 'if (!jobName) continue')],
-  ['逾時 / 取消的 job 裡的紅也算抓到', (src) => src.replace("conclusion === 'failure' && jobFailed ? 'caught'", "conclusion === 'failure' ? 'caught'")],
+  ['逾時 / 取消的 job 裡的紅也算抓到', (src) => src.replace("conclusion === 'failure' && jobFailed && !cancelledBefore ? 'caught'", "conclusion === 'failure' ? 'caught'")],
   ['零捕獲那一份讀法量不到時照樣往下讀', (src) => src.replace("if (!history?.ok) return { state: 'unmeasured'", "if (false) return { state: 'unmeasured'")],
   ['排程連紅每一次都讀', (src) => src.replace("else if (conclusion === 'failure' && previous !== 'failure') keep.push(run)", "else if (conclusion === 'failure') keep.push(run)")],
+  ['job 顯示名當身分(不去 matrix 格名後綴)', (src) => src.replace(".replace(MATRIX_SUFFIX, '')", '')],
+  ['取消的 run 整次不看', (src) => src.replace("if (conclusion !== 'failure' && conclusion !== 'cancelled') continue", "if (conclusion !== 'failure') continue")],
+  ['取消後 always() 連帶紅也算抓到', (src) => src.replace("&& jobFailed && !cancelledBefore ? 'caught'", "&& jobFailed ? 'caught'")],
+  ['條件不成立的跳過當成看不到', (src) => src.replace("if (conclusion === 'skipped' && !brokenBefore) continue", '')],
+  ['路由 job 不扣', (src) => src.replace('if (jobs[SCOPE_JOB]) skipJobs.add', 'if (false) skipJobs.add')],
+  ['反例不列', (src) => src.replace('blindRuns.push(String(run.runId))', 'void 0')],
+  ['零捕獲:用顯示名當身分(不還原 job 鍵)', (src) => src.replace('const identity = jobKeyOf ? jobKeyOf(jobName) : jobName', 'const identity = jobName')],
+  ['零捕獲:機會不足也列候選', (src) => src.replace('row.caught === 0 && row.opportunities >= minOpportunities', 'row.caught === 0')],
+  ['零捕獲:步驟搬家不對回', (src) => src.replace('current = moved.length === 1 ? moved[0] : null', 'current = null')],
+  ['零捕獲:紅過的 job 認不出照樣判', (src) => src.replace("if (unresolvedFailed.size) return { ok: false", "if (false) return { ok: false")],
 ]
 
 // 改壞版在自己的子行程裡載入:治理 harness 只准字面字串的 import()(infra/governance/lib/harness-source-inventory.mjs

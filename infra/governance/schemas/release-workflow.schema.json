@@ -186,7 +186,8 @@
         "consumers",
         "preview",
         "ciWorkflow",
-        "publishedConsumerWorkflow"
+        "publishedConsumerWorkflow",
+        "automationBranchNamespaces"
       ],
       "properties": {
         "repository": {
@@ -291,6 +292,51 @@
             "runNamePrefix": {
               "type": "string",
               "minLength": 1
+            }
+          }
+        },
+        "automationBranchNamespaces": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "prefix",
+              "createdBy",
+              "target",
+              "ruleset",
+              "chatWorkingBranch",
+              "cleanup",
+              "reason"
+            ],
+            "properties": {
+              "prefix": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*/$"
+              },
+              "createdBy": {
+                "type": "string",
+                "pattern": "^\\.github/workflows/[A-Za-z0-9._-]+\\.ya?ml$"
+              },
+              "target": {
+                "const": "exact-release-tag-commit"
+              },
+              "ruleset": {
+                "type": "string",
+                "pattern": "^fleet/[a-z0-9-]+$"
+              },
+              "chatWorkingBranch": {
+                "const": false
+              },
+              "cleanup": {
+                "const": "excluded"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
             }
           }
         }

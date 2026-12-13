@@ -17711,8 +17711,7 @@
       "id": "BL-482",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
-      "verifiedAt": "c1b414128",
+      "status": "in-progress",
       "valueGate": "③",
       "rootCause": "zero-catch-measurement-display-name-as-identity",
       "title": "零捕獲 / 重疊量具拿 job 顯示名當身分、窗只有一個 PR:拆格與分片造出假候選,沒機會擋被算成擋不到",
@@ -17721,12 +17720,18 @@
         "defense-health/zero-catch",
         "2026-12-13 scripts/lib/defense-health.mjs:604 zeroCatchCandidates 拿「最近一次綠的 job 顯示名」逐字對「失敗 run 的 job 顯示名」;失敗清單只取最後結論 failure 的 run(:1027、:1031 filter=latest),取消的 run 整次不看",
         "2026-12-13 BL-477 判定:70 個裡 11 個是這個量法造出的假候選(拆格 2、分片 9);窗 = pkg/b162 一個 PR 43 小時",
-        "2026-12-13 排程:user 問「此外另一個跟 knowledge prune 包括CI清理有關的待辦何時會開始」(DS 0.1.0-beta.163 對話)。/knowledge-prune 判 CI 零捕獲 70 個與重疊 1 對本版已做(BL-477,全留);這支量具是 user 12-11 要的 CI 自動提醒清理(BL-420)的地基,量具會造假候選 = 提醒不準 → 價值閘 ③(user 明確問起),排進 0.1.0-beta.163"
+        "2026-12-13 排程:user 問「此外另一個跟 knowledge prune 包括CI清理有關的待辦何時會開始」(DS 0.1.0-beta.163 對話)。/knowledge-prune 判 CI 零捕獲 70 個與重疊 1 對本版已做(BL-477,全留);這支量具是 user 12-11 要的 CI 自動提醒清理(BL-420)的地基,量具會造假候選 = 提醒不準 → 價值閘 ③(user 明確問起),排進 0.1.0-beta.163",
+        "2026-12-13 4c3fd2e24(pkg/b163-eng1):scripts/lib/defense-overlap.mjs —— (1) ciJobKeys 把顯示名還原成 ci.yml 的 job 鍵、(2) ciStepUniverse + zeroCatchSteps 以 stepKey(job 鍵, 步驟名) 計抓到 / 跑完、步驟搬家用 run 內容對回、(3) jobFamily 同時去分片與 matrix 格名後綴、條件不成立的跳過不記、(5) 取消的 run 讀進來,前一步被取消後 always() 紅不算、(6) CI scope 路由 job 在 ciStepRoles 與彙整同處扣掉、(7) 重疊候選逐對列反例 run、突變確認扣掉 B 也跑的建置前提;scripts/lib/defense-health.mjs —— readCiDocsAtSha 依 head_sha 讀那一版 ci.yml(git show → contents API)、(4) 窗 = 最近 ZERO_CATCH_WINDOW_PRS = 3 個 PR(最多 CI_HISTORY_PAGES 頁)、跑完不到 ZERO_CATCH_MIN_OPPORTUNITIES = 3 次 → 量不到不列候選(兩值 @value-source 指 knowledge-prune SKILL.md:25 那一句,AI 推導初值)、假紅三處鍵改 jobFamily",
+        "2026-12-13 驗:node --test scripts/tests/lib/test-defense-overlap.mjs → 2/2(判定表加 14 列:零捕獲四格「拆格前舊名失敗 → 新名算擋過」「分片 0/6 擋 → 1/6 不列」「只在 part c 跑的步驟擋 → part a 照列」「取消 run 的 always() 連帶紅 → 不算」+ 機會數 / 路由 / 搬家 / 讀不到;重疊 6 列;對照組加 11 個改壞版,每個讓判定表紅 1–9 列);node --test scripts/tests/lib/test-defense-health.mjs → 49/49(兩面對照:修前量法 a1ed7755 逐字在拆格 / 分片兩格列出 3 個假候選,修後同一份歷史 0 個;readDefenseHealth 接線;ci.yml 讀不到 → 量不到)",
+        "2026-12-13 真實歷史重放(只讀;GitHub 回應存檔後經 readDefenseHealth 整條接線,ci.yml@head_sha 用 git):D6 那一窗(pkg/b162 50 次 = 1 個 PR,17 失敗 + 30 取消)假候選從 11 個變成 0 個 —— 那 11 個所屬的 4 個 job 修後各有擋過的步驟(verify-static 5、hooks-ci-replay 1、verify-nightly-harness-for-changes 1、verify-browser-layout-edges 1);job 層零捕獲 70 → 28;步驟層母體 174、擋過 22、候選 152、量不到 0。重疊那一對(BL-439 的鍵)把取消的 run 算進來後有反例 run 48864772966、49003022267,不再是候選(只看失敗 run 時同一個鍵照舊出現,鍵相容)",
+        "2026-12-13 窗拉到多個 PR 再判一次(pkg/b162 + pkg/b161,116 次 PR CI:55 失敗 + 49 取消):job 層零捕獲 11 個(42 個 job);步驟層擋過 47、候選 127、量不到 0;第一次讀有 3 筆 job 清單回 GitHub 5xx → 量具照實回「量不到」(不讀成零捕獲),重讀後才判。3 個 PR 的窗沒在本機跑:未認證 API 每小時 60 次,要再約 100 次;合併後 release:status(認證)每輪自動以 3 個 PR 的窗判",
+        "2026-12-13 規格核對(tmp/wip-2026-11-25-backup/notes/b163/spec-check-eng1.md 必修 A / B):量具 7 條已做到;規格最後一句「修好、窗拉到多個 PR 後再判一次零捕獲」只重量了計數、沒照 D6 逐支判退場 / 合併 / 留,程式實際用的 3 個 PR 窗也沒跑 → 改回 in-progress。另:本項一結,defense-health/zero-catch 這個鍵就沒有未結待辦點名(scripts/lib/defense-health.mjs 的 defenseMergeStop),release:auto 會在合併前停 —— 審查者用兩份待辦清單實跑對照過。剩下:合回後用認證的 release:status 取 3 個 PR 窗的候選,逐支照 knowledge-prune D6 判,判完才改 done"
       ],
       "goalLink": {
         "block": "worth-it",
         "component": "worth-check"
-      }
+      },
+      "verifiedAt": "90891756"
     },
     {
       "id": "BL-483",
@@ -17793,7 +17798,7 @@
       "id": "BL-486",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "in-progress",
       "valueGate": "②",
       "rootCause": "release-recover-github-token-workflow-file-not-on-any-branch",
       "title": "Release Recover 補建 GitHub Release 被 403 擋下:tag commit 裡有 workflow 檔不在任何一條分支上時,建 Release 要 workflow 權限,GITHUB_TOKEN 拿不到;補建時 main 已往前走,結構上幾乎必撞",
@@ -17803,7 +17808,11 @@
         "162 session 實測:逐檔比 tag 上的 workflow blob 與所有遠端分支 —— 162 只有 .github/workflows/release-recover.yml 不在任何分支(補建本身就是改這支 workflow 修出來的),131 有 8 支不在;兩次失敗都對得上。162 的處理:用 user 的憑證推 refs/heads/release-source/v0.1.0-beta.162 → 0aceb2207(tag commit),推之前確認只會觸發 ci.yml push:main 與 visual-regression 的路徑篩選、兩者都不觸發(實際 0 個 run),推完 tag 上每支 workflow 都在分支上了,release:auto 第 14 輪重派 Recover(結果待 162 回傳)",
         "2026-12-13 163 session 核對引用原文:cli/cli v2.105.0 pkg/cmd/release/create/http.go#L164-L174 createRelease 的註解「If the same file (with both the same path and contents) exists on another branch in the repo, releases with workflow file changes can be created without the workflow scope」(https://github.com/cli/cli/blob/v2.105.0/pkg/cmd/release/create/http.go#L164-L174)。注意:gh 那段程式只處理 OAuth 權杖缺 workflow scope 時回 404 的情況(L180-191),GITHUB_TOKEN 回的是 403「Resource not accessible by integration」—— 同一條規則套在整合權杖上是推論,以 162 推分支後重派 Recover 成功與否證實",
         "排程:價值閘 ② 成立(發版流程停在補建這一步,弄壞已做好的發版鏈),排進 0.1.0-beta.163,修法 (a)",
-        "2026-12-13 根因證實(162 session 回報):同一個 main sha 908917564、同一份 release-recover.yml,推 release-source/v0.1.0-beta.162 之前 run 49088835108 回 403,推之後重派 run 49089485210 成功(GitHub Release 作者 github-actions[bot]);分支是唯一變因 → 「workflow 檔必須在某條分支上」這條規則對 GITHUB_TOKEN 一樣成立"
+        "2026-12-13 根因證實(162 session 回報):同一個 main sha 908917564、同一份 release-recover.yml,推 release-source/v0.1.0-beta.162 之前 run 49088835108 回 403,推之後重派 run 49089485210 成功(GitHub Release 作者 github-actions[bot]);分支是唯一變因 → 「workflow 檔必須在某條分支上」這條規則對 GITHUB_TOKEN 一樣成立",
+        "2026-12-13 0519b1f32 + 0985a2861(pkg/b163-eng1):.github/workflows/release.yml:217「Pin release-source branch to the exact release commit」發版當下建 refs/heads/release-source/<tag> 指向 tag commit(已存在必須等於該 commit;只在 404 才建;建完讀回);release-recover.yml:85「Require every tag workflow file on some branch」跑 scripts/tools/release-source-coverage.mjs,tag 上有 workflow 檔(同路徑同內容)不在任何分支 → 具名失敗並指名要建的 release-source/<tag>",
+        "2026-12-13 repo 期望狀態:infra/governance/desired/github.json 加 ruleset fleet/release-source-integrity(refs/heads/release-source/*,deletion + non_fast_forward);infra/governance/release-workflow.json automation.automationBranchNamespaces 登記 release-source/(不算對話分支、清理排除);scripts/tools/branch-cleanup.mjs 跳過;release-orchestrator 拒絕推送 / 開 PR 到自動化分支",
+        "2026-12-13 驗:scripts/tests/tools/test-release-github-release.mjs 30/30(含 BL-486 五格)、release-workflow.test.mjs BL-486 格、model-validation 毒化案例;真實資料兩面對照(只讀 fetch):v0.1.0-beta.131 → exit 1、8 支 workflow 不在任何分支;v0.1.0-beta.162 → exit 0;162 拿掉 release-source 分支的反事實 → 只缺 release-recover.yml;governance-data.test.mjs 3/3、reconcile-github.test.mjs 50/50",
+        "2026-12-13 還差(不是程式):(1) desired/github.json 裡 release.yml 的 workflow identity(environments npm-release 與 tagPolicy.sourceWorkflowIdentity)要在 origin = GitHub 的 clone 跑 npm run governance:workflow-identities:propose → apply-reviewed 更新 —— 本包的工作樹 origin 是本機路徑,改 origin 被分類器擋下,停在該步;(2) 合併後 reconcile-github 套用 fleet/release-source-integrity;(3) 163 以前的 tag 若要 Recover,先由有 workflow 權限的身分建 release-source/<tag>。三項做完才改 done"
       ],
       "goalLink": {
         "none": "發版流程可靠性(補建 GitHub Release 不受 workflow 檔是否還在某條分支上影響)"
@@ -17814,7 +17823,7 @@
       "id": "BL-487",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "②",
       "rootCause": "release-orchestrator-recover-watch-not-excluding-pre-dispatch-run",
       "title": "release:auto 重派 Release Recover 後,watch 抓到同一個 main sha 上一輪已失敗的 Recover run,立刻報 run concluded failure 停下:只有 Release 那條路會排除派送前就存在的 run,Recover 那條沒有(BL-474 修正漏掉的同族呼叫點)",
@@ -17822,12 +17831,14 @@
       "evidence": [
         "162 session 回報(2026-12-13):release:auto 第 14 輪重派 Recover 成功派出 run 49089485210(08:52:48Z),但接著 watch 的是同一個 main sha 上一輪已失敗的 49088835108,立刻報 `run concluded failure`、exit 1",
         "2026-12-13 163 session 讀程式:scripts/tools/release-orchestrator.mjs:4408 `previousRunId = observation.publishRun?.databaseId`(只有 Release 的觀測值);:4431 `publishPlan.watchWorkflowFile === workflow.automation.publishWorkflow.file ? previousRunId : null` —— Recover(:4084 watchWorkflowFile: RECOVER_WORKFLOW_FILE)時傳 null;:4012 waitForRun 在 previousRunId 為 null 時,同 sha 已存在的任何一輪都會被當成剛派出去的那一輪",
-        "排程:價值閘 ② 成立(發版流程在補建後停下、要人重跑),與 BL-486 同在 Release Recover 這條路上,一起排進 0.1.0-beta.163"
+        "排程:價值閘 ② 成立(發版流程在補建後停下、要人重跑),與 BL-486 同在 Release Recover 這條路上,一起排進 0.1.0-beta.163",
+        "2026-12-13 bb5ecbbca(pkg/b163-eng1):scripts/tools/release-orchestrator.mjs:4058 dispatchBaselineRunId 在派送前讀「同 workflow、同 sha」最新那一輪的 id;:4082 waitForRun 只認 id 大於基準的那一輪(isRunDispatchedAfter);:4502–4511 發布那一段 Release 與 Recover 同一個做法(原本只有 Release 記 previousRunId)",
+        "2026-12-13 驗:node --test infra/governance/test/release-workflow.test.mjs → 62/62(BL-487 那格:判定表 7 列、序列「舊一輪失敗 → 派送 → 新一輪出現」只認新那一輪、舊做法對照組會等到舊失敗那一輪、逾時、結構斷言);把「id 大於基準」改成「大於等於」與拿掉 Recover 的基準兩個突變都讓該格紅;合進 pkg/b163 e2739488 後 5101152c 重跑 63/63"
       ],
       "goalLink": {
         "none": "發版流程可靠性(重派之後等的是這次派出去的那一輪)"
       },
-      "verifiedAt": "90891756"
+      "doneRef": "0.1.0-beta.163"
     },
     {
       "id": "BL-488",
@@ -17886,7 +17897,7 @@
       "id": "BL-489",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "②",
       "rootCause": "release-recover-missing-post-writer-steps-of-release",
       "title": "Release Recover 補建完 GitHub Release 後沒派範本同步(mirror-published-release),走補建的版本範本永遠收不到升級,consumer 步停到上限",
@@ -17894,12 +17905,15 @@
       "evidence": [
         "2026-12-13 162 發版 session 回報(cross-session 訊息,未經 user):release:auto 第 15 輪 readback complete,consumer 卻 pending 到 45 分上限;ajenchen/ds-product-template 沒有 162 的升級 PR,DS 的 mirror-to-published-template.yml 最後一輪停在 161(run 47852435291,12-07)",
         "2026-12-13 協調者讀原始碼核實:release.yml:247–260 在寫入器之後有「Trigger exact published-template mirror」(event_type mirror-published-release,client_payload {tag, commit});origin/main 90891756 的 release-recover.yml 沒有任何 mirror-published-release dispatch(grep 只有 build-release-bom 的 --allow-repository-dispatch);audit-workflow-security.mjs:419 只對 release.yml(directGithub)要求這一步",
-        "2026-12-13 162 的處置(162 session 回報):照 release.yml 那一步原樣手動送出 dispatch {tag:\"v0.1.0-beta.162\", commit:\"0aceb220729503b9899964271767e4efd5a7455f\"},送前讀回 tag commit 是 main 祖先、Release 已發布非 draft、targetCommitish 等於該 commit;mirror run 49094064014。2026-09 補建 131 疑似同一缺口(162 session 推測,未核實)"
+        "2026-12-13 162 的處置(162 session 回報):照 release.yml 那一步原樣手動送出 dispatch {tag:\"v0.1.0-beta.162\", commit:\"0aceb220729503b9899964271767e4efd5a7455f\"},送前讀回 tag commit 是 main 祖先、Release 已發布非 draft、targetCommitish 等於該 commit;mirror run 49094064014。2026-09 補建 131 疑似同一缺口(162 session 推測,未核實)",
+        "2026-12-13 c46df72a3(pkg/b163-eng1):.github/workflows/release-recover.yml:247 寫入器之後照 release.yml:274 原樣派 mirror-published-release(tag / commit 取自 bind job 的 outputs);:241–246 逐步判定註解(release.yml 寫入器之後只有這一步;寫入器之前的 Pin release-source 不比,理由寫在註解)",
+        "2026-12-13 scripts/gates/static/audit-workflow-security.mjs:460 WF-RELEASE-MIRROR 擴到 release.yml 與 release-recover.yml 兩支;:468–475 WF-RECOVER-PARITY:release.yml 寫入器之後的每一步名與每個派送事件,Recover 寫入器之後都要有,或寫「# release-step-omitted: <步驟名> — <理由>」(理由空白 → 紅)",
+        "2026-12-13 驗:node scripts/tests/test-workflow-security.mjs → 88/88;兩面對照:修前的 release-recover.yml → WF-RELEASE-MIRROR + WF-RECOVER-PARITY ×2 具名紅,修後 0;突變「Recover 不套 WF-RELEASE-MIRROR」→ 4 格紅、「拿掉 parity」→ 2 格紅;npm run audit:workflow-security PASS(17 支)。mirror workflow 的守門不看派送者:162 手動派送的 run 49094064014 11 步全綠(只讀 api.github.com)"
       ],
       "goalLink": {
         "none": "發版流程可靠性(補建出來的版本與正常發布一樣會同步到範本)"
       },
-      "verifiedAt": "90891756"
+      "doneRef": "0.1.0-beta.163"
     }
   ]
 }

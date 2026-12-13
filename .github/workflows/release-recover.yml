@@ -73,6 +73,24 @@ jobs:
           echo "commit=$tag_commit" >> "$GITHUB_OUTPUT"
           echo "tree=$(/usr/bin/git rev-parse "$tag_commit^{tree}")" >> "$GITHUB_OUTPUT"
 
+      - name: Set up verification-only Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      # BL-486:tag commit 裡有 workflow 檔(同路徑同內容)不在任何分支上時,GitHub 建 Release 要 workflow 權限,GITHUB_TOKEN 拿不到,
+      # 最後一步 gh release create 才吃不透明的 HTTP 403(131 / 162 都撞過)。在這裡先逐檔比、缺的時候具名失敗並指名需要
+      # release-source/<tag>(Release 發版當下會建,見 release.yml「Pin release-source branch」)。
+      - name: Require every tag workflow file on some branch
+        env:
+          RELEASE_COMMIT: ${{ steps.identity.outputs.commit }}
+          RECOVERY_TAG: ${{ steps.identity.outputs.tag }}
+        run: >-
+          node scripts/tools/release-source-coverage.mjs
+          --tag "$RECOVERY_TAG"
+          --commit "$RELEASE_COMMIT"
+
   recover-release-assets:
     name: Rehydrate exact npm bytes and publish the six-file Release
     needs: resolve-recovery-request
@@ -217,3 +235,25 @@ jobs:
           --repository "$GITHUB_REPOSITORY"
           --tag "${{ needs.resolve-recovery-request.outputs.tag }}"
           --git-head "${{ needs.resolve-recovery-request.outputs.release_commit }}"
+
+      # BL-489:release.yml 寫入器之後的每一步,Recover 都要有(audit-workflow-security WF-RECOVER-PARITY 逐步比對;
+      # 不該有的一步,在本檔寫一行 `# release-step-omitted: <步驟名> — <理由>`)。逐步判定(0.1.0-beta.163):
+      #   - Trigger exact published-template mirror → 要有。少了它,走補建的版本範本永遠收不到升級(162:consumer 停到 45 分上限,
+      #     手動照原樣送出後 mirror run 49094064014 全綠)。payload 用本檔 bind 出的 tag / commit,不手打;Release 已由上一步
+      #     讀回(非 draft、targetCommitish = tag commit),mirror 的守衛(main 祖先、六檔、BOM、npm 讀回)與 release.yml 派的同一筆一樣。
+      # 寫入器之前的「Pin release-source branch」不在比對範圍:Recover 補的版本 tag 已不是 main 頭,tag 上的 workflow 檔可能不在
+      # 任何分支;BL-486 (a) 只在 tag == main head(每支都在 main 上)時建分支,這時用 GITHUB_TOKEN 建它沒有實測過,
+      # 所以 Recover 不建,改由 bind job 具名診斷(Require every tag workflow file on some branch)。
+      - name: Trigger exact published-template mirror
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.resolve-recovery-request.outputs.tag }}
+          RELEASE_COMMIT: ${{ needs.resolve-recovery-request.outputs.release_commit }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          jq -n \
+            --arg tag "$RELEASE_TAG" \
+            --arg commit "$RELEASE_COMMIT" \
+            '{event_type:"mirror-published-release",client_payload:{tag:$tag,commit:$commit}}' |
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/dispatches" --input -

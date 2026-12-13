@@ -1,28 +1,44 @@
 #!/usr/bin/env node
+// @implements AGENTS.md#Git / release canonical 「完成後才清 remote/local branch 並 `git switch main && git pull --ff-only`」 sha:457a92f9222c
 // 2026-08-12 governed branch cleanup(anti-self-lock SSOT 配套)。
 // Squash merge 後 git 的 ancestor 判定必為 UNMERGED(失敗記憶索引明載),裸 -D 又是盲刪。
 // 本 script 的 fail-closed 判準:該分支尖端 commit == 某個「已合併 PR」的 head sha
 //(向 GitHub 核對事實)→ 內容已在 main by construction → 以 update-ref 刪除本地 ref。
 // 任何分支對不上已合併 PR 且非 main 祖先 → 跳過並列明,絕不刪。
+// BL-486:自動化分支命名空間(infra/governance/release-workflow.json automation.automationBranchNamespaces,例:release-source/)
+// 一律跳過 —— 它指向 tag commit(必為 main 祖先),照上面的判準會被當成「已合併」刪掉;它不是 chat 開的工作分支。
+// 清單讀不到 → 一個都不刪(讀不到 ≠ 沒有)。
 // 使用:node scripts/tools/branch-cleanup.mjs <owner/repo> <local-repo-path> <branch> [branch...]
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const [repository, repoPath, ...branches] = process.argv.slice(2)
 if (!repository || !repoPath || !branches.length) {
   console.error('usage: branch-cleanup.mjs <owner/repo> <local-repo-path> <branch> [branch...]')
   process.exit(2)
 }
-const token = readFileSync(join(homedir(), '.config', 'qijenchen-governance', 'github-token'), 'utf8').trim()
+let automationPrefixes
+try {
+  const workflow = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../infra/governance/release-workflow.json'), 'utf8'))
+  automationPrefixes = workflow.automation.automationBranchNamespaces.map(item => item.prefix)
+  if (!automationPrefixes.length || !automationPrefixes.every(prefix => typeof prefix === 'string' && prefix.endsWith('/'))) throw new Error('empty or malformed')
+} catch (error) {
+  console.error(`讀不到自動化分支命名空間(release-workflow.json automation.automationBranchNamespaces:${error.message})—— 不刪任何分支`)
+  process.exit(2)
+}
+// 憑證只在真的要問 GitHub 時才讀(自動化分支在那之前就跳過)
+let token = null
+const githubToken = () => (token ??= readFileSync(join(homedir(), '.config', 'qijenchen-governance', 'github-token'), 'utf8').trim())
 const git = (...args) => {
   const result = spawnSync('git', args, { cwd: repoPath, encoding: 'utf8' })
   return { ok: result.status === 0, out: (result.stdout || '').trim(), err: (result.stderr || '').trim() }
 }
 const mergedPullFor = (branch, tipSha) => {
   const owner = repository.split('/')[0]
-  const args = ['-sS', '-H', `Authorization: Bearer ${token}`, '-H', 'Accept: application/vnd.github+json',
+  const args = ['-sS', '-H', `Authorization: Bearer ${githubToken()}`, '-H', 'Accept: application/vnd.github+json',
     '-H', 'User-Agent: branch-cleanup',
     `https://api.github.com/repos/${repository}/pulls?state=closed&head=${owner}:${encodeURIComponent(branch)}&per_page=10`]
   const result = spawnSync('curl', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
@@ -32,6 +48,8 @@ const mergedPullFor = (branch, tipSha) => {
 }
 let failures = 0
 for (const branch of branches) {
+  const automation = automationPrefixes.find(prefix => branch.startsWith(prefix))
+  if (automation) { console.log(`skip(自動化分支 ${automation}*,不是 chat 開的工作分支,不清理): ${branch}`); continue }
   const tip = git('rev-parse', `refs/heads/${branch}`)
   if (!tip.ok) { console.log(`skip(不存在): ${branch}`); continue }
   const current = git('branch', '--show-current')

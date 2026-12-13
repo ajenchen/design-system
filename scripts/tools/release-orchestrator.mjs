@@ -896,6 +896,12 @@ export function validateReleaseWorkflow(workflow) {
     'pr-checks must require exact-head-full-ci-green(merge needs one full-suite CI run green on the exact PR head)',
   )
   invariant(workflow.legacyMechanisms.every(item => item.standardRelease === 'non-blocking' || item.standardRelease === 'retired'), 'legacy mechanisms must not block standard release')
+  // BL-486:release-source/ 是 Release 發版當下建的自動化分支(Recover 補建 Release 靠它);沒登記 = 清理流程與 PR 守衛都看不到它
+  invariant(
+    (workflow.automation?.automationBranchNamespaces ?? []).some(item => item.prefix === RELEASE_SOURCE_PREFIX
+      && item.createdBy === `.github/workflows/${workflow.automation.publishWorkflow?.file}` && item.chatWorkingBranch === false && item.cleanup === 'excluded'),
+    `automation.automationBranchNamespaces must register ${RELEASE_SOURCE_PREFIX} as a non-chat branch created by the publish workflow and excluded from cleanup`,
+  )
   for (const target of workflow.automation?.consumers ?? []) {
     const check = target.requiredCheck
     invariant(check?.context === 'Verify consumer', `consumer ${target.repository} must require Verify consumer`)
@@ -1853,6 +1859,13 @@ export function mainReleaseContentVersusTag({ tagDigest = null, mainDigest = nul
 // Release Recover(.github/workflows/release-recover.yml)的派工事件與檔名:tag 已存在、main 已走過它、出貨內容相同,
 // Release workflow 的 bind 步會拒絕(tag 必須等於 main head),只能由 Recover 從 protected main 補建 GitHub Release。
 export const RECOVER_WORKFLOW_FILE = 'release-recover.yml'
+/** BL-486:Release 發版當下建的 refs/heads/release-source/<tag>(指向 tag commit);登記在 release-workflow.json automation.automationBranchNamespaces。 */
+export const RELEASE_SOURCE_PREFIX = 'release-source/'
+
+/** 分支名屬於哪個自動化分支命名空間(純函式;不屬於 → null)。自動化分支不是 chat 開的工作分支:不推、不開 PR、不清理。 */
+export function automationBranchNamespace(workflow, branch) {
+  return (workflow?.automation?.automationBranchNamespaces ?? []).find(item => `${branch}`.startsWith(item.prefix)) ?? null
+}
 export const RECOVER_DISPATCH_EVENT = 'recover-published-release'
 
 /**
@@ -3025,7 +3038,7 @@ function readPublishedConsumerRun(workflow, version, { read = gh, ...retry } = {
     : result
 }
 
-function readLatestRun(repository, workflowFile, protectedMainSha, { read = gh, ...retry } = {}) {
+export function readLatestRun(repository, workflowFile, protectedMainSha, { read = gh, ...retry } = {}) {
   const args = [
     'run', 'list', '--repo', repository, '--workflow', workflowFile, '--limit', '20',
     '--json', 'databaseId,status,conclusion,headSha,event,createdAt,url',
@@ -4037,15 +4050,46 @@ function printReport(workflow, observation, json) {
   return report
 }
 
-function waitForRun(repository, workflowFile, protectedMainSha, previousRunId = null) {
-  for (let attempt = 0; attempt < 30; attempt += 1) {
-    // 這裡本身就是有上限的輪詢(30 次後丟錯):讀不到與「還看不到」同樣再等一輪,不另重試
-    const read = readLatestRun(repository, workflowFile, protectedMainSha, { attempts: 1 })
-    const found = read.state === 'read' ? read.run : null
-    if (found && `${found.databaseId}` !== `${previousRunId || ''}`) return found
-    sleep(2000)
+/**
+ * BL-487:派送前「該 workflow、該 sha」最新那一輪的 id(純函式;read = readLatestRun 的回傳)。
+ *   讀到、有 run → 它的 id(正整數);讀到、沒有 run → null(確定沒有,之後看到的任何一輪都是派出去的);
+ *   讀不到 → 丟錯、不派 —— 分不出哪一輪是派送前就有的(M37 第八種形狀:讀不到 ≠ 沒有)。
+ */
+export function dispatchBaselineRunId(read, { workflowFile, sha }) {
+  invariant(read?.state === 'read',
+    `派送前讀不到 ${workflowFile} 在 ${`${sha}`.slice(0, 12)} 上的 run 清單(${read?.detail || '沒有訊息'})—— ` +
+    '分不出哪一輪是派送前就有的,不派;release:auto 可安全重跑')
+  if (!read.run) return null
+  const id = Number(read.run.databaseId)
+  invariant(Number.isSafeInteger(id) && id > 0, `${workflowFile} 的 run id 不是正整數:${read.run.databaseId}`)
+  return id
+}
+
+/**
+ * BL-487:看到的這一輪是不是**這次派出去的**(純函式,判定表在 release-workflow.test.mjs)。
+ *   沒看到 run → 否(再等);派送前沒有 run(baseline null)→ 是;id 比派送前最新那一輪大 → 是;等於或更小 → 否(派送前就有的)。
+ * M37:「同 sha 的最新一輪」不是「這次派出去的那一輪」—— 0.1.0-beta.162 第 14 輪重派 Recover(run 49089485210)後,
+ * 舊寫法(Recover 那條不傳 previousRunId)watch 到同一個 main sha 上一輪已失敗的 49088835108,立刻報 run concluded failure。
+ */
+export function isRunDispatchedAfter(run, baselineRunId) {
+  if (!run) return false
+  const id = Number(run.databaseId)
+  if (!Number.isSafeInteger(id) || id <= 0) return false
+  return baselineRunId === null || id > baselineRunId
+}
+
+/** 等這次派出去的那一輪出現(有上限的輪詢,30 次後丟錯)。read / pause 只給測試換。 */
+export function waitForRun(repository, workflowFile, sha, baselineRunId, { read = gh, pause = sleep, attempts = 30 } = {}) {
+  invariant(baselineRunId === null || (Number.isSafeInteger(baselineRunId) && baselineRunId > 0),
+    `waitForRun 要派送前讀到的基準 run id(dispatchBaselineRunId),收到 ${baselineRunId}`)
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    // 這裡本身就是有上限的輪詢:讀不到與「還看不到」同樣再等一輪,不另重試
+    const latest = readLatestRun(repository, workflowFile, sha, { read, attempts: 1 })
+    const found = latest.state === 'read' ? latest.run : null
+    if (isRunDispatchedAfter(found, baselineRunId)) return found
+    pause(2000)
   }
-  throw new Error(`dispatch was accepted but ${workflowFile} was not observable; release:auto is safe to rerun`)
+  throw new Error(`dispatch was accepted but no ${workflowFile} run newer than ${baselineRunId ?? '(none)'} was observable; release:auto is safe to rerun`)
 }
 
 function watchRun(repository, run) {
@@ -4069,6 +4113,7 @@ function dispatchConsumer(target, release) {
 
 export function buildPullRequestCreateArgs(workflow, branch) {
   invariant(branch && branch !== workflow.automation.defaultBranch, 'a working branch is required to create a release PR')
+  invariant(!automationBranchNamespace(workflow, branch), `${branch} is an automation branch (release-workflow.json automationBranchNamespaces), not a chat working branch`)
   return [
     'pr', 'create', '--repo', workflow.automation.repository,
     // BL-340:開成草稿 —— 草稿 PR 的 CI 依改動選 job;合併前 release:auto 轉正式觸發全套(exact-head-full-ci-green)
@@ -4078,6 +4123,7 @@ export function buildPullRequestCreateArgs(workflow, branch) {
 
 export function buildBranchPushArgs(workflow, branch) {
   invariant(branch && branch !== workflow.automation.defaultBranch, 'a working branch is required to push a release PR')
+  invariant(!automationBranchNamespace(workflow, branch), `${branch} is an automation branch (release-workflow.json automationBranchNamespaces), not a chat working branch`)
   invariant(/^(?![-/])(?!.*(?:\.\.|\/\/|@\{|\.lock(?:\/|$)))[A-Za-z0-9._/-]+(?<![/.])$/.test(branch), `invalid release branch:${branch}`)
   return ['push', '--set-upstream', 'origin', `HEAD:refs/heads/${branch}`]
 }
@@ -4438,7 +4484,6 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
         `(宣告=${chain.declaredPreviousVersion}、安裝=${installedText})—— ` +
         `沒有相符的證據不等於相符,不發布。`)
       ensureImmutableReleases(observation.repository)
-      const previousRunId = observation.publishRun?.databaseId || null
       const releaseCommitSha = observation.tagCommitSha || observation.protectedMainSha
       const versionAtReleaseCommit = packageVersionAtCommit(observation.repository, releaseCommitSha)
       if (versionAtReleaseCommit === null) {
@@ -4452,17 +4497,18 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
         versionAtReleaseCommit,
         mainReleaseContent: observation.mainReleaseContent ?? null,
       })
+      // BL-487:派送前記下「該 workflow、該 sha」最新那一輪 —— Release 與 Recover 同一個做法(以前只有 Release 那條排除派送前就有的 run,
+      // Recover 傳 null → 同一個 main sha 上一輪已失敗的 Recover 被當成剛派出去的那一輪)。--no-wait 不等,不需要基準。
+      const baselineRunId = noWait ? null : dispatchBaselineRunId(
+        readLatestRun(observation.repository, publishPlan.watchWorkflowFile, publishPlan.watchSha),
+        { workflowFile: publishPlan.watchWorkflowFile, sha: publishPlan.watchSha },
+      )
       for (const operation of publishPlan.operations) gh(operation.args, { input: operation.input })
       // mutation 一送出就記帳:帶 --no-wait 時下面的 watchRun 不會執行,若等到那之後才記,
       // 版本已經發出去但帳本永遠是空的 = 閘永遠不會紅(2026-09-20 稽核 blocker)。
       recordConsentRelease(observation.version)
       if (noWait) return report
-      watchRun(observation.repository, waitForRun(
-        observation.repository,
-        publishPlan.watchWorkflowFile,
-        publishPlan.watchSha,
-        publishPlan.watchWorkflowFile === workflow.automation.publishWorkflow.file ? previousRunId : null,
-      ))
+      watchRun(observation.repository, waitForRun(observation.repository, publishPlan.watchWorkflowFile, publishPlan.watchSha, baselineRunId))
       continue
     }
 

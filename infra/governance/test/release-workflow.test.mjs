@@ -43,6 +43,12 @@ import {
   buildPullRequestCreateArgs,
   matchesConsumerPullRequest,
   selectPublishRun,
+  automationBranchNamespace,
+  RELEASE_SOURCE_PREFIX,
+  dispatchBaselineRunId,
+  isRunDispatchedAfter,
+  readLatestRun,
+  waitForRun,
   validateConsumerCheckProvenance,
   consentCoversHead,
   consumerStepAction,
@@ -905,6 +911,110 @@ test('publish run selection ignores workflow_dispatch and stale-head failures', 
     { databaseId: 2, event: 'workflow_dispatch', headSha: protectedMainSha, conclusion: 'failure' },
     current,
   ], protectedMainSha), current)
+})
+
+test('BL-487:派送前記下同 workflow、同 sha 最新那一輪,只認比它新的 —— 判定表 + 序列(同 sha 已有一輪失敗 → 重派 → 必須等到新的那一輪)', () => {
+  // 判定表:看到的這一輪是不是這次派出去的
+  const table = [
+    { run: null, baseline: null, expected: false, why: '還沒看到任何 run → 等' },
+    { run: { databaseId: 5 }, baseline: null, expected: true, why: '派送前確定沒有 run → 看到的就是' },
+    { run: { databaseId: 100 }, baseline: 100, expected: false, why: '就是派送前那一輪 → 等' },
+    { run: { databaseId: 99 }, baseline: 100, expected: false, why: '比派送前那一輪還舊 → 等' },
+    { run: { databaseId: 101 }, baseline: 100, expected: true, why: '比派送前那一輪新 → 是' },
+    { run: { databaseId: '101' }, baseline: 100, expected: true, why: 'gh 回字串 id 也照數值比' },
+    { run: { databaseId: 'abc' }, baseline: null, expected: false, why: 'id 不是正整數 → 不認' },
+  ]
+  for (const row of table) assert.equal(isRunDispatchedAfter(row.run, row.baseline), row.expected, row.why)
+  // 基準是誰算的:readLatestRun(同一支讀法)的回傳 → 讀到有 / 讀到沒有 / 讀不到
+  const target = { workflowFile: RECOVER_WORKFLOW_FILE, sha: 'b'.repeat(40) }
+  assert.equal(dispatchBaselineRunId({ state: 'read', run: null }, target), null)
+  assert.equal(dispatchBaselineRunId({ state: 'read', run: { databaseId: 49088835108 } }, target), 49088835108)
+  assert.throws(() => dispatchBaselineRunId({ state: 'unreadable', detail: 'HTTP 502' }, target), /讀不到.*不派/)
+  assert.throws(() => dispatchBaselineRunId({ state: 'read', run: { databaseId: 'x' } }, target), /不是正整數/)
+  assert.throws(() => waitForRun('ajenchen/design-system', RECOVER_WORKFLOW_FILE, target.sha, undefined, { read: () => ({ ok: true, stdout: '[]' }), pause: () => {} }), /基準 run id/)
+
+  // 序列(0.1.0-beta.162 第 14 輪的實況):main sha 上已有一輪失敗的 Recover → 派送前讀基準 → 重派 → 新的那一輪兩次輪詢後才出現
+  const sha = target.sha
+  const failedOld = { databaseId: 49088835108, status: 'completed', conclusion: 'failure', headSha: sha, event: 'repository_dispatch' }
+  const fresh = { databaseId: 49089485210, status: 'queued', conclusion: '', headSha: sha, event: 'repository_dispatch' }
+  const timeline = [[failedOld], [failedOld], [failedOld], [fresh, failedOld]] // 第 0 次 = 派送前讀基準
+  const replay = () => {
+    let reads = 0
+    return { read: () => ({ ok: true, stdout: JSON.stringify(timeline[Math.min(reads++, timeline.length - 1)]) }), reads: () => reads }
+  }
+  const live = replay()
+  const baseline = dispatchBaselineRunId(readLatestRun('ajenchen/design-system', RECOVER_WORKFLOW_FILE, sha, { read: live.read }), target)
+  assert.equal(baseline, failedOld.databaseId, '基準 = 派送前同 sha 最新那一輪(上一輪失敗的 Recover)')
+  const pauses = []
+  const watched = waitForRun('ajenchen/design-system', RECOVER_WORKFLOW_FILE, sha, baseline, { read: live.read, pause: ms => pauses.push(ms) })
+  assert.equal(watched.databaseId, fresh.databaseId, '必須等到這次派出去的那一輪,不得拿上一輪失敗的')
+  assert.equal(pauses.length, 2, '新的一輪出現前每一次都看到舊的那一輪 → 照等')
+  // 對照組:舊寫法(Recover 那條不傳基準 = null)在同一個序列,第一次輪詢就把上一輪失敗的當成剛派出去的
+  const legacy = replay()
+  legacy.read()
+  assert.equal(waitForRun('ajenchen/design-system', RECOVER_WORKFLOW_FILE, sha, null, { read: legacy.read, pause: () => {} }).databaseId, failedOld.databaseId)
+  // 新的一輪一直沒出現 → 時限內丟錯(可安全重跑),不把舊的那一輪當成新的
+  assert.throws(() => waitForRun('ajenchen/design-system', RECOVER_WORKFLOW_FILE, sha, baseline, {
+    read: () => ({ ok: true, stdout: JSON.stringify([failedOld]) }), pause: () => {}, attempts: 3,
+  }), /no release-recover\.yml run newer than 49088835108/)
+
+  // 呼叫端真的消費同一組函式:Release 與 Recover 同一個做法、派送前讀基準,不再以 watchWorkflowFile === publishWorkflow.file 分流
+  const src = readFileSync(resolve(ROOT, 'scripts/tools/release-orchestrator.mjs'), 'utf8')
+  const publishBlock = src.slice(src.indexOf("if (incomplete.id === 'publish')"), src.indexOf("if (incomplete.id === 'readback')"))
+  assert.ok(!/watchWorkflowFile === workflow\.automation\.publishWorkflow\.file/.test(publishBlock), 'publish 段不得再依 workflow 分流基準')
+  assert.ok(!/previousRunId/.test(publishBlock), '不得再用觀測時的 publishRun 當基準(只有 Release 那條有)')
+  const baselineAt = publishBlock.indexOf('dispatchBaselineRunId(')
+  const dispatchAt = publishBlock.indexOf('for (const operation of publishPlan.operations)')
+  assert.ok(baselineAt > 0 && dispatchAt > baselineAt, '基準必須在派送前讀')
+  assert.match(publishBlock, /readLatestRun\(observation\.repository, publishPlan\.watchWorkflowFile, publishPlan\.watchSha\)/, '基準讀的是要等的那支 workflow、那個 sha')
+  assert.match(publishBlock, /waitForRun\(observation\.repository, publishPlan\.watchWorkflowFile, publishPlan\.watchSha, baselineRunId\)/)
+})
+
+test('BL-486:release-source/ 是自動化分支 —— 登記在機器正本、ruleset 與 release.yml 對得上、不推不開 PR、分支清理排除', () => {
+  const entry = automationBranchNamespace(workflow, `${RELEASE_SOURCE_PREFIX}v1.2.3`)
+  assert.ok(entry, 'release-workflow.json 要登記 release-source/')
+  assert.equal(entry.chatWorkingBranch, false)
+  assert.equal(entry.cleanup, 'excluded')
+  assert.equal(entry.createdBy, `.github/workflows/${workflow.automation.publishWorkflow.file}`)
+  assert.match(entry.reason, /1 chat = 1 working branch \+ 1 PR/, '說明要寫明它不算進 1 chat = 1 branch')
+  assert.equal(automationBranchNamespace(workflow, 'pkg/b163-eng1'), null)
+  assert.equal(automationBranchNamespace(workflow, 'feature/release-source/x'), null, '只認開頭')
+  // 機器正本 ↔ desired ruleset ↔ release.yml 三處對得上
+  const desired = JSON.parse(readFileSync(resolve(ROOT, 'infra/governance/desired/github.json'), 'utf8'))
+  const ruleset = desired.profiles['design-system-authority'].rulesets.find(item => item.name === entry.ruleset)
+  assert.ok(ruleset, `desired/github.json 要有 ${entry.ruleset}`)
+  assert.equal(ruleset.target, 'branch')
+  assert.deepEqual(ruleset.conditions.ref_name.include, [`refs/heads/${entry.prefix}*`])
+  assert.deepEqual(ruleset.rules.map(rule => rule.type).sort(), ['deletion', 'non_fast_forward'], '禁刪、禁強推')
+  const release = readFileSync(resolve(ROOT, entry.createdBy), 'utf8')
+  assert.match(release, new RegExp(`ref="heads/${entry.prefix.replace('/', '\\/')}\\$RELEASE_TAG"`), 'release.yml 建的分支名要在登記的命名空間裡')
+  // 驗證層:沒登記 → validateReleaseWorkflow 擋
+  const unregistered = structuredClone(workflow)
+  unregistered.automation.automationBranchNamespaces = []
+  assert.throws(() => validateReleaseWorkflow(unregistered), /must register release-source\//)
+  // 不推、不開 PR(合併的 --delete-branch 只刪 PR head,PR 開不出來就刪不到它)
+  assert.throws(() => buildBranchPushArgs(workflow, 'release-source/v1.2.3'), /automation branch/)
+  assert.throws(() => buildPullRequestCreateArgs(workflow, 'release-source/v1.2.3'), /automation branch/)
+  // 分支清理(scripts/tools/branch-cleanup.mjs):release-source 指向 tag commit、必為 main 祖先,照「已合併」判準會被刪 —— 必須跳過,且不需要憑證
+  const repo = mkdtempSync(join(tmpdir(), 'branch-cleanup-'))
+  const home = mkdtempSync(join(tmpdir(), 'branch-cleanup-home-'))
+  try {
+    const env = { ...process.env, HOME: home, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null',
+      GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.invalid' }
+    const git = args => assert.equal(spawnSync('git', args, { cwd: repo, env }).status, 0, `git ${args.join(' ')}`)
+    git(['init', '-q', '-b', 'main'])
+    git(['commit', '-q', '--allow-empty', '-m', 'tag commit'])
+    git(['branch', 'release-source/v1.2.3'])
+    git(['update-ref', 'refs/remotes/origin/main', 'HEAD'])
+    // 以字面路徑啟動(harness 來源政策:node 的腳本參數必須是字面字串,infra/governance/lib/harness-source-inventory.mjs nodePreScriptArgvState)
+    const cleanup = spawnSync(process.execPath, ['scripts/tools/branch-cleanup.mjs', 'ajenchen/design-system', repo, 'release-source/v1.2.3'], { cwd: ROOT, env, encoding: 'utf8' })
+    assert.equal(cleanup.status, 0, cleanup.stdout + cleanup.stderr)
+    assert.match(cleanup.stdout, /skip\(自動化分支 release-source\/\*/)
+    assert.equal(spawnSync('git', ['rev-parse', '--verify', 'refs/heads/release-source/v1.2.3'], { cwd: repo, env }).status, 0, '分支還在')
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+    rmSync(home, { recursive: true, force: true })
+  }
 })
 
 test('orchestrator creates a missing branch PR automatically', () => {

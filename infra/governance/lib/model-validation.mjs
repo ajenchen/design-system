@@ -670,7 +670,7 @@ export function validateDesiredGithub(inventory, desired) {
     }
     invariant(profileName !== 'product-consumer' || baseTrustedChecks === 0, 'product-consumer required check must use native pull-request workflow provenance')
     invariant(profileName !== 'published-template' || baseTrustedChecks === 0, 'published-template must rely on its normal pull-request workflow without a Governance App verdict')
-    invariant(profile.rulesets.length === 3, `${profileName} must define exactly the three canonical managed rulesets`)
+    // 數量不在這裡寫死:由下面 canonicalRulesets(依 profile)推出,逐一比名稱、目標、條件與規則(BL-486 起發版 repo 多一條 release-source)
     const rulesetNames = new Set()
     const ruleTypesByRulesetName = new Map()
     for (const ruleset of profile.rulesets) {
@@ -758,6 +758,21 @@ export function validateDesiredGithub(inventory, desired) {
         ],
       },
     ]
+    // BL-486:發版 repo 的 release-source/<tag>(Release 發版當下建、指向 tag commit;Recover 補建 GitHub Release 靠它)禁刪、禁強推。
+    // 分支命名空間的機器正本是 infra/governance/release-workflow.json automation.automationBranchNamespaces。
+    if (profileName === 'design-system-authority') {
+      canonicalRulesets.push({
+        name: `${desired.managedRulesetPrefix}release-source-integrity`,
+        target: 'branch',
+        rollout: 'always',
+        include: ['refs/heads/release-source/*'],
+        rules: ['deletion', 'non_fast_forward'],
+      })
+    }
+    invariant(
+      profile.rulesets.length === canonicalRulesets.length,
+      `${profileName} must contain exactly the canonical rulesets: ${canonicalRulesets.map(item => item.name).join(', ')}`,
+    )
     for (const expected of canonicalRulesets) {
       const ruleset = profile.rulesets.find(candidate => candidate.name === expected.name)
       invariant(ruleset, `${profileName} is missing canonical ruleset ${expected.name}`)
