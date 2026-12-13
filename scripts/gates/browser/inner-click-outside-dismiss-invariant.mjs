@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#結構:四個獨立 slot 「列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效)」 sha:84f10accd37a
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層」 sha:5787b3f04969
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層」 sha:e23bd65d7a99
  * @implements-reviewed 2026-12-12: 「列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效)」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-12: 「**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-11: overlay-surface.spec.md「A11y 預設」只在 AutoFocus on open 那一條加一句「Dialog / Sheet 的開啟落點住」dialog.spec.md(BL-380 L-19);本檔負責的「延後判的那一下不准弄丟」沒變,判定不用改
  * @implements-reviewed 2026-12-09: 「結構:四個獨立 slot」段只改對齊的說法(四個 slot 的對齊改指「列後面的東西:三個位置」;「suffix 可以塞什麼」表拿掉對齊欄、control 與 prefix 同一條線),
+ * @implements-reviewed 2026-12-13: 「延後判的那一下不准弄丟」的例子從改名鈕改成刪除鈕(現行原始碼只有刪除那一下還有洞);本檔同 PR 把突變 popover-dropped-press-unguarded 的預期改成只紅 A-delete,二分證據寫在檔頭 2026-12-13
  *   Inline Action 那一列「不用 stopPropagation、宿主略過」一字未改,本閘判定不用改
  * @implements-reviewed 2026-12-12: 「結構:四個獨立 slot」只改「互動 control 在 suffix」視覺對齊那句的括號(列尾對兩行字中間的條件加「或大列尾」,BL-449),「列的 click 略過落在它上面的點擊」一字未改,本閘量的點擊判定不用改
  * @implements-reviewed 2026-12-09: 同段「互動 control 在 suffix」的「視覺對齊」一句改成「放哪、對哪裡都照『列後面的東西:三個位置』(一般是列尾)」,
@@ -54,6 +55,13 @@
  *        鎖檔的 popover 1.1.15 在按下那一刻就判完、沒有這個洞,一列都不紅;延到 click 才判的 1.3.x 上紅 A-rename / A-delete。
  *        2026-12-07:洞還要 React 19 才出現 —— 同一份原始碼、popover 1.3.2 / dismissable-layer 1.2.2,React 19.3.1 的樹紅 [A-delete, A-rename],
  *        只把 react / react-dom 換成 18.3.1(本 repo 鎖檔的版本)的同一棵樹一列都不紅(兩棵樹其餘套件版本逐一相同),所以該紅哪幾列看「延到 click 才判」且 React ≥ 19。
+ *        2026-12-13(0.1.0-beta.163,PR 195 第一輪 CI):只剩 A-delete 紅。洞要「點擊那一輪的提交裡有同步重繪」才出現 —— 舊的 ScrollArea
+ *        在 layout effect 裡同步量 scrollHeight 再 setState(改名對話框裡有它),逼 React 在 click 冒泡前同步重繪、順手跑掉 dismissable-layer
+ *        那個 effect;d57f7713(BL-481)把首次量測交給 ResizeObserver 的首次回呼後,改名那一下 Radix 自己判得到,沒有洞可補。
+ *        二分實證(本機範圍內最新樹:react 19.3.1、popover 1.3.4、dismissable-layer 1.2.4):現行原始碼三趟都只紅 [A-delete];
+ *        只把 components/ScrollArea/scroll-area.tsx 換回 90891756 那一份 → 紅 [A-delete, A-rename](selftest 綠);
+ *        換回 use-truncated.ts 或動畫相關四支 → 仍只紅 [A-delete]。補丁照留:A-rename 的基準列照驗「來源」關,哪天同步重繪回來,
+ *        這個突變會多紅 A-rename、「應剛好是」對不上 → 量具不可信,逼人回來看。
  *   node scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs --root=<dir>   改量另一棵原始碼(修改前的基準樹 / 範圍內最新依賴的樹)
  */
 import { readdirSync, readFileSync } from 'node:fs'
@@ -204,9 +212,10 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /onSelect=\{\(\) => \{ if \(pressedRowActionRef\.current\) pressedRowActionRef\.current = false; else onSelect\(\) \}\}/, 'onSelect={onSelect}') },
   { id: 'popover-dropped-press-unguarded', what: 'PopoverContent 不補新版 Radix 弄丟的點外關閉(同一下點擊掛上蓋全頁的對話框 → 「來源」不關)', file: 'components/Popover/popover.tsx',
     // 只有延到 click 才判點外的 Radix + React 19 分得出來:popover 1.1.15 在按下那一刻就判完、React 18 上 1.3.2 也不丟那一下,同一個突變一列都不紅;
-    // 範圍內最新版那棵樹(scripts/gates/static/ds-range-latest-root.mjs,popover 1.3.2 / dismissable-layer 1.2.2)上紅這兩列(2026-12-05 BL-261 本機實測)
+    // 範圍內最新版那棵樹(scripts/gates/static/ds-range-latest-root.mjs,popover 1.3.2 / dismissable-layer 1.2.2)上紅這兩列(2026-12-05 BL-261 本機實測);
+    // 2026-12-13 起只紅 A-delete(ScrollArea 不再在掛載當下同步量 → 改名那一下沒有同步重繪、Radix 自己判得到;二分證據見檔頭)
     versionDependent: true,
-    expectRed: DROPPED_PRESS_HOLE ? ['A-delete', 'A-rename'] : [],
+    expectRed: DROPPED_PRESS_HOLE ? ['A-delete'] : [],
     apply: (src) => replaceOnce(src, /latest\.current\.onDropped\(press\.event\)/, 'void press') },
 ]
 

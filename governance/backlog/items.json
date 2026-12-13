@@ -652,7 +652,8 @@
         "2026-12-13 codemod 3abdba69:tools/codemods/index.mjs:600 externalPackageEdits(replace-import / add-type-argument / remove-option-keys),測試在 scripts/tests/test-design-system-codemod.mjs:332、:379、:410",
         "2026-12-13 第 2 步卡點:每列左右 sticky lane(v37 結構)讓 pinned 快速捲動 checkerboard 變成 main 的 2–4 倍(77 對 19;拿掉 z-index 後 33–74 對 18–19);不 sticky 可過閘(25 對 16)但釘選欄會隨橫捲滑走;AG Grid 37 同一個手勢是 330 對 15–18。原型 patch 在 tmp/wip-2026-11-25-backup/notes/b163/bl011-step2-*.patch;下一個實驗是可視區高的 sticky 容器加 JS 位移",
         "2026-12-13 其餘用到的套件(第 1 步另一半,協調者做):package.json 與 packages/design-system/package.json 的 Radix 19 個直接相依升到最新修補版、lucide-react ^1.91.0、react-day-picker ^10.0.2(名字保留 react-day-picker,不改 @daypicker/react:10 版兩個名字同一份程式);npm ci 後 ds163 與對照副本已裝套件 623 包 0 差異。逐包比程式:lucide 2177 顆圖示路徑相同,只有 Camcorder、CamcorderOff、Mountain、MountainSnow 四顆改了(這四顆 12 個匯出名 DS 原始碼 0 處;對照 ChevronRight 14 處);Radix 只有重構、提示訊息改走 warning()、aria-hidden 多動態例外事件(DS 沒用)、checkbox / radio-group / switch 隱藏 input 改在 hydration 後掛;react-day-picker 10 拿掉 9 版標棄用的 16 個參數、3 個格式器與讀屏字、components.Button 與 34 個舊 class 鍵,repo 內 0 處用到(DateGrid 實際 22 個 class 鍵無一是舊鍵;對照 month_grid、day_button 抓得到),登記為帳本 changes「DateGrid.react-day-picker-10-removed-props」。影片引擎 product-story-film 的 engine 釘發布版 beta.154 與 lucide 0.577.0 不動(可重現的金樣素材)",
-        "2026-12-13 兩面驗證:同一個 commit 3b6dca97 用新舊套件各建一份 Storybook,1270 則範例逐像素比對 1269 則相同,剩 1 則(agentpanel url-registry-demo-fab-probe)舊建置自己比自己也差 51–113 px,是範例本身不穩定;量具對照組:DropdownMenu 設計規格「state-behavior」在兩個 commit 的建置(8ffc2e03 加當時工作樹 vs 3b6dca97,那頁說明字改過)抓到 18169 px、同一份建置自比 0。行為差異只找到一處:Calendar 導覽小月曆點鄰月的日子,舊套件焦點落到 <body>、新套件落在新月份選中日(鍵盤操作時有焦點框),屬無障礙修正,寫進 date-grid.spec.md「A11y 預設」並登記帳本 updated「DateGrid.react-day-picker-10-behavior」。腳本、結果與差異檔在 tmp/wip-2026-11-25-backup/notes/b163/pkgup-verify/"
+        "2026-12-13 兩面驗證:同一個 commit 3b6dca97 用新舊套件各建一份 Storybook,1270 則範例逐像素比對 1269 則相同,剩 1 則(agentpanel url-registry-demo-fab-probe)舊建置自己比自己也差 51–113 px,是範例本身不穩定;量具對照組:DropdownMenu 設計規格「state-behavior」在兩個 commit 的建置(8ffc2e03 加當時工作樹 vs 3b6dca97,那頁說明字改過)抓到 18169 px、同一份建置自比 0。行為差異只找到一處:Calendar 導覽小月曆點鄰月的日子,舊套件焦點落到 <body>、新套件落在新月份選中日(鍵盤操作時有焦點框),屬無障礙修正,寫進 date-grid.spec.md「A11y 預設」並登記帳本 updated「DateGrid.react-day-picker-10-behavior」。腳本、結果與差異檔在 tmp/wip-2026-11-25-backup/notes/b163/pkgup-verify/",
+        "2026-12-13 規格核對第 2 輪非必修(報告 tmp/wip-2026-11-25-backup/notes/b163/spec-check-2.md 第六節,審查者判定照錄):N1 本項逐句覆蓋第 3、5 列理由還寫「實作中 / 由協調者做」→ 順手改成已升完(同一檔本來就要動);N2 理由裡 column-widths.ts 沒寫完整路徑(components/DataTable/column-widths.ts)、N3 motion.css 註解「逐字相同」實為去空白後相同、N4 commit 訊息 DateGrid class 鍵數 19 vs 數到 17、N5 commit 訊息「623 包」vs npm ci「added 473」、N7 上一輪 N12 結論更正 —— 都不是 ①②③,只記錄;N6 改寫器對非 DS 表的 TanStack import 也會補 DataTableFeatures(帳本 do 已寫明)—— 沒有消費端這樣用的證據,不修,有下游回報走 /consumer-feedback-triage"
       ],
       "parts": [
         {
@@ -688,7 +689,7 @@
           "source": 2,
           "sentence": "關於升級的部分我則要一次就到位的方案，請勿給我拆階段，且做完就是完美包括所有都是最新的，包括tanStack 的套件所有該更新的都要一起更新，應該是基於這個概念給我方案，等到目前的問題都修正完成之後才會開始考慮升級方案的進行",
           "state": "open",
-          "reason": "0.1.0-beta.163 進行中:套件範圍 = evidence「2026-12-13 套件範圍」那一行(TanStack 兩包實作中;lucide-react、react-day-picker、Radix 19 包由協調者做);不拆階段 = 整批做完才一起出貨;架構與捲動機制照 AG Grid 37.0.0 改(實作中),還沒對到落地處"
+          "reason": "0.1.0-beta.163 進行中:套件範圍 = evidence「2026-12-13 套件範圍」那一行(TanStack 兩包、Radix 19 包、lucide-react、react-day-picker 已在 a1ed7755 升到最新);不拆階段 = 整批做完才一起出貨;架構與捲動機制照 AG Grid 37.0.0 改(實作中),還沒對到落地處"
         },
         {
           "source": 3,
@@ -700,7 +701,7 @@
           "source": 3,
           "sentence": "包括所有我們有用的套件都要更新並重新對標最新版的 ag grid 然後把整個架構更新包括捲動的機制與設計，反正要全部對標才符合我們之前定義的修改標準吧？",
           "state": "open",
-          "reason": "0.1.0-beta.163 進行中:套件範圍 = evidence「2026-12-13 套件範圍」那一行(TanStack 兩包實作中;lucide-react、react-day-picker、Radix 19 包由協調者做);不拆階段 = 整批做完才一起出貨;架構與捲動機制照 AG Grid 37.0.0 改(實作中),還沒對到落地處"
+          "reason": "0.1.0-beta.163 進行中:套件範圍 = evidence「2026-12-13 套件範圍」那一行(TanStack 兩包、Radix 19 包、lucide-react、react-day-picker 已在 a1ed7755 升到最新);不拆階段 = 整批做完才一起出貨;架構與捲動機制照 AG Grid 37.0.0 改(實作中),還沒對到落地處"
         },
         {
           "source": 3,

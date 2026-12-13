@@ -1579,7 +1579,8 @@
         {"reason":"DateGrid 與 DatePicker 設計規格頁的說明字把寫死的「react-day-picker v9」改成不寫版本(版本以 package.json 為準),所述的模式、鍵盤、格陣角色與單選再點取消在 10 版逐檔核對過相同;元件本身沒動。","paths":["packages/design-system/src/components/DateGrid/date-grid.anatomy.stories.tsx","packages/design-system/src/components/DatePicker/date-picker.anatomy.stories.tsx","packages/design-system/src/components/DatePicker/date-picker.spec.md"],"reviewPage":{"skip":"docs-only"}},
         {"reason":"DateGrid 程式裡只改註解:寫死的「react-day-picker v9」改成不寫版本,navLayout 的原文引用改指 10.0.2 型別檔(同一句話);拿掉註解後程式前後相同。","paths":["packages/design-system/src/components/DateGrid/date-grid.tsx"],"reviewPage":{"skip":"text-only"}},
         {"backlog":["BL-474"],"reason":"DS 自己的發版程式(scripts/tools/release-github-release.mjs、scripts/tools/release-orchestrator.mjs、.github/workflows/release-recover.yml)的補建與讀回修正(PR 193、PR 194);0.1.0-beta.162 已靠它補建發布。不出貨給產品,元件畫面與 API 不變。"},
-        {"paths":["packages/design-system/src/components/Dialog/dialog.stories.tsx"],"reason":"範例檔只改程式註解裡引用 dialog.spec.md 的行號(規格那一行往下搬了 13 行;owner-claims-invariant --fix-moved-cites),畫面與範例程式不變。"}
+        {"paths":["packages/design-system/src/components/Dialog/dialog.stories.tsx"],"reason":"範例檔只改程式註解裡引用 dialog.spec.md 的行號(規格那一行往下搬了 13 行;owner-claims-invariant --fix-moved-cites),畫面與範例程式不變。"},
+        {"paths":["packages/design-system/src/components/Popover/popover.tsx"],"reason":"PopoverContent 點外補丁(useDroppedOutsidePress)只改程式註解:引用的閘列與例子從改名鈕改成刪除鈕(現行原始碼只有刪除那一下還有洞;證據在 scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs 檔頭 2026-12-13)。程式與行為不變。"}
       ]
     }
   }
