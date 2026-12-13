@@ -8,7 +8,7 @@ import { nextConsumerVersion } from '../lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from '../lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
 import { classifyFullSuite, expectedCiJobNames, runIsFullSuiteGreen } from '../lib/ci-full-suite.mjs'
-import { DEFENSE_MERGE_STOP, defenseMergeStop, formatDefenseHealthLines, lastSkillRun, newestDeepAuditEvidence, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage } from '../lib/defense-health.mjs'
+import { DEFENSE_MERGE_STOP, defenseMergeStop, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage } from '../lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, resolve, join } from 'node:path'
@@ -3885,6 +3885,24 @@ function readHumanDueRows() {
   return registry.defenses.filter(row => row?.humanDue)
 }
 
+/**
+ * 技能執行紀錄要讀哪幾份 git 目錄(BL-479):這份 checkout 的,加上 GOVERNANCE_RELEASE_CONSENT_DIR 指向的那一份 ——
+ * 發版在乾淨副本跑、/canonical-reviewer 與 /governance-health 記在 session 專案,同一個開關也是發版同意(consentDir)與自我稽核紙條讀的位置。
+ * 那份只在「讀得到 origin、而且與這份是同一個 repo」(remoteRepositoryKey 相等)時才算;不是任何地方有一份就算。
+ * 收據目錄 = <repo>/.git/governance-runtime/release-consent,往上兩層就是那份的 git 目錄。git 可注入(測試用)。
+ */
+export function skillRunGitDirectories(absoluteGitDir, { env = process.env, git = args => spawnSync('git', args, { encoding: 'utf8' }) } = {}) {
+  if (!absoluteGitDir) return []
+  if (!env.GOVERNANCE_RELEASE_CONSENT_DIR) return [absoluteGitDir]
+  const other = resolve(env.GOVERNANCE_RELEASE_CONSENT_DIR, '..', '..')
+  const repositoryOf = gitDir => {
+    const result = git(['--git-dir', gitDir, 'config', '--get', 'remote.origin.url'])
+    return result?.status === 0 ? remoteRepositoryKey(result.stdout) : null
+  }
+  const ours = repositoryOf(absoluteGitDir)
+  return ours && repositoryOf(other) === ours ? [absoluteGitDir, other] : [absoluteGitDir]
+}
+
 export function defenseHealthForReport(repository, monitorsReadout, { read = readDefenseHealth, nowMs = Date.now(), ciHeadroom, version = null } = {}) {
   if (defenseHealthCache && defenseHealthCache.repository === repository && nowMs - defenseHealthCache.at < MONITOR_CACHE_TTL_MS) {
     return defenseHealthCache.readout
@@ -3895,6 +3913,8 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
       const absolute = spawnSync('git', ['rev-parse', '--absolute-git-dir'], { cwd: ROOT, encoding: 'utf8' })
       return absolute.status === 0 && absolute.stdout.trim() ? absolute.stdout.trim() : null
     })()
+    // 技能紀錄與 deep audit 證據另讀發版同意指向的那份 checkout(同一個 repo 才算;BL-479)
+    const skillDirectories = skillRunGitDirectories(absoluteGitDir)
     const readout = read({
       repository,
       monitors: monitorsReadout?.listing?.ok ? monitorsReadout.monitors : null,
@@ -3903,11 +3923,11 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
       githubBatch: paths => curlGitHubParallel(paths),
       git: args => { const result = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' }); return { ok: result.status === 0, stdout: result.stdout } },
       readBacklog: () => readBacklogItems(ROOT),
-      deepAuditLastAt: () => (absoluteGitDir ? newestDeepAuditEvidence(absoluteGitDir) : null),
-      governanceHealthLastRun: () => (absoluteGitDir ? lastSkillRun(absoluteGitDir, 'governance-health') : { state: 'unreadable', reason: 'git rev-parse --absolute-git-dir 失敗' }),
+      deepAuditLastAt: () => (absoluteGitDir ? newestDeepAuditEvidenceAcross(skillDirectories) : null),
+      governanceHealthLastRun: () => (absoluteGitDir ? lastSkillRunAcross(skillDirectories, 'governance-health') : { state: 'unreadable', reason: 'git rev-parse --absolute-git-dir 失敗' }),
       // 人為觸發列的到期條件(清單 humanDue;BL-279 規格 (1)「需要人看由機器偵測提出」)
       humanRows: readHumanDueRows(),
-      skillLastRun: skill => (absoluteGitDir ? lastSkillRun(absoluteGitDir, skill) : { state: 'unreadable', reason: 'git rev-parse --absolute-git-dir 失敗' }),
+      skillLastRun: skill => (absoluteGitDir ? lastSkillRunAcross(skillDirectories, skill) : { state: 'unreadable', reason: 'git rev-parse --absolute-git-dir 失敗' }),
       // BL-313:合回點趨勢(governance/merge-points/ledger.json)、凍結名單變長(比 origin/main)、CI 時間餘裕 —— 每一項發現都要有人點名
       readMergeLedger: () => readMergePointLedger(ROOT),
       readFrozenList: file => JSON.parse(readFileSync(resolve(ROOT, file), 'utf8')),
@@ -4255,7 +4275,7 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
           ...(pendingConsentOutcome && !pendingConsentOutcome.bound ? { pendingConsentNotBound: pendingConsentOutcome.reason } : {}),
           // user 在 session 專案(停在 main)說的「發版」記在那份 repo 的 receipt 目錄;在暫存副本跑 release:auto 要讀得到它。
           consentDir: consentDir(),
-          ifConsentWasGivenInAnotherCheckout: '同意記在別的資料夾(例:session 專案停在 main)時,以 GOVERNANCE_RELEASE_CONSENT_DIR=<那份 repo>/.git/governance-runtime/release-consent 重跑 release:auto;開口要同意前在副本跑 release-self-audit.mjs record 也帶同一個開關,session 專案的結束前檢查才讀得到副本的紀錄(BL-330)',
+          ifConsentWasGivenInAnotherCheckout: '同意記在別的資料夾(例:session 專案停在 main)時,以 GOVERNANCE_RELEASE_CONSENT_DIR=<那份 repo>/.git/governance-runtime/release-consent 重跑 release:auto;開口要同意前在副本跑 release-self-audit.mjs record 也帶同一個開關,session 專案的結束前檢查才讀得到副本的紀錄(BL-330);防線健康的技能執行紀錄(/canonical-reviewer、/governance-health)也會一併讀那份(同一個 repo 才算,BL-479)',
           // hook 是 write-time 加速器,不是信任邊界:它若因為環境問題整組跳過(stderr 會有一行
           // `GOVERNANCE_WARNING: hooks skipped (fail-open)`),user 明明說了「發版」卻不會有 receipt。
           // 那個方向是安全的(沒 receipt = 不合併不發布),但**沉默會讓人以為自己沒說**。

@@ -76,9 +76,11 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { classifyConsentPrompt, isReleaseRequestPhrase, loadConsentPolicy, userVoiceOfPrompt } from '../lib/release-consent-language.mjs'
 import {
-  PRODUCT_VISIBLE, buildFiveStepStatus, classifyVersionBump, collectLiveObservation, loadReleaseWorkflow, packageVersion,
-  productContentDigest, readCommitCheckRuns, readVersionBump, releaseContentDigest, versionBumpMessage,
+  PRODUCT_VISIBLE, buildFiveStepStatus, ciTimeoutHeadroomForReport, classifyVersionBump, collectLiveObservation, defenseHealthForReport,
+  loadReleaseWorkflow, packageVersion, productContentDigest, readCommitCheckRuns, readVersionBump, releaseContentDigest,
+  scheduledMonitorsForReport, versionBumpMessage,
 } from './release-orchestrator.mjs'
+import { DEFENSE_MERGE_STOP, defenseMergeStop } from '../lib/defense-health.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
 
 const SELF_PATH = fileURLToPath(import.meta.url)
@@ -88,10 +90,10 @@ export const SELF_AUDIT_NAME = '發版前機器可讀項目自我稽核'
 export const SELF_AUDIT_SCHEMA_VERSION = 1
 export const SELF_AUDIT_KIND = 'release-self-audit'
 export const SELF_AUDIT_GENERATOR = 'scripts/tools/release-self-audit.mjs'
-export const REQUIRED_SOURCES = Object.freeze(['git-worktree', 'preview-binding', 'pr-checks', 'version-bump', 'fresh-consumer'])
+export const REQUIRED_SOURCES = Object.freeze(['git-worktree', 'preview-binding', 'pr-checks', 'version-bump', 'fresh-consumer', 'defense-health'])
 export const INFO_SOURCES = Object.freeze(['product-visible-changes'])
 /** 量的是「那一刻的 HEAD」的項目:record.headSha 必須等於現在的 HEAD(產品指紋只給 preview-binding)。 */
-export const HEAD_BOUND_SOURCES = Object.freeze(['git-worktree', 'pr-checks', 'version-bump', 'fresh-consumer'])
+export const HEAD_BOUND_SOURCES = Object.freeze(['git-worktree', 'pr-checks', 'version-bump', 'fresh-consumer', 'defense-health'])
 // ci.yml 合併前那一關(verify-fresh-consumer job)的 check run 名稱;測試釘住它與 ci.yml 逐字一致。
 export const FRESH_CONSUMER_CHECK_NAME = 'Verify fresh consumer(packed release → mirror install → setup:all → build)'
 export const BLOCK_MARKER = 'RELEASE-SELF-AUDIT BLOCKER'
@@ -442,6 +444,45 @@ export function readFreshConsumerCheckLive({ headSha }) {
 }
 
 /**
+ * defense-health(BL-480):release:auto 合併那一步會不會停在 DEFENSE_ESCALATION_UNTRACKED。讀法與合併那一步同一條路 ——
+ * release-orchestrator.mjs printReport 用 defenseHealthForReport 組 report.defenseHealth(排程監看、CI 時間餘裕、版號同樣傳進去),
+ * executeAutomaticRelease 合併段只在 release-workflow.json 合併那一步的 stops 登記了 DEFENSE_MERGE_STOP 時才呼叫 defenseMergeStop。
+ * 162 發版:自我稽核 0 未解後要了同意,release:auto 隨即停在這裡 —— 「自我稽核 0 未解」被當成「合併前不會再被擋」(M37)。
+ */
+export function defenseStopReadout({ registered, health }) {
+  if (!registered) return { registered: false, stop: false, findings: [] }
+  const verdict = defenseMergeStop(health)
+  return { registered: true, stop: verdict.stop, findings: verdict.findings.map((item) => ({ key: item.key, detail: item.detail })) }
+}
+
+export function readDefenseStopLive() {
+  const workflow = loadReleaseWorkflow()
+  const registered = Boolean(workflow.steps.find((step) => step.id === 'merge')?.stops?.includes(DEFENSE_MERGE_STOP))
+  if (!registered) return defenseStopReadout({ registered })
+  const repository = workflow.automation.repository
+  const monitors = scheduledMonitorsForReport(repository)
+  const ciHeadroom = ciTimeoutHeadroomForReport(repository)
+  return defenseStopReadout({ registered, health: defenseHealthForReport(repository, monitors, { ciHeadroom, version: packageVersion(workflow) }) })
+}
+
+/** 判定(純函式;收集端與驗證端同一支)。形狀不對 = 讀不到(不當成沒問題)。 */
+export function classifyDefenseStop(readout) {
+  if (!readout || typeof readout !== 'object' || typeof readout.registered !== 'boolean' || typeof readout.stop !== 'boolean'
+    || !Array.isArray(readout.findings)) return { status: 'unresolved', reason: 'unreadable' }
+  if (!readout.registered) return { status: 'ok', reason: 'not-registered' }
+  if (readout.stop || readout.findings.length > 0) return { status: 'unresolved', reason: 'untracked' }
+  return { status: 'ok', reason: 'clear' }
+}
+
+function defenseStopMessage(verdict, readout) {
+  if (verdict.reason === 'unreadable') return '讀不到防線健康的合併前判定 —— 讀不到不等於沒問題'
+  if (verdict.reason === 'not-registered') return '合併那一步沒登記防線健康停點(release-workflow.json),release:auto 不會停在這裡'
+  if (verdict.reason === 'clear') return '防線健康的每一項發現都有未結待辦點名,release:auto 合併前不會停在 DEFENSE_ESCALATION_UNTRACKED'
+  const keys = readout.findings.map((item) => item.key)
+  return `防線健康有 ${keys.length} 項發現沒有未結待辦點名,release:auto 合併前會停在 DEFENSE_ESCALATION_UNTRACKED${keys.length ? `:${keys.slice(0, 8).join('、')}${keys.length > 8 ? ' …' : ''}` : ''}(修好,或在待辦 evidence 加一條整條等於鍵的字串)`
+}
+
+/**
  * 判定(純函式;收集端與驗證端同一支):名字逐字、head 是這個 HEAD 的 check run 取最新一次(id 最大),
  * completed + success → ok。零筆 = missing(零筆不是全綠);讀不到(null)= unreadable。
  */
@@ -490,7 +531,7 @@ export function currentHeadSha({ root = ROOT } = {}) {
  */
 export function collectSelfAudit({
   readPullRequestChecks = readPullRequestChecksLive, readVersionBump: readVersionBumpFor = readVersionBumpLive,
-  readFreshConsumerCheck = readFreshConsumerCheckLive, now = () => new Date(),
+  readFreshConsumerCheck = readFreshConsumerCheckLive, readDefenseStop = readDefenseStopLive, now = () => new Date(),
 } = {}) {
   // 產品指紋一律由 release-orchestrator.mjs 在它自己的 repo 根算(同一份算法),所以這裡也只看本 repo 根。
   const root = ROOT
@@ -615,6 +656,33 @@ export function collectSelfAudit({
     },
   })
 
+  // defense-health(量的是這個 HEAD 的待辦正本與本機紀錄;判法 = 合併那一步同一支 defenseMergeStop,驗證端照證據以 classifyDefenseStop 重判;BL-480)
+  let defenseItem
+  try {
+    const readout = readDefenseStop({ headSha })
+    const verdict = classifyDefenseStop(readout)
+    defenseItem = {
+      source: 'defense-health',
+      status: verdict.status,
+      detail: defenseStopMessage(verdict, readout),
+      evidence: {
+        headSha,
+        registered: typeof readout?.registered === 'boolean' ? readout.registered : null,
+        stop: typeof readout?.stop === 'boolean' ? readout.stop : null,
+        findingCount: Array.isArray(readout?.findings) ? readout.findings.length : null,
+        findings: Array.isArray(readout?.findings) ? readout.findings.slice(0, MAX_LISTED_PATHS) : null,
+      },
+    }
+  } catch (error) {
+    defenseItem = {
+      source: 'defense-health',
+      status: 'unresolved',
+      detail: `讀不到防線健康(${String(error?.message || error).split('\n')[0].slice(0, 400)})—— 讀不到不等於沒問題`,
+      evidence: { headSha, registered: null, stop: null, findingCount: null, findings: null },
+    }
+  }
+  items.push(defenseItem)
+
   // product-visible-changes(info)
   const mainRef = `origin/${defaultBranchName()}`
   const base = git(['merge-base', 'HEAD', mainRef], { root })
@@ -681,6 +749,14 @@ function okEvidenceProblem(item, record) {
       return '標 ok 但證據裡 HEAD 的出貨內容指紋不是紀錄的出貨內容指紋'
     }
     return null
+  }
+  if (item.source === 'defense-health') {
+    // 照證據重判一次:手把「有沒點名的發現」標成 ok、或把清單截掉只留空陣列都過不了(findingCount 是全數)
+    if (evidence.findingCount !== (Array.isArray(evidence.findings) ? evidence.findings.length : null) && evidence.registered !== false) {
+      return '標 ok 但證據的發現數與清單對不上'
+    }
+    return classifyDefenseStop({ registered: evidence.registered, stop: evidence.stop, findings: evidence.findings }).status === 'ok'
+      ? null : '標 ok 但照證據重判,合併前會停在 DEFENSE_ESCALATION_UNTRACKED(或讀不到)'
   }
   if (item.source === 'fresh-consumer') {
     // 照證據重判一次:手把紅 / 在跑 / 零筆標成 ok,或換名字、換 HEAD 的 check run 都過不了

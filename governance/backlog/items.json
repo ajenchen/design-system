@@ -17542,7 +17542,7 @@
       "id": "BL-479",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c1b414128",
       "valueGate": "②",
       "rootCause": "skill-run-evidence-read-from-own-git-dir-only",
@@ -17550,17 +17550,19 @@
       "suggestion": "照發版同意的做法(GOVERNANCE_RELEASE_CONSENT_DIR,release-orchestrator.mjs:31;找另一份 checkout 的 ifConsentWasGivenInAnotherCheckout :4227)給技能紀錄一個同樣的指向,或由 git common dir 讀;讀到的紀錄仍要綁同一個 repo 與時間窗,不得放寬成「任何地方有一份就算」",
       "evidence": [
         "2026-12-13 scripts/lib/defense-health.mjs:742 lastSkillRun(gitDirectory, skill) 只讀 <gitDir>/governance-runtime/evidence/skill-runs/<skill>.json;release-orchestrator.mjs:3876 / :3879 傳的是這份 checkout 的 absoluteGitDir",
-        "2026-12-13 162 發版:第一次 release:auto 停在 DEFENSE_ESCALATION_UNTRACKED —— /canonical-reviewer、/governance-health 的紀錄只在 ds162 的 .git,副本 govclone2 沒有;當時手動把兩份原紀錄(時間戳不改)複製過去才續跑(交接 NEXT-SESSION-163.md「發版」段)"
+        "2026-12-13 162 發版:第一次 release:auto 停在 DEFENSE_ESCALATION_UNTRACKED —— /canonical-reviewer、/governance-health 的紀錄只在 ds162 的 .git,副本 govclone2 沒有;當時手動把兩份原紀錄(時間戳不改)複製過去才續跑(交接 NEXT-SESSION-163.md「發版」段)",
+        "2026-12-13 做完:scripts/lib/defense-health.mjs 加 remoteRepositoryKey / newestSkillRun / lastSkillRunAcross,scripts/tools/release-orchestrator.mjs 加 skillRunGitDirectories —— 技能執行紀錄另讀 GOVERNANCE_RELEASE_CONSENT_DIR 指向的那份 git 目錄,只在兩份 origin 是同一個 repo(https / ssh 寫法正規化後相等)時才收,取 at 最新一筆並寫明來源;到期門檻不變。scripts/tests/lib/test-defense-health.mjs 48 項全過,含真檔來回:只在 session 專案記 /canonical-reviewer → 只讀副本 due(162 的失敗)、讀兩份 ok;別的 repo / 讀不到 origin / 沒設開關只讀自己的。突變「不讀另一份」「不驗同 repo」各 3 項紅。同族全修(M10):deep audit 證據(newestDeepAuditEvidence)同樣只讀這份 git 目錄 → 加 newestDeepAuditEvidenceAcross,讀同一組目錄;判定表同測。發版程式裡讀 git 目錄的其餘只有 skillRunGitDirectories 本身。"
       ],
       "goalLink": {
         "none": "發版流程可靠性(在副本發版時讀得到技能紀錄)"
-      }
+      },
+      "doneRef": "0.1.0-beta.163"
     },
     {
       "id": "BL-480",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c1b414128",
       "valueGate": "②",
       "rootCause": "release-self-audit-misses-defense-health-untracked",
@@ -17568,11 +17570,13 @@
       "suggestion": "release-self-audit.mjs 加一項:讀 readDefenseHealth + defenseMergeStop(與 release:auto 合併那一步同一支判定),有沒點名的發現 = 未解;M37 —— 「自我稽核 0 未解」被當成「合併前不會再被擋」",
       "evidence": [
         "2026-12-13 scripts/tools/release-self-audit.mjs(961 行)grep defense / defenseMergeStop / readDefenseHealth 0 筆;合併那一步的停點在 release-orchestrator.mjs 合併段 defenseMergeStop(report.defenseHealth)",
-        "2026-12-13 162 發版:govclone2 record + verify = 0 未解後要了同意,release:auto 隨即停在 DEFENSE_ESCALATION_UNTRACKED(交接 NEXT-SESSION-163.md「發版」段)"
+        "2026-12-13 162 發版:govclone2 record + verify = 0 未解後要了同意,release:auto 隨即停在 DEFENSE_ESCALATION_UNTRACKED(交接 NEXT-SESSION-163.md「發版」段)",
+        "2026-12-13 做完:scripts/tools/release-self-audit.mjs 加必備來源 defense-health(綁 HEAD)—— readDefenseStopLive 走 release:auto 同一條路(defenseHealthForReport + 合併那一步登記了 DEFENSE_MERGE_STOP 才呼叫 defenseMergeStop),有沒點名的發現 = 未解並列出鍵;驗證端照證據以 classifyDefenseStop 重判(手把未點名標 ok、截掉清單、讀不到標 ok、別的 HEAD 都不成立)。scripts/tests/tools/test-release-self-audit.mjs 196 格全過,含判定表(餵真的 health 形狀經 defenseMergeStop)與 162 形狀對照組(五項全過紀錄 → item-missing);突變「拿掉必備來源」「沒點名也判 ok」各紅。hook 測試 test_stop_self_audit.sh 578 PASS(注入合成讀回)。正式讀回在 pkg/b163 實跑:registered、4 項沒點名(skill-due governance-health / canonical-reviewer、goal-review、governance-share 量不到)→ unresolved,與 release:auto 合併前會停的一致。"
       ],
       "goalLink": {
         "none": "發版流程可靠性(自我稽核與合併停點判同一件事)"
-      }
+      },
+      "doneRef": "0.1.0-beta.163"
     },
     {
       "id": "BL-481",

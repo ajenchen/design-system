@@ -902,6 +902,8 @@ const record = collectSelfAudit({
   // 合併前全新專案那一關(2026-12-04 BL-220 加的 fresh-consumer 必備來源):一律合成成綠 —— 這組只驗 hook 接線,
   // 「CI 紅」那一面只讓 pr-checks 未解(Test 90 斷言未解恰 1 項);fresh-consumer 自己的兩面在 scripts/tests/tools/test-release-self-audit.mjs
   readFreshConsumerCheck: ({ headSha }) => [{ id: 1, name: FRESH_CONSUMER_CHECK_NAME, headSha, status: 'completed', conclusion: 'success', url: null }],
+  // 合併前防線健康(2026-12-13 BL-480 加的 defense-health 必備來源):一律合成成「全點名」—— 不碰網路;兩面在 scripts/tests/tools/test-release-self-audit.mjs
+  readDefenseStop: () => ({ registered: true, stop: false, findings: [] }),
   readPullRequestChecks: ({ headSha }) => ({
     status: green ? 'complete' : 'failed',
     pullRequest: { number: 172, headRefOid: headSha, url: 'https://example.invalid/pull/172', mergeable: 'MERGEABLE' },
