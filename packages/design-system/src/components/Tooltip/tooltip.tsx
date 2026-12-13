@@ -479,27 +479,11 @@ const TooltipTrigger = React.forwardRef<
 })
 TooltipTrigger.displayName = TooltipPrimitive.Trigger.displayName
 
-/** 內容那一半:從一開始就壓住的提示先不掛(見檔上方 TooltipLiveContext),其餘照常掛 TooltipContentImpl */
-const TooltipContent = React.forwardRef<
-  React.ElementRef<typeof TooltipPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
->(({ side = OVERLAY_PREFERRED_PLACEMENT.tooltip.side, align = OVERLAY_PREFERRED_PLACEMENT.tooltip.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, ...props }, ref) => {
-  const live = React.useContext(TooltipLiveContext)
-  // 預設值寫在這一層(對外的元件;公開介面閘從這裡讀預設),TooltipContentImpl 收到的一定是算好的值
-  return live ? (
-    <TooltipContentImpl ref={ref} side={side} align={align} sideOffset={sideOffset} avoidCollisions={avoidCollisions} collisionPadding={collisionPadding} hideWhenDetached={hideWhenDetached} {...props} />
-  ) : null
-})
-
-/** TooltipContent 已算好預設值的那幾樣(TooltipContentImpl 一定收到值) */
-type TooltipContentResolvedKey = "side" | "align" | "sideOffset" | "avoidCollisions" | "collisionPadding" | "hideWhenDetached"
-type TooltipContentImplProps = Omit<React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>, TooltipContentResolvedKey> &
-  Required<Pick<React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>, TooltipContentResolvedKey>>
-
+/** 內容的實作(交給 Radix Content 的那一層);對外的 TooltipContent 在下方,壓住時不掛這一層 */
 const TooltipContentImpl = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
-  TooltipContentImplProps
->(({ className, side, align, sideOffset, avoidCollisions, collisionPadding, hideWhenDetached, style, children, ...props }, ref) => {
+  React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
+>(({ className, side = OVERLAY_PREFERRED_PLACEMENT.tooltip.side, align = OVERLAY_PREFERRED_PLACEMENT.tooltip.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, style, children, ...props }, ref) => {
   // 空內容不掛浮層:children 為 null / undefined / false / 空字串時不渲染帶 padding 的空
   // role="tooltip" 殼(見 spec「邊界狀態」)。Tooltip 是資訊補救機制,無補充內容即不出現,
   // trigger 由 TooltipTrigger 原樣保留。
@@ -612,6 +596,18 @@ const TooltipContentImpl = React.forwardRef<
     </TooltipPrimitive.Content>
   </TooltipPrimitive.Portal>
   )
+})
+/** 內容那一半:從一開始就壓住的提示先不掛(見檔上方 TooltipLiveContext),其餘照常掛 TooltipContentImpl */
+const TooltipContent = React.forwardRef<
+  React.ElementRef<typeof TooltipPrimitive.Content>,
+  React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
+>(({ side = OVERLAY_PREFERRED_PLACEMENT.tooltip.side, align = OVERLAY_PREFERRED_PLACEMENT.tooltip.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, ...props }, ref) => {
+  const live = React.useContext(TooltipLiveContext)
+  // 預設值兩層都寫、讀同一組 overlay-geometry 常數:這一層是對外的元件(public-surface-invariant 從這裡讀預設),
+  // 上方 TooltipContentImpl 是交給 Radix Content 的地方(overlay-placement-ssot-invariant P1 在那裡驗預設讀常數)
+  return live ? (
+    <TooltipContentImpl ref={ref} side={side} align={align} sideOffset={sideOffset} avoidCollisions={avoidCollisions} collisionPadding={collisionPadding} hideWhenDetached={hideWhenDetached} {...props} />
+  ) : null
 })
 TooltipContent.displayName = TooltipPrimitive.Content.displayName
 
