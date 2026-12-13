@@ -17529,12 +17529,14 @@
         "2026-12-13 PR 193(BL-474)release:auto 第 6 輪 exit 1:建 PR 後立刻讀,classifyFullSuite 回「這個 head 沒有任何 pull_request 的 CI run」(scripts/lib/ci-full-suite.mjs:194)→ FULL_SUITE_TRIGGERED(scripts/tools/release-orchestrator.mjs:4167-4174)開 run 49069653847 → concurrency 取消第一輪 49069641290 → gh-shim pr checks --watch 把被取消的 Verify 當 cancel 列(release-orchestrator.mjs:1396-1400 cancel 與 fail 同等)→ 丟「required checks failed」",
         "2026-12-13 fullSuiteStepStatus(release-orchestrator.mjs:3460-3471)只處理「rollup failed + 正式 PR 有一輪在跑」;rollup 因必過列缺席補成 expected / pending 時會走到 :4184 的 --watch,那一段不看同 head 是否還有一輪在跑",
         "2026-12-13 修:scripts/tools/release-orchestrator.mjs:1206 requiredWatchVerdict(純函式)+ headHasRunInProgress;watch 迴圈 :1428 只在判紅時多讀一次 run 清單;ghShim 加 wait 注入",
-        "2026-12-13 infra/governance/test/release-workflow.test.mjs「BL-340 合併前 exact head…」(8):判定表 7 格 + PR 193 重演(第一次讀到取消的 Verify + 略過的 Full suite、全套那一輪在跑 → 等一次 → 全綠)、沒有在跑的紅照停、讀不到照停並註明、全綠不讀 run 清單。突變:拿掉「還有 run 在跑 → 等」→ 判定表紅;呼叫端不讀 run 清單 → 重演那格紅在「required checks failed: Verify(tsc + tests + compile + build)」(= PR 193 原話);還原後全檔 60 項全綠"
+        "2026-12-13 infra/governance/test/release-workflow.test.mjs「BL-340 合併前 exact head…」(8):判定表 7 格 + PR 193 重演(第一次讀到取消的 Verify + 略過的 Full suite、全套那一輪在跑 → 等一次 → 全綠)、沒有在跑的紅照停、讀不到照停並註明、全綠不讀 run 清單。突變:拿掉「還有 run 在跑 → 等」→ 判定表紅;呼叫端不讀 run 清單 → 重演那格紅在「required checks failed: Verify(tsc + tests + compile + build)」(= PR 193 原話);還原後全檔 60 項全綠",
+        "2026-12-13 第二次(162 session 回報,協調者逐項比對過):PR 194(53d8ffda,分支 pkg/b162)release:auto 第 10 輪同一條路 —— 建 PR 後看不到 pull_request run → FULL_SUITE_TRIGGERED 另起 49078016717 → concurrency 取消 49078004943 → --watch 讀到被取消的 Verify → exit 1。同一個根因,不另開項:162 跑的是 main(c1b414128)那份、還沒有本項的修正(0.1.0-beta.163 b24a18a9 尚未合併)。本項的修正涵蓋這一格:headHasRunInProgress(scripts/tools/release-orchestrator.mjs:1215)以 status !== completed 判「還有 run 在跑」,另起的那一輪在排隊(queued)時也算,取消列出現時它必已排入(concurrency 取消由新一輪排入觸發)。162 提的「先等 run 出現再判」照本項 suggestion 不做(理由同上)。"
       ],
       "goalLink": {
         "none": "發版流程可靠性(新 PR 不白跑一輪全套、不假紅停下)"
       },
-      "doneRef": "0.1.0-beta.163"
+      "doneRef": "0.1.0-beta.163",
+      "verifiedAt": "c1b414128"
     },
     {
       "id": "BL-479",

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements AGENTS.md#失敗記憶索引 「`--checksum`、flag 分開寫、mktemp 後驗非空」 sha:b4d9572b8afb
+ * @implements AGENTS.md#失敗記憶索引 「`--checksum`、flag 分開寫、mktemp 後驗非空」 sha:0810a1c58607
+ * @implements-reviewed 2026-12-13: AGENTS.md「失敗記憶索引」工具靜默陷阱那一格這版加了 zsh 第四種形狀「迴圈變數取名 `path` 蓋掉 PATH 之後指令全找不到」與解法「變數不取 `path` / `PATH` 同名」(0.1.0-beta.163,user 交代);本處引文那幾個字沒變、意思沒變,判定不用改
  * @gate-contract
  *   保證: hook 測試(packages/design-system/ds-canonical/hooks/tests/*.sh)裡每一個 `mktemp -d` 都存進變數,
  *         而且緊接著的下一個敘述就驗「非空、而且是目錄」,驗不過就 exit 整支測試 —— 空字串永遠沒有機會被拿去 cd / git init / rm
