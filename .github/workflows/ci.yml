@@ -1179,6 +1179,17 @@ jobs:
             --assert-max-blank-ms=600 --assert-max-long-task-ms=300 --assert-max-frame-gap-ms=600 \
             --json=tmp/datatable-fast-scroll/pinned.json --trace=tmp/datatable-fast-scroll/trace-pinned
 
+      - name: DataTable pinned alignment gate (browser)
+        run: |
+          # **釘選欄與中央區錯位幀數**(2026-12-13,BL-011 第 2 步 (a);閘的量法與 M32 四問寫在腳本檔頭):
+          # 收合成器送出的每一幀,數「左釘選欄的列與中央區同一列上下錯開」的幀。弄壞會紅 = 每份建置第一趟的正 / 負對照組(對照不成立 = 儀器失效紅)。
+          # **目前只量不判**(--assert-zero= 空):三容器 + JS 同步 scrollTop 的結構下 main 與分支本來就會錯位(2026-12-13 main 0aceb220
+          # 合成捲動手勢 65 幀裡 60 幀錯位),單一捲動盒落地的那一包把這裡改成 --assert-zero=branch。
+          # 成本:2 份建置 × 2 種手勢 × 1 趟(本機每趟約 20–40 秒);--tick-ms=64 與上一步同理(CI 截圖串流慢,取樣窗要夠長)。
+          node scripts/gates/browser/data-table-pinned-alignment.mjs --builds=branch=storybook-static,main=tmp/ref-storybook \
+            --modes=wheel-center,gesture --runs=1 --tick-ms=64 --assert-zero= \
+            --json=tmp/datatable-fast-scroll/pinned-alignment.json
+
       - name: Preserve DataTable pinned fast-scroll evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
