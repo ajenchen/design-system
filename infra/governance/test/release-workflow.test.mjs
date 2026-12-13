@@ -2877,6 +2877,58 @@ test('BL-281 同族:shim 的 pr checks 403 退路 —— 某一輪的 jobs 讀�
   assert.deepEqual(JSON.parse(whole.stdout).map(row => `${row.name}:${row.bucket}`), ['Verify static:pass', 'Verify consumer:fail'], '對照:讀齊了,紅的那一列在')
 })
 
+test('BL-474 同族:shim 的 pr checks 跟真 gh 一樣,同名只看最新一輪(PR 194:被取代的那一輪不得把必過項讀成紅)', async () => {
+  const { latestCheckRows } = await import('../../../scripts/tools/release-orchestrator.mjs')
+  const head = 'd'.repeat(40)
+  const verify = 'Verify(tsc + tests + compile + build)'
+  const checkRun = (conclusion, suite, startedAt) => ({ name: verify, status: 'completed', conclusion, started_at: startedAt, check_suite: { id: suite }, app: { name: 'GitHub Actions', slug: 'github-actions' } })
+  // 2026-12-13 PR 194 head 53d8ffdae 實況:依改動那一輪(49078004943)被 concurrency 取消 → Verify 以紅收尾;
+  // 全套那一輪(49078016717)較晚開始、92 個 job 全綠。真 gh pr checks --required 讀到 1 列綠,修前 shim 讀到一綠一紅。
+  const superseded = [checkRun('failure', 1, '2026-12-13T06:40:00Z'), checkRun('success', 2, '2026-12-13T06:44:00Z')]
+  const runs = { total_count: 2, workflow_runs: [
+    { id: 49078004943, name: 'CI', event: 'pull_request', check_suite_id: 1 },
+    { id: 49078016717, name: 'CI', event: 'pull_request', check_suite_id: 2 },
+  ] }
+  const routes = (checkRuns, runsReply = runs) => [
+    [/\/pulls\/194$/, { number: 194, head: { sha: head }, base: { ref: 'main' } }],
+    [/\/rules\/branches\/main$/, [{ type: 'required_status_checks', parameters: { required_status_checks: [{ context: verify }] } }]],
+    [/\/check-runs/, { total_count: checkRuns.length, check_runs: checkRuns }],
+    [/\/actions\/runs\?head_sha=/, runsReply],
+  ]
+  const args = ['pr', 'checks', '194', '--repo', 'o/r', '--required', '--json', 'bucket,name,state,workflow']
+  const read = (checkRuns, runsReply) => fakeGitHubRest(routes(checkRuns, runsReply)).read(args, { allowFailure: true })
+  const buckets = out => JSON.parse(out.stdout).map(row => row.bucket).sort()
+  assert.deepEqual(buckets(read(superseded)), ['pass'], '同一個 workflow / 事件的同名列只看最新那一輪')
+  const watch = fakeGitHubRest(routes(superseded)).read(['pr', 'checks', '194', '--repo', 'o/r', '--required', '--watch', '--interval', '10'])
+  assert.equal(watch.ok, true, '--watch 也不得因被取代的那一輪丟紅')
+  // 去重是「看最新」,不是「挑綠的」:新的那一輪紅 → 照樣紅
+  assert.deepEqual(buckets(read([checkRun('success', 1, '2026-12-13T06:40:00Z'), checkRun('failure', 2, '2026-12-13T06:44:00Z')])), ['fail'])
+  // 不同 workflow 的同名 job 不合併(真 gh 的鍵含 workflow 名):較舊的那個紅照樣看得到
+  const twoWorkflows = { total_count: 2, workflow_runs: [{ name: 'Consumer', event: 'pull_request', check_suite_id: 1 }, { name: 'CI', event: 'pull_request', check_suite_id: 2 }] }
+  assert.deepEqual(buckets(read(superseded, twoWorkflows)), ['fail', 'pass'])
+  // workflow runs 讀不到 / 讀不齊 = 整份讀不到(不得退回只用名字去重而藏掉紅燈)
+  assert.equal(read(superseded, 502).ok, false)
+  assert.equal(read(superseded, { ...runs, total_count: 3 }).ok, false)
+  // 沒有同名列就不多打一次 API(一般情況成本不變)
+  const single = fakeGitHubRest(routes([checkRun('success', 2, '2026-12-13T06:44:00Z')]))
+  assert.deepEqual(buckets(single.read(args)), ['pass'])
+  assert.equal(single.calls.filter(call => /actions\/runs\?head_sha=/.test(call)).length, 0)
+  // 403 退路(由 jobs 推導)同一條規則
+  const viaJobs = fakeGitHubRest([
+    ...routes([]).filter(([pattern]) => !/check-runs|head_sha/.test(pattern.source)),
+    [/\/check-runs/, 403],
+    [/\/actions\/runs\?head_sha=/, { workflow_runs: [{ id: 1, name: 'CI', event: 'pull_request' }, { id: 2, name: 'CI', event: 'pull_request' }] }],
+    [/\/actions\/runs\/1\/jobs/, { jobs: [{ name: verify, status: 'completed', conclusion: 'failure', started_at: '2026-12-13T06:40:00Z' }] }],
+    [/\/actions\/runs\/2\/jobs/, { jobs: [{ name: verify, status: 'completed', conclusion: 'success', started_at: '2026-12-13T06:44:00Z' }] }],
+  ]).read(args)
+  assert.deepEqual(buckets(viaJobs), ['pass'])
+  // 純函式:保留原順序、每個鍵只剩最新(沒有開始時間的當最舊;同時間取先出現的)
+  const pick = items => latestCheckRows(items).map(item => item.v)
+  assert.deepEqual(pick([{ key: 'a', startedAt: '2026-01-01T00:00:00Z', v: 1 }, { key: 'b', v: 2 }, { key: 'a', startedAt: '2026-01-02T00:00:00Z', v: 3 }]), [2, 3])
+  assert.deepEqual(pick([{ key: 'a', v: 1 }, { key: 'a', startedAt: '2026-01-01T00:00:00Z', v: 2 }]), [2])
+  assert.deepEqual(pick([{ key: 'a', startedAt: '2026-01-01T00:00:00Z', v: 1 }, { key: 'a', startedAt: '2026-01-01T00:00:00Z', v: 2 }]), [1])
+})
+
 // ── BL-340(2026-12-09):合併前 exact head 一定要有一次全套 CI 綠(pr-checks 完成條件 exact-head-full-ci-green)──────────────
 // PR CI 依改動選 job 之後(草稿 PR),必過的 Verify 在「依改動略過」時也是綠的 —— 「Verify 綠」≠「全套綠」。
 // 判法只看 check-run / job 的 head_sha 與實際 job 集合(M37:不用名字存在、不用 MERGED、不用 rollup 代替)。

@@ -1632,7 +1632,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:e5f3a307fd280f587724f9168ee084ade86138415e7461340c14bb4530254284",
+      "hash": "sha256:cffe0fc4c6709b96745beac874cf8b9408a04dde17267ef9dcc22727834f2023",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1750,7 +1750,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:ef7a3e79a1fd7c50624d18db5e008874ebb4609930df649a38da65cff4801192",
+      "hash": "sha256:968ed2bf0bafc6fb7c8b3365713fedb57861c58d5a41512f0b342fd8efc370a4",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 971,
-      "hash": "sha256:c51383b40da1088a71c3f3edf033be87e4a57cc4ddd8a6794696b3dd77d2eb9c",
+      "hash": "sha256:19df51ec8439158735dfa2ec38b21758f42fb6b9cd396d13e7d29ba43df26488",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3177,12 +3177,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:99a2bd4013a6cb964126c930fed397737c57993aa949aaafd4a5205149e7aa8e",
+      "hash": "sha256:f8f3cdbb29407cc868695a76f092de28440de13ae39efa25e5d6f8399f552189",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-orchestrator.mjs",
-      "size": 296493,
+      "size": 298930,
       "type": "file"
     },
     {
@@ -3204,12 +3204,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:987d0ba5b21de10d9c8e7fe673da47c8e60a2e30d2e0fc8f90024abff03e4f87",
+      "hash": "sha256:0013330829432065e4d505077616a5f1920b6584cdddad2a0c373fd1d22dbf51",
       "id": "standard-release-workflow-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/release-workflow.test.mjs",
-      "size": 259568,
+      "size": 264198,
       "type": "file"
     },
     {

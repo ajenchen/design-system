@@ -168,6 +168,14 @@ check('Release Recover 的寫入器跑主分支那一份(tag 樹那份可能帶�
   assert.equal(/^\s*node scripts\/tools\/release-github-release\.mjs/m.test(workflow), false, '還有跑 tag 樹那一份寫入器')
   const tooling = workflow.slice(workflow.indexOf('name: Checkout recovery tooling from protected main'))
   assert.match(tooling.slice(0, tooling.indexOf('- name:', 10)), /fetch-depth: 0/)
+  // 0.1.0-beta.162 補建(run 49077199973):Node 版本檔排在「搬走並刪掉 recovery-tools」之後讀 → 檔已不在。
+  // 工作區裡的 recovery-tools/ 只准在刪掉它的那一步之前被引用(之後一律走 $RUNNER_TEMP/recovery-tools)。
+  const removedAt = workflow.indexOf('rm -rf recovery-tools')
+  assert.ok(removedAt > 0, 'Recover 應有搬走並刪掉工作區 recovery-tools 的一步')
+  const afterRemoval = workflow.slice(removedAt + 'rm -rf recovery-tools'.length).split(/\r?\n/)
+    .filter((line) => !/^\s*#/.test(line) && /(^|[\s:'"=])recovery-tools\//.test(line))
+  assert.deepEqual(afterRemoval, [], '刪掉 recovery-tools 之後還在引用工作區裡的 recovery-tools/')
+  assert.ok(workflow.indexOf('node-version-file: recovery-tools/.node-version') < removedAt, 'Node 版本檔要在刪掉之前讀')
 })
 {
   const commit = git(['rev-parse', 'refs/tags/v0.1.0-beta.162^{commit}'])
@@ -182,4 +190,4 @@ check('Release Recover 的寫入器跑主分支那一份(tag 樹那份可能帶�
   })
 }
 
-console.log(`✓ release-github-release 受管 workflow 檔段:${passed} 格全過(偵測 5、讀不到丟錯 6、說明與讀回 5、接線 1、真 tag 3、BL-474 argv 5)`)
+console.log(`✓ release-github-release 受管 workflow 檔段:${passed} 格全過(偵測 5、讀不到丟錯 6、說明與讀回 5、接線 1、真 tag 3、BL-474 argv 5;Recover 那格另驗刪掉之後不引用)`)
