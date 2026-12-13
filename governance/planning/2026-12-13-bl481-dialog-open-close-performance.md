@@ -285,3 +285,22 @@ cd /private/tmp/claude-501/ds163-work/dialog-perf && node micro.mjs 2000 && node
 | AgentPanel | 共用 `useOverlayCoexistence` | `components/AgentPanel/agent-panel.tsx:467` |
 
 附帶的文件漂移(不影響效能,只順手記下):`packages/design-system/package.json:91` 宣告 `@radix-ui/react-dialog ^1.1.15`,實裝 1.3.2;多份 spec 還寫著「本 repo 裝的 1.1.15」,但那指的是 popover,和本題無關。
+
+---
+
+## 修後量測(2026-12-13,同一份 harness)
+
+第 1、2 項已做(commit 343c3763 動畫;下一個 commit 首次量測)。headless,量法同上(trace 事件處理時間與整頁重算次數,不是每幀時間)。
+
+| 變體(2000 列) | 點擊處理中位數 | 強制整頁重算(>1 萬元素、帶堆疊) | compositeFailed |
+|---|---|---|---|
+| DS 修前(343c3763:動畫已修、首次量測未修,N=5) | 114.8ms | 3 次 | 0 |
+| DS 修後(N=5) | 70.5ms | 2 次 | 0 |
+| 裸 Radix(N=5) | 63.0ms | 1 次 | 0 |
+| DS 修後,`thrash=20` 對照組(N=5) | 79.3ms | 2 次;強制 S/L 28/22(修後 8/2) | 0 |
+| DS 修後,CPU 4 倍(N=3) | 287.0ms | — | — |
+| 裸 Radix,CPU 4 倍(N=3) | 254.6ms | — | — |
+
+- 修後剩下比裸 Radix 多的那一次強制重算,堆疊是 `returnFocusToOpener < onCloseAutoFocus < handleCloseAutoFocus`:Esc 那一刻就還焦點(`ds-canonical/references/keyboard-model-canonical.md` 定的時機),裸 Radix 等動畫播完才還,那次重算落在之後的影格。開啟這一邊兩者都只剩 Radix / DS 開啟落點的 `focus()` 那一次。
+- 驗收第 1 項「≤ 裸 Radix + 10ms」:70.5 對 63.0,達成。首幀:`isTruncated` 只決定 Tooltip 給不給、捲動區的 `overflows` 只決定 Tab 停點(開啟落點 `firstOpenFocusTarget` 不認它),兩者晚一幀都看不出來。
+- 看得見的瀏覽器(第 3 項)這一輪儀器失效:內建瀏覽器分頁 `visibilityState=visible`、rAF 16.7ms,但 session 沒顯示在任何視窗,Event Timing 的 presentation 248–1808ms、LoAF 最長 1003ms,10 次開關有一半的點擊沒被處理 —— 影格被延後送出,量不到每幀時間。不當產品裁決,留在 BL-481。

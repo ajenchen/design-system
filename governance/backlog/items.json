@@ -17593,7 +17593,10 @@
         "2026-12-13 待辦正本沒有對話框效能的未結項(grep 對話框 / Dialog + 效能 / perf 0 筆),所以新開",
         "2026-12-13 量法限制:headless 的 rAF 釘在 16.7ms,每幀時間量具無效(meta-patterns M32 (g)),要在看得見的分頁量",
         "2026-12-13 第一輪 /performance-audit(headless trace、Event Timing、LoAF;不是每幀時間)→ governance/planning/2026-12-13-bl481-dialog-open-close-performance.md:2000 列重頁面上 DS Dialog 開啟做 2 次整頁樣式重算(各約 48ms),裸 Radix 1 次;點擊處理中位數 117ms 對 62ms(CPU 4 倍 460 對 239)。多出那次 = 兩次整頁失效之間先讀版面:packages/design-system/src/hooks/use-truncated.ts:92 首次同步 check()、packages/design-system/src/components/ScrollArea/scroll-area.tsx:104-121 首次 measure;兩處拿掉後 63ms(消融)。對標 Radix / React Aria / MUI / Fluent 四家原始碼(固定 commit 或 tag + 行號,見該檔「對標表」)。",
-        "2026-12-13 同一輪:所有 animate-in / animate-out 浮層(Dialog、Sheet、Popover、DropdownMenu、HoverCard、Tooltip、ContextMenu)的進出場動畫沒交給合成器:tw-animate-css keyframes 含 filter: blur(...),trace compositeFailed = 4096(Chromium 147 kFilterRelatedPropertyMayMovePixels);只拿掉 filter 那一行 → 0。repo 內 0 處用 blur-in / blur-out。"
+        "2026-12-13 同一輪:所有 animate-in / animate-out 浮層(Dialog、Sheet、Popover、DropdownMenu、HoverCard、Tooltip、ContextMenu)的進出場動畫沒交給合成器:tw-animate-css keyframes 含 filter: blur(...),trace compositeFailed = 4096(Chromium 147 kFilterRelatedPropertyMayMovePixels);只拿掉 filter 那一行 → 0。repo 內 0 處用 blur-in / blur-out。",
+        "2026-12-13 浮層動畫交給合成器(commit 343c3763):packages/design-system/src/tokens/motion/motion.css 在 tw-animate-css 之後覆寫 @keyframes enter / exit、只拿掉 filter;量測頁 2000 列兩面對照 compositeFailed 修前 [4096×4] → 修後 [0×4],建置讀回只剩 1 份不含 filter 的 enter;閘 scripts/tools/motion-ssot-invariant.mjs M3(同名 keyframes 只准這一份、內容 = 外掛減 filter)+ M3b(實際生效的 keyframes 不含 filter),--selftest 與兩種突變(刪覆寫 → M3b 紅、改 exit 不透明度 → M3 紅)都紅。",
+        "2026-12-13 開啟不在掛載當下讀版面:use-truncated.ts 預設時機拿掉首次同步 check()(layoutEffect 照舊)、scroll-area.tsx useViewportOverflows 首次量測交給 ResizeObserver;同一量測頁 N=5 點擊處理中位數 修前 114.8 → 修後 70.5ms(裸 Radix 63.0),強制整頁重算(>1 萬元素、帶堆疊)3 → 2(裸 Radix 1;剩下多的那次是 Esc 當下還焦點,keyboard-model-canonical 定的時機,總量相同);CPU 4 倍 N=3 修後 287 對裸 Radix 255;對照組 thrash=20 照舊抓得到(強制 S/L 28/22 對 8/2)。開啟落點 lib/focus-after-trigger.ts firstOpenFocusTarget 只認輸入框 / 按鈕,不受捲動區 tabindex 晚一幀影響。規格:Dialog「效能」段、truncated-text.spec.md timing 列。 瀏覽器閘在修後建置上(另建的 storybook,確認兩檔內容與建置時相同)全綠:scroll-area-tab-stop、focus-geometry-browser-audit、overlay-story-contract(43 項)、calendar-month(356 格)、overlay-height-cap(18 格)。",
+        "2026-12-13 看得見的瀏覽器每幀時間 / INP 這一輪儀器失效、不是產品裁決:內建瀏覽器分頁 visibilityState=visible、rAF 16.7ms,但 session 沒有顯示在任何視窗,Event Timing 的 presentation 248–1808ms、LoAF 最長 1003ms,10 次開關裡一半的點擊沒被處理(處理時間 0)→ 影格被系統延後送出,看不到每幀時間。要在 user 看著的視窗(或可見分頁的 Chrome)重跑:同網域、CPU 1 / 4 倍、Windows 捲軸幾何、每變體 10 次、web-vitals INP attribution(報告建議第 3 項)。"
       ],
       "order": 78,
       "orderReason": "你 2026-12-13 同一句交代(表格升級之後提到),0.1.0-beta.163 起一起做",
@@ -17602,7 +17605,7 @@
           "source": 0,
           "sentence": "…另外元件的效能感覺也可以檢查一下對標世界級的設計系統，尤其是對話框的效能等等",
           "state": "open",
-          "reason": "0.1.0-beta.163 進行中:第一輪 headless 稽核與 ≥ 3 家對標已完成(governance/planning/2026-12-13-bl481-dialog-open-close-performance.md);開啟多一次整頁重算與浮層動畫不走合成器兩件要修,真瀏覽器每幀時間 / INP 還沒量,還沒對到落地處"
+          "reason": "0.1.0-beta.163 進行中:headless 稽核與 ≥ 3 家對標完成(governance/planning/2026-12-13-bl481-dialog-open-close-performance.md);已修兩件 —— 浮層動畫交給合成器(packages/design-system/src/tokens/motion/motion.spec.md「進出場只動不透明度與位移,不動 filter」)、開啟不在掛載當下讀版面(packages/design-system/src/components/Dialog/dialog.spec.md「效能」);還沒做:看得見的瀏覽器每幀時間 / INP(這一輪儀器失效)、Windows 捲軸幾何、對話框內捲動的 wheel 監聽、Radix 內建整頁失效的反向現象"
         }
       ]
     },

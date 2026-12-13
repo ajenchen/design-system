@@ -90,7 +90,12 @@ export function useTruncated<E extends HTMLElement = HTMLElement>(
       const r = measureRef.current(el)
       if (r !== undefined) setIsTruncated(r)
     }
-    check()
+    // 'effect'(預設)不在掛載當下同步量:浮層開啟時這個 effect 跟在點擊那一輪的提交後面同步跑,夾在 Radix 兩批
+    // 整頁失效(捲動鎖寫 body、外層 pointer-events)中間讀 scrollWidth = 把一次整頁樣式重算拆成兩次
+    // (2000 列背景頁開 Dialog,點擊處理中位數 117ms → 63ms;governance/planning/2026-12-13-bl481-dialog-open-close-performance.md H1)。
+    // 首次量測交給共用 ResizeObserver 的首次回呼(observe 之後、下一幀版面算完才送)與下方 paint 後的 rAF;
+    // isTruncated 只決定 Tooltip 給不給,晚一幀看不出來(Tooltip 本來就要停留才開)。'layoutEffect'(Tag)要在 paint 前定案,照舊同步量。
+    if (timing === 'layoutEffect') check()
     let raf = 0
     let t: ReturnType<typeof setTimeout> | undefined
     if (recheckAfterPaint) {
