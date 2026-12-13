@@ -451,6 +451,12 @@
       "status": "reference",
       "executable": false,
       "reason": "BL-488 research (0.1.0-beta.163): what in the whole repo and harness can be removed, merged or loaded differently without lowering output quality, measured from 618 transcripts (token cost by fixed load, task reads and hook output) and CI minutes, compared against first-party Claude Code docs; plus how the harness keeps up with best practice by wiring existing governance-health, benchmarks fetch and defense-health. No direct deletions proposed; follow-up work items T1-T14 are tracked in the backlog. Reference only."
+    },
+    {
+      "path": "governance/planning/2026-12-13-bl481-component-performance.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Second-round performance audit (BL-481) of every component except DataTable and Dialog: a no-sample idle sweep of 1154 Storybook stories, a static scan of listeners, observers and transitions, and a long-list harness (300 options) for Select and DropdownMenu with an ablation that isolates the per-row truncation tooltip, benchmarked against Ant Design, MUI, React Aria and cmdk sources. The fix in components/Tooltip/tooltip.tsx (suppressed tooltips skip the Radix trigger and content) is measured before and after with DOM, accessibility-tree and pixel parity, plus a Tabs inline-action scroll measurement and long-list virtualization research. Headless trace numbers only. Reference only; rules live in truncated-text.spec.md and tooltip.spec.md."
     }
   ]
 }

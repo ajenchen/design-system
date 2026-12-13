@@ -18,11 +18,21 @@
  *         E  碰撞邊距 = 8(第 3 條「離邊 collisionPadding」;elevation.spec.md「視窗邊緣碰撞」):HoverCard 貼視窗右緣 → 右緣離視窗 8(BL-352 前 12);
  *            子選單往下超出視窗被推回 → 下緣離視窗 8(BL-352 前 0)。
  *         期望值由本檔照規格算(間距 8、邊距 8、指標間距 2、三等分),不 import 元件常數。
+ *         T  Tooltip 觸發點轉接收斂(2026-12-13 BL-481 第二輪規格核對必修 1、2):tooltip.tsx 的觸發點把 Radix 給的 props 轉接到自己畫的那一層,
+ *            轉接必須收斂 —— 同一組 props 不得一直觸發重繪(否則 React「Maximum update depth exceeded」、整棵樹卸掉、觸發點消失)。
+ *            另打包一支**React 開發版**的小 harness(StrictMode 的「掛載時 effect 多跑一次」只在開發版;depEnv = REACT_DEV_ENV,只在本閘),
+ *            一般模式與 StrictMode 各掛一次:T-trigger-style = 傳 `style` 給 TooltipTrigger(Radix 外層 PopperAnchor 以 Slot 合併 props,
+ *            每次重繪都產生新的 style 物件)→ 沒有例外、觸發點還在、滑過打開提示;T-suppressed-open = 從壓住(`open={false}`、沒有
+ *            onOpenChange)直接變 `open={true}`(tooltip.spec.md「受控開關」的受控用法)→ 沒有例外、觸發點還在、提示打開。
+ *            對照列 C-trigger-strict-dev:StrictMode 那一掛的掛載 layout effect 跑 2 次、一般模式 1 次 —— 證明 harness 真的是開發版、
+ *            StrictMode 真的有重跑(否則 T-suppressed-open 的綠燈是零證據,M37)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *       契約列每一條都要被某個突變弄紅過;對照列(C:撐滿右欄的 Select —— 選單與欄位等寬,start / end 都對齊;首選側放得下的 Popover 照 Radix
  *       開在右側隔 8)在現行原始碼與每個突變上都綠。
  *       兩面對照(2026-12-08,BL-352):`--root=` 指到改動前的樹(pkg/b162 c41bc9cd 的 git archive)→ F 列(PeoplePicker 多選 / 單選、窄欄位右欄)、
  *       F-md、V / P(DropdownMenu / 子選單 / HoverCard / Tooltip / 右鍵選單)、E 兩列紅;Popover 的 V / P、W、C 綠(Popover 本體 BL-351 已做)。
+ *       T 列兩面對照(2026-12-13,BL-481):`--root=` 指到 pkg/b163-perf 7f4219c2 的樹(修這兩條之前)→ T-trigger-style、T-suppressed-open 紅
+ *       (一般模式與 StrictMode 各自紅在哪一掛,印在實得);現行原始碼綠;e39736fe(BL-481 之前)的樹 T 列也綠(修前本來就正常)。
  *   綠: 現行原始碼每列都量到且符合。harness 載不起來 / 浮層打不開 / 位置等不到靜止 / 前提不成立(例:該寬的選單不比欄位寬)= 儀器失效
  *       (INSTRUMENT-FAIL,exit 1),不得讀成通過。
  *   註: 不需要 storybook(DS 原始碼打包進空白頁,`scripts/lib/ds-source-harness.mjs`;樣式用同一棵樹編出來的 DS CSS)。認 `--root=`,
@@ -151,6 +161,22 @@ const MUTANTS = [
     file: 'components/Tooltip/tooltip.tsx',
     expectRed: ['V-tooltip', 'P-tooltip'],
     apply: (src) => replaceOnce(src, /enabled: true, side, align, sideOffset, avoidCollisions, collisionPadding,\n(\s*)reference: \(\) => placementReferenceOf\(registry, "tooltip"\)/, (m, sp) => `enabled: false, side, align, sideOffset, avoidCollisions, collisionPadding,\n${sp}reference: () => placementReferenceOf(registry, "tooltip")`),
+  },
+  {
+    id: 'tooltip-relay-style-identity',
+    what: 'Tooltip 觸發點轉接比 style 只比身分(BL-481 7f4219c2):Slot 每次重繪產生新的 style 物件 → 永遠判成變了、一直重繪',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-trigger-style'],
+    apply: (src) => replaceOnce(src, /  if \(!isPlainObject\(a\) \|\| !isPlainObject\(b\)\) return false\n/, '  return false\n'),
+  },
+  {
+    id: 'tooltip-relay-updater-replay',
+    what: 'Tooltip 觸發點轉接改回 updater 函式比 prev(BL-481 7f4219c2):StrictMode 重跑的 layout effect 在 passive 階段送出、優先序較低,'
+      + '之後的更新每次重繪都從舊 base 重放、updater 每次回傳新物件 → 停不下來',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-suppressed-open'],
+    apply: (src) => replaceOnce(src, /      const prev = lastRelayed\.current\n      if \(prev && sameRelayed\(prev, attrs, handlerKeys\)\) return\n      const changed = \{ attrs, handlerKeys \}\n      lastRelayed\.current = changed\n      setRelayed\(changed\)\n/,
+      '      setRelayed((prev) => (prev && sameRelayed(prev, attrs, handlerKeys) ? prev : { attrs, handlerKeys }))\n'),
   },
   {
     id: 'hovercard-padding-12',
@@ -325,6 +351,115 @@ function Scene() {
 createRoot(document.getElementById('root')).render(<TooltipProvider><main id="ready"><Scene /></main></TooltipProvider>)
 `
 
+/**
+ * React 開發版(T 列用;只在本閘):esbuild 把 `process.env.NODE_ENV` 定成 production(bundleDsHarness),StrictMode 的「掛載時 effect 多跑一次」
+ * 只在開發版發生 —— 這裡在打包時把 react / react-dom / scheduler 發行檔裡的 `process.env.NODE_ENV` 換成 "development",只動這三個套件,
+ * DS 原始碼與其他依賴照 production。有沒有真的換到,由對照列 C-trigger-strict-dev 在頁面上量(StrictMode 掛載 effect 跑 2 次)。
+ */
+const REACT_DEV_ENV = Object.freeze({
+  id: 'react-development',
+  title: 'React 開發版(StrictMode 的 effect 重跑只在開發版)',
+  filter: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/](cjs[\\/])?[^\\/]+\.js$/,
+  apply: (src) => src.replace(/process\.env\.NODE_ENV/g, '"development"'),
+})
+
+/** T 列的 harness:兩種觸發點 × 一般 / StrictMode,各掛一個獨立的 root(真實業務字:附件上限說明、複製連結的「已複製」) */
+const TRIGGER_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+
+window.__tErrors = []
+window.addEventListener('error', (e) => window.__tErrors.push(String(e.message || e.error)))
+window.__tEffects = {}
+window.__tOpen = {}
+function EffectProbe({ id }) {
+  React.useLayoutEffect(() => { window.__tEffects[id] = (window.__tEffects[id] ?? 0) + 1 }, [])
+  return null
+}
+function StyleCase() {
+  return (
+    <Tooltip>
+      <TooltipTrigger data-t="" style={{ display: 'inline-block', padding: 4 }}>附件</TooltipTrigger>
+      <TooltipContent>單檔上限 25 MB</TooltipContent>
+    </Tooltip>
+  )
+}
+function SuppressedThenOpen({ id }) {
+  const [open, setOpen] = React.useState(false)
+  window.__tOpen[id] = () => setOpen(true)
+  return (
+    <Tooltip open={open}>
+      <TooltipTrigger asChild><button data-t="">複製連結</button></TooltipTrigger>
+      <TooltipContent>已複製</TooltipContent>
+    </Tooltip>
+  )
+}
+window.__tMount = (which, strict) => {
+  const id = which + (strict ? '-strict' : '-normal')
+  const host = document.createElement('div')
+  host.setAttribute('data-t-host', id)
+  host.style.cssText = 'position:fixed;left:200px;top:' + (40 + Object.keys(window.__tEffects).length * 60) + 'px'
+  document.body.appendChild(host)
+  const el = <TooltipProvider><EffectProbe id={id} />{which === 'style' ? <StyleCase /> : <SuppressedThenOpen id={id} />}</TooltipProvider>
+  createRoot(host).render(strict ? <React.StrictMode>{el}</React.StrictMode> : el)
+  return id
+}
+const ready = document.createElement('div')
+ready.id = 'trigger-ready'
+ready.textContent = '就緒'
+document.body.appendChild(ready)
+`
+async function runTriggerChecks(page, code) {
+  const checks = []
+  const check = (id, kind, title, pass, detail) => checks.push({ id, kind, title, pass: !!pass, detail })
+  const { pageErrors, dispose } = await mountHarness(page, code, '#trigger-ready')
+  try {
+    const frames = (n) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f) }), n)
+    const tooltipText = (id) => page.evaluate((h) => [...document.querySelectorAll('[role="tooltip"]')].map((t) => t.textContent).join(' | ') + '@' + h, id)
+    const runCase = async (which, strict) => {
+      const errorsBefore = await page.evaluate(() => window.__tErrors.length)
+      const id = await page.evaluate(([w, s]) => window.__tMount(w, s), [which, strict])
+      await frames(6)
+      const want = which === 'style' ? '單檔上限 25 MB' : '已複製'
+      if (which === 'style') {
+        const trigger = await page.$(`[data-t-host="${id}"] [data-t]`)
+        if (trigger) await trigger.hover().catch(() => {})
+      } else {
+        await page.evaluate((h) => window.__tOpen[h]?.(), id)
+      }
+      // 等上限照全閘的 WAIT_CAP_MS;轉接停不下來時樹已卸掉,等不到 = 這一掛不通過(記進實得),不是儀器失效
+      const shown = await page.waitForFunction((t) => [...document.querySelectorAll('[role="tooltip"]')].some((n) => n.textContent.includes(t)), want, { timeout: WAIT_CAP_MS })
+        .then(() => true, () => false)
+      await frames(6)
+      const m = await page.evaluate(([h, n]) => ({
+        triggerPresent: !!document.querySelector(`[data-t-host="${h}"] [data-t]`),
+        errors: window.__tErrors.slice(n).map((e) => e.slice(0, 120)),
+        effects: window.__tEffects[h] ?? 0,
+      }), [id, errorsBefore])
+      // 收掉:把指標移開、讓下一掛從乾淨的狀態開始(提示有開著的就關)
+      await page.mouse.move(5, 5)
+      await page.evaluate((h) => { const el = document.querySelector(`[data-t-host="${h}"]`); if (el) el.style.display = 'none' }, id)
+      await frames(3)
+      return { id, shown, ...m, ok: shown && m.triggerPresent && m.errors.length === 0 }
+    }
+    const styleRuns = [await runCase('style', false), await runCase('style', true)]
+    check('T-trigger-style', 'contract', 'TooltipTrigger 傳 style(一般模式與 StrictMode):沒有例外、觸發點還在、滑過打開提示(BL-481 必修 1)',
+      styleRuns.every((r) => r.ok), styleRuns.map(({ id, shown, triggerPresent, errors }) => ({ id, shown, triggerPresent, errors })))
+    const suppRuns = [await runCase('supp', false), await runCase('supp', true)]
+    check('T-suppressed-open', 'contract', '從壓住(open={false}、沒有 onOpenChange)直接變 open={true}(一般模式與 StrictMode):沒有例外、觸發點還在、提示打開(BL-481 必修 2)',
+      suppRuns.every((r) => r.ok), suppRuns.map(({ id, shown, triggerPresent, errors }) => ({ id, shown, triggerPresent, errors })))
+    const effects = Object.fromEntries([...styleRuns, ...suppRuns].map((r) => [r.id, r.effects]))
+    check('C-trigger-strict-dev', 'control', 'harness 是 React 開發版、StrictMode 真的重跑:StrictMode 那幾掛的掛載 layout effect 跑 2 次、一般模式 1 次',
+      Object.entries(effects).every(([id, n]) => n === (id.endsWith('-strict') ? 2 : 1)), effects)
+    // pageerror 與頁內 error 事件是同一批(轉接停不下來時 React 丟的錯),已記在 T 列的實得;這裡不另判儀器失效
+    void pageErrors
+    return checks
+  } finally {
+    dispose()
+  }
+}
+
 async function runChecks(page, { shotsDir = null, label = '' } = {}) {
   const checks = []
   const check = (id, kind, title, pass, detail) => checks.push({ id, kind, title, pass: !!pass, detail })
@@ -449,16 +584,21 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
 
 async function runVariant(page, label, mutate, opts) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-placement-harness.tsx', mutate })
+  const triggerCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', mutate, depEnv: REACT_DEV_ENV })
   mutate?.assertApplied?.()
   const { pageErrors, dispose } = await mountHarness(page, code, '#ready')
+  let checks
   try {
     await page.addStyleTag({ content: STYLE })
-    const checks = await runChecks(page, opts)
+    checks = await runChecks(page, opts)
     if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
-    return { label, checks }
   } finally {
     dispose()
   }
+  // T 列:另一支 harness(React 開發版),掛在同一個分頁的空白頁上
+  await page.setViewportSize(WIDE)
+  const triggerChecks = await runTriggerChecks(page, triggerCode)
+  return { label, checks: [...checks, ...triggerChecks] }
 }
 
 function report({ label, checks }) {
@@ -469,7 +609,7 @@ function report({ label, checks }) {
   }
 }
 const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
-const verdictRedLine = (red) => `\n✗ 浮層擺放:${red.length} 條不符(${red.join(' / ')})—— SSOT elevation.spec.md「擺放」`
+const verdictRedLine = (red) => `\n✗ 浮層擺放:${red.length} 條不符(${red.join(' / ')})—— SSOT elevation.spec.md「擺放」${red.some((id) => id.startsWith('T-')) ? ';T 列 = tooltip.spec.md「受控開關」/ tooltip.tsx 觸發點轉接' : ''}`
 
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 let browser
