@@ -5423,11 +5423,11 @@
     {
       "id": "BL-193",
       "oldIds": [],
-      "title": "tar 每週上游檢查已上線(160),161 更新基準並加 stale-accepted-row:待第一次排程讀回(12-07 預期綠;2026-12-06 到期延到 2027-01-13,排程 2027-01-11 起預期 expiring 紅);2027-01-13 到期前上游沒動 → 閘照設計擋(2027-01-14 起,擋點地圖見 BL-212)",
+      "title": "tar 每週上游檢查已上線(160),161 更新基準並加 stale-accepted-row:第一次排程讀回 12-07 tar job 綠(packaging-canary run 47904799887;2026-12-06 到期延到 2027-01-13,排程 2027-01-11 起預期 expiring 紅);2027-01-13 到期前上游沒動 → 閘照設計擋(2027-01-14 起,擋點地圖見 BL-212)",
       "kind": "user-directed",
       "rootCause": "tar-advisories-accepted-risk-until-2026-12-16",
       "status": "in-progress",
-      "verifiedAt": "84eb821f7",
+      "verifiedAt": "90891756",
       "source": [
         {
           "date": "2026-12-02",
@@ -5455,7 +5455,8 @@
         "2026-12-06 0.1.0-beta.161(wp/deps f56d1b89):scripts/check-tar-upstream.mjs:36 基準 checkedOn 2026-12-06、:39 knownSevenLineFixes 清空(ph3c 已由修補層 7.5.24 真修)、:105 新 stale-accepted-row(本版清單某列的修正版 ≤ 現行修補層 → 紅);meta-test scripts/test-check-tar-upstream.mjs 六種注入各自紅、還原綠。2026-12-06 實查:tar 7.x 最新 7.5.24、8.x 8.1.3,npm latest / next-11 仍 ^7.5.22,12 則限期接受的修正版都只在 8.x",
         "2026-12-06 延期(wp/deps 415bd05d;user 逐字「我同意「我建議:161 把期限延到 2027/1/13(四週)。」」,提案「我建議:161 把期限延到 2027/1/13(四週)。每週上游檢查照舊,npm 一換 tar 8 就移除;到期一樣自動擋、到時再問你。」):13 列 expiresOn → 2027-01-13。每週檢查照舊;提前警示由常數推導:手動執行 2027-01-06 起紅、每週一排程 2027-01-11 起紅(剩 2 天)。check-tar-upstream.mjs 自測與 scripts/test-check-tar-upstream.mjs 原本寫死 2026-12-09 / 12-08 / 12-17 / 12-03,改由常數最早到期日推導(含歷史列,同 checker 算法)+ 一行 assert;對照:舊自測放在新常數上紅在「離到期 7 天 → 紅:verdict」,新自測 13 格全過、meta-test 基準綠 + 六種注入各自紅",
         "0.1.0-beta.161 deps 規格核對非必修(reports/deps-review.md 第 4 節 N1–N6;價值閘 recordOnly:①②③ 皆非,核對者原判「記錄、不修」,協調者 share 第二輪判記追蹤;ds161 d8ef7f26 重核):N1 stale-accepted-row 只看限期接受列(scripts/check-tar-upstream.mjs:95 迴圈只跑 accepted),scripts/lib/governance-dependency-bootstrap.mjs:398-402 註解寫「每一列」,8 列 exposure-0 只靠靜態夾具守;N2 發布後對照組 (f) 用「至少一則被指名、而且都在拿掉的列裡」判紅(scripts/verify-fresh-consumer-from-packed-release.mjs:636-640),單一過時列抓不到;N3 receipt 與閉包一致比的是同一個契約值的兩份複本(governance-dependency-bootstrap.mjs:1049-1051),加固:同時要求 installedOverlayReceipt.secondaryVersion 等於 npmRuntime.securityOverlay.secondaryVersion;N4 7.5.22「每一種政策都接受」也包含 DS 根目錄 package.json(範本有 scripts/test-setup-governance.mjs:534-541 守,根目錄沒有);N5 test-setup-governance.mjs:925 夾具註解仍寫「修補層 7.5.22」;N6 同檔 :1167-1168 的「對照」是常數斷言、不是突變,下次升修補層這一格不會自己證明該紅會紅",
-        "2026-12-08 每週上游檢查同族:12-07 新發 tar GHSA-5qxq / 343g(BL-212 round14),經 pacote 打得到、7.x 沒有修正版,處置待 user 原話;若同意,到期日比照其餘 13 列 2027-01-13"
+        "2026-12-08 每週上游檢查同族:12-07 新發 tar GHSA-5qxq / 343g(BL-212 round14),經 pacote 打得到、7.x 沒有修正版,處置待 user 原話;若同意,到期日比照其餘 13 列 2027-01-13",
+        "2026-12-13 第一次排程讀回(163 協調者 GitHub 只讀 API):packaging-canary.yml schedule run 47904799887(2026-12-07,main 84eb821f)的 job「Monitor tar upstream fixes(BL-193)」success,符合「12-07 預期綠」;同一 run 整體 failure 是另一個 job「Rule-provenance debt due dates(BL-311)」的 implementsDue vs today 步驟紅,與 tar 無關。BL-212 的下游條件已在 workspace 162 成立,到期處置照本項:2027-01-11 起每週排程紅、2027-01-13 到期自動擋,延期需要 user 原話(scripts/lib/governance-dependency-bootstrap.mjs:395)"
       ],
       "order": 25,
       "orderReason": "你 2026-12-02 同意限期接受到 2026-12-16(條件:下游照樣能裝,已實證),2026-12-06 同意延到 2027-01-13;到期日前必須處理,否則閘自動擋",
