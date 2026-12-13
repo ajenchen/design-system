@@ -17,20 +17,32 @@ TMP_PROJECT=$(mktemp -d)
 [ -n "${TMP_PROJECT:-}" ] && [ -d "$TMP_PROJECT" ] || { echo "❌ mktemp -d failed(TMP_PROJECT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_PROJECT"' EXIT
 
+# run_hook "" <檔>:把磁碟上的檔當成「這次寫入要寫出的內容」、寫入前檔還不存在(= 整份都是這次新增的)。
+# 2026-12-14(BL-497)起提醒只在這次寫入讓它更超時出聲,量測類的格一律走「新增」這一面;
+# 「原樣再寫一次、沒變長」那一面另由 run_hook_same 測(Test 25a / 25e–25h)。
 run_hook() {
   local content="$1"
   local file_path="$2"
   local payload
   if [ -z "$content" ] && [ -f "$file_path" ]; then
-    # 原樣再寫一次:--rawfile 保留結尾換行,行數才跟磁碟上的檔一致
+    # --rawfile 保留結尾換行,行數才跟磁碟上的檔一致
     payload=$(jq -n --arg fp "$file_path" --rawfile ct "$file_path" \
       '{tool_name:"Write", tool_input:{file_path:$fp, content:$ct}}')
-  else
-    payload=$(jq -n --arg fp "$file_path" --arg ct "$content" \
-      '{tool_name:"Write", tool_input:{file_path:$fp, content:$ct}}')
+    mv "$file_path" "$file_path.__before"
+    run_payload "$payload"
+    mv "$file_path.__before" "$file_path"
+    return
   fi
+  payload=$(jq -n --arg fp "$file_path" --arg ct "$content" \
+    '{tool_name:"Write", tool_input:{file_path:$fp, content:$ct}}')
   run_payload "$payload"
 }
+# run_hook_same <檔>:原樣再寫一次(寫入前後一樣長)
+run_hook_same() {
+  run_payload "$(jq -n --arg fp "$1" --rawfile ct "$1" '{tool_name:"Write", tool_input:{file_path:$fp, content:$ct}}')"
+}
+# 量測類的格:提醒(exit 0)或擋下(exit 2,寫完超過 transition cap 而且變長)都算「量到了」,要的是訊息裡的數字與標籤
+reports() { { [ "$EXIT" = "0" ] || [ "$EXIT" = "2" ]; } && printf '%s' "$STDOUT" | grep -qF -- "$1"; }
 
 run_payload() {
   local payload="$1"
@@ -58,7 +70,7 @@ echo "Test 3: registry-declared Codex skill path → warning"
 mkdir -p "$TMP_PROJECT/.agents/skills/demo"
 yes 'x' | head -300 > "$TMP_PROJECT/.agents/skills/demo/SKILL.md"
 run_hook "" "$TMP_PROJECT/.agents/skills/demo/SKILL.md"
-if [ "$EXIT" = "0" ] && echo "$STDOUT" | grep -q 'provider skill entry'; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL ($EXIT, $STDOUT)"; FAIL=$((FAIL+1)); fi
+if reports 'provider skill entry'; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL ($EXIT, $STDOUT)"; FAIL=$((FAIL+1)); fi
 
 # Test 4:poisoned Claude generated home must not affect Codex matcher.
 echo "Test 4: poisoned .claude skill path is irrelevant to Codex"
@@ -87,7 +99,7 @@ EOF
 yes 'x' | head -300 > "$TMP_PROJECT/.orion/workflows/demo/WORKFLOW.md"
 TEST_CORPUS="$FIXTURE_CORPUS" TEST_REGISTRY=providers.json TEST_PROVIDER=orion \
   run_hook "" "$TMP_PROJECT/.orion/workflows/demo/WORKFLOW.md"
-if [ "$EXIT" = "0" ] && echo "$STDOUT" | grep -q 'WORKFLOW.md'; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL ($EXIT, $STDOUT)"; FAIL=$((FAIL+1)); fi
+if reports 'WORKFLOW.md'; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL ($EXIT, $STDOUT)"; FAIL=$((FAIL+1)); fi
 
 # Test 6:a provider without a skill materializer still receives instruction budgets.
 echo "Test 6: optional provider capability does not disable shared instruction enforcement"
@@ -105,7 +117,7 @@ EOF
 yes 'x' | head -500 > "$TMP_PROJECT/ORION.md"
 TEST_CORPUS="$NOSKILL_CORPUS" TEST_REGISTRY=providers.json TEST_PROVIDER=orion \
   run_hook "" "$TMP_PROJECT/ORION.md"
-if [ "$EXIT" = "0" ] && echo "$STDOUT" | grep -q 'instruction entry'; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL ($EXIT, $STDOUT)"; FAIL=$((FAIL+1)); fi
+if reports 'instruction entry'; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL ($EXIT, $STDOUT)"; FAIL=$((FAIL+1)); fi
 
 # Tests 7–10:預算量手寫內容,不量自動維護的「## 被引用」段(兩面 + 對照組)。
 # 一般 spec.md budget = 300。
@@ -142,7 +154,7 @@ mkdir -p "$TMP_PROJECT/governance/memory"
 echo "Test 11: memory file 101 lines → over the cap read from governance/memory/contract.json"
 yes 'x' | head -101 > "$TMP_PROJECT/governance/memory/feedback_demo.md"
 run_hook "" "$TMP_PROJECT/governance/memory/feedback_demo.md"
-pass_if says '101 lines, over the transition cap 100'
+pass_if reports '101 lines after this write — over the transition cap 100'
 
 echo "Test 12 (control for 11): memory file 100 lines → silent"
 yes 'x' | head -100 > "$TMP_PROJECT/governance/memory/feedback_demo.md"
@@ -156,7 +168,7 @@ cp "$PROJECT_ROOT/packages/governance/canonical/providers.json" "$CONTRACT_CORPU
 printf '{"maxLinesPerMemory": 5}\n' > "$CONTRACT_CORPUS/governance/memory/contract.json"
 echo "Test 13: the memory cap is read from the contract(fixture contract = 5)"
 TEST_CORPUS="$CONTRACT_CORPUS" TEST_REGISTRY=providers.json run_hook "" "$TMP_PROJECT/governance/memory/feedback_demo.md"
-pass_if says '100 lines, over the transition cap 5'
+pass_if reports '100 lines after this write — over the transition cap 5'
 
 echo "Test 14: contract missing → exit 2(an unreadable instrument is not a pass)"
 rm "$CONTRACT_CORPUS/governance/memory/contract.json"
@@ -218,17 +230,18 @@ pass_if silent
 echo "Test 23 (same 430 lines, any other canonical SKILL.md): the exception does not leak → over-transition-cap warning"
 yes 'x' | head -430 > "$SKILLS_DIR/release-notes/SKILL.md"
 run_hook "" "$SKILLS_DIR/release-notes/SKILL.md"
-pass_if says '430 lines, over the transition cap 400'
+pass_if reports '430 lines after this write — over the transition cap 400'
 
 echo "Test 24: design-system-audit SKILL.md 591 lines → its own transition cap"
 yes 'x' | head -591 > "$SKILLS_DIR/design-system-audit/SKILL.md"
 run_hook "" "$SKILLS_DIR/design-system-audit/SKILL.md"
-pass_if says '591 lines, over the transition cap 590'
+pass_if reports '591 lines after this write — over the transition cap 590'
 
 # Test 25:沒擋(exit 0)的提醒,訊息就不准說得像會擋。三種訊息(超 budget / 超 transition cap 但沒變長 / 單格)
 # 每一則都要自己講明這次沒擋,任何一則出現「hard cap」「Must reduce」就紅(反駁 #1:舊訊息印「hard cap N. Must reduce
 # before adding」卻 exit 0)。逐則看:取出 governanceContext.message,一行一則。
 ADVISORY_TEXT='this write is not blocked'
+WRITE_SRC_CELL="$TMP_PROJECT/write-src-cell.md"
 advisory_only() {
   local msg
   [ "$EXIT" = "0" ] || return 1
@@ -238,20 +251,36 @@ advisory_only() {
   printf '%s\n' "$msg" | grep -qiE 'hard cap|must reduce' && return 1
   return 0
 }
-echo "Test 25a: over the transition cap but not growing(canonical SKILL.md 430 lines rewritten as-is)→ advisory wording only"
-run_hook "" "$SKILLS_DIR/release-notes/SKILL.md"
-pass_if advisory_only
+echo "Test 25a: over the transition cap but not growing(canonical SKILL.md 430 lines rewritten as-is)→ silent(BL-497:沒變長 = 既有,不出聲)"
+run_hook_same "$SKILLS_DIR/release-notes/SKILL.md"
+pass_if silent
 echo "Test 25b: over budget only(spec.md 350 lines)→ advisory wording only"
 run_hook "" "$TMP_PROJECT/specs/control.spec.md"
 pass_if advisory_only
 echo "Test 25c: whole-file + table-cell messages together(meta-patterns)→ every line advisory"
 run_hook "" "$RULES_DIR/meta-patterns.md"
 pass_if advisory_only
-echo "Test 25d: memory over the contract cap → advisory, and the label says CI is what fails"
+echo "Test 25d: memory over the contract cap → the label says CI is what fails"
 yes 'x' | head -101 > "$TMP_PROJECT/governance/memory/feedback_demo.md"
 run_hook "" "$TMP_PROJECT/governance/memory/feedback_demo.md"
-pass_if advisory_only
-pass_if says 'CI fails above this cap: scripts/tools/validate-memory-contract.mjs'
+pass_if reports 'CI fails above this cap: scripts/tools/validate-memory-contract.mjs'
+
+# Tests 25e–25h(2026-12-14,BL-497 兩面對照):提醒只在這次寫入讓它更超時出聲。同一個檔、同一份上限,只差「這次有沒有變長」。
+echo "Test 25e: spec.md 350 lines rewritten as-is(over budget, not growing)→ silent"
+run_hook_same "$TMP_PROJECT/specs/control.spec.md"
+pass_if silent
+echo "Test 25f: same spec.md grows from 349 to 350 lines → reminder, says how much this write adds"
+head -349 "$TMP_PROJECT/specs/control.spec.md" > "$TMP_PROJECT/specs/control-349.spec.md"
+run_payload "$(jq -n --arg fp "$TMP_PROJECT/specs/control-349.spec.md" --rawfile ct "$TMP_PROJECT/specs/control.spec.md" '{tool_name:"Write", tool_input:{file_path:$fp, content:$ct}}')"
+pass_if says 'This write adds 1 lines'
+{ cjk_line 100; echo '| # | Meta-Principle | 能吸收的 bug 類型 |'; echo '|---|---|---|'; meta_row 1401; } > "$RULES_DIR/meta-patterns.md"
+echo "Test 25g: meta-patterns cell already 1,401 chars, rewritten as-is → silent"
+run_hook_same "$RULES_DIR/meta-patterns.md"
+pass_if silent
+echo "Test 25h: the same cell grows from 1,401 to 1,402 chars → names the row again"
+{ cjk_line 100; echo '| # | Meta-Principle | 能吸收的 bug 類型 |'; echo '|---|---|---|'; meta_row 1402; } > "$WRITE_SRC_CELL"
+run_payload "$(jq -n --arg fp "$RULES_DIR/meta-patterns.md" --rawfile ct "$WRITE_SRC_CELL" '{tool_name:"Write", tool_input:{file_path:$fp, content:$ct}}')"
+pass_if says 'M99 1402 chars'
 
 # Tests 26–28:provider 解析不到時的兩面(反駁 #2)。上限表抽成 lib 之後,provider 改成「用到才解析」——
 # 這是一次判定收窄:以前任何檔只要 provider 壞了就 exit 2,現在只有要靠 provider 才判得出的路徑還會。
@@ -290,10 +319,10 @@ pass_if blocked "$BLOCKER"
 pass_if blocked 'would be 520 lines after this write'
 pass_if blocked 'this write adds 40 lines'
 
-echo "Test 30 (control for 29): same 520-line content, file already 530 lines on disk(shrinks)→ not blocked, advisory"
+echo "Test 30 (control for 29): same 520-line content, file already 530 lines on disk(shrinks)→ not blocked, silent"
 spec_lines 530 > "$SPEC_DIR/grow.spec.md"
 run_write_from_src "$SPEC_DIR/grow.spec.md"
-pass_if says 'it does not grow the file'
+pass_if silent  # BL-497:沒擋、也沒變長 = 不出聲
 
 echo "Test 31 (control for 29): growing write + file-level exemption in the header → not blocked, says why"
 spec_lines 480 > "$SPEC_DIR/grow.spec.md"
@@ -331,7 +360,7 @@ pass_if blocked "$BLOCKER"
 echo "Test 36 (control for 35): Edit rewrites one line in a 530-line spec.md(no growth)→ not blocked"
 spec_lines 530 > "$SPEC_DIR/edit.spec.md"
 run_payload "$(edit_payload "$SPEC_DIR/edit.spec.md" '## 規格' '## 規格(改名)')"
-pass_if says 'it does not grow the file'
+pass_if silent  # BL-497:沒擋、也沒變長 = 不出聲
 
 echo "Test 37: MultiEdit — net growth across edits past the cap → blocked;net shrink → not blocked"
 spec_lines 495 > "$SPEC_DIR/multi.spec.md"
@@ -340,12 +369,12 @@ $(yes 'z' | head -10)" '{tool_name:"MultiEdit", tool_input:{file_path:$fp, edits
 pass_if blocked "$BLOCKER"
 spec_lines 530 > "$SPEC_DIR/multi.spec.md"
 run_payload "$(jq -n --arg fp "$SPEC_DIR/multi.spec.md" '{tool_name:"MultiEdit", tool_input:{file_path:$fp, edits:[{old_string:"# Demo\n\n", new_string:"# Demo\n"}, {old_string:"## 規格", new_string:"## 規格(改名)"}]}}')"
-pass_if says 'it does not grow the file'
+pass_if silent  # BL-497:沒擋、也沒變長 = 不出聲
 
 echo "Test 38: Edit whose old_string is not in the file(the edit cannot apply)→ measures the current file, not blocked"
 spec_lines 530 > "$SPEC_DIR/edit.spec.md"
 run_payload "$(edit_payload "$SPEC_DIR/edit.spec.md" '不存在的句子' "$(yes 'y' | head -30)")"
-pass_if says 'the current file was measured'
+pass_if silent  # BL-497:算不出寫完的樣子 = 量到的是現況、不是這次的貢獻,不出聲
 
 # 正式入口:runner 以 proposed-text-v1 交來寫完的內容(GOVERNANCE_WRITE_STATE_TRUST=runner-v1)
 trusted_payload() {
@@ -368,7 +397,7 @@ pass_if blocked 'this write adds 30 lines'
 echo "Test 40 (control for 39): trusted after-image shrinks it → not blocked"
 spec_lines 530 > "$SPEC_DIR/trusted.spec.md"
 run_trusted "$(trusted_payload "$SPEC_DIR/trusted.spec.md" specs/trusted.spec.md)"
-pass_if says 'it does not grow the file'
+pass_if silent  # BL-497:沒擋、也沒變長 = 不出聲
 
 echo "Test 41: trust marker set but the write state is missing / for another path → exit 2(not a silent pass)"
 run_trusted "$(jq -n --arg fp "$SPEC_DIR/trusted.spec.md" '{tool_name:"Edit", tool_input:{file_path:$fp}}')"

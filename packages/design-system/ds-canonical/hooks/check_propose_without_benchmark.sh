@@ -79,7 +79,14 @@ add_context() { CONTEXTS="${CONTEXTS:+$CONTEXTS
 QUESTION_LIB_DIR=$(cd "$(dirname "$0")/../../../../scripts/lib" 2>/dev/null && pwd -P)
 QUESTION_CLI="${QUESTION_LIB_DIR:-/nonexistent}/release-consent-language.mjs"
 ANSWER_ONCE_RULE="答得出的直接答,第一句就是答案;要查證才答得出的,第一句只說要怎麼查、不先給結論,查完再一次給答案 —— 不先答再補一段;答完就結束這一輪,不原地等背景工作、等完回來再重述(packages/design-system/ds-canonical/skills/propose-options/SKILL.md「一題只答一次」)。"
-if [ -n "$PROMPT" ]; then
+# 背景通知 / 子代理交回 / 別的 session 傳來的訊息不是 user 的問句(2026-12-14,BL-497;M37「role=user 的輸入 ≠ user 說的話」)。
+# 這些 harness 框也走 UserPromptSubmit,舊寫法照判問句、照注入「這則 user 訊息是問句」:2026-12-13 16:00 之後 19 次注入裡 9 次是這種。
+# 只看第一個非空行的行首(harness 產生的框一定在最前面;user 自己貼的回報原文前面通常有自己的話)。規則文字(ANSWER_ONCE_RULE)不動。
+PROMPT_HARNESS_FRAME_RE='^(<task-notification>|<agent-message[ >]|<cross-session-message[ >]|<teammate-message[ >]|\[SYSTEM NOTIFICATION|\[Subagent hand-back\]|Another (Claude )?session sent a message:)'
+PROMPT_FIRST_LINE=$(awk 'NF { sub(/^[[:space:]]+/, ""); print; exit }' <<<"$PROMPT")
+PROMPT_FROM_HARNESS=0
+LC_ALL=C grep -qE "$PROMPT_HARNESS_FRAME_RE" <<<"$PROMPT_FIRST_LINE" && PROMPT_FROM_HARNESS=1
+if [ -n "$PROMPT" ] && [ "$PROMPT_FROM_HARNESS" = "0" ]; then
   QUESTION_VERDICT=""
   if [ -f "$QUESTION_CLI" ]; then
     QUESTION_VERDICT=$(printf '%s' "$PROMPT" | node -- "$QUESTION_CLI" --question 2>/dev/null)

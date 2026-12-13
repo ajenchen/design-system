@@ -45,6 +45,13 @@ source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 # 殺掉整個 session-start hook。fail-open > fail-closed。adversarial-verify 2026-05-30 抓出此真 bug。
 set -uo pipefail
 
+# 誰在開場(2026-12-14,BL-497):hook 輸入的 agent_id(子代理裡觸發才有)與 source(startup / resume / clear / compact / fork)
+# 由 scripts/run-provider-hook.mjs 轉交。讀不到(直接呼叫、沒有 stdin、舊入口)= 當成協調者開場,輸出與改前相同。
+HOOK_INPUT=""
+[ -t 0 ] || HOOK_INPUT=$(cat 2>/dev/null || true)
+START_AGENT_ID=$(printf '%s' "$HOOK_INPUT" | jq -r '.agent_id // "" | strings' 2>/dev/null || true)
+START_SOURCE=$(printf '%s' "$HOOK_INPUT" | jq -r '.source // "" | strings' 2>/dev/null || true)
+
 PROJECT_DIR="${GOVERNANCE_PROJECT_DIR:-$(pwd)}"
 cd "$PROJECT_DIR" || exit 0
 INSTRUCTION_ENTRY="${GOVERNANCE_INSTRUCTION_ENTRY:-AGENTS.md}"
@@ -419,6 +426,19 @@ if [ "${GOVERNANCE_CLOUD_SESSION:-}" = "true" ] && [ -n "${GOVERNANCE_SESSION_EN
 fi
 if [ -n "$ENV_SMOKE" ]; then
   PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- 🩺 env-smoke(non-blocking,環境健檢):${ENV_SMOKE}"
+fi
+
+# 只給協調者 session 的開場(2026-12-14,BL-497;governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C5):
+#   子代理(輸入帶 agent_id)→ 三條通道都不輸出:prune 指令、主資料夾同步、門檻 BLOCKER 都是協調者的事,子代理照做只會偏離派工
+#     (12 天 433 次注入、447,867 字元,每次都含「AI 必 AUTO-RUN /knowledge-prune」)。Check 11 (f) 釘 Node 是動作、不是輸出,照跑。
+#   壓縮後重跑(source = compact)→ PRUNE_TRIGGERS / FIRST_REPLY 不再輸出(同一個 session 開場已經說過;2026-12-13 一晚壓縮 18 次,
+#     每次重注入整段);BLOCKERS 照輸出(門檻破了要一直擋在前面)。
+if [ -n "$START_AGENT_ID" ]; then
+  exit 0
+fi
+if [ "$START_SOURCE" = "compact" ]; then
+  PRUNE_TRIGGERS=""
+  FIRST_REPLY=""
 fi
 
 # 三條通道都空 → 不輸出。季度到期由 Check 2 從 committed Git history 算(> 180 天進 BLOCKERS);

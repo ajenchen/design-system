@@ -14,8 +14,9 @@ mkdir -p "$(dirname "$FILE")"
 PASS=0; FAIL=0
 
 run_payload() {
+  LAST_PAYLOAD="$1"
   set +e
-  printf '%s' "$1" | GOVERNANCE_READ_ONLY=1 bash "$HOOK" >"$TMP/stdout" 2>"$TMP/stderr"
+  printf '%s' "$1" | GOVERNANCE_STATIC_REPLAY="${REPLAY:-0}" GOVERNANCE_READ_ONLY=1 bash "$HOOK" >"$TMP/stdout" 2>"$TMP/stderr"
   EXIT=$?
   set -e
 }
@@ -31,7 +32,10 @@ ok() { PASS=$((PASS + 1)); echo "  PASS  $1"; }
 bad() { FAIL=$((FAIL + 1)); echo "  FAIL  $1(exit $EXIT)"; sed 's/^/    stdout: /' "$TMP/stdout"; sed 's/^/    stderr: /' "$TMP/stderr"; }
 expect_block() { if [ "$EXIT" -eq 2 ] && [ ! -s "$TMP/stdout" ] && grep -qF -- "$2" "$TMP/stderr"; then ok "$1"; else bad "$1"; fi; }
 expect_clean() { if [ "$EXIT" -eq 0 ] && [ ! -s "$TMP/stdout" ] && [ ! -s "$TMP/stderr" ]; then ok "$1"; else bad "$1"; fi; }
+# 既有違規(2026-12-14,BL-497)兩面:寫入當下不出聲;同一筆輸入在 CI 靜態重播(GOVERNANCE_STATIC_REPLAY=1)才列清單。
 expect_existing() {
+  if ! { [ "$EXIT" -eq 0 ] && [ ! -s "$TMP/stdout" ] && [ ! -s "$TMP/stderr" ]; }; then bad "$1(寫入當下應不出聲)"; return; fi
+  REPLAY=1 run_payload "$LAST_PAYLOAD"
   if [ "$EXIT" -eq 0 ] && [ ! -s "$TMP/stderr" ] \
     && jq -e --arg n "$2" '.governanceContext.hookEventName == "PostToolUse" and (.governanceContext.message | contains("既有違規") and contains($n))' "$TMP/stdout" >/dev/null 2>&1
   then ok "$1"; else bad "$1"; fi

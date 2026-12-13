@@ -24,10 +24,11 @@ FAIL=0
 # run_payload <payload> [corpus]
 run_payload() {
   local payload="$1" corpus="${2:-$REPO_ROOT}"
+  LAST_PAYLOAD="$payload"; LAST_CORPUS="$corpus"
   set +e
   printf '%s' "$payload" \
     | GOVERNANCE_PROJECT_DIR="$PROJECT" GOVERNANCE_CORPUS_ROOT="$corpus" \
-      GOVERNANCE_READ_ONLY=1 bash "$HOOK" >"$STDOUT_FILE" 2>"$STDERR_FILE"
+      GOVERNANCE_STATIC_REPLAY="${REPLAY:-0}" GOVERNANCE_READ_ONLY=1 bash "$HOOK" >"$STDOUT_FILE" 2>"$STDERR_FILE"
   EXIT=$?
   set -e
 }
@@ -50,7 +51,10 @@ expect_block() { # <name> <needle>
 expect_clean() { # <name>
   if [ "$EXIT" -eq 0 ] && [ ! -s "$STDOUT_FILE" ] && [ ! -s "$STDERR_FILE" ]; then ok "$1"; else bad "$1"; fi
 }
+# 既有違規(2026-12-14,BL-497)兩面:寫入當下不出聲;同一筆輸入在 CI 靜態重播(GOVERNANCE_STATIC_REPLAY=1)才列清單。
 expect_existing() { # <name> <needle>
+  if ! { [ "$EXIT" -eq 0 ] && [ ! -s "$STDOUT_FILE" ] && [ ! -s "$STDERR_FILE" ]; }; then bad "$1(寫入當下應不出聲)"; return; fi
+  REPLAY=1 run_payload "$LAST_PAYLOAD" "$LAST_CORPUS"
   if [ "$EXIT" -eq 0 ] && [ ! -s "$STDERR_FILE" ] \
     && jq -e --arg n "$2" '
       keys == ["governanceContext"]

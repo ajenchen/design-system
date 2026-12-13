@@ -1342,10 +1342,46 @@ esac
 # 掃整份 transcript(不只本 turn)找 `"name":"PushNotification"` 的 tool_use:
 #   有 → 能力確定存在 → 從此每個 substantive turn 都要檢查(這正是本 session 的情況)
 #   沒有 → 維持 nonblocking(不對沒有這個 tool 的 runtime 誤報)
-if [ "$NOTIFICATION_AVAILABLE" = "0" ] && [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ]; then
-  if grep -qE '"type"[[:space:]]*:[[:space:]]*"tool_use"[^}]*"name"[[:space:]]*:[[:space:]]*"PushNotification"|"name"[[:space:]]*:[[:space:]]*"PushNotification"[^}]*"type"[[:space:]]*:[[:space:]]*"tool_use"' "$TRANSCRIPT_PATH" 2>/dev/null; then
-    NOTIFICATION_AVAILABLE=1
+# **能力要看「這一個 agent」的工具清單,不是 provider 宣告(2026-12-14,BL-338 evidence[14];M37:provider 有 ≠ 這個 runtime 有)**。
+# providers.json 的 capabilities.pushNotification 是整個 provider 的宣告,Claude 的每個 runtime(協調者、子代理、headless、雲端子 session)
+# 都會拿到 GOVERNANCE_PUSH_NOTIFICATION_AVAILABLE=1;沒有這個工具的 runtime 照樣被要求呼叫,而它根本呼叫不了
+# (feedback_push_always_call.md:「registry／adapter 沒宣告或 runtime 不提供」= nonblocking)。
+# 工具清單從對話紀錄讀:deferred_tools_delta 的 addedNames / removedNames 依序累加(push_tool_surface)。
+#   present → 照舊要求;absent → 這個 runtime 沒有,不要求(就算 provider 宣告有);unknown(紀錄裡沒有清單)→ 照舊(provider 宣告或觀察到的呼叫)。
+# 子代理:hook 輸入帶 agent_id(scripts/run-provider-hook.mjs 轉交)→ 讀它自己的紀錄 <主紀錄去掉 .jsonl>/subagents/agent-<id>.jsonl;
+# 讀不到 = 能力不可證 → 不要求(同記憶檔「不可證 = nonblocking」)。觀察到的呼叫也只看這一個 agent 自己的紀錄。
+AGENT_ID=$(jq -r '.agent_id // "" | strings' <<< "$INPUT" 2>/dev/null || true)
+case "$AGENT_ID" in *[!A-Za-z0-9_-]*) AGENT_ID="" ;; esac
+push_tool_surface() {
+  local transcript="${1:-}"
+  [ -n "$transcript" ] && [ -f "$transcript" ] || { echo unknown; return 0; }
+  { grep -F '"deferred_tools_delta"' "$transcript" 2>/dev/null || true; } | jq -R -r -s '
+    [split("\n")[] | fromjson? | select(type == "object" and (.attachment? | type) == "object" and .attachment.type == "deferred_tools_delta")] as $d
+    | if ($d | length) == 0 then "unknown" else
+        (reduce $d[] as $r ({};
+          (reduce (($r.attachment.addedNames // []) | .[]? | strings) as $n (.; .[$n] = true))
+          | (reduce (($r.attachment.removedNames // []) | .[]? | strings) as $n (.; del(.[$n])))))
+        | if .PushNotification then "present" else "absent" end
+      end' 2>/dev/null || echo unknown
+}
+PUSH_TRANSCRIPT="$TRANSCRIPT_PATH"
+if [ -n "$AGENT_ID" ]; then
+  PUSH_TRANSCRIPT=""
+  if [ -n "$TRANSCRIPT_PATH" ] && [ -f "${TRANSCRIPT_PATH%.jsonl}/subagents/agent-${AGENT_ID}.jsonl" ]; then
+    PUSH_TRANSCRIPT="${TRANSCRIPT_PATH%.jsonl}/subagents/agent-${AGENT_ID}.jsonl"
   fi
+fi
+PUSH_SURFACE=$(push_tool_surface "$PUSH_TRANSCRIPT")
+PUSH_CALL_OBSERVED=0
+if [ -n "$PUSH_TRANSCRIPT" ] && [ -f "$PUSH_TRANSCRIPT" ]; then
+  if grep -qE '"type"[[:space:]]*:[[:space:]]*"tool_use"[^}]*"name"[[:space:]]*:[[:space:]]*"PushNotification"|"name"[[:space:]]*:[[:space:]]*"PushNotification"[^}]*"type"[[:space:]]*:[[:space:]]*"tool_use"' "$PUSH_TRANSCRIPT" 2>/dev/null; then
+    PUSH_CALL_OBSERVED=1
+  fi
+fi
+[ "$PUSH_CALL_OBSERVED" = "1" ] && NOTIFICATION_AVAILABLE=1
+if [ "$PUSH_CALL_OBSERVED" = "0" ]; then
+  [ "$PUSH_SURFACE" = "absent" ] && NOTIFICATION_AVAILABLE=0
+  [ -n "$AGENT_ID" ] && [ "$PUSH_SURFACE" != "present" ] && NOTIFICATION_AVAILABLE=0
 fi
 # 範圍(2026-11-21,工作包 E7;交接 process-audit 根因 8):從 WAKE_START_LINE 算起 = 最後一則 user 本人訊息或背景通知
 # (lib/_turn_boundary.sh)。Stop hook 回饋不切 —— 舊寫法把回饋當成新回合,「推播 → 被別的 hook 擋 → 補正回覆」會被誤擋
@@ -1476,16 +1512,42 @@ if [ "$STATE_WRITES" = "1" ] && [ -f "$STATE_DIR/self-audit-baseline-counts.json
   fi
 fi
 if [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ]; then
-  # Extract user message texts from transcript(縮 500→200,只看最近 turns)
-  USER_MSGS=$(tail -200 "$TRANSCRIPT_PATH" 2>/dev/null | \
-    jq -r 'select(.message.role=="user") | .message.content // empty | if type=="string" then . else (.[]? | .text // empty) end' 2>/dev/null)
+  # 只數 user 本人的話,只在「user 剛說了新的一句、而且這一句有貢獻」時提醒(2026-12-14,BL-497;M37)。
+  # 舊寫法拿最近 200 行裡每一筆 role=user 紀錄當「user 說的話」:背景通知、別的代理傳來的訊息、hook 回饋、注入全算進去,
+  # 而且每次 Stop 都重算、重寫一次警告 —— 2026-12-13 晚上 user 睡著後只說過兩句,每則背景通知仍被注入
+  # 「User trigger-phrase 累計 N 次」「Topic「hook」repeated Nx」,次數由 11 一路長到 47。
+  # 判法:回合分類共用 lib/_turn_boundary.sh(human = user 本人);
+  #   計數 = 最近 200 行裡的 human 紀錄;
+  #   提醒 = 最後一個 human 之後還沒有背景通知 / 別的代理訊息 / hook 回饋(= 這一句之後的第一次 Stop),而且這一句本身含觸發字 / 該主題字。
+  M3_TOTAL_LINES=$(wc -l < "$TRANSCRIPT_PATH" 2>/dev/null | tr -d ' ')
+  M3_WINDOW_START=$(( ${M3_TOTAL_LINES:-0} - 199 ))
+  [ "$M3_WINDOW_START" -lt 1 ] && M3_WINDOW_START=1
+  M3_HUMAN_LINES=$(governance_turn_lines "$TURN_MARKS" human | awk -v s="$M3_WINDOW_START" '$1 >= s' | tr '\n' ' ')
+  m3_texts() {  # stdin = transcript 的若干行;印出 user 訊息文字
+    jq -R -r 'fromjson? | select(type == "object") | (.message? // {}) | .content? // empty
+      | if type == "string" then . else (.[]? | select(type == "object") | .text? // empty | strings) end' 2>/dev/null
+  }
+  USER_MSGS=""
+  if [ -n "${M3_HUMAN_LINES// /}" ]; then
+    USER_MSGS=$(tail -n +"$M3_WINDOW_START" "$TRANSCRIPT_PATH" 2>/dev/null \
+      | awk -v s="$M3_WINDOW_START" -v lines="$M3_HUMAN_LINES" \
+          'BEGIN { n = split(lines, a, " "); for (i = 1; i <= n; i++) want[a[i]] = 1 } ((NR + s - 1) in want)' \
+      | m3_texts)
+  fi
+  M3_LATEST_HUMAN=""
+  M3_FRESH_HUMAN=0
+  if [ "${LAST_USER_LINE:-0}" -gt 0 ] && [ "$LAST_USER_LINE" -gt "$(governance_turn_last "$TURN_MARKS" wake feedback)" ]; then
+    M3_FRESH_HUMAN=1
+    M3_LATEST_HUMAN=$(sed -n "${LAST_USER_LINE}p" "$TRANSCRIPT_PATH" 2>/dev/null | m3_texts)
+  fi
 
   # Detect M13/M19-style trigger phrases repeated across turns
   TRIGGER_RE='(確保|永遠|不留待辦|不能漂移|沒例外|ensure|always|never|world-class|世界級)'
   TRIGGER_COUNT=$(grep -ciE "$TRIGGER_RE" <<< "$USER_MSGS" 2>/dev/null)
   TRIGGER_COUNT=${TRIGGER_COUNT:-0}
 
-  if [ "$TRIGGER_COUNT" -ge "$TRIGGER_THRESHOLD" ]; then
+  if [ "$TRIGGER_COUNT" -ge "$TRIGGER_THRESHOLD" ] && [ "$M3_FRESH_HUMAN" = "1" ] \
+    && grep -qiE "$TRIGGER_RE" <<< "$M3_LATEST_HUMAN"; then
     WARNINGS="${WARNINGS}\n  • User trigger-phrase 累計 ${TRIGGER_COUNT} 次(門檻 ${TRIGGER_THRESHOLD};M19 strong signal)。確認 /ensure-canonical 5-layer 全做完;若有任一 layer skip = 違反 M19。"
   fi
 
@@ -1495,8 +1557,9 @@ if [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ]; then
     sort | uniq -c | sort -rn | awk 'NR <= 3 { print }')
   TOP_COUNT=$(awk 'NR == 1 { print $1 }' <<< "$TOPIC_KEYWORDS")
 
-  if [ -n "$TOP_COUNT" ] && [ "$TOP_COUNT" -gt "$TOPIC_THRESHOLD" ]; then
-    TOP_TOPIC=$(awk 'NR == 1 { print $2 }' <<< "$TOPIC_KEYWORDS")
+  TOP_TOPIC=$(awk 'NR == 1 { print $2 }' <<< "$TOPIC_KEYWORDS")
+  if [ -n "$TOP_COUNT" ] && [ "$TOP_COUNT" -gt "$TOPIC_THRESHOLD" ] && [ "$M3_FRESH_HUMAN" = "1" ] \
+    && tr -s '[:space:]' '\n' <<< "$M3_LATEST_HUMAN" | grep -qixF "$TOP_TOPIC"; then
     WARNINGS="${WARNINGS}\n  • Topic「${TOP_TOPIC}」repeated ${TOP_COUNT}x — likely user 第 N 次提示同主題,可能 prior turns 落地不徹底。"
   fi
 

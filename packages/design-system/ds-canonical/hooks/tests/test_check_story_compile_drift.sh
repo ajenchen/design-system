@@ -38,7 +38,7 @@ run_case() { # <file> <mode>
   : > "$CALLS"
   set +e
   jq -nc --arg path "$1" '{hook_event_name:"PostToolUse",tool_name:"Edit",tool_input:{file_path:$path,old_string:"a",new_string:"b"}}' \
-    | STUB_MODE="$2" STUB_CALLS="$CALLS" GOVERNANCE_PROJECT_DIR="$PROJECT" bash "$HOOK" >"$PROJECT/stdout" 2>"$PROJECT/stderr"
+    | STUB_MODE="$2" STUB_CALLS="$CALLS" GOVERNANCE_PROJECT_DIR="$PROJECT" GOVERNANCE_STATIC_REPLAY="${REPLAY:-0}" bash "$HOOK" >"$PROJECT/stdout" 2>"$PROJECT/stderr"
   EXIT=$?
   set -e
 }
@@ -64,7 +64,10 @@ else bad 'own drift block'; fi
 run_case "$COMP_DIR/foo.spec.md" own
 if [ "$EXIT" -eq 2 ] && grep -qF 'variants tsx-only: ghost' "$PROJECT/stderr"; then ok 'spec.md edit with own drift blocks'; else bad 'spec drift block'; fi
 
+# 2026-12-14(BL-497)兩面:別的元件的 drift 寫入當下不出聲;CI 靜態重播(GOVERNANCE_STATIC_REPLAY=1)才列既有清單
 run_case "$COMP_DIR/foo.tsx" other
+if [ "$EXIT" -eq 0 ] && [ ! -s "$PROJECT/stdout" ] && [ ! -s "$PROJECT/stderr" ]; then ok "another component's drift stays silent at write time"; else bad 'other drift live silent'; fi
+REPLAY=1 run_case "$COMP_DIR/foo.tsx" other
 if [ "$EXIT" -eq 0 ] && [ ! -s "$PROJECT/stderr" ] \
   && jq -e '.governanceContext.message | contains("既有") and contains("Bar")' "$PROJECT/stdout" >/dev/null 2>&1; then
   ok "another component's drift is existing context, not a block"

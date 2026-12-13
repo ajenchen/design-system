@@ -547,7 +547,9 @@ DT_EXISTING=$(make_fixture "$DT" 'const toggleAll = () => setSelected(all)
 <Button onClick={toggleAll}>全選</Button>
 const footerLabel = "x"')
 run "$DISPATCHER" "$(edit_payload "$DT_EXISTING" 'const footerLabel = "y"' 'const footerLabel = "x"')"
-expect_context "S-8. 改別行 → 不擋,既有命中列成 context" "Select All ordering 既有命中" "2:"
+expect_clean "S-8. 改別行 → 不擋,寫入當下不出聲(2026-12-14 BL-497:既有命中只在 CI 靜態重播列)"
+GOVERNANCE_STATIC_REPLAY=1 run "$DISPATCHER" "$(edit_payload "$DT_EXISTING" 'const footerLabel = "y"' 'const footerLabel = "x"')"
+expect_context "S-8'. 同一筆在 CI 靜態重播 → 既有命中列成 context" "Select All ordering 既有命中" "2:"
 run "$DISPATCHER" "$(edit_payload "$DT_EXISTING" '<Button onClick={toggleAll}>' '<Button onClick={toggleAll}>全選</Button>')"
 expect_block "S-8a. 改到命中那一行 → 擋" "Select All ordering SSOT drift" "2:"
 run "$DISPATCHER" "$(runner_edit_payload "$DT_EXISTING" '<Button onClick={toggleAll}>' '<Button onClick={toggleAll}>全選</Button>')"
