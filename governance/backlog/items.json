@@ -2313,7 +2313,8 @@
         "2026-12-08 0.1.0-beta.162 ci 包讀回(gh api,未下載日誌):最近 10 次夜間全紅;run 47823876954(12-07,eae97767)8 格全紅、47644066896(12-06)7 紅 1 綠(browser-5),都紅在第 8 步跑 harness、第 1–7 步全綠、沒有逾時(最長 79.2 分 / 上限 160–226);47515189875(12-05,f7f55380 單一 job)紅在安裝依賴。16 個失敗 job 的 annotation 只有「Process completed with exit code 1」,搜 form-gap-token / tree-view-step-navigation / SIGSEGV / ⏱ 0 筆 —— eae97767 的 governance-harnesses.yml 還沒有 ci-tail-keep-annotations(84eb821f 才加),要等 main 含 84eb821f 之後的夜間才指得出哪一支",
         "2026-12-08 本機讀數(協調者提供,不再查):harness-runner.test.mjs 在 pkg/b162 基準 be31aeff 本機 2 紅 / 14 綠(「all-Harness entrypoint rejects recursive invocation」「a part run executes only that part…(BL-055)」),ci 包 --all 量測同一支 218.7 秒紅,不是 ci 包改動造成",
         "2026-12-10 讀回:main 的 Governance harnesses(nightly)12-08 48076133322、12-09 48343662668 都是 8 個 job 全紅,但全部紅在「Install locked dependencies once」(tar 兩則新公告,BL-212),沒有一支 harness 跑到 —— 本項剩的「逾時後下一支紅 2」與「合併後全綠一次」這兩晚量不到(儀器沒跑,不是通過也不是失敗)。要等 0.1.0-beta.162 合併進 main(帶 tar 限期接受)之後的下一輪排程才讀得到。",
-        "BL-292 併入(2026-12-11,同根因):它原本的做法建議 —— 先不修、讀回時觀察,只要「緊接 ⏱ 之後紅」重現就處理;先在 runner 加只印不判的儀器(該支啟動瀏覽器失敗或逾時時印 /dev/shm 用量、可用記憶體、群組外殘留行程)"
+        "BL-292 併入(2026-12-11,同根因):它原本的做法建議 —— 先不修、讀回時觀察,只要「緊接 ⏱ 之後紅」重現就處理;先在 runner 加只印不判的儀器(該支啟動瀏覽器失敗或逾時時印 /dev/shm 用量、可用記憶體、群組外殘留行程)",
+        "2026-12-13 BL-488 研究報告第二版 C9 / T8(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md):排程 workflow 6 支自 08-11 起連續沒全綠,依 relstatus163.log:61–66 分屬 BL-212(a11y-and-size、focus-deep-gates、verify-published-consumer、visual-regression)、BL-055(governance-harnesses)、BL-311(packaging-canary);連續 2 次沒綠又沒有未結待辦點名時 release:auto 合併前停,本項即點名"
       ]
     },
     {
@@ -6048,7 +6049,8 @@
         "defense-health/schedule/visual-regression.yml",
         "2026-12-13 下游實證(tmp/wip-2026-11-25-backup/notes/b163/consumer-feedback-2026-12-13-tt-162-readback.md,TT 經 162 session 轉來):ajenchen/workspace 全新工作樹 commit 7518c3b、lock 兩包 exact 0.1.0-beta.162,npm run setup:all exit 0,結尾「4 packages have verified registry signatures / 2 packages have verified attestations / found 0 vulnerabilities」,161 時擋住的 tar 通告沒再出現 —— user 條件「可以正常建置不會因此被阻擋」在下游成立",
         "2026-12-13 還沒結的原因:DS 自己的排程 visual-regression.yml 在 main 最近一次(2026-12-09,head 84eb821f,早於 162)擋在 tar GHSA-5qxq not-in-allowlist,這個防線鍵由本項點名;162(main 90891756)已把 5qxq / 343g 列進判定表,等下一次排程(每週三 03:23 UTC)讀回綠才結。到期處置的機制:packaging-canary.yml 的 Monitor tar upstream fixes(BL-193)12-07 那次綠,同一 run 紅的是另一個 job「Rule-provenance debt due dates(BL-311)」,與 tar 無關",
-        "2026-12-13 下游 main 已升 162(tmp/wip-2026-11-25-backup/notes/b163/consumer-feedback-2026-12-13-tt-162-readback.md 第二則):workspace PR 94「升級設計系統到 0.1.0-beta.162(ENG-20)」merged 2026-12-13T11:47:55Z,merge commit 1931134f98 = workspace main head;main 的 package-lock.json @qijenchen/design-system 與 @qijenchen/storybook-config 都是 0.1.0-beta.162,integrity 與 registry 一致(163 協調者 GitHub 只讀 API + registry 實讀)。TT 說的 PR 頭 99bc5fc 的 Verify consumer / Denylist 綠、root package.json 與 governance/lock.json 釘 exact:無法驗證(治理權杖讀 workspace check-runs / status 回 403)。下游條件「可以正常建置不會因此被阻擋」在下游 main 也成立;本項剩的仍是 DS 自己 main 的 visual-regression 排程讀回與 2027-01-13 到期處置"
+        "2026-12-13 下游 main 已升 162(tmp/wip-2026-11-25-backup/notes/b163/consumer-feedback-2026-12-13-tt-162-readback.md 第二則):workspace PR 94「升級設計系統到 0.1.0-beta.162(ENG-20)」merged 2026-12-13T11:47:55Z,merge commit 1931134f98 = workspace main head;main 的 package-lock.json @qijenchen/design-system 與 @qijenchen/storybook-config 都是 0.1.0-beta.162,integrity 與 registry 一致(163 協調者 GitHub 只讀 API + registry 實讀)。TT 說的 PR 頭 99bc5fc 的 Verify consumer / Denylist 綠、root package.json 與 governance/lock.json 釘 exact:無法驗證(治理權杖讀 workspace check-runs / status 回 403)。下游條件「可以正常建置不會因此被阻擋」在下游 main 也成立;本項剩的仍是 DS 自己 main 的 visual-regression 排程讀回與 2027-01-13 到期處置",
+        "2026-12-13 BL-488 研究報告第二版 C9 / T8(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md):排程 workflow 6 支自 08-11 起連續沒全綠,依 relstatus163.log:61–66 分屬 BL-212(a11y-and-size、focus-deep-gates、verify-published-consumer、visual-regression)、BL-055(governance-harnesses)、BL-311(packaging-canary);連續 2 次沒綠又沒有未結待辦點名時 release:auto 合併前停,本項即點名"
       ]
     },
     {
@@ -8871,7 +8873,8 @@
         "defense-health/list-growth/implementsDue/313",
         "defense-health/list-growth/blocks/8",
         "defense-health/list-growth/gaps/21",
-        "defense-health/list-growth/review/7"
+        "defense-health/list-growth/review/7",
+        "2026-12-13 BL-488 研究報告第二版 C9 / T8(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md):排程 workflow 6 支自 08-11 起連續沒全綠,依 relstatus163.log:61–66 分屬 BL-212(a11y-and-size、focus-deep-gates、verify-published-consumer、visual-regression)、BL-055(governance-harnesses)、BL-311(packaging-canary);連續 2 次沒綠又沒有未結待辦點名時 release:auto 合併前停,本項即點名"
       ],
       "verifiedAt": "84eb821f7",
       "quoteCoverage": [
@@ -9988,7 +9991,8 @@
         "2026-12-10 合回點 2 記 b162-mp5(head c6dc4ef2,CI 48469919164 首讀 failure、到綠 5 輪):caltoday 與 searchfix 兩包 tokens 記成量不到 —— 兩包是協調者在主 session 自己做的(交接筆記:「協調者自己實作在 wip/caltoday」),沒有子代理對話紀錄可歸,agent-token-readback --record 照實寫 null(花費算在協調者那一列)。release:status 治理佔比的量不到因此從 bl316 一包變成 bl316、caltoday、searchfix 三包;鍵仍是同一條,紀錄只能由腳本追加、不補寫",
         "found-by/user-followup",
         "2026-12-13 0.1.0-beta.162 收尾 release:status(HEAD 260d5fa1d):這一版結束前檢查擋下 257 次沒有 [stop:<id>] 標籤(擋下標籤由 BL-330 在 hook 那邊寫,這一版前段的擋下在它落地之前)—— 量不到是哪一支,治理佔比的上限照本項等第三筆實測",
-        "defense-health/unmeasured/stop-untagged"
+        "defense-health/unmeasured/stop-untagged",
+        "2026-12-13 BL-488 研究報告第二版 C6 / T9(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md):Stop 擋下 316 次沒有標籤、判不了「只改說法過半」;補標籤後照 rule-placement.md:179 判;源自 user 原話的三條(PushNotification、問句必正面回答、SSOT 必 P0)被點名時照 :180 三選一選「改成查交付物」,條文與原話不動。另:PushNotification 警告在沒有該工具的子代理也照發 = bug(feedback_push_always_call.md 寫能力缺席不阻擋),併入本項 AUTO 修,要有兩面測試"
       ],
       "verifiedAt": "84eb821f7",
       "parts": [
@@ -18020,7 +18024,7 @@
       "id": "BL-488",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "in-progress",
       "rootCause": "repo-and-harness-not-reassessed-against-current-ai-capability",
       "title": "研究:AI 能力往上走之後,DS repo 哪些檔與 harness(規則、hook、閘、技能、記憶、流程文件)可以拿掉而品質不降;以及 harness 怎麼自動跟上最佳實務,同時更快、更省 token",
       "suggestion": "研究項,先研究再提方案。(1)盤點:repo 每一類檔(規則 / hook / CI 閘 / 技能 / 記憶 / 規格 / 計畫與報告 / 生成檔)的數量、每 session 載入成本(token)、最近 N 版實際抓到過的問題(防線健康的零捕獲 / 重疊 / user 追問才查出的讀數,BL-420 / BL-482 的量具)。(2)判準:一件 harness 存在的理由 = 它擋過的失敗類別;拿掉前要證明「現在的模型不靠它也不會犯」—— 以同任務兩面對照實測(有它 / 沒它),不憑印象(work-process「依據」的做法);載入成本與擋住的失敗一起算。(3)查一手來源:Anthropic 對目前 Claude 產品(Claude Code、Agent SDK、skills、hooks、subagents)的官方最佳實務與更新紀錄,對照我們每一類 harness;記下哪些已由平台內建取代。(4)「自動跟上」:評估把(3)做成定期檢查(例:/governance-health 月度讀官方更新紀錄 + 防線健康讀數 → 產出退場 / 合併候選,交 /knowledge-prune 判),不自動刪。(5)產出 governance/planning/ 研究報告:可拿掉清單(每項附兩面對照證據)、要保留清單(附它擋過的實例)、自動跟上機制方案;任何退場照 rule-placement.md 退場程序,產品 / UI / UX 相關的才問 user。",
@@ -18039,7 +18043,8 @@
       "evidence": [
         "2026-12-13 登記;user 說「你有空就可以開始做」,排在 0.1.0-beta.163 user 交代的 BL-011 / BL-481 之後開始",
         "2026-12-13 協調者補正派工範圍(user 追問「如果我的原話合理，會確保目標會包含我的原話的所有目標，對嗎？」後逐句對照):原話第一句問「整個 ds 整個 repo 所有檔案」,harness 只是下一句的「例如」,盤點範圍改成全 repo 依類別;「加速」也要量,每項結論寫對牆鐘的影響;結論拆成可直接派工的待辦,工程 / 治理類研究交件後直接做。研究交件全文存 governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md;規格核對(非實作者)進行中",
-        "2026-12-13 研究報告第二版(規格核對 R1–R10、N1 全數修正)存入 governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md;協調者再驗只看修正:R1 registrations.json 第 3 組 = check_review_page_publish.sh、R2 gate-reachability-invariant.mjs:884 排除 hookActionGuards、R8 workflow 15 / hooks 227 / SKILL.md 27 / bootstrap 207、N1 feedback_push_always_call.md:24 逐字、C4 release-orchestrator.mjs AWAITING_USER_RELEASE_CONSENT、ci.yml:281/569/798/4247/4320 逐行讀回,皆相符;T1–T14 依報告第 8 節另立待辦或併入既有項"
+        "2026-12-13 研究報告第二版(規格核對 R1–R10、N1 全數修正)存入 governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md;協調者再驗只看修正:R1 registrations.json 第 3 組 = check_review_page_publish.sh、R2 gate-reachability-invariant.mjs:884 排除 hookActionGuards、R8 workflow 15 / hooks 227 / SKILL.md 27 / bootstrap 207、N1 feedback_push_always_call.md:24 逐字、C4 release-orchestrator.mjs AWAITING_USER_RELEASE_CONSENT、ci.yml:281/569/798/4247/4320 逐行讀回,皆相符;T1–T14 依報告第 8 節另立待辦或併入既有項",
+        "2026-12-14 研究交件完成、可派工項登記:T1 BL-493、T2 BL-494、T3 BL-495、T4 BL-496、T5 BL-497、T6 BL-498、T7 BL-499、T10 BL-500、T11 BL-501;T8 併入 BL-212 / BL-055 / BL-311;T9 併入 BL-338;T12(主資料夾 .claude/settings.json)由 BL-492 修自家守門,163 發版、主資料夾更新後寫入時需 user 在平台權限提示核准一次(account-holder-platform-action);T13 prototype / delivery-handoff 不設 disable-model-invocation(只省約 0.3%,會讓 user 的自然語言觸發語失效)、T14 C11 低優先項,價值閘都不是 user 看得到的錯、不是 CI 紅,只記追蹤"
       ],
       "order": 79,
       "orderReason": "你 2026-12-13 說「以上是一個新的待辦研究，你有空就可以開始做」:0.1.0-beta.163 的 BL-011 / BL-481 與發版鏈修正(BL-486 / BL-487)之後開始",
@@ -18158,6 +18163,168 @@
       },
       "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a",
       "doneRef": "0.1.0-beta.163"
+    },
+    {
+      "id": "BL-493",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "subagent-long-context-cost",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-cost"
+      },
+      "title": "子代理長跑到幾十萬 token:context 超過 30 萬的部分佔總處理量 13.5%、超過 20 萬佔 32%,沒有上限也沒有到點交棒",
+      "suggestion": "同任務 A/B:最近 2 包各跑兩次(不設上限 vs 30 萬交棒),比必修數、CI 第一次讀回、總 token、牆鐘;通過才改 work-process.md(照它的「迭代」附證據檔、加版本紀錄)",
+      "evidence": [
+        "2026-12-13 BL-488 研究報告第二版 T1(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C1、第 8 節 T1);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])"
+      ],
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+    },
+    {
+      "id": "BL-494",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "meta-patterns-always-loaded",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-cost"
+      },
+      "title": "meta-patterns.md 全文每次呼叫都常駐(約 3.1 萬字元,佔固定載入約五成),其中寫明「由哪支 hook / 閘機械擋」的實作細節句也一起常駐",
+      "suggestion": "甲:只搬「句中寫明由哪支 hook / 閘機械擋」的實作細節句(每句的閘照常紅綠;條文不改、位置改);指名 9 支動作守門 hook 的句子不搬。乙:其餘只靠 AI 判斷的條文先做 A/B(含以 historical-bugs.md 錨例當題目的固定任務),不劣化才動。governance:generate / check、work-process-ssot-invariant、check-agents-bootstrap 要綠",
+      "evidence": [
+        "2026-12-13 BL-488 研究報告第二版 T2(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C2、第 8 節 T2);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])"
+      ],
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+    },
+    {
+      "id": "BL-495",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "verbose-tool-output-in-context",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-cost"
+      },
+      "title": "冗長工具輸出直接進 context:repo 外日誌 16.2%、grep 28.4%、git 讀取 14.1%(非圖片工具輸出佔比),後續每次呼叫都重讀",
+      "suggestion": "release:status、閘、測試 runner 預設只印失敗摘要加全文檔路徑;生成輸出(依 protected-root-classification.json)加 .ignore 讓 rg 預設略過;M10「誰在讀」盤點一律加 --no-ignore 並寫進 M10 子規則。驗證:20 筆已知紅的歷史輸出摘要後失敗行全保住;M10 盤點兩面比對。updatedInput 截斷先量再判",
+      "evidence": [
+        "2026-12-13 BL-488 研究報告第二版 T3(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C3、第 8 節 T3);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])"
+      ],
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+    },
+    {
+      "id": "BL-496",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "situational-sections-always-loaded",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-cost"
+      },
+      "title": "AGENTS.md / MEMORY 裡只在特定情境用的段落(例:release 五步表只在發版時要)每次都常駐",
+      "suggestion": "先搬 release 段到發版相關 skill、AGENTS.md 留一行指向(發版同意由 release-orchestrator.mjs 機械擋,不靠 AI 記得);含 user 原話的段落逐字搬、不改語意;其餘段落先量再判。check-agents-bootstrap(Codex 32KiB)綠 + Codex 同任務一次",
+      "evidence": [
+        "2026-12-13 BL-488 研究報告第二版 T4(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C4、第 8 節 T4);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])"
+      ],
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+    },
+    {
+      "id": "BL-497",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "informational-hook-output-noise",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-write"
+      },
+      "title": "hook 純資訊輸出每次都注入 context(barrel 重生、「既有違規,不擋」、spec 行數警告、SessionStart 的 /knowledge-prune 指令連子代理都收到),12 天後續被重讀約 1.6 億 token",
+      "suggestion": "只在「擋下」或「新違規」時輸出;既有違規移到 release:status;SessionStart 指令只給協調者 session;emulate sh 提示(動作守門、沒有 CI 那一份)不靜音。hook 測試加輸出快照兩面對照(新違規仍輸出、既有違規不輸出)",
+      "evidence": [
+        "2026-12-13 BL-488 研究報告第二版 T5(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C5、第 8 節 T5);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])"
+      ],
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+    },
+    {
+      "id": "BL-498",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "hook-latency-unmeasured",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-ontime"
+      },
+      "title": "hook 延遲沒量也沒優化:每次工具呼叫平均約 1.0 秒、PreToolUse:Bash p90 1.95 秒、PostToolUse:Edit p90 6.5 秒;官方的 if 過濾與 async 都沒用到",
+      "suggestion": "先依群組量延遲(transcript durationMs);兩支 diagnostic hook(log_governance_fires.sh、stop_passive_logging.sh)改 async,先驗下一回合 inject_pending_self_audit.sh 仍讀得到紀錄;Bash 上 5 支動作守門逐支先量再判 if 過濾(歷史指令新舊設定重播、擋下決定一致)",
+      "evidence": [
+        "2026-12-13 BL-488 研究報告第二版 T6(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C7、第 8 節 T6);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])"
+      ],
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+    },
+    {
+      "id": "BL-499",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "ci-storybook-built-per-job",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-scope"
+      },
+      "title": "CI 瀏覽器閘每個 job 各建一次 Storybook / build:lib(ci.yml 中各出現 30 / 33 次),一次完整 PR CI 約 920–980 機器分鐘、瀏覽器閘佔 92%",
+      "suggestion": "建一次、以 artifact 共用;先擴 scripts/lib/launch-browser.mjs 的 requireFreshStorybookBuild(現在以 mtime 判新舊,artifact 下載後可能失效)改驗建置寫入的 commit 等於 head,並做兩面對照(故意給舊 artifact 必紅);3 次 run 前後比機器分鐘",
+      "evidence": [
+        "2026-12-13 BL-488 研究報告第二版 T7(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C8、第 8 節 T7);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])"
+      ],
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+    },
+    {
+      "id": "BL-500",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "best-practice-feed-not-wired",
+      "goalLink": {
+        "block": "ssot",
+        "component": "ssot-best"
+      },
+      "title": "「自動跟上最佳實務」沒有接通:governance/benchmarks/fetch.sh 的網址已轉址兩次、現行路徑 infra/governance/runtime/benchmarks/ 從沒抓過(舊路徑最後一次 2026-06-26 抓到的是 GitHub HTML);防線健康沒有 context 成本、hook 失效 / 延遲、主資料夾落後天數的讀數",
+      "suggestion": "接既有三樣、不新建工具:修 fetch.sh 網址(GitHub CHANGELOG)與「上次讀到的版本號」游標並加官方文件頁清單;/governance-health 月度讀官方頁;defense-health.mjs 防線健康加固定載入 token、>30 萬 context 佔比、子代理佔比、hook 注入字元、hook 入口失效數、hook 延遲 p90、主資料夾落後 origin/main 天數;新模型上線時同任務對照。產出候選交 /knowledge-prune,不自動刪",
+      "evidence": [
+        "2026-12-13 BL-488 研究報告第二版 T10(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 第 5 節、第 8 節 T10);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])"
+      ],
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+    },
+    {
+      "id": "BL-501",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "hook-telemetry-blind",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-write"
+      },
+      "title": "52 支寫入當下的 hook 遙測沒開(audit:hook-quality 回報 blind=true、fire log 0 筆、48 支 unknown),判不了哪支值得留",
+      "suggestion": "每季開兩週 GOVERNANCE_TELEMETRY_OPT_IN=1 遙測窗,跑 npm run audit:hook-quality 產生擋下 / 零擋下名單交 /knowledge-prune D2;9 支動作守門 hook 沒有 CI 那一份,不得當成只是加速器",
+      "evidence": [
+        "2026-12-13 BL-488 研究報告第二版 T11(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 第 5 節第 4 點、C12、第 8 節 T11);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])"
+      ],
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
     }
   ]
 }
