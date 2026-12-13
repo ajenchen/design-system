@@ -17292,6 +17292,27 @@
       "doneRef": "0.1.0-beta.162"
     },
     {
+      "id": "BL-474",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "in-progress",
+      "valueGate": "②",
+      "verifiedAt": "0aceb2207",
+      "rootCause": "release-github-release.mjs 把整份帳本說明以 gh 的 --notes 單一 argv 傳;Linux 單一參數上限 131,072 位元組(MAX_ARG_STRLEN),0.1.0-beta.162 的說明 132,301 位元組 → spawn E2BIG,gh 根本沒跑;錯誤訊息只印 status 與 stderr,spawn 錯誤碼沒印 →「failed (exit null): 」空白。release-recover.yml 的寫入器又是跑 tag 樹那一份,補建同樣會失敗;release-orchestrator 判 stale-version 只比「tag 是不是 main head」,修工具的 PR 一合併(出貨內容沒變)就把 162 誤判成版號沒升,讀回與 consumer 停住;publish ready 時又重派 Release,而 Release 的 bind 步要求 tag 等於 main head,必敗",
+      "title": "GitHub Release 說明超過單一參數上限就建不起來:改經標準輸入交給 gh;Recover 的寫入器改跑主分支那份;發版程式在 main 走過 tag 時改以出貨內容判斷並派 Recover 補建",
+      "suggestion": "寫入器建立(release create)與補說明(release edit)都用 --notes-file - 經標準輸入(封閉執行器 runClosedGh 的 input,上限 16 MiB);ghFailureMessage 在結束碼 null 時帶 spawn 錯誤碼與訊號;release-recover.yml 寫入器改跑 $RUNNER_TEMP/recovery-tools(主分支)那一份,該 checkout 改 fetch-depth: 0(寫入器要 git show tag commit 與前一版 tag 的帳本)。合併後以 Release Recover(repository_dispatch recover-published-release)補建 v0.1.0-beta.162 的 GitHub Release,再 release:auto 讀回;release-orchestrator:main 走過 tag 時以 releaseContentDigest(與 classifyVersionBump 同一把尺)比出貨內容 —— 相同不算 stale-version、不同照舊、算不出 = unreadable;publish ready 而 tag ≠ main head 時,相同才派 Release Recover(recover-published-release)並等 release-recover.yml 在 main 上的 run,不同或讀不到就丟錯不派",
+      "evidence": [
+        "2026-12-13 Release run 49067202105:npm 三包發布成功(Build once and publish exact npm packages with provenance 綠);Publish and read back exact GitHub Release assets 紅在「❌ gh release create v0.1.0-beta.162 failed (exit null): 」",
+        "2026-12-13 量測:withManagedWorkflowNotes(releaseLedgerNotes(0aceb2207…, v0.1.0-beta.162)) = 132,301 位元組 > 131,072(超 1,229)",
+        "2026-12-13 scripts/tests/tools/test-release-github-release.mjs (五) 5 格:超過上限的說明不進 argv、改經標準輸入;原始碼沒有 --notes argv;結束碼 null 帶 spawn E2BIG / signal;Recover 寫入器跑主分支那份且 fetch-depth: 0;真 tag v0.1.0-beta.162 說明 > 上限、新參數最長 < 上限。突變(說明回到 argv / Recover 用回 tag 樹那份)各自紅,還原 → 25 格全綠",
+        "2026-12-13 infra/governance/test/release-workflow.test.mjs:五步狀態 main 走過 tag 的四格(same → 五步全完成、different → stale-version、unreadable → unreadable、Release 未補建 → ready)、派工計畫(same → 派 Recover 一筆、等 main sha 的 release-recover.yml;different / unreadable / 沒量 → 丟錯)、常數對得上 release-recover.yml 的 types、真 tag 162 對 161 指紋不同;突變(不看出貨內容 / main 走過 tag 仍重派 Release / 指紋一律相同)各自紅,還原 60 項全綠",
+        "2026-12-13 還差:修正合併後以 Release Recover 補建 v0.1.0-beta.162 的 GitHub Release、release:auto 讀回與 consumer 走完,才改 done。不在 162 那一節的變更帳本登記 —— 162 已出貨,帳本是出貨檔,改它會讓 main 的出貨內容與 tag 不同(mainReleaseContentVersusTag 判 different → 補建停住);做完時 doneRef 寫 0.1.0-beta.163,在那一版的 noVisibleChange 登記"
+      ],
+      "goalLink": {
+        "none": "發版流程可靠性(帳本說明長度不擋 GitHub Release)"
+      }
+    },
+    {
       "id": "BL-472",
       "oldIds": [],
       "kind": "engineering",
