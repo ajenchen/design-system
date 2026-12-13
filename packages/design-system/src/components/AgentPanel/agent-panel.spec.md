@@ -47,7 +47,7 @@ traits:
 藍提亮 blue-2、招喚波 blue-5→indigo-5→purple-5、FAB 環/光圈 blue-4 / purple-4;色相固定 258 / 294,
 兩緞帶明度各跨 .37 保留原稿立體感,尾端停在 -7 使 dark `--surface-raised` 上仍可辨);品牌色不隨主題
 (`tokens/color/color.spec.md`「品牌」段),資產內嵌 light 數值而非 var(),每個常數行尾 `// = --color-xxx-N`
-由 `scripts/agent-logo-brand-scale-invariant.mjs` 機械比對(容差 .01);FAB 環/光圈只 import `AGENT_BRAND`。
+由 `scripts/gates/static/agent-logo-brand-scale-invariant.mjs` 機械比對(容差 .01);FAB 環/光圈只 import `AGENT_BRAND`。
 SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用 token `--motion-easing-exit` 的
 逐字鏡像(檔頭註記;改 token 必同步);`SWELL` / `SETTLE` 是本家族自己的值(上方「動畫的值」表)。
 
@@ -118,7 +118,7 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
     保留才看得出演變)。改動理由與 DS 既有語言一致 —— `../Dialog/dialog.spec.md`「Overlay click:點擊 overlay 關閉」、
     「洞外點下去是外部點擊 → 關閉(modal 語意)」,先前的「點了不關」反而是那條線上的例外。
     **並存 modal 時只關面板、modal 留著**(2026-09-17 user 在 a / b 兩案中選 a):遮罩在面板的保留集合裡,並存 modal 的
-    外部點擊守衛看到目標**按下當時**落在保留區子樹內就不關(遮罩與入口鈕點了就卸載,觸控在 click 時才判 —— 守衛用按下當時的傳遞路徑,`../Dialog/dialog.spec.md`「框外事件的守衛」),所以並存邏輯一行未動;面板收掉後 modal 自然完整露出。**遮罩分兩段時(宿主那段 portal 出去蓋 App Bar)同一條**:保留遮罩就連宿主那段一起保留,滑鼠與觸控點 App Bar 上的遮罩都只關面板(`lib/overlay-coexistence.ts` `withMaskHostSegments` / `logicalPath`;閘 `scripts/dialog-coexistence-invariant.mjs` AS9)。**在 AppShell 裡**:AppShell 把整個 `agent` 槽位(AgentPanelDock:面板、遮罩、入口鈕)包成並存 modal 的常駐節點,與並存定位框一起由 `useAppShell().coexistence` 交出(`../AppShell/app-shell.spec.md`「Dialog / Sheet / Popover 互動」)。
+    外部點擊守衛看到目標**按下當時**落在保留區子樹內就不關(遮罩與入口鈕點了就卸載,觸控在 click 時才判 —— 守衛用按下當時的傳遞路徑,`../Dialog/dialog.spec.md`「框外事件的守衛」),所以並存邏輯一行未動;面板收掉後 modal 自然完整露出。**遮罩分兩段時(宿主那段 portal 出去蓋 App Bar)同一條**:保留遮罩就連宿主那段一起保留,滑鼠與觸控點 App Bar 上的遮罩都只關面板(`lib/overlay-coexistence.ts` `withMaskHostSegments` / `logicalPath`;閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS9)。**在 AppShell 裡**:AppShell 把整個 `agent` 槽位(AgentPanelDock:面板、遮罩、入口鈕)包成並存 modal 的常駐節點,與並存定位框一起由 `useAppShell().coexistence` 交出(`../AppShell/app-shell.spec.md`「Dialog / Sheet / Popover 互動」)。
     **API**:`AgentPanel` 新增 `onClose`(命名依據 `ds-canonical/references/props-naming.md`「關閉 overlay session」,
     與 Dialog / Sheet / Popover 同名同義);面板不自己關 `open`,只發通知(同 `onModeChange` 的分工)。
     `onClose` **必填**(2026-09-18 修正):第一版寫成可選、理由是「向後相容」,結果沒傳的那些照舊點了不關,
@@ -134,7 +134,7 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
     **接住**留白處的指標:**點它會關閉面板**(2026-09-17 裁示,見上方「形態」表),但不會穿到底下去關掉並存的 modal 或碰到宿主
     (2026-09-16 user 第二次回報:第一版遮罩 `pointer-events:none`,點擊穿過去打到 modal 的外部點擊偵測、把 modal 關掉;修法 = 遮罩在面板的保留集合裡、
     modal 的外部點擊守衛把常駐殼子樹裡的目標視為不關,Dialog 遮罩算洞時「遮罩不是洞」);面板的關閉有四條路(× / 入口鈕 / 浮層時點遮罩 / 浮層時 Esc,見「Esc 與關閉語意」);
-  - **範圍** = 在 AppShell 裡:**並存的宿主**(`../AppShell/app-shell.spec.md`「API skeleton」`coexistence.maskContainer`,與並存 Dialog / FileViewer 同一份值,不另開參數)—— 平台 App Bar 在 AppShell 外(左側)時一起蓋住、點它同樣關閉面板;遮罩分兩段(AppShell 根節點那段 + 宿主其餘部分那段,`lib/overlay-coexistence.ts` `CoexistenceMask` `maskContainer`),兩段都在面板的保留集合裡。單獨使用(不在 AppShell 裡)只蓋宿主。閘 `scripts/dialog-coexistence-invariant.mjs` AS6。
+  - **範圍** = 在 AppShell 裡:**並存的宿主**(`../AppShell/app-shell.spec.md`「API skeleton」`coexistence.maskContainer`,與並存 Dialog / FileViewer 同一份值,不另開參數)—— 平台 App Bar 在 AppShell 外(左側)時一起蓋住、點它同樣關閉面板;遮罩分兩段(AppShell 根節點那段 + 宿主其餘部分那段,`lib/overlay-coexistence.ts` `CoexistenceMask` `maskContainer`),兩段都在面板的保留集合裡。單獨使用(不在 AppShell 裡)只蓋宿主。閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS6。
   - **淡入** = 與面板同相的 `--motion-duration-surface`(見「動畫總表」),偏好減少動態時不淡入。
   「像 Sheet」只到外觀:面板**不是** Sheet、也不用 `SheetOverlay`(Sheet 遮罩是 `z-50`,跟一般 modal 同層 —— 層級表第 7 列,AI agent 浮層與它的遮罩在第 5、6 列,疊在它上面的一般確認框要照樣能操作;且面板永不進 Radix 的 DismissableLayer 疊,見負向鐵律)。
   世界級對照:各家**預設**都是點遮罩即關 —— Material Components Web dialog 的 `scrimClickAction` 預設 `close`
@@ -161,7 +161,7 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
   <https://html.spec.whatwg.org/multipage/interaction.html#close-requests>;桌機上一頁不在其中、只做歷史導航。
   浮層時的 Esc 關閉走 keydown(`useEscapeRegion`),不用 CloseWatcher —— 用了會讓 Android 返回鍵也一起收掉代理。原依據「Esc 永遠不關面板」已隨 2026-10-14 失效;
   2026-09-29 待辦總帳 OD3,完整對照在 `governance/planning/2026-09-06-agent-principles-v14.md` 來源總帳)。
-  示範 `agent-panel.stories.tsx` UrlRegistryDemo;閘 `scripts/agent-url-registry-demo-invariant.mjs` S9。
+  示範 `agent-panel.stories.tsx` UrlRegistryDemo;閘 `scripts/gates/browser/agent-url-registry-demo-invariant.mjs` S9。
   對照(同一條「模態抽屜選定目的地即讓位、常駐抽屜維持」):
   [Material navigation drawer:modal 供手機、選定項目即 `drawerLayout.close()`;standard 供平板 / 桌機、可與內容同時互動](https://github.com/material-components/material-components-android/blob/master/docs/components/NavigationDrawer.md)、
   [Material side sheet:standard 與主區域共存並可同時互動;modal 阻擋其餘畫面](https://github.com/material-components/material-components-android/blob/master/docs/components/SideSheet.md)、
@@ -169,8 +169,8 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
   [Android supporting pane:compact 寬度把輔助內容放主內容下方或 bottom sheet,medium / expanded 才並排](https://developer.android.com/develop/ui/compose/layouts/adaptive/canonical-layouts)。
 
   **量的是 AppShell 的版面寬,不是視窗**(「版面規則」§1:ResizeObserver 量 AppShell 根節點看得到的寬,不量 window、不含水平捲出去的部分 ——
-  側欄收合、分頁切換都不會發 window resize)。排法的判定表 = `scripts/test-app-shell-layout-model.mjs`;
-  瀏覽器閘 `scripts/app-shell-layout-invariant.mjs` 驗真頁面逐步等於模型,並守遮罩、層級(40 < 45 < 50)、把手外側命中與浮層時宿主不可操作。
+  側欄收合、分頁切換都不會發 window resize)。排法的判定表 = `scripts/tests/test-app-shell-layout-model.mjs`;
+  瀏覽器閘 `scripts/gates/browser/app-shell-layout-invariant.mjs` 驗真頁面逐步等於模型,並守遮罩、層級(40 < 45 < 50)、把手外側命中與浮層時宿主不可操作。
 
   **Toast 不為面板讓位**:並排或浮層,Toast 都以整個視窗為準、落在套件預設角落,可能疊在面板上 —— 刻意如此,不是 bug
   (user 2026-10-13 22:14 選甲:「確保符合世界級的設計和我們一致的設計語言就甲」;題目、規則與理由只住 `../Toast/toast.spec.md`「落點」)。面板不向 Toast 登記或提供任何幾何。
@@ -181,7 +181,7 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
   標題=chrome typography `text-body-lg font-medium`(16;`header-canonical.spec.md`「Title typography」)。
   **標題群 ↔ 動作群間距 = `--layout-space-loose`**(2026-09-02 user 拍板「我覺得聊天標題的右邊chevron 至少與其右方按鈕距離loose space token」):
   ChromeHeader 根層預設 `gap-2` 在長標題截斷時會讓 chevron 貼到 28px 圖示鈕(8px)、被讀成同一群;本面板以
-  className 覆寫根層 gap 為 loose,其餘 ChromeHeader 消費者(Dialog / AppShell)不受影響。
+  className 覆寫根層 gap 為 loose,其餘 ChromeHeader 消費者(Sidebar / AppShell / FileViewer;Dialog 的標頭是 SurfaceHeader,不在這一家)不受影響。
   **不取 14**(2026-09-02 user 問「我覺得 ai agent 的 overlay header 的字體大小可以客製化選用14px那個，你看到底要用哪一個比較好」→ 判定維持 16):14 是 non-modal 浮層(Popover / Coachmark /
   Tooltip)的專屬檔(`popover.spec.md` Modal / Non-modal 字級表),AgentPanel 是與 AppShell aside 同級的常駐面板,
   改 14 = 與相鄰 aside 標題不同級,且標誌 24 / 箭頭 20 是照 16 字配的 tier(縮字後箭頭偏大);垂直置中不受影響。
@@ -208,12 +208,12 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
 
 ### 3. AgentConversation(訊息卷軸區)
 
-- ScrollArea(跨 OS 一致捲軸;Dialog body 同法)包 `flex-1`;內距 16(--layout-space-loose;標準密度 16 / 寬鬆密度 24),上與左右同值、下見下一條 —— 第一則是我方氣泡時,它有底色、外框完整 → 照規則 2 表 bounded 那一列,標頭 → 它 = `loose`、上與左右對稱(這一段只管頂部;底部見下一條,恆 48、不看最後一則是誰 —— 不套規則 4 表 bounded → `loose` 那一列【AI 推導 2026-11-14】)(`../../tokens/layoutSpace/layoutSpace.spec.md`「元件角色」那段與規則 2 表;依據 user 2026-11-14 在 A5 成品頁的留言 ①,逐字住那一段);代理先開口(第一則是沒有底色的代理文字)時也是同一個值 —— 對話區只有一個上內距值,不知道第一則是誰;本規格不另訂,照該檔規則 2「適用範圍與量法三點」(1)「容器只有一個上內距、標頭底下第一個東西隨內容換的」那一句(那一句是【AI 推導 2026-11-14】;`scripts/header-first-gap-invariant.mjs` 那一格登記成例外 `loose`)。【更正 2026-11-14】2026-11-13(A5)把上內距改成 `tight`(12 / 16);留言 ① 說原本比較美觀(陳述)、並問這個理由是否成立(問句),AI 評估同意,已改回 2026-09-02 隨本規格入庫的 16 / 24;**輪距 40**(我方↔代理)=
+- ScrollArea(跨 OS 一致捲軸;Dialog body 同法)包 `flex-1`;內距 16(--layout-space-loose;標準密度 16 / 寬鬆密度 24),上與左右同值、下見下一條 —— 第一則是我方氣泡時,它有底色、外框完整 → 照規則 2 表 bounded 那一列,標頭 → 它 = `loose`、上與左右對稱(這一段只管頂部;底部見下一條,恆 48、不看最後一則是誰 —— 不套規則 4 表 bounded → `loose` 那一列【AI 推導 2026-11-14】)(`../../tokens/layoutSpace/layoutSpace.spec.md`「元件角色」那段與規則 2 表;依據 user 2026-11-14 在 A5 成品頁的留言 ①,逐字住那一段);代理先開口(第一則是沒有底色的代理文字)時也是同一個值 —— 對話區只有一個上內距值,不知道第一則是誰;本規格不另訂,照該檔規則 2「適用範圍與量法三點」(1)「容器只有一個上內距、標頭底下第一個東西隨內容換的」那一句(那一句是【AI 推導 2026-11-14】;`scripts/gates/browser/header-first-gap-invariant.mjs` 那一格登記成例外 `loose`)。【更正 2026-11-14】2026-11-13(A5)把上內距改成 `tight`(12 / 16);留言 ① 說原本比較美觀(陳述)、並問這個理由是否成立(問句),AI 評估同意,已改回 2026-09-02 隨本規格入庫的 16 / 24;**輪距 40**(我方↔代理)=
   8+24(工具列 xs 高)+8,懸停工具列絕對定位於輪距內,出現不推擠。
 - **底部內距 = `--layout-space-bottom` 48**:捲到最底時,最後內容(常駐工具列)→ 輸入盒至少 48(user 2026-09-02 23:14
   「當聊天內容捲到最底時,那個工具列距離prompt input 應該至少要留 bottom (layout space token, 48px)的距離吧？」)。
   對話區**不**宣告 `data-layout-body`(不讓容器依最後一則自判,維持恆 48;user 原話只講常駐工具列在最後的情況,「不看最後一則是誰」是【AI 推導 2026-11-14】);
-  `scripts/layout-body-edges-invariant.mjs` 以例外 `agent-conversation-end-48` 登記這一格(`scripts/layout-body-edges-exceptions.json`)。
+  `scripts/gates/browser/layout-body-edges-invariant.mjs` 以例外 `agent-conversation-end-48` 登記這一格(`scripts/data/layout-body-edges-exceptions.json`)。
 - **常駐判定 = 本元件**:直接子 `AgentMessage` 中最後一則 `role="agent"` 的工具列常駐(在流內佔位),
   其餘懸停/鍵盤聚焦時瞬間出現(絕對定位,零推擠);consumer 不設 `pinned`(SSOT,各 agent 一致)。
 - **自動捲到最新**:掛載與訊息數增加時捲到底;使用者往上捲離底部 > 40px 時不搶捲(往上捲 = 正在讀舊訊息,不把人拉走);
@@ -227,7 +227,7 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
 - 附件列(氣泡內文字上方):**`<Chip variant="assist">`**(按鈕語意;位置距氣泡緣左 12/
   上 8、與文字距 8;**chip 相互垂直/水平間距 4**=與 Combobox 內 Tag 區間距一致
   (combobox.tsx Tag area gap 預設 4;2026-09-02 拍板,非 ChipGroup filter 的 gap-2))。A11y:`aria-label="附件:{檔名}"`。
-- **長內容不撐破**(2026-12-01,BL-146;下游 workspace 回報):氣泡與代理回覆內文 `break-words`(長網址 / 長字串在最寬處斷行,同 InlineEdit 多行 view);附件長檔名照 Chip 的「長標籤」:chip 最寬 = 附件列(= 氣泡內寬)、標籤截斷、截斷了才用 Tooltip 補全(`../Chip/chip.spec.md`「長標籤」)。閘 `scripts/agent-message-overflow-invariant.mjs`(test-only 範例「長網址與長檔名:泡泡不撐破」)。
+- **長內容不撐破**(2026-12-01,BL-146;下游 workspace 回報):氣泡與代理回覆內文 `break-words`(長網址 / 長字串在最寬處斷行,同 InlineEdit 多行 view);附件長檔名照 Chip 的「長標籤」:chip 最寬 = 附件列(= 氣泡內寬)、標籤截斷、截斷了才用 Tooltip 補全(`../Chip/chip.spec.md`「長標籤」)。閘 `scripts/gates/browser/agent-message-overflow-invariant.mjs`(test-only 範例「長網址與長檔名:泡泡不撐破」)。
 - **代理回覆的內文**(2026-11-26 立):產品把回覆直接放成**不加 class** 的 `p` / `ul` / `ol` / `blockquote`(markdown 轉出來的樣子),當代理那一則的**直接子節點**;間距、項目符號、引用線由代理那一側給,產品不自己加。由來:user 2026-11-26 第六輪決策卡 E1 選「A:AgentMessage 代理那一側自帶內文樣式,產品直接放不加 class 的 p / ul / ol / blockquot」(回覆紀錄只存到這裡;選項文字由 AI 撰寫),附意見(逐字)「要確認樣式符合 ds 一致的設計語言且不違背世界級的設計」。下表的值是 AI 依這句意見查 DS 既有值與世界級對照後定的【AI 推導 2026-11-26】,對照與判讀見下一條。
 
   | 項目 | 值 | 消費的 SSOT |
@@ -238,7 +238,7 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
   | 引用 | 左線 1px `border-divider`、線到字 12、字色 `text-fg-secondary`、不斜體;引用裡有好幾段時段距同上 | 同家族思考塊內文那條線(本檔「5. AgentThinking」Anatomy:`border-l border-divider` + 左縮排 12;完成步驟 `text-fg-secondary`)|
   | 連結 | 見本節第一條 | — |
 
-  範圍:清單與引用只套**不帶 class** 的(DS 元件內部的清單都帶 class,不會被加上項目符號);段距只看直接子節點 —— 內文外面再包一層 `div` 就不生效,不要包。我方氣泡不套這組(使用者打的字照原樣顯示)。機械:`scripts/agent-panel-reopen-state.mjs` 的 P 系列(量「回覆內文」範例,`--selftest` 拿掉這組樣式 / 套到我方氣泡 / 首段加外距 / 段距改回 8 / 不分有沒有 class 套到所有清單都必須紅)。
+  範圍:清單與引用只套**不帶 class** 的(DS 元件內部的清單都帶 class,不會被加上項目符號);段距只看直接子節點 —— 內文外面再包一層 `div` 就不生效,不要包。我方氣泡不套這組(使用者打的字照原樣顯示)。機械:`scripts/gates/browser/agent-panel-reopen-state.mjs` 的 P 系列(量「回覆內文」範例,`--selftest` 拿掉這組樣式 / 套到我方氣泡 / 首段加外距 / 段距改回 8 / 不分有沒有 class 套到所有清單都必須紅)。
 - **代理回覆的內文 —— 世界級對照**(2026-11-26 讀原檔逐行對照;數字換成 px,字級寫在第一欄):
 
   | | 段距 | 清單縮排 | 項目之間 | 首尾 | 項目符號 | 引用 |
@@ -255,7 +255,7 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
 - 標題狀態換字:進行中「思考中」/完成「思考過程」;AI 回覆中自動展開、回覆完自動收合。
 - 標題的字可換(2026-11-26 起,E11;之前寫死):`labels?: Partial<AgentThinkingLabels>` —— `titleThinking`(進行中)/ `titleDone`(完成);
   取值順序 = `labels` → I18nProvider 的 `agent-panel` 那一組(AgentPanel 家族共用的 componentKey;鍵名同上)→ DS 預設「思考中 / 思考過程」(`../../lib/i18n/README.md`「Fallback chain」)。
-  同家族的 AgentDecisionCard 同一套三層(`./agent-decision-card.spec.md`「字」條);閘 `scripts/i18n-labels-override-invariant.mjs`(T 列)。
+  同家族的 AgentDecisionCard 同一套三層(`./agent-decision-card.spec.md`「字」條);閘 `scripts/tools/i18n-labels-override-invariant.mjs`(T 列)。
 - Chevron=accordion 慣例(Suffix 位、rotate-180、減少動態下不轉);旋轉跟下方思考內容同一份時長與曲線 —— `disclosureIndicatorMotion`,`--motion-duration-disclosure` 200ms、`ease-out`(本檔「動畫總表」;owner = `tokens/motion/motion.spec.md「展開箭頭跟它打開的東西同步」`);色=`text-fg-muted`
   恆定(同 Select/Combobox 觸發器 chevron:select.tsx `text-fg-muted`),**不吃微光、不隨懸停變色**
   (Accordion 亦僅 chevron 靜色;2026-09-02 拍板)。
@@ -337,7 +337,7 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
 ### 附:空狀態
 
 - 問候區圖示位=`<AgentLogo state="attract" size={48}>`(招喚態邀請開始);
-  其餘照既有 Empty 元件(icon slot)。位置與內距:空狀態放在 Anatomy 中間那一格(沒有訊息時取代 AgentConversation),**在標頭與輸入框之間的可用範圍正中**(標頭底 → 空狀態頂 = 空狀態底 → 輸入框頂;`../Empty/empty.spec.md`「垂直定位」有框 → 垂直置中 —— 面板有標題列與邊線,算有框【AI 推導 2026-11-13】;放不下時從頂開始、可捲動,同一列),包層上下不給內距:垂直置中的狀態不套規則 2 / 4 的上下距離(SSOT = `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 2「適用範圍與量法三點」(3),依據 user 2026-11-14 在 A5 成品頁的留言 ②,逐字住那一點)。左右留 `--layout-space-loose`【AI 推導 2026-11-14】:現況字到面板左右邊都是 86,看不出差別;只在面板很窄、說明很長時擋住字貼邊(`../Empty/empty.spec.md`「文字不限寬」:行寬由容器 padding 控制)。DS 元件本身沒有空狀態容器,這個包層目前住在範例輔助檔 `stories-helpers/scene/agent-demo.tsx` 的 `DemoConversation`;由 `scripts/header-first-gap-invariant.mjs`(置中格:上下兩段相等)與 `scripts/header-content-sides-invariant.mjs`(左右 = loose)機械檢查。
+  其餘照既有 Empty 元件(icon slot)。位置與內距:空狀態放在 Anatomy 中間那一格(沒有訊息時取代 AgentConversation),**在標頭與輸入框之間的可用範圍正中**(標頭底 → 空狀態頂 = 空狀態底 → 輸入框頂;`../Empty/empty.spec.md`「垂直定位」有框 → 垂直置中 —— 面板有標題列與邊線,算有框【AI 推導 2026-11-13】;放不下時從頂開始、可捲動,同一列;寫法 = 這一格的捲動區裡放 `<Empty placement="framed">`,2026-12-08 BL-357 起置中由 Empty 自己擺,不另包一層),上下不給內距:垂直置中的狀態不套規則 2 / 4 的上下距離(SSOT = `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 2「適用範圍與量法三點」(3),依據 user 2026-11-14 在 A5 成品頁的留言 ②,逐字住那一點)。左右留 `--layout-space-loose`【AI 推導 2026-11-14】:現況字到面板左右邊都是 86,看不出差別;只在面板很窄、說明很長時擋住字貼邊(`../Empty/empty.spec.md`「文字不限寬」:行寬由容器 padding 控制)。DS 元件本身沒有空狀態容器,這一格目前住在範例輔助檔 `stories-helpers/scene/agent-demo.tsx` 的 `DemoConversation`;由 `scripts/gates/browser/header-first-gap-invariant.mjs`(置中格:上下兩段相等)與 `scripts/gates/browser/header-content-sides-invariant.mjs`(左右 = loose)機械檢查。
 
 ## AgentLogo(標誌;附屬資產)→ `agent-panel-logo.spec.md`(2026-09-27 抽出,獨立 SSOT)
 
@@ -395,9 +395,9 @@ story 檔頭):本家族沒有可切換的視覺 variant/size prop —— 面板�
    自動捲動兩個 handler 都先擋掉「沒有版面」的情況,並記住最後一次看得見時的位置,
    回來時補上。**沒有版面時量到的數字不代表任何事,不能拿來做決定。**
 
-機械閘:`scripts/agent-panel-reopen-state.mjs`。
+機械閘:`scripts/gates/browser/agent-panel-reopen-state.mjs`。
 
-**F 條的最後半句「原分頁離開宿主後返回」**(2026-09-29 補,待辦總帳 OE2):瀏覽器從 back/forward cache 還原舊畫面時元件不會重新掛載,`defaultOpen=false` 不會再跑;`AgentPanelDock` 聽 `pageshow`(`persisted` 才算)自己關回去,「新對話」由宿主聽同一個事件重設(示範 `UrlRegistryDemo`;閘 `scripts/agent-url-registry-demo-invariant.mjs` S14,persisted:false 必不動)。
+**F 條的最後半句「原分頁離開宿主後返回」**(2026-09-29 補,待辦總帳 OE2):瀏覽器從 back/forward cache 還原舊畫面時元件不會重新掛載,`defaultOpen=false` 不會再跑;`AgentPanelDock` 聽 `pageshow`(`persisted` 才算)自己關回去,「新對話」由宿主聽同一個事件重設(示範 `UrlRegistryDemo`;閘 `scripts/gates/browser/agent-url-registry-demo-invariant.mjs` S14,persisted:false 必不動)。
 
 ## Esc 與關閉語意(2026-09-07 訂;2026-10-14 依形態分開)
 
@@ -418,7 +418,7 @@ story 檔頭):本家族沒有可切換的視覺 variant/size prop —— 面板�
 | 任一 | 焦點在面板裡改過、還沒存的欄位 | 欄位自己那一層先(`ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」;宣告了卻沒認領的那一下照常往下關,不困住使用者) | 照上列 |
 | 任一 | 焦點在面板外(Menu / Main / Dialog)且那裡開著浮層 | 關該區自己的浮層,不跨區碰面板(作用域封閉在焦點所在區) | — |
 
-**焦點**(AI 推導,WCAG 2.4.3):浮層形態**開啟時焦點進面板**(同 Dialog / Sheet;落在輸入盒);並排形態不移焦(維持現行)。**用鍵盤**關閉(浮層時 Esc、焦點在 × 上按 Enter / 空白鍵)後焦點回入口鈕 —— 入口鈕在面板開著時卸載、關閉時重掛,要還給新掛上的那一顆(`AgentPanelDock`);用指標關閉(點 ×、點遮罩)不搬焦點:被程式聚焦的入口鈕會自己彈出提示,點完 × 冒出一個提示不是使用者要的(2026-10-14 實作時量到,機械閘 `scripts/overlay-detached-anchor-invariant.mjs` A)。因版面被連帶關閉(「版面規則」§4)時焦點回 Main(同檔 §10)。
+**焦點**(AI 推導,WCAG 2.4.3):浮層形態**開啟時焦點進面板**(同 Dialog / Sheet;落在輸入盒);並排形態不移焦(維持現行)。**用鍵盤**關閉(浮層時 Esc、焦點在 × 上按 Enter / 空白鍵)後焦點回入口鈕 —— 入口鈕在面板開著時卸載、關閉時重掛,要還給新掛上的那一顆(`AgentPanelDock`);用指標關閉(點 ×、點遮罩)不搬焦點:被程式聚焦的入口鈕會自己彈出提示,點完 × 冒出一個提示不是使用者要的(2026-10-14 實作時量到,機械閘 `scripts/gates/browser/overlay-detached-anchor-invariant.mjs` A)。因版面被連帶關閉(「版面規則」§4)時焦點回 Main(同檔 §10)。
 
 **機制只有一個判定點**(2026-10-01):原本 `agent-panel.tsx` 自己掛一支 window 捕獲監聽(Radix 在 document 捕獲階段收 Esc、只送給疊最上層而不看焦點在哪一區;
 window 結構上一定早於它)。「這一下 Esc 該不該關浮層」全 DS 收成 `../../lib/overlay-escape.ts` 一支:面板的分區判定 = `useEscapeRegion(rootRef)`(行為逐條保留,
@@ -435,7 +435,7 @@ window 結構上一定早於它)。「這一下 Esc 該不該關浮層」全 DS 
 - 入疊還連帶吃到 `disableOutsidePointerEvents`(外點關閉)與焦點 trap,面板會從常駐 app UI 變成暫時性浮層。
 - 浮層時的遮罩是面板自家渲染的 `CoexistenceMask`(點擊 = 關閉面板,不是 Radix 的 dismiss 語意),**不是** Radix Overlay;「像 Sheet」只到外觀,不得改用 Sheet / SheetContent 承載面板。
 
-因為靜默,所以配一支機械閘:`scripts/agent-panel-dismissable-layer-invariant.mjs`。
+因為靜默,所以配一支機械閘:`scripts/gates/static/agent-panel-dismissable-layer-invariant.mjs`。
 
 ## 禁止事項
 
@@ -447,12 +447,12 @@ window 結構上一定早於它)。「這一下 Esc 該不該關浮層」全 DS 
 - ❌ 思考塊微光套到已完成步驟(僅標題+最新一行)。
 - ❌ 寫死面板寬(`style={{ width }}` / 寬度 class):寬度一律經 `widthRange` / `width` / `defaultWidth`,實際顯示寬與範圍由「版面規則」§5、§7、§9 算。
 - ❌ 讓 AgentPanel 進入 Radix 的 DismissableLayer 疊(見上節負向鐵律;機械閘
-  `scripts/agent-panel-dismissable-layer-invariant.mjs`)。
+  `scripts/gates/static/agent-panel-dismissable-layer-invariant.mjs`)。
 - ❌ 並排時用 Esc 關閉面板本身(並排是常駐 app UI;只有浮層時 Esc 才關,見「Esc 與關閉語意」)。
 - ❌ 用 Sheet / SheetContent 承載浮層(進 DismissableLayer 疊;遮罩 `z-50` 跟一般 modal 同層,不在層級表第 5 列)。
-- ❌ 手刻 `bg-overlay` 遮罩(浮層遮罩 = 與並存 Dialog 同一支 `CoexistenceMask`;機械閘 `scripts/app-shell-layout-invariant.mjs`)。
+- ❌ 手刻 `bg-overlay` 遮罩(浮層遮罩 = 與並存 Dialog 同一支 `CoexistenceMask`;機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs`)。
 - ❌ 把 `onClose` 寫成可選、或以「有沒有傳 `onClose`」決定遮罩點了關不關(2026-09-18:這樣寫過一次,沒傳的範例就靜靜地點了不關;
-  機械閘 `scripts/agent-panel-fixed-anatomy-invariant.mjs`)。
+  機械閘 `scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs`)。
 
 ## 邊界案例 scope
 
@@ -481,7 +481,7 @@ window 結構上一定早於它)。「這一下 Esc 該不該關浮層」全 DS 
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `agent-decision-card.spec.md`
 - `agent-panel-fab.spec.md`

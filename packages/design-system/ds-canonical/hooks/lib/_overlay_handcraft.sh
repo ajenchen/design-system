@@ -18,7 +18,7 @@
 #
 # 退場的三條(判的是「同一個檔案裡同時出現」,不是規格說的那件事 —— M37 代理;改由規格 + 稽核把關):
 #   2  多個 raw <Checkbox> 沒包 <CheckboxGroup>(整檔數 ≥ 2):同檔兩顆 ≠ 同一組選項 —— 2026-11-20 全樹唯一命中
-#      DataTable/cell-registry.tsx 是兩個不同儲存格的 renderer。確定性的判法在 scripts/checkbox-group-handcraft-invariant.mjs
+#      DataTable/cell-registry.tsx 是兩個不同儲存格的 renderer。確定性的判法在 scripts/gates/static/checkbox-group-handcraft-invariant.mjs
 #      (容器內 ≥ 2 顆帶可見 label 的 Checkbox;規格 checkbox.spec.md「群組模式(CheckboxGroup)」)。
 #   4  Popover panel(<PopoverHeader>)+ <MenuItem> 同檔:與現行規格相反 —— overlay-surface.spec.md「Menu 移植到 Dialog body」
 #      明文寫浮層 body 裡用 MenuItem、className 覆寫成 px-loose。

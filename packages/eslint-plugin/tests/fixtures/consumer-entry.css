@@ -1,0 +1,11 @@
+/* 消費者自己在入口加 @theme 的情境(規則選項 cssEntry 指到這裡,自加的顏色才被認得)。 */
+@import "./ds-entry.css";
+
+@theme inline {
+  --color-approval-accent: var(--primary);
+}
+
+/* 消費者自己寫的一般 class(名字剛好長得像 utility:my- = margin-y)—— 入口指到這裡就算「有樣式」。 */
+.my-card {
+  padding: var(--layout-space-tight);
+}

@@ -11,7 +11,7 @@
  *   - 邊緣抽屜(Sheet):slide-edge(100%),正當地無 zoom;Sheet 的遮罩與 Dialog / FileViewer 的遮罩同樣吃 surfaceMotion
  * 本 module 統一「何時播 + 時長 + 曲線 + 收尾 + reduced-motion」,不管幾何原型(對齊世界級 tier 分層)。
  * 消費端**只寫幾何**(`data-[state=closed]:fade-out-0` 這類設定 `--tw-enter-*` / `--tw-exit-*` 變數的 class),
- * 不得自己寫 `data-[state=…]:animate-in / animate-out` —— 閘 `scripts/motion-ssot-invariant.mjs`。
+ * 不得自己寫 `data-[state=…]:animate-in / animate-out` —— 閘 `scripts/tools/motion-ssot-invariant.mjs`。
  *
  * Easing:進場減速(--motion-easing-enter)/ 出場加速(--motion-easing-exit),由 data-state gate。
  *
@@ -21,7 +21,7 @@
  * Sheet / FileViewer)是 `open`。原本寫 `data-[state=open]`,Tooltip 兩種打開都對不上,進場動畫從來沒播過。
  * 改成「不是 closed」一個判準涵蓋全部打開狀態,權重與原本相同(屬性選擇器一級)。消費端的**進場幾何**(fade-in / zoom-in /
  * slide-in-from)也用同一個判準(`not-data-[state=closed]:fade-in-0`)—— 否則動畫播了、起點變數沒設,看起來還是不動;
- * 閘 `scripts/motion-ssot-invariant.mjs` M1c 擋 `data-[state=open]:` 開頭的進場幾何。
+ * 閘 `scripts/tools/motion-ssot-invariant.mjs` M1c 擋 `data-[state=open]:` 開頭的進場幾何。
  * 世界級:shadcn Tooltip 進場無條件宣告(`animate-in … fade-in-0 zoom-in-95`,只有收起看 `data-[state=closed]`),
  * 每次打開都播 —— <https://github.com/shadcn-ui/ui/blob/c257f688cf4de7ec10cc1be84cad29cd4631182c/apps/v4/registry/new-york-v4/ui/tooltip.tsx#L44>(2026-10-13 開檔核對;2026-11-21 釘 SHA 時重核:className 那一行在 L44,原連結的行號 L29-L33 對不到)。
  *
@@ -62,7 +62,7 @@ export const surfaceMotion = `[--tw-duration:var(--motion-duration-surface)] ${E
 // 計算值保留百分比(視窗縮放不改計算值),所以只有換檔會過渡、拉視窗不會。
 // 打開那一下不過渡:CSS 過渡只在「已經畫過的元素」的計算值改變時開始,內容第一次掛上沒有前一個值(閘量 W3)。
 // 只宣告在 motion-safe 底下(同「何時播」):要求減少動態時直接換寬。高度不動畫(motion.spec.md「在畫面上變化」)。
-// 閘:scripts/open-close-motion-invariant.mjs W1 / W2 / W3(瀏覽器量計算後的過渡、減少動態、打開那一下)。
+// 閘:scripts/tools/open-close-motion-invariant.mjs W1 / W2 / W3(瀏覽器量計算後的過渡、減少動態、打開那一下)。
 /** 開著的模態面板換寬(Dialog)— 250ms、兩頭緩;只在沒有要求減少動態時 */
 export const surfaceResizeMotion = 'motion-safe:[transition:max-width_var(--motion-duration-surface)_var(--motion-easing-standard)]'
 

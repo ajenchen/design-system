@@ -1,4 +1,5 @@
-# @implements AGENTS.md#Git / release canonical 「從 protected main 自動發布 immutable exact version;禁 mutable dependency tag」 sha:37f18f7b15fa
+# @implements AGENTS.md#Git / release canonical 「從 protected main 自動發布 immutable exact version;禁 mutable dependency tag」 sha:457a92f9222c
+# @implements-reviewed 2026-12-12: 這段改了 1.5 發版同意的覆蓋範圍 —— 「必須重新確認」改成「從同意那版起算的成品頁(含待決題)0 項才免重新確認」(BL-458,含同日規格核對改寫實;判定在 release-orchestrator.mjs consentReviewCoverage),另刪了退役清單那句重複的檔案指標;本處實作的那一句字沒變、意思沒變,判定不用改。
 # @implements infra/governance/release-workflow.json#steps.id=publish.completion 「npm-publish-success」 sha:364bb24ce196
 name: Release
 
@@ -115,16 +116,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-artifacts
-          node scripts/run-verified-npm.mjs -- pack ./packages/design-system --pack-destination release-artifacts --json --ignore-scripts
-          node scripts/run-verified-npm.mjs -- pack ./packages/storybook-config --pack-destination release-artifacts --json --ignore-scripts
-          node scripts/run-verified-npm.mjs -- pack ./packages/governance --pack-destination release-artifacts --json --ignore-scripts
+          node scripts/tools/run-verified-npm.mjs -- pack ./packages/design-system --pack-destination release-artifacts --json --ignore-scripts
+          node scripts/tools/run-verified-npm.mjs -- pack ./packages/storybook-config --pack-destination release-artifacts --json --ignore-scripts
+          node scripts/tools/run-verified-npm.mjs -- pack ./packages/governance --pack-destination release-artifacts --json --ignore-scripts
 
       - name: Generate deterministic release SBOM
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/run-verified-npm.mjs -- sbom --workspaces --package-lock-only --sbom-format=cyclonedx > "$RUNNER_TEMP/release.sbom.raw.json"
-          node scripts/release-sbom.mjs \
+          node scripts/tools/run-verified-npm.mjs -- sbom --workspaces --package-lock-only --sbom-format=cyclonedx > "$RUNNER_TEMP/release.sbom.raw.json"
+          node scripts/tools/release-sbom.mjs \
             --input "$RUNNER_TEMP/release.sbom.raw.json" \
             --output "$GITHUB_WORKSPACE/release-artifacts/release.sbom.cdx.json" \
             --tag "$RELEASE_TAG" \
@@ -134,7 +135,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/build-published-template-mirror.mjs --out="$RUNNER_TEMP/release-product-template"
+          node scripts/tools/build-published-template-mirror.mjs --out="$RUNNER_TEMP/release-product-template"
           node scripts/product-template-scaffold-lock.mjs \
             --root "$RUNNER_TEMP/release-product-template" \
             --output "$GITHUB_WORKSPACE/release-artifacts/product-template-scaffold.lock.json" \
@@ -144,7 +145,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/build-release-bom.mjs \
+          node scripts/tools/build-release-bom.mjs \
             --repo "$GITHUB_WORKSPACE" \
             --artifacts "$GITHUB_WORKSPACE/release-artifacts" \
             --output "$GITHUB_WORKSPACE/release-artifacts/release-bom.json" \
@@ -157,7 +158,7 @@ jobs:
             --require-clean \
             --require-release-ref \
             --allow-repository-dispatch
-          node scripts/build-release-bom.mjs --verify \
+          node scripts/tools/build-release-bom.mjs --verify \
             --repo "$GITHUB_WORKSPACE" \
             --artifacts "$GITHUB_WORKSPACE/release-artifacts" \
             --bom "$GITHUB_WORKSPACE/release-artifacts/release-bom.json" \
@@ -174,7 +175,7 @@ jobs:
       - name: Bind the exact six-file release set
         id: release_set
         run: >-
-          node scripts/release-set.mjs
+          node scripts/tools/release-set.mjs
           --artifacts "$GITHUB_WORKSPACE/release-artifacts"
           --github-output "$GITHUB_OUTPUT"
 
@@ -182,7 +183,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          node scripts/release-npm-publish.mjs
+          node scripts/tools/release-npm-publish.mjs
           --artifacts "$GITHUB_WORKSPACE/release-artifacts"
           --bom "$GITHUB_WORKSPACE/release-artifacts/release-bom.json"
           --repository "$GITHUB_REPOSITORY"
@@ -229,7 +230,7 @@ jobs:
 
       - name: Reject artifact substitution
         run: >-
-          node scripts/release-set.mjs
+          node scripts/tools/release-set.mjs
           --artifacts "$GITHUB_WORKSPACE/release-artifacts"
           --expected "${{ needs.build-and-publish-npm.outputs.release_set_sha256 }}"
 
@@ -237,7 +238,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          node scripts/release-github-release.mjs
+          node scripts/tools/release-github-release.mjs
           --artifacts "$GITHUB_WORKSPACE/release-artifacts"
           --repository "$GITHUB_REPOSITORY"
           --tag "${{ needs.resolve-release-request.outputs.tag }}"

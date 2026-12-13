@@ -1,4 +1,5 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
+import type * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
   Plus, Trash2, Settings, RefreshCw,
@@ -41,6 +42,19 @@ const SETTINGS_MENU = ['通知設定', '帳號設定']
 /** secondary + danger「放棄變更」= 後面還有一層確認(button.spec.md「danger prop — 語意意圖」表);按鈕本身寫在原位(變體閘看得到配對) */
 const DISCARD = { title: '是否放棄變更', body: '這份文件還有沒儲存的變更,放棄後無法復原。', confirmLabel: '放棄', doneTitle: '已放棄沒儲存的變更' }
 
+/**
+ * 「三種連結怎麼選」的對齊示範:審核意見的內文(最多兩行)+ 下方自己一行的「查看全部」。
+ * 「查看全部」點了是展開整段意見 = 動作 → 原生 button;結果該出現在畫面上、這裡沒有那個畫面,不接(檔頭 demo-actions 慣例)。
+ */
+function CommentExcerpt({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex max-w-sm flex-col items-start gap-[var(--layout-space-tight)]">
+      <p className="text-body line-clamp-2">差旅費比上季多了 18%,請補上出差行程與核銷單據;廠商報價只附了一家,依採購辦法需要三家比價,補齊後我再簽核。</p>
+      {children}
+    </div>
+  )
+}
+
 // ── Stories ───────────────────────────────────────────────────────────────────
 
 // ── WhenToUse — 何時使用 Button ──────────────────────
@@ -80,8 +94,8 @@ export const UsageGuidance: Story = {
           </div>
         </TutorialRule>
         <TutorialList>
-          <li>純粹跳到別頁(不改變任何狀態)→ 改用連結:螢幕報讀會念「連結」而不是「按鈕」</li>
-          <li>段落裡可點的文字 → 用原生連結 <code>&lt;a&gt;</code>,不把按鈕塞進段落</li>
+          <li>純粹跳到別頁(不改變任何狀態)→ 底層用連結 <code>&lt;a href&gt;</code>:螢幕報讀會念「連結」而不是「按鈕」;要連結的外觀就 <code>variant="link"</code> 加 <code>asChild</code> 包它(<StoryLink kind="Design System/Components/Button/設計原則" name="三種連結怎麼選">三種連結怎麼選</StoryLink>)</li>
+          <li>段落裡可點的文字 → 句中連結 <code>variant="link" inline</code>,不把有高度與內距的按鈕塞進段落</li>
           <li>只是展示的頭像 / 圖示(不能點)→ 用 Avatar / 圖示本身,不包成按鈕</li>
         </TutorialList>
       </UsageSection>
@@ -133,7 +147,7 @@ export const VariantRule: Story = {
       >
         <Button variant="text" startIcon={RefreshCw} onClick={done('已重新整理')}>重新整理</Button>
         <Button variant="text">查看更多</Button>
-        {/* 範例列靠左 → 選單 align="start"(popover.spec.md「Align 對齊 canonical」) */}
+        {/* 範例列靠左 → 選單 align="start"(elevation.spec.md「擺放」第 2 條) */}
         <DemoMenu align="start" items={SETTINGS_MENU}><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></DemoMenu>
       </TutorialRule>
 
@@ -152,11 +166,54 @@ export const VariantRule: Story = {
       </TutorialRule>
 
       <TutorialRule
-        title="link — 帶使用者前往其他頁面的按鈕"
-        note="視覺上像連結但需要 button 行為（React Router、事件處理）。放在內容區，不用於操作列，不嵌入段落文字（段落內用 HTML <a> 代替）"
+        title="link — 外觀像連結,樣子看擺的位置"
+        note={<>跟其他按鈕排成一組、句子裡、內容裡自己一行,各有一種樣子;點了做動作用按鈕、換頁包 <code>&lt;a href&gt;</code>。見 <StoryLink kind="Design System/Components/Button/設計原則" name="三種連結怎麼選">三種連結怎麼選</StoryLink>。操作列不用 link</>}
+      />
+    </TutorialPage>
+  ),
+}
+
+// 連結的三種樣子(button.spec.md「連結的三種樣子」,BL-432):依擺的位置選樣子,依點了做什麼選元素。
+export const LinkShapeRule: Story = {
+  name: '三種連結怎麼選',
+  render: () => (
+    <TutorialPage>
+      <TutorialRule
+        title="跟其他按鈕排成一組 → 按鈕型連結"
+        note={<>表單底部、卡片底部、空狀態的按鈕組裡用 <code>variant="link"</code>:跟同列按鈕同高、有一樣的左右內距,按鈕之間的距離才一致;沒有底線,滑過換字色</>}
       >
-        <Button variant="link">前往設定</Button>
+        <ButtonGroup>
+          <Button variant="primary" startIcon={Plus} onClick={done('已建立「未命名專案」')}>建立專案</Button>
+          <Button variant="link">匯入既有專案</Button>
+        </ButtonGroup>
+        <ExampleCaption>↑ 空狀態的按鈕組</ExampleCaption>
       </TutorialRule>
+
+      <TutorialRule
+        title="句子裡、前後有字 → 句中連結(inline)"
+        note="沒有高度、內距與框,字級、字重、行高跟著句子,跟前後文同一條基線;平常就有底線 —— 只靠顏色,色弱的人分不出哪幾個字能點"
+      >
+        <p className="text-body">
+          已選取本頁全部 50 個。{' '}
+          <Button variant="link" inline onClick={done('已選取全部 5,370 個項目')}>點此選取全部 5,370 個項目</Button>
+        </p>
+        <ExampleCaption>↑ 擴選提示列的句中連結(BulkActionBar「擴選提示列」)</ExampleCaption>
+      </TutorialRule>
+
+      <TutorialRule
+        title="內容裡自己一行 → 獨立文字連結(standalone)"
+        note="跟句中連結同一個沒有盒子的外形,只差沒有底線:字的左緣就是盒的左緣,跟上面的內文同一條邊;滑過只換字色,底線不出現"
+      >
+        <CommentExcerpt><Button variant="link" standalone>查看全部</Button></CommentExcerpt>
+        <ExampleCaption>✅ 審核意見下方的「查看全部」跟內文對齊</ExampleCaption>
+        <CommentExcerpt><Button variant="link">查看全部</Button></CommentExcerpt>
+        <ExampleCaption warn>❌ 換成按鈕型連結:左右內距讓字比內文多縮一段(中尺寸 17px),看起來沒對齊</ExampleCaption>
+      </TutorialRule>
+
+      <TutorialRule
+        title="點了做什麼,決定底層元素"
+        note={<>展開、選取、開對話框 → 原生 button(預設);換頁 / 開網址 → 同一個樣子加 <code>asChild</code> 包 <code>&lt;a href&gt;</code>,例:<code>{'<Button variant="link" standalone asChild><a href="/approvals/history">查看全部</a></Button>'}</code>。外觀不變,讀屏念「連結」、可以在新分頁開</>}
+      />
     </TutorialPage>
   ),
 }
@@ -330,7 +387,7 @@ export const OrderRule: Story = {
         note={<>對齊方向看這一列有沒有標題：有標題（標題在左）→ 按鈕靠右、primary 最右；沒有標題 → 按鈕靠左、primary 最左；Dialog / Sheet / Popover 的頁腳一律靠右。排序規則不因對齊方向改變，只是方向鏡像。判準與工具層的位置見 <StoryLink kind="Design System/Patterns/Action Bar" name="排列與結構">Patterns / Action Bar(操作列)→ 排列與結構</StoryLink></>}
       >
         {/* 2026-10-20 R1b-T8:原本的說明是「靠左:表單送出;靠右:對話框底部」,不是 SSOT 的判準 —— 判準是這一列有沒有標題
-            (patterns/action-bar/action-bar.spec.md:109),浮層頁腳靠右另由 dialog.spec.md:235 / overlay-surface.spec.md:245 規定 */}
+            (patterns/action-bar/action-bar.spec.md:109),浮層頁腳靠右另由 dialog.spec.md:235 / overlay-surface.spec.md:236 規定 */}
         {/* 兩種對齊並列 = loose;每一列的 群組 ↔ 旁邊的說明 = tight(說明在替那一組命名,layoutSpace.spec.md 規則 3) */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] w-full">
           <div className="flex items-center gap-[var(--layout-space-tight)]">

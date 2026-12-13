@@ -1,4 +1,4 @@
-// @internal 模組:Tabs 內部用,子路徑 index 不轉出口(scripts/gen-component-indexes.mjs 檔頭 @internal 排除)
+// @internal 模組:Tabs 內部用,子路徑 index 不轉出口(scripts/gates/static/gen-component-indexes.mjs 檔頭 @internal 排除)
 import * as React from 'react'
 import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, horizontalListSortingStrategy } from '@dnd-kit/sortable'

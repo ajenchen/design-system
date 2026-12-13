@@ -1,4 +1,4 @@
-// 偏移時鐘(shifted clock)—— 量測頁的「日期」唯一住處(2026-12-01 自 scripts/visual-audit.mjs 抽出,a11y 閘一起用)。
+// 偏移時鐘(shifted clock)—— 量測頁的「日期」唯一住處(2026-12-01 自 scripts/gates/browser/visual-audit.mjs 抽出,a11y 閘一起用)。
 //
 // 時間照常流動、「日期」恆 2026-07-15:日期元件內部 new Date()(Calendar today 圈 calendar.tsx 的 resolvedToday、
 // DateGrid today bar、DatePicker 以真實今天判斷的 disabledDate / 「此刻」)若跟著真實日期走,量到的結果每隔幾天就變

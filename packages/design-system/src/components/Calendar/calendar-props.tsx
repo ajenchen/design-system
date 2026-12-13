@@ -1,5 +1,5 @@
 // @internal — Calendar 的參數型別、事件型別、讀屏字串與其預設(BL-018 由 calendar.tsx 拆出,內容逐字搬移);不從 index 匯出
-// (scripts/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。
+// (scripts/gates/static/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。
 // 公開的型別(CalendarEvent / CalendarLabels / CalendarProps)由 calendar.tsx 轉出口,root barrel 照舊只從 calendar.tsx 拿。
 import * as React from 'react'
 import type { CategoricalColor } from '@/design-system/tokens/categorical-color'
@@ -184,7 +184,7 @@ type CalendarCreateProps =
 // 不收進來、照用那些參數(決策總帳 2026-11-25「labels 不收已有個別參數的字串」);事件、「+N」、清單與詳情的關閉等鍵隨各自的功能加進來
 //(週數欄的兩個鍵 weekNumberHeader / weekNumber 2026-11-25 隨 showWeekNumbers 加進來)。
 // 命名(AGENTS.md「命名 3 重 test」):(1) 本 DS 既有寫法 —— BulkActionBar `labels?: Partial<BulkActionBarLabels>`、AgentDecisionCard / Coachmark /
-// FileViewer / ProfileCard 同一形狀;鍵名的「前 / 後綴」用 `…Prefix` / `…Suffix`(AgentDecisionCard `recommendedSuffix`、BulkActionBar `hiddenSuffix`);
+// FileViewer / ProfileCard 同一形狀;鍵名的「前 / 後綴」用 `…Prefix` / `…Suffix`(AgentDecisionCard `recommendedSuffix`);
 // (2) 外部同名同義:Mantine Schedule `labels`(<https://github.com/mantinedev/mantine/blob/master/packages/@mantine/schedule/src/labels.ts>)、
 // react-day-picker `labels`(格陣 `labelGrid`、日期鈕 `labelDayButton`,今天在完整日期前加「Today, 」:
 // <https://github.com/gpbl/react-day-picker/blob/v9.14.0/src/labels/labelDayButton.ts#L25-L26>);
@@ -286,7 +286,11 @@ const DEFAULT_LABELS: CalendarLabels = {
   // 2026-11-26 加(事件詳情浮層):× 同 Popover 預設「關閉」;欄位名與佔位字【AI 推導】(佔位照 InlineEdit 空值的「加上…」寫法,inline-edit.spec.md「空值」)
   detailClose: '關閉',
   detailTitle: '標題', // 內文「標題」欄的標籤(可改時才有;2026-11-27 前是標題列就地編輯的讀屏名稱「事件標題」)【欄位本身 DT-TITLE(定);標籤字 AI 推導】
-  detailTime: '時間',
+  // 2026-12-08 起訖拆成兩欄(BL-353):「時間」一欄 → 「開始」「結束」兩欄【字 AI 推導:DatePicker.Range 兩端的預設讀屏名「開始日期 / 結束日期」的前兩字,date-picker.tsx DEFAULT_LABELS】
+  detailStart: '開始',
+  detailEnd: '結束',
+  // 結束改成比開始早時結束欄下方的錯誤說明(2026-12-08 BL-353;form-validation.spec.md 紅框之外必有文字訊息)【字 AI 推導】
+  detailErrorEndBeforeStart: '結束不能早於開始',
   detailAllDay: '全天',
   detailLocation: '地點',
   detailLocationPlaceholder: '加上地點…',
@@ -406,8 +410,8 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   /**
    * 工具列由產品自己組(BL-137,2026-12-01;calendar.spec.md「工具列」):傳了就整列換成這裡的內容,放在同一個工具列容器裡
    * (一列 sm、子項 gap-2、貼邊時左右 loose —— 容器與間距照舊由 Calendar 給,不另訂排法)。用 DS 的標準零件組:`CalendarNavigation`
-   * (包住 `CalendarPrevButton` / `CalendarTodayButton` / `CalendarNextButton`)、`CalendarTitle`、`CalendarViewSwitch`、`CalendarCreateButton`,
-   * 再加產品自己的按鈕(篩選、⋮、來源…)、拿掉不要的;不傳 = 預設排法(左 ‹ 今天 › + 標題,右 檢視切換 + 新事件 = 拆零件前的長相)。
+   * (包住 `CalendarTodayButton` / `CalendarPrevButton` / `CalendarNextButton`)、`CalendarTitle`、`CalendarViewSwitch`、`CalendarCreateButton`,
+   * 再加產品自己的按鈕(篩選、⋮、來源…)、拿掉不要的;不傳 = 預設排法(左 今天 ‹ › + 標題,右 檢視切換 + 新事件 = 拆零件前的長相)。
    * 「新事件」照舊由 `onCreateEvent` / `hideCreate` 二擇一:`CalendarCreateButton` 按了呼叫 `onCreateEvent`;產品換成自己的「新增 ▾」選單時明示 `hideCreate`。
    * 命名:DS 既有 `toolbar`(AgentMessage 的訊息工具列,同一個意思:那一列工具列的內容);React Big Calendar `components.toolbar`
    * (https://github.com/jquense/react-big-calendar/blob/master/src/Calendar.js)、FullCalendar `headerToolbar`(https://fullcalendar.io/docs/headerToolbar)。
@@ -425,7 +429,7 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
    * 工具列期間標題的下限(px;預設 `128`,calendar.spec.md「工具列」標題條)。標題是工具列裡唯一可壓縮的項目:空間不夠時它先縮到這個寬、
    * 縮到了按鈕才開始收(檢視切換換成下拉鈕 → 「新事件」收進「…」);比這個寬長的標題截斷、出完整文字提示。
    * 下限的原則(user 2026-12-04 D13,逐字見 action-bar.spec.md 第七節「搜尋框 / 標題」下限列):越小越好,取「這個寬顯示出來的內容在這個情境還能接受」;
-   * 內容越可控、越短,下限可以越小 —— 行事曆的標題可預測(預設 128 = zh-TW 必須完整的標題裡最長的日檢視「2026年10月30日」125;英文介面又開日檢視時傳 156),產品依自己的語系與提供的檢視調:一個行事曆一個值、不隨目前檢視切換(階梯只看工具列寬);只有月檢視的 zh-TW 行事曆可傳 96(月 89 完整)。
+   * 內容越可控、越短,下限可以越小 —— 行事曆的標題可預測(預設 128 = zh-TW 必須完整的標題裡最長的日檢視「2026年10月30日」125;英文介面又開日檢視時傳 156;這些字寬是 macOS 系統 UI 字型實量,DS 不載入字型檔、換平台字型寬度就變,規格同條),產品依自己的語系與提供的檢視調:一個行事曆一個值、不隨目前檢視切換(階梯只看工具列寬);只有月檢視的 zh-TW 行事曆可傳 96(月 89 完整)。
    * 標題本身沒有保護用的下限(任何寬都畫得出來,只是截斷),所以這個值就是有效下限,可以比預設小(props-naming.md 尺寸表「子部位的下限」)。
    * 命名:子部位前綴 `title`(同 `titleAs`)+ DS 上下限的名字 `minWidth`(props-naming.md「尺寸參數」);
    * Ant Design Table 欄位 `minWidth`「Min width of this column」(https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/table/index.en-US.md#L226)、
@@ -449,7 +453,7 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   /**
    * 事件開始時間的格式(`Intl.DateTimeFormat` 的選項,與 `locale` 一起用;傳了就整份取代預設,不合併)。
    * 預設 `{ hour: 'numeric', minute: '2-digit' }`(DS 日期元件共用的時間寫法,12 / 24 跟語系):zh-TW「上午10:00」、en-US「10:00 AM」、
-   * en-GB「10:00」(calendar.spec.md「資料語意」時間顯示)。詳情時間欄(平常與編輯中)的時間段也用這一份。
+   * en-GB「10:00」(calendar.spec.md「資料語意」時間顯示)。詳情開始 / 結束兩欄(平常與編輯中)的時間段也用這一份。
    * 月格只顯示開始時間:有時段的事件在標題前、滿 24 小時的有時段長條在含真起點的那一段標題前;窄寬時不顯示(calendar.spec.md「窄寬度」(1))。
    * 事件的讀屏名稱用同一個格式(`labels.event` 收到的 `when`)。時區一律是瀏覽器的時區 —— 顯示用時區參數第二段再定(calendar.spec.md「API(第一段)」)。
    * 命名同 FullCalendar `eventTimeFormat`(<https://fullcalendar.io/docs/eventTimeFormat>)。
@@ -458,8 +462,8 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
 
   /**
    * 事件的**日期段**寫法 —— 與 DatePicker 同一組設定(`DateFormatOptions` = `formatOptions` + `locale` + 日期段寫法函式 `format`,產品給 DatePicker 的那一份可以原樣傳進來)。
-   * 套用的地方:詳情時間欄(平常與編輯中的字;編輯中那個 `DatePicker.Range` 的語系也是它)、議程裡滿 24 小時的有時段事件的起訖日期時刻
-   * (兩處同一份寫法,calendar.spec.md「事件詳情浮層」時間欄)。不套用:格陣與工具列的標題、星期名、議程左欄的日期(月 + 日 + 星期的標題寫法)、
+   * 套用的地方:詳情開始 / 結束兩欄(平常與編輯中的字;編輯中那兩個 `DatePicker` 的語系也是它)、議程裡滿 24 小時的有時段事件的起訖日期時刻
+   * (兩處同一份寫法,calendar.spec.md「事件詳情浮層」開始 / 結束)。不套用:格陣與工具列的標題、星期名、議程左欄的日期(月 + 日 + 星期的標題寫法)、
    * 讀屏名稱裡的日期 —— 那些跟 `locale` 走。
    * `formatOptions` 只取日期欄位(年 / 月 / 日 / 星期 / 紀元 / `dateStyle`),時間段一律照 `eventTimeFormat`、時區一律是瀏覽器的【AI 推導】;
    * `locale` 管這一段整串字(Intl 一個格式化器排日期與時間,區間的連接字也跟它;例 zh-TW 跨日寫「至」)。
@@ -504,14 +508,17 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   /**
    * 開哪幾種檢視,也是工具列切換鈕的順序;預設 `['month']`(週 / 日 / 議程看產品的資料決定開不開,理由見 calendar.tsx DEFAULT_VIEWS)——
    * 只開一種時不畫切換鈕(看 `views` 有幾項,不看回呼有沒有傳)【AI 推導】。
+   * 順序必須照時間跨度由小到大(日 → 週 → 月)、議程放最後,停用的項目一樣算;DS 照陣列畫、不自動排序,排錯 → 開發提醒 `calendar/views-order`
+   *(寫錯類,不能認領;BL-435,user 2026-12-11 採乙;規則 calendar-views.spec.md「API」)。
    * 一項可以寫成 `{ view: 'week', disabled: true, disabledReason: '即將推出' }`:照畫在切換裡、不能切過去,給了原因的方向鍵停得到、
    * 滑過與聚焦出原因、讀屏念得到(BL-096,2026-12-01;規則 segmented-control.spec.md「狀態 › disabled」)。停用的項目也算一項 ——
    * 月 + 停用的週 / 日 = 3 項,照畫切換。
    */
   views?: readonly CalendarViewOption[]
   /**
-   * 目前的檢視(受控);`defaultView` 預設 = `views` 裡第一個沒停用的(BL-096;2026-12-01 前 = `views[0]`)。
-   * 不在 `views` 裡或那一項停用了 → 開發期警告、畫第一個沒停用的(停用項不得是目前的檢視,同 SegmentedControl 契約)。
+   * 目前的檢視(受控);`defaultView` 預設 = `views` 裡有月而且月沒停用 → 月,否則第一個沒停用的(BL-435,user 2026-12-11
+   * 「我覺得ds可以預設開啟月？」+「可以」;2026-12-01 到 0.1.0-beta.161 = 第一個沒停用的,更早 = `views[0]`)。
+   * 不在 `views` 裡或那一項停用了 → 開發期警告、畫同一條規則的預設檢視(停用項不得是目前的檢視,同 SegmentedControl 契約)。
    */
   view?: CalendarView
   defaultView?: CalendarView

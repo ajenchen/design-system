@@ -92,11 +92,11 @@ Tailwind utility 透過 `@theme inline` 橋接 semantic token，元件寫 `bg-pr
 | Utility            | 用途 |
 |--------------------|------|
 | `text-foreground`  | 主要文字（一般資訊）;實色,見下方「主要文字實色」|
-| `text-fg-secondary`| 次要資訊、helper text;閱讀時的結構標籤 —— DescriptionList 的 dt、DataTable 表頭、閱讀情境的 FieldLabel(`../../components/Field/field.spec.md`「閱讀情境」)。**三者同色的唯一清單在這一格**,各元件直接用 `text-fg-secondary`,不開別名;`scripts/reading-context-invariant.mjs` G3 量三者解出來同色 |
+| `text-fg-secondary`| 次要資訊、helper text;閱讀時的結構標籤 —— DescriptionList 的 dt、DataTable 表頭、閱讀情境的 FieldLabel(`../../components/Field/field.spec.md`「閱讀情境」)。**三者同色的唯一清單在這一格**,各元件直接用 `text-fg-secondary`,不開別名;`scripts/gates/browser/reading-context-invariant.mjs` G3 量三者解出來同色 |
 | `text-fg-muted`    | placeholder、caption、弱化 icon(**non-disabled only**)|
 | `text-fg-disabled` | disabled 文字 + **disabled 元件內所有文字 / placeholder / icon**(state 勝 emphasis,M24)|
 
-**主要文字實色、次要以下 alpha**(2026-12-01,BL-141):`text-foreground` 是實色 —— 值 = 黑 85% 疊在淺色主題底色(白)上的結果(`--color-neutral-9-opaque`),畫在白底上跟改前同一個顏色;深色主題的 neutral-9 本來就是白 100%,值不變。`text-fg-secondary` / `text-fg-muted` / `text-fg-disabled` 照舊用 neutral alpha token,疊加在任何背景都能維持對比。主要文字不用 alpha 的理由:文字色的透明度會讓同一段字裡的彩色 emoji 一起變淡(下游回報)。user 原話(2026-12-01,逐字):「emoji 顏色維持，確保跟主色字搭配時沒有透明度就好」。【AI 解讀】「主色字」= 內文主要文字色 `--foreground`(互動主色 `--primary` = `blue-6` 本來就是實色,不用動);「emoji 顏色維持」= DS 不替 emoji 另外處理,次要 / 弱化 / 停用文字裡的 emoji 照舊跟著那一級的透明度;user 可更正。閘:`scripts/foreground-opaque-invariant.mjs`(每個主題 `--foreground` 不透明度 = 1、畫在該主題底色上與 neutral-9 同色;次要 / 弱化 / 停用不透明度 < 1;反相底上的主要文字 `--inverse-fg` 同一條,見下方「`--inverse-*` namespace」)。
+**主要文字實色、次要以下 alpha**(2026-12-01,BL-141):`text-foreground` 是實色 —— 值 = 黑 85% 疊在淺色主題底色(白)上的結果(`--color-neutral-9-opaque`),畫在白底上跟改前同一個顏色;深色主題的 neutral-9 本來就是白 100%,值不變。`text-fg-secondary` / `text-fg-muted` / `text-fg-disabled` 照舊用 neutral alpha token,疊加在任何背景都能維持對比。主要文字不用 alpha 的理由:文字色的透明度會讓同一段字裡的彩色 emoji 一起變淡(下游回報)。user 原話(2026-12-01,逐字):「emoji 顏色維持，確保跟主色字搭配時沒有透明度就好」。【AI 解讀】「主色字」= 內文主要文字色 `--foreground`(互動主色 `--primary` = `blue-6` 本來就是實色,不用動);「emoji 顏色維持」= DS 不替 emoji 另外處理,次要 / 弱化 / 停用文字裡的 emoji 照舊跟著那一級的透明度;user 可更正。閘:`scripts/tools/foreground-opaque-invariant.mjs`(每個主題 `--foreground` 不透明度 = 1、畫在該主題底色上與 neutral-9 同色;次要 / 弱化 / 停用不透明度 < 1;反相底上的主要文字 `--inverse-fg` 同一條,見下方「`--inverse-*` namespace」)。
 **同族盤點(2026-12-01,BL-163)**:語意 token 裡當「主要文字」又帶透明度的只有兩顆 ——(1)`--inverse-fg`(`--foreground` 的反相對應,深色主題原是黑 85%)→ 照本條改成實色;(2)`--on-emphasis-dark`(亮色實心底上的深字,`black-a85`,兩主題同值)→ **不在本條**:它不是 `--foreground` 家族(本條【AI 解讀】的「主色字」),而且沒有與現況同色的單一實色 —— 黑 85% 疊在 yellow / amber / lime / `--warning` 底上各是不同的暖深色(淺色實測 rgb(38,31,5) / (37,25,4) / (26,32,0)),換成任何單一實色都會讓字色變成另一個顏色,屬畫面變化,不由工程決定(登記 BL-169,只記)。次要 / 弱化 / 停用三顆照本條維持 alpha。
 弱化 icon hover 後變 `text-fg-secondary`。
 
@@ -126,7 +126,7 @@ agent 不得因為 a11y 閘、稽核報告或新一輪掃描又把它列成待�
 代價已講明並被接受:螢幕閱讀器使用者不受影響,但**低視力使用者讀 placeholder / caption 會吃力**。
 (第一次提案的理由與數據保留在上表,供 user 未來主動翻案時直接取用,不需重新研究。)
 
-落地方式:a11y 閘(`scripts/audit-a11y.mjs`,PR 必過的 `ci.yml` verify-browser-a11y)改為**只擋新增的回歸**,
+落地方式:a11y 閘(`scripts/gates/browser/audit-a11y.mjs`,PR 必過的 `ci.yml` verify-browser-a11y)改為**只擋新增的回歸**,
 這 5046 筆寫進 `infra/governance/baseline/a11y-baseline.json` 當已知帳。
 要翻案只要把 `primitives.css` 的淺色 `--_na7` 從 45% 調到 55%,再跑一次 `--baseline-write`。
 
@@ -143,7 +143,7 @@ user 原話(逐字):
 
 **這是 standing decision**:agent 不得因 a11y 閘、稽核報告、規格核對或審查意見又把它列成待決事項,也不得另立一張「色相 → 白 / 深」的表或改色;**只有 user 主動提起才重啟這題**(原則本身要改 = 產品／UI／UX 決策,AGENTS.md「自主執行 canonical」)。範圍寫明「前景」的根因紀錄 → `../categorical-color.ts`「實心底字色原則」docblock「範圍為什麼要寫明(2026-12-01)」。
 
-機械:`scripts/categorical-color-invariants.mjs` I4 —— 分桶由 primitives 現算、逐格核對兩張 solid 表與 `../../components/Tag/tag.spec.md` 色彩對照表;「單一來源」格(`categorical-color.ts` 決定實心底前景的表只准這兩張,出現第三張就紅);「勾號接線」格(`Checkbox` `color` 的勾號 = `CAT_SOLID_TOKENS[color].text`)。
+機械:`scripts/gates/static/categorical-color-invariants.mjs` I4 —— 分桶由 primitives 現算、逐格核對兩張 solid 表與 `../../components/Tag/tag.spec.md` 色彩對照表;「單一來源」格(`categorical-color.ts` 決定實心底前景的表只准這兩張,出現第三張就紅);「勾號接線」格(`Checkbox` `color` 的勾號 = `CAT_SOLID_TOKENS[color].text`)。
 
 ## Disabled 狀態
 
@@ -234,7 +234,7 @@ Icon 色彩 canonical 的 SSOT 住 `patterns/element-anatomy/item-anatomy.spec.m
 
 **不用的說法**(閘逐字讀這一行反引號裡的字):`主題色` `主操作色` `品牌主色` `品牌藍` `品牌 primary` `品牌語義色` `品牌色移除` `移除品牌色` `品牌色完全移除` `保留品牌色` `釘在品牌色` `品牌 / 狀態色` `次要品牌操作` `brand swap` `brand-swap` `brand 改色` `隨 brand` —— 這些字把品牌色、互動色、主題三件事混成一個。要說「把按鈕那顆藍換掉」寫「互動色換色」;要說「亮暗切換」寫「換主題」;「停用時拿掉顏色」寫明拿掉的是哪一顆(互動色 / 危險色 / 原本的填色)。
 
-**為什麼有這段**:2026-11-15 前 `semantic.css` 把 `--primary` 那段標成「品牌主操作色」、註解寫「brand 改色」「隨 brand 走」「brand swap」,範例與規格也有十幾處把互動色叫成品牌色 —— 同一個字指兩顆不同的值,違反命名三重檢驗第 (3) 題(同一個字串在別處已有不同語義,`AGENTS.md`「命名與語言一致性」)。user 2026-11-15 原話:「而且按照 ds 品牌色和主題色是相同的東西嗎？ 你確定？」、「所以主操作色就是主題色的意思嗎？然後就是primary的意思？」。**機械**:`scripts/token-creation-invariant.mjs` C11 掃設計系統的原始碼與規格(`packages/design-system/src`、`packages/design-system/ds-canonical`),出現上面「不用的說法」就紅;本段是唯一可以寫出這些字的地方。
+**為什麼有這段**:2026-11-15 前 `semantic.css` 把 `--primary` 那段標成「品牌主操作色」、註解寫「brand 改色」「隨 brand 走」「brand swap」,範例與規格也有十幾處把互動色叫成品牌色 —— 同一個字指兩顆不同的值,違反命名三重檢驗第 (3) 題(同一個字串在別處已有不同語義,`AGENTS.md`「命名與語言一致性」)。user 2026-11-15 原話:「而且按照 ds 品牌色和主題色是相同的東西嗎？ 你確定？」、「所以主操作色就是主題色的意思嗎？然後就是primary的意思？」。**機械**:`scripts/gates/static/token-creation-invariant.mjs` C11 掃設計系統的原始碼與規格(`packages/design-system/src`、`packages/design-system/ds-canonical`),出現上面「不用的說法」就紅;本段是唯一可以寫出這些字的地方。
 
 ## 語義色
 
@@ -281,7 +281,7 @@ Icon 色彩 canonical 的 SSOT 住 `patterns/element-anatomy/item-anatomy.spec.m
 <Progress className="bg-primary" value={60} />
 ```
 
-**機械強制**:此規則對 status 元件(ProgressBar / CircularProgress / Steps / Calendar today)由 `scripts/status-color-invariant.mjs` 鎖住(required CI:`ci.yml` verify-static 直呼,2026-11-20 接上;它在該紅的時候會紅,由同一步接著跑的配對測試 `scripts/test-status-color-invariant.mjs` 證明;接上前的住處 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段),回潮 `--primary` 即 fail。2026-06-05 把這 4 個元件的 progress/step/in-progress 填色從 `--primary` 全遷 `--info`(同色 blue-6 零視覺差,語義正確 + 互動色換色時不受牽連)—— 當時 commit `96f75ac1` 記載 user 在選項題選了『改用 --info(對齊 token 字典)』(選項由 AI 提供);那段對話紀錄已不存在、登記簿查無原話,來源以該 commit 記載為準。
+**機械強制**:此規則對 status 元件(ProgressBar / CircularProgress / Steps / Calendar today)由 `scripts/gates/static/status-color-invariant.mjs` 鎖住(required CI:`ci.yml` verify-static 直呼,2026-11-20 接上;它在該紅的時候會紅,由同一步接著跑的配對測試 `scripts/tests/gates/static/test-status-color-invariant.mjs` 證明;接上前的住處 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段),回潮 `--primary` 即 fail。2026-06-05 把這 4 個元件的 progress/step/in-progress 填色從 `--primary` 全遷 `--info`(同色 blue-6 零視覺差,語義正確 + 互動色換色時不受牽連)—— 當時 commit `96f75ac1` 記載 user 在選項題選了『改用 --info(對齊 token 字典)』(選項由 AI 提供);那段對話紀錄已不存在、登記簿查無原話,來源以該 commit 記載為準。
 
 每個語義色的 bridge 同時產出 `bg-xxx`、`text-xxx`、`border-xxx` 三組 utility，視場景選用。
 
@@ -301,7 +301,7 @@ Icon 色彩 canonical 的 SSOT 住 `patterns/element-anatomy/item-anatomy.spec.m
 `--notification` 目前與 `--error` 使用同色（deep-orange-6），但語義獨立——`--error` 表示「系統出了問題」，`--notification` 表示「有待處理的項目」。兩者保持分離的 token，未來可單獨調整顏色。
 
 ```tsx
-<span className="bg-notification text-white">3</span>   // badge 計數
+<span className="bg-notification text-on-emphasis">3</span>   // badge 計數(填色底字色照本檔「`--on-emphasis` / `--on-emphasis-dark` 配對」;同 Badge critical)
 ```
 
 ### Highlight — 文字反白與搜尋配對
@@ -340,7 +340,7 @@ Icon 色彩 canonical 的 SSOT 住 `patterns/element-anatomy/item-anatomy.spec.m
 
 **`@theme inline` bridge 別名**:`semantic.css` 另定義 `--color-drop-target` / `--color-drop-target-border`
 (= 同名 semantic token 的 alias),這是 Tailwind v4 產出 `bg-drop-target` / `border-drop-target-border` utility 的橋接
-(token-system.spec.md「跨 family `@theme inline` bridge」),**不是第二組語意 token**;改值一律改上面那兩顆。
+(token-system.spec.md「命名 › Tailwind 轉接不改名」),**不是第二組語意 token**;改值一律改上面那兩顆。
 
 設計依據(2026-09-03 拍板):
 
@@ -413,15 +413,15 @@ Tag、Avatar 等需要多色區分的場景（專案標籤、團隊分類等）�
 填色底上的文字色**依底色明暗成對**提供(世界級共識:Material `on-primary`(深色主題 primary20、淺色主題 primary100)、Polaris `color-text-brand-on-bg-fill` —— 都是「成對 on-color token」,不是單一固定白)([來源](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/v0_192/_md-sys-color.scss#L34)、[來源](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/v0_192/_md-sys-color.scss#L93)、[來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-tokens/src/themes/base/color.ts#L747)):
 
 - `--on-emphasis = oklch(1 0 0)`(純白,dark mode 不反轉)—— 用於白字對比**不低於綠色**的飽和色底:`--primary` / `--info` / `--error` / `--success` 等,及 categorical blue / green / deep-orange / red / orange / turquoise / indigo / purple / magenta。
-- `--on-emphasis-dark = var(--black-a85)`(深字,dark mode 不反轉)—— 用於白字對比**低於綠色**的亮色底:`--warning`,及 categorical **yellow / amber / lime**。
+- `--on-emphasis-dark = var(--black-a85)`(深字,dark mode 不反轉)—— 用於白字對比**低於綠色**的亮色底:`--warning`,及 categorical **yellow / amber / lime**;中性實心底 `--surface-strong`(PeoplePicker 頭像移除鈕的 ×,2026-12-11 起)。
 
-**實心底字色原則**:step-6 實心底上,白字對比**不低於綠色** → `--on-emphasis`;低於綠色 → `--on-emphasis-dark`;淺色、深色兩個模式各自比。standing decision 與原話 → 本檔「已定案(禁再問):類別色實心底的前景以綠色為基準」;原則全文、三段原話、12 色相逐色實測表、深字桶 ≥ 3:1(solid chip / avatar 的字視為大粗字)、換桶與改原則的權限、2026-06-04 起的沿革(含 2026-07-16 turquoise 字色) → `tokens/categorical-color.ts`「實心底字色原則」(owner)。機械:`scripts/categorical-color-invariants.mjs` I4 每次由 primitives 現算門檻、兩個方向都驗(該白卻深、該深卻白都紅),I6 擋元件自己寫死實心底的字色。
+**實心底字色原則**:step-6 實心底上,白字對比**不低於綠色** → `--on-emphasis`;低於綠色 → `--on-emphasis-dark`;淺色、深色兩個模式各自比。**中性 step-6 實心底同樣適用**(2026-12-11,BL-248;【AI 推導:原話講的是類別色,這句由協調者依同一判準判定適用】):`--surface-strong`(neutral-6-opaque)淺色白字只有 1.84、低於綠色 2.47 → `--on-emphasis-dark`(兩個模式同一桶;深色 `#737373` 上深字約 3.98)。外部對照(淺灰實心底上的移除 ×):Carbon gray Tag 底 gray20、× 跟字 gray100([來源](https://unpkg.com/@carbon/styles@1.60.0/scss/components/tag/_tag.scss)、[來源](https://unpkg.com/@carbon/themes@11.39.0/src/component-tokens/tag/tokens.js));Polaris Tag 底 `--p-color-bg-fill-tertiary`、移除鈕 `--p-color-icon-secondary`([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Tag/Tag.module.css#L7)、[來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Tag/Tag.module.css#L81));Material input chip 選中底 `secondary-container`、尾端 × `on-secondary-container`([來源](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/v0_192/_md-comp-input-chip.scss#L71-L72)、[來源](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/v0_192/_md-comp-input-chip.scss#L172-L173))—— 三家在淺色主題都是淺底深 ×。standing decision 與原話 → 本檔「已定案(禁再問):類別色實心底的前景以綠色為基準」;原則全文、三段原話、12 色相逐色實測表、深字桶 ≥ 3:1(solid chip / avatar 的字視為大粗字)、換桶與改原則的權限、2026-06-04 起的沿革(含 2026-07-16 turquoise 字色) → `tokens/categorical-color.ts`「實心底字色原則」(owner)。機械:`scripts/gates/static/categorical-color-invariants.mjs` I4 每次由 primitives 現算門檻、兩個方向都驗(該白卻深、該深卻白都紅),I6 擋元件自己寫死實心底的字色。
 
 **`--warning-foreground` 2026-06-04 移除(改名 + 不留 alias;user 要求以乾淨為主 —— 轉述,那段對話紀錄已不存在、登記簿查無原話)**:原 `--warning-foreground`(= black-a85)被 categorical yellow/amber 借用 = 誤名(它跟 warning 無關,本質是「亮底深字」通用概念)→ 統一改名 `--on-emphasis-dark`,**不保留 warning 專屬 token**(grep 確認無任何元件消費 `text-warning-foreground`)。warning solid surface 若需黃底深字,一律消費通用 `--on-emphasis-dark`(與其他亮色 hue 同),不再有 warning 專屬前景。
 
 **為什麼獨立於 `--foreground`**:`--foreground` = neutral-9 文字色(淺色 neutral 底的主文字);on-emphasis 配對是「飽和 / 填色底」專用,跟 neutral 表面前景語義不同(數值巧合相同也不可合併:light mode `--foreground` 是深色,混用會 break 飽和底白字)。
 
-**消費者**(目前):Avatar / Tag solid color variants、Steps filled indicator(icon 色)、Calendar today、Tooltip 等。字色分桶照本節「實心底字色原則」,由 `scripts/categorical-color-invariants.mjs` I4 機械驗(門檻 = 綠色在同一模式的白字對比,每次由 primitives 現算,沒有豁免)。
+**消費者**(目前):Avatar / Tag solid color variants、Steps filled indicator(icon 色)、Calendar today、Tooltip、PeoplePicker 頭像移除鈕(`--surface-strong` 底配深字)等。字色分桶照本節「實心底字色原則」,類別色由 `scripts/gates/static/categorical-color-invariants.mjs` I4 機械驗(門檻 = 綠色在同一模式的白字對比,每次由 primitives 現算,沒有豁免;I4 只掃類別色,中性 `--surface-strong` 那一處不在它的範圍)。
 
 **不該消費的情境**:
 - ❌ 淺色 subtle 底(step-1)用 on-emphasis 配對 — 請用 `--foreground` / `--color-{hue}-7` family。
@@ -454,7 +454,7 @@ Tag、Avatar 等需要多色區分的場景（專案標籤、團隊分類等）�
 
 好處：完全對稱、重用既有 tuned values、自動繼承感知補償（dark mode 4% 補償白色透明在深底較弱的視覺感受），未來改 neutral 強度時 inverse 自動同步。
 
-**`--inverse-fg` 同一條鏡射,而且是實色**(2026-12-01,BL-163):值 = `--foreground` 在另一 mode 的值 —— 淺色 = 白 100%(深色的 `--foreground`);深色 = 黑 85% 疊白的實色(淺色的 `--foreground`,`color-mix(in srgb, var(--color-black) 85%, var(--color-white))`;深色主題的 `--color-neutral-9-opaque` 解出來是白,不能直接讀)。改前深色是半透明 `--black-a85`,反相底(深色的 neutral-9 = 白 100%)上疊出來同一個顏色,只拿掉透明度 —— 中性實心 Tag / Avatar 字裡的 emoji 不再變淡。理由與 user 原話同上方「文字 / Icon 層級」的「主要文字實色」(主要文字不帶透明度)。閘:`scripts/foreground-opaque-invariant.mjs` IF1(每個主題、每種巢狀主題邊界 `--inverse-fg` 不透明度 = 1)/ IF2(與另一個主題的 `--foreground` 同色)。
+**`--inverse-fg` 同一條鏡射,而且是實色**(2026-12-01,BL-163):值 = `--foreground` 在另一 mode 的值 —— 淺色 = 白 100%(深色的 `--foreground`);深色 = 黑 85% 疊白的實色(淺色的 `--foreground`,`color-mix(in srgb, var(--color-black) 85%, var(--color-white))`;深色主題的 `--color-neutral-9-opaque` 解出來是白,不能直接讀)。改前深色是半透明 `--black-a85`,反相底(深色的 neutral-9 = 白 100%)上疊出來同一個顏色,只拿掉透明度 —— 中性實心 Tag / Avatar 字裡的 emoji 不再變淡。理由與 user 原話同上方「文字 / Icon 層級」的「主要文字實色」(主要文字不帶透明度)。閘:`scripts/tools/foreground-opaque-invariant.mjs` IF1(每個主題、每種巢狀主題邊界 `--inverse-fg` 不透明度 = 1)/ IF2(與另一個主題的 `--foreground` 同色)。
 
 **未來擴展**：當需要在 inverse surface 上表達文字層級時，可平行新增以下 token，對應 `--fg-*` 家族：
 
@@ -539,9 +539,9 @@ Light mode 的 step-1..4 是不透明色票(淺色的底只有白一種,事先�
 
 - **為什麼半透明**:深色有頁面 / 卡片 / 浮層 / 滑過中的格四種底,只有半透明能在每一種底上都保持「號碼越大離底越遠」;不透明的淡階放在頁面上比底亮、放在卡片上反而比底暗(2026-09-26 前的不透明寫法與後果 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 - **除以 l**:亮度越高的色相 alpha 越低,感知亮度自動統一;K 的比例 1 : 1.5 : 2 : 2.5 ≈ Radix Colors 3.0.0 深色 alpha **第 3–6 階**(a3 : a4 : a5 : a6,不是 a1–a4)的比例 —— red 45 : 68 : 86 : 104 = 1 : 1.51 : 1.91 : 2.31、blue 58 : 87 : 107 : 127、green 30 : 45 : 60 : 75、amber 34 : 50 : 65 : 81(sRGB 8-bit alpha,https://cdn.jsdelivr.net/npm/@radix-ui/colors@3.0.0/red-dark-alpha.css 等四檔);31 個色相的中位數 1 : 1.48 : 1.89 : 2.37(2026-09-27 依同一版發布檔算;Radix Colors 原始碼庫沒有 v3.0.0 tag,故引 npm 發布檔)。
-- **新色相門檻**:深色 base-6 的 `l`,掃描下最嚴的色相(紫一帶)約 0.52(2026-09-26 掃 11,880 組假想色相,低於此值紫藍、紅一帶在滑過中的格上會出現 step-4 > step-5);門檻隨色度 / 色相變(現行 `--color-red-6` 深色 l = 0.51 仍過),實際以 `scripts/categorical-color-invariants.mjs` I5「色階順序」為準,不拿單一數字當閘。
+- **新色相門檻**:深色 base-6 的 `l`,掃描下最嚴的色相(紫一帶)約 0.52(2026-09-26 掃 11,880 組假想色相,低於此值紫藍、紅一帶在滑過中的格上會出現 step-4 > step-5);門檻隨色度 / 色相變(現行 `--color-red-6` 深色 l = 0.51 仍過),實際以 `scripts/gates/static/categorical-color-invariants.mjs` I5「色階順序」為準,不拿單一數字當閘。
 - **step-5..10 不變**:step-5 是深色的按壓色(實心,`l × 0.82`),step-7..10 往白推(文字方向)。
-- **機械防線**:`scripts/categorical-color-invariants.mjs`「色階順序」—— 12 色 × 10 階 × 淺白 / 淺滑過格 / 深頁面 / 卡片 / 浮層 / 滑過格,淺色號碼越大越暗、深色號碼越大越亮,且深色每一階都比底亮。
+- **機械防線**:`scripts/gates/static/categorical-color-invariants.mjs`「色階順序」—— 12 色 × 10 階 × 淺白 / 淺滑過格 / 深頁面 / 卡片 / 浮層 / 滑過格,淺色號碼越大越暗、深色號碼越大越亮,且深色每一階都比底亮。
   > 已知後果(實測 2026-09-26):第 7 階字在深色滑過中的格(第 2 階淡底疊 `#272727`)上,7 個色相對比 < 4.5(紅 3.07、靛 3.20、紫 3.22、洋紅 3.68、藍 3.75、深橘 3.77、青 4.36),全部 ≥ 3.0;user 2026-09-26 對此說「這個先忽略」→ 擱置,記在待辦總帳,不再提問。2026-11-26 起月曆日期格滑過不上底(user 點選「A:拿掉日期格的滑過底色,只留手形游標」,`components/Calendar/calendar.spec.md`「Cell 規則」滑過條),月曆不再出現這個組合;色階閘的「滑過格」底照舊(色階本身的性質)。
 - 淡底只能當淡底:半透明會透出底下的東西,不能拿來當需要蓋住下層的顏色(本檔「Drop target」段)。
 
@@ -801,9 +801,9 @@ Dark mode 覆寫：hover/active 方向反轉（hover → step-7，active → ste
 | 12 色相實心底 `--color-{hue}-6` | `--{hue}-hover` | `--{hue}-active`(「`--{hue}-hover/active`」段) |
 | 12 色相淡底 `--color-{hue}-1` | `--color-{hue}-2`(同色離底更遠一格;淺色變深、深色變亮 —— 「Dark mode subtle」段的色階原則,2026-09-26)—— 月曆全天 / 跨日長條(有時段事件是透明列,走上方「透明」那一列) | 無 |
 
-**`@theme inline` bridge 別名**:`semantic.css` 另定義 `--color-secondary-hover` / `--color-secondary-active`(= 同名 semantic token 的 alias),只為產出 `bg-secondary-hover` / `bg-secondary-active` utility(token-system.spec.md「跨 family `@theme inline` bridge」),**不是第二組語意 token**;改值一律改 `--secondary-hover` / `--secondary-active`。
+**`@theme inline` bridge 別名**:`semantic.css` 另定義 `--color-secondary-hover` / `--color-secondary-active`(= 同名 semantic token 的 alias),只為產出 `bg-secondary-hover` / `bg-secondary-active` utility(token-system.spec.md「命名 › Tailwind 轉接不改名」),**不是第二組語意 token**;改值一律改 `--secondary-hover` / `--secondary-active`。
 
-機械防線:`scripts/hover-own-pair-invariant.mjs`(class 層:同一個元素的滑過 / 按住值必須是自己靜止底的配對;「底」只准疊 `bg-interaction-*`、換成 `--neutral-*` 紅,疊層疊在「底」以外也紅;判到 0 組不印 ✓;已知待拍板的命中登記在 `scripts/hover-own-pair-baseline.json`)+ `scripts/interaction-ladder-invariant.mjs`(token 層:每條 `-hover` 階梯兩兩相異,中性階梯的 hover = 下一階)。
+機械防線:`scripts/gates/static/hover-own-pair-invariant.mjs`(class 層:同一個元素的滑過 / 按住值必須是自己靜止底的配對;「底」只准疊 `bg-interaction-*`、換成 `--neutral-*` 紅,疊層疊在「底」以外也紅;判到 0 組不印 ✓;已知待拍板的命中登記在 `scripts/data/hover-own-pair-baseline.json`)+ `scripts/gates/static/interaction-ladder-invariant.mjs`(token 層:每條 `-hover` 階梯兩兩相異,中性階梯的 hover = 下一階)。
 
 ### Selected state family
 
@@ -853,7 +853,7 @@ Dark mode 覆寫：hover/active 方向反轉（hover → step-7，active → ste
 
 | Token | 答 | 語意 | 典型場景(real consumer grep verified 2026-05-20) |
 |---|---|---|---|
-| `bg-muted`(neutral-2) | **是** | **靜態非互動 surface** — 退化 / placeholder / locked 視覺 | Skeleton(`components/Skeleton/skeleton.tsx#Skeleton`)/ DataTable 表頭面板(`components/DataTable/data-table.tsx#HEADER_PANEL`)與虛擬捲動骨架列的 bar(`components/DataTable/data-table.tsx#unmountedSkeletonStyle`,`var(--muted)`)/ Alert neutral(`components/Alert/alert.tsx#SUBTLE_CONTAINER`)/ DataTable filter-panel inner group container(`components/DataTable/data-table-filter-group.tsx#GroupBlock`,2026-07-14 拆檔自 filter-panel)/ Coachmark 媒體區佔位(`components/Coachmark/coachmark.tsx#Coachmark`)/ ProfileCard 狀態列(`components/ProfileCard/profile-card.tsx#ProfileCard`)/ FileViewer 縮圖的佔位層(`components/FileViewer/file-viewer.tsx#Filmstrip`;沒有預覽圖時的檔案圖示 + 副檔名那一層 —— 縮圖鈕可點,底色不掛在鈕上,待辦總帳 A9③ 2026-09-29 已改)/ Steps 線性流程裡還沒解鎖那一步的圓(`components/Steps/steps.tsx#MdLgIndicator`,`var(--muted)`)/ Avatar 中性淡色底(`components/Avatar/avatar.tsx#COLOR_MAP`,`var(--muted)`)/ scrollbar track(`tokens/color/semantic.css#--scrollbar-track`)/ anatomy `<th>`(`stories-helpers/anatomy/anatomy-utils.tsx#Th`)/ Notice 示範的淡色容器 neutral 那一格(`stories-helpers/data/notice-containers.ts#SUBTLE_CONTAINER`,2026-10-27 由 Notice 兩個 story 檔的抄本收成一份)。**這一格與下一格是消費者登記簿**:以 `檔案#頂層宣告`(元件 / 函式 / 常數名;CSS 用變數名)登記,不用行號(改制前的過期經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段);閘 `scripts/owner-claims-invariant.mjs` C1 讀這兩格:登記的宣告找不到、宣告裡沒用到該列 token、DS 原始碼(story 除外)用了卻沒登記,都紅 |
+| `bg-muted`(neutral-2) | **是** | **靜態非互動 surface** — 退化 / placeholder / locked 視覺 | Skeleton(`components/Skeleton/skeleton.tsx#Skeleton`)/ DataTable 表頭面板(`components/DataTable/data-table.tsx#HEADER_PANEL`)與虛擬捲動骨架列的 bar(`components/DataTable/data-table.tsx#unmountedSkeletonStyle`,`var(--muted)`)/ Alert neutral(`components/Alert/alert.tsx#SUBTLE_CONTAINER`)/ DataTable filter-panel inner group container(`components/DataTable/data-table-filter-group.tsx#GroupBlock`,2026-07-14 拆檔自 filter-panel)/ Coachmark 媒體區佔位(`components/Coachmark/coachmark.tsx#Coachmark`)/ ProfileCard 狀態列(`components/ProfileCard/profile-card.tsx#ProfileCard`)/ FileViewer 縮圖的佔位層(`components/FileViewer/file-viewer.tsx#Filmstrip`;沒有預覽圖時的檔案圖示 + 副檔名那一層 —— 縮圖鈕可點,底色不掛在鈕上,待辦總帳 A9③ 2026-09-29 已改)/ Steps 線性流程裡還沒解鎖那一步的圓(`components/Steps/steps.tsx#MdLgIndicator`,`var(--muted)`)/ Avatar 中性淡色底(`components/Avatar/avatar.tsx#COLOR_MAP`,`var(--muted)`)/ scrollbar track(`tokens/color/semantic.css#--scrollbar-track`)/ anatomy `<th>`(`stories-helpers/anatomy/anatomy-utils.tsx#Th`)/ Notice 示範的淡色容器 neutral 那一格(`stories-helpers/data/notice-containers.ts#SUBTLE_CONTAINER`,2026-10-27 由 Notice 兩個 story 檔的抄本收成一份)。**這一格與下一格是消費者登記簿**:以 `檔案#頂層宣告`(元件 / 函式 / 常數名;CSS 用變數名)登記,不用行號(改制前的過期經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段);閘 `scripts/gates/static/owner-claims-invariant.mjs` C1 讀這兩格:登記的宣告找不到、宣告裡沒用到該列 token、DS 原始碼(story 除外)用了卻沒登記,都紅 |
 | `bg-secondary`(neutral-3) | **否,只是視覺退後一級** | **存在且微淡可辨** — 元素是正常狀態,但需要退後一級 | Tag neutral(`components/Tag/tag.tsx#tagVariants`)/ OverflowIndicator「+N」圓(`components/OverflowIndicator/overflow-indicator.tsx#OverflowIndicator`;可 Tab 聚焦、滑過開名單 = 可互動元素,2026-09-26 由 muted 改)與標籤形(`components/OverflowIndicator/overflow-indicator.tsx#triggerClassName`,借 `tagVariants` 的中性底,同樣可 Tab 聚焦、滑過開名單)/ Slider rest track(`components/Slider/slider.tsx#Slider`)/ FileItem compact 靜態小膠囊(`components/FileItem/file-item.tsx#FileItem`;有 `onClick` 時滑過換 `--secondary-hover`,B12)/ AgentPanel 訊息氣泡(`components/AgentPanel/agent-panel.tsx#AgentMessage`)與決策卡選項卡(`components/AgentPanel/agent-panel.tsx#AgentDecisionCard`,可點;滑過底色 2026-09-26 user 質疑後拿掉,待辦總帳 R21 研究中)/ Badge low(`components/Badge/badge.tsx#badgeVariants`)/ CircularProgress track(`components/CircularProgress/circular-progress.tsx#CircularProgress`,`stroke="var(--secondary)"`)/ Steps 非線性流程的圓(`components/Steps/steps.tsx#MdLgIndicator`,`var(--secondary)`)/ ProgressBar track(`components/ProgressBar/progress-bar.tsx#ProgressBar`)/ Calendar neutral 事件的長條(`tokens/categorical-color.ts#CAT_EVENT_NEUTRAL`;可點時滑過換 `--secondary-hover`,唯讀不帶滑過)。**站在這個底上而且可點的(小膠囊、選項卡、+N、Calendar neutral 長條)滑過時換自己的配對 `--secondary-hover`,不借透明底的 `--neutral-hover`**(「Hover 換色配對總則」;2026-09-27 依待辦總帳 N12 補齊可點的使用者)|
 
 **判斷法**:「這個元素是『還沒準備好 / 不可操作』嗎?」
@@ -926,6 +926,14 @@ Dark mode 覆寫：hover/active 方向反轉（hover → step-7，active → ste
 
 shadcn compat aliases(`bg-background` / `bg-card` / `bg-popover` / `bg-destructive` / `bg-accent` / `border-input` / `*-foreground` 等)2026-04-18 全數移除。新 code 一律用 direct token(`bg-canvas` / `bg-surface` / `bg-surface-raised` / `bg-error` / `bg-neutral-hover` / `border-border`)。`bg-secondary` + `bg-muted` 已升正式語義 token(見 Static Subtle)([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/app/globals.css#L101-L118))。
 
+## 主題
+
+整頁主題 = `<html data-theme>`(`light` / `dark`;一塊區域另換主題見下節「Nested Theme」)。初始值寫在 `index.html`;執行中切換**只有一個寫入者** —— `setDocumentTheme(theme)`(`document-theme.ts`;根出口與子路徑 `@qijenchen/design-system/tokens/color/document-theme`)。產品的主題設定與 Storybook 共用 decorator(`@qijenchen/storybook-config` 工具列「主題」)都呼叫它,不各自 `setAttribute`;「跟著系統」由產品讀 `prefers-color-scheme` 算成 `light` / `dark` 再傳進來。兩個寫入者會互相蓋掉(BL-358:Storybook decorator 把設定頁寫的深色蓋回淺色)。
+
+**切換當下不做顏色過場**:換的那一刻暫停全頁 transition、下一幀恢復,整頁的語意色在同一幀換成新主題的值 —— 不會有帶 `transition-colors` 的元件(Checkbox、Tag、Tabs…)150ms 淡過去、其餘立即換的兩段變色(BL-358 owner 原話:「為何有時候切換主題，反應的速度會很慢？沒有辦法馬上變色？」)。值沒變就不動。對標三家「換主題時插一段 `transition: none !important`、換完拿掉」:next-themes `disableTransitionOnChange`([原始碼](https://github.com/pacocoursey/next-themes/blob/3a43743798db3008a0fc59e8bcc9d6e1bb5d4752/next-themes/src/index.tsx#L225-L245))、Chakra UI `getColorModeUtils({ preventTransition })`([原始碼](https://github.com/chakra-ui/chakra-ui/blob/57cb707593b56292c7f61825ac9f1be82c280c3f/packages/components/color-mode/src/color-mode.utils.ts#L48-L67))、Mantine `useMantineColorScheme`(預設暫停,`keepTransitions` 才保留;[原始碼](https://github.com/mantinedev/mantine/blob/6c7b84b6c46173397789f9f0ea1e2e05734ea6ed/packages/@mantine/core/src/core/MantineProvider/use-mantine-color-scheme/use-mantine-color-scheme.ts#L7-L40))。
+
+**Storybook 裡自己管主題的範例**(例:產品的設定頁,範例內選 Light / Dark / 跟著系統):story 或 meta 寫 `parameters: { themes: { disable: true } }`,共用 decorator 就不寫主題(全域 `theme` 怎麼換都不蓋掉範例選的值),管理介面工具列的「主題」在這則範例上也不出現(「介面密度」照常);沒宣告的範例由 decorator 照工具列寫,而 decorator 的 effect 排在範例子樹之後,會蓋掉範例掛載時寫的主題。參數名與兩半行為照 Storybook addon-themes `parameters.themes.disable`「Remove the addon panel and disable the addon's behavior」([型別](https://github.com/storybookjs/storybook/blob/deb929b1e1a943a37da82946fa11b42b983d704e/code/addons/themes/src/types.ts#L12-L17);它的工具列按鈕 `if (disable) { return null; }`,[原始碼](https://github.com/storybookjs/storybook/blob/deb929b1e1a943a37da82946fa11b42b983d704e/code/addons/themes/src/theme-switcher.tsx#L69-L71))。閘 `scripts/gates/browser/theme-switch-invariant.mjs`:(a) 經工具列切一次主題後沒有顏色類 CSSTransition、下一幀取樣元素(含 `::before` / `::after`)的顏色已是新主題的值;(b) 系統深色 + 範例內選 Light / Dark / 跟著系統,`data-theme` 每次都照選的值、全域主題切換不蓋掉自管範例,管理介面上自管範例沒有「主題」、有「介面密度」,沒宣告的範例兩個都有;`--selftest` 兩面對照(舊寫法直接 `setAttribute`、沒宣告的範例都必紅)。
+
 ## Nested Theme
 
 任何容器都可以透過 `data-theme="dark"` 或 `data-theme="light"` 切換子元素的色彩語境。最常見的場景是 **Tooltip**——底色是深色，子元素需要 dark token 才可讀。
@@ -989,7 +997,7 @@ SSOT → `../orphan-tokens.spec.md`(保留 / 退場分類的唯一住處,2026-11
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `agent-panel-fab.spec.md`
 - `agent-panel.spec.md`
@@ -1009,4 +1017,5 @@ SSOT → `../orphan-tokens.spec.md`(保留 / 退場分類的唯一住處,2026-11
 - `separator.spec.md`
 - `skeleton.spec.md`
 - `slider.spec.md`
+- `tag.spec.md`
 - `token-system.spec.md`

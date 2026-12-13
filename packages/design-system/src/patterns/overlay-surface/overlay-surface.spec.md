@@ -10,7 +10,7 @@ scope: overlay / 常駐面板 / 頁面置底按鈕列的 shell sub-components (S
 # Overlay Surface 設計原則
 
 > **Foundational SSOT rationale**(2026-04-25 approved;行數上限與當年「cap 800」的來歷 → `ds-canonical/references/spec-rules.md`「Foundational SSOT rationale 與行數上限」):
-> Dialog / Sheet / Popover / Coachmark / HoverCard 等 overlay 元件 structure 跨 pattern SSOT。定義 SurfaceHeader / SurfaceBody / SurfaceFooter sub-components + v5 `data-unbounded` slot trick + padding-based header canonical + dismiss size canonical。多 overlay 元件消費,scope 本質 > 單一 pattern。
+> 多個 overlay 元件共用的結構 SSOT(誰在用以 import 為準,見檔頭 scope;本檔不列舉)。定義 SurfaceHeader / SurfaceBody / SurfaceFooter sub-components + v5 `data-unbounded` slot trick + padding-based header canonical + dismiss size canonical。多 overlay 元件消費,scope 本質 > 單一 pattern。
 
 ## 定位
 
@@ -18,7 +18,7 @@ Dialog 和 Popover 的**結構化 sub-components 共用 primitive**——提供 
 
 **Layout Family**:非上述 family — structural container primitive(不是 element-level layout,是 surface-level 分區)。
 
-**Consumers**:`Dialog` / `Sheet`(直接消費 `SurfaceHeader` / `SurfaceFooter`,body 走 ScrollArea canonical 見下)、`Popover`(直接消費 `SurfaceHeader` / `SurfaceFooter`,PopoverBody 直接 wrap `SurfaceBody` bare — 見「Popover 例外」);`Coachmark` 經 `PopoverHeader` wrapper、`DatePicker` / `TimePicker` 直接消費 `SurfaceFooter`、DataTable 篩選/排序面板經 raw `SurfaceHeader` 間接消費。未來任何其他「elevation-200 浮層」(如 Drawer)的結構化 sub-components 都應消費本 primitive。
+**Consumers**:誰在用以 import 為準(檔頭 scope),本檔不列舉 —— 2026-12-11 前這裡列了一份,跟檔頭「不在這裡列舉」矛盾(BL-380 L-23)。消費方式的兩個例外各有一節:Dialog / Sheet 的 body 不直接包 `SurfaceBody`、走 ScrollArea(「Body overflow canonical」);PopoverBody 直接包 `SurfaceBody` bare(同節「Popover 例外」)。未來任何其他「elevation-200 浮層」(如 Drawer)的結構化 sub-components 都應消費本 primitive。
 
 ---
 
@@ -44,14 +44,14 @@ footer 按鈕左緣 vs header 標題),閘要量就得先指得到那三個部位
   - **標題**:單行截斷 + 截斷才顯的 tooltip(`components/Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容」);字級 modal 16 / 非 modal 14(`./overlay-chrome-sizing.spec.md`「Overlay title typography canonical」)。
   - **小標**(`SurfaceEyebrow`;程式名 eyebrow 是 `naming-conventions.md` 三重測試唯一三題全過的詞:strapline / caption / label / overline 各有一題不過):選填,放標題上方;一行(截斷規則同標題);`text-caption font-medium text-fg-secondary`(12px / 500);距標題 `--item-gap-eyebrow-title`(2px,與 `--item-gap-label-desc-*` 同組)。例:決策卡步數「1 / 3」。規格值出自 user 2026-10-29T09:03:42Z 提案(逐字節錄;全文在 10-29 對話第十輪的逐字彙整(本機紀錄,不進版控),前面另有 SSOT 住所與「title 上方應該也要可以選擇是否秀出 strap line」、後面另有「跟description是否需要取捨？我覺得這可能也需要研究」:「strap line 距離 title 一樣是規範的2px 然後strap line 不超過一行,然後是12px的500粗的fg-secondary色的字體 你覺得如何？」;句尾是問句,落地 = AI 採用提案)。
   - **說明**:選填,放標題下方;只放跟標題緊密相關的一句短資訊(例:編號 · 指派、最後編輯時間),較長的寫進內文;`text-body text-fg-secondary`、距標題 `--item-gap-label-desc-reading-lg`(`DialogDescription` / `SheetDescription`);換行照 `patterns/element-anatomy/item-anatomy.spec.md`「兩種閱讀模式」的閱讀模式,自然換行、不截斷。出處:user 2026-11-06 回「照你建議」,選定 AI 提的說明位置乙(說明留在標題區但只放一句短資訊、不跟小標同時用)。
-  - **×**:固定在 header 頂部,佔位 = 標題一行高(`CHROME_UNBOUNDED_SLOT` 把 × 縮成標題行高、`[data-dismiss]` 靠上),小標、說明出現與否都不移動;沒有小標時 × 中線 = 標題中線。方向出自 user 2026-10-29T08:36:00Z 反問(逐字節錄;全文在 10-29 對話第九輪的逐字彙整(本機紀錄,不進版控),開頭另有「第三題」、句尾另有「應該沒有任何的世界級設計是這樣吧？」:「但 strap line本身是 optional 的 如果因為其的出現與否而讓 x 距離 header 頂部的距離變來變去不是非常奇怪嗎？」;問句只取方向);佔位取標題行而非小標行 = AI 推導(沿用既有 slot = 標題行高,所有既有標題區零變化)。閘 `scripts/overlay-header-title-area-invariant.mjs`。
-- **右側按鈕位**(`actions` / `dismiss`,Dialog / Sheet / Popover 的 Header 與 DataTable 狀態面板共用):consumer 只傳按鈕 —— 標題列操作放 `actions`,× 由 DialogHeader / SheetHeader / PopoverHeader 內建(raw SurfaceHeader 放 `dismiss`);SurfaceHeader 排成〔操作 …〕〔分隔線〕〔×〕,兩者都有時**自動**放分隔線、只有一方時不放。排序、variant 與分隔線照 `../action-bar/action-bar.spec.md`「三、Variant 與排序」「五、分隔線規則」第 3 條(誤觸保護)與「分隔線幾何」(兩側各 12;線長 = 按鈕原生高 − 8,sm 20 / 寬鬆 24 —— 縮位由整個操作區承擔、區內按鈕保持原生高,見 `./overlay-chrome-sizing.spec.md`「覆蓋範圍」),尺寸一律 `sm`(`../header-canonical/header-canonical.spec.md` §4);標題列操作預設 `variant="text"`(不撐高標題列),放有外框的按鈕時標題列自然長高、按鈕與標題同一條中線。**禁**在 children 自刻右側操作區或分隔線、或 `hideClose` 後自己塞 ×。閘 `scripts/overlay-header-actions-invariant.mjs`(靜態 + 幾何)。**另:標題前的返回鈕位**(`back`,2026-11-30,待辦 BL-038):子頁的返回鈕放在標題同一列、最前面,接著是標題;鈕 = `Button variant="text" size="sm" iconOnly`(左箭頭)。佔位照 × 那套縮回標題一行高(`CHROME_UNBOUNDED_SLOT`)並靠上 → 標題列不變高、小標 / 說明出現與否都不移動、中線 = 標題第一行中線;與標題相距 = 標題列的 `gap-2`(8);左緣貼齊標題列內距(同 × 右緣貼齊內距)。它不屬於右側按鈕位,不參與分隔線。目前只有 `DialogPaneHeader` 的 `onBack` 給這一位(何時有子頁、依據與世界級對照住 `../../components/Dialog/dialog.spec.md`「欄內標頭(DialogPaneHeader)」);DialogHeader / SheetHeader 型別不收。閘 `scripts/overlay-header-actions-invariant.mjs`(返回鈕四項 + 對照組)。
+  - **×**:固定在 header 頂部,佔位 = 標題一行高(`CHROME_UNBOUNDED_SLOT` 把 × 縮成標題行高、`[data-dismiss]` 靠上),小標、說明出現與否都不移動;沒有小標時 × 中線 = 標題中線。方向出自 user 2026-10-29T08:36:00Z 反問(逐字節錄;全文在 10-29 對話第九輪的逐字彙整(本機紀錄,不進版控),開頭另有「第三題」、句尾另有「應該沒有任何的世界級設計是這樣吧？」:「但 strap line本身是 optional 的 如果因為其的出現與否而讓 x 距離 header 頂部的距離變來變去不是非常奇怪嗎？」;問句只取方向);佔位取標題行而非小標行 = AI 推導(沿用既有 slot = 標題行高,所有既有標題區零變化)。閘 `scripts/gates/browser/overlay-header-title-area-invariant.mjs`。
+- **右側按鈕位**(`actions` / `dismiss`,Dialog / Sheet / Popover 的 Header 與 DataTable 狀態面板共用):consumer 只傳按鈕 —— 標題列操作放 `actions`,× 由 DialogHeader / SheetHeader / PopoverHeader 內建(raw SurfaceHeader 放 `dismiss`);SurfaceHeader 排成〔操作 …〕〔分隔線〕〔×〕,兩者都有時**自動**放分隔線、只有一方時不放。排序、variant 與分隔線照 `../action-bar/action-bar.spec.md`「三、Variant 與排序」「五、分隔線規則」第 3 條(誤觸保護)與「分隔線幾何」(兩側各 12;線長 = 按鈕原生高 − 8,sm 20 / 寬鬆 24 —— 縮位由整個操作區承擔、區內按鈕保持原生高,見 `./overlay-chrome-sizing.spec.md`「覆蓋範圍」),尺寸一律 `sm`(`../header-canonical/header-canonical.spec.md` §4);標題列操作預設 `variant="text"`(不撐高標題列),放有外框的按鈕時標題列自然長高、按鈕與標題同一條中線。**禁**在 children 自刻右側操作區或分隔線、或 `hideClose` 後自己塞 ×。閘 `scripts/gates/browser/overlay-header-actions-invariant.mjs`(靜態 + 幾何)。**另:標題前的返回鈕位**(`back`,2026-11-30,待辦 BL-038):子頁的返回鈕放在標題同一列、最前面,接著是標題;鈕 = `Button variant="text" size="sm" iconOnly`(左箭頭)。佔位照 × 那套縮回標題一行高(`CHROME_UNBOUNDED_SLOT`)並靠上 → 標題列不變高、小標 / 說明出現與否都不移動、中線 = 標題第一行中線;與標題相距 = 標題列的 `gap-2`(8);左緣貼齊標題列內距(同 × 右緣貼齊內距)。它不屬於右側按鈕位,不參與分隔線。目前只有 `DialogPaneHeader` 的 `onBack` 給這一位(何時有子頁、依據與世界級對照住 `../../components/Dialog/dialog.spec.md`「欄內標頭(DialogPaneHeader)」);DialogHeader / SheetHeader 型別不收。閘 `scripts/gates/browser/overlay-header-actions-invariant.mjs`(返回鈕四項 + 對照組)。
 
 ### SurfaceBody
 - 根節點帶 `data-slot="surface-body"`
 - 左右 `px-[var(--layout-space-loose)]`;上下內距由容器自己給 —— 根節點宣告 `data-layout-body="hug"`(不擋頁面、貼內容),底依最後一個東西照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4「容器自己判,不由寫的人挑值」(實作 `layoutSpace.css`)。本規格不寫上下內距的值(2026-11-17 前的寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 - **內文字級繼承整頁預設,外殼不另設**(2026-11-24):`SurfaceBody` 與各浮層外殼(`PopoverContent` / `HoverCardContent` / `DialogContent` / `SheetContent`,含 `DialogBody` / `SheetBody` 的 ScrollArea 內層)都不設字級;浮層經 Portal 掛在 `body` 底下,沒自己設字級的內文吃整頁預設字級 —— 值與住處只在 `../../tokens/typography/typography.spec.md`「整頁預設字級」,本檔不重述。要別的字級,在那段文字(或使用端自己包它的容器)上設 `text-*`(例:Coachmark 內文區的主標 `text-body-lg`、說明 `text-body`,`components/Coachmark/coachmark.tsx`);DS 的外殼與 `SurfaceBody` 原始碼不加字級 class,免得成為整頁預設以外的第二個住處。Tooltip 不在此列:泡泡本身就是那段文字,自帶 `text-body`(`components/Tooltip/tooltip.tsx` 的 `TooltipContent`)。
-- **永遠套 `flex-1 min-h-0 overflow-y-auto`**(viewport-aware scroll:視窗太小時 body 內捲動;非 flex-col parent 內 flex-1/min-h-0 不起作用,放在任何容器都安全;`overlay-surface.tsx#SurfaceBody` 恆套;2026-05-31 更正前的矛盾寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。consumer 依浮層類型:
+- **永遠套 `flex-1 min-h-0 overflow-y-auto`**(viewport-aware scroll:視窗太小時 body 內捲動;非 flex-col parent 內 flex-1/min-h-0 不起作用,放在任何容器都安全;`overlay-surface.tsx#SurfaceBody` 恆套;2026-05-31 更正前的矛盾寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。**這句的對象是 primitive 自己**:恆套的 `overflow-y-auto` 是 SurfaceBody 給 bare consume 浮層(Popover 等)的捲動底線,不是給使用端照抄的寫法;使用端不自寫 overflow,Dialog / Sheet 的 body 也不直接用 SurfaceBody(下節「Body overflow canonical」的對象,2026-12-11 釐清,BL-318)。consumer 依浮層類型:
 - **Focus ownership**:SurfaceBody 不預設 `tabIndex`——短內容時它不是 scroll region,一律塞進 sequential focus order 會製造多餘 tab stop。當 bare SurfaceBody 在定高/viewport 壓縮下**實際 overflow**時,consumer 必須傳 `tabIndex={0}` + `role="region"` + 語意明確的 `aria-label`;SurfaceBody runtime 內建 inset DS focus ring。`BodyScrollKeyboard` story(test-only)的 play assertion 機械驗證該具名節點確實 overflow 且可聚焦。Dialog / Sheet 正式 consumer 仍優先走下節 ScrollArea canonical。
   - **Popover**:多數 bare consume,padding 即是總 padding
   - **Dialog / Sheet**:consumer **不直接 wrap SurfaceBody**——走 ScrollArea canonical(下節),padding 搬到 ScrollArea viewport 內層 div
@@ -61,7 +61,7 @@ footer 按鈕左緣 vs header 標題),閘要量就得先指得到那三個部位
 
 ## Body overflow canonical(Dialog / Sheet 必用 ScrollArea)
 
-**規則**:Dialog / Sheet 的 body 會 viewport-fill + 長內容需捲動時,**必須用 `<ScrollArea>` wrap**,禁止自寫 `overflow-y-auto` / `overflow-auto`。
+**規則**:Dialog / Sheet 的 body 會 viewport-fill + 長內容需捲動時,**必須用 `<ScrollArea>` wrap**,禁止自寫 `overflow-y-auto` / `overflow-auto`。**對象**(2026-12-11 釐清,BL-318):使用端,以及 `DialogBody` / `SheetBody` 的內容層;上節 SurfaceBody 恆套的 `overflow-y-auto` 是 primitive 自己的捲動底線,不在此列 —— Dialog / Sheet 不直接 wrap SurfaceBody,所以兩句不會落在同一個元素上。
 
 **Rationale**:
 - Native scrollbar 跨 OS 不一致(macOS overlay / Windows 永遠吃 ~17px 寬度)——Dialog / Sheet 內容會因 OS 不同跑版
@@ -78,7 +78,7 @@ footer 按鈕左緣 vs header 標題),閘要量就得先指得到那三個部位
 </ScrollArea>
 ```
 
-- `flex-1 min-h-0` → 撐滿 Content 剩餘高度(min-h-0 防止 flex child 撐破 container);`fillY` + 內層 `min-h-full` → 內層至少撐滿可視高,只放一個 Empty 時才置中得了(`../../components/Empty/empty.spec.md`「垂直定位」有框;2026-11-27 DialogBody / SheetBody 起、2026-12-01 BL-151 範例的各欄補上),內容多時照常長高、從頂端排
+- `flex-1 min-h-0` → 撐滿 Content 剩餘高度(min-h-0 防止 flex child 撐破 container);`fillY` + 內層 `min-h-full` → 內層至少撐滿可視高,只放一個 Empty 時才置中得了(`../../components/Empty/empty.spec.md`「垂直定位」有框;2026-11-27 DialogBody / SheetBody 起、2026-12-01 BL-151 範例的各欄補上;沒有底部列的側滑面板下緣是視窗底 → 靠上,2026-12-12),內容多時照常長高、從頂端排
 - Padding 搬進 ScrollArea viewport 內的 inner div(因 ScrollArea Root 自己是 `overflow-hidden`,padding 應在捲動內容上)
 - 上下內距由容器自己給(`data-layout-body`;`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4「容器自己判」):Dialog / Sheet 擋住頁面 = `fill`(「大容器底部多一拍」= 規則 4 第 1 列);SurfaceBody(Popover 等)= `hug`,同層後面接 SurfaceFooter 時一般元素也照第 1 列(2026-11-27)。底依最後一個東西的值只住規則 4 表,本規格不寫底距的值(2026-11-17 前的寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 
@@ -92,40 +92,44 @@ footer 按鈕左緣 vs header 標題),閘要量就得先指得到那三個部位
 
 當 overlay body(Dialog / Sheet / Popover)**內容是一個 unbounded list**(contact picker / settings menu / command palette / nav)時 — body 不該有 chrome padding,讓 list 自管視覺節奏。
 
-**判定條件(唯一)**:body 撤掉左右 chrome padding(`!px-0`)+ list outer wrapper 自帶 `py-2`(並標 `data-layout-region="unbounded"`)+ item 自帶 `px-loose`。上下由容器自己給:清單在 body 最前面 → 頂 0、在最後面 → 底 0(`layoutSpace.spec.md` 規則 2 / 規則 4「容器自己判」;判法穿過沒有標記的包層,層數上限住 `layoutSpace.spec.md` 規則 2 開頭)。2026-11-17 起底部自判、**2026-11-27 起頂部也自動判斷**(產品 canary 回報 H4,修前經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段),不再寫 `!pt-0` / `!pb-0`。三件事全成立即是 List-as-region。**item 用不用 `MenuItem`、有沒有 hover 底色,都不是判定條件** —— hover / focus / selected 屬 state 視覺,跟隨永久視覺層分類,不獨立觸發分類(同向旁證:`../element-anatomy/item-anatomy.spec.md`「連續 item 貼邊合法性」段落的 state-follows-permanent-layer 原則;該段本身管的是相鄰 item 的 gap,不是本判定條件,故只作旁證不作條文)。
+**判定條件(唯一)**:body 撤掉左右 chrome padding(`!px-0`)+ list outer wrapper 自帶 `py-2`(並標 `data-layout-region="unbounded"`)+ 列的左右內距 = loose(在清單容器設一次,下方 invariant 1)。上下由容器自己給:清單在 body 最前面 → 頂 0、在最後面 → 底 0(`layoutSpace.spec.md` 規則 2 / 規則 4「容器自己判」;判法穿過沒有標記的包層,層數上限住 `layoutSpace.spec.md` 規則 2 開頭)。2026-11-17 起底部自判、**2026-11-27 起頂部也自動判斷**(產品 canary 回報 H4,修前經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段),不再寫 `!pt-0` / `!pb-0`。三件事全成立即是 List-as-region。**item 用不用 `MenuItem`、有沒有 hover 底色,都不是判定條件** —— hover / focus / selected 屬 state 視覺,跟隨永久視覺層分類,不獨立觸發分類(同向旁證:`../element-anatomy/item-anatomy.spec.md`「連續 item 貼邊合法性」段落的 state-follows-permanent-layer 原則;該段本身管的是相鄰 item 的 gap,不是本判定條件,故只作旁證不作條文)。
 
 ### 為什麼**不**做成 body variant(`flush`)
 
 2026-05-01 移除 `<DialogBody flush>` / `<SheetBody flush>` / `<PopoverBody flush>` variant。原因:
 
-1. **Variant 不解決底層脆弱**:flush 只省一行 chrome padding override;consumer 仍要管 list outer `py-2` + item `px-loose rounded-md` — 加 1 row search/banner 就破功(body 反而沒 chrome padding,更難排版)。容器自判(2026-11-17,`data-layout-body`)不是 variant:看的是最後一個東西,清單後面多一列就自動回到那一列的值,不會破功。
+1. **Variant 不解決底層脆弱**:flush 只省一行 chrome padding override;consumer 仍要管 list outer `py-2` + 列的左右內距 — 加 1 row search/banner 就破功(body 反而沒 chrome padding,更難排版)。容器自判(2026-11-17,`data-layout-body`)不是 variant:看的是最後一個東西,清單後面多一列就自動回到那一列的值,不會破功。
 2. **世界級主流不做 universal flush**:Material M3 / Atlassian Dialog / Mantine Modal / shadcn Dialog 都讓 consumer 用 className override 處理。Polaris 有 flush API 但 scope 極窄(只 ResourceList in Modal)。Mainstream 把這個 case 歸 consumer 自管。 <!-- @benchmark-unverified: see frontmatter benchmark list for canonical DS source URL -->
 3. **Single API surface**:body 一律 chrome padded,list-only 場景用 `className="!px-0"` 撤左右 + 自管 list outer wrapper(標 `data-layout-region="unbounded"`,上下由容器自判成 0)— surface 概念清楚,不雙路徑。
 
 ### Canonical pattern
 
 ```tsx
-<DialogBody className="!px-0">                          {/* body 撤左右 chrome padding;上下由容器自判(清單在頭 / 尾 → 0)*/}
-  <div data-layout-region="unbounded" className="py-2">  {/* list outer wrapper:menu group 8px breathing */}
-    {items.map(item => (
-      <MenuItem key={item.id} className="px-[var(--layout-space-loose)]">{item.label}</MenuItem>
-      // Family 2 row 請直接消費 item-anatomy primitives；utility 組合由其 source 擁有。
-    ))}
-  </div>
+<DialogBody className="!px-0">                    {/* body 撤左右 chrome padding;上下由容器自判(清單在頭 / 尾 → 0)*/}
+  <Command label="標籤選項" gutter="surface">       {/* 列的左右內距在清單容器設一次:--item-px = loose */}
+    <CommandList>                                   {/* 自帶 data-layout-region="unbounded" */}
+      <CommandGroup>                                {/* 自帶 py-2 = menu group 8px breathing */}
+        {items.map(item => (
+          <CommandItem key={item.id} value={item.id}>{item.label}</CommandItem>  // 單列不寫 className 改內距
+        ))}
+      </CommandGroup>
+    </CommandList>
+  </Command>
 </DialogBody>
 ```
 
+實際範例:`../../components/Dialog/dialog.stories.tsx` 的「選擇標籤」。Family 2 row(頭像 + 標題 + 說明)直接消費 item-anatomy primitives,左右內距由誰給照 `../element-anatomy/item-anatomy.spec.md`「可以調的地方」左右那一列(只由一方給;判準同本檔「誰負責左右 gutter」)。
+
 **3 條 invariant**(unique 解):
-1. **Item 自帶 `px-loose`**:item 水平 padding 由 item 自己承擔,body 的 chrome padding 撤為 0
+1. **列的左右內距在清單容器設一次**:選單列的水平內距讀 `--item-px`,浮層 body 裡的清單在 Command 根傳 `gutter="surface"`(= loose),整份清單的列一起換;body 的 chrome padding 撤為 0(Family 2 列見上一段)。值、預設與「禁止寫在單列的 `className`」只住 `../element-anatomy/item-anatomy.spec.md`「Token: `--item-px`」;列的上下留白只住同檔「列的上下留白」。2026-12-11 前本段範例把 `px-loose` 寫在單列 `className`、條文寫「item 自帶 `px-loose`」,跟上面兩處相反(BL-410)
 2. **列的最前緣對齊 header title**:item 的 padding-box 左緣 = chrome `px-loose` 起點 = header title 左緣 X 軸對齊。
    **對齊的是列的前緣,不是文字** —— 列有前綴(勾選框 / icon / 頭像)時,文字自然被前綴推開,那是對的。
    依據:`../element-anatomy/item-anatomy.spec.md`「結構:四個獨立 slot」content 列(content 槽佔剩餘空間,沒有自己的 x 錨點)、
    同檔「Prefix 類型對齊:作用域是「同一 group 內」,不是整個元件」(label x 受前綴尺寸影響,對齊只在同 group 內成立;跨 group 永不強求;
    為了讓文字齊左而改前綴尺寸 = 該段「錯誤示範」)。同一條線的 footer 版本見下方「Footer px」段,
    對齊的同樣是按鈕左緣而非按鈕文字。
-   **唯一要客製的就是列的水平內距**:選單脈絡預設 `px-3`(12px,= `tokens/uiSize/uiSize.css` 的 `--field-px`)
-   → 浮層裡換成 `px-loose`(16px)。除此之外不改列的任何幾何。
-3. **若 item 有 hover / selected 底色**:該底色必鋪滿 chrome 內邊,且 content 離底色邊緣 ≥ loose(item `px-loose rounded-md` 即同時滿足)。**底色有無不是 List-as-region 的判定條件** —— 見上方「判定條件(唯一)」
+   **唯一要客製的就是列的水平內距**,做法是第 1 條(清單容器的 `gutter="surface"`);除此之外不改列的任何幾何。
+3. **若 item 有 hover / selected 底色**:該底色必鋪滿 chrome 內邊,且 content 離底色邊緣 ≥ loose(第 1 條的容器內距即同時滿足;列不圓角,`../../tokens/radius/radius.spec.md`「`rounded-md`」段「清單列不圓」)。**底色有無不是 List-as-region 的判定條件** —— 見上方「判定條件(唯一)」
 
 幾何:
 ```
@@ -163,20 +167,7 @@ search 列放 body 外(不跟清單捲),自帶 `px-loose pt-tight`、下方不�
 
 ### Menu 移植到 Dialog body(short text options / single-click commit)
 
-用 `MenuItem` primitive,不自刻 `<button>` hand-craft:
-
-```tsx
-<DialogBody className="!px-0">
-  <div data-layout-region="unbounded" className="py-2">
-    {options.map(o => (
-      // MenuItem 預設 px-3 → className override 為 px-loose 對齊 dialog header
-      <MenuItem key={o.value} className="px-[var(--layout-space-loose)]" onSelect={...}>
-        {o.label}
-      </MenuItem>
-    ))}
-  </div>
-</DialogBody>
-```
+用選單列(`Command` + `CommandItem`,列本身是 `MenuItem`),不自刻 `<button>` hand-craft,也不裸用 `MenuItem`(`../../components/Menu/menu-item.spec.md`「何時用 / 何時不用」:裸用會失去鍵盤與焦點管理)。結構同上方「Canonical pattern」:Command 根傳 `gutter="surface"` 讓列的前緣對齊 dialog header,單列不寫 `className` 改內距。實際範例 = `../../components/Dialog/dialog.stories.tsx`「選擇標籤」。
 
 **何時該用 MenuItem vs hand-craft**:
 | 情境 | 選 | 理由 |
@@ -294,7 +285,7 @@ DatePicker **不是**例外 —— 它的日曆格線有左緣,footer 的預設 
 就地做上面那個收斂,不要再複製第二行覆寫。在那之前,漂移由下面這支閘擋住 —— 它擋的是**結果**(像素),
 不是寫法,所以就算有人用別的寫法也照樣抓得到。
 
-**機械閘**:`scripts/overlay-footer-gutter-invariant.mjs` —— 掃全部 story,量的是**像素**(content-box 左緣)不是 class 字串;
+**機械閘**:`scripts/gates/browser/overlay-footer-gutter-invariant.mjs` —— 掃全部 story,量的是**像素**(content-box 左緣)不是 class 字串;
 有可對齊對象就比幾何(容差 1px),沒有就檢查內距是不是既有 token。對照組把每個 footer 推 7px,必須紅。同一支另量下方「SurfaceFooter」的按鈕三格(不撐滿、主要按鈕在最右且貼右緣、操作選取在左;對照組 `--break=stretch` / `--break=align` / `--break=selection`)。
 
 錯誤示範(2026-09-17 當天實測):選單 footer 沿用 `px-loose`,按鈕左緣 33px、列前緣 29px,差 4px,肉眼看得出來。
@@ -308,7 +299,7 @@ DatePicker **不是**例外 —— 它的日曆格線有左緣,footer 的預設 
 - 根節點帶 `data-slot="surface-footer"`(見上方「三個部位的機械把手」)
 - `border-t border-divider`
 - `px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]`
-- `flex items-center justify-end gap-2 shrink-0`(右對齊按鈕列,不被壓縮)。**按鈕照內容寬、不撐滿**(不寫 `flex-1` / `width="fill"`;Button 撐滿只用在直排 `ButtonGroup`,`../../components/Button/button.spec.md`「垂直排列」);主要按鈕(提交)是最右一顆、貼 footer 內容右緣,選取類浮層的操作選取按鈕靠左、最左一顆貼內容左緣(上方「選取類浮層的 footer 內容順序」;DataTable 欄位顯示面板底部「顯示全部 / 全部隱藏」= 全選 / 取消全選同一種、沒有提交鈕 → 只在左【AI 推導 2026-11-28:它是對整份顯示 / 隱藏狀態全開 / 全關的雙態鈕】);閘 `scripts/overlay-footer-gutter-invariant.mjs`(像素)。2026-11-28 改正前的兩顆 `flex-1` 範例與來源原話 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段
+- `flex items-center justify-end gap-2 shrink-0`(右對齊按鈕列,不被壓縮)。**按鈕照內容寬、不撐滿**(不寫 `flex-1` / `width="fill"`;Button 撐滿只用在直排 `ButtonGroup`,`../../components/Button/button.spec.md`「垂直排列」);主要按鈕(提交)是最右一顆、貼 footer 內容右緣,選取類浮層的操作選取按鈕靠左、最左一顆貼內容左緣(上方「選取類浮層的 footer 內容順序」;DataTable 欄位顯示面板底部「顯示全部 / 全部隱藏」= 全選 / 取消全選同一種、沒有提交鈕 → 只在左【AI 推導 2026-11-28:它是對整份顯示 / 隱藏狀態全開 / 全關的雙態鈕】);閘 `scripts/gates/browser/overlay-footer-gutter-invariant.mjs`(像素)。2026-11-28 改正前的兩顆 `flex-1` 範例與來源原話 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段
 - **Footer px = 浮層內容左邊界**(判準與完整對照表在上方「要對齊誰」,本處不重述):預設 `layout-space-loose` 對齊 SurfaceHeader title / SurfaceBody 內容左緣;內容左邊界由**列**定義時(選單 / list-as-region)覆寫成列在用的同一行 `px-[var(--item-px,var(--field-px))]`;兩者皆無時(欄位置中的挑選面板)才由面板自訂,必須用既有 layout token。
   **注**:**不要直接寫 `--field-px`** —— 那是 form-field 的 gutter(uiSize 家族),overlay chrome 不該伸手進去拿。要寫就寫 `--item-px`(owner:`../element-anatomy/item-anatomy.spec.md`「Token: `--item-px`」),它**是列的 gutter token**,只是預設值回退到 `var(--field-px)`;照抄 `components/Menu/menu-item.tsx` 那一行,footer 與列從此吃同一個來源。
   *(真正的界線不是「哪個 token 家族」,是「footer 要不要跟列吃同一個來源」;2026-09-18 更正前的矛盾寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。)*
@@ -367,7 +358,7 @@ Atlassian(modal-dialog 無宣告式兩欄 API,官方以 composition 範例示範
 這個範例只證明「兩欄做成組合」,它的標題列與底部都放在左半欄裡、× 另外浮在右上角(同檔 [#L88-L110](https://github.com/pioug/atlassian-frontend-mirror/blob/cee82aa5ac9c07849d00ae757b15b07214cae59b/design-system/modal-dialog/examples/101-full-height-illustration.tsx#L88-L110)),
 不是下方第 4 條「header 維持全寬」的依據)與 MUI(Dialog 無 split,[Dialog.js propTypes](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/Dialog/Dialog.js#L378)
 API,欄由 layout primitive 組)。DS 只 codify 組合鐵律(違規簽名由 consumer 防線
-`check_consumer_app_invariants.sh` r3 機械攔;本 DS 範例的幾何由 `scripts/overlay-story-contract-invariant.mjs` R21–R24 量):
+`check_consumer_app_invariants.sh` r3 機械攔;本 DS 範例的幾何由 `scripts/gates/browser/overlay-story-contract-invariant.mjs` R21–R24 量):
 
 1. **各欄自帶 `<ScrollArea>` 獨立捲動**——禁兩欄共用單一 ScrollArea / 共用一條捲軸(每欄
    套上方「Body overflow canonical」模板,padding 進 viewport 內層 div)。
@@ -423,7 +414,7 @@ border-l border-divider">`)/ Atlassian [`modal-dialog/examples/101-full-height-i
   右欄照 `../../tokens/layoutSpace/layoutSpace.spec.md`(內容區上方 = 規則 2,第一個是標題 / 欄位等一般元素 → `tight`;有欄內標頭時從標頭底下算起);右欄放了欄內標頭時,
   那一條照 `../header-canonical/header-canonical.spec.md` 的高度 / 內距 / 字級 / 底線(由 `DialogPaneHeader` 給,不另寫值)。兩欄的頂不為了彼此對齊而另開例外。
   依據:user 2026-11-27 回 H 批決策卡 H24a,逐字「確保左邊是 sidebar 右邊有按照 layout space 設計原則即可，若右邊有用到 header也是確保有維持header設計原則即可」。
-  閘:`scripts/overlay-story-contract-invariant.mjs` R25(右欄內容上方 = `tight`,md / lg;本 DS 兩則兩欄範例)。
+  閘:`scripts/gates/browser/overlay-story-contract-invariant.mjs` R25(右欄內容上方 = `tight`,md / lg;本 DS 兩則兩欄範例)。
 - **寬 `xl`、高 `fill`**:兩欄 → `xl`(`../../components/Dialog/dialog.spec.md`「寬度檔位」選檔規則);切換分類時內容高度會變 → `fill`(同檔「高度軸」)。
 - **底部**:改了就生效的設定不放頁腳,關閉走標題列的 ×;要另外按「儲存」的設定放 `DialogFooter`(取消 / 儲存)。
   Salt 兩種都允許(「Display either a button bar at the bottom of the dialog, or a close button in the top-right.」,同上網址);× 照 Dialog 規格一律保留。
@@ -434,13 +425,13 @@ border-l border-divider">`)/ Atlassian [`modal-dialog/examples/101-full-height-i
 <https://cdn.jsdelivr.net/npm/@carbon/ibm-products@2.104.0/es/components/Tearsheet/TearsheetShell.js>)。
 
 **範例**:`../../components/Dialog/dialog.stories.tsx#ExtraLargeSettings`(「超大檔位:兩欄個人設定」)。
-**閘**:`scripts/overlay-story-contract-invariant.mjs` R21–R24 量兩則兩欄範例(本節的設定類與上方的工作項詳情類)—— 標題列跨全寬、× 在標題列右端、
+**閘**:`scripts/gates/browser/overlay-story-contract-invariant.mjs` R21–R24 量兩則兩欄範例(本節的設定類與上方的工作項詳情類)—— 標題列跨全寬、× 在標題列右端、
 兩欄各自捲動、這兩則的右欄用寫法 (b)、沒有標頭,每列各有拆掉修法的對照組。
 
 ## 不屬本 primitive 的職責
 
 - **Close 按鈕綁哪個 Radix Close**:由 consumer(Dialog / Sheet / Popover)自己包 `<Button iconOnly dismiss>`,綁各自 Radix Close primitive,經 `dismiss` 交給 SurfaceHeader;**放在哪**(右側按鈕位、分隔線)由 SurfaceHeader 決定(見上方「右側按鈕位」)。
-- **viewport-fill 高度邏輯**:Dialog 特有(填滿 viewport - inset),由 DialogContent 自行計算 `height: calc(100vh - inset*2)`,與 Body 協作 `flex-1 overflow-y-auto`。
+- **viewport-fill 高度邏輯**:Dialog 特有,由 DialogContent 自己算;公式(用 `svh`、受所在區塊限制)只住 `../../components/Dialog/dialog.spec.md`「最大高度(上限)」,body 怎麼捲照本檔「Body overflow canonical」(ScrollArea)。2026-12-11 前這裡寫 `calc(100vh - inset*2)` + `overflow-y-auto`,兩處都跟現行規格不同(BL-380 M-12)。
 - **radius / border / shadow / bg**:浮層外殼職責,由 Dialog / Popover 的 Content 自己套(都套同一組 token:`bg-surface-raised` / `border-border` / `rounded-lg` / `shadow-[var(--elevation-200)]`——由本段記錄共同 consumer contract,並遵循 `packages/design-system/ds-canonical/rules/ui-development.md`「Token 命名 4 條硬規則」,不另外抽 primitive)。
 
 ---
@@ -451,8 +442,8 @@ overlay-surface 是 **layout pattern**(`SurfaceHeader` / `SurfaceBody` / `Surfac
 
 - **Role + ARIA**:`Dialog.Content` / `Sheet.Content`(皆 wrap Radix Dialog)自帶 `role="dialog"` + `aria-labelledby`(連 DialogTitle id)+ `aria-describedby`(optional Description)。**modality 機制**:Radix 不發 `aria-modal` 屬性,而是用 `hideOthers`(把背景 sibling subtree 套 `aria-hidden`)+ `RemoveScroll` 達成 modal — 對齊 WAI-ARIA APG「aria-hidden on background content」做法(APG 指出 `aria-modal` 的 AT 支援不一致,hideOthers 較穩健)。`Popover.Content` 同樣 wrap Radix(non-modal,Radix `modal` 預設 false)且**也帶** `role="dialog"`(Radix non-modal dialog,APG sanctioned)——Tab 在面板裡繞圈但滑鼠點外面可離開(見下一條)、**不**自動 `aria-labelledby`(consumer 需自設 `aria-label`)。`HoverCard.Content` 才是真的**無 role**(Radix react-hover-card 不發任何 role)
 - **Focus trap / Tab 走向**(2026-09-25 更正經過,待辦總帳 B11 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段):**對話框型浮層 Tab 留在裡面** —— Dialog / Sheet 是 modal trap(Tab 繞圈,滑鼠點外面也出不去);Popover 是 non-modal:Tab / Shift+Tab 同樣在面板裡繞圈(Radix FocusScope `loop: true`,`@radix-ui/react-popover` 1.1.15 `dist/index.mjs:225-226`),只是滑鼠點外面 / 程式移焦可離開並關閉。依據 W3C「Like non-modal dialogs, modal dialogs contain their tab sequence.」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/dialog-modal/dialog-modal-pattern.html#L29-L30>)。**選單類浮層 Tab = 收起並往下走**(DropdownMenu、單選下拉;規則在 `components/SelectMenu/select-menu.spec.md`「A11y 預設」與 `components/DropdownMenu/dropdown-menu.spec.md`)。HoverCard 焦點不進卡片(Radix 把卡片內可 Tab 節點設 `tabindex="-1"`),Tab 從觸發元素照頁面順序走
-- **Esc / 點外面關閉**:Radix 處理(可被 `onEscapeKeyDown` / `onPointerDownOutside` 攔截)。浮層疊浮層時點外面與 Esc 一樣一層一層關:點在外層上(裝著它的面板)、點在同一個外層裡的另一個欄位(連同那個欄位掛在另一層的零件)= 內層的外面;攔截只准認「這個元件自己的零件」—— 以**元件樹**認(這一下事件有沒有經過這個元件,含它 portal 出去的零件;Radix 判斷「按在這一層裡」也是這樣認),不得以「按在任何一層浮層裡」或「按在不裝著它的那一層」代替(判準 `../../lib/composite-field-focus.ts` `useOwnTreeEvents`;2026-11-03 SelectMenu / InlineEdit 修前就是前一種代理,讓面板裡的選單點外不關)。**只多認一種(2026-11-24)**:從這一層開出來、畫在它元件樹外的另一層 —— **錨點在這一層裡、而且比這一層晚開**(含它再往下開的層,鏈上每一層都要比這一層晚開)—— 算這一層的內部:點它、焦點搬進它都不關這一層;Esc 照舊一次一層(Radix 只讓最上層處理 Esc,跨元件樹也成立);點兩層以外全關。典型:清單浮層點一項,產品在那一項旁邊開詳情(`../../components/Popover/popover.spec.md`「禁止事項」允許的第 (2) 種用法;Calendar 把被點的那一列交給 `onEventClick` 當錨點)。兩個條件缺一不可:只看錨點,一個先開著、後來被改錨到這一層某一列的浮層會被誤認;只看先後,一個晚開但錨在頁面別處的浮層會被誤認 —— 同樣不得放寬成「按在任何一層浮層裡」。判準 `../../lib/overlay-nesting.ts` `isInChildLayer`(PopoverContent 在 `onInteractOutside` 問;Popover / DropdownMenu(含子選單)/ HoverCard 的內容都登記開啟順序與錨點);**「按在哪一層」照按下那一刻認**(2026-12-03 BL-214):Radix popover 1.3 起把點外關閉延到 click 才判,到那時第三層選單已經選完關掉 —— 照判的那一刻認會認不到、清單被關(消費端裝到範圍內最新版實測)。閘 `scripts/overlay-nested-dismiss-invariant.mjs` N 列(對照組:不認、放寬成任何一層、只看錨點、只看先後、只認一層、照判的那一刻認,各自紅;最後一種只在延後判的 Radix 上分得出來,CI 以範圍內最新版那棵樹跑)。**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層(例:AgentPanel 歷史列的改名鈕開改名對話框),@radix-ui/react-dismissable-layer 1.2.2 會把等著 click 的點外關閉丟掉、這一層永遠不關(本機在它的 dist 插記錄點實證;鎖檔的 1.1.11 在按下那一刻就判完,沒有這個洞)→ PopoverContent 只補「弄丟」的那一種、照 Radix 本來的順序處理(`../../components/Popover/popover.tsx` `useDroppedOutsidePress`;閘 `scripts/inner-click-outside-dismiss-invariant.mjs` A-rename / A-delete,版本相依突變 `popover-dropped-press-unguarded` 只在延後判的樹上紅)。世界級:Radix 判斷「按在這一層裡」以元件樹認(<https://github.com/radix-ui/primitives/blob/d8b1ffadc6fe0bd2486816751953dfadf14b3357/packages/react/dismissable-layer/src/dismissable-layer.tsx#L221-L296>);FullCalendar 與 React Big Calendar 的「+more」清單外按下滑鼠就關,開發者自己開的詳情一被點,清單就關(<https://github.com/fullcalendar/fullcalendar/blob/main/packages/preact/src/common/MorePopover.tsx>、<https://github.com/jquense/react-big-calendar/blob/master/src/Month.js>);Google Calendar 從當天總覽點事件,詳情開在總覽旁、總覽留著、Esc 一次只關最上層(實測公開 embed:<https://calendar.google.com/calendar/embed?src=j7gov1cmnqr9tvg14k621j7t5c%40group.calendar.google.com&src=3haig2m9msslkpf2tn1h56nn9g%40group.calendar.google.com&src=en.usa%23holiday%40group.v.calendar.google.com&mode=MONTH&dates=20261201%2F20261228&ctz=UTC&hl=en>)。來源:總帳 C4 user「我覺得可以照你建議，但我好奇我們DS為何要禁止浮層開浮層？…」,採納的建議(AI 擬)= 從清單點事件、在旁邊再開詳情浮層;總帳更正 #4(`onEventClick` 那條路清單也不先關)與「錨點在這一層裡、比這一層晚開」這條判準【AI 判定,工程決策】
-- **AutoFocus on open**:consumer 自管 `onOpenAutoFocus`(Popover 範例:`handlePopoverOpenAutoFocus` 找 body 第一個 interactive 元素,跳過 close X 避免 tooltip leak)
+- **Esc / 點外面關閉**:Radix 處理(可被 `onEscapeKeyDown` / `onPointerDownOutside` 攔截)。浮層疊浮層時點外面與 Esc 一樣一層一層關:點在外層上(裝著它的面板)、點在同一個外層裡的另一個欄位(連同那個欄位掛在另一層的零件)= 內層的外面;攔截只准認「這個元件自己的零件」—— 以**元件樹**認(這一下事件有沒有經過這個元件,含它 portal 出去的零件;Radix 判斷「按在這一層裡」也是這樣認),不得以「按在任何一層浮層裡」或「按在不裝著它的那一層」代替(判準 `../../lib/composite-field-focus.ts` `useOwnTreeEvents`;2026-11-03 SelectMenu / InlineEdit 修前就是前一種代理,讓面板裡的選單點外不關)。**只多認一種(2026-11-24)**:從這一層開出來、畫在它元件樹外的另一層 —— **錨點在這一層裡、而且比這一層晚開**(含它再往下開的層,鏈上每一層都要比這一層晚開)—— 算這一層的內部:點它、焦點搬進它都不關這一層;Esc 照舊一次一層(Radix 只讓最上層處理 Esc,跨元件樹也成立);點兩層以外全關。典型:清單浮層點一項,產品在那一項旁邊開詳情(`../../components/Popover/popover.spec.md`「禁止事項」允許的第 (2) 種用法;Calendar 把被點的那一列交給 `onEventClick` 當錨點)。兩個條件缺一不可:只看錨點,一個先開著、後來被改錨到這一層某一列的浮層會被誤認;只看先後,一個晚開但錨在頁面別處的浮層會被誤認 —— 同樣不得放寬成「按在任何一層浮層裡」。判準 `../../lib/overlay-nesting.ts` `isInChildLayer`(PopoverContent 在 `onInteractOutside` 問;Popover / DropdownMenu(含子選單)/ HoverCard 的內容都登記開啟順序與錨點);**「按在哪一層」照按下那一刻認**(2026-12-03 BL-214):Radix popover 1.3 起把點外關閉延到 click 才判,到那時第三層選單已經選完關掉 —— 照判的那一刻認會認不到、清單被關(消費端裝到範圍內最新版實測)。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` N 列(對照組:不認、放寬成任何一層、只看錨點、只看先後、只認一層、照判的那一刻認,各自紅;最後一種只在延後判的 Radix 上分得出來,CI 以範圍內最新版那棵樹跑)。**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層(例:AgentPanel 歷史列的改名鈕開改名對話框),@radix-ui/react-dismissable-layer 1.2.2 會把等著 click 的點外關閉丟掉、這一層永遠不關(本機在它的 dist 插記錄點實證;鎖檔的 1.1.11 在按下那一刻就判完,沒有這個洞)→ PopoverContent 只補「弄丟」的那一種、照 Radix 本來的順序處理(`../../components/Popover/popover.tsx` `useDroppedOutsidePress`;閘 `scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs` A-rename / A-delete,版本相依突變 `popover-dropped-press-unguarded` 只在延後判的樹上紅)。世界級:Radix 判斷「按在這一層裡」以元件樹認(<https://github.com/radix-ui/primitives/blob/d8b1ffadc6fe0bd2486816751953dfadf14b3357/packages/react/dismissable-layer/src/dismissable-layer.tsx#L221-L296>);FullCalendar 與 React Big Calendar 的「+more」清單外按下滑鼠就關,開發者自己開的詳情一被點,清單就關(<https://github.com/fullcalendar/fullcalendar/blob/main/packages/preact/src/common/MorePopover.tsx>、<https://github.com/jquense/react-big-calendar/blob/master/src/Month.js>);Google Calendar 從當天總覽點事件,詳情開在總覽旁、總覽留著、Esc 一次只關最上層(實測公開 embed:<https://calendar.google.com/calendar/embed?src=j7gov1cmnqr9tvg14k621j7t5c%40group.calendar.google.com&src=3haig2m9msslkpf2tn1h56nn9g%40group.calendar.google.com&src=en.usa%23holiday%40group.v.calendar.google.com&mode=MONTH&dates=20261201%2F20261228&ctz=UTC&hl=en>)。來源:總帳 C4 user「我覺得可以照你建議，但我好奇我們DS為何要禁止浮層開浮層？…」,採納的建議(AI 擬)= 從清單點事件、在旁邊再開詳情浮層;總帳更正 #4(`onEventClick` 那條路清單也不先關)與「錨點在這一層裡、比這一層晚開」這條判準【AI 判定,工程決策】
+- **AutoFocus on open**:`PopoverContent` 預設已接好(`../../components/Popover/popover.tsx` `handlePopoverOpenAutoFocus`:找 body 第一個表單控件,跳過 close X 避免 tooltip leak;規則 `../../components/Popover/popover.spec.md`「A11y 預設」開啟焦點),consumer 要別的落點才傳自己的 `onOpenAutoFocus`。Dialog / Sheet 的開啟落點住 `../../components/Dialog/dialog.spec.md`「A11y 預設」的「開啟落點」。欄位類浮層(Select / Combobox / DatePicker / TimePicker)的落點住 `../../components/Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」三。2026-12-09 前本句寫「consumer 自管」,已過期
 
 **SurfaceHeader Title 可被 ARIA 關聯**:consumer 把 `id` 傳到 SurfaceHeader 的 Title 元素,Radix Content 用 `aria-labelledby={id}`。本 pattern 不強制 id naming(consumer 自決)。
 
@@ -484,7 +475,7 @@ overlay-surface 是 **layout pattern**(`SurfaceHeader` / `SurfaceBody` / `Surfac
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `action-bar.spec.md`
 - `agent-decision-card.spec.md`
@@ -495,6 +486,7 @@ overlay-surface 是 **layout pattern**(`SurfaceHeader` / `SurfaceBody` / `Surfac
 - `date-picker.spec.md`
 - `dialog.spec.md`
 - `element-anatomy.spec.md`
+- `empty.spec.md`
 - `file-item.spec.md`
 - `header-canonical.spec.md`
 - `item-anatomy.spec.md`
@@ -505,4 +497,3 @@ overlay-surface 是 **layout pattern**(`SurfaceHeader` / `SurfaceBody` / `Surfac
 - `select-menu.spec.md`
 - `sheet.spec.md`
 - `time-picker.spec.md`
-- `uiSize.spec.md`

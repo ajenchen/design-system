@@ -1,4 +1,4 @@
-// 自動產生 —— `node scripts/i18n-label-catalog.mjs --write`;不要手改(CI 跑 `--check` 比對原始碼)。
+// 自動產生 —— `node scripts/gates/static/i18n-label-catalog.mjs --write`;不要手改(CI 跑 `--check` 比對原始碼)。
 // 鍵與型別由原始碼裡的 t() / resolveI18nLabels / useI18nLabels 呼叫機械讀出(scripts/lib/i18n-catalog.mjs;lib/i18n/README.md「全部可換的鍵」)。
 
 /**
@@ -13,6 +13,7 @@ export interface I18nLabelCatalog {
     settings: string
     signOut: string
     triggerAriaLabel: string
+    triggerWithStatus: (label: string, status: string) => string
   }
   'agent-panel': {
     addAttachment: string
@@ -86,7 +87,6 @@ export interface I18nLabelCatalog {
     ariaLabel: string
     clear: string
     count: (n: number) => string
-    hiddenSuffix: (hidden: number) => string
   }
   calendar: {
     addEventSource: string
@@ -108,9 +108,11 @@ export interface I18nLabelCatalog {
     detailClose: string
     detailDescription: string
     detailDescriptionPlaceholder: string
+    detailEnd: string
+    detailErrorEndBeforeStart: string
     detailLocation: string
     detailLocationPlaceholder: string
-    detailTime: string
+    detailStart: string
     detailTitle: string
     event: (title: string, when: string, allDay: boolean) => string
     goToDay: (fullDate: string) => string
@@ -214,6 +216,7 @@ export interface I18nLabelCatalog {
     moveRowUnnamed: (position: number) => string
     moveRowUp: string
     priorityDescription: (priority: number) => string
+    rowDragDisabledReason: string
     rowDragDisabledTooltip: string
     rowDragHandle: string
     rowDragHandleDisabled: string

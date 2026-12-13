@@ -9,19 +9,19 @@ import type { SelectMenuOption, SelectMenuGroupConfig } from '@/design-system/co
 import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { Command, CommandInput, CommandList, CommandEmpty, CommandLoading, CommandGroup, CommandItem, type CommandActiveOption } from '@/design-system/components/Command/command'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
-import { FIELD_TRIGGER_OWN_CLICK, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { FIELD_TRIGGER_OWN_CLICK, fieldClickToggles, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { useCompositeFieldBlur, useOwnTreeEvents } from '@/design-system/lib/composite-field-focus'
-// cmdk 的預設比對函式(公開匯出)。遠端模式 cmdk 不過濾,要自己比 ——
-// 用**同一支**函式,才不會本機一套標準、遠端另一套(見下方「不限與搜尋」)。
-import { defaultFilter } from 'cmdk'
 import { SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { Button } from '@/design-system/components/Button/button'
-import { OVERLAY_LIST_MAX_HEIGHT, OVERLAY_SIDE_OFFSET, OVERLAY_VIEWPORT_MAX_WIDTH } from '@/design-system/tokens/elevation/overlay-geometry'
+import { OVERLAY_LIST_MAX_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, OVERLAY_SIDE_OFFSET, OVERLAY_VIEWPORT_MAX_WIDTH } from '@/design-system/tokens/elevation/overlay-geometry'
+import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { applySelectAll, clearSelection } from '@/design-system/lib/multi-select-ordering'
 // 觸發欄位 ↔ 清單的鍵盤橋接(方向鍵轉送 / aria-activedescendant / 開著按 Tab / 不可打字單選的空白鍵)住在 select-menu-keyboard.ts
 import { isPointerOnTrigger, useSelectMenuPopupKeys, useTriggerSearch } from '@/design-system/components/SelectMenu/select-menu-keyboard'
 import { useSelectMenuText } from '@/design-system/components/SelectMenu/select-menu-text'
+// 「不限」列的出現條件與開發模式警告住在 select-menu-unrestricted.ts(2026-12-08 拆檔,見該檔檔頭)
+import { showUnrestrictedRow, warnUnrestrictedMisuse } from '@/design-system/components/SelectMenu/select-menu-unrestricted'
 
 /**
  * SelectMenu — Popover + Command 組成的完整下拉選單
@@ -173,7 +173,11 @@ export interface SelectMenuProps {
 
   /** 尺寸 */
   size?: SizeKey
-  /** 對齊方式 */
+  /**
+   * 對齊方式。**不傳 = DS 依觸發點位置判**(2026-12-08 BL-352;`tokens/elevation/elevation.spec.md`「擺放」第 2 條):選單不比觸發欄位寬 → 左緣對齊;
+   * 比欄位寬、欄位在容器(對話框 / 側板 / 浮層面板,不在裡面 = 視窗)右三分之一 → 右緣對齊欄位右緣,其餘左緣對齊。
+   * 傳了照傳的值(觸發點位置量不到的特殊版面才用)。
+   */
   align?: 'start' | 'end'
   /**
    * 最小寬度（px）。預設下限 `max(觸發元件寬度, 15rem)`(窄觸發元件時吃 15rem 地板)。
@@ -259,7 +263,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   optionsLoading = false,
   suggestions,
   size = 'md',
-  align = 'start',
+  align,
   minWidth,
   maxHeight,
   open: controlledOpen,
@@ -324,47 +328,12 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   // 遠端 + 關鍵字空 + 有東西可列 = 部分清單 → 必有群組標題,讓使用者知道選項不只這些(2026-09-09 user 原則)
   const showSuggestionHeading = isRemote && isIdle && visibleOptions.length > 0
 
-  // ── 不限:什麼時候出現(2026-09-18 user 拍板)────────────────────────────────
-  //
-  // 兩條各自獨立的規則:
-  //
-  // **(a) 三種訊息列的情境一律不出現**(user 原話:「這三種狀態有需要出現不限的選項嗎?應該不用
-  // 出現吧」)——載入中 / 清單真的沒東西 / 遠端還沒打字。這一條由 `!optionsLoading` 與閒置時的
-  // `visibleOptions.length > 0` 兩個條件落地。
-  //
-  // **(b) 搜尋時,跟一般選項一樣照關鍵字配對**(user 原話:「如果要可以搜得到,不是應該遠端和
-  // 非遠端都搜得到嗎?但前提是關鍵字要有配對到吧?然後遠端搜尋的話,應該要等結果都回傳回來了
-  // 才一起跟其他一般選項同時秀出?」)。
-  //   本機(cmdk 自己過濾):照渲染出來,cmdk 用 `value` + `keywords` 比,跟其他選項同一套規則。
-  //   遠端(`shouldFilter={false}`,cmdk 不過濾):cmdk 幫不上忙,自己用**同一支** `defaultFilter`
-  //     比一次;「等結果回傳」由 `!optionsLoading` 保證(載入中不出現)。
-  //
-  // 2026-09-18 之前這裡寫的是 `isIdle`(搜尋框一有字就整列不渲染)。那不是 user 說的,是我自己
-  // 放寬的 —— 後果是打「不限」兩個字會得到「沒有選項」,而那一列上一秒還在第一行(實測),
-  // 同時我傳的 `keywords` 變成永遠到不了的死碼。
-  //
-  // 這個條件同時解掉一個**不做就會無聲壞掉**的問題:cmdk 的訊息列只在「筆數 = 0」時渲
-  //(`node_modules/cmdk`:`P(u => u.filtered.count === 0) ? <div cmdk-empty> : null`)。
-  // 本機模式「不限」是一顆會被註冊、也會被過濾的普通列,筆數自然正確;遠端模式不過濾,
-  // 但它只在配對到時才渲染,所以「沒有選項」該出現的時候仍然出得來。兩邊都不需要 `forceMount`
-  //(那會讓它不被計入筆數,反而造成「不限 + 沒有選項」同時出現)。
-  // 搜尋字在觸發欄位時 cmdk 不過濾(shouldFilter=false),所以本機也要自己比,用跟一般選項同一條(上方 labelMatchesSearch;
-  // 2026-09-30 前這裡把「本機」一律當成 cmdk 在過濾 → 打「fo」清單出現「不限、Food」、反白在「不限」,Enter 就把「不限」取消了)
-  const unrestrictedMatchesSearch = isIdle
-    ? visibleOptions.length > 0
-    : isRemote ? defaultFilter(unrestrictedValue, search, [unrestrictedLabel]) > 0
-    : !isTriggerSearch || labelMatchesSearch(unrestrictedLabel)
-  const showUnrestricted = multiple && unrestricted && !optionsLoading && unrestrictedMatchesSearch
-
-  // 開發模式警告:保留值跟真實選項撞名 → cmdk 以 value 當 identity,撞名會雙亮 + 選錯(同 `__create__` 的病)
-  if (process.env.NODE_ENV !== 'production' && unrestricted && options.some((o) => o.value === unrestrictedValue)) {
-    console.warn(`[SelectMenu] unrestrictedValue「${unrestrictedValue}」跟某個選項的 value 撞名了,改傳一個不會撞的 unrestrictedValue。`)
-  }
-  // 開發模式警告:開了「不限」卻一個可選選項都沒有 = 這個選單根本不給選,設定本身沒有意義
-  //(user 原話:「那就表示這個東西根本不給選啊，怪設計」)
-  if (process.env.NODE_ENV !== 'production' && unrestricted && multiple && !isRemote && options.length === 0) {
-    console.warn('[SelectMenu] 開了 unrestricted 但一個選項都沒有 —— 只有「不限」可選的選單沒有意義,請確認選項來源。')
-  }
+  // ── 不限:什麼時候出現(2026-09-18 user 拍板;兩條規則與出處、兩條開發模式警告住 select-menu-unrestricted.ts)──
+  const showUnrestricted = showUnrestrictedRow({
+    multiple, unrestricted, optionsLoading, isIdle, isRemote, isTriggerSearch, visibleOptionCount: visibleOptions.length,
+    search, unrestrictedValue, unrestrictedLabel, labelMatchesSearch,
+  })
+  warnUnrestrictedMisuse({ unrestricted, multiple, isRemote, unrestrictedValue, options })
 
   // ── Value helpers ──
   const selectedValues = React.useMemo<string[]>(() => {
@@ -550,11 +519,15 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   // 是掛在 body 的另一層,按在上面的 click 也會冒到這裡的開關 —— 開著時把選單關掉(關鍵字跟著清),關著時把選單打開。
   // 不擋事件:Radix 的開關只認 preventDefault(`composeEventHandlers(onClick, onOpenToggle)`),那會連卡片裡連結的預設動作一起擋;
   // 事件照常往上冒,觸發欄位的祖先(例:DataTable 儲存格)收到的跟以前一樣。只讓這一次開關不生效:
-  // 旗標在這一次 click 的同步派發裡設,緊接著被 Radix 的開關(→ 下方 onOpenChange)用掉;事件已被別人 preventDefault 時 Radix 不開關,旗標也不設。按在欄位裡另有動作的零件(Tag / 頭像 ×、一鍵清空 ×、欄位內搜尋框)同樣不開關 —— 零件不擋冒泡(BL-214;判準 lib/pointer-press.ts)
+  // 旗標在這一次 click 的同步派發裡設,緊接著被 Radix 的開關(→ 下方 onOpenChange)用掉;事件已被別人 preventDefault 時 Radix 不開關,旗標也不設。按在欄位裡另有動作的零件(Tag / 頭像 ×、一鍵清空 ×)同樣不開關 —— 零件不擋冒泡(BL-214;判準 lib/pointer-press.ts)
+  // 開著時點觸發欄位本身收不收起(2026-12-09 dptype;規則只住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」):
+  // 字打在欄位裡(受控 search、本元件不畫搜尋框)的單選 = 只開不關;多選 = 框裡有字只開不關、沒字切換;不能打字 = 切換。判準全 DS 一支 lib/pointer-press.ts fieldClickToggles
   const ignoreToggleRef = React.useRef(false)
   const handleTriggerClick = React.useCallback((e: React.MouseEvent<HTMLElement>) => {
-    ignoreToggleRef.current = !e.defaultPrevented && (!pressLandedInDom(e) || pressLandedOnInner(e, FIELD_TRIGGER_OWN_CLICK))
-  }, [])
+    const ownPart = !e.defaultPrevented && (!pressLandedInDom(e) || pressLandedOnInner(e, FIELD_TRIGGER_OWN_CLICK))
+    const keepOpen = !e.defaultPrevented && open && !fieldClickToggles({ typeable: isTriggerSearch, closesOnPick: !multiple, hasTypedText: search !== '' })
+    ignoreToggleRef.current = ownPart || keepOpen
+  }, [open, isTriggerSearch, multiple, search])
   const handlePopoverOpenChange = React.useCallback((next: boolean) => {
     if (ignoreToggleRef.current) { ignoreToggleRef.current = false; return }
     setOpen(next)
@@ -569,6 +542,8 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
       {/* B11:可打字搜尋時焦點在觸發欄位內的輸入框,Tab 規則要掛在這裡(不可打字時掛在下方 Command) */}
       <PopoverTrigger asChild ref={popupKeys.triggerRef} onKeyDown={popupKeys.onKeyDown} onClick={handleTriggerClick} {...fieldFocus.trigger} {...ownTree.capture}>{children}</PopoverTrigger>
       <RowSizeProvider value={size}>
+      {/* align 沒傳 → 跟著觸發欄位在容器裡的位置(lib/overlay-placement.ts;elevation.spec.md「擺放」第 2 條) */}
+      <FieldMenuAlignScope enabled={align == null}>
       <PopoverContent
         ref={popupKeys.contentRef}
         id={contentId}
@@ -578,7 +553,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
         // 2026-07-17 Dim 10 a11y 修:role="dialog" 浮層 accessible name(Radix Popover 無自動命名)
         aria-label={ariaLabel}
         // w-auto override PopoverContent default w-72(rich-popover canonical)— SelectMenu 走「跟 trigger 同寬」
-        // canonical(spec L72)。minWidth = max(trigger-width, 240px sensible-min)— 對齊 shadcn / Material / Ant
+        // canonical(select-menu.spec.md「架構」的「視覺 vs 語意」)。minWidth = max(trigger-width, 240px sensible-min)— 對齊 shadcn / Material / Ant
         // select dropdown 共識(2026-05-04 D1 verify SelectMenu spec implementation)。
         // maxWidth(2026-11-28 R93):視窗不夠寬時照浮層通則縮(overlay-geometry.ts OVERLAY_VIEWPORT_MAX_WIDTH);下限仍優先(CSS min-width 勝 max-width)
         className={cn('p-0 w-auto rounded-lg border border-border bg-surface-raised overflow-hidden', className)}
@@ -589,7 +564,8 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
             : 'max(var(--radix-popover-trigger-width), 15rem)',
           maxWidth: OVERLAY_VIEWPORT_MAX_WIDTH,
         }}
-        align={align}
+        side={OVERLAY_PREFERRED_PLACEMENT.fieldMenu.side}
+        align={align ?? OVERLAY_PREFERRED_PLACEMENT.fieldMenu.align}
         sideOffset={OVERLAY_SIDE_OFFSET}
         onOpenAutoFocus={onOpenAutoFocus ?? (!searchable ? handleNonSearchableAutoFocus : undefined)}
         // **2026-05-07 v15.16 nested portal fix**:Tag dismiss inside trigger 區的
@@ -687,7 +663,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
                   // 這列不是「一個選項」而是「不設限」,所以任何「算有幾個選項 / 是不是全選了」的東西
                   // 都必須把它排除掉。給它一個**結構性**記號,不要去比對 `unrestrictedValue` ——
                   // 那是消費端可以改的字串(prop),拿字串當判準等於把判準交給呼叫端。
-                  // 消費者:scripts/select-all-footer-invariant.mjs 的分母。
+                  // 消費者:scripts/gates/browser/select-all-footer-invariant.mjs 的分母。
                   data-unrestricted=""
                 >
                   {unrestrictedLabel}
@@ -760,7 +736,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
           {/* 底部(2026-09-17 user 拍板 A 案 SurfaceFooter + 兩態全選鈕;2026-12-03 BL-213 加 `showSelectAll` / `footer`):
               全選只在多選、本機過濾、有可選項、沒在搜尋時出現(遠端 = 部分清單,「全部」不成立);`footer` = 產品的附加動作,排在全選之後、同一排靠左
               (提交類不進來,見 footer prop)。為什麼是按鈕列、內距寫成列的 `--item-px`(本元件沒有 header,內容左邊界是列):
-              `patterns/overlay-surface/overlay-surface.spec.md`「底部區域」「要對齊誰」,機械閘 `scripts/overlay-footer-gutter-invariant.mjs`。
+              `patterns/overlay-surface/overlay-surface.spec.md`「底部區域」「要對齊誰」,機械閘 `scripts/gates/browser/overlay-footer-gutter-invariant.mjs`。
               全選鈕是普通命令按鈕、標籤會變、不加 `aria-pressed`:`select-menu.spec.md`「A11y」ARIA 段(W3C 按鈕規範原文在那裡)。 */}
           {((showSelectAll && multiple && !isRemote && selectableOptions.length > 0 && !search) || footer != null) && (
             <SurfaceFooter className="justify-start px-[var(--item-px,var(--field-px))]">
@@ -774,6 +750,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
           )}
         </Command>
       </PopoverContent>
+      </FieldMenuAlignScope>
       </RowSizeProvider>
     </Popover>
   )

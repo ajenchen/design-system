@@ -18,7 +18,7 @@ type Story = StoryObj
 
 // 元件總覽與元件檢閱器的浮層 = 範例共用的「依狀態篩選」(stories-helpers/scene/status-filter-popover.tsx;展示 / 設計原則同一份,不另抄)。
 // 2026-11-29 前這裡自己一份「依類型篩選」(選項其實是狀態),總覽沒傳 align → 預設置中:觸發鈕左緣 16、寬 90,浮層 288 置中後被視窗左緣推回 8,
-// 左緣對不齊觸發鈕(user:「為何這個popover與觸發點的左側看起來沒有對齊」)。共用那份預設 align="start"(popover.spec.md「Align 對齊 canonical」:觸發點在左 → start)。
+// 左緣對不齊觸發鈕(user:「為何這個popover與觸發點的左側看起來沒有對齊」)。共用那份預設 align="start"(elevation.spec.md「擺放」第 2 條:觸發點在左 → start)。
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
@@ -72,7 +72,7 @@ export const Inspector: Story = {
     docs: {
       description: {
         story:
-          '右側 Controls 切 PopoverContent props 即時 render,取代 Figma inspect。浮層預設開著;切 `side` / `align` 看 12 種定位組合(撞到視窗邊會自動翻到另一側);調 `sideOffset` 看與觸發鈕的距離。這裡觸發鈕置中,所以 `align` 預設 center;產品裡 `align` 跟著觸發鈕的位置走 —— 在左 start、置中 center、在右 end(popover.spec.md「Align 對齊 canonical」)。',
+          '右側 Controls 切 PopoverContent props 即時 render,取代 Figma inspect。浮層預設開著;切 `side` / `align` 看 12 種定位組合(撞到視窗邊會自動翻到另一側);調 `sideOffset` 看與觸發鈕的距離。這裡觸發鈕置中,所以 `align` 預設 center;產品裡 `align` 跟著觸發鈕的位置走 —— 在左 start、置中 center、在右 end(elevation.spec.md「擺放」第 2 條)。',
       },
     },
   },

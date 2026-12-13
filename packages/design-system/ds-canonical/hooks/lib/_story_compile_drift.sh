@@ -1,5 +1,5 @@
 #!/bin/bash
-# 執法等級:擋 —— tsx componentMeta ↔ spec.md frontmatter 由 scripts/compile-stories.mjs --check 確定性比對(generator 輸出差異),這次編輯的元件有 drift → exit 2(D4-02 審計 2026-11-18 起)。
+# 執法等級:擋 —— tsx componentMeta ↔ spec.md frontmatter 由 scripts/gates/static/compile-stories.mjs --check 確定性比對(generator 輸出差異),這次編輯的元件有 drift → exit 2(D4-02 審計 2026-11-18 起)。
 #
 # PostToolUse helper(由 post_edit_dispatcher.sh 依序呼叫)。對齊 Story Auto-Compile Phase 4:stories canonical 從
 # spec + tsx 機械產,key 不齊 = canonical drift(design-system-audit Group I)。
@@ -8,7 +8,7 @@
 #   - 原 scope 是 case `*/design-system/components/*.tsx`,DS 搬到 packages/design-system/src/components/ 之後中間多了
 #     `src/`,再也比不到任何真實路徑 —— 從搬家起一次都沒觸發過。
 #   - 原本跑單一元件模式 `compile-stories.mjs <Comp> --check`:那個元件漂移時腳本只印「0 component(s) compiled; 0 skipped」
-#     (scripts/compile-stories.mjs 的 ok.length === 0 分支),原本 grep 的「spec/tsx canonical drift」字樣比不到;
+#     (scripts/gates/static/compile-stories.mjs 的 ok.length === 0 分支),原本 grep 的「spec/tsx canonical drift」字樣比不到;
 #     再加上 `|| true` 吞掉結束碼 —— 就算路徑對了也不會報。改跑 `--all --check`(約 0.4 秒),從明細裡取這個元件。
 #
 # 判定:
@@ -18,7 +18,7 @@
 #   - 紅而且明細列了這個元件 → 擋(exit 2),印該元件的漂移明細。
 #   - 紅但只列了別的元件 → 不是這次編輯造成的,列成「既有」不擋(交 design-system-audit Group I)。
 #   - 其他結果(腳本不在、node 不在、印不出明細的紅、當掉)= 量具失效 → GOVERNANCE_INTEGRITY exit 70,不讀成「沒有 drift」。
-#   - 2026-11-20 全樹唯讀(81df56e4):`node scripts/compile-stories.mjs --all --check` → 64 個元件對齊、2 個未遷移(skipped),0 drift。
+#   - 2026-11-20 全樹唯讀(81df56e4):`node scripts/gates/static/compile-stories.mjs --all --check` → 64 個元件對齊、2 個未遷移(skipped),0 drift。
 #   - 沒有逐行豁免:比的是同一個元件的兩份 SSOT(tsx componentMeta 與 spec frontmatter)有沒有對齊,不存在「合理的不對齊」——
 #     修法只有改其中一份。還沒遷移的元件(沒有 frontmatter / 沒有 componentMeta)compile-stories 自己會 skip,不會被擋。
 
@@ -58,13 +58,13 @@ case "$FILE_PATH" in
   *) exit 0 ;;
 esac
 
-COMPILE_SCRIPT="$PROJECT_DIR/scripts/compile-stories.mjs"
+COMPILE_SCRIPT="$PROJECT_DIR/scripts/gates/static/compile-stories.mjs"
 if [ -L "$COMPILE_SCRIPT" ] || [ ! -f "$COMPILE_SCRIPT" ]; then
   integrity "verifier unavailable:${COMPILE_SCRIPT}"
 fi
 command -v node >/dev/null 2>&1 || integrity 'node unavailable'
 
-OUTPUT=$(cd "$PROJECT_DIR" && node scripts/compile-stories.mjs --all --check 2>&1)
+OUTPUT=$(cd "$PROJECT_DIR" && node scripts/gates/static/compile-stories.mjs --all --check 2>&1)
 RC=$?
 [ "$RC" -eq 0 ] && exit 0
 if [ "$RC" -ne 1 ] || ! grep -qF 'component(s) with spec/tsx canonical drift:' <<<"$OUTPUT"; then
@@ -82,7 +82,7 @@ OTHERS=$(awk -v comp="  ${COMP_NAME}:" '/^  [^ ].*:$/ && $0 != comp { sub(/^  /,
 BLOCK=""
 EXISTING=""
 if [ -n "$OWN" ]; then
-  BLOCK="📐 Story canonical drift:${COMP_NAME} 的 tsx componentMeta 與 spec frontmatter 的 key 不齊(scripts/compile-stories.mjs --check):
+  BLOCK="📐 Story canonical drift:${COMP_NAME} 的 tsx componentMeta 與 spec frontmatter 的 key 不齊(scripts/gates/static/compile-stories.mjs --check):
 ${OWN}
 
 修法:讓 tsx componentMeta export 與 spec frontmatter 的 variants / sizes / traits 對齊(skills/story-auto-compile-migrate/SKILL.md)。"

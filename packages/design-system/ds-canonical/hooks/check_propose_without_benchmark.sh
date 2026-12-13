@@ -1,5 +1,6 @@
 #!/bin/bash
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M26 「**Behavior / visual canonical decision 前必跑 WebFetch + WebSearch 取 ≥ 3 source,不可憑印象 propose**」 sha:7a8fe730c2d1
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「要查證才答得出的:第一句只說要怎麼查,不先給結論;查完再一次給答案。」 sha:b5976f5ce0b8
 # check_propose_without_benchmark.sh — M26 mechanical enforcement(2026-05-26 backfill per
 # user verbatim「該程式化的都沒程式化」)。
 #
@@ -18,9 +19,15 @@
 # → exit 2,模型讀到後補出處或拿掉提案;同一支的 r2 管回覆裡「規定 / 必配」類斷言沒附出處。
 # 本 hook 職責 = 事前 P0 措辭 directive 注入(非 soft 建議),與 r3 事後擋互補。
 #
-# ── 第二件事:問句 → 「先回一句,再開始查」(2026-11-21 PROC-H;process-audit 根因 8「處理悶頭查的問題」)──
-# user 問了問題,模型先連跑一串工具才回第一句(11-18 14:35:05「確定所有時間都花得有意義?」問完 6 分半、10 次工具才回)。
-# 這則 prompt 是問句 → 注入一行「先回一句,再開始查」。放在既有的 UserPromptSubmit hook 上,不另開一支、不另寫問句判斷:
+# ── 第二件事:問句 → 「答得出的直接答;要查證的先說一句怎麼查、查完一次答」(2026-11-21 PROC-H;2026-12-09 BL-331 改措辭)──
+# 規則正本 = packages/design-system/ds-canonical/skills/propose-options/SKILL.md「一題只答一次」;本支只注入一行摘要並指向它。
+# 起因(PROC-H;process-audit 根因 8「處理悶頭查的問題」):user 問了問題,模型先連跑一串工具才回第一句
+# (11-18 14:35:05「確定所有時間都花得有意義?」問完 6 分半、10 次工具才回)。
+# 2026-12-09 BL-331:原本注入「先回一句,再開始查 —— 第一個動作是用一兩句話回應(答案、或要怎麼查)」,允許先給一個沒查過的答案,
+# 模型就先下結論、查完再補一段(user 12-07「所以同一個問題要分兩次答覆我是合理的嗎？那我到底要相信哪個？」)。
+# 現在把兩條路分開:答得出的直接答;要查證的第一句只說怎麼查、不先給結論,查完一次答;答完就結束這一輪、不原地等背景工作。
+# 事後那一半在 stop_self_audit.sh:Mechanism 9(要查證的題目改看查完那一次答覆的開頭)、Mechanism 15(答完之後原地等)。
+# 這則 prompt 是問句 → 注入那一行。放在既有的 UserPromptSubmit hook 上,不另開一支、不另寫問句判斷:
 # 判準是 scripts/lib/release-consent-language.mjs 的 isQuestionText(questionMarkers ∪ aNotAQuestions,release-workflow.json),
 # 經命令列 `--question` 呼叫。不另外加 PreToolUse 提示(那會是第二份,process-audit 第 552 行)。
 # 判準跑不起來(檔不在、node 失敗、輸出不是 question / statement)→ 照樣經 context 告訴模型「這次沒判斷」,不靜默。
@@ -67,19 +74,20 @@ add_context() { CONTEXTS="${CONTEXTS:+$CONTEXTS
 
 }$1"; }
 
-# ── 問句 → 先回一句 ─────────────────────────────────────────────────────────
+# ── 問句 → 答得出的直接答;要查證的先說一句怎麼查、查完一次答(判準見檔頭「第二件事」)─────────
 # 路徑先解成實體路徑:CLI 用「argv[1] == 本檔」判斷要不要當命令列跑,路徑帶 .. 或 symlink 會讓它安靜不輸出。
 QUESTION_LIB_DIR=$(cd "$(dirname "$0")/../../../../scripts/lib" 2>/dev/null && pwd -P)
 QUESTION_CLI="${QUESTION_LIB_DIR:-/nonexistent}/release-consent-language.mjs"
+ANSWER_ONCE_RULE="答得出的直接答,第一句就是答案;要查證才答得出的,第一句只說要怎麼查、不先給結論,查完再一次給答案 —— 不先答再補一段;答完就結束這一輪,不原地等背景工作、等完回來再重述(packages/design-system/ds-canonical/skills/propose-options/SKILL.md「一題只答一次」)。"
 if [ -n "$PROMPT" ]; then
   QUESTION_VERDICT=""
   if [ -f "$QUESTION_CLI" ]; then
     QUESTION_VERDICT=$(printf '%s' "$PROMPT" | node -- "$QUESTION_CLI" --question 2>/dev/null)
   fi
   case "$QUESTION_VERDICT" in
-    question) add_context "這則 user 訊息是問句:先回一句,再開始查 —— 第一個動作是用一兩句話回應(答案、或要怎麼查),然後才呼叫工具。" ;;
+    question) add_context "這則 user 訊息是問句:${ANSWER_ONCE_RULE}" ;;
     statement) ;;
-    *) add_context "⚠️ 問句判斷這次沒有跑成(scripts/lib/release-consent-language.mjs --question 回「${QUESTION_VERDICT:-空}」);這則若是問句,一樣先回一句再開始查。" ;;
+    *) add_context "⚠️ 問句判斷這次沒有跑成(scripts/lib/release-consent-language.mjs --question 回「${QUESTION_VERDICT:-空}」);這則若是問句,一樣照做:${ANSWER_ONCE_RULE}" ;;
   esac
 fi
 

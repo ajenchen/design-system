@@ -771,11 +771,47 @@ export function fetchRepositoryState(client, repo, materialized, desired) {
   }
 }
 
+// BL-340 選項 B(2026-12-09;規格核對 S3):skip 正則只認得 `[skip-` / title / commit message 這幾種字面,認不得「草稿狀態」這類
+// 候選可控的條件(meta-patterns M7 / M34:規格寬、正則窄)。改成結構檢查必過 context 的產生者:GitHub 把 skipped 的必過檢查當通過,
+// 所以產生它的 job 必須唯一,有 needs 就要 `if: always()`、沒有 needs 只准不寫 if 或 always();名字是運算式的,只准
+// 「needs.<scope>.outputs.mode == 'selective' 時給別的名字、其餘(含 scope 紅的空字串)給必過名字」這一種形狀,而且 needs 含那個 scope job
+//(依改動那一輪必過 context 缺席 = Expected,不是綠)。
+const SPLIT_NAME = /^\$\{\{ needs\.([A-Za-z0-9_-]+)\.outputs\.mode == 'selective' && '([^']+)' \|\| '([^']+)' \}\}$/
+export function requiredContextProducerFailures(context, jobs) {
+  const failures = []
+  const producers = []
+  for (const [id, job] of Object.entries(jobs ?? {})) {
+    const name = typeof job?.name === 'string' ? job.name : id
+    if (name === context) { producers.push({ id, job, scope: null }); continue }
+    if (!name.includes('${{') || !name.includes(`'${context}'`)) continue
+    const split = SPLIT_NAME.exec(name)
+    if (!split || split[3] !== context || split[2] === context) {
+      failures.push(`job ${id} names the required context through an expression that is not the closed selective/full split`)
+      continue
+    }
+    producers.push({ id, job, scope: split[1] })
+  }
+  if (producers.length === 0) return [...failures, 'no workflow job produces the required context']
+  if (producers.length > 1) failures.push(`required context is produced by ${producers.length} jobs (${producers.map(item => item.id).join(', ')})`)
+  for (const { id, job, scope } of producers) {
+    const needs = [job?.needs ?? []].flat().filter(Boolean)
+    const condition = job?.if ?? null
+    if (needs.length > 0 ? condition !== 'always()' : !(condition === null || condition === 'always()')) {
+      failures.push(`job ${id} can be skipped (if: ${condition ?? '(none)'}; needs: ${needs.join(',') || '(none)'}), and a skipped required check counts as passing`)
+    }
+    if (scope !== null && !needs.includes(scope)) failures.push(`job ${id} splits its name on ${scope} without needing it`)
+  }
+  return failures
+}
+
 function workflowPreflight(check, workflow) {
   const failures = []
   if (!workflow) return [`required workflow missing from protected base: ${check.workflow}`]
   const { identity } = workflow
   failures.push(...validateWorkflowIdentity(check.workflowIdentity, identity).map(failure => `${check.context}: ${failure}`))
+  if (check.trustSource === 'repository-workflow' && check.forbidCandidateControlledSkip) {
+    failures.push(...requiredContextProducerFailures(check.context, identity.semantics.jobs).map(failure => `${check.context}: ${failure}`))
+  }
   const triggers = identity.semantics.on
   for (const event of check.requiredEvents) {
     if (!(event in triggers)) failures.push(`${check.context} workflow lacks ${event} trigger`)

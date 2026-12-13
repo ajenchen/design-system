@@ -8,6 +8,7 @@ import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/comp
 import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
 import { ItemInlineAction } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 // ── Format ──────────────────────────────────────────────────────────────────
 
@@ -34,8 +35,8 @@ function formatNumber(
   if (precision != null) {
     const rounded = Math.round(precision)
     if (rounded !== precision || precision < 0 || precision > 6) {
-      if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
-        console.warn(`[DS] NumberInput precision ${precision} 超出 canonical 範圍 0-6(或非整數)→ clamp。請傳 0-6 整數。`)
+      if (process.env.NODE_ENV !== 'production') {
+        dsDevWarn('number-input/precision-out-of-range', `[DS] NumberInput precision ${precision} 超出 canonical 範圍 0-6(或非整數)→ clamp。請傳 0-6 整數。`)
       }
     }
     safePrecision = Math.min(20, Math.max(0, rounded))
@@ -128,7 +129,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     const disabled = useResolvedFieldDisabled(disabledProp)
     // chrome 透傳:per-prop override context;context 沒值則 'default'
     const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
-    // 2026-06-08 SSOT:mode 經 useResolvedFieldMode 統一解析(prop > 有效 disabled > fieldCtx.mode > readOnly > 'edit')
+    // 2026-06-08 SSOT:mode 經 useResolvedFieldMode 統一解析(prop > 有效 disabled > Field 的 view / readonly / disabled > readOnly > 'edit';Field 的 edit 不蓋 readOnly,BL-364)
     const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled, readOnly })
     const emptyDisplay = useFieldEmptyDisplay()
 

@@ -16,12 +16,16 @@ export default meta
 
 type Story = StoryObj<typeof ResizeHandle>
 
-/** DataTable「訂單金額」欄頭右緣把手:可拖、聚焦後 ←/→ 每步 16、Home 最窄(無上限 → End 停用)。 */
+/**
+ * DataTable「訂單金額」欄頭右緣把手:可拖、聚焦後 ←/→ 每步 16、Home 最窄(無上限 → End 停用)。
+ * 示範框不在表格裡,高 = 中尺寸表頭那一檔 --table-row-md、字置中(表格的格子內距 --table-cell-py 只在表格裡的格子上有值,
+ * 2026-12-12 BL-447 起不在 :root 宣告;修前這裡讀 :root 的預設 8.5,框高一樣是 40)。線的上下內縮沒有表格內距可讀,用 8px。
+ */
 const ColumnDemo: React.FC<{ disabled?: boolean; max?: number }> = ({ disabled, max }) => {
   const [width, setWidth] = React.useState(200)
   return (
     <div className="flex flex-col gap-[var(--layout-space-tight)]">
-      <div className="relative inline-block bg-surface border border-divider px-[var(--layout-space-loose)] py-[var(--table-cell-py)]" style={{ width }}>
+      <div className="relative flex items-center h-[var(--table-row-md)] bg-surface border border-divider px-[var(--layout-space-loose)]" style={{ width }}>
         <span className="text-body font-medium">訂單金額</span>
         <ResizeHandle
           direction="horizontal"

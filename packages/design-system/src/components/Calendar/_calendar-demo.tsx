@@ -4,21 +4,24 @@
 //   點日期 / 右上角「新事件」→ Dialog「新增事件」(名稱必填 + 日期),送出成功跳 Toast、事件排進月曆
 //  (送出成功的宣告照 form-validation.spec.md「Submit 成功宣告」;對話框表單的接法同 dialog.stories.tsx 建立專案表單)。
 // 依據:user 2026-10-21 確認頁 D13「d13照你建議」(點事件看名稱與日期、點日期 / 新事件開表單);點事件的內容由 calendar.spec.md【C7、Q5(定)】擴成詳情。
-// `productDetail` = 產品自己開詳情(`onEventClick` + 自己的 Popover;展示頁「產品自己的詳情」那一則用);
-// `productDetailFor` = 依事件分流(`shouldOpenDetail` + `onEventClick`);`hideCreate` + `createRef` = 新增入口由頁面提供(頁首「建立」打開同一個對話框)。
+// `detailFields` / `renderExtra` = 內建詳情挑哪幾個內建欄位、再加產品自己的欄位(`eventDetail.fields` / `renderExtra`;BL-353);
+// `productDetailFor` = 依事件分流(`shouldOpenDetail` + `onEventClick`):回 true 的那幾筆由產品自己處理,這裡開標準的 DS Dialog(標準標題列 + 內文,
+// 不另設樣式;user 2026-12-08「我不想要範例出現這種客製化的，因為這個客製化太醜了」—— 2026-12-08 前是手刻的 Popover);
+// `hideCreate` + `createRef` = 新增入口由頁面提供(頁首「建立」打開同一個對話框)。
 // 唯讀的日期格 / 事件方塊(`readOnlyDates` / `readOnlyEvents`)照樣唯讀 —— 殼只替可點的那一半接上結果。
 import * as React from 'react'
 import { addDays, addHours, format } from 'date-fns'
 import { DEFAULT_DATE_LOCALE } from '@/design-system/lib/date-locale'
 import { MoreVertical, Trash2 } from 'lucide-react'
-import { Calendar, type CalendarCategory, type CalendarEvent, type CalendarProps } from './calendar'
+import { Calendar, type CalendarCategory, type CalendarEvent, type CalendarEventDetailField, type CalendarProps } from './calendar'
 import { normalizeEvents, parseEventDate } from './calendar-layout'
-import { Popover, PopoverAnchor, PopoverContent, PopoverHeader, PopoverTitle, PopoverBody } from '@/design-system/components/Popover/popover'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
+import { DescriptionItem, DescriptionList } from '@/design-system/components/DescriptionList/description-list'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Button } from '@/design-system/components/Button/button'
 import { Field, FieldLabel, FieldError, useFormValidation } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
+import type { SelectOption } from '@/design-system/components/Select/select'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
@@ -31,10 +34,12 @@ type CalendarDemoProps = Omit<CalendarProps, 'onDateClick' | 'onEventClick' | 'e
   hideCreate?: boolean
   createRef?: React.MutableRefObject<(() => void) | null>
   /**
-   * 依事件分流詳情(`shouldOpenDetail` + `onEventClick`):回 true 的那幾筆開產品自己的浮層(同 `productDetail`),其餘開內建詳情。
-   * 例:同一個月曆裡任務開任務浮層、會議開內建詳情。
+   * 依事件分流詳情(`shouldOpenDetail` + `onEventClick`):回 true 的那幾筆由產品自己處理 —— 開產品的任務對話框(標準 DS Dialog),其餘開內建詳情。
+   * 例:同一個月曆裡任務開任務對話框、會議開內建詳情。
    */
   productDetailFor?: (event: CalendarEvent) => boolean
+  /** 這一筆的詳情要哪幾個內建欄位(`eventDetail.fields`;沒傳 = 全部) */
+  detailFields?: (event: CalendarEvent) => readonly CalendarEventDetailField[] | undefined
   readOnlyDates?: boolean
   readOnlyEvents?: boolean
   /** 新增的是什麼(對話框標題「新增{noun}」、欄位「{noun}名稱」、送出後「{noun}已新增」);預設「事件」 */
@@ -43,21 +48,26 @@ type CalendarDemoProps = Omit<CalendarProps, 'onDateClick' | 'onEventClick' | 'e
   categories?: readonly CalendarCategory[]
   /** 這一筆能不能改(`eventDetail.isEditable`;預設全部可改) */
   isEditable?: (event: CalendarEvent) => boolean
-  /** 詳情的額外欄位(`eventDetail.renderExtra`) */
-  renderExtra?: (event: CalendarEvent) => React.ReactNode
+  /** 詳情的額外欄位(`eventDetail.renderExtra`);第二個參數把修改寫回這一筆(產品自己的欄位,例:任務的負責人、狀態) */
+  renderExtra?: (event: CalendarEvent, update: (patch: Partial<CalendarEvent>) => void) => React.ReactNode
   /** 標題列「⋯」前面再放的操作(例:「開完整編輯」;`eventDetail.actions` 的一部分);第二個參數把修改寫回這一筆(產品自己的操作,例「延後一週」) */
   extraActions?: (event: CalendarEvent, update: (patch: Partial<CalendarEvent>) => void) => React.ReactNode
   /** 詳情交回修改時另外通知(寫回事件之後;test-only 夾具記錄呼叫次數與內容用) */
   onEventChange?: (event: CalendarEvent, patch: Partial<CalendarEvent>) => void
-  /** 產品自己開詳情(onEventClick + 自己的 Popover),不用內建詳情 */
-  productDetail?: boolean
   /** 「新增事件」對話框傳送到哪裡(整頁示範放進模擬瀏覽器時 = 畫布,對話框只蓋這個瀏覽器視窗;story-rules.md「整頁情境」) */
   portalContainer?: HTMLElement | null
 }
 
 const isoOf = (d: Date) => format(d, 'yyyy-MM-dd')
+/** 任務的狀態(示範資料記在 `metadata.status`;內建詳情的額外欄位與產品的任務對話框讀同一份) */
+export const TASK_STATUSES: SelectOption[] = [
+  { value: 'todo', label: '待處理', tagVariant: 'neutral' },
+  { value: 'in-progress', label: '進行中', tagVariant: 'blue' },
+  { value: 'done', label: '已完成', tagVariant: 'green' },
+]
+
 /**
- * 產品自己的詳情裡那一行日期:單日「7月12日」;跨日「7月20日 – 7月22日」;全天事件加「· 全天」。
+ * 產品的任務對話框裡那一行日期:單日「7月12日」;跨日「7月20日 – 7月22日」;全天事件加「· 全天」。
  * 日期寫法與元件事件列的讀屏名稱同一組 Intl 選項({ month: 'long', day: 'numeric' },跟 locale 走;calendar.spec.md「A11y 預設」事件列),
  * 不自己拼「7 月 12 日」—— 同一頁不出現第三種日期寫法。
  * 畫在哪幾天照元件同一份資料語意(calendar-layout.ts normalizeEvents:end 不含、只有日期 → 全天、未滿 24 小時只算開始那天)。
@@ -73,7 +83,7 @@ const eventWhen = (event: CalendarEvent, locale: string) => {
 
 /** 月曆 + 三個點擊目標的結果 + 這一則 story 自己的 Toaster(toast.spec.md「app-level-one」允許 Storybook 每個 story root 一個) */
 export function CalendarDemo({
-  events: initialEvents = [], readOnlyDates, readOnlyEvents, noun = '事件', today, categories, isEditable, renderExtra, extraActions, onEventChange, productDetail = false, portalContainer,
+  events: initialEvents = [], readOnlyDates, readOnlyEvents, noun = '事件', today, categories, isEditable, detailFields, renderExtra, extraActions, onEventChange, portalContainer,
   hideCreate = false, createRef, productDetailFor, ...rest
 }: CalendarDemoProps) {
   const [events, setEvents] = React.useState<CalendarEvent[]>(initialEvents)
@@ -115,7 +125,7 @@ export function CalendarDemo({
     setEvents((prev) => prev.filter((e) => e.id !== target.id))
     toast({ variant: 'success', title: `${noun}已刪除`, action: { label: '復原', onClick: () => setEvents((prev) => [...prev, target]) } })
   }
-  // 產品自己的詳情(productDetail):錨點 = Calendar 交出來的 anchor;先改 virtualRef.current 再 setState(開著時點另一個事件,浮層跟到新的那一段)
+  // 產品自己處理的那幾筆(productDetailFor):開任務對話框;anchor = 被點的那一段 / 那一列,關掉時焦點還給它(對話框沒有觸發鈕)
   const [openEvent, setOpenEvent] = React.useState<CalendarEvent | null>(null)
   const anchorRef = React.useRef<HTMLElement | null>(null)
   const dateProps = readOnlyDates ? { readOnlyDates: true as const } : { onDateClick: openCreate }
@@ -130,7 +140,8 @@ export function CalendarDemo({
       onEventChange?.(event, patch)
     },
     isEditable,
-    renderExtra,
+    fields: detailFields,
+    renderExtra: renderExtra ? (event: CalendarEvent) => renderExtra(event, (patch) => updateEvent(event, patch)) : undefined,
     categories,
     // 標題列操作位:「⋯」收「刪除」(破壞性動作預設收進溢出選單,action-bar.spec.md:123;溢出圖示 MoreVertical,ui-development.md Icon canonical)
     // 只能看的那一筆(isEditable 回 false)不給「刪除」:能不能刪跟能不能改是同一個權限判斷,由產品決定(calendar.spec.md「API(第一段)」eventDetail 那條「誰決定」)【AI 推導】。
@@ -158,27 +169,30 @@ export function CalendarDemo({
   }
   const eventProps = readOnlyEvents
     ? { readOnlyEvents: true as const }
-    : productDetail
-      ? { onEventClick: openProductDetail }
-      : productDetailFor
-        // 依事件分流:productDetailFor 回 true 的那幾筆交給產品的浮層(shouldOpenDetail 回 false),其餘開內建詳情
-        ? { eventDetail: detail, shouldOpenDetail: (event: CalendarEvent) => !productDetailFor(event), onEventClick: openProductDetail }
-        : { eventDetail: detail }
+    : productDetailFor
+      // 依事件分流:productDetailFor 回 true 的那幾筆交給產品(shouldOpenDetail 回 false → onEventClick),其餘開內建詳情
+      ? { eventDetail: detail, shouldOpenDetail: (event: CalendarEvent) => !productDetailFor(event), onEventClick: openProductDetail }
+      : { eventDetail: detail }
+  const openStatus = TASK_STATUSES.find((status) => status.value === openEvent?.metadata?.status)
   return (
     <>
       <Toaster />
       <Calendar {...rest} today={today} events={events} {...dateProps} {...eventProps} {...createProps} />
-      {(productDetail || productDetailFor) && (
-        <Popover open={openEvent != null} onOpenChange={(next) => { if (!next) setOpenEvent(null) }}>
-          <PopoverAnchor virtualRef={anchorRef as React.RefObject<HTMLElement>} />
-          {/* 只有錨點、沒有觸發鈕:收起時焦點還給事件方塊(點外面收起不搶;同 date-picker.tsx DatePickerRange 的接法)。
-              開的方向與內建詳情同一種擺法(calendar.spec.md「事件詳情浮層」位置 → popover.spec.md「禁止事項」用法 (2) 子選單擺法):
-              右側、上緣對齊,右邊放不下由 Popover 碰撞翻左;隔多少用 Popover 預設(產品自己的浮層也可以另選,這裡照 DS 的擺法) */}
-          <PopoverContent side="right" align="start" onCloseAutoFocus={(e) => returnFocusToOpener(e, anchorRef.current, { noTrigger: true })}>
-            <PopoverHeader><PopoverTitle>{openEvent?.title}</PopoverTitle></PopoverHeader>
-            <PopoverBody>{openEvent ? eventWhen(openEvent, rest.locale ?? DEFAULT_DATE_LOCALE) : null}</PopoverBody>
-          </PopoverContent>
-        </Popover>
+      {productDetailFor && (
+        // 產品的任務對話框 = 標準 DS Dialog:標題列放任務名稱、內文列出日期 / 負責人 / 狀態,不另設樣式(同工作區點任務開自己的任務對話框)。
+        // 內容只有幾行、開著時高度不變 → hug;幾個欄位疊成一欄 → 預設 md(dialog.spec.md「高度軸」「寬度檔位」)
+        <Dialog open={openEvent != null} onOpenChange={(next) => { if (!next) setOpenEvent(null) }}>
+          <DialogContent height="hug" portalContainer={portalContainer} onCloseAutoFocus={(e) => returnFocusToOpener(e, anchorRef.current, { noTrigger: true })}>
+            <DialogHeader><DialogTitle>{openEvent?.title}</DialogTitle></DialogHeader>
+            <DialogBody>
+              <DescriptionList>
+                <DescriptionItem label="日期">{openEvent ? eventWhen(openEvent, rest.locale ?? DEFAULT_DATE_LOCALE) : null}</DescriptionItem>
+                <DescriptionItem label="負責人">{typeof openEvent?.metadata?.assignee === 'string' ? openEvent.metadata.assignee : null}</DescriptionItem>
+                <DescriptionItem label="狀態">{openStatus?.label}</DescriptionItem>
+              </DescriptionList>
+            </DialogBody>
+          </DialogContent>
+        </Dialog>
       )}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         {/* 兩個欄位的短表單,開著的時候內容高度不變 → hug(dialog.spec「高度軸」判準,同建立專案) */}

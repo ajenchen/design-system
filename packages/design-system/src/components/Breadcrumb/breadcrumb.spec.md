@@ -187,7 +187,7 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 - Root **也會** truncate(shrink:3 縮最積極)— 不是 `shrink-0`
 
 **Truncate-on-overflow + tooltip canonical**(消費 Tooltip「資訊補救」canonical,見 `tooltip.principles.stories.tsx`):
-- 每 BreadcrumbLink / BreadcrumbPage 內部 wrap `<TruncatedLabel>` — 與 DataTable `TruncateCell` / Tag truncate 同一 idiom(偵測機制詳 `breadcrumb.tsx`)
+- 每 BreadcrumbLink / BreadcrumbPage 內部 wrap `<TruncatedText>`(`../../patterns/element-anatomy/truncated-text.spec.md`)— 與 DataTable 格、Tag 的截斷同一個 primitive(偵測機制詳 `breadcrumb.tsx`)
 - 只在實際 truncate 時才顯 Tooltip — 沒被截斷不顯
 
 世界級對照:
@@ -264,7 +264,7 @@ ColorMatrix 已建:展示 BreadcrumbLink / Page / Separator / Ellipsis 四種節
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `app-shell.spec.md`
 - `dialog.spec.md`

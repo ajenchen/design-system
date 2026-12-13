@@ -7,7 +7,7 @@
  * AGENTS.md mindset 第 4 條「範例必真實業務場景」;不寫 `Product 0001` 這類佔位名)。
  *
  * 確定性:不用 Math.random / Date.now —— 同一份建置每次載入、每次截圖都是同一份資料
- * (scripts/story-determinism-invariant.mjs)。價格用固定的乘法同餘散開,看起來不規則但每次相同。
+ * (scripts/gates/static/story-determinism-invariant.mjs)。價格用固定的乘法同餘散開,看起來不規則但每次相同。
  */
 
 export const PRODUCT_CATEGORIES = ['Electronics', 'Furniture', 'Food', 'Lifestyle'] as const
@@ -58,7 +58,7 @@ export function productCatalog(count: number, { categories = PRODUCT_CATEGORIES 
 
 /**
  * 商品類別的下拉選項(Select / SelectMenu / Combobox 範例;2026-10-27 收成一份 —— 原本四個 story 檔各抄一份,
- * scripts/story-helper-duplication-baseline.json 的兩組 categoryOptions)。值小寫、標籤與 PRODUCT_CATEGORIES 同一份。
+ * scripts/data/story-helper-duplication-baseline.json 的兩組 categoryOptions)。值小寫、標籤與 PRODUCT_CATEGORIES 同一份。
  */
 export const CATEGORY_OPTIONS = PRODUCT_CATEGORIES.map((c) => ({ value: c.toLowerCase(), label: c }))
 

@@ -1,4 +1,4 @@
-// visual-audit 的結束碼政策(2026-09-23 從 visual-audit.mjs 抽出,配判定表 scripts/test-visual-baseline-review.mjs)。
+// visual-audit 的結束碼政策(2026-09-23 從 visual-audit.mjs 抽出,配判定表 scripts/tests/test-visual-baseline-review.mjs)。
 //
 // 一般模式:五個計數任一 > 0 就紅(2026-07-14 dim-66 fail-closed:render / diff error 進 gate;a11y 是 advisory)。
 // --update-baseline 模式:pixel diff 是對「正要被取代的 baseline」算的 —— 換了渲染器、或內容真的改了,破預算是

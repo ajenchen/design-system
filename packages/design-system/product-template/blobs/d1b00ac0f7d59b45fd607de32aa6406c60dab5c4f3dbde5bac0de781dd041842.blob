@@ -1,0 +1,204 @@
+{
+  "$schema": "./lock.schema.json",
+  "schemaVersion": 1,
+  "role": "template-consumer",
+  "release": {
+    "designSystem": "0.1.0-beta.162",
+    "storybookConfig": "0.1.0-beta.162"
+  },
+  "upgradeTrust": {
+    "schemaVersion": 1,
+    "repository": "ajenchen/design-system",
+    "workflow": ".github/workflows/release.yml",
+    "workflowRef": "refs/heads/main",
+    "provenancePredicate": "https://slsa.dev/provenance/v1",
+    "builderId": "https://github.com/actions/runner/github-hosted",
+    "immutableRelease": true,
+    "releaseBomAsset": "release-bom.json",
+    "upgradePackages": [
+      "@qijenchen/design-system",
+      "@qijenchen/storybook-config"
+    ],
+    "releasePackages": [
+      "@qijenchen/design-system",
+      "@qijenchen/governance",
+      "@qijenchen/storybook-config"
+    ]
+  },
+  "upgradeProtocol": {
+    "schemaVersion": 2,
+    "protocolId": "protected-base-reconstruction-v2",
+    "legacyEntryMode": "one-time-reviewed-full-snapshot-pr",
+    "bootstrapEvidenceContract": "consumer-governance-bootstrap-readback-v1",
+    "controlPlaneUpdateMode": "recurring-reviewed-full-snapshot-pr",
+    "controlPlaneUpdateEvidenceContract": "consumer-governance-control-plane-update-readback-v1",
+    "controlPlaneUpdatePlanner": "infra/governance/bin/consumerctl.mjs",
+    "ordinaryUpgradeMode": "protected-base-disposable-reconstruction",
+    "protectedBaseVerifier": "scripts/verify-upgrade-evidence.mjs",
+    "candidateCodeExecutionAllowed": false,
+    "physicalPowerLossDurabilityClaimed": false,
+    "specificationSha256": "230c59f39901dc7bf1fb44c14b56c8b4bb6666db3ef2e6182fa85433e57b1f44",
+    "schemaSha256": "b443dbcf314f50e315b2d5376416b57e1b1c1f1a6231ddc8983283219c62dfad",
+    "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
+  },
+  "payload": {
+    "forkCorpusLockSha256": "6c529f07c13f80849b1c0438e95f2807c3da23b32070c67485fc1988dab1b823",
+    "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
+    "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
+    "providerLifecycleSha256": "d5e763fc6749f955a710697aa7bb4d20155bfa5faa95276215118eda0ae62d1c",
+    "providerInventorySha256": "4db74c7028d2cba95d8dae2a8b5840b6a37718c72b1a5c52af67810003f60734",
+    "executionRuntimeSha256": "d9377cc45308731f287d7b1711b7c38fc4e02ff8f84729bcbbf01bb52d136904",
+    "commonInstructionSha256": "e005dd01eefcdc711075565ac4068a1cd826c3abe17e37fb491694c53fab5a8c",
+    "providerArtifactDigests": {
+      "claude": {
+        "instructionSha256": "6b7a991ec643aea50295b80a16d29cd1cf3a4079ad41c07c2326a809ccf10f23",
+        "hookSha256": "b17888945b06f3433e8cbeb0b659d63e41dbd391906461b6453500d8ec8ecec1",
+        "skillsSha256": "31dcb8ac49f5f9855a7835eef1d6b7f5c1159cc5dc82c09fbae835740bee02dd",
+        "treeDigests": {}
+      },
+      "codex": {
+        "instructionSha256": "e005dd01eefcdc711075565ac4068a1cd826c3abe17e37fb491694c53fab5a8c",
+        "hookSha256": "6755f942cf921bc5e205a3a2ae88295297056459bc2207b1d2c495f14ac456a7",
+        "skillsSha256": "b38117548bfc3a3d923d9b32f7b6041f16ee106c53c57d352e639d9e7432104c",
+        "treeDigests": {}
+      },
+      "generic": {
+        "instructionSha256": null,
+        "hookSha256": null,
+        "skillsSha256": null,
+        "treeDigests": {}
+      }
+    },
+    "mergeSurfaceDigests": {
+      "claude": "b17888945b06f3433e8cbeb0b659d63e41dbd391906461b6453500d8ec8ecec1"
+    },
+    "governanceCheckSha256": "718378ceca109e7840cf7d9b80ec53bce1a5b301c80a2b0892f2a097517436b4",
+    "utilityRegistrySha256": "9836a3a187e69305248f2b137a090bfb33b6aeb51084ab794ac8dab27c6a1ca2",
+    "sharedSkillsSha256": "133b3e6a68020774e89ca0a2790d4782281b029ca1c71fedc38257ec54c3f734",
+    "sharedSkillCount": 12,
+    "requiredScripts": {
+      "audit:a11y": "node scripts/audit-consumer-a11y.mjs",
+      "governance:check": "node node_modules/@qijenchen/design-system/ds-canonical/fork/consumer/governance-check.mjs --repo . --hooks-off",
+      "governance:debt": "node node_modules/@qijenchen/design-system/ds-canonical/fork/consumer/governance-content-debt.mjs --repo .",
+      "lint:imports": "node scripts/lint-ds-internal-imports.mjs",
+      "setup:all": "node scripts/setup-workspace.mjs",
+      "setup:governance": "node scripts/setup-governance.mjs",
+      "setup:provider-cli": "node scripts/setup-provider-cli-toolchain.mjs",
+      "sync-all": "node scripts/sync-all.mjs",
+      "sync:workspace-dependencies": "node scripts/sync-exact-workspace-dependencies.mjs"
+    },
+    "managedFiles": {
+      ".devcontainer/devcontainer-lock.json": "f2ba8f75963ada855fef0707be6313fec9dce6742d32f414f79c4c370d8de3f3",
+      ".devcontainer/devcontainer.json": "4cdd732f050c8ce9715bd626e637aa60be5ecb48d871105182853dbb82715227",
+      ".devcontainer/onboard-banner.sh": "762c1fda165b0f8c9d2f6e13ac313f37da65d427334328638f4445d29da50a63",
+      ".devcontainer/post-create.mjs": "6bc05d2597a54e8f6a5a087901e92ccc89acc3d5873d96ad20814f8f539a146b",
+      ".github/workflows/audit.yml": "b123977ad7977ab76c30c42a900b59891ab411b5cedb0d970a4b041d8a3b0a38",
+      ".github/workflows/sync-design-system.yml": "3b202a748c7390006432b2d9f5a02c48669921a05ca0206cb7bcc275c5a018df",
+      ".npmrc": "2984e2fb8b6ba8fad758ad0e18c3bc49be706a1e1ed56e1fc2b45ec4dfdc7f07",
+      "governance/consumer-governance.md": "7b5b2c961091642b3fb4717eb1eaf309ba64f729dc6902ed6fb23fd02957d021",
+      "governance/provider-cli-toolchain.json": "5280bc83de46486d6fd13e29349eee849d347970ed5fdf32412d463629124170",
+      "governance/provider-cli-toolchain.package-lock.json": "d0a5fceebe21101b67848e7ace1856e9bc35f6532e4ba4deaf64462fe4fc81bb",
+      "governance/schemas/content-debt-baseline.schema.json": "ed46cda0d121fd4bd81bd83c3904284b43ee6e74122b4dd4e44055d85a001144",
+      "governance/schemas/issuer-registry.schema.json": "52616f59420942b96b33001e00d2c9a23ca3aa14dc236d8cb2aa9756787bfb90",
+      "governance/schemas/visual-baseline-review-policy.schema.json": "29eb02c844515e6e94a063503c4682e8a1a87a3976b26067e725e5491cc6bc45",
+      "governance/trust/issuers.json": "b4da935a9d39239f99fdb15f9ee0a05b538ac0c427b32b77fce8010560fdef2b",
+      "governance/visual-baseline-review-policy.json": "339179f3bb7805f067c40cb22509734fa3f1cf2834129e64f6e0bf08aa70b334",
+      "schemas/provider-cli-toolchain.schema.json": "7e5c6c14c8a9295373f56df968afdb8cb8888764ce1b060993a655ccec8ac61d",
+      "scripts/.node-version": "75daa0bc10dae1f22b2d13386b55b232adf16930d4325902f37b5033b3a7ca93",
+      "scripts/audit-consumer-a11y.mjs": "32fe766486e4252702ec6adcd90587f52aeea73ee1dcd0c1a4a6944a0578d11d",
+      "scripts/check-plugin-installed.mjs": "eaa07d8447327c10fad03eb850866a05610cad3be33796209dc7bc141d56c154",
+      "scripts/cloud-setup.sh": "c2a368281f8816a0e0512425ca9caadf5f23b4bb993aa56fb7dfa258c7de681d",
+      "scripts/consumer-source-harness.mjs": "aa0998a9a34f573e5d8b8eeffe815fcf5797bc31ab43e4084d731f84910227f2",
+      "scripts/lib/a11y-static-server.mjs": "7c8515c455463955f6929f7e329dea3808b28307846912bc63a2602e078db63b",
+      "scripts/lib/browser-gate-markers.mjs": "893614d85f29c232283635605d3386bf6ee4d8b7e53836d3dc475f7844ca5209",
+      "scripts/lib/canonical-path-containment.mjs": "0244e31dc3be5015bed3efd65a5a77086a2e4676e9ac79cd0801c8cde6a74fcd",
+      "scripts/lib/closed-tool-execution.mjs": "bdf2b5152baf43527b6efbbb62498b5cd1e1c4304b31a3454d7968ccb13c5773",
+      "scripts/lib/consumer-control-plane-policy.mjs": "909050998ef5ecaf06b14da32907207316455b04be82b00d57d0709cf86bea6a",
+      "scripts/lib/consumer-output-roots.mjs": "ea76bcb30d0d569d7e45e8da1a2811cfdc95518724ecc8d629a8f619b52d2696",
+      "scripts/lib/exact-workspace-dependencies.mjs": "40161bac07da3ce65b59f6d1e5439c1c43f398b4305c1ad5a0e1309d287c812f",
+      "scripts/lib/governance-dependency-bootstrap.mjs": "ee1c416e0f3e311a635c8ea53eacdfbad6b43830bf360e3200d68bb20bafe955",
+      "scripts/lib/launch-browser.mjs": "3431b949c833f76dda73935e2df7101897b407bdfa9defe741838e91845715c8",
+      "scripts/lib/npm-registry-mirror.mjs": "33006d8fade916016647437729b60d62f7641c5e88ced327b401518715391317",
+      "scripts/lib/product-workspaces.mjs": "09f8bf5922e3ad0487d7d9718655b788d5719ac78aa31efa9bc9b49b3bb16ea8",
+      "scripts/lib/provider-lifecycle.mjs": "9aabb2c98efc454b8555308a34830e6590b034b10a63f76f788fbd4cf37ce7e7",
+      "scripts/lib/static-route-registry.mjs": "18b373de201da826b793bcc031d6b5a9f1254be25f4af0d3107a57a3da7cd10e",
+      "scripts/lib/storybook-render-health.mjs": "583beac441f2f2bc88630da73a00d38bfb4da0b1c1e11152b1e9a87030837418",
+      "scripts/lib/storybook-static-snapshot.mjs": "8d6faeb845244da5374fa7839e1c4b516182d9a2046795ddfc3d95d75e10cfe3",
+      "scripts/lib/tailwind-utility-worker.cjs": "904bc4aacbd1c34f7717fa6929f7fc22c88135d48e015f5c0e139044f7966bf7",
+      "scripts/lib/tailwind-utility.cjs": "2374460f460d7186b37d4d461f964871618065fc4aa5ab046846ac1d3f619ab9",
+      "scripts/lib/verified-exact-npm-runtime.mjs": "d68fc1708cf4aced0c862dfe88750af54805cf04b9df10d1884950f4575a2d95",
+      "scripts/lib/workspace-post-create.mjs": "f3ddc6db740d5c4d48b1c6e16c55222325e4d1c16fe6644a455e7b7e5bea0a0d",
+      "scripts/lib/worktree-fingerprint.mjs": "a2fe922b3be6ff1b782ffc7e76b0ebb61b3691ba9b46768c0d0349913228ce4a",
+      "scripts/lint-ds-internal-imports.mjs": "7b59b6c8e139a25baceb593e136de12a6cdf69724edb5a42eee649ed07507ca2",
+      "scripts/product-template-scaffold-lock.mjs": "be2a22ccfe01da55aebdadace45a6a863b428d5f2112b903303a47355d476a2e",
+      "scripts/refresh-fork-launchers.mjs": "73850b9c42080ab126d03230c538eb0c4e0318daca7e442f6f409fdaa84a1fd9",
+      "scripts/release-bom-contract.mjs": "75d736f86c7f695dc88a1982d547998d510e8050c4847abe387227b6662b87c2",
+      "scripts/schemas/product-template-scaffold-lock.schema.json": "1318af59f12546b3cda059a1d94923d9a969bef4c5a476ebb46e42f8c853d19a",
+      "scripts/schemas/release-bom.schema.json": "6969482588a25533dc1896be63c3c9629aced1cbeb745b99822db764682dc4a4",
+      "scripts/schemas/upgrade-evidence-receipt.schema.json": "a464b3dcc8f3f94ca997f5771e14626cc400c101e4e7625ff416a89f2af37bbc",
+      "scripts/setup-governance.mjs": "4db86c95325690361eddd80d933095e4103c74d13180336049b8bccfa7797b43",
+      "scripts/setup-provider-cli-toolchain.mjs": "28ad7a6316bb6d632941432c0365bd8de4892fbbb4e3fefecec99efbfe5ffdc6",
+      "scripts/setup-workspace.mjs": "e956824746f3030e4351e69bebed95cb3e6226926ff3f5b58218537fef00d488",
+      "scripts/sync-all.mjs": "e2bd25643274fd75c721e307534e79a2d79af983c079fbc7c8a85a5f890b2179",
+      "scripts/sync-exact-workspace-dependencies.mjs": "29ce6aaab16fd7a939eff6e556e8548291fad28df88d578627153c9508bf6e31",
+      "scripts/verify-consumer-css-entry.mjs": "fb7689d36087d175d55f96f5fc6b2f924e99c3068cde7e1bc1c6c2201f77f605",
+      "scripts/verify-upgrade-evidence.mjs": "189a9eeefa0d4df7f951d72f9d9512a41bcbfad16ad01df97cd979845e9c43ec",
+      "scripts/verify-upgrade-provenance.mjs": "00a73bdc4daaa6168361bde73eda518c9626b7a4bb7f5628f75f366585f065ac",
+      "scripts/workflow-static-validation.mjs": "8e12bf2d73fc5e1200ddc6cc8437b27433fcd71f7d85d79b56756dcaac667305"
+    }
+  },
+  "providers": {
+    "claude": {
+      "schemaVersion": 1,
+      "generated": true,
+      "instruction": "CLAUDE.md",
+      "hooks": ".claude/settings.json",
+      "skills": ".claude/skills",
+      "capabilities": {
+        "nativeHooks": true,
+        "hookEnforcement": "native-feedback-plus-ci",
+        "hardGate": "provider-neutral-ci-required"
+      },
+      "exclusions": []
+    },
+    "codex": {
+      "schemaVersion": 1,
+      "generated": true,
+      "instruction": "AGENTS.md",
+      "hooks": ".codex/hooks.json",
+      "skills": ".agents/skills",
+      "capabilities": {
+        "nativeHooks": true,
+        "hookEnforcement": "native-feedback-plus-ci",
+        "hardGate": "provider-neutral-ci-required"
+      },
+      "exclusions": []
+    },
+    "generic": {
+      "schemaVersion": 1,
+      "generated": false,
+      "instruction": "AGENTS.md",
+      "hooks": null,
+      "skills": ".agents/skills",
+      "capabilities": {
+        "nativeHooks": false,
+        "hookEnforcement": "ci-only",
+        "hardGate": "provider-neutral-ci-required"
+      },
+      "exclusions": [
+        {
+          "scope": "native-hooks",
+          "reasonCode": "NATIVE_HOOK_API_UNAVAILABLE",
+          "detail": "This runtime has no declared native hook surface; hook-independent governance checks remain authoritative."
+        },
+        {
+          "scope": "provider-skills",
+          "reasonCode": "NO_DISCOVERY_SURFACE_DECLARED",
+          "detail": "This abstract provider has no independent skill discovery surface; a concrete provider must register one before generation."
+        }
+      ]
+    }
+  },
+  "authority": "provider-neutral governance check + protected CI",
+  "generatedBy": "scripts/generators/build-fork-governance.mjs"
+}

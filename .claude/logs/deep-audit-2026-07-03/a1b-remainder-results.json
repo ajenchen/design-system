@@ -780,23 +780,23 @@
      "claimsVerified": 58,
      "falseClaims": [
       {
-       "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Checkbox/checkbox.tsx:88",
+       "fileLine": "packages/design-system/src/components/Checkbox/checkbox.tsx:88",
        "claim": "label prop jsDoc:「在 <Field> context 內時此 prop 會被忽略(由 FieldLabel 接管)」(無條件)",
        "actual": "同檔 L163 `shouldSuppressLabel = insideField && !insideGroup` — 在 CheckboxGroup 內即使有 Field context label 也保留(L155-158 AR50 註解 + spec 群組段明文例外)。jsDoc 宣稱過廣,與同檔 code 矛盾;description prop jsDoc(L94)同病"
       },
       {
-       "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Checkbox/checkbox.principles.stories.tsx:212",
+       "fileLine": "packages/design-system/src/components/Checkbox/checkbox.principles.stories.tsx:212",
        "claim": "ClampPolicyRule:「SelectionItem labelMaxLines='none' / labelMaxLines={1} / labelMaxLines={2}(1-10 的數字)」",
        "actual": "selection-item.tsx `lineClampClass`(L121-130)只映射 1-6(line-clamp-1..6);7-10 回傳空字串 = 靜默不截斷。「1-10 的數字」不成立"
       }
      ],
      "gaps": [
       {
-       "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Checkbox/index.ts:5",
+       "fileLine": "packages/design-system/src/components/Checkbox/index.ts:5",
        "note": "CheckboxGroup 未進 export surface:auto-gen index.ts 只 `export * from './checkbox'`(gen-component-indexes.mjs 單一 main-stem convention),root barrel 走 Checkbox/index → checkbox-group.tsx 的 CheckboxGroup 對 npm consumer 不可達。但 checkbox.spec.md「群組模式(CheckboxGroup)」以消費者 API 姿態文件化(含用法範例)。spec 宣稱可用 vs package 出口缺席"
       },
       {
-       "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Checkbox/checkbox.tsx:193",
+       "fileLine": "packages/design-system/src/components/Checkbox/checkbox.tsx:193",
        "note": "mode='display' 分支回傳裸 <span>,丟棄全部剩餘 props(id/data-*/aria-*)且不掛 forwarded ref(readonly-in-Field 分支 L211 同樣不轉發 ref)。aria-label 不暴露是 story 明文的設計意圖,但 forwardRef 契約在此二分支靜默失效未文件化"
       }
      ],
@@ -807,24 +807,24 @@
      "claimsVerified": 46,
      "falseClaims": [
       {
-       "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/RadioGroup/radio-group.stories.tsx:47-51",
+       "fileLine": "packages/design-system/src/components/RadioGroup/radio-group.stories.tsx:47-51",
        "claim": "四模式 story「disabled」段:展示 disabled mode 的 RadioGroup",
        "actual": "disabled 只傳給 SelectionItem(僅 label 變灰),RadioGroupItem 本身未傳 disabled → radio 控件實際 enabled:渲染正常色(border-border/primary dot 而非 spec 狀態表的 transparent border + bg-disabled + fg-disabled dot),仍可 hover/focus/Tab。SelectionItem(selection-item.tsx)不會把 disabled 傳播給 control。同檔「停用」story(L97-98)有正確雙傳可對照"
       },
       {
-       "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/RadioGroup/radio-group.spec.md:115",
+       "fileLine": "packages/design-system/src/components/RadioGroup/radio-group.spec.md:115",
        "claim": "邊界案例:「垂直 gap 隨 layoutSpace token density-aware」",
        "actual": "垂直行距由 SelectionItem `py = (var(--field-height-*) − 1lh)/2` 生成 — field-height 是 uiSize token(uiSize.css:22-25/91-93)非 layoutSpace;layoutSpace 的 --item-gap-label-desc-reading(2px,layoutSpace.css:15-16)是 label↔desc gap 且為固定值非 density-aware。token family 與機制皆誤植"
       },
       {
-       "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/RadioGroup/radio-group.tsx:309",
+       "fileLine": "packages/design-system/src/components/RadioGroup/radio-group.tsx:309",
        "claim": "radioGroupMeta.states 含 'active'",
        "actual": "radioItemVariants cva 無任何 active-state 樣式,Radix radio 也無 data-state=active;metadata 宣稱不存在的 state(Checkbox meta 正確地不含 active,可對照)"
       }
      ],
      "gaps": [
       {
-       "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/RadioGroup/radio-group.tsx:83-123",
+       "fileLine": "packages/design-system/src/components/RadioGroup/radio-group.tsx:83-123",
        "note": "mode='display' 與 readonly-in-Field 分支回傳的 <div> 不 spread `...props` 也不轉發 ref — consumer 傳的 aria-label/data-* 被靜默丟棄(radio-group.stories.tsx:31 的 display demo 正傳著 aria-label,實際 DOM 沒有);forwardRef 契約在此二分支失效,未文件化"
       }
      ],
@@ -835,23 +835,23 @@
      "claimsVerified": 52,
      "falseClaims": [
       {
-       "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Switch/switch.tsx:313",
+       "fileLine": "packages/design-system/src/components/Switch/switch.tsx:313",
        "claim": "switchMeta.states 含 'active'",
        "actual": "switchVariants / Thumb 無任何 active-state 樣式(cva 只有 unchecked/checked/disabled/readonly/focus-visible);metadata 宣稱不存在的 state"
       },
       {
-       "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Switch/switch.tsx:315",
+       "fileLine": "packages/design-system/src/components/Switch/switch.tsx:315",
        "claim": "switchMeta.tokens.bg = ['bg-primary'](完整 bg token 面)",
        "actual": "code 實際還用 bg-border(OFF track,L61)與 bg-on-emphasis(thumb,L226);metadata token 清單漏 2 個實際消費的 bg token"
       }
      ],
      "gaps": [
       {
-       "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Switch/switch.tsx:83-85",
+       "fileLine": "packages/design-system/src/components/Switch/switch.tsx:83-85",
        "note": "SPECS.translate('translateX(20px)'/'translateX(24px)')整檔零消費 — 實際位移由 Thumb className `translate-x-5`/`translate-x-6`(L230)承載(值恰好相等 20/24px,行為正確)。dead data field:改 SPECS.translate 無任何效果,雙住所漂移風險"
       },
       {
-       "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Switch/switch.tsx:179-184",
+       "fileLine": "packages/design-system/src/components/Switch/switch.tsx:179-184",
        "note": "mode='display' 分支回傳裸 <span> 丟 props 且不轉發 ref(與 Checkbox 同款);readonly-in-Field 分支(L192)同樣不轉發 ref。設計意圖(不暴露 aria-label)有 story 文件,ref 契約失效未文件化"
       }
      ],
@@ -862,24 +862,24 @@
      "claimsVerified": 56,
      "falseClaims": [
       {
-       "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/SegmentedControl/segmented-control.spec.md:236",
+       "fileLine": "packages/design-system/src/components/SegmentedControl/segmented-control.spec.md:236",
        "claim": "邊界案例:「點擊已選中 item:不取消選取——wrapper 忽略 Radix single ToggleGroup 的 deselect(空字串),維持『恆有一值』的 radio 語意」(tsx L122-125 註解同)",
        "actual": "wrapper 只過濾 onValueChange callback,擋不住 Radix 內部 state:uncontrolled(只傳 defaultValue)時 node_modules/@radix-ui/react-toggle-group/dist/index.mjs L53 `onItemDeactivate: setValue(\"\")` 走 useControllableState 內部 state → 點已選中 item 全組視覺 deselect 成空。宣稱只在 controlled(value+onValueChange)成立;本 repo anatomy/principles stories 大量 defaultValue 用法即可重現違反 radio 語意"
       },
       {
-       "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/SegmentedControl/segmented-control.anatomy.stories.tsx:172",
+       "fileLine": "packages/design-system/src/components/SegmentedControl/segmented-control.anatomy.stories.tsx:172",
        "claim": "StateBehavior 視覺狀態表 Disabled row:Bg「灰化」",
        "actual": "itemVariants cva disabled 只有 cursor-not-allowed + text-fg-disabled + hover 鎖(L165-166),bg 維持 bg-surface、border 維持 border-border,無任何 disabled bg/border 變化。只有文字灰化"
       },
       {
-       "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/SegmentedControl/segmented-control.tsx:293-297",
+       "fileLine": "packages/design-system/src/components/SegmentedControl/segmented-control.tsx:293-297",
        "claim": "segmentedControlMeta.states 含 'active';tokens.fg = ['text-fg-disabled','text-fg-secondary','text-foreground'](完整)",
        "actual": "cva 無 active-state 樣式;tokens.fg 漏 selected 態的 text-primary-hover(cva L174 data-[state=on]:text-primary-hover)— metadata 與 code token 面不符"
       }
      ],
      "gaps": [
       {
-       "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/SegmentedControl/segmented-control.spec.md:278",
+       "fileLine": "packages/design-system/src/components/SegmentedControl/segmented-control.spec.md:278",
        "note": "keyboard「Tab — 進入 group(focus 在第一個或選中項)」為簡化:Radix roving focus 記住 currentTabStopId(roving-focus source entry-focus candidates = [active, currentItem, ...items])— 無選中且曾用方向鍵移過焦點後,Tab 回來落在上次焦點項而非第一項。anatomy Accessibility story(L292)同款簡化"
       }
      ],

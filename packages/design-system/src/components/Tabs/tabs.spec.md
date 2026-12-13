@@ -96,7 +96,7 @@ TabsContent ← 對應被選中的 trigger
 
 **單個 Trigger 內部**：`[startIcon 16/20px] ─gap-2─ [label] ─gap-2─ [suffix span(gap-1): badge? endIcon?]`——slot 間 **gap-2**（8px）對標 **item-layout pattern** 橫向 inline 變體；suffix 內 **gap-1**（4px）對標 **Button** suffix wrapper（`button.tsx` 的 `<span className="inline-flex items-center gap-1">`）
 - `startIcon` 描述 tab 的內容性質（人像 icon 配「成員」、齒輪 icon 配「設定」）
-- `badge` 傳達該 tab 底下的待處理計數（「通知 3」「成員 12」）
+- `badge` 傳達該 tab 底下的計數：內容總數（「成員 12」）用 `low`（預設），會堆積的待辦（「待審 3」）升 `high`；等級照 `../Badge/badge.spec.md`「選 level 的流程」，同一組 Tabs 可以兩種並存
 - `endIcon` **純視覺 indicator only**（方向 / 狀態 — ChevronDown 暗示「展開後看到子內容」、Pin / Star 狀態徽記）。是箭頭(Chevron 四向)時照 Button 的下拉箭頭縮成 10px / lg 12px、線粗同主圖示(`../Button/button.spec.md`「下拉箭頭的尺寸」,BL-043);Pin / Star 維持主圖示尺寸【AI 推導】。**不拼 click 行為** — 點到 endIcon 跟點到 tab body 同效果（切 tab）
 - `inlineAction`（2026-05-21 加）拆分 click target：點到 inlineAction 走它自己的 handler 不切 tab；典型如「『更多 ▾』tab 後綴點開 overflow dropdown 不切 tab」。**DOM 結構(2026-07-18 決策1 axe 正規修)**:inlineAction **portal 到 `TabsList` 的 overlay 層(`role=tablist` 之外的 sibling div)**,以 trigger 的量測座標(viewport-relative,涵蓋 none/scroll/menu)定位在 trigger 右緣預留的 paddingRight 區。**為什麼不放 tablist 內**:`role=tablist` 只能擁有 `role=tab`(ARIA required-children);inlineAction(`button[aria-haspopup]`)DOM-在 tablist 內會觸發 axe critical,故 portal 出去。trigger 本身仍在 tablist 內(底層 primitive 的 roving focus 要求 trigger 為 List React 子代)。兩次 axe 修正的演進 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。**代價(da3 決策清單第 1 題 AI 建議時已寫明「移出去後用鍵盤 Tab 的順序會變」,記為 user 接受、查無原話 —— 2026-12-06 knowledge-prune 改標 AI 推導)**:鍵盤 Tab 序 = 全部 tab 之後才到 action(action 現為 overlay 內獨立 tab stop)。click 天然分流(action portal 出 trigger 子樹,不冒泡)。
 
@@ -181,7 +181,7 @@ menu = **scroll 模式 + 額外的 ⌄ quick-jump navigator**(show-all navigator
 
 ### 讀屏名稱(`labels`,2026-11-29)
 
-⌄ 與左右箭頭的讀屏名稱可換:`TabsList labels` → I18nProvider `tabs.scrollLeft` / `tabs.scrollRight` → 預設「向左捲動」/「向右捲動」;⌄ 的 `overflowMenu(count)` 帶數字,是函式,同一條路(I18nProvider `tabs.overflowMenu`,2026-12-01 起收函式;預設「頁籤選單(共 N 個)」)。取值順序同 `../../lib/i18n/README.md`「Fallback chain」;ChipGroup 同一份形狀(`../Chip/chip.spec.md`)。閘:`scripts/i18n-labels-override-invariant.mjs`(TB 段)。
+⌄ 與左右箭頭的讀屏名稱可換:`TabsList labels` → I18nProvider `tabs.scrollLeft` / `tabs.scrollRight` → 預設「向左捲動」/「向右捲動」;⌄ 的 `overflowMenu(count)` 帶數字,是函式,同一條路(I18nProvider `tabs.overflowMenu`,2026-12-01 起收函式;預設「頁籤選單(共 N 個)」)。取值順序同 `../../lib/i18n/README.md`「Fallback chain」;ChipGroup 同一份形狀(`../Chip/chip.spec.md`)。閘:`scripts/tools/i18n-labels-override-invariant.mjs`(TB 段)。
 
 ### 跨元件共用
 
@@ -215,7 +215,7 @@ menu = **scroll 模式 + 額外的 ⌄ quick-jump navigator**(show-all navigator
 - Polaris:`canCreateNewView`「Whether to show the add new view Tab.」,新增鈕畫在分頁清單 `<ul>` 之外、緊接它後面([來源](https://github.com/Shopify/polaris/blob/26a9f07e47e832d8b0b3b02b525f57c9263940b6/polaris-react/src/components/Tabs/Tabs.tsx#L46-L47)、[來源](https://github.com/Shopify/polaris/blob/26a9f07e47e832d8b0b3b02b525f57c9263940b6/polaris-react/src/components/Tabs/Tabs.tsx#L598-L602))
 - Carbon:「Keep the trigger close enough to the new tab to associate the add action with the new tab item.」([來源](https://carbondesignsystem.com/components/tabs/usage/))
 
-**閘**:`scripts/header-tabs-slot-invariants.mjs` W4(展示「尾端插槽幾何(量測用)」:與 ⌄ 同距離 / 尺寸 / 右留白、灰線延伸、overflowing 與實際幾何一致、[插槽][⌄] 順序,標準與寬鬆密度)。
+**閘**:`scripts/gates/browser/header-tabs-slot-invariants.mjs` W4(展示「尾端插槽幾何(量測用)」:與 ⌄ 同距離 / 尺寸 / 右留白、灰線延伸、overflowing 與實際幾何一致、[插槽][⌄] 順序,標準與寬鬆密度)。
 
 ---
 
@@ -244,7 +244,7 @@ menu = **scroll 模式 + 額外的 ⌄ quick-jump navigator**(show-all navigator
 
 **命名**(AGENTS.md「命名與語言一致性」三重 test;【AI 推導 2026-12-01】):(1) DS 既有詞彙 = DataTable 的開關 `enableColumnReorder` / `enableRowDrag` 與回呼 `onColumnReorder` / `onRowReorder`(`../DataTable/data-table.tsx`);分頁列只有一種東西可排,所以不帶名詞 → `enableReorder` / `onReorder`。(2) 外部同名:React Aria 拖放選項 `onReorder?: (e: DroppableCollectionReorderEvent) => void;`([dnd.d.ts](https://github.com/adobe/react-spectrum/blob/main/packages/@react-types/shared/src/dnd.d.ts#L232))、Motion `Reorder.Group` 的 `onReorder: (newOrder: V[], moved: V) => void`(收到整份新順序,同本 DS;[Group.tsx](https://github.com/motiondivision/motion/blob/main/packages/framer-motion/src/components/Reorder/Group.tsx#L61));開關前綴 `enable*` 同 AG Grid `enableAdvancedFilter?: boolean;`([gridOptions.ts](https://github.com/ag-grid/ag-grid/blob/latest/packages/ag-grid-community/src/entities/gridOptions.ts#L813))。(3) 全 DS(範例以外)`enableReorder` / `onReorder` 只有這裡;Tabs 展示「專案檢視分頁」⌄ 面板範例的 `onReorder` 同義(收到整份新順序)。
 
-**閘**:`scripts/tabs-reorder-invariant.mjs`(展示「分頁拖曳排序(量測用)」:指標 / 點一下 / Esc / 鍵盤移動鍵 / Enter 與空白鍵照舊啟用 / 播報 / 邊緣捲動 / 停用 / 手動啟用 / 不傳開關的對照;`--selftest` 判定表)。
+**閘**:`scripts/gates/browser/tabs-reorder-invariant.mjs`(展示「分頁拖曳排序(量測用)」:指標 / 點一下 / Esc / 鍵盤移動鍵 / Enter 與空白鍵照舊啟用 / 播報 / 邊緣捲動 / 停用 / 手動啟用 / 不傳開關的對照;`--selftest` 判定表)。
 
 ---
 
@@ -261,7 +261,7 @@ Tabs 是 **navigation anchor**，不是 compact control：
 
 ### 滑鼠點分頁不畫焦點框(2026-12-01,BL-106)
 
-焦點框只在鍵盤聚焦時畫(`../../../ds-canonical/references/focus-canonical.md`「鍵盤游標只由鍵盤移動;滑鼠只上色」)。產品端照依賴範圍裝到的 Radix Tabs 1.2.1 在 mousedown 自己 `focus()` 分頁(程式聚焦),Chromium 判 `:focus-visible` → 滑鼠點一下就畫框(workspace 2026-11-30 回報)。分頁掛 `lib/pointer-focus-guard.ts` 的 `pointerFocusGuard`,焦點框寫 `focus-visible:not-data-pointer-focus:focus-ring-inset`:按著指標時落下的焦點不畫;鍵盤 Tab / 方向鍵照畫。閘 `scripts/pointer-focus-ring-inventory.mjs`(模擬 1.2.1 的按下行為)。
+焦點框只在鍵盤聚焦時畫(`../../../ds-canonical/references/focus-canonical.md`「鍵盤游標只由鍵盤移動;滑鼠只上色」)。產品端照依賴範圍裝到的 Radix Tabs 1.2.1 在 mousedown 自己 `focus()` 分頁(程式聚焦),Chromium 判 `:focus-visible` → 滑鼠點一下就畫框(workspace 2026-11-30 回報)。分頁掛 `lib/pointer-focus-guard.ts` 的 `pointerFocusGuard`,焦點框寫 `focus-visible:not-data-pointer-focus:focus-ring-inset`:按著指標時落下的焦點不畫;鍵盤 Tab / 方向鍵照畫。閘 `scripts/gates/browser/pointer-focus-ring-inventory.mjs`(模擬 1.2.1 的按下行為)。
 
 ### 焦點框不壓字(2026-11-27)
 
@@ -284,15 +284,15 @@ Tabs 是 **navigation anchor**，不是 compact control：
 
 **為什麼框內緣要離字至少 2px**:WCAG 2.4.7 / 2.4.11 / 2.4.13 都沒有「框不能壓到元件自己的字」這一條,依據是 DS 自己的判準 —— user 2026-09-23 在日期格焦點框 C / D 兩案之間選 D 的理由:「我會想要選D,因為 c的白線幾乎要切到文字了，你覺得呢？」(`focus-canonical.md`「這條規則的來源總帳(M36)」逐字);D 案每邊淨空 2px(`focus-canonical.md`「填色元素上的內描邊」)。2px 這個縫與全域往外框的縫同一個 token `--stack-gap`(`tokens/uiSize/uiSize.css`)。同一種做法(內距 + 底線貼字寬 + 整排借回)Atlassian 也這樣做:分頁左右 8px 內距、選中底線兩端各縮 8px、整排往左借 8px,原文「._rmpau2gc [role=tab]{padding-inline-start:var(--ds-space-100,8px)」「._1jjcu2gc [role=tab][aria-selected=true]:after{inset-inline-start:var(--ds-space-100,8px)」「._ahbqx0bf{margin-inline-start:var(--ds-space-negative-100,-8px)」([來源](https://cdn.jsdelivr.net/npm/@atlaskit/tabs@21.3.1/dist/esm/components/tab-list.compiled.css))。本 DS 取 4px 而不是 8px:只補到框不壓字所需的最小寬度(框 2 + 縫 2)—— 往外借的寬度、溢出模式捲動容器外推的範圍、滑過 / 點擊範圍多出的寬度都跟著最小(取 8px 時這三樣都是兩倍,零位移照樣做得到)。【AI 推導】
 
-**來源**:user 2026-11-26 在畫面確認卡 E13 選了「A:零位移補內距(推薦)」(結構化選擇,沒有附意見);4px 的拆法、借位、溢出模式的外推與 `inlineAction` 退位是 AI 推導(依上段兩個 DS 先例與 Combobox 單行標籤列「負外距撐大、等量內距推回」的既有做法 `combobox.tsx` `tagRowFocusRoomClass`)。**閘**:`scripts/focus-indicator-invariants.mjs` F7(框內緣到字 ≥ `--stack-gap`、溢出捲動模式第一個 tab 的框不被切、平常畫面字 / 底線 / action 位置不變;對照組 `--selftest-focus-room` 拿掉內距必紅)。
+**來源**:user 2026-11-26 在畫面確認卡 E13 選了「A:零位移補內距(推薦)」(結構化選擇,沒有附意見);4px 的拆法、借位、溢出模式的外推與 `inlineAction` 退位是 AI 推導(依上段兩個 DS 先例與 Combobox 單行標籤列「負外距撐大、等量內距推回」的既有做法 `combobox.tsx` `tagRowFocusRoomClass`)。**閘**:`scripts/gates/browser/focus-indicator-invariants.mjs` F7(框內緣到字 ≥ `--stack-gap`、溢出捲動模式第一個 tab 的框不被切、平常畫面字 / 底線 / action 位置不變;對照組 `--selftest-focus-room` 拿掉內距必紅)。
 
 **TabsList 容器寬度(2026-06-12 commit `4812e57d` 記為 user 拍板、查無原話 —— 2026-12-06 knowledge-prune 改標 AI 推導;解當時規格寫跨滿、程式是 `w-fit` 的不一致)**:**跨滿父容器**(none 模式 `w-full`;scroll/menu 模式 inner list `min-w-full` 保留溢出成長)——底線連成整條、右端達內容區邊緣,與「跨父容器寬度、與 header border 對齊」的角色定義一致(對齊 Ant nav `left:0;right:0` 底線 / Primer UnderlineNav;shadcn 預設是 pill 式,另有 `line` 變體但 TabsList 仍是 `w-fit` 不跨滿,不適用)。Trigger 本身仍 hug content(上段不變)。**左右邊距 ownership**:TabsList **不自加水平 padding**——邊距由容器的 `--layout-space-loose` gutter 提供(standalone = 父容器 padding;經 header tabsSlot = header 注入,W2 lockstep),故 tab 左緣永遠對齊兄弟內容左緣([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tabs/style/index.ts#L417-L431)、[來源](https://github.com/primer/react/blob/62d32c94ac730847a4557441b65a6a48334201a3/packages/react/src/internal/components/UnderlineTabbedInterface.module.css#L14)、[來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/tabs.tsx#L28-L33))。
 
-**header 注入的內距加在哪一層**(2026-11-29;【AI 推導】user 的原話是問句(見 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段 Header Canonical W2 v1–v5 歷史錨的 v5 列),做法 = 讓 header 裡的分頁列與獨立使用同一套幾何):Tabs 在要吃內距的那一層標 `data-tabs-inset`(`tabs.tsx` `TABS_INSET_ATTR`)—— none 模式(沒有尾端插槽)是 TabsList 本身(灰線是它的 border、要跨滿);scroll / menu 模式與有尾端插槽時是**分頁列最外層**,內距落在捲動區、⌄、尾端插槽、左右箭頭**外面**,灰線(`TabsOverflowBaseline`,貼 padding box)照樣跨滿到 header 邊。結果與獨立使用同一套幾何:⌄ / 尾端插槽 / 右箭頭右緣離 header 邊一份 loose、捲動區停在內容邊(捲到底時分頁字不會被切在 header 邊上)、最後一個字到 ⌄ = 一份 loose(修前一律注入在 TabsList 的樣子 = 同一段 W2 歷史錨的 v4 列;本處原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。閘:`scripts/header-tabs-slot-invariants.mjs` W2-溢出(標準與寬鬆密度;對照組把內距搬回 TabsList 必紅)。
+**header 注入的內距加在哪一層**(2026-11-29;【AI 推導】user 的原話是問句(見 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段 Header Canonical W2 v1–v5 歷史錨的 v5 列),做法 = 讓 header 裡的分頁列與獨立使用同一套幾何):Tabs 在要吃內距的那一層標 `data-tabs-inset`(`tabs.tsx` `TABS_INSET_ATTR`)—— none 模式(沒有尾端插槽)是 TabsList 本身(灰線是它的 border、要跨滿);scroll / menu 模式與有尾端插槽時是**分頁列最外層**,內距落在捲動區、⌄、尾端插槽、左右箭頭**外面**,灰線(`TabsOverflowBaseline`,貼 padding box)照樣跨滿到 header 邊。結果與獨立使用同一套幾何:⌄ / 尾端插槽 / 右箭頭右緣離 header 邊一份 loose、捲動區停在內容邊(捲到底時分頁字不會被切在 header 邊上)、最後一個字到 ⌄ = 一份 loose(修前一律注入在 TabsList 的樣子 = 同一段 W2 歷史錨的 v4 列;本處原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。閘:`scripts/gates/browser/header-tabs-slot-invariants.mjs` W2-溢出(標準與寬鬆密度;對照組把內距搬回 TabsList 必紅)。
 
-**溢出模式(scroll / menu)的灰線畫在遮罩外(2026-11-17)**:溢出時 TabsList 在帶淡出遮罩(mask-image)的捲動容器裡,遮罩淡化的是整個內容 —— 灰線若是 TabsList 的 border,會跟著內容一起淡掉(scroll 模式右箭頭底下沒有線;menu 模式捲動區右端淡掉後才接上 ⌄ 的線,中間斷一格),「連成整條、右端達內容區邊緣」就不成立。所以溢出模式的灰線由捲動容器**外**那一層畫一條(橫跨淡出區、箭頭與 ⌄ 底下,一處 owner,`tabs.tsx` `TabsOverflowBaseline`);TabsList 的 border 只留 1px 透明列給選中底線疊合(見下節),不同時畫灰色 —— `--divider` 是半透明(9% 黑),兩條疊起來沒淡出的地方會變深。none 模式沒有遮罩,灰線仍是 TabsList 的 border。閘:`scripts/header-tabs-slot-invariants.mjs` W1-連續(沿 header 全寬逐點量分隔線那一列的像素,不能是背景色)。
+**溢出模式(scroll / menu)的灰線畫在遮罩外(2026-11-17)**:溢出時 TabsList 在帶淡出遮罩(mask-image)的捲動容器裡,遮罩淡化的是整個內容 —— 灰線若是 TabsList 的 border,會跟著內容一起淡掉(scroll 模式右箭頭底下沒有線;menu 模式捲動區右端淡掉後才接上 ⌄ 的線,中間斷一格),「連成整條、右端達內容區邊緣」就不成立。所以溢出模式的灰線由捲動容器**外**那一層畫一條(橫跨淡出區、箭頭與 ⌄ 底下,一處 owner,`tabs.tsx` `TabsOverflowBaseline`);TabsList 的 border 只留 1px 透明列給選中底線疊合(見下節),不同時畫灰色 —— `--divider` 是半透明(9% 黑),兩條疊起來沒淡出的地方會變深。none 模式沒有遮罩,灰線仍是 TabsList 的 border。閘:`scripts/gates/browser/header-tabs-slot-invariants.mjs` W1-連續(沿 header 全寬逐點量分隔線那一列的像素,不能是背景色)。
 
-**TabsContent 與 TabsList 間距(2026-06-12 同一 commit 記為 user 拍板、查無原話 —— 2026-12-06 knowledge-prune 改標 AI 推導)**:`--layout-space-tight`(md 12px,density 連動),**內建於 TabsContent**(`mt-[var(--layout-space-tight)]`,className 可覆寫;full-height 佈局用 `mt-0`)。依 `layoutSpace.spec`「親疏 3 級」第一級(同 bundle,元件 spec own)+ 規則 3「直接功能依賴 = tight」精神;**不**取 Ant 的固定 16px(M23 自家 token 優先)。內容本身的排版歸 item-anatomy / 各內容元件管,本條只管 list↔content gap([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tabs/style/index.ts#L1133))。
+**TabsContent 與 TabsList 間距(2026-06-12 同一 commit 記為 user 拍板、查無原話 —— 2026-12-06 knowledge-prune 改標 AI 推導)**:`--layout-space-tight`(md 12px,density 連動),**內建於 TabsContent**(`mt-[var(--layout-space-tight)]`,className 可覆寫;full-height 佈局用 `mt-0`)。依 `layoutSpace.spec`「親疏 3 級」第一級(同 bundle,元件 spec own)+ 規則 3「直接功能依賴 = tight」精神;**不**取 Ant 的固定 16px(M23 自家 token 優先)。內容本身的排版歸 item-anatomy / 各內容元件管,本條只管 list↔content gap([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tabs/style/index.ts#L1133))。**DS 自己擺空狀態的兩處,面板裡只有一個沒傳 `placement` 的 Empty 時不給上外距**(2026-12-12,BL-392;`tabs.tsx` TabsContent 的兩個 `…:has-[>[data-empty]:not([data-empty-placement]):only-child]:mt-0`):AppShell 主內容區直接放的分頁面板、右側面板主體裡的分頁面板(兩處 Empty 都靠上、上下各 2 × bottom);分頁列 → 空狀態那一段只由 Empty 給(`../Empty/empty.spec.md`「垂直定位」),同 `layoutSpace.spec`規則 4「同一段距離只由一層給」【AI 推導】。其他地方(自己寫的卡片裡等,DS 判不出有沒有框)與有傳 `placement` 的照舊給上外距。
 
 > ⚠️ **此預設只在 TabsContent 緊接 tab bar 當直接 sibling 時成立**(standalone 頁面 tabs、ChromeHeader-as-sibling)。當 `tabsSlot` composition 把 tab bar 抬進 chrome header、TabsContent 留在 `DialogBody`/`SheetBody`/`SurfaceBody`(chrome scroll body,已自帶 `pt-/py-[var(--layout-space-tight)]`)內時,body 已擁有 header→content gap,TabsContent 的預設 `mt-tight` 會**雙重疊加**(md 24 / lg 32)。此時 TabsContent **必 `className="mt-0"`** 把 ownership 轉移給 body — 詳見下方「出現在 Dialog」段。一軸單一 spacing owner,per `item-anatomy.spec.md`「垂直 padding 歸屬」段。Hook `check_tabs_content_chrome_body_double_gap.sh` 機械強制。
 
@@ -304,7 +304,7 @@ TabsList 底部有 1px gray border（`border-divider`，neutral-4），selected 
 
 **原則**：selected 底線必須覆蓋並延伸 TabsList 的 gray border，避免疊線。實作手法（pseudo-element 定位）見 `.tsx`。
 
-**溢出模式同一條原則、灰線換人畫**(2026-11-17):scroll / menu 模式的灰線由捲動容器外那一條畫(理由見「TabsList 容器寬度」段),TabsList 的 border 只剩 1px 透明列 —— 選中底線照樣疊在這一列上、從灰線的位置長出來,而且繪製順序在灰線之後,2px 主色不會被灰線蓋掉下半。閘:`scripts/header-tabs-slot-invariants.mjs` W1-選中底線(選中 tab 正中,分隔線那一列與上一列必須同色)。
+**溢出模式同一條原則、灰線換人畫**(2026-11-17):scroll / menu 模式的灰線由捲動容器外那一條畫(理由見「TabsList 容器寬度」段),TabsList 的 border 只剩 1px 透明列 —— 選中底線照樣疊在這一列上、從灰線的位置長出來,而且繪製順序在灰線之後,2px 主色不會被灰線蓋掉下半。閘:`scripts/gates/browser/header-tabs-slot-invariants.mjs` W1-選中底線(選中 tab 正中,分隔線那一列與上一列必須同色)。
 
 **色 token = `--divider`(neutral-4)而非 `--border`(neutral-5)**(2026-05-18 改 per user verbatim「我認為應該把 tabs 的下底線統一改成是 divider 色吧?」+「做」approval):跟 Dialog / Sheet / Popover / Sidebar header `border-b border-divider` 同色——chrome separator 一致,tabs 進 header(tabsSlot)時 underline = chrome separator,色不同會視覺斷裂;selected trigger 2px primary indicator overlay 1px divider 對比仍清楚;對齊 `color.spec.md`「T-junction connectivity 原則」(tabs underline 跟 header separator T 字交接)。在 Dialog / Sidebar header 內特別重要——header 的 `border-b` 和 Tabs 的 `border-b` 必須感知為同一條水平線。
 
@@ -341,7 +341,7 @@ DS 詞彙 **selected**（持續選中）；Radix DOM attr 為 `data-state="activ
 
 ## Badge 與 loading 的邊界
 
-- **Badge 在 tab 上**傳達「這個 view 底下有待處理」，未選中時仍應顯示（否則使用者不知道該切過去）
+- **Badge 在 tab 上**傳達「這個 view 底下有多少」（內容總數或待處理，等級見上方 `badge` 那一條），未選中時仍應顯示（否則使用者不知道該切過去）
 - Tab **沒有 loading 狀態**——載入的是 content 區，不是 tab 本身
 - Disabled tab **不應**同時有 badge（語意矛盾：「有待處理但你不能看」）
 
@@ -410,16 +410,17 @@ Tabs anatomy 採 DS 標準結構 + 元件特有矩陣:
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `accordion.spec.md`
 - `button.spec.md`
 - `carousel.spec.md`
 - `context-menu.spec.md`
 - `data-table.spec.md`
+- `empty.spec.md`
 - `header-canonical.spec.md`
 - `horizontal-overflow.spec.md`
-- `item-anatomy.spec.md`
+- `row-suffix.spec.md`
 - `segmented-control.spec.md`
 - `sidebar.spec.md`
 - `sortable-list.spec.md`

@@ -1,12 +1,14 @@
 // 「每一格第一行同一條線」量測夾具(test-only;data-table.stories.tsx「第一行對齊夾具」渲染它)。
-// 只服務自動量測:scripts/data-table-invariants.mjs I14(第一行中線 / 單行列高)與 I1–I4(進編輯第一行位移);
+// 只服務自動量測:scripts/gates/browser/data-table-invariants.mjs I14(第一行中線 / 單行列高)與 I1–I4(進編輯第一行位移);
 // 2026-12-01 起也給 I50–I52(標準列高 standardRowHeight、整列置中 verticalAlign,BL-159):含表格格子裡的表格(`c_inner` / `c_inner48`,
 // 量內外兩張表各自的 x)與放在 Dialog 裡(`inDialog`,量進場縮放時的虛擬捲動估計值)。
+// 2026-12-08 起也給 I58(BL-362:不限高的表外框縮窄後捲軸凹槽要重量)與 scripts/gates/browser/data-table-header-scroll-sync.mjs A5
+// (BL-360:只用 Tab 與方向鍵捲到最右欄與最後一列;`headerControls: false` = 表頭沒有可聚焦控件)。
 // 一張表、設定可換:量測腳本經網址參數 `tblcfg`(JSON)或 `window.__tblSet(cfg)` 換組合,不必每個組合各寫一則 story。
-// 規則出處:data-table.spec.md「Row Height 雙模式」的第一行規則。
+// 規則出處:data-table.spec.md「四、行高模式」的第一行規則。
 //
 // ── 消費的 SSOT ──
-// - DataTable / DataTableCellContent(本資料夾 data-table.tsx;第一行規則 = data-table.spec.md「Row Height 雙模式」)
+// - DataTable / DataTableCellContent(本資料夾 data-table.tsx;第一行規則 = data-table.spec.md「四、行高模式」)
 // - Dialog / DialogContent / DialogHeader / DialogTitle / DialogBody(components/Dialog;只當表格的容器,量進場縮放)
 // - ItemPrefix(patterns/element-anatomy/item-anatomy.tsx;比一行字高的東西放 h-[1lh] 槽 = item-anatomy.spec.md「Prefix 垂直對齊」)
 // - Button / Tag / Avatar / Badge / ProgressBar / Checkbox / Switch / LinkInput(各自元件 SSOT;只當格子內容,不改樣式)
@@ -92,6 +94,16 @@ export interface FirstLineFixtureConfig {
   extraRows?: string[]
   /** 有 extraRows 時是否用 getRowHasExtraContent 宣告(不寫 = 宣告;false = 長出內容卻沒宣告,規格「垂直對齊」邊角 ④ / 閘的對照組) */
   extraDeclared?: boolean
+  /** 表頭可聚焦控件(排序區、⌄ 欄位選單)。不寫 = DataTable 預設(有);false = 全欄不排序 + `enableColumnMenu={false}`,表頭沒有任何 Tab 停點
+   *  (BL-360 鍵盤捲動閘的「表頭沒有可聚焦控件」那一組,scripts/gates/browser/data-table-header-scroll-sync.mjs A5) */
+  headerControls?: boolean
+  /** 換行欄 t_wrapclamp 的行數上限(`meta.maxLines`;不寫 = 2)。BL-428:上限 2 + 每一列都三行的 c_threeline = 列高不變(明寫置中照做、0 則提醒);
+   *  放寬到 4 再讓某一列的字變長(longNoteRows)= 有一列比別列高(必提醒、指名那一列與換行欄;data-table-invariants I52) */
+  wrapMaxLines?: number
+  /** 這幾列的 note 換成長字(其他列照 rows 的規則)。BL-428:只讓指定那一列的換行欄撐高 */
+  longNoteRows?: string[]
+  /** 表格的 aria-label —— DS 開發提醒記下的「哪一個」就是這個名字(BL-429 認領檔的兩面對照) */
+  label?: string
 }
 
 /** extraRows 的列 id(c_span 格讀它;用 context 傳,改它時欄定義不換身分,量的才是那個輸入本身) */
@@ -103,7 +115,7 @@ function SpanCell({ row }: { row: FixtureRow }) {
     <DataTableCellContent>
       <span className="flex min-w-0 flex-col">
         <span className="truncate">{row.name}</span>
-        <span data-extra-hint="" className="text-caption text-fg-secondary">邀請已寄出,等待接受</span>
+        <span data-extra-hint="" className="mt-[var(--item-gap-label-desc-scanning)] text-caption text-fg-secondary">邀請已寄出,等待接受</span>
       </span>
     </DataTableCellContent>
   )
@@ -116,11 +128,19 @@ const PEOPLE: PersonData[] = [
   { name: 'Diana Huang', avatarUrl: demoPersonPhoto('Diana Huang', 48), description: 'Marketing', id: 'DH004', employeeNumber: 'EMP-1004' },
 ]
 const LONG = 'This product requires special packaging for international shipping. Please verify customs documentation before dispatch.'
+// longNoteRows 用的更長備註(BL-428 夾具):換行欄 220px 寬時約四到五行 —— 上限兩行時被截成兩行(撐不過三行的 c_threeline),
+// 上限放寬到四行就畫滿四行、比別列高(LONG 在這個寬度只有兩行,兩種上限都撐不過三行的格,量不到列高變)
+const LONG_NOTE_ROW = `${LONG} Fragile items must be double-boxed and labelled on every side; lithium batteries ship separately under the carrier's dangerous-goods rules.`
 const SHORT = 'Standard delivery.'
 const CATEGORY_OPTIONS = [
   { value: 'Electronics', label: 'Electronics' },
   { value: 'Furniture', label: 'Furniture' },
   { value: 'Food', label: 'Food' },
+]
+const ROLE_OPTIONS = [
+  { value: 'admin', label: '管理員' },
+  { value: 'editor', label: '編輯者' },
+  { value: 'viewer', label: '檢視者' },
 ]
 const TAG_OPTIONS = [
   { value: 'urgent', label: '緊急' },
@@ -165,12 +185,14 @@ function makeRows(kind: 'single' | 'mixed' | 'multi', count: number, nested: boo
 type Col = DataTableColumnDef<FixtureRow>
 const W = 150
 
-function buildColumn(key: string, editable: boolean): Col {
+function buildColumn(key: string, editable: boolean, opts: { wrapMaxLines?: number } = {}): Col {
   const e = editable
   switch (key) {
     // ── 註冊的欄型(cell-registry 12 型、14 種畫法;title 2026-11-29 加)──
     case 't_string': return { id: key, accessorKey: 'name', header: 'T string', meta: { type: 'string', editable: e, width: W } }
     case 't_wrap': return { id: key, accessorKey: 'note', header: 'T wrap', meta: { type: 'string', editable: e, wrap: true, width: 260 } }
+    // 換行欄有行數上限(BL-428 夾具;上限 = cfg.wrapMaxLines,不寫 2):長字最多畫兩行、短字一行
+    case 't_wrapclamp': return { id: key, accessorKey: 'note', header: 'T wrap clamp', meta: { type: 'string', editable: e, wrap: true, maxLines: opts.wrapMaxLines ?? 2, width: 220 } }
     // 同一份長字、同寬,只差沒標 wrap(BL-168 (2) 逐欄換行:跟內容長的表裡也單行截斷;data-table-invariants I56)
     case 't_nowrap': return { id: key, accessorKey: 'note', header: 'T no wrap', meta: { type: 'string', editable: e, width: 260 } }
     case 't_number': return { id: key, accessorKey: 'qty', header: 'T number', meta: { type: 'number', editable: e, width: 110 } }
@@ -210,8 +232,20 @@ function buildColumn(key: string, editable: boolean): Col {
     case 'c_twoline': return { id: key, header: 'C two-line', meta: { width: 220 }, cell: ({ row }) => (
       <span className="flex items-center gap-2 min-w-0">
         <Avatar size={32} src={row.original.owner.avatarUrl} alt={row.original.owner.name} />
+        {/* @item-gap-exempt: 量測探針 = 產品不包 DataTableCellContent、自己手寫兩行字的格(I14 量格子保證第一行;scripts/gates/browser/data-table-invariants.mjs I57 註明不在範圍;BL-409) */}
         <span className="flex flex-col min-w-0"><span className="truncate">{row.original.owner.name}</span><span className="truncate text-caption text-fg-secondary">{row.original.email}</span></span>
       </span>
+    ) }
+    // 每一列都三行的自訂格(BL-428 夾具):名字 + email + 部門。同一欄每一列一樣高,列高由它決定 ——
+    // 換行欄上限兩行撐不過它 = 列高不因內容而變(產品可以明寫 verticalAlign="middle",DS 照做、實量不提醒)
+    case 'c_threeline': return { id: key, header: 'C three-line', meta: { width: 200 }, cell: ({ row }) => (
+      <DataTableCellContent>
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate">{row.original.owner.name}</span>
+          <span className="mt-[var(--item-gap-label-desc-scanning)] truncate text-caption text-fg-secondary">{row.original.email}</span>
+          <span className="truncate text-caption text-fg-secondary">{row.original.owner.description}</span>
+        </span>
+      </DataTableCellContent>
     ) }
     case 'c_link': return { id: key, header: 'C link', meta: { width: W }, cell: ({ row }) => <a href={row.original.url} className="text-primary hover:text-primary-hover truncate">{row.original.id}</a> }
     case 'c_linkinput': return { id: key, header: 'C LinkInput', meta: { width: 170 }, cell: ({ row }) => <LinkInput mode="view" value={row.original.url} label={row.original.id} /> }
@@ -227,6 +261,7 @@ function buildColumn(key: string, editable: boolean): Col {
     case 'f_assignee': return { id: key, header: 'F assignee', meta: { width: 240 }, cell: ({ row }) => (
       <DataTableCellContent>
         <ItemPrefix><Avatar size={24} src={row.original.owner.avatarUrl} alt={row.original.owner.name} /></ItemPrefix>
+        {/* @item-gap-exempt: 對照組 = 使用端手寫 24 的頭像 + 兩行字(scripts/gates/browser/data-table-invariants.mjs I57 必判錯、指名大小與中線),刻意不經 avatar + description;BL-409 */}
         <span className="flex flex-col min-w-0"><span className="truncate">{row.original.owner.name}</span><span className="truncate text-caption text-fg-secondary">{row.original.email}</span></span>
       </DataTableCellContent>
     ) }
@@ -253,6 +288,13 @@ function buildColumn(key: string, editable: boolean): Col {
     // ── 比一行高的自訂格(BL-159:自訂格高度 = 內容高 + 同一組上下內距)──
     case 'c_select32': return { id: key, header: 'C select 32', meta: { width: 170 }, cell: ({ row }) => (
       <Select size="md" options={CATEGORY_OPTIONS} value={row.original.category} aria-label="類別" />
+    ) }
+    // 成員表的角色欄:擁有者那一列是純文字(不能改自己的角色)、其他列是 32 的角色下拉 —— 只有部分列比一行高的**單一控件**,
+    // 置中列裡控件中線 = 同列文字中線,第一行沒有錯開;開發提醒不得報(data-table-invariants I52「部分列 32 下拉」對照組)
+    case 'c_role': return { id: key, header: '角色', meta: { width: 150 }, cell: ({ row }) => (
+      row.index === 0
+        ? <span>擁有者</span>
+        : <Select size="md" options={ROLE_OPTIONS} value={ROLE_OPTIONS[row.index % ROLE_OPTIONS.length].value} aria-label={`${row.original.owner.name} 的角色`} />
     ) }
     // ── 表格格子裡的表格(BL-159:每張表各自的標準列高,內層不繼承外層的 x;c_inner48 = 內層自己傳 48)──
     case 'c_inner': case 'c_inner48': return { id: key, header: key === 'c_inner' ? 'C inner' : 'C inner 48', meta: { width: 280 }, cell: ({ row }) => (
@@ -331,12 +373,18 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
   const columns = React.useMemo<Col[]>(() => {
     const editableSet = cfg.editableCols ? new Set(cfg.editableCols) : null
     const w = cfg.colWidth
+    const noSort = cfg.headerControls === false
     return (cfg.cols ?? []).map((k) => {
-      const col = buildColumn(k, editableSet ? editableSet.has(k) : cfg.editable === true)
+      const built = buildColumn(k, editableSet ? editableSet.has(k) : cfg.editable === true, { wrapMaxLines: cfg.wrapMaxLines })
+      const col = noSort ? { ...built, enableSorting: false } : built
       return w == null ? col : { ...col, meta: { ...col.meta, width: w, minWidth: w, maxWidth: w } }
     })
-  }, [cfg.cols, cfg.editableCols, cfg.editable, cfg.colWidth])
-  const [data, setData] = React.useState<FixtureRow[]>(() => makeRows(cfg.rows ?? 'single', cfg.rowCount ?? 4, cfg.nested === true, cfg.emptyNote === true))
+  }, [cfg.cols, cfg.editableCols, cfg.editable, cfg.colWidth, cfg.headerControls, cfg.wrapMaxLines])
+  const [data, setData] = React.useState<FixtureRow[]>(() => {
+    const made = makeRows(cfg.rows ?? 'single', cfg.rowCount ?? 4, cfg.nested === true, cfg.emptyNote === true)
+    const long = new Set(cfg.longNoteRows ?? [])
+    return long.size ? made.map((r) => (long.has(r.id) ? { ...r, note: LONG_NOTE_ROW } : r)) : made
+  })
   const [expanded, setExpanded] = React.useState<Record<string, boolean> | true>(true)
   const actions = cfg.actions ?? 0
   const rowActions = actions > 0 ? () => (
@@ -358,6 +406,7 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
   return (
     <ExtraRowsContext.Provider value={extraSet}>
       <DataTable<FixtureRow>
+        aria-label={cfg.label}
         columns={columns}
         data={data}
         size={size}
@@ -373,6 +422,7 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
         onRowReorder={cfg.drag ? () => {} : undefined}
         pinnedLeftColumns={cfg.pinLeft}
         pinnedRightColumns={cfg.pinRight}
+        enableColumnMenu={cfg.headerControls === false ? false : undefined}
         rowActions={rowActions}
         cellErrors={cellErrors}
         getRowHasExtraContent={getRowHasExtraContent}

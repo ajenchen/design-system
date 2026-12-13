@@ -159,7 +159,7 @@ export const BodyScrollKeyboard: Story = {
   },
 }
 
-// test-only:標題區幾何夾具(閘 scripts/overlay-header-title-area-invariant.mjs 量)。
+// test-only:標題區幾何夾具(閘 scripts/gates/browser/overlay-header-title-area-invariant.mjs 量)。
 // 規則住 overlay-surface.spec.md「SurfaceHeader」標題區:× 固定頂部、佔位 = 標題一行高,小標 / 說明出現與否都不移動;小標 12 / 500 / fg-secondary、距標題 2px、一行;
 // 說明與小標不並用(所以沒有「小標 + 說明」這格)。Modal 層級(標題 16,Dialog / Sheet)與非 modal 層級(標題 14、COMPACT_HEADER_SLOT,Popover / 決策卡)各一組。
 // 寫法照 DialogHeader / PopoverHeader:左欄 flex-1 min-w-0、× 帶 data-dismiss(靠上那條規則認它);說明照 DialogDescription 的字樣與間距。
@@ -199,7 +199,7 @@ export const HeaderTitleArea: Story = {
   ),
 }
 
-// ── 標題列右側按鈕位(測試;閘 scripts/overlay-header-actions-invariant.mjs)──
+// ── 標題列右側按鈕位(測試;閘 scripts/gates/browser/overlay-header-actions-invariant.mjs)──
 // 規則住 overlay-surface.spec.md「SurfaceHeader」右側按鈕位:consumer 只傳按鈕(`actions`)與 ×(`dismiss`),
 // 兩者都有時分隔線由 SurfaceHeader 自動放(action-bar.spec.md「五、分隔線規則」第 3 條、「分隔線幾何」兩側各 12)。
 // data-expect 寫明這一格該有什麼,閘照它判(少了 / 多了都紅)。Dialog / Sheet / Popover 各自的 Header 也各放一格,
@@ -268,7 +268,7 @@ export const HeaderActions: Story = {
   ),
 }
 
-// ── 標題截斷 tooltip(測試;閘 scripts/overlay-header-title-area-invariant.mjs 第 (3) 層)──
+// ── 標題截斷 tooltip(測試;閘 scripts/gates/browser/overlay-header-title-area-invariant.mjs 第 (3) 層)──
 // 規則住 overlay-surface.spec.md「SurfaceHeader」標題:單行截斷 + 截斷才顯的 tooltip(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容」)。
 // Dialog / Sheet / Popover 的真標題元件各一格(不 inert:閘要真的滑過)+ 一格沒截斷的對照(不該出 tooltip)。
 const LONG_TITLE = 'WM-142 結帳流程改版:信用卡分期、行動支付與發票載具整合(第二階段)'

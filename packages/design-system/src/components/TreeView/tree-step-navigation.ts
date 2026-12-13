@@ -4,8 +4,8 @@
  * 規格 SSOT:`tree-view.spec.md`「步驟導覽樹」(點大步驟的文字會發生什麼、連點保護、鍵盤)與「步驟結果」(列尾圖示、灰底代顯)。
  * 呼叫端:`tree-view.tsx` 的 TreeItem —— 指標點列的文字(handleRowClick)與 Enter / 空白鍵(TreeView 鍵盤路線的 onActivateItem
  * 經 registry 轉回同一列)都呼叫 `resolveStepActivation`;連點判斷 `isRepeatClick`(TreeView clickRowText);列尾 `stepRowResult`;灰底 `stepMarker`。
- * 呼叫端必須真的消費這幾支,否則判定表測的是平行實作(M37)—— `scripts/test-tree-step-navigation.mjs` 最後一段直接讀 tree-view.tsx 驗。
- * 判定表(含序列):`scripts/test-tree-step-navigation.mjs`;真瀏覽器:`scripts/tree-view-step-navigation-invariant.mjs`。
+ * 呼叫端必須真的消費這幾支,否則判定表測的是平行實作(M37)—— `scripts/tests/test-tree-step-navigation.mjs` 最後一段直接讀 tree-view.tsx 驗。
+ * 判定表(含序列):`scripts/tests/test-tree-step-navigation.mjs`;真瀏覽器:`scripts/gates/browser/tree-view-step-navigation-invariant.mjs`。
  *
  * 決定來源(user 原話逐字,全文在 `governance/planning/2026-09-25-interaction-and-hover-remediation.md` T1–T5):
  *   A2:「C對吧」(2026-10-06);D 與連點保護:「1. 做D,且確保不違背世界級的設計,若世界級設計有擋就擋」(2026-10-07);

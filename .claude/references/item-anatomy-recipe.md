@@ -59,6 +59,8 @@ const myItemVariants = cva(
 
 **公式**:`py = (field-height - 1lh) / 2`,行高與 field-height 自動同步,density 切換無需手動調。式子只住 `components/Field/field-wrapper.tsx` 的 `fieldRowPaddingY`,`ROW_PADDING_BY_SIZE` 由它組成 —— 消費它,不要再寫一份。
 
+不是 row primitive、以 slot 零件自組的列(成員名單、對話列表、設定列)用同一條公式:`ROW_TEXT_PADDING[scanning | reading][sm | md | lg]`(字級 + 上下留白一起給;有分隔線、當標頭的例外見 item-anatomy.spec.md「列的上下留白」)。
+
 ### Step 3 — Prefix 用 helper(不手刻)
 
 ```tsx
@@ -108,7 +110,7 @@ interface MyItemProps {
 
 **用 `group-has-[:focus-visible]`,不要用 `group-focus-within`**——後者會被 mouse click 觸發。
 
-**瞬間出現,不寫 `transition-opacity`**——滑過才出現的按鈕屬 hover 回饋,一律瞬間(`tokens/motion/motion.spec.md`「hover 回饋不做過渡」,2026-09-26 由底色延伸到字色、外框與滑過淡入;`scripts/hover-instant-invariant.mjs` 會擋)。group 名是 `menu-item` / `tree-item` / `row` 之一時,直接用 `<ItemSuffix hoverReveal hoverGroup=…>`,不要自己抄這串 class。
+**瞬間出現,不寫 `transition-opacity`**——滑過才出現的按鈕屬 hover 回饋,一律瞬間(`tokens/motion/motion.spec.md`「hover 回饋不做過渡」,2026-09-26 由底色延伸到字色、外框與滑過淡入;`scripts/gates/static/hover-instant-invariant.mjs` 會擋)。group 名是 `menu-item` / `tree-item` / `row` 之一時,直接用 `<ItemSuffix hoverReveal hoverGroup=…>`,不要自己抄這串 class。
 
 ### Step 5 — Single selection(如需)
 

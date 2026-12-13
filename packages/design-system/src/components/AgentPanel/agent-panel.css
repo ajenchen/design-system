@@ -44,9 +44,10 @@
 }
 
 /* AgentLogo 狀態切換:新狀態 0.15s 淡入(只動 opacity;SVG <g> 的 transform 屬性不可被 CSS 動畫覆蓋,
-   故不用 tailwindcss-animate 的 animate-in)。減動作:直接出現。 */
+   故不用 tailwindcss-animate 的 animate-in)。減動作:直接出現。
+   時長與曲線只讀 tokens/motion/motion.css,不寫後備值(2026-12-11 前寫了 ease-out 後備,跟 token 本身的 cubic-bezier(0, 0, 0, 1) 不同,BL-380 L-24)。 */
 .agent-logo-enter {
-  animation: agent-logo-enter var(--motion-duration-overlay, 150ms) var(--motion-easing-enter, ease-out);
+  animation: agent-logo-enter var(--motion-duration-overlay) var(--motion-easing-enter);
 }
 @keyframes agent-logo-enter {
   from {

@@ -1,3 +1,6 @@
+// @overlay-open-skip: 2026-12-11 BL-026 —— Sheet 是模態浮層:讀者看的 story 一律按了才開,開著的畫面集中在 test-only「開啟狀態」
+// (story-rules.md「預設開啟的模態浮層 story」),本頁「元件總覽」「元件檢閱器」的任務詳情側板因此只放觸發鈕。開著的 Header / Body / Footer
+// 由 sheet.stories.tsx 的 test-only「開啟狀態」(defaultOpen)拍;本頁的結構與 token 由表格與說明文字承擔。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
   Sheet,

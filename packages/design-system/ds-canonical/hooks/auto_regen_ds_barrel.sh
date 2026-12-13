@@ -13,7 +13,7 @@
 #   - 新增 / 移除 hooks/*.ts or lib/*.ts(barrel 也 include 這些)
 #   - 改動 tokens/**/*.ts(2026-07-08 起 barrel 收 tokens JS mirror;2026-10-07 起其 @internal 標記也決定 root 出不出口)
 #
-# Action:silent fire `node scripts/gen-component-indexes.mjs` + `node scripts/gen-design-system-barrel.mjs`
+# Action:silent fire `node scripts/gates/static/gen-component-indexes.mjs` + `node scripts/gates/static/gen-design-system-barrel.mjs`
 # 不 BLOCKER — auto fix-up,不打斷 workflow。emit message 告訴 AI「已 auto regen barrel」
 # 對齊 sync-version-to-all-manifests.mjs pattern(post-action auto fix-up)
 
@@ -53,7 +53,7 @@ cd "$PROJECT_DIR" 2>/dev/null \
 
 # Generator failure is an infrastructure fault,not a no-op. Never claim the SSOT is synchronized
 # after one generator failed or an attacker substituted a symlink for a canonical generator.
-for GENERATOR in scripts/gen-component-indexes.mjs scripts/gen-design-system-barrel.mjs; do
+for GENERATOR in scripts/gates/static/gen-component-indexes.mjs scripts/gates/static/gen-design-system-barrel.mjs; do
   [ -f "$GENERATOR" ] && [ ! -L "$GENERATOR" ] \
     || governance_hook_integrity_fail "DS barrel generator is missing or unsafe:$GENERATOR"
 done
@@ -62,14 +62,14 @@ summarize_generator_failure() {
   printf '%s' "$1" | tr '\r\n' '  ' | cut -c1-500
 }
 
-INDEX_OUT=$(node scripts/gen-component-indexes.mjs 2>&1)
+INDEX_OUT=$(node scripts/gates/static/gen-component-indexes.mjs 2>&1)
 INDEX_RC=$?
 if [ "$INDEX_RC" -ne 0 ]; then
   governance_hook_integrity_fail \
     "component-index generator failed(exit=$INDEX_RC):$(summarize_generator_failure "$INDEX_OUT")"
 fi
 
-BARREL_OUT=$(node scripts/gen-design-system-barrel.mjs 2>&1)
+BARREL_OUT=$(node scripts/gates/static/gen-design-system-barrel.mjs 2>&1)
 BARREL_RC=$?
 if [ "$BARREL_RC" -ne 0 ]; then
   governance_hook_integrity_fail \

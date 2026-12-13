@@ -144,7 +144,7 @@ function fixture() {
     entries: [{ commands: [
       ['node', 'infra/governance/bin/run-harness-suite.mjs', '--suite', 'canonical-hook-behavioral'],
       ['node', 'infra/governance/bin/run-harness-suite.mjs', '--suite', 'fixture-remainder'],
-      ['node', 'scripts/run-gate-meta-tests.mjs', '--lane', 'core'],
+      ['node', 'scripts/tools/run-gate-meta-tests.mjs', '--lane', 'core'],
       ['node', 'scripts/test-excluded-gate.mjs'],
       ['node', 'scripts/test-sample-gate.mjs'],
     ] }],
@@ -181,7 +181,7 @@ function fixture() {
       },
     ],
   }
-  const gatePath = write(root, 'scripts/gate-meta-test-exclusions.json', `${JSON.stringify(gateExclusions, null, 2)}\n`)
+  const gatePath = write(root, 'scripts/data/gate-meta-test-exclusions.json', `${JSON.stringify(gateExclusions, null, 2)}\n`)
   const nonGovernance = {
     $schema: '../schemas/harness-non-governance-exclusions.schema.json',
     schemaVersion: 1,
@@ -204,7 +204,7 @@ function fixture() {
       schemaPath: 'infra/governance/schemas/harness-authority-contracts.schema.json',
       closurePolicy: 'claim-contract-and-schema-are-static-all-harness-receipt-inputs',
     },
-    gateMetaExclusions: { path: 'scripts/gate-meta-test-exclusions.json', sha256: digest(gatePath) },
+    gateMetaExclusions: { path: 'scripts/data/gate-meta-test-exclusions.json', sha256: digest(gatePath) },
     generatedMirrors: [],
     canonicalHookStaticHelpers: {
       root: CANONICAL_HOOK_RUNTIME_ROOT,
@@ -271,7 +271,7 @@ function fixture() {
       },
     ],
     pairedMeta: {
-      runner: 'scripts/run-gate-meta-tests.mjs',
+      runner: 'scripts/tools/run-gate-meta-tests.mjs',
       lanes: [{
         id: 'core',
         storybook: 'absent',

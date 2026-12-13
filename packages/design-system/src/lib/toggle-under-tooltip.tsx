@@ -10,7 +10,7 @@
  * Toggle 是展開在前,放哪一側都會被蓋,所以在這一層把注入的那一份丟掉。Button 的 `pressed` 另以 `aria-pressed` 鏡像樣式兜底,`../components/Button/button.tsx`。)
  *
  * 消費者:`../components/Chip/chip.tsx`(長標籤截斷才開的 Tooltip,恆包)、`../components/SegmentedControl/segmented-control.tsx`(純圖示款的 Tooltip)。
- * 閘:`scripts/agent-message-overflow-invariant.mjs` E / F(filter Chip、SegmentedControl 純圖示款選中那顆 `data-state="on"` 且框 / 字 = primary)。
+ * 閘:`scripts/gates/browser/agent-message-overflow-invariant.mjs` E / F(filter Chip、SegmentedControl 純圖示款選中那顆 `data-state="on"` 且框 / 字 = primary)。
  */
 
 import * as React from 'react'
@@ -21,7 +21,7 @@ type ToggleGroupItemProps = React.ComponentPropsWithoutRef<typeof ToggleGroupPri
 /**
  * ToggleGroupPrimitive.Item,但外層 TooltipTrigger asChild 合併進來的 `data-state` 不寫到 `data-state`(選中記號只認 Toggle 自己那一份);
  * 提示自己的開關狀態改掛在 `data-tooltip-state`(closed / delayed-open / instant-open;沒包 Tooltip 時不出現),
- * 「這個觸發點的提示開著」照樣讀得到(閘 scripts/overlay-story-contract-invariant.mjs R26 認它)。
+ * 「這個觸發點的提示開著」照樣讀得到(閘 scripts/gates/browser/overlay-story-contract-invariant.mjs R26 認它)。
  */
 export const ToggleGroupItemUnderTooltip = React.forwardRef<
   React.ElementRef<typeof ToggleGroupPrimitive.Item>,

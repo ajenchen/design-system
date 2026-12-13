@@ -146,7 +146,7 @@ FileViewer Toolbar 消費 `patterns/action-bar/action-bar.spec.md` 的**左中�
 Toolbar 右側 `X` + InfoPanel header `X` **都走 `<Button iconOnly dismiss size="sm" />`**(dismiss canonical,見 `components/Button/button.spec.md`「Dismiss 視覺類」+ `patterns/element-anatomy/inline-action.spec.md`「Dismiss canonical — X close only」)。理由:
 
 - **Canonical scope**:FileViewer 是 overlay chrome(Dialog 類),chrome corner close X 歸 Button dismiss 分支(button.spec.md「dismiss prop 規則」典型 case 段:「Dialog / Sheet / Popover / Alert **chrome corner close X** → `<Button iconOnly dismiss />`」);Inline Action dismiss 分支保留給 host chrome padding 內的 Tag / Input clear / Notice 等場景
-- **視覺一致**:`dismiss` prop 強制 `variant="text"` + icon 色 `fg-muted → hover foreground`,跟 Inline Action dismiss 外觀一致(cross-implementation dimming canonical),無視覺差異
+- **視覺一致**:用 Button `dismiss`(外觀照 `../Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」,這裡不轉述),跟 Inline Action dismiss 外觀一致(cross-implementation dimming canonical),無視覺差異
 - **語義區隔**:跟其他 `<Button iconOnly>`(info / download)屬同一元件家族(都是 chrome button),以 `dismiss` prop 明示「結束 session」語意,比 Button vs Inline Action 兩元件混用更清晰
 
 ### Prev/Next 檔案切換(idle-fade,同 Carousel)
@@ -369,7 +369,7 @@ Radix DialogPrimitive 自動處理:
 - 所有 iconOnly button 皆有 `aria-label`(中文,跟 DS 其他元件風格一致)
 - Filmstrip `role="group"` + `aria-label` + thumb `<button>` + `aria-current`(非 tablist;見「Filmstrip 規則」段理由)
 - InfoPanel 用 `<aside aria-label="檔案詳細資訊">` 語意標記
-- **關閉後焦點還給開啟者**:FileViewer 由受控 `open` 開、沒有 Radix 觸發點,Radix 沒有東西可還 —— 與 `DialogContent` / `SheetContent` 消費同一支預設 `../../lib/overlay-focus-return.ts` `useTriggerlessFocusReturn`(`../Dialog/dialog.spec.md`「Focus return」):`onOpenAutoFocus` 最先記下當下握著焦點的元素(縮圖 / 「預覽」鈕…);**開啟者住在會跟著關掉的選單裡**(附件列「⋯」選單的「預覽」)→ 改記那個選單的觸發鈕(`persistentOpenerOf`)。`onCloseAutoFocus` 先跑 consumer 的 handler、沒被擋就還,時機同 `../Dialog/dialog.spec.md`「Focus return」:關閉的那一刻、不等收起動畫(`useExitStartFocusReturn` modal 路徑,一併撤掉這次開啟加上的 `aria-hidden`;閘 N-esc-tab-modal 的 FileViewer 那格)(標準 modal:按遮罩收起也還;並存模式 `persistentElements` 為非 modal:按在常駐區收起不搶、仍在卸載時還;指標收起不畫鍵盤框)。閘 `scripts/escape-and-focus-contract-invariant.mjs` F-menu-fileviewer。
+- **關閉後焦點還給開啟者**:FileViewer 由受控 `open` 開、沒有 Radix 觸發點,Radix 沒有東西可還 —— 與 `DialogContent` / `SheetContent` 消費同一支預設 `../../lib/overlay-focus-return.ts` `useTriggerlessFocusReturn`(`../Dialog/dialog.spec.md`「Focus return」):`onOpenAutoFocus` 最先記下當下握著焦點的元素(縮圖 / 「預覽」鈕…);**開啟者住在會跟著關掉的選單裡**(附件列「⋯」選單的「預覽」)→ 改記那個選單的觸發鈕(`persistentOpenerOf`)。`onCloseAutoFocus` 先跑 consumer 的 handler、沒被擋就還,時機同 `../Dialog/dialog.spec.md`「Focus return」:關閉的那一刻、不等收起動畫(`useExitStartFocusReturn` modal 路徑,一併撤掉這次開啟加上的 `aria-hidden`;閘 N-esc-tab-modal 的 FileViewer 那格)(標準 modal:按遮罩收起也還;並存模式 `persistentElements` 為非 modal:按在常駐區收起不搶、仍在卸載時還;指標收起不畫鍵盤框)。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-menu-fileviewer。
 - `DialogContent` 固定 `tabIndex={-1}`；`onOpenAutoFocus` 先執行 consumer handler,若未被取消則阻止 Radix 把焦點送到第一個 toolbar control,並主動 `focus({ preventScroll: true })` fullscreen shell。開啟後焦點立即位於 viewer/FocusScope 內,不留在被 `aria-hidden` 的背景 trigger,也不因首個 icon button focus 而誤觸 tooltip。consumer 若有專屬初始焦點可在 handler 中 `preventDefault()` 後自行聚焦。
 
 ---
@@ -388,6 +388,6 @@ Radix DialogPrimitive 自動處理:
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `layoutSpace.spec.md`

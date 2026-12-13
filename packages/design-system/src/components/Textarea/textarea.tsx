@@ -97,7 +97,7 @@ const textareaVariants = cva(
       // (2026-07-09 `bare` chrome × mode compounds 退役已移除;error:true 為 variant-agnostic 保留)
       // (2026-07-09 display×bare / readonly×bare / disabled×bare compounds 退役已移除)
       // naked chrome × mode — cell-as-input substrate(2026-05-06 v14 revert v12)。
-      //   v12 `!absolute -inset-px` 跟 DataTable 自動行高(rowHeight="hug")不相容 → revert v9 baseline + 保留 v13.3
+      //   v12 `!absolute -inset-px` 跟 DataTable 列高跟內容長(當時要寫 rowHeight="hug",0.1.0-beta.160 起每一列都是)不相容 → revert v9 baseline + 保留 v13.3
       //   focus !important。focus-visible 用 textarea 自身 selector(focusable element)。
       {
         mode: 'edit',
@@ -105,11 +105,11 @@ const textareaVariants = cva(
         className: [
           'bg-transparent !rounded-none !resize-none !h-full',
           // 左右內距 = 格子內距 − 框寬(2026-11-25,同 field-wrapper.tsx naked 條):字落在格子左緣往內 --table-cell-px = 表頭字 = 靜止時的字
-          // 下內距讀 --table-cell-pb(同 field-wrapper.tsx naked 條;data-table.css 同名段,2026-12-04 BL-168 (1))
-          '!px-[calc(var(--table-cell-px)_-_var(--field-border-width))] !pt-[var(--table-cell-py)] !pb-[var(--table-cell-pb)]',
+          // 上下內距讀同一個 --table-cell-py(同 field-wrapper.tsx naked 條;data-table.css「格子的上下內距」段,2026-12-12 BL-447)
+          '!px-[calc(var(--table-cell-px)_-_var(--field-border-width))] !pt-[var(--table-cell-py)] !pb-[var(--table-cell-py)]',
           // 框寬在這裡,靜止灰框 + 滑過只屬於沒有錯誤的那條(下一條)—— 同 field-wrapper.tsx naked 條(2026-11-17 A55):
           // 寫在這裡會排在共用錯誤條之後,tailwind-merge 拿掉 `border-error` / `hover:border-error-hover`,無框款 × 驗證錯誤靜止與滑過變灰框
-          // 框寬讀 --field-border-width(欄位家族不寫裸 `border`,閘 scripts/reading-context-invariant.mjs 靜態段)
+          // 框寬讀 --field-border-width(欄位家族不寫裸 `border`,閘 scripts/gates/browser/reading-context-invariant.mjs 靜態段)
           'border-[length:var(--field-border-width)]',
           // textarea UA stylesheet 預設 line-height: normal(1.2-1.5 不定),會跟 view
           // `<div>` text-body line-height: 1.5(21px @ 14px)不一致 → cell 進 edit 後 height
@@ -224,7 +224,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
     const fieldInvalid = useResolvedFieldInvalid(errorProp)
     const size = useResolvedFieldSize(sizeProp)
-    // 2026-06-08 SSOT:mode 經 useResolvedFieldMode 統一解析(prop > 有效 disabled > fieldCtx.mode > readOnly > 'edit')
+    // 2026-06-08 SSOT:mode 經 useResolvedFieldMode 統一解析(prop > 有效 disabled > Field 的 view / readonly / disabled > readOnly > 'edit';Field 的 edit 不蓋 readOnly,BL-364)
     const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled, readOnly })
     const emptyDisplay = useFieldEmptyDisplay()
     const isEditable = resolvedMode === 'edit'
@@ -362,7 +362,6 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         // 開了計數又沒有 id(單獨用、使用端沒給)時,計數 hook 自動給一個(播報以 id 找輸入元素);其餘 = inputId
         id={charCount.controlId}
         rows={rows}
-        style={sizingStyle ? { ...sizingStyle, ...props.style } : props.style}
         value={resolved}
         // 上限:預設交給原生(打到上限擋住);可以超打時不交給原生,超過由 overLimit 報錯
         maxLength={allowOverLimit ? undefined : maxLength}
@@ -383,6 +382,8 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           className
         )}
         {...props}
+        // 置於 {...props} 後、合併外面的 style:放在前面時 {...props} 帶的 style 會整個取代撐滿 / 自動長高的尺寸
+        style={sizingStyle ? { ...sizingStyle, ...props.style } : props.style}
         // 置於 {...props} 後:寫回 resolved SSOT(controlled 時 useControllable 內部為 no-op)再轉發 consumer onChange。
         // 開始編輯就收掉「超過上限」那一行(form-validation.spec.md 規則 5)
         onChange={(e) => {
@@ -415,7 +416,7 @@ Textarea.displayName = 'Textarea'
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // sizes 只反映 Textarea 真實控制的軸:typography(size 只控字體,不綁 field-height、無 icon slot —
-//   高度由 rows + resize-y 決定,per textarea.spec.md L88-92 / L64 / L113)。
+//   高度由 rows + resize-y 決定,per textarea.spec.md「為什麼不完全對齊 `--field-height-*`」與「與 Input 的差異」)。
 export const textareaMeta = {
   component: 'Textarea',
   family: 4,

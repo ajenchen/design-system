@@ -1,7 +1,7 @@
 #!/bin/bash
 set -uo pipefail
 # Stop: repository text checks → one provider-neutral governance-context message.
-# @implements packages/design-system/ds-canonical/rules/self-verify.md#Mechanical enforcement 「`scripts/audit-content-quality.mjs --check` 由 current required CI / deterministic audit chain fail closed；Stop hook 每 turn跑相關檢查僅報告時不得冒充 CI。」 sha:f20e8f8df795
+# @implements packages/design-system/ds-canonical/rules/self-verify.md#Mechanical enforcement 「`scripts/gates/static/audit-content-quality.mjs --check` 由 current required CI / deterministic audit chain fail closed；Stop hook 每 turn跑相關檢查僅報告時不得冒充 CI。」 sha:f20e8f8df795
 #
 # 2026-11-17 /knowledge-prune:原 stop_audit_content_quality.sh 與 stop_extract_canonical_rules.sh 合併
 # (兩支逐行同構、同一個 Stop 群組、outputMode 同為 governance-context、fork 分類同為 DROP、共用一份
@@ -21,7 +21,7 @@ add_message() {
 }
 
 # 1) content quality(原 stop_audit_content_quality.sh)
-node "$PROJECT_DIR/scripts/audit-content-quality.mjs" --check >"$RAW_OUTPUT" 2>&1
+node "$PROJECT_DIR/scripts/gates/static/audit-content-quality.mjs" --check >"$RAW_OUTPUT" 2>&1
 STATUS=$?
 if [ "$STATUS" -ne 0 ]; then
   add_message "$(printf 'Content-quality Stop check execution failed (exit %s):\n%s' "$STATUS" "$(head -10 "$RAW_OUTPUT")")"
@@ -31,7 +31,7 @@ else
 fi
 
 # 2) canonical-rule extraction(原 stop_extract_canonical_rules.sh)
-node "$PROJECT_DIR/scripts/extract-canonical-rules.mjs" >"$RAW_OUTPUT" 2>&1
+node "$PROJECT_DIR/scripts/tools/extract-canonical-rules.mjs" >"$RAW_OUTPUT" 2>&1
 STATUS=$?
 if [ "$STATUS" -ne 0 ]; then
   add_message "$(printf 'Canonical-rule extraction Stop check execution failed (exit %s):\n%s' "$STATUS" "$(head -8 "$RAW_OUTPUT")")"

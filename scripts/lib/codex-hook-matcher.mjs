@@ -3,7 +3,7 @@
 import {
   PROVIDER_REGISTRY,
   projectMatcherForProvider,
-} from '../gen-codex-adapter.mjs'
+} from '../tools/gen-codex-adapter.mjs'
 
 export function codexHookMatcher(matcher) {
   return projectMatcherForProvider(matcher, 'codex')

@@ -7,8 +7,8 @@
 //
 // 每一類 token 的允許集合只住在該類規格裡用 `<!-- <id>:start -->` / `<!-- <id>:end -->` 框起來的那一段
 // (表格或清單);框裡反引號包住、長得像該類 utility 的字就是允許的名字。這支只負責「讀」:
-//   · scripts/token-allowlist-invariant.mjs 拿它比對 utility-registry(hook 讀的那一份)、CSS 宣告與 Tailwind 預設刻度;
-//   · scripts/radius-usage-invariant.mjs 拿 parseRadiusScale 的「值 / 機器判定」兩欄在建置好的 Storybook 上量。
+//   · scripts/gates/static/token-allowlist-invariant.mjs 拿它比對 utility-registry(hook 讀的那一份)、CSS 宣告與 Tailwind 預設刻度;
+//   · scripts/gates/browser/radius-usage-invariant.mjs 拿 parseRadiusScale 的「值 / 機器判定」兩欄在建置好的 Storybook 上量。
 // 框不見、框裡讀不到東西、判定詞讀不懂 → 丟 AllowSetError(呼叫端判儀器失效,不讀成通過)。
 
 export class AllowSetError extends Error {}
@@ -89,7 +89,7 @@ export function parseRadiusPassthrough(specText) {
 }
 
 /**
- * 各類規格的允許集合(類 → { spec, blocks, re })。scripts/token-allowlist-invariant.mjs 逐類比對 utility-registry 的 allow。
+ * 各類規格的允許集合(類 → { spec, blocks, re })。scripts/gates/static/token-allowlist-invariant.mjs 逐類比對 utility-registry 的 allow。
  * 新一類 token 有允許集合 → 在這裡加一列,並在該類規格框出那一段。
  */
 export const ALLOW_SET_SOURCES = Object.freeze({

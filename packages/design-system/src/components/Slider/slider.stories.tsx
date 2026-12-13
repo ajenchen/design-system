@@ -32,7 +32,7 @@ function SyncedVolume({ size }: { size: 'sm' | 'md' | 'lg' }) {
     // @layout-space-magic-ok: Slider ↔ 同步的 NumberInput = 同一個值的兩個橫排輸入,規則 5「緊密相關」gap 8px(layoutSpace.spec.md:246 規則 5)
     <div className="flex flex-1 min-w-0 items-center gap-2">
       <Slider size={size} value={[volume]} onValueChange={(v) => setVolume(v[0] ?? 0)} className="flex-1" />
-      <NumberInput size={size} value={volume} onChange={(n) => setVolume(Math.min(100, Math.max(0, n ?? 0)))} aria-label="音量數值" className="w-20 shrink-0" />
+      <NumberInput size={size} value={volume} onChange={(n) => setVolume(Math.min(100, Math.max(0, n ?? 0)))} aria-label="音量數值" width={80} className="shrink-0" />
     </div>
   )
 }
@@ -51,7 +51,7 @@ export const SizeAlignment: Story = {
         {(['sm', 'md', 'lg'] as const).map(size => (
           <div key={size} className="flex flex-col gap-[var(--layout-space-tight)]">
             <div className="text-caption text-fg-muted">size = {size}</div>
-            {/* 標籤 ↔ 控件 消費 Field 水平模式(slider.spec.md「跟 Field 整合」:Field 內每個控件傳同一個 size)。 */}
+            {/* 標籤 ↔ 控件 消費 Field 水平模式(slider.spec.md「跟 Field 整合」:在 Field 裡不寫 size 就跟著 Field 的 size 走;這裡兩個控件另外明寫的 size 與 Field 相同,prop 優先、結果一樣)。 */}
             <Field orientation="horizontal" size={size}>
               <FieldLabel>音量</FieldLabel>
               <SyncedVolume size={size} />

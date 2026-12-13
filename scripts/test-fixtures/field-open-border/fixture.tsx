@@ -1,4 +1,4 @@
-// 「欄位自己的浮層開著時的外框」閘(scripts/field-open-border-invariant.mjs)的測試夾具 —— 閘自己掛載的頁面,不是 story。
+// 「欄位自己的浮層開著時的外框」閘(scripts/gates/browser/field-open-border-invariant.mjs)的測試夾具 —— 閘自己掛載的頁面,不是 story。
 // 由 scripts/lib/storybook-css-fixture.mjs 用 esbuild 打包、配同一份 storybook 建置的 CSS 在本機靜態頁開。
 //
 // 為什麼不是 story(三組格子各自的原因):

@@ -1,5 +1,5 @@
 // @internal — Calendar 內部的「+N」按鈕與當天清單浮層(calendar.spec.md「每格筆數與「+N」」「「+N」清單浮層」);不從 index 匯出
-// (scripts/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 Calendar 資料夾裡的檔用(月格陣 ./calendar-month-grid.tsx、週 / 日 ./calendar-time-grid.tsx)。
+// (scripts/gates/static/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 Calendar 資料夾裡的檔用(月格陣 ./calendar-month-grid.tsx、週 / 日 ./calendar-time-grid.tsx)。
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { Popover, PopoverAnchor, PopoverBody, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/design-system/components/Popover/popover'
@@ -30,7 +30,7 @@ export const CALENDAR_MORE_LIST_ROWS = OVERLAY_LIST_ROWS.single
  * - 標題列 = 標題行高(`--font-body-size` × 1.5,同 overlay-surface.tsx `COMPACT_HEADER_SLOT`)+ 上下 `--layout-space-tight`(PopoverContent 鎖標準密度的版面間距,
  *   popover.tsx `data-layout-space="md"`)—— popover.tsx PopoverHeader 註解「21 + 12×2 = 45」;
  * - 框:PopoverContent 是 border-box、`border` 上下各 1(Tailwind `border` 預設寬,popover.tsx 外殼),maxHeight 量的是含框的外框。
- * body 頂部 0(標題列底下不畫分隔線、body 不給上內距):第一列緊接標題列。畫面上「最後一列切在半列」由 scripts/overlay-height-cap-invariant.mjs 實量。
+ * body 頂部 0(標題列底下不畫分隔線、body 不給上內距):第一列緊接標題列。畫面上「最後一列切在半列」由 scripts/gates/browser/overlay-height-cap-invariant.mjs 實量。
  */
 const LIST_BEFORE_FIRST_ROW = 'calc(var(--font-body-size) * 1.5 + 2 * var(--layout-space-tight) + 2px)'
 

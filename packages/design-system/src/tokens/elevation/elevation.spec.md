@@ -15,7 +15,7 @@ Elevation 定義陰影層級，區分內容層（Card）和浮層（Modal/Popove
 
 ## 層級
 
-下表的 token 欄是允許清單的來源:閘 `scripts/token-allowlist-invariant.mjs` 驗 `elevation.allow` 逐字等於「每一個 token 寫成 `shadow-[var(token)]`」,並驗 Tailwind 預設的 `shadow-*` 名字全部被擋。
+下表的 token 欄是允許清單的來源:閘 `scripts/gates/static/token-allowlist-invariant.mjs` 驗 `elevation.allow` 逐字等於「每一個 token 寫成 `shadow-[var(token)]`」,並驗 Tailwind 預設的 `shadow-*` 名字全部被擋。
 
 <!-- elevation-scale:start -->
 | Token | 用途 | 對應元件 |
@@ -44,6 +44,8 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 <div className="bg-surface rounded-lg shadow-[var(--elevation-200)]" />
 ```
 
+不只浮層外殼:帶 `--elevation-200` 的單一元素(拖影、圖表提示、跳過連結)同樣配 `bg-surface-raised`。拖影外殼只住 `../../lib/drag-visual.ts` 的 `dragGhostClass`(TreeView / DataTable / 看板範例共用);圓角照 `../radius/radius.spec.md`「四檔」的「其餘」4px,不是外殼的 8px。2026-12-11 前 TreeView 拖影與 AppShell 跳過連結寫 `bg-surface`,深色主題下底下的字透出來(BL-380 H-03)。
+
 ## 浮層間距（sideOffset）
 
 所有從觸發元件彈出的浮層（Tooltip、Popover、SelectMenu、DropdownMenu、HoverCard、Coachmark）與觸發元件**看得到的範圍**的間距統一 **8px**（`sideOffset={8}`）—— user 2026-09-04:「按鈕的視覺=觸發事件的範圍=會觸發tooltip的範圍，而tooltip一定會跟觸發點距離8px,這就完完全全是我們icon only button的元件邏輯也是普世的設計吧？」;觸發元件靜止時版面不得比看得到的範圍大(理由與唯一出過的實例見下段)。
@@ -52,7 +54,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 
 **SSOT** → `tokens/elevation/overlay-geometry.ts` exports `OVERLAY_SIDE_OFFSET = 8` / `OVERLAY_COLLISION_PADDING = 8`。所有 primitive `default` 必 import 該 const(M17 SSOT 必可傳播);Radix `sideOffset` 接 number 不接 CSS var,因此用 JS const 共用,改值只動一處全部聯動。
 
-**視窗邊緣碰撞(邊界案例)**:浮層貼近 viewport 邊不足以容納時,Radix `avoidCollisions`(預設開)自動翻轉 / 平移,並與邊緣保持 `collisionPadding` = `OVERLAY_COLLISION_PADDING`(8px;Tooltip / Popover / DropdownMenu 皆接此 const)。例外:HoverCard 用 12(Radix / browser rounding 讓 visual padding 少 1-2px 的補償,見 `hover-card.tsx` 註解)。
+**視窗邊緣碰撞(邊界案例)**:浮層貼近 viewport 邊不足以容納時,Radix `avoidCollisions`(預設開)自動翻轉 / 平移,並與邊緣保持 `collisionPadding` = `OVERLAY_COLLISION_PADDING`(8px;Tooltip / Popover / DropdownMenu 與子選單 / HoverCard 皆接此 const);左右側浮層兩側都放不下時照下方「擺放」第 3 條。2026-12-08 BL-352 前 HoverCard 用 12(註解寫「Radix / browser rounding 讓 visual padding 少 1-2px」—— 實測不成立:修前貼邊的卡片離視窗邊就是 12、改回 8 後就是 8,沒有少,閘 `scripts/gates/browser/overlay-placement-invariant.mjs` E 列)、子選單沒傳(= Radix 預設 0,可以貼死視窗邊),都改回此 const。
 
 | 浮層類型 | sideOffset | 說明 |
 |---------|-----------|------|
@@ -61,6 +63,76 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 | DropdownMenu | 8px | DropdownMenuContent sideOffset |
 | Popover | 8px | 通用浮層 |
 | Popover `coverAnchor`(蓋在錨點上) | 不適用 | 例外:浮層蓋在錨點上、中心 = 錨點中心,沒有「與觸發點的間距」;碰到視窗邊推回時仍離邊 `OVERLAY_COLLISION_PADDING`(8px)。規則 → `../../components/Popover/popover.spec.md`「蓋在錨點上(展開型)」 |
+| ContextMenu 右鍵 / 長按(錨點 = 指標那一個點) | 2px | 例外:本節的 8px 量的是浮層與**觸發元件**之間,不外推到一個點;點的值照 Radix ContextMenu 預設,常數 `overlay-geometry.ts` 的 `OVERLAY_POINTER_OFFSET`(元件內部用,不進 barrel)。`Shift+F10` / 選單鍵打開時錨點是焦點元素,照本節 8px。規則與出處 → `../../components/ContextMenu/context-menu.spec.md`「開在哪裡」 |
+
+## 擺放
+
+錨定浮層(從觸發點彈出的 Popover、DropdownMenu 與子選單、HoverCard、Tooltip;ContextMenu、SelectMenu 與經它的 Select / Combobox / PeoplePicker、DatePicker、TimePicker、Coachmark、行事曆事件詳情都經它們)開在觸發點哪一側、怎麼對齊、放不下時怎麼改擺,**只寫在本段**(2026-12-08 BL-352 從 `../../components/Popover/popover.spec.md` 搬來並推到每個錨定浮層;元件規格只寫自己選哪一側並指回本段)。**實作只有一份**:數字與算式住 `overlay-geometry.ts`(`OVERLAY_PREFERRED_PLACEMENT`、`anchorAlign`、`fieldMenuAlign`、`sideFallbackPlacement`、`lockedSideOffsets`,純函式),量測與掛法住 `../../lib/overlay-placement.ts` `useOverlayPlacement`(每個 Radix `*Content` 都經它)。
+- **來源**:user 2026-12-08「確保浮層彈出的位置有ssot,不要漂移」(接在「兩邊都放不下為何不是放在事件下？ssot?」之後);workspace 同日轉述 owner「為何 task detail 的 general info 選單不是與觸發點置右對齊?SSOT 是怎樣?」(BL-352 evidence)。
+
+**1. 首選擺法**:使用端沒傳 `side` / `align` 時各家族的值(= 改動前各自寫在元件裡或 Radix 的預設,畫面不變),`OVERLAY_PREFERRED_PLACEMENT`:
+
+| 家族 | side | align | 說明 |
+|---|---|---|---|
+| Popover(Coachmark 經它) | bottom | center | 使用端照第 2 條傳 `align` |
+| DropdownMenu | bottom | start | 使用端照第 2 條傳 `align` |
+| DropdownMenu 子選單 | right | start | Radix 鎖死 side(`@radix-ui/react-menu` 2.2.2 `dist/index.mjs:777` 在使用端參數之後寫 `side: "right"`),右側放不下由碰撞翻到左側 |
+| HoverCard | bottom | center | 輕量浮層,不套第 2 條(見下) |
+| Tooltip | top | center | 同上 |
+| 欄位類選單(SelectMenu、DatePicker 與區間、TimePicker) | bottom | start | 比欄位寬時 align 照第 2 條由 DS 判 |
+
+**2. Align 對齊(align 跟著觸發點在容器中的位置,不是自由選擇)**:
+
+| 觸發點在容器 | `align` | 對齊行為 |
+|---------------|---------|----------|
+| **左側 / 左上**(page header left、sidebar filter button) | `"start"` | 浮層與觸發點左邊緣對齊,向右展開 |
+| **置中**(toolbar 中央、modal 內置中按鈕) | `"center"` | 浮層與觸發點中心對齊 |
+| **右側 / 右上**(page header right、設定按鈕、overflow menu) | `"end"` | 浮層與觸發點右邊緣對齊,向左展開 |
+
+- **為什麼**:浮層通常比觸發點寬。align 錯方向會 (1) 溢出容器邊緣 / 被視窗裁切、(2) 視覺上浮層「沒黏在觸發點那一側」產生 disconnect,使用者以為兩者無關。因此觸發點靠哪邊,浮層就跟著靠哪邊。
+- **適用範圍**(2026-04-20):「結構化浮層」—— Popover / DropdownMenu / Coachmark / SelectMenu(寬度通常比觸發點寬、有結構化內容)。**輕量浮層例外**:Tooltip / HoverCard 不套 —— hover 觸發、純展示、寬度隨內容,置中即可;強套觸發點位置對齊會破壞 Tooltip「貼合指標」的輕量感。**蓋在錨點上**(Popover `coverAnchor`)不套:水平、垂直都置中於錨點(`../../components/Popover/popover.spec.md`「蓋在錨點上(展開型)」)。
+- **由 DS 判的(欄位類選單,2026-12-08 BL-352)**:觸發點是欄位的選單 —— SelectMenu(與經它的 Select / Combobox / PeoplePicker)、DatePicker 與區間、TimePicker —— 不開 `align` 讓使用端選,由 DS 量了判(`fieldMenuAlign`),只在 `start` / `end` 兩值裡選、不置中(出處:c41bc9cd `../../components/SelectMenu/select-menu.spec.md:86`(2026-04-20 精緻化)「寬度相等時 `start` / `end` 兩種 align 呈現視覺相同；popover 寬於 trigger 時，align 差異才會顯現，並嚴格遵守 structured overlay canonical(trigger 在左 → start / 右 → end)。(SelectMenu `align` prop 僅暴露 `'start' | 'end'`,不開放底層的 `center`。)」):浮層**不比欄位寬** → `start`(與改動前逐像素相同;等寬時 start / end 看不出差別 = 上句出處;**比欄位窄**也 `start`(例:右欄撐滿的 DatePicker,日曆 246 < 欄位 288)【AI 推導 2026-12-08,BL-352】:出處只講等寬與較寬,較窄維持改動前的 start、畫面不變);**比欄位寬** → 欄位中心在容器右三分之一 → `end`(浮層右緣 = 欄位右緣),其餘 `start`(兩值規則沒有置中,中間三分之一不算「右」)。開著時浮層變寬(搜尋結果變長)會重判。SelectMenu 的 `align` 參數仍收:傳了一律照傳的值;不傳 = DS 判,量不到版面(錨點沒有寬高)時 `start`;Select / Combobox / PeoplePicker / DatePicker / TimePicker 不開。
+- **容器(第 2 條)**:觸發點所在的那一區 —— 頁首、工具列、一列、對話框(照上表的例子:page header、toolbar、overflow menu 是觸發點所在那一條列,「modal 內」是對話框)。使用端照它判觸發點靠哪邊、傳 `align`;下方「寫死的值」表的理由也這樣量(列尾 / 欄頭的「更多」溢出鈕 → `end`)。
+- **DS 自動判欄位類選單時量的範圍**【AI 推導 2026-12-08,BL-352】:最近一層對話框 / 側板 / 浮層面板(`role="dialog"` / `"alertdialog"`:Dialog、Sheet、PopoverContent;夾在視窗內),不在任何一層裡 = 視窗(`../../lib/overlay-placement.ts` `placementContainerOf`);第 3 條改擺時的 align 用同一個量法。依據:第 2 條本文把容器與視窗分開講(「溢出容器邊緣 / 被視窗裁切」),表例「modal 內置中按鈕」= 對話框是容器。**三等分**(中心在左三分之一 start、中間 center、右三分之一 end)是 BL-351 的 AI 推導,`anchorAlign` 一支給第 2、3 條共用;欄位類選單只取兩值(上一點),中間三分之一 → `start`。
+- **其他浮層由使用端照上表傳 `align`**:Popover / DropdownMenu / Coachmark 的觸發點位置由版面決定,DS 內部每一處寫死的值登記在下方「寫死的值」表並寫理由。
+
+**3. 左右兩側都放不下**(2026-12-08 BL-351 定;BL-352 起每個錨定浮層都照這一條):開在錨點左 / 右側的浮層(`side="right"` / `"left"`)挑有空間的一側長 —— 首選側放得下 → 首選側;放不下 → 對側(碰撞翻面,同改前);**左右都放不下 → 下方,再不行 → 上方**,這時 `align` 照第 2 條跟著錨點在容器裡的位置(`anchorAlign`;容器 = 上一條「DS 自動判…量的範圍」)【AI 推導 2026-12-08,BL-352:改自 BL-351 的「跟著錨點在視窗裡的位置」;錨點不在對話框 / 側板 / 浮層面板裡時容器就是視窗、與 BL-351 相同,在裡面時改量那一層(例:行事曆從「+N」清單打開的事件詳情,錨點是清單浮層裡那一列)】;**四側都放不下 → 空間最大的一側,推回視窗內、離邊 `collisionPadding`**(會蓋住錨點一部分)。「放得下」= 錨點那一側(加 `sideOffset`)到視窗邊(扣 `collisionPadding`)的距離 ≥ 浮層那一軸的長度;上下用**內文全部攤開的高**判(不是被高度上限壓過的高)。間距、邊距照上一段「浮層間距」與下方「視窗邊緣碰撞」;高度上限照「浮層高度上限」(左右側 = 視窗高 − 上下各 8、上下側 = 那一側的可用高,內文捲)。**首選側或對側放得下時畫面與改前完全相同**(交給 Radix 的 `side` / `align` / `sideOffset` 原樣),只有改前會跑出視窗的情況才換。上下側的浮層不套本條:它們的高度上限 = 那一側的可用高,本來就不會跑出視窗。
+- **為什麼要 DS 自己判**:Radix 的碰撞只翻到對側、只沿對齊軸推回 —— `@radix-ui/react-popper` 1.4.1 `dist/index.mjs:149-157` 給 floating-ui 的是 `shift({ mainAxis: true, crossAxis: false, limiter: limitShift() })` 與不帶 `fallbackPlacements` 的 `flip()`(`@floating-ui/core` 1.8.0 `shift` 的 crossAxis = 擺放那一軸,不推;`flip` 的候選 = 同一軸的對側與對齊翻轉),中介層不外露。寬又不能像高那樣壓(例:行事曆事件詳情),左右都放不下時改前整塊跑出視窗(日檢視整欄寬的時段方塊左緣 −347;2026-12-08 實測,BL-351 evidence)。
+- **實作**:每個錨定浮層的內容量「錨點矩形 + 浮層寬與自然高 + 視窗 + 容器」(`useOverlayPlacement`),要換一側或推回時改交給 Radix 的 `side` / `align` / `sideOffset`(推回 = 負的 `sideOffset`),其餘(上下側的高度上限、對齊軸推回)照 Radix;改擺時內容掛 `data-side-fallback="<那一側>"`。子選單的 side 被 Radix 鎖死,改交 `sideOffset` / `alignOffset`(`lockedSideOffsets`:先算出那一側在畫面上的位置、夾回視窗內,再換成鎖死那一側的位移)。開啟的那一刻(畫出來之前)判一次,之後 Radix 每次重算位置與浮層變大小時重判;判定只看錨點、寬、自然高、視窗與容器,與改到哪一側無關,不會來回跳。`coverAnchor`、`avoidCollisions={false}`、`collisionPadding` 給逐邊物件時不改擺。
+- **世界級**:同一個順序是 floating-ui `flip` 的 `fallbackAxisSideDirection: 'end'`(對側放不下再試垂直那一軸,右 / 左側先下後上)與 `fallbackStrategy: 'bestFit'`(都放不下取最合適的一側),再配 `shift({ crossAxis: true })` 推回視窗(<https://floating-ui.com/docs/flip>、<https://floating-ui.com/docs/shift>)。
+- **來源**:user 2026-12-08「螢幕小的時候，事件popover感覺很容易溢出」、「行事曆事件點開的詳情好像很容易溢出視窗外面…這應該本來就是popover的SSOT?」(BL-351 evidence[0]);同日問「兩邊都放不下為何不是放在事件下？ssot?」(BL-351 evidence[3])—— 左右都放不下先開**下方**照這一句;「再不行 → 上方」與「四側都放不下 → 空間最大的一側再推回」是協調者回覆這一問時補的順序(同一條 evidence 記了回覆)【AI 推導】,「空間最大」= 那一側的距離(px)最大【AI 推導】。同日「確保浮層彈出的位置有ssot,不要漂移」→ 子選單 / HoverCard / Tooltip / DropdownMenu 也照這一條(BL-352;之前只有 Popover 本體做,其餘只翻對側)。
+
+**4. 寫死的值**:DS 元件裡(範例 `*.stories.tsx` 與 `stories-helpers/` 除外)每個錨定浮層的 `sideOffset` / `alignOffset` / `collisionPadding` 只准讀 `overlay-geometry.ts` 的常數或函式;`side` / `align` 寫死字面值的,每一處登記在下表並寫理由(理由 = 第 2 條的哪一列,或元件規格的哪一句)。新寫死一處沒登記 → 靜態閘紅。
+
+<!-- overlay-placement-literals:start -->
+| 檔 | 元件 | 寫死的值 | 理由 |
+|---|---|---|---|
+| `components/AccountMenu/account-menu.tsx` | `DropdownMenuContent` | `align="end"` | 參數 `align` 的預設:帳號入口在頁首右上 → 第 2 條「右側 / 右上」;放在側欄左下的用法由使用端傳 `start` |
+| `components/AgentPanel/agent-panel-fab.tsx` | `TooltipContent` | `side="top"` | `SHAPES.home`:浮動鈕在視窗右下角,下方沒有空間 → 提示開上方(= Tooltip 首選) |
+| `components/AgentPanel/agent-panel-fab.tsx` | `TooltipContent` | `side="left"` | `SHAPES.dock`:收成貼在視窗右緣的把手,右側沒有空間 → 提示開左側 |
+| `components/AgentPanel/agent-panel.tsx` | `PopoverContent` | `align="start"` | 對話紀錄的觸發點是面板頁首左側的標題 → 第 2 條「左側 / 左上」 |
+| `components/AppShell/_board-toolbar.tsx` | `PopoverContent` | `align="end"` ×2 | 篩選、排序在看板工具列右側 → 第 2 條「右側 / 右上」 |
+| `components/AppShell/_board-toolbar.tsx` | `DropdownMenuContent` | `align="end"` | 更多動作在看板工具列最右 → 第 2 條「右側 / 右上」 |
+| `components/AppShell/_demo-helpers.tsx` | `DropdownMenuContent` | `align="start"` | 帳號選單的觸發點在側欄底部(畫面左側)→ 第 2 條「左側 / 左上」 |
+| `components/Breadcrumb/breadcrumb.tsx` | `DropdownMenuContent` | `align="start"` ×2 | 收合的 … 在頁首左側的麵包屑裡 → 第 2 條「左側 / 左上」 |
+| `components/Calendar/_calendar-demo.tsx` | `DropdownMenuContent` | `align="end"` | 事件詳情頁首右側的更多動作 → 第 2 條「右側 / 右上」 |
+| `components/Calendar/calendar-event-detail.tsx` | `PopoverContent` | `side="right"` `align="start"` | `../../components/Calendar/calendar.spec.md`「事件詳情浮層」位置【DT-DIRECTION(定)】:開在被點那一項右側、上緣對齊(子選單擺法);放不下照第 3 條 |
+| `components/Calendar/calendar-toolbar-overflow.tsx` | `DropdownMenuContent` | `align="end"` | 收合的工具列按鈕在工具列最右 → 第 2 條「右側 / 右上」 |
+| `components/Calendar/calendar-toolbar.tsx` | `DropdownMenuContent` | `align="end"` | 檢視切換在行事曆工具列右側 → 第 2 條「右側 / 右上」 |
+| `components/Chip/chip.tsx` | `DropdownMenuContent` | `align="end"` | 收合的 +N 在一排標籤的尾端 → 第 2 條「右側」(相對於那一排) |
+| `components/Command/command-disabled-reason.tsx` | `TooltipContent` | `side="right"` | 停用原因開在選項右側,不蓋住清單裡的其他選項(輕量浮層,第 2 條不套) |
+| `components/ContextMenu/context-menu.tsx` | `DropdownMenuContent` | `side="right"` `side="bottom"` `align="start"` | 指標打開:左上角貼在指標右邊(`right` + `start`,Radix ContextMenu 預設);鍵盤打開:同 DropdownMenu 首選(`bottom` + `start`)——`../../components/ContextMenu/context-menu.spec.md` |
+| `components/DataTable/data-table-row-move-dialog.tsx` | `DropdownMenuContent` | `align="end"` | 列尾的更多動作 → 第 2 條「右側」(相對於那一列) |
+| `components/DataTable/data-table.tsx` | `DropdownMenuContent` | `align="end"` | 欄位選單鈕在欄頭右緣 → 第 2 條「右側」(相對於那一格) |
+| `components/DropdownMenu/dropdown-menu-disabled-reason.tsx` | `TooltipContent` | `side="right"` | 停用原因開在選項右側,不蓋住選單裡的其他選項(同 Command;輕量浮層,第 2 條不套) |
+| `components/FileViewer/file-viewer.tsx` | `DropdownMenuContent` | `align="end"` | 更多動作在檢視器頂列右側 → 第 2 條「右側 / 右上」 |
+| `components/Sidebar/sidebar.tsx` | `TooltipContent` | `side="right"` `align="center"` | 收成圖示欄的側欄貼在畫面左緣,名稱開在右側、與圖示置中(`center` = Tooltip 首選,寫出來是為了與 `side` 成對) |
+| `components/Tabs/tabs-trailing.tsx` | `PopoverContent` | `align="end"` | 收合的分頁在分頁列尾端 → 第 2 條「右側」 |
+| `components/Tabs/tabs-trailing.tsx` | `DropdownMenuContent` | `align="end"` | 同上(清單形式) |
+| `components/TreeView/tree-view.tsx` | `DropdownMenuContent` | `align="end"` | 列尾的更多動作 → 第 2 條「右側」(相對於那一列) |
+<!-- overlay-placement-literals:end -->
+
+**機械檢查**:`scripts/gates/browser/overlay-placement-ssot-invariant.mjs`(靜態:每個 Radix `*Content` 的 side / align / sideOffset / collisionPadding 只從 `overlay-geometry.ts` 來、都經 `useOverlayPlacement`;DS 元件寫死的 side / align 都在上表)、`scripts/gates/browser/overlay-placement-invariant.mjs`(瀏覽器:各浮層家族在小視窗左右都放不下時整塊留在視窗內、欄位類選單在容器右側時右緣 = 欄位右緣、不比欄位寬時與改動前相同、HoverCard 貼邊離視窗 8)、`scripts/gates/browser/calendar-detail-viewport-invariant.mjs`(行事曆事件詳情 × 六種視窗)。
 
 ## 浮層高度上限
 
@@ -79,7 +151,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 超過上限時標題列 / 頁尾留在畫面內、只有內容區捲動 —— 中間 wrapper 的 flex 鏈規則住 `../../patterns/overlay-surface/overlay-surface.spec.md`「Viewport-aware scroll chain invariant」。
 
 - **寫法**:消費端一律寫 inline `style.maxHeight`(Tailwind class 讀不到 TS 常數);浮層元件裡不另寫 `max-h-*`、不直接讀 `--radix-*-available-height`。
-- **機械檢查**:`scripts/overlay-height-ssot-invariant.mjs`(靜態:浮層元件的高度上限只准從 `overlay-geometry.ts` 來)、`scripts/overlay-height-cap-invariant.mjs`(執行期:量夾具裡渲染出來的各種錨定浮層 —— Popover / HoverCard / DropdownMenu 與其子選單、放在 Popover 裡的 ProfileCard 的 computed `max-height` = `capHeight` 的結果,CommandList 捲動區 = 半列預設(最後一列切在半列,單行列與帶說明的兩行列各一格)或 `maxHeight`;不是全 DS 每個浮層)、`scripts/overlay-cover-anchor-invariant.mjs`(執行期:蓋在錨點上的浮層高 = 視窗高 − 16、標題列固定、內文自己捲)。
+- **機械檢查**:`scripts/gates/browser/overlay-height-ssot-invariant.mjs`(靜態:浮層元件的高度上限只准從 `overlay-geometry.ts` 來)、`scripts/gates/browser/overlay-height-cap-invariant.mjs`(執行期:量夾具裡渲染出來的各種錨定浮層 —— Popover / HoverCard / DropdownMenu 與其子選單、放在 Popover 裡的 ProfileCard 的 computed `max-height` = `capHeight` 的結果,CommandList 捲動區 = 半列預設(最後一列切在半列,單行列與帶說明的兩行列各一格)或 `maxHeight`;不是全 DS 每個浮層)、`scripts/gates/browser/overlay-cover-anchor-invariant.mjs`(執行期:蓋在錨點上的浮層高 = 視窗高 − 16、標題列固定、內文自己捲)。
 
 ## 浮層共用樣式
 
@@ -89,7 +161,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 |------|-------|-----|
 | 背景 | `bg-surface-raised` | 不透明，避免底層透出 |
 | 陰影 | `--elevation-200` | 浮層陰影 |
-| 圓角 | `rounded-lg` | 8px(**Tooltip 例外 = `rounded-md` 4px**,圓角的唯一住處 `../radius/radius.spec.md`「四檔」;閘 `scripts/radius-usage-invariant.mjs` 照那張表量)|
+| 圓角 | `rounded-lg` | 8px(**Tooltip 例外 = `rounded-md` 4px**,圓角的唯一住處 `../radius/radius.spec.md`「四檔」;閘 `scripts/gates/browser/radius-usage-invariant.mjs` 照那張表量)|
 | 邊框 | `border border-border` | 1px |
 | sideOffset | 8px | 與觸發元件的間距 |
 
@@ -104,7 +176,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 | 序 | 範圍 | 層 | 值 | 成員(`packages/design-system/src/` 之下) | 說明 |
 |---|---|---|---|---|---|
 | 1 | 局部 | 元件內局部疊放 | `z-0` `z-1` `z-2` `z-[1]` `z-[2]` `z-[3]` `z-[4]` `z-[5]` `z-10` `z-20` `z-[var(--avatar-stack-z)]` `z-[var(--avatar-stack-z-focus)]` `z-[var(--overflow-tag-stack-z)]` `z-[var(--overflow-tag-stack-z-focus)]` `ring.zIndex` | `components/AgentPanel/agent-panel.tsx` `components/AppShell/_board-card.tsx` `components/AppShell/_board-view.tsx` `components/Avatar/avatar.tsx` `components/Calendar/` `components/Carousel/` `components/Combobox/` `components/DataTable/data-table.tsx` `components/DataTable/data-table-interaction-layer.tsx` `components/DataTable/data-table.css` `components/DateGrid/` `components/FieldControlGroup/` `components/FileViewer/file-viewer.tsx` `components/OverflowIndicator/overflow-tag-list.tsx` `components/PeoplePicker/person-display.tsx` `components/SegmentedControl/` `components/Select/` `components/Sidebar/sidebar.tsx` `components/Tabs/` `lib/drag-visual.ts` `patterns/horizontal-overflow/` `patterns/resize-handle/` | 相鄰框線接合(FieldControlGroup、SegmentedControl 滑過 / 選中 / 聚焦各升一階);頭像與標籤堆疊(變數值、沒有上限,一律由那一列圈住:頭像堆疊列 `avatar.tsx` `AVATAR_STACK_CLASS`;Tag 堆疊由 `OverflowTagList` 畫,它的四個容器 —— Combobox 檢視態的 Tag 列、唯讀 / 停用欄位外框、編輯態的 Tag 區、AgentPanel 附件列 —— 都掛 `overflow-tag-list.tsx` `TAG_ROW_CONTAINER_CLASS`;兩者都是 `isolate`);欄位裡的箭頭、清除鈕、標籤;輪播與檔案檢視器的翻頁鈕;表格格線、游標環、就地編輯格;拖曳插入線;捲動提示;調整寬度把手(側欄直捲軸 `z-[2]` 疊在把手 `z-[1]` 之上,重疊那段由捲軸收);代理面板內的把手與底部抽屜;行事曆週 / 日時間格的事件方塊與「+N」方塊(`z-1`,後面的時段格不蓋住從前面畫下來的方塊)與現在時間線(`z-2`,疊在方塊上、不擋點擊;`../../components/Calendar/calendar-views.spec.md`,2026-11-29);看板範例(0.1.0-beta.160 照抄 workspace 看板)卡片的負責人頭像疊在整張卡的點擊範圍(標題鈕的 `::after`)上、黏頂的欄頭列疊在捲過去的卡片上(都是 `z-[1]`);DataTable 樹狀表第一欄的展開箭頭疊在同一格開詳情的延伸點擊範圍(連結 / 按鈕的 `::before`)上(`z-[1]`,0.1.0-beta.160 BL-258;`../../components/DataTable/data-table.spec.md`「Nested rows」的「Click 分權」) |
-| 2 | 局部 | 舞台常駐框架 | `z-10` `z-20` | `components/AgentPanel/agent-panel-fab.tsx` `components/DataTable/data-table.tsx` | 代理入口鈕(`z-20`)與拖曳時的磁吸區(`z-10`);DataTable 列拖曳把手(`z-20`,`position: fixed`,portal 到表格旁的浮層宿主;2026-12-01 BL-099 由當時第 6 列(現第 7 列)的 `z-50` 移來 —— 在 50 時表格在頁面裡、並存對話框打開,把手畫在並存遮罩與並存本體上面;在這一列時它在表格內容(第 1 列)之上、在並存遮罩之下,表格在 Dialog / Sheet / AgentPanel 浮層裡時跟著那一層;閘 `scripts/data-table-handle-layer-invariant.mjs`)。浮在頁面內容上,在所有浮層之下(2026-10-14 前還有 `fixed` 的側欄 `z-10`;Menu 改回正常排版、殼可以水平捲,不再需要疊放值 —— `../../components/AppShell/app-shell.spec.md`「版面規則」§8) |
+| 2 | 局部 | 舞台常駐框架 | `z-10` `z-20` | `components/AgentPanel/agent-panel-fab.tsx` `components/DataTable/data-table.tsx` | 代理入口鈕(`z-20`)與拖曳時的磁吸區(`z-10`);DataTable 列拖曳把手(`z-20`,`position: fixed`,portal 到表格旁的浮層宿主;2026-12-01 BL-099 由當時第 6 列(現第 7 列)的 `z-50` 移來 —— 在 50 時表格在頁面裡、並存對話框打開,把手畫在並存遮罩與並存本體上面;在這一列時它在表格內容(第 1 列)之上、在並存遮罩之下,表格在 Dialog / Sheet / AgentPanel 浮層裡時跟著那一層;閘 `scripts/gates/browser/data-table-handle-layer-invariant.mjs`)。浮在頁面內容上,在所有浮層之下(2026-10-14 前還有 `fixed` 的側欄 `z-10`;Menu 改回正常排版、殼可以水平捲,不再需要疊放值 —— `../../components/AppShell/app-shell.spec.md`「版面規則」§8) |
 | 3 | 全域 | 並存遮罩 | `z-30` | `lib/overlay-coexistence.ts` | `CoexistenceMask` 的預設層級:並存 Dialog、並存 FileViewer。AI agent 浮層的遮罩用同一支元件、層級在第 5 列(2026-12-03 前也在這一列,BL-218) |
 | 4 | 全域 | 並存 modal | `z-40` | `components/Dialog/dialog.tsx` `components/FileViewer/file-viewer.tsx` `components/AppShell/app-shell-coexistence.tsx` | Dialog 與 FileViewer 傳 `persistentElements` 時的本體;AppShell 的並存定位框(`useAppShell().coexistence.portalContainer`,2026-11-28)也在這一列 —— 框帶 transform 自成疊放脈絡,傳進去的本體在這一層;並存遮罩分兩段、都是第 3 列 —— 框裡那段跟本體同一個疊放脈絡(在本體之下),框外的宿主由 `maskContainer` 那一層的另一段蓋(2026-11-29;一張遮罩傳到宿主時,宿主與框之間只要有帶 transform 的容器就疊到本體上,`../../components/Dialog/dialog.spec.md`「並存」`maskContainer`)(`../../components/AppShell/app-shell.spec.md`「Dialog / Sheet / Popover 互動」)(FileViewer 並存時 2026-10-14 前的不一致與對齊經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段) |
 | 5 | 全域 | AI agent 浮層遮罩 | `z-[42]` | `components/AgentPanel/agent-panel.tsx` | AI agent 為浮層時面板底下的遮罩(同一支 `CoexistenceMask`,由 `agent-panel.tsx` 傳 z 值,舞台那段與宿主那段同一層):蓋住面板以外的一切 —— 含並存 modal(第 4 列)與 AppShell 外的 App Bar;點它只關面板、並存 modal 留著(2026-09-17 a 案)。夾在第 4、6 列之間(2026-12-03,BL-218):user 2026-09-16「且此時該agent panel底下會有滿版的遮罩」;2026-12-03 對「AI agent 變成浮層時,它的遮罩要不要連並存 modal 也一起蓋住?」(建議案 = 蓋住,點遮罩仍只關面板、並排不變)答「照你建議，目前應該只有螢幕太小的情況會收到影響，對嗎？」(「照你建議」= 採納;後半是範圍問句,答案:只在 AI agent 放不下、變浮層而且開著並存 modal 時畫面不同)。2026-12-03 前它在第 3 列(與並存遮罩同值),並存 modal 亮著疊在它上面、露在浮層左側卻不能用;那一格是 2026-09-16 依層級表提的「z-30 才不會壓過並存 modal z-40」(`governance/planning/2026-09-06-agent-principles-v14.md` 來源總帳),被 2026-12-03 的決定取代。就地渲染(同第 6 列):舞台那段是面板的兄弟、以 AppShell 根節點定位,只有祖先都不形成疊放脈絡時才跟整頁比 |
@@ -120,7 +192,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 | 上 | 下 | 依據 | 怎麼驗 |
 |---|---|---|---|
 | Tooltip | Toast | 上段 user 採納;WCAG 2.2 SC 1.4.13 Persistent | 閘 A 入口鈕提示、閘 B Dialog 裡的提示:提示內多點 `elementFromPoint` 全命中提示 |
-| AI agent 浮層遮罩 | 並存 modal | 2026-12-03 user 對「AI agent 變成浮層時,它的遮罩要不要連並存 modal 也一起蓋住?」答「照你建議…」(第 5 列說明;BL-218)。**改動前相反**(遮罩 `z-30` < 並存 modal `z-40`) | `scripts/dialog-coexistence-invariant.mjs` AS3 層級 30 < 40 < 42 < 45、AS3 / AS5 像素(並存對話框取樣點被 AI agent 遮罩蓋暗;對照組把遮罩改回 `z-30` 必紅)、關掉浮層後對話框恢復亮;`scripts/layer-order-invariant.mjs` S5 靜態序 |
+| AI agent 浮層遮罩 | 並存 modal | 2026-12-03 user 對「AI agent 變成浮層時,它的遮罩要不要連並存 modal 也一起蓋住?」答「照你建議…」(第 5 列說明;BL-218)。**改動前相反**(遮罩 `z-30` < 並存 modal `z-40`) | `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS3 層級 30 < 40 < 42 < 45、AS3 / AS5 像素(並存對話框取樣點被 AI agent 遮罩蓋暗;對照組把遮罩改回 `z-30` 必紅)、關掉浮層後對話框恢復亮;`scripts/gates/browser/layer-order-invariant.mjs` S5 靜態序 |
 | Toast | 第 1–7 列(局部、常駐框架、並存遮罩、並存 modal、AI agent 浮層遮罩、AI agent 浮層、一般 modal 與錨定浮層) | 沿用改動前(sonner 的值本來就在全部之上):Toast 是非阻斷通知,modal 開著時操作結果仍要看得到 | 閘 C:Toast 蓋在一般 Dialog 的遮罩與本體(`z-50`)、AI agent 浮層(`z-[45]`)之上;閘 E:並存 modal 本體(Dialog、FileViewer)是 `z-40`;閘 D:第 1 列的變數值都被那一列圈住;其餘由靜態序保證 |
 | Tooltip | 第 1–7 列 | 改動前與第 7 列(當時第 6 列)同值 `z-50`、依掛上順序;現在嚴格在上 | 靜態序;第 1 列的變數值由閘 D(同上) |
 | 拖曳影像 | Tooltip | 沿用改動前(Tooltip `z-50` < dnd-kit 預設 `999`)。**只在頁面層成立**:拖曳影像就地渲染(第 10 列),拖曳元件放在 Dialog / Sheet / FileViewer / Popover / AI agent 浮層裡時被那一層封頂,經 portal 掛到 `body` 的 Tooltip 畫在它上面 —— 改動前也是如此(同為 `z-50` 時後掛上的提示在上) | 靜態序(表上的值) |
@@ -146,14 +218,14 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 - 新增任何 z-index 先查本表:有同用途的列 → 用那列的值、把檔案登記成那列的成員;沒有 → 先在本表加列(全域列要說得出它夾在哪兩列之間、為什麼),再寫程式。不在元件裡發明新值。
 - 局部列的**數字**值 ≤ 20(變數值見下兩條);全域列逐列遞增、每列一個值。
 - 第三方元件內建的全域值一律登記在對應列:要嘛由 DS 以本表的值蓋掉(sonner `999999999` → Toast 列 `!z-[60]`),要嘛本表直接採用、在呼叫處寫明(dnd-kit `DragOverlay` 預設 `999` → 拖曳影像列)。沒寫 `zIndex` 的 `<DragOverlay>` 閘照 dnd-kit 預設值登記檢查。
-- 局部列用**變數**(值由項目數決定、沒有上限)時,那一列必須自成疊放脈絡(`isolate`)把它圈住,並把容器的 class 收成一個常數讓每個容器都消費(`AVATAR_STACK_CLASS`、`TAG_ROW_CONTAINER_CLASS`);新的變數值先加進閘 D 的清單(`scripts/layer-order-invariant.mjs` `CONTAINED_LOCAL`),否則 S4 紅。
+- 局部列用**變數**(值由項目數決定、沒有上限)時,那一列必須自成疊放脈絡(`isolate`)把它圈住,並把容器的 class 收成一個常數讓每個容器都消費(`AVATAR_STACK_CLASS`、`TAG_ROW_CONTAINER_CLASS`);新的變數值先加進閘 D 的清單(`scripts/gates/browser/layer-order-invariant.mjs` `CONTAINED_LOCAL`),否則 S4 紅。
 - 全域列的成員若**就地渲染**(不經 portal),它的值只在祖先都不形成疊放脈絡時才跟整頁比 —— 在說明欄寫出這個條件與放進容器時的結果(第 5、6、10 列)。
 
-閘:`scripts/layer-order-invariant.mjs` —— S 靜態:全 DS 每一處 z 值(utility、`zIndex` 物件鍵 / 簡寫 / JSX 屬性、`style.zIndex =`、`setProperty('z-index', …)`、字串與樣板裡的 CSS `z-index:`、沒寫 `zIndex` 的 `<DragOverlay>`)都登記在本表、成員與值都還在用(不過期)、全域列遞增、局部數字 ≤ 20、局部的非數字值只能是閘 D 量過的變數或已知有界的運算式(`CONTAINED_LOCAL`)、拖曳影像 > Tooltip > Toast > 第 3–7 列(表上的值;AI agent 浮層遮罩夾在並存 modal 與 AI agent 浮層之間);R 真建置:A 入口鈕提示、B Dialog 裡的提示蓋在 Toast 上,C Toast 蓋在一般 Dialog 與 AI agent 浮層上,D 每一顆用變數疊放的頭像 / Tag(Combobox 檢視 / 唯讀 / 停用 / 編輯、AgentPanel 附件列、PeoplePicker 頭像堆疊、DataTable 標籤格),所在那一列都自成疊放脈絡,E 並存 modal 的本體(Dialog 與 FileViewer 傳 `persistentElements`)是 `z-40`、一般 FileViewer 是 `z-50`;`--selftest` 注入未登記的值、未登記的檔、打亂的表(含拖曳影像壓到 Tooltip 之下)、局部列塞沒量過的變數、同一個未登記值換六種非 utility 寫法、未登記的檔放沒寫 `zIndex` 的 `<DragOverlay>`、把 Toast 釘回 sonner 的 `999999999`、把 Toast 壓到 `44`、在頁面上拿掉 Tag / 頭像列的 `isolate`、把並存 FileViewer 的本體改回 `z-50`,各自必紅。
+閘:`scripts/gates/browser/layer-order-invariant.mjs` —— S 靜態:全 DS 每一處 z 值(utility、`zIndex` 物件鍵 / 簡寫 / JSX 屬性、`style.zIndex =`、`setProperty('z-index', …)`、字串與樣板裡的 CSS `z-index:`、沒寫 `zIndex` 的 `<DragOverlay>`)都登記在本表、成員與值都還在用(不過期)、全域列遞增、局部數字 ≤ 20、局部的非數字值只能是閘 D 量過的變數或已知有界的運算式(`CONTAINED_LOCAL`)、拖曳影像 > Tooltip > Toast > 第 3–7 列(表上的值;AI agent 浮層遮罩夾在並存 modal 與 AI agent 浮層之間);R 真建置:A 入口鈕提示、B Dialog 裡的提示蓋在 Toast 上,C Toast 蓋在一般 Dialog 與 AI agent 浮層上,D 每一顆用變數疊放的頭像 / Tag(Combobox 檢視 / 唯讀 / 停用 / 編輯、AgentPanel 附件列、PeoplePicker 頭像堆疊、DataTable 標籤格),所在那一列都自成疊放脈絡,E 並存 modal 的本體(Dialog 與 FileViewer 傳 `persistentElements`)是 `z-40`、一般 FileViewer 是 `z-50`;`--selftest` 注入未登記的值、未登記的檔、打亂的表(含拖曳影像壓到 Tooltip 之下)、局部列塞沒量過的變數、同一個未登記值換六種非 utility 寫法、未登記的檔放沒寫 `zIndex` 的 `<DragOverlay>`、把 Toast 釘回 sonner 的 `999999999`、把 Toast 壓到 `44`、在頁面上拿掉 Tag / 頭像列的 `isolate`、把並存 FileViewer 的本體改回 `z-50`,各自必紅。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `agent-panel.spec.md`
 - `app-shell.spec.md`
@@ -161,10 +233,10 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 - `coachmark.spec.md`
 - `command.spec.md`
 - `data-table.spec.md`
-- `dropdown-menu.spec.md`
 - `hover-card.spec.md`
 - `motion.spec.md`
 - `overlay-surface.spec.md`
+- `popover.spec.md`
 - `radius.spec.md`
 - `slider.spec.md`
 - `toast.spec.md`

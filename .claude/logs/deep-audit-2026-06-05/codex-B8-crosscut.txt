@@ -1,7 +1,7 @@
 Reading additional input from stdin...
 OpenAI Codex v0.134.0
 --------
-workdir: /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+workdir: .
 model: gpt-5.5
 provider: openai
 approval: never
@@ -26,16 +26,16 @@ ERROR: Reconnecting... 5/5
 codex
 我會先讀取審計規則與 DS source 本身，避免憑記憶或用檔案清單充數。接下來會用搜尋只作為定位和交叉驗證，finding 會回到實際檔案行號確認。
 exec
-/bin/zsh -lc "pwd && find . -maxdepth 3 -name 'CLAUDE.md' -o -path './.claude/references/naming-conventions.md'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "pwd && find . -maxdepth 3 -name 'CLAUDE.md' -o -path './.claude/references/naming-conventions.md'" in .
  succeeded in 0ms:
-/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+.
 ./template/ds-product-template/CLAUDE.md
 ./.claude/references/naming-conventions.md
 ./packages/design-system/CLAUDE.md
 ./CLAUDE.md
 
 exec
-/bin/zsh -lc "find . -maxdepth 4 \\( -name 'spec.md' -o -name '*.tsx' \\) | sed 's#"'^./##'"' | head -200" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find . -maxdepth 4 \\( -name 'spec.md' -o -name '*.tsx' \\) | sed 's#"'^./##'"' | head -200" in .
  succeeded in 0ms:
 template/ds-product-template/.storybook/preview.tsx
 .storybook/preview.tsx
@@ -51,7 +51,7 @@ src/main.tsx
 codex
 我已定位到 DS 在 `packages/design-system`，以及根層與 package 層的 `CLAUDE.md`。現在開始讀 62 components 與 6 pattern 的 `spec.md`/`tsx`，同時對 naming convention 做對照。
 exec
-/bin/zsh -lc "sed -n '1,240p' .claude/references/naming-conventions.md" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,240p' .claude/references/naming-conventions.md" in .
  succeeded in 0ms:
 # 命名與語言一致性 — 詳表
 
@@ -111,7 +111,7 @@ CLAUDE.md `# 命名與語言一致性` 詳細展開。主章留 meta rule + 三�
 - ❌ 對新元件用新的 suffix(既有都是 `.tsx` / `.spec.md` / `.stories.tsx` / `.anatomy.stories.tsx` / `.principles.stories.tsx`,不自創如 `.design.md` / `.tokens.tsx`)
 
 exec
-/bin/zsh -lc "sed -n '1,260p' CLAUDE.md && sed -n '1,260p' packages/design-system/CLAUDE.md" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,260p' CLAUDE.md && sed -n '1,260p' packages/design-system/CLAUDE.md" in .
  succeeded in 0ms:
 # 每次任務前的 6 條 mindset(世界級設計系統的工作底色)
 
@@ -513,7 +513,7 @@ Vite + React + TypeScript + Tailwind v4 + shadcn/ui + Storybook + 自訂 Design 
 merge 前 invoke `/component-quality-gate`(45 項 + visual + clean-code 三層)。正式 `packages/design-system/src/`(Phase 1 後 npm workspace 內化)vs 比稿 `src/explorations/`(hook `block_prototype_imports.py` 強制隔離);比稿 `*.v1.stories.tsx` + `notes.md`,定案升級 patterns/ 或 components/。Skills:`/prototype` / `/component-quality-gate` / `/delivery-handoff`。
 
 exec
-/bin/zsh -lc "find packages/design-system -path '*/node_modules' -prune -o \\( -name 'spec.md' -o -name '*.tsx' -o -name 'CLAUDE.md' \\) -print" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find packages/design-system -path '*/node_modules' -prune -o \\( -name 'spec.md' -o -name '*.tsx' -o -name 'CLAUDE.md' \\) -print" in .
  succeeded in 0ms:
 packages/design-system/ds-canonical/templates/dashboard-app.tsx
 packages/design-system/CLAUDE.md
@@ -799,7 +799,7 @@ packages/design-system/src/tokens/elevation/elevation.stories.tsx
 codex
 目前看到初步導向：root 與 package `CLAUDE.md` 本身內容重複，這可能是 cross-doc 一致性風險，但我不會先列為 finding；要先確認是否有 documented mirror/exception。接著我會針對 public exports、variant/size prop 詞彙、spec 與 tsx docblock 做 DS-wide grep 加逐檔讀取。
 exec
-/bin/zsh -lc "find packages/design-system/src -name '*.spec.md' -print" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find packages/design-system/src -name '*.spec.md' -print" in .
  succeeded in 0ms:
 packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md
 packages/design-system/src/patterns/action-bar/action-bar.spec.md
@@ -886,7 +886,7 @@ packages/design-system/src/tokens/elevation/elevation.spec.md
 packages/design-system/src/tokens/token-system.spec.md
 
 exec
-/bin/zsh -lc "find packages/design-system/src -name '*.tsx' -not -name '*.stories.tsx' -not -name '*.anatomy.stories.tsx' -not -name '*.principles.stories.tsx' -print" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find packages/design-system/src -name '*.tsx' -not -name '*.stories.tsx' -not -name '*.anatomy.stories.tsx' -not -name '*.principles.stories.tsx' -print" in .
  succeeded in 0ms:
 packages/design-system/src/patterns/overlay-surface/overlay-surface.tsx
 packages/design-system/src/patterns/header-canonical/chrome-header.tsx
@@ -972,7 +972,7 @@ packages/design-system/src/components/CircularProgress/circular-progress.tsx
 packages/design-system/src/lib/i18n/i18n-context.tsx
 
 exec
-/bin/zsh -lc "rg -n \"export \\{|export \\*|export type|export interface|export const|export function|export default\" packages/design-system/src packages/design-system/CLAUDE.md CLAUDE.md .claude/references/naming-conventions.md" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"export \\{|export \\*|export type|export interface|export const|export function|export default\" packages/design-system/src packages/design-system/CLAUDE.md CLAUDE.md .claude/references/naming-conventions.md" in .
  succeeded in 0ms:
 packages/design-system/src/tokens/elevation/overlay-geometry.ts:11:export const OVERLAY_SIDE_OFFSET = 8
 packages/design-system/src/tokens/elevation/overlay-geometry.ts:13:export const OVERLAY_COLLISION_PADDING = 8
@@ -2692,9 +2692,9 @@ packages/design-system/src/components/ScrollArea/index.ts:5:export * from './scr
 codex
 我已經拿到完整 spec 與 runtime tsx 範圍；額外看到 token specs 共 11 個，不屬於使用者點名的 62+6 主範圍，但 Dim 14 涉及 token name，我會只用它們作 canonical exception 對照，不把 token story 雜訊混入 finding。
 exec
-/bin/zsh -lc "rg -n \"internal|private|do not export|not public|public API|API|公開|內部|export\" packages/design-system/src/components packages/design-system/src/patterns --glob '*.spec.md' --glob '*.tsx'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"internal|private|do not export|not public|public API|API|公開|內部|export\" packages/design-system/src/components packages/design-system/src/patterns --glob '*.spec.md' --glob '*.tsx'" in .
 exec
-/bin/zsh -lc "rg -n \"variant|variants|size|sizes|intent|tone|appearance|kind|mode|density|status|type\" packages/design-system/src/components packages/design-system/src/patterns --glob '*.tsx' --glob '*.spec.md'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"variant|variants|size|sizes|intent|tone|appearance|kind|mode|density|status|type\" packages/design-system/src/components packages/design-system/src/patterns --glob '*.tsx' --glob '*.spec.md'" in .
  succeeded in 0ms:
 packages/design-system/src/patterns/element-anatomy/inline-action.spec.md:7:**定位**:嵌入在其他元件內部的互動觸發點(Tag dismiss / Field endAction / Row suffix action)。不是獨立 Button,由宿主元件渲染 + 控制。
 packages/design-system/src/patterns/element-anatomy/inline-action.spec.md:9:**本 spec 是 Inline Action 的獨立 SSOT**(2026-04-24 從 `item-anatomy.spec.md` 抽出,避免單一 spec 過長)。Row primitive 結構走 `item-anatomy.spec.md`;本 spec 含「確定用 Inline Action」後的完整視覺 / API / predicate / same-row consistency 規格。
@@ -11179,7 +11179,7 @@ packages/design-system/src/components/Notice/notice.spec.md:119:- **Icon-only / 
 packages/design-system/src/components/Notice/notice.spec.md:128:- `../../tokens/color/color.spec.md` — color tokens 和 variant × theme 策略
 
 exec
-/bin/zsh -lc "rg -n \"Layout Family|self-contained|Family|4-Family|scanning|reading|compact|rich|sm|md|lg|xs|xl\" packages/design-system/src/components packages/design-system/src/patterns --glob '*.spec.md'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"Layout Family|self-contained|Family|4-Family|scanning|reading|compact|rich|sm|md|lg|xs|xl\" packages/design-system/src/components packages/design-system/src/patterns --glob '*.spec.md'" in .
  succeeded in 0ms:
 packages/design-system/src/patterns/element-anatomy/inline-action.spec.md:5:**Layout Family**:non-family(hosted inline element,無 own layout — 由宿主 family 1/4 提供)。
 packages/design-system/src/patterns/element-anatomy/inline-action.spec.md:7:**定位**:嵌入在其他元件內部的互動觸發點(Tag dismiss / Field endAction / Row suffix action)。不是獨立 Button,由宿主元件渲染 + 控制。
@@ -12938,7 +12938,7 @@ packages/design-system/src/components/Popover/popover.spec.md:200:- `file-viewer
 codex
 目前真正通過初篩的問題集中在 Dim 72：多個 spec/docblock 明確標為 internal 或禁止 app-code 直用，但 `src/index.ts` 仍把對應 pattern/primitive barrel 匯出成 package public API。現在我會逐一回讀 spec 行、tsx docblock、barrel export 行，排除有「public constant」或 story-only 例外的項目。
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/index.ts | sed -n '65,85p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/index.ts | sed -n '65,85p'" in .
  succeeded in 0ms:
     65	export * from './components/Tooltip/index'
     66	export * from './components/TreeView/index'
@@ -12962,7 +12962,7 @@ exec
     84	export * from './lib/utils'
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/patterns/header-canonical/header-canonical.spec.md | sed -n '1,20p;228,242p' && nl -ba packages/design-system/src/patterns/header-canonical/chrome-header.tsx | sed -n '1,42p' && nl -ba packages/design-system/src/patterns/header-canonical/index.ts | sed -n '1,20p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/patterns/header-canonical/header-canonical.spec.md | sed -n '1,20p;228,242p' && nl -ba packages/design-system/src/patterns/header-canonical/chrome-header.tsx | sed -n '1,42p' && nl -ba packages/design-system/src/patterns/header-canonical/index.ts | sed -n '1,20p'" in .
  succeeded in 0ms:
      1	---
      2	pattern: header-canonical
@@ -13048,7 +13048,7 @@ exec
      5	export * from './chrome-header'
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/Command/command.spec.md | sed -n '100,116p' && nl -ba packages/design-system/src/components/Command/command.principles.stories.tsx | sed -n '57,68p' && nl -ba packages/design-system/src/components/Command/index.ts | sed -n '1,10p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/Command/command.spec.md | sed -n '100,116p' && nl -ba packages/design-system/src/components/Command/command.principles.stories.tsx | sed -n '57,68p' && nl -ba packages/design-system/src/components/Command/index.ts | sed -n '1,10p'" in .
  succeeded in 0ms:
    100	- **Dark mode / density**:Command 的 inline Tailwind class 直接消費 semantic token（`bg-neutral-hover` / `text-fg-muted` / `text-fg-disabled` 等），token 在 dark mode 自動切值——非透過 MenuItem / Input / Empty primitive 連動。density 不獨立 own（由 consumer SelectMenu 控）。
    101	
@@ -13086,7 +13086,7 @@ exec
      5	export * from './command'
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/patterns/element-anatomy/inline-action.spec.md | sed -n '276,286p' && nl -ba packages/design-system/src/patterns/element-anatomy/index.ts | sed -n '1,12p' && nl -ba packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx | sed -n '600,675p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/patterns/element-anatomy/inline-action.spec.md | sed -n '276,286p' && nl -ba packages/design-system/src/patterns/element-anatomy/index.ts | sed -n '1,12p' && nl -ba packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx | sed -n '600,675p'" in .
  succeeded in 0ms:
    276	
    277	**規則**:
@@ -13182,7 +13182,7 @@ exec
    675	      <ItemInlineActionButton
 
 exec
-/bin/zsh -lc "rg -n \"export const [a-zA-Z0-9]+Meta\" packages/design-system/src/components packages/design-system/src/patterns --glob '*.tsx'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"export const [a-zA-Z0-9]+Meta\" packages/design-system/src/components packages/design-system/src/patterns --glob '*.tsx'" in .
  succeeded in 0ms:
 packages/design-system/src/components/CircularProgress/circular-progress.tsx:187:export const circularProgressMeta = {
 packages/design-system/src/components/Badge/badge.tsx:83:export const badgeMeta = {
@@ -13247,7 +13247,7 @@ packages/design-system/src/components/Checkbox/checkbox.tsx:217:export const che
 packages/design-system/src/components/Slider/slider.tsx:152:export const sliderMeta = {
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/ProfileCard/profile-card.tsx | sed -n '1,24p;292,320p' && nl -ba packages/design-system/src/components/ProfileCard/profile-card.spec.md | sed -n '1,32p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/ProfileCard/profile-card.tsx | sed -n '1,24p;292,320p' && nl -ba packages/design-system/src/components/ProfileCard/profile-card.spec.md | sed -n '1,32p'" in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	import * as React from 'react'
@@ -13335,7 +13335,7 @@ exec
     32	## 何時不用
 
 exec
-/bin/zsh -lc "rg -n \"nameCard|NameCard|ProfileCard|profileCardMeta|nameCardMeta\" packages/design-system/src/components/ProfileCard packages/design-system/src --glob '"'!*.map'"'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"nameCard|NameCard|ProfileCard|profileCardMeta|nameCardMeta\" packages/design-system/src/components/ProfileCard packages/design-system/src --glob '"'!*.map'"'" in .
  succeeded in 0ms:
 packages/design-system/src/components/ProfileCard/profile-card.principles.stories.tsx:6:import { ProfileCard } from './profile-card'
 packages/design-system/src/components/ProfileCard/profile-card.principles.stories.tsx:13:  title: 'Design System/Internal/ProfileCard/設計原則',
@@ -13742,7 +13742,7 @@ packages/design-system/src/components/HoverCard/hover-card.spec.md:114:- ❌ Hov
 packages/design-system/src/components/HoverCard/hover-card.spec.md:127:- `../ProfileCard/profile-card.spec.md` — 人員資訊卡（HoverCard 最常見 content）
 
 exec
-/bin/zsh -lc "rg -n \"traits:|isInternal|internal: true|Design System/Internal\" packages/design-system/src/components packages/design-system/src/patterns --glob '*.spec.md' --glob '*.tsx' --glob '*.stories.tsx'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"traits:|isInternal|internal: true|Design System/Internal\" packages/design-system/src/components packages/design-system/src/patterns --glob '*.spec.md' --glob '*.tsx' --glob '*.stories.tsx'" in .
  succeeded in 0ms:
 packages/design-system/src/components/CircularProgress/circular-progress.spec.md:6:traits:
 packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md:3:internal: true
@@ -13890,7 +13890,7 @@ packages/design-system/src/components/HoverCard/hover-card.anatomy.stories.tsx:1
 packages/design-system/src/components/HoverCard/hover-card.stories.tsx:17:  title: 'Design System/Internal/HoverCard/展示',
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/ProfileCard/index.ts | sed -n '1,10p' && nl -ba packages/design-system/src/index.ts | sed -n '40,47p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/ProfileCard/index.ts | sed -n '1,10p' && nl -ba packages/design-system/src/index.ts | sed -n '40,47p'" in .
  succeeded in 0ms:
      1	// AUTO-GENERATED by scripts/gen-component-indexes.mjs — DO NOT EDIT MANUALLY.
      2	// Re-export pattern enables package.json exports map subpath:
@@ -13909,7 +13909,7 @@ exec
 codex
 我已排除一個可能假陽性：`ProfileCardDefaultActions` 的 export 有明確 docblock 說明「為什麼需要 export」，不列。相反，`nameCardMeta` 沒有同等例外，而且與 `ProfileCard` 命名鏈衝突，會作為 Dim 14。API surface 部分我會只列 spec/frontmatter 明確 `isInternal` 或 `internal:true` 且 barrel/root 公開匯出的項目。
 exec
-/bin/zsh -lc 'for d in Menu SelectionControl OverflowIndicator SelectMenu DateGrid Notice Command HoverCard ProfileCard; do echo $d; nl -ba packages/design-system/src/components/$d/index.ts | sed -n '"'1,6p'; done" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'for d in Menu SelectionControl OverflowIndicator SelectMenu DateGrid Notice Command HoverCard ProfileCard; do echo $d; nl -ba packages/design-system/src/components/$d/index.ts | sed -n '"'1,6p'; done" in .
  succeeded in 0ms:
 Menu
      1	// AUTO-GENERATED by scripts/gen-component-indexes.mjs — DO NOT EDIT MANUALLY.
@@ -13967,9 +13967,9 @@ ProfileCard
      5	export * from './profile-card'
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/index.ts | sed -n '22,45p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/index.ts | sed -n '22,45p'" in .
 exec
-/bin/zsh -lc 'for f in packages/design-system/src/components/Menu/menu-item.spec.md packages/design-system/src/components/SelectionControl/selection-item.spec.md packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md packages/design-system/src/components/SelectMenu/select-menu.spec.md packages/design-system/src/components/DateGrid/date-grid.spec.md packages/design-system/src/components/Notice/notice.spec.md packages/design-system/src/components/Command/command.spec.md packages/design-system/src/components/HoverCard/hover-card.spec.md packages/design-system/src/components/ProfileCard/profile-card.spec.md; do echo $f; nl -ba $f | sed -n '"'1,12p'; done" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'for f in packages/design-system/src/components/Menu/menu-item.spec.md packages/design-system/src/components/SelectionControl/selection-item.spec.md packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md packages/design-system/src/components/SelectMenu/select-menu.spec.md packages/design-system/src/components/DateGrid/date-grid.spec.md packages/design-system/src/components/Notice/notice.spec.md packages/design-system/src/components/Command/command.spec.md packages/design-system/src/components/HoverCard/hover-card.spec.md packages/design-system/src/components/ProfileCard/profile-card.spec.md; do echo $f; nl -ba $f | sed -n '"'1,12p'; done" in .
  succeeded in 0ms:
     22	export * from './components/Command/index'
     23	export * from './components/DataTable/index'
@@ -14118,7 +14118,7 @@ packages/design-system/src/components/ProfileCard/profile-card.spec.md
 codex
 我還在壓縮 finding 粒度：同一個「generated index 會把 internal component 暴露」如果只報 root index 一行會失去 per-component 可修性；如果把所有 Internal story title 都報會膨脹。最終會按 component/pattern 的公開 export 點列，且每行都能被 spec frontmatter 或 docblock 支撐。
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/index.ts | sed -n '46,55p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/index.ts | sed -n '46,55p'" in .
  succeeded in 0ms:
     46	export * from './components/RadioGroup/index'
     47	export * from './components/Rating/index'
@@ -14132,7 +14132,7 @@ exec
     55	export * from './components/Sidebar/index'
 
 exec
-/bin/zsh -lc 'for d in overlay-surface horizontal-overflow resize-handle; do echo $d; nl -ba packages/design-system/src/patterns/$d/$d.spec.md | sed -n '"'1,12p'; nl -ba packages/design-system/src/patterns/"'$d/index.ts | sed -n '"'1,8p'; done" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'for d in overlay-surface horizontal-overflow resize-handle; do echo $d; nl -ba packages/design-system/src/patterns/$d/$d.spec.md | sed -n '"'1,12p'; nl -ba packages/design-system/src/patterns/"'$d/index.ts | sed -n '"'1,8p'; done" in .
  succeeded in 0ms:
 overlay-surface
      1	---
@@ -14190,7 +14190,7 @@ resize-handle
      5	export * from './resize-handle'
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/index.ts | sed -n '68,74p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/index.ts | sed -n '68,74p'" in .
  succeeded in 0ms:
     68	// ─── Patterns ─────────────────────────────────────────────────────────────
     69	export * from './patterns/element-anatomy/index'
@@ -14201,12 +14201,12 @@ exec
     74	
 
 exec
-/bin/zsh -lc 'cmp -s CLAUDE.md packages/design-system/CLAUDE.md; echo $?' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'cmp -s CLAUDE.md packages/design-system/CLAUDE.md; echo $?' in .
  succeeded in 0ms:
 0
 
 exec
-/bin/zsh -lc "rg -n \"6 pattern|62 component|88 audit dims|internal primitive|Public vs Internal|isInternal|Design System/Internal\" CLAUDE.md packages/design-system/CLAUDE.md .claude/references .claude/rules packages/design-system/src/README.md packages/design-system/src --glob '*.md' --glob '*.tsx'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"6 pattern|62 component|88 audit dims|internal primitive|Public vs Internal|isInternal|Design System/Internal\" CLAUDE.md packages/design-system/CLAUDE.md .claude/references .claude/rules packages/design-system/src/README.md packages/design-system/src --glob '*.md' --glob '*.tsx'" in .
  succeeded in 0ms:
 CLAUDE.md:35:CLAUDE.md target ≤ 200(Anthropic best-practice)/ transition ≤ 400 / hard cap 800。SKILL ≤ 250 / spec ≤ 300(foundational SSOT 例外 ≤ 800-1200)/ memory **per-file ≤ 100 lines** + **MEMORY.md index ≤ 20 entries**(soft 18 / hard 20,session-start hook 攔)。Hooks **26 soft / 60 hard**(SSOT = `session_start_governance_check.sh` Check 7 threshold logic,2026-05-27 升 50→55→60 per codex M31 P0 hooks + baseline + primitive-misuse 3 new hooks)。動態值見 `scripts/sync-governance-counters.mjs` 跑出為準(snapshot 2026-05-30:**31 M-rules / 88 audit dims / 59 hooks** — 數字僅供 sanity check,真值以 script 輸出為準避 drift)。
 packages/design-system/CLAUDE.md:35:CLAUDE.md target ≤ 200(Anthropic best-practice)/ transition ≤ 400 / hard cap 800。SKILL ≤ 250 / spec ≤ 300(foundational SSOT 例外 ≤ 800-1200)/ memory **per-file ≤ 100 lines** + **MEMORY.md index ≤ 20 entries**(soft 18 / hard 20,session-start hook 攔)。Hooks **26 soft / 60 hard**(SSOT = `session_start_governance_check.sh` Check 7 threshold logic,2026-05-27 升 50→55→60 per codex M31 P0 hooks + baseline + primitive-misuse 3 new hooks)。動態值見 `scripts/sync-governance-counters.mjs` 跑出為準(snapshot 2026-05-30:**31 M-rules / 88 audit dims / 59 hooks** — 數字僅供 sanity check,真值以 script 輸出為準避 drift)。

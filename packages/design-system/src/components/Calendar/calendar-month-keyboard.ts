@@ -1,5 +1,5 @@
 // @internal — Calendar 月格陣的鍵盤(roving tabindex、格導覽、格內導覽、進格那一天;BL-018 由 calendar.tsx 拆出,內容逐字搬移);不從 index 匯出
-// (scripts/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 calendar.tsx 用。
+// (scripts/gates/static/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 calendar.tsx 用。
 // 規格:calendar.spec.md「A11y 預設」(按鍵表的逐字出處與每一條的取捨理由住那裡,此處不重述第二份);
 // 跨元件規則:ds-canonical/references/keyboard-model-canonical.md「焦點放在格上還是格裡的控件上,以及進格用什麼鍵」Calendar 列、
 // 「焦點所在的控件自己那一層也算一層」(lib/overlay-escape.ts)。

@@ -18,6 +18,7 @@
 //
 // 用法:node ask-route.mjs --root <repo>            回覆從 stdin;印一行 JSON。0 通過 / 2 有問題 / 66 量不到 / 64 用法錯
 //       node ask-route.mjs --root <repo> --ssot     印讀到的集合與出處
+//       --user-text-env <變數名>(可省)= 本回合 user 原話(從該環境變數讀),只給「小標題在複述 user 的問題」那條判定用(BL-330)
 import { readFileSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -188,6 +189,9 @@ const ANOTA_RE = /([一-鿿A-Za-z])不\1(?:以)?/g
 const PAST_RE = /(?:當時|那時|之前|先前|上次|上一次|曾經?|過去)[^,，。;；:：!！?？\n()（）]{0,6}$/
 // 完成式:命中處**緊接**在「已 / 已經」之後(「14 筆已經由你拍板」= 統計已做的決定)。只認緊貼:「已備好請你決定」中間隔了字,照算請求。
 const COMPLETED_RE = /已經?\s*$/
+// 撤回:命中處緊接在「收回 / 撤回(剛才 / 上一則 …)」之後 = 撤回的就是那句請求本身(2026-12-08 BL-330 併 BL-334;
+// 161 錨例「收回剛才請你在終端機跑那一行指令」)。只認緊貼:「收回那題，改請你決定」撤回後另提請求,照算(Test 148d / 148e)。
+const RETRACT_RE = /(?:收回|撤回)(?:剛才|剛剛|上一則|前一則|先前|之前|原本)?(?:的)?\s*$/
 const CLAUSE_BREAK = /[,，。;；:：!！?？\n()（）、]/g
 // 「…」裡的字是引述;只有區名與說「發版」照算
 const QUOTED_OK = new Set(['確認頁決策區', '「要你看」頁', '說「發版」/「可以改」'])
@@ -213,6 +217,38 @@ function restatedOnly(sentence) {
   if (!prefix) return false
   const rest = sentence.slice(prefix[0].length).replace(/「[^」]*」|『[^』]*』/g, '')
   return !Q_ADDRESS_RE.test(rest)
+}
+
+// 2026-12-08(BL-330;規劃 2.B 做法 3):把 user 的問句重述成小標題(「**為什麼總要等你問才發現**」「- **有變的都會直接給你圖嗎？**」)
+// 被當成在請 user 決定 —— 161 一個對話 2 次(第 33、45 次擋下)。小標題的字是 user 的題目,不是請求;判法查本回合 user 的原話
+// (交付物:對話紀錄),不猜語意。三條件全中才放行:① 整行只有標題(# 標題,或整行一段 **粗體**,前面可有清單記號 / 編號);
+// ② 標題是問句(句尾 ？ / 嗎 / 呢,或句首 為什麼 / 為何 / 怎麼 / 如何 / 是否 / 有沒有 / 哪 / 什麼);③ 拿掉記號與「第二題：」後,
+// 有連續 4 個字出現在 user 原話裡(user 的「我」換成「你」再比)。「**要你決定的事**」(不是問句)、
+// 「**要不要我把舊檔刪掉？**」(user 沒這樣問過)照算請求(test_stop_self_audit.sh Test 149a–149d)。
+const HEADING_LINE_RE = /^\s*(?:#{1,6}\s+\S.*|(?:[-*•+]\s*|\d+[.、)）]\s*)?\*\*[^*\n]+\*\*\s*[:：]?)\s*$/
+const HEADING_QUESTION_RE = /(?:[?？]|嗎|呢)$|^(?:為什麼|為何|怎麼|如何|是否|有沒有|哪|什麼)/
+function compactForCompare(text) {
+  return (text || '').replace(/[\s*#>_`\-–•+.,，。、:：;；!！?？「」『』()（）\[\]【】"“”'’]/g, '')
+}
+function restatedHeadingLines(text, userText) {
+  const out = []
+  const user = compactForCompare(userText).replace(/我/g, '你')
+  if (user.length < 4) return out
+  let start = 0
+  for (const line of text.split('\n')) {
+    const end = start + line.length
+    if (HEADING_LINE_RE.test(line)) {
+      const core = line.replace(/^[\s#*\-–•+]+|[\s*:：]+$/g, '').replace(/^\d+[.、)）]\s*/, '').replace(/^第[一二三四五六七八九十\d]+[題問點項][:：]?\s*/, '')
+      const compact = compactForCompare(core)
+      if (HEADING_QUESTION_RE.test(core.trim()) && compact.length >= 4) {
+        for (let index = 0; index + 4 <= compact.length; index += 1) {
+          if (user.includes(compact.slice(index, index + 4))) { out.push([start, end + 1]); break }
+        }
+      }
+    }
+    start = end + 1
+  }
+  return out
 }
 
 function quotedRanges(text) {
@@ -261,10 +297,27 @@ function breaksIn(text, from, to) {
   return out
 }
 
+// 2026-12-11(BL-330 第二種誤擋形狀,161 第 18、35、36、46 次;量測 governance/planning/2026-12-08-stop-check-measurements.md):
+// 描述規則 / 這支檢查本身的句子 ——
+//   ① 命中處前面同一子句 8 字內是「像在 / 看起來像 / 被當成 / 被判成 / 被認成 / 誤認 / 誤擋 / 誤判」(在講某句話看起來像請求);
+//   ② 表格列(行首是 |)點名這支檢查(「該不該問」/ ASK-ROUTE / ask-route)—— 只認表格列,散文裡點名又同句請 user 決定的照擋;
+//   ③「要你 … 的 + 事 / 東西 / 題 …」當名詞片語:片語在子句開頭(或前面只有 和 / 與 / 及 / 或),而且同一句片語後面還接著說它怎樣
+//     (「要你決定的事，一律用繁體中文」「要你用眼睛判斷的東西要附前後圖」);「這兩件是要你決定的事。」片語前有主述、收在句尾、
+//     或後面接選項(「要你決定的事，A 還是 B」)的照擋。
+//   第 8 次「需要你的產品／畫面判斷 | 你看」(類別表的一格)沒收:同樣字面的「這題需要你的判斷」是真請求,字面分不開。
+const DESC_LIKE_RE = /(?:像在|看起來像|被當成|被當作|被判成|被認成|誤認|誤擋|誤判)[^,，。;；:：!！?？\n|]{0,8}$/
+const NAMES_THIS_CHECK_RE = /「該不該問」|ASK-ROUTE|ask-route/
+const NOUN_PHRASE_AFTER_RE = /^[^,，。;；:：!！?？\n|]{0,14}?的(?:事|事情|東西|題|題目|項|項目|部分|段落|地方|範圍)/
+// 片語後面要接述語(一律 / 都 / 要 / 會 / 用 / 附 …),接選項(「要你決定的事，A 還是 B」)不算
+const NOUN_PHRASE_PREDICATE_RE = /^(?:一律|一樣|都|也|要|會|就|才|必須|須|得|應|該|放|寫|列|附|用|照|不|沒|只|先|另|由|在)/
+const NOUN_PHRASE_LEAD_RE = /^(?:[\s*_`|]*|.*(?:和|與|及|或))$/
+
 // 回 [{start, end, name, word, kind}];已排除否定、過去式、引述、描述規則的句子。
-export function askSpans(text, ssot) {
+export function askSpans(text, ssot, options = {}) {
   text = text || ''
   const out = []
+  const restated = restatedHeadingLines(text, options.userText)
+  const inRestated = (pos) => restated.some(([a, b]) => a <= pos && pos < b)
   const quoted = quotedRanges(text)
   const marks = markerRanges(text)
   const sents = sentences(text)
@@ -278,7 +331,14 @@ export function askSpans(text, ssot) {
     const clauseEnd = after.length ? after[0][0] : b
     const clause = text.slice(clauseStart, clauseEnd)
     if (MENTION_RE.test(clause) || FAULT_MENTION_RE.test(clause)) return true
+    if (DESC_LIKE_RE.test(text.slice(clauseStart, pos))) return true
+    if (/^\s*\|/.test(sentence) && NAMES_THIS_CHECK_RE.test(sentence)) return true
     if (STRONG_RE.test(sentence)) return false
+    const phrase = NOUN_PHRASE_AFTER_RE.exec(text.slice(pos + 2, b))
+    if (phrase && NOUN_PHRASE_LEAD_RE.test(text.slice(clauseStart, pos))) {
+      const rest = text.slice(pos + 2 + phrase[0].length, b).replace(/^[\s,，、]+/, '')
+      if (NOUN_PHRASE_PREDICATE_RE.test(rest)) return true
+    }
     if (DESC_GATE_RE.test(sentence)) return true
     const phrases = ssot?.consentPhrases?.length ? ssot.consentPhrases : ['發版']
     if (DESC_RELEASE_RE.test(sentence) && phrases.some((word) => sentence.includes(`「${word}」`))) return true
@@ -290,6 +350,7 @@ export function askSpans(text, ssot) {
       const end = start + match[0].length
       if (!QUOTED_OK.has(name) && quoted.some(([a, b]) => a < start && end <= b + 1)) continue
       if (marks.some(([a, b]) => a <= start && end <= b)) continue
+      if (inRestated(start)) continue
       let pre = text.slice(Math.max(0, start - 12), start)
       const cuts = [...pre.matchAll(CLAUSE_BREAK)]
       if (cuts.length) {
@@ -297,7 +358,7 @@ export function askSpans(text, ssot) {
         pre = pre.slice(last.index + last[0].length)
       }
       pre = neutralizeQuestions(pre, ssot)
-      if (NEG_RE.test(pre) || PAST_RE.test(pre) || COMPLETED_RE.test(pre)) continue
+      if (NEG_RE.test(pre) || PAST_RE.test(pre) || COMPLETED_RE.test(pre) || RETRACT_RE.test(pre)) continue
       if (described(start)) continue
       out.push({ start, end, name, word: match[0], kind: kind || (VIEW_VERB_RE.test(match[0]) ? 'view' : 'decide') })
     }
@@ -311,6 +372,7 @@ export function askSpans(text, ssot) {
     if (quoted.some(([x, y]) => x <= a && b <= y + 1)) continue
     if (!Q_ADDRESS_RE.test(sentence)) continue
     if (restatedOnly(sentence)) continue
+    if (inRestated(a + sentence.search(/\S/))) continue
     if (Q_ANSWER_RE.test(text.slice(b, b + 12))) continue
     out.push({ start: a, end: b, name: '問句交user', word: sentence.trim().slice(0, 40), kind: 'decide' })
   }
@@ -327,11 +389,11 @@ function scopeTokens(text, ssot) {
 }
 
 // 回 [{paragraph, sentence, hit, why}]。請 user 的句子同句或同段要有合法 scope id(或發版同意的說明)+ 出處。
-export function draftProblems(draft, ssot) {
+export function draftProblems(draft, ssot, options = {}) {
   const problems = []
   const paragraphs = (draft || '').split(/\n\s*\n/).filter((paragraph) => paragraph.trim())
   paragraphs.forEach((paragraph, paragraphIndex) => {
-    const spansAll = askSpans(paragraph, ssot)
+    const spansAll = askSpans(paragraph, ssot, options)
     for (const [a, b] of sentences(paragraph)) {
       const sentence = paragraph.slice(a, b)
       if (!sentence.trim()) continue
@@ -404,7 +466,10 @@ if (invokedAsCli()) {
     process.exit(0)
   }
   const draft = readFileSync(0, 'utf8')
-  const problems = draftProblems(draft, ssot)
+  // --user-text-env <變數名>:本回合 user 原話(stop_self_audit.sh 從對話紀錄讀出、經環境變數交進來;不用檔案描述子,因為 Harness 守門擋 node 後面的 < 轉向),給小標題複述判定用;沒給 = 不放行任何小標題
+  const userEnv = argument('--user-text-env')
+  const userText = userEnv !== null ? (process.env[userEnv] ?? '') : ''
+  const problems = draftProblems(draft, ssot, { userText })
   process.stdout.write(`${JSON.stringify({ ok: problems.length === 0, problems, ...view })}\n`)
   process.exit(problems.length === 0 ? 0 : 2)
 }

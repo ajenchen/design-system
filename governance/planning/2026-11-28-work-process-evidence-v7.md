@@ -19,7 +19,7 @@
 | 8 | `governance/planning/2026-09-25-interaction-and-hover-remediation.md`(active) | 改 reference,檔頭列對照 |
 | 9–10 | `governance/planning/m22-citation-backlog.md`、`.claude/tracker/m22-citation-backlog.md` | 檔頭指向 BL-025 |
 | 11 | `.claude/logs/dim74-overlay-backlog.md` | 檔頭指向 BL-026 |
-| 規格 | calendar / data-table / date-picker / sidebar / tooltip / header-canonical 六份規格的「待定 / 待 user 決定 / 待決」 | 句子留在規格、帶 BL 編號(BL-004 / 029 / 027 / 002 / 003 / 028);chart、token-system 兩句是已定案的歷史敘述、color 一句是禁令,列進 `scripts/backlog.mjs` 允許清單 |
+| 規格 | calendar / data-table / date-picker / sidebar / tooltip / header-canonical 六份規格的「待定 / 待 user 決定 / 待決」 | 句子留在規格、帶 BL 編號(BL-004 / 029 / 027 / 002 / 003 / 028);chart、token-system 兩句是已定案的歷史敘述、color 一句是禁令,列進 `scripts/generators/backlog.mjs` 允許清單 |
 
 收攏後:正本 1 處(`governance/backlog/items.json`)+ 產生的視圖(`user-view.md`)。
 
@@ -43,4 +43,4 @@
 ## 4. 為什麼寫進 work-process.md「適用」,不另立規則檔
 
 - `work-process.md` 檔頭:多包 / 多步工作怎麼走只寫在這裡、每次對話都載入;交接資料夾該放什麼本來就寫在「適用」段,這次只補「待辦不放交接夾」。
-- 待辦本身的規則(欄位、去重、查證、視圖)住 `governance/backlog/README.md`,由 `scripts/backlog.mjs`(governance:check 的 backlog stage)與 `enforce_home_charter.sh`(寫入當下)守;本檔不重述。
+- 待辦本身的規則(欄位、去重、查證、視圖)住 `governance/backlog/README.md`,由 `scripts/generators/backlog.mjs`(governance:check 的 backlog stage)與 `enforce_home_charter.sh`(寫入當下)守;本檔不重述。

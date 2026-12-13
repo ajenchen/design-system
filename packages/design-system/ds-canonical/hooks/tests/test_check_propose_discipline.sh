@@ -13,8 +13,10 @@ FAULT_DIR=$(mktemp -d)
 trap 'rm -rf -- "$FAULT_DIR"' EXIT
 # 下面幾格把 hook 複製到 FAULT_DIR 再注入故障;hook 會 source 同層 lib/_turn_boundary.sh(回合判斷的唯一住處,2026-11-21),
 # 一起帶過去,否則每一格都只會量到「helper 不在 → rc70」。
+# 擋下的共用出口 lib/_stop_block.sh(BL-330)同理。
 mkdir -p "$FAULT_DIR/lib" && cp "$DIR/../lib/_turn_boundary.sh" "$FAULT_DIR/lib/_turn_boundary.sh" \
-  || { echo "❌ cannot stage turn-boundary helper into FAULT_DIR" >&2; exit 1; }
+  && cp "$DIR/../lib/_stop_block.sh" "$FAULT_DIR/lib/_stop_block.sh" \
+  || { echo "❌ cannot stage turn-boundary / stop-block helpers into FAULT_DIR" >&2; exit 1; }
 awk '
   { print }
   $0 == "r1_plain_chinese() {" { print "return 1" }
@@ -395,5 +397,57 @@ if [ "$R2_RC" -eq 2 ] && grep -qF 'PROPOSE-WITHOUT-CITE BLOCKER' "$R2_DIR/err"; 
   echo "PASS: R2-T4 出處在上一個 user 回合(範圍不跨回合)→ 擋"
 else
   echo "SUB-FAIL: R2-T4 上一回合的出處被算進這一回合(rc $R2_RC)"; fail=1
+fi
+# ── BL-330(規劃 2.B):擋下走共用出口、帶 [stop:<id>];已知誤擋形狀兩面對照 ──
+# r2_case <名稱> <1 該擋 / 0 不該> <回覆>:一個 user 回合、一則回覆
+r2_case() {
+  printf '%s\n' "$(r2_user '收尾')" "$(r2_text "$3")" >"$R2_DIR/bl330.jsonl"
+  r2_run "$R2_DIR/bl330.jsonl" "$3"
+  local got=0
+  [ "$R2_RC" -eq 2 ] && grep -qF 'PROPOSE-WITHOUT-CITE BLOCKER' "$R2_DIR/err" && got=1
+  if [ "$got" = "$2" ] && { [ "$2" = 1 ] || [ "$R2_RC" -eq 0 ]; }; then
+    echo "PASS: $1"
+  else
+    echo "SUB-FAIL: $1(rc $R2_RC;want $2;$(head -c 200 "$R2_DIR/err"))"; fail=1
+  fi
+}
+r2_case "R2-BL330-T1 擋下訊息第一行帶 [stop:r2](共用出口)" 1 '照規定 caption 配 muted。'
+if head -n 1 "$R2_DIR/err" | grep -qE '^\[stop:r2\] 🚨 PROPOSE-WITHOUT-CITE BLOCKER'; then
+  echo "PASS: R2-BL330-T1b 第一行 = [stop:r2] + 原訊息"
+else
+  echo "SUB-FAIL: R2-BL330-T1b 擋下沒帶 [stop:r2](第一行:$(head -n 1 "$R2_DIR/err" | head -c 120))"; fail=1
+fi
+# 形狀一:「說明文字」裡的「明文」(161 第 32、34、40、44 次)
+r2_case "R2-BL330-T2 「說明文字改了兩處」(說明文字含「明文」兩字)→ 放行" 0 '看得出來的變化只有範例上方那段說明文字，樹本身前後一模一樣。'
+r2_case "R2-BL330-T3 「spec 明文寫了 caption 要配 muted」沒出處 → 照擋" 1 'spec 明文寫了 caption 要配 muted。'
+# 形狀二:描述用的「強制檢查」(161 第 37 次)
+r2_case "R2-BL330-T4 「有真擋，也有「強制檢查」這種描述用字被誤認」→ 放行" 0 '講到規範卻沒附出處那 6 次，有真擋，也有「強制檢查」這種描述用字被誤認。'
+r2_case "R2-BL330-T5 「DS 強制 caption 配 muted」沒出處 → 照擋" 1 'DS 強制 caption 配 muted。'
+# 繞過共用出口:規則自己印 stderr 再 exit 2 → 派發迴圈判儀器失效(70),不當成擋下
+BYPASS_COPY="$R2_DIR/bypass-hooks"
+mkdir -p "$BYPASS_COPY/lib"
+cp "$DIR/../check_propose_discipline.sh" "$DIR/../_log-fire.sh" "$BYPASS_COPY/" 2>/dev/null || cp "$DIR/../check_propose_discipline.sh" "$BYPASS_COPY/"
+cp "$DIR/../lib/_turn_boundary.sh" "$DIR/../lib/_stop_block.sh" "$BYPASS_COPY/lib/"
+# 只動 r2:出口那一行換回「自己印 stderr」,它配對的收尾 )" 換回 exit 2(r3 也有一行 )",所以用 awk 只換 r2 後面第一個)
+cat >"$R2_DIR/bypass.awk" <<'AWK'
+/^  governance_stop_block r2 "\$\(cat << .EOF.$/ { print "  cat >&2 << \047EOF\047"; in_r2 = 1; hits++; next }
+in_r2 && /^\)"$/ { print "  exit 2"; in_r2 = 0; hits++; next }
+{ print }
+END { if (hits != 2) exit 3 }
+AWK
+if awk -f "$R2_DIR/bypass.awk" "$DIR/../check_propose_discipline.sh" >"$BYPASS_COPY/check_propose_discipline.sh"; then
+  printf '%s\n' "$(r2_user '收尾')" "$(r2_text '照規定 caption 配 muted。')" >"$R2_DIR/bypass.jsonl"
+  jq -nc --arg t "$R2_DIR/bypass.jsonl" --arg m '照規定 caption 配 muted。' '{hook_event_name:"Stop",transcript_path:$t,last_assistant_message:$m}' >"$R2_DIR/bypass-in.json"
+  set +e
+  bash "$BYPASS_COPY/check_propose_discipline.sh" <"$R2_DIR/bypass-in.json" >/dev/null 2>"$R2_DIR/bypass-err"
+  BYPASS_RC=$?
+  set -e
+  if [ "$BYPASS_RC" -eq 70 ] && grep -qF 'GOVERNANCE_INTEGRITY' "$R2_DIR/bypass-err"; then
+    echo "PASS: R2-BL330-T6 複本讓 r2 繞過共用出口自己印 → 70(繞過被抓)"
+  else
+    echo "SUB-FAIL: R2-BL330-T6 繞過共用出口沒被抓(rc $BYPASS_RC;$(head -c 160 "$R2_DIR/bypass-err"))"; fail=1
+  fi
+else
+  echo "SUB-FAIL: R2-BL330-T6 突變沒有生效(r2 的出口那一行不是剛好一行)"; fail=1
 fi
 exit $fail

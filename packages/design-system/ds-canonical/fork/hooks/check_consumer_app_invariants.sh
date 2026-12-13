@@ -12,20 +12,30 @@
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/ds-canonical/references/build-ui-canonicals.md#既有 DS 元件 / primitive 優先消費 「任何視覺 / 行為命中既有元件 → 必消費,不 hand-craft raw HTML 繞過」 sha:32e59bcb8797
 # @implements packages/design-system/src/tokens/color/color.spec.md#Action — Primary 「**連結 hover = 換色(`text-primary-hover`),不用底線**」 sha:3de9e8b6b0cf
-# @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Consumer 紀律 「❌ 禁:`sidebar={<div>...</div>}`(應傳 `<Sidebar>` primitive,確保視覺 SSOT」 sha:1aa75fb68066
+# @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Consumer 紀律 「❌ 禁:`sidebar={<div>...</div>}`(應傳 `<Sidebar>` primitive,確保視覺 SSOT」 sha:bba0b8aaa033
+# @implements-reviewed 2026-12-11: 同段 AppShellAside 標頭那條 ❌ 改成「分頁走 `tabsSlot`、右側操作走 `actions`」(BL-427,原本禁標頭放 actions);本檔宣告的是同段「slot 必餵 DS 元件」那條(sidebar / aside 不准餵 raw div),判定不用改
 # @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「也不再用 `<Separator>` 畫 action region 群組線」 sha:3e3b9b6e0abe
 # @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#兩欄 dialog 組合 canonical 「**各欄自帶 `<ScrollArea>` 獨立捲動**——禁兩欄共用單一 ScrollArea / 共用一條捲軸」 sha:0caba9cfe7f6
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「**Consumer apps**(template / fork repos)`apps/**/*.stories.tsx` | `Apps/{app-kebab-name}/{Page Purpose}`」 sha:546a6bd720de
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「**Consumer apps**(template / fork repos)`apps/**/*.stories.tsx` | `Apps/{app-kebab-name}/{Page Purpose}`」 sha:c12ec3c674a5
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「**Shared layers**(只在產品 repo 登記過的共用層,`governance/shared-workspaces.json`)`packages/**/*.stories.tsx` | `Packages/{name}/{Page Purpose}`」 sha:c12ec3c674a5
 # @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「header 內**所有 field-height 控件**(Button / Input / Select / SegmentedControl / Combobox 等)一律 `sm`,禁混雜不同 field height」 sha:7dabef4767ab
-# @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「分組標題帶總數時 = **標題靠左、純數字靠右**(space-between,即 suffix slot 位置 `ml-auto`)」 sha:7fc9a87ce698
-# @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「(1) chevron = **title 後的 suffix inline action**(非 prefix、非獨立按鈕群)」 sha:7fc9a87ce698
+# @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「分組標題帶總數時 = **標題靠左、純數字靠右**(space-between,即 suffix slot 位置 `ml-auto`)」 sha:af88783506c4
+# @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「(1) chevron = **title 後的 suffix inline action**(非 prefix、非獨立按鈕群)」 sha:af88783506c4
+# @implements-reviewed 2026-12-10: 「Row primitives 必須共用的規格」只改兩處文字(BL-383 漂移包 7):水平 padding 改指 `--item-px` 那一節(不再寫 px-3 / sidebar 字面值)、permanent transparent 改成「底色只在 state 出現,不圓」(列本來就不圓,畫面不變);本檔引用的分組標題 / chevron 兩句一字未改,判定不用改
 # @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#Search 的角色判斷 「過濾當前視圖的資料 | **業務** | Data table / Kanban / list 的搜尋框，和 filter / sort / group 同類」 sha:a8cc45f5c93a
 # @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「`indicator="switch"` 開關外觀 = 單獨一個即時生效的設定(全寬顯示)」 sha:823163ebc07d
+# @implements-reviewed 2026-12-12: 段內「`badge` 傳達該 tab 底下的計數」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 # 共用註解遮罩(2026-11-27 r72:r3 的 C24 / C25 對遮掉註解後的內容判,註解裡引用的範例碼不算;豁免標記照舊對原文判)
 source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null || {
   printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: comment mask helper unavailable\n' >&2
+  exit 70
+}
+# 產品登記過的共用層(BL-153):r1–r3 的範圍判斷用 governance_in_shared_workspace;r4 對共用層的 story title 見 r4 前的
+# SHARED_STORY_TITLE_PREFIX(Packages/<名>/;冒用 Apps/ 或其他前綴都擋)
+source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
+  printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: shared-workspace resolver unavailable\n' >&2
   exit 70
 }
 
@@ -77,7 +87,8 @@ esac
 
 FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null)
 # Only check consumer storybook files
-if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$'; then exit 0; fi
+if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$' \
+  && ! { case "$FILE" in *.stories.tsx) governance_in_shared_workspace "$FILE" ;; *) false ;; esac; }; then exit 0; fi
 # Skip DS source
 if echo "$FILE" | grep -qE 'packages/design-system/src/'; then exit 0; fi
 
@@ -155,7 +166,8 @@ esac
 
 FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null)
 # Only check consumer storybook files
-if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$'; then exit 0; fi
+if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$' \
+  && ! { case "$FILE" in *.stories.tsx) governance_in_shared_workspace "$FILE" ;; *) false ;; esac; }; then exit 0; fi
 if echo "$FILE" | grep -qE 'packages/design-system/src/'; then exit 0; fi
 
 CONTENT=$(echo "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null)
@@ -216,7 +228,8 @@ esac
 
 FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null)
 # Cover BOTH stories AND production .tsx in consumer apps
-if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.(tsx|ts)$'; then exit 0; fi
+if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.(tsx|ts)$' \
+  && ! { case "$FILE" in *.tsx|*.ts) governance_in_shared_workspace "$FILE" ;; *) false ;; esac; }; then exit 0; fi
 if echo "$FILE" | grep -qE 'packages/design-system/src/|node_modules/'; then exit 0; fi
 
 CONTENT=$(echo "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null)
@@ -546,7 +559,7 @@ fi
 # C5 類別色實心底的字色不得寫死:任一類別色相 step-6 當底 + 寫死 text-white / text-black。
 # 2026-11-26 改:原本只認「深字桶 yellow/amber/orange/lime + text-white」,桶的名單寫死在這裡,原則一改就說錯話
 # (orange 那天改成白字)。字色由 tokens/categorical-color.ts「實心底字色原則」決定(user 2026-11-26),
-# 消費端只准拿 CAT_SOLID / CAT_SOLID_TOKENS 的配對;DS repo 內同一條規則的 CI 閘 = scripts/categorical-color-invariants.mjs I6。
+# 消費端只准拿 CAT_SOLID / CAT_SOLID_TOKENS 的配對;DS repo 內同一條規則的 CI 閘 = scripts/gates/static/categorical-color-invariants.mjs I6。
 if grep -qE '(^|[^A-Za-z0-9_-])text-(white|black)([^A-Za-z0-9_-]|$)' <<<"$CONTENT" && \
    grep -qE 'bg-\[var\(--color-(blue|green|deep-orange|yellow|red|orange|amber|lime|turquoise|indigo|purple|magenta)-6\)\]' <<<"$CONTENT" && \
    ! grep -q '@cat-solid-ok:' <<<"$CONTENT"; then
@@ -636,8 +649,9 @@ if grep -qE '<(DS\.)?(Select|Combobox|DatePicker|PeoplePicker)\b[^>]*className="
   VIOLATIONS="${VIOLATIONS}  - Field 家族控件 className 硬寬(w-N / w-[Npx])→ 用 width=\"hug\"(內容自適)或預設 fill(field-controls.spec.md「寬度」;WM 詳情 metadata 全 hug 拍板錨例)。特例 → @field-width-ok: <rationale>\n"
 fi
 # C24(2026-11-27,上游判定 E21):header 內的 field-height 控件一律 size="sm"
-# (patterns/header-canonical/header-canonical.spec.md:73「永遠 size="sm"…header 內所有 field-height 控件一律 sm」;
-# Button 預設 md,沒寫 size 就違規)。範圍 = Surface/Dialog/Sheet/PopoverHeader 的 actions={…} 與 <ChromeHeader> 子樹裡的
+# (patterns/header-canonical/header-canonical.spec.md「4. Dismiss icon button(close X)」:「永遠 size="sm"」,header 內「所有 field-height 控件」一律 sm;
+# Button 預設 md,沒寫 size 就違規)。範圍 = Surface/Dialog/Sheet/PopoverHeader 的 actions={…}、AppShellAside 的 actions={…} 那一段
+# (2026-12-11 BL-427 右側面板標頭開了 actions;同一個開標籤的 footer={…} 是底部區、不歸這條)與 <ChromeHeader> 子樹裡的
 # Button / Input / Select / SegmentedControl / Combobox;唯一例外「Tabs 取代整個 header 的 standalone size="lg"」不是這幾種控件。
 # 開標籤以大括號深度判結尾(actions={<Button>…</Button>} 裡的 > 不算)。
 # PERL_TAG_END = C24 / C25 共用的開標籤結尾判法(2026-11-27 規格核對必修 2:C25 原本用 [^/]> 找結尾,停在 => 的 >)。
@@ -656,6 +670,13 @@ HEADER_SIZE_HITS=$(printf '%s' "$CODE_CONTENT" | perl -MEncode -0777 -n -e "$PER
   while ($s =~ /<(?:DS\.)?(?:Surface|Dialog|Sheet|Popover)Header\b/g) {
     my $p = $-[0]; my $e = $tag_end->($s, $p); my $open = substr($s, $p, $e - $p + 1);
     push @regions, $open if $open =~ /\bactions=\{/;
+  }
+  while ($s =~ /<(?:DS\.)?AppShellAside\b/g) {
+    my $p = $-[0]; my $e = $tag_end->($s, $p); my $open = substr($s, $p, $e - $p + 1);
+    next unless $open =~ /\bactions=\{/;
+    my ($st, $d, $k) = ($+[0], 1, $+[0]);
+    for (; $k < length $open && $d > 0; $k++) { my $c = substr($open, $k, 1); if ($c eq "{") { $d++ } elsif ($c eq "}") { $d-- } }
+    push @regions, substr($open, $st, $k - $st);
   }
   while ($s =~ /<(?:DS\.)?ChromeHeader\b/g) {
     my $p = $-[0]; my $e = $tag_end->($s, $p);
@@ -682,7 +703,7 @@ if [ "$HEADER_SIZE_HITS" = '__PARSE_FAILED__' ]; then
   exit 70
 fi
 if [ -n "$HEADER_SIZE_HITS" ] && ! grep -q '@header-control-size-ok:' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - header 內 field-height 控件沒寫 size=\"sm\"(或寫了 md / lg)→ 一律 size=\"sm\"(header-canonical.spec.md:73;Button 預設 md):$(printf '%s' "$HEADER_SIZE_HITS" | tr '\n' ';')。特例 → @header-control-size-ok: <rationale>\n"
+  VIOLATIONS="${VIOLATIONS}  - header 內 field-height 控件沒寫 size=\"sm\"(或寫了 md / lg)→ 一律 size=\"sm\"(header-canonical.spec.md:97;Button 預設 md):$(printf '%s' "$HEADER_SIZE_HITS" | tr '\n' ';')。特例 → @header-control-size-ok: <rationale>\n"
 fi
 # C25(2026-11-27,上游判定 E24 (b)):<DropdownMenuItem> 的 badge= / tag= 或子元素裡放 <Switch> / <Checkbox>
 # → 選單裡的開關用 DropdownMenuCheckboxItem(dropdown-menu.spec.md「Item 類型」CheckboxItem 列;「禁止事項」
@@ -745,6 +766,10 @@ fi
 exit 0
 }
 
+# 登記過的共用層(packages/<名>,governance/shared-workspaces.json;BL-153)裡的 story title 要以什麼開頭;{name} = packages/ 之後那一段。
+# 出處:rules/story-rules.md「Title 命名」Shared layers 列,照 apps/<名> → Apps/<名>/ 的取法推得(AI 推導 2026-12-08,不是 user 拍板)。
+SHARED_STORY_TITLE_PREFIX='Packages/{name}/'
+
 r4_app_story_title() {
 set -uo pipefail
 
@@ -757,8 +782,8 @@ case "${TOOL:-}" in
 esac
 
 FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null)
-# Scope:apps/<name>/**/*.stories.(tsx|ts|mdx)
-if ! echo "$FILE" | grep -qE '(^|/)apps/[^/]+/.+\.stories\.(tsx|ts|mdx)$'; then exit 0; fi
+# Scope:apps/<name>/**/*.stories.(tsx|ts|mdx);以及登記過的共用層 packages/<name>/**/*.stories.(tsx|ts|mdx)(BL-153,下方判定)
+if ! echo "$FILE" | grep -qE '(^|/)(apps|packages)/[^/]+/.+\.stories\.(tsx|ts|mdx)$'; then exit 0; fi
 
 CONTENT=$(echo "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null)
 [ -z "$CONTENT" ] && exit 0
@@ -773,13 +798,45 @@ source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
   exit 70
 }
 APP_NAME=$(governance_app_name_for_path "$FILE")
-[ -z "$APP_NAME" ] && exit 0
+SHARED_WORKSPACE=''
+[ -z "$APP_NAME" ] && SHARED_WORKSPACE=$(governance_shared_workspace_for_path "$FILE")
+[ -z "$APP_NAME" ] && [ -z "$SHARED_WORKSPACE" ] && exit 0
 
 # Find title field(支援 single/double/backtick quote)
 TITLE_LINE=$(grep -m 1 -oE "title:\s*['\"\`][^'\"\`]+['\"\`]" <<<"$CONTENT")
 
 # 若無 title field,skip(no-op stories OK)
 [ -z "$TITLE_LINE" ] && exit 0
+
+if [ -n "$SHARED_WORKSPACE" ]; then
+  SHARED_NAME="${SHARED_WORKSPACE#packages/}"
+  # title 的值:去掉 `title:`、前導空白與開頭引號
+  TITLE_VALUE=$(printf '%s' "$TITLE_LINE" | sed -E "s/^title:[[:space:]]*['\"\`]//")
+  SHARED_EXPECTED=$(printf '%s' "$SHARED_STORY_TITLE_PREFIX" | sed "s/{name}/${SHARED_NAME}/g")
+  case "$TITLE_VALUE" in
+    Apps/*)
+      SHARED_PROBLEM="Apps/<名>/ 是 app 的命名空間;共用層 ${SHARED_WORKSPACE} 的 story 冒用它,會混進某個 app 的側欄分組、和那個 app 的 story 撞 id"
+      ;;
+    "$SHARED_EXPECTED"*) exit 0 ;;
+    *) SHARED_PROBLEM="共用層 ${SHARED_WORKSPACE} 的 story title 必須以 ${SHARED_EXPECTED} 開頭" ;;
+  esac
+  cat >&2 << SHARED_EOF
+🚨 SHARED LAYER STORY TITLE BLOCKER(P0,BL-153)
+
+  File: $FILE
+  Detected title: $TITLE_LINE
+
+  Why blocked:
+    ${SHARED_PROBLEM}
+    (packages/design-system/ds-canonical/rules/story-rules.md「Title 命名」)。
+
+  Fix:
+    title: '${SHARED_EXPECTED}<Page Purpose>'
+
+  Escape(極罕見):add \`// @app-story-title-skip: <rationale>\`
+SHARED_EOF
+  exit 2
+fi
 
 EXPECTED_PREFIX="Apps/${APP_NAME}/"
 
@@ -795,7 +852,7 @@ if ! grep -qE "title:\s*['\"\`]Apps/${APP_NAME}/" <<<"$TITLE_LINE"; then
   Why blocked:
     Consumer apps 內 stories 必用 \`Apps/<app-name>/<page-purpose>\` 開頭 namespace
     (per packages/design-system/ds-canonical/rules/story-rules.md
-    「Title 命名 2-namespace canonical」)。
+    「Title 命名」Consumer apps 列)。
     錯 prefix → Storybook glob 撈到後與 template/其他 app 撞 id → build duplicate
     warning + 只顯第一個 → 新 app 在 sidebar 不可見。
 

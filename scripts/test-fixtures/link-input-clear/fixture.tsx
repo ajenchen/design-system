@@ -1,4 +1,4 @@
-// 「LinkInput 可清除」閘(scripts/link-input-clear-invariant.mjs)C10 與 C1 空白欄位的測試夾具 —— 閘自己掛載的頁面,不是 story。
+// 「LinkInput 可清除」閘(scripts/gates/browser/link-input-clear-invariant.mjs)C10 與 C1 空白欄位的測試夾具 —— 閘自己掛載的頁面,不是 story。
 // 由 scripts/lib/storybook-css-fixture.mjs 用 esbuild 打包、配同一份 storybook 建置的 CSS 在本機靜態頁開。
 //
 // 為什麼不是 story:C10 量的是使用端的 `onBlur` 什麼時候被呼叫(link-input.spec.md「可清除(clearable)」焦點段:輸入框 ↔ × 之間移動不呼叫、

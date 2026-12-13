@@ -60,9 +60,9 @@ const WEEK_START_LABELS: Record<string, string> = { 0: '0 週日', 1: '1 週一'
 const WEEK_START_OPTIONS = [0, 1, 2, 3, 4, 5, 6]
 
 // ── 1. 元件總覽 ────────────────────────────────────────────────────────────────
-// 部位與參數速查照 calendar.spec.md「月檢視 Anatomy」與「API(第一段)」;浮層兩個部位點了才出現,畫面在「狀態行為」那幾則
+// 部位與參數速查照 calendar.spec.md「月檢視 › Anatomy」與「API(第一段)」;浮層兩個部位點了才出現,畫面在「狀態行為」那幾則
 const OVERVIEW_PARTS: [string, string][] = [
-  ['工具列', '在格子區的框外、一列小尺寸控件:左〔‹〕〔今天〕〔›〕+ 月份標題,右〔+ 新事件〕(頁面明示新增入口由頁面提供時才不畫);到格子區隔 tight'],
+  ['工具列', '在格子區的框外、一列小尺寸控件:左〔今天〕〔‹〕〔›〕+ 月份標題,右〔+ 新事件〕(頁面明示新增入口由頁面提供時才不畫);到格子區隔 tight'],
   ['格子區外框', '只圍星期列與週列(同表格的框只圍表格);預設不貼邊、一定有框;flush(貼邊)時格子區貼齊容器左右下、不畫框、格線保留'],
   ['星期列', '格陣第一列,文字置中、次要字色、不畫底色與直線,底線保留;窄寬時縮成一個字'],
   ['週數欄', '選用(showWeekNumbers),左側 33 寬,週數放在與日期框同一個 24 框裡'],
@@ -83,7 +83,7 @@ const OVERVIEW_PROPS: [string, string, string][] = [
   ['moreListMaxHeight', '9 列 + 半列', '「+N」清單的高度上限,只能往更矮調'],
   ['locale / weekStartsOn', "'zh-TW' / 從語系推", '標題、星期名、時間格式與週起始日'],
   ['eventTimeFormat', '跟語系(zh-TW 12 小時)', '事件開始時間的寫法'],
-  ['eventDateFormat', 'DatePicker 預設日期寫法 + locale', '詳情時間欄(與議程跨日時刻)的日期段寫法;值同 DatePicker 的 formatOptions + locale'],
+  ['eventDateFormat', 'DatePicker 預設日期寫法 + locale', '詳情開始 / 結束兩欄(與議程跨日時刻)的日期段寫法;值同 DatePicker 的 formatOptions + locale'],
   ['labels', '繁中', '讀屏字串(CalendarLabels)'],
   ['moreLabel', '+N', '「+N」的計數文字'],
   // 第二段(2026-11-28,calendar-views.spec.md「API」)
@@ -469,6 +469,8 @@ const detailEvents: CalendarEvent[] = [
   { id: 'd1', title: '設計審查', start: `${thisMonth}-05T10:00`, end: `${thisMonth}-05T11:00`, color: 'blue', categoryId: 'meeting', location: '台北辦公室 3F 大會議室', description: '結帳頁改版第二輪:確認信用卡分期的金額顯示與錯誤訊息。' },
   { id: 'd2', title: 'Alex 休假', start: `${thisMonth}-20`, end: `${thisMonth}-23`, color: 'yellow', allDay: true, categoryId: 'leave' },
   { id: 'd3', title: '客戶會議', start: `${thisMonth}-25T15:00`, end: `${thisMonth}-25T16:00`, color: 'orange', categoryId: 'customer', location: '宏達工業 新竹廠' },
+  // 有時段、過夜(開始 / 結束兩列各寫一天;2026-12-08 BL-353 起訖拆兩列,閘 DT-split 三種之一)
+  { id: 'd4', title: '夜間部署', start: `${thisMonth}-09T22:00`, end: `${thisMonth}-10T01:00`, color: 'blue', categoryId: 'meeting' },
 ]
 const DETAIL_CATEGORIES = [
   { id: 'meeting', name: '內部會議', color: 'blue' },
@@ -482,9 +484,9 @@ export const DetailOpen: Story = {
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
       <div className="text-body text-fg-muted space-y-1" data-story-notes>
         <div>• <b>位置</b>:與選單的子選單同一種擺法 —— 開在事件右側、頂端對齊、與事件隔 8;右邊放不下才翻到左側(例:最右一欄 7/25 的「客戶會議」)</div>
-        <div>• <b>寬與標題列</b>:寬 27rem = 432(版面間距用大檔,時間欄進編輯兩端不被裁);標題列放事件名稱、字和對話框標題一樣大(16),右側〔⋯〕〔×〕與標題同一條中線,標題列下不畫線;沒有儲存鈕,每一欄自己提交</div>
+        <div>• <b>寬與標題列</b>:寬 = 360(版面間距用大檔;開始、結束各一列,進編輯也放得下);標題列放事件名稱、字和對話框標題一樣大(16),右側〔⋯〕〔×〕與標題同一條中線,標題列下不畫線;沒有儲存鈕,每一欄自己提交</div>
         <div>• <b>間距</b>:標題到第一欄 24、欄與欄 16、最後一欄到底 16(兩種密度相同;按鈕與欄位大小跟著頁面密度)</div>
-        <div>• <b>欄位</b>:標題(可改時才有;改完標題列跟著換)、時間(同一天合併成一段)、全天(開關直接切)、地點、說明、類別,標籤在上;Esc 一次關一層,焦點回打開它的那一段</div>
+        <div>• <b>欄位</b>:標題(可改時才有;改完標題列跟著換)、開始、結束(各一列;改開始整筆跟著移)、全天(開關直接切)、地點、說明、類別,標籤在上;產品可依事件只留其中幾欄、再接自己的欄位;Esc 一次關一層,焦點回打開它的那一段</div>
       </div>
       <div className="flex-1 min-h-0">
         <CalendarDemo events={detailEvents} defaultReferenceDate={now} today={now} locale={LOCALE} categories={DETAIL_CATEGORIES} />
@@ -496,7 +498,8 @@ export const DetailOpen: Story = {
     await userEvent.click(tile)
     // 浮層的名字 = 事件標題本身(標題列 PopoverTitle 自動接 aria-labelledby)
     const detail = await within(document.body).findByRole('dialog', { name: '設計審查' })
-    await expect(within(detail).getByText('時間')).toBeTruthy()
+    await expect(within(detail).getByText('開始')).toBeTruthy()
+    await expect(within(detail).getByText('結束')).toBeTruthy()
     await expect(within(detail).getByText('台北辦公室 3F 大會議室')).toBeTruthy()
     await expect(tile).toHaveAttribute('data-detail-open')
   },
@@ -567,6 +570,53 @@ export const DetailFromMoreList: Story = {
   },
 }
 
+// ── 5e. 狀態行為:近午夜的短事件(要捲到底才看得到:一開始捲到 22:00)──────────────────────────────────
+// 開始在 23:30 之後、不到 30 分的事件照 30 分畫成一整行,往下畫過 24:00、不壓回;時間格在 24:00 底下多留最晚那一塊超出的高度、24:00 那條線照畫
+//(calendar-views.spec.md「事件方塊」位置【MIDNIGHT-EXTEND(定)】)。7/18 沒有近午夜的短事件:不多留(日檢視切過去看)。
+const lateDay = (day: number, time: string) => `${thisMonth}-${String(day).padStart(2, '0')}T${time}`
+const lateNightEvents: CalendarEvent[] = [
+  { id: 'n1', title: '夜間備份檢查', start: lateDay(12, '23:30'), end: lateDay(12, '23:45'), color: 'blue' },
+  { id: 'n2', title: '值班交接', start: lateDay(13, '23:40'), end: lateDay(13, '23:50'), color: 'blue' },
+  { id: 'n3', title: '跨夜部署', start: lateDay(14, '23:50'), end: lateDay(15, '00:40'), color: 'purple' },
+  { id: 'n4', title: '資料庫維護通知', start: lateDay(15, '23:50'), end: lateDay(16, '00:00'), color: 'turquoise' },
+  { id: 'n5', title: '日報上傳截止', start: lateDay(16, '23:55'), end: lateDay(16, '23:55'), color: 'red' },
+  { id: 'n6', title: '發版檢討', start: lateDay(17, '23:00'), end: lateDay(17, '23:30'), color: 'blue' },
+  { id: 'n7', title: '上線確認', start: lateDay(17, '23:45'), end: lateDay(18, '00:00'), color: 'purple' },
+  { id: 'n8', title: '週末巡檢', start: lateDay(18, '21:00'), end: lateDay(18, '22:00'), color: 'blue' },
+]
+
+export const LateNightShortEvents: Story = {
+  name: '狀態行為:近午夜的短事件',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '開始在 23:30 之後、不到 30 分的事件照 30 分畫成一整行字,往下畫過 24:00 那條線、不壓回 24:00。時間格在 24:00 底下多留「看得見的日子裡最晚那一塊超出的高度」:這一週最晚的是 7/16 23:55 的「日報上傳截止」(零長度,撐到 24:25),多留 25 分 ≈ 24px;有超出時 24:00 那條線照畫,有外框也畫。7/12「夜間備份檢查」23:30 開始、撐到 24:00 剛好,沒有超出;7/14「跨夜部署」開始那天那一段一樣撐到 24:20,隔天從 0 時起。日檢視只算那一天:7/15 多留 20 分;切到 7/18(沒有近午夜的短事件)不多留,有外框時最後一格不畫底線、外框就是那一條。一開始捲到 22:00;右側控制面板可切貼邊與從週或日開始。',
+      },
+    },
+  },
+  args: { flush: false, defaultView: 'week' },
+  argTypes: {
+    flush: { control: 'boolean' },
+    defaultView: { control: 'radio', options: ['week', 'day'] },
+  },
+  render: (args) => (
+    <div data-layout-body="fill" className={args.flush ? 'h-screen bg-surface' : 'h-screen px-[var(--layout-space-loose)] bg-canvas'}>
+      <CalendarDemo
+        key={args.defaultView}
+        events={lateNightEvents}
+        defaultReferenceDate={now}
+        today={now}
+        locale={LOCALE}
+        views={['day', 'week']}
+        defaultView={args.defaultView === 'day' ? 'day' : 'week'}
+        scrollTime="22:00"
+        flush={args.flush}
+      />
+    </div>
+  ),
+}
+
 // ── Accessibility ─────────────────────────────────────────────────────────
 // 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
 export const Accessibility = {
@@ -575,7 +625,7 @@ export const Accessibility = {
     <div className="max-w-3xl p-[var(--layout-space-loose)] text-body text-fg-secondary">
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
       <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p><b>Grid role</b>:月格容器 <code>role="grid"</code> + <code>aria-label</code>(月份)。星期列是格陣的第一個 <code>role="row"</code>,每格 <code>role="columnheader"</code>(看得見「週日」,讀屏名稱是完整星期名「星期日」);其後每一週一個 <code>role="row"</code>(<code>display:contents</code> 保 CSS grid 佈局),每格 <code>role="gridcell"</code>(非互動容器),日期數字按鈕帶 <code>aria-label</code>(完整日期 + 事件數,例「2026年7月12日 星期日,1 個事件」;1 號畫面上寫「7月1日」不影響名稱);今天另加 <code>aria-current="date"</code>、名稱前加「今天,」。這些讀屏字串都可經 <code>labels</code> 逐鍵覆寫。事件 tile <code>role="button"</code> + <code>aria-label</code>{'「{標題},{開始時間 或 起訖日期}{,全天}」'}(例「設計審查,上午10:00」「Alex 休假,7月20日 – 7月22日,全天」;<code>labels.event</code> 可覆寫);唯讀的事件不是按鈕、不命名,標題與時間就是格子內容的一部分。週列在捲動區裡捲,捲動區本身不是 Tab 停靠點。工具列的 ‹ / 今天 / › 包在 <code>{'<nav aria-label>'}</code> 裡(預設「行事曆月份導覽」)。</p>
+        <p><b>Grid role</b>:月格容器 <code>role="grid"</code> + <code>aria-label</code>(月份)。星期列是格陣的第一個 <code>role="row"</code>,每格 <code>role="columnheader"</code>(看得見「週日」,讀屏名稱是完整星期名「星期日」);其後每一週一個 <code>role="row"</code>(<code>display:contents</code> 保 CSS grid 佈局),每格 <code>role="gridcell"</code>(非互動容器),日期數字按鈕帶 <code>aria-label</code>(完整日期 + 事件數,例「2026年7月12日 星期日,1 個事件」;1 號畫面上寫「7月1日」不影響名稱);今天另加 <code>aria-current="date"</code>、名稱前加「今天,」。這些讀屏字串都可經 <code>labels</code> 逐鍵覆寫。事件 tile <code>role="button"</code> + <code>aria-label</code>{'「{標題},{開始時間 或 起訖日期}{,全天}」'}(例「設計審查,上午10:00」「Alex 休假,7月20日 – 7月22日,全天」;<code>labels.event</code> 可覆寫);唯讀的事件不是按鈕、不命名,標題與時間就是格子內容的一部分。週列在捲動區裡捲,捲動區本身不是 Tab 停靠點。工具列的 今天 / ‹ / › 包在 <code>{'<nav aria-label>'}</code> 裡(預設「行事曆月份導覽」)。</p>
         <p><b>Keyboard 行為</b>(實作現況,2026-09-24 補齊 W3C APG Data Grid):</p> {/* 來源:https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/grid/grid-pattern.html#L205-L221 */}
         <ul className="list-disc pl-5 space-y-1">
           <li>Tab — 整個月格陣只停一次(roving tabindex:只有目前焦點日的日期鈕進 Tab 序列,其餘日期鈕與全部事件方塊都不進);進來時停在今天,今天不在本月則停在該月 1 號</li>

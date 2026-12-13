@@ -186,7 +186,7 @@ expect_pass_silent "21. Linear vs Non-linear / Gestalt proximity → silent"
 run_hook_write "$SPEC" $'# Foo\n\nLinear 的 sidebar 也這樣收合。'
 expect_warn "22. 產品 Linear 無來源 → BLOCK" "缺 inline citation"
 
-# ── A29(2026-11-16):判定改由 lib/benchmark-citation.mjs 共用(全樹檢查 scripts/benchmark-citation-invariant.mjs 讀同一支)──
+# ── A29(2026-11-16):判定改由 lib/benchmark-citation.mjs 共用(全樹檢查 scripts/gates/static/benchmark-citation-invariant.mjs 讀同一支)──
 
 # 23. partial:段裡一家有來源、另一家沒有 → 擋(perl 版段落層級放行)
 run_hook_write "$SPEC" $'# Foo\n\nPolaris(https://polaris.shopify.com/components/feedback-indicators/banner)與 Carbon 都把關閉鈕放右上。'

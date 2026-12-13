@@ -18,7 +18,7 @@
  * Primer / Carbon / W3C APG 樹直接不做收合動畫(原始碼連結見 motion.spec.md「開合動畫:何時播、怎麼收尾」)。
  *
  * 消費者只有同目錄的兩份開合動畫 SSOT(`overlay-motion.ts` 的 overlayMotion / surfaceMotion、`disclosure-motion.ts`
- * 的 disclosureMotion);元件不直接用它 —— 閘 `scripts/motion-ssot-invariant.mjs` 擋「SSOT 以外宣告開合動畫」。
+ * 的 disclosureMotion);元件不直接用它 —— 閘 `scripts/tools/motion-ssot-invariant.mjs` 擋「SSOT 以外宣告開合動畫」。
  */
 
 /** @internal 關閉狀態保持收起動畫的最後一格(只給 tokens/motion 底下的開合動畫 SSOT 組字串用)。 */

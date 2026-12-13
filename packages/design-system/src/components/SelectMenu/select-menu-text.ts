@@ -3,7 +3,7 @@
  *
  * 取值順序(每個鍵各自):SelectMenu 的同名參數 → I18nProvider `select-menu.<鍵>` → 下面的預設中文(`../../lib/i18n/README.md`「Fallback chain」)。
  * 鍵 = SelectMenu 的參數名(`aria-label` 參數的鍵叫 `ariaLabel`);`listboxLabel` 沒有參數,只經 I18nProvider 換。
- * 住在這裡不在 select-menu.tsx:主檔已超過 `scripts/code-quality-audit.mjs` 的 800 行上限,新增的字放旁邊這一支(同 select-menu-keyboard.ts 搬家理由)。
+ * 住在這裡不在 select-menu.tsx:主檔已超過 `scripts/gates/static/code-quality-audit.mjs` 的 800 行上限,新增的字放旁邊這一支(同 select-menu-keyboard.ts 搬家理由)。
  */
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 

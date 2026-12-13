@@ -117,4 +117,12 @@ if [ "$got" -ne 2 ] \
   exit 1
 fi
 
+# 2026-12-06(BL-153):產品登記過的共用層 packages/<名>/src 同 app 的 src;沒登記 = 不在品質範圍(對照組)
+FILE="$TMP/packages/ui/src/Toolbar.tsx"
+mkdir -p "$(dirname "$FILE")" "$TMP/governance"
+printf 'export const bad: any = 1\n' > "$FILE"; expect 0 shared-layer-unregistered-control
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"]}\n' > "$TMP/governance/shared-workspaces.json"
+expect 2 shared-layer-registered-any
+printf 'export const clean: string = "ok"\n' > "$FILE"; expect 0 shared-layer-registered-clean
+
 echo '✅ consumer code-quality standalone + authenticated registry closure PASS'

@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// visual-audit 幾何 / 顏色斷言:**契約 + 讀值 + 判定**(scripts/visual-audit.mjs 只負責開 story 與呼叫)
+// visual-audit 幾何 / 顏色斷言:**契約 + 讀值 + 判定**(scripts/gates/browser/visual-audit.mjs 只負責開 story 與呼叫)
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // **為什麼抽出來**(2026-09-29,待辦總帳 OE8;2026-09-27 起草、未納入):斷言引擎從 2026-09-12 起有兩個查實的缺陷,
@@ -10,7 +10,7 @@
 //   2. `gap` 用 `parseFloat(getComputedStyle(el).gap) || 0`:grid 只設 column-gap 時 computed 逐字回 `"normal 12px"`
 //      (實測 Field horizontal `grid gap-x-3`)→ parseFloat NaN → `|| 0` → 0 → **必假紅**;row / column 不同值
 //      (`"8px 16px"`)則只讀到 row。「沒讀到」被讀成「0」正是 M37 第八個形狀。
-// 判定抽成純函式後,判定表(scripts/test-visual-audit.mjs)可以不開 Storybook 就證明兩面;讀值(readGeometryInPage)
+// 判定抽成純函式後,判定表(scripts/tests/gates/browser/test-visual-audit.mjs)可以不開 Storybook 就證明兩面;讀值(readGeometryInPage)
 // 用合成 DOM 在真瀏覽器裡驗。
 //
 // 契約(visual-assertions.json 的 `assertions[]`;未知 type / 欄位一律在載入時 fail-closed,不靠引擎吞):

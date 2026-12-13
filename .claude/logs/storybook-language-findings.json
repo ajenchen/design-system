@@ -733,7 +733,7 @@
    "storiesScanned": 15,
    "issues": [
     {
-     "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Input/input.stories.tsx:30",
+     "fileLine": "packages/design-system/src/components/Input/input.stories.tsx:30",
      "type": "jargon",
      "原文": "純展示（read-only 內容）— 無 input chrome / 無互動 affordance",
      "問題": "「input chrome」「affordance」是工程/設計術語,對 PM 或一般讀者不好懂;這是展示頁對使用者說明模式用途的散文,不是 prop 名。",
@@ -741,7 +741,7 @@
      "severity": "marginal"
     },
     {
-     "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Input/input.stories.tsx:82",
+     "fileLine": "packages/design-system/src/components/Input/input.stories.tsx:82",
      "type": "jargon",
      "原文": "顯示/隱藏密碼 — 宣告式 API，Field 自動決定 icon 尺寸和 hover 背景",
      "問題": "這是「顯示/隱藏密碼」示範的說明,「宣告式 API」是實作風格黑話,對看示範的人是離題資訊。",
@@ -749,7 +749,7 @@
      "severity": "marginal"
     },
     {
-     "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Input/input.anatomy.stories.tsx:246",
+     "fileLine": "packages/design-system/src/components/Input/input.anatomy.stories.tsx:246",
      "type": "verbose",
      "原文": "naked = 無 chrome，host cell 提供 border/focus（@internal cell-as-input）；bare 2026-07-09 退役",
      "問題": "Props 表(使用者可見)裡塞了「bare 2026-07-09 退役」這種變更記錄雜訊——已退役的 variant + 日期不該出現在 API 說明。",
@@ -763,7 +763,7 @@
    "storiesScanned": 15,
    "issues": [
     {
-     "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/LinkInput/link-input.anatomy.stories.tsx:268",
+     "fileLine": "packages/design-system/src/components/LinkInput/link-input.anatomy.stories.tsx:268",
      "type": "jargon",
      "原文": "display 態改包 Field naked wrapper（D-path opt-in，DataTable cell display↔edit 像素對齊；本元件 edit 無 endIcon，故僅 wrapper 無 ItemSuffix）",
      "問題": "使用者可見的 prop 說明幾乎全是內部黑話(「D-path opt-in」「ItemSuffix」「naked wrapper」),讀者無法理解這個 prop 做什麼。",
@@ -782,7 +782,7 @@
    "storiesScanned": 12,
    "issues": [
     {
-     "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Notice/notice.principles.stories.tsx:48",
+     "fileLine": "packages/design-system/src/components/Notice/notice.principles.stories.tsx:48",
      "type": "jargon",
      "原文": "自身有 dismiss 按鈕 + onDismiss callback,但不管 dismiss 後的 mount / unmount 生命週期,也無 auto-dismiss 計時",
      "問題": "「何時不用」說明用了 React 黑話「mount / unmount 生命週期」,設計師/PM 讀不懂差別在哪。",
@@ -796,7 +796,7 @@
    "storiesScanned": 13,
    "issues": [
     {
-     "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/NumberInput/number-input.anatomy.stories.tsx:748",
+     "fileLine": "packages/design-system/src/components/NumberInput/number-input.anatomy.stories.tsx:748",
      "type": "jargon",
      "原文": "hyphen - + fg-disabled（M24 state > emphasis）",
      "問題": "可見說明字裡漏出內部規則代號「M24 state > emphasis」,讀者不知 M24 是什麼。",
@@ -810,7 +810,7 @@
    "storiesScanned": 11,
    "issues": [
     {
-     "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/OverflowIndicator/overflow-indicator.principles.stories.tsx:46",
+     "fileLine": "packages/design-system/src/components/OverflowIndicator/overflow-indicator.principles.stories.tsx:46",
      "type": "mixed-language",
      "原文": "展示已知數量的 collapse;「我有 N 個 item,看不下去」+1 visual,點開展開或 expand",
      "問題": "中英亂夾(collapse / item / +1 visual / expand)且語意含糊,「看不下去」「點開展開或 expand」冗贅重複,讀起來像草稿。",
@@ -818,7 +818,7 @@
      "severity": "material"
     },
     {
-     "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/OverflowIndicator/overflow-indicator.anatomy.stories.tsx:548",
+     "fileLine": "packages/design-system/src/components/OverflowIndicator/overflow-indicator.anatomy.stories.tsx:548",
      "type": "verbose",
      "原文": "tabIndex=0 + role=\"button\" + aria-haspopup=\"dialog\"；2026-06-01 #13 由純 passive 改 focusable，修 WCAG 2.1.1 違反",
      "問題": "無障礙說明中夾帶「2026-06-01 #13 由純 passive 改 focusable」這種變更記錄/issue 編號,對讀者是雜訊。",
@@ -832,7 +832,7 @@
    "storiesScanned": 10,
    "issues": [
     {
-     "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Pagination/pagination.stories.tsx:20",
+     "fileLine": "packages/design-system/src/components/Pagination/pagination.stories.tsx:20",
      "type": "verbose",
      "原文": "當前頁 `aria-current=\"page\"`,選中 = 主色描邊+染字不染底;選中之上 hover 升 hover 階、按壓 active 階。",
      "問題": "展示頁 caption 把 anatomy 級的視覺/狀態規格與 aria 屬性全塞進來(這些在設計規格頁已詳述),展示層應只說這個 demo 給人看什麼。",
@@ -840,7 +840,7 @@
      "severity": "material"
     },
     {
-     "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Pagination/pagination.stories.tsx:38",
+     "fileLine": "packages/design-system/src/components/Pagination/pagination.stories.tsx:38",
      "type": "verbose",
      "原文": "分頁完整功能 own 在本元件(SSOT),layout = 資訊左、操作群(頁碼+每頁筆數)右,對齊 Ant 源碼結構;換每頁筆數自動回第 1 頁。",
      "問題": "冗長且中英夾雜:「own 在本元件」是 Chinglish,「SSOT」「對齊 Ant 源碼結構」「layout =」是內部/實作黑話,不適合展示頁對使用者的說明。",
@@ -848,7 +848,7 @@
      "severity": "material"
     },
     {
-     "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Pagination/pagination.stories.tsx:62",
+     "fileLine": "packages/design-system/src/components/Pagination/pagination.stories.tsx:62",
      "type": "jargon",
      "原文": "恆 ≤ 7 格位、雙側 … 摺疊(boundary/sibling = 1/1,MUI 預設同款)",
      "問題": "「boundary/sibling = 1/1」是 API 參數黑話,展示 caption 的讀者無法解讀。",
@@ -856,7 +856,7 @@
      "severity": "marginal"
     },
     {
-     "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Pagination/pagination.stories.tsx:89",
+     "fileLine": "packages/design-system/src/components/Pagination/pagination.stories.tsx:89",
      "type": "jargon",
      "原文": "照常渲染保持版面穩定(Ant hideOnSinglePage=false + MUI 同);total=0 則整個不渲染",
      "問題": "「Ant hideOnSinglePage=false」是第三方 API 屬性名,直接出現在給使用者看的說明裡。",
@@ -870,7 +870,7 @@
    "storiesScanned": 15,
    "issues": [
     {
-     "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/PeoplePicker/people-picker.anatomy.stories.tsx:81",
+     "fileLine": "packages/design-system/src/components/PeoplePicker/people-picker.anatomy.stories.tsx:81",
      "type": "verbose",
      "原文": "display 模式渲 ChevronDown + naked wrapper(opt-in 逃生門;2026-07-08 A 案後 DataTable 預設不傳)",
      "問題": "Props 說明夾帶內部決策代號「A 案」與日期 changelog,讀者無從理解「A 案」是什麼。",

@@ -198,7 +198,7 @@ function ValueIconDemo() {
 }
 
 /* ── 值的前綴圖示 量測(test-only)── */
-// 只給 scripts/data-table-link-cell-invariant.mjs L11 量:每一種狀態各一格(data-probe = 狀態),讀者看的範例是上一則。
+// 只給 scripts/gates/browser/data-table-link-cell-invariant.mjs L11 量:每一種狀態各一格(data-probe = 狀態),讀者看的範例是上一則。
 export const ValueIconProbe: Story = {
   name: '值的前綴圖示(量測)',
   tags: ['test-only'],

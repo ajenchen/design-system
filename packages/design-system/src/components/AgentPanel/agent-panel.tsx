@@ -7,7 +7,7 @@
  *   = AppShell「版面規則」(app-shell.spec.md;在 AppShell 裡由 AppShell 算,單獨使用時同一支 layout-model 只算自己);
  *   預設寬 360 / 400 / 640(本檔 AGENT_PANEL_WIDTH_MIN / DEFAULT / MAX,沒有 CSS token);把手=ResizeHandle pattern,
  *   鍵盤等價=WAI-ARIA separator 同 DataTable 欄寬慣例;開合 --motion-duration-surface。
- * - 標題列:ChromeHeader(header-canonical;chrome 內控件一律 sm);品牌區=gap-2+24 標誌;
+ * - 標題列:ChromeHeader(header-canonical;chrome 內控件一律 sm);品牌區=gap-2+24 標誌(讀 CHROME_HEADER_AVATAR_PX,header-canonical 4.5);
  *   標題+chevron=單一複合觸發鈕:**原生 `<button>`,不包 Button 殼**(Button 會多出左 9 / 右 5 內距
  *   與 28 高的懸停底,見 agent-panel.spec.md「禁用 Button 殼」);語意仍同 Polaris disclosure /(來源:https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Button/Button.tsx#L35-L36)
  *   Combobox 觸發器,chevron=裝飾性指示(inline-action.spec.md Q1);
@@ -49,6 +49,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { useOverlayCoexistence, CoexistenceMask } from '@/design-system/lib/overlay-coexistence'
 import { useCursorMover } from '@/design-system/hooks/use-input-modality'
 
@@ -63,6 +64,7 @@ const StopFilled = createLucideIcon('StopFilled', [
 import { Button, type ButtonProps } from '@/design-system/components/Button/button'
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
+import { CHROME_HEADER_AVATAR_PX } from '@/design-system/patterns/header-canonical/chrome-header-avatar'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { fieldChromeVariants, keepFieldFocusBeforeUnmount, pressFieldClear } from '@/design-system/components/Field/field-wrapper'
 import {
@@ -200,7 +202,7 @@ export interface AgentPanelProps extends React.HTMLAttributes<HTMLDivElement> {
    * 結果就是**沒傳的那些照舊點了不關**,而全庫最像產品的那則範例(`agent-panel.stories.tsx` 的 URL 註冊表示意)剛好沒傳,
    * 於是使用者在預覽站上點遮罩「根本沒有任何反應」(2026-09-18 user 回報)。這正是本家族已經立過的規矩:
    * spec §2「固定 anatomy 恆渲染」與 M23(f)「可省略 callback ≠ 可省略行為 —— 無內建行為的 callback 一律必填 prop(型別層擋)」。
-   * 面板自己關不了(`open` 住在 `AgentPanelDock`),所以它沒有內建 fallback → 必填。機械閘:`scripts/agent-panel-fixed-anatomy-invariant.mjs`。
+   * 面板自己關不了(`open` 住在 `AgentPanelDock`),所以它沒有內建 fallback → 必填。機械閘:`scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs`。
    */
   onClose: () => void
 }
@@ -497,8 +499,8 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     //   而且 Dialog 的並存遮罩算洞時把它當「遮罩不是洞」跳過(overlay-coexistence.ts `boxes()`)。modal 的外部點擊守衛(createPersistentGuard)看到
     //   目標在保留區子樹裡就不關 —— 遮罩是常駐殼的子節點,自然在裡面。點在並存 modal 上面 = 點到遮罩 = 只關面板、modal 留著(2026-09-17 a 案不變)。
     // - 是面板根節點的**兄弟**不是子節點:根節點 z-[45] 自成堆疊脈絡,遮罩放進去就只在面板裡比;放在外面才跟並存定位框(z-40)同一層比、蓋得到它。
-    // 幾何與「點遮罩關閉面板」由 `scripts/app-shell-layout-invariant.mjs` 機械守住;
-    // 「`onClose` 必填、不得以 callback 有無當行為閘」由 `scripts/agent-panel-fixed-anatomy-invariant.mjs` 守住。
+    // 幾何與「點遮罩關閉面板」由 `scripts/gates/browser/app-shell-layout-invariant.mjs` 機械守住;
+    // 「`onClose` 必填、不得以 callback 有無當行為閘」由 `scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs` 守住。
     const showScrim = overlayActive
     return (
       <>
@@ -684,7 +686,7 @@ function HistoryRow({
           // 行內動作恆在 DOM;鍵盤用 → 進得去、不在 Tab 路上(B9,Command 的 routeCommandRowKeys 提供);
           // 懸停/focus-visible 瞬間出現(不淡入,待辦總帳 L9)=ItemSuffix hoverReveal SSOT,鍵盤反白這一列時也浮出(cursorByKeyboard)。
           /* endContent 只放這一顆 ItemSuffix hoverReveal → MenuItem 不再包自己的後綴容器,直接拿它當列的右端後綴(與字的距離由 MenuItem 補成本列右內距):
-             收起時寬 0、不佔位,字用滿整列;出現時字截斷讓位(BL-221,item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
+             收起時寬 0、不佔位,字用滿整列;出現時字截斷讓位(BL-221,row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
              鍵盤反白這一列時另加的出現條件掛 `hover-reveal-expanded`(只掛 opacity-100 會是寬 0 的透明鈕)。 */
           <ItemSuffix
             hoverReveal
@@ -795,11 +797,13 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
     // ChromeHeader 預設 gap-2 是 slot 內間距,長標題截斷時 chevron 會貼到 28px 圖示鈕被讀成同一群)。
     // 不自畫底色:標頭坐在面板自己的面上(並排 bg-surface / 浮層 bg-surface-raised),底色屬於面板
     // (header-canonical.spec.md「6. Background ownership」nested = transparent)。2026-12-02 前自畫 bg-surface,
-    // dark 的 --surface 是半透明 white-a08 → 疊兩層比內容亮(BL-200);機械面 scripts/nested-header-background-invariant.mjs。
+    // dark 的 --surface 是半透明 white-a08 → 疊兩層比內容亮(BL-200);機械面 scripts/gates/static/nested-header-background-invariant.mjs。
     return (
       <ChromeHeader ref={ref} className={cn('gap-[var(--layout-space-loose)]', className)} {...props}>
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <AgentLogo state={logoState} size={24} />
+          {/* 標頭左側的品牌標誌 = 外框標頭頭像,讀同一個常數(header-canonical.spec.md 4.5「Sync invariant」;
+              2026-12-09 前寫死 24,不在同步清單,稽核 L-39) */}
+          <AgentLogo state={logoState} size={CHROME_HEADER_AVATAR_PX} />
           <Popover open={historyOpen} onOpenChange={setHistoryOpen}>
             <PopoverTrigger asChild>
               {/* 標題+chevron 複合觸發:幾何沿用品牌區前例(238cdf91:gap-2 / 零 padding);
@@ -1350,7 +1354,7 @@ const AgentToolbar = React.forwardRef<HTMLDivElement, AgentToolbarProps>(
         // 常駐(最後一則)= 在流內佔位,底部才能守 --layout-space-bottom;懸停顯示 = 絕對定位於輪距內,
         // 出現/消失完全不推擠版面(輪距 40 ≥ 8+24+8)。
         // 鍵盤那一條用 has-[:focus-visible] 不用 focus-within(2026-10-21,r1b DT-06 同族):滑鼠點「複製」focus-within 就成立,
-        // 指標移開後工具列一直亮到焦點離開(理由的住所 = item-anatomy.tsx `SUFFIX_HOVER_REVEAL_BY_GROUP` 的 JSDoc;閘 scripts/test-hover-revealed-affordances.mjs)。
+        // 指標移開後工具列一直亮到焦點離開(理由的住所 = item-anatomy.tsx `SUFFIX_HOVER_REVEAL_BY_GROUP` 的 JSDoc;閘 scripts/tests/test-hover-revealed-affordances.mjs)。
         pinned
           ? 'relative opacity-100'
           // children 放了開選單的鈕(「更多」⋯)時,選單開著、指標離開訊息也不收起工具列(BL-173;同 ItemSuffix hoverReveal 那一條)
@@ -1682,7 +1686,7 @@ const MULTI_JOIN = '\n'
  *   combobox.stories「請至少選擇一個商品類別」、field 範例「請輸入姓名」;產題守則 7 / 10 的「不得前進」改用錯誤訊息說出來,
  *   見 agent-decision-card.spec.md「步進」)。三句定案:AI 依 DS 既有句型定(只有一種寫法、不是選擇題;依據 user 2026-10-29 問句
  *   「…應該用跟 field 的 error msg 一樣的字…」照提案落地),consumer 可經 `labels` 換字;
- *   DS 預設要換字時改這裡,閘 `scripts/agent-decision-card-validation-invariant.mjs` 的 TEXT 一起改。
+ *   DS 預設要換字時改這裡,閘 `scripts/gates/browser/agent-decision-card-validation-invariant.mjs` 的 TEXT 一起改。
  */
 // i18n-allow: DS 預設文案(中文);consumer 經 `labels` 覆寫
 const DEFAULT_DECISION_LABELS: AgentDecisionCardLabels = {
@@ -1715,7 +1719,7 @@ type DecisionError = 'empty' | 'other'
 
 /** 產題守則機械層(agent-decision-card.spec.md §8「產題守則」⚙ 條):DEV 只警告不阻擋,內容規則靠稽核。 */
 function warnDecisionRules(questions: AgentDecisionQuestion[]) {
-  const warn = (msg: string) => console.warn(`[AgentDecisionCard] 產題守則:${msg}`)
+  const warn = (msg: string) => { if (process.env.NODE_ENV !== 'production') dsDevWarn('agent-decision-card/authoring-rule', `[AgentDecisionCard] 產題守則:${msg}`) }
   if (questions.length === 0 || questions.length > 3) warn(`題數 1–3(收到 ${questions.length})。`)
   for (const q of questions) {
     if (!/[??]$/.test(q.label.trim())) warn(`題目必是完整問句、以「?」結尾(${q.id}:「${q.label}」)。`)
@@ -1783,7 +1787,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
     const optionIdBase = React.useId()
     const errorId = React.useId()
     const otherFieldRowRef = React.useRef<HTMLDivElement>(null)
-    if (import.meta.env?.DEV) warnDecisionRules(questions)
+    if (process.env.NODE_ENV !== 'production') warnDecisionRules(questions)
     const [step, setStep] = React.useState(0)
     const [answers, setAnswers] = React.useState<Record<string, string>>(() =>
       Object.fromEntries(questions.map((q) => [q.id, initialAnswer(q)])),
@@ -2048,7 +2052,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
             錯誤訊息 = FieldError(與欄位錯誤同一個元件、同字級同色、role="alert"),放在最後一張選項卡之後(agent-decision-card.spec.md「步進」);
             沒有錯誤時 FieldError 不渲染、不佔位。與最後一張卡的距離 = 卡間距 8:放進選項卡同一個 gap 8 堆疊 —— user 2026-10-29 問句裡的提案
             (「跟最後一個選項距離=選項跟選項之間的距離？」)照提案落地;8 是 AI 依既有規則定(世界級一致的只有「錯誤不比選項之間更近」,
-            Field 內部 gap-1 4 因此排除;各家數字與版本固定的原始碼連結只住 agent-decision-card.spec.md「步進」,這裡不抄)。改距離時閘 `scripts/agent-decision-card-validation-invariant.mjs` E4 / E10 / N6 一起改。 */}
+            Field 內部 gap-1 4 因此排除;各家數字與版本固定的原始碼連結只住 agent-decision-card.spec.md「步進」,這裡不抄)。改距離時閘 `scripts/gates/browser/agent-decision-card-validation-invariant.mjs` E4 / E10 / N6 一起改。 */}
         <ScrollArea fillX className="min-h-0">
           <div className="flex flex-col gap-2 px-[var(--layout-space-loose)]">
             {multi ? (
@@ -2234,7 +2238,7 @@ const AgentDecisionSummary = React.forwardRef<HTMLDivElement, AgentDecisionSumma
 AgentDecisionSummary.displayName = 'AgentDecisionSummary'
 
 /**
- * Story auto-compile 中繼資料(scripts/compile-stories.mjs 讀;建置 / 稽核用的說明,元件本身不讀它,畫面與行為不受影響)。
+ * Story auto-compile 中繼資料(scripts/gates/static/compile-stories.mjs 讀;建置 / 稽核用的說明,元件本身不讀它,畫面與行為不受影響)。
  * 值全部取自 agent-panel.spec.md 與本檔,key 與 spec frontmatter 對齊(variants / sizes 皆空)。
  */
 export const agentPanelMeta = {

@@ -41,7 +41,7 @@ import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
  * ── Header / Footer 消費 SurfaceXxx SSOT;Body 走 ScrollArea canonical ──
  * 避免 padding 漂移 — Dialog / Popover / Sheet / Coachmark 共用同一套 overlay-surface
  * padding token(px-loose / py-tight),改 overlay-surface.tsx 四者自動跟進;
- * SheetBody 同 DialogBody:ScrollArea + 內層 px-loose / pt-tight / pb-bottom(詳 SheetBody comment)。
+ * SheetBody 同 DialogBody:ScrollArea + 內層左右 px-loose,上下由容器依第一個 / 最後一個東西判(layoutSpace.spec.md 規則 4;詳 SheetBody comment)。
  */
 
 // Content 要知道自己是不是 modal(關閉後還焦點:modal 按遮罩收起也還、非 modal 點外面不搶;lib/overlay-focus-return.ts)。

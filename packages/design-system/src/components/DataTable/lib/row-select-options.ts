@@ -12,7 +12,7 @@
  *     編輯器是新掛的 Select 實例,沒看過整欄清單,不補回觸發欄位只剩原始值、選單裡也沒有打勾的那一項)。
  *     選它 = 值不變。【AI 推導 2026-11-26】
  *   - 整欄清單也沒有目前的值 → 不補(交給 Select 既有的原值顯示)。
- * 判定表與突變對照組:`scripts/data-table-invariants.mjs` I40。
+ * 判定表與突變對照組:`scripts/gates/browser/data-table-invariants.mjs` I40。
  */
 import type { SelectOption } from '../../Select/select'
 

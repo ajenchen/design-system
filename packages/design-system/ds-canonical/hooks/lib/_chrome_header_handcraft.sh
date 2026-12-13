@@ -7,7 +7,7 @@ set -uo pipefail
 # PreToolUse(Edit / Write / MultiEdit)hook —— 對 runner materialized 完整 after-image 掃描
 # `packages/design-system/src/components/**/*.tsx`(非 stories):
 #   檔內若有完整手刻 chrome header className signature → **P0 BLOCKER(exit 2)**。
-#   2026-06-06 升 P0:migration 完成(header-canonical.spec.md L245「grep 全 repo 已無此手刻 signature
+#   2026-06-06 升 P0:migration 完成(當時 header-canonical.spec.md 記「grep 全 repo 已無此手刻 signature
 #   除 primitive 本身」)+ 0 殘留手刻 verified → 跟 item-anatomy C.4 row-handcraft P0 對稱。Escape 仍在。
 #
 # 當前期(2026-05-17 land Phase 2):Sidebar / FileViewer 已 migrate 完,其他元件若新加 chrome

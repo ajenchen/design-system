@@ -186,7 +186,7 @@ export const TaskAssistant: Story = {
  * 附件:送出後的氣泡附件 = Chip assist(相互間距 4);輸入中的附件 = Tag md 恆帶 ×,單列不換行、
  * 超寬以「+N」浮層列出被藏的 Tag(OverflowTagList,與 Combobox 多選同一份量測)。
  */
-// 量測夾具(test-only;BL-146,scripts/agent-message-overflow-invariant.mjs):使用者貼了一條很長的網址、附了一個長檔名的報表;
+// 量測夾具(test-only;BL-146,scripts/gates/browser/agent-message-overflow-invariant.mjs):使用者貼了一條很長的網址、附了一個長檔名的報表;
 // 代理回覆裡也有長網址。泡泡與回覆不撐破面板,附件長檔名截斷、滑過 / 鍵盤聚焦時 Tooltip 補全,短檔名不截斷。
 const LONG_FILE = '2026Q4-客戶回饋彙整-含附件與逐字稿-業務部-客服部-產品部-最終版-v12.xlsx'
 const LONG_URL = 'https://docs.acme.example/reports/2026/q4/customer-feedback/summary?view=all&include=transcripts,attachments&owner=cs-team&sort=-updated'
@@ -260,7 +260,7 @@ export const Attachments: Story = {
 }
 
 // 個別停用並說明原因(2026-12-04,BL-185;下游回報「讚 / 倒讚、AI 附件標籤、名片的 Chat / 通話 / View more 不能單獨停用或加提示」;
-// 規則 keyboard-model-canonical.md「單獨的按鈕與 assist chip」)。閘 scripts/disabled-reason-invariant.mjs BTN-* / CHIP-*。
+// 規則 keyboard-model-canonical.md「單獨的按鈕與 assist chip」)。閘 scripts/gates/browser/disabled-reason-invariant.mjs BTN-* / CHIP-*。
 const RATING_OFF_REASON = '工作區管理員已關閉回覆評分'
 const FILE_DELETED_REASON = '檔案已被擁有者刪除,無法開啟'
 const CHURN_REPLY = 'Q3 營收報表已被刪除,我只比對了客戶名單:Q3 流失 18 家,其中 11 家在 7 月續約前一週提過客訴。'
@@ -720,7 +720,7 @@ export const DecisionSummaryInFlow: Story = {
 // 「四個公開 prop 零 story 覆蓋」自己補回,docs 還寫成「一度被刪成假宣稱」)。width / onWidthChange / onWidthCommit / resizable 的覆蓋
 // 改住這個 test-only 夾具(story-rules「Technical probe visibility」:不進側欄與 Autodocs,仍在 index / 直連 / 閘):
 // 左緣把手 360–640(產品沒設時的預設範圍),鍵盤 ←/→ 每次 16;`onWidthCommit` 只在一次調整結束時發(拖曳放開且有位移、鍵盤每按一下;只點一下把手不發)。
-// 輸入盒帶四個附件,是 scripts/tag-overflow-room-invariant.mjs 量「寬度改了,+N 跟著重算」的那一格。
+// 輸入盒帶四個附件,是 scripts/gates/browser/tag-overflow-room-invariant.mjs 量「寬度改了,+N 跟著重算」的那一格。
 export const ResizableWidth: Story = {
   name: '拖拉寬度',
   tags: ['test-only'],
@@ -754,7 +754,7 @@ export const ResizableWidth: Story = {
 
 // 2026-10-14:「窄畫布:蓋板與遮罩」(OverlayOnNarrowStage,把容器釘在 880 演「容器 < 960 → 蓋板」)退場 ——
 // 960 門檻被 user 2026-10-14 規格取代(app-shell.spec.md「版面規則」;D:30 清單 #21):AI agent 何時變浮層由 AppShell 用各區最小寬現算。
-// 浮層、遮罩、點遮罩關閉的可截圖狀態改住 AppShell 展示「任務助理放不下時 — 右側浮層」(M15),機械閘 scripts/app-shell-layout-invariant.mjs。
+// 浮層、遮罩、點遮罩關閉的可截圖狀態改住 AppShell 展示「任務助理放不下時 — 右側浮層」(M15),機械閘 scripts/gates/browser/app-shell-layout-invariant.mjs。
 
 /** 入口鈕那一則的代理是否在思考(送出問題 → 思考;6 秒後轉招喚) */
 const FabThinkingContext = React.createContext(false)
@@ -888,7 +888,7 @@ export const LogoThinkStop: Story = {
    有 URL 的 modal 傳送到「舞台」(並排時代理不被蓋),沒有 URL 的確認框傳送到「畫布」(蓋住一切含代理)。
    浮層態下從代理導向舞台 → 代理收成入口鈕、舞台顯示目標(v14 條 B,2026-09-09 user 推翻 AI 推導;2026-10-14 D:23 保留)。
    代理在這則示意裡不在 AppShell 裡,「只算自己」(D:30 清單 N14):舞台最小寬 600(`hostMinWidth`)+ 面板最小 360 放不下時變浮層,沒有固定門檻。
-   閘:`scripts/agent-url-registry-demo-invariant.mjs`(S0–S9,兩個並排寬度 + 一個浮層寬度)。
+   閘:`scripts/gates/browser/agent-url-registry-demo-invariant.mjs`(S0–S9,兩個並排寬度 + 一個浮層寬度)。
    ═══════════════════════════════════════════════════════════════════════════ */
 type TaskStatus = 'todo' | 'doing' | 'done'
 type Task = { id: string; num: number; title: string; assignee: string; status: TaskStatus; due: string }
@@ -948,8 +948,8 @@ function resolveView(loc: Location): View {
  * `<main>` landmark `flex-1 min-h-0 overflow-y-auto`、padding=0,內容照 layoutSpace 六條規則走)。
  * 帶 transform 讓有 URL 的 modal 用 `portalContainer` 傳送進來後 fixed 以它為準。
  * `<main tabIndex={-1}>` 同 AppShell skip-to-main:浮層態代理收成入口鈕、目標是頁面時,焦點交給這裡。
- * `main` 多了 `flex flex-col`:TabsContent 要 `flex-1` 撐滿(app-shell.stories#PrimarySidebarWithTabs 的 TabsContent 同款
- * `mt-0 flex-1 min-h-0 flex flex-col`),父層必須是 flex 才生效。
+ * `main` 多了 `flex flex-col`:TabsContent 用 `flex-1` 撐滿,父層必須是 flex 才生效。真的 AppShell `<main>` 不是 flex,
+ * 所以 app-shell.stories 的分頁內容改用 `h-full`(BL-354);這裡的舞台自己是 flex,維持 `flex-1`。
  */
 function Stage({ stageRef, mainRef, header, children }: {
   stageRef: React.Ref<HTMLDivElement>

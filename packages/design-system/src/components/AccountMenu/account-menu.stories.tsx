@@ -1,6 +1,7 @@
 // @story-baseline: packages/design-system/src/components/AppShell/_demo-helpers.tsx#GlobalHeader
 // (WorkspaceBrand + AccountMenu archetype;_demo-helpers 依 naming-conventions 只供同資料夾消費,
 //  故本檔照 M23(d) 抄 production baseline 結構 + cite,不 cross-folder import demo helper)
+import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { AccountMenu } from './account-menu'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
@@ -29,9 +30,9 @@ const DEMO_USER = {
 // 結構抄 _demo-helpers.tsx GlobalHeader archetype:ChromeHeader(top-level chrome 自畫 bg-surface,
 // header-canonical.spec.md 規則 6)+ brand 左(raw <Avatar size={24}> per 4.5 canonical)+ flex-1
 // + AccountMenu 右。放置 SSOT → app-shell.spec.md「帳號入口(Account entry)放置 SSOT」。
-export const GlobalHeaderEntry: StoryObj = {
-  name: '全域標頭帳號入口',
-  render: () => (
+// 兩則(一般 / 帶在線狀態)只差 user,共用這一份標頭
+function GlobalHeaderWithAccount({ user }: { user: React.ComponentProps<typeof AccountMenu>['user'] }) {
+  return (
     <ChromeHeader className="bg-surface">
       {/* 品牌 Avatar ↔ 工作區名稱 8px = 同一個行內標記(圖示 + 名稱)內部的間距:inline-flex 行內群,utility-registry canonical_micro_geometry 的分類器認得,
           不需要放行章(值沿用已發布版)。這一格是 ChromeHeader 的 flex 子項,inline-flex 在 flex 容器裡照樣算成 flex,畫面不變 */}
@@ -42,13 +43,29 @@ export const GlobalHeaderEntry: StoryObj = {
       </div>
       <div className="flex-1" />
       <AccountMenu
-        user={DEMO_USER}
+        user={user}
         onViewProfile={noop}
         onOpenSettings={noop}
         onSignOut={noop}
       />
     </ChromeHeader>
-  ),
+  )
+}
+
+export const GlobalHeaderEntry: StoryObj = {
+  name: '全域標頭帳號入口',
+  render: () => <GlobalHeaderWithAccount user={DEMO_USER} />,
+}
+
+// ── 頭像帶在線狀態(BL-423)──
+// user.avatar.status 原樣傳給觸發鈕裡的頭像 = Avatar 既有的右下狀態點(24px 頭像 → 8px 點);
+// 讀屏名 = 「帳號與設定,線上」(account-menu.spec.md「A11y 預設」在線狀態那一條)
+export const WithPresence: StoryObj = {
+  name: '頭像帶在線狀態',
+  parameters: {
+    docs: { description: { story: '自己的在線狀態畫在帳號入口的頭像右下角(同 Avatar 的狀態點);讀屏念「帳號與設定,線上」。狀態點不另做外觀。' } },
+  },
+  render: () => <GlobalHeaderWithAccount user={{ ...DEMO_USER, avatar: { ...DEMO_USER.avatar, status: 'online' } }} />,
 }
 
 // ── 展開快照(M15 visual-audit coverable:不需真人點擊即可截圖選單內容)──

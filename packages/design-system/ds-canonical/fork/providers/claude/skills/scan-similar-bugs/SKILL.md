@@ -6,8 +6,9 @@ description: Run at batch end when release:status lists it under 防線健康(�
 <!-- _generated: canonical provider skill projection; source: skills/scan-similar-bugs/SKILL.md; provider: claude; do not edit this adapter view. -->
 
 > **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
-<!-- @implements node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs` grep DS-wide」 sha:0a4aecf49523 -->
-<!-- @implements node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md#M10 「修任一條有同族的缺陷時,**必當場列出同族全部呼叫點逐一判定**,不得只改觸發的那一個」 sha:0a4aecf49523 -->
+<!-- @implements node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs` grep DS-wide」 sha:dd795fc7207a -->
+<!-- @implements node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md#M10 「修任一條有同族的缺陷時,**必當場列出同族全部呼叫點逐一判定**,不得只改觸發的那一個」 sha:dd795fc7207a -->
+<!-- @implements-reviewed 2026-12-08: M10 這版在第 3 維後加了「每版做一次並留紀錄」一句(每版一次目標覆蓋核對,機械面是防線健康的目標缺口行,由 BL-341 G2 落地);本檔宣告實作的那一句沒變,判定不用改 -->
 
 # /scan-similar-bugs — Fix-time DS-wide Exhaustive Scan
 

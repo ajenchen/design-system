@@ -29,9 +29,12 @@ export function SkipToMain() {
           'sr-only focus:not-sr-only',
           'focus:fixed focus:top-2 focus:left-2 focus:z-50',
           'focus:px-3 focus:py-2 focus:rounded-md',
-          'focus:bg-surface focus:text-foreground focus:shadow-[var(--elevation-200)]',
+          // 帶浮層陰影 → 底色必須不透明 bg-surface-raised(elevation.spec.md「與 Surface 的配對規則」)。2026-12-11 前是 bg-surface:
+          // 深色主題 = 8% 白,聚焦時蓋在側欄標頭上、底下的字透出來(BL-380 H-03)。
+          // lifted-item = 記號、沒有樣式:帶浮層陰影、但不是浮層外殼的單一元素,圓角照「其餘」4px(radius.spec.md「機器判定」欄的意思)
+          'lifted-item focus:bg-surface-raised focus:text-foreground focus:shadow-[var(--elevation-200)]',
           // 焦點框走全域外描邊(base.css)—— skip link 被鍵盤聚焦時 :focus-visible 成立。
-          // 原本的 ring-primary 與 --ring 同值(semantic.css:337 `--ring: var(--primary)`),遷移零視覺差。
+          // 原本的 ring-primary 與 --ring 同值(`semantic.css#--ring`:`--ring: var(--primary)`),遷移零視覺差。
         )}
       >
         {t('app-shell', 'skipToMain', '跳到主要內容') /* i18n-allow: DS 預設 */}

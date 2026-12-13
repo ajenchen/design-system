@@ -18,7 +18,7 @@
         "properties": {
           "path": {
             "type": "string",
-            "pattern": "^(?:infra/governance/test/.+\\.test\\.mjs|packages/governance/test/.+\\.test\\.mjs|scripts/test-.+\\.mjs)$"
+            "pattern": "^(?:infra/governance/test/.+\\.test\\.mjs|packages/governance/test/.+\\.test\\.mjs|scripts/tests/(?:[a-z]+/)*test-[^/]+\\.mjs)$"
           },
           "category": {"const": "interactive-product-visual-exploration"},
           "reason": {"type": "string", "minLength": 40}

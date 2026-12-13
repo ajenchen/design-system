@@ -1,7 +1,7 @@
 Reading additional input from stdin...
 OpenAI Codex v0.134.0
 --------
-workdir: /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+workdir: .
 model: gpt-5.5
 provider: openai
 approval: never
@@ -28,9 +28,9 @@ codex
   • Verify claims against code and exceptions
   • Produce strict line-format verdict
 exec
-/bin/zsh -lc 'pwd && rg -n "Combobox|Command|SelectMenu|PeoplePicker|Select" -S .' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'pwd && rg -n "Combobox|Command|SelectMenu|PeoplePicker|Select" -S .' in .
 exec
-/bin/zsh -lc "find . -maxdepth 5 \\( -name 'spec.md' -o -name '*.stories.*' -o -name '*.tsx' \\) -print" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find . -maxdepth 5 \\( -name 'spec.md' -o -name '*.stories.*' -o -name '*.tsx' \\) -print" in .
  succeeded in 205ms:
 ./CLAUDE.md:28:| 8 | Slash Command(`.claude/commands/`) | 一次性單步 action |
 ./CLAUDE.md:31:**Q1 設計規則 → Level 1-4 / Q2 invoke 情境 → Skill or Command / Q3 隨時間變化 → Memory(short index)+ Plan doc(完整 spec)/ Q4 機械化 → Hook**。完整 flowchart → `.claude/skills/design-system-audit/references/rule-placement.md`。
@@ -2521,7 +2521,7 @@ exec
 codex
 搜尋結果很大；我會收斂到 `packages/design-system/src/components/{Combobox,Command,Select,SelectMenu,PeoplePicker}` 與它們 import 的 primitives/library。接著逐檔讀，不把檔案列表本身當 audit 結果。
 exec
-/bin/zsh -lc "find packages/design-system/src/components/Combobox packages/design-system/src/components/Command packages/design-system/src/components/Select packages/design-system/src/components/SelectMenu packages/design-system/src/components/PeoplePicker -maxdepth 2 -type f \\( -name '*.tsx' -o -name '*.ts' -o -name 'spec.md' \\) -print" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find packages/design-system/src/components/Combobox packages/design-system/src/components/Command packages/design-system/src/components/Select packages/design-system/src/components/SelectMenu packages/design-system/src/components/PeoplePicker -maxdepth 2 -type f \\( -name '*.tsx' -o -name '*.ts' -o -name 'spec.md' \\) -print" in .
  succeeded in 0ms:
 packages/design-system/src/components/Combobox/combobox.tsx
 packages/design-system/src/components/Combobox/combobox.anatomy.stories.tsx
@@ -2553,7 +2553,7 @@ packages/design-system/src/components/PeoplePicker/avatar-stack-overflow.ts
 packages/design-system/src/components/PeoplePicker/index.ts
 
 exec
-/bin/zsh -lc "find packages/design-system/src/components/Combobox packages/design-system/src/components/Command packages/design-system/src/components/Select packages/design-system/src/components/SelectMenu packages/design-system/src/components/PeoplePicker -maxdepth 2 -type f -name '*.stories.*' -print" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find packages/design-system/src/components/Combobox packages/design-system/src/components/Command packages/design-system/src/components/Select packages/design-system/src/components/SelectMenu packages/design-system/src/components/PeoplePicker -maxdepth 2 -type f -name '*.stories.*' -print" in .
  succeeded in 0ms:
 packages/design-system/src/components/Combobox/combobox.anatomy.stories.tsx
 packages/design-system/src/components/Combobox/combobox.principles.stories.tsx
@@ -2574,9 +2574,9 @@ packages/design-system/src/components/PeoplePicker/people-picker.anatomy.stories
 codex
 scope 內沒有看到元件自己的 `spec.md`，所以 claims 來源會是 anatomy/principles/default stories 與 `.tsx` docblock/註解；另會讀被 wrap 的 `cmdk`、Radix select/popover/dialog 等 node_modules source 來驗鍵盤/ARIA/focus 宣稱。
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/SelectMenu/select-menu.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/SelectMenu/select-menu.tsx' in .
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/Combobox/combobox.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/Combobox/combobox.tsx' in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	import * as React from 'react'
@@ -3024,7 +3024,7 @@ exec
    444	export { SelectMenu }
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/PeoplePicker/people-picker.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/PeoplePicker/people-picker.tsx' in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	// @placeholder-vocabulary-allow: 1-cycle backward-compat — `placeholder` 已加(trigger empty SSOT),`emptyPlaceholder={emptyText}` forward 仍保留讓既有 consumer 不被 silent break;Combobox line 509 `placeholder ?? emptyPlaceholder` fallback → placeholder 永遠 takes precedence。Future cycle 移除 emptyPlaceholder forward(per field-controls.spec.md 共享 contract b)。
@@ -4324,9 +4324,9 @@ exec
    839	export { Combobox }
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/Select/select.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/Select/select.tsx' in .
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/Command/command.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/Command/command.tsx' in .
  succeeded in 0ms:
      1	"use client"
      2	
@@ -5183,31 +5183,31 @@ exec
 codex
 已讀主要 `.tsx`，目前可見幾個需要精查的高風險點：桌機 Select/Combobox 實際是 Popover+cmdk，不是 native；Select trigger 鍵盤只補 Enter/Space/Escape，ArrowDown 是否宣稱存在要逐 story 驗；Combobox `aria-controls` 指向 PopoverContent ancestor，註解自己承認非 listbox 本身，若 story/spec 宣稱直指 listbox 就是 false。
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/Combobox/combobox.stories.tsx packages/design-system/src/components/Combobox/combobox.anatomy.stories.tsx packages/design-system/src/components/Combobox/combobox.principles.stories.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/Combobox/combobox.stories.tsx packages/design-system/src/components/Combobox/combobox.anatomy.stories.tsx packages/design-system/src/components/Combobox/combobox.principles.stories.tsx' in .
  exited 1 in 0ms:
 usage: nl [-p] [-b type] [-d delim] [-f type] [-h type] [-i incr] [-l num]
           [-n format] [-s sep] [-v startnum] [-w width] [file]
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/Select/select.stories.tsx packages/design-system/src/components/Select/select.anatomy.stories.tsx packages/design-system/src/components/Select/select.principles.stories.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/Select/select.stories.tsx packages/design-system/src/components/Select/select.anatomy.stories.tsx packages/design-system/src/components/Select/select.principles.stories.tsx' in .
  exited 1 in 0ms:
 usage: nl [-p] [-b type] [-d delim] [-f type] [-h type] [-i incr] [-l num]
           [-n format] [-s sep] [-v startnum] [-w width] [file]
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/SelectMenu/select-menu.stories.tsx packages/design-system/src/components/SelectMenu/select-menu.anatomy.stories.tsx packages/design-system/src/components/SelectMenu/select-menu.principles.stories.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/SelectMenu/select-menu.stories.tsx packages/design-system/src/components/SelectMenu/select-menu.anatomy.stories.tsx packages/design-system/src/components/SelectMenu/select-menu.principles.stories.tsx' in .
  exited 1 in 0ms:
 usage: nl [-p] [-b type] [-d delim] [-f type] [-h type] [-i incr] [-l num]
           [-n format] [-s sep] [-v startnum] [-w width] [file]
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/Command/command.stories.tsx packages/design-system/src/components/Command/command.anatomy.stories.tsx packages/design-system/src/components/Command/command.principles.stories.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/Command/command.stories.tsx packages/design-system/src/components/Command/command.anatomy.stories.tsx packages/design-system/src/components/Command/command.principles.stories.tsx' in .
  exited 1 in 0ms:
 usage: nl [-p] [-b type] [-d delim] [-f type] [-h type] [-i incr] [-l num]
           [-n format] [-s sep] [-v startnum] [-w width] [file]
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/PeoplePicker/people-picker.stories.tsx packages/design-system/src/components/PeoplePicker/people-picker.anatomy.stories.tsx packages/design-system/src/components/PeoplePicker/people-picker.principles.stories.tsx packages/design-system/src/components/PeoplePicker/person-display.tsx packages/design-system/src/components/PeoplePicker/people-picker-helpers.ts packages/design-system/src/components/PeoplePicker/avatar-stack-overflow.ts' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/PeoplePicker/people-picker.stories.tsx packages/design-system/src/components/PeoplePicker/people-picker.anatomy.stories.tsx packages/design-system/src/components/PeoplePicker/people-picker.principles.stories.tsx packages/design-system/src/components/PeoplePicker/person-display.tsx packages/design-system/src/components/PeoplePicker/people-picker-helpers.ts packages/design-system/src/components/PeoplePicker/avatar-stack-overflow.ts' in .
  exited 1 in 0ms:
 usage: nl [-p] [-b type] [-d delim] [-f type] [-h type] [-i incr] [-l num]
           [-n format] [-s sep] [-v startnum] [-w width] [file]
@@ -5215,7 +5215,7 @@ usage: nl [-p] [-b type] [-d delim] [-f type] [-h type] [-i incr] [-l num]
 codex
 `nl` 在這台 macOS 對多檔參數不接受，我改成逐檔/分批讀，保留行號以便最後輸出精確定位。
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/Select/select.principles.stories.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/Select/select.principles.stories.tsx' in .
  succeeded in 0ms:
      1	// @principles-rationale: Merged WhenToUse + WhenNotToUse(已是 vs 近親 — RadioGroup /
      2	// SegmentedControl / Combobox / Switch)into a single `UsageGuidance` story (3 sections)
@@ -5530,7 +5530,7 @@ exec
    311	}
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/Select/select.anatomy.stories.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/Select/select.anatomy.stories.tsx' in .
  succeeded in 0ms:
      1	// @anatomy-rationale:
      2	//   StateBehavior covered by ColorMatrix「Mode x State 色彩對照」段(3 mode ×
@@ -6361,7 +6361,7 @@ exec
    827	}
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/Combobox/combobox.principles.stories.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/Combobox/combobox.principles.stories.tsx' in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	import React from 'react'
@@ -6604,7 +6604,7 @@ exec
    239	}
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/SelectMenu/select-menu.principles.stories.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/SelectMenu/select-menu.principles.stories.tsx' in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	// v3 canonical(2026-05-01):≥ 2 stories(UsageGuidance + CompositionRules)取代原
@@ -6715,7 +6715,7 @@ exec
    107	}
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/SelectMenu/select-menu.anatomy.stories.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/SelectMenu/select-menu.anatomy.stories.tsx' in .
  succeeded in 0ms:
      1	// @anatomy-rationale:
      2	//   ColorMatrix represented as ModeMatrix — SelectMenu 是 Internal composite
@@ -7530,7 +7530,7 @@ exec
    811	}
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/Combobox/combobox.anatomy.stories.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/Combobox/combobox.anatomy.stories.tsx' in .
  succeeded in 0ms:
      1	import type { Meta } from '@storybook/react'
      2	import { useState, useEffect } from 'react'
@@ -8452,7 +8452,7 @@ exec
    918	}
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/Command/command.anatomy.stories.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/Command/command.anatomy.stories.tsx' in .
  succeeded in 0ms:
      1	// @anatomy-rationale:
      2	//   Inspector / ColorMatrix / SizeMatrix / StateBehavior N/A — Command 是
@@ -8561,7 +8561,7 @@ exec
    105	}
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/Command/command.principles.stories.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/Command/command.principles.stories.tsx' in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	import type { Meta, StoryObj } from '@storybook/react'
@@ -8653,9 +8653,9 @@ exec
     88	}
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/PeoplePicker/people-picker.anatomy.stories.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/PeoplePicker/people-picker.anatomy.stories.tsx' in .
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/PeoplePicker/people-picker.principles.stories.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/PeoplePicker/people-picker.principles.stories.tsx' in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	import React from 'react'
@@ -9271,9 +9271,9 @@ exec
    418	}
 
 exec
-/bin/zsh -lc "rg -n \"原生 select|native select|方向鍵|Arrow|role=\\\"combobox\\\"|aria-controls|aria-activedescendant|screen reader|focus 回|跳過|Tooltip|useLayoutEffect|paint 前|listbox\" packages/design-system/src/components/Combobox packages/design-system/src/components/Select packages/design-system/src/components/SelectMenu packages/design-system/src/components/Command packages/design-system/src/components/PeoplePicker -S" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"原生 select|native select|方向鍵|Arrow|role=\\\"combobox\\\"|aria-controls|aria-activedescendant|screen reader|focus 回|跳過|Tooltip|useLayoutEffect|paint 前|listbox\" packages/design-system/src/components/Combobox packages/design-system/src/components/Select packages/design-system/src/components/SelectMenu packages/design-system/src/components/Command packages/design-system/src/components/PeoplePicker -S" in .
 exec
-/bin/zsh -lc 'rg -n "role=|aria-|Arrow|Enter|Escape|Home|End|disabled|scrollIntoView|cmdk-root|aria-activedescendant|listbox|combobox|option|onKeyDown" node_modules/cmdk node_modules/@radix-ui/react-popover node_modules/@radix-ui/react-dialog -S' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "role=|aria-|Arrow|Enter|Escape|Home|End|disabled|scrollIntoView|cmdk-root|aria-activedescendant|listbox|combobox|option|onKeyDown" node_modules/cmdk node_modules/@radix-ui/react-popover node_modules/@radix-ui/react-dialog -S' in .
  succeeded in 0ms:
 node_modules/@radix-ui/react-popover/package.json:14:    "aria-hidden": "^1.2.4",
 node_modules/@radix-ui/react-popover/package.json:49:      "optional": true
@@ -9352,7 +9352,7 @@ packages/design-system/src/components/Combobox/combobox.spec.md:161:**為什麼�
 codex
 目前已經找到幾個可三驗的 false-claim 候選：有些 story 仍停在舊實作文字，例如 Combobox anatomy 說 `useLayoutEffect` paint 前量測，但 code 已改 `useEffect`；Select anatomy 還寫「原生 select」作為 plain 模式描述，與桌機 custom path 矛盾。我會再用 DS-wide grep + 具體 code 行 + 例外註解確認，避免把合法 passthrough 或已標註雙路徑的內容誤報。
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/Field/field-wrapper.tsx | sed -n '1,220p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/Field/field-wrapper.tsx | sed -n '1,220p'" in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	import { cva } from 'class-variance-authority'
@@ -9576,7 +9576,7 @@ exec
    220	        mode: 'disabled',
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx | sed -n '1,260p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx | sed -n '1,260p'" in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	// code-quality-allow: file-size — foundational SSOT for Family 1+2 row primitives + all item-anatomy helpers(ItemContent / ItemIcon / ItemPrefix / ItemSuffix / ItemInlineAction 等),拆檔會讓 primitive 跨檔 import 滿天飛
@@ -9840,7 +9840,7 @@ exec
    260	  <span
 
 exec
-/bin/zsh -lc 'rg -n "function useIsTouchDevice|useIsTouchDevice|pointer: coarse|matchMedia" packages/design-system/src -S' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "function useIsTouchDevice|useIsTouchDevice|pointer: coarse|matchMedia" packages/design-system/src -S' in .
  succeeded in 0ms:
 packages/design-system/src/hooks/use-is-touch-device.ts:6: * 使用 `pointer: coarse` media query，正確區分觸控 vs 精確指標裝置。
 packages/design-system/src/hooks/use-is-touch-device.ts:9:export function useIsTouchDevice() {
@@ -9857,7 +9857,7 @@ packages/design-system/src/components/Select/select.tsx:14:import { useIsTouchDe
 packages/design-system/src/components/Select/select.tsx:632:    const isMobile = useIsTouchDevice()
 
 exec
-/bin/zsh -lc "rg -n \"原生 select 純文字|value.*決定單|trigger 寬度|content 容器|useLayoutEffect 內 paint 前|Tooltip|按鈕帶 Tooltip|role=\\\"presentation\\\"|aria-controls  指向 list|focus 回 trigger|鍵盤導覽會跳過\" packages/design-system/src/components packages/design-system/src -S" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"原生 select 純文字|value.*決定單|trigger 寬度|content 容器|useLayoutEffect 內 paint 前|Tooltip|按鈕帶 Tooltip|role=\\\"presentation\\\"|aria-controls  指向 list|focus 回 trigger|鍵盤導覽會跳過\" packages/design-system/src/components packages/design-system/src -S" in .
  succeeded in 0ms:
 packages/design-system/src/tokens/token-system.spec.md:99:- 單一 consumer 的 padding / gap / size(eg. Tooltip arrow `4px`)
 packages/design-system/src/tokens/token-system.spec.md:108:// hardcode 24px:Tooltip arrow geometry,只此一處 consumer + 跟 Radix arrow lib 物理綁定
@@ -10790,7 +10790,7 @@ packages/design-system/src/components/SegmentedControl/segmented-control.tsx:273
 packages/design-system/src/components/SegmentedControl/segmented-control.tsx:274:      </Tooltip>
 
 exec
-/bin/zsh -lc "find node_modules/cmdk -maxdepth 3 -type f \\( -name '*.mjs' -o -name '*.js' -o -name '*.cjs' \\) -print" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find node_modules/cmdk -maxdepth 3 -type f \\( -name '*.mjs' -o -name '*.js' -o -name '*.cjs' \\) -print" in .
  succeeded in 0ms:
 node_modules/cmdk/dist/chunk-NZJY6EH4.mjs
 node_modules/cmdk/dist/command-score.mjs
@@ -10800,7 +10800,7 @@ node_modules/cmdk/dist/command-score.js
 node_modules/cmdk/dist/chunk-XJATAMEX.mjs
 
 exec
-/bin/zsh -lc "find packages/design-system/src/components/Command packages/design-system/src/components/Combobox packages/design-system/src/components/Select packages/design-system/src/components/SelectMenu packages/design-system/src/components/PeoplePicker -maxdepth 1 -name '*.spec.md' -print" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find packages/design-system/src/components/Command packages/design-system/src/components/Combobox packages/design-system/src/components/Select packages/design-system/src/components/SelectMenu packages/design-system/src/components/PeoplePicker -maxdepth 1 -name '*.spec.md' -print" in .
  succeeded in 0ms:
 packages/design-system/src/components/Command/command.spec.md
 packages/design-system/src/components/Combobox/combobox.spec.md
@@ -10809,7 +10809,7 @@ packages/design-system/src/components/SelectMenu/select-menu.spec.md
 packages/design-system/src/components/PeoplePicker/people-picker.spec.md
 
 exec
-/bin/zsh -lc 'rg -n "ItemInlineAction|Tooltip|aria-label" packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "ItemInlineAction|Tooltip|aria-label" packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx' in .
  succeeded in 0ms:
 2:// code-quality-allow: file-size — foundational SSOT for Family 1+2 row primitives + all item-anatomy helpers(ItemContent / ItemIcon / ItemPrefix / ItemSuffix / ItemInlineAction 等),拆檔會讓 primitive 跨檔 import 滿天飛
 9:  Tooltip,
@@ -10846,11 +10846,11 @@ exec
 686:ItemInlineAction.displayName = "ItemInlineAction"
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/SelectMenu/select-menu.spec.md | sed -n '190,220p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/SelectMenu/select-menu.spec.md | sed -n '190,220p'" in .
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/Combobox/combobox.spec.md | sed -n '150,170p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/Combobox/combobox.spec.md | sed -n '150,170p'" in .
 exec
-/bin/zsh -lc 'rg -n "role=|aria-|onKeyDown|Home|End|Escape|Arrow|scrollIntoView|cmdk-empty|presentation|disabled|loop" node_modules/cmdk/dist/index.mjs node_modules/cmdk/dist/index.js -S' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "role=|aria-|onKeyDown|Home|End|Escape|Arrow|scrollIntoView|cmdk-empty|presentation|disabled|loop" node_modules/cmdk/dist/index.mjs node_modules/cmdk/dist/index.js -S' in .
  succeeded in 0ms:
    190	
    191	- `../Menu/menu-item.spec.md` — 選項 row 的 item-layout 共用規則（SelectMenu 消費 MenuItem）
@@ -10912,7 +10912,7 @@ node_modules/cmdk/dist/index.js:1:"use client";var Oe=Object.create;var B=Object
 node_modules/cmdk/dist/index.mjs:1:"use client";import{a as ae}from"./chunk-NZJY6EH4.mjs";import*as w from"@radix-ui/react-dialog";import*as t from"react";import{Primitive as D}from"@radix-ui/react-primitive";import{useId as H}from"@radix-ui/react-id";import{composeRefs as G}from"@radix-ui/react-compose-refs";var N='[cmdk-group=""]',Y='[cmdk-group-items=""]',be='[cmdk-group-heading=""]',le='[cmdk-item=""]',ce=`${le}:not([aria-disabled="true"])`,Z="cmdk-item-select",T="data-value",Re=(r,o,n)=>ae(r,o,n),ue=t.createContext(void 0),K=()=>t.useContext(ue),de=t.createContext(void 0),ee=()=>t.useContext(de),fe=t.createContext(void 0),me=t.forwardRef((r,o)=>{let n=L(()=>{var e,a;return{search:"",value:(a=(e=r.value)!=null?e:r.defaultValue)!=null?a:"",selectedItemId:void 0,filtered:{count:0,items:new Map,groups:new Set}}}),u=L(()=>new Set),c=L(()=>new Map),d=L(()=>new Map),f=L(()=>new Set),p=pe(r),{label:b,children:m,value:R,onValueChange:x,filter:C,shouldFilter:S,loop:A,disablePointerSelection:ge=!1,vimBindings:j=!0,...O}=r,$=H(),q=H(),_=H(),I=t.useRef(null),v=ke();k(()=>{if(R!==void 0){let e=R.trim();n.current.value=e,E.emit()}},[R]),k(()=>{v(6,ne)},[]);let E=t.useMemo(()=>({subscribe:e=>(f.current.add(e),()=>f.current.delete(e)),snapshot:()=>n.current,setState:(e,a,s)=>{var i,l,g,y;if(!Object.is(n.current[e],a)){if(n.current[e]=a,e==="search")J(),z(),v(1,W);else if(e==="value"){if(document.activeElement.hasAttribute("cmdk-input")||document.activeElement.hasAttribute("cmdk-root")){let h=document.getElementById(_);h?h.focus():(i=document.getElementById($))==null||i.focus()}if(v(7,()=>{var h;n.current.selectedItemId=(h=M())==null?void 0:h.id,E.emit()}),s||v(5,ne),((l=p.current)==null?void 0:l.value)!==void 0){let h=a!=null?a:"";(y=(g=p.current).onValueChange)==null||y.call(g,h);return}}E.emit()}},emit:()=>{f.current.forEach(e=>e())}}),[]),U=t.useMemo(()=>({value:(e,a,s)=>{var i;a!==((i=d.current.get(e))==null?void 0:i.value)&&(d.current.set(e,{value:a,keywords:s}),n.current.filtered.items.set(e,te(a,s)),v(2,()=>{z(),E.emit()}))},item:(e,a)=>(u.current.add(e),a&&(c.current.has(a)?c.current.get(a).add(e):c.current.set(a,new Set([e]))),v(3,()=>{J(),z(),n.current.value||W(),E.emit()}),()=>{d.current.delete(e),u.current.delete(e),n.current.filtered.items.delete(e);let s=M();v(4,()=>{J(),(s==null?void 0:s.getAttribute("id"))===e&&W(),E.emit()})}),group:e=>(c.current.has(e)||c.current.set(e,new Set),()=>{d.current.delete(e),c.current.delete(e)}),filter:()=>p.current.shouldFilter,label:b||r["aria-label"],getDisablePointerSelection:()=>p.current.disablePointerSelection,listId:$,inputId:_,labelId:q,listInnerRef:I}),[]);function te(e,a){var i,l;let s=(l=(i=p.current)==null?void 0:i.filter)!=null?l:Re;return e?s(e,n.current.search,a):0}function z(){if(!n.current.search||p.current.shouldFilter===!1)return;let e=n.current.filtered.items,a=[];n.current.filtered.groups.forEach(i=>{let l=c.current.get(i),g=0;l.forEach(y=>{let h=e.get(y);g=Math.max(h,g)}),a.push([i,g])});let s=I.current;V().sort((i,l)=>{var h,F;let g=i.getAttribute("id"),y=l.getAttribute("id");return((h=e.get(y))!=null?h:0)-((F=e.get(g))!=null?F:0)}).forEach(i=>{let l=i.closest(Y);l?l.appendChild(i.parentElement===l?i:i.closest(`${Y} > *`)):s.appendChild(i.parentElement===s?i:i.closest(`${Y} > *`))}),a.sort((i,l)=>l[1]-i[1]).forEach(i=>{var g;let l=(g=I.current)==null?void 0:g.querySelector(`${N}[${T}="${encodeURIComponent(i[0])}"]`);l==null||l.parentElement.appendChild(l)})}function W(){let e=V().find(s=>s.getAttribute("aria-disabled")!=="true"),a=e==null?void 0:e.getAttribute(T);E.setState("value",a||void 0)}function J(){var a,s,i,l;if(!n.current.search||p.current.shouldFilter===!1){n.current.filtered.count=u.current.size;return}n.current.filtered.groups=new Set;let e=0;for(let g of u.current){let y=(s=(a=d.current.get(g))==null?void 0:a.value)!=null?s:"",h=(l=(i=d.current.get(g))==null?void 0:i.keywords)!=null?l:[],F=te(y,h);n.current.filtered.items.set(g,F),F>0&&e++}for(let[g,y]of c.current)for(let h of y)if(n.current.filtered.items.get(h)>0){n.current.filtered.groups.add(g);break}n.current.filtered.count=e}function ne(){var a,s,i;let e=M();e&&(((a=e.parentElement)==null?void 0:a.firstChild)===e&&((i=(s=e.closest(N))==null?void 0:s.querySelector(be))==null||i.scrollIntoView({block:"nearest"})),e.scrollIntoView({block:"nearest"}))}function M(){var e;return(e=I.current)==null?void 0:e.querySelector(`${le}[aria-selected="true"]`)}function V(){var e;return Array.from(((e=I.current)==null?void 0:e.querySelectorAll(ce))||[])}function X(e){let s=V()[e];s&&E.setState("value",s.getAttribute(T))}function Q(e){var g;let a=M(),s=V(),i=s.findIndex(y=>y===a),l=s[i+e];(g=p.current)!=null&&g.loop&&(l=i+e<0?s[s.length-1]:i+e===s.length?s[0]:s[i+e]),l&&E.setState("value",l.getAttribute(T))}function re(e){let a=M(),s=a==null?void 0:a.closest(N),i;for(;s&&!i;)s=e>0?we(s,N):De(s,N),i=s==null?void 0:s.querySelector(ce);i?E.setState("value",i.getAttribute(T)):Q(e)}let oe=()=>X(V().length-1),ie=e=>{e.preventDefault(),e.metaKey?oe():e.altKey?re(1):Q(1)},se=e=>{e.preventDefault(),e.metaKey?X(0):e.altKey?re(-1):Q(-1)};return t.createElement(D.div,{ref:o,tabIndex:-1,...O,"cmdk-root":"",onKeyDown:e=>{var s;(s=O.onKeyDown)==null||s.call(O,e);let a=e.nativeEvent.isComposing||e.keyCode===229;if(!(e.defaultPrevented||a))switch(e.key){case"n":case"j":{j&&e.ctrlKey&&ie(e);break}case"ArrowDown":{ie(e);break}case"p":case"k":{j&&e.ctrlKey&&se(e);break}case"ArrowUp":{se(e);break}case"Home":{e.preventDefault(),X(0);break}case"End":{e.preventDefault(),oe();break}case"Enter":{e.preventDefault();let i=M();if(i){let l=new Event(Z);i.dispatchEvent(l)}}}}},t.createElement("label",{"cmdk-label":"",htmlFor:U.inputId,id:U.labelId,style:Te},b),B(r,e=>t.createElement(de.Provider,{value:E},t.createElement(ue.Provider,{value:U},e))))}),he=t.forwardRef((r,o)=>{var _,I;let n=H(),u=t.useRef(null),c=t.useContext(fe),d=K(),f=pe(r),p=(I=(_=f.current)==null?void 0:_.forceMount)!=null?I:c==null?void 0:c.forceMount;k(()=>{if(!p)return d.item(n,c==null?void 0:c.id)},[p]);let b=ve(n,u,[r.value,r.children,u],r.keywords),m=ee(),R=P(v=>v.value&&v.value===b.current),x=P(v=>p||d.filter()===!1?!0:v.search?v.filtered.items.get(n)>0:!0);t.useEffect(()=>{let v=u.current;if(!(!v||r.disabled))return v.addEventListener(Z,C),()=>v.removeEventListener(Z,C)},[x,r.onSelect,r.disabled]);function C(){var v,E;S(),(E=(v=f.current).onSelect)==null||E.call(v,b.current)}function S(){m.setState("value",b.current,!0)}if(!x)return null;let{disabled:A,value:ge,onSelect:j,forceMount:O,keywords:$,...q}=r;return t.createElement(D.div,{ref:G(u,o),...q,id:n,"cmdk-item":"",role:"option","aria-disabled":!!A,"aria-selected":!!R,"data-disabled":!!A,"data-selected":!!R,onPointerMove:A||d.getDisablePointerSelection()?void 0:S,onClick:A?void 0:C},r.children)}),Ee=t.forwardRef((r,o)=>{let{heading:n,children:u,forceMount:c,...d}=r,f=H(),p=t.useRef(null),b=t.useRef(null),m=H(),R=K(),x=P(S=>c||R.filter()===!1?!0:S.search?S.filtered.groups.has(f):!0);k(()=>R.group(f),[]),ve(f,p,[r.value,r.heading,b]);let C=t.useMemo(()=>({id:f,forceMount:c}),[c]);return t.createElement(D.div,{ref:G(p,o),...d,"cmdk-group":"",role:"presentation",hidden:x?void 0:!0},n&&t.createElement("div",{ref:b,"cmdk-group-heading":"","aria-hidden":!0,id:m},n),B(r,S=>t.createElement("div",{"cmdk-group-items":"",role:"group","aria-labelledby":n?m:void 0},t.createElement(fe.Provider,{value:C},S))))}),ye=t.forwardRef((r,o)=>{let{alwaysRender:n,...u}=r,c=t.useRef(null),d=P(f=>!f.search);return!n&&!d?null:t.createElement(D.div,{ref:G(c,o),...u,"cmdk-separator":"",role:"separator"})}),Se=t.forwardRef((r,o)=>{let{onValueChange:n,...u}=r,c=r.value!=null,d=ee(),f=P(m=>m.search),p=P(m=>m.selectedItemId),b=K();return t.useEffect(()=>{r.value!=null&&d.setState("search",r.value)},[r.value]),t.createElement(D.input,{ref:o,...u,"cmdk-input":"",autoComplete:"off",autoCorrect:"off",spellCheck:!1,"aria-autocomplete":"list",role:"combobox","aria-expanded":!0,"aria-controls":b.listId,"aria-labelledby":b.labelId,"aria-activedescendant":p,id:b.inputId,type:"text",value:c?r.value:f,onChange:m=>{c||d.setState("search",m.target.value),n==null||n(m.target.value)}})}),Ce=t.forwardRef((r,o)=>{let{children:n,label:u="Suggestions",...c}=r,d=t.useRef(null),f=t.useRef(null),p=P(m=>m.selectedItemId),b=K();return t.useEffect(()=>{if(f.current&&d.current){let m=f.current,R=d.current,x,C=new ResizeObserver(()=>{x=requestAnimationFrame(()=>{let S=m.offsetHeight;R.style.setProperty("--cmdk-list-height",S.toFixed(1)+"px")})});return C.observe(m),()=>{cancelAnimationFrame(x),C.unobserve(m)}}},[]),t.createElement(D.div,{ref:G(d,o),...c,"cmdk-list":"",role:"listbox",tabIndex:-1,"aria-activedescendant":p,"aria-label":u,id:b.listId},B(r,m=>t.createElement("div",{ref:G(f,b.listInnerRef),"cmdk-list-sizer":""},m)))}),xe=t.forwardRef((r,o)=>{let{open:n,onOpenChange:u,overlayClassName:c,contentClassName:d,container:f,...p}=r;return t.createElement(w.Root,{open:n,onOpenChange:u},t.createElement(w.Portal,{container:f},t.createElement(w.Overlay,{"cmdk-overlay":"",className:c}),t.createElement(w.Content,{"aria-label":r.label,"cmdk-dialog":"",className:d},t.createElement(me,{ref:o,...p}))))}),Ie=t.forwardRef((r,o)=>P(u=>u.filtered.count===0)?t.createElement(D.div,{ref:o,...r,"cmdk-empty":"",role:"presentation"}):null),Pe=t.forwardRef((r,o)=>{let{progress:n,children:u,label:c="Loading...",...d}=r;return t.createElement(D.div,{ref:o,...d,"cmdk-loading":"",role:"progressbar","aria-valuenow":n,"aria-valuemin":0,"aria-valuemax":100,"aria-label":c},B(r,f=>t.createElement("div",{"aria-hidden":!0},f)))}),_e=Object.assign(me,{List:Ce,Item:he,Input:Se,Group:Ee,Separator:ye,Dialog:xe,Empty:Ie,Loading:Pe});function we(r,o){let n=r.nextElementSibling;for(;n;){if(n.matches(o))return n;n=n.nextElementSibling}}function De(r,o){let n=r.previousElementSibling;for(;n;){if(n.matches(o))return n;n=n.previousElementSibling}}function pe(r){let o=t.useRef(r);return k(()=>{o.current=r}),o}var k=typeof window=="undefined"?t.useEffect:t.useLayoutEffect;function L(r){let o=t.useRef();return o.current===void 0&&(o.current=r()),o}function P(r){let o=ee(),n=()=>r(o.snapshot());return t.useSyncExternalStore(o.subscribe,n,n)}function ve(r,o,n,u=[]){let c=t.useRef(),d=K();return k(()=>{var b;let f=(()=>{var m;for(let R of n){if(typeof R=="string")return R.trim();if(typeof R=="object"&&"current"in R)return R.current?(m=R.current.textContent)==null?void 0:m.trim():c.current}})(),p=u.map(m=>m.trim());d.value(r,f,p),(b=o.current)==null||b.setAttribute(T,f),c.current=f}),c}var ke=()=>{let[r,o]=t.useState(),n=L(()=>new Map);return k(()=>{n.current.forEach(u=>u()),n.current=new Map},[r]),(u,c)=>{n.current.set(u,c),o({})}};function Me(r){let o=r.type;return typeof o=="function"?o(r.props):"render"in o?o.render(r.props):r}function B({asChild:r,children:o},n){return r&&t.isValidElement(o)?t.cloneElement(Me(o),{ref:o.ref},n(o.props.children)):n(o)}var Te={position:"absolute",width:"1px",height:"1px",padding:"0",margin:"-1px",overflow:"hidden",clip:"rect(0, 0, 0, 0)",whiteSpace:"nowrap",borderWidth:"0"};export{_e as Command,xe as CommandDialog,Ie as CommandEmpty,Ee as CommandGroup,Se as CommandInput,he as CommandItem,Ce as CommandList,Pe as CommandLoading,me as CommandRoot,ye as CommandSeparator,Re as defaultFilter,P as useCommandState};
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/Select/select.spec.md | sed -n '200,320p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/Select/select.spec.md | sed -n '200,320p'" in .
  succeeded in 0ms:
    200	- 100 個 `a` / `b` / `c` / ... 因 label 有序好掃，捲動定位心智成本低（手機原生 `<select>` 另有 type-to-jump 加成；桌機若清單真的很長仍可開 searchable）
    201	- 5 個 `SKU-4837` / `SKU-8210` / ... 需要搜尋（使用者記不起哪個代碼對應哪個產品）
@@ -11028,7 +11028,7 @@ exec
    311	- `select-menu.spec.md`
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/PeoplePicker/people-picker.spec.md | sed -n '70,95p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/PeoplePicker/people-picker.spec.md | sed -n '70,95p'" in .
  succeeded in 0ms:
     70	
     71	- **搜尋 placeholder**：預設「搜尋人員…」，可透過 `searchPlaceholder` 覆寫

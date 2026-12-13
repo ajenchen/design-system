@@ -72,7 +72,7 @@ compact 為預設——多數 upload 清單是「快速掃視多檔」場景，�
 |------|-----|--------------|
 | **Label ↔ Description gap** | `--item-gap-label-desc-scanning`(2px,scanning mode)— FileItem 走 scanning typography(掃視密集列表) | `patterns/element-anatomy/item-anatomy.spec.md`「兩種閱讀模式」+ primitive `<ItemContent mode="scanning">` |
 | **Content ↔ ProgressBar gap** | `gap-2`(8px) | 兩 mode 一致(compact 用 py-2 + absolute 自然達成;rich 用 explicit flex-col gap-2) |
-| **Suffix 高度**(小 suffix,icons ≤24) | `h-[1lh]` + items-center inline 對齊 label 第一行 | `patterns/element-anatomy/item-anatomy.spec.md`「24px 閾值對齊規則」 |
+| **列尾的對齊盒**(放的東西都 ≤ 24) | compact:一行高(`h-[1lh]`),對檔名那一行。rich 有說明:檔名一行 + 間距 + 說明一行的高,對這兩行的中間;沒有說明:一行高 | 本檔「Suffix 24px 閾值」;通則 = `patterns/element-anatomy/row-suffix.spec.md`「列後面的東西:三個位置」 |
 
 ### compact（預設）
 
@@ -87,8 +87,8 @@ compact 為預設——多數 upload 清單是「快速掃視多檔」場景，�
 
 ```
 [Avatar 48 square    [ label ─────────────────── ↑ label top = avatar top
- 固定,top-align       ↓ --item-gap-label-desc-scanning (2px,scanning mode md)
- 作視覺引導]           desc                        ]  [suffix h-[1lh]]
+ 固定,top-align       ↓ --item-gap-label-desc-scanning (2px,scanning mode md)   [列尾:對 label + desc 這兩行的中間]
+ 作視覺引導]           desc                        ]
                       ↓ 自動填滿餘空間(min 8px gap)
                      [ ██████████░░ ] ────────── ↓ bar bottom = avatar bottom(1-line 時)
 ```
@@ -114,6 +114,8 @@ item-anatomy「> 24 prefix + 有 desc」規則要求 prefix 對齊 content 塊**
 FileItem rich **刻意不遵守**這條,使用 `items-start`(top-align),原因:
 
 > **當 FileItem rich 被放在「檔案上傳管理 box」等 tight-stack 情境**(`surface=upload-manager` 無邊框、縮圖與縮圖相距 `--layout-space-tight` 12px 緊貼時,見「List wrapper canonical」),avatar 作為**每個 item 的視覺邊界引導**——若 avatar 中心對齊,連續 item 的 avatar 會失去「每筆檔案一個 thumbnail」的視覺節奏。top-align 讓 avatar 明確標示每個 item 的起點。
+
+**例外只到縮圖為止**:列尾(百分比 / 狀態 / 操作)不跟著靠上,照通則對「檔名一行 + 間距 + 說明一行」的中間(2026-12-09 user 定,見「Suffix 24px 閾值」)。
 
 ### Avatar 尺寸(固定 48px)
 
@@ -225,7 +227,7 @@ Avatar **固定 48px square**,不隨 content 高度變化。content(label + desc
 ### Description ReactNode 可含 clickable 元素
 
 Description 是 ReactNode,**不限純文字**。常見場景:
-- Error 描述含「查看紀錄」需可點 → 用 `<a className="underline">查看紀錄</a>` 或 inline Button:
+- Error 描述含「查看紀錄」需可點 → 用 `<a href="紀錄頁的真實路徑" className="underline">查看紀錄</a>`。用 `<a>` 不用 `<Button variant="link" inline>`,因為「查看紀錄」是**導覽**(開這一筆上傳的紀錄頁):`../Button/button.spec.md`「連結的三種樣子(按鈕型 / 句中 / 獨立文字)」—— 句子裡的導覽(換頁 / 開網址)→ HTML `<a href>`,不換頁的動作才用 inline 按鈕。`href` 寫真的頁面路徑,不寫 `#` 假網址(2026-12-11 協調者定,BL-419;AI 推導,user 定的是下段的長相):
 
 ```tsx
 <FileItem
@@ -235,7 +237,7 @@ Description 是 ReactNode,**不限純文字**。常見場景:
   description={
     <>
       網路連線逾時。{' '}
-      <a href="#logs" className="underline">查看紀錄</a>
+      <a href={`/uploads/${upload.uid}/log`} className="underline">查看紀錄</a>
     </>
   }
   onRetry={noop}
@@ -283,7 +285,7 @@ upload-manager 的 completed(100% bar + ✓)屬「剛完成的 upload session」
   - **禁手刻**:header / body 必直接消費 overlay-surface primitives；另建等價 wrapper 會形成第二份 spacing 與 surface authority。Hook `check_story_invariants.sh R9` 機械攔截。
 
 - **左右**:body `!px-0`,列自帶 `--layout-space-loose`(16px)→ item 內容左緣仍對齊 header 標題(x 與 06-03 相同),可點列的滑過底色則鋪到面板左右邊(`overlay-surface.spec.md` M11 state walk 三題:底色邊 = chrome 邊、內容對齊標題、內容離底色邊 ≥ loose)。**推翻 2026-06-03「左右交給面板」**:那時列沒有滑過底色;B12 後可點的列有了,底色若只到內容邊會貼著縮圖與文字(同檔「❌ 禁止:Item `px=0` 讓 content 直接觸 hover bg 邊」)。
-- **上下:目標不變 = 上緣到第一列的「ink」(可見內容)、ink 到 ink 都是 `var(--layout-space-tight)`;最後一列的 ink → 面板底照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4 第 4 列(面板不擋頁面、高度貼內容 → 與頂部同值),本檔不另寫值**,通則仍是「容器該側 padding = tight − item 在該側自己的留白(ink inset)」。compact 最後一列的 ink 是進度條(有 status 就有,失敗列是空的軌道;絕對定位、疊在列的下內距裡)—— 錯誤說明字 → 面板底多出的那一段是「說明字 → 進度條」,不是收尾;`scripts/layout-body-edges-invariant.mjs` 把絕對定位的進度條算成最後一個內容來量。B12 後兩 mode 的列上下各自帶 `tight/2`(compact 的 bar 離列底 `tight/2`,見「Padding」)→ body 上下都給 `tight/2`、列間 gap 0,兩 mode 同一個 body 寫法;06-03 compact 的 `!pt-1` 上下不對稱(因 bar 貼列底)隨之取消。**為何用 `!`(important)**:沿用 List-as-region `!px-0` 與 06-03 `!pt-1` 的寫法 —— 覆寫的勝負不依賴 twMerge 對 arbitrary 值的分組判斷,也不依賴 Tailwind stylesheet 的生成順序。
+- **上下:目標不變 = 上緣到第一列的「ink」(可見內容)、ink 到 ink 都是 `var(--layout-space-tight)`;最後一列的 ink → 面板底照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4 第 4 列(面板不擋頁面、高度貼內容 → 與頂部同值),本檔不另寫值**,通則仍是「容器該側 padding = tight − item 在該側自己的留白(ink inset)」。compact 最後一列的 ink 是進度條(有 status 就有,失敗列是空的軌道;絕對定位、疊在列的下內距裡)—— 錯誤說明字 → 面板底多出的那一段是「說明字 → 進度條」,不是收尾;`scripts/gates/browser/layout-body-edges-invariant.mjs` 把絕對定位的進度條算成最後一個內容來量。B12 後兩 mode 的列上下各自帶 `tight/2`(compact 的 bar 離列底 `tight/2`,見「Padding」)→ body 上下都給 `tight/2`、列間 gap 0,兩 mode 同一個 body 寫法;06-03 compact 的 `!pt-1` 上下不對稱(因 bar 貼列底)隨之取消。**為何用 `!`(important)**:沿用 List-as-region `!px-0` 與 06-03 `!pt-1` 的寫法 —— 覆寫的勝負不依賴 twMerge 對 arbitrary 值的分組判斷,也不依賴 Tailwind stylesheet 的生成順序。
 - **列間 gap**:套在 SurfaceBody className;值見上方「List wrapper canonical」gap 表(SSOT,不在此重述)。
 - Demo:`file-item.stories.tsx` 的 `UploadManagerSurface`(rich)/ `UploadManagerCompactSurface`(compact);收合、5 秒收起、暫停與自動展開寫在 `_demo-files.tsx` `UploadManagerPanel`。
 
@@ -345,6 +347,7 @@ upload-manager 的 completed(100% bar + ✓)屬「剛完成的 upload session」
 - **怎麼做到**:框改畫在與列同形同大的 `::before`「框圖層」上(`FILE_ITEM_RING_LAYER_CLASS`),遮罩只挖這一層(`fileItemRingCutoutStyle`,位置與進度條同源 —— 都讀 `compactBarInset`)。框若畫在列本身,列是進度條的祖先,遮罩會連進度條一起挖掉。線寬、顏色、往內 2px、圓角全部照舊是 `focus-ring-inset`,不是第四種幾何(`ds-canonical/references/focus-canonical.md`「框怎麼畫」框圖層列)。FileUpload 的清單列用同一個框圖層與同一個遮罩(`../FileUpload/file-upload.spec.md`「A11y 預設 › 檔案清單鍵盤」)。
 - **代價(寫明)**:框的底邊在進度條那一段(含兩端縫)不畫,框在那一段由進度條本身接上;框的上、左、右三邊與底邊兩端(含圓角)完整。這是「進度條留在框上面」這個方向本身的代價,不是實作取捨。
 - **平常的樣子一個像素都不動**:框圖層只在聚焦時有東西可畫,遮罩也只作用在這一層;進度條的位置、顏色、高度都不變(user 2026-09-26:「我他媽不想要動到這邊的一般視覺」)。
+- **列尾按鈕(2026-12-11,BL-179;適用範圍比上面的框圖層寬)**:compact 列有 `status` 而且只有檔名一行(沒有說明)時,列尾每一顆鈕(狀態格的下載 / 重試換位鈕、`actions` 裡的刪除 / 移除 / ⋯)的焦點框往內畫(`focus-ring-inset`)。量法照 `ds-canonical/references/focus-canonical.md`「問題二」:列尾對齊的那一行就是緊貼進度條的那一行,鈕底到進度條頂 3.09px < 4,往外 4px 的框會壓到進度條約 0.9px;進度條在上傳中的列是「正當障礙」(拿掉畫面就壞),把鈕抬高又會動到平常的樣子(上一條)→ 往內。form 與 upload-manager 兩種 surface 實測都是 3.09px,都適用;有說明(compact 只有錯誤說明)時列尾在第一行、離進度條 20.69px,rich 的列尾離進度條 14.11px,兩者照全域往外。往內的決定由 FileItem 承擔(寫在列尾盒上,`file-item.tsx` `rowEndAboveBar`),鈕本身維持預設往外(focus-canonical.md「同一個底層元件被另一個元件放進貼邊的位置」);FileUpload 清單列的移除鈕走同一個列尾,一起適用。本條是 AI 依既有判準推導(判準原句是 user 2026-09-07 逐字,見 focus-canonical.md「問題二」),不是 user 拍板。
 - 不走的其他改法(逐條對應的規則):聚焦時把填色換成別的顏色 → `focus-canonical.md`「一個項目只有一個指示器」且狀態色被改掉;框往內多退 → 同檔「只准三種幾何」禁手寫其他退距;聚焦時把進度條抬離框 → 不是 user 選的方向。
 
 ## Actions（suffix,row dedicated region canonical）
@@ -369,7 +372,7 @@ Consumer 自行組合。按 `patterns/element-anatomy/inline-action.spec.md`「P
 
 **為什麼 row action 固定 Button xs(24)**:row 放大不代表 action 要放大；row 高度變化只影響資料 padding 與 content，utility action 維持固定的輔助權重。compact row 雖矮,但 Button 24 透過 suffix wrapper 的 data-unbounded margin trick 收斂到 1lh footprint(同 chrome SurfaceHeader dismiss canonical),不會填滿 row。
 
-**Trash/Delete 不是 dismiss 語意**:`dismiss` 嚴格保留給「X close overlay session」(Dialog / Sheet / Popover / Alert close X)。Row 的 Trash/Delete 語意是 `onRemove`(從集合移除一個 item,見 `ds-canonical/rules/ui-development.md`「元件 Props 命名」「onRemove」),**不套 Button `dismiss` prop**:Button `variant="text"` 預設 icon 已是 fg-muted → foreground,hover 弱化視覺自然呈現(兩 mode 同)。
+**Trash/Delete 不是 dismiss 語意**:`dismiss` 嚴格保留給「X close overlay session」(Dialog / Sheet / Popover / Alert close X)。Row 的 Trash/Delete 語意是 `onRemove`(從集合移除一個 item,見 `ds-canonical/rules/ui-development.md`「元件 Props 命名」「onRemove」),**不套 Button `dismiss` prop**:用一般的 Button `variant="text"`,顏色照 Button 規格(`../Button/button.spec.md`),這裡不轉述(兩 mode 同)。
 
 參見 `patterns/element-anatomy/inline-action.spec.md`「Predicate:Inline Action vs Button iconOnly(canonical)」+「Real case 表(所有 DS 用法一覽)」+「Row action 絕對值 cap(核心原則)」。
 
@@ -412,12 +415,15 @@ Passive status icon 置中於 action-sized 容器,hover 時 active action 填滿
 
 ## Suffix 24px 閾值
 
-兩 mode 統一:suffix 最大元素 = Button xs = 24px ≤ 24px(小 suffix)→ `h-[1lh]` inline,不因 desc wrap 改公式(對齊 item-anatomy「24px 閾值對齊規則」)。
+FileItem 的百分比、狀態圖示、操作(下載 / 重試 / 移除)是**列尾**,放的東西都 ≤ 24px(最大是 Button xs)。對哪裡照 `../../patterns/element-anatomy/row-suffix.spec.md`「列後面的東西:三個位置」的列尾,FileItem 不另立規則:
 
-| Mode | 最大 suffix 元素 | alignment |
-|---|---|---|
-| compact（預設） | Button xs = 24px ≤ 24px | `h-[1lh]` inline |
-| rich | Button xs = 24px ≤ 24px | `h-[1lh]` inline |
+| 這一列 | 列尾對 |
+|---|---|
+| compact(小圖示) | 檔名那一行(`h-[1lh]`) |
+| rich(48 縮圖)+ 有說明 | 「檔名一行 + 間距 + 說明一行」的中間;說明兩行以上時仍留在前兩行中間 |
+| rich 沒有說明 | 檔名那一行 |
+
+rich 的縮圖靠上是**前綴**的例外(上方「Rich Avatar 對齊的明文例外」,2026-04-23 user 校準);列尾不跟著靠上。2026-12-09 前 rich 的列尾一律對檔名那一行(比兩行字的中間高 8.8px),user 同日看過示意後定成現在這樣:縮圖、檔名、進度條、列高都不動,只有列尾下移。
 
 ## A11y 預設
 
@@ -488,17 +494,13 @@ shadcn 2026-06 chat 套件的 Attachment(ui.shadcn.com/docs/components/attachmen
 ## 相關
 
 - `../../patterns/element-anatomy/item-anatomy.spec.md` — row anatomy primitive(ItemContent / ItemPrefix;FileItem 兩 mode 採 scanning idiom)
-- `../Avatar/avatar.spec.md` — Avatar shape（rich mode 的 icon 容器）
 - `../FileUpload/file-upload.spec.md` — **配對元件**:FileUpload 是拖放 / 點擊上傳區塊,FileItem 是已上傳檔案 row 顯示;兩者構成完整 file-handling 元件組
-- `../LinkInput/link-input.spec.md` — 純連結（非 upload 流程）替代
-- `../TreeView/tree-view.spec.md` — 階層 file structure 場景
-- `../ProgressBar/progress-bar.spec.md` — ProgressBar SSOT(FileItem consumes ProgressBar for upload bar)
-- `../../tokens/color/color.spec.md` — Track 底色（`bg-secondary` 使用原則）
+- 其他:`../Avatar/avatar.spec.md`(Avatar shape,rich mode 的 icon 容器)、`../LinkInput/link-input.spec.md`(純連結、非 upload 流程的替代)、`../TreeView/tree-view.spec.md`(階層 file structure 場景)、`../ProgressBar/progress-bar.spec.md`(ProgressBar SSOT,FileItem 的上傳進度條)、`../../tokens/color/color.spec.md`(Track 底色 `bg-secondary` 使用原則)
 - 本檔修訂沿革(2026-06-03 rich 無邊框更正、2026-09-24 命中區正名、2026-11-17 A104 進度條量法)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `file-upload.spec.md`
 - `layoutSpace.spec.md`

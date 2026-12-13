@@ -22,9 +22,9 @@
  * (B) 進出場動畫(fade/zoom/slide 的 duration / easing — CSS 驅動,由 tw-animate-css 消費)
  *   全部世界級實證(見 motion.spec.md「世界級對照」+ planning/2026-07-11-overlay-motion-tokens.md):
  *   - duration-overlay 150ms:輕量浮層(Tooltip/Popover/HoverCard/DropdownMenu)。
- *       Material short3 / Carbon moderate-01 / Polaris 150 / tw-animate-css 預設 **四家一致**。
+ *       世界級對照與來源只住 motion.spec.md「進出場動畫 token」表(本檔不另列,免得兩份對照各說各話)。
  *   - duration-surface 250ms:模態面板(Dialog/Sheet/FileViewer,面積大位移遠 → 慢一階)。
- *       Material medium1 / Polaris 250 / Carbon moderate-02(240)。
+ *       對照同上。
  *   - easing-enter cubic-bezier(0,0,0,1):進場減速(Material standard-decelerate,企業級中性沉穩)。
  *   - easing-exit  cubic-bezier(0.3,0,1,1):出場加速(Material standard-accelerate)。
  *       AgentPanel 標誌的 SMIL 動畫另有一份逐字鏡像字串(agent-panel-logo.tsx 的 EXIT;SMIL 讀不到 CSS 變數)。

@@ -16,8 +16,10 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import {
   createGateMetaTestInventory,
+  GATE_META_LANE_OUTER_RESERVE_MS,
   gateMetaLaneCommand,
   gateMetaStorybookRequiredPaths,
+  isGateMetaLaneCommand,
   validateGateMetaLanes,
 } from '../../../scripts/lib/gate-meta-test-inventory.mjs'
 import { compareUtf8Bytes } from './common.mjs'
@@ -2077,7 +2079,7 @@ export function validateHarnessSourceInventory(inventory, {
   )
 
   exactKeys(inventory.gateMetaExclusions, ['path', 'sha256'], 'Harness gate-meta exclusion binding')
-  invariant(inventory.gateMetaExclusions.path === 'scripts/gate-meta-test-exclusions.json', 'Harness gate-meta exclusion path is not canonical')
+  invariant(inventory.gateMetaExclusions.path === 'scripts/data/gate-meta-test-exclusions.json', 'Harness gate-meta exclusion path is not canonical')
   invariant(/^[a-f0-9]{64}$/.test(inventory.gateMetaExclusions.sha256), 'Harness gate-meta exclusion digest is invalid')
   const exclusionPath = resolveRegularRepoFile(repoRoot, inventory.gateMetaExclusions.path, 'Harness gate-meta exclusion inventory')
   invariant(sha256(readFileSync(exclusionPath)) === inventory.gateMetaExclusions.sha256, 'Harness gate-meta exclusion digest drifted')
@@ -2318,10 +2320,10 @@ export function validateHarnessSourceInventory(inventory, {
   invariant(JSON.stringify(suiteIds) === JSON.stringify([...suiteIds].sort(compareUtf8Bytes)), 'Harness suites must be sorted by id')
   invariant(suiteIds.includes(CANONICAL_HOOK_SUITE_ID), 'Harness canonical hook behavioral suite is missing')
 
-  // 每支 gate meta-test 恰好屬於一個 lane(各自一條 `node scripts/run-gate-meta-tests.mjs --lane <id>`、
+  // 每支 gate meta-test 恰好屬於一個 lane(各自一條 `node scripts/tools/run-gate-meta-tests.mjs --lane <id>`、
   // 各自明文的單支 / lane 預算);形狀、預算與「恰好分割現行 runnable」的判定只有一份實作
   //(scripts/lib/gate-meta-test-inventory.mjs validateGateMetaLanes),這裡不另寫。
-  const expectedPaired = canonicalGateMeta.runnable.map(({ file }) => `scripts/${file}`).sort(compareUtf8Bytes)
+  const expectedPaired = canonicalGateMeta.runnable.map(({ rel }) => rel).sort(compareUtf8Bytes)
   try {
     validateGateMetaLanes(inventory.pairedMeta, {
       runnablePaths: expectedPaired,
@@ -2413,6 +2415,34 @@ export function validateHarnessSourceInventory(inventory, {
 export function harnessSuiteCommand(suiteId) {
   invariant(typeof suiteId === 'string' && /^[a-z][a-z0-9-]*$/.test(suiteId), 'Harness suite id is invalid')
   return suiteCommand(suiteId)
+}
+
+/**
+ * 每條 suite / gate meta-test lane 指令的外層行程群組上限 = inventory 的 totalTimeoutMs + GATE_META_LANE_OUTER_RESERVE_MS
+ *(runner 先在自己的預算內收尾並點名,外層砍殺永遠不會先到)。算法只有這一份:
+ * scripts/generators/sync-harness-authority-bindings.mjs 用它產生 harness-registry.json runner.timeoutOverrides 的那幾列(governance:generate),
+ * infra/governance/lib/harness-registry.mjs validateHarnessRegistry 用它驗。2026-12-08 前兩邊都手抄:a8ce2c81 把 browser-3 lane 預算
+ * 改成 9480000、外層改成 9540000,9e3ce23e 合回時外層被另一邊蓋回 9240000(預算那一份沒衝突、留著新值)→ 三支 CI 檢查紅。
+ */
+export function deriveHarnessOuterDeadlines(inventory) {
+  return [
+    ...inventory.suites.map(suite => ({ kind: 'suite', id: suite.id, command: suiteCommand(suite.id), timeoutMs: suite.totalTimeoutMs + GATE_META_LANE_OUTER_RESERVE_MS })),
+    ...inventory.pairedMeta.lanes.map(lane => ({ kind: 'lane', id: lane.id, command: gateMetaLaneCommand(lane.id), timeoutMs: lane.totalTimeoutMs + GATE_META_LANE_OUTER_RESERVE_MS })),
+  ]
+}
+
+const isSuiteCommand = command => Array.isArray(command) && command.length === 4 && commandKey(command) === commandKey(suiteCommand(command[3]))
+
+/**
+ * 產生器用:registry 的 timeoutOverrides = 推導的 suite / lane 列 + 其餘指令的手寫列,依 argv 排序(validateHarnessRegistry 要求的順序)。
+ * suite / lane 形狀的列一律由推導決定(inventory 已沒有的 suite / lane 那一列一併拿掉);其他指令的上限是人寫的,原樣保留。
+ */
+export function projectHarnessTimeoutOverrides(inventory, overrides) {
+  invariant(Array.isArray(overrides), 'Harness timeout overrides must be an array')
+  const kept = overrides.filter(override => !isSuiteCommand(override?.command) && !isGateMetaLaneCommand(override?.command))
+  const derived = deriveHarnessOuterDeadlines(inventory).map(({ command, timeoutMs }) => ({ command, timeoutMs }))
+  const key = override => commandKey(override.command)
+  return [...kept, ...derived].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0))
 }
 
 export function harnessMemberCommand(path) {

@@ -3,7 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════
 
    規則與理由住 field.spec.md「閱讀情境」(唯一住所;本檔不重述幾何與出處)。由對外彙總檔 styles/tokens.css 匯入
-   (scripts/gen-figma-make-artifacts.mjs 掃描產生;token-creation-invariant C6 擋漏匯入),產品不必多寫任何一行。
+   (scripts/gates/static/gen-figma-make-artifacts.mjs 掃描產生;token-creation-invariant C6 擋漏匯入),產品不必多寫任何一行。
 
    誰掛記號(React 只負責掛記號,判斷只住這裡):
      data-field-scope   範圍 = 最外層 FieldGroup 的根;不在組裡的 Field,範圍就是它自己的根(field.tsx)
@@ -11,14 +11,16 @@
      data-field-mode="view" + data-field-orientation  Field 層純顯示:Field 的根本來就掛這兩個(field.tsx);控件外框也掛
                         data-field-mode,多認 data-field-orientation 才只認 Field 層(同 lib/pointer-focus-guard.ts 的區分)
 
-   判斷:範圍裡有就地編輯 → 閱讀情境(下面兩條規則的開頭是同一句判斷,scripts/reading-context-invariant.mjs S3 鎖兩條一字不差)。
+   判斷:範圍裡有就地編輯 → 閱讀情境(下面兩條規則的開頭是同一句判斷,scripts/gates/browser/reading-context-invariant.mjs S3 鎖兩條一字不差)。
    範圍裡有 Field 層純顯示 → 也是閱讀情境,但**只動標籤色**:純顯示的值本來就在控件欄左緣(field-controls.spec.md「軸一 view mode」),
    內縮那條不認它。純顯示有兩種寫法:在組裡 = 範圍 :has() 到它;不在組裡 = 它自己就是範圍(:has() 不含自己,所以另寫一句)。
    三句判斷都寫在標籤那一條,S3 一併鎖(標籤那條三句都在、內縮那條只有就地編輯那一句、別的檔不寫)。
    效果寫成兩顆元件內變數,只有 field.tsx 讀,而且**設在讀它的元素自己身上**,不設在範圍元素上:
      --scope-label-color  設在標籤上:閱讀情境 fg-secondary(與 DescriptionList dt、DataTable 表頭同色;三者同色的清單住
-                          tokens/color/color.spec.md fg-secondary 用途列);停用仍 fg-disabled(停用優先寫在 field.tsx)
+                          tokens/color/color.spec.md fg-secondary 用途列);有就地編輯的範圍裡不放停用的列(不能改的值用
+                          editable={false},inline-edit.spec.md「editable 閘」);停用的標籤照一般規則(field.tsx 停用優先)
      --scope-value-inset  設在沒有框的值(開關、單一勾選框)上:閱讀情境 = --field-bleed(框外緣到框內字線),
+                          InlineEdit 檢視委派的開關 / 勾選框不掛記號(位置由 InlineEdit 給;switch.tsx / checkbox.tsx),
                           水平排落在同一欄就地編輯框內的字線上;垂直排的控件欄不讀它(字線就是標籤左緣)
    為什麼設在讀者身上:var() 在宣告它的那個元素上就代換成值,子孫繼承的是代換後的結果(tokens/color/semantic.css
    「Nested Theme 架構」、tokens/uiSize/uiSize.css「衍生值」同一個理由)。2026-11-25 前設在範圍元素上 —— 組裡再套一層

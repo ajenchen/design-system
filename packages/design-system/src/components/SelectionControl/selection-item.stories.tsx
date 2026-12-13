@@ -2,7 +2,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Mail, Bell, Folder, Shield } from 'lucide-react'
 import { SelectionItem } from './selection-item'
-import { samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
+import { samplePersonCard, demoPersonPhoto, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
@@ -115,8 +115,8 @@ export const WithPrefixAvatarBlock: Story = {
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-md">
       <p className="text-caption text-fg-muted">
-        多選 reviewer — control + avatar(32px block 模式,跟 control 一起對齊 text block center)+ name +
-        role。
+        多選 reviewer — 說明是「職稱 · 團隊」這類辨認用的短資料 → 指定 readingMode="scanning" 快速找(item-anatomy「兩種閱讀模式」);
+        大頭像照「Avatar 尺寸選擇」快速找那一排(md 32),跟 control 一起對齊名字 + 說明的中間。名字是勾選的選項 → 一般粗細(「名字粗細」)。
       </p>
       <CheckboxGroup aria-label="Reviewers">
         <SelectionItem
@@ -124,20 +124,62 @@ export const WithPrefixAvatarBlock: Story = {
           avatar={{ src: demoPersonPhoto('Ada Chen', 64), alt: 'Ada Chen', color: 'indigo', hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen', 128) }) }}
           label="Ada Chen"
           description="Design Engineer · Frontend team"
+          readingMode="scanning"
         />
         <SelectionItem
           control={<Checkbox aria-label="選取張美真" />}
           avatar={{ src: demoPersonPhoto('張美真', 64), alt: '張美真', color: 'magenta', hoverCard: samplePersonCard({ name: '張美真', avatarSrc: demoPersonPhoto('張美真', 128) }) }}
           label="張美真"
           description="Product Designer · Platform team"
+          readingMode="scanning"
         />
         <SelectionItem
           control={<Checkbox defaultChecked aria-label="選取林伯彥" />}
           avatar={{ src: demoPersonPhoto('林伯彥', 64), alt: '林伯彥', color: 'green', hoverCard: samplePersonCard({ name: '林伯彥', avatarSrc: demoPersonPhoto('林伯彥', 128) }) }}
           label="林伯彥"
           description="Staff Engineer · Infra team"
+          readingMode="scanning"
         />
       </CheckboxGroup>
+    </div>
+  ),
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   只給量測閘用(test-only):勾選列群組有的列沒有說明(BL-441)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+// 量「同一份名單只用一種頭像」(item-anatomy.spec.md「Avatar 尺寸選擇」):CheckboxGroup / RadioGroup 裡任一列有頭像 + 說明 → 整個群組大頭像,
+// 沒有說明的列也是大頭像、列跟著頭像長高、名字對頭像中間;頭像一樣大,每一列文字的起點才會同一個 x。
+// 挑審核人(說明是「職稱 · 團隊」短資料 → 快速找)/ 指派值班人(說明是要讀完的句子 → 閱讀,預設)各一份;外部協作者、新進同事沒有說明。
+const REVIEWER_CANDIDATES: { name: DemoPersonName; note?: string }[] = [
+  { name: 'Ada Chen', note: 'Design Engineer · Frontend team' },
+  { name: 'Bob Wang' },
+  { name: '張美真', note: 'Product Designer · Platform team' },
+  { name: '林伯彥' },
+]
+const ON_DUTY_CANDIDATES: { name: DemoPersonName; note?: string }[] = [
+  { name: '林雅婷', note: '這週值班,通常一小時內回覆' },
+  { name: '陳俊宇' },
+  { name: '張詠晴', note: '負責帳務相關問題,週末不在線上' },
+  { name: '王俊傑' },
+]
+
+export const MixedDescriptionGroupsProbe: Story = {
+  name: '勾選挑人:有的列沒有說明',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex items-start gap-6">
+      <CheckboxGroup aria-label="加入審核人" className="w-[320px]">
+        {REVIEWER_CANDIDATES.map((p) => (
+          <Checkbox key={p.name} readingMode="scanning" avatar={{ src: demoPersonPhoto(p.name, 64), alt: p.name }} label={p.name} description={p.note} />
+        ))}
+      </CheckboxGroup>
+      <RadioGroup aria-label="指派值班人" defaultValue="林雅婷" className="w-[320px]">
+        {ON_DUTY_CANDIDATES.map((p) => (
+          <RadioGroupItem key={p.name} value={p.name} avatar={{ src: demoPersonPhoto(p.name, 64), alt: p.name }} label={p.name} description={p.note} />
+        ))}
+      </RadioGroup>
     </div>
   ),
 }

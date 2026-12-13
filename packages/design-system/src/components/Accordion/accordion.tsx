@@ -29,7 +29,7 @@ const Accordion = AccordionPrimitive.Root
  * 標題焦點框往內畫(`focus-ring-inset`:2px 線、往內退 2px,styles/base.css),標題原本左右零內距 → 框壓在字與箭頭上。
  * 左右各補「框寬 2px + `--stack-gap` 2px 縫」= 4px,框內緣離字 / 箭頭 2px;同時負外距往外借同一個寬度 ——
  * 字與箭頭的位置跟補之前一樣(平常畫面 0 像素差;只有鍵盤聚焦時框退到字外 2px)。做法同 Combobox `tagRowFocusRoomClass`
- * 與 Tabs `TABS_FOCUS_ROOM_PX`。閘:scripts/focus-indicator-invariants.mjs F7。
+ * 與 Tabs `TABS_FOCUS_ROOM_PX`。閘:scripts/gates/browser/focus-indicator-invariants.mjs F7。
  */
 const ACCORDION_TRIGGER_FOCUS_ROOM_CLASS = '-mx-[calc(var(--stack-gap)_+_2px)] px-[calc(var(--stack-gap)_+_2px)]'
 

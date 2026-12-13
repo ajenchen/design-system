@@ -2,7 +2,7 @@
   "meta": {
     "date": "2026-07-15",
     "method": "code/spec/git/session-transcript 逐行查證(禁憑印象);每 claim 帶 file:line cite",
-    "repoRoot": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project",
+    "repoRoot": ".",
     "tokenBaseline": {
       "fieldHeight": "sm=28px / md=32px / lg=36px(default density)— tokens/uiSize/uiSize.css:22-25",
       "fieldPx": "12px 固定不隨 size — tokens/uiSize/uiSize.css:30",

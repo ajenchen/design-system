@@ -9,7 +9,7 @@
 
    讀者:PeoplePicker 編輯態多人標籤 wrapper 與 +N(-ml-[var(--avatar-stack-overlap)],people-picker-helpers.ts /
    people-picker.tsx)。程式對照常數 = avatar.tsx AVATAR_STACK_OVERLAP_PX(遮罩幾何與量寬要用數字算);
-   兩邊相等由 scripts/token-twin-invariant.mjs 靜態鎖住(住處從分類表讀)。
+   兩邊相等由 scripts/tools/token-twin-invariant.mjs 靜態鎖住(住處從分類表讀)。
 
    ── 只有預設值一段 ──
    重疊量不隨密度切換,所以沒有寬鬆密度覆寫與鎖回標準密度段;哪天要加,三段必須同檔、照

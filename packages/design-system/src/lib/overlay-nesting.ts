@@ -15,7 +15,7 @@
  * 一個框外事件的目標落在另一層浮層裡,而那一層「**錨點在這一層裡、而且比這一層晚開**」—— 它是從這一層開出來的,算這一層的內部。
  * 往下一層一層追(詳情裡的日期欄位自己的日曆:錨點在詳情裡、詳情錨點在清單裡 → 也算清單的內部),鏈上每一層都要比這一層晚開。
  * **只多認這一種**:不得放寬成「按在任何一層浮層裡」—— 那會讓頁面上另一個不相干的浮層(比這一層早開、或錨點在別處)也被當成自己的
- * (2026-11-03 SelectMenu / InlineEdit 修前就是那個代理,閘 `scripts/overlay-nested-dismiss-invariant.mjs` 的對照組造的正是它)。
+ * (2026-11-03 SelectMenu / InlineEdit 修前就是那個代理,閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` 的對照組造的正是它)。
  * 兩個條件各有理由:「錨點在這一層裡」= 從這一層開的(位置關係);「比這一層晚開」= 打開它的時候這一層已經在(時間關係)——
  * 只看錨點,一個先開著、後來被產品改錨到這一層某一列上的浮層會被誤認成子層;只看先後,一個晚開但錨在頁面別處的浮層會被誤認。
  *
@@ -94,7 +94,7 @@ function chainOf(target: EventTarget | null): LayerLink[] {
  * 按下那一刻的層關係(2026-12-03 BL-214):每一下 pointerdown 在捕獲階段記下目標所在的整條鏈,判「點外面」時用按下那一刻的,不用判的那一刻的。
  * 為什麼:Radix popover 1.3 起把點外關閉延到 click 才判(`deferPointerDownOutside: true`,dismissable-layer 1.2 的 `handleClickRef`;
  * 鎖檔的 1.1.15 在 pointerdown 當下判)。到 click 時,第三層選單已經因為「選了一項」關掉、節點不在了 → 照當下認,目標不在任何一層 →
- * 清單被當成點外面而關(閘 `scripts/overlay-nested-dismiss-invariant.mjs` N-third-layer / N-detail-menu,在範圍內最新版上紅)。
+ * 清單被當成點外面而關(閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` N-third-layer / N-detail-menu,在範圍內最新版上紅)。
  * 「按在哪一層」本來就是按下那一刻的事 —— Radix 自己的元件樹判準也是 pointerdown 捕獲時記(`isPointerInsideReactTreeRef`)。
  * 焦點移到外面(focusout)沒有按下那一刻,照當下認。
  */

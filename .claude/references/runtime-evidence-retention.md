@@ -61,7 +61,7 @@ both accepted credential references, `NETLIFY_LIVE_BASIC_AUTH` and `NETLIFY_PREV
 absent or empty. The canonical recorder is:
 
 ```text
-node scripts/run-deterministic-deep-audit.mjs --record-unobserved=NETLIFY_LIVE_CREDENTIAL_REFERENCE_ABSENT --dims=83
+node scripts/tools/run-deterministic-deep-audit.mjs --record-unobserved=NETLIFY_LIVE_CREDENTIAL_REFERENCE_ABSENT --dims=83
 ```
 
 The closed receipt records the exact reason and empty observed-reference set. It contains no

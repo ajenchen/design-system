@@ -1,6 +1,6 @@
 # tokens/ Charter
 
-> **分類原則**(三類 / 三題 / 三條規則)→ `token-system.spec.md`。**分類資料**(每個名字屬於哪一類、主人、住處、說明它的規格、產品與設計系統誰可以讀)→ `token-registry.json`,唯一一份、給機器讀,`scripts/token-creation-invariant.mjs` 在 CI 拿它驗每一次改動。本 README 只是資料夾地圖,**不列「哪顆是公開 / 內部」的表**(2026-11-11:舊表與 `token-system.spec.md` 對 194 顆說法相反,GitHub issue #171)。
+> **分類原則**(三類 / 三題 / 三條規則)→ `token-system.spec.md`。**分類資料**(每個名字屬於哪一類、主人、住處、說明它的規格、產品與設計系統誰可以讀)→ `token-registry.json`,唯一一份、給機器讀,`scripts/gates/static/token-creation-invariant.mjs` 在 CI 拿它驗每一次改動。本 README 只是資料夾地圖,**不列「哪顆是公開 / 內部」的表**(2026-11-11:舊表與 `token-system.spec.md` 對 194 顆說法相反,GitHub issue #171)。
 
 ## 這裡只收:design token 定義 + spec + stories
 
@@ -18,7 +18,7 @@
 
 只有規格與展示頁、沒有樣式檔的:`density/`(密度切換的說明;值住各刻度自己的檔)、`elevation/`(陰影值住 `color/primitives.css`,理由見 `token-system.spec.md`「擺放」)。
 
-例外居民:`categorical-color.ts` 住 tokens/ 根層 — `CATEGORICAL_HUES` 的 TypeScript SSOT,由 `color/color.spec.md` 指認(Tag / Avatar / 月曆事件的分類色相)。`token-registry.json` 住 tokens/ 根層 — 分類表。
+例外居民:`categorical-color.ts` 住 tokens/ 根層 — `CATEGORICAL_HUES` 的 TypeScript SSOT,由 `color/color.spec.md` 指認(Tag / Avatar / 月曆事件的分類色相)。`token-registry.json` 住 tokens/ 根層 — 分類表。`color/document-theme.ts` — 整頁主題(`<html data-theme>`)唯一的寫入函式 `setDocumentTheme`,規則住 `color/color.spec.md`「主題」(2026-12-08,BL-358)。
 
 ## 誰可以讀
 

@@ -167,6 +167,52 @@ governance_app_name_for_path() {
   printf '%s' "$app"
 }
 
+# 編輯檔屬於哪一個登記過的產品共用層(2026-12-06,BL-153):產品自有的 governance/shared-workspaces.json
+# 形狀封閉 {"schemaVersion":1,"sharedWorkspaces":["packages/<小寫名>",…],"hosts"?:["apps/<小寫名>",…]}(hosts 可省略,
+# BL-422 組合殼;形狀與 scripts/lib/product-workspaces.mjs readSharedWorkspaceRegistry 相同,三處一起改 —— 只認兩個鍵的話,
+# 產品一加 hosts,這裡會靜默當成沒有共用層);編輯檔相對專案根的路徑在 packages/ 之後的
+# 第一段是登記過的名字 → 印 packages/<名字>。不在任何登記過的共用層、沒有登記檔、登記檔是連結或形狀不對 → 印空字串(回 0):
+# 登記檔壞了由 governance:check 擋,hook 這端視同沒有共用層。只認登記、不看 package.json workspaces:DS 作者 repo 的
+# workspaces 本來就有 packages/*,拿 workspaces 判斷會把 DS 原始碼當產品共用層(M37)。block_prototype_imports.py 讀同一份登記。
+governance_shared_workspace_for_path() {
+  local rel name project registry
+  case "$1" in *packages/*) ;; *) return 0 ;; esac
+  rel="$(governance_project_relative_path "$1" 2>/dev/null)" || rel=''
+  case "$rel" in
+    packages/*/*) name="${rel#packages/}"; name="${name%%/*}" ;;
+    *) return 0 ;;
+  esac
+  case "$name" in
+    [a-z0-9]*) ;;
+    *) return 0 ;;
+  esac
+  case "$name" in
+    *[!a-z0-9._-]*) return 0 ;;
+  esac
+  project="$(governance_project_root 2>/dev/null)" || return 0
+  registry="$project/governance/shared-workspaces.json"
+  [ -f "$registry" ] && [ ! -L "$registry" ] || return 0
+  jq -e --arg workspace "packages/$name" '
+    type == "object"
+    and ((keys | sort) == ["schemaVersion", "sharedWorkspaces"] or (keys | sort) == ["hosts", "schemaVersion", "sharedWorkspaces"])
+    and .schemaVersion == 1
+    and (.sharedWorkspaces | type == "array")
+    and all(.sharedWorkspaces[]; type == "string" and test("^packages/[a-z0-9][a-z0-9._-]*$"))
+    and ((.sharedWorkspaces | length) == (.sharedWorkspaces | unique | length))
+    and ((has("hosts") | not)
+      or ((.hosts | type == "array")
+        and all(.hosts[]; type == "string" and test("^apps/[a-z0-9][a-z0-9._-]*$"))
+        and ((.hosts | length) == (.hosts | unique | length))))
+    and any(.sharedWorkspaces[]; . == $workspace)
+  ' "$registry" >/dev/null 2>&1 || return 0
+  printf 'packages/%s' "$name"
+}
+
+# 同上,只回狀態:在登記過的共用層 → 0,否則 → 1(重播 hook 的範圍判斷用)
+governance_in_shared_workspace() {
+  [ -n "$(governance_shared_workspace_for_path "$1")" ]
+}
+
 governance_path_is_under() {
   local candidate="${1#./}" root="${2#./}"
   root="${root%/}"

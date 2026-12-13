@@ -3,7 +3,7 @@
  * 不 import 任何東西 —— release:status 的防線健康(lib/defense-health.mjs)會被 hook 測試照抄靜態 import 鏈到沒有 node_modules 的
  * 暫存夾跑(test_stop_self_audit.sh rsa fixture);implements-trace.mjs 的 isDirectRun 經 direct-run.mjs → launch-browser.mjs → playwright,
  * 所以這兩支共用的判定住這裡,implements-trace.mjs 原樣轉出(gate 與 --due 的 import 路徑不變),兩邊不各寫一份。
- * 讀者:scripts/gate-reachability-invariant.mjs(PR CI 驗有寫且 ≤ 90 天)、implements-trace.mjs --due(排程判過期)、
+ * 讀者:scripts/gates/static/gate-reachability-invariant.mjs(PR CI 驗有寫且 ≤ 90 天)、implements-trace.mjs --due(排程判過期)、
  * defense-health.mjs implementsDueFindings(過期又沒人點名 → 合併前停)。
  */
 

@@ -1,6 +1,6 @@
 // @internal — Calendar 的日期 / 時間格式化器(Intl.DateTimeFormat 依 locale 各 memo 一次)與區間字;BL-018 由 calendar.tsx 拆出,內容逐字搬移;不從 index 匯出
-// (scripts/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 Calendar 資料夾裡的檔用。
-// 詳情時間欄的日期段 = DatePicker 的預設日期寫法(兩位數月日);月格時間的預設 = DS 日期元件共用的時間寫法(12 / 24 跟語系)——
+// (scripts/gates/static/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 Calendar 資料夾裡的檔用。
+// 詳情開始 / 結束兩欄的日期段 = DatePicker 的預設日期寫法(兩位數月日);月格時間的預設 = DS 日期元件共用的時間寫法(12 / 24 跟語系)——
 // 同一份常數,不在 Calendar 另寫一份(DATE-TIME(定)2026-11-26;calendar.spec.md「資料語意」時間顯示、「事件詳情浮層」時間欄)
 import * as React from 'react'
 import { DATE_RANGE_DEFAULT_DATE_OPTIONS, DEFAULT_TIME_FORMAT_OPTIONS, formatRangeWithDateSegment, formatWithDateSegment } from '@/design-system/components/DatePicker/range-format'
@@ -83,7 +83,7 @@ export function useCalendarFormatters({
     }),
     [locale, eventTimeFormatKey],
   )
-  // 詳情時間欄的寫法(DatePicker.Range `formatOptions`;平常經 `formatRange` 同一天自動合併【TIMEFIELD(定)】,編輯中的兩端也傳同一份):
+  // 詳情開始 / 結束兩欄的寫法(DatePicker `formatOptions`;平常與編輯中同一份。2026-12-08 BL-353 前是一個 DatePicker.Range 經 `formatRange` 同一天合併【TIMEFIELD(定),已被起訖拆兩欄取代】):
   //   日期段 = DatePicker 的預設日期寫法(DATE_RANGE_DEFAULT_DATE_OPTIONS,兩位數月日;ICU 在區間丟掉的零由 range-format.ts 補回);
   //   時間段 = 月格同一份 eventTimeFormat(預設 zh-TW「上午10:00」)—— 同一個畫面只有一種寫法(月格、詳情平常、詳情編輯中)。
   //   DATE-TIME(定)2026-11-26:日期一律補零、時間 12 / 24 跟語系(eventTimeFormat 是本元件的覆寫參數)。

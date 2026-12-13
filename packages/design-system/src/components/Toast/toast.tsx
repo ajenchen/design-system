@@ -19,7 +19,7 @@ import { useI18n } from '@/design-system/lib/i18n/i18n-context'
  *
  * ── 落點(toast.spec.md「落點」)──
  * 一律以整個視窗為準:sonner 預設角落與邊距,不為側欄、代理面板、入口鈕或輸入框讓位 —— 不傳 offset / mobileOffset / style,
- * 也不量任何元件的位置。閘:`scripts/toast-viewport-placement-invariant.mjs`。
+ * 也不量任何元件的位置。閘:`scripts/gates/browser/toast-viewport-placement-invariant.mjs`。
  */
 
 // code-quality-allow: dead-export — public API surface — consumer-exposed for future use

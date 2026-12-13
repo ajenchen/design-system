@@ -29,16 +29,16 @@
 
 ## 3. 判定與 --selftest 連跑(判定 C9 的本機面,驗證:成立)
 
-- 有 8 支閘的 --selftest 第一步就是一趟完整判定、基準紅就判失敗:`scripts/escape-and-focus-contract-invariant.mjs:1464`、`scripts/overlay-nested-dismiss-invariant.mjs:997`、`scripts/data-table-panel-reset-clear-invariant.mjs:1162`、`scripts/form-validation-contract-invariant.mjs:1174`、`scripts/data-table-click-outside-invariant.mjs:282`、`scripts/overlay-cover-anchor-invariant.mjs:326`、`scripts/datepicker-range-active-underline-invariant.mjs:387`、`scripts/field-view-font-size-invariant.mjs:366`。這八支跑 --selftest 時都印「現行原始碼(selftest 基準」(`grep -l` 這串字剛好 8 支),所以 work-process.md 用這串字當辨認方式。先單跑判定再跑 --selftest = 同一趟判定跑兩次。驗證者逐支確認判定與基準走同一個 `runVariant`、同一組分頁設定。
-- 驗證者另列 `scripts/test-week-start.mjs` 為第 9 支,但它檔頭 `:19` 寫「`--selftest` 只跑對照組」,本檔不採計;`scripts/token-creation-invariant.mjs:1248` 也印「selftest 基準」,但它的基準用固定的相容政策跑(`:972` `compatPolicy: fixedBetaPolicy`),不等於正式判定,也不採計 —— 兩支都照「先判定、再 --selftest」跑。
+- 有 8 支閘的 --selftest 第一步就是一趟完整判定、基準紅就判失敗:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs:1464`、`scripts/gates/browser/overlay-nested-dismiss-invariant.mjs:997`、`scripts/gates/browser/data-table-panel-reset-clear-invariant.mjs:1162`、`scripts/gates/browser/form-validation-contract-invariant.mjs:1174`、`scripts/gates/browser/data-table-click-outside-invariant.mjs:282`、`scripts/gates/browser/overlay-cover-anchor-invariant.mjs:326`、`scripts/gates/browser/datepicker-range-active-underline-invariant.mjs:387`、`scripts/gates/browser/field-view-font-size-invariant.mjs:366`。這八支跑 --selftest 時都印「現行原始碼(selftest 基準」(`grep -l` 這串字剛好 8 支),所以 work-process.md 用這串字當辨認方式。先單跑判定再跑 --selftest = 同一趟判定跑兩次。驗證者逐支確認判定與基準走同一個 `runVariant`、同一組分頁設定。
+- 驗證者另列 `scripts/tests/test-week-start.mjs` 為第 9 支,但它檔頭 `:19` 寫「`--selftest` 只跑對照組」,本檔不採計;`scripts/gates/static/token-creation-invariant.mjs:1248` 也印「selftest 基準」,但它的基準用固定的相容政策跑(`:972` `compatPolicy: fixedBetaPolicy`),不等於正式判定,也不採計 —— 兩支都照「先判定、再 --selftest」跑。
 - 其餘 `X && X --selftest` 別名(驗證者數到 92 個別名)的 --selftest 只是儀器自己的對照組,不含完整判定(例:`story-demo-focus-invariant.mjs` 的 `runSelftest` 只量幾則指定的 story)—— 這些不能只跑 --selftest。
-- 為什麼「改到突變所改的原始碼也要跑 --selftest」:突變是拿正規式對原始碼做一次替換(例:`scripts/overlay-cover-anchor-invariant.mjs:80-86` 的 `file:` + `replaceOnce`),原始碼改了,突變可能套不上,CI 的 --selftest 就會紅。本機先跑一次,省一趟約 21 分的 CI 來回。
+- 為什麼「改到突變所改的原始碼也要跑 --selftest」:突變是拿正規式對原始碼做一次替換(例:`scripts/gates/browser/overlay-cover-anchor-invariant.mjs:80-86` 的 `file:` + `replaceOnce`),原始碼改了,突變可能套不上,CI 的 --selftest 就會紅。本機先跑一次,省一趟約 21 分的 CI 來回。
 
 ## 4. Storybook 建置(判定 L3,驗證:成立、風險改寫)
 
 - 當天建 Storybook 113 次、合計 165 分 6 秒;單獨跑的 77 次 72 分 4 秒,平均約 56 秒。同一個副本上一次建置後沒改任何檔又重建 ≥ 18 次(下限);跑原始碼 harness 閘前也先建的,和建置串在同一條指令裡,拆不出次數。出處:`gate-census/summary.md` 第 4 段、判定 L3。
-- 怎麼認出不需要 Storybook 的閘:就是第 3 節那 8 支,每支都在 `launchBrowserOrSkip` 的提示字串寫「這支閘不需要 storybook 建置」(例 `scripts/escape-and-focus-contract-invariant.mjs:1450`、`scripts/overlay-nested-dismiss-invariant.mjs:982`);檔頭也寫的只有 2 支(`scripts/overlay-cover-anchor-invariant.mjs:21`、`scripts/form-validation-contract-invariant.mjs:87`),所以 work-process.md 不寫「檔頭」,改用「這支閘不需要 storybook」這串字 —— 在 `scripts/` 底下 `grep -rl` 剛好命中這 8 支。寬鬆的「不需要 storybook」不能用:它也命中 `scripts/section-gap-invariant.mjs:398`、`:403`,那支會呼叫 `openStory`(例 `:655`),要先建 Storybook。
-- 驗證指出的漏洞:`scripts/gen-build-info.mjs:38` 只記 commit,沒記建置當時工作樹乾不乾淨;拿「build-info 的 commit 等於 HEAD」判斷可不可以重用,會在「帶著未提交改動建置、之後丟掉改動」時量到不對的建置。所以規則改用「建置之後沒改過任何檔(含丟掉的改動)才重用」,不靠 commit 相等。影響只在本機:CI 每次都重新建置。
+- 怎麼認出不需要 Storybook 的閘:就是第 3 節那 8 支,每支都在 `launchBrowserOrSkip` 的提示字串寫「這支閘不需要 storybook 建置」(例 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs:1450`、`scripts/gates/browser/overlay-nested-dismiss-invariant.mjs:982`);檔頭也寫的只有 2 支(`scripts/gates/browser/overlay-cover-anchor-invariant.mjs:21`、`scripts/gates/browser/form-validation-contract-invariant.mjs:87`),所以 work-process.md 不寫「檔頭」,改用「這支閘不需要 storybook」這串字 —— 在 `scripts/` 底下 `grep -rl` 剛好命中這 8 支。寬鬆的「不需要 storybook」不能用:它也命中 `scripts/gates/browser/section-gap-invariant.mjs:398`、`:403`,那支會呼叫 `openStory`(例 `:655`),要先建 Storybook。
+- 驗證指出的漏洞:`scripts/gates/static/gen-build-info.mjs:38` 只記 commit,沒記建置當時工作樹乾不乾淨;拿「build-info 的 commit 等於 HEAD」判斷可不可以重用,會在「帶著未提交改動建置、之後丟掉改動」時量到不對的建置。所以規則改用「建置之後沒改過任何檔(含丟掉的改動)才重用」,不靠 commit 相等。影響只在本機:CI 每次都重新建置。
 
 ## 5. hook 測試(判定 L4,驗證:成立)
 
@@ -47,19 +47,19 @@
 
 ## 6. governance:generate(判定 L5,驗證:成立)
 
-- 當天 governance:generate 單獨跑 33 筆、合計 37 分 55 秒,平均約 69 秒;governance:check 平均約 16 秒。核對者 / 合回者改成只跑 check 約省 19 分。CI 跑 `scripts/governance-build-graph.mjs --check`(`.github/workflows/ci.yml:477`),有漂移就紅。
+- 當天 governance:generate 單獨跑 33 筆、合計 37 分 55 秒,平均約 69 秒;governance:check 平均約 16 秒。核對者 / 合回者改成只跑 check 約省 19 分。CI 跑 `scripts/gates/static/governance-build-graph.mjs --check`(`.github/workflows/ci.yml:477`),有漂移就紅。
 
 ## 7. a11y(判定 L6,驗證:推翻 —— 照驗證改做法)
 
 - B 組以為非實作者重跑的是「重生 a11y 基線」,實際分類代理紀錄裡 a11y 共 45 筆:`--baseline-write` 只有 1 筆(實作者);核對者 10 筆全是 axe 違規檢查。
 - PR 的 CI 沒有任何 axe 檢查:`.github/workflows/ci.yml:59` 的 `test:a11y-corpus` 只比對 story 清單(不開瀏覽器);`.github/workflows/ci.yml:452` 明寫 audit-a11y 只在夜間可達、刻意沒接;真正的 axe 閘在 `.github/workflows/a11y-and-size.yml`,觸發只有排程和手動,`:6` 自稱 Non-blocking drift monitor。
-- 所以核對者那一趟 axe 檢查是合併前唯一一次獨立的無障礙違規檢查,拿掉會讓新的 WCAG 違規進 main(user 看得到的錯)。v4 的做法:基線只在最後一次新增 / 改名 story 後重生一次;CI 沒跑 axe 時,最後那個 commit 上要有一趟只看改到的 story 的 axe 檢查(`npm run a11y:check -- --tag=<story id 片段>`,`scripts/lib/a11y-gate.mjs:17`、`scripts/audit-a11y.mjs:106` 依 story id 篩),不得引用較早 commit 的紀錄。把這項檢查接進 PR 的 CI 是另一件工程(地基 F4),接上之後這一趟由 CI 負責。
+- 所以核對者那一趟 axe 檢查是合併前唯一一次獨立的無障礙違規檢查,拿掉會讓新的 WCAG 違規進 main(user 看得到的錯)。v4 的做法:基線只在最後一次新增 / 改名 story 後重生一次;CI 沒跑 axe 時,最後那個 commit 上要有一趟只看改到的 story 的 axe 檢查(`npm run a11y:check -- --tag=<story id 片段>`,`scripts/lib/a11y-gate.mjs:17`、`scripts/gates/browser/audit-a11y.mjs:106` 依 story id 篩),不得引用較早 commit 的紀錄。把這項檢查接進 PR 的 CI 是另一件工程(地基 F4),接上之後這一趟由 CI 負責。
 
 ## 8. 開場 bytes
 
-- work-process.md 每次對話都載入,`scripts/check-agents-bootstrap.mjs` A6 對開場固定載入的檔(AGENTS.md + CLAUDE.md + 沒有 paths 前置設定的規則檔)有 bytes 上限,原上限 76,881 = v3 現況。
-- v4 初稿讓開場變成 79,027 bytes(+2,146);拿掉「迭代」段與檔頭重複的一句、壓短 v1 名詞定義、整段縮句後是 78,625 bytes(+1,744)。再縮就要刪規則,或刪「依據」段說明為什麼品質不降的實測數字(`scripts/work-process-ssot-invariant.mjs` W6 只守「依據」段,數字放在別段就沒有閘對照證據檔)。
-- 所以照 A6 自己寫的做法在 `scripts/check-agents-bootstrap.mjs` 明改上限 76,881 → 78,625,註解寫明換到什麼。這是開場大小的預算,不是哪條品質閘的判準。
+- work-process.md 每次對話都載入,`scripts/gates/static/check-agents-bootstrap.mjs` A6 對開場固定載入的檔(AGENTS.md + CLAUDE.md + 沒有 paths 前置設定的規則檔)有 bytes 上限,原上限 76,881 = v3 現況。
+- v4 初稿讓開場變成 79,027 bytes(+2,146);拿掉「迭代」段與檔頭重複的一句、壓短 v1 名詞定義、整段縮句後是 78,625 bytes(+1,744)。再縮就要刪規則,或刪「依據」段說明為什麼品質不降的實測數字(`scripts/gates/static/work-process-ssot-invariant.mjs` W6 只守「依據」段,數字放在別段就沒有閘對照證據檔)。
+- 所以照 A6 自己寫的做法在 `scripts/gates/static/check-agents-bootstrap.mjs` 明改上限 76,881 → 78,625,註解寫明換到什麼。這是開場大小的預算,不是哪條品質閘的判準。
 - 規格核對後的修正:Storybook 那句改成「這支閘不需要 storybook」(+9 bytes,理由見第 4 節),同時刪掉「依據」v4 裡和「本機檢查」a11y 那項重複的一句(−44 bytes),開場變成 78,590 bytes;上限跟著釘回實量 78,625 → 78,590,不留空位(A6 是「釘在瘦身後的數字」)。
 
 ## 9. 之後怎麼量(下一個合回點的讀回)

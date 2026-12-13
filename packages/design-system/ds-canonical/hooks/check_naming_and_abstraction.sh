@@ -23,7 +23,8 @@
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M18 「**新元件 / 新 sub-component 抽象前必過 prop variant test**」 sha:943affd3da2a
 # @implements-reviewed 2026-12-07: M18 的 M21 子規則後綴清單補上「Rich / Variant)」,對齊 check_naming_and_abstraction.sh D.1 早就有的 Variant(規格核對必修 4:程式與規則不一致);這次是規則追上 hook,D.1 的 SFX 清單(10 個)現在與規則逐字同一組,判定不用改
 # @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 primitive 色名作 utility**(`bg-neutral-3` / `text-blue-6`)— 依用途選語意色;也不要換成 `bg-[var(--color-blue-6)]` 讀原料」 sha:7e3afe9d5fa3
-# @implements packages/design-system/ds-canonical/rules/ui-development.md#Public component vs Internal primitive 「storybook title `Design System/Internal/<Name>/...` OR `Design System/Internal Patterns/<Name>`」 sha:736c48b8992c
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#Public component vs Internal primitive 「storybook title `Design System/Internal/<Name>/...` OR `Design System/Internal Patterns/<Name>`」 sha:7a2ec08d4368
+# @implements-reviewed 2026-12-12: 段內「asChild pattern 的責任」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
@@ -46,7 +47,7 @@ NEW_CONTENT=$(echo "$INPUT" | jq -r '
 
 grep -q '[^[:space:]]' <<<"$NEW_CONTENT" || exit 0
 
-# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程):
+# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/gates/static/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程):
 # 下一行 = D.1(components 主檔 .tsx / .spec.md)/ D.2(*.stories.tsx)/ D.3(*.tsx)三段範圍的聯集,不改行為
 # @replay-path-suffixes: .tsx .spec.md
 case "$FILE_PATH" in *.tsx|*.spec.md) ;; *) exit 0 ;; esac

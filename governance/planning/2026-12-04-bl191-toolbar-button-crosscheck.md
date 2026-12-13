@@ -25,7 +25,7 @@
 | 決策樹「需要更強可操作性提示 → tertiary」 | `:461` | 不衝突 | |
 | Button variant 何時用;「工具列輔助操作…幾乎都用 tertiary」 | `Button/button.spec.md:184`、`:188` | **既有張力,不是新規則造成** | `:188` 泛說工具列輔助操作用 tertiary,與 action-bar `:200`/`:203`「工具列靠脈絡 → text」本來就不同;工具列的 variant owner 是 action-bar。單獨一顆帶字觸發鈕 = text:協調者 2026-12-04 依 `:210` 末句判定(既有立場,不是 user 原話)。`913a4c382` 已在 `:188` 改成指向 action-bar「三之一」(表達統一,畫面不變) |
 | 行事曆工具列零件與產品自加按鈕 | `Calendar/calendar-parts.spec.md:23` | 一致 | 已指向新規則;「來源」= tertiary、不帶 pressed |
-| R5 工具列外帶字可切換鈕不用 text | `scripts/button-variant-invariant.mjs:6`、`:39` | 不衝突 | 工具列裡 R5 不判 |
+| R5 工具列外帶字可切換鈕不用 text | `scripts/gates/browser/button-variant-invariant.mjs:6`、`:39` | 不衝突 | 工具列裡 R5 不判 |
 | DS 內實際用法:DataTable 篩選 / 排序觸發 | `AppShell/app-shell.stories.tsx` 篩選、排序鈕 | 不衝突 | 純圖示 `variant="text"` + pressed。**附帶發現**:兩處註解寫「tertiary iconOnly」與程式(text)不符,`913a4c382` 改正 |
 | DS 內實際用法:DataTable 面板內的鈕 | `DataTable/data-table-sort-manager.tsx:259`、`:268`;`data-table-filter-panel.tsx:473`、`:480` | 無關 | 面板 footer,不是工具列 |
 | DS 內實際用法:獨立的下拉觸發鈕 | `DropdownMenu/dropdown-menu.stories.tsx`(10 處)、`dropdown-menu.anatomy.stories.tsx:677`/`:780`/`:816`、`popover.principles.stories.tsx:84`/`:228`、`SelectMenu/select-menu.stories.tsx:135`、`button.principles.stories.tsx:258`–`:259`、`button.stories.tsx:197`–`:198` | 不衝突 | 都是獨立出現的觸發鈕 → tertiary(`:188`「獨立頁面中孤立出現的 dropdown trigger」、`:202`) |

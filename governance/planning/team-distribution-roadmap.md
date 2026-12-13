@@ -6,7 +6,7 @@
 **Last numeric refresh**: 2026-05-22(per /knowledge-prune deep audit)
 **Trigger to start**: user 說「開始 team distribution setup / Phase 1 開做 / 拆 npm package」
 
-> **數值 anti-drift contract**(2026-05-22 codify):本 roadmap 所有「N skills / N hooks / N components / N tests」具體數字 = stale by-default;唯一 SSOT 是 `node scripts/sync-governance-counters.mjs` 動態輸出。Phase 1 開做前必先重跑 counter,本 roadmap snapshot 僅作日期錨點,不靠它做 acceptance gate。
+> **數值 anti-drift contract**(2026-05-22 codify):本 roadmap 所有「N skills / N hooks / N components / N tests」具體數字 = stale by-default;唯一 SSOT 是 `node scripts/tools/sync-governance-counters.mjs` 動態輸出。Phase 1 開做前必先重跑 counter,本 roadmap snapshot 僅作日期錨點,不靠它做 acceptance gate。
 
 > **Cross-session pickup contract**: 新 session 第一句講「繼續 team distribution roadmap」或「Phase X 開做」,
 > AI 必先 read 本檔 → confirm 上次到 Phase Y → 接續 Phase Y+1。**禁止憑記憶跳 phase**。
@@ -99,7 +99,7 @@ qijenchen GitHub:
 - `npm run build` outputs `packages/design-system/dist/`
 - `tsup` or `vite build --lib` for bundle generation
 
-**Acceptance**(數值動態以 `node scripts/sync-governance-counters.mjs` 跑出為準,以下為 2026-05-22 snapshot):
+**Acceptance**(數值動態以 `node scripts/tools/sync-governance-counters.mjs` 跑出為準,以下為 2026-05-22 snapshot):
 - `npm run build` 0 errors ✅ landed 2026-05-22
 - `npm run build-storybook` 仍跑(workspace local link)— 待 verify(需 user 手動跑或 CI)
 - 既有 **63 components**(63 spec.md / 100% coverage)全 pass ✅
@@ -120,7 +120,7 @@ qijenchen GitHub:
 - npm pack 內容 verified:`files` allowlist 排 stories/spec/test/anatomy/principles → 397 files → 117 files / 1.5MB
 
 **Deferred to Phase 2-4**(2026-05-22 follow-up,當天 land):
-- ~~Lib build 獨立~~ ✅ Done(later same day):`packages/design-system/vite.config.ts`(ESM lib mode + preserveModules + per-component output)+ `tsconfig.json`(rootDir/declaration/emitDeclarationOnly)+ root `npm run build:lib`(2-step:vite build + tsc -p)+ `src/index.ts` barrel(62 components / 6 patterns / 4 hooks / 2 lib auto-generated via `scripts/gen-design-system-barrel.mjs`)+ moved `src/lib/utils.ts` → `packages/design-system/src/lib/utils.ts`(M17 SSOT 對齊 — lib utility 該 own by DS package)+ d.ts 全 emit 到 dist/components/*/  / dist/patterns/*/ / dist/index.d.ts
+- ~~Lib build 獨立~~ ✅ Done(later same day):`packages/design-system/vite.config.ts`(ESM lib mode + preserveModules + per-component output)+ `tsconfig.json`(rootDir/declaration/emitDeclarationOnly)+ root `npm run build:lib`(2-step:vite build + tsc -p)+ `src/index.ts` barrel(62 components / 6 patterns / 4 hooks / 2 lib auto-generated via `scripts/gates/static/gen-design-system-barrel.mjs`)+ moved `src/lib/utils.ts` → `packages/design-system/src/lib/utils.ts`(M17 SSOT 對齊 — lib utility 該 own by DS package)+ d.ts 全 emit 到 dist/components/*/  / dist/patterns/*/ / dist/index.d.ts
 - Storybook config 抽出 → Phase 2 ✅ done
 - changesets / release pipeline → Phase 4 ✅ done
 
@@ -161,7 +161,7 @@ qijenchen GitHub:
 - Plugin 包含:全 skills / top-level hooks / lib/ subs / 全 rules / CLAUDE.md instructions
 - **數值動態**(以 `governance-counters.json` 跑出為準,**不在本 roadmap 寫死**避免 drift):
   - 2026-05-22 snapshot:**22 skills / 37 top-level hooks / 10 lib/ subs / 31 active M-rules**
-  - Phase 3 開做前重跑 `node scripts/sync-governance-counters.mjs` 取最新
+  - Phase 3 開做前重跑 `node scripts/tools/sync-governance-counters.mjs` 取最新
 - Plugin name: `design-system@qijenchen`,version 跟 npm package 同步
 - Local test:DS repo 自己 enable 此 plugin(自我消費 dogfood)
 

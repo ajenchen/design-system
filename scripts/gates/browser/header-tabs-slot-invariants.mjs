@@ -1,0 +1,1004 @@
+#!/usr/bin/env node
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「TabsList **不設自己的左右 padding**,**繼承** parent header 的 `var(--layout-space-loose)` padding。」 sha:b1ec9f58d806
+// @implements-reviewed 2026-12-12: 「tabsSlot 連動」Rule W2 的範例(DialogBody 裡的 TabsContent)補 `className="mt-0"` 與一行註解(分頁列抬進標頭後 TabsContent 預設上外距會跟 DialogBody 上內距疊兩層;BL-382 稽核 M-16),範例改成照規則寫;本檔引用的那一句一字未改,判定不用改
+// Header tabsSlot W2 invariants test — 守 header-canonical.spec.md Rule W1/W2 的 render-level 契約
+// (契約實體 = chrome-header.tsx HEADER_TABS_SLOT_WRAPPER_CLASS `[&_[data-tabs-inset]]:px-[...]`
+//  + tabs.tsx 在要吃內距的那一層標 data-tabs-inset(TABS_INSET_ATTR;2026-11-29 v5,之前注入在 data-slot="tabs-list")):
+//   (W2-a) 注入對象 computed paddingLeft/paddingRight === 解析後 var(--layout-space-loose);
+//          注入對象在對的那一層:none = tablist 本身;scroll / menu = 捲動區外面那一列(tablist 本身 0 內距)
+//   (W2-溢出)(2026-11-29)溢出模式在頁首裡的幾何 = 獨立使用的幾何(tabs.spec.md「TabsList 容器寬度」「尾端插槽」):
+//          捲動區內容框左右緣 = header 邊往內 loose(menu 的右緣看 ⌄:⌄ 右緣 = header 右緣 − loose、⌄ 左緣 − 捲動區 = loose);
+//          捲到底:最後一個分頁的字右緣 → menu 到 ⌄ 左緣 = loose、scroll 到 header 右緣 = loose;捲回開頭:第一個字左緣 = header 左緣 + loose;
+//          標準密度與寬鬆密度(globals=density:lg,loose = 24)各量一次。修前實量(menu,md):⌄ 右緣 = header 右緣、捲動容器比 header 左緣
+//          還外面 4px、最後一個字到 ⌄ 32(兩份 loose)。對照組 D(--selftest):把內距搬回 tablist(= 修前)→ 兩則都必須紅。
+//   (W2-b) 解析後 --layout-space-loose === '16px'(md 預設 density;把「token 鏈斷」跟
+//          「density 環境漂移」分開報錯)
+//   (W2-c) 第一個 [role=tab] rect.left − header rect.left === 16 ± 0.5px(M32 pixel-quantified:
+//          視覺意圖 = triggers 對齊 header content row,與實作 selector 機制無關)
+//   (W1)   分頁列底線連成整條、右端達 header 邊緣(tabs.spec.md「TabsList 容器寬度」),**以像素判定**(2026-11-17):
+//          W1-連續 —— 在 tablist 底邊那一列(分隔線所在的像素列)沿 header 全寬截 1px 高的圖,逐點不能是背景色;
+//                    「背景」= 同一個 x 往下兩列(header 底下的留白);「是線」= 與背景的差 ≥ 灰線本身對背景差的一半
+//                    (灰線本身 = 在同一塊背景上放一個 bg-divider 探針實拍;選中底線的主色差更大,也算有線)。
+//                    紅的時候印出斷開的 x 範圍(頁面座標 + 相對 header 左緣)。
+//          W1-選中底線 —— 選中 tab 正中那一行,分隔線那一列與它上面一列必須同色且都是強對比:選中的 2px 主色底線
+//                    沒有被灰線蓋掉下半(灰線疊在主色上 = 下半變暗 9%,這一條會紅)。前提:選中 tab 不在遮罩範圍內
+//                    (有遮罩的那一側,離捲動容器邊緣 ≥ 箭頭 32 + 淡出 16 = 48px),否則記儀器失效,不判產品。
+//          W1-寬(輔助,保留原本的寬度量測):none 量 tablist、scroll / menu 量灰線那一列與灰線本身 = header 寬
+//          (2026-11-29 前 scroll 量捲動容器 —— 內距搬到捲動區外面後捲動容器本來就比 header 窄兩份 loose)。
+//          **這一條是代理量**:2026-11-17 前 W1 只有它,溢出模式的灰線被淡出遮罩吃掉(scroll 右箭頭底下沒有線、
+//          menu 捲動區右端淡掉後才接上 ⌄ 的線)時寬度全對 → 一直綠。判定以 W1-連續 / W1-選中底線的像素為準。
+//
+// 對照組(`--selftest`;只跑對照,不跑正常量測,正常量測是不帶旗標的那一趟):
+//   A「灰線畫回遮罩內」—— 注入 CSS 把 [data-tabs-baseline] 藏起來、把灰線顏色還給捲動容器裡的 TabsList border
+//     (= 修法前的根因:線畫在帶 mask-image 的捲動容器裡)→ scroll / menu 兩則的 W1-連續都必須變紅(印出斷開範圍)。
+//   B「灰線蓋到選中底線上」—— 注入 CSS 把 [data-tabs-baseline] 的 z-index 拉高 → scroll / menu 兩則的 W1-選中底線都必須變紅。
+//   W3「清空 overlay」(見 W3 段)→ W3 兩條都必須變紅。
+//   W4 尾端插槽(2026-11-29;見 W4 段):E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報 各自必須變紅。
+//   D「內距搬回 tablist」(2026-11-29;見 W2-溢出 段)→ scroll / menu 兩則的 W2-溢出 都必須變紅。
+//   任一組沒有如期變紅 = 那一段的綠燈不算證據,exit 1。
+// (W4)尾端插槽 endContent 與 ⌄ 同距離 / 尺寸 / 右留白、灰線延伸到它底下、overflowing 與幾何一致、[插槽][⌄](tabs.spec.md「尾端插槽」)。
+// (能力等價)2026-12-11 BL-427:header-canonical.spec.md「可裝任意內容的容器:標頭與底部能力等價」能力表 ↔ Sheet / Dialog / AppShellAside 的型別逐格對
+//   (不需要 Storybook,最先跑;`--parity-only` 只跑這段),右側面板的分頁列另在 STORIES 量 W1 / W2(分頁列必須在面板自己的標頭裡)。
+//
+// 病根(2026-07-30 F1):beta.86 inlineAction overlay 包 `<div class="relative">` 把 v3
+// direct-child selector `[&>[role=tablist]]` 斷鏈 → px-loose 靜默消失(computed 0px),
+// source-level gate(layout-space-utility-invariant)抓不到 render 值 → 本 gate 補 render-level 防線。
+// 改 HEADER_TABS_SLOT_WRAPPER_CLASS / TabsList overflow DOM 必跑此 script,fail → exit 1 阻 commit。
+// Run: `npm run test:header-tabs-slot-invariants` 或 `node scripts/gates/browser/header-tabs-slot-invariants.mjs [--selftest] [--build=<storybook 建置目錄>]`
+
+import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild } from '../../lib/launch-browser.mjs'
+import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
+import { existsSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { join, dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const __dirname = dirname(fileURLToPath(import.meta.url))
+const ROOT = join(__dirname, '../../..')
+const { PNG } = createRequire(join(ROOT, 'package.json'))('pngjs')
+// `--build=<dir>`(預設 storybook-static):量另一份建置。給對照組用 —— 在建置的複本上注入違規,不必動工作樹的 storybook-static。
+const STATIC = resolve(ROOT, process.argv.find((a) => a.startsWith('--build='))?.slice('--build='.length) ?? 'storybook-static')
+
+// ── 能力等價(2026-12-11,BL-427;header-canonical.spec.md「可裝任意內容的容器:標頭與底部能力等價」)─────────────
+// 不需要 Storybook,在建置檢查之前跑。讀規格的能力表(<!-- container-capability-parity:start/end --> 之間),逐格對元件型別:
+//   `元件.prop` → 那個元件(TypeScript 型別檢查器解出來的 props 型別,Omit / extends 都算)上必須真的有這個 prop;
+//   `元件`      → 那個元件必須有匯出;
+//   `—`         → 那一列最後一欄(不等價的理由)不得空白;
+// 另外右側面板的 `tabsSlot` 必須真的轉給標頭的 ChromeHeader(AppShellAside 本體裡的 <ChromeHeader … tabsSlot={tabsSlot}>;
+// render-level 由下方 STORIES 的「右側面板」那則量 W1 / W2)。
+// 對照組(--selftest):判定表(少 prop / 沒寫理由 / 沒匯出 必紅)+ 真的型別檢查器吃改過的原始碼(拿掉 AppShellAside 的 tabsSlot → 紅、
+// 拿掉轉傳 → 紅、原樣 → 綠)。`--parity-only`:只跑這一段(本機不建 Storybook 時用)。
+const PARITY_SPEC = join(ROOT, 'packages/design-system/src/patterns/header-canonical/header-canonical.spec.md')
+const PARITY_FILES = {
+  Sheet: 'packages/design-system/src/components/Sheet/sheet.tsx',
+  Dialog: 'packages/design-system/src/components/Dialog/dialog.tsx',
+  AppShellAside: 'packages/design-system/src/components/AppShell/app-shell.tsx',
+}
+const PARITY_COLUMNS = ['Sheet', 'Dialog', 'AppShellAside']
+
+/** 規格能力表 → [{ capability, cells: { Sheet, Dialog, AppShellAside }, reason }] */
+function parseParityTable(md) {
+  const m = md.match(/<!-- container-capability-parity:start -->([\s\S]*?)<!-- container-capability-parity:end -->/)
+  if (!m) return null
+  const lines = m[1].split('\n').map((l) => l.trim()).filter((l) => l.startsWith('|'))
+  const cells = (l) => l.replace(/^\||\|$/g, '').split('|').map((c) => c.trim())
+  const head = cells(lines[0] ?? '')
+  if (head.slice(1, 4).join(',') !== PARITY_COLUMNS.join(',')) return { headError: head.join(' | ') }
+  return lines.slice(2).map((l) => {
+    const c = cells(l)
+    return { capability: c[0], cells: { Sheet: c[1], Dialog: c[2], AppShellAside: c[3] }, reason: c[4] ?? '' }
+  })
+}
+
+/** 一格 → { component, prop } | { none: true } | { error } */
+function parseParityCell(cell) {
+  if (/^[—-]$/.test(cell)) return { none: true }
+  const m = cell.match(/^`([A-Z][A-Za-z]*)(?:\.([a-zA-Z]+))?`$/)
+  return m ? { component: m[1], prop: m[2] ?? null } : { error: `看不懂的格「${cell}」(要寫 \`元件\`、\`元件.prop\` 或 —)` }
+}
+
+/** 純判定:has(component, prop|null) → boolean;forwarded = 右側面板 tabsSlot 有沒有轉給 ChromeHeader */
+function judgeParity(rows, has, forwarded) {
+  const bad = []
+  if (!rows) return ['INSTRUMENT:規格裡找不到能力表(<!-- container-capability-parity:start/end -->)']
+  if (rows.headError) return [`INSTRUMENT:能力表欄名不是 能力 | Sheet | Dialog | AppShellAside | …(讀到「${rows.headError}」)`]
+  if (rows.length < 5) return [`INSTRUMENT:能力表只讀到 ${rows.length} 列(下限 5),表或解析壞了`]
+  for (const row of rows) {
+    let anyNone = false
+    for (const col of PARITY_COLUMNS) {
+      const c = parseParityCell(row.cells[col] ?? '')
+      if (c.error) { bad.push(`「${row.capability}」${col}:${c.error}`); continue }
+      if (c.none) { anyNone = true; continue }
+      if (!has(c.component, c.prop)) bad.push(`「${row.capability}」${col}:表寫 ${c.component}${c.prop ? '.' + c.prop : ''},元件${c.prop ? '型別上沒有這個 prop' : '沒有匯出'}`)
+    }
+    if (anyNone && !row.reason.trim()) bad.push(`「${row.capability}」有不等價的格(—),最後一欄沒寫理由`)
+  }
+  if (!forwarded) bad.push('AppShellAside 有 tabsSlot,但沒有轉給標頭的 ChromeHeader(<ChromeHeader … tabsSlot={tabsSlot}>)')
+  return bad
+}
+
+/** 右側面板本體裡,標頭的 ChromeHeader 有沒有收到 tabsSlot */
+function asideForwardsTabsSlot(src) {
+  const start = src.indexOf('const AppShellAside = React.forwardRef')
+  const end = src.indexOf('AppShellAside.displayName', start)
+  if (start < 0 || end < 0) return false
+  return /<ChromeHeader\b[^>]*\btabsSlot=\{tabsSlot\}/.test(src.slice(start, end))
+}
+
+/** 用 TypeScript 型別檢查器解三個容器的匯出與 props;overrides = { 檔案路徑: 改過的原始碼 }(對照組用) */
+async function loadParityTypes(overrides = {}) {
+  const ts = createRequire(join(ROOT, 'package.json'))('typescript')
+  const cfgPath = join(ROOT, 'packages/design-system/tsconfig.json')
+  const parsed = ts.getParsedCommandLineOfConfigFile(cfgPath, {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} })
+  if (!parsed) throw new Error('讀不到 packages/design-system/tsconfig.json')
+  const abs = Object.fromEntries(Object.entries(overrides).map(([k, v]) => [join(ROOT, k), v]))
+  const host = ts.createCompilerHost(parsed.options)
+  const readFile = host.readFile.bind(host)
+  host.readFile = (f) => (abs[f] ?? readFile(f))
+  const getSourceFile = host.getSourceFile.bind(host)
+  host.getSourceFile = (f, lang, onErr, create) => (abs[f] != null ? ts.createSourceFile(f, abs[f], lang, true) : getSourceFile(f, lang, onErr, create))
+  const roots = Object.values(PARITY_FILES).map((f) => join(ROOT, f))
+  const program = ts.createProgram({ rootNames: roots, options: { ...parsed.options, noEmit: true }, host })
+  const checker = program.getTypeChecker()
+  const exportsBy = {}
+  for (const f of roots) {
+    const sf = program.getSourceFile(f)
+    const mod = sf && checker.getSymbolAtLocation(sf)
+    if (!mod) throw new Error(`型別檢查器讀不到 ${f}`)
+    for (const sym of checker.getExportsOfModule(mod)) exportsBy[sym.getName()] = { sym, sf }
+  }
+  const has = (component, prop) => {
+    const e = exportsBy[component]
+    if (!e) return false
+    if (!prop) return true
+    const sym = e.sym.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(e.sym) : e.sym
+    const type = checker.getTypeOfSymbolAtLocation(sym, e.sf)
+    for (const sig of type.getCallSignatures()) {
+      const p = sig.getParameters()[0]
+      if (p && checker.getTypeOfSymbolAtLocation(p, e.sf).getProperty(prop)) return true
+    }
+    return false
+  }
+  return { has, asideSrc: overrides[PARITY_FILES.AppShellAside] ?? (await import('node:fs')).readFileSync(join(ROOT, PARITY_FILES.AppShellAside), 'utf8') }
+}
+
+async function runParity({ selftest }) {
+  const { readFileSync } = await import('node:fs')
+  const rows = parseParityTable(readFileSync(PARITY_SPEC, 'utf8'))
+  const real = await loadParityTypes()
+  const bad = judgeParity(rows, real.has, asideForwardsTabsSlot(real.asideSrc))
+  if (!selftest) {
+    if (bad.length) { console.log(`✗ 能力等價(header-canonical.spec.md 能力表 ↔ 元件型別):\n  ${bad.join('\n  ')}`); return false }
+    console.log(`✓ 能力等價:能力表 ${rows.length} 列 × 3 個容器逐格對過型別;右側面板 tabsSlot 有轉給標頭`)
+    return true
+  }
+  // 對照組:每一組都必須如期變紅(原樣必須綠,否則下面的紅不算證據)
+  const missing = []
+  if (bad.length) missing.push(`原樣就紅了(對照組無效):${bad.join(';')}`)
+  const fake = (drop) => (c, p) => !(c === drop.c && p === drop.p) && real.has(c, p)
+  const T = [
+    ['表寫 AppShellAside.tabsSlot、型別沒有', judgeParity(rows, fake({ c: 'AppShellAside', p: 'tabsSlot' }), true)],
+    ['表寫 SheetHeader.actions、型別沒有', judgeParity(rows, fake({ c: 'SheetHeader', p: 'actions' }), true)],
+    ['表寫 DialogFooter、沒有匯出', judgeParity(rows, fake({ c: 'DialogFooter', p: null }), true)],
+    ['有 — 卻沒寫理由', judgeParity(rows.map((r) => (r.cells.AppShellAside === '—' ? { ...r, reason: '' } : r)), real.has, true)],
+    ['能力表不見了', judgeParity(null, real.has, true)],
+  ]
+  for (const [name, r] of T) { if (r.length === 0) missing.push(`判定表「${name}」該紅沒紅`); else console.log(`✓ selftest 能力等價「${name}」→ 紅(${r[0]})`) }
+  // 真的型別檢查器吃改過的原始碼
+  const src = real.asideSrc
+  const noProp = src.replace(/\n\s*tabsSlot\?: React\.ReactNode\n/, '\n')
+  const noForward = src.replace('<ChromeHeader tabsSlot={tabsSlot}>', '<ChromeHeader>')
+  if (noProp === src || noForward === src) missing.push('INSTRUMENT:對照組改不到 app-shell.tsx(原始碼形狀變了,對照組要跟著改)')
+  else {
+    const t1 = await loadParityTypes({ [PARITY_FILES.AppShellAside]: noProp })
+    const r1 = judgeParity(rows, t1.has, asideForwardsTabsSlot(noProp))
+    if (!r1.some((b) => b.includes('AppShellAside.tabsSlot'))) missing.push('拿掉 AppShellAside 的 tabsSlot prop 該紅沒紅'); else console.log('✓ selftest 能力等價「型別檢查器:拿掉 AppShellAside 的 tabsSlot」→ 紅')
+    const r2 = judgeParity(rows, real.has, asideForwardsTabsSlot(noForward))
+    if (!r2.some((b) => b.includes('沒有轉給標頭'))) missing.push('拿掉 tabsSlot 轉傳該紅沒紅'); else console.log('✓ selftest 能力等價「拿掉 tabsSlot 轉給 ChromeHeader」→ 紅')
+  }
+  if (missing.length) { console.log(`✗ selftest 能力等價:\n  ${missing.join('\n  ')}`); return false }
+  return true
+}
+const PARITY_OK = await runParity({ selftest: process.argv.includes('--selftest') })
+if (process.argv.includes('--parity-only')) process.exit(PARITY_OK ? 0 : 1)
+
+// 沒有建置 → MISSING-BUILD(缺前置,不是產品裁決;lib/launch-browser.mjs 的共用標記與退出碼)
+requireStorybookBuild(join(STATIC, 'iframe.html'))
+
+// ── Stale-build guard(idiom = storybook-smoke-test.mjs 2026-07-05 自抓包 codify)──────────
+// 本 script 驗的是 storybook-static/ 靜態 build — 若 build 早於 src 最新改動,整輪量測 =
+// 驗舊碼的假綠燈。Guard:storybook-static/iframe.html mtime 必 >= src 最新 tsx/ts/css mtime,
+// 否則 fail-loud(fail-closed)。純 Node 實作零 shell。
+{
+  const { readdirSync: rd, statSync: st } = await import('node:fs')
+  const staticMtime = st(join(STATIC, 'iframe.html')).mtimeMs
+  const stale = []
+  const walk = (dir) => {
+    for (const e of rd(dir, { withFileTypes: true })) {
+      if (stale.length >= 5) return
+      const p = join(dir, e.name)
+      if (e.isDirectory()) { if (e.name !== 'node_modules' && e.name !== 'dist') walk(p) }
+      else if (/\.(tsx|ts|css)$/.test(e.name) && st(p).mtimeMs > staticMtime) stale.push(p)
+    }
+  }
+  for (const root of [join(ROOT, 'packages/design-system/src'), join(ROOT, 'src')]) {
+    if (existsSync(root)) walk(root)
+  }
+  if (stale.length) {
+    console.error('✗ storybook-static/ 比 src 舊(stale build = 假綠燈)。先跑 `npm run build-storybook` 再量測。')
+    console.error('  比 build 新的檔案(前 5):')
+    for (const p of stale) console.error('  ' + p.replace(ROOT + '/', ''))
+    console.error(`  build mtime: ${new Date(staticMtime).toISOString()}`)
+    process.exit(1)
+  }
+}
+
+// 供檔:從本次獨佔的建置快照(lib/a11y-static-server.mjs,2026-09-25 起;全部瀏覽器閘同一支)。
+// 原本是 sandboxed-verify-browser 的 serveStaticDir:讀**活的** storybook-static、固定 7501 埠 ——
+// 別人同時 build-storybook 清空目錄就全部 404(2026-09-24 data-table 閘踩過),而且沒有 404 帳本可以印。
+//
+// 啟動:lib/launch-browser.mjs 的 launchBrowserOrSkip(2026-09-25 收斂,M17)。原本這支自己走另一條路 ——
+// `resolveProvisionedPlaywrightRuntime` 把 PLAYWRIGHT_BROWSERS_PATH 釘到 lockfile 對應的瀏覽器,再經 sandboxed-verify-browser
+// 的 launchVerifyBrowser(先試多程序、失敗再退 `--single-process --no-zygote`)。逐項查過,**本閘不需要那條特殊路徑**:
+//   - 量的是 computed padding 字串、token 解析值與 getBoundingClientRect 的 16±0.5px 幾何,不依賴任何 Chromium 版本特有的
+//     字型光柵 / 截圖像素(那才是「必須釘死瀏覽器版本」的理由);
+//   - 版本本來就釘著:playwright-core 只會去找 browsers.json 裡那一個 revision(本機 / CI 都是 chromium-1217),找不到就啟動失敗;
+//     「瀏覽器裝在 repo 的 node_modules(PLAYWRIGHT_BROWSERS_PATH=0)」的 lane(focus-deep-gates 等)在 job 層就設好這個環境變數,
+//     gate-meta 與 harness runner 也各自替子行程設好(disposable-repository-snapshot / harness-runner),不需要閘自己再解析一次;
+//   - 同一個 CI job(ci.yml verify-browser-field-dialog-steps,2026-10-14 自 verify-browser-interaction 拆出;`npx playwright install chromium` 裝在預設快取)裡其他瀏覽器閘都是
+//     launchBrowser 啟動,只有這支例外 = 平行實作(M17)。
+// 起不了:一般環境 SKIPPED-ENV exit 0;CI 的瀏覽器 job(GOVERNANCE_BROWSER_REQUIRED=1)BROWSER-REQUIRED exit 1,不准略過。
+// 原本起不了是未攔截例外(exit 1、沒有標記),runtime 解析失敗還是一句與瀏覽器無關的 throw —— 兩者都不在共用政策裡。
+const served = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
+const browser = await launchBrowserOrSkip({}, {
+  cleanup: () => served.stop(),
+  hint: '請於可開瀏覽器的環境執行 npm run test:header-tabs-slot-invariants 補驗。',
+})
+console.log('ℹ transport=snapshot-http-server launch=launchBrowser(lib/launch-browser.mjs)')
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+
+const failures = []
+const passes = []
+/** 儀器失效(story 沒渲染完成 / 缺檔 / 等不到 tablist):沒量到,不是產品裁決 —— 但一律 exit 1,不算通過也不准略過 */
+const instrumentFailures = []
+
+function record(invariant, label, pass, detail = '') {
+  if (pass) passes.push(`✓ ${invariant} | ${label}`)
+  else failures.push(`✗ ${invariant} | ${label} | ${detail}`)
+}
+
+/**
+ * 開一則 story 並證明它真的渲染完成(lib/launch-browser.mjs 的 openStory,全部瀏覽器閘共用)。
+ * 原本是 networkidle + 等 tablist 15 秒 + 固定睡 400/500ms:缺 story 檔時只記一條「tablist 未出現」,
+ * 說不出是哪個檔 404,也分不出是元件壞了還是儀器沒拿到檔。
+ * 現在:Storybook 回報渲染完成 → tablist(量測前提)出現 → beforeSettle → 連續 10 影格靜止才量。
+ * 等不到 → 記成儀器失效(點名 story、附 Storybook 錯誤原文與 404),回 false,該段不量。
+ */
+// 中文字型前提(BL-276,2026-12-06):溢出模式的兩則要真的溢出,靠的是分頁字用真的中文字型排(每字約 1em)。
+// 2026-11-17 CI 807f32a8 當時 runner 沒有中文字型,分頁字變成窄的缺字方塊,418px 的 header 塞得下全部分頁 → 沒有溢出、沒有遮罩,
+// 「內容溢出 + 遮罩已掛上」等 10 秒等不到;那時這支閘自己把 header 收窄到分頁總寬的 60%(forceOverflow)。
+// 現在 CI 裝了寫死版本的中文字型(scripts/gates/static/ci-install-cjk-font.mjs),收窄拿掉,改成量之前呼叫共用的 probeCjkFont 確認前提
+// (scripts/lib/cjk-font-probe.mjs);前提不成立 = 儀器失效,不在這支閘裡自己補。
+async function cjkFontPrecondition() {
+  if (!(await loadStory(STORIES[0].id, `${STORIES[0].label}〔中文字型前提〕`))) return
+  const r = await probeCjkFont(page, { within: '[data-slot="tabs-list"] [role="tab"]' })
+  if (r.ok) console.log(`ℹ ${describeCjkFont(r)}`)
+  else instrumentFailures.push(`✗ 中文字型前提 | ${r.instrument}`)
+}
+
+async function loadStory(id, label, { beforeSettle = null, query = '' } = {}) {
+  try {
+    await openStory(page, `${served.origin}/iframe.html?id=${id}&viewMode=story${query}`, {
+      waitFor: '[data-slot="tabs-list"]', settleFrames: 10, beforeSettle, notFound: served.notFound,
+    })
+    return true
+  } catch (error) {
+    if (!(error instanceof StoryRenderInstrumentError)) throw error
+    instrumentFailures.push(`✗ ${label} | ${error.message}`)
+    return false
+  }
+}
+
+// tabsSlot story(三則 header-anatomy × overflow 模式 + 右側面板一則;story ID = export name;改 export 名 = 此處同步改,
+// story 載入失敗 → 儀器失效(exit 1),禁 silent skip 假綠)
+const STORIES = [
+  { id: 'design-system-patterns-header-anatomy--with-tabs', mode: 'none', label: 'tabsSlot×none' },
+  { id: 'design-system-patterns-header-anatomy--with-tabs-overflow-scroll', mode: 'scroll', label: 'tabsSlot×scroll' },
+  { id: 'design-system-patterns-header-anatomy--with-tabs-overflow-menu', mode: 'menu', label: 'tabsSlot×menu' },
+  // 右側面板標頭分頁(2026-12-11,BL-427):AppShellAside 的 tabsSlot 轉給標頭的 ChromeHeader。header = 量哪一個標頭(頁面上還有頁首、側欄標頭),
+  // 分頁列必須在**這個**標頭裡 —— 沒轉傳時分頁列不在面板標頭裡 → 量不到,記成 LOAD 紅(不是略過)
+  { id: 'design-system-components-appshell-展示--aside-header-tabs', mode: 'none', label: 'AppShellAside tabsSlot×none', header: 'aside[data-app-shell-panel="right"] header' },
+]
+
+const fmt = (v) => (v == null ? 'null' : typeof v === 'number' ? v.toFixed(2) : String(v))
+/** `--selftest`:只跑對照組(檔頭 A / B + W3),每一組都必須如期變紅;正常量測是不帶旗標的那一趟 */
+const SELFTEST = process.argv.includes('--selftest')
+
+/** W2 + W1-寬(輔助)+ 結構檢查。story 已由呼叫端載入。 */
+async function measureLayout(story) {
+  const d = await page.evaluate((headerSel) => {
+    const header = document.querySelector(headerSel ?? 'header')
+    const tl = headerSel ? header?.querySelector('[data-slot="tabs-list"]') : document.querySelector('[data-slot="tabs-list"]')
+    if (!header || !tl) return { error: `${headerSel ?? 'header'} 或${headerSel ? '它裡面的' : ''} [data-slot=tabs-list] 不存在` }
+    const cs = getComputedStyle(tl)
+    const hr = header.getBoundingClientRect()
+    const tr = tl.getBoundingClientRect()
+    const firstTab = tl.querySelector('[role="tab"]')
+    // W2-c 量第一個分頁的**內容**(第一個子元素 / 字)左緣,不量分頁盒子:2026-11-27 起分頁左右各有一個焦點框的位置、
+    // 第一個分頁往外借回同一個寬度(tabs.tsx TABS_FOCUS_ROOM_PX),盒子左緣本來就在內容左邊 4px;要保證的是「字對齊 header 內容列」
+    const firstTabContent = firstTab?.firstElementChild ?? null
+    // scroll container = tablist 直接 parent 且 overflow-x auto/scroll(scroll/menu 模式才有)
+    const parent = tl.parentElement
+    const pOverflowX = parent ? getComputedStyle(parent).overflowX : null
+    const sc = pOverflowX === 'auto' || pOverflowX === 'scroll' ? parent : null
+    // 注入對象(2026-11-29 v5):tabs.tsx 在要吃容器內距的那一層標 data-tabs-inset —— none = tablist、溢出模式 = 捲動區外面那一列
+    const inset = header.querySelector('[data-tabs-inset]')
+    const ics = inset ? getComputedStyle(inset) : null
+    // 灰線那一列(溢出模式):TabsOverflowBaseline 與它的父層
+    const baseline = header.querySelector('[data-tabs-baseline]')
+    const br = baseline ? baseline.getBoundingClientRect() : null
+    const rowr = baseline?.parentElement ? baseline.parentElement.getBoundingClientRect() : null
+    return {
+      paddingLeft: ics ? ics.paddingLeft : '',
+      paddingRight: ics ? ics.paddingRight : '',
+      tablistPaddingLeft: cs.paddingLeft, tablistPaddingRight: cs.paddingRight,
+      insetIsTablist: inset === tl,
+      insetOutsideScroller: !!(sc && inset && inset !== sc && inset.contains(sc)),
+      resolvedLoose: cs.getPropertyValue('--layout-space-loose').trim(),
+      headerLeft: hr.left, headerWidth: hr.width,
+      tablistWidth: tr.width,
+      firstTabLeft: firstTabContent ? firstTabContent.getBoundingClientRect().left : null,
+      hasScrollContainer: !!sc,
+      rowWidth: rowr ? rowr.width : null,
+      baselineLeft: br ? br.left : null, baselineWidth: br ? br.width : null,
+    }
+  }, story.header ?? null)
+  if (d.error) {
+    record('LOAD', `${story.label} story 量測(${story.id})`, false, d.error)
+    return
+  }
+
+  // (W2-a) computed padding = 解析後 token(token 鏈通不通)
+  record('W2-a', `${story.label} 注入對象 [data-tabs-inset] paddingLeft = resolved var(--layout-space-loose)`,
+    d.paddingLeft === d.resolvedLoose && d.paddingLeft !== '',
+    `paddingLeft ${fmt(d.paddingLeft)} vs resolved '${fmt(d.resolvedLoose)}'(空 = 找不到 [data-tabs-inset];0px/不等 = wrapper 契約斷鏈)`)
+  record('W2-a', `${story.label} 注入對象 [data-tabs-inset] paddingRight = resolved var(--layout-space-loose)`,
+    d.paddingRight === d.resolvedLoose && d.paddingRight !== '',
+    `paddingRight ${fmt(d.paddingRight)} vs resolved '${fmt(d.resolvedLoose)}'`)
+  // 注入對象在對的那一層:none = tablist(灰線是它的 border);溢出模式 = 捲動區外面(tablist 自己 0 內距,否則內距跟著內容捲走、兩份疊加)
+  if (story.mode === 'none') {
+    record('W2-a', `${story.label} 注入對象 = tablist 本身`, d.insetIsTablist, '[data-tabs-inset] 不是 tablist')
+  } else {
+    record('W2-a', `${story.label} 注入對象在捲動區外面、tablist 自己 0 內距`,
+      d.insetOutsideScroller && d.tablistPaddingLeft === '0px' && d.tablistPaddingRight === '0px',
+      `在捲動區外=${d.insetOutsideScroller} tablist padding ${fmt(d.tablistPaddingLeft)} / ${fmt(d.tablistPaddingRight)}`)
+  }
+
+  // (W2-b) 解析值 = md 預設 16px(density 環境漂移獨立報錯)
+  record('W2-b', `${story.label} resolved --layout-space-loose === '16px'(md 預設)`,
+    d.resolvedLoose === '16px', `got '${fmt(d.resolvedLoose)}'(density 漂移或 token 改值)`)
+
+  // (W2-c) M32 pixel-quantified:第一個 tab 的內容(字)左緣 − header 左緣 = 16 ± 0.5
+  record('W2-c', `${story.label} 第一個 tab 的字左緣 − header 左緣 = 16±0.5px`,
+    d.firstTabLeft !== null && Math.abs(d.firstTabLeft - d.headerLeft - 16) <= 0.5,
+    `delta ${d.firstTabLeft === null ? 'no [role=tab] 內容' : fmt(d.firstTabLeft - d.headerLeft)}(應 16;0 = px-loose 靜默消失)`)
+
+  // (W1-寬,輔助)全寬 — 量測對象依 overflow 模式(tablist scroll/menu 是 min-w-full 可比容器寬)。
+  // 這是代理量(容器寬對,不代表線畫得出來;2026-11-17 前溢出模式的線被遮罩吃掉時它照綠),判定以下方 W1-連續 的像素為準。
+  if (story.mode === 'none') {
+    record('W1-寬', `${story.label} 結構:none 模式無 scroll container`, !d.hasScrollContainer,
+      'tablist parent 是 overflow-x 容器 — story 疑似 render 錯 overflow 模式')
+    record('W1-寬', `${story.label} tablist 全寬 = header 寬 ±0.5`,
+      Math.abs(d.tablistWidth - d.headerWidth) <= 0.5,
+      `tablist ${fmt(d.tablistWidth)} vs header ${fmt(d.headerWidth)}(w-full 注入斷 = border 沒鋪滿)`)
+  } else {
+    record('W1-寬', `${story.label} 結構:${story.mode} 模式有 scroll container`, d.hasScrollContainer,
+      'tablist parent 非 overflow-x 容器 — story 疑似 render 錯 overflow 模式,禁 silent skip')
+    // 灰線那一列(含內距、捲動區、箭頭 / ⌄)與灰線本身都跨滿 header;捲動區本身的寬與左緣歸 W2-溢出(它在內距裡面)
+    record('W1-寬', `${story.label} 灰線那一列全寬 = header 寬 ±0.5`,
+      d.rowWidth !== null && Math.abs(d.rowWidth - d.headerWidth) <= 0.5,
+      `row ${fmt(d.rowWidth)} vs header ${fmt(d.headerWidth)}`)
+    record('W1-寬', `${story.label} 灰線左緣 = header 左緣、寬 = header 寬 ±0.5`,
+      d.baselineLeft !== null && Math.abs(d.baselineLeft - d.headerLeft) <= 0.5 && Math.abs(d.baselineWidth - d.headerWidth) <= 0.5,
+      `灰線 left ${fmt(d.baselineLeft)} width ${fmt(d.baselineWidth)} vs header left ${fmt(d.headerLeft)} width ${fmt(d.headerWidth)}`)
+  }
+}
+
+// ── W2-溢出(2026-11-29):頁首裡溢出模式的內距在捲動區外面,幾何 = 獨立使用 ─────────────────
+// 病根:v4 把 header 的 loose 內距注入在 tablist,而溢出模式的 tablist 在捲動區裡面 —— 內距跟著內容捲走、套不到 ⌄。
+// 修前實量(md,1280×800,含分頁列 — 溢出 ⌄ 導覽選單):header x 17–435、⌄ 右緣 435(= header 右緣)、捲動容器 x 13–395、
+// 最後一個字到 ⌄ 32。量法:先等「溢出 + 遮罩」(同 W1 像素前提),捲到底量最後一個字、捲回開頭量第一個字。
+const W2_OVERFLOW_TOL = 0.5
+
+/** 等這一則真的溢出、遮罩掛上(慢機器上遮罩是 React 之後才設的);等不到 = 儀器失效 */
+async function waitOverflowReady(label) {
+  const ready = await page.waitForFunction(() => {
+    const sc = document.querySelector('header [data-slot="tabs-list"]')?.parentElement
+    if (!sc) return false
+    const cs = getComputedStyle(sc)
+    const mask = cs.maskImage && cs.maskImage !== 'none' ? cs.maskImage : cs.webkitMaskImage
+    return sc.scrollWidth > sc.clientWidth + 1 && !!mask && mask !== 'none'
+  }, null, { timeout: 10000 }).then(() => true, () => false)
+  if (!ready) instrumentFailures.push(`✗ ${label} | W2-溢出 量測前提:10 秒內沒有等到「內容溢出 + 淡出遮罩已掛上」`)
+  return ready
+}
+
+/** 把 header 裡的捲動區捲到 `to`('start' | 'end'),等兩個影格 */
+async function scrollTabsTo(to) {
+  await page.evaluate((to) => {
+    const sc = document.querySelector('header [data-slot="tabs-list"]')?.parentElement
+    if (sc) sc.scrollLeft = to === 'end' ? sc.scrollWidth : 0
+  }, to)
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+}
+
+/** 量一次(目前的捲動位置):header、捲動區內容框、⌄ / 右箭頭、第一個 / 最後一個分頁的字、解析後的 loose */
+function readOverflowGeometry() {
+  return page.evaluate(() => {
+    const header = document.querySelector('header')
+    const tl = header?.querySelector('[data-slot="tabs-list"]')
+    const sc = tl?.parentElement
+    if (!header || !tl || !sc) return { error: 'header / tablist / 捲動容器不存在' }
+    const hr = header.getBoundingClientRect()
+    const scr = sc.getBoundingClientRect()
+    const scs = getComputedStyle(sc)
+    const tabs = [...tl.querySelectorAll('[role="tab"]')]
+    const textOf = (t) => t?.lastElementChild?.getBoundingClientRect() ?? null
+    const menuBtn = header.querySelector('button[aria-haspopup]')
+    const rightArrow = header.querySelector('[data-overflow-arrow="right"] button')
+    const rect = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { left: b.left, right: b.right } }
+    return {
+      loose: parseFloat(getComputedStyle(tl).getPropertyValue('--layout-space-loose')),
+      headerLeft: hr.left, headerRight: hr.right,
+      scLeft: scr.left + parseFloat(scs.paddingLeft), scRight: scr.right - parseFloat(scs.paddingRight),
+      atStart: sc.scrollLeft <= 0, atEnd: sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 1,
+      firstTextLeft: tabs[0]?.firstElementChild?.getBoundingClientRect().left ?? null,
+      lastTextRight: textOf(tabs.at(-1))?.right ?? null,
+      menuBtn: rect(menuBtn), rightArrow: rect(rightArrow),
+    }
+  })
+}
+
+async function measureOverflowInset(story, tag = '', { expectLoose = 16 } = {}) {
+  const L = `${story.label}${tag}`
+  const near = (a, b) => a != null && b != null && Math.abs(a - b) <= W2_OVERFLOW_TOL
+  if (!(await waitOverflowReady(L))) return
+  await scrollTabsTo('start')
+  const s = await readOverflowGeometry()
+  await scrollTabsTo('end')
+  const e = await readOverflowGeometry()
+  await scrollTabsTo('start')
+  if (s.error || e.error) { instrumentFailures.push(`✗ ${L} | W2-溢出 量測前提:${s.error ?? e.error}`); return }
+  if (!s.atStart || !e.atEnd) { instrumentFailures.push(`✗ ${L} | W2-溢出 量測前提:捲不到開頭 / 結尾(atStart=${s.atStart} atEnd=${e.atEnd})`); return }
+  const loose = s.loose
+  // 密度沒套上(例:lg 那一趟的 globals 沒生效)量的就不是要量的那一格 → 儀器失效,不判產品
+  if (loose !== expectLoose) { instrumentFailures.push(`✗ ${L} | W2-溢出 量測前提:--layout-space-loose 解析到 ${loose},這一趟應為 ${expectLoose}`); return }
+  // 數字給回報頁(修前 / 修後對照)
+  const numbers = `loose=${fmt(loose)} 捲動區內容框 ${fmt(s.scLeft - s.headerLeft)}–${fmt(s.headerRight - s.scRight)}(離 header 左 / 右)`
+    + (e.menuBtn ? `、⌄ 離 header 右 ${fmt(s.headerRight - e.menuBtn.right)}、捲到底最後一個字到 ⌄ ${fmt(e.menuBtn.left - e.lastTextRight)}` : '')
+    + (story.mode === 'scroll' ? `、捲到底最後一個字離 header 右 ${fmt(e.headerRight - e.lastTextRight)}${s.rightArrow ? `、右箭頭離 header 右 ${fmt(s.headerRight - s.rightArrow.right)}` : ''}` : '')
+    + `、第一個字離 header 左 ${fmt(s.firstTextLeft - s.headerLeft)}`
+  console.log(`ℹ W2-溢出 ${L}:${numbers}`)
+  record('W2-溢出', `${L} 捲動區內容框左緣 = header 左緣 + loose(${fmt(loose)})`, near(s.scLeft - s.headerLeft, loose),
+    `差 ${fmt(s.scLeft - s.headerLeft)}(0 或負 = 捲動區貼 / 超出 header 邊,捲到底分頁字切在 header 邊上)`)
+  record('W2-溢出', `${L} 捲回開頭:第一個分頁的字左緣 = header 左緣 + loose`, near(s.firstTextLeft - s.headerLeft, loose),
+    `差 ${fmt(s.firstTextLeft == null ? null : s.firstTextLeft - s.headerLeft)}`)
+  if (story.mode === 'menu') {
+    if (!s.menuBtn || !e.menuBtn) { record('W2-溢出', `${L} ⌄ 有畫出來`, false, '溢出了卻沒有 ⌄'); return }
+    record('W2-溢出', `${L} ⌄ 右緣 = header 右緣 − loose`, near(s.headerRight - s.menuBtn.right, loose),
+      `⌄ 離 header 右 ${fmt(s.headerRight - s.menuBtn.right)}(0 = 貼邊,修前)`)
+    record('W2-溢出', `${L} ⌄ 左緣 − 捲動區內容框右緣 = loose`, near(s.menuBtn.left - s.scRight, loose),
+      `差 ${fmt(s.menuBtn.left - s.scRight)}`)
+    record('W2-溢出', `${L} 捲到底:最後一個分頁的字到 ⌄ = loose`, near(e.menuBtn.left - e.lastTextRight, loose),
+      `差 ${fmt(e.lastTextRight == null ? null : e.menuBtn.left - e.lastTextRight)}(兩份 loose = 內距夾在捲動區裡,修前)`)
+  } else {
+    record('W2-溢出', `${L} 捲動區內容框右緣 = header 右緣 − loose`, near(s.headerRight - s.scRight, loose),
+      `差 ${fmt(s.headerRight - s.scRight)}`)
+    if (s.rightArrow) {
+      record('W2-溢出', `${L} 右箭頭右緣 = header 右緣 − loose`, near(s.headerRight - s.rightArrow.right, loose),
+        `差 ${fmt(s.headerRight - s.rightArrow.right)}`)
+    } else {
+      instrumentFailures.push(`✗ ${L} | W2-溢出 量測前提:捲在開頭卻沒有右箭頭`)
+    }
+    record('W2-溢出', `${L} 捲到底:最後一個分頁的字右緣 = header 右緣 − loose`, near(e.headerRight - e.lastTextRight, loose),
+      `差 ${fmt(e.lastTextRight == null ? null : e.headerRight - e.lastTextRight)}`)
+  }
+}
+
+// ── W1 像素(2026-11-17):分頁列底線真的畫成整條,選中底線真的是 2px ─────────────────
+// 病根:溢出模式的灰線原本是 TabsList 的 border-b,畫在帶 mask-image 的捲動容器裡 —— 遮罩淡化的是整個內容,
+// 連線一起淡掉(scroll 右箭頭底下沒有線;menu 捲動區右端淡掉、⌄ 容器自己的 border 才接上 → 中間斷一格)。
+// W1-寬 量容器寬,線被吃掉時寬度全對,所以一直綠。這一段直接看畫面。
+/**
+ * 一側遮罩最多吃進來的寬(px)= ARROW_BUTTON_WIDTH 32 + FADE_WIDTH 16(horizontal-overflow.tsx)。
+ * 那一側**有遮罩**(還沒捲到底,判法同 use-overflow-items.ts 的 atStart / atEnd)時,選中 tab 中心要離該側至少這麼遠,上下兩列才可比
+ */
+const MASK_REACH = 48
+/** 背景列 = 分隔線列往下第幾列(header 底下、TabsContent 的上方留白) */
+const BG_ROW_OFFSET = 2
+/** 選中底線上下兩列「同色」的容差(每個色版 0–255)。灰線(9% 黑)疊在主色上,下半會差約 20 */
+const SAME_COLOR_TOLERANCE = 6
+/** 灰線對背景的差小於這個值,就分不出線與背景 → 儀器失效,不判產品 */
+const MIN_DIVIDER_CONTRAST = 6
+
+const channelDiff = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]))
+const rgb = (c) => `rgb(${c.join(',')})`
+
+/** 截一塊(CSS px;DPR 1 時 = 裝置像素),回傳 (欄, 列) → [r, g, b] */
+async function grab(clip) {
+  const png = PNG.sync.read(await page.screenshot({ clip }))
+  return (x, row) => {
+    const i = (row * png.width + x) * 4
+    return [png.data[i], png.data[i + 1], png.data[i + 2]]
+  }
+}
+
+/**
+ * `story.scope`(2026-11-29,W4):CSS 選擇器 —— 只量這一塊裡的分頁列,外框 = 這一塊的灰線那一列(`[data-tabs-baseline]` 的父層)。
+ * 沒給 = 原本的 header 量法。`story.mode !== 'none'` 時先等「溢出 + 遮罩」(見下)。
+ */
+async function measureBaselinePixels(story, tag = '') {
+  const label = `${story.label}${tag}`
+  const scope = story.scope ?? null
+  if (story.mode !== 'none') {
+    // 前提:溢出模式要真的溢出、而且淡出遮罩已經掛上。遮罩是 useScrollEdges 量到溢出之後才由 React 設上的(非同步),
+    // 量得太早,灰線就算畫在遮罩裡也是整條 —— 2026-11-17 CI(5f0c05f8)對照組 A 該紅沒紅、本機卻紅,就是慢機器上量在遮罩之前。
+    // 等「那個狀態本身」,不等固定時間(M32 第四題);等不到 = 儀器失效,不是綠。
+    const ready = await page.waitForFunction((scope) => {
+      const sc = (scope ? document.querySelector(scope) : document)?.querySelector('[data-slot="tabs-list"]')?.parentElement
+      if (!sc) return false
+      const cs = getComputedStyle(sc)
+      const mask = cs.maskImage && cs.maskImage !== 'none' ? cs.maskImage : cs.webkitMaskImage
+      return sc.scrollWidth > sc.clientWidth + 1 && !!mask && mask !== 'none'
+    }, scope, { timeout: 10000 }).then(() => true, () => false)
+    if (!ready) {
+      const why = await page.evaluate((scope) => {
+        const sc = (scope ? document.querySelector(scope) : document)?.querySelector('[data-slot="tabs-list"]')?.parentElement
+        if (!sc) return 'tablist 沒有父容器'
+        const cs = getComputedStyle(sc)
+        return `scrollWidth ${sc.scrollWidth} / clientWidth ${sc.clientWidth}、mask-image「${cs.maskImage || ''}」、-webkit-mask-image「${cs.webkitMaskImage || ''}」、header 寬 ${document.querySelector('header')?.getBoundingClientRect().width}`
+      }, scope)
+      instrumentFailures.push(`✗ ${label} | W1 像素量測前提:10 秒內沒有等到「內容溢出 + 淡出遮罩已掛上」—— 量不到要防的那種斷線(${why})`)
+      return
+    }
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+  }
+  const g = await page.evaluate(({ scope, headerSel }) => {
+    const root = scope ? document.querySelector(scope) : headerSel ? document.querySelector(headerSel) : document
+    const tl = root?.querySelector('[data-slot="tabs-list"]')
+    const header = scope ? root?.querySelector('[data-tabs-baseline]')?.parentElement : headerSel ? root : document.querySelector('header')
+    if (!header || !tl) return { error: `${scope ? `${scope} 的灰線那一列` : headerSel ?? 'header'} 或 [data-slot=tabs-list] 不存在` }
+    const hr = header.getBoundingClientRect()
+    const tr = tl.getBoundingClientRect()
+    const sel = tl.querySelector('[role="tab"][aria-selected="true"]')
+    const sr = sel ? sel.getBoundingClientRect() : null
+    const parent = tl.parentElement
+    const ox = parent ? getComputedStyle(parent).overflowX : null
+    const scr = ox === 'auto' || ox === 'scroll' ? parent.getBoundingClientRect() : null
+    // 遮罩量程 MASK_REACH 從捲動容器的**內容框**邊算(2026-11-27 起容器外推一個焦點框的位置、遮罩預留寬跟著加同一個數,
+    // 從內容框邊算起仍是箭頭 32 + 淡出 16;tabs.tsx TABS_SCROLLER_FOCUS_ROOM_CLASS)
+    const pcs = scr ? getComputedStyle(parent) : null
+    return {
+      dpr: devicePixelRatio, left: hr.left, right: hr.right, bottom: tr.bottom,
+      sel: sr ? { left: sr.left, right: sr.right } : null,
+      sc: scr ? {
+        left: scr.left + parseFloat(pcs.paddingLeft), right: scr.right - parseFloat(pcs.paddingRight),
+        atStart: parent.scrollLeft <= 0,
+        atEnd: parent.scrollLeft + parent.clientWidth >= parent.scrollWidth - 1,
+      } : null,
+    }
+  }, { scope, headerSel: story.header ?? null })
+  if (g.error) { instrumentFailures.push(`✗ ${label} | W1 像素量測前提:${g.error}`); return }
+  // 前提:DPR 1、分隔線與 header 左右緣都落在整數像素上 —— 否則「那一列」不是一列,逐點判讀沒有意義
+  const offGrid = [g.bottom, g.left, g.right].some((v) => Math.abs(v - Math.round(v)) > 0.01)
+  if (g.dpr !== 1 || offGrid) {
+    instrumentFailures.push(`✗ ${label} | W1 像素量測前提:DPR=${g.dpr}、tablist 底 ${fmt(g.bottom)}、header ${fmt(g.left)}–${fmt(g.right)} 不在整數像素上`)
+    return
+  }
+  const x0 = Math.round(g.left)
+  const width = Math.round(g.right) - x0
+  const y = Math.round(g.bottom) - 1 // 分隔線列 = tablist border-box 最下面那一列
+  // 列 0 = 選中底線上半(y−1)、列 1 = 分隔線列(y)、列 1+BG_ROW_OFFSET = 背景
+  const px = await grab({ x: x0, y: y - 1, width, height: 2 + BG_ROW_OFFSET })
+  const LINE = 1
+  const BG = 1 + BG_ROW_OFFSET
+
+  // 灰線本身對背景的差:在 header 底下同一塊背景放一個 bg-divider 探針實拍(掛在 header 裡,吃同一套主題 token),拍完拿掉
+  const probeTop = y + BG_ROW_OFFSET + 1
+  const probe = await page.evaluate(({ left, top, scope, headerSel }) => {
+    const p = document.createElement('div')
+    p.setAttribute('data-w1-divider-probe', '')
+    p.className = 'bg-divider'
+    Object.assign(p.style, { position: 'fixed', left: `${left}px`, top: `${top}px`, width: '8px', height: '1px', pointerEvents: 'none', zIndex: '2147483647' })
+    ;(scope ? document.querySelector(scope) : document.querySelector(headerSel ?? 'header')).appendChild(p)
+    const r = p.getBoundingClientRect()
+    return { left: r.left, top: r.top, width: r.width, height: r.height }
+  }, { left: x0 + 2, top: probeTop, scope, headerSel: story.header ?? null })
+  let contrast = null
+  if (probe.left === x0 + 2 && probe.top === probeTop && probe.width === 8 && probe.height === 1) {
+    const ref = await grab({ x: x0 + 2, y: probeTop - 1, width: 8, height: 2 }) // 列 0 = 背景、列 1 = 探針
+    const ds = Array.from({ length: 8 }, (_, i) => channelDiff(ref(i, 1), ref(i, 0))).sort((a, b) => a - b)
+    contrast = ds[4]
+  }
+  await page.evaluate(() => document.querySelector('[data-w1-divider-probe]')?.remove())
+  if (contrast === null || contrast < MIN_DIVIDER_CONTRAST) {
+    instrumentFailures.push(`✗ ${label} | W1 像素量測前提:灰線探針${contrast === null ? `沒有落在要求的位置(${JSON.stringify(probe)})` : `對背景只差 ${contrast},分不出線與背景`}`)
+    return
+  }
+  const threshold = contrast / 2
+  console.log(`ℹ W1 ${label}:分隔線列 y=${y},header x=${x0}–${x0 + width},灰線對背景差 ${contrast}(低於 ${threshold} 算斷)`)
+
+  // W1-連續:逐點,與同一個 x 的背景差 ≥ 灰線差的一半 = 有線(選中底線的主色差更大,也算)
+  const gaps = []
+  for (let x = 0; x < width; x++) {
+    if (channelDiff(px(x, LINE), px(x, BG)) >= threshold) continue
+    const last = gaps[gaps.length - 1]
+    if (last && last.to === x - 1) last.to = x
+    else gaps.push({ from: x, to: x })
+  }
+  record('W1-連續', `${label} 分隔線列沿 header 全寬 ${width}px 逐點有線`, gaps.length === 0,
+    `斷開 ${gaps.length} 段:${gaps.map((r) => `x=${x0 + r.from}–${x0 + r.to}(相對 header 左緣 ${r.from}–${r.to},${r.to - r.from + 1}px)`).join('、')}`)
+
+  // W1-選中底線:選中 tab 正中,上下兩列都是強對比且同色 = 2px 主色底線沒有被灰線蓋掉下半
+  if (!g.sel) { instrumentFailures.push(`✗ ${label} | W1-選中底線前提:沒有 aria-selected=true 的 tab`); return }
+  const cxAbs = Math.round((g.sel.left + g.sel.right) / 2)
+  if (g.sc && ((!g.sc.atStart && cxAbs - g.sc.left < MASK_REACH) || (!g.sc.atEnd && g.sc.right - cxAbs < MASK_REACH))) {
+    instrumentFailures.push(`✗ ${label} | W1-選中底線前提:選中 tab 中心 x=${cxAbs} 落在捲動容器 ${fmt(g.sc.left)}–${fmt(g.sc.right)} 有遮罩那一側的 ${MASK_REACH}px 內(atStart=${g.sc.atStart} atEnd=${g.sc.atEnd}),上下兩列不可比`)
+    return
+  }
+  const cx = cxAbs - x0
+  const upper = px(cx, 0), lower = px(cx, LINE), bg = px(cx, BG)
+  const ok = channelDiff(upper, bg) >= contrast && channelDiff(lower, bg) >= contrast && channelDiff(upper, lower) <= SAME_COLOR_TOLERANCE
+  record('W1-選中底線', `${label} 選中 tab(x=${cxAbs})底線兩列同色、都壓過背景`, ok,
+    `上列 ${rgb(upper)} / 分隔線列 ${rgb(lower)} / 背景 ${rgb(bg)};兩列差 ${channelDiff(upper, lower)}(> ${SAME_COLOR_TOLERANCE} = 下半被別的東西蓋過)`)
+}
+
+/** `--selftest` 的 W1 對照組(檔頭 A / B):只對溢出模式,每一組指定哪一條必須變紅 */
+const BASELINE_CONTROLS = [
+  {
+    tag: '〔對照 A:灰線畫回遮罩內〕',
+    css: '[data-tabs-baseline]{display:none!important}[data-slot="tabs-list"]{border-bottom-color:var(--divider)!important}',
+    expectRed: 'W1-連續',
+  },
+  { tag: '〔對照 B:灰線蓋到選中底線上〕', css: '[data-tabs-baseline]{z-index:30!important}', expectRed: 'W1-選中底線' },
+  // 對照 C:灰線畫回遮罩內,而且遮罩永遠不掛上 = 「量在遮罩之前」那種慢機器狀態。必須是儀器失效(沒量到),不准是綠:
+  // 前提沒等到就量,這一組會量到整條線而判綠(2026-11-17 CI 5f0c05f8 對照組 A 該紅沒紅的成因)。
+  {
+    tag: '〔對照 C:遮罩沒掛上〕',
+    css: '[data-tabs-baseline]{display:none!important}[data-slot="tabs-list"]{border-bottom-color:var(--divider)!important}[data-overflow-scroller]{mask-image:none!important;-webkit-mask-image:none!important}',
+    expectInstrument: true,
+  },
+]
+const OVERFLOW_STORIES = STORIES.filter((s) => s.mode !== 'none')
+const expectedInstrument = []
+
+/** `--selftest` 的 W2-溢出 對照組 D:把內距搬回 tablist(= 2026-11-29 修前的注入位置)→ 兩則溢出模式的 W2-溢出 都必須紅 */
+const INSET_CONTROL = {
+  tag: '〔對照 D:內距搬回 tablist〕',
+  css: '[data-tabs-inset]:not([data-slot="tabs-list"]){padding-left:0!important;padding-right:0!important}'
+    + '[data-slot="tabs-list"]{padding-left:var(--layout-space-loose)!important;padding-right:var(--layout-space-loose)!important}',
+}
+
+await cjkFontPrecondition()
+if (!SELFTEST) {
+  for (const story of STORIES) {
+    if (!(await loadStory(story.id, story.label))) continue
+    await measureLayout(story)
+    await measureBaselinePixels(story)
+    if (story.mode !== 'none') await measureOverflowInset(story, '〔md〕')
+  }
+  // W2-溢出 寬鬆密度(loose = 24):同兩則,經 Storybook globals 換密度(preview decorator 寫 <html data-density>)
+  for (const story of OVERFLOW_STORIES) {
+    if (!(await loadStory(story.id, `${story.label}〔lg〕`, { query: '&globals=density:lg' }))) continue
+    await measureOverflowInset(story, '〔lg〕', { expectLoose: 24 })
+  }
+} else {
+  for (const story of OVERFLOW_STORIES) {
+    if (!(await loadStory(story.id, `${story.label}${INSET_CONTROL.tag}`, { beforeSettle: (p) => p.addStyleTag({ content: INSET_CONTROL.css }) }))) continue
+    await measureOverflowInset(story, INSET_CONTROL.tag)
+  }
+  for (const control of BASELINE_CONTROLS) {
+    for (const story of OVERFLOW_STORIES) {
+      // 在靜止判定之前注入(beforeSettle),量的就是注入之後穩定下來的畫面
+      if (!(await loadStory(story.id, `${story.label}${control.tag}`, { beforeSettle: (p) => p.addStyleTag({ content: control.css }) }))) continue
+        const before = { inst: instrumentFailures.length, pass: passes.length, fail: failures.length }
+      await measureBaselinePixels(story, control.tag)
+      if (control.expectInstrument) {
+        // 預期中的儀器失效:移到對照紀錄,不算這趟的儀器失效;同時確認它沒有留下任何綠 / 紅判定
+        const got = instrumentFailures.splice(before.inst)
+        expectedInstrument.push({ key: `${story.label}${control.tag}`, ok: got.length > 0 && passes.length === before.pass && failures.length === before.fail })
+      }
+    }
+  }
+}
+
+// ── W3:分頁的 inlineAction 必須真的渲染在 overlay 裡(2026-09-10)────────────────
+// 病根:`resolveTabsInlineActionPosition` 對傳進來的活 DOMRect 做 `{ ...overlay }`,
+// 而 DOMRect 的 left/top/right/bottom 都在**原型**上 → 展出來是 `{}` → 每一項比較都是
+// `undefined > undefined` = false → 永遠回 null。從 2026-07-18 改成 overlay portal 起,
+// Tabs 的 inlineAction **一次都沒有渲染過**,而單元測試的 fixture 全是普通物件所以一直綠。
+// 這一段是 render-level 防線:帶 inlineAction 的 story,overlay 裡就必須有那顆鈕,且位置對齊 tab 右緣。
+{
+  const story = { id: 'design-system-components-tabs-展示--with-suffix', label: 'Tabs×inlineAction' }
+  // 對照組(`--selftest`):重現這個 bug 當時的可觀測狀態 —— overlay 裡什麼都沒有 ——
+  // W3 必須因此變紅。不跑這一步的話,「W3 綠」不算證據(儀器要先證明它該紅的時候會紅)。
+  // 在靜止判定**之前**掛上(beforeSettle),靜止判定就會一併等到「overlay 被清空之後」的畫面。
+  // 注意 waitFor 是 tablist(量測前提)而不是 overlay 的鈕 —— 鈕沒渲染正是 W3 要抓的產品缺陷,等它會把產品紅改寫成儀器紅。
+  const strip = SELFTEST ? (p) => p.evaluate(() => {
+    const clear = () => { const o = document.querySelector('.pointer-events-none.absolute'); if (o) o.replaceChildren() }
+    clear(); new MutationObserver(clear).observe(document.body, { childList: true, subtree: true })
+  }) : null
+  if (await loadStory(story.id, story.label, { beforeSettle: strip })) {
+    const a = await page.evaluate(() => {
+      const list = document.querySelector('[data-slot="tabs-list"]')
+      const scope = list?.parentElement
+      const overlay = scope?.querySelector('.pointer-events-none.absolute')
+      const action = overlay?.querySelector('button')
+      const tabs = [...document.querySelectorAll('[role="tab"]')]
+      // 帶 inlineAction 的那個 tab:paddingRight 比 paddingLeft 多預留 icon 16 + gap 8 = 24px
+      //(2026-11-27 起兩側各有一個焦點框的位置 = paddingLeft;action 右緣對齊 tab 的內距邊 = tab 右緣 − paddingLeft)
+      const padL = (t) => parseFloat(getComputedStyle(t).paddingLeft)
+      const host = tabs.find((t) => Math.round(parseFloat(getComputedStyle(t).paddingRight) - padL(t)) === 24)
+      const ar = action?.getBoundingClientRect(), hr = host?.getBoundingClientRect()
+      return { hasOverlay: !!overlay, overlayChildren: overlay?.childElementCount ?? null, hasAction: !!action,
+        label: action?.getAttribute('aria-label') ?? null,
+        rightAligned: ar && hr ? Math.abs(ar.right - (hr.right - padL(host))) : null,
+        insideTab: ar && hr ? (ar.top >= hr.top - 0.5 && ar.bottom <= hr.bottom + 0.5) : null }
+    })
+    record('W3-a', `${story.label} overlay 裡有 inlineAction 鈕`, a.hasOverlay && a.hasAction,
+      `overlay=${a.hasOverlay} 子節點=${fmt(a.overlayChildren)} 鈕=${a.hasAction}(null = resolver 回 null,portal 從未渲染)`)
+    record('W3-b', `${story.label} 鈕的右緣對齊 tab 的內距邊(tab 右緣 − 焦點框位置,±1px)且垂直在 tab 內`,
+      a.rightAligned != null && Math.abs(a.rightAligned) <= 1 && a.insideTab === true,
+      `右緣差 ${fmt(a.rightAligned)}px / 垂直在內=${fmt(a.insideTab)}`)
+  }
+}
+
+// ── W4:尾端插槽(endContent)與 ⌄ 同幾何、灰線延伸、overflowing 照實、[插槽][⌄](2026-11-29,0.1.0-beta.154)────────
+// 契約:tabs.spec.md「尾端插槽」(user 2026-11-29「這個add與最後一個tabs的距離和尺寸和至少的右邊距，其實都跟下拉箭頭一樣」)。
+// 量 Tabs 展示「尾端插槽幾何(量測用)」:每一格 [data-geometry-case=<case>-<md|lg>] 一組分頁,「+」把 DS 給的 overflowing 寫在
+// data-reported-overflowing;「workspace 互斥」那一格放不下就不畫「+」。逐格(標準 / 寬鬆密度各一份):
+//   W4-距離     插槽外框左內距 = 解析後 --layout-space-loose;插槽鈕左緣 − 捲動區(none = tablist)右緣 = loose(= ⌄ 與捲動區的距離);
+//               放得下的格另量「插槽鈕左緣 − 最後一個分頁的字右緣 = loose」;⌄ 同樣量(⌄ 左緣 − 前一個東西右緣 = loose)
+//   W4-尺寸     插槽鈕寬高 = 同密度 ⌄ 寬高(menu-both 那一格量到的 ⌄)
+//   W4-右留白   釘在右端的那一顆(有 ⌄ = ⌄;scroll 放不下 = 插槽)右緣 = 外框右緣(= ⌄ 的最少右留白)
+//   W4-順序     兩顆都在時 插槽右緣 ≤ ⌄ 左緣,且垂直中線相同
+//   W4-溢出回報 data-reported-overflowing = 幾何量到的「放不下」(getBoundingClientRect:tablist 寬 > 捲動區內容寬;none = 列的內容超出列),
+//               互斥那一格:放不下 → 沒有插槽、有 ⌄;且每格的放不下與設計的那一格相符(不符 = 儀器失效,例:外框太寬沒溢出)
+//   W1-連續 / W1-選中底線(scope = 該格)灰線延伸到插槽底下、右端達外框
+// 對照組(--selftest):E1 插槽外框左內距歸 0 → W4-距離 紅;E2 插槽排到 ⌄ 後面(order)→ W4-順序 紅;E3 拿掉灰線 → W1-連續 紅;
+//   E4 頁面在 React 之前把 scrollWidth 換成 clientWidth(DS 量到的「放不下」恆假;幾何照常)→ W4-溢出回報 紅。
+const GEOMETRY_STORY_ID = 'design-system-components-tabs-展示--trailing-slot-geometry'
+const GEOMETRY_CASES = [
+  { id: 'menu-fit', overflowing: false, hasMenu: false, hasEnd: true },
+  { id: 'menu-exclusive-overflow', overflowing: true, hasMenu: true, hasEnd: false },
+  { id: 'menu-both', overflowing: true, hasMenu: true, hasEnd: true },
+  { id: 'menu-single', overflowing: false, hasMenu: false, hasEnd: true },
+  { id: 'scroll-overflow', overflowing: true, hasMenu: false, hasEnd: true },
+  { id: 'none-fit', overflowing: false, hasMenu: false, hasEnd: true },
+]
+const W4_TOL = 0.5
+
+async function measureEndSlotGeometry(tag = '') {
+  const cells = await page.evaluate((cases) => {
+    const out = {}
+    for (const density of ['md', 'lg']) {
+      for (const c of cases) {
+        const key = `${c.id}-${density}`
+        const sec = document.querySelector(`[data-geometry-case="${key}"]`)
+        if (!sec) { out[key] = { error: '找不到這一格' }; continue }
+        const row = sec.querySelector('[data-tabs-baseline]')?.parentElement
+        const tl = sec.querySelector('[data-slot="tabs-list"]')
+        if (!row || !tl) { out[key] = { error: '沒有灰線那一列或 tablist' }; continue }
+        const r = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, width: b.width, height: b.height } }
+        const tabs = [...tl.querySelectorAll('[role="tab"]')]
+        const lastText = tabs.at(-1)?.lastElementChild ? r(tabs.at(-1).lastElementChild).right : null
+        const p = tl.parentElement
+        const ox = getComputedStyle(p).overflowX
+        const scroller = ox === 'auto' || ox === 'scroll' ? p : null
+        let areaRight, overflowGeom
+        if (scroller) {
+          const pcs = getComputedStyle(scroller)
+          const sr = r(scroller)
+          areaRight = sr.right - parseFloat(pcs.paddingRight)
+          const contentWidth = sr.width - parseFloat(pcs.paddingLeft) - parseFloat(pcs.paddingRight)
+          overflowGeom = r(tl).width > contentWidth + 1
+        } else {
+          areaRight = r(tl).right
+          const lastChild = [...row.children].filter((el) => !el.hasAttribute('data-tabs-baseline')).at(-1)
+          overflowGeom = (lastChild ? r(lastChild).right : areaRight) > r(row).right + 1
+        }
+        const end = sec.querySelector('[data-tabs-end]')
+        const endBtn = end?.querySelector('button') ?? null
+        const menuBtn = sec.querySelector('button[aria-haspopup]')
+        const menuWrap = menuBtn?.parentElement ?? null
+        out[key] = {
+          loose: parseFloat(getComputedStyle(row).getPropertyValue('--layout-space-loose')),
+          row: r(row), areaRight, lastText, overflowGeom,
+          endPadL: end ? parseFloat(getComputedStyle(end).paddingLeft) : null,
+          endBtn: endBtn ? r(endBtn) : null,
+          reported: endBtn?.getAttribute('data-reported-overflowing') ?? null,
+          menuPadL: menuWrap ? parseFloat(getComputedStyle(menuWrap).paddingLeft) : null,
+          menuBtn: menuBtn ? r(menuBtn) : null,
+        }
+      }
+    }
+    return out
+  }, GEOMETRY_CASES.map(({ id }) => ({ id })))
+  const near = (a, b) => a != null && b != null && Math.abs(a - b) <= W4_TOL
+  for (const density of ['md', 'lg']) {
+    const ref = cells[`menu-both-${density}`]?.menuBtn
+    for (const c of GEOMETRY_CASES) {
+      const key = `${c.id}-${density}`
+      const d = cells[key]
+      const L = `Tabs×尾端插槽 ${key}${tag}`
+      if (!d || d.error) { instrumentFailures.push(`✗ ${L} | W4 量測前提:${d?.error ?? '沒有量到'}`); continue }
+      if (!Number.isFinite(d.loose) || d.loose <= 0) { instrumentFailures.push(`✗ ${L} | W4 量測前提:--layout-space-loose 解析不到(${d.loose})`); continue }
+      // 設計的那一格要真的是「放得下 / 放不下」—— 不是的話(外框或 story 改了;中文字型另由開頭的 probeCjkFont 確認)量的不是要防的情境 → 儀器失效
+      if (d.overflowGeom !== c.overflowing) { instrumentFailures.push(`✗ ${L} | W4 量測前提:這一格應${c.overflowing ? '放不下' : '放得下'},幾何量到相反`); continue }
+      if (c.hasEnd && !d.endBtn) { record('W4-溢出回報', `${L} 尾端插槽有畫出來`, false, '沒有 [data-tabs-end] 裡的鈕'); continue }
+      // 溢出回報
+      if (c.hasEnd) {
+        record('W4-溢出回報', `${L} overflowing(DS 給的)= 幾何量到的放不下(${c.overflowing})`, d.reported === String(d.overflowGeom),
+          `reported=${d.reported} 幾何=${d.overflowGeom}`)
+      } else {
+        record('W4-溢出回報', `${L} 互斥:放不下 → 沒有插槽、有 ⌄`, !d.endBtn && !!d.menuBtn, `插槽=${!!d.endBtn} ⌄=${!!d.menuBtn}`)
+      }
+      if (c.hasMenu && !d.menuBtn) { record('W4-距離', `${L} ⌄ 有畫出來`, false, '放不下卻沒有 ⌄'); continue }
+      // 距離
+      if (d.endBtn) {
+        record('W4-距離', `${L} 插槽外框左內距 = loose(${d.loose})`, near(d.endPadL, d.loose), `paddingLeft ${fmt(d.endPadL)}`)
+        record('W4-距離', `${L} 插槽鈕左緣 − 捲動區右緣 = loose(${d.loose})`, near(d.endBtn.left - d.areaRight, d.loose), `差 ${fmt(d.endBtn.left - d.areaRight)}`)
+        if (!c.overflowing) {
+          record('W4-距離', `${L} 放得下:插槽鈕左緣 − 最後一個分頁的字右緣 = loose(${d.loose})`, near(d.endBtn.left - d.lastText, d.loose), `差 ${fmt(d.lastText == null ? null : d.endBtn.left - d.lastText)}`)
+          record('W4-右留白', `${L} 放得下:插槽在外框內`, d.endBtn.right <= d.row.right + W4_TOL, `插槽右 ${fmt(d.endBtn.right)} / 外框右 ${fmt(d.row.right)}`)
+        }
+        record('W4-尺寸', `${L} 插槽鈕寬高 = ${density} 的 ⌄(${fmt(ref?.width)}×${fmt(ref?.height)})`, !!ref && near(d.endBtn.width, ref.width) && near(d.endBtn.height, ref.height),
+          `插槽 ${fmt(d.endBtn.width)}×${fmt(d.endBtn.height)}`)
+      }
+      if (d.menuBtn) {
+        const prevRight = d.endBtn ? d.endBtn.right : d.areaRight
+        record('W4-距離', `${L} ⌄ 外框左內距 = loose、⌄ 左緣 − 前一個東西右緣 = loose`, near(d.menuPadL, d.loose) && near(d.menuBtn.left - prevRight, d.loose),
+          `paddingLeft ${fmt(d.menuPadL)} / 差 ${fmt(d.menuBtn.left - prevRight)}`)
+        record('W4-右留白', `${L} ⌄ 右緣 = 外框右緣`, near(d.menuBtn.right, d.row.right), `⌄ 右 ${fmt(d.menuBtn.right)} / 外框右 ${fmt(d.row.right)}`)
+      } else if (d.endBtn && c.overflowing) {
+        record('W4-右留白', `${L} 放不下(沒有 ⌄):插槽右緣 = 外框右緣(= ⌄ 的最少右留白)`, near(d.endBtn.right, d.row.right), `插槽右 ${fmt(d.endBtn.right)} / 外框右 ${fmt(d.row.right)}`)
+      }
+      if (d.endBtn && d.menuBtn) {
+        const midE = (d.endBtn.top + d.endBtn.bottom) / 2, midM = (d.menuBtn.top + d.menuBtn.bottom) / 2
+        record('W4-順序', `${L} [插槽][⌄]:插槽右緣 ≤ ⌄ 左緣、垂直中線相同`, d.endBtn.right <= d.menuBtn.left + W4_TOL && near(midE, midM),
+          `插槽 ${fmt(d.endBtn.left)}–${fmt(d.endBtn.right)} / ⌄ ${fmt(d.menuBtn.left)}–${fmt(d.menuBtn.right)};中線 ${fmt(midE)} / ${fmt(midM)}`)
+      }
+    }
+  }
+  return cells
+}
+
+/** W4 一輪:載入 → 幾何 → 每一格的灰線像素(scope = 該格;放不下的格等遮罩) */
+/** 這一則有 12 格、高約 1200px:截圖量灰線的那一列要在視窗裡(截圖範圍超出視窗會丟例外),量這一則時把視窗拉高,量完還原 */
+const W4_VIEWPORT = { width: 1280, height: 1600 }
+async function runEndSlotRound(tag = '', beforeSettle = null) {
+  const original = page.viewportSize()
+  await page.setViewportSize(W4_VIEWPORT)
+  try {
+    if (!(await loadStory(GEOMETRY_STORY_ID, `Tabs×尾端插槽${tag}`, { beforeSettle }))) return null
+    const cells = await measureEndSlotGeometry(tag)
+    for (const density of ['md', 'lg']) {
+      for (const c of GEOMETRY_CASES) {
+        await measureBaselinePixels({ label: `Tabs×尾端插槽 ${c.id}-${density}`, mode: c.overflowing ? 'menu' : 'none', scope: `[data-geometry-case="${c.id}-${density}"]` }, tag)
+      }
+    }
+    return cells
+  } finally {
+    if (original) await page.setViewportSize(original)
+  }
+}
+
+/** W4 對照組:每一組指定哪一條必須變紅 */
+const W4_CONTROLS = [
+  { tag: '〔對照 E1:插槽外框左內距歸 0〕', css: '[data-tabs-end]{padding-left:0!important}', expectRed: 'W4-距離' },
+  { tag: '〔對照 E2:插槽排到 ⌄ 後面〕', css: '[data-tabs-end]{order:9!important}', expectRed: 'W4-順序' },
+  { tag: '〔對照 E3:拿掉灰線〕', css: '[data-tabs-baseline]{display:none!important}', expectRed: 'W1-連續' },
+]
+const w4ControlMisses = []
+/** 印給 review 頁的數字(一般量測那一趟):每格 插槽 / ⌄ 與最後分頁、捲動區的距離與尺寸 */
+let w4Numbers = null
+
+if (!SELFTEST) {
+  w4Numbers = await runEndSlotRound()
+} else {
+  for (const control of W4_CONTROLS) {
+    const before = failures.length
+    await runEndSlotRound(control.tag, (p) => p.addStyleTag({ content: control.css }))
+    const reds = failures.slice(before).filter((f) => f.startsWith(`✗ ${control.expectRed} |`) && f.includes(control.tag))
+    if (reds.length === 0) w4ControlMisses.push(`${control.expectRed} | ${control.tag}`)
+  }
+  // E4:頁面上把 scrollWidth 換成 clientWidth(DS 的 useScrollEdges / useRowOverflowing 之後量到的一律「放得下」),再把每一格加寬 1px
+  // 讓它們重新量一次(ResizeObserver);幾何量法用 getBoundingClientRect,不受影響,放不下的格仍放不下。
+  // 不另開分頁:沙箱裡瀏覽器是單一程序(--single-process),開第二頁會整個崩掉(2026-11-29 實測 SIGTRAP);
+  // 也不用 addInitScript(會留在這一頁,之後的 W3 也會被它影響)。下一次 loadStory 換文件,原型上的改動跟著消失。
+  const tagE4 = '〔對照 E4:DS 量到的放不下恆假〕'
+  const before = failures.length
+  const original = page.viewportSize()
+  await page.setViewportSize(W4_VIEWPORT)
+  const patch = (p) => p.evaluate(() => {
+    Object.defineProperty(Element.prototype, 'scrollWidth', { configurable: true, get() { return this.clientWidth } })
+    for (const sec of document.querySelectorAll('[data-geometry-case]')) sec.style.width = `${sec.getBoundingClientRect().width + 1}px`
+  })
+  if (await loadStory(GEOMETRY_STORY_ID, `Tabs×尾端插槽${tagE4}`, { beforeSettle: patch })) await measureEndSlotGeometry(tagE4)
+  if (original) await page.setViewportSize(original)
+  // DS 不再掛遮罩、不畫 ⌄,前提(幾何的放不下 = 設計)照樣成立;會紅的是 W4-溢出回報
+  const reds = failures.slice(before).filter((f) => f.startsWith('✗ W4-溢出回報 |') && f.includes(tagE4))
+  if (reds.length === 0) w4ControlMisses.push(`W4-溢出回報 | ${tagE4}`)
+}
+
+// ── Output ──
+console.log(`\n=== Header tabsSlot W1 / W2 / W3 Invariants Test ===`)
+console.log(`PASS: ${passes.length}`)
+console.log(`FAIL: ${failures.length}`)
+// 計數列不印 INSTRUMENT-FAIL 標記字:那是「真的發生儀器失效」的機讀標記(lib/launch-browser.mjs),
+// 印「INSTRUMENT-FAIL: 0」會讓讀標記的一方(meta-test)把乾淨的一趟誤判成儀器失效;真的失效時每一筆的訊息本身就帶著標記。
+console.log(`儀器失效(沒量到): ${instrumentFailures.length}\n`)
+if (passes.length > 0) console.log(passes.join('\n'))
+if (w4Numbers) {
+  // 給審核頁的數字(W4 一般量測):插槽 / ⌄ 與最後分頁的字、與捲動區的距離,鈕的寬高
+  console.log('\n--- W4 量到的數字(px)---')
+  for (const [key, d] of Object.entries(w4Numbers)) {
+    if (!d || d.error) continue
+    const e = d.endBtn, m = d.menuBtn
+    console.log(`${key}: loose=${fmt(d.loose)}`
+      + (e ? ` | 插槽 ${fmt(e.width)}×${fmt(e.height)},離捲動區 ${fmt(e.left - d.areaRight)}${d.lastText != null && !d.overflowGeom ? `、離最後分頁的字 ${fmt(e.left - d.lastText)}` : ''},離外框右 ${fmt(d.row.right - e.right)}` : ' | 無插槽')
+      + (m ? ` | ⌄ ${fmt(m.width)}×${fmt(m.height)},離前一個 ${fmt(m.left - (e ? e.right : d.areaRight))},離外框右 ${fmt(d.row.right - m.right)}` : ''))
+  }
+}
+if (failures.length > 0) {
+  console.log('\n--- FAILURES ---')
+  console.log(failures.join('\n'))
+}
+if (instrumentFailures.length > 0) {
+  console.log('\n--- 儀器失效(沒量到,不是產品裁決;但這次不能算通過)---')
+  console.log(instrumentFailures.join('\n'))
+}
+
+await browser.close()
+await served.stop()
+
+if (instrumentFailures.length > 0) {
+  console.error(`\n✗ ${instrumentFailures.length} 則 story 沒有量到(儀器失效)—— ${SELFTEST ? '對照組不成立' : '不變條件未驗'},exit 1。`)
+  process.exit(1)
+}
+if (SELFTEST) {
+  const missing = []
+  for (const control of BASELINE_CONTROLS) {
+    for (const story of OVERFLOW_STORIES) {
+      if (control.expectInstrument) {
+        const e = expectedInstrument.find((x) => x.key === `${story.label}${control.tag}`)
+        if (!e || !e.ok) missing.push(`儀器失效 | ${story.label}${control.tag}(遮罩沒掛上卻量了、或留下判定)`)
+        continue
+      }
+      const key = `${control.expectRed} | ${story.label}${control.tag}`
+      if (!failures.some((f) => f.startsWith(`✗ ${key}`))) missing.push(key)
+    }
+  }
+  for (const story of OVERFLOW_STORIES) {
+    const key = `W2-溢出 | ${story.label}${INSET_CONTROL.tag}`
+    if (!failures.some((f) => f.startsWith(`✗ ${key}`))) missing.push(key)
+  }
+  const w3 = failures.filter((f) => f.includes('W3-'))
+  if (w3.length < 2) missing.push(`W3-a / W3-b | 清空 overlay(只紅了 ${w3.length} 條)`)
+  missing.push(...w4ControlMisses)
+  if (!PARITY_OK) missing.push('能力等價 | 對照組(見上方 ✗ selftest 能力等價)')
+  if (missing.length === 0) {
+    console.log(`\n✓ selftest:灰線畫回遮罩內 → W1-連續 兩則都紅;灰線蓋到選中底線上 → W1-選中底線 兩則都紅;遮罩沒掛上 → 兩則都是儀器失效(不是綠);內距搬回 tablist → W2-溢出 兩則都紅;清空 overlay → W3 兩條都紅;尾端插槽 E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報各自紅 —— 儀器有效`)
+    process.exit(0)
+  }
+  console.log(`\n✗ selftest:下列對照組該紅卻沒紅 —— 那一段的綠燈不算證據:\n  ${missing.join('\n  ')}`)
+  process.exit(1)
+}
+if (!PARITY_OK) failures.push('✗ 能力等價 | header-canonical.spec.md 能力表 ↔ 元件型別(見最上方)')
+if (failures.length > 0) {
+  console.error(`\n✗ ${failures.length} invariant(s) failed. Block commit.`)
+  process.exit(1)
+}
+console.log(`\n✓ All ${passes.length} invariants pass.`)
+process.exit(0)

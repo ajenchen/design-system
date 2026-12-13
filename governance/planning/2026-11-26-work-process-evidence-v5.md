@@ -9,13 +9,13 @@
 
 - user 原話(2026-11-25,交接逐字):「我要確保產出品質完美同時確保CI和稽核等機械閘是永遠沒有多餘的 這樣才是最有效率又同時能確保產出品質完美的，對吧？」
 - 怎麼改是 AI 的工程判斷(AGENTS.md「自主執行 canonical」:CI / 治理屬 AUTO),不是 user 拍板的內容。
-- 缺口(L6 驗證):PR 的 CI 沒有任何 axe 檢查。`ci.yml` 的 `test:a11y-corpus` 只比 story 清單(`scripts/a11y-corpus-invariant.mjs:3-7`,不開瀏覽器);`ci.yml:450` 明寫 audit-a11y 只在夜間可達、刻意沒接;真正的 axe 閘在 `a11y-and-size.yml`,觸發只有排程與手動(`:3-7`),自稱 non-blocking。新違規要合併後隔天才看得到,而且不擋。
+- 缺口(L6 驗證):PR 的 CI 沒有任何 axe 檢查。`ci.yml` 的 `test:a11y-corpus` 只比 story 清單(`scripts/gates/browser/a11y-corpus-invariant.mjs:3-7`,不開瀏覽器);`ci.yml:450` 明寫 audit-a11y 只在夜間可達、刻意沒接;真正的 axe 閘在 `a11y-and-size.yml`,觸發只有排程與手動(`:3-7`),自稱 non-blocking。新違規要合併後隔天才看得到,而且不擋。
 
 ## 1. 選全掃,不選「只掃改到的 story」
 
-- 判定與夜間同一套:`scripts/audit-a11y.mjs --gate` → `scripts/lib/a11y-gate.mjs` 的 `evaluateA11yRegressionGate`(`:153-193`,指紋 `storyId|ruleId` → 節點數,比基線多 = 紅)+ 同一份 `infra/governance/baseline/a11y-baseline.json`。PR 那一行指令與夜間原本那一行逐字相同(`npm run a11y:check -- --gate`)。
+- 判定與夜間同一套:`scripts/gates/browser/audit-a11y.mjs --gate` → `scripts/lib/a11y-gate.mjs` 的 `evaluateA11yRegressionGate`(`:153-193`,指紋 `storyId|ruleId` → 節點數,比基線多 = 紅)+ 同一份 `infra/governance/baseline/a11y-baseline.json`。PR 那一行指令與夜間原本那一行逐字相同(`npm run a11y:check -- --gate`)。
 - `--gate` 本來就拒絕子集(`a11y-gate.mjs:36-38`:gate 與 baseline-write 必須掃完整 story 清單)。只掃改到的 story 得另做「子集判定」,而且得有可靠的「改到哪些 story」對照。
-- 現有唯一的對照是 `scripts/visual-audit.mjs` 的 `getChangedComponents`(`:653-675`):只認 `packages/design-system/src/components/<Name>/` 底下的檔,色票、pattern、共用樣式改動一律算不到。
+- 現有唯一的對照是 `scripts/gates/browser/visual-audit.mjs` 的 `getChangedComponents`(`:653-675`):只認 `packages/design-system/src/components/<Name>/` 底下的檔,色票、pattern、共用樣式改動一律算不到。
 - 違規的組成(本包 2026-11-26 本機全掃):5,391 筆裡 color-contrast 5,384 筆,其餘 nested-interactive 4 筆、scrollable-region-focusable 3 筆。color-contrast 由色票與共用樣式決定 —— 正是上面那個對照算不到的改動。拿它縮範圍 = 色票一改就漏,這是「缺」;要做到不漏得另寫模組相依圖(新機制、第二套「改到哪些」判準),不符合「先擴既有的閘」。
 - 所以選全掃:不另寫判準、不漏。
 
@@ -29,7 +29,7 @@
 ## 3. 夜間那趟為什麼退役(同一支閘一次只跑一次)
 
 - `ci.yml` 在 `pull_request` 與 `push: main` 都跑(`:3-8`),合併是 exact-head;同一棵樹在夜間再掃一次是同一支閘跑兩次。依賴(含 Playwright 的 Chromium)由 lockfile 釘死,夜間量不到 PR 量不到的東西。
-- `a11y-and-size.yml` 只剩 bundle size 那個 job,workflow 名改成「Bundle Size」;檔名不改(`infra/governance/test/ci-workflow-scope.test.mjs` 的排程清單、`scripts/test-workflow-security.mjs` 用檔名)。
+- `a11y-and-size.yml` 只剩 bundle size 那個 job,workflow 名改成「Bundle Size」;檔名不改(`infra/governance/test/ci-workflow-scope.test.mjs` 的排程清單、`scripts/tests/test-workflow-security.mjs` 用檔名)。
 - 那 5 格從哪來(2026-11-26 本機診斷,同一份 node_modules:playwright-core 1.59.1 / axe-core 4.11.3 / @axe-core/playwright 4.11.2,與 `8eb473c7`、`2e5c1b0c`、HEAD 的 lockfile 相同):
   - 基線那 5 格從 `8eb473c7`(11-05 寫)到 HEAD 都是 9 / 51 / 1 / 6 / 4,沒有登記在 `_meta.linuxOnly`;`2e5c1b0c`(#172,squash)在 11-22 重寫過基線(改了 13 格、加了 10 格),這 5 格照舊。
   - 逐則 `--tag` 量(各自重建 build:lib + build-storybook):`46eff99d` 是 10 / 52 / 6 / 7 / 6;**main `2e5c1b0c` 也已是 10 / 52 / 6 / 7 / 6**。所以不是本分支 `2e5c1b0c..46eff99d` 的產品 commit 帶進來的 —— 原先懷疑的 `44f7acc2`(整頁預設字級)排除。
@@ -52,7 +52,7 @@
   - C B 再把 button「設計規格 › overview」color-contrast 19 減成 18 → ok=false,只點名這一格(18→19);
   - D B 再刪掉 tabs「設計原則 › size-selection」那一整格 → ok=false,只點名這一格(0→3,新 key)。
   腳本與輸出在本包 scratch(`lib-control.mjs`)。
-- 同一個注入走完整 CLI(拋棄式 clone、複製過去的同一份 storybook-static、`node scripts/audit-a11y.mjs --gate`,不改產品原始碼):
+- 同一個注入走完整 CLI(拋棄式 clone、複製過去的同一份 storybook-static、`node scripts/gates/browser/audit-a11y.mjs --gate`,不改產品原始碼):
   - 基線 = B + C 的注入 → exit 1,570 秒,`a11y GATE FAIL — 1 個新增/增量 violation`,只點名 `design-system-components-button-設計規格--overview|color-contrast (baseline 18 → now 19)`;
   - 同一份基線只把那一格還原成 19(= B)→ exit 0,572 秒,`a11y GATE PASS — 0 regression vs baseline`。
   - 第一次排入時 clone 用了 storybook-static 的符號連結,被靜態伺服器拒絕(`scripts/lib/a11y-static-server.mjs`:root 必須是一般目錄)、0 秒結束 —— 那一個 exit 1 是儀器失效,不算紅,已改成複製目錄重跑(上面兩跑)。

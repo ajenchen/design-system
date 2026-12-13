@@ -572,7 +572,7 @@ function pageSide({ fix, blinkMs }, lib) {
 //    The criteria are the design system's own gauges (they cannot be imported: this file is copied into the film's
 //    workdir, outside the repo):
 //      - text must not reach past the nearest ancestor that clips it, 0.5 px tolerance; a hidden overflow is as broken
-//        as a visible one (the viewer cannot read it either) — scripts/overflow-indicator-containment.mjs
+//        as a visible one (the viewer cannot read it either) — scripts/gates/browser/overflow-indicator-containment.mjs
 //      - an image that finished loading with no pixels (naturalWidth 0, not SVG) is broken —
 //        scripts/lib/launch-browser.mjs waitForImages
 //    Not looked at: text inside iframes and closed shadow roots, CSS background images, text drawn on a canvas.

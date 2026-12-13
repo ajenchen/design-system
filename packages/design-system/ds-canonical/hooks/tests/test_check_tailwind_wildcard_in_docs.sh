@@ -181,6 +181,67 @@ expect_silent "N8. tool=Read out-of-event → silent"
 run_hook "Write" "/repo/empty.md" ''
 expect_silent "N9. empty content → silent"
 
+# ──────────────────────────────────────────────────────────────
+# W 段(BL-318 W1–W5,2026-12-11):範圍 = 會被 Tailwind 掃到的地方。路徑要落在專案根(GOVERNANCE_PROJECT_DIR)底下才算得出
+# 相對路徑,所以這段用 $TMP_DIR/… 當檔名;上面 /repo/… 的格在專案外 → 照判(行為不變)。
+# 每組兩面:誤判那格(綠)與同一處的真違規(紅)。
+# ──────────────────────────────────────────────────────────────
+PROJ="$(cd "$TMP_DIR" && pwd -P)"
+run_hook "Write" "$PROJ/packages/design-system/src/tokens/motion/motion.spec.md" '延遲分三檔:`var(--motion-delay-*)`'
+expect_silent "W1. DS src 的 .spec.md(src/globals.css source(none)、@source 只收 ts/tsx/jsx/js)→ silent"
+run_hook "Write" "$PROJ/packages/design-system/ds-changes.json" '{"note":"token var(--color-*) 改名"}'
+expect_silent "W2. DS 套件根的 .json(ds-changes.json)→ silent"
+run_hook "Write" "$PROJ/packages/design-system/src/components/Tabs/tabs.css" \
+  $'/* 高度吃 var(--tab-height-*) 三檔 */\n.tab { height: var(--tab-height-md); }'
+expect_silent "W3. .css 的註解裡寫 var(--tab-height-*) → silent(註解不進輸出)"
+run_hook "Write" "$PROJ/packages/design-system/src/components/Tabs/tabs.css" \
+  $'/* 高度 */\n.tab { height: var(--tab-height-*); }'
+expect_block "W3r. 同一支 .css 的宣告裡寫 var(--tab-height-*) → BLOCK(真的無效 CSS)"
+run_hook "Write" "$PROJ/packages/design-system/src/components/Tabs/tabs.css" \
+  $'/* @tailwind-wildcard-allow: 文件範例 */\n.tab { height: var(--tab-height-*); }'
+expect_silent "W3e. .css 豁免標記寫在註解裡 → 對原文判,silent"
+run_hook "Write" "$PROJ/packages/design-system/src/tokens/foo.ts" 'const note = "var(--field-height-*)"'
+expect_block "W4r. DS src 的 .ts(@source 會掃)→ BLOCK"
+run_hook "Write" "$PROJ/packages/design-system/ds-canonical/skills/demo/SKILL.md" '用 `var(--elevation-*)`'
+expect_block "W5r. ds-canonical 的 .md(會投影進產品 repo、被自動偵測掃到)→ BLOCK"
+run_hook "Write" "$PROJ/packages/design-system/CLAUDE.md" '用 `var(--elevation-*)`'
+expect_block "W6r. DS 套件根的 .md(產品 repo 會連結過去)→ BLOCK"
+run_hook "Write" "$PROJ/apps/web/docs/notes.md" '用 `var(--elevation-*)`'
+expect_block "W7r. 產品 app 的 .md(@import 'tailwindcss' 自動偵測會掃)→ BLOCK"
+
+# ──────────────────────────────────────────────────────────────
+# S 段:W1 / W2 的前提(這些入口不掃 .md / .json)寫在入口檔裡;入口改了,這裡紅,提醒回頭改 hook 的範圍。
+# ──────────────────────────────────────────────────────────────
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../../../.." && pwd -P)"
+premise_ok=1
+premise_why=""
+if ! grep -qE '^@import "tailwindcss" source\(none\);' "$REPO_ROOT/src/globals.css" 2>/dev/null; then
+  premise_ok=0; premise_why="${premise_why} src/globals.css 不再是 source(none);"
+fi
+for entry in src/globals.css apps/template/src/globals.css; do
+  [ -f "$REPO_ROOT/$entry" ] || { premise_ok=0; premise_why="${premise_why} 找不到 $entry;"; continue; }
+  source_lines=$(grep -E '^@source ' "$REPO_ROOT/$entry")
+  [ -n "$source_lines" ] || { premise_ok=0; premise_why="${premise_why} $entry 沒有 @source;"; continue; }
+  while IFS= read -r line; do
+    exts=$(printf '%s' "$line" | sed -nE 's/.*\*\.\{([a-z,]+)\}.*/\1/p')
+    [ -n "$exts" ] || { premise_ok=0; premise_why="${premise_why} $entry 的 @source 不是 *.{副檔名} 形式:$line;"; continue; }
+    for ext in $(printf '%s' "$exts" | tr ',' ' '); do
+      case "$ext" in ts|tsx|js|jsx) ;; *) premise_ok=0; premise_why="${premise_why} $entry 的 @source 收了 .$ext;" ;; esac
+    done
+  done <<< "$source_lines"
+done
+readme_source=$(grep -E "^@source '\.\./node_modules/@qijenchen/design-system/" "$REPO_ROOT/packages/design-system/README.md" | head -1)
+case "$readme_source" in
+  *'/src/**/*.{js,ts,jsx,tsx}'"';") ;;
+  *) premise_ok=0; premise_why="${premise_why} README Quick start 的 @source 不再只收 js/ts/jsx/tsx:${readme_source:-<沒找到>};" ;;
+esac
+if [ "$premise_ok" = 1 ]; then
+  echo "  PASS  S1. 前提:DS 根建置 source(none) + 各入口 @source 只收 ts/tsx/jsx/js"; PASS=$((PASS+1))
+else
+  echo "  FAIL  S1. 前提變了(W1 / W2 的豁免要重看):$premise_why"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - S1. premise"
+fi
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

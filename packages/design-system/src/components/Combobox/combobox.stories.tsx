@@ -182,7 +182,7 @@ export const Searchable: Story = {
 // 內容後台幫文章貼標籤:標籤常超過一行、表單有空間 → wrap;在欄位裡直接打字找標籤(searchIn='trigger')。
 // 搜尋框永遠是 Tag 區最後一格,寬度 = 打的字(combobox.spec.md「欄位內搜尋框的寬度」):空的時候接在最後一顆 Tag 後面、不自己佔一列,
 // 打的字放不下這一列才換到下一列。它與 Tag 等高
-// (field-controls.spec.md「wrap 總高 = 2px 邊框 + 2×內距 + 列數×Tag 高 + (列數−1)×4px」;scripts/visual-assertions.json 量等高、列距 4px、搜尋框不單獨佔一列)。
+// (field-controls.spec.md「wrap 總高 = 2px 邊框 + 2×內距 + 列數×Tag 高 + (列數−1)×4px」;scripts/data/visual-assertions.json 量等高、列距 4px、搜尋框不單獨佔一列)。
 // 一開始五顆 Tag 排成兩列,兩列都排到剩不到 60px:第一列三顆(320px 欄位的 Tag 區 279px,三顆 264px、剩 15px),
 // 第二列「效能優化」+「元件庫版本管理」(90 + 4 + 132 = 226px、剩 53px);空的搜尋框接在第五顆後面、填滿第二列剩下的 53px(還沒打字時基準寬 0、不參與換列),欄位兩列 320×60px。
 // 打字後放不下就換到第三列、欄位變三列。
@@ -289,7 +289,7 @@ export const InlineSearchFocusContract: Story = {
 }
 
 // 欄位上的按鍵契約 probe(2026-10-07,待辦總帳 K1–K3 與同族焦點修正):兩種搜尋框位置各一格,都開一鍵清空、開場兩個 Tag。
-// 閘 `scripts/searchable-field-keys-invariant.mjs` 逐格量:關鍵字空白按 Backspace 刪最後一個 Tag(連發 / 組字中不刪)、清單開著按 × 反白回第一列、
+// 閘 `scripts/gates/browser/searchable-field-keys-invariant.mjs` 逐格量:關鍵字空白按 Backspace 刪最後一個 Tag(連發 / 組字中不刪)、清單開著按 × 反白回第一列、
 // 焦點在欄位本身打字 = 打開清單且字進搜尋框(含輸入法第一鍵)、按過 × / Tag × 再 Esc 焦點回觸發欄位。
 // 規則住 select-menu.spec.md「A11y 預設」;這些都是互動之後的狀態,沒有新畫面可看,所以 test-only。
 function FieldKeysProbe() {
@@ -428,7 +428,7 @@ export const UnrestrictedOption: Story = {
   },
 }
 
-// 契約 probe(不是給人看的範例):閘 `scripts/unrestricted-option-invariant.mjs` C 段量這幾格 ——
+// 契約 probe(不是給人看的範例):閘 `scripts/gates/browser/unrestricted-option-invariant.mjs` C 段量這幾格 ——
 // 一般選項渲 tag(對照組)/ 只選「不限」的三條唯讀路徑都是純文字 / 佔位字的左緣基準。
 // 這些都是「什麼都沒發生」的畫面,放進側邊欄只會讓真正的範例變難讀,所以標 test-only。
 export const UnrestrictedContract: Story = {
@@ -514,7 +514,7 @@ export const UnrestrictedSearch: Story = {
 // 契約 probe:只選「不限」× 欄位內搜尋框(`searchIn='trigger'`;2026-10-07 前 repo 裡零則 story 同時開這兩個)。
 // 顯示照單選欄位那一條(select-menu-unrestricted.spec.md「欄位顯示」欄位內搜尋框那一列,待辦總帳 K4):關著是一般已填值的黑字
 // (與第二格不可搜尋的「不限」長得一樣;短標籤逐像素相同)、打開還沒打字變灰色提示(讀屏略過)、一打字就讓位、字刪光又回來。
-// 閘 `scripts/searchable-field-keys-invariant.mjs` 量這幾格(連同 Backspace 刪掉「不限」、按 × 之後反白落在第一列 —— 第一列就是「不限」本身);
+// 閘 `scripts/gates/browser/searchable-field-keys-invariant.mjs` 量這幾格(連同 Backspace 刪掉「不限」、按 × 之後反白落在第一列 —— 第一列就是「不限」本身);
 // 關著的畫面跟其他「不限」範例一樣,沒有新東西可看,所以 test-only。
 // 讓位不改欄寬(依內容寬、窄欄位長標籤)的 probe 住 Field 的「欄位內搜尋讓位 × 欄寬」(寬度軸的 owner,field.stories.tsx)。
 function UnrestrictedInlineSearchProbe() {
@@ -571,7 +571,7 @@ export const UnrestrictedMessageStates: Story = {
 // 萬一消費端剛好有個選項的值就叫這個名字,關著的情況下選別的選項 / 按全選都不可以把它吃掉。
 // **斷言不寫在 play 裡** —— 本 repo 沒有跑 storybook test-runner(2026-09-18 查證:package.json
 // 與 .github/workflows 都沒有 test-storybook),寫在 play 等於沒人執行的假綠;
-// 真正的斷言在 `scripts/unrestricted-option-invariant.mjs` 的 E 段,那支 CI 有呼叫。
+// 真正的斷言在 `scripts/gates/browser/unrestricted-option-invariant.mjs` 的 E 段,那支 CI 有呼叫。
 const UnrestrictedOffInertProbe = () => {
   const [value, setValue] = React.useState(['__unrestricted__'])
   return (

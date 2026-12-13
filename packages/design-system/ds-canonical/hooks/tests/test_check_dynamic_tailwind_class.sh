@@ -76,6 +76,16 @@ expect_block "7c. 空理由的 @dynamic-tailwind-allow: → BLOCK"
 run_hook "/Users/x/proj/scripts/gen-something.mjs" 'const cls = `h-${x}`'
 expect_silent "8. 非 tsx production path → silent"
 
+# 9.(2026-12-06,BL-153)產品登記過的共用層 packages/<名>/src 同 app 的 src;沒登記 = 不在範圍(對照組)
+SHARED_TSX="$TMP_DIR/packages/ui/src/Toolbar.tsx"
+mkdir -p "$TMP_DIR/packages/ui/src" "$TMP_DIR/governance"
+run_hook "$SHARED_TSX" 'const cls = `flex gap-${g}`'
+expect_silent "9a. 沒登記的 packages/ui → silent(對照組)"
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"]}\n' > "$TMP_DIR/governance/shared-workspaces.json"
+run_hook "$SHARED_TSX" 'const cls = `flex gap-${g}`'
+expect_block "9b. 登記過的共用層 gap-\${g} → BLOCK"
+rm -rf "$TMP_DIR/packages" "$TMP_DIR/governance"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

@@ -112,7 +112,7 @@ Read / Grep / Glob 多檔需求 → **single message multi-tool-call**:
 ```bash
 npm run build:lib                             # type(tsc -b 在本 repo 不檢查 DS 原始碼)
 npm run hooks:test                            # invariant
-node scripts/visual-audit.mjs --scope=changed # pixel-quantified per M32 主句(或 --scope=component:<X>)
+node scripts/gates/browser/visual-audit.mjs --scope=changed # pixel-quantified per M32 主句(或 --scope=component:<X>)
 ```
 
 **MUST-ALL re-check**(per Phase 0 checklist):

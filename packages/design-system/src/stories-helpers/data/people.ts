@@ -5,7 +5,7 @@
  * 之前各檔自己寫 `https://i.pravatar.cc/48?u=<字串>`,字串雜湊到哪張臉沒人看過:目前登入者 Alan Chen 是女性臉、Alice 是男性鬼臉、
  * 設計原則頁的 Bob Lin 是幼兒、同一個 `u=bob` 同時給 Bob Lin 與 Bob Christopher Chen;另有 19 處只顯示縮寫。
  *
- * 規則(閘 `scripts/demo-people-roster-invariant.mjs` 機械檢查):
+ * 規則(閘 `scripts/gates/static/demo-people-roster-invariant.mjs` 機械檢查):
  * 1. 網址一律 `https://i.pravatar.cc/<px>?img=<n>` —— px 只能一段數字且 ≤ 1000(取顯示尺寸 ×2),瀏覽器閘的本機替身
  *    (`scripts/lib/launch-browser.mjs` pravatarRoute)才接得上;不得省參數、不得亂數或時間(story-determinism)。
  * 2. 同一個人全 DS 同一張臉(名字 → 編號只有這一張表);同一支 story 檔裡不同人不共用臉。

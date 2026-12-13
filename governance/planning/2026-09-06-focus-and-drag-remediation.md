@@ -105,7 +105,7 @@ A 內容資格 / B 呈現 / C 導航 / D 連結責任 / E 持續使用 / F 生�
 | G3 | 推擠與斷點掛在 backlog | `agent-panel.spec.md:83`:「面板與 app 的推擠/斷點=backlog(本輪僅元件內規格)」→ B 條要落地得先解 |
 
 **進行方式**(user 2026-09-07 指定):與 codex 來回討論辯論至有共識。已驗證 codex 傳輸可用
-(`node scripts/codex-exec.mjs --check` → `TRANSPORT_OK`,exit 0)。workflow `wc20yypmr`:
+(`node scripts/tools/codex-exec.mjs --check` → `TRANSPORT_OK`,exit 0)。workflow `wc20yypmr`:
 Claude 三路 Phase A 獨立提案 → codex 隔離 context 獨立提案 → 兩輪對辯 → 共識 → 判斷能否產出示意範例。
 
 **硬約束**(任一違反即方案不成立):不得讓 DS 元件變得不通用(沒有 agent 的 consumer 須零影響)/
@@ -140,7 +140,7 @@ Claude 三路 Phase A → codex 隔離 context 獨立提案 → 我方逐點反�
 > 這份清單是 2026-09-07 裁示**之前**的狀態,保留作歷史。第 1、2、4、5 項 user 當天就拍了板
 > (見下方 G 區逐字表),第 3、6 項轉入 G6 對辯。**不得再把這裡的項目當成沒定案的題目** ——
 > 尤其第 2 項,user 的原話是「這題不是可以從我一開始的原則草案推導出來嗎…**本來就不該當成新決策問**」。
-> 機械防線:`scripts/decided-clause-downgrade-gate.mjs`(它就是抓到這份清單過時的那支)。
+> 機械防線:`scripts/gates/static/decided-clause-downgrade-gate.mjs`(它就是抓到這份清單過時的那支)。
 
 1. 遮罩要不要蓋住 agent 那一欄(視覺語意:Material/Polaris 的整頁壓暗 vs VS Code/Copilot 的常駐區不壓暗)
 2. Modal 開著、agent 是關的時候,FAB 還能不能按開(A 條給「協作資格」,B 條說「agent 開啟且…」,兩條都沒回答「能不能新開」)
@@ -422,7 +422,7 @@ H5 說的「23 處在深色下全部露白」講的是 `ring-offset` 那一批,�
 ## J3 便宜且已解鎖的(不等任何人)
 
 - **Esc 寫進 spec 當不變量**(零程式碼):作用域封閉在焦點所在區的最內層暫時性 UI;不關 agent、不跨區關浮層
-- **一條負向鐵律 + ~40 行 invariant script**:`AgentPanel` 永不註冊進 Radix 的 DismissableLayer 疊。這是桌上**唯一真正的單向門**,值得那 40 行。照 `scripts/agent-panel-fixed-anatomy-invariant.mjs`(73 行)的形狀
+- **一條負向鐵律 + ~40 行 invariant script**:`AgentPanel` 永不註冊進 Radix 的 DismissableLayer 疊。這是桌上**唯一真正的單向門**,值得那 40 行。照 `scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs`(73 行)的形狀
 
 ## J4 仍卡住的
 
@@ -435,7 +435,7 @@ H5 說的「23 處在深色下全部露白」講的是 `ring-offset` 那一批,�
 
 ## J5 可驗證方式(每一項都要能自己驗到完美)
 
-1. **靜態**:三問決定程序可機械執行 —— 判準 B(祖先鏈有無非-visible overflow)與判準 A(四周最小淨空 ≥ 4px)都能靜態掃。寫成 invariant script,照 `scripts/data-table-invariants.mjs` 的形狀(含 stale-build guard、SKIPPED-ENV)
+1. **靜態**:三問決定程序可機械執行 —— 判準 B(祖先鏈有無非-visible overflow)與判準 A(四周最小淨空 ≥ 4px)都能靜態掃。寫成 invariant script,照 `scripts/gates/browser/data-table-invariants.mjs` 的形狀(含 stale-build guard、SKIPPED-ENV)
 2. **動態**:沿用已通過驗證的視覺稽核 harness —— 真 Playwright、真 `keyboard.press('Tab')`、驗 `el.matches(':focus-visible')`、量 computed style 與四周淨空、1× 與 4× 截圖
 3. **回歸**:聚焦前後 computed style 差異**集合必須非空**(這條直接抓 C14 那類「零像素變化」)
 4. **防回流**:遷移完後禁止新增 `ring-offset-*` 與不配對的 `outline-none`
@@ -704,7 +704,7 @@ J0 判「往內」的 11 處中,凡是**理由為「被某個裁切祖先貼死�
 
 - 新增 `lib/drag-announcements.ts` 作四處共用 SSOT;呼叫端開頭清空 outcomeRef、真 commit 才設值
 - 呼叫順序不是猜的:`core.esm.js:3166-3170` 實查 `handler?.(event)` 先於 `dispatchMonitorEvent`
-- 防回流閘 `scripts/drag-announcement-invariant.mjs`(selftest 4/4)
+- 防回流閘 `scripts/gates/browser/drag-announcement-invariant.mjs`(selftest 4/4)
 - **仍未驗**:播報「文字內容」需真實滑鼠拖曳,合成 pointer 事件過不了 dnd-kit 感測器門檻(沙箱限制)
 
 ## N2 焦點指示器六項(J2 區)
@@ -724,7 +724,7 @@ J0 判「往內」的 11 處中,凡是**理由為「被某個裁切祖先貼死�
 - **Esc 語意寫進 `agent-panel.spec.md`**(零程式碼):三條表 + 一句話。依據是
   [Microsoft 平台鍵盤指引](https://learn.microsoft.com/en-us/windows/apps/design/input/keyboard-interactions)逐字
   「The Esc key only affects transient UI, it does not close, or back navigate through, app UI.」
-- **負向鐵律 + 機械閘** `scripts/agent-panel-dismissable-layer-invariant.mjs`(selftest 5/5):
+- **負向鐵律 + 機械閘** `scripts/gates/static/agent-panel-dismissable-layer-invariant.mjs`(selftest 5/5):
   AgentPanel 永不進入 Radix 的 DismissableLayer 疊。這是桌上唯一真正的**單向門**,而且靜默 ——
   一旦入疊,`dismissable-layer.tsx:59-61` 會把 Esc 送給它、外點也會關,面板就從常駐 app UI
   變成暫時性浮層,沒有任何錯誤訊息。
@@ -733,9 +733,9 @@ J0 判「往內」的 11 處中,凡是**理由為「被某個裁切祖先貼死�
 
 | 閘 | 守什麼 | selftest |
 |---|---|---|
-| `scripts/drag-announcement-invariant.mjs` | 有 `<DndContext` 就必須傳 `accessibility={{ announcements` | 4/4 |
-| `scripts/agent-panel-dismissable-layer-invariant.mjs` | 面板殼不得進 dismiss 疊 | 5/5 |
-| `scripts/focus-indicator-invariants.mjs` | F1 聚焦前後 computed style 差異非空 / F2 一次互動一個框 / F3 虛擬焦點容器不畫、目前列必畫 / F4 宣稱上限=真上限 | stale-build 守衛 fail-closed 實測 exit 2,rebuild 後 exit 0 |
+| `scripts/gates/browser/drag-announcement-invariant.mjs` | 有 `<DndContext` 就必須傳 `accessibility={{ announcements` | 4/4 |
+| `scripts/gates/static/agent-panel-dismissable-layer-invariant.mjs` | 面板殼不得進 dismiss 疊 | 5/5 |
+| `scripts/gates/browser/focus-indicator-invariants.mjs` | F1 聚焦前後 computed style 差異非空 / F2 一次互動一個框 / F3 虛擬焦點容器不畫、目前列必畫 / F4 宣稱上限=真上限 | stale-build 守衛 fail-closed 實測 exit 2,rebuild 後 exit 0 |
 
 三支都已接進 `package.json`(`test:drag-announcements` / `test:agent-panel-invariants` /
 `test:focus-indicator-invariants`)。
@@ -791,10 +791,10 @@ DataTable 可排序表頭。
 
 ## O5 新增兩支閘
 
-- **靜態** `scripts/focus-geometry-invariant.mjs`(selftest 9/9):R1 禁 `ring-offset-*` /
+- **靜態** `scripts/gates/static/focus-geometry-invariant.mjs`(selftest 9/9):R1 禁 `ring-offset-*` /
   R2 禁 `focus-visible:ring-*` / R3 禁 `outline-none` 與 `focus-ring-inset` 同字串打架 /
   R4 禁抄全域 / R5 禁手寫內描邊三件組
-- **動態** `scripts/focus-geometry-browser-audit.mjs`:真 Playwright 逐站量框有沒有越界
+- **動態** `scripts/gates/browser/focus-geometry-browser-audit.mjs`:真 Playwright 逐站量框有沒有越界
 
 兩支合起來才完整 —— 靜態掃不出「這個元素四周有沒有空間」。已接 `npm run test:focus-geometry`。
 
@@ -896,8 +896,8 @@ DataTable 可排序表頭。
 
 ## Q5 兩支閘
 
-- `scripts/drag-announcement-invariant.mjs` 擴充:除了播報,**也要求 `sensors`**(selftest 5/5)
-- `scripts/drag-runtime-contract.mjs`(新增):真滑鼠驗 C4 正反面、C1 no-op、C5 無障礙樹,
+- `scripts/gates/browser/drag-announcement-invariant.mjs` 擴充:除了播報,**也要求 `sensors`**(selftest 5/5)
+- `scripts/gates/browser/drag-runtime-contract.mjs`(新增):真滑鼠驗 C4 正反面、C1 no-op、C5 無障礙樹,
   含 stale-build 守衛。已接 `npm run test:drag-runtime`
 
 ## Q6 一件登記但不修的
@@ -954,7 +954,7 @@ assertive 會打斷螢幕閱讀器當下的朗讀。要改成 polite 得自建 r
 
 ## R4 閘
 
-`scripts/drag-runtime-contract.mjs` 補兩條:「ArrowRight×N 應該正好移動 N 格」與
+`scripts/gates/browser/drag-runtime-contract.mjs` 補兩條:「ArrowRight×N 應該正好移動 N 格」與
 「播報與真實順序一致」。後者就是抓 R3-2 那種謊報的。
 
 ---
@@ -1044,7 +1044,7 @@ Field 的那一套就是邊框轉 primary)。已改成 `focus-visible:outline-no
 放棄的是原本「變淺 = 預告釋放」的 Fluent 意圖 —— 那個意圖的實作值正好等於一般 hover,
 所以它從來沒有真的表達出來過。
 
-閘:`scripts/interaction-ladder-invariant.mjs`(selftest 4/4),守「同一條階梯內不得有兩個狀態長一樣」
+閘:`scripts/gates/static/interaction-ladder-invariant.mjs`(selftest 4/4),守「同一條階梯內不得有兩個狀態長一樣」
 與「必須單調遞增」。
 
 ## T3 G2:關閉不等於卸載
@@ -1312,7 +1312,7 @@ DropdownMenu 快捷鍵提示(`:267`/`:544`)、Command 群組標題(`:117`)、Com
 | N 不可操作(問題一) | 5 | Sidebar 分組標題 / Steps ×2 / recharts ×2 |
 
 每一處都在**現場**寫上 `@focus-suppress <類別> — <說明>;承擔者:<誰>`。
-閘 `scripts/focus-suppression-registry.mjs`(selftest 12/12)要求:
+閘 `scripts/gates/static/focus-suppression-registry.mjs`(selftest 12/12)要求:
 新增任何抑制都得表態、而且 A–E 類**寫不出承擔者就 FAIL** —— 寫不出來正代表它不屬於那一類。
 
 ### 兩個誠實登記的缺口(標在程式碼裡,不是藏起來)
@@ -1511,7 +1511,7 @@ user 說「明明這個元件是允許同時出現 focus+日期選單的啊…�
 
 所以同類問題只有 DatePicker 一處。
 
-機械閘:`scripts/datepicker-typeable-open.mjs`(兩條路都驗,少驗一條就會把另一條弄壞)。
+機械閘:`scripts/gates/browser/datepicker-typeable-open.mjs`(兩條路都驗,少驗一條就會把另一條弄壞)。
 
 ---
 
@@ -1679,11 +1679,11 @@ root 子節點 0),必須起本機靜態站;CSSOM 對含 `var()` 的簡寫回空�
 再在捲動中把視窗高度 400→900→300→1000 來回改。結果 **0 個 JS 例外、列永遠有渲染、
 捲動位置一致**(10000 列的表捲到 380000px 仍正常出列)。
 過程中一度收到 84 個「錯誤」,全是 `ERR_NAME_NOT_RESOLVED` —— 沙箱擋外部頭像圖,
-不濾掉會把真錯淹掉。升級成 `scripts/virtual-scroll-stress.mjs`:判準兩條 ——
+不濾掉會把真錯淹掉。升級成 `scripts/gates/browser/virtual-scroll-stress.mjs`:判準兩條 ——
 沒有 JS 例外、**畫面不能空掉**(user 說的「出錯」也可能是空白而不是例外,所以量可見列數)。
 
 **E2「+N」溢出**。與其猜 user 截圖的觸發時機,不如把寬度窮舉:
-`scripts/overflow-indicator-containment.mjs` 掃 107 個 story × 6 個寬度 = 642 次量測,
+`scripts/gates/browser/overflow-indicator-containment.mjs` 掃 107 個 story × 6 個寬度 = 642 次量測,
 **當場抓到一處真的**:`datatable-展示--filter-panel-states @420px`,
 「+3」超出裁切祖先 28.4px —— 使用者完全看不到那個數字。
 
@@ -1780,7 +1780,7 @@ EPERM 其實已經足以推論「不是我們的擁有者」(我們自己 spawn 
 
 判斷抽成純函式 `authorityGenerationOwnerVerdict` 才測得動 ——
 要在測試裡造一個「存在但送不了訊號」的 pid 沒有可攜做法。
-`scripts/test-authority-generation-reaper.mjs` 7/7 通過,含對照組
+`scripts/tests/test-authority-generation-reaper.mjs` 7/7 通過,含對照組
 (把視窗設 0,原本該「等」的必須變成可收 → 證明視窗真的在起作用,
 不是靠 liveness 一個變數就決定了結果)。既有兩支交易測試也重跑確認沒改壞。
 
@@ -2034,7 +2034,7 @@ R1 可以撤掉的工作:確認期間保留 agent 互動、讓 agent 新浮層�
 ### 一、防線:已定案條款不得被重新寫成「待拍板」
 
 memory 早有明文「禁把 §〇 條款降級成『未決』」,但那只是一句給人看的話,**沒有任何機械防線**。
-補上 `scripts/decided-clause-downgrade-gate.mjs` + `packages/governance/canonical/decided-clauses.json`（放這裡是因為 build graph 要求 canonical-source 必須在某個 stage 的 sources 內,而 `governance/` 樹底下沒有任何檔案在 sources 裡;`packages/governance/canonical/` 有,而且那也是 AGENTS.md 指名的 canonical 資料家）。
+補上 `scripts/gates/static/decided-clause-downgrade-gate.mjs` + `packages/governance/canonical/decided-clauses.json`（放這裡是因為 build graph 要求 canonical-source 必須在某個 stage 的 sources 內,而 `governance/` 樹底下沒有任何檔案在 sources 裡;`packages/governance/canonical/` 有,而且那也是 AGENTS.md 指名的 canonical 資料家）。
 
 判準**刻意用關鍵詞集合而不是語意相似** —— codex 自己在對辯裡就說了「regex 無法完整判定
 任意自然語言是否與某條款同義」。所以不做同義判斷,改用可審核的契約:
@@ -2062,7 +2062,7 @@ memory 早有明文「禁把 §〇 條款降級成『未決』」,但那只是�
 full/non-modal 兩極,MUI 的 `disableEnforceFocus` 只解焦點鎖不解 AT 隱藏)。
 **DS 元件不認識 agent**:誰要保留由呼叫端決定,產品概念不進 DS。
 
-閘 `scripts/dialog-coexistence-invariant.mjs` **兩條路都驗**——
+閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` **兩條路都驗**——
 只驗並存路徑的話,「把預設路徑一起弄壞」不會被發現:
 
 | 路 | 實測 |
@@ -2134,7 +2134,7 @@ Codex 指出的兩件,都成立:
 一旦並存,在旁邊那一區的**按鈕**上按方向鍵就會切換檔案,而使用者的視線根本不在這裡。
 改成「事件來源必須在檢視器內」(焦點不在任何地方時仍接手 —— 那是剛開、還沒 autofocus 的一瞬間)。
 
-閘 `scripts/overlay-shortcut-scope-invariant.mjs` 兩條都驗:
+閘 `scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` 兩條都驗:
 外面按方向鍵**不得**切檔案 / **裡面按仍然要切得動**。
 
 **寫這支閘時的一個坑**:第一版我自己 `document.createElement` 造一顆「外部鈕」來聚焦 ——
@@ -2173,7 +2173,7 @@ user:「為何我用滑鼠一開select選單明明就沒有鍵盤操作,卻會�
 進 context)、AgentPanel HistoryRow —— 全部改成「游標在此 **且** 鍵盤模態」才畫框。
 規則寫進 `focus-canonical.md` 規則二:「虛擬游標的框,同樣只在鍵盤模態下畫」(引 WICG focus-visible explainer)。
 
-閘:`scripts/virtual-cursor-modality-invariant.mjs` —— 滑鼠開 Select / DropdownMenu / TreeView / AgentPanel
+閘:`scripts/gates/browser/virtual-cursor-modality-invariant.mjs` —— 滑鼠開 Select / DropdownMenu / TreeView / AgentPanel
 歷史面板 → 不得有框;按一次方向鍵 → 必須有框。**坑**:DropdownMenu 的 Radix 一開游標落在第一項不是勾選項,
 第一版閘假設落在勾選項,綠的是假的,改成用 ArrowDown 走到目標再量。
 
@@ -2203,7 +2203,7 @@ user(兩次):「經過上一次的大修正之後,在windows系統上,水平和�
 **做了什麼**:
 - `compute()` 扣 `borderY`(命名為「填滿高度時漏扣外框邊框的預算修正」,`bordered={false}` 時 computed 0 不會多扣);
   舊 `<4px` 守衛改成只濾次像素雜訊(它會把 slot 縮 1–3px 整個丟掉,跟漏扣邊框同病)。
-- 閘 `scripts/data-table-scrollbar-visibility.mjs`:43 支 story × 5 組幾何(17px / 11px / DPR 1.25 / 1.5 / 原生 CSS)×
+- 閘 `scripts/gates/browser/data-table-scrollbar-visibility.mjs`:43 支 story × 5 組幾何(17px / 11px / DPR 1.25 / 1.5 / 原生 CSS)×
   頂中底三位置 = 240 次檢查,驗裁切框包含 + hit-test + **外側一半像素真的是捲軸色**(抓 `pointer-events:none` 遮蓋)+
   slot 縮 1/2/3px 不溢出。對照組兩條:加高 2px → 裁切紅;`pointer-events:none` 白色遮蓋 → hit-test 仍綠、像素紅。
   PR 閘只跑 6 支代表 story × 17px × 中段位置(≈13s;2026-09-08 CI 實測 43 支全跑讓瀏覽器閘那一步 326s → 660s,整個 job 撞 15 分鐘逾時,
@@ -2245,7 +2245,7 @@ roadmap story **每步 143.8 次 → 47.1 次**;每步毫秒 77 → 43。三個�
    重量全部 droppable。`dndCollisionDetection` 的註解早已記載 `Always` 沒解決 stale rect、真正解法是 cursor 對 live DOM 的
    fallback;`WhileDragging` 在拖曳中遇集合變動一樣重量。撤回,拖曳 runtime 閘全過。
 剩下的 47 次全是 Combobox 標籤摺疊(`[data-tag-root]` 量可見數)在**新掛載** cell 的量測 —— 每掛一次量一次,不是每捲一步,
-1px 步進(不掛新列)時為 0,留著並記在此。閘:`scripts/data-table-scroll-cost.mjs`(`--selftest` 預算 0 必紅)。
+1px 步進(不掛新列)時為 0,留著並記在此。閘:`scripts/gates/browser/data-table-scroll-cost.mjs`(`--selftest` 預算 0 必紅)。
 **2026-09-08 補**:第一版閘用大步進,本機 47/步、CI 200/步 —— 掛載那段隨機器與字型時序變動,CI 直接紅(bfc22d16)。改成 1px 步進只量每次 render 的成本(三個根因都在這一層),預算 12/步;大步數字降為資訊列印。Codex R5 也提醒:這個數字是 getBoundingClientRect 呼叫數,不是 forced layout、不是輸入延遲。
 
 ## AD24 Combobox 四模式 story 的「重設編輯模式」鈕
@@ -2269,7 +2269,7 @@ DS 沒有路由,也不該有。story `UrlRegistryDemo` 用一份**明標「假�
 任務 4821 = 有 URL 的 modal、衝刺看板 = 宿主導覽、刪除專案 = 沒 URL 的確認框、/projects/9999 = 未確認純文字)+
 一條模擬網址列 `#demo-location`,舞台上真的開 DS 的 `Dialog`(有 URL 的用 `persistentElements` 並存;確認框不用)。
 畫面第一行就寫「假資料示意:目的地註冊表只為了演出互動,不是 DS 的一部分」。
-閘 `scripts/agent-url-registry-demo-invariant.mjs` 走完整條:面板打字 → 點 modal 目的地(網址列變、modal 與面板都能打字)→
+閘 `scripts/gates/browser/agent-url-registry-demo-invariant.mjs` 走完整條:面板打字 → 點 modal 目的地(網址列變、modal 與面板都能打字)→
 面板內 Esc 不關 modal、modal 內 Esc 才關 → 確認框開著面板被擋、取消恢復 → 未確認的不是連結 → 宿主導覽與關閉/重開草稿都在。
 寫閘時抓到一條我自己測錯的:焦點在面板內按 Esc 想關 modal —— 那正是 v14 Esc 分派**不該**發生的事,改成兩條斷言。
 
@@ -2353,7 +2353,7 @@ user:「刪除專案的 dialog 的『刪除』到底為何沒有變成 primary d
 :205「secondary + danger = 還有一層確認」、:415「tertiary + danger 靜默渲染成一般 tertiary」;`button.tsx` 預設 variant 是 tertiary(2026-06-06 起);
 memory `feedback_consume_existing_classification_ssot.md` 也記著「CTA 必 explicit primary」。我寫 `<Button danger>` 與 `<Button>儲存</Button>` 就是沒查規格。
 第二路稽核掃 213 支 story、780 顆 Button:違規只有我這輪的 4 處(確認框「刪除」、兩處 footer「儲存」、file-viewer 側欄「送出」),其餘 92 顆 footer 鈕合規。
-**防線**:新閘 `scripts/button-variant-invariant.mjs`(自寫 JSX 標籤解析,處理 `onClick={() => …}` 內的 `>`):R1 `danger` 必附 variant;
+**防線**:新閘 `scripts/gates/browser/button-variant-invariant.mjs`(自寫 JSX 標籤解析,處理 `onClick={() => …}` 內的 `>`):R1 `danger` 必附 variant;
 R2 *Footer 內有動作鈕就必須恰一顆 `variant="primary"` 且在最右。`--selftest` 內建錯誤片段必紅;接進 ci.yml 靜態步。
 初版誤判 Button anatomy 的 `variant={v}`(動態值),已把 `variant={…}` 視為已給。
 
@@ -2390,7 +2390,7 @@ user:「我覺得"專案排程全功能整合"的範例的捲動還是很卡頓�
   `useMemo(…, [sensor, options])`)。Provider 重繪就呼叫 render-prop `children(ctxValue)` 重產整列元素,列快取在它上面命中也沒用。
 - **修法**:sensor options useMemo;Provider 內 `useMemo(() => children(ctxValue), [children, ctxValue])`;表頭同款元素快取(`renderHeaderRow` 每 render 重呼叫是表頭 593 的來源);
   `normalizeSelection(selectionProp)` useMemo(controlled 模式 selection 身分每步變)。
-- **手列依賴會漏**:332 條不變式 I2 抓到列快取 epochDeps 漏 `resolvedWidths` → 舊列欄寬過期 0.59px。新閘 `scripts/data-table-row-cache-deps-invariant.mjs`(TypeScript 語法樹列自由變數,
+- **手列依賴會漏**:332 條不變式 I2 抓到列快取 epochDeps 漏 `resolvedWidths` → 舊列欄寬過期 0.59px。新閘 `scripts/gates/static/data-table-row-cache-deps-invariant.mjs`(TypeScript 語法樹列自由變數,
   每個必須在 deps 或白名單附理由;`--selftest` 拿掉 resolvedWidths 必紅),登記 `test:datatable-invariants` / ci.yml / focus-deep-gates。
 - **量**:舊列重繪 2754 → 2.3/步、表頭 593 → 0、script 10.2 → 5.6ms/步、profile 30 步 script 595 → 295ms、每步牆鐘 82.7 → 33.2ms。閘新增 R4(舊列 ≤ 10)/ R5(表頭 ≤ 2),R3 改固定版本回歸預算 8。
   剩 5 次 commit 全在新列的掛載副作用鏈(Radix Tooltip 觸發器 / Radix Checkbox / 把手 portal / dnd 註冊 + Popper + Tag 摺疊 / Avatar 圖片)。
@@ -2429,7 +2429,7 @@ user 連續追問七題(逐字要點):「為何欄位高度 × 3 列不是 × 1�
 - **定稿**:(1) 沒有結果 / 沒有選項 = `MenuItem message`(非互動、次要色、字級同選項、一般字重、置中),住在 `MenuGroup`(item-anatomy「Group auto-separation」Pattern A:Command.List 無留白,8px 只由群組提供 —— user 問「所有 item 必住群組」查證為是),md 48px 與 1 筆結果等高;`minRows` / `getMenuListMinHeight` 退役;不放圖示、不用 Empty。
   (2) 文案一句到底、可覆寫:SelectMenu「沒有選項」、PeoplePicker「沒有人員」。(3) 載入中:搜尋列 / 觸發點右側列圖示尺寸轉圈(`CommandInput loading`、Select / Combobox / PeoplePicker 觸發點 chevron 左),每次抓都亮、仍可打字、選單不關、舊選項不清空;選單內只在清單空時渲 `CommandLoading` = 同一種訊息列 + 前綴槽轉圈(16 / 20,circular-progress.spec「跟欄位高度有關的容器對齊圖示尺寸」;user 原猜 24 是獨立使用的預設)+ 可見文字。(4) 空群組不畫(修 Select 搜尋在觸發點 0 筆多 16px 的 bug)。(5) PeoplePicker 補 `loading` 轉發(之前沒有,載入前顯示「沒有人員」語意錯)。
 - **我在過程中撤回的兩句**:「載入中放 24px 轉圈」(規格是列圖示尺寸)、「沒有結果文字靠左」(DS 一路置中,Atlassian / shadcn 同)。
-- **落地**:menu-item.tsx `message` 模式;command.tsx CommandEmpty(MenuGroup + MenuItem message)/ CommandLoading / CommandInput loading;select-menu.tsx;select.tsx / combobox.tsx 觸發點轉圈;people-picker.tsx;DataTable 兩處拿掉 minRows;規格九份、hook C.7、stories(LoadingFirstOpen / LoadingWithStaleOptions / NoOptions / NoResults)、閘 `scripts/menu-message-row-invariant.mjs`(M1–M7 + selftest)登記 CI。示意圖:https://claude.ai/code/artifact/90f65784-da01-4d8f-95e6-c2d71f6ce0eb
+- **落地**:menu-item.tsx `message` 模式;command.tsx CommandEmpty(MenuGroup + MenuItem message)/ CommandLoading / CommandInput loading;select-menu.tsx;select.tsx / combobox.tsx 觸發點轉圈;people-picker.tsx;DataTable 兩處拿掉 minRows;規格九份、hook C.7、stories(LoadingFirstOpen / LoadingWithStaleOptions / NoOptions / NoResults)、閘 `scripts/gates/browser/menu-message-row-invariant.mjs`(M1–M7 + selftest)登記 CI。示意圖:https://claude.ai/code/artifact/90f65784-da01-4d8f-95e6-c2d71f6ce0eb
 
 ## AD36 第二批:遠端搜尋開關 + 搜尋字回呼、群組自動分隔線取代手插 Separator、Combobox 單一轉圈、stories 型別檢查進 CI(user 2026-09-08「併」)
 
@@ -2457,13 +2457,13 @@ user 原話要點:「你他媽跟你講過多少次要合規用元件…刪除�
 5. **DataTable 快速捲動仍白**:之前的儀器量 60px 步進、換列後量,量不到真實滾輪的快速捲動;要新儀器(真 wheel 事件、逐幀量中間區空白列)+ Codex R8。
 (落地與驗證結果接續記在本條下方)
 ### 落地(2026-09-09,三路 agent 平行 + 我驗證)
-- **焦點框原則**:focus-canonical.md 規則二改寫為「鍵盤游標一律畫框(focus-ring-inset 或外描邊依幾何)、不上底色;底色只屬滑鼠 hover 與選中;唯一例外 = 插入點控件(input 文字類 / textarea / contenteditable;Field 家族由 wrapper focus-within 邊框承擔,判準 scripts/focus-suppression-registry.mjs:125-127)」,加「框怎麼畫」表與兩條疊加規則(選中 × 游標 = 框疊在選中底色上;hover × 游標 = 底色 + 框);D 類退役、六步判斷;來源總帳把舊 D 類標 AI 推導並貼 user 原話。元件:MenuItem / CommandItem / DropdownMenu(四種 item,radixCursorClass 依模態分流)/ Sidebar / AgentPanel 歷史列 / TimePicker(框畫在被指到的格)全改;順帶修 CommandDialog 開啟後焦點停在殼上的既有 bug。閘:focus-suppression-registry D 退役 + A 類需真有 focus-ring-inset(selftest 26/26);virtual-cursor gate 加 A2 / B2(鍵盤游標有框且底色 = 其他列;指標 hover 有底色無框)33 條全綠 + selftest 17/17 紅得對;focus-geometry 9/9;截圖五張人眼核對。
+- **焦點框原則**:focus-canonical.md 規則二改寫為「鍵盤游標一律畫框(focus-ring-inset 或外描邊依幾何)、不上底色;底色只屬滑鼠 hover 與選中;唯一例外 = 插入點控件(input 文字類 / textarea / contenteditable;Field 家族由 wrapper focus-within 邊框承擔,判準 scripts/gates/static/focus-suppression-registry.mjs:125-127)」,加「框怎麼畫」表與兩條疊加規則(選中 × 游標 = 框疊在選中底色上;hover × 游標 = 底色 + 框);D 類退役、六步判斷;來源總帳把舊 D 類標 AI 推導並貼 user 原話。元件:MenuItem / CommandItem / DropdownMenu(四種 item,radixCursorClass 依模態分流)/ Sidebar / AgentPanel 歷史列 / TimePicker(框畫在被指到的格)全改;順帶修 CommandDialog 開啟後焦點停在殼上的既有 bug。閘:focus-suppression-registry D 退役 + A 類需真有 focus-ring-inset(selftest 26/26);virtual-cursor gate 加 A2 / B2(鍵盤游標有框且底色 = 其他列;指標 hover 有底色無框)33 條全綠 + selftest 17/17 紅得對;focus-geometry 9/9;截圖五張人眼核對。
 - **代理 / Dialog 範例**:ModalCoexistence 併入 UrlRegistryDemo;舞台 = DataTable 三列 + primary 新增任務;任務 modal header 一行 + actions slot 垃圾桶(text danger iconOnly)→ 確認框(primary danger);footer 只有取消(tertiary,button.spec.md:182)/ 儲存 primary;body 四個 Field;新增 / 儲存 / 刪除都真的改清單;**背景位置模式**(來源頁當背景,直接進入用預設頁;v14 推導表 23 → 25 題,dialog.spec「並存」段);session 切換 / 當前標記 / 新 session = NewConversation 設計;窄版工具列可點(AgentPanel 新 `persistentElements` prop,SimulatedBrowser 工具列改為畫布的兄弟);**關 agent 後遮罩消失的根因**:CoexistenceMask 把「有盒子就是洞」,agent 關閉後常駐殼換成與舞台等大的 pointer-events-none 裁切圖層 → 洞 = 外框 → 遮罩整張被挖空(舊 clip `M 0 0 H 1406 V 640 H 0 Z M 0 0 H 1406 V 640 H 0 Z`);修在 primitive:洞只給「點得到或畫得出來」的盒子,並用 MutationObserver 監看常駐殼換內容(修後只剩 40×40 入口鈕的洞)。閘 agent-url-registry-demo S1–S9(86 條,1440 / 1180 並排 + 1000 蓋板)+ selftest;agent-modal-coexistence 閘退役併入。「滿版點內部 url 不關 agent」照 v14 L53–54,S9 實測 Modal 在後方、× 後顯露。
-- **DataTable 快速捲動儀器** `scripts/data-table-fast-scroll.mjs`(真 wheel / mouse 事件、逐幀量中間區 DOM 空白率、預估 paint 空白率、long task、LayoutCount;main vs 分支各 3 次 + CPU profile):headless 兩個 build 的 DOM 空白都是 0%(列與格子一直在)、預估 paint 空白都到 100%(合成器一刻 300–600px 超過 overscan 5 列 = 200px,主幀 80–180ms 追不上)—— 「左有畫、中間白」是合成執行緒超前、釘選面板由主執行緒在 scroll 事件裡同步所以停在舊位置。分支主執行緒反而較輕(script 515 vs 609ms、long task 最長 307 vs 436ms),唯一系統性變差的是 LayoutCount +60–100%(Combobox 標籤 calc() 寫→讀交錯、PeoplePicker RO、Tag 截斷量測)。→ 送 Codex R8。
+- **DataTable 快速捲動儀器** `scripts/gates/browser/data-table-fast-scroll.mjs`(真 wheel / mouse 事件、逐幀量中間區 DOM 空白率、預估 paint 空白率、long task、LayoutCount;main vs 分支各 3 次 + CPU profile):headless 兩個 build 的 DOM 空白都是 0%(列與格子一直在)、預估 paint 空白都到 100%(合成器一刻 300–600px 超過 overscan 5 列 = 200px,主幀 80–180ms 追不上)—— 「左有畫、中間白」是合成執行緒超前、釘選面板由主執行緒在 scroll 事件裡同步所以停在舊位置。分支主執行緒反而較輕(script 515 vs 609ms、long task 最長 307 vs 436ms),唯一系統性變差的是 LayoutCount +60–100%(Combobox 標籤 calc() 寫→讀交錯、PeoplePicker RO、Tag 截斷量測)。→ 送 Codex R8。
 
 ### AD37 續:DataTable 快速捲動「中央整片白」—— 量到真根因、修掉、閘接進 CI(2026-09-09)
 
-**儀器先修(Codex R8 三個判定全照做)**:`scripts/data-table-fast-scroll.mjs --mode=gesture` 改量**合成器實際送出的每一幀**
+**儀器先修(Codex R8 三個判定全照做)**:`scripts/gates/browser/data-table-fast-scroll.mjs --mode=gesture` 改量**合成器實際送出的每一幀**
 (CDP `Page.startScreencast` + `Input.synthesizeScrollGesture` 走原生輸入管線),中央區每 40px 一帶、帶內完全沒墨跡 = 空白帶;
 最長連續空白按幀時間戳算;正負對照:500 列不虛擬化靜態頁同手勢 0 空白(35 幀)、每個 scroll 事件忙等 120ms → 49 幀空白(該紅會紅)。
 舊儀器的「預估 paint 空白率」降為診斷值。headed Chrome 在沙箱起不來(ProcessSingleton),所有數字都是 headless 軟體光柵。
@@ -2708,7 +2708,7 @@ R15 同一重現:1000px 關 modal → 焦點回 `MAIN#demo-stage-main`(恢復舊
 
 ### AD45 commit `57c51d8a` 的 CI 讀回:供應鏈閘真警報(js-yaml 新通報),已修依賴(2026-09-09)
 
-push 後三個 job + 治理 hooks 在兩分鐘內全紅,共同原因是每個 job 開頭的「DS-author governance setup」(`scripts/setup-authority-governance.mjs --dependencies-only`,
+push 後三個 job + 治理 hooks 在兩分鐘內全紅,共同原因是每個 job 開頭的「DS-author governance setup」(`scripts/gates/static/setup-authority-governance.mjs --dependencies-only`,
 `GOV-DEPENDENCY-BOOTSTRAP-001`):`npm audit` 多了一筆 **high** —— js-yaml GHSA-2883-xcg3-v3hh(`>=3.0.0 <3.15.2 || >=4.0.0 <4.3.2`,maxTotalMergeKeys 不限 CPU),
 今天才進通報資料庫;其餘 brace-expansion / tar / ip-address / undici / npm 是閘裡已登記、由 security overlay 處理的舊項(同一次 audit 也列 57 high,
 是同一批舊項的連鎖列表,不是新問題)。與本 commit 內容無關,但供應鏈閘是真警報(memory feedback_anti_self_lock_release_transport),不繞。
@@ -2720,7 +2720,7 @@ push 後三個 job + 治理 hooks 在兩分鐘內全紅,共同原因是每個 jo
 ### AD46 commit `256ecc49` 的 CI 讀回(2026-09-09)
 
 required 的 fan-in `Verify` 綠;`Verify static` / `Verify browser(DataTable)` / `Verify browser(component + interaction)` / `Governance hooks` 全綠 —— js-yaml 修正後治理 setup 閘在四個 job 都過。
-唯一紅:`Verify authority candidate without credentials`(非 required):同一支閘在**候選安裝樹**(`scripts/install-candidate-dependencies.mjs` 走的另一份依賴樹)報 fast-uri;
+唯一紅:`Verify authority candidate without credentials`(非 required):同一支閘在**候選安裝樹**(`scripts/gates/static/install-candidate-dependencies.mjs` 走的另一份依賴樹)報 fast-uri;
 主樹的 `npm audit` 已不列 fast-uri(ajv 8.20 → fast-uri 3.1.5 不在通報範圍),所以是候選樹的 lock 較舊。這條在本 session 之前就紅(AD37 續七),不是本批造成;登記為待辦:更新候選樹的 lock / mirror 讓 fast-uri 升到通報範圍外。
 
 ### AD47 user 2026-09-09 第三批:捲動卡頓(真機)、刪除確認框違規、代理回覆缺 #4830
@@ -2823,7 +2823,7 @@ required 的 fan-in `Verify` 綠;`Verify static` / `Verify browser(DataTable)` /
 
 - **根因**:`RowDragHandle` 是 `position: fixed` 的 portal(data-table.tsx 把手 render style),位置只算所屬列中心(`update()`:`top = rRect.top + rRect.height/2`),沒有任何對 body 面板可視矩形的裁切;表頭是 body 上方的獨立面板(不是 sticky,:1042),列滑到表頭底下時列被面板 overflow 裁掉、fixed 的把手不受該裁切 → 畫在表頭上。R17 讓把手忠實跟列(含淡出期間)後更顯眼,但缺口早已存在(hover 中捲動也會)。規格 :595 只寫「跟隨列」,漏「裁切與列相同」。
 - **修法**:`update()` 取 `rowEl.closest('[data-datatable-panel]')` 的矩形,算把手(24px 置中於列中心)超出面板上 / 下緣的量,存進 positionRef,`syncHandlePosition` 與 render style 都套 `clip-path: inset(top 0 bottom 0)`;部分露出的列 → 部分露出的把手,整列滑出 → 全裁(clip-path 同時裁掉命中區)。不改外觀、淡出、拖曳語意。spec :595 補「裁切與所屬列相同」。
-- **閘**:新 `scripts/data-table-handle-clip-invariant.mjs`(P0 無裁切且中心對列中心;P1 列半滑進表頭底下 → 上裁、未裁區在面板內;P2 整列滑出 → 全裁且不可命中;`--selftest` 注入 clip-path:none 必紅;stale-build 守衛)+ CI caller。
+- **閘**:新 `scripts/gates/browser/data-table-handle-clip-invariant.mjs`(P0 無裁切且中心對列中心;P1 列半滑進表頭底下 → 上裁、未裁區在面板內;P2 整列滑出 → 全裁且不可命中;`--selftest` 注入 clip-path:none 必紅;stale-build 守衛)+ CI caller。
 - 與 Codex R18 / R19 的 worktree 可能在 RowDragHandle 區重疊,套它們的 patch 時以本修為基準 rebase。
 
 ### AD58 user 2026-09-09:釘選欄拖拉欄寬壞了(沒即時回饋、有時不生效、實際寬度與畫面對不上)—— 根因:面板寬的 memo 缺欄寬狀態依賴(本分支 f3fe9f2e)(2026-09-09)
@@ -2833,7 +2833,7 @@ required 的 fan-in `Verify` 綠;`Verify static` / `Verify browser(DataTable)` /
 - **重現(探針 `probe-resize5.mjs`,拖 ID 欄把手 +80,每 20px 量)**:main:表頭格 100 → 180、儲存格同步、**釘選面板寬 140 → 220、中央區左緣 157 → 237** 跟著長;本分支(R17 前後皆同):表頭格與儲存格 100 → 180,但**面板寬卡在 140、中央區不動** → 長出來的部分被面板裁掉(看起來沒反應),放開後面板仍 140(實際欄寬 180 與畫面對不上)。三個 build 的把手命中區相同(7px 只有靠自己那格的左半可點,右半被鄰格蓋住)—— 這點 main 也一樣,不是回歸。
 - **根因**:`f3fe9f2e`「面板寬改算不改量」把 `leftWidth` 改成 `panelWidth(leftCols)` = 欄寬相加,拖拉模式下 `resolvedWidths` 為空 map、走 `c.getSize()`;但 `panelWidth` / `leftWidth` 的 memo 依賴只有 `resolvedWidths` 與 `leftCols`(陣列身分不隨欄寬變),`getSize()` 的真實輸入 `columnSizingState` 沒列進去 → 拖拉中與放開後都不重算。是我這條分支早先的改動,不是 Codex R17。
 - **修法**:`panelWidth` 依賴加 `columnSizingState`(header / body 面板與 `--dt-left-w` 全部同源更新)。不改把手命中區(與 main 相同,另案評估要不要讓右半也可點)。
-- **閘**:新 `scripts/data-table-pinned-resize-invariant.mjs`(R0 起始 / R1 拖拉中每步面板寬 = 欄寬總和且中央區左緣 = 面板右緣 / R2 放開後欄寬 = 起始 + 80;`--selftest` 用 CSS 凍住面板寬必紅)+ CI caller + `npm run test:data-table-pinned-resize`。
+- **閘**:新 `scripts/gates/browser/data-table-pinned-resize-invariant.mjs`(R0 起始 / R1 拖拉中每步面板寬 = 欄寬總和且中央區左緣 = 面板右緣 / R2 放開後欄寬 = 起始 + 80;`--selftest` 用 CSS 凍住面板寬必紅)+ CI caller + `npm run test:data-table-pinned-resize`。
 - **不改壞其他東西的證據**:改動只有一個 memo 的依賴;332 不變式 / R0–R5 / fast-scroll / 把手閘 / 欄寬純函式測試全部重跑(結果見 commit)。
 
 ### AD59 user 2026-09-09:入口鈕拖到邊緣再拖回來後遮罩多一個圓洞;遮罩上的入口鈕右鍵無反應(2026-09-09)
@@ -2933,7 +2933,7 @@ required 的 fan-in `Verify` 綠;`Verify static` / `Verify browser(DataTable)` /
 - **重現(四路平行調查 + Codex R21 獨立收斂同一機制;`wf-issue1-docs-race.mjs`)**:那個選單不是 URL 註冊表示範自己的歷史浮層(示範的 session 是「登入逾時追蹤 / 發布公告草稿 / Q3 客訴分類」;圖裡的是「衝刺待辦整理 / 發布公告草稿 / Q3 客訴分類 / 競品定價彙整」= `HistoryOpen` 快照的 fixture),示範的觸發鈕 `aria-expanded` 全程 false、沒有任何 click / keydown。把 DocsRenderer chunk(888 KB,第一次進站沒快取)延遲 3s、在 Docs 頁載入中點進 story:`#storybook-docs[hidden]` 裡留下 30 個 story 容器的殭屍 docs,歷史浮層 rect (0, 8, 288, 267)、wrapper `translate(0px, 8px)`、錨點 (0,0,0,0)、焦點在「搜尋對話」輸入框;切到第三個 story 仍在、reload 才消失。只延遲 MDX chunk 也重現;不延遲(快取後)12 種切換全乾淨 → 這就是「很常」但不每次、集中在剛進站。
 - **根因(Storybook 8.6.18)**:`@storybook/core/dist/preview-api/index.js:4985-5000` `CsfDocsRender.renderToElement` 先 `await renderer()` 才掛 `teardownRender`,`teardown()` 只呼叫 `teardownRender?.()`;await 之後沒人檢查 `torndown` → render 照跑。第二窗:`DocsRenderer.render` `await import('@mdx-js/react')` 期間 `unmount(element)` 是 no-op(React root 還不存在)。此時 `renderSelection` 早已把 docs 容器藏起來並渲染新 story。殭屍 docs 裡任何預設開啟、portal 到 body 的浮層(HistoryOpen 的 Popover)錨點在 hidden 容器裡 = 0×0,Radix Popper 定位到 (0, sideOffset 8)。**產品側同類變體(實測)**:AgentPanelDock 關閉時用 display:none 藏面板(keep-mounted),若宿主用不經指標 / 焦點的方式關面板(路由切換 / 全域快捷鍵)而歷史浮層開著 → 同樣飄到 (0,8)、焦點留在裡面、打字還會篩選孤兒清單。
 - **修法(三層,各有閘)**:(1) 根:`packages/storybook-config/preview.tsx` `docs.renderer` 包一層 —— render 前後看 `#storybook-docs` 是否已被 View 加上 `hidden`(`showStory()`),是就跳過 / 立即 unmount;(2) 第二道:`HistoryOpen` 快照依既有 canonical `openOverlayDocsStory` 進獨立 docs iframe(story-rules「預設開啟的模態浮層 story」;`dialog-coexistence-invariant.mjs` D-static regex 補 `AgentPanelHeader defaultHistoryOpen`);(3) 產品側:`AgentPanelHeader` 用 ResizeObserver 看觸發鈕失去版面(0×0)就關歷史浮層(Radix 對 0×0 錨點只會定位到左上角,不會自己關)。
-- **閘**:新 `scripts/storybook-docs-race-invariant.mjs`(真實 manager UI,DocsRenderer 延遲 3s 點進 story → 無殭屍 docs、無歷史浮層、story 已渲染、焦點不在浮層;切回 Docs 仍正常渲染;不延遲對照亦乾淨;`--selftest` 把 served chunk 裡的守衛換成永遠 false → 殭屍必重現)+ CI 兩行 + `npm run test:storybook-docs-race`。產品側:`wf-issue1-product-dock-close.mjs` 修後 `popover: null`(修前 (0,8,288,235) 且焦點留在輸入框)。
+- **閘**:新 `scripts/gates/browser/storybook-docs-race-invariant.mjs`(真實 manager UI,DocsRenderer 延遲 3s 點進 story → 無殭屍 docs、無歷史浮層、story 已渲染、焦點不在浮層;切回 Docs 仍正常渲染;不延遲對照亦乾淨;`--selftest` 把 served chunk 裡的守衛換成永遠 false → 殭屍必重現)+ CI 兩行 + `npm run test:storybook-docs-race`。產品側:`wf-issue1-product-dock-close.mjs` 修後 `popover: null`(修前 (0,8,288,235) 且焦點留在輸入框)。
 - **AI 推導、非 user 拍板**:三層都是工程修法(Storybook 設定 / story 參數 / 元件對 0×0 錨點的自保),不改任何 UI 語意。
 
 ### AD69 user 2026-09-10:拖曳把手被裁得很醜;Jira 捲動時藏把手直到指標再動 —— 根因:2026-09-09 的 clip-path 把 24px chip 切成殘片、淡出期間追列留下殘影、下緣用 border-box 讓把手在傳統捲軸下坐到捲軌上(2026-09-10)
@@ -3008,7 +3008,7 @@ required 的 fan-in `Verify` 綠;`Verify static` / `Verify browser(DataTable)` /
 - **規則(新 SSOT)**:`tokens/motion/motion.spec.md`「hover 回饋不做過渡」—— 凡是 hover 驅動的**底色**變化一律瞬間;過渡只留給「狀態改變」(checked / selected / open)與進出場動畫。
 - **落地一次改完(17 處)**:MenuItem / DropdownMenu 四種項目 / TreeView 列與展開箭頭 / DataTable 列 / Sidebar 選單鈕與兩顆動作鈕 / 行內動作鈕與其底色層 / TimePicker 欄 / Calendar 格 / DateGrid 日期 / Button / ScrollArea 捲軸 / InlineEdit / FileItem 兩種列 / Carousel 指示點 / 欄寬把手。箭頭旋轉改 `transition-transform`、指示點寬度改 `transition-[width]`(那兩個不是顏色)。
 - **唯一例外(已登記)**:Checkbox 與 Switch 保留 `transition-colors` —— 那條過渡的主人是 checked ↔ unchecked 的狀態切換(Ant / Material 同樣會動),不是 hover;它們是控件大小的點目標。例外必須在該行上方寫 `// @hover-transition-allow: <理由>`。
-- **機械強制**:`scripts/hover-instant-invariant.mjs`(同一段 class 同時宣告 hover 底色與顏色過渡 → 紅),六個正反例對照組(正例會紅 / escape 有效 / 只有文字色 hover 不算 / 沒有過渡不算 / 相距 20 行不算),已接進 `ci.yml` 靜態步驟。
+- **機械強制**:`scripts/gates/static/hover-instant-invariant.mjs`(同一段 class 同時宣告 hover 底色與顏色過渡 → 紅),六個正反例對照組(正例會紅 / escape 有效 / 只有文字色 hover 不算 / 沒有過渡不算 / 相距 20 行不算),已接進 `ci.yml` 靜態步驟。
 - **文件同步**:`inline-action.spec.md` 狀態表三列(hover / active / overlay 開啟)、`item-anatomy.spec.md` Hover 行、`tree-view.spec.md` 箭頭句。Breadcrumb 的連結 hover 只換文字色、沒有底色,不在本規則範圍。
 
 ### AD80 user 2026-09-10:「為何該選單打開後點擊其他 tab 沒有反應?要再點第二下才有反應…這個是 popover 類型的互動的東西不是 dialog 類型的互動的東西欸」—— DropdownMenu 預設改 non-modal(2026-09-10)
@@ -3065,7 +3065,7 @@ required 的 fan-in `Verify` 綠;`Verify static` / `Verify browser(DataTable)` /
   - **DataTable 排序表頭**(`data-table.tsx:3196`,2026-07-14 憑「對齊本檔其他站點」加的,沒量過):實測上 9 / 下 10 / 左 9–12 / **右 7**(右邊是排序箭頭)→ **改回往外**。水平捲動時把表頭捲到一半不算「設計上貼邊」(v3 判準已經把 overflow 踢出判準)。
   - **Calendar 日期格**(`calendar.tsx:399`):實測上 6 / 下 4(同格的事件容器)/ 左 128 / **右 7** → **改回往外**。2026-09-07 那句「往外會壓到隔壁格」量的是**格子**邊界不是鈕的鄰居;真正貼邊的是事件方塊(彼此 `gap-0.5` = 2px),那一處維持往內。
   - **Tabs trigger**(`tabs.tsx:481`):預設模式四周有餘(最小 13),但 `overflow=scroll` / `overflow=menu` 兩種模式實測**上 0 / 下 1 / 左 0**(貼著可捲視窗)→ 依 canonical「規格允許的位置裡有一種是貼邊的,整個元件往內」**維持往內**,登記進閘的 `JUSTIFIED_INSET` 例外表(附兩個 story 的實測數字)。例外表存在的理由:一支閘一次只看得到一個 story 的位置,沒有寫下另一個位置的量測就不准豁免。
-- **順帶查到並修好的一個真缺陷**:`Tabs` 的 `inlineAction`(分頁右緣那顆獨立動作鈕)**從 2026-07-18 改成 overlay portal 起一次都沒有渲染過**。追法:在瀏覽器裡把 `resolveTabsInlineActionPosition` 的輸入輸出打出來 —— 輸入 `trigger [131.2,16,183.2,48]` / `overlay [16,16,716,49]` / `clips []` 全部正常,輸出卻是 `null`。**根因**:`tabs-inline-action-geometry.ts:50` 寫 `const viewport = { ...overlay }`,而傳進來的是活的 `DOMRect` —— 它的 `left/top/right/bottom` 都在**原型**上,物件展開只複製自有可列舉屬性,展出來是 `{}`,於是每一項比較都是 `undefined > undefined` = false,函式永遠回 null。**為什麼單元測試一直綠**:`scripts/tabs-inline-action-geometry.test.mjs` 的 fixture 全是普通物件(展得出來)—— 又一次「儀器沒有對照組」。**修**:顯式取四個值;測試加 `protoRect`(屬性放原型,形狀等同 DOMRect)+ 那個 story 的實際數字;對照組:把修復退回去,新測試 1 紅(7 pass → 6 pass 1 fail)。另補 render-level 防線 `header-tabs-slot-invariants.mjs` W3(overlay 裡必須有那顆鈕、右緣對齊 tab 右緣 ±1px、垂直在 tab 內)。
+- **順帶查到並修好的一個真缺陷**:`Tabs` 的 `inlineAction`(分頁右緣那顆獨立動作鈕)**從 2026-07-18 改成 overlay portal 起一次都沒有渲染過**。追法:在瀏覽器裡把 `resolveTabsInlineActionPosition` 的輸入輸出打出來 —— 輸入 `trigger [131.2,16,183.2,48]` / `overlay [16,16,716,49]` / `clips []` 全部正常,輸出卻是 `null`。**根因**:`tabs-inline-action-geometry.ts:50` 寫 `const viewport = { ...overlay }`,而傳進來的是活的 `DOMRect` —— 它的 `left/top/right/bottom` 都在**原型**上,物件展開只複製自有可列舉屬性,展出來是 `{}`,於是每一項比較都是 `undefined > undefined` = false,函式永遠回 null。**為什麼單元測試一直綠**:`scripts/tests/tabs-inline-action-geometry.test.mjs` 的 fixture 全是普通物件(展得出來)—— 又一次「儀器沒有對照組」。**修**:顯式取四個值;測試加 `protoRect`(屬性放原型,形狀等同 DOMRect)+ 那個 story 的實際數字;對照組:把修復退回去,新測試 1 紅(7 pass → 6 pass 1 fail)。另補 render-level 防線 `header-tabs-slot-invariants.mjs` W3(overlay 裡必須有那顆鈕、右緣對齊 tab 右緣 ±1px、垂直在 tab 內)。
 
 ### AD72 user 2026-09-10:遠端搜尋名錄 —— 滑鼠點輸入框、↓、Enter 後 PeoplePicker 出現鍵盤焦點的外框;「明明是可打字的輸入框,照畫框原則要畫外框嗎?」(2026-09-10)
 
@@ -3170,7 +3170,7 @@ AG Grid 能走 rAF 是因為儲存格是輕量 DOM + 自帶 60ms 預算的分幀
 **完全相同** = 零視覺變化。
 
 **順手修好的兩件工具**(否則等於沒有稽查):
-- `scripts/visual-audit.mjs` 在本機沙箱**跑不完第一個場景**:每個場景開關一次 browser context,而沙箱的 Chromium 帶
+- `scripts/gates/browser/visual-audit.mjs` 在本機沙箱**跑不完第一個場景**:每個場景開關一次 browser context,而沙箱的 Chromium 帶
   `--single-process`,實測四種寫法只有「第一個 context + page」可行(關掉再開、同時開第二個、同一 context 內開關 page 兩次
   全部回 `Target page, context or browser has been closed`)。改成整個 run 共用一個 page。無污染佐證:同一場景在不同前置下
   數值完全相同(fileviewer open-snapshot 68.778% / 68.778%、rating size-matrix 4.098% / 4.098%)。
@@ -3197,7 +3197,7 @@ AG Grid 能走 rAF 是因為儲存格是輕量 DOM + 自帶 60ms 預算的分幀
 1. **基準抓錯**:AD75 全程拿「這條分支的前一個提交」當基準,但 user 比的是 **main**。這條分支在 `origin/main` 之上有 **194 個提交**,退步可能來自其中任何一個,我的對照永遠看不到。
 2. **hover 完全沒有儀器**:既有的閘量的全是捲動(空白帶、殼幀、內容延遲)。**hover 的反應速度一條都沒量**,所以任何讓 hover 變慢的改動在全綠的 CI 下完全隱形。
 
-**新儀器:`scripts/data-table-hover-latency.mjs`**(附雙向對照組)。量「送出 mousemove → 那一列的底色真的在合成器送出的畫面上變了」的毫秒數 —— 不看 DOM 屬性、不看事件時間戳(M32:DOM-pass ≠ visual-pass)。兩段情境:靜止 hover、**捲動後立刻 hover**(user 回報的情境)。對照組在 hover 路徑注入 120ms 忙等,量到 130ms(該紅會紅);未注入時 10ms(不會恆紅)。判定用**中位數**不用 p95:收尾的最後一次取樣常出現單一離群值(main 與分支都有,176–434ms),用 p95 會恆紅。
+**新儀器:`scripts/gates/browser/data-table-hover-latency.mjs`**(附雙向對照組)。量「送出 mousemove → 那一列的底色真的在合成器送出的畫面上變了」的毫秒數 —— 不看 DOM 屬性、不看事件時間戳(M32:DOM-pass ≠ visual-pass)。兩段情境:靜止 hover、**捲動後立刻 hover**(user 回報的情境)。對照組在 hover 路徑注入 120ms 忙等,量到 130ms(該紅會紅);未注入時 10ms(不會恆紅)。判定用**中位數**不用 p95:收尾的最後一次取樣常出現單一離群值(main 與分支都有,176–434ms),用 p95 會恆紅。
 
 **逐項對照 origin/main(同一台機器、同一支儀器、交錯跑)**:
 
@@ -3311,7 +3311,7 @@ c34e035c 的**中位數 284ms 跟 eb5b42fc 的 276ms 幾乎一樣**,其餘七欄
 改法:效能門檻判**同一 build 的中位數**,另留一道「單趟天花板 = 門檻 × 2」擋單趟災難級停頓;`--runs` 2 → 3。
 **偵測力沒放掉**:同一支閘對 119e279f 的 438 / 476(中位 438)照樣紅。判定政策抽成純函式
 `scripts/lib/fast-scroll-gate-policy.mjs`,並用**真實跑過的 CI 數字當判定表**寫成對照組
-`scripts/test-fast-scroll-gate-policy.mjs`(9 個 case,含門檻 ±1ms 與天花板 ±1ms 的兩側邊界),進 CI。
+`scripts/tests/lib/test-fast-scroll-gate-policy.mjs`(9 個 case,含門檻 ±1ms 與天花板 ±1ms 的兩側邊界),進 CI。
 
 **2) DataTable dpr2 gates —— 「三次都碰到擷取送幀缺口」**。腳本自己就說「不是表格」:三次的最長送幀缺口是
 104 / 104 / 123ms,門檻 100ms;而同一份資料的其他覆蓋率指標全部正常(涵蓋輸入區間 99%、走完 100% 行程、首尾偏移準確)。
@@ -3364,7 +3364,7 @@ user 的情境是**指標不動、內容在動**,那條路徑沒有任何閘覆�
 **踩到一個坑並修掉**:(b) 一開始只比 row id 就 return,但殼升級成真列時**換了 DOM 節點**,新節點沒有 `data-hovered`
 → 留下 1 幀空窗;要連節點狀態一起比。
 
-**新閘**:`scripts/data-table-row-under-pointer-invariant.mjs` —— 指標不動、逐幀用 `elementFromPoint` 取底下那一列,
+**新閘**:`scripts/gates/browser/data-table-row-under-pointer-invariant.mjs` —— 指標不動、逐幀用 `elementFromPoint` 取底下那一列,
 不變式 = 沒有任何一幀「沒有 hover 反應」。修前 6 幀(最後一次 935ms)→ 修後 **0/140 幀**。
 `--selftest` 把殼列那條 hover class 從送出的 bundle 拿掉 → 必須紅(儀器對照組)。已接進 CI。
 
@@ -3399,7 +3399,7 @@ AD80 查出 user 測的是落後兩個 commit 的部署,而我當下**沒有任�
 build 出來就不一樣:本機 `data-table-BIu-rWB0.js` vs 預覽 `data-table-ut_k40x6.js`)。
 
 `build-storybook` 尾端寫 `storybook-static/build-info.json`(commit / version / builtAt);
-`node scripts/verify-preview-head.mjs [--wait=600]` 比對線上與本機 HEAD,不符 exit 1 並印出線上那份的 commit。
+`node scripts/tools/verify-preview-head.mjs [--wait=600]` 比對線上與本機 HEAD,不符 exit 1 並印出線上那份的 commit。
 紀律寫進 `governance/memory/reference_deploy_targets.md`:**不符就不要說「你去看預覽」**。
 同檔壓縮既有兩節守住 100 行預算,不新增 index 條目。
 
@@ -3471,7 +3471,7 @@ DS 自己的原則檔早就寫對(`dialog.principles.stories.tsx` 逐字「內�
 - `build-ui-canonicals.md:86` 的「例外:overlay-surface spec 明文允許 Dialog body `flex-1 overflow-y-auto`」——
   被引的原文寫的是**禁止**。這條例外從來不存在,已撤回。
 
-**新閘** `scripts/dialog-height-invariant.mjs`(已進 CI,含對照組):
+**新閘** `scripts/gates/browser/dialog-height-invariant.mjs`(已進 CI,含對照組):
 H1 兩模式回報同一上限 / H2 上限 = 視窗 − inset×2 且小於視窗且不溢出 / H3 hug 真的隨內容長高、fill 不隨內容變 /
 H4 `maxHeight` 只能更矮。對照組把上限拿掉 → fill 變 99904px、溢出視窗,必紅。
 
@@ -3650,7 +3650,7 @@ CI 的 DataTable job 現在會另外 build 一份 `origin/main` 的 storybook,�
 - `--overlay-viewport-inset` → **`--layout-space-viewport-inset`**,登記進 `layoutSpace.spec.md` 的 Token 表 + 拆分理由。
 - **為什麼之前攔不住**:`tokens/README.md:56` 的「建立前必 Read」是紙上紀律;
   `ls ds-canonical/hooks/ | grep -i token` 只有 `check_opacity_token_usage.sh` —— **沒有任何機械閘管新 token 的命名與登記**。
-- **新閘 `scripts/token-creation-invariant.mjs`**(deterministic script 不是 Claude hook,所以換任何 agent / 在 CI 裡都擋得住):
+- **新閘 `scripts/gates/static/token-creation-invariant.mjs`**(deterministic script 不是 Claude hook,所以換任何 agent / 在 CI 裡都擋得住):
   - **T1 前綴不得跨 family** —— 錨就是我這次的錯:`--overlay` 已是 `color/semantic.css` 的 L2 Semantic 顏色 token。
   - **T2 這次新增的 token 必須登記進所屬 family 的 spec** —— 錨:我加了 CSS 沒加 spec。
   - 「新增」= 名字在 `origin/main` 不存在,**不是 diff 有 `+` 行**(第一版把只改值的 `--neutral-selected-hover` 誤判成新增)。
@@ -3707,14 +3707,14 @@ CI 的 DataTable job 現在會另外 build 一份 `origin/main` 的 storybook,�
 **修法**:thumb 邊框跟著 track 的 hover 走(Root 本來就有 `group`,用 `group-hover:`)。
 實測修後 hover:track 0.25 / 邊框 0.25,恢復同色。spec 狀態表補上兩列 hover 並把「同色」寫成明示不變式。
 
-**這是一整類 bug,所以寫成全 DS 掃描**:`scripts/hover-color-pair-invariant.mjs` ——
+**這是一整類 bug,所以寫成全 DS 掃描**:`scripts/gates/browser/hover-color-pair-invariant.mjs` ——
 「靜止時同色的 (父底色, 子邊框) 配對,hover 之後必須仍然同色」。
 掃 164 支設計規格 story、找到 **11 組**這種配對、修後 **0 違規**;
 對照組把邊框凍回修前的值 → **抓到 3 組**(儀器有效)。
 **對照組另加一道守衛**:掃到 0 組配對一律判紅 —— 第一版對照組跑在沒有任何配對的 60 支上回報「沒抓到」,
 那不是儀器失效而是**什麼都沒驗**(跟 AD94 同一種病,一天內第二次)。
 
-**順帶查清楚視覺稽查為什麼漏掉**(`scripts/visual-assertions.json` 實測):
+**順帶查清楚視覺稽查為什麼漏掉**(`scripts/data/visual-assertions.json` 實測):
 124 個 scenario 裡 Switch **只有 1 支**(`--states`)且**沒有 `interaction.hover`**;
 全庫有 `interaction.hover` 的 scenario = **0**、有 `assertions`(幾何斷言)的 = **0**。
 `visual-audit.mjs:9-13` 的檔頭註解自稱「12 個有 hover」——**那句已經漂掉,實際是 0**。
@@ -3740,7 +3740,7 @@ user 截圖問「hover 時白色區塊的邊框跟底色不同?」。第一版�
 像素實測:light 15.5px / dark 15.5px(修前 dark 19.5px)。disabled 另加 `disabled:...hover:bg-*` 守衛,
 實測 4 個 disabled Switch 的 track 在 hover 下全部「不變」。
 
-**新閘** `scripts/switch-thumb-ring-invariant.mjs`:量真實像素,斷言「thumb 外圈顏色 = 同列 track 裸露處顏色」,
+**新閘** `scripts/gates/browser/switch-thumb-ring-invariant.mjs`:量真實像素,斷言「thumb 外圈顏色 = 同列 track 裸露處顏色」,
 涵蓋 checked/unchecked × enabled/disabled × rest/hover × light/dark,實測 44 組。
 對照組把事故 2 原樣重放(`background-clip: border-box` + 外圈塗白)→ 44/44 全紅。
 
@@ -3828,7 +3828,7 @@ user 截圖:dark 的 DataTable 右側捲軸是亮色。**根因不在 token**:
 對照組把 `color-scheme` 強制回 `normal`,亮色像素立刻回來 → 因果確認。
 **回歸**:164 張 dark 截圖 before/after,159 張逐像素完全相同;5 張的差異全是文字反鋸齒的邊緣位移
 (`255,255,255 → 221,221,221` 這類,每張 16–215 px)—— `color-scheme: dark` 會讓 Chrome 關掉 LCD 次像素反鋸齒,
-沒有任何 token、版面或顏色改變。機械閘 `scripts/color-scheme-invariant.mjs`(C1/C1b/C2 + 對照組)。
+沒有任何 token、版面或顏色改變。機械閘 `scripts/gates/browser/color-scheme-invariant.mjs`(C1/C1b/C2 + 對照組)。
 
 ## AD101 — dialog body 內容畫到容器外:Dialog 與 Sheet 違反自己消費的 primitive 的父層契約
 
@@ -3952,7 +3952,7 @@ user 問「compact/normal/loose 真的是我定義的嗎?」。全盤查證結�
 **驗證**:掃 58 支相關 story 的全部 `[data-field-group]` —— md `{16px: 31}` / lg `{24px: 31}`,
 一致且跟著 density,無例外。md 下與改前同值(32/33 個用法視覺零變化),lg 下從凍結的 16px 變成 24px。
 
-**新閘** `scripts/form-gap-token-invariant.mjs`,**兩段式**:
+**新閘** `scripts/gates/browser/form-gap-token-invariant.mjs`,**兩段式**:
 - **S(靜態,零成本)**:掃 312 個 `.tsx`,`<FieldGroup ... className="gap-N">` 或殘留 `gap=` prop 一律違規。
   這段連 consumer 程式碼都蓋得到,也不需要那支 story 存在才驗得到。
 - **R(瀏覽器)**:在 canonical story 上驗元件渲染出的 computed `row-gap`(兩個 density),62 組。
@@ -4013,7 +4013,7 @@ visible row and **10 rows after** the last visible row… This is to act as a bu
 **回歸**:datatable-invariants 全過(R0–R5 舊列零重繪 / 表頭零重繪 / commit 數)、400px 零殼、
 指標底下的列 0 幀失聯、hover 中位 9–11ms 最大 24–28ms(與改前同分佈)、捲軸可見度、把手位置 p95 0px、把手可視帶。
 
-**新閘** `scripts/data-table-overscan-adaptive-invariant.mjs`:A1 快機器達 10 / A2 慢機器縮回 / A3 兩者必須不同。
+**新閘** `scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs`:A1 快機器達 10 / A2 慢機器縮回 / A3 兩者必須不同。
 A3 是關鍵 —— 少了它,A1/A2 各自成立可能只是碰巧。對照組把兩次取樣跑同一 CPU 檔位 → A3 如預期紅。
 
 ## AD108 — 我一整個 session 的 DS 改動都繞過了 write-time 閘(自我揭露)
@@ -4208,7 +4208,7 @@ DataTable 範圍內 332 條不變式全過。
 - 2× 的呈現幀距 branch 273 vs main 216(1.27×)踩過專案自訂的 1.25 上限;n=5 分布重疊,**未定案**,
   而 CI 明文不疊 CPU 節流 → 這個可疑點結構上不會被任何 PR 檢查抓到
   → **2026-09-29 結案(AUTO,量測判準屬工程)**:那個 1.27× 是 2× CPU 節流下 n=5 的「單趟最長」比值,而同一支儀器**同一份建置內部**的
-  單趟最長散布就達 1.8×(`scripts/data-table-fast-scroll.mjs:999`,09-19/20 因此把比值判定改成聚合量、單趟最長只印診斷 `:1003-1028`);
+  單趟最長散布就達 1.8×(`scripts/gates/browser/data-table-fast-scroll.mjs:999`,09-19/20 因此把比值判定改成聚合量、單趟最長只印診斷 `:1003-1028`);
   儀器雜訊比觀察到的差值還寬,該數字不帶資訊,不另立 2× 節流閘(CI 明文不疊節流的理由同檔 `:10`)。釘選區捲動本身的 PR 閘已接上:
   `ci.yml` verify-browser-datatable 加 `--mode=pinned --selftest` 與 `--mode=pinned --runs=3 --ref=main`(長工合計 ≤ 300ms、幀距 ≤ 600ms、比值不比 main 差)。
 - **CI 沒有任何 wheel / pinned 模式的閘**(`grep -c "mode=wheel\|mode=pinned" ci.yml` = 0)——
@@ -4312,7 +4312,7 @@ user 的真實情境是「Chrome 開預覽、用滾輪捲」,而 CI 只跑 CDP �
 ## AD119 — 視覺稽查主線:修掉「選擇器找不到就靜默通過」,並補第一條真斷言
 
 獨立覆核指出 `visual-assertions.json` 124 個 scenario 有 **0 個 `assertions`** → `geometryViolations` 恆空,
-`visual-audit.mjs` 那條幾何管線等於死碼。實際去讀引擎(`scripts/visual-audit.mjs:285-355`)後發現**更嚴重的事**:
+`visual-audit.mjs` 那條幾何管線等於死碼。實際去讀引擎(`scripts/gates/browser/visual-audit.mjs:285-355`)後發現**更嚴重的事**:
 
 ```js
 } catch (err) {
@@ -4349,7 +4349,7 @@ Switch 的幾何已由 `switch-thumb-ring-invariant.mjs` 按 spec 尺寸表逐�
 `AVATAR_SIZE`(FileItem 48 / ProfileCard 64)、`LOOKBACK`、`WINDOW`,**都是不同語意的巧合同名,不是漂移**。
 也就是說我那次的漂移已經修乾淨(把第二份消滅了)。
 
-**做成常駐閘** `scripts/named-constant-drift-invariant.mjs`:同名常數在不同檔案取到不同值 → 紅。
+**做成常駐閘** `scripts/gates/static/named-constant-drift-invariant.mjs`:同名常數在不同檔案取到不同值 → 紅。
 合法的同名寫進 `ALLOWLIST` **並且每筆都要寫明為什麼不是漂移** —— 不是為了消滅紅燈,
 是為了讓「這兩個真的無關」被人審過一次。
 

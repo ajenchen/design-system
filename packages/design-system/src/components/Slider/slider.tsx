@@ -2,7 +2,7 @@ import * as React from 'react'
 import * as SliderPrimitive from '@radix-ui/react-slider'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
-import { useFieldContext, useResolvedFieldDisabled, useResolvedFieldMode } from '@/design-system/components/Field/field-context'
+import { useFieldContext, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 
 /**
@@ -68,6 +68,9 @@ const Slider = React.forwardRef<
   const fieldDisabled = useResolvedFieldDisabled()
   const fieldMode = useResolvedFieldMode({ mode: undefined, disabled: undefined, readOnly: undefined })
   const fieldReadonly = fieldMode === 'readonly'
+  // 外高跟著 Field 的 size(2026-12-10 BL-381 M-02:field-controls.spec.md「Field context cascade」把 size 流給所有子控件,名單含 Slider);
+  // 傳 fallback 'md' = 同 Switch / Checkbox:prop > Field 明確指定的 size > md,不接表格尺寸(Slider 不放進表格格子)
+  const resolvedSize = useResolvedFieldSize(size ?? undefined, 'md')
   // 2026-06-10 a11y:Field 內 Slider thumb(role=slider)無 accessible name(deep-audit axe 抓 aria-input-field-name)
   // → 預設接 FieldLabel(aria-labelledby),consumer ariaLabel 優先。對齊 rating/time-picker labelId 接線。
   const fieldLabelId = useFieldContext()?.labelId
@@ -92,7 +95,7 @@ const Slider = React.forwardRef<
       ref={ref}
       value={safeValue}
       defaultValue={safeDefaultValue}
-      className={cn(sliderRootVariants({ size }), fieldReadonly && 'pointer-events-none', className)}
+      className={cn(sliderRootVariants({ size: resolvedSize }), fieldReadonly && 'pointer-events-none', className)}
       {...props}
       disabled={(props as { disabled?: boolean }).disabled || fieldDisabled}
       // <Field mode="readonly"> cascade(2026-06-12 補):鎖互動、保留正常視覺(readonly

@@ -1,6 +1,6 @@
 # AgentLogo 設計原則(AgentPanel 家族附屬資產;獨立 SSOT)
 
-> **本 spec 是 AgentPanel 家族標誌的獨立 SSOT**(2026-09-27 從 `agent-panel.spec.md`「AgentLogo(標誌;附屬資產)」節整段抽出,避免單一 spec 過長(674 行 > 500 硬上限,待辦總帳 N19);內容零改動,只加本檔頭與檔尾指標)。品牌色階常數 `AGENT_BRAND`、動畫的值(循環「起 / 收」兩條曲線 = `agent-panel-logo.tsx` 的 `SWELL` / `SETTLE`)與動畫總表仍住 `./agent-panel.spec.md`「動畫的值」;程式碼對應 `agent-panel-logo.tsx`,機械閘 `scripts/agent-logo-continuity-invariant.mjs` / `scripts/agent-logo-brand-scale-invariant.mjs`。
+> **本 spec 是 AgentPanel 家族標誌的獨立 SSOT**(2026-09-27 從 `agent-panel.spec.md`「AgentLogo(標誌;附屬資產)」節整段抽出,避免單一 spec 過長(674 行 > 500 硬上限,待辦總帳 N19);內容零改動,只加本檔頭與檔尾指標)。品牌色階常數 `AGENT_BRAND`、動畫的值(循環「起 / 收」兩條曲線 = `agent-panel-logo.tsx` 的 `SWELL` / `SETTLE`)與動畫總表仍住 `./agent-panel.spec.md`「動畫的值」;程式碼對應 `agent-panel-logo.tsx`,機械閘 `scripts/gates/browser/agent-logo-continuity-invariant.mjs` / `scripts/gates/static/agent-logo-brand-scale-invariant.mjs`。
 >
 > **Layout Family**:同 `agent-panel.spec.md`(self-contained 容器家族);標誌是 SVG 資產,無 row / pill / field anatomy,本檔不另立 family。
 
@@ -22,7 +22,7 @@
   `begin="0s"` 會讓晚掛的動畫從半途起跑、加速段直接凍在終點);同一 commit 掛上的標誌本體與 FAB 光圈同相。
   **起跑鍵必含 exit 段**:think → 減速段新掛的洞形變與亮度淡出同樣是 `begin="indefinite"`,鍵不含該段 = 7 個
   animate 永不起跑(整段減速洞持圓、停定瞬間跳回橢圓;2026-09-03 逐格實測的斷層根因);已起跑的呼吸疊層
-  由 `data-begun` 守衛不重啟。機械驗證 = `scripts/agent-logo-continuity-invariant.mjs` C6。
+  由 `data-begun` 守衛不重啟。機械驗證 = `scripts/gates/browser/agent-logo-continuity-invariant.mjs` C6。
   同一支腳本的 **C7/C8 是純原始碼靜態檢查、不開瀏覽器**,所以任何環境都真的跑(不會被 SKIPPED-ENV 蓋掉):
   C7 從定稿 path 反解外輪廓圓心並比對 `LOGO_CX/LOGO_CY`,同時掃 tsx 內是否還有把 627 當中心用的殘留
   (扣掉註解後全掃,不列舉寫法);C8 擋轉速寫死 —— ω 必須由 `BREATH_S / SPIN_TURNS_PER_BREATH` 推出,
@@ -81,6 +81,6 @@
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `agent-panel.spec.md`

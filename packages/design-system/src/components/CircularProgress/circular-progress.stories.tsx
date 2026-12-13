@@ -111,8 +111,10 @@ export const InlineCellLoading: Story = {
 export const FullScreenOverlay: Story = {
   name: '全頁浮層',
   render: () => (
-    <div className="relative border border-border rounded-md w-full h-80 overflow-hidden flex items-center justify-center">
+    <div className="relative border border-border rounded-md w-full h-80 overflow-hidden flex flex-col">
+      {/* 有框、定高 → placement="framed" 撐滿框、置中(empty.spec.md「垂直定位」有框那一列;不在框上手寫 items-center / justify-center) */}
       <Empty
+        placement="framed"
         icon={<CircularProgress size={48} aria-label="切換 workspace 中" />}
         title="正在切換 workspace"
         description="切換到 Acme Inc. workspace,請稍候"

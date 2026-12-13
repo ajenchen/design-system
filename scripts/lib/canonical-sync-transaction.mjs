@@ -30,11 +30,11 @@ import {
   buildProviderAdapterTargets,
   checkProviderAdapterTargets,
   writeProviderAdapterTargets,
-} from '../gen-codex-adapter.mjs'
+} from '../tools/gen-codex-adapter.mjs'
 import {
   buildProviderRuntimeValidator,
   writeProviderRuntimeValidator,
-} from '../gen-provider-runtime-validator.mjs'
+} from '../tools/gen-provider-runtime-validator.mjs'
 import { checkInstructionMirrors } from './instruction-mirrors.mjs'
 import {
   assertNoSymlinkPath,

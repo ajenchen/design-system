@@ -2,6 +2,7 @@
   "name": "ds-product-template",
   "private": true,
   "version": "0.0.0",
+  "license": "MIT",
   "description": "GitHub Template Repository — fork-and-go monorepo for product team apps consuming @qijenchen/design-system. Use 'Use this template' button OR clone + npm run create-app <product-name>.",
   "type": "module",
   "workspaces": [
@@ -30,8 +31,8 @@
     "audit:a11y": "node scripts/audit-consumer-a11y.mjs"
   },
   "dependencies": {
-    "@qijenchen/design-system": "0.1.0-beta.161",
-    "@qijenchen/storybook-config": "0.1.0-beta.161",
+    "@qijenchen/design-system": "0.1.0-beta.162",
+    "@qijenchen/storybook-config": "0.1.0-beta.162",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

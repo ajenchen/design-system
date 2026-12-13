@@ -1,4 +1,4 @@
-// 「收合前後圖示中心不動」(scripts/sidebar-standalone-collapse-invariant.mjs 的 R8)的測試夾具 —— 閘自己掛載的頁面,不是 story。
+// 「收合前後圖示中心不動」(scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs 的 R8)的測試夾具 —— 閘自己掛載的頁面,不是 story。
 // 由 scripts/lib/storybook-css-fixture.mjs 用 esbuild 打包、配同一份 storybook 建置的 CSS 在本機靜態頁開。
 //
 // 為什麼不是 story:

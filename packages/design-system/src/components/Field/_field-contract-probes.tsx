@@ -20,15 +20,17 @@ import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import { Field, FieldLabel } from './field'
+// 區段標題用共用的 SectionTitle(BL-024 DT6;只匯入輕量的 section-heading,不經 tutorial-page,免得 storybook 套件的型別宣告跟著出貨)
+import { SectionTitle } from '@/design-system/stories-helpers/examples/section-heading'
 
 // ── 欄位內搜尋讓位 × 欄寬(test-only 契約 probe,2026-10-07 待辦總帳 K4 驗證回報;2026-10-13 加 K6 / K7) ──────────────────────
 // 欄位上用文字畫的值(只選「不限」、PeoplePicker 多人只選 1 位的名字)打開時讓位給欄位內搜尋框;讓位**不改欄寬**——
 // 它原本的寬留在搜尋框那一格,依內容寬(owner = field-controls.spec.md「寬度軸(width: fill / hug)」)的欄位打開前後、
 // 打的字沒超過值之前欄寬都不變;關著時與不可搜尋的「不限」、同寬的單人欄位長得一樣(窄欄位長標籤的截斷點、名字放得下就完整)。
-// 規則住 select-menu-unrestricted.spec.md「欄位顯示」與 people-picker.spec.md §C;閘 `scripts/searchable-field-keys-invariant.mjs` 逐格量。
+// 規則住 select-menu-unrestricted.spec.md「欄位顯示」與 people-picker.spec.md §C;閘 `scripts/gates/browser/searchable-field-keys-invariant.mjs` 逐格量。
 // K7(2026-10-13):單選的 Select / PeoplePicker 依內容寬,打開前後欄寬不變(修前打開時撐成搜尋框的固有寬,151 → 204px)—— 同一支閘量。
 // K6(2026-10-13):依內容寬的多選文字標籤不再縮成只剩「+N」(修前標籤可見數用自己的 hug 寬量,互為因果)——
-// 三顆放得下就三顆都在;容器真的放不下才收進 +N,容器再變寬就放回來。閘 `scripts/tag-overflow-room-invariant.mjs`
+// 三顆放得下就三顆都在;容器真的放不下才收進 +N,容器再變寬就放回來。閘 `scripts/gates/browser/tag-overflow-room-invariant.mjs`
 //(逐格畫面、兩種時序;「窄容器」那一欄另把父層拉成 192 → 400 → 120 → 400px 逐格看)。
 // 放在 Field 而不是 Combobox / PeoplePicker:量的是寬度軸,而且可搜尋選單焦點閘(searchable-menu-focus,掃那幾個元件目錄)
 // 會在這些依內容寬 / 窄欄位上挑選多項。關著的長相與既有範例相同、互動後的欄寬沒有新畫面,所以 test-only(story-rules「Technical probe visibility」)。
@@ -64,13 +66,13 @@ export function InlineSearchYieldWidthProbe() {
   return (
     <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-sm">
       <div className="flex flex-col items-start gap-[var(--layout-space-tight)]">
-        <h3 className="text-h6 font-semibold text-foreground">只選「不限」· 依內容寬(欄位內搜尋 / 不可搜尋對照)</h3>
+        <SectionTitle>只選「不限」· 依內容寬(欄位內搜尋 / 不可搜尋對照)</SectionTitle>
         <Combobox width="hug" unrestricted searchable searchIn="trigger" options={yieldCategoryOptions} value={hug} onChange={setHug}
           aria-label="商品類別(依內容寬,欄位內搜尋)" />
         <Combobox width="hug" unrestricted options={yieldCategoryOptions} value={hugPlain} onChange={setHugPlain} aria-label="商品類別(依內容寬,對照)" />
       </div>
       <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <h3 className="text-h6 font-semibold text-foreground">只選「不限」· 窄欄位長標籤(欄位內搜尋 / 不可搜尋對照)</h3>
+        <SectionTitle>只選「不限」· 窄欄位長標籤(欄位內搜尋 / 不可搜尋對照)</SectionTitle>
         <div className="w-40 flex flex-col gap-[var(--layout-space-tight)]">
           <Combobox unrestricted unrestrictedLabel={longLabel} searchable searchIn="trigger" options={yieldCategoryOptions} value={long} onChange={setLong}
             aria-label="商品類別(窄欄位長標籤,欄位內搜尋)" />
@@ -79,7 +81,7 @@ export function InlineSearchYieldWidthProbe() {
         </div>
       </div>
       <div className="flex flex-col items-start gap-[var(--layout-space-tight)]">
-        <h3 className="text-h6 font-semibold text-foreground">PeoplePicker 多人只選 1 位 · 依內容寬 / 窄欄位(單人對照)</h3>
+        <SectionTitle>PeoplePicker 多人只選 1 位 · 依內容寬 / 窄欄位(單人對照)</SectionTitle>
         <PeoplePicker width="hug" searchIn="trigger" value={reviewerHug} people={yieldReviewers} onChange={setReviewerHug} aria-label="審核人(依內容寬,欄位內搜尋)" />
         <div className="w-48">
           <PeoplePicker searchIn="trigger" value={reviewerNarrow} people={yieldReviewers} onChange={setReviewerNarrow} aria-label="審核人(窄欄位,欄位內搜尋)" />
@@ -89,13 +91,13 @@ export function InlineSearchYieldWidthProbe() {
         </div>
       </div>
       <div className="flex flex-col items-start gap-[var(--layout-space-tight)]">
-        <h3 className="text-h6 font-semibold text-foreground">單選 · 依內容寬(打開前後欄寬不變)</h3>
+        <SectionTitle>單選 · 依內容寬(打開前後欄寬不變)</SectionTitle>
         <PeoplePicker width="hug" value={ownerHug} people={yieldReviewers} onChange={(v) => setOwnerHug(v[0] ?? null)} aria-label="負責人(依內容寬,單人)" />
         <Select width="hug" searchable options={shipCountries} value={country} onChange={(v) => setCountry(v || null)} aria-label="出貨國家(依內容寬,可搜尋)" />
       </div>
       <F3Cells />
       <div className="flex flex-col items-start gap-[var(--layout-space-tight)]">
-        <h3 className="text-h6 font-semibold text-foreground">多選文字標籤 · 依內容寬(放得下 / 容器放不下)</h3>
+        <SectionTitle>多選文字標籤 · 依內容寬(放得下 / 容器放不下)</SectionTitle>
         <Combobox width="hug" options={yieldCategoryOptions} value={tagsHug} onChange={setTagsHug} aria-label="商品類別(依內容寬,多選三顆)" />
         <div className="w-48">
           <Combobox width="hug" options={yieldCategoryOptions} value={tagsHugNarrow} onChange={setTagsHugNarrow} aria-label="商品類別(依內容寬,窄容器)" />
@@ -119,26 +121,26 @@ function F3Cells() {
   return (
     <>
       <div className="flex flex-col items-start gap-[var(--layout-space-tight)]">
-        <h3 className="text-h6 font-semibold text-foreground">空值 · 依內容寬(欄位內搜尋 / 不可搜尋對照)</h3>
+        <SectionTitle>空值 · 依內容寬(欄位內搜尋 / 不可搜尋對照)</SectionTitle>
         <Combobox width="hug" searchable searchIn="trigger" options={yieldCategoryOptions} value={cbEmpty} onChange={setCbEmpty} aria-label="商品類別(依內容寬,空值,欄位內搜尋)" />
         <Combobox width="hug" options={yieldCategoryOptions} value={cbEmptyPlain} onChange={setCbEmptyPlain} aria-label="商品類別(依內容寬,空值,對照)" />
         <PeoplePicker width="hug" searchIn="trigger" value={ppEmpty} people={yieldReviewers} onChange={setPpEmpty} aria-label="出席者(依內容寬,空值,欄位內搜尋)" />
         <PeoplePicker width="hug" value={ppEmptyPlain} people={yieldReviewers} onChange={setPpEmptyPlain} aria-label="出席者(依內容寬,空值,對照)" />
       </div>
       <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <h3 className="text-h6 font-semibold text-foreground">每人一顆標籤 · 換行 · 窄欄位 · 可一鍵清空(欄位內搜尋 / 不可搜尋對照)</h3>
+        <SectionTitle>每人一顆標籤 · 換行 · 窄欄位 · 可一鍵清空(欄位內搜尋 / 不可搜尋對照)</SectionTitle>
         <div className="w-48 flex flex-col gap-[var(--layout-space-tight)]">
           <PeoplePicker multiDisplay="pill" pillWrap clearable searchIn="trigger" value={pills} people={f3LongPeople} onChange={setPills} aria-label="出席者(換行窄欄位,欄位內搜尋)" />
           <PeoplePicker multiDisplay="pill" pillWrap clearable value={pillsPlain} people={f3LongPeople} onChange={setPillsPlain} aria-label="出席者(換行窄欄位,對照)" />
         </div>
       </div>
       <div className="flex flex-col items-start gap-[var(--layout-space-tight)]">
-        <h3 className="text-h6 font-semibold text-foreground">頭像堆疊 · 依內容寬 · 編輯欄位(2 人 / 6 人)</h3>
+        <SectionTitle>頭像堆疊 · 依內容寬 · 編輯欄位(2 人 / 6 人)</SectionTitle>
         <PeoplePicker width="hug" value={two} people={f3People} onChange={setTwo} aria-label="協作者(依內容寬,2 人)" />
         <PeoplePicker width="hug" value={six} people={f3People} onChange={setSix} aria-label="協作者(依內容寬,6 人)" />
       </div>
       <div className="flex flex-col gap-[var(--layout-space-tight)] w-60">
-        <h3 className="text-h6 font-semibold text-foreground">空值 · 換行 / 單行(提示字同高)</h3>
+        <SectionTitle>空值 · 換行 / 單行(提示字同高)</SectionTitle>
         <Combobox wrap options={yieldCategoryOptions} value={wrapEmpty} onChange={setWrapEmpty} aria-label="商品類別(換行,空值)" />
         <Combobox options={yieldCategoryOptions} value={lineEmpty} onChange={setLineEmpty} aria-label="商品類別(單行,空值)" />
       </div>
@@ -151,8 +153,8 @@ function F3Cells() {
 // 最後三種是當控件的按鈕(2026-11-26 user C9「可見元素的邊界要看起來對齊」;field.spec.md「閱讀情境」的「檢視態的按鈕」):
 // 沒有框的(連結樣 / 文字)看得見的是字與圖示 → 字 / 圖示齊左;有框的看得見的是框 → 框齊左(閘另量沒有框的按鈕左右緣 = 內容、有框的框與內距還在)。
 // 值的第一行中線 = 控件欄頂 + field-height / 2(RadioGroup 修前高 5.5 / lg 7.5px)。規則住 field-controls.spec.md
-// 「軸一 view mode」(user 2026-10-21 C1 甲);`scripts/reading-context-invariant.mjs` G1-V 在 CI 逐格量(`data-view-case` 是它找格子的錨;
-// 2026-11-25 取代不在 CI 的手動探針 probe-inline-edit-align.mjs)。`scripts/field-text-left-edge-invariant.mjs` 另量其中一部分格子的
+// 「軸一 view mode」(user 2026-10-21 C1 甲);`scripts/gates/browser/reading-context-invariant.mjs` G1-V 在 CI 逐格量(`data-view-case` 是它找格子的錨;
+// 2026-11-25 取代不在 CI 的手動探針 probe-inline-edit-align.mjs)。`scripts/gates/browser/field-text-left-edge-invariant.mjs` 另量其中一部分格子的
 // 「值左緣 = 控件左緣」(跳過 Tag、頭像、前面還有東西的字;格數記在 field-text-left-edge-inventory.json)。
 // 長相與既有範例(Field 展示「欄位狀態連動」、各控件「四模式」)相同,沒有新畫面,所以 test-only(story-rules「Technical probe visibility」)。
 const viewPriority = [

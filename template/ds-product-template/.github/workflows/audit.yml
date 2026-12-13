@@ -44,9 +44,13 @@ jobs:
       # WCAG 2 A + AA on the built web apps (apps/*/dist). Apps that are not web apps (no index.html at the
       # app root and no dist/index.html, e.g. library-only apps) are skipped and listed by name; a web app
       # that did not build, or a page that did not render, fails instead of reading as zero violations.
+      # The same step collects the design system's dev warnings: those run only in non-production builds, so
+      # the audit builds each web app once more with `NODE_ENV=development vite build` (the app's own Vite and
+      # config, into a temporary folder; https://vite.dev/guide/env-and-mode) and reads the warnings there,
+      # while axe keeps measuring apps/*/dist (governance/consumer-governance.md "Claimed DS dev warnings").
       # Chromium comes from the locked playwright package (--no-install), the same way the design-system CI installs it.
       - name: Install Playwright Chromium
         run: npx --no-install playwright install chromium
 
-      - name: A11y audit built web apps (WCAG 2 A + AA)
+      - name: A11y audit built web apps (WCAG 2 A + AA) + DS dev warnings (development-mode build)
         run: npm run audit:a11y

@@ -98,7 +98,7 @@ function anchorOf(registry: Registry): { rect: DOMRect; element: Element | null 
  * 第 1 關判的參考 = Radix 定位用的那一個:Popover 有 PopoverAnchor 就是它(元素或 virtualRef),否則 Trigger;
  * DropdownMenu / HoverCard / Tooltip 是 Trigger(右鍵選單的 Trigger = 按下那一點,見 `anchorOf`)。
  */
-function positionRectOf(registry: Registry, family: OverlayFamily): DOMRect | null {
+export function positionRectOf(registry: Registry, family: OverlayFamily): DOMRect | null {
   if (family === "popover") {
     const anchor = registry.anchor.current
     if (anchor) return anchor.getBoundingClientRect()
@@ -106,6 +106,18 @@ function positionRectOf(registry: Registry, family: OverlayFamily): DOMRect | nu
     if (virtual) return virtual.getBoundingClientRect()
   }
   return registry.trigger.current?.getBoundingClientRect() ?? null
+}
+
+/**
+ * 擺放判定用的錨點(`lib/overlay-placement.ts`):矩形 = Radix 定位用的那一個(`positionRectOf`),元素 = DS 的錨點(`anchorOf`,找所在容器),
+ * `laidOut` = DS 的錨點有沒有版面 —— 右鍵選單定位用的那一點寬高 0,版面看整個觸發區(同第 2 關的先後)。
+ */
+export function placementReferenceOf(registry: Registry | null, family: OverlayFamily): { rect: DOMRect; element: Element | null; laidOut: boolean } | null {
+  if (!registry) return null
+  const rect = positionRectOf(registry, family)
+  const anchor = anchorOf(registry)
+  if (!rect || !anchor) return null
+  return { rect, element: anchor.element, laidOut: anchor.rect.width > 0 || anchor.rect.height > 0 }
 }
 
 const HIDDEN = "data-anchor-hidden"

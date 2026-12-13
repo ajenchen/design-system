@@ -4,9 +4,9 @@
 // 產品 repo 有兩個入口,拿到的檔案逐位元相同(路徑、內容、執行權限):
 //   - GitHub 範本 repo ajenchen/ds-product-template 的「Use this template」
 //   - npm:`npx --package @qijenchen/design-system@<版本> qijenchen-ds-init <資料夾>`(本檔)
-// 兩邊都是同一個產生器(DS repo 的 scripts/build-published-template-mirror.mjs)的輸出;本套件內附它的內容定址副本
-// product-template/manifest.json + blobs/<sha256>.blob(scripts/build-product-template-payload.mjs 產生、governance build
-// graph 驗證;CI 的 scripts/test-product-template-init.mjs 以 npm pack 出來的套件實跑本檔,與 mirror 逐檔對照)。
+// 兩邊都是同一個產生器(DS repo 的 scripts/tools/build-published-template-mirror.mjs)的輸出;本套件內附它的內容定址副本
+// product-template/manifest.json + blobs/<sha256>.blob(scripts/generators/build-product-template-payload.mjs 產生、governance build
+// graph 驗證;CI 的 scripts/tests/test-product-template-init.mjs 以 npm pack 出來的套件實跑本檔,與 mirror 逐檔對照)。
 // 唯一不同的檔:package-lock.json —— 範本 repo 的由發版流程產生,npm 入口由使用者第一次 `npm install` 產生(見「下一步」)。
 //
 // 順序(任一步失敗就停,不留半套):
@@ -26,7 +26,7 @@
 //   - 兩種都在最後醒目提示「在專案資料夾重開 Claude Code、第一次選信任」:在別的資料夾開,專案的規則、hooks、skills
 //     都不載入、也沒有提示;資料夾沒信任時,專案的 AGENTS.md / CLAUDE.md 不載入(157 實測:技能與 SessionStart hook 仍在,
 //     Claude Code 只印「workspace has not been trusted」)。重開是使用者的動作,指令不代做。
-// 寫出的檔與有沒有 --setup 無關(scripts/test-product-template-init.mjs 的等價比對;--setup 的步驟順序、失敗即停
+// 寫出的檔與有沒有 --setup 無關(scripts/tests/test-product-template-init.mjs 的等價比對;--setup 的步驟順序、失敗即停
 // 也在同一支以記錄呼叫的 git / npm 替身驗證,不連網)。
 //
 // 2026-11-30 取代第一代做法(2026-05:把 node_modules 內的 ds-canonical symlink 成 .claude/design-system、

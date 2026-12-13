@@ -1,4 +1,4 @@
-// 「浮層密度跟觸發點」閘(scripts/overlay-density-follows-trigger-invariant.mjs)的測試夾具 —— 閘自己掛載的頁面,不是 story。
+// 「浮層密度跟觸發點」閘(scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs)的測試夾具 —— 閘自己掛載的頁面,不是 story。
 // 由 scripts/lib/storybook-css-fixture.mjs 用 esbuild 打包、配同一份 storybook 建置的 CSS 在本機靜態頁開。
 //
 // 為什麼不是 story:

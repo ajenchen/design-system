@@ -236,7 +236,7 @@ function removePrivateSnapshot(root) {
   rmSync(root, { recursive: true, force: true })
 }
 
-// export 給 scripts/test-product-template-init.mjs:對 npm pack 出來的真套件跑消費端 setup:all 的同一段盤點(BL-196)。
+// export 給 scripts/tests/test-product-template-init.mjs:對 npm pack 出來的真套件跑消費端 setup:all 的同一段盤點(BL-196)。
 export function materializeInstalledCheckerClosure(root) {
   const installedFork = join(root, 'node_modules/@qijenchen/design-system/ds-canonical/fork')
   const forkInfo = lstatSync(installedFork)
@@ -362,6 +362,53 @@ function removeTransactionPath(path) {
   else unlinkSync(path)
 }
 
+// 還原成功時說清楚現況(BL-347,workspace 升 161 回報):失敗後 node_modules 退回執行前那份、鎖檔仍是新版,
+// 只看到錯誤會以為裝了新版卻拿到舊版。版本只拿來印,讀不到就照實說,不影響還原本身。
+const DESIGN_SYSTEM_PACKAGE = '@qijenchen/design-system'
+const NOTICE_VERSION_PATTERN = /^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$/
+
+function noticeVersion(value) {
+  return typeof value === 'string' && NOTICE_VERSION_PATTERN.test(value) ? value : '版本讀不到'
+}
+
+function installedDesignSystemVersion(root) {
+  const manifest = join(root, 'node_modules', DESIGN_SYSTEM_PACKAGE, 'package.json')
+  if (!pathExists(manifest)) return '沒有安裝'
+  try {
+    return noticeVersion(readRegularJson(manifest, `${DESIGN_SYSTEM_PACKAGE} package.json`).version)
+  } catch {
+    return '版本讀不到'
+  }
+}
+
+function lockedDesignSystemVersion(root) {
+  try {
+    const packages = readRegularJson(join(root, 'package-lock.json'), 'package-lock.json').packages ?? {}
+    const entry = packages[`node_modules/${DESIGN_SYSTEM_PACKAGE}`]
+    if (!entry) return '沒有列'
+    // workspace 連結(DS repo 自己):版本住被連到的那一格
+    const target = entry.link === true && typeof entry.resolved === 'string' ? packages[entry.resolved] : entry
+    return noticeVersion(target?.version)
+  } catch {
+    return '版本讀不到'
+  }
+}
+
+function nodeModulesRollbackNotice({ beforePresent, installed, locked }) {
+  const rerun = `鎖檔是 ${locked},修好上面的問題後重跑 npm run setup:all`
+  return beforePresent
+    ? `node_modules 已還原成執行前的狀態(${DESIGN_SYSTEM_PACKAGE} ${installed});${rerun}`
+    : `新裝的 node_modules 已移除(執行前沒有 node_modules);${rerun}`
+}
+
+function withRollbackNotice(error, notice) {
+  if (error instanceof Error) {
+    error.message = `${error.message}\n${notice}`
+    return error
+  }
+  return new Error(`${String(error)}\n${notice}`)
+}
+
 async function withNodeModulesRollback(root, operation) {
   const parent = realpathSync(dirname(root))
   const transactionRoot = realpathSync(mkdtempSync(join(parent, `.${basename(root)}.governance-setup-`)))
@@ -397,7 +444,11 @@ async function withNodeModulesRollback(root, operation) {
         `GOV-SETUP-001:setup failed and node_modules rollback also failed; recovery root preserved:${transactionRoot}`,
       )
     }
-    throw error
+    throw withRollbackNotice(error, nodeModulesRollbackNotice({
+      beforePresent,
+      installed: beforePresent ? installedDesignSystemVersion(root) : null,
+      locked: lockedDesignSystemVersion(root),
+    }))
   } finally {
     if (committed || !pathExists(backup)) removeTransactionPath(transactionRoot)
   }

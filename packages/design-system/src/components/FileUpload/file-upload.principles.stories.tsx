@@ -133,7 +133,7 @@ export const DropzoneVisualRule: Story = {
           <FileUpload data-state="drag-over" title="✅ 僅改邊框顏色" description="dashed primary-hover,底維持 surface" />
           {/* 反例的陰影用頁面內容層的拖拽 lift(elevation.spec.md「層級」--elevation-100-hover),不用浮層的 200:放置區是頁面內容、不是浮層,
               圓角跟 ✅ 那格同為 4px —— 兩格只差這一則要教的「scale + 陰影」,不多出一個沒在教的差異(用 200 會被量成浮層外殼,牽出 radius.spec.md 的 8px)【AI 推導 2026-11-18】 */}
-          {/* @story-counter-example: 反例教的是 packages/design-system/src/components/FileUpload/file-upload.spec.md:192「不加 scale / shadow 等裝飾」 */}
+          {/* @story-counter-example: 反例教的是 packages/design-system/src/components/FileUpload/file-upload.spec.md:193「不加 scale / shadow 等裝飾」 */}
           <div className="border-2 border-dashed border-primary-hover bg-surface rounded-md p-[var(--layout-space-loose)] text-center text-caption text-fg-muted scale-105 shadow-[var(--elevation-100-hover)]">
             ❌ scale + shadow — 視覺噪音,與 elevation 系統衝突
           </div>
@@ -201,7 +201,6 @@ export const DivisionOfLaborRule: Story = {
           title="✅ FileUpload 觸發 + FileItem 顯示"
           note="本範例走 consumer 自組清單:FileUpload 負責拖放偵測 + 觸發選檔,已上傳清單由 consumer 用 FileItem map 渲染。DS 同時支援第二條路——把清單交給 FileUpload 的 files prop 內建渲染(見下一則規則);兩條路都合法,差別只在觸發與清單狀態由誰持有,重點是都不重畫 FileItem 內部視覺。這正是 Notion / Slack / Figma 的附件 flow 做法。"
         >
-          {/* @layout-space-magic-ok: FileUpload ↔ 它的檔案清單 = layoutSpace.spec.md「親疏 3 級」的同範疇 bundled(FileUpload+FileList),值由元件決定 —— 跟內建 files 清單 compact 同為 4px(file-upload.tsx fileListClassName);FileUpload 規格沒寫這個值、不由 AI 補進規格(F-S7)。這個 4px 是 7ec9cb61 加的,已發布版(ec7466f5)兩者之間是範例框的 gap-3 */}
           <div className="flex flex-col gap-1">
             <FileUpload
               multiple

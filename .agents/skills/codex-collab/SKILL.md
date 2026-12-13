@@ -3,7 +3,7 @@ name: codex-collab
 description: "Coordinate an evidence-complete primary analysis with a genuinely independent peer provider, then verify and synthesize both results."
 ---
 
-<!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/codex-collab/SKILL.md + packages/governance/canonical/providers.json; do not edit this provider view. -->
+<!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/codex-collab/SKILL.md + packages/governance/canonical/providers.json; do not edit this provider view. -->
 
 # codex-collab — Codex adapter
 

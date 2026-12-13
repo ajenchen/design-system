@@ -475,7 +475,7 @@ expect_silent "64a. P10 bounded rich-text document inserts table via template li
 run_hook "$PROD_TSX" 'export function MemberGrid({ members }) { const html = `<table><thead><tr><th>Name</th></tr></thead><tbody>${memberRows(members)}</tbody></table>`; return <div dangerouslySetInnerHTML={{ __html: html }} /> }'
 expect_block "64b. P10 app template-literal data table without document evidence → BLOCK" "手刻 raw <table>"
 
-# ── C24(2026-11-27,上游判定 E21):header 內 field-height 控件一律 size="sm"(header-canonical.spec.md:73)──
+# ── C24(2026-11-27,上游判定 E21):header 內 field-height 控件一律 size="sm"(header-canonical.spec.md:97)──
 # 65. DialogHeader actions 裡的 Button 沒寫 size → BLOCK(Button 預設 md)
 run_hook "$PROD_TSX" 'export const D = () => <DialogHeader title="編輯成員" actions={<Button variant="secondary">匯出</Button>} />'
 expect_block "65. DialogHeader actions 的 Button 沒寫 size → BLOCK" 'header 內 field-height 控件'
@@ -487,6 +487,13 @@ run_hook "$PROD_TSX" 'export const P = () => (<><ChromeHeader title="專案"><Se
 expect_block "67. ChromeHeader 裡 Select size=\"md\" → BLOCK" 'Select: <Select size="md"'
 run_hook "$PROD_TSX" 'export const P = () => (<><ChromeHeader title="專案"><Select size="sm" options={views} /></ChromeHeader><Button>新增</Button></>)'
 expect_silent "68. ChromeHeader 裡 sm、子樹外的預設按鈕 → silent"
+# 68a–68c(2026-12-11 BL-427):右側面板 AppShellAside 的 actions={…} 也是標頭 → 同一條;同一個開標籤的 footer={…} 是底部區、不歸 C24
+run_hook "$PROD_TSX" 'export const A = () => <AppShellAside title="ENG-1042" actions={<Button variant="secondary">複製連結</Button>}><IssueDetail /></AppShellAside>'
+expect_block "68a. AppShellAside actions 的 Button 沒寫 size → BLOCK" 'header 內 field-height 控件'
+run_hook "$PROD_TSX" 'export const A = () => <AppShellAside title="ENG-1042" actions={<Button variant="text" size="sm" iconOnly startIcon={Link2} aria-label="複製連結" />}><IssueDetail /></AppShellAside>'
+expect_silent "68b. AppShellAside actions 的 Button size=\"sm\" → silent"
+run_hook "$PROD_TSX" 'export const A = () => <AppShellAside title="ENG-1042" actions={<Button variant="text" size="sm" iconOnly startIcon={Link2} aria-label="複製連結" />} footer={<Button variant="primary">儲存變更</Button>}><IssueDetail /></AppShellAside>'
+expect_silent "68c. AppShellAside footer 裡的預設 md 按鈕不歸 C24 → silent"
 
 # ── C25(2026-11-27,上游判定 E24 (b)):DropdownMenuItem 裡放 Switch / Checkbox → 用 DropdownMenuCheckboxItem ──
 # 69. badge={<Switch …/>} → BLOCK

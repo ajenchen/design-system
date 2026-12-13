@@ -21,7 +21,7 @@ NumberInput 是**數值的**輸入與顯示元件。格式化邏輯：`toLocaleS
 
 ## Controlled-only rationale(Dim 26)
 
-本元件採 **controlled-only**:`value` + `onChange`,不支援 `defaultValue` uncontrolled fallback(value pair V1)。對齊 Field 家族 canonical(Combobox / DatePicker / TimePicker / SelectMenu 同;家族共同理由只住 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」);NumberInput 另因 raw 輸入 ↔ 格式化值的 parse pipeline 以 `null` 為空值 sentinel,dual-mode 會複製 parse 狀態。未來要改 dual-mode 需 `useControllableState` helper,屬 major API 擴充。
+本元件採 **controlled-only**:`value` + `onChange`,不支援 `defaultValue` uncontrolled fallback(value pair V1)。對齊 Field 家族 canonical(Combobox / DatePicker / TimePicker / SelectMenu 同;家族共同理由只住 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」);NumberInput 另因 raw 輸入 ↔ 格式化值的 parse pipeline 以 `null` 為空值 sentinel,dual-mode 會複製 parse 狀態。未來要改 dual-mode 需 `useControllable` helper(`hooks/use-controllable.ts`),屬 major API 擴充。
 
 **Layout Family**：本元件是 `components/Field/field-controls.spec.md` 所擁有的 **Family 4（Field control layout）** 消費者。結構繼承其 `fieldWrapperStyles + [startIcon?] [<editable>] [endAction?]` 規格,視覺對齊 Family 1（Menu item）讓 SelectMenu trigger + options 連續一致。
 
@@ -127,7 +127,7 @@ col.accessor('price', {
 
 ## A11y 預設
 
-**ARIA / Pattern**:ARIA / keyboard 機制**僅 edit mode 適用**——edit mode 渲染 native `<input>` element(預設 a11y),且把 `...props`(含 `aria-label` / `aria-describedby` 等)轉發到該 input;該 native input 自身消費 `fieldCtx` 設定 `aria-invalid` / `aria-required` / `aria-describedby` / `aria-errormessage`(非由 Field wrapper 注入,對齊 Select / Combobox trigger 自設機制)。`view` / `readonly` / `disabled` 三 mode 渲染的是無互動純展示文字(`<div>` + `<span>`,不轉發 `aria-*`),螢幕報讀僅得格式化後的靜態值(沒有可操作的東西,就不宣告可操作的語意)。
+**ARIA / Pattern**:ARIA / keyboard 機制**僅 edit mode 適用**——edit mode 渲染 native `<input>` element(預設 a11y),且把 `...props`(含 `aria-label` / `aria-describedby` 等)轉發到該 input;該 native input 自身消費 `fieldCtx` 設定 `aria-invalid` / `aria-required` / `aria-describedby` / `aria-errormessage`(非由 Field wrapper 注入,對齊 Select / Combobox trigger 自設機制)。`view` / `readonly` / `disabled` 三 mode 渲染的是格式化後的值(`<div>` + `<span>`,沒有原生 input),三者讀屏語意不同:`view` = 純展示文字,不宣告角色;`readonly` = **可 Tab、不可編輯**:外框 `tabIndex=0` + `role="textbox"`(= 編輯態原生 input 的角色)+ `aria-readonly`,名字取 consumer 的 `aria-label`、沒傳就接 Field 標籤(`aria-labelledby`)(`field-wrapper.tsx` 的 `readonlyTabStopProps`;規則住 `../Field/field-controls.spec.md`「Focus 行為」readonly 那段);`disabled` = 不可聚焦,外框帶 `aria-disabled`。除了 readonly 的 `aria-label` 外,不轉發 consumer 其他 `aria-*`。(2026-12-10 BL-381 M-24 照程式更正舊句「三 mode 都是無互動純展示、不轉發 aria-*」。)
 
 **Keyboard 行為**:
 
@@ -140,7 +140,7 @@ col.accessor('price', {
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `date-picker.spec.md`
 - `input.spec.md`

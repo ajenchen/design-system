@@ -2,7 +2,7 @@
  * @internal — DropdownMenu 的鍵盤接線:選單開著按 Tab、子選單裡按 Esc(2026-09-25 user 拍板,待辦總帳 B10 / B11)。
  * 不進 barrel(只有 dropdown-menu.tsx 消費)。
  *
- * 2026-09-26 從 dropdown-menu.tsx 拆出(該檔 879 行,超過 `scripts/code-quality-audit.mjs` 的 800 行上限;
+ * 2026-09-26 從 dropdown-menu.tsx 拆出(該檔 879 行,超過 `scripts/gates/static/code-quality-audit.mjs` 的 800 行上限;
  * 待辦總帳〇節「dropdown-menu.tsx 879 行超過 800 行上限,拆檔」)。拆法:dropdown-menu.tsx 只留視覺層,
  * 開關狀態 / 觸發點登記 / Tab / Esc 全部住這裡;「從觸發點算下一站」合併進 `lib/focus-after-trigger.ts`(與 SelectMenu 共用一份)。
  *
@@ -18,7 +18,14 @@
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
-import { takeRemovedOpenerReplacement } from '@/design-system/lib/overlay-focus-return'
+import { returnFocusToOpener, takeRemovedOpenerReplacement, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
+import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
+
+/**
+ * Radix 「點到 / 聚焦到外面」事件(與 @radix-ui/react-dismissable-layer dist/index.d.ts 的 PointerDownOutsideEvent | FocusOutsideEvent 同形)。
+ * 在這裡寫形狀、不 import Radix:匯入錨定浮層套件的檔要登記在擺放閘(scripts/gates/browser/overlay-placement-ssot-invariant.mjs P2c),這支只是鍵盤接線
+ */
+type MenuOutsideInteractionEvent = CustomEvent<{ originalEvent: PointerEvent }> | CustomEvent<{ originalEvent: FocusEvent }>
 
 /** 能拿焦點的元素(判斷「觸發點本身能不能當開啟者」用) */
 const FOCUSABLE = 'a[href], area[href], button, input, select, textarea, iframe, summary, [contenteditable]:not([contenteditable="false"]), [tabindex]'
@@ -153,6 +160,11 @@ function useMenuEscapeLayer(keyboard: DropdownMenuKeyboard | null, escape: (even
 }
 const DropdownMenuKeyboardContext = React.createContext<DropdownMenuKeyboard | null>(null)
 
+/** 根的開關狀態與 modal(觸發鈕在 modal 開著時退出 Tab 路、內容在關閉那一刻還焦點 / 每次打開換一份新的內容都要讀) */
+export interface DropdownMenuOpenState { open: boolean; modal: boolean }
+const DropdownMenuOpenStateContext = React.createContext<DropdownMenuOpenState>({ open: false, modal: false })
+export const useDropdownMenuOpenState = () => React.useContext(DropdownMenuOpenStateContext)
+
 /** 每一層(根 / 每個子選單)各一份:「關掉這一層」。子選單已在收合動畫中時,再按 Esc 交給上一層。 */
 export interface DropdownMenuLevel {
   closeLevel: () => void
@@ -198,8 +210,9 @@ export interface OpenStateProps {
 }
 
 /** 根:開關狀態 + 鍵盤狀態 + 根這一層的「關掉這一層」(交給 `DropdownMenuKeyboardProvider` 包住 Radix Root)。 */
-export function useDropdownMenuRootKeyboard({ open, defaultOpen, onOpenChange }: OpenStateProps) {
+export function useDropdownMenuRootKeyboard({ open, defaultOpen, onOpenChange, modal = false }: OpenStateProps & { modal?: boolean }) {
   const [resolvedOpen, setOpen] = useOwnedOpenState(open, defaultOpen, onOpenChange)
+  const openState = React.useMemo<DropdownMenuOpenState>(() => ({ open: resolvedOpen, modal }), [resolvedOpen, modal])
   const triggerRef = React.useRef<HTMLElement | null>(null)
   const contentRef = React.useRef<HTMLElement | null>(null)
   const tabbedOutRef = React.useRef(false)
@@ -220,7 +233,7 @@ export function useDropdownMenuRootKeyboard({ open, defaultOpen, onOpenChange }:
     () => ({ closeLevel: () => handleOpenChange(false), triggerRef }),
     [handleOpenChange],
   )
-  return { resolvedOpen, handleOpenChange, keyboard, level }
+  return { resolvedOpen, handleOpenChange, keyboard, level, openState }
 }
 
 /** 子選單:開關狀態 + 「關掉這一層」(B10:Esc 只關最內層、焦點回上一層那一項)。 */
@@ -247,16 +260,21 @@ export function useDropdownMenuSubKeyboard({ open, defaultOpen, onOpenChange }: 
   return { resolvedOpen, handleOpenChange, level }
 }
 
-/** 根用:鍵盤狀態 + 根這一層(`useDropdownMenuRootKeyboard` 的回傳值原樣傳進來) */
-export function DropdownMenuKeyboardProvider({ keyboard, level, children }: {
+/** 根用:鍵盤狀態 + 根這一層 + 開關狀態(`useDropdownMenuRootKeyboard` 的回傳值原樣傳進來) */
+export function DropdownMenuKeyboardProvider({ keyboard, level, openState, children }: {
   keyboard: DropdownMenuKeyboard
   level: DropdownMenuLevel
+  openState: DropdownMenuOpenState
   children: React.ReactNode
 }) {
   return React.createElement(
-    DropdownMenuKeyboardContext.Provider,
-    { value: keyboard },
-    React.createElement(DropdownMenuLevelContext.Provider, { value: level }, children),
+    DropdownMenuOpenStateContext.Provider,
+    { value: openState },
+    React.createElement(
+      DropdownMenuKeyboardContext.Provider,
+      { value: keyboard },
+      React.createElement(DropdownMenuLevelContext.Provider, { value: level }, children),
+    ),
   )
 }
 
@@ -277,6 +295,29 @@ export function useMenuTriggerRef<T extends HTMLElement>(ref: React.ForwardedRef
   )
 }
 
+type TriggerFocusHandlers = {
+  [K in 'onPointerDown' | 'onFocus' | 'onKeyDown' | 'onBlur']?: React.DOMAttributes<HTMLButtonElement>[K]
+}
+
+/**
+ * 觸發鈕:滑鼠點觸發鈕收起選單,不畫鍵盤焦點框(2026-12-12,BL-444)。
+ * 選單在指標**按下**的那一下就收起(Radix DropdownMenuTrigger onPointerDown),關閉那一刻(BL-415,下方 useMenuContentKeyboard)
+ * 由 DS 程式聚焦觸發鈕 —— 這一下比瀏覽器自己的滑鼠聚焦早:Chromium 依之前的互動判程式聚焦(指標打開時 Radix 擋掉了按下的聚焦,
+ * 頁上沒有過滑鼠聚焦,或剛用過鍵盤)→ 判 `:focus-visible`;接著的滑鼠聚焦碰到已經聚焦的鈕不重判,框就留著(0.1.0-beta.162 實測,
+ * BL-415 前等收起動畫播完才還、瀏覽器的滑鼠聚焦先落地,沒有這個框)。
+ * = `lib/pointer-focus-guard.ts` 的第三個差異「按著指標時落下的焦點就是指標給的」(focus-canonical.md「什麼時候畫(真焦點)」),
+ * 同 Tabs 分頁 / Slider 把手掛 `pointerFocusGuard`:全域外描邊寫 `:focus-visible:not([data-pointer-focus])`;鍵盤打開再 `Esc`、
+ * 鍵盤 Tab 進來照畫。consumer 的同名 handler 先跑(asChild 子元件自己的 handler 由 Radix Slot 再合併)。
+ */
+export function triggerPointerFocusHandlers(own: TriggerFocusHandlers): Required<TriggerFocusHandlers> {
+  return {
+    onPointerDown: (e) => { own.onPointerDown?.(e); pointerFocusGuard.onPointerDown(e) },
+    onFocus: (e) => { own.onFocus?.(e); pointerFocusGuard.onFocus(e) },
+    onKeyDown: (e) => { own.onKeyDown?.(e); pointerFocusGuard.onKeyDown(e) },
+    onBlur: (e) => { own.onBlur?.(e); pointerFocusGuard.onBlur(e) },
+  }
+}
+
 /** 子選單觸發項:記下它,子選單按 Esc 只關這一層時焦點回到它(B10) */
 export function useSubMenuTriggerRef<T extends HTMLElement>(ref: React.ForwardedRef<T>) {
   const level = React.useContext(DropdownMenuLevelContext)
@@ -291,18 +332,72 @@ export function useSubMenuTriggerRef<T extends HTMLElement>(ref: React.Forwarded
 
 /**
  * 根內容:記下它(觸發點是透明錨點時靠它的 id 找開啟者)、接上 Tab、Tab 離開時擋掉關閉後的自動聚焦。
- * Focus return on close 的其餘情形不 override —— 用 Radix 內建 default(close 時 focus 還 trigger;
- * outside-interaction 例外由 Radix `hasInteractedOutsideRef` 自管;W3C APG menubar「Escape: …return focus to the element…
- * from which the menu was opened」)。唯一例外是 Tab 離開:焦點已由使用者帶到下一站,沒有「關閉後自動聚焦」這回事 →
- * 擋掉 Radix 的還觸發點,也不轉給 consumer 的 onCloseAutoFocus(否則像「還焦點給編輯器」的 consumer 會把焦點拉回去,X21)。
+ * 還給誰照 Radix 內建 default(close 時 focus 還 trigger;outside-interaction 例外照 Radix `hasInteractedOutsideRef` 的同一個判斷,
+ * 下方 `onInteractOutside`;W3C APG menubar「Escape: …return focus to the element…from which the menu was opened」)。
+ * 例外一:Tab 離開 —— 焦點已由使用者帶到下一站,沒有「關閉後自動聚焦」這回事 → 擋掉 Radix 的還觸發點,
+ * 也不轉給 consumer 的 onCloseAutoFocus(否則像「還焦點給編輯器」的 consumer 會把焦點拉回去,X21)。
+ * 例外二:開啟者跟著被移除的那一項走了(BL-064,下方交給 useExitStartFocusReturn 的 onCloseAutoFocus 末段)。
+ *
+ * **什麼時候還:關閉的那一刻,不等收起動畫**(2026-12-11,BL-415;規則 keyboard-model-canonical.md「關了之後焦點去哪」:336,
+ * 實作 = 全 DS 一支 `lib/overlay-focus-return.ts` `useExitStartFocusReturn`,同 Popover / Dialog / Sheet / FileViewer)。
+ * 修前 Radix 等收起動畫播完、FocusScope 卸載才還(`@radix-ui/react-dropdown-menu` 2.2.2 dist/index.mjs:114-117 的 onCloseAutoFocus),
+ * 這段期間焦點還在淡出中的選單項上 —— 鍵盤 Esc 後立刻按 Enter,執行了剛關掉的選單裡反白的那一項(0.1.0-beta.162 實測)。
+ * 現在內容一變成關閉:淡出中的選單 `inert`、照上面的判斷把焦點還出去;卸載時不再搬第二次。
+ * **每次打開都是全新的一份內容**(`contentKey`):收起動畫中又被打開時,Radix 沿用同一個節點、漫遊游標還記著上次反白的那一項 →
+ * 鍵盤重新打開會落在那一項,不是規格的第一項(dropdown-menu.spec.md「A11y 預設」Focus)。換一份內容 = Radix 照全新打開的落點走
+ * (鍵盤 → 第一項、指標 → 選單本身);關著時換 key 本來就是新掛上,沒有差別。
  */
 export function useMenuContentKeyboard<T extends HTMLElement>(
   ref: React.ForwardedRef<T>,
   onKeyDown: React.KeyboardEventHandler<T> | undefined,
   onCloseAutoFocus: ((event: Event) => void) | undefined,
   onEscapeKeyDown: ((event: KeyboardEvent) => void) | undefined,
+  onInteractOutside: ((event: MenuOutsideInteractionEvent) => void) | undefined,
 ) {
   const keyboard = React.useContext(DropdownMenuKeyboardContext)
+  const { open, modal } = React.useContext(DropdownMenuOpenStateContext)
+  // 每次打開換一份新的內容(見上方說明):React「依 props 調整 state」的寫法,打開的那一次重繪就換 key
+  const [session, setSession] = React.useState({ open, key: 0 })
+  if (session.open !== open) setSession({ open, key: open ? session.key + 1 : session.key })
+  // 與 Radix 同一個判準記「互動過外面」(Radix 的那一份不外露):非 modal 任何外面的互動、modal 只有右鍵 → 關閉時不還觸發鈕
+  const interactedOutsideRef = React.useRef(false)
+  const exitFocus = useExitStartFocusReturn({
+    // 關閉時的判斷鏈(Tab 離開 → consumer → 移除接力),關閉那一刻由這支 hook 呼叫一次
+    onCloseAutoFocus: (event: Event) => {
+      if (keyboard?.tabbedOutRef.current) {
+        keyboard.tabbedOutRef.current = false
+        event.preventDefault()
+        return
+      }
+      onCloseAutoFocus?.(event)
+      if (event.defaultPrevented) return
+      // 指標造成的收起(點觸發鈕收起、滑鼠點選項;BL-444 同族):觸發鈕還在就還給它、明說 focusVisible: false,不畫鍵盤框 ——
+      // 全 DS 一支 returnFocusToOpener 的「Radix 有觸發點」那一條(同 SelectMenu;keyboard-model-canonical.md「指標收起不畫鍵盤框」)。
+      // 鍵盤收起、按在外面收起它不動(不 preventDefault),往下照移除接力 / radixDefault(Radix 原樣)。觸發鈕不在了不經這裡:
+      // 它會自己去拿移除接力的落點,鍵盤收起時又不還 → 接力被用掉、焦點掉到 body;交給下面那一段。修前滑鼠點選項後觸發鈕畫框(BL-415 前後都是,0.1.0-beta.162 實測)。
+      const trigger = keyboard?.triggerRef.current
+      if (trigger?.isConnected) {
+        returnFocusToOpener(event, trigger)
+        if (event.defaultPrevented) return
+      }
+      // 觸發鈕跟著被移除的那一項走了(列上 ⋯ 選單的「刪除」;BL-064):Radix 照常還給它 = 還給不在文件裡的元素、焦點掉到 body →
+      // 改還給移除那一刻登記的接力落點(lib/overlay-focus-return.ts replaceRemovedOpener;觸發鈕還在就不動,照 Radix 原樣)
+      const replacement = takeRemovedOpenerReplacement(event.currentTarget instanceof Element ? event.currentTarget : null)
+      if (!replacement) return
+      event.preventDefault()
+      replacement.focus()
+    },
+    // 開啟落點不傳:Radix Menu 的 onOpenAutoFocus 是私有參數(react-menu 2.2.2 dist/index.d.ts:63-64 MenuContentImplPrivateProps),
+    // 它自己的落點就是「聚焦選單本身」(dist/index.mjs:302-305)= 這支的預設 node.focus();而且每次打開換一份新內容,收起中重開走不到那條路
+    // consumer 沒擋時 Radix 自己會做的那一步(同上 dist/index.mjs:114-117):沒互動過外面就還給觸發鈕
+    radixDefault: () => {
+      if (!interactedOutsideRef.current) keyboard?.triggerRef.current?.focus()
+      interactedOutsideRef.current = false
+    },
+    modal,
+  })
+  const attachExitFocus = exitFocus.ref
+  const mountedNodeRef = React.useRef<T | null>(null)
   // 根這一層被轉交 Esc 時的關法 = Radix 根的預設(onDismiss → onOpenChange(false)),關閉後照常還焦點給觸發點
   const registerEscapeLayer = useMenuEscapeLayer(keyboard, (event) => {
     onEscapeKeyDown?.(event)
@@ -313,13 +408,19 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
   const setRef = React.useCallback(
     (node: T | null) => {
       if (keyboard) keyboard.contentRef.current = node
+      // 新掛上的一份內容(每次打開一份):「互動過外面」從頭記
+      if (node && node !== mountedNodeRef.current) interactedOutsideRef.current = false
+      if (node) mountedNodeRef.current = node
+      attachExitFocus(node)
       registerEscapeLayer(node)
       assignRef(ref, node)
     },
-    [keyboard, ref, registerEscapeLayer],
+    [keyboard, ref, registerEscapeLayer, attachExitFocus],
   )
   return {
     ref: setRef,
+    /** 交給 Radix Content 的 key:每次打開換一份新的內容(見上方說明) */
+    contentKey: session.key,
     // 子選單的按鍵也經 React 樹冒泡到這裡(子選單 Portal 在根內容的 React 子樹裡),所以「沒有任何一層接到的 Esc」只在根補一次
     onKeyDown: (event: React.KeyboardEvent<T>) => {
       onKeyDown?.(event)
@@ -331,21 +432,16 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       if (routeEscapeToTopLayer(keyboard, keyboard?.contentRef.current ?? null, event)) return
       onEscapeKeyDown?.(event)
     },
-    onCloseAutoFocus: (event: Event) => {
-      if (keyboard?.tabbedOutRef.current) {
-        keyboard.tabbedOutRef.current = false
-        event.preventDefault()
-        return
-      }
-      onCloseAutoFocus?.(event)
+    // consumer 先跑;沒擋 = 照 Radix DropdownMenuContent 的 onInteractOutside 記(右鍵 = button 2 或 Ctrl+左鍵)
+    onInteractOutside: (event: MenuOutsideInteractionEvent) => {
+      onInteractOutside?.(event)
       if (event.defaultPrevented) return
-      // 觸發鈕跟著被移除的那一項走了(列上 ⋯ 選單的「刪除」;BL-064):Radix 照常還給它 = 還給不在文件裡的元素、焦點掉到 body →
-      // 改還給移除那一刻登記的接力落點(lib/overlay-focus-return.ts replaceRemovedOpener;觸發鈕還在就不動,照 Radix 原樣)
-      const replacement = takeRemovedOpenerReplacement(event.currentTarget instanceof Element ? event.currentTarget : null)
-      if (!replacement) return
-      event.preventDefault()
-      replacement.focus()
+      const original = event.detail.originalEvent
+      const isRightClick = 'button' in original && (original.button === 2 || (original.button === 0 && original.ctrlKey === true))
+      if (!modal || isRightClick) interactedOutsideRef.current = true
     },
+    // 交給 Radix:關閉那一刻已經還過 → 擋掉卸載時的第二次;沒有收起動畫(減少動態)→ 照上面的判斷鏈 + Radix 原樣在卸載時還
+    onCloseAutoFocus: exitFocus.onCloseAutoFocus,
   }
 }
 

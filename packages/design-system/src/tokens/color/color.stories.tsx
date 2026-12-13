@@ -1,6 +1,9 @@
+import { useEffect, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { TutorialPage, TutorialSection, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { setDocumentTheme, type DocumentTheme } from '@/design-system/tokens/color/document-theme'
 
 const meta: Meta = {
   title: 'Design System/Tokens/Color',
@@ -409,7 +412,7 @@ export const Interactive: Story = {
                   key={state}
                   data-color-demo={`${name}-${state}`}
                   // 狀態名 / token 名上下兩行(同本頁色票格 SwatchBg「名稱 → 說明」的堆疊),token 名拿整條寬、只在「-」處換行;
-                  // 兩行之間 = 同一個文字塊的 label ↔ desc(body + caption = scanning,item-anatomy.spec.md「Label ↔ Desc 間距」)。
+                  // 兩行之間 = 同一個文字塊的 label ↔ desc(body + caption = scanning,item-anatomy.spec.md「兩種閱讀模式」)。
                   // 2026-10-01 前是同一行左右排 + break-all:欄寬 160px 時 token 名被切在字中間(bg-interactio|n-hover)。
                   // @layout-space-magic-ok: 疊層示範條自身內距(樣本微幾何) —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
                   className={`${base} ${layer} flex flex-col items-start gap-[var(--item-gap-label-desc-scanning)] rounded-md border border-border px-3 py-2 text-body`}
@@ -471,4 +474,54 @@ export const FunctionalHighlight: Story = {
       selection?.addRange(range)
     }
   },
+}
+
+// ── 主題自管量測(test-only)───────────────────────────────────────────────
+// color.spec.md「主題」的量測對象:`scripts/gates/browser/theme-switch-invariant.mjs` (b)。情境 = 產品的設定頁(BL-358 evidence[1]:
+// Settings › Appearance 選 Light / Dark / 跟著系統):範例自己寫 `<html data-theme>`,寫法同平台 —— 算出的主題變了才寫
+//(「跟著系統」與「深色」在系統深色下算出同一個值,不會再寫一次)。只給量測(story-rules.md「Technical probe visibility」)。
+type ThemePreference = 'system' | 'light' | 'dark'
+const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)'
+
+function useSystemDark() {
+  const [dark, setDark] = useState(() => typeof window !== 'undefined' && window.matchMedia(DARK_SCHEME_QUERY).matches)
+  useEffect(() => {
+    const query = window.matchMedia(DARK_SCHEME_QUERY)
+    const update = () => setDark(query.matches)
+    update()
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+  return dark
+}
+
+function ThemePreferenceScene() {
+  const [preference, setPreference] = useState<ThemePreference>('system')
+  const systemDark = useSystemDark()
+  const theme: DocumentTheme = preference === 'system' ? (systemDark ? 'dark' : 'light') : preference
+  useEffect(() => {
+    setDocumentTheme(theme)
+  }, [theme])
+  return (
+    <SegmentedControl value={preference} onValueChange={(value) => setPreference(value as ThemePreference)} aria-label="主題">
+      <SegmentedControlItem value="system">跟著系統</SegmentedControlItem>
+      <SegmentedControlItem value="light">淺色</SegmentedControlItem>
+      <SegmentedControlItem value="dark">深色</SegmentedControlItem>
+    </SegmentedControl>
+  )
+}
+
+/** 宣告自管主題:共用 decorator 不寫主題,工具列切換不蓋掉範例選的值 */
+export const ThemeOwnedByStoryProbe: Story = {
+  name: '主題自管量測',
+  tags: ['test-only'],
+  parameters: { themes: { disable: true } },
+  render: () => <ThemePreferenceScene />,
+}
+
+/** 對照組:同一個範例沒宣告 —— decorator 照工具列寫,掛載時就把範例寫的主題蓋掉(theme-switch 閘 --selftest 必紅) */
+export const ThemeOwnedByStoryUndeclaredProbe: Story = {
+  name: '主題自管量測(對照組:沒宣告)',
+  tags: ['test-only'],
+  render: () => <ThemePreferenceScene />,
 }

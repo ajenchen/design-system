@@ -3,7 +3,7 @@
 
 **狀態**:REFERENCE / non-executable。2026-06-05 決策已落到
 `packages/design-system/src/story-governance/category-matrix.{json,ts}`、category-aware story
-hook/audit 與 `scripts/category-classification-invariant.mjs`；2026-06-06 後續分類收斂由
+hook/audit 與 `scripts/gates/static/category-classification-invariant.mjs`；2026-06-06 後續分類收斂由
 `packages/design-system/src/patterns/README.md` 與 canonical `rules/ui-development.md` 接管。
 下方原始 migration map/open questions 保留研究脈絡，不再表示「待 user 討論、未執行」。
 

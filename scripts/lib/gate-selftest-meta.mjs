@@ -57,13 +57,13 @@ const SKIP_PATTERN = new RegExp(`${literal(SKIPPED_ENV_MARKER)}|Failed to launch
 // 「缺前置條件」——storybook-static 不存在或過時。
 //
 // **2026-09-21 必須單獨認這一條的理由**:gate-meta lane 是在 repo 的**拋棄式快照**裡跑的
-// (`scripts/run-gate-meta-tests.mjs` 的 snapshotRoot),而 `storybook-static` 是 gitignore 的建置產物,
+// (`scripts/tools/run-gate-meta-tests.mjs` 的 snapshotRoot),而 `storybook-static` 是 gitignore 的建置產物,
 // 快照裡**不存在**。缺它的時候各閘的退出碼並不一致 —— 實測 `focus-indicator-invariants` 是 2、
 // 而 `pagination-narrow-ladder-invariant` 與 `agent-fab-hit-area-invariant` 是 **1**
 // (原文:`✗ storybook-static missing. Run \`npm run build-storybook\` first.`)。
 // 認訊息而不是只認退出碼:訊息是閘自己印的、語意明確,退出碼在各閘之間不一致。
 // **2026-10-14 起(SM2)**:gate-meta 分 lane。storybook: "absent" 的 lane 保證沒有建置,在那裡印出這個略過 =
-// 放錯 lane,runner(scripts/run-gate-meta-tests.mjs)判紅並指名;storybook: "lane-build" 的 lane 先 build 再跑,
+// 放錯 lane,runner(scripts/tools/run-gate-meta-tests.mjs)判紅並指名;storybook: "lane-build" 的 lane 先 build 再跑,
 // 並宣告 GOVERNANCE_BROWSER_REQUIRED=1 —— 下面第 3 步就把缺建置判成 prerequisite-required(紅)。
 // MISSING-BUILD 是 2026-09-25 起的標準標記(launch-browser.mjs requireStorybookBuild);
 // 後兩句是更早的閘已經在印的訊息,保留辨認。
@@ -122,11 +122,11 @@ export function printSelftestLine(line) {
 }
 
 /**
- * @param {string} gate 閘的檔名(相對 repo 根,例如 `scripts/button-variant-invariant.mjs`)
+ * @param {string} gate 閘的檔名(相對 repo 根,例如 `scripts/gates/browser/button-variant-invariant.mjs`)
  * @param {{ baseArgs?: string[], selftestArgs?: string[] }} [options] 現況 / 對照組各自的參數
  * @returns {never} 直接 process.exit
  */
-// 判定行印在閘輸出的前後各一次:夜間 runner(scripts/run-gate-meta-tests.mjs)失敗時只留最後 12 行,判定行只印在前面就被閘的
+// 判定行印在閘輸出的前後各一次:夜間 runner(scripts/tools/run-gate-meta-tests.mjs)失敗時只留最後 12 行,判定行只印在前面就被閘的
 // 長輸出推掉 —— 2026-12-06 夜間 test-layout-body-edges-invariant 紅了卻看不到是「對照組儀器失效」(BL-055)。
 function failWith(verdictLine, text) {
   console.error(`${verdictLine}\n${text}${text.endsWith('\n') ? '' : '\n'}↑ ${verdictLine}`)

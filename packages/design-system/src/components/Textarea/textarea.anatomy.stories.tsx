@@ -57,7 +57,7 @@ export const Overview: Story = {
             <tbody>
               <tr><Td>行數</Td><Td>單行</Td><Td>多行(rows 控制)</Td></tr>
               <tr><Td>高度</Td><Td mono>固定 h-field-*</Td><Td>由 rows / min-h 決定 + resize-y</Td></tr>
-              <tr><Td>Padding</Td><Td mono>items-center(垂直置中)</Td><Td mono>py-2(上下固定內距)</Td></tr>
+              <tr><Td>Padding</Td><Td mono>items-center(垂直置中)</Td><Td mono>上下內距 --field-control-py-N,N∈{'{'}sm,md,lg{'}'}(隨 size;單行時與同 size Input 等高)</Td></tr>
               <tr><Td>startIcon / endAction</Td><Td>✓ 支援</Td><Td>❌ 不支援(textarea 慣例無 icon)</Td></tr>
               <tr><Td>Enter 鍵</Td><Td>觸發 form submit</Td><Td>換行</Td></tr>
               <tr><Td>Readonly 呈現</Td><Td>同高度、緊湊底色</Td><Td>保留 padding，改用底色標示閱讀區(多行需閱讀區)</Td></tr>

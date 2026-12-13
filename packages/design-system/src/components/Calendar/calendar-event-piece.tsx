@@ -1,5 +1,5 @@
 // @internal — Calendar 內部的一段事件(月格的列 / 長條、時間格的方塊、「+N」清單與議程的列;BL-018 由 calendar.tsx 拆出,內容逐字搬移);不從 index 匯出
-// (scripts/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 Calendar 資料夾裡的檔用。
+// (scripts/gates/static/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 Calendar 資料夾裡的檔用。
 import * as React from 'react'
 import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
 import { cn } from '@/lib/utils'
@@ -38,7 +38,7 @@ import type { CalendarEvent } from './calendar-props'
 // 色條後面接間隔 4 → 字左緣 2 + 2 + 4 = --calendar-text-inset(8),與沒有色條的長條同一條線(calendar-geometry.ts「離左 + 色條寬 + 間隔 = 文字內距」)。
 // 色條內縮後完全落在方塊的 4px 圓角裡面,方塊那一層裁不裁都碰不到它(四角對稱不再靠「那一層不裁切」,時間格方塊還原成那一層裁切;實量見 SS8 / SS9)。
 const CALENDAR_BAR_GEOMETRY = 'shrink-0 self-stretch w-[var(--calendar-accent-w)] my-[var(--calendar-accent-inset)] ms-[var(--calendar-accent-inset)] rounded-sm'
-// 色表在 MonthEventPiece 裡直接按名字取(不先包成物件再當 prop 傳下去):hover class 住在 .ts 的色表裡,scripts/hover-instant-invariant.mjs
+// 色表在 MonthEventPiece 裡直接按名字取(不先包成物件再當 prop 傳下去):hover class 住在 .ts 的色表裡,scripts/gates/static/hover-instant-invariant.mjs
 // 靠名字追「帶著 hover class 的識別字」進到同一個 cn() —— 包一層 prop 就追不到,有人在那裡加 transition-colors 也不會紅。
 /**
  * 最後一道:收到的是「事件自己的 ?? 來源的」顏色(eventColorOf 先經 calendar-layout.ts calendarEventColor),兩者都沒有 = blue
@@ -275,9 +275,10 @@ export function MonthEventPiece({
   /**
    * 週 / 日時間格裡的一塊(calendar-views.spec.md「事件方塊」【WEEK-LOOK(定)】):給了就不看 `grid`,畫成絕對定位的方塊 ——
    * 淡底(長條同一組色)、標題在前;屬於某個來源時字前面有一條來源色條(同長條,CLICKUP-BAR;與 WEEK-LOOK「沒有色條」的關係見
-   * calendar-views.spec.md「事件方塊」【AI 解讀】);`lines` = 寫幾行字(長度 ≥ 1 小時 2 行:標題 / 時間區間;30 分起 1 行「標題 開始時間」;不到 30 分不寫字)。
+   * calendar-views.spec.md「事件方塊」【AI 解讀】);`lines` = 寫幾行字(長度 ≥ 1 小時 2 行:標題 / 時間區間;其餘 1 行「標題 開始時間」——
+   * 不到 30 分的照 30 分畫、一樣寫一行【SHORT-30(定)】)。
    */
-  block?: { placement: TimeEventPiecePlacement; lines: 0 | 1 | 2; startText: string; rangeText: string } | null
+  block?: { placement: TimeEventPiecePlacement; lines: 1 | 2; startText: string; rangeText: string } | null
   /**
    * 格陣裡的這一段:車道、涵蓋的日子、橫跨幾格、最後一格是不是這一列最右那一格(那格不畫右格線,寬度式子少扣一條)。
    * null = 「+N」清單裡的一列(calendar-layout.ts layoutDay;一筆一列、鋪滿清單寬)。
@@ -317,9 +318,10 @@ export function MonthEventPiece({
   const accentClass = bar.color === 'neutral' ? CAT_EVENT_NEUTRAL.accent : CAT_ACCENT[bar.color]
   // 有底色的長相裡的來源色條(calendar.spec.md「事件的兩種長相」前綴列【CLICKUP-BAR(定)】,幾何【BAR-2PX(定)】= 上方 CALENDAR_BAR_GEOMETRY,
   // 與有時段列的色條同一份):字前面、離方塊左 / 上 / 下各 2、寬 2、圓角;接續段方塊左緣維持直角(user 2026-12-02「還是維持現狀好了？」),色條照樣內縮。
-  // 字的左緣照舊離方塊左緣 --calendar-text-inset(8):離左 2 + 色條 2 + 文字自己的左內距 4(--calendar-gap)。**不定位**:色條是畫顏色那一層裡的
-  // flex 子項,那一層與色條都不是定位元素 —— 清單列 / 議程列的焦點框往內畫在外層按鈕上(MonthEventPieceShell 的 focus-ring-inset),
-  // 定位的那一層會蓋住它(2026-12-01 規格核對實量;量測 scripts/calendar-month-invariant.mjs SS5)。滑過 / 詳情開著 / 唯讀只換底色,色條不變。
+  // 字的左緣照舊離方塊左緣 --calendar-text-inset(8):離左 2 + 色條 2 + 文字自己的左內距 4(--calendar-gap)。色條是畫顏色那一層裡的
+  // flex 子項;**畫顏色那一層不能是定位元素** —— 清單列 / 議程列的焦點框往內 2px 畫在外層按鈕上(MonthEventPieceShell 的 focus-ring-inset),
+  // 那一層鋪滿整列、定位了會整個蓋住它(2026-12-01 規格核對實量;量測 scripts/gates/browser/calendar-month-invariant.mjs SS5)。色條離邊 2、在框那 2px 帶的內側,
+  // 它本身定位也蓋不到框(calendar.spec.md「事件的兩種長相」組合列),現行不定位。滑過 / 詳情開著 / 唯讀只換底色,色條不變。
   // 裝飾,讀屏不念(aria-hidden)。
   const fillBar = bar.onFill ? (
     <span aria-hidden data-calendar-source-bar={bar.color} className={cn(CALENDAR_BAR_GEOMETRY, accentClass)} />
@@ -331,7 +333,8 @@ export function MonthEventPiece({
     // 有色條時那一層改成橫排:色條(離左 / 上 / 下各 2、寬 2)、字那一欄自帶左內距 4(2 + 2 + 4 = 8,字的起點不跳)。
     // 那一層照舊裁切(overflow-hidden):色條內縮後整條落在方塊 4px 圓角裡面,裁切碰不到它,四角對稱(user 2026-12-02「圖一這裡的圓角沒有對稱欸」
     // 那時色條貼邊撐滿、被方塊圓角裁到;BAR-2PX 之後不再發生,量測 SS9)。
-    // 不到 30 分不寫字:截斷提示恆可出現(滑過 / 聚焦看完整標題,calendar-views.spec.md「內容」)。
+    // 每一塊至少一行字(不到 30 分的照 30 分畫、寫一行【SHORT-30(定)】;2026-12-08 前不到 30 分不寫字、提示恆可出現);截斷時才出提示。
+    // 開始在 23:30 之後的也是一整行:方塊往下畫過 24:00,不壓回【MIDNIGHT-EXTEND(定)】(calendar-layout.ts layoutTimeDay)—— 方塊一律裝得下一行字,提示只看左右截斷。
     const blockClass = color === 'neutral'
       ? (mode.readOnly ? CAT_EVENT_NEUTRAL.subtle : cn(CAT_EVENT_NEUTRAL.event, CAT_EVENT_NEUTRAL.open))
       : (mode.readOnly ? CAT_SUBTLE[color] : cn(CAT_EVENT[color], CAT_EVENT_OPEN[color]))
@@ -340,14 +343,14 @@ export function MonthEventPiece({
         <div className="flex items-center h-[var(--tag-height-md)]"><span ref={truncationRef} className="min-w-0 truncate">{event.title}</span></div>
         <div data-calendar-time="" className="truncate">{block.rangeText}</div>
       </>
-    ) : block.lines === 1 ? (
+    ) : (
       // 字列 24 高、但不超過方塊:半小時方塊只有 24 − 2 − 1 = 21 高,固定 24 會讓字偏下 1.5(2026-11-29 user 審核頁問「是否因為格子太小導致…文字…偏下」)
       <div className="flex items-center h-[var(--tag-height-md)] max-h-full">
         <span ref={truncationRef} className="min-w-0 truncate">{event.title}<span data-calendar-time="" className="ms-[var(--calendar-gap)]">{block.startText}</span></span>
       </div>
-    ) : null
+    )
     return (
-      <Tooltip open={isTruncated || block.lines === 0 ? undefined : false}>
+      <Tooltip open={isTruncated ? undefined : false}>
         <TooltipTrigger asChild>
           <MonthEventPieceShell {...shell} underlay>
             <div {...openMark} data-calendar-block="" className={cn('h-full rounded-[inherit] overflow-hidden text-body font-normal', fillBar ? 'flex pe-[var(--calendar-text-inset)]' : 'px-[var(--calendar-text-inset)]', blockClass)}>
@@ -368,7 +371,7 @@ export function MonthEventPiece({
     // 下一列與隔壁格的點擊也被它接走(2026-11-25 規格核對實測:60 高的內容底 190、外層底 154;不換行內容右緣 1133、格右緣 907)。
     // 用 clip 不用 hidden:只裁不捲,外層不會變成捲動容器。外層自己的焦點框(全域 :focus-visible 的 outline)畫在外框外面,不受自己的 overflow 影響。
     // 只加在自訂內容這一支:預設長相的內層與外層同大小、同圓角,本來就不會畫出去;加了反而在圓角上再裁一次、四角各 2–3 個畫素變淡
-    //(實測團隊行事曆角落畫素差最多 55 / 255),所以預設長相不加 —— 量測 scripts/calendar-month-invariant.mjs CT1–CT3。
+    //(實測團隊行事曆角落畫素差最多 55 / 255),所以預設長相不加 —— 量測 scripts/gates/browser/calendar-month-invariant.mjs CT1–CT3。
     return <MonthEventPieceShell {...shell} underlay={false} className="overflow-clip">{renderEventTile(event, segment)}</MonthEventPieceShell>
   }
   // 預設長相:事件列 = Tag md(calendar.spec.md「間距」【SPACING(定)】)—— text-body 14px font-normal,字左緣離列左緣 8(兩種長相同一條線)。

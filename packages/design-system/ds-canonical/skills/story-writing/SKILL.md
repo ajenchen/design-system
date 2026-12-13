@@ -112,14 +112,14 @@ Checkpoint: 寫完後必驗:
 
 若 meta 使用 `tags: ['autodocs']`，另確認 `parameters.docs.description.component` 已用人話說清
 用途與何時用／近親分界；這是 Docs 首屏導讀，不是貼 component 名或 API 摘要。最後跑
-`node scripts/audit-content-quality.mjs --check`，缺導讀、stub、抽象名稱、可見符號圖或 raw Markdown
+`node scripts/gates/static/audit-content-quality.mjs --check`，缺導讀、stub、抽象名稱、可見符號圖或 raw Markdown
 任一項都不得交付。
 
 若 story 只供 automation probe(hover/focus/open snapshot、效能量測、import smoke)，在 story-level
 標 `tags: ['test-only']`：shared runtime 只把它從 sidebar + Autodocs 隱藏，仍保留 direct URL、index
 與 a11y/interaction runner。不得用 `!autodocs`，也不得搭配 `!dev` / `!test`；reader-facing scenario
 不得為了縮短目錄而誤標 test-only。語意與 regression 由 `story-rules.md` +
-`scripts/test-storybook-test-only-semantics.mjs` 看守。
+`scripts/tests/test-storybook-test-only-semantics.mjs` 看守。
 
 ## References
 

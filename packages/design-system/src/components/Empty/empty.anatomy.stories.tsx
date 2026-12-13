@@ -14,12 +14,16 @@ import { Inbox, Search, SearchX, FileText, FolderOpen, Bell, Users, ClipboardLis
 import type { LucideIcon } from 'lucide-react'
 import { Empty } from './empty'
 import { Button } from '@/design-system/components/Button/button'
+import { DataTable } from '@/design-system/components/DataTable/data-table'
+import { orderColumns, type OrderRow } from '@/design-system/stories-helpers/data/order-table'
 import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 
 // 範例裡的按鈕做它說的那件事(稽核 L020;user 2026-09-08 F-S2 看得到的按鈕都要能動)
 const done = (title: string) => () => toast({ variant: 'success', title })
+/** 「常見場景」Table 空資料:一筆訂單都沒有的訂單表(欄位同展示頁的訂單表) */
+const NO_ORDERS: OrderRow[] = []
 const copyInviteLink = async () => {
   try {
     await navigator.clipboard.writeText('https://app.example.com/invite/acme-design')
@@ -158,23 +162,24 @@ export const ScenarioMatrix: Story = {
   name: '常見場景',
   render: () => (
     <ExampleStack>
+      {/* 上下的位置由 DS 擺(empty.spec.md「垂直定位」那一張表,BL-357)。下面兩則各是表裡的一列:
+          表格沒有資料 → 置中,DataTable emptyState,表格擺;頁面區段 → 靠上,placement="page",Empty 擺。兩則都不寫上下 class。 */}
       <div>
         <H3>Table 空資料</H3>
-        <div className="border border-border rounded-md p-8">
-          <Empty description="還沒有訂單" className="py-12" />
-        </div>
+        <Desc>空狀態那一塊的四邊是表頭和表格的框,都是表格自己的邊 → 置中。寫法:放進 DataTable 的 <code>emptyState</code>,上下由表格給。</Desc>
+        <DataTable columns={orderColumns} data={NO_ORDERS} getRowId={(r) => r.id} maxHeight="none" emptyState="還沒有訂單" />
       </div>
 
       <div>
         <H3>Page section 初次引導</H3>
-        <div className="border border-border rounded-md p-8">
-          <Empty
-            icon={FileText}
-            title="還沒有專案"
-            description="建立第一個專案開始追蹤您的任務"
-            action={<Button variant="primary" onClick={done('專案已建立')}>建立專案</Button>}
-          />
-        </div>
+        <Desc>頁面區段裡,空狀態那一塊沒有邊 → 靠上。寫法:<code>placement="page"</code>,上下各 2 × <code>--layout-space-bottom</code>。</Desc>
+        <Empty
+          placement="page"
+          icon={FileText}
+          title="還沒有專案"
+          description="建立第一個專案開始追蹤您的任務"
+          action={<Button variant="primary" onClick={done('專案已建立')}>建立專案</Button>}
+        />
       </div>
     </ExampleStack>
   ),
@@ -210,10 +215,11 @@ export const SlotCombinations: Story = {
         </div>
       </div>
 
+      {/* 四種組合的框是看插槽用的畫布,框與框一樣、Empty 上不加上下 class(2026-12-08 BL-357 前前兩格的 Empty 另帶 py-6,上下位置由 DS 擺,見 empty.spec.md「垂直定位」) */}
       <div>
         <H3>只有說明(DataTable 空)</H3>
         <div className="border border-border rounded-md p-8 max-w-md">
-          <Empty description="無符合條件的訂單" className="py-6" />
+          <Empty description="無符合條件的訂單" />
         </div>
       </div>
 
@@ -221,7 +227,7 @@ export const SlotCombinations: Story = {
       <div>
         <H3>圖示 + 說明(搜尋頁無結果)</H3>
         <div className="border border-border rounded-md p-8 max-w-md">
-          <Empty icon={SearchX} description="找不到符合的結果" className="py-6" />
+          <Empty icon={SearchX} description="找不到符合的結果" />
         </div>
       </div>
 

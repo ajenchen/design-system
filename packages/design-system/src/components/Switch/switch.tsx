@@ -5,10 +5,11 @@ import { Check } from 'lucide-react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant } from '@/design-system/components/Field/field-types'
-import { fieldFramelessValueProps, useFieldContext, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
+import { fieldFramelessValueProps, useFieldContext, useFieldSurface, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { fieldRowPaddingY, fieldWrapperStyles } from '@/design-system/components/Field/field-wrapper'
 import { BooleanValueIcon, useBooleanValueLabel } from '@/design-system/components/SelectionControl/boolean-value'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
  * Switch — 開關控件
@@ -70,7 +71,7 @@ const switchVariants = cva(
     // 加深一階慣例 + Ant unchecked hover(colorTextTertiary 加深)同方向。
     // `disabled:` 前綴把 hover 升階擋掉:Radix 的 disabled Switch 是 `<button disabled>`,
     // 而 `:disabled` 不會關掉 `:hover` —— 沒擋的話停在一個「按不動」的 Switch 上 track 仍會變深,
-    // 等於用視覺回饋承諾了一個不存在的互動。Checkbox 早有同款守衛(`checkbox.tsx:34`
+    // 等於用視覺回饋承諾了一個不存在的互動。Checkbox 早有同款守衛(`checkbox.tsx:35`
     // `disabled:hover:border-transparent`),Ant Switch 也是 `&:hover:not(&-disabled)`。
     'data-[state=unchecked]:hover:bg-border-hover disabled:data-[state=unchecked]:hover:bg-border',
     'data-[state=checked]:hover:bg-primary-hover disabled:data-[state=checked]:hover:bg-primary',
@@ -187,9 +188,13 @@ const Switch = React.forwardRef<
     const effectiveReadOnly = readOnly || resolvedMode === 'readonly'
     // mode='disabled' 直傳(無 Field ctx 的 cell 場景)必須落到真 disabled chrome(同 Checkbox 2026-06-12 修)
     const effectiveDisabled = disabled || resolvedMode === 'disabled'
-    // readonly 灰框 size:走 SSOT resolver(prop > ctx > 'md',field-context.ts:169-180)
+    // readonly 灰框 size:走 SSOT resolver(傳了 fallback 'md':prop > Field 明確指定的 size > 'md',不接表格尺寸;field-context.ts useResolvedFieldSize)
     const resolvedBoxSize = useResolvedFieldSize(size ?? undefined, 'md') as 'sm' | 'md' | 'lg'
     const insideField = fieldCtx?.hasFieldWrapper === true
+    // 「沒有框的值」記號只給直接放在 Field 裡的開關。當 InlineEdit 的檢視委派(renderRead,例:editable={false} 鎖定的布林值)時,
+    // 值的位置已由 InlineEdit 的檢視幾何給到框內字線,再掛記號會被 Field 多內縮一次(2026-12-08 BL-355;inline-edit.spec.md「editable 閘」)
+    const fieldSurface = useFieldSurface()
+    const framelessInField = insideField && fieldSurface !== 'inline-edit'
     const effectiveLabel = insideField ? undefined : label
     const effectiveDescription = insideField ? undefined : description
 
@@ -198,7 +203,7 @@ const Switch = React.forwardRef<
     // Field 會忽略自帶的 label / description(field.spec.md「Primitive 的 Field-aware 行為」:誤傳時「開發環境可 warn」)。
     if (process.env.NODE_ENV !== 'production' && insideField && (label != null || description != null) && !warnedLabelInField) {
       warnedLabelInField = true
-      console.warn('[Switch] 在 <Field> 裡傳 label / description 會被忽略(由 FieldLabel / FieldDescription 接管);一列一個開關的設定列請改用不包 Field 的 <Switch label description>。')
+      dsDevWarn('switch/label-inside-field', '[Switch] 在 <Field> 裡傳 label / description 會被忽略(由 FieldLabel / FieldDescription 接管);一列一個開關的設定列請改用不包 Field 的 <Switch label description>。')
     }
     // 自帶標題時讀屏名稱 = 標題、說明 = 描述(不把說明併進名稱);consumer 自己傳了名稱就不蓋掉
     const ownTitleId = React.useId()
@@ -260,7 +265,7 @@ const Switch = React.forwardRef<
         <span
           {...restDomProps}
           // 沒有框的值:在 Field 裡掛記號,水平排閱讀情境由 Field 內縮到框內字線(field.spec.md「閱讀情境」)
-          {...fieldFramelessValueProps(insideField)}
+          {...fieldFramelessValueProps(framelessInField)}
           ref={ref as React.Ref<HTMLSpanElement>}
           role="img"
           aria-label={viewAriaLabel}
@@ -317,7 +322,7 @@ const Switch = React.forwardRef<
         aria-labelledby={effectiveLabel != null && !consumerNamed ? ownTitleId : undefined}
         aria-describedby={effectiveLabel != null && effectiveDescription != null ? ownDescId : fieldCtx?.descriptionId}
         // 沒有框的值:在 Field 裡掛記號,水平排閱讀情境由 Field 內縮到框內字線(field.spec.md「閱讀情境」)
-        {...fieldFramelessValueProps(insideField)}
+        {...fieldFramelessValueProps(framelessInField)}
         {...props}
         // 2026-07-05 D4 修:readOnly 鎖互動補 label 繞道 — <label htmlFor> 的 synthetic click
         // 不是 pointer event,cva pointer-events-none 攔不到,點 label 文字仍 toggle。
@@ -434,7 +439,7 @@ Switch.displayName = SwitchPrimitives.Root.displayName
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs
 export const switchMeta = {
   component: 'Switch',
-  family: null, // self-contained primitive(對齊 spec frontmatter self-contained + body L31;非 Family 4)
+  family: null, // self-contained primitive(對齊 spec frontmatter self-contained + 正文「定位」的 Layout Family 那句;非 Family 4)
   variants: {
 
   },

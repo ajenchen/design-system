@@ -14,8 +14,8 @@
 
 ## 2. 為什麼是 release:status 的 pr-checks 欄
 
-- `release:status`(`scripts/release-orchestrator.mjs status`)是唯讀的;pr-checks 欄列出的就是 `release:auto` 合併前會擋下的項目(版號沒升 = `version-not-bumped`,`scripts/release-orchestrator.mjs` 的 versionBump 判定)。最後一輪推之前讀它一次,花幾秒;漏看一次的代價是一整輪 CI(上節約 25.8 分鐘)。
-- 升版號的做法照 152 那次(commit a7c5e3d8):改 `packages/design-system/package.json` 版號 → 跑 `node scripts/sync-version-to-all-manifests.mjs` 同步其他清單 → 帳本開新版那一節 → `governance:generate`。
+- `release:status`(`scripts/tools/release-orchestrator.mjs status`)是唯讀的;pr-checks 欄列出的就是 `release:auto` 合併前會擋下的項目(版號沒升 = `version-not-bumped`,`scripts/tools/release-orchestrator.mjs` 的 versionBump 判定)。最後一輪推之前讀它一次,花幾秒;漏看一次的代價是一整輪 CI(上節約 25.8 分鐘)。
+- 升版號的做法照 152 那次(commit a7c5e3d8):改 `packages/design-system/package.json` 版號 → 跑 `node scripts/generators/sync-version-to-all-manifests.mjs` 同步其他清單 → 帳本開新版那一節 → `governance:generate`。
 
 ## 3. 為什麼寫進 work-process.md「合回點」,不另立規則檔
 

@@ -289,7 +289,7 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
 SortableListItem.displayName = 'SortableListItem'
 
 /**
- * Story auto-compile 中繼資料(scripts/compile-stories.mjs 讀;建置 / 稽核用的說明,元件本身不讀它,畫面與行為不受影響)。
+ * Story auto-compile 中繼資料(scripts/gates/static/compile-stories.mjs 讀;建置 / 稽核用的說明,元件本身不讀它,畫面與行為不受影響)。
  * 值全部取自 sortable-list.spec.md 與本檔,key 與 spec frontmatter 對齊(variants / sizes 皆空)。
  */
 export const sortableListMeta = {

@@ -6,12 +6,13 @@ import * as React from "react"
 import * as HoverCardPrimitive from "@radix-ui/react-hover-card"
 
 import { cn } from "@/lib/utils"
-import { OVERLAY_SIDE_OFFSET, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_AVAILABLE_HEIGHT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
+import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { MOTION_DELAY_RICH_MS, MOTION_DELAY_CLOSE_MS } from "@/design-system/tokens/motion/motion"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
-import { ANCHOR_VISIBILITY_CLASS, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
+import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
+import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
 
 /**
@@ -31,7 +32,7 @@ import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
  * (popover.tsx PopoverContent;tokens/elevation/elevation.spec.md 配對規則)。**不含內距**:ProfileCard 自帶內距,自訂內容自己加。
  * hover-card.spec.md「純行為 primitive」表第 1 列的唯一住所:Avatar hoverCard 內建外殼(avatar.tsx)與所有 story 都消費這一份。
  * 2026-10-20 前這個殼在 DS 裡手抄 14 處、寫法各異(陰影寫在 class / style、有無字色),其中 6 處沒有陰影、1 處連底色邊框都沒有
- * (獨立驗證 OV-V03 / OV-06;M17)。閘:scripts/overlay-story-contract-invariant.mjs S2(HoverCardContent 一律消費這兩份常數)。
+ * (獨立驗證 OV-V03 / OV-06;M17)。閘:scripts/gates/browser/overlay-story-contract-invariant.mjs S2(HoverCardContent 一律消費這兩份常數)。
  */
 export const HOVER_CARD_SURFACE_CLASS = 'bg-surface-raised text-foreground border border-border rounded-lg shadow-[var(--elevation-200)]'
 
@@ -83,16 +84,24 @@ interface HoverCardContentProps extends React.ComponentPropsWithoutRef<typeof Ho
 const HoverCardContent = React.forwardRef<
   React.ElementRef<typeof HoverCardPrimitive.Content>,
   HoverCardContentProps
->(({ className, style, maxHeight, align = "center", sideOffset = OVERLAY_SIDE_OFFSET, collisionPadding = 12, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, onPointerEnter, onPointerLeave, ...props }, ref) => {
+>(({ className, style, maxHeight, side = OVERLAY_PREFERRED_PLACEMENT.hoverCard.side, align = OVERLAY_PREFERRED_PLACEMENT.hoverCard.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, onPointerEnter, onPointerLeave, ...props }, ref) => {
   // 登記進浮層疊(lib/overlay-nesting.ts):卡片是從觸發點開出來的一層 —— 觸發點住在另一層浮層裡時(清單旁的詳情裡的頭像),點卡片不關那一層
   const anchorRegistry = useOverlayAnchorRegistry("hover-card")
   const layerRef = useOverlayLayer<React.ElementRef<typeof HoverCardPrimitive.Content>>(() => regionSourceNode(anchorRegistry), ref)
   // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)
   const attachAnchorVisibility = useAnchorVisibility<React.ElementRef<typeof HoverCardPrimitive.Content>>("hover-card", hideWhenDetached, collisionPadding)
+  // 擺放(全 DS 一支,lib/overlay-placement.ts;elevation.spec.md「擺放」):side 是 left / right 兩側都放不下 → 改擺
+  const overlayPlacement = useOverlayPlacement<React.ElementRef<typeof HoverCardPrimitive.Content>>({
+    enabled: true, side, align, sideOffset, avoidCollisions, collisionPadding,
+    reference: () => placementReferenceOf(anchorRegistry, "hover-card"),
+  })
+  const attachPlacement = overlayPlacement.attach
+  const placement = overlayPlacement.placement
   const visibilityRef = React.useCallback((node: React.ElementRef<typeof HoverCardPrimitive.Content> | null) => {
     attachAnchorVisibility(node)
+    attachPlacement(node)
     layerRef(node)
-  }, [attachAnchorVisibility, layerRef])
+  }, [attachAnchorVisibility, attachPlacement, layerRef])
   // 觸發點那一區的兩軸檔位(不鎖任何一軸;稽核 R7-04 甲:照 density.spec.md 預設「繼承」,只是來源從整頁改成觸發點那一區)
   const { attrs: regionDensity, ref: contentRef } = useTriggerRegionDensity("hover-card", visibilityRef)
   return (
@@ -102,15 +111,19 @@ const HoverCardContent = React.forwardRef<
   // CSS var(--foreground) 繼承 dark 值 → ProfileCard 內部文字變 white 看不見(user 抓的 bug)。
   // Portal 到 body 讓 CSS 繼承 chain 從 app root data-theme 起算,不受 trigger subtree 污染。
   //
-  // collisionPadding=12:Radix / browser 內部 1-2px rounding 讓 visual padding 比 prop 值少 1-2px。
-  // 提高到 12 保證使用者實際看到 ≥ 8px viewport edge gap(overlay-surface「靠邊 8px」canonical)。
+  // collisionPadding = OVERLAY_COLLISION_PADDING(8,與其他錨定浮層同一個;elevation.spec.md「擺放」)。2026-12-08 BL-352 前是 12,
+  // 理由寫「Radix / browser rounding 讓 visual padding 少 1-2px」—— 實測不成立(scripts/gates/browser/overlay-placement-invariant.mjs E 列量貼邊的卡片離視窗邊 = 8)。
   <HoverCardPrimitive.Portal>
     <HoverCardPrimitive.Content
       ref={contentRef}
       {...regionDensity}
-      align={align}
-      sideOffset={sideOffset}
+      // 不必改擺 → 使用端的值原樣;左右都放不下 → useOverlayPlacement 判的值,內容掛 data-side-fallback = 改到哪一側
+      side={placement?.side ?? side}
+      align={placement?.align ?? align}
+      sideOffset={placement?.sideOffset ?? sideOffset}
+      avoidCollisions={avoidCollisions}
       collisionPadding={collisionPadding}
+      data-side-fallback={placement?.fallbackSide}
       // 錨點失去版面時不畫(同 Tooltip;詳 tokens/elevation/overlay-geometry.ts)
       hideWhenDetached={hideWhenDetached}
       className={cn(

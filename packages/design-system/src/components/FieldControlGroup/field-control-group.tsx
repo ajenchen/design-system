@@ -137,7 +137,7 @@ const FieldControlGroup = React.forwardRef<HTMLDivElement, FieldControlGroupProp
 FieldControlGroup.displayName = 'FieldControlGroup'
 
 // Story auto-compile metadata — Phase 4 migration(2026-05-10 #12 task complete)
-// Per scripts/compile-stories.mjs --check。FieldControlGroup is self-contained
+// Per scripts/gates/static/compile-stories.mjs --check。FieldControlGroup is self-contained
 // structural wrapper(border-collapse pattern for Field controls)。
 // **No own sizes** — 不暴露 size prop(不傳遞給 children,無 Context Provider /
 // 無 cloneElement;children 尺寸自管,見上方 docblock「Size」段),

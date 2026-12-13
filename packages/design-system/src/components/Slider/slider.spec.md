@@ -86,7 +86,7 @@ benchmark:
 | **Thumb** 邊框 disabled | `border-border`(= Range disabled 同色)| `--border` |
 | **Thumb** hover | border 升 hover 階(light mode 淺一階 lift,= Button primary hover 邏輯)+ 陰影 `--elevation-100` | `--primary-hover` |
 | **Thumb** active(按壓拖曳) | border 深一階 `primary-active`(= Button active 邏輯)+ 陰影 `--elevation-200` | `--primary-active` |
-| **Thumb** focus | 全域外描邊(`styles/base.css` `:focus-visible`,往外 2px;元件不寫 `outline-none`、不寫 `focus-visible:border-*`);**只在鍵盤聚焦時畫** —— 指標按軌道 / 把手時 Radix 自己 focus() 把手,把手掛 `lib/pointer-focus-guard.ts` 的 `pointerFocusGuard`,按著指標時落下的焦點不畫框(2026-12-01,BL-106;`ds-canonical/references/focus-canonical.md` 第三個差異;閘 `scripts/pointer-focus-ring-inventory.mjs`)| `--ring` |
+| **Thumb** focus | 全域外描邊(`styles/base.css` `:focus-visible`,往外 2px;元件不寫 `outline-none`、不寫 `focus-visible:border-*`);**只在鍵盤聚焦時畫** —— 指標按軌道 / 把手時 Radix 自己 focus() 把手,把手掛 `lib/pointer-focus-guard.ts` 的 `pointerFocusGuard`,按著指標時落下的焦點不畫框(2026-12-01,BL-106;`ds-canonical/references/focus-canonical.md` 第三個差異;閘 `scripts/gates/browser/pointer-focus-ring-inventory.mjs`)| `--ring` |
 | **Disabled cursor** | `cursor-not-allowed` + hover 陰影關閉 | — |
 
 ### 為什麼 thumb 是**白底 + 邊框**,不是**實心 primary**
@@ -149,14 +149,14 @@ Slider 不是 button——它是「當前位置指示器」,底色不該動(動�
 ### 跟 Field 整合
 
 ```tsx
-<Field>
+<Field size="sm">
   <FieldLabel>音量</FieldLabel>
-  <Slider size="md" defaultValue={[60]} />
+  <Slider defaultValue={[60]} />
   <FieldDescription>拖曳調整音量大小</FieldDescription>
 </Field>
 ```
 
-`size` prop 必須跟 Field 內其他 field 元件(Input / Select / NumberInput)傳同一個 size,才能對齊 field-height。
+在 Field 裡不寫 `size` 就跟著 Field 的 size 走(`useResolvedFieldSize(size, 'md')`,同 Switch / Checkbox;解析序見 `../Field/field-controls.spec.md`「Field context cascade — SSOT」size 列),外高與同一 Field 的 Input / Select / NumberInput 對齊同一級 field-height;明寫 `size` 以 prop 為準。2026-12-10(BL-381 M-02)前 Slider 只看自己的 prop,放進 sm / lg 的 Field 仍是 md 高。
 
 ---
 
@@ -251,7 +251,7 @@ Slider 無獨立 `readOnly` prop;但在 `<Field mode="readonly">` 內(2026-06-12
 - 用 Slider 選「連續」或「密集離散」的數值
 - Range mode 用於範圍選取(價格、日期、分數)
 - 搭配顯示值(thumb tooltip 或旁邊的 NumberInput 同步)讓使用者知道精確數字
-- 用 Field 包裝時傳跟 siblings 同一個 `size`
+- 用 Field 包裝時把 `size` 寫在 Field 上,Slider 跟著走(不必在 Slider 上重寫一次)
 
 ❌ **Don't**
 - 用 Slider 選離散少量選項(用 SegmentedControl / RadioGroup)
@@ -297,7 +297,7 @@ Inspector 提供 `min` / `max` / `step` / `defaultValue` × `size` 即時調整(
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `elevation.spec.md`
 - `number-input.spec.md`

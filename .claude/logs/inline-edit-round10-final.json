@@ -4,7 +4,7 @@
     "round": 10,
     "scope": "最終唯讀深研(禁改 code)。站 round7/8/9 上,解兩題:(Q1) mode(edit/readonly/disabled/display)× variant(default/naked)全 8 格矩陣稽核 —— 每格展開後樣式差別 + 真消費者(grep 全庫 file:line 或『0 消費』)+ 合理理由;哪些格站得住、哪些空該收;最乾淨 mode×variant 集合。(Q2) InlineEdit 兩態(read/edit)命名 —— 世界級叫什麼(Atlassian / Chakra / Ant / PatternFly WebFetch verbatim)+ 我方現況命名一致嗎 + read 會不會跟 Field mode display/readonly 打架 + 最該叫什麼。",
     "method": "逐行讀 field-wrapper.tsx cva(base+size+width+全 compoundVariants :98-247)+ field-controls.spec.md:65(mode×variant 有效組合 SSOT canonical);fresh grep 全庫 fieldWrapperStyles 消費者(components+apps)+ cell-registry displayOrDisabled + mode='readonly'/'disabled' 真消費點 + meta.disabled setter;fresh WebFetch Atlassian atlaskit inline-edit types.tsx + Chakra Editable + Ant Typography editable + PatternFly inline-edit design-guidelines 取態命名 verbatim。",
-    "repoRoot": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project",
+    "repoRoot": ".",
     "builds_on": [".claude/logs/inline-edit-round7.json", ".claude/logs/inline-edit-round8-final.json", ".claude/logs/inline-edit-round9-final.json"]
   },
 

@@ -5,7 +5,7 @@ import Ajv2020 from 'ajv/dist/2020.js'
 
 export const DEFAULT_HOOK_EVIDENCE_PLAN = 'infra/governance/hook-evidence-plan.json'
 export const DEFAULT_HOOK_EVIDENCE_PLAN_SCHEMA = 'infra/governance/schemas/hook-evidence-plan.schema.json'
-const COVERAGE_MATRIX = 'scripts/audit-coverage-matrix.mjs'
+const COVERAGE_MATRIX = 'scripts/tools/audit-coverage-matrix.mjs'
 const HOOK_REGISTRATIONS = 'packages/design-system/ds-canonical/hooks/registrations.json'
 const HOOK_ROOT = 'packages/design-system/ds-canonical/hooks'
 const FILE_EVENTS = new Set(['PreToolUse', 'PostToolUse'])
@@ -13,7 +13,7 @@ const FILE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit'])
 const ENFORCEMENT_OUTPUT_MODES = new Set(['blocking', 'governance-context', 'governance-decision', 'governance-context-or-block'])
 // 刻意寫死(fail closed):任何維度悄悄換 tier,這裡就紅,逼人同步 hook evidence plan 與測試。
 // 2026-11-21 39 → 37:dims 58 / 75 原本掛的 check_plugin_fork_health.sh 退場(它在每一種部署情境都提早結束),
-// 兩維改成 DETERMINISTIC(scripts/deep-audit-deterministic-plan.json)。
+// 兩維改成 DETERMINISTIC(scripts/data/deep-audit-deterministic-plan.json)。
 const EXPECTED_HOOK_ENFORCED_DIMENSIONS = 37
 
 function fail(message) {

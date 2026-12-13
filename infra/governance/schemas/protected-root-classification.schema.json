@@ -39,7 +39,7 @@
       }
     },
     "repositoryAreas": {
-      "description": "BL-315: whole-repository closed area classification (first level + second-level directories) with charters; read by scripts/repository-hygiene-invariant.mjs.",
+      "description": "BL-315: whole-repository closed area classification (first level + second-level directories) with charters; read by scripts/gates/static/repository-hygiene-invariant.mjs.",
       "type": "object",
       "additionalProperties": false,
       "required": ["note", "categories", "conventions", "ledgers", "areas", "findings"],

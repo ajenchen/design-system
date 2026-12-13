@@ -3,7 +3,7 @@ name: product-ui-audit
 description: Audit product / consumer UI code (非 design-system 本身) against DS usage discipline + mindset adherence. Catches element misuse / design principle violations / token leakage / geometry bugs / a11y gaps across 7 dimensions. Invoke via /product-ui-audit when user says「audit 這個 UI」「檢查 X feature 用對 DS 嗎」「這段 code 符合設計原則嗎」,or auto-invoked by /prototype Phase 3.5 gate.
 ---
 
-<!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md; provider: codex; do not edit this adapter view. -->
+<!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md; provider: codex; do not edit this adapter view. -->
 <!-- @implements AGENTS.md#稽核 canonical 「| 1 Stakeholder-gate(強制)| 新元件 merge / prototype / demo | artifact-scoped | `/component-quality-gate` / `/prototype` P3.5 / `/product-ui-audit` P5 |」 sha:899ed713ee1e -->
 <!-- @implements AGENTS.md#稽核 canonical 「**Stakeholder-visible artifact**(prototype / 元件 merge / 產品 demo)**必過 code + visual 雙層 audit**(搭配 M6+M10)」 sha:899ed713ee1e -->
 
@@ -54,7 +54,7 @@ Purpose: design-system-audit audits the **DS itself**(spec / cva / SSOT 三方�
 Feature-scoped UI audit 不擴張到無關檔案；但 release、full-repo 或 deep audit 必先依
 `node_modules/@qijenchen/design-system/ds-canonical/references/repository-hygiene.md` 完成一次
 Git-index + nonignored worktree inventory。若 authority repo 的 portable gate 可用，執行
-`node scripts/repository-hygiene-invariant.mjs --profile=product-consumer --check`；否則依同一
+`node scripts/gates/static/repository-hygiene-invariant.mjs --profile=product-consumer --check`；否則依同一
 canonical 手動分類。未掛載的 registered repo 是 unobserved，不可寫成 PASS。
 
 每個 dimension 獨立檢查,產出 findings。詳細 grep pattern + rule 見 `references/audit-checks.md`。

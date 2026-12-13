@@ -166,6 +166,7 @@ const openRef = React.useRef<(() => void) | null>(null)
 | 點了不搶整列 | FileItem 整列略過落在 `actions` 那一層上的點擊(2026-12-04 前是那一層擋冒泡;擋冒泡會讓別的浮層「點外面關閉」失效,BL-214),產品不必自己擋 | `../FileItem/file-item.tsx` `FILE_ITEM_OWN_CLICK` 與 `actions` 那一層的註解(2026-09-24) |
 | 讀屏名稱 | `aria-label` 帶檔名(「下載 report.pdf」),多列才分得出是哪一個檔 | `../FileItem/file-item.spec.md`「A11y 預設」Action button labels |
 | 鍵盤 | 有任何一列有產品動作,清單就是一個 Tab 停靠點(與有 `onRemove` 時相同);`→` 依序走這一列的產品動作、再到移除鈕 | 本檔「A11y 預設 › 檔案清單鍵盤」 |
+| 焦點框 | compact 清單裡有 `status`、只有檔名一行的列(鈕緊貼進度條上方 3.09px),產品動作與移除鈕的焦點框往內;其餘照全域往外。由 FileItem 的列尾承擔,產品不必自己寫(BL-179) | `../FileItem/file-item.spec.md`「焦點框 × 貼著列底的進度條」→「列尾按鈕」 |
 | 沒有動作的列 | 回傳 `null`(例:上傳中的檔還不能下載);只要還有一列有動作,清單仍是一個停靠點 | — |
 
 - **移除鈕固定在最尾端**【AI 推導 2026-11-29】:使用者找移除的位置不因產品動作有幾顆而移動。Ant Design Upload 清單列也是下載在前、移除在後(`{downloadIcon}{removeIcon}`,[ListItem.tsx#L193-L196](https://github.com/ant-design/ant-design/blob/2330acdbb0ea7f94210028ab8fd2c0916bf0fbce/components/upload/UploadList/ListItem.tsx#L193-L196)),圖片卡片是預覽 / 下載 / 移除([#L265-L268](https://github.com/ant-design/ant-design/blob/2330acdbb0ea7f94210028ab8fd2c0916bf0fbce/components/upload/UploadList/ListItem.tsx#L265-L268))。
@@ -217,7 +218,7 @@ const openRef = React.useRef<(() => void) | null>(null)
 
 2026-09-25 待辦總帳 B9「路線乙」(`governance/planning/2026-09-25-interaction-and-hover-remediation.md`),user 逐字(附條件同意,條件查證成立記在該列):「確定建議符合我們一致的設計語言且不違背世界級的設計就照建議」。
 規則與一手依據住 `../../../ds-canonical/references/keyboard-model-canonical.md`「列上有小按鈕的一串」;本段只列本元件的按鍵表。
-判定與執行 = `../../lib/roving-list-keyboard.ts`(2026-09-26 與 Sidebar / TreeView / Command 四份合一,待辦總帳〇節「按鍵規則合併」;判定表 `scripts/test-roving-list-keyboard.mjs`),本元件只提供「誰是列、列裡有哪些東西」;鍵盤處理掛在捕獲階段(同 Sidebar),`description` 裡放進來的選單鈕按 `↓` 也是換列(批次細節 X6)。列裡若有輸入框,它的方向鍵與空白鍵屬於它自己,`Tab` 仍一下離開。
+判定與執行 = `../../lib/roving-list-keyboard.ts`(2026-09-26 與 Sidebar / TreeView / Command 四份合一,待辦總帳〇節「按鍵規則合併」;判定表 `scripts/tests/test-roving-list-keyboard.mjs`),本元件只提供「誰是列、列裡有哪些東西」;鍵盤處理掛在捕獲階段(同 Sidebar),`description` 裡放進來的選單鈕按 `↓` 也是換列(批次細節 X6)。列裡若有輸入框,它的方向鍵與空白鍵屬於它自己,`Tab` 仍一下離開。
 
 | 鍵 | 焦點在列上 | 焦點在這一列的按鈕上(`fileActions` 的產品動作、移除鈕,或 `description` 裡的連結) |
 |---|---|---|
@@ -249,7 +250,7 @@ const openRef = React.useRef<(() => void) | null>(null)
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `empty.spec.md`
 - `file-item.spec.md`

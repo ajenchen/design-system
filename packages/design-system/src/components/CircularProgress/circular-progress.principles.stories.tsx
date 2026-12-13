@@ -11,7 +11,8 @@ import { Empty } from '@/design-system/components/Empty/empty'
 import { Input } from '@/design-system/components/Input/input'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, UsageSection, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ItemContent, ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemContent, ItemPrefix, ROW_TEXT_PADDING } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { cn } from '@/lib/utils'
 
 const meta: Meta = {
   title: 'Design System/Components/CircularProgress/設計原則',
@@ -56,8 +57,8 @@ export const UsageGuidance: Story = {
           {/* 一串同質的載入列(語意清單 ul / li;列距 8px 由 micro 分類器認得的清單結構擁有) */}
           <ul aria-label="載入中的項目" className="flex flex-col gap-2 w-72">
             {Array.from({ length: 4 }).map((_, i) => (
-              // @layout-space-magic-ok: 載入列的外框內距 12 / 8px、列內 旋轉指示 ↔ 文字 8px —— 規格沒寫這兩個值、不由 AI 補進規格(F-S7),沿用已發布值(v0.1.0-beta.147 ec7466f5 同值);指示照 item-anatomy.spec.md「Prefix 垂直對齊」包進 ItemPrefix
-              <li key={i} className="flex items-start gap-2 border border-border rounded-md px-3 py-2 text-body">
+              // @layout-space-magic-ok: 列內 旋轉指示 ↔ 文字 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(v0.1.0-beta.147 ec7466f5 同值);左右 16 = item-anatomy.spec.md「頁面列表」padding-x(每列自己有框、外面的 ul 沒有左右留白;2026-12-12 前借欄位的 --field-px 12,BL-456),上下 = item-anatomy.tsx ROW_TEXT_PADDING(item-anatomy.spec.md「列的上下留白」);指示照同檔「Prefix 垂直對齊」包進 ItemPrefix
+              <li key={i} className={cn('flex items-start gap-2 border border-border rounded-md px-4', ROW_TEXT_PADDING.reading.md)}>
                 {/* size=16 = field-inline canonical;此例為反例(不該多個一起轉)。 */}
                 <ItemPrefix>
                   <CircularProgress size={16} aria-label={`載入項目 ${i + 1}`} />
@@ -71,7 +72,7 @@ export const UsageGuidance: Story = {
 
         <TutorialRule
           title="❌ 不要在本元件外包 overlay 容器做全頁遮罩"
-          note="CircularProgress 是純 primitive,不管 overlay / centering / 背景。全頁 loading 一律走 <Empty icon={<CircularProgress/>}/> compose,不要手刻 absolute inset-0 + flex center"
+          note={'CircularProgress 是純 primitive,不管 overlay / centering / 背景。全頁 loading 有文字解釋時走 <Empty icon={<CircularProgress/>} description="…" /> compose;只有轉圈不得用 Empty,改用具名的 role="status" 包 CircularProgress(empty.spec.md「禁止事項」);都不要手刻 absolute inset-0 + flex center'}
         >
           <ExampleCaption warn>不要加 color / variant / speed / thickness prop — 本元件單一職責</ExampleCaption>
         </TutorialRule>
@@ -119,7 +120,7 @@ export const UsageGuidance: Story = {
           title="Skeleton — 內容佔位(佈局已知、等資料填入)"
           note="List / table / card grid 初次載入——佈局結構確定,只差資料。用 Skeleton 讓版面先定型,避免資料回來時跳動"
         >
-          {/* @layout-space-magic-ok: 骨架列 頭像佔位 ↔ 文字佔位 12px = 載入後那一列的 item-anatomy.spec.md「頁面列表（閱讀式列，以 slot 零件組）」表「prefix ↔ content gap」12px(`gap-3`)(已發布同值) */}
+          {/* @layout-space-magic-ok: 骨架列 頭像佔位 ↔ 文字佔位 12px = 載入後那一列的 item-anatomy.spec.md「頁面列表（以 slot 零件組）」表「prefix ↔ content gap」12px(`gap-3`)(已發布同值) */}
           <div className="flex items-center gap-3 w-72 border border-border rounded-md p-[var(--layout-space-loose)]">
             <Skeleton className="h-10 w-10 rounded-full" />
             {/* @layout-space-magic-ok: 骨架文字兩行之間 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(v0.1.0-beta.147 ec7466f5 同值) */}
@@ -200,7 +201,7 @@ export const ConsumptionScenarioRule: Story = {
           defaultValue="lin.yating@acme.com"
           placeholder="name@company.com"
           aria-label="Email"
-          className="w-72"
+          width={288}
         />
         <ExampleCaption>驗證 email 唯一性(GitHub 註冊場景)</ExampleCaption>
       </TutorialRule>
@@ -211,9 +212,12 @@ export const ConsumptionScenarioRule: Story = {
       >
         {/* 2026-07-04 audit:改消費 <Empty> compose(原手刻垂直堆疊與本則自教規則+spec Do 矛盾)。
             2026-10-27:拿掉外面那層手刻的灰底框(bg-muted/40 不是 DS token,opacity.spec.md 只有 opacity-disabled;稽核 L056),
-            說明改成使用者真的會看到的話 */}
+            說明改成使用者真的會看到的話。
+            2026-12-09(BL-357 規格核對 S1):全頁浮層 = 有框撐滿 → placement="framed"(empty.spec.md「垂直定位」);
+            這張示範卡本身不定高 = 高度跟著內容:2026-12-12 起 framed 在這種地方上下各 --layout-space-bottom,示範卡上下各多 48(真的浮層撐滿時照舊置中) */}
         <div className="w-96">
           <Empty
+            placement="framed"
             icon={<CircularProgress size={48} aria-label="切換工作區中" />}
             title="正在切換工作區"
             description="正在切換到 Acme 工作區,請稍候"
@@ -238,7 +242,7 @@ export const SizeMatchContextRule: Story = {
           defaultValue="lin.yating@acme.com"
           placeholder="name@company.com"
           aria-label="Email"
-          className="w-60"
+          width={240}
         />
       </TutorialRule>
 

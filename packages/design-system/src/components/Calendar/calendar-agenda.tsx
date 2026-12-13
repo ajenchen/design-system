@@ -1,5 +1,5 @@
 // @internal — Calendar 內部的議程檢視(calendar-views.spec.md「議程」;BL-018 由 calendar.tsx 拆出,內容逐字搬移);不從 index 匯出
-// (scripts/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 calendar.tsx 用。
+// (scripts/gates/static/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 calendar.tsx 用。
 import * as React from 'react'
 import { format, startOfDay } from 'date-fns'
 import { cn } from '@/lib/utils'

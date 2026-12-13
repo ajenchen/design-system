@@ -174,7 +174,7 @@ python3 scripts/filmcheck.py layout cap/out            # 全部的 take；也可
 | ERROR | 文字跑出自己的框、被自己的框截掉（沒有刪節號）、被會裁切的容器截掉一部分；同一層的兩段文字疊在一起；破圖（載完卻沒有像素）；整個畫面空白；頁面沒攔截的錯誤 |
 | note | 刪節號或多行截斷（多半是刻意的）、還在載入的圖、主控台錯誤 |
 
-判準沿用設計系統自己的量具：超出會裁切的容器 0.5px 就算，被藏起來的溢出跟露出來的一樣是壞的（`scripts/overflow-indicator-containment.mjs`）；破圖 = 載完、naturalWidth 為 0、不是 SVG（`scripts/lib/launch-browser.mjs`）。捲動區裡捲不到的內容、整段在裁切框外的（輪播的下一張）、浮層蓋在頁面上，都不算。
+判準沿用設計系統自己的量具：超出會裁切的容器 0.5px 就算，被藏起來的溢出跟露出來的一樣是壞的（`scripts/gates/browser/overflow-indicator-containment.mjs`）；破圖 = 載完、naturalWidth 為 0、不是 SVG（`scripts/lib/launch-browser.mjs`）。捲動區裡捲不到的內容、整段在裁切框外的（輪播的下一張）、浮層蓋在頁面上，都不算。
 
 跟 `events`、`cadence` 一樣：**能從源頭修的，照上一節在副本修好、重拍**；刻意的設計留著，在 `notes/` 寫一句為什麼。exit 2 表示有 take 或某個時刻沒檢查到（體檢加進來之前拍的，或當下跑不了）：重拍或逐張看那幾格，不能當成沒有問題。看不到的：iframe 和 closed shadow root 裡的字、CSS 背景圖、畫在 canvas 上的字，靠 qc.md 的逐張看定格。
 

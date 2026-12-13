@@ -8,7 +8,7 @@
  *   - 值是物件 / 陣列就落到 `basic`(`a === b ? 0 : a > b ? 1 : -1`):兩個不同的人員物件恆回 -1,人員 / 多人欄排出來是亂的。
  * 本檔讓每個有 `meta.type` 的欄都有明確的比法,不再經過自動判斷;consumer 自己寫了 `sortingFn` 的欄照 consumer 的(data-table.tsx 前處理)。
  *
- * **各型照什麼排**(規範句住 data-table.spec.md「七、Column Type」排序表;判定表 `scripts/test-data-table-column-sorting.mjs`):
+ * **各型照什麼排**(規範句住 data-table.spec.md「七、Column Type」排序表;判定表 `scripts/tests/test-data-table-column-sorting.mjs`):
  *   - string / url / time:TanStack 內建 `alphanumeric`(不分大小寫、數字段照數值比:「第 2 版」< 「第 10 版」、9:30 < 10:00)——
  *     這就是自動判斷「看得到字串」時本來會選的那支,只是不再隨列數變。
  *   - number / currency / boolean:非空值照 `basic`(= 修前自動判斷給的那支);`null` / 空字串先當最小(`compareScalar`,

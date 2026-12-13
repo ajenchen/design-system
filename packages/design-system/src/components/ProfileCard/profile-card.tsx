@@ -16,6 +16,7 @@ import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { ItemContent } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { OVERLAY_AVAILABLE_HEIGHT } from '@/design-system/tokens/elevation/overlay-geometry'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
  * ProfileCardDefaultActions — canonical 預設 action 組合
@@ -82,14 +83,15 @@ export const ProfileCardDefaultActions = ({
   // Dev-mode warning(對齊本檔 defaultFieldValues dev-warn 先例):預設 actions 沒接 handler
   // = 按鈕點了永遠沒反應(2026-07-06 D4 finding);production 必傳 callback 或自組 actions。
   if (process.env.NODE_ENV !== 'production' && !onChat && !onCall) {
-    console.warn(
+    dsDevWarn(
+      'profile-card/default-actions-without-handlers',
       '[DS ProfileCard] ProfileCardDefaultActions 未接 onChat/onCall——按鈕點擊無反應。請傳入 callback(PersonData.onChat/onCall 會自動 forward)或自組 actions。'
     )
   }
   return (
     <>
       <Button variant="tertiary" size="sm" startIcon={MessageCircle} onClick={onChat} {...actionStates?.chat}>{labels.chat}</Button>
-      {/* 不畫下拉箭頭:按下直接撥出、不開選單(button.spec.md「endIcon 指示按鈕會開啟下一層」;待辦 BL-044,0.1.0-beta.154 拿掉) */}
+      {/* 不畫下拉箭頭:按下直接撥出、不開選單(button.spec.md「Icon › 指示按鈕會開啟下一層」;待辦 BL-044,0.1.0-beta.154 拿掉) */}
       <Button variant="tertiary" size="sm" startIcon={Phone} onClick={onCall} {...actionStates?.call}>{labels.audioCall}</Button>
     </>
   )
@@ -238,7 +240,7 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
     // 理由:人員卡「一 label 一 row」+ React `key` 唯一性。預設欄位的值正規寫法是 `defaultFieldValues`,
     // 撞名時 DEV warn 指出來(那一筆應該搬去 defaultFieldValues);2026-11-16 起訊息不再稱它「舊寫法 / 遷移期」。
     // 文案:prop → I18nProvider 的 `profile-card` 那一組 → DS 預設中文(同 ProfileCardDefaultActions;lib/i18n/README.md「Fallback chain」)
-    // 鍵逐一寫成字面字串(不經包一層的 pick)—— scripts/i18n-label-catalog.mjs 由 t() 呼叫讀出字表的鍵
+    // 鍵逐一寫成字面字串(不經包一層的 pick)—— scripts/gates/static/i18n-label-catalog.mjs 由 t() 呼叫讀出字表的鍵
     const { t } = useI18n()
     const labels: ProfileCardLabels = {
       statusMessage: labelsOverride?.statusMessage ?? t('profile-card', 'statusMessage', DEFAULT_LABELS.statusMessage),
@@ -274,10 +276,12 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
     if (process.env.NODE_ENV !== 'production' && fields) {
       const duplicateEntry = fields.find((f) => f.label === idLabel || f.label === employeeNumberLabel)
       if (duplicateEntry) {
-        console.warn(
+        dsDevWarn(
+          'profile-card/field-duplicates-default',
           `[ProfileCard] "${name}":fields[].label="${duplicateEntry.label}" duplicates a default field ` +
           `(it replaces the default row). Pass default field values via defaultFieldValues={{ id, employeeNumber }} ` +
           `(NAMECARD_DEFAULT_FIELD_KEYS).`,
+          { subject: name },
         )
       }
     }
@@ -287,10 +291,12 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
     // 2026-11-26(workspace F 組 F2)前只在「整個 defaultFieldValues 物件沒傳」時警告 —— PersonDisplay / PeoplePicker / DataTable
     // 人員格經 `buildPersonProfileCard` 一律傳 `{ id, employeeNumber }` 物件,兩個值都是 undefined 也不警告。
     if (process.env.NODE_ENV !== 'production' && missingDefaultKeys.length > 0) {
-      console.warn(
+      dsDevWarn(
+        'profile-card/default-field-value-missing',
         `[ProfileCard] "${name}":default field value missing for ${missingDefaultKeys.join(', ')} — ` +
         `pass it via defaultFieldValues={{ ${missingDefaultKeys.join(', ')} }} (NAMECARD_DEFAULT_FIELD_KEYS). ` +
         `For other description items (email/phone/department/location etc),use \`fields\` prop array.`,
+        { subject: name },
       )
     }
 
@@ -373,7 +379,7 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
 
           {/* Fields section:status defined 才有 border-t separator;無 status section 時去除 border-t(因 ScrollArea 起點已有上方 border-t,不重疊) */}
           <div className={cn('px-4 py-3', status && 'border-t border-divider')}>
-            {/* 欄位值加 break-words:兩欄並排、每欄約 136px(320 − 左右內距 32 − 欄距 16,除以 2)。description-list.spec.md:180 直式的兩條規則同時要守 ——
+            {/* 欄位值加 break-words:兩欄並排、每欄約 136px(320 − 左右內距 32 − 欄距 16,除以 2)。description-list.spec.md:181 直式的兩條規則同時要守 ——
                 自然流文字依字詞換行(「Engineering / Platform」在空白處斷),沒有空白的長字串(email / URL)由 consumer 讓它能斷、不畫進右邊那一欄。
                 ProfileCard 的欄位值兩種都有,所以用 break-words(overflow-wrap: break-word:一個字放不下才在字中斷,同 item-anatomy.tsx / tooltip.tsx / inline-edit.tsx);
                 break-all 會讓多字值從字中間斷(「Engineering / Platfor」+「m」)。2026-10-20 前沒加 → 設計規格頁的 ada.chen@example.com 疊在「團隊」那欄上。

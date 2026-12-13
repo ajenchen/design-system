@@ -53,7 +53,7 @@
    (W3C CSS Custom Properties Level 1:custom property 的 Computed value =「specified value with variables substituted」,
    https://www.w3.org/TR/css-variables-1/#defining-variables)。只寫在 :root 的話,區塊換了密度,lg 分頁高會沿用整頁的標頭高。
    所以宣告在 :root 與每個可能換密度的元素上(選擇器與 uiSize.css「衍生值」段相同)。
-   閘:scripts/test-density-subtree-token-parity.mjs(區塊裡每一顆 token = 整頁直接設成那個密度的值,瀏覽器實算);
+   閘:scripts/tests/test-density-subtree-token-parity.mjs(區塊裡每一顆 token = 整頁直接設成那個密度的值,瀏覽器實算);
    ds-canonical/hooks/lib/_tab_lg_chrome_header_equal.sh 認這一行的寫法(寫回字面值就照舊逐段比對)。 */
 :root,
 [data-density],

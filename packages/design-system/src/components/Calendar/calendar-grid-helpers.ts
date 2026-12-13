@@ -1,5 +1,5 @@
 // @internal — Calendar 月格與週 / 日時間格共用的格陣小工具(BL-018 由 calendar.tsx 拆出,內容逐字搬移);不從 index 匯出
-// (scripts/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 Calendar 資料夾裡的檔用。
+// (scripts/gates/static/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 Calendar 資料夾裡的檔用。
 import { addDays, isSameWeek } from 'date-fns'
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
 

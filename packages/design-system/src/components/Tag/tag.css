@@ -12,8 +12,8 @@
    Calendar 的事件列 / 日期框 /「+N」列 / 星期列內容盒(md 的高與最小寬;列高單位 = Tag md 盒高,calendar.spec.md「間距」)、
    DatePicker.Range 的作用端盒子(高)。
    沒有 Tailwind 轉接名:分類表 product: no 的值不開(token-system.spec.md「擺放」);h-tag-* 2026-12-06 刪除(0.1.0-beta.161,BL-266)。
-   程式對照常數 = tag.tsx TAG_HEIGHT_PX(遮罩與截斷量測要用數字算);兩邊相等由 scripts/token-twin-invariant.mjs
-   靜態鎖住(住處從分類表讀),畫出來的高度由 scripts/tag-field-vertical-inset.mjs I7 在瀏覽器量。
+   程式對照常數 = tag.tsx TAG_HEIGHT_PX(遮罩與截斷量測要用數字算);兩邊相等由 scripts/tools/token-twin-invariant.mjs
+   靜態鎖住(住處從分類表讀),畫出來的高度由 scripts/gates/browser/tag-field-vertical-inset.mjs I7 在瀏覽器量。
 
    ── 只有預設值一段 ──
    標籤盒高不隨密度切換(tag.spec.md「尺寸」:「不隨 density 變化」),所以沒有寬鬆密度覆寫與鎖回標準密度段;

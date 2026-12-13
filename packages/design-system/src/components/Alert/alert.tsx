@@ -1,6 +1,7 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
+import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Notice, useInverseTheme, SUBTLE_ICON_COLOR, type NoticeVariant } from '@/design-system/components/Notice/notice'
 
@@ -63,6 +64,8 @@ export interface AlertProps
     VariantProps<typeof alertVariants> {
   variant?: NoticeVariant
   appearance?: 'subtle' | 'solid'
+  /** 前綴圖示(不傳 = 照 variant;neutral 沒有圖示)。原樣交給 Notice,規則住 notice.spec.md「前綴圖示」(2026-12-10,BL-411)。 */
+  icon?: LucideIcon
   title: React.ReactNode
   description?: React.ReactNode
   endContent?: React.ReactNode
@@ -82,6 +85,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
       variant = 'neutral',
       appearance = 'subtle',
       placement,
+      icon,
       title,
       description,
       endContent,
@@ -114,6 +118,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
     const noticeEl = (
       <Notice
         variant={variant}
+        icon={icon}
         title={title}
         description={description}
         endContent={endContent}

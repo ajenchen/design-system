@@ -602,4 +602,9 @@ export const fileUploadMeta = {
   },
 } as const
 
+// 放進 <Field> 時的控件排法(field.spec.md「如何宣告 block primitive」「已宣告 block」):拖放區是區塊控件、Field 切 block;
+// button variant 是行內的觸發鈕(field.spec.md「Button 是 control 時通常 inline」),維持 inline —— 宣告依 variant 回傳。
+;(FileUpload as unknown as { fieldLayout: (props: FileUploadProps) => 'block' | 'inline' }).fieldLayout = (props) =>
+  props.variant === 'button' ? 'inline' : 'block'
+
 export { FileUpload }

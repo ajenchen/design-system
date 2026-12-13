@@ -1,0 +1,326 @@
+#!/usr/bin/env node
+// meta-test for audit-content-quality — 注入已知違規 → gate 必 exit != 0 → 還原(PNG gate-meta-test 家族)
+// Gate 掃 packages/design-system/src/components/**/*.stories.tsx;無 --fix 時偵測到 violation 即 exit 1。
+// 注入:非 anatomy showcase story 加 deprecated 序號 name(`'1. …'`)→ trips Check 4a nonAnatomyNumbering。
+import { spawnSync } from 'node:child_process'
+import { readFileSync, writeFileSync, unlinkSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+
+// Gate 用 relative path 'packages/design-system/src/components' → 必以 repo root 為 cwd。
+const repoRoot = dirname(dirname(dirname(dirname(dirname(fileURLToPath(import.meta.url))))))
+process.chdir(repoRoot)
+
+const run = () => spawnSync(process.execPath, ['--', 'scripts/gates/static/audit-content-quality.mjs', '--check'], { stdio: 'pipe' }).status ?? 1
+let ok = true
+
+// 1) 現況必 PASS
+if (run() !== 0) { console.error('✗ baseline run 應 PASS 卻 FAIL'); process.exit(1) }
+
+// 2) 注入違規 → 必 FAIL → 還原
+const target = join(repoRoot, 'packages/design-system/src/components/Button/button.stories.tsx')
+const orig = readFileSync(target, 'utf8')
+try {
+  // deprecated 2026-04-26:非 anatomy stories 不該有序號 name(Check 4a nonAnatomyNumbering)
+  const injected = orig + `\nexport const InjectedNumberingViolation = {\n  name: '1. 注入序號違規測試',\n};\n`
+  writeFileSync(target, injected)
+  const code = run()
+  if (code === 0) { console.error('✗ 注入違規後 gate 未 FAIL(detection 失效)'); ok = false }
+  else console.log('✓ 注入違規被抓(exit ' + code + ')')
+} finally {
+  writeFileSync(target, orig)
+}
+
+// 3) JSX canvas 的 Markdown emphasis 會把 ** 原樣顯示,gate 必抓。
+try {
+  const injected = orig + `\nconst injectedMarkdownToken = '跨 expression';\nexport const InjectedMarkdownViolation = {\n  name: '注入星號違規測試',\n  render: () => <p>這是**不會被解析的 {injectedMarkdownToken} 粗體**</p>,\n};\n`
+  writeFileSync(target, injected)
+  const code = run()
+  if (code === 0) { console.error('✗ 注入 literal Markdown 後 gate 未 FAIL'); ok = false }
+  else console.log('✓ 注入 literal Markdown 被抓(exit ' + code + ')')
+} finally {
+  writeFileSync(target, orig)
+}
+
+// 3b) 教學頁 canvas 的 Markdown 反引號會原樣顯示(2026-10-20 T12),gate 必抓;<code> 裡的反引號是程式碼字樣,不算。
+const teachingTarget = join(repoRoot, 'packages/design-system/src/components/Tabs/tabs.principles.stories.tsx')
+const teachingOrig = readFileSync(teachingTarget, 'utf8')
+try {
+  writeFileSync(teachingTarget, teachingOrig + `\nexport const InjectedBacktickViolation = {\n  name: '注入反引號違規測試',\n  render: () => <p>啟用中加 \`pressed\`(不換 variant)</p>,\n};\n`)
+  const code = run()
+  if (code === 0) { console.error('✗ 教學頁注入 literal 反引號後 gate 未 FAIL'); ok = false }
+  else console.log('✓ 教學頁 literal 反引號被抓(exit ' + code + ')')
+  writeFileSync(teachingTarget, teachingOrig + `\nexport const InjectedBacktickInCode = {\n  name: '程式碼字樣不算',\n  render: () => <p><code>{'formatter={(v) => \`$\${v}\`}'}</code></p>,\n};\n`)
+  const codeInCode = run()
+  if (codeInCode !== 0) { console.error('✗ <code> 裡的樣板字串反引號被誤判'); ok = false }
+  else console.log('✓ <code> 裡的反引號不算(exit 0)')
+} finally {
+  writeFileSync(teachingTarget, teachingOrig)
+}
+
+// 3c) 設計規格 / 展示頁也一樣(2026-10-21 r1b fields F8):不在棘輪表上的檔一出現反引號就 FAIL;
+//     棘輪表上的檔數字變大也 FAIL;docs.description(Autodocs 走 Markdown,反引號會變成 code)不算。
+const specTarget = join(repoRoot, 'packages/design-system/src/components/Select/select.anatomy.stories.tsx')
+const specOrig = readFileSync(specTarget, 'utf8')
+try {
+  writeFileSync(specTarget, specOrig + `\nexport const InjectedSpecBacktick = {\n  name: '注入規格頁反引號',\n  render: () => <p>欄位高度跟 \`--field-height-md\` 走</p>,\n};\n`)
+  const code = run()
+  if (code === 0) { console.error('✗ 規格頁(不在棘輪表)注入 literal 反引號後 gate 未 FAIL'); ok = false }
+  else console.log('✓ 規格頁 literal 反引號被抓(exit ' + code + ')')
+  writeFileSync(specTarget, specOrig + `\nexport const InjectedDocsDescriptionBacktick = {\n  name: '文件導讀的反引號不算',\n  parameters: { docs: { description: { story: '欄位高度跟 \`--field-height-md\` 走' } } },\n  render: () => <p>欄位高度示範</p>,\n};\n`)
+  const docsCode = run()
+  if (docsCode !== 0) { console.error('✗ docs.description 裡的反引號被誤判(那裡是 Markdown,會正確變成 code)'); ok = false }
+  else console.log('✓ docs.description 裡的反引號不算(exit 0)')
+  // 複驗 D1(2026-10-21):字串先放進資料陣列再 map 出來(Props 表的說明欄),畫面上一樣原樣顯示 —— 必抓
+  writeFileSync(specTarget, specOrig + `\nconst injectedPropRows = [['variant', '2026-07-09 \`bare\` 退役']];\nexport const InjectedArrayBacktick = {\n  name: '注入陣列字串反引號',\n  render: () => <table><tbody>{injectedPropRows.map(([p, d]) => <tr key={p}><td>{p}</td><td>{d}</td></tr>)}</tbody></table>,\n};\n`)
+  const arrayCode = run()
+  if (arrayCode === 0) { console.error('✗ 資料陣列裡的字串帶反引號(經 map 顯示在畫面上)gate 未 FAIL'); ok = false }
+  else console.log('✓ 資料陣列裡的字串反引號被抓(exit ' + arrayCode + ')')
+  // argTypes description 與 docs.source 由 Storybook 以 Markdown / 程式碼區塊渲染,反引號不會原樣顯示 —— 不算
+  writeFileSync(specTarget, specOrig + `\nexport const InjectedMarkdownRenderedBacktick = {\n  name: 'Markdown 與程式碼區塊的反引號不算',\n  argTypes: { size: { description: '尺寸 \`sm\` / \`md\`' } },\n  parameters: { docs: { source: { code: 'const label = \`已移除\`' } } },\n  render: () => <p>尺寸示範</p>,\n};\n`)
+  const renderedCode = run()
+  if (renderedCode !== 0) { console.error('✗ argTypes description / docs.source 裡的反引號被誤判(那裡會被渲染成 code)'); ok = false }
+  else console.log('✓ argTypes description / docs.source 裡的反引號不算(exit 0)')
+} finally {
+  writeFileSync(specTarget, specOrig)
+}
+const ratchetPath = join(repoRoot, 'scripts/data/content-quality-backtick-baseline.json')
+const ratchetRaw = readFileSync(ratchetPath, 'utf8')
+let ratchetFile = Object.keys(JSON.parse(ratchetRaw).files)[0]
+// 棘輪清零之後(2026-11-05 最後一檔 Sidebar 設計規格的 24 個收掉)表是空的,「表上的檔數字變大」這條規則仍在程式裡、
+// 沒有真資料可測 → 臨時登記一檔 allowed = 1 造對照組,兩面都驗:多 1 個字樣(= 1,沒超過)綠、多 2 個(> 1)紅;結束還原表。
+const synthetic = !ratchetFile
+if (synthetic) {
+  ratchetFile = 'packages/design-system/src/components/Sidebar/sidebar.anatomy.stories.tsx'
+  const table = JSON.parse(ratchetRaw)
+  table.files = { [ratchetFile]: 1 }
+  writeFileSync(ratchetPath, JSON.stringify(table, null, 2) + '\n')
+}
+{
+  const ratchetTarget = join(repoRoot, ratchetFile)
+  const ratchetOrig = readFileSync(ratchetTarget, 'utf8')
+  const probe = (n) => ratchetOrig + Array.from({ length: n }, (_, i) =>
+    `\nexport const InjectedRatchetBacktick${i} = {\n  name: '棘輪表上的檔多一個反引號 ${i}',\n  render: () => <p>多了一個 \`zz-ratchet-probe-${i}\` 字樣</p>,\n};\n`).join('')
+  try {
+    if (synthetic) {
+      writeFileSync(ratchetTarget, probe(1))
+      const within = run()
+      if (within !== 0) { console.error(`✗ 臨時棘輪表 allowed = 1、檔裡 1 個字樣(沒超過)卻 FAIL(exit ${within})`); ok = false }
+      else console.log('✓ 臨時棘輪表:字樣數 = 上限時通過(exit 0)')
+    }
+    writeFileSync(ratchetTarget, probe(synthetic ? 2 : 1))
+    const code = run()
+    if (code === 0) { console.error(`✗ 棘輪表上的檔(${ratchetFile})反引號字樣變多後 gate 未 FAIL`); ok = false }
+    else console.log('✓ 棘輪表上的檔字樣變多被抓(exit ' + code + ')' + (synthetic ? '(臨時登記;正式表已清零)' : ''))
+  } finally {
+    writeFileSync(ratchetTarget, ratchetOrig)
+    if (synthetic) writeFileSync(ratchetPath, ratchetRaw)
+  }
+}
+
+// 4) Reader-facing Autodocs 缺 component 導讀時必 FAIL。
+const docsDescriptionBlock = /\n  parameters: \{\n    docs: \{\n      description: \{\n        component: [^\n]+\n      \},\n    \},\n  \},/
+if (!docsDescriptionBlock.test(orig)) {
+  console.error('✗ 目標檔缺 Autodocs description anchor — 注入基礎失效')
+  process.exit(1)
+}
+try {
+  writeFileSync(target, orig.replace(docsDescriptionBlock, ''))
+  const code = run()
+  if (code === 0) { console.error('✗ 移除 Autodocs component description 後 gate 未 FAIL'); ok = false }
+  else console.log('✓ 缺 Autodocs component description 被抓(exit ' + code + ')')
+} finally {
+  writeFileSync(target, orig)
+}
+
+// 5) Anatomy canonical display name 必精確匹配。
+const anatomyTarget = join(repoRoot, 'packages/design-system/src/components/Button/button.anatomy.stories.tsx')
+const anatomyOrig = readFileSync(anatomyTarget, 'utf8')
+try {
+  writeFileSync(anatomyTarget, anatomyOrig.replace("name: '元件總覽'", "name: '總覽（錯誤注入）'"))
+  const code = run()
+  if (code === 0) { console.error('✗ anatomy canonical 顯示名漂移後 gate 未 FAIL'); ok = false }
+  else console.log('✓ anatomy canonical 顯示名漂移被抓(exit ' + code + ')')
+} finally {
+  writeFileSync(anatomyTarget, anatomyOrig)
+}
+
+// 6) Missing canonical section 必有該 section 自己的 scoped rationale；
+//    不相干的 rationale 不可當整檔 escape。
+try {
+  const injected = `// @anatomy-rationale:\n// ColorMatrix N/A — 注入測試的合法但不相干理由。\n${anatomyOrig}`
+    .replace('export const SizeMatrix =', 'export const InjectedMissingSizeMatrix =')
+  writeFileSync(anatomyTarget, injected)
+  const code = run()
+  if (code === 0) { console.error('✗ missing SizeMatrix 借用不相干 rationale 後 gate 未 FAIL'); ok = false }
+  else console.log('✓ missing anatomy section 的 scoped rationale 規則被抓(exit ' + code + ')')
+} finally {
+  writeFileSync(anatomyTarget, anatomyOrig)
+}
+
+// 7) Showcase 只要求一個有代表性的 reader-facing story；不強迫 export 名為 Default。
+try {
+  writeFileSync(target, orig.replace('export const Default: Story =', 'export const RepresentativeBaseline: Story ='))
+  const code = run()
+  if (code !== 0) { console.error('✗ 非 Default 的 representative showcase 應 PASS 卻 FAIL'); ok = false }
+  else console.log('✓ 非 Default 的 representative showcase 可通過')
+} finally {
+  writeFileSync(target, orig)
+}
+
+// 8) 完全沒有 reader-facing export 的 showcase 必 FAIL。
+try {
+  writeFileSync(target, orig.replace(/^export const /gm, 'const '))
+  const code = run()
+  if (code === 0) { console.error('✗ 空 showcase gate 未 FAIL'); ok = false }
+  else console.log('✓ 空 showcase 被抓(exit ' + code + ')')
+} finally {
+  writeFileSync(target, orig)
+}
+
+// 9) 單一完整 integrated UsageGuidance 合法；任意 thin non-decision story 不合法。
+const principlesTarget = join(repoRoot, 'packages/design-system/src/components/Button/button.principles.stories.tsx')
+const principlesOrig = readFileSync(principlesTarget, 'utf8')
+const singleIntegrated = principlesOrig.replace(
+  /^export const (?!UsageGuidance\b)/gm,
+  'const ',
+)
+try {
+  writeFileSync(principlesTarget, singleIntegrated)
+  const code = run()
+  if (code !== 0) { console.error('✗ 單一 integrated UsageGuidance 應 PASS 卻 FAIL'); ok = false }
+  else console.log('✓ 單一 integrated UsageGuidance 可通過')
+} finally {
+  writeFileSync(principlesTarget, principlesOrig)
+}
+try {
+  writeFileSync(principlesTarget, singleIntegrated.replace('export const UsageGuidance', 'export const StylingNotes'))
+  const code = run()
+  if (code === 0) { console.error('✗ 單一 thin non-decision principle gate 未 FAIL'); ok = false }
+  else console.log('✓ 單一 thin non-decision principle 被抓(exit ' + code + ')')
+} finally {
+  writeFileSync(principlesTarget, principlesOrig)
+}
+
+// 10) test-only 不得與 !test/!dev 組合而從 automation surface 消失。
+if (!orig.includes("tags: ['test-only']")) {
+  console.error('✗ 目標檔缺 test-only probe anchor — 注入基礎失效')
+  process.exit(1)
+}
+try {
+  writeFileSync(target, orig.replace("tags: ['test-only']", "tags: ['test-only', '!test']"))
+  const code = run()
+  if (code === 0) { console.error('✗ test-only + !test visibility drift 未被抓'); ok = false }
+  else console.log('✓ test-only + !test visibility drift 被抓(exit ' + code + ')')
+} finally {
+  writeFileSync(target, orig)
+}
+
+// 11) shared Autodocs filter 是 visibility contract，不可只靠每檔約定。
+const previewTarget = join(repoRoot, 'packages/storybook-config/preview.tsx')
+const previewOrig = readFileSync(previewTarget, 'utf8')
+const previewFilter = "filter: (story: { tags?: string[] }) => !story.tags?.includes('test-only'),"
+if (!previewOrig.includes(previewFilter)) {
+  console.error('✗ shared preview 缺 test-only filter anchor — 注入基礎失效')
+  process.exit(1)
+}
+try {
+  writeFileSync(previewTarget, previewOrig.replace(previewFilter, 'filter: () => true,'))
+  const code = run()
+  if (code === 0) { console.error('✗ 移除 shared Autodocs test-only filter 後 gate 未 FAIL'); ok = false }
+  else console.log('✓ shared Autodocs test-only filter 漂移被抓(exit ' + code + ')')
+} finally {
+  writeFileSync(previewTarget, previewOrig)
+}
+
+// 11b) 一個 title 只能有一個 CSF 檔(2026-10-13):另開一個與 Button 展示頁同 title 的檔(裡面有一則給人看的範例,
+//      其他規則都不會紅)→ 必須以「title 被兩個檔共用」紅 —— 只看 exit code 會被別條規則掩護,所以比對那一條的訊息。
+const dupFile = join(repoRoot, 'packages/design-system/src/components/Button/button-injected-duplicate-title.stories.tsx')
+const buttonTitle = orig.match(/^\s*title:\s*['"]([^'"]+)['"]/m)?.[1]
+if (!buttonTitle) { console.error('✗ Button 展示檔讀不到 title — 注入基礎失效'); process.exit(1) }
+try {
+  writeFileSync(dupFile, `import type { Meta, StoryObj } from '@storybook/react-vite'\nconst meta: Meta = { title: '${buttonTitle}' }\nexport default meta\nexport const InjectedDuplicateTitle: StoryObj = { name: '注入的同 title 檔' }\n`)
+  const r = spawnSync(process.execPath, ['--', 'scripts/gates/static/audit-content-quality.mjs', '--check'], { stdio: 'pipe', encoding: 'utf8' })
+  const hit = (r.status ?? 1) !== 0 && /title "[^"]+" is shared by 2 CSF files/.test(r.stdout)
+  if (!hit) { console.error('✗ 兩個 CSF 檔共用同一個 title 未被抓(exit ' + r.status + ')'); ok = false }
+  else console.log('✓ 兩個 CSF 檔共用同一個 title 被抓(exit ' + r.status + ')')
+} finally {
+  try { unlinkSync(dupFile) } catch {}
+}
+
+// 11c) 複製到剪貼簿的 Toast 不得用 success(Detects 7,2026-11-26;toast.spec.md 變體表 neutral 例「已複製到剪貼簿」)。
+//      紅面比對該條的訊息 + 檔名(只看 exit code 會被別條規則掩護);綠面同一位置只換變體 / 換成「另做一份」的標題 → exit 0。
+const COPY_RULE = /複製到剪貼簿的 Toast 用了 success/
+const runOut = () => spawnSync(process.execPath, ['--', 'scripts/gates/static/audit-content-quality.mjs', '--check'], { stdio: 'pipe', encoding: 'utf8' })
+const copyFaces = [
+  { red: true, what: "toast({ variant: 'success' }) + 複製連結", render: `<button onClick={() => toast({ variant: 'success', title: '已複製任務連結' })}>分享</button>` },
+  { red: false, what: "同一則改 variant: 'neutral'", render: `<button onClick={() => toast({ variant: 'neutral', title: '已複製任務連結' })}>分享</button>` },
+  { red: false, what: "「已複製一份」(另做一份,不是剪貼簿)用 success", render: `<button onClick={() => toast({ variant: 'success', title: '已複製一份' })}>建立副本</button>` },
+  { red: true, what: 'done(複製類標題) 沒給變體(預設 success)', render: `<button onClick={done('已複製分享連結')}>分享</button>` },
+  { red: false, what: "done(複製類標題, 'neutral')", render: `<button onClick={done('已複製分享連結', 'neutral')}>分享</button>` },
+  { red: true, what: 'DemoMenu 項 { done: 複製類標題 } 沒給 doneVariant', render: `<DemoMenu items={[{ label: '複製連結', done: '已複製連結' }]}><button>更多</button></DemoMenu>` },
+  { red: false, what: "DemoMenu 項加 doneVariant: 'neutral'", render: `<DemoMenu items={[{ label: '複製連結', done: '已複製連結', doneVariant: 'neutral' }]}><button>更多</button></DemoMenu>` },
+]
+try {
+  for (const face of copyFaces) {
+    writeFileSync(specTarget, specOrig + `\nexport const InjectedCopyToast = {\n  name: '注入複製類 Toast',\n  render: () => ${face.render},\n};\n`)
+    const r = runOut()
+    const hit = (r.status ?? 1) !== 0 && COPY_RULE.test(r.stdout) && r.stdout.includes('select.anatomy.stories.tsx')
+    if (face.red && !hit) { console.error(`✗ ${face.what} 未被抓(exit ${r.status})`); ok = false }
+    else if (!face.red && r.status !== 0) { console.error(`✗ ${face.what} 被誤判(exit ${r.status})`); ok = false }
+    else console.log(`✓ ${face.what} → ${face.red ? '紅' : '綠'}(exit ${r.status})`)
+  }
+} finally {
+  writeFileSync(specTarget, specOrig)
+}
+// 真檔兩面:把 2026-11-26 修好的那一處改回去(action-bar 的分享鈕;stories-helpers 場景元件的複製 Toast 改寫 success)→ 必紅並指名該檔
+for (const { rel, from, to } of [
+  { rel: 'packages/design-system/src/patterns/action-bar/action-bar.stories.tsx', from: "done('已複製分享連結', 'neutral')", to: "done('已複製分享連結')" },
+  { rel: 'packages/design-system/src/stories-helpers/scene/agent-demo.tsx', from: "toast({ title: '已複製到剪貼簿' })", to: "toast({ variant: 'success', title: '已複製到剪貼簿' })" },
+]) {
+  const realTarget = join(repoRoot, rel)
+  const realOrig = readFileSync(realTarget, 'utf8')
+  if (!realOrig.includes(from)) { console.error(`✗ ${rel} 缺注入錨點「${from}」— 注入基礎失效`); process.exit(1) }
+  try {
+    writeFileSync(realTarget, realOrig.replace(from, to))
+    const r = runOut()
+    const hit = (r.status ?? 1) !== 0 && COPY_RULE.test(r.stdout) && r.stdout.includes(rel)
+    if (!hit) { console.error(`✗ ${rel} 改回 success 未被抓(exit ${r.status})`); ok = false }
+    else console.log(`✓ ${rel} 改回 success 被抓(exit ${r.status})`)
+  } finally {
+    writeFileSync(realTarget, realOrig)
+  }
+}
+
+// 11d) 退役的密度用字「一般密度 / 大密度」(Detects 8,2026-12-11 BL-165)。紅面比對該條訊息 + 檔名 + 行號;
+//      綠面:同一處改寫成「標準 / 寬鬆」、白名單原文片段原封不動 → exit 0;白名單那一行另加一個舊用字 → 仍紅(白名單只包住原文片段)。
+const DENSITY_RULE = /退役的密度用字/
+const densityFaces = [
+  { red: true, rel: 'packages/design-system/src/components/Field/field.spec.md', what: '規格加一句「大密度」', edit: (t) => t + '\n大密度下欄位高 40。\n' },
+  { red: false, rel: 'packages/design-system/src/components/Field/field.spec.md', what: '同一句改「寬鬆密度」', edit: (t) => t + '\n寬鬆密度下欄位高 40。\n' },
+  { red: true, rel: 'packages/design-system/src/components/Button/button.stories.tsx', what: 'story 字串寫「一般密度」', edit: (t) => t + "\nexport const InjectedDensityWording = {\n  name: '一般密度的按鈕',\n};\n" },
+  { red: true, rel: 'packages/design-system/src/components/AppShell/_board-layout.ts', what: '元件註解改回「一般密度」(2026-12-11 修好的那一處)', edit: (t) => t.replace('鎖標準密度,見 _board-card.tsx', '鎖一般密度,見 _board-card.tsx') },
+  { red: false, rel: 'packages/design-system/src/components/Field/field-group.spec.md', what: '白名單的 user 原話原封不動', edit: (t) => t },
+  { red: true, rel: 'packages/design-system/src/components/Field/field-group.spec.md', what: '白名單那一行另加一個「一般密度」', edit: (t) => t.replace('列距從 16(大密度 24)改成 12(大密度 16)', '列距從 16(大密度 24)改成 12(大密度 16)(一般密度另計)') },
+]
+for (const face of densityFaces) {
+  const realTarget = join(repoRoot, face.rel)
+  const realOrig = readFileSync(realTarget, 'utf8')
+  const edited = face.edit(realOrig)
+  if (face.red && edited === realOrig) { console.error(`✗ ${face.what}:注入錨點不在 ${face.rel} — 注入基礎失效`); process.exit(1) }
+  try {
+    writeFileSync(realTarget, edited)
+    const r = runOut()
+    const hit = (r.status ?? 1) !== 0 && DENSITY_RULE.test(r.stdout) && r.stdout.includes(face.rel + ':')
+    if (face.red && !hit) { console.error(`✗ ${face.what} 未被抓(exit ${r.status})`); ok = false }
+    else if (!face.red && r.status !== 0) { console.error(`✗ ${face.what} 被誤判(exit ${r.status})`); ok = false }
+    else console.log(`✓ ${face.what} → ${face.red ? '紅' : '綠'}(exit ${r.status})`)
+  } finally {
+    writeFileSync(realTarget, realOrig)
+  }
+}
+
+// 12) 還原後必 PASS
+if (run() !== 0) { console.error('✗ 還原後應 PASS'); process.exit(1) }
+console.log(ok ? '✅ meta-test PASS' : '❌ meta-test FAIL')
+process.exit(ok ? 0 : 1)

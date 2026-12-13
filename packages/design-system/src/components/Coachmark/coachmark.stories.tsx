@@ -259,7 +259,7 @@ export const CornerFeatureAnnouncement: Story = {
   render: () => <SprintBoardPage />,
 }
 
-// ── test-only:捲動回歸量測夾具(閘 scripts/overlay-story-contract-invariant.mjs R20)──
+// ── test-only:捲動回歸量測夾具(閘 scripts/gates/browser/overlay-story-contract-invariant.mjs R20)──
 // 不是使用建議:說明故意寫到超過 1280×800 的可用高度,只為了讓量具量得到「內容區捲動、標題列與頁腳固定」;
 // 給讀者看的範例用日常長度的說明(story-rules.md「Technical probe visibility」「範例最高準則」、example-selection.md「極端不現實案例」)。
 // 內容超過可用高度時卡片怎麼長、怎麼捲,行為說明住 coachmark.spec.md「高度與捲動」。

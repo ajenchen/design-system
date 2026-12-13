@@ -5,7 +5,7 @@ set -uo pipefail
 # 自己問自己並自我自動改善」(2026-04-26)。
 #
 # Mechanism:
-#   1. Run scripts/score-infra-best-practice.mjs(8 dimensions, 0-100)
+#   1. Run scripts/tools/score-infra-best-practice.mjs(8 dimensions, 0-100)
 #   2. Compare current score to last logged baseline
 #   3. If REGRESSION(score dropped)OR ANY DIM < 80 → inject MAXIMUM-strength
 #      self-improve prompt to next-turn additionalContext
@@ -26,7 +26,7 @@ cd "$PROJECT_DIR" || exit 0
 LOG_FILE=".claude/logs/infra-best-practice-score.jsonl"
 
 # Run scoring(production mode silent stdout, only update log)
-SCORE_OUTPUT=$(node scripts/score-infra-best-practice.mjs --json 2>/dev/null)
+SCORE_OUTPUT=$(node scripts/tools/score-infra-best-practice.mjs --json 2>/dev/null)
 [ -z "$SCORE_OUTPUT" ] && exit 0
 
 CURRENT_SCORE=$(echo "$SCORE_OUTPUT" | jq -r '.finalScore // 0' 2>/dev/null || echo 0)

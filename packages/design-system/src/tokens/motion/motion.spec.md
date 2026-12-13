@@ -27,14 +27,14 @@ Hover delay token 是「hover 觸發 → 延遲 N ms → overlay 顯示」的延
 
 ## 三層 tier 系統
 
-| Token | 值 | 用於 | 為何 |
+| 名字(程式常數,`tokens/motion/motion.ts`) | 值 | 用於 | 為何 |
 |---|---|---|---|
-| `--motion-delay-plain` | `500ms` | Tooltip 純文字提示 | 被動 hint,需 user「真停留」才觸發,避免滑過列表時 N 次視覺擾動。對齊 Material 3 plain tooltip 500ms / Apple HIG ~500ms / shadcn-Radix default 500ms 主流共識 | <!-- @benchmark-unverified: see frontmatter benchmark list for canonical DS source URL -->
-| `--motion-delay-rich` | `700ms` | HoverCard / ProfileCard 內容預覽 | 含 avatar / fields / actions 的 rich content(可能含 fetch)。User 必須「真的想看」才停留 700ms,避免列表掃視時誤觸發 N 個 fetch waterfall |
-| `--motion-delay-close` | `200ms` | 所有 overlay 關閉 | Mouse leave 後給 200ms 緩衝(user 可能誤滑出再回來)。對齊 UX 共識「close delay ≤ open delay」+ 既有 Avatar `closeDelay={200}` 值 |
-| `--motion-delay-skip` | `300ms` | Tooltip 掃描窗口(Provider `skipDelayDuration`) | 剛關掉一個提示後的這段時間內滑到下一個觸發點,下一個提示不再等 plain 的 500ms、立即出現(同一行為的第二階段,`../../components/Tooltip/tooltip.spec.md`「出現時機」)。值沿用 Radix Tooltip Provider 的預設 300ms([Radix Tooltip API Reference · Provider](https://www.radix-ui.com/primitives/docs/components/tooltip#provider)),畫面與行為不變;2026-12-01 BL-148 起由 DS 給,產品的 `<TooltipProvider>` 不帶數字 |
+| `MOTION_DELAY_PLAIN_MS` | `500ms` | Tooltip 純文字提示 | 被動 hint,需 user「真停留」才觸發,避免滑過列表時 N 次視覺擾動。對齊 Material 3 plain tooltip 500ms / Apple HIG ~500ms(Radix 預設 700ms、shadcn 預設 0ms,不算在內,見「世界級對照」) | <!-- @benchmark-unverified: see frontmatter benchmark list for canonical DS source URL;2026-12-12 待辦 BL-378 L-08 改寫此句時對過同檔「世界級對照」表 -->
+| `MOTION_DELAY_RICH_MS` | `700ms` | HoverCard / ProfileCard 內容預覽 | 含 avatar / fields / actions 的 rich content(可能含 fetch)。User 必須「真的想看」才停留 700ms,避免列表掃視時誤觸發 N 個 fetch waterfall |
+| `MOTION_DELAY_CLOSE_MS` | `200ms` | 所有 overlay 關閉 | Mouse leave 後給 200ms 緩衝(user 可能誤滑出再回來)。對齊 UX 共識「close delay ≤ open delay」+ 既有 Avatar `closeDelay={200}` 值 |
+| `MOTION_DELAY_SKIP_MS` | `300ms` | Tooltip 掃描窗口(Provider `skipDelayDuration`) | 剛關掉一個提示後的這段時間內滑到下一個觸發點,下一個提示不再等 plain 的 500ms、立即出現(同一行為的第二階段,`../../components/Tooltip/tooltip.spec.md`「出現時機」)。值沿用 Radix Tooltip Provider 的預設 300ms([Radix Tooltip API Reference · Provider](https://www.radix-ui.com/primitives/docs/components/tooltip#provider)),畫面與行為不變;2026-12-01 BL-148 起由 DS 給,產品的 `<TooltipProvider>` 不帶數字 |
 
-> **2026-11-15 起這三個值只住程式常數** `tokens/motion/motion.ts`(`MOTION_DELAY_PLAIN_MS` / `MOTION_DELAY_RICH_MS` / `MOTION_DELAY_CLOSE_MS`;2026-12-01 加的第四檔 `MOTION_DELAY_SKIP_MS` 同樣只住這裡,根出口公開)。上表第一欄的 `--motion-delay-*` 留作各檔的**規格名**,CSS 宣告已退場:執行期沒有任何 CSS 讀者(Radix 的延遲參數只吃數字,四個消費元件一直讀常數),產品又不讀 motion;舊的保留理由「CSS 留一份給設計稿看 + 未來可能有程式讀」與 `../token-system.spec.md` 第 0 題「禁止『之後可能有人用』就先開」矛盾(稽核 P09 與反查更正;`../orphan-tokens.spec.md` 原 §8 同日撤掉)。寫程式一律 import 常數,不寫 `var(--motion-delay-*)`(讀不到值)。【AI 推導 2026-11-15:照稽核 P09 做的工程收斂,值不變;依據是產品不讀 motion(分類表 `--motion-` 列 `product: no`),不是 user 的決定 —— 2026-11-11 決策頁上 AI 寫在「照既有原則直接做（不用你決定）」清單的那句是「沒人用的名字、值住在別處又沒鎖住的、佔位名字、開頭跟主人對不上的、規格放錯的，全部同值替換或刪除，畫面零差異。」—— 那是 AI 寫的句子,user「看過」不等於同意】
+> **2026-11-15 起這三個值只住程式常數** `tokens/motion/motion.ts`(`MOTION_DELAY_PLAIN_MS` / `MOTION_DELAY_RICH_MS` / `MOTION_DELAY_CLOSE_MS`;2026-12-01 加的第四檔 `MOTION_DELAY_SKIP_MS` 同樣只住這裡,根出口公開)。上表第一欄就是這四個常數;2026-11-15 前另有同值的 CSS 名 `--motion-delay-plain` / `--motion-delay-rich` / `--motion-delay-close`,已退場(帳本 0.1.0-beta.149):執行期沒有任何 CSS 讀者(Radix 的延遲參數只吃數字,四個消費元件一直讀常數),產品又不讀 motion;舊的保留理由「CSS 留一份給設計稿看 + 未來可能有程式讀」與 `../token-system.spec.md` 第 0 題「禁止『之後可能有人用』就先開」矛盾(稽核 P09 與反查更正;`../orphan-tokens.spec.md` 原 §8 同日撤掉)。寫程式一律 import 常數,不寫 `var(--motion-delay-*)`(讀不到值)。【AI 推導 2026-11-15:照稽核 P09 做的工程收斂,值不變;依據是產品不讀 motion(分類表 `--motion-` 列 `product: no`),不是 user 的決定 —— 2026-11-11 決策頁上 AI 寫在「照既有原則直接做（不用你決定）」清單的那句是「沒人用的名字、值住在別處又沒鎖住的、佔位名字、開頭跟主人對不上的、規格放錯的，全部同值替換或刪除，畫面零差異。」—— 那是 AI 寫的句子,user「看過」不等於同意】
 
 ## 為何不用單一值 / 為何不沿用過去 200ms
 
@@ -88,7 +88,7 @@ Hover delay token 是「hover 觸發 → 延遲 N ms → overlay 顯示」的延
 | MUI Tooltip | 100ms(`enterDelay = 100`)| —([來源](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/Tooltip/Tooltip.js#L247)) |
 | **DS canonical(本 spec)** | **500ms** | **700ms** |
 
-500ms 對齊 Material 3 / Apple HIG / shadcn 主流共識(三家集中在 500ms),避 MUI/Ant 100ms(form input fast-tier 不適通用 chrome)+ Radix 700(過保守)兩極端。Rich 700ms 比 plain 多 200ms 反映 fetch / multi-section content「真的想看」門檻。 <!-- @benchmark-unverified: see frontmatter benchmark list for canonical DS source URL -->
+500ms 對齊 Material 3 / Apple HIG(兩家集中在 500ms;shadcn 包 Radix、預設 0ms,見上表,不算在內),避 MUI/Ant 100ms(form input fast-tier 不適通用 chrome)+ Radix 700(過保守)兩極端。Rich 700ms 比 plain 多 200ms 反映 fetch / multi-section content「真的想看」門檻。 <!-- @benchmark-unverified: see frontmatter benchmark list for canonical DS source URL;2026-12-12 待辦 BL-378 L-08 改寫此句時對過同檔「世界級對照」表 -->
 
 ## 相關
 
@@ -138,21 +138,21 @@ Overlay(Tooltip/Popover/HoverCard/DropdownMenu/Dialog/Sheet/FileViewer)的 fade/
 Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animationend`,之後才由 React 重畫把內容卸載或加上 `hidden`;tw-animate-css 的動畫工具類填充模式是 `var(--tw-animation-fill-mode, none)`,動畫最後一格一結束元素就回到自然的樣子(收合內容回到原本高度、浮層回到不透明)。中間那一格不閃,原本**只**靠 Radix Presence 在 `animationend` 處理器裡臨時寫上 inline `animation-fill-mode: forwards`、再用 setTimeout 撤掉(`@radix-ui/react-presence` 1.1.5 `dist/index.mjs:76-91`,原始碼註解自己寫「creating a flash of visible content」)—— 補丁成立的前提是 JS 收尾跟得上 CSS 動畫時鐘;跟不上的環境就會整段長回來一格以上(待辦總帳 T6「收合時子項閃一下才消失」;那是總帳對 user 回報的描述,不是 user 原話)。關閉狀態宣告 forwards 之後,最後一格(高度 0 / 透明 / 滑出畫面)是 CSS 狀態,一直保持到卸載,與 JS 何時收尾無關。只掛在 closed:打開那一段若也 forwards,高度會被鎖在量到的像素,內容之後再變高就長不出來。
 世界級沒有一家把收合終態只交給「動畫最後一格 + JS 補丁」:MUI Collapse 收完寫 inline `height: collapsedSize` 再加 `visibility: hidden`(<https://github.com/mui/material-ui/blob/d544fdd3e0995405751acba7cb4db574338c4427/packages/mui-material/src/Collapse/Collapse.js#L283>);Ant 收合目標值 `{ height: 0, opacity: 0 }` 寫在 inline style(<https://github.com/ant-design/ant-design/blob/bde03c864b2e9feb7f86f86d8a4b4451f8aefa6a/components/_util/motion.ts#L11-L14>);PatternFly TreeView 以 transition-delay 等淡出結束才切 `visibility: hidden`(<https://github.com/patternfly/patternfly/blob/b704123859d43181df66d6ca11b0bf339b5b3a6a/src/patternfly/components/TreeView/tree-view.scss#L383-L407>);Primer TreeView 收合當下卸載(<https://github.com/primer/react/blob/c4189aa896eaf53b7ce41a71150df10d757732f1/packages/react/src/TreeView/TreeView.tsx#L626-L628>)。
 
-**修前實測**(2026-10-07,68d7860d 建置;`scripts/open-close-motion-invariant.mjs` 讓 JS 收尾晚到 200ms):9 個有收起動畫的成員,動畫結束的當下全部看得見(TreeView 子項回到 224px 高、Accordion 58px、思考塊 54px、Dialog / Sheet / FileViewer / Tooltip / HoverCard / DropdownMenu 回到不透明),之後 12–13 格每一格都看得見;修後 0 格。本機 Chromium 在**不**延後收尾時 Radix 補丁撐得住,所以這個閃只在 JS 落後的環境出現 —— 量的是「終態是不是 CSS 狀態」這個性質,不是本機有沒有閃。
+**修前實測**(2026-10-07,68d7860d 建置;`scripts/tools/open-close-motion-invariant.mjs` 讓 JS 收尾晚到 200ms):9 個有收起動畫的成員,動畫結束的當下全部看得見(TreeView 子項回到 224px 高、Accordion 58px、思考塊 54px、Dialog / Sheet / FileViewer / Tooltip / HoverCard / DropdownMenu 回到不透明),之後 12–13 格每一格都看得見;修後 0 格。本機 Chromium 在**不**延後收尾時 Radix 補丁撐得住,所以這個閃只在 JS 落後的環境出現 —— 量的是「終態是不是 CSS 狀態」這個性質,不是本機有沒有閃。
 
 **時長 —— 綁 token,不吃外掛預設**。三份 SSOT 都以 `[--tw-duration:var(--motion-duration-*)]` 綁 motion.css。DS 自己的 CSS 不得重宣告 tw-animate-css 已有的同名 keyframe / `animate-*` 工具類(同名會與外掛工具類併成同一條規則、後寫者勝;2026-10-07 刪掉舊 `styles/base.css` 那份的經過(待辦總帳 T8)→ `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
 **同族另見(2026-10-07 回報;2026-10-13 三項都已收掉)**:
 
-(1)**Tooltip 打開從沒播過進場動畫 —— 已修(2026-10-13,待辦總帳 T10)**。原因:Radix Tooltip 打開時的 `data-state` 是 `delayed-open`(停留等待後打開)/ `instant-open`(焦點打開,或剛關掉一個 Tooltip 隨即移到下一個),從來不是 `open`(`@radix-ui/react-tooltip` `dist/index.mjs:103-104`);而 `overlayMotion` 與 Tooltip 的進場幾何都寫 `data-[state=open]`,兩種打開都對不上。本檔「進出場動畫 token」段第一句寫明 Tooltip 有進出場、機制是 tw-animate-css(= shadcn 官方機制),而 shadcn Tooltip 每次打開都播進場(進場無條件宣告,只有收起看 `data-[state=closed]`:<https://github.com/shadcn-ui/ui/blob/968d8cb9dc42ae5d52e8fd356cf84596ec832a26/apps/v4/registry/new-york-v4/ui/tooltip.tsx#L44>,2026-10-13 開檔核對、2026-11-18 釘版重核);規格沒有區分兩種打開,所以兩種都播。修在 SSOT:`overlay-motion.ts` 的「打開」判準改成「不是 closed」(`not-data-[state=closed]`,檔頭「打開的判準」),一個判準涵蓋 Radix 全部打開狀態;七個浮層元件的進場幾何(fade-in / zoom-in / slide-in-from)改用同一個判準 —— 除了 Tooltip,它們的打開狀態本來就是 `open`,畫面不變。Tooltip 現在打開時淡入 + 從 95% 放大 + 朝觸發點方向滑入 8px,150ms、進場曲線;減少動態下不播。閘:`scripts/motion-ssot-invariant.mjs` M1c(`data-[state=open]:` 開頭的進場一律紅)、`scripts/open-close-motion-invariant.mjs` N1(兩種打開狀態各量一次,1ef86547 的建置兩筆都紅)。
+(1)**Tooltip 打開從沒播過進場動畫 —— 已修(2026-10-13,待辦總帳 T10)**。原因:Radix Tooltip 打開時的 `data-state` 是 `delayed-open`(停留等待後打開)/ `instant-open`(焦點打開,或剛關掉一個 Tooltip 隨即移到下一個),從來不是 `open`(`@radix-ui/react-tooltip` `dist/index.mjs:103-104`);而 `overlayMotion` 與 Tooltip 的進場幾何都寫 `data-[state=open]`,兩種打開都對不上。本檔「進出場動畫 token」段第一句寫明 Tooltip 有進出場、機制是 tw-animate-css(= shadcn 官方機制),而 shadcn Tooltip 每次打開都播進場(進場無條件宣告,只有收起看 `data-[state=closed]`:<https://github.com/shadcn-ui/ui/blob/968d8cb9dc42ae5d52e8fd356cf84596ec832a26/apps/v4/registry/new-york-v4/ui/tooltip.tsx#L44>,2026-10-13 開檔核對、2026-11-18 釘版重核);規格沒有區分兩種打開,所以兩種都播。修在 SSOT:`overlay-motion.ts` 的「打開」判準改成「不是 closed」(`not-data-[state=closed]`,檔頭「打開的判準」),一個判準涵蓋 Radix 全部打開狀態;七個浮層元件的進場幾何(fade-in / zoom-in / slide-in-from)改用同一個判準 —— 除了 Tooltip,它們的打開狀態本來就是 `open`,畫面不變。Tooltip 現在打開時淡入 + 從 95% 放大 + 朝觸發點方向滑入 8px,150ms、進場曲線;減少動態下不播。閘:`scripts/tools/motion-ssot-invariant.mjs` M1c(`data-[state=open]:` 開頭的進場一律紅)、`scripts/tools/open-close-motion-invariant.mjs` N1(兩種打開狀態各量一次,1ef86547 的建置兩筆都紅)。
 
 (2)**Popover 收起從沒播過動畫 —— 已修(2026-10-13,待辦總帳 T11)**。原因:`components/Popover/popover.tsx` 在 `PopoverPrimitive.Portal` 與 Content 之間包了 `PopoverTitleContext.Provider`(eff41482);Portal 外層那個 Presence(`@radix-ui/react-popover` `dist/index.mjs:110`)經 Slot 把 ref 交給 Portal 的直接子元素,落在 Provider 上拿不到節點、讀不到 animation-name,關閉當下整個卸載。修法:Provider 搬到 Portal 外面(React context 本來就穿得過 Portal,PopoverTitle 自動接 `aria-labelledby` 的行為不變)。結果:**Select / Combobox / DatePicker / 篩選面板等所有 Popover 消費者,關閉時都多一段 150ms 淡出 + 縮到 95%**(`--motion-duration-overlay`、出場曲線)—— 這是本檔第一句本來就寫的行為,不是新決定。閘:`open-close-motion-invariant.mjs` E0(關閉當下就卸載 = 紅,1ef86547 的建置 Popover 紅)與新成員 Select(Popover 消費者 + 觸發點箭頭)。關閉之後才量東西的瀏覽器閘,一律等真正的終態(`document.getAnimations()` 跑完、目標卸載),不得放寬門檻。
 
-**同一條的鍵盤面(2026-10-21,r1b fields N1)**:收起動畫只改畫面,**不延後焦點歸還** —— 焦點在關閉的那一刻就還給觸發點、淡出中的浮層 `inert`(`../../lib/overlay-focus-return.ts` `useExitStartFocusReturn`,PopoverContent 掛;同樣有收起動畫的 Dialog / Sheet / FileViewer 走同一支的 `modal` 路徑 —— 收起那一刻同時撤掉這次開啟加上的 aria-hidden,原委見 `ds-canonical/references/keyboard-model-canonical.md`「既有偏差與修法」,待辦總帳 R1b-FN1b)。(2) 落地時沒有這一條:Radix 要等內容卸載才還焦點,Esc 後 150ms 內按 Tab 被吃掉(焦點停在原欄位;可搜尋 Select 掉到 body),當時把 (2) 記成「純畫面變化」不成立。
+**同一條的鍵盤面(2026-10-21,r1b fields N1)**:收起動畫只改畫面,**不延後焦點歸還** —— 焦點在關閉的那一刻就還給觸發點、淡出中的浮層 `inert`(`../../lib/overlay-focus-return.ts` `useExitStartFocusReturn`,PopoverContent 與 DropdownMenuContent / ContextMenuContent 掛 —— 選單修前 Esc 後立刻按 Enter 會執行剛關掉的選單裡反白的那一項,BL-415;同樣有收起動畫的 Dialog / Sheet / FileViewer 走同一支的 `modal` 路徑 —— 收起那一刻同時撤掉這次開啟加上的 aria-hidden,原委見 `ds-canonical/references/keyboard-model-canonical.md`「既有偏差與修法」,待辦總帳 R1b-FN1b)。(2) 落地時沒有這一條:Radix 要等內容卸載才還焦點,Esc 後 150ms 內按 Tab 被吃掉(焦點停在原欄位;可搜尋 Select 掉到 body),當時把 (2) 記成「純畫面變化」不成立。
 
 (3)**展開箭頭與內容的時長不同步 —— 已決定並落地(2026-10-13)**,見下一段「展開箭頭跟它打開的東西同步」。
 
-**機械強制**:`scripts/motion-ssot-invariant.mjs`(靜態:SSOT 以外不得宣告 data-state 開合動畫、提高權重的變體上的動畫一律 `motion-safe:`、打開判準 = 不是 closed(M1c)、SSOT 宣告關閉動畫就帶 `holdClosedEndState`、不重宣告外掛同名動畫、時長綁 token、規格寫的毫秒數與 token 同值、旋轉箭頭消費箭頭常數、用的是下一段消費者表替它登記的那一組,且常數與內容同一份時長與曲線(M6))+ `scripts/open-close-motion-invariant.mjs`(瀏覽器:11 個成員 × 打開播看得見的進場(Tooltip 兩種打開狀態各一次)、關閉播收起動畫、收尾晚到 200ms 的每一格、減少動態下的開與關;有箭頭的 4 個成員再量箭頭與內容的時長 / 曲線、減少動態下箭頭不轉)。兩支都有 `--selftest` 對照組。
+**機械強制**:`scripts/tools/motion-ssot-invariant.mjs`(靜態:SSOT 以外不得宣告 data-state 開合動畫、提高權重的變體上的動畫一律 `motion-safe:`、打開判準 = 不是 closed(M1c)、SSOT 宣告關閉動畫就帶 `holdClosedEndState`、不重宣告外掛同名動畫、時長綁 token、規格寫的毫秒數與 token 同值、旋轉箭頭消費箭頭常數、用的是下一段消費者表替它登記的那一組,且常數與內容同一份時長與曲線(M6))+ `scripts/tools/open-close-motion-invariant.mjs`(瀏覽器:11 個成員 × 打開播看得見的進場(Tooltip 兩種打開狀態各一次)、關閉播收起動畫、收尾晚到 200ms 的每一格、減少動態下的開與關;有箭頭的 4 個成員再量箭頭與內容的時長 / 曲線、減少動態下箭頭不轉)。兩支都有 `--selftest` 對照組。
 
 ## 展開箭頭跟它打開的東西同步(2026-10-13;AI 建議、user 2026-10-07 採納)
 
@@ -170,6 +170,7 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 | 浮層(打開 Popover 的觸發點) | `overlayIndicatorMotion(open)`(`overlay-motion.ts`;常數 `OVERLAY_INDICATOR_OPEN` / `OVERLAY_INDICATOR_CLOSED`) | `--motion-duration-overlay` 150ms | 打開 `--motion-easing-enter`、收起 `--motion-easing-exit`(= `overlayMotion` 的進場 / 出場) | Select(`components/Select/select.tsx#CustomSelect`)、Combobox(`components/Combobox/combobox.tsx#CustomCombobox`)、AgentPanel 歷史(`components/AgentPanel/agent-panel.tsx#AgentPanelHeader`) |
 
 - 這張表是閘的登記簿(`motion-ssot-invariant` M6e 直接讀它):每處會轉的箭頭以 **`檔案#它所在的頂層宣告`**(元件 / 函式名)對應到一列,必須用該列的箭頭常數;同一檔有兩種箭頭(AgentPanel 歷史 vs 思考塊)靠宣告名分開。新增會轉的箭頭要先在這裡登記 `檔案#宣告名` 與它打開的是哪一類 —— 未登記、用了另一組、登記了卻找不到箭頭、**用行號登記**,閘都紅。**不用行號當身分**:行號一改檔就過期(2026-10-20 前的實例,獨立驗證 OV-05 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。宣告改名會讓登記紅(未登記 + 登記過期),那是身分真的變了,改表即可。
+- Select / Combobox 的箭頭有一種情形不轉(2026-12-09):字打在欄位裡的欄位(Select 可搜尋、PeoplePicker 單人、Combobox / PeoplePicker 多人 `searchIn='trigger'`)打開時,箭頭**換成搜尋圖示**、不轉、不做轉場,關上換回箭頭(換回的箭頭從朝下開始,沒有轉回來的那一段)。其餘情形照上表同步旋轉;登記身分不變(箭頭仍在同一個宣告裡)。規則住 `../../components/Field/field-controls.spec.md`「下拉箭頭（Select / Combobox）與類型身份 indicator」段。
 - Sidebar 群組與 DataTable 展開列的內容沒有高度動畫(收起當下隱藏 / 條件渲染),箭頭照樣吃原地展開這一檔:它們同屬「原地展開」,一個 DS 裡原地展開的箭頭只有一種手感(選項原文「側欄群組、表格展開列會從 150 變 200」)。
 - 旋轉角度(`rotate-90` / `rotate-180`)是幾何,由 `patterns/element-anatomy/item-anatomy.spec.md`「Chevron 方向慣例」決定,不在此。旋轉寫在**會轉的那個圖示本身**(Accordion 原本從標題用 `[&[data-state=open]>svg]:rotate-180` 去轉子元素,改成箭頭自己寫 `[[data-state=open]>&]:rotate-180`,畫面相同)。角度看**自己那顆觸發鈕**的狀態(直接父層 `>&`、命名 group 或 JS 狀態),不寫 `[[data-state=open]_&]`(任一層祖先):Sidebar 群組箭頭原本這樣寫,窄螢幕側欄住在 `SheetContent`(`data-state="open"`)裡,收合的群組箭頭也被轉成朝上 —— 2026-10-13 同族掃描時一併改成 `>&`(`components/Sidebar/sidebar.tsx` `SidebarGroupLabel`),寬螢幕畫面不變。
 - 減少動態:箭頭的旋轉過渡只宣告在 `motion-safe:` 底下 —— 要求減少動態時箭頭直接換角度、不轉(與內容不播高度動畫、浮層不播進出場一致;原本是 `motion-reduce:duration-0`,看起來一樣)。
@@ -177,7 +178,7 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 
 **看得見的變化(2026-10-13)**:改前 / 改後對照表(原地展開箭頭的「改後」曲線 2026-12-01 起已再換成 `--motion-easing-standard`)→ `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
-**機械強制**:`scripts/motion-ssot-invariant.mjs` M6(靜態:跟著開合狀態旋轉的箭頭必須消費箭頭常數、旁邊不得另寫字面的 transition / duration / ease、旋轉寫在會轉的元素本身、SSOT 裡箭頭常數與內容常數的時長 / 曲線逐項相等、每處箭頭用的是上表替它登記的那一組(M6e:原地展開的箭頭吃浮層常數會紅 —— 光看「有沒有消費箭頭常數」看不出來,瀏覽器那支的 C1 / C2 只量 4 個成員);1ef86547 的 8 處箭頭全紅)+ `scripts/open-close-motion-invariant.mjs` C1 / C2 / R2(瀏覽器:收起 / 打開動畫開始的那一刻,箭頭的 `transition-duration` / `transition-timing-function` 與內容的 `animation-duration` / `animation-timing-function` 相等;減少動態下箭頭換角度但沒有任何旋轉過渡)。
+**機械強制**:`scripts/tools/motion-ssot-invariant.mjs` M6(靜態:跟著開合狀態旋轉的箭頭必須消費箭頭常數、旁邊不得另寫字面的 transition / duration / ease、旋轉寫在會轉的元素本身、SSOT 裡箭頭常數與內容常數的時長 / 曲線逐項相等、每處箭頭用的是上表替它登記的那一組(M6e:原地展開的箭頭吃浮層常數會紅 —— 光看「有沒有消費箭頭常數」看不出來,瀏覽器那支的 C1 / C2 只量 4 個成員);1ef86547 的 8 處箭頭全紅)+ `scripts/tools/open-close-motion-invariant.mjs` C1 / C2 / R2(瀏覽器:收起 / 打開動畫開始的那一刻,箭頭的 `transition-duration` / `transition-timing-function` 與內容的 `animation-duration` / `animation-timing-function` 相等;減少動態下箭頭換角度但沒有任何旋轉過渡)。
 
 ## 在畫面上變化:開著的浮層換尺寸(2026-11-29,0.1.0-beta.155;BL-071)
 
@@ -212,7 +213,7 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 
 **同一顆曲線的其他消費者**:側欄收合寬度、原地展開的內容與箭頭、輪播指示點 —— 2026-12-01 起改吃同一顆(原本是另一題),見下一段。
 
-**機械強制**:`scripts/open-close-motion-invariant.mjs` W1 / W1b / W2 / W3(瀏覽器,Dialog 展示「開著換寬度」兩個方向:計算後的過渡 = 250ms + 這顆曲線、途中真的在內插且中心 ≤ 1px 不動、減少動態下沒有過渡、打開那一下沒有寬度過渡);`--selftest` 各注入一個壞形狀必紅。
+**機械強制**:`scripts/tools/open-close-motion-invariant.mjs` W1 / W1b / W2 / W3(瀏覽器,Dialog 展示「開著換寬度」兩個方向:計算後的過渡 = 250ms + 這顆曲線、途中真的在內插且中心 ≤ 1px 不動、減少動態下沒有過渡、打開那一下沒有寬度過渡);`--selftest` 各注入一個壞形狀必紅。
 
 ## 在畫面上變化:側欄收合、原地展開、輪播指示點(2026-12-01,0.1.0-beta.158;BL-083)
 
@@ -232,9 +233,9 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 - 減少動態的寫法由 `motion-reduce:duration-0` 統一成只在 `motion-safe:` 底下宣告過渡(工程,看起來一樣)。
 - 世界級指引的原文見上一段「世界級」表(在畫面上開始也結束的變化用兩頭緩,等速只給轉圈圈這類機械動畫)。實作:MUI 收成細列的側欄寬度用兩頭緩的 `sharp` 曲線(<https://github.com/mui/material-ui/blob/5855b60ccd5c4f901de0203fe6bee5f53c4a902d/docs/data/material/components/drawers/demos/mini/MiniDrawer.tsx#L28-L38>、曲線值 <https://github.com/mui/material-ui/blob/5855b60ccd5c4f901de0203fe6bee5f53c4a902d/packages/mui-material/src/styles/createTransitions.js#L14-L31>);原地展開 Angular Material 展開面板 `cubic-bezier(0.4, 0, 0.2, 1)`(<https://github.com/angular/components/blob/196fd792c9812c370c531fc6562977bbf4a898fb/src/material/expansion/expansion-panel.scss#L73>)、Ant Design Collapse `motionEaseInOut`(<https://github.com/ant-design/ant-design/blob/3117ecc1aa1f4f91a378fba6ec2fefebdc3c50d2/components/style/motion/collapse.ts#L6-L13>)、Polaris Collapsible 預設 `--p-motion-ease-in-out`(<https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Collapsible/Collapsible.tsx#L32-L35>)。
 
-**不在此段**:AgentPanel 入口鈕形態切換(`../../components/AgentPanel/agent-panel-fab.spec.md`「動作」2026-09-03 另定 150ms + 進場曲線);進度條填色寬度(`ProgressBar` 的 `transition-all duration-300`)這一題沒有判,維持現狀【AI 推導:不在選項甲範圍】。
+**不在此段**:AgentPanel 入口鈕形態切換(`../../components/AgentPanel/agent-panel-fab.spec.md`「動作」2026-09-03 另定 150ms + 進場曲線);進度條填色寬度(`ProgressBar` 的 `transition-all duration-300`)這一題沒有判,維持現狀【AI 推導:不在選項甲範圍】;開關的圓(`Switch` 圓的 `transition-all duration-150`)寬高是尺寸檔位的固定值,切換時只有位移,不是尺寸變化【AI 推導:讀 `components/Switch/switch.tsx` 的 Thumb,寬高取自尺寸表、開關只改 translate】。
 
-**機械強制**:`scripts/motion-ssot-invariant.mjs` M7(靜態:原地展開 SSOT 內容與箭頭的曲線 = 這顆;DS 原始碼(story 除外)每處寬 / 高 / 內距過渡同一行吃這顆、過渡寫在 `motion-safe:` 底下;AgentPanel 入口鈕那一處登記為例外附理由;`--selftest` 注入改前的側欄、輪播與 `ease-out` 箭頭常數必紅)。原地展開內容與箭頭逐格同步仍由 `scripts/open-close-motion-invariant.mjs` C1 / C2 量。
+**機械強制**:`scripts/tools/motion-ssot-invariant.mjs` M7(靜態:原地展開 SSOT 內容與箭頭的曲線 = 這顆;DS 原始碼(story 除外)每一種會過渡寬 / 高 / 內距的寫法 —— `transition-[…]`、`[transition:…]`、`transition-all`、`[transition-property:…]`、inline style 的 transition、DS 的 CSS 檔 —— 同一行吃這顆、過渡寫在 `motion-safe:` 底下;上一句「不在此段」的三處各登記一筆例外,附理由並逐字引這一句當依據(一筆只涵蓋一處、找不到那一處、依據句被改掉都紅);`--selftest` 注入改前的側欄、輪播、`ease-out` 箭頭常數與每一種寫法必紅)。原地展開內容與箭頭逐格同步仍由 `scripts/tools/open-close-motion-invariant.mjs` C1 / C2 量。
 
 ## hover 回饋不做過渡(2026-09-10 user 原話「第三題改成全部瞬間，確保有SSOT不要有漂移」;2026-09-26 延伸到字色、外框與滑過淡入)
 
@@ -270,7 +271,7 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 
 **不在本規則(2026-09-26 同意範圍未涵蓋,維持現況)**:hover 造成的**形變與高度** —— 微放大(`hover:scale-*`)與陰影升級(`hover:shadow-*` / `hover:[box-shadow:…]`)。目前用到的只有 AI 浮動按鈕(`components/AgentPanel/agent-panel-fab.tsx`,微放大 + 陰影 150ms)與滑桿把手的陰影(`components/Slider/slider.tsx`,外框已瞬間、陰影 150ms)。要不要也改成瞬間是另一題,未經 user 決定前不動。
 
-**機械強制**:`scripts/hover-instant-invariant.mjs` —— 同一個 class 宣告單位(一個 `cn()` / `cva()` 呼叫、一個 `*className` 屬性、一個 class 值的 const 或物件屬性)裡,同時有「hover 驅動的底色 / 字色 / 外框 / ring / 顯隱」與「會過渡同一族屬性、作用在同一個目標(元素本身 vs `after:` 等偽元素 vs 子元素)的 transition」→ 紅。hover class 或 transition 寫在別的 const、經 import 或函式回傳再傳進來也算(例:Calendar 事件方塊的 `CAT_EVENT`、Textarea 的 `fieldDefaultChromeCompounds`)。`--selftest` 的正反例證明它該紅時會紅、該綠時不紅(個數不在此寫死;理由 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。**掃不到**:hover 由 JS 狀態驅動、class 裡看不到 hover 字樣的淡入(例 `opacity: visible ? 1 : 0`),這類由元件自己的規格負責,已知清單見待辦總帳。「底」的滑過疊層(`bg-interaction-hover`,background-image)本來就不會被 `transition-colors` 過渡,天然瞬間。
+**機械強制**:`scripts/gates/static/hover-instant-invariant.mjs` —— 同一個 class 宣告單位(一個 `cn()` / `cva()` 呼叫、一個 `*className` 屬性、一個 class 值的 const 或物件屬性)裡,同時有「hover 驅動的底色 / 字色 / 外框 / ring / 顯隱」與「會過渡同一族屬性、作用在同一個目標(元素本身 vs `after:` 等偽元素 vs 子元素)的 transition」→ 紅。hover class 或 transition 寫在別的 const、經 import 或函式回傳再傳進來也算(例:Calendar 事件方塊的 `CAT_EVENT`、Textarea 的 `fieldDefaultChromeCompounds`)。`--selftest` 的正反例證明它該紅時會紅、該綠時不紅(個數不在此寫死;理由 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。**掃不到**:hover 由 JS 狀態驅動、class 裡看不到 hover 字樣的淡入(例 `opacity: visible ? 1 : 0`),這類由元件自己的規格負責,已知清單見待辦總帳。「底」的滑過疊層(`bg-interaction-hover`,background-image)本來就不會被 `transition-colors` 過渡,天然瞬間。
 
 **落地範圍**:
 - 2026-09-10(底色,一次改完):MenuItem / DropdownMenu 四種項目 / TreeView 列與展開箭頭 / DataTable 列 / Sidebar 選單鈕與兩個動作鈕 / 行內動作鈕與其底色層 / TimePicker 欄 / Calendar 格 / DateGrid 日期 / Button / ScrollArea 捲軸 / InlineEdit / FileItem 兩種列 / Carousel 指示點 / 欄寬把手。箭頭旋轉(`transition-transform`)與指示點寬度(`transition-[width]`)不是顏色,保留。
@@ -278,7 +279,7 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `agent-panel-fab.spec.md`
 - `agent-panel.spec.md`
@@ -286,5 +287,6 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 - `dialog.spec.md`
 - `file-upload.spec.md`
 - `hover-card.spec.md`
+- `scroll-area.spec.md`
 - `sidebar.spec.md`
 - `tree-view.spec.md`

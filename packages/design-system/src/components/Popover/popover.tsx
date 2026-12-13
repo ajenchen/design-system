@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { SurfaceHeader, SurfaceBody, SurfaceFooter, COMPACT_HEADER_SLOT, type SurfaceHeaderProps } from "@/design-system/patterns/overlay-surface/overlay-surface"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { Button } from "@/design-system/components/Button/button"
-import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_VIEWPORT_MAX_WIDTH, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COVER_AVAILABLE_HEIGHT, capHeight, coverAnchorHidden, coverAnchorPosition } from "@/design-system/tokens/elevation/overlay-geometry"
+import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_VIEWPORT_MAX_WIDTH, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COVER_AVAILABLE_HEIGHT, OVERLAY_COVER_PLACEMENT, OVERLAY_PREFERRED_PLACEMENT, capHeight, coverAnchorHidden, coverAnchorPosition } from "@/design-system/tokens/elevation/overlay-geometry"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
@@ -15,7 +15,9 @@ import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { OverlayAnchorScope, elementOfVirtual, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useRegisterVirtualAnchor, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { isInChildLayer, useOverlayLayer } from "@/design-system/lib/overlay-nesting"
-import { ANCHOR_VISIBILITY_CLASS, clipEdgesOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
+import { ANCHOR_VISIBILITY_CLASS, clipEdgesOf, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
+import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/overlay-placement"
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
  * Popover — Radix Popover + 設計系統 token
@@ -79,7 +81,7 @@ const Popover = ({ children, open: openProp, defaultOpen, onOpenChange, ...props
 Popover.displayName = "Popover"
 
 /**
- * 點外面關閉:補回新版 Radix 弄丟的那一下(2026-12-05,BL-261;閘 `scripts/inner-click-outside-dismiss-invariant.mjs` 的 A-rename / A-delete,
+ * 點外面關閉:補回新版 Radix 弄丟的那一下(2026-12-05,BL-261;閘 `scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs` 的 A-rename / A-delete,
  * 拿掉本段的突變 `popover-dropped-press-unguarded` 只在「延到 click 才判點外」的樹上紅)。
  *
  * 為什麼:Radix popover 1.3 起點外關閉延到 click 才判(`deferPointerDownOutside: true`,@radix-ui/react-dismissable-layer 1.2 的
@@ -173,7 +175,7 @@ PopoverTrigger.displayName = PopoverPrimitive.Trigger.displayName
 // 與上一次不同才 `context.onAnchorChange`)。所以交給 Radix 的 ref 的 current 是 getter:consumer 的 current 是同一個東西 → 回同一個包裝;
 // 換成另一個 → 回一個綁定新錨點的新包裝;null → null —— 與直接把 consumer 的 virtualRef 交給 Radix 時,Radix 看到的「換了沒」逐次相同。
 // 只交一個永遠不變的包裝時:浮層還掛著(收起動畫中又被打開、或一直開著)consumer 改指另一個元素,Radix 不重算 → 浮層停在舊錨點、內容卻是新的
-// (Calendar 示範殼開著時點另一個事件;閘 scripts/overlay-cover-anchor-invariant.mjs M 列,對照突變 = 那個寫法)。
+// (Calendar 示範殼開著時點另一個事件;閘 scripts/gates/browser/overlay-cover-anchor-invariant.mjs M 列,對照突變 = 那個寫法)。
 type CoverAwareAnchor = { getBoundingClientRect: () => DOMRect; readonly contextElement: Element | undefined }
 type MeasurableSource = { getBoundingClientRect?: () => DOMRect }
 
@@ -297,11 +299,6 @@ interface PopoverContentProps extends React.ComponentPropsWithoutRef<typeof Popo
   coverAnchor?: boolean
 }
 
-/**
- * coverAnchor 時交給 Radix 的擺法:浮層左上角 = 虛擬錨點的左下角(= 算好的位置),推回由我們算(見 PopoverAnchor 上方「蓋在錨點上」)。
- * `hideWhenDetached: false`:Radix 拿到的是虛擬矩形、不是錨點,不讓它判「錨點看不到」;改由 DS 對真的錨點判(`coverAnchorHidden`,內容掛 `data-cover-anchor-hidden`)。
- */
-const COVER_PLACEMENT = { side: "bottom", align: "start", sideOffset: 0, alignOffset: 0, avoidCollisions: false, collisionPadding: 0, hideWhenDetached: false } as const
 
 /**
  * Popover 外殼的 class —— PopoverContent 與 PopoverSurface 消費同一份(2026-12-01 抽出,BL-120;畫面不變)。
@@ -322,7 +319,7 @@ const POPOVER_SURFACE_CLASS = [
 const PopoverContent = React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Content>,
   PopoverContentProps
->(({ className, style, width, minWidth, maxHeight, coverAnchor = false, align = "center", sideOffset = OVERLAY_SIDE_OFFSET, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, onOpenAutoFocus, onCloseAutoFocus, onInteractOutside, onPointerDownOutside, onPointerDownCapture, onEscapeKeyDown, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, ...props }, ref) => {
+>(({ className, style, width, minWidth, maxHeight, coverAnchor = false, side = OVERLAY_PREFERRED_PLACEMENT.popover.side, align = OVERLAY_PREFERRED_PLACEMENT.popover.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, onOpenAutoFocus, onCloseAutoFocus, onInteractOutside, onPointerDownOutside, onPointerDownCapture, onEscapeKeyDown, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, children, ...props }, ref) => {
   const titleId = React.useId()
   const [hasTitle, setHasTitle] = React.useState(false)
   const titleContext = React.useMemo<PopoverTitleContextValue>(
@@ -371,21 +368,31 @@ const PopoverContent = React.forwardRef<
   // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)。
   // 蓋在錨點上時不經它(上方 coverAwareAnchorOf 另判)
   const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("popover", !coverAnchor && hideWhenDetached, collisionPadding)
+  // 擺放(全 DS 一支,lib/overlay-placement.ts;規則 tokens/elevation/elevation.spec.md「擺放」):左右側兩側都放不下 → 改擺;
+  // 包在 FieldMenuAlignScope 裡(欄位類選單)→ align 跟著欄位位置。collisionPadding 給逐邊物件 = consumer 自訂碰撞,不改擺;coverAnchor 不介入
+  const fieldAlign = React.useContext(FieldMenuAlignContext)
+  const overlayPlacement = useOverlayPlacement<HTMLDivElement>({
+    enabled: !coverAnchor, side, align, sideOffset, avoidCollisions, collisionPadding, fieldAlign,
+    reference: () => placementReferenceOf(anchorRegistry, "popover"),
+  })
+  const attachSideFallback = overlayPlacement.attach
+  const placement = overlayPlacement.placement
   const innerRef = React.useCallback((node: HTMLDivElement | null) => {
     contentRef.current = node
     attachExitFocus(node)
     attachLayer(node)
     attachDroppedPress(node)
     attachAnchorVisibility(node)
+    attachSideFallback(node)
     // 蓋在錨點上:PopoverAnchor 的虛擬錨點在定位計算的那一刻讀這個節點的尺寸(見 PopoverAnchor 上方「蓋在錨點上」)
     if (anchorRegistry) anchorRegistry.coverContent.current = node && coverRef.current ? node : null
     if (typeof ref === 'function') ref(node)
     else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-  }, [ref, attachExitFocus, attachLayer, attachDroppedPress, attachAnchorVisibility, anchorRegistry])
+  }, [ref, attachExitFocus, attachLayer, attachDroppedPress, attachAnchorVisibility, attachSideFallback, anchorRegistry])
   // 開發期提醒:coverAnchor 的位置由 PopoverAnchor 的虛擬錨點算,沒有它就只是一般擺法(Anchor 的登記在 layout effect,這裡讀得到)
   React.useEffect(() => {
     if (process.env.NODE_ENV !== 'production' && coverAnchor && anchorRegistry && !anchorRegistry.virtualAnchor.current) {
-      console.warn('[PopoverContent] coverAnchor 要用 <PopoverAnchor virtualRef> 指定錨點;目前沒有,浮層照一般擺法貼在觸發點旁。')
+      dsDevWarn('popover/cover-anchor-without-virtual-anchor', '[PopoverContent] coverAnchor 要用 <PopoverAnchor virtualRef> 指定錨點;目前沒有,浮層照一般擺法貼在觸發點旁。')
     }
   }, [coverAnchor, anchorRegistry])
   // 關掉 coverAnchor 之後,上一次蓋上時 DS 判的「錨點看不到」記號不能留著(之後由 Radix 的 hideWhenDetached 判)
@@ -404,9 +411,13 @@ const PopoverContent = React.forwardRef<
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
           ref={composedRef}
-          align={align}
-          sideOffset={sideOffset}
+          // 不必改擺 → consumer 傳的值原樣;左右都放不下 / 欄位類選單 → 改交 useOverlayPlacement 判的值,左右都放不下時內容掛 data-side-fallback = 改到哪一側
+          side={placement?.side ?? side}
+          align={placement?.align ?? align}
+          sideOffset={placement?.sideOffset ?? sideOffset}
+          avoidCollisions={avoidCollisions}
           collisionPadding={collisionPadding}
+          data-side-fallback={placement?.fallbackSide}
           // 錨點失去版面時不畫(同 Tooltip;詳 tokens/elevation/overlay-geometry.ts)
           hideWhenDetached={hideWhenDetached}
           // 控制項大小跟觸發點那一區(2026-11-11 user「浮層密度:跟按鈕」;lib/overlay-density.tsx):
@@ -448,11 +459,14 @@ const PopoverContent = React.forwardRef<
             ...style,
           }}
           {...props}
-          {...(coverAnchor ? COVER_PLACEMENT : null)}
+          {...(coverAnchor ? OVERLAY_COVER_PLACEMENT : null)}
           // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):輸入法組字中不關;焦點所在控件宣告了自己還有一層
           // 且在這一層裡面(面板裡改過的欄位 / 鍵盤拖曳中的條件)→ 留給控件、不關;控件在外面(可打字的 DatePicker 欄位 + 它自己的日曆)→ 照舊關這一層
           onEscapeKeyDown={withOverlayEscape(onEscapeKeyDown, () => contentRef.current)}
-        />
+        >
+          {/* 欄位類選單的 align 規則只管這一層,不往浮層裡面的浮層傳(lib/overlay-placement.ts FieldMenuAlignScope) */}
+          <FieldMenuAlignContext.Provider value={false}>{children}</FieldMenuAlignContext.Provider>
+        </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>
     </PopoverTitleContext.Provider>
   )

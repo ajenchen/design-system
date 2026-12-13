@@ -34,7 +34,7 @@ export async function publishStandardFiveStepCiEvidence({
       evidenceKind: 'deep-audit-ci-enforced',
       producer: deepAuditEvidenceContract.genericProducer,
       command: {
-        argv: ['node', 'scripts/produce-standard-ci-evidence.mjs', '--observe', '--allow-network'],
+        argv: ['node', 'scripts/tools/produce-standard-ci-evidence.mjs', '--observe', '--allow-network'],
         cwd: '.',
         exitCode: 0,
         startedAt,

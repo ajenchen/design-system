@@ -251,7 +251,7 @@ echo "Test 25d: memory over the contract cap → advisory, and the label says CI
 yes 'x' | head -101 > "$TMP_PROJECT/governance/memory/feedback_demo.md"
 run_hook "" "$TMP_PROJECT/governance/memory/feedback_demo.md"
 pass_if advisory_only
-pass_if says 'CI fails above this cap: scripts/validate-memory-contract.mjs'
+pass_if says 'CI fails above this cap: scripts/tools/validate-memory-contract.mjs'
 
 # Tests 26–28:provider 解析不到時的兩面(反駁 #2)。上限表抽成 lib 之後,provider 改成「用到才解析」——
 # 這是一次判定收窄:以前任何檔只要 provider 壞了就 exit 2,現在只有要靠 provider 才判得出的路徑還會。

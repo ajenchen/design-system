@@ -1,5 +1,5 @@
 // 「DataTable 放進 Field」的寬度量測夾具(test-only;data-table.stories.tsx「放進 Field 的寬度驗證」渲染它;2026-12-01 BL-123)。
-// 只服務自動量測:scripts/data-table-in-field-width-invariant.mjs 逐格量表格最外層的寬 vs Field 控件列的寬。
+// 只服務自動量測:scripts/gates/browser/data-table-in-field-width-invariant.mjs 逐格量表格最外層的寬 vs Field 控件列的寬。
 // 規則出處:data-table.spec.md「十之一、放進 Field」;Field 的控件排法 = field.spec.md「Control area:Inline vs Block」。
 // 每格包一層 data-in-field-case 給閘定位;欄寬刻意設得比容器窄(160 / 120 / 100,容器 560),依內容寬時整張實測 385
 //(每欄量到 161 / 121 / 101 + 左右框 2;2026-12-01 規格核對),修前縮成這個寬看得出來。閘不寫死這個數,只問有沒有撐到控件列 / 容器寬。

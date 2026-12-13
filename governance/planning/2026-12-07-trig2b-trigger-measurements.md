@@ -1,7 +1,7 @@
 <!-- Authority/status: governance/planning/registry.json -->
 # BL-279 trig2b 實測紀錄(2026-12-07,0.1.0-beta.161)
 
-本檔是 BL-279 凍結名單(`scripts/gate-reachability-baseline.json`)裡 deep audit `--from-ci` 對不上的 11 條、`triggerDeviations` 5 列、`nightlyOnly` 9 支這一包(trig2b)的實測出處。`failure-class-registry.json` 對應列的 `postSubmitWhy` / `deviation` 與 `.github/workflows/ci.yml` 新接步驟的秒數都指這裡。量的樹:`80023e655c3aa282f00fc3058fcfeded73461915`(ds161 HEAD)加本包未提交的改動;機器:本機 macOS,同機另有多個代理在跑,負載寫在每一筆旁邊。CI 數字只讀 GitHub API 的 run / job / step 結論與起訖時間(`gh api`,唯讀),**沒有下載任何日誌或 artifact**。
+本檔是 BL-279 凍結名單(`scripts/data/gate-reachability-baseline.json`)裡 deep audit `--from-ci` 對不上的 11 條、`triggerDeviations` 5 列、`nightlyOnly` 9 支這一包(trig2b)的實測出處。`failure-class-registry.json` 對應列的 `postSubmitWhy` / `deviation` 與 `.github/workflows/ci.yml` 新接步驟的秒數都指這裡。量的樹:`80023e655c3aa282f00fc3058fcfeded73461915`(ds161 HEAD)加本包未提交的改動;機器:本機 macOS,同機另有多個代理在跑,負載寫在每一筆旁邊。CI 數字只讀 GitHub API 的 run / job / step 結論與起訖時間(`gh api`,唯讀),**沒有下載任何日誌或 artifact**。
 
 ## 一、本機耗時(結束碼 / 秒)
 
@@ -11,20 +11,20 @@
 | `npm run --silent build`(根目錄 production app) | 0 | 8 | 6–12 | 新接進 ci.yml verify-static「Root production app build」 |
 | `npx --no-install size-limit` | 1 | 3–5 | 6–12 | dim 50;紅的三項見第三節 |
 | `npm run build-storybook` | 0 | 79 | 6–12 | dim 51 前置(PR 已跑) |
-| `node scripts/sync-ds-canonical.mjs --check` | 0 | 2 | 6–12 | 新接進 ci.yml governance-control-plane(與計畫 canonical-mirror-freshness 逐字相同) |
+| `node scripts/generators/sync-ds-canonical.mjs --check` | 0 | 2 | 6–12 | 新接進 ci.yml governance-control-plane(與計畫 canonical-mirror-freshness 逐字相同) |
 | `npm run --silent test:setup-governance` | 0 | 35 | 6–12 | dim 75(計畫指令) |
-| `node scripts/compile-stories.mjs --all --check` | 0 | 2 | 9 | dim 23 / 45(計畫指令;輸出「67 … aligned; 2 skipped(migration 未做)」) |
-| `node scripts/compile-stories.mjs --all --check --migration-debt-ratchet` | 0 | 2 | 9 | PR CI 那一行(「2 skipped … 與凍結名單 2 支相符」) |
-| `node scripts/visual-audit.mjs --static --scope=all --matrix=theme-density` | 1 | 997 | 9 → 66 | dim 51 計畫指令;145 個情境 × 4 格 = 580 張 |
-| `node scripts/test-audit-hook-quality.mjs` | 0 | 4 | 45–88 | 新接 PR(nightlyOnly) |
-| `node scripts/test-check-branch-protection.mjs` | 0 | 1 | 45–88 | 同上 |
-| `node scripts/test-check-codex-freshness.mjs` | 0 | 7 | 45–88 | 同上 |
-| `node scripts/test-check-codex-freshness-authorization.mjs` | 0 | 0 | 45–88 | 同上 |
-| `node scripts/test-check-plugin-installed.mjs` | 0 | 0 | 45–88 | 同上 |
-| `node scripts/test-check-src-republish.mjs` | 0 | 1 | 45–88 | 同上 |
-| `node scripts/test-neutral-audit-evidence.mjs` | 0 | 3 | 45–88 | 同上 |
-| `node scripts/test-run-gate-meta-tests-isolation.mjs` | 0 | 26 | 45–88 | 同上 |
-| `node scripts/test-verify-deep-audit-coverage.mjs` | 0 | 32 | 9–40 | 同上(prepare-deep-audit-run;CI_ATTESTED 驗收不在這支,由 test-deep-audit-ci-attestation 守) |
+| `node scripts/gates/static/compile-stories.mjs --all --check` | 0 | 2 | 9 | dim 23 / 45(計畫指令;輸出「67 … aligned; 2 skipped(migration 未做)」) |
+| `node scripts/gates/static/compile-stories.mjs --all --check --migration-debt-ratchet` | 0 | 2 | 9 | PR CI 那一行(「2 skipped … 與凍結名單 2 支相符」) |
+| `node scripts/gates/browser/visual-audit.mjs --static --scope=all --matrix=theme-density` | 1 | 997 | 9 → 66 | dim 51 計畫指令;145 個情境 × 4 格 = 580 張 |
+| `node scripts/tests/tools/test-audit-hook-quality.mjs` | 0 | 4 | 45–88 | 新接 PR(nightlyOnly) |
+| `node scripts/tests/tools/test-check-branch-protection.mjs` | 0 | 1 | 45–88 | 同上 |
+| `node scripts/tests/tools/test-check-codex-freshness.mjs` | 0 | 7 | 45–88 | 同上 |
+| `node scripts/tests/test-check-codex-freshness-authorization.mjs` | 0 | 0 | 45–88 | 同上 |
+| `node scripts/tests/test-check-plugin-installed.mjs` | 0 | 0 | 45–88 | 同上 |
+| `node scripts/tests/tools/test-check-src-republish.mjs` | 0 | 1 | 45–88 | 同上 |
+| `node scripts/tests/test-neutral-audit-evidence.mjs` | 0 | 3 | 45–88 | 同上 |
+| `node scripts/tests/test-run-gate-meta-tests-isolation.mjs` | 0 | 26 | 45–88 | 同上 |
+| `node scripts/tests/tools/test-verify-deep-audit-coverage.mjs` | 0 | 32 | 9–40 | 同上(prepare-deep-audit-run;CI_ATTESTED 驗收不在這支,由 test-deep-audit-ci-attestation 守) |
 
 ## 二、CI 讀回(API 結論與起訖時間)
 
@@ -41,7 +41,7 @@ Button 超 6.88 kB(41.4 → 48.28 kB)、AppShell 超 4.16 kB(56.2 → 60.36 kB)�
 
 ## 四、視覺矩陣紅的組成(997 秒那一趟的 report.json)
 
-- 幾何違規 10 筆,全在「寫死單一格的值套到別格」:`scripts/visual-assertions.json` 的 field-vertical 欄位間距 expected 16(md 值,:497 / :782 深色版)只在 light-lg / dark-lg 兩格紅、量到 24px;contextmenu-view-tabs 選中字色 expected #262626(淺色值,:886)只在 dark-md / dark-lg 紅、量到 #ffffff。
+- 幾何違規 10 筆,全在「寫死單一格的值套到別格」:`scripts/data/visual-assertions.json` 的 field-vertical 欄位間距 expected 16(md 值,:497 / :782 深色版)只在 light-lg / dark-lg 兩格紅、量到 24px;contextmenu-view-tabs 選中字色 expected #262626(淺色值,:886)只在 dark-md / dark-lg 紅、量到 #ffffff。
 - render error 72 筆全是 `INSTRUMENT-FAIL … 圖片載入失敗(環境性)`,涉及 16 個 story:14 個各 4 筆(每格一筆),datatable pinned-columns 與 sidebar icon-collapse 各 8 筆(各有兩個情境指向同一 story):本機沙箱不放行外部圖片。
 - 對比 0、a11y 0、像素 diff 不適用(矩陣模式固定 noDiff)。
 
@@ -61,10 +61,10 @@ Button 超 6.88 kB(41.4 → 48.28 kB)、AppShell 超 4.16 kB(56.2 → 60.36 kB)�
 
 ## 六、接受規則 7 的依據(CI 讀回只有結束碼)
 
-- `node scripts/compile-stories.mjs --all --check` 結束碼 0、輸出「; 2 skipped」—— 計畫拒絕任何 skipped,結束碼 0 不等於完成。
+- `node scripts/gates/static/compile-stories.mjs --all --check` 結束碼 0、輸出「; 2 skipped」—— 計畫拒絕任何 skipped,結束碼 0 不等於完成。
 - `node --test <只有 test(..., { skip: true }) 的檔>`(Node v24.14.0)結束碼 0、「ℹ pass 0」—— 計畫 consumer-setup-governance 要「ℹ pass ≥ 1」,結束碼 0 不等於完成。
 
-## 七、兩面對照(突變 → 跑 `node --test scripts/test-deep-audit-ci-attestation.mjs` → 還原並逐位元比對)
+## 七、兩面對照(突變 → 跑 `node --test scripts/tests/lib/test-deep-audit-ci-attestation.mjs` → 還原並逐位元比對)
 
 | 突變 | 結束碼 | 紅的題 |
 |---|---|---|
@@ -89,12 +89,12 @@ Button 超 6.88 kB(41.4 → 48.28 kB)、AppShell 超 4.16 kB(56.2 → 60.36 kB)�
 
 | 項目 | 指令 | 結束碼 | 說明 |
 |---|---|---|---|
-| 規則 6 改量 base 分支當下的 tip | `node --test scripts/test-deep-audit-ci-attestation.mjs` | 0(14 題) | 判定表新增:PR 物件 base 陳舊且是祖先、tip 不是祖先 → 擋;tip 讀不到 → 擋;寫入端 main 前進到非祖先 → 擋;tip 讀取函式 6 格 |
+| 規則 6 改量 base 分支當下的 tip | `node --test scripts/tests/lib/test-deep-audit-ci-attestation.mjs` | 0(14 題) | 判定表新增:PR 物件 base 陳舊且是祖先、tip 不是祖先 → 擋;tip 讀不到 → 擋;寫入端 main 前進到非祖先 → 擋;tip 讀取函式 6 格 |
 | 突變 T1 綁樹改回看 PR 物件的 base.sha | 同上 | 1 | 4 題紅;還原逐位元相同 |
 | 突變 T2 寫入端不讀 tip(改用 PR 物件 base) | 同上 | 1 | runner --from-ci 那題紅 |
 | 突變 T3 tip 讀回不核對 ref | 同上 | 1 | 補 tip 讀取那題之前是 0(漏測),補題後紅 |
 | consumer-setup-governance 0 題守門 | `npm run --silent test:setup-governance` | 0 | ℹ pass 95,本機 75 秒(負載 49–55) |
-| 守門紅面 | `node --test --test-name-pattern='^no-such$' scripts/test-setup-governance.mjs` | 1 | 印「0 題跑完」,2 秒;同一個紅面也寫進 test-deep-audit-ci-attestation 接受規則 7 那題 |
-| 守門紅面(直接 node 跑) | `node --test-name-pattern='^no-such$' -- scripts/test-setup-governance.mjs` | 1 | 第一版只靠 after 斷言時是 0(直接 node 跑,after 失敗不改結束碼),補 `process.exitCode = 1` 後 1 |
-| 矩陣模式寫死值只在它寫給的那一格驗 | `node scripts/test-visual-audit.mjs` | 0(84 題) | 判定表 7 題(含 field-vertical lg、contextmenu-view-tabs 深色兩個形狀)+ 初始 globals 與 preview.tsx 逐字一致 + 接線 |
+| 守門紅面 | `node --test --test-name-pattern='^no-such$' scripts/tests/test-setup-governance.mjs` | 1 | 印「0 題跑完」,2 秒;同一個紅面也寫進 test-deep-audit-ci-attestation 接受規則 7 那題 |
+| 守門紅面(直接 node 跑) | `node --test-name-pattern='^no-such$' -- scripts/tests/test-setup-governance.mjs` | 1 | 第一版只靠 after 斷言時是 0(直接 node 跑,after 失敗不改結束碼),補 `process.exitCode = 1` 後 1 |
+| 矩陣模式寫死值只在它寫給的那一格驗 | `node scripts/tests/gates/browser/test-visual-audit.mjs` | 0(84 題) | 判定表 7 題(含 field-vertical lg、contextmenu-view-tabs 深色兩個形狀)+ 初始 globals 與 preview.tsx 逐字一致 + 接線 |
 | 突變 M1 每格都套寫死值 / M2 顏色也按密度判 / M3 引擎不消費篩選結果 | 同上 | 1 / 1 / 1 | M3 在補接線題之前是 0,補題後紅;還原逐位元相同 |

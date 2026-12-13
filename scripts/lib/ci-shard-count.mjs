@@ -1,0 +1,39 @@
+/**
+ * 分片閘在 PR CI 切幾片 —— 由 .github/workflows/ci.yml 的 matrix 推導(BL-291,2026-12-08,0.1.0-beta.162)。
+ *
+ * 為什麼:夜間 meta-test 為了裝進單支預算,只跑「與 PR 同切法的第 0 片」(test-calendar-month-invariant 0/3、test-escape-and-focus-contract 0/6、
+ * test-overlay-nested-dismiss 0/5、test-data-table-panel-reset-clear 0/5)。分母原本寫死在 meta-test 裡、與 ci.yml 的 matrix 各寫一份 ——
+ * ci.yml 拆格(BL-046 那種)時夜間那一片就不再是 PR 的第 0 格,單支預算的實測依據也跟著失效,卻沒有任何東西會紅。
+ * 這裡讀 ci.yml:找出跑 `node <gate> … --shard="$SHARD"`(或 `${{ matrix.shard }}`)的步驟,回它那個 job 的 matrix.shard 有幾格。
+ * 找不到、或兩個 job 切法不同 → 丟錯(量具失效),不退回寫死的數字。
+ */
+import { readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import yaml from 'yaml'
+
+const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+const SHARD_ARG = /--shard=(?:"\$\{?SHARD\}?"|\$\{?SHARD\}?|"?\$\{\{\s*matrix\.shard\s*\}\}"?)(?=\s|$)/
+
+/** 純函式:workflow(已解析)裡跑 gate(repo 相對路徑)且帶 matrix 分片參數的 job → 分片數。 */
+export function shardCountFromWorkflow(doc, gate) {
+  const escaped = gate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const runsGate = new RegExp(`(?:^|\\s)node\\s+(?:\\./)?${escaped}(?=\\s)`)
+  const counts = new Map()
+  for (const [jobId, job] of Object.entries(doc?.jobs ?? {})) {
+    const lines = (job?.steps ?? []).flatMap((step) => String(step?.run ?? '').split('\n')).filter((line) => !/^\s*#/.test(line))
+    if (!lines.some((line) => runsGate.test(line) && SHARD_ARG.test(line))) continue
+    const shards = job?.strategy?.matrix?.shard
+    if (!Array.isArray(shards) || shards.length === 0) throw new Error(`ci-shard-count:${jobId} 跑 ${gate} 帶 --shard,卻沒有 matrix.shard`)
+    counts.set(jobId, shards.length)
+  }
+  if (counts.size === 0) throw new Error(`ci-shard-count:ci.yml 沒有任何一步跑 ${gate} 並帶 --shard="$SHARD"(量具失效,不退回寫死的分片數)`)
+  const distinct = [...new Set(counts.values())]
+  if (distinct.length > 1) throw new Error(`ci-shard-count:${gate} 在不同 job 切法不同(${[...counts].map(([j, n]) => `${j}=${n}`).join('、')})`)
+  return distinct[0]
+}
+
+/** 讀 repo 的 ci.yml 回 gate 在 PR CI 切幾片。 */
+export function ciShardCount(gate, { root = DEFAULT_ROOT } = {}) {
+  return shardCountFromWorkflow(yaml.parse(readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8')), gate)
+}

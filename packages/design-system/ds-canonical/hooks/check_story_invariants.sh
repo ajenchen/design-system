@@ -30,7 +30,8 @@
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「**手刻 `<div px-loose border-b border-divider>` header 或 `<div rounded bg-surface shadow-elevation>` 殼 = drift**,必消費 primitive」 sha:c611805bd874
 # @implements packages/design-system/src/tokens/color/color.spec.md#Action — Primary 「**連結 hover = 換色(`text-primary-hover`),不用底線**」 sha:3de9e8b6b0cf
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#元件一律定義在 module 層 「story 需要小元件(`Section` / `Toggle` / `Swatch` / `Page` 這種),**定義在檔案 module 層**,不要寫在 `render()` 內」 sha:4bf0dc562bdb
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#按鈕 variant 「`secondary` **只用在正面與負面選項並存時代表正面那個**(儲存草稿 vs 放棄變更);單獨的觸發鈕 / 取消 / 一般輔助動作一律 `tertiary`」 sha:04b8d0d92d21
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#按鈕 variant 「`secondary` **只用在正面與負面選項並存時代表正面那個**(儲存草稿 vs 放棄變更);單獨的觸發鈕 / 取消 / 一般輔助動作一律 `tertiary`」 sha:9701ba0ff94b
+# @implements-reviewed 2026-12-11: 「按鈕 variant」這版只把出處的檔名加行號改成「`button.tsx` `buttonVariants` 的 `defaultVariants`」(舊行號早已指錯行,BL-411 位移後改宣告名);規則句與本檔 R 判定不變
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止 「**展示層 story 禁原生 `<button>` / `<input>` / `<textarea>` / `<select>`**」 sha:7378aa910603
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
@@ -120,7 +121,7 @@ esac
 
 # Common filters
 case "$TOOL" in Edit|Write|MultiEdit) ;; *) exit 0 ;; esac
-# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/hook-ci-replay-invariant.mjs 照它只對 .stories.tsx 啟動子行程)
+# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/gates/static/hook-ci-replay-invariant.mjs 照它只對 .stories.tsx 啟動子行程)
 # @replay-path-suffixes: .stories.tsx
 case "$FILE_PATH" in *.stories.tsx) ;; *) exit 0 ;; esac
 
@@ -241,17 +242,29 @@ rule_anatomy() {
   governance_mask_comments < "$TMP" > "$TMP_MASKED" \
     || governance_hook_integrity_fail 'story invariant anatomy comment mask failed'
 
+  # BL-232(1)(2026-12-11):proposed-text-v1(runner-v1)交來的是整份寫完的檔,磁碟上的同一個檔就是寫入前的樣子。
+  # 有寫入前內容 → 同一套判法也算一次寫入前的違規,只報「寫入後多出來的」(以 規則 + 該行原文 為鍵,數量相減;
+  # 同 check_item_list_gap.sh 的作法)—— 沒動到的既有違規不再擋這次寫入;改到的行、新加的行、拿掉 asChild / 檔首豁免
+  # 這類「沒改那一行、但讓那一行變成違規」的改動照擋。寫入前整檔豁免(檔首 @anatomy-exempt)= 寫入前 0 筆。
+  # CI 靜態重播(GOVERNANCE_STATIC_REPLAY=1)磁碟 = 同一份,相減會全歸零 → 重播照舊整份判。
+  BEFORE_SRC="-"; BEFORE_MASKED="-"  # 不用 local:RETURN trap 要讀得到
+  if [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" = "runner-v1" ] && [ "${GOVERNANCE_STATIC_REPLAY:-0}" != "1" ] && [ -f "$FILE_PATH" ] \
+    && ! sed -n '1,3p' "$FILE_PATH" 2>/dev/null | grep -qE '//[[:space:]]*@anatomy-exempt:'; then
+    BEFORE_SRC=$(mktemp "${TMPDIR:-/tmp}/check-story-invariants-anatomy-before.XXXXXX") || governance_hook_integrity_fail 'story invariant anatomy before-image scratch file unavailable'
+    BEFORE_MASKED=$(mktemp "${TMPDIR:-/tmp}/check-story-invariants-anatomy-before-masked.XXXXXX") || { rm -f -- "$BEFORE_SRC"; governance_hook_integrity_fail 'story invariant anatomy before-image masked scratch file unavailable'; }
+    trap 'rm -f -- "$TMP" "$TMP_MASKED" "$BEFORE_SRC" "$BEFORE_MASKED"' RETURN
+    cat -- "$FILE_PATH" > "$BEFORE_SRC" || governance_hook_integrity_fail 'story invariant anatomy before-image read failed'
+    governance_mask_comments < "$BEFORE_SRC" > "$BEFORE_MASKED" \
+      || governance_hook_integrity_fail 'story invariant anatomy before-image comment mask failed'
+  fi
+
   local violations
-  violations=$(python3 - "$FILE_PATH" "$TMP" "$TMP_MASKED" <<'PY'
+  violations=$(python3 - "$FILE_PATH" "$TMP" "$TMP_MASKED" "$BEFORE_SRC" "$BEFORE_MASKED" <<'PY'
 import re
 import sys
+from collections import Counter
 
-file_path, source_path, masked_path = sys.argv[1:]
-with open(source_path, encoding='utf-8') as source:
-    lines = source.read().splitlines()
-# 遮罩是逐位元組換成空白(perl 不解碼),所以用位元組算位置
-with open(masked_path, 'rb') as masked_source:
-    masked_bytes = masked_source.read()
+file_path, after_source_path, after_masked_path, before_source_path, before_masked_path = sys.argv[1:]
 
 allowed_first_tags = {
     'MenuItem', 'ItemIcon', 'ItemAvatar', 'ItemLabel', 'ItemSuffix',
@@ -273,8 +286,10 @@ raw_field = re.compile(r'<input\b[^>]*className="[^"]*\bh-field-')
 # 全域 :focus-visible 藍框、樣式跟 DS 元件不一致(agent 並存範例用滑鼠開 modal 就出鍵盤框)。
 # 豁免:前 3 行內有 asChild(Radix 觸發殼慣例)、同行 sr-only(測試輔助)、@anatomy-exempt-next。
 raw_control = re.compile(r'<(button|input|textarea|select)\b')
+# 開標籤的屬性裡 {…}(含 `=>`、巢狀到三層)整段跳過:以前 `[^>]*` 在 onClick={() => …} 的 `>` 停住,有字的關閉鈕漏抓(BL-232(3))
+_braced = r'\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}'
 dismiss_button = re.compile(
-    r'<Button\b[^>]*>\s*(關閉|Close|Dismiss|取消|Cancel)\s*</Button>',
+    r'<Button\b(?:[^>{}]|' + _braced + r')*>\s*(關閉|Close|Dismiss|取消|Cancel)\s*</Button>',
 )
 dismiss_context = re.compile(
     r'onClose\b|onDismiss\b|<(Dialog|Sheet|Popover|Coachmark|Surface)Header\b'
@@ -297,100 +312,140 @@ footer_close = re.compile(rb'</(?:Dialog|Sheet|Popover|Surface|Coachmark|AlertDi
 # 等換行,讀檔時 \r\n 也被轉成 \n),逐行累加會和只認 \n、逐位元組的遮罩錯位(fd654d52 前一個 U+2028 就把位置推到下一行,
 # 「關閉」下一行是 <DialogFooter> 時被當成在頁腳裡放行;h46 再驗 K2)。所以只給 in_footer 另讀一份原文(newline='' 不轉換行),
 # 用同一個 splitlines(keepends=True) 切 → 行號與 lines 一一對應,每行在原文的起點 + 行內字數 = 原文位置,再換成 UTF-8 位元組數。
+# A.2 / A.5 也用同一份遮罩切出的行(masked_lines,BL-232(2)):以前用未遮的 lines,`// 不用 <table>`、`{/* <input> */}` 都命中。
 # 其他規則照舊用 lines。
-with open(source_path, encoding='utf-8', newline='') as raw_source:
-    raw_text = raw_source.read()
-raw_line_starts = []
-_offset = 0
-for _raw_line in raw_text.splitlines(keepends=True):
-    raw_line_starts.append(_offset)
-    _offset += len(_raw_line)
-
-
-def in_footer(index, char_start):
-    if index >= len(raw_line_starts):  # 行數對不上(不該發生)→ 不放行(照 B 判)
-        return False
-    position = len(raw_text[:raw_line_starts[index] + char_start].encode('utf-8'))
-    before = masked_bytes[:position]
-    depth = len(footer_open.findall(before)) - len(footer_self_closing.findall(before)) - len(footer_close.findall(before))
-    return depth > 0
 overlay_surface = re.compile(
     r'<div[^>]*className="[^"]*\babsolute\b[^"]*(bg-|shadow-|border)',
 )
 overlay_dismiss = re.compile(r'onClose\b|onDismiss\b|setOpen\(false\)')
 
-findings = []
-skip_next = False
-for index, line in enumerate(lines):
-    row = index + 1
-    if skip_next:
-        skip_next = False
-        continue
-    if exempt_next.search(line):
-        skip_next = True
-        continue
 
-    preview = line.lstrip()[:120]
-    match = item_row.search(line)
-    if match and match.group(1) not in allowed_first_tags:
-        findings.append(
-            f'\n[A.1 hand-craft item-anatomy] {file_path}:{row}\n'
-            f'  > {preview}\n'
-            '  改用 <MenuItem> + slot components'
-        )
+def scan(source_path, masked_path):
+    """一份內容的 R1 違規:[(鍵 = 規則 + 該行原文, 訊息)]。寫入前 / 寫入後各算一次(BL-232(1))。"""
+    with open(source_path, encoding='utf-8') as source:
+        lines = source.read().splitlines()
+    # 遮罩是逐位元組換成空白(perl 不解碼),所以用位元組算位置
+    with open(masked_path, 'rb') as masked_source:
+        masked_bytes = masked_source.read()
+    with open(source_path, encoding='utf-8', newline='') as raw_source:
+        raw_text = raw_source.read()
+    raw_line_starts = []
+    masked_lines = []
+    _offset = 0
+    _byte_offset = 0
+    for _raw_line in raw_text.splitlines(keepends=True):
+        raw_line_starts.append(_offset)
+        _body = (_raw_line.splitlines() or [''])[0]
+        _body_bytes = len(_body.encode('utf-8'))
+        masked_lines.append(masked_bytes[_byte_offset:_byte_offset + _body_bytes].decode('utf-8', errors='replace'))
+        _offset += len(_raw_line)
+        _byte_offset += len(_raw_line.encode('utf-8'))
 
-    if '/DataTable/' not in file_path and raw_table.search(line):
-        findings.append(
-            f'\n[A.2 raw <table>] {file_path}:{row}\n'
-            f'  > {preview}\n'
-            '  改用 <DataTable columns={...} data={...} />'
-        )
+    def in_footer(index, char_start):
+        if index >= len(raw_line_starts):  # 行數對不上(不該發生)→ 不放行(照 B 判)
+            return False
+        position = len(raw_text[:raw_line_starts[index] + char_start].encode('utf-8'))
+        before = masked_bytes[:position]
+        depth = len(footer_open.findall(before)) - len(footer_self_closing.findall(before)) - len(footer_close.findall(before))
+        return depth > 0
 
-    if loading_surface.search(line):
-        lookahead = '\n'.join(lines[index + 1:index + 5])
-        if re.search(r'\bCircularProgress\b', f'{line} {lookahead}'):
-            findings.append(
-                f'\n[A.3 hand-craft loading] {file_path}:{row}\n'
+    def masked(index):
+        # 行數對不上(不該發生)→ 用未遮的行(寧可多擋,不漏)
+        return masked_lines[index] if index < len(masked_lines) else lines[index]
+
+    findings = []
+    skip_next = False
+    for index, line in enumerate(lines):
+        row = index + 1
+        if skip_next:
+            skip_next = False
+            continue
+        if exempt_next.search(line):
+            skip_next = True
+            continue
+
+        preview = line.lstrip()[:120]
+        match = item_row.search(line)
+        if match and match.group(1) not in allowed_first_tags:
+            findings.append((
+                'A.1 hand-craft item-anatomy\t' + line.strip(),
+                f'\n[A.1 hand-craft item-anatomy] {file_path}:{row}\n'
                 f'  > {preview}\n'
-                '  改用 <Empty icon={<CircularProgress />} description="..." />'
-            )
+                '  改用 <MenuItem> + slot components'
+            ))
 
-    if raw_control.search(line) and 'sr-only' not in line and '/anatomy' not in file_path and '.principles.' not in file_path:
-        lookbehind = '\n'.join(lines[max(0, index - 3):index + 1])
-        if 'asChild' not in lookbehind:
-            findings.append(
-                f'\n[A.5 raw form control] {file_path}:{row}\n'
+        if '/DataTable/' not in file_path and raw_table.search(masked(index)):
+            findings.append((
+                'A.2 raw <table>\t' + line.strip(),
+                f'\n[A.2 raw <table>] {file_path}:{row}\n'
                 f'  > {preview}\n'
-                '  改用 <Button> / <Input> / <Textarea> / <Select>(asChild 觸發殼與 sr-only 測試輔助除外)'
-            )
+                '  改用 <DataTable columns={...} data={...} />'
+            ))
 
-    if raw_field.search(line):
-        findings.append(
-            f'\n[A.4 hand-craft field] {file_path}:{row}\n'
-            f'  > {preview}\n'
-            '  改用 <Input> / <NumberInput> / <Select> / <Combobox>'
-        )
+        if loading_surface.search(line):
+            lookahead = '\n'.join(lines[index + 1:index + 5])
+            if re.search(r'\bCircularProgress\b', f'{line} {lookahead}'):
+                findings.append((
+                    'A.3 hand-craft loading\t' + line.strip(),
+                    f'\n[A.3 hand-craft loading] {file_path}:{row}\n'
+                    f'  > {preview}\n'
+                    '  改用 <Empty icon={<CircularProgress />} description="..." />'
+                ))
 
-    dismiss_match = dismiss_button.search(line)
-    if dismiss_match and not in_footer(index, dismiss_match.start()):
-        context = '\n'.join(lines[max(0, index - 4):index + 5])
-        if dismiss_context.search(context):
-            findings.append(
-                f'\n[B dismiss via label] {file_path}:{row}\n'
+        if raw_control.search(masked(index)) and 'sr-only' not in line and '/anatomy' not in file_path and '.principles.' not in file_path:
+            lookbehind = '\n'.join(lines[max(0, index - 3):index + 1])
+            if 'asChild' not in lookbehind:
+                findings.append((
+                    'A.5 raw form control\t' + line.strip(),
+                    f'\n[A.5 raw form control] {file_path}:{row}\n'
+                    f'  > {preview}\n'
+                    '  改用 <Button> / <Input> / <Textarea> / <Select>(asChild 觸發殼與 sr-only 測試輔助除外)'
+                ))
+
+        if raw_field.search(line):
+            findings.append((
+                'A.4 hand-craft field\t' + line.strip(),
+                f'\n[A.4 hand-craft field] {file_path}:{row}\n'
                 f'  > {preview}\n'
-                '  改用 iconOnly X Button'
-            )
+                '  改用 <Input> / <NumberInput> / <Select> / <Combobox>'
+            ))
 
-    if overlay_surface.search(line):
-        lookahead = '\n'.join(lines[index:index + 7])
-        if overlay_dismiss.search(lookahead):
-            findings.append(
-                f'\n[C hand-craft overlay] {file_path}:{row}\n'
-                f'  > {preview}\n'
-                '  改用 <Popover> / <HoverCard> / <Tooltip> / <Dialog>'
-            )
+        dismiss_match = dismiss_button.search(line)
+        if dismiss_match and not in_footer(index, dismiss_match.start()):
+            context = '\n'.join(lines[max(0, index - 4):index + 5])
+            if dismiss_context.search(context):
+                findings.append((
+                    'B dismiss via label\t' + line.strip(),
+                    f'\n[B dismiss via label] {file_path}:{row}\n'
+                    f'  > {preview}\n'
+                    '  改用 iconOnly X Button'
+                ))
 
-sys.stdout.write('\n'.join(findings))
+        if overlay_surface.search(line):
+            lookahead = '\n'.join(lines[index:index + 7])
+            if overlay_dismiss.search(lookahead):
+                findings.append((
+                    'C hand-craft overlay\t' + line.strip(),
+                    f'\n[C hand-craft overlay] {file_path}:{row}\n'
+                    f'  > {preview}\n'
+                    '  改用 <Popover> / <HoverCard> / <Tooltip> / <Dialog>'
+                ))
+
+    return findings
+
+
+after_findings = scan(after_source_path, after_masked_path)
+if before_source_path != '-':
+    # BL-232(1):寫入前已有的同一筆(規則 + 該行原文)不算這次的;數量相減(多抄一份一模一樣的照算新的)
+    remaining = Counter(key for key, _ in scan(before_source_path, before_masked_path))
+    fresh = []
+    for key, message in after_findings:
+        if remaining[key] > 0:
+            remaining[key] -= 1
+            continue
+        fresh.append((key, message))
+    after_findings = fresh
+sys.stdout.write('\n'.join(message for _, message in after_findings))
 PY
 ) || governance_hook_integrity_fail 'story invariant anatomy scan failed'
 
@@ -494,7 +549,7 @@ rule_category() {
 
   # 2026-06-11 deep-audit R2(n=36):category-matrix.json 為 SSOT(對齊 audit dim 11)—
   # traitShape != true 的 category(internal=optional / pattern / token / template)不跑 trait 檢查。
-  # Category resolution 消費既有 classification SSOT(M23,scripts/category-classification-invariant.mjs
+  # Category resolution 消費既有 classification SSOT(M23,scripts/gates/static/category-classification-invariant.mjs
   # L73-77 resolveCategory):internal 權威訊號 = frontmatter `internal: true` OR traits `- isInternal`
   # (9 元件用 trait 形式:Command / SelectMenu / HoverCard 等);patterns/ → pattern;其餘 components/
   # → component。Registry path 用 GOVERNANCE_PROJECT_DIR fallback(R8 同 idiom,防相對路徑靜默失效)。
@@ -689,29 +744,54 @@ rule_name_jargon() {
     governance_hook_integrity_fail 'R5 story target is unavailable or unsafe'
   fi
 
+  # 2026-12-11(BL-318 R1):R5 管的是讀者看得到的 story 名稱。標 `tags: ['test-only']` 的 story 不在側欄、不進 Autodocs
+  # (story-rules.md「Technical probe visibility」),它的名字讀者看不到。哪些行讀者看不到 = scripts/lib/reader-visible-story.mjs
+  # 的判定(發版同意算「user 看得到的內容」用的同一份;本檔不另寫解析):整檔看不到 → 不判;部分看不到 → 那幾行換成空行
+  # (行號不變)再判;檔裡沒有 test-only、解析器載不到、語法錯誤 → 照整檔判(保守)。
+  local SCAN_FILE="$SAFE_FILE" READER_CLI READER_VERDICT READER_SCRATCH=""
+  if grep -qF 'test-only' "$SAFE_FILE"; then
+    READER_CLI="$(cd "$(dirname "$0")/../../../.." 2>/dev/null && pwd -P)/scripts/lib/reader-visible-story.mjs"
+    if [ -f "$READER_CLI" ] \
+      && READER_VERDICT=$(cd "$(dirname "$READER_CLI")" && node -- "$READER_CLI" --hidden-lines "$SAFE_FILE" 2>/dev/null); then
+      case "$READER_VERDICT" in
+        hidden) return 0 ;;
+        ranges\ *)
+          READER_SCRATCH=$(mktemp "${TMPDIR:-/tmp}/check-story-invariants-r5.XXXXXX") \
+            || governance_hook_integrity_fail 'R5 reader-visible scratch file unavailable'
+          awk -v ranges="${READER_VERDICT#ranges }" '
+            BEGIN { n = split(ranges, parts, " "); for (i = 1; i <= n; i++) { split(parts[i], ab, "-"); lo[i] = ab[1] + 0; hi[i] = ab[2] + 0 } }
+            { hide = 0; for (i = 1; i <= n; i++) if (NR >= lo[i] && NR <= hi[i]) hide = 1; print (hide ? "" : $0) }
+          ' "$SAFE_FILE" > "$READER_SCRATCH" \
+            || { rm -f -- "$READER_SCRATCH"; governance_hook_integrity_fail 'R5 reader-visible masking failed'; }
+          SCAN_FILE="$READER_SCRATCH"
+          ;;
+      esac
+    fi
+  fi
+
   local violations=""
-  LAYER_HITS=$(grep -m 5 -nE "name:\s*['\"][^'\"]*\bL[0-9]\b" "$SAFE_FILE" 2>/dev/null)
+  LAYER_HITS=$(grep -m 5 -nE "name:\s*['\"][^'\"]*\bL[0-9]\b" "$SCAN_FILE" 2>/dev/null)
   [ -n "$LAYER_HITS" ] && violations="${violations}
 ⚠️ story name 含 L<n> layer 代號:
 ${LAYER_HITS}
   → 改人話描述"
 
-  CANON_HITS=$(grep -m 5 -nE "name:\s*['\"][^'\"]*\bcanonical\b" "$SAFE_FILE" 2>/dev/null)
+  CANON_HITS=$(grep -m 5 -nE "name:\s*['\"][^'\"]*\bcanonical\b" "$SCAN_FILE" 2>/dev/null)
   [ -n "$CANON_HITS" ] && violations="${violations}
 ⚠️ story name 含 'canonical' spec 內部術語:
 ${CANON_HITS}
   → 移除 canonical 後綴"
 
-  SPEC_HITS=$(grep -m 3 -nE "name:\s*['\"][^'\"]*\(spec\b" "$SAFE_FILE" 2>/dev/null)
+  SPEC_HITS=$(grep -m 3 -nE "name:\s*['\"][^'\"]*\(spec\b" "$SCAN_FILE" 2>/dev/null)
   [ -n "$SPEC_HITS" ] && violations="${violations}
 ⚠️ story name 引用 spec:
 ${SPEC_HITS}"
 
   # R5.5(2026-05-17 升級補 gap):中英夾雜 detection — common-word 應中文化
-  # 對齊 story-rules.md「name: 必中文人話」+ M10 proactive scan。
+  # 對齊 story-rules.md「Title 命名 › Story `name:` field 必中文人話」+ M10 proactive scan。
   # Exempt list:framework / brand / DS API value names(中英並列習慣保留英)
   # Python single-file 一次掃整檔(grep regex 對 unicode + word-boundary 在 macOS bash 不穩)
-  MIXED_HITS=$(python3 - "$SAFE_FILE" <<'PY'
+  MIXED_HITS=$(python3 - "$SCAN_FILE" <<'PY'
 import re
 import sys
 
@@ -733,7 +813,8 @@ with open(sys.argv[1], encoding='utf-8') as story:
             if hits >= 10:
                 break
 PY
-) || governance_hook_integrity_fail 'R5 mixed-language story-name scan failed'
+) || { [ -n "$READER_SCRATCH" ] && rm -f -- "$READER_SCRATCH"; governance_hook_integrity_fail 'R5 mixed-language story-name scan failed'; }
+  [ -n "$READER_SCRATCH" ] && rm -f -- "$READER_SCRATCH"
   [ -n "$MIXED_HITS" ] && violations="${violations}
 ⚠️ story name 中英夾雜(common-word jargon 應中文化):
 ${MIXED_HITS}
@@ -1218,12 +1299,12 @@ rule_component_in_render() {
 # 我沒有特別要求為何要使用 secondary?root cause 是什麼?我們的 ds 的設計原則寫得不夠清楚嗎?」)
 # 原則本身寫得很清楚(`button.spec.md`「Variant 控制視覺強調等級」表):
 #   secondary = **正面與負面選項並存**時代表正面那個(儲存草稿 vs 放棄);
-#   tertiary  = 最常用的非主要按鈕,也是 cva 的預設(button.tsx:219)。
+#   tertiary  = 最常用的非主要按鈕,也是 cva 的預設(button.tsx `buttonVariants` 的 `defaultVariants`)。
 # 不清楚的不是規則,是**沒有任何東西在守**:當天全 DS 掃出 story 內 54 處 `variant="secondary"`,
 # 扣掉 Button 自家的 variant 展示 22 處,其餘 30 處**一處都沒有並存的負面選項**(機械驗過無 danger 兄弟),
 # 全是單獨的觸發鈕 / 輔助動作,照表都該是 tertiary。同日一次改完。
 # 豁免:同檔 `// @secondary-pair: <並存的負面選項>` —— 真的成對時寫出那個負面選項是什麼。
-# Button 自家 stories 是 variant 展示場,天然豁免。
+# Button 自家 stories 是 variant 展示場,天然豁免;它們的逐字複本(composition-fidelity identity 比對)跟著豁免(BL-318 R2)。
 # ─────────────────────────────────────────────────────────────────────────────
 rule_secondary_variant_pair() {
   [ "$EVENT" = "PostToolUse" ] && return 0
@@ -1234,9 +1315,25 @@ rule_secondary_variant_pair() {
   case "$FILE_PATH" in
     */components/Button/*) return 0 ;;
   esac
+  # 2026-12-11(BL-318 R2):Button 自家 stories 的逐字複本跟著原檔豁免。標了 identity 比對(`@composition-fidelity-mode: pixel`
+  # 或 `structural`,ds-canonical/references/composition-fidelity.md 層 3)且 `@story-baseline:` 指向 Button 自家 stories 的檔,
+  # 內容必須與原 story 逐字一致(CI composition-fidelity 比像素 + DOM);照 R12 改它只會讓複本與原檔不同、那支 CI 紅。
+  # 只認這兩個標記同時在檔頭 15 行內(apps/template/src/CompositionFidelityReplica.stories.tsx 第 1–2 行);
+  # shell-only(內容刻意不同)與 baseline 指向別的元件照判 —— 那些原檔本身就受 R12 管,不是展示場。
+  # Edit 只帶片段:片段沒有檔頭時讀磁碟上的檔頭(與 R7 的 @story-baseline-allow 同一個讀法)。
+  local R12_HEAD
+  R12_HEAD=$(head -15 <<< "$NEW_CONTENT")
+  if ! grep -qE '^//[[:space:]]*@composition-fidelity-mode:' <<< "$R12_HEAD" \
+    && [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] && [ -f "$FILE_PATH" ]; then
+    R12_HEAD=$(head -15 "$FILE_PATH" 2>/dev/null || true)
+  fi
+  if grep -qE '^//[[:space:]]*@composition-fidelity-mode:[[:space:]]*(pixel|structural)([[:space:]]|$)' <<< "$R12_HEAD" \
+    && grep -qE '^//[[:space:]]*@story-baseline:[[:space:]]*[^[:space:]]*components/Button/button\.stories\.tsx#' <<< "$R12_HEAD"; then
+    return 0
+  fi
   grep -q '@secondary-pair:' <<< "$NEW_CONTENT" && return 0
   local hits
-  # 2026-11-27 r72(協調者追加):同一個 JSX 元素帶 `danger` 的 secondary 不算 —— button.spec.md「danger 組合」表
+  # 2026-11-27 r72(協調者追加):同一個 JSX 元素帶 `danger` 的 secondary 不算 —— button.spec.md「danger prop — 語意意圖」的組合表
   # 明文 `secondary` + `danger` =「有警示意圖，但點下去還可以反悔——後面還有一層確認」(:228),本來就不是「單獨的觸發鈕」。
   # 照元素判(開始標籤可能跨多行):從 variant="secondary" 往前找到它所在的 `<Tag`,往後找到開始標籤結尾的 `>`
   #(略過 {…} 與引號裡的 >),標籤裡有 `danger` 屬性(不是 danger={false})才排除。其餘照舊擋。

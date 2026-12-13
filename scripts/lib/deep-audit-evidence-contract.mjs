@@ -52,7 +52,7 @@ import {
   resolvePolicyIssuer,
   validateRegistryPolicyBinding,
 } from '../../infra/governance/lib/issuer-registry.mjs'
-import { resolveDeepAuditRubricPaths } from '../governance-build-graph.mjs'
+import { resolveDeepAuditRubricPaths } from '../gates/static/governance-build-graph.mjs'
 import { validateProviderRegistry } from '../../infra/governance/lib/model-validation.mjs'
 import { resolveCertificationCanary } from '../../infra/governance/lib/common.mjs'
 import { certificationCarrierPolicyForRole } from '../../infra/governance/lib/role-surface-policy.mjs'

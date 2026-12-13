@@ -1,9 +1,9 @@
 {
   "_provenance": {
-    "contractDigest": "sha256:9e705472eb7c984e9f8b53f57115f71bd2a3c5acb431c6f163f07767cbc47994",
+    "contractDigest": "sha256:dee8ab57596c059979bea88ced371306a1363622e3aade5849560051db2a133b",
     "generated": true,
     "generator": "@qijenchen/governance",
-    "generatorVersion": "0.1.0-beta.161",
+    "generatorVersion": "0.1.0-beta.162",
     "manifestId": "qijenchen-provider-neutral-governance",
     "role": "ds-author"
   },
@@ -284,7 +284,7 @@
         "replyArtifactPrefix": "claude-reply"
       },
       "contextOutputTransport": "claude-hook-specific",
-      "memorySyncScript": "scripts/sync-memory.mjs",
+      "memorySyncScript": "scripts/tools/sync-memory.mjs",
       "stopDecisionTransport": "claude-decision-json",
       "transcript": {
         "access": {

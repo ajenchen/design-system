@@ -74,7 +74,7 @@ export const SingleSelection: Story = {
 
 // ── 單選 + 放不下時的選單(2026-11-27)──
 // 單選的溢出選單 = 一般選單項 + 選中底色、選了就關(同分頁溢出選單),不是勾選框 —— item-anatomy.spec.md 規則 B;
-// 多選的選單(設計原則「layout」那則)才是勾選項。scripts/dropdown-menu-keyboard-invariant.mjs 的 CH 情境量這一則。
+// 多選的選單(設計原則「layout」那則)才是勾選項。scripts/gates/browser/dropdown-menu-keyboard-invariant.mjs 的 CH 情境量這一則。
 const KB_CATEGORIES = [
   ['all', '全部'], ['release', '產品公告'], ['design', '設計規範'], ['eng', '工程筆記'],
   ['case', '客戶案例'], ['security', '資安通報'], ['hr', '人資公告'], ['finance', '財務報表'],

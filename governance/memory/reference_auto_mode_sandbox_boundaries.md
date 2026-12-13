@@ -48,7 +48,7 @@ originSessionId: 1920833e-4609-44e2-b985-811901d75155
 
 ## 五、clone 必先裝 hooks,否則快照在提交時就過期(2026-09-29 同一天兩次)
 
-`.husky/pre-commit` 第一行 `node scripts/governance-build-graph.mjs --precommit` 會在**每次提交時**重生並暫存 control-plane 快照;主目錄有 `core.hooksPath=.husky`,但 scratchpad 的 clone 是 `git clone` 出來的,**沒有**這個設定,提交時什麼都不跑。結果:改了快照輸入(`scripts/**`、`governance/planning/**`、`governance/memory/**`……由 `scripts/governance-build-graph.json` 的 control-plane `sources` 決定)卻沒手動重生 → CI `GOV-SNAPSHOT-001` 紅(`1c1cfc6f` 未追蹤探針檔、`b3a323b5` 補追蹤表一列後沒重生)。**開 clone 後第一件事**:`node scripts/setup-governance-hooks.mjs`(把 `core.hooksPath` 設成 `.husky`),之後提交一律 `git add` 後**不帶路徑**的 `git commit`(帶路徑的部分提交會讓 pre-commit 卡在 index 鎖,見 historical-bugs.md)。要驗 hook 真的有跑:提交只改一個輸入檔,`git show --stat HEAD` 必須同時帶出 `governance/control-plane.lock.json`。
+`.husky/pre-commit` 第一行 `node scripts/gates/static/governance-build-graph.mjs --precommit` 會在**每次提交時**重生並暫存 control-plane 快照;主目錄有 `core.hooksPath=.husky`,但 scratchpad 的 clone 是 `git clone` 出來的,**沒有**這個設定,提交時什麼都不跑。結果:改了快照輸入(`scripts/**`、`governance/planning/**`、`governance/memory/**`……由 `scripts/data/governance-build-graph.json` 的 control-plane `sources` 決定)卻沒手動重生 → CI `GOV-SNAPSHOT-001` 紅(`1c1cfc6f` 未追蹤探針檔、`b3a323b5` 補追蹤表一列後沒重生)。**開 clone 後第一件事**:`node scripts/tools/setup-governance-hooks.mjs`(把 `core.hooksPath` 設成 `.husky`),之後提交一律 `git add` 後**不帶路徑**的 `git commit`(帶路徑的部分提交會讓 pre-commit 卡在 index 鎖,見 historical-bugs.md)。要驗 hook 真的有跑:提交只改一個輸入檔,`git show --stat HEAD` 必須同時帶出 `governance/control-plane.lock.json`。
 
 ## 六、發版與工具傳輸:症狀 → 已建成的解(原 `feedback_anti_self_lock_release_transport.md`,2026-10-07 併入)
 
@@ -63,7 +63,7 @@ originSessionId: 1920833e-4609-44e2-b985-811901d75155
 | node fetch ENOTFOUND | node 原生 fetch 不走代理;改 curl |
 | build graph journal 死鎖 | 復原已 skip-identical(`scripts/lib/canonical-sync-transaction.mjs`);`--recover` 即清,禁手刪前先跑它 |
 | 「canonical source changed during publication」 | fingerprint 已排除自家 output targets(`governance-build-graph.mjs`) |
-| consumer 前置修復 PR 待合併 | 工具:`node scripts/consumer-pr-merge.mjs <owner/repo> <pr#>`(fail-closed:open+checks 全綠+exact-head 才合)。**2026-10-07 更正**:AI 直接執行它 = 第三節「用 API 合併 consumer(WM)PR」那一列,2026-09-27/29 被分類器判為危險動作;09-30 又有一次 API 合併 WM #97 收到 `merged: True`(待讀回,見待辦總帳 G1 (2))。讀回前照第三節:合併走 `release:auto` 的 consumer 步驟;被擋就停、記入完成報告 |
+| consumer 前置修復 PR 待合併 | 工具:`node scripts/tools/consumer-pr-merge.mjs <owner/repo> <pr#>`(fail-closed:open+checks 全綠+exact-head 才合)。**2026-10-07 更正**:AI 直接執行它 = 第三節「用 API 合併 consumer(WM)PR」那一列,2026-09-27/29 被分類器判為危險動作;09-30 又有一次 API 合併 WM #97 收到 `merged: True`(待讀回,見待辦總帳 G1 (2))。讀回前照第三節:合併走 `release:auto` 的 consumer 步驟;被擋就停、記入完成報告 |
 | hook 設定目錄(repo `hooks/`、`.claude/hooks`)寫入 EPERM | **平台(Claude Code)內建防 hook 注入保護,不是自家鎖**(自家 settings denyWrite=[] 仍 EPERM 即此類),不試圖解;worktree 檔與 index 的本地殘影(hooks/scripts symlink 2026-08-28 錨例)→ `git update-index --skip-worktree <path>`(只寫 `.git` 可寫區)即乾淨,逃生口 `--no-skip-worktree`;有這條等價做法就不推 user(`!` 在不在沙箱內見第四節第 3 條)。**注意**:生成器輸出路徑帶此標記會令 `git add` 吐 sparse-checkout 錯——build graph `stageOutputs` 已自我修復(自動清標後續跑),同錨例第二鎖 |
 | 授權分類器擋「實作既有規格書」 | 詞彙缺口非 user 邊界:canonical `packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs` 已補 實作/落地 + 問句/轉述防護(2026-09-02) |
 | M22 cite hook 不認 `m3.material.io` | regex 錨定網域開頭;已補 `m3\.material`(2026-09-02) |

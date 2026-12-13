@@ -1,6 +1,6 @@
 # Phase 5 報告範本(knowledge-prune SKILL.md「Phase 5」extract)
 
-Phase 5 報告格式只有這一個住所。SKILL.md「Phase 5」只留指標;`scripts/validate-knowledge-prune-run.mjs` 直接讀本檔,段名不在 validator 裡另存一份。
+Phase 5 報告格式只有這一個住所。SKILL.md「Phase 5」只留指標;`scripts/gates/static/validate-knowledge-prune-run.mjs` 直接讀本檔,段名不在 validator 裡另存一份。
 
 ## 報告範本
 
@@ -82,23 +82,23 @@ Phase 5 報告格式只有這一個住所。SKILL.md「Phase 5」只留指標;`s
 ### prune commit 訊息
 
 - 哪些 commit 算 prune commit:subject 的 type 是 `prune`,或括號 scope 含 `knowledge-prune`(例:`prune(knowledge-prune D5-02): …`、`fix(knowledge-prune 反駁 #1): …`)。只在內文提到 knowledge-prune 的不算。
-- 從本規則生效起才檢查:那個 commit 自己的 tree 裡已經有 `scripts/validate-knowledge-prune-run.mjs`。更早的 commit 會逐一印出「早於本規則」再略過,不默默放行。
-- 每個 prune commit 要各有一行 `Prune-Items: <ID>, <ID>` 和 `Phase0-After: <bootstrap 行數>/<hook 數>/<meta-patterns 字數>/<memory 索引條數>`。這兩行不必在 git 的 trailer 區塊裡(和 `Co-Authored-By` 之間隔一個空行也讀得到);同一個鍵出現多次,以最後一行為準。`Phase0-After` 只驗格式,數值不重算;第二格是 session_start Check 7 的 hook 數增量基準,必須在 commit 改完後用 `hooks/lib/_hook_count.sh` 同一數法量;第四格是 Check 8 的 memory 索引增量基準,用 `node scripts/validate-memory-contract.mjs --index-budget` 的 `entries` 量(同 SKILL.md「Phase 3 — Apply P0 + P1 fixes」的「每個 commit」條)。第四格從範本寫進這個佔位字的 commit 起必填、四格後面不得接字;更早的 commit 照三格驗(第四格的生效點看那個 commit 自己 tree 裡的本範本,不看日期)。
+- 從本規則生效起才檢查:那個 commit 自己的 tree 裡已經有 `scripts/gates/static/validate-knowledge-prune-run.mjs`。更早的 commit 會逐一印出「早於本規則」再略過,不默默放行。
+- 每個 prune commit 要各有一行 `Prune-Items: <ID>, <ID>` 和 `Phase0-After: <bootstrap 行數>/<hook 數>/<meta-patterns 字數>/<memory 索引條數>`。這兩行不必在 git 的 trailer 區塊裡(和 `Co-Authored-By` 之間隔一個空行也讀得到);同一個鍵出現多次,以最後一行為準。`Phase0-After` 只驗格式,數值不重算;第二格是 session_start Check 7 的 hook 數增量基準,必須在 commit 改完後用 `hooks/lib/_hook_count.sh` 同一數法量;第四格是 Check 8 的 memory 索引增量基準,用 `node scripts/tools/validate-memory-contract.mjs --index-budget` 的 `entries` 量(同 SKILL.md「Phase 3 — Apply P0 + P1 fixes」的「每個 commit」條)。第四格從範本寫進這個佔位字的 commit 起必填、四格後面不得接字;更早的 commit 照三格驗(第四格的生效點看那個 commit 自己 tree 裡的本範本,不看日期)。
 - `Prune-Items` 只能是 ID 清單:ID 之間用空白、逗號、頓號或斜線分隔都可以,但除此之外不得有別的字(例 `見內文`,或 `D4-03 / 04` 這種縮寫裡的 `04`),也不得一個 ID 都沒有。
 - `Prune-Items` 裡有 P2 項(用一行 `Prune-Priority: P2E` 宣告,或 findings 把該 ID 標成 `[P2E]` / `[P2H]`)時,只准 1 個 ID;數的是抽出來的不重複 ID,跟用哪種分隔符無關。
 
 ## 怎麼跑
 
 ```sh
-node scripts/validate-knowledge-prune-run.mjs \
+node scripts/gates/static/validate-knowledge-prune-run.mjs \
   --report <prune-report.md> --findings <phase1-findings.md> \
   --snapshot <metric-snapshots.jsonl> --base <這輪起點 commit>
-node scripts/validate-knowledge-prune-run.mjs --commits-only <base>..<head>   # 只看 commit 訊息
-node scripts/validate-knowledge-prune-run.mjs --commits-only auto            # ci.yml verify-static 每支 PR 跑這個
+node scripts/gates/static/validate-knowledge-prune-run.mjs --commits-only <base>..<head>   # 只看 commit 訊息
+node scripts/gates/static/validate-knowledge-prune-run.mjs --commits-only auto            # ci.yml verify-static 每支 PR 跑這個
 ```
 
 - 結束碼:0 = 綠;1 = 紅,逐項印出缺什麼;2 = 量具讀不到東西(範本、git、參數,或 `--commits-only` 的區間是空的、`auto` 找不到 base)。2 不是綠。
 - `auto` 的 base 跟 `story-layer-drift-invariant.mjs` 的 `resolveBase` 同一條規則:PR = `origin/<GITHUB_BASE_REF>` 的 merge-base、CI 上的 push = `HEAD^`、本機依序 `origin/main` → `main`;區間 = `<base>..HEAD`。
 - `--commits-only` 的區間裡,標記 commit(驗證器的 `COMMITS_ONLY_MARKER`,b0296c96)與它之前的 commit 不檢查,並印出略過幾個:那之前已合回的 prune commit 訊息不合格、歷史又不改寫。標記不在 HEAD 的祖先鏈(squash 合併進 main 之後)就照原區間檢查。
 - 完整模式在 git repo 裡跑(sha 與 commit 都從目前目錄的 repo 讀),一併檢查 `<base>..HEAD` 的 prune commit。
-- 兩面對照組:`scripts/test-validate-knowledge-prune-run.mjs`。
+- 兩面對照組:`scripts/tests/gates/static/test-validate-knowledge-prune-run.mjs`。

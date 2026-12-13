@@ -3,7 +3,8 @@
 // 改動(為了放進 DS 範例):Tasks 的資料層(store / 權限 / 匯出對話框 / 建立對話框)換成範例內的示範資料與 state,權限全開;
 // 讀屏播報改用 DS `useDragAccessibility`(Tasks 原註解「DS 加『目的地容器』後改用」,BL-184)。
 // ── 消費的 SSOT ──
-// - 頁面:../AppShell/app-shell.tsx 主內容區;容器左右 loose、上 tight(頁首 → 工具列,layoutSpace.spec.md 規則 2)、下 loose(規則 4)
+// - 頁面:../AppShell/app-shell.tsx 主內容區;容器左右 loose、上 tight(頁首 → 工具列,layoutSpace.spec.md 規則 2)、下 loose(規則 4;
+//   有看板時寫在捲動的內容裡、捲動區到主區底 —— _board-layout.ts BOARD_SCROLL_BLEED;空狀態才由整頁那一層給)
 // - 工具列:_board-toolbar.tsx(action-bar.spec.md「搜尋框」);空狀態:../Empty/empty.tsx(無框 → 上下 2 × --layout-space-bottom,empty.spec.md「垂直定位」)
 // - 捲動:../ScrollArea/scroll-area.tsx(欄內各自捲;viewportTabIndex={-1} = 裡面的卡片自己就是停點)
 // - 按鈕:../Button/button.tsx(新增 = text xs;泳道收合 = text xs iconOnly + aria-expanded)
@@ -112,7 +113,7 @@ export function BoardView({
   const [filterTree, setFilterTree] = useState<FilterTree>(() => createEmptyFilterTree('flat'))
   const [sorting, setSorting] = useState<SortingState>([])
   const searchInputRef = useRef<HTMLInputElement>(null)
-  /** 不分泳道時欄的最大高 = 看板那一塊的高(欄裡自己捲) */
+  /** 不分泳道時欄的最大高 = 看板那一塊的高 − 底部 loose(欄裡自己捲;那段 loose 在捲動內容裡,橫向捲軸浮在上面) */
   const [boardFrame, setBoardFrame] = useState<HTMLDivElement | null>(null)
   const [boardHeight, setBoardHeight] = useState<number | undefined>(undefined)
   useEffect(() => {
@@ -286,8 +287,8 @@ export function BoardView({
     // ── 依 Task group 分泳道:整個看板一起捲,欄頭一列固定在上面 ──
     // 捲動區用 DS ScrollArea(Tasks 原為原生 overflow-auto;DS 規定跨 OS 一致的捲軸,build-ui-canonicals.md「overflow 使用三規則」)
     <ScrollArea className={cn('min-h-0 flex-1', BOARD_SCROLL_BLEED.scroller)}>
-      {/* 底部 loose 接在最後一個泳道後面、跟著一起捲 */}
-      <div className={cn('flex w-max flex-col pb-[var(--layout-space-loose)]', BOARD_SCROLL_BLEED.content)}>
+      {/* 底部 loose(BOARD_SCROLL_BLEED.content)接在最後一個泳道後面、跟著一起捲 */}
+      <div className={cn('flex w-max flex-col', BOARD_SCROLL_BLEED.content)}>
         {/* 欄頭列 → 第一個泳道 = tight,這段底是欄頭列自己帶的(同底色):捲動時格子不會貼著欄頭滑進去 */}
         <div className={cn('sticky top-0 z-[1] grid bg-surface pb-[var(--layout-space-tight)]', BOARD_LAYOUT.columnGap)} style={laneGridStyle}>
           {columns.map(({ key, label }) => (
@@ -299,8 +300,9 @@ export function BoardView({
         {/* 泳道與泳道 tight:比泳道標題 → 自己的格子的 8 大,看得出標題屬於下面那一排。
             data-layout-region="bounded":整個看板是一整塊格子(同一種灰底格子橫著並排,幾排都算、泳道收合也算 ——
             layoutSpace.spec.md 總原則 ③ 第 2 條 (a))→ 底 = 上一層那段 loose,不照「一串」的縫。標在這一層、不標在給底部內距的上一層
-            (標在那一層會把內距算進一整塊裡,量不到它離邊多遠)。主區沒有宣告 data-layout-body,這個標記只給閘認、不改值 */}
-        <div data-layout-region="bounded" className="flex flex-col gap-[var(--layout-space-tight)]">
+            (標在那一層會把內距算進一整塊裡,量不到它離邊多遠)。主區沒有宣告 data-layout-body,這個標記只給閘認、不改值。
+            isolate:泳道自成一層疊放(卡片頭像的 z-[1] 只在這一層裡比),捲過去時不畫到上面固定的欄頭列(z-[1])之上(BL-354 實量) */}
+        <div data-layout-region="bounded" className="isolate flex flex-col gap-[var(--layout-space-tight)]">
           {lanes.map((lane) => {
             const collapsed = prefs.collapsedLanes.includes(lane.id)
             const title = laneTitle(lane)
@@ -369,6 +371,7 @@ export function BoardView({
   ) : (
     // ── 不分泳道:每一欄自己捲,欄高 = 內容(最多到可用高度)──
     // 橫向捲動用 DS ScrollArea(Tasks 原為原生 overflow-x-auto);ScrollArea 的內層不給確定的高,欄的最大高改量外層的高(boardHeight)
+    // 捲動區到主區底(橫向捲軸貼主區底);底部 loose 在捲動內容裡(BOARD_SCROLL_BLEED.content),所以欄的最大高扣掉它 → 欄最高停在離主區底 loose
     <div ref={setBoardFrame} className={cn('flex min-h-0 flex-1', BOARD_SCROLL_BLEED.scroller)}>
       <ScrollArea className="min-w-0 flex-1">
       <div className={cn('flex w-max items-start', BOARD_LAYOUT.columnGap, BOARD_SCROLL_BLEED.content)}>
@@ -381,7 +384,7 @@ export function BoardView({
             sorted={sorting.length > 0}
             label={label}
             className={cellClassName(ALL_LANE_ID, key, 'shrink-0')}
-            style={{ width: BOARD_COLUMN_WIDTH, maxHeight: boardHeight }}
+            style={{ width: BOARD_COLUMN_WIDTH, maxHeight: boardHeight === undefined ? undefined : `calc(${boardHeight}px - var(--layout-space-loose))` }}
           >
             {columnHeader(
               key,
@@ -410,10 +413,11 @@ export function BoardView({
 
   return (
     <div className="flex h-full min-h-0 flex-col" role="region" aria-label={`${projectName} board`}>
+      {/* 下方的 loose 只有空狀態由這一層給;有看板時寫在捲動的內容裡,捲動區與橫向捲軸到主區底(BL-354,BOARD_SCROLL_BLEED) */}
       <div
         className={cn(
           'flex min-h-0 flex-1 flex-col px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)]',
-          (!prefs.groupByTaskGroup || noResults) && 'pb-[var(--layout-space-loose)]',
+          noResults && 'pb-[var(--layout-space-loose)]',
         )}
       >
         <BoardToolbar
@@ -437,24 +441,24 @@ export function BoardView({
         </p>
 
         <div role="status">
+          {/* 看板沒有外框 → placement="page"(empty.spec.md「垂直定位」無框:貼上方、上下 2 × bottom,由 Empty 給) */}
           {noResults && (
-            <div className="py-[calc(var(--layout-space-bottom)*2)]">
-              <Empty
-                icon={SearchX}
-                description={
-                  searchQuery && otherFiltersActive
-                    ? `No work items match “${searchQuery}” and the selected filters.`
-                    : searchQuery
-                      ? `No work items match “${searchQuery}”.`
-                      : 'No work items match the selected filters.'
-                }
-                action={
-                  <Button variant="tertiary" onClick={clearFilters}>
-                    {isFilterTreeActive(filterTree) ? 'Clear filters' : 'Clear search'}
-                  </Button>
-                }
-              />
-            </div>
+            <Empty
+              placement="page"
+              icon={SearchX}
+              description={
+                searchQuery && otherFiltersActive
+                  ? `No work items match “${searchQuery}” and the selected filters.`
+                  : searchQuery
+                    ? `No work items match “${searchQuery}”.`
+                    : 'No work items match the selected filters.'
+              }
+              action={
+                <Button variant="tertiary" onClick={clearFilters}>
+                  {isFilterTreeActive(filterTree) ? 'Clear filters' : 'Clear search'}
+                </Button>
+              }
+            />
           )}
         </div>
 

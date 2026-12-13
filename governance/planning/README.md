@@ -8,7 +8,7 @@
 用於 genuine product／UI／UX SSOT 的 P2H 取捨，且必須等 user 明確拍板；純工程／治理
 plan 不得使用此狀態。`reference/completed/rejected/superseded` 一律不能被模型自行重啟。
 
-`node scripts/validate-planning-registry.mjs` 會驗證 registry 與實際檔案 exact inventory、狀態/可執行
+`node scripts/tools/validate-planning-registry.mjs` 會驗證 registry 與實際檔案 exact inventory、狀態/可執行
 布林、完成/拒絕檔名、regular-file/no-symlink 與每份文件的 registry pointer。新增 plan 但漏登記會直接失敗。
 
 ## 這裡**不收**(反例 + 正確去處)

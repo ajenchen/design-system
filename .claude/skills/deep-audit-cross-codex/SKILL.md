@@ -3,7 +3,7 @@ name: deep-audit-cross-codex
 description: "Run two isolated, no-sample audits against the same inventory and rubric, reconcile disagreements, and retain complete coverage evidence."
 ---
 
-<!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/deep-audit-cross-codex/SKILL.md + packages/governance/canonical/providers.json; do not edit this provider view. -->
+<!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/deep-audit-cross-codex/SKILL.md + packages/governance/canonical/providers.json; do not edit this provider view. -->
 
 # deep-audit-cross-codex — Claude Code adapter
 

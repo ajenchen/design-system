@@ -16,7 +16,7 @@ Codespaces是什麼東西？我們現在ds repo有用？」
 4️⃣ **禁列檔 / 禁 rg --files 短路**:禁「只讀 N file 直接出 verdict」「rg --files 列檔名就斷言」。每 finding 必 Read source 完整段落 + cite file:line + 引文 quote。Verdict 段必含「tokens used」+「採納/reject/synthesize」明確字眼讓我能 grep last-verdict gate。
 
 ## Background
-- DS repo: `/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project`(你 cd 這裡)
+- DS repo: `.`(你 cd 這裡)
 - Template SSOT in DS repo: `template/product-workspace/`
 - User's live cloud-synced clone: `/tmp/ds-product-template/`
 - DS canonical ship-out mirror: `packages/design-system/ds-canonical/`

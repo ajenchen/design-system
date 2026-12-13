@@ -24,7 +24,7 @@
       "targetSelection": "all-generated-skill-views",
       "compare": "content-and-mode",
       "projection": {
-        "module": "scripts/gen-codex-adapter.mjs",
+        "module": "scripts/tools/gen-codex-adapter.mjs",
         "export": "projectSharedSkillMarkdown",
         "files": [
           "SKILL.md"
@@ -91,7 +91,7 @@
     {
       "id": "audit-coverage-matrix-source",
       "ownerRepo": "design-system",
-      "path": "scripts/audit-coverage-matrix.mjs",
+      "path": "scripts/tools/audit-coverage-matrix.mjs",
       "required": true
     },
     {
@@ -221,7 +221,7 @@
     {
       "id": "provider-adapter-generator",
       "ownerRepo": "design-system",
-      "path": "scripts/gen-codex-adapter.mjs",
+      "path": "scripts/tools/gen-codex-adapter.mjs",
       "required": true
     },
     {
@@ -233,7 +233,7 @@
     {
       "id": "provider-review-binding-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-provider-review-binding.mjs",
+      "path": "scripts/tests/test-provider-review-binding.mjs",
       "required": true
     },
     {
@@ -263,7 +263,7 @@
     {
       "id": "provider-hook-output-transport-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-provider-hook-output-transport.mjs",
+      "path": "scripts/tests/lib/test-provider-hook-output-transport.mjs",
       "required": true
     },
     {
@@ -281,7 +281,7 @@
     {
       "id": "deep-audit-run-preparer",
       "ownerRepo": "design-system",
-      "path": "scripts/prepare-deep-audit-run.mjs",
+      "path": "scripts/tools/prepare-deep-audit-run.mjs",
       "required": true
     },
     {
@@ -293,31 +293,31 @@
     {
       "id": "deep-audit-waived-self-review-importer",
       "ownerRepo": "design-system",
-      "path": "scripts/import-waived-self-review.mjs",
+      "path": "scripts/tools/import-waived-self-review.mjs",
       "required": true
     },
     {
       "id": "deep-audit-waived-self-review-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-import-waived-self-review.mjs",
+      "path": "scripts/tests/tools/test-import-waived-self-review.mjs",
       "required": true
     },
     {
       "id": "deep-audit-coverage-verifier",
       "ownerRepo": "design-system",
-      "path": "scripts/verify-deep-audit-coverage.mjs",
+      "path": "scripts/tools/verify-deep-audit-coverage.mjs",
       "required": true
     },
     {
       "id": "deep-audit-coverage-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-verify-deep-audit-coverage.mjs",
+      "path": "scripts/tests/tools/test-verify-deep-audit-coverage.mjs",
       "required": true
     },
     {
       "id": "deep-audit-deterministic-plan",
       "ownerRepo": "design-system",
-      "path": "scripts/deep-audit-deterministic-plan.json",
+      "path": "scripts/data/deep-audit-deterministic-plan.json",
       "required": true
     },
     {
@@ -335,13 +335,13 @@
     {
       "id": "deep-audit-deterministic-runner",
       "ownerRepo": "design-system",
-      "path": "scripts/run-deterministic-deep-audit.mjs",
+      "path": "scripts/tools/run-deterministic-deep-audit.mjs",
       "required": true
     },
     {
       "id": "deep-audit-deterministic-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-run-deterministic-deep-audit.mjs",
+      "path": "scripts/tests/tools/test-run-deterministic-deep-audit.mjs",
       "required": true
     },
     {
@@ -365,19 +365,19 @@
     {
       "id": "deep-audit-hook-evidence-producer",
       "ownerRepo": "design-system",
-      "path": "scripts/produce-hook-enforced-evidence.mjs",
+      "path": "scripts/tools/produce-hook-enforced-evidence.mjs",
       "required": true
     },
     {
       "id": "deep-audit-hook-evidence-plan-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-hook-evidence-plan.mjs",
+      "path": "scripts/tests/lib/test-hook-evidence-plan.mjs",
       "required": true
     },
     {
       "id": "deep-audit-hook-evidence-producer-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-produce-hook-enforced-evidence.mjs",
+      "path": "scripts/tests/tools/test-produce-hook-enforced-evidence.mjs",
       "required": true
     },
     {
@@ -450,7 +450,7 @@
     {
       "id": "review-capability-selection-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-review-capability-selection.mjs",
+      "path": "scripts/tests/test-review-capability-selection.mjs",
       "required": true
     },
     {
@@ -510,7 +510,7 @@
     {
       "id": "deep-audit-evidence-schema-parity-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-deep-audit-evidence-schema-parity.mjs",
+      "path": "scripts/tests/test-deep-audit-evidence-schema-parity.mjs",
       "required": true
     },
     {
@@ -696,7 +696,7 @@
     {
       "id": "standard-release-orchestrator",
       "ownerRepo": "design-system",
-      "path": "scripts/release-orchestrator.mjs",
+      "path": "scripts/tools/release-orchestrator.mjs",
       "required": true
     },
     {
@@ -708,19 +708,19 @@
     {
       "id": "provider-neutral-residue-guard",
       "ownerRepo": "design-system",
-      "path": "scripts/check-provider-neutral-ssot-residue.mjs",
+      "path": "scripts/gates/static/check-provider-neutral-ssot-residue.mjs",
       "required": true
     },
     {
       "id": "provider-neutral-residue-guard-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-check-provider-neutral-ssot-residue.mjs",
+      "path": "scripts/tests/gates/static/test-check-provider-neutral-ssot-residue.mjs",
       "required": true
     },
     {
       "id": "provider-skill-semantics",
       "ownerRepo": "design-system",
-      "path": "scripts/provider-skill-semantics.json",
+      "path": "scripts/data/provider-skill-semantics.json",
       "required": true
     },
     {
@@ -901,25 +901,25 @@
     {
       "id": "governance-playwright-setup-cli",
       "ownerRepo": "design-system",
-      "path": "scripts/ensure-playwright-browsers.mjs",
+      "path": "scripts/gates/static/ensure-playwright-browsers.mjs",
       "required": true
     },
     {
       "id": "governance-hook-setup-cli",
       "ownerRepo": "design-system",
-      "path": "scripts/setup-governance-hooks.mjs",
+      "path": "scripts/tools/setup-governance-hooks.mjs",
       "required": true
     },
     {
       "id": "governance-hook-setup-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-setup-governance-hooks.mjs",
+      "path": "scripts/tests/tools/test-setup-governance-hooks.mjs",
       "required": true
     },
     {
       "id": "governance-authority-setup-cli",
       "ownerRepo": "design-system",
-      "path": "scripts/setup-authority-governance.mjs",
+      "path": "scripts/gates/static/setup-authority-governance.mjs",
       "required": true
     },
     {
@@ -955,7 +955,7 @@
     {
       "id": "gate-meta-test-exclusions",
       "ownerRepo": "design-system",
-      "path": "scripts/gate-meta-test-exclusions.json",
+      "path": "scripts/data/gate-meta-test-exclusions.json",
       "required": true
     },
     {
@@ -967,31 +967,31 @@
     {
       "id": "gate-meta-test-inventory-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-gate-meta-test-exclusion-inventory.mjs",
+      "path": "scripts/tests/test-gate-meta-test-exclusion-inventory.mjs",
       "required": true
     },
     {
       "id": "gate-meta-test-runner",
       "ownerRepo": "design-system",
-      "path": "scripts/run-gate-meta-tests.mjs",
+      "path": "scripts/tools/run-gate-meta-tests.mjs",
       "required": true
     },
     {
       "id": "gate-meta-test-isolation-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-run-gate-meta-tests-isolation.mjs",
+      "path": "scripts/tests/test-run-gate-meta-tests-isolation.mjs",
       "required": true
     },
     {
       "id": "bundle-size-gate",
       "ownerRepo": "design-system",
-      "path": "scripts/check-bundle-size.mjs",
+      "path": "scripts/gates/static/check-bundle-size.mjs",
       "required": true
     },
     {
       "id": "bundle-size-gate-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-check-bundle-size.mjs",
+      "path": "scripts/tests/gates/static/test-check-bundle-size.mjs",
       "required": true
     },
     {
@@ -1147,13 +1147,13 @@
     {
       "id": "governance-build-graph-definition",
       "ownerRepo": "design-system",
-      "path": "scripts/governance-build-graph.json",
+      "path": "scripts/data/governance-build-graph.json",
       "required": true
     },
     {
       "id": "governance-build-graph-runner",
       "ownerRepo": "design-system",
-      "path": "scripts/governance-build-graph.mjs",
+      "path": "scripts/gates/static/governance-build-graph.mjs",
       "required": true
     },
     {
@@ -1165,7 +1165,7 @@
     {
       "id": "governance-build-graph-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-governance-build-graph.mjs",
+      "path": "scripts/tests/gates/static/test-governance-build-graph.mjs",
       "required": true
     },
     {
@@ -1189,7 +1189,7 @@
     {
       "id": "protected-root-classification-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-governance-protected-roots.mjs",
+      "path": "scripts/tests/lib/test-governance-protected-roots.mjs",
       "required": true
     },
     {
@@ -1213,19 +1213,19 @@
     {
       "id": "plugin-alias-generator",
       "ownerRepo": "design-system",
-      "path": "scripts/sync-plugin-aliases.mjs",
+      "path": "scripts/generators/sync-plugin-aliases.mjs",
       "required": true
     },
     {
       "id": "plugin-alias-contract-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-plugin-alias-contract.mjs",
+      "path": "scripts/tests/lib/test-plugin-alias-contract.mjs",
       "required": true
     },
     {
       "id": "plugin-alias-generator-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-sync-plugin-aliases.mjs",
+      "path": "scripts/tests/generators/test-sync-plugin-aliases.mjs",
       "required": true
     },
     {
@@ -1489,7 +1489,7 @@
     {
       "id": "privileged-change-verifier",
       "ownerRepo": "design-system",
-      "path": "scripts/verify-privileged-change.mjs",
+      "path": "scripts/gates/static/verify-privileged-change.mjs",
       "required": true
     },
     {
@@ -1507,7 +1507,7 @@
     {
       "id": "release-bom-builder",
       "ownerRepo": "design-system",
-      "path": "scripts/build-release-bom.mjs",
+      "path": "scripts/tools/build-release-bom.mjs",
       "required": true
     },
     {
@@ -1519,79 +1519,79 @@
     {
       "id": "release-sbom-normalizer",
       "ownerRepo": "design-system",
-      "path": "scripts/release-sbom.mjs",
+      "path": "scripts/tools/release-sbom.mjs",
       "required": true
     },
     {
       "id": "release-set-contract",
       "ownerRepo": "design-system",
-      "path": "scripts/release-set.mjs",
+      "path": "scripts/tools/release-set.mjs",
       "required": true
     },
     {
       "id": "release-npm-library",
       "ownerRepo": "design-system",
-      "path": "scripts/release-npm-lib.mjs",
+      "path": "scripts/tools/release-npm-lib.mjs",
       "required": true
     },
     {
       "id": "release-npm-direct-publisher",
       "ownerRepo": "design-system",
-      "path": "scripts/release-npm-publish.mjs",
+      "path": "scripts/tools/release-npm-publish.mjs",
       "required": true
     },
     {
       "id": "release-npm-registry-readback",
       "ownerRepo": "design-system",
-      "path": "scripts/release-npm-readback.mjs",
+      "path": "scripts/tools/release-npm-readback.mjs",
       "required": true
     },
     {
       "id": "release-npm-approver",
       "ownerRepo": "design-system",
-      "path": "scripts/release-npm-approve.mjs",
+      "path": "scripts/tools/release-npm-approve.mjs",
       "required": true
     },
     {
       "id": "release-npm-promoter",
       "ownerRepo": "design-system",
-      "path": "scripts/release-npm-promote.mjs",
+      "path": "scripts/tools/release-npm-promote.mjs",
       "required": true
     },
     {
       "id": "release-npm-rejector",
       "ownerRepo": "design-system",
-      "path": "scripts/release-npm-reject.mjs",
+      "path": "scripts/tools/release-npm-reject.mjs",
       "required": true
     },
     {
       "id": "release-npm-recovery",
       "ownerRepo": "design-system",
-      "path": "scripts/release-npm-stage-recover.mjs",
+      "path": "scripts/tools/release-npm-stage-recover.mjs",
       "required": true
     },
     {
       "id": "release-stage-run-identity",
       "ownerRepo": "design-system",
-      "path": "scripts/release-stage-run-identity.mjs",
+      "path": "scripts/tools/release-stage-run-identity.mjs",
       "required": true
     },
     {
       "id": "release-finalization-receipt-writer",
       "ownerRepo": "design-system",
-      "path": "scripts/release-npm-finalization-receipt.mjs",
+      "path": "scripts/tools/release-npm-finalization-receipt.mjs",
       "required": true
     },
     {
       "id": "release-finalization-verifier",
       "ownerRepo": "design-system",
-      "path": "scripts/release-npm-finalize-verify.mjs",
+      "path": "scripts/tools/release-npm-finalize-verify.mjs",
       "required": true
     },
     {
       "id": "release-github-release-writer",
       "ownerRepo": "design-system",
-      "path": "scripts/release-github-release.mjs",
+      "path": "scripts/tools/release-github-release.mjs",
       "required": true
     },
     {
@@ -1603,7 +1603,7 @@
     {
       "id": "release-remote-tag-guard",
       "ownerRepo": "design-system",
-      "path": "scripts/release-remote-tag.mjs",
+      "path": "scripts/tools/release-remote-tag.mjs",
       "required": true
     },
     {
@@ -1621,19 +1621,19 @@
     {
       "id": "release-supply-chain-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-release-bom.mjs",
+      "path": "scripts/tests/test-release-bom.mjs",
       "required": true
     },
     {
       "id": "release-workflow-security-auditor",
       "ownerRepo": "design-system",
-      "path": "scripts/audit-workflow-security.mjs",
+      "path": "scripts/gates/static/audit-workflow-security.mjs",
       "required": true
     },
     {
       "id": "release-workflow-security-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-workflow-security.mjs",
+      "path": "scripts/tests/test-workflow-security.mjs",
       "required": true
     },
     {
@@ -1657,7 +1657,7 @@
     {
       "id": "privileged-change-adversarial-tests",
       "ownerRepo": "design-system",
-      "path": "scripts/test-privileged-change-authorization.mjs",
+      "path": "scripts/tests/test-privileged-change-authorization.mjs",
       "required": true
     },
     {
@@ -1897,31 +1897,31 @@
     {
       "id": "exact-gate-meta-test-baseline",
       "ownerRepo": "design-system",
-      "path": "scripts/audit-gate-meta-test-coverage.baseline.json",
+      "path": "scripts/data/audit-gate-meta-test-coverage.baseline.json",
       "required": true
     },
     {
       "id": "exact-gate-meta-test-auditor",
       "ownerRepo": "design-system",
-      "path": "scripts/audit-gate-meta-test-coverage.mjs",
+      "path": "scripts/gates/static/audit-gate-meta-test-coverage.mjs",
       "required": true
     },
     {
       "id": "exact-fork-governance-builder",
       "ownerRepo": "design-system",
-      "path": "scripts/build-fork-governance.mjs",
+      "path": "scripts/generators/build-fork-governance.mjs",
       "required": true
     },
     {
       "id": "exact-published-template-mirror-builder",
       "ownerRepo": "design-system",
-      "path": "scripts/build-published-template-mirror.mjs",
+      "path": "scripts/tools/build-published-template-mirror.mjs",
       "required": true
     },
     {
       "id": "exact-fork-governance-classification",
       "ownerRepo": "design-system",
-      "path": "scripts/fork-governance-classification.json",
+      "path": "scripts/data/fork-governance-classification.json",
       "required": true
     },
     {
@@ -1933,31 +1933,31 @@
     {
       "id": "exact-governance-metadata-generator",
       "ownerRepo": "design-system",
-      "path": "scripts/generate-governance-metadata.mjs",
+      "path": "scripts/generators/generate-governance-metadata.mjs",
       "required": true
     },
     {
       "id": "exact-harness-authority-binding-generator",
       "ownerRepo": "design-system",
-      "path": "scripts/sync-harness-authority-bindings.mjs",
+      "path": "scripts/generators/sync-harness-authority-bindings.mjs",
       "required": true
     },
     {
       "id": "exact-template-package-lock-generator",
       "ownerRepo": "design-system",
-      "path": "scripts/generate-product-template-package-lock.mjs",
+      "path": "scripts/tools/generate-product-template-package-lock.mjs",
       "required": true
     },
     {
       "id": "exact-governance-snapshot-entrypoint",
       "ownerRepo": "design-system",
-      "path": "scripts/governance-snapshot.mjs",
+      "path": "scripts/tools/governance-snapshot.mjs",
       "required": true
     },
     {
       "id": "exact-candidate-dependency-installer",
       "ownerRepo": "design-system",
-      "path": "scripts/install-candidate-dependencies.mjs",
+      "path": "scripts/gates/static/install-candidate-dependencies.mjs",
       "required": true
     },
     {
@@ -2047,7 +2047,7 @@
     {
       "id": "exact-mirror-run-artifact-identity",
       "ownerRepo": "design-system",
-      "path": "scripts/mirror-run-artifact-identity.mjs",
+      "path": "scripts/tools/mirror-run-artifact-identity.mjs",
       "required": true
     },
     {
@@ -2059,13 +2059,13 @@
     {
       "id": "exact-provider-cli-package-content-proposer",
       "ownerRepo": "design-system",
-      "path": "scripts/propose-provider-cli-package-content.mjs",
+      "path": "scripts/tools/propose-provider-cli-package-content.mjs",
       "required": true
     },
     {
       "id": "exact-published-template-mirror-policy",
       "ownerRepo": "design-system",
-      "path": "scripts/published-template-mirror-policy.json",
+      "path": "scripts/data/published-template-mirror-policy.json",
       "required": true
     },
     {
@@ -2077,7 +2077,7 @@
     {
       "id": "exact-release-finalizer-mirror-handoff",
       "ownerRepo": "design-system",
-      "path": "scripts/release-finalizer-mirror-handoff.mjs",
+      "path": "scripts/tools/release-finalizer-mirror-handoff.mjs",
       "required": true
     },
     {
@@ -2107,19 +2107,19 @@
     {
       "id": "exact-provider-adapter-sync-entrypoint",
       "ownerRepo": "design-system",
-      "path": "scripts/sync-ds-canonical.mjs",
+      "path": "scripts/generators/sync-ds-canonical.mjs",
       "required": true
     },
     {
       "id": "exact-baseline-mirror-sync-entrypoint",
       "ownerRepo": "design-system",
-      "path": "scripts/sync-governance-baseline-mirrors.mjs",
+      "path": "scripts/generators/sync-governance-baseline-mirrors.mjs",
       "required": true
     },
     {
       "id": "exact-release-version-sync-entrypoint",
       "ownerRepo": "design-system",
-      "path": "scripts/sync-version-to-all-manifests.mjs",
+      "path": "scripts/generators/sync-version-to-all-manifests.mjs",
       "required": true
     },
     {
@@ -2131,25 +2131,25 @@
     {
       "id": "exact-memory-contract-validator",
       "ownerRepo": "design-system",
-      "path": "scripts/validate-memory-contract.mjs",
+      "path": "scripts/tools/validate-memory-contract.mjs",
       "required": true
     },
     {
       "id": "exact-planning-registry-validator",
       "ownerRepo": "design-system",
-      "path": "scripts/validate-planning-registry.mjs",
+      "path": "scripts/tools/validate-planning-registry.mjs",
       "required": true
     },
     {
       "id": "exact-mirror-evidence-verifier",
       "ownerRepo": "design-system",
-      "path": "scripts/verify-mirror-evidence.mjs",
+      "path": "scripts/tools/verify-mirror-evidence.mjs",
       "required": true
     },
     {
       "id": "exact-mirror-release-verifier",
       "ownerRepo": "design-system",
-      "path": "scripts/verify-mirror-release.mjs",
+      "path": "scripts/tools/verify-mirror-release.mjs",
       "required": true
     },
     {

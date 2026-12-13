@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「遞迴改 copied apps 內所有 `*.stories.{tsx,ts,mdx}` 的 `title: 'Apps/template/...'` → `Apps/<new-name>/...`」 sha:546a6bd720de
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「遞迴改 copied apps 內所有 `*.stories.{tsx,ts,mdx}` 的 `title: 'Apps/template/...'` → `Apps/<new-name>/...`」 sha:c12ec3c674a5
+// @implements-reviewed 2026-12-08: Title 命名段加了共用層一列「`Packages/{name}/{Page Purpose}`」(BL-153 r4);create-app 只複製 apps/template → apps/<名>,不複製、不改名 packages/ 底下的共用層,共用層 story 的 title 不會被帶進新 app,patchStoryTitles 判定不用改
 // scripts/create-app.mjs — bootstrap a new product app from apps/template/
 //
 // Usage: npm run create-app <kebab-case-name>

@@ -72,31 +72,32 @@ export type { RowSize } from "@/design-system/tokens/uiSize/icon-size"
 export { ICON_SIZE } from "@/design-system/tokens/uiSize/icon-size"
 
 /**
- * Avatar 尺寸(px)per row size,分 inline / block 兩種模式。
+ * 頭像尺寸(px)。規則與推導只住 item-anatomy.spec.md「Avatar 尺寸選擇」;這裡是那張表的唯一程式住所。
  *
- * - **inline**(無 description,大宗情境)→ 對齊第一行 label,用 `h-[1lh]` 容器
- *   sm: 20, md: 24, lg: 24
- * - **block**(有 description,avatar 跨越 label + desc 兩行)→ 對齊文字塊中心
- *   sm: 32, md: 32, lg: 40
+ * - **inline**(小頭像,對齊第一行):sm 20 / md 24 / lg 24
+ * - **大頭像**(跨名字 + 說明兩行),依「說明那行的字 × 列尺寸」查表:
+ *   - `block` = 快速找(說明是職稱 / 信箱 / 編號 / 大小這類短資料):32 / 32 / 40
+ *   - `blockReading` = 閱讀(說明是要讀完的句子):36 / 40 / 44
+ *   推導(規格同段):① 不超過名字一行 + 間距 + 說明一行的行高總和;② 標準密度下,上下兩列頭像的距離 > 12
+ *  (= 頁面列表頭像到文字的距離);兩條都符合的最大 4 的倍數。`scripts/tools/token-twin-invariant.mjs`
+ *  (`judgeAvatarTable`)從字級、行高、間距與欄位高 token 重算這六格,對不上就紅。
  *
- * **用法**:row context 的 consumer(包含 `asChild` pattern 的 Sidebar / Tree
- * consumer)**必須**用 `<ItemAvatar>` / `<ItemIcon>` helper 元件(自動查
- * RowSizeContext 對表),**禁止** `import { AVATAR_SIZE }` 手動查表、**不可硬寫
- * `size={24}`** — 硬寫會讓 sm 變體的 avatar 尺寸錯誤、跟 ICON_SIZE 對齊規則脫鉤。
- * 詳 item-anatomy.spec.md「Helper 程式化封裝 + review 防線」段。
- *
- * ```tsx
- * import { ItemAvatar } from "@/design-system/patterns/element-anatomy/item-anatomy"
- *
- * <ItemAvatar alt="Alan" color="blue" />  // 自動查 AVATAR_SIZE.inline[rowSize]
- * ```
- *
- * Canonical 消費者:MenuItem 直接 import 本檔 `AVATAR_SIZE`(menu-item.tsx,消費 .block/.inline;re-export 已完成,MenuItem 無內部查表)。
+ * **用法**:列裡用 `<ItemAvatar>`(自動查列尺寸與字的種類),不要自己 import 這張表、不要硬寫 `size={32}`。
+ * 程式自己組列的 DS 元件(MenuItem、SelectionItem)照自己的 `mode`(預設 MenuItem 快速找、SelectionItem 閱讀)直接讀這張表。
  */
 export const AVATAR_SIZE = {
   inline: { sm: 20, md: 24, lg: 24 },
   block:  { sm: 32, md: 32, lg: 40 },
-} as const satisfies Record<"inline" | "block", Record<RowSize, number>>
+  blockReading: { sm: 36, md: 40, lg: 44 },
+} as const satisfies Record<"inline" | "block" | "blockReading", Record<RowSize, number>>
+
+/** 列的字分兩種(item-anatomy.spec.md「兩種閱讀模式」):說明是辨認用的短資料 → 快速找(scanning);要讀完的句子 → 閱讀(reading) */
+export type RowTextKind = "scanning" | "reading"
+
+/** 大頭像直徑:字的種類 × 列尺寸 → 上面那張表的一格 */
+export function blockAvatarSize(text: RowTextKind, size: RowSize): number {
+  return text === "reading" ? AVATAR_SIZE.blockReading[size] : AVATAR_SIZE.block[size]
+}
 
 /**
  * 回傳 uniform prefix slot 的 inline style(CSS variable form)。
@@ -151,6 +152,136 @@ export const ROW_PADDING_BY_SIZE: Record<RowSize, string> = {
   lg: `text-body-lg leading-compact ${fieldRowPaddingY.lg}`,
 }
 
+/**
+ * `ROW_TEXT_PADDING[字的種類][列尺寸]` — 列的字級 + 上下留白,兩種字 × 三種尺寸(item-anatomy.spec.md「列的上下留白」)。
+ *
+ * 自己組的列(頁面列表、對話框裡的名單、設定列…)一律用它,不寫 `py-2` / `py-3`:
+ * - 快速找(scanning)= `ROW_PADDING_BY_SIZE`(選單、側欄、樹狀同一份)
+ * - 閱讀(reading)= 字級 + 預設行高 1.5 + 同一條式子(SelectionItem 勾選列同一份)
+ * 上下留白 = `(欄位高 − 第一行行高) / 2`,式子只住 `fieldRowPaddingY`;這裡只配字級與行高,`1lh` 才會是這一列第一行的行高。
+ * 有分隔線的列、當標頭而外層已留白的列不用這個(規格同段那張表)。
+ */
+export const ROW_TEXT_PADDING: Record<RowTextKind, Record<RowSize, string>> = {
+  scanning: ROW_PADDING_BY_SIZE,
+  reading: {
+    sm: `text-body ${fieldRowPaddingY.sm}`,
+    md: `text-body ${fieldRowPaddingY.md}`,
+    lg: `text-body-lg ${fieldRowPaddingY.lg}`,
+  },
+}
+
+// ── Prefix 對齊高度:24px 閾值公式(唯一住處)──────────────────────────────
+//
+// item-anatomy.spec.md「24px 閾值對齊規則」:大 prefix(> 24px)+ 有說明 → 對齊容器高 = label 一行(1lh)+ label↔說明 gap
+// + 說明一行,prefix 在容器裡置中 = 對齊「label + gap + 說明」文字塊的垂直中心;沒有說明 → `h-[1lh]` 對齊第一行。
+// 說明一行 = 說明字級 × 說明行高,照 ItemContent 的四種字級(mode × size;gap token 同名):
+//   scanning     caption 12 × 1.3(leading-compact)  gap --item-gap-label-desc-scanning      MenuItem sm / md
+//   scanning-lg  body 14 × 1.3                        gap --item-gap-label-desc-scanning-lg   MenuItem lg
+//   reading      body 14 × 1.5(預設行高)           gap --item-gap-label-desc-reading       頁面列表 / SelectionItem sm / md
+//   reading-lg   body 14 × 1.5                        gap --item-gap-label-desc-reading-lg    頁面列表 lg / SelectionItem lg
+// (規格表寫 `desc_1lh` = 說明一行的行高,與規格「Suffix block formula 的 `2px` 也 tokenize」段同一個寫法;
+// 上面四列就是它在四種字級下的值。)
+// 四條各寫一次,寫成元件內變數:宣告在對齊容器自己身上、也在自己身上讀(var() 代入時才算 1lh)→ 1lh = 這一列(= label)的行高。
+// 讀它的都在本檔:itemPrefixAlignVariants 的固定變體(MenuItem / SelectionItem 自己知道有沒有說明)、
+// 自動變體 `block` 與 `<ItemPrefix align="block">`(以 slot 零件組的列,見 PREFIX_BLOCK_AUTO)。
+const PREFIX_BLOCK_FORMULA = {
+  scanning: "[--item-prefix-block-scanning:calc(1lh+var(--item-gap-label-desc-scanning)+var(--font-caption-size)*1.3)]",
+  "scanning-lg": "[--item-prefix-block-scanning-lg:calc(1lh+var(--item-gap-label-desc-scanning-lg)+var(--font-body-size)*1.3)]",
+  reading: "[--item-prefix-block-reading:calc(1lh+var(--item-gap-label-desc-reading)+var(--font-body-size)*1.5)]",
+  "reading-lg": "[--item-prefix-block-reading-lg:calc(1lh+var(--item-gap-label-desc-reading-lg)+var(--font-body-size)*1.5)]",
+} as const
+
+// 以 slot 零件組的列自動選:同一列裡排在後面的兄弟 `<ItemContent>` 有說明時,在自己身上標 `data-item-desc="<mode>[-lg]"`
+//(見 ItemContent);對齊容器用 `:has(~ …)` 看到哪一種就用哪一條。沒看到(沒有說明、或後面不是 ItemContent)= `h-[1lh]`。
+// 用 `:has()` 不用 JS:prefix 與內容是兄弟、列由 consumer 自己組,沒有共同的元件可以傳 context;改成掛上後量 DOM,
+// 首繪會先錯一次、說明動態出現 / 消失還要另外盯 —— CSS 每一幀照當下的 DOM 算(DS 已用 `:has()`:Sidebar uniformPrefix)。
+const PREFIX_BLOCK_AUTO = [
+  ...Object.values(PREFIX_BLOCK_FORMULA),
+  "h-[1lh]",
+  "[&:has(~[data-item-desc=scanning])]:h-[var(--item-prefix-block-scanning)]",
+  "[&:has(~[data-item-desc=scanning-lg])]:h-[var(--item-prefix-block-scanning-lg)]",
+  "[&:has(~[data-item-desc=reading])]:h-[var(--item-prefix-block-reading)]",
+  "[&:has(~[data-item-desc=reading-lg])]:h-[var(--item-prefix-block-reading-lg)]",
+].join(" ")
+
+// ── 列尾跟前綴同一條線(row-suffix.spec.md「列後面的東西:三個位置」列尾那一列)──────────────
+//
+// 列尾(`<ItemSuffix>`)的對齊盒 = 同一列前綴的對齊盒:前綴 ≤ 24px 或沒有說明 → 一行高(對第一行);
+// 大前綴(`data-prefix-align="block"`)+ 有說明的 `<ItemContent>` → 同一條 24px 閾值公式的高度(對前綴那條線,不是整列中間:
+// 說明換成兩行時整塊文字的中線會往下,前綴與列尾不跟)。公式只讀上方 PREFIX_BLOCK_FORMULA,這裡不另寫。
+// 三者是兄弟(前綴 → 內容 → 列尾),用兄弟選擇器判;不用 JS 的理由同 PREFIX_BLOCK_AUTO。
+const ROW_END_FOLLOW_PREFIX = [
+  ...Object.values(PREFIX_BLOCK_FORMULA),
+  "h-[1lh]",
+  "[[data-prefix-align=block]~[data-item-desc=scanning]~&]:h-[var(--item-prefix-block-scanning)]",
+  "[[data-prefix-align=block]~[data-item-desc=scanning-lg]~&]:h-[var(--item-prefix-block-scanning-lg)]",
+  "[[data-prefix-align=block]~[data-item-desc=reading]~&]:h-[var(--item-prefix-block-reading)]",
+  "[[data-prefix-align=block]~[data-item-desc=reading-lg]~&]:h-[var(--item-prefix-block-reading-lg)]",
+].join(" ")
+
+/**
+ * @internal 大前綴**不是**排在前面的兄弟 `<ItemPrefix align="block">` 的列用 —— 目前只有 FileItem 大縮圖版:
+ * 縮圖在內容外一層、自己靠上(file-item.spec.md「Rich Avatar 對齊的明文例外」),上面那組兄弟選擇器看不到它。
+ * 掛在 `<ItemSuffix className>`:同一行的 `<ItemContent>` 有說明 → 列尾的對齊盒 = 同一條公式的高度
+ *(名字一行 + 間距 + 說明一行的中間);沒有說明 → 維持一行高。變數由 ItemSuffix 自己宣告(ROW_END_FOLLOW_PREFIX),這裡只讀、不另寫公式。
+ * 產品端組列用 `<ItemPrefix align="block">`,列尾自動跟,不用這個。
+ * ItemSuffix 自己裡面有 > 24px 的東西時也掛這一組(下方 useRowEndTall)。
+ */
+export const ROW_END_BLOCK_WHEN_DESCRIBED = [
+  "[[data-item-desc=scanning]~&]:h-[var(--item-prefix-block-scanning)]",
+  "[[data-item-desc=scanning-lg]~&]:h-[var(--item-prefix-block-scanning-lg)]",
+  "[[data-item-desc=reading]~&]:h-[var(--item-prefix-block-reading)]",
+  "[[data-item-desc=reading-lg]~&]:h-[var(--item-prefix-block-reading-lg)]",
+].join(" ")
+
+// ── 列尾自己比 24px 高(row-suffix.spec.md「列尾對哪裡」第二列;2026-12-12 BL-449)──────────────
+//
+// 列尾裡畫出來的東西最高的那一個 > 24px(欄位高的下拉、28 的角色鈕)→ 有說明時列尾對兩行字中間(同大前綴那個盒子),不論前綴;
+// 24 = 前綴的同一個閾值(上方「Prefix 對齊高度:24px 閾值公式」)。這一題要知道子元素畫出來多高,CSS 選擇器看不到 → 掛上後量:
+// useLayoutEffect 在畫面畫出來之前跑,首繪不會先錯;之後大小再變(密度切換改欄位高)由 ResizeObserver 接,
+// 列尾裡的東西換掉(呼叫端改了 endContent)由 MutationObserver 接、重量並改盯新的子元素(同 Sidebar / Tabs 的寫法)。
+// 有沒有說明仍交給 CSS(ROW_END_BLOCK_WHEN_DESCRIBED 的兄弟選擇器 / MenuItem 自己的 description),說明出現 / 消失不必另盯。
+// 量 offsetHeight(版面高,不吃 transform):浮層開場的縮放動畫不會把 26px 量成 24.7。
+const ROW_END_TALL_THRESHOLD_PX = 24
+
+function rowEndTallestChildPx(el: Element): number {
+  let max = 0
+  for (const child of Array.from(el.children)) {
+    const h = child instanceof HTMLElement ? child.offsetHeight : child.getBoundingClientRect().height
+    // display: contents 的包裝(沒有自己的盒子)→ 看它裡面
+    max = Math.max(max, h === 0 && getComputedStyle(child).display === "contents" ? rowEndTallestChildPx(child) : h)
+  }
+  return max
+}
+
+/**
+ * @internal 列尾容器量自己裡面最高的東西是否 > 24px(ItemSuffix、MenuItem 的列尾盒)。
+ * `enabled = false` 一律回 false、不量(例:表格格內浮在字上的鈕,不是列尾)。
+ */
+export function useRowEndTall(ref: React.RefObject<HTMLElement | null>, enabled: boolean): boolean {
+  const [tall, setTall] = React.useState(false)
+  React.useLayoutEffect(() => {
+    const el = ref.current
+    if (!enabled || !el) {
+      setTall(false)
+      return
+    }
+    const measure = () => setTall(rowEndTallestChildPx(el) > ROW_END_TALL_THRESHOLD_PX)
+    measure()
+    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure)
+    const watchChildren = () => {
+      if (!resize) return
+      resize.disconnect()
+      for (const child of Array.from(el.children)) resize.observe(child)
+    }
+    watchChildren()
+    const mutation = typeof MutationObserver === "undefined" ? null : new MutationObserver(() => { watchChildren(); measure() })
+    mutation?.observe(el, { childList: true, subtree: true })
+    return () => { resize?.disconnect(); mutation?.disconnect() }
+  }, [ref, enabled])
+  return tall
+}
+
 // ── Helper components ──────────────────────────────────────────────────────
 
 /**
@@ -158,6 +289,8 @@ export const ROW_PADDING_BY_SIZE: Record<RowSize, string> = {
  *
  * 把 prefix(icon / avatar / checkbox / indicator)包進 `h-[1lh]` 容器,
  * 強制對齊第一行文字中線。這是 item-layout 的底層規則(詳見 spec「Prefix 垂直對齊」)。
+ * 大 prefix(> 24px:32 / 40 頭像、縮圖)寫 `align="block"`:後面的 `<ItemContent>` 有說明時改對齊文字塊中心
+ *(spec「24px 閾值對齊規則」;`<ItemAvatar mode="block">` 自動帶)。
  *
  * **為什麼**:
  * - Row primitive 的 outer flex 是 `items-start`(多行 label 時 prefix 不飄移)
@@ -179,12 +312,23 @@ export const ROW_PADDING_BY_SIZE: Record<RowSize, string> = {
  */
 export const ItemPrefix = React.forwardRef<
   HTMLSpanElement,
-  React.HTMLAttributes<HTMLSpanElement>
->(({ className, ...props }, ref) => (
+  React.HTMLAttributes<HTMLSpanElement> & {
+    /**
+     * 對齊(item-anatomy.spec.md「24px 閾值對齊規則」):
+     * - `"inline"`(預設):`h-[1lh]`,對齊第一行 label —— ≤ 24px 的 prefix(icon、20 / 24 頭像、checkbox)
+     * - `"block"`:> 24px 的 prefix。同一列排在後面的 `<ItemContent>` 有說明 → 對齊「label + gap + 說明」文字塊的垂直中心
+     *   (高度照那個 ItemContent 的 mode × size);沒有說明 → 跟 inline 一樣對齊第一行。`<ItemAvatar mode="block">` 自動帶這個值
+     */
+    align?: "inline" | "block"
+  }
+>(({ align = "inline", className, ...props }, ref) => (
   <span
     ref={ref}
+    // 同一列的列尾(`<ItemSuffix>`)靠它知道前綴是大的,跟著對同一條線(ROW_END_FOLLOW_PREFIX)
+    data-prefix-align={align === "block" ? "block" : undefined}
     className={cn(
-      "h-[1lh] shrink-0 flex items-center",
+      align === "block" ? PREFIX_BLOCK_AUTO : "h-[1lh]",
+      "shrink-0 flex items-center",
       // Uniform prefix slot:讀取 `--item-prefix-slot` CSS variable,
       // fallback `auto`(= 預設行為,不佔額外寬度、不 center)。
       // Row-primitive 頂層容器(例如 `<SidebarProvider uniformPrefix>` 的 wrapper)
@@ -209,18 +353,21 @@ ItemPrefix.displayName = "ItemPrefix"
  * 本 cva 把 block formula SSOT 化,讓 MenuItem 等 consumer 共用,
  * 改值一處(token or cva)→ 所有 block-prefix consumer 同步。
  *
- * ── Align 變體(對齊 item-anatomy.spec.md「24px 閾值對齊規則」) ──
+ * ── Align 變體(對齊 item-anatomy.spec.md「24px 閾值對齊規則」;公式只住上方 PREFIX_BLOCK_FORMULA) ──
  * - `"inline"`:`h-[1lh]`,小 prefix(≤ 24px)對齊 label 第一行
  * - `"block-sm"` / `"block-md"`:大 prefix + scanning desc(sm/md menu),
  *   高度 = label(1lh) + gap(token) + desc(caption × 1.3)
  * - `"block-lg"`:大 prefix + scanning desc(lg menu),desc 改為 body × 1.3
+ * - `"block-reading"` / `"block-reading-lg"`:大 prefix + reading desc(頁面列表 / SelectionItem;desc body × 1.5)
+ * - `"block"`:自己不知道有沒有說明的列(以 slot 零件組):看同一列後面的 `<ItemContent>`,有說明照它的字級選上面
+ *   其中一條,沒有 = inline(同 `<ItemPrefix align="block">`)
  *
  * ── Consumer ──
- * MenuItem(inline / block-sm / block-md / block-lg)。其他 row primitive 簡單情境
- * 直接用 `<ItemPrefix>` 就好,不需此 cva。
+ * MenuItem(inline / block-sm / block-md / block-lg)、SelectionItem(inline / block-reading / block-reading-lg)。
+ * 其他 row primitive 簡單情境直接用 `<ItemPrefix>`(大 prefix 寫 `align="block"`)就好,不需此 cva。
  *
  * ── SSOT 傳播 ──
- * gap 用 `var(--item-gap-label-desc-scanning[-lg])` token(bare 變體已不存在,4 個 mode×size 變體);font-size 用 token-awareness
+ * gap 用 `var(--item-gap-label-desc-<mode>[-lg])` token(bare 變體已不存在,4 個 mode×size 變體);font-size 用 token-awareness
  * (`var(--font-caption-size)` / `var(--font-body-size)`)。改 token → 公式同步。
  */
 // code-quality-allow: long-function — cva variant/styles table — 拆 fn 會失去 type inference + 跨 fn 傳 config 反而難讀
@@ -230,15 +377,15 @@ export const itemPrefixAlignVariants = cva(
     variants: {
       align: {
         inline: "h-[1lh]",
-        // sm/md desc = text-caption (12px × 1.3 = 15.6px)
-        // block-sm / block-md:scanning mode(body + caption 組合)→ 用 scanning mode 專屬 gap token
-        "block-sm":
-          "h-[calc(1lh+var(--item-gap-label-desc-scanning)+var(--font-caption-size)*1.3)]",
-        "block-md":
-          "h-[calc(1lh+var(--item-gap-label-desc-scanning)+var(--font-caption-size)*1.3)]",
-        // block-lg:scanning-lg mode(body-lg + body compact 組合)→ 用 scanning-lg mode 專屬 gap token
-        "block-lg":
-          "h-[calc(1lh+var(--item-gap-label-desc-scanning-lg)+var(--font-body-size)*1.3)]",
+        // block-sm / block-md:scanning mode(body + caption 組合,desc 12px × 1.3 = 15.6px)
+        "block-sm": [PREFIX_BLOCK_FORMULA.scanning, "h-[var(--item-prefix-block-scanning)]"],
+        "block-md": [PREFIX_BLOCK_FORMULA.scanning, "h-[var(--item-prefix-block-scanning)]"],
+        // block-lg:scanning-lg mode(body-lg + body compact 組合)
+        "block-lg": [PREFIX_BLOCK_FORMULA["scanning-lg"], "h-[var(--item-prefix-block-scanning-lg)]"],
+        // block-reading[-lg]:reading mode(label body / body-lg + desc body,預設行高 1.5)
+        "block-reading": [PREFIX_BLOCK_FORMULA.reading, "h-[var(--item-prefix-block-reading)]"],
+        "block-reading-lg": [PREFIX_BLOCK_FORMULA["reading-lg"], "h-[var(--item-prefix-block-reading-lg)]"],
+        block: PREFIX_BLOCK_AUTO,
       },
     },
     defaultVariants: {
@@ -246,6 +393,15 @@ export const itemPrefixAlignVariants = cva(
     },
   }
 )
+
+/**
+ * @internal 自己知道有沒有說明的列元件用(MenuItem、SelectionItem):大頭像 + 說明時,對齊盒查「字的種類 × 列尺寸」。
+ * 快速找 = `block-sm / md / lg`,閱讀 = `block-reading[-lg]`;以零件自組的列用 `<ItemPrefix align="block">` 自動選,不用這支。
+ */
+export function prefixBlockAlign(text: RowTextKind, size: RowSize): "block-sm" | "block-md" | "block-lg" | "block-reading" | "block-reading-lg" {
+  if (text === "reading") return size === "lg" ? "block-reading-lg" : "block-reading"
+  return `block-${size}`
+}
 
 // ── 單行截斷偵測 measure(ItemLabel / ItemContent 共用)──────────────────────
 // 截斷 → tooltip 顯完整內容、僅實際截斷時顯示(owner:components/Tooltip/tooltip.spec.md:30;
@@ -349,6 +505,8 @@ ItemLabel.displayName = "ItemLabel"
  *   - `"disabled"`:`text-fg-disabled`(對齊 M24 state precedence:disabled > muted > emphasis)
  * - `descriptionWrap`:desc 多行 wrap(預設 true)/ false = truncate
  * - `labelClassName` / `descriptionClassName`:escape hatches(明文 rationale 才用)
+ * - `labelEndContent` / `labelLineEndContent` / `descriptionLineEndContent`:列後面三個位置裡的「名字後面」與「行尾(第一行 / 第二行)」
+ *   (row-suffix.spec.md「列後面的東西:三個位置」;第三個位置「列尾」= `<ItemSuffix>`)。對齊由本元件固定,產品只選位置與內容
  *
  * ── World-class benchmark ──
  * 6 家 DS(Material / Polaris / Atlassian / Apple HIG / Carbon / Ant)一致用
@@ -401,7 +559,33 @@ export interface ItemContentProps extends Omit<React.HTMLAttributes<HTMLDivEleme
   labelTruncate?: boolean
   labelClassName?: string
   descriptionClassName?: string
+  /**
+   * **名字後面**:緊接在名字的字後面、同一行(間距 8)。名字太長時名字先截斷,這裡留著。
+   * 放跟著名字一起讀的註記(「外部」「你」標籤、已驗證 / 釘選圖示、狀態文字)。要上下比較的東西不放這裡(起點會跟著名字長短參差),
+   * 改放行尾或列尾。名字設成可換行(`labelTruncate={false}`)時它排在名字那一塊的右邊、對第一行,不會接在最後一個字後面 —— 那種列改放行尾。
+   * 規則:row-suffix.spec.md「列後面的東西:三個位置」。
+   */
+  labelEndContent?: React.ReactNode
+  /**
+   * **第一行行尾**:名字那一行的最右邊,對那一行;每一列的右緣對成一直線。放使用者會上下比較的東西(時間、狀態、Badge、未讀數、標籤)。
+   * 純文字預設弱化色(`text-fg-muted`)、字級同名字。大前綴 + 說明的列有這類東西時,整列的操作也排在這裡、放最後一個(鈕 ≤ 24px,
+   * 不撐高那一行),不另放 `<ItemSuffix>`:列尾會落在兩行之間、和行尾不同高(同上規格「一翻兩瞪眼:這樣東西放哪」第 1 題)。
+   */
+  labelLineEndContent?: React.ReactNode
+  /**
+   * **第二行行尾**:說明那一行的最右邊,對說明的第一行。第一行行尾塞不下時的備案(例:右上時間、右下未讀數)。
+   * 要有 `description` 才畫。
+   */
+  descriptionLineEndContent?: React.ReactNode
+  /**
+   * 行尾就是這一列最右端的東西(後面沒有列尾)時,傳該列的右內距(CSS 值,同 `<ItemSuffix rowPaddingEnd>`):
+   * 行尾與字的最小距離 = 這個值(row-suffix.spec.md「列的右端後綴與內容的最小距離」)。不傳 = 8。
+   */
+  rowPaddingEnd?: string
 }
+
+// 名字後面 / 行尾的小盒:一行高、不縮、裡面的東西對那一行的中線;比一行高的東西(24 的鈕)溢出、不撐高那一行
+const LINE_SLOT_BOX = "h-[1lh] shrink-0 flex items-center gap-2"
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
@@ -418,6 +602,10 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
       labelTruncate = true,
       labelClassName,
       descriptionClassName,
+      labelEndContent,
+      labelLineEndContent,
+      descriptionLineEndContent,
+      rowPaddingEnd,
       className,
       ...props
     },
@@ -454,60 +642,110 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
     // escape 兩路;description 只在單行截斷(`descriptionClamp === 1` 或 !descriptionWrap 的
     // truncate 分支,含 className escape)顯示——多行 clamp(≥2)由量測 gate 機械排除
     // (truncated-text.spec.md「何時不用」(a):本 primitive 不處理多行)。
+    // 名字後面 / 行尾(row-suffix.spec.md「列後面的東西:三個位置」):那一行有東西才把那一行包成橫排 ——
+    // 沒用到的列 DOM 與修前相同。包 / 不包切換時字的 span 會重新掛載,所以量截斷的訂閱跟著這兩個旗標重綁(deps)。
+    const hasLabelEnd = labelEndContent != null && labelEndContent !== false
+    const hasLabelLineEnd = labelLineEndContent != null && labelLineEndContent !== false
+    const hasDescriptionLineEnd = descriptionLineEndContent != null && descriptionLineEndContent !== false
+    const labelLine = hasLabelEnd || hasLabelLineEnd
+    const descriptionLine = hasDescriptionLineEnd
+    // 行尾與字的最小距離:那一行的 gap-2 已給 8,再補「列的右內距 − 8」(同列尾的 rowEndSuffixStyle;不傳 = 只有 8)
+    const lineEndStyle = rowPaddingEnd ? rowEndSuffixStyle(rowPaddingEnd) : undefined
+
     const { ref: labelRef, isTruncated: labelClipped } = useTruncated<HTMLSpanElement>({
       measure: measureSingleLineClipped,
-      deps: [label],
+      deps: [label, labelLine],
     })
     const { ref: descriptionRef, isTruncated: descriptionClipped } = useTruncated<HTMLSpanElement>({
       measure: measureSingleLineClipped,
-      deps: [description],
+      deps: [description, descriptionLine],
     })
+
+    const descriptionGapClass =
+      mode === "scanning"
+        ? isLg
+          ? "mt-[var(--item-gap-label-desc-scanning-lg)]"
+          : "mt-[var(--item-gap-label-desc-scanning)]"
+        : isLg
+          ? "mt-[var(--item-gap-label-desc-reading-lg)]"
+          : "mt-[var(--item-gap-label-desc-reading)]"
+
+    // 永遠 wrap + open 控制(truncated-text.spec.md canonical);hover-only 不加 tabIndex
+    // (menu row roving focus 見 ItemLabel 註解)。橫排時字要能縮(min-w-0):名字先截斷,名字後面與行尾留著。
+    const labelNode = (
+      <Tooltip open={labelClipped ? undefined : false}>
+        <TooltipTrigger asChild>
+          <span ref={labelRef} className={cn(labelLine && "min-w-0", labelTruncate && "truncate", labelClassName)}>
+            {label}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+    )
+    const descriptionNode = description ? (
+      <Tooltip open={descriptionClipped ? undefined : false}>
+        <TooltipTrigger asChild>
+          <span
+            ref={descriptionRef}
+            className={cn(
+              // Typography-mode-aware gap token(2026-04-23):(mode, size)2 維正交 → 4 token 對應 4 typography 組合。
+              // 橫排時間距與字級掛在那一行上(行尾的一行高才等於說明的行高),說明自己佔滿剩下的寬
+              descriptionLine ? "min-w-0 flex-1" : [descriptionGapClass, modeClass],
+              toneClass,
+              clampClass,
+              descriptionBreakWords && "break-words",
+              !descriptionWrap && "truncate",
+              descriptionClassName,
+            )}
+          >
+            {description}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>{description}</TooltipContent>
+      </Tooltip>
+    ) : null
 
     return (
       <div
         ref={ref}
         className={cn("flex flex-col min-w-0 flex-1", className)}
+        // 有說明時標出說明的字級(= gap token 的 <mode>[-lg]):同一列前面的大 prefix(`<ItemPrefix align="block">` /
+        // `<ItemAvatar mode="block">`)靠它選 24px 閾值公式、對齊文字塊中心(見本檔 PREFIX_BLOCK_AUTO)
+        data-item-desc={description ? `${mode}${isLg ? "-lg" : ""}` : undefined}
+        // 字的種類(有沒有說明都標):同一列前面的 `<ItemAvatar mode="block">` 靠它查大頭像那張表的「快速找 / 閱讀」那一排
+        data-item-text={mode}
         {...props}
       >
-        {/* 永遠 wrap + open 控制(truncated-text.spec.md canonical);hover-only 不加 tabIndex
-            (menu row roving focus 見 ItemLabel 註解)。 */}
-        <Tooltip open={labelClipped ? undefined : false}>
-          <TooltipTrigger asChild>
-            <span ref={labelRef} className={cn(labelTruncate && "truncate", labelClassName)}>
-              {label}
-            </span>
-          </TooltipTrigger>
-          <TooltipContent>{label}</TooltipContent>
-        </Tooltip>
-        {description && (
-          <Tooltip open={descriptionClipped ? undefined : false}>
-            <TooltipTrigger asChild>
-              <span
-                ref={descriptionRef}
-                className={cn(
-                  // Typography-mode-aware gap token(2026-04-23):
-                  // (mode, size)2 維正交 → 4 token 對應 4 typography 組合
-                  mode === "scanning"
-                    ? isLg
-                      ? "mt-[var(--item-gap-label-desc-scanning-lg)]"
-                      : "mt-[var(--item-gap-label-desc-scanning)]"
-                    : isLg
-                      ? "mt-[var(--item-gap-label-desc-reading-lg)]"
-                      : "mt-[var(--item-gap-label-desc-reading)]",
-                  modeClass,
-                  toneClass,
-                  clampClass,
-                  descriptionBreakWords && "break-words",
-                  !descriptionWrap && "truncate",
-                  descriptionClassName,
-                )}
-              >
-                {description}
+        {labelLine ? (
+          // 第一行:名字 + 名字後面 + 行尾。名字單行時三者對那一行的中線;名字可換行時小盒對第一行
+          <div className={cn("flex min-w-0 gap-2", labelTruncate ? "items-center" : "items-start")}>
+            {labelNode}
+            {hasLabelEnd && (
+              <span data-item-slot="label-end" className={LINE_SLOT_BOX}>
+                {labelEndContent}
               </span>
-            </TooltipTrigger>
-            <TooltipContent>{description}</TooltipContent>
-          </Tooltip>
+            )}
+            {hasLabelLineEnd && (
+              <span data-item-slot="label-line-end" className={cn(LINE_SLOT_BOX, "ml-auto text-fg-muted")} style={lineEndStyle}>
+                {labelLineEndContent}
+              </span>
+            )}
+          </div>
+        ) : (
+          labelNode
         )}
+        {descriptionNode &&
+          (descriptionLine ? (
+            // 第二行:說明 + 行尾(對說明的第一行)
+            <div className={cn("flex min-w-0 items-start gap-2", descriptionGapClass, modeClass)}>
+              {descriptionNode}
+              <span data-item-slot="description-line-end" className={cn(LINE_SLOT_BOX, "ml-auto text-fg-muted")} style={lineEndStyle}>
+                {descriptionLineEndContent}
+              </span>
+            </div>
+          ) : (
+            descriptionNode
+          ))}
       </div>
     )
   },
@@ -540,6 +778,46 @@ export const RowSizeProvider = RowSizeContext.Provider
  */
 export function useRowSize(fallback: RowSize = "md"): RowSize {
   return React.useContext(RowSizeContext) ?? fallback
+}
+
+// ── 同一份清單只用一種頭像大小(item-anatomy.spec.md「Avatar 尺寸選擇」)──────────────────
+//
+// 清單裡只要有一列「頭像 + 說明」,整份清單的頭像都用大頭像:頭像大小不一,文字的左邊起點就對不齊。
+// 列各自 render、看不到兄弟,所以由清單容器(DropdownMenuContent / SubContent、Command、CheckboxGroup / RadioGroup)放一個登記處:
+// 有說明的頭像列掛上時登記、卸下時撤銷;每一列讀「這份清單有沒有人登記」。useLayoutEffect 在畫面畫出來之前就重排,
+// 首繪不會先錯一次。不在任何容器裡的列(單獨展示)只看自己。
+
+interface RowAvatarScopeValue {
+  register: () => () => void
+  anyDescribed: boolean
+}
+
+const RowAvatarScopeContext = React.createContext<RowAvatarScopeValue | null>(null)
+
+/** @internal — 清單容器用(DropdownMenuContent / SubContent、Command、CheckboxGroup / RadioGroup);產品端不需要直接用 */
+export function RowAvatarScope({ children }: { children?: React.ReactNode }) {
+  const [count, setCount] = React.useState(0)
+  const register = React.useCallback(() => {
+    setCount((c) => c + 1)
+    return () => setCount((c) => c - 1)
+  }, [])
+  const value = React.useMemo(() => ({ register, anyDescribed: count > 0 }), [register, count])
+  return <RowAvatarScopeContext.Provider value={value}>{children}</RowAvatarScopeContext.Provider>
+}
+
+/**
+ * @internal 列元件用:`describedAvatar` = 這一列有頭像也有說明(會登記到所在清單)。
+ * 回傳這一列該不該用大頭像 = 自己有說明,或同一份清單裡有任何一列有。
+ */
+export function useRowAvatarScope(hasAvatar: boolean, hasDescription: boolean): boolean {
+  const scope = React.useContext(RowAvatarScopeContext)
+  const describedAvatar = hasAvatar && hasDescription
+  const register = scope?.register
+  React.useLayoutEffect(() => {
+    if (register && describedAvatar) return register()
+    return undefined
+  }, [register, describedAvatar])
+  return hasAvatar && (hasDescription || !!scope?.anyDescribed)
 }
 
 // ── Prefab prefix elements ────────────────────────────────────────────────
@@ -583,33 +861,88 @@ ItemIcon.displayName = "ItemIcon"
 export interface ItemAvatarProps extends Omit<AvatarProps, "size"> {
   /**
    * 對齊模式(選填,預設 `"inline"`):
-   * - `"inline"`:視覺重量輕的 avatar,對齊第一行 label(20/24/24 @ sm/md/lg)
-   * - `"block"`:視覺重量重的 avatar,對齊 label + description 文字塊(32/32/40 @ sm/md/lg)
+   * - `"inline"`:小頭像,對齊第一行(20/24/24 @ sm/md/lg)
+   * - `"block"`:大頭像,跨名字 + 說明兩行。尺寸照 item-anatomy.spec.md「Avatar 尺寸選擇」那張表:
+   *   看同一列後面的 `<ItemContent>` 是快速找還是閱讀(`mode`)× 列尺寸,自動查(快速找 32/32/40、閱讀 36/40/44);
+   *   後面不是 `<ItemContent>` 時當快速找。對齊:有說明對齊文字塊的垂直中心,沒有說明對齊第一行(`<ItemPrefix align="block">`)
    *
-   * 預設 inline——大宗情境(扁平 row、footer user、主清單)都用這個。
-   * 只有 avatar 是 item 主體(人物卡、顯著身份辨識)才用 block。
-   *
-   * 詳見 `item-anatomy.spec.md`「Avatar 尺寸選擇」節,含 24px 對齊模式閾值規則。
+   * 同一份清單只用一種:任一列有說明 → 每一列都寫 `"block"`(規格同段)。
    */
   mode?: "inline" | "block"
+  /**
+   * 指定用哪一個尺寸那一欄查表(`sm` / `md` / `lg`),蓋過列尺寸(規格「可以調的地方」:頭像)。
+   * 只換欄、不給任意直徑:頭像大小照樣落在「Avatar 尺寸選擇」那張表上(props-naming.md「尺寸參數」第 4 條:`size` 只當檔位)。
+   */
+  size?: RowSize
+}
+
+/** 往後找同一列的 `<ItemContent>`(`data-item-text`),讀出它的字是快速找還是閱讀;找不到 = 快速找 */
+function siblingTextKind(prefix: HTMLElement | null): RowTextKind {
+  for (let el = prefix?.nextElementSibling; el; el = el.nextElementSibling) {
+    const kind = el.getAttribute("data-item-text")
+    if (kind === "reading" || kind === "scanning") return kind
+  }
+  return "scanning"
 }
 
 /**
- * `<ItemAvatar alt="Alan" color="blue" />` — 自動查 `AVATAR_SIZE[mode][rowSize]`,
- * 包在 `ItemPrefix` 內。
+ * 同一列後面有 `<ItemContent>`(`data-item-text`)而且它沒有說明(`data-item-desc`,見 ItemContent)。
+ * 後面不是 ItemContent 的(例:產品在格子裡手寫的兩行字)讀不到有沒有說明 → false,不碰那一列。
+ * DataTable 的 `DataTableCellContent` 用 ItemContent 畫兩行字(2026-12-10 BL-409),讀得到;它的頭像只在有說明時才是大頭像,不會走到這裡。
+ */
+function siblingContentWithoutDescription(prefix: HTMLElement | null): boolean {
+  for (let el = prefix?.nextElementSibling; el; el = el.nextElementSibling) {
+    if (el.hasAttribute("data-item-text")) return !el.hasAttribute("data-item-desc")
+  }
+  return false
+}
+
+/**
+ * `<ItemAvatar alt="Alan" color="blue" />` — 自動查列尺寸(RowSizeContext)與字的種類,包在 `ItemPrefix` 內。
  *
  * asChild consumer 的標準用法——不需知道 size,不需 import AVATAR_SIZE,
  * 不可能硬寫錯誤尺寸。
  */
 // code-quality-allow: long-function — forwardRef body 含 size×color×hoverCard 三正交 prop 渲染分流,拆出 sub-fn 反增 prop drilling
 export const ItemAvatar = React.forwardRef<HTMLDivElement, ItemAvatarProps>(
-  ({ mode = "inline", ...props }, ref) => {
-    const size = useRowSize()
+  ({ mode = "inline", size: sizeOverride, ...props }, ref) => {
+    const rowSize = useRowSize()
+    const prefixRef = React.useRef<HTMLSpanElement>(null)
+    // 字的種類在同一列的兄弟 `<ItemContent>` 上(兩者是兄弟,沒有共同的元件可以傳 context):掛上後、畫出來之前讀一次
+    const [text, setText] = React.useState<RowTextKind>("scanning")
+    const tier = sizeOverride ?? rowSize
+    const px = mode === "block" ? blockAvatarSize(text, tier) : AVATAR_SIZE.inline[tier]
+    // 大頭像、這一列沒有說明(同一份名單只用一種頭像,有的列沒說明 —— item-anatomy.spec.md「同一份選單 / 名單只用一種頭像」):
+    // 列至少跟頭像一樣高、名字對頭像中間 —— 在列(前綴的父元素)上設 `--item-row-min-h`,列的上下留白式子(fieldRowPaddingY)
+    // 把欄位高換成頭像直徑;MenuItem 同一條(menu-item.tsx rowMinH)。有說明時頭像對文字塊中心、本來就不超出列,不設;
+    // 後面的字不是 `<ItemContent>`(產品手寫的兩行字)也不設 —— 讀不到有沒有說明。
+    // 列由 consumer 自己組(沒有共同的元件可以傳 context,同上方讀字的種類),只寫這一個變數、只拿掉自己寫上去的。
+    const rowMinRef = React.useRef<HTMLElement | null>(null)
+    // 每次畫完都再讀一次(兄弟換了字的種類、說明出現 / 消失時跟著換);讀到的字的種類變了才 setState,所以不會一直重畫
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 依賴刻意留空:讀的是兄弟元素的 DOM 屬性,不是本元件的 props / state(2026-12-10 新增)
+    React.useLayoutEffect(() => {
+      const prefix = prefixRef.current
+      if (mode === "block") {
+        const kind = siblingTextKind(prefix)
+        if (kind !== text) setText(kind)
+      }
+      const row = prefix?.parentElement ?? null
+      // 列自己已經寫了這個變數(例:MenuItem 的列)→ 不碰
+      const ownedByRow = !!row && row !== rowMinRef.current && row.style.getPropertyValue("--item-row-min-h") !== ""
+      if (mode === "block" && row && !ownedByRow && siblingContentWithoutDescription(prefix)) {
+        row.style.setProperty("--item-row-min-h", `${px}px`)
+        rowMinRef.current = row
+      } else if (rowMinRef.current) {
+        rowMinRef.current.style.removeProperty("--item-row-min-h")
+        rowMinRef.current = null
+      }
+    })
+    React.useLayoutEffect(() => () => { rowMinRef.current?.style.removeProperty("--item-row-min-h") }, [])
     return (
       // data-prefix-type="avatar" 讓 row-primitive 容器的 `:has()` selector 能偵測類型,
       // 用於 `<SidebarProvider uniformPrefix>` opt-in 後的混用 auto-detection
-      <ItemPrefix data-prefix-type="avatar">
-        <Avatar ref={ref} size={AVATAR_SIZE[mode][size]} {...props} />
+      <ItemPrefix ref={prefixRef} data-prefix-type="avatar" align={mode}>
+        <Avatar ref={ref} size={px} {...props} />
       </ItemPrefix>
     )
   }
@@ -806,34 +1139,41 @@ ItemInlineAction.displayName = "ItemInlineAction"
 // ── 列的右端後綴與內容的最小距離(2026-11-29 user 決定)──────────────────────
 //
 // 推到列最右端的後綴(開關 / 快捷鍵 / 標籤 / 計數 / 列尾動作…)與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**
-// (item-anatomy.spec.md「列的右端後綴與內容的最小距離」;原本是整列共用的 gap-2 = 8)。
-// 列的 flex `gap-2` 已經在內容與後綴之間放了 8,後綴自己再補「右內距 − 8」;寬度跟內容的選單(w-max),
+// (row-suffix.spec.md「列的右端後綴與內容的最小距離」;原本是整列共用的 gap-2 = 8)。
+// 列的 flex gap(列距)已經在內容與後綴之間放了一段,後綴自己再補「右內距 − 列距」;寬度跟內容的選單(w-max),
 // 最長那一列的距離就剛好等於右內距,其他列更寬。
 // `rowPaddingEnd` 必須是**列自己寫右內距的同一個運算式**(例 MenuItem 的 `var(--item-px,var(--field-px))`),不寫死數字 ——
 // 容器把列的內距換掉(Command `gutter`、密度),後綴的距離跟著動。
+// 列距預設 8(`gap-2`,DS 內建的列都是);列距不是 8 的列(以 slot 零件組的頁面列表 `gap-3` = 12)由呼叫端傳 `rowColumnGap`(列自己寫 gap 的值)。
+// 2026-12-10 前這裡固定減 8(BL-371):頁面列表列不傳 rowPaddingEnd 只有列距 12、傳 "1rem" 變 12 + 8 = 20,兩種都不是右內距 16。
 // `box-sizing: content-box`:補的距離長在後綴盒子外側,consumer 給後綴的寬 / 高仍是內容的寬 / 高(例:TreeView 步驟結果槽的固定寬)。
-// 右內距 < 8 時 calc 為負、padding 夾到 0,距離退回列的 gap(本 DS 列的右內距最小 12,不會發生)。
+// 右內距 < 列距時 calc 為負、padding 夾到 0,距離退回列距(本 DS 的列右內距都不小於列距,不會發生)。
 // **只給列的右端後綴**:欄位控件(Family 4)的值 → 清除 / 下拉箭頭、緊跟在字後面的行內動作、後綴之間的間距、
 // 子選單指示那組的 gap-1 都不走這裡(那些不傳 `rowPaddingEnd`,維持原本的距離)。
-const ROW_GAP = "0.5rem" // = 列的 `gap-2`(MenuItem / TreeItem / SidebarMenuButton / Notice / FileItem / 欄位顯示面板的列都是 gap-2)
+// 行尾(ItemContent rowPaddingEnd)也呼叫這一支、用預設 8:行尾與字之間是 ItemContent 自己那一行的 gap-2,跟列距無關。
+const ROW_GAP = "0.5rem" // 預設列距 = `gap-2`(MenuItem / TreeItem / SidebarMenuButton / Notice / FileItem / SelectionItem(行事曆來源列)的列都是 gap-2)
 
 /**
- * 列的右端後綴要補的內距(MenuItem 自有的後綴容器與 `ItemSuffix rowPaddingEnd` 共用這一份)。
- * @internal DS 內部共用;產品端用 `<ItemSuffix rowPaddingEnd>`。
+ * 列的右端後綴要補的內距(MenuItem 自有的後綴容器與 `ItemSuffix rowPaddingEnd` 共用這一份):`右內距 − 列距`。
+ * `rowColumnGap` = 這一列的列距(列的 flex 橫向 gap,CSS 值),不傳 = 8(`gap-2`)。
+ * @internal DS 內部共用;產品端用 `<ItemSuffix rowPaddingEnd rowColumnGap>`。
  */
-export function rowEndSuffixStyle(rowPaddingEnd: string): React.CSSProperties {
-  return { paddingInlineStart: `calc(${rowPaddingEnd} - ${ROW_GAP})`, boxSizing: "content-box" }
+export function rowEndSuffixStyle(rowPaddingEnd: string, rowColumnGap: string = ROW_GAP): React.CSSProperties {
+  return { paddingInlineStart: `calc(${rowPaddingEnd} - ${rowColumnGap})`, boxSizing: "content-box" }
 }
 
 // ── Item suffix slot ──────────────────────────────────────────────────────
 //
-// `<ItemSuffix>` — row primitive 的 suffix 容器。對齊 item-layout spec:
-// - `h-[1lh]`:suffix 永遠對齊第一行 label(跟 prefix 解耦)
+// `<ItemSuffix>` — 列尾:整列最右邊的容器(row-suffix.spec.md「列後面的東西:三個位置」;另兩個位置「名字後面」「行尾」在 `<ItemContent>`)。
+// - 對齊前綴那條線(ROW_END_FOLLOW_PREFIX):前綴與列尾都 ≤ 24px 或沒有說明 → 一行高、對第一行;大前綴或列尾裡有 > 24px 的東西
+//   + 說明 → 前綴的對齊盒(同一條公式;列尾自己大的那一半由 useRowEndTall 量、掛 ROW_END_BLOCK_WHEN_DESCRIBED,2026-12-12 BL-449)。
+//   2026-12-09 前是「一律一行高、對第一行,跟前綴各自獨立」(取代紀錄見規格同段「來由」)
 // - `ml-auto`:靠右
 // - `gap-2`:多個 inline action 之間的標準間距(inline-action.spec.md canonical SSOT)
-// - `rowPaddingEnd` opt-in:這顆是列的右端後綴時,與內容的最小距離 = 列的右內距(見上方 rowEndSuffixStyle)
+// - `rowPaddingEnd` opt-in:這顆是列的右端後綴時,與內容的最小距離 = 列的右內距(見上方 rowEndSuffixStyle);
+//   列距不是 8 的列另傳 `rowColumnGap`(列自己寫 gap 的值,例頁面列表 `gap-3` → "0.75rem")
 // - `hoverReveal` opt-in:父層 row 滑過 / 鍵盤焦點 / 裡面選單開著才出現;**沒出現不佔位、出現時內容截斷讓位**
-//   (2026-12-03 user 逐表面拍板,BL-221;規則 = item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」;
+//   (2026-12-03 user 逐表面拍板,BL-221;規則 = row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」;
 //   兩態的 CSS 只住 styles/base.css `hover-reveal-collapsed` / `hover-reveal-expanded`)。
 //   **瞬間出現,不淡入**(tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 延伸到滑過才出現的按鈕,待辦總帳 L9 / N4(3))
 //
@@ -881,7 +1221,7 @@ const SUFFIX_HOVER_REVEAL_BY_GROUP = {
 /**
  * 格內(`hoverGroup="cell"`,DataTable 格 = `group/cell`)滑過才出現的鈕:收起同上(寬 0 + 透明 + 裁掉),**出現時浮在字上** ——
  * 寬仍是 0、貼齊內容右緣往左長出去,內容不讓位(不擠字、不重新換行、列高不變),被蓋住的那段字由前一個元素的遮罩淡出
- *(2026-12-06 BL-251;item-anatomy.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」)。
+ *(2026-12-06 BL-251;row-suffix.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」)。
  * 出現條件(那一格滑過 / 格裡有鍵盤焦點 / 裡面的選單開著)與兩塊的樣子都只住 `styles/base.css` `hover-reveal-overlay` /
  * `hover-reveal-overlay-content`(要對前一個元素下遮罩,只有 CSS 選擇器做得到,所以條件不寫成這裡的 Tailwind 變體)。
  * 宿主要做的只有一件:ItemSuffix 前一個元素(撐滿的內容格)掛 `hover-reveal-overlay-content`(LinkInput 檢視外殼已掛)。
@@ -892,18 +1232,18 @@ const SUFFIX_HOVER_REVEAL_OVERLAY = "hover-reveal-collapsed hover-reveal-overlay
 
 /**
  * 滑過才出現的後綴的外距(取代 rowEndSuffixStyle 的 padding):
- * - 與內容的距離:rowPaddingEnd 補的那段(右內距 − 8)改寫成 margin-inline-start —— 收起時盒子才真的是寬 0(padding 會算進盒子的寬)。
+ * - 與內容的距離:rowPaddingEnd 補的那段(右內距 − 列距)改寫成 margin-inline-start —— 收起時盒子才真的是寬 0(padding 會算進盒子的寬)。
  *   這樣寫就沒有 `ml-auto`:宿主的內容要是撐滿的那一格(flex-1;TreeView 主格、MenuItem 的 ItemContent 都是),後綴才在列尾。
- * - 收起時抵掉的寬:列的 gap(8,ROW_GAP)+ 上面那段 → 負的 margin-inline-end,後綴寬 0 時內容拿回整列寬;
+ * - 收起時抵掉的寬:列距(預設 8,ROW_GAP;列傳了 rowColumnGap 就用它)+ 上面那段 → 負的 margin-inline-end,後綴寬 0 時內容拿回整列寬;
  *   出現時 `hover-reveal-expanded`(styles/base.css)用 !important 把它歸零 → 內容截斷讓位。
- * 前提:後綴是列裡最後一個排版中的子項、前面隔著列的 gap-2(MenuItem / TreeItem / 欄位外殼 / DataTable 表頭格都是;
+ * 前提:後綴是列裡最後一個排版中的子項、前面隔著列距(MenuItem / TreeItem / 欄位外殼 / DataTable 表頭格都是 gap-2;
  * 絕對定位的 Sidebar 列尾不吃這段,寬 0 時位移看不見)。
  */
-function hoverRevealSuffixStyle(rowPaddingEnd: string | undefined): React.CSSProperties {
-  const extra = rowPaddingEnd ? `max(0px, ${rowPaddingEnd} - ${ROW_GAP})` : null
+function hoverRevealSuffixStyle(rowPaddingEnd: string | undefined, rowColumnGap: string = ROW_GAP): React.CSSProperties {
+  const extra = rowPaddingEnd ? `max(0px, ${rowPaddingEnd} - ${rowColumnGap})` : null
   return extra
-    ? { marginInlineStart: extra, marginInlineEnd: `calc(-1 * (${ROW_GAP} + ${extra}))` }
-    : { marginInlineEnd: `calc(-1 * ${ROW_GAP})` }
+    ? { marginInlineStart: extra, marginInlineEnd: `calc(-1 * (${rowColumnGap} + ${extra}))` }
+    : { marginInlineEnd: `calc(-1 * ${rowColumnGap})` }
 }
 
 /** 出現時截斷讓位的組(列尾 / 表頭);`"cell"` 出現時浮在字上 */
@@ -923,9 +1263,9 @@ export function hoverRevealSelfClassName(group: ItemSuffixPushGroup): string {
 export interface ItemSuffixProps extends React.HTMLAttributes<HTMLSpanElement> {
   /**
    * Hover-reveal:預設收起,父層 row 滑過 / 列裡有鍵盤焦點(focus-visible)/ 裡面的選單開著時才出現(瞬間,不淡入;tokens/motion/motion.spec.md)。
-   * **收起時不佔位**(寬 0 + 透明 + 裁掉,仍可聚焦),出現時內容截斷讓位(2026-12-03 user,item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
+   * **收起時不佔位**(寬 0 + 透明 + 裁掉,仍可聚焦),出現時內容截斷讓位(2026-12-03 user,row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
    * `hoverGroup="cell"`(表格的格)出現時**不讓位、浮在字上**,被蓋住的字淡出;前一個元素要掛 `hover-reveal-overlay-content`,最多兩顆
-   *(2026-12-06 BL-251,item-anatomy.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」)。
+   *(2026-12-06 BL-251,row-suffix.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」)。
    * 對齊 TreeView / SidebarMenuButton inline action 行為。預設 false(永遠顯示,如 Badge)。
    * 宿主要另加出現條件時掛 `<條件>:hover-reveal-expanded`(例 TreeView `group-focus-visible/tree-item:hover-reveal-expanded`),不要只掛 `opacity-100` —— 那樣仍是寬 0。
    *
@@ -944,31 +1284,52 @@ export interface ItemSuffixProps extends React.HTMLAttributes<HTMLSpanElement> {
   hoverGroup?: ItemSuffixHoverGroup
   /**
    * 這顆是**列的右端後綴**時,傳該列的右內距(CSS 值,與列自己寫右內距的運算式相同,例 `'var(--layout-space-loose)'`):
-   * 與內容(字 / 說明)的最小距離 = 這個值(2026-11-29 user 決定;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。
-   * 不傳 = 與內容只隔列的 gap(8)—— 欄位控件(Family 4)的值 → 清除 / 下拉箭頭就是不傳的那一種。
+   * 與內容(字 / 說明)的最小距離 = 這個值(2026-11-29 user 決定;row-suffix.spec.md「列的右端後綴與內容的最小距離」)。
+   * 不傳 = 與內容只隔列的 gap(列距)—— 欄位控件(Family 4)的值 → 清除 / 下拉箭頭就是不傳的那一種。
    */
   rowPaddingEnd?: string
+  /**
+   * 這一列的列距(列的 flex 橫向 gap,CSS 值,與列自己寫 gap 的值相同),預設 `'0.5rem'`(`gap-2`,DS 內建的列都是)。
+   * 列距不是 8 的列要傳,`rowPaddingEnd` 補的距離才會是「右內距 − 列距」、與內容的最小距離剛好 = 右內距:
+   * 以 slot 零件組的頁面列表(`gap-3`)傳 `'0.75rem'`(row-suffix.spec.md「列的右端後綴與內容的最小距離」)。
+   * 只在有 `rowPaddingEnd` 或 `hoverReveal` 時有作用。
+   */
+  rowColumnGap?: string
 }
 
 export const ItemSuffix = React.forwardRef<HTMLSpanElement, ItemSuffixProps>(
-  ({ className, hoverReveal = false, hoverGroup = "menu-item", rowPaddingEnd, style, ...props }, ref) => (
-    <span
-      ref={ref}
-      // 宿主認得出「這是一顆滑過才出現的後綴」(MenuItem 後綴容器只裝它時不再包一層;Sidebar 列鈕的預留跟它的出現條件走)
-      data-hover-reveal={hoverReveal ? "" : undefined}
-      className={cn(
-        "h-[1lh] shrink-0 ml-auto flex items-center gap-2",
-        hoverReveal && (hoverGroup === "cell" ? SUFFIX_HOVER_REVEAL_OVERLAY : [SUFFIX_HOVER_REVEAL_BASE, SUFFIX_HOVER_REVEAL_BY_GROUP[hoverGroup]]),
-        className
-      )}
-      style={
-        hoverReveal
-          // 格內浮在字上:與內容只隔列的 gap,不吃 rowPaddingEnd(格不是列的右端)
-          ? { ...hoverRevealSuffixStyle(hoverGroup === "cell" ? undefined : rowPaddingEnd), ...style }
-          : rowPaddingEnd ? { ...rowEndSuffixStyle(rowPaddingEnd), ...style } : style
-      }
-      {...props}
-    />
-  )
+  ({ className, hoverReveal = false, hoverGroup = "menu-item", rowPaddingEnd, rowColumnGap, style, ...props }, forwardedRef) => {
+    const localRef = React.useRef<HTMLSpanElement | null>(null)
+    const setRef = React.useCallback((el: HTMLSpanElement | null) => {
+      localRef.current = el
+      if (typeof forwardedRef === "function") forwardedRef(el)
+      else if (forwardedRef) forwardedRef.current = el
+    }, [forwardedRef])
+    // 列尾裡有 > 24px 的東西 → 有說明時對兩行字中間(useRowEndTall 上方說明);格內浮在字上的鈕不是列尾、不量
+    const tall = useRowEndTall(localRef, !(hoverReveal && hoverGroup === "cell"))
+    return (
+      <span
+        ref={setRef}
+        // 宿主認得出「這是一顆滑過才出現的後綴」(MenuItem 後綴容器只裝它時不再包一層;Sidebar 列鈕的預留跟它的出現條件走)
+        data-hover-reveal={hoverReveal ? "" : undefined}
+        // 位置記號(量測閘認位置用,不帶樣式):列尾;名字後面 / 行尾的記號在 ItemContent
+        data-item-slot="row-end"
+        className={cn(
+          ROW_END_FOLLOW_PREFIX,
+          tall && ROW_END_BLOCK_WHEN_DESCRIBED,
+          "shrink-0 ml-auto flex items-center gap-2",
+          hoverReveal && (hoverGroup === "cell" ? SUFFIX_HOVER_REVEAL_OVERLAY : [SUFFIX_HOVER_REVEAL_BASE, SUFFIX_HOVER_REVEAL_BY_GROUP[hoverGroup]]),
+          className
+        )}
+        style={
+          hoverReveal
+            // 格內浮在字上:與內容只隔列的 gap,不吃 rowPaddingEnd(格不是列的右端)
+            ? { ...hoverRevealSuffixStyle(hoverGroup === "cell" ? undefined : rowPaddingEnd, rowColumnGap), ...style }
+            : rowPaddingEnd ? { ...rowEndSuffixStyle(rowPaddingEnd, rowColumnGap), ...style } : style
+        }
+        {...props}
+      />
+    )
+  }
 )
 ItemSuffix.displayName = "ItemSuffix"

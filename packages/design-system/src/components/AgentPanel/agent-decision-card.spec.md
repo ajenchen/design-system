@@ -8,7 +8,7 @@
 
 - 僅代理被阻擋、需人決策時出現;完全覆蓋輸入區、貼面板底。
 - 繼承 Popover surface(rounded-lg、border、elevation-200、compact header:題目行高 21 + 上下 `--layout-space-tight`,沒有小標時標準密度 45 / 寬鬆密度 53(2026-11-13 量到後寫準;之前只寫 45)—— 決策卡不在 Popover 裡,間距跟頁面密度走【AI 推導 2026-11-13:這個原因是讀程式得到的 —— 把間距鎖在標準密度的是 Popover 的外殼(`../Popover/popover.tsx`),決策卡只借外觀、沒有用那個外殼】)+SurfaceFooter;
-  改寫:無下圓角;header 下、footer 上無分隔線;body 上下無內距、左右 `--layout-space-loose`。【AI 推導 2026-11-13,下面兩句粗體的間距都是;畫面沒有改,只把原本沒寫的這兩段寫下來;間距規則的 SSOT = `../../tokens/layoutSpace/layoutSpace.spec.md`】**題目 → 第一張選項卡 = `--layout-space-tight`**(標準密度 12 / 寬鬆密度 16):照該檔規則 2(標頭 → element = tight;選項組是一組輸入控件 = element)。不套該檔「元件角色」那段 user 2026-11-14 在 A5 成品頁的留言 ① 的原則(標頭底下第一個東西有完整外框 → `loose`)【AI 推導 2026-11-14】:選項卡雖然有框,整組是一組輸入控件(RadioGroup / CheckboxGroup)—— 就是前一句的「選項組 = element」,也是「元件角色」那段寫明「表上明列 element 的欄位 / 按鈕 / Alert 有框也照 element」的那一類;user 2026-11-11 規則 3「標題區 → 內容」那一條(完完全全在描述下方的東西 → 親近)管的是內容區裡的小標題、不是 chrome 標頭,這裡只當旁證;理由全文住該檔規則 2「適用範圍與量法三點」(2) 段末。標題列沒有分隔線,標題列的下內距與 body 之間沒有東西隔開,眼睛只看到一段距離 → 這一段只由標題列的下內距給、body 頂部不再給(同檔規則 2「適用範圍與量法三點」(2):從「標頭內容的底」量到第一張卡頂 ——「標頭內容的底」= 標頭裡最低的那個內容的外框底(正常情況下 = 標頭外框底扣掉它自己的下內距);「內容」只算畫面上看得見的東西【AI 推導 2026-11-13】—— 有自己的字的元素、圖示 / 圖片、有看得見的框線 / 跟外層不同的底色 / 陰影的塊;外框看不見的包層(含框線與底色都透明的圖示按鈕)不算它自己的外框,往裡找看得見的東西;只有字、沒有框的元素取內容框的底(它自己的下內距是空白,不是內容);絕對定位的裝飾不算;量的時候指標移開(滑過時按鈕有底色,外框就看得見了);逐項判法住 `scripts/header-first-gap-invariant.mjs` 的頁面量具(決策卡那支閘用的是同一份);例:沒有小標的 AgentDecisionCard,× 鈕的外框是透明的、比題目那一行低 3.5 / 5.5px(標準 / 寬鬆密度),看不到、不算 —— 最低的內容是題目那一行,量到 12 / 16;把 × 的外框算進去會量成 8.5 / 10.5(這幾個數字是量到的現況))。**最後一張選項卡(有錯誤時是錯誤訊息 —— 這一項是讀程式推的,閘沒有開到錯誤狀態)→ 按鈕 = footer 自己的上內距 `--layout-space-tight`**:body 底部與頂部同值 = 0(同檔規則 4 表第 4 列:容器不擋頁面、高度貼著內容 —— 決策卡只蓋住面板的輸入區、不是 modal;本卡說的「阻擋」照本節第一條讀,是代理被擋住、等人決策,擋的不是整頁)。「header 下、footer 上無分隔線;body 上下無內距」是 2026-09-02 隨規格入庫的寫法,有沒有 user 逐字說過查無。這一段由 `scripts/agent-decision-card-validation-invariant.mjs` 的 G 系列機械檢查(有 / 沒有小標 × 標準 / 寬鬆密度量像素)。
+  改寫:無下圓角;header 下、footer 上無分隔線;body 上下無內距、左右 `--layout-space-loose`。【AI 推導 2026-11-13,下面兩句粗體的間距都是;畫面沒有改,只把原本沒寫的這兩段寫下來;間距規則的 SSOT = `../../tokens/layoutSpace/layoutSpace.spec.md`】**題目 → 第一張選項卡 = `--layout-space-tight`**(標準密度 12 / 寬鬆密度 16):照該檔規則 2(標頭 → element = tight;選項組是一組輸入控件 = element)。不套該檔「元件角色」那段 user 2026-11-14 在 A5 成品頁的留言 ① 的原則(標頭底下第一個東西有完整外框 → `loose`)【AI 推導 2026-11-14】:選項卡雖然有框,整組是一組輸入控件(RadioGroup / CheckboxGroup)—— 就是前一句的「選項組 = element」,也是「元件角色」那段寫明「表上明列 element 的欄位 / 按鈕 / Alert 有框也照 element」的那一類;user 2026-11-11 規則 3「標題區 → 內容」那一條(完完全全在描述下方的東西 → 親近)管的是內容區裡的小標題、不是 chrome 標頭,這裡只當旁證;理由全文住該檔規則 2「適用範圍與量法三點」(2) 段末。標題列沒有分隔線,標題列的下內距與 body 之間沒有東西隔開,眼睛只看到一段距離 → 這一段只由標題列的下內距給、body 頂部不再給(同檔規則 2「適用範圍與量法三點」(2):從「標頭內容的底」量到第一張卡頂 ——「標頭內容的底」= 標頭裡最低的那個內容的外框底(正常情況下 = 標頭外框底扣掉它自己的下內距);「內容」只算畫面上看得見的東西【AI 推導 2026-11-13】—— 有自己的字的元素、圖示 / 圖片、有看得見的框線 / 跟外層不同的底色 / 陰影的塊;外框看不見的包層(含框線與底色都透明的圖示按鈕)不算它自己的外框,往裡找看得見的東西;只有字、沒有框的元素取內容框的底(它自己的下內距是空白,不是內容);絕對定位的裝飾不算;量的時候指標移開(滑過時按鈕有底色,外框就看得見了);逐項判法住 `scripts/gates/browser/header-first-gap-invariant.mjs` 的頁面量具(決策卡那支閘用的是同一份);例:沒有小標的 AgentDecisionCard,× 鈕的外框是透明的、比題目那一行低 3.5 / 5.5px(標準 / 寬鬆密度),看不到、不算 —— 最低的內容是題目那一行,量到 12 / 16;把 × 的外框算進去會量成 8.5 / 10.5(這幾個數字是量到的現況))。**最後一張選項卡(有錯誤時是錯誤訊息 —— 這一項是讀程式推的,閘沒有開到錯誤狀態)→ 按鈕 = footer 自己的上內距 `--layout-space-tight`**:body 底部與頂部同值 = 0(同檔規則 4 表第 4 列:容器不擋頁面、高度貼著內容 —— 決策卡只蓋住面板的輸入區、不是 modal;本卡說的「阻擋」照本節第一條讀,是代理被擋住、等人決策,擋的不是整頁)。「header 下、footer 上無分隔線;body 上下無內距」是 2026-09-02 隨規格入庫的寫法,有沒有 user 逐字說過查無。這一段由 `scripts/gates/browser/agent-decision-card-validation-invariant.mjs` 的 G 系列機械檢查(有 / 沒有小標 × 標準 / 寬鬆密度量像素)。
 - Header:`[小標「n / N」(僅 N>1)][題目 text-body font-medium][×=取消]`;× 的名字(aria-label;icon-only Button 自動帶出同字 tooltip)=「取消」(`labels.cancel`,見「關閉」條);小標字樣、距題目與 × 的位置照 `../../patterns/overlay-surface/overlay-surface.spec.md`「SurfaceHeader」標題區(`SurfaceEyebrow`)。
   **選填題題目後加「(選填)」,必答題不變**(依據:user 2026-11-10 在決策頁選「標示:甲」,甲的原文:「選填題題目後加「(選填)」,必答題不變。」):
   字由元件加(`labels.optionalSuffix`,DS 預設「(選填)」,consumer 可換英文),接在題目文字後、同一行同字級同色 —— 照 DS 既有寫法
@@ -17,7 +17,7 @@
   (<https://design-system.service.gov.uk/patterns/question-pages/>)、Carbon「If the majority of the fields are required, mark only the optional field labels with (optional).」
   (<https://carbondesignsystem.com/patterns/forms-pattern/>)。
 - 選項卡(拍板樣張 2026-09-02):每個選項=灰底卡 `bg-secondary rounded-md px-3 py-2`,
-  **整卡可點**:卡內任一點點一下 = 點控件一次(`ds-canonical/references/hit-area-canonical.md` 一-4「點下去等於點控件」;控件與 SelectionItem 的 `<label for>` 照它們自己的轉發、「其他」輸入格的外框歸輸入格,其餘由卡轉給控件 —— 同一下點擊只有一個主人,`agent-panel.tsx` `pressOptionCard`;機械閘 `scripts/agent-decision-card-option-press-invariant.mjs` 逐點量切換次數;滑過見下一條);卡片組合 `SelectionItem`(**py 0**:卡的 py 8 是唯一行距 owner,SelectionItem 自帶
+  **整卡可點**:卡內任一點點一下 = 點控件一次(`ds-canonical/references/hit-area-canonical.md` 一-4「點下去等於點控件」;控件與 SelectionItem 的 `<label for>` 照它們自己的轉發、「其他」輸入格的外框歸輸入格,其餘由卡轉給控件 —— 同一下點擊只有一個主人,`agent-panel.tsx` `pressOptionCard`;機械閘 `scripts/gates/browser/agent-decision-card-option-press-invariant.mjs` 逐點量切換次數;滑過見下一條);卡片組合 `SelectionItem`(**py 0**:卡的 py 8 是唯一行距 owner,SelectionItem 自帶
   (32−1lh)/2 歸零,避免 double padding——`../Checkbox/checkbox.spec.md`「零外部 gap」鐵律的反向)
   + RadioGroupItem md(複選=Checkbox md);radio↔label 8、label↔description 2;卡間距 8(不跟密度變)。
   卡間距維持 8、不改成跟「題目 → 第一張」「最後一張 → 送出」一樣的 12 / 16:2026-11-17 r12 決策頁第 2 題「決策卡的選項卡之間要不要拉開」(甲 維持 8 / 乙 改成三段一樣),
@@ -54,7 +54,7 @@
   無外點關閉【AI 推導 2026-11-15】:卡片不是浮層,只蓋住輸入區;使用者回頭捲對話、點訊息工具列是在讀,不是要取消
   (keyboard-model-canonical「點外面:留在點的地方」講的是浮層的焦點,這裡沒有浮層要關)。
   `onCancel` / `onSubmit` 為必填 prop(× 與送出鈕恆渲染、卡片沒有內建行為,沒傳 = 按了沒反應、使用者離不開這張卡;agent-panel.spec.md 固定 anatomy 律,
-  `scripts/agent-panel-fixed-anatomy-invariant.mjs` 守型別層,同一支也守 `onCancel` 不帶參數)。
+  `scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs` 守型別層,同一支也守 `onCancel` 不帶參數)。
   命名(`ds-canonical/references/naming-conventions.md` 三題):(1) DS 既有 `onCancel` = 放棄、不提交(`../Field/field-edit-keys.ts` 就地編輯的 Esc、
   `../DataTable/cell-registry.tsx` 格編輯器),同義;(2) [Ant Design Modal `onCancel`](https://github.com/ant-design/ant-design/blob/master/components/modal/index.en-US.md)
   「Specify a function that will be called when a user clicks mask, close button on top right or Cancel button」(同表 `keyboard`「Whether support press esc to close」)、
@@ -82,7 +82,7 @@
   交接走 `../Field/field-wrapper.tsx` `keepFieldFocusBeforeUnmount`(同「上一題」「清除選取」)。面板外單獨用卡片、或面板裡沒有輸入框時沒有落點可交,不動。
   **輸入框比卡片晚出現**(consumer 卡片顯示時不畫輸入框、收起後才畫;2026-11-12 審查補記的缺口,2026-11-15 補上):卸載那一刻還沒有輸入格可交 → 面板記下欠一次焦點,
   輸入格一登記就接手(`handOffFocusToComposer` / `claimPendingComposerFocus`)—— 只在那時焦點仍在 body 才接;使用者在輸入框出現前自己把焦點帶去別處(任何一次聚焦)就作廢,不搶。
-  閘:`scripts/agent-decision-card-clear-invariant.mjs` O14f(鍵盤按「送出」)、O28f(滑鼠按標題列 ×)、O29f(鍵盤 Esc)—— 斷言卡收起之後焦點 = 輸入格、不是 body;
+  閘:`scripts/gates/browser/agent-decision-card-clear-invariant.mjs` O14f(鍵盤按「送出」)、O28f(滑鼠按標題列 ×)、O29f(鍵盤 Esc)—— 斷言卡收起之後焦點 = 輸入格、不是 body;
   O30(輸入框晚出現:卡片收起時輸入框不在、之後才登記)。`--selftest` ⑱ 卸載後 blur → O14f / O28f / O29f 紅;㉒ 拿掉「欠一次」的接手 → O30 紅。
 - 步進:**一題一步**,footer 右側:第一題只有「下一題」(只有一題的卡 =「送出」);第二題起「上一題」+「下一題」、末步「送出」(上一題:答案保留;
   [GOV.UK Back link](https://design-system.service.gov.uk/components/back-link/)「Make sure the link takes users to the previous page they were on, in the state they last saw it.」同款,
@@ -111,7 +111,7 @@
 - 字:卡上自帶的字全部經 `labels?: Partial<AgentDecisionCardLabels>` 換(× 的名字、上一題 / 下一題 / 送出、清除選取、「其他」與它的輸入格、(建議)、(選填)、三句錯誤訊息)。
   取值順序(每個鍵)= `labels` → I18nProvider 的 `agent-panel` 那一組(AgentPanel 家族共用的 componentKey;鍵 = `decision` + `AgentDecisionCardLabels` 的鍵首字大寫,例:`decisionCancel`、`decisionPrevious`、`decisionErrorOther` ——
   卡上的 `submit` / `cancel` / `next` / `other` 跟面板其他零件同字不同義,加前綴避開撞名)→ DS 預設中文(`../../lib/i18n/README.md`「Fallback chain」);
-  中間那一層 2026-11-26 起(E11,與同家族 AgentThinking 一致),之前只吃 `labels`、照舊相容。閘 `scripts/i18n-labels-override-invariant.mjs`(D 列;上一題與三句錯誤訊息在瀏覽器裡按「下一題 / 送出」後量)。
+  中間那一層 2026-11-26 起(E11,與同家族 AgentThinking 一致),之前只吃 `labels`、照舊相容。閘 `scripts/tools/i18n-labels-override-invariant.mjs`(D 列;上一題與三句錯誤訊息在瀏覽器裡按「下一題 / 送出」後量)。
 - A11y:`role="group"` + `aria-labelledby`;radiogroup / checkbox 原生鍵盤;必答單選題的 radiogroup 帶 `aria-required`(`../Field/field.spec.md`「SR 識別路徑」),複選群組是 `role="group"`、WAI-ARIA 1.2 的 `aria-required` 不適用,不帶。
   選填題的「(選填)」在題目那個元素裡,卡片 group、radiogroup 與複選 group 都以 `aria-labelledby` 指向它 —— 名稱含「(選填)」,讀屏跟題目一起念(複選群組沒有 `aria-required` 可報,只靠這幾個字)。
 
@@ -185,7 +185,7 @@
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `agent-panel.spec.md`
 - `calendar.spec.md`

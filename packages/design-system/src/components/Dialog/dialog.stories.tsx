@@ -1,7 +1,7 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
-import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { ChevronUp, ChevronDown, MoreVertical, User, Bell, BellOff, Palette, Globe, SearchX, Trash2, Webhook } from 'lucide-react'
+import { Archive, ChevronUp, ChevronDown, MoreVertical, User, Bell, BellOff, Palette, Globe, SearchX, Trash2, Webhook } from 'lucide-react'
 import {
   Dialog, DialogTrigger, DialogContent, DialogHeader, DialogBody, DialogFooter, DialogTitle, DialogClose, DialogPaneHeader, DialogPaneTitle,
 } from './dialog'
@@ -12,7 +12,7 @@ import { Field, FieldLabel, FieldDescription, FieldError, useFormValidation } fr
 import { Input } from '@/design-system/components/Input/input'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
-import { Avatar } from '@/design-system/components/Avatar/avatar'
+import { ItemAvatar, ItemContent, ROW_TEXT_PADDING } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Command, CommandList, CommandGroup, CommandItem } from '@/design-system/components/Command/command'
@@ -70,7 +70,7 @@ function NotificationSettings() {
 /**
  * 成員列 demo 共用 data + row —「長內容」與「主體放清單」大 item 共用同一 anatomy,
  * 避免兩份重複 markup(EXAMPLE_REDUNDANT 收斂,2026-06-11)。
- * - item-anatomy Family 2 reading:[prefix Avatar 40] [content: title + description(--item-gap-label-desc-scanning gap)]
+ * - item-anatomy Family 2 快速找:[ItemAvatar 查表 32] [ItemContent scanning:名字 medium + 說明 12px];上下 = ROW_TEXT_PADDING.scanning
  * - list-as-region canonical:item 自帶 `px-loose` → 前緣對齊 header 標題;成員列不可點 → 無 hover 底色
  *   (overlay-surface.spec.md「底色有無不是 List-as-region 的判定條件」;hover 只給「再點會發生什麼」有答案的列)
  * - Person avatar canonical:hover 必出現 ProfileCard(DS-wide rule,見 avatar.spec.md)
@@ -124,15 +124,17 @@ function MemberRow({ member, index }: { member: (typeof MEMBERS)[number]; index:
   return (
     // 成員列不能被點(listitem、無 onClick)→ 不給 hover 底色:hover 回饋要誠實回答「再點會發生什麼」
     // (item-anatomy.spec.md「選中 × 互動疊加」表;overlay-surface.spec.md「不適用」那條:成員名單這種展示列,走 Family 2 手組)
+    // 成員名單 = 快速找(說明是職稱 | ID | 員工編號這類辨認用的短資料):上下 = 快速找那一排的共用寫法、頭像查表 32、名字 medium
+    // (item-anatomy.spec.md「兩種閱讀模式」「列的上下留白」「Avatar 尺寸選擇」);左右 = 清單列自帶 loose(overlay-surface.spec.md「List-as-region in overlay body」)
     <div
       role="listitem"
-      // @layout-space-magic-ok: 頭像 ↔ 姓名 12px = 大頭像列表的 prefix ↔ content(item-anatomy.spec.md:1057);列上下 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d))
-      className="flex items-center gap-3 py-2 px-[var(--layout-space-loose)]"
+      // @layout-space-magic-ok: 頭像 ↔ 姓名 12px = 頁面列表的頭像到文字(item-anatomy.spec.md「消費元件預設」頁面列表 gap-3)
+      className={`flex items-start gap-3 px-[var(--layout-space-loose)] ${ROW_TEXT_PADDING.scanning.md}`}
     >
       {/* 名片走全 DS 同一支建構器(buildPersonProfileCard,經 stories-helpers/scene/person-card.tsx):副標 = 列上的「職稱｜ID｜員工編號」,
           預設欄位 ID / 員工編號與副標同值;傳訊息 / 語音通話 / 查看更多接 demoPersonActions(2026-10-28 前接空函式,點了沒反應) */}
-      <Avatar
-        size={40}
+      <ItemAvatar
+        mode="block"
         src={avatarSrc}
         alt={member.name}
         hoverCard={samplePersonCard({
@@ -145,12 +147,13 @@ function MemberRow({ member, index }: { member: (typeof MEMBERS)[number]; index:
           statusMessage: presence.message,
         })}
       />
-      <div className="flex flex-col min-w-0 flex-1">
-        <span className="text-body font-medium truncate">{member.name}</span>
-        <span className="mt-[var(--item-gap-label-desc-scanning)] text-caption text-fg-secondary truncate">
-          {role}｜{member.empId}｜{member.empNum}
-        </span>
-      </div>
+      <ItemContent
+        mode="scanning"
+        className="flex-1"
+        label={member.name}
+        labelClassName="font-medium"
+        description={`${role}｜${member.empId}｜${member.empNum}`}
+      />
     </div>
   )
 }
@@ -436,7 +439,7 @@ function TagPickerDialog() {
 function ListBodyDialogs({ membersOpen = false }: { membersOpen?: boolean }) {
   return (
     <div className="flex flex-col gap-[var(--layout-space-loose)] items-start">
-      {/* 大 item:avatar 40 + title + description(對齊 user 期望 + Material M3 + FileItem rich) */}
+      {/* 大 item:頭像 32 + title + description(頭像大小照 item-anatomy.spec.md「Avatar 尺寸選擇」快速找 md;對齊 user 期望 + Material M3 + FileItem rich) */}
       <Dialog defaultOpen={membersOpen}>
         <DialogTrigger asChild>
           <Button variant="tertiary">查看成員</Button>
@@ -485,7 +488,7 @@ export const ListBody = {
   // 三則都是按了才開(D2 甲:不要一進頁就開著)
   parameters: {
     docs: {
-      description: { story: '三種清單密度:「查看成員」= 大列(頭像 40 + 名稱 + 說明);「通知設定」= 中列(標題 + 說明 + 右側開關,在對話框裡直接設定);「選擇標籤」= 小列(純文字,走選單列,勾選後按「套用」)。' },
+      description: { story: '三種清單密度:「查看成員」= 大列(頭像 32 + 名稱 + 說明);「通知設定」= 中列(標題 + 說明 + 右側開關,在對話框裡直接設定);「選擇標籤」= 小列(純文字,走選單列,勾選後按「套用」)。' },
     },
   },
   render: () => <ListBodyDialogs />,
@@ -939,6 +942,10 @@ function focusRowOpener(scope: HTMLElement | null, recorded: HTMLElement | null,
 // 面板標頭 = DialogPaneHeader closable:標題 + 右側「刪除狀態」+ 分隔線 + ×,分隔線與 × 由 DS 畫(header 內控件一律 sm,header-canonical.spec.md)。
 // 刪除走疊在上面的確認框(sm、hug;dialog.spec.md「寬度檔位」疊在別的對話框上的確認框):對話框開著時 Toast 的按鈕按不到(背景被 modal 擋住),
 // 「復原」這條後手不成立(toast.spec.md「禁止事項」:Toast 的按鈕不能是唯一的路)。這個狀態的任務移到第一個狀態(清單上方那句說明;確認框寫出後果)。
+// 未儲存的修改(2026-12-11,待辦 BL-133):面板裡改了還沒儲存,點另一列、按面板的 ×、或關掉整個對話框(× / Esc / 點外面)都會丟掉修改 →
+// 先停下來問,同一個 sm 確認框疊在上面(dialog.spec.md「何時用」破壞性動作確認的「離開不儲存」;疊層照「禁止事項」第 1 條收窄後允許)。
+// 寫法照 AgentPanel 展示的 ConfirmLeaveDialog(header 一行問句、body 說是哪一筆與後果、footer 取消(tertiary)+ 不儲存並…(primary danger))。
+// 沒改過 / 再點同一列 = 沒有東西會丟,不問。
 type StatusCategory = 'todo' | 'doing' | 'done'
 const STATUS_CATEGORY_OPTIONS: { value: StatusCategory; label: string }[] = [
   { value: 'todo', label: '未開始' },
@@ -960,7 +967,7 @@ const workflowStatusColumns = (onRowOpen: (row: WorkflowStatus) => void): DataTa
 ]
 
 /** 右側編輯面板。換一列 = 換一個 key 重掛,表單回到那一列存下的值;儲存後比對基準換成剛存的值(useFormValidation intent 'update') */
-function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, onSave, onDelete, onClose }: {
+function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, onSave, onDelete, onClose, onDirtyChange }: {
   status: WorkflowStatus
   statuses: WorkflowStatus[]
   titleRef: RefObject<HTMLHeadingElement>
@@ -969,6 +976,8 @@ function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, on
   onSave: (next: WorkflowStatus) => void
   onDelete: () => void
   onClose: () => void
+  /** 有沒有還沒儲存的修改(切列 / 關面板 / 關對話框前要不要先問,由外層判) */
+  onDirtyChange: (dirty: boolean) => void
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const confirmed = useRef(false)
@@ -985,6 +994,11 @@ function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, on
       toast({ variant: 'success', title: `已儲存「${name}」` })
     },
   })
+  // 面板收掉(關面板 / 換一列重掛)時這一份修改跟著消失 → 回報「沒有未儲存的修改」
+  useEffect(() => {
+    onDirtyChange(form.isDirty)
+    return () => onDirtyChange(false)
+  }, [form.isDirty, onDirtyChange])
   return (
     <aside aria-label="狀態設定" className="flex min-h-0 w-80 shrink-0 flex-col overflow-hidden border-l border-divider">
       <DialogPaneHeader
@@ -1046,26 +1060,64 @@ function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, on
   )
 }
 
+/** 會丟掉面板裡未儲存修改的三種動作;from = 正在編輯的那個狀態(確認框的 body 要寫出是哪一筆) */
+type PendingDiscard =
+  | { kind: 'switch'; from: string; to: WorkflowStatus; opener: HTMLElement | null }
+  | { kind: 'close-pane'; from: string }
+  | { kind: 'close-dialog'; from: string }
+
 function WorkflowStatusesDialog() {
+  const [open, setOpen] = useState(false)
   const [statuses, setStatuses] = useState<WorkflowStatus[]>(WORKFLOW_STATUSES)
   const [openId, setOpenId] = useState<string | null>('st-doing')
   const [focusRequest, setFocusRequest] = useState(0)
   const mainRef = useRef<HTMLDivElement>(null)
   const openerRef = useRef<HTMLElement | null>(null)
   const paneTitleRef = useRef<HTMLHeadingElement>(null)
+  // 面板回報有沒有未儲存的修改(只在點擊 / 關閉當下讀,不需要重畫)
+  const dirtyRef = useRef(false)
+  const reportDirty = useCallback((dirty: boolean) => { dirtyRef.current = dirty }, [])
+  // 確認框的內容在它收起的淡出期間也要留著 → 內容與開關分兩個 state
+  const [discard, setDiscard] = useState<PendingDiscard | null>(null)
+  const [discardOpen, setDiscardOpen] = useState(false)
+  const discardConfirmed = useRef(false)
+  const discardConsequenceId = useId()
+  const askDiscard = (pending: PendingDiscard) => { setDiscard(pending); setDiscardOpen(true) }
   const status = statuses.find((s) => s.id === openId) ?? null
   // 刪掉的狀態裡的任務移到剩下的第一個狀態(新建的任務也從它開始);只剩一個狀態時不能刪
   const fallback = status ? statuses.find((s) => s.id !== status.id) ?? null : null
   // 打開(含再點同一列)→ 焦點到面板標題;預設打開那一次不搬(開對話框的焦點由 Dialog 管)
   useEffect(() => { if (focusRequest) paneTitleRef.current?.focus() }, [focusRequest])
-  const columns = useMemo(() => workflowStatusColumns((row) => {
-    openerRef.current = document.activeElement as HTMLElement | null
+  const openRow = (row: WorkflowStatus, opener: HTMLElement | null) => {
+    openerRef.current = opener
     setOpenId(row.id)
     setFocusRequest((n) => n + 1)
-  }), [])
+  }
+  // 點列:換到另一列又有未儲存的修改 → 先問;再點同一列沒有東西會丟,照舊只把焦點搬到面板標題
+  const handleRowOpen = (row: WorkflowStatus) => {
+    const opener = document.activeElement as HTMLElement | null
+    if (status && row.id !== status.id && dirtyRef.current) askDiscard({ kind: 'switch', from: status.name, to: row, opener })
+    else openRow(row, opener)
+  }
+  // 欄位只建一次(DataTable 的 columns 不跟著每次重畫換新);點列時呼叫的是當下這一版 handleRowOpen
+  const rowOpenRef = useRef(handleRowOpen)
+  useEffect(() => { rowOpenRef.current = handleRowOpen })
+  const columns = useMemo(() => workflowStatusColumns((row) => rowOpenRef.current(row)), [])
   const close = () => {
     if (status) focusRowOpener(mainRef.current, openerRef.current, status.id, 'name')
     setOpenId(null)
+  }
+  const requestClose = () => {
+    if (status && dirtyRef.current) askDiscard({ kind: 'close-pane', from: status.name })
+    else close()
+  }
+  // 確認放棄:等確認框收起(焦點不再鎖在它裡面)才做原本要做的事,焦點照那件事原本的去處走 ——
+  // 關掉整個對話框時焦點由 DS 還給「任務類型設定」(dialog.spec.md「A11y 預設」Focus return 的「從疊在上面的確認框關掉整個對話框」那一格)
+  const runDiscarded = () => {
+    if (!discard) return
+    if (discard.kind === 'switch') openRow(discard.to, discard.opener)
+    else if (discard.kind === 'close-pane') close()
+    else setOpen(false)
   }
   const remove = () => {
     if (!status || !fallback) return
@@ -1076,7 +1128,14 @@ function WorkflowStatusesDialog() {
     toast({ variant: 'success', title: `已刪除「${status.name}」`, description: status.tasks ? `${status.tasks} 筆任務已移到「${fallback.name}」` : undefined })
   }
   return (
-    <Dialog>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        // 關整個對話框(× / Esc / 點外面)也會丟掉面板裡的修改 → 先問
+        if (!next && status && dirtyRef.current) askDiscard({ kind: 'close-dialog', from: status.name })
+        else setOpen(next)
+      }}
+    >
       <DialogTrigger asChild>
         <Button variant="tertiary">任務類型設定</Button>
       </DialogTrigger>
@@ -1106,10 +1165,45 @@ function WorkflowStatusesDialog() {
                 : `確定要刪除「${status.name}」?`)}
               onSave={(next) => setStatuses((prev) => prev.map((s) => (s.id === next.id ? next : s)))}
               onDelete={remove}
-              onClose={close}
+              onClose={requestClose}
+              onDirtyChange={reportDirty}
             />
           )}
         </div>
+        {/* 放棄修改的確認框(疊在這個對話框上):按「取消」焦點回到剛才按的那一顆(DialogContent 預設還給開啟者),修改原樣留著;
+            按「不儲存並…」改在它收起時才做原本那件事(同上方刪除確認框的交接寫法) */}
+        <Dialog open={discardOpen} onOpenChange={setDiscardOpen}>
+          <DialogContent
+            height="hug"
+            width="sm"
+            aria-describedby={discardConsequenceId}
+            onCloseAutoFocus={(e) => {
+              if (!discardConfirmed.current) return
+              discardConfirmed.current = false
+              e.preventDefault()
+              runDiscarded()
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle>要放棄未儲存的修改?</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <p id={discardConsequenceId} className="text-body">
+                {discard && `「${discard.from}」的修改還沒儲存,${
+                  discard.kind === 'switch' ? `改看「${discard.to.name}」` : discard.kind === 'close-pane' ? '關閉面板' : '關閉任務類型設定'
+                }會遺失這些修改。`}
+              </p>
+            </DialogBody>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="tertiary">取消</Button>
+              </DialogClose>
+              <Button variant="primary" danger onClick={() => { discardConfirmed.current = true; setDiscardOpen(false) }}>
+                {discard?.kind === 'switch' ? '不儲存並切換' : '不儲存並關閉'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </DialogContent>
     </Dialog>
   )
@@ -1124,7 +1218,8 @@ export const SidePanelInDialog = {
           '對話框裡可以單獨關掉的一欄:點左邊的狀態名稱,右邊打開這個狀態的編輯面板。面板佔一個欄位、不是浮在上面的一層,' +
           '它的標頭右端有自己的 ×,只關這一欄(讀屏念「關閉狀態設定」,和關掉整個對話框的那顆分得出來);整個對話框的 × 照樣留在最上面那條標題列。' +
           '「刪除狀態」放在面板標頭右側,和 × 之間有一條分隔線;面板自己的「重設 / 儲存」放在面板底部。' +
-          '刪除前先跳一個小確認框,寫出這個狀態的任務會移到哪裡。焦點跟著走:打開時移到面板標題,按 × 回到剛才點的那一列,刪除後落在下一列(刪的是最後一列就落在上一列)。',
+          '刪除前先跳一個小確認框,寫出這個狀態的任務會移到哪裡。焦點跟著走:打開時移到面板標題,按 × 回到剛才點的那一列,刪除後落在下一列(刪的是最後一列就落在上一列)。' +
+          '面板裡改了還沒儲存,就點另一列、按面板的 × 或關掉整個對話框,會先跳一個小確認框問要不要放棄修改:按「取消」修改原樣留著,按「不儲存並切換 / 不儲存並關閉」才照原本那一步走。',
       },
     },
   },
@@ -1490,7 +1585,7 @@ export const OpenSnapshot = {
   ),
 }
 
-// 「長內容」「主體放清單」開著的樣子 —— 只給視覺基準拍(scripts/visual-assertions.json 的 dialog-long-content / dialog-list-body)。
+// 「長內容」「主體放清單」開著的樣子 —— 只給視覺基準拍(scripts/data/visual-assertions.json 的 dialog-long-content / dialog-list-body)。
 // 8eb473c7(#169)讓這兩則讀者 story 按了才開(D2 甲)之後,兩個場景仍指著讀者 story,只拍得到觸發鈕(main 每週比對 82% / 70% 超標)。
 // 開著的畫面依 story-rules.md「預設開啟的模態浮層 story」放 test-only;用的是讀者 story 同一支元件,內容不會分岔。
 export const LongContentOpen = {
@@ -1514,7 +1609,7 @@ export const ListBodyOpen = {
 
    讀法:Dialog 開著、Popover 也開著時,連按 Tab 應該**永遠停在 Dialog 內**。
    若焦點跑到 Dialog 外(例如背景那顆按鈕),就證實焦點鎖被廢掉了。
-   量測由 `scripts/dialog-focus-trap-poc.mjs` 執行。 */
+   量測由 `scripts/tools/dialog-focus-trap-poc.mjs` 執行。 */
 export const FocusTrapWithConcurrentOverlay: Story = {
   name: '焦點鎖 × 並存浮層',
   // @example-basis: dialog.spec.md:342「焦點鎖在 Dialog 內，Tab 循環不逃出」
@@ -1670,4 +1765,32 @@ export const EmptySettingsColumn: Story = {
   name: '左導覽右欄只有空狀態',
   tags: ['test-only'],
   render: () => <EmptySettingsColumnDialog />,
+}
+
+// 跟著內容高的對話框(height="hug")主體只有空狀態(2026-12-12,BL-392;empty.spec.md「垂直定位」判準第 1 條):專案「Q3 設計改版」還沒有封存的任務。
+// 高度跟著內容 → 空狀態自己撐出高度,上下各 --layout-space-bottom(48),由 layoutSpace.css 依 DialogContent 的 data-dialog-height 給,這裡不寫任何 class。
+// 只給閘量(test-only):header-first-gap 的 dialog-hug-empty(標頭底 → 空狀態頂)、layout-body-edges(空狀態底 → 主體底)。
+export const EmptyBodyHug: Story = {
+  name: '跟著內容高:主體只有空狀態',
+  tags: ['test-only'],
+  render: () => (
+    <Dialog defaultOpen>
+      <DialogTrigger asChild>
+        <Button variant="tertiary">封存的任務</Button>
+      </DialogTrigger>
+      <DialogContent height="hug">
+        <DialogHeader>
+          <DialogTitle>封存的任務</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <Empty icon={Archive} title="Q3 設計改版沒有封存的任務" description="任務封存後會出現在這裡,可以從這裡還原" />
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="tertiary">關閉</Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
 }

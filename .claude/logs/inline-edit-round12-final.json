@@ -4,7 +4,7 @@
     "round": 12,
     "scope": "最終唯讀深研 + WebFetch(禁改 code)。兩題命名/語義根本考據:(Q1) readonly cell vs 不可編 display cell 到底差在哪 —— 世界級 grid 真的都『灰底 readonly、無 disabled cell』嗎?整欄不可編(ID/計算)vs 可編欄裡某格被鎖,差別只在灰底?readonly cell 跟 display cell 值不值得都存在?最乾淨 cell 態集。(Q2) 『靜止顯示』該叫 display / read / view?各層(form field / inline-edit / table cell)世界級 verbatim 命名 + 『display』世界級當 mode 名用嗎(還是自創)+ read(互動態)vs display(渲染 mode)是兩軸還是同一事兩名 + 三層最終一致命名方案(過 CLAUDE.md 命名 3-test)。",
     "method": "fresh WebFetch 世界級 verbatim:AG Grid cell-editing / MUI X editing / Handsontable disabled-cells / Glide textcell(Q1 grid disabled-cell 存在性)+ MDN readonly attr / Material TextField / Polaris TextField / Carbon read-only-states-pattern(WebSearch)/ Ant Descriptions + Typography editable / Bootstrap form-control readonly-plaintext / PatternFly inline-edit / Atlassian atlaskit(Q2 三層命名)。逐項對照本專案:field-wrapper.tsx FieldMode='edit'|'display'|'readonly'|'disabled'(:9-13 註解 + field-controls.spec.md:77)+ cell-registry.tsx CellMode='display'|'edit'(:58)+ inline-edit.tsx read↔edit(spec:67)+ field-controls.spec.md:93-100 自家世界級對照表(Material/Polaris/Carbon 全 readonly)。",
-    "repoRoot": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project",
+    "repoRoot": ".",
     "builds_on": [".claude/logs/inline-edit-round9-final.json", ".claude/logs/inline-edit-round10-final.json", ".claude/logs/inline-edit-round11-final.json"],
     "all_webfetch_verified": "2026-07-15"
   },

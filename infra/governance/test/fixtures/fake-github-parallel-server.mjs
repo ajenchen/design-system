@@ -1,4 +1,4 @@
-// 假 GitHub,給 release-workflow.test.mjs 驗 curlGitHubParallel(scripts/release-orchestrator.mjs)用。
+// 假 GitHub,給 release-workflow.test.mjs 驗 curlGitHubParallel(scripts/tools/release-orchestrator.mjs)用。
 //
 // 必須是**另一個行程**:curlGitHubParallel 用 spawnSync 跑 curl,同一個行程的事件迴圈在那段時間整個停住,
 // 伺服器若跟測試同一個行程就永遠回不了。測試端以字面路徑啟動本檔(harness 來源政策:node 的腳本運算元要可靜態審查)。

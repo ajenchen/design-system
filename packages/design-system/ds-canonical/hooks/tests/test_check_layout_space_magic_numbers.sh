@@ -472,15 +472,62 @@ run_hook "Write" "$APP_TSX" "content" \
   </div>
 );'
 expect_silent "S1b. FileItem 清單 flex-col gap-1(規格寫法)→ silent"
-# S2. 頁面列表列:flex items-start gap-3 px-4 py-3,鄰近頭像 / Item 零件(item-anatomy.spec.md「頁面列表」)
+# S2. 頁面列表列:flex items-start gap-3 px-4,鄰近頭像 / Item 零件(item-anatomy.spec.md「頁面列表」)
+# (2026-12-10 清單列一包:規格的上下留白改成消費 ROW_TEXT_PADDING,不寫死 → utility-registry.json 的 page-list-row 登記拿掉 py-3;
+#  這一組正反例跟著拿掉 py-3,否則反例會因為 py-3 本身被擋,對照組就失效)
 run_hook "Write" "$APP_TSX" "content" \
   'const MemberRow = ({ member }) => (
-  <div className="flex items-start gap-3 px-4 py-3">
+  <div className="flex items-start gap-3 px-4">
     <Avatar src={member.photo} alt={member.name} size={32} />
     <ItemContent label={member.name} description={member.role} mode="reading" />
   </div>
 );'
-expect_silent "S2. 頁面列表列 gap-3 px-4 py-3 + Avatar / ItemContent → silent"
+expect_silent "S2. 頁面列表列 gap-3 px-4 + Avatar / ItemContent → silent"
+# S2b. 頁面列表列放在已有左右留白的容器裡(DialogBody):左右 0 → flex items-start gap-3(item-anatomy.spec.md「頁面列表」padding-x 那一列;2026-12-09)
+run_hook "Write" "$APP_TSX" "content" \
+  'const ShareMembers = () => (
+  <Dialog open>
+    <DialogContent>
+      <DialogBody>
+        <ul className="flex flex-col">
+          {members.map((m) => (
+            <li key={m.id} className="flex items-start gap-3">
+              <ItemAvatar mode="block" src={m.photo} alt={m.name} />
+              <ItemContent className="flex-1" label={m.name} description={m.role} />
+            </li>
+          ))}
+        </ul>
+      </DialogBody>
+    </DialogContent>
+  </Dialog>
+);'
+expect_silent "S2b. DialogBody 裡的頁面列表列 gap-3(左右 0)+ ItemAvatar / ItemContent → silent"
+# X2b. 反例:同一列不在 DialogBody / SheetBody / SurfaceBody 裡(頁面上自己一份清單,左右要 px-4)→ 照擋
+run_hook "Write" "$APP_TSX" "content" \
+  'const Members = () => (
+  <section>
+    <ul className="flex flex-col">
+      {members.map((m) => (
+        <li key={m.id} className="flex items-start gap-3">
+          <ItemAvatar mode="block" src={m.photo} alt={m.name} />
+          <ItemContent className="flex-1" label={m.name} description={m.role} />
+        </li>
+      ))}
+    </ul>
+  </section>
+);'
+expect_block "X2b. 不在浮層主體裡的 gap-3 列(少了 px-4)→ BLOCK"
+# X2c. 反例:在 DialogBody 裡,但沒有頭像也沒有 Item 零件的 gap-3 → 照擋
+run_hook "Write" "$APP_TSX" "content" \
+  'const Notes = () => (
+  <DialogBody>
+    <div className="flex items-start gap-3">
+      <Info size={16} />
+      <span>本週五 22:00 系統維護</span>
+    </div>
+  </DialogBody>
+);'
+expect_block "X2c. DialogBody 裡沒有頭像 / Item 零件的 gap-3 → BLOCK"
 # S3. 浮層清單外框:role=list + flex flex-col py-2,在 DialogBody 底下(overlay-surface.spec.md「List-as-region」)
 run_hook "Write" "$APP_TSX" "content" \
   'const Members = () => (
@@ -513,15 +560,15 @@ run_hook "Write" "$APP_TSX" "content" \
   </div>
 );'
 expect_block "X1. 沒有 FileItem 的 flex-col gap-2 → BLOCK"
-# X2. 反例:沒有頭像也沒有 Item 零件的 gap-3 px-4 py-3 → 照擋
+# X2. 反例:沒有頭像也沒有 Item 零件的 gap-3 px-4 → 照擋
 run_hook "Write" "$APP_TSX" "content" \
   'const Notice = () => (
-  <div className="flex items-start gap-3 px-4 py-3">
+  <div className="flex items-start gap-3 px-4">
     <Info size={16} />
     <span>本週五 22:00 系統維護</span>
   </div>
 );'
-expect_block "X2. 沒有頭像 / Item 零件的 gap-3 px-4 py-3 → BLOCK"
+expect_block "X2. 沒有頭像 / Item 零件的 gap-3 px-4 → BLOCK"
 # X3. 反例:不在浮層主體裡的 py-2 清單 → 照擋
 run_hook "Write" "$APP_TSX" "content" \
   'const Members = () => (
@@ -546,7 +593,7 @@ expect_block "X3b. DialogBody 已關閉後的 py-2 清單 → BLOCK"
 # X4. 反例:規格組合多帶一個 magic(mb-4)→ 整組對不上 → 照擋
 run_hook "Write" "$APP_TSX" "content" \
   'const MemberRow = ({ member }) => (
-  <div className="flex items-start gap-3 px-4 py-3 mb-4">
+  <div className="flex items-start gap-3 px-4 mb-4">
     <Avatar src={member.photo} alt={member.name} size={32} />
     <ItemContent label={member.name} mode="reading" />
   </div>
@@ -1155,7 +1202,7 @@ run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
 expect_block "BX1. FileItem 在清單元素外面 → BLOCK"
 # B2. 頁面列表列:前面的 Checkbox 屬性很長,Avatar / ItemContent 在 16 行外 → 放行
 run_hook "Write" "$APP_TSX" "content" "const MemberRow = ({ member }) => (
-  <div className=\"flex items-start gap-3 px-4 py-3\">
+  <div className=\"flex items-start gap-3 px-4\">
     <Checkbox
         aria-label={member.name}
 $LONG_ATTRS
@@ -1168,7 +1215,7 @@ expect_silent "B2. 頁面列表列:頭像 / Item 零件在 16 行外(同一列�
 # BX2. 頭像寫在這一列關掉以後 → 照擋(舊:16 行內看得到 <Avatar → 誤放)
 run_hook "Write" "$APP_TSX" "content" 'const Notice = () => (
   <>
-    <div className="flex items-start gap-3 px-4 py-3">
+    <div className="flex items-start gap-3 px-4">
       <span>本週五 22:00 系統維護</span>
     </div>
     <Avatar src={owner.photo} alt={owner.name} size={32} />
@@ -1646,6 +1693,102 @@ run_hook "Write" "$APP_TSX" "content" "export const Channels = ({ channels }) =>
 );"
 expect_block "KO3. CheckboxGroup 裡的直排 map gap-2 → BLOCK" '<div className="flex flex-col gap-2">'
 
+# ── BL-346(2026-12-08,workspace 0.1.0-beta.161 升級回報):「選項群組」改量性質 —— ARIA 的 role="group" 只是一般分組,
+# 成員(直屬子元素;一串往上找祖先時 = 這一串的每一筆)全是單選 / 複選控件(Checkbox / RadioGroupItem / Switch / SelectionItem、
+# role=checkbox|radio|switch、<input type="checkbox|radio">、或 <label> 包著其中一個;同檔元件看它回傳的根)才算一個控件的選項
+#(③ 第 4 條「不算一串」;規則 3 的選項卡群組同一個判定)。改前 role=group 一律算 → 給一串加有名字的 group,縫與列內間距都誤擋。
+# KG1. workspace apps/tasks/src/pages/type-settings/field-settings-shared.tsx 的形狀(只重建最小形狀):SortableList 帶 role="group"
+#      與 aria-label(屬性各一行),每列 = 把手 + Input + 刪除鈕(同檔元件,列內 items-start gap-2)→ 縫、列內兩行都放行
+KG_ATTRS='className="flex w-full flex-col gap-2"
+      role="group"
+      aria-label="Options"'
+KG1="${CHAIN_WS/className=\"flex flex-col gap-2\"/$KG_ATTRS}"
+KG1="${KG1/className=\"flex items-center gap-2\"/className=\"flex items-start gap-2\"}"
+run_hook "Write" "$APP_TSX" "content" "$KG1"
+expect_silent "KG1. 一串(SortableList role=group + aria-label,每列帶刪除鈕)→ 縫與列內 gap-2 都 silent"
+# KG1c.(對照)同一份把 role 換成 radiogroup(宣告本身就是選項群組)→ 照擋縫那一行 —— 證明放行看的是成員,不是有沒有 role
+run_hook "Write" "$APP_TSX" "content" "${KG1/role=\"group\"/role=\"radiogroup\"}"
+expect_block "KG1c.(對照)同結構 role=radiogroup → BLOCK" 'className="flex w-full flex-col gap-2"'
+# KG2. role=group 直屬子元素全是 Checkbox(帶框選項卡,map)→ 照擋
+KG2='export const Channels = ({ channels }) => (
+  <div role="group" aria-label="通知管道" className="flex flex-col gap-2">
+    {channels.map((c) => <Checkbox key={c.id} value={c.id} label={c.name} className="rounded-md border" />)}
+  </div>
+);'
+run_hook "Write" "$APP_TSX" "content" "$KG2"
+expect_block "KG2. role=group 包 Checkbox 的直排 map gap-2 → BLOCK" 'className="flex flex-col gap-2">'
+# KG2c.(對照)同一份每筆換成一般帶框的 div(不是單選 / 複選控件)→ 一串,放行
+run_hook "Write" "$APP_TSX" "content" 'export const Channels = ({ channels }) => (
+  <div role="group" aria-label="通知管道" className="flex flex-col gap-2">
+    {channels.map((c) => <div key={c.id} className="rounded-md border">{c.name}</div>)}
+  </div>
+);'
+expect_silent "KG2c.(對照)role=group 包帶框 div → silent"
+# KG3. Switch 版 → 照擋
+run_hook "Write" "$APP_TSX" "content" "${KG2//Checkbox/Switch}"
+expect_block "KG3. role=group 包 Switch 的直排 map gap-2 → BLOCK" 'className="flex flex-col gap-2">'
+# KG4. 原生寫法:每筆是 <label> 包 <input type="checkbox"> → 照擋
+KG4='export const Channels = ({ channels }) => (
+  <div role="group" aria-label="通知管道" className="flex flex-col gap-2">
+    {channels.map((c) => (
+      <label key={c.id} className="rounded-md border">
+        <input type="checkbox" name="channels" value={c.id} />
+        {c.name}
+      </label>
+    ))}
+  </div>
+);'
+run_hook "Write" "$APP_TSX" "content" "$KG4"
+expect_block "KG4. role=group 包 label > input[type=checkbox] 的直排 map gap-2 → BLOCK" 'className="flex flex-col gap-2">'
+# KG4c.(對照)同一份 input 換成 type="text"(不是單選 / 複選)→ 一串,放行
+run_hook "Write" "$APP_TSX" "content" "${KG4/type=\"checkbox\"/type=\"text\"}"
+expect_silent "KG4c.(對照)label > input[type=text] → silent"
+# KG5. 祖先是 role=group、中間隔一層排版外層;每筆是同檔元件、回傳 Checkbox → 照擋(一串往上找時看這一串的每一筆)
+KG5='function ChannelOption({ channel }) {
+  return <Checkbox value={channel.id} label={channel.name} className="rounded-md border" />
+}
+
+export const Channels = ({ channels }) => (
+  <div role="group" aria-label="通知管道">
+    <div className="flex flex-col gap-2">
+      {channels.map((c) => <ChannelOption key={c.id} channel={c} />)}
+    </div>
+  </div>
+);'
+run_hook "Write" "$APP_TSX" "content" "$KG5"
+expect_block "KG5. role=group 祖先 + 同檔元件回傳 Checkbox 的直排 map gap-2 → BLOCK" '<div className="flex flex-col gap-2">'
+# KG5c.(對照)同檔元件改回傳帶框的 div → 一串,放行
+run_hook "Write" "$APP_TSX" "content" 'function ChannelOption({ channel }) {
+  return <div className="rounded-md border">{channel.name}</div>
+}
+
+export const Channels = ({ channels }) => (
+  <div role="group" aria-label="通知管道">
+    <div className="flex flex-col gap-2">
+      {channels.map((c) => <ChannelOption key={c.id} channel={c} />)}
+    </div>
+  </div>
+);'
+expect_silent "KG5c.(對照)role=group 祖先 + 同檔元件回傳帶框 div → silent"
+# KG6. CheckboxGroup 本身直排 map Checkbox(宣告本身就是選項群組,不看成員)→ 照擋
+run_hook "Write" "$APP_TSX" "content" "${KG2/<div role=\"group\" aria-label=\"通知管道\" className=\"flex flex-col gap-2\">/<CheckboxGroup aria-label=\"通知管道\" className=\"flex flex-col gap-2\">}"
+expect_block "KG6. CheckboxGroup 本身直排 map gap-2 → BLOCK" 'className="flex flex-col gap-2">'
+# TG1. 規則 3 同一個判定:標題 → role=group 的選項卡(<label> 包 checkbox,每張帶框)mt-2 → 放行
+TG1='const Channels = () => (
+  <div>
+    <h4 className="text-h6 font-medium">Channels</h4>
+    <div role="group" aria-label="Channels" className="mt-2 grid grid-cols-3 gap-[var(--layout-space-tight)]">
+      <label className="rounded-md border"><input type="checkbox" name="channels" value="email" />Email</label>
+      <label className="rounded-md border"><input type="checkbox" name="channels" value="push" />Push</label>
+    </div>
+  </div>
+);'
+run_hook "Write" "$APP_TSX" "content" "$TG1"
+expect_silent "TG1. 標題塊:標題 → role=group 選項卡群組 mt-2 → silent"
+# TG1x.(對照)role=group 底下是帶框的一般 div(不是選項)= 只是包著有框東西的容器 → mt-2 照擋
+run_hook "Write" "$APP_TSX" "content" "$(printf '%s' "$TG1" | sed 's#<label className="rounded-md border"><input type="checkbox" name="channels" value="[a-z]*" />\([A-Za-z]*\)</label>#<div className="rounded-md border">\1</div>#')"
+expect_block "TG1x.(對照)標題 → role=group 包帶框 div mt-2 → BLOCK" 'className="mt-2 grid'
+
 # M6. 多行 /* … */ 註解裡的 gap-2 → 放行(M1 = 行尾 //、M2 = {/* … */},這一格補第三種寫法)
 run_hook "Write" "$APP_TSX" "content" \
   '/*
@@ -1653,6 +1796,114 @@ run_hook "Write" "$APP_TSX" "content" \
  */
 export const Rows = () => <div className="flex">內容</div>;'
 expect_silent "M6. 多行 /* … */ 裡的 gap-2 不算 → silent"
+
+# ── BL-166(2026-12-11):語意清單 / chip 列 / 檔案清單的「map 產生」要求清單項本身是 .map( 的回傳 ─────────────────
+# 修前三格(BL166-1 / 2 / 3 的 BLOCK)都放行:語意清單與 chip 列只看「內容裡有 .map(」,檔案清單只看「子樹任何深度有 FileItem」。
+# BL166-1. 探針(規格核對 S3 原句):唯一的 li 是條件式產生,.map( 在別的元素裡 → 照擋
+run_hook "Write" "$APP_TSX" "content" 'const Milestones = () => (
+  <ul className="flex flex-col gap-2">
+    {open && <li>Q3 roadmap</li>}
+    <Hidden>{rows.map((r) => <span key={r.id}>{r.title}</span>)}</Hidden>
+  </ul>
+);'
+expect_block "BL166-1. 語意清單:唯一的 li 不是 .map( 的回傳(.map( 在 Hidden 裡)→ BLOCK"
+# BL166-1b. 對照:同一份,li 改成 .map( 的回傳 → 放行
+run_hook "Write" "$APP_TSX" "content" 'const Milestones = () => (
+  <ul className="flex flex-col gap-2">
+    {rows.map((r) => <li key={r.id}>{r.title}</li>)}
+  </ul>
+);'
+expect_silent "BL166-1b. 語意清單:li 是 .map( 的回傳 → silent"
+# BL166-1c. 對照:return 區塊寫法的 map 回傳 → 放行
+run_hook "Write" "$APP_TSX" "content" 'const Milestones = () => (
+  <ul className="flex flex-col gap-2">
+    {rows.map((r) => {
+      const done = r.state === "done"
+      return <li key={r.id}>{done ? "✓ " : ""}{r.title}</li>
+    })}
+  </ul>
+);'
+expect_silent "BL166-1c. 語意清單:.map( 的 return 區塊回傳 li → silent"
+# BL166-1d. 對照(story-layer-drift 抓到的誤判,CircularProgress 原則頁原句):對象含物件字面值、箭頭與 li 之間隔一行註解 → 放行
+run_hook "Write" "$APP_TSX" "content" 'const Loading = () => (
+  <ul aria-label="載入中的項目" className="flex flex-col gap-2 w-72">
+    {Array.from({ length: 4 }).map((_, i) => (
+      // 列內 旋轉指示 ↔ 文字 8px
+      <li key={i}>載入項目 {i + 1}</li>
+    ))}
+  </ul>
+);'
+expect_silent "BL166-1d. 語意清單:Array.from({…}).map( 的回傳、中間隔註解 → silent"
+# BL166-1e. 反面:同一份,註解後面接的是條件式(li 不是回傳值)→ 照擋
+run_hook "Write" "$APP_TSX" "content" 'const Loading = () => (
+  <ul aria-label="載入中的項目" className="flex flex-col gap-2 w-72">
+    {Array.from({ length: 4 }).map((_, i) => (
+      // 只顯示第一列
+      i === 0 && <li key={i}>載入項目 {i + 1}</li>
+    ))}
+  </ul>
+);'
+expect_block "BL166-1e. 語意清單:註解後是條件式的 li(不是回傳值)→ BLOCK"
+# BL166-2. chip 列:唯一的 li 是條件式,.map( 在 li 裡面(chip 不是一顆一個 li)→ 照擋
+run_hook "Write" "$APP_TSX" "content" 'const QuickPrompts = () => (
+  <ul role="list" className="flex flex-wrap gap-1">
+    {open && <li>{prompts.map((p) => <Chip key={p.id} variant="assist">{p.text}</Chip>)}</li>}
+  </ul>
+);'
+expect_block "BL166-2. assist chip 列:唯一的 li 不是 .map( 的回傳 → BLOCK"
+# BL166-3. 檔案清單:FileItem 在別的元件裡(不是這個清單的清單項)→ 照擋
+run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
+  <div className="flex flex-col gap-2">
+    <FileUpload accept="image/*" />
+    <Preview>{files.map((f) => <FileItem key={f.id} mode="rich" name={f.name} />)}</Preview>
+  </div>
+);'
+expect_block "BL166-3. 檔案清單:FileItem 不是這個元素的清單項(包在 Preview 裡)→ BLOCK"
+# BL166-3b. 對照:.map( 產生、Fragment 包著的 FileItem(直屬子元素經 map)→ 放行
+run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
+  <div className="flex flex-col gap-2">
+    <FileUpload accept="image/*" />
+    {files.map((f) => (
+      <Fragment key={f.id}>
+        <FileItem mode="rich" name={f.name} />
+      </Fragment>
+    ))}
+  </div>
+);'
+expect_silent "BL166-3b. 檔案清單:.map( 產生、Fragment 包著的 FileItem → silent"
+# ── 規格核對必修 1(2026-12-11):file-item.spec.md「List wrapper 本身不加視覺」明文「上傳控件到它的清單同包一層 flex-col gap-N」。
+# BL166-3c. 規格那句的寫法:FileUpload 與一個本身就是檔案清單的直屬子節點並排(清單在 {cond && …} 裡)→ 放行(1a0b8b97 誤擋)
+run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
+  <div className="flex flex-col gap-2">
+    <FileUpload accept="image/*" />
+    {files.length > 0 && (
+      <div className="flex flex-col gap-2">
+        {files.map((f) => <FileItem key={f.id} mode="rich" name={f.name} />)}
+      </div>
+    )}
+  </div>
+);'
+expect_silent "BL166-3c. 上傳控件 + 本身就是檔案清單的直屬子節點 → silent"
+# BL166-3d. 反面:並排的那一個不是檔案清單(FileItem 在它下面的 Card 裡、任意深度)→ 照擋(外層自己的 gap-2)
+run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
+  <div className="flex flex-col gap-2">
+    <FileUpload accept="image/*" />
+    <div className="flex flex-col gap-[var(--layout-space-tight)]">
+      <Card>{files.map((f) => <FileItem key={f.id} mode="rich" name={f.name} />)}</Card>
+    </div>
+  </div>
+);'
+expect_block "BL166-3d. 上傳控件 + 並排的包裝裡 FileItem 在任意深度 → BLOCK"
+# BL166-3e. 反面:有檔案清單、但並排的不是上傳控件 → 照擋(只認 item_companions 列的元件)
+run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
+  <div className="flex flex-col gap-2">
+    <SectionHeader title="附件" />
+    <div className="flex flex-col gap-2">
+      {files.map((f) => <FileItem key={f.id} mode="rich" name={f.name} />)}
+    </div>
+  </div>
+);'
+expect_block "BL166-3e. 檔案清單旁邊並排的不是上傳控件 → BLOCK"
 
 echo ""
 echo "=== Summary ==="

@@ -1,5 +1,5 @@
 /**
- * 防線的觸發模型(BL-279)—— 判定表的唯一實作(純函式;讀檔與接線計算在 scripts/gate-reachability-invariant.mjs)。
+ * 防線的觸發模型(BL-279)—— 判定表的唯一實作(純函式;讀檔與接線計算在 scripts/gates/static/gate-reachability-invariant.mjs)。
  *
  * 規則的唯一住處 = packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md
  * 「觸發層級:每一道防線什麼時候跑、誰叫它跑(T1–T6)」;清單 = ds-canonical/references/failure-class-registry.json 的 `defenses`。

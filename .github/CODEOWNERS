@@ -15,7 +15,7 @@
 /.devcontainer/ @ajenchen
 
 # Managed-CI activation trust bundle (explicit defense in depth)
-/scripts/governance-build-graph.json @ajenchen
+/scripts/data/governance-build-graph.json @ajenchen
 
 # Protected external-ledger writer (explicit defense in depth)
 

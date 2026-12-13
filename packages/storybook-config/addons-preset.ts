@@ -18,9 +18,12 @@ export const sharedAddons = [
   '@storybook/addon-links',
   // 2026-05-27 ship ds-devmode addon as part of storybook-config (per user 「fork user storybook 自動安裝 dev mode」directive)
   '@qijenchen/storybook-config/addons/ds-devmode/preset',
-  // 2026-05-26 fix:`@whitespace/storybook-addon-html` 移出 shared preset(DS-internal only)
-  // 該 addon 有 peer deps(9.x 起是 `prettier`)不在 storybook-config dependencies,
-  // consumer install 後 bundler resolve fail。DS dogfood 仍可在 `.storybook/main.ts` 加為 internal addon。
+  // 2026-12-11 第三方授權聲明(BL-417):建置時輸出 THIRD_PARTY_NOTICES.txt,列出打包進去的每個第三方套件(版本、授權、
+  // 版權、授權檔與 NOTICE 全文),並在 axe-core(MPL-2.0,a11y 外掛帶進來)的檔前加原始碼位置。放在這裡 DS 與下游兩條
+  // 載入路徑都會載入;拿掉它,DS 的 CI 閘必紅。規則見 ds-canonical/references/third-party-licenses.md。
+  '@qijenchen/storybook-config/addons/third-party-notices/preset',
+  // `@whitespace/storybook-addon-html`:2026-05-26 移出 shared preset(peer dep 缺);
+  // 2026-12-10 連 DS 自己的 `.storybook/main.ts` 也拿掉(AGPL-3.0 授權會隨對外 Storybook 散布),不要加回來。
 ] as const
 
 // Outline + Backgrounds 關掉 — DS audit 用 token 量值,不需 outline overlay;畫布底色由 DS 主題 token 決定

@@ -43,7 +43,7 @@ description: User 說「確保 X 一定要 / 不可繞過 / 永不漂移 / ensur
 - **Existing state**: 已有相關 canonical 嗎?(grep `packages/design-system/ds-canonical/{rules,references,skills,hooks}` / spec.md)
 
 Output:
-- **user 原話逐字**(引出處:對話日期 / 待辦 `source`);規則以原話為準。原話已在待辦正本 → 直接用該項的逐句覆蓋表(`node scripts/backlog.mjs --brief BL-xxx`);還沒進正本 → 先照 `governance/backlog/README.md` 第 11 條登記,再往下走。
+- **user 原話逐字**(引出處:對話日期 / 待辦 `source`);規則以原話為準。原話已在待辦正本 → 直接用該項的逐句覆蓋表(`node scripts/generators/backlog.mjs --brief BL-xxx`);還沒進正本 → 先照 `governance/backlog/README.md` 第 11 條登記,再往下走。
 - 1 句結構化 rule:**只是索引,不是基準**。它必須蓋到原話每一句;蓋不到的句子逐句列出並寫去處(另一條規則 / 另一個 BL 編號),不得默默縮窄。之後的 Phase、hook 的偵測範圍與核對,一律回頭對原話,不對這一句。
 - 錨(2026-12-07,BL-314):收據的「Rule =」是 AI 改寫,下一輪核對拿它當基準就重演 BL-279 的縮窄(原話「同一項領域的檢查等內容是否都要確保有足夠SSOT?」被縮成「門檻數字讀 spec / token」)。
 

@@ -571,6 +571,7 @@ function fail(message) {
   if (!hookStrictIntegrity) {
     const reason = detail.replace(/^GOVERNANCE_INTEGRITY: /, '')
     writeStderrRecord(`GOVERNANCE_WARNING: hooks skipped (fail-open): ${reason}`)
+    recordAdapterFailure('entry-error', reason)
     // stderr alone is invisible to the model on exit 0 (N34 複核):the skipped batch is also announced
     // through the provider context channel, unless batch output has already started on stdout.
     if (failureNoticeEvent && !providerStdoutCommitted) {
@@ -589,6 +590,47 @@ function fail(message) {
 
 function failIntegrity(message) {
   fail(message)
+}
+
+// BL-337:一般模式下「檢查等於沒做」照實記一筆 —— 改前只在當次 context 提醒,沒有任何統計讀得到發生幾次。
+// 兩種:entry-error(入口出錯、整批放行,fail())與 hook-degraded(一支 hook 沒跑完、只降級它自己,recordDegradedHook)。
+// 寫在 PROJECT_ROOT(還沒解析就用 cwd)的 <git 共用目錄>/governance-runtime/adapter-failures/<UTC 日期>.jsonl,一行一次
+//(功能狀態,不看遙測開關;一行遠小於 PIPE_BUF,同時多個入口追加不會交錯)。讀者 = scripts/lib/defense-health.mjs
+// readAdapterFailures(release:status「防線健康」);目錄名與欄位兩邊要一致(packages/governance/test/plugin-hook-runtime.test.mjs「BL-337」斷言)。
+// 唯讀模式(CI replay / hooks:test)不寫;記不下來只吞掉,不改變放行結果(寫入失敗不得讓一般模式變成擋)。
+function recordAdapterFailure(kind, reason) {
+  if (process.env.GOVERNANCE_READ_ONLY === '1') return
+  try {
+    let root = null
+    try { root = PROJECT_ROOT } catch {}
+    // 共用 git 目錄(同一個 clone 的各 worktree 寫同一處;release:status 在哪個 worktree 跑都讀得到)
+    const gitDirectory = gitOutput(root || process.cwd(), ['rev-parse', '--path-format=absolute', '--git-common-dir']).trim()
+    if (!gitDirectory) return
+    const runtime = resolve(realpathSync(gitDirectory), 'governance-runtime')
+    const directory = resolve(runtime, 'adapter-failures')
+    for (const segment of [runtime, directory]) {
+      try {
+        if (lstatSync(segment).isSymbolicLink()) return
+      } catch {}
+    }
+    mkdirSync(directory, { recursive: true, mode: 0o700 })
+    const at = new Date().toISOString()
+    const file = resolve(directory, `${at.slice(0, 10)}.jsonl`)
+    try {
+      if (lstatSync(file).isSymbolicLink()) return
+    } catch {}
+    const text = String(reason)
+    const cause = text.replace(/^provider hook adapter blocked:/, '').split(':')[0].slice(0, 80)
+    let event = null
+    try { event = failureNoticeEvent } catch {}
+    const record = Buffer.from(`${JSON.stringify({ at, kind, cause, event, reason: text.slice(0, 300) })}\n`, 'utf8')
+    const descriptor = openSync(file, 'a', 0o600)
+    try {
+      writeSync(descriptor, record)
+    } finally {
+      closeSync(descriptor)
+    }
+  } catch {}
 }
 
 
@@ -723,9 +765,15 @@ function hookCorpusAuthorityPaths(canonicalRegistry) {
     // check_bash_command_shape.sh 拿 provider deny 清單做「照動作意思」的比對(hooks/lib/_deny_norm.py);密封語料模式
     // 少了這個檔就每次 Bash 都報「沒比對」(2026-11-21 PROC-H)。
     'packages/design-system/ds-canonical/adapters/claude-settings-base.json',
-    // check_propose_without_benchmark.sh 的「先回一句」用這支問句判準(它讀上面的 release-workflow.json);
+    // check_propose_without_benchmark.sh 的問句提醒「一題只答一次」用這支問句判準(它讀上面的 release-workflow.json);
     // 密封模式少了它,每則 prompt 都會報「問句判斷沒有跑成」(2026-11-21 PROC-H)。
     'scripts/lib/release-consent-language.mjs',
+    // 上一支判「是不是被直接執行」改用 direct-run.mjs 的 isDirectRun(BL-325),direct-run.mjs 再 import 瀏覽器閘標記檔;
+    // 兩支不在密封語料裡,上一支在密封模式一載入就失敗、輸出空白,一樣每則 prompt 都報「問句判斷沒有跑成」(0.1.0-beta.162 CI)。
+    // 本清單裡的 .mjs 用相對路徑 import 的檔都要在清單裡;這一條由 provider-adapter-generator.test.mjs「bounded tail from large transcripts」
+    // 那題的 'Hi' 一格守(測試檔頭設 GOVERNANCE_HOOK_STRICT=1 → 密封模式;漏一支 → 印「問句判斷沒有跑成」→ 紅)。
+    'scripts/lib/direct-run.mjs',
+    'scripts/lib/browser-gate-markers.mjs',
   ]
   if (paths.some((value) => typeof value !== 'string' || !value)) {
     failIntegrity('provider hook corpus authority path declaration is invalid')
@@ -1646,6 +1694,40 @@ if (new Set(projectRoots).size > 1) fail('provider hook adapter blocked:PROJECT_
 let PROJECT_ROOT = projectRoots[0] || verifiedProjectRoot(process.cwd())
 if (!PROJECT_ROOT) fail('provider hook adapter blocked:PROJECT_ROOT_UNVERIFIED')
 
+// ── BL-457(2026-12-12):提示指向的副本 ≠ 正在執行的這份入口所在的副本 ────────────────────────────────────────
+// session 用 change_directory 換到同一專案的另一份 checkout 之後,CLAUDE_PROJECT_DIR 仍是開 session 時的資料夾,
+// 而設定檔的指令是相對路徑(node scripts/run-provider-hook.mjs)→ 執行的入口與 hook 是新 cwd 那一份、專案根卻是舊的那一份:
+// stop_repository_text_checks.sh 等 6 支用 $PROJECT_DIR/scripts/… 的 hook 去舊資料夾找程式(舊資料夾沒有就 Cannot find module、
+// 整支沒跑),record_release_consent.sh 讀舊資料夾的分支、收據卻寫進新資料夾(BL-455 第二例 recordedOnBranch 記成 main)。
+// 提示是「專案在哪」的代理值,要保證的是「專案根 = 跑這批 hook 的那份程式所在的 checkout」(M37)。
+// 判法:入口本身就在一份 git checkout 的最上層(CORPUS_ROOT 是 toplevel)、那份與提示指向的不是同一個資料夾、
+// 兩份的根 commit 相同(同一個專案的兩份副本)→ 以入口那份為準,同一 session 警告一次(takeProjectRootSwitchNotice)。
+// 維持現行:經 marketplace 外掛派工(--target-role,入口在外掛快取、專案是消費者)、入口不在 checkout 最上層
+// (外掛快取這類非 checkout)、根 commit 不同(別的專案)、讀不到根 commit。
+let projectRootSwitch = null
+if (!targetRole && projectRoots.length) {
+  const runningCheckout = verifiedProjectRoot(CORPUS_ROOT)
+  let corpusReal = ''
+  try { corpusReal = realpathSync(CORPUS_ROOT) } catch { corpusReal = '' }
+  if (runningCheckout && runningCheckout === corpusReal && runningCheckout !== PROJECT_ROOT) {
+    const hintRoots = gitRootCommits(PROJECT_ROOT)
+    if (hintRoots && gitRootCommits(runningCheckout) === hintRoots) {
+      projectRootSwitch = { hint: PROJECT_ROOT, running: runningCheckout }
+      PROJECT_ROOT = runningCheckout
+    }
+  }
+}
+// 送出那一刻才記「本 session 已通知」(與 takeLegacyViewNotice 同一套);stderr 每次照寫(模型看不到,留給人查)。
+const takeProjectRootSwitchNotice = () => {
+  if (!projectRootSwitch) return null
+  warnDegraded(`project root hint ${projectRootSwitch.hint} is another checkout of this project;using the running checkout ${projectRootSwitch.running}`)
+  return firstAdapterNotice(`project-root-switch\0${projectRootSwitch.hint}\0${projectRootSwitch.running}`)
+    ? `專案根提示(GOVERNANCE_PROJECT_DIR / CLAUDE_PROJECT_DIR)指向 ${projectRootSwitch.hint},`
+      + `但這批 hook 的程式是 ${projectRootSwitch.running} 那一份(同一專案的另一份 checkout,多半是 session 換過資料夾)。`
+      + '已改用正在執行的那一份當專案根,hook 讀的程式、分支與寫的收據都在同一份;同一 session 只通知一次(BL-457)。'
+    : null
+}
+
 // 與 verifiedProjectRoot 同一套 git 呼叫方式(絕對路徑的 git、最小環境);失敗一律回空字串。
 function gitOutput(cwd, args) {
   const gitExecutable = ['/usr/bin/git', '/opt/homebrew/bin/git', '/usr/local/bin/git']
@@ -1708,10 +1790,10 @@ function firstAdapterNotice(key) {
 //   governance_control_plane.sh(PreToolUse 第 0 群,副本裡每次 Edit / Write 寫檔前都跑)
 //                           → node 執行 governance/generated/adapters/<provider>-hook.mjs,再經副本的 node_modules
 //                             載入 @qijenchen/governance/hook(副本的 node_modules 若是連結,載入的是連結指向的那一份);
-//   post_edit_dispatcher.sh → scripts/audit-preflight.mjs(lib/_governance_coverage_check.sh)、
-//                             scripts/compile-stories.mjs(lib/_story_compile_drift.sh);
-//   auto_regen_ds_barrel.sh → scripts/gen-component-indexes.mjs、scripts/gen-design-system-barrel.mjs;
-//   check_audit_post_report_validator.sh → scripts/verify-deep-audit-coverage.mjs;
+//   post_edit_dispatcher.sh → scripts/tools/audit-preflight.mjs(lib/_governance_coverage_check.sh)、
+//                             scripts/gates/static/compile-stories.mjs(lib/_story_compile_drift.sh);
+//   auto_regen_ds_barrel.sh → scripts/gates/static/gen-component-indexes.mjs、scripts/gates/static/gen-design-system-barrel.mjs;
+//   check_audit_post_report_validator.sh → scripts/tools/verify-deep-audit-coverage.mjs;
 //   check_item_list_gap.sh 與 lib/_app_shell_primary_header_consistency.sh、_header_with_tabs_border.sh、
 //   _chrome_header_handcraft.sh → hooks/lib/tsx-governance-analysis.mjs(本身取自 session 專案)從副本的
 //                             node_modules 載入 typescript(createRequire 以 cwd 的 package.json 為準)。
@@ -1955,18 +2037,41 @@ if (singleHookMode
 // 2026-11-26(gate-census C 組判定 B2):設定帶 `--group-id` 時,群組照穩定 id 找,序號只是舊入口的相容欄位 ——
 // 只認序號時,session 載入的設定與工作樹版本一錯開就可能靜默派到另一組 hook。id 由 provider-hook-output-transport
 // 的 providerHookGroupId 算(產生器、本入口、可達性閘同一支)。找不到(群組內容變了或已刪)→ 走下面「沒登記」通知。
-// 沒帶 id 的設定照舊依序號,這是唯一的退路。
+// 沒帶 id 的設定(舊設定檔、consumer 的舊檢視):照登記身分對應 —— BL-349(2026-12-08)改前照序號,主資料夾被平台鎖住的
+// 舊 .claude/settings.json(PreToolUse 8 組)對上 161 的登記表(9 組,第 3 組新插)後,第 3–7 組每次都 payload mismatch、
+// 整批放行。現在讀 session 專案裡 provider 的設定檔(providers.json 的 hookConfig),用設定檔裡這一組的 matcher 與它在同
+// matcher 各組中的序位對到登記表(transport 的 resolveLegacyProviderHookGroup);設定檔讀不到才照序號(舊行為)。
 // 現況(0.1.0-beta.152 起):DS repo 產生的 provider 檢視每條派工命令都帶 `--group-id`(開關 = transport 的
 // PROVIDER_HOOK_GROUP_ID_IN_VIEWS = true),可達性閘同時要求每條都帶,所以 DS repo 的 session 都照 id 派工。
 // 經過(F3-fix-anchor,2026-11-26):PR #174 的 governance-anchor 用 protected main 那份 contract.mjs 驗候選樹,當時那份
 // 不認得 `--group-id`,所以 0.1.0-beta.151 先讓入口(這裡)與驗證器認得 id、產出不帶;main 認得之後才打開輸出。
-const { providerHookGroupId } = batchMode && requestedGroupId !== null
+const { providerHookGroupId, resolveLegacyProviderHookGroup } = batchMode
   ? await import('./lib/provider-hook-output-transport.mjs')
   : {}
+function readLegacyViewHooks() {
+  try {
+    if (typeof provider?.hookConfig !== 'string' || !provider.hookConfig || isAbsolute(provider.hookConfig)) return null
+    const configPath = resolve(PROJECT_ROOT, provider.hookConfig)
+    if (!isContainedPath(PROJECT_ROOT, configPath) || lstatSync(configPath).isSymbolicLink()) return null
+    const hooks = JSON.parse(readFileSync(configPath, 'utf8'))?.hooks
+    return hooks && typeof hooks === 'object' && Array.isArray(hooks[requestedEvent]) ? hooks : null
+  } catch {
+    return null
+  }
+}
+const legacyViewHooks = batchMode && requestedGroupId === null ? readLegacyViewHooks() : null
+const resolveLegacyGroupFor = (event, groupIndex) => resolveLegacyProviderHookGroup({
+  event,
+  groupIndex,
+  viewGroups: legacyViewHooks?.[event] || [],
+  registrationGroups: registrations.hooks?.[event] || [],
+  matcherAliases: provider?.adapter?.hookView?.matcherAliases || {},
+})
+const legacyGroupResolution = legacyViewHooks ? resolveLegacyGroupFor(requestedEvent, Number(requestedGroupText)) : null
 const requestedGroupIndex = !batchMode
   ? null
   : requestedGroupId === null
-    ? Number(requestedGroupText)
+    ? (legacyGroupResolution ? legacyGroupResolution.index : Number(requestedGroupText))
     : (() => {
         const matches = (registrations.hooks?.[requestedEvent] || [])
           .map((group, index) => [index, group])
@@ -1984,9 +2089,27 @@ if (batchMode && !requestedGroup) {
     failureNoticeEvent = requestedEvent
   }
   fail(`provider hook adapter blocked:event/group is not registered:${requestedEvent}:${requestedGroupText}${requestedGroupId ? `#${requestedGroupId}` : ''}`
+    + (legacyGroupResolution?.reason ? `(舊設定檔照登記身分對不上:${legacyGroupResolution.reason})` : '')
     + '(session 載入的 hook 設定與工作樹的 registrations.json 版本不一致:把工作樹更新到與設定同一版,或重開 session;'
     + '這一群在本 session 都不會執行,同一 session 只通知一次)')
 }
+// BL-349:舊設定檔對得上、但跟登記表不同步(插過組 / 有組沒入口)→ 大聲說,同一 session 只說一次(下面派工前送出);
+// 沒入口的群組逐 event 列(每個 event 各算一次,同一支純函式)。
+const legacyUncovered = legacyGroupResolution && legacyGroupResolution.index !== null
+  ? Object.keys(registrations.hooks || {}).flatMap((event) => resolveLegacyGroupFor(event, -1).uncovered
+    .map((item) => `${event} 第 ${item.index} 組「${item.matcher || '(全部)'}」`))
+  : []
+const legacyViewOutOfSync = legacyGroupResolution && legacyGroupResolution.index !== null
+  && (!legacyGroupResolution.inSync || legacyUncovered.length > 0)
+// 送出那一刻才記「本 session 已通知」(中途早退的呼叫不吃掉這一次)。
+const takeLegacyViewNotice = () => (legacyViewOutOfSync && firstAdapterNotice(`legacy-view\0${provider?.id || ''}`)
+  ? `硬碟上的 ${provider?.hookConfig || 'provider 設定檔'} 比工作樹的登記表(registrations.json)舊:派工命令沒帶 --group-id,`
+    + `已照登記身分對應(例:${requestedEvent} 第 ${requestedGroupText} 組 → 登記表第 ${legacyGroupResolution.index} 組),檢查照跑。`
+    + (legacyUncovered.length
+      ? `登記表有、這份設定檔沒有入口、本 session 不會跑的群組:${legacyUncovered.join('、')}。`
+      : '')
+    + '修法:把設定檔更新到與工作樹同一版(被平台鎖住時見待辦 BL-349);同一 session 只通知一次。'
+  : null)
 // From here on an ordinary-lane failure is announced on this event's context channel (fail()).
 failureNoticeEvent = requestedEvent
   ?? registeredDescriptors.find((item) => item.descriptor.hook === hookName)?.event
@@ -2148,9 +2271,32 @@ if (!hookStrictIntegrity && batchMode) {
     observeBatch(`sibling-checkout:${PROJECT_ROOT}`)
   }
 }
+// ── BL-450(2026-12-12):發布工具不是寫 repo 檔,參數要原樣交給判內容的 hook ─────────────────────────────────
+// 改前:下方 compactToolInput 對非寫檔工具只留 command / prompt / script / skill / args —— publish_version 的 content 被丟掉,
+// 檢視頁發布閘(check_review_page_publish.sh)真頁假頁都判「沒有字串 content」而擋;publish_files 的 files[].path 被正規化
+// 當成「改到的檔」(providers.json 的 pathArrayFields 含 tool_input.files / tool_input.edits),路徑在 repo 外 → OUTSIDE_REPOSITORY,
+// 一般模式整批放行、閘根本沒跑。哪些工具算發布、閘讀哪些欄位,只住閘自己的 lib(review-page-guard.mjs 的 PUBLISH_TOOLS /
+// DOCS_TOOLS 與 publishedTexts / allStrings),這裡讀同一份清單,不另抄工具名:
+//   - 正規化時把這些工具的 tool_input 換成空物件(它們不寫 repo 檔,不得產生「改到的檔」);
+//   - 轉交:artifact 三支照閘讀的 title / content / files / edits;Claude Docs 三支的參數形狀不固定、閘讀全部字串(allStrings),整份轉交。
+// 載不到閘的 lib → 照改前(publish_version 會被閘以「判不到內容」擋、不會變鬆)。
+let publishToolKind = null
+if (typeof input.tool_name === 'string' && input.tool_name.startsWith('mcp__')) {
+  try {
+    const guardRoot = resolve(hookCorpusSnapshot.root, registry.canonical.roots.hooks)
+    const guardPath = resolve(guardRoot, 'lib/review-page-guard.mjs')
+    if (isContainedPath(guardRoot, guardPath) && existsSync(guardPath)) {
+      const guard = await import(pathToFileURL(guardPath).href)
+      if (Array.isArray(guard.PUBLISH_TOOLS) && guard.PUBLISH_TOOLS.includes(input.tool_name)) publishToolKind = 'artifact'
+      else if (Array.isArray(guard.DOCS_TOOLS) && guard.DOCS_TOOLS.includes(input.tool_name)) publishToolKind = 'docs'
+    }
+  } catch {
+    publishToolKind = null
+  }
+}
 const hookInput = normalizeProviderHookInput({
   provider,
-  input,
+  input: publishToolKind ? { ...input, tool_input: {} } : input,
   repoRoot: PROJECT_ROOT,
   limits: providerHookNormalizationLimits,
   checkpoint: (label) => remainingProviderHookBatchMs(`normalize:${label}`),
@@ -2228,6 +2374,13 @@ if (singleHookMode) {
       emitGovernanceNotice(requestedEvent, notice)
     }
   }
+  // 有 hook 要跑 → 通知併進這一批給模型看的 context(檔尾 batchDegradationNotice 旁);沒有 → 這裡就送(之後直接結束)。
+  if (!selectedRegistrations.length) {
+    const notice = takeLegacyViewNotice()
+    if (notice) emitGovernanceNotice(requestedEvent, notice)
+    const rootNotice = takeProjectRootSwitchNotice()
+    if (rootNotice) emitGovernanceNotice(requestedEvent, rootNotice, { stderr: false })
+  }
   if (!selectedRegistrations.length) {
     // Zero eligible hooks for this event payload is an ordinary no-op (for example a
     // transcript-bound or peer-bound hook in an environment without that capability),
@@ -2249,6 +2402,14 @@ const compactToolInput = {}
 if (operation !== 'write') {
   for (const field of ['command', 'prompt', 'script', 'skill', 'args']) {
     if (typeof rawToolInput[field] === 'string') compactToolInput[field] = rawToolInput[field]
+  }
+}
+// BL-450:發布工具的參數(見上方 publishToolKind 的說明;形狀由閘自己判,形狀不認得閘會擋並指名)
+if (publishToolKind === 'docs') {
+  Object.assign(compactToolInput, rawToolInput)
+} else if (publishToolKind === 'artifact') {
+  for (const field of ['title', 'content', 'files', 'edits']) {
+    if (rawToolInput[field] !== undefined) compactToolInput[field] = rawToolInput[field]
   }
 }
 const changedFiles = hookInput.records.map((record) => {
@@ -2767,6 +2928,7 @@ const degradedHooks = [...siblingDeferredRecords]
 function recordDegradedHook(hookName, detail) {
   warnDegraded(`hook degraded (this hook only): ${detail}`)
   degradedHooks.push({ hookName, detail: String(detail).slice(0, 300) })
+  recordAdapterFailure('hook-degraded', `${hookName}:${detail}`)
 }
 const missingHookToolLabels = new Set()
 function missingToolInstallHint() {
@@ -3051,6 +3213,16 @@ const batchDegradationNotice = degradationNotice()
 if (batchDegradationNotice) {
   if (governanceDecision) governanceDecision.reason = `${governanceDecision.reason}\n\n${batchDegradationNotice}`
   else governanceContexts.push(batchDegradationNotice)
+}
+const legacyViewNotice = takeLegacyViewNotice()
+if (legacyViewNotice) {
+  if (governanceDecision) governanceDecision.reason = `${governanceDecision.reason}\n\n${legacyViewNotice}`
+  else governanceContexts.push(legacyViewNotice)
+}
+const projectRootSwitchNotice = takeProjectRootSwitchNotice()
+if (projectRootSwitchNotice) {
+  if (governanceDecision) governanceDecision.reason = `${governanceDecision.reason}\n\n${projectRootSwitchNotice}`
+  else governanceContexts.push(projectRootSwitchNotice)
 }
 if (governanceDecision) {
   const transport = provider.runtime?.stopDecisionTransport

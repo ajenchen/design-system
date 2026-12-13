@@ -31,7 +31,7 @@
    原則:號碼 = 離所在底色多遠(淺色號碼越大越深、深色號碼越大越亮,兩個主題同一個意思)。
    dark step-1..4 = 淡底區,同一條半透明公式 oklch(from base-6 l c h / calc(K/l)),K = 0.06 × (n+1) → 0.12 / 0.18 / 0.24 / 0.30
      (step-2..4 自 2026-09-26;舊公式往純黑退 l×0.28/0.44/0.62,meta-test 對照組仍拿舊式 token 行造壞版)。
-     原則、理由、世界級對照與新色相門檻只寫在 color.spec.md「Dark mode subtle」;機械檢查 scripts/categorical-color-invariants.mjs「色階順序」。
+     原則、理由、世界級對照與新色相門檻只寫在 color.spec.md「Dark mode subtle」;機械檢查 scripts/gates/static/categorical-color-invariants.mjs「色階順序」。
    dark step-5 = l×0.82(實心,深色按壓色);step-7..10 往白推(文字方向),不變。
    C×（不變）:
      lighter: 1=0.14  2=0.22  3=0.45  4=0.75  5=0.90
@@ -256,7 +256,7 @@
    這兩行跟上方 :root 段同值寫兩份,結構上拆不掉:@theme inline 裡寫 var(--color-white) 會指回自己(循環),
    改成不加 inline 的 @theme 會讓 bg-white 改成執行期讀 var(--color-white)(圖表等元件會在子樹設 --color-<key>,
    系列名剛好叫 white 時就被蓋掉 —— 稽核 P19 反查第 (2) 種)。所以保留兩份、由
-   scripts/token-twin-invariant.mjs 的 CSS 對 CSS 那一組鎖住兩份一字不差(2026-11-15,稽核 P21)。 */
+   scripts/tools/token-twin-invariant.mjs 的 CSS 對 CSS 那一組鎖住兩份一字不差(2026-11-15,稽核 P21)。 */
 @theme inline {
   --color-white: oklch(1 0 0);
   --color-black: oklch(0 0 0);

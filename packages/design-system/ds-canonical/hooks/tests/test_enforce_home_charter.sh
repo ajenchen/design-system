@@ -173,6 +173,89 @@ else
 fi
 rm -rf "$TMP_PROJ"
 
+# Tests 11-15:scripts/ 子資料夾分類(BL-315 ②)。判定 = 本 repo scripts/lib/script-placement.mjs(連同它 import 的兩支 lib 複製進夾具 repo)。
+REPO_ROOT="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel 2>/dev/null)"
+if [ -n "$REPO_ROOT" ] && [ -f "$REPO_ROOT/scripts/lib/script-placement.mjs" ]; then
+  TMP_PROJ=$(mktemp -d)
+  [ -n "${TMP_PROJ:-}" ] && [ -d "$TMP_PROJ" ] || { echo "❌ mktemp -d failed(TMP_PROJ;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
+  mkdir -p "$TMP_PROJ/scripts/lib" "$TMP_PROJ/scripts/gates/static" "$TMP_PROJ/scripts/tools" "$TMP_PROJ/.github/workflows"
+  for f in script-placement.mjs direct-run.mjs browser-gate-markers.mjs; do cp "$REPO_ROOT/scripts/lib/$f" "$TMP_PROJ/scripts/lib/$f"; done
+  printf 'name: ci\non:\n  pull_request:\njobs:\n  x:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: node scripts/gates/static/wired-gate.mjs\n      - run: node scripts/gates/static/planned-gate.mjs\n' > "$TMP_PROJ/.github/workflows/ci.yml"
+  printf '{"scripts":{}}\n' > "$TMP_PROJ/package.json"
+  printf 'console.log(1)\n' > "$TMP_PROJ/scripts/gates/static/wired-gate.mjs"
+  printf 'console.log(1)\n' > "$TMP_PROJ/scripts/tools/some-tool.mjs"
+  git -C "$TMP_PROJ" init -q && git -C "$TMP_PROJ" add -A
+  write_new() { GOVERNANCE_PROJECT_DIR="$TMP_PROJ" GOVERNANCE_PROVIDER=codex run_hook "$(jq -cn --arg p "$TMP_PROJ/$1" --arg c "$2" '{tool_name:"Write",tool_input:{file_path:$p,content:$c}}')"; }
+
+  echo "Test 11: new scripts/<file> directly under scripts/ → block and name the sub-folder"
+  write_new scripts/new-check.mjs 'console.log(1)'
+  if [ "$EXIT" = "2" ] && echo "$STDOUT" | grep -q 'scripts/ 第一層只放出貨給消費端的檔' && echo "$STDOUT" | grep -q 'scripts/tools/new-check.mjs'; then
+    echo "  PASS  Test 11 top-level script blocked"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  Test 11 (exit=$EXIT, output=$STDOUT)"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 11"
+  fi
+
+  echo "Test 11b: file shipped to consumers at the same path (managed-repos.json) may sit at scripts/ first level"
+  mkdir -p "$TMP_PROJ/infra/governance/inventory"
+  printf '{"repos":[{"paths":[{"pattern":"scripts/setup-thing.mjs","mode":"upstream-managed"}]}]}\n' > "$TMP_PROJ/infra/governance/inventory/managed-repos.json"
+  write_new scripts/setup-thing.mjs 'console.log(1)'
+  E1="$EXIT"
+  write_new scripts/tools/setup-thing.mjs 'console.log(1)'
+  if [ "$E1" = "0" ] && [ "$EXIT" = "2" ] && echo "$STDOUT" | grep -q '出貨給消費端'; then
+    echo "  PASS  Test 11b consumer-shipped file stays at first level"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  Test 11b (exit=$E1/$EXIT, output=$STDOUT)"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 11b"
+  fi
+  rm -f "$TMP_PROJ/infra/governance/inventory/managed-repos.json"
+
+  echo "Test 12: paired test follows its subject (gates/static) — right folder passes, wrong folder blocks"
+  write_new scripts/tests/gates/static/test-wired-gate.mjs 'console.log(1)'
+  E1="$EXIT"
+  write_new scripts/tests/tools/test-wired-gate.mjs 'console.log(1)'
+  if [ "$E1" = "0" ] && [ "$EXIT" = "2" ] && echo "$STDOUT" | grep -q 'scripts/tests/gates/static/test-wired-gate.mjs'; then
+    echo "  PASS  Test 12 test placement follows subject"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  Test 12 (exit=$E1/$EXIT, output=$STDOUT)"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 12"
+  fi
+
+  echo "Test 13: data file outside scripts/data → block;inside → pass"
+  write_new scripts/tools/x-baseline.json '{}'
+  E1="$EXIT"
+  write_new scripts/data/x-baseline.json '{}'
+  if [ "$E1" = "2" ] && [ "$EXIT" = "0" ]; then
+    echo "  PASS  Test 13 data placement"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  Test 13 (exit=$E1/$EXIT, output=$STDOUT)"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 13"
+  fi
+
+  echo "Test 14: not-yet-wired gate may sit in gates/ (browser split must match);a CI-wired script written to tools/ → block"
+  write_new scripts/gates/browser/new-browser-gate.mjs "import { chromium } from 'playwright'"
+  E1="$EXIT"
+  write_new scripts/gates/static/new-browser-gate2.mjs "import { chromium } from 'playwright'"
+  E2="$EXIT"
+  write_new scripts/tools/planned-gate.mjs 'console.log(1)'
+  if [ "$E1" = "0" ] && [ "$E2" = "2" ] && [ "$EXIT" = "2" ] && echo "$STDOUT" | grep -q 'scripts/gates/static/planned-gate.mjs'; then
+    echo "  PASS  Test 14 gate / tool split"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  Test 14 (exit=$E1/$E2/$EXIT, output=$STDOUT)"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 14"
+  fi
+  rm -rf "$TMP_PROJ"
+
+  echo "Test 15: repo without scripts/lib/script-placement.mjs (consumer) → top-level scripts/new.mjs passes"
+  TMP_PROJ=$(mktemp -d)
+  [ -n "${TMP_PROJ:-}" ] && [ -d "$TMP_PROJ" ] || { echo "❌ mktemp -d failed(TMP_PROJ;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
+  mkdir -p "$TMP_PROJ/scripts"
+  write_new scripts/new.mjs 'console.log(1)'
+  if [ "$EXIT" = "0" ]; then
+    echo "  PASS  Test 15 consumer repo not blocked"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  Test 15 (exit=$EXIT, output=$STDOUT)"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 15"
+  fi
+  rm -rf "$TMP_PROJ"
+else
+  echo "Tests 11-15: skipped — 這份 hook 測試不在設計系統 repo 裡(沒有 scripts/lib/script-placement.mjs,消費端)"
+fi
+
 echo ""
 echo "════ Results: $PASS PASS, $FAIL FAIL ════"
 if [ "$FAIL" -gt 0 ]; then

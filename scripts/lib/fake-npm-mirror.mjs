@@ -18,6 +18,7 @@ import { createHash, createSign, generateKeyPairSync } from 'node:crypto'
 import { createServer as createHttpServer } from 'node:http'
 import { createServer as createHttpsServer } from 'node:https'
 import { gunzipSync } from 'node:zlib'
+import { isDirectRun } from './direct-run.mjs'
 
 const UPSTREAM_DEFAULT = 'https://registry.npmjs.org/'
 
@@ -76,7 +77,7 @@ export async function startFakeNpmMirror({
   upstreamVersions = false,
   onRequest = null,
   // 伺服器關閉閒置 keep-alive 連線的毫秒數(Node 預設 5000)。測試把它調短,用來重現「事件迴圈被 spawnSync 卡住時,
-  // 用戶端拿到池裡已被伺服器關掉的連線」(scripts/test-verified-exact-npm-runtime.mjs)。
+  // 用戶端拿到池裡已被伺服器關掉的連線」(scripts/tests/lib/test-verified-exact-npm-runtime.mjs)。
   keepAliveTimeoutMs = null,
 } = {}) {
   if (!pathPrefix.startsWith('/') || !pathPrefix.endsWith('/')) throw new Error('fake npm mirror: pathPrefix must start and end with /')
@@ -314,7 +315,7 @@ export async function serveFakeNpmMirrorFromConfig(configPath) {
   return mirror
 }
 
-const invokedDirectly = Boolean(process.argv[1]) && import.meta.url === new URL(`file://${process.argv[1]}`).href
+const invokedDirectly = isDirectRun(import.meta.url)
 if (invokedDirectly) {
   const index = process.argv.indexOf('--config')
   if (index < 0 || !process.argv[index + 1]) {

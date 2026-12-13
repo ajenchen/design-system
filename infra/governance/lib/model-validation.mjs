@@ -564,12 +564,15 @@ export function validateDesiredGithub(inventory, desired) {
     invariant(typeof profile.immutableReleases === 'boolean', `${profileName} must declare immutableReleases`)
     invariant(Array.isArray(profile.requiredChecks) && profile.requiredChecks.length > 0, `${profileName} must define required checks`)
     if (profileName === 'design-system-authority') {
-      invariant(profile.requiredChecks.length === 1, 'design-system-authority must define exactly one required check')
-      const [authorityCheck] = profile.requiredChecks
+      // BL-340 選項 B(user 2026-12-09 授權):第二個必過檢查「Full suite(合併前 exact head 全套)」—— 同一支 ci.yml 的 full-suite job,
+      // 只有全套那一輪才會出現這個名字而且綠(名字依 ci-scope 的 mode 分流;草稿依改動那一輪 Verify 綠 ≠ 全套綠)。封閉集合:恰好這兩個。
+      invariant(profile.requiredChecks.length === 2, 'design-system-authority must define exactly two required checks (Verify and Full suite)')
+      const contexts = profile.requiredChecks.map(check => check.context).sort()
       invariant(
-        authorityCheck.context === 'Verify(tsc + tests + compile + build)'
-          && authorityCheck.workflow === '.github/workflows/ci.yml',
-        'design-system-authority required check must be the canonical CI Verify job',
+        contexts[0] === 'Full suite(合併前 exact head 全套)'
+          && contexts[1] === 'Verify(tsc + tests + compile + build)'
+          && profile.requiredChecks.every(check => check.workflow === '.github/workflows/ci.yml'),
+        'design-system-authority required checks must be the canonical CI Verify job and the CI Full suite job',
       )
     } else if (profileName === 'published-template') {
       invariant(profile.requiredChecks.length === 1, 'published-template must define exactly one required check')

@@ -24,7 +24,7 @@ import { cn } from '@/lib/utils'
  * - 空間連下限都放不下時(操作鈕很多的列在約 400px 以下)本零件**不**收合搜尋框 —— 世界級的「收成放大鏡、點了展開」是另一個互動,
  *   尚未採用(user 2026-09-16 說目前先做到縮到下限就好);操作鈕的收合規則見 action-bar.spec.md 七。
  *
- * 機械閘:`scripts/action-bar-toolbar-invariant.mjs`(五個寬度 × 四支示範:列不溢出、最後一顆按鈕右緣 = 內容右緣、搜尋框 ≥ 下限、≤ 上限且空間夠時撐到上限;上限值讀自規格)。
+ * 機械閘:`scripts/gates/browser/action-bar-toolbar-invariant.mjs`(五個寬度 × 四支示範:列不溢出、最後一顆按鈕右緣 = 內容右緣、搜尋框 ≥ 下限、≤ 上限且空間夠時撐到上限;上限值讀自規格)。
  */
 export interface DataToolbarProps extends React.HTMLAttributes<HTMLDivElement> {
   /** 左側搜尋欄位(`<Input size="sm" startIcon={Search} …/>`);業務層 search,與 filter / sort 同區(action-bar.spec.md「Search 的角色判斷」) */

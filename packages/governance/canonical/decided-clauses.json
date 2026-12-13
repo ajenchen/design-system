@@ -1,7 +1,7 @@
 {
   "_authority": "governance/planning/registry.json",
   "schemaVersion": 1,
-  "note": "已定案條款索引。被 scripts/decided-clause-downgrade-gate.mjs 消費,用來擋『把已定案的東西重新寫成待拍板』。新增條款要附 source(指得到的 file)與 decidedOn。",
+  "note": "已定案條款索引。被 scripts/gates/static/decided-clause-downgrade-gate.mjs 消費,用來擋『把已定案的東西重新寫成待拍板』。新增條款要附 source(指得到的 file)與 decidedOn。",
   "clauses": [
     {
       "ref": "agent-v14.A-coexistence",

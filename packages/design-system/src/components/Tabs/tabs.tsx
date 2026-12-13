@@ -82,7 +82,7 @@ import {
 // 值只寫這一處:這個數字經 TabsList 外層的 `--tab-focus-room` 給 CSS 讀,遮罩 / 揭露 / inlineAction 幾何直接用數字。
 // CSS 讀它一律帶後備值 0px(`var(--tab-focus-room,0px)`):`tabsTriggerVariants` 是公開出口,在 TabsList 外單獨用時沒有這個變數,
 // 沒後備值的話選中底線的 left / right 失效、寬度變 0(2026-11-27 規格核對抓到);後備 0 = 補內距之前的樣子。閘:F7「單獨使用」那一格。
-// 閘:scripts/focus-indicator-invariants.mjs F7(框內緣到字 ≥ 2、平常畫面字與底線位置不變)。
+// 閘:scripts/gates/browser/focus-indicator-invariants.mjs F7(框內緣到字 ≥ 2、平常畫面字與底線位置不變)。
 const TABS_FOCUS_RING_WIDTH_PX = 2 // = styles/base.css `@utility focus-ring-inset` 的線寬(outline: 2px)
 const TABS_FOCUS_ROOM_PX = TABS_FOCUS_RING_WIDTH_PX + STACK_GAP_PX
 const TABS_FOCUS_ROOM_STYLE = { '--tab-focus-room': `${TABS_FOCUS_ROOM_PX}px` } as React.CSSProperties
@@ -277,7 +277,7 @@ function TabsOverflowBaseline() {
  *   - scroll / menu 模式、或 none + 尾端插槽 → 分頁列最外層(灰線 TabsOverflowBaseline 那一層):內距落在捲動區、⌄、尾端插槽**外面**,
  *     灰線 absolute 貼 padding box 照樣跨滿到邊。2026-11-29 前一律注入在 tablist(捲動區**裡面**):內距跟著內容捲走(捲到底分頁字被切在
  *     頁首邊上)、套不到 ⌄ / 尾端插槽(⌄ 右緣貼頁首邊、最後一個字到 ⌄ 32 = 兩份 loose)—— user 2026-11-29 原話(問句):「為何 tabs內的元素看起來幾乎貼邊？」。
- * 閘:scripts/header-tabs-slot-invariants.mjs W2-溢出(頁首裡 ⌄ / 箭頭 / 捲動區的內距、最後一個字到 ⌄,標準與寬鬆密度)。
+ * 閘:scripts/gates/browser/header-tabs-slot-invariants.mjs W2-溢出(頁首裡 ⌄ / 箭頭 / 捲動區的內距、最後一個字到 ⌄,標準與寬鬆密度)。
  */
 const TABS_INSET_ATTR = { 'data-tabs-inset': '' } as const
 
@@ -624,7 +624,7 @@ const tabsTriggerVariants = cva(
     // 第一個 / 最後一個 tab 往外借同一個寬度、TabsList 的 gap 扣掉兩份 → 字的位置與補之前相同(第一個字仍對齊下方內容左緣)。
     'px-[var(--tab-focus-room,0px)] first:-ml-[var(--tab-focus-room,0px)] last:-mr-[var(--tab-focus-room,0px)]',
     // selected underline：::after 絕對定位在 bottom:-1px，2px primary（持續選中 base）
-    // 兩端各縮一個焦點框的位置 → 底線仍貼字寬(tabs.spec.md「label 不包 padding wrapper」的用意:底線 fit content)
+    // 兩端各縮一個焦點框的位置 → 底線仍貼字寬(tabs.spec.md「對標對象與故意的偏離 › label 不包 `<span>` padding wrapper」的用意:底線 fit content)
     // 底線蓋住 TabsList 的 1px gray border，視覺單一線條
     'after:absolute after:left-[var(--tab-focus-room,0px)] after:right-[var(--tab-focus-room,0px)] after:bottom-[-1px] after:h-0.5',
     'after:bg-transparent after:transition-colors after:duration-150',
@@ -883,6 +883,11 @@ const TabsContent = React.forwardRef<
       // 收斂原 DS-wide 四種土法(無間距 / mt-4 / p-4 / pt-4 — M17 假 SSOT)。
       // full-height 佈局(AppShell pane)用 className="mt-0" 覆寫(tailwind-merge)。
       'mt-[var(--layout-space-tight)]',
+      // DS 自己擺空狀態的兩處(AppShell 主內容區直接放的分頁面板、右側面板主體裡的分頁面板),面板裡只有一個沒傳 placement 的 Empty → 不給上外距:
+      // 分頁列 → 空狀態那一段只由 Empty 給(兩處都靠上、上下各 2 × bottom;layoutSpace.css「其他 DS 容器」,layoutSpace.spec.md 規則 4
+      // 「同一段距離只由一層給」;BL-392,2026-12-12)。其他地方(自己寫的卡片裡等,DS 判不出框)與有傳 placement 的照舊。
+      '[[data-app-shell-main-column]>main>&]:has-[>[data-empty]:not([data-empty-placement]):only-child]:mt-0',
+      '[[data-app-shell-aside-body]>[data-radix-scroll-area-viewport]>*>&]:has-[>[data-empty]:not([data-empty-placement]):only-child]:mt-0',
       className
     )}
     {...props}

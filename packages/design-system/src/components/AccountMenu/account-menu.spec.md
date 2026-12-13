@@ -56,7 +56,8 @@ benchmark:
 
 | Prop | 型別 | 預設 | 說明 |
 |------|------|------|------|
-| `user` | `AccountMenuUser`(`name` + `avatar?: Omit<AvatarData,'hoverCard'\|'alt'> & { alt?: string }`) | —(必填) | 當前登入使用者;`avatar.hoverCard` 刻意排除(自己的入口不掛 ProfileCard);`alt` fallback `name` |
+| `user` | `AccountMenuUser`(`name` + `avatar?: Omit<AvatarData,'hoverCard'\|'alt'> & { alt?: string; status?: AvatarProps['status'] }`) | —(必填) | 當前登入使用者;`avatar.hoverCard` 刻意排除(自己的入口不掛 ProfileCard);`alt` fallback `name` |
+| `user.avatar.status` | `AvatarProps['status']`(與 Avatar 的 `status` 同一個型別) | —(不畫狀態點) | 自己的在線狀態(2026-12-12,BL-423):原樣傳給觸發鈕裡的頭像,外觀 = Avatar 既有的右下狀態點(24px 頭像 → 8px 點,`../Avatar/avatar.spec.md`「Status dot 尺寸與比例」),不另做外觀;觸發鈕的讀屏名在 `triggerAriaLabel` 後面接上狀態文字(見「A11y 預設」) |
 | `onViewProfile` | `() => void` | — | 「個人資料」handler(命名對齊 `PersonData.onViewProfile` 既有 canonical) |
 | `onOpenSettings` | `() => void` | — | 「設定」handler |
 | `onSignOut` | `() => void` | — | 「登出」handler |
@@ -87,6 +88,7 @@ controlled `open` / `onOpenChange`，不靠查找 portal DOM。
 ## A11y 預設
 
 - **Trigger**:`<button type="button" aria-label>`(icon-only 觸發必有 aria-label;預設「帳號與設定」,i18n 走 `triggerAriaLabel`);焦點框 = 全域 `:focus-visible` 外描邊(`outline: 2px solid var(--ring)`,往外 2px;trigger 不寫任何 focus class;互動感由焦點框提供,無 hover bg — chrome 輕量 entry,不放大 avatar 到 field height)。Radix modal menu 開啟時 trigger 所在 app subtree 會被 `aria-hidden`;由 `DropdownMenu` SSOT 同步把 trigger 設為 `tabIndex={-1}`,關閉時復原,AccountMenu 不另建 open-state 邏輯
+- **在線狀態(`user.avatar.status`)併進觸發鈕的讀屏名**:狀態點 `aria-hidden`、狀態要併進頭像自己的名稱(`../Avatar/avatar.spec.md`「Status dot a11y」);觸發鈕的 `aria-label` 會蓋過裡面頭像的 `alt`,所以狀態文字接在 `aria-label` 後面 —— 例「帳號與設定,線上」/ 英文「Account and settings, Online」。狀態四個字沿用 ProfileCard 的 I18nProvider 鍵(`profile-card.statusOnline` / `.statusAway` / `.statusBusy` / `.statusOffline`,換語言時兩處一起換),兩段之間的接字 = `account-menu.triggerWithStatus(label, status)`(中文預設「,」不加空白,同 `avatar.nameWithBadge`)。沒傳 `status` → 讀屏名不變
 - **Keyboard**:繼承 Radix DropdownMenu(Enter / Space / ArrowDown 開啟、Arrow 巡覽、Esc 關閉並 focus 還 trigger、typeahead)— owner = `dropdown-menu.spec.md` A11y 段,不重述
 - **選單語義**:Label 為 presentation(不可 focus),item 為 menuitem(Radix 自管 role / aria)
 

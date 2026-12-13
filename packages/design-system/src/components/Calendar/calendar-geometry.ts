@@ -4,8 +4,8 @@
  * 不進任何出口(元件資料夾的 index 只轉出口 .tsx;root barrel 不收元件資料夾的 .ts),只給 Calendar 自己讀。
  *
  * ── 消費的 SSOT ──
- * - components: [Tag(列高 = Tag md 盒高;與 tag.tsx `TAG_HEIGHT_PX.md` 同值,scripts/calendar-geometry-invariant.mjs 鎖)]
- * - tokens: [--tag-height-md(CSS 側的同一個列高;它與 TAG_HEIGHT_PX 相等由 scripts/token-twin-invariant.mjs 鎖)]
+ * - components: [Tag(列高 = Tag md 盒高;與 tag.tsx `TAG_HEIGHT_PX.md` 同值,scripts/gates/static/calendar-geometry-invariant.mjs 鎖)]
+ * - tokens: [--tag-height-md(CSS 側的同一個列高;它與 TAG_HEIGHT_PX 相等由 scripts/tools/token-twin-invariant.mjs 鎖)]
  * - utilities: [border-b(格線 = Tailwind `border` 預設寬 1px,算進格最小高)]
  * - spec refs: calendar.spec.md「間距」表、tag.spec.md「尺寸」(:196-200 Tag px / Text px 4)、
  *   item-anatomy.spec.md:465(有底色 + 圓角 + 內縮的 standalone pill,清單 gap ≥ 4)、
@@ -15,7 +15,7 @@
  * token-system.spec.md 判斷流程第 0 題:只有 Calendar 讀、不隨密度切換 → 元件自己的值,不開全系統的名字【AI 推導】。
  * 寫成**元件內變數**(只在 Calendar 根節點的 style 上設值、只有 Calendar 自己讀;不在 :root 宣告、不登記分類表),
  * 先例 Sidebar 的 `--sidebar-rail-icon-slot`(token-system.spec.md「命名」)。class 一律寫 `p-[var(--calendar-gap)]` 這種形式,
- * 格內不寫死數字(calendar.spec.md「禁止事項」;閘 scripts/calendar-geometry-invariant.mjs)。
+ * 格內不寫死數字(calendar.spec.md「禁止事項」;閘 scripts/gates/static/calendar-geometry-invariant.mjs)。
  * 代價:Tag 的「Tag px」哪天改了,這裡的 4 不會自動跟 —— 4 在這裡是「格內所有空隙」,不是 Tag 的內距本身;依據寫在下方註解。
  *
  * JS 與 CSS 同源(M17):列數算式(calendar.spec.md「每格筆數」k,`calendarRowsThatFit`,含格線 `CALENDAR_GRID_LINE_PX`)讀這裡的數字,
@@ -27,7 +27,7 @@ import type * as React from 'react'
  * 列高單位:日期框、事件列、「+N」列、星期列內容的高 = Tag md 盒高(24)。CSS 側用 `h-[var(--tag-height-md)]` 讀 `--tag-height-md`。
  * 寫成同值常數、不 import tag.tsx 的 `TAG_HEIGHT_PX`:tag.tsx 頂層有 cva(...) 等打包器搖不掉的呼叫,import 一個數字會把整個 Tag 模組
  *(含 ItemInlineActionButton)帶進 Calendar 的包 —— 2026-11-25 實測 gzip 含相依 46.5 → 54.3 kB(+7.8)。
- * 兩邊相等由 scripts/calendar-geometry-invariant.mjs 從 tag.tsx 讀 `TAG_HEIGHT_PX.md` 逐值鎖住(同 token-twin-invariant 的雙生常數做法):
+ * 兩邊相等由 scripts/gates/static/calendar-geometry-invariant.mjs 從 tag.tsx 讀 `TAG_HEIGHT_PX.md` 逐值鎖住(同 token-twin-invariant 的雙生常數做法):
  * Tag md 盒高改了、這裡沒跟,閘就紅。
  */
 export const CALENDAR_ROW_HEIGHT_PX = 24
@@ -47,7 +47,7 @@ export const CALENDAR_TEXT_INSET_PX = 2 * CALENDAR_GAP_PX
  * 有底色的長相(來源色條)與只有色條的有時段列同一套 —— 色條佔 Tag 的「Tag px」那 4(離左 2 + 寬 2)、後接間隔 4(=「Text px」)
  * → 字左緣 = 2 + 2 + 4 = 文字內距 8,與沒有色條的長條同一條線;色條高 = 方塊高 − 上下各 2。
  * 色條的顏色在 categorical-color.ts `CAT_ACCENT`(只給顏色、不寫寬),圓角(`rounded-sm`,寬 2 時兩端半圓)在 calendar-event-piece.tsx。
- * 「離左 + 色條寬 + 間隔 = 文字內距」由 scripts/calendar-geometry-invariant.mjs 核對。
+ * 「離左 + 色條寬 + 間隔 = 文字內距」由 scripts/gates/static/calendar-geometry-invariant.mjs 核對。
  * 2026-12-02 前:有時段的色條寬 4、字高置中【BAR(定)】;有底色的來源色條寬 4、撐滿方塊高【CLICKUP-BAR 色條形狀】。
  */
 export const CALENDAR_ACCENT_INSET_PX = CALENDAR_GAP_PX / 2
@@ -55,7 +55,7 @@ export const CALENDAR_ACCENT_WIDTH_PX = CALENDAR_GAP_PX / 2
 
 /**
  * 格線(每格自己的底線)= 1:格子的 `border-b` 是 Tailwind `border` 的預設寬 1px(本元件的 class 不准寫數字型邊框寬,
- * scripts/calendar-geometry-invariant.mjs 守,所以格線只可能是這個預設值)。
+ * scripts/gates/static/calendar-geometry-invariant.mjs 守,所以格線只可能是這個預設值)。
  * 格子是 border-box、底線畫在格高**裡面**:格高要把它算進去,內容才拿得到「上內距 + 日期框 + 列距 + 一列 + 下內距」的完整高度。
  * 2026-11-25 首版格最小高沒算它(60),內容只剩 59 —— 事件列被壓成 23、或不壓就吃掉 1px 下內距(三條規格只能同時成立兩條)。
  */
@@ -78,7 +78,7 @@ export const CALENDAR_CELL_MIN_HEIGHT_PX =
  * <https://github.com/fullcalendar/fullcalendar/blob/main/packages/preact/src/daygrid/components/DayGridLayoutNormal.tsx#L78>)。
  * 2026-11-25 在 1280 × 900 實量現有範例的欄寬:展示 / 設計規格各則 178、設計原則三則 141.14、「與 DatePicker 的分工」那則(半寬)69.28 ——
  * 都沒有跨過,現有範例的畫面不變。只看欄寬、不看內容寬:欄是 `minmax(0, 1fr)`,縮內容不會讓欄寬變,旗標不會來回跳
- *(scripts/calendar-month-invariant.mjs 掃 20 個寬度量)。
+ *(scripts/gates/browser/calendar-month-invariant.mjs 掃 20 個寬度量)。
  */
 export const CALENDAR_NARROW_COLUMN_MAX_PX = 60
 
@@ -91,20 +91,13 @@ export const CALENDAR_NARROW_COLUMN_MAX_PX = 60
 export const CALENDAR_TITLE_MIN_WIDTH_PX = 128
 
 /**
- * 事件詳情浮層的寬(PopoverContent `width` 數字;calendar.spec.md「事件詳情浮層」外殼「寬先用 Popover 預設,不夠才傳 `width` 數字,不新增寬度檔位」)【AI 推導的算式;user 2026-11-26 第三輪決策卡 detail-width 選 A「可以,改成 416」】。
- * 唯一目的:時間欄進編輯的 `DatePicker.Range showTime` 兩端的字不被裁。平常的檢視(一段合併文字)在 288 就放得下,
- * 但浮層寬不隨編輯 / 全天切換變,所以一律用這個寬。量法(兩端平分多出來的寬):每端分到 = 91 + (寬 − 288) ÷ 2。
- * - 2026-11-26 在 1280 × 900 實量(團隊行事曆「設計審查」):Popover 預設 288 時每端只分到 91,當時的字「2026/07/05 10:00」每端要 113–115
- *   → 至少 288 + 2 × 24 = 336,取 22rem = 352(預設 18rem 之上的整數 rem;多 16 給字型 / 語系差異的餘量)。
- * - 同日 DATE-TIME(定)後時間 12 / 24 跟語系,預設 zh-TW 編輯中的字變成「2026/07/05 上午10:00」:多兩個中文字(字級 14 → 約 +28),
- *   2026-11-26 實量 352 時兩端要 143 / 141、只分到 123 → 被裁。照同一套量法:至少 288 + 2 × (143 − 91) = 392,
- *   加同樣 16 的餘量 = 408,取整數 rem 26rem = 416(實量每端分到 155、兩端放得下;en-US「07/05/2026, 10:00 AM」估每端約 146 也放得下)。
- *   實量由 scripts/calendar-month-invariant.mjs DT-time-fit(標準 / 寬鬆密度,編輯中兩端 scrollWidth ≤ clientWidth,訊息印每端要的寬與分到的寬)在 CI 讀回。
- * - 2026-11-27 起詳情外殼開版面間距大檔(calendar.spec.md「事件詳情浮層」外殼):左右內距 16 → 24,內容寬少 2 × 8 = 16 → 寬 416 + 16 = 432
- *   (27rem;內容寬與改前相同,上面那套「兩端不被裁」的量法照舊成立)。出處:留白草案 T1b 乙 432(AI 建議;user 2026-11-27「我沒回應的就是沒有意見」,
- *   交接資料夾 notes/decisions/decide152-answers.md「留白草案第 2 輪」;第 3 輪定為本元件客製)【432 的算式是 AI 推導】。
+ * 事件詳情浮層的寬(PopoverContent `width` 數字;calendar.spec.md「事件詳情浮層」寬【DT-WIDTH-360(定)】)。
+ * user 2026-12-09 看了起訖拆兩列後 Popover 預設 288 的詳情:「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」,再問「還是詳情先選360？」(問句;協調者回同意、轉為指示)。
+ * 只在本元件傳,Popover 的預設 288 與寬度檔位不動;視窗太窄時照 Popover 夾在 OVERLAY_VIEWPORT_MAX_WIDTH 內。
+ * 沿革:同名常數 2026-12-08 前是 432(為了一列的 DatePicker.Range showTime 兩端不被裁),BL-353 起訖拆兩列後刪掉、改用 Popover 預設 288;
+ * 2026-12-09 以 360 加回。開始 / 結束進編輯不被裁由 scripts/gates/browser/calendar-month-invariant.mjs DT-time-fit 讀回,寬由 DT-width 讀回(閘不 import 本常數)。
  */
-export const CALENDAR_EVENT_DETAIL_WIDTH_PX = 432
+export const CALENDAR_EVENT_DETAIL_WIDTH_PX = 360
 
 /**
  * 量到的版面尺寸是 Chromium 的 LayoutUnit(1/64 px)取整後的值:高 117 的格子可能量成 116.984。
@@ -117,7 +110,7 @@ const LAYOUT_UNIT_PX = 1 / 64
  * k = max(1, ⌊(格高 − 格線 − 上內距 − 日期框高 − 日期到第一列 − 下內距 + 列距) ÷ (列高 + 列距)⌋)。
  * 格高 = 量到的格子外框(border-box,含自己的底線 1;最後一週沒有底線,照同一式算只是下方多 1px 空白)。
  * 每一項都讀本檔的常數 —— 畫面讀的是同一批常數設出去的 --calendar-* 與 --tag-height-md(M17:JS 與 CSS 同源)。
- * Calendar 量到格高後把結果當 `maxRows` 交給 calendar-layout.ts 的 `layoutMonth`;判定表與「是誰算的」靜態檢查在 scripts/test-calendar-layout.mjs。
+ * Calendar 量到格高後把結果當 `maxRows` 交給 calendar-layout.ts 的 `layoutMonth`;判定表與「是誰算的」靜態檢查在 scripts/tests/test-calendar-layout.mjs。
  */
 export function calendarRowsThatFit(cellHeightPx: number): number {
   const content = cellHeightPx - CALENDAR_GRID_LINE_PX - CALENDAR_GAP_PX - CALENDAR_ROW_HEIGHT_PX - CALENDAR_GAP_PX - CALENDAR_GAP_PX
@@ -154,8 +147,11 @@ export const CALENDAR_TIME_INSET_Y_PX = CALENDAR_TIME_INSET_X_PX
 export const CALENDAR_SLOT_HEIGHT_PX = CALENDAR_TIME_INSET_Y_PX + CALENDAR_ROW_HEIGHT_PX + CALENDAR_TIME_INSET_Y_PX + CALENDAR_GRID_LINE_PX
 /** 每分鐘幾 px(格高 ÷ 一格的分鐘數):事件方塊的上緣與高、現在時間線都用它換算 */
 export const CALENDAR_PX_PER_MINUTE = CALENDAR_SLOT_HEIGHT_PX / CALENDAR_SLOT_MINUTES
-/** 最短畫多長(分鐘):零長度的截止時刻也看得到一條(15 分 = 半格) */
-export const CALENDAR_TIME_EVENT_MIN_MINUTES = CALENDAR_SLOT_MINUTES / 2
+/**
+ * 最短畫多長(分鐘)= 一格 30 分【SHORT-30(定)】:不到 30 分的事件(含零長度的截止時刻)一律畫成 30 分鐘大小 = 一列 24、寫一行正常大小的字
+ *(同 Google 日曆中文帳號的預設;calendar-views.spec.md「事件方塊」位置)。2026-12-08 前是 15 分 = 半格、不到 30 分不寫字(AI 推導,BL-356 取代)。
+ */
+export const CALENDAR_TIME_EVENT_MIN_MINUTES = CALENDAR_SLOT_MINUTES
 /** 一天的分鐘數(時間格最後一格的結束 = 24:00) */
 const MINUTES_PER_DAY = 24 * 60
 
@@ -164,15 +160,26 @@ const MINUTES_PER_DAY = 24 * 60
  * 格線是每一格自己的底線(border-b,畫在格高裡面):時刻 T 那一條線佔 [T × 每分鐘 px − 線寬, T × 每分鐘 px)。
  * 上緣 = 開始那條線的下緣 + 縫;下緣 = 結束那條線的上緣 − 縫 → 高 = 長度 × 每分鐘 px − 2 × 縫 − 線寬。
  * 2026-11-29 前高只扣 2 × 縫,下緣貼著結束那條線(實量「衝刺規劃會議」14:00–15:30:上縫 1、下縫 0)。
- * 例外:結束在 24:00 且格子區有外框時,那一條線是外框(最後一格不畫底線、外框在捲動區外面緊接著)→ 不扣線寬。
- * `slotStartMinute` = 這一塊的 DOM 所在那一格的開始時刻(上緣相對那一格量)。
+ * 例外:結束在 24:00 而 24:00 那一條線是外框時(格子區有外框、而且沒有方塊畫過 24:00:最後一格不畫底線、外框在捲動區外面緊接著)→ 不扣線寬。
+ * 畫過 24:00 的方塊(結束 > 24:00【MIDNIGHT-EXTEND(定)】)照一般算式:那時 24:00 那條線照畫,方塊底下沒有線、離捲動區底同樣 縫 2 + 線 1(calendarPastMidnightPx)。
+ * `slotStartMinute` = 這一塊的 DOM 所在那一格的開始時刻(上緣相對那一格量);`frameIsMidnightLine` = 24:00 那一條線是外框(有外框、沒有方塊畫過 24:00)。
  */
-export function calendarTimeBlockBox(startMinute: number, endMinute: number, slotStartMinute: number, framed: boolean): { top: number; height: number } {
-  const endLine = framed && endMinute >= MINUTES_PER_DAY ? 0 : CALENDAR_GRID_LINE_PX
+export function calendarTimeBlockBox(startMinute: number, endMinute: number, slotStartMinute: number, frameIsMidnightLine: boolean): { top: number; height: number } {
+  const endLine = frameIsMidnightLine && endMinute === MINUTES_PER_DAY ? 0 : CALENDAR_GRID_LINE_PX
   return {
     top: (startMinute - slotStartMinute) * CALENDAR_PX_PER_MINUTE + CALENDAR_TIME_INSET_Y_PX,
     height: (endMinute - startMinute) * CALENDAR_PX_PER_MINUTE - 2 * CALENDAR_TIME_INSET_Y_PX - endLine,
   }
+}
+/**
+ * 時間格在 24:00 底下多留多高(px)【MIDNIGHT-EXTEND(定)】(calendar-views.spec.md「事件方塊」位置):
+ * 23:30 之後開始的短事件撐到最短長度、畫過 24:00(calendar-layout.ts layoutTimeDay 不壓回)—— 多留「最晚那一塊超出 24:00 的分鐘 × 每分鐘 px」,
+ * 那一塊的下緣因此離捲動區底 縫 2 + 線 1(同一般格子)。`endMinutes` = 看得見的日子裡每一塊(事件方塊與「+N」)的結束;沒有超出 = 0(捲動高度不變)。
+ */
+export function calendarPastMidnightPx(endMinutes: Iterable<number>): number {
+  let latest = MINUTES_PER_DAY
+  for (const end of endMinutes) latest = Math.max(latest, end)
+  return (latest - MINUTES_PER_DAY) * CALENDAR_PX_PER_MINUTE
 }
 /** 全天列最多幾列(含「+N」那一列;研究 Q5 甲,BL-004「全天列塞不下 = 月格 +N 清單」) */
 export const CALENDAR_ALL_DAY_MAX_ROWS = 3
@@ -203,8 +210,10 @@ export const CALENDAR_GEOMETRY_STYLE = {
   // 三項都讀既有的值:空隙與格線是上面兩個變數(CALENDAR_GAP_PX / CALENDAR_GRID_LINE_PX),框寬是 Tag 的 --tag-height-md(日期框的 min-w-[var(--tag-height-md)] 同一個)。
   // 2026-11-26 前是 calc(2 × 空隙 + 2ch)≈ 25.6:週數貼著欄寬算、左右實際各約 3.6,與日期數字離格線約 7.2 對不上(WEEKNUM-BOX 起因)。
   '--calendar-week-number-w': 'calc(2 * var(--calendar-gap) + var(--tag-height-md) + var(--calendar-grid-line))',
-  // 時間格:事件方塊四周的縫(CALENDAR_TIME_INSET_X_PX / _Y_PX)與現在時間線的粗細(兩條格線寬;calendar-views.spec.md「現在時間線」)
+  // 時間格:事件方塊左右的縫(CALENDAR_TIME_INSET_X_PX;並排時的 left / width 由 CSS 算)與現在時間線的粗細(兩條格線寬;calendar-views.spec.md「現在時間線」)。
+  // 上下的縫只在 JS 用(calendarTimeBlockBox 直接讀 CALENDAR_TIME_INSET_Y_PX 算 top / height),不設 CSS 變數 ——
+  // 2026-12-11 前這裡有一個 `--calendar-time-inset-y: var(--calendar-grid-line)`(= 1,SLOT-29 前的值),沒有任何 class 讀它,
+  // 與 JS 常數 2 對不上卻沒人發現(BL-384),所以刪掉,不留第二個要同步的值。
   '--calendar-time-inset-x': 'calc(var(--calendar-gap) / 2)',
-  '--calendar-time-inset-y': 'var(--calendar-grid-line)',
   '--calendar-now-line-w': 'calc(2 * var(--calendar-grid-line))',
 } as React.CSSProperties

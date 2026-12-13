@@ -3,7 +3,7 @@
  *
  * 為什麼只有一份:CI 的 Linux runner 原本沒有中文字型,中文被畫成每字約 0.57em 的缺字方塊。量字幾何的閘因此各自補洞:
  * steps-connector 模擬 8px 字寬、overflow-reveal-selected 自己撐寬、header-tabs-slot 收窄 header、hover-reveal 往格子裡插字。
- * 根因已在環境修掉(scripts/ci-install-cjk-font.mjs 在每個瀏覽器 job 裝寫死版本的字型)。各支閘不再自己補,
+ * 根因已在環境修掉(scripts/gates/static/ci-install-cjk-font.mjs 在每個瀏覽器 job 裝寫死版本的字型)。各支閘不再自己補,
  * 改成量之前呼叫這一份確認「前提成立」。前提不成立就以儀器失效紅,不默默放行,也不在閘裡自己補(M37 第八形 / M32 對照組)。
  * searchable-menu-focus 也呼叫這一份;它「打的字寬從量到的空位推」與 typedVisibleProblem 的前提檢查照留 —— 那是量法本身
  * (2026-09-30 打一個字剛好放得下那一次跟字型無關),不是替字型補洞。
@@ -20,7 +20,7 @@
  * 量字幾何的瀏覽器閘必須呼叫 probeCjkFont,或在檔頭宣告 `@font-independent: <理由>`;不變式在同一支測試裡
  * (2026-12-06 時還沒逐支判定的既有閘列在那裡的凍結名單,只准縮)。
  */
-import { PINNED } from '../ci-install-cjk-font.mjs'
+import { PINNED } from '../gates/static/ci-install-cjk-font.mjs'
 
 /** 探針文字:常見的中文字,每個字都是全形,寬應是 1em */
 export const CJK_PROBE_TEXT = '購物車步驟名稱搜尋分類'
@@ -46,7 +46,7 @@ export function judgeCjkFont({ fonts, textLength, widthPx, fontSizePx, expectFam
   const main = fonts.reduce((a, b) => ((b.glyphCount ?? 0) > (a.glyphCount ?? 0) ? b : a))
   if ((main.glyphCount ?? 0) < textLength) return { instrument: `探針 ${textLength} 個中文字不是由同一套字型畫的(${list})` }
   if (expectFamily && main.familyName !== expectFamily) {
-    return { instrument: `這一頁的中文由「${main.familyName}」畫,不是 CI 寫死的「${expectFamily}」(scripts/ci-install-cjk-font.mjs 沒裝上,或字型設定把它蓋掉)` }
+    return { instrument: `這一頁的中文由「${main.familyName}」畫,不是 CI 寫死的「${expectFamily}」(scripts/gates/static/ci-install-cjk-font.mjs 沒裝上,或字型設定把它蓋掉)` }
   }
   const perCharPx = widthPx / textLength
   const em = perCharPx / fontSizePx

@@ -2,7 +2,7 @@
 # _hook_count.sh —「hook 數」的唯一數法(helper,被 source;本身不是 hook)。2026-12-06 D6-B90 統一計數單位。
 #
 # 數什麼:canonical hook 根目錄底下(含 lib/)所有 *.sh / *.py,排除 retired/、tests/ 與 `_*` 開頭的內部 helper。
-#   = 「canonical hook 檔數」。跟 scripts/sync-governance-counters.mjs 的 Hooks(它拿這個數去比 hard cap)、
+#   = 「canonical hook 檔數」。跟 scripts/tools/sync-governance-counters.mjs 的 Hooks(它拿這個數去比 hard cap)、
 #   /knowledge-prune 每個 prune commit 的 `Phase0-After: <行數>/<hook 數>/<字數>` 第二格是同一種數。
 # 不數什麼(2026-12-06 前同一個「hook 數」有四種數法,彼此差 0–5):
 #   registrations.json 的筆數(同一支註冊在多個事件會重複算)、某個 provider 實際能跑的支數

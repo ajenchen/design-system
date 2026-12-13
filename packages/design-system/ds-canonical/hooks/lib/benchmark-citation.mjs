@@ -2,7 +2,7 @@
 // M22「世界級對照要附一手來源」的唯一判定實作。兩個呼叫端讀同一份,不准平行:
 //   - 寫入當下:packages/design-system/ds-canonical/hooks/check_benchmark_citation.sh
 //     (`node -- <本檔> hook <file_path>`,stdin = 這次寫入的文字)—— 只看這一次寫進去的字,是加速器。
-//   - 全樹:scripts/benchmark-citation-invariant.mjs(import 本檔)—— 每支 spec.md / tsx 整檔看,CI 必跑,才算數。
+//   - 全樹:scripts/gates/static/benchmark-citation-invariant.mjs(import 本檔)—— 每支 spec.md / tsx 整檔看,CI 必跑,才算數。
 // 名稱 / 網域資料住 ./benchmark-citation-sources.json(2026-11-05 K8 盤點的名稱對網域表)。
 //
 // 判定(一段 = 原文以空行切開的連續非空行):
@@ -14,7 +14,7 @@
 //      網域路徑 / `#L` 行號)符合該名稱的 sources 才算。一家有、另一家沒有 = partial(2026-11-05 有 72 段兩版 hook 都放行)。
 //   5. 元件規格(packages/design-system/src/components/**/*.spec.md)是零證據債範圍:`@benchmark-unverified`、
 //      `@benchmark-unverified-blanket:`、`@benchmark-citation-allow:` 一律不准,也不當撤回;其他範圍檔頭 5 行的
-//      檔級豁免照舊(數量與期限由 scripts/exemption-expiry-invariant.mjs 管)。
+//      檔級豁免照舊(數量與期限由 scripts/tools/exemption-expiry-invariant.mjs 管)。
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'

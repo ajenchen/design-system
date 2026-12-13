@@ -33,10 +33,10 @@ Release 的 machine SSOT 是 `infra/governance/release-workflow.json`:`pr-checks
 |---|---|
 | TypeScript strict(DS 原始碼與宣告檔) | `npm run build:lib`(CI `ci.yml`「Build publishable libraries and declarations」;另跑的 `npx tsc -b` 只看根目錄 `src/`、不檢查 DS 原始碼,只算冒煙,不當型別證明) |
 | Story 型別 | `npm run typecheck:stories` |
-| Orphan token | `node scripts/audit-orphan-tokens.mjs --check` |
-| Code quality | `node scripts/code-quality-audit.mjs --scope=packages/design-system/src/components` |
-| Content quality | `node scripts/audit-content-quality.mjs --check` |
-| Governance counters | `node scripts/sync-governance-counters.mjs --check` |
+| Orphan token | `node scripts/gates/static/audit-orphan-tokens.mjs --check` |
+| Code quality | `node scripts/gates/static/code-quality-audit.mjs --scope=packages/design-system/src/components` |
+| Content quality | `node scripts/gates/static/audit-content-quality.mjs --check` |
+| Governance counters | `node scripts/tools/sync-governance-counters.mjs --check` |
 | Vite build | `npm run build` |
 | Storybook build | `npm run build-storybook` |
 | Pack content | `npm pack --dry-run` per package |

@@ -1,0 +1,1764 @@
+{
+  "note": "寫了閘就要有人跑它。orphans 記的是「目前沒有任何執行面會呼叫」的閘/測試腳本;nightlyOnly 記的是名字像閘(不含 test- 開頭)、只在夜間 harness / 只有 schedule 的 workflow 跑得到、PR 上沒有任何東西會因為它變紅的腳本(PR 會跑的腳本只在 assert / 資料 / 訊息裡提到它不算 PR 跑它,只認 spawn / exec / import 等執行形狀);elsewhereOnly 記的是只在技能文件 / 註解 / 腳本裡提到但不跑 / 發布或手動 workflow 被提到的。三份清單的數字都只准往下 —— 新增任一類都會讓 gate-reachability-invariant.mjs 變紅。清掉之後(接進 PR 執行面或退役)跑 --update-baseline 重記。manualOnly:刻意只手動跑的那幾支孤兒,每支都要寫得出原因(同一件事的 CI 閘是哪一支、為什麼只能人看);沒寫的算待接線或退役。",
+  "generatedBy": "scripts/gates/static/gate-reachability-invariant.mjs --update-baseline",
+  "count": 3,
+  "orphans": [
+    "probe-cell-picker-geometry.mjs",
+    "probe-skeleton-band-raster.mjs",
+    "probe-windows-scrollbar.mjs"
+  ],
+  "manualOnly": {
+    "probe-cell-picker-geometry.mjs": "刻意只手動跑(2026-11-18 記):它是 Cell Indicator RFC D 路徑實作前的基準擷取工具,不是閘 —— 檔頭 :3「capture pre-implement baseline」、:22「這是探針(工具),不是閘」。它把 9 種欄位 display / edit 的格子盒與內容盒(Field 外框或第一段字)存成 tmp/cell-picker-geometry/*.png 與 baseline.json、印 INNER DELTA(:171)給人比對,沒有任何紅綠斷言(exit 1 只代表儀器失效,:217);它服務的 governance/planning/cell-indicator-ssot-rfc.md 已是 REFERENCE、實作完成(:5)。同一件事 CI 守的部分:scripts/gates/browser/data-table-invariants.mjs 的 I1–I4(:266–270,InlineEdit story 的可編輯欄,含 select / multiSelect / person / multiPerson / date / time,清單在 :285 起)與 I24(:3359 起,url 經鉛筆進編輯),量 display↔edit 的格子盒寬高差(I1 ≤ 1px、I2 / I3 < 0.5px)與 Field 填滿格高(I4 < 1px),ci.yml verify-browser-datatable 的「DataTable pixel invariants (browser)」那一步(行號會隨 ci.yml 增刪漂移,2026-11-20 WP-21 改指步驟名)。CI 沒守的:RFC:56 要的「文字 x/y display↔edit ≤ 0.5px」—— I1–I4 / I24 只量盒子、不量字的位置,這支探針也只印數字不判;要守它得另寫斷言,不是把這支接進 CI。",
+    "probe-skeleton-band-raster.mjs": "刻意只手動跑(2026-11-18 記):它是決策紀錄的可重跑依據,不是閘 —— 檔頭 :7「這是決策紀錄的可重跑依據,不是 CI 閘;數字會隨 Chromium 版本浮動,看的是倍數關係」。它用 CDP LayerTree.profileSnapshot 量四種骨架底畫法的光柵毫秒數,只印數字、沒有任何紅綠斷言;數字與結論收在 packages/design-system/src/components/DataTable/data-table.tsx:1004–1012(骨架底 docblock 的四種畫法實測,:1006 指名這支探針),而那份光柵成本在同檔 :1034–1037 寫明「已知且接受」(行號 2026-12-07 trig2b 重核;原寫 :645–655 / :677–680 已漂移),所以沒有、也不該有守這個數的 CI 閘。同一層使用者看得到的行為(快速捲動零空白幀、畫得動的機器不出骨架)由 scripts/gates/browser/data-table-fast-scroll.mjs 在 ci.yml verify-browser-datatable 的「DataTable pixel invariants (browser)」那一步守(同一步的 --assert-max-blank-frames=0 與 --assert-max-shell-frames=0;原寫的行號 :512 / :523 在合回第一波後已不對,2026-11-20 WP-21 改指步驟名)。",
+    "probe-windows-scrollbar.mjs": "刻意只手動跑(2026-09-27 記):它是截圖探針 —— 輸出 tmp/scrollbar-probe/{story}-baseline.png / -windows-sim.png / -corner-zoom.png 與 report.json 給人看右下角捲軸與圓角外框的關係,沒有任何「溢出多少算紅」的斷言可以讓 CI 判紅綠;同一個幾何(Bug H:Windows 傳統捲軸溢出圓角外框)的 CI 閘是 scripts/gates/browser/data-table-scrollbar-visibility.mjs(斷言 B 捲動區落在裁切祖先 padding-box 內 / C 捲軸內外側 hit-test / D 外側半條像素,ci.yml verify-browser-datatable `--quick` + focus-deep-gates.yml 全矩陣 + --selftest),它同樣拿掉 --hide-scrollbars。2026-09-25 補的「沒捲軸 = exit 1」只是讓手動跑時不印假 complete。"
+  },
+  "nightlyOnlyCount": 3,
+  "nightlyOnly": [
+    "run-gate-meta-tests.mjs",
+    "verify-mirror-release.mjs",
+    "verify-published-deploy.mjs"
+  ],
+  "elsewhereOnlyCount": 2,
+  "elsewhereOnly": [
+    "verify-backlog.mjs",
+    "verify-preview-head.mjs"
+  ],
+  "triggerDeviationsCount": 7,
+  "triggerDeviations": [
+    "check:deep-audit/bundle-size",
+    "check:deep-audit/published-live-deploy",
+    "protection:design-system-authority",
+    "protection:product-consumer",
+    "protection:published-template",
+    "workflow:a11y-and-size.yml",
+    "workflow:visual-regression.yml"
+  ],
+  "hooksWithoutCiCopyCount": 0,
+  "hooksWithoutCiCopy": [],
+  "humanRowsWithoutDueCount": 2,
+  "humanRowsWithoutDue": [
+    "skill:bug-fix-rhythm",
+    "skill:story-writing"
+  ],
+  "unsourcedThresholdsCount": 116,
+  "unsourcedThresholds": [
+    "action-bar-toolbar-invariant.mjs:COLLAPSE_EPS=0.5",
+    "action-bar-toolbar-invariant.mjs:SCALE_MAX_EDGES=8",
+    "agent-logo-continuity-invariant.mjs:STEP_CAP_FRAMES=3",
+    "agent-url-registry-demo-invariant.mjs:MASK_HOLE_MAX_RATIO=0.05",
+    "anatomy-chip-palette-invariant.mjs:MIN_ROWS=15",
+    "check-codex-freshness.mjs:PROBE_TTL_MS=24 * 60 * 60 * 1000",
+    "check-codex-freshness.mjs:MAX_FUTURE_SKEW_MS=5 * 60 * 1000",
+    "check-lockfile-lag.mjs:LOCK_LAG_GRACE_DAYS=30",
+    "check-tar-upstream.mjs:EXPIRY_WARNING_DAYS=7",
+    "code-pointer-liveness-invariant.mjs:MIN_RESOLVED=50",
+    "code-quality-audit.mjs:FILE_SIZE_BUDGET_TSX=500",
+    "code-quality-audit.mjs:FILE_SIZE_TRANSITION_CAP=800",
+    "code-quality-audit.mjs:FUNCTION_LENGTH_BUDGET=80",
+    "data-table-click-outside-invariant.mjs:GRACE_MS=3000",
+    "data-table-in-field-width-invariant.mjs:EDGE_TOL_PX=0.5",
+    "data-table-in-field-width-invariant.mjs:SUM_TOL_PX=1",
+    "data-table-row-estimate-density-invariant.mjs:ROW_ESTIMATE_TOTAL_TOLERANCE_PX=1",
+    "data-table-row-estimate-density-invariant.mjs:ROW_ESTIMATE_MIN_RENDERED_ROWS=3",
+    "data-table-row-estimate-density-invariant.mjs:ROW_ESTIMATE_MIN_ROWS_PER_RENDERED=20",
+    "data-table-row-estimate-density-invariant.mjs:ROW_ESTIMATE_WAIT_CAP_MS=15000",
+    "data-table-row-estimate-density-invariant.mjs:HUG_INROW_TOLERANCE_PX=2",
+    "data-table-row-estimate-density-invariant.mjs:HUG_TALL_MIN_PX=4",
+    "datepicker-range-active-underline-invariant.mjs:LINE_TOLERANCE=40",
+    "datepicker-range-active-underline-invariant.mjs:FRAME_TOLERANCE=12",
+    "datepicker-range-active-underline-invariant.mjs:FILL_TOLERANCE=5",
+    "datepicker-range-active-underline-invariant.mjs:GEOM_TOLERANCE_PX=0.5",
+    "datepicker-range-active-underline-invariant.mjs:OTHER_MAX=0.2",
+    "doc-heading-inventory-invariant.mjs:DOC_HEADING_OPEN_TIMEOUT_MS=45_000",
+    "exemption-expiry-invariant.mjs:DUE_SOON_DAYS=30",
+    "field-view-font-size-invariant.mjs:HEIGHT_TOLERANCE_PX=0.5",
+    "field-view-typography-invariant.mjs:APPEAR_MS=20000",
+    "focus-geometry-browser-audit.mjs:SETTLE_CAP_MS=3000",
+    "focus-geometry-browser-audit.mjs:EPS=0.5",
+    "gate-control-group-invariant.mjs:MIN_LEN=12",
+    "header-tabs-slot-invariants.mjs:SAME_COLOR_TOLERANCE=6",
+    "header-tabs-slot-invariants.mjs:MIN_DIVIDER_CONTRAST=6",
+    "layout-body-edges-invariant.mjs:TRIGGER_CAP=16",
+    "layout-body-edges-invariant.mjs:CLICK_CAP=160",
+    "nested-header-background-invariant.mjs:MIN_REASON=12",
+    "node-version-ssot-invariant.mjs:MAX_SETUP_SCRIPT_COMMANDS=1",
+    "overflow-reveal-selected-invariant.mjs:CLAMP_MARGIN_PX=8",
+    "overflow-reveal-selected-invariant.mjs:RESIZE_MIN_DELTA_PX=16",
+    "overflow-reveal-selected-invariant.mjs:PICK_STABILITY_PX=2",
+    "overflow-reveal-selected-invariant.mjs:REVEAL_TRIGGER_CAP_MS=5000",
+    "overflow-reveal-selected-invariant.mjs:REVEAL_ARRIVE_CAP_MS=6000",
+    "overflow-reveal-selected-invariant.mjs:HELD_TOLERANCE_PX=1",
+    "overflow-reveal-selected-invariant.mjs:USER_SCROLL_MIN_PX=24",
+    "overlay-density-follows-trigger-invariant.mjs:OVERLAY_DENSITY_TOLERANCE_PX=0.5",
+    "overlay-density-follows-trigger-invariant.mjs:OVERLAY_STEP_TIMEOUT_MS=15000",
+    "overlay-density-follows-trigger-invariant.mjs:OVERLAY_SETTLE_CAP_MS=6000",
+    "overlay-footer-gutter-invariant.mjs:HUG_OVERFLOW_TOLERANCE_PX=0.5",
+    "overlay-header-actions-invariant.mjs:STATIC_MIN_BLOCKS=20",
+    "overlay-header-title-area-invariant.mjs:TOOLTIP_MIN=4",
+    "overlay-nested-dismiss-invariant.mjs:CLOSE_GRACE_MS=3000",
+    "people-picker-sole-person-parity-invariant.mjs:GEOMETRY_TOL_PX=0.01",
+    "proxy-route-parity-probe.mjs:AUDIT_TIMEOUT_MS=10 * 60 * 1_000",
+    "radio-group-tab-stop-invariant.mjs:PX_TOLERANCE=0.5",
+    "radio-group-tab-stop-invariant.mjs:MIN_GROUPS=15",
+    "radio-group-tab-stop-invariant.mjs:MIN_HORIZONTAL_GROUPS=2",
+    "radio-group-tab-stop-invariant.mjs:MIN_VERTICAL_PAIRS=10",
+    "release-self-audit.mjs:MAX_RECORD_BYTES=1024 * 1024",
+    "run-deterministic-deep-audit.mjs:MAX_COMMAND_OUTPUT_BYTES=128 * 1024 * 1024",
+    "run-gate-meta-tests.mjs:KILL_GRACE_MS=2_000",
+    "run-gate-meta-tests.mjs:STRAGGLER_REAP_MS=100",
+    "searchable-menu-focus-invariant.mjs:BUSY_CAP_MS=6000",
+    "searchable-menu-focus-invariant.mjs:OVERFLOW_CARD_CAP_MS=5000",
+    "sidebar-label-matches-header-invariant.mjs:MIN_CLICKED=20",
+    "sidebar-standalone-collapse-invariant.mjs:TAB_PERSIST_MS=600",
+    "story-demo-focus-invariant.mjs:SETTLED_TIMEOUT_MS=60_000",
+    "story-helper-duplication-invariant.mjs:MIN_LINES=6",
+    "switch-thumb-ring-invariant.mjs:TOLERANCE=8",
+    "switch-thumb-ring-invariant.mjs:DISC_TOLERANCE=1",
+    "tag-overflow-room-invariant.mjs:ROOM_TOLERANCE_PX=0.5",
+    "tag-overflow-room-invariant.mjs:MIN_FRAMES=5",
+    "verify-fresh-consumer-from-packed-release.mjs:PROPAGATION_INTERVAL_MS=30_000",
+    "lib/a11y-gate.mjs:A11Y_SHARD_MAX=8",
+    "lib/browser-gate-limits.mjs:MAX_INSTRUMENT_FAILURES=25",
+    "lib/browser-gate-limits.mjs:GEOMETRY_TOLERANCE_PX=1",
+    "lib/canonical-sync-transaction.mjs:ABANDONED_UNPROVABLE_OWNER_MS=30 * 60 * 1000",
+    "lib/data-table-range-hover.mjs:PIN_TOLERANCE=1",
+    "lib/data-table-range-hover.mjs:HOVER_VISIBLE_MIN=3",
+    "lib/doc-heading-zones.mjs:DOC_HEADING_GAP_TOL_PX=0.6",
+    "lib/doc-heading-zones.mjs:DOC_HEADING_RERENDER_CAP_MS=10_000",
+    "lib/ds-source-harness.mjs:WAIT_CAP_MS=10_000",
+    "lib/fast-scroll-gate-policy.mjs:MAX_EXTRA_ROUNDS=2",
+    "lib/fast-scroll-gate-policy.mjs:MIN_PRESENTED_FRAMES=10",
+    "lib/fast-scroll-gate-policy.mjs:MIN_SCROLL_COVERAGE=0.8",
+    "lib/gate-meta-test-inventory.mjs:GATE_META_LANE_CLEANUP_RESERVE_MS=120_000",
+    "lib/gate-meta-test-inventory.mjs:GATE_META_LANE_OUTER_RESERVE_MS=60_000",
+    "lib/hook-fire-observability.mjs:DEFAULT_LIVE_TOLERANCE_MS=7 * 24 * 60 * 60 * 1000",
+    "lib/hover-latency-policy.mjs:MIN_USABLE_SAMPLES=5",
+    "lib/hover-latency-policy.mjs:STREAM_STALL_MS=500",
+    "lib/launch-browser.mjs:STORY_WAIT_CAP_MS=30_000",
+    "lib/launch-browser.mjs:DEMO_IMAGE_MAX_EDGE=4000",
+    "lib/launch-browser.mjs:PENDING_TIMER_HORIZON_MS=2000",
+    "lib/npm-registry-mirror.mjs:MAX_CONFIG_BYTES=16 * 1024",
+    "lib/npm-registry-mirror.mjs:MAX_USER_NPMRC_BYTES=256 * 1024",
+    "lib/npm-registry-mirror.mjs:MAX_URL_LENGTH=2048",
+    "lib/provider-hook-output-transport.mjs:SHELL_LEX_MAX_BYTES=64 * 1024",
+    "lib/scroll-perception-budget.mjs:PER_ATTEMPT_MS=60000",
+    "lib/scroll-perception-budget.mjs:RETRY_BACKOFF_STEP_MS=1500",
+    "lib/scroll-perception-budget.mjs:EXTENSION_COOLDOWN_MS=30000",
+    "lib/storybook-static-snapshot.mjs:STALE_SNAPSHOT_AGE_MS=6 * 60 * 60 * 1000",
+    "lib/verified-exact-npm-runtime.mjs:MAX_COMPRESSED_BYTES=8 * 1024 * 1024",
+    "lib/verified-exact-npm-runtime.mjs:MAX_UNCOMPRESSED_BYTES=32 * 1024 * 1024",
+    "lib/verified-exact-npm-runtime.mjs:MAX_FILE_BYTES=2 * 1024 * 1024",
+    "lib/verified-exact-npm-runtime.mjs:MAX_ARCHIVE_ENTRIES=5_000",
+    "lib/verified-exact-npm-runtime.mjs:MAX_ARCHIVE_PATH_BYTES=256",
+    "lib/verified-exact-npm-runtime.mjs:GOVERNANCE_ROUTED_FETCH_MAX_REDIRECTS=5",
+    "lib/verified-exact-npm-runtime.mjs:GOVERNANCE_ROUTED_FETCH_MAX_BYTES=64 * 1024 * 1024",
+    "lib/verified-exact-npm-runtime.mjs:NPM_RUNTIME_DOWNLOAD_RETRY_LIMIT=3",
+    "lib/verified-exact-npm-runtime.mjs:NPM_RUNTIME_DOWNLOAD_BACKOFF_MS=2_000",
+    "lib/visual-audit-exit-policy.mjs:PIXEL_DIFF_PCT_BUDGET=0.5",
+    "lib/visual-audit-geometry.mjs:GEOMETRY_ASSERTION_TOLERANCE_PX=0.5",
+    "lib/waived-self-review.mjs:MAX_INPUT_BYTES=16 * 1024 * 1024",
+    "lib/workflow-invocation-surface.mjs:SPAN_CAP=20000"
+  ],
+  "implementsMissingCount": 4,
+  "implementsMissing": [
+    "hook:auto_regen_ds_barrel.sh",
+    "hook:check_dynamic_tailwind_class.sh",
+    "hook:check_tailwind_wildcard_in_docs.sh",
+    "hook:log_governance_fires.sh"
+  ],
+  "gatesWithoutImplementsCount": 110,
+  "gatesWithoutImplements": [
+    "anatomy-chip-palette-invariant.mjs",
+    "audit-linkto-integrity.mjs",
+    "audit-workflow-security.mjs",
+    "backlog-reconcile.mjs",
+    "build-fork-governance.mjs",
+    "build-release-bom.mjs",
+    "calc-self-audit-baseline.mjs",
+    "category-classification-invariant.mjs",
+    "check-clean-install-safety.mjs",
+    "check-codex-freshness.mjs",
+    "check-lockfile-lag.mjs",
+    "check-story-linkto-targets.mjs",
+    "check-tar-upstream.mjs",
+    "ci-install-cjk-font.mjs",
+    "ci-tail-keep-annotations.mjs",
+    "closed-git-foreign-owner-invariant.mjs",
+    "code-pointer-liveness-invariant.mjs",
+    "codex-run-guarded.mjs",
+    "consolidate-audit-material.mjs",
+    "consumer-pr-merge.mjs",
+    "consumer-source-harness.mjs",
+    "data-table-baseline-invariant.mjs",
+    "data-table-perception-annotate.mjs",
+    "decided-clause-downgrade-gate.mjs",
+    "ensure-playwright-browsers.mjs",
+    "exemption-expiry-invariant.mjs",
+    "gen-build-info.mjs",
+    "gen-component-indexes.mjs",
+    "gen-ds-story-manifest.mjs",
+    "gen-llms-txt.mjs",
+    "gen-provider-runtime-validator.mjs",
+    "generate-governance-metadata.mjs",
+    "generate-product-template-package-lock.mjs",
+    "governance-content-debt.mjs",
+    "governance-snapshot.mjs",
+    "hook-citation-liveness-invariant.mjs",
+    "i18n-hardcoded-cjk-invariant.mjs",
+    "i18n-label-catalog.mjs",
+    "install-candidate-dependencies.mjs",
+    "layout-space-story-coherence.mjs",
+    "layout-space-utility-invariant.mjs",
+    "mirror-run-artifact-identity.mjs",
+    "overlay-shortcut-scope-invariant.mjs",
+    "probe-cell-picker-geometry.mjs",
+    "probe-skeleton-band-raster.mjs",
+    "probe-windows-scrollbar.mjs",
+    "produce-hook-enforced-evidence.mjs",
+    "produce-standard-ci-evidence.mjs",
+    "product-template-scaffold-lock.mjs",
+    "propose-provider-cli-package-content.mjs",
+    "proxy-route-parity-probe.mjs",
+    "refresh-fork-launchers.mjs",
+    "release-bom-contract.mjs",
+    "release-finalizer-mirror-handoff.mjs",
+    "release-npm-lib.mjs",
+    "release-recover-npm-assets.mjs",
+    "release-remote-tag.mjs",
+    "release-sbom.mjs",
+    "release-set.mjs",
+    "release-stage-run-identity.mjs",
+    "run-provider-hook.mjs",
+    "run-verified-npm.mjs",
+    "setup-authority-governance.mjs",
+    "setup-governance-hooks.mjs",
+    "story-helper-duplication-invariant.mjs",
+    "story-screenshots.mjs",
+    "sync-exact-workspace-dependencies.mjs",
+    "sync-governance-baseline-mirrors.mjs",
+    "sync-harness-authority-bindings.mjs",
+    "sync-plugin-aliases.mjs",
+    "sync-template-canonical-app.mjs",
+    "sync-version-to-all-manifests.mjs",
+    "test-authority-generation-reaper.mjs",
+    "test-build-fork-filesystem-safety.mjs",
+    "test-canonical-path-containment.mjs",
+    "test-check-codex-freshness-authorization.mjs",
+    "test-claude-permission-policy.mjs",
+    "test-cloud-portability-invariants.mjs",
+    "test-deterministic-vite-output.mjs",
+    "test-devmode-geometry-invariant.mjs",
+    "test-devmode-visual.mjs",
+    "test-governance-baseline-mirrors.mjs",
+    "test-governance-build-graph-transaction.mjs",
+    "test-governance-runtime-evidence.mjs",
+    "test-governance-visual-baselines.mjs",
+    "test-hook-evidence-plan.mjs",
+    "test-instruction-mirror-safety.mjs",
+    "test-neutral-audit-evidence.mjs",
+    "test-npm-registry-mirror.mjs",
+    "test-plugin-alias-contract.mjs",
+    "test-privileged-change-authorization.mjs",
+    "test-provider-hook-output-transport.mjs",
+    "test-replay-path-scope.mjs",
+    "test-rewrite-declaration-path-aliases.mjs",
+    "test-skipped-release-upgrade.mjs",
+    "test-sync-atomicity.mjs",
+    "test-sync-version-safety.mjs",
+    "test-upgrade-provenance-shape.mjs",
+    "verify-backlog.mjs",
+    "verify-consumer-css-entry.mjs",
+    "verify-mirror-evidence.mjs",
+    "verify-mirror-release.mjs",
+    "verify-preview-head.mjs",
+    "verify-privileged-change.mjs",
+    "verify-upgrade-provenance.mjs",
+    "visual-baseline-diff-report.mjs",
+    "visual-baseline-review-package.mjs",
+    "visual-manifest-intersect.mjs",
+    "visual-rebake-request.mjs",
+    "workflow-static-validation.mjs"
+  ],
+  "ruleCoveragePendingCount": 132,
+  "ruleCoveragePending": [
+    "packages/design-system/ds-canonical/references/spec-rules.md",
+    "packages/design-system/ds-canonical/references/ui-dev-rules.md",
+    "packages/design-system/ds-canonical/rules/README.md",
+    "packages/design-system/ds-canonical/skills/bug-fix-rhythm/SKILL.md",
+    "packages/design-system/ds-canonical/skills/canonical-reviewer/SKILL.md",
+    "packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md",
+    "packages/design-system/ds-canonical/skills/codex-collab/SKILL.md",
+    "packages/design-system/ds-canonical/skills/codify-corrections/SKILL.md",
+    "packages/design-system/ds-canonical/skills/codify-principle/SKILL.md",
+    "packages/design-system/ds-canonical/skills/component-quality-gate/SKILL.md",
+    "packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md",
+    "packages/design-system/ds-canonical/skills/deep-audit-cross-codex/SKILL.md",
+    "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md",
+    "packages/design-system/ds-canonical/skills/ensure-canonical/SKILL.md",
+    "packages/design-system/ds-canonical/skills/governance-health/SKILL.md",
+    "packages/design-system/ds-canonical/skills/governance-status/SKILL.md",
+    "packages/design-system/ds-canonical/skills/independent-review/SKILL.md",
+    "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md",
+    "packages/design-system/ds-canonical/skills/new-component/SKILL.md",
+    "packages/design-system/ds-canonical/skills/performance-audit/SKILL.md",
+    "packages/design-system/ds-canonical/skills/product-story-film/SKILL.md",
+    "packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md",
+    "packages/design-system/ds-canonical/skills/propose-options/SKILL.md",
+    "packages/design-system/ds-canonical/skills/prototype/SKILL.md",
+    "packages/design-system/ds-canonical/skills/scan-similar-bugs/SKILL.md",
+    "packages/design-system/ds-canonical/skills/story-writing/SKILL.md",
+    "packages/design-system/ds-canonical/skills/ux-audit/SKILL.md",
+    "packages/design-system/ds-canonical/skills/visual-audit/SKILL.md",
+    "packages/design-system/src/components/Accordion/accordion.spec.md",
+    "packages/design-system/src/components/AccountMenu/account-menu.spec.md",
+    "packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md",
+    "packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md",
+    "packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md",
+    "packages/design-system/src/components/AgentPanel/agent-panel.spec.md",
+    "packages/design-system/src/components/Alert/alert.spec.md",
+    "packages/design-system/src/components/AppShell/app-shell.spec.md",
+    "packages/design-system/src/components/AspectRatio/aspect-ratio.spec.md",
+    "packages/design-system/src/components/Avatar/avatar.spec.md",
+    "packages/design-system/src/components/Badge/badge.spec.md",
+    "packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md",
+    "packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md",
+    "packages/design-system/src/components/Button/button.spec.md",
+    "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md",
+    "packages/design-system/src/components/Calendar/calendar-parts.spec.md",
+    "packages/design-system/src/components/Calendar/calendar-views.spec.md",
+    "packages/design-system/src/components/Calendar/calendar.spec.md",
+    "packages/design-system/src/components/Carousel/carousel.spec.md",
+    "packages/design-system/src/components/Chart/chart.spec.md",
+    "packages/design-system/src/components/Checkbox/checkbox.spec.md",
+    "packages/design-system/src/components/Chip/chip.spec.md",
+    "packages/design-system/src/components/CircularProgress/circular-progress.spec.md",
+    "packages/design-system/src/components/Coachmark/coachmark.spec.md",
+    "packages/design-system/src/components/Combobox/combobox.spec.md",
+    "packages/design-system/src/components/Command/command.spec.md",
+    "packages/design-system/src/components/ContextMenu/context-menu.spec.md",
+    "packages/design-system/src/components/DataTable/data-table-known-defects.spec.md",
+    "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md",
+    "packages/design-system/src/components/DataTable/data-table.spec.md",
+    "packages/design-system/src/components/DataTable/filter-operators.spec.md",
+    "packages/design-system/src/components/DateGrid/date-grid.spec.md",
+    "packages/design-system/src/components/DatePicker/date-picker.spec.md",
+    "packages/design-system/src/components/DescriptionList/description-list.spec.md",
+    "packages/design-system/src/components/Dialog/dialog.spec.md",
+    "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md",
+    "packages/design-system/src/components/Empty/empty.spec.md",
+    "packages/design-system/src/components/Field/field-controls.spec.md",
+    "packages/design-system/src/components/Field/field-group.spec.md",
+    "packages/design-system/src/components/Field/field.spec.md",
+    "packages/design-system/src/components/Field/form-validation.spec.md",
+    "packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md",
+    "packages/design-system/src/components/FileItem/file-item.spec.md",
+    "packages/design-system/src/components/FileUpload/file-upload.spec.md",
+    "packages/design-system/src/components/FileViewer/file-viewer.spec.md",
+    "packages/design-system/src/components/HoverCard/hover-card.spec.md",
+    "packages/design-system/src/components/InfoTooltip/info-tooltip.spec.md",
+    "packages/design-system/src/components/InlineEdit/inline-edit.spec.md",
+    "packages/design-system/src/components/Input/input.spec.md",
+    "packages/design-system/src/components/LinkInput/link-input.spec.md",
+    "packages/design-system/src/components/Menu/menu-item.spec.md",
+    "packages/design-system/src/components/Notice/notice.spec.md",
+    "packages/design-system/src/components/NumberInput/number-input.spec.md",
+    "packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md",
+    "packages/design-system/src/components/Pagination/pagination.spec.md",
+    "packages/design-system/src/components/PeoplePicker/people-picker.spec.md",
+    "packages/design-system/src/components/Popover/popover.spec.md",
+    "packages/design-system/src/components/ProfileCard/profile-card.spec.md",
+    "packages/design-system/src/components/ProgressBar/progress-bar.spec.md",
+    "packages/design-system/src/components/RadioGroup/radio-group.spec.md",
+    "packages/design-system/src/components/Rating/rating.spec.md",
+    "packages/design-system/src/components/ScrollArea/scroll-area.spec.md",
+    "packages/design-system/src/components/SegmentedControl/segmented-control.spec.md",
+    "packages/design-system/src/components/Select/select.spec.md",
+    "packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md",
+    "packages/design-system/src/components/SelectMenu/select-menu.spec.md",
+    "packages/design-system/src/components/SelectionControl/selection-item.spec.md",
+    "packages/design-system/src/components/Separator/separator.spec.md",
+    "packages/design-system/src/components/Sheet/sheet.spec.md",
+    "packages/design-system/src/components/Sidebar/sidebar.spec.md",
+    "packages/design-system/src/components/Skeleton/skeleton.spec.md",
+    "packages/design-system/src/components/Slider/slider.spec.md",
+    "packages/design-system/src/components/SortableList/sortable-list.spec.md",
+    "packages/design-system/src/components/Steps/steps-state-visuals.spec.md",
+    "packages/design-system/src/components/Steps/steps.spec.md",
+    "packages/design-system/src/components/Switch/switch.spec.md",
+    "packages/design-system/src/components/Tabs/tabs.spec.md",
+    "packages/design-system/src/components/Tag/tag.spec.md",
+    "packages/design-system/src/components/Textarea/textarea.spec.md",
+    "packages/design-system/src/components/TimePicker/time-picker.spec.md",
+    "packages/design-system/src/components/Toast/toast.spec.md",
+    "packages/design-system/src/components/Tooltip/tooltip.spec.md",
+    "packages/design-system/src/components/TreeView/tree-view.spec.md",
+    "packages/design-system/src/patterns/action-bar/action-bar.spec.md",
+    "packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md",
+    "packages/design-system/src/patterns/element-anatomy/inline-action.spec.md",
+    "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md",
+    "packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md",
+    "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md",
+    "packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md",
+    "packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md",
+    "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md",
+    "packages/design-system/src/patterns/resize-handle/resize-handle.spec.md",
+    "packages/design-system/src/tokens/color/color.spec.md",
+    "packages/design-system/src/tokens/density/density.spec.md",
+    "packages/design-system/src/tokens/elevation/elevation.spec.md",
+    "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md",
+    "packages/design-system/src/tokens/motion/motion.spec.md",
+    "packages/design-system/src/tokens/opacity/opacity.spec.md",
+    "packages/design-system/src/tokens/orphan-tokens.spec.md",
+    "packages/design-system/src/tokens/radius/radius.spec.md",
+    "packages/design-system/src/tokens/token-system.spec.md",
+    "packages/design-system/src/tokens/typography/typography.spec.md",
+    "packages/design-system/src/tokens/uiSize/uiSize.spec.md"
+  ],
+  "copiedValuesCount": 67,
+  "copiedValues": [
+    ".github/workflows/ci-instrument-rerun.yml",
+    ".github/workflows/composition-fidelity.yml",
+    ".github/workflows/governance-harnesses.yml",
+    ".github/workflows/release.yml",
+    ".github/workflows/verify-published-consumer.yml",
+    "packages/design-system/ds-canonical/hooks/check_audit_post_report_validator.sh",
+    "packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh",
+    "packages/design-system/ds-canonical/hooks/check_canonical_propagation.sh",
+    "packages/design-system/ds-canonical/hooks/check_codex_brief_invariants.sh",
+    "packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh",
+    "packages/design-system/ds-canonical/hooks/check_escape_marker_abuse.sh",
+    "packages/design-system/ds-canonical/hooks/check_item_list_gap.sh",
+    "packages/design-system/ds-canonical/hooks/check_naming_and_abstraction.sh",
+    "packages/design-system/ds-canonical/hooks/check_overlay_open_focus_escape_probe.sh",
+    "packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh",
+    "packages/design-system/ds-canonical/hooks/check_ssot_header_declaration.sh",
+    "packages/design-system/ds-canonical/hooks/post_edit_contract_dispatcher.sh",
+    "packages/design-system/ds-canonical/hooks/post_edit_dispatcher.sh",
+    "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
+    "packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md",
+    "packages/design-system/ds-canonical/skills/codify-corrections/SKILL.md",
+    "packages/design-system/ds-canonical/skills/governance-health/SKILL.md",
+    "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md",
+    "scripts/gates/browser/app-shell-layout-invariant.mjs",
+    "scripts/gates/browser/button-variant-invariant.mjs",
+    "scripts/gates/browser/calendar-month-invariant.mjs",
+    "scripts/gates/browser/data-table-invariants.mjs",
+    "scripts/gates/browser/data-table-multi-sort-invariant.mjs",
+    "scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs",
+    "scripts/gates/browser/date-grid-header-invariant.mjs",
+    "scripts/gates/browser/dialog-height-invariant.mjs",
+    "scripts/gates/browser/dialog-width-invariant.mjs",
+    "scripts/gates/browser/field-view-font-size-invariant.mjs",
+    "scripts/gates/browser/focus-geometry-browser-audit.mjs",
+    "scripts/gates/browser/form-gap-token-invariant.mjs",
+    "scripts/gates/browser/i18n-en-us-labels-invariant.mjs",
+    "scripts/gates/browser/link-input-error-text-invariant.mjs",
+    "scripts/gates/browser/menu-message-row-invariant.mjs",
+    "scripts/gates/browser/overlay-cover-anchor-invariant.mjs",
+    "scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs",
+    "scripts/gates/browser/overlay-header-actions-invariant.mjs",
+    "scripts/gates/browser/overlay-height-cap-invariant.mjs",
+    "scripts/gates/browser/overlay-height-ssot-invariant.mjs",
+    "scripts/gates/browser/row-suffix-first-line-invariant.mjs",
+    "scripts/gates/browser/sortable-list-invariant.mjs",
+    "scripts/gates/browser/steps-connector-geometry-invariant.mjs",
+    "scripts/gates/browser/tree-view-step-navigation-invariant.mjs",
+    "scripts/gates/static/action-row-order-invariant.mjs",
+    "scripts/gates/static/agent-logo-brand-scale-invariant.mjs",
+    "scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs",
+    "scripts/gates/static/audit-content-quality.mjs",
+    "scripts/gates/static/audit-failure-class-coverage.mjs",
+    "scripts/gates/static/audit-hook-test-coverage.mjs",
+    "scripts/gates/static/audit-layout-family-frontmatter.mjs",
+    "scripts/gates/static/audit-motion-delay-invariants.mjs",
+    "scripts/gates/static/audit-story-quality.mjs",
+    "scripts/gates/static/calendar-geometry-invariant.mjs",
+    "scripts/gates/static/check-agents-bootstrap.mjs",
+    "scripts/gates/static/check-three-layer-stories.mjs",
+    "scripts/gates/static/code-quality-audit.mjs",
+    "scripts/gates/static/inline-action-hand-craft-invariant.mjs",
+    "scripts/gates/static/inline-edit-view-geometry-invariant.mjs",
+    "scripts/gates/static/sizing-props-invariant.mjs",
+    "scripts/gates/static/status-color-invariant.mjs",
+    "scripts/tests/test-2-scenario-architecture.mjs",
+    "scripts/tools/i18n-labels-override-invariant.mjs",
+    "scripts/tools/open-close-motion-invariant.mjs"
+  ],
+  "implementsDue": {
+    "hook:check_dynamic_tailwind_class.sh": {
+      "expires": "2027-02-28",
+      "why": "規則(class 名必須是完整字面值、不得插值)只住 hook 本身 —— 先寫進 ds-canonical/references/tailwind-gotchas.md 再宣告;是真的沉默陷阱,不退場"
+    },
+    "hook:check_tailwind_wildcard_in_docs.sh": {
+      "expires": "2027-02-28",
+      "why": "規則(文件裡的 CSS 變數名不用星號 / 斜線列舉)只住 hook 本身 —— 先寫進 tailwind-gotchas.md 或 spec-rules.md 再宣告"
+    },
+    "anatomy-chip-palette-invariant.mjs": {
+      "expires": "2027-02-28",
+      "why": "「結構圖同一列不同色名必須畫成不同顏色」只住閘檔頭 —— 先補進 story-writing/references/anatomy-standard.md 色塊那段再宣告"
+    },
+    "audit-linkto-integrity.mjs": {
+      "expires": "2027-02-28",
+      "why": "story 之間的連結必須指得到,canonical 沒有規則句 —— 先補進 story-rules.md 再宣告(與 check-story-linkto-targets.mjs 同族,補句後只留一支)"
+    },
+    "audit-workflow-security.mjs": {
+      "expires": "2027-02-28",
+      "why": "固定 SHA / persist-credentials / 必要 PR workflow 清單只住程式常數 —— 先寫成 infra/governance 的 workflow 信任政策 contract,程式改讀它,再宣告"
+    },
+    "calc-self-audit-baseline.mjs": {
+      "expires": "2027-01-31",
+      "why": "是 stop_self_audit.sh Mechanism 3 的門檻計算子程式,不是獨立防線 —— 判 T6 併入:出處由 hook 宣告,本檔移出閘命名空間或標為 hook 的子程式"
+    },
+    "category-classification-invariant.mjs": {
+      "expires": "2027-02-28",
+      "why": "規則住 src/story-governance/category-matrix.json(不在 canonical 範圍)與 memory —— 先把規則句搬進 canonical(或把該 JSON 納入 CANONICAL_PATTERNS)再宣告"
+    },
+    "check-clean-install-safety.mjs": {
+      "expires": "2027-02-28",
+      "why": "「出貨套件不得有 consumer-install lifecycle script」只住 planning(PNG)—— 先寫進 canonical(certified-surfaces.md)再宣告"
+    },
+    "check-codex-freshness.mjs": {
+      "expires": "2027-01-31",
+      "why": "檔頭自述是 adapter 專屬診斷、不是通用閘;版本鎖在 governance/provider-cli-toolchain.json(不在 canonical)—— 判 T6:移出閘名單或把版本 contract 移進 infra/governance"
+    },
+    "check-lockfile-lag.mjs": {
+      "expires": "2027-02-28",
+      "why": "「鎖檔落後範圍內最新超過寬限天數就紅」只住程式 —— 先寫進 canonical(依賴維護政策)再宣告,寬限天數改讀正本"
+    },
+    "check-story-linkto-targets.mjs": {
+      "expires": "2027-01-31",
+      "why": "與 audit-linkto-integrity.mjs 同族兩份平行實作 —— 判 T6 併入 audit-linkto-integrity.mjs"
+    },
+    "check-tar-upstream.mjs": {
+      "expires": "2027-02-28",
+      "why": "通報處置名單 TAR_ADVISORY_DISPOSITIONS 是程式常數,canonical 沒有通報處置政策 —— 先寫成 infra/governance contract,程式改讀它,再宣告"
+    },
+    "closed-git-foreign-owner-invariant.mjs": {
+      "expires": "2027-02-28",
+      "why": "工程不變式只住檔頭與 historical-bugs.md(歷史,不是規則)—— 先寫進 canonical 再宣告"
+    },
+    "code-pointer-liveness-invariant.mjs": {
+      "expires": "2027-02-28",
+      "why": "「`檔名` `符號` 指標必須存活」沒有規則句;design-system-audit Dim 2 只管 spec 標題指標 —— 先把 Dim 2 規則句擴成含檔名 / 符號再宣告"
+    },
+    "consolidate-audit-material.mjs": {
+      "expires": "2027-01-31",
+      "why": "稽核資料整理工具,沒有判定、沒有紅,不是防線 —— 判 T6:移出閘命名空間"
+    },
+    "data-table-baseline-invariant.mjs": {
+      "expires": "2027-02-28",
+      "why": "「候選建置畫面有變的範例集合 = 事先宣告的集合」只住 planning 2026-12-01-datatable-row-height.md —— 先寫進 data-table.spec.md 或 canonical 再宣告"
+    },
+    "decided-clause-downgrade-gate.mjs": {
+      "expires": "2027-02-28",
+      "why": "規則只住 memory project_agent_ui_draft_model.md;M23(e) 管元件 spec,套到代理原則條款是跨類別外推(M8)—— 先把規則句搬進 canonical 再宣告"
+    },
+    "exemption-expiry-invariant.mjs": {
+      "expires": "2027-02-28",
+      "why": "「豁免標記要到期複查」只住 planning(OE23);180 天借自 hook 的退場規則是外推 —— 先寫進 canonical 再宣告"
+    },
+    "hook-citation-liveness-invariant.mjs": {
+      "expires": "2027-02-28",
+      "why": "「文件提到的 hook 檔名必須存在」沒有規則句;檔頭自述與 gate-reachability 同族 —— 判 T6 併入 gate-reachability-invariant.mjs,或先補規則句"
+    },
+    "i18n-hardcoded-cjk-invariant.mjs": {
+      "expires": "2027-02-28",
+      "why": "規則只住 src/lib/i18n/README.md「Fallback chain」(不在 canonical)與 BL-087(b)—— 先搬進 ui-development.md 再宣告"
+    },
+    "layout-space-utility-invariant.mjs": {
+      "expires": "2027-02-28",
+      "why": "「沒註冊的具名 utility 產不出 CSS」只住閘檔頭;tailwind-gotchas.md 管的是任意值簡寫,另一個形狀(引它 = M8 外推)—— 先在 tailwind-gotchas.md 加一列再宣告"
+    },
+    "overlay-shortcut-scope-invariant.mjs": {
+      "expires": "2027-02-28",
+      "why": "規則只住 planning agent-principles-v14.md;file-viewer.spec.md「鍵盤支援」還是舊判準(規格落後程式)—— 先把作用域規則寫進該段再宣告"
+    },
+    "probe-cell-picker-geometry.mjs": {
+      "expires": "2027-01-31",
+      "why": "一次性的實作前基線擷取工具,不是防線 —— 判 T6:不該存在(用途已過)或移出閘命名空間"
+    },
+    "probe-skeleton-band-raster.mjs": {
+      "expires": "2027-01-31",
+      "why": "檔頭自述是決策紀錄的可重跑依據、不是 CI 閘 —— 判 T6:移出閘命名空間(維持手動)"
+    },
+    "probe-windows-scrollbar.mjs": {
+      "expires": "2027-01-31",
+      "why": "手動量測工具,不是閘 —— 判 T6 併入 data-table-scrollbar-visibility.mjs(同一個幾何的 CI 閘)"
+    },
+    "proxy-route-parity-probe.mjs": {
+      "expires": "2027-02-28",
+      "why": "規則只住測試註解與 memory reference_auto_mode_sandbox_boundaries.md —— 先寫進 infra/governance 的 contract JSON 再宣告"
+    },
+    "story-helper-duplication-invariant.mjs": {
+      "expires": "2027-02-28",
+      "why": "「同一用途只有一個住所(2 份就紅)」只住閘檔頭;M17 門檻是 3+,不能硬掛 —— 先寫進 story-rules.md 再宣告"
+    },
+    "coverage:packages/design-system/ds-canonical/references/spec-rules.md": {
+      "expires": "2027-01-31",
+      "why": "規則正文檔(rules 目錄 / rules 檔指過去的正文)還有段落沒有實作也沒列只有文字;逐段判:宣告實作或寫進 textOnlyRules"
+    },
+    "coverage:packages/design-system/ds-canonical/references/ui-dev-rules.md": {
+      "expires": "2027-01-31",
+      "why": "規則正文檔(rules 目錄 / rules 檔指過去的正文)還有段落沒有實作也沒列只有文字;逐段判:宣告實作或寫進 textOnlyRules"
+    },
+    "coverage:packages/design-system/ds-canonical/rules/README.md": {
+      "expires": "2027-01-31",
+      "why": "規則正文檔(rules 目錄 / rules 檔指過去的正文)還有段落沒有實作也沒列只有文字;逐段判:宣告實作或寫進 textOnlyRules"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/bug-fix-rhythm/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/canonical-reviewer/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/codex-collab/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/codify-corrections/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/codify-principle/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/component-quality-gate/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/deep-audit-cross-codex/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/ensure-canonical/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/governance-health/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/governance-status/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/independent-review/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/new-component/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/performance-audit/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/product-story-film/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/propose-options/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/prototype/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/scan-similar-bugs/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/story-writing/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/ux-audit/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/ds-canonical/skills/visual-audit/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Accordion/accordion.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/AccountMenu/account-menu.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/AgentPanel/agent-panel.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Alert/alert.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/AppShell/app-shell.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/AspectRatio/aspect-ratio.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Avatar/avatar.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Badge/badge.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Button/button.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Calendar/calendar-parts.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Calendar/calendar-views.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Calendar/calendar.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Carousel/carousel.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Chart/chart.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Checkbox/checkbox.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Chip/chip.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/CircularProgress/circular-progress.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Coachmark/coachmark.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Combobox/combobox.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Command/command.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/ContextMenu/context-menu.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/DataTable/data-table-known-defects.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/DataTable/data-table.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/DataTable/filter-operators.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/DateGrid/date-grid.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/DatePicker/date-picker.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/DescriptionList/description-list.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Dialog/dialog.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Empty/empty.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Field/field-controls.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Field/field-group.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Field/field.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Field/form-validation.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/FileItem/file-item.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/FileUpload/file-upload.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/FileViewer/file-viewer.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/HoverCard/hover-card.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/InfoTooltip/info-tooltip.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/InlineEdit/inline-edit.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Input/input.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/LinkInput/link-input.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Menu/menu-item.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Notice/notice.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/NumberInput/number-input.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Pagination/pagination.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/PeoplePicker/people-picker.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Popover/popover.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/ProfileCard/profile-card.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/ProgressBar/progress-bar.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/RadioGroup/radio-group.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Rating/rating.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/ScrollArea/scroll-area.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/SegmentedControl/segmented-control.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Select/select.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/SelectMenu/select-menu.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/SelectionControl/selection-item.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Separator/separator.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Sheet/sheet.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Sidebar/sidebar.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Skeleton/skeleton.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Slider/slider.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/SortableList/sortable-list.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Steps/steps-state-visuals.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Steps/steps.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Switch/switch.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Tabs/tabs.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Tag/tag.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Textarea/textarea.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/TimePicker/time-picker.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Toast/toast.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/Tooltip/tooltip.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/components/TreeView/tree-view.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/patterns/action-bar/action-bar.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/patterns/element-anatomy/inline-action.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/patterns/header-canonical/header-canonical.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/patterns/resize-handle/resize-handle.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/tokens/color/color.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/tokens/density/density.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/tokens/elevation/elevation.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/tokens/motion/motion.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/tokens/opacity/opacity.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/tokens/orphan-tokens.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/tokens/radius/radius.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/tokens/token-system.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/tokens/typography/typography.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "coverage:packages/design-system/src/tokens/uiSize/uiSize.spec.md": {
+      "expires": "2027-03-01",
+      "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出"
+    },
+    "copied:.github/workflows/ci-instrument-rerun.yml": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:`FAN_IN_JOB: Verify(tsc + tests + compile + build)` ↔ ci.yml 的 verify job 名(非 canonical,由 `infra/governance/test/ci-workflow-scope.test.mjs` 守);`INSTRUMENT-FAIL` 字面不是 canonical 值(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:.github/workflows/composition-fidelity.yml": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:`--threshold-pct=0.5` 同時寫在本檔:69、ci.yml:1790、CF「層 3 用法」範例與腳本預設 `THRESHOLD_PCT = … ?? 0.5`(scripts/gates/browser/composition-fidelity-visual-diff.mjs:122)。改法:兩支 workflow 不帶這個參數、只留腳本預設一處,CF 範例同步拿掉(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:.github/workflows/governance-harnesses.yml": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值(有守):matrix 的 part 清單 ↔ `infra/governance/lib/harness-runner.mjs` 的 `harnessExecutionParts()`,由 `infra/governance/test/harness-registry.test.mjs` 比對;GitHub matrix 只能寫字面值,做不到執行時讀(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:.github/workflows/release.yml": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:`repository_dispatch types: [stage-protected-release]` ↔ RW `automation.publishWorkflow.dispatchEvent`;GitHub `on:` 只能字面值。沒查到比對兩者的測試(`release-workflow.test.mjs` 只見 template 的 dispatchEvent 斷言)→ 建議補一條斷言(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:.github/workflows/verify-published-consumer.yml": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值(有守):`run-name: Verify published consumer …` ↔ RW `automation.publishedConsumerWorkflow.runNamePrefix`,由 `infra/governance/test/release-workflow.test.mjs:340-344` 比對;run-name 做不到讀 JSON(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:packages/design-system/ds-canonical/hooks/check_audit_post_report_validator.sh": {
+      "expires": "2027-03-01",
+      "why": "NO-SAMPLE 關鍵字清單是 design-system-audit/SKILL.md「禁含」清單的抄本;2026-12-07 三支 hook 都補齊 SKILL 清單每一項(Validator A 與 stop_self_audit SAMPLE_RE 同一組,escape 補 subset),hook 測試 4b / 6b 兩面對照。仍是三份抄本:改法 = 清單搬成 ds-canonical/references 的 JSON,三支 hook 與 SKILL 同讀"
+    },
+    "copied:packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh": {
+      "expires": "2027-03-01",
+      "why": "NO-SAMPLE 關鍵字清單是 design-system-audit/SKILL.md「禁含」清單的抄本;2026-12-07 三支 hook 都補齊 SKILL 清單每一項(Validator A 與 stop_self_audit SAMPLE_RE 同一組,escape 補 subset),hook 測試 4b / 6b 兩面對照。仍是三份抄本:改法 = 清單搬成 ds-canonical/references 的 JSON,三支 hook 與 SKILL 同讀"
+    },
+    "copied:packages/design-system/ds-canonical/hooks/check_canonical_propagation.sh": {
+      "expires": "2027-03-01",
+      "why": "E.1 程式抄了規則的值:`:124` DEPRECATED_NAMES 6 名 ↔ category-templates.md 該表列(改法:表列改成可讀 JSON 或 hook 解析該表列);E.2 逐字引文;E.3 讀正本(執行時讀 spec + 同資料夾 tsx)(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:packages/design-system/ds-canonical/hooks/check_codex_brief_invariants.sh": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值(小):7 條 invariant 的關鍵字表寫在程式,canonical 沒有對應的機器可讀清單(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh": {
+      "expires": "2027-03-01",
+      "why": "逐字引文為主;r4 程式抄了規則的值(`Apps/` 前綴 ↔ SR Title 表;markdown 表非機器可讀)(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:packages/design-system/ds-canonical/hooks/check_escape_marker_abuse.sh": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:額度 3 種 / 5 個 / 每 app 10 個 / 理由 ≥10 字 ↔ dim 76 列;改法:額度搬進機器可讀 contract,hook 與 SKILL 都指向它(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:packages/design-system/ds-canonical/hooks/check_item_list_gap.sh": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:lib/tsx-governance-analysis.mjs `:850` PX_TO_CLASS {4,8} + upload-manager 0 ↔ spec 表;改法:表值進 componentMeta / JSON 讓兩邊讀,或 analyzer 解析該表(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:packages/design-system/ds-canonical/hooks/check_naming_and_abstraction.sh": {
+      "expires": "2027-03-01",
+      "why": "D.1 後綴清單(10 個)是 M18 的 M21 子規則清單的抄本;2026-12-07 已把規則補上 Variant,兩邊逐字同一組(原本程式多一個)。仍是抄本:改法 = hook 讀 meta-patterns.md 該句或把清單搬成 ds-canonical/references 的 JSON 兩邊讀"
+    },
+    "copied:packages/design-system/ds-canonical/hooks/check_overlay_open_focus_escape_probe.sh": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值(小):overlay 元件清單 ↔ dim 74 列(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh": {
+      "expires": "2027-03-01",
+      "why": "C.2 程式抄了規則的值(gap-2 ↔ inline-action spec);其餘逐字引文(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:packages/design-system/ds-canonical/hooks/check_ssot_header_declaration.sh": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值(小):標記字串「── 消費的 SSOT ──」↔ 該段範本(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:packages/design-system/ds-canonical/hooks/post_edit_contract_dispatcher.sh": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值(小):SSOT-bearing 名稱清單 ↔ people-picker 表;其餘逐字(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:packages/design-system/ds-canonical/hooks/post_edit_dispatcher.sh": {
+      "expires": "2027-03-01",
+      "why": "token_hygiene 讀正本(utility-registry.json);code_quality 程式抄了規則的值:800 / 500 同時寫在 SKILL 列、`scripts/gates/static/code-quality-audit.mjs:43-44`、`lib/_code_quality.sh` 三處;story_compile_drift / governance_coverage 讀正本(compile-stories.mjs / audit-preflight.mjs)(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:packages/design-system/ds-canonical/hooks/stop_self_audit.sh": {
+      "expires": "2027-03-01",
+      "why": "NO-SAMPLE 關鍵字清單是 design-system-audit/SKILL.md「禁含」清單的抄本;2026-12-07 三支 hook 都補齊 SKILL 清單每一項(Validator A 與 stop_self_audit SAMPLE_RE 同一組,escape 補 subset),hook 測試 4b / 6b 兩面對照。仍是三份抄本:改法 = 清單搬成 ds-canonical/references 的 JSON,三支 hook 與 SKILL 同讀"
+    },
+    "copied:packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值(反向):表格的 800 / 500 / 80 行門檻 ↔ `scripts/gates/static/code-quality-audit.mjs:43-44`(技能自己寫明程式才是 SSOT)。改法:表格只寫「門檻見 scripts/gates/static/code-quality-audit.mjs」(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:packages/design-system/ds-canonical/skills/codify-corrections/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:「> 40 筆」↔ session_start_governance_check.sh Check 3(非 canonical)(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:packages/design-system/ds-canonical/skills/governance-health/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:description / When to run 的「> 30 天」↔ `scripts/lib/defense-health.mjs` 的 `dueAiSkills`(非 canonical;程式是正本)(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:「超過 800 行」↔ session_start_governance_check.sh Check 1(AGENTS.md 明寫數值不重述)(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/static/action-row-order-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:RANK {primary:0,secondary:1,tertiary:2,text:3} ↔ action-bar.spec.md「全局排序」`primary > secondary > tertiary > text`;SLOT_OWNERS(各槽靠左/右)↔ dialog.spec.md / overlay-surface.spec.md / bulk-action-bar 散文。可改讀:從「全局排序」那一格解析反引號內 `a > b > c > d` 得出 RANK;SLOT_OWNERS 規格是散文、無機器可讀值,做不到(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/static/agent-logo-brand-scale-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "讀正本:primitives.css 的 --color-<hue>-6 與 oklch 公式重算色階;程式抄了規則的值:TOL 0.01 ↔ agent-panel.spec.md「容差 .01」(值太小、改讀成本 > 效益,可接受)(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:GATE_CALLBACKS(固定 anatomy 的 callback 名)↔ agent-panel.spec.md §2 / §7 散文列的元素(規格列的是元素不是 callback 名,做不到直讀;改規格加元素時要手動同步)(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/app-shell-layout-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "讀正本:期望值由可執行模型 layout-model.ts(spec 指定的「可執行版本」)對同一串動作算;程式抄了規則的值:spec §11 算例的數字例子(1100 / 1600 / 2200 / 320 …)寫在閘裡 ↔ app-shell.spec.md「11. 算例」,可改成從 §11 算例表解析,目前未做(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/static/audit-content-quality.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值(部分):反引號棘輪讀 scripts/data/content-quality-backtick-baseline.json(非 canonical);「複製類 Toast = neutral」只住 toast.spec.md YAML frontmatter(不在任何標題段裡,無法以段落定位引用)(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/static/audit-failure-class-coverage.mjs": {
+      "expires": "2027-03-01",
+      "why": "讀正本:failure-class-registry.json;程式抄了規則的值(小):status 三值 {protected, remediating, judgment} ↔ registry _meta.invariant 散文(散文非可讀值,無法直讀)(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/static/audit-hook-test-coverage.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:EXEMPT 清單住程式內,canonical 沒有對應清單(非抄,屬閘自有範圍)(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/static/audit-layout-family-frontmatter.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值(小):接受的值 self-contained / Family 1–4 / composite 寫在程式 ↔ AGENTS.md「4-Family Layout Model」(1/2/3/4 或 self-contained);composite 不在 AGENTS.md 那句裡(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/static/audit-motion-delay-invariants.mjs": {
+      "expires": "2027-03-01",
+      "why": "讀正本:R3 讀 motion.ts 的四個 export;程式抄了規則的值:R2 四個消費者的檔位字串(tier freeze 表)↔ motion.spec.md 消費者對照表,檔頭自述「改 tier = 必先改 motion.spec 對照表 + 本表」—— 可改成解析 motion.spec.md 對照表(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/static/audit-story-quality.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:jargon / 佔位符 regex 清單住程式 ↔ SKILL.md Dim 41 / 42 列的例子(規格是舉例清單,非機器可讀值)(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/button-variant-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:R2 / R3「確認類 primary 在最右、confirm 型 footer 不放 danger」來源是 dialog.principles.stories.tsx(範例,非 canonical)與 button.tsx defaultVariants,寫在程式(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/static/calendar-geometry-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "讀正本:列高從 tag.tsx TAG_HEIGHT_PX 讀、calendar-geometry.ts 常數讀;微距放行讀 utility-registry.json;程式抄了規則的值(小):空隙 4 / 色條 2 / 離邊 2 期望值寫在閘 ↔ calendar.spec.md「間距」表(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/calendar-month-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:像素期望值(星期列 32、日期框 24 / 4、事件列 24 / 4 / 8、格最小高 61)寫在閘 ↔ calendar.spec.md「間距」表;tight / loose / field-height-sm 讀 computed token(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/static/check-agents-bootstrap.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值(小):32KiB 上限寫在閘 ↔ AGENTS.md「整條鏈必守預設 32KiB」(Codex 平台值,改讀成本 > 效益);A6 開場檔上限為閘自己釘住的值(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/static/check-three-layer-stories.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:「元件要三層」寫在閘 ↔ SKILL.md Dim 11 說的 category-matrix.json requiredStories(閘沒讀 category-matrix.json,可改讀其 requiredStories)(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/static/code-quality-audit.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值(反向):表格的 800 / 500 / 80 行門檻 ↔ `scripts/gates/static/code-quality-audit.mjs:43-44`(技能自己寫明程式才是 SSOT)。改法:表格只寫「門檻見 scripts/gates/static/code-quality-audit.mjs」(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/data-table-invariants.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:`EXPECT_LG_FONT=16` ↔ typography.css `text-body-lg`;`ROW_TOKEN {sm:32,md:40,lg:48}` ↔ data-table.css `--table-row-*`。改法:對表身 getComputedStyle 讀 `--table-row-{size}` / `--font-body-lg-size`(本檔已 import data-table.css 路徑,可直接解析)(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/data-table-multi-sort-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "可能程式抄了規則的值(2px 數字間距、label 後 8px 寫在判定表;spec 是散文無 token),未逐行驗(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:`AG_GRID_ROW_BUFFER=10`、`MIN_OVERSCAN=5`、`LONG_TASK_MS=50` ↔ spec 公式。讀 spec 做不到(值在 code block 散文);改法 = 實作匯出公式常數,閘 import 同一份(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/date-grid-header-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "可能程式抄了規則的值(8 = gap-2),未逐行驗(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/dialog-height-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:`INSET=48` ↔ `--layout-space-viewport-inset`;改法 = getComputedStyle 讀 token(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/dialog-width-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:`TIER {sm:400,md:480,lg:640,xl:960}` ↔ 寬度檔位表;`INSET=48` ↔ token。改法 = dialog.tsx 匯出檔位常數由閘 import(或解析 spec 表)(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/field-view-font-size-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:`SPEC_PX {sm:14,md:14,lg:16}` ↔ typography.css `--font-body-size` / body-lg;改法 = getComputedStyle 讀 token(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/focus-geometry-browser-audit.mjs": {
+      "expires": "2027-03-01",
+      "why": "可能程式抄了規則的值(4px 門檻),未逐行驗(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/form-gap-token-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:`EXPECTED {md:'16px', lg:'24px'}` ↔ `--layout-space-loose`;改法 = 讀 layoutSpace.css 兩個密度值(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/i18n-en-us-labels-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:`EXPECTED_OPERATOR_EXCEPTIONS = ['operatorHasAllOf','operatorIsRelative']` ↔ 同一句裡的兩個鍵名。改法:從該句解析 `` `operator…` `` 鍵名;另一個讀法是讀覆蓋表 `lib/i18n/en-us-filter-operators.json` 的 exception 欄,但那會變成拿自己驗自己(這份清單是獨立於覆蓋表的第二把鎖)(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/tools/i18n-labels-override-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:DS 預設中文(「思考中 / 思考過程」「向左捲動」等,程式裡出現 16 處)↔ 各 spec 的預設字。改法:預設字從元件原始碼的 t() / 預設字物件讀(`scripts/lib/i18n-catalog.mjs` 已能讀出),不在閘裡再寫一份(未逐行驗)(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/static/inline-action-hand-craft-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:`ROW_HOSTS` ↔ inline-action.spec.md「Real case 表」的「Inline Action」宿主欄。改法:解析 Real case 表裡標 Inline Action 的宿主名(表是散文表,解析要容錯;做不到時至少用 selftest 比對兩份清單)(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/static/inline-edit-view-geometry-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:讀 uiSize.css,但期望的公式字串寫在程式(:79)↔ uiSize.spec.md「Field Control Vertical Padding」表那一格的公式。改法:從 spec 表那一格抽出公式(萬用字元換成 sm / md / lg)再比對 uiSize.css(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/link-input-error-text-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "可能程式抄了規則的值:「框下 4px(= Field 欄內 `gap-1`)」在程式裡多半寫成數字,未逐行驗(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/menu-message-row-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:`ROW_H {sm:28,md:32,lg:36}` ↔ uiSize.css `--field-height-*`;`GROUP_PAD = 8` ↔ MenuGroup `py-2`(已以 value: 綁住 spec 引文);`ICON {16,16,20}` ↔ item-anatomy.tsx `ICON_SIZE`;`TEXT` 文案 ↔ 各元件預設字。改法:ROW_H 讀 uiSize.css `:root`(或頁面 computed `--field-height-*`);ICON 從 item-anatomy.tsx 解析;TEXT 從元件原始碼預設字讀(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/tools/open-close-motion-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:`RESIZE_SPEC = { duration: '250ms', easing: 'cubic-bezier(0.2, 0, 0, 1)' }`(:619)↔ motion.spec.md 表與 motion.css token。改法:頁面上讀 `--motion-duration-surface` / `--motion-easing-standard` 的計算值再比。字串常數,value: 不適用(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/overlay-cover-anchor-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:`PAD = 8` ↔ popover.spec.md「定位」`collisionPadding` 8。檔頭寫明期望值照規格自己算、不 import 元件常數(讀元件常數就成了自己驗自己);要改成讀正本,得先讓 spec 把 8 放進機器可讀的標記段(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:`POPOVER_LOCKED_LOOSE_PX = 16` ↔ density.spec.md 情境 1 表的 Popover 列(`data-layout-space=\"md\"`,md 的 loose = 16)。改法:在頁面上讀 `[data-layout-space=md]` 解出來的 `--layout-space-loose`;其餘量頁面的計算值(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/overlay-header-actions-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:`DIVIDER_INSET_PX = 8` ↔ action-bar.spec.md「分隔線幾何」的「線長 = 按鈕原生高 − 8」(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/overlay-height-cap-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:`LIST_ROWS = 9`、`LIST_TOP_PAD_PX = 8`、`LIST_ROW_PX = 32`、`DESCRIBED_ROWS = 5`、`DESCRIBED_ROW_PX = 49.6` ↔ command.spec.md「清單捲動上限(半列原則)」的 N 列與列高 token。改法:列高讀頁面上解出來的 `--field-height-*`,N 改由 spec 的標記段提供(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/overlay-height-ssot-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值(結構清單):程式裡的浮層元件表 ↔ elevation.spec.md「浮層高度上限」那張表,程式沒讀 spec。改法:照 overlay-density-lock 的做法讀 spec 表來比對(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/row-suffix-first-line-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值(小):`FIELD_GAP = 8` ↔ field-wrapper 的 `gap-2`(欄位控件值 → 箭頭;註解說不走這條規則)。改法:在頁面上讀 field-wrapper 的計算 gap(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/static/sizing-props-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:`SIZING_MODE_ALIASES` / `REMOVED_JSX` / `DIALOG_WIDTH_TIER_NAMES`(sm/md/lg/xl)↔ props-naming.md「尺寸參數」與 dialog.spec.md「寬度檔位」。改法:讀 dialog.spec.md 檔位表與 props-naming 的改名對照(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/sortable-list-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值(允許清單):「可以自己拿 SortableContext 的檔:元件本身 + 水平分頁列」↔ tabs.spec.md「拖曳排序」(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/static/status-color-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:四個檔的清單(ProgressBar / CircularProgress / Steps / Calendar)↔ color.spec.md「Status」機械強制那句列出的 status 元件。改法:spec 加一個列出元件的標記段(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/steps-connector-geometry-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:`V_MIN_LINE_PX = 24`、`H_MIN_LINE_PX = 12`、`GAP_PX = 8` ↔ steps.spec.md「Connector 幾何」。改法:把 spec 的數值包進標記段讓閘讀(讀 steps.tsx 的常數會變成自己驗自己)(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/tests/test-2-scenario-architecture.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:A1–A6 / B1–B7 / 鏡像 7 項的案例清單寫在程式裡 ↔ scenario-definition.md §4 的三張表(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "copied:scripts/gates/browser/tree-view-step-navigation-invariant.mjs": {
+      "expires": "2027-03-01",
+      "why": "程式抄了規則的值:`WINDOW_MS = 500` ↔ tree-view.spec.md「連點保護」的 500ms。改法:spec 加標記段(改法:讀正本,或常數加 value: 綁 canonical 那一句;清單 / 名稱 / 正規式目前沒有綁法,先改成讀正本)"
+    },
+    "backlog-reconcile.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:CI 閘:PR 提到的未結待辦必須回寫正本、verifiedAt 在 main 上;規則只住 governance/backlog/README.md 第 7 條(非 canonical)。先把「做過的事要回寫待辦正本」寫進 work-process.md 再宣告"
+    },
+    "build-fork-governance.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:依 fork-hook-classification.json 產生 ds-canonical/fork/ corpus;四桶分類規則只住程式檔頭與那份 JSON。該寫進 scenario-definition.md「Governance 取得」段"
+    },
+    "build-release-bom.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:產生 / 驗證發版封存檔 BOM;release-workflow.json steps 沒有 BOM 完成條件。該在 steps.id=publish 加"
+    },
+    "ci-install-cjk-font.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:安裝步驟:CI runner 裝寫死版本的中文字型;規則只住程式檔頭、BL-276 與 ci-workflow-scope.test.mjs"
+    },
+    "ci-tail-keep-annotations.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:CI 濾器工具,讓失敗的 ::error 註解留下;canonical 沒有「CI 失敗必須有註解」的規則句"
+    },
+    "codex-run-guarded.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:Codex 守衛入口;守衛規則住 memory feedback_codex_full_access_standing_auth.md。該寫進 skills/codex-collab/SKILL.md"
+    },
+    "consumer-pr-merge.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:consumer 前置修復 PR 的 exact-head squash merge;AGENTS 第 5 步講 template exact-version PR(跨類別)。該進 release-workflow.json automation.consumers"
+    },
+    "consumer-source-harness.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:受保護範本的 workspace / build script 常數與 import 閉包;規則只住程式常數與註解"
+    },
+    "ensure-playwright-browsers.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:安裝工具:佈建釘選的 Playwright 瀏覽器並跑 smoke;canonical 沒有瀏覽器佈建規則"
+    },
+    "gen-build-info.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:產生 storybook build-info.json;「預覽必帶 commit 身分」只住程式檔頭。該寫進 self-verify.md"
+    },
+    "gen-ds-story-manifest.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:產生 ds-story-manifest.json;canonical 只規定拿 manifest 當母集,沒規定怎麼產生"
+    },
+    "gen-llms-txt.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:從 spec frontmatter 產生 llms.txt;canonical 找不到 llms.txt,規則只住程式檔頭"
+    },
+    "gen-component-indexes.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:產生元件 index.ts re-export;canonical 只把它列成生成物,沒有規則句"
+    },
+    "gen-provider-runtime-validator.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:把 provider schema 編成 Ajv validator 的產生器;canonical 沒有對應規則句"
+    },
+    "generate-governance-metadata.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:產生確定性治理 metadata,build graph 的一個階段;canonical 沒有它判的規則句"
+    },
+    "generate-product-template-package-lock.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:產品範本 package-lock 產生器轉接器;scenario-definition.md 只敘述流程,沒有它判的規則句"
+    },
+    "governance-content-debt.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:內容欠債基準的唯一寫入口(只准縮);棘輪規則住程式檔頭與 governance-check"
+    },
+    "governance-snapshot.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:把 repo 帳本雜湊成 control-plane snapshot 的工具;canonical 沒有規則句"
+    },
+    "install-candidate-dependencies.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:安裝候選依賴並做差集式弱點稽核;「只擋候選新增的弱點」住共用 lib 與程式註解"
+    },
+    "mirror-run-artifact-identity.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:讀回 mirror evidence artifact 的 Actions 身分;信任規則只住程式註解"
+    },
+    "produce-hook-enforced-evidence.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:跑 hook enforcement suite 產生證據;hook-evidence-plan.json 只有資料欄位,沒有規則句"
+    },
+    "produce-standard-ci-evidence.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:產生 standard CI 證據報告;canonical 沒有它判的規則句"
+    },
+    "product-template-scaffold-lock.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:範本 scaffold 的位元組 / mode lock;scenario-definition.md 只敘述重驗流程,沒有它自己判的規則"
+    },
+    "propose-provider-cli-package-content.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:產生 provider CLI 套件內容提案;infra/governance/providers 只有資料 / schema"
+    },
+    "refresh-fork-launchers.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:把 fork 接線骨架刷新進消費端;§15 契約只住程式檔頭"
+    },
+    "release-bom-contract.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:release-bom.json 的可執行 schema;規則只住程式本身"
+    },
+    "release-finalizer-mirror-handoff.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:從 finalizer run 推導 mirror handoff;規則只住程式註解"
+    },
+    "release-npm-lib.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:發版 npm 共用 primitives;自己不判完成條件,由呼叫端宣告。該移進 scripts/lib"
+    },
+    "release-recover-npm-assets.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:事故復原工具:從 registry 取回 exact tarball;failure-class-registry 只提事故類別"
+    },
+    "release-remote-tag.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:解析簽章 annotated tag、防 tag 被移動;release-workflow.json 沒有 tag 完成條件。該加在 steps.id=publish"
+    },
+    "release-sbom.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:產生發版 SBOM;infra/governance 沒有 SBOM 規則句"
+    },
+    "release-set.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:計算六檔 release set digest;release-workflow.json 只有 github-release-immutable 代號,沒有說到六檔集合"
+    },
+    "release-stage-run-identity.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:讀回 native-stage 的 Actions 身分;信任規則只住程式註解"
+    },
+    "run-provider-hook.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:provider 事件轉 canonical hook group 的轉接器(adapter never invents a rule);registrations.json 不在 canonical 範圍"
+    },
+    "run-verified-npm.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:驗證後執行 npm 的工具;canonical 沒有規則句"
+    },
+    "setup-authority-governance.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:authority 端依賴安裝 / 執行環境驗證;scenario-definition 的 setup:all 對應 setup-workspace,這支沒有規則句"
+    },
+    "setup-governance-hooks.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:設定 git core.hooksPath=.husky 的安裝步驟;canonical 沒有對應句"
+    },
+    "story-screenshots.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:零斷言的截圖工具;M13 講 AI 第 2 次問就截圖的觸發,這支不判觸發"
+    },
+    "sync-exact-workspace-dependencies.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:同步 workspace 的 exact 依賴;canonical 沒有規則句"
+    },
+    "sync-governance-baseline-mirrors.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:同步治理基準 mirror 集合;canonical 沒有規則句"
+    },
+    "sync-harness-authority-bindings.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:從 harness inventory 產生 lane 綁定;infra/governance/providers 只有資料"
+    },
+    "sync-plugin-aliases.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:依 plugin-aliases.json 建 alias 連結;registry 住 packages/governance/canonical,不在 canonical 範圍"
+    },
+    "sync-template-canonical-app.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:範本 App.tsx 與出貨副本逐字相同的閘;canonical 只列路徑。該寫進 scenario-definition.md"
+    },
+    "sync-version-to-all-manifests.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:把版本同步到 plugin / marketplace / lock 的產生器;只在 historical-bugs.md 被提到"
+    },
+    "verify-mirror-evidence.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:拿 mirror 樹對 protected-base allowlist 驗證;規則只住程式註解"
+    },
+    "verify-mirror-release.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:認證 mirror 對應的 ordinary release(tag→commit→tree+BOM+SLSA);canonical 沒有對應句"
+    },
+    "verify-privileged-change.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:從 protected base 驗候選樹的特權變更;privileged-trust-roots.json 只有資料"
+    },
+    "verify-upgrade-provenance.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:消費端驗整條升級出處鏈;consumer-upgrade-protocol.json 沒有出處鏈的句子"
+    },
+    "visual-baseline-diff-report.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:基準重拍的歸因報告;AGENTS「Visual baseline」講 user 核准,不是歸因分類"
+    },
+    "visual-baseline-review-package.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:產生審核包;AGENTS「Visual baseline」管核准與套用,審核包格式沒有規則句"
+    },
+    "visual-manifest-intersect.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:只拍參考樹有的 story 的過濾工具;只在 historical-bugs.md 被提到"
+    },
+    "visual-rebake-request.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:PR 分支重拍請求檔的閘;規則只住程式檔頭與待辦總帳 R3"
+    },
+    "workflow-static-validation.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:workflow 資料驗證器(不准經 node -e 傳程式碼);canonical 沒有這句"
+    },
+    "test-hook-evidence-plan.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:驗 hook 證據計畫的維度等於覆蓋矩陣的 HOOK-ENFORCED 維度、每支 hook 都有 canonical test;規則只住 lib/hook-evidence-plan.mjs 與 schema 標題。應在覆蓋表或 harness-authority-contracts.json 補一句"
+    },
+    "test-neutral-audit-evidence.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:驗稽核 / 視覺寫證據的腳本只寫進 git 目錄下的中立證據區;runtime-evidence-retention.md 管保留週期不管寫入位置(跨類別)。應寫進 runtime-evidence-retention.md 或 harness contract"
+    },
+    "test-devmode-visual.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:測 Storybook devmode addon 的紅線與間距標籤畫法;作者工具行為,canonical 沒有規則句。要宣告得先為 ds-devmode 寫一份 spec"
+    },
+    "test-devmode-geometry-invariant.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:驗 devmode 疊層在 DPR 1 / 1.25 / 2 的對齊與 addon preset 只登記一次;規則只寫在 throw 訊息。應補進 devmode spec"
+    },
+    "test-authority-generation-reaper.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:測同步交易殘留鎖回收的存活判斷與時間窗;M36(b') / M37 都沒寫鎖回收判法,規則只住測試檔頭。應寫進同步交易的治理 reference"
+    },
+    "test-build-fork-filesystem-safety.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:測 fork 產生器的 skill 投影改寫與 symlink 安全;產生器行為,canonical 沒有規則句。應由 fork 產生器 charter 承載"
+    },
+    "test-canonical-path-containment.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:測 isContainedPath 在 POSIX / Windows 判路徑是否在根目錄內;通用安全工具,canonical 沒有規則句"
+    },
+    "test-check-codex-freshness-authorization.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:測 --probe 不帶 --allow-model 必須拒絕呼叫模型;--allow-model 只寫在 infra/governance/README.md(非 JSON contract)。應補進 providers 的 JSON contract"
+    },
+    "test-claude-permission-policy.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:測 Claude 權限政策產生器;規則只在測試註解與 memory。應寫進 provider adapter 的 canonical 政策 JSON"
+    },
+    "test-cloud-portability-invariants.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:測 committed sandbox 設定雲端可存活、不含本機絕對路徑;事故規則只在測試註解。應寫進雲端可攜性 canonical reference"
+    },
+    "test-deterministic-vite-output.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:測 vite 建置輸出的確定性;建置工具行為,canonical 沒有規則句"
+    },
+    "test-governance-baseline-mirrors.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:測視覺基準鏡像 symlink 的產生、漂移偵測與 containment;產生器機制,canonical 沒有規則句"
+    },
+    "test-governance-build-graph-transaction.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:測 build graph 整圖交易(dirty 輸出、journal 復原、冪等);M36(b') 與它斷言的內容對不上(跨類別),規則只住 canonical-sync-transaction 程式"
+    },
+    "test-governance-runtime-evidence.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:測治理證據路徑解析器的防逃逸 / 防下毒;harness contract 把它綁到 closed schema 那句但測試沒驗那句。應改正 contract 綁定或補證據根位置規則"
+    },
+    "test-governance-visual-baselines.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:測視覺基準路徑 lib 的中立、封閉、防下毒;AGENTS「Visual baseline」講核准語意不是路徑安全(跨類別)"
+    },
+    "test-instruction-mirror-safety.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:測 instruction 鏡像內容 / 權限一致與 symlink 哨兵;產生器檔案安全,canonical 沒有規則句"
+    },
+    "test-npm-registry-mirror.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:測 BL-217 npm registry 鏡像;規則只住 backlog BL-217 與程式檔頭。應寫進 infra/governance 供應鏈 JSON contract"
+    },
+    "test-plugin-alias-contract.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:驗 plugin 別名只解析到 providers.json 宣告的目錄;規則住 lib 與 packages/governance/canonical/providers.json(非 canonical 範圍)。應在 harness-authority-contracts.json 補 claim"
+    },
+    "test-privileged-change-authorization.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:驗特權閉包、issuer 輪替與撤銷;privileged-trust-roots.json 只有資料。應在 harness-authority-contracts.json 補 claim"
+    },
+    "test-provider-hook-output-transport.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:驗 provider hook 輸出傳輸與子行程失敗分類;規則只在程式註解與 CLAUDE.md adapter。應寫進 hooks charter 或 harness contract"
+    },
+    "test-replay-path-scope.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:驗 governance:check 只對宣告過的副檔名重播 hook;規則只住 lib/replay-path-scope.mjs 與 BL-152。應在 harness contract 或 hooks charter 補"
+    },
+    "test-rewrite-declaration-path-aliases.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:build:dts 第二步的產生器行為測試;純建置工具,沒有 canonical 規則句"
+    },
+    "test-skipped-release-upgrade.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:驗跳版升級給人話錯誤;「逐版是安全不變量」只在 refresh-fork-launchers.mjs 與 BL-209。應補進 consumer-upgrade-protocol.json"
+    },
+    "test-sync-atomicity.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:驗 refreshLaunchers 用 tmp + rename 原子寫入;契約只在 refresh-fork-launchers.mjs 檔內註解。應寫進 harness contract 的 consumer-transactional-upgrade"
+    },
+    "test-sync-version-safety.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:驗版本同步的原子推進與冪等;規則只在程式與 BL-055 事故註記,release-workflow.json 只有 version-bumped-before-merge(範圍不同)。應補進 release-workflow.json pr-checks"
+    },
+    "test-upgrade-provenance-shape.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:驗讀真實 npm audit signatures 輸出形狀;工具相容性測試,canonical 沒有規則句"
+    },
+    "data-table-perception-annotate.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:CI 紅燈時把 dpr2 感知那一步的紀錄印成 GitHub annotation 的工具,只讀不判、結束碼恆 0;判準在 data-table-scroll-perception / handle-position。可在 data-table-scroll-performance.spec.md「CI 證據」段寫明"
+    },
+    "i18n-label-catalog.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:規則「I18nProvider 可換的鍵只有一份來源、型別與 README 鍵清單由 t() 呼叫產生」只住 src/lib/i18n/README.md(非 canonical)與本檔 @gate-contract。應寫進 ui-development.md i18n 段或另開 i18n spec"
+    },
+    "layout-space-story-coherence.mjs": {
+      "expires": "2027-01-31",
+      "why": "T6:規則「layoutSpace.stories.tsx 的 SpaceRow 顯示值必須等於 layoutSpace.css 真值」只住本檔檔頭。應補進 layoutSpace.spec.md 或 story-rules.md"
+    },
+    "hook:auto_regen_ds_barrel.sh": {
+      "expires": "2027-01-31",
+      "why": "T6:PostToolUse 自動重跑元件 index 與 barrel 產生器的修補型 hook,不判不擋;「增刪元件後 barrel 自動重產」只住 hook 檔頭的 user directive(2026-05-23)。應把重產時機寫進 ui-development.md「Root barrel front-door 排除」段"
+    },
+    "hook:log_governance_fires.sh": {
+      "expires": "2027-01-31",
+      "why": "T6:opt-in 遙測紀錄器,不判不擋;knowledge-prune / governance-health 只把 log 當讀取來源,沒有規則句規定要記。檔頭引的「M18 governance must be instrumented」與現行 M18 對不上(過期引用),應改指 knowledge-prune/SKILL.md 資料來源段"
+    },
+    "verify-consumer-css-entry.mjs": {
+      "expires": "2027-02-28",
+      "why": "BL-377 名稱篩選補 verify- 才進名單:消費端 CSS 入口三片段的規則只住 packages/design-system/README.md「Quick start」與閘檔頭,不在任何規則檔 —— 先寫進 ds-canonical 規則檔(例 ui-development.md)再宣告"
+    },
+    "verify-backlog.mjs": {
+      "expires": "2027-02-28",
+      "why": "BL-377 名稱篩選補 verify- 才進名單:待辦對帳工具(有 OPEN 就 exit 1,不能當 PR 閘);它對應的規則只住 governance/backlog/README.md 規則 6,不在規則檔 —— 改名成不像閘的名字或寫進規則檔再宣告"
+    },
+    "verify-preview-head.mjs": {
+      "expires": "2027-02-28",
+      "why": "BL-377 名稱篩選補 verify- 才進名單:交預覽連結前手動跑的查核工具(要連 Netlify);「預覽不是這個 commit 就不要叫 user 去看」只住 governance/memory/reference_deploy_targets.md,不在規則檔 —— 寫進 AGENTS.md「# Git / release canonical」第 1 步或改名再宣告"
+    }
+  },
+  "valueRolesCount": 20,
+  "valueRoles": [
+    "agent-logo-continuity-invariant.mjs:STALL_MS=control-injection",
+    "calendar-detail-viewport-invariant.mjs:PREMISE_MARGIN=fixture",
+    "calendar-month-invariant.mjs:SQUEEZE_PX=fixture",
+    "data-table-in-field-width-invariant.mjs:CONSUMER_WIDTH_PX=fixture",
+    "data-table-row-estimate-density-invariant.mjs:HUG_SCROLL_TOP_PX=fixture",
+    "data-table-row-estimate-density-invariant.mjs:HUG_PROG_SCROLL_PX=fixture",
+    "dialog-coexist-scroll-lock-invariant.mjs:TALL_PX=fixture",
+    "doc-heading-inventory-invariant.mjs:GAMMA_PUSH_PX=control-injection",
+    "doc-heading-inventory-invariant.mjs:DELTA_PULL_PX=control-injection",
+    "field-view-font-size-invariant.mjs:SENTINEL_PX=fixture",
+    "global-body-font-invariant.mjs:PROBE_PX=fixture",
+    "open-close-motion-invariant.mjs:HANDOFF_DELAY_MS=control-injection",
+    "open-close-motion-invariant.mjs:LATE_TIMER_MS=control-injection",
+    "overflow-reveal-selected-invariant.mjs:REVEAL_BIAS_PX=control-injection",
+    "overflow-reveal-selected-invariant.mjs:REVEAL_SHRINK_PX=fixture",
+    "overflow-reveal-selected-invariant.mjs:REVEAL_WHEEL_DELTA_PX=fixture",
+    "release-self-audit.mjs:MAX_LISTED_PATHS=output-cap",
+    "lib/shifted-date.mjs:SHIFTED_DATE_TARGET_MS=fixture",
+    "lib/storybook-static-snapshot.mjs:MAX_NAMED_FILES=output-cap",
+    "lib/visual-audit-annotations.mjs:ANNOTATION_LIMIT=output-cap"
+  ]
+}

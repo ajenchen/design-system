@@ -18,13 +18,14 @@ import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } fr
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { DescriptionPresenceContext, useDescriptionPresence, useRegisterDescription } from "@/design-system/lib/overlay-description"
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
  * Dialog (Modal) — Radix Dialog + 設計系統 token
  *
  * ── Layout ──
  * px = layout-space-loose, header/footer py = layout-space-tight。
- * Body pt = layout-space-tight, pb = layout-space-bottom。
+ * Body 上下不寫死:由容器依第一個 / 最後一個東西判(layoutSpace.spec.md 規則 4;值住 layoutSpace.css,見下方 DialogBody 註解)。
  * Density:繼承 page `data-density`(v5 校準,跟 Sheet 對齊;header 自動對齊
  * `--chrome-header-height` 48/56)。詳 dialog.spec.md「Density」節。
  *
@@ -68,7 +69,7 @@ const DialogClose = DialogPrimitive.Close
 // 寫在那邊的常數註解。寬度那條算法(下方 maxWidth)也讀同一個 MODAL_VIEWPORT_INSET。
 // 寬度檔位(2026-11-15 A18;user 2026-11-11「對話框寬:訂檔位」,定義與用途 → dialog.spec.md「寬度檔位」)。值 = 寬螢幕時的寬,也是上限。
 // 檔位表**只住這裡**與 spec 那張表(元件級常數,同 Toast 360、AgentPanel 400 / 640;不開全域 token)。DS 自己的元件、範例只寫檔名。
-// 閘:scripts/dialog-width-invariant.mjs(1440 寬量到這四個值;--selftest 把表改壞必紅)。
+// 閘:scripts/gates/browser/dialog-width-invariant.mjs(1440 寬量到這四個值;--selftest 把表改壞必紅)。
 const DIALOG_WIDTH_TIERS = { sm: 400, md: 480, lg: 640, xl: 960 } as const
 type DialogWidthTier = keyof typeof DIALOG_WIDTH_TIERS
 // 所在區塊(containing block)的寬 / 高:沒傳 portalContainer → 視窗;傳了 → 那個帶 transform 的舞台(fixed 以它為準)。
@@ -208,7 +209,7 @@ const DialogContent = React.forwardRef<
   // `removeScrollBar` 保留預設 true,與一般 modal 同款:body 有捲軸時拿掉並以 padding 補寬防跳版;並排佈局 body 沒捲軸 → gap 0,
   // 開關對話框常駐區 0px 位移(閘量)。
   // **限制**:常駐區自己 portal 到 body 的非模態浮層不在 shards 裡,滾輪會被擋 —— 與已裝版本 Radix 在一般 modal 裡開 Popover 同款限制。
-  // 閘:scripts/dialog-coexist-scroll-lock-invariant.mjs(舞台空白處合成滾輪 scrollTop 不變 / 常駐區清單會動 / 一般 modal 照舊鎖;--selftest 在頁面上拆掉鎖必紅)。
+  // 閘:scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs(舞台空白處合成滾輪 scrollTop 不變 / 常駐區清單會動 / 一般 modal 照舊鎖;--selftest 在頁面上拆掉鎖必紅)。
   const [scrollShards, setScrollShards] = React.useState<Array<{ current: Element }>>(NO_SCROLL_SHARDS)
   React.useEffect(() => {
     if (!persistentElements || !contentEl) { setScrollShards(NO_SCROLL_SHARDS); return }
@@ -253,7 +254,7 @@ const DialogContent = React.forwardRef<
   // 寬:width(檔位名或 px)> 預設 md。
   const tierPx = typeof width === 'string' ? DIALOG_WIDTH_TIERS[width] : undefined
   if (process.env.NODE_ENV !== 'production' && typeof width === 'string' && tierPx === undefined) {
-    console.warn(`[DialogContent] 不認得的寬度檔位 \`${width}\`(只有 sm / md / lg / xl,或傳數字 px);這次以 md 為準。`)
+    dsDevWarn('dialog/unknown-width-tier', `[DialogContent] 不認得的寬度檔位 \`${width}\`(只有 sm / md / lg / xl,或傳數字 px);這次以 md 為準。`)
   }
   const widthCss = typeof width === 'number' ? `${width}px` : `${tierPx ?? DIALOG_WIDTH_TIERS.md}px`
   // 上限只有一條公式,兩種模式共吃 —— 這就是「高度都不會超過最大高度」(全 DS 同一支 capHeight,與錨定浮層共用)。
@@ -323,6 +324,8 @@ const DialogContent = React.forwardRef<
       // 效果:md page → body px-loose 16 / header py-tight 12(header 48);lg page → 24 / 16(header 56),隨 page。
       // 「modal 要寬鬆」需求在 lg 階自然滿足(Polaris modal 16 = 世界級下限,證明 md 16 合格);「button 不撐高
       // header」由 ui-size 繼承 page 解決(button=page sm),與 layout-space 鎖不鎖無關 → 故不需鎖。
+      // data-dialog-height:高度軸給樣式認(layoutSpace.css:hug 的主體只放一個 Empty → 上下各 bottom;fill 照舊置中 —— empty.spec.md「垂直定位」判準第 1 條)
+      data-dialog-height={height}
       onOpenAutoFocus={handleOpenAutoFocus}
       onCloseAutoFocus={exitFocus.onCloseAutoFocus}
       {...guardOutside}
@@ -346,7 +349,7 @@ const DialogContent = React.forwardRef<
         // 是為了在 keyframe 的 `transform` 裡重寫置中位移(v3 的 -translate-x-1/2 也走 transform,會被 keyframe 蓋掉);
         // Tailwind v4 的 -translate-x-1/2 改寫進獨立的 `translate` 屬性,不再被 keyframe 蓋掉,兩者相加 = 第一幀
         // 中心落在視窗中心左 w/2、上 0.48h 處(實測 -240px / -90.72px)。shadcn v4 版本已把這兩組 class 拿掉。
-        // 閘:scripts/dialog-coexistence-invariant.mjs「進場第一幀」(靜態禁同用 + 第一幀幾何 + 對照組)。開著換寬(`width` 換檔)= surfaceResizeMotion:250ms 兩頭緩、中心不動,打開那一下不過渡、減少動態下直接換(dialog.spec.md「動畫」表「開著換寬」列;產品只改 `width`)。
+        // 閘:scripts/gates/browser/dialog-coexistence-invariant.mjs「進場第一幀」(靜態禁同用 + 第一幀幾何 + 對照組)。開著換寬(`width` 換檔)= surfaceResizeMotion:250ms 兩頭緩、中心不動,打開那一下不過渡、減少動態下直接換(dialog.spec.md「動畫」表「開著換寬」列;產品只改 `width`)。
         surfaceMotion, surfaceResizeMotion,
         "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0",
         "data-[state=closed]:zoom-out-95 not-data-[state=closed]:zoom-in-95",
@@ -460,18 +463,13 @@ DialogHeader.displayName = "DialogHeader"
 //
 // ── List-as-region 場景(menu group / Cmd+K)──
 // 不再提供 `flush` variant(2026-05-01 移除,先前曾叫 `variant="list"`)。
-// **canonical pattern** = consumer 自管 list outer wrapper(標 data-layout-region="unbounded")+ 用 `className` 撤掉左右 chrome padding;
-// 上下由容器自己判:清單在最前面 → 頂 0、在最後面 → 底 0(layoutSpace.css;2026-11-27 起頂部也自判,不再寫 !pt-0 / !pb-0):
-// ```tsx
-// <DialogBody className="!px-0">
-//   <div data-layout-region="unbounded" className="py-2">  {/* list outer wrapper 自帶 py-2(menu group canonical)*/}
-//     {items.map(item => <MenuItem className="px-[var(--layout-space-loose)] rounded-md" />)}
-//   </div>
-// </DialogBody>
-// ```
+// **canonical pattern** = `className="!px-0"` 撤掉左右 chrome padding + 清單(`Command` 根傳 `gutter="surface"`:列的左右內距在容器設一次,
+// 單列不寫 className 改內距;CommandList 自帶 unbounded 標記)。上下由容器自己判:清單在最前面 → 頂 0、在最後面 → 底 0
+// (layoutSpace.css;2026-11-27 起頂部也自判,不再寫 !pt-0 / !pb-0)。規則住 overlay-surface.spec.md「List-as-region in overlay body」,
+// 範例 = dialog.stories.tsx「選擇標籤」(2026-12-11 前這裡的範例把 px-loose rounded-md 寫在單列 MenuItem,BL-410 同族)。
 // **rationale**:flush 只為 list-only body 省一行 className,但 (a) 多一個 row(search / banner)
 // 就破功 → 保留 chrome padding 反而更穩,(b) 加新 variant 不解決底層脆弱(consumer 仍要管 list py
-// 且 item px-loose),反而把 1 個 surface decision 拆兩 API。世界級主流(Material/Atlassian/Mantine/
+// 與列的左右內距),反而把 1 個 surface decision 拆兩 API。世界級主流(Material/Atlassian/Mantine/
 // shadcn)無 universal LayoutBody flush variant,Polaris flush API 只用於極窄 scope。
 // 詳 `tokens/layoutSpace/layoutSpace.spec.md`「List-as-region in overlay body」節
 // `className` forward 到 **inner content div**(非外層 ScrollArea wrapper)——
@@ -610,7 +608,7 @@ export const dialogMeta = {
   variants: {
 
   },
-  // 寬度檔位(2026-11-15 A18):key 對齊 dialog.spec.md frontmatter `sizes`(scripts/compile-stories.mjs 比對 key);
+  // 寬度檔位(2026-11-15 A18):key 對齊 dialog.spec.md frontmatter `sizes`(scripts/gates/static/compile-stories.mjs 比對 key);
   // 數值只住上方 DIALOG_WIDTH_TIERS 與 spec 檔位表,這裡不再寫一份(寬度檔沒有控件的高度 / 圖示 / 字級三欄)。
   sizes: {
     sm: {},

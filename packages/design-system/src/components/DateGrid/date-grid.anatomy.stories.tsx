@@ -2,7 +2,7 @@ import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
 import { zhTW } from 'date-fns/locale/zh-TW'
 import type { DateRange } from 'react-day-picker'
-import { DateGrid } from './date-grid'
+import { DateGrid, DATE_GRID_CLASSNAMES } from './date-grid'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 
@@ -216,7 +216,7 @@ export const Inspector = {
 
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-3">
-                <Legend c={Z.pad} label="外層 p-3" />
+                <Legend c={Z.pad} label="每張月曆的內距(md 12)" />
                 <Legend c={Z.head} label="月份 caption h-field-xs" />
                 <Legend c={Z.grid} label="日格 h-field-sm" />
                 <Legend c={Z.cell} label="星期標頭 h-field-sm" />
@@ -253,8 +253,8 @@ export const Inspector = {
               <div className="py-2 border-b border-divider">
                 <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Layout</span>
               </div>
-              <PropRow label="外層 padding">p-3 · 12px</PropRow>
-              <PropRow label="月份並排 gap">gap-4 · 16px</PropRow>
+              <PropRow label="每張月曆內距">左右 --item-px、上下 --field-px · md 12</PropRow>
+              <PropRow label="月份並排">不設 gap · 兩張各自的內距相加(md 24)</PropRow>
               <PropRow label="日格尺寸">h-field-sm · 28×28 (md) / 32×32 (lg)</PropRow>
               <PropRow label="星期標頭">h-field-sm · md 28 / lg 32(與 day cell 同 token 同節奏;寬度 table-native 自動)</PropRow>
               <PropRow label="Nav 按鈕">size=xs iconOnly · 24×24</PropRow>
@@ -406,10 +406,10 @@ export const SizeMatrix = {
           </thead>
           <tbody>
             <tr>
-              <Td mono>外層容器</Td>
-              <Td mono>padding 12px</Td>
-              <Td mono>p-3</Td>
-              <Td>月曆四周留白,給 popup / card 邊距</Td>
+              <Td mono>每張月曆(month)</Td>
+              <Td mono>左右 --item-px、上下 --field-px(md 12)</Td>
+              <Td mono>{DATE_GRID_CLASSNAMES.month.split(' ').filter((c) => /^p[xy]-/.test(c)).join(' ')}</Td>
+              <Td>每張月曆自己四周留白;單張時就是面板邊到第一格的距離</Td>
             </tr>
             <tr>
               <Td mono>月份 caption</Td>
@@ -425,8 +425,8 @@ export const SizeMatrix = {
             </tr>
             <tr>
               <Td mono>星期標頭</Td>
-              <Td mono>h 28px(寬 table-native 自動)</Td>
-              <Td mono>h-7</Td>
+              <Td mono>md 28 / lg 32(寬 table-native 自動)</Td>
+              <Td mono>{DATE_GRID_CLASSNAMES.weekday.split(' ').filter((c) => c.startsWith('h-')).join(' ')}</Td>
               <Td>寬度由 table 自動對齊日格</Td>
             </tr>
             <tr>
@@ -436,10 +436,10 @@ export const SizeMatrix = {
               <Td><span className="text-fg-secondary font-medium">隨 density 縮放</span></Td>
             </tr>
             <tr>
-              <Td mono>月份 gap</Td>
-              <Td mono>16px</Td>
-              <Td mono>gap-4 (sm:flex-row)</Td>
-              <Td>多月並排時(numberOfMonths ≥ 2)</Td>
+              <Td mono>月份之間</Td>
+              <Td mono>不設 gap(兩份內距,md 24)</Td>
+              <Td mono>{DATE_GRID_CLASSNAMES.months}</Td>
+              <Td>多月並排時(numberOfMonths ≥ 2);間距來自每張月曆自己的左右內距(date-grid.spec.md「Spacing canonical」)</Td>
             </tr>
           </tbody>
         </table>

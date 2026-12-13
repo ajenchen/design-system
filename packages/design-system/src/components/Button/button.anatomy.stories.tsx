@@ -229,6 +229,8 @@ export const Overview = {
                 ['loading', 'boolean', 'false', 'CircularProgress(indeterminate)+ 可聚焦的停用(aria-busy + aria-disabled,擋掉觸發、焦點留著)'],
                 ['width', "'hug' | 'fill'", "'hug'", '寬度模式:跟內容 / 撐滿父容器(直排按鈕群組自動 fill)'],
                 ['dismiss', 'boolean', 'false', 'X close 視覺弱化（強制 variant=text + iconOnly=true）'],
+                ['inline', 'boolean', 'false', '句中連結(只配 link):沒有盒子,字跟著句子,有底線;與 standalone 擇一'],
+                ['standalone', 'boolean', 'false', '獨立文字連結(只配 link):沒有盒子、沒有底線,字跟上下的內文對齊;與 inline 擇一'],
                 ['asChild', 'boolean', 'false', '透過 Radix Slot 套用至子元件'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>

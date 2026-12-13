@@ -608,6 +608,27 @@ export function sanitizeHarnessEnvironment(environment = process.env, { isolated
   return sanitized
 }
 
+/**
+ * 隔離子行程的環境,夜間執行器(executeHarnessCommand)與 PR 上跑夜間測試的 scripts/gates/static/run-nightly-harness-for-changes.mjs 共用這一份,
+ * 兩邊不各自組。先在外層環境解析已驗過、lock 對得上的 Playwright 瀏覽器快取(明寫的可疑 PLAYWRIGHT_BROWSERS_PATH 在這裡就同步擋下,
+ * 早於建隔離 HOME);childEnvironment(isolatedHome) = sanitizeHarnessEnvironment(拿掉憑證、隔離 HOME / TMP)再以
+ * PLAYWRIGHT_BROWSERS_PATH 指向那份快取。只 sanitize 不帶 = 隔離 HOME 後預設快取(~/.cache/ms-playwright)就不見了,
+ * 子行程找不到瀏覽器(0.1.0-beta.162 PR #190 eefd50dc:PR runner 只 sanitize,harness-runner.test.mjs:616 紅)。
+ */
+export function prepareIsolatedHarnessEnvironment(environment = process.env, { repoRoot } = {}) {
+  invariant(typeof repoRoot === 'string' && repoRoot.length > 0, 'Harness isolated environment requires an explicit repository root')
+  const playwrightRuntime = resolveProvisionedPlaywrightRuntime({ repoRoot, environment })
+  return Object.freeze({
+    playwrightRuntime,
+    childEnvironment(isolatedHome) {
+      invariant(typeof isolatedHome === 'string' && isolatedHome.length > 0, 'Harness isolated home must be an explicit path')
+      const childEnvironment = sanitizeHarnessEnvironment(environment, { isolatedHome })
+      if (playwrightRuntime) childEnvironment.PLAYWRIGHT_BROWSERS_PATH = playwrightRuntime.environmentValue
+      return childEnvironment
+    },
+  })
+}
+
 export function buildHarnessExecutionPlan(registry, { repoRoot } = {}) {
   const root = repoRoot ?? DEFAULT_REPO_ROOT
   validateHarnessRegistry(registry, { repoRoot: root })
@@ -666,11 +687,10 @@ export function executeHarnessCommand(argv, {
     invariant(entrypointIdentity.path === commandEntrypoint(argv), 'Harness executor entrypoint identity does not match argv')
     assertRepoFileIdentity(repoRoot, entrypointIdentity, 'Harness command entrypoint')
   }
-  const playwrightRuntime = resolveProvisionedPlaywrightRuntime({ repoRoot, environment })
+  const isolation = prepareIsolatedHarnessEnvironment(environment, { repoRoot })
   return new Promise((complete) => {
     const isolatedHome = mkdtempSync(resolve(tmpdir(), 'governance-harness-home-'))
-    const childEnvironment = sanitizeHarnessEnvironment(environment, { isolatedHome })
-    if (playwrightRuntime) childEnvironment.PLAYWRIGHT_BROWSERS_PATH = playwrightRuntime.environmentValue
+    const childEnvironment = isolation.childEnvironment(isolatedHome)
     const started = Date.now()
     let timedOut = false
     let launchError = null

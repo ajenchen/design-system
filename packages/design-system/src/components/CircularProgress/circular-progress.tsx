@@ -77,6 +77,7 @@ const CircularProgress = React.forwardRef<HTMLSpanElement, CircularProgressProps
       affix,
       className,
       'aria-label': ariaLabel,
+      style,
       ...props
     },
     ref,
@@ -138,7 +139,8 @@ const CircularProgress = React.forwardRef<HTMLSpanElement, CircularProgressProps
           !isDeterminate && 'animate-spin motion-reduce:[animation-duration:3s]',
           className,
         )}
-        style={{ width: size, height: size }}
+        // 外面的 style 合併進來(不留在 ...props:展開時會整個取代寬高)
+        style={{ width: size, height: size, ...style }}
         {...props}
       >
         <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden>

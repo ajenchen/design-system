@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { compile } from 'tailwindcss'
 import { settleAfterInteraction, waitForFocusStable } from './launch-browser.mjs'
+import { SELFTEST_STALE_MARKER } from './selftest-stale-marker.mjs'
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -139,10 +140,10 @@ export const FOCUS_SCOPE_BRANCH_FLOOR_ENV = Object.freeze({
     const call = 'useFocusScopeBranch(contentNode);'
     const hits = src.split(call).length - 1
     if (hits === 0) {
-      if (src.includes('useFocusScopeBranch(')) throw new InstrumentError(`${path}:有 useFocusScopeBranch( 卻不是 \`${call}\` —— 套件改了寫法,環境重現不了`)
+      if (src.includes('useFocusScopeBranch(')) throw new InstrumentError(`${SELFTEST_STALE_MARKER} ${path}:有 useFocusScopeBranch( 卻不是 \`${call}\` —— 套件改了寫法,環境重現不了`)
       return src
     }
-    if (hits !== 1) throw new InstrumentError(`${path}:\`${call}\` 出現 ${hits} 次(應剛好 1 次)—— 環境重現不了`)
+    if (hits !== 1) throw new InstrumentError(`${SELFTEST_STALE_MARKER} ${path}:\`${call}\` 出現 ${hits} 次(應剛好 1 次)—— 環境重現不了`)
     return src.replace(call, '')
   },
 })
@@ -210,7 +211,7 @@ export async function bundleDsHarness({ root, harness, harnessName, mutate, depE
     if (mutateError) throw new InstrumentError(`${harnessName}:突變套用時出錯:${firstLine(mutateError)}`)
     throw new InstrumentError(`${harnessName}:harness 打包不起來:${error?.errors?.[0]?.text ?? firstLine(error)}`)
   }
-  if (depEnv && !envLoaded.length) throw new InstrumentError(`${harnessName}:依賴環境「${depEnv.title}」沒有碰到任何發行檔(harness 沒打包 popover / dialog?)—— 環境沒套上`)
+  if (depEnv && !envLoaded.length) throw new InstrumentError(`${SELFTEST_STALE_MARKER} ${harnessName}:依賴環境「${depEnv.title}」沒有碰到任何發行檔(harness 沒打包 popover / dialog?)—— 環境沒套上`)
   return result.outputFiles[0].text
 }
 
@@ -238,18 +239,33 @@ function stylePackageEntry(id) {
   return resolve(dir, style)
 }
 
+/** 候選 class:以空白與引號切開的字詞;cssVars 時另加每個 `var(--x` 的 `--x`(標成使用中的主題變數;BL-394)。閘的對照組以 cssVars: false 重現修前。 */
+export function dsCssCandidates(texts, { cssVars = true } = {}) {
+  const candidates = new Set()
+  for (const text of texts) {
+    for (const token of text.split(/[\s"'`]+/)) if (token) candidates.add(token)
+    if (cssVars) for (const m of text.matchAll(/var\(\s*(--[A-Za-z0-9_-]+)/g)) candidates.add(m[1])
+  }
+  return candidates
+}
+
+/** 這棵樹 DS 原始碼(.ts / .tsx)的全文,依檔案順序;compileDsCss 與閘共用同一份清單。 */
+export function dsSourceTexts(root) {
+  return sourceFiles(dsSourceDir(root)).map((file) => readFileSync(file, 'utf8'))
+}
+
 /**
  * 把這棵樹的 DS 樣式(`packages/design-system/src/styles/tokens.css` = consumer 的唯一樣式入口)用 tailwindcss 原始碼編成 CSS 字串。
- * 候選 class = 樹裡所有 .ts / .tsx 以空白與引號切開的字詞(tailwindcss 只為認得的 class 產出規則,其餘略過)+ `extraSources`(harness 原始碼)。
+ * 候選 class = 樹裡所有 .ts / .tsx 以空白與引號切開的字詞(tailwindcss 只為認得的 class 產出規則,其餘略過)+ `extraSources`(harness 原始碼);
+ * 另把原始碼裡每個 `var(--x` 的 `--x` 也當候選(`dsCssCandidates`)—— compile().build() 把 `--` 開頭的候選標成使用中的主題變數,
+ * 真實建置(Storybook / 產品的 @source 掃描)也會從 var(--x) 抽出 --x。修前只在 TS 字串裡用 var(--radius-full) 的主題變數不會被產出,
+ * 量測頁上沒照片的頭像變方形(BL-394;閘 scripts/tools/ds-harness-theme-vars-invariant.mjs)。
  * 量具可信度由各閘的突變證明(會紅的突變 = 那幾條 class 真的有編進來);這裡不做 lightningcss 壓平 —— Chromium 原生支援巢狀,
  * 選擇器的權重與產出順序和 build:lib 相同(`:is()` 取最高權重)。
  */
-export async function compileDsCss({ root, extraSources = [] }) {
+export async function compileDsCss({ root, extraSources = [], cssVars = true }) {
   const srcDir = dsSourceDir(root)
-  const candidates = new Set()
-  const take = (text) => { for (const token of text.split(/[\s"'`]+/)) if (token) candidates.add(token) }
-  for (const file of sourceFiles(srcDir)) take(readFileSync(file, 'utf8'))
-  for (const text of extraSources) take(text)
+  const candidates = dsCssCandidates([...dsSourceTexts(root), ...extraSources], { cssVars })
   const loadStylesheet = async (id, base) => {
     const path = id.startsWith('.') || id.startsWith('/') ? resolve(base, id) : stylePackageEntry(id)
     return { path, base: dirname(path), content: readFileSync(path, 'utf8') }
@@ -258,10 +274,11 @@ export async function compileDsCss({ root, extraSources = [] }) {
   return compiler.build([...candidates])
 }
 
-/** 突變錨點必須剛好命中一次:命中 0 次 = 原始碼改了、突變沒套上(儀器失效,不得讓「沒突變」看起來像「突變也綠」)。 */
+/** 突變錨點必須剛好命中一次:命中 0 次 = 原始碼改了、突變沒套上(儀器失效,不得讓「沒突變」看起來像「突變也綠」)。
+ *  訊息帶 SELFTEST-STALE:每次都紅、重跑沒用(BL-403;ci-instrument-rerun 據此不自動重跑)。 */
 export function replaceOnce(src, pattern, replacement) {
   const hits = src.match(new RegExp(pattern.source, `${pattern.flags.replace('g', '')}g`))?.length ?? 0
-  if (hits !== 1) throw new InstrumentError(`突變錨點命中 ${hits} 次(應為 1):${pattern} —— 原始碼改了,selftest 的突變要跟著改`)
+  if (hits !== 1) throw new InstrumentError(`${SELFTEST_STALE_MARKER} 突變錨點命中 ${hits} 次(應為 1):${pattern} —— 原始碼改了,selftest 的突變要跟著改`)
   return src.replace(pattern, replacement)
 }
 
@@ -274,7 +291,7 @@ export function mutantFor(root, file, apply) {
     applied = true
     return apply(src)
   }
-  mutate.assertApplied = () => { if (!applied) throw new InstrumentError(`突變目標 ${file} 沒被打包進 harness —— 突變沒套上`) }
+  mutate.assertApplied = () => { if (!applied) throw new InstrumentError(`${SELFTEST_STALE_MARKER} 突變目標 ${file} 沒被打包進 harness —— 突變沒套上`) }
   return mutate
 }
 

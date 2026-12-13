@@ -174,7 +174,7 @@ export const Overview = {
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['mode', "'edit' | 'view' | 'readonly' | 'disabled'", "'edit'", 'mode 未顯式指定時依序推導：有效 disabled（prop 或 <Field disabled>）→ fieldCtx.mode → native readOnly → edit；顯式 mode prop 永遠最優先'],
+                ['mode', "'edit' | 'view' | 'readonly' | 'disabled'", "'edit'", 'mode 未顯式指定時依序推導：有效 disabled（prop 或 <Field disabled>）→ Field 的 view / readonly → native readOnly → edit（Field 的 edit 不蓋 readOnly）；顯式 mode prop 永遠最優先'],
                 ['variant', "'default'", "'default'", '視覺 chrome（正交於 mode；公開型別僅 default，2026-07-14 收窄）；naked = cell-as-input substrate（@internal）：edit×naked 自畫 border-based state machine（border → hover → focus-within primary → error 紅框），view×naked 才由 host cell 提供視覺邊框；bare 2026-07-09 退役'],
                 ['error', 'boolean', 'false', '紅色邊框僅 edit 模式生效；aria-invalid 不分 mode（readonly / disabled 渲染的 input 同樣帶）'],
                 ['size', "'sm' | 'md' | 'lg'", "'md'", '高度與字體，與 Button 共用 field-height token'],
@@ -274,7 +274,7 @@ const InspectorInner = () => {
               endAction={hasEndAction && isEdit ? { icon: X, label: '清除', onClick: () => setInspectValue('') } : undefined}
               value={inspectValue}
               onChange={(e) => setInspectValue(e.target.value)}
-              className="w-72"
+              width={288}
             />
           </div>
 
@@ -566,7 +566,7 @@ export const SizeMatrix = {
                         size={sz}
                         defaultValue="Headphones"
                         aria-label={`商品名稱（${sz} 尺寸、${m} 模式）`}
-                        className="w-48"
+                        width={192}
                       />
                     </td>
                   ))}
@@ -576,7 +576,7 @@ export const SizeMatrix = {
                       startIcon={Search}
                       defaultValue="Headphones"
                       aria-label={`商品搜尋（${sz} 尺寸）`}
-                      className="w-48"
+                      width={192}
                     />
                   </td>
                 </tr>
@@ -667,9 +667,9 @@ export const StateBehavior = {
         <ExampleSection title="Disabled — endAction 不渲染，停用原因由外部承擔">
           <div className="flex flex-col gap-3 max-w-sm">
             <div className="flex items-center gap-3">
-              <ClearableInput mode="edit" startIcon={Mail} defaultValue="alice@example.com" aria-label="Email（可編輯）" className="w-56" />
+              <ClearableInput mode="edit" startIcon={Mail} defaultValue="alice@example.com" aria-label="Email（可編輯）" width={224} />
               <span className="text-fg-muted text-caption">→</span>
-              <ClearableInput mode="disabled" startIcon={Mail} defaultValue="alice@example.com" aria-label="Email（停用）" className="w-56" />
+              <ClearableInput mode="disabled" startIcon={Mail} defaultValue="alice@example.com" aria-label="Email（停用）" width={224} />
             </div>
             <span className="text-[11px] text-fg-muted">左：edit（有 endAction）→ 右：disabled（endAction 消失，icon 變 fg-disabled）</span>
           </div>

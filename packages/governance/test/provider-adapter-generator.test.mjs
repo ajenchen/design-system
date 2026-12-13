@@ -32,7 +32,7 @@ import {
   verifyEligibility,
   writeClaudePluginHookView,
   writeProviderAdapterTargets,
-} from '../../../scripts/gen-codex-adapter.mjs'
+} from '../../../scripts/tools/gen-codex-adapter.mjs'
 import { assertNoSymlinkContractPath, validateHookRegistrations, validateProviderRegistryDocument } from '../../../scripts/lib/provider-contract-validation.mjs'
 import {
   validateHookRegistrations as validateRuntimeHookRegistrations,
@@ -51,7 +51,7 @@ const raceEvent = (promise, label) => {
   let timer
   return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${label}(等了 ${EVENT_WAIT_MS}ms)`)), EVENT_WAIT_MS) })]).finally(() => clearTimeout(timer))
 }
-import { checkProviderRuntimeValidator } from '../../../scripts/gen-provider-runtime-validator.mjs'
+import { checkProviderRuntimeValidator } from '../../../scripts/tools/gen-provider-runtime-validator.mjs'
 import { resolveProviderReviewBinding } from '../src/provider-review-binding.mjs'
 
 const repoRoot = resolve(import.meta.dirname, '../../..')
@@ -334,7 +334,7 @@ test('generated provider hook coverage is closed, exhaustive, and declares only 
           runner: 'scripts/run-provider-hook.mjs',
           prepareArgv: ['--authority-decision', 'prepare'],
           verifyArgv: ['--authority-decision', 'verify'],
-          evidence: 'scripts/test-authority-decision-evidence.mjs',
+          evidence: 'scripts/tests/test-authority-decision-evidence.mjs',
           detail: 'The existing provider-neutral hook runner prepares and verifies one content-addressed authority receipt with the canonical classifier; native projection remains feedback-only and every untested runtime remains not-certified.',
         })
       } else {
@@ -778,6 +778,8 @@ test('event-group runner parses and materializes once, preserves order, and sepa
     'infra/governance/release-workflow.json',
     'packages/design-system/ds-canonical/adapters/claude-settings-base.json',
     'scripts/lib/release-consent-language.mjs',
+    'scripts/lib/direct-run.mjs',
+    'scripts/lib/browser-gate-markers.mjs',
   ]) await copy(path)
 
   const hookDirectory = resolve(fixture, 'packages/design-system/ds-canonical/hooks')
@@ -2740,7 +2742,7 @@ test('standalone provider semantics reject retirement tombstones over every acti
 })
 
 test('standalone validator bytes are independent of the caller working directory', () => {
-  const generator = resolve(repoRoot, 'scripts/gen-provider-runtime-validator.mjs')
+  const generator = resolve(repoRoot, 'scripts/tools/gen-provider-runtime-validator.mjs')
   for (const cwd of [repoRoot, resolve(repoRoot, 'packages/governance')]) {
     const result = spawnSync(process.execPath, ['--', generator, '--check'], { cwd, encoding: 'utf8' })
     assert.equal(result.status, 0, `${cwd}: ${result.stdout}${result.stderr}`)

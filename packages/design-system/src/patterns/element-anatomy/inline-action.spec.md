@@ -30,7 +30,7 @@
 
 **Loading(明文 N/A)**:inline action **無 loading 態**——icon 級靶子沒有空間承載 spinner 且換渲會位移幾何,故不設 `aria-busy` / spinner surface。async 動作(row approve / retry / API delete)兩條路:(a) 觸發後由宿主層呈現 in-flight 結果(row pending 樣式 / Toast / optimistic update);(b) 需要使用者可感知的進行中狀態 → **升級為 `<Button loading>`**(行為見 `components/Button/button.spec.md`「loading」段),不用 inline action。double-trigger 防護由 consumer handler 冪等 / 重入 guard 承擔(對齊 `form-validation.spec.md`「Double-submit 防護」)。
 
-**Overlay trigger canonical**(2026-04-29 訂 / 2026-05-02 改 / 2026-05-05 prop 化):trigger 透過 `asChild` 作 DropdownMenu / Popover / Tooltip / HoverCard trigger 時,Radix 自動 set `data-state="open"`,**trigger 維持 host hover 樣式**直到浮層關閉。採**狀態極簡**(不另開「開著」的第 4 個 token);避免 state 增生 + 跨 host(neutral / colored)規則同步。**滑過才出現的 trigger(`ItemSuffix hoverReveal`)在浮層開著時也維持看得見**:指標離開那一列,⋯ 不消失(2026-12-02,BL-173;修前透明度 0、選單指向一顆看不見的鈕)。判準認 trigger 的 `aria-haspopup` + `aria-expanded="true"`(浮層才寫、就地展開的 Collapsible 不寫 `aria-haspopup`),一份住 `item-anatomy.tsx` `REVEAL_WHILE_POPUP_OPEN`;閘 `scripts/hover-reveal-open-menu-invariant.mjs`。
+**Overlay trigger canonical**(2026-04-29 訂 / 2026-05-02 改 / 2026-05-05 prop 化):trigger 透過 `asChild` 作 DropdownMenu / Popover / Tooltip / HoverCard trigger 時,Radix 自動 set `data-state="open"`,**trigger 維持 host hover 樣式**直到浮層關閉。採**狀態極簡**(不另開「開著」的第 4 個 token);避免 state 增生 + 跨 host(neutral / colored)規則同步。**滑過才出現的 trigger(`ItemSuffix hoverReveal`)在浮層開著時也維持看得見**:指標離開那一列,⋯ 不消失(2026-12-02,BL-173;修前透明度 0、選單指向一顆看不見的鈕)。判準認 trigger 的 `aria-haspopup` + `aria-expanded="true"`(浮層才寫、就地展開的 Collapsible 不寫 `aria-haspopup`),一份住 `item-anatomy.tsx` `REVEAL_WHILE_POPUP_OPEN`;閘 `scripts/gates/browser/hover-reveal-open-menu-invariant.mjs`。
 
 **2026-05-05 修正:overlay vs in-place 語意分離**。`Radix Collapsible.Trigger` 也 emit 同 `data-state="open"`,但語意完全不同(展開內容**接在下方非 floating**,user 不需追溯)。所以 `ItemInlineActionButton` 的「開著 = host hover」只認 `overlayTrigger?: boolean` prop,**default `false`**(事故經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。consumer 顯式宣告:
 
@@ -84,7 +84,7 @@ Inline action icon 色彩規則 **依 host 是否有自帶色彩分兩支**。�
 那塊底色就是使用者看得到的形狀,看得到的每一點都要點得到。跨元件規則與唯一例外的 owner = `ds-canonical/references/hit-area-canonical.md`;
 本表只放本元件的值,不重述規則。**排版佔位不變,仍是 icon 尺寸**(16 / 20):多出來的 2px 靠溢出(absolute / negative margin)承擔,不吃版位 —— 見上方「視覺規則」3 與下方 Consumer wrapping rule。
 
-**Consumer wrapping rule**:`ItemInlineActionButton` 在列 / 格裡的排版寬 = 排版佔位(sm/md=16,lg=20),**禁止自訂為 24 / 28**(過大會在 cell 留 phantom space;歷史:DataTable header 24 → 16,2026-04-29)。**滑過才出現的不預留位置**:沒出現時寬 0、內容用滿整列 / 整格,出現時內容截斷讓位(2026-12-03 user,BL-221);規則與唯一實作 → `item-anatomy.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」(包 `ItemSuffix hoverReveal`,不要自包 opacity wrapper)。
+**Consumer wrapping rule**:`ItemInlineActionButton` 在列 / 格裡的排版寬 = 排版佔位(sm/md=16,lg=20),**禁止自訂為 24 / 28**(過大會在 cell 留 phantom space;歷史:DataTable header 24 → 16,2026-04-29)。**滑過才出現的不預留位置**:沒出現時寬 0、內容用滿整列 / 整格,出現時內容截斷讓位(2026-12-03 user,BL-221);規則與唯一實作 → `row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」(包 `ItemSuffix hoverReveal`,不要自包 opacity wrapper)。
 
 ### 多個 Inline Action 並排
 
@@ -92,7 +92,7 @@ Inline action icon 色彩規則 **依 host 是否有自帶色彩分兩支**。�
 
 - **間距**:`gap-2`(8px)——跟 fieldWrapperStyles 的元素間距一致(Select 的 clear X 和 ChevronDown 就是 gap-2)
 - **對齊**:全部垂直置中在同一行(`flex items-center`)
-- **出現時機**:全部一起出現(TreeItem 的 hover-reveal 是同時出現所有 action,不逐個);**瞬間出現、不淡入**(owner = `tokens/motion/motion.spec.md`「hover 回饋不做過渡」,2026-09-26 延伸到滑過才出現的按鈕;實作 = `item-anatomy.tsx` 的 `SUFFIX_HOVER_REVEAL_BY_GROUP`);沒出現時整組不佔位(`item-anatomy.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」)
+- **出現時機**:全部一起出現(TreeItem 的 hover-reveal 是同時出現所有 action,不逐個);**瞬間出現、不淡入**(owner = `tokens/motion/motion.spec.md`「hover 回饋不做過渡」,2026-09-26 延伸到滑過才出現的按鈕;實作 = `item-anatomy.tsx` 的 `SUFFIX_HOVER_REVEAL_BY_GROUP`);沒出現時整組不佔位(`row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」)
 
 ### API 設計
 
@@ -167,7 +167,7 @@ Q3. Row 多大?
 | **FileItem rich**(row 56 sm/md rich)| Row slot | Button xs iconOnly(24 固定)| ≤ 24 cap,不放大 |
 | **DataTable header cell internal**(sort indicator / ⌄ menu / filter funnel / pin)| Header cell host internal | **Inline Action**(`ItemInlineActionButton` asChild for DropdownMenu)| Embedded inline,跟 label 一體 |
 | **DataTable body cell internal — 編輯態、欄位自帶的**(clear X / ⌄ / 日曆等 endAction)| Cell content host internal | **Inline Action**(自動繼承 Field family endAction)| Field display 元件已對齊 |
-| **DataTable body cell internal — 檢視態滑過才出現的動作**(網址格 / 標題格的「編輯」;自訂格的動作;以後的複製同一列)| Cell content host internal | **Button iconOnly `variant="text"` `size="xs"`**(24、無框;多顆 `gap-2`;**一格最多兩顆**,第三顆起收進「⋯」選單;出現時浮在字上、不讓位,被蓋住的字淡出 → `./item-anatomy.spec.md`「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」,2026-12-06 BL-251)。單一主人:LinkInput 依模式自己換(欄位編輯態 = Inline Action、表格格 naked × view = 這顆),放在自己外殼裡的 `ItemSuffix`;表格只管出現時機(`hoverReveal`)| user 2026-10-28「Q4用乙'」;理由同 user 2026-10-28「原因在於cell一般狀態hover時其實本來就跟field control hover時是不同的交互（一個是edit按鈕hover時才出現來確保好點擊，一個是edit按鈕本來就是常駐的），那應該也沒有必要要長得一樣吧」…「而且也可以讓同一個row的action看起來都是視覺一致的」。前例:FileItem 行內槽裡滑過才出現的 Button text xs(`../../components/FileItem/file-item.tsx` hoverAction)、列操作欄 ⋮(`../../components/DataTable/data-table.spec.md`「Row actions 一律 `Button iconOnly variant="text" size="xs"`」)|
+| **DataTable body cell internal — 檢視態滑過才出現的動作**(網址格 / 標題格的「編輯」;自訂格的動作;以後的複製同一列)| Cell content host internal | **Button iconOnly `variant="text"` `size="xs"`**(24、無框;多顆 `gap-2`;**一格最多兩顆**,第三顆起收進「⋯」選單;出現時浮在字上、不讓位,被蓋住的字淡出 → `./row-suffix.spec.md`「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」,2026-12-06 BL-251)。單一主人:LinkInput 依模式自己換(欄位編輯態 = Inline Action、表格格 naked × view = 這顆),放在自己外殼裡的 `ItemSuffix`;表格只管出現時機(`hoverReveal`)| user 2026-10-28「Q4用乙'」;理由同 user 2026-10-28「原因在於cell一般狀態hover時其實本來就跟field control hover時是不同的交互（一個是edit按鈕hover時才出現來確保好點擊，一個是edit按鈕本來就是常駐的），那應該也沒有必要要長得一樣吧」…「而且也可以讓同一個row的action看起來都是視覺一致的」。前例:FileItem 行內槽裡滑過才出現的 Button text xs(`../../components/FileItem/file-item.tsx` hoverAction)、列操作欄 ⋮(`../../components/DataTable/data-table.spec.md`「Row actions 一律 `Button iconOnly variant="text" size="xs"`」)|
 | **DataTable row dedicated action column**(編輯 / 刪除 / 更多 ⋯)| Row dedicated column | Button xs iconOnly(24 固定)| ≤ 24 cap;有獨立 column divider 視覺分離 |
 | **Breadcrumb 中段折疊 ⋯**(`BreadcrumbEllipsis`)| BreadcrumbList row inline flow(host 內)| **Inline Action**(`ItemInlineActionButton` `size="md"` + `overlayTrigger` + asChild for DropdownMenuTrigger)| Embedded inline,跟 BreadcrumbLink 同 row;14-16px text row(compact tier);click 展開 DropdownMenu(2026-05-10 重寫,自刻 button retired)|
 | **Dialog / Sheet / Popover / Alert corner close** | Chrome corner | Button iconOnly `dismiss`(size sm)| Action group region |
@@ -184,7 +184,7 @@ Row action 的 affordance 是「次要功能」,不是 primary CTA。Button chro
 
 ### Same-row consistency rule(防混用)
 
-**同一 row 所有 icon action 必同一類**(不混 Inline Action + Button)— 消除 box size 不一致造成 gap 斷裂(InlineAction 16+18 vs Button text sm 28)。
+**同一 row 所有 icon action 必同一類**(不混 Inline Action + Button)— 消除 box size 不一致造成 gap 斷裂(InlineAction 16+18 vs Button text sm 28),以及圖示顏色不一(Inline Action 預設 `text-fg-muted`,item-anatomy.tsx `ItemInlineActionButton`;Button text 是 `text-foreground`,button.tsx text variant)。
 
 **範例(panel list row 內 inline action)**:
 ```
@@ -317,7 +317,7 @@ DatePicker / Combobox / Select / TimePicker / LinkInput 沒有 `endAction` / `en
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `alert.spec.md`
 - `breadcrumb.spec.md`
@@ -328,6 +328,7 @@ DatePicker / Combobox / Select / TimePicker / LinkInput 沒有 `endAction` / `en
 - `link-input.spec.md`
 - `overlay-chrome-sizing.spec.md`
 - `popover.spec.md`
+- `row-suffix.spec.md`
 - `sheet.spec.md`
 - `sidebar.spec.md`
 - `tag.spec.md`

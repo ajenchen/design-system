@@ -74,7 +74,7 @@ const SidebarPreview = ({
       <SidebarProvider size={size} defaultActiveId={activeId} style={{ minHeight: 'auto' }}>
         <div className="flex flex-col w-full">
           <SidebarHeader>
-            {/* Chrome header canonical:raw <Avatar size={24}> per header-canonical.spec.md:57-72 */}
+            {/* Chrome header canonical:raw <Avatar size={24}> per header-canonical.spec.md:81-96 */}
             <div className="flex items-center gap-2 min-w-0">
               <Avatar size={24} shape="square" color="blue" solid alt="Acme Inc" />
               <span className="text-body-lg font-medium truncate">Acme Inc</span>

@@ -125,3 +125,30 @@ export function rowDropZone(ratio: number, insideAllowed: boolean, expandedWithC
   if (ratio < 0.5) return 'before'
   return expandedWithChildren ? null : 'after'
 }
+
+/**
+ * 寫回結果晚到時只念最新一趟(2026-12-11 BL-296;data-table.spec.md「樹狀搬移」末段「產品自己的規則」(b)):
+ * 寫回回呼回 Promise 時,結果出來那一刻表格可能已經卸載、或使用者已經開始下一趟(又拖起一列、又從選單搬了一次),
+ * 這時念上一趟的「已移動 / 未變更順序」會蓋掉此刻該聽到的那一句。每開始一趟就換一個號,結果出來時還是最新那一號、表格也還在才念。
+ */
+export interface RowWriteTrips {
+  /** 新的一趟開始(拖曳開始、選單搬移):之前還沒出來的結果一律不念。回這一趟的號 */
+  begin: () => number
+  /** 目前這一趟的號(拖曳放開時的寫回屬於拖曳開始那一趟) */
+  current: () => number
+  /** 這一號的結果現在還該不該念:是最新一趟、而且表格還掛著 */
+  isCurrent: (trip: number) => boolean
+  /** 表格掛上 / 卸載(StrictMode 會卸載再掛回,所以是旗標、不是只能關一次) */
+  setMounted: (mounted: boolean) => void
+}
+
+export function createRowWriteTrips(): RowWriteTrips {
+  let latest = 0
+  let mounted = true
+  return {
+    begin: () => { latest += 1; return latest },
+    current: () => latest,
+    isCurrent: (trip) => mounted && trip === latest,
+    setMounted: (value) => { mounted = value },
+  }
+}

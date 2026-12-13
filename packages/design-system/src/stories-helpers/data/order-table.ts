@@ -3,8 +3,8 @@ import '@/design-system/components/DataTable/column-types' // ColumnMeta declara
 
 /**
  * Story 範例用的訂單表(2026-10-27 收成一份):DataTable 展示頁「分頁」與 AgentPanel 入口鈕遮擋樣張原本各抄一份逐字相同的
- * 欄位定義(scripts/story-helper-duplication-baseline.json 的 orderColumns 組),資料列也是同一支產生器(只差一組括號)。
- * 128 筆 = 電商後台真實規模;確定性產生(不用 Math.random,scripts/story-determinism-invariant.mjs)。
+ * 欄位定義(scripts/data/story-helper-duplication-baseline.json 的 orderColumns 組),資料列也是同一支產生器(只差一組括號)。
+ * 128 筆 = 電商後台真實規模;確定性產生(不用 Math.random,scripts/gates/static/story-determinism-invariant.mjs)。
  */
 export type OrderRow = { id: string; orderNo: string; customer: string; amount: number; placedAt: string }
 

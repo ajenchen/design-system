@@ -2,7 +2,7 @@
  * Stack gap — 「疊在一起的兩樣東西」之間的縫,全 DS 同一個值。
  *
  * CSS 雙生:`tokens/uiSize/uiSize.css` `--stack-gap`(2px)。兩邊必須相等,由
- * `scripts/token-twin-invariant.mjs` 機械鎖住(改值時兩邊一起改;只改一邊 CI 會紅)。
+ * `scripts/tools/token-twin-invariant.mjs` 機械鎖住(改值時兩邊一起改;只改一邊 CI 會紅)。
  *
  * 為什麼要有 JS 版:遮罩幾何(avatar.tsx 挖空的半徑、file-item.tsx 焦點框挖空的縫)與
  * `outline-offset`(steps.tsx 外圈)要拿數字去算,CSS 變數在那些地方進不去 calc 之外的運算。

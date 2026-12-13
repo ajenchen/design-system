@@ -1,7 +1,7 @@
 <!-- Authority/status: governance/planning/registry.json -->
 # Provider-Neutral Governance(PNG)— Master Plan(2026-07-16,user 拍板動工) — SUPERSEDED
 
-> **Historical migration record only.** `governance/planning/registry.json` 已將本檔標為 `superseded` / `executable:false`。現行執行 authority 是 `packages/governance/canonical/manifest.json`、`scripts/governance-build-graph.json`、`infra/governance/` 內的 evidence/release/rollout contracts；下方內容只保留當時遷移來源與決策脈絡，不得繼續執行或作為當前能力宣稱。
+> **Historical migration record only.** `governance/planning/registry.json` 已將本檔標為 `superseded` / `executable:false`。現行執行 authority 是 `packages/governance/canonical/manifest.json`、`scripts/data/governance-build-graph.json`、`infra/governance/` 內的 evidence/release/rollout contracts；下方內容只保留當時遷移來源與決策脈絡，不得繼續執行或作為當前能力宣稱。
 
 **目標(user verbatim 濃縮)**:「確保我能夠在各種 AI 服務下都能產出完美品質的產出…兩者都能被同樣嚴格的鞭策…確保 SSOT,讓我未來增刪改任何都必定能同步而不會偏移」。
 **正式定義(採 codex 規格)**:Claude 與 Codex 同等治理 = **相同 SSOT、相同 applicable rule coverage、相同證據要求、相同 blocking outcome**——不要求兩者用相同原生機制;provider 能力不足 → provider-neutral verifier/CI 補足,否則該 surface = Unsupported(fail-closed,禁靜默降級)。
@@ -16,8 +16,8 @@
 | 資產 | 現況 | PNG 角色 |
 |---|---|---|
 | `.claude/{rules,skills,hooks,references,commands}` + `*.spec.md` + `CLAUDE.md` | canonical 治理內容 | **SSOT 本體**(內容不動,結構重整) |
-| `scripts/sync-ds-canonical.mjs` | repo `.claude` → `ds-canonical/` mirror + `--check` drift gate | 既有 projection 引擎(加 codex target) |
-| `scripts/build-fork-governance.mjs` | .claude SSOT → fork 治理 corpus(hooks+preamble),**classify 漏接閘 + drift gate + 假 fork harness** | 既有 adapter 生成器 + 三重保證鏈範本 |
+| `scripts/generators/sync-ds-canonical.mjs` | repo `.claude` → `ds-canonical/` mirror + `--check` drift gate | 既有 projection 引擎(加 codex target) |
+| `scripts/generators/build-fork-governance.mjs` | .claude SSOT → fork 治理 corpus(hooks+preamble),**classify 漏接閘 + drift gate + 假 fork harness** | 既有 adapter 生成器 + 三重保證鏈範本 |
 | `scripts/sync-all.mjs` / `npm run sync-all` | consumer 端一鍵同步 | 既有 sync 入口(擴充) |
 | `scripts/release-preflight.mjs` | ~30 deterministic gates,fail-fast,HEAD-bound pass-marker | **provider-neutral 最終 authority 已存在**(純 node,無 provider 依賴) |
 | `.github/workflows/release.yml` audit gates + ci.yml | CI 強制 | 不可繞過層(需驗 branch-protection = 未驗項) |
@@ -81,7 +81,7 @@
 ### Phase 1 — Bootstrap 統一 + drift gate(本 session 動工)
 - [x] P1.1 建 `AGENTS.md`:從 CLAUDE.md 遷移 N 段(mindset/治理/稽核/SSOT/命名/導航/autonomous/協議/失敗記憶索引)+ 新增「Rule Index」段(指路 .claude/rules + audit-prompts + spec 家族)+「Independent second opinion」段 +「最終 authority = preflight/CI」宣告。
 - [x] P1.2 改 `CLAUDE.md` = `@AGENTS.md` + Claude 專屬段(hooks 機制、rules 載入說明、skills/commands 路徑、memory、plugin 邊界)。
-- [x] P1.3 新 `scripts/check-agents-bootstrap.mjs`:斷言 (a) AGENTS.md 存在且 ≤32KiB;(b) CLAUDE.md 首個非註解內容 = `@AGENTS.md`;(c) AGENTS.md 的 Rule Index 路徑全部存在(死鏈 = fail);(d) 兩檔無重複 normative 段(標題級 dedup 掃描)。wire 進 release:preflight + breadth-test。
+- [x] P1.3 新 `scripts/gates/static/check-agents-bootstrap.mjs`:斷言 (a) AGENTS.md 存在且 ≤32KiB;(b) CLAUDE.md 首個非註解內容 = `@AGENTS.md`;(c) AGENTS.md 的 Rule Index 路徑全部存在(死鏈 = fail);(d) 兩檔無重複 normative 段(標題級 dedup 掃描)。wire 進 release:preflight + breadth-test。
 - [x] P1.4a npm files 加 `AGENTS.md` + `sync-ds-canonical.mjs` 發佈 instruction projection— commit d88ceac2；2026-07-21 由 P1.4b 取代 root 全量 mirror
 - [x] P1.4b nested instruction hardening：package AGENTS/CLAUDE 改由獨立 concise scope source 生成；root→package 累積 32KiB gate、禁止 byte-equal root duplicate、exact projection/symlink/recovery meta-tests
 - [x] P1.4b(移入 P2.4,2026-07-16 done)`cli-init.mjs` AGENTS.md pointer-stub 投影(存在則 skip 不覆蓋)+ **§4 疑點證實為 bug 並修**:`PACKAGE_ROOT = join(__dirname,'..')` 指到 `node_modules/@qijenchen/` → 全 source not-found → init 靜默全 skip(clean-room 舊版重現 `⚠️ source not found`);修 `= __dirname` 後 fixture 斷言 symlink + stub 全建、rerun 冪等
@@ -89,7 +89,7 @@
 
 ### Phase 2 — Codex surface 研究 + adapter(需 codex 官方 hooks/skills/config 文件研究)
 - [x] P2.1 研究 + live 實測完成 → `governance/planning/2026-07-16-png-p2-codex-research.md`(Q1-Q5 官方 verbatim + probe A/B/C;summarizer 幻覺一例抓出丟棄)。
-- [x] P2.2(2026-07-16)`scripts/gen-codex-adapter.mjs`:生成 `.codex/hooks.json` — 3 支 provider-neutral hook 投影(tailwind_wildcard / benchmark_citation / main_branch_workbench;候選逐支讀 source 全過,main_branch 的 transcript 僅 escape-phrase 用、缺失 fail-closed 更嚴 → 合格),command **直指 `.claude/hooks/*.sh` SSOT 零複製**,event/matcher derive 自 settings.json;`_generated` banner(source/digest/告誡)+ eligibility 機械鎖;`--check` drift + breadth(手改兩生成物 → fail → regen 綠)PASS;wire release:preflight(SYNCS 段 + agents-bootstrap 後 gate;tamper baseline 51)+ `.gitignore` 驗 `.codex`/`.agents` 未 ignore。**Live 實測 ×2**:(a) codex hooks 檔 schema strict — top-level 只准 `description`/`hooks`,`_generated` unknown field → 「failed to parse hooks config」整檔靜默不載 → banner 收進 schema-native `description`;(b) 生成版行為驗證 — codex 檔案寫入工具觸發投影 hook(fire-log 122→123,bypass-hook-trust)= Edit/Write matcher 對 codex 檔案工具真命中。
+- [x] P2.2(2026-07-16)`scripts/tools/gen-codex-adapter.mjs`:生成 `.codex/hooks.json` — 3 支 provider-neutral hook 投影(tailwind_wildcard / benchmark_citation / main_branch_workbench;候選逐支讀 source 全過,main_branch 的 transcript 僅 escape-phrase 用、缺失 fail-closed 更嚴 → 合格),command **直指 `.claude/hooks/*.sh` SSOT 零複製**,event/matcher derive 自 settings.json;`_generated` banner(source/digest/告誡)+ eligibility 機械鎖;`--check` drift + breadth(手改兩生成物 → fail → regen 綠)PASS;wire release:preflight(SYNCS 段 + agents-bootstrap 後 gate;tamper baseline 51)+ `.gitignore` 驗 `.codex`/`.agents` 未 ignore。**Live 實測 ×2**:(a) codex hooks 檔 schema strict — top-level 只准 `description`/`hooks`,`_generated` unknown field → 「failed to parse hooks config」整檔靜默不載 → banner 收進 schema-native `description`;(b) 生成版行為驗證 — codex 檔案寫入工具觸發投影 hook(fire-log 122→123,bypass-hook-trust)= Edit/Write matcher 對 codex 檔案工具真命中。
 - [x] P2.3(2026-07-16)`.agents/skills/independent-review/SKILL.md`(gen-codex-adapter 生成):review 另一 provider 所著變更;rubric 指路 audit-prompts.md 同判準(禁自建規範);輸出 rule-ID/severity/evidence/resolution;fail-closed(`REVIEW-BLOCKED` / 禁 self-review 假扮)。**skills discovery live PASS**:probe 列出 `design-system:independent-review`(/tmp/png-p22-skills-probe-out.txt,CODEX-OUTCOME:SUCCESS)。
 - [x] P2.4 主體(2026-07-16)corpus 加 codex targets:`fork/AGENTS.md`(fork-context banner + preambleTransform)/ `fork/codex/hooks.json`(= PROJECTED ∩ fork-shipped,1 支)/ `fork/codex/agents/skills/independent-review` — 全進 governance.lock drift gate;template checked-in `AGENTS.md`(byte-copy scaffold);假 fork harness 新增 codex 5a-5d 斷言(banner / template byte-equal / hooks.json 指標不死鏈 / rubric shipped)全綠;cli-init 修+投影見 P1.4b。
 - [x] P2.4b(2026-07-17)`.codex`/`.agents` 安裝到既有 fork root 的 sync-all 接線 + §15 契約補齊:`refresh-fork-launchers.mjs` 新增 step 4 codex surface(manifest.codex 驅動;marker 政策 = generated(`build-fork-governance.mjs`/`gen-codex-adapter.mjs` marker)→ clobber 刷新 / consumer-owned(cli-init stub、手寫)→ 不碰 + codexSkipped 回報;`.agents/skills` 只 clobber 治理名)。§15 對照:deterministic ✓(輸出只依 corpus+dest)/ idempotent ✓(重跑 byte 收斂,harness 4h 斷言)/ atomic ✓(settings 走 tmp+rename;檔案 copy = per-file overwrite 重跑收斂,誠實標註非 transactional)/ dry-run ✓(`opts.dryRun` + CLI `--dry-run`,sync-all 用 `npm install --dry-run`)/ json ✓(CLI `--json` machine-readable)。送達通道 = `npm run sync-all`(主)+ SessionStart self-heal(僅 skills 未裝初次情境)。Harness 4h 六斷言全綠(送達 / user `.agents` 保留 / 竄改還原 / consumer-owned skip / 冪等 / dry-run 不寫);mirror 無 committed drift(release 時重建)。
@@ -135,7 +135,7 @@
 | 38 fleet update PR | ✅ | Dependabot daily auto-PR 鏈 |
 結論:✅ 24 / ◑ 9 / ❌ 2(Codex cloud、Windows — 均已誠實列 Uncertified/Unsupported,不虛稱)。◑ 項若需補全屬 P4 長尾,依 user 優先序排。
 
-- [x] P4.2 branch-protection probe → `scripts/check-branch-protection.mjs`(preflight 資訊模式)。**實測發現 main UNPROTECTED(無 required checks,direct push 可繞 CI)→ 列 user 拍板**(啟用會改 solo-work 直推 main 流程,tradeoff 需 user 決定;啟用後 probe 轉 --check enforcing)。CODEOWNERS 同題一併拍板。
+- [x] P4.2 branch-protection probe → `scripts/tools/check-branch-protection.mjs`(preflight 資訊模式)。**實測發現 main UNPROTECTED(無 required checks,direct push 可繞 CI)→ 列 user 拍板**(啟用會改 solo-work 直推 main 流程,tradeoff 需 user 決定;啟用後 probe 轉 --check enforcing)。CODEOWNERS 同題一併拍板。
 - [x] P4.3 governance-tamper:check-governance-tamper.mjs R1 preflight gate-count ratchet(拔 gate = fail,breadth-tested;合法 retire 需 --update-baseline 同 commit)+ R2 waiver 過期;generated 檔 tamper 由既有 mirror --check 家族覆蓋。preflight wired(48 gates baseline)。
 - [ ] P4.4 cloud clean-room:Claude cloud(已有實證,補 registry 格式)+ Codex cloud(排程;未測前 Uncertified)。
 

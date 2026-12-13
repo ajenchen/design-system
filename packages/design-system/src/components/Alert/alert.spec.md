@@ -91,7 +91,7 @@ Alert 是**持久性通知**，嵌入在頁面中。用於系統狀態提示、�
 - **一般提示（neutral / info / success）**：`role="status"` + `aria-live="polite"`——screen reader 在空閒時讀出 Alert 內容，不中斷使用者目前動作
 - **緊急提示（warning / error）**：`role="alert"` + `aria-live="assertive"`——立即中斷 screen reader 目前朗讀讀出內容。「緊急與否」的界線即 variant 選擇本身：選 warning / error 即 assertive,依 variant 自動套用，無 per-instance 切換 API
 - **Close X 按鈕**：必須有 `aria-label`(如「關閉通知」),實作見下方「Chrome corner close X canonical」
-- **CTA 按鈕**：透過 `endContent` 放進右側操作區(與 close X 同列,靠右上)size 固定為 `xs` tertiary,文字描述動作(「前往設定」「立即更新」)
+- **CTA 按鈕**：透過 `endContent` 放進右側操作區(與 close X 同列,靠右上)size 固定為 `xs` tertiary,文字描述動作(「前往設定」「立即更新」);動作本身是句子的一部分時改放 `title` 句中(見「句中連結 vs 右側動作」),句中連結是原生 `<button>`,Tab 停得到、Enter / 空白觸發
 
 ---
 
@@ -102,7 +102,7 @@ Alert 右上角的 close X **必須用 `<Button iconOnly dismiss size="xs" />`**
 **為什麼是 Button(Cat 3 Action group region)而非 Inline Action**:
 - Alert 的 chrome corner 屬 **action group region**(toolbar / chrome corner / standalone 類),實務上 close 左側可並排 refresh / share / minimize 等額外 action + `<ButtonDivider />`——一旦成為 action group,所有成員必同類(same-row consistency),統一 Button iconOnly
 - Inline Action 是「embedded 在 host 內部的 tap target」(Cat 1,如 Input clear X / Tag dismiss X),不參與 action group 規則,兩者不可混用
-- `dismiss` prop 自動套 `variant="text"` + `fg-muted → hover foreground` 弱化,視覺輕量不壓過內容
+- 用 Button `dismiss`:外觀(variant、顏色、hover)照 `../Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」,這裡不轉述;視覺輕量不壓過內容
 
 **只有 X close(dismiss 語意「關閉 surface」)才套 `dismiss` prop**——Trash / Delete / Clear / Remove 不屬 dismiss,不套此 prop。
 
@@ -155,6 +155,19 @@ Subtle vs Solid 的完整 variant × theme class 對照見 anatomy `ColorMatrix`
 
 完整 placement 對照見 anatomy `PlacementMatrix` story。
 
+## 前綴圖示(`icon`)
+
+`icon?: LucideIcon` 原樣交給 Notice,換掉 variant 給的圖示(neutral 預設沒有圖示,傳了就有);顏色仍照 variant。規則、何時不用與世界級對照只住 `../Notice/notice.spec.md`「前綴圖示」,本檔不重述。目前用例:擴選提示列 `variant="neutral" icon={Info}`(`../BulkActionBar/bulk-action-bar.spec.md`「擴選提示列」)。
+
+## 句中連結 vs 右側動作
+
+| 動作和句子的關係 | 寫法 | 例 |
+|---|---|---|
+| 動作是句子的一部分(讀完那句話就讀到動作) | 放在 `title` 的句子裡:`<Button variant="link" inline>`(字跟著句子,見 `../Button/button.spec.md`「連結的三種樣子」) | 擴選提示列「已選取本頁全部 50 個。點此選取全部 5,370 個項目」 |
+| 動作是另一個獨立的解法,跟句子分開讀 | `endContent`:`<Button variant="tertiary" size="xs">`(右側操作區,見「Chrome corner close X canonical」) | 「前往設定」「立即更新」 |
+
+句中連結的 title 仍是單行截斷(`ItemContent` 預設,見「邊界案例」極長字串):整句要短到 Alert 的寬度放得下,否則連結會被截掉。
+
 ## 為何無 SizeMatrix
 
 - **無 SizeMatrix**:Alert 無 `size` prop,其視覺尺寸繼承自 Notice primitive(14px body / 16px icon / 固定 py),字級與垂直 padding 不隨 density 變動;僅 `placement="fixed"` 的水平 px 走 `--layout-space-loose`(density-aware,跟周圍 loose-padding 佈局對齊,見 alert.tsx)。尺寸規格由 `Notice` spec own。改 Notice 時 Alert 自動跟進,不需要 Alert 有獨立 SizeMatrix。
@@ -170,6 +183,10 @@ Subtle vs Solid 的完整 variant × theme class 對照見 anatomy `ColorMatrix`
 <Alert variant="error" appearance="solid" title="系統錯誤" />
 <Alert variant="info" placement="fixed" title="系統維護中，部分功能暫停" />
 ```
+
+擴選提示列(neutral + `icon={Info}` + 句中連結)的寫法只住 `../BulkActionBar/bulk-action-bar.spec.md`「擴選提示列(唯一住處)」,這裡不重寫。
+
+`icon?: LucideIcon`(前綴圖示,見「前綴圖示」)。
 
 ---
 
@@ -189,7 +206,7 @@ Subtle vs Solid 的完整 variant × theme class 對照見 anatomy `ColorMatrix`
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `dialog.spec.md`
 - `empty.spec.md`

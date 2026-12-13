@@ -17,14 +17,49 @@ import { useRowSize } from '@/design-system/patterns/element-anatomy/item-anatom
  *
  * description 字級隨 RowSizeContext 變（sm/md → text-body 14px,lg → text-body-lg 16px）。
  *
- * Outer padding 由 consumer 容器決定(py-12 / py-6 / py-16 等）。
+ * 上下的位置由 DS 擺,消費端不寫上下內距 / 外距 / 高度 / 置中(empty.spec.md「垂直定位」;BL-357)。
+ *   判準(2026-12-12):先看容器高度 —— 高度跟著內容(表格、height="hug" 的對話框、區塊卡片)→ 有框,上下各 `--layout-space-bottom`;
+ *   高度固定或撐滿 → 上下兩邊都是畫出來的邊(框線、分隔線、標頭 / 底部列;視窗邊緣不算)才置中,否則靠上(上下各 2 × bottom)。
+ *   寫法(放哪只寫在規格那一張表):靠上 → `placement="page"`;有框(區塊卡片、高度固定或撐滿的有框區域)→ `placement="framed"`;
+ *   由容器擺的(DataTable `emptyState`、DialogBody / SheetBody / AppShell 主內容區與右側面板主體只放一個 Empty)→ 不傳。
+ *   寫入當下由 check_pattern_invariants.sh C.8 擋手寫的上下 class(DS 與產品同一支)。
  */
+
+/**
+ * Empty 上下怎麼擺(empty.spec.md「垂直定位」那一張表的「寫法」欄)。值只住這裡:
+ * - `page`:無框、靠上(那一塊有一邊是別的內容、視窗邊緣,或沒有邊)→ 上下各 2 × `--layout-space-bottom`(整頁 404 / 403 同,「整頁狀態」第 4 點)
+ * - `framed`:有框(框已說明範圍,一份結論留白)。上下各一段可伸縮的留白(前後兩個偽元素,`flex: 1 1 var(--layout-space-bottom)`):
+ *   以 bottom 為基準,那一塊多出來的高等量加到上下、不夠時等量縮 ——
+ *   高度跟著內容的區塊卡片沒有多出來的高 → 上下各 bottom;高度固定或撐滿的區域 → 撐滿、內容在正中(比「內容 + 2 × bottom」矮時上下等量縮、仍在正中,
+ *   不因留白溢出;比內容矮時從頂開始、整區捲動)。2026-12-12 同日更正:第一版用上下內距給 bottom,撐滿的區域變矮時不再置中
+ *   (AgentPanel 新對話 1280×300 上 48、下 5;empty.spec.md「垂直定位」來由)。
+ *   `flex-1 min-h-0` 給上下排的容器(`flex flex-col`,撐滿時高 = 剩下的高、不被留白撐大);`only:h-full` 給只放這一個 Empty 的定高區塊。
+ *   直接放在 ScrollArea 的內容層時留白基準 0:那一層(`fillY` 是單格 grid、至少撐滿可視高)的高由內容算,基準會被算進內容高、讓矮的捲動區提早捲動;
+ *   那一層本來就至少等於可視高,上下留白由它等量長出來,結果同上。
+ */
+export type EmptyPlacement = 'page' | 'framed'
+const PLACEMENT_CLASS: Record<EmptyPlacement, string> = {
+  page: 'py-[calc(var(--layout-space-bottom)*2)]',
+  framed: "flex-1 min-h-0 only:h-full before:content-[''] after:content-[''] before:flex-[1_1_var(--layout-space-bottom)] after:flex-[1_1_var(--layout-space-bottom)] [[data-radix-scroll-area-viewport]>*>&]:before:basis-0 [[data-radix-scroll-area-viewport]>*>&]:after:basis-0",
+}
 
 export interface EmptyProps extends React.HTMLAttributes<HTMLDivElement> {
   /** LucideIcon → 自動包 Avatar 48px neutral;ReactElement → 原樣渲染 */
   icon?: LucideIcon | React.ReactElement
   /** 標題(可選,font-medium,適用於首次引導) */
   title?: string
+  /**
+   * 標題那一格的標籤(預設 `span`,沒有 heading 語意)。需要 heading 時傳 `h1`–`h6`:外觀不變、只換標籤,
+   * 例如整頁 404 / 403 的 `h1`、頁面區段的 `h2`(empty.spec.md「A11y 預設」Title slot heading level)。
+   * 不在外層另包 heading —— 外層一包,上下間距與標題 → 說明的距離就得手寫。命名同 Calendar `titleAs`。
+   */
+  titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
+  /**
+   * 上下怎麼擺(empty.spec.md「垂直定位」那一張表;值見 `EmptyPlacement`):無框靠上 → `page`;有框(區塊卡片、高度固定或撐滿的有框區域)→ `framed`。
+   * 不傳 = 容器擺:DataTable `emptyState`、DialogBody / SheetBody / AppShell 主內容區與右側面板主體只放一個 Empty 時由它們擺(上下 / 置中都不用寫);
+   * FileUpload 拖放區這類元件內建的 Empty 也不傳。
+   */
+  placement?: EmptyPlacement
   /** 必填的情境說明；不得用空字串代替載入中或其他狀態。 */
   description: string
   /** 行動按鈕(可選) */
@@ -38,7 +73,9 @@ export interface EmptyProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const Empty = React.forwardRef<HTMLDivElement, EmptyProps>(
-  ({ icon, title, description, action, disabled = false, className, ...props }, ref) => {
+  ({ icon, title, titleAs, description, action, placement, disabled = false, className, ...props }, ref) => {
+    // 標題那一格的標籤:不傳 = span(沒有 heading 語意);傳 h1–h6 只換標籤、外觀不變
+    const TitleTag: React.ElementType = titleAs ?? 'span'
     // 字體 tier:讀 RowSizeContext(menu 內自動對齊 menu items 的字體）
     // 沒有 context(standalone）→ fallback 'md' → text-body (14px)
     const rowSize = useRowSize('md')
@@ -66,16 +103,19 @@ const Empty = React.forwardRef<HTMLDivElement, EmptyProps>(
         ref={ref}
         // data-empty:會給上下內距的容器(DialogBody / SheetBody)認得「主體只放一個 Empty」→ 在可視區正中(layoutSpace.css;empty.spec.md「垂直定位」)
         data-empty=""
-        className={cn('flex flex-col items-center text-center', className)}
+        // data-empty-placement:主體認得「最後一塊是靠上的 Empty、上面還有別的內容」→ 下面那一段只由 Empty 給,主體的底內距歸 0
+        // (layoutSpace.css「靠上的狀態」;empty.spec.md「垂直定位」「每一列怎麼做到」)。沒傳 placement 就不帶這個屬性
+        data-empty-placement={placement}
+        className={cn('flex flex-col items-center text-center', placement && PLACEMENT_CLASS[placement], className)}
         {...props}
       >
         {iconElement && (
           <div className="mb-4">{iconElement}</div>
         )}
         {title && (
-          <span className={cn('text-body-lg font-medium', disabled ? 'text-fg-disabled' : 'text-foreground')}>
+          <TitleTag className={cn('text-body-lg font-medium', disabled ? 'text-fg-disabled' : 'text-foreground')}>
             {title}
-          </span>
+          </TitleTag>
         )}
         {description && (
           <span

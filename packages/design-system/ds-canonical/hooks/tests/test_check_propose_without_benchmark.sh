@@ -22,10 +22,12 @@ echo "Test 1: false-positive case 「答覆了沒」"
 run "答覆了沒" "/tmp/missing-transcript"
 if [ -z "$STDOUT" ]; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL: false-positive inject"; FAIL=$((FAIL+1)); fi
 
-# Test 2:false-positive case「應該怎麼做」(too generic)→ silent
-echo "Test 2: false-positive 「應該怎麼做」"
+# Test 2:false-positive case「應該怎麼做」(too generic)→ M26 propose 段不注入
+#   2026-12-12 BL-455:「怎麼」進了共用問句判準(questionMarkers),這句現在是問句 —— 問句提醒那一段會注入(Test 11 那一面),
+#   本格只管原本的意思:它不是 propose 觸發,M26 那段不得出現。
+echo "Test 2: false-positive 「應該怎麼做」(M26 段不注入)"
 run "應該怎麼做" "/tmp/missing"
-if [ -z "$STDOUT" ]; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL"; FAIL=$((FAIL+1)); fi
+if ! printf '%s' "$STDOUT" | grep -q "M26 Propose-without-benchmark"; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL"; FAIL=$((FAIL+1)); fi
 
 # Test 3:true-positive「propose me 3 options」+ no transcript → silent(early exit on missing transcript)
 echo "Test 3: true-positive but missing transcript skip"
@@ -95,16 +97,17 @@ else
   fi
 fi
 
-# ── 2026-11-21 PROC-H:問句 → 「先回一句,再開始查」(判準 = release-consent-language.mjs isQuestionText)──
-ask_first() { jq -e '.governanceContext.hookEventName == "UserPromptSubmit" and (.governanceContext.message | contains("先回一句,再開始查"))' <<<"$STDOUT" >/dev/null 2>&1; }
+# ── 2026-11-21 PROC-H:問句 → 注入一行(判準 = release-consent-language.mjs isQuestionText);2026-12-09 BL-331 改成
+#    「答得出的直接答;要查證的先說一句怎麼查、查完一次答」(規則正本 propose-options/SKILL.md「一題只答一次」)──
+ask_first() { jq -e '.governanceContext.hookEventName == "UserPromptSubmit" and (.governanceContext.message | contains("要查證才答得出的,第一句只說要怎麼查、不先給結論"))' <<<"$STDOUT" >/dev/null 2>&1; }
 
-# Test 7:紅樣本(process-audit 根因 8:11-18 14:35:05 user 原話)→ 注入先回一句
-echo "Test 7: 問句(紅樣本)→ 先回一句"
+# Test 7:紅樣本(process-audit 根因 8:11-18 14:35:05 user 原話)→ 注入問句提醒
+echo "Test 7: 問句(紅樣本)→ 注入問句提醒"
 run "確定所有時間都花得有意義?" "/tmp/missing-transcript"
 if ask_first; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL: 問句沒注入:$STDOUT"; FAIL=$((FAIL+1)); fi
 
 # Test 8:A-不-A 問句 → 注入
-echo "Test 8: A-不-A 問句 → 先回一句"
+echo "Test 8: A-不-A 問句 → 注入問句提醒"
 run "要不要先跑一次測試" "/tmp/missing-transcript"
 if ask_first; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL: A-不-A 沒注入:$STDOUT"; FAIL=$((FAIL+1)); fi
 
@@ -117,16 +120,17 @@ if [ -z "$STDOUT" ]; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL: �
 echo "Test 10: 問句 + M26 → 同一個 context 兩段都在"
 printf '%s\n' '{"message":{"role":"user","content":"prior turn without fetch"}}' >"$TMP_DIR/q-transcript.jsonl"
 run "propose me 3 options for sidebar, 哪個比較好?" "$TMP_DIR/q-transcript.jsonl"
-if jq -e -s 'length == 1 and (.[0].governanceContext.message | contains("先回一句,再開始查") and contains("M26 Propose-without-benchmark"))' <<<"$STDOUT" >/dev/null 2>&1; then
+if jq -e -s 'length == 1 and (.[0].governanceContext.message | contains("要查證才答得出的,第一句只說要怎麼查") and contains("M26 Propose-without-benchmark"))' <<<"$STDOUT" >/dev/null 2>&1; then
   echo "  PASS"; PASS=$((PASS+1))
 else
   echo "  FAIL: 兩段沒合在一個 context:$STDOUT"; FAIL=$((FAIL+1))
 fi
 
-# Test 11:已知缺口 —— 沒有問句記號的問句(11-18 14:27:44「大概還要多久」)目前認不到;鎖住現況,收它要改共用判準
-echo "Test 11: 無問句記號的問句(已知缺口,鎖現況)"
+# Test 11:沒有問句記號的問句(11-18 14:27:44「大概還要多久」)—— 2026-12-12 BL-455 起疑問詞(多久 / 何時 / 怎麼 …)進了共用判準,
+#   認得到了(先前本格鎖的是「認不到」的已知缺口);對照組是 Test 9 的陳述句仍安靜,逐詞量得到在 scripts/tests/test-release-consent.mjs 5j。
+echo "Test 11: 無問句記號、帶疑問詞的問句 → 注入問句提醒"
 run "大概還要多久" "/tmp/missing-transcript"
-if [ -z "$STDOUT" ]; then echo "  PASS(現況:不注入)"; PASS=$((PASS+1)); else echo "  FAIL: 判準變了,請同步更新 isQuestionText 註解與本格:$STDOUT"; FAIL=$((FAIL+1)); fi
+if ask_first; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL: 判準變了,請同步更新 isQuestionText 註解與本格:$STDOUT"; FAIL=$((FAIL+1)); fi
 
 # Test 12:判準跑不起來 → 不靜默(放一份找不到 CLI 的 hook 副本)
 echo "Test 12: 判準跑不起來 → context 說沒判斷"
@@ -134,10 +138,27 @@ mkdir -p "$TMP_DIR/isolated/hooks"
 cp "$HOOK" "$TMP_DIR/isolated/hooks/check_propose_without_benchmark.sh"
 STDOUT=$(jq -n '{hook_event_name:"UserPromptSubmit",prompt:"這樣可以嗎",transcript_path:"/tmp/missing"}' \
   | bash "$TMP_DIR/isolated/hooks/check_propose_without_benchmark.sh")
-if jq -e '.governanceContext.message | contains("問句判斷這次沒有跑成")' <<<"$STDOUT" >/dev/null 2>&1; then
+if jq -e '.governanceContext.message | contains("問句判斷這次沒有跑成") and contains("要查證才答得出的,第一句只說要怎麼查")' <<<"$STDOUT" >/dev/null 2>&1; then
   echo "  PASS"; PASS=$((PASS+1))
 else
-  echo "  FAIL: 判準缺席卻沒說:$STDOUT"; FAIL=$((FAIL+1))
+  echo "  FAIL: 判準缺席卻沒說(或沒帶同一行規則):$STDOUT"; FAIL=$((FAIL+1))
+fi
+
+# Test 38(2026-12-09,BL-331 兩面對照;放在 Test 12 後面是因為它屬於問句注入這一組;編號接在全檔最後一號 37 之後,不與下面的 Test 13 重號):問句注入不得再允許「先給答案、再查」。
+# 舊措辭「先回一句,再開始查 —— 第一個動作是用一兩句話回應(答案、或要怎麼查)」讓模型先下沒查過的結論、查完再補一段;
+# user 12-07 原話(待辦正本 BL-331 evidence[0])當輸入。舊 hook 本格紅(含「答案、或要怎麼查」、沒有新三點),新 hook 綠。
+echo "Test 38: BL-331 問句注入 = 答得出直接答 / 要查的先說怎麼查、查完一次答 / 答完不原地等,不再允許先給答案"
+run "所以同一個問題要分兩次答覆我是合理的嗎？那我到底要相信哪個？為何不能有效率地一次給我最正確的答案不要囉嗦？" "/tmp/missing-transcript"
+if jq -e '.governanceContext.message
+    | contains("答得出的直接答,第一句就是答案")
+      and contains("第一句只說要怎麼查、不先給結論,查完再一次給答案")
+      and contains("答完就結束這一輪,不原地等背景工作")
+      and contains("propose-options/SKILL.md「一題只答一次」")
+      and (contains("答案、或要怎麼查") | not)
+      and (contains("先回一句,再開始查") | not)' <<<"$STDOUT" >/dev/null 2>&1; then
+  echo "  PASS"; PASS=$((PASS+1))
+else
+  echo "  FAIL: 問句注入仍是舊措辭或缺新三點:$STDOUT"; FAIL=$((FAIL+1))
 fi
 
 # ── 2026-11-25:提到額度 → 注入一行指向 feedback_orchestration_verify_before_scale.md「交接常備與額度」──

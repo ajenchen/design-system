@@ -19,7 +19,7 @@
 ### Scenario B — Fork published template repo
 
 **用戶**:純做產品 / 不需看 DS source 的人
-**入口**:`ajenchen/ds-product-template` GitHub「Use this template」(該 repo 內容 = mirror artifact,**非 SSOT**,by 自動 mirror workflow auto-generate from DS repo);或 npm `npx --package @qijenchen/design-system@<版本> qijenchen-ds-init <資料夾>` —— 兩者出自同一個 mirror 產生器,同版本逐位元相同(`package-lock.json` 除外),等價由 `scripts/test-product-template-init.mjs` 在 CI 證明(`packages/design-system/README.md`「從零開一個產品」)
+**入口**:`ajenchen/ds-product-template` GitHub「Use this template」(該 repo 內容 = mirror artifact,**非 SSOT**,by 自動 mirror workflow auto-generate from DS repo);或 npm `npx --package @qijenchen/design-system@<版本> qijenchen-ds-init <資料夾>` —— 兩者出自同一個 mirror 產生器,同版本逐位元相同(`package-lock.json` 除外),等價由 `scripts/tests/test-product-template-init.mjs` 在 CI 證明(`packages/design-system/README.md`「從零開一個產品」)
 **他拿到**:scaffold + committed `AGENTS.md` 共用指令 + Claude/Codex adapters + Agent Skills generated views；exact DS version 內含同版治理 payload
 **DS 取得方式**:`@qijenchen/design-system` npm registry(exact `X.Y.Z`;升級只走 reviewed PR)
 **Governance 取得**:Day-0 committed provider views + exact npm `ds-canonical/fork` payload。SessionStart 只做 read-only verification，不安裝、不解析 dist-tag、不改 workspace。**不需 plugin**；native hooks 只是回饋加速器，provider-neutral check + CI 是 hard authority。
@@ -57,9 +57,9 @@ ajenchen/ds-product-template (published repo) ← Mirror artifact ────�
 
 ## 3. Mirror Workflow Chain(Scenario B 自動同步)
 
-**Trigger**(唯一觸發):`repository_dispatch` `mirror-published-release`,由 `.github/workflows/release.yml` 在發布並讀回 exact GitHub Release 之後發出(GitHub 會壓掉 `GITHUB_TOKEN` 觸發的一般 workflow event,所以用 repository_dispatch)。workflow 已沒有 `workflow_run` / `paths:` / `workflow_dispatch`;以 `.github/workflows/mirror-to-published-template.yml` 的 `on:` 為準,測試 = `scripts/test-2-scenario-architecture.mjs` M1「Post-publish dispatch-only trigger」。
+**Trigger**(唯一觸發):`repository_dispatch` `mirror-published-release`,由 `.github/workflows/release.yml` 在發布並讀回 exact GitHub Release 之後發出(GitHub 會壓掉 `GITHUB_TOKEN` 觸發的一般 workflow event,所以用 repository_dispatch)。workflow 已沒有 `workflow_run` / `paths:` / `workflow_dispatch`;以 `.github/workflows/mirror-to-published-template.yml` 的 `on:` 為準,測試 = `scripts/tests/test-2-scenario-architecture.mjs` M1「Post-publish dispatch-only trigger」。
 
-**Build**:`scripts/build-published-template-mirror.mjs` 用 ALLOWLIST(non denylist,per codex r5)+ transform:
+**Build**:`scripts/tools/build-published-template-mirror.mjs` 用 ALLOWLIST(non denylist,per codex r5)+ transform:
 - Flatten `template/ds-product-template/*` → mirror root
 - Transform `package.json`:`workspaces=["apps/*"]` + DS/Storybook deps exact `X.Y.Z`
 - Transform `apps/template/package.json`:`@qijenchen/design-system: "*"` → exact `X.Y.Z`
@@ -70,7 +70,7 @@ ajenchen/ds-product-template (published repo) ← Mirror artifact ────�
 
 ## 4. Test Cases(Claude 19 + codex 18 union → 20 canonical)
 
-> 下列編號是本檔自己的;正式測試 `scripts/test-2-scenario-architecture.mjs` 另有編號,兩邊不一一對應,執行與判定以測試為準。
+> 下列編號是本檔自己的;正式測試 `scripts/tests/test-2-scenario-architecture.mjs` 另有編號,兩邊不一一對應,執行與判定以測試為準。
 
 ### Scenario A(6 cases)
 
@@ -78,7 +78,7 @@ ajenchen/ds-product-template (published repo) ← Mirror artifact ────�
 |---|---|---|
 | A1 | Workspace link resolution(apps/template DS dep `*` → packages/design-system local)| `jq '.dependencies' apps/template/package.json` |
 | A2 | DS source edit → canonical classifier：工程 remediation PASS；未具 current-scope exact target + operation-digest decision 的產品／UI／UX SSOT 取捨 BLOCK + 中文訊息 | `bash packages/design-system/ds-canonical/hooks/tests/test_check_substantive_edit_approval_preflight.sh` |
-| A3 | Canonical corpus 可讀且所有 enabled provider adapter 與它一致(無需 /plugin install)| `node scripts/sync-ds-canonical.mjs --check` |
+| A3 | Canonical corpus 可讀且所有 enabled provider adapter 與它一致(無需 /plugin install)| `node scripts/generators/sync-ds-canonical.mjs --check` |
 | A4 | `npm run create-app <name>` → `apps/<name>/` 從 `apps/template/` 複製 + story title patched `Apps/<name>/...` | run + ls + grep |
 | A5 | DS root `npm run storybook` 含 DS internal stories + `apps/**` stories,namespace 不撞 | grep `.storybook/main.ts` stories glob + 跑 storybook |
 | A6 | Workspaces 含 `apps/*` | `jq '.workspaces' package.json` |
@@ -91,8 +91,8 @@ ajenchen/ds-product-template (published repo) ← Mirror artifact ────�
 | B2 | Mirror 0 DS source(`packages/design-system/src/` 不存在)| `! -d /tmp/mirror/packages/design-system` |
 | B3 | Mirror workspaces apps-only | `jq '.workspaces' /tmp/mirror/package.json` |
 | B4 | Mirror `.storybook/main.ts` apps-only glob | grep stories |
-| B5 | Mirror 含全部 consumer scripts(含 `check-plugin-installed.mjs` / `setup-netlify-access.mjs` / `create-app.mjs`;完整清單 = `scripts/test-2-scenario-architecture.mjs` B5 的 `consumerScripts`)| ls /tmp/mirror/scripts/ |
-| B6 | Day-0 provider parity(免 plugin):AGENTS + Claude/Codex adapters + 全分類 skills 已 committed；SessionStart zero-write；dispatcher/hard gates 行為一致 | `node scripts/test-fork-governance.mjs` + clean-room provider probes |
+| B5 | Mirror 含全部 consumer scripts(含 `check-plugin-installed.mjs` / `setup-netlify-access.mjs` / `create-app.mjs`;完整清單 = `scripts/tests/test-2-scenario-architecture.mjs` B5 的 `consumerScripts`)| ls /tmp/mirror/scripts/ |
+| B6 | Day-0 provider parity(免 plugin):AGENTS + Claude/Codex adapters + 全分類 skills 已 committed；SessionStart zero-write；dispatcher/hard gates 行為一致 | `node scripts/tests/test-fork-governance.mjs` + clean-room provider probes |
 | B7 | `npm run create-app` 同 Scenario A | run + ls |
 
 ### Mirror integrity(7 cases)
@@ -115,7 +115,7 @@ ajenchen/ds-product-template (published repo) ← Mirror artifact ────�
 - 動 `.storybook/main.ts`(DS root)→ 測 A5
 - 動 `template/ds-product-template/.storybook/main.ts` → 測 B4 + M4
 - 動 mirror script `build-published-template-mirror.mjs` → 重跑全部 integrity scans(Scan 0–4)+ M2-M5
-- 動 mirror workflow `.yml` → 跑 `node scripts/test-2-scenario-architecture.mjs`(M1 驗 dispatch-only trigger);workflow 沒有 `workflow_dispatch`,live 驗證看下一次 Release 的 dispatch
+- 動 mirror workflow `.yml` → 跑 `node scripts/tests/test-2-scenario-architecture.mjs`(M1 驗 dispatch-only trigger);workflow 沒有 `workflow_dispatch`,live 驗證看下一次 Release 的 dispatch
 
 ## 6. Cross-references(其他 file 只 pointer 到本 SSOT,不重述定義)
 

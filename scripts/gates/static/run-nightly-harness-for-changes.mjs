@@ -1,0 +1,250 @@
+#!/usr/bin/env node
+/**
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份」 sha:f8f952edefa6
+ * @gate-contract
+ *   保證: 夜間 Governance harnesses 才跑、ci.yml 沒有任何一步點名的 harness 測試裡,import 閉包碰到這次改動的每一支,都在 PR 上用夜間同一套
+ *        環境(與夜間執行器同一支 prepareIsolatedHarnessEnvironment:拿掉憑證、隔離 HOME / TMP、帶入外層驗過的 Playwright 瀏覽器快取、
+ *        GOVERNANCE_HARNESS_ACTIVE=1,suite 成員另帶 SUITE_ACTIVE)跑過一次;留夜間的只有 NIGHTLY_ONLY
+ *        逐支附理由的那幾支(名字在 fast deterministic scope 禁列、或要已裝的 provider CLI),名單外的新成員預設是候選。
+ *   紅: 挑到的任一支 exit 非 0 / 逾時(單支上限照 inventory)→ 印 ::error 指名那一支並 exit 1;拿不到改動範圍(沒有 origin/main 等)→ exit 2,
+ *        不當成「沒改到東西」;job 宣告 GOVERNANCE_BROWSER_REQUIRED=1 卻解析不到 lock 對得上的瀏覽器快取 → exit 2。對照組(scripts/tests/gates/static/test-ci-steps-for-changes.mjs (五)):改到候選閉包裡的模組 → 挑到它(真 repo 逐支驗,
+ *        另有只認測試檔本身的寫法挑不到的對照);161 讀回紅的那幾支各自是候選或在 NIGHTLY_ONLY;把禁列名字的成員從 NIGHTLY_ONLY 拿掉
+ *        → 指名它並紅(2026-12-08 實測 exit 1)。
+ *   綠: 挑到的每一支都綠(或這次改動沒碰到任何候選的閉包 → 印「挑到 0 支」綠);對照組:只改閉包外的檔 → 不挑;
+ *        NIGHTLY_ONLY 沒有過期項、每支都附理由。每支自己的判定照它自己的測試,本檔只彙總結束碼。
+ *
+ * PR 依改到的檔,跑「只在夜間跑」的 harness 測試(BL-291,2026-12-08,0.1.0-beta.162)。
+ *
+ * 為什麼:夜間 Governance harnesses(.github/workflows/governance-harnesses.yml)跑 harness-source-inventory.json 登錄的全部測試,
+ * 其中有一批 ci.yml 沒有任何一步呼叫 —— 手抄清單 / 夾具 / 釘住清單一過期,要等合併後的夜間才紅(0.1.0-beta.161 讀回 run 47644066896:
+ * non-meta 5 支 + core lane 的 test-governance-build-graph 1 支,觸發全是 0.1.0-beta.160 的改動 eae97767)。
+ * 全部搬進 PR 太慢;這支只挑「改到的檔落在它的 import 閉包裡」的那幾支,在 PR 上用夜間同一套環境跑。
+ *
+ * 候選(nightlyHarnessCandidates,純函式):
+ *   - harness-source-inventory.json suites 裡 execution.kind = members 的成員(canonical-hook-behavioral 是整包 run-all.sh,hook 測試 PR 已在 hooks job 跑)
+ *   - direct 的單支
+ *   - pairedMeta core lane(保證沒有 Storybook 建置)裡、audit-gate-meta-test-coverage.baseline.json nightlyOnlyPairs 點名的 meta-test
+ *   減掉 ci.yml 任何一行指令(npm 別名展開後)已經點名的 —— 那些 PR 本來就每次跑;再減掉 NIGHTLY_ONLY(逐支附理由留夜間)。
+ * 挑選(selectNightlyHarness,純函式):改到的檔在候選的 import 閉包裡(scripts/gates/static/ci-steps-for-changes.mjs 的 importClosure,
+ *   同一份掃描器;含測試檔本身)。只認 import 閉包、不認原始碼裡的路徑字面:路徑字面讓每個版本都會改的帳本(items.json /
+ *   ds-changes.json / package.json)把候選幾乎全選進來(2026-12-08 回放 main 最近 25 個 commit:路徑字面版每次 49–88 支、
+ *   import 閉包版 0–70 支);161 讀回的 6 支在觸發它們的 eae97767 上 import 閉包版全部選中。
+ *   已知漏的方向(仍要等夜間):只改資料檔(JSON / .sh)而測試是靠路徑讀它、或測試 spawn 而不 import 的腳本。
+ * 改到的檔:PR = 與 origin/main 的合併基底到 HEAD(ci-steps-for-changes 的 changedFiles);HEAD 就在 origin/main 上(push 到 main)
+ *   = HEAD^..HEAD;--base=<ref> / --files=a,b 覆寫。拿不到 origin/main = 量具失效(exit 2),不當成「沒改到東西」。
+ * 執行:逐支循序(夜間也是循序;有些測試會在 repo 裡寫暫存檔,並行會互相干擾)、環境照夜間(prepareNightlyHarnessEnvironment →
+ *   夜間執行器同一支 prepareIsolatedHarnessEnvironment:拿掉憑證、隔離 HOME / TMP、帶入外層驗過的 Playwright 瀏覽器快取、
+ *   GOVERNANCE_HARNESS_ACTIVE=1,suite 成員另帶 GOVERNANCE_HARNESS_SUITE_ACTIVE=1 —— 161 的 harness-runner.test
+ *   就是只在這個環境下才紅)、單支上限照 inventory(suite 的 memberTimeoutMs、core lane 的單支預算);收尾也照夜間執行器:整個行程群組收掉、
+ *   隔離 HOME 用補權限的刪法,清不掉記那一支 FAIL(runNightlyHarnessMember)。
+ *   紅:印 ::error 註解(哪一支 + 輸出最後 40 行)並 exit 1;量具出錯 exit 2。
+ *
+ * 用法:node scripts/gates/static/run-nightly-harness-for-changes.mjs [--base=<ref> | --files=a,b] [--shard=k/n] [--list] [--all]
+ *   --shard=k/n 只跑挑到的第 k、k+n、k+2n… 支(CI matrix 分格;每格各自挑同一份、各跑各的,聯集 = 全部挑到的)
+ *   --list 只列挑到哪幾支與理由,不跑;--all 不看改動、候選全跑(量時間用,不給 CI 用)
+ */
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { changedFiles, ciSteps, importClosure } from './ci-steps-for-changes.mjs'
+import { gateMetaLaneMemberBudgets } from '../../lib/gate-meta-test-inventory.mjs'
+import { isDirectRun } from '../../lib/direct-run.mjs'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
+export const INVENTORY = 'infra/governance/providers/harness-source-inventory.json'
+export const COVERAGE_BASELINE = 'scripts/data/audit-gate-meta-test-coverage.baseline.json'
+const CI_WORKFLOW = '.github/workflows/ci.yml'
+const TAIL_LINES = 40
+
+/** ci.yml 每一行指令,npm 別名遞迴展開後接在後面(看得到別名實際跑哪支) */
+export function expandedCiCommandText(doc, scripts) {
+  const expand = (line, depth = 0) => line.replace(/\bnpm(?:\s+--?[\w-]+)*\s+run\s+(?:--silent\s+)?([\w:.-]+)/g, (match, alias) => (
+    typeof scripts[alias] === 'string' && depth < 6 ? `${match} ${expand(scripts[alias], depth + 1)}` : match
+  ))
+  return ciSteps(doc, { keepPrep: true }).flatMap((step) => step.commands).map((line) => expand(line)).join('\n')
+}
+
+const mentionedIn = (text, path) => new RegExp(`(^|[\\s'"=])(?:\\./)?${path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[\\s'";]|$)`, 'm').test(text)
+
+/**
+ * 留在夜間、不進 PR 的成員(BL-291 協調者判定 (b),2026-12-08):PR 閘守 ci-workflow-scope.test.mjs「CI is the only PR/push gate and stays
+ * within the fast deterministic scope」那條界線 —— 不裝 provider CLI(setup:provider-cli)、不跑名字在它禁列裡的那一類
+ *(test-governance-build-graph / visual-audit / storybook-smoke-test …)。逐支寫理由;名單外的新成員預設是候選
+ *(test-ci-steps-for-changes.mjs 驗:名單外的新成員會被挑、名單裡每一支都還是夜間成員、禁列名字的成員一定在名單裡)。
+ */
+export const NIGHTLY_ONLY = Object.freeze([
+  { path: 'scripts/tests/gates/static/test-governance-build-graph.mjs', reason: '名字在 fast deterministic scope 禁列(test-governance-build-graph);它跑整條 governance build graph,PR 已由 verify-static 的 governance-build-graph.mjs --check 跑主判定' },
+  { path: 'scripts/tests/test-governance-build-graph-transaction.mjs', reason: '名字在 fast deterministic scope 禁列(test-governance-build-graph 前綴)' },
+  { path: 'scripts/tests/gates/browser/test-visual-audit.mjs', reason: '名字在 fast deterministic scope 禁列(visual-audit;PR 只准 --static --scope=changed 那一種形狀)' },
+  { path: 'scripts/tests/lib/test-visual-audit-interaction.mjs', reason: '名字在 fast deterministic scope 禁列(visual-audit)' },
+  { path: 'infra/governance/test/provider-runtime-conformance.test.mjs', reason: '要已安裝的 provider CLI toolchain(runRuntimeConformance → verifyProviderCliRuntimeForCertification;2026-12-08 本機沒裝時紅在 GOV-PROVIDER-CLI-TOOLCHAIN-001 provider CLI toolchain is not installed),PR 閘不裝 provider CLI' },
+  { path: 'scripts/tests/test-review-capability-selection.mjs', reason: '要已裝的 provider CLI toolchain(:1066 → scripts/lib/model-evidence-plan.mjs buildExternalEntitlementReviewInvocation → setup-provider-cli-toolchain.mjs verifyProviderCliRuntimeForCertification;2026-12-08 規格核對在沒裝 toolchain 的環境實跑紅在 GOV-PROVIDER-CLI-TOOLCHAIN-001),PR 閘不裝 provider CLI' },
+].map((entry) => Object.freeze(entry)))
+
+/** 候選:夜間 harness 逐支跑、ci.yml 沒點名、不在 NIGHTLY_ONLY 的測試。回 [{ path, part, timeoutMs, suiteMember }](依 path 排序) */
+export function nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciCommandText, exclusions = NIGHTLY_ONLY }) {
+  const excluded = new Set(exclusions.map((entry) => entry.path))
+  const out = new Map()
+  for (const suite of inventory.suites ?? []) {
+    if (suite.execution?.kind !== 'members') continue
+    for (const path of suite.members) if (!out.has(path)) out.set(path, { path, part: suite.id, timeoutMs: suite.memberTimeoutMs, suiteMember: true })
+  }
+  for (const path of inventory.direct ?? []) if (!out.has(path)) out.set(path, { path, part: 'direct', timeoutMs: null, suiteMember: false })
+  const core = (inventory.pairedMeta?.lanes ?? []).find((lane) => lane.id === 'core')
+  if (core) {
+    const budgets = new Map(gateMetaLaneMemberBudgets(core).map(({ path, budgetMs }) => [path, budgetMs]))
+    // 配對 meta-test 住 scripts/tests/<受測閘的子資料夾>/(BL-315),stem 只對得到檔名 → 由 lane 成員的檔名找實際路徑,不拼一層平放的路徑
+    const laneMemberByName = new Map([...budgets.keys()].map((path) => [path.split('/').at(-1), path]))
+    for (const stem of nightlyOnlyPairs) {
+      const path = laneMemberByName.get(`test-${stem}.mjs`)
+      if (path && !out.has(path)) out.set(path, { path, part: 'gate-meta core', timeoutMs: budgets.get(path), suiteMember: false })
+    }
+  }
+  return [...out.values()].filter((c) => !mentionedIn(ciCommandText, c.path) && !excluded.has(c.path)).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+}
+
+/** 挑選:改到的檔落在候選的 import 閉包(含自己)→ 選中,理由列出是哪幾個檔。closureOf 預設用 ci-steps-for-changes 的掃描器 */
+export function selectNightlyHarness(files, candidates, { closureOf = (path) => importClosure(path) } = {}) {
+  const changed = new Set(files)
+  const picked = []
+  for (const candidate of candidates) {
+    const hits = [...closureOf(candidate.path)].filter((f) => changed.has(f)).sort()
+    if (hits.length) picked.push({ ...candidate, hits })
+  }
+  return picked
+}
+
+/** --shard=k/n → { k, n };寫錯回 null(呼叫端報錯,不默默跑全部) */
+export function parseShard(value) {
+  const m = /^(\d+)\/(\d+)$/.exec(value ?? '')
+  if (!m) return null
+  const k = Number(m[1]), n = Number(m[2])
+  return n >= 1 && k < n ? { k, n } : null
+}
+
+/** 改到的檔:--files / --base 覆寫;否則 PR = 合併基底..HEAD,HEAD 就在 origin/main 上 = HEAD^..HEAD */
+export function changedFilesForRun({ files = null, base = null, git }) {
+  if (files) return { files: changedFiles({ files }), range: '--files' }
+  if (base) return { files: changedFiles({ base }), range: `${base}...HEAD` }
+  const head = git('rev-parse', 'HEAD').trim()
+  const mergeBase = git('merge-base', 'HEAD', 'origin/main').trim()
+  if (mergeBase === head) return { files: changedFiles({ base: 'HEAD^' }), range: 'HEAD^...HEAD(HEAD 就在 origin/main 上)' }
+  return { files: changedFiles({ base: mergeBase }), range: `${mergeBase.slice(0, 9)}(與 origin/main 的合併基底)...HEAD` }
+}
+
+/**
+ * 子行程環境 = 夜間執行器同一份(infra/governance/lib/harness-runner.mjs prepareIsolatedHarnessEnvironment:拿掉憑證、隔離 HOME / TMP,
+ * 再把外層驗過、lock 對得上的 Playwright 瀏覽器快取以 PLAYWRIGHT_BROWSERS_PATH 帶進去)。以前這裡只叫 sanitizeHarnessEnvironment,
+ * 少了帶快取那一步:PR job 的 Chromium 裝在 ~/.cache/ms-playwright,隔離 HOME 後子行程看不到(夜間 setup:playwright 裝在 repo 內
+ * node_modules/playwright-core/.local-browsers,不受 HOME 影響,所以夜間沒露出來);0.1.0-beta.162 PR #190 eefd50dc
+ * harness-runner.test.mjs:616 紅。job 宣告必需瀏覽器(GOVERNANCE_BROWSER_REQUIRED=1)卻解析不到 → 丟錯(量具失效):子行程照夜間
+ * 拿掉了這個旗標,找不到瀏覽器的成員會印 SKIPPED-ENV 當通過(M37)。prepare 只給測試注入。
+ */
+export async function prepareNightlyHarnessEnvironment({ environment = process.env, repoRoot = ROOT, prepare = null } = {}) {
+  const prepareIsolated = prepare ?? (await import('../../../infra/governance/lib/harness-runner.mjs')).prepareIsolatedHarnessEnvironment
+  const isolation = prepareIsolated(environment, { repoRoot })
+  if (environment.GOVERNANCE_BROWSER_REQUIRED === '1' && !isolation.playwrightRuntime) {
+    throw new Error('這個 job 宣告必需瀏覽器(GOVERNANCE_BROWSER_REQUIRED=1),卻解析不到 lock 對得上的 Playwright 瀏覽器快取(Chromium 與 headless shell 同一 revision、INSTALLATION_COMPLETE)—— 子行程會找不到瀏覽器')
+  }
+  return isolation
+}
+
+/**
+ * 跑一支。收尾照夜間執行器(harness-runner.mjs executeHarnessCommand):子行程自成行程群組、結束或逾時後整組收掉
+ *(spawnSync 逾時只砍得到直接子行程,背景孫行程會繼續寫隔離 HOME),隔離 HOME 用 removeHome(= common.mjs
+ * removeTreeRepairingOwnerPermissions,被砍的行程留下的唯讀目錄先補擁有者權限再刪)。清不掉 → 這支記 FAIL 並寫明,不讓整支 runner 崩潰
+ *(0.1.0-beta.162 ciharness 本機實跑:test-consumer-governance 逾時被砍,closed hook 工具目錄留在隔離 HOME,舊寫法 rmSync 丟 ENOTEMPTY,
+ * runner 當場崩潰、其後 27 支沒跑)。
+ */
+export function runNightlyHarnessMember(candidate, { harnessEnv, removeHome, root = ROOT }) {
+  const home = mkdtempSync(join(tmpdir(), 'nightly-harness-home-'))
+  const env = harnessEnv(home)
+  if (candidate.suiteMember) env.GOVERNANCE_HARNESS_SUITE_ACTIVE = '1'
+  // 夜間 non-meta 那一格沒設、core lane 明文拿掉(run-gate-meta-tests.mjs:storybook 不是 lane-build 就 delete);PR job 層為了 ci-workflow-scope 宣告了,這裡照夜間拿掉
+  delete env.GOVERNANCE_BROWSER_REQUIRED
+  const argv = candidate.path.endsWith('.test.mjs') ? ['--test', candidate.path] : [candidate.path]
+  const started = Date.now()
+  const groups = process.platform !== 'win32'
+  const r = spawnSync(process.execPath, argv, {
+    cwd: root, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], detached: groups,
+    timeout: candidate.timeoutMs ?? undefined, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024,
+  })
+  if (groups && r.pid) { try { process.kill(-r.pid, 'SIGKILL') } catch {} }
+  let cleanupError = null
+  try {
+    if (!removeHome(home).removed) cleanupError = `隔離 HOME 清不掉:${home}`
+  } catch (error) {
+    cleanupError = `隔離 HOME 清不掉:${home}:${error.message}`
+  }
+  const seconds = Number(((Date.now() - started) / 1000).toFixed(1))
+  const timedOut = r.error?.code === 'ETIMEDOUT'
+  const status = r.status === 0 && !r.error && !cleanupError ? 'OK' : 'FAIL'
+  const output = `${r.stdout ?? ''}${r.stderr ?? ''}${r.error && !timedOut ? `\n${r.error.message}` : ''}${cleanupError ? `\n${cleanupError}` : ''}`
+  return { status, seconds, timedOut, exit: r.status ?? `signal:${r.signal}`, output, cleanupError }
+}
+
+if (isDirectRun(import.meta.url)) {
+  const args = process.argv.slice(2)
+  const known = /^--(?:base|files|shard)=.+$|^--(?:list|all)$/
+  const bad = args.find((a) => !known.test(a))
+  if (bad) { console.error(`✗ run-nightly-harness-for-changes:不認得的參數「${bad}」(只收 --base=<ref> / --files=<a,b> / --shard=k/n / --list / --all)`); process.exit(2) }
+  const value = (name) => args.find((a) => a.startsWith(`${name}=`))?.slice(name.length + 1) ?? null
+  const shard = value('--shard') === null ? { k: 0, n: 1 } : parseShard(value('--shard'))
+  if (!shard) { console.error(`✗ run-nightly-harness-for-changes:--shard=${value('--shard')} 寫錯(要 k/n,0 ≤ k < n)`); process.exit(2) }
+  const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  let candidates
+  let range
+  try {
+    const require = createRequire(join(ROOT, 'package.json'))
+    const doc = require('yaml').parse(readFileSync(join(ROOT, CI_WORKFLOW), 'utf8'))
+    const scripts = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts ?? {}
+    const inventory = JSON.parse(readFileSync(join(ROOT, INVENTORY), 'utf8'))
+    const nightlyOnlyPairs = JSON.parse(readFileSync(join(ROOT, COVERAGE_BASELINE), 'utf8')).redSurface?.nightlyOnlyPairs
+    if (!Array.isArray(nightlyOnlyPairs)) throw new Error(`${COVERAGE_BASELINE} 讀不到 redSurface.nightlyOnlyPairs`)
+    candidates = nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciCommandText: expandedCiCommandText(doc, scripts) })
+    if (!candidates.length) throw new Error('候選 0 支 —— inventory 或 ci.yml 讀法壞了(夜間 harness 不可能每支都已在 PR)')
+    range = args.includes('--all') ? null : changedFilesForRun({ files: value('--files'), base: value('--base'), git })
+  } catch (error) {
+    console.error(`✗ run-nightly-harness-for-changes 量具失效:${error.message.split('\n')[0]}(沒挑到不是沒事)`)
+    process.exit(2)
+  }
+  const all = range ? selectNightlyHarness(range.files, candidates) : candidates.map((c) => ({ ...c, hits: ['--all'] }))
+  const picked = all.filter((_, index) => index % shard.n === shard.k)
+  console.log(`夜間才跑的 harness 測試候選 ${candidates.length} 支;${range ? `改到的檔 ${range.files.length} 個(${range.range})` : '--all'} → 挑到 ${all.length} 支${shard.n > 1 ? `,第 ${shard.k}/${shard.n} 格跑其中 ${picked.length} 支` : ''}`)
+  for (const p of picked) console.log(`  ▸ ${p.path}〔${p.part}〕${range ? `改到它 import 閉包裡的 ${p.hits.slice(0, 3).join('、')}${p.hits.length > 3 ? ` 等 ${p.hits.length} 個` : ''}` : ''}`)
+  if (args.includes('--list') || !picked.length) process.exit(0)
+  let isolation
+  try {
+    isolation = await prepareNightlyHarnessEnvironment()
+  } catch (error) {
+    console.error(`✗ run-nightly-harness-for-changes 量具失效:${error.message.split('\n')[0]}(沒跑不是沒事)`)
+    process.exit(2)
+  }
+  const runtime = isolation.playwrightRuntime
+  console.log(runtime
+    ? `Playwright 瀏覽器快取(照夜間帶進隔離 HOME):${runtime.canonicalRoot}(Chromium ${runtime.browserVersion},revision ${runtime.chromiumRevision})`
+    : 'Playwright:解析不到 lock 對得上的瀏覽器快取,子行程不帶(沒宣告 GOVERNANCE_BROWSER_REQUIRED 才會走到這裡)')
+  const harnessEnv = (home) => isolation.childEnvironment(home)
+  const { removeTreeRepairingOwnerPermissions: removeHome } = await import('../../../infra/governance/lib/common.mjs')
+  const started = Date.now()
+  const failed = []
+  for (const [index, candidate] of picked.entries()) {
+    const r = runNightlyHarnessMember(candidate, { harnessEnv, removeHome })
+    console.log(`${r.status === 'OK' ? 'OK  ' : 'FAIL'} [${index + 1}/${picked.length}] ${candidate.path}(${r.seconds}s${r.timedOut ? `,超過單支上限 ${candidate.timeoutMs / 1000}s 被終止` : `,exit ${r.exit}`})`)
+    if (r.status !== 'OK') {
+      failed.push(candidate.path)
+      const tail = r.output.trimEnd().split('\n').slice(-TAIL_LINES)
+      for (const line of tail) console.log(`       │ ${line}`)
+      if (process.env.GITHUB_ACTIONS === 'true') {
+        const body = tail.join('\n').slice(-3500).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')
+        console.log(`::error file=${candidate.path},title=夜間 harness 測試在 PR 紅(BL-291)::${body}`)
+      }
+    }
+  }
+  console.log(`DONE fails=${failed.length} ok=${picked.length - failed.length}(共 ${picked.length} 支,${((Date.now() - started) / 1000).toFixed(1)}s)`)
+  for (const f of failed) console.log(`  FAIL ${f}(本機重跑:node scripts/gates/static/run-nightly-harness-for-changes.mjs --files=${f})`)
+  process.exitCode = failed.length ? 1 : 0
+}

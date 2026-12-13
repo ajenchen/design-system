@@ -9,7 +9,7 @@ import { cleanup, json, makeRepository, write } from './helpers.mjs'
 import {
   materializeProviderInstruction,
   PROVIDER_REGISTRY,
-} from '../../../scripts/gen-codex-adapter.mjs'
+} from '../../../scripts/tools/gen-codex-adapter.mjs'
 import { buildProviderHookGroupLaunchArgv } from '../../../scripts/lib/provider-hook-output-transport.mjs'
 
 const fixture = (provider) => resolve(import.meta.dirname, 'fixtures/hooks', `${provider}-generated-write.json`)
@@ -27,7 +27,7 @@ async function canonicalSkillNames(repoRoot) {
 
 test('provider-bound skill semantic SSOT validates against its committed schema', async () => {
   const repoRoot = resolve(import.meta.dirname, '../../..')
-  const semantics = JSON.parse(await readFile(resolve(repoRoot, 'scripts/provider-skill-semantics.json'), 'utf8'))
+  const semantics = JSON.parse(await readFile(resolve(repoRoot, 'scripts/data/provider-skill-semantics.json'), 'utf8'))
   const schema = JSON.parse(await readFile(resolve(repoRoot, 'scripts/schemas/provider-skill-semantics.schema.json'), 'utf8'))
   const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema)
   assert.equal(validate(semantics), true, JSON.stringify(validate.errors))
@@ -99,7 +99,7 @@ test('skill parity derives the full set recursively without hard-coded counts', 
   assert.deepEqual(parity.records[0].sourceSkills, await canonicalSkillNames(repoRoot))
 
   const source = '---\nname: new-shared\n---\n\n# New shared\n'
-  const target = (provider) => `---\nname: new-shared\n---\n\n<!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/new-shared/SKILL.md; provider: ${provider}; do not edit this adapter view. -->\n\n# New shared\n`
+  const target = (provider) => `---\nname: new-shared\n---\n\n<!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/new-shared/SKILL.md; provider: ${provider}; do not edit this adapter view. -->\n\n# New shared\n`
   await write(repoRoot, 'packages/design-system/ds-canonical/skills/new-shared/SKILL.md', source)
   await write(repoRoot, '.claude/skills/new-shared/SKILL.md', target('claude'))
   await write(repoRoot, '.agents/skills/new-shared/SKILL.md', target('codex'))
@@ -168,7 +168,7 @@ test('a newly registered provider is automatically included in roles, rules, and
     })
     const sourcePath = `packages/design-system/ds-canonical/skills/${name}/SKILL.md`
     const source = await readFile(resolve(repoRoot, sourcePath), 'utf8')
-    const marker = `<!-- _generated: scripts/gen-codex-adapter.mjs; source: ${sourcePath}; provider: ${future.id}; do not edit this adapter view. -->\n`
+    const marker = `<!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: ${sourcePath}; provider: ${future.id}; do not edit this adapter view. -->\n`
     const frontmatter = source.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n/)
     const projected = frontmatter ? `${frontmatter[0]}\n${marker}${source.slice(frontmatter[0].length)}` : `${marker}${source}`
     await write(repoRoot, `${future.skillDirectory}/${name}/WORKFLOW.md`, projected)
@@ -203,7 +203,7 @@ test('skill parity reports missing and recursively tampered provider files', asy
   let parity = await inspectSkillParity(contract)
   assert.equal(parity.diagnostics.some((item) => item.evidence.kind === 'skill-missing'), true)
 
-  await write(repoRoot, '.agents/skills/shared-tool/SKILL.md', '---\nname: shared-tool\n---\n\n<!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/shared-tool/SKILL.md; provider: codex; do not edit this adapter view. -->\n\n# Shared tool\n')
+  await write(repoRoot, '.agents/skills/shared-tool/SKILL.md', '---\nname: shared-tool\n---\n\n<!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/shared-tool/SKILL.md; provider: codex; do not edit this adapter view. -->\n\n# Shared tool\n')
   await write(repoRoot, '.agents/skills/shared-tool/scripts/run.mjs', '#!/usr/bin/env node\n', 0o755)
   await writeFile(resolve(repoRoot, '.agents/skills/design-system-audit/references/audit-prompts.md'), 'tampered\n')
   parity = await inspectSkillParity(contract)

@@ -8,7 +8,7 @@
 #
 # 兩者同屬「overlay-body layout-space 合規」domain,折進一 hook(不增 hook 數)。
 #
-# Root invariant(item-anatomy.spec.md「垂直 padding 歸屬 / 禁雙重 padding」+ layoutSpace.spec.md
+# Root invariant(item-anatomy.spec.md「垂直 padding 歸屬」+ layoutSpace.spec.md
 # 規則 2「Header → element = 單一 tight」):兩元素之間的 gap 只能有一個 owner。
 # - DialogBody/SheetBody/SurfaceBody 內層 padded div 已用 `pt-/py-[var(--layout-space-tight)]`
 #   擁有 header→content 的 chrome gap。
@@ -29,7 +29,10 @@
 #   控 false-positive。Escape:`// @tabs-content-gap-ok: <rationale>`(同行或前一註解行)。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「此時 TabsContent **必 `className="mt-0"`** 把 ownership 轉」 sha:f57e1100795e
+# @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「此時 TabsContent **必 `className="mt-0"`** 把 ownership 轉」 sha:8ad4f87a92cd
+# @implements-reviewed 2026-12-12: 「TabsContent 與 TabsList 間距」那一句的括號改成「兩處 Empty 都靠上、上下各 2 × bottom」(右側面板由置中改靠上);不給上外距的範圍與本檔引用那一句一字未改,判定不用改
+# @implements-reviewed 2026-12-12: 規格核對必修 2 —— 不給上外距那一句收窄成「DS 自己擺空狀態的兩處,面板裡只有一個沒傳 `placement` 的 Empty 時不給上外距」(自己寫的卡片裡與有傳 placement 的照舊給);本檔管的「TabsContent 在 chrome body 裡必寫 mt-0」那一句一字未改,判定不用改
+# @implements-reviewed 2026-12-12: 「焦點框不壓字」段的「TabsContent 與 TabsList 間距」補一句「面板裡只有一個 Empty 時不給上外距」(BL-392;tabs.tsx 的 has-[>[data-empty]:only-child]:mt-0,DS 自己給、消費端不寫);本檔管的「TabsContent 在 chrome body 裡必寫 mt-0」那一句一字未改,判定不用改
 # @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「**核心**:layout-space token(density-scaling)只管 **macro 結構間距**」 sha:f99b58b39c0a
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
@@ -37,11 +40,16 @@ source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY: hook integrity helper unavailable\n' >&2
   exit 70
 }
+# 產品登記過的共用層(BL-153)的判定住 lib/_provider_paths.sh governance_in_shared_workspace
+source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: shared-workspace resolver unavailable\n' >&2
+  exit 70
+}
 
 set -uo pipefail
 
 governance_hook_load_input
-governance_hook_require_commands awk cat grep head sed
+governance_hook_require_commands awk cat grep head python3 sed
 TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'tabs-body tool extraction failed'
 
@@ -57,7 +65,8 @@ FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // .tool_input.notebo
 # 副檔名那一道也是重播預篩宣告(BL-152,scripts/lib/replay-path-scope.mjs)
 # @replay-path-suffixes: .tsx
 case "$FILE" in *.tsx) ;; *) exit 0 ;; esac
-if ! governance_hook_grep_q 'tabs-body scope matcher failed' "$FILE" -qE '(packages/design-system/src/|/apps/|(^|/)apps/)'; then exit 0; fi
+if ! governance_hook_grep_q 'tabs-body scope matcher failed' "$FILE" -qE '(packages/design-system/src/|/apps/|(^|/)apps/)' \
+  && ! governance_in_shared_workspace "$FILE"; then exit 0; fi
 
 # PostToolUse:file 已寫入磁碟,讀「完整檔」做 containment 分析(避免 hunk-only partial-edit 盲區 —
 # 部分 edit 的 new_string 可能只含 TabsContent 行不含外層 DialogBody,window 分析會漏)。
@@ -69,22 +78,284 @@ fi
 CONTENT=$(cat "$FILE" 2>/dev/null) || governance_hook_integrity_fail 'tabs-body target read failed'
 [ -z "$CONTENT" ] && exit 0
 
+# Check 3 (b) 的包含關係判定(BL-318):印出落在 chrome body 裡的 <TabsList 行號,空 = 沒有。
+#   用 read -d '' 收 heredoc(不放進 $(…):bash 3.2 解析 $(…) 裡 heredoc 的引號會出錯)。
+TABS_IN_BODY_PY=''
+IFS= read -r -d '' TABS_IN_BODY_PY <<'PY_TABS_IN_BODY'
+import re
+import sys
+
+BODY_TAGS = ('DialogBody', 'SheetBody', 'SurfaceBody')
+
+
+def mask_comments(text):
+    """註解換成等長空白(保留換行與字串);JSX 的 {/* */} 一併遮掉。"""
+    out = list(text)
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        nxt = text[i + 1] if i + 1 < n else ''
+        if c == '/' and nxt == '/':
+            j = text.find('\n', i)
+            j = n if j < 0 else j
+            for k in range(i, j):
+                out[k] = ' '
+            i = j
+            continue
+        if c == '/' and nxt == '*':
+            j = text.find('*/', i + 2)
+            j = n if j < 0 else j + 2
+            for k in range(i, j):
+                if out[k] != '\n':
+                    out[k] = ' '
+            i = j
+            continue
+        if c in '\'"`':
+            j = i + 1
+            while j < n and text[j] != c:
+                if text[j] == '\\':
+                    j += 1
+                elif c != '`' and text[j] == '\n':
+                    break
+                j += 1
+            i = j + 1
+            continue
+        i += 1
+    return ''.join(out)
+
+
+def open_tag_end(text, start):
+    """從 `<Name` 起找開標籤的 `>`(略過 {…} 運算式與字串);回 (結束位置, 是否自閉合)。"""
+    depth, i, n = 0, start + 1, len(text)
+    while i < n:
+        c = text[i]
+        if c in '\'"' and depth == 0:
+            j = text.find(c, i + 1)
+            i = n if j < 0 else j + 1
+            continue
+        if c == '{':
+            depth += 1
+        elif c == '}':
+            depth = max(0, depth - 1)
+        elif c == '>' and depth == 0:
+            return i + 1, text[i - 1] == '/'
+        i += 1
+    return n, False
+
+
+def element_spans(text, name):
+    """每個非自閉合 `<name …>` 到配對 `</name>` 的區間;找不到配對 → 到檔尾(保守)。"""
+    spans = []
+    tag = re.compile(r'<(/?)' + re.escape(name) + r'\b')
+    for m in re.finditer(r'<' + re.escape(name) + r'\b', text):
+        end, self_closing = open_tag_end(text, m.start())
+        if self_closing:
+            continue
+        depth, pos, close_end = 1, end, len(text)
+        for t in tag.finditer(text, end):
+            if t.group(1):
+                depth -= 1
+                if depth == 0:
+                    close_end = t.end()
+                    break
+            else:
+                _, inner_self = open_tag_end(text, t.start())
+                if not inner_self:
+                    depth += 1
+        spans.append((m.start(), close_end))
+    return spans
+
+
+def top_level_components(text):
+    """頂層宣告的大寫名稱 → 宣告範圍(到下一個頂層宣告前);照行首判,寧可多算。"""
+    decl = re.compile(r'^(?:export\s+)?(?:default\s+)?(?:const|let|var|function)\s+([A-Z][A-Za-z0-9_]*)', re.M)
+    marks = [(m.start(), m.group(1)) for m in decl.finditer(text)]
+    extents = {}
+    for idx, (start, name) in enumerate(marks):
+        end = marks[idx + 1][0] if idx + 1 < len(marks) else len(text)
+        extents.setdefault(name, []).append((start, end))
+    return extents
+
+
+LOWER_DECL = re.compile(r'^([ \t]*)(?:export\s+)?(?:default\s+)?(?:const|let|var|function)\s+([a-z_$][\w$]*)', re.M)
+CONTINUATION = (')', ']', '}', '</', '/>', '.', '?', ':', '&&', '||', '??', '+')
+
+
+def mask_strings(text):
+    """字串內容換成空白(保留引號與換行);只給找小寫名稱的引用用。"""
+    out = list(text)
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c in '\'"`':
+            j = i + 1
+            while j < n and text[j] != c:
+                if text[j] == '\\':
+                    j += 1
+                elif c != '`' and text[j] == '\n':
+                    break
+                j += 1
+            for k in range(i + 1, min(j, n)):
+                if out[k] != '\n':
+                    out[k] = ' '
+            i = j + 1
+            continue
+        i += 1
+    return ''.join(out)
+
+
+def lower_declarations(text):
+    """小寫名稱的宣告(變數 / 函式,任何縮排)→ [(名稱, 起點, 終點)]。
+    終點 = 之後第一個縮排不深於宣告、而且不是接續行(收尾括號、`.`、`?`、`&&` …)的非空行。"""
+    decls = []
+    for m in LOWER_DECL.finditer(text):
+        indent = len(m.group(1))
+        end = len(text)
+        pos = text.find('\n', m.end())
+        while pos >= 0:
+            line_start = pos + 1
+            nl = text.find('\n', line_start)
+            line = text[line_start:nl if nl >= 0 else len(text)]
+            stripped = line.lstrip(' \t')
+            if stripped and len(line) - len(stripped) <= indent and not stripped.startswith(CONTINUATION):
+                end = line_start
+                break
+            pos = nl
+        decls.append((m.group(2), m.start(), end))
+    return decls
+
+
+def lower_reads(masked, start, end, names):
+    """區間裡小寫名稱被「讀」的位置:在 {…} 裡(大括號深度相對區間起點),或緊接在 = / => / return 之後。
+    不算:屬性存取(.name)、宣告名本身、屬性名或指派(name=)。回 [(名稱, 位置)]。"""
+    if not names:
+        return []
+    pat = re.compile(r'(?<![\w$.])(' + '|'.join(re.escape(x) for x in sorted(names)) + r')(?![\w$])')
+    seg = masked[start:end]
+    depth_at, d = [], 0
+    for ch in seg:
+        depth_at.append(d)
+        if ch == '{':
+            d += 1
+        elif ch == '}':
+            d = max(0, d - 1)
+    reads = []
+    for m in pat.finditer(seg):
+        k = m.start()
+        before = seg[max(0, k - 40):k].rstrip()
+        if re.search(r'\b(?:const|let|var|function)$', before):
+            continue
+        if re.match(r'\s*=(?![=>])', seg[m.end():]):
+            continue
+        if depth_at[k] > 0 or before.endswith('=') or before.endswith('=>') or re.search(r'\breturn$', before):
+            reads.append((m.group(1), start + k))
+    return reads
+
+
+def resolve(decls, name, pos):
+    """引用 → 同名宣告:取引用位置之前最近的那份;之前沒有就取之後第一份(函式宣告可先用後宣告)。"""
+    same = [d for d in decls if d[0] == name]
+    prior = [d for d in same if d[1] <= pos]
+    if prior:
+        return max(prior, key=lambda d: d[1])
+    return min(same, key=lambda d: d[1]) if same else None
+
+
+def inside(spans, pos):
+    return any(a <= pos < b for a, b in spans)
+
+
+def tabs_list_in_chrome_body(source):
+    text = mask_comments(source)
+    masked = mask_strings(text)
+    extents = top_level_components(text)
+    lowers = lower_declarations(text)
+    lower_names = {d[0] for d in lowers}
+    # 1. 會畫出 TabsList 的同檔元件(大寫,以 <Name 用)與小寫變數 / 函式(以 {name}、name() 用)(遞移)
+    tabs_names = {'TabsList'}
+    tabs_decls = set()
+
+    def renders_tabs(a, b):
+        chunk = text[a:b]
+        if any(re.search(r'<' + re.escape(t) + r'\b', chunk) for t in tabs_names):
+            return True
+        return any(resolve(lowers, name, pos) in tabs_decls for name, pos in lower_reads(masked, a, b, lower_names))
+
+    changed = True
+    while changed:
+        changed = False
+        for name, ranges in extents.items():
+            if name in tabs_names:
+                continue
+            if any(renders_tabs(a, b) for a, b in ranges):
+                tabs_names.add(name)
+                changed = True
+        for decl in lowers:
+            if decl not in tabs_decls and renders_tabs(decl[1], decl[2]):
+                tabs_decls.add(decl)
+                changed = True
+    # 2. chrome body 區間;本身把 children 放進 chrome body 的同檔元件,它的元素區間也算(遞移)
+    body_names = set(BODY_TAGS)
+    changed = True
+    while changed:
+        changed = False
+        for name, ranges in extents.items():
+            if name in body_names:
+                continue
+            for a, b in ranges:
+                chunk = text[a:b]
+                for body in list(body_names):
+                    if any(re.search(r'\bchildren\b', chunk[s:e]) for s, e in element_spans(chunk, body)):
+                        body_names.add(name)
+                        changed = True
+                        break
+                if name in body_names:
+                    break
+    spans = []
+    for body in body_names:
+        spans.extend(element_spans(text, body))
+    hits = []
+    for t in tabs_names:
+        for m in re.finditer(r'<' + re.escape(t) + r'\b', text):
+            if inside(spans, m.start()):
+                hits.append(text.count('\n', 0, m.start()) + 1)
+    # 3. body 區間裡讀到「會畫出 TabsList 的小寫變數 / 函式」({tabs}、{renderTabs()})也算
+    for a, b in spans:
+        for name, pos in lower_reads(masked, a, b, lower_names):
+            if resolve(lowers, name, pos) in tabs_decls:
+                hits.append(text.count('\n', 0, pos) + 1)
+    return sorted(set(hits))
+
+
+print(' '.join(str(n) for n in tabs_list_in_chrome_body(sys.stdin.read())))
+PY_TABS_IN_BODY
+[ -n "$TABS_IN_BODY_PY" ] || governance_hook_integrity_fail 'tabs-body containment analyzer unavailable'
+
 # ── Check 3(2026-07-08 WM 戰役 R4:root 偵測,不只 symptom)──
 # WM 實證:app 把 TabsList 塞 DialogBody + `!pt-0` hack 對抗 primitive,TabsContent 加了 mt-0
 # 就繞過 Check 2 —— 但 root 錯誤是「沒用 DialogHeader tabsSlot canonical」(雙線 + 底線內縮 +
 # spacing owner 自組)。偵測兩個 root 簽名(任一 → BLOCK 指路 tabsSlot):
 #   (a) DialogBody/SheetBody/SurfaceBody className 含 `!pt-0`(important 對抗 primitive 的 pt owner)
-#   (b) <TabsList 出現在含 DialogBody 的同段 new content 且無 tabsSlot 字樣
+#   (b) <TabsList 落在 DialogBody/SheetBody/SurfaceBody 元素裡、且檔裡無 tabsSlot 字樣
 governance_hook_grep_capture ROOT_SIG_A_CANDIDATES 'tabs-body root signature matcher failed' \
   "$CONTENT" -nE '(DialogBody|SheetBody|SurfaceBody)[^>]*className=[^>]*!pt-0'
 governance_hook_grep_capture ROOT_SIG_A 'tabs-body root signature escape filter failed' \
   "$ROOT_SIG_A_CANDIDATES" -v '@tabs-content-gap-ok:'
+#   (b) 判「TabsList 真的在 chrome body 裡」(2026-12-11 BL-318 T1/T2):原本只看兩個字在同檔出現,
+#       同檔一支 story 用 Tabs、另一支 story 的 Dialog 用 DialogBody 就被當成 TabsList 塞進 body(accordion /
+#       segmented-control principles 的「何時用 Tabs」對照)。改成元素包含關係:<TabsList(或同檔會畫出它的元件)
+#       落在 <DialogBody|SheetBody|SurfaceBody …>…</…> 區間內(同檔把 children 放進 body 的包裝元件也算 body)。
+#       間接層:大寫元件以 <Name 用;小寫變數 / 函式(`const tabs = (<Tabs><TabsList…)`、`const renderTabs = () => …`)
+#       以 {tabs}、{renderTabs()} 讀進 body 也算(核對者 Tv5 / Tv6:這兩種舊判法擋、只認大寫的版本漏放)。
+#       註解裡的字不算;找不到配對的結束標籤 → 區間到檔尾(照擋)。兩個字都出現才叫解析器(大檔不付成本)。
 ROOT_SIG_B=""
 if governance_hook_grep_q 'tabs-body TabsList matcher failed' "$CONTENT" -q '<TabsList' \
   && governance_hook_grep_q 'tabs-body chrome-body matcher failed' "$CONTENT" -qE '<(DialogBody|SheetBody|SurfaceBody)\b' \
   && ! governance_hook_grep_q 'tabs-body tabsSlot matcher failed' "$CONTENT" -q 'tabsSlot' \
   && ! governance_hook_grep_q 'tabs-body root escape matcher failed' "$CONTENT" -q '@tabs-content-gap-ok:'; then
-  ROOT_SIG_B="found"
+  ROOT_SIG_B_LINES=$(python3 -c "$TABS_IN_BODY_PY" <<< "$CONTENT") \
+    || governance_hook_integrity_fail 'tabs-body containment analysis failed'
+  [ -n "$ROOT_SIG_B_LINES" ] && ROOT_SIG_B="found"
 fi
 if [ -n "$ROOT_SIG_A" ] || [ -n "$ROOT_SIG_B" ]; then
   cat >&2 << 'EOF_C3'
@@ -236,7 +507,7 @@ $(printf '%b' "$UNJUSTIFIED" | sed 's/^/    /' | awk 'NR <= 10')
   DialogBody/SheetBody/SurfaceBody 內層已用 pt-/py-[var(--layout-space-tight)] 擁有 header→content
   的 chrome gap;TabsContent 預設又帶 mt-[var(--layout-space-tight)](tabs.tsx,為緊接 tab bar 而設)。
   tabsSlot composition 把 tab bar 抬進 header 後,兩個 owner 疊加 = 雙重 tight(md 24 / lg 32)。
-  一軸只能有一個 spacing owner(item-anatomy.spec.md「垂直 padding 歸屬 / 禁雙重 padding」)。
+  一軸只能有一個 spacing owner(item-anatomy.spec.md「垂直 padding 歸屬」)。
 
   ── 修法 2 選 1 ──
     (a) chrome body 內的 TabsContent 加 \`className="mt-0"\` 把 ownership 轉移給 body

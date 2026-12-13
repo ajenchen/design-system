@@ -63,9 +63,9 @@
           "waitTimer": 0,
           "workflow": ".github/workflows/release.yml",
           "workflowIdentity": {
-            "contentSha256": "d0d547e11257b7cedf72a2f25982f2f51fd6f66e4d4a91389115efb29135ae2f",
-            "gitBlobSha": "253a5cd3da120cf4af02f36c29bcbdca4c4b352d",
-            "semanticSha256": "577ad48cb5e844684d8ffbd709a5716df2e9c2a9cd1682164749b2928d8dbc1c",
+            "contentSha256": "fc50ee44a6adfc3eb8561094c7bcb7f2a8e078791a94d4d853ffe7f5d39b0a86",
+            "gitBlobSha": "46c27360930894dbb4ff05a107adda4203f480ae",
+            "semanticSha256": "e76f1e177d27bb14ec9a7c69a0b292f78df384c90fbf0e13f6414a57ed42bcc3",
             "semanticVersion": 2
           }
         }
@@ -86,9 +86,29 @@
           "trustSource": "repository-workflow",
           "workflow": ".github/workflows/ci.yml",
           "workflowIdentity": {
-            "contentSha256": "409e70ff601e3883d54b26e5558c7376439cebacd700f9591d0176c42e4d138f",
-            "gitBlobSha": "dfcf4ab06e1143c9d4d72764c735119a522398b6",
-            "semanticSha256": "280829eb06cd48ea3cd3187273caa8df876789db9ccd0514c625c1f3a9747624",
+            "contentSha256": "0c48cce6fc4bdee0db556fcb8f07d1eb8624a67e3ebba58c9a7021b6d68c4fcd",
+            "gitBlobSha": "fc2aa38580f318b5aab5982f0695602cbacd9fbf",
+            "semanticSha256": "5c5b3afd9945acb2dfa33aa269aa08eb83dd4975f544e10ecd2bc04292c8151c",
+            "semanticVersion": 2
+          }
+        },
+        {
+          "context": "Full suite(合併前 exact head 全套)",
+          "forbidCandidateControlledSkip": true,
+          "integration": "githubActions",
+          "releaseRequiredEvents": [
+            "push"
+          ],
+          "requireUnconditionalPullRequest": true,
+          "requiredEvents": [
+            "pull_request"
+          ],
+          "trustSource": "repository-workflow",
+          "workflow": ".github/workflows/ci.yml",
+          "workflowIdentity": {
+            "contentSha256": "0c48cce6fc4bdee0db556fcb8f07d1eb8624a67e3ebba58c9a7021b6d68c4fcd",
+            "gitBlobSha": "fc2aa38580f318b5aab5982f0695602cbacd9fbf",
+            "semanticSha256": "5c5b3afd9945acb2dfa33aa269aa08eb83dd4975f544e10ecd2bc04292c8151c",
             "semanticVersion": 2
           }
         }
@@ -186,9 +206,9 @@
         "sourceBranch": "main",
         "sourceWorkflow": ".github/workflows/release.yml",
         "sourceWorkflowIdentity": {
-          "contentSha256": "d0d547e11257b7cedf72a2f25982f2f51fd6f66e4d4a91389115efb29135ae2f",
-          "gitBlobSha": "253a5cd3da120cf4af02f36c29bcbdca4c4b352d",
-          "semanticSha256": "577ad48cb5e844684d8ffbd709a5716df2e9c2a9cd1682164749b2928d8dbc1c",
+          "contentSha256": "fc50ee44a6adfc3eb8561094c7bcb7f2a8e078791a94d4d853ffe7f5d39b0a86",
+          "gitBlobSha": "46c27360930894dbb4ff05a107adda4203f480ae",
+          "semanticSha256": "e76f1e177d27bb14ec9a7c69a0b292f78df384c90fbf0e13f6414a57ed42bcc3",
           "semanticVersion": 2
         }
       }
@@ -212,9 +232,9 @@
           "trustSource": "repository-workflow",
           "workflow": ".github/workflows/audit.yml",
           "workflowIdentity": {
-            "contentSha256": "ff1bb33e94c6de2f96e242c8853089565e292d9dbf183cb25151ec02e95eeff2",
-            "gitBlobSha": "722278ef6fb7ec9d327c1d8af369b7883fb37a8d",
-            "semanticSha256": "eec932e78559c3a94e6c886b05339bb2c32edd30e6a42f3ed318e6b8d77c7e07",
+            "contentSha256": "b519879ec2c46aded62aafad98fa6ff54d2b246dc92edb3f90fbc4a21cc39595",
+            "gitBlobSha": "6ef817580493d35f2c3663728d9d9ffb868f00f6",
+            "semanticSha256": "965f91507fd5b7b3b90998e385e79dd12a90910a6b202b853e0340fabef37ded",
             "semanticVersion": 2
           }
         }
@@ -331,9 +351,9 @@
           "trustSource": "repository-workflow",
           "workflow": ".github/workflows/audit.yml",
           "workflowIdentity": {
-            "contentSha256": "ff1bb33e94c6de2f96e242c8853089565e292d9dbf183cb25151ec02e95eeff2",
-            "gitBlobSha": "722278ef6fb7ec9d327c1d8af369b7883fb37a8d",
-            "semanticSha256": "eec932e78559c3a94e6c886b05339bb2c32edd30e6a42f3ed318e6b8d77c7e07",
+            "contentSha256": "b519879ec2c46aded62aafad98fa6ff54d2b246dc92edb3f90fbc4a21cc39595",
+            "gitBlobSha": "6ef817580493d35f2c3663728d9d9ffb868f00f6",
+            "semanticSha256": "965f91507fd5b7b3b90998e385e79dd12a90910a6b202b853e0340fabef37ded",
             "semanticVersion": 2
           }
         }

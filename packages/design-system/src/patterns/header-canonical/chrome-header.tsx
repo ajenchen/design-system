@@ -35,7 +35,7 @@ export const HEADER_TABS_SLOT_WRAPPER_CLASS =
  *   flex items-center gap-2 shrink-0 h-[var(--chrome-header-height)] border-b border-divider px-[var(--layout-space-loose)]
  *
  * Consumers:Sidebar / FileViewer Toolbar / FileViewer InfoPanel / 未來 page top bar / Drawer
- * 跟 SurfaceHeader(overlay padding-based)是兩個並存家族(per header-canonical.spec.md L23-30)。
+ * 跟 SurfaceHeader(overlay padding-based)是兩個並存家族(per header-canonical.spec.md「選哪個 header」)。
  *
  * ── 實作基礎 ──
  * 消費:--chrome-header-height(48/56 density-responsive)/ --layout-space-loose / border-divider
@@ -44,7 +44,7 @@ export const HEADER_TABS_SLOT_WRAPPER_CLASS =
  * ── 消費的 SSOT ──
  * - tokens: [--chrome-header-height, --layout-space-loose, --divider]
  * - patterns: [header-canonical(本 pattern), overlay-surface(姊妹 SurfaceHeader)]
- * - spec refs: patterns/header-canonical/header-canonical.spec.md(L23-30 家族區分 / W1 border / W3 tabs size / Layer 3 ChromeHeader API)
+ * - spec refs: patterns/header-canonical/header-canonical.spec.md(「選哪個 header」家族區分 / W1 border / W3 tabs size / Layer 3 ChromeHeader API)
  *
  * ── API(per M31 codex 比稿 Step 5 — narrow API,避免 M21 prop variant 風險)──
  * tabsSlot?: ReactNode
@@ -55,7 +55,7 @@ export const HEADER_TABS_SLOT_WRAPPER_CLASS =
  * 密度一律跟所在那一塊(html[data-density] 或外層區塊的屬性),本元件不在自己身上寫任何密度屬性。
  * 原 lockDensity 參數 2026-11-14 移除(AI 建議;user 沒說過要拿掉):它只在標題列上設 data-density="lg",
  * 下面內容沒跟著鎖 → 標準密度頁面標題字比內容字往右 8px;要鎖就鎖整塊(density.spec.md「Canonical 情境 3 — 局部覆蓋」,
- * Anti-patterns「把 density/layout-space lock 設在 header primitive」;閘 scripts/overlay-density-lock-invariant.mjs L3)。
+ * Anti-patterns「把 density/layout-space lock 設在 header primitive」;閘 scripts/gates/browser/overlay-density-lock-invariant.mjs L3)。
  */
 export interface ChromeHeaderProps
   extends React.HTMLAttributes<HTMLElement> {
@@ -101,6 +101,13 @@ export interface ChromeHeaderProps
   contentRowRef?: React.Ref<HTMLElement>
 }
 
+/**
+ * @internal 外層給裡面 ChromeHeader 的預設 role(2026-12-12,BL-382 M-01):AppShell `primary-header` 版面的頁標頭欄給 `'none'` = 不當 banner
+ * (整頁只有頁頂那一條是 banner —— header-canonical.spec.md「7. Element contract」、app-shell.spec.md「A11y landmark」)。
+ * 只給 DS 內部的殼層用,不進 npm front door;consumer 要讓單一標頭不當 banner 直接傳 `role="none"`(HTML 屬性照常往下傳,不另開 prop)。
+ */
+export const ChromeHeaderDefaultRoleContext = React.createContext<'none' | undefined>(undefined)
+
 /** 把元素交給一個 ref(物件或函式;LinkInput setRef idiom,link-input.tsx#setRef) */
 function assignRef<T>(ref: React.Ref<T> | undefined, el: T | null) {
   if (typeof ref === 'function') ref(el)
@@ -112,6 +119,8 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
     { className, tabsSlot, leadingRail, contentRowRef, children, ...props },
     ref,
   ) => {
+    // 外層給的預設 role(沒給 = 不寫 role,交給瀏覽器依位置判 banner);寫在 {...props} 前面:consumer 明寫的 role 優先
+    const role = React.useContext(ChromeHeaderDefaultRoleContext)
     // 單列模式 header 本身就是 content row:兩個 ref 都指向它(hook 一律呼叫,Rules of Hooks)
     const singleRowRef = React.useCallback((el: HTMLElement | null) => {
       assignRef(ref, el)
@@ -125,6 +134,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
       return (
         <header
           ref={ref}
+          role={role}
           className={cn('flex flex-col shrink-0', className)}
           {...props}
         >
@@ -161,6 +171,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
       return (
         <header
           ref={ref}
+          role={role}
           className={cn(
             'flex items-center shrink-0',
             'h-[var(--chrome-header-height)]',
@@ -188,6 +199,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
     return (
       <header
         ref={singleRowRef}
+        role={role}
         className={cn(
           'flex items-center gap-2 shrink-0',
           'h-[var(--chrome-header-height)]',

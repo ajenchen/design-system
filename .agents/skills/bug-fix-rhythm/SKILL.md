@@ -3,7 +3,7 @@ name: bug-fix-rhythm
 description: Batch-end-verify rhythm + parallel tool batch + user-listed N-rule MUST-ALL + claim runtime verify. Invoke when entering multi-fix session 或 user 列 numbered rules. Replaces M32(c)(d)(h1)(h2) sub-invariants(2026-05-12 split per Knowledge-Prune Checkpoint 2)。
 ---
 
-<!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/bug-fix-rhythm/SKILL.md; provider: codex; do not edit this adapter view. -->
+<!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/bug-fix-rhythm/SKILL.md; provider: codex; do not edit this adapter view. -->
 
 <!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=codex; strategy=generated-binding-header; assumptionCount=4; assumptionFingerprint=sha256:45202f237adbed348e84e4979ac466eb73182b7c790475672b99a7b158317a33; evidence=packages/governance/canonical/providers.json#codex -->
 
@@ -123,7 +123,7 @@ Read / Grep / Glob 多檔需求 → **single message multi-tool-call**:
 ```bash
 npm run build:lib                             # type(tsc -b 在本 repo 不檢查 DS 原始碼)
 npm run hooks:test                            # invariant
-node scripts/visual-audit.mjs --scope=changed # pixel-quantified per M32 主句(或 --scope=component:<X>)
+node scripts/gates/browser/visual-audit.mjs --scope=changed # pixel-quantified per M32 主句(或 --scope=component:<X>)
 ```
 
 **MUST-ALL re-check**(per Phase 0 checklist):

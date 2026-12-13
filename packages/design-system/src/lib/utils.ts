@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from 'clsx'
 import { extendTailwindMerge } from 'tailwind-merge'
+import { dsDevWarn } from './dev-warnings'
 
 /**
  * 擴充 tailwind-merge,讓它認識設計系統的自訂 typography 與 text-color utilities。
@@ -38,7 +39,7 @@ const twMerge = extendTailwindMerge<'animation-fill-mode'>({
         'text-fg-disabled',
         'text-inverse-fg',
         'text-on-emphasis',       // 白字於白字對比不低於綠色的飽和色底(Avatar / Tag solid / Steps filled indicator)
-        'text-on-emphasis-dark',  // 深字於白字對比低於綠色的亮色底(目前 yellow/amber/lime solid;原 warning-foreground)
+        'text-on-emphasis-dark',  // 深字於白字對比低於綠色的亮色底(目前 yellow/amber/lime solid、--surface-strong;原 warning-foreground)
 
         // Status 基色(base)
         'text-primary',
@@ -115,8 +116,8 @@ export function lineClampClass(n: number | undefined | null): string | undefined
   if (n == null || n <= 0) return undefined
   const rounded = Math.round(n)
   if (rounded !== n || n > 6) {
-    if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
-      console.warn(`[DS] line-clamp 值 ${n} 超出 canonical 範圍 1-6(或非整數)→ clamp 回 6。請傳 1-6 整數。`)
+    if (process.env.NODE_ENV !== 'production') {
+      dsDevWarn('line-clamp/out-of-range', `[DS] line-clamp 值 ${n} 超出 canonical 範圍 1-6(或非整數)→ clamp 回 6。請傳 1-6 整數。`)
     }
   }
   return LINE_CLAMP[Math.min(6, Math.max(1, rounded))]

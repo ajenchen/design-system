@@ -1,6 +1,6 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Trash2, Archive } from 'lucide-react'
+import { Trash2, Archive, Info } from 'lucide-react'
 import { BulkActionBar } from './bulk-action-bar'
 import { Alert } from '@/design-system/components/Alert/alert'
 import { Button } from '@/design-system/components/Button/button'
@@ -127,7 +127,7 @@ export const VsToastRule: Story = {
 }
 
 export const ActionVariantRule: Story = {
-  name: '動作 變體 規則（不用 主要）',
+  name: '動作變體規則（不用主要）',
   render: () => (
     <TutorialPage>
       <TutorialRule
@@ -168,24 +168,23 @@ export const ActionVariantRule: Story = {
 }
 
 export const HintBannerRule: Story = {
-  name: '提示 橫幅 — 用 Alert 不自刻',
+  name: '提示橫幅 — 用 Alert 不自刻',
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="✅ 擴 dataset 提示用 Alert(variant=info, placement=fixed)+ ReactNode title 帶 inline link"
-        note="不在 BulkActionBar 內部 hardcode hint banner。Alert 既有 placement=fixed 已支援(rounded-none border-none),title 接 ReactNode 後可塞 inline button 自然 inline 連結。banner 黏在 BulkActionBar 上方 / 下方,共浮起"
+        title="✅ 擴 dataset 提示用灰底 Alert(neutral + 前綴 Info 圖示,placement=fixed)+ 句中連結"
+        note="不在 BulkActionBar 內部 hardcode 提示列。Alert 既有 placement=fixed 已支援(rounded-none border-none);動作是句子的一部分,用 Button variant=link inline 放進 title,字跟著句子。提示列黏在 BulkActionBar 上方"
       >
         <div className="border border-divider rounded-md overflow-hidden">
           <Alert
-            variant="info"
+            variant="neutral"
+            icon={Info}
             placement="fixed"
             dismissible={false}
             title={
               <>
                 已選取本頁全部 50 個。{' '}
-                <button type="button" className="text-primary hover:text-primary-hover focus-visible:focus-ring-inset">
-                  點此選取全部 5370 個項目
-                </button>
+                <Button variant="link" inline>點此選取全部 5370 個項目</Button>
               </>
             }
           />
@@ -201,11 +200,11 @@ export const HintBannerRule: Story = {
       </TutorialRule>
 
       <TutorialRule
-        title="❌ 自刻 hint banner / 用 contrast 底色 div"
-        note="banner 是 Alert 的職責(自帶 a11y role / aria-live / 視覺一致性)。自刻會破壞跟其他 Alert 的視覺一致性,也漏 a11y"
+        title="❌ 自刻提示列(手刻灰底 div + 純文字)"
+        note="提示列是 Alert 的職責(自帶 a11y role / aria-live / 前綴圖示 / 視覺一致性)。就算底色一樣是灰的,自刻也會破壞跟其他 Alert 的一致性,也漏 a11y"
       >
         <div className="border border-divider rounded-md overflow-hidden">
-          <div className="bg-info-subtle text-info-text px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] text-footnote">
+          <div className="bg-muted px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] text-footnote">
             已選取本頁全部 50 個。點此選取全部 5370 個項目
           </div>
           <div className="border-t border-divider">
@@ -216,20 +215,7 @@ export const HintBannerRule: Story = {
             />
           </div>
         </div>
-        <ExampleCaption warn>↑ 手刻 div 當 banner:無 role=&quot;status&quot; / aria-live,SR 不會朗讀狀態變化;底色跟其他 Alert 不一致;「點此選取」是純文字非可操作連結</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="✅ Filter hidden 進主 bar count 區 inline,不開 hint banner"
-        note="hint banner 唯一語意是「dataset 擴充入口」。filter hidden 是 minor status,inline 進 count 區即可,不該佔 banner 區域"
-      >
-        <BulkActionBar
-          selection={['a', 'b', 'c']}
-          hiddenByFilter={2}
-          actions={<Button variant="tertiary" size="md" startIcon={Archive}>封存</Button>}
-          onClearSelection={() => {}}
-        />
-        <ExampleCaption>↑ count 文字 inline:「已選 3 項 · 2 個被 filter 隱藏」</ExampleCaption>
+        <ExampleCaption warn>↑ 手刻 div 當提示列:無 role=&quot;status&quot; / aria-live,讀屏不會念出狀態變化;字級、內距、圖示都跟 Alert 不一致(沒有前綴 Info 圖示);「點此選取」是純文字、不能操作</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),

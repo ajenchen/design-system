@@ -1819,7 +1819,7 @@ expect_evidence_decision() { # <name> <exit> <decision> [reasonCode]
 }
 T_ROOT="$TMP_DIR/t-project"
 mkdir -p "$T_ROOT/governance/backlog" "$T_ROOT/packages/design-system/src/lib/i18n" "$T_ROOT/packages/design-system/src/components/Button"
-# 待辦編號用拆開的字串組:repo 的待辦掃描(scripts/backlog.mjs)把原始碼裡每個 BL-三位數 都當成指向正本的編號,fixture 編號不在正本
+# 待辦編號用拆開的字串組:repo 的待辦掃描(scripts/generators/backlog.mjs)把原始碼裡每個 BL-三位數 都當成指向正本的編號,fixture 編號不在正本
 T_B1="BL-""901"; T_B2="BL-""902"; T_B3="BL-""903"
 cat > "$T_ROOT/governance/backlog/items.json" <<JSON
 {"schemaVersion":1,"items":[
@@ -2076,6 +2076,35 @@ expect_pass_silent "18l6. N47 ② 對照組:同一份工程授權 + 純邏輯改
 #   分類器判不出工程 vs UI → 工程 standing 授權也擋;同一份 transcript 走 Edit(7b)是放行的。
 run_hook_bash "sed -i '' 's/a/b/' $BASH_DS_TSX" "$TX_STANDING_ENGINEERING"
 expect_block "18k. 現況:Bash 寫 + 工程 standing 授權仍 BLOCK(與 Edit 7b 不對稱,待裁決)" "UNKNOWN_POTENTIAL_UI_UX_DECISION"
+
+# 18w. BL-274 待辦證據 [13](2026-12-07 0.1.0-beta.161 合回點,主資料夾 main 上的舊閘)三種誤擋,在 161 gov 包修正上 main 後重放:
+#   管線批次執行(唯讀管線裡有 DS 路徑)、echo 寫筆記(內容有 DS 路徑字樣、寫到暫存檔)、Bash 裡 node 腳本改 scripts/ 的測試檔
+#  (腳本字串裡有 packages/design-system/src/… 夾具路徑)。原指令沒有逐字留檔,以報告描述的形狀重建;兩面:同一形狀真的寫受管檔照擋。
+mkdir -p "$S_ROOT/scripts"
+printf 'export const x = 1\n' > "$S_ROOT/scripts/test-fixture-paths.mjs"
+for case_line in \
+  "18w1. 管線批次:git ls-files 列 DS 原始碼 | grep | xargs wc -l(唯讀)|$S_ROOT|git ls-files packages/design-system/src | grep button | xargs -n1 wc -l | sort -n | tail -3" \
+  "18w2. echo 寫筆記到暫存檔(內容是 DS 路徑字樣)|$S_ROOT|echo \"合回點:$Q_F 的焦點框由 Edit 改,CI 讀回綠\" >> $TMP_DIR/w-notes.md" \
+  "18w3. node 腳本改 scripts/ 的測試檔,字串裡有 DS 夾具路徑|$S_ROOT|$S_NODE - <<'EOF'
+const fs = require('node:fs')
+const file = 'scripts/test-fixture-paths.mjs'
+fs.writeFileSync(file, fs.readFileSync(file, 'utf8') + \"export const fixture = 'packages/design-system/src/components/Button/button.tsx'\\n\")
+EOF"; do
+  IFS='|' read -r -d '' case_name case_cwd case_cmd <<< "$case_line" || true; case_cmd="${case_cmd%$'\n'}"
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
+  expect_pass_silent "$case_name → 放行"
+done
+for case_line in \
+  "18w4. 對照:管線最後 tee 進受管檔|$S_ROOT|git show HEAD:$Q_F | sed 's/a/b/' | tee $Q_F > /dev/null" \
+  "18w5. 對照:echo 重導進受管檔|$S_ROOT|echo \"export const Button = 2\" > $Q_F" \
+  "18w6. 對照:node 腳本改的就是受管檔|$S_ROOT|$S_NODE - <<'EOF'
+const fs = require('node:fs')
+fs.writeFileSync('packages/design-system/src/components/Button/button.tsx', 'export const Button = 2\\n')
+EOF"; do
+  IFS='|' read -r -d '' case_name case_cwd case_cmd <<< "$case_line" || true; case_cmd="${case_cmd%$'\n'}"
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
+  expect_block "$case_name → BLOCK" "BLOCKER"
+done
 
 echo ""
 echo "=== Summary ==="

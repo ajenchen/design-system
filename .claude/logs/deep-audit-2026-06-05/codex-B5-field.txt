@@ -1,7 +1,7 @@
 Reading additional input from stdin...
 OpenAI Codex v0.134.0
 --------
-workdir: /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+workdir: .
 model: gpt-5.5
 provider: openai
 approval: never
@@ -24,9 +24,9 @@ ERROR: Reconnecting... 5/5
 codex
 我會按你的四個 invariant 做 Phase A，不推測 Claude 結果。先直接讀 scope 內元件、spec/stories 和 wrapped library source，再逐句對 claim、docblock、spec 內部一致性做 triple-verify；不會用列檔當成果。
 exec
-/bin/zsh -lc "pwd && rg -n \"(Field|FieldControlGroup|Input|NumberInput|LinkInput|Textarea)\" . --glob '"'!*dist*'"' --glob '"'!*.map'"'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "pwd && rg -n \"(Field|FieldControlGroup|Input|NumberInput|LinkInput|Textarea)\" . --glob '"'!*dist*'"' --glob '"'!*.map'"'" in .
  succeeded in 0ms:
-/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+.
 ./packages/design-system/src/tokens/token-system.spec.md:45:  跨 component(Button/Input/Field 等都吃)? ──→ L3 Family
 ./packages/design-system/src/tokens/token-system.spec.md:91:1. **這值會在 ≥ 2 處同步出現嗎?**(2 處不一定要 sync 也不算——須有「同步義務」,例如「Button 跟 Input 必同高」)
 ./packages/design-system/src/tokens/token-system.spec.md:162:| **L3 Family**(`--field-height-*` 等) | Internal | DS 內部 primitive(Button / Input / DataTable)消費;**consumer 必走 component prop**(`<Button size="sm">`)不直接 raw token |
@@ -3108,7 +3108,7 @@ exec
 ./packages/storybook-config/addons/ds-devmode/Panel.tsx:788:                  const input = (e.currentTarget.parentElement?.querySelector('input') as HTMLInputElement)
 
 exec
-/bin/zsh -lc "find . -name 'spec.md' -o -name '*.stories.*' | sed 's#"'^./##'"'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find . -name 'spec.md' -o -name '*.stories.*' | sed 's#"'^./##'"'" in .
  succeeded in 170ms:
 node_modules/@storybook/react/template/cli/ts-3-8/Button.stories.ts
 node_modules/@storybook/react/template/cli/ts-3-8/Page.stories.ts
@@ -3322,7 +3322,7 @@ apps/template/src/AllDsComponents.stories.tsx
 codex
 初步索引顯示這些元件都在 `packages/design-system/src/components/*`，且 Field family 有共用 `field-wrapper` / context / types。接下來我會讀這些實檔與 spec/stories；剛才的大範圍 grep 只是找入口，不作為 verdict。
 exec
-/bin/zsh -lc "find packages/design-system/src/components/Field packages/design-system/src/components/FieldControlGroup packages/design-system/src/components/Input packages/design-system/src/components/NumberInput packages/design-system/src/components/LinkInput packages/design-system/src/components/Textarea -maxdepth 1 -type f \\( -name '*.tsx' -o -name '*.ts' -o -name '*.md' \\) -print" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find packages/design-system/src/components/Field packages/design-system/src/components/FieldControlGroup packages/design-system/src/components/Input packages/design-system/src/components/NumberInput packages/design-system/src/components/LinkInput packages/design-system/src/components/Textarea -maxdepth 1 -type f \\( -name '*.tsx' -o -name '*.ts' -o -name '*.md' \\) -print" in .
  succeeded in 0ms:
 packages/design-system/src/components/Field/field-types.ts
 packages/design-system/src/components/Field/field.tsx
@@ -3367,7 +3367,7 @@ packages/design-system/src/components/Textarea/textarea.principles.stories.tsx
 packages/design-system/src/components/Textarea/textarea.tsx
 
 exec
-/bin/zsh -lc "find node_modules -path '*@radix-ui*' -o -path '*react-number-format*' -o -path '*lucide-react*' | head -200" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find node_modules -path '*@radix-ui*' -o -path '*react-number-format*' -o -path '*lucide-react*' | head -200" in .
  succeeded in 0ms:
 node_modules/lucide-react
 node_modules/lucide-react/LICENSE
@@ -3573,7 +3573,7 @@ node_modules/lucide-react/dist/esm/icons/circle.js.map
 codex
 我現在進入逐檔閱讀。重點會放在 spec 明確宣稱、tsx docblock 註解、Field wrapper state machine、controlled/uncontrolled 與 `...props` 轉發；wrapped lib 看起來主要是 lucide icon source，Field/Input family 本身多為 native input/textarea。
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/Field/field.tsx; nl -ba packages/design-system/src/components/Field/field-wrapper.tsx; nl -ba packages/design-system/src/components/Field/field-context.ts; nl -ba packages/design-system/src/components/Field/field-types.ts' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/Field/field.tsx; nl -ba packages/design-system/src/components/Field/field-wrapper.tsx; nl -ba packages/design-system/src/components/Field/field-context.ts; nl -ba packages/design-system/src/components/Field/field-types.ts' in .
  succeeded in 0ms:
      1	// code-quality-allow: file-size — foundational composite(Field + FieldLabel + FieldDescription + FieldError + context + 8 layout variants),拆檔會讓 Field 家族互相 import 循環
      2	import * as React from 'react'
@@ -4648,7 +4648,7 @@ exec
     52	
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/Input/input.tsx; nl -ba packages/design-system/src/components/NumberInput/number-input.tsx; nl -ba packages/design-system/src/components/LinkInput/link-input.tsx; nl -ba packages/design-system/src/components/Textarea/textarea.tsx; nl -ba packages/design-system/src/components/FieldControlGroup/field-control-group.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/Input/input.tsx; nl -ba packages/design-system/src/components/NumberInput/number-input.tsx; nl -ba packages/design-system/src/components/LinkInput/link-input.tsx; nl -ba packages/design-system/src/components/Textarea/textarea.tsx; nl -ba packages/design-system/src/components/FieldControlGroup/field-control-group.tsx' in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	import * as React from 'react'
@@ -5820,7 +5820,7 @@ exec
    136	export { FieldControlGroup }
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md; nl -ba packages/design-system/src/components/NumberInput/number-input.spec.md; nl -ba packages/design-system/src/components/LinkInput/link-input.spec.md; nl -ba packages/design-system/src/components/Textarea/textarea.spec.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md; nl -ba packages/design-system/src/components/NumberInput/number-input.spec.md; nl -ba packages/design-system/src/components/LinkInput/link-input.spec.md; nl -ba packages/design-system/src/components/Textarea/textarea.spec.md' in .
  succeeded in 0ms:
      1	---
      2	component: FieldControlGroup
@@ -6410,7 +6410,7 @@ exec
    151	
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/Field/field.spec.md; nl -ba packages/design-system/src/components/Field/field-controls.spec.md; nl -ba packages/design-system/src/components/Field/form-validation.spec.md; nl -ba packages/design-system/src/components/Input/input.spec.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/Field/field.spec.md; nl -ba packages/design-system/src/components/Field/field-controls.spec.md; nl -ba packages/design-system/src/components/Field/form-validation.spec.md; nl -ba packages/design-system/src/components/Input/input.spec.md' in .
  succeeded in 0ms:
      1	---
      2	component: Field
@@ -7537,7 +7537,7 @@ exec
 codex
 目前已抓到幾個需要三驗的候選：Field spec 對 block control area padding 的段落前後矛盾、FieldContext mode 清單疑似漏 `display`、form-validation 對 required/error icon 的 a11y 宣稱可能與 FieldLabel/FieldError 實作不符。我會逐一用 DS-wide grep、精準行號與例外檢查後才列。
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/Field/field.tsx | sed -n '380,520p'; nl -ba packages/design-system/src/components/Field/field.tsx | sed -n '520,720p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/Field/field.tsx | sed -n '380,520p'; nl -ba packages/design-system/src/components/Field/field.tsx | sed -n '520,720p'" in .
  succeeded in 0ms:
    380	          horizontalInlineClass,
    381	          className
@@ -7698,12 +7698,12 @@ exec
    535	export { Field, FieldLabel, FieldDescription, FieldError, FieldGroup }
 
 exec
-/bin/zsh -lc "rg -n \"padding-top: calc\\(\\(field-height|mode"'` '"\\| "'`edit`|edit` / `readonly` / `disabled|aria-label='"\\\"required\\\"|AlertCircle|role=\\\"alert\\\"|aria-errormessage|aria-describedby\" packages/design-system/src/components/Field packages/design-system/src/components/Input packages/design-system/src/components/NumberInput packages/design-system/src/components/LinkInput packages/design-system/src/components/Textarea packages/design-system/src/components/FieldControlGroup" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"padding-top: calc\\(\\(field-height|mode"'` '"\\| "'`edit`|edit` / `readonly` / `disabled|aria-label='"\\\"required\\\"|AlertCircle|role=\\\"alert\\\"|aria-errormessage|aria-describedby\" packages/design-system/src/components/Field packages/design-system/src/components/Input packages/design-system/src/components/NumberInput packages/design-system/src/components/LinkInput packages/design-system/src/components/Textarea packages/design-system/src/components/FieldControlGroup" in .
  exited 1 in 0ms:
 zsh:1: unmatched "
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/Field/field-wrapper.tsx | sed -n '1,240p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/Field/field-wrapper.tsx | sed -n '1,240p'" in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	import { cva } from 'class-variance-authority'
@@ -7947,7 +7947,7 @@ exec
    240	  // 加 `truncate` — 原 bareInputStyles 含 `flex-1 min-w-0` 但無 `truncate / text-overflow` policy。
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/LinkInput/link-input.tsx | sed -n '1,320p'; nl -ba packages/design-system/src/components/NumberInput/number-input.tsx | sed -n '130,260p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/LinkInput/link-input.tsx | sed -n '1,320p'; nl -ba packages/design-system/src/components/NumberInput/number-input.tsx | sed -n '130,260p'" in .
  succeeded in 0ms:
      1	import * as React from 'react'
      2	import { Pencil } from 'lucide-react'
@@ -8330,7 +8330,7 @@ exec
    204	export { NumberInput, formatNumber }
 
 exec
-/bin/zsh -lc "rg -n 'padding-top: calc|edit"'` / `readonly` / `disabled|aria-label="required"|hidden span|AlertCircle|prefix `<AlertCircle|role="alert"|DS error variant'"' packages/design-system/src/components/Field packages/design-system/src/components/Input packages/design-system/src/components/NumberInput packages/design-system/src/components/LinkInput packages/design-system/src/components/Textarea packages/design-system/src/components/FieldControlGroup" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n 'padding-top: calc|edit"'` / `readonly` / `disabled|aria-label="required"|hidden span|AlertCircle|prefix `<AlertCircle|role="alert"|DS error variant'"' packages/design-system/src/components/Field packages/design-system/src/components/Input packages/design-system/src/components/NumberInput packages/design-system/src/components/LinkInput packages/design-system/src/components/Textarea packages/design-system/src/components/FieldControlGroup" in .
  succeeded in 0ms:
 packages/design-system/src/components/Input/input.principles.stories.tsx:6:  Search, Mail, Lock, Globe, X, Eye, EyeOff, AlertCircle, CheckCircle2,
 packages/design-system/src/components/Input/input.principles.stories.tsx:168:        <Input startIcon={AlertCircle} defaultValue="invalid-email" />
@@ -8352,7 +8352,7 @@ packages/design-system/src/components/Field/field.spec.md:205:| `mode` | `edit` 
 packages/design-system/src/components/Field/field.spec.md:255:- `<FieldError>` 自帶 `role="alert"` 並有 id = `errorId`
 
 exec
-/bin/zsh -lc 'for f in packages/design-system/src/components/Field/*.stories.tsx packages/design-system/src/components/Input/*.stories.tsx packages/design-system/src/components/NumberInput/*.stories.tsx packages/design-system/src/components/LinkInput/*.stories.tsx packages/design-system/src/components/Textarea/*.stories.tsx packages/design-system/src/components/FieldControlGroup/*.stories.tsx; do nl -ba "$f" | sed -n '"'1,260p'; done" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'for f in packages/design-system/src/components/Field/*.stories.tsx packages/design-system/src/components/Input/*.stories.tsx packages/design-system/src/components/NumberInput/*.stories.tsx packages/design-system/src/components/LinkInput/*.stories.tsx packages/design-system/src/components/Textarea/*.stories.tsx packages/design-system/src/components/FieldControlGroup/*.stories.tsx; do nl -ba "$f" | sed -n '"'1,260p'; done" in .
  succeeded in 0ms:
      1	// @anatomy-exempt: anatomy 參考用靜態 props / 責任 / 色彩對照表（純文件,非互動資料表格,不需 DataTable runtime）
      2	import type { Meta, StoryObj } from '@storybook/react'
@@ -11869,7 +11869,7 @@ exec
    161	/* @story-trait-rationale: AllSizes retired per F migration 2026-05-15 — anatomy.stories.tsx SizeMatrix auto-compile owns size showcase。 */
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/Field/field-controls.spec.md | sed -n '1,180p'; nl -ba packages/design-system/src/components/Field/field-controls.spec.md | sed -n '180,360p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/Field/field-controls.spec.md | sed -n '1,180p'; nl -ba packages/design-system/src/components/Field/field-controls.spec.md | sed -n '180,360p'" in .
  succeeded in 0ms:
      1	---
      2	component: FieldControls
@@ -12212,9 +12212,9 @@ exec
    338	- `time-picker.spec.md`
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/Textarea/textarea.tsx | sed -n '1,260p'; nl -ba packages/design-system/src/components/Textarea/textarea.spec.md | sed -n '138,150p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/Textarea/textarea.tsx | sed -n '1,260p'; nl -ba packages/design-system/src/components/Textarea/textarea.spec.md | sed -n '138,150p'" in .
 exec
-/bin/zsh -lc "rg -n \"sizeProp = 'md'|const size = sizeProp \\?\\?|fieldCtx\\?\\.size|Field size|size.*context|display \\| readonly \\| disabled|mode.*display\" packages/design-system/src/components/LinkInput packages/design-system/src/components/Field packages/design-system/src/components/Textarea packages/design-system/src/components/Input packages/design-system/src/components/NumberInput packages/design-system/src/components/FieldControlGroup" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"sizeProp = 'md'|const size = sizeProp \\?\\?|fieldCtx\\?\\.size|Field size|size.*context|display \\| readonly \\| disabled|mode.*display\" packages/design-system/src/components/LinkInput packages/design-system/src/components/Field packages/design-system/src/components/Textarea packages/design-system/src/components/Input packages/design-system/src/components/NumberInput packages/design-system/src/components/FieldControlGroup" in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	import * as React from 'react'

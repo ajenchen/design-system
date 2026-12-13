@@ -1,0 +1,361 @@
+#!/usr/bin/env node
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#關閉不等於卸載 「但捲到哪、展開了哪些、面板內部的狀態全部留著」 sha:aa8f5a8a7fc1
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「間距、項目符號、引用線由代理那一側給,產品不自己加。」 sha:6a1612129ca6
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「我方氣泡不套這組(使用者打的字照原樣顯示)」 sha:6a1612129ca6
+// @font-independent: Range 只取段落 / 清單 / 引用第一個行框的左緣,比的是字左緣離代理那一則左緣的距離與段距;字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
+// ═══════════════════════════════════════════════════════════════════════════
+// AgentPanel 關閉後再打開:狀態必須還在(spec E 條「閱讀位置保存」/ F 條「初始化為關閉」)
+// 另守 N30(入口鈕殼重掛的第一格,見檔尾)與 P 系列(代理回覆的內文,見下一段)
+// ═══════════════════════════════════════════════════════════════════════════
+//
+// ── P 系列(2026-11-26,第六輪決策卡 E1)── 代理回覆的內文
+// SSOT:`components/AgentPanel/agent-panel.spec.md`「4. AgentMessage」的「代理回覆的內文」(user 2026-11-26 選 A)。
+// 量展示「回覆內文:段落、清單與引用」裡含 blockquote 的那一則代理回覆,標準 / 寬鬆密度各一次:
+//   P1 直接子節點之間的距離 = 規格段距(一般 12 / 大 16),頁面上的 --layout-space-tight 也是這個值
+//   P2 ul / ol 有項目符號:li 是 list-item、圓點 / 數字、標記在外,標記那一格截圖真的有非底色的像素;字左緣離代理那一則左緣 20
+//   P3 清單項目之間 4
+//   P4 第一個子節點頂 = 代理那一則頂、最後一個底 = 代理那一則底(首尾不留外距)
+//   P5 我方氣泡不受影響:在氣泡裡暫放兩段 p + 一個 ul,段距 0、沒有項目符號、沒有縮排
+//   P6 引用:左線 1px、線色 = --divider、字色 = --fg-secondary、不斜體、線到字 12
+//   P7 帶 class 的清單不受影響:在代理那一則暫放一個帶 class 的 ul → 沒有項目符號、沒有縮排、項目之間 0
+// `--selftest`(對照組,只跑 P 系列):先量一次不動的頁面必須全綠,再逐一注入舊病,每一種都必須讓指定的那一條紅 ——
+//   拿掉這組樣式(回到只管連結的舊版)→ P1 / P2 / P3 / P6;把樣式套到我方氣泡 → P5;第一段加 8px 上外距 → P4;
+//   段距改回範例舊值 8 → P1;樣式不分有沒有 class 套到所有清單 → P7。任一種沒紅 = 量具瞎了,exit 1。
+//
+// SSOT:`components/AgentPanel/agent-panel-fab.spec.md`「放置與互斥」段(2026-09-27 自 agent-panel.spec.md 拆出)。
+//
+// 2026-09-07 之前 `AgentPanelDock` 是 `if (open) return children` —— 關閉的瞬間整個面板
+// 連同它的 state 一起卸載。改成一直渲染、關閉時 `display:none` 之後,又發現第二層問題:
+// **祖先被 display:none 時瀏覽器會把捲動位置歸零**,而且 ResizeObserver 會以 0×0 觸發一次,
+// 那一刻量到的數字全是 0,拿去更新「使用者剛剛在哪」就會被洗成「貼在底部」。
+//
+// 兩個測試設計上的坑,都踩過,寫在這裡免得下次再踩:
+//
+//   1. **不要拿受控的草稿當證據**。`AgentPromptInput` 是完全受控的,值住在消費端的 state,
+//      面板卸載也不會掉 —— 它測的是 story 不是面板。第一版拿它當證據,結果注入舊行為
+//      測試照樣全綠。
+//   2. **不要捲到底**。聊天會自動捲到底,所以「捲到底 → 關 → 開」在有沒有保存的兩種
+//      實作下都會得到同一個數字。必須捲到中間,而且捲動範圍要夠大(第一版 max=60 太小)。
+//      本檔用「前提斷言」把這兩件事鎖住:範圍不夠或停在最底就當場 FAIL,不會靜靜空轉。
+//
+// 對抗驗證:把 `AgentPanelDock` 改回 `{open && children}` 後,本檔實測
+// 「關前 63 → 開回 180」而失敗;改回來則 63 → 63 通過。
+//
+// 開 story(2026-09-25 起):lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)——
+// Storybook 回報渲染完成(含 play)+ render-health + 字型 + 版面連續 10 影格靜止,才開始造狀態。
+// 取代原本的「networkidle + 固定睡 800ms」(那只是「已渲染」的代理,M37)。story 開不起來(不存在的 id、
+// story 檔 404、錯誤頁、空畫面、頁面例外)= 儀器失效:點名 story、附同源 404、exit 2 —— 不是產品裁決;
+// 舊寫法在這種情況下會落到「G2 前提:這個 story 有面板」並 exit 1,把「沒量到」讀成「story 沒有面板」。
+//
+// Run: `node scripts/gates/browser/agent-panel-reopen-state.mjs`
+
+// G2:關閉面板後再打開,閱讀位置與草稿必須還在
+import { statSync } from 'node:fs'
+import { join } from 'node:path'
+import { PNG } from 'pngjs'
+import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+const S=join(process.cwd(),'storybook-static')
+// 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記)。原本下一段 statSync 直接 ENOENT 崩掉(2026-09-25,待辦總帳 C5)
+// 建置存在、且不比被驗的原始碼舊:lib/launch-browser.mjs requireFreshStorybookBuild(全部瀏覽器閘同一份;2026-09-27,待辦總帳 C5)
+requireFreshStorybookBuild(S, ['packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx',
+                               'packages/design-system/src/components/AgentPanel/agent-panel.tsx',
+                               'packages/design-system/src/components/AgentPanel/agent-panel.stories.tsx'])
+// 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
+const sv=await startA11yStaticServer({rootDirectory:S,defaultFile:'iframe.html'})
+process.once('exit',(code)=>{ if(code&&sv.notFound.length) console.error('同源 404:', [...new Set(sv.notFound)].join(', ')) })
+const B=sv.origin
+// 啟動參數與「起不來 → SKIPPED-ENV」行為沿用共用實作(M17:不再各自寫一份 --single-process --no-sandbox)
+const br = await launchBrowserOrSkip()
+// 視窗壓矮,讓對話一定超出可視高度 —— 否則「閱讀位置保存」這條會空轉
+// 視窗壓到很矮,對話才會有足夠的捲動範圍 —— 範圍太小的話「捲到中間」與「自動捲到底」
+// 會落在同一個值,測試就分不出有沒有回歸(2026-09-07 踩過:max=60 時兩者都是 60)
+const pg=await br.newPage({viewport:{width:1600,height:300}})
+// 互動之後等版面真的停了(lib/launch-browser.mjs settleAfterInteraction);等不到 = 儀器失效 exit 2,不是產品裁決
+const settle=async(what)=>{
+  const r=await settleAfterInteraction(pg,{frames:10})
+  if(r.ok)return
+  console.error(`✗ INSTRUMENT-FAIL ${what}:互動之後 ${r.framesWaited} 格內版面沒有靜止(變動 ${r.lateChanges} 次)—— 儀器失效,不是產品裁決`)
+  await br.close(); await sv.stop(); process.exit(2)
+}
+
+// ── P 系列:代理回覆的內文(檔頭「P 系列」;規格值住 agent-panel.spec.md「代理回覆的內文」那張表)──
+const PROSE_STORY_ID = 'design-system-components-agentpanel-展示--reply-prose'
+const PROSE_SPEC = { gap: { md: 12, lg: 16 }, indent: 20, liGap: 4, quoteInset: 12, quoteBorder: 1 }
+const near = (a, b) => Number.isFinite(a) && Math.abs(a - b) <= 0.5
+async function openProse(density) {
+  await pg.setViewportSize({ width: 1600, height: 900 })
+  const url = `${B}/iframe.html?id=${encodeURIComponent(PROSE_STORY_ID)}&viewMode=story&globals=${encodeURIComponent(`theme:light;density:${density}`)}`
+  try {
+    await openStory(pg, url, { waitFor: '[role="log"] blockquote', settleFrames: 10, notFound: sv.notFound })
+  } catch (error) {
+    if (!(error instanceof StoryRenderInstrumentError)) throw error
+    console.error(`✗ ${error.message}`); console.error(`✗ agent-panel-reopen-state P 系列:儀器失效 —— 「回覆內文」範例開不起來(@${density})`)
+    await br.close(); await sv.stop(); process.exit(2)
+  }
+}
+/** 頁面上量一次(先把那一則捲到畫面中間再量:截圖要量標記那一格,座標必須是捲完之後的 —— M32(f)) */
+async function measureProse() {
+  const scrolled = await pg.evaluate(() => { const q = document.querySelector('[role="log"] blockquote'); q?.parentElement?.scrollIntoView({ block: 'center' }); return !!q })
+  if (!scrolled) return { err: '找不到含 blockquote 的代理那一則(範例沒有畫出來)' }
+  await settle('捲到代理回覆')
+  const m = await pg.evaluate(() => {
+    const round = (n) => Math.round(n * 10) / 10
+    const rect = (e) => e.getBoundingClientRect()
+    // 字的左緣:元素裡第一個有寬度的行框(Range 量的是字,不是盒子 —— 縮排在盒子的內距裡)
+    const firstLine = (el) => { const range = document.createRange(); range.selectNodeContents(el); return [...range.getClientRects()].find((x) => x.width > 0) ?? null }
+    const textLeft = (el) => firstLine(el)?.left ?? NaN
+    const log = document.querySelector('[role="log"]')
+    const quote = log.querySelector('blockquote')
+    const body = quote.parentElement
+    const kids = [...body.children]
+    const listOf = (l, originLeft) => {
+      const lis = [...l.children]; const cs = getComputedStyle(l); const line = firstLine(lis[0])
+      return { tag: l.tagName.toLowerCase(), type: cs.listStyleType, position: cs.listStylePosition, display: getComputedStyle(lis[0]).display,
+        indent: round(textLeft(lis[0]) - originLeft), liGaps: lis.slice(1).map((li, i) => round(rect(li).top - rect(lis[i]).bottom)),
+        markerClip: line ? { x: rect(l).left, y: line.top, width: Math.max(0, line.left - rect(l).left - 2), height: line.height } : null }
+    }
+    const out = { tight: parseFloat(getComputedStyle(body).getPropertyValue('--layout-space-tight')) }
+    out.gaps = kids.slice(1).map((k, i) => ({ pair: `${kids[i].tagName.toLowerCase()}→${k.tagName.toLowerCase()}`, gap: round(rect(k).top - rect(kids[i]).bottom) }))
+    out.edges = { top: round(rect(kids[0]).top - rect(body).top), bottom: round(rect(body).bottom - rect(kids.at(-1)).bottom) }
+    out.lists = kids.filter((k) => k.matches('ul, ol')).map((l) => listOf(l, rect(body).left))
+    const qs = getComputedStyle(quote)
+    const probe = document.createElement('div')
+    probe.style.cssText = 'position:absolute;visibility:hidden;color:var(--fg-secondary);border-inline-start:1px solid var(--divider)'
+    document.body.appendChild(probe)
+    const want = { color: getComputedStyle(probe).color, border: getComputedStyle(probe).borderInlineStartColor }
+    probe.remove()
+    const bw = parseFloat(qs.borderInlineStartWidth)
+    out.quote = { borderWidth: bw, borderColor: qs.borderInlineStartColor, color: qs.color, fontStyle: qs.fontStyle, inset: round(textLeft(quote) - rect(quote).left - bw), want }
+    // P5:我方氣泡(有底色的那一個訊息內層)暫放兩段 p + 一個 ul,量完拿掉
+    const bubble = [...log.children].map((msg) => msg.firstElementChild).find((x) => x && getComputedStyle(x).backgroundColor !== 'rgba(0, 0, 0, 0)')
+    if (!bubble) { out.user = { err: '找不到我方氣泡' } } else {
+      const added = ['<p>甲</p>', '<p>乙</p>', '<ul><li>丙</li><li>丁</li></ul>'].map((html) => { const t = document.createElement('template'); t.innerHTML = html; const n = t.content.firstElementChild; bubble.appendChild(n); return n })
+      const [p1, p2, ul] = added
+      out.user = { pGap: round(rect(p2).top - rect(p1).bottom), list: listOf(ul, rect(ul).left) }
+      added.forEach((n) => n.remove())
+    }
+    // P7:代理那一則暫放一個帶 class 的 ul(DS 元件內部的清單都帶 class),量完拿掉
+    const classed = document.createElement('ul'); classed.className = 'p7-probe'; classed.innerHTML = '<li>戊</li><li>己</li>'
+    body.appendChild(classed)
+    out.classed = listOf(classed, rect(classed).left)
+    classed.remove()
+    return out
+  })
+  // 標記那一格截圖:數跟底色差很多的像素(有圓點 / 數字才會有;沒有標記 = 全是底色)
+  for (const list of m.lists) {
+    const c = list.markerClip
+    if (!c || c.width < 1 || c.height < 1) { list.markerInk = 0; continue }
+    const png = PNG.sync.read(await pg.screenshot({ clip: { x: c.x, y: c.y, width: c.width, height: c.height } }))
+    const counts = new Map()
+    for (let i = 0; i < png.data.length; i += 4) { const k = `${png.data[i]},${png.data[i + 1]},${png.data[i + 2]}`; counts.set(k, (counts.get(k) ?? 0) + 1) }
+    const bg = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number)
+    let ink = 0
+    for (let i = 0; i < png.data.length; i += 4) if (Math.max(Math.abs(png.data[i] - bg[0]), Math.abs(png.data[i + 1] - bg[1]), Math.abs(png.data[i + 2] - bg[2])) > 60) ink++
+    list.markerInk = ink
+  }
+  return m
+}
+/** 純判定:量到的數字 → 不符合的條目([{ id, msg }]);主判定與 --selftest 共用這一份 */
+function judgeProse(m, density) {
+  const bad = []
+  const fail = (id, msg) => bad.push({ id, msg: `${id} @${density}:${msg}` })
+  if (m.err) { fail('P0', m.err); return bad }
+  const gap = PROSE_SPEC.gap[density]
+  if (m.gaps.length < 5 || m.lists.length < 2) fail('P0', `前提:範例要有段落、ul、ol、引用至少 6 個子節點(量到 ${m.gaps.length + 1} 個、清單 ${m.lists.length} 個)`)
+  if (!near(m.tight, gap)) fail('P1', `--layout-space-tight = ${m.tight},規格 ${gap}`)
+  for (const g of m.gaps) if (!near(g.gap, gap)) fail('P1', `${g.pair} 距離 ${g.gap},應 ${gap}`)
+  for (const l of m.lists) {
+    const want = l.tag === 'ol' ? 'decimal' : 'disc'
+    if (l.type !== want || l.position !== 'outside' || l.display !== 'list-item') fail('P2', `${l.tag} 項目符號 ${l.type} / ${l.position} / li ${l.display},應 ${want} / outside / list-item`)
+    if (!(l.markerInk >= 3)) fail('P2', `${l.tag} 標記那一格沒有畫出東西(非底色像素 ${l.markerInk})`)
+    if (!near(l.indent, PROSE_SPEC.indent)) fail('P2', `${l.tag} 字左緣離代理那一則左緣 ${l.indent},應 ${PROSE_SPEC.indent}`)
+    for (const g of l.liGaps) if (!near(g, PROSE_SPEC.liGap)) fail('P3', `${l.tag} 項目之間 ${g},應 ${PROSE_SPEC.liGap}`)
+  }
+  if (!near(m.edges.top, 0) || !near(m.edges.bottom, 0)) fail('P4', `首段頂離代理那一則頂 ${m.edges.top}、末段底離底 ${m.edges.bottom},都應 0`)
+  if (m.user.err) fail('P5', m.user.err)
+  else if (!near(m.user.pGap, 0) || m.user.list.type !== 'none' || !near(m.user.list.indent, 0) || m.user.list.liGaps.some((g) => !near(g, 0))) fail('P5', `我方氣泡被套到內文樣式:段距 ${m.user.pGap}、ul ${m.user.list.type}、縮排 ${m.user.list.indent}、項目之間 ${m.user.list.liGaps.join('/')}(都應 0 / none)`)
+  const q = m.quote
+  if (!near(q.borderWidth, PROSE_SPEC.quoteBorder) || q.borderColor !== q.want.border || q.color !== q.want.color || q.fontStyle !== 'normal' || !near(q.inset, PROSE_SPEC.quoteInset)) fail('P6', `引用 左線 ${q.borderWidth}px ${q.borderColor}(應 1px ${q.want.border})、字色 ${q.color}(應 ${q.want.color})、${q.fontStyle}(應 normal)、線到字 ${q.inset}(應 ${PROSE_SPEC.quoteInset})`)
+  const c = m.classed
+  if (c.type !== 'none' || !near(c.indent, 0) || c.liGaps.some((g) => !near(g, 0))) fail('P7', `帶 class 的 ul 被套到內文樣式:${c.type}、縮排 ${c.indent}、項目之間 ${c.liGaps.join('/')}(應 none / 0 / 0)`)
+  return bad
+}
+
+if (process.argv.includes('--selftest')) {
+  // 對照組(檔頭 P 系列最後一段):mutate 在頁面裡執行,必須自足(不能引用本檔的變數)
+  const MUTANTS = [
+    { name: '不動的頁面', expect: [] },
+    { name: '拿掉這組樣式(回到只管連結的舊版)', expect: ['P1', 'P2', 'P3', 'P6'], mutate: () => {
+      const b = document.querySelector('[role="log"] blockquote').parentElement
+      for (const c of [...b.classList]) if (c.startsWith('[&') && !c.startsWith('[&_a')) b.classList.remove(c)
+    } },
+    { name: '樣式套到我方氣泡', expect: ['P5'], mutate: () => {
+      const log = document.querySelector('[role="log"]'); const b = log.querySelector('blockquote').parentElement
+      const bubble = [...log.children].map((msg) => msg.firstElementChild).find((x) => x && getComputedStyle(x).backgroundColor !== 'rgba(0, 0, 0, 0)')
+      for (const c of b.classList) if (c.startsWith('[&')) bubble.classList.add(c)
+    } },
+    { name: '第一段加 8px 上外距', expect: ['P4'], mutate: () => { document.querySelector('[role="log"] blockquote').parentElement.firstElementChild.style.marginTop = '8px' } },
+    { name: '段距改回範例舊值 8', expect: ['P1'], mutate: () => { [...document.querySelector('[role="log"] blockquote').parentElement.children].slice(1).forEach((k) => { k.style.marginTop = '8px' }) } },
+    { name: '樣式不分有沒有 class 套到所有清單', expect: ['P7'], mutate: () => {
+      const s = document.createElement('style'); s.textContent = '[role="log"] ul { list-style-type: disc; padding-inline-start: 20px } [role="log"] ul > li + li { margin-top: 4px }'; document.head.appendChild(s)
+    } },
+  ]
+  let blind = 0
+  for (const mu of MUTANTS) {
+    await openProse('md')
+    if (mu.mutate) { await pg.evaluate(mu.mutate); await settle(`注入:${mu.name}`) }
+    const got = judgeProse(await measureProse(), 'md')
+    const ids = new Set(got.map((f) => f.id))
+    const ok = mu.expect.length === 0 ? got.length === 0 : mu.expect.every((id) => ids.has(id)) && !ids.has('P0')
+    if (!ok) blind++
+    console.log(`${ok ? '✓' : '✗'} selftest「${mu.name}」應紅 [${mu.expect.join(', ') || '無'}],實際紅 [${[...ids].join(', ') || '無'}]`)
+    if (!ok) got.forEach((f) => console.log(`    ${f.msg}`))
+  }
+  console.log(blind ? `\n✗ selftest:${blind} 種情況量具沒有照預期紅 / 綠` : '\n✓ selftest:每一種舊病都被指名紅、不動的頁面全綠')
+  await br.close(); await sv.stop(); process.exit(blind ? 1 : 0)
+}
+
+const st={id:'design-system-components-agentpanel-展示--task-assistant'}
+console.log('story:', st.id)
+try {
+  // 聊天捲動範圍是渲染後量寬 / 自動捲到底一格一格長出來的 → 等版面連續靜止再造狀態(量的是穩態,不是過渡中的值)。
+  // **不 waitFor 面板**:渲染完成且畫面健康之後仍找不到面板,是 story / 元件層的事實,交給下面「G2 前提」判紅(產品面)。
+  await openStory(pg, `${B}/iframe.html?id=${encodeURIComponent(st.id)}&viewMode=story`, { settleFrames: 10, notFound: sv.notFound })
+} catch (error) {
+  if (!(error instanceof StoryRenderInstrumentError)) throw error
+  // 沒量到 ≠ 沒問題:儀器失效(exit 2),不是產品裁決,也絕不算通過;同源 404 帳本由上方 exit 監聽印出
+  console.error(`✗ ${error.message}`)
+  console.error('✗ agent-panel-reopen-state:儀器失效 —— 這次什麼都沒量到')
+  await br.close(); await sv.stop(); process.exit(2)
+}
+const out=[]; let fail=0
+const ck=(t,p,d='')=>{out.push(`${p?'✓':'✗'} ${t}${d?' | '+d:''}`); if(!p)fail++}
+const state = () => pg.evaluate(()=>{
+  const panel=document.querySelector('[role="complementary"]')
+  const scroller=panel?[...panel.querySelectorAll('*')].find(e=>e.scrollHeight>e.clientHeight+4)||null:null
+  const ta=panel?.querySelector('textarea')
+  return { hasPanel: !!panel, scrollTop: scroller?Math.round(scroller.scrollTop):null,
+    scrollable: scroller?scroller.scrollHeight>scroller.clientHeight:false,
+    draft: ta?ta.value:null, panelVisible: panel?panel.getBoundingClientRect().width>0:false,
+    fab: !!document.querySelector('button[aria-haspopup="menu"]') }
+})
+const s0 = await state()
+if (!s0.hasPanel) { ck('G2 前提:這個 story 有面板(沒有的話以下全部空轉)', false, JSON.stringify(s0)) }
+else {
+  // 造出可辨識的狀態:捲動 + 打字
+  // 用**真鍵盤**打字 —— 直接設 .value 不會進 React state,那樣測到的是我自己的假動作
+  const ta = await pg.$('[role="complementary"] textarea')
+  if (ta) { await ta.click(); await pg.keyboard.type('寫到一半的草稿') }
+  // 捲動也用真的滾輪
+  const scrollerBox = await pg.evaluate(()=>{
+    const p=document.querySelector('[role="complementary"]')
+    const cands=[...p.querySelectorAll('*')].filter(e=>e.scrollHeight>e.clientHeight+4)
+    if(!cands.length) return null
+    const e=cands[0]; const max=e.scrollHeight-e.clientHeight
+    // **捲到中間,不是捲到底** —— 聊天會自動捲到底,捲到底的話重新掛載後也會是那個值,
+    // 兩種行為給出同一個數字,測試就永遠是綠的(假綠)。
+    e.scrollTop = Math.round(max * 0.35)
+    return { cls:String(e.className).slice(0,40), max, now:Math.round(e.scrollTop) }
+  })
+  console.log('捲動容器:', JSON.stringify(scrollerBox))
+  // 等 scroll 事件派發、面板的捲動處理器記下「使用者剛剛在哪」(元素早已在畫面上,這段等的是事件 → 狀態,不是渲染)。
+  // 2026-09-25 起三處都改成「等版面連續 10 影格靜止」(settleAfterInteraction,待辦總帳 C5)取代固定睡 250 / 500 / 600ms ——
+  // scroll 事件在下一個影格派發,關閉 / 重開的過渡是有限長度動畫,靜止判定都會等到;慢的機器只會等久一點。
+  await settle('捲到中間')
+  const before = await state()
+  // 按關閉
+  const closed = await pg.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(x=>/關閉/.test(x.getAttribute('aria-label')||'')); if(b){b.click();return true} return false })
+  // 等關閉的過渡走完、入口鈕掛上(祖先 display:none 讓捲動歸零 / ResizeObserver 0×0 那一刻也在這段裡)
+  await settle('關閉面板')
+  const mid = await state()
+  // 再打開
+  await pg.evaluate(()=>{ const f=document.querySelector('button[aria-haspopup="menu"]'); f?.click() })
+  // 等重新打開的過渡走完、面板把閱讀位置還原(還原發生在重新顯示之後的版面回呼裡)
+  await settle('重新打開面板')
+  const after = await state()
+  ck('G2 找得到關閉鈕', closed)
+  ck('G2 關閉後面板不可見', !mid.panelVisible, `寬度>0=${mid.panelVisible}`)
+  ck('G2 關閉後入口鈕出現', mid.fab)
+  // 前提:捲動範圍要夠大,而且不能停在最底(否則自動捲到底會偽裝成「保住了」)
+  ck('G2 前提:捲動範圍足夠且沒停在最底(否則這條測不出東西)',
+     !!scrollerBox && scrollerBox.max >= 60 && scrollerBox.now > 4 && scrollerBox.now < scrollerBox.max - 4,
+     JSON.stringify(scrollerBox))
+  ck('G2 重新打開後**閱讀位置**還在', after.scrollTop === before.scrollTop, `關前 ${before.scrollTop} → 開回 ${after.scrollTop}`)
+  // 草稿這條**故意不當作 G2 的證據**:AgentPromptInput 是完全受控的,值住在消費端的 state,
+  // 面板卸載也不會掉 —— 它測的是 story 不是面板(2026-09-07 訂正:先前拿它當證據是錯的)。
+  ck('G2 附帶:受控草稿當然還在(這條不構成 G2 的證據)', after.draft === before.draft, `「${before.draft}」→「${after.draft}」`)
+}
+// ── N30(2026-09-29,待辦總帳):面板關回來時入口鈕殼是全新掛載 —— 第一格就要在合法範圍,而且不能靠量測 ──
+// SSOT:agent-panel-fab.spec.md「遮擋與貼邊」(貼邊 y 合法範圍 = 中線 … 家頂上方一個 loose)。
+// 舊版 `placementStyle` 在舞台高還是 0 的第一次 commit 放行未夾的 y、家的內距用 fallback 16,靠 layout effect 同步重繪蓋掉;
+// 改後靜止位置全由 CSS 對舞台的百分比 clamp,任何一格都不依賴量測。
+// 量法:殼重掛時用 MutationObserver(attributeOldValue)收下 style 屬性**每一個被覆寫掉的舊值**,逐一套到探針元素上量成像素;
+// 舊版第一格會量到 700(舞台 400 高時合法上界 300)→ 紅;另以 rAF 逐格量畫出來的位置。
+const FAB_STORY = `${B}/iframe.html?id=design-system-components-agentpanel-展示--fab&viewMode=story`
+try {
+  await pg.setViewportSize({ width: 1400, height: 800 })
+  await openStory(pg, FAB_STORY, { waitFor: 'button[aria-label="開啟智慧代理"]', settleFrames: 10, notFound: sv.notFound })
+} catch (error) {
+  if (!(error instanceof StoryRenderInstrumentError)) throw error
+  console.error(`✗ ${error.message}`); console.error('✗ agent-panel-reopen-state N30:儀器失效 —— 入口鈕 story 開不起來')
+  await br.close(); await sv.stop(); process.exit(2)
+}
+const FAB = 'button[aria-label="開啟智慧代理"]'
+const shellTop = () => pg.evaluate(() => { const s = document.querySelector('[data-placement]'); const st = s?.offsetParent; return s && st ? Math.round((s.getBoundingClientRect().top - st.getBoundingClientRect().top) * 10) / 10 : null })
+await pg.focus(FAB); await pg.keyboard.press('ArrowRight'); await settle('鍵盤貼邊')
+const docked = await pg.evaluate(() => {
+  const s = document.querySelector('[data-placement]'); const st = s.offsetParent; const H = st.clientHeight
+  const loose = parseFloat(getComputedStyle(s).getPropertyValue('--layout-space-loose'))
+  return { placement: s.dataset.placement, top: s.getBoundingClientRect().top - st.getBoundingClientRect().top, expect: H - 2 * loose - 68, H, loose }
+})
+ck('N30 前提:鍵盤 → 貼邊停在帶底(y = 舞台高 − 2·loose − 68)', docked.placement === 'dock' && Math.abs(docked.top - docked.expect) <= 1, JSON.stringify(docked))
+await pg.click(FAB); await settle('開面板')
+await pg.setViewportSize({ width: 1400, height: 400 }); await settle('視窗變矮')
+await pg.evaluate(() => {
+  const panel = document.querySelector('[role="complementary"]')
+  let host = panel.parentElement; while (host && getComputedStyle(host).display === 'contents') host = host.parentElement
+  window.__n30 = { old: [], frames: [] }
+  new MutationObserver((ms) => { for (const m of ms) if (m.type === 'attributes' && m.target.matches?.('[data-placement]') && m.oldValue != null) window.__n30.old.push(m.oldValue) })
+    .observe(host, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['style'] })
+  const raf = (n) => { if (n <= 0) return; requestAnimationFrame(() => { const s = document.querySelector('[data-placement]'); const st = s?.offsetParent; if (s && st) window.__n30.frames.push(Math.round((s.getBoundingClientRect().top - st.getBoundingClientRect().top) * 10) / 10); raf(n - 1) }) }
+  raf(8)
+  document.querySelector('[role="complementary"] button[aria-label="關閉面板"]').click()
+})
+await settle('關面板(殼重掛)')
+const n30 = await pg.evaluate(() => {
+  const s = document.querySelector('[data-placement]'); const st = s.offsetParent; const H = st.clientHeight
+  const loose = parseFloat(getComputedStyle(s).getPropertyValue('--layout-space-loose'))
+  const minY = Math.floor(H / 2 - 14), maxY = Math.max(minY, H - 2 * loose - 68)
+  const values = [...window.__n30.old, s.getAttribute('style') ?? '']
+  const probe = document.createElement('div'); st.appendChild(probe)
+  const tops = values.map((v) => { probe.setAttribute('style', `position:absolute;width:1px;height:1px;pointer-events:none;visibility:hidden;${/top:\s*[^;]+/.exec(v)?.[0] ?? ''}`); return Math.round((probe.getBoundingClientRect().top - st.getBoundingClientRect().top) * 10) / 10 })
+  probe.remove()
+  return { H, loose, minY, maxY, values, tops, frames: window.__n30.frames, finalTop: Math.round((s.getBoundingClientRect().top - st.getBoundingClientRect().top) * 10) / 10, finalStyleTop: s.style.top, finalStyleRight: s.style.right }
+})
+const inRange = (t) => t >= n30.minY - 1 && t <= n30.maxY + 1
+ck('N30 殼重掛後寫進 DOM 的每一個 top(含被覆寫掉的第一格)都在合法範圍(舊版第一格 = 未夾的 700)', n30.values.length > 0 && n30.tops.every(inRange), JSON.stringify({ range: [n30.minY, n30.maxY], tops: n30.tops, values: n30.values }))
+ck('N30 畫出來的每一格都在合法範圍', n30.frames.length > 0 && n30.frames.every(inRange), JSON.stringify({ range: [n30.minY, n30.maxY], frames: n30.frames }))
+ck('N30 視窗變矮後貼邊 y 被夾到帶底', Math.abs(n30.finalTop - n30.maxY) <= 1, `top ${n30.finalTop} / maxY ${n30.maxY}`)
+ck('N30 靜止位置不是量出來的 px 代理:top 是對舞台的 clamp() 表達式', /^clamp\(/.test(n30.finalStyleTop), `top="${n30.finalStyleTop}" right="${n30.finalStyleRight}"`)
+// 家 ↔ 貼邊的位置過渡仍在(calc / clamp 之間要能內插):按 Home 回家,100ms 取樣要落在兩端之間
+await pg.focus(FAB); const fromTop = await shellTop(); await pg.keyboard.press('Home'); await pg.waitForTimeout(100); const midTop = await shellTop(); await settle('回家')
+const homeTop = await shellTop()
+const homeExpect = n30.H - n30.loose - 40
+ck('N30 貼邊 → 回家:過渡中途(100ms)位置落在兩端之間(calc / clamp 之間仍有內插)', fromTop != null && midTop != null && homeTop != null && midTop > Math.min(fromTop, homeTop) + 2 && midTop < Math.max(fromTop, homeTop) - 2, `貼邊 ${fromTop} → 100ms ${midTop} → 家 ${homeTop}`)
+ck('N30 回家後 top = 舞台高 − loose − 40(right / top 都由 CSS 變數錨定,不吃 fallback 16)', homeTop != null && Math.abs(homeTop - homeExpect) <= 1 && (await pg.evaluate(() => document.querySelector('[data-placement]').style.right)) === 'var(--layout-space-loose)', `top ${homeTop} / 應 ${homeExpect}`)
+
+// ── P 系列(檔頭):代理回覆的內文,標準 / 寬鬆密度各量一次 ──
+for (const density of ['md', 'lg']) {
+  await openProse(density)
+  const m = await measureProse()
+  const got = judgeProse(m, density)
+  for (const id of ['P0', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7']) {
+    const mine = got.filter((f) => f.id === id)
+    if (id === 'P0' && !mine.length) continue
+    ck(`${id} @${density} 代理回覆的內文${id === 'P0' ? '(前提)' : ''}`, mine.length === 0, mine.map((f) => f.msg).join(';') || (id === 'P1' ? `段距 ${m.gaps?.map((g) => g.gap).join(' / ')}` : ''))
+  }
+}
+
+console.log(out.join('\n')); console.log(fail?`\n✗ ${fail} 項未通過`:'\n✓ 全部通過')
+await br.close(); await sv.stop(); process.exit(fail?1:0)

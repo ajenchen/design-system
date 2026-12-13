@@ -11,7 +11,8 @@
 # 機械強制 PreToolUse Edit/Write:阻止寫入新檔含此 anti-pattern。
 # 改用 math notation:`var(--X-N) N∈{a,b,c}` Tailwind 不會誤判。
 #
-# Scope:所有 .md / .spec.md / .sh / .ts / .tsx 寫入時 grep new_string。
+# Scope:.md / .spec.md / .sh / .ts / .tsx / .css / .json 寫入時 grep new_string;不會被 Tailwind 掃到的位置與 CSS 註解不判
+#   (BL-318,見下方「範圍要等於會被 Tailwind 掃到的地方」段)。
 # Exit 2 BLOCKER + cite this anchor。Escape:`@tailwind-wildcard-allow:` comment。
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
@@ -19,11 +20,15 @@ source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY: hook integrity helper unavailable\n' >&2
   exit 70
 }
+source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: Tailwind wildcard project-path resolver unavailable\n' >&2
+  exit 70
+}
 
 set -uo pipefail
 
 governance_hook_load_input
-governance_hook_require_commands grep sed sort
+governance_hook_require_commands grep perl python3 sed sort
 TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'Tailwind wildcard tool extraction failed'
 
@@ -46,10 +51,39 @@ case "$FILE" in *.md|*.sh|*.ts|*.tsx|*.css|*.json) ;; *) exit 0 ;; esac
 CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'Tailwind wildcard content extraction failed'
 [ -z "$CONTENT" ] && exit 0
+# 豁免標記一律對原文判(CSS 的標記寫在註解裡,下面遮掉註解後就看不到了)
+ORIGINAL_CONTENT="$CONTENT"
+
+# ── 範圍要等於「會被 Tailwind 掃到的地方」(BL-318 W1–W5,2026-12-11)──
+# 這支防的是「Tailwind 把檔裡的 var(--X-*) 當成 class 候選、產出無效 CSS」,前提是**該檔會被某個 Tailwind 建置掃到**。
+# beta.27 錨例那時 DS 根建置是自動偵測(會掃 .md);2026-07-04 起改 source(none),下面兩處已不會被掃,判了就是誤擋:
+#  (1) DS 元件原始碼樹與套件根的非程式檔:專案根下 packages/design-system/src/ 的 .md / .json / .sh,與套件根那一層的 .json
+#      (ds-changes.json 等)。DS 根建置 src/globals.css 是 `source(none)`、@source 只收 ts / tsx / jsx / js;產品從
+#      node_modules 讀 DS,自動偵測不掃 node_modules,產品入口的 @source 也只收 js / ts / jsx / tsx
+#      (packages/design-system/README.md Quick start、apps/template/src/globals.css)。這個前提由
+#      tests/test_check_tailwind_wildcard_in_docs.sh 的 S 段讀這幾份入口守著:任一份改成會掃到 .md / .json,測試紅。
+#      套件裡其他地方照判:ds-canonical/、product-template/ 會投影進產品 repo、在產品端被自動偵測掃到;套件根的 .md
+#      (CLAUDE.md 等)會被產品 repo 連結過去。產品 repo 沒有這個路徑,行為不變。路徑算不出來(專案外)→ 照判。
+#  (2) CSS 註解:自動偵測本來就略過 .css 檔,CSS 檔只有宣告會進輸出、註解不會 → .css 先把 /* … */ 換成等長空白再判
+#      (宣告裡的 var(--X-*) 是真的無效 CSS,照擋)。
+case "$FILE" in
+  *.md|*.json|*.sh)
+    REL_PATH=$(governance_project_relative_path "$FILE" 2>/dev/null) || REL_PATH=''
+    case "$REL_PATH" in
+      packages/design-system/src/*) exit 0 ;;
+      packages/design-system/*/*) ;;
+      packages/design-system/*.json) exit 0 ;;
+    esac
+    ;;
+  *.css)
+    CONTENT=$(printf '%s' "$CONTENT" | perl -0777 -pe 's#/\*.*?\*/#(my $m = $&) =~ s/[^\n]/ /g; $m#gse') \
+      || governance_hook_integrity_fail 'Tailwind wildcard CSS comment mask failed'
+    ;;
+esac
 
 # Escape clause(2026-11-27 r72:冒號後要有理由才算;以前只有冒號、空理由也放行。docs / md 不在
 # check_escape_marker_abuse 的空理由檢查範圍內,所以在這裡自己判)
-if governance_hook_grep_q 'Tailwind wildcard escape matcher failed' "$CONTENT" -qE '@tailwind-wildcard-allow:[[:space:]]*[^[:space:]*-]'; then exit 0; fi
+if governance_hook_grep_q 'Tailwind wildcard escape matcher failed' "$ORIGINAL_CONTENT" -qE '@tailwind-wildcard-allow:[[:space:]]*[^[:space:]*-]'; then exit 0; fi
 
 # Detect anti-patterns(class form with wildcard / slash enumeration in CSS var)
 # 2026-05-30 fix(test-surfaced M34 over-narrow):slash-segment 改 repeatable,

@@ -19,16 +19,24 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { compareUtf8Bytes } from './lib/provider-lifecycle.mjs'
 import { CONSUMER_OUTPUT_DIRECTORY_NAMES, readUntrackedIgnoredOutputDirectories } from './lib/consumer-output-roots.mjs'
+import { APP_WORKSPACE_PATTERN, sharedWorkspaceLayout } from './lib/product-workspaces.mjs'
 
 // Product architecture is part of the protected template contract. Letting a candidate choose
 // different workspace roots would also let it choose which source the base-trusted compiler sees.
-export const CANONICAL_PRODUCT_WORKSPACES = Object.freeze(['apps/*'])
+// BL-153:另外唯一允許的是登記過的共用層(governance/shared-workspaces.json 的 packages/<名稱>,
+// 判定正本 scripts/lib/product-workspaces.mjs,與 governance-check 同一份);沒登記時與修前相同。
+export const CANONICAL_PRODUCT_WORKSPACES = Object.freeze([APP_WORKSPACE_PATTERN])
 export const CANONICAL_ROOT_BUILD_SCRIPTS = Object.freeze({
   build: 'npm run build --workspaces',
   typecheck: 'tsc -b',
 })
 export const CANONICAL_WORKSPACE_BUILD_SCRIPTS = Object.freeze({
   build: 'tsc -b && vite build',
+  typecheck: 'tsc --noEmit',
+})
+// 共用層不是網頁 app:由匯入它的 app 的 Vite 一起打包(Turborepo 的 Just-in-Time 內部套件),自己只做型別檢查、不跑 vite build。
+export const CANONICAL_SHARED_WORKSPACE_BUILD_SCRIPTS = Object.freeze({
+  build: 'tsc --noEmit',
   typecheck: 'tsc --noEmit',
 })
 // 必須是**相對 import 閉包**:staged 的檢查器只看得到這裡列的檔。a11y-static-server 的依賴
@@ -39,10 +47,13 @@ export const TRUSTED_PRODUCT_CHECK_FILES = Object.freeze([
   'scripts/audit-consumer-a11y.mjs',
   'scripts/consumer-source-harness.mjs',
   'scripts/lib/a11y-static-server.mjs',
+  'scripts/lib/browser-gate-markers.mjs',
   'scripts/lib/canonical-path-containment.mjs',
   'scripts/lib/consumer-output-roots.mjs',
   'scripts/lib/launch-browser.mjs',
+  'scripts/lib/product-workspaces.mjs',
   'scripts/lib/provider-lifecycle.mjs',
+  'scripts/lib/static-route-registry.mjs',
   'scripts/lib/storybook-render-health.mjs',
   'scripts/lib/storybook-static-snapshot.mjs',
   'scripts/lint-ds-internal-imports.mjs',
@@ -247,24 +258,29 @@ export function validateConsumerSource({ repo, typescriptModule = null, build = 
   realDirectory(repo, 'consumer repository root')
   const rootPackage = readJson(join(repo, 'package.json'))
   invariant(Array.isArray(rootPackage.workspaces) && rootPackage.workspaces.length > 0, 'consumer root must enumerate nonempty workspaces')
+  const layout = sharedWorkspaceLayout(repo, rootPackage.workspaces)
   invariant(
-    JSON.stringify(rootPackage.workspaces) === JSON.stringify(CANONICAL_PRODUCT_WORKSPACES),
-    `consumer workspaces must equal the protected product roots: ${CANONICAL_PRODUCT_WORKSPACES.join(', ')}`,
+    layout.workspacesProblem === null,
+    `consumer workspaces must equal the protected product roots: ${layout.expectedWorkspaces.join(', ')}`,
   )
+  invariant(layout.problems.length === 0, `consumer shared workspaces are invalid:\n${layout.problems.join('\n')}`)
   canonicalScript(rootPackage.scripts?.build, CANONICAL_ROOT_BUILD_SCRIPTS.build, 'root build')
   canonicalScript(rootPackage.scripts?.typecheck, CANONICAL_ROOT_BUILD_SCRIPTS.typecheck, 'root typecheck')
-  const workspaces = workspaceDirectories(repo, rootPackage.workspaces)
+  const workspaces = workspaceDirectories(repo, CANONICAL_PRODUCT_WORKSPACES)
   invariant(workspaces.length > 0, 'consumer build harness found zero configured app workspaces')
+  const sharedWorkspaces = layout.shared.map(path => join(repo, path))
   const files = []
   let productSourceFiles = 0
   const nestedOutputs = readUntrackedIgnoredOutputDirectories(repo)
-  for (const workspace of workspaces) {
+  for (const workspace of [...workspaces, ...sharedWorkspaces]) {
+    const shared = sharedWorkspaces.includes(workspace)
     const manifest = readJson(join(workspace, 'package.json'))
-    const label = `workspace ${relative(repo, workspace)}`
+    const label = `${shared ? 'shared workspace' : 'workspace'} ${relative(repo, workspace)}`
     const workspaceName = `@product/${workspace.split(/[\\/]/).at(-1)}`
     invariant(manifest.private === true && manifest.name === workspaceName, `${label} must be the private canonical workspace ${workspaceName}`)
-    canonicalScript(manifest.scripts?.build, CANONICAL_WORKSPACE_BUILD_SCRIPTS.build, `${label} build`)
-    canonicalScript(manifest.scripts?.typecheck, CANONICAL_WORKSPACE_BUILD_SCRIPTS.typecheck, `${label} typecheck`)
+    const scripts = shared ? CANONICAL_SHARED_WORKSPACE_BUILD_SCRIPTS : CANONICAL_WORKSPACE_BUILD_SCRIPTS
+    canonicalScript(manifest.scripts?.build, scripts.build, `${label} build`)
+    canonicalScript(manifest.scripts?.typecheck, scripts.typecheck, `${label} typecheck`)
     const sourceRoot = join(workspace, 'src')
     invariant(existsSync(sourceRoot), `${label} has no src directory`)
     realDirectory(sourceRoot, `${label} src`)
@@ -320,7 +336,12 @@ export function validateConsumerSource({ repo, typescriptModule = null, build = 
       invariant(scripts.length > 0, `${relative(repo, workspace)} build produced no nonempty JavaScript asset`)
     }
   }
-  return { workspaces: workspaces.map(path => relative(repo, path).replaceAll('\\', '/')), sourceFiles: productSourceFiles, built: build }
+  return {
+    workspaces: [...workspaces, ...sharedWorkspaces].map(path => relative(repo, path).replaceAll('\\', '/')),
+    sharedWorkspaces: layout.shared,
+    sourceFiles: productSourceFiles,
+    built: build,
+  }
 }
 
 if (process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])) {

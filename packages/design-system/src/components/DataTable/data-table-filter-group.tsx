@@ -82,7 +82,7 @@ function ConjunctionLabel({
   //   對齊 Airtable / Notion / Linear 共識 @benchmark-unverified(non-OSS)
   //   左內距 --field-bleed(框寬 + --field-px = 13):字落在同一欄 index 1 那顆 And/Or 下拉框內的字線上(data-table.spec.md「四、UI canonical」
   //   第一點「對齊下方 Field value 起點」)。2026-11-25 前寫 px-[var(--field-px)],字在 12、下拉的字在 13(框寬那 1px 沒算;Q13 原註「對齊 Field 內部
-  //   padding 12px」漏了框)。右內距照舊 --field-px。閘 scripts/reading-context-invariant.mjs G7「篩選面板字線」
+  //   padding 12px」漏了框)。右內距照舊 --field-px。閘 scripts/gates/browser/reading-context-invariant.mjs G7「篩選面板字線」
   //   h-field-sm flex items-center(2026-11-18):文字標籤佔一條條件列的高(條件列的欄位與 index 1 的 Select 都是 size="sm",同一顆 token),
   //   字在裡面垂直置中 → 字的中線 = 旁邊那一條條件的中線。平鋪列(FilterRow 的 items-center)本來就這樣;巢狀的群組標籤
   //   (GroupBlock 包層 pt-2,頂對齊)以前只有一行字高,字的中線比框內第一條條件高 3.5 / 5.5px(標準 / 寬鬆密度,38649f5a 實量)。

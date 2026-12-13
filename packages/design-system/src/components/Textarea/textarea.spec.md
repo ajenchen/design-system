@@ -71,8 +71,8 @@ Textarea 是**多行文字**的輸入與顯示元件——Input 的多行版本�
 - **`resize-y`**：使用者可手動拖拉下邊緣垂直 resize
 - **`variant="naked"` 例外**：cell-as-input substrate（DataTable cell）naked 僅 edit/view 兩 mode（readonly/disabled×naked 死格 2026-07-16 移除），一律 `!resize-none` 覆蓋 `resize-y`，並以 `!h-full` 撐滿 cell——cell 內手動 resize 會破壞表格佈局（`textarea.tsx` naked compoundVariants，intentional divergence）
 - **`min-h-*` className**：消費者可透過 Tailwind utility 覆寫最小高度
-- **`height="fill"`(撐滿;2026-12-01 BL-154 甲)**:放在 flex 直欄裡時,框長到撐滿那一欄剩下的高度。典型:`height="fill"` 對話框(預設)的主體寫 `className="flex flex-col"`(欄位間距照表單 `gap-[var(--layout-space-loose)]`),名單 / 貼上文字的大框寫 `<Textarea height="fill">` —— 框從標籤下方長到底部按鈕列上緣、留主體底部內距(`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4);開了計數時框撐到計數那一行上緣。視窗變矮時框縮到 `rows` 行(框最矮 = rows 行 + 上下內距 + 上下框,同 `autoSize` 上限的公式)就不再縮,再矮由主體捲(`../Dialog/dialog.spec.md`「高度軸」:body 擁有捲動照舊);框裡字多了在框內捲(同「極長文字」)。撐滿時**沒有右下角拖拉手把**(`resize-none`:撐滿了再拖沒有意義)、`autoSize` 不作用。包在 Field 裡時控件經 FieldContext `registerControlHeight` 宣告撐滿,Field 的根與控件那一層一起長高(`../Field/field.spec.md`「FieldContext」表;水平排時右欄撐高、標籤仍靠上);Field 包在 FieldGroup 裡時 FieldGroup 也跟著長高。單獨用(不在 Field 裡)時框自己在所在的 flex 直欄裡長高。**只限多行輸入框**(單行的 Input、下拉不撐高);純顯示(`mode="view"`)照內容高,表格格(naked)不作用;預設(不寫)不變。名字照 `../../../ds-canonical/references/props-naming.md`「尺寸參數」(user 2026-11-11「尺寸:甲」= 選項原文「…高度同理」)。出處:user 2026-12-01 回第二份決策頁「…然後決策頁其他的部分照你建議」,這一題的建議是甲「Textarea 加 `height="fill"`」(選項與建議是 AI 擬的;研究出處登記在待辦 BL-154:查過的七家世界級都沒有這個參數、高度一律是行數或跟著字長高,DS 加它是因為 DS 的欄位結構(控件包在 Field 的控件那一層裡)讓使用端自己撐不滿 —— DS 自己的缺口【AI 推導】)。範例:`textarea.stories.tsx`「撐滿對話框的高度」(批次匯入成員)。閘:`scripts/textarea-fill-height-invariant.mjs`(框底 = 主體可視底 − 底部內距、開計數 / FieldGroup / 水平排、視窗變矮縮到 rows 行後主體可捲、沒有拖拉手把;`--selftest` 七種破法)。
-- **區塊層級(2026-11-27)**:Textarea 一律 `display: block`(【AI 推導:修在 Textarea 本身,不改 InlineEdit 編輯容器】)。`<textarea>` 的瀏覽器預設是 inline-block,放在一般區塊容器裡會坐在行框的基線上、下方多一段字元下伸的空間(CSS 2.1 行框與 `vertical-align: baseline`,<https://www.w3.org/TR/CSS21/visudet.html#line-height>);InlineEdit 多行的編輯容器是一般區塊,所以會中(修前實測與 user 回報原話 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。放在 Field 控件槽(flex)裡本來就沒有這段,畫面不變。機械:`scripts/inline-edit-view-geometry-invariant.mjs` (6)
+- **`height="fill"`(撐滿;2026-12-01 BL-154 甲)**:放在 flex 直欄裡時,框長到撐滿那一欄剩下的高度。典型:`height="fill"` 對話框(預設)的主體寫 `className="flex flex-col"`(欄位間距照表單 `gap-[var(--layout-space-loose)]`),名單 / 貼上文字的大框寫 `<Textarea height="fill">` —— 框從標籤下方長到底部按鈕列上緣、留主體底部內距(`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4);開了計數時框撐到計數那一行上緣。視窗變矮時框縮到 `rows` 行(框最矮 = rows 行 + 上下內距 + 上下框,同 `autoSize` 上限的公式)就不再縮,再矮由主體捲(`../Dialog/dialog.spec.md`「高度軸」:body 擁有捲動照舊);框裡字多了在框內捲(同「極長文字」)。撐滿時**沒有右下角拖拉手把**(`resize-none`:撐滿了再拖沒有意義)、`autoSize` 不作用。包在 Field 裡時控件經 FieldContext `registerControlHeight` 宣告撐滿,Field 的根與控件那一層一起長高(`../Field/field.spec.md`「FieldContext」表;水平排時右欄撐高、標籤仍靠上);Field 包在 FieldGroup 裡時 FieldGroup 也跟著長高。單獨用(不在 Field 裡)時框自己在所在的 flex 直欄裡長高。**只限多行輸入框**(單行的 Input、下拉不撐高);純顯示(`mode="view"`)照內容高,表格格(naked)不作用;預設(不寫)不變。名字照 `../../../ds-canonical/references/props-naming.md`「尺寸參數」(user 2026-11-11「尺寸:甲」= 選項原文「…高度同理」)。出處:user 2026-12-01 回第二份決策頁「…然後決策頁其他的部分照你建議」,這一題的建議是甲「Textarea 加 `height="fill"`」(選項與建議是 AI 擬的;研究出處登記在待辦 BL-154:查過的七家世界級都沒有這個參數、高度一律是行數或跟著字長高,DS 加它是因為 DS 的欄位結構(控件包在 Field 的控件那一層裡)讓使用端自己撐不滿 —— DS 自己的缺口【AI 推導】)。範例:`textarea.stories.tsx`「撐滿對話框的高度」(批次匯入成員)。閘:`scripts/gates/browser/textarea-fill-height-invariant.mjs`(框底 = 主體可視底 − 底部內距、開計數 / FieldGroup / 水平排、視窗變矮縮到 rows 行後主體可捲、沒有拖拉手把;`--selftest` 七種破法)。
+- **區塊層級(2026-11-27)**:Textarea 一律 `display: block`(【AI 推導:修在 Textarea 本身,不改 InlineEdit 編輯容器】)。`<textarea>` 的瀏覽器預設是 inline-block,放在一般區塊容器裡會坐在行框的基線上、下方多一段字元下伸的空間(CSS 2.1 行框與 `vertical-align: baseline`,<https://www.w3.org/TR/CSS21/visudet.html#line-height>);InlineEdit 多行的編輯容器是一般區塊,所以會中(修前實測與 user 回報原話 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。放在 Field 控件槽(flex)裡本來就沒有這段,畫面不變。機械:`scripts/gates/static/inline-edit-view-geometry-invariant.mjs` (6)
 - **禁止 `resize: horizontal` 或 `both`**：水平 resize 破壞 form 佈局
 
 ---
@@ -84,7 +84,7 @@ Textarea 是**多行文字**的輸入與顯示元件——Input 的多行版本�
 | sm / md | `text-body`（14px） | 一般 form / comment |
 | lg | `text-body-lg`（16px） | 長篇閱讀（bio editor、article body）|
 
-sm 與 md 視覺相同（純命名 mapping，對齊 Field family）。
+sm 與 md 字級相同(都是 `text-body`),**上下內距不同**:各自讀同尺寸的 `--field-control-py-{size}`(下方「垂直 padding 公式」),單行時總高分別等於 sm / md Input 的 28 / 32px。(2026-12-10 BL-381 L-27 照程式更正舊句「sm 與 md 視覺相同」。)
 
 ### 為什麼不完全對齊 `--field-height-*`
 
@@ -96,9 +96,9 @@ sm 與 md 視覺相同（純命名 mapping，對齊 Field family）。
 
 - **目的**:單行內容時,Textarea 總高 **精確等於**同 size 的 Input(sm/md/lg = 28/32/36px),並排不再高低差(舊的固定 `py-2` 實測 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 - **為何有 `− 1px`**:Textarea 兩態都在 border-box 內帶 1px 邊框(edit `border-border` / view `border-transparent`),少了這一項三個 size 都會**各高 2px**。同一常數對三 size 與 lg density 皆成立,無 per-size 特例。
-- **換了密度的區塊裡也等高**(2026-11-11):公式住 `uiSize.css`「衍生值」段,在每個帶 `data-density` / `data-ui-size` / `data-layout-space` 的元素上用該處的 `--field-height-*` 重算(只寫在 `:root` 時的修前實測 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。閘 `scripts/test-density-subtree-token-parity.mjs`(`../../tokens/density/density.spec.md`「局部覆蓋」的保證)。
+- **換了密度的區塊裡也等高**(2026-11-11):公式住 `uiSize.css`「衍生值」段,在每個帶 `data-density` / `data-ui-size` / `data-layout-space` 的元素上用該處的 `--field-height-*` 重算(只寫在 `:root` 時的修前實測 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。閘 `scripts/tests/test-density-subtree-token-parity.mjs`(`../../tokens/density/density.spec.md`「局部覆蓋」的保證)。
 - **與 `--table-cell-py` 同樣帶 `− 1px`**:**載體無邊框 ≠ 內容無邊框**(2026-09-04 更正前的原句 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。DataTable cell 裡的內容載體(Field / Textarea 的 `view × naked`)自帶 1px 透明上下框(read↔edit 零跳的幾何佔位),所以實際內容高是 `1lh + 2px`。固定行高把這 2px 吸收掉(高度被 `h-table-row-*` 釘死 + `overflow-hidden`),**自動行高卻是由內容反推高度**,2px 就會直接進總高。`--table-cell-py` 因此也帶 `− 1px`,兩式同型;兩者仍各有載體、各自宣告,不可互抄。
-- **機械鎖**:`scripts/inline-edit-view-geometry-invariant.mjs` 逐 size 驗「Textarea edit py == fieldViewGeometry 多行 view py == 該 token」,並驗 token 公式本身未漂移。
+- **機械鎖**:`scripts/gates/static/inline-edit-view-geometry-invariant.mjs` 逐 size 驗「Textarea edit py == fieldViewGeometry 多行 view py == 該 token」,並驗 token 公式本身未漂移。
 - **Rationale**:Textarea 是**多行輸入**,高度由內容 / rows 決定是本質特徵——若硬綁 field-height 只有單行高度,multi-line 場景無法表達。字體 tier 仍對齊 Field family(sm/md 共 text-body、lg 切 text-body-lg),確保並排單行 Input 的視覺 rhythm 一致
 - **契約邊界**:Textarea 的 container 高度獨立於 field-height，只繼承字體 / padding / border token；rows 與內容高度才是多行 control 的垂直尺寸來源,`height="fill"` 時再加上所在 flex 直欄剩下的高度(rows 是下限)
 
@@ -171,7 +171,7 @@ Textarea 是 **Field Controls family 的多行變體**,共用規則由 `../Field
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `field-controls.spec.md`
 - `input.spec.md`

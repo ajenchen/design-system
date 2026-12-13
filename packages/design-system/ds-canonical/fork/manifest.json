@@ -104,20 +104,20 @@
   },
   "providerLifecycle": {
     "schemaVersion": 4,
-    "releaseVersion": "0.1.0-beta.161",
+    "releaseVersion": "0.1.0-beta.162",
     "immutableHead": {
       "providerInventorySha256": "86e9d0668cb54ad1bf05c36e78b4aa80417d5f468c929dd3ddcf69c1afbf32e4",
-      "releaseVersion": "0.1.0-beta.160",
-      "snapshotSha256": "f40968c07afc40b9197ee2331b646052e5cffbeabbe149723ac3f7c6d918ace3"
+      "releaseVersion": "0.1.0-beta.161",
+      "snapshotSha256": "69fe7d3f93124e264488d8fb00533cb85e6ce81ac0dfc713ae93ed8f31fda125"
     },
-    "ledgerSha256": "b20454c0367301d27992c4b08aab6e38d8c7304c94bbb1b5609f6fe494462b31",
-    "previousSnapshotSha256": "f40968c07afc40b9197ee2331b646052e5cffbeabbe149723ac3f7c6d918ace3",
-    "currentSnapshotSha256": "69fe7d3f93124e264488d8fb00533cb85e6ce81ac0dfc713ae93ed8f31fda125",
+    "ledgerSha256": "45c2363d3e719c57421e4e699af6dc70d7d547d53a7498f73ed5f6d88cb5d47c",
+    "previousSnapshotSha256": "69fe7d3f93124e264488d8fb00533cb85e6ce81ac0dfc713ae93ed8f31fda125",
+    "currentSnapshotSha256": "980696acdbfaa3feea18436cfbf8d4f4b73823fb1a74aa516fd1ed848c5ad437",
     "currentProviderInventorySha256": "86e9d0668cb54ad1bf05c36e78b4aa80417d5f468c929dd3ddcf69c1afbf32e4",
     "retiredProviders": [],
     "currentSnapshot": {
-      "releaseVersion": "0.1.0-beta.161",
-      "previousSnapshotSha256": "f40968c07afc40b9197ee2331b646052e5cffbeabbe149723ac3f7c6d918ace3",
+      "releaseVersion": "0.1.0-beta.162",
+      "previousSnapshotSha256": "69fe7d3f93124e264488d8fb00533cb85e6ce81ac0dfc713ae93ed8f31fda125",
       "providers": [
         {
           "id": "claude",
@@ -193,8 +193,8 @@
       "retiredProviders": []
     },
     "immutableHeadSnapshot": {
-      "releaseVersion": "0.1.0-beta.160",
-      "previousSnapshotSha256": "1491cdd1f877198d19cc761c7658cd36cd4884dc51deb151df64152d2983653f",
+      "releaseVersion": "0.1.0-beta.161",
+      "previousSnapshotSha256": "f40968c07afc40b9197ee2331b646052e5cffbeabbe149723ac3f7c6d918ace3",
       "providers": [
         {
           "id": "claude",
@@ -1931,6 +1931,7 @@
       "scripts/cloud-setup.sh": "consumer/managed-files/7eb56443c6dde979aa3c77d69af4edda1bcb2299bfb05e902754aab36d89c033.blob",
       "scripts/consumer-source-harness.mjs": "consumer/managed-files/423729840acdd43c812f17c245b871716c6b60f76e4d3e94864d0e34a815bf8d.blob",
       "scripts/lib/a11y-static-server.mjs": "consumer/managed-files/92e4828cdcb96ff0d01daa16f6885f24045a8e72820665650f2a1890dc3a446c.blob",
+      "scripts/lib/browser-gate-markers.mjs": "consumer/managed-files/c0669a95d8dd4422b31ff9320f3ffd267bae53e02e0da68601fcd2304a15d06f.blob",
       "scripts/lib/canonical-path-containment.mjs": "consumer/managed-files/faa128c26102415dc5345e68698efbbd28a395c35ee278dceae044cf430692b2.blob",
       "scripts/lib/closed-tool-execution.mjs": "consumer/managed-files/2d1ef5617a5ce3c39ad9aae1c42af7d199f9270c0a0ccb490b63d62dbc6913db.blob",
       "scripts/lib/consumer-control-plane-policy.mjs": "consumer/managed-files/145aab4b4fc470fc9ba7679b4a1d87d4f6a6d604940bd40f8d675c8af696498f.blob",
@@ -1939,9 +1940,13 @@
       "scripts/lib/governance-dependency-bootstrap.mjs": "consumer/managed-files/46f10bc55cdfdf834d0749eebff42ea0bb8576f361b36d2b6ba1851354c50150.blob",
       "scripts/lib/launch-browser.mjs": "consumer/managed-files/5af0a46760af338d51fd0f7950675f8e97f7d2f09386b8818fcd7a58e6654e75.blob",
       "scripts/lib/npm-registry-mirror.mjs": "consumer/managed-files/05f4e899b5ebd0a5c688d686bda68adb842c7556bbdcfb4d8535b1ceb519355b.blob",
+      "scripts/lib/product-workspaces.mjs": "consumer/managed-files/a5c6c26f97dbdf1fc12fdc19ebcef68382f837e008cc838e9a8c28aed9f0ce36.blob",
       "scripts/lib/provider-lifecycle.mjs": "consumer/managed-files/76d485470d30ff014afacf7ce643763de9f4f956d9fc8128dbc1814774cf2e63.blob",
+      "scripts/lib/static-route-registry.mjs": "consumer/managed-files/ff57e192eb5ab4ae0a26ee9ba6ef322e815a19e5cfe9bf2370d8c2cb26c1f79b.blob",
       "scripts/lib/storybook-render-health.mjs": "consumer/managed-files/5a0d134a2645114c8caac20458070b00a7f0fd55b3e8805b7325cb4cf52fa15e.blob",
       "scripts/lib/storybook-static-snapshot.mjs": "consumer/managed-files/68bfcddff9c4a16388c248cd34fb66163e9e64b3d809a48ef3984f6ae4ff6d12.blob",
+      "scripts/lib/tailwind-utility-worker.cjs": "consumer/managed-files/baeba9beebb63f0902c0655007734b403f91ed0f6d70c6f32f18288aadac0c28.blob",
+      "scripts/lib/tailwind-utility.cjs": "consumer/managed-files/91e4dbb760fbe335e8e06fdeadda104511abc271e29d5fdbab44bf343bc632c8.blob",
       "scripts/lib/verified-exact-npm-runtime.mjs": "consumer/managed-files/7eb6cc60abfdabaf6617c336058fad1454ccde08889295767bfd9b7fd153cc6e.blob",
       "scripts/lib/workspace-post-create.mjs": "consumer/managed-files/c893e9b734b162f4c631fef871128c16a9ab565f796a0e76d7f320f821f220f5.blob",
       "scripts/lib/worktree-fingerprint.mjs": "consumer/managed-files/61c6aca6d7f04bedbf556eaa9d3043681fe48cbe0e93a8ccb1d69a7c5e23fdcf.blob",
@@ -2007,6 +2012,7 @@
         "scripts/consumer-source-harness.mjs",
         "scripts/governance-check.mjs",
         "scripts/lib/a11y-static-server.mjs",
+        "scripts/lib/browser-gate-markers.mjs",
         "scripts/lib/canonical-path-containment.mjs",
         "scripts/lib/closed-tool-execution.mjs",
         "scripts/lib/consumer-control-plane-policy.mjs",
@@ -2015,9 +2021,13 @@
         "scripts/lib/governance-dependency-bootstrap.mjs",
         "scripts/lib/launch-browser.mjs",
         "scripts/lib/npm-registry-mirror.mjs",
+        "scripts/lib/product-workspaces.mjs",
         "scripts/lib/provider-lifecycle.mjs",
+        "scripts/lib/static-route-registry.mjs",
         "scripts/lib/storybook-render-health.mjs",
         "scripts/lib/storybook-static-snapshot.mjs",
+        "scripts/lib/tailwind-utility-worker.cjs",
+        "scripts/lib/tailwind-utility.cjs",
         "scripts/lib/verified-exact-npm-runtime.mjs",
         "scripts/lib/workspace-post-create.mjs",
         "scripts/lib/worktree-fingerprint.mjs",

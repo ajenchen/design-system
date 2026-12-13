@@ -77,7 +77,7 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 
 | 怎麼打開 | 錨點 | 選單位置 |
 |---|---|---|
-| 右鍵 / 觸控長按 | 指標那一個點 | 選單左上角在指標右邊 2px、上緣對齊指標;右邊放不下翻到左邊,下面放不下往上推進視窗(Radix ContextMenu 預設 `side="right"` `sideOffset={2}` `align="start"`,<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L254-L256>;常數 `tokens/elevation/overlay-geometry.ts` `OVERLAY_POINTER_OFFSET`) |
+| 右鍵 / 觸控長按 | 指標那一個點 | 選單左上角在指標右邊 2px、上緣對齊指標;右邊放不下翻到左邊,左右都放不下照 `../../tokens/elevation/elevation.spec.md`「擺放」第 3 條,下面放不下往上推進視窗(Radix ContextMenu 預設 `side="right"` `sideOffset={2}` `align="start"`,<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L254-L256>;常數 `tokens/elevation/overlay-geometry.ts` `OVERLAY_POINTER_OFFSET`) |
 | `Shift+F10` / 選單鍵 | 焦點元素的起始邊 | 焦點元素左下方,間距同一般浮層(`OVERLAY_SIDE_OFFSET`;MDN:「the context menu is displayed at the bottom left of the focused element」,<https://developer.mozilla.org/en-US/docs/Web/API/Element/contextmenu_event>) |
 
 - 選單開著時在觸發區別處再按右鍵:先收起,再在新的位置打開。
@@ -135,15 +135,16 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 - `Esc` —— 只關最內層;關掉主選單時焦點回開啟者(右鍵 / 選單鍵當下的那個可聚焦元素)
 - `Tab` / `Shift+Tab` —— 收起全部層,焦點從開啟者往下 / 往上走一站;右鍵點在不能聚焦的地方時,從被點的元素在文件裡的位置算
 
-**Focus**:預設非 modal(同 DropdownMenu 的理由)。開啟時焦點進選單(鍵盤打開 → 第一項;指標打開 → 選單本身,不反白任何一項);關閉:`Esc` / 選了項目 → 回開啟者,點外面 → 留在點的地方,`Tab` → 下一站,在外面捲動 → 回開啟者但不把頁面捲回去。規則住 `../../lib/overlay-focus-return.ts`「沒有觸發點 + 非 modal」。開啟者 = 右鍵點到的那個可聚焦元素(分頁鈕、列上的鈕;Radix Tabs 這類按下右鍵不會自己聚焦的也算),點到的地方不能聚焦(例:`FileItem` 整列可點、列本身不能聚焦)時取當下握著焦點的元素;兩者都沒有 = 沒有開啟者,`Esc` 後焦點不搬(停在右鍵前的地方)。
+**Focus**:預設非 modal(同 DropdownMenu 的理由)。開啟時焦點進選單(鍵盤打開 → 第一項;指標打開 → 選單本身,不反白任何一項);關閉:`Esc` / 選了項目 → 回開啟者,點外面 → 留在點的地方,`Tab` → 下一站,在外面捲動 → 回開啟者但不把頁面捲回去。規則住 `../../lib/overlay-focus-return.ts`「沒有觸發點 + 非 modal」;還的時機與收起動畫中的 `inert` 同 DropdownMenu(`../DropdownMenu/dropdown-menu.spec.md`「A11y 預設」Focus,BL-415)。開啟者 = 右鍵點到的那個可聚焦元素(分頁鈕、列上的鈕;Radix Tabs 這類按下右鍵不會自己聚焦的也算),點到的地方不能聚焦(例:`FileItem` 整列可點、列本身不能聚焦)時取當下握著焦點的元素;兩者都沒有 = 沒有開啟者,`Esc` 後焦點不搬(停在右鍵前的地方)。
 
 **觸控**:長按 700ms 打開;iOS 不出系統的連結 / 圖片選單(觸發區 `-webkit-touch-callout: none`,同 Radix,<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L162>);Android 自己派的 `contextmenu` 也算長按。
 
-**驗證**:`scripts/context-menu-invariant.mjs`(右鍵位置、Shift+F10、Esc 還焦點、Tab 下一站、外面捲動收起、長按與之後的 click、產品在 onContextMenu 裡取消;--selftest 判定表、--control 錨點釘回 (0,0) 必紅)。`disabled` 的觸發區沒有範例、沒有閘量。axe 由 CI 判。
+**驗證**:`scripts/gates/browser/context-menu-invariant.mjs`(右鍵位置、Shift+F10、Esc 還焦點、Tab 下一站、外面捲動收起、長按與之後的 click、產品在 onContextMenu 裡取消;--selftest 判定表、--control 錨點釘回 (0,0) 必紅)。`disabled` 的觸發區沒有範例、沒有閘量。axe 由 CI 判。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `agent-panel-fab.spec.md`
+- `dropdown-menu.spec.md`
 - `menu-item.spec.md`

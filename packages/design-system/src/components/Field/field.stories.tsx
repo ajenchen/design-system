@@ -772,7 +772,7 @@ export const SliderWithLiveNumberInput: Story = {
               />
             </div>
             <NumberInput
-              className="w-[96px]"
+              width={96}
               value={value}
               onChange={v => setValue(v ?? 0)}
               min={0}
@@ -924,7 +924,7 @@ export const ViewAlignmentContract: Story = {
   render: () => <ViewAlignmentProbe />,
 }
 
-// ── 閱讀情境(field.spec.md「閱讀情境」;畫面與夾具住 `_demo-reading-context.tsx`,閘 scripts/reading-context-invariant.mjs)── 只服務量測與
+// ── 閱讀情境(field.spec.md「閱讀情境」;畫面與夾具住 `_demo-reading-context.tsx`,閘 scripts/gates/browser/reading-context-invariant.mjs)── 只服務量測與
 // 前後對照圖 → test-only(story-rules.md「Technical probe visibility」);size 由閘以網址 args 切(不給 = 看同組同高怎麼解)。
 const readingArgTypes = { size: { control: 'inline-radio', options: ['sm', 'md'] } } as const
 export const ReadingContextDetail: StoryObj<{ size?: 'sm' | 'md' }> = {

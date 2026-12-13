@@ -6,7 +6,7 @@ Opacity 定義元件停用狀態的透明度，確保全系統 disabled 視覺�
 
 ## Token
 
-下表 utility 欄是允許清單的來源(閘 `scripts/token-allowlist-invariant.mjs` 驗 `../utility-registry.json` 的 `opacity.allow` 逐字相等)。
+下表 utility 欄是允許清單的來源(閘 `scripts/gates/static/token-allowlist-invariant.mjs` 驗 `../utility-registry.json` 的 `opacity.allow` 逐字相等)。
 
 <!-- opacity-scale:start -->
 | Token | 值 | Tailwind utility | 用途 |

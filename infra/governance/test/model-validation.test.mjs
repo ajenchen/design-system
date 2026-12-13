@@ -18,7 +18,7 @@ import {
   runtimeTargetDigest,
 } from '../lib/provider-runtime-conformance.mjs'
 import { issuerRegistryDigest } from '../lib/issuer-registry.mjs'
-import { PROVIDER_REGISTRY } from '../../../scripts/gen-codex-adapter.mjs'
+import { PROVIDER_REGISTRY } from '../../../scripts/tools/gen-codex-adapter.mjs'
 import { createExternalRuntimeCertificationFixture } from './fixtures/external-runtime-certification-fixture.mjs'
 import {
   buildRepositorySubjectProof,
@@ -650,6 +650,23 @@ test('canonical GitHub profile minima reject required-check, environment, releas
   expectDesiredPoison(value => {
     value.profiles['design-system-authority'].requiredChecks
       .find(check => check.context === 'Verify(tsc + tests + compile + build)').context = 'Renamed verify'
+  })
+  // BL-340 選項 B:必過檢查恰好是 Verify 與 Full suite —— 拿掉 Full suite、改它的名字、改它的 workflow / 事件都紅
+  expectDesiredPoison(value => {
+    const checks = value.profiles['design-system-authority'].requiredChecks
+    checks.splice(checks.findIndex(check => check.context === 'Full suite(合併前 exact head 全套)'), 1)
+  })
+  expectDesiredPoison(value => {
+    value.profiles['design-system-authority'].requiredChecks
+      .find(check => check.context === 'Full suite(合併前 exact head 全套)').context = 'Full suite(依改動那一輪,不是全套)'
+  })
+  expectDesiredPoison(value => {
+    value.profiles['design-system-authority'].requiredChecks
+      .find(check => check.context === 'Full suite(合併前 exact head 全套)').workflow = '.github/workflows/a11y-and-size.yml'
+  })
+  expectDesiredPoison(value => {
+    value.profiles['design-system-authority'].requiredChecks
+      .find(check => check.context === 'Full suite(合併前 exact head 全套)').requiredEvents = ['push']
   })
   expectDesiredPoison(value => {
     value.profiles['design-system-authority'].requiredChecks[0].workflow = '.github/workflows/a11y-and-size.yml'

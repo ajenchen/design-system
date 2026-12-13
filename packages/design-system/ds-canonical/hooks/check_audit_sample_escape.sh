@@ -47,10 +47,11 @@ case "${EVENT:-}" in
 esac
 
 # ── 派工預算(2026-11-27;user 2026-11-26 問「這個其實是ds本來就有規範的工作流程吧？」)──────────────
-# 規則正本 AGENTS.md「分診與預算」:「派工先寫預算(代理數/花費/牆鐘);用滿 = 交棒、不是停工:交出已完成的與剩餘清單,由協調者照 session 的 effort 設定做完。」
+# 規則正本 AGENTS.md「分診與預算」:「派工先寫預算(代理數/花費/牆鐘/治理佔比);用滿 = 交棒、不是停工:交出已完成的與剩餘清單,由協調者照 session 的 effort 設定做完。」
 # 過去只有散文、零機械面(meta-patterns「同一條規則重犯 → 補機械強制面」)。這裡只做**非阻擋提醒**,不另建流程工具
 #(work-process.md 第 7 點):同一 session 第一次派工時,runtime 狀態裡沒有「預算已寫」記號 → 提醒一次;
-# 記號寫法 = 在派工 prompt 放一行「派工預算:代理 <N> 個、花費 <上限>、牆鐘 <分鐘>」(同一行要有 代理 / 花費 / 牆鐘 三項),
+# 記號寫法 = 在派工 prompt 放一行「派工預算:代理 <N> 個、花費 <上限>、牆鐘 <分鐘>、治理佔比 <計畫 %>」(同一行要有 代理 / 花費 / 牆鐘 / 治理佔比
+# 四項;治理佔比 2026-12-08 隨 AGENTS.md 那一句加入,BL-338),
 # 本 hook 看到就替這個 session 落記號(Git-owned runtime 狀態 dispatch-budget.jsonl,照 check_solo_workflow 的做法),之後靜默。
 # 不同 session 各自記;沒有 adapter 給的 runtime root(直接探測)時寫不了記號 —— 照樣看本次 prompt 有沒有那一行。
 # 提醒帶「品質前提」一句(2026-11-27;AGENTS.md「# 自主執行 canonical」第一段「品質是前提,其下才求快求省」,
@@ -64,7 +65,7 @@ if [ "${EVENT:-}" != "PostToolUse" ]; then
     BUDGET_DIR="$(governance_enforcement_state_dir 2>/dev/null)" || BUDGET_DIR=''
     [ -n "$BUDGET_DIR" ] && BUDGET_FILE="$(governance_runtime_file_path dispatch-budget.jsonl "$BUDGET_DIR" 2>/dev/null)" || true
   fi
-  if grep -qE '派工預算.*代理.*花費.*牆鐘' <<<"$PROMPT"; then
+  if grep -qE '派工預算.*代理.*花費.*牆鐘.*治理佔比' <<<"$PROMPT"; then
     if [ -n "$BUDGET_SESSION" ] && command -v governance_append_enforcement_record >/dev/null 2>&1; then
       governance_append_enforcement_record dispatch-budget.jsonl \
         "$(jq -cn --arg s "$BUDGET_SESSION" --arg t "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{session_id:$s,recorded_at:$t}')" || true
@@ -76,7 +77,7 @@ if [ "${EVENT:-}" != "PostToolUse" ]; then
     # 規格是「同 session 第一次」才提醒(2026-11-27 規格核對必修 3:以前沒記號時每次派工都提醒)→ 提醒**真的送出**時
     # (allow_exit)替這個 session 落一筆 kind=reminded,之後同 session 靜默。算出提醒但這次被抽樣條款擋下(exit 2、
     # stdout 不送)不落記號,下一次派工照樣提醒(再驗 nonMust:以前在這裡就寫,第一次被擋 → 整個 session 再也看不到)。
-    BUDGET_REMINDER='派工預算還沒寫(這個 session 第一次派工)。AGENTS.md「分診與預算」原文:「派工先寫預算(代理數/花費/牆鐘);用滿 = 交棒、不是停工:交出已完成的與剩餘清單,由協調者照 session 的 effort 設定做完。」要寫的三項:代理數、花費、牆鐘。寫法:在這一次或下一次派工的 prompt 放一行「派工預算:代理 <N> 個、花費 <上限>、牆鐘 <分鐘>」—— hook 看到這一行就替這個 session 落記號,之後不再提醒。'"$BUDGET_QUALITY_CLAUSE"'(非阻擋提醒,本次派工照常進行)'
+    BUDGET_REMINDER='派工預算還沒寫(這個 session 第一次派工)。AGENTS.md「分診與預算」原文:「派工先寫預算(代理數/花費/牆鐘/治理佔比);用滿 = 交棒、不是停工:交出已完成的與剩餘清單,由協調者照 session 的 effort 設定做完。」要寫的四項:代理數、花費、牆鐘、治理佔比。寫法:在這一次或下一次派工的 prompt 放一行「派工預算:代理 <N> 個、花費 <上限>、牆鐘 <分鐘>、治理佔比 <計畫 %>」—— hook 看到這一行就替這個 session 落記號,之後不再提醒。'"$BUDGET_QUALITY_CLAUSE"'(非阻擋提醒,本次派工照常進行)'
   fi
 fi
 # 放行出口:有提醒就以 governance context 送出(stdout 只有這個 envelope;擋下時不送)

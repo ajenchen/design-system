@@ -19,7 +19,7 @@ set -uo pipefail
 #   - typography:text-{xs..9xl} / font-{thin|light|semibold|black} / leading-{N} numeric / tracking-{wide..widest|tighter|tight}
 #   - radius:Tailwind 預設刻度裡不在四檔(sm / md / lg / full)的名字(xs / xl / 2xl / 3xl / 4xl)/ rounded(unscoped)/ rounded-[...] arbitrary(例外 rounded-[inherit])
 #   - elevation:shadow-{2xs|xs|sm|md|lg|xl|2xl|inner} / shadow(unscoped)
-#   (各類「Tailwind 預設名字 ⊆ allow ∪ block」由 scripts/token-allowlist-invariant.mjs 在 CI 逐名驗)
+#   (各類「Tailwind 預設名字 ⊆ allow ∪ block」由 scripts/gates/static/token-allowlist-invariant.mjs 在 CI 逐名驗)
 #   - shadcn alias:bg-popover / text-muted-foreground / bg-accent 等
 #   - primitive 色名:bg-neutral-N / text-blue-N 等(越過 semantic 層)
 #
@@ -123,6 +123,16 @@ esac
 NEW_CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.content // .tool_input.new_string // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'token registry content extraction failed'
 [ -z "$NEW_CONTENT" ] && exit 0
+# 2026-12-11(BL-318 O11):Storybook manager 端的程式(import manager-api;例 packages/storybook-config/addons/ds-devmode/Panel.tsx)
+# 跑在 Storybook 自己的 manager 頁,那裡不載 DS 的 CSS / Tailwind / token —— DS utility 在那裡不存在,本規則管不到。
+# 認法是 import 本身(不是路徑):寫入內容有這個 import 就不判;Edit 片段沒帶檔頭時讀磁碟上的原檔(正式入口給的是整檔 proposed
+# state 時不讀磁碟)。preview 端的程式(decorator、story)不 import manager-api,照判。
+MANAGER_API_IMPORT="from[[:space:]]*['\"](@storybook/manager-api|storybook/manager-api|storybook/internal/manager-api)['\"]"
+if grep -qE "$MANAGER_API_IMPORT" <<< "$NEW_CONTENT"; then exit 0; fi
+if [ "$TOOL" != "Write" ] && [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] && [ -f "$FILE_PATH" ] && [ ! -L "$FILE_PATH" ] \
+  && grep -qE "$MANAGER_API_IMPORT" "$FILE_PATH" 2>/dev/null; then
+  exit 0
+fi
 # Per-line escape(2026-07-07 方向 2 升 P0 配套):行內含 `@token-registry-ok: <rationale>` 豁免該行(對原文判)。
 # 註解不是程式(2026-11-27 上游判定 E16 + E14 (1)):其餘行掃遮罩後的內容(註解換成等長空白、行號不變)。
 NEW_CONTENT_FILTERED=$(printf '%s' "$NEW_CONTENT" | governance_mask_comments '@token-registry-ok:') \
@@ -165,6 +175,8 @@ export EXEMPT_RULES
 # implements one bounded engine; it never repeats aliases in shell regexes. Adding a token to an
 # authenticated list therefore changes enforcement immediately, while schema/build closure rejects
 # a new list that was not deliberately wired to either block or warn behavior.
+case "$FILE_PATH" in *.tsx) SCAN_LANGUAGE=tsx ;; *) SCAN_LANGUAGE=css ;; esac
+export SCAN_LANGUAGE
 SCAN_RESULT=$(python3 - "$REGISTRY" "$CANONICAL_REGISTRY_OWNER" 3<<<"$NEW_CONTENT" <<'PY'
 import json
 import os
@@ -227,6 +239,63 @@ def token_list(pointer):
         raise ValueError("invalid registry token list")
     return value
 
+# 2026-12-11(BL-318 O5/O9):名單裡長得像 JS 識別字的名字(目前 rounded、shadow)在 .tsx 會吃到變數名
+# (number-input.tsx 的 const rounded = Math.round(precision))。.tsx 的 class 一定寫在字串裡(className / cn / cva 的字串)
+# 或 clsx 物件的 key({ rounded: on }),所以這類名字在 .tsx 只算字串內(樣板字串的 ${…} 運算式除外)與物件 key 的位置;
+# 帶 - 的名字(shadow-md、rounded-xl)不是識別字,照舊全文比對。.css 照舊全文比對。
+# (本段放在 bash 的 $(…) heredoc 裡:bash 3.2 會掃 heredoc 的引號與反引號,所以字元一律用 chr() 寫。)
+IDENTIFIER_TOKEN = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*")
+SINGLE_QUOTE, DOUBLE_QUOTE, BACKTICK, BACKSLASH, NEWLINE = chr(39), chr(34), chr(96), chr(92), chr(10)
+
+def string_spans(text):
+    spans = []
+    i, n = 0, len(text)
+    while i < n:
+        quote = text[i]
+        if quote in (SINGLE_QUOTE, DOUBLE_QUOTE):
+            j = i + 1
+            while j < n and text[j] != quote and text[j] != NEWLINE:
+                j += 2 if text[j] == BACKSLASH else 1
+            spans.append((i + 1, min(j, n)))
+            i = j + 1
+            continue
+        if quote == BACKTICK:
+            j, start = i + 1, i + 1
+            while j < n and text[j] != BACKTICK:
+                if text[j] == BACKSLASH:
+                    j += 2
+                    continue
+                if text.startswith("$" + "{", j):
+                    spans.append((start, j))
+                    depth, j = 1, j + 2
+                    while j < n and depth:
+                        depth += {"{": 1, "}": -1}.get(text[j], 0)
+                        j += 1
+                    start = j
+                    continue
+                j += 1
+            spans.append((start, min(j, n)))
+            i = j + 1
+            continue
+        i += 1
+    return spans
+
+def class_position(text, spans, start, end):
+    if any(a <= start and end <= b for a, b in spans):
+        return True
+    before = text[:start].rstrip()
+    after = text[end:].lstrip()
+    return bool(before) and before[-1] in "{," and after.startswith(":")
+
+scan_language = os.environ.get("SCAN_LANGUAGE", "css")
+content_string_spans = string_spans(content) if scan_language == "tsx" else []
+
+def token_hit_counts(match):
+    token = match.group(0)
+    if scan_language != "tsx" or not IDENTIFIER_TOKEN.fullmatch(token):
+        return True
+    return class_position(content, content_string_spans, match.start(), match.end())
+
 result = {"block": [], "warn": []}
 seen_ids = set()
 # 只准豁免 pattern 規則(token-list 規則的指標仍要逐一對上 expected_pointers);名單由 hook 依 token-registry dsReaders 算
@@ -263,7 +332,7 @@ for level in ("block", "warn"):
             matcher = re.compile(
                 r"(?<![A-Za-z0-9_-])(?:" + "|".join(re.escape(token) for token in sorted(tokens, key=len, reverse=True)) + r")(?![A-Za-z0-9_-])"
             )
-            hits = {match.group(0) for match in matcher.finditer(content)}
+            hits = {match.group(0) for match in matcher.finditer(content) if token_hit_counts(match)}
         else:
             allowed_keys = {"id", "label", "pattern", "excludeTokenListPointer"}
             if set(rule) - allowed_keys or not {"id", "label", "pattern"}.issubset(rule):

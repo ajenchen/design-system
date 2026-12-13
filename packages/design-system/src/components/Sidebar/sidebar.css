@@ -60,7 +60,7 @@
    圖示收合前後差 2px。這次:寬鬆密度 × sm / md 改回 2026-05-21 原設計的 64(commit 651e373c 的註解:「lg: 2×24 + 16 = 64」);
    size lg 那一半當時是由產品自己覆寫(同一個 commit 的註解:「Sidebar 用 size=lg(罕見)時 consumer override …」,全文見 sidebar.spec.md「尺寸規範」),
    這次改成 SidebarProvider 自動帶入 —— 標準密度 × lg 的 52 是「改成」,原設計沒有寫過 52。
-   閘:scripts/test-density-subtree-token-parity.mjs(區塊裡每一顆 token = 整頁直接設成那個密度的值,瀏覽器實算)。 */
+   閘:scripts/tests/test-density-subtree-token-parity.mjs(區塊裡每一顆 token = 整頁直接設成那個密度的值,瀏覽器實算)。 */
 :root,
 [data-density],
 [data-ui-size],

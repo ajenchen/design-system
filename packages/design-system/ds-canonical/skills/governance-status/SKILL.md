@@ -15,8 +15,8 @@ Run the repository-owned deterministic checks below. This skill is intentionally
 Run every check even when an earlier one fails:
 
 1. `npm run --silent governance:doctor`
-2. `node scripts/gen-codex-adapter.mjs --check`
-3. `node scripts/build-fork-governance.mjs --check`
+2. `node scripts/tools/gen-codex-adapter.mjs --check`
+3. `node scripts/generators/build-fork-governance.mjs --check`
 4. `node --test infra/governance/test/provider-surface.test.mjs`
 
 Do not regenerate, repair, install, publish, or modify anything unless the user separately asks for a fix.

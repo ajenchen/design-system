@@ -3,7 +3,7 @@ name: product-story-film
 description: 用產品 repo 跑起來的真實介面，做出有故事、打中痛點、能和 Notion、Figma、Slack、ClickUp、Jira、Facebook、Instagram 的官方影片比肩的產品宣傳片（約 60 秒，含旁白、配樂、可開關字幕）。使用者說要做宣傳影片、產品影片、介紹片、形象片、launch／promo／teaser／trailer video、「把這個情境拍成影片」、「做一支像 Notion 那樣的片」時使用；修改這類影片（「30 秒那裡不順」「旁白聽起來像別的字」「換一個情境再做一支」）、或替成片做逐格驗收時也使用。不適用：調整介面元件本身的動畫或互動、為 bug 錄螢幕、PR 用的短 GIF、剪輯實拍影片。
 ---
 
-<!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/product-story-film/SKILL.md; provider: claude; do not edit this adapter view. -->
+<!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/product-story-film/SKILL.md; provider: claude; do not edit this adapter view. -->
 <!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**user 主動叫的服務**(`on-demand`,理由寫 `service`):做原型、拍片、交付包、指定的獨立審查……是 user 要的產出,不是防線,可以 user 叫才跑;但說明不得宣稱定期 / 自動」 sha:f8f952edefa6 -->
 <!-- @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);新的那條不靠這支技能執行,本技能宣告的觸發那一層沒變,判定不用改 -->
 

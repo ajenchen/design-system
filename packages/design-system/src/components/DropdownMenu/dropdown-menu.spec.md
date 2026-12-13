@@ -23,7 +23,7 @@ DropdownMenu 是按鈕觸發的**動作選單**——使用者從中選擇一個
 
 ### 與 SelectMenu 的區別
 
-SelectMenu 是**選值**(選完後值留在 field 裡),DropdownMenu 是**執行**(選完後觸發動作,選單關閉)。判斷標準:「選完之後,畫面上是否需要保留選中狀態?」需要 → SelectMenu;不需要 → DropdownMenu。
+SelectMenu 是**選值**(選完後值留在 field 裡),DropdownMenu 是**執行**(選完後觸發動作,選單關閉)。按鈕彈出的清單用哪一個,判準只住 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」(勾了就生效、只有選單項 → DropdownMenu;另外要搜尋框或底部按鈕 → SelectMenu 型清單),本檔不另立第二套。2026-12-12 前這裡另寫一句判斷標準「選完之後,畫面上是否需要保留選中狀態?」需要 → SelectMenu,與該段打架:分享名單的角色選擇器選完後觸發鈕顯示目前的角色,照該段仍是 DropdownMenu 的 RadioItem(`../../patterns/element-anatomy/item-anatomy.spec.md`「消費元件預設」頁面列表「列尾改權限」那一列;BL-451 user 2026-12-12「三題可以都照你建議」定甲 = 維持選單),依 BL-454(7) 改成指向。
 
 心智模型:SelectMenu 的選單是 **field 的延伸**(使用者在「編輯欄位裡的值」,trigger 持續顯示當前值);DropdownMenu 的選單是**動作清單**(執行一次性動作後選單消失,畫面不留痕)。CheckboxItem / RadioItem 雖涉「選擇」,屬即時生效設定非選值(見「Item 類型」)。
 
@@ -42,7 +42,7 @@ SelectMenu 是**選值**(選完後值留在 field 裡),DropdownMenu 是**執行*
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 選值（選項留在 field 裡）| `Select` / `SelectMenu` | DropdownMenu 點完即關閉，不保留選中狀態 |
+| 選值（選項留在 field 裡）| `Select` / `SelectMenu` | 值要留在欄位裡;按鈕彈出的清單用哪一個照 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」(本檔「與 SelectMenu 的區別」) |
 | 主要 CTA（儲存、送出）| `Button` | 主要動作應該直接可見，不該隱藏在選單裡 |
 | 切換平行視圖 | `Tabs` / `SegmentedControl` | view 切換應該持續可見，不是 one-shot |
 | 少於 3 個動作 | 直接放 Button | 2 個動作用 menu 是多餘的藏匿 |
@@ -137,7 +137,7 @@ padding 公式：`py = (field-height - 1lh) / 2`，單行時總高度等於同 s
 | **獨立後綴** | `gap-2` (8px) | `[badge?] [endIcon?]` | 狀態指示（未讀數）、導覽提示（ExternalLink） |
 | **子選單指示** | `gap-1` (4px) | `[value?] [badge?] [ChevronRight]` | 展開下一層，value 顯示目前狀態（如 "深色"） |
 
-兩種後綴整組與 label 的最小距離 = 列的右內距(裸選單 12),不是上表的內部 gap —— owner `../../patterns/element-anatomy/item-anatomy.spec.md`「列的右端後綴與內容的最小距離」(2026-11-29;開關外觀的列尾開關、快捷鍵同一條)。
+兩種後綴整組與 label 的最小距離 = 列的右內距(裸選單 12),不是上表的內部 gap —— owner `../../patterns/element-anatomy/row-suffix.spec.md`「列的右端後綴與內容的最小距離」(2026-11-29;開關外觀的列尾開關、快捷鍵同一條)。
 
 SubTrigger 的 ChevronRight 由元件自動渲染，不需手動加。子選單指示中的 value 和 badge 是可選的——讓使用者不用展開就能看到下一層的目前狀態。
 
@@ -153,9 +153,9 @@ SubTrigger 的 ChevronRight 由元件自動渲染，不需手動加。子選單�
 | 陰影 | `--elevation-200` |
 | 圓角 | `rounded-lg` (8px) |
 | 邊框 | `border border-border` |
-| 間距 | `sideOffset={8}`（見 `../Popover/popover.spec.md` SSOT） |
-| Align | **跟隨 trigger 位置:左 → `start` / 中 → `center` / 右 → `end`**,見 `../Popover/popover.spec.md`「Align 對齊 canonical(跨浮層 SSOT)」|
-| 最小寬度 | `max(180px, 觸發元件寬度)`——窄 trigger 時吃 180px 地板；`minWidth` prop **只能把下限往上拉**:有效下限 = `max(180px, 觸發元件寬度, minWidth)`,傳得比預設小照預設畫(2026-11-17 A95;規則住 `../../../ds-canonical/references/props-naming.md`「尺寸參數」第 8 條,跟表格三個工具面板同一套;之前是整個取代預設) |
+| 間距 | 觸發距離與碰撞邊距只住 `../../tokens/elevation/elevation.spec.md`「浮層間距（sideOffset）」(值、出處、例外),本表不重述 |
+| Align | 跟隨 trigger 位置,規則住 `../../tokens/elevation/elevation.spec.md`「擺放」第 2 條(左右兩側都放不下:第 3 條,子選單也照) |
+| 最小寬度 | `max(180px, 觸發元件寬度)`——窄 trigger 時吃 180px 地板；`minWidth` prop **只能把下限往上拉**:有效下限 = `max(180px, 觸發元件寬度, minWidth)`,傳得比預設小照預設畫(2026-11-17 A95;規則住 `../../../ds-canonical/references/props-naming.md`「尺寸參數」第 8 條,跟表格三個工具面板同一套;之前是整個取代預設)。程式只有一個值:`dropdown-menu.tsx` 的 `DROPDOWN_MENU_MIN_WIDTH_PX`(主選單、子選單共用)。**決定紀錄(動作選單的 180)**:【AI 推導 2026-12-11,BL-380 L-21】180 查不到當初的決定紀錄(本 repo 最早出現在搬進 workspace 的 b7b34721,之前的歷史不在本 repo);本次值不動、不重新量。保留理由:動作選單常只有兩三個短動詞項目(「重新命名 / 刪除」),觸發點又常是 ⋯ 這種小鈕,沒有地板時選單會窄到跟觸發鈕差不多、列內的圖示 + 字 + 快捷鍵擠在一起。**跟選擇選單(SelectMenu 240)分開記、不共用常數**:兩者裝的東西不同(這裡是動作;SelectMenu 是挑值,常帶搜尋框與說明),改一個不該帶動另一個 —— SelectMenu 那一筆住 `../SelectMenu/select-menu.spec.md`「視覺 vs 語意」 |
 
 SubContent 使用相同規格，包括 sideOffset,以及高度上限與捲動(2026-11-24 起:夾到觸發點那一側的可用高、超過就在選單內捲動;之前子選單沒有上限,比可用高還高時超出視窗被切掉、捲不到。公式與常數 → `../../tokens/elevation/elevation.spec.md`「浮層高度上限」)。
 
@@ -232,7 +232,7 @@ Item-level default / hover / focused / selected / disabled **色彩**由 MenuIte
 
 - **Disabled trigger**:由 trigger Button 的 `disabled` prop 控,該 Button 自動繼承 disabled token(M24 state precedence);click trigger 不開 menu。
 - **Disabled item**:`<DropdownMenuItem disabled>`(Radix 內建支援),視覺繼承 MenuItem SSOT(`text-fg-disabled` + `aria-disabled=true` + 鍵盤導覽 skip + 不觸發 onSelect)。
-- **停用項的原因(`disabledReason`,0.1.0-beta.154,待辦 BL-003)**:停用要說明為什麼不能按(user 2026-11-28「若是變成 disable 狀態按照我們ds的一致設計語言本來就建議要有說明吧？」),原因不寫在選項裡(user 2026-11-28「我指的是原因可能不適合出現在選項內」)→ `Item` / `CheckboxItem` / `RadioItem` 傳 `disabled` + `disabledReason="…"`。有原因的停用項:**鍵盤停得到、不能執行**(方向鍵 / Home / End / 打字跳轉都會停;Enter / 空白 / 點擊不選、選單不關、勾選與單選值不變;W3C APG 選單「Disabled menu items are focusable but cannot be activated」<https://github.com/w3c/aria-practices/blob/f14b2490a6728cda85fd7feafbd148b3c3eaf038/content/patterns/menubar/menu-and-menubar-pattern.html#L158>)、**收得到滑過**(禁止符號游標、不畫滑過底色,鍵盤游標的框照畫)、**Tooltip 出在選項右側**(撞視窗邊翻左;不蓋其他選項 —— user 2026-11-28「盡量不要蓋住其他選項」),時機沿用 DS Tooltip(滑過 0.5 秒、掃描窗口內立即換;滑鼠移過帶來的聚焦算滑過;方向鍵停到立即出現;第一下 `Esc` 只收 Tooltip、選單留著),**讀屏固定念原因**(`aria-describedby` 指向隱藏的同一段文字,不靠 Tooltip 開著)。長原因沿用 Tooltip 最寬 280px、換行不截斷。沒有原因的停用項照上一條(跳過、指標穿透)。**有子選單的項目不停用**(子選單裡的項目各自停用;0.1.0-beta.158 起 `DropdownMenuSubTrigger` 型別不收 `disabled`)。consumer 自己傳的 `onClick` / `onFocus` / `aria-describedby` 照留(接在 DS 的前面 / 合併 id;0.1.0-beta.158 前被 DS 蓋掉)。手機點一下顯示原因併 BL-006。跨元件的鍵盤規則住 `../../../ds-canonical/references/keyboard-model-canonical.md`「一串裡停用、但說明原因的項目:停得到」;機械 `scripts/disabled-reason-invariant.mjs` MENU-*(停得到、Enter 不切換且選單不關、停到出原因、第一下 Esc 只收提示、無障礙樹裡 disabled + 描述)。實作 `dropdown-menu.tsx`「停用原因」段;研究摘要與出處見 `governance/backlog/items.json` BL-003。Command / SelectMenu(cmdk)同一套,做法差異(DOM 焦點留在搜尋框、cmdk 寫死跳過停用項)住 `../Command/command.spec.md`「邊界案例」Disabled item。
+- **停用項的原因(`disabledReason`,0.1.0-beta.154,待辦 BL-003)**:停用要說明為什麼不能按(user 2026-11-28「若是變成 disable 狀態按照我們ds的一致設計語言本來就建議要有說明吧？」),原因不寫在選項裡(user 2026-11-28「我指的是原因可能不適合出現在選項內」)→ `Item` / `CheckboxItem` / `RadioItem` 傳 `disabled` + `disabledReason="…"`。有原因的停用項:**鍵盤停得到、不能執行**(方向鍵 / Home / End / 打字跳轉都會停;Enter / 空白 / 點擊不選、選單不關、勾選與單選值不變;W3C APG 選單「Disabled menu items are focusable but cannot be activated」<https://github.com/w3c/aria-practices/blob/f14b2490a6728cda85fd7feafbd148b3c3eaf038/content/patterns/menubar/menu-and-menubar-pattern.html#L158>)、**收得到滑過**(禁止符號游標、不畫滑過底色,鍵盤游標的框照畫)、**Tooltip 出在選項右側**(撞視窗邊翻左;不蓋其他選項 —— user 2026-11-28「盡量不要蓋住其他選項」),時機沿用 DS Tooltip(滑過 0.5 秒、掃描窗口內立即換;滑鼠移過帶來的聚焦算滑過;方向鍵停到立即出現;第一下 `Esc` 只收 Tooltip、選單留著),**讀屏固定念原因**(`aria-describedby` 指向隱藏的同一段文字,不靠 Tooltip 開著)。長原因沿用 Tooltip 最寬 280px、換行不截斷。沒有原因的停用項照上一條(跳過、指標穿透)。**有子選單的項目不停用**(子選單裡的項目各自停用;0.1.0-beta.158 起 `DropdownMenuSubTrigger` 型別不收 `disabled`)。consumer 自己傳的 `onClick` / `onFocus` / `aria-describedby` 照留(接在 DS 的前面 / 合併 id;0.1.0-beta.158 前被 DS 蓋掉)。手機點一下顯示原因併 BL-006。跨元件的鍵盤規則住 `../../../ds-canonical/references/keyboard-model-canonical.md`「一串裡停用、但說明原因的項目:停得到」;機械 `scripts/gates/browser/disabled-reason-invariant.mjs` MENU-*(停得到、Enter 不切換且選單不關、停到出原因、第一下 Esc 只收提示、無障礙樹裡 disabled + 描述)。實作 `dropdown-menu.tsx`「停用原因」段;研究摘要與出處見 `governance/backlog/items.json` BL-003。Command / SelectMenu(cmdk)同一套,做法差異(DOM 焦點留在搜尋框、cmdk 寫死跳過停用項)住 `../Command/command.spec.md`「邊界案例」Disabled item。
 - **Loading(async submenu / async items)**:DropdownMenu primitive 不獨立 own loading prop。async submenu 場景應由 consumer 在 `<DropdownMenuSub>` 內條件性渲 `<DropdownMenuItem disabled>` + spinner label(如「載入中...」);或 fetch options 前先 disable 整個 menu trigger。完整 loading body 替換 pattern 屬 SelectMenu scope,不在 DropdownMenu scope。
 - **Empty(no items / async fetch result empty)**:consumer 應條件性渲 `<DropdownMenuItem disabled>` 顯示「無可用動作」字樣;不渲空 menu。
 - **Dark mode / density**:走 MenuItem + Popover SSOT 自動 adapt;density 不鎖、跟觸發點那一區(2026-11-11 user「浮層密度:跟按鈕」;DropdownMenu item 高度 = field-height-{size} 隨密度變,鎖 md 會釘死 md-scale 對不上 lg 觸發點;經 Portal 掛到 body 仍讀得到區塊的密度 —— `lib/overlay-density.tsx`),SSOT 見 `tokens/density/density.spec.md`。
@@ -262,7 +262,7 @@ Item-level default / hover / focused / selected / disabled **色彩**由 MenuIte
 - Tab / Shift+Tab — 選單開著:收起全部層,焦點從觸發鈕往下 / 往上走一站(2026-09-25 起,見「鍵盤操作」)
 - Esc — 只關焦點所在的那一層(子選單 → 回上一層那一項;主選單 → 回觸發鈕)
 
-**Focus**:預設非 modal —— 焦點不鎖在選單裡(`Tab` 會離開,見上)。開啟時焦點進選單;關閉時 `Esc` / 選了項目 → 回觸發鈕,點外面 → 留在點的地方,`Tab` → 下一站(本元件 `onCloseAutoFocus` 在 Tab 離開時擋掉還觸發鈕)。反白(Radix `data-highlighted`)是**唯一的游標**,依**反白來歷**分流:滑鼠搬的 = 底色、鍵盤搬的 = 框(兩種長相、滑鼠停留列的底色與疊加規則 owner = `ds-canonical/references/focus-canonical.md` 規則一「兩類元件」+ 規則二,本段不重述;user 2026-09-09「甚至我現在覺得都要畫框,但都不需要上底色,這樣反而更乾淨簡單吧？？？」(登記簿 D11))。本元件的接法:四種項目上都沒有 `hover:` 樣式,`radixCursorClass` 依來歷給反白列 `bg-neutral-hover` 或 `focus-ring-inset`(內描邊,列撐滿選單寬)(Radix Menu 原始碼 `onPointerMove → item.focus()` 就是搶反白 —— https://github.com/radix-ui/primitives/blob/main/packages/react/menu/src/menu.tsx)。來歷由 `hooks/use-input-modality.ts` 的 `useCursorMover` + 各項目 `onPointerMoveCapture → markPointerGrab` 判(本元件刻意用 `data-highlighted` + 模態而非瀏覽器 `:focus-visible`,因 Radix 對 hover 做程式化 focus、各瀏覽器 `:focus-visible` 行為不一 — 見 dropdown-menu.tsx docblock「Hover / highlight canonical」)。**Trigger focus 指示**:Trigger 走全域 `:focus-visible` 外描邊(`styles/base.css`,幾何 SSOT = focus-canonical「框怎麼畫」);asChild 場景由子元件(通常 Button)同樣走全域外描邊。
+**Focus**:預設非 modal —— 焦點不鎖在選單裡(`Tab` 會離開,見上)。開啟時焦點進選單:**鍵盤打開**(`Enter` / `Space` / `↓`)→ 第一項;**指標打開**(點觸發鈕)→ 選單本身、不反白任何一項,方向鍵按下去才從第一項開始(2026-12-10 BL-386 補寫;行為沒改,= Radix 預設,同 `../ContextMenu/context-menu.spec.md`「A11y 預設」)。依據:W3C APG 選單鈕(<https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/>,2026-12-10 讀)只規定鍵盤 ——「Enter: opens the menu and places focus on the first menu item.」,指標打開沒有寫(它的範例程式點擊也落第一項,範例不是規範);Radix Menu 原始碼(<https://github.com/radix-ui/primitives/blob/main/packages/react/menu/src/menu.tsx>,2026-12-10 讀)的 `onEntryFocus`「only focus first item when using keyboard」、`onMountAutoFocus`「when opening, explicitly focus the content area only」;本 DS 反白是**唯一的游標**、依來歷分流(下一句),指標打開就反白第一項 = 畫出一個使用者沒移動過的游標。閘:`scripts/gates/browser/context-menu-invariant.mjs` O(DropdownMenu 觸發鈕 ⋯:滑鼠點 → 選單本身、反白 0 項;`Enter` → 第一項)與 P / K(右鍵 / `Shift+F10` 同一組);關閉時 `Esc` / 選了項目 → 回觸發鈕,點外面 → 留在點的地方,`Tab` → 下一站(本元件 `onCloseAutoFocus` 在 Tab 離開時擋掉還觸發鈕)。**還的時機 = 關閉的那一刻**,不等收起動畫:淡出中的選單 `inert`(按鍵、點擊都進不去),每次打開都是全新的一份內容(收起中又被打開也照上面的落點:鍵盤 → 第一項、指標 → 選單本身);規則住 `../../../ds-canonical/references/keyboard-model-canonical.md`「什麼時候還」,實作同 Popover(`../../lib/overlay-focus-return.ts` `useExitStartFocusReturn`)。2026-12-11 前 Radix 等收起動畫播完才還,Esc 後立刻按 Enter 會執行剛關掉的選單裡反白的那一項(BL-415);閘 `scripts/gates/browser/context-menu-invariant.mjs` OX(只用鍵盤,收起中立刻按 vs 等卸載後按)。反白(Radix `data-highlighted`)是**唯一的游標**,依**反白來歷**分流:滑鼠搬的 = 底色、鍵盤搬的 = 框(兩種長相、滑鼠停留列的底色與疊加規則 owner = `ds-canonical/references/focus-canonical.md` 規則一「兩類元件」+ 規則二,本段不重述;user 2026-09-09「甚至我現在覺得都要畫框,但都不需要上底色,這樣反而更乾淨簡單吧？？？」(登記簿 D11))。本元件的接法:四種項目上都沒有 `hover:` 樣式,`radixCursorClass` 依來歷給反白列 `bg-neutral-hover` 或 `focus-ring-inset`(內描邊,列撐滿選單寬)(Radix Menu 原始碼 `onPointerMove → item.focus()` 就是搶反白 —— https://github.com/radix-ui/primitives/blob/main/packages/react/menu/src/menu.tsx)。來歷由 `hooks/use-input-modality.ts` 的 `useCursorMover` + 各項目 `onPointerMoveCapture → markPointerGrab` 判(本元件刻意用 `data-highlighted` + 模態而非瀏覽器 `:focus-visible`,因 Radix 對 hover 做程式化 focus、各瀏覽器 `:focus-visible` 行為不一 — 見 dropdown-menu.tsx docblock「Hover / highlight canonical」)。**Trigger focus 指示**:Trigger 走全域 `:focus-visible` 外描邊(`styles/base.css`,幾何 SSOT = focus-canonical「框怎麼畫」);asChild 場景由子元件(通常 Button)同樣走全域外描邊。**滑鼠收起不畫框**(2026-12-12,BL-444):點觸發鈕收起、滑鼠點選項收起 → 焦點照上面回觸發鈕,但不畫鍵盤焦點框(focus-canonical「鍵盤游標只由鍵盤移動;滑鼠只上色」);`Esc` / 鍵盤選項收起照畫。接法:觸發鈕掛 `../../lib/pointer-focus-guard.ts` `pointerFocusGuard`(選單在指標按下那一下就收起,關閉那一刻的還焦點落在指標按著的時候 = 該檔第三個差異),還焦點走 `../../lib/overlay-focus-return.ts` `returnFocusToOpener` 的「Radix 有觸發點」那一條(指標收起明說 `focusVisible: false`,同 SelectMenu)。修前:BL-415 起點觸發鈕收起會畫框(關閉那一刻的程式聚焦比瀏覽器的滑鼠聚焦早);滑鼠點選項後畫框更早就有。閘 `scripts/gates/browser/pointer-focus-ring-inventory.mjs`(PR 閘的選單兩條)。
 
 **ARIA composite scroll wrapper**:`DropdownMenuContent` 的 viewport-aware body 仍消費 `ScrollArea`,但 viewport 傳 `viewportTabIndex={null}` 完全省略 generic wrapper 的 `tabindex`。`role="menu"` 內的 focus owner 是 Radix roving-focus `menuitem*` family；額外 `div[tabindex]` 會破壞 required-children 結構。群組 Label 是正常可讀文字,使用 `fg-secondary`(非低對比的 `fg-muted`)。
 
@@ -272,7 +272,7 @@ Item-level default / hover / focused / selected / disabled **色彩**由 MenuIte
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
-> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `account-menu.spec.md`
 - `action-bar.spec.md`

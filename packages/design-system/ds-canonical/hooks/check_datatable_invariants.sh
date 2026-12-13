@@ -1,8 +1,8 @@
 #!/bin/bash
 # check_datatable_invariants.sh — DataTable invariants multi-rule
 # @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「**不用 TanStack `size`** — DS 內 `size` 既定為 `'sm'|'md'|'lg'` density(49+ 處),避 namespace 衝突。」 sha:291cc320bad6
-# @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**必填 `getRowId`**」 sha:83889d2407de
-# @implements-reviewed 2026-12-07: Row drag 段這版只多了不能搬的列的未來做法指回(「0.1.0-beta.162 實作(BL-316),這版仍是現行做法」),現行行為仍是不能搬的列不出把手;本檢查守必填 getRowId,與它無關,判定不用改
+# @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**必填 `getRowId`**」 sha:9ab60f7a0c34
+# @implements-reviewed 2026-12-11: Row drag 段這版(BL-296)在「樹狀搬移」(b) 補了「而且只念最新一趟」與 T12 / T15 閘清單;本檢查守必填 getRowId,與它無關,判定不用改
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「外部 framework prop name(TanStack `size` / Radix `disabled` / dnd-kit attrs 等)跟 DS 既有 prop 同字不同義 → wrap-and-rename」 sha:c611805bd874
 #
 # 2026-06-11 prune merge:r2 = 原 check_data_table_size_num_to_meta_width.sh
@@ -242,7 +242,7 @@ M23(c)要求:
   // ✅ Use DS density-aware
   { accessorKey: 'name', meta: { width: 'md' } }
 
-對應 canonical:meta-patterns.md M23(c) + components/DataTable/data-table.spec.md「Column width SSOT」。
+對應 canonical:meta-patterns.md M23(c) + components/DataTable/data-table.spec.md「六之二、Column 寬度 API + 不變條件」。
 EOF
 
 exit 0

@@ -55,11 +55,11 @@ Tag 內建 truncation Tooltip 會跟 OverflowIndicator 的 HoverCard 衝突。�
 
 ## 尺寸
 
-| Size | Trigger 高度 | 文字（circle shape）| 文字（tag shape）|
+| Size | Trigger 高度(circle 的高與最小寬讀 `overflow-indicator.tsx` `OVERFLOW_INDICATOR_CIRCLE_PX`;tag 照同尺寸 Tag)| 文字（circle shape）| 文字（tag shape）|
 |------|------------|------|------|
-| sm | `h-5 min-w-5`（20px）| `text-[10px]`（10px）| `text-caption`（12px）|
-| md | `h-6 min-w-6`（24px）| `text-caption`（12px）| `text-body`（14px）|
-| lg | `h-6 min-w-6`（24px）| `text-caption`（12px）| `text-body`（14px）|
+| sm | 20px | `text-[10px]`（10px）| `text-caption`（12px）|
+| md | 24px | `text-caption`（12px）| `text-body`（14px）|
+| lg | 24px | `text-caption`（12px）| `text-body`（14px）|
 
 sm / md 跟 Tag 同階（20/24px），lg 對齊 md（尺寸需求一致，不需要再大）。
 

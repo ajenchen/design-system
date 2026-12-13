@@ -60,7 +60,7 @@ const CLOSED_GIT_ENVIRONMENT = Object.freeze({
 // 呼叫端指名 cwd 本身就是「在這個 repo 跑」的信任決定,所以只把 cwd、以及跟 cwd **同一個擁有者**的祖先目錄列為
 // safe.directory(git 會往上找 .git;擁有者一換就停,CVE-2022-24765 要擋的「別人塞在上層的 .git」仍然擋得住)。
 // 走 GIT_CONFIG_{COUNT,KEY,VALUE}(command scope 屬 protected config,safe.directory 只認 system / global / command
-// 三層),不走 -c —— 呼叫端注入 -c 仍照舊被拒。兩面對照組:scripts/closed-git-foreign-owner-invariant.mjs
+// 三層),不走 -c —— 呼叫端注入 -c 仍照舊被拒。兩面對照組:scripts/gates/static/closed-git-foreign-owner-invariant.mjs
 //(ci.yml `container-closed-git` job 用與 Visual Regression 相同的容器映像,每支 PR 跑)。
 export function closedGitSafeDirectories(cwd, { stat = statSync } = {}) {
   const owner = stat(cwd).uid

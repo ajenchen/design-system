@@ -5,7 +5,7 @@
 # 規則住處:packages/design-system/ds-canonical/rules/meta-patterns.md M32 主句 —— audit 必驗 `rect.top / .left / .height`
 #   這類數字像素位置,不可只驗 `getAttribute('data-state')` 之類的屬性存在(DOM 對 ≠ 畫面對)。
 # 判定(看寫入之後磁碟上的整支檔):
-#   檔案 = scripts/visual-audit*.mjs 或 scripts/visual-audit*.js(現役只有 scripts/visual-audit.mjs;
+#   檔案 = scripts/visual-audit*.mjs 或 scripts/visual-audit*.js(現役只有 scripts/gates/browser/visual-audit.mjs;
 #   舊的 visual-audit-<target>.mjs 家族 2026-05-30 a2360e99 整批退役),
 #   檔內有 `getAttribute(` / `.hasAttribute(`,卻一個 `getBoundingClientRect(` / `.offsetTop` / `.offsetHeight` /
 #   `.offsetLeft` / `.offsetWidth` 都沒有 → 擋(exit 2),列出還沒豁免的 getAttribute / hasAttribute 那幾行。
@@ -15,7 +15,7 @@
 #     判法用 lib/_added_lines.sh 的 governance_drop_escaped_hits(與 select_all 同一份,不自己寫)。
 #   - 檔首:檔案前 3 行內寫 `// @pixel-quantified-allow: <理由>` → 整支檔放行(只驗結構的腳本,例如 schema 檢查;原 hook 的豁免,照搬)。
 # 為什麼看整支檔、不是只看新增行:「整支檔一個像素量測都沒有」本來就是整檔的性質,只看新增行判不出來;
-#   2026-11-21 全樹唯讀重播(a05da20a)scripts/visual-audit.mjs 不命中(有像素量測),既有命中 0。
+#   2026-11-21 全樹唯讀重播(a05da20a)scripts/gates/browser/visual-audit.mjs 不命中(有像素量測),既有命中 0。
 # 寫入後檔案不在(例如被刪)= 沒有內容可違反,安靜放行。
 # 跟原 hook 比改了四處:「印提示、exit 0」→「寫 stderr、exit 2」;grep 自身失敗(exit ≥ 2)→ GOVERNANCE_INTEGRITY exit 70
 #   (原本 2>/dev/null 吞掉,讀成沒違反);`.offsetTop\b` 的 `\b` 換成明寫的字界 `([^A-Za-z0-9_$]|$)`(`\b` 不是 POSIX ERE);

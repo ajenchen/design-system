@@ -2,7 +2,7 @@
   "name": "@qijenchen/eslint-plugin-design-system",
   "version": "0.1.0-beta.1",
   "description": "DS write-time hooks 同源的 ESLint flat-config 規則 — token-first Tailwind discipline,editor + CI + AI 三處防線(roadmap 方向 4)",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "commonjs",
   "main": "index.js",
   "files": [

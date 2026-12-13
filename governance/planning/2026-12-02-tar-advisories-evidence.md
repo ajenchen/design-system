@@ -81,10 +81,10 @@ npm 11.19.0 的四個呼叫點以 preload 導到 tar 8.0.5 實跑,全部失敗(7
 方法同 round3 / round4:每則一份最小封存,分兩條路解 —— tar 預設選項直接 `x({ file })`(對照組),與 npm 11.19.0 真正的 `pacote.extract`(以 preload 把 `require('tar')` 導到 7.5.19 原裝 / 7.5.22 修補層);heap 上限 512 MB,另加一份正常封存當對照組。輸入特徵:xm6h = 一般檔掛 PAX linkpath(30001 段,封存 303 位元組);9hmx = 40 萬個零長度項目(封存 2.5 MB)。
 結果:兩則在 7.5.19 與 7.5.22、直解與經 pacote 四種組合**全部 OOM 崩潰**(V8 heap limit,攔不到);正常封存四種組合全通過;反向對照 tar 8.0.5 直解兩份惡意封存都正常(xm6h 14 ms / 55 MB、9hmx 40 萬檔 190 MB)。→ 打得到 pacote,不能 exposure-0。
 沒有工程替代路:tar 8 與 npm 11.19.0 不相容(round5);npm 最新 12.2.3 / 11.21.3 與 pacote 22.0.2 仍依賴 tar 7(registry 讀回 2026-12-03)。影響:安裝到被竄改的封存時安裝程序崩潰(拒絕服務),不寫出解開目錄、不執行程式。處置:accepted-risk 到 2026-12-16(與其餘 10 則同一天,BL-193 每週查上游),user 原話見上。
-判定的兩面對照(`judge.mjs`):本機以鎖檔實跑 `audit --package-lock-only` 的形狀與正式檢查(裝好套件、套上修補層後稽核)不同,會先擋在經由 npm 內建子套件的連帶條目,不能拿來代替正式路徑 —— 正式路徑的結果以 160 PR 的 CI 讀回為準;50 個通報編號逐一比對,全部已在判定程式內(未認得 0)。單元層:`scripts/test-setup-governance.mjs` 夾具加這兩則,到期擋下 / 原話空白 / mirror 形狀三格的筆數改由常數推導(原本寫死 10 / 10 / 18,新增通報就假紅)。
+判定的兩面對照(`judge.mjs`):本機以鎖檔實跑 `audit --package-lock-only` 的形狀與正式檢查(裝好套件、套上修補層後稽核)不同,會先擋在經由 npm 內建子套件的連帶條目,不能拿來代替正式路徑 —— 正式路徑的結果以 160 PR 的 CI 讀回為準;50 個通報編號逐一比對,全部已在判定程式內(未認得 0)。單元層:`scripts/tests/test-setup-governance.mjs` 夾具加這兩則,到期擋下 / 原話空白 / mirror 形狀三格的筆數改由常數推導(原本寫死 10 / 10 / 18,新增通報就假紅)。
 
 ## round10(2026-12-03,0.1.0-beta.160:先出遷移,修補層下一版再升)
-BL-194 的遷移在 160 落地:升級交易重建時,範本管的安全釘版(`overrides` 與 `npm-runtime-*-patch`)三方對照 —— base 已裝 DS 帶的範本(B)、目標版範本(C)、consumer 現值(X):X = B 改成 C、範本新給的補上、範本不再給且 X = B 的移除、consumer 自己改過或刪過的保留並印 `INFO: security pins:`;修補層釘版只在 C 是 protected base 的 runtime 認證的那一份時才改。改了就以候選同一條 install 指令重算鎖檔,之後才套修補層、跑簽章與差集稽核(`scripts/verify-upgrade-evidence.mjs` `alignTemplateSecurityPins` / `readInstalledTemplatePackageManifest`;判定表與原始碼順序在 `scripts/test-verify-upgrade-evidence.mjs`)。
+BL-194 的遷移在 160 落地:升級交易重建時,範本管的安全釘版(`overrides` 與 `npm-runtime-*-patch`)三方對照 —— base 已裝 DS 帶的範本(B)、目標版範本(C)、consumer 現值(X):X = B 改成 C、範本新給的補上、範本不再給且 X = B 的移除、consumer 自己改過或刪過的保留並印 `INFO: security pins:`;修補層釘版只在 C 是 protected base 的 runtime 認證的那一份時才改。改了就以候選同一條 install 指令重算鎖檔,之後才套修補層、跑簽章與差集稽核(`scripts/verify-upgrade-evidence.mjs` `alignTemplateSecurityPins` / `readInstalledTemplatePackageManifest`;判定表與原始碼順序在 `scripts/tests/test-verify-upgrade-evidence.mjs`)。
 
 端到端(真發布版,npm 11.19.0;腳本 `round10/migrate.mjs`,sha256 見文末):consumer 依賴 DS 0.1.0-beta.157、overrides 照 157 範本(glob 14.0.3 / minimatch 11.0.4),另有 consumer 自己的 react 與 `@tanstack/react-virtual` 釘版(後者是當下上游 react-virtual 3.14.32 引用尚未上架的 virtual-core 3.19.17,14:03Z 起 ETARGET,只為裝得起來)。升 158 後:
 
@@ -112,7 +112,7 @@ BL-194 的遷移在 160 落地:升級交易重建時,範本管的安全釘版(`o
 量具注意(M32):本機以共用的 npm 快取跑稽核,`@npmcli/metavuln-calculator` 讀到舊的計算結果,npm 那筆回 `range=''`、moderate、via 少了 glob / minimatch / tar,tar 那筆 effects 變 [](與 CI 形狀不同);換成全新的空快取目錄才回到 (B) 形狀(high、`*`、14 個名字)。本機判形狀一律用全新快取。
 
 ## round12(0.1.0-beta.161:修補層升 7.5.24)
-落地(BL-194 第二步):修補層 `npm:tar@7.5.24`(真修 ph3c);7.5.22 是歷史釘版,每一種政策都接受(`scripts/lib/verified-exact-npm-runtime.mjs` `NPM_RUNTIME_SECONDARY_OVERLAY_HISTORICAL_VERSIONS`)。契約依 package.json 宣告的版本選、相容探針比契約版本;tar 逐則判定、差集 slot 都讀已驗安裝 receipt 的 `secondaryVersion`(與磁碟閉包的 npm 內建 tar 那列一致才判)。ph3c 移出 `TAR_ADVISORY_DISPOSITIONS`,同一列(原話、到期日不變)搬到 `TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS['7.5.22']`,只給還裝著 7.5.22 的下游。升級交易把歷史釘版當成範本給過的值(`NPM_RUNTIME_HISTORICAL_OVERLAY_PINS`),161 → 162 起跟上範本。對照組 (f) 採「升版時拿掉不再被報出的列」,由 `scripts/test-setup-governance.mjs` 的範圍檢查(PR CI)與 `scripts/check-tar-upstream.mjs` 的 `stale-accepted-row`(每週,通報 API 即時範圍)守。
+落地(BL-194 第二步):修補層 `npm:tar@7.5.24`(真修 ph3c);7.5.22 是歷史釘版,每一種政策都接受(`scripts/lib/verified-exact-npm-runtime.mjs` `NPM_RUNTIME_SECONDARY_OVERLAY_HISTORICAL_VERSIONS`)。契約依 package.json 宣告的版本選、相容探針比契約版本;tar 逐則判定、差集 slot 都讀已驗安裝 receipt 的 `secondaryVersion`(與磁碟閉包的 npm 內建 tar 那列一致才判)。ph3c 移出 `TAR_ADVISORY_DISPOSITIONS`,同一列(原話、到期日不變)搬到 `TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS['7.5.22']`,只給還裝著 7.5.22 的下游。升級交易把歷史釘版當成範本給過的值(`NPM_RUNTIME_HISTORICAL_OVERLAY_PINS`),161 → 162 起跟上範本。對照組 (f) 採「升版時拿掉不再被報出的列」,由 `scripts/tests/test-setup-governance.mjs` 的範圍檢查(PR CI)與 `scripts/gates/static/check-tar-upstream.mjs` 的 `stale-accepted-row`(每週,通報 API 即時範圍)守。
 
 端到端(2026-12-06,治理版 npm 11.19.0;workspace main 74d638e 的 package.json / 鎖檔以 GitHub contents API 唯讀取回;160 程式 = eae97767):
 
@@ -126,7 +126,7 @@ DS 7.5.24 鎖檔的真稽核:tar 仍 22 則(npm 內建那份鎖檔記 7.5.19,ph3
 
 12-05 之後的新通報(BL-212 (a),GitHub advisories API 依 published / updated 篩 npm 生態系,對照查詢 12-04 起回 13 則,證明查得到資料):12-05 之後新發只有 GHSA-9239(round11 已處理);12-05 之後更新的另 2 則(n8n、openlearnx)不在 DS / workspace 的依賴樹。DS 6fa5c6ff 與 workspace 74d638e 鎖檔以全新快取 `npm audit --json --package-lock-only`:各 24 筆,通報全部已知。上游(`check-tar-upstream.mjs` 實跑):tar 7.x 最新仍 7.5.24、8.x 最新 8.1.3,npm latest / next-11 仍宣告 `^7.5.22`,限期接受的 12 則修正版都在 8.x。
 
-規格核對補記(2026-12-06,BL-194 必修 1):上表「釘版對齊」只跑了純函式。整條升級交易(`scripts/verify-upgrade-evidence.mjs` `reconstructExpectedUpgrade`)的 runtime 依 protected base 建(下游 7.5.22 → 契約 7.5.22),釘版遷移到 7.5.24 並重算鎖檔之後仍拿它套修補層 → `GOV-NPM-RUNTIME-001:installed npm audit-closure package drifted:node_modules/npm-runtime-tar-patch`(核對者以真 runtime 三面實跑重現:遷移後套用擋、沒遷移過、依遷移後的 package.json 建 runtime 過)。所以上面「161 → 162 起跟上範本」在修之前不成立。修法:`scripts/lib/verified-exact-npm-runtime.mjs` `verifiedRuntimeForInstalledTree` 比遷移後的樹與手上 runtime 的契約身分,不同就依遷移後的樹另建已驗 runtime(npm 本體不准變),交易用它套修補層。兩面對照:`scripts/test-verified-exact-npm-runtime.mjs`「BL-194: after a pin migration …」(base runtime 套遷移後的樹擋、依樹另建的 7.5.24 過、沒遷移沿用;把它改成永遠沿用 → 該格紅)。整條交易(npm 上 160 → 本版候選的升級 dry-run)只在 CI 有網路的 job 跑,待讀回。
+規格核對補記(2026-12-06,BL-194 必修 1):上表「釘版對齊」只跑了純函式。整條升級交易(`scripts/verify-upgrade-evidence.mjs` `reconstructExpectedUpgrade`)的 runtime 依 protected base 建(下游 7.5.22 → 契約 7.5.22),釘版遷移到 7.5.24 並重算鎖檔之後仍拿它套修補層 → `GOV-NPM-RUNTIME-001:installed npm audit-closure package drifted:node_modules/npm-runtime-tar-patch`(核對者以真 runtime 三面實跑重現:遷移後套用擋、沒遷移過、依遷移後的 package.json 建 runtime 過)。所以上面「161 → 162 起跟上範本」在修之前不成立。修法:`scripts/lib/verified-exact-npm-runtime.mjs` `verifiedRuntimeForInstalledTree` 比遷移後的樹與手上 runtime 的契約身分,不同就依遷移後的樹另建已驗 runtime(npm 本體不准變),交易用它套修補層。兩面對照:`scripts/tests/lib/test-verified-exact-npm-runtime.mjs`「BL-194: after a pin migration …」(base runtime 套遷移後的樹擋、依樹另建的 7.5.24 過、沒遷移沿用;把它改成永遠沿用 → 該格紅)。整條交易(npm 上 160 → 本版候選的升級 dry-run)只在 CI 有網路的 job 跑,待讀回。
 
 ## round13(2026-12-06,user 同意延期到 2027-01-13)
 提案(協調者,逐字):「我建議:161 把期限延到 2027/1/13(四週)。每週上游檢查照舊,npm 一換 tar 8 就移除;到期一樣自動擋、到時再問你。」提案說的「那 13 則」= `TAR_ADVISORY_DISPOSITIONS` 的 12 列 accepted-risk + `TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS['7.5.22']` 的 ph3c。user 2026-12-06 在 DS 161 session 回(逐字,協調者轉達):「我同意「我建議:161 把期限延到 2027/1/13(四週)。」」
@@ -141,6 +141,36 @@ DS 7.5.24 鎖檔的真稽核:tar 仍 22 則(npm 內建那份鎖檔記 7.5.19,ph3
 |---|---|---|---|---|
 | DS(修補層 7.5.24) | 放行(24 筆) | 放行 | 擋 12 則 accepted-risk-expired | 擋 12 則 |
 | 下游 7.5.22(160 → 161 之後) | 放行(24 筆) | 放行 | 擋 13 則(多 ph3c) | 擋 13 則 |
+
+## round14(2026-12-08,GHSA-5qxq / GHSA-343g:同一個落點換一般檔就打得到 pacote)
+上游 2026-12-07T15:34Z 新發 GHSA-5qxq-cgm8-6j7r(registry source 1251785)與 GHSA-343g-5v7x-x325(source 1251786),都是 high、tar `<8.0.0`、只在 8.0.0 修(CWE-400 / 407)。兩則講同一個毛病:`entry.linkpath` 的段數不受 `maxDepth` 限制,非同步解開把它送進 `PathReservations.getDirs()` 平方級展開 → 攔不到的 OOM。5qxq 的示範是 symlink 項目掛 PAX linkpath,343g 是 GNU 'K' 長 linkpath 後接 hardlink 項目。這和 round9 的 xm6h 是同一個落點(該列 mechanism 已寫「PAX linkpath 掛一般檔即可經 pacote 進保留路徑」)。0.1.0-beta.162 PR #190 CI 第 1 輪(run 47969647319,head 9c0b3fa2)84 個 job 有 83 個停在「Install locked dependencies once」:`not-in-allowlist:…GHSA-5qxq-cgm8-6j7r(high <8.0.0); not-in-allowlist:…GHSA-343g-5v7x-x325(high <8.0.0)`(待辦 BL-212)。
+
+方法同 round9 / round11:每份封存的第一個項目是合法的 `package/package.json`,都 gzip、副檔名 .tgz;linkpath = `a/a/…/a` 30,001 段(60,001 位元組)。同一份封存分兩條路解:npm 11.19.0 真正的 `pacote.extract('file:…')`(以 preload 把 `require('tar')` 導到 7.5.22 歷史修補層 / 7.5.24 現行修補層,依賴用 npm 內建那份),與 tar 直接 `x({ file })`。每格一個獨立 node 程序、heap 上限 512 MB,外層 `/usr/bin/time -l` 量峰值 RSS(程序被中止也量得到)。另有正常小套件當對照組,反向對照 tar 8.1.5(目前 8.x 最新)直解。
+
+| 封存(gzip 後大小) | 經 pacote,7.5.22 | 經 pacote,7.5.24 | 直解 7.5.22 | 直解 7.5.24 | 直解 8.1.5 |
+|---|---|---|---|---|---|
+| 正常小套件(190 B) | 通過,75 MiB | 通過,76 MiB | 通過,51 MiB | 通過,51 MiB | 通過,50 MiB |
+| 5qxq 原文:symlink + PAX linkpath(340 B) | 通過,76 MiB(symlink 被略過) | 通過,77 MiB(同左) | OOM 中止(SIGABRT),639 MiB | OOM 中止,643 MiB | 通過,57 MiB |
+| 343g 原文:GNU 'K' + hardlink(359 B) | 通過,76 MiB(hardlink 被略過) | 通過,76 MiB(同左) | OOM 中止,648 MiB | OOM 中止,643 MiB | 通過,56 MiB |
+| 同落點:一般檔 + PAX linkpath(347 B) | **OOM 中止,687 MiB** | **OOM 中止,671 MiB** | OOM 中止,657 MiB | OOM 中止,645 MiB | 通過,56 MiB |
+| 同落點:GNU 'K' + 一般檔(331 B) | **OOM 中止,689 MiB** | **OOM 中止,677 MiB** | OOM 中止,647 MiB | OOM 中止,642 MiB | 通過,57 MiB |
+
+不設 heap 上限(本機預設)再跑經 pacote 的四份惡意封存:原文兩份照樣 76 MiB 通過;一般檔兩份全部 OOM 中止 —— PAX:7.5.22 43.7 秒 / 2,778 MiB、7.5.24 39.5 秒 / 3,014 MiB;GNU 'K':7.5.22 50.8 秒 / 3,787 MiB、7.5.24 54.6 秒 / 4,213 MiB。
+
+判讀:通報原文的示範(symlink / hardlink 項目)經 pacote 打不到 —— pacote 的 filter 對 `/Link$/` 回 false(`pacote/lib/fetcher.js:428`),項目在解析時就被略過,不進保留路徑。但同一個落點換成一般檔帶 linkpath(PAX 與 GNU 'K' 兩種寫法都行),就經 pacote 進了保留路徑,7.5.22 / 7.5.24 都崩潰。比照 98v3(rv-tar3:「Link 類不卡,PAX linkpath 掛在一般檔上會卡」→ accepted-risk)與 xm6h 的判法 → 打得到,不能 exposure-0。
+沒有工程替代路:registry 讀回 2026-12-08,tar 7.x 最新仍 7.5.24(在範圍內)、8.x 最新 8.1.5;npm 最新 12.2.3 / next-11 11.21.3 仍宣告 tar `^7.5.22`,pacote 22.0.2 宣告 `^7.4.3`;tar 8 與 npm 11.19.0 不相容(round5 / round11)。影響與 xm6h / 9hmx / 9239 同類:安裝到被竄改的套件封存時,安裝程序記憶體爆掉崩潰(拒絕服務),不執行程式。
+處置:照 `TAR_ADVISORY_DISPOSITIONS` 的規則,accepted-risk 要 user 原話(AI 不得代填)。協調者提案「tar 又出了兩則安全公告(跟 12/3 那兩則同一個毛病:遇到被竄改的套件檔,安裝程序會記憶體爆掉當掉,不會執行程式),同不同意比照前幾次,限期接受到 2027/1/13,到期自動擋下。你回「同意」或「不同意」就好」,user 2026-12-08 在 DS 162 session 回(逐字,協調者轉達):「tar 那題目我同意」→ 加兩列 accepted-risk(source 1251785 / 1251786、high、到期同其餘 13 列 2027-01-13),測試夾具 tar via 補上這兩則。到期後閘自動擋;BL-193 每週上游檢查照舊。
+
+判定的兩面對照(`judge.mjs`:正式 evaluator `evaluateVerifiedHighVulnerabilityAudit`,receipt 照實給修補層版本;稽核 = 治理版 npm 11.19.0、全新快取 `npm audit --json --package-lock-only`):
+
+| 鎖檔 | 稽核筆數 | 現行程式(01bac82a,與 161 同) | 同一份報告注入這兩列(佔位原話,只在測試) |
+|---|---|---|---|
+| DS 01bac82a(修補層 7.5.24) | 24(19 moderate / 5 high),tar 24 則 | 擋:not-in-allowlist 5qxq、343g(與 CI 那句逐字同) | 24 筆全放行 |
+| workspace main c5e027a33(DS 161、修補層 7.5.22) | 24,tar 24 則 | 擋:同上 | 24 筆全放行(含歷史列 ph3c) |
+| 範本鏡像(範本 package.json,DS 兩個套件換成已發布的 0.1.0-beta.161,全新產生鎖檔) | 1(只剩 tar、22 則、只有修補層節點) | 擋:同上 | 放行 |
+
+依賴檢查只報第一個不認得的;注入這兩列後三份都全放行 → 除了這兩則,沒有別的不認得。
+12-06 之後的新通報(GitHub advisories API,npm 生態系;對照查詢 published = 2026-12-05 回 GHSA-9239,證明查得到資料):published ≥ 12-06 共 5 則 —— tar 這兩則,另 whatsapp-api-js、express-restify-mongoose、unzipper;updated ≥ 12-06 另 3 則(node-forge、probe-image-size、@frontmcp/adapters)。這 6 個套件在三份鎖檔都沒有(同一支比對在 DS / workspace 鎖檔找得到 tar,證明比得到)。
 
 ## 實跑腳本 sha256(腳本不進 repo)
 ```
@@ -165,4 +195,9 @@ f8a6ce75c72b6a2fc1ec0232a09910336165ee7d8ed580101b7c2207cbcc09db  round11/pacote
 97b0a6c16d91c2cd9cc44b6b2d02c07d7900d59435431cd7cbceca0716db2b12  round12/judge.mjs
 83a39f6ece17ab31ccfa3caa1a01d22229274a4321ca6827b3d0ef1450e10dfe  round12/q.sh
 48bc189c52a232e6e5273408aad0518d4222dd29296dd8bcf6eca7e733e54a60  round12/ws.sh
+8593a6cfb76233ec50342a543757a77d82c31fd251a9794e6b85378f122fa5a2  round14/build-archives.cjs
+a2a0b5196aecd9fd2065014b2bafad278d6eb810e5cae6d6bcb22b459892c07c  round14/run-matrix.mjs
+1d92535cf54ba970d06d1f80a67f1bc91fa3ad7fe37e42331ba72b349bedbbfa  round14/judge.mjs
+ab742bbe63472ccff18e7d23a43429447606c32d28dc355e0bb90cc1772c0842  round14/list.cjs
 ```
+round14 的 preload / pacote 解開 / tar 直解三支與 round11 的 `preload-tar.cjs` / `pacote-extract.cjs` / `tar-direct.cjs` 逐位元組相同(sha256 同上)。

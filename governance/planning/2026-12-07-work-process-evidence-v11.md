@@ -15,7 +15,7 @@
 
 ## 2. 實測:量得到,而且一量就看到預算沒有讀回
 
-讀取指令:`node scripts/agent-token-readback.mjs --session=<0.1.0-beta.161 主 session 紀錄> --until=2026-12-07T02:42:22Z --json`(本機對話紀錄)。
+讀取指令:`node scripts/tools/agent-token-readback.mjs --session=<0.1.0-beta.161 主 session 紀錄> --until=2026-12-07T02:42:22Z --json`(本機對話紀錄)。
 
 - 第一版在 02:42:22Z 讀過一次。這份表是同一個時間窗,用規格核對後修正的歸屬規則重讀的結果。
 - 規則依據:檔頭與 `packageOf` / `roleOf` 的說明。包名與角色先看派工 prompt 開頭;fork 跟父代理;跨檔去重。
@@ -49,7 +49,7 @@
 
 ## 3. 改了什麼(只當出處)
 
-- **寫入者**:`scripts/agent-token-readback.mjs`。
+- **寫入者**:`scripts/tools/agent-token-readback.mjs`。
   - 讀本機對話紀錄。`--record` 把一個合回點寫進 `governance/merge-points/ledger.json`;必修數與 CI 第一次讀回由協調者帶參數。
   - 一筆 = 一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次(可合回好幾包;CI 紅修正再推仍是同一筆)。一筆帶推送的 head 與 covers(上一筆之後到 head 為止的合回 merge commit,從 git 算);head 之前沒有新的合回就不寫。
   - 為什麼不是「一個 merge commit 一筆」:ds161 分支到 1890f67c 有 26 個合回 merge commit,PR 上讀回的 CI run 推送 6 次帶進新的合回(另 1 次推送沒有新的合回)。照推送重建 6 筆,26 個都落在某一筆的涵蓋裡;照「每個 merge commit 一筆」同一份紀錄會報 22 個沒有紀錄。

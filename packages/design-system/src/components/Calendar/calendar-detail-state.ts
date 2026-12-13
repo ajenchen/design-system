@@ -1,5 +1,5 @@
 // @internal — Calendar 事件詳情浮層的狀態(開的是哪一筆、錨在哪、焦點歸還、就地編輯的提交;BL-018 由 calendar.tsx 拆出,內容逐字搬移);不從 index 匯出
-// (scripts/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 calendar.tsx 用。
+// (scripts/gates/static/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 calendar.tsx 用。
 // 外殼與欄位在 ./calendar-event-detail.tsx;規格 calendar.spec.md「事件詳情浮層」。
 import * as React from 'react'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'

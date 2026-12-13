@@ -6,7 +6,7 @@ import type { Preview } from '@storybook/react-vite'
 import React, { useEffect } from 'react'
 // 2026-05-26 fix:改 import 已 published npm package(consumer node_modules layout works),
 // 不再 relative path `../design-system/src/...`(monorepo-only path,published 後 consumer 看不到)
-import { TooltipProvider } from '@qijenchen/design-system'
+import { TooltipProvider, setDocumentTheme, type DocumentTheme } from '@qijenchen/design-system'
 
 // 初始值住 initialGlobals:Storybook 9.0 起不再讀 globalTypes 的 defaultValue
 //(MIGRATION.md「Global State Management」:"loading the defaultValue from globalTypes isn't supported anymore. Use initialGlobals")。
@@ -18,17 +18,12 @@ export const sharedInitialGlobals = {
 // 10.x 的 toolbar.icon 型別收斂成 @storybook/icons 名稱聯集,用 satisfies 讓字面值不被放寬成 string。
 // 原本兩個 toolbar 都寫 `showName: true`:8.6 的 toolbars addon(sb-addons/essentials-toolbars manager-bundle)從沒讀這個鍵,
 // 10.6 的 ToolbarConfig 也沒有它 —— 一直是空設定,拿掉後工具列照舊只顯示圖示。
+// `theme` 只留全域值、不掛 toolbar(BL-358):工具列「主題」改由 addons/ds-devmode/ThemeTool.tsx 畫,
+// 宣告 `parameters.themes.disable` 的範例上不出現;全域工具列只能整排藏,做不到只藏這一個。
 export const sharedGlobalTypes = {
   theme: {
     name: '主題',
     description: '全域顯示主題',
-    toolbar: {
-      icon: 'circlehollow',
-      items: [
-        { value: 'light', icon: 'sun', title: '淺色' },
-        { value: 'dark', icon: 'moon', title: '深色' },
-      ],
-    },
   },
   density: {
     name: '介面密度',
@@ -57,7 +52,7 @@ export const sharedParameters = {
     // 還在載入時點進 story → docs 在 `#storybook-docs[hidden]` 裡渲染成殭屍:裡面所有預設開啟的浮層 portal 到 body、錨點
     // 0×0,被定位到視窗左上角 (0, 8) 還搶走焦點,直到 reload 才消失(AgentPanel「歷史浮層開啟」快照就是 user 看到的那個)。
     // 守衛:render 前後都看 View 是否已把 docs 容器藏起來(`showStory()` 給 `#storybook-docs` 加 `hidden`,index.js:5533-5534;
-    // `prepareForDocs()` 會在任何 docs render 之前同步拿掉它,所以守衛不會誤殺正常 docs)。閘:`scripts/storybook-docs-race-invariant.mjs`。
+    // `prepareForDocs()` 會在任何 docs render 之前同步拿掉它,所以守衛不會誤殺正常 docs)。閘:`scripts/gates/browser/storybook-docs-race-invariant.mjs`。
     // 2026-11-25 升 10.6.9 後重讀:同一段在 `storybook/dist/preview/runtime.js` 36454-36472(`await docsParameter.renderer()` 之後
     // 照樣不檢查 teardown)、`showStory()` 在 38085-38087,競態形狀沒變,守衛照留;DocsRenderer 仍由 `@storybook/addon-docs` 根匯出。
     renderer: async () => {
@@ -105,7 +100,7 @@ export const sharedParameters = {
 // user 原話:「我不要用滑鼠看範例結果直接就看到鍵盤焦點,我當下明明就沒有用鍵盤操作」。
 // 每支 story 渲染(含 play)完成後:焦點若被判成鍵盤焦點、而且真的畫出 outline,就放掉;只放掉「畫得出線」的 ——
 // 容器(outline none)與文字輸入框(插入點)不動,焦點行為照舊。要示範焦點的 story(滑鼠移過 / 鍵盤聚焦、焦點鎖、
-// 焦點接力)用 `parameters.demoFocus = 'keep'` 宣告;閘 `scripts/story-demo-focus-invariant.mjs` 讀 `<html data-demo-focus>`
+// 焦點接力)用 `parameters.demoFocus = 'keep'` 宣告;閘 `scripts/gates/browser/story-demo-focus-invariant.mjs` 讀 `<html data-demo-focus>`
 // 逐支驗。規則 owner:ds-canonical/rules/story-rules.md「示範 = 滑鼠使用者」。
 export type DemoFocus = 'mouse' | 'keep'
 const demoFocusOf = (parameters: Record<string, unknown> | undefined): DemoFocus =>
@@ -176,15 +171,30 @@ export const sharedAfterEach: Preview['afterEach'] = [
   },
 ]
 
+// ── 整頁主題:工具列「主題」經 DS 的 setDocumentTheme 寫(BL-358;規則 design-system tokens/color/color.spec.md「主題」)──
+// `<html data-theme>` 只有一個寫入者:這裡不自己 setAttribute,換的那一刻由 setDocumentTheme 暫停全頁 transition、下一幀恢復。
+// 範例自己管主題(例:產品的設定頁,範例內選 Light / Dark / 跟著系統)→ story 或 meta 寫 `parameters: { themes: { disable: true } }`,
+// 這裡就不寫主題:這個 effect 排在範例子樹的 effect 之後,照工具列寫會把範例掛載時寫的主題蓋掉,之後工具列一切換又蓋一次
+//(BL-358 evidence[1])。參數名照 Storybook addon-themes 的 `parameters.themes.disable`(它的全域鍵同樣叫 `theme`),
+// 兩半都照它:這裡不寫主題,管理介面的工具列「主題」在這則範例上不出現(addons/ds-devmode/ThemeTool.tsx)。
+// 閘:scripts/gates/browser/theme-switch-invariant.mjs。
+type ThemesParameters = { themes?: { disable?: boolean } }
+const storyOwnsThemeOf = (parameters: Record<string, unknown> | undefined) =>
+  (parameters as ThemesParameters | undefined)?.themes?.disable === true
+
 export const sharedDecorators: Preview['decorators'] = [
   (Story, context) => {
-    const theme = (context.globals.theme ?? 'light') as string
+    const theme = (context.globals.theme ?? 'light') as DocumentTheme
     const density = (context.globals.density ?? 'md') as string
+    const storyOwnsTheme = storyOwnsThemeOf(context.parameters as Record<string, unknown>)
 
     useEffect(() => {
-      document.documentElement.setAttribute('data-theme', theme)
+      if (!storyOwnsTheme) setDocumentTheme(theme)
+    }, [theme, storyOwnsTheme])
+
+    useEffect(() => {
       document.documentElement.setAttribute('data-density', density)
-    }, [theme, density])
+    }, [density])
 
     // 示範收尾的第二道(同一支函式):decorator 的 effect 在子樹 effect 之後跑,涵蓋沒有 play 的掛載即 autoFocus;
     // afterEach 涵蓋 play 之後。兩邊都呼叫同一支 settleDemoFocus,重複無害。

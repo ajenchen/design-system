@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import type { FieldMode, FieldVariant } from "@/design-system/components/Field/field-types"
 import { useFieldContext, useResolvedFieldMode, useResolvedFieldDisabled, useResolvedFieldSize } from "@/design-system/components/Field/field-context"
 import { SelectionItem, selectionItemStyles, selectionGroupLayoutClass } from "@/design-system/components/SelectionControl/selection-item"
+import { RowAvatarScope, type RowTextKind } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import type { LucideIcon } from "lucide-react"
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
 import { fieldWrapperStyles, fieldDisplayTextClass } from "@/design-system/components/Field/field-wrapper"
@@ -139,7 +140,7 @@ const RadioGroup = React.forwardRef<
     const selectedValue = resolvedValue || undefined
     // 字級走家族 SSOT field-controls.spec.md「(e) View typography canonical」:同 size 的 text-body / text-body-lg,
     // 與 edit 選項 label 同字級。2026-09-15 前是裸 span → 吃到瀏覽器預設 16px(user 抓 view 字比選項大);
-    // 閘 scripts/field-view-typography-invariant.mjs 量 view 與 edit 字級相等。
+    // 閘 scripts/gates/browser/field-view-typography-invariant.mjs 量 view 與 edit 字級相等。
     const viewTextClass = fieldDisplayTextClass(resolvedBoxSize)
     // 放進 Field 時,Field 依 RadioGroup 宣告的 fieldLayout='block' 走區塊佈局(不給 min-h,靠第一個選項列自帶的
     // py = (field-height − 1lh) / 2 把第一行中線推到 field-height / 2,見 field.tsx「Control area」)。純顯示只剩一行字,
@@ -179,7 +180,7 @@ const RadioGroup = React.forwardRef<
         //(axe 的 aria-allowed-attr 會抓;rating.tsx 唯讀分支 role=img 記過同一個坑)。
         // 唯讀語意已由「裡面根本沒有可互動控件」表達,與 Select 一致。
         // 規則 → ds-canonical/references/keyboard-model-canonical.md「宣告了 composite 角色,
-        // 就必須真的實作那套鍵盤」;機械閘 scripts/composite-role-keyboard-invariant.mjs。
+        // 就必須真的實作那套鍵盤」;機械閘 scripts/gates/static/composite-role-keyboard-invariant.mjs。
         role="group"
         aria-labelledby={fieldCtx?.labelId}
         aria-invalid={fieldCtx?.invalid || undefined}
@@ -209,7 +210,7 @@ const RadioGroup = React.forwardRef<
         <RadioGroupPrimitive.Root
           // 版面跟 orientation 走,字串與 CheckboxGroup 同一支(selectionGroupLayoutClass;checkbox.spec.md「Orientation」,Radio 共用):
           // 直排 grid 零外部間距、橫排 flex flex-wrap gap-4。orientation 本身照常經下方 {...props} 交給 Radix(方向鍵 + aria-orientation)。
-          // 2026-11-26 前這裡寫死 grid → orientation="horizontal" 版面照樣直排(閘 scripts/radio-group-tab-stop-invariant.mjs 量橫排與間距)。
+          // 2026-11-26 前這裡寫死 grid → orientation="horizontal" 版面照樣直排(閘 scripts/gates/browser/radio-group-tab-stop-invariant.mjs 量橫排與間距)。
           className={cn(selectionGroupLayoutClass(props.orientation), className)}
           value={resolvedValue}
           onValueChange={setResolvedValue}
@@ -228,7 +229,9 @@ const RadioGroup = React.forwardRef<
           disabled={resolvedMode === 'disabled'}
           ref={setRef}
         >
-          {children}
+          {/* RowAvatarScope:同一份名單只用一種頭像 —— 任一個選項有頭像 + 說明,整個群組都用大頭像(item-anatomy.spec.md「Avatar 尺寸選擇」;
+              SelectionItem 自己登記,consumer 不用寫;同 CheckboxGroup、DropdownMenu / Command 的選單) */}
+          <RowAvatarScope>{children}</RowAvatarScope>
         </RadioGroupPrimitive.Root>
       </RadioGroupDisabledContext.Provider>
     </RadioGroupReadonlyContext.Provider>
@@ -308,6 +311,11 @@ export interface RadioGroupItemProps
   /** 可選左側 avatar(label 前)— 同上 */
   avatar?: AvatarData
   /**
+   * 說明那一行的字(item-anatomy.spec.md「兩種閱讀模式」;轉發 SelectionItem):預設 `"reading"` 閱讀 —— 說明是要讀完的句子;
+   * 說明是辨認用的短資料(挑人時的信箱、職稱)傳 `"scanning"` 快速找。
+   */
+  readingMode?: RowTextKind
+  /**
    * readonly 模式：鎖定互動但維持 checked/unchecked 視覺正確。
    * 通常整個 RadioGroup 一起設 readonly（由 parent RadioGroup 的 disabled
    * 或 readonly 行為決定），個別 item 也可設。
@@ -328,6 +336,7 @@ const RadioGroupItem = React.forwardRef<
       label,
       icon,
       avatar,
+      readingMode,
       description,
       readOnly = false,
       disabled,
@@ -372,7 +381,7 @@ const RadioGroupItem = React.forwardRef<
         // 外層 RovingFocusGroup.Item 以 asChild 合併時子元素的 prop 蓋掉 roving 給的 `tabIndex: isCurrentTabStop ? 0 : -1`
         // (@radix-ui/react-roving-focus dist/index.mjs:153)—— 明寫 `tabIndex={undefined}` 也算「有給」,
         // 每顆圓於是回到瀏覽器預設可 Tab,違反 radio-group.spec.md「Focus」整組只佔一個 Tab 停留點。
-        // 機械閘 scripts/radio-group-tab-stop-invariant.mjs(實按 Tab / Shift+Tab 數停留點)。
+        // 機械閘 scripts/gates/browser/radio-group-tab-stop-invariant.mjs(實按 Tab / Shift+Tab 數停留點)。
         {...(effectiveReadonly ? { tabIndex: -1 } : {})}
         className={cn(radioItemVariants({ size }), className)}
         {...props}
@@ -409,6 +418,7 @@ const RadioGroupItem = React.forwardRef<
         description={description}
         icon={icon}
         avatar={avatar}
+        readingMode={readingMode}
         htmlFor={inputId}
         disabled={resolvedDisabled}
         size={sizeKey}

@@ -17,30 +17,11 @@ import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 /**
  * DateGrid — DayPicker 包裝,用本 DS token 覆寫預設視覺。
  *
- * ── 視覺對照(ref/datepicker.png,2026-04-21 rewrite)──
- *
- * | 區塊 | 規格 |
- * |------|------|
- * | Outer padding | `p-3`(12px 四邊對稱) |
- * | Nav + Month caption row | h-field-xs(24px)單行。單月:年月標題靠左、‹ › 兩顆相鄰一起靠右(gap-2;2026-12-04 D16);多月並排:‹ 在第一張左、› 在最後一張右、年月置中(date-grid.spec.md「Nav button canonical」) |
- * | Nav → Weekday gap | 12px(month_caption mb-3) |
- * | Weekday | text-body(14px)text-foreground font-medium(neutral-9,同 caption 權重;撤銷 v3 fg-secondary) |
- * | Cell gap(水平 + 垂直)| 4px(table-native border-separate border-spacing-1;非 gap — grid 會 break,見下方 v7 註) |
- * | Day cell size | h-field-sm w-[var(--field-height-sm)](28×28 md / 32×32 lg) |
- * | Day button | rounded-full 填滿 cell |
- *
- * ── 五種 cell state canonical ──
- *
- * | State | 視覺 | Token |
- * |-------|------|-------|
- * | today | 數字下方藍色短桿 | `::after` pseudo bar(bg-primary,w-40% h-1.5px rounded-full,貼近數字底)|
- * | disabled | 灰底圓圈 + disabled 字色(跟 Button disabled 一致) | [&>button]:bg-disabled [&>button]:text-fg-disabled rounded-full |
- * | outside(非本月) | 單月:text-fg-muted(neutral-7)—— **僅在該日仍可點、且未被選中時**(不可點讓位 disabled、選中讓位藍底白字,M24);**兩月以上不渲染**(numberOfMonths > 1 強制 showOutsideDays=false) | [&:not([data-selected])>button:not(:disabled):not([aria-disabled="true"])]:text-fg-muted |
- * | selected / range 端點 | 藍底白字圓 | [&>button]:bg-primary [&>button]:text-on-emphasis rounded-full |
- * | range middle | 灰底矩形 track(bg-neutral-selected = neutral-2),**高度 = cell 高度**(28×28 @ md) | before pseudo: `inset-y-0 -inset-x-[2px]` |
- * | range start/end 半圓 track | 左/右半圓 + selected 圓疊在上,**圓半徑 = button 半徑** | before pseudo: `rounded-l/r-full` + start `left-0 -right-[2px]` / end `-left-[2px] right-0`(向 middle 外擴 2px bridge gap)|
- * | hover(未選中) | 藍圈 outline | hover:ring-[1.5px] hover:ring-primary-hover(2026-07-07 統一:瞬時 hover = hover 階)|
- * | range 預覽框(停留 / 焦點,只有 DatePicker.Range 會算出) | 同色同粗的藍色細框,把「點下去會變成」的區間框起來;兩端半圓、與 track 同高;停留日就是框的那一端(不再畫單格圈) | td `::after`(track 用 `::before`):`RANGE_PREVIEW_CLASSNAMES`,ring / inset 陰影 1.5px primary-hover(不用 border:1.5px 會被取整成 1px);user 2026-09-23 拍板 |
+ * ── 視覺規格與狀態:不在這裡重述(2026-12-11 改成指標)──
+ * 尺寸 / 內距 / 格距 / 標頭排法的正本 = date-grid.spec.md「Spacing canonical」「Nav button canonical」「Weekday header canonical」;
+ * 每種日期格狀態(today / disabled / outside / selected / range 端點與中段 / hover / range 預覽框 / focus-visible)的視覺 = 同檔「五種 cell state canonical」狀態表;
+ * class 的正本 = 下方 DATE_GRID_CLASSNAMES 與 dateGridHeaderClassNames(DatePicker anatomy 對照表直接 import 顯示)。
+ * 先前這裡抄了一份對照表(外距 `p-3`、五種狀態),實作搬到 `--item-px` / `--field-px` 後沒跟著改(BL-384)。
  *
  * ── Range track 高度 canonical(2026-05-03 v6,M8 4 家對照)──
  * Ant Design([picker source](https://github.com/ant-design/ant-design/blob/master/components/date-picker/style/panel.ts))/ Material X DateRangePicker([mui-x source](https://github.com/mui/mui-x/tree/master/packages/x-date-pickers-pro/src/DateRangeCalendar))/ Apple Calendar `@benchmark-unverified`(closed-source)/ Google Calendar `@benchmark-unverified`(closed-source)共識:
@@ -50,7 +31,7 @@ import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
  * day cell 本身就是 button 容器(L102-105 day = h-field-sm cell),故滿 cell 高 = 滿 button 高。
  *
  * ── Range track 色用 bg-neutral-selected(= neutral-2)──
- * 對齊 TimePicker 選中項目樣式(semantic `--neutral-selected` = neutral-2,semantic.css L84/L340)。
+ * 對齊 TimePicker 選中項目樣式(semantic `--neutral-selected` = neutral-2,宣告見 `tokens/color/semantic.css#--neutral-selected`)。
  * 同 DS 內「持續選中」語意 token,不自開 neutral-3 tier。
  *
  * ── 為什麼 nav 放頂部 + 年月垂直置中(不 separate 兩行)──
@@ -290,6 +271,179 @@ function AnchoredMonthGrid(props: React.TableHTMLAttributes<HTMLTableElement>) {
   )
 }
 
+// ── 格陣的 class:唯一住處(2026-12-11 從 DayPicker 的 `classNames` 抽到模組層)──
+// DayPicker 的 `classNames` 只從這裡拿(下方 DateGrid);DatePicker anatomy「Calendar 內部設計變數」的對照表直接 import 這一份顯示,
+// 不另抄 class 字串(先前對照表手抄的 h-7 / p-3 在這裡改掉後沒跟著改)。數值與為什麼的正本 = date-grid.spec.md「Spacing canonical」與狀態表。
+// 只有標頭三格(年月列、‹ ›)跟單月 / 多月走,住在下一支 dateGridHeaderClassNames。
+export const DATE_GRID_CLASSNAMES = Object.freeze({
+  // **兩張月曆之間不設 gap**(2026-09-18 user 裁示)。
+  // 每張月曆自己四周留內距(左右 `--item-px`、上下 `--field-px`),所以彼此之間自然就是**兩份內距**(md 12+12 = 24),
+  // 而且「單張」與「並排」看起來完全一樣 —— 對稱是結構保證的,不是靠一個要人維護的數字。
+  // 這也是為什麼**不需要**月間距 token:少一個可以漂的東西。
+  // 世界級同款:Ant Design 就是這個作法(兩張各自帶左右內距、中間不設 gap),
+  // 且 v4(內距 12 → 間距 24)與 v5(18 → 36)跨大版本維持 1:2,是刻意的比例。
+  months: 'flex flex-col sm:flex-row',
+  // Month:relative 讓 ‹ › absolute 定位到 month 右上(單月,包在 nav 裡一起)/ 左上與右上(多月,各自一顆)。
+  // **內距住在這裡**(2026-09-18 搬家):每張月曆自己四周留內距(左右 `--item-px`、上下 `--field-px`,沒人換時都 12),「面板邊 → 第一格」與「月曆 → 月曆」同一顆東西。
+  // 左右可由容器換成 loose(導覽小月曆在行事曆左欄),上下不動 → 左欄年月列中線仍 = 工具列中線(calendar-parts.spec.md 頂部對齊)【AI 推導;user 2026-12-05 採納,出處見 calendar-parts.spec.md「導覽小月曆」放哪、多寬】
+  month: 'flex flex-col relative px-[var(--item-px,var(--field-px))] py-[var(--field-px)]',
+  // 單月的 ‹ › 容器(navLayout="after" 才渲染):貼 month 右上,與標題同一列(top 同讀上下內距 `--field-px`、right 同讀左右內距 `--item-px`、高 = 按鈕高 = h-field-xs);
+  // 兩顆之間 gap-2 = 按鈕群 8px(utility-registry canonical_micro_geometry;同 Calendar 工具列 <nav>、ItemSuffix「後綴之間的 gap-2」)【AI 推導】
+  nav: 'absolute top-[var(--field-px)] right-[var(--item-px,var(--field-px))] z-[1] flex items-center gap-2',
+  caption_label: 'text-body font-medium',
+  // ── Grid layout(canonical 2026-05-03 v7,純 table-native)──
+  // RDP v9 month_grid = <table>。v6 試 grid 在 tr 上但 break border-spacing(grid 蓋掉
+  // table-row layout)。乾淨修:**純 table layout** + `border-spacing-1`(4px H+V,table-native)。
+  // 所有 cells 自動同寬同高(td 的 w/h-field-sm),無 grid hack。
+  //
+  // `-m-1` 抵銷**最外圈**的 border-spacing(2026-09-18 user 拍板)。
+  // 為什麼需要它:`border-spacing` 是「格與格之間 4px」,但 CSS 連**最外圈也各給 4px** ——
+  // 於是日期格的盒子落在 容器 12 + 4 = 16,而同一個面板的上下月 chevron 貼著容器的 12。
+  // 規格(本檔 spec「Spacing canonical」原文,2026-05-03 v8)寫的是
+  //「四邊對稱:chevron 按鈕到邊距 = 最左最右日期 cell 到邊距(12px)」—— 兩者都該是 12。
+  // 那 4px 外圈**從來沒有人決定過**(全 repo 只有 2026-09-18 的 spec 段落提到它),是 `border-separate` 的副作用。
+  // 負 margin 把 table 的盒子往外拉 4px:**格與格之間仍然是 4px,但最外圈歸零**,第一格因此落在 12。
+  // 對照上游:我們包的 `react-day-picker` 自己是 `border-collapse: collapse`,
+  // 它 457 行的 style.css 裡 `border-spacing` 出現 **0 次**(2026-09-18 讀 node_modules 原始碼);
+  // IBM Carbon 的日曆同樣是第一格貼齊容器內距(實測外溢 0)。外溢是我們自己加的,不是慣例。
+  // 列頭尾的 bridge 夾住:`-2px` 是用來跨過格與格之間的 4px 縫去接鄰格,
+  // 但**列的第一格左邊、最後一格右邊沒有鄰格**,再往外就越過容器內距 —— 抵銷最外圈之後會直接溢出面板留白(實測 2px)。
+  // 掛在 month_grid 而不是三個 range 狀態各寫一次:2026-09-18 實測 react-day-picker **不會**把
+  // 我們加在 `classNames.range_*` 裡的這兩個 class 帶到 `<td>` 上(bundle 有、`cn()` 不吃、chunk 也載對了,
+  // 但 DOM 完全查不到),而 `month_grid` 的 class 確定會落地(同一行的 `-m-1` 就是證據)。
+  // 一處宣告、三種 range 狀態一起管,也少兩個要同步的地方。
+  month_grid: cn(
+    'border-separate border-spacing-1 -m-1',
+    // 縫或角裡點下去會確認停留日時(GAP_CONFIRMS_ATTR,由下方 DateGrid 元件裡的 syncGapCursor 掛),游標跟日期一樣是手形。
+    // td 沒有自己的 cursor,角會繼承這一條;button 自己的 pointer / disabled 的 not-allowed 不受影響。
+    'data-[gap-confirms]:cursor-pointer',
+    '[&_tr>td:first-child]:before:!left-0',
+    '[&_tr>td:last-child]:before:!right-0',
+    // 預覽框(td ::after)在列首 / 列尾同樣不得溢出面板留白;換列處框是開口的,與 track 同款
+    '[&_tr>td:first-child]:after:!left-0',
+    '[&_tr>td:last-child]:after:!right-0',
+  ),
+  weekdays: '',  // thead default
+  weekday: cn(
+    // text-foreground + font-medium 對齊 DS 一致設計語言(2026-05-03 user audit):
+    // weekday 列標跟 caption「April 2026」同視覺權重(都屬 calendar header 區),
+    // 不弱化(撤銷 v3 fg-secondary 的 mistake)。對齊 icon-only Button 預設 neutral-9 一致。
+    'text-foreground text-body font-medium',
+    // h-field-sm(md=28/lg=32 隨 density):對齊 day cell 同 token 同 row cadence
+    // (date-grid.spec.md「Spacing canonical」既定 canonical;Ant 36/36、Carbon 40/40 header/day 同節奏;2026-07-14 修 h-7 固定 drift)
+    'h-[var(--field-height-sm)] align-middle text-center',
+  ),
+  week: '',  // tr default
+  // Cell **就是** button 容器(28×28 @ md / 32×32 @ lg),`relative` 讓 before pseudo 定位
+  // ── h-field-sm 對齊 user spec(28×28 @ md)— v3 用 h-field-md (32×32) 是錯的
+  day: cn(
+    'h-field-sm w-[var(--field-height-sm)] p-0 text-center relative',
+  ),
+  day_button: cn(
+    // absolute inset-0 = 完全填滿 cell(naked button,無 inset 4px 空隙)
+    // z-[1] 讓 button 疊在 range track `before:` pseudo 之上
+    'absolute inset-0 z-[1] flex items-center justify-center',
+    // hover 底色瞬間切換,不做過渡(user 2026-09-10 拍板「第三題改成全部瞬間」;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」)
+    'font-normal text-body rounded-full',
+    // Hover 藍圈 1.5px(對齊 Apple HIG / Ant `@benchmark-unverified` visual ring measurement)— ring 在 button 之上 + 透明 bg 不擋 range track
+    // 2026-07-07 user 拍板統一:瞬時 hover 進 primary 家族 = hover 階(FileUpload dropzone /
+    // Slider thumb hover 同族;base 專屬持續選中與 focus)——ring-primary → ring-primary-hover
+    'hover:ring-[1.5px] hover:ring-primary-hover hover:bg-transparent',
+    // 鍵盤焦點框往內畫(focus-canonical「問題二」):格與格只隔 4px,而區間 track(::before)與預覽框(::after)
+    // 就跑在那 4px 縫裡 —— 往外畫的 2px 框正好壓在框線上(user 2026-09-23:「date 的鍵盤焦點感覺要改成
+    // 往內畫的那種,否則會跟區間藍框有視覺衝突」)。藍底格另走 EMPHASIS_FOCUS_RING_CLASSNAME(白線退 3px)。
+    'focus-visible:focus-ring-inset',
+    // 命中區 = 懸停回饋形狀(上面那圈 1.5px 藍圈就畫在這顆圓上)= 可視形狀 = 這顆 28×28(lg 32)的圓,不外擴
+    //(hit-area-canonical「一-4 細則:控件的懸停回饋形狀 ≡ 命中區」;理由與實測數字寫在 date-grid.spec.md「日期格的命中區 = 可視形狀」)。
+    // 2026-09-23 這裡曾有一條 `before:-inset-[2px]`,用四邊各 2px 的**不畫任何東西**的帶去補格間 4px 縫,
+    // 解的是「跨格時區間框閃一下」。帶是對的解嗎?不是 —— 閃動的根因是**停留日在縫裡被清掉**,
+    // 幾何外擴只是讓縫裡也有人收 enter。根因層的解法寫在下方 DateGrid 元件裡的 handleDayMouseLeave(只在指標真的離開整張格陣時才清),
+    // 那正是同一條註解當時就引到的 MUI 作法。
+    // 2026-09-26「縫或角裡點下去 = 點停留日」**不是**把這個盒外擴:滑過(enter)仍只從這顆圓開始,沒有框時縫與角點了照樣沒反應;
+    // 只有框亮著、停留端就是那一天時,縫與角那一下點擊交給那一天(下方 DateGrid 元件裡的 handleGridClick)。
+  ),
+  // today:藍色 underline bar 貼近數字
+  today: cn(
+    "[&>button]:after:content-['']",
+    '[&>button]:after:absolute',
+    '[&>button]:after:bottom-[5px] [&>button]:after:left-1/2 [&>button]:after:-translate-x-1/2',
+    '[&>button]:after:w-[40%] [&>button]:after:h-[1.5px] [&>button]:after:rounded-full',
+    '[&>button]:after:bg-primary',
+    // today + selected:bar 切 on-emphasis(白)— 只為「藍底白字圓」的選中日/端點設計;
+    // range 中段(淺灰底)由 range_middle 的 !bg-primary 覆寫回藍(2026-07-07 user 拍板)。
+    '[&[data-selected=true]>button]:after:bg-on-emphasis',
+  ),
+  // 2026-09-07 修 M24 違反(user 抓圖:「明明都是disabled的日期,有些日期的文字比較深有些比較淺」):
+  // outside 與 disabled 是兩個獨立 modifier,RDP 會把兩個 className 都串上同一格。
+  // 兩條 utility 特異性相同 → 由 stylesheet 順序決勝,實測 `text-fg-muted`(neutral-7,45%)
+  // 贏過 `text-fg-disabled`(neutral-6,25%),導致**非本月又不可選的日子反而比本月不可選的更深**。
+  // 依 M24「State 顯著性 precedence:disabled > muted > emphasis」與本元件 date-grid.spec.md「五種 cell state canonical」
+  //(outside 列:淡字「僅在該日仍可點、且未被選中時」;disabled 列:`fg-disabled`),
+  // outside 的淡化**只適用於還能點的日子**,故加 :not() 前提而非用 !important 硬壓。
+  // 2026-09-23 再加 `:not([data-selected])`:淡字是裝飾、選中是 state(M24 state 勝裝飾)—— 單月裡選中日落在鄰月位置時
+  // 仍是藍底白字圓,不能被淡字選擇器(特異性 (0,3,1))壓成灰字。RDP `mode="range"` 單月的鄰月中段日也掛 selected,
+  // 字色因此跟當月中段一樣深(不淡化);兩月時鄰月日子根本不渲染,這條只在單月 range 出現。
+  outside: '[&:not([data-selected])>button:not(:disabled):not([aria-disabled="true"])]:text-fg-muted',
+  // Selected(single 或 range 端點):button 藍底白字圓
+  selected: cn(
+    '[&>button]:bg-primary [&>button]:text-on-emphasis',
+    '[&>button]:hover:bg-primary-hover [&>button]:hover:!ring-0',
+    EMPHASIS_FOCUS_RING_CLASSNAME,
+  ),
+  disabled: cn(
+    '[&>button]:bg-disabled [&>button]:text-fg-disabled [&>button]:cursor-not-allowed',
+    '[&>button]:hover:!ring-0 [&>button]:hover:bg-disabled',
+  ),
+  // ── Range track(canonical 2026-05-03 v6,Ant stadium pattern)──
+  // v5 用 pseudo 矩形蓋全 cell 修「白色破圖」,但新副作用:button 圓比矩形小,4 個
+  // corner triangle 區域 pseudo grey 凸出圓外(user 2026-05-03 抓到「凸出去」)。
+  // 對齊 Ant 實證(`cell-range-start::before { border-radius: 9999px 0 0 9999px }`):
+  // rangeStart pseudo 加 `rounded-l-full` → pseudo 變「左半圓 + 右矩形」stadium
+  // 左半圓 EXACTLY OVERLAY button 圓的左半圓(同 center,同 radius 14)→ 邊界無縫
+  // 右側矩形 bridge 2px to middle → 跟 middle pseudo 連續
+  // Cell 的 top-left + bottom-left corner triangle:pseudo 不蓋 + button 不蓋 →
+  // popover white 顯露(乾淨 breathing,跟 outside-of-range cells 一致視覺)
+  // class 本體住在檔頭 RANGE_TRACK_CLASSNAMES(DatePicker.Range 消費同一份)
+  range_start: RANGE_TRACK_CLASSNAMES.start,
+  range_end: RANGE_TRACK_CLASSNAMES.end,
+  range_middle: cn(
+    RANGE_TRACK_CLASSNAMES.middle,
+    // 2026-07-07 user 拍板:range 中段的 today bar 維持藍(切白只屬藍底選中日;白條在
+    // neutral-selected 淺灰底上近乎隱形 = today 標記消失)。!important 確定性壓過 today 的
+    // data-selected 切白規則(同權重靠 stylesheet 順序不可靠)。Ant 源碼實錘:cell-today
+    // 指示 = colorPrimary,in-range 只換底色、無規則隱藏/改色 today 指示(panel.ts)。
+    // 非 today 的中段日無 after content,本規則無作用 — 安全。
+    '[&>button]:after:!bg-primary',
+    // button 透明顯露 track。2026-07-05 對齊 RDP v9 真實行為(deep-audit A.1b):
+    // range 中段日同樣掛 selected modifier(useRange rangeIncludesDate 不排除中段)→
+    // 上方 selected 的 `[&>button]:hover:!ring-0` 一併壓制 hover ring(與 selected 一致
+    // 的 hover 抑制),非原註解宣稱的「hover ring 仍顯示」;today bar 亦被 data-selected
+    // selector 切 on-emphasis(見 spec「組合狀態」段)。
+    '[&>button]:!bg-transparent [&>button]:!text-foreground',
+    // 中段日同樣掛 selected(見上),會一併吃到 selected 的白線焦點 —— 但中段底是淺灰、白線看不見,
+    // 焦點要回到一般的往內 2px 藍線;同權重靠順序不可靠,用 ! 壓過。
+    '[&>button]:focus-visible:!focus-ring-inset',
+  ),
+  hidden: 'invisible',
+})
+
+// 標頭三格:單月 / 多月排法不同(date-grid.spec.md「Nav button canonical」;DayPicker 的 navLayout 看同一個旗標)
+export function dateGridHeaderClassNames(singleMonth: boolean) {
+  return {
+    // Month caption:單行 h-field-xs。單月年月靠左(左緣 = 第一欄日期格左緣,同讀 `--item-px`);多月置中、‹ › 從兩側貼齊
+    month_caption: cn('flex items-center h-field-xs mb-3', singleMonth ? 'justify-start' : 'justify-center'),
+    // ── Prev/Next button(canonical 2026-05-03 v6,user audit fix)──
+    // RDP 把這 className apply 到 <Button> 本身(不是 wrapper),所以用 className 直接套
+    // 定位類(absolute top/left/right-0)。muted 色透過 Button override 內部加,不用 [&>button] 黑魔法。
+    // nav 的 absolute 定位是相對 month 的 **padding box**(= 盒子最外緣),
+    // 內距搬到 month 之後不補這個偏移,chevron 會貼到月曆盒最外緣、比日期格往外 12px(2026-09-18 實測確認)。
+    // 上下讀同一顆 `--field-px`、左右讀同一顆 `--item-px`,所以它跟日期格永遠在同一條線上。
+    // 單月兩顆住在上面的 nav 容器裡(由容器定位),按鈕本身不再 absolute。
+    button_previous: singleMonth ? '' : 'absolute top-[var(--field-px)] left-[var(--item-px,var(--field-px))] z-[1]',
+    button_next: singleMonth ? '' : 'absolute top-[var(--field-px)] right-[var(--item-px,var(--field-px))] z-[1]',
+  }
+}
+
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGrid(
   {
@@ -332,7 +486,7 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
   //
   // 為什麼錨在 `data-day-grid` 而不是 `closest('table')`:標籤名是「剛好成立的觀察量」,不是要保證的性質
   //(M37);而且顯式屬性讓閘的對照組可以只用一行 `removeAttribute` 精準弄壞這個機制。
-  // 閘:`scripts/datepicker-range-preview.mjs`「跨格不閃」(中線)+「角落路線」(偏離中線、貼邊、斜穿交會處)+ 同檔 `--selftest` 對照組。
+  // 閘:`scripts/gates/browser/datepicker-range-preview.mjs`「跨格不閃」(中線)+「角落路線」(偏離中線、貼邊、斜穿交會處)+ 同檔 `--selftest` 對照組。
 
   // 記住最後一次停留的日子與它的 button:下方補送 leave、縫或角裡的點擊都用得到
   //(消費端 DatePicker 的 onDayMouseLeave 兩個參數都沒用到,但契約要求帶,不能亂編)。
@@ -501,7 +655,7 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
         onClick: handleGridClick,
       }}
     >
-    {/* 下方 <DayPicker> 刻意不隨這層 Provider 往內縮排:整塊兩百多行只為了多包一層 context 而全部位移,
+    {/* 下方 <DayPicker> 刻意不隨這層 Provider 往內縮排:整塊只為了多包一層 context 而全部位移,
         會讓 diff 看起來像整檔重寫。Provider 本身沒有任何視覺或結構作用,只把格陣的指標事件(見 GridPointerHandlers)遞給 AnchoredMonthGrid。 */}
     <DayPicker
       // 語系物件只在 consumer 傳 date-fns 物件時交給 react-day-picker;語系字串走 formatters(見上方 textFormatters)。週起始日:見上方 resolvedWeekStartsOn
@@ -521,171 +675,13 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
       // - 多月並排 navLayout="around":‹ 在第一張左上、› 在最後一張右上、每張年月置中 —— 多月不跟單月改(2026-12-04 user 定案,
       //   依據見 spec 同節);"after" 在多月只把兩顆放在最後一張後面,第一張就沒有 ‹。
       navLayout={singleMonth ? 'after' : 'around'}
-      // 根**不帶內距**:內距搬到每一張月曆自己身上(見下方 `month`)。
+      // 根**不帶內距**:內距搬到每一張月曆自己身上(見上方 DATE_GRID_CLASSNAMES 的 `month`)。
       // 2026-09-18 user 裁示,原話:「我覺得真的要做的話,邏輯就是這樣,而不是另外加一個 token,
       // 反而造成漂移,因為視覺就是要在各種情況營造對稱感吧?」
       className={cn(className)}
       classNames={{
-        // **兩張月曆之間不設 gap**(2026-09-18 user 裁示)。
-        // 每張月曆自己四周留內距(左右 `--item-px`、上下 `--field-px`),所以彼此之間自然就是**兩份內距**(md 12+12 = 24),
-        // 而且「單張」與「並排」看起來完全一樣 —— 對稱是結構保證的,不是靠一個要人維護的數字。
-        // 這也是為什麼**不需要**月間距 token:少一個可以漂的東西。
-        // 世界級同款:Ant Design 就是這個作法(兩張各自帶左右內距、中間不設 gap),
-        // 且 v4(內距 12 → 間距 24)與 v5(18 → 36)跨大版本維持 1:2,是刻意的比例。
-        months: 'flex flex-col sm:flex-row',
-        // Month:relative 讓 ‹ › absolute 定位到 month 右上(單月,包在 nav 裡一起)/ 左上與右上(多月,各自一顆)。
-        // **內距住在這裡**(2026-09-18 搬家):每張月曆自己四周留內距(左右 `--item-px`、上下 `--field-px`,沒人換時都 12),「面板邊 → 第一格」與「月曆 → 月曆」同一顆東西。
-        // 左右可由容器換成 loose(導覽小月曆在行事曆左欄),上下不動 → 左欄年月列中線仍 = 工具列中線(calendar-parts.spec.md 頂部對齊)【AI 推導;user 2026-12-05 採納,出處見 calendar-parts.spec.md「導覽小月曆」放哪、多寬】
-        month: 'flex flex-col relative px-[var(--item-px,var(--field-px))] py-[var(--field-px)]',
-        // Month caption:單行 h-field-xs。單月年月靠左(左緣 = 第一欄日期格左緣,同讀 `--item-px`);多月置中、‹ › 從兩側貼齊
-        month_caption: cn('flex items-center h-field-xs mb-3', singleMonth ? 'justify-start' : 'justify-center'),
-        // 單月的 ‹ › 容器(navLayout="after" 才渲染):貼 month 右上,與標題同一列(top 同讀上下內距 `--field-px`、right 同讀左右內距 `--item-px`、高 = 按鈕高 = h-field-xs);
-        // 兩顆之間 gap-2 = 按鈕群 8px(utility-registry canonical_micro_geometry;同 Calendar 工具列 <nav>、ItemSuffix「後綴之間的 gap-2」)【AI 推導】
-        nav: 'absolute top-[var(--field-px)] right-[var(--item-px,var(--field-px))] z-[1] flex items-center gap-2',
-        caption_label: 'text-body font-medium',
-        // ── Prev/Next button(canonical 2026-05-03 v6,user audit fix)──
-        // RDP 把這 className apply 到 <Button> 本身(不是 wrapper),所以用 className 直接套
-        // 定位類(absolute top/left/right-0)。muted 色透過 Button override 內部加,不用 [&>button] 黑魔法。
-        // nav 的 absolute 定位是相對 month 的 **padding box**(= 盒子最外緣),
-        // 內距搬到 month 之後不補這個偏移,chevron 會貼到月曆盒最外緣、比日期格往外 12px(2026-09-18 實測確認)。
-        // 上下讀同一顆 `--field-px`、左右讀同一顆 `--item-px`,所以它跟日期格永遠在同一條線上。
-        // 單月兩顆住在上面的 nav 容器裡(由容器定位),按鈕本身不再 absolute。
-        button_previous: singleMonth ? '' : 'absolute top-[var(--field-px)] left-[var(--item-px,var(--field-px))] z-[1]',
-        button_next: singleMonth ? '' : 'absolute top-[var(--field-px)] right-[var(--item-px,var(--field-px))] z-[1]',
-        // ── Grid layout(canonical 2026-05-03 v7,純 table-native)──
-        // RDP v9 month_grid = <table>。v6 試 grid 在 tr 上但 break border-spacing(grid 蓋掉
-        // table-row layout)。乾淨修:**純 table layout** + `border-spacing-1`(4px H+V,table-native)。
-        // 所有 cells 自動同寬同高(td 的 w/h-field-sm),無 grid hack。
-        //
-        // `-m-1` 抵銷**最外圈**的 border-spacing(2026-09-18 user 拍板)。
-        // 為什麼需要它:`border-spacing` 是「格與格之間 4px」,但 CSS 連**最外圈也各給 4px** ——
-        // 於是日期格的盒子落在 容器 12 + 4 = 16,而同一個面板的上下月 chevron 貼著容器的 12。
-        // 規格(本檔 spec「Spacing canonical」原文,2026-05-03 v8)寫的是
-        //「四邊對稱:chevron 按鈕到邊距 = 最左最右日期 cell 到邊距(12px)」—— 兩者都該是 12。
-        // 那 4px 外圈**從來沒有人決定過**(全 repo 只有 2026-09-18 的 spec 段落提到它),是 `border-separate` 的副作用。
-        // 負 margin 把 table 的盒子往外拉 4px:**格與格之間仍然是 4px,但最外圈歸零**,第一格因此落在 12。
-        // 對照上游:我們包的 `react-day-picker` 自己是 `border-collapse: collapse`,
-        // 它 457 行的 style.css 裡 `border-spacing` 出現 **0 次**(2026-09-18 讀 node_modules 原始碼);
-        // IBM Carbon 的日曆同樣是第一格貼齊容器內距(實測外溢 0)。外溢是我們自己加的,不是慣例。
-        // 列頭尾的 bridge 夾住:`-2px` 是用來跨過格與格之間的 4px 縫去接鄰格,
-        // 但**列的第一格左邊、最後一格右邊沒有鄰格**,再往外就越過容器內距 —— 抵銷最外圈之後會直接溢出面板留白(實測 2px)。
-        // 掛在 month_grid 而不是三個 range 狀態各寫一次:2026-09-18 實測 react-day-picker **不會**把
-        // 我們加在 `classNames.range_*` 裡的這兩個 class 帶到 `<td>` 上(bundle 有、`cn()` 不吃、chunk 也載對了,
-        // 但 DOM 完全查不到),而 `month_grid` 的 class 確定會落地(同一行的 `-m-1` 就是證據)。
-        // 一處宣告、三種 range 狀態一起管,也少兩個要同步的地方。
-        month_grid: cn(
-          'border-separate border-spacing-1 -m-1',
-          // 縫或角裡點下去會確認停留日時(GAP_CONFIRMS_ATTR,由上方 syncGapCursor 掛),游標跟日期一樣是手形。
-          // td 沒有自己的 cursor,角會繼承這一條;button 自己的 pointer / disabled 的 not-allowed 不受影響。
-          'data-[gap-confirms]:cursor-pointer',
-          '[&_tr>td:first-child]:before:!left-0',
-          '[&_tr>td:last-child]:before:!right-0',
-          // 預覽框(td ::after)在列首 / 列尾同樣不得溢出面板留白;換列處框是開口的,與 track 同款
-          '[&_tr>td:first-child]:after:!left-0',
-          '[&_tr>td:last-child]:after:!right-0',
-        ),
-        weekdays: '',  // thead default
-        weekday: cn(
-          // text-foreground + font-medium 對齊 DS 一致設計語言(2026-05-03 user audit):
-          // weekday 列標跟 caption「April 2026」同視覺權重(都屬 calendar header 區),
-          // 不弱化(撤銷 v3 fg-secondary 的 mistake)。對齊 icon-only Button 預設 neutral-9 一致。
-          'text-foreground text-body font-medium',
-          // h-field-sm(md=28/lg=32 隨 density):對齊 day cell 同 token 同 row cadence
-          // (spec:127 既定 canonical;Ant 36/36、Carbon 40/40 header/day 同節奏;2026-07-14 修 h-7 固定 drift)
-          'h-[var(--field-height-sm)] align-middle text-center',
-        ),
-        week: '',  // tr default
-        // Cell **就是** button 容器(28×28 @ md / 32×32 @ lg),`relative` 讓 before pseudo 定位
-        // ── h-field-sm 對齊 user spec(28×28 @ md)— v3 用 h-field-md (32×32) 是錯的
-        day: cn(
-          'h-field-sm w-[var(--field-height-sm)] p-0 text-center relative',
-        ),
-        day_button: cn(
-          // absolute inset-0 = 完全填滿 cell(naked button,無 inset 4px 空隙)
-          // z-[1] 讓 button 疊在 range track `before:` pseudo 之上
-          'absolute inset-0 z-[1] flex items-center justify-center',
-          // hover 底色瞬間切換,不做過渡(user 2026-09-10 拍板「第三題改成全部瞬間」;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」)
-          'font-normal text-body rounded-full',
-          // Hover 藍圈 1.5px(對齊 Apple HIG / Ant `@benchmark-unverified` visual ring measurement)— ring 在 button 之上 + 透明 bg 不擋 range track
-          // 2026-07-07 user 拍板統一:瞬時 hover 進 primary 家族 = hover 階(FileUpload dropzone /
-          // Slider thumb hover 同族;base 專屬持續選中與 focus)——ring-primary → ring-primary-hover
-          'hover:ring-[1.5px] hover:ring-primary-hover hover:bg-transparent',
-          // 鍵盤焦點框往內畫(focus-canonical「問題二」):格與格只隔 4px,而區間 track(::before)與預覽框(::after)
-          // 就跑在那 4px 縫裡 —— 往外畫的 2px 框正好壓在框線上(user 2026-09-23:「date 的鍵盤焦點感覺要改成
-          // 往內畫的那種,否則會跟區間藍框有視覺衝突」)。藍底格另走 EMPHASIS_FOCUS_RING_CLASSNAME(白線退 3px)。
-          'focus-visible:focus-ring-inset',
-          // 命中區 = 懸停回饋形狀(上面那圈 1.5px 藍圈就畫在這顆圓上)= 可視形狀 = 這顆 28×28(lg 32)的圓,不外擴
-          //(hit-area-canonical「一-4 細則:控件的懸停回饋形狀 ≡ 命中區」;理由與實測數字寫在 date-grid.spec.md「日期格的命中區 = 可視形狀」)。
-          // 2026-09-23 這裡曾有一條 `before:-inset-[2px]`,用四邊各 2px 的**不畫任何東西**的帶去補格間 4px 縫,
-          // 解的是「跨格時區間框閃一下」。帶是對的解嗎?不是 —— 閃動的根因是**停留日在縫裡被清掉**,
-          // 幾何外擴只是讓縫裡也有人收 enter。根因層的解法寫在上方 handleDayMouseLeave(只在指標真的離開整張格陣時才清),
-          // 那正是同一條註解當時就引到的 MUI 作法。
-          // 2026-09-26「縫或角裡點下去 = 點停留日」**不是**把這個盒外擴:滑過(enter)仍只從這顆圓開始,沒有框時縫與角點了照樣沒反應;
-          // 只有框亮著、停留端就是那一天時,縫與角那一下點擊交給那一天(上方 handleGridClick)。
-        ),
-        // today:藍色 underline bar 貼近數字
-        today: cn(
-          "[&>button]:after:content-['']",
-          '[&>button]:after:absolute',
-          '[&>button]:after:bottom-[5px] [&>button]:after:left-1/2 [&>button]:after:-translate-x-1/2',
-          '[&>button]:after:w-[40%] [&>button]:after:h-[1.5px] [&>button]:after:rounded-full',
-          '[&>button]:after:bg-primary',
-          // today + selected:bar 切 on-emphasis(白)— 只為「藍底白字圓」的選中日/端點設計;
-          // range 中段(淺灰底)由 range_middle 的 !bg-primary 覆寫回藍(2026-07-07 user 拍板)。
-          '[&[data-selected=true]>button]:after:bg-on-emphasis',
-        ),
-        // 2026-09-07 修 M24 違反(user 抓圖:「明明都是disabled的日期,有些日期的文字比較深有些比較淺」):
-        // outside 與 disabled 是兩個獨立 modifier,RDP 會把兩個 className 都串上同一格。
-        // 兩條 utility 特異性相同 → 由 stylesheet 順序決勝,實測 `text-fg-muted`(neutral-7,45%)
-        // 贏過 `text-fg-disabled`(neutral-6,25%),導致**非本月又不可選的日子反而比本月不可選的更深**。
-        // 依 M24「State 顯著性 precedence:disabled > muted > emphasis」與本元件 spec.md:106
-        //(「outside…比 disabled 弱:outside 仍可 hover / 可點」)、:201(disabled → text-fg-disabled(M24)),
-        // outside 的淡化**只適用於還能點的日子**,故加 :not() 前提而非用 !important 硬壓。
-        // 2026-09-23 再加 `:not([data-selected])`:淡字是裝飾、選中是 state(M24 state 勝裝飾)—— 單月裡選中日落在鄰月位置時
-        // 仍是藍底白字圓,不能被淡字選擇器(特異性 (0,3,1))壓成灰字。RDP `mode="range"` 單月的鄰月中段日也掛 selected,
-        // 字色因此跟當月中段一樣深(不淡化);兩月時鄰月日子根本不渲染,這條只在單月 range 出現。
-        outside: '[&:not([data-selected])>button:not(:disabled):not([aria-disabled="true"])]:text-fg-muted',
-        // Selected(single 或 range 端點):button 藍底白字圓
-        selected: cn(
-          '[&>button]:bg-primary [&>button]:text-on-emphasis',
-          '[&>button]:hover:bg-primary-hover [&>button]:hover:!ring-0',
-          EMPHASIS_FOCUS_RING_CLASSNAME,
-        ),
-        disabled: cn(
-          '[&>button]:bg-disabled [&>button]:text-fg-disabled [&>button]:cursor-not-allowed',
-          '[&>button]:hover:!ring-0 [&>button]:hover:bg-disabled',
-        ),
-        // ── Range track(canonical 2026-05-03 v6,Ant stadium pattern)──
-        // v5 用 pseudo 矩形蓋全 cell 修「白色破圖」,但新副作用:button 圓比矩形小,4 個
-        // corner triangle 區域 pseudo grey 凸出圓外(user 2026-05-03 抓到「凸出去」)。
-        // 對齊 Ant 實證(`cell-range-start::before { border-radius: 9999px 0 0 9999px }`):
-        // rangeStart pseudo 加 `rounded-l-full` → pseudo 變「左半圓 + 右矩形」stadium
-        // 左半圓 EXACTLY OVERLAY button 圓的左半圓(同 center,同 radius 14)→ 邊界無縫
-        // 右側矩形 bridge 2px to middle → 跟 middle pseudo 連續
-        // Cell 的 top-left + bottom-left corner triangle:pseudo 不蓋 + button 不蓋 →
-        // popover white 顯露(乾淨 breathing,跟 outside-of-range cells 一致視覺)
-        // class 本體住在檔頭 RANGE_TRACK_CLASSNAMES(DatePicker.Range 消費同一份)
-        range_start: RANGE_TRACK_CLASSNAMES.start,
-        range_end: RANGE_TRACK_CLASSNAMES.end,
-        range_middle: cn(
-          RANGE_TRACK_CLASSNAMES.middle,
-          // 2026-07-07 user 拍板:range 中段的 today bar 維持藍(切白只屬藍底選中日;白條在
-          // neutral-selected 淺灰底上近乎隱形 = today 標記消失)。!important 確定性壓過 today 的
-          // data-selected 切白規則(同權重靠 stylesheet 順序不可靠)。Ant 源碼實錘:cell-today
-          // 指示 = colorPrimary,in-range 只換底色、無規則隱藏/改色 today 指示(panel.ts)。
-          // 非 today 的中段日無 after content,本規則無作用 — 安全。
-          '[&>button]:after:!bg-primary',
-          // button 透明顯露 track。2026-07-05 對齊 RDP v9 真實行為(deep-audit A.1b):
-          // range 中段日同樣掛 selected modifier(useRange rangeIncludesDate 不排除中段)→
-          // 上方 selected 的 `[&>button]:hover:!ring-0` 一併壓制 hover ring(與 selected 一致
-          // 的 hover 抑制),非原註解宣稱的「hover ring 仍顯示」;today bar 亦被 data-selected
-          // selector 切 on-emphasis(見 spec「組合狀態」段)。
-          '[&>button]:!bg-transparent [&>button]:!text-foreground',
-          // 中段日同樣掛 selected(見上),會一併吃到 selected 的白線焦點 —— 但中段底是淺灰、白線看不見,
-          // 焦點要回到一般的往內 2px 藍線;同權重靠順序不可靠,用 ! 壓過。
-          '[&>button]:focus-visible:!focus-ring-inset',
-        ),
-        hidden: 'invisible',
+        ...DATE_GRID_CLASSNAMES,
+        ...dateGridHeaderClassNames(singleMonth),
         ...classNames,
       }}
       // ── SR label 中文 defaults(2026-07-05,RDP labels API 正門)──

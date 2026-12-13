@@ -8,7 +8,7 @@
 
 | Layer | 做什麼 | 由誰做 | 自動化 |
 |-------|-------|--------|--------|
-| **A. Mechanical** | (1) 截圖每個 scenario(預設 1x PNG,`--retina` opt-in → Git-owned neutral evidence)<br>(2) WCAG 對比度掃描(所有可見文字 / icon vs 底色,flag AA 不過的組合)<br>(3) DOM 幾何 assertion(等高 / 對稱 padding / 正確 gap — 讀 `scripts/visual-assertions.json` 定義) | `scripts/visual-audit.mjs`(Playwright-driven) | **npm run visual-audit** 一鍵跑,產出 `<absolute-git-dir>/governance-runtime/evidence/visual/visual-audit/report.json` + PNG。CI 可接(exit 1 on violation) |
+| **A. Mechanical** | (1) 截圖每個 scenario(預設 1x PNG,`--retina` opt-in → Git-owned neutral evidence)<br>(2) WCAG 對比度掃描(所有可見文字 / icon vs 底色,flag AA 不過的組合)<br>(3) DOM 幾何 assertion(等高 / 對稱 padding / 正確 gap — 讀 `scripts/data/visual-assertions.json` 定義) | `scripts/gates/browser/visual-audit.mjs`(Playwright-driven) | **npm run visual-audit** 一鍵跑,產出 `<absolute-git-dir>/governance-runtime/evidence/visual/visual-audit/report.json` + PNG。CI 可接(exit 1 on violation) |
 | **B. AI judgement** | (1) 設計合理性(badge 位置語意對、carousel 箭頭不壓文字、zoom step 手感)<br>(2) 跨元件視覺一致(同 flex 列幾何鐵律、Family 視覺對齊)<br>(3) 世界級對照(「這跟 Figma/Notion/iOS 相比還差在哪」) | **本 skill**(`/visual-audit`),讀 `<absolute-git-dir>/governance-runtime/evidence/visual/visual-audit/*.png` + `report.json` 做 pattern recognition | invoke 時 AI 跑 |
 
 ### Layer A 先跑,Layer B 後補(workflow)
@@ -33,13 +33,13 @@
 npm run visual-audit
 
 # scoped 跑(快速驗證 — 1 個 component)
-node scripts/visual-audit.mjs --scope=component:Button
+node scripts/gates/browser/visual-audit.mjs --scope=component:Button
 
 # 只跑 changed(git diff)— 對齊 AGENTS.md provider-neutral「日常 dev」高效模式
-node scripts/visual-audit.mjs --scope=changed
+node scripts/gates/browser/visual-audit.mjs --scope=changed
 
 # 預設不啟 storybook(假設已起);要腳本自己起就加 --auto-start(或 --static,二擇一)
-node scripts/visual-audit.mjs --auto-start
+node scripts/gates/browser/visual-audit.mjs --auto-start
 ```
 
 Output:
@@ -56,7 +56,7 @@ Output:
 |------|------------------|------|
 | **Default render state** | ✓ 抓 | scenario 載入後直接 screenshot |
 | **Overlay open**(Dialog / Popover / DropdownMenu chrome) | ✓ 抓 | 用 `defaultOpen` pattern(Radix Portal 自動生效) |
-| **Hover state**(cursor-over 視覺) | ✓ 部分 | `scripts/visual-assertions.json` scenario 的 `interaction: { action: "hover", selector }`(`scripts/lib/visual-audit-interaction.mjs`,目前唯一支援的 action;其他 story 仍需 `play()` + `userEvent.hover()`) |
+| **Hover state**(cursor-over 視覺) | ✓ 部分 | `scripts/data/visual-assertions.json` scenario 的 `interaction: { action: "hover", selector }`(`scripts/lib/visual-audit-interaction.mjs`,目前唯一支援的 action;其他 story 仍需 `play()` + `userEvent.hover()`) |
 | **Focus-visible**(ring / outline) | ✗ 不抓 | 需 `play()` + `element.focus()` |
 | **Active / pressed**(按下瞬間) | ✗ 不抓 | 需 `play()` + `userEvent.pointer()` |
 | **Tooltip visible**(iconOnly Button hover tooltip) | ✗ 不抓 | 需 `play()` + focus 觸發器 + 等 delay |
@@ -87,7 +87,7 @@ export const HoverState: StoryObj = {
 
 `{Component}/{base}--hover-state` / `--focus-visible` / `--active-state` / `--with-tooltip` / `--menu-item-hover`(等)
 
-`scripts/visual-audit.mjs` 經 `openStory` 等 Storybook 回報 phase finished(已含 play)→ 圖片載完 → 排隊中的短計時器到點 → 連續 10 影格靜止才拍;等不到 = 儀器失效(計入 render error),不是固定睡。
+`scripts/gates/browser/visual-audit.mjs` 經 `openStory` 等 Storybook 回報 phase finished(已含 play)→ 圖片載完 → 排隊中的短計時器到點 → 連續 10 影格靜止才拍;等不到 = 儀器失效(計入 render error),不是固定睡。
 
 ### Coverage 提升 roadmap(prioritized)
 

@@ -74,7 +74,7 @@ questions 僅保留歷史診斷，不是待執行計畫。
 | `data-table.tsx:904-910` | CSS `%` height 在 flex column min-h-0 + auto basis 場景 Chromium 不可靠 shrink — CSS-only 路徑已 explicit 否決 |
 | `data-table.tsx:1697-1709` | codex 前次 R4 判斷:revert guard,確認回歸 → 補 dampening。本次 R4 重現 = 該 dampening 該落地 |
 | `data-table.tsx:1813` + cva line 45 | outer `overflow-hidden`(rounded corners 必要)→ CSS-only flex-1 body 路徑會被 outer overflow-hidden 切 V scroll |
-| `scripts/data-table-invariants.mjs` | 既有 5 條(cell width / display↔edit Δ / Field height fill / no-resize ≥ width)。R4 mount-time stability 應作為**第 6 條** invariant(M10 + M14)|
+| `scripts/gates/browser/data-table-invariants.mjs` | 既有 5 條(cell width / display↔edit Δ / Field height fill / no-resize ≥ width)。R4 mount-time stability 應作為**第 6 條** invariant(M10 + M14)|
 | `lib/column-meta.ts` | Internal SSOT pattern,同模式可套到 fill-height body → 抽 `lib/use-fill-height-body.ts` |
 
 ---
@@ -119,7 +119,7 @@ questions 僅保留歷史診斷，不是待執行計畫。
 | Edge case (d) | viewport resize during settle window(<100ms)→ 第二次 fire 重置 timer |
 | Edge case (e) | StrictMode + unmount mid-settle → cleanup pending rAF + setTimeout |
 | Cross-component | TreeView / Sheet / Dialog 是否有同 fill-height 模式可共享?目前不擴 scope,只 DataTable 用 |
-| Tests | `npx tsc -b` + `node scripts/data-table-invariants.mjs`(原 5 + 新第 6)+ Playwright probe 4 stories(virtual / autoRow / inline-edit / pinned-columns)+ WithBulkActions 互動驗 |
+| Tests | `npx tsc -b` + `node scripts/gates/browser/data-table-invariants.mjs`(原 5 + 新第 6)+ Playwright probe 4 stories(virtual / autoRow / inline-edit / pinned-columns)+ WithBulkActions 互動驗 |
 
 ---
 

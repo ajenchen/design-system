@@ -5,8 +5,8 @@ import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import test from 'node:test'
-import { buildClaudePluginHookView } from '../../../scripts/gen-codex-adapter.mjs'
-import { buildProviderRuntimeValidator } from '../../../scripts/gen-provider-runtime-validator.mjs'
+import { buildClaudePluginHookView } from '../../../scripts/tools/gen-codex-adapter.mjs'
+import { buildProviderRuntimeValidator } from '../../../scripts/tools/gen-provider-runtime-validator.mjs'
 import {
   buildProviderHookLaunchArgv,
   providerHookGroupId,
@@ -82,6 +82,8 @@ async function fixture(t) {
     ['infra/governance/release-workflow.json'],
     ['packages/design-system/ds-canonical/adapters/claude-settings-base.json'],
     ['scripts/lib/release-consent-language.mjs'],
+    ['scripts/lib/direct-run.mjs'],
+    ['scripts/lib/browser-gate-markers.mjs'],
     ['packages/design-system/ds-canonical/references'],
     ['packages/design-system/ds-canonical/rules'],
     ['packages/design-system/ds-canonical/skills'],
@@ -508,7 +510,8 @@ test('plugin telemetry rejects default-root and nested state symlinks without to
 // ── N34 / G4(2026-10-07):一支壞掉的 hook 只降級它自己;缺 jq 不得讀成「檢查通過」──
 // 兩者都走 ordinary(fail-open)那條路:GOVERNANCE_HOOK_STRICT=0、不密封語料,直接呼叫 runner,
 // PATH 由本測試決定(open profile 依 hook 實際拿到的 PATH 判斷工具在不在)。
-function directGroupRun(data, { event, group, groupId = null, payload, env = {}, hookPath = null }) {
+// targetRole:預設照 marketplace 外掛派工(--target-role ds-author);null = 照 repo 自己的設定檔派工(不帶 --target-role,BL-457)。
+function directGroupRun(data, { event, group, groupId = null, payload, env = {}, hookPath = null, targetRole = 'ds-author' }) {
   // 同一條結構化啟動路徑(/usr/bin/env + 固定 PATH),只把 PATH 換成本測試指定的目錄。
   const argv = buildProviderHookLaunchArgv([
     'node',
@@ -517,7 +520,7 @@ function directGroupRun(data, { event, group, groupId = null, payload, env = {},
     '--event', event,
     '--group', String(group),
     ...(groupId === null ? [] : ['--group-id', groupId]),
-    '--target-role', 'ds-author',
+    ...(targetRole === null ? [] : ['--target-role', targetRole]),
   ])
     .map((value) => value.replaceAll('${CLAUDE_PLUGIN_ROOT}', data.plugin))
     .map((value) => (hookPath && value.startsWith('PATH=') ? `PATH=${hookPath}` : value))
@@ -734,6 +737,51 @@ test('N34: an ordinary-lane whole-batch failure is announced to the model, not o
   assert.match(ordinary.stderr, /hooks skipped \(fail-open\)/)
   assert.ok(ordinary.stdout.trim(), `the skipped batch must reach the model:\n${ordinary.stderr}`)
   assert.match(JSON.parse(ordinary.stdout).hookSpecificOutput.additionalContext, /治理檢查這次整批沒有執行/)
+})
+
+// BL-337:一般模式放行(整批沒跑 / 一支降級)要照實記一筆,防線健康讀得到發生幾次 —— 改前只在當次 context 提醒。
+// 兩面:唯讀模式(CI replay / hooks:test)不寫;寫入端與讀取端(scripts/lib/defense-health.mjs readAdapterFailureLog)用同一個目錄名。
+test('BL-337: ordinary-lane skips are recorded for defense health; read-only lanes record nothing', async (t) => {
+  const { data, group, names, transcript } = await userPromptGroupFixture(t, ([first, second, third]) => ({
+    [first]: "cat >/dev/null; printf 'GOVERNANCE_INTEGRITY: helper failed for this hook only\\n' >&2; exit 70",
+    [second]: 'cat >/dev/null; exit 0',
+    [third]: 'cat >/dev/null; exit 0',
+  }))
+  const { ADAPTER_FAILURE_DIR, readAdapterFailureLog } = await import('../../../scripts/lib/defense-health.mjs')
+  const commonDir = await realpath(resolve(data.target, '.git'))
+  const logDir = resolve(commonDir, 'governance-runtime', ADAPTER_FAILURE_DIR)
+  const records = async () => {
+    const files = await readdir(logDir).catch(() => [])
+    const lines = []
+    for (const file of files) lines.push(...(await readFile(resolve(logDir, file), 'utf8')).split('\n').filter(Boolean).map((line) => JSON.parse(line)))
+    return lines
+  }
+  const whole = { hook_event_name: 'UserPromptSubmit', prompt: { not: 'a string' }, transcript_path: transcript }
+  const readOnly = directGroupRun(data, { event: 'UserPromptSubmit', group, payload: whole })
+  assert.equal(readOnly.status, 0, readOnly.stderr)
+  assert.match(readOnly.stderr, /hooks skipped \(fail-open\)/)
+  assert.deepEqual(await records(), [], 'read-only lanes (CI replay / hooks:test) must not write runtime state')
+
+  const skipped = directGroupRun(data, { event: 'UserPromptSubmit', group, payload: whole, env: { GOVERNANCE_READ_ONLY: '0' } })
+  assert.equal(skipped.status, 0, skipped.stderr)
+  assert.match(skipped.stderr, /hooks skipped \(fail-open\)/)
+  let rows = await records()
+  assert.equal(rows.length, 1, `the whole-batch skip must leave exactly one record under ${logDir}\n${skipped.stderr}`)
+  assert.equal(rows[0].kind, 'entry-error')
+  assert.ok(rows[0].reason.length > 0 && Number.isFinite(Date.parse(rows[0].at)))
+
+  const degraded = directGroupRun(data, { event: 'UserPromptSubmit', group, payload: { hook_event_name: 'UserPromptSubmit', prompt: 'hi', transcript_path: transcript }, env: { GOVERNANCE_READ_ONLY: '0' } })
+  assert.equal(degraded.status, 0, degraded.stderr)
+  rows = await records()
+  assert.equal(rows.length, 2, 'a single degraded hook is recorded too (its check did not run either)')
+  assert.equal(rows[1].kind, 'hook-degraded')
+  assert.ok(rows[1].reason.includes(names[0]), 'the degraded hook is named in the record')
+
+  const log = readAdapterFailureLog(commonDir)
+  assert.equal(log.state, 'read')
+  assert.equal(log.total, 2)
+  assert.equal(log.entryErrors, 1)
+  assert.equal(log.degraded, 1)
 })
 
 // N47 ① 複核:Bash 的工作目錄要經正式入口轉交給 hook。改前入口把 cwd 丟掉,hook 退回專案根目錄解析,
@@ -1066,4 +1114,138 @@ test('F3: a telemetry-only group is not dispatched while telemetry is off, and i
   const on = directGroupRun(data, { event: 'PostToolUse', group, payload, env: { GOVERNANCE_READ_ONLY: '0', GOVERNANCE_TELEMETRY_OPT_IN: '1' } })
   assert.equal(on.status, 0, on.stderr)
   assert.equal(await readFile(sentinel, 'utf8'), 'ran', 'telemetry on: the same group is dispatched (control)')
+})
+
+// ── BL-457(2026-12-12):session 換到同一專案的另一份 checkout 後,提示(CLAUDE_PROJECT_DIR)仍指舊資料夾 ──
+// 設定檔的派工指令是相對路徑,執行的入口與 hook 是新 cwd 那份;改前專案根取提示 → 兩件事分屬兩份 checkout:
+//   (a) stop_repository_text_checks.sh 去舊資料夾找 scripts/gates/static/audit-content-quality.mjs → Cannot find module、整支沒跑;
+//   (b) record_release_consent.sh 讀舊資料夾的分支(main)、收據卻由新資料夾的 release-orchestrator 寫 → BL-455 第二例
+//       「recordedOnBranch 記成 main,實際分支是 pkg/b162」。
+// 兩個觀測都用替身腳本(只放在「正在執行」那一份;舊副本是 --no-checkout 的 clone,一個檔都沒有)。
+const MOVED_BRANCH = 'pkg/bl457-fixture'
+const NOOP_HOOK = '#!/bin/bash\ncat >/dev/null\nexit 0\n'
+
+async function writeRootStubs(root, marker) {
+  await mkdir(resolve(root, 'scripts/gates/static'), { recursive: true })
+  await mkdir(resolve(root, 'scripts/tools'), { recursive: true })
+  // 內容品質替身印一行 [P1](hook 只在有 [P0]/[P1]/⚠️ 時出聲),帶上自己是哪一份
+  await writeFile(resolve(root, 'scripts/gates/static/audit-content-quality.mjs'), `console.log('[P1] ${marker}-CONTENT-QUALITY-RAN')\n`)
+  await writeFile(resolve(root, 'scripts/tools/extract-canonical-rules.mjs'), '\n')
+  // 發版同意的落地替身:記下 hook 傳來的參數與自己的 cwd;main 照真的 orchestrator 回待綁定,其餘回已記錄
+  await writeFile(resolve(root, 'scripts/tools/release-orchestrator.mjs'), `import { appendFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+const args = process.argv.slice(2)
+const branch = args[args.indexOf('--branch') + 1]
+appendFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'consent-calls.jsonl'), JSON.stringify({ args, cwd: process.cwd() }) + '\\n')
+console.log(branch === 'main' ? 'RELEASE_CONSENT_PENDING' : 'RELEASE_CONSENT_RECORDED')
+`)
+}
+
+async function movedCheckoutFixture(t) {
+  const data = await fixture(t)
+  const running = await realpath(data.plugin)
+  const hooksDir = resolve(running, 'packages/design-system/ds-canonical/hooks')
+  const stopGroup = registrations.hooks.Stop.findIndex((item) =>
+    item.hooks.some((descriptor) => descriptor.hook === 'stop_repository_text_checks.sh'))
+  const promptGroup = registrations.hooks.UserPromptSubmit.findIndex((item) =>
+    item.hooks.some((descriptor) => descriptor.hook === 'record_release_consent.sh'))
+  assert.ok(stopGroup >= 0 && promptGroup >= 0, 'both observed hooks must be registered')
+  // 同群其他 hook 換成不出聲的替身:只觀測那兩支
+  for (const [event, group, keep] of [['Stop', stopGroup, 'stop_repository_text_checks.sh'], ['UserPromptSubmit', promptGroup, 'record_release_consent.sh']]) {
+    for (const descriptor of registrations.hooks[event][group].hooks) {
+      if (descriptor.hook !== keep) await writeFile(resolve(hooksDir, descriptor.hook), NOOP_HOOK)
+    }
+  }
+  await writeRootStubs(running, 'RUNNING')
+  git(running, 'symbolic-ref', 'HEAD', 'refs/heads/main')
+  git(running, 'add', '-A')
+  git(running, 'commit', '-q', '-m', 'fixture root')
+  const parent = await realpath(await mkdtemp(resolve(tmpdir(), 'governance-moved-checkout-')))
+  t.after(() => rm(parent, { recursive: true, force: true }))
+  // 舊資料夾:同一個專案(同一組根 commit)、停在 main、沒有任何檔(--no-checkout)
+  const old = resolve(parent, 'old')
+  const cloned = spawnSync('git', ['clone', '-q', '--no-checkout', '--shared', running, old], { encoding: 'utf8' })
+  assert.equal(cloned.status, 0, cloned.stderr)
+  git(running, 'switch', '-q', '-c', MOVED_BRANCH)
+  const transcript = resolve(await realpath(data.outside), 'transcript.jsonl')
+  await writeFile(transcript, `${JSON.stringify({ type: 'user', message: { role: 'user', content: '發版' } })}\n`, { mode: 0o600 })
+  return { data, running, old, stopGroup, promptGroup, transcript }
+}
+
+const outputText = (result) => `${result.stdout}\n${result.stderr}`
+const consentCalls = async (root) => {
+  try {
+    return (await readFile(resolve(root, 'scripts/tools/consent-calls.jsonl'), 'utf8')).trim().split('\n').filter(Boolean).map((line) => JSON.parse(line))
+  } catch (error) {
+    if (error?.code === 'ENOENT') return []
+    throw error
+  }
+}
+
+test('BL-457: a project-root hint at another checkout of the same project yields to the running checkout, announced once', async (t) => {
+  const { data, old, stopGroup, transcript } = await movedCheckoutFixture(t)
+  const env = { CLAUDE_PROJECT_DIR: old }
+  const stopPayload = { hook_event_name: 'Stop', stop_hook_active: false, transcript_path: transcript, session_id: 'bl457' }
+
+  // (a) 6 支 $PROJECT_DIR/scripts/… 那一族的代表:跑到的是執行中這一份的程式(改前:舊資料夾 Cannot find module)
+  const stop = directGroupRun(data, { event: 'Stop', group: stopGroup, payload: stopPayload, env, targetRole: null })
+  assert.equal(stop.status, 0, outputText(stop))
+  assert.match(outputText(stop), /RUNNING-CONTENT-QUALITY-RAN/, 'the running checkout\'s script must run')
+  assert.doesNotMatch(outputText(stop), /execution failed|Cannot find module/)
+  assert.match(outputText(stop), /專案根提示[\s\S]*BL-457/, 'the switch must be announced to the model')
+  assert.match(stop.stderr, /project root hint .* is another checkout of this project/)
+
+  // 同一 session 只通知一次(記得下來時):第二次不再說
+  const writable = directGroupRun(data, { event: 'Stop', group: stopGroup, payload: { ...stopPayload, session_id: 'bl457-once' }, env: { ...env, GOVERNANCE_READ_ONLY: '0' }, targetRole: null })
+  assert.match(outputText(writable), /專案根提示/)
+  const again = directGroupRun(data, { event: 'Stop', group: stopGroup, payload: { ...stopPayload, session_id: 'bl457-once' }, env: { ...env, GOVERNANCE_READ_ONLY: '0' }, targetRole: null })
+  assert.match(outputText(again), /RUNNING-CONTENT-QUALITY-RAN/)
+  assert.doesNotMatch(again.stdout, /專案根提示/, 'same session: announced once')
+})
+
+test('BL-457 / BL-455 第二例: the release-consent hook hands the running checkout\'s branch to the receipt writer in that same checkout', async (t) => {
+  const { data, running, old, promptGroup, transcript } = await movedCheckoutFixture(t)
+  const env = { CLAUDE_PROJECT_DIR: old }
+  // 分支與落地在同一份 —— hook 傳給落地的分支 = 執行中這一份的分支,落地在這一份裡執行(改前:--branch main、待綁定)
+  const prompt = directGroupRun(data, {
+    event: 'UserPromptSubmit',
+    group: promptGroup,
+    payload: { hook_event_name: 'UserPromptSubmit', prompt: '發版', transcript_path: transcript, session_id: 'bl457' },
+    env,
+    targetRole: null,
+  })
+  assert.equal(prompt.status, 0, outputText(prompt))
+  const calls = await consentCalls(running)
+  assert.equal(calls.length, 1, outputText(prompt))
+  assert.equal(calls[0].args[calls[0].args.indexOf('--branch') + 1], MOVED_BRANCH,
+    'the branch handed to the receipt writer must be the running checkout\'s branch, not the stale hint\'s main')
+  assert.equal(await realpath(calls[0].cwd), running)
+  assert.match(outputText(prompt), /已記錄發版同意/)
+  assert.doesNotMatch(outputText(prompt), /待綁定/)
+})
+
+test('BL-457: a hint at a consumer project keeps it as the root — plugin-cache transport, a non-checkout runner, or another project', async (t) => {
+  const { data, running, stopGroup } = await movedCheckoutFixture(t)
+  const consumer = await realpath(data.target)
+  await writeRootStubs(consumer, 'CONSUMER')
+  git(consumer, 'add', '-A')
+  git(consumer, 'commit', '-q', '-m', 'consumer history')
+  const transcript = resolve(await realpath(data.outside), 'transcript.jsonl')
+  const payload = { hook_event_name: 'Stop', stop_hook_active: false, transcript_path: transcript, session_id: 'bl457-consumer' }
+  const env = { CLAUDE_PROJECT_DIR: consumer }
+  const expectConsumerRoot = (result, label) => {
+    assert.equal(result.status, 0, `${label}\n${outputText(result)}`)
+    assert.match(outputText(result), /CONSUMER-CONTENT-QUALITY-RAN/, `${label}: the consumer project stays the root`)
+    assert.doesNotMatch(outputText(result), /RUNNING-CONTENT-QUALITY-RAN|專案根提示/, `${label}: no switch`)
+  }
+  // 1. marketplace 外掛派工(--target-role):入口在外掛快取、專案是消費者
+  expectConsumerRoot(directGroupRun(data, { event: 'Stop', group: stopGroup, payload, env }), 'plugin transport')
+  // 2. 照設定檔派工、但入口與消費者是不同專案(根 commit 不同)
+  expectConsumerRoot(directGroupRun(data, { event: 'Stop', group: stopGroup, payload, env, targetRole: null }), 'another project')
+  // 3. 入口不在 checkout 最上層(外掛快取這類非 checkout)
+  const { rename } = await import('node:fs/promises')
+  await rename(resolve(running, '.git'), resolve(running, '.git-off'))
+  t.after(() => rename(resolve(running, '.git-off'), resolve(running, '.git')).catch(() => {}))
+  expectConsumerRoot(directGroupRun(data, { event: 'Stop', group: stopGroup, payload, env, targetRole: null }), 'non-checkout runner')
 })
