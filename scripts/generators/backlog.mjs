@@ -1199,7 +1199,8 @@ function selftest(root = ROOT) {
       const wiredRed = validateBacklog(withAnchor([onlySeven]), schema).filter(error => error.startsWith('BL-011: 判定 D1'))
       results.push(wiredRed.some(error => error.includes('source[6]')))
       console.log(`${wiredRed.some(error => error.includes('source[6]')) ? 'PASS' : 'FAIL'}  接線:validateBacklog 跑 BL-011 判定只點 source[7] → ${wiredRed.length ? `紅、點名 source[6](${wiredRed[0].slice(0, 60)}…)` : '綠(validateBacklog 沒接判定)'}`)
-      expect('接線:validateBacklog 跑 BL-011 判定點名全部原話(比原樣不多任何一條錯)', validateBacklog(withAnchor([allNamed]), schema), false)
+      // 正本的其他判定(D2…)照留:evidence 會指到它們,只換掉 D1 才是「比原樣不多任何一條錯」(e34fd632 套進 D2 / D3 之後只留 D1 = 假紅)
+      expect('接線:validateBacklog 跑 BL-011 判定點名全部原話(比原樣不多任何一條錯)', validateBacklog(withAnchor([allNamed, ...(anchor.decisions || []).filter(item => item.id !== allNamed.id)]), schema), false)
       // evidence 的判定字樣:2026-12-14 那三條(F2 規格核對、更正、結構題併回)以「上線日 = 前一天」重判 —— 沒指到判定紀錄 → 每條都紅;指到 → 綠
       const strip = (entry) => entry.replace(/[((]?判定紀錄\s*(?:D\d+\s*[、,,和與及]?\s*)+[))]?/g, '')
       const marked = (anchor.evidence || []).filter(entry => DECISION_MARKER_RE.test(entry) && /\d{4}-\d{2}-\d{2}/.exec(entry)?.[0] === '2026-12-14')
