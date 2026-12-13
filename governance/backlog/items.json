@@ -17646,7 +17646,8 @@
         "2026-12-13 量具假候選 11 個:Verify static (a)/(b) 是 0.1.0-beta.162 拆格(ci.yml:85)後的新名,舊名在 17 輪失敗裡紅 13 次;Hook CI replay 1/6–5/6、Nightly harness 2/3、layout body edges 1/4–3/4 是分片,同一步在第 0 格真擋過(ci.yml:4242 / :4401 / :3512)",
         "2026-12-13 其餘 59 格窗內確實 0 次,但 50 輪全是 pkg/b162 一個 PR 的 43 小時、瀏覽器 job 在 17 輪失敗裡只跑過 10–12 次 = 沒機會擋;靜態四條(全盲時唯一准用的退場證據)逐道對過,沒有一道寫得出「退場後由哪個必過閘接手(閘名 + 檔:行)」→ 不提名。安全 / 發版 / 供應鏈 / 可攜性 / 封閉環境與 12 格對照組本來就留",
         "2026-12-13 重疊那一對:A(ci.yml:134 出貨 manifest、a11y 清單、授權聲明、llms.txt、react-hooks)與 B(ci.yml:4005 axe 全掃)一起紅的兩輪紅的是不同的事;A 在 49003022267 單獨紅在 react-hooks lint(B 被取消、結構上也看不到)→ 不是重複,兩邊都留(BL-439 原判留不變)",
-        "2026-12-13 順手:scripts/lib/defense-health.mjs:451 的說明仍寫「零捕獲 /<候選數>」帶在鍵裡,BL-348 起已改放 detail —— 說明改正(內容不實,必修類)"
+        "2026-12-13 順手:scripts/lib/defense-health.mjs:451 的說明仍寫「零捕獲 /<候選數>」帶在鍵裡,BL-348 起已改放 detail —— 說明改正(內容不實,必修類)",
+        "2026-12-13 新窗重判(BL-482 /knowledge-prune,3 個 PR、127 次 PR CI、改以步驟為單位 127 個候選):本項 70 個 job 層候選「全留」的結論不變;新窗唯一判合併的是 verify-static 重複的根目錄建置(ci.yml:852 併進 :130,commit ae4dc9a8)—— 本項的 job 層讀法下 verify-static 這個 job 有別的步驟擋過,所以那一步不在 70 個裡"
       ],
       "goalLink": {
         "block": "worth-it",
@@ -17775,10 +17776,10 @@
       "id": "BL-482",
       "oldIds": [],
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "done",
       "valueGate": "③",
       "rootCause": "zero-catch-measurement-display-name-as-identity",
-      "title": "零捕獲 / 重疊量具拿 job 顯示名當身分、窗只有一個 PR:拆格與分片造出假候選,沒機會擋被算成擋不到",
+      "title": "零捕獲 / 重疊量具拿 job 顯示名當身分、窗只有一個 PR:量具 7 條已修(eng1),程式實際用的 3 個 PR 窗已照 /knowledge-prune D6 逐支判完 —— 候選 127 步合併 1、留 126;判「留」沒有地方記的結構缺口另開 BL-490",
       "suggestion": "照 D6 報告「量具怎麼修」7 條:(1) 身分用 ci.yml 的 job 鍵(依失敗 run 的 head_sha 讀那一版 ci.yml 還原顯示名)、(2) 單位降到步驟、分片各格合併(與 defense-overlap.mjs stepKey 同一種鍵)、(3) defense-overlap.mjs:53 SHARD_SUFFIX 與 defense-health.mjs:472 / :596 / :1141 一併去掉 GitHub 加的「 (a)」、(4) 窗以 PR 數或天數定並附每道的機會數,低於門檻標「量不到」不列候選(M37 第八種形狀)、(5) 被取代的 run 裡真紅也算(排除準備步驟取消後 always() 連帶紅)、(6) 母體扣掉 CI scope 路由 job、(7) 重疊量具列出反例。判定表四格兩面對照:拆格前舊名失敗 → 新名算擋過;分片 0/6 擋 → 1/6 不列;只在 part c 跑的步驟擋 → part a 照列;取消 run 的 always() 連帶紅 → 不算。修好、窗拉到多個 PR 後再判一次零捕獲",
       "evidence": [
         "defense-health/zero-catch",
@@ -17790,13 +17791,18 @@
         "2026-12-13 真實歷史重放(只讀;GitHub 回應存檔後經 readDefenseHealth 整條接線,ci.yml@head_sha 用 git):D6 那一窗(pkg/b162 50 次 = 1 個 PR,17 失敗 + 30 取消)假候選從 11 個變成 0 個 —— 那 11 個所屬的 4 個 job 修後各有擋過的步驟(verify-static 5、hooks-ci-replay 1、verify-nightly-harness-for-changes 1、verify-browser-layout-edges 1);job 層零捕獲 70 → 28;步驟層母體 174、擋過 22、候選 152、量不到 0。重疊那一對(BL-439 的鍵)把取消的 run 算進來後有反例 run 48864772966、49003022267,不再是候選(只看失敗 run 時同一個鍵照舊出現,鍵相容)",
         "2026-12-13 窗拉到多個 PR 再判一次(pkg/b162 + pkg/b161,116 次 PR CI:55 失敗 + 49 取消):job 層零捕獲 11 個(42 個 job);步驟層擋過 47、候選 127、量不到 0;第一次讀有 3 筆 job 清單回 GitHub 5xx → 量具照實回「量不到」(不讀成零捕獲),重讀後才判。3 個 PR 的窗沒在本機跑:未認證 API 每小時 60 次,要再約 100 次;合併後 release:status(認證)每輪自動以 3 個 PR 的窗判",
         "2026-12-13 規格核對(tmp/wip-2026-11-25-backup/notes/b163/spec-check-eng1.md 必修 A / B):量具 7 條已做到;規格最後一句「修好、窗拉到多個 PR 後再判一次零捕獲」只重量了計數、沒照 D6 逐支判退場 / 合併 / 留,程式實際用的 3 個 PR 窗也沒跑 → 改回 in-progress。另:本項一結,defense-health/zero-catch 這個鍵就沒有未結待辦點名(scripts/lib/defense-health.mjs 的 defenseMergeStop),release:auto 會在合併前停 —— 審查者用兩份待辦清單實跑對照過。剩下:合回後用認證的 release:status 取 3 個 PR 窗的候選,逐支照 knowledge-prune D6 判,判完才改 done",
-        "2026-12-13 排法:合回後的零捕獲再判照 /knowledge-prune 整輪走(Phase 0–5,validate-knowledge-prune-run.mjs 驗),不另寫一個只為了讓計數器收掉的 prune commit(M37)。同一輪一併判 SessionStart 的 hook 數觸發:上次 prune 收尾(84eb821f)記 Phase0-After 51,但那個 commit 的樹已是 52 支 —— 多的是 161 在量完之後才加的 check_review_page_publish.sh(唯一掛在 artifact 發布工具上的檢查,守給 user 看的決策頁,初判留),162 / 163 沒有新增 hook(lib/_stop_block.sh 是 _* helper 不算);收尾 commit 記 Phase0-After 第二格 52"
+        "2026-12-13 排法:合回後的零捕獲再判照 /knowledge-prune 整輪走(Phase 0–5,validate-knowledge-prune-run.mjs 驗),不另寫一個只為了讓計數器收掉的 prune commit(M37)。同一輪一併判 SessionStart 的 hook 數觸發:上次 prune 收尾(84eb821f)記 Phase0-After 51,但那個 commit 的樹已是 52 支 —— 多的是 161 在量完之後才加的 check_review_page_publish.sh(唯一掛在 artifact 發布工具上的檢查,守給 user 看的決策頁,初判留),162 / 163 沒有新增 hook(lib/_stop_block.sh 是 _* helper 不算);收尾 commit 記 Phase0-After 第二格 52",
+        "2026-12-13 /knowledge-prune(pkg/b163-prune,base ff73b1e2)讀程式實際用的 3 個 PR 窗(readDefenseHealth,認證 API 只讀):pkg/b163(#195)7 次、pkg/b162 94 次、pkg/b161 26 次,共 127 次 PR CI(55 紅、56 被取代);ci.yml 依 head_sha 讀 108 版(git 5、contents API 103)。第一次讀有 5 次失敗 / 被取代的 job 清單讀不到 → 照實回「量不到」、重讀;第二次與存檔那次都完整且結果相同。零捕獲:母體 175 步、擋過 47、候選 127、量不到 1(verify-browser-datatable-pinned › DataTable pinned alignment gate,機會 0)。對照組:存檔回應離線重算的 127 個與程式逐字相同",
+        "2026-12-13 逐支照 D6 判(報告 tmp/wip-2026-11-25-backup/notes/b163/prune-bl482.md,附 127 步逐步表):合併 1 —— ci.yml verify-static「Build the root production app (deep audit build-production-app)」(:852,窗內跑完 20 次、擋 0)與同格「Root production app build」(:130)同 job、同格、同工作目錄、指令逐字相同 npm run --silent build,併成一步(commit ae4dc9a8;11180983 把因此位移的 scroll-perception-budget.mjs:74 行號引用跟著移、aa1b9f41 重生 control-plane 快照;深度稽核 build-production-app 仍對得到 :131);留 126 —— job 自己的建置前提 63、準備 / 儀器前提 5、PR 上唯一一份的真檢查 51(含 DataTable 4 步,本包不准動)、對照組 / 自測 7;退場 0(靜態四條沒有一道寫得出「退場後誰擋」)",
+        "2026-12-13 重疊(同一窗,可用 96 次):候選 9 對 / 7 個鍵,突變確認全部量不到 → 照 D1 不判重疊,全留;一起紅的 run 各有 3–17 步同時新紅(同一個上游壞掉)。7 個鍵裡 2 個由 BL-439 點名;其餘 5 個與 defense-health/zero-catch 在本項結掉後沒人點名(scripts/lib/defense-health.mjs:605 defenseMergeStop)→ 改由 BL-490 點名",
+        "2026-12-13 hook 數:52(hooks/lib/_hook_count.sh),上次 prune 收尾 51;多的 check_review_page_publish.sh 判留 —— 唯一掛在 artifact 發布工具上的檢查(registrations.json:55),遙測全盲(audit:hook-quality observation.blind = true)不得以零筆提名;三支 prune commit(ae4dc9a8 / 11180983 / aa1b9f41)的 Phase0-After 記 207/52/47391/19"
       ],
       "goalLink": {
         "block": "worth-it",
         "component": "worth-check"
       },
-      "verifiedAt": "90891756"
+      "verifiedAt": "90891756",
+      "doneRef": "0.1.0-beta.163"
     },
     {
       "id": "BL-483",
@@ -17983,6 +17989,32 @@
         "none": "發版流程可靠性(補建出來的版本與正常發布一樣會同步到範本)"
       },
       "doneRef": "0.1.0-beta.163"
+    },
+    {
+      "id": "BL-490",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "②",
+      "rootCause": "defense-health-keep-verdict-not-recorded",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-check"
+      },
+      "title": "零捕獲 / 檢查重疊判「留」之後沒有地方記:發現鍵不帶讀數、候選留在窗裡就一直在,判完的待辦一結就沒人點名、release:auto 合併前停",
+      "suggestion": "(1) 判定紀錄進 repo:/knowledge-prune 每判一支(零捕獲的步驟鍵 / 重疊的 A 步驟鍵)寫一列「鍵、判定(留 / 合併 / 退場)、理由、判定時的窗(PR 與 run 數)、commit」,防線健康只把沒判過、或判過之後指令 / 名字變了的列成發現(仿技能執行紀錄 skillLastRun 的讀法);(2) 零捕獲母體扣掉 job 自己的建置前提(Build publishable libraries and declarations / Build the Storybook the browser gates load:本窗 127 個候選裡 63 個,判了也永遠留);(3) rule-placement.md:168「一整批的發現鍵帶讀數(零捕獲候選數、CI 時間餘裕 job 數…)」照改後的做法重寫,宣告「觸發層級」的 @implements 一次重審。判定表兩面對照:判過留的鍵 → 不列;同一鍵指令變了 → 重列;建置前提 → 不進母體",
+      "evidence": [
+        "defense-health/zero-catch",
+        "defense-health/overlap/Governance control plane(套件測試 + provider-neutral 殘留) › Governance control-plane suites",
+        "defense-health/overlap/Hook CI replay › Replay blocking hooks over the DS tree(BL-279)",
+        "defense-health/overlap/Nightly harness tests touched by this change › Nightly-only harness tests whose import closure this change touches",
+        "defense-health/overlap/Verify browser(escape and focus contract control group) › Escape and focus contract — control group (browser)",
+        "defense-health/overlap/Verify browser(overlay nested dismiss) › Nested overlay dismiss + spreadsheet click-outside (browser)",
+        "2026-12-13 scripts/lib/defense-health.mjs:517 零捕獲發現鍵固定是 defense-health/zero-catch(BL-348 起不帶讀數)、:605 defenseMergeStop 對任何沒有未結待辦點名的發現停;/knowledge-prune 判「留」沒有地方記,候選在窗內就一直在 → 判完的待辦(BL-477、BL-482)一結,同一個發現又沒人點名(BL-482 evidence 規格核對已用兩份待辦清單實跑對照過)。價值閘 ②:不點名 release:auto 就在合併前停,弄壞已做好的發版流程;BL-420 是 user 12-11 要的 CI 自動提醒清理,判完的候選每輪照樣提醒 = 提醒不準",
+        "2026-12-13 BL-482 /knowledge-prune 3 個 PR 窗(127 次 PR CI):零捕獲候選 127 步判合併 1、留 126,其中 63 步是 job 自己的建置前提;重疊 9 對 / 7 個鍵全留(突變確認量不到),BL-439 點名 2 個,其餘 5 個(上列)與零捕獲由本項點名。報告 tmp/wip-2026-11-25-backup/notes/b163/prune-bl482.md",
+        "2026-12-13 /knowledge-prune D5-01:rule-placement.md:168「一整批的發現鍵帶讀數(零捕獲候選數、CI 時間餘裕 job 數、凍結名單長度):讀數一變舊的點名就對不上、再停一次,這是點名的到期」—— 零捕獲(defense-health.mjs:517)與 CI 時間餘裕(BL-046 點名 defense-health/ci-headroom)的鍵已不帶讀數,這一句對它們不成立;宣告「觸發層級」的 @implements 61 檔 87 處(不含 .claude / .agents 生成鏡像;含鏡像 82 檔 129 處;計法:git grep -o -E '@implements +[^ ]*rule-placement\\.md#觸發層級' HEAD -- . ':!.claude' ':!.agents';2026-12-13 規格核對必修 M1 更正:原寫「46 檔 72 處」重現不了),單獨改要全部重審,併進本項一次改"
+      ],
+      "verifiedAt": "aa1b9f410ad00da6d69399a613f68776b4f22fa3"
     }
   ]
 }
