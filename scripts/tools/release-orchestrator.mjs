@@ -8,7 +8,7 @@ import { nextConsumerVersion } from '../lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from '../lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
 import { classifyFullSuite, expectedCiJobNames, runIsFullSuiteGreen } from '../lib/ci-full-suite.mjs'
-import { DEFENSE_MERGE_STOP, defenseMergeStop, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage } from '../lib/defense-health.mjs'
+import { DEFENSE_MERGE_STOP, adapterFailureGitDir, defenseMergeStop, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage } from '../lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, resolve, join } from 'node:path'
@@ -3989,7 +3989,7 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
       // BL-337:hook 入口一般模式放行的紀錄(寫入端 run-provider-hook.mjs recordAdapterFailure 寫在共用 git 目錄;只印不擋)
       readAdapterFailures: () => {
         const common = spawnSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: ROOT, encoding: 'utf8' })
-        return readAdapterFailureLog(common.status === 0 ? common.stdout.trim() : null)
+        return readAdapterFailureLog(adapterFailureGitDir(common.status === 0 ? common.stdout.trim() : null)) // BL-500:副本跑時讀主資料夾那一份
       },
     })
     const complete = readout.falseReds?.ok && readout.zeroCatch?.ok && readout.shouldFire.every(item => item.verdict !== 'unmeasured')

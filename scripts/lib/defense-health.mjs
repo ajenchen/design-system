@@ -36,7 +36,7 @@
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { debtIdsOf, judgeDue } from './implements-debt.mjs'
@@ -988,6 +988,7 @@ export function formatDefenseHealthLines(health) {
   }
   lines.push(...formatCheckLedgerLines(health?.checkLedger, health))
   lines.push(...formatAdapterFailureLines(health?.adapterFailures), ...formatConsumerReportLines(health?.consumerReports), ...formatUserFollowupLines(health?.userFollowups))
+  lines.push(...formatContextCostLines(health?.contextCost), ...formatMainFolderLagLines(health?.mainFolderLag))
   const findings = Array.isArray(health?.findings) ? health.findings : null
   if (!findings) lines.push('   🚫 發現清單:沒有讀回 —— release:auto 不合併(證明不了每一項發現都有人點名)')
   else {
@@ -1053,7 +1054,7 @@ function readOverlap({ historyError, history, scheduleFiles, ciWorkflowFile, rea
  * readBacklog() → items 陣列或 null;deepAuditLastAt() → Date 或 null;workflowRunFiles = on: workflow_run 的 workflow 檔名。
  * 篩選寫在網址上 ≠ 回來的就是那種東西(GitHub 對不認得的參數靜默忽略):每一筆都拿自己的欄位對一次篩選,對不上 = 量不到。
  */
-export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readAdapterFailures, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, readCiDocsAt = null, componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), now = new Date() }) {
+export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readAdapterFailures, readMainFolder = null, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, readCiDocsAt = null, componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), now = new Date() }) {
   const backlogItems = (() => { try { return readBacklog() } catch { return null } })()
   const health = { schedules: monitors ? escalateScheduledMonitors({ monitors, backlogItems }) : null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
   const base = `repos/${repository}/actions/workflows`
@@ -1177,6 +1178,8 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   try { health.thresholds = thresholdLedger() } catch (error) { health.thresholds = { state: 'unreadable', reason: error.message } }
   // 只印不擋的三個讀數(BL-337 / BL-350 / BL-341 G-13;不進 findings,見 summarizeAdapterFailures 上方說明)
   if (readAdapterFailures) { try { health.adapterFailures = readAdapterFailures() } catch (error) { health.adapterFailures = { state: 'unreadable', reason: error.message } } }
+  // BL-500:主資料夾落後 origin/main(沒注入 = 用同一個 git 讀,主資料夾 = GOVERNANCE_RELEASE_CONSENT_DIR 指的那份或這一份;只印不擋)
+  try { health.mainFolderLag = readMainFolder ? readMainFolder() : readMainFolderLag({ git, now }) } catch (error) { health.mainFolderLag = { state: 'unreadable', reason: error.message } }
   const tagList = git(['for-each-ref', '--format=%(refname:short)%09%(creatordate:short)', 'refs/tags/v*'])
   const tagDates = tagList?.ok ? parseReleaseTagDates(tagList.stdout) : null
   let components = []
@@ -1206,6 +1209,8 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   health.frozenLists = FROZEN_LIST_FILES.map((file) => { const { base, head, baseState } = listPair(file); return frozenListGrowth({ file, base, head, baseAbsent: baseState === 'absent' }) })
   let ledger = null
   try { ledger = readMergeLedger() } catch { ledger = null }
+  // BL-500:context 成本(合回點紀錄的 contextCost;這一版最後一筆對上一版最後一筆;只印不擋)
+  health.contextCost = contextCostTrend(ledger, version)
   { const { base, head, baseState } = listPair(GOAL_COVERAGE_FILE); health.goalCoverage = goalCoverageHealth({ head, base, baseState, version, ledger }) }
   const headSha = git(['rev-parse', 'HEAD'])
   health.mergePoints = classifyMergePoints(ledger, { version, branchMerges: branchMergeCommits(git, ledger?.trackFrom ?? null), head: headSha?.ok ? headSha.stdout.trim() || null : null })
@@ -1340,6 +1345,108 @@ export function formatAdapterFailureLines(log) {
 /** 版號 → 可比的數字陣列(0.1.0-beta.161 → [0,1,0,161])。 */
 const versionKey = (version) => String(version).replace(/^v/, '').split(/[.-]/).map((part) => (/^\d+$/.test(part) ? Number(part) : part)).filter((part) => typeof part === 'number')
 const compareVersions = (a, b) => { const x = versionKey(a); const y = versionKey(b); for (let i = 0; i < Math.max(x.length, y.length); i += 1) { const d = (x[i] ?? -1) - (y[i] ?? -1); if (d) return d } return 0 }
+
+// ── 只印不擋的讀數(續):context 成本、主資料夾落後 origin/main(BL-500)──────────────────────────────────
+// 同上一段:先量、不進 findings(不進合併前停點);讀不到 = 量不到。比上一版漲多少才列候選、候選交誰,判定住
+// packages/design-system/ds-canonical/skills/governance-health/SKILL.md Phase 2「2e」,本檔只算數字。
+
+/** 合回點一筆的 contextCost(寫入者 scripts/tools/agent-token-readback.mjs --record;定義見該檔 summarizeContextCost)→ 印用的讀數。純函式。 */
+function contextReadings(merge) {
+  const cost = merge.contextCost
+  const percent = (part) => (cost.contextTokens ? Math.round((part / cost.contextTokens) * 1000) / 10 : null)
+  return {
+    id: merge.id, version: merge.version, calls: cost.calls,
+    fixedLoadTokens: cost.fixedLoad?.estTokens ?? null, over300kPercent: percent(cost.over300kTokens), subagentPercent: percent(cost.subagentContextTokens),
+    hookChars: cost.hookContext?.chars ?? null, hookP90Ms: cost.hookLatency?.p90Ms ?? null, hookSampled: cost.hookLatency?.calls ?? 0, toolCalls: cost.toolCalls ?? null,
+  }
+}
+
+/**
+ * context 成本趨勢(純函式):這一版(version;沒給 = ledger 裡最新的版)最後一筆有 contextCost 的合回點,對上一版(版號比它小的最新一版)最後一筆。
+ * 沒有 contextCost 的筆略過 —— 0.1.0-beta.163 之前的合回點都沒有這一欄,記成量不到、不當成 0。
+ */
+export function contextCostTrend(ledger, version = null) {
+  if (!ledger || !Array.isArray(ledger.merges)) return { ok: false, reason: `讀不到 ${MERGE_POINT_LEDGER}` }
+  const rows = ledger.merges.filter((merge) => merge?.contextCost && typeof merge.version === 'string')
+  const target = version ?? rows.map((merge) => merge.version).sort(compareVersions).at(-1) ?? null
+  const current = rows.filter((merge) => merge.version === target).at(-1) ?? null
+  const earlier = rows.filter((merge) => target && compareVersions(merge.version, target) < 0)
+  const previousVersion = earlier.map((merge) => merge.version).sort(compareVersions).at(-1) ?? null
+  const previous = earlier.filter((merge) => merge.version === previousVersion).at(-1) ?? null
+  return { ok: true, version: target, current: current ? contextReadings(current) : null, previous: previous ? contextReadings(previous) : null }
+}
+
+export function formatContextCostLines(trend) {
+  if (trend === undefined) return []
+  if (!trend?.ok) return [`   ⚠️ context 成本:量不到(${trend?.reason || '沒有讀回'})`]
+  if (!trend.current) return [`   ⚠️ context 成本:量不到 —— ${trend.version ?? '這一版'} 還沒有記了 contextCost 的合回點(寫入者 agent-token-readback.mjs --record;0.1.0-beta.163 前的紀錄沒有這一欄)`]
+  const { current, previous } = trend
+  const n = (value) => (value === null || value === undefined ? '量不到' : Number(value).toLocaleString('en-US'))
+  const change = (field, unit = '') => {
+    if (!previous || previous[field] === null || current[field] === null) return ''
+    const delta = previous[field] ? Math.round(((current[field] - previous[field]) / previous[field]) * 100) : null
+    return `(上一版 ${n(previous[field])}${unit}${delta === null ? '' : `,${delta >= 0 ? '+' : ''}${delta}%`})`
+  }
+  return [
+    `   ⓘ context 成本(合回點 ${current.id},${current.version};${previous ? `對上一版 ${previous.version} 的 ${previous.id}` : '上一版沒有記 contextCost,比不了'};比上一版漲多少列候選由 /governance-health 判):`,
+    `      固定載入約 ${n(current.fixedLoadTokens)} token${change('fixedLoadTokens')}、超過 30 萬的 context ${n(current.over300kPercent)}%${change('over300kPercent', '%')}、子代理佔 ${n(current.subagentPercent)}%${change('subagentPercent', '%')}、` +
+      `hook 注入 ${n(current.hookChars)} 字${change('hookChars')}、hook 延遲 p90 ${n(current.hookP90Ms)} ms${change('hookP90Ms')}(樣本 ${n(current.hookSampled)} 次 / 工具呼叫 ${n(current.toolCalls)} 次:沒有輸出的 hook 不留紀錄)`,
+  ]
+}
+
+/**
+ * 主資料夾落後 origin/main(純函式)。主資料夾 = session 開在的那一份 checkout(它的 hook 跑的是它自己檢出的程式;2026-12-07–13 舊版入口洪水的根因)。
+ * missing = origin/main 有、主資料夾 HEAD 沒有的 commit(由舊到新,{ sha, at });落後天數 = 最舊那一個到現在幾天。null = 量不到。
+ */
+export function mainFolderLag({ folder = null, head = null, missing = null, originMain = null, via = null, now = new Date() } = {}) {
+  if (!head) return { state: 'unreadable', folder, reason: '讀不到主資料夾 HEAD' }
+  if (!Array.isArray(missing)) return { state: 'unreadable', folder, head, reason: `讀不到 ${head.slice(0, 9)}..origin/main` }
+  if (!missing.length) return { state: 'read', folder, head, originMain, via, behind: 0, days: 0 }
+  const oldestAt = missing[0].at
+  const days = Math.floor(((now.getTime() - Date.parse(oldestAt)) / 86_400_000) * 10) / 10
+  return { state: 'read', folder, head, originMain, via, behind: missing.length, days: Number.isFinite(days) ? days : null, oldestAt }
+}
+
+/**
+ * 從 git 讀主資料夾落後(注入 git 與 env;git(args, cwd?) → { ok, stdout })。主資料夾 = GOVERNANCE_RELEASE_CONSENT_DIR 指向的那一份
+ *(發版同意收據目錄往上兩層是它的 git 目錄,同 release-orchestrator.mjs skillRunGitDirectories);沒設 = 這一份就是主資料夾。
+ * 比的是這一份的 origin/main(release:status 剛讀過的那一份);主資料夾的 HEAD 這裡沒有這個物件時,改用主資料夾自己的 origin/main(via 記下來)。
+ */
+/** session 專案那一份(主資料夾)的 git 目錄:GOVERNANCE_RELEASE_CONSENT_DIR 往上兩層(同 release-orchestrator skillRunGitDirectories);沒設 = null(這一份就是主資料夾)。 */
+export function mainFolderGitDir(env = process.env) {
+  return env.GOVERNANCE_RELEASE_CONSENT_DIR ? resolve(env.GOVERNANCE_RELEASE_CONSENT_DIR, '..', '..') : null
+}
+
+/**
+ * hook 入口出錯 / 降級的紀錄要讀哪一份 git 目錄(BL-500):寫入端 run-provider-hook.mjs recordAdapterFailure 寫在 hook 跑的那一份
+ *(session 專案 = 主資料夾)。release:status 在副本跑時(設了 GOVERNANCE_RELEASE_CONSENT_DIR)讀主資料夾,否則讀這一份 —— 改前副本永遠讀到「沒有紀錄」。
+ */
+export function adapterFailureGitDir(gitCommonDir, env = process.env) {
+  return mainFolderGitDir(env) ?? gitCommonDir
+}
+
+export function readMainFolderLag({ env = process.env, git, now = new Date() }) {
+  const gitDir = mainFolderGitDir(env)
+  const folder = gitDir ? dirname(gitDir) : REPO_ROOT.replace(/\/$/, '')
+  const inMain = (args) => git(gitDir ? ['--git-dir', gitDir, ...args] : args)
+  const headRead = inMain(['rev-parse', 'HEAD'])
+  const head = headRead?.ok ? headRead.stdout.trim() || null : null
+  if (!head) return mainFolderLag({ folder, now })
+  const here = git(['cat-file', '-e', `${head}^{commit}`])?.ok
+  const run = here ? git : inMain
+  const originRead = run(['rev-parse', 'origin/main'])
+  const log = run(['log', '--reverse', '--format=%H%x09%cI', `${head}..origin/main`])
+  const missing = log?.ok ? log.stdout.split('\n').filter(Boolean).map((line) => { const [sha, at] = line.split('\t'); return { sha, at } }) : null
+  return mainFolderLag({ folder, head, missing, originMain: originRead?.ok ? originRead.stdout.trim() : null, via: here ? 'this-checkout' : 'main-folder-origin', now })
+}
+
+export function formatMainFolderLagLines(lag) {
+  if (lag === undefined) return []
+  if (!lag || lag.state !== 'read') return [`   ⚠️ 主資料夾落後 origin/main:量不到(${lag?.reason || '沒有讀回'}${lag?.folder ? `;${lag.folder}` : ''})`]
+  const where = `HEAD ${lag.head.slice(0, 9)}、origin/main ${lag.originMain ? lag.originMain.slice(0, 9) : '量不到'}${lag.via === 'main-folder-origin' ? '(主資料夾自己的 origin/main,可能沒 fetch)' : ''};${lag.folder}`
+  if (!lag.behind) return [`   ⓘ 主資料夾落後 origin/main:0 天(${where})`]
+  return [`   ⚠️ 主資料夾落後 origin/main:${lag.behind} 個 commit,最舊一個 ${lag.days ?? '量不到'} 天前(${lag.oldestAt})—— session 的 hook 跑的是主資料夾檢出的舊程式(${where})`]
+}
 
 /** `git for-each-ref --format=%(refname:short)%09%(creatordate:short) refs/tags/v*` 的輸出 → [{ version, date }](依版號排序)。 */
 export function parseReleaseTagDates(stdout) {

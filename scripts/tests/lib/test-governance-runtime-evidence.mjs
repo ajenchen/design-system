@@ -300,6 +300,7 @@ for (const bad of ['/tmp/escape', '../escape', 'audit/../escape', 'audit\\escape
       'infra/governance/runtime/.gitignore',
       'governance/benchmarks/README.md',
       'governance/benchmarks/fetch.sh',
+      'governance/benchmarks/changelog-cursor.txt',
     ]) {
       const destination = join(root, relativePath)
       mkdirSync(dirname(destination), { recursive: true })
@@ -332,19 +333,30 @@ for (const bad of ['/tmp/escape', '../escape', 'audit/../escape', 'audit\\escape
       assert.equal(ignored(relativePath).status, 1, `canonical policy source must remain versionable:${relativePath}`)
     }
 
+    // BL-500:CHANGELOG 網址回 CHANGELOG 形狀(版本由新到舊;第二個版本 = 游標檔的起點),CHANGELOG_FIXTURE=html 時回 GitHub HTML 頁(對照組)
+    const cursorVersion = readFileSync(join(REPO_ROOT, 'governance/benchmarks/changelog-cursor.txt'), 'utf8').split('\n').find(line => line.trim() && !line.trim().startsWith('#')).trim()
     const curlStub = join(stubRoot, 'curl')
     writeFileSync(curlStub, `#!/bin/sh
 out=''
+url=''
 while [ "$#" -gt 0 ]; do
   if [ "$1" = '-o' ]; then
     shift
     out="$1"
+  else
+    url="$1"
   fi
   shift
 done
 [ -n "$out" ] || exit 2
 mkdir -p "$(dirname "$out")"
-printf 'offline benchmark fixture\\n' > "$out"
+case "$url" in
+  *CHANGELOG.md)
+    if [ "\${CHANGELOG_FIXTURE:-}" = html ]; then printf '<!DOCTYPE html>\\n<html><body>\\n## 9.9.9\\n</body></html>\\n' > "$out"
+    elif [ "\${CHANGELOG_FIXTURE:-}" = noheading ]; then printf 'Moved Permanently\\n' > "$out"
+    else printf '# Changelog\\n\\n## 9.9.9\\n\\n- new feature\\n\\n## ${cursorVersion}\\n\\n- already read\\n' > "$out"; fi ;;
+  *) printf 'offline benchmark fixture\\n' > "$out" ;;
+esac
 `)
     chmodSync(curlStub, 0o755)
     const beforeOutsideRuntime = repositoryFiles(root)
@@ -365,10 +377,17 @@ printf 'offline benchmark fixture\\n' > "$out"
       'infra/governance/runtime/benchmarks/external-ds-snapshots/polaris-components.html',
       'infra/governance/runtime/benchmarks/external-ds-snapshots/material3-foundations.html',
       'infra/governance/runtime/benchmarks/external-ds-snapshots/atlassian-components.html',
+      'infra/governance/runtime/benchmarks/official-docs/hooks-guide.html',
       'infra/governance/runtime/benchmarks/last-fetch.txt',
     ]) {
       assert.equal(existsSync(join(root, relativePath)), true, `benchmark fetcher omitted runtime artifact:${relativePath}`)
     }
+    // BL-500:游標之後的新版本只有 9.9.9;已讀的那一版不列
+    const since = readFileSync(join(root, 'infra/governance/runtime/benchmarks/changelog-since-cursor.md'), 'utf8')
+    assert.match(since, /^## 9\.9\.9$/m, 'new CHANGELOG version above the read cursor must be listed')
+    assert.doesNotMatch(since, new RegExp(`^## ${cursorVersion.replace(/\./g, '\\.')}$`, 'm'), 'the already-read cursor version must not be listed again')
+    assert.equal(readFileSync(join(root, 'infra/governance/runtime/benchmarks/changelog-latest.txt'), 'utf8').trim(), '9.9.9')
+    assert.match(fetched.stdout, /新版本 1 個/)
     assert.equal(existsSync(join(root, '.claude/benchmarks')), false, 'benchmark fetcher revived the retired provider cache')
     const afterOutsideRuntime = repositoryFiles(root)
       .filter(relativePath => !relativePath.startsWith('infra/governance/runtime/'))
@@ -377,6 +396,36 @@ printf 'offline benchmark fixture\\n' > "$out"
       execFileSync('git', ['-C', root, 'status', '--porcelain', '--untracked-files=all'], { encoding: 'utf8' }),
       '',
       'benchmark fetcher dirtied a clean clone',
+    )
+    // BL-500 對照組:CHANGELOG 網址回 GitHub HTML 頁(2026-06-26 那次的樣子,即使裡面有一行像版本標題)或轉址說明(沒有版本標題)
+    // → 都不算抓到、不覆蓋上一份
+    const changelogPath = join(root, 'infra/governance/runtime/benchmarks/claude-code-features.md')
+    const goodCopy = readFileSync(changelogPath, 'utf8')
+    for (const fixture of ['html', 'noheading']) {
+      const rejected = spawnSync('/bin/bash', ['governance/benchmarks/fetch.sh'], {
+        cwd: root,
+        env: { ...process.env, GOVERNANCE_PROJECT_DIR: root, PATH: `${stubRoot}:/usr/bin:/bin`, CHANGELOG_FIXTURE: fixture },
+        encoding: 'utf8',
+      })
+      assert.equal(rejected.status, 0, rejected.stderr || rejected.stdout)
+      assert.match(rejected.stdout, /Claude Code CHANGELOG \(content is not a CHANGELOG/, `${fixture} response must be rejected as a CHANGELOG`)
+      assert.equal(readFileSync(changelogPath, 'utf8'), goodCopy, `a rejected ${fixture} fetch must not overwrite the last good CHANGELOG`)
+    }
+    // --mark-read:只改追蹤的游標檔那一行(註解保留),移到這次抓到的最新版本
+    const cursorPath = join(root, 'governance/benchmarks/changelog-cursor.txt')
+    const cursorBefore = readFileSync(cursorPath, 'utf8')
+    const marked = spawnSync('/bin/bash', ['governance/benchmarks/fetch.sh', '--mark-read'], {
+      cwd: root,
+      env: { ...process.env, GOVERNANCE_PROJECT_DIR: root, PATH: `${stubRoot}:/usr/bin:/bin` },
+      encoding: 'utf8',
+    })
+    assert.equal(marked.status, 0, marked.stderr || marked.stdout)
+    const cursorAfter = readFileSync(cursorPath, 'utf8')
+    assert.equal(cursorAfter, cursorBefore.replace(new RegExp(`^${cursorVersion.replace(/\./g, '\\.')}$`, 'm'), '9.9.9'), 'only the cursor line changes; comments stay')
+    assert.equal(
+      execFileSync('git', ['-C', root, 'status', '--porcelain', '--untracked-files=all'], { encoding: 'utf8' }).trim(),
+      'M governance/benchmarks/changelog-cursor.txt',
+      '--mark-read writes only the tracked cursor file',
     )
   } finally {
     rmSync(root, { recursive: true, force: true })

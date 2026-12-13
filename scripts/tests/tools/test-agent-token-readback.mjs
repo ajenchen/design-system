@@ -10,6 +10,7 @@ import test from 'node:test'
 import {
   buildMergeEntry, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, parseBudgetLine, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
   backlogIdsOf, capsProblems, mergeStops, summarizeStops,
+  CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, summarizeContextCost,
 } from '../../tools/agent-token-readback.mjs'
 
 const usageLine = (id, at, usage, extra = {}) => JSON.stringify({
@@ -304,4 +305,77 @@ test('ledger 加欄:每包 backlog / models / stops、協調者 stops、caps 版
   assert.match(validateLedger({ schemaVersion: 1, merges: [badBacklog] }).join('\n'), /backlog 要是 BL 編號陣列/)
   const { backlog: _b, models: _m, stops: _s, ...oldShape } = entry.packages[0]
   assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [{ ...entry, coordinator: null, packages: [oldShape] }] }), [], '161 的舊形狀(沒有這幾欄)照樣合格')
+})
+
+// ── BL-500:context 成本(夾具照 2026-12-13 主 session 紀錄的真形狀:attachment.type instructions / skill_listing /
+// hook_success(durationMs)/ hook_additional_context(content 陣列)/ hook_blocking_error(blockingError 物件))────────
+const att = (attachment, at, uuid) => JSON.stringify({ type: 'attachment', timestamp: at, uuid, attachment })
+const toolUse = (id, at, usage, toolIds) => usageLine(id, at, usage, { message: { id, model: 'claude-opus-5-5', role: 'assistant', content: toolIds.map((toolId) => ({ type: 'tool_use', id: toolId, name: 'Bash', input: {} })), usage: { input_tokens: usage[0], output_tokens: usage[1], cache_read_input_tokens: usage[2], cache_creation_input_tokens: usage[3] } } })
+
+test('BL-500 parseTranscriptLine:固定載入、hook 注入、hook 毫秒各認得;其餘 attachment 照舊只算時間', () => {
+  const t = '2026-12-14T01:00:00.000Z'
+  const instructions = parseTranscriptLine(att({ type: 'instructions', files: [{ path: '/r/CLAUDE.md', content: 'ab' }, { path: '/r/AGENTS.md', content: '治理c' }] }, t, 'u1'))
+  assert.deepEqual([instructions.kind, instructions.part, instructions.chars, instructions.cjk, instructions.files.length], ['fixed-load', 'instructions', 5, 2, 2])
+  assert.equal(parseTranscriptLine(att({ type: 'skill_listing', content: '- a: 技能' }, t, 'u2')).part, 'skills')
+  const ran = parseTranscriptLine(att({ type: 'hook_success', hookName: 'PreToolUse:Bash', hookEvent: 'PreToolUse', toolUseID: 'toolu_1', durationMs: 711 }, t, 'u3'))
+  assert.deepEqual([ran.kind, ran.ms, ran.injected, ran.call], ['hook', 711, null, 'toolu_1'])
+  assert.equal(parseTranscriptLine(att({ type: 'hook_additional_context', hookEvent: 'PreToolUse', toolUseID: 'toolu_1', content: ['提示', 'xy'] }, t, 'u4')).injected, 5)
+  assert.equal(parseTranscriptLine(att({ type: 'hook_blocking_error', hookEvent: 'Stop', toolUseID: 's1', blockingError: { blockingError: '回覆語言閘', command: 'command hook 1' } }, t, 'u5')).injected, 5)
+  assert.equal(parseTranscriptLine(att({ type: 'environment', snapshot: {} }, t, 'u6')).kind, 'time', '其他 attachment 照舊')
+  assert.deepEqual(countChars('a中b'), { chars: 3, cjk: 1 })
+})
+
+test('BL-500 summarizeContextCost:超過 30 萬只算超出的部分、子代理佔比、平行 hook 取最大再算 p90;沒有資料 = null(量不到),不是 0', () => {
+  const t = (minute) => `2026-12-14T01:${String(minute).padStart(2, '0')}:00.000Z`
+  const main = createUsageAccumulator()
+  for (const line of [
+    att({ type: 'instructions', files: [{ path: '/r/AGENTS.md', content: 'x'.repeat(1000) }] }, t(0), 'i1'),
+    att({ type: 'skill_listing', content: '技'.repeat(100) }, t(0), 's1'),
+    toolUse('m1', t(1), [0, 1, 250_000, 0], ['toolu_a']),
+    toolUse('m2', t(2), [0, 1, 340_000, 10_000], ['toolu_b', 'toolu_c']),
+    att({ type: 'hook_success', hookName: 'PreToolUse:Bash', hookEvent: 'PreToolUse', toolUseID: 'toolu_a', durationMs: 100 }, t(1), 'h1'),
+    att({ type: 'hook_success', hookName: 'PreToolUse:Bash', hookEvent: 'PreToolUse', toolUseID: 'toolu_a', durationMs: 900 }, t(1), 'h2'),
+    att({ type: 'hook_success', hookName: 'PostToolUse:Edit', hookEvent: 'PostToolUse', toolUseID: 'toolu_b', durationMs: 5000 }, t(2), 'h3'),
+    att({ type: 'hook_additional_context', hookEvent: 'PreToolUse', toolUseID: 'toolu_a', content: ['一二三'] }, t(1), 'h4'),
+  ]) main.add(parseTranscriptLine(line))
+  const sub = createUsageAccumulator()
+  sub.add(parseTranscriptLine(toolUse('s1', t(3), [0, 1, 100_000, 0], [])))
+  const cost = summarizeContextCost([{ contextParts: main.result().contextParts, isSubagent: false }, { contextParts: sub.result().contextParts, isSubagent: true }])
+  assert.equal(CONTEXT_EXCESS_FROM, 300_000)
+  assert.equal(cost.calls, 3)
+  assert.equal(cost.toolCalls, 3)
+  assert.equal(cost.contextTokens, 700_000)
+  assert.equal(cost.over300kTokens, 50_000, '只算 350K 那一次超出的 50K;250K 那一次不算')
+  assert.equal(cost.subagentContextTokens, 100_000)
+  assert.equal(cost.fixedLoad.instructionsChars, 1000)
+  assert.equal(cost.fixedLoad.estTokens, Math.round(1000 * 0.461 + 100 * 1.461), '非中日韓 0.461、中日韓 1.461 token/字(研究報告 2a 的迴歸係數)')
+  assert.deepEqual(cost.hookContext, { count: 1, chars: 3 })
+  assert.equal(cost.hookLatency.calls, 2, '同一次工具呼叫同一個事件的兩支平行 hook 算一次(取最大 900)')
+  assert.equal(cost.hookLatency.byEvent.PreToolUse.p90Ms, 900)
+  assert.equal(cost.hookLatency.p90Ms, 5000)
+  assert.match(formatContextCost(cost), /超過 30 萬的部分 7.1%、子代理佔 14.3%/)
+  // 對照組:沒有 instructions / 沒有帶毫秒的 hook → 量不到(null),不是 0
+  const bare = createUsageAccumulator()
+  bare.add(parseTranscriptLine(toolUse('b1', t(1), [0, 1, 10, 0], ['toolu_z'])))
+  const blind = summarizeContextCost([{ contextParts: bare.result().contextParts, isSubagent: false }])
+  assert.equal(blind.fixedLoad, null)
+  assert.equal(blind.hookLatency, null)
+  assert.match(formatContextCost(blind), /hook 延遲量不到.*工具呼叫 1 次/)
+  assert.equal(summarizeContextCost([]), null, '一份紀錄都沒有 → null')
+  assert.equal(summarizeContextCost([{ contextParts: createUsageAccumulator().result().contextParts, isSubagent: false }]), null, '有紀錄但窗內 0 次模型呼叫 → null(量不到),不是成本 0')
+  assert.deepEqual(contextCostProblems(cost), [])
+  assert.deepEqual(contextCostProblems(blind), [])
+  assert.match(contextCostProblems({ ...cost, over300kTokens: cost.contextTokens + 1 }).join('\n'), /不能大於 contextTokens/)
+  assert.deepEqual(contextCostProblems(undefined), [], '舊紀錄沒有這一欄 → 不算形狀錯(讀者記量不到)')
+})
+
+test('BL-500 fork 去重:父代理已算過的 hook 紀錄(同一個 uuid)不重算', () => {
+  const claimed = new Set()
+  const lines = [att({ type: 'hook_additional_context', hookEvent: 'PreToolUse', toolUseID: 'toolu_a', content: ['abc'] }, '2026-12-14T01:00:00.000Z', 'same')]
+  const parent = createUsageAccumulator({ claimed })
+  for (const line of lines) parent.add(parseTranscriptLine(line))
+  for (const id of parent.ids()) claimed.add(id)
+  const fork = createUsageAccumulator({ claimed })
+  for (const line of [...lines, att({ type: 'hook_additional_context', hookEvent: 'PreToolUse', toolUseID: 'toolu_b', content: ['de'] }, '2026-12-14T01:01:00.000Z', 'own')]) fork.add(parseTranscriptLine(line))
+  assert.deepEqual(fork.result().contextParts.hooks.map((hook) => hook.injected), [2], '抄來的那筆跳過,只算自己的')
 })
