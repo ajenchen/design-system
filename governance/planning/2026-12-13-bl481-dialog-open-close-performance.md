@@ -255,6 +255,8 @@ cd /private/tmp/claude-501/ds163-work/dialog-perf && node micro.mjs 2000 && node
 2. **浮層進出場動畫改成能在 compositor 跑(H3)**
    - 做法:在 `styles/tokens.css:29` 引入 tw-animate-css 之後,覆寫 `@keyframes enter` / `exit`,不含 `filter`。repo 內 0 處用 blur-in / blur-out,`blur(0)` 在畫面上等於沒有 filter。也可以順便向 tw-animate-css 回報。
    - motion spec(`tokens/motion/motion.spec.md`)要補一句「浮層動畫只動 opacity / transform」,並附上依據。
+   - **2026-12-13 更正(做法換了)**:上面「repo 內 0 處用 blur-in / blur-out」只查了 repo,漏了消費端 —— 同名覆寫 `enter` / `exit` 會讓消費端自己寫的 `animate-in blur-in` 失去模糊(規格核對抓到 343c3763 那版)。改成 DS 自己的 `overlay-enter` / `overlay-exit`(motion.css,= 外掛 enter / exit 去掉 filter),7 個浮層與 AgentPanel 改播這兩個,外掛那兩個原封不動。規格:`tokens/motion/motion.spec.md`「進出場只動不透明度與位移,不動 filter」。
+   - **2026-12-13 驗收結果**(同一個 Storybook 建置、同一個 origin、同一次載入,修前 = 注入外掛那份帶 filter 的影格):Dialog、Sheet、FileViewer、Popover、DropdownMenu、ContextMenu、Tooltip、HoverCard、AgentPanel 九個範例,`compositeFailed` 修後全部 0、修前全部 4096;進出場停在 0 / 25% / 50% / 75% 四格截圖逐像素比,36 組最大差 2(滿分 255,合成器與主執行緒疊半透明的四捨五入),眼睛看不出。第一輪 AgentPanel 有差到 214 的像素,查出是頭像光環(SVG 動畫)與「思考中」流光字兩個一直在跑的動畫被拍在不同時間點;把它們也停在 0 之後差異消失。探針與原始輸出存在交接資料夾 `notes/b163/bl481-composite-probe/`(一次性量測,不是閘;閘是 `scripts/tools/motion-ssot-invariant.mjs` M3 / M3b 與 `scripts/tools/open-close-motion-invariant.mjs`)。
    - 驗收:
      - Dialog、Sheet、Popover、DropdownMenu、HoverCard、Tooltip、ContextMenu 的 trace,`compositeFailed` 全部是 0
      - 進出場逐幀截圖和改之前像素相同

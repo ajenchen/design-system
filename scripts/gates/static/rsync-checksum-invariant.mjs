@@ -25,9 +25,9 @@
  *
  * 對照組 `--selftest`:掃描清單裡加一個**合成檔**,內容是一行不帶 `--checksum` 的 `rsync -a`;
  * 必須紅,而且紅的必須是那個合成檔(只看「有沒有紅」會被任何誤判矇混過去)。
- * @implements AGENTS.md#失敗記憶索引 「工具靜默陷阱:`rsync -a` 等長同秒跳過」 sha:0810a1c58607
- * @implements AGENTS.md#失敗記憶索引 「`--checksum`、flag 分開寫」 sha:0810a1c58607
- * @implements-reviewed 2026-12-13: AGENTS.md「失敗記憶索引」工具靜默陷阱那一格這版加了 zsh 第四種形狀「迴圈變數取名 `path` 蓋掉 PATH 之後指令全找不到」與解法「變數不取 `path` / `PATH` 同名」(0.1.0-beta.163,user 交代);本處兩句引文字沒變、意思沒變,判定不用改
+ * @implements AGENTS.md#失敗記憶索引 「工具靜默陷阱:`rsync -a` 等長同秒跳過」 sha:acac421518c5
+ * @implements AGENTS.md#失敗記憶索引 「`--checksum`、flag 分開寫」 sha:acac421518c5
+ * @implements-reviewed 2026-12-13: AGENTS.md「失敗記憶索引」工具靜默陷阱那一格這版加了 zsh 第四種形狀「變數名 `path` 蓋掉 PATH」(0.1.0-beta.163,user 交代;詳情住 historical-bugs.md,格子裡只留形狀、不另寫解法,開場檔字數上限);本處兩句引文字沒變、意思沒變,判定不用改
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, dirname, resolve, relative } from 'node:path'

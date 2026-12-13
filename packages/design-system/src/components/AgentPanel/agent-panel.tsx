@@ -517,7 +517,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
             // 這一改讓它**回到** DS 既有的浮層語言:`../Dialog/dialog.spec.md`「Overlay click:點擊 overlay 關閉」。
             // 並存 modal 時只關面板、modal 留著(2026-09-17 user 選 a 案)。鍵盤路徑:浮層時 Esc 同樣關閉(上方 useEscapeRegion)。
             onClick={onClose}
-            className="absolute z-[42] animate-in fade-in-0 duration-[var(--motion-duration-surface)] motion-reduce:animate-none"
+            className="absolute z-[42] animate-overlay-enter fade-in-0 duration-[var(--motion-duration-surface)] motion-reduce:animate-none"
           />
         )}
         <div
@@ -549,7 +549,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
             // 分隔線只有一個 owner:可拖時由 ResizeHandle 的 1px line 擁有(DataTable 欄間同款,hover/拖曳會變色);
             // 不可拖才由容器畫 border-l(app-shell aside 前例)。兩者並存 = 2px 粗線(2026-09-02 user 抓到)。
             !resizable && !isOverlay && 'border-l border-divider',
-            'animate-in fade-in-0 slide-in-from-right-4 duration-[var(--motion-duration-surface)] motion-reduce:animate-none',
+            'animate-overlay-enter fade-in-0 slide-in-from-right-4 duration-[var(--motion-duration-surface)] motion-reduce:animate-none',
             className,
           )}
           // 寬度還沒算出來(單獨使用、宿主還沒量到)的那一格先用初始寬,量到之前不畫浮層
@@ -1181,7 +1181,7 @@ const AgentMessage = React.forwardRef<HTMLDivElement, AgentMessageProps>(
               ? [
                   // break-words:長網址 / 長字串在泡泡最寬處斷行,不撐破泡泡(BL-146;同 InlineEdit 多行 view 的 break-words)
                   'max-w-[85%] rounded-md bg-secondary px-3 py-2 break-words',
-                  'animate-in fade-in-0 slide-in-from-bottom-2 duration-[var(--motion-duration-overlay)] motion-reduce:animate-none',
+                  'animate-overlay-enter fade-in-0 slide-in-from-bottom-2 duration-[var(--motion-duration-overlay)] motion-reduce:animate-none',
                 ]
               : ['w-full', AGENT_PROSE_CLASSES],
           )}
@@ -1556,7 +1556,7 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
               startIcon={StopFilled}
               aria-label={t('agent-panel', 'stopGenerating', '停止生成')}
               onClick={() => onStop?.()}
-              className="animate-in fade-in-0 duration-[var(--motion-duration-overlay)] motion-reduce:animate-none"
+              className="animate-overlay-enter fade-in-0 duration-[var(--motion-duration-overlay)] motion-reduce:animate-none"
             />
           ) : (
             <Button
@@ -1567,7 +1567,7 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
               aria-label={t('agent-panel', 'send', '送出')}
               disabled={!canSubmit}
               onClick={submit}
-              className="animate-in fade-in-0 duration-[var(--motion-duration-overlay)] motion-reduce:animate-none"
+              className="animate-overlay-enter fade-in-0 duration-[var(--motion-duration-overlay)] motion-reduce:animate-none"
             />
           )}
         </div>
@@ -2024,7 +2024,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
           'absolute inset-x-0 bottom-0 z-10 flex flex-col overflow-hidden',
           'rounded-t-lg rounded-b-none border border-b-0 border-border bg-surface-raised',
           'shadow-[var(--elevation-200)]',
-          'animate-in fade-in-0 slide-in-from-bottom-2 duration-[var(--motion-duration-overlay)] motion-reduce:animate-none',
+          'animate-overlay-enter fade-in-0 slide-in-from-bottom-2 duration-[var(--motion-duration-overlay)] motion-reduce:animate-none',
           className,
         )}
         {...props}

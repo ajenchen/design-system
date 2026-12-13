@@ -1541,7 +1541,9 @@
     "0.1.0-beta.163": {
       "changes": [],
       "errata": [],
-      "added": [],
+      "added": [
+        {"id":"0.1.0-beta.163/overlay-enter-exit-animation","target":"animate-overlay-enter / animate-overlay-exit(Tailwind 工具類;keyframes overlay-enter / overlay-exit,經 styles/tokens.css 拿到)","note":"多兩個進出場動畫工具類:跟 tw-animate-css 的 animate-in / animate-out 讀同一組 fade / zoom / slide 變數與時長曲線,只是 keyframe 不含 filter,Chromium 會把動畫交給合成器跑(2000 列背景頁開 Dialog,compositeFailed 4096 → 0)。DS 的 7 個浮層與 AgentPanel 的進場改播這兩個,畫面不變;tw-animate-css 的 animate-in / animate-out、blur-in / blur-out 照舊可用,不用改程式。","spec":"src/tokens/motion/motion.spec.md「開合動畫:何時播、怎麼收尾」","paths":["packages/design-system/src/tokens/motion/motion.css","packages/design-system/src/tokens/motion/motion.spec.md","packages/design-system/src/tokens/motion/overlay-motion.ts","packages/design-system/src/components/AgentPanel/agent-panel.tsx","packages/design-system/src/components/DropdownMenu/dropdown-menu.anatomy.stories.tsx"]}
+      ],
       "updated": [
         {"id":"0.1.0-beta.163/first-measure-after-layout","target":"useTruncated(預設 timing='effect')、ScrollArea 捲動區是否捲得動的判定","note":"首次量測不再在掛載當下同步讀版面,改由 ResizeObserver 的首次回呼(useTruncated 另有 paint 後的 rAF)送出:浮層開啟時同步讀會把一次整頁樣式重算拆成兩次,2000 列背景頁開 Dialog 的點擊處理中位數 114.8 → 70.5ms(裸 Radix 63.0ms)。isTruncated 與捲動區的 Tab 停點晚一幀到位,畫面不變;timing='layoutEffect'(Tag)照舊在 paint 前同步量。不用改程式。","spec":"src/components/Dialog/dialog.spec.md「效能」","paths":["packages/design-system/src/hooks/use-truncated.ts","packages/design-system/src/components/ScrollArea/scroll-area.tsx","packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md","packages/design-system/src/components/Dialog/dialog.spec.md"]}
       ],
@@ -1549,7 +1551,6 @@
         {"backlog":["BL-478"],"reason":"DS 自己的發版程式(scripts/tools/release-orchestrator.mjs):等必過檢查時,被取代那一輪留下的取消列不再當成紅而停下;不出貨給產品,元件畫面與 API 不變。"},
         {"backlog":["BL-477"],"reason":"DS 自己的 CI 檢查盤點(/knowledge-prune D6):零捕獲 70 個與重疊 1 對逐支判定全留,沒有改任何 CI 檢查;防線健康程式只改一行說明。不出貨給產品,元件畫面與 API 不變。"},
         {"backlog":["BL-475"],"reason":"DS 自己的發版程式與測試(scripts/tools/release-orchestrator.mjs、release-workflow.test.mjs、test-fast-scroll-gate-policy.mjs):合併說明超過 250 個 commit 時先判串得齊才轉正式、別的 repo 的錯誤訊息不再叫人 git fetch,量具標記的測試補齊;不出貨給產品,元件畫面與 API 不變。"},
-        {"paths":["packages/design-system/src/tokens/motion/motion.css","packages/design-system/src/tokens/motion/motion.spec.md","scripts/tools/motion-ssot-invariant.mjs"],"reason":"浮層進出場動畫(animate-in / animate-out)的 keyframes 拿掉 filter: blur(0) 那一項,動畫改由合成器跑(Chromium trace compositeFailed 4096 → 0);blur(0) 本來就等於沒有 filter,進出場每一幀的畫面不變,API 不變。"},
         {"backlog":["BL-480"],"reason":"DS 自己的發版前自我稽核(scripts/tools/release-self-audit.mjs):多一個必備項,照 release:auto 合併前同一支判定看防線健康,有沒點名的發現就算未解;不出貨給產品,元件畫面與 API 不變。"},
         {"backlog":["BL-479"],"reason":"DS 自己的發版程式與防線健康(scripts/tools/release-orchestrator.mjs、scripts/lib/defense-health.mjs):在乾淨副本發版時,技能執行紀錄也讀發版同意指向的那份同 repo checkout;不出貨給產品,元件畫面與 API 不變。"}
       ]

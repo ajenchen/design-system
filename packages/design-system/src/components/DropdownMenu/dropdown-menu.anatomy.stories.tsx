@@ -761,9 +761,9 @@ const StateBehaviorInner = () => {
         縮放原點 <code>--radix-dropdown-menu-content-transform-origin</code> 跟著觸發鈕的方向與對齊。</>}>
       <div className="flex gap-6 pt-2">
         <AnimationFrame label='data-state="closed"' state="closed" desc="menu 未渲染(opacity 0 / scale 95% / -8px)" />
-        <AnimationFrame label="opening" state="opening" desc="animate-in,~150ms duration" />
+        <AnimationFrame label="opening" state="opening" desc="animate-overlay-enter,~150ms duration" />
         <AnimationFrame label='data-state="open"' state="open" desc="完全 render(opacity 1 / scale 100%)" />
-        <AnimationFrame label="closing" state="closing" desc="animate-out,~150ms duration" />
+        <AnimationFrame label="closing" state="closing" desc="animate-overlay-exit,~150ms duration" />
       </div>
       <div className="text-caption text-fg-muted pt-2 border-t border-divider">
         觸發 <code>close</code> 的路徑:(a) 點擊 item(auto close)/ (b) Esc / (c) 外部點擊(onPointerDownOutside)/ (d) blur / (e) Tab / Shift+Tab。

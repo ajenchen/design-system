@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements AGENTS.md#失敗記憶索引 「DS css 不在 tokens.css aggregator 也沒被 tsx import = orphan」 sha:0810a1c58607
- * @implements-reviewed 2026-12-13: AGENTS.md「失敗記憶索引」工具靜默陷阱那一格這版加了 zsh 第四種形狀「迴圈變數取名 `path` 蓋掉 PATH 之後指令全找不到」與解法「變數不取 `path` / `PATH` 同名」(0.1.0-beta.163,user 交代);本處引文那一列字沒變、意思沒變,判定不用改
+ * @implements AGENTS.md#失敗記憶索引 「DS css 不在 tokens.css aggregator 也沒被 tsx import = orphan」 sha:acac421518c5
+ * @implements-reviewed 2026-12-13: AGENTS.md「失敗記憶索引」工具靜默陷阱那一格這版加了 zsh 第四種形狀「變數名 `path` 蓋掉 PATH」(0.1.0-beta.163,user 交代;詳情住 historical-bugs.md,格子裡只留形狀、不另寫解法,開場檔字數上限);本處引文那一列字沒變、意思沒變,判定不用改
  * @gate-contract
  *   保證: 提交的對外彙總檔 styles/tokens.css 逐字等於產生器從現在的樹算出來的內容 —— 檔頭寫「自動產生、禁止手改」這句話是真的
  *   紅: 手加 / 手刪一行 @import、或新增一個沒被元件程式匯入的元件樣式檔卻沒重跑產生器 → --check 印 DRIFT 並 exit 1;
@@ -192,7 +192,7 @@ function generate({ extraCandidates = defaultExtraCandidates(), codeImported = f
    ═══════════════════════════════════════════════════════════════════════ */
 
 `
-  // Overlay 進出場動畫 utilities(tw-animate-css;7 浮層消費 animate-in/fade/zoom/slide + --tw-enter-* 變數)。
+  // Overlay 進出場動畫 utilities(tw-animate-css;7 浮層消費 fade/zoom/slide 設的 --tw-enter-* 變數;進出場 keyframe 本身是 motion.css 的 overlay-enter / overlay-exit,BL-481)。
   // 2026-07-11 加:原 class 寫了但外掛沒裝 = 動畫全 no-op。必在 tokens 前、`@import "tailwindcss"` 後
   // (entry globals.css 已先 import tailwindcss)。tw-animate-css 為 DS package dependency,consumer
   // `@import tokens` 一次拿到。SSOT = motion.css 動畫 token → overlay-motion / disclosure-motion 共用類綁 --tw-* 變數。

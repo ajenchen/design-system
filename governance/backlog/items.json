@@ -17600,7 +17600,9 @@
         "2026-12-13 量法限制:headless 的 rAF 釘在 16.7ms,每幀時間量具無效(meta-patterns M32 (g)),要在看得見的分頁量",
         "2026-12-13 第一輪 /performance-audit(headless trace、Event Timing、LoAF;不是每幀時間)→ governance/planning/2026-12-13-bl481-dialog-open-close-performance.md:2000 列重頁面上 DS Dialog 開啟做 2 次整頁樣式重算(各約 48ms),裸 Radix 1 次;點擊處理中位數 117ms 對 62ms(CPU 4 倍 460 對 239)。多出那次 = 兩次整頁失效之間先讀版面:packages/design-system/src/hooks/use-truncated.ts:92 首次同步 check()、packages/design-system/src/components/ScrollArea/scroll-area.tsx:104-121 首次 measure;兩處拿掉後 63ms(消融)。對標 Radix / React Aria / MUI / Fluent 四家原始碼(固定 commit 或 tag + 行號,見該檔「對標表」)。",
         "2026-12-13 同一輪:所有 animate-in / animate-out 浮層(Dialog、Sheet、Popover、DropdownMenu、HoverCard、Tooltip、ContextMenu)的進出場動畫沒交給合成器:tw-animate-css keyframes 含 filter: blur(...),trace compositeFailed = 4096(Chromium 147 kFilterRelatedPropertyMayMovePixels);只拿掉 filter 那一行 → 0。repo 內 0 處用 blur-in / blur-out。",
-        "2026-12-13 浮層動畫交給合成器(commit 343c3763):packages/design-system/src/tokens/motion/motion.css 在 tw-animate-css 之後覆寫 @keyframes enter / exit、只拿掉 filter;量測頁 2000 列兩面對照 compositeFailed 修前 [4096×4] → 修後 [0×4],建置讀回只剩 1 份不含 filter 的 enter;閘 scripts/tools/motion-ssot-invariant.mjs M3(同名 keyframes 只准這一份、內容 = 外掛減 filter)+ M3b(實際生效的 keyframes 不含 filter),--selftest 與兩種突變(刪覆寫 → M3b 紅、改 exit 不透明度 → M3 紅)都紅。",
+        "2026-12-13 浮層動畫交給合成器(commit 343c3763):packages/design-system/src/tokens/motion/motion.css 在 tw-animate-css 之後覆寫 @keyframes enter / exit、只拿掉 filter;量測頁 2000 列兩面對照 compositeFailed 修前 [4096×4] → 修後 [0×4],建置讀回只剩 1 份不含 filter 的 enter;閘 scripts/tools/motion-ssot-invariant.mjs M3(同名 keyframes 只准這一份、內容 = 外掛減 filter)+ M3b(實際生效的 keyframes 不含 filter),--selftest 與兩種突變(刪覆寫 → M3b 紅、改 exit 不透明度 → M3 紅)都紅。 【2026-12-13 規格核對必修 1 更正:同名覆寫外掛的 enter / exit 會讓消費端自己寫的 animate-in blur-in 失去模糊,這版作廢;改成下一條的做法】",
+        "2026-12-13 浮層動畫交給合成器(更正版):motion.css 改宣告 DS 自己的 overlay-enter / overlay-exit(= 外掛 enter / exit 去掉 filter)與工具類 animate-overlay-enter / -exit(時長變數與外掛 animate-in / out 相同,只換影格名);overlay-motion.ts 的 ENTER_EXIT 與 agent-panel.tsx 6 處改播這兩個,外掛的 enter / exit、animate-in / out、blur-in / out 原封不動。閘 motion-ssot-invariant.mjs:M3 沒有例外(同名就紅,343c3763 那份當 selftest 樣本);M3b 驗 DS 那份 = 外掛去 filter、時長變數同外掛、DS 原始碼不用 animate-in / out;--selftest 全紅、真突變(overlay-motion.ts 改回 animate-in)M3b 紅 2 行、還原綠。open-close-motion-invariant.mjs 改認 overlay-enter / overlay-exit:正式判定 11 個成員全綠、--selftest 舊形狀全紅(sb163m 建置,8ffc2e03 + 工作樹)。",
+        "2026-12-13 合成器與像素兩面量測(同一個 Storybook 建置、同 origin、同一次載入;修前 = 注入外掛帶 filter 的影格、改名 overlay-enter / exit):Dialog、Sheet、FileViewer、Popover、DropdownMenu、ContextMenu、Tooltip、HoverCard、AgentPanel 九個範例 compositeFailed 修後全 0、修前全 4096;進出場停在 0 / 25% / 50% / 75% 截圖逐像素比,36 組最大差 2/255(合成器與主執行緒疊半透明的四捨五入)。第一輪 AgentPanel 差到 214 的像素查出是頭像光環(SVG 動畫)與「思考中」流光字被拍在不同時間點,兩者也停在 0 後消失 —— 同時證明像素比對抓得到看得見的差。探針與輸出:交接資料夾 notes/b163/bl481-composite-probe/;研究文件 governance/planning/2026-12-13-bl481-dialog-open-close-performance.md「浮層進出場動畫改成能在 compositor 跑」段的更正與驗收結果。",
         "2026-12-13 開啟不在掛載當下讀版面:use-truncated.ts 預設時機拿掉首次同步 check()(layoutEffect 照舊)、scroll-area.tsx useViewportOverflows 首次量測交給 ResizeObserver;同一量測頁 N=5 點擊處理中位數 修前 114.8 → 修後 70.5ms(裸 Radix 63.0),強制整頁重算(>1 萬元素、帶堆疊)3 → 2(裸 Radix 1;剩下多的那次是 Esc 當下還焦點,keyboard-model-canonical 定的時機,總量相同);CPU 4 倍 N=3 修後 287 對裸 Radix 255;對照組 thrash=20 照舊抓得到(強制 S/L 28/22 對 8/2)。開啟落點 lib/focus-after-trigger.ts firstOpenFocusTarget 只認輸入框 / 按鈕,不受捲動區 tabindex 晚一幀影響。規格:Dialog「效能」段、truncated-text.spec.md timing 列。 瀏覽器閘在修後建置上(另建的 storybook,確認兩檔內容與建置時相同)全綠:scroll-area-tab-stop、focus-geometry-browser-audit、overlay-story-contract(43 項)、calendar-month(356 格)、overlay-height-cap(18 格)。",
         "2026-12-13 看得見的瀏覽器每幀時間 / INP 這一輪儀器失效、不是產品裁決:內建瀏覽器分頁 visibilityState=visible、rAF 16.7ms,但 session 沒有顯示在任何視窗,Event Timing 的 presentation 248–1808ms、LoAF 最長 1003ms,10 次開關裡一半的點擊沒被處理(處理時間 0)→ 影格被系統延後送出,看不到每幀時間。要在 user 看著的視窗(或可見分頁的 Chrome)重跑:同網域、CPU 1 / 4 倍、Windows 捲軸幾何、每變體 10 次、web-vitals INP attribution(報告建議第 3 項)。",
         "2026-12-13 範圍重核(user 問「其中一個待辦會讓元件效能對標世界級的設計系統，對嗎？」):原話「元件的效能…對標世界級的設計系統，尤其是對話框的效能等等」的範圍是全部元件、對話框優先;目前只做了對話框與共用同一條開關路的 Sheet / FileViewer。下一步:對話框收尾後,其餘元件以 /performance-audit 全掃(NO-SAMPLE),先挑會被大量重複渲染或常開關的(DataTable 以外的列表、浮層、選單、Tooltip、Tabs 等),每個發現照 M26 取 ≥ 3 家一手來源比。修法一律不改畫面與互動(既有 UI/UX 不得改壞);改到看得到的地方就停下附前後圖給 user。"
@@ -17612,7 +17614,7 @@
           "source": 0,
           "sentence": "…另外元件的效能感覺也可以檢查一下對標世界級的設計系統，尤其是對話框的效能等等",
           "state": "open",
-          "reason": "0.1.0-beta.163 進行中:headless 稽核與 ≥ 3 家對標完成(governance/planning/2026-12-13-bl481-dialog-open-close-performance.md);已修兩件 —— 浮層動畫交給合成器(packages/design-system/src/tokens/motion/motion.spec.md「進出場只動不透明度與位移,不動 filter」)、開啟不在掛載當下讀版面(packages/design-system/src/components/Dialog/dialog.spec.md「效能」);還沒做:對話框以外的元件(範圍是全部元件,對話框優先)、看得見的瀏覽器每幀時間 / INP(這一輪儀器失效)、Windows 捲軸幾何、對話框內捲動的 wheel 監聽、Radix 內建整頁失效的反向現象"
+          "reason": "0.1.0-beta.163 進行中:headless 稽核與 ≥ 3 家對標完成(governance/planning/2026-12-13-bl481-dialog-open-close-performance.md);已修兩件 —— 浮層動畫交給合成器(packages/design-system/src/tokens/motion/motion.spec.md「進出場只動不透明度與位移,不動 filter」;7 種浮層與 AgentPanel 九個範例 compositeFailed 4096 → 0,逐幀像素最大差 2/255)、開啟不在掛載當下讀版面(packages/design-system/src/components/Dialog/dialog.spec.md「效能」);還沒做:對話框以外的元件(範圍是全部元件,對話框優先)、看得見的瀏覽器每幀時間 / INP(這一輪儀器失效)、Windows 捲軸幾何、對話框內捲動的 wheel 監聽、Radix 內建整頁失效的反向現象"
         }
       ]
     },
@@ -17673,6 +17675,29 @@
       "goalLink": {
         "none": "工具鏈維持最新(user 原話「所有套件都更新」的最寬讀法)"
       }
+    },
+    {
+      "id": "BL-485",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "valueGate": "①",
+      "rootCause": "npm-attestation-endpoint-cdn-pop-cached-non-json",
+      "title": "在台灣網路跑全新專案的 setup:all,卡在 npm 簽章驗證:Cloudflare 台北節點把 esbuild@0.28.2 的來源證明快取成「200 OK」兩個字(一年期),npm 讀不成 JSON 就失敗;DS 的錯誤訊息沒說是網路節點的快取壞了",
+      "suggestion": "(1)維持不跳過驗證(fail closed);npm audit signatures 失敗訊息含「invalid json response body at …/-/npm/v1/attestations/」時,DS 自己讀一次那個網址,把狀態碼、內容型別、cf-ray 節點、cf-cache-status、age 印出來,歸成具名的「簽章證明端點在這個網路節點回了快取的非 JSON」儀器失效(不是套件壞了),並寫可做的事:換一條網路(別的 CDN 節點)或等 npm 清掉快取。(2)評估等強度的第二來源:npm 來源證明同時記在 Sigstore 透明紀錄(Rekor),從那裡取同一份 bundle 驗證,台灣節點壞掉時不必卡住;做不到等強度就不做。(3)向 npm 回報這筆快取要用 user 的帳號對外發文,不由 AI 自己做。不鎖 esbuild:為了單一 CDN 節點的快取去改所有消費端的依賴不通用,下一個被快取壞的版本照樣卡",
+      "evidence": [
+        "回報原文:notes/b163/consumer-feedback/2026-12-13-162-npm-attestation-esbuild-tpe.md(162 session 轉來,針對 0.1.0-beta.162;錯誤原文「npm error FETCH_ERROR invalid json response body at https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2 reason: Unexpected token 'O', \"OK\" is not valid JSON」)",
+        "2026-12-13 163 session 自己重讀(curl,同一台機器):esbuild@0.28.2 → HTTP 200 text/plain 4B「OK」,cf-ray …-TPE、cf-cache-status HIT、age 1675208、cache-control public, max-age=31557600;對照 esbuild@0.28.1 / esbuild@0.27.0 / vite@7.1.0 → HTTP 200 application/json 約 14KB(同為 TPE HIT)。加查詢字串(?nocache=1、?v=2)與 Cache-Control: no-cache 請求標頭一樣回「OK」HIT —— 快取鍵不含查詢字串,繞不過",
+        "2026-12-13 esbuild 0.28.2 的 packument dist.attestations = {url: …/-/npm/v1/attestations/esbuild@0.28.2, provenance: slsa v1}:這一版本來就宣告有來源證明,npm 會去讀,所以不是我們能選擇略過的套件",
+        "DS 這一側:scripts/lib/governance-dependency-bootstrap.mjs:1613-1614 官方 registry 直接跑 npm audit signatures(npm CLI 自己去讀來源證明),失敗就照 npm 的原文丟出;:1619 鏡像有轉送公鑰也一樣。:1539 是鏡像沒轉送公鑰時 DS 自己讀來源證明的那條路,同樣會讀到「OK」而 JSON.parse 失敗",
+        "根因(M12 三問):要保證的是「每個帶來源證明的套件都驗過」;症狀在 CDN 節點(npm 的 Cloudflare 台北節點快取了壞回應,GitHub 雲端機器走別的節點所以 161 讀回 run 47852622415 全過);DS 能修的層是「失敗時說清楚是哪一層壞、能做什麼」與「有沒有等強度的第二來源」,不能修的層是 CDN 快取本身",
+        "影響:用 DS 新建專案、在走台北節點的網路跑 setup:all 的人(user 本機即是)都會卡在這一步;DS 本庫鎖 esbuild 0.25.12 不受影響,全新專案經 vite 的範圍解到 0.28.2(latest)",
+        "排程:價值閘 ① 成立(user 本機看得到的失敗)。DS 這一側的修法(1)只讓失敗說清楚、不會讓它過;真正解掉要 npm 清快取或換網路,所以不排進 0.1.0-beta.163(這一版已有 BL-011 / BL-481 兩項 user 交代的大項),下一版做(1)並評估(2)"
+      ],
+      "goalLink": {
+        "none": "下游新建專案的安裝流程可靠性(失敗要說得出是哪一層壞、能做什麼)"
+      },
+      "verifiedAt": "8ffc2e036"
     }
   ]
 }
