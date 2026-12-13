@@ -820,7 +820,7 @@
           "sentence": "這些難道我們都沒定義過嗎？",
           "state": "out-of-scope",
           "to": "BL-483",
-          "reason": "三題逐一查證都已有答案:凍結欄自動解凍 = data-table.spec.md:139(BL-005 原話)、多出的寬度 = column-widths.ts distributeColumnWidths(撐滿,有單元測試)、Space 時機規格沒寫 → DS 自己的 Checkbox / Switch 實測放開才切換、表格列勾選按下就切換 = 表格與 DS 不一致;BL-483 承接改規格差異表與 Space 時機"
+          "reason": "三題逐一查證都已有答案:凍結欄自動解凍 = data-table.spec.md:140(BL-005 原話)、多出的寬度 = column-widths.ts distributeColumnWidths(撐滿,有單元測試)、Space 時機規格沒寫 → DS 自己的 Checkbox / Switch 實測放開才切換、表格列勾選按下就切換 = 表格與 DS 不一致;BL-483 承接改規格差異表與 Space 時機"
         },
         {
           "source": 7,
@@ -17757,7 +17757,7 @@
       "id": "BL-483",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "datatable-benchmark-conflicts-with-decided-behavior",
       "valueGate": "③",
       "goalLink": {
@@ -17765,14 +17765,16 @@
         "component": "miss-sentences"
       },
       "title": "DataTable 與 AG Grid 37.0.0 的三處行為差異依 DS 規格結案(不需 user 拍板):凍結欄自動解凍維持 BL-005 的 Notion 式、多出的寬度維持撐滿;Space 改成放開才切換,與 DS 自己的 Checkbox / Switch 一致(剛好也與 AG Grid 37 相同)",
-      "suggestion": "(1)凍結欄自動解凍:照 data-table.spec.md:139(BL-005 source[1] 原話「跟notion 一樣的設計啊？」),不改。(2)欄總寬 < 表格寬:照 column-widths.ts distributeColumnWidths 撐滿(scripts/tests/test-distribute-column-widths.mjs 守),不改。(3)Space:data-table.spec.md:446 只寫「Space toggle」沒寫按下或放開;DS 自己的 Checkbox / Switch(Radix 按鈕,瀏覽器原生)放開才切換,表格列勾選按下就切換 —— 表格與 DS 不一致,照 DS 改成放開才切換(Shift+Space 擴選同一個時機;Ctrl+Space 不新增:DS 的 Space 本來就是加選 / 移除),:446 補時機一句,鍵盤閘補按住不放時不切換的對照組。(4)data-table.spec.md「與標竿的差異」表:三列改寫成「自有設計(依 DS 規格)」或「已對齊」,另兩列(列撐滿全寬與焦點框、多欄排序序號)實測已相同,改成已對齊。依據:user 2026-12-13 追問(原話在 BL-011 source[7])後查證,DS 內既有 canonical 優先於外部標竿(meta-patterns M23)",
+      "suggestion": "(1)凍結欄自動解凍:照 data-table.spec.md:140(BL-005 source[1] 原話「跟notion 一樣的設計啊？」),不改。(2)欄總寬 < 表格寬:照 column-widths.ts distributeColumnWidths 撐滿(scripts/tests/test-distribute-column-widths.mjs 守),不改。(3)Space:data-table.spec.md:446 只寫「Space toggle」沒寫按下或放開;DS 自己的 Checkbox / Switch(Radix 按鈕,瀏覽器原生)放開才切換,表格列勾選按下就切換 —— 表格與 DS 不一致,照 DS 改成放開才切換(Shift+Space 擴選同一個時機;Ctrl+Space 不新增:DS 的 Space 本來就是加選 / 移除),:446 補時機一句,鍵盤閘補按住不放時不切換的對照組。(4)data-table.spec.md「與標竿的差異」表:三列改寫成「自有設計(依 DS 規格)」或「已對齊」,另兩列(列撐滿全寬與焦點框、多欄排序序號)實測已相同,改成已對齊。依據:user 2026-12-13 追問(原話在 BL-011 source[7])後查證,DS 內既有 canonical 優先於外部標竿(meta-patterns M23)",
       "evidence": [
         "packages/design-system/src/components/DataTable/data-table.spec.md:51-54「與標竿的差異」四列;一手出處(2026-12-13 協調者以 curl 重讀 release-37.0.0):pinnedColumnService.ts L18 / L36-L79(L76 setColsPinned(columnsToRemove, null) = 永久解凍)/ L190-L235(右側先、左右交替);upgrading-to-ag-grid-37 index.mdoc L80-L81、L117、L183-L185、L191、L195",
         "governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md §0 第 8 點、§4.4 B6、§8.2「交 user」",
         "2026-12-13 同網域實測(ag-grid-community / ag-grid-react 37.0.0 Quartz 預設主題 vs DS storybook 343c3763;報告 tmp/wip-2026-11-25-backup/notes/b163/bl483-compare/README.md,腳本與原始數字在同夾 scripts/):① 凍結欄自動解凍:兩邊不同(DS 只解左側、先解靠中間那欄、拉回寬度恢復凍結;AG 先解右側、再解最外側、拉回不恢復);② 列撐滿全寬與焦點框疊在格上:兩邊相同(列都撐滿 1022px;焦點前後文字座標不變),差在框的樣式(DS 2px --ring、AG 1px)= 視覺照 DS token,不算差異;另發現表上沒列的一處:欄總寬 870 < 容器 1022 時 DS 把多出寬度分給各欄(SKU 100 → 152)、AG 欄寬不變右邊留空;③ Space / Ctrl+Space:兩邊不同(DS 按下就勾,AG 放開才勾);④ 多欄排序序號:兩邊相同(箭頭在前、數字在後;DS 原始碼 5371 / 5374 行)。data-table.spec.md:52-54 那三列寫「還沒跟進」有兩列不實 —— 差異表是讀文件判的、沒實測(M37)。",
-        "2026-12-13 實測(同一份建置 ds163 3b6dca97 + 新套件;腳本 tmp/wip-2026-11-25-backup/notes/b163/bl483-space-timing/space-timing-probe.mjs):焦點在元件上按住 Space 兩幀再放開 —— DS Checkbox(設計規格 overview 第一個)按住時 true、放開後 false = 放開才切換;DS Switch 按住 false、放開 true = 放開才切換;DataTable「selection-keyboard-and-shift」列內勾選框按住就變 true = 按下就切換"
+        "2026-12-13 實測(同一份建置 ds163 3b6dca97 + 新套件;腳本 tmp/wip-2026-11-25-backup/notes/b163/bl483-space-timing/space-timing-probe.mjs):焦點在元件上按住 Space 兩幀再放開 —— DS Checkbox(設計規格 overview 第一個)按住時 true、放開後 false = 放開才切換;DS Switch 按住 false、放開 true = 放開才切換;DataTable「selection-keyboard-and-shift」列內勾選框按住就變 true = 按下就切換",
+        "2026-12-13 落地(0.1.0-beta.163,分支 pkg/b163-tbl2):data-table.tsx 選取格勾選框 onKeyDown 只記「按下了」、onKeyUp 才 toggleRow(Shift+Space 同時機;焦點離開清掉);data-table.spec.md:447 補時機一句、「與標竿的差異」表改寫、「範圍」改成分工;閘 scripts/gates/browser/data-table-invariants.mjs I60(按住不放不切換的對照組;main 0aceb220 建置實跑紅 3 條、分支綠 5 條)+ meta-test ㉛"
       ],
-      "verifiedAt": "c1b414128"
+      "verifiedAt": "c1b414128",
+      "doneRef": "0.1.0-beta.163"
     },
     {
       "id": "BL-484",

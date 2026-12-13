@@ -4939,6 +4939,52 @@ for (const [label, r, c, kind] of [
   }
 }
 
+/* ── I60:列勾選框的 Space 放開才切換(2026-12-13,BL-483)──────────────────────────────────────
+ * 要保證的性質(逐字):焦點在列勾選框上,Space 按住不放(含連發)不切換、放開才切換;Shift+Space 同一個時機(放開時從錨點列擴選到這一列);
+ *   按下後焦點離開、在別處放開不切換。對齊 DS 自己的 Checkbox / Switch(Radix 按鈕,瀏覽器原生放開才補 click)。
+ * SSOT:data-table.spec.md「L2 Selection」八、a11y 預設 鍵盤那一條;「與標竿的差異」鍵盤選取列。
+ * 儀器對照:每一條先讀「之前」的值,讀不到 / 起始不是未勾 = 儀器失效;放開那一條必須真的翻面(證明按鍵送得進去、狀態讀得到),
+ *   「按住不切換」才有意義。對照組 = 「按住不放時不切換」本身:修前(按下就切換)的建置必紅 —— 2026-12-13 以 main 0aceb220 的建置實跑過
+ *   (BL-483 回報);test-data-table-invariants.mjs 在建置複本注入「Space 按下就在列勾選框上補一次 click」(= 修前的形狀)→ 必紅。 */
+{
+  const SEL_STORY = `${BASE}/iframe.html?id=design-system-components-datatable-展示--selection-keyboard-and-shift&viewMode=story`
+  const box = (i) => `[role="row"][data-row-index="${i}"] [data-column-id="__select__"] [role="checkbox"]`
+  await loadStory(SEL_STORY, box(5))
+  const checkedOf = (i) => page.evaluate((sel) => document.querySelector(sel)?.getAttribute('aria-checked') ?? null, box(i))
+  const states = async () => [await checkedOf(1), await checkedOf(2), await checkedOf(3), await checkedOf(5)]
+  const before = await states()
+  if (before.some((v) => v !== 'false')) {
+    record('I60', '儀器', false, `INSTRUMENT-FAIL 列 1 / 2 / 3 / 5 的勾選框讀不到或起始不是未勾(${JSON.stringify(before)})`)
+  } else {
+    // (1) 單獨 Space:按下(第一下)→ 連發兩下 → 放開
+    await page.focus(box(1))
+    await page.keyboard.down('Space'); let ok = await settled()
+    const heldFirst = await checkedOf(1)
+    await page.keyboard.down('Space'); await page.keyboard.down('Space'); ok = (await settled()) && ok // 第二、三下 = 按住不放的連發(repeat)
+    const heldRepeat = await checkedOf(1)
+    await page.keyboard.up('Space'); ok = (await settled()) && ok
+    const released = await checkedOf(1)
+    record('I60', '對照:按住 Space 不放(含連發)不切換', ok && heldFirst === 'false' && heldRepeat === 'false', `按下後 ${heldFirst}、連發後 ${heldRepeat}(應都是 false)`)
+    record('I60', '放開 Space → 這一列勾起來', ok && released === 'true', `aria-checked false → ${released}`)
+    // (2) Shift+Space:錨點 = 列 1(上一步),焦點到列 3,按住時列 2 / 3 不變,放開後 1–3 全勾
+    await page.focus(box(3))
+    await page.keyboard.down('Shift'); await page.keyboard.down('Space'); ok = (await settled()) && ok
+    const heldShift = [await checkedOf(2), await checkedOf(3)]
+    await page.keyboard.up('Space'); ok = (await settled()) && ok
+    await page.keyboard.up('Shift')
+    const afterShift = [await checkedOf(1), await checkedOf(2), await checkedOf(3)]
+    record('I60', 'Shift+Space 按住時不擴選(列 2 / 3 不變)', ok && heldShift.every((v) => v === 'false'), `列 2 / 3:${JSON.stringify(heldShift)}`)
+    record('I60', 'Shift+Space 放開 → 從錨點列 1 擴選到列 3', ok && afterShift.every((v) => v === 'true'), `列 1 / 2 / 3:${JSON.stringify(afterShift)}`)
+    // (3) 按下後焦點離開(Tab),在別處放開 → 原本那一列不切換(同原生按鈕)
+    await page.focus(box(5))
+    await page.keyboard.down('Space'); await page.keyboard.press('Tab'); ok = (await settled()) && ok
+    const movedAway = await page.evaluate((sel) => document.activeElement !== document.querySelector(sel), box(5))
+    await page.keyboard.up('Space'); ok = (await settled()) && ok
+    const after5 = await checkedOf(5)
+    record('I60', '按下 Space 後焦點離開、在別處放開 → 原本那一列不切換', ok && movedAway && after5 === 'false', `焦點離開 ${movedAway};列 5 ${after5}`)
+  }
+}
+
 /* ── I35:試算表 Shift+方向鍵擴大區間(2026-09-29,待辦總帳 N46)──────────────────────────────
  * 要保證的性質(逐字):有格游標時按 Shift+方向鍵,起點(格游標 `[data-selected-cell-id]`)不動、區間(`[data-range-cell]`)往那個方向長一格;
  * 第二下從上一次的終點繼續;放開 Shift 再按方向鍵 = 一般移動,區間清空、游標移到新格。
