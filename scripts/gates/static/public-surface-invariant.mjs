@@ -482,8 +482,10 @@ function selftest() {
     const missing = releaseNotesMissing(notes, notes.section.split('\n').filter((l) => !l.includes(`\`${victim}\``)).join('\n'))
     expect(missing.length === 1 && missing[0] === victim, `發版端對照組:說明段少一行 → 只指名「${victim}」,實得 ${JSON.stringify(missing)}`)
     expect(releaseNotesMissing(notes, '  ').length === notes.entries.length + 3, '發版端:讀回空白說明 = 三段與全部條目都漏(不是通過)')
-    const args = releaseCreateArgs({ tag: 'v0.1.0-beta.148', repository: 'ajenchen/design-system', gitHead: head }, notes.section)
-    expect(args.includes('--generate-notes') && args[args.indexOf('--notes') + 1] === notes.section, '發版端:建 Release 的參數把同一段當 --notes')
+    // BL-474:說明經標準輸入交給 gh(--notes-file -),不放進 argv(單一參數上限 131,072 位元組)
+    const create = releaseCreateArgs({ tag: 'v0.1.0-beta.148', repository: 'ajenchen/design-system', gitHead: head }, notes.section)
+    expect(create.args.includes('--generate-notes') && create.args[create.args.indexOf('--notes-file') + 1] === '-'
+      && !create.args.includes('--notes') && create.input === notes.section, '發版端:建 Release 時同一段經標準輸入(--notes-file -)交給 gh')
     const none = releaseLedgerNotes(head, 'v9.9.9', fakeGit)
     expect(none.entries.length === 0 && releaseNotesMissing(none, none.section).length === 0 && /^## 破壞性變更\(0 條\)$/m.test(none.section),
       '發版端:帳本沒有那一節 → 三段照樣出、各寫「沒有登記」(段一個都不省)')

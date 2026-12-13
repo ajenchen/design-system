@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url'
 import {
   CONSUMER_LOCK_REPO_PATH, FORK_MANIFEST_REPO_PATH, MANAGED_WORKFLOW_HEADING,
   managedWorkflowChanges, releaseNotesMissing, renderManagedWorkflowNotes, withManagedWorkflowNotes,
+  ARGV_SINGLE_ARG_LIMIT_BYTES, ghFailureMessage, releaseCreateArgs, releaseLedgerNotes, releaseNotesInputArgs,
 } from '../../tools/release-github-release.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -134,4 +135,51 @@ for (const version of ['0.1.0-beta.157', '0.1.0-beta.158', '0.1.0-beta.159']) {
   })
 }
 
-console.log(`✓ release-github-release 受管 workflow 檔段:${passed} 格全過(偵測 5、讀不到丟錯 6、說明與讀回 5、接線 1、真 tag 3)`)
+// (五) BL-474:說明經標準輸入交給 gh,不放進單一 argv。錨:0.1.0-beta.162(run 49067202105)帳本說明 132,301 位元組,
+// 以 --notes 傳 → Linux 單一參數上限 131,072(MAX_ARG_STRLEN)→ spawn E2BIG,印「failed (exit null): 」空白。
+const EXPECTED = { tag: 'v0.1.0-beta.999', repository: 'o/r', gitHead: HEAD }
+const longestArg = (args) => Math.max(...args.map((arg) => Buffer.byteLength(arg)))
+check('建 Release:說明超過單一參數上限也不進 argv,改經標準輸入', () => {
+  const big = '## 破壞性變更\n' + '中'.repeat(ARGV_SINGLE_ARG_LIMIT_BYTES)
+  const create = releaseCreateArgs(EXPECTED, big)
+  assert.ok(longestArg(create.args) < 1024, `最長的參數 ${longestArg(create.args)} 位元組`)
+  assert.deepEqual(create.args.slice(-2), ['--notes-file', '-'])
+  assert.equal(create.args.includes('--notes'), false)
+  assert.equal(create.input, big)
+  assert.throws(() => releaseCreateArgs(EXPECTED, '  '), /ledger sections are required/)
+  assert.throws(() => releaseNotesInputArgs(''), /ledger sections are required/)
+})
+check('接線:寫入器原始碼沒有任何 --notes argv,建立與補說明都把說明當標準輸入傳', () => {
+  const source = readFileSync(join(ROOT, 'scripts/tools/release-github-release.mjs'), 'utf8')
+  assert.equal(/'--notes',/.test(source), false, '還有把說明放進 argv 的 --notes')
+  assert.match(source, /ghRun\(ghContext, create\.args, create\.input\)/)
+  assert.match(source, /ghRun\(ghContext, \['release', 'edit', expected\.tag, '--repo', expected\.repository, \.\.\.edit\.args\], edit\.input\)/)
+})
+check('gh 沒跑起來(結束碼 null)時,錯誤訊息帶 spawn 錯誤碼與訊號,不再是空白', () => {
+  const e2big = ghFailureMessage(['release', 'create', 'v1'], { status: null, stderr: '', stdout: '', error: Object.assign(new Error('spawnSync gh E2BIG'), { code: 'E2BIG' }) })
+  assert.match(e2big, /failed \(exit null\): spawn E2BIG/)
+  assert.match(ghFailureMessage(['release', 'create', 'v1'], { status: null, signal: 'SIGTERM', stderr: '' }), /signal SIGTERM/)
+  assert.match(ghFailureMessage(['release', 'view', 'v1'], { status: 1, stderr: 'HTTP 404' }), /failed \(exit 1\): HTTP 404$/)
+  assert.match(ghFailureMessage(['release', 'view', 'v1'], { status: 1 }), /gh 沒有輸出,也沒有 spawn 錯誤/)
+})
+check('Release Recover 的寫入器跑主分支那一份(tag 樹那份可能帶著要修的錯),主分支那份有完整歷史與 tag', () => {
+  const workflow = readFileSync(join(ROOT, '.github/workflows/release-recover.yml'), 'utf8')
+  assert.match(workflow, /node "\$RUNNER_TEMP\/recovery-tools\/scripts\/tools\/release-github-release\.mjs"/)
+  assert.equal(/^\s*node scripts\/tools\/release-github-release\.mjs/m.test(workflow), false, '還有跑 tag 樹那一份寫入器')
+  const tooling = workflow.slice(workflow.indexOf('name: Checkout recovery tooling from protected main'))
+  assert.match(tooling.slice(0, tooling.indexOf('- name:', 10)), /fetch-depth: 0/)
+})
+{
+  const commit = git(['rev-parse', 'refs/tags/v0.1.0-beta.162^{commit}'])
+  check('真 tag v0.1.0-beta.162:帳本說明確實超過單一參數上限,新的建立參數照樣不超過', () => {
+    assert.equal(commit.status, 0, '本機讀不到 tag v0.1.0-beta.162(CI 的 verify-static 是 fetch-depth: 0;本機先 git fetch origin --tags)')
+    const head = commit.stdout.trim()
+    const notes = withManagedWorkflowNotes(releaseLedgerNotes(head, 'v0.1.0-beta.162', git), managedWorkflowChanges(head, 'v0.1.0-beta.162', git))
+    assert.ok(Buffer.byteLength(notes.section) > ARGV_SINGLE_ARG_LIMIT_BYTES, `162 的說明 ${Buffer.byteLength(notes.section)} 位元組`)
+    const create = releaseCreateArgs({ tag: 'v0.1.0-beta.162', repository: 'o/r', gitHead: head }, notes.section)
+    assert.ok(longestArg(create.args) < ARGV_SINGLE_ARG_LIMIT_BYTES)
+    assert.equal(create.input, notes.section)
+  })
+}
+
+console.log(`✓ release-github-release 受管 workflow 檔段:${passed} 格全過(偵測 5、讀不到丟錯 6、說明與讀回 5、接線 1、真 tag 3、BL-474 argv 5)`)

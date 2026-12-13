@@ -17,6 +17,10 @@ import {
   buildPublishedTemplatePullRequestCreateArgs,
   buildConsumerPullRequestCreateArgs,
   buildPublishMutationPlan,
+  mainReleaseContentVersusTag,
+  RECOVER_DISPATCH_EVENT,
+  RECOVER_WORKFLOW_FILE,
+  releaseContentDigest,
   filterOutPublishWorkflowRuns,
   guardingCiRuns,
   rollupRowIsRed,
@@ -229,6 +233,23 @@ test('live readbacks alone support safe resume without local candidate receipts'
     npmPackages: workflow.automation.packages.map(name => ({ name, exactVersion: false })),
   })
   assert.equal(notYetPublished[2].status, 'ready', '版號已 bump 但還沒發 → ready,不可誤判成 stale-version')
+
+  // BL-474(0.1.0-beta.162 錨):main 走過 tag、但 main 要出貨的內容就是 tag 那一份(中間只改發版工具)→ 不是 stale-version,
+  // 讀回與 consumer 照常走;出貨內容不同 → 照舊 stale-version;算不出指紋 → unreadable(不得當成相同,也不得報「版號沒升」)。
+  const movedMain = { ...published, protectedMainSha: 'b'.repeat(40) }
+  assert.deepEqual(buildFiveStepStatus(workflow, { ...movedMain, mainReleaseContent: 'same' }).map(step => step.status),
+    ['complete', 'complete', 'complete', 'complete', 'complete'], 'main 只多了不出貨的改動 → 這個版號發布的就是 main 要出貨的內容')
+  assert.deepEqual(buildFiveStepStatus(workflow, { ...movedMain, mainReleaseContent: 'different' }).map(step => step.status),
+    ['complete', 'complete', 'stale-version', 'blocked', 'blocked'])
+  assert.deepEqual(buildFiveStepStatus(workflow, { ...movedMain, mainReleaseContent: 'unreadable' }).map(step => step.status).slice(2, 4),
+    ['unreadable', 'blocked'])
+  // GitHub Release 還沒補建(npm 已發):出貨內容相同 → ready(runner 派 Recover),讀回擋著
+  const recoverPending = buildFiveStepStatus(workflow, { ...movedMain, mainReleaseContent: 'same', release: null })
+  assert.deepEqual(recoverPending.map(step => step.status).slice(2, 4), ['ready', 'blocked'])
+  assert.equal(mainReleaseContentVersusTag({ tagDigest: 'x', mainDigest: 'x' }), 'same')
+  assert.equal(mainReleaseContentVersusTag({ tagDigest: 'x', mainDigest: 'y' }), 'different')
+  assert.equal(mainReleaseContentVersusTag({ tagDigest: 'x', mainDigest: null }), 'unreadable')
+  assert.equal(mainReleaseContentVersusTag({}), 'unreadable')
 
   const beforeMergeObservation = {
     onProtectedMain: false,
@@ -839,10 +860,39 @@ test('orchestrator builds protected-main tag and repository-dispatch commands wi
 
   const resumed = buildPublishMutationPlan(workflow, { tag: 'v1.2.3', protectedMainSha, existingTagSha: protectedMainSha, versionAtReleaseCommit: '1.2.3' })
   assert.equal(resumed.operations.length, 1, 'an exact existing tag must be reused rather than recreated')
+  // BL-474:main 已走過 tag —— Release 的 bind 步要求 tag 等於 main head,重派 Release 必敗(0.1.0-beta.162 的情況)。
+  // 出貨內容相同 → 派 Release Recover(從 protected main 跑),tag commit 不換;不同 / 讀不到 / 沒量 → 不派、丟錯。
   const advancedMain = buildPublishMutationPlan(workflow, {
-    tag: 'v1.2.3', protectedMainSha: 'b'.repeat(40), existingTagSha: protectedMainSha, versionAtReleaseCommit: '1.2.3',
+    tag: 'v1.2.3', protectedMainSha: 'b'.repeat(40), existingTagSha: protectedMainSha, versionAtReleaseCommit: '1.2.3', mainReleaseContent: 'same',
   })
   assert.equal(advancedMain.releaseCommitSha, protectedMainSha, 'a later main advance must not replace the immutable tag commit')
+  assert.equal(advancedMain.operations.length, 1)
+  assert.deepEqual(advancedMain.operations[0].args, ['api', '--method', 'POST', 'repos/ajenchen/design-system/dispatches', '--input', '-'])
+  assert.deepEqual(JSON.parse(advancedMain.operations[0].input), { event_type: RECOVER_DISPATCH_EVENT, client_payload: { tag: 'v1.2.3' } })
+  assert.equal(advancedMain.watchWorkflowFile, RECOVER_WORKFLOW_FILE)
+  assert.equal(advancedMain.watchSha, 'b'.repeat(40), 'Recover 跑在 protected main 上,等它的 run 要用 main 的 sha')
+  assert.equal(plan.watchWorkflowFile, workflow.automation.publishWorkflow.file)
+  assert.equal(plan.watchSha, protectedMainSha)
+  for (const mainReleaseContent of ['different', 'unreadable', null]) {
+    assert.throws(() => buildPublishMutationPlan(workflow, {
+      tag: 'v1.2.3', protectedMainSha: 'b'.repeat(40), existingTagSha: protectedMainSha, versionAtReleaseCommit: '1.2.3', mainReleaseContent,
+    }), mainReleaseContent === 'different' ? /版號沒升/ : /讀不到不等於相同/)
+  }
+  // 常數對得上 Recover workflow 本身(檔名、repository_dispatch 的 type)
+  const recover = readFileSync(resolve(ROOT, '.github/workflows', RECOVER_WORKFLOW_FILE), 'utf8')
+  assert.match(recover, new RegExp(`types: \\[${RECOVER_DISPATCH_EVENT}\\]`))
+})
+
+test('BL-474: real tags — shipped-content digest of v0.1.0-beta.162 differs from beta.161 and is stable', () => {
+  const tagCommit = (version) => {
+    const read = spawnSync('git', ['rev-parse', `refs/tags/v${version}^{commit}`], { cwd: ROOT, encoding: 'utf8' })
+    assert.equal(read.status, 0, `本機讀不到 tag v${version}(CI 的 verify-static 是 fetch-depth: 0;本機先 git fetch origin --tags)`)
+    return read.stdout.trim()
+  }
+  const b162 = releaseContentDigest(tagCommit('0.1.0-beta.162'))
+  const b161 = releaseContentDigest(tagCommit('0.1.0-beta.161'))
+  assert.equal(mainReleaseContentVersusTag({ tagDigest: b162, mainDigest: releaseContentDigest(tagCommit('0.1.0-beta.162')) }), 'same')
+  assert.equal(mainReleaseContentVersusTag({ tagDigest: b162, mainDigest: b161 }), 'different', '真的換了出貨內容 → 必須判不同')
 })
 
 test('publish run selection ignores workflow_dispatch and stale-head failures', () => {

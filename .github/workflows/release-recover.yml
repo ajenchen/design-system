@@ -97,6 +97,8 @@ jobs:
         with:
           ref: main
           path: recovery-tools
+          # BL-474:Release 寫入器也從主分支這一份跑,它要讀 tag commit 與前一版 tag 上的帳本(git show),所以要完整歷史與 tag
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Stage recovery tooling outside the fingerprinted worktree
@@ -202,8 +204,10 @@ jobs:
       - name: Create, publish, and verify exact release assets
         env:
           GH_TOKEN: ${{ github.token }}
+        # BL-474:寫入器跑主分支那一份(修補晚於要補的版本,跟 rehydrate 工具同一個理由)。0.1.0-beta.162 的 tag 樹那份
+        # 把帳本說明放進單一 argv(132,301 位元組 > Linux 131,072)→ spawn E2BIG;用 tag 樹那份補,同一個錯會再發生一次。
         run: >-
-          node scripts/tools/release-github-release.mjs
+          node "$RUNNER_TEMP/recovery-tools/scripts/tools/release-github-release.mjs"
           --artifacts "$GITHUB_WORKSPACE/release-artifacts"
           --repository "$GITHUB_REPOSITORY"
           --tag "${{ needs.resolve-recovery-request.outputs.tag }}"

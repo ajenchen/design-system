@@ -29,22 +29,32 @@ function parseArgs(argv) {
   return values
 }
 
-function ghResult(ghContext, args) {
+function ghResult(ghContext, args, input) {
   return runClosedGh(args, {
     cwd: ROOT,
     environment: {},
     executable: ghContext.executable,
+    ...(input === undefined ? {} : { input }),
     maxOutputBytes: 16 * 1024 * 1024,
     repoRoot: ROOT,
     token: ghContext.token,
   })
 }
 
-function ghRun(ghContext, args) {
-  const result = ghResult(ghContext, args)
-  if (result.status !== 0) {
-    throw new Error(`gh ${args.slice(0, 3).join(' ')} failed (exit ${result.status}): ${(result.stderr || result.stdout || '').trim().slice(0, 1500)}`)
-  }
+/**
+ * BL-474:gh 沒跑起來(spawn 失敗:結束碼 null、stderr 空白)時,把 spawn 的錯誤碼與訊號寫進錯誤 ——
+ * 0.1.0-beta.162(run 49067202105)只印「failed (exit null): 」,看不出是 E2BIG(沒觀察到 ≠ 沒有原因,M37)。
+ */
+export function ghFailureMessage(args, result) {
+  const spawnError = result?.error ? `spawn ${result.error.code || result.error.name}: ${result.error.message}` : ''
+  const signal = result?.signal ? `signal ${result.signal}` : ''
+  const detail = [String(result?.stderr || result?.stdout || '').trim().slice(0, 1500), spawnError, signal].filter(Boolean).join(' | ')
+  return `gh ${args.slice(0, 3).join(' ')} failed (exit ${result?.status}): ${detail || '(gh 沒有輸出,也沒有 spawn 錯誤)'}`
+}
+
+function ghRun(ghContext, args, input) {
+  const result = ghResult(ghContext, args, input)
+  if (result.status !== 0) throw new Error(ghFailureMessage(args, result))
   return result.stdout
 }
 
@@ -226,13 +236,24 @@ export function withManagedWorkflowNotes(ledgerNotes, changes) {
 }
 
 // GitHub API:generate_release_notes 與 body 同時給時,body 接在自動產生的說明前面。
+// BL-474:說明一律經標準輸入交給 gh(--notes-file -),不放進單一 argv —— Linux 單一參數上限 131,072 位元組
+// (MAX_ARG_STRLEN),0.1.0-beta.162 的帳本說明 132,301 位元組 → spawn E2BIG,gh 根本沒跑(run 49067202105)。
+// 封閉執行器的標準輸入上限是 16 MiB(closed-tool-execution.mjs runClosedGh maxInputBytes 預設)。
+export const ARGV_SINGLE_ARG_LIMIT_BYTES = 131072
+export function releaseNotesInputArgs(notesText) {
+  if (typeof notesText !== 'string' || !notesText.trim()) throw new Error('release notes: the ledger sections are required (三段一段都不省)')
+  return { args: ['--notes-file', '-'], input: notesText }
+}
 export function releaseCreateArgs(expected, notesSection) {
-  if (typeof notesSection !== 'string' || !notesSection.trim()) throw new Error('release notes: the ledger sections are required (三段一段都不省)')
-  return [
-    'release', 'create', expected.tag, '--repo', expected.repository, '--verify-tag',
-    '--target', expected.gitHead, '--generate-notes', '--title', expected.tag, '--draft',
-    '--notes', notesSection,
-  ]
+  const notes = releaseNotesInputArgs(notesSection)
+  return {
+    args: [
+      'release', 'create', expected.tag, '--repo', expected.repository, '--verify-tag',
+      '--target', expected.gitHead, '--generate-notes', '--title', expected.tag, '--draft',
+      ...notes.args,
+    ],
+    input: notes.input,
+  }
 }
 
 /**
@@ -259,10 +280,8 @@ function ensureDraftReleaseNotes(ghContext, expected, notes) {
   let body = readBody()
   if (releaseNotesMissing(notes, body).length) {
     recheckRemoteTag(ghContext, expected)
-    ghRun(ghContext, [
-      'release', 'edit', expected.tag, '--repo', expected.repository,
-      '--notes', [notes.section, String(body ?? '').trim()].filter(Boolean).join('\n\n'),
-    ])
+    const edit = releaseNotesInputArgs([notes.section, String(body ?? '').trim()].filter(Boolean).join('\n\n'))
+    ghRun(ghContext, ['release', 'edit', expected.tag, '--repo', expected.repository, ...edit.args], edit.input)
     body = readBody()
   }
   const missing = releaseNotesMissing(notes, body)
@@ -336,7 +355,8 @@ async function main() {
   )
   if (!state) {
     recheckRemoteTag(ghContext, expected)
-    ghRun(ghContext, releaseCreateArgs(expected, ledgerNotes.section))
+    const create = releaseCreateArgs(expected, ledgerNotes.section)
+    ghRun(ghContext, create.args, create.input)
     state = viewRelease(ghContext, expected.repository, expected.tag)
     if (!state) throw new Error('GitHub draft creation returned success but the draft is unavailable')
   }

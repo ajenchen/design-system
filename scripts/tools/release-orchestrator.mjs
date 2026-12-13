@@ -1762,6 +1762,26 @@ export function releaseCountsAsPublished(repository, tag) {
 }
 
 /**
+ * BL-474:protected main 已經走過這個版號的 tag 時,main 上要出貨的內容是不是**就是** tag 那一份。
+ * 錨:0.1.0-beta.162 npm 三包已發布、GitHub Release 那一步因說明超過單一參數上限失敗(run 49067202105);
+ * 修發版工具的 PR 合併後 main 走過 tag,只比 commit 的 stale-version 會把它判成「版號沒升」—— 補建與讀回都停住。
+ * 要保證的性質是「protected main 上要出貨的內容已經以這個版號發布」,量它的尺與 classifyVersionBump 同一把
+ *(releaseContentDigest:npm 三包會收到的檔 ∪ 預覽看得見的檔),不另立判法:
+ *   'same'       → main 要出貨的就是 tag 那一份(中間只改了發版工具 / 治理)
+ *   'different'  → 出貨內容變了,版號沒升(照舊 stale-version)
+ *   'unreadable' → 任一邊算不出指紋(讀不到 ≠ 一樣,M37 第八種形狀)
+ */
+export function mainReleaseContentVersusTag({ tagDigest = null, mainDigest = null } = {}) {
+  if (!tagDigest || !mainDigest) return 'unreadable'
+  return tagDigest === mainDigest ? 'same' : 'different'
+}
+
+// Release Recover(.github/workflows/release-recover.yml)的派工事件與檔名:tag 已存在、main 已走過它、出貨內容相同,
+// Release workflow 的 bind 步會拒絕(tag 必須等於 main head),只能由 Recover 從 protected main 補建 GitHub Release。
+export const RECOVER_WORKFLOW_FILE = 'release-recover.yml'
+export const RECOVER_DISPATCH_EVENT = 'recover-published-release'
+
+/**
  * 版號有沒有升 —— **合併之前**就判(2026-11-28 R100,beta.152 錨)。
  *
  * 錨:PR #176(beta.152 的內容)與 #177 合併後 main CI 綠,release:auto 卻到 publish 才判 stale-version ——
@@ -3556,11 +3576,16 @@ export function buildFiveStepStatus(workflow, observation) {
       && observation.protectedMainSha
       && observation.tagCommitSha === observation.protectedMainSha,
   )
-  const staleVersion = publishedRelease && !releaseIsOfProtectedMain
+  // BL-474:main 走過 tag、但出貨內容就是 tag 那一份(mainReleaseContentVersusTag 'same')→ 不是 stale-version;
+  // 欄位缺(舊 fixture、main 就是 tag)= 照舊只比 commit;讀不到 → unreadable(不建 tag、不派發布)。
+  const mainShipsTagContent = !releaseIsOfProtectedMain && observation.mainReleaseContent === 'same'
+  const mainContentUnreadable = !releaseIsOfProtectedMain && observation.mainReleaseContent === 'unreadable'
+  const staleVersion = publishedRelease && !releaseIsOfProtectedMain && !mainShipsTagContent && !mainContentUnreadable
   // BL-281 同族(2026-12-06):release / tag 讀不到時,上面兩個判斷(已發布?是不是 main 的?)都不成立;
   // 發布 run 讀不到時分不出「在跑」與「該發」。這三種都是 'unreadable':runner 不建 tag、不派發布(讀不到 ≠ 還沒發)。
   // 欄位缺(舊 fixture、手寫觀察)照舊當成讀到了 —— 真的讀回一律由 collectLiveObservation 寫這三欄。
   const releaseInputsUnreadable = observation.releaseReadState === 'unreadable' || observation.tagReadState === 'unreadable'
+    || mainContentUnreadable
   const publish = mutablePublishedRelease
     ? 'failed'
     : releaseInputsUnreadable
@@ -3650,6 +3675,13 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
   // 發布這一步的三個輸入:讀不到 ≠ 沒有(BL-281 同族)—— 讀不到時 publish 是 'unreadable',runner 不建 tag、不派發布。
   const tagRead = retryUnreadable(() => classifyTagRefRead(gh(['api', `repos/${repository}/git/ref/tags/${encodeURIComponent(tag)}`], { allowFailure: true })))
   const tagCommitSha = tagRead.state === 'found' ? tagRead.sha : null
+  // BL-474:main 已走過 tag 時,比兩邊的出貨內容指紋(main 用它的 tree;本機沒有那些物件 → unreadable)
+  const mainReleaseContent = tagCommitSha && main?.sha && tagCommitSha !== main.sha
+    ? mainReleaseContentVersusTag({
+      tagDigest: releaseContentDigest(tagCommitSha),
+      mainDigest: typeof mainTree === 'string' && /^[a-f0-9]{40}$/.test(mainTree) ? releaseContentDigest(mainTree) : null,
+    })
+    : null
   const releaseCommitSha = tagCommitSha || main?.sha || null
   const releaseRead = retryUnreadable(() => classifyReleaseViewRead(gh(['release', 'view', tag, '--repo', repository, '--json', 'tagName,isDraft,isImmutable,isPrerelease,publishedAt,url'], { allowFailure: true })))
   const release = releaseRead.state === 'found' ? releaseRead.release : null
@@ -3711,12 +3743,15 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
     releaseConsentGaps,
     tagCommitSha,
     tagReadState: tagRead.state,
+    mainReleaseContent,
     releaseCommitSha,
     release,
     releaseReadState: releaseRead.state,
     publishRun: publishRunRead.state === 'read' ? publishRunRead.run : null,
     publishRunReadState: publishRunRead.state,
-    publishReadDetail: [tagRead.detail, releaseRead.detail, publishRunRead.detail].filter(Boolean).join(';') || null,
+    publishReadDetail: [tagRead.detail, releaseRead.detail, publishRunRead.detail,
+      mainReleaseContent === 'unreadable' ? `main 已走過 ${tag},但算不出 main 或 tag 的出貨內容指紋(本機先 git fetch origin main --tags)` : null,
+    ].filter(Boolean).join(';') || null,
     npmPackages: packages.map(name => ({ name, exactVersion: release ? npmPackageReadback(name, version) : false })),
     publishedConsumer: publishedConsumerRead?.state === 'read' ? publishedConsumerRead.run : null,
     publishedConsumerReadState: publishedConsumerRead?.state ?? null,
@@ -3958,6 +3993,7 @@ export function buildPublishMutationPlan(workflow, {
   protectedMainSha,
   existingTagSha = null,
   versionAtReleaseCommit,
+  mainReleaseContent = null,
 }) {
   validateReleaseWorkflow(workflow)
   invariant(/^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(tag), `invalid exact release tag: ${tag}`)
@@ -3974,6 +4010,24 @@ export function buildPublishMutationPlan(workflow, {
   invariant(`v${versionAtReleaseCommit}` === tag,
     `要打的 tag 是 ${tag},但 ${releaseCommitSha.slice(0, 12)} 上的版號是 ${versionAtReleaseCommit} —— ` +
     `tag 名稱與它指向的內容不符,不建 tag。版號 bump 必須先併進 protected main。`)
+  // BL-474:tag 已存在但 main 已走過它 —— 重派 Release 一定在 bind 步被拒(tag 必須等於 main head)。
+  // 出貨內容相同 → 派 Release Recover(從 protected main 跑,補建 GitHub Release);不同或讀不到 → 不派,版號要先升。
+  if (existingTagSha && existingTagSha !== protectedMainSha) {
+    invariant(mainReleaseContent === 'same',
+      `${tag} 指向 ${existingTagSha.slice(0, 12)},protected main 已走到 ${protectedMainSha.slice(0, 12)},` +
+      (mainReleaseContent === 'different'
+        ? '而且 main 的出貨內容與 tag 那一份不同 —— 版號沒升,不重派 Release(bind 步會拒),先在內容 PR 裡升版號再發。'
+        : '但算不出 main 或 tag 的出貨內容指紋(本機先 git fetch origin main --tags)—— 讀不到不等於相同,不派。'))
+    return {
+      releaseCommitSha,
+      watchWorkflowFile: RECOVER_WORKFLOW_FILE,
+      watchSha: protectedMainSha,
+      operations: [{
+        args: ['api', '--method', 'POST', `repos/${workflow.automation.repository}/dispatches`, '--input', '-'],
+        input: `${JSON.stringify({ event_type: RECOVER_DISPATCH_EVENT, client_payload: { tag } })}\n`,
+      }],
+    }
+  }
   const operations = []
   if (!existingTagSha) {
     operations.push({
@@ -3985,7 +4039,7 @@ export function buildPublishMutationPlan(workflow, {
     args: ['api', '--method', 'POST', `repos/${workflow.automation.repository}/dispatches`, '--input', '-'],
     input: `${JSON.stringify({ event_type: workflow.automation.publishWorkflow.dispatchEvent, client_payload: { tag } })}\n`,
   })
-  return { releaseCommitSha, operations }
+  return { releaseCommitSha, watchWorkflowFile: workflow.automation.publishWorkflow.file, watchSha: releaseCommitSha, operations }
 }
 
 /**
@@ -4302,6 +4356,7 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
         protectedMainSha: observation.protectedMainSha,
         existingTagSha: observation.tagCommitSha,
         versionAtReleaseCommit,
+        mainReleaseContent: observation.mainReleaseContent ?? null,
       })
       for (const operation of publishPlan.operations) gh(operation.args, { input: operation.input })
       // mutation 一送出就記帳:帶 --no-wait 時下面的 watchRun 不會執行,若等到那之後才記,
@@ -4310,9 +4365,9 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
       if (noWait) return report
       watchRun(observation.repository, waitForRun(
         observation.repository,
-        workflow.automation.publishWorkflow.file,
-        publishPlan.releaseCommitSha,
-        previousRunId,
+        publishPlan.watchWorkflowFile,
+        publishPlan.watchSha,
+        publishPlan.watchWorkflowFile === workflow.automation.publishWorkflow.file ? previousRunId : null,
       ))
       continue
     }

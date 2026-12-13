@@ -1031,7 +1031,10 @@ export const PaidStampProbe: Story = {
       const ledgerAtHead = JSON.parse(git(['show', `HEAD:${LEDGER}`]))
       const itemsAtHead = JSON.parse(git(['show', `HEAD:${ITEMS}`]))
       const { version } = reviewPageRun({ base: consentAt, head: consentAt })
-      assert.ok(ledgerAtHead.releases[version], `BL-458 夾具:帳本有 ${version} 那一節`)
+      // 剛發完一版(tag 已打在 HEAD、版號還沒升)時下一版那一節還不存在:夾具在合成帳本裡建空的一節,
+      // 不改真帳本(它是出貨檔,BL-474:改了 main 的出貨內容就與 tag 不同)。版號本身仍要讀得到。
+      assert.match(String(version ?? ''), /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/, `BL-458 夾具:讀得到下一版的版號(實得 ${version})`)
+      ledgerAtHead.releases[version] ??= { changes: [], errata: [], added: [], updated: [], noVisibleChange: [] }
       const SAID = '付款鈕改成先確認再送出'
       const SEEN = '預覽上的付款鈕我看過了可以'
       const withEntry = (reviewPage) => {
