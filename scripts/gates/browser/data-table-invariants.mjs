@@ -4945,7 +4945,8 @@ for (const [label, r, c, kind] of [
  * SSOT:data-table.spec.md「L2 Selection」八、a11y 預設 鍵盤那一條;「與標竿的差異」鍵盤選取列。
  * 儀器對照:每一條先讀「之前」的值,讀不到 / 起始不是未勾 = 儀器失效;放開那一條必須真的翻面(證明按鍵送得進去、狀態讀得到),
  *   「按住不切換」才有意義。對照組 = 「按住不放時不切換」本身:修前(按下就切換)的建置必紅 —— 2026-12-13 以 main 0aceb220 的建置實跑過
- *   (BL-483 回報);test-data-table-invariants.mjs 在建置複本注入「Space 按下就在列勾選框上補一次 click」(= 修前的形狀)→ 必紅。 */
+ *   (BL-483 回報);test-data-table-invariants.mjs 在建置複本注入「Space 按下就在列勾選框上補一次 click」(= 修前的形狀)→ 必紅(㉛)。
+ *   第 3 條的對照組另有 ㉜:注入「沒收到按下、只收到放開的那一顆列勾選框也補 click」(= 拿掉 armed 判斷)→ 第 3 條必紅。 */
 {
   const SEL_STORY = `${BASE}/iframe.html?id=design-system-components-datatable-展示--selection-keyboard-and-shift&viewMode=story`
   const box = (i) => `[role="row"][data-row-index="${i}"] [data-column-id="__select__"] [role="checkbox"]`
@@ -4975,13 +4976,26 @@ for (const [label, r, c, kind] of [
     const afterShift = [await checkedOf(1), await checkedOf(2), await checkedOf(3)]
     record('I60', 'Shift+Space 按住時不擴選(列 2 / 3 不變)', ok && heldShift.every((v) => v === 'false'), `列 2 / 3:${JSON.stringify(heldShift)}`)
     record('I60', 'Shift+Space 放開 → 從錨點列 1 擴選到列 3', ok && afterShift.every((v) => v === 'true'), `列 1 / 2 / 3:${JSON.stringify(afterShift)}`)
-    // (3) 按下後焦點離開(Tab),在別處放開 → 原本那一列不切換(同原生按鈕)
+    // (3) 按下後焦點離開(Tab),在別處放開 → 原本那一列不切換,**接到焦點的那一格也不切換**(同原生按鈕:沒收到按下的那一顆,只收到放開也不補 click)。
+    //   2026-12-13 規格核對必修 3:原本只看第 5 列,可是放開那一下落在 Tab 之後的焦點上(這則 story 是第 6 列的勾選框),
+    //   拿掉 armed 判斷 = 第 6 列被勾、第 5 列不動 → 原判定全綠。所以改成:焦點必須真的落在另一顆列勾選框上(否則這條是空話 = 儀器失效),
+    //   而且放開前後**全部**列勾選框的狀態一模一樣。對照組 = test-data-table-invariants.mjs ㉜(注入「只收到放開的那一顆也補 click」)→ 必紅。
+    const allBoxes = () => page.evaluate(() => [...document.querySelectorAll('[role="row"][data-row-index] [data-column-id="__select__"] [role="checkbox"]')]
+      .map((el) => `${el.closest('[data-row-index]').getAttribute('data-row-index')}:${el.getAttribute('aria-checked')}`).join(' '))
     await page.focus(box(5))
     await page.keyboard.down('Space'); await page.keyboard.press('Tab'); ok = (await settled()) && ok
-    const movedAway = await page.evaluate((sel) => document.activeElement !== document.querySelector(sel), box(5))
+    const landed = await page.evaluate((sel) => {
+      const a = document.activeElement
+      const onRowBox = !!a?.matches?.('[role="row"][data-row-index] [data-column-id="__select__"] [role="checkbox"]')
+      return { movedAway: a !== document.querySelector(sel), onRowBox, row: onRowBox ? a.closest('[data-row-index]').getAttribute('data-row-index') : null }
+    }, box(5))
+    const beforeUp = await allBoxes()
     await page.keyboard.up('Space'); ok = (await settled()) && ok
-    const after5 = await checkedOf(5)
-    record('I60', '按下 Space 後焦點離開、在別處放開 → 原本那一列不切換', ok && movedAway && after5 === 'false', `焦點離開 ${movedAway};列 5 ${after5}`)
+    const afterUp = await allBoxes()
+    // 分兩條記:㉛(按下就 click)會讓第 5 列在按下時就勾起來、紅在「原本那一列」;「接到焦點的那一格」只比放開前後,㉛ 不會讓它紅 → ㉜ 的紅才算數。
+    record('I60', '按下 Space 後焦點離開、在別處放開 → 原本那一列不切換', ok && landed.movedAway && /(^| )5:false( |$)/.test(afterUp), `焦點離開 ${landed.movedAway};放開後 ${afterUp}`)
+    if (!landed.onRowBox) record('I60', '按下 Space 後焦點離開、在別處放開 → 接到焦點的那一格(與其他列)不切換', false, `INSTRUMENT-FAIL Tab 之後焦點沒落在另一顆列勾選框上(${JSON.stringify(landed)}),這條量不到`)
+    else record('I60', '按下 Space 後焦點離開、在別處放開 → 接到焦點的那一格(與其他列)不切換', ok && beforeUp === afterUp, `焦點落在第 ${landed.row} 列;放開前 ${beforeUp} / 放開後 ${afterUp}`)
   }
 }
 

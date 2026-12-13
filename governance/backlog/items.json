@@ -653,7 +653,8 @@
         "2026-12-13 第 2 步卡點:每列左右 sticky lane(v37 結構)讓 pinned 快速捲動 checkerboard 變成 main 的 2–4 倍(77 對 19;拿掉 z-index 後 33–74 對 18–19);不 sticky 可過閘(25 對 16)但釘選欄會隨橫捲滑走;AG Grid 37 同一個手勢是 330 對 15–18。原型 patch 在 tmp/wip-2026-11-25-backup/notes/b163/bl011-step2-*.patch;下一個實驗是可視區高的 sticky 容器加 JS 位移",
         "2026-12-13 其餘用到的套件(第 1 步另一半,協調者做):package.json 與 packages/design-system/package.json 的 Radix 19 個直接相依升到最新修補版、lucide-react ^1.91.0、react-day-picker ^10.0.2(名字保留 react-day-picker,不改 @daypicker/react:10 版兩個名字同一份程式);npm ci 後 ds163 與對照副本已裝套件 623 包 0 差異。逐包比程式:lucide 2177 顆圖示路徑相同,只有 Camcorder、CamcorderOff、Mountain、MountainSnow 四顆改了(這四顆 12 個匯出名 DS 原始碼 0 處;對照 ChevronRight 14 處);Radix 只有重構、提示訊息改走 warning()、aria-hidden 多動態例外事件(DS 沒用)、checkbox / radio-group / switch 隱藏 input 改在 hydration 後掛;react-day-picker 10 拿掉 9 版標棄用的 16 個參數、3 個格式器與讀屏字、components.Button 與 34 個舊 class 鍵,repo 內 0 處用到(DateGrid 實際 22 個 class 鍵無一是舊鍵;對照 month_grid、day_button 抓得到),登記為帳本 changes「DateGrid.react-day-picker-10-removed-props」。影片引擎 product-story-film 的 engine 釘發布版 beta.154 與 lucide 0.577.0 不動(可重現的金樣素材)",
         "2026-12-13 兩面驗證:同一個 commit 3b6dca97 用新舊套件各建一份 Storybook,1270 則範例逐像素比對 1269 則相同,剩 1 則(agentpanel url-registry-demo-fab-probe)舊建置自己比自己也差 51–113 px,是範例本身不穩定;量具對照組:DropdownMenu 設計規格「state-behavior」在兩個 commit 的建置(8ffc2e03 加當時工作樹 vs 3b6dca97,那頁說明字改過)抓到 18169 px、同一份建置自比 0。行為差異只找到一處:Calendar 導覽小月曆點鄰月的日子,舊套件焦點落到 <body>、新套件落在新月份選中日(鍵盤操作時有焦點框),屬無障礙修正,寫進 date-grid.spec.md「A11y 預設」並登記帳本 updated「DateGrid.react-day-picker-10-behavior」。腳本、結果與差異檔在 tmp/wip-2026-11-25-backup/notes/b163/pkgup-verify/",
-        "2026-12-13 規格核對第 2 輪非必修(報告 tmp/wip-2026-11-25-backup/notes/b163/spec-check-2.md 第六節,審查者判定照錄):N1 本項逐句覆蓋第 3、5 列理由還寫「實作中 / 由協調者做」→ 順手改成已升完(同一檔本來就要動);N2 理由裡 column-widths.ts 沒寫完整路徑(components/DataTable/column-widths.ts)、N3 motion.css 註解「逐字相同」實為去空白後相同、N4 commit 訊息 DateGrid class 鍵數 19 vs 數到 17、N5 commit 訊息「623 包」vs npm ci「added 473」、N7 上一輪 N12 結論更正 —— 都不是 ①②③,只記錄;N6 改寫器對非 DS 表的 TanStack import 也會補 DataTableFeatures(帳本 do 已寫明)—— 沒有消費端這樣用的證據,不修,有下游回報走 /consumer-feedback-triage"
+        "2026-12-13 規格核對第 2 輪非必修(報告 tmp/wip-2026-11-25-backup/notes/b163/spec-check-2.md 第六節,審查者判定照錄):N1 本項逐句覆蓋第 3、5 列理由還寫「實作中 / 由協調者做」→ 順手改成已升完(同一檔本來就要動);N2 理由裡 column-widths.ts 沒寫完整路徑(components/DataTable/column-widths.ts)、N3 motion.css 註解「逐字相同」實為去空白後相同、N4 commit 訊息 DateGrid class 鍵數 19 vs 數到 17、N5 commit 訊息「623 包」vs npm ci「added 473」、N7 上一輪 N12 結論更正 —— 都不是 ①②③,只記錄;N6 改寫器對非 DS 表的 TanStack import 也會補 DataTableFeatures(帳本 do 已寫明)—— 沒有消費端這樣用的證據,不修,有下游回報走 /consumer-feedback-triage",
+        "2026-12-13 第 2 步實驗(pkg/b163-tbl2 tmp/bl011-step2、tmp/fs-exp7、tmp/align7;同網域 n=3,參考 main 90891756):(a) 錯位幀(停中央 / 停釘選欄 / 合成手勢)main 9/25、0/35、122/132;S(單一捲動盒 + sticky 釘選,AG 37 的做法)與四個變體(減圖層 S_o、列 contain S_c、預先渲染偏向捲動方向 S_x、三者合併)全部 0;F2(直向原生單一捲動盒 + 橫向 JS 位移)0。(b) 快速捲動 checkerboard 對 main 24 次:S 63(2.63 倍)、S_o 72、S_c 64、S_x 58(2.42 倍)、S_ocx 60,全部超過 1.5 倍上限;最長連續空白 S 家族 68–88ms 對 main 22ms;F2 四項比值全過;AG 37 本身約 main 的 20 倍。根因(圖層探針 + 追蹤):sticky 元素在會捲的盒子裡一定被 Chrome 拆成獨立合成圖層(StickyPosition),快捲時中央與左右釘選三層同一幀一起缺圖塊;S 拿掉 sticky 的對照組 N 每幀只缺 1 層、閘判過 → 多出來的空白就是 sticky 圖層造成的,調寫法壓不下來。決定(協調者,工程判斷,依 source[7]「如果我們定義的SSOT UI/UX合情合理就確保不要改壞但框架效能技術等可以對標標竿」與「你仔細查證我上述一整段話再看怎麼做最合理」):採 F2 —— 版面與捲軸長相照 AG 37(單一捲動盒、直捲軸在整表最右、橫捲軸跨整個寬度不分段),快速捲動不空白(2026-09-09 user 在預覽親眼看到中間整片白後建的閘,data-table-fast-scroll.mjs:39)維持不退步;只有橫向捲動技術與 AG 37 不同,登記進 data-table.spec.md「與標竿的差異」。橫捲軸用原生捲動元素當代理(拖曳、鍵盤、外觀都是瀏覽器原生),不自己畫。"
       ],
       "parts": [
         {
@@ -825,38 +826,82 @@
         {
           "source": 7,
           "sentence": "表格我們認為應該要確保符合我們一致的設計語言？",
-          "state": "open",
-          "reason": "原則寫進 data-table.spec.md 標竿段:看得見的 UI/UX 以 DS 規格為準(合理的不改,meta-patterns M23「DS 內既有 canonical 優先於外部 benchmark」),AG Grid 37.0.0 對標框架結構、捲動機制、排程與效能技術,DS 規格沒定義的行為才拿它當參照;0.1.0-beta.163 進行中,還沒對到落地處"
+          "state": "landed",
+          "reason": "標竿段「範圍」第 1 條分工(看得見的 UI/UX 照 DS 規格、框架與效能技術照 AG Grid 37.0.0);第 4 條與第 1 條相反的那句已於規格核對必修 1 改正(tmp/wip-2026-11-25-backup/notes/b163/spec-check-tbl2.md)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:38",
+              "anchor": "以本 DS 的規格為準"
+            }
+          ]
         },
         {
           "source": 7,
           "sentence": "如果我們的表格定義都是合情合理的，那應該要確保我們 SSOT的UI/UX都不會被改壞吧？",
-          "state": "open",
-          "reason": "原則寫進 data-table.spec.md 標竿段:看得見的 UI/UX 以 DS 規格為準(合理的不改,meta-patterns M23「DS 內既有 canonical 優先於外部 benchmark」),AG Grid 37.0.0 對標框架結構、捲動機制、排程與效能技術,DS 規格沒定義的行為才拿它當參照;0.1.0-beta.163 進行中,還沒對到落地處"
+          "state": "landed",
+          "reason": "標竿段「範圍」第 1 條分工(看得見的 UI/UX 照 DS 規格、框架與效能技術照 AG Grid 37.0.0);第 4 條與第 1 條相反的那句已於規格核對必修 1 改正(tmp/wip-2026-11-25-backup/notes/b163/spec-check-tbl2.md)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:38",
+              "anchor": "以本 DS 的規格為準"
+            }
+          ]
         },
         {
           "source": 7,
           "sentence": "確保符合我們一致的ds設計語言？",
-          "state": "open",
-          "reason": "原則寫進 data-table.spec.md 標竿段:看得見的 UI/UX 以 DS 規格為準(合理的不改,meta-patterns M23「DS 內既有 canonical 優先於外部 benchmark」),AG Grid 37.0.0 對標框架結構、捲動機制、排程與效能技術,DS 規格沒定義的行為才拿它當參照;0.1.0-beta.163 進行中,還沒對到落地處"
+          "state": "landed",
+          "reason": "標竿段「範圍」第 1 條分工(看得見的 UI/UX 照 DS 規格、框架與效能技術照 AG Grid 37.0.0);第 4 條與第 1 條相反的那句已於規格核對必修 1 改正(tmp/wip-2026-11-25-backup/notes/b163/spec-check-tbl2.md)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:38",
+              "anchor": "以本 DS 的規格為準"
+            }
+          ]
         },
         {
           "source": 7,
           "sentence": "所以應該是找一個最能符合我們ds一致設計語言與功能的作為標竿？",
-          "state": "open",
-          "reason": "標竿分工:功能與架構最完整的是 AG Grid 37.0.0(研究 governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md §0 第 2 點;TanStack 沒有可照的架構),設計語言的標竿是 DS 自己;寫進 spec 標竿段,0.1.0-beta.163 進行中"
+          "state": "landed",
+          "reason": "標竿段「範圍」第 1 條分工(看得見的 UI/UX 照 DS 規格、框架與效能技術照 AG Grid 37.0.0);第 4 條與第 1 條相反的那句已於規格核對必修 1 改正(tmp/wip-2026-11-25-backup/notes/b163/spec-check-tbl2.md)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:33",
+              "anchor": "只對照 AG Grid 一家"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:38",
+              "anchor": "以本 DS 的規格為準"
+            }
+          ]
         },
         {
           "source": 7,
           "sentence": "如果我們定義的SSOT UI/UX合情合理就確保不要改壞但框架效能技術等可以對標標竿？",
-          "state": "open",
-          "reason": "原則寫進 data-table.spec.md 標竿段:看得見的 UI/UX 以 DS 規格為準(合理的不改,meta-patterns M23「DS 內既有 canonical 優先於外部 benchmark」),AG Grid 37.0.0 對標框架結構、捲動機制、排程與效能技術,DS 規格沒定義的行為才拿它當參照;0.1.0-beta.163 進行中,還沒對到落地處"
+          "state": "landed",
+          "reason": "標竿段「範圍」第 1 條分工(看得見的 UI/UX 照 DS 規格、框架與效能技術照 AG Grid 37.0.0);第 4 條與第 1 條相反的那句已於規格核對必修 1 改正(tmp/wip-2026-11-25-backup/notes/b163/spec-check-tbl2.md)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:38",
+              "anchor": "以本 DS 的規格為準"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:38",
+              "anchor": "照 AG Grid Community 37.0.0;DS 規格沒定義的行為才拿 AG Grid 當參照"
+            }
+          ]
         },
         {
           "source": 7,
           "sentence": "此外，我們研究結果到底要對標什麼？",
-          "state": "open",
-          "reason": "標竿段「範圍」照上一列的分工改寫,0.1.0-beta.163 進行中"
+          "state": "landed",
+          "reason": "標竿段「範圍」第 1 條分工(看得見的 UI/UX 照 DS 規格、框架與效能技術照 AG Grid 37.0.0);第 4 條與第 1 條相反的那句已於規格核對必修 1 改正(tmp/wip-2026-11-25-backup/notes/b163/spec-check-tbl2.md)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:38",
+              "anchor": "照 AG Grid Community 37.0.0;DS 規格沒定義的行為才拿 AG Grid 當參照"
+            }
+          ]
         },
         {
           "source": 7,
@@ -17769,7 +17814,7 @@
       "evidence": [
         "packages/design-system/src/components/DataTable/data-table.spec.md:51-54「與標竿的差異」四列;一手出處(2026-12-13 協調者以 curl 重讀 release-37.0.0):pinnedColumnService.ts L18 / L36-L79(L76 setColsPinned(columnsToRemove, null) = 永久解凍)/ L190-L235(右側先、左右交替);upgrading-to-ag-grid-37 index.mdoc L80-L81、L117、L183-L185、L191、L195",
         "governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md §0 第 8 點、§4.4 B6、§8.2「交 user」",
-        "2026-12-13 同網域實測(ag-grid-community / ag-grid-react 37.0.0 Quartz 預設主題 vs DS storybook 343c3763;報告 tmp/wip-2026-11-25-backup/notes/b163/bl483-compare/README.md,腳本與原始數字在同夾 scripts/):① 凍結欄自動解凍:兩邊不同(DS 只解左側、先解靠中間那欄、拉回寬度恢復凍結;AG 先解右側、再解最外側、拉回不恢復);② 列撐滿全寬與焦點框疊在格上:兩邊相同(列都撐滿 1022px;焦點前後文字座標不變),差在框的樣式(DS 2px --ring、AG 1px)= 視覺照 DS token,不算差異;另發現表上沒列的一處:欄總寬 870 < 容器 1022 時 DS 把多出寬度分給各欄(SKU 100 → 152)、AG 欄寬不變右邊留空;③ Space / Ctrl+Space:兩邊不同(DS 按下就勾,AG 放開才勾);④ 多欄排序序號:兩邊相同(箭頭在前、數字在後;DS 原始碼 5371 / 5374 行)。data-table.spec.md:52-54 那三列寫「還沒跟進」有兩列不實 —— 差異表是讀文件判的、沒實測(M37)。",
+        "2026-12-13 同網域實測(ag-grid-community / ag-grid-react 37.0.0 Quartz 預設主題 vs DS storybook 343c3763;報告 tmp/wip-2026-11-25-backup/notes/b163/bl483-compare/README.md,腳本與原始數字在同夾 scripts/):① 凍結欄自動解凍:兩邊不同(DS 只解左側、先解靠中間那欄、拉回寬度恢復凍結;AG 先解右側、再解最外側、拉回不恢復);② 列撐滿全寬與焦點框疊在格上:兩邊相同(列都撐滿 1022px;焦點前後文字座標不變),差在框的樣式(DS 2px --ring、AG 1px)= 視覺照 DS token,不算差異;另發現表上沒列的一處(兩組情境分開記,報告 2a 節):開了欄寬調整、欄總寬 870 < 內寬 1022 時兩邊都不分配寬度、列都撐滿 1022px;沒開欄寬調整、外框 1368px 時,DS 把多出寬度分給各欄(SKU 100 → 152、Product 280 → 333,加總填滿),AG 欄寬不變(100、280…)、列撐滿 1366px、最後一欄右邊留空(2026-12-13 規格核對必修 2 更正:原句把兩組情境混成一句);③ Space / Ctrl+Space:兩邊不同(DS 按下就勾,AG 放開才勾);④ 多欄排序序號:兩邊相同(箭頭在前、數字在後;DS 原始碼 5371 / 5374 行)。data-table.spec.md:52-54 那三列寫「還沒跟進」有兩列不實 —— 差異表是讀文件判的、沒實測(M37)。",
         "2026-12-13 實測(同一份建置 ds163 3b6dca97 + 新套件;腳本 tmp/wip-2026-11-25-backup/notes/b163/bl483-space-timing/space-timing-probe.mjs):焦點在元件上按住 Space 兩幀再放開 —— DS Checkbox(設計規格 overview 第一個)按住時 true、放開後 false = 放開才切換;DS Switch 按住 false、放開 true = 放開才切換;DataTable「selection-keyboard-and-shift」列內勾選框按住就變 true = 按下就切換",
         "2026-12-13 落地(0.1.0-beta.163,分支 pkg/b163-tbl2):data-table.tsx 選取格勾選框 onKeyDown 只記「按下了」、onKeyUp 才 toggleRow(Shift+Space 同時機;焦點離開清掉);data-table.spec.md:447 補時機一句、「與標竿的差異」表改寫、「範圍」改成分工;閘 scripts/gates/browser/data-table-invariants.mjs I60(按住不放不切換的對照組;main 0aceb220 建置實跑紅 3 條、分支綠 5 條)+ meta-test ㉛"
       ],
