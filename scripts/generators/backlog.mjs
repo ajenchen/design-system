@@ -1193,6 +1193,13 @@ function selftest(root = ROOT) {
       const greenErrors = judge([{ ...anchor, decisions: [allNamed] }, ...realOther]).filter(error => error.startsWith('BL-011: 判定 D1'))
       results.push(greenErrors.length === 0)
       console.log(`${greenErrors.length === 0 ? 'PASS' : 'FAIL'}  對照:BL-011 判定點名全部 ${anchor.source.length} 則原話 → ${greenErrors.length ? `紅(${greenErrors[0]})` : '綠'}`)
+      // 接線:同兩份文件改走 validateBacklog(--check / --generate / merge-point 走的那條),不直接呼叫 decisionProblems ——
+      // validateBacklog 沒接上判定時,上面兩格照綠、這兩格紅(2026-12-14 規格核對:拿掉 validateBacklog 裡那一行 selftest 仍全綠)
+      const withAnchor = (decisions) => ({ ...doc, items: doc.items.map(item => item.id === anchor.id ? { ...anchor, decisions } : item) })
+      const wiredRed = validateBacklog(withAnchor([onlySeven]), schema).filter(error => error.startsWith('BL-011: 判定 D1'))
+      results.push(wiredRed.some(error => error.includes('source[6]')))
+      console.log(`${wiredRed.some(error => error.includes('source[6]')) ? 'PASS' : 'FAIL'}  接線:validateBacklog 跑 BL-011 判定只點 source[7] → ${wiredRed.length ? `紅、點名 source[6](${wiredRed[0].slice(0, 60)}…)` : '綠(validateBacklog 沒接判定)'}`)
+      expect('接線:validateBacklog 跑 BL-011 判定點名全部原話(比原樣不多任何一條錯)', validateBacklog(withAnchor([allNamed]), schema), false)
       // evidence 的判定字樣:2026-12-14 那三條(F2 規格核對、更正、結構題併回)以「上線日 = 前一天」重判 —— 沒指到判定紀錄 → 每條都紅;指到 → 綠
       const strip = (entry) => entry.replace(/[((]?判定紀錄\s*(?:D\d+\s*[、,,和與及]?\s*)+[))]?/g, '')
       const marked = (anchor.evidence || []).filter(entry => DECISION_MARKER_RE.test(entry) && /\d{4}-\d{2}-\d{2}/.exec(entry)?.[0] === '2026-12-14')

@@ -106,16 +106,26 @@ allow_exit() {
 # 只認「第 N 列」:2026-12-14 對交接夾 123 份提到 --brief 的 .md 實掃,加「只看 / 只讀 / 只取」會多擋 3 份核對報告(「不只看實作報告」「只看第 2 段」),
 # 只認列號則只命中錨例那一行。
 # 放行:同一行寫了「全文」(例「規格 = --brief 全文;這包負責第 3 列」)。抓不到(README 第 11 條「靠人」照實寫):SendMessage 續派(不經本 hook)、
-# 第幾列寫在別一行、用「只看 source[6]」之類不寫列號的縮法、改寫成摘要不提 --brief。沒有逐行豁免標記:補上「全文」兩字就是正確寫法。
+# 第幾列寫在別一行、用「只看 source[6]」之類不寫列號的縮法、改寫成摘要不提 --brief;交接檔不在 tmp/ 底下、不是 .md、路徑含空白、
+# 超過 8 份或超過每份前 256KB 的部分、合計大到超過系統參數上限(macOS 約 1MB,jq 讀不進 → 放行)。
+# 路徑之間用空白、引號、括號或「、,,;;::。」任一個隔開都讀得到(hook 測試 BR9–BR13)。沒有逐行豁免標記:補上「全文」兩字就是正確寫法。
 if [ "${EVENT:-}" != "PostToolUse" ]; then
   BRIEF_TEXT="$PROMPT"
   BRIEF_CWD=$(jq -r '.cwd // empty' <<<"$INPUT" 2>/dev/null)
-  BRIEF_REF_JQ='((.tool_input.prompt // "") + "\n" + (.tool_input.script // "")) | [scan("[^\\s`\"()（）,，;；「」<>]*tmp/[^\\s`\"()（）,，;；「」<>]*?\\.md")] | unique | .[:8][]'
+  # 路徑擷取:空白、引號、半形 / 全形的括號與標點(、,,;;::。「」『』【】《》<>|)都當分隔 ——
+  # 派工單常寫「讀 tmp/a.md、tmp/b.md」,「、」不當分隔時整串被當成一條不存在的路徑、兩份都讀不到(2026-12-14 規格核對實測漏擋)。
+  # 路徑前面緊貼別的字(「先讀tmp/a.md」「'tmp/a.md」「讀/Users/…」)時,讀不到再退一步:從第一個 tmp/ 起算(相對 cwd),或從第一個 / 起算(絕對路徑)。
+  BRIEF_REF_JQ='((.tool_input.prompt // "") + "\n" + (.tool_input.script // "")) | [scan("[^\\s`\"()（）,，;；:：、。「」『』【】《》<>|]*tmp/[^\\s`\"()（）,，;；:：、。「」『』【】《》<>|]*?\\.md")] | unique | .[:8][]'
   BRIEF_REFS=$(jq -r "$BRIEF_REF_JQ" <<<"$INPUT" 2>/dev/null)
   while IFS= read -r BRIEF_REF; do
     [ -n "$BRIEF_REF" ] || continue
-    case "$BRIEF_REF" in /*) BRIEF_PATH="$BRIEF_REF" ;; *) BRIEF_PATH="${BRIEF_CWD:-.}/$BRIEF_REF" ;; esac
-    [ -f "$BRIEF_PATH" ] && BRIEF_TEXT="${BRIEF_TEXT}"$'\n'"$(head -c 262144 "$BRIEF_PATH")"
+    for BRIEF_PATH in "$BRIEF_REF" "/${BRIEF_REF#*/}" "tmp/${BRIEF_REF#*tmp/}"; do
+      case "$BRIEF_PATH" in /*) ;; *) BRIEF_PATH="${BRIEF_CWD:-.}/$BRIEF_PATH" ;; esac
+      if [ -f "$BRIEF_PATH" ]; then
+        BRIEF_TEXT="${BRIEF_TEXT}"$'\n'"$(head -c 262144 "$BRIEF_PATH")"
+        break
+      fi
+    done
   done <<<"$BRIEF_REFS"
   BRIEF_HITS=$(jq -rn --arg t "$BRIEF_TEXT" '$t | split("\n")[] | select(test("--brief") and test("第\\s*[0-9]+\\s*(?:(?:[–—~～\\-、,，]|到|至)\\s*[0-9]+\\s*)*列") and (test("全文") | not))')
   if [ -n "$BRIEF_HITS" ]; then
