@@ -15,9 +15,10 @@ set -uo pipefail
 #   量的是「這次寫完的樣子」(after-image),跟磁碟上現在的樣子比:
 #   - 寫完超過 TRANSITION(表上的過渡上限 = 硬上限),而且這次寫入讓它變長 → exit 2 擋(stderr 說明)。
 #     例外:寫完的檔在檔頭(第一個 `## ` 標題之前)有檔案層級豁免標記 `@size-budget-allow: <reason>`
-#     (markdown 寫成 `<!-- @size-budget-allow: … -->`,冒號後要有理由)→ 不擋,照樣出聲提醒。
-#   - 超過 TRANSITION 但這次沒有讓它變長(刪減、原地改寫)→ 不擋,出聲提醒 —— 不然超標的檔連瘦身都改不了(M36(b) 自鎖)。
-#   - 超過 BUDGET、沒超過 TRANSITION → 只提醒(governanceContext);表格單格上限(meta-patterns 第 2 欄)也只提醒。
+#     (markdown 寫成 `<!-- @size-budget-allow: … -->`,冒號後要有理由)→ 不擋,這次變長才出聲提醒。
+#   - 超過 TRANSITION 但這次沒有讓它變長(刪減、原地改寫)→ 不擋 —— 不然超標的檔連瘦身都改不了(M36(b) 自鎖);也不出聲(2026-12-14 BL-497)。
+#   - 超過 BUDGET、沒超過 TRANSITION → 這次變長才提醒(governanceContext);表格單格上限(meta-patterns 第 2 欄)也只在這次新超標或變更長時提醒。
+#     沒變長的既有超標不出聲(每次寫到那個檔都重印同一段,12 天 126K 字元;BL-497),整樹超標由 `--check-tree`(CI 那一份)收。
 #   每則提醒都帶「this write is not blocked」,不寫「hard cap」「Must reduce」這類像在執法的字(Test 25 守著)。
 #   依據:governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md —— :12 是 user 2026-05-27 原話,
 #     同檔 :29、:33–35 的決策樹只有「P0 擋」或「不寫 hook」兩種結果;根目錄 AGENTS.md「# 治理 canonical」的「行數預算」段
@@ -294,28 +295,38 @@ EOF
   exit 2
 fi
 
+# 提醒只在「這次寫入讓它更超」時出聲(2026-12-14,BL-497):超標但這次沒變長(原地改寫、刪減)、或算不出寫完的樣子,
+# 舊寫法每次寫到那個檔都印一段同樣的提醒(12 天 126K 字元,governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md
+# 第 4 節 C5),AI 什麼都不用做。整樹超標由 CI 那一份(`--check-tree`)收;擋下(寫完超過 TRANSITION 且變長)照舊。
 MESSAGES=()
 NOT_BLOCKED="this write is not blocked"
-if [ "$AMOUNT" -gt "$TRANSITION" ]; then
-  if [ "$EXEMPT" = 1 ]; then
-    WHY="the file header declares @size-budget-allow"
-  elif [ "$CAN_BLOCK" = 1 ]; then
-    WHY="it does not grow the file; a write that grows it past the cap is blocked"
-  else
-    WHY="the after-image could not be computed from this payload, so the current file was measured"
-  fi
-  MESSAGES+=("⚠️ ${LABEL} at ${FILE_PATH} is ${AMOUNT} ${UNIT}${AUTO_NOTE}, over the transition cap ${TRANSITION} (budget ${BUDGET}; ${NOT_BLOCKED}: ${WHY}). Prefer removing or merging before appending: run /knowledge-prune or identify which section to remove.")
-elif [ "$AMOUNT" -gt "$BUDGET" ]; then
-  MESSAGES+=("⚠️ ${LABEL} at ${FILE_PATH} is ${AMOUNT} ${UNIT}${AUTO_NOTE} (budget ${BUDGET}, transition cap ${TRANSITION}; ${NOT_BLOCKED} below the transition cap). Prefer consolidating over appending. What can you remove/merge to make room?")
+GROWS=0
+[ "$CAN_BLOCK" = 1 ] && [ "$AMOUNT" -gt "$BEFORE_AMOUNT" ] && GROWS=1
+if [ "$AMOUNT" -gt "$TRANSITION" ] && [ "$GROWS" = 1 ]; then
+  # 走到這裡只剩檔頭宣告 @size-budget-allow 的檔(沒宣告又變長的已經在上面擋下)
+  MESSAGES+=("⚠️ ${LABEL} at ${FILE_PATH} is ${AMOUNT} ${UNIT}${AUTO_NOTE}, over the transition cap ${TRANSITION} (budget ${BUDGET}; ${NOT_BLOCKED}: the file header declares @size-budget-allow). This write adds $((AMOUNT - BEFORE_AMOUNT)) ${UNIT}. Prefer removing or merging before appending: run /knowledge-prune or identify which section to remove.")
+elif [ "$AMOUNT" -gt "$BUDGET" ] && [ "$AMOUNT" -le "$TRANSITION" ] && [ "$GROWS" = 1 ]; then
+  MESSAGES+=("⚠️ ${LABEL} at ${FILE_PATH} is ${AMOUNT} ${UNIT}${AUTO_NOTE} (budget ${BUDGET}, transition cap ${TRANSITION}; ${NOT_BLOCKED} below the transition cap). This write adds $((AMOUNT - BEFORE_AMOUNT)) ${UNIT}. Prefer consolidating over appending. What can you remove/merge to make room?")
 fi
 
 # 表格單格上限(目前只有 meta-patterns 的 M-rule 第 2 欄):跟整檔預算分開量,整檔沒超也照樣看;只提醒。
-if CELL_ROW="$(governance_size_cell_budget "$REL_PATH")"; then
+# 只列「這次寫入新超標或變更長」的格(寫完的樣子對照磁碟現況,同一個 M-ID 比字數);沒算出寫完的樣子就不提醒。
+if [ "$CAN_BLOCK" = 1 ] && CELL_ROW="$(governance_size_cell_budget "$REL_PATH")"; then
   IFS=$'\t' read -r CELL_LIMIT CELL_LABEL <<< "$CELL_ROW"
   OVERSIZED="$(governance_size_oversized_cells "$MEASURE_FILE" "$CELL_LIMIT")" || {
     printf 'file-size hook blocked: could not measure table cells in %s\n' "$FILE_PATH" >&2
     exit 2
   }
+  OVERSIZED_BEFORE=""
+  if [ -n "$OVERSIZED" ] && [ -f "$FILE_PATH" ]; then
+    OVERSIZED_BEFORE="$(governance_size_oversized_cells "$FILE_PATH" "$CELL_LIMIT")" || {
+      printf 'file-size hook blocked: could not measure table cells in %s\n' "$FILE_PATH" >&2
+      exit 2
+    }
+  fi
+  OVERSIZED="$(awk -F '\t' -v before="$OVERSIZED_BEFORE" '
+    BEGIN { n = split(before, rows, "\n"); for (i = 1; i <= n; i++) { split(rows[i], f, "\t"); if (f[1] != "") was[f[1]] = f[2] + 0 } }
+    !($1 in was) || ($2 + 0) > was[$1] { print }' <<< "$OVERSIZED")"
   if [ -n "$OVERSIZED" ]; then
     CELL_LIST="$(printf '%s\n' "$OVERSIZED" | awk -F '\t' '{ printf "%s%s %s chars", (NR > 1 ? ", " : ""), $1, $2 }')"
     MESSAGES+=("⚠️ ${CELL_LABEL} over ${CELL_LIMIT} chars (${NOT_BLOCKED}: the table-cell budget is a reminder): ${CELL_LIST}. Keep the rule sentence in the cell; move incident narrative to skills/design-system-audit/references/historical-bugs.md and leave a one-line index.")

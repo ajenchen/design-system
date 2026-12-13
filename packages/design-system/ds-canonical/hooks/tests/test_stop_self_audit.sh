@@ -584,6 +584,50 @@ expect_trigger_warning "Test 26: 120 筆基線 mean 6 / σ 2 → 動態門檻 10
 run_threshold_case "state-sparse" "$(printf '%s\n' "$HIGH_BASELINE" | head -n 99)"
 expect_trigger_warning "Test 27: 樣本只有 99 筆 → 仍用共識下限 5" 1 "門檻 5"
 
+# Tests 27b-27f(2026-12-14,BL-497;M37):只數 user 本人的話、只在 user 剛說的那一句有貢獻時提醒。
+# 紀錄形狀照 2026-12-13 協調者對話紀錄(背景通知 origin.kind=task-notification、別的代理 origin.kind=peer、hook 回饋「Stop hook feedback」)。
+# 與 Test 25 只差最後幾筆,紅燈 / 綠燈只可能來自 Mechanism 3 的「誰說的、何時說」判定。
+rec_m3_user() { jq -nc --arg t "$1" '{type:"user",message:{role:"user",content:[{type:"text",text:$t}]}}'; }
+rec_m3_wake() { jq -nc --arg t "$1" '{type:"user",origin:{kind:"task-notification",producer:"session-task"},message:{role:"user",content:("<task-notification>\n<summary>" + $t + "</summary>\n</task-notification>")}}'; }
+rec_m3_peer() { jq -nc --arg t "$1" '{type:"user",origin:{kind:"peer"},message:{role:"user",content:$t}}'; }
+rec_m3_reply() { jq -nc --arg t "$1" '{type:"assistant",message:{role:"assistant",content:[{type:"text",text:$t}]}}'; }
+M3_SRC="$TMPDIR/m3-src.jsonl"
+run_m3_case() {  # $1 = state 子目錄名;transcript 先寫進 $M3_SRC(不用管線:管線最後一段在子 shell,THRESHOLD_WARNINGS 帶不出來)
+  local state="$GIT_DIR/governance-runtime/$1" transcript="$TMPDIR/m3-$1.jsonl"
+  mkdir -p "$state"
+  cp "$M3_SRC" "$transcript"
+  THRESHOLD_WARNINGS=""
+  jq -nc --arg path "$transcript" '{transcript_path:$path,session_id:"m3",last_assistant_message:"好,繼續處理。"}' \
+    | GOVERNANCE_READ_ONLY=0 GOVERNANCE_RUNTIME_ROOT="$GIT_DIR/governance-runtime" \
+      GOVERNANCE_STATE_DIR="$state" bash "$HOOK" >/dev/null 2>&1
+  THRESHOLD_WARNINGS=$(cat "$state/self-audit-warnings.jsonl" 2>/dev/null || true)
+}
+expect_m3() {  # $1 名稱、$2 期望(1 有 / 0 沒有)、$3 要找的字
+  local got=0
+  printf '%s' "$THRESHOLD_WARNINGS" | grep -qF "$3" && got=1
+  if [ "$got" = "$2" ]; then echo "  PASS  $1"; PASS=$((PASS+1)); else echo "  FAIL  $1 (「$3」present=$got, want=$2)"; FAIL=$((FAIL+1)); fi
+}
+{ threshold_transcript; rec_m3_wake 'Background command "verify" completed (exit code 0)'; rec_m3_reply '背景驗證跑完了。'; } > "$M3_SRC"; run_m3_case "m3-wake"
+expect_m3 "Test 27b: 6 句觸發字之後、背景通知叫醒的回覆 → 不再提醒(舊寫法每則通知都提醒一次)" 0 "trigger-phrase 累計"
+{ threshold_transcript; jq -nc '{type:"user",isMeta:true,message:{role:"user",content:"Stop hook feedback:\n補一行原題"}}'; rec_m3_reply '原題:…'; } > "$M3_SRC"; run_m3_case "m3-feedback"
+expect_m3 "Test 27c: 同一句之後被 hook 擋、補正回覆的 Stop → 不重複提醒(第一次 Stop 已提醒)" 0 "trigger-phrase 累計"
+{ for i in 1 2 3; do rec_m3_user "請確保第 $i 件事做完"; done
+  for i in 1 2 3; do rec_m3_peer "子代理回報:ensure 第 $i 包 always 綠"; done
+  rec_m3_user '請確保第 4 件事做完'; rec_m3_reply '好,繼續處理。'; } > "$M3_SRC"; run_m3_case "m3-peer-count"
+expect_m3 "Test 27d: user 本人 4 句 + 別的代理 3 句含觸發字 → 只數 user 的 4 句,未達門檻 5,不提醒(舊寫法數成 7)" 0 "trigger-phrase 累計"
+{ threshold_transcript; rec_m3_user '好'; rec_m3_reply '好,繼續處理。'; } > "$M3_SRC"; run_m3_case "m3-no-contribution"
+expect_m3 "Test 27e: 累計已過門檻、但 user 剛說的這一句沒有觸發字 → 不提醒(沒有新貢獻)" 0 "trigger-phrase 累計"
+{ for i in $(seq 1 11); do rec_m3_wake "hook 第 $i 支 hook 跑完 hook"; done; rec_m3_user '收到'; rec_m3_reply '好,繼續處理。'; } > "$M3_SRC"; run_m3_case "m3-topic-wake"
+expect_m3 "Test 27f: 「hook」只出現在背景通知 → 不提醒同主題重複(舊寫法數成 33x)" 0 "Topic「hook」"
+# 27h(lib/_turn_boundary.sh 同族):壓縮後的接續摘要(isCompactSummary)開頭先有 artifact 通知,舊判法把它當 user 本人的新回合,
+# 摘要裡轉述的 user 原話又帶觸發字 → user 睡著後每次壓縮都提醒一次。形狀照 2026-12-13 協調者對話紀錄第 4111 行(文字是合成的)。
+{ threshold_transcript
+  jq -nc '{type:"user",isCompactSummary:true,isVisibleInTranscriptOnly:true,message:{role:"user",content:"<artifact-content-authored-by-others/>\nThe summarized conversation included Artifact content.\nThis session is being continued from a previous conversation.\nuser 說:請確保 1 確保 2 確保 3 確保 4 確保 5 確保 6"}}'
+  rec_m3_reply '好,繼續處理。'; } > "$M3_SRC"; run_m3_case "m3-compact-summary"
+expect_m3 "Test 27h: 壓縮後的接續摘要不是 user 的新一句 → 不提醒" 0 "trigger-phrase 累計"
+{ for i in $(seq 1 11); do rec_m3_user "hook 第 $i 次"; rec_m3_reply '好'; done; } > "$M3_SRC"; run_m3_case "m3-topic-human"
+expect_m3 "Test 27g: user 本人 11 次提到 hook、最後一句也提到 → 照舊提醒(對照組的另一面)" 1 "Topic「hook」repeated 11x"
+
 # Tests 28-32: Mechanism 8b —— 引原話當限制理由卻沒寫原題(M36(a) / Sub-rule 8,2026-11-15)。
 # 28 與 29 只差一行「原題:」= 對照組:紅燈只可能來自 8b。30-32 是三種必須放行的形狀。
 QUOTE_EVENT='我查到你 10-21 的原話：「bulkactionbar原本就是正確正常的，你他媽不要給我改壞喔」…這次對那頁的改動要撤回'
