@@ -677,6 +677,10 @@ const CB = {
         (r) => r.status === 0 && /這一跑 A\/A 不乾淨/.test(r.out) && /\*\*不指控\*\*/.test(r.out) && /對 main 判 fail-separated/.test(r.out) && /對 main~aa 判 pass/.test(r.out), 'A/A 不乾淨且分支沒比其中一份參考確實慢時不得指控,也不得沒印就放行'],
       ['1.36× 分得開 + A/A 那份全部作廢 → 照紅,印「A/A 量不到」', aaRuns([110, 108, 177], [84, 69, 81], [83, 70, 80], starvedG),
         (r) => r.status === 1 && /分支確實比較慢/.test(r.out) && /A\/A 量不到/.test(r.out), '沒量到 ≠ 乾淨,也 ≠ 放行'],
+      // BL-472:一趟可用的都不剩那一行要帶 INSTRUMENT-FAIL —— CI 的儀器失效自動重跑(ci-instrument-rerun.yml)只認這個標記;
+      // 0.1.0-beta.162 修正 PR(run 49056851224)main 那份 screencast 沒在工作、只印「儀器失效」沒帶標記 → 沒有自動重跑,整輪紅
+      ['A/A 那份全部作廢 → 「一趟可用的都不剩」那一行帶 INSTRUMENT-FAIL', aaRuns([110, 108, 177], [84, 69, 81], [83, 70, 80], starvedG),
+        (r) => r.status === 1 && /✗ main~aa\/mouse:3 趟全部作廢,一趟可用的都不剩.*\(INSTRUMENT-FAIL\)/.test(r.out), '儀器失效的紅要讓 CI 認得出來、自動重跑一次'],
       // 覆核 MF1(/tmp/claude-501/rv/aa-dir.mjs 第一組):分支比兩份參考都慢而且完全分開,A/A 不乾淨(0.80×)也照紅,訊息講「兩份參考都判紅」
       ['MF1|分支 128/130/132、main 98/100/102、main~aa 78/80/82(A/A 0.80× 不乾淨)→ 紅,分支對兩份參考都判紅', aaRuns([128, 130, 132], [98, 100, 102], [78, 80, 82]),
         (r) => r.status === 1 && /分支對兩份參考都判紅/.test(r.out) && !/\*\*不指控\*\*/.test(r.out), 'A/A 不乾淨不得讓「比兩份參考都慢」的分支過'],
@@ -807,11 +811,11 @@ const CB = {
       ['對照組|同一組 Q2b 資料不帶 --trace(這一項不判)→ 綠:只靠白幀張數擋不住', { results: q2bResults, traceTrips: q2bTrace }, TR_ARGS.filter((a) => !a.startsWith('--trace=')),
         (r) => r.status === 0 && !cbLine.test(r.out)],
       ['帶 --trace 但沒有任何追蹤資料 → 儀器失效,紅(沒量到不當 0)', { results: q2bResults }, TR_ARGS,
-        (r) => r.status === 1 && /✗ main\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:參考「main」0 趟追蹤一趟可用的都沒有\(這一跑沒有任何追蹤資料/.test(r.out)],
+        (r) => r.status === 1 && /✗ main\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:參考「main」0 趟追蹤一趟可用的都沒有\(這一跑沒有任何追蹤資料/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
       ['受測那份的追蹤全部沒量到(追蹤摘要拿不到)→ 儀器失效,紅', { results: q2bResults, traceTrips: [...tr('branch', [NaN, NaN, NaN], true, 'pinned', { error: '儀器拿不到:trace 是空的' }), ...tr('main', q2bRef, false, 'center'), ...tr('main~aa', q2bAA, false, 'center')] }, TR_ARGS,
-        (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:受測「branch」3 趟追蹤一趟可用的都沒有/.test(r.out) && /追蹤 #1 沒量到\(儀器拿不到:trace 是空的\)/.test(r.out)],
+        (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:受測「branch」3 趟追蹤一趟可用的都沒有/.test(r.out) && /追蹤 #1 沒量到\(儀器拿不到:trace 是空的\)/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
       ['追蹤趟的機制與 G-P 不符(參考那份還在釘選欄轉發、受測原生)→ 儀器失效,紅', { results: q2bResults, traceTrips: [...tr('branch', q2bMine, true), ...tr('main', q2bRef, false, 'pinned'), ...tr('main~aa', q2bAA, false, 'center')] }, TR_ARGS,
-        (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:追蹤趟的釘選欄滾輪/.test(r.out)],
+        (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:追蹤趟的釘選欄滾輪/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
     ]
     for (const [name, payload, args, want] of cbCases) {
       const r = runGate(payload, args)

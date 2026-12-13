@@ -103,7 +103,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 
 import { tmpdir, cpus, loadavg, platform, release } from 'node:os'
 import { join, dirname, basename, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { dtVisibleBand } from '../../lib/data-table-visible-band.mjs'
 import { spawnSync } from 'node:child_process'
@@ -1403,7 +1403,7 @@ if (ASSERTING) {
   // 一趟可用的都不剩 → 儀器失效(訊息要講清楚不是產品變慢,否則下一個人又去查錯方向)
   for (const [k, whys] of unusable) {
     if (groups.has(k) && groups.get(k).length) continue
-    console.log(`✗ ${k}:${whys.length} 趟全部作廢,一趟可用的都不剩 —— 這是**儀器失效**(${whys[0]}),不是這個 build 變慢。`)
+    console.log(`✗ ${k}:${whys.length} 趟全部作廢,一趟可用的都不剩 —— 這是**儀器失效**(${whys[0]}),不是這個 build 變慢。(${INSTRUMENT_FAIL_MARKER})`)
     failed++
   }
   // 產品面的失敗看**全部**的趟,不只可用的那些。
@@ -1489,7 +1489,7 @@ if (ASSERTING) {
       if (d.verdict === 'mechanism-differs') { console.log(`↷ ${k}:${name}——參考「${REF_LABEL}」的釘選欄滾輪是${mt(d.ref)}、受測是${mt(d.mine)},機制不同不比(規則 G-P:參考原生、受測轉發這一側沒有同機制路徑可對;不當通過也不當失敗)`); continue }
       if (d.verdict === 'mechanism-unmeasured') {
         // 規則 G-P 該讓兩邊走同一種機制,實際量到的卻不是(lib pinnedComparable 'gp-missed' / 'unreadable';覆核 SF1)
-        console.log(`✗ ${k}:${name}——**儀器失效**:參考「${REF_LABEL}」的釘選欄滾輪實際是${mt(d.ref)}、受測是${mt(d.mine)}${d.why === 'gp-missed' ? '。規則 G-P 應該把參考的指標移到中央欄量原生捲動,卻沒有(開跑前判定讀不到或沒套上)' : '。機制讀不到 / 同一份建置各趟不一致'} —— 同機制那條路沒量到,這一項沒有比;不是這個 build 變慢,也不當通過`)
+        console.log(`✗ ${k}:${name}——**儀器失效**:參考「${REF_LABEL}」的釘選欄滾輪實際是${mt(d.ref)}、受測是${mt(d.mine)}${d.why === 'gp-missed' ? '。規則 G-P 應該把參考的指標移到中央欄量原生捲動,卻沒有(開跑前判定讀不到或沒套上)' : '。機制讀不到 / 同一份建置各趟不一致'} —— 同機制那條路沒量到,這一項沒有比;不是這個 build 變慢,也不當通過(${INSTRUMENT_FAIL_MARKER})`)
         failed++
         continue
       }
@@ -1499,7 +1499,7 @@ if (ASSERTING) {
       const floorText = fl ? `最長連續白幀中位 分支 ${fr(fl.mineRun)} 張、參考 ${fr(fl.refRun)} 張${Number.isFinite(fl.aaRun) ? `、${AA_LABEL} ${fr(fl.aaRun)} 張(取兩份較多的 ${fr(fl.baseRun)})` : ''},多 ${fr(fl.excess)} 張` : ''
       const blankRuns = fl ? `;${label} ${fmtVals(d.mineVals)}ms(白幀 ${fl.mineRuns.map(fr).join(' / ')} 張);${REF_LABEL} ${fmtVals(d.refVals)}ms(${fl.refRuns.map(fr).join(' / ')} 張)${fl.aaRuns.length ? `;${AA_LABEL} ${fl.aaRuns.map(fr).join(' / ')} 張` : ''}` : ''
       if (check.key === 'blank' && d.verdict === 'no-scale') {
-        console.log(`✗ ${k}:${name}中位數 ${d.mineMedian.toFixed(0)}ms,比值規則判 ${d.ratioVerdict},但分支或參考沒有白幀序列(blankSeries),判不了多出幾張 —— **儀器失效**(判不了「是不是超過 ${ZERO_REF_BLANK_FRAMES} 張白幀」),不是這個 build 變慢;沒量到不當通過${blankRuns}`)
+        console.log(`✗ ${k}:${name}中位數 ${d.mineMedian.toFixed(0)}ms,比值規則判 ${d.ratioVerdict},但分支或參考沒有白幀序列(blankSeries),判不了多出幾張 —— **儀器失效**(判不了「是不是超過 ${ZERO_REF_BLANK_FRAMES} 張白幀」),不是這個 build 變慢;沒量到不當通過(${INSTRUMENT_FAIL_MARKER})${blankRuns}`)
         failed++
         if (d.refMedian === 0) absoluteFallback('0ms', true)
         continue
@@ -1558,16 +1558,16 @@ if (ASSERTING) {
       const have = (b) => usableT.filter((t) => t.build === b).length
       const tried = (b) => all.filter((t) => t.build === b).length
       const noData = (b) => `「${b}」${tried(b)} 趟追蹤一趟可用的都沒有${tried(b) ? '' : '(這一跑沒有任何追蹤資料:--trace 沒跑起來,或注入資料沒有 traceTrips)'}`
-      if (!have(REF_LABEL)) { console.log(`✗ ${REF_LABEL}/${mode}:${name}——**儀器失效**:參考${noData(REF_LABEL)} —— 判不了持續空白,不是這個 build 變慢,也不當通過`); failed++; continue }
+      if (!have(REF_LABEL)) { console.log(`✗ ${REF_LABEL}/${mode}:${name}——**儀器失效**:參考${noData(REF_LABEL)} —— 判不了持續空白,不是這個 build 變慢,也不當通過(${INSTRUMENT_FAIL_MARKER})`); failed++; continue }
       const labels = [...new Set([...results.filter((r) => r.mode === mode).map((r) => r.build), ...all.map((t) => t.build)])].filter(isTested)
-      if (!labels.length) { console.log(`✗ */${mode}:${name}——**儀器失效**:沒有受測建置的量測或追蹤,判不了`); failed++; continue }
+      if (!labels.length) { console.log(`✗ */${mode}:${name}——**儀器失效**:沒有受測建置的量測或追蹤,判不了(${INSTRUMENT_FAIL_MARKER})`); failed++; continue }
       for (const label of labels) {
         const k = `${label}/${mode}`
-        if (!have(label)) { console.log(`✗ ${k}:${name}——**儀器失效**:受測${noData(label)} —— 判不了持續空白,不是這個 build 變慢,也不當通過`); failed++; continue }
+        if (!have(label)) { console.log(`✗ ${k}:${name}——**儀器失效**:受測${noData(label)} —— 判不了持續空白,不是這個 build 變慢,也不當通過(${INSTRUMENT_FAIL_MARKER})`); failed++; continue }
         const d = ratioDecision(check, label, mode, usableT, false)
         const mt = (x) => (x === true ? '原生捲動' : x === false ? '元件轉發(主執行緒寫 scrollTop)' : '讀不到 / 各趟不一致')
         if (d.verdict === 'mechanism-differs') { console.log(`↷ ${k}:${name}——參考「${REF_LABEL}」的釘選欄滾輪是${mt(d.ref)}、受測是${mt(d.mine)},機制不同不比(規則 G-P;不當通過也不當失敗)`); continue }
-        if (d.verdict === 'mechanism-unmeasured' || !d.floor) { console.log(`✗ ${k}:${name}——**儀器失效**:${d.verdict === 'mechanism-unmeasured' ? `追蹤趟的釘選欄滾輪參考是${mt(d.ref)}、受測是${mt(d.mine)},同機制那條路沒量到` : `判不了(${d.verdict})`} —— 不是這個 build 變慢,也不當通過`); failed++; continue }
+        if (d.verdict === 'mechanism-unmeasured' || !d.floor) { console.log(`✗ ${k}:${name}——**儀器失效**:${d.verdict === 'mechanism-unmeasured' ? `追蹤趟的釘選欄滾輪參考是${mt(d.ref)}、受測是${mt(d.mine)},同機制那條路沒量到` : `判不了(${d.verdict})`} —— 不是這個 build 變慢,也不當通過(${INSTRUMENT_FAIL_MARKER})`); failed++; continue }
         const fl = d.floor
         const runs = `${label} ${d.mineVals.map(fr).join(' / ')};${REF_LABEL} ${d.refVals.map(fr).join(' / ')}${fl.aaRuns.length ? `;${AA_LABEL} ${fl.aaRuns.map(fr).join(' / ')}` : ''}`
         const floorText = `中位 分支 ${fr(fl.mineRun)} 次、參考 ${fr(fl.refRun)} 次${Number.isFinite(fl.aaRun) ? `、${AA_LABEL} ${fr(fl.aaRun)} 次(取兩份較多的 ${fr(fl.baseRun)})` : ''},多 ${fr(fl.excess)} 次`

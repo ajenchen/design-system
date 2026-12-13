@@ -17270,6 +17270,61 @@
       "goalLink": {
         "none": "集合項:各小項價值閘判只記,單項開工時才對各自的目標組成"
       }
+    },
+    {
+      "id": "BL-471",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "valueGate": "②",
+      "rootCause": "GitHub 的 squash 合併預設說明(COMMIT_MESSAGES)只收最新的 250 個 commit;release-orchestrator.mjs 的 gh-shim pr merge 只送 merge_method: squash、沒明寫說明 —— 0.1.0-beta.162(PR 190,824 個 commit)合併後 squash 說明從第 575 個 commit 才開始收,勘誤行指名的 746e135f(第 470 個)不在說明裡,backlog-reconcile.mjs 的 squash 型勘誤以「squash 說明 = PR 每個 commit 的說明串起來」為前提,在 main 上判 E2,protected main 紅、發布被擋",
+      "title": "發版合併超過 250 個 commit 時,squash 說明由本機 git 串齊明寫:GitHub 預設只收最新 250 個,main 上的待辦勘誤檢查因此誤紅、擋住 0.1.0-beta.162 發布",
+      "suggestion": "gh-shim pr merge:PR commit 數 > 250(GITHUB_SQUASH_DEFAULT_COMMIT_CAP)→ 用本機 git log --reverse base..head 串出每個 commit 的完整說明(格式同 GitHub:「* 」+ 說明,由舊到新),明寫 commit_title / commit_message;本機串出的則數 ≠ PR 的 commit 數、讀不到、或讀不到 commit 數 → 不合併(不送 PUT)。≤ 250 照 GitHub 預設不帶欄位(行為不變;下游範本 / workspace 的鏈式 PR 也走這裡,都遠小於上限)",
+      "evidence": [
+        "2026-12-13 main 456852b51(PR 190 squash)CI run 49053388163:Verify static(b)紅在 Focus and drag invariants (static) 這一步的待辦回寫檢查 E2 ×2(746e135f 的 BL-901 / BL-922 勘誤);發版程式停在「protected main 的 CI 是紅的,不得發布」",
+        "2026-12-13 量測:PR 190 有 824 個 commit,squash 說明的第一則是第 575 個(07d8e6e90),到 183361e66 共 250 個;746e135f 是第 470 個",
+        "2026-12-13 兩面對照(同一支 backlog-reconcile.mjs、同一份樹):真的 squash 456852b51 → FAIL 2 項(提到 91 個編號);commit-tree 造同一份樹 + squashMessageFor 串出的完整說明 → PASS(提到 216 個編號,824 則全在)",
+        "2026-12-13 infra/governance/test/release-workflow.test.mjs (6b):≤ 250 不帶欄位;> 250 每則都在、由舊到新、最舊那則在最前;串不齊 / 讀不到 / 沒有 commit 數 → 丟錯且不送合併;突變(上限判斷改成永遠不帶)→ 該測試紅"
+      ],
+      "goalLink": {
+        "none": "發版流程可靠性(合併後 protected main 誤紅擋發布)"
+      },
+      "doneRef": "0.1.0-beta.162"
+    },
+    {
+      "id": "BL-472",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "valueGate": "②",
+      "rootCause": "data-table-fast-scroll.mjs 量不到時印的紅燈行只寫「**儀器失效**」中文、沒帶 INSTRUMENT-FAIL 標記;CI 的儀器失效自動重跑(ci-instrument-rerun.yml)只認標記 —— 判成「可能是產品裁決」不重跑,整輪全套紅",
+      "title": "DataTable 快速捲動閘量不到時的紅燈行帶 INSTRUMENT-FAIL:CI 的儀器失效自動重跑才認得出來",
+      "suggestion": "七條「儀器失效」紅燈行(一趟可用的都不剩、參考 / 受測沒有追蹤、同機制那條路沒量到、沒有白幀序列)句末加 (INSTRUMENT-FAIL)(launch-browser.mjs 轉出的 INSTRUMENT_FAIL_MARKER);「判定結果不明」那一行是判定程式的漏格、重跑不會好,不加。test-fast-scroll-gate-policy.mjs 四格要求帶標記",
+      "evidence": [
+        "2026-12-13 修正 PR 192(0e2cb491d)CI run 49056851224:Verify browser(DataTable pixel gates) (b) 紅在「main~aa/gesture、main/gesture:3 趟全部作廢,一趟可用的都不剩 —— 這是**儀器失效**(只收到 9 張呈現幀,screencast 沒在工作)」;自動重跑 run 49059919894 的判定步驟判「有失敗步驟沒印 INSTRUMENT-FAIL」→ 跳過重跑;發版程式的權杖重跑失敗的 job 回 403",
+        "2026-12-13 test-fast-scroll-gate-policy.mjs:新增 A/A「一趟可用的都不剩那一行帶 INSTRUMENT-FAIL」一格,持續空白三格儀器失效加標記要求;突變(拿掉七處標記)→ 四格全紅,還原 → 全綠"
+      ],
+      "goalLink": {
+        "none": "發版流程可靠性(量具偶發沒量到時 CI 自動重跑一次,不擋合併)"
+      },
+      "doneRef": "0.1.0-beta.162"
+    },
+    {
+      "id": "BL-473",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "456852b51",
+      "valueGate": "recordOnly",
+      "rootCause": "browser-gate-instrument-fail-prose-without-rerun-marker",
+      "title": "其他瀏覽器閘「儀器失效」紅燈行沒帶 INSTRUMENT-FAIL 標記:偶發沒量到時 CI 不會自動重跑",
+      "suggestion": "判只記:BL-472 同族,這次沒有紅;要逐支判定(同一步驟別的行已帶標記的不用改,例 StoryRenderInstrumentError 的訊息本身就帶;重跑也不會好的確定性失效不該帶)。再有一支因此整輪紅就改判 ②開工,並評估加一道靜態檢查:瀏覽器閘的紅燈行寫「儀器失效」卻沒有 INSTRUMENT_FAIL_MARKER 就紅(機械面,M37)",
+      "evidence": [
+        "2026-12-13 grep 瀏覽器閘裡寫「✗ …儀器失效」且同一行沒有 INSTRUMENT 的紅燈行(不含 selftest 行):agent-decision-card-option-press-invariant(1)�agent-fab-hit-area-invariant(1)�agent-url-registry-demo-invariant(1)�agent-panel-reopen-state(3)�agent-logo-continuity-invariant(1)�button-variant-invariant(1)�color-scheme-invariant(1)�data-table-hover-latency(1)�data-table-invariants(4)�data-table-scrollbar-visibility(1)�data-table-scrollbar-color(1)�data-table-scroll-cost(1)�data-table-scroll-perception(1)�doc-heading-inventory-invariant(1)�form-gap-token-invariant(2)�layout-body-edges-invariant(1)�menu-message-row-invariant(1)�overflow-reveal-selected-invariant(2)�overlay-shortcut-scope-invariant(1)�pagination-narrow-ladder-invariant(1)�section-gap-invariant(1)�sidebar-standalone-collapse-invariant(1)�shared-carrier-and-selection-focus(1)�story-demo-focus-invariant(1)�tag-field-vertical-inset(1);data-table-fast-scroll 剩的 1 行是「判定結果不明」,刻意不加(BL-472)"
+      ],
+      "goalLink": {
+        "none": "單一閘偶發沒量到時的自動重跑覆蓋面,再紅才對目標組成"
+      }
     }
   ]
 }
