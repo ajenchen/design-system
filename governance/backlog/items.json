@@ -1100,22 +1100,25 @@
       "id": "BL-021",
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "90891756",
       "oldIds": [
         "R90",
         "todo-組23"
       ],
-      "title": "雲端直接跑瀏覽器閘時用的不是 setup 裝好的對版 Chromium(setup:all 其實有裝;待雲端讀回確認)",
+      "title": "雲端跑瀏覽器閘與消費端 audit:a11y 用的不是對版的 Playwright 瀏覽器:DS 這側 setup 有裝(PLAYWRIGHT_BROWSERS_PATH=0 進 node_modules)但閘照環境變數找映像那一版;消費端 setup:all 根本不裝 —— 下游 2026-12-13 在雲端實證 audit:a11y 整批 INSTRUMENT-FAIL",
       "rootCause": "cloud-setup-no-playwright-browsers",
-      "valueGate": "recordOnly",
-      "suggestion": "要在雲端跑閘或量速度時才做:setup-workspace.mjs 補安裝步驟(todo-consolidated 組 23)",
+      "valueGate": "①",
+      "suggestion": "一個根因兩個面,一起修:(1) 消費端 setup:all(scripts/setup-governance.mjs,鏡像進範本)比照 DS 這側的 scripts/gates/static/ensure-playwright-browsers.mjs 裝鎖定版本的瀏覽器並讀回確切版本;(2) 啟動瀏覽器的共用處(scripts/lib/launch-browser.mjs 與 scripts/audit-consumer-a11y.mjs 的 launch)改用 setup 裝好的那一份(resolveProvisionedPlaywrightRuntime),不吃映像預設的 PLAYWRIGHT_BROWSERS_PATH;(3) 找不到對版瀏覽器時,INSTRUMENT-FAIL 訊息指名要的版本號(playwright-core browsers.json 的 revision)與一行可在唯讀映像跑的安裝法,不只轉 Playwright 原文。兩面對照:雲端映像只有別版時 → 改前整批 INSTRUMENT-FAIL、改後照跑;拿掉安裝步驟 → 具名紅",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):舊 evidence / verifyCmd 是錯的代理(M37):setup-workspace.mjs 本身不含 playwright,但 setup:all 經它跑 role setup = scripts/setup-authority-governance.mjs(package.json:227),:189 就跑 scripts/ensure-playwright-browsers.mjs(linux 加 --with-deps),2026-07-28 起就在;scripts/cloud-setup.sh:97 `exec npm run setup:all`。verifyCmd 永遠不會回 FIXED,應換掉",
         "2026-12-01 重核(main c706cbf7):ensure-playwright-browsers.mjs:68-71 以 PLAYWRIGHT_BROWSERS_PATH=0 裝進 node_modules 並讀回確切版本;但閘經 scripts/lib/launch-browser.mjs:60 `chromium.launch` 直接用當下環境的 PLAYWRIGHT_BROWSERS_PATH —— 雲端映像若自帶另一版(R90 記的 1243 vs 要 1217),閘找的是映像那一版。根因候選從「沒裝」改成「閘沒用到裝好的那一份」,或 R90 當時 setup:all 根本沒跑完(154 才修雲端 Node PATH)",
         "2026-12-01 重核(main c706cbf7):本機查不到雲端現況:要在雲端 session 跑一支瀏覽器閘(例 calendar-month-invariant)讀回才能定真假",
-        "scripts/setup-workspace.mjs 不含 playwright(grep -ci 0)"
+        "scripts/setup-workspace.mjs 不含 playwright(grep -ci 0)",
+        "2026-12-13 下游實證(tmp/wip-2026-11-25-backup/notes/b163/consumer-feedback-2026-12-13-tt-162-readback.md 第 1 點,TT):雲端環境內建 Chromium headless shell 1243,workspace lock 的 Playwright 1.65.1 要 1255,npm run audit:a11y 整批 INSTRUMENT-FAIL;TT 另裝 1255 到暫存目錄、用 PLAYWRIGHT_BROWSERS_PATH 指過去才跑得動。查證:playwright-core 1.65.1 的 browsers.json → chromium / chromium-headless-shell revision 1255(159.0.8154.6,registry tarball 實讀);範本 package.json:50 \"playwright\": \"^1.60.0\" → 解到 1.65.1;範本 setup:governance = node scripts/setup-governance.mjs(template/ds-product-template/package.json:22),該檔 grep playwright 0 筆 —— 消費端 setup 不裝瀏覽器;scripts/audit-consumer-a11y.mjs:617 browserType.launch 照環境找瀏覽器,起不來時 :790-792 印「INSTRUMENT-FAIL a11y audit infrastructure error:<Playwright 原文>」(方向對:不讀成產品有問題)",
+        "2026-12-13 價值閘 ① 成立(產品端看得到的失敗,通用:任何在雲端或沒裝瀏覽器的環境跑 audit:a11y 的消費端都會遇到);不排進 0.1.0-beta.163(這一版已有 BL-011 / BL-481 大項),排下一版;下游有暫時做法(另裝對版、指 PLAYWRIGHT_BROWSERS_PATH)",
+        "2026-12-13 verifyCmd 換成消費端 setup 有沒有接上安裝(只是必要條件;真正結案要雲端讀回 audit:a11y 照跑)"
       ],
-      "verifyCmd": "grep -qi playwright scripts/setup-workspace.mjs && echo FIXED || echo STILL-OPEN",
+      "verifyCmd": "grep -q \"ensure-playwright-browsers\\|resolveProvisionedPlaywrightRuntime\" scripts/setup-governance.mjs && echo FIXED || echo STILL-OPEN",
       "fixedSignal": "FIXED"
     },
     {
@@ -5888,8 +5891,8 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "84eb821f7",
-      "title": "tar 上游新通報:12-02 晚 xm6h / 9hmx、12-05 9239 與 12-07 5qxq / 343g 都已逐則實跑、照 user 原話限期接受到 2027-01-13;只剩:user 條件「可以正常建置不會因此被阻擋」的下游實證(workspace 升 162 後 setup:all)與 2027-01-13 到期處置(擋點地圖見 evidence;到期前再問 user)",
+      "verifiedAt": "90891756",
+      "title": "tar 上游新通報:12-02 晚 xm6h / 9hmx、12-05 9239 與 12-07 5qxq / 343g 都已逐則實跑、照 user 原話限期接受到 2027-01-13;user 條件「可以正常建置不會因此被阻擋」的下游實證已到(workspace 162 全新工作樹 setup:all exit 0、0 vulnerabilities);只剩:DS 自己 main 的 visual-regression 排程在 162 之後第一次讀回(週三 2026-12-16;12-09 那次擋在 tar 5qxq,早於 162)與 2027-01-13 到期處置(BL-193 每週排程 2027-01-11 起紅、到期自動擋;到期前再問 user)",
       "rootCause": "tar-advisories-2026-12-02-evening-unassessed",
       "valueGate": "②",
       "suggestion": "照 governance/planning/2026-12-02-tar-advisories-evidence.md 的方法逐則實跑(經 npm 11.19.0 的 pacote 打不打得到):打不到 → 加 exposure-0 列 + 證據段(工程 AUTO);打得到且 7.x 沒有修正版 → accepted-risk 需要 user 原話(程式要求 userQuote;user 2026-12-02 的同意只涵蓋當時那幾則,BL-193)→ 先備好唯一方案再問 user 一個 exact action。改完本機 npm audit --package-lock-only 與依賴檢查兩面對照(修前紅、修後綠)再推;下游 PR 稽核是差集、目前不受影響;消費端本機 setup:all 是否走全量要先查,會紅就跟 BL-194 修補層遷移一起處理。同族第 4 起(BL-129 glob、cross-spawn、12-02 上午 tar 19 則):評估排程(Bundle Size 每日跑)紅在新公告時主動通知,不要等 PR 撞到。",
@@ -5925,7 +5928,9 @@
         "2026-12-10 main(84eb821f7 = 161)排程讀回:12-08、12-09 兩晚 Governance harnesses(48076133322、48343662668,8 個 job 全紅)、Verify published consumer(48072556551、48336538404)、Bundle Size(48062662498、48319993497)全部停在安裝那一步;48343662668 的 core job 148444722226 註解最後一行是同一句 GOV-DEPENDENCY-BOOTSTRAP-001 not-in-allowlist 5qxq / 343g。= 這兩則在 161 的 main 上擋住所有夜間排程,162 合併進 main 後才會解;合併後讀回下一輪排程。",
         "workspace 2026-12-11 回報(notes/consumer-feedback/2026-12-11-workspace-tar-advisories.md,TT 轉):新容器 npm run setup:all 以 GOV-DEPENDENCY-BOOTSTRAP-001 失敗，指名 GHSA-5qxq-cgm8-6j7r、GHSA-343g-5v7x-x325(npm 11.19.0 內建 tar 7.5.19 與 npm-runtime-tar-patch 節點)。查證：兩列已在 0.1.0-beta.162 判定表(scripts/lib/governance-dependency-bootstrap.mjs:502、:506,accepted-risk 到 2027-01-13,f5ee390b 未進任何 tag),161 沒有 → 擋下是預期的；這是 user 條件「可以正常建置不會因此被阻擋」在 161 的反面實證，升 162 後的 setup:all 綠才是正面那格。workspace 端不改",
         "2026-12-13 0.1.0-beta.162 收尾 release:status(HEAD 260d5fa1d):排程 visual-regression.yml 連續 2 次沒綠,run 48355671966 擋在安裝依賴,日誌第 552 行 GOV-DEPENDENCY-BOOTSTRAP-001「tar … GHSA-5qxq-cgm8-6j7r not-in-allowlist」—— 與本項其他排程同一個根因(main 的 tar 通報),跟著本項處置",
-        "defense-health/schedule/visual-regression.yml"
+        "defense-health/schedule/visual-regression.yml",
+        "2026-12-13 下游實證(tmp/wip-2026-11-25-backup/notes/b163/consumer-feedback-2026-12-13-tt-162-readback.md,TT 經 162 session 轉來):ajenchen/workspace 全新工作樹 commit 7518c3b、lock 兩包 exact 0.1.0-beta.162,npm run setup:all exit 0,結尾「4 packages have verified registry signatures / 2 packages have verified attestations / found 0 vulnerabilities」,161 時擋住的 tar 通告沒再出現 —— user 條件「可以正常建置不會因此被阻擋」在下游成立",
+        "2026-12-13 還沒結的原因:DS 自己的排程 visual-regression.yml 在 main 最近一次(2026-12-09,head 84eb821f,早於 162)擋在 tar GHSA-5qxq not-in-allowlist,這個防線鍵由本項點名;162(main 90891756)已把 5qxq / 343g 列進判定表,等下一次排程(每週三 03:23 UTC)讀回綠才結。到期處置的機制:packaging-canary.yml 的 Monitor tar upstream fixes(BL-193)12-07 那次綠,同一 run 紅的是另一個 job「Rule-provenance debt due dates(BL-311)」,與 tar 無關"
       ]
     },
     {
@@ -17121,8 +17126,7 @@
       "id": "BL-459",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "in-progress",
-      "verifiedAt": "84eb821f7",
+      "status": "done",
       "rootCause": "user 2026-12-12 交代發版前把待辦處理完、該做的做完;這是收尾整批本身,不是某個缺陷的根因",
       "title": "0.1.0-beta.162 發版收尾整批:所有待辦處理完或標去處、該做與現在可以做的做完,準備發版",
       "suggestion": "照 NEXT-SESSION-162「000000. 換帳號交接」步驟 0–6 與 work-process 合回點:各包合回並核對、改到的截圖重拍、PR 全套 CI 綠、release-self-audit 0 未解、目標覆蓋核對寫回 goal-coverage.json;全部落地或標去處後改 done。「準備發版」不是發版同意(AGENTS.md「# Git / release canonical」1.5,BL-455),同意仍等 user 看過預覽後說「發版」",
@@ -17147,20 +17151,32 @@
             },
             {
               "text": "並確保所有待辦都有處理完，把該做或是現在可以做的待辦做一做準備發版",
-              "state": "open",
-              "reason": "本項:發版前收尾整批,做到發版前最後一個 commit"
+              "state": "landed",
+              "reason": "0.1.0-beta.162 已發版收尾:帳本 162 節是那一版出貨內容的登記;release:auto 五步 complete,Release / npm / 範本 / 讀回都已讀回(見 evidence)",
+              "landed": [
+                {
+                  "at": "packages/design-system/ds-changes.json:1250",
+                  "anchor": "\"0.1.0-beta.162\": {"
+                }
+              ]
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "163 協調者 Opus 5.5 只讀查證 2026-12-13:GitHub Release v0.1.0-beta.162 immutable=true、附件 6;範本 PR 83 merged 2026-12-13T09:44:55Z;讀回 run 49089771401 Verify published consumer success @90891756;npm @qijenchen/design-system / governance / storybook-config 0.1.0-beta.162 皆帶 SLSA provenance v1"
+          }
         }
       ],
       "evidence": [
-        "2026-12-13 協調者:BL-447 原話第 6 句後半是發版收尾的整批指示,原本掛在 BL-447 split 的第二段等「全部落地」,但 BL-447 本身做完要結項、帳本 5 條引用它 —— 拆出本項接住,BL-447 第 6 句第二段改指本項"
+        "2026-12-13 協調者:BL-447 原話第 6 句後半是發版收尾的整批指示,原本掛在 BL-447 split 的第二段等「全部落地」,但 BL-447 本身做完要結項、帳本 5 條引用它 —— 拆出本項接住,BL-447 第 6 句第二段改指本項",
+        "2026-12-13 結項(162 session 轉來的結案證據,163 協調者只讀重驗):release:auto 第 16 輪五步 complete;GitHub Release v0.1.0-beta.162 immutable、附件 6;範本 ds-product-template PR 83「chore: mirror design system v0.1.0-beta.162」merged;讀回 run 49089771401(Verify published consumer 0.1.0-beta.162)success、head 90891756;npm 三包 0.1.0-beta.162 皆有 SLSA provenance v1(eslint-plugin 不在發版清單,版本 0.1.0-beta.1)"
       ],
       "goalLink": {
         "none": "發版收尾整批的追蹤項,本身不對應目標缺口表的哪一塊"
       },
       "order": 77,
-      "orderReason": "你 2026-12-12 在對話裡交代「把待辦做一做準備發版」,這一版發版前收尾"
+      "orderReason": "你 2026-12-12 在對話裡交代「把待辦做一做準備發版」,這一版發版前收尾",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-460",
@@ -17725,7 +17741,8 @@
         "2026-12-13 驗:node --test scripts/tests/lib/test-defense-overlap.mjs → 2/2(判定表加 14 列:零捕獲四格「拆格前舊名失敗 → 新名算擋過」「分片 0/6 擋 → 1/6 不列」「只在 part c 跑的步驟擋 → part a 照列」「取消 run 的 always() 連帶紅 → 不算」+ 機會數 / 路由 / 搬家 / 讀不到;重疊 6 列;對照組加 11 個改壞版,每個讓判定表紅 1–9 列);node --test scripts/tests/lib/test-defense-health.mjs → 49/49(兩面對照:修前量法 a1ed7755 逐字在拆格 / 分片兩格列出 3 個假候選,修後同一份歷史 0 個;readDefenseHealth 接線;ci.yml 讀不到 → 量不到)",
         "2026-12-13 真實歷史重放(只讀;GitHub 回應存檔後經 readDefenseHealth 整條接線,ci.yml@head_sha 用 git):D6 那一窗(pkg/b162 50 次 = 1 個 PR,17 失敗 + 30 取消)假候選從 11 個變成 0 個 —— 那 11 個所屬的 4 個 job 修後各有擋過的步驟(verify-static 5、hooks-ci-replay 1、verify-nightly-harness-for-changes 1、verify-browser-layout-edges 1);job 層零捕獲 70 → 28;步驟層母體 174、擋過 22、候選 152、量不到 0。重疊那一對(BL-439 的鍵)把取消的 run 算進來後有反例 run 48864772966、49003022267,不再是候選(只看失敗 run 時同一個鍵照舊出現,鍵相容)",
         "2026-12-13 窗拉到多個 PR 再判一次(pkg/b162 + pkg/b161,116 次 PR CI:55 失敗 + 49 取消):job 層零捕獲 11 個(42 個 job);步驟層擋過 47、候選 127、量不到 0;第一次讀有 3 筆 job 清單回 GitHub 5xx → 量具照實回「量不到」(不讀成零捕獲),重讀後才判。3 個 PR 的窗沒在本機跑:未認證 API 每小時 60 次,要再約 100 次;合併後 release:status(認證)每輪自動以 3 個 PR 的窗判",
-        "2026-12-13 規格核對(tmp/wip-2026-11-25-backup/notes/b163/spec-check-eng1.md 必修 A / B):量具 7 條已做到;規格最後一句「修好、窗拉到多個 PR 後再判一次零捕獲」只重量了計數、沒照 D6 逐支判退場 / 合併 / 留,程式實際用的 3 個 PR 窗也沒跑 → 改回 in-progress。另:本項一結,defense-health/zero-catch 這個鍵就沒有未結待辦點名(scripts/lib/defense-health.mjs 的 defenseMergeStop),release:auto 會在合併前停 —— 審查者用兩份待辦清單實跑對照過。剩下:合回後用認證的 release:status 取 3 個 PR 窗的候選,逐支照 knowledge-prune D6 判,判完才改 done"
+        "2026-12-13 規格核對(tmp/wip-2026-11-25-backup/notes/b163/spec-check-eng1.md 必修 A / B):量具 7 條已做到;規格最後一句「修好、窗拉到多個 PR 後再判一次零捕獲」只重量了計數、沒照 D6 逐支判退場 / 合併 / 留,程式實際用的 3 個 PR 窗也沒跑 → 改回 in-progress。另:本項一結,defense-health/zero-catch 這個鍵就沒有未結待辦點名(scripts/lib/defense-health.mjs 的 defenseMergeStop),release:auto 會在合併前停 —— 審查者用兩份待辦清單實跑對照過。剩下:合回後用認證的 release:status 取 3 個 PR 窗的候選,逐支照 knowledge-prune D6 判,判完才改 done",
+        "2026-12-13 排法:合回後的零捕獲再判照 /knowledge-prune 整輪走(Phase 0–5,validate-knowledge-prune-run.mjs 驗),不另寫一個只為了讓計數器收掉的 prune commit(M37)。同一輪一併判 SessionStart 的 hook 數觸發:上次 prune 收尾(84eb821f)記 Phase0-After 51,但那個 commit 的樹已是 52 支 —— 多的是 161 在量完之後才加的 check_review_page_publish.sh(唯一掛在 artifact 發布工具上的檢查,守給 user 看的決策頁,初判留),162 / 163 沒有新增 hook(lib/_stop_block.sh 是 _* helper 不算);收尾 commit 記 Phase0-After 第二格 52"
       ],
       "goalLink": {
         "block": "worth-it",
