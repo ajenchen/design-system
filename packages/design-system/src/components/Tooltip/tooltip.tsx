@@ -94,6 +94,17 @@ const TooltipDescriptionEchoContext = React.createContext<DescriptionEcho | null
 // (hideFromRadixOpen,同「程式搬來的焦點」那一套),不經 Provider、不派送事件。有 onOpenChange 的受控提示照 Radix 原樣(使用者要接手決定開不開)。
 const TooltipSuppressedContext = React.createContext(false)
 
+// ── 壓住不開的提示先不掛 Radix 的觸發點與內容(2026-12-13,BL-481 長清單打開效能)──
+// 截斷提示「永遠 wrap」(truncated-text.spec.md「`open` 控制而非條件 wrap」),選單 / 下拉的每一列標題都包一層:300 列打開時
+// 每列都掛上 Radix Trigger(PopperAnchor、兩層 Slot,掛上時再各 setState 一次)與 TooltipContent(Radix Portal + Presence、DS 的擺放 /
+// 密度 / 錨點可見度 hook),而它們在提示壓住時什麼都不畫、什麼都不做(滑過 / 聚焦本來就被 hideFromRadixOpen 擋掉)。
+// 做法:從一開始就壓住(`open === false` 且沒有 onOpenChange,同上方 TooltipSuppressedContext)的提示,這兩樣先不掛;
+// 第一次不再壓住(例:字變成被截斷)起掛上、之後一直掛著(關閉動畫與之後的開關跟修前同一條路)。
+// 包著字的 span 一直由 TooltipTrigger 裡同一個 TriggerElement 畫,Radix Trigger 掛在它旁邊(TriggerBridge),span 不重掛(這條 canonical 要守的就是它);
+// 內容是觸發點的兄弟、不是祖先,掛不掛不影響 span。壓住的提示畫面上本來就沒有內容 → 畫面、span 的屬性與讀屏樹不變。
+// Radix Root 照舊一直掛著(它是 TooltipTrigger / TooltipContent 的祖先,要換就會讓 span 重掛)。
+const TooltipLiveContext = React.createContext(true)
+
 /** 比對用的字:連續空白(含換行、不換行空白、全形空白,即 JS `\s`)併成一個半形空白、去掉頭尾;其餘逐字比(大小寫、標點不同 = 不同字) */
 function flatText(text: string): string {
   return text.replace(/\s+/g, " ").trim()
@@ -192,20 +203,25 @@ const Tooltip = ({
 
   // 壓住不開:受控為 false、而且沒有 onOpenChange 可以接手(見上方 TooltipSuppressedContext)
   const suppressed = openProp === false && onOpenChange === undefined
+  // Radix 的觸發點與內容:從一開始就壓住的先不掛,第一次不壓住起一直掛著(見上方 TooltipLiveContext;render 中設 state = React 的「由 props 推導」寫法)
+  const [everLive, setEverLive] = React.useState(!suppressed)
+  if (!suppressed && !everLive) setEverLive(true)
 
   return (
     <FocusScrollGuardContext.Provider value={guardRef}>
       <TooltipDescriptionEchoContext.Provider value={descriptionEcho}>
         <TooltipSuppressedContext.Provider value={suppressed}>
-          {/* 觸發點登記處:Content 從觸發點那一區讀密度(lib/overlay-density.tsx;density.spec.md「浮層跟觸發點」),也從這裡拿觸發點比讀屏名稱 */}
-          <OverlayAnchorScope family="tooltip">
-            <TooltipPrimitive.Root
-              delayDuration={delayDuration}
-              open={open}
-              onOpenChange={handleOpenChange}
-              {...props}
-            />
-          </OverlayAnchorScope>
+          <TooltipLiveContext.Provider value={everLive || !suppressed}>
+            {/* 觸發點登記處:Content 從觸發點那一區讀密度(lib/overlay-density.tsx;density.spec.md「浮層跟觸發點」),也從這裡拿觸發點比讀屏名稱 */}
+            <OverlayAnchorScope family="tooltip">
+              <TooltipPrimitive.Root
+                delayDuration={delayDuration}
+                open={open}
+                onOpenChange={handleOpenChange}
+                {...props}
+              />
+            </OverlayAnchorScope>
+          </TooltipLiveContext.Provider>
         </TooltipSuppressedContext.Provider>
       </TooltipDescriptionEchoContext.Provider>
     </FocusScrollGuardContext.Provider>
@@ -279,7 +295,52 @@ const TriggerElement = React.forwardRef<
 })
 TriggerElement.displayName = "TooltipTriggerElement"
 
-/** Radix Trigger + 記下「誰、何時被聚焦」(給上方的聚焦捲動判準用)+ 程式搬來的焦點不開提示;其餘行為與 props 原樣交給 Radix。 */
+/** ref 的兩種形狀(callback / 物件)一起處理,同 Radix composeRefs 的 setRef */
+function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null) {
+  if (typeof ref === "function") ref(value)
+  else if (ref) (ref as React.MutableRefObject<T | null>).current = value
+}
+
+type RelayProps = Record<string, unknown>
+type Relayed = { attrs: RelayProps; handlerKeys: readonly string[] }
+const isHandlerKey = (key: string) => /^on[A-Z]/.test(key)
+/** 壓住、還沒掛 Radix 時給 span 的 onClick(見 TooltipTrigger 的 spanProps):什麼都不做,只讓元素跟修前一樣掛著 onclick */
+const keepClickTarget = () => {}
+function sameRelayed(prev: Relayed, attrs: RelayProps, handlerKeys: readonly string[]): boolean {
+  if (prev.handlerKeys.length !== handlerKeys.length || prev.handlerKeys.some((key, i) => key !== handlerKeys[i])) return false
+  const prevKeys = Object.keys(prev.attrs)
+  const nextKeys = Object.keys(attrs)
+  return prevKeys.length === nextKeys.length && nextKeys.every((key) => Object.is(prev.attrs[key], attrs[key]))
+}
+
+/**
+ * Radix Trigger 的落點(2026-12-13,BL-481):不畫任何元素,把 Radix 交給元素的全部 props 與 ref 轉回 TooltipTrigger,
+ * 由 TooltipTrigger 用同一個 TriggerElement 畫到 span 上(見下方 TooltipTrigger「span 與 Radix 分開掛」)。
+ */
+type TriggerBridgeProps = { relay: (props: RelayProps, ref: React.Ref<HTMLElement>) => void; release: () => void }
+const TriggerBridge = React.forwardRef<HTMLElement, TriggerBridgeProps>((allProps, radixRef) => {
+  // Radix 以 asChild(Slot)把交給元素的 props 合併進來,型別上只宣告本元件自己的兩個
+  const { relay, release, ...radixProps } = allProps as TriggerBridgeProps & RelayProps
+  React.useLayoutEffect(() => {
+    relay(radixProps, radixRef)
+  })
+  React.useLayoutEffect(() => release, [release])
+  return null
+})
+TriggerBridge.displayName = "TooltipTriggerBridge"
+
+/**
+ * Radix Trigger + 記下「誰、何時被聚焦」(給上方的聚焦捲動判準用)+ 程式搬來的焦點不開提示;其餘行為與 props 原樣交給 Radix。
+ * ── span 與 Radix 分開掛(2026-12-13,BL-481 長清單打開效能)──
+ * 字的 span 一直由下方同一個 TriggerElement 畫(位置與元件型別從不改變 → span 永不重掛,truncated-text.spec.md「`open` 控制而非條件 wrap」要守的就是這個);
+ * Radix Trigger 掛在它旁邊(TriggerBridge),Radix 交給元素的 props(data-state、aria-describedby、consumer 的屬性、組好的事件 handler)與 ref
+ * 經 relay 轉到 span —— 跟修前 Radix 以 asChild 直接合併到 span 上是同一份東西:屬性原樣、handler 由固定的轉接函式呼叫 Radix 最新那一份、
+ * ref 在 span 掛上 / 換掉 / 卸下時交給 Radix(與 React 掛 ref 同義)。
+ * 從一開始就壓住的提示(見檔上方 TooltipLiveContext)不掛 Radix Trigger:span 拿到的就是修前 Radix 在壓住時交給它的那幾樣
+ * —— data-state="closed"、consumer 的屬性與 aria-describedby、consumer 與本元件的 handler(Radix 那幾個 handler 在壓住時沒有看得到的作用:
+ * 滑過 / 聚焦本來就被 hideFromRadixOpen 擋掉,離開 / 按下 / 點擊 / 失焦只清計時器或把受控的 false 再設一次 false)。
+ * 這時不呼叫 hideFromRadixOpen / treatTouchAsHover:沒有 Radix 讀那一次,改掉的值會被往上冒泡的下一個 handler(例:選單項的滑過)讀到。
+ */
 const TooltipTrigger = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Trigger>
@@ -287,12 +348,97 @@ const TooltipTrigger = React.forwardRef<
   const guardRef = React.useContext(FocusScrollGuardContext)
   const descriptionEcho = React.useContext(TooltipDescriptionEchoContext)
   const suppressed = React.useContext(TooltipSuppressedContext)
-  const composedRef = useRegisterOverlayNode("tooltip", "trigger", ref)
+  const live = React.useContext(TooltipLiveContext)
+  const registerRef = useRegisterOverlayNode("tooltip", "trigger", ref)
   // 說明跟名稱同字 → 觸發點的 aria-describedby 只留 consumer 自己傳的(沒傳 = 不掛),拿掉 Radix 接上的提示 id(TriggerElement)
   const describedBy = descriptionEcho?.echoed === true ? { value: props["aria-describedby"] } : undefined
+
+  // span 與 Radix 之間的轉接(見上方註解)
+  const nodeRef = React.useRef<HTMLElement | null>(null)
+  const radixRef = React.useRef<{ ref: React.Ref<HTMLElement>; node: HTMLElement | null } | null>(null)
+  const radixProps = React.useRef<RelayProps>({})
+  const trampolines = React.useRef(new Map<string, (event: unknown) => void>())
+  const [relayed, setRelayed] = React.useState<Relayed | null>(null)
+  const attachRadix = React.useCallback(() => {
+    const radix = radixRef.current
+    if (!radix || radix.node === nodeRef.current) return
+    if (radix.node) assignRef(radix.ref, null)
+    radix.node = nodeRef.current
+    if (radix.node) assignRef(radix.ref, radix.node)
+  }, [])
+  const spanRef = React.useCallback(
+    (node: HTMLElement | null) => {
+      nodeRef.current = node
+      registerRef(node as React.ElementRef<typeof TooltipPrimitive.Trigger> | null)
+      attachRadix()
+    },
+    [registerRef, attachRadix],
+  )
+  const relay = React.useCallback(
+    (next: RelayProps, nextRef: React.Ref<HTMLElement>) => {
+      const attrs: RelayProps = {}
+      const handlerKeys: string[] = []
+      for (const [key, value] of Object.entries(next)) {
+        if (typeof value === "function" && isHandlerKey(key)) handlerKeys.push(key)
+        else attrs[key] = value
+      }
+      radixProps.current = next
+      if (radixRef.current) radixRef.current.ref = nextRef
+      else radixRef.current = { ref: nextRef, node: null }
+      attachRadix()
+      setRelayed((prev) => (prev && sameRelayed(prev, attrs, handlerKeys) ? prev : { attrs, handlerKeys }))
+    },
+    [attachRadix],
+  )
+  const release = React.useCallback(() => {
+    const radix = radixRef.current
+    if (radix?.node) assignRef(radix.ref, null)
+    radixRef.current = null
+    radixProps.current = {}
+  }, [])
+
+  let spanProps: RelayProps
+  if (live && relayed) {
+    spanProps = { ...relayed.attrs }
+    for (const key of relayed.handlerKeys) {
+      let trampoline = trampolines.current.get(key)
+      if (!trampoline) {
+        trampoline = (event: unknown) => (radixProps.current[key] as ((event: unknown) => void) | undefined)?.(event)
+        trampolines.current.set(key, trampoline)
+      }
+      spanProps[key] = trampoline
+    }
+  } else {
+    // 壓住、還沒掛 Radix(或 Radix 剛掛、第一次轉接之前的同一個 commit):修前 Radix 在壓住時交給 span 的那幾樣
+    spanProps = {
+      "data-state": "closed",
+      // 修前 Radix 一定交一個 onClick(關閉)給 span,React 因此在元素上掛 onclick(trapClickOnNonInteractiveElement),
+      // Chromium 的讀屏樹把它當成可點的 generic 節點;沒有 consumer 的 onClick 時補一個空的,讀屏樹與修前相同
+      onClick: keepClickTarget,
+      ...props,
+      onPointerMove,
+      onFocus: (event: React.FocusEvent<HTMLButtonElement>) => {
+        onFocus?.(event)
+        installScrollTracker()
+        if (guardRef) {
+          const now = performance.now()
+          guardRef.current = { el: event.currentTarget, focusAt: now, lastAt: now }
+        }
+      },
+      onBlur: (event: React.FocusEvent<HTMLButtonElement>) => {
+        onBlur?.(event)
+        if (guardRef) guardRef.current = null
+      },
+    }
+  }
+
   return (
+    <>
+      <TriggerElement ref={spanRef as React.Ref<HTMLButtonElement>} asChild={asChild} {...(spanProps as React.ButtonHTMLAttributes<HTMLButtonElement>)} describedBy={describedBy}>
+        {children}
+      </TriggerElement>
+      {live ? (
     <TooltipPrimitive.Trigger
-      ref={composedRef}
       {...props}
       asChild
       onPointerMove={(event) => {
@@ -324,13 +470,24 @@ const TooltipTrigger = React.forwardRef<
         if (guardRef) guardRef.current = null
       }}
     >
-      <TriggerElement asChild={asChild} describedBy={describedBy}>{children}</TriggerElement>
+      <TriggerBridge relay={relay} release={release} />
     </TooltipPrimitive.Trigger>
+      ) : null}
+    </>
   )
 })
 TooltipTrigger.displayName = TooltipPrimitive.Trigger.displayName
 
+/** 內容那一半:從一開始就壓住的提示先不掛(見檔上方 TooltipLiveContext),其餘照常掛 TooltipContentImpl */
 const TooltipContent = React.forwardRef<
+  React.ElementRef<typeof TooltipPrimitive.Content>,
+  React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
+>((props, ref) => {
+  const live = React.useContext(TooltipLiveContext)
+  return live ? <TooltipContentImpl ref={ref} {...props} /> : null
+})
+
+const TooltipContentImpl = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
 >(({ className, side = OVERLAY_PREFERRED_PLACEMENT.tooltip.side, align = OVERLAY_PREFERRED_PLACEMENT.tooltip.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, style, children, ...props }, ref) => {
