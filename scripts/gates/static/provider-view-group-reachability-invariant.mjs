@@ -2,12 +2,17 @@
 /**
  * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「寫完任一閘立刻問**五**題 —— 「弄壞它會紅嗎(跑一次)」「誰呼叫它(grep CI)」」 sha:de9c1127e68b
  * @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改成「**五**題」,加「它划算嗎」;引文跟著改成五題,本檔判的仍是前兩題(弄壞會紅、誰呼叫它),判定不用改
+ * @implements-reviewed 2026-12-13: 沒帶 --group-id 的舊設定改照入口同一支 resolveLegacyProviderHookGroup 判派工到哪一群(BL-491);引文段沒改,仍判前兩題:弄壞會紅(自測新增「中間插入一組」,改回照序號那一格紅)、誰呼叫它(CI 與開場檢查不變)
  * @gate-contract
  *   保證: 每個 provider 的產生檢視,都派工得到**該 provider 適用的**每一個 hook 群組;沒有派工入口的群組等於整群 hook 從未被呼叫
  *   紅: 從任一 provider 檢視刪掉最後一群的派工命令(或把某群的 --group 序號改掉)→ 本閘必須指名該 event/群組序號與該群的 hook 名單並紅;
  *       派工命令帶的 --group-id 與 registrations.json 該群算出的穩定 id 對不上(2026-11-26 B2)→ 也紅並指名;
  *       派工命令沒帶 --group-id → 也紅並指名(PROVIDER_HOOK_GROUP_ID_IN_VIEWS = true,0.1.0-beta.152 起產生器每條都輸出 id;
  *       開關關著時不要求帶,那一面只在 selftest 驗)
+ *   舊設定(派工命令沒帶 --group-id):「派工到哪一群」照入口的算法 —— 用 matcher 身分對到登記表
+ *       (resolveLegacyProviderHookGroup,run-provider-hook.mjs 入口同一支;BL-349),不照序號。
+ *       登記表中間插入一組時,只能指名那一組沒入口,不得指名序號往後推的最後一組(2026-12-13:照序號比,把主資料夾
+ *       真正沒入口的 check_review_page_publish.sh 報成 check_substantive_edit_approval_preflight.sh)
  *   綠: 檢視派工的序號集合 = 該 provider 適用的群組序號集合時必須綠。**包含「該群唯一的 hook 對這個 provider 不適用」時不得報紅** —— 這一格正是本閘第一版對 codex 報假紅的地方;selftest 以合成文件雙向驗,不看真檔
  *
  * ── 為什麼有這支 ──
@@ -40,7 +45,11 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { hasUsableVersionedTranscript } from '../../lib/provider-runtime-contract.mjs'
 import { resolveProviderHookEligibility } from '../../../packages/governance/src/provider-review-binding.mjs'
-import { providerHookGroupId, PROVIDER_HOOK_GROUP_ID_IN_VIEWS } from '../../lib/provider-hook-output-transport.mjs'
+import {
+  providerHookGroupId,
+  PROVIDER_HOOK_GROUP_ID_IN_VIEWS,
+  resolveLegacyProviderHookGroup,
+} from '../../lib/provider-hook-output-transport.mjs'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 const REGISTRY = 'packages/governance/canonical/providers.json'
@@ -111,12 +120,28 @@ export function findGroupReachabilityDrift({
   views,
   isEligible = () => true,
   requireGroupId = PROVIDER_HOOK_GROUP_ID_IN_VIEWS,
+  matcherAliasesFor = () => ({}),
 }) {
   const problems = []
   const declared = registrations?.hooks || {}
   const eligible = isEligible
   for (const { providerId, view } of views) {
-    const dispatched = readDispatchedGroups(view)
+    // 「派工到哪一群」照入口的算法:帶 id 的照序號(id 對不對另在下面判 stale-id);沒帶 id 的照 matcher 身分
+    // 對到登記表(入口 run-provider-hook.mjs 讀得到設定檔時就是這樣派工;BL-349)。照序號比會把中間插入的那一組
+    // 讀成「最後一組沒入口」—— 又是拿序號代替身分的 M37。
+    const dispatched = new Map([...readDispatchedGroups(view).keys()].map((event) => [event, new Set()]))
+    for (const { event, groupIndex, groupId } of readDispatchedGroupIds(view)) {
+      if (!dispatched.has(event)) dispatched.set(event, new Set())
+      if (groupId !== null) { dispatched.get(event).add(groupIndex); continue }
+      const resolved = resolveLegacyProviderHookGroup({
+        event,
+        groupIndex,
+        viewGroups: view?.hooks?.[event] || [],
+        registrationGroups: declared[event] || [],
+        matcherAliases: matcherAliasesFor(providerId) || {},
+      })
+      if (resolved.index !== null) dispatched.get(event).add(resolved.index)
+    }
     const events = new Set([...Object.keys(declared), ...dispatched.keys()])
     for (const event of [...events].sort()) {
       const groups = declared[event] || []
@@ -150,14 +175,23 @@ export function findGroupReachabilityDrift({
       }
     }
     for (const { event, groupIndex, groupId } of readDispatchedGroupIds(view)) {
-      const group = (declared[event] || [])[groupIndex]
+      const legacy = groupId === null
+        ? resolveLegacyProviderHookGroup({
+          event,
+          groupIndex,
+          viewGroups: view?.hooks?.[event] || [],
+          registrationGroups: declared[event] || [],
+          matcherAliases: matcherAliasesFor(providerId) || {},
+        }).index
+        : groupIndex
+      const group = legacy === null ? null : (declared[event] || [])[legacy]
       if (!group) continue // 序號本身就不存在 → 上面已記成 orphan
       if (groupId === providerHookGroupId(event, group)) continue
       if (groupId === null && !requireGroupId) continue // 開關關著(0.1.0-beta.151 的形狀):沒帶 id 照序號派工不算錯
       problems.push({
         providerId,
         event,
-        groupIndex,
+        groupIndex: legacy,
         kind: groupId === null ? 'missing-id' : 'stale-id',
         matcher: group.matcher ?? '<無>',
         hooks: (group.hooks || []).map((h) => h.hook || h.kind || '<未命名>'),
@@ -203,7 +237,7 @@ function selftest() {
     return group ? providerHookGroupId(event, group) : 'g0000000000000000'
   }
   const entry = (event, index, groupId = idFor(event, index)) => ({
-    matcher: 'x',
+    matcher: registrations.hooks[event]?.[index]?.matcher ?? 'x',
     hooks: [{
       type: 'command',
       command: `node scripts/run-provider-hook.mjs --provider claude --event ${event} --group ${index}`
@@ -268,6 +302,30 @@ function selftest() {
     ['開關關:少掉最後一群 → 照樣指名 group 2 並紅', { hooks: { PreToolUse: noIds.hooks.PreToolUse.slice(0, 2), Stop: noIds.hooks.Stop } }, 1, 'approval.sh', false],
   ]
   let failed = 0
+  // 2026-12-13 主資料夾實況:登記表在中間插了一組(第 1 組),舊設定沒帶 id、仍是插入前的三組。入口照 matcher 身分
+  // 派工,所以沒入口的只有插入的 publish.sh;照序號比會誤指 approval.sh(最後一組)。改回照序號 → 這一格紅。
+  const inserted = {
+    hooks: {
+      PreToolUse: [
+        registrations.hooks.PreToolUse[0],
+        { matcher: 'mcp__publish', hooks: [{ kind: 'hook', hook: 'publish.sh' }] },
+        registrations.hooks.PreToolUse[1],
+        registrations.hooks.PreToolUse[2],
+      ],
+      Stop: registrations.hooks.Stop,
+    },
+  }
+  const legacyView = { hooks: { PreToolUse: noIds.hooks.PreToolUse, Stop: noIds.hooks.Stop } }
+  for (const requireGroupId of [false, true]) {
+    const problems = findGroupReachabilityDrift({ registrations: inserted, views: [{ providerId: 'claude', view: legacyView }], requireGroupId })
+    const unreachable = problems.filter((p) => p.kind === 'unreachable')
+    const ok = unreachable.length === 1 && unreachable[0].groupIndex === 1 && unreachable[0].hooks.includes('publish.sh')
+      && !problems.some((p) => p.kind === 'unreachable' && p.hooks.includes('approval.sh'))
+      && problems.filter((p) => p.kind === 'missing-id').length === (requireGroupId ? 4 : 0)
+      && !problems.some((p) => p.kind === 'orphan')
+    if (ok) console.log(`  ✓ 登記表中間插入一組、舊設定沒帶 id → 只指名插入的那一組(publish.sh),不誤指最後一組(開關${requireGroupId ? '開' : '關'})`)
+    else { failed += 1; console.error(`  ✗ 中間插入一組(開關${requireGroupId ? '開' : '關'})— 實得: ${JSON.stringify(problems)}`) }
+  }
   // 適用性那一維:假設 approval.sh 對 'codex' 不適用。同一份 stale 檢視 ——
   // 對 claude 必須紅(它該派工卻沒有),對 codex 必須綠(本來就不該派工)。
   const eligibility = (providerId, descriptor) => !(providerId === 'codex' && descriptor.hook === 'approval.sh')
@@ -314,7 +372,8 @@ if (process.argv.includes('--selftest')) {
       }).eligible === true
     } catch { return true }  // 判不出來就當適用(fail closed 到「要求派工」這一邊)
   }
-  const problems = findGroupReachabilityDrift({ registrations, views, isEligible })
+  const matcherAliasesFor = (providerId) => (registry.providers || []).find((p) => p.id === providerId)?.adapter?.hookView?.matcherAliases || {}
+  const problems = findGroupReachabilityDrift({ registrations, views, isEligible, matcherAliasesFor })
   if (!problems.length) {
     const summary = views.map((v) => `${v.providerId}(${v.path})`).join('、')
     console.log(`provider 檢視群組可達性: 全部對齊 — ${summary}`)
@@ -327,7 +386,7 @@ if (process.argv.includes('--selftest')) {
       console.error(`      失去覆蓋的 hook: ${p.hooks.join('、') || '<空群組>'}`)
     } else if (p.kind === 'missing-id' || p.kind === 'stale-id') {
       console.error(`  [${p.providerId}] ${p.event} 第 ${p.groupIndex} 群(matcher: ${p.matcher}):${p.kind === 'missing-id'
-        ? '派工命令沒帶 --group-id,入口只能靠序號派工(設定與工作樹版本錯開時會靜默派到另一組)'
+        ? '派工命令沒帶 --group-id,入口改照 matcher 身分對到登記表(BL-349);同 matcher 組數對不上時那一群不跑,產生的檢視必須每條都帶 id'
         : '派工命令的 --group-id 與 registrations.json 這一群對不上,入口會判成沒登記、整群不跑'}`)
       console.error(`      這一群的 hook: ${p.hooks.join('、') || '<空群組>'}`)
     } else {

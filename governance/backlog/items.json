@@ -18008,7 +18008,8 @@
       ],
       "evidence": [
         "2026-12-13 登記;user 說「你有空就可以開始做」,排在 0.1.0-beta.163 user 交代的 BL-011 / BL-481 之後開始",
-        "2026-12-13 協調者補正派工範圍(user 追問「如果我的原話合理，會確保目標會包含我的原話的所有目標，對嗎？」後逐句對照):原話第一句問「整個 ds 整個 repo 所有檔案」,harness 只是下一句的「例如」,盤點範圍改成全 repo 依類別;「加速」也要量,每項結論寫對牆鐘的影響;結論拆成可直接派工的待辦,工程 / 治理類研究交件後直接做。研究交件全文存 governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md;規格核對(非實作者)進行中"
+        "2026-12-13 協調者補正派工範圍(user 追問「如果我的原話合理，會確保目標會包含我的原話的所有目標，對嗎？」後逐句對照):原話第一句問「整個 ds 整個 repo 所有檔案」,harness 只是下一句的「例如」,盤點範圍改成全 repo 依類別;「加速」也要量,每項結論寫對牆鐘的影響;結論拆成可直接派工的待辦,工程 / 治理類研究交件後直接做。研究交件全文存 governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md;規格核對(非實作者)進行中",
+        "2026-12-13 研究報告第二版(規格核對 R1–R10、N1 全數修正)存入 governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md;協調者再驗只看修正:R1 registrations.json 第 3 組 = check_review_page_publish.sh、R2 gate-reachability-invariant.mjs:884 排除 hookActionGuards、R8 workflow 15 / hooks 227 / SKILL.md 27 / bootstrap 207、N1 feedback_push_always_call.md:24 逐字、C4 release-orchestrator.mjs AWAITING_USER_RELEASE_CONSENT、ci.yml:281/569/798/4247/4320 逐行讀回,皆相符;T1–T14 依報告第 8 節另立待辦或併入既有項"
       ],
       "order": 79,
       "orderReason": "你 2026-12-13 說「以上是一個新的待辦研究，你有空就可以開始做」:0.1.0-beta.163 的 BL-011 / BL-481 與發版鏈修正(BL-486 / BL-487)之後開始",
@@ -18087,6 +18088,26 @@
         "2026-12-13 /knowledge-prune D5-01:rule-placement.md:168「一整批的發現鍵帶讀數(零捕獲候選數、CI 時間餘裕 job 數、凍結名單長度):讀數一變舊的點名就對不上、再停一次,這是點名的到期」—— 零捕獲(defense-health.mjs:517)與 CI 時間餘裕(BL-046 點名 defense-health/ci-headroom)的鍵已不帶讀數,這一句對它們不成立;宣告「觸發層級」的 @implements 61 檔 87 處(不含 .claude / .agents 生成鏡像;含鏡像 82 檔 129 處;計法:git grep -o -E '@implements +[^ ]*rule-placement\\.md#觸發層級' HEAD -- . ':!.claude' ':!.agents';2026-12-13 規格核對必修 M1 更正:原寫「46 檔 72 處」重現不了),單獨改要全部重審,併進本項一次改"
       ],
       "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+    },
+    {
+      "id": "BL-491",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "valueGate": "①",
+      "rootCause": "main-folder-locked-claude-paths-drift",
+      "title": "開場的 hook 群組可達性檢查照「第幾組」比,入口照 matcher 身分派工:主資料夾舊設定把真正沒入口的發布前檢查,報成「批准前置閘沒入口」",
+      "suggestion": "可達性閘判「沒帶 --group-id 的派工到哪一群」改用入口同一支 resolveLegacyProviderHookGroup(BL-349),不另寫一份照序號的算法;自測加「登記表中間插入一組」兩面對照;沒帶 id 的提示文字照入口現況改寫",
+      "evidence": [
+        "2026-12-13 協調者 session 開場提示「PreToolUse 第 8 群沒有派工入口,失去覆蓋的 hook: check_substantive_edit_approval_preflight.sh」;協調者據此在回覆裡告訴 user「擋未經同意改元件外觀的守門完全不會跑」並請授權更新設定 —— BL-488 規格核對查出不實:入口 scripts/run-provider-hook.mjs:2043 照 matcher 身分把舊第 7 組對到登記表第 8 組照跑,真正沒入口的是登記表第 3 組 check_review_page_publish.sh(claude-artifacts / Claude Docs 發布前)。根因:provider-view-group-reachability-invariant.mjs 的 findGroupReachabilityDrift 拿命令裡的 --group 序號當「派工到哪一群」(M37:序號代替身分)。給 user 看到錯誤說法 → 價值閘 ①",
+        "2026-12-13 修:findGroupReachabilityDrift 對沒帶 id 的命令呼叫 resolveLegacyProviderHookGroup(matcherAliases 照 providers.json)。--selftest 全過;對照組(同檔改回照序號)新格兩格紅、正好重現誤指 approval.sh;新版對主資料夾實際設定只指名第 3 組 check_review_page_publish.sh;ds163 自己的設定全部對齊"
+      ],
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-check"
+      },
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a",
+      "doneRef": "0.1.0-beta.163"
     }
   ]
 }
