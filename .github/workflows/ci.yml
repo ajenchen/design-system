@@ -127,6 +127,7 @@ jobs:
       # build-production-app 宣稱 PR CI,PR 卻只跑 apps/template 底下的 build(規格核對再驗 3.5)。只隨 commit 變的確定性檢查(rule-placement.md
       # 「觸發層級」T4),本機 8 秒(上一步 tsc -b 已建好增量,這裡實際多的是 vite build);指令與 scripts/data/deep-audit-deterministic-plan.json 的
       # build-production-app 逐字相同,深度稽核 --from-ci 讀這一步的結果、不在本機重跑。
+      # 同一格尾端曾另有一步跑同一條(161 兩包各補一次);0.1.0-beta.163 /knowledge-prune 併成這一步(BL-482)。
       - name: Root production app build
         if: matrix.part == 'a'
         run: npm run --silent build
@@ -845,13 +846,6 @@ jobs:
         # 步驟的工作目錄是 apps/template,註解 shell 的路徑往上退兩層回 repo 根(檔頭 defaults 註解)
         shell: node ../../scripts/gates/static/ci-tail-keep-annotations.mjs --shell {0}
         run: npm run build
-
-      # 根目錄的正式建置(tsc -b && vite build;deep audit 確定性計畫 build-production-app,cwd .)。清單 failure-class-registry.json
-      # 宣告它 pr-ci(T4:確定性、防壞東西進 main),但 2026-12-07 之前 PR 只跑上面 apps/template 底下同名的 build,根目錄這一份只在排程
-      # a11y-and-size.yml 跑 —— 宣告不實(BL-279 (8),規格核對再驗 3.5)。照決策表補 PR 端;tsc -b 上一步已跑過,這裡是增量。
-      - name: Build the root production app (deep audit build-production-app)
-        if: matrix.part == 'a'
-        run: npm run --silent build
 
   # The governance hooks are shell, and until now nothing ever executed them on Linux — they were
   # only ever run on the maintainer's macOS. That is how BSD-only `stat -c` / `date -d` fallbacks
