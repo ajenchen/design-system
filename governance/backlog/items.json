@@ -18771,6 +18771,26 @@
         "block": "speed",
         "component": "speed-timeout"
       }
+    },
+    {
+      "id": "BL-507",
+      "oldIds": [],
+      "kind": "engineering",
+      "askUser": true,
+      "status": "open",
+      "rootCause": "datatable-structure-b-checkerboard-over-gate",
+      "valueGate": "③",
+      "goalLink": {
+        "none": "產品元件的題目(由 user 交代的 BL-011 第 2 步拆出),不屬治理目標覆蓋表的任何一塊"
+      },
+      "title": "表格第 2 步選 A 還是 B:兩者靜止畫面一樣(水平捲軸一整條跨過釘選欄、直捲軸在整表最右,都比 main 好),差在結構與快速捲動 —— B 照 AG Grid 37 的單一捲動盒結構,但滑鼠停在釘選欄上快速滾輪時露白次數是 main 的 3.7–6.0 倍(閘上限 1.5 倍,最佳化已做盡;AG 37 本身約 33 倍);A 是 DS 自己組的結構(單一直向捲動盒 + 原生代理水平捲軸),露白 1.27 倍 —— 交 user 決定",
+      "suggestion": "決策頁出題(product-ui-ux-decision,AGENTS.md#canonical-decision-authority):附 main / A / B 靜止畫面(tmp/wip-2026-11-25-backup/notes/b163/decision-shots/pinned-*.png,A 與 B 相同)與四組同機數字表。選 A → 合回 pkg/b163-tbl2 7dd88502;選 B → 合回 pkg/b163-tbl2-ag fdbc7776,且 data-table-scroll-performance.spec.md:336 的 checkerboard 上限要照 user 原話改,否則 CI 紅;本機收據要在不含 tmp/proto-src、tmp/ref-src 兩個巢狀 checkout 的乾淨副本重跑(實作者移它們被 hook 擋,沒有繞過)。兩段都在規格核對中。",
+      "evidence": [
+        "2026-12-14 BL-011 D2(走 B 並盡可能最佳化,最佳化後仍超過 → 帶 A / B / main / AG 37 四組同機數字交 user,協調者不放行)。接手者交件(協調者存 tmp/wip-2026-11-25-backup/notes/b163/tbl2-B-final.md):釘選欄滾輪同機交錯 n=3 中位數,fs4 第 8 輪負載 5.9–7.5 —— checkerboard B 90 / A 19 / main 15 / AG 37 本身 490;中央最長連續空白 B 107 / A 105 / main 49 / AG 1096 ms;EventLatency B 170 / A 94 / main 136 / AG 29 ms;合成層 B 101(sticky 84)/ A 12(0)/ main 7(0)/ AG 123(77)。高負載輪(21.6–35.0)checkerboard B / A / main / AG = 93 / 16 / 19 / 688;CI 參數 pinned 閘 B 70 對 main 19 = 3.68 倍。",
+        "2026-12-14 圖層實測(同上報告「圖層對標結論」):AG 37.0.0 每列左右釘選段各自一層 sticky(.ag-grid-pinned-left-cells / -right-cells,38 + 38 層,另 37 層 .ag-row 因重疊升層),B 每列 2.15 層、AG 每列 2.03 層 —— B 多出的露白是照 AG 結構本身的成本。試過且有加 / 不加兩面量測的手法:列位置寫 top、緩衝固定 10、焦點框改 JS(保留);lane contain、方向偏置、lane 撐高(拿掉)。",
+        "2026-12-14 協調者截圖(1200×560、deviceScaleFactor 2、強制 15px 常駐捲軸幾何,腳本同資料夾 shots.mjs):design-system-components-datatable-展示--pinned-columns 在 main(90891756)水平捲軸只在中間段、直捲軸夾在中間與右釘選欄之間;A(7dd88502 建置 sb-7dd)與 B(建置 sb-B12)靜止畫面相同:水平捲軸一整條跨過釘選欄、直捲軸在整表最右。 逐像素比對(pixelmatch threshold 0.1):pinned A 對 B 差異 0 像素、virtual-scroll A 對 B 0 像素;pinned main 對 A 差異 8399 像素,全在兩個捲軸所在範圍(CSS 座標 21,348–712,548 一帶)。差異圖同資料夾 diff-*.png。"
+      ],
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
     }
   ]
 }
