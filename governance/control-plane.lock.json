@@ -10,7 +10,7 @@
   "contractDigest": "sha256:dee8ab57596c059979bea88ced371306a1363622e3aade5849560051db2a133b",
   "files": [
     {
-      "hash": "sha256:f869b2969b2cc2514cdeb769e135fe4e0f49000d1be8d99653332cc472ec6791",
+      "hash": "sha256:e4380262f0eb810b9c3c1432b991a569896fcc184c18ec0eab090a2b17e9399b",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59919,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:913ccfa346de48a8160921823234dfe234f1f678c82e774d2979ed9aa6a1fde7",
+      "hash": "sha256:f6051b1ced5f7d35f84cea3db367bc549b0b551b0805056691b8ab2e8d337d01",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 142646,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:ce223d73eb79819af549e0320726d47e899c968a7fc17ab438f7a9a9d9d6fb2f",
+  "inputDigest": "sha256:5ea7c7af71834cc55b55afe3e9e724433993f69f0aa0216e86137442b6617c85",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:dd5602105ee52f40222f56deb85cc800c88abaaded4b1490a6d58558f9d82029",
+  "snapshotDigest": "sha256:2c74dff249dbe18fd5ec796759f21605d8cb48f34b9be3a56e99028641c9daae",
   "sources": [
     {
       "hash": "sha256:5cfbf6d872b3de6782d8595b348cf11eeeab3cc4978f169c4128f07c51383cf6",
@@ -2176,7 +2176,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:561ab5ce0832212294f234459faecdd597ed1eb52bacc3d6d67dfc621f92c166",
+      "hash": "sha256:fa85a235a1372fdce24410ffa8848449722f73f5dd829e39da5e720e808f6beb",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3616,21 +3616,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e60363e9310c7e5f38db557c6ea04db5f79cdf3de7c60ae5221920d75f340419",
+      "hash": "sha256:262d4f32c3f5ef4ff79e748484d74bfab290bcb48fbf8db337ce240b0c27aef9",
       "id": "release-workflow-security-auditor",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/gates/static/audit-workflow-security.mjs",
-      "size": 35458,
+      "size": 38974,
       "type": "file"
     },
     {
-      "hash": "sha256:29690523a24284947b830bbb497d3e63217072ef77bb8a153f26d41016e14cdf",
+      "hash": "sha256:c528f676f0c444cf852c5820a97f8d100650bbdbb7282c8dc3f16c289a0793a9",
       "id": "release-workflow-security-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/test-workflow-security.mjs",
-      "size": 42000,
+      "size": 47066,
       "type": "file"
     },
     {
@@ -3640,7 +3640,7 @@
         "scripts/generated/"
       ],
       "files": 972,
-      "hash": "sha256:2a8fe9a503d2f90b6d2e72ad99050f95f02ba674dc491b7a8f8d08433d703958",
+      "hash": "sha256:19cc47644c282740c038f3de1d1e79f026fa7f211650ebd563c71e59dd567ee8",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

@@ -1632,7 +1632,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:561ab5ce0832212294f234459faecdd597ed1eb52bacc3d6d67dfc621f92c166",
+      "hash": "sha256:fa85a235a1372fdce24410ffa8848449722f73f5dd829e39da5e720e808f6beb",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3072,21 +3072,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e60363e9310c7e5f38db557c6ea04db5f79cdf3de7c60ae5221920d75f340419",
+      "hash": "sha256:262d4f32c3f5ef4ff79e748484d74bfab290bcb48fbf8db337ce240b0c27aef9",
       "id": "release-workflow-security-auditor",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/gates/static/audit-workflow-security.mjs",
-      "size": 35458,
+      "size": 38974,
       "type": "file"
     },
     {
-      "hash": "sha256:29690523a24284947b830bbb497d3e63217072ef77bb8a153f26d41016e14cdf",
+      "hash": "sha256:c528f676f0c444cf852c5820a97f8d100650bbdbb7282c8dc3f16c289a0793a9",
       "id": "release-workflow-security-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/test-workflow-security.mjs",
-      "size": 42000,
+      "size": 47066,
       "type": "file"
     },
     {
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 972,
-      "hash": "sha256:2a8fe9a503d2f90b6d2e72ad99050f95f02ba674dc491b7a8f8d08433d703958",
+      "hash": "sha256:19cc47644c282740c038f3de1d1e79f026fa7f211650ebd563c71e59dd567ee8",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

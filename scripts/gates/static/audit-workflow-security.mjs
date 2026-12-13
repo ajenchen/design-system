@@ -149,6 +149,35 @@ function needsJob(block, job) {
   return new RegExp(`^    needs:\\s*(?:${escaped}|\\[[^\\]]*\\b${escaped}\\b[^\\]]*\\])\\s*(?:#.*)?$`, 'm').test(block)
 }
 
+// BL-489:GitHub Release 寫入器(release-github-release.mjs)之後的步驟。Release 與 Recover 兩支都用同一個判定。
+const RELEASE_WRITER = /release-github-release\.mjs/
+function stepName(step) {
+  return step.match(/^      - name:\s*(.+?)\s*$/m)?.[1] ?? null
+}
+function stepsAfterReleaseWriter(jobBlock) {
+  const steps = workflowStepBlocks(jobBlock)
+  const writerAt = steps.findIndex(step => RELEASE_WRITER.test(stepRunSource(step) || ''))
+  return writerAt < 0 ? null : steps.slice(writerAt + 1)
+}
+function dispatchEvents(steps) {
+  return [...new Set(steps.flatMap(step => [...executableSource(step).matchAll(/event_type:"([^"]+)"/g)].map(match => match[1])))].sort()
+}
+// 範本同步交棒:payload 的 tag / commit 必須取自本 workflow bind job 的輸出(不手打),dispatch 打的是本 repo
+function hasMirrorHandoff(steps) {
+  return steps.some(step => {
+    const source = executableSource(step)
+    return /event_type:"mirror-published-release"[\s\S]*client_payload:\{tag:\$tag,commit:\$commit\}/.test(source)
+      && /--arg tag "\$RELEASE_TAG"/.test(source) && /--arg commit "\$RELEASE_COMMIT"/.test(source)
+      && /^\s+RELEASE_TAG:\s*\$\{\{\s*needs\.[A-Za-z0-9_-]+\.outputs\.tag\s*\}\}\s*$/m.test(source)
+      && /^\s+RELEASE_COMMIT:\s*\$\{\{\s*needs\.[A-Za-z0-9_-]+\.outputs\.release_commit\s*\}\}\s*$/m.test(source)
+      && /gh api --method POST "repos\/\$\{GITHUB_REPOSITORY\}\/dispatches" --input -/.test(source)
+  })
+}
+// Recover 不該有的 Release 步驟:在 release-recover.yml 寫 `# release-step-omitted: <步驟名> — <理由>`(理由不得空白)
+function omittedReleaseSteps(source) {
+  return new Map([...source.matchAll(/^[ \t]*# release-step-omitted:[ \t]*(\S.*?)[ \t]+—[ \t]+(\S.*?)[ \t]*$/gm)].map(match => [match[1], match[2]]))
+}
+
 function jobPermissionMap(block) {
   const lines = block.split(/\r?\n/)
   const at = lines.findIndex(line => /^    permissions:\s*(?:#.*)?$/.test(line))
@@ -416,10 +445,35 @@ export function auditWorkflowSources(sources, {
     || !/release', 'create'/.test(releaseGithubPublisher)
     || !/release', 'upload'/.test(releaseGithubPublisher)
     || !/release', 'edit'/.test(releaseGithubPublisher)
-    || !/node scripts\/tools\/release-github-release\.mjs[\s\S]*event_type:"mirror-published-release"[\s\S]*client_payload:\{tag:\$tag,commit:\$commit\}/.test(directGithub)
   ) add(releaseFile, 'WF-RELEASE-EVIDENCE', 'the exact six-file release set must be bound and read back by name, size, and digest')
   if (/trust-preflight|release-finalize|stage\s+publish|release-npm-(?:approve|promote)|actions\/attest@|test:governance-harnesses|build-storybook/.test(executableSource(directRelease))) {
     add(releaseFile, 'WF-RELEASE-LEGACY', 'retired trust, staging, finalizer, attestation, and duplicate harness gates must stay off the release path')
+  }
+  // BL-489:補建(Recover)寫完 Release 之後沒派範本同步,走補建的版本範本永遠收不到升級(162)。同一條規則,兩支都要。
+  const recoverFile = '.github/workflows/release-recover.yml'
+  const recoverSource = sources[recoverFile] || ''
+  const recoverWriterJob = [...workflowJobBlocks(recoverSource).values()].find(block => stepsAfterReleaseWriter(block)) || ''
+  const releaseTail = stepsAfterReleaseWriter(directGithub)
+  const recoverTail = stepsAfterReleaseWriter(recoverWriterJob)
+  for (const [file, tail] of [[releaseFile, releaseTail], [recoverFile, recoverTail]]) {
+    if (!tail || !hasMirrorHandoff(tail)) {
+      add(file, 'WF-RELEASE-MIRROR', `${file}: after release-github-release.mjs, dispatch mirror-published-release with {tag, commit} bound from needs.<bind job>.outputs (BL-489)`)
+    }
+  }
+  // 同族全修:Release 寫入器之後多一步、多一個 dispatch 事件,Recover 沒跟上就紅
+  if (releaseTail && recoverTail) {
+    const omitted = omittedReleaseSteps(recoverSource)
+    const recoverNames = new Set(recoverTail.map(stepName))
+    for (const name of releaseTail.map(stepName)) {
+      if (!name) add(releaseFile, 'WF-RECOVER-PARITY', 'every step after release-github-release.mjs must have a name so Release Recover can be compared step by step')
+      else if (!recoverNames.has(name) && !omitted.has(name)) {
+        add(recoverFile, 'WF-RECOVER-PARITY', `release.yml step after the Release writer is missing from Release Recover: "${name}" (add it after the writer, or write "# release-step-omitted: ${name} — <reason>")`)
+      }
+    }
+    const recoverEvents = new Set(dispatchEvents(recoverTail))
+    for (const event of dispatchEvents(releaseTail)) {
+      if (!recoverEvents.has(event)) add(recoverFile, 'WF-RECOVER-PARITY', `release.yml dispatches ${event} after the Release writer; Release Recover does not`)
+    }
   }
   if (sources['.github/workflows/release-finalize.yml']) {
     add('.github/workflows/release-finalize.yml', 'WF-RELEASE-LEGACY', 'the separate release finalizer workflow is retired')
