@@ -17440,21 +17440,25 @@
       "id": "BL-477",
       "oldIds": [],
       "kind": "engineering",
-      "status": "in-progress",
-      "verifiedAt": "c1b414128",
+      "status": "done",
       "valueGate": "③",
       "rootCause": "zero-catch-ci-checks-never-judged",
-      "title": "CI 零捕獲退場候選 70 個與重疊 1 對逐支判退場 / 合併 / 留(/knowledge-prune D6);之前只靠 BL-046 的證據點名過關、沒人逐一判過",
+      "title": "CI 零捕獲退場候選 70 個與重疊 1 對逐支判(/knowledge-prune D6):70 個全留、重疊那一對兩邊都留;11 個是量具造出的假候選,量具修正另開 BL-482",
       "suggestion": "照 packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md D6:只移除有證據的噪音;罕見但後果重的(安全、發版、供應鏈)留;改名 / 分片造成的假候選(名字 ≠ 身分,M37)先歸併再判。判定與 CI 實際改動在 0.1.0-beta.163 分支",
       "evidence": [
-        "defense-health/zero-catch",
         "2026-12-13 npm run release:status(本機 ds163,main c1b414128):最近 50 輪 PR CI、17 輪失敗,零捕獲退場候選 70 個(scripts/lib/defense-health.mjs:474 起算);重疊 1 對(Verify static › Verify the shipped Storybook manifest 對 Verify browser(a11y axe baseline gate) › Axe…,a=2 b=0 c=1、突變量不到)—— 那一對 BL-439 已判留",
-        "2026-12-13 70 個裡大量是改名 / 分片留下的名字(例 Hook CI replay 1–5/6、escape and focus 0–5/6、overlay nested dismiss 0–4/5),同一道檢查換了名字就算成「從沒擋過」—— 讀數以名字代替檢查本身(M37),判定時要一併處理量法"
+        "2026-12-13 70 個裡大量是改名 / 分片留下的名字(例 Hook CI replay 1–5/6、escape and focus 0–5/6、overlay nested dismiss 0–4/5),同一道檢查換了名字就算成「從沒擋過」—— 讀數以名字代替檢查本身(M37),判定時要一併處理量法",
+        "2026-12-13 判定(報告 tmp/wip-2026-11-25-backup/notes/b163/reports/d6-zero-catch-report.md):退場 0 / 合併 0 / 留 70。對照組:把讀回的 50 輪 run 餵同一支 zeroCatchCandidates(scripts/lib/defense-health.mjs:604)算出 70 個,與 release:status 逐字相同",
+        "2026-12-13 量具假候選 11 個:Verify static (a)/(b) 是 0.1.0-beta.162 拆格(ci.yml:85)後的新名,舊名在 17 輪失敗裡紅 13 次;Hook CI replay 1/6–5/6、Nightly harness 2/3、layout body edges 1/4–3/4 是分片,同一步在第 0 格真擋過(ci.yml:4242 / :4401 / :3512)",
+        "2026-12-13 其餘 59 格窗內確實 0 次,但 50 輪全是 pkg/b162 一個 PR 的 43 小時、瀏覽器 job 在 17 輪失敗裡只跑過 10–12 次 = 沒機會擋;靜態四條(全盲時唯一准用的退場證據)逐道對過,沒有一道寫得出「退場後由哪個必過閘接手(閘名 + 檔:行)」→ 不提名。安全 / 發版 / 供應鏈 / 可攜性 / 封閉環境與 12 格對照組本來就留",
+        "2026-12-13 重疊那一對:A(ci.yml:134 出貨 manifest、a11y 清單、授權聲明、llms.txt、react-hooks)與 B(ci.yml:4005 axe 全掃)一起紅的兩輪紅的是不同的事;A 在 49003022267 單獨紅在 react-hooks lint(B 被取消、結構上也看不到)→ 不是重複,兩邊都留(BL-439 原判留不變)",
+        "2026-12-13 順手:scripts/lib/defense-health.mjs:451 的說明仍寫「零捕獲 /<候選數>」帶在鍵裡,BL-348 起已改放 detail —— 說明改正(內容不實,必修類)"
       ],
       "goalLink": {
         "block": "worth-it",
         "component": "worth-check"
-      }
+      },
+      "doneRef": "0.1.0-beta.163"
     },
     {
       "id": "BL-478",
@@ -17539,6 +17543,26 @@
           "reason": "0.1.0-beta.163 進行中:/performance-audit 與 ≥ 3 家一手來源比對、真瀏覽器量每幀時間,還沒對到落地處"
         }
       ]
+    },
+    {
+      "id": "BL-482",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c1b414128",
+      "valueGate": "③",
+      "rootCause": "zero-catch-measurement-display-name-as-identity",
+      "title": "零捕獲 / 重疊量具拿 job 顯示名當身分、窗只有一個 PR:拆格與分片造出假候選,沒機會擋被算成擋不到",
+      "suggestion": "照 D6 報告「量具怎麼修」7 條:(1) 身分用 ci.yml 的 job 鍵(依失敗 run 的 head_sha 讀那一版 ci.yml 還原顯示名)、(2) 單位降到步驟、分片各格合併(與 defense-overlap.mjs stepKey 同一種鍵)、(3) defense-overlap.mjs:53 SHARD_SUFFIX 與 defense-health.mjs:472 / :596 / :1141 一併去掉 GitHub 加的「 (a)」、(4) 窗以 PR 數或天數定並附每道的機會數,低於門檻標「量不到」不列候選(M37 第八種形狀)、(5) 被取代的 run 裡真紅也算(排除準備步驟取消後 always() 連帶紅)、(6) 母體扣掉 CI scope 路由 job、(7) 重疊量具列出反例。判定表四格兩面對照:拆格前舊名失敗 → 新名算擋過;分片 0/6 擋 → 1/6 不列;只在 part c 跑的步驟擋 → part a 照列;取消 run 的 always() 連帶紅 → 不算。修好、窗拉到多個 PR 後再判一次零捕獲",
+      "evidence": [
+        "defense-health/zero-catch",
+        "2026-12-13 scripts/lib/defense-health.mjs:604 zeroCatchCandidates 拿「最近一次綠的 job 顯示名」逐字對「失敗 run 的 job 顯示名」;失敗清單只取最後結論 failure 的 run(:1027、:1031 filter=latest),取消的 run 整次不看",
+        "2026-12-13 BL-477 判定:70 個裡 11 個是這個量法造出的假候選(拆格 2、分片 9);窗 = pkg/b162 一個 PR 43 小時"
+      ],
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-check"
+      }
     }
   ]
 }

@@ -448,8 +448,9 @@ export function governanceShare({ merges, backlogItems }) {
 /**
  * 防線健康的每一項發現 → { kind, key, detail, trackedBy }(純函式;BL-313 閉合)。trackedBy = 未結待辦的 evidence 裡有一條整條等於鍵的
  * id 陣列(openItemsNaming;舊的「提到檔名 / job 名就算」已撤,2026-12-07);待辦讀不到 = null。defenseMergeStop 依它判停。
- * 鍵的寫法:defense-health/<種類>/<對象>。一整批的發現鍵帶讀數(零捕獲 /<候選數>、CI 時間餘裕 /<job 數>、凍結名單 /<名單>/<長度>、合回點缺紀錄 /<classifyMergePoints 的 reading>):
- * 讀數一變,舊的點名就對不上、再停一次 —— 這就是點名的到期(沒有讀數的鍵點一次就永遠不停,2026-12-07 規格核對非必修 1)。
+ * 鍵的寫法:defense-health/<種類>/<對象>。零捕獲與 CI 時間餘裕的鍵不帶數字(會隨 CI 讀數漂,放 detail;BL-348,見本檔 IMPLEMENTS_DUE_KEY_PREFIX 上方「鍵的寫法」);
+ * 凍結名單 /<名單>/<長度>、合回點缺紀錄 /<classifyMergePoints 的 reading> 的讀數留在鍵裡:讀數一變,舊的點名就對不上、再停一次 ——
+ * 這就是點名的到期(2026-12-07 規格核對非必修 1)。
  */
 export function defenseFindings(health, backlogItems) {
   const findings = []

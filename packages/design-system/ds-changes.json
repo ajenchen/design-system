@@ -1544,6 +1544,7 @@
       "added": [],
       "updated": [],
       "noVisibleChange": [
+        {"backlog":["BL-477"],"reason":"DS 自己的 CI 檢查盤點(/knowledge-prune D6):零捕獲 70 個與重疊 1 對逐支判定全留,沒有改任何 CI 檢查;防線健康程式只改一行說明。不出貨給產品,元件畫面與 API 不變。"},
         {"backlog":["BL-475"],"reason":"DS 自己的發版程式與測試(scripts/tools/release-orchestrator.mjs、release-workflow.test.mjs、test-fast-scroll-gate-policy.mjs):合併說明超過 250 個 commit 時先判串得齊才轉正式、別的 repo 的錯誤訊息不再叫人 git fetch,量具標記的測試補齊;不出貨給產品,元件畫面與 API 不變。"}
       ]
     }
