@@ -273,16 +273,14 @@ export function decisionProblems(doc, { markerAfter = DECISION_MARKER_AFTER } = 
     }
     if (!USER_KINDS.has(item.kind)) continue
     ;(item.evidence || []).forEach((entry, index) => {
-      if (!DECISION_MARKER_RE.test(entry)) return
+      // 指到的判定紀錄一律要在(不論日期);判定字樣沒指到紀錄只看上線之後的條目
+      const refs = [...entry.matchAll(DECISION_REF_RE)].flatMap(match => match[1].match(/D\d+/g))
+      for (const ref of refs) if (!decisionIds.has(ref)) fail(errors, `${item.id}: evidence[${index}] 指的判定紀錄 ${ref} 不在本項 decisions`)
+      const marker = DECISION_MARKER_RE.exec(entry)
+      if (!marker || refs.length) return
       const date = /\d{4}-\d{2}-\d{2}/.exec(entry)?.[0]
       if (date && date <= markerAfter) return
-      const refs = [...entry.matchAll(DECISION_REF_RE)].flatMap(match => match[1].match(/D\d+/g))
-      const marker = DECISION_MARKER_RE.exec(entry)
-      if (!refs.length) {
-        fail(errors, `${item.id}: evidence[${index}] 寫了「…${entry.slice(Math.max(0, marker.index - 8), marker.index + marker[0].length + 12)}…」,卻沒指到判定紀錄 —— user 類項上的判定寫成 decisions 的一筆(點名每一則 source),evidence 寫「判定紀錄 D<n>」指過去(README 第 12 條)`)
-        return
-      }
-      for (const ref of refs) if (!decisionIds.has(ref)) fail(errors, `${item.id}: evidence[${index}] 指的判定紀錄 ${ref} 不在本項 decisions`)
+      fail(errors, `${item.id}: evidence[${index}] 寫了「…${entry.slice(Math.max(0, marker.index - 8), marker.index + marker[0].length + 12)}…」,卻沒指到判定紀錄 —— user 類項上的判定寫成 decisions 的一筆(點名每一則 source),evidence 寫「判定紀錄 D<n>」指過去(README 第 12 條)`)
     })
   }
   return errors
@@ -1163,6 +1161,7 @@ function selftest(root = ROOT) {
       ['同一條 evidence 指到存在的判定紀錄', withDecision({}, { evidence: ['2026-12-15 規格核對:協調者判定:M1 保留舊順序(判定紀錄 D1)'] }), false],
       ['evidence 指到不存在的判定紀錄', withDecision({}, { evidence: ['2026-12-15 協調者答對、走 B(判定紀錄 D1、D9)'] }), true],
       ['evidence 判定字樣、日期是上線那天或更早(不追溯)', [userItem({ evidence: [`${DECISION_MARKER_AFTER} 協調者判定:M1 保留舊順序`] }), askItem], false],
+      ['上線那天以前的 evidence 指到不存在的判定紀錄(指了就要在)', withDecision({}, { evidence: [`${DECISION_MARKER_AFTER} 協調者判定(判定紀錄 D7):保留`] }), true],
       ['evidence 判定字樣、沒寫日期', [userItem({ evidence: ['協調者自己拍板:採甲'] }), askItem], true],
       ['工程項的 evidence 判定字樣(不判,依據的 user 原話記在那一項)', [engItem, { ...engItem, id: fakeId('914'), rootCause: 'selftest-root-914', evidence: ['2026-12-15 協調者判定:不改'] }], false],
     ]
