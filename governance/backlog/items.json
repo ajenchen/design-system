@@ -635,7 +635,7 @@
       ],
       "rootCause": "datatable-upgrade-all-at-once",
       "status": "in-progress",
-      "verifiedAt": "3b6dca97",
+      "verifiedAt": "90891756",
       "evidence": [
         "2026-12-01 BL-159 第一步(標準列高 standardRowHeight、整列置中 verticalAlign)已在 0.1.0-beta.158 做完;列高第二步(原 parts「BL-159-step2」)同日搬成獨立一項 BL-168(目標 0.1.0-beta.159,不等本項;排程理由與 user 原話在 BL-168)",
         "2026-12-01 重核(main c706cbf7):packages/design-system/package.json:106-107 `@tanstack/react-table` ^8.21.3、`@tanstack/react-virtual` ^3.13.23;:84 `@dnd-kit/core` ^6.3.1(行號從 :105-106 / :83 漂移,版本未動)",
@@ -17466,9 +17466,8 @@
       "id": "BL-474",
       "oldIds": [],
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "done",
       "valueGate": "②",
-      "verifiedAt": "0aceb2207",
       "rootCause": "release-github-release.mjs 把整份帳本說明以 gh 的 --notes 單一 argv 傳;Linux 單一參數上限 131,072 位元組(MAX_ARG_STRLEN),0.1.0-beta.162 的說明 132,301 位元組 → spawn E2BIG,gh 根本沒跑;錯誤訊息只印 status 與 stderr,spawn 錯誤碼沒印 →「failed (exit null): 」空白。release-recover.yml 的寫入器又是跑 tag 樹那一份,補建同樣會失敗;release-orchestrator 判 stale-version 只比「tag 是不是 main head」,修工具的 PR 一合併(出貨內容沒變)就把 162 誤判成版號沒升,讀回與 consumer 停住;publish ready 時又重派 Release,而 Release 的 bind 步要求 tag 等於 main head,必敗;Release Recover 自 0.1.0-beta.153(c1df8a4e8)起把 Node 版本改讀 recovery-tools/.node-version,但排在「搬走並刪掉 recovery-tools」那一步之後 → 檔已不在;Recover 最後一次成功是 2026-08-28,之後改過的每一處都沒有真跑過;release:auto 的 gh-shim 讀 pr checks 時把同一個 head 上被取代的那一輪也算進來(真 gh 有 eliminateDuplicates,shim 沒有 —— 兩份平行實作漂移,BL-281 同族)",
       "title": "GitHub Release 說明超過單一參數上限就建不起來:改經標準輸入交給 gh;Recover 的寫入器改跑主分支那份;發版程式在 main 走過 tag 時改以出貨內容判斷並派 Recover 補建",
       "suggestion": "寫入器建立(release create)與補說明(release edit)都用 --notes-file - 經標準輸入(封閉執行器 runClosedGh 的 input,上限 16 MiB);ghFailureMessage 在結束碼 null 時帶 spawn 錯誤碼與訊號;release-recover.yml 寫入器改跑 $RUNNER_TEMP/recovery-tools(主分支)那一份,該 checkout 改 fetch-depth: 0(寫入器要 git show tag commit 與前一版 tag 的帳本)。合併後以 Release Recover(repository_dispatch recover-published-release)補建 v0.1.0-beta.162 的 GitHub Release,再 release:auto 讀回;release-orchestrator:main 走過 tag 時以 releaseContentDigest(與 classifyVersionBump 同一把尺)比出貨內容 —— 相同不算 stale-version、不同照舊、算不出 = unreadable;publish ready 而 tag ≠ main head 時,相同才派 Release Recover(recover-published-release)並等 release-recover.yml 在 main 上的 run,不同或讀不到就丟錯不派",
@@ -17483,11 +17482,13 @@
         "2026-12-13 14:35–14:37 本機照 release-recover.yml 逐步模擬補建 v0.1.0-beta.162(修後的步驟順序;最後真的建 Release 的寫入器不跑,它會寫 GitHub):tag 樹 + 主分支工具 fetch-depth 0、Node 24.14.0 讀自 recovery-tools/.node-version、主分支工具鏈裝 475 套件(619 個 registry 簽章、307 個 attestation 驗過)、三包自 npm 取回且 provenance 驗過(design-system sha256:aef3d5d8…)、SBOM、範本鎖檔、BOM 建立與驗證、六檔 release set sha256:b4141e6f…;寫入器輸入:說明 132,301 位元組、最長參數 40 位元組、經標準輸入。腳本 scratchpad/recsim.sh、紀錄 recsim.log",
         "2026-12-13 PR 194(head 53d8ffdae)release:auto 第 11 輪判 pr-checks failed:全套那一輪 49078016717 92 個 job 全綠,真 gh pr checks --required 讀到 1 列 Verify 綠,shim 卻把被 concurrency 取消的依改動那一輪 49078004943 的 Verify(failure)也讀進來 → 一綠一紅。修法:shimCheckRows 照真 gh 的規則同名只留最新(cli/cli v2.105.0 pkg/cmd/pr/checks/aggregate.go#L96-L119 eliminateDuplicates,鍵 = 名稱/workflow/事件,依開始時間),同名不只一列時才以 actions/runs?head_sha 的 check_suite_id 對出 workflow 與事件,讀不到或讀不齊 = 整份讀不到;403 退路同一條規則。真實資料兩面對照:修前 shim 讀 PR 194 必過列 = 一綠一紅,修後 = 1 列綠;修後全部列與真 gh 逐列相同(差 1 列 netlify deploy-preview,那是 commit status、不在 check-runs,也不是必過項)。release-workflow.test.mjs 加一格(看最新不是挑綠、不同 workflow 不合併、runs 讀不到 fail closed、無同名不多打 API、403 退路);拿掉去重或拿掉 workflow 對照兩種突變都紅",
         "2026-12-13 /canonical-reviewer(同 provider,REVIEW-BLOCKED;審 PR 194 的 53d8ffdae + 654112a88):0 必修。governance:check 綠、兩套測試全過、三種突變都紅、真實資料重放(151 列分頁讀完)修前一綠一紅 / 修後 1 列綠、與 cli/cli v2.105.0 aggregate.go 的鍵與排序一致。小項 3 條:(1) shim 檔頭註解把讓 pr-checks 判紅的那列寫成「Full suite」,實際是必過的 Verify —— 內容不實,依 work-process 第 3 點算必修,已改;(2) 既有:403 退路讀 workflow runs 只拿 20 筆、不驗讀齊(主路徑讀不齊 = 讀不到)—— 後果是漏讀那幾輪的必過項顯示成等待、等到時限,不會把紅藏成綠;價值閘判只記(非 user 看得到、CI 不紅、user 沒要求);(3) 同族呼叫點逐一判定(M10):release-self-audit.mjs classifyFreshConsumerCheck 依 id 取最新、consumerCheckReadback 依 id 取最新再驗來源、全套 CI 判定依 head 讀實際 job 集合 —— 三處都沒有把被取代的那一輪當現況",
-        "2026-12-13 162 session 回報:補建 GitHub Release 先在 Release Recover run 49088835108 被 403 擋下(根因另立 BL-486);推 refs/heads/release-source/v0.1.0-beta.162 → 0aceb2207 後重派的 Recover run 49089485210(main 908917564)兩個 job 全綠,16:55 +0800 結束;GitHub Release v0.1.0-beta.162 讀回 draft false、immutable true、作者 github-actions[bot]、published_at 2026-12-13T08:54:46Z、附件 6 個。release:auto 第 15 輪的讀回與 consumer 兩步跑完、162 session 通知後才改 done"
+        "2026-12-13 162 session 回報:補建 GitHub Release 先在 Release Recover run 49088835108 被 403 擋下(根因另立 BL-486);推 refs/heads/release-source/v0.1.0-beta.162 → 0aceb2207 後重派的 Recover run 49089485210(main 908917564)兩個 job 全綠,16:55 +0800 結束;GitHub Release v0.1.0-beta.162 讀回 draft false、immutable true、作者 github-actions[bot]、published_at 2026-12-13T08:54:46Z、附件 6 個。release:auto 第 15 輪的讀回與 consumer 兩步跑完、162 session 通知後才改 done",
+        "2026-12-13 17:50(+0800)162 發版 session 回報 release:auto 第 16 輪 exit 0、五步 complete:Release Recover 49089485210 成功(前面失敗三輪:49077199973 Node 版本檔、49088835108 403;根因各立 BL-486);GitHub Release v0.1.0-beta.162 immutable、6 個附件;npm 三包 0.1.0-beta.162 皆有 provenance;範本同步 mirror 49094064014 成功並開出範本 PR #83(09:44:55Z 合併;補建沒派 mirror 另立 BL-489);全新專案讀回 49089771401 成功。修正 commit:c1b414128(#193)、908917564(#194,含 53d8ffdae / 654112a88 / d02e15b73)"
       ],
       "goalLink": {
         "none": "發版流程可靠性(帳本說明長度不擋 GitHub Release)"
-      }
+      },
+      "doneRef": "0.1.0-beta.163"
     },
     {
       "id": "BL-472",
@@ -17733,7 +17734,6 @@
       "status": "open",
       "rootCause": "datatable-benchmark-conflicts-with-decided-behavior",
       "valueGate": "③",
-      "askUser": true,
       "goalLink": {
         "block": "no-miss",
         "component": "miss-sentences"
@@ -17753,7 +17753,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "0217c107",
+      "verifiedAt": "90891756",
       "valueGate": "recordOnly",
       "rootCause": "typescript-major-7-not-evaluated",
       "title": "TypeScript 5.9 → 7.0(大版,編譯工具)還沒評估:不在 BL-011「表格用到的套件」範圍內,先記",
@@ -17786,7 +17786,7 @@
       "goalLink": {
         "none": "下游新建專案的安裝流程可靠性(失敗要說得出是哪一層壞、能做什麼)"
       },
-      "verifiedAt": "8ffc2e036"
+      "verifiedAt": "90891756"
     },
     {
       "id": "BL-486",
@@ -17807,7 +17807,7 @@
       "goalLink": {
         "none": "發版流程可靠性(補建 GitHub Release 不受 workflow 檔是否還在某條分支上影響)"
       },
-      "verifiedAt": "3b6dca97"
+      "verifiedAt": "90891756"
     },
     {
       "id": "BL-487",
@@ -17826,7 +17826,7 @@
       "goalLink": {
         "none": "發版流程可靠性(重派之後等的是這次派出去的那一輪)"
       },
-      "verifiedAt": "3b6dca97"
+      "verifiedAt": "90891756"
     },
     {
       "id": "BL-488",
@@ -17879,7 +17879,7 @@
           "reason": "研究還沒開始(排在 0.1.0-beta.163 的 BL-011 / BL-481 之後);做法見 suggestion (1)–(5)"
         }
       ],
-      "verifiedAt": "3b6dca97"
+      "verifiedAt": "90891756"
     },
     {
       "id": "BL-489",
@@ -17898,7 +17898,7 @@
       "goalLink": {
         "none": "發版流程可靠性(補建出來的版本與正常發布一樣會同步到範本)"
       },
-      "verifiedAt": "a1ed7755"
+      "verifiedAt": "90891756"
     }
   ]
 }

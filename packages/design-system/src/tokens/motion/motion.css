@@ -58,22 +58,26 @@
  * 所以 DS 自己的浮層改播這裡的 `overlay-enter` / `overlay-exit`:與外掛那份逐字相同、只少 filter 那一行;時長、曲線、延遲、填充
  * 讀的變數也與外掛的 `--animate-in` / `--animate-out` 逐字相同,fade / zoom / slide 幾何 class 照舊設 `--tw-enter-*` / `--tw-exit-*`。
  * **不同名覆寫外掛的 enter / exit**:那會改到消費端自己寫的 `animate-in blur-in`(模糊靠的就是那行 filter)。
+ * 以 `@utility` 宣告工具類、keyframe 寫在最外層(不放 `@theme`):這兩個名字只給 DS 自己的浮層用,不開整頁的 `--animate-*` 變數
+ * (token-creation-invariant C9:只有主人在讀的值不開全系統的名字;`@utility` 先例 = styles/base.css 的 focus-ring-inset)。
  * 消費者:tokens/motion/overlay-motion.ts 的 overlayMotion / surfaceMotion(7 個浮層)、AgentPanel 的進場。
  * 規則、閘(motion-ssot-invariant M3b)、修前修後實測:motion.spec.md「進出場只動不透明度與位移」。
  * 量測與出處:governance/planning/2026-12-13-bl481-dialog-open-close-performance.md「C. compositeFailed 解碼」。 */
-@theme inline {
-  --animate-overlay-enter: overlay-enter var(--tw-animation-duration,var(--tw-duration,.15s))var(--tw-ease,ease)var(--tw-animation-delay,0s)var(--tw-animation-iteration-count,1)var(--tw-animation-direction,normal)var(--tw-animation-fill-mode,none);
-  --animate-overlay-exit: overlay-exit var(--tw-animation-duration,var(--tw-duration,.15s))var(--tw-ease,ease)var(--tw-animation-delay,0s)var(--tw-animation-iteration-count,1)var(--tw-animation-direction,normal)var(--tw-animation-fill-mode,none);
-  @keyframes overlay-enter {
-    from {
-      opacity: var(--tw-enter-opacity, 1);
-      transform: translate3d(var(--tw-enter-translate-x, 0), var(--tw-enter-translate-y, 0), 0) scale3d(var(--tw-enter-scale, 1), var(--tw-enter-scale, 1), var(--tw-enter-scale, 1)) rotate(var(--tw-enter-rotate, 0));
-    }
+@utility animate-overlay-enter {
+  animation: overlay-enter var(--tw-animation-duration,var(--tw-duration,.15s))var(--tw-ease,ease)var(--tw-animation-delay,0s)var(--tw-animation-iteration-count,1)var(--tw-animation-direction,normal)var(--tw-animation-fill-mode,none);
+}
+@utility animate-overlay-exit {
+  animation: overlay-exit var(--tw-animation-duration,var(--tw-duration,.15s))var(--tw-ease,ease)var(--tw-animation-delay,0s)var(--tw-animation-iteration-count,1)var(--tw-animation-direction,normal)var(--tw-animation-fill-mode,none);
+}
+@keyframes overlay-enter {
+  from {
+    opacity: var(--tw-enter-opacity, 1);
+    transform: translate3d(var(--tw-enter-translate-x, 0), var(--tw-enter-translate-y, 0), 0) scale3d(var(--tw-enter-scale, 1), var(--tw-enter-scale, 1), var(--tw-enter-scale, 1)) rotate(var(--tw-enter-rotate, 0));
   }
-  @keyframes overlay-exit {
-    to {
-      opacity: var(--tw-exit-opacity, 1);
-      transform: translate3d(var(--tw-exit-translate-x, 0), var(--tw-exit-translate-y, 0), 0) scale3d(var(--tw-exit-scale, 1), var(--tw-exit-scale, 1), var(--tw-exit-scale, 1)) rotate(var(--tw-exit-rotate, 0));
-    }
+}
+@keyframes overlay-exit {
+  to {
+    opacity: var(--tw-exit-opacity, 1);
+    transform: translate3d(var(--tw-exit-translate-x, 0), var(--tw-exit-translate-y, 0), 0) scale3d(var(--tw-exit-scale, 1), var(--tw-exit-scale, 1), var(--tw-exit-scale, 1)) rotate(var(--tw-exit-rotate, 0));
   }
 }

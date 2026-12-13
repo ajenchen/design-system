@@ -7,7 +7,10 @@
  *     > 10 列才看得到字串 → 同一欄的比法隨列數變(字串欄 ≤ 10 列分大小寫、> 10 列不分);
  *   - 值是物件 / 陣列就落到 `basic`(`a === b ? 0 : a > b ? 1 : -1`):兩個不同的人員物件恆回 -1,人員 / 多人欄排出來是亂的。
  * 本檔讓每個有 `meta.type` 的欄都有明確的比法,不再經過自動判斷;consumer 自己寫了 `sortFn`(v8 名 `sortingFn`)的欄照 consumer 的(data-table.tsx 前處理)。
- * (TanStack v9 的自動判斷改看前 10 列(`column_getAutoSortFn`),但「≤ 10 列 / 物件值落到 basic」的問題照舊,本檔理由不變。)
+ * (TanStack v9.3.1 的自動判斷改看**前** 10 列(`column_getAutoSortFn`,`@tanstack/table-core/dist/features/row-sorting/rowSortingFeature.utils.js`):
+ *  字串欄不再隨列數變 —— 沒寫 `meta.type` 的字串欄在 ≤ 10 列的表也改成不分大小寫(v8 落到 `basic`、分大小寫),與本檔 string 的比法相同;
+ *  判定表的對照組(`--selftest`,欄不掛 sortFn = `'auto'`)實測 string 兩列與「L string」不再被抓到。物件值(人員 / 多人)仍落到 `basic`、
+ *  選項欄仍照程式值、數字空值仍夾在中間,所以有 `meta.type` 的欄照舊由本檔給比法,理由不變。)
  *
  * **各型照什麼排**(規範句住 data-table.spec.md「七、Column Type」排序表;判定表 `scripts/tests/test-data-table-column-sorting.mjs`):
  *   - string / url / time:TanStack 內建 `alphanumeric`(不分大小寫、數字段照數值比:「第 2 版」< 「第 10 版」、9:30 < 10:00)——

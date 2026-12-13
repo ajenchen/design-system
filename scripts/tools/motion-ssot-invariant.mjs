@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「由 Radix `data-state`(open / closed)驅動的開合動畫,只有三份 SSOT 可以宣告」 sha:eef4dd36c0bf
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**何時播 —— 只在 `motion-safe:` 底下宣告動畫**」 sha:eef4dd36c0bf
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**怎麼收尾 —— 關閉後的樣子由 CSS 保持**」 sha:eef4dd36c0bf
- * @implements-reviewed 2026-12-13: 開合動畫段只在「工具類 `animate-overlay-enter` / `animate-overlay-exit`」後面補「宣告在 `motion.css` 的 `@theme`:`--animate-overlay-enter` / `--animate-overlay-exit`」(token 分類表登記這兩個名字要它出現在規格裡);規則句沒動,判定不用改
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「由 Radix `data-state`(open / closed)驅動的開合動畫,只有三份 SSOT 可以宣告」 sha:eb49fb3862dc
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**何時播 —— 只在 `motion-safe:` 底下宣告動畫**」 sha:eb49fb3862dc
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**怎麼收尾 —— 關閉後的樣子由 CSS 保持**」 sha:eb49fb3862dc
+ * @implements-reviewed 2026-12-13: 開合動畫段只在「工具類 `animate-overlay-enter` / `animate-overlay-exit`」後面補「在 `motion.css` 以 `@utility` 宣告、不開整頁的 `--animate-*` 變數」(token-creation C9:只有主人讀的值不開全系統名字);規則句沒動;M3b 改讀 @utility 的 animation(utilityAnimation),比對對象不變
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#展開箭頭跟它打開的東西同步 「**規則**:會跟著開合狀態旋轉的箭頭,旋轉的**時長與曲線**跟它打開的那個東西相同,兩者一起開始、一起停。」 sha:360fef18adf1
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:側欄收合 「**規則**:在畫面上開始、也在畫面上結束的尺寸變化,一律吃上一段那一顆兩頭緩曲線 `--motion-easing-standard`(開始慢、中間快、結束慢),時長照各自原本的值不變;只宣告在 `motion-safe:` 底下」 sha:77e64086154f
  * @implements-reviewed 2026-12-09: motion.spec.md「展開箭頭跟它打開的東西同步」這版加了「Select / Combobox 的箭頭有一種情形不轉」(打開時換成搜尋圖示,不是方向切換)的例外(dptype,user 2026-12-09 選 §11-5 甲);旋轉的那幾處箭頭仍消費 overlayIndicatorMotion、登記身分沒變(本檔 M6e 實跑 exit 0),判定不用改
@@ -18,7 +18,7 @@
  *             沒有例外 —— 同名覆寫外掛的 enter / exit 會改到消費端自己寫的 `animate-in blur-in`(2026-12-13 規格核對抓到 343c3763 那版);
  *         (M3b)DS 播的進出場動畫只動 opacity / transform(keyframes 有 filter,Chromium 不把動畫交給合成器,compositeFailed 4096;BL-481):
  *             motion.css 有自己那份 overlay-enter / overlay-exit,與外掛的 enter / exit 逐字相同、只少 filter(外掛改了其他值就比對不等 → 紅);
- *             它們的 --animate-overlay-* 與外掛 --animate-in / -out 逐字相同、只換 keyframe 名;對外彙總檔有匯入 motion.css;
+ *             它們的工具類(@utility animate-overlay-enter / -exit 的 animation)與外掛 --animate-in / -out 逐字相同、只換 keyframe 名;對外彙總檔有匯入 motion.css;
  *             DS 原始碼(story 除外)與 SSOT 不再用外掛的 animate-in / animate-out(那份帶 filter);
  *         (M4)每個 SSOT 常數的時長綁 motion.css 的 `--motion-duration-*` token,不吃外掛預設;
  *         (M5)規格裡「`--motion-duration-X` N ms」這種寫法的 N 必須等於 motion.css 的值(規格與 token 不得各寫各的);
@@ -99,6 +99,8 @@ const keyframesBody = (text, name) => {
 const norm = (body) => body.replace(/\s+/g, '').replace(/;}/g, '}')
 const stripFilter = (body) => body.replace(/filter\s*:[^;}]*;?/g, '')
 const animateValue = (text, name) => { const m = new RegExp(String.raw`--animate-${name}\s*:\s*([^;]+);`).exec(text); return m ? m[1] : null }
+// DS 自己那份以 @utility 宣告(不開整頁 --animate-* 變數,token-creation-invariant C9),讀 animation 的值
+const utilityAnimation = (text, name) => { const m = new RegExp(String.raw`@utility\s+animate-${name}\s*\{\s*animation\s*:\s*([^;]+);\s*\}`).exec(text); return m ? m[1] : null }
 
 // ── 讀進來的東西(selftest 在這裡注入舊形狀,判定邏輯完全不分支) ─────────────────────────
 // 會被 Tailwind 掃到的程式碼:DS 原始碼 + DS 內部 dev 入口 + 產品端(src/globals.css 的 @source)
@@ -130,8 +132,8 @@ if (SELFTEST) {
   cssFiles.push({ path: '__selftest__/tokens/motion/motion-343c3763.css', text: `@keyframes enter {${stripFilter(keyframesBody(twAnimate, 'enter') ?? '')}}` })
   // M3b:(1)0.1.0-beta.162 的 motion.css —— 沒有自己那份;(2)自己那份帶 filter(把外掛那份原樣改名);(3)時長變數與外掛不同
   composite.push({ path: '__selftest__/motion-without-own-keyframes.css', tokens: composite[0].tokens, motion: ':root { --motion-duration-overlay: 150ms; }' })
-  composite.push({ path: '__selftest__/own-keyframes-with-filter.css', tokens: composite[0].tokens, motion: motionCss.replace(/@keyframes\s+overlay-enter\s*\{/, '@keyframes overlay-enter-was {').replace('@theme inline {', `@theme inline {\n  @keyframes overlay-enter {${keyframesBody(twAnimate, 'enter') ?? ''}}`) })
-  composite.push({ path: '__selftest__/own-animate-timing-drift.css', tokens: composite[0].tokens, motion: motionCss.replace(/(--animate-overlay-exit:\s*overlay-exit )var\(--tw-animation-duration,var\(--tw-duration,\.15s\)\)/, '$1.15s') })
+  composite.push({ path: '__selftest__/own-keyframes-with-filter.css', tokens: composite[0].tokens, motion: motionCss.replace(/@keyframes\s+overlay-enter\s*\{/, '@keyframes overlay-enter-was {') + `\n@keyframes overlay-enter {${keyframesBody(twAnimate, 'enter') ?? ''}}\n` })
+  composite.push({ path: '__selftest__/own-animate-timing-drift.css', tokens: composite[0].tokens, motion: motionCss.replace(/(animation:\s*overlay-exit )var\(--tw-animation-duration,var\(--tw-duration,\.15s\)\)/, '$1.15s') })
   // M3b:(4)SSOT 常數播外掛那份;(5)AgentPanel 修前直接寫外掛的 animate-in(不是 data-state 動畫,M1b 管不到)
   motionTs.push({ path: '__selftest__/tokens/motion/plugin-keyframe.ts', text: "export const pluginKeyframeMotion = '[--tw-duration:var(--motion-duration-overlay)] motion-safe:not-data-[state=closed]:animate-in'" })
   codeFiles.push({ path: '__selftest__/agent-panel-before.tsx', text: 'const s = <div className="absolute z-[42] animate-in fade-in-0 duration-[var(--motion-duration-surface)] motion-reduce:animate-none" />' })
@@ -323,9 +325,9 @@ const OVERLAY_KEYFRAMES = [
       if (mine == null) { bad.push(`${c.path} 沒有 @keyframes ${k.mine}(浮層會沒有自己那份可播)`); continue }
       if (/filter\s*:/.test(mine)) bad.push(`${c.path} @keyframes ${k.mine} 帶 filter(Chromium 不交給合成器)`)
       else if (norm(mine) !== norm(stripFilter(plugin))) bad.push(`${c.path} @keyframes ${k.mine} 與外掛 ${k.plugin} 去掉 filter 後不相等(外掛改了值就要重抄)`)
-      const mineAnim = animateValue(c.motion, k.mine)
+      const mineAnim = utilityAnimation(c.motion, k.mine)
       const expected = pluginAnim.trim().replace(new RegExp(`^${k.plugin}(?=\\s|var)`), k.mine)
-      if (mineAnim == null || norm(mineAnim) !== norm(expected)) bad.push(`${c.path} --animate-${k.mine} 與外掛 --animate-${k.pluginAnimate} 只換 keyframe 名後不相等(${mineAnim ?? '缺'})`)
+      if (mineAnim == null || norm(mineAnim) !== norm(expected)) bad.push(`${c.path} @utility animate-${k.mine} 的 animation 與外掛 --animate-${k.pluginAnimate} 只換 keyframe 名後不相等(${mineAnim ?? '缺'})`)
     }
   }
   // DS 不再播外掛那份(帶 filter):SSOT 常數與 DS 原始碼(story 除外;story 不出貨)

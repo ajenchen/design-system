@@ -716,30 +716,6 @@
       "why": "緩動曲線那一組的第三顆(0.1.0-beta.155,BL-071 user 選甲):開始與結束都在畫面上的變化用兩頭緩的 Material standard cubic-bezier(0.2, 0, 0, 1),與既有 --motion-easing-enter(standard-decelerate)/ --motion-easing-exit(standard-accelerate)同一家族、只差用途。讀者:tokens/motion/overlay-motion.ts surfaceResizeMotion(Dialog 開著換寬)。產品不讀,同 --motion- 那一列"
     },
     {
-      "match": "--animate-overlay-enter",
-      "class": "shared",
-      "owner": "motion",
-      "home": "tokens/motion/motion.css",
-      "target": "tokens/motion/motion.css",
-      "spec": "tokens/motion/motion.spec.md",
-      "product": "no",
-      "dsReaders": "any",
-      "scale": "--motion-",
-      "why": "動畫族(主人 motion)的 Tailwind 動畫工具類名字:@theme 宣告它才有 animate-overlay-enter 這個 class,播 DS 自己的 overlay-enter keyframe(與 tw-animate-css 的 enter 逐字相同、只少 filter 那行,讓浮層進出場交給合成器;BL-481)。時長、曲線、延遲讀的是 --tw-*(浮層用 --motion-* 那組刻度的 class 設),所以歸 --motion- 那一組。讀者:tokens/motion/overlay-motion.ts(7 個浮層)與 AgentPanel 進場,都以 class 讀;產品不讀(整個 motion/ 不開放)"
-    },
-    {
-      "match": "--animate-overlay-exit",
-      "class": "shared",
-      "owner": "motion",
-      "home": "tokens/motion/motion.css",
-      "target": "tokens/motion/motion.css",
-      "spec": "tokens/motion/motion.spec.md",
-      "product": "no",
-      "dsReaders": "any",
-      "scale": "--motion-",
-      "why": "動畫族(主人 motion)的 Tailwind 動畫工具類名字:@theme 宣告它才有 animate-overlay-exit 這個 class,播 DS 自己的 overlay-exit keyframe(與 tw-animate-css 的 exit 逐字相同、只少 filter 那行,讓浮層進出場交給合成器;BL-481)。時長、曲線、延遲讀的是 --tw-*(浮層用 --motion-* 那組刻度的 class 設),所以歸 --motion- 那一組。讀者:tokens/motion/overlay-motion.ts(7 個浮層)與 AgentPanel 進場,都以 class 讀;產品不讀(整個 motion/ 不開放)"
-    },
-    {
       "match": "--layout-space-",
       "class": "shared",
       "owner": "layoutSpace",
