@@ -17880,6 +17880,25 @@
         }
       ],
       "verifiedAt": "3b6dca97"
+    },
+    {
+      "id": "BL-489",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "②",
+      "rootCause": "release-recover-missing-post-writer-steps-of-release",
+      "title": "Release Recover 補建完 GitHub Release 後沒派範本同步(mirror-published-release),走補建的版本範本永遠收不到升級,consumer 步停到上限",
+      "suggestion": "(1)release-recover.yml 在寫入器成功之後,照 release.yml:247「Trigger exact published-template mirror」原樣派 repository_dispatch mirror-published-release,payload {tag, commit} 用 Recover 自己綁定的 tag 與 commit(不手打);先讀 mirror-to-published-template.yml 的守衛(protected workflow source、exact dispatch identity、live published release、六個 asset、BOM、npm provenance、scaffold lock)確認 Recover 派出的這一筆會被接受。(2)scripts/gates/static/audit-workflow-security.mjs:419 目前只要求 release.yml 有這一步,擴到 release-recover.yml(同一條規則,兩個 workflow 都要),測試加兩面對照:Recover 拿掉這步 → 紅、指名;補上 → 綠。(3)同族全修(meta-patterns M10「同族全修」):把 release.yml 寫入器之後的每一步逐一列出,逐步判 Recover 要不要有、沒有的理由寫在 workflow 註解;能機械比的(步驟名或 dispatch 事件)併進同一支稽核,之後 Release 多一步而 Recover 沒跟上會紅。",
+      "evidence": [
+        "2026-12-13 162 發版 session 回報(cross-session 訊息,未經 user):release:auto 第 15 輪 readback complete,consumer 卻 pending 到 45 分上限;ajenchen/ds-product-template 沒有 162 的升級 PR,DS 的 mirror-to-published-template.yml 最後一輪停在 161(run 47852435291,12-07)",
+        "2026-12-13 協調者讀原始碼核實:release.yml:247–260 在寫入器之後有「Trigger exact published-template mirror」(event_type mirror-published-release,client_payload {tag, commit});origin/main 90891756 的 release-recover.yml 沒有任何 mirror-published-release dispatch(grep 只有 build-release-bom 的 --allow-repository-dispatch);audit-workflow-security.mjs:419 只對 release.yml(directGithub)要求這一步",
+        "2026-12-13 162 的處置(162 session 回報):照 release.yml 那一步原樣手動送出 dispatch {tag:\"v0.1.0-beta.162\", commit:\"0aceb220729503b9899964271767e4efd5a7455f\"},送前讀回 tag commit 是 main 祖先、Release 已發布非 draft、targetCommitish 等於該 commit;mirror run 49094064014。2026-09 補建 131 疑似同一缺口(162 session 推測,未核實)"
+      ],
+      "goalLink": {
+        "none": "發版流程可靠性(補建出來的版本與正常發布一樣會同步到範本)"
+      },
+      "verifiedAt": "a1ed7755"
     }
   ]
 }
