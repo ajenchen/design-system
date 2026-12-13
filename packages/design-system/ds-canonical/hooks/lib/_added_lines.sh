@@ -185,7 +185,7 @@ governance_drop_escaped_hits() {
 #   既有違規(不是這次新增的行,不擋)只在 CI 靜態重播(GOVERNANCE_STATIC_REPLAY=1)輸出:
 #     重播時 → 附在擋的訊息後面 / 只有既有違規時 stdout 印一個 PostToolUse governanceContext 並 exit 0
 #       —— 這是 CI 那一份的訊號(scripts/gates/static/hook-ci-replay-invariant.mjs「exit 0 + governanceContext 訊息 = 違規」,
-#       存量凍結在 scripts/data/hook-ci-replay-baseline.json,只准縮;release:status「防線健康」報這份凍結名單有沒有變長、過期沒)。
+#       存量記在 scripts/data/hook-ci-replay-baseline.json,那份名單的規則與到期日歸 hook-ci-replay-invariant.mjs 與 failure-class-registry.json 管)。
 #     寫入當下(其他情況)→ 不輸出(2026-12-14,BL-497):這一份每次寫到那個檔都整段注入同一批舊清單
 #       (12 天 537 次、419K 字元,governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C5),
 #       不是這次寫入造成的、也不擋,AI 什麼都不用做;清單由 CI 與 release:status 收。擋下(這次新增的違規)照舊立刻說。
