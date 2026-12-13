@@ -196,6 +196,29 @@
             }
           ],
           "target": "tag"
+        },
+        {
+          "bypass_actors": [],
+          "conditions": {
+            "ref_name": {
+              "exclude": [],
+              "include": [
+                "refs/heads/release-source/*"
+              ]
+            }
+          },
+          "enforcement": "active",
+          "name": "fleet/release-source-integrity",
+          "rollout": "always",
+          "rules": [
+            {
+              "type": "deletion"
+            },
+            {
+              "type": "non_fast_forward"
+            }
+          ],
+          "target": "branch"
         }
       ],
       "tagPolicy": {

@@ -73,6 +73,24 @@ jobs:
           echo "commit=$tag_commit" >> "$GITHUB_OUTPUT"
           echo "tree=$(/usr/bin/git rev-parse "$tag_commit^{tree}")" >> "$GITHUB_OUTPUT"
 
+      - name: Set up verification-only Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      # BL-486:tag commit 裡有 workflow 檔(同路徑同內容)不在任何分支上時,GitHub 建 Release 要 workflow 權限,GITHUB_TOKEN 拿不到,
+      # 最後一步 gh release create 才吃不透明的 HTTP 403(131 / 162 都撞過)。在這裡先逐檔比、缺的時候具名失敗並指名需要
+      # release-source/<tag>(Release 發版當下會建,見 release.yml「Pin release-source branch」)。
+      - name: Require every tag workflow file on some branch
+        env:
+          RELEASE_COMMIT: ${{ steps.identity.outputs.commit }}
+          RECOVERY_TAG: ${{ steps.identity.outputs.tag }}
+        run: >-
+          node scripts/tools/release-source-coverage.mjs
+          --tag "$RECOVERY_TAG"
+          --commit "$RELEASE_COMMIT"
+
   recover-release-assets:
     name: Rehydrate exact npm bytes and publish the six-file Release
     needs: resolve-recovery-request

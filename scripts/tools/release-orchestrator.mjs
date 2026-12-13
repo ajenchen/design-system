@@ -896,6 +896,12 @@ export function validateReleaseWorkflow(workflow) {
     'pr-checks must require exact-head-full-ci-green(merge needs one full-suite CI run green on the exact PR head)',
   )
   invariant(workflow.legacyMechanisms.every(item => item.standardRelease === 'non-blocking' || item.standardRelease === 'retired'), 'legacy mechanisms must not block standard release')
+  // BL-486:release-source/ 是 Release 發版當下建的自動化分支(Recover 補建 Release 靠它);沒登記 = 清理流程與 PR 守衛都看不到它
+  invariant(
+    (workflow.automation?.automationBranchNamespaces ?? []).some(item => item.prefix === RELEASE_SOURCE_PREFIX
+      && item.createdBy === `.github/workflows/${workflow.automation.publishWorkflow?.file}` && item.chatWorkingBranch === false && item.cleanup === 'excluded'),
+    `automation.automationBranchNamespaces must register ${RELEASE_SOURCE_PREFIX} as a non-chat branch created by the publish workflow and excluded from cleanup`,
+  )
   for (const target of workflow.automation?.consumers ?? []) {
     const check = target.requiredCheck
     invariant(check?.context === 'Verify consumer', `consumer ${target.repository} must require Verify consumer`)
@@ -1853,6 +1859,13 @@ export function mainReleaseContentVersusTag({ tagDigest = null, mainDigest = nul
 // Release Recover(.github/workflows/release-recover.yml)的派工事件與檔名:tag 已存在、main 已走過它、出貨內容相同,
 // Release workflow 的 bind 步會拒絕(tag 必須等於 main head),只能由 Recover 從 protected main 補建 GitHub Release。
 export const RECOVER_WORKFLOW_FILE = 'release-recover.yml'
+/** BL-486:Release 發版當下建的 refs/heads/release-source/<tag>(指向 tag commit);登記在 release-workflow.json automation.automationBranchNamespaces。 */
+export const RELEASE_SOURCE_PREFIX = 'release-source/'
+
+/** 分支名屬於哪個自動化分支命名空間(純函式;不屬於 → null)。自動化分支不是 chat 開的工作分支:不推、不開 PR、不清理。 */
+export function automationBranchNamespace(workflow, branch) {
+  return (workflow?.automation?.automationBranchNamespaces ?? []).find(item => `${branch}`.startsWith(item.prefix)) ?? null
+}
 export const RECOVER_DISPATCH_EVENT = 'recover-published-release'
 
 /**
@@ -4100,6 +4113,7 @@ function dispatchConsumer(target, release) {
 
 export function buildPullRequestCreateArgs(workflow, branch) {
   invariant(branch && branch !== workflow.automation.defaultBranch, 'a working branch is required to create a release PR')
+  invariant(!automationBranchNamespace(workflow, branch), `${branch} is an automation branch (release-workflow.json automationBranchNamespaces), not a chat working branch`)
   return [
     'pr', 'create', '--repo', workflow.automation.repository,
     // BL-340:開成草稿 —— 草稿 PR 的 CI 依改動選 job;合併前 release:auto 轉正式觸發全套(exact-head-full-ci-green)
@@ -4109,6 +4123,7 @@ export function buildPullRequestCreateArgs(workflow, branch) {
 
 export function buildBranchPushArgs(workflow, branch) {
   invariant(branch && branch !== workflow.automation.defaultBranch, 'a working branch is required to push a release PR')
+  invariant(!automationBranchNamespace(workflow, branch), `${branch} is an automation branch (release-workflow.json automationBranchNamespaces), not a chat working branch`)
   invariant(/^(?![-/])(?!.*(?:\.\.|\/\/|@\{|\.lock(?:\/|$)))[A-Za-z0-9._/-]+(?<![/.])$/.test(branch), `invalid release branch:${branch}`)
   return ['push', '--set-upstream', 'origin', `HEAD:refs/heads/${branch}`]
 }

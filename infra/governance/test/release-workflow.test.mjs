@@ -43,6 +43,8 @@ import {
   buildPullRequestCreateArgs,
   matchesConsumerPullRequest,
   selectPublishRun,
+  automationBranchNamespace,
+  RELEASE_SOURCE_PREFIX,
   dispatchBaselineRunId,
   isRunDispatchedAfter,
   readLatestRun,
@@ -966,6 +968,52 @@ test('BL-487:派送前記下同 workflow、同 sha 最新那一輪,只認比它�
   assert.ok(baselineAt > 0 && dispatchAt > baselineAt, '基準必須在派送前讀')
   assert.match(publishBlock, /readLatestRun\(observation\.repository, publishPlan\.watchWorkflowFile, publishPlan\.watchSha\)/, '基準讀的是要等的那支 workflow、那個 sha')
   assert.match(publishBlock, /waitForRun\(observation\.repository, publishPlan\.watchWorkflowFile, publishPlan\.watchSha, baselineRunId\)/)
+})
+
+test('BL-486:release-source/ 是自動化分支 —— 登記在機器正本、ruleset 與 release.yml 對得上、不推不開 PR、分支清理排除', () => {
+  const entry = automationBranchNamespace(workflow, `${RELEASE_SOURCE_PREFIX}v1.2.3`)
+  assert.ok(entry, 'release-workflow.json 要登記 release-source/')
+  assert.equal(entry.chatWorkingBranch, false)
+  assert.equal(entry.cleanup, 'excluded')
+  assert.equal(entry.createdBy, `.github/workflows/${workflow.automation.publishWorkflow.file}`)
+  assert.match(entry.reason, /1 chat = 1 working branch \+ 1 PR/, '說明要寫明它不算進 1 chat = 1 branch')
+  assert.equal(automationBranchNamespace(workflow, 'pkg/b163-eng1'), null)
+  assert.equal(automationBranchNamespace(workflow, 'feature/release-source/x'), null, '只認開頭')
+  // 機器正本 ↔ desired ruleset ↔ release.yml 三處對得上
+  const desired = JSON.parse(readFileSync(resolve(ROOT, 'infra/governance/desired/github.json'), 'utf8'))
+  const ruleset = desired.profiles['design-system-authority'].rulesets.find(item => item.name === entry.ruleset)
+  assert.ok(ruleset, `desired/github.json 要有 ${entry.ruleset}`)
+  assert.equal(ruleset.target, 'branch')
+  assert.deepEqual(ruleset.conditions.ref_name.include, [`refs/heads/${entry.prefix}*`])
+  assert.deepEqual(ruleset.rules.map(rule => rule.type).sort(), ['deletion', 'non_fast_forward'], '禁刪、禁強推')
+  const release = readFileSync(resolve(ROOT, entry.createdBy), 'utf8')
+  assert.match(release, new RegExp(`ref="heads/${entry.prefix.replace('/', '\\/')}\\$RELEASE_TAG"`), 'release.yml 建的分支名要在登記的命名空間裡')
+  // 驗證層:沒登記 → validateReleaseWorkflow 擋
+  const unregistered = structuredClone(workflow)
+  unregistered.automation.automationBranchNamespaces = []
+  assert.throws(() => validateReleaseWorkflow(unregistered), /must register release-source\//)
+  // 不推、不開 PR(合併的 --delete-branch 只刪 PR head,PR 開不出來就刪不到它)
+  assert.throws(() => buildBranchPushArgs(workflow, 'release-source/v1.2.3'), /automation branch/)
+  assert.throws(() => buildPullRequestCreateArgs(workflow, 'release-source/v1.2.3'), /automation branch/)
+  // 分支清理(scripts/tools/branch-cleanup.mjs):release-source 指向 tag commit、必為 main 祖先,照「已合併」判準會被刪 —— 必須跳過,且不需要憑證
+  const repo = mkdtempSync(join(tmpdir(), 'branch-cleanup-'))
+  const home = mkdtempSync(join(tmpdir(), 'branch-cleanup-home-'))
+  try {
+    const env = { ...process.env, HOME: home, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null',
+      GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.invalid' }
+    const git = args => assert.equal(spawnSync('git', args, { cwd: repo, env }).status, 0, `git ${args.join(' ')}`)
+    git(['init', '-q', '-b', 'main'])
+    git(['commit', '-q', '--allow-empty', '-m', 'tag commit'])
+    git(['branch', 'release-source/v1.2.3'])
+    git(['update-ref', 'refs/remotes/origin/main', 'HEAD'])
+    const cleanup = spawnSync(process.execPath, [resolve(ROOT, 'scripts/tools/branch-cleanup.mjs'), 'ajenchen/design-system', repo, 'release-source/v1.2.3'], { env, encoding: 'utf8' })
+    assert.equal(cleanup.status, 0, cleanup.stdout + cleanup.stderr)
+    assert.match(cleanup.stdout, /skip\(自動化分支 release-source\/\*/)
+    assert.equal(spawnSync('git', ['rev-parse', '--verify', 'refs/heads/release-source/v1.2.3'], { cwd: repo, env }).status, 0, '分支還在')
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+    rmSync(home, { recursive: true, force: true })
+  }
 })
 
 test('orchestrator creates a missing branch PR automatically', () => {
