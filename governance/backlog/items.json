@@ -17290,6 +17290,41 @@
         "none": "發版流程可靠性(合併後 protected main 誤紅擋發布)"
       },
       "doneRef": "0.1.0-beta.162"
+    },
+    {
+      "id": "BL-472",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "valueGate": "②",
+      "rootCause": "data-table-fast-scroll.mjs 量不到時印的紅燈行只寫「**儀器失效**」中文、沒帶 INSTRUMENT-FAIL 標記;CI 的儀器失效自動重跑(ci-instrument-rerun.yml)只認標記 —— 判成「可能是產品裁決」不重跑,整輪全套紅",
+      "title": "DataTable 快速捲動閘量不到時的紅燈行帶 INSTRUMENT-FAIL:CI 的儀器失效自動重跑才認得出來",
+      "suggestion": "七條「儀器失效」紅燈行(一趟可用的都不剩、參考 / 受測沒有追蹤、同機制那條路沒量到、沒有白幀序列)句末加 (INSTRUMENT-FAIL)(launch-browser.mjs 轉出的 INSTRUMENT_FAIL_MARKER);「判定結果不明」那一行是判定程式的漏格、重跑不會好,不加。test-fast-scroll-gate-policy.mjs 四格要求帶標記",
+      "evidence": [
+        "2026-12-13 修正 PR 192(0e2cb491d)CI run 49056851224:Verify browser(DataTable pixel gates) (b) 紅在「main~aa/gesture、main/gesture:3 趟全部作廢,一趟可用的都不剩 —— 這是**儀器失效**(只收到 9 張呈現幀,screencast 沒在工作)」;自動重跑 run 49059919894 的判定步驟判「有失敗步驟沒印 INSTRUMENT-FAIL」→ 跳過重跑;發版程式的權杖重跑失敗的 job 回 403",
+        "2026-12-13 test-fast-scroll-gate-policy.mjs:新增 A/A「一趟可用的都不剩那一行帶 INSTRUMENT-FAIL」一格,持續空白三格儀器失效加標記要求;突變(拿掉七處標記)→ 四格全紅,還原 → 全綠"
+      ],
+      "goalLink": {
+        "none": "發版流程可靠性(量具偶發沒量到時 CI 自動重跑一次,不擋合併)"
+      },
+      "doneRef": "0.1.0-beta.162"
+    },
+    {
+      "id": "BL-473",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "456852b51",
+      "valueGate": "recordOnly",
+      "rootCause": "browser-gate-instrument-fail-prose-without-rerun-marker",
+      "title": "其他瀏覽器閘「儀器失效」紅燈行沒帶 INSTRUMENT-FAIL 標記:偶發沒量到時 CI 不會自動重跑",
+      "suggestion": "判只記:BL-472 同族,這次沒有紅;要逐支判定(同一步驟別的行已帶標記的不用改,例 StoryRenderInstrumentError 的訊息本身就帶;重跑也不會好的確定性失效不該帶)。再有一支因此整輪紅就改判 ②開工,並評估加一道靜態檢查:瀏覽器閘的紅燈行寫「儀器失效」卻沒有 INSTRUMENT_FAIL_MARKER 就紅(機械面,M37)",
+      "evidence": [
+        "2026-12-13 grep 瀏覽器閘裡寫「✗ …儀器失效」且同一行沒有 INSTRUMENT 的紅燈行(不含 selftest 行):agent-decision-card-option-press-invariant(1)�agent-fab-hit-area-invariant(1)�agent-url-registry-demo-invariant(1)�agent-panel-reopen-state(3)�agent-logo-continuity-invariant(1)�button-variant-invariant(1)�color-scheme-invariant(1)�data-table-hover-latency(1)�data-table-invariants(4)�data-table-scrollbar-visibility(1)�data-table-scrollbar-color(1)�data-table-scroll-cost(1)�data-table-scroll-perception(1)�doc-heading-inventory-invariant(1)�form-gap-token-invariant(2)�layout-body-edges-invariant(1)�menu-message-row-invariant(1)�overflow-reveal-selected-invariant(2)�overlay-shortcut-scope-invariant(1)�pagination-narrow-ladder-invariant(1)�section-gap-invariant(1)�sidebar-standalone-collapse-invariant(1)�shared-carrier-and-selection-focus(1)�story-demo-focus-invariant(1)�tag-field-vertical-inset(1);data-table-fast-scroll 剩的 1 行是「判定結果不明」,刻意不加(BL-472)"
+      ],
+      "goalLink": {
+        "none": "單一閘偶發沒量到時的自動重跑覆蓋面,再紅才對目標組成"
+      }
     }
   ]
 }
