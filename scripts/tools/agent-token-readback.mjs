@@ -149,8 +149,8 @@ export function countChars(text) {
  *   與技能清單的字元數,token 用第 2a 節的迴歸係數估(非中日韓 0.461、中日韓 1.461 token/字;估計值,不是計費數);
  *   hook 注入 = hook_additional_context 與 hook_blocking_error 的字元數;hook 延遲 = 同一次工具呼叫、同一個事件的平行 hook 取最大值,
  *   再取全部呼叫的 p50 / p90(依事件另列)。讀不到 = null(量不到,不當成 0)。
- * hook 延遲的母體只有紀錄裡帶 durationMs 的那幾次:實測 Claude Code 只在 hook 有輸出時記 hook_success(2026-12-13 主 session:
- * 19:07 主資料夾更新前工具呼叫 1,416 次、PreToolUse 紀錄 1,931 筆;更新後入口不再出警告,工具呼叫 118 次、PreToolUse 紀錄 0 筆)——
+ * hook 延遲的母體只有紀錄裡帶 durationMs 的那幾次:實測 Claude Code 只在 hook 有輸出時記 hook_success(2026-12-13 主 session,窗尾 21:38:30Z:
+ * 主資料夾 19:07:27 +0800(= 11:07:27Z)更新前工具呼叫 1,044 次、PreToolUse hook_success 1,924 筆;更新後入口不再出警告,工具呼叫 490 次、hook_success 7 筆)——
  * 所以一併記工具呼叫數 toolCalls,讀者看得到樣本佔多少(沒觀察到 ≠ 沒花時間,M37 第八種形狀);每次呼叫都量的寫入端歸 BL-498。
  */
 export const CONTEXT_EXCESS_FROM = 300_000
