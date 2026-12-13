@@ -626,11 +626,16 @@
           "date": "2026-12-13",
           "quote": "「研究 AG Grid 和 TanStack 最新版，決定以誰為標竿。」你可以研究，但我認為按照我們目前所有表格的需求可能是 ag grid,你仔細研究查證，然後標竿訂好之後就是直接照著跑，這樣以後遇到問題才有辦理有參照可以解決，否則拼裝車的話沒人知道該怎麼修，我們現在效仿 ag grid 也是同樣原因吧？我們表格就是按照這種方式也是因為這種原因吧？",
           "ref": "DS 0.1.0-beta.162 發版 session 對話(2026-12-13;交接 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-163.md「user 定的下一步」「BL-011 標竿」兩段)"
+        },
+        {
+          "date": "2026-12-13",
+          "quote": "這些難道我們都沒定義過嗎？表格我們認為應該要確保符合我們一致的設計語言？如果我們的表格定義都是合情合理的，那應該要確保我們 SSOT的UI/UX都不會被改壞吧？確保符合我們一致的ds設計語言？所以應該是找一個最能符合我們ds一致設計語言與功能的作為標竿？如果我們定義的SSOT UI/UX合情合理就確保不要改壞但框架效能技術等可以對標標竿？此外，我們研究結果到底要對標什麼？然後唯一我現在乍想覺得可以改善的 UI/UX 就是表格的捲軸應該至少要不比 ag grid 的體驗退步才對？因為目前我們參照舊版的ag grid會把釘選欄位水平捲軸拆開來，捲動感覺體驗很差，總之，你仔細查證我上述一整段話再看怎麼做最合理",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-13 協調者 session;user 讀到協調者回覆「BL-483 那幾題……在那之前,表格維持現狀。」後的追問,引號內是協調者的話,不收)"
         }
       ],
       "rootCause": "datatable-upgrade-all-at-once",
       "status": "in-progress",
-      "verifiedAt": "c1b414128",
+      "verifiedAt": "3b6dca97",
       "evidence": [
         "2026-12-01 BL-159 第一步(標準列高 standardRowHeight、整列置中 verticalAlign)已在 0.1.0-beta.158 做完;列高第二步(原 parts「BL-159-step2」)同日搬成獨立一項 BL-168(目標 0.1.0-beta.159,不等本項;排程理由與 user 原話在 BL-168)",
         "2026-12-01 重核(main c706cbf7):packages/design-system/package.json:106-107 `@tanstack/react-table` ^8.21.3、`@tanstack/react-virtual` ^3.13.23;:84 `@dnd-kit/core` ^6.3.1(行號從 :105-106 / :83 漂移,版本未動)",
@@ -642,7 +647,12 @@
         "2026-12-13 解除暫緩:user 2026-12-13 說「順便開始表格的那個待辦」(source 第 6 則);同日 user 要求研究查證標竿、定了之後直接照著跑(source 第 7 則)。12-04 的 userHold「如果還要很久就暫緩」由這兩則取代",
         "2026-12-13 研究(一手來源:npm registry、AG Grid release-37.0.0 原始碼與文件、TanStack Table 9.3.1 文件、Chromium 原始碼)→ governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md;單一標竿 AG Grid Community 37.0.0、範圍、現況落差與「與標竿的差異」寫進 packages/design-system/src/components/DataTable/data-table.spec.md:31-56;參數照搬的三層前提寫進 data-table-scroll-performance.spec.md「照搬 AG Grid 參數的前提」,並更正同檔「AG Grid 的儲存格是輕量 DOM」一句(ag-grid-react 的格是 memo 的 React 元件,差別在 rAF 內 flushSync 提交)。會改到 user 定過或看得到的四處另開 BL-483 問 user。",
         "2026-12-13 user 問「你確保表格升級的部分的目標會包括我原話的所有目標嗎？」後逐句重核(覆蓋表 13 列 × 派工單 × 研究檔 × 實際套件版本),找到三個缺口並當場改正:① 套件範圍被縮窄(見 evidence「2026-12-13 套件範圍」那一行;TanStack 由實作者做,其餘由協調者在實作者第 1 步 commit 後做);② 派工單第 2 步「過不了 pinned 閘就存 patch 不 commit」等於允許只升一半出貨,違反 source[2]「請勿給我拆階段」—— 已撤銷,改為整批做完才一起出貨;③ 「全部對標」:data-table.spec.md「與標竿的差異」是讀文件判的,BL-483 同網域實測後四列有兩列不實(見 BL-483)→ 差異表要逐項實測再定。另:TanStack 9 讓 DataTable 公開型別變了,codemod 從「需要才補」改成必做(下游升級不能被改壞)。9/4、9/5 兩則原話在 repo 最早一份(c1df8a4e8 的 items.json)就已是節錄(帶「…」),本機對話紀錄也已不在,省略的部分無法核對。",
-        "2026-12-13 套件範圍:「用到的套件全部一起更新到最新」的範圍(2026-12-13 user 追問「確保…包括我原話的所有目標」後重核):原話三次說「所有」(source[2]「做完就是完美包括所有都是最新的」、source[3]「包括所有我們有用的套件都要更新」、source[5]「把所有套件都更新」),研究檔只列了 TanStack 與 dnd-kit,把範圍縮窄了。照字面最窄讀法 = 表格用到的套件(含它畫出來的元件):@tanstack/react-table 9.3.1、@tanstack/react-virtual 3.14.34(virtual-core 3.20.0)、dnd-kit 舊線(已是最新)、lucide-react 1.88.0 → 1.91.0、react-day-picker 9.14.0 → 10.0.2(表格日期篩選與日期格用 DatePicker)、Radix 19 包小修版(表格用到的對話框 / 浮層 / 選單 / 勾選框 / 開關 / 提示等,一起升避免共用內部套件版本錯開)。npm registry 於 2026-12-13 讀回。TypeScript 5.9 → 7.0 是編譯工具,不在表格範圍,另記 BL-484。"
+        "2026-12-13 套件範圍:「用到的套件全部一起更新到最新」的範圍(2026-12-13 user 追問「確保…包括我原話的所有目標」後重核):原話三次說「所有」(source[2]「做完就是完美包括所有都是最新的」、source[3]「包括所有我們有用的套件都要更新」、source[5]「把所有套件都更新」),研究檔只列了 TanStack 與 dnd-kit,把範圍縮窄了。照字面最窄讀法 = 表格用到的套件(含它畫出來的元件):@tanstack/react-table 9.3.1、@tanstack/react-virtual 3.14.34(virtual-core 3.20.0)、dnd-kit 舊線(已是最新)、lucide-react 1.88.0 → 1.91.0、react-day-picker 9.14.0 → 10.0.2(表格日期篩選與日期格用 DatePicker)、Radix 19 包小修版(表格用到的對話框 / 浮層 / 選單 / 勾選框 / 開關 / 提示等,一起升避免共用內部套件版本錯開)。npm registry 於 2026-12-13 讀回。TypeScript 5.9 → 7.0 是編譯工具,不在表格範圍,另記 BL-484。",
+        "2026-12-13 第 1 步 d42c4b42:package.json:349-350、packages/design-system/package.json:106-107 `@tanstack/react-table` ^9.3.1、`@tanstack/react-virtual` ^3.14.34(virtual-core 3.20.0);dnd-kit 留舊線,理由在 data-table.spec.md:41;資料一變不收合展開列靠 data-table.tsx:2383 `autoResetExpanded: false`",
+        "2026-12-13 codemod 3abdba69:tools/codemods/index.mjs:600 externalPackageEdits(replace-import / add-type-argument / remove-option-keys),測試在 scripts/tests/test-design-system-codemod.mjs:332、:379、:410",
+        "2026-12-13 第 2 步卡點:每列左右 sticky lane(v37 結構)讓 pinned 快速捲動 checkerboard 變成 main 的 2–4 倍(77 對 19;拿掉 z-index 後 33–74 對 18–19);不 sticky 可過閘(25 對 16)但釘選欄會隨橫捲滑走;AG Grid 37 同一個手勢是 330 對 15–18。原型 patch 在 tmp/wip-2026-11-25-backup/notes/b163/bl011-step2-*.patch;下一個實驗是可視區高的 sticky 容器加 JS 位移",
+        "2026-12-13 其餘用到的套件(第 1 步另一半,協調者做):package.json 與 packages/design-system/package.json 的 Radix 19 個直接相依升到最新修補版、lucide-react ^1.91.0、react-day-picker ^10.0.2(名字保留 react-day-picker,不改 @daypicker/react:10 版兩個名字同一份程式);npm ci 後 ds163 與對照副本已裝套件 623 包 0 差異。逐包比程式:lucide 2177 顆圖示路徑相同,只有 Camcorder、CamcorderOff、Mountain、MountainSnow 四顆改了(這四顆 12 個匯出名 DS 原始碼 0 處;對照 ChevronRight 14 處);Radix 只有重構、提示訊息改走 warning()、aria-hidden 多動態例外事件(DS 沒用)、checkbox / radio-group / switch 隱藏 input 改在 hydration 後掛;react-day-picker 10 拿掉 9 版標棄用的 16 個參數、3 個格式器與讀屏字、components.Button 與 34 個舊 class 鍵,repo 內 0 處用到(DateGrid 實際 22 個 class 鍵無一是舊鍵;對照 month_grid、day_button 抓得到),登記為帳本 changes「DateGrid.react-day-picker-10-removed-props」。影片引擎 product-story-film 的 engine 釘發布版 beta.154 與 lucide 0.577.0 不動(可重現的金樣素材)",
+        "2026-12-13 兩面驗證:同一個 commit 3b6dca97 用新舊套件各建一份 Storybook,1270 則範例逐像素比對 1269 則相同,剩 1 則(agentpanel url-registry-demo-fab-probe)舊建置自己比自己也差 51–113 px,是範例本身不穩定;量具對照組:DropdownMenu 設計規格「state-behavior」在兩個 commit 的建置(8ffc2e03 加當時工作樹 vs 3b6dca97,那頁說明字改過)抓到 18169 px、同一份建置自比 0。行為差異只找到一處:Calendar 導覽小月曆點鄰月的日子,舊套件焦點落到 <body>、新套件落在新月份選中日(鍵盤操作時有焦點框),屬無障礙修正,寫進 date-grid.spec.md「A11y 預設」並登記帳本 updated「DateGrid.react-day-picker-10-behavior」。腳本、結果與差異檔在 tmp/wip-2026-11-25-backup/notes/b163/pkgup-verify/"
       ],
       "parts": [
         {
@@ -769,7 +779,7 @@
             {
               "text": "然後標竿訂好之後就是直接照著跑，",
               "state": "open",
-              "reason": "架構與行為照 AG Grid 37.0.0 改(每列三條 lane、rAF 內提交、參數照搬)在 0.1.0-beta.163 進行中;和 user 定過的行為衝突的四項待 user 決定(data-table.spec.md「與標竿的差異」)"
+              "reason": "照著跑的範圍 = 框架結構、捲動機制、排程、效能技術(AG Grid 37.0.0);看得見的 UI/UX 以 DS 規格為準(source[7] 2026-12-13 追問後改正,原本列給 user 拍板的三題依 DS 規格結案,見 BL-483);0.1.0-beta.163 進行中"
             },
             {
               "text": "這樣以後遇到問題才有辦理有參照可以解決，否則拼裝車的話沒人知道該怎麼修，",
@@ -803,6 +813,61 @@
               "anchor": "只部分成立"
             }
           ]
+        },
+        {
+          "source": 7,
+          "sentence": "這些難道我們都沒定義過嗎？",
+          "state": "out-of-scope",
+          "to": "BL-483",
+          "reason": "三題逐一查證都已有答案:凍結欄自動解凍 = data-table.spec.md:139(BL-005 原話)、多出的寬度 = column-widths.ts distributeColumnWidths(撐滿,有單元測試)、Space 時機規格沒寫 → DS 自己的 Checkbox / Switch 實測放開才切換、表格列勾選按下就切換 = 表格與 DS 不一致;BL-483 承接改規格差異表與 Space 時機"
+        },
+        {
+          "source": 7,
+          "sentence": "表格我們認為應該要確保符合我們一致的設計語言？",
+          "state": "open",
+          "reason": "原則寫進 data-table.spec.md 標竿段:看得見的 UI/UX 以 DS 規格為準(合理的不改,meta-patterns M23「DS 內既有 canonical 優先於外部 benchmark」),AG Grid 37.0.0 對標框架結構、捲動機制、排程與效能技術,DS 規格沒定義的行為才拿它當參照;0.1.0-beta.163 進行中,還沒對到落地處"
+        },
+        {
+          "source": 7,
+          "sentence": "如果我們的表格定義都是合情合理的，那應該要確保我們 SSOT的UI/UX都不會被改壞吧？",
+          "state": "open",
+          "reason": "原則寫進 data-table.spec.md 標竿段:看得見的 UI/UX 以 DS 規格為準(合理的不改,meta-patterns M23「DS 內既有 canonical 優先於外部 benchmark」),AG Grid 37.0.0 對標框架結構、捲動機制、排程與效能技術,DS 規格沒定義的行為才拿它當參照;0.1.0-beta.163 進行中,還沒對到落地處"
+        },
+        {
+          "source": 7,
+          "sentence": "確保符合我們一致的ds設計語言？",
+          "state": "open",
+          "reason": "原則寫進 data-table.spec.md 標竿段:看得見的 UI/UX 以 DS 規格為準(合理的不改,meta-patterns M23「DS 內既有 canonical 優先於外部 benchmark」),AG Grid 37.0.0 對標框架結構、捲動機制、排程與效能技術,DS 規格沒定義的行為才拿它當參照;0.1.0-beta.163 進行中,還沒對到落地處"
+        },
+        {
+          "source": 7,
+          "sentence": "所以應該是找一個最能符合我們ds一致設計語言與功能的作為標竿？",
+          "state": "open",
+          "reason": "標竿分工:功能與架構最完整的是 AG Grid 37.0.0(研究 governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md §0 第 2 點;TanStack 沒有可照的架構),設計語言的標竿是 DS 自己;寫進 spec 標竿段,0.1.0-beta.163 進行中"
+        },
+        {
+          "source": 7,
+          "sentence": "如果我們定義的SSOT UI/UX合情合理就確保不要改壞但框架效能技術等可以對標標竿？",
+          "state": "open",
+          "reason": "原則寫進 data-table.spec.md 標竿段:看得見的 UI/UX 以 DS 規格為準(合理的不改,meta-patterns M23「DS 內既有 canonical 優先於外部 benchmark」),AG Grid 37.0.0 對標框架結構、捲動機制、排程與效能技術,DS 規格沒定義的行為才拿它當參照;0.1.0-beta.163 進行中,還沒對到落地處"
+        },
+        {
+          "source": 7,
+          "sentence": "此外，我們研究結果到底要對標什麼？",
+          "state": "open",
+          "reason": "標竿段「範圍」照上一列的分工改寫,0.1.0-beta.163 進行中"
+        },
+        {
+          "source": 7,
+          "sentence": "然後唯一我現在乍想覺得可以改善的 UI/UX 就是表格的捲軸應該至少要不比 ag grid 的體驗退步才對？",
+          "state": "open",
+          "reason": "第 2 步目標:表頭、釘選、表身同一個捲動盒,捲軸在整表最右 / 最下不分段,釘選與中間零錯位(補一支錯位量測),且釘選快速捲動空白 ≤ main 的 1.5 倍(不改壞);0.1.0-beta.163 進行中"
+        },
+        {
+          "source": 7,
+          "sentence": "因為目前我們參照舊版的ag grid會把釘選欄位水平捲軸拆開來，捲動感覺體驗很差，總之，你仔細查證我上述一整段話再看怎麼做最合理",
+          "state": "open",
+          "reason": "第 2 步目標:表頭、釘選、表身同一個捲動盒,捲軸在整表最右 / 最下不分段,釘選與中間零錯位(補一支錯位量測),且釘選快速捲動空白 ≤ main 的 1.5 倍(不改壞);0.1.0-beta.163 進行中"
         }
       ]
     },
@@ -17413,7 +17478,8 @@
         "2026-12-13 scripts/tests/tools/test-release-github-release.mjs (五) 5 格:超過上限的說明不進 argv、改經標準輸入;原始碼沒有 --notes argv;結束碼 null 帶 spawn E2BIG / signal;Recover 寫入器跑主分支那份且 fetch-depth: 0;真 tag v0.1.0-beta.162 說明 > 上限、新參數最長 < 上限。突變(說明回到 argv / Recover 用回 tag 樹那份)各自紅,還原 → 25 格全綠",
         "2026-12-13 infra/governance/test/release-workflow.test.mjs:五步狀態 main 走過 tag 的四格(same → 五步全完成、different → stale-version、unreadable → unreadable、Release 未補建 → ready)、派工計畫(same → 派 Recover 一筆、等 main sha 的 release-recover.yml;different / unreadable / 沒量 → 丟錯)、常數對得上 release-recover.yml 的 types、真 tag 162 對 161 指紋不同;突變(不看出貨內容 / main 走過 tag 仍重派 Release / 指紋一律相同)各自紅,還原 60 項全綠",
         "2026-12-13 還差:修正合併後以 Release Recover 補建 v0.1.0-beta.162 的 GitHub Release、release:auto 讀回與 consumer 走完,才改 done。不在 162 那一節的變更帳本登記 —— 162 已出貨,帳本是出貨檔,改它會讓 main 的出貨內容與 tag 不同(mainReleaseContentVersusTag 判 different → 補建停住);做完時 doneRef 寫 0.1.0-beta.163,在那一版的 noVisibleChange 登記",
-        "2026-12-13 /canonical-reviewer(規格核對,作者與審查同為 Claude Opus 5.5,不是 independent review):必修 2 項已修 —— (1) scripts/gates/static/public-surface-invariant.mjs --selftest 仍把 releaseCreateArgs 回傳當 argv(本 commit 造成,改讀 create.args / create.input);(2) scripts/tests/test-release-consent.mjs BL-458 夾具假設帳本已有下一版那一節,162 的 tag 打在 main 之後就紅(main 既有、未登記;夾具在合成帳本建空的一節,不改出貨帳本)。非必修 6 項判只記(價值閘:都不是 user 看得到的錯、不讓 CI 紅):Recover 的 waitForRun 不排除同 sha 舊 run(只會假紅)/ 發布中只看 release.yml、重跑可能重派 Recover(寫入器對已發布 Release 不改,無害)/ 派 Recover 前沒確認 npm 已發布(仍失敗即停)/ publishInputsUnreadableMessage 沒列「出貨內容讀不到」/ Recover 檔名與事件是常數(測試綁 YAML types)/ GitHub Release 內文字數上限未查證"
+        "2026-12-13 /canonical-reviewer(規格核對,作者與審查同為 Claude Opus 5.5,不是 independent review):必修 2 項已修 —— (1) scripts/gates/static/public-surface-invariant.mjs --selftest 仍把 releaseCreateArgs 回傳當 argv(本 commit 造成,改讀 create.args / create.input);(2) scripts/tests/test-release-consent.mjs BL-458 夾具假設帳本已有下一版那一節,162 的 tag 打在 main 之後就紅(main 既有、未登記;夾具在合成帳本建空的一節,不改出貨帳本)。非必修 6 項判只記(價值閘:都不是 user 看得到的錯、不讓 CI 紅):Recover 的 waitForRun 不排除同 sha 舊 run(只會假紅)/ 發布中只看 release.yml、重跑可能重派 Recover(寫入器對已發布 Release 不改,無害)/ 派 Recover 前沒確認 npm 已發布(仍失敗即停)/ publishInputsUnreadableMessage 沒列「出貨內容讀不到」/ Recover 檔名與事件是常數(測試綁 YAML types)/ GitHub Release 內文字數上限未查證",
+        "2026-12-13 162 session 回報:補建 GitHub Release 先在 Release Recover run 49088835108 被 403 擋下(根因另立 BL-486);推 refs/heads/release-source/v0.1.0-beta.162 → 0aceb2207 後重派的 Recover run 49089485210(main 908917564)兩個 job 全綠,16:55 +0800 結束;GitHub Release v0.1.0-beta.162 讀回 draft false、immutable true、作者 github-actions[bot]、published_at 2026-12-13T08:54:46Z、附件 6 個。release:auto 第 15 輪的讀回與 consumer 兩步跑完、162 session 通知後才改 done"
       ],
       "goalLink": {
         "none": "發版流程可靠性(帳本說明長度不擋 GitHub Release)"
@@ -17590,6 +17656,11 @@
           "date": "2026-12-13",
           "quote": "…另外元件的效能感覺也可以檢查一下對標世界級的設計系統，尤其是對話框的效能等等",
           "ref": "DS 0.1.0-beta.162 發版 session 對話(2026-12-13;交接 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-163.md「user 定的下一步」「BL-011 標竿」兩段)"
+        },
+        {
+          "date": "2026-12-13",
+          "quote": "元件效能的對標與改善應該也是遵循同一個原則？如果我們定義的SSOT UI/UX合情合理就確保不要改壞",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-13 協調者 session,同一則訊息談表格標竿之後)"
         }
       ],
       "rootCause": "component-performance-benchmark-dialog-first",
@@ -17615,6 +17686,18 @@
           "sentence": "…另外元件的效能感覺也可以檢查一下對標世界級的設計系統，尤其是對話框的效能等等",
           "state": "open",
           "reason": "0.1.0-beta.163 進行中:headless 稽核與 ≥ 3 家對標完成(governance/planning/2026-12-13-bl481-dialog-open-close-performance.md);已修兩件 —— 浮層動畫交給合成器(packages/design-system/src/tokens/motion/motion.spec.md「進出場只動不透明度與位移,不動 filter」;7 種浮層與 AgentPanel 九個範例 compositeFailed 4096 → 0,逐幀像素最大差 2/255)、開啟不在掛載當下讀版面(packages/design-system/src/components/Dialog/dialog.spec.md「效能」);還沒做:對話框以外的元件(範圍是全部元件,對話框優先)、看得見的瀏覽器每幀時間 / INP(這一輪儀器失效)、Windows 捲軸幾何、對話框內捲動的 wheel 監聽、Radix 內建整頁失效的反向現象"
+        },
+        {
+          "source": 1,
+          "sentence": "元件效能的對標與改善應該也是遵循同一個原則？",
+          "state": "open",
+          "reason": "同一個原則:只改效能做法、不改看得到的樣子(DS 規格合理的不改)。已做的浮層進出場只拿掉 keyframe 裡值為 0 的 blur 那一行(motion.spec.md「進出場只動不透明度與位移」);非對話框元件的對標 0.1.0-beta.163 進行中"
+        },
+        {
+          "source": 1,
+          "sentence": "如果我們定義的SSOT UI/UX合情合理就確保不要改壞",
+          "state": "open",
+          "reason": "同一個原則:只改效能做法、不改看得到的樣子(DS 規格合理的不改)。已做的浮層進出場只拿掉 keyframe 裡值為 0 的 blur 那一行(motion.spec.md「進出場只動不透明度與位移」);非對話框元件的對標 0.1.0-beta.163 進行中"
         }
       ]
     },
@@ -17631,7 +17714,8 @@
       "evidence": [
         "defense-health/zero-catch",
         "2026-12-13 scripts/lib/defense-health.mjs:604 zeroCatchCandidates 拿「最近一次綠的 job 顯示名」逐字對「失敗 run 的 job 顯示名」;失敗清單只取最後結論 failure 的 run(:1027、:1031 filter=latest),取消的 run 整次不看",
-        "2026-12-13 BL-477 判定:70 個裡 11 個是這個量法造出的假候選(拆格 2、分片 9);窗 = pkg/b162 一個 PR 43 小時"
+        "2026-12-13 BL-477 判定:70 個裡 11 個是這個量法造出的假候選(拆格 2、分片 9);窗 = pkg/b162 一個 PR 43 小時",
+        "2026-12-13 排程:user 問「此外另一個跟 knowledge prune 包括CI清理有關的待辦何時會開始」(DS 0.1.0-beta.163 對話)。/knowledge-prune 判 CI 零捕獲 70 個與重疊 1 對本版已做(BL-477,全留);這支量具是 user 12-11 要的 CI 自動提醒清理(BL-420)的地基,量具會造假候選 = 提醒不準 → 價值閘 ③(user 明確問起),排進 0.1.0-beta.163"
       ],
       "goalLink": {
         "block": "worth-it",
@@ -17650,12 +17734,13 @@
         "block": "no-miss",
         "component": "miss-sentences"
       },
-      "title": "DataTable 照 AG Grid 37.0.0 跑會改到畫面或互動的地方,要 user 拍板:凍結欄自動解凍規則(BL-005 已照 user 原話做成 Notion 式)、Space 按下就勾 vs 放開才勾(含 Ctrl+Space)、欄總寬小於表格寬時多出的寬度怎麼處理",
-      "suggestion": "決策頁附前後對照圖(我們現在 vs AG Grid 37.0.0 同網域實跑;圖在 tmp/wip-2026-11-25-backup/notes/b163/bl483-compare/),每題給建議:後兩題照標竿(依 BL-011 source[6]「標竿訂好之後就是直接照著跑」);第一題的現行規則出自 BL-005 source[1] 的 user 原話,和「直接照著跑」衝突,兩邊並列給 user 選。定了之後照 data-table.spec.md「與標竿的差異」表改程式、規格與閘;表上原列的「多欄排序序號位置」「列撐滿全寬與焦點框」實測已與 AG Grid 相同,改成已對齊",
+      "title": "DataTable 與 AG Grid 37.0.0 的三處行為差異依 DS 規格結案(不需 user 拍板):凍結欄自動解凍維持 BL-005 的 Notion 式、多出的寬度維持撐滿;Space 改成放開才切換,與 DS 自己的 Checkbox / Switch 一致(剛好也與 AG Grid 37 相同)",
+      "suggestion": "(1)凍結欄自動解凍:照 data-table.spec.md:139(BL-005 source[1] 原話「跟notion 一樣的設計啊？」),不改。(2)欄總寬 < 表格寬:照 column-widths.ts distributeColumnWidths 撐滿(scripts/tests/test-distribute-column-widths.mjs 守),不改。(3)Space:data-table.spec.md:446 只寫「Space toggle」沒寫按下或放開;DS 自己的 Checkbox / Switch(Radix 按鈕,瀏覽器原生)放開才切換,表格列勾選按下就切換 —— 表格與 DS 不一致,照 DS 改成放開才切換(Shift+Space 擴選同一個時機;Ctrl+Space 不新增:DS 的 Space 本來就是加選 / 移除),:446 補時機一句,鍵盤閘補按住不放時不切換的對照組。(4)data-table.spec.md「與標竿的差異」表:三列改寫成「自有設計(依 DS 規格)」或「已對齊」,另兩列(列撐滿全寬與焦點框、多欄排序序號)實測已相同,改成已對齊。依據:user 2026-12-13 追問(原話在 BL-011 source[7])後查證,DS 內既有 canonical 優先於外部標竿(meta-patterns M23)",
       "evidence": [
         "packages/design-system/src/components/DataTable/data-table.spec.md:51-54「與標竿的差異」四列;一手出處(2026-12-13 協調者以 curl 重讀 release-37.0.0):pinnedColumnService.ts L18 / L36-L79(L76 setColsPinned(columnsToRemove, null) = 永久解凍)/ L190-L235(右側先、左右交替);upgrading-to-ag-grid-37 index.mdoc L80-L81、L117、L183-L185、L191、L195",
         "governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md §0 第 8 點、§4.4 B6、§8.2「交 user」",
-        "2026-12-13 同網域實測(ag-grid-community / ag-grid-react 37.0.0 Quartz 預設主題 vs DS storybook 343c3763;報告 tmp/wip-2026-11-25-backup/notes/b163/bl483-compare/README.md,腳本與原始數字在同夾 scripts/):① 凍結欄自動解凍:兩邊不同(DS 只解左側、先解靠中間那欄、拉回寬度恢復凍結;AG 先解右側、再解最外側、拉回不恢復);② 列撐滿全寬與焦點框疊在格上:兩邊相同(列都撐滿 1022px;焦點前後文字座標不變),差在框的樣式(DS 2px --ring、AG 1px)= 視覺照 DS token,不算差異;另發現表上沒列的一處:欄總寬 870 < 容器 1022 時 DS 把多出寬度分給各欄(SKU 100 → 152)、AG 欄寬不變右邊留空;③ Space / Ctrl+Space:兩邊不同(DS 按下就勾,AG 放開才勾);④ 多欄排序序號:兩邊相同(箭頭在前、數字在後;DS 原始碼 5371 / 5374 行)。data-table.spec.md:52-54 那三列寫「還沒跟進」有兩列不實 —— 差異表是讀文件判的、沒實測(M37)。"
+        "2026-12-13 同網域實測(ag-grid-community / ag-grid-react 37.0.0 Quartz 預設主題 vs DS storybook 343c3763;報告 tmp/wip-2026-11-25-backup/notes/b163/bl483-compare/README.md,腳本與原始數字在同夾 scripts/):① 凍結欄自動解凍:兩邊不同(DS 只解左側、先解靠中間那欄、拉回寬度恢復凍結;AG 先解右側、再解最外側、拉回不恢復);② 列撐滿全寬與焦點框疊在格上:兩邊相同(列都撐滿 1022px;焦點前後文字座標不變),差在框的樣式(DS 2px --ring、AG 1px)= 視覺照 DS token,不算差異;另發現表上沒列的一處:欄總寬 870 < 容器 1022 時 DS 把多出寬度分給各欄(SKU 100 → 152)、AG 欄寬不變右邊留空;③ Space / Ctrl+Space:兩邊不同(DS 按下就勾,AG 放開才勾);④ 多欄排序序號:兩邊相同(箭頭在前、數字在後;DS 原始碼 5371 / 5374 行)。data-table.spec.md:52-54 那三列寫「還沒跟進」有兩列不實 —— 差異表是讀文件判的、沒實測(M37)。",
+        "2026-12-13 實測(同一份建置 ds163 3b6dca97 + 新套件;腳本 tmp/wip-2026-11-25-backup/notes/b163/bl483-space-timing/space-timing-probe.mjs):焦點在元件上按住 Space 兩幀再放開 —— DS Checkbox(設計規格 overview 第一個)按住時 true、放開後 false = 放開才切換;DS Switch 按住 false、放開 true = 放開才切換;DataTable「selection-keyboard-and-shift」列內勾選框按住就變 true = 按下就切換"
       ],
       "verifiedAt": "c1b414128"
     },
@@ -17698,6 +17783,99 @@
         "none": "下游新建專案的安裝流程可靠性(失敗要說得出是哪一層壞、能做什麼)"
       },
       "verifiedAt": "8ffc2e036"
+    },
+    {
+      "id": "BL-486",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "②",
+      "rootCause": "release-recover-github-token-workflow-file-not-on-any-branch",
+      "title": "Release Recover 補建 GitHub Release 被 403 擋下:tag commit 裡有 workflow 檔不在任何一條分支上時,建 Release 要 workflow 權限,GITHUB_TOKEN 拿不到;補建時 main 已往前走,結構上幾乎必撞",
+      "suggestion": "(a)〔建議,不需新憑證〕Release.yml 發版當下(tag == main head,這時 tag 上每支 workflow 都在 main 上,GITHUB_TOKEN 建得了)同時建 refs/heads/release-source/<tag> 指向 tag commit,並以 ruleset 保護 release-source/*(禁刪、禁強推),日後 Recover 一定建得了 Release;release-source/* 登記成自動化分支命名空間:分支清理流程排除它,「1 chat = 1 branch」的說明寫明它不是 chat 開的工作分支(機器正本 infra/governance/release-workflow.json)。(b)Recover 改用有 workflows 權限的 GitHub App token:要 user 建 App 或 secret,屬 human-only,不採。另:Recover 在 gh release create 前先逐檔比 tag 上的 workflow 與所有遠端分支,缺的時候以具名診斷「tag 上這幾支 workflow 不在任何分支、需要 release-source/<tag>」失敗,不留不透明的 403",
+      "evidence": [
+        "162 session 回報(2026-12-13):Release Recover run 49088835108(main 908917564)前面步驟全過,最後一步「Create, publish, and verify exact release assets」失敗:`gh release create v0.1.0-beta.162 failed (exit 1): HTTP 403: Resource not accessible by integration (…/releases)`;該 job 的權杖權限是 Contents: write。2026-09-15 補建 131(run 35037493189, job 104609798009)同一步同一個錯,131 的 Release 最後作者是 ajenchen 不是 github-actions[bot]",
+        "162 session 實測:逐檔比 tag 上的 workflow blob 與所有遠端分支 —— 162 只有 .github/workflows/release-recover.yml 不在任何分支(補建本身就是改這支 workflow 修出來的),131 有 8 支不在;兩次失敗都對得上。162 的處理:用 user 的憑證推 refs/heads/release-source/v0.1.0-beta.162 → 0aceb2207(tag commit),推之前確認只會觸發 ci.yml push:main 與 visual-regression 的路徑篩選、兩者都不觸發(實際 0 個 run),推完 tag 上每支 workflow 都在分支上了,release:auto 第 14 輪重派 Recover(結果待 162 回傳)",
+        "2026-12-13 163 session 核對引用原文:cli/cli v2.105.0 pkg/cmd/release/create/http.go#L164-L174 createRelease 的註解「If the same file (with both the same path and contents) exists on another branch in the repo, releases with workflow file changes can be created without the workflow scope」(https://github.com/cli/cli/blob/v2.105.0/pkg/cmd/release/create/http.go#L164-L174)。注意:gh 那段程式只處理 OAuth 權杖缺 workflow scope 時回 404 的情況(L180-191),GITHUB_TOKEN 回的是 403「Resource not accessible by integration」—— 同一條規則套在整合權杖上是推論,以 162 推分支後重派 Recover 成功與否證實",
+        "排程:價值閘 ② 成立(發版流程停在補建這一步,弄壞已做好的發版鏈),排進 0.1.0-beta.163,修法 (a)",
+        "2026-12-13 根因證實(162 session 回報):同一個 main sha 908917564、同一份 release-recover.yml,推 release-source/v0.1.0-beta.162 之前 run 49088835108 回 403,推之後重派 run 49089485210 成功(GitHub Release 作者 github-actions[bot]);分支是唯一變因 → 「workflow 檔必須在某條分支上」這條規則對 GITHUB_TOKEN 一樣成立"
+      ],
+      "goalLink": {
+        "none": "發版流程可靠性(補建 GitHub Release 不受 workflow 檔是否還在某條分支上影響)"
+      },
+      "verifiedAt": "3b6dca97"
+    },
+    {
+      "id": "BL-487",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "②",
+      "rootCause": "release-orchestrator-recover-watch-not-excluding-pre-dispatch-run",
+      "title": "release:auto 重派 Release Recover 後,watch 抓到同一個 main sha 上一輪已失敗的 Recover run,立刻報 run concluded failure 停下:只有 Release 那條路會排除派送前就存在的 run,Recover 那條沒有(BL-474 修正漏掉的同族呼叫點)",
+      "suggestion": "派送前記下「該 workflow、該 sha」最新的 run id(Release 與 Recover 同一個做法,不再以 watchWorkflowFile === publishWorkflow.file 分流),waitForRun 只認比它新的 run;判斷抽成純函式加判定表,測試寫成序列:同 sha 已有一輪失敗 → 重派 → 必須等到新的那一輪(M37:「同 sha 的最新一輪」不是「這次派出去的那一輪」)。同族:waitForRun 的呼叫點只有 scripts/tools/release-orchestrator.mjs:4427 一處、watchRun 另一處 :4381 直接 watch 觀測到的 Release run(不經派送,不受影響)",
+      "evidence": [
+        "162 session 回報(2026-12-13):release:auto 第 14 輪重派 Recover 成功派出 run 49089485210(08:52:48Z),但接著 watch 的是同一個 main sha 上一輪已失敗的 49088835108,立刻報 `run concluded failure`、exit 1",
+        "2026-12-13 163 session 讀程式:scripts/tools/release-orchestrator.mjs:4408 `previousRunId = observation.publishRun?.databaseId`(只有 Release 的觀測值);:4431 `publishPlan.watchWorkflowFile === workflow.automation.publishWorkflow.file ? previousRunId : null` —— Recover(:4084 watchWorkflowFile: RECOVER_WORKFLOW_FILE)時傳 null;:4012 waitForRun 在 previousRunId 為 null 時,同 sha 已存在的任何一輪都會被當成剛派出去的那一輪",
+        "排程:價值閘 ② 成立(發版流程在補建後停下、要人重跑),與 BL-486 同在 Release Recover 這條路上,一起排進 0.1.0-beta.163"
+      ],
+      "goalLink": {
+        "none": "發版流程可靠性(重派之後等的是這次派出去的那一輪)"
+      },
+      "verifiedAt": "3b6dca97"
+    },
+    {
+      "id": "BL-488",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "rootCause": "repo-and-harness-not-reassessed-against-current-ai-capability",
+      "title": "研究:AI 能力往上走之後,DS repo 哪些檔與 harness(規則、hook、閘、技能、記憶、流程文件)可以拿掉而品質不降;以及 harness 怎麼自動跟上最佳實務,同時更快、更省 token",
+      "suggestion": "研究項,先研究再提方案。(1)盤點:repo 每一類檔(規則 / hook / CI 閘 / 技能 / 記憶 / 規格 / 計畫與報告 / 生成檔)的數量、每 session 載入成本(token)、最近 N 版實際抓到過的問題(防線健康的零捕獲 / 重疊 / user 追問才查出的讀數,BL-420 / BL-482 的量具)。(2)判準:一件 harness 存在的理由 = 它擋過的失敗類別;拿掉前要證明「現在的模型不靠它也不會犯」—— 以同任務兩面對照實測(有它 / 沒它),不憑印象(work-process「依據」的做法);載入成本與擋住的失敗一起算。(3)查一手來源:Anthropic 對目前 Claude 產品(Claude Code、Agent SDK、skills、hooks、subagents)的官方最佳實務與更新紀錄,對照我們每一類 harness;記下哪些已由平台內建取代。(4)「自動跟上」:評估把(3)做成定期檢查(例:/governance-health 月度讀官方更新紀錄 + 防線健康讀數 → 產出退場 / 合併候選,交 /knowledge-prune 判),不自動刪。(5)產出 governance/planning/ 研究報告:可拿掉清單(每項附兩面對照證據)、要保留清單(附它擋過的實例)、自動跟上機制方案;任何退場照 rule-placement.md 退場程序,產品 / UI / UX 相關的才問 user。",
+      "source": [
+        {
+          "date": "2026-12-13",
+          "quote": "此外有一個研究事項的待辦，就是現在 AI 推陳出新越來越聰明，就 Claude 的新產品來說，我們整個 ds 整個 repo 所有檔案到底有哪些是可以拿掉的同時也能確保產出品質如期完美同時能加速且確保最有效率且➡️不浪費token ？例如目前我們所有的 harness 都是必要的才能確保產出品質如期完美嗎？以及 AI 瞬息萬變，要如何確保 harness 等都能自動跟得上最佳實務同時確保產出品質如期完整完美又最有效率又不浪費token?",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-13 協調者 session)"
+        },
+        {
+          "date": "2026-12-13",
+          "quote": "以上是一個新的待辦研究，你有空就可以開始做",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-13 協調者 session,緊接上一則)"
+        }
+      ],
+      "evidence": [
+        "2026-12-13 登記;user 說「你有空就可以開始做」,排在 0.1.0-beta.163 user 交代的 BL-011 / BL-481 之後開始"
+      ],
+      "order": 79,
+      "orderReason": "你 2026-12-13 說「以上是一個新的待辦研究，你有空就可以開始做」:0.1.0-beta.163 的 BL-011 / BL-481 與發版鏈修正(BL-486 / BL-487)之後開始",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "此外有一個研究事項的待辦，就是現在 AI 推陳出新越來越聰明，就 Claude 的新產品來說，我們整個 ds 整個 repo 所有檔案到底有哪些是可以拿掉的同時也能確保產出品質如期完美同時能加速且確保最有效率且➡️不浪費token ？",
+          "state": "open",
+          "reason": "研究還沒開始(排在 0.1.0-beta.163 的 BL-011 / BL-481 之後);做法見 suggestion (1)–(5)"
+        },
+        {
+          "source": 0,
+          "sentence": "例如目前我們所有的 harness 都是必要的才能確保產出品質如期完美嗎？",
+          "state": "open",
+          "reason": "研究還沒開始(排在 0.1.0-beta.163 的 BL-011 / BL-481 之後);做法見 suggestion (1)–(5)"
+        },
+        {
+          "source": 0,
+          "sentence": "以及 AI 瞬息萬變，要如何確保 harness 等都能自動跟得上最佳實務同時確保產出品質如期完整完美又最有效率又不浪費token?",
+          "state": "open",
+          "reason": "研究還沒開始(排在 0.1.0-beta.163 的 BL-011 / BL-481 之後);做法見 suggestion (1)–(5)"
+        },
+        {
+          "source": 1,
+          "sentence": "以上是一個新的待辦研究，你有空就可以開始做",
+          "state": "open",
+          "reason": "研究還沒開始(排在 0.1.0-beta.163 的 BL-011 / BL-481 之後);做法見 suggestion (1)–(5)"
+        }
+      ],
+      "verifiedAt": "3b6dca97"
     }
   ]
 }

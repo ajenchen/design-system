@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**怎麼收尾 —— 關閉後的樣子由 CSS 保持**」 sha:6b4dbb84a9a0
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**何時播 —— 只在 `motion-safe:` 底下宣告動畫**」 sha:6b4dbb84a9a0
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**怎麼收尾 —— 關閉後的樣子由 CSS 保持**」 sha:eef4dd36c0bf
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**何時播 —— 只在 `motion-safe:` 底下宣告動畫**」 sha:eef4dd36c0bf
+ * @implements-reviewed 2026-12-13: 開合動畫段只在「工具類 `animate-overlay-enter` / `animate-overlay-exit`」後面補「宣告在 `motion.css` 的 `@theme`:`--animate-overlay-enter` / `--animate-overlay-exit`」(token 分類表登記這兩個名字要它出現在規格裡);規則句沒動,判定不用改
  * @implements-reviewed 2026-12-13: motion.spec.md「開合動畫」這版在「時長 —— 綁 token」後加了一段「進出場只動不透明度與位移,不動 filter」(BL-481:DS 播 motion.css 自己那份「`overlay-enter` / `overlay-exit`」,外掛的 enter / exit「不動、不同名覆寫」);本處實作的「何時播」「怎麼收尾」兩句字沒變、意思沒變。浮層播的 keyframe 換了名字,本閘同一個 PR 改了認動畫的名字(FAMILY / ENTER / EXIT、換寬 W3、selftest 注入的 keyframe 名一律 overlay-enter / overlay-exit),量的終態與觸發不變
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#展開箭頭跟它打開的東西同步 「**規則**:會跟著開合狀態旋轉的箭頭,旋轉的**時長與曲線**跟它打開的那個東西相同,兩者一起開始、一起停。」 sha:360fef18adf1
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:開著的浮層換尺寸 「外框在 `--motion-duration-surface` 250ms 內從舊寬滑到新寬,曲線 `--motion-easing-standard`(兩頭緩:開始慢、中間快、結束慢),中心不動、左右同時長 / 收。只宣告在 `motion-safe:` 底下」 sha:9cb50cb863e6

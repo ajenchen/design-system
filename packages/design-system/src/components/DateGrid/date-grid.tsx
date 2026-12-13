@@ -292,7 +292,7 @@ export const DATE_GRID_CLASSNAMES = Object.freeze({
   nav: 'absolute top-[var(--field-px)] right-[var(--item-px,var(--field-px))] z-[1] flex items-center gap-2',
   caption_label: 'text-body font-medium',
   // ── Grid layout(canonical 2026-05-03 v7,純 table-native)──
-  // RDP v9 month_grid = <table>。v6 試 grid 在 tr 上但 break border-spacing(grid 蓋掉
+  // RDP month_grid = <table>。v6 試 grid 在 tr 上但 break border-spacing(grid 蓋掉
   // table-row layout)。乾淨修:**純 table layout** + `border-spacing-1`(4px H+V,table-native)。
   // 所有 cells 自動同寬同高(td 的 w/h-field-sm),無 grid hack。
   //
@@ -643,7 +643,7 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
   // 讀屏名稱裡 DS 自己的字:I18nProvider `date-grid.<鍵>` → 預設中文(見上方 DEFAULT_DATE_GRID_TEXT)
   const srText = useI18nLabels('date-grid', DEFAULT_DATE_GRID_TEXT)
 
-  // Note: react-day-picker v9 DayPicker 未對外 forward ref 到單一 DOM 節點(內部有多 div),
+  // Note: react-day-picker DayPicker 未對外 forward ref 到單一 DOM 節點(內部有多 div),
   // 故 ref 簽名保留但不附著(符合 DS 統一 forwardRef 慣例;真要取 DOM 用 wrapper 包)。
   return (
     <GridPointerContext.Provider
@@ -670,7 +670,7 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
       numberOfMonths={numberOfMonths}
       // 標頭排法(date-grid.spec.md「Nav button canonical」;2026-12-04 D16):
       // - 單月 navLayout="after":年月標題靠左、‹ › 包在同一個容器裡排在標題之後、一起靠右 —— 鍵盤 Tab 順序 = 看到的順序(標題 → ‹ → ›)。
-      //   react-day-picker v9.14.0 原文「`after`: Displays the buttons after the caption. This ensures the tab order matches the visual order.」
+      //   react-day-picker v10.0.2 原文(dist/esm/types/props.d.ts `navLayout`)「`after`: Displays the buttons after the caption. This ensures the tab order matches the visual order.」
       //   (src/types/props.ts L228-241)。2026-12-04 前單月用 "around"(‹ 在左、› 在右、年月置中)。
       // - 多月並排 navLayout="around":‹ 在第一張左上、› 在最後一張右上、每張年月置中 —— 多月不跟單月改(2026-12-04 user 定案,
       //   依據見 spec 同節);"after" 在多月只把兩顆放在最後一張後面,第一張就沒有 ‹。
@@ -723,7 +723,7 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
         // User 2026-05-03 audit:icon-only Button 的 icon 都用 neutral-9,只有 dismiss 用 45%
         // → chevron 不是 dismiss,**走 Button 預設 text-foreground**(neutral-9;2026-12-01 起實色,BL-141),
         // 不開新 tier 自打嘴(撤銷 v6-v8 用 fg-muted override 的 mistake)。
-        // RDP v9 `PreviousMonthButton / NextMonthButton` override(node_modules/react-day-picker/dist/esm/components/Nav.js)
+        // RDP `PreviousMonthButton / NextMonthButton` override(node_modules/react-day-picker/dist/esm/components/Nav.js)
         // ⚠️ children: _ 必丟棄(RDP 把 <Chevron> 當 children 傳 → 跟 Button startIcon 重疊變 double chevron)
         // 2026-07-05 修:此處**不** hardcode aria-label — 中文走上方 labels API 正門,
         // RDP 算好 labelPrevious()/labelNext() 後經 {...props} 流入 Button;

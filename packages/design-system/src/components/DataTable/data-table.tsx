@@ -759,7 +759,7 @@ function readTableRowPx(el: Element, size: TableSize): number | null {
 }
 /**
  * 清虛擬捲動的尺寸快取、**保留已掛上的列的真實高度**(本檔唯一可以呼叫 `measure()` 的地方;BL-172,閘 data-table-invariants I53)。
- * TanStack Virtual 的 `measure()` 只把尺寸快取清空,不重量已掛上的列(3.13.23 起;2026-12-13 BL-011 升到 virtual-core 3.20.0 重讀 `src/index.ts` `measure` 仍是清快取 + notify):列沒有重畫(ref 不會再呼叫 measureElement)、
+ * TanStack Virtual 的 `measure()` 只把尺寸快取清空,不重量已掛上的列(3.13.23 起;2026-12-13 BL-011 升到 virtual-core 3.20.0 重讀 `@tanstack/virtual-core/src/index.ts` 的 `measure` 仍是清快取 + notify):列沒有重畫(ref 不會再呼叫 measureElement)、
  * 尺寸也沒變(ResizeObserver 不觸發)時,那一列就停在估計值,比估計值高的列壓到下一列。2026-12-01 實量:寬鬆密度載入時估計值
  * 從退路 40 讀成 48、觸發清快取 → 展示「自動行高」第 4 張表(虛擬捲動)列 0 高 91 壓到列 1 43px(= 91 − 48),載入後 3 秒、捲 1px 都還在。
  * 做法:清完先照新的估計值重算位置表(resizeItem 拿那一列的 item.size 當比較基準,不重算就比到舊尺寸、差 0 不寫回),
