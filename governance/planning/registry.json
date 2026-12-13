@@ -445,6 +445,12 @@
       "status": "reference",
       "executable": false,
       "reason": "First-round open/close performance audit of Dialog (BL-481) against Radix, React Aria, MUI and Fluent sources: one extra full-page style recalculation on open caused by layout reads in TruncatedText and ScrollArea, Radix built-in full-page invalidations, and overlay enter/exit animations kept off the compositor by filter in tw-animate-css keyframes. Headless trace numbers only; the real-browser INP round is tracked in BL-481. Reference only; rules live in dialog.spec.md and motion.spec.md."
+    },
+    {
+      "path": "governance/planning/2026-12-13-bl481-component-performance.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Second-round performance audit (BL-481) of every component except DataTable and Dialog: a no-sample idle sweep of 1154 Storybook stories, a static scan of listeners, observers and transitions, and a long-list harness (300 options) for Select and DropdownMenu with an ablation that isolates the per-row truncation tooltip, benchmarked against Ant Design, MUI, React Aria and cmdk sources. No component code changed this round. Headless trace numbers only. Reference only; rules live in truncated-text.spec.md and tooltip.spec.md."
     }
   ]
 }
