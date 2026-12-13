@@ -52,8 +52,8 @@
 | 浮層錨點可見度 `lib/overlay-anchor-visibility.ts:132-152` | 內容掛上的 ref 當下 `judge()` 讀 `getBoundingClientRect` / `clientWidth`,強制一次版面 | 300 列 Select 打開:`judge` 3 次共 7.1ms | 不修(< 10ms) |
 | `hooks/use-truncated.ts:95-98` | 每個實例在 paint 後各排一個 rAF 與 `setTimeout(100)` 再量一次 | 300 列:FireAnimationFrame 305 次 2.4ms、TimerFire 301 次 1.9ms、`check` 600 次 2.3ms | 不修(< 10ms) |
 | Tabs 行內動作 `components/Tabs/tabs.tsx:781-810` | window 捕獲階段的 scroll / resize 每次都 `setActionPos(新物件)`,有行內動作的分頁每次捲動重繪一次 | 未量到(只有帶 `inlineAction` 的分頁才掛) | 不修(未量到 ≥ 10ms;記追蹤) |
-| AgentPanel(`agent-panel-logo.tsx` SMIL、`agent-panel.css:11-36` 微光) | 招喚 / 思考狀態的品牌動態跑在主執行緒:SMIL 每幀改屬性、微光動 `background-position`(不能交給合成器) | 閒置 1 秒:Paint 180 次 13.0ms、樣式 120 次 11.3ms、Layout 60 次 4.9ms,合計約 0.6ms / 幀;沒有 JS rAF 迴圈 | 不修(每幀 < 1ms;動態是 user 定稿的品牌動態,改成合成器做法會改樣子)。範例本身就在招喚狀態(`agent-panel.stories.tsx:777` 初值 `'attract'`) |
-| Chart | recharts 掛載動畫在主執行緒(約 1.5 秒) | 只在掛載時;靜置 3.5 秒後 Paint 0 | 不修(不是常駐成本) |
+| AgentPanel(`agent-panel-logo.tsx` SMIL、`agent-panel.css:11-36` 微光) | 招喚 / 思考狀態的品牌動態跑在主執行緒:SMIL 每幀改屬性、微光動 `background-position`(不能交給合成器) | 閒置 1 秒(task-assistant 範例):主執行緒 RunTask 共 90.4ms(約 1.5ms / 幀),其中 Paint 180 次 13.0ms、樣式 120 次 11.3ms、Layout 60 次 4.9ms;前 16 名沒有 JS 函式呼叫或 rAF 回呼 | 不修(每幀約 1.5ms,遠低於 16.7ms 一幀;動態是 user 定稿的品牌動態,改成合成器做法會改樣子)。範例本身就在招喚狀態(`agent-panel.stories.tsx:777` 初值 `'attract'`) |
+| Chart | recharts 掛載動畫在主執行緒(靜置 0.8 秒時仍在動) | 只在掛載時;靜置 3.5 秒後 Paint 0 | 不修(不是常駐成本) |
 | Select「首次打開載入中」 | 載入中轉圈 | 靜置後 0.7 秒樣式重算 42 次、主執行緒 16ms,Paint 0 | 不修(轉圈本身交給合成器) |
 | Sidebar `components/Sidebar/sidebar.tsx:620`、`:896` | 收合 / 展開過渡 `width`、`padding` 200ms,主區每幀重排 | 本輪沒有在重頁面量 | 不修、不開題(沒有證據;改成 transform 會改內容移動的樣子,量到才交 user) |
 | ProgressBar `components/ProgressBar/progress-bar.tsx:103-104` | 指示條 `transition-all` + `width` | 值變時 300ms 小元素重排 | 不修(元素小、只在值變時;改 transform 在小百分比時右端圓角形狀會變) |
@@ -81,8 +81,8 @@
 \* Event Timing 的觀察門檻是 16ms;沒有記錄 = 這次沒觀察到 ≥ 16ms 的事件,不是 0(M37 第八種形狀)。原始五次值:DS DropdownMenu 76.5 / 78.1 / 73.8 / 71.1 / 81.6;消融 50.2 / 50.8 / 47.1 / 46.0 / 45.4;裸 29.2 / 28.5 / 46.3 / 28.8 / 29.6(`final-list.txt`)。
 
 - **對照組(量具會紅)**:同一支量具在裸底層量到 24.2–29.2ms、在 DS 量到 76.5–82.8ms,拿掉提示層落在中間(47.1–48.0ms) —— 量具分得出三種情況,不是只量到雜訊。
-- **剖析**(`profile-list.mjs`、`trace-breakdown.mjs`,DS select 300):點擊那一次 EventDispatch 67ms;之後 React 同步重繪(Radix / cmdk 在 layout 階段 setState 觸發)7 次共 57ms;裸 cmdk 同一段 FunctionCall 共 25ms。樣式與版面合計約 22ms,不是主因 —— 主因是**每一列的元件數**。
-- `render-count.mjs` 數 commit 裡「跑了 render 的元件」:300 列 select 掛上那一次 7268 個,其中提示層每列約 17 個元件(DS Tooltip、OverlayAnchorScope、Radix Tooltip、Popper、PopperAnchor、TooltipTrigger、Slot × 3、TooltipPortal、Presence…)。之後幾次 commit 的計數**不可靠**(React 沒被碰到的子樹保留舊的 PerformedWork 旗標),所以本檔不引用掛上之後的重繪次數;直接量 `setTrigger` 呼叫次數:300 次、0 次傳 null —— 沒有 ref 反覆掛卸。
+- **剖析**(`trace-breakdown.mjs` 存下的 `trace-ds-select.json`,DS select 300,一次打開 + 打字):click 的 EventDispatch 66.9ms;匿名 FunctionCall(React 同步重繪)23 次共 58.1ms;樣式重算 34 次 13.4ms + Layout 17 次 5.9ms = 19.3ms,不是主因;CPU profile 裡 `getBoundingClientRect` 自身 11–13ms,在 `judge` / `anchorOf` 底下。主因是**每一列掛的元件數**(消融拿掉提示層就少約三成五到四成)。
+- 重繪次數:用 DevTools hook 數 commit 裡帶 PerformedWork 旗標的元件,掛上之後幾次 commit 的計數**不可靠**(React 沒碰到的子樹保留舊旗標),所以本檔不引用重繪次數;改直接量 Radix Tooltip 的 `setTrigger` 呼叫次數(複本加計數器):300 列打開 300 次、0 次傳 null —— 沒有 ref 反覆掛卸。
 
 ---
 
