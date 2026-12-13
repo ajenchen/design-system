@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M22 「**Benchmark claim 必附 inline source citation**(不可憑印象)」 sha:0648b2699f77
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M22 「**Component specs 是 zero evidence-debt scope**:`components/**/*.spec.md` 禁止 `@benchmark-unverified` / `@benchmark-unverified-blanket` / `@benchmark-citation-allow`」 sha:0648b2699f77
-// @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M22 「**逐家比對**:段裡每個被提到的名稱都要有自己的來源」 sha:185f1f1fbf2f
+// @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M22 「**逐家比對**:段裡每個被提到的名稱都要有自己的來源」 sha:e8571a6d0a75
 // @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的「**逐家比對**」那一句跟著搬,宣告改指新住處同一列,判定不用改
 /**
  * @gate-contract

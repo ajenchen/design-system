@@ -15,7 +15,7 @@
 | 含 MEMORY.md 的固定載入 | 62,119 / 90,283 | 60,906 / 88,966 | meta-patterns 佔比 51.8% → 50.9% |
 
 token(上限係數:非中日韓字 0.461、中日韓字 1.461;下限:英 3.6 字 / token、中 1.2 token / 字):meta-patterns.md 約 15,760–22,234 → 15,363–21,609,每次呼叫省約 397–625 token。
-搬去的 `packages/design-system/ds-canonical/references/meta-patterns-enforcement.md` 2,508 字元,不常駐,用到才讀。
+搬去的 `packages/design-system/ds-canonical/references/meta-patterns-enforcement.md` 2,583 字元,不常駐,用到才讀;M22 那句的 `hooks/lib/benchmark-citation.mjs` 短路徑在新檔補成完整路徑(原處那一行含 `@benchmark-citation-allow` 字樣,被懸空引用閘整行當成已標註而沒查到),其餘逐字。
 
 ## 2. 搬了什麼、沒搬什麼
 
