@@ -514,7 +514,7 @@ export function defenseFindings(health, backlogItems) {
     if (!health.falseReds?.ok) push('unmeasured', U('false-reds'), `假紅:${health.falseReds?.reason || '沒有讀回'}`)
     else for (const family of health.falseReds.families || []) push('false-red', `${FINDING_KEY_PREFIX}false-red/${jobFamily(family.job)}`, `假紅 ${family.job}:${family.count} 次`, jobFamily(family.job))
     if (!health.zeroCatch?.ok) push('unmeasured', U('zero-catch'), `零捕獲:${health.zeroCatch?.reason || '沒有讀回'}`)
-    else if (health.zeroCatch.candidates?.length) push('zero-catch', `${FINDING_KEY_PREFIX}zero-catch`, `零捕獲退場候選 ${health.zeroCatch.candidates.length} 個(交 /knowledge-prune 判)`)
+    else if (health.zeroCatch.candidates?.length) push('zero-catch', `${FINDING_KEY_PREFIX}zero-catch`, `零捕獲退場候選 ${health.zeroCatch.candidates.length} 步(交 /knowledge-prune 判)`)
     // 檢查重疊(BL-420):候選一個 A 一項(鍵 = A 的步驟鍵,讀數放 detail,同 BL-348);量不到同樣要點名;排程有幾支讀不到另一項量不到
     const overlap = health.overlap
     if (overlap !== undefined) {
