@@ -28,7 +28,9 @@ export const LEDGER_SURFACES = Object.freeze(['export', 'prop', 'type', 'subpath
 export const LEDGER_CHANGES = Object.freeze(['removed', 'renamed', 'required', 'narrowed', 'default', 'behavior', 'rule'])
 /** 這幾種 change 一定對到比對閘偵測到的差異(寫了卻沒發生 = 紅);behavior / rule 是機器看不到、由作者登記的 */
 export const LEDGER_DETECTED_CHANGES = Object.freeze(['removed', 'renamed', 'required', 'narrowed', 'default'])
-export const LEDGER_FIX_OPS = Object.freeze(['rename-prop', 'rename-export', 'rename-token', 'add-column-meta'])
+// replace-import / add-type-argument / remove-option-keys(2026-12-13 BL-011):DS 換掉底下的外部套件(TanStack Table 8 → 9)時,
+// 消費端照外部套件舊寫法寫的那幾行 —— 從外部套件 import 的名字換成 DS 出口、外部型別補一個型別參數、DS 元件參數物件裡外部套件已刪的鍵 —— 機械改寫。
+export const LEDGER_FIX_OPS = Object.freeze(['rename-prop', 'rename-export', 'rename-token', 'add-column-meta', 'replace-import', 'add-type-argument', 'remove-option-keys'])
 const ENTRY_KEYS = new Set(['id', 'surface', 'target', 'change', 'to', 'fix', 'do', 'spec', 'paths', 'backlog', 'reviewPage'])
 const ERRATUM_KEYS = new Set(['supersedes', 'surface', 'target', 'change', 'to', 'fix', 'do', 'spec', 'backlog'])
 /** 發版說明的「新增」「行為與畫面變更」兩類(鍵 → 段名);破壞性變更仍是 changes。renderer 依序產生 新增 / 行為與畫面變更 / 破壞性變更 */
@@ -131,7 +133,35 @@ function fixProblems(fix, where) {
     for (const k of Object.keys(fix)) if (!['op', 'components', 'columnsProp', 'when', 'types', 'key', 'value'].includes(k)) problems.push(`${where}:add-column-meta 不認得 fix.${k}`)
     return problems
   }
+  // 外部套件模組名:非空、不是 DS 自己(DS 自己的出口改名用 rename-export)
+  const externalModule = (v) => typeof v === 'string' && v.trim() && v === v.trim() && !/^@qijenchen\/design-system(\/|$)/.test(v)
+  if (fix.op === 'add-type-argument') {
+    // 從 module import 的型別 type,型別參數個數在 counts 裡、第一個還不是 argument 的,在最前面補 argument(並從 DS import argument)
+    if (!externalModule(fix.module)) problems.push(`${where}:add-type-argument 的 module 要是外部套件名(不是 DS 自己)`)
+    if (!identifier(fix.type)) problems.push(`${where}:add-type-argument 的 type 要是型別名`)
+    if (!identifier(fix.argument)) problems.push(`${where}:add-type-argument 的 argument 要是 DS 出口的型別名`)
+    if (!Array.isArray(fix.counts) || !fix.counts.length || !fix.counts.every((n) => Number.isInteger(n) && n > 0) || new Set(fix.counts).size !== fix.counts.length) problems.push(`${where}:add-type-argument 的 counts 要是不重複的正整數陣列(改寫前的型別參數個數)`)
+    for (const k of Object.keys(fix)) if (!['op', 'module', 'type', 'argument', 'counts'].includes(k)) problems.push(`${where}:add-type-argument 不認得 fix.${k}`)
+    return problems
+  }
+  if (fix.op === 'remove-option-keys') {
+    // <components prop={{ …keys… }}>:字面物件裡拿掉 keys;拿掉後沒人用的、從 module import 的名字一起拿掉
+    if (!Array.isArray(fix.components) || !fix.components.length || !fix.components.every((c) => typeof c === 'string' && /^[A-Z]\w*$/.test(c))) problems.push(`${where}:remove-option-keys 要列出 components(元件名)`)
+    if (!identifier(fix.prop)) problems.push(`${where}:remove-option-keys 的 prop 要是參數名`)
+    if (!Array.isArray(fix.keys) || !fix.keys.length || !fix.keys.every(identifier) || new Set(fix.keys).size !== fix.keys.length) problems.push(`${where}:remove-option-keys 的 keys 要是不重複的鍵名陣列`)
+    if (!externalModule(fix.module)) problems.push(`${where}:remove-option-keys 的 module 要是外部套件名(拿掉的鍵的值從哪個套件 import)`)
+    for (const k of Object.keys(fix)) if (!['op', 'components', 'prop', 'keys', 'module'].includes(k)) problems.push(`${where}:remove-option-keys 不認得 fix.${k}`)
+    return problems
+  }
   if (!str('from') || !str('to')) problems.push(`${where}:fix 要有 from / to`)
+  if (fix.op === 'replace-import') {
+    // `import { from } from module` → `import { to } from DS`,檔內引用一起改名
+    if (!externalModule(fix.module)) problems.push(`${where}:replace-import 的 module 要是外部套件名(不是 DS 自己;DS 出口改名用 rename-export)`)
+    if (str('from') && !identifier(fix.from)) problems.push(`${where}:replace-import 的 from 要是外部套件的出口名`)
+    if (str('to') && !identifier(fix.to)) problems.push(`${where}:replace-import 的 to 要是 DS 的出口名`)
+    for (const k of Object.keys(fix)) if (!['op', 'module', 'from', 'to'].includes(k)) problems.push(`${where}:replace-import 不認得 fix.${k}`)
+    return problems
+  }
   if (fix.op === 'rename-prop') {
     if (!Array.isArray(fix.components) || !fix.components.length || !fix.components.every((c) => typeof c === 'string' && /^[A-Z]\w*$/.test(c))) problems.push(`${where}:rename-prop 要列出 components(元件名)`)
     if (fix.values !== undefined && (typeof fix.values !== 'object' || Array.isArray(fix.values) || !Object.values(fix.values).every((v) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' || v === null))) problems.push(`${where}:rename-prop 的 values 要是「舊值 → 新值」對照(新值 = 字串 / 數字 / 布林;null = 拿掉這個屬性)`)

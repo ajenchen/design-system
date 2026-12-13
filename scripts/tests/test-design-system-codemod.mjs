@@ -2,7 +2,7 @@
 // @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「消費端升版讀已裝套件裡的帳本、跑 `npx qijenchen-ds-codemod upgrade`(自動改帶 `fix` 的條目」 sha:a761ff48edd8
 // @implements-reviewed 2026-12-07: 相容政策段這版改的是第 6 條檢視頁理由(「六選一」、加 asked),消費端升版與 codemod 不讀 reviewPage,判定不用改
 // 消費端升版指令(packages/design-system/tools/codemods)的對照組。
-// 每種 fix op(rename-prop / rename-export / rename-token / add-column-meta)一組:合成「已裝的 DS 套件」(型別 + 帳本)與用舊寫法的消費端,
+// 每種 fix op(rename-prop / rename-export / rename-token / add-column-meta / replace-import / add-type-argument / remove-option-keys)一組:合成「已裝的 DS 套件」(型別 + 帳本)與用舊寫法的消費端,
 // 改寫前 typecheck 必紅、改寫後必綠;歧義一組:擋下的檔逐位元不動、其他檔照改;讀不到帳本 / 版本 = 儀器失效。
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -301,6 +301,121 @@ test('add-column-meta 的帳本形狀:缺欄位、types 形狀錯、不認得的
   assert.ok(problems({ ...WRAP_FIX, types: { title: { skipIf: 'onRowOpen' } } }).some((p) => p.includes('types.title')))
   assert.ok(problems({ ...WRAP_FIX, value: { a: 1 } }).some((p) => p.includes('value')))
   assert.ok(problems({ ...WRAP_FIX, from: 'x' }).some((p) => p.includes('不認得 fix.from')))
+})
+
+// 外部套件換版(2026-12-13 BL-011:TanStack Table 8 → 9)—— 消費端照 v8 寫的三種寫法:從 TanStack import createColumnHelper、
+// ColumnDef<Row> 少了功能集合參數、tableOptions 傳了 v9 已刪的 getXRowModel。改寫前 typecheck 必紅、改寫後必綠、第二次跑零改動。
+const TANSTACK_V9_DTS = `export interface TableFeatures { readonly __features?: true }
+export interface ColumnDef<TFeatures extends TableFeatures, TData, TValue = unknown> { readonly __f?: TFeatures; readonly __d?: TData; readonly __v?: TValue; header?: string }
+export declare function createColumnHelper<TFeatures extends TableFeatures, TData>(): unknown
+export type SortingState = Array<{ id: string; desc: boolean }>
+`
+const DS_V9_DTS = `import type { ColumnDef, TableFeatures } from '@tanstack/react-table'
+export type DataTableFeatures = TableFeatures & { readonly __ds?: true }
+export declare function createDataTableColumnHelper<TData>(): { accessor: <K extends keyof TData & string>(key: K, def?: { header?: string }) => ColumnDef<DataTableFeatures, TData, TData[K]> }
+export declare function DataTable<TData>(props: { data: TData[]; columns: Array<ColumnDef<DataTableFeatures, TData, any>>; tableOptions?: { enableSorting?: boolean } }): JSX.Element
+`
+const TANSTACK_FIXES = [
+  { op: 'replace-import', module: '@tanstack/react-table', from: 'createColumnHelper', to: 'createDataTableColumnHelper' },
+  { op: 'add-type-argument', module: '@tanstack/react-table', type: 'ColumnDef', argument: 'DataTableFeatures', counts: [1, 2] },
+  { op: 'remove-option-keys', components: ['DataTable'], prop: 'tableOptions', keys: ['getCoreRowModel', 'getFilteredRowModel', 'getSortedRowModel', 'getExpandedRowModel'], module: '@tanstack/react-table' },
+]
+const tanstackPackage = (sections) => ({
+  ...installedPackage(DS_V9_DTS, sections),
+  'node_modules/@tanstack/react-table/package.json': JSON.stringify({ name: '@tanstack/react-table', version: '9.3.1', types: 'index.d.ts' }),
+  'node_modules/@tanstack/react-table/index.d.ts': TANSTACK_V9_DTS,
+})
+const tanstackSections = () => ({ '9.9.2': { changes: TANSTACK_FIXES.map((fix, i) => entry('9.9.2', `tanstack-v9-${i}`, {
+  surface: 'type', target: ['DataTableColumnDef', 'DataTableColumnDef', 'DataTableProps.tableOptions'][i], change: 'narrowed', fix,
+})) } })
+
+test('replace-import / add-type-argument / remove-option-keys:TanStack v8 寫法 typecheck 紅 → upgrade 換 DS 出口、補功能集合參數、拿掉已刪的列模型 → 綠,第二次跑零改動', () => {
+  const root = fixture({
+    ...tanstackPackage(tanstackSections()),
+    'src/table.tsx': `import { createColumnHelper, getFilteredRowModel, getSortedRowModel, type ColumnDef, type SortingState } from '@tanstack/react-table'
+import { DataTable } from '@qijenchen/design-system'
+type Row = { id: string; title: string }
+const col = createColumnHelper<Row>()
+export const columns = [col.accessor('title', { header: '標題' })]
+export const extra: ColumnDef<Row>[] = []
+export const sorted: SortingState = []
+export const View = ({ rows }: { rows: Row[] }) => <DataTable data={rows} columns={columns} tableOptions={{ enableSorting: true, getFilteredRowModel: getFilteredRowModel(), getSortedRowModel: getSortedRowModel() }} />
+`,
+    'src/aliased.tsx': `import { createColumnHelper as helper } from '@tanstack/react-table'
+import type * as TT from '@tanstack/react-table'
+type Task = { key: string }
+export const h = helper<Task>()
+export type TaskColumn = TT.ColumnDef<Task, string>
+export type Already = TT.ColumnDef<TT.TableFeatures, Task, string>
+`,
+  })
+  const before = typecheck(root)
+  assert.ok(before.length >= 5, `改寫前必紅:${before.join(' | ')}`)
+  const { proposal, applied } = run(root)
+  assert.equal(applied, true)
+  assert.deepEqual(proposal.blockers, [])
+  assert.equal(readFileSync(join(root, 'src/table.tsx'), 'utf8'), `import { type ColumnDef, type SortingState } from '@tanstack/react-table'
+import { DataTable, createDataTableColumnHelper, type DataTableFeatures } from '@qijenchen/design-system'
+type Row = { id: string; title: string }
+const col = createDataTableColumnHelper<Row>()
+export const columns = [col.accessor('title', { header: '標題' })]
+export const extra: ColumnDef<DataTableFeatures, Row>[] = []
+export const sorted: SortingState = []
+export const View = ({ rows }: { rows: Row[] }) => <DataTable data={rows} columns={columns} tableOptions={{ enableSorting: true }} />
+`)
+  assert.equal(readFileSync(join(root, 'src/aliased.tsx'), 'utf8'), `import type * as TT from '@tanstack/react-table'
+import { createDataTableColumnHelper as helper, type DataTableFeatures } from '@qijenchen/design-system'
+type Task = { key: string }
+export const h = helper<Task>()
+export type TaskColumn = TT.ColumnDef<DataTableFeatures, Task, string>
+export type Already = TT.ColumnDef<TT.TableFeatures, Task, string>
+`, '別名 import 只換來源、不改檔內名字;已經是三個型別參數的不動;沒有 DS import 時新增一行')
+  assert.deepEqual(typecheck(root), [], '改寫後必綠')
+  assert.equal(checkCodemodProposal({ repoRoot: root, proposal }).state, 'applied')
+  const second = run(root)
+  assert.equal(second.proposal.files.length, 0, '第二次跑零改動(冪等)')
+})
+
+test('外部套件換版的歧義:本檔已有同名的東西 → 整檔不動;tableOptions 不是字面物件 / 有展開 → 列出要人工確認、同檔其他改寫照做', () => {
+  const root = fixture({
+    ...tanstackPackage(tanstackSections()),
+    'src/clash.tsx': `import { createColumnHelper } from '@tanstack/react-table'
+const createDataTableColumnHelper = 1
+export const h = createColumnHelper<{ a: string }>()
+export const n = createDataTableColumnHelper
+`,
+    'src/dynamic.tsx': `import { getFilteredRowModel, type ColumnDef } from '@tanstack/react-table'
+import { DataTable } from '@qijenchen/design-system'
+type Row = { a: string }
+const options = { getFilteredRowModel: getFilteredRowModel() }
+export const cols: ColumnDef<Row>[] = []
+export const A = ({ rows }: { rows: Row[] }) => <DataTable data={rows} columns={cols} tableOptions={options} />
+export const B = ({ rows }: { rows: Row[] }) => <DataTable data={rows} columns={cols} tableOptions={{ ...options, getSortedRowModel: undefined }} />
+`,
+  })
+  const clashBefore = readFileSync(join(root, 'src/clash.tsx'))
+  const { proposal } = run(root)
+  assert.ok(proposal.blockers.some((b) => b.path === 'src/clash.tsx' && /createDataTableColumnHelper already exists/.test(b.message)), JSON.stringify(proposal.blockers))
+  assert.ok(readFileSync(join(root, 'src/clash.tsx')).equals(clashBefore), '擋下的檔逐位元不動')
+  const dynamic = readFileSync(join(root, 'src/dynamic.tsx'), 'utf8')
+  assert.ok(dynamic.includes('const options = { getFilteredRowModel: getFilteredRowModel() }'), '不是字面物件的不改')
+  assert.ok(dynamic.includes("import { getFilteredRowModel, type ColumnDef } from '@tanstack/react-table'"), '還有人用的 import 不拿掉')
+  assert.ok(dynamic.includes('tableOptions={{ ...options }}'), '字面物件裡的已刪鍵照拿掉')
+  assert.ok(dynamic.includes('ColumnDef<DataTableFeatures, Row>[]'), '同檔的型別參數照補')
+  const notes = proposal.sites.filter((s) => s.path === 'src/dynamic.tsx').map((s) => `${s.line}|${s.note}`)
+  assert.ok(notes.some((n) => n.startsWith('6|') && /不是字面物件/.test(n)), notes.join('\n'))
+  assert.ok(notes.some((n) => n.startsWith('7|') && /展開/.test(n)), notes.join('\n'))
+})
+
+test('外部套件換版的帳本形狀:module 不得是 DS 自己、counts 要是正整數、不認得的鍵都指名', () => {
+  const problems = (fix) => ledgerShapeProblems({ releases: { '9.9.2': { changes: [entry('9.9.2', 'x', { surface: 'type', target: 'DataTableColumnDef', change: 'narrowed', fix })] } } })
+  for (const fix of TANSTACK_FIXES) assert.deepEqual(problems(fix), [], fix.op)
+  assert.ok(problems({ ...TANSTACK_FIXES[0], module: '@qijenchen/design-system' }).some((p) => p.includes('module')))
+  assert.ok(problems({ ...TANSTACK_FIXES[0], to: 'not an identifier' }).some((p) => p.includes('to')))
+  assert.ok(problems({ ...TANSTACK_FIXES[1], counts: [0] }).some((p) => p.includes('counts')))
+  assert.ok(problems({ ...TANSTACK_FIXES[1], extra: 1 }).some((p) => p.includes('fix.extra')))
+  assert.ok(problems({ ...TANSTACK_FIXES[2], keys: [] }).some((p) => p.includes('keys')))
+  assert.ok(problems({ ...TANSTACK_FIXES[2], components: ['dataTable'] }).some((p) => p.includes('components')))
 })
 
 test('儀器失效:讀不到帳本 / 版本不是 semver / 讀不出升版前的版本,一律丟 CodemodInstrumentError(不當成沒有要改的)', () => {
