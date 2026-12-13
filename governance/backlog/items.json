@@ -656,7 +656,7 @@
       ],
       "rootCause": "datatable-upgrade-all-at-once",
       "status": "in-progress",
-      "verifiedAt": "90891756",
+      "verifiedAt": "908917564",
       "evidence": [
         "2026-12-01 BL-159 第一步(標準列高 standardRowHeight、整列置中 verticalAlign)已在 0.1.0-beta.158 做完;列高第二步(原 parts「BL-159-step2」)同日搬成獨立一項 BL-168(目標 0.1.0-beta.159,不等本項;排程理由與 user 原話在 BL-168)",
         "2026-12-01 重核(main c706cbf7):packages/design-system/package.json:106-107 `@tanstack/react-table` ^8.21.3、`@tanstack/react-virtual` ^3.13.23;:84 `@dnd-kit/core` ^6.3.1(行號從 :105-106 / :83 漂移,版本未動)",
@@ -675,10 +675,10 @@
         "2026-12-13 其餘用到的套件(第 1 步另一半,協調者做):package.json 與 packages/design-system/package.json 的 Radix 19 個直接相依升到最新修補版、lucide-react ^1.91.0、react-day-picker ^10.0.2(名字保留 react-day-picker,不改 @daypicker/react:10 版兩個名字同一份程式);npm ci 後 ds163 與對照副本已裝套件 623 包 0 差異。逐包比程式:lucide 2177 顆圖示路徑相同,只有 Camcorder、CamcorderOff、Mountain、MountainSnow 四顆改了(這四顆 12 個匯出名 DS 原始碼 0 處;對照 ChevronRight 14 處);Radix 只有重構、提示訊息改走 warning()、aria-hidden 多動態例外事件(DS 沒用)、checkbox / radio-group / switch 隱藏 input 改在 hydration 後掛;react-day-picker 10 拿掉 9 版標棄用的 16 個參數、3 個格式器與讀屏字、components.Button 與 34 個舊 class 鍵,repo 內 0 處用到(DateGrid 實際 22 個 class 鍵無一是舊鍵;對照 month_grid、day_button 抓得到),登記為帳本 changes「DateGrid.react-day-picker-10-removed-props」。影片引擎 product-story-film 的 engine 釘發布版 beta.154 與 lucide 0.577.0 不動(可重現的金樣素材)",
         "2026-12-13 兩面驗證:同一個 commit 3b6dca97 用新舊套件各建一份 Storybook,1270 則範例逐像素比對 1269 則相同,剩 1 則(agentpanel url-registry-demo-fab-probe)舊建置自己比自己也差 51–113 px,是範例本身不穩定;量具對照組:DropdownMenu 設計規格「state-behavior」在兩個 commit 的建置(8ffc2e03 加當時工作樹 vs 3b6dca97,那頁說明字改過)抓到 18169 px、同一份建置自比 0。行為差異只找到一處:Calendar 導覽小月曆點鄰月的日子,舊套件焦點落到 <body>、新套件落在新月份選中日(鍵盤操作時有焦點框),屬無障礙修正,寫進 date-grid.spec.md「A11y 預設」並登記帳本 updated「DateGrid.react-day-picker-10-behavior」。腳本、結果與差異檔在 tmp/wip-2026-11-25-backup/notes/b163/pkgup-verify/",
         "2026-12-13 規格核對第 2 輪非必修(報告 tmp/wip-2026-11-25-backup/notes/b163/spec-check-2.md 第六節,審查者判定照錄):N1 本項逐句覆蓋第 3、5 列理由還寫「實作中 / 由協調者做」→ 順手改成已升完(同一檔本來就要動);N2 理由裡 column-widths.ts 沒寫完整路徑(components/DataTable/column-widths.ts)、N3 motion.css 註解「逐字相同」實為去空白後相同、N4 commit 訊息 DateGrid class 鍵數 19 vs 數到 17、N5 commit 訊息「623 包」vs npm ci「added 473」、N7 上一輪 N12 結論更正 —— 都不是 ①②③,只記錄;N6 改寫器對非 DS 表的 TanStack import 也會補 DataTableFeatures(帳本 do 已寫明)—— 沒有消費端這樣用的證據,不修,有下游回報走 /consumer-feedback-triage",
-        "2026-12-13 第 2 步實驗(pkg/b163-tbl2 tmp/bl011-step2、tmp/fs-exp7、tmp/align7;同網域 n=3,參考 main 90891756):(a) 錯位幀(停中央 / 停釘選欄 / 合成手勢)main 9/25、0/35、122/132;S(單一捲動盒 + sticky 釘選,AG 37 的做法)與四個變體(減圖層 S_o、列 contain S_c、預先渲染偏向捲動方向 S_x、三者合併)全部 0;F2(直向原生單一捲動盒 + 橫向 JS 位移)0。(b) 快速捲動 checkerboard 對 main 24 次:S 63(2.63 倍)、S_o 72、S_c 64、S_x 58(2.42 倍)、S_ocx 60,全部超過 1.5 倍上限;最長連續空白 S 家族 68–88ms 對 main 22ms;F2 四項比值全過;AG 37 本身約 main 的 20 倍。根因(圖層探針 + 追蹤):sticky 元素在會捲的盒子裡一定被 Chrome 拆成獨立合成圖層(StickyPosition),快捲時中央與左右釘選三層同一幀一起缺圖塊;S 拿掉 sticky 的對照組 N 每幀只缺 1 層、閘判過 → 多出來的空白就是 sticky 圖層造成的,調寫法壓不下來。決定(協調者,工程判斷,依 source[7]「如果我們定義的SSOT UI/UX合情合理就確保不要改壞但框架效能技術等可以對標標竿」與「你仔細查證我上述一整段話再看怎麼做最合理」):採 F2 —— 版面與捲軸長相照 AG 37(單一捲動盒、直捲軸在整表最右、橫捲軸跨整個寬度不分段),快速捲動不空白(2026-09-09 user 在預覽親眼看到中間整片白後建的閘,data-table-fast-scroll.mjs:39)維持不退步;只有橫向捲動技術與 AG 37 不同 —— F2 正式實作落地時,在 data-table.spec.md「與標竿的差異」加一列「捲動機制」(派工驗收第 7 項;寫這條時差異表還沒有這一列)。橫捲軸用原生捲動元素當代理(拖曳、鍵盤、外觀都是瀏覽器原生),不自己畫。",
-        "2026-12-14 F2 規格核對(tbl2 ff73b1e2..7dd88502):6 條必修 —— M1 勾選表 Tab 順序反了(main:表頭 → 列勾選框 → 捲動區;分支:捲動區先)、M2 結構沒照 brief:19(AG 37 每列一 row、表頭在盒內 sticky)、M3 spec:132 不實、M4 overlay 代理捲軸吃掉表身底部 16px 點擊、M5 spec:56「比值全過」不實(最長連續空白 fail-cap 2.62–4.09×,靠白幀地板放行)、M6 過時註解。協調者判定:M1 保留舊順序(規格沒寫先後、是舊結構順帶;APG 鍵盤介面頁要求 Tab 由左到右、Tab 順序與讀屏閱讀順序一致,WCAG 2.4.3 Understanding 兩種都可能過但建議強化版面閱讀順序 → 舊順序合理);M2 採甲(保留面板結構、表頭在盒外,依實作者實測 sticky 版 checkerboard 2.4–2.6×,差異表要附量測出處;實作者沒照 brief:47 停下回報,記一筆)。非必修記追蹤:釘選快捲最長連續空白 2.6–4.1×(價值閘 ① 未證實,協調者在真機量)、scrollbar-visibility 覆蓋清單沒記新捲動區(①②③ 皆否)、本機 gesture 目的地閘兩邊都紅(環境,以 CI 讀回為準)。已交原實作者修一次",
-        "2026-12-14 更正(user 追問「是否除了這邊之外，你也犯了相同類似的錯誤？」後逐句重對):上一條「M2 採甲」是協調者自己拍板 —— 沒對到 source[6]「標竿訂好之後就是直接照著跑…否則拼裝車的話沒人知道該怎麼修」;派工單 tbl2-f2-brief.md:21「釘選欄不用 sticky」也是協調者自加、與 AG 37(sticky 釘選)相反,撤回;另派工單 :14 只給 --brief 第 20–21 列,實作者看不到 source[6]。結構是 user 兩句原話相拉(照標竿跑 vs BL-481 source[2]「不改壞任何既有好的東西」,第 2 步實驗 S 家族快捲空白 2.42–2.63×),屬 product-ui-ux-decision(AGENTS.md#canonical-decision-authority),協調者不選:候選 A = F2 7dd88502 原封不動、候選 B = 照 AG 37 結構(pkg/b163-tbl2-ag),A / B / main / AG Grid 37 本身四組同機量完,連同前後對照列進決策頁;A 的 M1 / M3–M6 等 user 選完再做。捲軸原話 source[7]「至少要不比 ag grid 的體驗退步」的比較對象是 AG 本身,驗收原本只比 main(data-table-scroll-performance.spec.md:336 的 1.5× 是不改壞的閘),補量 AG 37 那一組",
-        "2026-12-14 由 BL-504 併入(BL-504 登記的題 2 = 結構選 A 或 B):user 回「看得見的部分一樣不就代表 ssot的 UI/UX 一樣？那如此的話是否應該對齊標竿同時盡可能地最佳化效能？」,協調者答對、走 B 並最佳化效能(AI 依 user 原則推導;user 沒有逐字說「選 B」,問句 ≠ 同意,記為 AI 推導、user 原則支持)。候選 A(F2 7dd88502)留著不刪,B 若在最佳化後仍超過 spec:336 1.5×,帶 A / B / main / AG 37 四組數字回報。BL-504 原 evidence:2026-12-14 由 BL-011 F2 規格核對 M2 而來:協調者原本自己選甲(保留面板結構),user 追問後撤回(BL-011 evidence 2026-12-14 更正那一條);第 2 步實驗 S 家族(AG 37 結構)checkerboard 對 main 2.42–2.63×、最長連續空白 68–88ms 對 22ms;F2 規格核對 M5 指出 F2 釘選快捲最長連續空白也有 2.62–4.09×(headless、靠白幀地板放行,未在真瀏覽器證實);AG 37 本身 checkerboard 約 main 的 20 倍。兩個候選的數字要同機重量才可並列"
+        "2026-12-13 第 2 步實驗(pkg/b163-tbl2 tmp/bl011-step2、tmp/fs-exp7、tmp/align7;同網域 n=3,參考 main 90891756):(a) 錯位幀(停中央 / 停釘選欄 / 合成手勢)main 9/25、0/35、122/132;S(單一捲動盒 + sticky 釘選,AG 37 的做法)與四個變體(減圖層 S_o、列 contain S_c、預先渲染偏向捲動方向 S_x、三者合併)全部 0;F2(直向原生單一捲動盒 + 橫向 JS 位移)0。(b) 快速捲動 checkerboard 對 main 24 次:S 63(2.63 倍)、S_o 72、S_c 64、S_x 58(2.42 倍)、S_ocx 60,全部超過 1.5 倍上限;最長連續空白 S 家族 68–88ms 對 main 22ms;F2 四項比值全過;AG 37 本身約 main 的 20 倍。根因(圖層探針 + 追蹤):sticky 元素在會捲的盒子裡一定被 Chrome 拆成獨立合成圖層(StickyPosition),快捲時中央與左右釘選三層同一幀一起缺圖塊;S 拿掉 sticky 的對照組 N 每幀只缺 1 層、閘判過 → 多出來的空白就是 sticky 圖層造成的,調寫法壓不下來。決定(協調者,工程判斷,依 source[7]「如果我們定義的SSOT UI/UX合情合理就確保不要改壞但框架效能技術等可以對標標竿」與「你仔細查證我上述一整段話再看怎麼做最合理」):採 F2(判定紀錄 D2;2026-12-14 撤回,見下面「2026-12-14 更正」)—— 版面與捲軸長相照 AG 37(單一捲動盒、直捲軸在整表最右、橫捲軸跨整個寬度不分段),快速捲動不空白(2026-09-09 user 在預覽親眼看到中間整片白後建的閘,data-table-fast-scroll.mjs:39)維持不退步;只有橫向捲動技術與 AG 37 不同 —— F2 正式實作落地時,在 data-table.spec.md「與標竿的差異」加一列「捲動機制」(派工驗收第 7 項;寫這條時差異表還沒有這一列)。橫捲軸用原生捲動元素當代理(拖曳、鍵盤、外觀都是瀏覽器原生),不自己畫。",
+        "2026-12-14 F2 規格核對(tbl2 ff73b1e2..7dd88502):6 條必修 —— M1 勾選表 Tab 順序反了(main:表頭 → 列勾選框 → 捲動區;分支:捲動區先)、M2 結構沒照 brief:19(AG 37 每列一 row、表頭在盒內 sticky)、M3 spec:132 不實、M4 overlay 代理捲軸吃掉表身底部 16px 點擊、M5 spec:56「比值全過」不實(最長連續空白 fail-cap 2.62–4.09×,靠白幀地板放行)、M6 過時註解。協調者判定(判定紀錄 D1、D2;M2 採甲已撤回,見下一條):M1 保留舊順序(規格沒寫先後、是舊結構順帶;APG 鍵盤介面頁要求 Tab 由左到右、Tab 順序與讀屏閱讀順序一致,WCAG 2.4.3 Understanding 兩種都可能過但建議強化版面閱讀順序 → 舊順序合理);M2 採甲(保留面板結構、表頭在盒外,依實作者實測 sticky 版 checkerboard 2.4–2.6×,差異表要附量測出處;實作者沒照 brief:47 停下回報,記一筆)。非必修記追蹤:釘選快捲最長連續空白 2.6–4.1×(價值閘 ① 未證實,協調者在真機量)、scrollbar-visibility 覆蓋清單沒記新捲動區(①②③ 皆否)、本機 gesture 目的地閘兩邊都紅(環境,以 CI 讀回為準)。已交原實作者修一次",
+        "2026-12-14 更正(user 追問「是否除了這邊之外，你也犯了相同類似的錯誤？」後逐句重對):上一條「M2 採甲」是協調者自己拍板(判定紀錄 D2)—— 沒對到 source[6]「標竿訂好之後就是直接照著跑…否則拼裝車的話沒人知道該怎麼修」;派工單 tbl2-f2-brief.md:21「釘選欄不用 sticky」也是協調者自加、與 AG 37(sticky 釘選)相反,撤回;另派工單 :14 只給 --brief 第 20–21 列,實作者看不到 source[6]。結構是 user 兩句原話相拉(照標竿跑 vs BL-481 source[2]「不改壞任何既有好的東西」,第 2 步實驗 S 家族快捲空白 2.42–2.63×),屬 product-ui-ux-decision(AGENTS.md#canonical-decision-authority),協調者不選:候選 A = F2 7dd88502 原封不動、候選 B = 照 AG 37 結構(pkg/b163-tbl2-ag),A / B / main / AG Grid 37 本身四組同機量完,連同前後對照列進決策頁;A 的 M1 / M3–M6 等 user 選完再做。捲軸原話 source[7]「至少要不比 ag grid 的體驗退步」的比較對象是 AG 本身,驗收原本只比 main(data-table-scroll-performance.spec.md:336 的 1.5× 是不改壞的閘),補量 AG 37 那一組",
+        "2026-12-14 由 BL-504 併入(BL-504 登記的題 2 = 結構選 A 或 B):user 回「看得見的部分一樣不就代表 ssot的 UI/UX 一樣？那如此的話是否應該對齊標竿同時盡可能地最佳化效能？」,協調者答對(判定紀錄 D2)、走 B 並最佳化效能(AI 依 user 原則推導;user 沒有逐字說「選 B」,問句 ≠ 同意,記為 AI 推導、user 原則支持)。候選 A(F2 7dd88502)留著不刪,B 若在最佳化後仍超過 spec:336 1.5×,帶 A / B / main / AG 37 四組數字回報。BL-504 原 evidence:2026-12-14 由 BL-011 F2 規格核對 M2 而來:協調者原本自己選甲(保留面板結構),user 追問後撤回(BL-011 evidence 2026-12-14 更正那一條);第 2 步實驗 S 家族(AG 37 結構)checkerboard 對 main 2.42–2.63×、最長連續空白 68–88ms 對 22ms;F2 規格核對 M5 指出 F2 釘選快捲最長連續空白也有 2.62–4.09×(headless、靠白幀地板放行,未在真瀏覽器證實);AG 37 本身 checkerboard 約 main 的 20 倍。兩個候選的數字要同機重量才可並列"
       ],
       "parts": [
         {
@@ -1028,6 +1028,266 @@
             {
               "at": "packages/design-system/ds-canonical/skills/performance-audit/SKILL.md:25",
               "anchor": "有類似的問題應該也是同樣原則的處理方式吧？"
+            }
+          ]
+        }
+      ],
+      "decisions": [
+        {
+          "id": "D1",
+          "date": "2026-12-14",
+          "by": "協調者(0.1.0-beta.163 session);逐則點名由 BL-502 實作者補登",
+          "topic": "F2 規格核對 M1:勾選表的 Tab 順序(main:表頭 → 列勾選框 → 捲動區;F2 分支:捲動區先)",
+          "decision": "保留 main 的舊順序。規格沒寫先後、舊順序是舊結構順帶的;理由照 evidence「2026-12-14 F2 規格核對」:APG 鍵盤介面頁(Tab 由左到右、Tab 順序與讀屏閱讀順序一致)與 WCAG 2.4.3 → 舊順序合理才保留。時序照正本:協調者先沒判前提就說照原則改回(BL-502 evidence 2026-12-14 逐項回查「沒先判前提就說照原則改回」);user 追問前提(source[9])後才補判(BL-011 逐句覆蓋 source[9] 那一列「協調者當時沒確認;補判」),上面的理由就是補判的內容",
+          "sourceChecks": [
+            {
+              "source": 0,
+              "verdict": "相關",
+              "quote": "追上最新版本的 ag grid",
+              "how": "F2 分支的 Tab 順序會變,是照 AG 37 換結構順帶的(與 source[3]、[6] 同一股推力);追標竿換結構照做,Tab 順序照本筆保留舊的,不跟著新 DOM 順序變"
+            },
+            {
+              "source": 1,
+              "verdict": "無關",
+              "reason": "講標竿要選 AG Grid 還是 TanStack;不碰 Tab 順序"
+            },
+            {
+              "source": 2,
+              "verdict": "無關",
+              "reason": "講一次到位、套件全部更新;不碰 Tab 順序"
+            },
+            {
+              "source": 3,
+              "verdict": "相關",
+              "quote": "把整個架構更新包括捲動的機制與設計",
+              "how": "架構照標竿更新;Tab 順序是舊結構順帶的,換結構時照本筆保留,不跟著 DOM 順序變"
+            },
+            {
+              "source": 4,
+              "verdict": "相關",
+              "quote": "table 框架更新並對齊最新版 ag grid",
+              "how": "同 source[0]:框架對齊 AG 37 時結構跟著換,Tab 順序是換結構順帶的變化,照本筆保留舊順序"
+            },
+            {
+              "source": 5,
+              "verdict": "相關",
+              "quote": "確保對齊最新版本ag grid 的框架",
+              "how": "同 source[0]:框架對齊 AG 37 時結構跟著換,Tab 順序是換結構順帶的變化,照本筆保留舊順序"
+            },
+            {
+              "source": 6,
+              "verdict": "相關",
+              "quote": "標竿訂好之後就是直接照著跑",
+              "how": "照標竿跑的是框架與結構;Tab 順序是感覺得到的互動,先照 source[7]、source[9] 判我們的順序合不合理(合理 → 保留),不因結構對標 AG 37 跟著改"
+            },
+            {
+              "source": 7,
+              "verdict": "相關",
+              "quote": "如果我們定義的SSOT UI/UX合情合理就確保不要改壞",
+              "how": "舊順序(表頭 → 列勾選框 → 捲動區)依 APG 鍵盤介面頁與 WCAG 2.4.3 判合理 → 保留;F2 分支捲動區先的順序要改回"
+            },
+            {
+              "source": 8,
+              "verdict": "相關",
+              "quote": "如果我原話的所有目標都合理應該要確保你目前所作所為的目標應該都要包含我原話的所有目標",
+              "how": "本筆逐則點名 BL-011 全部 12 則原話(BL-502 補登)"
+            },
+            {
+              "source": 9,
+              "verdict": "相關",
+              "quote": "這個有前提吧",
+              "how": "先判前提再定:規格沒寫先後 → 判舊順序本身合不合理(APG / WCAG 2.4.3)→ 合理才保留"
+            },
+            {
+              "source": 10,
+              "verdict": "相關",
+              "quote": "看得見的部分一樣不就代表 ssot的 UI/UX 一樣",
+              "how": "保留舊 Tab 順序 = 感覺得到的部分與 main 一樣;結構另照判定 D2 對齊標竿"
+            },
+            {
+              "source": 11,
+              "verdict": "相關",
+              "quote": "有類似的問題應該也是同樣原則的處理方式吧",
+              "how": "與 D2(結構)、D3(Space 時機)同一原則:先判 SSOT 合不合理,合理就守"
+            }
+          ]
+        },
+        {
+          "id": "D2",
+          "date": "2026-12-14",
+          "by": "協調者(0.1.0-beta.163 session);逐則點名由 BL-502 實作者補登",
+          "topic": "表格結構:候選 A(F2 7dd88502:面板結構、表頭在盒外、橫向 JS 位移)或 B(照 AG Grid 37:每列一 row、表頭在盒內 sticky、釘選 sticky)",
+          "decision": "走 B 並盡可能最佳化效能(user 回 source[10] 後由 AI 依 user 原則推導;user 沒有逐字說「選 B」,問句 ≠ 同意)。快速捲動照舊守 data-table-scroll-performance.spec.md:336 的 1.5 倍;最佳化後仍超過,帶 A / B / main / AG 37 四組同機數字回報 user,不由協調者放行;候選 A 保留不刪。沿革(同一個結構選擇,協調者自己選了兩次):① 2026-12-13 第 2 步實驗後「決定(協調者,工程判斷,依 source[7]…):採 F2」(BL-011 evidence 2026-12-13 第 2 步實驗;只依 source[7],沒對到 source[6]);② 2026-12-14 F2 規格核對時協調者自己選甲(= 保留 F2 結構,同樣沒對到 source[6]);2026-12-14 撤回、交 user(原 BL-504,已併回本項)",
+          "refs": [
+            "BL-481"
+          ],
+          "sourceChecks": [
+            {
+              "source": 0,
+              "verdict": "相關",
+              "quote": "追上最新版本的 ag grid",
+              "how": "結構照 AG Grid 37(npm 最新版)"
+            },
+            {
+              "source": 1,
+              "verdict": "相關",
+              "quote": "評估我們若要升版到底應該以誰為標竿",
+              "how": "標竿已定 AG Grid 37(governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md);結構照它"
+            },
+            {
+              "source": 2,
+              "verdict": "相關",
+              "quote": "請勿給我拆階段",
+              "how": "結構在 0.1.0-beta.163 這一版改到 B,與套件更新同版;候選 A 只留作對照,不當過渡版"
+            },
+            {
+              "source": 3,
+              "verdict": "相關",
+              "quote": "把整個架構更新包括捲動的機制與設計",
+              "how": "結構與捲動機制照 AG 37 改,不只換套件"
+            },
+            {
+              "source": 4,
+              "verdict": "相關",
+              "quote": "table 框架更新並對齊最新版 ag grid",
+              "how": "同 source[0]:框架與結構對齊 AG 37"
+            },
+            {
+              "source": 5,
+              "verdict": "相關",
+              "quote": "確保對齊最新版本ag grid 的框架",
+              "how": "同 source[0]:框架與結構對齊 AG 37"
+            },
+            {
+              "source": 6,
+              "verdict": "相關",
+              "quote": "標竿訂好之後就是直接照著跑",
+              "how": "結構照 AG 37 跑(B),不自組;F2 規格核對自己選甲時漏了這一則(錨例,BL-502)"
+            },
+            {
+              "source": 7,
+              "verdict": "相關",
+              "quote": "如果我們定義的SSOT UI/UX合情合理就確保不要改壞但框架效能技術等可以對標標竿",
+              "how": "看得見的 UI/UX(版面、捲軸長相、釘選、鍵盤)維持;結構屬框架技術,對標 AG 37。同一則「表格的捲軸應該至少要不比 ag grid 的體驗退步」的比較對象是 AG 本身,四組量測含 AG 37 那一組"
+            },
+            {
+              "source": 8,
+              "verdict": "相關",
+              "quote": "應該要確保你目前所作所為的目標應該都要包含我原話的所有目標",
+              "how": "本筆逐則點名 BL-011 全部 12 則原話與 BL-481 source[2](BL-502 補登)"
+            },
+            {
+              "source": 9,
+              "verdict": "相關",
+              "quote": "我的原話不是說如果我們的ssot是合理的話那就那樣做",
+              "how": "先判 SSOT:A / B 都要求看得見的部分與 main 相同,結構不是 SSOT UI/UX 的取捨,所以照標竿"
+            },
+            {
+              "source": 10,
+              "verdict": "相關",
+              "quote": "那如此的話是否應該對齊標竿同時盡可能地最佳化效能",
+              "how": "走 B + 最佳化效能;記為 AI 依 user 原則推導(問句 ≠ 同意)"
+            },
+            {
+              "source": 11,
+              "verdict": "相關",
+              "quote": "有類似的問題應該也是同樣原則的處理方式吧",
+              "how": "Tab 順序(D1)、Space 時機(D3)照同一原則判"
+            },
+            {
+              "item": "BL-481",
+              "source": 2,
+              "verdict": "相關",
+              "quote": "同時不改壞任何既有好的東西",
+              "how": "快速捲動 1.5 倍閘不放寬;B 最佳化後仍超過 → 帶四組數字交 user(原本與 source[6] 相拉、協調者不選的那一題)"
+            }
+          ]
+        },
+        {
+          "id": "D3",
+          "date": "2026-12-14",
+          "by": "協調者(0.1.0-beta.163 session);逐則點名由 BL-502 實作者補登",
+          "topic": "DataTable 列勾選框按 Space 的時機(main 按下就切換;DS 勾選框 / 開關、瀏覽器原生、AG Grid 37 都是放開才切換)",
+          "decision": "交 user(BL-503),user 2026-12-14 回「1.照你建議」= 選甲:改成放開才切換,分支上的改動保留。BL-483 標題寫「依 DS 規格結案(不需 user 拍板)」,Space 這一處不成立(BL-503 evidence:checkbox.spec.md 沒寫 Space 時機、switch.spec.md:247 只寫「Space / Enter — toggle on/off」),已更正",
+          "refs": [
+            "BL-483",
+            "BL-503"
+          ],
+          "sourceChecks": [
+            {
+              "source": 0,
+              "verdict": "相關",
+              "quote": "追上最新版本的 ag grid",
+              "how": "AG 37 放開才切換,與甲同向,當旁證用;Space 時機是感覺得到的互動、規格沒定,所以不因追標竿直接改,照 source[7] 交 user(BL-503)"
+            },
+            {
+              "source": 1,
+              "verdict": "無關",
+              "reason": "講標竿要選誰;不碰 Space 時機"
+            },
+            {
+              "source": 2,
+              "verdict": "無關",
+              "reason": "講一次到位、套件全部更新;不碰 Space 時機"
+            },
+            {
+              "source": 3,
+              "verdict": "相關",
+              "quote": "反正要全部對標才符合我們之前定義的修改標準吧",
+              "how": "同一則也寫「重新對標最新版的 ag grid」;BL-011 evidence 2026-12-13 逐句重核第 ③ 點把「全部對標」對到 data-table.spec.md「與標竿的差異」逐項實測(BL-483),Space 時機是那張表的一列 → 實測 AG 37 放開才切換;規格沒定時機、改了使用者感覺得到 → 交 user(BL-503),user 選甲,與 AG 37 一致"
+            },
+            {
+              "source": 4,
+              "verdict": "無關",
+              "reason": "講框架更新並對齊 AG Grid;不碰 Space 時機"
+            },
+            {
+              "source": 5,
+              "verdict": "無關",
+              "reason": "講開始表格升級、套件全部更新與元件效能;不碰 Space 時機"
+            },
+            {
+              "source": 6,
+              "verdict": "相關",
+              "quote": "標竿訂好之後就是直接照著跑",
+              "how": "AG 37 放開才切換,與甲同向;但 Space 時機是感覺得到的互動,照 source[7] 先看 SSOT,不因標竿直接改"
+            },
+            {
+              "source": 7,
+              "verdict": "相關",
+              "quote": "確保符合我們一致的ds設計語言",
+              "how": "DS 勾選框 / 開關放開才切換、表格按下就切換 = 不一致 → 建議甲(放開才切換);規格沒寫時機、改了使用者感覺得到 → 交 user(BL-503),user 選甲"
+            },
+            {
+              "source": 8,
+              "verdict": "相關",
+              "quote": "應該要確保你目前所作所為的目標應該都要包含我原話的所有目標",
+              "how": "本筆逐則點名 BL-011 全部 12 則原話(BL-502 補登)"
+            },
+            {
+              "source": 9,
+              "verdict": "相關",
+              "quote": "我的原話不是說如果我們的ssot是合理的話那就那樣做",
+              "how": "前提不成立:SSOT 沒寫 Space 時機,不能用「SSOT 合理就守」直接定,所以交 user"
+            },
+            {
+              "source": 10,
+              "verdict": "相關",
+              "quote": "看得見的部分一樣不就代表 ssot的 UI/UX 一樣",
+              "how": "Space 時機改了使用者感覺得到,不是「看得見的部分一樣」,不能照這一則直接對齊標竿 → 交 user"
+            },
+            {
+              "source": 11,
+              "verdict": "相關",
+              "quote": "有類似的問題應該也是同樣原則的處理方式吧",
+              "how": "與 D1、D2 同一原則:先判 SSOT 有沒有定、合不合理;沒定又感覺得到 → 交 user"
+            },
+            {
+              "item": "BL-503",
+              "source": 0,
+              "verdict": "相關",
+              "quote": "1.照你建議",
+              "how": "user 對題 1 的答覆 =「你建議」的甲:放開才切換(BL-503 ref);分支上的改動保留,不還原"
             }
           ]
         }
@@ -18385,7 +18645,7 @@
       "id": "BL-502",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "in-progress",
       "rootCause": "coordinator-decision-without-full-quote-check",
       "goalLink": {
         "block": "no-miss",
@@ -18404,21 +18664,33 @@
       "orderReason": "你 2026-12-14 追問「應該要確保都有謹記我當初的原話的目標，然後判斷到底要不要遵守，對吧？」:0.1.0-beta.163 內做,排在 BL-011 結構候選交件之後",
       "evidence": [
         "2026-12-14 逐項回查(協調者):本分支新寫的判定裡,同類三處 —— BL-011 M1 Tab 順序(沒先判前提就說照原則改回,已補判、保留舊順序)、BL-011 M2 表格結構(自己選甲,已撤回、改兩候選交 user,BL-504)、BL-483 Space 時機(自己結案,已另開 BL-503 交 user);沒犯的:BL-481 浮層動畫拿掉值為 0 的 filter(像素兩面量過不變)、BL-483 凍結欄與寬度(保留 BL-005 等既有規格)、BL-011 套件範圍(12-13 追問後已補齊)",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "2026-12-14 pkg/b163-dec 2466cf7a、cb11834e、fbf61f3e、a71a93ff(未合回;a71a93ff = 規格核對 3 條必修修一次:判定接線兩面、hook 讀「、」相連的路徑、補登改判 5 則):infra/governance/schemas/backlog.schema.json 加 decisions(sourceChecks 每則判相關 / 無關 / 衝突;工程項不准寫);scripts/generators/backlog.mjs decisionProblems 跟著 validateBacklog 走(--generate / --check / merge-point 同一套),--brief 在逐句覆蓋表後印判定紀錄;governance/backlog/README.md 第 12 條、第 11 條;packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh 擋 --brief 指定第幾列又沒寫全文的派工(對交接夾 123 份提到 --brief 的 .md 實掃只命中錨例 tbl2-f2-brief.md:14);shared-drafts.schema.json 與 merge-point.mjs 收 decisions。兩面:backlog.mjs --selftest 150/150(判定表 21 格、schema 4 格、--brief 2 格、BL-011 真實樣本 4 格:只點 source[7] → 紅並點名 source[6]、全點 → 綠、三條 2026-12-14 判定 evidence 不指紀錄 → 紅 3 條、指到 → 綠;接線 2 格:同兩份文件走 validateBacklog → 紅點名 source[6] / 不多任何一條錯,拿掉 validateBacklog 裡 decisionProblems 那一行 → 接線格紅 149/150);hook 測試 38/38(BR1–BR13),拿掉判定那一行的突變副本對錨例原句 exit 0(真副本 exit 2),舊路徑擷取跑新測試 BR9(「、」相連)、BR11(路徑緊貼前字)紅。三個判定補登在本包草稿的 BL-011 decisions(D1 / D2 / D3)",
+        "2026-12-14 再驗核對的非必修(價值閘 recordOnly:不是 user 看得到的錯、CI 不紅、user 沒要求;協調者存 notes/b163/spec-check-dec-reverify.md 第四節):NR1 兩條交接檔路徑用「和」「與」緊貼相連時 check_audit_sample_escape.sh 讀不到第二份(README 第 11 條列的是讀得到的分隔字,這種寫法沒列進靠人清單);NR2 相對路徑找不到時退一步讀 \"/${BRIEF_REF#*/}\",刻意的「x/tmp/foo.md」會讀系統 /tmp/foo.md,只會多擋不會漏擋。"
       ],
-      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a",
+      "verifiedAt": "908917564",
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "…是否除了這邊之外，你也犯了相同類似的錯誤？",
-          "state": "open",
-          "reason": "已回查(evidence 第一條):同類三處、已各自更正;回答在 2026-12-14 對話。逐筆判定的機械紀錄是 suggestion (1),還沒做"
+          "state": "pending-merge",
+          "planned": [
+            "governance/backlog/items.json",
+            "scripts/generators/backlog.mjs"
+          ],
+          "reason": "已回查(evidence 第一條):同類三處、已各自更正。逐筆判定的機械紀錄由 pkg/b163-dec 做:三處補登成 BL-011 的判定 D1(Tab 順序)、D2(表格結構)、D3(Space 時機),每筆點名 BL-011 全部 12 則原話;backlog.mjs selftest 以 BL-011 原話重現錨例(只點 source[7] → 紅並點名 source[6])。合回後改落地"
         },
         {
           "source": 0,
           "sentence": "應該要確保都有謹記我當初的原話的目標，然後判斷到底要不要遵守，對吧？",
-          "state": "open",
-          "reason": "suggestion (1)(2) 還沒做;現有落地只有 performance-audit/SKILL.md:24(效能與框架改動先判前提),管不到其他交辦項的判定"
+          "state": "pending-merge",
+          "planned": [
+            "governance/backlog/README.md",
+            "scripts/generators/backlog.mjs",
+            "infra/governance/schemas/backlog.schema.json",
+            "packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh"
+          ],
+          "reason": "suggestion (1)(2) 由 pkg/b163-dec 做:(1) README 第 12 條 + schema decisions + backlog.mjs decisionProblems(每筆判定點名每一則原話,少一則紅;user 補新原話要補判;2026-12-15 起 evidence 寫協調者判定字樣要指到紀錄);(2) README 第 11 條 + check_audit_sample_escape.sh(派工 prompt 或它指到的 tmp/ 交接檔,--brief 那一行指定第幾列又沒寫全文 → 擋;SendMessage 續派抓不到,照實寫在 README)。(3) 規格核對待做。合回後改落地"
         }
       ]
     },
@@ -18437,9 +18709,10 @@
       "evidence": [
         "2026-12-14 由 BL-483 拆出(BL-483 已登記做完,照 README「已登記解掉的不改回未結」另開):BL-483 原寫「依 DS 規格結案、不需 user 拍板」不成立 —— checkbox.spec.md 沒寫 Space 時機、switch.spec.md:247 只寫「Space / Enter — toggle on/off」,DS 勾選框 / 開關放開才切換是原生按鈕帶來的、不是規格;研究檔 governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md §8.2 原本也標「交 user」。照 performance-audit/SKILL.md:24:規格沒寫的舊行為判出不合理、改了使用者感覺得到 → 交 user",
         "found-by/user-followup",
-        "2026-12-14 user 回覆「1.照你建議」= 題 1 選甲(放開才切換);分支上的改動保留,不還原"
+        "2026-12-14 user 回覆「1.照你建議」= 題 1 選甲(放開才切換);分支上的改動保留,不還原",
+        "2026-12-14 Space 時機這一題逐則對 BL-011 全部原話的紀錄補登在 BL-011 decisions 的 D3(BL-502,pkg/b163-dec 草稿)"
       ],
-      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a",
+      "verifiedAt": "908917564",
       "scope": "product-ui-ux-decision",
       "source": [
         {
@@ -18491,7 +18764,8 @@
       "title": "Hook CI 重播:chrome_header_dispatcher.sh 沒宣告 @replay-path-suffixes,對每個檔都跑,2.36MB 的 governance/backlog/items.json 那一格在機器忙時超過每格 30 秒上限而誤紅(本機負載約 75 時 31.8 秒、約 55 時 6.9 秒)",
       "suggestion": "替 chrome_header_dispatcher.sh 宣告預篩副檔名(它的 4 支 helper 只看 header 相關的 .tsx / .ts / .css,先讀 4 支 helper 的 scope-filter 確認實際副檔名再寫),加兩面對照:宣告後 items.json 那格被預篩跳過、.tsx 違規仍紅。價值閘 recordOnly:CI 目前不會因它變紅(0.1.0-beta.163 包 mp 修正輪同一步整樹重播 OK),不是 user 看得到的錯、也不是 user 要求;items.json 持續長大或 CI 出現同一格逾時就改 ②。",
       "evidence": [
-        "2026-12-14 BL-494 甲再驗(協調者存 tmp/wip-2026-11-25-backup/notes/b163/spec-check-mp-reverify.md 非必修 N6):fcd0f532 收據第 94 步 Hook CI replay 紅一格 = chrome_header_dispatcher.sh × governance/backlog/items.json 子行程 ETIMEDOUT(每格上限 30 秒,scripts/gates/static/governance-check.mjs:69);同一格單獨計時:負載約 75 時 31.8 秒、約 55 時 6.9 秒,同一支 hook 跑 meta-patterns.md 0.6 秒;修正收據(head 60dc22c5)第 23 步整樹重播 OK。items.json 908917564 時 2.23MB、本分支 2.36MB"
+        "2026-12-14 BL-494 甲再驗(協調者存 tmp/wip-2026-11-25-backup/notes/b163/spec-check-mp-reverify.md 非必修 N6):fcd0f532 收據第 94 步 Hook CI replay 紅一格 = chrome_header_dispatcher.sh × governance/backlog/items.json 子行程 ETIMEDOUT(每格上限 30 秒,scripts/gates/static/governance-check.mjs:69);同一格單獨計時:負載約 75 時 31.8 秒、約 55 時 6.9 秒,同一支 hook 跑 meta-patterns.md 0.6 秒;修正收據(head 60dc22c5)第 23 步整樹重播 OK。items.json 908917564 時 2.23MB、本分支 2.36MB",
+        "2026-12-14 第二次(包 dec,收據 head a71a93ff 第 [26] 步):同一格 chrome_header_dispatcher.sh × governance/backlog/items.json 子行程 ETIMEDOUT,29037 次執行只這 1 格;該包沒動那支 hook 與 items.json,核對者在負載約 5.6 時單獨量同一格約 1 秒(協調者存 notes/b163/spec-check-dec-reverify.md 第三節)。仍只在本機高負載平行 7 路時發生,CI 未紅,valueGate 維持 recordOnly;兩包都因它改用 localChecksWaiver 合回。"
       ],
       "goalLink": {
         "block": "speed",
