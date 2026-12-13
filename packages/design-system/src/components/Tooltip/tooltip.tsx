@@ -483,15 +483,23 @@ TooltipTrigger.displayName = TooltipPrimitive.Trigger.displayName
 const TooltipContent = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
->((props, ref) => {
+>(({ side = OVERLAY_PREFERRED_PLACEMENT.tooltip.side, align = OVERLAY_PREFERRED_PLACEMENT.tooltip.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, ...props }, ref) => {
   const live = React.useContext(TooltipLiveContext)
-  return live ? <TooltipContentImpl ref={ref} {...props} /> : null
+  // 預設值寫在這一層(對外的元件;公開介面閘從這裡讀預設),TooltipContentImpl 收到的一定是算好的值
+  return live ? (
+    <TooltipContentImpl ref={ref} side={side} align={align} sideOffset={sideOffset} avoidCollisions={avoidCollisions} collisionPadding={collisionPadding} hideWhenDetached={hideWhenDetached} {...props} />
+  ) : null
 })
+
+/** TooltipContent 已算好預設值的那幾樣(TooltipContentImpl 一定收到值) */
+type TooltipContentResolvedKey = "side" | "align" | "sideOffset" | "avoidCollisions" | "collisionPadding" | "hideWhenDetached"
+type TooltipContentImplProps = Omit<React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>, TooltipContentResolvedKey> &
+  Required<Pick<React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>, TooltipContentResolvedKey>>
 
 const TooltipContentImpl = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
->(({ className, side = OVERLAY_PREFERRED_PLACEMENT.tooltip.side, align = OVERLAY_PREFERRED_PLACEMENT.tooltip.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, style, children, ...props }, ref) => {
+  TooltipContentImplProps
+>(({ className, side, align, sideOffset, avoidCollisions, collisionPadding, hideWhenDetached, style, children, ...props }, ref) => {
   // 空內容不掛浮層:children 為 null / undefined / false / 空字串時不渲染帶 padding 的空
   // role="tooltip" 殼(見 spec「邊界狀態」)。Tooltip 是資訊補救機制,無補充內容即不出現,
   // trigger 由 TooltipTrigger 原樣保留。

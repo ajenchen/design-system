@@ -126,14 +126,16 @@
 | 每列 DOM 屬性 | 60 列 `[role=menuitem]` / `[role=option]` 的 outerHTML(只把 Radix 產生的 id 正規化) | DropdownMenu 60 列、Select 60 列:0 列不同 |
 | 讀屏樹 | CDP `Accessibility.getFullAXTree`(非 ignored 節點的 role / name / 屬性) | DropdownMenu 433 個節點、Select 439 個節點:0 個不同(只有網址列的 port 不同)。第一版少了 60 個 generic 節點 → 補空 onClick 後相同 |
 | 打開畫面 | 選單打開、靜置後整頁截圖逐像素(threshold 0) | 0 像素差(寬 110px 全部截斷、寬 400px 全部沒截斷,兩個情境) |
-| 截斷時滑過出提示 | 滑過第一個被截斷的標題,量多久出現 `role=tooltip` | 修前 517ms、修後 519ms(輪詢間隔 16ms);提示文字、`data-side=bottom`、位置矩形相同;出提示時整頁 0 像素差;開著時 span 屬性(`data-state=delayed-open aria-describedby=…`)相同 |
+| 截斷時滑過出提示(Select) | 滑過第一個被截斷的標題,量多久出現 `role=tooltip` | 修前 517ms、修後 519ms(最後一版再量一次 513 / 509ms;輪詢間隔 16ms);提示文字相同;提示開著時整頁截圖 0 像素差(位置與外觀相同);開著時 span 屬性(`data-state=delayed-open aria-describedby=…`)相同 |
+| 截斷時滑過(DropdownMenu) | 同上 | 修前修後都不出提示(選單列內層 `pointer-events-none`,指標到不了 span;兩邊相同) |
 | 進場逐幀 | 動畫播放速度設 0,把進場動畫拉到 0 / 25 / 50 / 75 / 100 / 150 / 200ms 各截一張 | 7 張全部 0 像素差 |
-| 出場逐幀 | 同上 | 7 張中 6 張 0;75ms 那張 1005 像素差,位置在提示外框(x 303–309 的細條),50 / 100ms 都是 0 —— 出場時 CDP 沒抓到動畫(兩邊都 0 個),截圖是在真實時間裡跑,這張是兩次截圖落在出場過渡的不同時刻,不是程式差異 |
+| 出場逐幀 | 同上 | 7 張中 6 張 0;75ms 那張 1005 像素差,位置在清單右緣 x 303–309、y 66–212 —— 是清單捲軸(50ms 時兩邊都是灰 217、100ms 時兩邊都是白 255,75ms 修前已白、修後還灰),滑鼠離開後捲軸消失的時刻差不到 25ms,不在提示上。出場時 CDP 沒抓到動畫(兩邊都 0 個),截圖是真實時間 |
 | 沒截斷不出提示 | 寬 400px(全部沒截斷)滑過第一列 1.5 秒;同時比每列 DOM、讀屏樹、整頁像素 | 兩個情境修前修後都沒有 `role=tooltip`、span 屬性 `data-state=closed` 相同;DOM 0 列不同、讀屏樹(253 / 259 個節點)0 個不同、0 像素差 |
 | 鍵盤移動經過截斷的列 | 截斷(寬 110px)後用 ArrowDown 移 3 列,每列等 1.2 秒 | 兩個情境修前修後都不出提示,焦點落在同一列、選單位置相同 |
 | forceMount | 壓住的提示內容帶 forceMount | 修前修後都不掛內容,0 像素差 |
 
 - 型別:`npm run build:lib` exit 0。
+- 公開介面:`TooltipContent` 的六個預設值(side / align / sideOffset / avoidCollisions / collisionPadding / hideWhenDetached)留在對外的 `TooltipContent` 上,`TooltipContentImpl` 收算好的值;`public-surface-invariant.mjs` 綠(第一版把預設搬進內層,被它抓到「預設不見了」6 筆後改回)。
 - 既有瀏覽器閘(open-close-motion-invariant N0、tooltip / overlay / focus / DataTable 像素等)由 `ci-steps-for-changes.mjs --run` 在最後一個 commit 跑,收據放在草稿 `localChecks`。
 
 ### 影響範圍
