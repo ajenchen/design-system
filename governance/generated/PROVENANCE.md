@@ -30,7 +30,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:36c0b4899abd8b6d03d0dd47af956318d3971a3efd7999d95a1ca797f8c43d02` |
 | canonical-references | `packages/design-system/ds-canonical/references` | `sha256:41c2660d0cb8f0c2d708931a4d76da3cf6a2498d2b6054a28b9faa826552e1ce` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:af05c7b7d579e634bc8214713b53a4bed1a1128481d1f2520ab2aa8ab26bed3a` |
-| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:5500caba3070518381847e45edb36e539b43d450bd698dec27a0087e17451df9` |
+| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:da397a12eaf67c4a6d610392b7e76b283ac0fcb5542725495287f0a7356f1993` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
 | claude-instruction-adapter | `packages/design-system/ds-canonical/adapters/claude-root-instructions.md` | `sha256:1d60beacaade0a4f02930306e458cb4e04897744ee6daae8c9fb4298a61e30ba` |
 | claude-managed-plugin-manifest | `.claude-plugin/plugin.json` | `sha256:e822c1df44a3f7bef314a0510c4e3c0b770d1888597d9b9d17e694825a4c4ac9` |
@@ -307,7 +307,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-neutral-benchmark-policy | `governance/benchmarks` | `sha256:1fe38dd17649ef0074fdeab8ec0aed8a876ef22293d81d74c29baaa565c460f2` |
 | provider-neutral-memory | `governance/memory` | `sha256:fbadacc905e2be5892aac4a75ce6533910c15a6f30e7cd6c2fa894022e396638` |
 | provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:f3876588595e25f20c4e6d3bd74d30bedf4b69df5f0931a34398d2c16f43fac1` |
-| provider-neutral-planning-ledger | `governance/planning` | `sha256:4147b9b64116e67b197a737e1aad346906e26698c44e6d1881bd86d632a610ca` |
+| provider-neutral-planning-ledger | `governance/planning` | `sha256:658771ae2486f71e046ad4fc1cc8bafbee45b49ccc0704a93585962b7abad958` |
 | provider-neutral-residue-guard | `scripts/gates/static/check-provider-neutral-ssot-residue.mjs` | `sha256:c92e59586dcc424f7f3fcee4c6b7191a0aa90b3bb24af757153f613fcdcbede7` |
 | provider-neutral-residue-guard-tests | `scripts/tests/gates/static/test-check-provider-neutral-ssot-residue.mjs` | `sha256:211a676a22251cbe677c4e1bb42e77305a1ec74caba274f41c9f1bb7f5b34406` |
 | provider-review-binding-library | `packages/governance/src/provider-review-binding.mjs` | `sha256:00fd8e1f7193dc0d76b8c3d586889c51b8f8ff47e991a4682e6105937f3a3514` |
