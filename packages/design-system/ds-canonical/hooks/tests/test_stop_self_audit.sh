@@ -621,8 +621,8 @@ expect_m3 "Test 27e: 累計已過門檻、但 user 剛說的這一句沒有觸�
 expect_m3 "Test 27f: 「hook」只出現在背景通知 → 不提醒同主題重複(舊寫法數成 33x)" 0 "Topic「hook」"
 # 27h(lib/_turn_boundary.sh 同族):壓縮後的接續摘要(isCompactSummary)開頭先有 artifact 通知,舊判法把它當 user 本人的新回合,
 # 摘要裡轉述的 user 原話又帶觸發字 → user 睡著後每次壓縮都提醒一次。形狀照 2026-12-13 協調者對話紀錄第 4111 行(文字是合成的)。
-{ threshold_transcript
-  jq -nc '{type:"user",isCompactSummary:true,isVisibleInTranscriptOnly:true,message:{role:"user",content:"<artifact-content-authored-by-others/>\nThe summarized conversation included Artifact content.\nThis session is being continued from a previous conversation.\nuser 說:請確保 1 確保 2 確保 3 確保 4 確保 5 確保 6"}}'
+{ for i in 1 2 3; do rec_m3_user "第 $i 件做完了嗎"; rec_m3_reply '做完了。'; done
+  jq -nc '{type:"user",isCompactSummary:true,isVisibleInTranscriptOnly:true,message:{role:"user",content:"<artifact-content-authored-by-others/>\nThe summarized conversation included Artifact content.\nThis session is being continued from a previous conversation.\n- user:請確保 1\n- user:確保 2\n- user:確保 3\n- user:確保 4\n- user:確保 5\n- user:確保 6"}}'
   rec_m3_reply '好,繼續處理。'; } > "$M3_SRC"; run_m3_case "m3-compact-summary"
 expect_m3 "Test 27h: 壓縮後的接續摘要不是 user 的新一句 → 不提醒" 0 "trigger-phrase 累計"
 { for i in $(seq 1 11); do rec_m3_user "hook 第 $i 次"; rec_m3_reply '好'; done; } > "$M3_SRC"; run_m3_case "m3-topic-human"
