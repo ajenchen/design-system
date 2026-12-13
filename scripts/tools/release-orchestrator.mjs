@@ -1224,6 +1224,24 @@ export function headHasRunInProgress(repository, headSha, transport = curlGitHub
   }
 }
 
+/**
+ * 同一個「名稱 / workflow / 事件」只留開始時間最新的那一列 —— 與真 gh 的 pr checks 同一條規則
+ *(cli/cli v2.105.0 pkg/cmd/pr/checks/aggregate.go#L96-L119 eliminateDuplicates:依 startedAt 由新到舊、
+ * 鍵 = Name/Workflow.Name/Event)。shim 與真 gh 是兩份平行實作(BL-281 同族),少了這一步就把被取代的那一輪也算進來。
+ * 2026-12-13 錨(BL-474,PR 194 head 53d8ffdae):release:auto 草稿 → 正式時,同一個 head 上依改動那一輪被 concurrency
+ * 取消、它的必過項 Verify(tsc + tests + compile + build)以紅收尾;全套那一輪 92 個 job 全綠,真 gh 讀到必過 1 列綠,
+ * shim 兩輪都讀(一綠一紅)→ pr-checks failed。
+ * 輸入每項 { key, startedAt, ... };回傳保留原順序、每個 key 只剩最新那一項(同時間取先出現的)。
+ */
+export function latestCheckRows(items) {
+  const startedAt = item => Date.parse(item.startedAt || '') || 0
+  const winner = new Map()
+  for (const item of items) {
+    const current = winner.get(item.key)
+    if (!current || startedAt(item) > startedAt(current)) winner.set(item.key, item)
+  }
+  return items.filter(item => winner.get(item.key) === item)
+}
 export function shimCheckRows(repository, headSha, transport = curlGitHub) {
   const response = transport('GET', `repos/${repository}/commits/${headSha}/check-runs?per_page=100&page=1`)
   if (response.ok) {
@@ -1240,7 +1258,22 @@ export function shimCheckRows(repository, headSha, transport = curlGitHub) {
       if (!next.ok) return null
       body = JSON.parse(next.text)
     }
-    return runs.map(item => shimRowFromStatus(item.status, item.conclusion, item.name, item.app?.name || ''))
+    // 同名不只一列時才需要知道每一列屬於哪個 workflow / 事件(check-run 本身只帶 check_suite.id):
+    // 用這個 head 的 workflow runs 對 check_suite_id。讀不到或讀不齊 = 整份讀不到(null),不得退回只用名字去重而藏掉紅燈。
+    const suiteRun = new Map()
+    if (new Set(runs.map(item => item.name)).size !== runs.length) {
+      const runsResponse = transport('GET', `repos/${repository}/actions/runs?head_sha=${headSha}&per_page=100`)
+      if (!runsResponse.ok) return null
+      const listed = JSON.parse(runsResponse.text)
+      const workflowRuns = listed.workflow_runs || []
+      if (Number.isInteger(listed.total_count) && workflowRuns.length < listed.total_count) return null
+      for (const run of workflowRuns) suiteRun.set(run.check_suite_id, run)
+    }
+    return latestCheckRows(runs.map(item => {
+      const run = suiteRun.get(item.check_suite?.id)
+      const source = run ? `${run.name}/${run.event}` : `${item.app?.slug || item.app?.name || ''}/`
+      return { item, startedAt: item.started_at, key: `${item.name}/${source}` }
+    })).map(({ item }) => shimRowFromStatus(item.status, item.conclusion, item.name, item.app?.name || ''))
   }
   // 2026-08-12 fallback:fine-grained token 的 Checks 讀取權可能只涵蓋部分 repo(403),
   // 但 Actions 讀取權可用 — required check(如 WM 的「Verify consumer」)本就是 Actions job,
@@ -1255,10 +1288,10 @@ export function shimCheckRows(repository, headSha, transport = curlGitHub) {
     // 「剩下的都綠」就被讀成全綠(讀不到 ≠ 沒有)。整份讀不齊 = 讀不到,交給呼叫端 fail closed。
     if (!jobsResponse.ok) return null
     for (const job of JSON.parse(jobsResponse.text).jobs || []) {
-      rows.push(shimRowFromStatus(job.status, job.conclusion, job.name, run.name || ''))
+      rows.push({ job, run, startedAt: job.started_at, key: `${job.name}/${run.name}/${run.event}` })
     }
   }
-  return rows
+  return latestCheckRows(rows).map(({ job, run }) => shimRowFromStatus(job.status, job.conclusion, job.name, run.name || ''))
 }
 function flagValue(args, flag) {
   const index = args.indexOf(flag)

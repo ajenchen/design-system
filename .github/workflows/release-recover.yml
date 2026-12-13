@@ -101,6 +101,18 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # BL-474:Node 版本讀主分支工具鏈的 .node-version,要在下一步把 recovery-tools 搬走、刪掉之前讀。
+      # 0.1.0-beta.153(c1df8a4e8)把 node-version 改成讀 recovery-tools/.node-version 時排在搬走之後 → 檔已不在,
+      # 162 補建(run 49077199973)在這一步就停了。setup-node 把 node-version-file 接在 GITHUB_WORKSPACE 後面
+      # (actions/setup-node@2499707 src/main.ts#L118-L121 path.join),不能改指 $RUNNER_TEMP;
+      # registry-url 寫的 .npmrc 在 $RUNNER_TEMP(src/authutil.ts#L8-L10),不進工作區指紋。
+      - name: Set up Node and npm registry
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: recovery-tools/.node-version
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+
       - name: Stage recovery tooling outside the fingerprinted worktree
         shell: bash
         run: |
@@ -113,13 +125,6 @@ jobs:
         run: |
           set -euo pipefail
           /usr/bin/git fetch --force --no-tags origin '+refs/heads/main:refs/remotes/origin/main'
-
-      - name: Set up Node and npm registry
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version-file: recovery-tools/.node-version
-          registry-url: 'https://registry.npmjs.org'
-          package-manager-cache: false
 
       # 相依只在「主分支的工具鏈」裝一次,tag 工作樹用符號連結借用它 —— 不在 tag 樹跑治理 bootstrap。
       # 2026-09-16 錨:補建 v0.1.0-beta.131 時,tag 樹的 lockfile 帶著事後才公告的 fast-uri 漏洞,
