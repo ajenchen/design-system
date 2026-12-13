@@ -135,7 +135,8 @@
 | forceMount | 壓住的提示內容帶 forceMount | 修前修後都不掛內容,0 像素差 |
 
 - 型別:`npm run build:lib` exit 0。
-- 公開介面:`TooltipContent` 的六個預設值(side / align / sideOffset / avoidCollisions / collisionPadding / hideWhenDetached)留在對外的 `TooltipContent` 上,`TooltipContentImpl` 收算好的值;`public-surface-invariant.mjs` 綠(第一版把預設搬進內層,被它抓到「預設不見了」6 筆後改回)。
+- 預設值:`TooltipContent` 的六個預設值(side / align / sideOffset / avoidCollisions / collisionPadding / hideWhenDetached)兩層都寫、讀同一組 overlay-geometry 常數 —— 對外的 `TooltipContent` 給 `public-surface-invariant.mjs` 讀(第一版只寫在內層,被它抓到「預設不見了」6 筆),交給 Radix Content 的 `TooltipContentImpl` 給 `overlay-placement-ssot-invariant.mjs` P1 驗(第二版只寫在外層,被它抓到 4 筆「讀到沒有預設值的參數」);現在兩支閘與 `--selftest` 都綠,`build:lib` exit 0。
+- 本機檢查兩項非程式紅:① `release-notes-coverage` 指 tooltip.tsx 漏登記 —— 帳本那條還在草稿(共用檔只交草稿),在套了草稿的複本上重跑為 0;② `Dogfood prepublish` 的 `npm pack` 在沙箱裡讀寫 `~/.npm/_cacache` 被擋(EPERM),改用可寫的暫存快取重跑 exit 0。
 - 既有瀏覽器閘(open-close-motion-invariant N0、tooltip / overlay / focus / DataTable 像素等)由 `ci-steps-for-changes.mjs --run` 在最後一個 commit 跑,收據放在草稿 `localChecks`。
 
 ### 影響範圍
