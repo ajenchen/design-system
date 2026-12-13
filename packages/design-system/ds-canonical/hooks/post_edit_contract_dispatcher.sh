@@ -24,8 +24,10 @@
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#Trigger display SSOT canonical table 「**改 PeoplePicker 視覺前必查本表,動 trigger render / placeholder / overflowShape / tagWrapperClassName 前先 cite 對應 row。**」 sha:03e37f68619f
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「Audit 必驗 `rect.top / .left / .height` numeric pixel」 sha:de9c1127e68b
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「Audit 必驗 `rect.top / .left / .height` numeric pixel」 sha:22d15cc2b50a
 # @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
+# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M32 「Hook `post_edit_contract_dispatcher.sh`(lib `_pixel_quantified_audit.sh`)在編輯 `scripts/visual-audit*.mjs` 時擋」 sha:f11541680588
+# @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
 # @implements packages/design-system/src/components/Field/field-controls.spec.md#共享 contract 「**(b) Placeholder vocabulary**(3 props 對 3 UI state,**不可混用**)」 sha:c7507eb4623c
 # @implements packages/design-system/src/components/Field/field-controls.spec.md#共享 contract 「rich display(avatar+name/icon+label)元件**必**提供 consumer renderer slot,**view/readonly/disabled/edit** 4 mode 共享同一 renderer(禁 edit-only)」 sha:c7507eb4623c
 # @implements-reviewed 2026-12-10: 「共享 contract」段 (d) 的機械鎖說明由舊寫法 py-2 更正成「多行 view 上下內距 = Textarea edit 上下內距」(BL-381 M-22);本檔宣告實作的那一句沒變,判定不用改

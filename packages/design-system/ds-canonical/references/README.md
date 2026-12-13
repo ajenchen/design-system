@@ -21,6 +21,7 @@ Agent 在執行時按需讀的深度 reference 檔 — audit protocol / FP 記�
 | `keyboard-model-canonical.md` | 一串東西該用 Tab 逐項走還是 Tab 一次進去再用方向鍵的跨元件 SSOT — 五條判準(節點可被施加動作 / 真需要 tree 鍵盤 / 深度無上界 / 內容由使用者產生可改動 / 啟動不保證換 URL,同時滿足才是樹)、「列上有小按鈕的一串」一串一站 + 方向鍵(2026-09-25 user 拍板路線乙)、彈出框開著時 `Tab` / `Esc` 的單一住所、`aria-current` ≠ `aria-selected`、撤回「有沒有選中狀態」「是不是連結」「在不在側邊欄」三條錯判準、宣告 composite 角色就必須實作那套鍵盤 |
 | `governance-audit-coverage.md` | 治理 home × 稽核機制 × 執行頻率覆蓋表 |
 | `item-anatomy-recipe.md` | 7 步建立新 row primitive workflow + audit grep guard |
+| `meta-patterns-enforcement.md` | meta-patterns 各條「由哪支 hook / 閘擋」的實作細節句(從常駐的 `rules/meta-patterns.md` 逐字搬來,原處留「機械面 →」指向;條文的要求仍只住 meta-patterns.md) |
 | `naming-conventions.md` | 命名詳表 + 禁止清單(AGENTS.md `# 命名與語言一致性` pointer) |
 | `principle-dim-map.json` | M-rule / trait / hook → audit dim explicit mapping(SSOT for dim coverage) |
 | `props-naming.md` | Props callback / Badge / icon canonical 詳表 |

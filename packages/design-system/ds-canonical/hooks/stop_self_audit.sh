@@ -10,7 +10,8 @@
 # @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板」 sha:899ed713ee1e
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M13 「當 user 就同一視覺 / 行為主題第 2 次問 / 糾正,AI 必 invoke 截圖 verify」 sha:0bdeb2e485e5
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M31 「(2)兩方各自驗證 deterministic gates + applicable runtime/visual evidence，不可只一方 verify」 sha:93d0c754eb00
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「CLI binary 必跑 4-test discovery(which / npx / package.json / auth.json),禁短路「not installed」假警報」 sha:de9c1127e68b
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「CLI binary 必跑 4-test discovery(which / npx / package.json / auth.json),禁短路「not installed」假警報」 sha:22d15cc2b50a
+# @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改
 # @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
 # @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#引原話或規格行當依據前 「拿 user 舊話當理由去擋 / 撤回 / 擴大這次的工作時,先寫一行「原題:」」 sha:2462ec4c026c
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「停在該處、在完成報告寫明擋在哪一步與理由,也不轉交 user 代打」 sha:85332b8248b2

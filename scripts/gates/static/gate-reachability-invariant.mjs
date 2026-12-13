@@ -98,7 +98,9 @@
  *       段在 ruleCoveragePending 名單上照樣判;絆線:規則句「由 scripts/x.mjs 產生」x 沒宣告 → 紅、宣告了 → 綠
  *
  * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟」 sha:f8f952edefa6
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M7 「該段的每一句(一句有幾個要求就分段)只能是兩種:**機器擋**(有 `@implements` 引到那一段字)或 **AI 仍要做**(列進 `failure-class-registry.json` `textOnlyRules`,理由寫明 AI 在產出的哪一區做);兩種都不是 → 紅」 sha:f52f69c98840
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M7 「該段的每一句(一句有幾個要求就分段)只能是兩種:**機器擋**(有 `@implements` 引到那一段字)或 **AI 仍要做**(列進 `failure-class-registry.json` `textOnlyRules`,理由寫明 AI 在產出的哪一區做);兩種都不是 → 紅」 sha:96bfbbbe7815
+ * @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M7 「機械面 = `scripts/gates/static/gate-reachability-invariant.mjs`」 sha:043f7544a546
+ * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
  * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份」 sha:f8f952edefa6
  * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「規則一改(那一段任何一個字)→ PR CI 紅並列出同一段的所有實作」 sha:f8f952edefa6
  * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「兩者皆無 → 紅」 sha:f8f952edefa6

@@ -4,8 +4,9 @@ description: Auto-invoke when listing options / 建議 / 候選方案. Forces in
 ---
 
 > **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
-<!-- @implements node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md#M18 「列 option / 建議前必 inline 跑 **Q0 Pre-ASK self-verify problem 真存在**」 sha:943affd3da2a -->
+<!-- @implements node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md#M18 「列 option / 建議前必 inline 跑 **Q0 Pre-ASK self-verify problem 真存在**」 sha:aa7a00c0bbfa -->
 <!-- @implements-reviewed 2026-12-07: M18 的 M21 子規則後綴清單補上「Rich / Variant)」,對齊 check_naming_and_abstraction.sh D.1 早就有的 Variant(規格核對必修 4:程式與規則不一致);本技能宣告的是 Q0 那一句,後綴清單不在 Q0 判準裡,Q0 步驟不用改 -->
+<!-- @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改 -->
 <!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「提建議也算定 pattern,給 option 必對照 DS canonical + ≥3 家世界級,**禁憑印象列部分家**」 sha:bf5d58ccf74c -->
 <!-- @implements AGENTS.md#自主執行 canonical 「**Propose 前自驗**:propose／列 option／宣稱發現「問題」前照 `propose-options` SKILL Q0(M18)」 sha:ca7e5f2b251f -->
 <!-- @implements-reviewed 2026-12-08: 這段這版把派工預算改成「代理數/花費/牆鐘/治理佔比」(加治理佔比,BL-338);本檔宣告實作的那一句沒變,判定不用改 -->
