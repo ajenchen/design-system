@@ -18247,12 +18247,13 @@
         "block": "worth-it",
         "component": "worth-cost"
       },
-      "title": "meta-patterns.md 全文每次呼叫都常駐(約 3.1 萬字元,佔固定載入約五成),其中寫明「由哪支 hook / 閘機械擋」的實作細節句也一起常駐",
-      "suggestion": "甲:只搬「句中寫明由哪支 hook / 閘機械擋」的實作細節句(每句的閘照常紅綠;條文不改、位置改);指名 9 支動作守門 hook 的句子不搬。乙:其餘只靠 AI 判斷的條文先做 A/B(含以 historical-bugs.md 錨例當題目的固定任務),不劣化才動。governance:generate / check、work-process-ssot-invariant、check-agents-bootstrap 要綠",
+      "title": "meta-patterns.md 每次呼叫仍全文常駐(甲做完後約 3.1 萬字元,佔固定載入約五成):只剩乙 —— 其餘只靠 AI 判斷的條文還沒做 A/B,不劣化才能搬或縮",
+      "suggestion": "甲已做(0.1.0-beta.163,見 evidence[1]),不要重做。乙:其餘只靠 AI 判斷的條文先做 A/B(含以 historical-bugs.md 錨例當題目的固定任務),不劣化才動。governance:generate / check、work-process-ssot-invariant、check-agents-bootstrap 要綠",
       "evidence": [
-        "2026-12-13 BL-488 研究報告第二版 T2(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C2、第 8 節 T2);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])"
+        "2026-12-13 BL-488 研究報告第二版 T2(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C2、第 8 節 T2);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])",
+        "2026-12-14 甲做完(0.1.0-beta.163 包 mp,commit 038af9f0、fadd5836、fcd0f532):12 句「句中寫明由哪支 hook / 閘擋、而且那支真的擋」的實作細節句逐字搬到 packages/design-system/ds-canonical/references/meta-patterns-enforcement.md,原處留指向,條文一字未改;meta-patterns.md 47,391 → 46,074 bytes(−1,213 字元,每次呼叫約省 397–625 token,佔固定載入 51.8% → 50.9%),A6 上限釘回 81,467。研究報告 C2 估的 6,540 字是整句粗算;只搬寫明誰擋的那一子句實得 1,213 字,剩下的省量都在乙。沒搬的句子與理由:governance/planning/2026-12-14-bl494-meta-patterns-enforcement-move.md 第 2 節"
       ],
-      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+      "verifiedAt": "908917564"
     },
     {
       "id": "BL-495",
@@ -18478,6 +18479,24 @@
         "2026-12-14 由 BL-481 第二輪研究拆出:governance/planning/2026-12-13-bl481-component-performance.md:189-236(數字 :20、四家做法 :207-209、會改到的行為 :211-218、交 user :236)。300 列以下的長清單已由截斷提示層減重處理(DropdownMenu 76.0 → 52.3ms、Select 75.7 → 57.6ms,0.1.0-beta.163 合回 perf),本題只管更長的清單。"
       ],
       "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+    },
+    {
+      "id": "BL-506",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a",
+      "valueGate": "recordOnly",
+      "rootCause": "hook-replay-unfiltered-hook-large-file-timeout",
+      "title": "Hook CI 重播:chrome_header_dispatcher.sh 沒宣告 @replay-path-suffixes,對每個檔都跑,2.36MB 的 governance/backlog/items.json 那一格在機器忙時超過每格 30 秒上限而誤紅(本機負載約 75 時 31.8 秒、約 55 時 6.9 秒)",
+      "suggestion": "替 chrome_header_dispatcher.sh 宣告預篩副檔名(它的 4 支 helper 只看 header 相關的 .tsx / .ts / .css,先讀 4 支 helper 的 scope-filter 確認實際副檔名再寫),加兩面對照:宣告後 items.json 那格被預篩跳過、.tsx 違規仍紅。價值閘 recordOnly:CI 目前不會因它變紅(0.1.0-beta.163 包 mp 修正輪同一步整樹重播 OK),不是 user 看得到的錯、也不是 user 要求;items.json 持續長大或 CI 出現同一格逾時就改 ②。",
+      "evidence": [
+        "2026-12-14 BL-494 甲再驗(協調者存 tmp/wip-2026-11-25-backup/notes/b163/spec-check-mp-reverify.md 非必修 N6):fcd0f532 收據第 94 步 Hook CI replay 紅一格 = chrome_header_dispatcher.sh × governance/backlog/items.json 子行程 ETIMEDOUT(每格上限 30 秒,scripts/gates/static/governance-check.mjs:69);同一格單獨計時:負載約 75 時 31.8 秒、約 55 時 6.9 秒,同一支 hook 跑 meta-patterns.md 0.6 秒;修正收據(head 60dc22c5)第 23 步整樹重播 OK。items.json 908917564 時 2.23MB、本分支 2.36MB"
+      ],
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-timeout"
+      }
     }
   ]
 }
