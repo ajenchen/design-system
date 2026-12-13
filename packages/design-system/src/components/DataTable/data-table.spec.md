@@ -28,6 +28,32 @@ DataTable 是基於 TanStack Table 的資料表格元件，提供排序、篩選
 
 **檔案結構**:檔案拆分架構(12 file split matrix)與工程決策史屬 code home — 詳 `data-table.tsx` 檔頭 docblock(2026-06-11 遷移,Level 4;spec 只管設計語言)。**本檔文字的修訂沿革**(列高估計與三區等高的修前實測、region 寬度同步 / 兩軸補償 / CI 捲軸幾何 / 表頭靠左對照 / 空表停靠點的舊句、frozen 線「只到列區底」舊寫法、選取格理由換掉當天的反覆與選取欄漏線經過、把手 live region 舊理由與 `z-index: 50`、列拖曳落點修前四種錯法、欄寬把手舊名、Shift+方向鍵 / Enter·F2 / 一般模式 Tab 停靠的修前與補寫經過)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
+## 標竿:AG Grid Community 37.0.0(單一標竿,2026-12-13;https://github.com/ag-grid/ag-grid/tree/release-37.0.0)
+
+**為什麼只認一家**:表格的行為與渲染架構只對照 AG Grid 一家、照著做;出了問題翻它的文件與原始碼就有東西可以對照,東拼西湊的話沒人知道該照誰修(https://github.com/ag-grid/ag-grid/tree/release-37.0.0)。依據是 user 2026-12-13 的原話(`governance/backlog/items.json` BL-011 `source[6]`):「…標竿訂好之後就是直接照著跑，這樣以後遇到問題才有辦理有參照可以解決，否則拼裝車的話沒人知道該怎麼修，我們現在效仿 ag grid 也是同樣原因吧？…」。同一個「找一家、不拼裝」的原則,user 在別的題目也講過(原話講的不是表格,拿來支持這裡是 AI 推導的外推,只作旁證):篩選運算子「…找一家最世界級的設計且運算子種類不小於我們的,然後直接參考，不同運算子的文案請勿分不同的設計系統去參考…如果分散去參考反而會不一致…」(BL-128 `source[0]`,2026-12-01)、懸而未決題「…確保不要再那邊給我拼裝車」(`governance/planning/2026-09-25-interaction-and-hover-remediation.md:137`);表格本身的前例是「…不要畫地自限,要不斷全盤研究包括研究我們table所參照的ag grid版本…」(`governance/planning/2026-09-06-focus-and-drag-remediation.md:3118`)。
+
+**查證 user 的兩個判斷**(2026-12-13 讀一手來源;逐條表與出處 → `governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md` §2):(1)「依我們所有表格的需求可能是 ag grid」**成立**:本檔 30 項需求裡,AG Grid 37.0.0 對 27 項有文件化的行為(https://github.com/ag-grid/ag-grid/tree/release-37.0.0/documentation/ag-grid-docs/src/content/docs);TanStack Table 自述不是現成的表格元件、不給 markup(https://raw.githubusercontent.com/TanStack/table/@tanstack/react-table@9.3.1/docs/overview.md L60-L68),虛擬化也不內建,沒有架構可以照著跑。(2)「我們現在效仿 ag grid 也是同樣原因吧？」**只部分成立**:AG Grid 一直是本檔最大宗的出處(`grep -o "AG Grid\|ag-grid"` 224 次),但本檔同時引了另外四家共 114 次(各家名稱 `grep -o` 加總),反向選取、凍結欄解凍等是照別家做的;逐條對照的版本也停在 v33.3.2,那是 36.0.0 已換掉的舊架構(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/documentation/ag-grid-docs/src/content/docs/upgrading-to-ag-grid-36/index.mdoc#L92)。所以到本段寫下為止,表格還不是單一標竿;從本段起是,和標竿不同的地方一律登記在下方差異表。
+
+**範圍**:
+1. **行為與渲染架構**照 AG Grid Community 37.0.0。Community 是 MIT 授權,原始碼可讀(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/documentation/ag-grid-docs/src/content/docs/community-vs-enterprise/index.mdoc#L88)。
+2. **Enterprise 的行為**(格區間選取、進階篩選、巢狀列、巢狀列拖曳、欄選單、欄位顯示面板、值清單篩選)只照文件描述做,不讀、不抄它的程式碼;這 7 項出了問題只能對照文件與官方範例的行為(文件頁首標 `enterprise: true`,例:https://github.com/ag-grid/ag-grid/blob/release-37.0.0/documentation/ag-grid-docs/src/content/docs/cell-selection/index.mdoc#L3)。
+3. **視覺**一律吃設計系統 token;AG Grid 的主題參數(顏色、間距、圓角、動畫時間)不搬。
+4. **TanStack Table 9.3.1 是邏輯層,不是標竿**:它算排序、篩選、選取這些狀態;怎麼畫、怎麼排程、怎麼互動照 AG Grid。
+5. **參數照搬的前提**:參數只有在它依賴的那一層(結構 / 排程 / 每格成本)對齊之後才能照搬,逐項表 → `data-table-scroll-performance.spec.md`「照搬 AG Grid 參數的前提」。
+6. **版本**:對照的是實際讀過的 exact tag(現在是 `release-37.0.0`,2026-12-09 發佈,https://registry.npmjs.org/ag-grid-community 的 `time`)。升 AG Grid 大版時,先讀該版的升級文件再改本段。AG Grid 不進任何 `package.json`;要實測就在一次性頁面裝,不進 lockfile。
+
+**現況(2026-12-13)**:程式還是 v33 的模型 —— 三個獨立容器、以 JS 同步捲動(本檔「三、三區域架構」),正是 AG Grid 36.0.0 換掉的那一套(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/documentation/ag-grid-docs/src/content/docs/upgrading-to-ag-grid-36/index.mdoc#L92)。37.0.0 的結構是單一捲動盒,每列一個 row 元素,裡面分左 / 中 / 右三條 lane,左右釘選 lane 每列各自 `position: sticky`(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/rendering/row/rowComp.ts#L94-L108、https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/theming/core/css/_general.css#L345-L364)。BL-011 照這個結構改;改完之前,「三、三區域架構」與「對照基準的版本政策」描述的是現有程式,不是標竿。
+
+**與標竿的差異**(沒登記的差異 = bug;每列附出處):
+
+| 項目 | AG Grid 37.0.0 | 我們 | 狀態 |
+|---|---|---|---|
+| 凍結欄太寬自動解凍 | 中間至少留 50px;右側先、左右交替,左側從最外面那欄開始;解凍寫回 `pinned = null`,寬度回來不恢復(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/pinnedColumns/pinnedColumnService.ts#L18、`#L36-L79`、`#L190-L235`) | 可捲區 < 100px 只解凍左側、從最靠中間那欄開始、寬度回來同門檻恢復(本檔「Left / Right 區」,依據 BL-005 `source[1]` 原話「凍結欄 rwd 不就是之前從下游傳回來的待辦嗎？跟notion 一樣的設計啊？你是否遺漏了？」,Notion 規則 https://www.notion.com/help/views-filters-and-sorts#freeze-column) | 和「直接照著跑」衝突,待 user 決定(BL-483) |
+| 列與焦點框的版面 | 列永遠撐滿全寬;格子沒有透明 1px 邊,焦點框疊在格上、不推內容(`upgrading-to-ag-grid-37` L183-L185、L191) | 還沒跟進 | 會改畫面,待 user 決定(BL-483) |
+| 鍵盤選取 | Space 放開才觸發(L117);Ctrl+Space 加選 / 移除(L80-L81) | 還沒跟進 | 會改互動,待 user 決定(BL-483) |
+| 多欄排序序號 | 放在排序圖示之後(L195) | 還沒跟進 | 會改畫面,待 user 決定(BL-483) |
+| 自有設計 | 37.0.0 文件查無對應頁(查過 row-selection、row-selection-multi-row 與文件目錄裡名稱含 new / add / insert / create 的頁) | 反向選取(本檔 L2「一、State 模式」)、底部新增列(本檔「Inline create row」)、排序管理面板(`data-table-sort-manager.tsx`) | 自有,理由見各段 |
+
 ---
 
 ## 何時用
@@ -211,31 +237,13 @@ Table 分三層:
 
 **表頭底色只准疊一層(2026-09-03 user 抓到視覺落差)**:`--muted` 是**半透明**(light `oklch(0 0 0 / 4%)`、dark `oklch(1 0 0 / 8%)`),所以「底色畫在 header row、讓出的 strip 補在 panel」會在重疊處疊成兩層 —— strip 只有一層,在淺色比欄位區淺一階、深色反過來偏暗。**底色與下分隔線一律畫在三個 header panel 上(`HEADER_PANEL`),row 不畫**,strip 因此天生同色、兩個主題都一致。**同一個原則的世界級對照**:v33 的底色由 `.ag-header`(`width:100%` + `--ag-header-background-color`)畫一次(https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/theming/core/css/_header.css#L1-L8),header cell 是 `position:absolute` 不會延伸到加寬處,所以加寬出來的空白天生就是 header 底色 —— **沒有第二層**,和我們「由橫跨 strip 的容器畫唯一一層、row/cell 不重畫」是同一招。(**2026-09-03 撤回**:先前這裡寫「AG Grid 的 `.ag-header-row::after` 是把 filler 放進 row 裡的一格」—— v33.3.2 原始碼裡 `.ag-header-row::after` 在 pinned / 捲軸這條路徑上沒有這個角色,該句無第一手證據支持,依 M22 撤回。MUI X 的 `GridScrollbarFillerCell` 確實是 row 內一格(底色 `headerBackground`,https://cdn.jsdelivr.net/npm/@mui/x-data-grid@8.29.5/components/containers/GridRootStyles.js),是另一種做法,不作為本條背書。)我們選 panel 而非 row-cell 的理由是 DS 自己的:row 內加格會改變彈性欄寬的項目集合與水平捲動範圍。
 
-**對照基準的版本政策(2026-09-04 登記)**:我們逐條對照的是 **AG Grid v33.3.2**(2025-06-04,npm registry `time`:https://registry.npmjs.org/ag-grid-community),而
-`ag-grid-community` 現行 `latest` 是 **36.1.0**(2026-08-05)—— **我們落後三個大版本,而且 v33 不是 LTS**
-(npm 上唯一的 LTS tag 是 `v32-lts`)。這件事先前 repo 裡沒有任何一處寫下來,先補記免得被讀成「對齊現行 AG Grid」。
+**對照基準的版本政策(2026-09-04 登記;2026-12-13 起由本檔「標竿:AG Grid Community 37.0.0」取代)**:2026-09-04 到 2026-12-13 逐條對照的是 **AG Grid v33.3.2**(2025-06-04,npm registry `time`:https://registry.npmjs.org/ag-grid-community),當時刻意不換基準,理由是 v36 的 DOM 沒有可以跟我們三容器逐條對上的東西。2026-12-13 起標竿改成 37.0.0(`latest`,2026-12-09;落後四個大版本),架構照它改(BL-011)。下面幾條是當時讀到、現在仍成立的事實,用來說明**現有程式**的定位:
 
-- **架構斷點精確落在 36.0.0**,v34 / v35 與 v33 是同一套(捲動類名計數:`ag-body-viewport` 在 33/34/35 各 16/16/17,
-  在 36.1.0 是 **0**;`ag-grid-viewport` 反過來 0/0/0 → **9**)。
-- **v36 換掉的正是我們現在採用的這套模型**,官方理由逐字([升級文件](https://raw.githubusercontent.com/ag-grid/ag-grid/release-36.0.0/documentation/ag-grid-docs/src/content/docs/upgrading-to-ag-grid-36/index.mdoc) L92):
-  > The grid now uses a single container to permit both vertical and horizontal scrolling natively in the browser.
-  > Previously the header, body and pinned columns were placed in separate containers with **scrolling synchronised
-  > using JavaScript, which led to visible lag** on more complex grids or slower computers.
-
-  **我們現在做的就是那件事**(`data-table.tsx` 的 scrollLeft/scrollTop 同步)。這是「我們的架構選擇有上限」的
-  第一手證據,登記在此,不因為結論是「暫不改」就藏起來。
-- 同檔 L215:v36 把 `ag-scroller-corner` / `ag-horizontal-left-spacer` / `ag-horizontal-right-spacer` **整組刪掉**,
-  理由是「there is one large scrollable region」—— 也就是**我們的缺陷 P/Q/R 那一族在 v36 結構上不存在**。
-- **但缺陷 O 不必等 v36**:v33 的垂直捲軸就是 `.ag-body` 的 in-flow 兄弟,結構上已落在整表最右緣。
-  不要把 O 的定價綁在 v36 上,那會讓後人高估修 O 的門檻。
-- **為什麼不換基準**:v33 回答的是「這個架構的細節我們做對了嗎」,v36 回答的是「這個架構本身選對了嗎」。
-  v36 的 DOM 已經沒有可以跟我們逐條對上的東西(它沒有 header viewport 這個概念),換過去不是推翻對照,
-  是讓對照**變成不可比** —— 而不可比很容易被讀成「上游沒這個問題所以我們的缺陷不存在」。兩個問題不該同一個基準兼差。
-- **我們從未安裝過 ag-grid**(7 個 `package.json` grep `ag-grid` = 0 命中,`node_modules/ag-grid*` 不存在)——
-  **純紙上對照:讀原始碼,零執行、零 runtime 量測**。對「欄寬只算一次」這類**演算法**宣稱,讀原始碼是夠的;
-  對「捲動手感 / 捲軸外觀 / a11y」這類**行為**宣稱,讀原始碼驗不出來(上面撤回的三條正是踩在這條線上)。
-  要實測時用 CDN UMD(`https://cdn.jsdelivr.net/npm/ag-grid-community@<v>/dist/ag-grid-community.js`,兩版都取得到)
-  搭一次性 harness,**不進 `package.json`** —— 釘一個停更非 LTS 的套件進 lockfile 與供應鏈面,代價比收益大。
+- **架構斷點精確落在 36.0.0**,v34 / v35 與 v33 是同一套(捲動類名計數:`ag-body-viewport` 在 33/34/35 各 16/16/17、36.1.0 是 **0**;`ag-grid-viewport` 反過來 0/0/0 → **9**)。
+- **v36 換掉的正是我們現在採用的這套模型**:官方理由是表頭、表身、釘選欄分在不同容器、用 JavaScript 同步捲動,會產生看得到的延遲([升級文件](https://raw.githubusercontent.com/ag-grid/ag-grid/release-36.0.0/documentation/ag-grid-docs/src/content/docs/upgrading-to-ag-grid-36/index.mdoc) L92)—— **我們現在做的就是那件事**(`data-table.tsx` 的 scrollLeft/scrollTop 同步)。
+- 同檔 L215:v36 把 `ag-scroller-corner` / `ag-horizontal-left-spacer` / `ag-horizontal-right-spacer` **整組刪掉**,理由是「there is one large scrollable region」—— **我們的缺陷 P/Q/R 那一族在 v36 結構上不存在**。
+- **但缺陷 O 不必等 v36**:v33 的垂直捲軸就是 `.ag-body` 的 in-flow 兄弟,結構上已落在整表最右緣;不要把 O 的定價綁在 v36 上。
+- **到 2026-12-13 為止是純紙上對照**(從未安裝 ag-grid):讀原始碼驗得了「欄寬只算一次」這類演算法宣稱,驗不了「捲動手感 / 捲軸外觀 / a11y」這類行為宣稱(下方「仍存在的架構差異」撤回的三條正是踩在這條線上);要實測照「標竿」段「範圍」第 6 點。
 
 **世界級對照**(2026-09-03 讀 **v33.3.2** 第一手 `.ts` / `.css` 原始碼;**同日更正**:先前這段把 v33 與 v36 混成一份對照,並據此推出一個錯的工程結論,已撤回):
 

@@ -433,6 +433,18 @@
       "status": "reference",
       "executable": false,
       "reason": "Byte measurement behind the A6 opening-load cap in scripts/gates/static/check-agents-bootstrap.mjs after BL-315 moved scripts into charter subfolders: the four always-loaded files grew from 82,594 to 82,784 bytes (+190) only because full script paths in them became longer; no rule sentence changed. Reference only (BL-315); the cap lives in check-agents-bootstrap.mjs."
+    },
+    {
+      "path": "governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Primary-source research behind the single-benchmark decision for DataTable (BL-011): latest versions read from the npm registry (ag-grid-community 37.0.0, @tanstack/react-table 9.3.1, @tanstack/react-virtual 3.14.34), the 30 table requirements mapped to AG Grid 37 docs and TanStack v9, the 36.0.0 architecture break proven from source, and the three layers (structure, scheduling, per-cell cost) a parameter depends on before it can be ported. Reference only; the benchmark rule lives in packages/design-system/src/components/DataTable/data-table.spec.md and the parameter table in data-table-scroll-performance.spec.md."
+    },
+    {
+      "path": "governance/planning/2026-12-13-bl481-dialog-open-close-performance.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "First-round open/close performance audit of Dialog (BL-481) against Radix, React Aria, MUI and Fluent sources: one extra full-page style recalculation on open caused by layout reads in TruncatedText and ScrollArea, Radix built-in full-page invalidations, and overlay enter/exit animations kept off the compositor by filter in tw-animate-css keyframes. Headless trace numbers only; the real-browser INP round is tracked in BL-481. Reference only; rules live in dialog.spec.md and motion.spec.md."
     }
   ]
 }

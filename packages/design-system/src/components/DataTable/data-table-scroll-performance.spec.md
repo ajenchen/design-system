@@ -158,8 +158,13 @@ A4 有餘裕時機制必須真的動(沒餘裕的機器明白標為不適用,不
    [`onVScroll`(ag-grid-community.js:25744-25777)](https://www.npmjs.com/package/ag-grid-community/v/33.3.2) 在捲動事件裡只記
    `nextScrollTop` + `animationFrameSvc.schedule()`,重畫在 rAF 的 `executeFrame(60)`(同檔 :34057)。
    **但量畫面就翻盤**:6,000px/s 空白幀 2 → 7.5、最長連續空白 17 → 27ms;dpr2 + 節流下合成器送出的幀 p95 19.2 → 32.4ms。
-   AG Grid 能走 rAF 是因為它的儲存格是輕量 DOM 且自帶 60ms 預算的分幀佇列,**不是同一個成本結構**;
-   照抄 API 形狀而不看成本結構會壞。仲裁一律看畫面,「捲動事件耗時」是歸因指標。
+   **2026-12-13 更正**(讀 release-37.0.0 原始碼):這裡原本寫「AG Grid 能走 rAF 是因為它的儲存格是輕量 DOM」—— 對 ag-grid-react
+   不成立,它的格也是 React 元件(`memo(CellComp)`,https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-react/src/reactUi/cells/cellComp.tsx#L524)。
+   差別在排程:捲動事件只記位置,rAF 裡以 60ms 預算做事,列清單在 rAF 裡用 `flushSync` 同步提交
+   (https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-react/src/reactUi/rows/rowContainerComp.tsx#L72-L97、
+   https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/rowContainer/rowContainerCtrl.ts#L272-L280)。
+   `useFlushSync: false` 是交給 React 自己決定提交時機【AI 推導:沒量過提交時刻,推論提交落到這一幀之後】,和 AG Grid 的「rAF 內同步提交」是兩件事 ——
+   這次翻盤證明的是「排程只改一半會壞」,不是「AG Grid 的排程不適用」;要照搬先對齊整層,見下方「照搬 AG Grid 參數的前提」。仲裁一律看畫面,「捲動事件耗時」是歸因指標。
 2. **共用量測排程器**(截斷偵測 / 頭像堆疊量測捲動中延後、停下後分批補)。快機器上很漂亮(幾何讀取再降 8,300 次、
    6,000px/s 空白幀降到 2),但**慢機器上會把殼列安全網關掉**:5× 節流實測殼幀 17 → 9.5、最長連續空白 199 → 359ms,
    CI 的 2 vCPU runner 上更是 528ms(閘上限 400ms)。
@@ -302,6 +307,22 @@ costPerRow=2.1–4.6ms   fixed=10.0ms   budgetRows=4   slow=1   ahead=1
 **驗證**:`data-table-row-under-pointer-invariant.mjs` —— 指標放到中央後完全不動,跑 6,000px/s 手勢,
 逐幀用 `elementFromPoint` 取指標底下那一列。修前 6 幀沒有 hover 反應(最後一次在 935ms),修後 **0/140 幀**。
 對照組把殼列那條 hover class 拿掉 → 必須量到沒反應(證明閘在該紅時會紅)。2026-12-11 註:列殼停用後量不到殼列,閘現行的 `--selftest` 改成注入 CSS 把 `[data-hovered]` 的底色改透明 → 必須紅(`scripts/gates/browser/data-table-row-under-pointer-invariant.mjs` 檔頭);第 1 點的殼列 hover 底色仍在程式裡、目前不會被畫到。
+
+### 照搬 AG Grid 參數的前提(2026-12-13,BL-011;https://github.com/ag-grid/ag-grid/tree/release-37.0.0)【AI 推導 2026-12-13,依該 tag 原始碼】
+
+標竿見 `data-table.spec.md`「標竿:AG Grid Community 37.0.0」。一個參數能不能照搬,看它依賴的那一層有沒有對齊;三層都對齊,兩邊每一格的成本結構才相同(逐項出處 → `governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md` §4;AG Grid 原始碼 https://github.com/ag-grid/ag-grid/tree/release-37.0.0/packages):
+
+| 層 | AG Grid 37 | 我們(2026-12-13) |
+|---|---|---|
+| 結構 | 單一捲動盒;每列一個 row 元素、三條 lane,釘選 lane 每列各自 sticky;列絕對定位 + transform | 三容器 + JS 同步捲動 |
+| 排程 | 捲動事件只記位置 → rAF 合併 → rAF 內算範圍、`flushSync` 提交列清單 → 新列的次要工作進 60ms 預算、依捲動方向排序的佇列(`misc/animationFrameService.ts#L45-L57`) | react-virtual 在捲動事件裡 `flushSync`,一幀可能好幾次 |
+| 每格成本 | 慢格可宣告 `deferRender`:先放骨架,再用 `startTransition` 換上(`ag-grid-react/src/reactUi/cells/cellComp.tsx#L338-L353`) | 每列 6.4–7.8ms(本檔「實測」) |
+
+- **現在就能搬**:一般版面最多渲染 500 列(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/rendering/rowRenderer.ts#L1754-L1766;只套有高度約束的模式)、代理捲軸 `aria-hidden`。
+- **結構對齊後**:欄虛擬化,兩側各 200px(`columns/columnViewportService.ts#L150-L152`);`VIRTUAL_THRESHOLD` 要不要拿掉,先查它存在的理由。
+- **排程對齊後**:60ms 預算 + 方向排序、捲動事件不提交。
+- **每格成本對齊後**:固定 `rowBuffer` 10、`deferRender`、停止捲動判定 150ms(`gridBodyComp/gridBodyScrollFeature.ts#L34`)。每一項都要用本檔同一套閘重量才能定案 —— 固定 10 列被本檔「預掛緩衝」實測推翻過一次,原因正是前兩層沒對齊。
+- **不搬**:Enterprise 的程式碼、主題參數、AG Grid 自己的 row model 參數(資料邏輯在 TanStack)、動畫時間(吃 motion token)。
 
 ### 比值閘的 A/A 修正子與雜訊底(2026-11-16,A28)【AI 推導 2026-11-16】
 

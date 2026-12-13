@@ -639,7 +639,8 @@
         "packages/design-system/src/components/DataTable/data-table.spec.md:102 表頭仍在捲動容器外、用 JS 同步 scrollLeft(舊 Q2b 要改的結構)",
         "0.1.0-beta.160 誤收後已做的部分(保留,不進 160):TanStack Table 8.21.3 → 9.3.1、react-virtual 3.13.23 → 3.14.31 + v9 遷移(2ef204f17);單一捲動盒(表頭黏頂、釘選區 sticky、代理捲軸、scrollMargin,20c64174e)。未完成:釘選欄快速捲動 checkerboard 是 main 的 2.6×(上限 1.5×),修法方向未驗證;消費端 v9 遷移 codemod 未做;規格核對未做。保存:tmp/wip-2026-11-25-backup/notes/b160/bl011-wip-20c64174e.bundle(git bundle,b70c5f2d5..20c64174e)+ 報告 notes/b160/reports/datatable-impl.md。user 開始時從這份接",
         "2026-12-13 重核(main c1b414128):packages/design-system/package.json:106-107 `@tanstack/react-table` ^8.21.3、`@tanstack/react-virtual` ^3.13.23;:84-86 `@dnd-kit/core` ^6.3.1 / sortable ^10.0.0 / utilities ^3.2.2;data-table.spec.md:101 三區架構引 AG Grid v33.3.2 原始碼",
-        "2026-12-13 解除暫緩:user 2026-12-13 說「順便開始表格的那個待辦」(source 第 6 則);同日 user 要求研究查證標竿、定了之後直接照著跑(source 第 7 則)。12-04 的 userHold「如果還要很久就暫緩」由這兩則取代"
+        "2026-12-13 解除暫緩:user 2026-12-13 說「順便開始表格的那個待辦」(source 第 6 則);同日 user 要求研究查證標竿、定了之後直接照著跑(source 第 7 則)。12-04 的 userHold「如果還要很久就暫緩」由這兩則取代",
+        "2026-12-13 研究(一手來源:npm registry、AG Grid release-37.0.0 原始碼與文件、TanStack Table 9.3.1 文件、Chromium 原始碼)→ governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md;單一標竿 AG Grid Community 37.0.0、範圍、現況落差與「與標竿的差異」寫進 packages/design-system/src/components/DataTable/data-table.spec.md:31-56;參數照搬的三層前提寫進 data-table-scroll-performance.spec.md「照搬 AG Grid 參數的前提」,並更正同檔「AG Grid 的儲存格是輕量 DOM」一句(ag-grid-react 的格是 memo 的 React 元件,差別在 rAF 內 flushSync 提交)。會改到 user 定過或看得到的四處另開 BL-483 問 user。"
       ],
       "parts": [
         {
@@ -659,8 +660,17 @@
         {
           "source": 1,
           "sentence": "…並仔細研究 ag grid 的最新版和 TanStack的最新版,然後仔細評估我們若要升版到底應該以誰為標竿…",
-          "state": "open",
-          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 照著改),還沒對到落地處"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:31",
+              "anchor": "標竿:AG Grid Community 37.0.0(單一標竿"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:35",
+              "anchor": "對 27 項有文件化的行為"
+            }
+          ]
         },
         {
           "source": 2,
@@ -731,20 +741,66 @@
         {
           "source": 6,
           "sentence": "「研究 AG Grid 和 TanStack 最新版，決定以誰為標竿。」",
-          "state": "open",
-          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 規格寫理由 → 照著改),還沒對到落地處"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:31",
+              "anchor": "標竿:AG Grid Community 37.0.0(單一標竿"
+            }
+          ]
         },
         {
           "source": 6,
           "sentence": "你可以研究，但我認為按照我們目前所有表格的需求可能是 ag grid,你仔細研究查證，然後標竿訂好之後就是直接照著跑，這樣以後遇到問題才有辦理有參照可以解決，否則拼裝車的話沒人知道該怎麼修，我們現在效仿 ag grid 也是同樣原因吧？",
-          "state": "open",
-          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 規格寫理由 → 照著改),還沒對到落地處"
+          "state": "split",
+          "parts": [
+            {
+              "text": "你可以研究，但我認為按照我們目前所有表格的需求可能是 ag grid,你仔細研究查證，",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:35",
+                  "anchor": "對 27 項有文件化的行為"
+                }
+              ]
+            },
+            {
+              "text": "然後標竿訂好之後就是直接照著跑，",
+              "state": "open",
+              "reason": "架構與行為照 AG Grid 37.0.0 改(每列三條 lane、rAF 內提交、參數照搬)在 0.1.0-beta.163 進行中;和 user 定過的行為衝突的四項待 user 決定(data-table.spec.md「與標竿的差異」)"
+            },
+            {
+              "text": "這樣以後遇到問題才有辦理有參照可以解決，否則拼裝車的話沒人知道該怎麼修，",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:33",
+                  "anchor": "東拼西湊的話沒人知道該照誰修"
+                }
+              ]
+            },
+            {
+              "text": "我們現在效仿 ag grid 也是同樣原因吧？",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:35",
+                  "anchor": "只部分成立"
+                }
+              ]
+            }
+          ]
         },
         {
           "source": 6,
           "sentence": "我們表格就是按照這種方式也是因為這種原因吧？",
-          "state": "open",
-          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 規格寫理由 → 照著改),還沒對到落地處"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:35",
+              "anchor": "只部分成立"
+            }
+          ]
         }
       ]
     },
@@ -17533,7 +17589,9 @@
       "verifiedAt": "c1b414128",
       "evidence": [
         "2026-12-13 待辦正本沒有對話框效能的未結項(grep 對話框 / Dialog + 效能 / perf 0 筆),所以新開",
-        "2026-12-13 量法限制:headless 的 rAF 釘在 16.7ms,每幀時間量具無效(meta-patterns M32 (g)),要在看得見的分頁量"
+        "2026-12-13 量法限制:headless 的 rAF 釘在 16.7ms,每幀時間量具無效(meta-patterns M32 (g)),要在看得見的分頁量",
+        "2026-12-13 第一輪 /performance-audit(headless trace、Event Timing、LoAF;不是每幀時間)→ governance/planning/2026-12-13-bl481-dialog-open-close-performance.md:2000 列重頁面上 DS Dialog 開啟做 2 次整頁樣式重算(各約 48ms),裸 Radix 1 次;點擊處理中位數 117ms 對 62ms(CPU 4 倍 460 對 239)。多出那次 = 兩次整頁失效之間先讀版面:packages/design-system/src/hooks/use-truncated.ts:92 首次同步 check()、packages/design-system/src/components/ScrollArea/scroll-area.tsx:104-121 首次 measure;兩處拿掉後 63ms(消融)。對標 Radix / React Aria / MUI / Fluent 四家原始碼(固定 commit 或 tag + 行號,見該檔「對標表」)。",
+        "2026-12-13 同一輪:所有 animate-in / animate-out 浮層(Dialog、Sheet、Popover、DropdownMenu、HoverCard、Tooltip、ContextMenu)的進出場動畫沒交給合成器:tw-animate-css keyframes 含 filter: blur(...),trace compositeFailed = 4096(Chromium 147 kFilterRelatedPropertyMayMovePixels);只拿掉 filter 那一行 → 0。repo 內 0 處用 blur-in / blur-out。"
       ],
       "order": 78,
       "orderReason": "你 2026-12-13 同一句交代(表格升級之後提到),0.1.0-beta.163 起一起做",
@@ -17542,7 +17600,7 @@
           "source": 0,
           "sentence": "…另外元件的效能感覺也可以檢查一下對標世界級的設計系統，尤其是對話框的效能等等",
           "state": "open",
-          "reason": "0.1.0-beta.163 進行中:/performance-audit 與 ≥ 3 家一手來源比對、真瀏覽器量每幀時間,還沒對到落地處"
+          "reason": "0.1.0-beta.163 進行中:第一輪 headless 稽核與 ≥ 3 家對標已完成(governance/planning/2026-12-13-bl481-dialog-open-close-performance.md);開啟多一次整頁重算與浮層動畫不走合成器兩件要修,真瀏覽器每幀時間 / INP 還沒量,還沒對到落地處"
         }
       ]
     },
@@ -17565,6 +17623,26 @@
         "block": "worth-it",
         "component": "worth-check"
       }
+    },
+    {
+      "id": "BL-483",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "datatable-benchmark-conflicts-with-decided-behavior",
+      "valueGate": "③",
+      "askUser": true,
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-sentences"
+      },
+      "title": "DataTable 照 AG Grid 37.0.0 跑會改到畫面或互動的四處,要 user 拍板:凍結欄自動解凍規則(BL-005 已照 user 原話做成 Notion 式)、列撐滿全寬與焦點框疊在格上、Space 放開才觸發與 Ctrl+Space 加選、多欄排序序號的位置",
+      "suggestion": "決策頁附前後對照圖(我們現在 vs AG Grid 37.0.0 同網域實跑),每題給建議:後三題照標竿(依 BL-011 source[6]「標竿訂好之後就是直接照著跑」);第一題的現行規則出自 BL-005 source[1] 的 user 原話,和「直接照著跑」衝突,兩邊並列給 user 選。定了之後照 data-table.spec.md「與標竿的差異」表改程式、規格與閘。",
+      "evidence": [
+        "packages/design-system/src/components/DataTable/data-table.spec.md:51-54「與標竿的差異」四列;一手出處(2026-12-13 協調者以 curl 重讀 release-37.0.0):pinnedColumnService.ts L18 / L36-L79(L76 setColsPinned(columnsToRemove, null) = 永久解凍)/ L190-L235(右側先、左右交替);upgrading-to-ag-grid-37 index.mdoc L80-L81、L117、L183-L185、L191、L195",
+        "governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md §0 第 8 點、§4.4 B6、§8.2「交 user」"
+      ],
+      "verifiedAt": "c1b414128"
     }
   ]
 }
