@@ -3,8 +3,8 @@
   "schemaVersion": 1,
   "role": "template-consumer",
   "release": {
-    "designSystem": "0.1.0-beta.162",
-    "storybookConfig": "0.1.0-beta.162"
+    "designSystem": "0.1.0-beta.163",
+    "storybookConfig": "0.1.0-beta.163"
   },
   "upgradeTrust": {
     "schemaVersion": 1,
@@ -42,10 +42,10 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "6c529f07c13f80849b1c0438e95f2807c3da23b32070c67485fc1988dab1b823",
+    "forkCorpusLockSha256": "57d3bd24b129dad78c83f510c2e9ec6619c8296c7024b175dea7d706f04376e1",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
-    "providerLifecycleSha256": "d5e763fc6749f955a710697aa7bb4d20155bfa5faa95276215118eda0ae62d1c",
+    "providerLifecycleSha256": "892f94e622f16ec7b2d6453365561ac968f98095a77b03c3275d9291fe4017b9",
     "providerInventorySha256": "4db74c7028d2cba95d8dae2a8b5840b6a37718c72b1a5c52af67810003f60734",
     "executionRuntimeSha256": "d9377cc45308731f287d7b1711b7c38fc4e02ff8f84729bcbbf01bb52d136904",
     "commonInstructionSha256": "e005dd01eefcdc711075565ac4068a1cd826c3abe17e37fb491694c53fab5a8c",

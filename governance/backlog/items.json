@@ -616,19 +616,30 @@
           "date": "2026-11-28",
           "quote": "table 框架更新並對齊最新版 ag grid",
           "ref": "governance/planning/user-directed-backlog.md U1(a3330afe)"
+        },
+        {
+          "date": "2026-12-13",
+          "quote": "可以照這個順序然後順便開始表格的那個待辦（升級研究），確保對齊最新版本ag grid 的框架並把所有套件都更新的那個待辦，另外元件的效能感覺也可以檢查一下對標世界級的設計系統，尤其是對話框的效能等等",
+          "ref": "DS 0.1.0-beta.162 發版 session 對話(2026-12-13;交接 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-163.md「user 定的下一步」「BL-011 標竿」兩段)"
+        },
+        {
+          "date": "2026-12-13",
+          "quote": "「研究 AG Grid 和 TanStack 最新版，決定以誰為標竿。」你可以研究，但我認為按照我們目前所有表格的需求可能是 ag grid,你仔細研究查證，然後標竿訂好之後就是直接照著跑，這樣以後遇到問題才有辦理有參照可以解決，否則拼裝車的話沒人知道該怎麼修，我們現在效仿 ag grid 也是同樣原因吧？我們表格就是按照這種方式也是因為這種原因吧？",
+          "ref": "DS 0.1.0-beta.162 發版 session 對話(2026-12-13;交接 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-163.md「user 定的下一步」「BL-011 標竿」兩段)"
         }
       ],
       "rootCause": "datatable-upgrade-all-at-once",
-      "status": "blocked",
-      "verifiedAt": "c706cbf7",
+      "status": "in-progress",
+      "verifiedAt": "c1b414128",
       "evidence": [
         "2026-12-01 BL-159 第一步(標準列高 standardRowHeight、整列置中 verticalAlign)已在 0.1.0-beta.158 做完;列高第二步(原 parts「BL-159-step2」)同日搬成獨立一項 BL-168(目標 0.1.0-beta.159,不等本項;排程理由與 user 原話在 BL-168)",
         "2026-12-01 重核(main c706cbf7):packages/design-system/package.json:106-107 `@tanstack/react-table` ^8.21.3、`@tanstack/react-virtual` ^3.13.23;:84 `@dnd-kit/core` ^6.3.1(行號從 :105-106 / :83 漂移,版本未動)",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/DataTable/data-table.spec.md:102 表頭仍在捲動容器外、center 區以 JS 同步 scrollLeft(Q2b 結構未改)",
-        "2026-12-01 重核(main c706cbf7):時機照 user 定(其他任務都做完之後),目前未開工",
         "packages/design-system/package.json:105-106 `@tanstack/react-table` ^8.21.3、`@tanstack/react-virtual` ^3.13.23;:83 `@dnd-kit/core` ^6.3.1 —— 還沒做升級評估",
         "packages/design-system/src/components/DataTable/data-table.spec.md:102 表頭仍在捲動容器外、用 JS 同步 scrollLeft(舊 Q2b 要改的結構)",
-        "0.1.0-beta.160 誤收後已做的部分(保留,不進 160):TanStack Table 8.21.3 → 9.3.1、react-virtual 3.13.23 → 3.14.31 + v9 遷移(2ef204f17);單一捲動盒(表頭黏頂、釘選區 sticky、代理捲軸、scrollMargin,20c64174e)。未完成:釘選欄快速捲動 checkerboard 是 main 的 2.6×(上限 1.5×),修法方向未驗證;消費端 v9 遷移 codemod 未做;規格核對未做。保存:tmp/wip-2026-11-25-backup/notes/b160/bl011-wip-20c64174e.bundle(git bundle,b70c5f2d5..20c64174e)+ 報告 notes/b160/reports/datatable-impl.md。user 開始時從這份接"
+        "0.1.0-beta.160 誤收後已做的部分(保留,不進 160):TanStack Table 8.21.3 → 9.3.1、react-virtual 3.13.23 → 3.14.31 + v9 遷移(2ef204f17);單一捲動盒(表頭黏頂、釘選區 sticky、代理捲軸、scrollMargin,20c64174e)。未完成:釘選欄快速捲動 checkerboard 是 main 的 2.6×(上限 1.5×),修法方向未驗證;消費端 v9 遷移 codemod 未做;規格核對未做。保存:tmp/wip-2026-11-25-backup/notes/b160/bl011-wip-20c64174e.bundle(git bundle,b70c5f2d5..20c64174e)+ 報告 notes/b160/reports/datatable-impl.md。user 開始時從這份接",
+        "2026-12-13 重核(main c1b414128):packages/design-system/package.json:106-107 `@tanstack/react-table` ^8.21.3、`@tanstack/react-virtual` ^3.13.23;:84-86 `@dnd-kit/core` ^6.3.1 / sortable ^10.0.0 / utilities ^3.2.2;data-table.spec.md:101 三區架構引 AG Grid v33.3.2 原始碼",
+        "2026-12-13 解除暫緩:user 2026-12-13 說「順便開始表格的那個待辦」(source 第 6 則);同日 user 要求研究查證標竿、定了之後直接照著跑(source 第 7 則)。12-04 的 userHold「如果還要很久就暫緩」由這兩則取代"
       ],
       "parts": [
         {
@@ -637,67 +648,103 @@
         }
       ],
       "order": 10,
-      "orderReason": "你定的時機:其他任務都做完之後(11-17「等你把所有該做的任務都做完再說吧？」)",
-      "userHold": {
-        "date": "2026-12-04",
-        "quote": "是同一個，你到底做到什麼地步？快做完了？距離做完還要多久？如果還要很久就暫緩",
-        "ref": "本 chat 2026-12-04(160 範圍誤收 BL-011 的更正);先前原話見 source 2026-09-05「等到目前的問題都修正完成之後才會開始考慮升級方案的進行」、2026-11-17「現在還不是時機吧？等你把所有該做的任務都做完再說吧？」"
-      },
-      "blockedReason": "user 說開始才開始(source 2026-09-05 / 2026-11-17 原話;2026-12-04 確認同一件事後「如果還要很久就暫緩」)。0.1.0-beta.160 誤收:範圍篩選只看 userHold 欄位,本項的「等 user 說開始」只寫在 source 原話與 evidence,沒有 userHold → 被當成可做(M37 以欄位代替性質)。已做的部分保留當日後起點,不刪",
+      "orderReason": "你 2026-12-13 說「順便開始」,0.1.0-beta.163 開工(先前的時機:11-17「等你把所有該做的任務都做完再說吧？」)",
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "…甚至是可以考慮追上最新版本的 ag grid吧?…",
           "state": "open",
-          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 照著改),還沒對到落地處"
         },
         {
           "source": 1,
           "sentence": "…並仔細研究 ag grid 的最新版和 TanStack的最新版,然後仔細評估我們若要升版到底應該以誰為標竿…",
           "state": "open",
-          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 照著改),還沒對到落地處"
         },
         {
           "source": 2,
           "sentence": "關於升級的部分我則要一次就到位的方案，請勿給我拆階段，且做完就是完美包括所有都是最新的，包括tanStack 的套件所有該更新的都要一起更新，應該是基於這個概念給我方案，等到目前的問題都修正完成之後才會開始考慮升級方案的進行",
           "state": "open",
-          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 照著改),還沒對到落地處"
         },
         {
           "source": 3,
           "sentence": "先不上啊，之前不是說表格更新有很多任務要一起規劃？",
           "state": "open",
-          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 照著改),還沒對到落地處"
         },
         {
           "source": 3,
           "sentence": "包括所有我們有用的套件都要更新並重新對標最新版的 ag grid 然後把整個架構更新包括捲動的機制與設計，反正要全部對標才符合我們之前定義的修改標準吧？",
           "state": "open",
-          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 照著改),還沒對到落地處"
         },
         {
           "source": 3,
           "sentence": "因為這樣有問題才有東西可以查證啊，我記得上述這些本來就有記載吧？",
           "state": "open",
-          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 照著改),還沒對到落地處"
         },
         {
           "source": 3,
           "sentence": "所以現在還不是時機吧？",
           "state": "open",
-          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 照著改),還沒對到落地處"
         },
         {
           "source": 3,
           "sentence": "等你把所有該做的任務都做完再說吧？",
           "state": "open",
-          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 照著改),還沒對到落地處"
         },
         {
           "source": 4,
           "sentence": "table 框架更新並對齊最新版 ag grid",
           "state": "open",
-          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 照著改),還沒對到落地處"
+        },
+        {
+          "source": 5,
+          "sentence": "可以照這個順序然後順便開始表格的那個待辦（升級研究），確保對齊最新版本ag grid 的框架並把所有套件都更新的那個待辦，另外元件的效能感覺也可以檢查一下對標世界級的設計系統，尤其是對話框的效能等等",
+          "state": "split",
+          "parts": [
+            {
+              "text": "可以照這個順序",
+              "state": "out-of-scope",
+              "to": "BL-477",
+              "reason": "同意的是協調者列的順序:① 通知 TT、② 整理主資料夾由 162 session 做完;③ 開 0.1.0-beta.163 分支後登記並修 PR 192 審查 10 點(BL-475)、/knowledge-prune 判零捕獲 70 個與重疊 1 對(BL-477)"
+            },
+            {
+              "text": "然後順便開始表格的那個待辦（升級研究），確保對齊最新版本ag grid 的框架並把所有套件都更新的那個待辦，",
+              "state": "open",
+              "reason": "這一句是 user 說開始(解除暫緩);對齊最新版 AG Grid 的架構與套件全更新在 0.1.0-beta.163 進行中,還沒對到落地處"
+            },
+            {
+              "text": "另外元件的效能感覺也可以檢查一下對標世界級的設計系統，尤其是對話框的效能等等",
+              "state": "out-of-scope",
+              "to": "BL-481",
+              "reason": "元件效能對標(對話框優先)另開 BL-481 承接,逐句表在 BL-481"
+            }
+          ]
+        },
+        {
+          "source": 6,
+          "sentence": "「研究 AG Grid 和 TanStack 最新版，決定以誰為標竿。」",
+          "state": "open",
+          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 規格寫理由 → 照著改),還沒對到落地處"
+        },
+        {
+          "source": 6,
+          "sentence": "你可以研究，但我認為按照我們目前所有表格的需求可能是 ag grid,你仔細研究查證，然後標竿訂好之後就是直接照著跑，這樣以後遇到問題才有辦理有參照可以解決，否則拼裝車的話沒人知道該怎麼修，我們現在效仿 ag grid 也是同樣原因吧？",
+          "state": "open",
+          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 規格寫理由 → 照著改),還沒對到落地處"
+        },
+        {
+          "source": 6,
+          "sentence": "我們表格就是按照這種方式也是因為這種原因吧？",
+          "state": "open",
+          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 規格寫理由 → 照著改),還沒對到落地處"
         }
       ]
     },
@@ -1811,7 +1858,7 @@
       "id": "BL-046",
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "84eb821f7",
+      "verifiedAt": "c1b414128",
       "oldIds": [],
       "title": "只剩:合併後 main 一輪讀回(含 0.1.0-beta.162 拆成 a / b 兩格的 Verify static)與 release:status 另列逼近上限的 job —— 161 拆的四者(escape 對照組、TreeView、searchable fields、footer gutter)與 layout (b) / nested-dismiss (0/5) 在 PR 190 全套 run 49015900911 都 < 80%(最高 nested-dismiss 75.8%)",
       "rootCause": "ci-job-timeout-headroom",
@@ -1844,9 +1891,9 @@
         "0.1.0-beta.161 收尾 release:status(HEAD feae0836):protected main 最新一輪 CI 有 18 個 job 逼近或會碰到 timeout(例 escape 對照組 (0/4)、TreeView 鍵盤 + 步驟導覽 + Toast、searchable field keys);鍵依 main 而定,161 合併前不變",
         "2026-12-08 0.1.0-beta.162 BL-348:防線健康 ci-headroom 的鍵不再帶 job 數(原 defense-health/ci-headroom/22、/18 兩條併成上面一條 defense-health/ci-headroom);數字照樣印在 detail",
         "2026-12-10 合回點 2:CI 48469919164 的 verify-browser-focus-inputs 撞 25 分上限被取消,照本項拆成三格 matrix(part a / b / c,ci.yml 該 job 檔頭記逐支 CI 秒數),CI 48482228311 三格全綠(a 18.9 分 → 依 CI 秒數重切,估 15.4 分)。之後 release:status 零捕獲退場候選 0 → 4 個:這三格(job 名加了 (a) / (b) / (c),最近 50 次 PR CI 的擋下紀錄是記在舊名底下,新名還沒有歷史,不等於量到它沒擋過東西)與「CI scope(依改動選 job)」(選 job 的那一步,不跑產品判定)。退不退場照 release:status 交 /knowledge-prune 判;下一條是 release:status 要的鍵",
-        "defense-health/zero-catch",
         "2026-12-13 CI 讀回(沒參與實作的子代理逐日誌讀,報告 scratchpad/cireadback/report.md):PR 190 全套 run 49015900911:escape 對照組六格最高 1136 s(75.7% of 25 分)、TreeView 438/380 s(48.7%/42.2% of 15 分)、searchable fields 最高 856 s(57.1%)、footer gutter 347/426 s(38.6%/47.3%);layout (b) 998 s(66.5%)、Verify static 375 s(41.7%)、nested-dismiss (0/5) 1137 s(75.8%);91 個 job 無一 ≥ 80%。",
-        "2026-12-13 PR 190 57f54eb09 全套 run 49024810131:Verify static(job 150794728714)913 秒撞 timeout-minutes 15 被取消(停在「Focused governance and release SSOT checks」,沒有任何測試紅);main 上同一個 job 11-30 398 秒 → 12-02 656 秒 → 12-07 587 秒(用到上限 44–73%),這一輪各步又慢約一倍(Focus and drag 448 秒 / main 175–344 秒;Registered test scripts 125 秒 / main 27–61 秒)。照 release-orchestrator.mjs「CI 時間餘裕」只拆不調高:0d0affa33 拆兩格 matrix(part b = Focus and drag invariants (static),part a = 其餘每一步、順序不變;上限 15 與 job id 不變),必過檢查只綁彙總三支(infra/governance/desired/github.json)不受影響;release-workflow.test.mjs BL-340 展開名單跟著改,ci-workflow-scope / test-ci-steps-for-changes / test-deep-audit-ci-attestation / governance:check 本機綠"
+        "2026-12-13 PR 190 57f54eb09 全套 run 49024810131:Verify static(job 150794728714)913 秒撞 timeout-minutes 15 被取消(停在「Focused governance and release SSOT checks」,沒有任何測試紅);main 上同一個 job 11-30 398 秒 → 12-02 656 秒 → 12-07 587 秒(用到上限 44–73%),這一輪各步又慢約一倍(Focus and drag 448 秒 / main 175–344 秒;Registered test scripts 125 秒 / main 27–61 秒)。照 release-orchestrator.mjs「CI 時間餘裕」只拆不調高:0d0affa33 拆兩格 matrix(part b = Focus and drag invariants (static),part a = 其餘每一步、順序不變;上限 15 與 job id 不變),必過檢查只綁彙總三支(infra/governance/desired/github.json)不受影響;release-workflow.test.mjs BL-340 展開名單跟著改,ci-workflow-scope / test-ci-steps-for-changes / test-deep-audit-ci-attestation / governance:check 本機綠",
+        "2026-12-13 零捕獲退場候選(defense-health/zero-catch)的逐支判定移到 BL-477;本項只管 CI 時間"
       ]
     },
     {
@@ -4691,10 +4738,11 @@
         "2026-12-01 實量(Chromium,出貨 tokens.css):--on-emphasis-dark 淺 / 深兩主題不透明度 217/255(semantic.css:227 = var(--black-a85));疊在淺色 yellow-6 / amber-6 / lime-6 / --warning 上 = rgb(38,31,5) / (37,25,4) / (26,32,0) / (38,31,5),深色 rgb(38,32,7) / (38,27,9) / (27,33,7) / (38,32,7);單一實色 rgb(38,38,38) 對比 10.17 / 7.65 / 8.70(現況 11.02 / 8.70 / 9.65)",
         "消費者:packages/design-system/src/tokens/categorical-color.ts:111、:114、:115、:158、:161、:162(yellow / amber / lime 實心)、color.spec.md:293(bg-warning 實心)",
         "判定記在 packages/design-system/src/tokens/color/color.spec.md:100「同族盤點」",
-        "2026-12-11 協調者核對 triage-ro-A 列的「要 user 選」:選項丙 = 畫面不變,依據 tokens/color/color.spec.md:99-100(user 12-01 原話的【AI 解讀】範圍)與本項 evidence[0] 的對比實量 → dropped。user 2026-12-11 原話(逐字):「你看有什麼「真的確定」要我決策的趕快列出來弄成成品讓我決策，如果都沒有就算了」"
+        "2026-12-11 協調者核對 triage-ro-A 列的「要 user 選」:選項丙 = 畫面不變,依據 tokens/color/color.spec.md:99-100(user 12-01 原話的【AI 解讀】範圍)與本項 evidence[0] 的對比實量 → dropped。user 2026-12-11 原話(逐字):「你看有什麼「真的確定」要我決策的趕快列出來弄成成品讓我決策，如果都沒有就算了」",
+        "2026-12-13 TT 對帳:workspace UP-14(2026-11-27)就是下游回報亮色實心 Tag 裡 emoji 變淡,且寫著 DS 記成 BL-169「只記未排」—— 12-11 droppedReason 寫的「沒有下游回報」不成立(M36 來源升格,已更正)。user 2026-12-13 原話(逐字):「up14 已經解決, 跟他說」"
       ],
       "oldIds": [],
-      "droppedReason": "維持現狀(triage-ro-A 選項丙),協調者 2026-12-11 判定、不問 user:三種亮色實心底上的深字對比現況 11.02 / 8.70 / 9.65 都過;user 12-01「確保跟主色字搭配時沒有透明度」照字面最窄範圍是 --foreground 家族(tokens/color/color.spec.md:99-100 已寫明、同族盤點判不修),延伸到 --on-emphasis-dark 是 AI 擴大範圍;沒有下游回報、不是 user 看得到的錯,改了反而是畫面變化(feedback_propose_discipline Sub-rule 8 範圍取字面最窄、Sub-rule 9 沒證明是問題不開新戰場)。日後有人回報 emoji 變淡,再以該回報開新項"
+      "droppedReason": "維持現狀(triage-ro-A 選項丙),協調者 2026-12-11 判定、不問 user:三種亮色實心底上的深字對比現況 11.02 / 8.70 / 9.65 都過;user 12-01「確保跟主色字搭配時沒有透明度」照字面最窄範圍是 --foreground 家族(tokens/color/color.spec.md:99-100 已寫明、同族盤點判不修),延伸到 --on-emphasis-dark 是 AI 擴大範圍;下游回報 workspace UP-14(2026-11-27)user 2026-12-13 定為已解決(「up14 已經解決, 跟他說」;12-11 原寫「沒有下游回報」不成立,已更正)、不是 user 看得到的錯,改了反而是畫面變化(feedback_propose_discipline Sub-rule 8 範圍取字面最窄、Sub-rule 9 沒證明是問題不開新戰場)。日後再有回報 emoji 變淡,再以該回報開新項"
     },
     {
       "id": "BL-171",
@@ -17336,17 +17384,161 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "456852b51",
+      "verifiedAt": "c1b414128",
       "valueGate": "recordOnly",
       "rootCause": "browser-gate-instrument-fail-prose-without-rerun-marker",
       "title": "其他瀏覽器閘「儀器失效」紅燈行沒帶 INSTRUMENT-FAIL 標記:偶發沒量到時 CI 不會自動重跑",
-      "suggestion": "判只記:BL-472 同族,這次沒有紅;要逐支判定(同一步驟別的行已帶標記的不用改,例 StoryRenderInstrumentError 的訊息本身就帶;重跑也不會好的確定性失效不該帶)。再有一支因此整輪紅就改判 ②開工,並評估加一道靜態檢查:瀏覽器閘的紅燈行寫「儀器失效」卻沒有 INSTRUMENT_FAIL_MARKER 就紅(機械面,M37)",
+      "suggestion": "判只記:BL-472 同族,這次沒有紅;要逐支判定(同一步驟別的行已帶標記的不用改,例 StoryRenderInstrumentError 的訊息本身就帶;重跑也不會好的確定性失效不該帶)。再有一支因此整輪紅就改判 ②開工,並評估加一道靜態檢查:瀏覽器閘的紅燈行寫「儀器失效」卻沒有 INSTRUMENT_FAIL_MARKER 就紅(機械面,M37)。另(PR 192 規格核對非必修 ⑧):每個失敗步驟都印了標記才自動重跑(ci-instrument-rerun.yml:121),所以加標記的那一步若同時有產品紅,會照原設計被重跑一次 —— 加標記時確認那一步的儀器失效與產品判定分得開;composition-fidelity-visual-diff 的底線版 INSTRUMENT_FAIL 一併改成連字號版",
       "evidence": [
-        "2026-12-13 grep 瀏覽器閘裡寫「✗ …儀器失效」且同一行沒有 INSTRUMENT 的紅燈行(不含 selftest 行):agent-decision-card-option-press-invariant(1)�agent-fab-hit-area-invariant(1)�agent-url-registry-demo-invariant(1)�agent-panel-reopen-state(3)�agent-logo-continuity-invariant(1)�button-variant-invariant(1)�color-scheme-invariant(1)�data-table-hover-latency(1)�data-table-invariants(4)�data-table-scrollbar-visibility(1)�data-table-scrollbar-color(1)�data-table-scroll-cost(1)�data-table-scroll-perception(1)�doc-heading-inventory-invariant(1)�form-gap-token-invariant(2)�layout-body-edges-invariant(1)�menu-message-row-invariant(1)�overflow-reveal-selected-invariant(2)�overlay-shortcut-scope-invariant(1)�pagination-narrow-ladder-invariant(1)�section-gap-invariant(1)�sidebar-standalone-collapse-invariant(1)�shared-carrier-and-selection-focus(1)�story-demo-focus-invariant(1)�tag-field-vertical-inset(1);data-table-fast-scroll 剩的 1 行是「判定結果不明」,刻意不加(BL-472)"
+        "2026-12-13 重算(main c1b414128;取代舊一條 —— 舊的那條有 24 個 U+FFFD,BSD `paste -sd'、'` 把多位元組分隔字拆成位元組,這次改由 node 串接):指令 `git grep -n \"✗.*儀器失效\" -- 'scripts/gates/browser/*.mjs' | grep -v INSTRUMENT | grep -vi selftest | cut -d: -f1 | sort -u` → 36 支。排除:data-table-fast-scroll(剩的是「判定結果不明」,刻意不加,BL-472)、dialog-height-invariant(:77 印 error.message 已帶標記,:238 / :269 / :305 明寫標記,:334 是 H5 selftest)、measure-action-dividers(:120 印 error.message、:126 明寫);再排除 selftest / 對照組行 data-table-filter-group-spacing-invariant:647、searchable-field-keys-invariant:1388 / :1394 → 剩 31 支(括號 = 行數):agent-decision-card-option-press-invariant(1)、agent-fab-hit-area-invariant(1)、agent-logo-continuity-invariant(1)、agent-panel-reopen-state(3)、agent-url-registry-demo-invariant(1)、avatar-anchor-box-invariant(1)、button-variant-invariant(1)、color-scheme-invariant(1)、composition-fidelity-visual-diff(1)、data-table-hover-latency(1)、data-table-invariants(4)、data-table-scroll-cost(1)、data-table-scroll-perception(1)、data-table-scrollbar-color(1)、data-table-scrollbar-visibility(1)、doc-heading-inventory-invariant(1)、field-text-left-edge-invariant(1)、focus-geometry-browser-audit(1)、form-gap-token-invariant(2)、layout-body-edges-invariant(1)、menu-message-row-invariant(1)、overflow-reveal-selected-invariant(2)、overlay-list-as-region-invariant(1)、overlay-shortcut-scope-invariant(1)、pagination-narrow-ladder-invariant(1)、section-gap-invariant(1)、select-all-footer-invariant(1)、shared-carrier-and-selection-focus(1)、sidebar-standalone-collapse-invariant(1)、story-demo-focus-invariant(3)、tag-field-vertical-inset(1)",
+        "2026-12-13 舊記 25 支漏了 6 支:avatar-anchor-box-invariant、field-text-left-edge-invariant、overlay-list-as-region-invariant、select-all-footer-invariant(把 error.detail 推進清單、沒帶標記,印「! 儀器失效 <story>(kind)」)、focus-geometry-browser-audit(只有 :376 未知元件那一行帶標記,:627 沒有)、composition-fidelity-visual-diff(:449 印底線版 INSTRUMENT_FAIL,ci-instrument-rerun.yml:121 的 /INSTRUMENT-FAIL/ 認不得)",
+        "2026-12-13 31 支裡 22 支同一支別的輸出已帶標記(grep `error\\.message}` / INSTRUMENT_FAIL_MARKER / INSTRUMENT-FAIL;同一步驟有一行帶標記,重跑判定就認):agent-decision-card-option-press-invariant、agent-fab-hit-area-invariant、agent-logo-continuity-invariant、agent-panel-reopen-state、agent-url-registry-demo-invariant、button-variant-invariant、data-table-hover-latency、data-table-invariants、data-table-scroll-cost、data-table-scroll-perception、data-table-scrollbar-visibility、doc-heading-inventory-invariant、field-text-left-edge-invariant、focus-geometry-browser-audit、layout-body-edges-invariant、menu-message-row-invariant、overflow-reveal-selected-invariant、pagination-narrow-ladder-invariant、section-gap-invariant、sidebar-standalone-collapse-invariant、story-demo-focus-invariant、tag-field-vertical-inset;9 支整支都沒有:avatar-anchor-box-invariant、color-scheme-invariant、composition-fidelity-visual-diff、data-table-scrollbar-color、form-gap-token-invariant、overlay-list-as-region-invariant、overlay-shortcut-scope-invariant、select-all-footer-invariant、shared-carrier-and-selection-focus —— 同一步驟是否已被別的行覆蓋要開工時逐支判"
       ],
       "goalLink": {
         "none": "單一閘偶發沒量到時的自動重跑覆蓋面,再紅才對目標組成"
       }
+    },
+    {
+      "id": "BL-475",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "valueGate": "③",
+      "rootCause": "pr192-spec-review-non-must-fix-findings",
+      "title": "PR 192(BL-471 / BL-472)規格核對的 10 條非必修:②③④⑤⑥ 這一版修掉,①⑨ 改正 BL-473 的證據,⑦⑩ 記 BL-476,⑧ 併進 BL-473",
+      "suggestion": "② test-fast-scroll-gate-policy.mjs 三格要求帶 INSTRUMENT-FAIL、補「沒有受測建置」一格;③ localCommitMessages 抽出、用暫存 git repo 測範圍(不含 base)、順序(由舊到新)、多行說明不被切、缺 commit / 別的 repo 的錯誤訊息;④ ghShim 檔頭說明移回 ghShim 旁並提 readCommitMessages;⑤ gh-shim pr merge 的 squash 說明檢查移到草稿轉正式之前(串不齊就什麼都不改);⑥ 範本 / workspace 的 PR 不叫人在 DS 的 clone 裡 git fetch,改說讀不到別的 repo 的 commit",
+      "evidence": [
+        "2026-12-13 ② scripts/tests/lib/test-fast-scroll-gate-policy.mjs:G-P 機制量不到、機制讀不到(setup 缺)、參考 0 / 分支有空白卻沒有白幀序列三格加 (INSTRUMENT-FAIL) 要求,新增「只有參考與 A/A、沒有受測建置」一格;node 跑 312 格 EXIT 0;突變(拿掉 data-table-fast-scroll.mjs:1492 / :1502 / :1563 三處標記)→ EXIT 1、4 格紅,還原後閘檔 git diff 為空",
+        "2026-12-13 ③⑤⑥ scripts/tools/release-orchestrator.mjs:新 export localCommitMessages({ baseSha, headSha, repository })(git log --reverse --format=%B%x00 base..head;別的 repo → 不叫人 fetch);squashMessageFor 帶 repository;gh-shim pr merge 先判 squash 說明再轉草稿。infra/governance/test/release-workflow.test.mjs「BL-340 合併前 exact head 全套綠…」加:串不齊的草稿只 GET、串得齊的草稿 GET → graphql 轉正式 → PUT 合併、暫存 git repo 四格(範圍、順序、多行、缺 commit、別的 repo、短 sha)。突變:拿掉 --reverse / squash 檢查排回轉正式之後 / 關掉跨 repo 判斷 → 各自紅;還原後全檔 60 項全綠",
+        "2026-12-13 ④ release-orchestrator.mjs ghShim 的 JSDoc 移到 ghShim 定義旁,補 readCommitMessages 一句",
+        "2026-12-13 ①⑨ BL-473 evidence 重寫(去掉 24 個 U+FFFD、寫明指令與排除條件、36 → 31 支、舊記漏的 6 支);⑦⑩ → BL-476;⑧ → BL-473 suggestion"
+      ],
+      "goalLink": {
+        "none": "發版流程可靠性(squash 說明串齊、量具標記的測試覆蓋)"
+      },
+      "doneRef": "0.1.0-beta.163"
+    },
+    {
+      "id": "BL-476",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c1b414128",
+      "valueGate": "recordOnly",
+      "rootCause": "squash-default-message-commit-cap-unpinned",
+      "title": "合併說明「≤ 250 個 commit 照 GitHub 預設串」靠 repo 的 squash 預設說明設定,沒有正本釘住;> 250 的自己串那條路沒對真 GitHub API 跑過",
+      "suggestion": "只記(PR 192 規格核對非必修 ⑦⑩):⑦ 在 release-workflow.json 或 repo 設定讀回釘住 squash_merge_commit_message = COMMIT_MESSAGES(設定被改 → 紅),否則 ≤ 250 也可能只剩標題(M37 以設定代替性質);⑩ 下一個 > 250 commit 的 PR 合併時讀回 main 的 commit 說明逐一比對每個 commit 說明都在。再出一次 backlog-reconcile 因 squash 說明不齊而紅就改判 ②",
+      "evidence": [
+        "2026-12-13 scripts/tools/release-orchestrator.mjs:1246 GITHUB_SQUASH_DEFAULT_COMMIT_CAP = 250;≤ 250 時合併不帶 commit_message,說明內容完全取決於 repo 的 squash 預設說明設定,repo 正本沒有讀回這個設定",
+        "2026-12-13 > 250 那條路只在 release-workflow.test.mjs 以假 transport 測過;PR 190 那一次實際串出的說明 590,796 位元組沒有對真 GitHub API 送過(被拒會大聲失敗,不會靜默)"
+      ],
+      "goalLink": {
+        "none": "發版流程可靠性(合併說明完整,backlog-reconcile 前提)"
+      }
+    },
+    {
+      "id": "BL-477",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "in-progress",
+      "verifiedAt": "c1b414128",
+      "valueGate": "③",
+      "rootCause": "zero-catch-ci-checks-never-judged",
+      "title": "CI 零捕獲退場候選 70 個與重疊 1 對逐支判退場 / 合併 / 留(/knowledge-prune D6);之前只靠 BL-046 的證據點名過關、沒人逐一判過",
+      "suggestion": "照 packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md D6:只移除有證據的噪音;罕見但後果重的(安全、發版、供應鏈)留;改名 / 分片造成的假候選(名字 ≠ 身分,M37)先歸併再判。判定與 CI 實際改動在 0.1.0-beta.163 分支",
+      "evidence": [
+        "defense-health/zero-catch",
+        "2026-12-13 npm run release:status(本機 ds163,main c1b414128):最近 50 輪 PR CI、17 輪失敗,零捕獲退場候選 70 個(scripts/lib/defense-health.mjs:474 起算);重疊 1 對(Verify static › Verify the shipped Storybook manifest 對 Verify browser(a11y axe baseline gate) › Axe…,a=2 b=0 c=1、突變量不到)—— 那一對 BL-439 已判留",
+        "2026-12-13 70 個裡大量是改名 / 分片留下的名字(例 Hook CI replay 1–5/6、escape and focus 0–5/6、overlay nested dismiss 0–4/5),同一道檢查換了名字就算成「從沒擋過」—— 讀數以名字代替檢查本身(M37),判定時要一併處理量法"
+      ],
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-check"
+      }
+    },
+    {
+      "id": "BL-478",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c1b414128",
+      "valueGate": "②",
+      "rootCause": "release-auto-new-pr-ci-run-not-yet-visible",
+      "title": "release:auto 剛建 PR 時 CI run 還沒出現就判「沒有全套」、再觸發一輪,把第一輪取消;取消的那一輪又被讀成紅而停下",
+      "suggestion": "兩處都改:(1) 這個 head 一個 pull_request 的 run 都還沒有時,先等 run 出現(有上限)再判要不要觸發全套;(2) gh-shim pr checks --watch 遇到 cancelled 的必過列,同一個 head 上守護 main 的 workflow 還有一輪在跑就繼續等,沒有才算紅(取消沒有裁決,M37 第八種形狀:沒觀察到 ≠ 沒發生)",
+      "evidence": [
+        "2026-12-13 PR 193(BL-474)release:auto 第 6 輪 exit 1:建 PR 後立刻讀,classifyFullSuite 回「這個 head 沒有任何 pull_request 的 CI run」(scripts/lib/ci-full-suite.mjs:194)→ FULL_SUITE_TRIGGERED(scripts/tools/release-orchestrator.mjs:4167-4174)開 run 49069653847 → concurrency 取消第一輪 49069641290 → gh-shim pr checks --watch 把被取消的 Verify 當 cancel 列(release-orchestrator.mjs:1396-1400 cancel 與 fail 同等)→ 丟「required checks failed」",
+        "2026-12-13 fullSuiteStepStatus(release-orchestrator.mjs:3460-3471)只處理「rollup failed + 正式 PR 有一輪在跑」;rollup 因必過列缺席補成 expected / pending 時會走到 :4184 的 --watch,那一段不看同 head 是否還有一輪在跑"
+      ],
+      "goalLink": {
+        "none": "發版流程可靠性(新 PR 不白跑一輪全套、不假紅停下)"
+      }
+    },
+    {
+      "id": "BL-479",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c1b414128",
+      "valueGate": "②",
+      "rootCause": "skill-run-evidence-read-from-own-git-dir-only",
+      "title": "技能執行紀錄只讀「這份 git 目錄」:在乾淨副本發版時讀不到主工作目錄記下的 /canonical-reviewer、/governance-health,防線健康誤判到期而擋合併",
+      "suggestion": "照發版同意的做法(GOVERNANCE_RELEASE_CONSENT_DIR,release-orchestrator.mjs:31;找另一份 checkout 的 ifConsentWasGivenInAnotherCheckout :4227)給技能紀錄一個同樣的指向,或由 git common dir 讀;讀到的紀錄仍要綁同一個 repo 與時間窗,不得放寬成「任何地方有一份就算」",
+      "evidence": [
+        "2026-12-13 scripts/lib/defense-health.mjs:742 lastSkillRun(gitDirectory, skill) 只讀 <gitDir>/governance-runtime/evidence/skill-runs/<skill>.json;release-orchestrator.mjs:3876 / :3879 傳的是這份 checkout 的 absoluteGitDir",
+        "2026-12-13 162 發版:第一次 release:auto 停在 DEFENSE_ESCALATION_UNTRACKED —— /canonical-reviewer、/governance-health 的紀錄只在 ds162 的 .git,副本 govclone2 沒有;當時手動把兩份原紀錄(時間戳不改)複製過去才續跑(交接 NEXT-SESSION-163.md「發版」段)"
+      ],
+      "goalLink": {
+        "none": "發版流程可靠性(在副本發版時讀得到技能紀錄)"
+      }
+    },
+    {
+      "id": "BL-480",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c1b414128",
+      "valueGate": "②",
+      "rootCause": "release-self-audit-misses-defense-health-untracked",
+      "title": "發版前自我稽核 0 未解卻沒看防線健康「沒有待辦點名的發現」:對 user 說準備好了,release:auto 合併前仍會擋下",
+      "suggestion": "release-self-audit.mjs 加一項:讀 readDefenseHealth + defenseMergeStop(與 release:auto 合併那一步同一支判定),有沒點名的發現 = 未解;M37 —— 「自我稽核 0 未解」被當成「合併前不會再被擋」",
+      "evidence": [
+        "2026-12-13 scripts/tools/release-self-audit.mjs(961 行)grep defense / defenseMergeStop / readDefenseHealth 0 筆;合併那一步的停點在 release-orchestrator.mjs 合併段 defenseMergeStop(report.defenseHealth)",
+        "2026-12-13 162 發版:govclone2 record + verify = 0 未解後要了同意,release:auto 隨即停在 DEFENSE_ESCALATION_UNTRACKED(交接 NEXT-SESSION-163.md「發版」段)"
+      ],
+      "goalLink": {
+        "none": "發版流程可靠性(自我稽核與合併停點判同一件事)"
+      }
+    },
+    {
+      "id": "BL-481",
+      "oldIds": [],
+      "title": "元件效能對標世界級設計系統,對話框優先:先跑 /performance-audit,再取 ≥ 3 家一手來源比;每幀時間在本機看得見的真瀏覽器量",
+      "kind": "user-directed",
+      "source": [
+        {
+          "date": "2026-12-13",
+          "quote": "…另外元件的效能感覺也可以檢查一下對標世界級的設計系統，尤其是對話框的效能等等",
+          "ref": "DS 0.1.0-beta.162 發版 session 對話(2026-12-13;交接 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-163.md「user 定的下一步」「BL-011 標竿」兩段)"
+        }
+      ],
+      "rootCause": "component-performance-benchmark-dialog-first",
+      "status": "in-progress",
+      "verifiedAt": "c1b414128",
+      "evidence": [
+        "2026-12-13 待辦正本沒有對話框效能的未結項(grep 對話框 / Dialog + 效能 / perf 0 筆),所以新開",
+        "2026-12-13 量法限制:headless 的 rAF 釘在 16.7ms,每幀時間量具無效(meta-patterns M32 (g)),要在看得見的分頁量"
+      ],
+      "order": 78,
+      "orderReason": "你 2026-12-13 同一句交代(表格升級之後提到),0.1.0-beta.163 起一起做",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "…另外元件的效能感覺也可以檢查一下對標世界級的設計系統，尤其是對話框的效能等等",
+          "state": "open",
+          "reason": "0.1.0-beta.163 進行中:/performance-audit 與 ≥ 3 家一手來源比對、真瀏覽器量每幀時間,還沒對到落地處"
+        }
+      ]
     }
   ]
 }

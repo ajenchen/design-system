@@ -76,8 +76,10 @@ function fail(errors, message) { errors.push(message) }
 //   evidence(AI 記下的 user 時機):BL-011「時機照 user 定(其他任務都做完之後),目前未開工」。
 export const USER_TIMING_HOLD_QUOTE_RE = /不是時機|(?:之後|以後)才(?:會)?(?:開始|考慮)|(?:之後|以後|做完|完成)再說|(?:就|先)暫緩/
 export const USER_TIMING_HOLD_EVIDENCE_RE = /時機照\s*user\s*定|user\s*說開始才開始|等\s*user\s*說開始/
-// user 說開始(要比最後一句保留晚):「可以開始」「現在開始」「開始做吧」「開工」。同一句裡也有保留字樣的不算(「之後才會開始考慮」)。
-export const USER_START_QUOTE_RE = /(?:可以|現在|那就|就)開始(?:做|吧|了)?|開始做吧|開工/
+// user 說開始(要比最後一句保留晚):「可以開始」「現在開始」「開始做吧」「開工」「順便開始」。同一句裡也有保留字樣的不算(「之後才會開始考慮」)。
+// 「順便開始」:2026-12-13 BL-011 user 原話「可以照這個順序然後順便開始表格的那個待辦（升級研究）…」—— 用詞清單是 AI 列的,
+// user 實際說開始的字樣不在清單裡就會把已放行的項判成仍暫緩(M37:清單代替「user 有沒有說開始」),照實際原話補。
+export const USER_START_QUOTE_RE = /(?:可以|現在|那就|就|順便)開始(?:做|吧|了)?|開始做吧|開工/
 
 /**
  * 純函式:一個待辦項是不是「user 的時機保留只寫在文字裡、沒有 userHold 欄位」。
@@ -777,6 +779,7 @@ function selftest(root = ROOT) {
       ['evidence「時機照 user 定」、沒有 userHold', open({ evidence: ['重核:時機照 user 定(其他任務都做完之後),目前未開工'] }), true],
       ['同一句原話、有 userHold(blocked)', open({ status: 'blocked', userHold: { date: '2026-12-04', quote: '就暫緩', ref: 'x' }, source: [{ date: '2026-11-17', quote: '現在還不是時機吧' }] }), false],
       ['保留之後 user 說「可以開始做了」', open({ source: [{ date: '2026-11-17', quote: '現在還不是時機吧' }, { date: '2026-12-05', quote: '可以開始做了' }] }), false],
+      ['保留之後 user 說「順便開始表格的那個待辦」(2026-12-13 BL-011 實際原話)', open({ source: [{ date: '2026-11-17', quote: '現在還不是時機吧' }, { date: '2026-12-13', quote: '可以照這個順序然後順便開始表格的那個待辦（升級研究）' }] }), false],
       ['「可以開始」在保留之前(之後又保留)', open({ source: [{ date: '2026-11-01', quote: '可以開始' }, { date: '2026-11-17', quote: '現在還不是時機吧' }] }), true],
       ['只有 suggestion 寫 AI 的條件「有產品要用時再做」', open({ suggestion: '有產品要用徽章時再做', source: [{ date: '2026-11-20', quote: '徽章要支援數字' }] }), false],
       ['已做完的項(done)不判', open({ status: 'done', source: [{ date: '2026-11-17', quote: '現在還不是時機吧' }] }), false],
@@ -787,11 +790,13 @@ function selftest(root = ROOT) {
       results.push(got === want)
       console.log(`${got === want ? 'PASS' : 'FAIL'}  時機保留判定表:${label} → ${got ? '紅' : '綠'}(應${want ? '紅' : '綠'})`)
     }
-    // 真實正本:找原話 / evidence 有時機保留的未結項(BL-011),拿掉 userHold → 紅且點名它;帶上 userHold(現行正本有就用原本那份)→ 綠
-    const probe = doc.items.find(item => OPEN_STATUSES.has(item.status) && timingHoldWithoutUserHold({ ...item, userHold: undefined }))
+    // 真實正本:找原話 / evidence 有時機保留的未結項(BL-011),拿掉 userHold 與 user 說開始的原話 → 紅且點名它;帶上 userHold(現行正本有就用原本那份)→ 綠。
+    // 說開始的原話一起拿掉:user 放行後(2026-12-13 BL-011)正本裡就沒有「保留中」的樣本了,不拿掉這個對照組會永遠找不到樣本
+    const withoutStart = (item) => ({ ...item, userHold: undefined, source: (item.source || []).filter(source => !USER_START_QUOTE_RE.test(source.quote) || USER_TIMING_HOLD_QUOTE_RE.test(source.quote)) })
+    const probe = doc.items.find(item => OPEN_STATUSES.has(item.status) && timingHoldWithoutUserHold(withoutStart(item)))
     if (!probe) { results.push(false); console.log('FAIL  時機保留真實對照:正本裡找不到原話寫了時機保留的未結項(儀器失效:沒有樣本)') } else {
       const named = (errors) => errors.filter(error => error.startsWith(`${probe.id}: `) && error.includes('userHold 欄位'))
-      const unheld = clone(); delete unheld.items.find(item => item.id === probe.id).userHold
+      const unheld = clone(); { const target = unheld.items.find(item => item.id === probe.id); delete target.userHold; target.source = withoutStart(target).source }
       const held = clone(); Object.assign(held.items.find(item => item.id === probe.id), {
         status: 'blocked', blockedReason: probe.blockedReason ?? 'user 說開始才開始(對照組)',
         userHold: probe.userHold ?? { date: '2026-12-04', quote: '如果還要很久就暫緩', ref: '對照組' },

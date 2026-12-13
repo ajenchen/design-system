@@ -92,6 +92,7 @@ import {
   classifyTagRefRead,
   ghShim,
   GITHUB_SQUASH_DEFAULT_COMMIT_CAP,
+  localCommitMessages,
   lookupBranchPullRequest,
   publishInputsUnreadableMessage,
   pullRequestUnreadableMessage,
@@ -3051,11 +3052,12 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.throws(() => ghShim(['pr', 'ready', '5', '--repo', 'o/r'], { transport: stuck.t }), /mark draft PR ready failed/)
   // (6b) BL-471:gh-shim pr merge —— commit 數超過 GitHub squash 預設說明的上限(250)才明寫說明;串不齊就不合併(不送 PUT)
   const headSha = 'a'.repeat(40)
-  const mergeFor = (commits) => {
+  const mergeFor = (commits, draft = false) => {
     const sent = []
     const t = (method, path, opts = {}) => {
       sent.push({ method, path, body: opts.body ? JSON.parse(opts.body) : null })
-      if (method === 'GET') return { ok: true, code: 200, text: JSON.stringify({ number: 5, title: '0.1.0-beta.999', draft: false, commits, base: { sha: 'b'.repeat(40) }, head: { sha: headSha, ref: 'pkg/x' } }) }
+      if (method === 'GET') return { ok: true, code: 200, text: JSON.stringify({ number: 5, title: '0.1.0-beta.999', draft, node_id: 'PR_x', commits, base: { sha: 'b'.repeat(40) }, head: { sha: headSha, ref: 'pkg/x' } }) }
+      if (path === 'graphql') return { ok: true, code: 200, text: JSON.stringify({ data: { markPullRequestReadyForReview: { pullRequest: { isDraft: false } } } }) }
       return { ok: true, code: 200, text: '{}' }
     }
     return { sent, t }
@@ -3069,7 +3071,7 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   const big = mergeFor(total)
   let readWith = null
   assert.equal(ghShim(mergeArgs, { transport: big.t, readCommitMessages: (range) => { readWith = range; return { ok: true, messages } } }).ok, true)
-  assert.deepEqual(readWith, { baseSha: 'b'.repeat(40), headSha }, '讀的是 PR base..合併的那個 head')
+  assert.deepEqual(readWith, { baseSha: 'b'.repeat(40), headSha, repository: 'o/r' }, '讀的是 PR base..合併的那個 head,並帶 PR 所在的 repo')
   assert.equal(big.sent[1].body.commit_title, '0.1.0-beta.999 (#5)')
   assert.equal(big.sent[1].body.commit_message, messages.map((message) => `* ${message}`).join('\n\n'), '每個 commit 都在、由舊到新、格式同 GitHub')
   assert.match(big.sent[1].body.commit_message, /^\* 第 1 個 commit\n\n夾具 BL-90\n\n\* 第 2 個/, '最舊的那個(GitHub 預設會丟掉的)在最前面')
@@ -3082,6 +3084,38 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   const noCount = mergeFor(undefined)
   assert.throws(() => ghShim(mergeArgs, { transport: noCount.t }), /讀不到 PR 的 commit 數/)
   assert.equal(noCount.sent.length, 1, '讀不到 commit 數:不送合併')
+  // PR 192 規格核對非必修 ⑤:串不齊時 PR 原封不動 —— 草稿 PR 不先轉正式(squash 說明檢查排在任何改動之前)
+  const draftShort = mergeFor(total, true)
+  assert.throws(() => ghShim(mergeArgs, { transport: draftShort.t, readCommitMessages: () => ({ ok: true, messages: messages.slice(1) }) }), /對不上 —— 不合併/)
+  assert.deepEqual(draftShort.sent.map((call) => call.method), ['GET'], '串不齊的草稿 PR:只讀、不轉正式、不合併')
+  const draftOk = mergeFor(total, true)
+  assert.equal(ghShim(mergeArgs, { transport: draftOk.t, readCommitMessages: () => ({ ok: true, messages }) }).ok, true)
+  assert.deepEqual(draftOk.sent.map((call) => `${call.method} ${call.path}`), ['GET repos/o/r/pulls/5', 'POST graphql', 'PUT repos/o/r/pulls/5/merge'], '串得齊的草稿 PR:先讀、再轉正式、最後合併')
+  // PR 192 規格核對非必修 ③ ⑥:localCommitMessages 用真的 git 跑 —— 範圍(不含 base)、多行說明不被切開、由舊到新;別的 repo 不叫人 fetch
+  {
+    const repo = mkdtempSync(join(tmpdir(), 'squash-messages-'))
+    try {
+      const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.invalid', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' } }).trim()
+      git('init', '-q', '-b', 'main')
+      const commit = (message) => { git('commit', '-q', '--allow-empty', '-m', message); return git('rev-parse', 'HEAD') }
+      // 合成編號用組字串拼(寫死會被待辦正本的單一住處防線當成「指向不存在的待辦」)
+      const fixtureId = ['BL', '901'].join('-')
+      const base = commit('base:不在範圍裡')
+      commit(`第一個\n\n第二段 ${fixtureId}`)
+      commit('第二個')
+      const head = commit('第三個\n\n多行\n說明')
+      const read = localCommitMessages({ baseSha: base, headSha: head, repository: 'o/r', cwd: repo, localRepository: 'o/r' })
+      assert.deepEqual(read, { ok: true, messages: [`第一個\n\n第二段 ${fixtureId}`, '第二個', '第三個\n\n多行\n說明'] }, '只收 base 之後的、由舊到新、多行說明整則保留')
+      const missing = localCommitMessages({ baseSha: 'c'.repeat(40), headSha: head, cwd: repo, localRepository: 'o/r' })
+      assert.equal(missing.ok, false)
+      assert.match(missing.reason, /先 git fetch 再重跑/, '同一個 repo 缺 commit:叫人 fetch')
+      const other = localCommitMessages({ baseSha: base, headSha: head, repository: 'o/template', cwd: repo, localRepository: 'o/r' })
+      assert.equal(other.ok, false)
+      assert.match(other.reason, /這個 PR 在 o\/template,本機這份 git 是 o\/r 的 clone/)
+      assert.doesNotMatch(other.reason, /先 git fetch/, '別的 repo:fetch 補不到,不叫人 fetch')
+      assert.deepEqual(localCommitMessages({ baseSha: 'short', headSha: head, cwd: repo }), { ok: false, reason: `base / head 不是 40 碼 commit(short / ${head})` })
+    } finally { rmSync(repo, { recursive: true, force: true }) }
+  }
   // (7) BL-340 選項 B(M37:缺席 ≠ 通過):gh-shim pr checks --required —— ruleset 要的 context 在這個 head 上沒有 check-run → 補一列 expected / pending
   const checksFor = (checkRuns, contexts = ['Verify(tsc + tests + compile + build)', FULL_SUITE_CHECK_NAME]) => fakeGitHubRest([
     [/\/pulls\/190$/, { number: 190, head: { sha: head }, base: { ref: 'main' } }],

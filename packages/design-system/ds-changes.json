@@ -1537,6 +1537,15 @@
         {"backlog":["BL-404"],"reason":"設計系統自己的 CI:日期欄位「可打字開啟」檢查每組共用一個瀏覽器與頁面、閘尾印計時帳,焦點類 a 格從 968 秒降到 324 秒;元件畫面與 API 不變。"},
         {"backlog":["BL-275"],"reason":"設計系統自己的發版前檢查:全新專案經要 token 的公司鏡像安裝那一輪與三個對照組在 CI 讀回通過;元件畫面與 API 不變。"}
       ]
+    },
+    "0.1.0-beta.163": {
+      "changes": [],
+      "errata": [],
+      "added": [],
+      "updated": [],
+      "noVisibleChange": [
+        {"backlog":["BL-475"],"reason":"DS 自己的發版程式與測試(scripts/tools/release-orchestrator.mjs、release-workflow.test.mjs、test-fast-scroll-gate-policy.mjs):合併說明超過 250 個 commit 時先判串得齊才轉正式、別的 repo 的錯誤訊息不再叫人 git fetch,量具標記的測試補齊;不出貨給產品,元件畫面與 API 不變。"}
+      ]
     }
   }
 }

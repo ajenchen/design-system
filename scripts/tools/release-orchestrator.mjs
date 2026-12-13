@@ -1236,10 +1236,6 @@ function flagValue(args, flag) {
   return index >= 0 ? args[index + 1] : null
 }
 /**
- * gh → GitHub REST 的翻譯層(只涵蓋 orchestrator 用到的形狀;其餘回 null 交給真 gh)。
- * `transport` / `jsonFields` 只給測試注入(假 GitHub 回應、拿掉欄位的對照組);正式路徑一律 curlGitHub + GH_SHIM_JSON_FIELDS。
- */
-/**
  * BL-471:GitHub 的 squash 預設說明(COMMIT_MESSAGES)只收最新的 250 個 commit。
  * 錨:0.1.0-beta.162(PR 190,824 個 commit)合併後,squash 說明從第 575 個 commit 才開始收,
  * 勘誤行指名的 746e135f 是第 470 個 → scripts/gates/static/backlog-reconcile.mjs 的 squash 型勘誤在 main 上判 E2,
@@ -1249,12 +1245,12 @@ function flagValue(args, flag) {
  */
 export const GITHUB_SQUASH_DEFAULT_COMMIT_CAP = 250
 
-export function squashMessageFor(pull, headSha, readCommitMessages) {
+export function squashMessageFor(pull, headSha, readCommitMessages, repository = null) {
   const total = Number(pull?.commits)
   if (!Number.isInteger(total) || total < 0) return { ok: false, reason: `讀不到 PR 的 commit 數(pull.commits = ${pull?.commits}),不知道 GitHub 的 squash 說明收不收得齊 —— 不合併` }
   if (total <= GITHUB_SQUASH_DEFAULT_COMMIT_CAP) return { ok: true, fields: {} }
-  const read = readCommitMessages({ baseSha: pull?.base?.sha, headSha })
-  if (!read.ok) return { ok: false, reason: `PR 有 ${total} 個 commit,超過 GitHub squash 說明的 ${GITHUB_SQUASH_DEFAULT_COMMIT_CAP} 個上限,要用本機 git 串出完整說明,但讀不到:${read.reason}(先 git fetch 再重跑)—— 不合併` }
+  const read = readCommitMessages({ baseSha: pull?.base?.sha, headSha, repository })
+  if (!read.ok) return { ok: false, reason: `PR 有 ${total} 個 commit,超過 GitHub squash 說明的 ${GITHUB_SQUASH_DEFAULT_COMMIT_CAP} 個上限,要用本機 git 串出完整說明,但讀不到:${read.reason} —— 不合併` }
   if (read.messages.length !== total) return { ok: false, reason: `本機串出 ${read.messages.length} 則 commit 說明,PR 有 ${total} 個 commit,對不上 —— 不合併` }
   return { ok: true, fields: {
     commit_title: `${pull.title} (#${pull.number})`,
@@ -1262,14 +1258,27 @@ export function squashMessageFor(pull, headSha, readCommitMessages) {
   } }
 }
 
-/** 本機 git 讀 base..head 每個 commit 的完整說明,由舊到新。 */
-export function localCommitMessages({ baseSha, headSha, cwd = ROOT }) {
+/**
+ * 本機 git 讀 base..head 每個 commit 的完整說明,由舊到新。
+ * repository = PR 所在的 repo:本機這份 git 只有 canonical 目標 repo(releaseRepository)的 commit ——
+ * 下游範本 / workspace 的鏈式 PR 也走 gh-shim pr merge,它們的 commit 本機 git 讀不到,git fetch 也補不到,
+ * 所以先比 repo、直接說清楚,不叫人去 fetch(2026-12-13 PR 192 規格核對非必修 ⑥)。
+ */
+export function localCommitMessages({ baseSha, headSha, repository = null, cwd = ROOT, localRepository = releaseRepository() }) {
   if (!/^[0-9a-f]{40}$/.test(String(baseSha)) || !/^[0-9a-f]{40}$/.test(String(headSha))) return { ok: false, reason: `base / head 不是 40 碼 commit(${baseSha} / ${headSha})` }
+  if (repository && localRepository && repository.toLowerCase() !== localRepository.toLowerCase()) {
+    return { ok: false, reason: `這個 PR 在 ${repository},本機這份 git 是 ${localRepository} 的 clone,讀不到別的 repo 的 commit(git fetch 也補不到);要在 ${repository} 的 clone 裡串說明,或把 PR 拆到 ${GITHUB_SQUASH_DEFAULT_COMMIT_CAP} 個 commit 以下` }
+  }
   const result = spawnSync('git', ['log', '--reverse', '--format=%B%x00', `${baseSha}..${headSha}`], { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
-  if (result.status !== 0) return { ok: false, reason: (result.stderr || `git log 結束碼 ${result.status}`).trim().split('\n')[0] }
+  if (result.status !== 0) return { ok: false, reason: `${(result.stderr || `git log 結束碼 ${result.status}`).trim().split('\n')[0]}(本機缺這段 commit:先 git fetch 再重跑)` }
   return { ok: true, messages: result.stdout.split('\0').map((message) => message.trim()).filter(Boolean) }
 }
 
+/**
+ * gh → GitHub REST 的翻譯層(只涵蓋 orchestrator 用到的形狀;其餘回 null 交給真 gh)。
+ * `transport` / `jsonFields` / `readCommitMessages` 只給測試注入(假 GitHub 回應、拿掉欄位的對照組、假的本機 commit 說明);
+ * 正式路徑一律 curlGitHub + GH_SHIM_JSON_FIELDS + localCommitMessages(pr merge 超過 GitHub squash 說明上限時用,見上方 BL-471 段)。
+ */
 export function ghShim(args, { allowFailure = false, input = null, transport = curlGitHub, jsonFields = GH_SHIM_JSON_FIELDS, readCommitMessages = localCommitMessages } = {}) {
   const label = `gh-shim ${args.join(' ')}`.slice(0, 120)
   if (args[0] === 'api') {
@@ -1441,6 +1450,10 @@ export function ghShim(args, { allowFailure = false, input = null, transport = c
     const prResponse = transport('GET', `repos/${repository}/pulls/${args[2]}`)
     if (!prResponse.ok) return shimDone(prResponse, { allowFailure, label })
     const pull = JSON.parse(prResponse.text)
+    // BL-471:超過 GitHub 預設 squash 說明收得下的 commit 數 → 用本機 git 串出每一個 commit 的說明明寫;串不齊就不合併。
+    // 排在任何改動 PR 的動作(草稿轉正式)之前:串不齊時 PR 原封不動(2026-12-13 PR 192 規格核對非必修 ⑤)。
+    const squash = squashMessageFor(pull, matchHead || pull.head?.sha, readCommitMessages, repository)
+    if (!squash.ok) throw new Error(`${label}: ${squash.reason}`)
     // 草稿 PR 是 pr-checks 步驟的常態(canonical:建立／更新唯一 PR **draft**,user 看過預覽說「發版」才合併),
     // 所以合併前先轉正式。REST 沒有這個端點,只有 GraphQL mutation(gh pr ready 走的也是它)。
     // 2026-09-16 錨:user 說「發版」、receipt 已落地,merge 卻被 HTTP 405「Pull Request is still a draft」擋住。
@@ -1448,9 +1461,6 @@ export function ghShim(args, { allowFailure = false, input = null, transport = c
       const ready = setPullRequestDraft(transport, pull, false)
       if (!ready.ok) return shimDone(ready, { allowFailure, label })
     }
-    // BL-471:超過 GitHub 預設 squash 說明收得下的 commit 數 → 用本機 git 串出每一個 commit 的說明明寫;串不齊就不合併。
-    const squash = squashMessageFor(pull, matchHead || pull.head?.sha, readCommitMessages)
-    if (!squash.ok) throw new Error(`${label}: ${squash.reason}`)
     const merge = transport('PUT', `repos/${repository}/pulls/${args[2]}/merge`,
       { body: JSON.stringify({ merge_method: 'squash', ...(matchHead ? { sha: matchHead } : {}), ...squash.fields }) })
     if (!merge.ok) return shimDone(merge, { allowFailure, label })
