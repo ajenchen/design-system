@@ -3095,8 +3095,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 971,
-      "hash": "sha256:186a39733be484bacd5c44a0a568a22ce55d8133c90606418ab224a6ded3b6aa",
+      "files": 972,
+      "hash": "sha256:5ac98b453cef36327fe772a5db71c00b0610b6399cc69610a6aa947d87562892",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

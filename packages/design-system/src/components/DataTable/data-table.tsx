@@ -686,6 +686,8 @@ const CELL_WIDGET_SELECTOR = 'a[href], button:not([disabled]), input:not([disabl
 //   (詳 ./data-table.css)— consumer 可走 CSS override 改值,不再 hard-code in TS。
 // L2 selection 內部 column id(避免 magic string 重複)
 const SELECT_COL_ID = '__select__'
+/** 列勾選框「Space 按下了、還沒放開」的那幾顆(放開才切換,BL-483;選取格的 onKeyDown / onKeyUp / onBlur 讀寫) */
+const spaceArmedCheckboxes = new WeakSet<Element>()
 
 /**
  * L2 選取模型(discriminated union,2026-06-22 對齊 MUI X DataGrid v8
@@ -4572,14 +4574,26 @@ function DataTableInner<TData extends RowData>(
               // Shift+點擊之後不畫焦點框(3f G-16,同排序區)
               onPointerDown={pointerFocusGuard.onPointerDown}
               onFocus={pointerFocusGuard.onFocus}
-              onBlur={pointerFocusGuard.onBlur}
+              onBlur={(e) => {
+                pointerFocusGuard.onBlur(e)
+                spaceArmedCheckboxes.delete(e.currentTarget)
+              }}
+              // Space 放開才切換(2026-12-13 BL-483,data-table.spec.md「八、a11y 預設」鍵盤那一條):對齊 DS 自己的 Checkbox / Switch
+              // (Radix 按鈕,瀏覽器原生在放開時補 click)。修前按下就切換,與 DS 不一致。這裡自己接放開,不交給原生 click:
+              // 要帶 Shift 做區間選,而鍵盤補的 click 帶不帶修飾鍵各瀏覽器不一。按下只攔預設(不捲頁、也不讓瀏覽器放開時再補一次 click)
+              // 並記下「這一顆按下了」;按住不放的連發不算;焦點離開就作廢(同原生按鈕:在別處放開不觸發)。
               onKeyDown={(e) => {
                 pointerFocusGuard.onKeyDown(e)
-                // Space:Radix 已處理 toggle,但要帶 shiftKey 區間選 → 攔截
                 if (e.key === ' ' && !isDisabled) {
                   e.preventDefault()
-                  toggleRow(rowId, rowOriginal, { shiftKey: e.shiftKey })
+                  if (!e.repeat) spaceArmedCheckboxes.add(e.currentTarget)
                 }
+              }}
+              onKeyUp={(e) => {
+                if (e.key !== ' ') return
+                e.preventDefault()
+                const armed = spaceArmedCheckboxes.delete(e.currentTarget)
+                if (armed && !isDisabled) toggleRow(rowId, rowOriginal, { shiftKey: e.shiftKey })
               }}
             />
           ))}
