@@ -18609,19 +18609,25 @@
       "id": "BL-500",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "in-progress",
       "valueGate": "③",
       "rootCause": "best-practice-feed-not-wired",
       "goalLink": {
         "block": "ssot",
         "component": "ssot-best"
       },
-      "title": "「自動跟上最佳實務」沒有接通:governance/benchmarks/fetch.sh 的網址已轉址兩次、現行路徑 infra/governance/runtime/benchmarks/ 從沒抓過(舊路徑最後一次 2026-06-26 抓到的是 GitHub HTML);防線健康沒有 context 成本、hook 失效 / 延遲、主資料夾落後天數的讀數",
+      "title": "「自動跟上最佳實務」只剩三件:(1) 下一個合回點跑 agent-token-readback --record,合回點紀錄才有第一筆 contextCost(0.1.0-beta.163 以前的紀錄沒有這一欄,防線健康的 context 成本目前印量不到);(2) 0.1.0-beta.163 第一次 /governance-health §2e 候選(超過 30 萬的 context 佔比 3.6% → 4.0%,+11%)交 /knowledge-prune 判,判完記 --record-run=governance-health;(3) 官方文件頁 11 頁在本機沙箱連不到(code.claude.com、platform.claude.com、www.anthropic.com 被網路代理擋,另申請放行被自動模式分類器拒絕),要在連得到的環境跑一次 fetch.sh",
       "suggestion": "接既有三樣、不新建工具:修 fetch.sh 網址(GitHub CHANGELOG)與「上次讀到的版本號」游標並加官方文件頁清單;/governance-health 月度讀官方頁;defense-health.mjs 防線健康加固定載入 token、>30 萬 context 佔比、子代理佔比、hook 注入字元、hook 入口失效數、hook 延遲 p90、主資料夾落後 origin/main 天數;新模型上線時同任務對照。產出候選交 /knowledge-prune,不自動刪",
       "evidence": [
-        "2026-12-13 BL-488 研究報告第二版 T10(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 第 5 節、第 8 節 T10);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])"
+        "2026-12-13 BL-488 研究報告第二版 T10(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 第 5 節、第 8 節 T10);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])",
+        "2026-12-14 pkg/b163-bp 0167848a:agent-token-readback.mjs 從對話紀錄讀固定載入(instructions / skill_listing 附件,字數 × 0.461 / 中日韓 1.461 token)、超過 30 萬的 context(只算超出的部分)、子代理佔比、hook 注入字元、hook 延遲 p50 / p90(同一次工具呼叫同一事件的平行 hook 取最大)→ --record 寫進合回點的 contextCost;defense-health.mjs contextCostTrend(這一版最後一筆對上一版最後一筆)與主資料夾落後 origin/main 天數,只印不擋;hook 入口出錯的紀錄在副本跑 release:status 時改讀主資料夾那一份(adapterFailureGitDir;改前副本永遠讀到「沒有紀錄」)。四個突變各自讓對應的判定表紅、還原綠",
+        "2026-12-14 pkg/b163-bp 4cda4738:fetch.sh 改抓 raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md(要有 ## x.y.z 且不是 HTML 才收,拒收不覆蓋上一份;拿掉 HTML 判斷 → test-governance-runtime-evidence 紅),已讀游標 governance/benchmarks/changelog-cursor.txt 起點 2.1.346、只有 --mark-read 會改;官方文件頁清單 11 頁;governance-health SKILL 沒遙測也照跑 §2e、候選交 /knowledge-prune 不自動刪;prune-dimensions-d5-d10.md 加「新模型上線:同任務對照」",
+        "2026-12-14 第一次讀數(兩個協調者 session 全程;寫進合回點紀錄的暫存副本、沒寫正本):0.1.0-beta.163(ad410fb7)固定載入約 55,368 token、超過 30 萬 4%、子代理 78.4%、hook 注入 1,117,233 字、hook p90 2,284 ms(樣本 3,230 / 工具呼叫 8,289);0.1.0-beta.162(6af75281)54,073 token、3.6%、86.6%、7,251,383 字、2,526 ms(樣本 23,885 / 26,052);主資料夾落後 origin/main 0 天(HEAD 908917564);fetch.sh 實跑 CHANGELOG 最新 2.1.346 = 游標,新版本 0 個",
+        "2026-12-14 §2e 另一項(轉 BL-497 / BL-498,不是瘦身候選):0.1.0-beta.163 的 hook 注入字元比上一版少 85%,同一 session(ad410fb7,窗尾 2026-12-13T21:38:30Z)在主資料夾更新的 2026-12-13 19:07:27 +0800(= 11:07:27Z)之前工具呼叫 1,044 次、PreToolUse hook_success 1,924 筆,之後工具呼叫 490 次、hook_success 7 筆(PreToolUse 紀錄共 13 筆);紀錄分不出是「入口不再出警告、hook 照跑只是沒輸出」還是「hook 沒在跑」(協調者 session 開場報過 PreToolUse 第 8 群沒有派工入口)—— 兩種都不能當成省下來的;且對話紀錄只在 hook 有輸出時留毫秒,hook 延遲是偏差樣本(樣本數 / 工具呼叫數照印),無偏的延遲寫入者歸 BL-498",
+        "2026-12-14 pkg/b163-bp 90107675:起點 e34fd632 的 backlog selftest 151/152 紅(「接線:validateBacklog 跑 BL-011 判定點名全部原話」把 BL-011 decisions 整張換成合成 D1,正本 evidence[17] 指 D2 → 假紅;在 e34fd632 乾淨樹重跑同樣紅)→ 只換 D1、其他判定照留,152/152;非 BL-500 範圍,為了本機檢查收據 fails 0 先修,別處已修可丟",
+        "2026-12-14 規格核對(work-process 第 2 點,notes/b163/spec-check-bp.md):1 條必修 M1(「19:07 之後 0 筆 PreToolUse」把 +0800 當 UTC 切、差 8 小時)→ e3e55d76 + 4b026db0 修。非必修 7 條,價值閘都判不修(不是 user 看得到的錯、CI 不紅、user 沒要求),記在這裡:(1) defense-health.mjs:1356、:1384–1386 變化百分比用四捨五入後的值算(超過 30 萬真值 +12.3% 顯示 +11%、子代理真值 −9.6% 顯示 −9%),剛好落在 10% 門檻附近可能判錯;(2) 固定載入把整份技能清單(27,215 字,含外掛與內建技能)算進去,研究報告 2b 只算專案技能 9,768 字,user 改外掛也會讓讀數動;(3) adapterFailureGitDir / mainFolderGitDir 沒有 skillRunGitDirectories 那種「是不是同一個 repo」的守門,環境變數指錯時印「這份 clone 沒有紀錄」而不是「量不到」,讀主資料夾時那行仍寫「這份 clone」;(4) defense-health.mjs:1411 說明註解放在 mainFolderGitDir 上方,應在 readMainFolderLag 上方;(5) agent-token-readback.mjs:131、:188 沒有工具呼叫編號的事件(Stop、SessionStart)用每筆 uuid 當鍵,不是「同事件平行 hook 取最大」;(6) CHANGELOG 抓取失敗時舊的 changelog-latest.txt / changelog-since-cursor.md 留著,月度可能讀到已標過已讀的舊段落;(7) 核對者自己那支子代理 69 次工具呼叫只有 2 筆 PreToolUse hook_success,正好是有 emulate sh 提示的那 2 次,期間一次 rm 被 hook 擋下 —— 支持「hook 照跑、只是沒輸出就不留紀錄」,給 BL-497 / BL-498"
       ],
-      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+      "verifiedAt": "908917564"
     },
     {
       "id": "BL-501",
