@@ -410,9 +410,6 @@ ready.id = 'trigger-ready'
 ready.textContent = '就緒'
 document.body.appendChild(ready)
 `
-/** T 列的等待上限:正常情況提示在 Radix 延遲(DS 預設)後就出現;轉接停不下來時樹已卸掉,等不到 = 這一掛不通過(不是儀器失效) */
-const TRIGGER_WAIT_MS = 3000
-
 async function runTriggerChecks(page, code) {
   const checks = []
   const check = (id, kind, title, pass, detail) => checks.push({ id, kind, title, pass: !!pass, detail })
@@ -431,7 +428,8 @@ async function runTriggerChecks(page, code) {
       } else {
         await page.evaluate((h) => window.__tOpen[h]?.(), id)
       }
-      const shown = await page.waitForFunction((t) => [...document.querySelectorAll('[role="tooltip"]')].some((n) => n.textContent.includes(t)), want, { timeout: TRIGGER_WAIT_MS })
+      // 等上限照全閘的 WAIT_CAP_MS;轉接停不下來時樹已卸掉,等不到 = 這一掛不通過(記進實得),不是儀器失效
+      const shown = await page.waitForFunction((t) => [...document.querySelectorAll('[role="tooltip"]')].some((n) => n.textContent.includes(t)), want, { timeout: WAIT_CAP_MS })
         .then(() => true, () => false)
       await frames(6)
       const m = await page.evaluate(([h, n]) => ({
