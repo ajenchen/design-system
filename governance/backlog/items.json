@@ -665,7 +665,8 @@
         "2026-12-13 兩面驗證:同一個 commit 3b6dca97 用新舊套件各建一份 Storybook,1270 則範例逐像素比對 1269 則相同,剩 1 則(agentpanel url-registry-demo-fab-probe)舊建置自己比自己也差 51–113 px,是範例本身不穩定;量具對照組:DropdownMenu 設計規格「state-behavior」在兩個 commit 的建置(8ffc2e03 加當時工作樹 vs 3b6dca97,那頁說明字改過)抓到 18169 px、同一份建置自比 0。行為差異只找到一處:Calendar 導覽小月曆點鄰月的日子,舊套件焦點落到 <body>、新套件落在新月份選中日(鍵盤操作時有焦點框),屬無障礙修正,寫進 date-grid.spec.md「A11y 預設」並登記帳本 updated「DateGrid.react-day-picker-10-behavior」。腳本、結果與差異檔在 tmp/wip-2026-11-25-backup/notes/b163/pkgup-verify/",
         "2026-12-13 規格核對第 2 輪非必修(報告 tmp/wip-2026-11-25-backup/notes/b163/spec-check-2.md 第六節,審查者判定照錄):N1 本項逐句覆蓋第 3、5 列理由還寫「實作中 / 由協調者做」→ 順手改成已升完(同一檔本來就要動);N2 理由裡 column-widths.ts 沒寫完整路徑(components/DataTable/column-widths.ts)、N3 motion.css 註解「逐字相同」實為去空白後相同、N4 commit 訊息 DateGrid class 鍵數 19 vs 數到 17、N5 commit 訊息「623 包」vs npm ci「added 473」、N7 上一輪 N12 結論更正 —— 都不是 ①②③,只記錄;N6 改寫器對非 DS 表的 TanStack import 也會補 DataTableFeatures(帳本 do 已寫明)—— 沒有消費端這樣用的證據,不修,有下游回報走 /consumer-feedback-triage",
         "2026-12-13 第 2 步實驗(pkg/b163-tbl2 tmp/bl011-step2、tmp/fs-exp7、tmp/align7;同網域 n=3,參考 main 90891756):(a) 錯位幀(停中央 / 停釘選欄 / 合成手勢)main 9/25、0/35、122/132;S(單一捲動盒 + sticky 釘選,AG 37 的做法)與四個變體(減圖層 S_o、列 contain S_c、預先渲染偏向捲動方向 S_x、三者合併)全部 0;F2(直向原生單一捲動盒 + 橫向 JS 位移)0。(b) 快速捲動 checkerboard 對 main 24 次:S 63(2.63 倍)、S_o 72、S_c 64、S_x 58(2.42 倍)、S_ocx 60,全部超過 1.5 倍上限;最長連續空白 S 家族 68–88ms 對 main 22ms;F2 四項比值全過;AG 37 本身約 main 的 20 倍。根因(圖層探針 + 追蹤):sticky 元素在會捲的盒子裡一定被 Chrome 拆成獨立合成圖層(StickyPosition),快捲時中央與左右釘選三層同一幀一起缺圖塊;S 拿掉 sticky 的對照組 N 每幀只缺 1 層、閘判過 → 多出來的空白就是 sticky 圖層造成的,調寫法壓不下來。決定(協調者,工程判斷,依 source[7]「如果我們定義的SSOT UI/UX合情合理就確保不要改壞但框架效能技術等可以對標標竿」與「你仔細查證我上述一整段話再看怎麼做最合理」):採 F2 —— 版面與捲軸長相照 AG 37(單一捲動盒、直捲軸在整表最右、橫捲軸跨整個寬度不分段),快速捲動不空白(2026-09-09 user 在預覽親眼看到中間整片白後建的閘,data-table-fast-scroll.mjs:39)維持不退步;只有橫向捲動技術與 AG 37 不同 —— F2 正式實作落地時,在 data-table.spec.md「與標竿的差異」加一列「捲動機制」(派工驗收第 7 項;寫這條時差異表還沒有這一列)。橫捲軸用原生捲動元素當代理(拖曳、鍵盤、外觀都是瀏覽器原生),不自己畫。",
-        "2026-12-14 F2 規格核對(tbl2 ff73b1e2..7dd88502):6 條必修 —— M1 勾選表 Tab 順序反了(main:表頭 → 列勾選框 → 捲動區;分支:捲動區先)、M2 結構沒照 brief:19(AG 37 每列一 row、表頭在盒內 sticky)、M3 spec:132 不實、M4 overlay 代理捲軸吃掉表身底部 16px 點擊、M5 spec:56「比值全過」不實(最長連續空白 fail-cap 2.62–4.09×,靠白幀地板放行)、M6 過時註解。協調者判定:M1 保留舊順序(規格沒寫先後、是舊結構順帶;APG 鍵盤介面頁要求 Tab 由左到右、Tab 順序與讀屏閱讀順序一致,WCAG 2.4.3 Understanding 兩種都可能過但建議強化版面閱讀順序 → 舊順序合理);M2 採甲(保留面板結構、表頭在盒外,依實作者實測 sticky 版 checkerboard 2.4–2.6×,差異表要附量測出處;實作者沒照 brief:47 停下回報,記一筆)。非必修記追蹤:釘選快捲最長連續空白 2.6–4.1×(價值閘 ① 未證實,協調者在真機量)、scrollbar-visibility 覆蓋清單沒記新捲動區(①②③ 皆否)、本機 gesture 目的地閘兩邊都紅(環境,以 CI 讀回為準)。已交原實作者修一次"
+        "2026-12-14 F2 規格核對(tbl2 ff73b1e2..7dd88502):6 條必修 —— M1 勾選表 Tab 順序反了(main:表頭 → 列勾選框 → 捲動區;分支:捲動區先)、M2 結構沒照 brief:19(AG 37 每列一 row、表頭在盒內 sticky)、M3 spec:132 不實、M4 overlay 代理捲軸吃掉表身底部 16px 點擊、M5 spec:56「比值全過」不實(最長連續空白 fail-cap 2.62–4.09×,靠白幀地板放行)、M6 過時註解。協調者判定:M1 保留舊順序(規格沒寫先後、是舊結構順帶;APG 鍵盤介面頁要求 Tab 由左到右、Tab 順序與讀屏閱讀順序一致,WCAG 2.4.3 Understanding 兩種都可能過但建議強化版面閱讀順序 → 舊順序合理);M2 採甲(保留面板結構、表頭在盒外,依實作者實測 sticky 版 checkerboard 2.4–2.6×,差異表要附量測出處;實作者沒照 brief:47 停下回報,記一筆)。非必修記追蹤:釘選快捲最長連續空白 2.6–4.1×(價值閘 ① 未證實,協調者在真機量)、scrollbar-visibility 覆蓋清單沒記新捲動區(①②③ 皆否)、本機 gesture 目的地閘兩邊都紅(環境,以 CI 讀回為準)。已交原實作者修一次",
+        "2026-12-14 更正(user 追問「是否除了這邊之外，你也犯了相同類似的錯誤？」後逐句重對):上一條「M2 採甲」是協調者自己拍板 —— 沒對到 source[6]「標竿訂好之後就是直接照著跑…否則拼裝車的話沒人知道該怎麼修」;派工單 tbl2-f2-brief.md:21「釘選欄不用 sticky」也是協調者自加、與 AG 37(sticky 釘選)相反,撤回;另派工單 :14 只給 --brief 第 20–21 列,實作者看不到 source[6]。結構是 user 兩句原話相拉(照標竿跑 vs BL-481 source[2]「不改壞任何既有好的東西」,第 2 步實驗 S 家族快捲空白 2.42–2.63×),屬 product-ui-ux-decision(AGENTS.md#canonical-decision-authority),協調者不選:候選 A = F2 7dd88502 原封不動、候選 B = 照 AG 37 結構(pkg/b163-tbl2-ag),A / B / main / AG Grid 37 本身四組同機量完,連同前後對照列進決策頁;A 的 M1 / M3–M6 等 user 選完再做。捲軸原話 source[7]「至少要不比 ag grid 的體驗退步」的比較對象是 AG 本身,驗收原本只比 main(data-table-scroll-performance.spec.md:336 的 1.5× 是不改壞的閘),補量 AG 37 那一組"
       ],
       "parts": [
         {
@@ -17927,7 +17928,8 @@
         "governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md §0 第 8 點、§4.4 B6、§8.2「交 user」",
         "2026-12-13 同網域實測(ag-grid-community / ag-grid-react 37.0.0 Quartz 預設主題 vs DS storybook 343c3763;報告 tmp/wip-2026-11-25-backup/notes/b163/bl483-compare/README.md,腳本與原始數字在同夾 scripts/):① 凍結欄自動解凍:兩邊不同(DS 只解左側、先解靠中間那欄、拉回寬度恢復凍結;AG 先解右側、再解最外側、拉回不恢復);② 列撐滿全寬與焦點框疊在格上:兩邊相同(列都撐滿 1022px;焦點前後文字座標不變),差在框的樣式(DS 2px --ring、AG 1px)= 視覺照 DS token,不算差異;另發現表上沒列的一處(兩組情境分開記,報告 2a 節):開了欄寬調整、欄總寬 870 < 內寬 1022 時兩邊都不分配寬度、列都撐滿 1022px;沒開欄寬調整、外框 1368px 時,DS 把多出寬度分給各欄(SKU 100 → 152、Product 280 → 333,加總填滿),AG 欄寬不變(100、280…)、列撐滿 1366px、最後一欄右邊留空(2026-12-13 規格核對必修 2 更正:原句把兩組情境混成一句);③ Space / Ctrl+Space:兩邊不同(DS 按下就勾,AG 放開才勾);④ 多欄排序序號:兩邊相同(箭頭在前、數字在後;DS 原始碼 5371 / 5374 行)。data-table.spec.md:52-54 那三列寫「還沒跟進」有兩列不實 —— 差異表是讀文件判的、沒實測(M37)。",
         "2026-12-13 實測(同一份建置 ds163 3b6dca97 + 新套件;腳本 tmp/wip-2026-11-25-backup/notes/b163/bl483-space-timing/space-timing-probe.mjs):焦點在元件上按住 Space 兩幀再放開 —— DS Checkbox(設計規格 overview 第一個)按住時 true、放開後 false = 放開才切換;DS Switch 按住 false、放開 true = 放開才切換;DataTable「selection-keyboard-and-shift」列內勾選框按住就變 true = 按下就切換",
-        "2026-12-13 落地(0.1.0-beta.163,分支 pkg/b163-tbl2):data-table.tsx 選取格勾選框 onKeyDown 只記「按下了」、onKeyUp 才 toggleRow(Shift+Space 同時機;焦點離開清掉);data-table.spec.md:447 補時機一句、「與標竿的差異」表改寫、「範圍」改成分工;閘 scripts/gates/browser/data-table-invariants.mjs I60(按住不放不切換的對照組;main 0aceb220 建置實跑紅 3 條、分支綠 5 條)+ meta-test ㉛"
+        "2026-12-13 落地(0.1.0-beta.163,分支 pkg/b163-tbl2):data-table.tsx 選取格勾選框 onKeyDown 只記「按下了」、onKeyUp 才 toggleRow(Shift+Space 同時機;焦點離開清掉);data-table.spec.md:447 補時機一句、「與標竿的差異」表改寫、「範圍」改成分工;閘 scripts/gates/browser/data-table-invariants.mjs I60(按住不放不切換的對照組;main 0aceb220 建置實跑紅 3 條、分支綠 5 條)+ meta-test ㉛",
+        "2026-12-14 更正:title 的「Space…(不需 user 拍板)」不成立(規格沒定時機),Space 時機的決定另開 BL-503 交 user;凍結欄與寬度兩處是保留既有規格,不變"
       ],
       "verifiedAt": "c1b414128",
       "doneRef": "0.1.0-beta.163"
@@ -18323,6 +18325,87 @@
       "suggestion": "每季開兩週 GOVERNANCE_TELEMETRY_OPT_IN=1 遙測窗,跑 npm run audit:hook-quality 產生擋下 / 零擋下名單交 /knowledge-prune D2;9 支動作守門 hook 沒有 CI 那一份,不得當成只是加速器",
       "evidence": [
         "2026-12-13 BL-488 研究報告第二版 T11(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 第 5 節第 4 點、C12、第 8 節 T11);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])"
+      ],
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+    },
+    {
+      "id": "BL-502",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "rootCause": "coordinator-decision-without-full-quote-check",
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-sentences"
+      },
+      "title": "協調者在 user 交辦項上下判定(接受偏離標竿、改或留舊行為、結構取捨)前,沒有逐句對該項全部原話:2026-12-13–14 一天三犯(Tab 順序、表格結構、Space 時機)",
+      "suggestion": "(1)機械面:user 交辦項的協調者判定寫成 items.json 該項的結構化紀錄,點名該項每一則 source 的編號並逐則判「相關 / 無關」,相關的寫怎麼守、互相衝突的寫交 user;backlog.mjs --check 驗每筆判定點名了全部 source(少一則就紅),附兩面測試(少點一則 → 紅;全點 → 綠)。(2)派工單只准引 --brief 全文,不准指定只看部分列(錨:tbl2-f2-brief.md:14 只給第 20–21 列,漏了 BL-011 source[6]);能機械擋就擴既有派工檢查。(3)做完照 work-process 第 2 點規格核對。",
+      "source": [
+        {
+          "date": "2026-12-14",
+          "quote": "…是否除了這邊之外，你也犯了相同類似的錯誤？應該要確保都有謹記我當初的原話的目標，然後判斷到底要不要遵守，對吧？",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session;追問 Tab 順序那一則判定之後)"
+        }
+      ],
+      "order": 80,
+      "orderReason": "你 2026-12-14 追問「應該要確保都有謹記我當初的原話的目標，然後判斷到底要不要遵守，對吧？」:0.1.0-beta.163 內做,排在 BL-011 結構候選交件之後",
+      "evidence": [
+        "2026-12-14 逐項回查(協調者):本分支新寫的判定裡,同類三處 —— BL-011 M1 Tab 順序(沒先判前提就說照原則改回,已補判、保留舊順序)、BL-011 M2 表格結構(自己選甲,已撤回、改兩候選交 user,BL-504)、BL-483 Space 時機(自己結案,已另開 BL-503 交 user);沒犯的:BL-481 浮層動畫拿掉值為 0 的 filter(像素兩面量過不變)、BL-483 凍結欄與寬度(保留 BL-005 等既有規格)、BL-011 套件範圍(12-13 追問後已補齊)",
+        "found-by/user-followup"
+      ],
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "…是否除了這邊之外，你也犯了相同類似的錯誤？",
+          "state": "open",
+          "reason": "已回查(evidence 第一條):同類三處、已各自更正;回答在 2026-12-14 對話。逐筆判定的機械紀錄是 suggestion (1),還沒做"
+        },
+        {
+          "source": 0,
+          "sentence": "應該要確保都有謹記我當初的原話的目標，然後判斷到底要不要遵守，對吧？",
+          "state": "open",
+          "reason": "suggestion (1)(2) 還沒做;現有落地只有 performance-audit/SKILL.md:24(效能與框架改動先判前提),管不到其他交辦項的判定"
+        }
+      ]
+    },
+    {
+      "id": "BL-503",
+      "oldIds": [],
+      "kind": "engineering",
+      "askUser": true,
+      "status": "open",
+      "rootCause": "datatable-space-timing-unspecified",
+      "valueGate": "①",
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-sentences"
+      },
+      "title": "DataTable 列勾選框按 Space:改成放開才切換(163 分支已做,與 DS 勾選框 / 開關、原生、AG Grid 37 一致),還是維持按下就切換(main 現況)—— 規格沒定時機,交 user 決定",
+      "suggestion": "決策頁出題(product-ui-ux-decision,AGENTS.md#canonical-decision-authority):兩個選項附錄影或逐幀前後對照(按住 Space 兩幀時勾選框的狀態)。選「改」→ 保留 pkg/b163-tbl2 的 onKeyUp、data-table.spec.md:447、閘 I60;選「不改」→ 三處還原,帳本 0.1.0-beta.163/DataTable.row-checkbox-space-on-release 拿掉。",
+      "evidence": [
+        "2026-12-14 由 BL-483 拆出(BL-483 已登記做完,照 README「已登記解掉的不改回未結」另開):BL-483 原寫「依 DS 規格結案、不需 user 拍板」不成立 —— checkbox.spec.md 沒寫 Space 時機、switch.spec.md:247 只寫「Space / Enter — toggle on/off」,DS 勾選框 / 開關放開才切換是原生按鈕帶來的、不是規格;研究檔 governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md §8.2 原本也標「交 user」。照 performance-audit/SKILL.md:24:規格沒寫的舊行為判出不合理、改了使用者感覺得到 → 交 user",
+        "found-by/user-followup"
+      ],
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+    },
+    {
+      "id": "BL-504",
+      "oldIds": [],
+      "kind": "engineering",
+      "askUser": true,
+      "status": "open",
+      "rootCause": "datatable-structure-benchmark-vs-no-regression",
+      "valueGate": "①",
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-sentences"
+      },
+      "title": "DataTable 捲動結構:候選 A(F2,直向原生單一捲動盒 + 橫向代理捲軸,快捲空白較少,不是 AG 37 的做法)還是候選 B(照 AG Grid 37:每列一 row、表頭在盒內、sticky 釘選,快捲空白較多)—— user 兩句原話相拉,交 user 決定",
+      "suggestion": "決策頁出題(product-ui-ux-decision,AGENTS.md#canonical-decision-authority):A / B / main / AG Grid 37 本身四組同機量(checkerboard 次數、最長連續空白、錯位、橫向滾輪手感),附前後對照與錄影;寫明兩句原話各自偏向哪一個 —— BL-011 source[6]「標竿訂好之後就是直接照著跑…否則拼裝車的話沒人知道該怎麼修」偏 B,BL-481 source[2]「同時不改壞任何既有好的東西」與 data-table-scroll-performance.spec.md:336(中央區最長連續空白 1.5× 上限)偏 A;BL-011 source[7]「至少要不比 ag grid 的體驗退步」兩者都要對 AG 37 本身量。user 選完才做被選那一個的其餘修正。",
+      "evidence": [
+        "2026-12-14 由 BL-011 F2 規格核對 M2 而來:協調者原本自己選甲(保留面板結構),user 追問後撤回(BL-011 evidence 2026-12-14 更正那一條);第 2 步實驗 S 家族(AG 37 結構)checkerboard 對 main 2.42–2.63×、最長連續空白 68–88ms 對 22ms;F2 規格核對 M5 指出 F2 釘選快捲最長連續空白也有 2.62–4.09×(headless、靠白幀地板放行,未在真瀏覽器證實);AG 37 本身 checkerboard 約 main 的 20 倍。兩個候選的數字要同機重量才可並列",
+        "found-by/user-followup"
       ],
       "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
     }
