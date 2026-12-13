@@ -97,3 +97,12 @@ Scan 全 audit / test infra:
 2. **輸出到不了模型,CI 也沒有重跑它**(diagnostic 只寫 stderr 再 exit 0,且 consumer CI 不把它當 BLOCKER)。
 3. **規則已被某一道必過的 CI 閘完整涵蓋**(寫出閘名、在 `.github/workflows/` 的呼叫行號)。
 4. **事件、matcher、fork 分類、outputMode 與 SSOT 全部相同,可以合併**(合併後兩條規則與兩面測試都要保留)。
+
+#### 新模型上線:同任務對照(2026-12-14 加,BL-500)
+
+觸發:`/governance-health` §2e 讀到新模型上線(models overview / CHANGELOG)。目的:新模型遵循度變好時,某類 harness(例:結束前檢查、寫入當下的 hook、常駐規則全文)是否仍有抓到東西 —— 給上面的退場判準多一種證據,不是新工具。
+
+1. 由 `governance/backlog/goal-coverage.json` 的 `reviewerModel` 抽 2 包已合回的包(規格與起點 commit 照舊),同一個新模型各跑兩次:一次照現行設定、一次拿掉要驗的那一類 harness。
+2. 比必修數(規格核對照 `rules/work-process.md` 第 2 點)與 CI 第一次讀回;花費用 `scripts/tools/agent-token-readback.mjs` 讀(含 context 成本)。
+3. 拿掉的那一組必修數或 CI 第一次讀回變差 → 那一類留;沒變差 → 只是候選,照上面四條寫「退場後誰擋」才提名。源自 user 原話的規則一律問 user。
+4. 實測記進 `governance/planning/` 新檔並登記 registry;不自動刪任何東西。

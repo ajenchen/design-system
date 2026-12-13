@@ -52,7 +52,7 @@ done
 GOVERNANCE_TELEMETRY_DIR="$(dirname "$(node scripts/lib/governance-runtime-evidence.mjs --repo-root . --telemetry --path hook-fires.jsonl)")"
 ```
 
-resolver 只允許真實 Git directory 下的 `governance-runtime/`，並逐檔拒絕 escape/symlink/hardlink；禁止自行改讀 `.claude`、`.codex` 或 workspace runtime(唯一例外是 `infra/governance/runtime/benchmarks/`:Phase 1「Benchmark freshness」只讀其中的 `last-fetch.txt`,那是 `governance/benchmarks/fetch.sh` 寫的外部訊號快取、不是遙測;它的保留規則在 `packages/design-system/ds-canonical/references/runtime-evidence-retention.md`「Workspace runtime」)。若任一 log > 1MB → 提議由 canonical telemetry writer 實作受測 rotation，不能自行搬檔。無 log → Phase 0 回報「instrumentation 未 opt-in 或尚未積累 1-2 個月 baseline」,退出。
+resolver 只允許真實 Git directory 下的 `governance-runtime/`，並逐檔拒絕 escape/symlink/hardlink；禁止自行改讀 `.claude`、`.codex` 或 workspace runtime(唯一例外是 `infra/governance/runtime/benchmarks/`:Phase 1「Benchmark freshness」與「外部最佳實務」只讀其中的 `last-fetch.txt`、`changelog-since-cursor.md` 與 `official-docs/`,那是 `governance/benchmarks/fetch.sh` 寫的外部訊號快取、不是遙測;它的保留規則在 `packages/design-system/ds-canonical/references/runtime-evidence-retention.md`「Workspace runtime」)。若任一 log > 1MB → 提議由 canonical telemetry writer 實作受測 rotation，不能自行搬檔。無 log → Phase 0 回報「instrumentation 未 opt-in 或尚未積累 1-2 個月 baseline」,跳過靠遙測的列(Phase 1 前四列、2a / 2b / 2c / 2d),其餘照跑(外部最佳實務、context 成本、infra-ref、判準化佔比不靠遙測;BL-500)。
 
 ### Phase 1 — Metric harvest(parallel)
 
@@ -62,13 +62,15 @@ resolver 只允許真實 Git directory 下的 `governance-runtime/`，並逐檔�
 | **Skill invoke count**(per skill,3 月窗)| `skill-invokes.jsonl`(若存在)| 0 = dead;< 3 = under-used |
 | **User correction signals**(per session)| `user-corrections.jsonl` count + sample | 超過門檻 = 需 codify(門檻見下方「2c」:唯一 SSOT 是 `session_start_governance_check.sh` Check 3)|
 | **File size trend**(weekly snapshot)| `$GOVERNANCE_TELEMETRY_DIR/metric-snapshots.jsonl`(若存在)裡 `tag:"auto-daily"` 列的 `instruction_lines` | repository instruction 增速 > 5 line/week = sprawl alert |
-| **Benchmark freshness**(external)| `infra/governance/runtime/benchmarks/last-fetch.txt` | > 30 天 = 過期 |
+| **Benchmark freshness**(external)| `infra/governance/runtime/benchmarks/last-fetch.txt` | > 30 天 = 過期 → 先跑 `bash governance/benchmarks/fetch.sh` 再讀下一列 |
+| **外部最佳實務**(external,BL-500)| `fetch.sh` 印的「新版本 N 個」與 `infra/governance/runtime/benchmarks/changelog-since-cursor.md`(工具 CHANGELOG 在已讀游標 `governance/benchmarks/changelog-cursor.txt` 之後的版本)、`official-docs/*.html`(官方文件頁,清單住 `fetch.sh`) | 逐條讀 → 2e;抓不到的頁照實寫哪個網域被擋(量不到,不當成沒有新東西) |
+| **context 成本**(內部,BL-500)| `npm run release:status`「防線健康」的 context 成本兩行(固定載入 token、超過 30 萬的 context 佔比、子代理佔比、hook 注入字元、hook 延遲 p90;寫入者 `scripts/tools/agent-token-readback.mjs --record`、讀者 `scripts/lib/defense-health.mjs` contextCostTrend)、「hook 入口出錯 / 降級」一行、「主資料夾落後 origin/main」一行 | 量不到照實寫 → 2e |
 | **Infra-ref integrity**(2026-05-30 加,根因防線)| `node scripts/gates/static/check-dangling-infra-ref.mjs` + `node scripts/gates/static/check-skill-deadref.mjs`(fail-open report)| bucket-B > 0(死 hook ref)OR removed-section/line-number ref > 0 OR product spec cite generated provider instruction adapter = infra-self drift → 提議 repoint。錨例:2026-05-30 抓 40 處死 hook ref + env-smoke set-e bug；2026-08-02 抓 33 specs / 41 refs authority drift |
 | **判準化佔比 trend**(2026-07-07 加,治理進化方向 1 KPI)| `node scripts/tools/audit-coverage-matrix.mjs`(PURE-JUDGMENT / HOOK / DETERMINISTIC 三級計數)| PURE-JUDGMENT 佔比應逐月持平或降;連 2 月上升 = deep-audit C.0b 判準化 harvest 沒在跑 → flag。SSOT → `governance/planning/2026-07-07-governance-evolution-roadmap.md` |
 
 ### Phase 2 — Analysis(fire-driven auto-propose)
 
-四類 auto-propose:
+五類 auto-propose(2a–2d 靠遙測 / prune 列,2e 不靠):
 
 #### 2a. Hot rule → Meta-Pattern upgrade candidate
 
@@ -123,6 +125,13 @@ def qname: "\(. / 4 | floor)Q\(. % 4 + 1)";
 - `資料不足:…`:照實寫「量不到」和缺什麼,**不得寫成「沒問題」,也不得當成觸發**(沒觀察到 ≠ 沒發生,M37)。`untagged_retire_rows` > 0 代表有帶 `retire_rate`、卻不是 `tag:"knowledge-prune"` 的列(舊格式)被排除;`unreadable_lines` > 0 代表有壞列。兩者都要寫進報告。
 - 檔案不存在 → 同 Phase 0「instrumentation 未 opt-in」。
 
+#### 2e. 外部最佳實務 / context 成本 → 候選(BL-500;不靠遙測)
+
+- **新版本與官方頁**:每一條問「它有沒有給我們哪一道 harness 更便宜的做法(例:hook 的 `if` 過濾與 `async`、skill 的 `disable-model-invocation`、新的成本觀測指令),或說我們哪一種做法不再需要」。有 → 候選一列:來源(版本號 / 網址)、我們現況(檔:行)、省什麼。
+- **context 成本**:這一版比上一版漲超過 10% 的讀數(固定載入 token / 超過 30 萬的 context 佔比 / 子代理佔比 / hook 注入字元 / hook 延遲 p90)→ 候選,附兩版數字;主資料夾落後 origin/main > 0 天 → 列出(session 的 hook 跑舊程式)。10% 是 AI 推導的初值(`governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md` 第 5 節第 3 點),記滿兩版讀數後依實際波動重定;上一版沒記 = 量不到,不觸發、也不寫成沒漲。
+- **新模型上線**(models overview / CHANGELOG 出現新模型):照 `/knowledge-prune` 的 `references/prune-dimensions-d5-d10.md`「新模型上線:同任務對照」排一次。
+- 候選一律交 `/knowledge-prune` 判,**不自動刪**;源自 user 原話的規則 → 問 user(rule-placement 退場程序)。
+
 ### Phase 3 — Health report(produce report to user)
 
 ```markdown
@@ -156,6 +165,11 @@ def qname: "\(. / 4 | floor)Q\(. % 4 + 1)";
 ## 外部 benchmark
 - Last fetch: {date} ({days} days ago)
 - 若過期 → 提議 run `bash governance/benchmarks/fetch.sh`
+- CHANGELOG:游標 {cursor} → 最新 {latest},新版本 {N} 個;官方頁抓到 {n}/{total}(被擋的網域:{…})
+
+## 外部最佳實務 / context 成本候選(§2e,交 /knowledge-prune)
+- {來源版本號或網址} — 我們現況 {檔:行} — 省什麼
+- context 成本:{讀數} 上一版 {a} → 這一版 {b}({±x%})/ 主資料夾落後 {d} 天
 ```
 
 ### Phase 4 — Authority routing(no blanket checkpoint)
@@ -164,6 +178,7 @@ report 是 receipt，不是 approval milestone；完成後直接 routing:
 - P0 retire(confirmed dead + 無 reference):AUTO chain `/knowledge-prune`
 - P1 Meta-Pattern upgrade / codify / 掃描策略候選(§2d):若純工程治理，AUTO chain canonical remediation；task／deliverable 明確要求時才加 maximum-assurance independent review。只有會改產品／UI／UX SSOT 的真取捨才 batch 到 human-only boundary
 - P2 外部 benchmark 過期:AUTO run fetcher
+- §2e 候選:AUTO chain `/knowledge-prune` 判(不自動刪)
 
 ### Phase 5 — Self-improvement capture + snapshot
 
@@ -175,6 +190,8 @@ report 是 receipt，不是 approval milestone；完成後直接 routing:
 - 新確立 monitoring rule: {...} OR "無"
 - 修完的矛盾 / user 糾正: {list}
 ```
+
+**已讀游標**:讀完 `changelog-since-cursor.md` 後跑 `bash governance/benchmarks/fetch.sh --mark-read`(只改追蹤檔 `governance/benchmarks/changelog-cursor.txt` 那一行),隨本次變更 commit;沒讀完不移。
 
 **執行紀錄(月度觸發的另一半)**:報告產出後跑 `node scripts/lib/defense-health.mjs --record-run=governance-health`,寫 `<git dir>/governance-runtime/evidence/skill-runs/governance-health.json`(只有 `skill` 與 `at`;經 `scripts/lib/governance-runtime-evidence.mjs` 的安全解析)。沒記 = 下一輪 release:status 仍列到期。這是本次執行的收據,不是 telemetry、不改任何 policy。
 
@@ -202,5 +219,5 @@ report 是 receipt，不是 approval milestone；完成後直接 routing:
 ## References
 
 - `<real-git-dir>/governance-runtime/` — metric source；只能透過 canonical resolver 解析
-- `governance/benchmarks/` — provider-neutral fetch policy；`infra/governance/runtime/benchmarks/` — disposable external signal cache
+- `governance/benchmarks/` — provider-neutral fetch policy(來源清單在 `fetch.sh`、CHANGELOG 已讀游標 `changelog-cursor.txt`);`infra/governance/runtime/benchmarks/` — disposable external signal cache
 - AGENTS.md `# 治理 canonical` — provider-neutral governance rules (本 skill 執行)

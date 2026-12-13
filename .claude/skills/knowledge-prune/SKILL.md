@@ -73,7 +73,7 @@ memory files      N              per-file ≤100
 - `hook-fires-per-hook.jsonl` — per-hook fire count(2026-04-25 起);via canonical shared helper `packages/design-system/ds-canonical/hooks/_log-fire.sh`;啟用 D2 dead-hook detection
 - `skill-invokes.jsonl`(若存在)— 過去 3 月每 skill invoke 次數
 - `user-corrections.jsonl`(若存在)— pending codification 清單
-- `infra/governance/runtime/benchmarks/claude-code-features.md` — 新 CC feature 採用提議
+- `infra/governance/runtime/benchmarks/changelog-since-cursor.md`(CHANGELOG 已讀游標之後的版本;全文 `claude-code-features.md`)與 `official-docs/*.html` — 新 CC feature 採用提議(`/governance-health` §2e 交來的候選同此判)
 - `infra/governance/runtime/benchmarks/external-ds-snapshots/*.html` — Polaris / Material / Atlassian 近期更動
 
 **Output**:外部 signal 摘要(送 Phase 3 judging)
