@@ -647,6 +647,11 @@
           "date": "2026-12-14",
           "quote": "2.看得見的部分一樣不就代表 ssot的 UI/UX 一樣？那如此的話是否應該對齊標竿同時盡可能地最佳化效能？",
           "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session;回覆決策兩題那一則);回應題 2「A(自組結構)還是 B(照 AG Grid 37)」"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "有類似的問題應該也是同樣原則的處理方式吧？",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session;緊接 source[10] 的協調者回覆之後)"
         }
       ],
       "rootCause": "datatable-upgrade-all-at-once",
@@ -997,14 +1002,34 @@
         {
           "source": 10,
           "sentence": "2.看得見的部分一樣不就代表 ssot的 UI/UX 一樣？",
-          "state": "open",
-          "reason": "協調者答「對」:A / B 外觀與互動(捲軸不分段、不錯位、Tab 順序、點擊)相同,唯一看得到的差別是極快速捲動時短暫露白的多寡 —— 那是效能結果,由 data-table-scroll-performance.spec.md:336 的效能閘管,不是 UI/UX 定義;結構(B)合回 pkg/b163 後對到落地處"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/performance-audit/SKILL.md:25",
+              "anchor": "看得見的 UI/UX 一樣時,結構照標竿、效能盡量做"
+            }
+          ]
         },
         {
           "source": 10,
           "sentence": "那如此的話是否應該對齊標竿同時盡可能地最佳化效能？",
-          "state": "open",
-          "reason": "方向 = 候選 B(照 AG Grid 37 結構)+ 在 B 上把快捲露白壓到最低;最佳化後中央區最長連續空白仍超過 spec:336 的 1.5× 才帶數字回報 user。實作中(pkg/b163-tbl2-ag)"
+          "state": "pending-merge",
+          "reason": "原則已落地 packages/design-system/ds-canonical/skills/performance-audit/SKILL.md:25(「在標竿做法上盡量最佳化」);表格本身照 AG Grid 37 結構並最佳化效能在 pkg/b163-tbl2-ag 實作中,合回後對到兩份規格",
+          "planned": [
+            "packages/design-system/src/components/DataTable/data-table.spec.md",
+            "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md"
+          ]
+        },
+        {
+          "source": 11,
+          "sentence": "有類似的問題應該也是同樣原則的處理方式吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/performance-audit/SKILL.md:25",
+              "anchor": "有類似的問題應該也是同樣原則的處理方式吧？"
+            }
+          ]
         }
       ]
     },
