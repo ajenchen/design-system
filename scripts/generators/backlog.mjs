@@ -6,10 +6,12 @@
  *   保證: 待辦正本 governance/backlog/items.json 欄位合 schema、同一根因 / 同一句原話只有一項、user 的時機保留寫成 userHold、
  *         待辦只住這裡(單一住處)、做完的對到變更帳本、給 user 的視圖是最新的;user 類待辦的原話每一句逐字、照順序列在逐句覆蓋表,
  *         已落地的列錨點真的在 repo 追蹤的檔裡、去處接得住,做完的項每一句都落地或有去處而且有核對判定「做到」(README 第 8 / 10 / 11 條);
- *         目標缺口表(goal-coverage.json)塊的原話片段逐字出自目標原話、每個缺口指向存在且未結的待辦、現有手段的 檔:行 在(README「四個檔」)
+ *         目標缺口表(goal-coverage.json)塊的原話片段逐字出自目標原話、每個缺口指向存在且未結的待辦、現有手段的 檔:行 在(README「四個檔」);
+ *         user 類項上的判定(decisions)每筆點名該項每一則原話、相關 / 衝突的片段逐字、衝突交到還沒拍板的 user 題,evidence 的判定字樣指到判定紀錄(README 第 12 條)
  *   紅: --selftest 對真實正本與合成正本每一種壞法各弄壞一次(拿掉原話 / doneRef / 證據、id 重複、同句兩項、少一句、併句、換字、
- *       落地檔不在或在 tmp/、錨點不在、做完卻有未落地 / 待合回 / 缺判定、分段漏字、去處不存在或 dropped、帳本漏登…),每一種都必須紅並指名該項;
- *       真實正本拿掉某項覆蓋表最後一列、拿掉做完項一列的判定,必須指名該項
+ *       落地檔不在或在 tmp/、錨點不在、做完卻有未落地 / 待合回 / 缺判定、分段漏字、去處不存在或 dropped、帳本漏登、
+ *       判定少點一則 / 重複 / 片段換字 / 衝突去處已拍板、evidence 判定字樣沒指到紀錄…),每一種都必須紅並指名該項;
+ *       真實正本拿掉某項覆蓋表最後一列、拿掉做完項一列的判定,必須指名該項;BL-011 的判定只點 source[7](錨例)必須紅並點名 source[6]
  *   綠: 真實正本原樣、合成的合格樣本(含進行中的待合回 / 未落地、分段每段都有去處、歷史項沒有表)必須綠;判定只讀 repo 檔案與 git ls-files,
  *       不看時間與網路,重跑結果相同
  */
@@ -24,7 +26,7 @@
 //   node scripts/generators/backlog.mjs --check      驗證正本 + 單一住處防線 + 視圖是否最新 + 目標缺口表(governance:check)
 //   node scripts/generators/backlog.mjs --selftest   對照組:真實內容要綠、每一種弄壞都要紅
 //   node scripts/generators/backlog.mjs --scaffold BL-xxx   印出該項「原話逐句覆蓋」的列(切句照 splitSentences;已有的列保留狀態)
-//   node scripts/generators/backlog.mjs --brief BL-xxx [BL-yyy …]   印出派工 / 核對用的規格基準:user 類 = 原話逐字 + 逐句覆蓋表;其餘 = 該項全文(派工單引這份,不另寫規格摘要)
+//   node scripts/generators/backlog.mjs --brief BL-xxx [BL-yyy …]   印出派工 / 核對用的規格基準:user 類 = 原話逐字 + 逐句覆蓋表(+ 判定紀錄,不是基準);其餘 = 該項全文(派工單引這份全文,不另寫規格摘要、不指定只看幾列)
 // 有 verifyCmd 的項可由 scripts/tools/verify-backlog.mjs 直接重跑(OPEN / RESOLVED)。
 
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -215,6 +217,77 @@ export function quoteCoverageProblems(doc, files) {
   return errors
 }
 
+// ── 判定逐則點名原話(README 第 12 條;BL-502,2026-12-14)──────────────────────────────────────────────────
+// 起因:協調者在 BL-011 上一天三個判定(Tab 順序、表格結構採甲、BL-483 的 Space 時機)都沒有逐則對該項全部原話 ——
+// 結構採甲只引了實作者的量測,漏了 source[6]「標竿訂好之後就是直接照著跑」;判定只寫在 evidence 的散文裡,沒有任何機器看得到漏了哪一則。
+// 這一道讓判定寫成 decisions 的一筆、點名本項每一則 source(相關 / 無關 / 衝突),少一則就紅;user 補了一則新原話,每筆判定都要補判那一則。
+// 機器只擋下限:判得對不對(相關判成無關、怎麼守寫得空泛)靠規格核對逐列看。
+// evidence 裡寫了協調者判定字樣、卻沒指到判定紀錄 → 紅(只看規則上線之後的條目;字樣清單取自正本實際用過的寫法,
+// 換個說法寫就抓不到 —— 這是交付物(正本)上的字面代理,README 第 12 條「靠人」那一句照實寫)。
+export const DECISION_MARKER_RE = /協調者(?:自己)?(?:的)?(?:判定|決定|拍板|裁示)|協調者答|(?:判定|決定)[((]協調者/
+const DECISION_REF_RE = /判定紀錄\s*((?:D\d+\s*[、,,和與及]?\s*)+)/g
+// @value-source: governance/backlog/README.md:40 「2026-12-14 之後(2026-12-15 起)」
+export const DECISION_MARKER_AFTER = '2026-12-14'
+const clip = (text, length = 24) => (text.length > length ? `${text.slice(0, length)}…` : text)
+
+/**
+ * 判定紀錄的問題清單(純函式;空 = 符合)。只讀正本本身,不讀檔。
+ * markerAfter:evidence 判定字樣只看日期在這一天之後的條目(條目裡第一個 YYYY-MM-DD;沒寫日期的照看)。
+ */
+export function decisionProblems(doc, { markerAfter = DECISION_MARKER_AFTER } = {}) {
+  const errors = []
+  const items = new Map(doc.items.map(item => [item.id, item]))
+  for (const item of doc.items) {
+    const decisionIds = new Set()
+    for (const decision of item.decisions || []) {
+      const at = `${item.id}: 判定 ${decision.id}「${clip(decision.topic)}」`
+      if (decisionIds.has(decision.id)) fail(errors, `${at} 的 id 重複`)
+      decisionIds.add(decision.id)
+      const named = new Map()
+      for (const check of decision.sourceChecks) {
+        const other = check.item !== undefined
+        const where = other ? `${check.item} source[${check.source}]` : `source[${check.source}]`
+        if (other && check.item === item.id) { fail(errors, `${at} 的 ${where} 寫了 item = 自己 —— 本項的原話不寫 item`); continue }
+        const target = other ? items.get(check.item) : item
+        if (!target) { fail(errors, `${at} 判了 ${where},${check.item} 不在正本`); continue }
+        const quote = target.source?.[check.source]?.quote
+        if (typeof quote !== 'string') { fail(errors, `${at} 判了 ${where},這一則原話不存在`); continue }
+        if (!other) named.set(check.source, (named.get(check.source) ?? 0) + 1)
+        if (check.quote !== undefined && !quote.includes(check.quote)) {
+          fail(errors, `${at} 對 ${where} 引的「${clip(check.quote, 30)}」不是那一則原話的逐字片段 —— 相關 / 衝突要引原話本身(不改字、不意譯),證明判的是那一則`)
+        }
+        if (check.verdict === '衝突') {
+          const to = items.get(check.to)
+          if (!to) fail(errors, `${at} 對 ${where} 判衝突,交 user 的去處 ${check.to} 不在正本`)
+          else if (to.kind !== 'user-decision' && to.askUser !== true) fail(errors, `${at} 對 ${where} 判衝突,去處 ${check.to} 是 ${to.kind}、不是交 user 的項(user-decision 或 askUser)`)
+          else if (!OPEN_STATUSES.has(to.status)) fail(errors, `${at} 對 ${where} 判衝突,去處 ${check.to} 已 ${to.status} —— user 拍板了就照答覆把這一則改判「相關」、寫怎麼守;不做了就重判`)
+        }
+      }
+      const missing = (item.source || []).map((_, index) => index).filter(index => !named.has(index))
+      if (missing.length) {
+        fail(errors, `${at} 沒有判 ${missing.map(index => `source[${index}]`).join('、')} —— 每筆判定要點名本項每一則原話(相關:引逐字片段 + 怎麼守;無關:寫理由;衝突:引片段 + 交 user 的去處);user 補了新原話,每筆判定都要補判那一則(README 第 12 條)`)
+      }
+      const repeated = [...named].filter(([, count]) => count > 1).map(([index]) => `source[${index}]`)
+      if (repeated.length) fail(errors, `${at} 重複判了 ${repeated.join('、')} —— 一則一列`)
+      for (const ref of decision.refs || []) if (!items.has(ref)) fail(errors, `${at} 的 refs 指向不存在的 ${ref}`)
+    }
+    if (!USER_KINDS.has(item.kind)) continue
+    ;(item.evidence || []).forEach((entry, index) => {
+      if (!DECISION_MARKER_RE.test(entry)) return
+      const date = /\d{4}-\d{2}-\d{2}/.exec(entry)?.[0]
+      if (date && date <= markerAfter) return
+      const refs = [...entry.matchAll(DECISION_REF_RE)].flatMap(match => match[1].match(/D\d+/g))
+      const marker = DECISION_MARKER_RE.exec(entry)
+      if (!refs.length) {
+        fail(errors, `${item.id}: evidence[${index}] 寫了「…${entry.slice(Math.max(0, marker.index - 8), marker.index + marker[0].length + 12)}…」,卻沒指到判定紀錄 —— user 類項上的判定寫成 decisions 的一筆(點名每一則 source),evidence 寫「判定紀錄 D<n>」指過去(README 第 12 條)`)
+        return
+      }
+      for (const ref of refs) if (!decisionIds.has(ref)) fail(errors, `${item.id}: evidence[${index}] 指的判定紀錄 ${ref} 不在本項 decisions`)
+    })
+  }
+  return errors
+}
+
 /** --scaffold:照原話重算句子,已有同一句(同 source、同字)的列保留原狀態,其餘新列標 open。 */
 export function scaffoldCoverage(item) {
   const existing = new Map((item.quoteCoverage || []).map(row => [`${row.source}|${row.sentence}`, row]))
@@ -267,7 +340,25 @@ export function renderBrief(item) {
     '|---|---|---|---|---|---|---|',
     ...rows,
     '',
+    ...renderDecisions(item),
   ].join('\n')
+}
+
+/** --brief 的判定紀錄段(README 第 12 條):AI 的判定,不是規格基準;印出來讓實作與核對看得到每一則原話怎麼被判。 */
+function renderDecisions(item) {
+  if (!item.decisions?.length) return []
+  return [
+    '### 判定紀錄(協調者的判定,不是規格基準;每筆點名上面每一則原話 —— README 第 12 條)',
+    '',
+    ...item.decisions.flatMap(decision => [
+      `- ${decision.id}(${decision.date},${decision.by})${decision.topic} → ${decision.decision}${decision.refs ? `(相關:${decision.refs.join('、')})` : ''}`,
+      '',
+      '  | 原話 | 判 | 逐字片段 | 怎麼守 / 理由 / 去處 |',
+      '  |---|---|---|---|',
+      ...decision.sourceChecks.map(check => `  | ${check.item ? `${check.item} ` : ''}source[${check.source}] | ${check.verdict} | ${check.quote ? escapeCell(`「${check.quote}」`) : ''} | ${escapeCell([check.how, check.reason, check.to ? `交 user → ${check.to}` : ''].filter(Boolean).join(';'))} |`),
+      '',
+    ]),
+  ]
 }
 
 export function validateBacklog(doc, schema) {
@@ -310,6 +401,8 @@ export function validateBacklog(doc, schema) {
       orders.set(item.order, item.id)
     }
   }
+  // README 第 12 條:判定逐則點名原話(只讀正本,所以跟著 validateBacklog 走 —— --generate、--check 與合回工具 merge-point 同一套)
+  errors.push(...decisionProblems(doc))
   return errors
 }
 
@@ -1033,6 +1126,99 @@ function selftest(root = ROOT) {
       expect(`弄壞:對到沒手段的組成 ${link.component} 卻不在缺口表`, only(judgeWith(coverage, withItem({ goalLink: link })), '要進缺口表'), true)
       const listed = cloneCoverage(); const gapId = gapless.component.gaps[0]; listed.gaps.find(gap => gap.id === gapId).backlog.push(synthId)
       expect(`還原:合成項寫進缺口 ${gapId}、價值閘 ③`, judgeWith(listed, withItem({ goalLink: link })), false)
+    }
+  }
+  // README 第 12 條:判定逐則點名原話(BL-502)。合成判定表 + 真實樣本(BL-011 的原話與 2026-12-14 的三條判定 evidence)兩面對照
+  {
+    const fakeId = (n) => ['BL', n].join('-')
+    const judge = (items, options) => decisionProblems({ items }, options)
+    const userQuotes = ['表格要照標竿跑。', '既有好的不要改壞。', '捲軸不要比標竿退步。']
+    const userItem = (over = {}) => ({ id: fakeId('910'), oldIds: [], title: '合成 user 項', kind: 'user-directed', rootCause: 'selftest-root-910', status: 'open', verifiedAt: 'abcdef1', evidence: ['合成夾具'], order: 910, orderReason: '合成夾具', source: userQuotes.map((quote, index) => ({ date: '2026-12-14', quote, ref: `selftest ${index}` })), ...over })
+    const askItem = { id: fakeId('911'), oldIds: [], title: '合成要 user 拍板', kind: 'user-decision', scope: 'product-ui-ux-decision', rootCause: 'selftest-root-911', status: 'open', verifiedAt: 'abcdef1', evidence: ['合成夾具'], order: 911, orderReason: '合成夾具', source: [{ date: '2026-12-14', quote: '結構要選哪個你先列出來', ref: 'selftest' }] }
+    const engItem = { id: fakeId('912'), oldIds: [], title: '合成工程項', kind: 'engineering', rootCause: 'selftest-root-912', status: 'open', verifiedAt: 'abcdef1', evidence: ['合成夾具'], valueGate: '③', suggestion: '合成夾具' }
+    const answered = { ...askItem, id: fakeId('913'), rootCause: 'selftest-root-913', status: 'done', doneRef: COVERAGE_FROM_VERSION, order: 913 }
+    const checks = [
+      { source: 0, verdict: '相關', quote: '照標竿跑', how: '結構照標竿' },
+      { source: 1, verdict: '衝突', quote: '不要改壞', reason: '照標竿會讓快捲變慢,兩句相拉', to: fakeId('911') },
+      { source: 2, verdict: '無關', reason: '這一題不碰捲軸' },
+    ]
+    const decision = (over = {}) => ({ id: 'D1', date: '2026-12-14', by: 'selftest', topic: '合成:表格結構', decision: '交 user 選', sourceChecks: checks, ...over })
+    const withDecision = (over = {}, itemOver = {}) => [userItem({ decisions: [decision(over)], ...itemOver }), askItem, engItem, answered]
+    const table = [
+      ['每一則都點名(相關 / 衝突交 user / 無關)', withDecision(), false],
+      ['少判一則(source[2])', withDecision({ sourceChecks: checks.slice(0, 2) }), true],
+      ['同一則判兩次', withDecision({ sourceChecks: [...checks, { source: 2, verdict: '無關', reason: '再判一次' }] }), true],
+      ['判了不存在的一則(source[5])', withDecision({ sourceChecks: [...checks, { source: 5, verdict: '無關', reason: '不存在' }] }), true],
+      ['相關的片段不是原話逐字', withDecision({ sourceChecks: [{ ...checks[0], quote: '照著標竿跑' }, checks[1], checks[2]] }), true],
+      ['衝突的去處不存在', withDecision({ sourceChecks: [checks[0], { ...checks[1], to: fakeId('999') }, checks[2]] }), true],
+      ['衝突的去處是工程項(不是交 user)', withDecision({ sourceChecks: [checks[0], { ...checks[1], to: fakeId('912') }, checks[2]] }), true],
+      ['衝突的去處 user 已拍板(done),判定沒照答覆改', withDecision({ sourceChecks: [checks[0], { ...checks[1], to: fakeId('913') }, checks[2]] }), true],
+      ['user 補了一則新原話,判定沒補判', withDecision({}, { source: [...userItem().source, { date: '2026-12-15', quote: '再補一句。', ref: 'selftest 3' }] }), true],
+      ['別項的原話(item)逐字', withDecision({ sourceChecks: [...checks, { item: fakeId('911'), source: 0, verdict: '相關', quote: '先列出來', how: '列兩候選' }] }), false],
+      ['別項的原話片段不是逐字', withDecision({ sourceChecks: [...checks, { item: fakeId('911'), source: 0, verdict: '相關', quote: '先選一個', how: '列兩候選' }] }), true],
+      ['item 寫自己', withDecision({ sourceChecks: [...checks, { item: fakeId('910'), source: 0, verdict: '無關', reason: '寫錯 item' }] }), true],
+      ['判定 id 重複', [userItem({ decisions: [decision(), decision({ topic: '合成:另一題' })] }), askItem, engItem, answered], true],
+      ['refs 指向不存在的編號', withDecision({ refs: [fakeId('999')] }), true],
+      ['evidence 寫「協調者判定」、日期在上線之後、沒指到判定紀錄', [userItem({ evidence: ['2026-12-15 規格核對:協調者判定:M1 保留舊順序'] }), askItem], true],
+      ['同一條 evidence 指到存在的判定紀錄', withDecision({}, { evidence: ['2026-12-15 規格核對:協調者判定:M1 保留舊順序(判定紀錄 D1)'] }), false],
+      ['evidence 指到不存在的判定紀錄', withDecision({}, { evidence: ['2026-12-15 協調者答對、走 B(判定紀錄 D1、D9)'] }), true],
+      ['evidence 判定字樣、日期是上線那天或更早(不追溯)', [userItem({ evidence: [`${DECISION_MARKER_AFTER} 協調者判定:M1 保留舊順序`] }), askItem], false],
+      ['evidence 判定字樣、沒寫日期', [userItem({ evidence: ['協調者自己拍板:採甲'] }), askItem], true],
+      ['工程項的 evidence 判定字樣(不判,依據的 user 原話記在那一項)', [engItem, { ...engItem, id: fakeId('914'), rootCause: 'selftest-root-914', evidence: ['2026-12-15 協調者判定:不改'] }], false],
+    ]
+    for (const [label, items, want] of table) {
+      const errors = judge(items)
+      const got = errors.length > 0
+      results.push(got === want)
+      console.log(`${got === want ? 'PASS' : 'FAIL'}  判定逐則點名判定表:${label} → ${got ? `紅(${errors[0].slice(0, 90)}…)` : '綠'}(應${want ? '紅' : '綠'})`)
+    }
+    const schemaItems = (items) => validateBacklog({ ...doc, items: [...doc.items, ...items] }, schema).filter(error => error.includes('/items/'))
+    expect('對照:合成判定過得了 schema', schemaItems(withDecision()), false)
+    expect('弄壞:schema —「相關」沒寫怎麼守', schemaItems(withDecision({ sourceChecks: [{ source: 0, verdict: '相關', quote: '照標竿跑' }, checks[1], checks[2]] })), true)
+    expect('弄壞:schema —「無關」寫了交 user 的去處', schemaItems(withDecision({ sourceChecks: [checks[0], checks[1], { ...checks[2], to: fakeId('911') }] })), true)
+    expect('弄壞:schema — 工程項寫 decisions(判定記在它依據的 user 類項)', schemaItems([askItem, { ...engItem, decisions: [decision()] }]), true)
+    const brief = renderBrief(userItem({ decisions: [decision()] }))
+    expect('對照:--brief 印出判定紀錄與每一則的判定', brief.includes('### 判定紀錄') && checks.every(check => brief.includes(`| source[${check.source}] | ${check.verdict} |`)) ? [] : ['--brief 沒印判定紀錄'], false)
+    expect('對照:沒有判定的項 --brief 不印判定段', renderBrief(userItem()).includes('### 判定紀錄') ? ['多印了'] : [], false)
+    // 真實樣本(BL-011,錨例):2026-12-13「採 F2」只依 source[7] 下判定、2026-12-14 規格核對「M2 採甲」沒引任何一則 → 只點 source[7] 的判定要紅、而且點名漏掉的 source[6]
+    //(「標竿訂好之後就是直接照著跑」);每一則都點名 → 綠。原話與 evidence 都讀真實正本(項目不刪,只改狀態,README 第 5 條)
+    const anchor = doc.items.find(item => item.id === 'BL-011')
+    const anchorQuote = (index, length = 12) => anchor?.source?.[index]?.quote.replace(/^[…\s「」]+/, '').slice(0, length)
+    if (!anchor || (anchor.source || []).length < 8) { results.push(false); console.log('FAIL  判定真實樣本:正本裡找不到 BL-011 或它的原話少於 8 則(儀器失效:沒有樣本)') } else {
+      const realOther = doc.items.filter(item => item.id !== anchor.id)
+      const onlySeven = { id: 'D1', date: '2026-12-14', by: 'selftest(錨例重現)', topic: 'F2 規格核對 M2:表格結構', decision: '採甲(保留面板結構)', sourceChecks: [{ source: 7, verdict: '相關', quote: anchorQuote(7), how: '只依這一則下判定(錨例)' }] }
+      const redErrors = judge([{ ...anchor, decisions: [onlySeven] }, ...realOther]).filter(error => error.startsWith('BL-011: 判定 D1'))
+      results.push(redErrors.some(error => error.includes('source[6]')))
+      console.log(`${redErrors.some(error => error.includes('source[6]')) ? 'PASS' : 'FAIL'}  弄壞:BL-011 判定只點 source[7](錨例)→ ${redErrors.length ? `紅、點名漏掉的 source[6](${redErrors[0].slice(0, 70)}…)` : '綠'}`)
+      const allNamed = { ...onlySeven, sourceChecks: anchor.source.map((_, index) => ({ source: index, verdict: '相關', quote: anchorQuote(index), how: '合成:每一則都點名' })) }
+      const greenErrors = judge([{ ...anchor, decisions: [allNamed] }, ...realOther]).filter(error => error.startsWith('BL-011: 判定 D1'))
+      results.push(greenErrors.length === 0)
+      console.log(`${greenErrors.length === 0 ? 'PASS' : 'FAIL'}  對照:BL-011 判定點名全部 ${anchor.source.length} 則原話 → ${greenErrors.length ? `紅(${greenErrors[0]})` : '綠'}`)
+      // evidence 的判定字樣:2026-12-14 那三條(F2 規格核對、更正、結構題併回)以「上線日 = 前一天」重判 —— 沒指到判定紀錄 → 每條都紅;指到 → 綠
+      const strip = (entry) => entry.replace(/[((]?判定紀錄\s*(?:D\d+\s*[、,,和與及]?\s*)+[))]?/g, '')
+      const marked = (anchor.evidence || []).filter(entry => DECISION_MARKER_RE.test(entry) && /\d{4}-\d{2}-\d{2}/.exec(entry)?.[0] === '2026-12-14')
+      if (marked.length < 1) { results.push(false); console.log('FAIL  判定字樣真實樣本:BL-011 沒有 2026-12-14 寫了協調者判定字樣的 evidence(儀器失效:沒有樣本)') } else {
+        const unreferenced = { ...anchor, decisions: [allNamed], evidence: marked.map(strip) }
+        const markerRed = judge([unreferenced, ...realOther], { markerAfter: '2026-12-13' }).filter(error => /^BL-011: evidence\[\d+\]/.test(error))
+        results.push(markerRed.length === marked.length)
+        console.log(`${markerRed.length === marked.length ? 'PASS' : 'FAIL'}  弄壞:BL-011 的 ${marked.length} 條 2026-12-14 判定 evidence 不指判定紀錄(上線日當前一天)→ 紅 ${markerRed.length} 條`)
+        const referenced = { ...unreferenced, evidence: marked.map(entry => `${strip(entry)}(判定紀錄 D1)`) }
+        const markerGreen = judge([referenced, ...realOther], { markerAfter: '2026-12-13' }).filter(error => error.startsWith('BL-011: '))
+        results.push(markerGreen.length === 0)
+        console.log(`${markerGreen.length === 0 ? 'PASS' : 'FAIL'}  對照:同 ${marked.length} 條指到判定紀錄 D1 → ${markerGreen.length ? `紅(${markerGreen[0]})` : '綠'}`)
+      }
+    }
+    // 真實正本上已登記的判定(有才驗):拿掉某筆的第一則本項點名 → 紅且點名該項
+    const probe = doc.items.find(item => item.decisions?.some(entry => entry.sourceChecks.some(check => check.item === undefined)))
+    if (!probe) console.log('SKIP  判定真實正本:正本還沒有任何判定紀錄(上面的合成與 BL-011 樣本照跑)')
+    else {
+      const realBase = decisionProblems(doc)
+      expect('原樣:判定紀錄(真實正本)', realBase, null)
+      const cut = clone(); const target = cut.items.find(item => item.id === probe.id).decisions.find(entry => entry.sourceChecks.some(check => check.item === undefined))
+      target.sourceChecks.splice(target.sourceChecks.findIndex(check => check.item === undefined), 1)
+      const cutErrors = decisionProblems(cut).filter(error => !realBase.includes(error))
+      results.push(cutErrors.some(error => error.startsWith(`${probe.id}: 判定 ${target.id}`)))
+      console.log(`${cutErrors.length ? 'PASS' : 'FAIL'}  弄壞:${probe.id} 判定 ${target.id} 拿掉一則點名 → ${cutErrors.length ? `紅(${cutErrors[0].slice(0, 80)}…)` : '綠'}`)
     }
   }
   const failed = results.filter(ok => !ok).length

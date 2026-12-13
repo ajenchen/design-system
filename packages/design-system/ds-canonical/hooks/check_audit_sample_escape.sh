@@ -12,6 +12,9 @@
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#NO-SAMPLE 「Sub-agent prompt **禁含「sample top N / subset / pick top X / top hot / sampled components / sample evidence allowed / heavy agent needed / full sweep deferred」**等任何縮 scope keyword」 sha:7c53d307c3b7
+# @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)」 sha:f9f5b45f4f8d
+#
+# 同族第二條(2026-12-14,BL-502):派工單只准引 --brief 全文 —— 見下方「派工單只准引 --brief 全文」段。
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
@@ -94,6 +97,35 @@ allow_exit() {
   fi
   exit 0
 }
+
+# ── 派工單只准引 --brief 全文(2026-12-14,BL-502;governance/backlog/README.md 第 11 條「派工單只寫 BL 編號並附 … --brief 的輸出全文」)──
+# 錨:派工單 tbl2-f2-brief.md:14「規格基準：在 ds163 跑 `node scripts/generators/backlog.mjs --brief BL-011`,範圍是第 20–21 列加上 evidence 最後一條」
+# → 實作者看不到 source[6]「標竿訂好之後就是直接照著跑」,協調者的結構判定也沒對到它。與上面 NO-SAMPLE 同族:縮的是規格,不是稽核範圍。
+# 判法(只看 PreToolUse 派工):派工 prompt,加上 prompt 指到的 tmp/ 交接檔(.md,最多 8 份、每份前 256KB;錨例的那一句就寫在交接檔、prompt 只叫人去讀),
+# 逐行看:寫了 --brief 的那一行又指定第幾列(第 N 列 / 第 N–M 列 / 第 N、M 列),而同一行沒寫「全文」→ 擋(exit 2)。
+# 只認「第 N 列」:2026-12-14 對交接夾 123 份提到 --brief 的 .md 實掃,加「只看 / 只讀 / 只取」會多擋 3 份核對報告(「不只看實作報告」「只看第 2 段」),
+# 只認列號則只命中錨例那一行。
+# 放行:同一行寫了「全文」(例「規格 = --brief 全文;這包負責第 3 列」)。抓不到(README 第 11 條「靠人」照實寫):SendMessage 續派(不經本 hook)、
+# 第幾列寫在別一行、用「只看 source[6]」之類不寫列號的縮法、改寫成摘要不提 --brief。沒有逐行豁免標記:補上「全文」兩字就是正確寫法。
+if [ "${EVENT:-}" != "PostToolUse" ]; then
+  BRIEF_TEXT="$PROMPT"
+  BRIEF_CWD=$(jq -r '.cwd // empty' <<<"$INPUT" 2>/dev/null)
+  BRIEF_REF_JQ='((.tool_input.prompt // "") + "\n" + (.tool_input.script // "")) | [scan("[^\\s`\"()（）,，;；「」<>]*tmp/[^\\s`\"()（）,，;；「」<>]*?\\.md")] | unique | .[:8][]'
+  BRIEF_REFS=$(jq -r "$BRIEF_REF_JQ" <<<"$INPUT" 2>/dev/null)
+  while IFS= read -r BRIEF_REF; do
+    [ -n "$BRIEF_REF" ] || continue
+    case "$BRIEF_REF" in /*) BRIEF_PATH="$BRIEF_REF" ;; *) BRIEF_PATH="${BRIEF_CWD:-.}/$BRIEF_REF" ;; esac
+    [ -f "$BRIEF_PATH" ] && BRIEF_TEXT="${BRIEF_TEXT}"$'\n'"$(head -c 262144 "$BRIEF_PATH")"
+  done <<<"$BRIEF_REFS"
+  BRIEF_HITS=$(jq -rn --arg t "$BRIEF_TEXT" '$t | split("\n")[] | select(test("--brief") and test("第\\s*[0-9]+\\s*(?:(?:[–—~～\\-、,，]|到|至)\\s*[0-9]+\\s*)*列") and (test("全文") | not))')
+  if [ -n "$BRIEF_HITS" ]; then
+    printf '🚨 派工單只准引 --brief 全文(governance/backlog/README.md 第 11 條;rules/work-process.md 第 1 點「規格 = --brief 的輸出」):\n' >&2
+    printf '%s\n' "$BRIEF_HITS" | head -5 | while IFS= read -r hit; do printf '   • %s\n' "$hit" >&2; done
+    printf '\n  這一行指定只看 --brief 的其中幾列。實作者與核對者看不到其餘原話,判定就對不到它們(錨:BL-502,只給第 20–21 列 → 漏 BL-011 source[6])。\n' >&2
+    printf '  修法:改寫成「規格 = --brief BL-xxx 全文」;這包只負責其中幾列時另寫一行「負責第 N 列」(規格仍是全文)。\n' >&2
+    exit 2
+  fi
+fi
 
 # Allow escape(極罕見)
 if grep -qE '@audit-sample-allow:' <<<"$PROMPT"; then

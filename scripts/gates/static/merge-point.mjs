@@ -48,6 +48,7 @@
 //     只由這一份草稿定義的佔號一起換。兩份草稿都定義同一個佔號、而目標缺口表用了它 → 停(分不出是哪一項)。
 //   - verifiedAt:這次動到、結果仍未結的項一律寫 --verified-at(預設 origin/main 短碼;README 第 7 條)。草稿不寫。
 //   - status done 必有 doneRef;不是 done 就拿掉 doneRef。askUser 只收 true(不用問就不寫;正本已有 true 要拿掉 → unset)。
+//   - quoteCoverage 與 decisions(判定紀錄,README 第 12 條)整張取代;套用後照正本同一套判定驗(validateBacklog 含判定逐則點名)。
 //   - 帳本條目的 backlog 只寫套用後是 done 的編號;拿掉後只剩 reason 的 noVisibleChange 要改寫 paths / exports,或等做完那一版再登。
 //   - 可重跑:evidence / source 已有的不重加;新項若正本已有同 rootCause 且同標題 → 視為已套過、沿用那個號;帳本整條相同不重加,
 //     同 id 內容不同 → 以草稿取代並印出。
@@ -69,7 +70,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const DRAFT_SCHEMA_PATH = 'scripts/schemas/shared-drafts.schema.json'
 const OPEN = new Set(['open', 'in-progress', 'blocked'])
 const SECTIONS = ['changes', 'errata', 'added', 'updated', 'noVisibleChange']
-const SETTABLE = ['status', 'title', 'doneRef', 'suggestion', 'orderReason', 'valueGate', 'askUser', 'blockedReason', 'droppedReason', 'quoteCoverage']
+const SETTABLE = ['status', 'title', 'doneRef', 'suggestion', 'orderReason', 'valueGate', 'askUser', 'blockedReason', 'droppedReason', 'quoteCoverage', 'decisions']
 const PLACEHOLDER_RE = /<[^<>\n]*(?:填入|合回當下|CI run|job 編號)[^<>\n]*>/
 const NEW_ID_RE = /^BL-NEW-\d+$/
 const num = (id) => Number(/^BL-(\d{3,})$/.exec(id)?.[1] ?? NaN)
