@@ -43,6 +43,10 @@ import {
   buildPullRequestCreateArgs,
   matchesConsumerPullRequest,
   selectPublishRun,
+  dispatchBaselineRunId,
+  isRunDispatchedAfter,
+  readLatestRun,
+  waitForRun,
   validateConsumerCheckProvenance,
   consentCoversHead,
   consumerStepAction,
@@ -905,6 +909,63 @@ test('publish run selection ignores workflow_dispatch and stale-head failures', 
     { databaseId: 2, event: 'workflow_dispatch', headSha: protectedMainSha, conclusion: 'failure' },
     current,
   ], protectedMainSha), current)
+})
+
+test('BL-487:派送前記下同 workflow、同 sha 最新那一輪,只認比它新的 —— 判定表 + 序列(同 sha 已有一輪失敗 → 重派 → 必須等到新的那一輪)', () => {
+  // 判定表:看到的這一輪是不是這次派出去的
+  const table = [
+    { run: null, baseline: null, expected: false, why: '還沒看到任何 run → 等' },
+    { run: { databaseId: 5 }, baseline: null, expected: true, why: '派送前確定沒有 run → 看到的就是' },
+    { run: { databaseId: 100 }, baseline: 100, expected: false, why: '就是派送前那一輪 → 等' },
+    { run: { databaseId: 99 }, baseline: 100, expected: false, why: '比派送前那一輪還舊 → 等' },
+    { run: { databaseId: 101 }, baseline: 100, expected: true, why: '比派送前那一輪新 → 是' },
+    { run: { databaseId: '101' }, baseline: 100, expected: true, why: 'gh 回字串 id 也照數值比' },
+    { run: { databaseId: 'abc' }, baseline: null, expected: false, why: 'id 不是正整數 → 不認' },
+  ]
+  for (const row of table) assert.equal(isRunDispatchedAfter(row.run, row.baseline), row.expected, row.why)
+  // 基準是誰算的:readLatestRun(同一支讀法)的回傳 → 讀到有 / 讀到沒有 / 讀不到
+  const target = { workflowFile: RECOVER_WORKFLOW_FILE, sha: 'b'.repeat(40) }
+  assert.equal(dispatchBaselineRunId({ state: 'read', run: null }, target), null)
+  assert.equal(dispatchBaselineRunId({ state: 'read', run: { databaseId: 49088835108 } }, target), 49088835108)
+  assert.throws(() => dispatchBaselineRunId({ state: 'unreadable', detail: 'HTTP 502' }, target), /讀不到.*不派/)
+  assert.throws(() => dispatchBaselineRunId({ state: 'read', run: { databaseId: 'x' } }, target), /不是正整數/)
+  assert.throws(() => waitForRun('ajenchen/design-system', RECOVER_WORKFLOW_FILE, target.sha, undefined, { read: () => ({ ok: true, stdout: '[]' }), pause: () => {} }), /基準 run id/)
+
+  // 序列(0.1.0-beta.162 第 14 輪的實況):main sha 上已有一輪失敗的 Recover → 派送前讀基準 → 重派 → 新的那一輪兩次輪詢後才出現
+  const sha = target.sha
+  const failedOld = { databaseId: 49088835108, status: 'completed', conclusion: 'failure', headSha: sha, event: 'repository_dispatch' }
+  const fresh = { databaseId: 49089485210, status: 'queued', conclusion: '', headSha: sha, event: 'repository_dispatch' }
+  const timeline = [[failedOld], [failedOld], [failedOld], [fresh, failedOld]] // 第 0 次 = 派送前讀基準
+  const replay = () => {
+    let reads = 0
+    return { read: () => ({ ok: true, stdout: JSON.stringify(timeline[Math.min(reads++, timeline.length - 1)]) }), reads: () => reads }
+  }
+  const live = replay()
+  const baseline = dispatchBaselineRunId(readLatestRun('ajenchen/design-system', RECOVER_WORKFLOW_FILE, sha, { read: live.read }), target)
+  assert.equal(baseline, failedOld.databaseId, '基準 = 派送前同 sha 最新那一輪(上一輪失敗的 Recover)')
+  const pauses = []
+  const watched = waitForRun('ajenchen/design-system', RECOVER_WORKFLOW_FILE, sha, baseline, { read: live.read, pause: ms => pauses.push(ms) })
+  assert.equal(watched.databaseId, fresh.databaseId, '必須等到這次派出去的那一輪,不得拿上一輪失敗的')
+  assert.equal(pauses.length, 2, '新的一輪出現前每一次都看到舊的那一輪 → 照等')
+  // 對照組:舊寫法(Recover 那條不傳基準 = null)在同一個序列,第一次輪詢就把上一輪失敗的當成剛派出去的
+  const legacy = replay()
+  legacy.read()
+  assert.equal(waitForRun('ajenchen/design-system', RECOVER_WORKFLOW_FILE, sha, null, { read: legacy.read, pause: () => {} }).databaseId, failedOld.databaseId)
+  // 新的一輪一直沒出現 → 時限內丟錯(可安全重跑),不把舊的那一輪當成新的
+  assert.throws(() => waitForRun('ajenchen/design-system', RECOVER_WORKFLOW_FILE, sha, baseline, {
+    read: () => ({ ok: true, stdout: JSON.stringify([failedOld]) }), pause: () => {}, attempts: 3,
+  }), /no release-recover\.yml run newer than 49088835108/)
+
+  // 呼叫端真的消費同一組函式:Release 與 Recover 同一個做法、派送前讀基準,不再以 watchWorkflowFile === publishWorkflow.file 分流
+  const src = readFileSync(resolve(ROOT, 'scripts/tools/release-orchestrator.mjs'), 'utf8')
+  const publishBlock = src.slice(src.indexOf("if (incomplete.id === 'publish')"), src.indexOf("if (incomplete.id === 'readback')"))
+  assert.ok(!/watchWorkflowFile === workflow\.automation\.publishWorkflow\.file/.test(publishBlock), 'publish 段不得再依 workflow 分流基準')
+  assert.ok(!/previousRunId/.test(publishBlock), '不得再用觀測時的 publishRun 當基準(只有 Release 那條有)')
+  const baselineAt = publishBlock.indexOf('dispatchBaselineRunId(')
+  const dispatchAt = publishBlock.indexOf('for (const operation of publishPlan.operations)')
+  assert.ok(baselineAt > 0 && dispatchAt > baselineAt, '基準必須在派送前讀')
+  assert.match(publishBlock, /readLatestRun\(observation\.repository, publishPlan\.watchWorkflowFile, publishPlan\.watchSha\)/, '基準讀的是要等的那支 workflow、那個 sha')
+  assert.match(publishBlock, /waitForRun\(observation\.repository, publishPlan\.watchWorkflowFile, publishPlan\.watchSha, baselineRunId\)/)
 })
 
 test('orchestrator creates a missing branch PR automatically', () => {
