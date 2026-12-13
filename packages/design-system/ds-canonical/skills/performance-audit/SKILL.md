@@ -17,6 +17,12 @@ description: Performance audit for design-system components and product UI. Chec
 
 本 skill 作為稽核 6 維度的 **D3 元件效能** canonical home。
 
+## 改善的界線:只改效能做法,看得見的樣子不變
+
+- **user 原話**(2026-12-13,出處 `governance/backlog/items.json` BL-481 `source[1]`;「同一個原則」指 BL-011 `source[7]`「如果我們定義的SSOT UI/UX合情合理就確保不要改壞但框架效能技術等可以對標標竿？」):「元件效能的對標與改善應該也是遵循同一個原則？如果我們定義的SSOT UI/UX合情合理就確保不要改壞」
+- **怎麼做**(AI 推導的落地做法,不是 user 原話):效能做法(渲染方式、排程、圖層、記憶化)可以照世界級設計系統對標,但看得見的 UI/UX(版面、互動時機、視覺、動畫的樣子)以 DS 規格為準(meta-patterns M23)。每個修正都要附三樣:修前後同一套量測數字、拿掉修正就回到修前的對照組、看得見的樣子沒變的量化證明(例:逐幀像素差,錨例 `motion.spec.md`「進出場只動不透明度與位移,不動 filter」)。
+- **一定會改到看得見的樣子的改善**:不自己做,列成 P2H(產品／UI／UX SSOT 取捨,見下方「Authority classification」)交 user 決定。
+
 ## 觸發時機(對齊 shared governance 稽核 canonical)
 
 | 情境 | 模式 | 本 skill 跑什麼 |

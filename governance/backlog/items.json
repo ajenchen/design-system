@@ -17762,8 +17762,14 @@
         {
           "source": 1,
           "sentence": "元件效能的對標與改善應該也是遵循同一個原則？",
-          "state": "open",
-          "reason": "同一個原則:只改效能做法、不改看得到的樣子(DS 規格合理的不改)。已做的浮層進出場只拿掉 keyframe 裡值為 0 的 blur 那一行(motion.spec.md「進出場只動不透明度與位移」);非對話框元件的對標 0.1.0-beta.163 進行中"
+          "state": "landed",
+          "reason": "原則寫進效能稽核技能(D3 canonical home)「改善的界線」段:效能做法可對標、看得見的 UI/UX 照 DS 規格,每個修正附修前後數字 / 對照組 / 看得見不變的量化證明;一定會改到樣子的列 P2H 交 user",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/performance-audit/SKILL.md:22",
+              "anchor": "改善的界線:只改效能做法,看得見的樣子不變"
+            }
+          ]
         },
         {
           "source": 1,
