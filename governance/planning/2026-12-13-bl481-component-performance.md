@@ -112,9 +112,13 @@
 | 300 列 Select 篩選「高」處理 | 12.5ms | 10.5ms | <16* | — | — |
 | 300 列 DropdownMenu,負載重(load 約 60)5 輪 | 115.8ms | 83.2ms | 73.3ms | +9.9ms | — |
 | 300 列 Select,負載重 5 輪 | 116.3ms | 87.1ms | 74.7ms | +12.4ms | — |
+| 最後一版程式(預設值兩層都寫)再量 15 輪,只取機器安靜那一群† DropdownMenu | 71.5ms | 52.7ms | 45.7ms | +7.0ms | 同上 |
+| 同上 Select | 70.4ms | 52.3ms | 46.5ms | +5.8ms | 同上 |
+
+† 這一輪機器有兩種狀態:三個建置都會整批慢約 18ms(修前 70 ↔ 88、消融 45 ↔ 63),跟建置無關,所以整體中位數不能拿來比(DropdownMenu 修後 53.4、Select 52.7、消融 61.9 / 51.5)。表中每個建置只取離自己最低值 10ms 以內的那幾輪(6–10 輪)再取中位數;原始逐輪數字在交接資料夾 `component-perf/out/interleave-fixG-15.txt`、`interleave-fixG-9.txt`。最後一版的修前修後 DOM、讀屏樹、提示出現時機與位置也重比過一次,結果相同。
 
 - **對照組**:「修前」就是拿掉修正的同一份程式(`harness/dist`,分支修正前的建置),同一輪交錯量到 76.0 / 75.7ms,跟本輪最早的修前數字(76.5 / 82.8ms)同一水準 —— 量具在修正拿掉時會回到修前的數字。
-- **結果**:提示層的成本(修前 − 消融)DropdownMenu 少掉約八成(29.8 → 6.1ms)、Select 少掉約六成五到七成五(28.0 → 7.3–9.9ms)。DropdownMenu 落在目標邊上(52.3 對 52.1),**Select 沒有達到目標**(53.9–57.6 對 53.0)。
+- **結果**:提示層的成本(修前 − 消融)DropdownMenu 少掉約八成(29.8 → 6.1ms)、Select 少掉約六成五到七成五(28.0 → 7.3–9.9ms)。DropdownMenu 落在目標邊上(52.3 對 52.1),**Select 沒有穩定達到目標**(53.9–57.6 對 53.0;最後一版在機器安靜時量到 52.3,絕對值在 53.0 之內,但比同一輪的消融多 5.8ms,超過「消融 + 5」的允許量)。
 - **剩下的差距是什麼**:每列一直要掛著的 Radix Tooltip Root(`useControllableState`、Popper Root、兩個 useState、useId、一個 effect)與本元件根的 Provider。Select 剩得比 DropdownMenu 多,是因為 cmdk 在打開時會讓每一列多重繪幾次,每次都經過這幾層。
 - **試過、沒用、已撤回**:把本元件根的四個 context 併成一個(每列少三層 Provider)—— 交錯量測 9 輪 68.4 → 67.4ms,在雜訊內,撤回不留。
 - **要再往下只剩一條路**:Radix Root 也改成「壓住時不掛」。它是 span 的祖先,要做到 span 不重掛,就得把 Radix Root 搬到 span 的旁邊,再把 consumer 寫在 `<Tooltip>` 裡的 `TooltipContent`(含它的 children)轉到 Root 底下去畫。代價:consumer 在 `<Tooltip>` 與 `TooltipContent` 之間包的 context(主題、密度、表單)內容會讀不到,這是對外行為改變,規模與風險都超出這一包,沒有做。
