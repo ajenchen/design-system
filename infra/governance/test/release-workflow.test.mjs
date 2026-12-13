@@ -93,6 +93,7 @@ import {
   ghShim,
   GITHUB_SQUASH_DEFAULT_COMMIT_CAP,
   localCommitMessages,
+  requiredWatchVerdict,
   lookupBranchPullRequest,
   publishInputsUnreadableMessage,
   pullRequestUnreadableMessage,
@@ -3133,6 +3134,43 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.deepEqual(beforeRuleset.map((row) => row.name), ['Verify(tsc + tests + compile + build)'], 'ruleset 還沒加 Full suite 時不憑空補列')
   // 對照組:修前只過濾、不補缺席的必過項 —— 同一份草稿讀回只剩 Verify 綠,rollup 讀成 complete
   assert.equal(buildFiveStepStatus(workflow, obs({ pullRequest: pr({ requiredChecks: draftRows.filter((row) => row.state !== 'expected') }), fullSuite: { status: 'green' } })).find((step) => step.status !== 'complete').id, 'merge', '對照組:缺席的必過項不補列,只剩 Verify 綠就走到 merge')
+  // (8) BL-478:pr checks --required --watch —— 紅 / 取消的必過列在這個 head 還有 run 在跑時不判紅(被取代那一輪留下的)
+  const verifyName = 'Verify(tsc + tests + compile + build)'
+  const row = (name, bucket) => ({ name, bucket })
+  assert.deepEqual(requiredWatchVerdict([]), { state: 'pending' }, '一列都沒有 → 等')
+  assert.deepEqual(requiredWatchVerdict([row(verifyName, 'pass'), row(FULL_SUITE_CHECK_NAME, 'pending')]), { state: 'pending' })
+  assert.deepEqual(requiredWatchVerdict([row(verifyName, 'pass'), row(FULL_SUITE_CHECK_NAME, 'skipping')]), { state: 'ok' })
+  assert.deepEqual(requiredWatchVerdict([row(verifyName, 'cancel'), row(FULL_SUITE_CHECK_NAME, 'skipping')], { runInProgress: true }), { state: 'pending', superseded: [verifyName] }, '取消 + 還有 run 在跑 → 等')
+  assert.deepEqual(requiredWatchVerdict([row(verifyName, 'fail')], { runInProgress: true }), { state: 'pending', superseded: [verifyName] }, '被取消那一輪的 Verify(always())以紅收尾 + 還有 run 在跑 → 等')
+  assert.deepEqual(requiredWatchVerdict([row(verifyName, 'cancel')], { runInProgress: false }), { state: 'failed', failed: [verifyName], runInProgressUnreadable: false }, '沒有 run 在跑 → 取消照紅')
+  assert.deepEqual(requiredWatchVerdict([row(verifyName, 'fail')], { runInProgress: null }), { state: 'failed', failed: [verifyName], runInProgressUnreadable: true }, '讀不到 ≠ 沒有在跑:照紅停並註明')
+  const watchFor = ({ checkRuns, runs }) => fakeGitHubRest([
+    [/\/pulls\/190$/, { number: 190, head: { sha: head }, base: { ref: 'main' } }],
+    [/\/rules\/branches\/main$/, [{ type: 'required_status_checks', parameters: { required_status_checks: [verifyName, FULL_SUITE_CHECK_NAME].map((context) => ({ context, integration_id: 15368 })) } }]],
+    [/\/commits\/c{40}\/check-runs/, (count) => ({ check_runs: checkRuns(count) })],
+    [/\/actions\/runs\?head_sha=c{40}/, (count) => runs(count)],
+  ])
+  const watchArgs = ['pr', 'checks', '190', '--repo', 'o/r', '--required', '--watch', '--interval', '10']
+  {
+    // PR 193 重演:第一次讀到的是被取消那一輪的 Verify + 草稿那一輪略過的 Full suite;全套那一輪在跑 → 等一次 → 全綠
+    const waits = []
+    const replay = watchFor({
+      checkRuns: (count) => count === 1
+        ? [run(verifyName, 'completed', 'cancelled'), run(FULL_SUITE_CHECK_NAME, 'completed', 'skipped')]
+        : [run(verifyName, 'completed', 'success'), run(FULL_SUITE_CHECK_NAME, 'completed', 'success')],
+      runs: () => ({ workflow_runs: [{ head_sha: head, status: 'in_progress' }, { head_sha: head, status: 'completed', conclusion: 'cancelled' }] }),
+    })
+    assert.deepEqual(replay.read(watchArgs, { wait: (ms) => waits.push(ms) }), { ok: true, stdout: '', stderr: '' }, 'PR 193 重演:取消的那一列不判紅,等到全套那一輪的結果')
+    assert.deepEqual(waits, [15000])
+  }
+  {
+    const realRed = watchFor({ checkRuns: () => [run(verifyName, 'completed', 'failure'), run(FULL_SUITE_CHECK_NAME, 'completed', 'failure')], runs: () => ({ workflow_runs: [{ head_sha: head, status: 'completed', conclusion: 'failure' }] }) })
+    assert.throws(() => realRed.read(watchArgs, { wait: () => assert.fail('沒有 run 在跑就不該等') }), /required checks failed: Verify\(tsc \+ tests \+ compile \+ build\),Full suite/, '沒有 run 在跑的紅照樣停')
+    const unreadable = watchFor({ checkRuns: () => [run(verifyName, 'completed', 'cancelled'), run(FULL_SUITE_CHECK_NAME, 'completed', 'skipped')], runs: () => 502 })
+    assert.throws(() => unreadable.read(watchArgs, { wait: () => assert.fail('讀不到就不該等') }), /讀不到這個 head 還有沒有在跑的 run,照紅停/)
+    const green = watchFor({ checkRuns: () => [run(verifyName, 'completed', 'success'), run(FULL_SUITE_CHECK_NAME, 'completed', 'success')], runs: () => assert.fail('全綠不必讀 run 清單') })
+    assert.deepEqual(green.read(watchArgs, { wait: () => assert.fail('全綠不該等') }), { ok: true, stdout: '', stderr: '' })
+  }
   // 開 PR 帶 --draft → shim 送 draft: true
   const created = []
   ghShim(['pr', 'create', '--repo', 'o/r', '--base', 'main', '--head', 'b', '--title', 't', '--body', 'x', '--draft'], { transport: (method, path, opts) => { created.push(JSON.parse(opts.body)); return { ok: true, code: 201, text: JSON.stringify({ html_url: 'u' }) } } })

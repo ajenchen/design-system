@@ -17464,19 +17464,21 @@
       "id": "BL-478",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
-      "verifiedAt": "c1b414128",
+      "status": "done",
       "valueGate": "②",
       "rootCause": "release-auto-new-pr-ci-run-not-yet-visible",
-      "title": "release:auto 剛建 PR 時 CI run 還沒出現就判「沒有全套」、再觸發一輪,把第一輪取消;取消的那一輪又被讀成紅而停下",
-      "suggestion": "兩處都改:(1) 這個 head 一個 pull_request 的 run 都還沒有時,先等 run 出現(有上限)再判要不要觸發全套;(2) gh-shim pr checks --watch 遇到 cancelled 的必過列,同一個 head 上守護 main 的 workflow 還有一輪在跑就繼續等,沒有才算紅(取消沒有裁決,M37 第八種形狀:沒觀察到 ≠ 沒發生)",
+      "title": "release:auto 觸發全套後,被取代那一輪留下的取消 / 紅必過列被 pr checks --watch 當成紅而停下:這個 head 還有 run 在跑就等",
+      "suggestion": "改 gh-shim pr checks --required --watch:紅 / 取消的必過列,這個 head 上還有 run 在跑 → 等(那一列可能是被取代那一輪的);沒有 → 照紅停;讀不到 → 照紅停並註明。原想的「建 PR 後先等 run 出現再判要不要觸發全套」不做:release:auto 開的是草稿,依改動那一輪本來就會被轉正式那一下取消(BL-340 的設計),等它出現也省不了那一輪",
       "evidence": [
         "2026-12-13 PR 193(BL-474)release:auto 第 6 輪 exit 1:建 PR 後立刻讀,classifyFullSuite 回「這個 head 沒有任何 pull_request 的 CI run」(scripts/lib/ci-full-suite.mjs:194)→ FULL_SUITE_TRIGGERED(scripts/tools/release-orchestrator.mjs:4167-4174)開 run 49069653847 → concurrency 取消第一輪 49069641290 → gh-shim pr checks --watch 把被取消的 Verify 當 cancel 列(release-orchestrator.mjs:1396-1400 cancel 與 fail 同等)→ 丟「required checks failed」",
-        "2026-12-13 fullSuiteStepStatus(release-orchestrator.mjs:3460-3471)只處理「rollup failed + 正式 PR 有一輪在跑」;rollup 因必過列缺席補成 expected / pending 時會走到 :4184 的 --watch,那一段不看同 head 是否還有一輪在跑"
+        "2026-12-13 fullSuiteStepStatus(release-orchestrator.mjs:3460-3471)只處理「rollup failed + 正式 PR 有一輪在跑」;rollup 因必過列缺席補成 expected / pending 時會走到 :4184 的 --watch,那一段不看同 head 是否還有一輪在跑",
+        "2026-12-13 修:scripts/tools/release-orchestrator.mjs:1206 requiredWatchVerdict(純函式)+ headHasRunInProgress;watch 迴圈 :1428 只在判紅時多讀一次 run 清單;ghShim 加 wait 注入",
+        "2026-12-13 infra/governance/test/release-workflow.test.mjs「BL-340 合併前 exact head…」(8):判定表 7 格 + PR 193 重演(第一次讀到取消的 Verify + 略過的 Full suite、全套那一輪在跑 → 等一次 → 全綠)、沒有在跑的紅照停、讀不到照停並註明、全綠不讀 run 清單。突變:拿掉「還有 run 在跑 → 等」→ 判定表紅;呼叫端不讀 run 清單 → 重演那格紅在「required checks failed: Verify(tsc + tests + compile + build)」(= PR 193 原話);還原後全檔 60 項全綠"
       ],
       "goalLink": {
         "none": "發版流程可靠性(新 PR 不白跑一輪全套、不假紅停下)"
-      }
+      },
+      "doneRef": "0.1.0-beta.163"
     },
     {
       "id": "BL-479",

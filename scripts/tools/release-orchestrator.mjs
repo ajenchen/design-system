@@ -1195,6 +1195,35 @@ function shimRowFromStatus(status, conclusionRaw, name, workflow) {
     : conclusion === 'cancelled' ? 'cancel' : 'fail'
   return { bucket, name, state: done ? conclusion : 'pending', workflow }
 }
+/**
+ * BL-478(2026-12-13):`pr checks --required --watch` 什麼時候下判定(純函式,判定表在 release-workflow.test.mjs)。
+ *   有列還沒完成(含 ruleset 要、這個 head 還沒有 check-run 的 expected 列)→ pending;全部 pass / skipping → ok;
+ *   有 fail / cancel 的列:這個 head 上還有 run 在跑(runInProgress === true)→ pending —— 那一列可能是被取代那一輪留下的;
+ *   沒有在跑 → failed;讀不到(null)→ failed 並註明讀不到(照紅停,不放行)。
+ * 起因:PR 193 release:auto 觸發全套(草稿 → 正式)後,concurrency 取消了依改動那一輪,它的 Verify 以取消收尾、在全套那一輪的
+ * Verify 出現之前一直是這個 head 上最新的一列;舊寫法一看到 cancel 就判紅,release:auto exit 1(M37 第八種形狀:取消 = 沒有裁決)。
+ */
+export function requiredWatchVerdict(watched, { runInProgress } = {}) {
+  if (!watched.length || watched.some(row => row.bucket === 'pending')) return { state: 'pending' }
+  const failed = watched.filter(row => row.bucket === 'fail' || row.bucket === 'cancel')
+  if (!failed.length) return { state: 'ok' }
+  if (runInProgress === true) return { state: 'pending', superseded: failed.map(row => row.name) }
+  return { state: 'failed', failed: failed.map(row => row.name), runInProgressUnreadable: runInProgress === null }
+}
+
+/** 這個 head 上還有沒有 run 沒跑完(任何 workflow);讀不到 = null(呼叫端不得當成「沒有」)。只看第一頁 100 筆:清單新到舊,在跑的在前。 */
+export function headHasRunInProgress(repository, headSha, transport = curlGitHub) {
+  const response = transport('GET', `repos/${repository}/actions/runs?head_sha=${headSha}&per_page=100`)
+  if (!response.ok) return null
+  try {
+    const runs = JSON.parse(response.text).workflow_runs
+    if (!Array.isArray(runs)) return null
+    return runs.some(run => run?.head_sha === headSha && run?.status !== 'completed')
+  } catch {
+    return null
+  }
+}
+
 export function shimCheckRows(repository, headSha, transport = curlGitHub) {
   const response = transport('GET', `repos/${repository}/commits/${headSha}/check-runs?per_page=100&page=1`)
   if (response.ok) {
@@ -1276,10 +1305,10 @@ export function localCommitMessages({ baseSha, headSha, repository = null, cwd =
 
 /**
  * gh → GitHub REST 的翻譯層(只涵蓋 orchestrator 用到的形狀;其餘回 null 交給真 gh)。
- * `transport` / `jsonFields` / `readCommitMessages` 只給測試注入(假 GitHub 回應、拿掉欄位的對照組、假的本機 commit 說明);
+ * `transport` / `jsonFields` / `readCommitMessages` / `wait` 只給測試注入(假 GitHub 回應、拿掉欄位的對照組、假的本機 commit 說明、不真的睡);
  * 正式路徑一律 curlGitHub + GH_SHIM_JSON_FIELDS + localCommitMessages(pr merge 超過 GitHub squash 說明上限時用,見上方 BL-471 段)。
  */
-export function ghShim(args, { allowFailure = false, input = null, transport = curlGitHub, jsonFields = GH_SHIM_JSON_FIELDS, readCommitMessages = localCommitMessages } = {}) {
+export function ghShim(args, { allowFailure = false, input = null, transport = curlGitHub, jsonFields = GH_SHIM_JSON_FIELDS, readCommitMessages = localCommitMessages, wait = sleep } = {}) {
   const label = `gh-shim ${args.join(' ')}`.slice(0, 120)
   if (args[0] === 'api') {
     let method = 'GET'; const headers = []; const fields = {}; let endpoint = null; let useStdin = false
@@ -1395,13 +1424,15 @@ export function ghShim(args, { allowFailure = false, input = null, transport = c
         const rows = shimCheckRows(repository, headSha, transport)
         if (rows === null) return shimDone({ ok: false, code: 0, text: '' }, { allowFailure, label })
         const watched = filterRequired(rows)
-        if (watched.length && watched.every(row => row.bucket !== 'pending')) {
-          const failed = watched.filter(row => row.bucket === 'fail' || row.bucket === 'cancel')
-          if (!failed.length) return { ok: true, stdout: '', stderr: '' }
-          if (allowFailure) return { ok: false, stdout: '', stderr: failed.map(row => row.name).join(',') }
-          throw new Error(`${label}: required checks failed: ${failed.map(row => row.name).join(',')}`)
+        let verdict = requiredWatchVerdict(watched)
+        // BL-478:紅 / 取消的必過列可能是被取代那一輪留下的(觸發全套時 concurrency 取消依改動那一輪),只有紅的時候才多讀一次
+        if (verdict.state === 'failed') verdict = requiredWatchVerdict(watched, { runInProgress: headHasRunInProgress(repository, headSha, transport) })
+        if (verdict.state === 'ok') return { ok: true, stdout: '', stderr: '' }
+        if (verdict.state === 'failed') {
+          if (allowFailure) return { ok: false, stdout: '', stderr: verdict.failed.join(',') }
+          throw new Error(`${label}: required checks failed: ${verdict.failed.join(',')}${verdict.runInProgressUnreadable ? '(讀不到這個 head 還有沒有在跑的 run,照紅停;GitHub API 恢復後重跑)' : ''}`)
         }
-        sleep(15000)
+        wait(15000)
       }
     }
     const rows = shimCheckRows(repository, headSha, transport)
