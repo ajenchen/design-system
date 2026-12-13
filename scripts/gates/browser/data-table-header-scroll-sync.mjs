@@ -2,7 +2,8 @@
 // @font-independent: 只有 A5 用 Range,取最右欄第一列(英文「Electronics」)與最後一列第一欄(英文「In progress」)那一格字的外框,判它整個進到捲動區可見範圍沒有;兩格都是英文、不經中文字型,實測字框 126px 小於欄寬 150px;直向比的也是那一格英文字的上下緣,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「header 透過 JS `onScroll` 同步 scrollLeft」 sha:07c7d4203cb2
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「**同一個理由適用於每一個「量出來、寫回 CSS 長度」的地方**」 sha:291cc320bad6
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「**同一個理由適用於每一個「量出來、寫回 CSS 長度」的地方**」 sha:168fae36786b
+ * @implements-reviewed 2026-12-13: 六之二這版(2dd56573,BL-011)只改段內「對照基準的版本政策」(新句「2026-12-13 起標竿改成 37.0.0」):v33.3.2 那幾條改成指向本檔「標竿:AG Grid Community 37.0.0」、刪去重複的升級文件引文;欄寬的判定句(一欄寬只算一次、header 與 body 同一個整數、誤差由下一欄吸收)一字未動,本檔判定不用改
  * @gate-contract
  *   保證: 捲軸不佔 / 佔版面兩種幾何下,指標停在表頭上把有欄寬調整的表捲到最右端,之後每一個畫出來的影格表頭與表身的 scrollLeft 相等、每欄左緣差 ≤ 0.5px;祖先有 transform: scale() 時操作欄寬、填滿高度、多區列高與不縮放時相等;表頭沒有可聚焦內容又橫向溢出時 axe scrollable-region-focusable 0、指標 / 觸控在表頭上橫滑表身跟著捲(A1–A3,2026-11-30 BL-102);直向為主的斜向滾輪不被表頭吞(A4,2026-12-04 BL-107);勾選表(多選 / 單選 × 表頭有 / 沒有可聚焦控件)表身限高且兩軸溢出時只用 Tab 與方向鍵捲得到最右欄與最後一列、不改選取,根節點與捲動區不成連續兩站(A5,2026-12-08 BL-360,Safari 語意);同四組正向 Tab 走得到表頭每一個可聚焦控件、反向 Shift+Tab 走得出表格(A5,2026-12-10 BL-366:單選修前 RadioGroup 根包整張表,正向跳過表頭、反向繞圈)
  *   紅: 拿掉表頭內層的 overflow-x: clip、或表頭偏 3px、或在縮放下注入錯的面板寬 / 上限 / 列高、或表頭中間區改回 overflow-x: auto / 攔下表頭的 wheel / touchmove、表頭一律吞滾輪、拿掉捲動區的 tabindex、攔下根節點讓位、單選把 RadioGroup 根改回 tabindex=0(--selftest);7777b61c 的建置跑必須紅 31 項(overlay 1005 / 1002、137 / 134);436bf038 的建置 A5 紅 4 項(多選無表頭控件、單選兩組、空表);b1be6858 的建置(BL-366 修前)A5 單選兩組「表頭 / 走得出」紅

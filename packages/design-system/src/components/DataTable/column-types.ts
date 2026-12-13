@@ -1,4 +1,4 @@
-import type { RowData } from '@tanstack/react-table'
+import type { CellData, RowData, TableFeatures } from '@tanstack/react-table'
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
 
 // ── Column Types ─────────────────────────────────────────────────────────────
@@ -57,8 +57,10 @@ export const columnTypeDefaults: Record<ColumnType, ColumnTypeConfig> = {
 
 // ── Extend TanStack Table ColumnMeta ─────────────────────────────────────────
 
+// v9(2026-12-03,BL-011):宣告合併的型別參數要與 table-core 原宣告逐字相同(`in out TFeatures` / `in out TData` / `TValue = CellData`),
+// 否則 TS2428。TFeatures / TValue 本檔沒有讀,保留只為了對上原宣告。
 declare module '@tanstack/react-table' {
-  interface ColumnMeta<TData extends RowData, TValue> {
+  interface ColumnMeta<in out TFeatures extends TableFeatures, in out TData extends RowData, TValue extends CellData = CellData> {
     /**
      * Column data type — determines default alignment, rendering, sorting, filtering.
      *

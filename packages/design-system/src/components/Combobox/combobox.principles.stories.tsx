@@ -1,7 +1,7 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { createColumnHelper } from '@tanstack/react-table'
+import { createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
 import { Combobox } from './combobox'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 import '@/design-system/components/DataTable/column-types' // ColumnMeta declaration merging
@@ -47,7 +47,7 @@ const WRAP_ROWS: ProductRow[] = [
   { name: 'Headphones', categories: ['electronics', 'lifestyle', 'sports'] },
   { name: 'USB Hub', categories: ['electronics'] },
 ]
-const productCol = createColumnHelper<ProductRow>()
+const productCol = createDataTableColumnHelper<ProductRow>()
 const WRAP_COLUMNS = [
   productCol.accessor('name', { header: 'Product', meta: { type: 'string', width: 120 } }),
   productCol.accessor('categories', { header: 'Categories', meta: { type: 'multiSelect', options: categoryOptions, width: 200 } }),

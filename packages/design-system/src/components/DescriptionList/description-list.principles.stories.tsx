@@ -6,8 +6,7 @@ import { Input } from '@/design-system/components/Input/input'
 import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
 import { Button } from '@/design-system/components/Button/button'
 import { Tag } from '@/design-system/components/Tag/tag'
-import { createColumnHelper } from '@tanstack/react-table'
-import { DataTable } from '@/design-system/components/DataTable/data-table'
+import { DataTable, createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
 import '@/design-system/components/DataTable/column-types' // ColumnMeta declaration merging
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
@@ -55,7 +54,7 @@ const MEMBERS: Member[] = [
   { name: 'Ada Chen', email: 'ada.chen@example.com', team: 'Design' },
   { name: '王小明', email: 'ming@example.com', team: 'Engineering' },
 ]
-const memberCol = createColumnHelper<Member>()
+const memberCol = createDataTableColumnHelper<Member>()
 const MEMBER_COLUMNS = [
   memberCol.accessor('name', { header: '姓名', meta: { type: 'string', width: 140 } }),
   memberCol.accessor('email', { header: 'Email', meta: { type: 'string', width: 220 } }),

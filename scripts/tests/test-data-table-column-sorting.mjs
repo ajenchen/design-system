@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「實作 `./lib/column-sorting.ts`,data-table.tsx 欄位前處理對每個有 `meta.type`、沒自帶 `sortingFn` 的欄掛上」 sha:c7a4f4e908b5
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「`null`、空字串、空陣列在各型比法裡當最小」 sha:c7a4f4e908b5
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「實作 `./lib/column-sorting.ts`,data-table.tsx 欄位前處理對每個有 `meta.type`、沒自帶 `sortFn`(TanStack v8 名 `sortingFn`)的欄掛上」 sha:09f2c70103ea
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「`null`、空字串、空陣列在各型比法裡當最小」 sha:09f2c70103ea
+ * @implements-reviewed 2026-12-13: 七這版(BL-011 第 1 步)只把 TanStack v8 的 `sortingFn` 改寫成 v9 名(新句「沒自帶 `sortFn`(TanStack v8 名 `sortingFn`)的欄掛上」);各欄型照什麼排、空值放哪的規則一字未動,本檔判定不用改
  * @gate-contract
  *   保證: DataTable 每個欄型都有自己的排序比法(components/DataTable/lib/column-sorting.ts;data-table.spec.md「七、Column Type」排序表),
  *        而且**不靠 TanStack 的自動判斷**:
- *        T 判定表:每一型給一組儲存格值,真的用 TanStack v8 的 getSortedRowModel 排(升冪 / 降冪),順序 = 表上寫的期望值
+ *        T 判定表:每一型給一組儲存格值,真的用 TanStack 排序列模型(v9;與 DataTable 同一份功能集合 `lib/table-features.ts`)排(升冪 / 降冪),順序 = 表上寫的期望值
  *          (期望值手寫,不是抄輸出)—— person 照名字、multiPerson 逐人比名字、string / url / time 不分大小寫且數字段照數值、
  *          date 照時間、select / multiSelect 照選項順序(欄的 meta.options;不在選項裡的排最後、沒給 options 照原始值);
  *          null / 空字串在每一型都當最小(數字類也是);
  *        O 順序無關:數字 / 金額 / 布林含空值時,同一組值的所有原始順序排出同一個結果(比較函式對稱);
- *        L 列數無關:同一組人員 / 字串值放成 ≤ 10 列與 > 10 列兩張表,排出來的順序相同(自動判斷 `flatRows.slice(10)` 會讓兩者不同);
- *        C 呼叫端:data-table.tsx 的欄位前處理真的對每個有 meta.type 的欄掛 `sortingFnForColumnType`,且 consumer 自己寫的 sortingFn 不被蓋掉
+ *        L 列數無關:同一組人員 / 字串值放成 ≤ 10 列與 > 10 列兩張表,排出來的順序相同(自動判斷只看部分列 —— v8 `flatRows.slice(10)`、v9 前 10 列 —— 會讓兩者不同);
+ *        C 呼叫端:data-table.tsx 的欄位前處理真的對每個有 meta.type 的欄掛 `sortFnForColumnType`,且 consumer 自己寫的 sortFn 不被蓋掉
  *          (瀏覽器端由 `scripts/gates/browser/data-table-column-sorting-invariant.mjs` 驗頁面真的照這個排)。
- *   紅: 任一格不符即 exit 1;`--selftest` 把每一型的比法換回修前(欄不掛 sortingFn = TanStack `'auto'`),判定表必須抓到 ≥ 6 格不符
+ *   紅: 任一格不符即 exit 1;`--selftest` 把每一型的比法換回修前(欄不掛 sortFn = TanStack `'auto'`),判定表必須抓到 ≥ 6 格不符
  *        (人員 / 多人亂排、≤ 10 列的字串分大小寫、≤ 10 列的時間照字元比、單選 / 多選照程式值…),抓不到 = 判定表沒在驗這條規則 → exit 1。
  *   綠: 全部相符時綠;純函式 + TanStack 純邏輯(table-core),無 DOM、無時鐘、無隨機。
  *
@@ -22,26 +23,24 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createTable, getCoreRowModel, getSortedRowModel } from '@tanstack/table-core'
-import { sortingFnForColumnType } from '../../packages/design-system/src/components/DataTable/lib/column-sorting.ts'
+import { constructTable } from '@tanstack/table-core'
+import { storeReactivityBindings } from '@tanstack/table-core/store-reactivity-bindings'
+import { sortFnForColumnType } from '../../packages/design-system/src/components/DataTable/lib/column-sorting.ts'
+import { dataTableFeatures } from '../../packages/design-system/src/components/DataTable/lib/table-features.ts'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const SELFTEST = process.argv.includes('--selftest')
 
-/** 用 TanStack 真的排一次;legacy = 修前(欄沒有 sortingFn → 'auto') */
+/** 用 TanStack 真的排一次(與 DataTable 同一份功能集合);legacy = 修前(欄沒有 sortFn → 'auto') */
 function sortValues(type, values, { desc = false, legacy = false, options } = {}) {
-  let state = { sorting: [{ id: 'v', desc }] }
-  const column = { id: 'v', accessorFn: (row) => row.v, ...(legacy ? {} : { sortingFn: sortingFnForColumnType(type, options) }) }
-  const table = createTable({
+  const column = { id: 'v', accessorFn: (row) => row.v, ...(legacy ? {} : { sortFn: sortFnForColumnType(type, options) }) }
+  const table = constructTable({
+    features: { ...dataTableFeatures, coreReactivityFeature: storeReactivityBindings() },
     data: values.map((v, i) => ({ v, i })),
     columns: [column],
-    state,
-    onStateChange: (u) => { state = typeof u === 'function' ? u(state) : u },
+    initialState: { sorting: [{ id: 'v', desc }] },
     renderFallbackValue: null,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
   })
-  table.setOptions((prev) => ({ ...prev, state }))
   return table.getSortedRowModel().rows.map((r) => r.original.i)
 }
 
@@ -113,8 +112,8 @@ for (const [type, make] of [['person', (n) => P(n)], ['string', (n) => n]]) {
 if (!SELFTEST) {
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
   const block = src.slice(src.indexOf('const dsProcessedColumns = React.useMemo'), src.indexOf('const columnsWithSelection = React.useMemo'))
-  record(block.length > 0 && /meta\.type !== undefined && cAny\.sortingFn === undefined\) updates\.sortingFn = sortingFnForColumnType<TData>\(meta\.type, meta\.options\)/.test(block),
-    'C data-table.tsx 前處理對有 meta.type 且沒自帶 sortingFn 的欄掛 sortingFnForColumnType(帶 meta.options)', '前處理裡找不到那一行')
+  record(block.length > 0 && /meta\.type !== undefined && cAny\.sortFn === undefined\) updates\.sortFn = sortFnForColumnType<TData>\(meta\.type, meta\.options\)/.test(block),
+    'C data-table.tsx 前處理對有 meta.type 且沒自帶 sortFn(v8 名 sortingFn)的欄掛 sortFnForColumnType(帶 meta.options)', '前處理裡找不到那一行')
 }
 
 if (SELFTEST) {

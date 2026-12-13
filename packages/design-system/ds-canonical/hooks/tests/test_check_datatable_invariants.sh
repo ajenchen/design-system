@@ -102,6 +102,13 @@ const cols = [
 '
 expect_context "B.2.1 root size NUMBER → WARN" "column size NUMBER"
 
+# 4b. DS column helper(2026-12-03 TanStack v9:consumer 改用 createDataTableColumnHelper)+ display 欄 root size → warn
+run_hook "/r/src/app/orders.tsx" '
+const col = createDataTableColumnHelper<Order>()
+const cols = [col.display({ id: "actions", size: 96 })]
+'
+expect_context "B.2.1b createDataTableColumnHelper display size NUMBER → WARN" "column size NUMBER"
+
 # 5. column with meta.width → silent
 run_hook "/r/src/app/orders.tsx" '
 const cols = [

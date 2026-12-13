@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「**Column type 是資料行為的預設合約。** 指定 type 自動獲得對齊 / 渲染 / 排序 / 篩選行為」 sha:c7a4f4e908b5
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「| select / multiSelect | **選項順序**(欄的 `meta.options` 陣列順序 = 下拉選單裡的順序」 sha:c7a4f4e908b5
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「**Column type 是資料行為的預設合約。** 指定 type 自動獲得對齊 / 渲染 / 排序 / 篩選行為」 sha:09f2c70103ea
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「| select / multiSelect | **選項順序**(欄的 `meta.options` 陣列順序 = 下拉選單裡的順序」 sha:09f2c70103ea
+// @implements-reviewed 2026-12-13: 七這版(BL-011 第 1 步)只把 TanStack v8 的 `sortingFn` 改寫成 v9 名(新句「沒自帶 `sortFn`(TanStack v8 名 `sortingFn`)的欄掛上」);各欄型照什麼排、空值放哪的規則一字未動,本檔判定不用改
 /**
  * @gate-contract
  *   保證: DataTable 頁面上**真的**照欄型排序(components/DataTable/lib/column-sorting.ts;data-table.spec.md「七、Column Type」排序表)——

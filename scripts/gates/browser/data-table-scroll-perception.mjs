@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「零骨架;內容延遲 p95 ≤ 兩幀(門檻 = max(34ms, 2 × 該機器截圖幀距的中位數))且單列最長 ≤ 3 倍門檻」 sha:0f458a57effe
-// @implements-reviewed 2026-12-11: 六之三這版(BL-263)只把規格補成跟現行程式一致 —— 段首加「列殼機制已停用,任何機器、任何速度都不出殼」、SHELL_ENGAGE_VIEWPORT_MS 的規格數字改成現行 60(程式 2026-09-12 起就是 60)、加「2026-12-11 重量」紀錄;本檔實作的那一句「零骨架;內容延遲 p95 ≤ 兩幀」一字未改,判定不用改
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「零骨架;內容延遲 p95 ≤ 兩幀(門檻 = max(34ms, 2 × 該機器截圖幀距的中位數))且單列最長 ≤ 3 倍門檻」 sha:be199dfb6b3d
+// @implements-reviewed 2026-12-13: 六之三這版(BL-011 第 1 步)只把「元素快取」那一條的 v8 寫法改成 v9(新字「`table.store.state`(v8 `table.getState()`)」);門檻、量法與零空白目的地都沒變,本檔判定不用改
 // Sample actual PNG content availability during native inertial scroll inputs.
 //
 // 開 story 的等待(2026-09-25,M37):原本是 goto(load) + 等 [data-datatable-hscroll] 出現 + **固定睡 1800ms** 當

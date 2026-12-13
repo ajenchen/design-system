@@ -3,9 +3,8 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { createColumnHelper } from '@tanstack/react-table'
 import { Pencil, Trash2, MoreVertical, Search, Filter, Eye, Download, Plus, ArrowUpDown, Copy, Bug, BookOpen, SquareCheck, Info } from 'lucide-react'
-import { DataTable, DataTableCellContent, type DataTableApi, type DataTableColumnDef, type DataTableLabels, type DataTableRowMoveAction, type DataTableSelection } from './data-table'
+import { DataTable, DataTableCellContent, createDataTableColumnHelper, type DataTableApi, type DataTableColumnDef, type DataTableLabels, type DataTableRowMoveAction, type DataTableSelection } from './data-table'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { ICON_SIZE, ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -23,7 +22,7 @@ import {
   type DataTableFilterPanelLabels,
   type FilterTree,
 } from './data-table-filter-panel'
-import { getFilteredRowModel, type ExpandedState, type SortingState } from '@tanstack/react-table'
+import type { ExpandedState, SortingState } from '@tanstack/react-table'
 import { Button } from '@/design-system/components/Button/button'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { Input } from '@/design-system/components/Input/input'
@@ -271,7 +270,7 @@ function ToolbarMoreMenu({ exportCount }: { exportCount: number }) {
 
 // ── Column Definitions ───────────────────────────────────────────────────────
 
-const col = createColumnHelper<Product>()
+const col = createDataTableColumnHelper<Product>()
 
 // 2026-05-06 v14.3 DS canonical:column 寬度走 `meta.width` / `meta.minWidth`
 // (避開 `size: 'sm'|'md'|'lg'` density 命名衝突)。內部 pre-process copy 到 TanStack root size。
@@ -1193,7 +1192,7 @@ export const InlineEdit: Story = {
   },
   render: () => {
     const [data, setData] = React.useState(editableSampleData)
-    const editCol = createColumnHelper<EditableProduct>()
+    const editCol = createDataTableColumnHelper<EditableProduct>()
     const editableColumns = React.useMemo(
       () => [
         editCol.accessor('sku', { header: 'SKU', meta: { type: 'string', width: 100 } }),  // 唯讀
@@ -1251,7 +1250,7 @@ const SUBSCRIPTION_ROWS: SubscriptionRow[] = [
   { id: 'C-1003', customer: '北辰物流', plan: '專業版', paid: false, autoRenew: true, contract: false },
   { id: 'C-1004', customer: '小島咖啡', plan: '入門版', paid: true, autoRenew: true, contract: false },
 ]
-const subscriptionCol = createColumnHelper<SubscriptionRow>()
+const subscriptionCol = createDataTableColumnHelper<SubscriptionRow>()
 const SUBSCRIPTION_COLUMNS = [
   subscriptionCol.accessor('customer', { header: '客戶', meta: { type: 'string', width: 200 } }),
   subscriptionCol.accessor('plan', { header: '方案', meta: { type: 'string', width: 120 } }),
@@ -1336,7 +1335,7 @@ const TASK_ROWS: OpsTaskRow[] = [
   { id: 'OPS-124', title: '更新退貨流程說明頁', status: 'done', owner: '林佳穎', summary: '客服回報新版退貨表單少了「部分退貨」選項,已補上並重新上線。' },
   { id: 'OPS-127', title: '安排年終盤點人力', status: 'todo', owner: '王怡君', summary: '盤點日定在 12/28,需要三個倉各兩位支援人力。' },
 ]
-const taskCol = createColumnHelper<OpsTaskRow>()
+const taskCol = createDataTableColumnHelper<OpsTaskRow>()
 /** 這一筆詳情的站內網址(範例用的示意路徑):有網址 = 標題是真連結,中鍵 / Cmd·Ctrl+點開新分頁 */
 const taskHref = (row: OpsTaskRow) => `/ops/tasks/${row.id}`
 const taskColumns = (onRowOpen: (row: OpsTaskRow) => void, getRowHref?: (row: OpsTaskRow) => string) => [
@@ -1445,7 +1444,7 @@ const BACKLOG_ROWS: BacklogItem[] = [
   { id: 'SHOP-315', kind: 'task', title: '更新隱私權政策連結', status: 'done', summary: '頁尾的隱私權政策連到舊版網址,已改成新版。' },
   { id: 'SHOP-318', kind: 'story', title: '商品頁加上「到貨通知我」', status: 'todo', summary: '缺貨商品讓使用者留 email,到貨時寄信通知。' },
 ]
-const backlogCol = createColumnHelper<BacklogItem>()
+const backlogCol = createDataTableColumnHelper<BacklogItem>()
 /** 類型圖示:尺寸對齊表格的圖示尺寸(ICON_SIZE[size],這張表是 md);類型有意義,給讀屏替代文字 */
 const backlogKindIcon = (row: BacklogItem) => {
   const { icon: KindIcon, label } = BACKLOG_KIND[row.kind]
@@ -1639,7 +1638,7 @@ export const InlineEditWithSpreadsheetOverlay: Story = {
   name: '就地編輯 + 試算表浮層',
   render: () => {
     const [data, setData] = React.useState(editableSampleData)
-    const editCol = createColumnHelper<EditableProduct>()
+    const editCol = createDataTableColumnHelper<EditableProduct>()
     const editableColumns = React.useMemo(
       () => [
         editCol.accessor('sku', { header: 'SKU', meta: { type: 'string', width: 100 } }),
@@ -1698,7 +1697,7 @@ export const SpreadsheetCursorContract: Story = {
       return { ...base, sku: `SKU-${String(i + 1).padStart(3, '0')}`, name: `${base.name} #${i + 1}` }
     }), [])
     const rows = React.useMemo(() => all.filter((r) => r.name.includes(query)), [all, query])
-    const editCol = createColumnHelper<EditableProduct>()
+    const editCol = createDataTableColumnHelper<EditableProduct>()
     const columns = React.useMemo(
       () => [
         editCol.accessor('sku', { header: 'SKU', meta: { type: 'string', width: 110 } }),
@@ -1745,7 +1744,7 @@ export const CellErrors: Story = {
   name: '欄位錯誤訊息',
   render: () => {
     const [data, setData] = React.useState(CELL_ERROR_SAMPLE)
-    const editCol = createColumnHelper<EditableProduct>()
+    const editCol = createDataTableColumnHelper<EditableProduct>()
     const editableColumns = React.useMemo(
       () => [
         editCol.accessor('sku', { header: 'SKU', meta: { type: 'string', wrap: true, width: 110 } }),
@@ -1803,7 +1802,7 @@ export const CellErrorsFixedRowOverride: Story = {
   render: () => {
     // 這一則只有 PRD-001 / PRD-003 報錯:只把 PRD-001 的名稱改成空白(PRD-002 維持原數量,不報錯也不該錯)
     const [data, setData] = React.useState(() => editableSampleData.map((p) => (p.sku === 'PRD-001' ? { ...p, name: '' } : p)))
-    const editCol = createColumnHelper<EditableProduct>()
+    const editCol = createDataTableColumnHelper<EditableProduct>()
     const editableColumns = React.useMemo(
       () => [
         editCol.accessor('sku', { header: 'SKU', meta: { type: 'string', width: 110 } }),
@@ -1893,7 +1892,7 @@ const NESTED_STATUS_OPTIONS = [
   { value: 'Blocked', label: 'Blocked' },
   { value: 'Done', label: 'Done' },
 ]
-const nestedTaskColumn = createColumnHelper<TaskRow>()
+const nestedTaskColumn = createDataTableColumnHelper<TaskRow>()
 const NESTED_COLUMNS = [
   nestedTaskColumn.accessor('task', { header: '任務', meta: { type: 'string', width: 360 } }),
   nestedTaskColumn.accessor('owner', { header: '負責人', meta: { type: 'string', width: 160 } }),
@@ -2043,7 +2042,7 @@ const SPRINT_TASKS: SprintTask[] = [
   { id: 'SHOP-120', title: '修正行動版購物車跑版', assignee: '張家豪', status: 'doing' },
   { id: 'SHOP-121', title: '訂單匯出 CSV', assignee: '林怡君', status: 'todo' },
 ]
-const sprintTaskColumn = createColumnHelper<SprintTask>()
+const sprintTaskColumn = createDataTableColumnHelper<SprintTask>()
 const SPRINT_TASK_COLUMNS = [
   sprintTaskColumn.accessor('title', { header: '任務', meta: { type: 'title', width: 320 } }),
   sprintTaskColumn.accessor('assignee', { header: '負責人', meta: { type: 'string', width: 140 } }),
@@ -2535,7 +2534,6 @@ export const WithBulkActions: Story = {
               },
               onGlobalFilterChange: setFilterTree,
               globalFilterFn: (row, _columnId, t: FilterTree) => evaluateTree(t, row.original),
-              getFilteredRowModel: getFilteredRowModel(),
             }}
           />
         </div>
@@ -2683,7 +2681,7 @@ const APPROVAL_REQUESTS: ApprovalRequest[] = [
   { id: 'EXP-2047', category: '費用報銷', subject: '客戶簡報印刷', applicant: '李宗翰', amount: 1250 },
   { id: 'TRV-0355', category: '差旅', subject: '高雄門市巡店高鐵來回', applicant: '吳佩珊', amount: 2980 },
 ]
-const approvalCol = createColumnHelper<ApprovalRequest>()
+const approvalCol = createDataTableColumnHelper<ApprovalRequest>()
 const approvalColumns = [
   approvalCol.accessor('id', { header: '單號', meta: { type: 'string', width: 110 } }),
   approvalCol.accessor('category', { header: '類別', meta: { type: 'select', width: 110 } }),
@@ -3035,7 +3033,7 @@ export const FilterPanelStates: Story = {
  * 規格:data-table.spec.md L4「Header 恢復預設 / 清除全部」;閘 scripts/gates/browser/data-table-panel-reset-clear-invariant.mjs。
  */
 type SavedFilterIssue = { key: string; summary: string; priority: string; status: string; dueDate: string; updatedAt: string }
-const issueCol = createColumnHelper<SavedFilterIssue>()
+const issueCol = createDataTableColumnHelper<SavedFilterIssue>()
 const ISSUE_SORT_COLUMNS = [
   issueCol.accessor('key', { header: '鍵值' }),
   issueCol.accessor('summary', { header: '摘要' }),
@@ -3443,7 +3441,7 @@ const MILESTONE_ROWS: MilestoneRow[] = [
   { id: 'm2', milestone: '客服知識庫搬遷', start: '2026-04-03', due: '2026-04-08' },
 ]
 const startOfLocalDay = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d) }
-const milestoneCol = createColumnHelper<MilestoneRow>()
+const milestoneCol = createDataTableColumnHelper<MilestoneRow>()
 const MILESTONE_COLUMNS = [
   milestoneCol.accessor('milestone', { header: '里程碑', meta: { type: 'string', width: 200 } }),
   milestoneCol.accessor('start', { header: '開始日', meta: { type: 'date', editable: true, width: 140 } }),
@@ -3748,7 +3746,7 @@ const ROADMAP_SCOPES = ['行動版', '桌面版', 'API 層', '後台管理', '�
 
 // Roadmap shared columns helper(主 demo + 5 stress stories 共用)
 function useRoadmapColumns() {
-  const col = createColumnHelper<RoadmapItem>()
+  const col = createDataTableColumnHelper<RoadmapItem>()
   return React.useMemo(
     () => [
       col.accessor('id', { header: 'ID', meta: { type: 'string', width: 100 } }),
@@ -4017,7 +4015,6 @@ export const RoadmapAllInOne: Story = {
               },
               onGlobalFilterChange: setFilterTree,
               globalFilterFn: (row, _columnId, t: FilterTree) => evaluateTree(t, row.original),
-              getFilteredRowModel: getFilteredRowModel(),
               // Issue 7 nested rows:tree-table 啟用
               getSubRows: (row: RoadmapItem) => row.children,
               getRowCanExpand: (row) => Boolean(row.original.children?.length),

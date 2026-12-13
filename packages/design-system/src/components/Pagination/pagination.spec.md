@@ -51,7 +51,7 @@ Pagination 是「大量資料切成多頁後的位置導覽」——顯示當前
 ## 近親分界
 
 - **vs `SegmentedControl`**:兩者都是「多顆中亮一顆」,但語意不同——SegmentedControl 是**互斥選值**(選項固定 2-5 個、每個選項有語意),Pagination 是**位置導覽**(頁數動態、可摺疊、數字本身無語意)。SegmentedControl 恆有一值且不可空;Pagination 的當前頁是「你在哪」不是「你選了什麼」。
-- **vs `<DataTable pagination>`**:DataTable 把 TanStack 分頁模型(`getPaginationRowModel`)封裝在內部並消費本元件 render 分頁列(Ant Table 消費 Pagination([table/index.en-US.md#L138](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/table/index.en-US.md#L138))/ Atlassian DynamicTable `rowsPerPage` 同模式([@atlaskit/dynamic-table@19.3.8 types.d.ts](https://unpkg.com/@atlaskit/dynamic-table@19.3.8/dist/types/types.d.ts),相依 `@atlaskit/pagination`))。表格場景一律走內建;standalone Pagination 留給非 DataTable 的列表 / 搜尋結果頁。
+- **vs `<DataTable pagination>`**:DataTable 把 TanStack 分頁列模型(v9 `createPaginatedRowModel`,v8 名 `getPaginationRowModel`)封裝在內部並消費本元件 render 分頁列(Ant Table 消費 Pagination([table/index.en-US.md#L138](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/table/index.en-US.md#L138))/ Atlassian DynamicTable `rowsPerPage` 同模式([@atlaskit/dynamic-table@19.3.8 types.d.ts](https://unpkg.com/@atlaskit/dynamic-table@19.3.8/dist/types/types.d.ts),相依 `@atlaskit/pagination`))。表格場景一律走內建;standalone Pagination 留給非 DataTable 的列表 / 搜尋結果頁。
 - **vs 虛擬滾動**:兩者是互斥的大資料策略(TanStack 官方定位為 alternative strategies)——分頁 = 使用者主動換頁、每頁固定筆數;虛擬滾動 = 連續滾動、只渲染可視列。同一份資料不可同時用兩者。
 - **vs `Button secondary`(語意分界)**:當前頁「視覺上」= secondary 一比一(直接消費),但**語意兩條線**——secondary 是「次要動作」(action emphasis),當前頁是「持續選中」(selection state,由 `aria-current="page"` 承載)。在一般 UI 不得反過來拿 secondary 冒充「選中」表達(選中語意元件走 Chip / SegmentedControl / Pagination);此處是 selection 元件消費 action variant 當視覺 host,方向合法。
 

@@ -1,6 +1,7 @@
 #!/bin/bash
 # check_datatable_invariants.sh — DataTable invariants multi-rule
-# @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「**不用 TanStack `size`** — DS 內 `size` 既定為 `'sm'|'md'|'lg'` density(49+ 處),避 namespace 衝突。」 sha:291cc320bad6
+# @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「**不用 TanStack `size`** — DS 內 `size` 既定為 `'sm'|'md'|'lg'` density(49+ 處),避 namespace 衝突。」 sha:168fae36786b
+# @implements-reviewed 2026-12-13: 六之二這版(2dd56573,BL-011)只改段內「對照基準的版本政策」(新句「2026-12-13 起標竿改成 37.0.0」):v33.3.2 那幾條改成指向本檔「標竿:AG Grid Community 37.0.0」、刪去重複的升級文件引文;欄寬的判定句(一欄寬只算一次、header 與 body 同一個整數、誤差由下一欄吸收)一字未動,本檔判定不用改
 # @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**必填 `getRowId`**」 sha:9ab60f7a0c34
 # @implements-reviewed 2026-12-11: Row drag 段這版(BL-296)在「樹狀搬移」(b) 補了「而且只念最新一趟」與 T12 / T15 閘清單;本檢查守必填 getRowId,與它無關,判定不用改
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「外部 framework prop name(TanStack `size` / Radix `disabled` / dnd-kit attrs 等)跟 DS 既有 prop 同字不同義 → wrap-and-rename」 sha:c611805bd874
@@ -131,7 +132,8 @@ esac
 case "$FILE_PATH" in
   */data-table.tsx|*/cell-registry.tsx|*/column-types.ts) ;; # skip DS internal
   *)
-    if grep -qE "accessor[Key]?|createColumnHelper" <<<"$NEW_CONTENT"; then
+    # createDataTableColumnHelper = DS 的欄定義 helper(2026-12-03 TanStack v9 起 consumer 用它,不再直接用 TanStack createColumnHelper)
+    if grep -qE "accessor[Key]?|create(DataTable)?ColumnHelper" <<<"$NEW_CONTENT"; then
       HITS=$(grep -nE "size:\s*[0-9]+" <<<"$NEW_CONTENT" | grep -v "size:\s*['\"]" || true)
       if [ -n "$HITS" ]; then
         cat <<EOF

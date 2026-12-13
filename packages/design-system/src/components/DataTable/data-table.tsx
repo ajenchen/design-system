@@ -24,20 +24,18 @@ import { Skeleton } from '@/design-system/components/Skeleton/skeleton'
 // 全 own 在 Pagination;共用模式,Ant Table 消費 Pagination 同派)—— DataTable 只轉發 config
 import { Pagination, type PaginationLabels } from '@/design-system/components/Pagination/pagination'
 import {
-  useReactTable,
-  getCoreRowModel,
-  getSortedRowModel,
-  getExpandedRowModel,
-  getPaginationRowModel,
+  useTable,
   flexRender,
   type ColumnDef,
   type AccessorColumnDef,
   type DisplayColumnDef,
-  type SortingFn,
+  type RowData,
+  type SortFn,
   type SortingState,
   type TableOptions,
   type Column,
 } from '@tanstack/react-table'
+import { dataTableFeatures, type DataTableFeatures } from './lib/table-features'
 import { elementScroll, useVirtualizer, type Virtualizer, type VirtualItem } from '@tanstack/react-virtual'
 import { TableScrollProvider, useFieldContext } from '@/design-system/components/Field/field-context'
 import { cva, type VariantProps } from 'class-variance-authority'
@@ -65,7 +63,7 @@ import { nextSorting, columnMenuSortItems, sortPriorityLabel, sortPriorityDescri
 import { columnMenuGroups, type ColumnMenuItem } from './lib/column-menu'
 import { cellEditId, editingRowIndexesOf } from './lib/editing-rows'
 import { resolveColumnName } from './lib/column-meta'
-import { sortingFnForColumnType } from './lib/column-sorting'
+import { sortFnForColumnType } from './lib/column-sorting'
 import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRowVerticalAlign, resolveVerticalAlign, rowHeightVariesWarning, splitExtraContentHits, undeclaredExtraContentRows, undeclaredExtraContentWarning } from './lib/vertical-align'
 import { fitPinnedLeft } from './lib/pinned-fit'
 import { rowDividerAttr } from './lib/row-divider'
@@ -169,8 +167,12 @@ type TableSize = 'sm' | 'md' | 'lg'
  * `columnHelper.group()` 不行。
  */
 // any-allow: TanStack ColumnDef TValue idiom(per-column value 型別異質,官方範例同)— 同下方 DataTableProps.columns(2026-11-18 複查仍成立:table-core 的 ColumnDef 預設 TValue = unknown,值型別不同的 accessor 欄放進同一個陣列會 TS2322)
-export type DataTableColumnDef<TData, TValue = any> =
-  (DisplayColumnDef<TData, TValue> | AccessorColumnDef<TData, TValue>) & { columns?: never }
+// v9(2026-12-03,BL-011):TanStack 每個核心型別第一個參數都是功能集合;這裡綁好 DataTable 的那一份(`./lib/table-features.ts`),
+// 欄陣列照舊標成 `DataTableColumnDef<Row>[]`。產品建欄定義用 `createDataTableColumnHelper<Row>()`(同檔),不必自己裝 TanStack。
+export type DataTableColumnDef<TData extends RowData, TValue = any> =
+  (DisplayColumnDef<DataTableFeatures, TData, TValue> | AccessorColumnDef<DataTableFeatures, TData, TValue>) & { columns?: never }
+
+export { createDataTableColumnHelper, type DataTableFeatures } from './lib/table-features'
 
 /**
  * DataTable 主體的字(2026-11-26,workspace F 組 F3):列拖曳把手的讀屏名與排序中的停用提示,原本寫死中文。
@@ -293,7 +295,7 @@ export interface DataTableApi {
   focusCell: (rowId: string, columnId: string) => boolean
 }
 
-export interface DataTableProps<TData>
+export interface DataTableProps<TData extends RowData>
   extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children'>,
     VariantProps<typeof dataTableVariants> {
   /** 欄定義(不收欄位群組 —— 見 `DataTableColumnDef`) */
@@ -346,7 +348,13 @@ export interface DataTableProps<TData>
   emptyState?: React.ReactNode
   enableHover?: boolean
   estimateRowHeight?: number
-  tableOptions?: Partial<Omit<TableOptions<TData>, 'data' | 'columns' | 'getCoreRowModel'>>
+  /**
+   * 直接交給 TanStack Table 的選項(`getRowId` / `getSubRows` / 受控 `state` 與對應的 `on…Change` / `globalFilterFn` …)。
+   * 2026-12-03(BL-011)起是 TanStack v9 的選項:列模型與功能由 DataTable 註冊(`./lib/table-features.ts`),
+   * **不再傳 `getFilteredRowModel` 之類的 `get*RowModel`**(v9 沒有這些選項;篩選列模型已內建,傳 `state.globalFilter` + `globalFilterFn` 即可)。
+   * 分頁走 `pagination` 參數,這裡的 `manualPagination` 由 DataTable 決定。
+   */
+  tableOptions?: Partial<Omit<TableOptions<DataTableFeatures, TData>, 'data' | 'columns' | 'features' | 'manualPagination'>>
   rowActions?: (row: TData) => React.ReactNode
   /**
    * Issue 9 cell error system(2026-05-10)。
@@ -593,7 +601,7 @@ export interface DataTableProps<TData>
    */
   onColumnReorder?: (sourceId: string, targetId: string, position: 'before' | 'after') => void
   /**
-   * L5 分頁(2026-07-06):`true` 或 config 物件啟用——內部接 TanStack `getPaginationRowModel`,
+   * L5 分頁(2026-07-06):`true` 或 config 物件啟用——內部接 TanStack 分頁列模型(v9 `createPaginatedRowModel`,註冊在 `./lib/table-features.ts`;v8 名 `getPaginationRowModel`),
    * 表格下方渲染分頁列(消費 `<Pagination>` 獨立元件,間距 tight、頁碼靠右)。
    * 啟用時虛擬滾動自動關閉(TanStack 官方:互斥替代策略)。v1 = client-side only。
    * 詳 data-table.spec.md「L5:分頁」段。
@@ -751,7 +759,7 @@ function readTableRowPx(el: Element, size: TableSize): number | null {
 }
 /**
  * 清虛擬捲動的尺寸快取、**保留已掛上的列的真實高度**(本檔唯一可以呼叫 `measure()` 的地方;BL-172,閘 data-table-invariants I53)。
- * TanStack Virtual 3.13.23 的 `measure()` 只把尺寸快取清空,不重量已掛上的列:列沒有重畫(ref 不會再呼叫 measureElement)、
+ * TanStack Virtual 的 `measure()` 只把尺寸快取清空,不重量已掛上的列(3.13.23 起;2026-12-13 BL-011 升到 virtual-core 3.20.0 重讀 `src/index.ts` `measure` 仍是清快取 + notify):列沒有重畫(ref 不會再呼叫 measureElement)、
  * 尺寸也沒變(ResizeObserver 不觸發)時,那一列就停在估計值,比估計值高的列壓到下一列。2026-12-01 實量:寬鬆密度載入時估計值
  * 從退路 40 讀成 48、觸發清快取 → 展示「自動行高」第 4 張表(虛擬捲動)列 0 高 91 壓到列 1 43px(= 91 − 48),載入後 3 秒、捲 1px 都還在。
  * 做法:清完先照新的估計值重算位置表(resizeItem 拿那一列的 item.size 當比較基準,不重算就比到舊尺寸、差 0 不寫回),
@@ -2033,7 +2041,7 @@ function treeDropFromCollisions(collisions: ReadonlyArray<{ id: string | number;
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
-function DataTableInner<TData>(
+function DataTableInner<TData extends RowData>(
   {
     columns, data, size = 'md', standardRowHeight, verticalAlign, getRowHasExtraContent, maxHeight: maxHeightProp,
     overscan = 5, emptyState, enableHover = true, bordered,
@@ -2275,24 +2283,25 @@ function DataTableInner<TData>(
   //   理由只有相容,已移除(props-naming.md「相容政策」;登記變更帳本 ds-changes.json)。型別上不擋 root size:
   //   TanStack 的 ColumnDef 每一型都宣告 `size?: number`,用 Omit / never 擋會讓每個型別標成 ColumnDef 的欄陣列
   //   (含 columnHelper 產出的)全部編譯失敗,不管有沒有寫 size。
-  // 有 `meta.type`、沒自帶 `sortingFn` 的欄掛該型比法(`./lib/column-sorting.ts`,理由在其檔頭;spec「七、Column Type」排序表);select / multiSelect 帶 `meta.options`(照選項順序)。
-  const dsProcessedColumns = React.useMemo<ColumnDef<TData>[]>(() => {
+  // 有 `meta.type`、沒自帶 `sortFn` 的欄掛該型比法(`./lib/column-sorting.ts`,理由在其檔頭;spec「七、Column Type」排序表);select / multiSelect 帶 `meta.options`(照選項順序)。
+  // v9 起欄定義的比法欄位叫 `sortFn`(v8 `sortingFn`;TanStack v9 升級指南「Rename sorting APIs」)。
+  const dsProcessedColumns = React.useMemo<ColumnDef<DataTableFeatures, TData>[]>(() => {
     return columns.map((c) => {
       const meta = c.meta as { width?: number; minWidth?: number; maxWidth?: number; type?: ColumnType; options?: ReadonlyArray<{ value: unknown }> } | undefined
-      if (!meta) return c
-      const cAny = c as { sortingFn?: unknown }
-      const updates: { size?: number; minSize?: number; maxSize?: number; sortingFn?: SortingFn<TData> } = {}
+      if (!meta) return c as ColumnDef<DataTableFeatures, TData>
+      const cAny = c as { sortFn?: unknown }
+      const updates: { size?: number; minSize?: number; maxSize?: number; sortFn?: SortFn<DataTableFeatures, TData> } = {}
       if (meta.width !== undefined) updates.size = meta.width
       if (meta.minWidth !== undefined) updates.minSize = meta.minWidth
       if (meta.maxWidth !== undefined) updates.maxSize = meta.maxWidth
-      if (meta.type !== undefined && cAny.sortingFn === undefined) updates.sortingFn = sortingFnForColumnType<TData>(meta.type, meta.options)
-      return Object.keys(updates).length > 0 ? ({ ...c, ...updates } as ColumnDef<TData>) : c
+      if (meta.type !== undefined && cAny.sortFn === undefined) updates.sortFn = sortFnForColumnType<TData>(meta.type, meta.options)
+      return (Object.keys(updates).length > 0 ? { ...c, ...updates } : c) as ColumnDef<DataTableFeatures, TData>
     })
   }, [columns])
 
   const columnsWithSelection = React.useMemo(() => {
     if (!enabled) return dsProcessedColumns
-    const selectCol: ColumnDef<TData, any> = {
+    const selectCol: ColumnDef<DataTableFeatures, TData, any> = {
       id: SELECT_COL_ID,
       size: 40,
       enableSorting: false,
@@ -2354,12 +2363,26 @@ function DataTableInner<TData>(
 
   // TanStack 的 memo 用「依賴的身分」判斷要不要重算:這兩個 state 物件若每次 render 都重組,分頁 row model 每步重算 →
   // `rows` 換身分 → 列元素快取整批失效(2026-09-08 roadmap 實測每步 84 列全部重繪的元兇);memo 成穩定身分。
+  // v9 釘選用邏輯方位 start / end(v8 left / right;TanStack v9 升級指南「Replace physical column pinning with logical pinning」)。
+  // DataTable 只支援由左到右,start = 左、end = 右;公開參數名(`pinnedLeftColumns` / `pinnedRightColumns`)不變。
   const columnPinningState = React.useMemo(
-    () => ({ left: effectivePinnedLeft, right: pinnedRightColumns ?? EMPTY_COLUMN_IDS }),
+    () => ({ start: effectivePinnedLeft, end: pinnedRightColumns ?? EMPTY_COLUMN_IDS }),
     [effectivePinnedLeft, pinnedRightColumns],
   )
-  const table = useReactTable({
+  // v9:`useTable` 每次 render 回傳一個新的包裝物件(`{ ...table, options, state }`,@tanstack/react-table 9.3.1 `useTable.js`),
+  // 方法與 `store` 指向同一個核心表格。本檔的 memo 與列元素快取把 `table` 當依賴(v8 的表格身分固定),所以改拿第一次的那一份當穩定把手
+  // (下方 `table`);讀狀態一律走 `table.store.state`(即時值,render 中讀到的就是這次 render 的受控 state),
+  // 不讀包裝上的 `state` / `options` 快照(第一次的包裝物件上那兩個欄位是舊值,本檔不讀)。
+  // 重畫照舊:`useTable` 內部以 useSelector 訂閱全部已註冊的狀態,任一狀態變動都會讓本元件重畫(與 v8 useReactTable 相同)。
+  const tableInstance = useTable({
+    // 資料一變不收合展開列(v8 行為;放在 tableOptions 之前,產品要 v9 預設可傳 `autoResetExpanded: true`)。
+    // v8 8.21.3 只在分組列模型變動時重設展開(`build/lib/utils/getGroupedRowModel.js:137`,DataTable 不註冊分組);
+    // v9 9.3.1 改成核心列模型一變就排程重設(`dist/core/row-models/createCoreRowModel.js:20` →
+    // `features/row-expanding/rowExpandingFeature.utils.js:30`,預設 `!manualExpanding`)—— 不關掉的話,樹狀搬移寫回資料後整棵樹收合
+    // (2026-12-13 BL-011 升級時 data-table-invariants T2–T12 抓到)。
+    autoResetExpanded: false,
     ...tableOptions,
+    features: dataTableFeatures,
     data, columns: columnsWithSelection,
     state: {
       sorting, columnVisibility,
@@ -2383,12 +2406,11 @@ function DataTableInner<TData>(
       setColumnVisibility(next)
       tableOptions?.onColumnVisibilityChange?.(updater)
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    // L4 nested rows:啟用 expanded row model(consumer 透過 tableOptions.getSubRows + state.expanded forward)
-    getExpandedRowModel: getExpandedRowModel(),
-    // L5 分頁:條件掛載(TanStack 官方:pagination 與 virtualization 為互斥替代策略)
-    ...(paginationEnabled ? { getPaginationRowModel: getPaginationRowModel() } : {}),
+    // 列模型(排序 / 展開 / 篩選 / 分頁)在功能集合裡註冊(`./lib/table-features.ts`)。
+    // L4 nested rows:consumer 透過 tableOptions.getSubRows + state.expanded forward。
+    // L5 分頁:沒開分頁時略過分頁列模型(TanStack 官方:pagination 與 virtualization 為互斥替代策略;v8 是條件掛載列模型,
+    // v9 功能在建表時就固定,改用 `manualPagination` 略過 —— 理由見 table-features.ts 檔頭)。
+    manualPagination: !paginationEnabled,
     getRowId: getRowId,
     // 2026-05-06 v14 column resize:`onChange` mode → drag 中 column 即時跟動 cursor(world-class
     // canonical:TanStack docs / AG Grid / Excel / Google Sheets 全部 live resize)。前 v13.2
@@ -2401,6 +2423,8 @@ function DataTableInner<TData>(
     enableColumnResizing: enableColumnResize,
     columnResizeMode: 'onChange',
   })
+  // 穩定把手(理由見上方 `tableInstance` 註解):方法與 store 都在核心表格上,第一次的包裝物件就夠用。
+  const table = React.useRef(tableInstance).current
 
   // ── 表頭排序(2026-11-03 立,2026-11-11 user R16 定案改寫;判定的唯一住所 = lib/sort-cycle.ts `nextSorting`)──────────────
   // 表頭點擊、表頭 Enter / Space(含 Shift)、⌄ 欄位選單三項都經這一支,呼叫端只說「使用者對哪一欄做了什麼」(`SortAction`),
@@ -2410,7 +2434,7 @@ function DataTableInner<TData>(
   // 修前走 TanStack 內建 `getToggleSortingHandler`:一般點擊多重排序的最後一欄不清掉其他欄、數字 / 人員欄第一下是降冪(見 sort-cycle.ts 檔頭)。
   const [sortAnnouncement, setSortAnnouncement] = React.useState('')
   const applyHeaderSorting = React.useCallback((columnId: string, action: SortAction) => {
-    const previous = table.getState().sorting ?? []
+    const previous = table.store.state.sorting ?? []
     const next = nextSorting(previous, columnId, action)
     table.setSorting(next)
     setSortAnnouncement(sortChangeAnnouncement(previous, next, columnId, (id) => {
@@ -2424,12 +2448,12 @@ function DataTableInner<TData>(
   // columnResizeMode:'onChange' 讓 drag 中 columnSizing 每 mousemove 變一次(視覺即時跟動,
   // 保留),原 effect 無 gate → callback 每 mousemove fire 一次;docblock 明文建議 consumer
   // 在此 callback 做 width persistence(localStorage / URL / API)= 每 mousemove I/O。
-  // 改以 TanStack columnSizingInfo.isResizingColumn 為訊號:drag 進行中不 fire、也不推進
+  // 改以 TanStack columnResizing.isResizingColumn(v8 名 columnSizingInfo)為訊號:drag 進行中不 fire、也不推進
   // snapshot(保留 drag 前基準);pointerup(isResizingColumn 轉 false)才 diff snapshot,
   // fire 一次最終寬度。非 drag 路徑(「自動調整寬度」menu 的 setColumnSizing)不經
   // isResizingColumn,行為不變。
-  const columnSizingState = table.getState().columnSizing
-  const isResizingColumn = table.getState().columnSizingInfo.isResizingColumn
+  const columnSizingState = table.store.state.columnSizing
+  const isResizingColumn = table.store.state.columnResizing.isResizingColumn
   const prevColumnSizingRef = React.useRef(columnSizingState)
   // 2026-09-02 SSOT 收斂:欄寬把手改消費 patterns/resize-handle(與 AgentPanel 同元件),拖拉中的
   // live 更新不再經 TanStack getResizeHandler → 以本 ref 標記「拖拉中」讓下方 effect 不 fire;
@@ -2654,7 +2678,9 @@ function DataTableInner<TData>(
   // 在 **lg 密度**下 `--table-row-{sm,md,lg}` 是 40 / 48 / 56 —— 每一列都跟估計值差 8px。
   // 差一點的代價不是「差一點」:TanStack Virtual 3.13.23 的 `resizeItem` 只要 delta !== 0 就換掉
   // `itemSizeCache` 的身分,而 `getMeasurements` 的記憶化就掛在那個身分上 → 每一列進場都觸發
-  // 一次 O(列數) 的重算,外加一次捲動位置補償。所以估計值改成**讀實際生效的 token**,
+  // 一次 O(列數) 的重算,外加一次捲動位置補償。(2026-12-13 BL-011 升到 virtual-core 3.20.0 重讀:記憶化改掛 `itemSizeCacheVersion`,
+  // delta !== 0 仍 +1 → 下一次 `getMeasurements` 照樣重算;另外 3.20.0 在「量到的值剛好等於估計值」時也會記一筆(`resizeItem` 的 else 分支),
+  // 估計值準不再省掉那一筆記錄,但省掉的是重算與補償 —— 結論不變。)所以估計值改成**讀實際生效的 token**,
   // 寫死的表只當拿不到 DOM 時的退路(SSR / 首次 render)。
   // 2026-12-10 BL-379 L-02:掛上前(這張表自己的元素還沒有)讀**文件根**的 token 生效值(密度多半宣告在 <html>,讀到的就是那一階);
   // 傳了標準列高時退路 = 它(夾到 sm)。修前讀模組常數(標準密度三檔),寬鬆密度差 8px。表格自己那一區另有密度時,掛上後下方 read() 量生效值補正。
@@ -2699,8 +2725,11 @@ function DataTableInner<TData>(
   // 同一個任務裡先程式捲動、再 setAttribute 切密度會跳回程式捲動之前那一列,2026-12-04 規格核對實量 4/4)。
   // 不在保證內:同一個任務裡產品先用程式捲動、再用 React 改密度(補償與程式捲動都在事件之前 —— 會回到程式捲動之前的那一列)。
   const scrollAnchorRef = React.useRef<{ top: number; index: number; shown: number } | null>(null)
-  // 最後一次 scroll 事件之後,虛擬化器有沒有因列高變動補償過捲動位置(virtual-core 3.13.23 `resizeItem` 補償時 `_scrollToOffset` 帶數字的
-  // `adjustments`(`@tanstack/virtual-core/src/index.ts:1051-1052`),程式捲動 `scrollToOffset` 帶 undefined(同檔第 1197 行));每次 scroll 事件歸零(`onCenterBodyScroll`)
+  // 最後一次 scroll 事件之後,虛擬化器有沒有因列高變動補償過捲動位置(virtual-core 3.20.0 `resizeItem` 補償走 `applyScrollAdjustment` →
+  // `_scrollToOffset(offset, { adjustments: delta })`(`@tanstack/virtual-core/src/index.ts:1091-1094`),程式捲動 `scrollToOffset` 走 `_startScroll`、不帶 adjustments;
+  // 3.13.23 同一個分法,行號 1051-1052 / 1197);每次 scroll 事件歸零(`onCenterBodyScroll`)。
+  // **3.20.0 起不在保證內(WebKit 限定)**:Safari 滾輪事件後 150ms 內、iOS 手指拖動中、橡皮筋回彈中,補償改成「暫扣」(`_canWriteScroll` 為 false →
+  // `_holdOffset`,不呼叫 scrollToFn),之後放手寫回時也不帶 adjustments(同檔 1422 / 1470)—— 這段時間裡由 React 改密度,錨點照 BL-180 當場算。
   const compensatedSinceScrollRef = React.useRef(false)
   const densitySignalSeqRef = React.useRef(0)
   const densityEpochRef = React.useRef(densityEpoch)
@@ -2894,7 +2923,7 @@ function DataTableInner<TData>(
     // ── 預掛緩衝:機器付得起多少就給多少(2026-09-12)──
     //
     // 為什麼要動它:TanStack 的 `defaultRangeExtractor` 只渲染 `[start−overscan, end+overscan]`
-    // (`@tanstack/virtual-core/dist/esm/index.js:7-14`),範圍外的列一 commit 就卸載,**沒有任何保留舊列的機制**。
+    // (virtual-core 3.20.0 `src/index.ts` 115-130;3.13.23 在 `dist/esm/index.js:7-14`),範圍外的列一 commit 就卸載,**沒有任何保留舊列的機制**。
     // 我們原本的緩衝是 5 列 × 40px = 200px,而**一次普通滾輪就是 1000px** —— 結構上差 5 倍,
     // 所以「捲得比掛得上快」在任何機器都會發生,只是快機器補得夠快、肉眼看到的空白比較短。
     //
@@ -3200,13 +3229,14 @@ function DataTableInner<TData>(
   // 換算 = 頂端那一列的新起點 + 原本露出的比例 × 新列高;畫面上留著的仍是同一批列。
   // **頂端那一列與比例從哪來(2026-12-02 BL-180)**:密度改變 → 用上方觀察者在「偵測到密度改變那一刻」記的錨點(同一次密度訊號的才用);
   // 沒有錨點(估計值是因為 size / standardRowHeight 變的)才照下方當場算。換算之後**立刻在表身補發一次 scroll 事件**。
-  // 為什麼要補發【AI 推導,工程修正;2026-12-02 驗證者逐步追蹤 + 試改版七種情境實量】:TanStack Virtual 3.13.23 的 `resizeItem`
-  // (`@tanstack/virtual-core/src/index.ts:1034-1062`)遇到上方的列改了高度,寫的是 `scrollTo(記下的捲動位置 + 累計補償量)`(判斷 :1046、累計 :1052),
-  // 而這兩個值只有在 scroll 事件到的時候才更新 / 歸零(:563-577);`scrollToOffset`(:1181-1200)只寫捲動位置、不動它們,
-  // 它自己的對帳(`reconcileScroll` :599-653)目標沒變時也不重寫。所以換算之後、瀏覽器的 scroll 事件到之前,任何一次列高補償都會寫成
-  // 「切密度前的位置 + 前幾波的累計量」,把換算蓋掉 —— 有釘選欄、跟內容長的虛擬表切密度,三區等高全量重量讓列重畫,換算之後又一次列的 ref 重量,
-  // 2026-12-02 實量展示「自動行高」第 4 張表捲到 990、標準 → 寬鬆:換算寫 1016(對的),下一次補償寫 1403,頂端列 18 → 24。
-  // 補發的那一次讓虛擬化器讀當下的 scrollTop、把累計量歸零,之後的補償從對的位置算起;瀏覽器本來就會為這次捲動位置改變送一次真的,只是早幾毫秒。
+  // 為什麼要補發【AI 推導,工程修正;2026-12-02 驗證者逐步追蹤 + 試改版七種情境實量;2026-12-13 BL-011 升 virtual-core 3.20.0 重驗】:
+  // 換算(`scrollToOffset`)之後、瀏覽器的 scroll 事件到之前,虛擬化器記的捲動位置還是舊的,這段窗口裡任何一次列高補償都算錯。
+  // 兩代錯法不同:3.13.23 的 `resizeItem` 寫 `scrollTo(記下的捲動位置 + 累計補償量)`(`src/index.ts:1034-1062`),把換算整個蓋掉
+  // (2026-12-02 實量展示「自動行高」第 4 張表捲到 990、標準 → 寬鬆:換算寫 1016,下一次補償寫 1403,頂端列 18 → 24);
+  // 3.19.x 起改成指令讀回前(`_awaitingCommandReadBack`,3.20.0 `src/index.ts:3231`)這段窗口的補償直接不做 —— 錨點上方的列在這段時間變高,錨點列就被往下推。
+  // 補發的那一次讓虛擬化器當下讀到新位置,之後的補償從對的位置算起;瀏覽器本來就會為這次捲動位置改變送一次真的,只是早幾毫秒。
+  // 三版同一個場景的重演數字(錨點列此刻 807;不補發 / 補發):3.13.23 = 1093 / 807、3.19.17 = 800 / 807、3.20.0 = 800 / 807
+  // —— 閘 `scripts/gates/browser/data-table-row-estimate-density-invariant.mjs` 的 `tanstackStaleOffsetCheck`(--selftest 跑,含兩面假套件)。
   // 不改成關掉虛擬化器的捲動補償(`shouldAdjustScrollPositionOnItemSizeChange`):換算之後才掛上的列就不補償,畫面反而偏。
   const lastEstimateRef = React.useRef(resolvedEstimate)
   React.useLayoutEffect(() => {
@@ -3702,9 +3732,10 @@ function DataTableInner<TData>(
   const rangeCellIdSet = React.useMemo(() => new Set(rangeCellIds || []), [rangeCellIds])
 
   // 三區域欄位
-  const leftCols = table.getLeftVisibleLeafColumns()
+  // v9 邏輯方位:start = 左、end = 右(見 columnPinningState)
+  const leftCols = table.getStartVisibleLeafColumns()
   const centerCols = table.getCenterVisibleLeafColumns()
-  const rightCols = table.getRightVisibleLeafColumns()
+  const rightCols = table.getEndVisibleLeafColumns()
   const hasLeft = leftCols.length > 0
   const hasRight = rightCols.length > 0 || hasRowActions
   // 2026-05-06 v13.1:Center region SSOT width — header inner wrapper + body inner wrapper 共用
@@ -4047,7 +4078,7 @@ function DataTableInner<TData>(
   // 用字串鍵、不用物件身分:產品常寫成行內物件 / 陣列,每次 render 都是新身分,拿身分當依賴會每次 render 全量重量(強制 reflow)。
   const cellErrorsKey = cellErrors ? Object.entries(cellErrors).map(([k, v]) => `${k}=${Array.isArray(v) ? v.join('\n') : v}`).join('\u0000') : ''
   const columnVisibilityKey = Object.entries(columnVisibility ?? {}).filter(([, visible]) => visible === false).map(([id]) => id).sort().join(',')
-  const columnPinningKey = `${(columnPinningState.left ?? []).join(',')}|${(columnPinningState.right ?? []).join(',')}`
+  const columnPinningKey = `${(columnPinningState.start ?? []).join(',')}|${(columnPinningState.end ?? []).join(',')}`
   // 解析後的欄寬(非拖拉模式由 centerBodyWidth 分配,見 resolvedWidths):釘選 / 取消釘選後中段寬由 ResizeObserver 量到、下一次 render 才分配,
   // 三區的 ResizeObserver 在那之前就量了(拿到舊欄寬下的高),分配完欄寬面板尺寸不再變 → 修前取消釘選後停在 104(自然 83)。
   const resolvedWidthsKey = [...resolvedWidths].map(([id, w]) => `${id}:${w}`).join(',')
@@ -4275,9 +4306,9 @@ function DataTableInner<TData>(
   // 不再有 DataTable-level cell indicator code path — 跨元件 SSOT 對齊 Field family。
 
   // L4 row drag:sort active 時 drag handle disabled(對齊 Notion / Airtable 共識)
-  // 讀**表格此刻的排序**(`table.getState()`),不讀內部 `sorting`:consumer 以 tableOptions.state.sorting 受控、
+  // 讀**表格此刻的排序**(`table.store.state`;v8 `table.getState()`),不讀內部 `sorting`:consumer 以 tableOptions.state.sorting 受控、
   // 只從排序面板(DataTableSortManager)加排序時,內部那份一直是 [] —— 修前表格明明在排序,列把手照樣能拖(2026-11-03 實測,專案排程範例)。
-  const dragDisabled = (table.getState().sorting?.length ?? 0) > 0
+  const dragDisabled = (table.store.state.sorting?.length ?? 0) > 0
 
   // ── L4 Row drag v2:nested rows + parent map ─────────────────────────────────
   // v2 cross-parent fix:全 row 各自掛 useDraggable/useDroppable(含 sub-rows;v15 無 SortableContext),
@@ -5206,7 +5237,7 @@ function DataTableInner<TData>(
     // 2026-05-04 的 K7 在多重排序時把箭頭與「取消排序」藏起來,理由是「沒有順位編號的箭頭是片段資訊」—— 有了順位數字,箭頭恢復;
     // ⌄ 選單的「取消排序」在多重排序時也顯示,按了只拿掉這一欄、後面順位往前補(lib/sort-cycle.ts `columnMenuShowsCancelSort` / `nextSorting` 的 `remove`)。
     // 只有一欄排序時不顯示數字(`sortPriorityLabel` 回 null);0 欄自然不顯示(canSort && sortDir 短路)。
-    const sortingState = table.getState().sorting ?? []
+    const sortingState = table.store.state.sorting ?? []
     const priorityLabel = canSort && sortDir ? sortPriorityLabel(sortingState, header.column.id) : null
     const priorityDescription = canSort && sortDir ? sortPriorityDescription(sortingState, header.column.id, tableLabels) : null
     const priorityDescriptionId = priorityDescription ? `${columnHeaderDomId(headerIdBase, header.column.id)}-sort-priority` : undefined
@@ -5499,7 +5530,7 @@ function DataTableInner<TData>(
   const leftIds = React.useMemo(() => new Set(leftCols.map(c => c.id)), [leftCols])
   const centerIds = React.useMemo(() => new Set(centerCols.map(c => c.id)), [centerCols])
   const rightIds = React.useMemo(() => new Set(rightCols.map(c => c.id)), [rightCols])
-  const colsToIds = (cols: Column<TData, unknown>[]) =>
+  const colsToIds = (cols: Column<DataTableFeatures, TData, unknown>[]) =>
     cols === leftCols ? leftIds : cols === rightCols ? rightIds : centerIds
 
   // 缺陷 M(2026-09-05):「本區最後一欄」的**唯一**判準。表頭 `showDivider = !isLastInRegion(...)`、
@@ -5508,12 +5539,12 @@ function DataTableInner<TData>(
   const isLastInRegion = (index: number, count: number, isRight: boolean) =>
     index === count - 1 && !(isRight && hasRowActions)
 
-  const getRegionHeaders = (cols: Column<TData, unknown>[]) => {
+  const getRegionHeaders = (cols: Column<DataTableFeatures, TData, unknown>[]) => {
     const ids = colsToIds(cols)
     return table.getHeaderGroups()[0]?.headers.filter(h => ids.has(h.id)) ?? []
   }
 
-  const getRegionCells = (row: typeof rows[number], cols: Column<TData, unknown>[]) => {
+  const getRegionCells = (row: typeof rows[number], cols: Column<DataTableFeatures, TData, unknown>[]) => {
     const ids = colsToIds(cols)
     return row.getVisibleCells().filter(c => ids.has(c.column.id))
   }
@@ -5538,7 +5569,7 @@ function DataTableInner<TData>(
   const reorderableColumnIdsRef = React.useRef<string[]>([])
 
   // ── Render header row for a region ──
-  const renderHeaderRowFresh = (cols: Column<TData, unknown>[], isRight: boolean) => {
+  const renderHeaderRowFresh = (cols: Column<DataTableFeatures, TData, unknown>[], isRight: boolean) => {
     const headers = getRegionHeaders(cols)
     // a11y(2026-04-25 axe aria-required-children):若 region 無 visible cells(只有
     // invisible rowActions placeholder 或 region 本身空),不設 role='row' — 改為純
@@ -5647,15 +5678,17 @@ function DataTableInner<TData>(
   const rowElCacheRef = React.useRef<Map<string, { deps: unknown[]; tick: number; el: React.ReactElement }>>(new Map())
   const rowRenderTickRef = React.useRef(0)
   rowRenderTickRef.current += 1
-  // 注意:不能拿 `table.getState()` 整個物件當依賴 —— 我們每次 render 都重組 state 物件(columnPinning 等),它永遠是新身分,
+  // 注意:不能拿整份表格狀態當依賴 —— 我們每次 render 都重組 state 物件(columnPinning 等),它永遠是新身分,
   // 快取會永遠 miss(第一版就是這樣量不到差別)。只拿會變的子狀態(TanStack 內部 state 物件在沒變時保持同身分)。
-  const tableStateForEpoch = table.getState()
+  // v9(2026-12-03):`table.store.state`(v8 `table.getState()`);只列有註冊的功能的子狀態(`./lib/table-features.ts`)——
+  // v8 時代列的 rowSelection / grouping 兩個功能 DataTable 沒有用、v9 也沒註冊,狀態不存在,不會變。
+  const tableStateForEpoch = table.store.state
   const epochDeps: unknown[] = [
     // 由 scripts/gates/static/data-table-row-cache-deps-invariant.mjs 機械對照:renderRowFresh(含 helper)用到的每個外層變數
     // 都必須在這裡、或在該閘的「已證明穩定/已由 rowEl deps 覆蓋」白名單,否則閘紅(2026-09-08 I2 漏 resolvedWidths 的教訓)。
     // Codex R7(2026-09-08)補:tableStateForEpoch.sorting(consumer 可經 tableOptions.state 覆蓋本地 sorting)、tableOptions(enableSorting /
     // enableHiding / meta 等 table options 都從它來;TanStack 改 options 時 rows / cols / column 身分全不變,快取不會順便失效)、setSelection(只依 isControlled)。
-    rows, cellErrors, selection, onCellCommit, rowActions, editingCellId, editingDraft, selectedCellId, rangeAnchor, rangeFocus, columnSizingState, isResizingColumn, spreadsheetMode, size, bordered, dragDisabled, paginationEnabled, currentPage, pageSizeState, hasRowActions, enableRowDrag, sorting, columnVisibility, tableStateForEpoch.rowSelection, tableStateForEpoch.expanded, tableStateForEpoch.columnOrder, tableStateForEpoch.columnFilters, tableStateForEpoch.globalFilter, tableStateForEpoch.grouping, resolvedWidths, selectable, inlineEdit, enableColumnResize, experimentalActiveEditorController, experimentalSpreadsheetOverlay, dropIndicator, rangeCellIdSet, leftCols, rightCols, cancelCellEdit, commitCell, enterCellEdit, isCellEditable, isSelectedId, toggleRow, getRowAriaLabel, isRowSelectable, activeDragId, virtualizer, centerIds, leftIds, rightIds, enabled, mode, iconSize, rowHeight, tableStateForEpoch.sorting, tableOptions, setSelection, enableMultiSort,
+    rows, cellErrors, selection, onCellCommit, rowActions, editingCellId, editingDraft, selectedCellId, rangeAnchor, rangeFocus, columnSizingState, isResizingColumn, spreadsheetMode, size, bordered, dragDisabled, paginationEnabled, currentPage, pageSizeState, hasRowActions, enableRowDrag, sorting, columnVisibility, tableStateForEpoch.expanded, tableStateForEpoch.columnOrder, tableStateForEpoch.columnFilters, tableStateForEpoch.globalFilter, resolvedWidths, selectable, inlineEdit, enableColumnResize, experimentalActiveEditorController, experimentalSpreadsheetOverlay, dropIndicator, rangeCellIdSet, leftCols, rightCols, cancelCellEdit, commitCell, enterCellEdit, isCellEditable, isSelectedId, toggleRow, getRowAriaLabel, isRowSelectable, activeDragId, virtualizer, centerIds, leftIds, rightIds, enabled, mode, iconSize, rowHeight, tableStateForEpoch.sorting, tableOptions, setSelection, enableMultiSort,
     // 2026-11-27(HB2 包尾):F3 起列拖曳把手讀 tableLabels(labels prop → I18nProvider → 預設中文),換字時舊列要重畫
     tableLabels,
     // 2026-12-01 BL-159:整列置中(選取格、內容格、列尾操作、展開箭頭的對齊都讀它)
@@ -5688,7 +5721,7 @@ function DataTableInner<TData>(
   ]
   const headerRenderEpoch = useDepsEpoch(headerEpochDeps)
   const headerElCacheRef = React.useRef<Map<string, { deps: unknown[]; el: React.ReactElement }>>(new Map())
-  const renderHeaderRow = (cols: Column<TData, unknown>[], isRight: boolean) => {
+  const renderHeaderRow = (cols: Column<DataTableFeatures, TData, unknown>[], isRight: boolean) => {
     const key = cols === leftCols ? 'left' : cols === rightCols ? 'right' : 'center'
     // 右區另依「表頭操作格佔位」(H8):虛擬捲動換範圍時它會變,只讓右區這一列重畫,三區表頭不整批失效
     const deps: unknown[] = [cols, isRight, headerRenderEpoch, isRight ? headerActionsPlaceholder : null]
@@ -5698,7 +5731,7 @@ function DataTableInner<TData>(
     headerElCacheRef.current.set(key, { deps, el })
     return el
   }
-  const renderBodyRows = (cols: Column<TData, unknown>[], isCenter: boolean, isRight: boolean, regionWidth: number) => {
+  const renderBodyRows = (cols: Column<DataTableFeatures, TData, unknown>[], isCenter: boolean, isRight: boolean, regionWidth: number) => {
     if (isEmpty && isCenter) {
       // 有框容器 → 垂直置中(design principle)。
       // 空狀態包成跨全欄的一列一格(role 跟根節點走:table → row > cell、grid → row > gridcell):空狀態的 Action 槽放按鈕
@@ -6275,7 +6308,7 @@ function DataTableInner<TData>(
       // 攔去朗讀而不是傳給我們。
       // 非 spreadsheet 的表格維持 `table`:那裡儲存格不可聚焦,宣稱 grid 會讓 AT 進入
       // 它提供不了的互動模式(比宣稱 table 更糟)。
-      role={spreadsheetMode ? 'grid' : 'table'} aria-rowcount={(paginationEnabled ? table.getPrePaginationRowModel().rows.length : rows.length) + (isEmpty ? 2 : 1)}
+      role={spreadsheetMode ? 'grid' : 'table'} aria-rowcount={(paginationEnabled ? table.getPrePaginatedRowModel().rows.length : rows.length) + (isEmpty ? 2 : 1)}
       // Phase 9 Issue 12 fix(2026-05-10 codex 抓):**single tabIndex prop**,合併 selection
       // 跟 spreadsheet 兩 path。React 在 dup props 只 keep last 是 silent regression risk。
       tabIndex={enabled || spreadsheetMode ? 0 : undefined}
@@ -7156,7 +7189,7 @@ function DataTableInner<TData>(
   // Table 按一致定義套用」—— 分頁列的資訊/選單/「資訊左、操作右」layout 全部 own 在
   // <Pagination> 完整形態;DataTable 只轉發 config + own TanStack state(controlled 消費:
   // page/pageSize 狀態在本層、定義在 Pagination)。
-  const totalRowCount = paginationEnabled ? table.getPrePaginationRowModel().rows.length : 0
+  const totalRowCount = paginationEnabled ? table.getPrePaginatedRowModel().rows.length : 0
   const paginationBar = paginationEnabled && !isEmpty ? (
     // 無條件 justify-end(2026-07-07 C16:原 paginationHasExtras 判斷式 = 平行重複 Pagination
     // 內部 hasExtras 拼寫,未來加 extra 必 drift)——完整形態 Pagination 自帶 w-full
@@ -7326,7 +7359,7 @@ function DataTableInner<TData>(
   )
 }
 
-export const DataTable = React.forwardRef(DataTableInner) as <TData>(
+export const DataTable = React.forwardRef(DataTableInner) as <TData extends RowData>(
   props: DataTableProps<TData> & { ref?: React.ForwardedRef<HTMLDivElement> }
 ) => React.ReactElement
 
