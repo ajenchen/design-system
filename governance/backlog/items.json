@@ -18014,7 +18014,7 @@
         "2026-12-13 BL-482 /knowledge-prune 3 個 PR 窗(127 次 PR CI):零捕獲候選 127 步判合併 1、留 126,其中 63 步是 job 自己的建置前提;重疊 9 對 / 7 個鍵全留(突變確認量不到),BL-439 點名 2 個,其餘 5 個(上列)與零捕獲由本項點名。報告 tmp/wip-2026-11-25-backup/notes/b163/prune-bl482.md",
         "2026-12-13 /knowledge-prune D5-01:rule-placement.md:168「一整批的發現鍵帶讀數(零捕獲候選數、CI 時間餘裕 job 數、凍結名單長度):讀數一變舊的點名就對不上、再停一次,這是點名的到期」—— 零捕獲(defense-health.mjs:517)與 CI 時間餘裕(BL-046 點名 defense-health/ci-headroom)的鍵已不帶讀數,這一句對它們不成立;宣告「觸發層級」的 @implements 61 檔 87 處(不含 .claude / .agents 生成鏡像;含鏡像 82 檔 129 處;計法:git grep -o -E '@implements +[^ ]*rule-placement\\.md#觸發層級' HEAD -- . ':!.claude' ':!.agents';2026-12-13 規格核對必修 M1 更正:原寫「46 檔 72 處」重現不了),單獨改要全部重審,併進本項一次改"
       ],
-      "verifiedAt": "aa1b9f410ad00da6d69399a613f68776b4f22fa3"
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
     }
   ]
 }
