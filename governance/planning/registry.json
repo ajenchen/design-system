@@ -457,6 +457,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Second-round performance audit (BL-481) of every component except DataTable and Dialog: a no-sample idle sweep of 1154 Storybook stories, a static scan of listeners, observers and transitions, and a long-list harness (300 options) for Select and DropdownMenu with an ablation that isolates the per-row truncation tooltip, benchmarked against Ant Design, MUI, React Aria and cmdk sources. The fix in components/Tooltip/tooltip.tsx (suppressed tooltips skip the Radix trigger and content) is measured before and after with DOM, accessibility-tree and pixel parity, plus a Tabs inline-action scroll measurement and long-list virtualization research. Headless trace numbers only. Reference only; rules live in truncated-text.spec.md and tooltip.spec.md."
+    },
+    {
+      "path": "governance/planning/2026-12-14-bl494-meta-patterns-enforcement-move.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Byte and character measurement behind the A6 opening-load cap in scripts/gates/static/check-agents-bootstrap.mjs after BL-494 part 1 moved the 12 sentences of packages/design-system/ds-canonical/rules/meta-patterns.md that name which hook or gate blocks a rule into references/meta-patterns-enforcement.md (loaded on demand), leaving a pointer in place: meta-patterns.md 47,391 to 46,074 bytes, the four always-loaded files 82,784 to 81,467 bytes, meta-patterns share of the fixed load 51.8% to 50.9%; lists what was deliberately not moved and why. Reference only (BL-494); the cap lives in check-agents-bootstrap.mjs."
     }
   ]
 }

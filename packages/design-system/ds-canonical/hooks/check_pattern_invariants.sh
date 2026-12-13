@@ -35,7 +35,9 @@
 #    空理由、只在說明文字裡提到標記名也過;C.3 本來就要冒號。理由必填、空理由照擋)
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M25 「root → SurfaceBody 之間**所有中間 wrapper 都 forward `flex flex-col h-full`**」 sha:800c70fa9f47
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M25 「root → SurfaceBody 之間**所有中間 wrapper 都 forward `flex flex-col h-full`**」 sha:33f47755dae5
+# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M25 「Hook `check_pattern_invariants.sh` C.1」 sha:a8a8e547cf92
+# @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
 # @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#多個 Inline Action 並排 「**間距**:`gap-2`(8px)——跟 fieldWrapperStyles 的元素間距一致」 sha:bf99231e7056
 # @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Icon 色彩 「預設 `fg-muted`,hover / active 時變 `fg-secondary`(**往前一階,不跳階**」 sha:046cfe8c032a
 # @implements packages/design-system/src/tokens/color/color.spec.md#Selected state family 「`bg-neutral-selected-hover` | neutral-3 | **可取消切換鈕專屬**（**列元件禁用本 token**」 sha:f671eec6925f
