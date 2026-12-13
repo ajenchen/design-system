@@ -1017,7 +1017,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0d9241850a715b9fe83556ad49599b15e34d83e8da679825598e27dccba1e67c",
+      "hash": "sha256:c004375c20ac49ea38943e250f1ff4ee5c95bee1f94f6a3adb49c12047629152",
       "id": "exact-github-desired-state",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -1781,7 +1781,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 1,
-      "hash": "sha256:313f9ce2213734815150fee92b0e509d8e090a1ed8f1970a9a062cabe0132c61",
+      "hash": "sha256:c208a0bc57833c5a64ccd7ab8123281dfa11227e73657c4fa7bd8d4d91a8ca83",
       "id": "governance-github-desired-state",
       "mode": "0755",
       "ownerRepo": "design-system",
