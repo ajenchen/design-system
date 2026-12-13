@@ -17710,8 +17710,7 @@
       "id": "BL-482",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
-      "verifiedAt": "c1b414128",
+      "status": "done",
       "valueGate": "③",
       "rootCause": "zero-catch-measurement-display-name-as-identity",
       "title": "零捕獲 / 重疊量具拿 job 顯示名當身分、窗只有一個 PR:拆格與分片造出假候選,沒機會擋被算成擋不到",
@@ -17720,12 +17719,17 @@
         "defense-health/zero-catch",
         "2026-12-13 scripts/lib/defense-health.mjs:604 zeroCatchCandidates 拿「最近一次綠的 job 顯示名」逐字對「失敗 run 的 job 顯示名」;失敗清單只取最後結論 failure 的 run(:1027、:1031 filter=latest),取消的 run 整次不看",
         "2026-12-13 BL-477 判定:70 個裡 11 個是這個量法造出的假候選(拆格 2、分片 9);窗 = pkg/b162 一個 PR 43 小時",
-        "2026-12-13 排程:user 問「此外另一個跟 knowledge prune 包括CI清理有關的待辦何時會開始」(DS 0.1.0-beta.163 對話)。/knowledge-prune 判 CI 零捕獲 70 個與重疊 1 對本版已做(BL-477,全留);這支量具是 user 12-11 要的 CI 自動提醒清理(BL-420)的地基,量具會造假候選 = 提醒不準 → 價值閘 ③(user 明確問起),排進 0.1.0-beta.163"
+        "2026-12-13 排程:user 問「此外另一個跟 knowledge prune 包括CI清理有關的待辦何時會開始」(DS 0.1.0-beta.163 對話)。/knowledge-prune 判 CI 零捕獲 70 個與重疊 1 對本版已做(BL-477,全留);這支量具是 user 12-11 要的 CI 自動提醒清理(BL-420)的地基,量具會造假候選 = 提醒不準 → 價值閘 ③(user 明確問起),排進 0.1.0-beta.163",
+        "2026-12-13 4c3fd2e24(pkg/b163-eng1):scripts/lib/defense-overlap.mjs —— (1) ciJobKeys 把顯示名還原成 ci.yml 的 job 鍵、(2) ciStepUniverse + zeroCatchSteps 以 stepKey(job 鍵, 步驟名) 計抓到 / 跑完、步驟搬家用 run 內容對回、(3) jobFamily 同時去分片與 matrix 格名後綴、條件不成立的跳過不記、(5) 取消的 run 讀進來,前一步被取消後 always() 紅不算、(6) CI scope 路由 job 在 ciStepRoles 與彙整同處扣掉、(7) 重疊候選逐對列反例 run、突變確認扣掉 B 也跑的建置前提;scripts/lib/defense-health.mjs —— readCiDocsAtSha 依 head_sha 讀那一版 ci.yml(git show → contents API)、(4) 窗 = 最近 ZERO_CATCH_WINDOW_PRS = 3 個 PR(最多 CI_HISTORY_PAGES 頁)、跑完不到 ZERO_CATCH_MIN_OPPORTUNITIES = 3 次 → 量不到不列候選(兩值 @value-source 指 knowledge-prune SKILL.md:25 那一句,AI 推導初值)、假紅三處鍵改 jobFamily",
+        "2026-12-13 驗:node --test scripts/tests/lib/test-defense-overlap.mjs → 2/2(判定表加 14 列:零捕獲四格「拆格前舊名失敗 → 新名算擋過」「分片 0/6 擋 → 1/6 不列」「只在 part c 跑的步驟擋 → part a 照列」「取消 run 的 always() 連帶紅 → 不算」+ 機會數 / 路由 / 搬家 / 讀不到;重疊 6 列;對照組加 11 個改壞版,每個讓判定表紅 1–9 列);node --test scripts/tests/lib/test-defense-health.mjs → 49/49(兩面對照:修前量法 a1ed7755 逐字在拆格 / 分片兩格列出 3 個假候選,修後同一份歷史 0 個;readDefenseHealth 接線;ci.yml 讀不到 → 量不到)",
+        "2026-12-13 真實歷史重放(只讀;GitHub 回應存檔後經 readDefenseHealth 整條接線,ci.yml@head_sha 用 git):D6 那一窗(pkg/b162 50 次 = 1 個 PR,17 失敗 + 30 取消)假候選從 11 個變成 0 個 —— 那 11 個所屬的 4 個 job 修後各有擋過的步驟(verify-static 5、hooks-ci-replay 1、verify-nightly-harness-for-changes 1、verify-browser-layout-edges 1);job 層零捕獲 70 → 28;步驟層母體 174、擋過 22、候選 152、量不到 0。重疊那一對(BL-439 的鍵)把取消的 run 算進來後有反例 run 48864772966、49003022267,不再是候選(只看失敗 run 時同一個鍵照舊出現,鍵相容)",
+        "2026-12-13 窗拉到多個 PR 再判一次(pkg/b162 + pkg/b161,116 次 PR CI:55 失敗 + 49 取消):job 層零捕獲 11 個(42 個 job);步驟層擋過 47、候選 127、量不到 0;第一次讀有 3 筆 job 清單回 GitHub 5xx → 量具照實回「量不到」(不讀成零捕獲),重讀後才判。3 個 PR 的窗沒在本機跑:未認證 API 每小時 60 次,要再約 100 次;合併後 release:status(認證)每輪自動以 3 個 PR 的窗判"
       ],
       "goalLink": {
         "block": "worth-it",
         "component": "worth-check"
-      }
+      },
+      "doneRef": "0.1.0-beta.163"
     },
     {
       "id": "BL-483",
