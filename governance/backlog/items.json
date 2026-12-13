@@ -640,7 +640,9 @@
         "0.1.0-beta.160 誤收後已做的部分(保留,不進 160):TanStack Table 8.21.3 → 9.3.1、react-virtual 3.13.23 → 3.14.31 + v9 遷移(2ef204f17);單一捲動盒(表頭黏頂、釘選區 sticky、代理捲軸、scrollMargin,20c64174e)。未完成:釘選欄快速捲動 checkerboard 是 main 的 2.6×(上限 1.5×),修法方向未驗證;消費端 v9 遷移 codemod 未做;規格核對未做。保存:tmp/wip-2026-11-25-backup/notes/b160/bl011-wip-20c64174e.bundle(git bundle,b70c5f2d5..20c64174e)+ 報告 notes/b160/reports/datatable-impl.md。user 開始時從這份接",
         "2026-12-13 重核(main c1b414128):packages/design-system/package.json:106-107 `@tanstack/react-table` ^8.21.3、`@tanstack/react-virtual` ^3.13.23;:84-86 `@dnd-kit/core` ^6.3.1 / sortable ^10.0.0 / utilities ^3.2.2;data-table.spec.md:101 三區架構引 AG Grid v33.3.2 原始碼",
         "2026-12-13 解除暫緩:user 2026-12-13 說「順便開始表格的那個待辦」(source 第 6 則);同日 user 要求研究查證標竿、定了之後直接照著跑(source 第 7 則)。12-04 的 userHold「如果還要很久就暫緩」由這兩則取代",
-        "2026-12-13 研究(一手來源:npm registry、AG Grid release-37.0.0 原始碼與文件、TanStack Table 9.3.1 文件、Chromium 原始碼)→ governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md;單一標竿 AG Grid Community 37.0.0、範圍、現況落差與「與標竿的差異」寫進 packages/design-system/src/components/DataTable/data-table.spec.md:31-56;參數照搬的三層前提寫進 data-table-scroll-performance.spec.md「照搬 AG Grid 參數的前提」,並更正同檔「AG Grid 的儲存格是輕量 DOM」一句(ag-grid-react 的格是 memo 的 React 元件,差別在 rAF 內 flushSync 提交)。會改到 user 定過或看得到的四處另開 BL-483 問 user。"
+        "2026-12-13 研究(一手來源:npm registry、AG Grid release-37.0.0 原始碼與文件、TanStack Table 9.3.1 文件、Chromium 原始碼)→ governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md;單一標竿 AG Grid Community 37.0.0、範圍、現況落差與「與標竿的差異」寫進 packages/design-system/src/components/DataTable/data-table.spec.md:31-56;參數照搬的三層前提寫進 data-table-scroll-performance.spec.md「照搬 AG Grid 參數的前提」,並更正同檔「AG Grid 的儲存格是輕量 DOM」一句(ag-grid-react 的格是 memo 的 React 元件,差別在 rAF 內 flushSync 提交)。會改到 user 定過或看得到的四處另開 BL-483 問 user。",
+        "2026-12-13 user 問「你確保表格升級的部分的目標會包括我原話的所有目標嗎？」後逐句重核(覆蓋表 13 列 × 派工單 × 研究檔 × 實際套件版本),找到三個缺口並當場改正:① 套件範圍被縮窄(見 evidence「2026-12-13 套件範圍」那一行;TanStack 由實作者做,其餘由協調者在實作者第 1 步 commit 後做);② 派工單第 2 步「過不了 pinned 閘就存 patch 不 commit」等於允許只升一半出貨,違反 source[2]「請勿給我拆階段」—— 已撤銷,改為整批做完才一起出貨;③ 「全部對標」:data-table.spec.md「與標竿的差異」是讀文件判的,BL-483 同網域實測後四列有兩列不實(見 BL-483)→ 差異表要逐項實測再定。另:TanStack 9 讓 DataTable 公開型別變了,codemod 從「需要才補」改成必做(下游升級不能被改壞)。9/4、9/5 兩則原話在 repo 最早一份(c1df8a4e8 的 items.json)就已是節錄(帶「…」),本機對話紀錄也已不在,省略的部分無法核對。",
+        "2026-12-13 套件範圍:「用到的套件全部一起更新到最新」的範圍(2026-12-13 user 追問「確保…包括我原話的所有目標」後重核):原話三次說「所有」(source[2]「做完就是完美包括所有都是最新的」、source[3]「包括所有我們有用的套件都要更新」、source[5]「把所有套件都更新」),研究檔只列了 TanStack 與 dnd-kit,把範圍縮窄了。照字面最窄讀法 = 表格用到的套件(含它畫出來的元件):@tanstack/react-table 9.3.1、@tanstack/react-virtual 3.14.34(virtual-core 3.20.0)、dnd-kit 舊線(已是最新)、lucide-react 1.88.0 → 1.91.0、react-day-picker 9.14.0 → 10.0.2(表格日期篩選與日期格用 DatePicker)、Radix 19 包小修版(表格用到的對話框 / 浮層 / 選單 / 勾選框 / 開關 / 提示等,一起升避免共用內部套件版本錯開)。npm registry 於 2026-12-13 讀回。TypeScript 5.9 → 7.0 是編譯工具,不在表格範圍,另記 BL-484。"
       ],
       "parts": [
         {
@@ -676,7 +678,7 @@
           "source": 2,
           "sentence": "關於升級的部分我則要一次就到位的方案，請勿給我拆階段，且做完就是完美包括所有都是最新的，包括tanStack 的套件所有該更新的都要一起更新，應該是基於這個概念給我方案，等到目前的問題都修正完成之後才會開始考慮升級方案的進行",
           "state": "open",
-          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 照著改),還沒對到落地處"
+          "reason": "0.1.0-beta.163 進行中:套件範圍 = evidence「2026-12-13 套件範圍」那一行(TanStack 兩包實作中;lucide-react、react-day-picker、Radix 19 包由協調者做);不拆階段 = 整批做完才一起出貨;架構與捲動機制照 AG Grid 37.0.0 改(實作中),還沒對到落地處"
         },
         {
           "source": 3,
@@ -688,7 +690,7 @@
           "source": 3,
           "sentence": "包括所有我們有用的套件都要更新並重新對標最新版的 ag grid 然後把整個架構更新包括捲動的機制與設計，反正要全部對標才符合我們之前定義的修改標準吧？",
           "state": "open",
-          "reason": "0.1.0-beta.163 進行中(研究 → 定標竿 → 照著改),還沒對到落地處"
+          "reason": "0.1.0-beta.163 進行中:套件範圍 = evidence「2026-12-13 套件範圍」那一行(TanStack 兩包實作中;lucide-react、react-day-picker、Radix 19 包由協調者做);不拆階段 = 整批做完才一起出貨;架構與捲動機制照 AG Grid 37.0.0 改(實作中),還沒對到落地處"
         },
         {
           "source": 3,
@@ -17600,7 +17602,8 @@
         "2026-12-13 同一輪:所有 animate-in / animate-out 浮層(Dialog、Sheet、Popover、DropdownMenu、HoverCard、Tooltip、ContextMenu)的進出場動畫沒交給合成器:tw-animate-css keyframes 含 filter: blur(...),trace compositeFailed = 4096(Chromium 147 kFilterRelatedPropertyMayMovePixels);只拿掉 filter 那一行 → 0。repo 內 0 處用 blur-in / blur-out。",
         "2026-12-13 浮層動畫交給合成器(commit 343c3763):packages/design-system/src/tokens/motion/motion.css 在 tw-animate-css 之後覆寫 @keyframes enter / exit、只拿掉 filter;量測頁 2000 列兩面對照 compositeFailed 修前 [4096×4] → 修後 [0×4],建置讀回只剩 1 份不含 filter 的 enter;閘 scripts/tools/motion-ssot-invariant.mjs M3(同名 keyframes 只准這一份、內容 = 外掛減 filter)+ M3b(實際生效的 keyframes 不含 filter),--selftest 與兩種突變(刪覆寫 → M3b 紅、改 exit 不透明度 → M3 紅)都紅。",
         "2026-12-13 開啟不在掛載當下讀版面:use-truncated.ts 預設時機拿掉首次同步 check()(layoutEffect 照舊)、scroll-area.tsx useViewportOverflows 首次量測交給 ResizeObserver;同一量測頁 N=5 點擊處理中位數 修前 114.8 → 修後 70.5ms(裸 Radix 63.0),強制整頁重算(>1 萬元素、帶堆疊)3 → 2(裸 Radix 1;剩下多的那次是 Esc 當下還焦點,keyboard-model-canonical 定的時機,總量相同);CPU 4 倍 N=3 修後 287 對裸 Radix 255;對照組 thrash=20 照舊抓得到(強制 S/L 28/22 對 8/2)。開啟落點 lib/focus-after-trigger.ts firstOpenFocusTarget 只認輸入框 / 按鈕,不受捲動區 tabindex 晚一幀影響。規格:Dialog「效能」段、truncated-text.spec.md timing 列。 瀏覽器閘在修後建置上(另建的 storybook,確認兩檔內容與建置時相同)全綠:scroll-area-tab-stop、focus-geometry-browser-audit、overlay-story-contract(43 項)、calendar-month(356 格)、overlay-height-cap(18 格)。",
-        "2026-12-13 看得見的瀏覽器每幀時間 / INP 這一輪儀器失效、不是產品裁決:內建瀏覽器分頁 visibilityState=visible、rAF 16.7ms,但 session 沒有顯示在任何視窗,Event Timing 的 presentation 248–1808ms、LoAF 最長 1003ms,10 次開關裡一半的點擊沒被處理(處理時間 0)→ 影格被系統延後送出,看不到每幀時間。要在 user 看著的視窗(或可見分頁的 Chrome)重跑:同網域、CPU 1 / 4 倍、Windows 捲軸幾何、每變體 10 次、web-vitals INP attribution(報告建議第 3 項)。"
+        "2026-12-13 看得見的瀏覽器每幀時間 / INP 這一輪儀器失效、不是產品裁決:內建瀏覽器分頁 visibilityState=visible、rAF 16.7ms,但 session 沒有顯示在任何視窗,Event Timing 的 presentation 248–1808ms、LoAF 最長 1003ms,10 次開關裡一半的點擊沒被處理(處理時間 0)→ 影格被系統延後送出,看不到每幀時間。要在 user 看著的視窗(或可見分頁的 Chrome)重跑:同網域、CPU 1 / 4 倍、Windows 捲軸幾何、每變體 10 次、web-vitals INP attribution(報告建議第 3 項)。",
+        "2026-12-13 範圍重核(user 問「其中一個待辦會讓元件效能對標世界級的設計系統，對嗎？」):原話「元件的效能…對標世界級的設計系統，尤其是對話框的效能等等」的範圍是全部元件、對話框優先;目前只做了對話框與共用同一條開關路的 Sheet / FileViewer。下一步:對話框收尾後,其餘元件以 /performance-audit 全掃(NO-SAMPLE),先挑會被大量重複渲染或常開關的(DataTable 以外的列表、浮層、選單、Tooltip、Tabs 等),每個發現照 M26 取 ≥ 3 家一手來源比。修法一律不改畫面與互動(既有 UI/UX 不得改壞);改到看得到的地方就停下附前後圖給 user。"
       ],
       "order": 78,
       "orderReason": "你 2026-12-13 同一句交代(表格升級之後提到),0.1.0-beta.163 起一起做",
@@ -17609,7 +17612,7 @@
           "source": 0,
           "sentence": "…另外元件的效能感覺也可以檢查一下對標世界級的設計系統，尤其是對話框的效能等等",
           "state": "open",
-          "reason": "0.1.0-beta.163 進行中:headless 稽核與 ≥ 3 家對標完成(governance/planning/2026-12-13-bl481-dialog-open-close-performance.md);已修兩件 —— 浮層動畫交給合成器(packages/design-system/src/tokens/motion/motion.spec.md「進出場只動不透明度與位移,不動 filter」)、開啟不在掛載當下讀版面(packages/design-system/src/components/Dialog/dialog.spec.md「效能」);還沒做:看得見的瀏覽器每幀時間 / INP(這一輪儀器失效)、Windows 捲軸幾何、對話框內捲動的 wheel 監聽、Radix 內建整頁失效的反向現象"
+          "reason": "0.1.0-beta.163 進行中:headless 稽核與 ≥ 3 家對標完成(governance/planning/2026-12-13-bl481-dialog-open-close-performance.md);已修兩件 —— 浮層動畫交給合成器(packages/design-system/src/tokens/motion/motion.spec.md「進出場只動不透明度與位移,不動 filter」)、開啟不在掛載當下讀版面(packages/design-system/src/components/Dialog/dialog.spec.md「效能」);還沒做:對話框以外的元件(範圍是全部元件,對話框優先)、看得見的瀏覽器每幀時間 / INP(這一輪儀器失效)、Windows 捲軸幾何、對話框內捲動的 wheel 監聽、Radix 內建整頁失效的反向現象"
         }
       ]
     },
@@ -17645,13 +17648,31 @@
         "block": "no-miss",
         "component": "miss-sentences"
       },
-      "title": "DataTable 照 AG Grid 37.0.0 跑會改到畫面或互動的四處,要 user 拍板:凍結欄自動解凍規則(BL-005 已照 user 原話做成 Notion 式)、列撐滿全寬與焦點框疊在格上、Space 放開才觸發與 Ctrl+Space 加選、多欄排序序號的位置",
-      "suggestion": "決策頁附前後對照圖(我們現在 vs AG Grid 37.0.0 同網域實跑),每題給建議:後三題照標竿(依 BL-011 source[6]「標竿訂好之後就是直接照著跑」);第一題的現行規則出自 BL-005 source[1] 的 user 原話,和「直接照著跑」衝突,兩邊並列給 user 選。定了之後照 data-table.spec.md「與標竿的差異」表改程式、規格與閘。",
+      "title": "DataTable 照 AG Grid 37.0.0 跑會改到畫面或互動的地方,要 user 拍板:凍結欄自動解凍規則(BL-005 已照 user 原話做成 Notion 式)、Space 按下就勾 vs 放開才勾(含 Ctrl+Space)、欄總寬小於表格寬時多出的寬度怎麼處理",
+      "suggestion": "決策頁附前後對照圖(我們現在 vs AG Grid 37.0.0 同網域實跑;圖在 tmp/wip-2026-11-25-backup/notes/b163/bl483-compare/),每題給建議:後兩題照標竿(依 BL-011 source[6]「標竿訂好之後就是直接照著跑」);第一題的現行規則出自 BL-005 source[1] 的 user 原話,和「直接照著跑」衝突,兩邊並列給 user 選。定了之後照 data-table.spec.md「與標竿的差異」表改程式、規格與閘;表上原列的「多欄排序序號位置」「列撐滿全寬與焦點框」實測已與 AG Grid 相同,改成已對齊",
       "evidence": [
         "packages/design-system/src/components/DataTable/data-table.spec.md:51-54「與標竿的差異」四列;一手出處(2026-12-13 協調者以 curl 重讀 release-37.0.0):pinnedColumnService.ts L18 / L36-L79(L76 setColsPinned(columnsToRemove, null) = 永久解凍)/ L190-L235(右側先、左右交替);upgrading-to-ag-grid-37 index.mdoc L80-L81、L117、L183-L185、L191、L195",
-        "governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md §0 第 8 點、§4.4 B6、§8.2「交 user」"
+        "governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md §0 第 8 點、§4.4 B6、§8.2「交 user」",
+        "2026-12-13 同網域實測(ag-grid-community / ag-grid-react 37.0.0 Quartz 預設主題 vs DS storybook 343c3763;報告 tmp/wip-2026-11-25-backup/notes/b163/bl483-compare/README.md,腳本與原始數字在同夾 scripts/):① 凍結欄自動解凍:兩邊不同(DS 只解左側、先解靠中間那欄、拉回寬度恢復凍結;AG 先解右側、再解最外側、拉回不恢復);② 列撐滿全寬與焦點框疊在格上:兩邊相同(列都撐滿 1022px;焦點前後文字座標不變),差在框的樣式(DS 2px --ring、AG 1px)= 視覺照 DS token,不算差異;另發現表上沒列的一處:欄總寬 870 < 容器 1022 時 DS 把多出寬度分給各欄(SKU 100 → 152)、AG 欄寬不變右邊留空;③ Space / Ctrl+Space:兩邊不同(DS 按下就勾,AG 放開才勾);④ 多欄排序序號:兩邊相同(箭頭在前、數字在後;DS 原始碼 5371 / 5374 行)。data-table.spec.md:52-54 那三列寫「還沒跟進」有兩列不實 —— 差異表是讀文件判的、沒實測(M37)。"
       ],
       "verifiedAt": "c1b414128"
+    },
+    {
+      "id": "BL-484",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "0217c107",
+      "valueGate": "recordOnly",
+      "rootCause": "typescript-major-7-not-evaluated",
+      "title": "TypeScript 5.9 → 7.0(大版,編譯工具)還沒評估:不在 BL-011「表格用到的套件」範圍內,先記",
+      "suggestion": "先查工具鏈是否支援 TypeScript 7(typescript-eslint、vite / vite-plugin-dts、Storybook 的 react-docgen、tsc -b 的 composite 設定),都支援才升;任一不支援就記上游出處與版本、維持 5.9。user 若把「所有套件都更新」指整個專案,valueGate 改 ③ 併進同一版做。",
+      "evidence": [
+        "2026-12-13 npm registry 讀回:typescript latest 7.0.2;packages/design-system/package.json 釘 5.9.3、根 package.json ^5.5.4。BL-011 的套件範圍照字面最窄讀法取「表格用到的」(BL-011 evidence「2026-12-13 套件範圍」),TypeScript 不在內"
+      ],
+      "goalLink": {
+        "none": "工具鏈維持最新(user 原話「所有套件都更新」的最寬讀法)"
+      }
     }
   ]
 }
