@@ -87,6 +87,7 @@ import {
   classifyRunListRead,
   classifyTagRefRead,
   ghShim,
+  GITHUB_SQUASH_DEFAULT_COMMIT_CAP,
   lookupBranchPullRequest,
   publishInputsUnreadableMessage,
   pullRequestUnreadableMessage,
@@ -2998,6 +2999,39 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.equal(noop.sent.length, 1, '已經是正式就不送 mutation')
   const stuck = shimFor(true, true)
   assert.throws(() => ghShim(['pr', 'ready', '5', '--repo', 'o/r'], { transport: stuck.t }), /mark draft PR ready failed/)
+  // (6b) BL-471:gh-shim pr merge —— commit 數超過 GitHub squash 預設說明的上限(250)才明寫說明;串不齊就不合併(不送 PUT)
+  const headSha = 'a'.repeat(40)
+  const mergeFor = (commits) => {
+    const sent = []
+    const t = (method, path, opts = {}) => {
+      sent.push({ method, path, body: opts.body ? JSON.parse(opts.body) : null })
+      if (method === 'GET') return { ok: true, code: 200, text: JSON.stringify({ number: 5, title: '0.1.0-beta.999', draft: false, commits, base: { sha: 'b'.repeat(40) }, head: { sha: headSha, ref: 'pkg/x' } }) }
+      return { ok: true, code: 200, text: '{}' }
+    }
+    return { sent, t }
+  }
+  const mergeArgs = ['pr', 'merge', '5', '--repo', 'o/r', '--squash', '--match-head-commit', headSha]
+  const small = mergeFor(GITHUB_SQUASH_DEFAULT_COMMIT_CAP)
+  assert.equal(ghShim(mergeArgs, { transport: small.t, readCommitMessages: () => assert.fail('沒超過上限不該讀本機 git') }).ok, true)
+  assert.deepEqual(small.sent[1].body, { merge_method: 'squash', sha: headSha }, '沒超過上限:照 GitHub 預設,不帶說明欄位')
+  const total = GITHUB_SQUASH_DEFAULT_COMMIT_CAP + 1
+  const messages = Array.from({ length: total }, (_, index) => `第 ${index + 1} 個 commit\n\n夾具 BL-9${index}`)
+  const big = mergeFor(total)
+  let readWith = null
+  assert.equal(ghShim(mergeArgs, { transport: big.t, readCommitMessages: (range) => { readWith = range; return { ok: true, messages } } }).ok, true)
+  assert.deepEqual(readWith, { baseSha: 'b'.repeat(40), headSha }, '讀的是 PR base..合併的那個 head')
+  assert.equal(big.sent[1].body.commit_title, '0.1.0-beta.999 (#5)')
+  assert.equal(big.sent[1].body.commit_message, messages.map((message) => `* ${message}`).join('\n\n'), '每個 commit 都在、由舊到新、格式同 GitHub')
+  assert.match(big.sent[1].body.commit_message, /^\* 第 1 個 commit\n\n夾具 BL-90\n\n\* 第 2 個/, '最舊的那個(GitHub 預設會丟掉的)在最前面')
+  const short = mergeFor(total)
+  assert.throws(() => ghShim(mergeArgs, { transport: short.t, readCommitMessages: () => ({ ok: true, messages: messages.slice(1) }) }), /對不上 —— 不合併/)
+  assert.equal(short.sent.length, 1, '串不齊:不送合併')
+  const unreadable = mergeFor(total)
+  assert.throws(() => ghShim(mergeArgs, { transport: unreadable.t, readCommitMessages: () => ({ ok: false, reason: 'fatal: bad object' }) }), /讀不到:fatal: bad object/)
+  assert.equal(unreadable.sent.length, 1, '讀不到:不送合併')
+  const noCount = mergeFor(undefined)
+  assert.throws(() => ghShim(mergeArgs, { transport: noCount.t }), /讀不到 PR 的 commit 數/)
+  assert.equal(noCount.sent.length, 1, '讀不到 commit 數:不送合併')
   // (7) BL-340 選項 B(M37:缺席 ≠ 通過):gh-shim pr checks --required —— ruleset 要的 context 在這個 head 上沒有 check-run → 補一列 expected / pending
   const checksFor = (checkRuns, contexts = ['Verify(tsc + tests + compile + build)', FULL_SUITE_CHECK_NAME]) => fakeGitHubRest([
     [/\/pulls\/190$/, { number: 190, head: { sha: head }, base: { ref: 'main' } }],

@@ -1239,7 +1239,38 @@ function flagValue(args, flag) {
  * gh → GitHub REST 的翻譯層(只涵蓋 orchestrator 用到的形狀;其餘回 null 交給真 gh)。
  * `transport` / `jsonFields` 只給測試注入(假 GitHub 回應、拿掉欄位的對照組);正式路徑一律 curlGitHub + GH_SHIM_JSON_FIELDS。
  */
-export function ghShim(args, { allowFailure = false, input = null, transport = curlGitHub, jsonFields = GH_SHIM_JSON_FIELDS } = {}) {
+/**
+ * BL-471:GitHub 的 squash 預設說明(COMMIT_MESSAGES)只收最新的 250 個 commit。
+ * 錨:0.1.0-beta.162(PR 190,824 個 commit)合併後,squash 說明從第 575 個 commit 才開始收,
+ * 勘誤行指名的 746e135f 是第 470 個 → scripts/gates/static/backlog-reconcile.mjs 的 squash 型勘誤在 main 上判 E2,
+ * protected main 紅、發布被擋。該檢查的前提是「squash 說明 = PR 每個 commit 的說明串起來」(該檔檔頭判定段「squash 型」),
+ * 所以超過上限時改由本機 git 串出全部說明、合併時明寫;格式照 GitHub(「* 」+ 每個 commit 的說明,由舊到新)。
+ * 沒超過就不帶欄位(行為與 GitHub 預設相同);超過卻串不齊(本機缺 commit、數量對不上)→ 不合併(M37:說明齊全要直接驗)。
+ */
+export const GITHUB_SQUASH_DEFAULT_COMMIT_CAP = 250
+
+export function squashMessageFor(pull, headSha, readCommitMessages) {
+  const total = Number(pull?.commits)
+  if (!Number.isInteger(total) || total < 0) return { ok: false, reason: `讀不到 PR 的 commit 數(pull.commits = ${pull?.commits}),不知道 GitHub 的 squash 說明收不收得齊 —— 不合併` }
+  if (total <= GITHUB_SQUASH_DEFAULT_COMMIT_CAP) return { ok: true, fields: {} }
+  const read = readCommitMessages({ baseSha: pull?.base?.sha, headSha })
+  if (!read.ok) return { ok: false, reason: `PR 有 ${total} 個 commit,超過 GitHub squash 說明的 ${GITHUB_SQUASH_DEFAULT_COMMIT_CAP} 個上限,要用本機 git 串出完整說明,但讀不到:${read.reason}(先 git fetch 再重跑)—— 不合併` }
+  if (read.messages.length !== total) return { ok: false, reason: `本機串出 ${read.messages.length} 則 commit 說明,PR 有 ${total} 個 commit,對不上 —— 不合併` }
+  return { ok: true, fields: {
+    commit_title: `${pull.title} (#${pull.number})`,
+    commit_message: read.messages.map((message) => `* ${message}`).join('\n\n'),
+  } }
+}
+
+/** 本機 git 讀 base..head 每個 commit 的完整說明,由舊到新。 */
+export function localCommitMessages({ baseSha, headSha, cwd = ROOT }) {
+  if (!/^[0-9a-f]{40}$/.test(String(baseSha)) || !/^[0-9a-f]{40}$/.test(String(headSha))) return { ok: false, reason: `base / head 不是 40 碼 commit(${baseSha} / ${headSha})` }
+  const result = spawnSync('git', ['log', '--reverse', '--format=%B%x00', `${baseSha}..${headSha}`], { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
+  if (result.status !== 0) return { ok: false, reason: (result.stderr || `git log 結束碼 ${result.status}`).trim().split('\n')[0] }
+  return { ok: true, messages: result.stdout.split('\0').map((message) => message.trim()).filter(Boolean) }
+}
+
+export function ghShim(args, { allowFailure = false, input = null, transport = curlGitHub, jsonFields = GH_SHIM_JSON_FIELDS, readCommitMessages = localCommitMessages } = {}) {
   const label = `gh-shim ${args.join(' ')}`.slice(0, 120)
   if (args[0] === 'api') {
     let method = 'GET'; const headers = []; const fields = {}; let endpoint = null; let useStdin = false
@@ -1417,8 +1448,11 @@ export function ghShim(args, { allowFailure = false, input = null, transport = c
       const ready = setPullRequestDraft(transport, pull, false)
       if (!ready.ok) return shimDone(ready, { allowFailure, label })
     }
+    // BL-471:超過 GitHub 預設 squash 說明收得下的 commit 數 → 用本機 git 串出每一個 commit 的說明明寫;串不齊就不合併。
+    const squash = squashMessageFor(pull, matchHead || pull.head?.sha, readCommitMessages)
+    if (!squash.ok) throw new Error(`${label}: ${squash.reason}`)
     const merge = transport('PUT', `repos/${repository}/pulls/${args[2]}/merge`,
-      { body: JSON.stringify({ merge_method: 'squash', ...(matchHead ? { sha: matchHead } : {}) }) })
+      { body: JSON.stringify({ merge_method: 'squash', ...(matchHead ? { sha: matchHead } : {}), ...squash.fields }) })
     if (!merge.ok) return shimDone(merge, { allowFailure, label })
     if (args.includes('--delete-branch')) {
       transport('DELETE', `repos/${repository}/git/refs/heads/${encodeURIComponent(pull.head.ref)}`)

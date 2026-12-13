@@ -17270,6 +17270,26 @@
       "goalLink": {
         "none": "集合項:各小項價值閘判只記,單項開工時才對各自的目標組成"
       }
+    },
+    {
+      "id": "BL-471",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "valueGate": "②",
+      "rootCause": "GitHub 的 squash 合併預設說明(COMMIT_MESSAGES)只收最新的 250 個 commit;release-orchestrator.mjs 的 gh-shim pr merge 只送 merge_method: squash、沒明寫說明 —— 0.1.0-beta.162(PR 190,824 個 commit)合併後 squash 說明從第 575 個 commit 才開始收,勘誤行指名的 746e135f(第 470 個)不在說明裡,backlog-reconcile.mjs 的 squash 型勘誤以「squash 說明 = PR 每個 commit 的說明串起來」為前提,在 main 上判 E2,protected main 紅、發布被擋",
+      "title": "發版合併超過 250 個 commit 時,squash 說明由本機 git 串齊明寫:GitHub 預設只收最新 250 個,main 上的待辦勘誤檢查因此誤紅、擋住 0.1.0-beta.162 發布",
+      "suggestion": "gh-shim pr merge:PR commit 數 > 250(GITHUB_SQUASH_DEFAULT_COMMIT_CAP)→ 用本機 git log --reverse base..head 串出每個 commit 的完整說明(格式同 GitHub:「* 」+ 說明,由舊到新),明寫 commit_title / commit_message;本機串出的則數 ≠ PR 的 commit 數、讀不到、或讀不到 commit 數 → 不合併(不送 PUT)。≤ 250 照 GitHub 預設不帶欄位(行為不變;下游範本 / workspace 的鏈式 PR 也走這裡,都遠小於上限)",
+      "evidence": [
+        "2026-12-13 main 456852b51(PR 190 squash)CI run 49053388163:Verify static(b)紅在 Focus and drag invariants (static) 這一步的待辦回寫檢查 E2 ×2(746e135f 的 BL-901 / BL-922 勘誤);發版程式停在「protected main 的 CI 是紅的,不得發布」",
+        "2026-12-13 量測:PR 190 有 824 個 commit,squash 說明的第一則是第 575 個(07d8e6e90),到 183361e66 共 250 個;746e135f 是第 470 個",
+        "2026-12-13 兩面對照(同一支 backlog-reconcile.mjs、同一份樹):真的 squash 456852b51 → FAIL 2 項(提到 91 個編號);commit-tree 造同一份樹 + squashMessageFor 串出的完整說明 → PASS(提到 216 個編號,824 則全在)",
+        "2026-12-13 infra/governance/test/release-workflow.test.mjs (6b):≤ 250 不帶欄位;> 250 每則都在、由舊到新、最舊那則在最前;串不齊 / 讀不到 / 沒有 commit 數 → 丟錯且不送合併;突變(上限判斷改成永遠不帶)→ 該測試紅"
+      ],
+      "goalLink": {
+        "none": "發版流程可靠性(合併後 protected main 誤紅擋發布)"
+      },
+      "doneRef": "0.1.0-beta.162"
     }
   ]
 }
