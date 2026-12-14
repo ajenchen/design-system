@@ -20157,6 +20157,42 @@
         "2026-12-15 查證(本分支):scripts/lib/defense-health.mjs:149-157 收集 unmeasured(量不到的監測),讀不到就記成發現;release:auto 合併前會停在沒有待辦點名的發現上。價值閘 ②:多出的發現讓合併前停(弄壞已做好的發版流程;rules/work-process.md「每一包」第 6 點)。相關:BL-482(零捕獲 / 重疊量具)、BL-490、BL-499(翻頁)。"
       ],
       "verifiedAt": "17543fe99"
+    },
+    {
+      "id": "BL-532",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "done",
+      "doneRef": "0.1.0-beta.165",
+      "valueGate": "②",
+      "rootCause": "consumer-fork-manifest-copies-ds-generator-field-into-shape-closed-by-previous-release",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-consumer"
+      },
+      "title": "0.1.0-beta.164 出貨的 fork/manifest.json 在 hookViews 多帶 DS 產生器才讀的 asyncHandlerField,0.1.0-beta.163 的升級程式對 hookViews 封閉比對、讀不下,163 的消費端升 164 的升級交易停在 validateInstalledForkCorpus(incoming)、exit 1;DS 的升級演練跑的是候選版自己的交易,量不到",
+      "suggestion": "1. 消費端 manifest 的 hookViews 改成 providers.json 的投影:每個 engine 只留 refresh-fork-launchers.mjs CONSUMER_HOOK_VIEW_KEYS 列的欄位(163 / 164 都收),DS 自己的產生器欄位(asyncHandlerField)留在 providers.json;DS 自己 .claude/settings.json 的 async 不變。2. 新閘 scripts/gates/static/previous-release-upgrade-compat.mjs 進 CI(verify-static a):上一版(provider-lifecycle immutableHead)的已發布程式,照升級交易順序實跑這一版的套件;對照組 = 163 的程式 × 已發布 164,必須停在 hookViews 那一句。3. 往後新增消費端 manifest 欄位:先出一版讓上一版的程式收得下,下一版才出貨(規則寫在 CONSUMER_HOOK_VIEW_KEYS 註解,升級路徑相容規則那一項接手成規則正本)。 4. 0.1.0-beta.164 退出升級鏈(scripts/lib/consumer-control-plane-policy.mjs WITHDRAWN_RELEASES):165 直接綁 163(sync-version-to-all-manifests.mjs bump 時自動丟 164 的快照;--check 以最近一個沒退出的已發布 tag 為準、immutableHead 不得綁退出版本),「下一版」跳過 164(nextConsumerVersion:DS 發版第 5 步與 165 起的跳版訊息;DS CI 升級回合的 base 也跳過,registry-install-verification.mjs previousPublishedVersion),第 5 步不派工給手上是 164 的 consumer(範本鏡像整份覆寫、不受影響);範本 docs/04-ds-upgrade.md「Withdrawn releases」、README 與 consumer-governance 正本改指「163 直接升 165」。手上是 164 的 repo 才需要 owner 簽署的 reviewed control-plane update。範本退回 163(revert #85,與 #84 同一棵樹)是發布 165 前縮小「從範本新建出 164 repo」窗口的選項,本包不動範本 repo。",
+      "source": [
+        {
+          "date": "2026-12-15",
+          "quote": "workspace 從 163 升 164 的升級交易，兩次都 exit 1(run 49401461728、49402870771)。訊息:「BLOCKER installed manifest.materializers.hookViews.claude-settings-json-v1 has an open or incomplete shape」。TT 推斷的根因:164 的 fork/manifest.json 在 hookViews 多了 `asyncHandlerField`,而 163 的 refresh-fork-launchers.mjs:737-743 只接受剛好那幾個欄位。",
+          "ref": "TT(workspace 產品 session)回報,經 DS 0.1.0-beta.165 協調者派工單轉述;協調者給的筆記路徑 notes/b163/tt-report-2026-12-15-163-to-164-upgrade-blocked.md 在工作副本與主資料夾都找不到"
+        }
+      ],
+      "evidence": [
+        "回報查證(兩面實跑,2026-12-15):v0.1.0-beta.163 scripts/refresh-fork-launchers.mjs:739-740 對 json-hook-map-v1 做 exactKeys(:507-511,丟「has an open or incomplete shape」),只收 baseTemplateContract / descriptionField / engine / hooksField / mergeStrategy;v0.1.0-beta.164 fork/manifest.json:36 多 \"asyncHandlerField\": \"async\"、:44 多 null。163 的程式 × 164 原樣 manifest → 同一句錯;拿掉這欄 → 過。164 的程式(:740-744)把它當可省略。TT 推斷的根因成立(行號 737-743 = hookViews 那一段)。",
+        "引入點:c0de1e80(2026-12-14,合回 pkg/b165-hooklat,BL-498)改 providers.json hookViews 與 refresh-fork-launchers.mjs:740-744,squash 進 17543fe9(#197 = 0.1.0-beta.164);build-fork-governance.mjs 原本把 providers.json 的 materializers 整份 structuredClone 進消費端 manifest,DS 產生器欄位就跟著進了上一版要讀的資料。",
+        "升級交易跑的是消費端已裝的舊程式:範本 .github/workflows/sync-design-system.yml:89「It executes only this repository's current scripts」、:103 npm run sync-all -- --apply;v0.1.0-beta.163 scripts/verify-upgrade-evidence.mjs:809 驗 base、:921 validateInstalledForkCorpus(sandbox) 驗裝進來的新版 = 停的那一步;BOM upgradeProtocol.candidateCodeExecutionAllowed 固定 false,所以「改用目標版的程式驗」不可行。",
+        "BL-498 的效果不受影響:async 只在 DS 自己的 .claude/settings.json:425 與 ds-canonical/hooks/registrations.json:364;消費端 fork 的 launchers/settings-hooks.json、providers/*/hook-config.json 在 v0.1.0-beta.164 沒有 async(grep 0 筆),asyncHandlerField 只有 DS 的 scripts/tools/gen-codex-adapter.mjs:1220-1222 從 providers.json 讀。",
+        "修正(pkg/b165-upcompat a7906ff2):scripts/refresh-fork-launchers.mjs:712 CONSUMER_HOOK_VIEW_KEYS(:758-761 自己的封閉比對也讀它,asyncHandlerField 只為讀 164 已出貨的 manifest 而收);scripts/generators/build-fork-governance.mjs:137 consumerMaterializerProjection、:1213 改用投影;governance:generate 重生 fork manifest / lock / 範本 blobs。修後 fork/manifest.json 沒有 asyncHandlerField。",
+        "兩面閘:scripts/gates/static/previous-release-upgrade-compat.mjs(.github/workflows/ci.yml:898 --selftest)。本機:163 的程式 × v0.1.0-beta.164 → 紅在 validateInstalledForkCorpus(incoming) 那一句;163 × 本分支 → 7 步全過;另以 npm 上已發布的 tarball 重跑一次,結果相同(163 × 已發布 164 exit 1、163 × 本分支 exit 0)。DS 自己的升級演練 scripts/lib/registry-install-runner.mjs:94 跑的是候選版自己的交易,量不到這一型 —— 本閘補這一塊。",
+        "三條路徑(本機,另 clone 把版本升成 0.1.0-beta.165 + governance:generate 模擬候選,用本包的 B' 機制):sync-version-to-all-manifests.mjs 印「丟棄退出升級鏈的尾端快照:0.1.0-beta.164;0.1.0-beta.165 直接接 0.1.0-beta.163」,帳本 162 / 163 / 165、immutableHead = 163,--check 與 governance:generate 都過;(a) 163 → 165:npm 上已發布 163 的程式 × 候選 → 7 步全過(exit 0),tag 163 程式同;(b) 164 → 165:已發布 164 的程式 × 候選 → exit 1,停在 validateInstalledProviderTransition GOV-UPGRADE-SKIPPED-RELEASE(165 綁 163)。對照:改機制前只帶 --last-published 0.1.0-beta.163 硬剪,release-version 檢查紅在「帳本沒有最近一個已發布版本 0.1.0-beta.164」(governance:generate exit 1)。",
+        "對應:本閘是協調者另開「升級路徑相容規則」那一項的機械面(上一版的升級程式 × 這一版的套件,照交易順序實跑;對照組 163 × 164 必紅)。",
+        "164 退出前查過的另一條路(reviewed control-plane update,consumer-upgrade-protocol.json reviewedControlPlaneUpdate)要真人:consumer-bootstrap.mjs:1466-1467 第一次要 owner 簽的 baseline receipt(:776 缺就 GOV-UPGRADE-BASELINE-001;:722-770 驗 Ed25519、角色 completion-attestor :763)、:1902 合併後要簽的讀回收據;唯一 attestor 在 infra/governance/trust/issuers.json:7-16(operator:ajenchen),release-rings.json:36-38 quorum 1、:47 candidateRelease 為 null(consumerctl.mjs:1761 實跑 exit 1);infra/governance/README.md:160-163 私鑰不進 repo / CLI / 模型環境。B' 之後只剩手上是 164 的 repo 需要這條路。",
+        "目前誰在 164(2026-12-15 讀):inventory(infra/governance/inventory/managed-repos.json)只有 ds-product-template(範本鏡像,#85 7f3321833 = mirror v0.1.0-beta.164,2026-12-14T21:49:39Z)與 workspace(協調者 / TT 回報在 163;私有 repo,本機未讀到 lock);範本 8 個 fork 與 GitHub 上 README 提到 qijenchen 的 10 個公開 repo,最新是 0.1.0-beta.149、最後推送都早於 164 上範本的時間;私有或未登記的範本衍生 repo 不在涵蓋範圍(managed-repos.json fleetScope.unregisteredDescendants = not-covered),讀不到。範本退回模擬:git revert 7f3321833 後的樹 a3ff42ca… = #84(mirror 163)的樹,package-lock 釘 0.1.0-beta.163;#84 head 13e9fa156 的 Verify consumer 2026-12-14T07:54:30Z success;範本 CI(audit.yml)不跑升級交易,唯一的鏡像降版檢查 assert-mirror-version-floor(scripts/workflow-static-validation.mjs:146-172)沒有任何呼叫點。",
+        "跳版訊息與派工(本機,scripts/tests/test-skipped-release-upgrade.mjs 9/9):nextConsumerVersion(163, [165,164,163,162]) = 165、162 照常到 163;手上是 164 → 訊息指 reviewed control-plane update、不叫人先升哪一版;withdrawnInstalledRelease:workspace 這類跑升級交易的 consumer 手上是 164 → 不派,範本鏡像 → 照常鏡像;scripts/tests/test-sync-version-safety.mjs 四面(登記 → 自動丟、--check 綠;沒登記 → 照舊;綁在退出版本 → 紅;沒登記卻丟已發布版本 → 紅);infra/governance/test/release-workflow.test.mjs previousPublishedVersion 165 的 base = 163。"
+      ],
+      "verifyCmd": "node scripts/gates/static/previous-release-upgrade-compat.mjs --selftest"
     }
   ]
 }
