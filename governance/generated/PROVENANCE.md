@@ -172,7 +172,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | exact-template-devcontainer-config | `template/ds-product-template/.devcontainer/devcontainer.json` | `sha256:4cdd732f050c8ce9715bd626e637aa60be5ecb48d871105182853dbb82715227` |
 | exact-template-devcontainer-lock | `template/ds-product-template/.devcontainer/devcontainer-lock.json` | `sha256:f2ba8f75963ada855fef0707be6313fec9dce6742d32f414f79c4c370d8de3f3` |
 | exact-template-package-lock-generator | `scripts/tools/generate-product-template-package-lock.mjs` | `sha256:d289e79758f537640d995b5dcd600c9471459a3025d24aaf9270dbd5850a74b6` |
-| exact-upgrade-evidence-verifier | `scripts/verify-upgrade-evidence.mjs` | `sha256:8e327c736aaf0649bcac1a63a1722669d04551f2b5e03c8057e3e702b9307f30` |
+| exact-upgrade-evidence-verifier | `scripts/verify-upgrade-evidence.mjs` | `sha256:356192bce3375545f1b522ccd2a6e820e617cd34603a140d5ec027c139f531dd` |
 | exact-upgrade-provenance-verifier | `scripts/verify-upgrade-provenance.mjs` | `sha256:2a13100733227233d30ba4e8cc80d8665216819978d118c16c254ae1eafc6f6b` |
 | exact-verified-npm-runtime-library | `scripts/lib/verified-exact-npm-runtime.mjs` | `sha256:01c8af273f112caf5b217cc3db039a4c32676140961c8ae7d8fd8e8caf2b5486` |
 | exact-visual-baseline-cli | `packages/design-system/tools/visual-baseline/cli.mjs` | `sha256:1351eeee34180c44174f3436b6a984008f69752146d93c39c9cdf5cbac4b6889` |
@@ -230,7 +230,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-package-readme | `packages/governance/README.md` | `sha256:fd2091ae09c309a074435010161f5eab859c2d0e42a4587c1995e8805413f4fb` |
 | governance-package-runtime-corpus | `packages/governance/src/` | `sha256:50807b9c3a57b659bd2a451e777eee5bba80523d4bf7c0b887bfdd28645cf226` |
 | governance-package-test-corpus | `packages/governance/test/` | `sha256:bc5a49d4c0a1e0f9851547f404f5592220e7c47252c0684bac9e45e18fd734c1` |
-| governance-playwright-runtime-library | `scripts/lib/playwright-runtime.mjs` | `sha256:8494f92326de2cbd09ecf993a9219d2532ec2ae7b99d899274637bde90e2798c` |
+| governance-playwright-runtime-library | `scripts/lib/playwright-runtime.mjs` | `sha256:09858db3043dcca2a729830130391ebd4cd0cb71b301f289a66d9ad975870602` |
 | governance-playwright-runtime-tests | `infra/governance/test/playwright-runtime.test.mjs` | `sha256:d6e2bbad5949ec75ee1ba2da8ba149f8101f90aa947c573ffd4d7663b57e8e96` |
 | governance-playwright-setup-cli | `scripts/gates/static/ensure-playwright-browsers.mjs` | `sha256:91a02a081d44c183eb025f6728b859fea521120c2a90355a4adb536e3aae6c2f` |
 | governance-precommit-entrypoint | `.husky/pre-commit` | `sha256:d4d167291ad499d0bb5b2af6229723e986b8079f63c0880c0767ba22891a8f05` |
@@ -348,7 +348,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:d86c9da93400552439f5333880c5fdcfc6f10487bb56249471669df67ebee6ad` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:e60363e9310c7e5f38db557c6ea04db5f79cdf3de7c60ae5221920d75f340419` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:29690523a24284947b830bbb497d3e63217072ef77bb8a153f26d41016e14cdf` |
-| repository-automation-corpus | `scripts` | `sha256:d3e3b7fe38755a8b79c411189c78d44a4be7143b7ec65cac2ca9ec28187b8fc8` |
+| repository-automation-corpus | `scripts` | `sha256:0e11352678a4bd3fd3a879bff817cd3d26379c9e094f9b74ff719c694dcabc07` |
 | repository-ignore-boundary | `.gitignore` | `sha256:5d4a413c4947c7d63058cce0c93fa1adfa8c83efb41006e5b3876fd2706d81f8` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

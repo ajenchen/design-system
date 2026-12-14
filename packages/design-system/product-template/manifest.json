@@ -1410,7 +1410,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "400aae19faf32be133799a9654871b3be22f62ac4e7fc111888f1ba6490e52f5",
+      "sha256": "0b8926e7218cddc650220a57c4c65b7a65d28c3e4fd99fd920754478b886db0f",
       "mode": "644"
     },
     {
@@ -1565,7 +1565,7 @@
     },
     {
       "path": "scripts/lib/playwright-runtime.mjs",
-      "sha256": "8494f92326de2cbd09ecf993a9219d2532ec2ae7b99d899274637bde90e2798c",
+      "sha256": "09858db3043dcca2a729830130391ebd4cd0cb71b301f289a66d9ad975870602",
       "mode": "644"
     },
     {
@@ -1690,7 +1690,7 @@
     },
     {
       "path": "scripts/verify-upgrade-evidence.mjs",
-      "sha256": "8e327c736aaf0649bcac1a63a1722669d04551f2b5e03c8057e3e702b9307f30",
+      "sha256": "356192bce3375545f1b522ccd2a6e820e617cd34603a140d5ec027c139f531dd",
       "mode": "644"
     },
     {

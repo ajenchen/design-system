@@ -306,7 +306,7 @@ export const PLAYWRIGHT_BROWSER_NOTICE_CODE = 'GOV-PLAYWRIGHT-NOTICE'
 const BLOCKED_PLAYWRIGHT_ENVIRONMENT = /^(?:PLAYWRIGHT_BROWSERS_PATH|PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT|PLAYWRIGHT_DOWNLOAD_HOST|PLAYWRIGHT_CHROMIUM_DOWNLOAD_HOST|PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD|PLAYWRIGHT_HOST_PLATFORM_OVERRIDE|NODE_OPTIONS|NODE_PATH|LD_PRELOAD|DYLD_.*)$/
 const SMOKE_ENVIRONMENT = /^(?:HOME|USERPROFILE|LOCALAPPDATA|PATH|SystemRoot|SYSTEMROOT|WINDIR|TMPDIR|TMP|TEMP|LANG|LC_ALL)$/
 // 讀回 `--version` 每支最多等幾秒;逾時 = 讀回失敗(丟錯,不讀成「裝好了」)。給人看的那一句(連逾時時怎麼辦)住範本 docs:
-// @value-source: template/ds-product-template/docs/05-troubleshooting.md:30 「裝好的瀏覽器跑 `--version` 讀回版本,每支最多等 15 秒,超過就算沒裝成」
+// @value-source: template/ds-product-template/docs/05-troubleshooting.md:31 「裝好的瀏覽器跑 `--version` 讀回版本,每支最多等 15 秒,超過就算沒裝成」
 const BROWSER_SMOKE_TIMEOUT_SECONDS = 15
 
 const firstLine = (value) => String(value ?? '').split('\n')[0]

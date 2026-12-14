@@ -122,7 +122,7 @@ function fixture({
   tamperCheckerAfterSnapshot = false,
   // BL-021:假的 Playwright CLI 的行為('' = 裝好對版瀏覽器;'download-fail' = 下載失敗,同連不到 Playwright CDN)
   playwright = '',
-  // BL-021:注入的 npm registry 政策(只給瀏覽器那一步;本 branch 宣告封閉網路必須搭鏡像,鏡像會讓假 npm 拒跑,所以用注入)
+  // BL-021:注入的 npm registry 政策(只給瀏覽器那一步,以注入代替 governance/npm-registry.json)
   registryPolicy = null,
 } = {}) {
   const base = mkdtempSync(join(tmpdir(), 'governance setup harness '))

@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "77eb03cfa05b6662a158720816c94fd845b094b580150482d14e86343e3978f3",
+    "forkCorpusLockSha256": "5f723e6f9982bbe6d7fcd7ee9cd05d540142cd36cdac1708e6d8a6521646ff62",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "850bc27cc2ca4fa8d49f4f02a67ec129938d0334340cf9ed783597e65581aa74",
@@ -119,7 +119,7 @@
       "scripts/lib/governance-dependency-bootstrap.mjs": "66110c5175a1ddf4083f9a931a8c2767effc2de7a739ec554b392800dd5fbf5f",
       "scripts/lib/launch-browser.mjs": "ea71a29943461a5c0f0b84a41af581160972e0894d62313e72823ab4b8cc2a3b",
       "scripts/lib/npm-registry-mirror.mjs": "a3a008b40a90667b26cecf7dddf368fa2568e8f844b829b5e9cc2a46a86ddd7d",
-      "scripts/lib/playwright-runtime.mjs": "8494f92326de2cbd09ecf993a9219d2532ec2ae7b99d899274637bde90e2798c",
+      "scripts/lib/playwright-runtime.mjs": "09858db3043dcca2a729830130391ebd4cd0cb71b301f289a66d9ad975870602",
       "scripts/lib/product-workspaces.mjs": "09f8bf5922e3ad0487d7d9718655b788d5719ac78aa31efa9bc9b49b3bb16ea8",
       "scripts/lib/provider-lifecycle.mjs": "9aabb2c98efc454b8555308a34830e6590b034b10a63f76f788fbd4cf37ce7e7",
       "scripts/lib/static-route-registry.mjs": "18b373de201da826b793bcc031d6b5a9f1254be25f4af0d3107a57a3da7cd10e",
@@ -143,7 +143,7 @@
       "scripts/sync-all.mjs": "70b3258bae905ea402cd5e35faa7f739cc99457c7bcf7e200d4417f81ed3f2e6",
       "scripts/sync-exact-workspace-dependencies.mjs": "29ce6aaab16fd7a939eff6e556e8548291fad28df88d578627153c9508bf6e31",
       "scripts/verify-consumer-css-entry.mjs": "fb7689d36087d175d55f96f5fc6b2f924e99c3068cde7e1bc1c6c2201f77f605",
-      "scripts/verify-upgrade-evidence.mjs": "8e327c736aaf0649bcac1a63a1722669d04551f2b5e03c8057e3e702b9307f30",
+      "scripts/verify-upgrade-evidence.mjs": "356192bce3375545f1b522ccd2a6e820e617cd34603a140d5ec027c139f531dd",
       "scripts/verify-upgrade-provenance.mjs": "2a13100733227233d30ba4e8cc80d8665216819978d118c16c254ae1eafc6f6b",
       "scripts/workflow-static-validation.mjs": "8e12bf2d73fc5e1200ddc6cc8437b27433fcd71f7d85d79b56756dcaac667305"
     }

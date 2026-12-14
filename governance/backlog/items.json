@@ -945,7 +945,8 @@
         "scripts/setup-workspace.mjs 不含 playwright(grep -ci 0)",
         "2026-12-13 下游實證(tmp/wip-2026-11-25-backup/notes/b163/consumer-feedback-2026-12-13-tt-162-readback.md 第 1 點,TT):雲端環境內建 Chromium headless shell 1243,workspace lock 的 Playwright 1.65.1 要 1255,npm run audit:a11y 整批 INSTRUMENT-FAIL;TT 另裝 1255 到暫存目錄、用 PLAYWRIGHT_BROWSERS_PATH 指過去才跑得動。查證:playwright-core 1.65.1 的 browsers.json → chromium / chromium-headless-shell revision 1255(159.0.8154.6,registry tarball 實讀);範本 package.json:50 \"playwright\": \"^1.60.0\" → 解到 1.65.1;範本 setup:governance = node scripts/setup-governance.mjs(template/ds-product-template/package.json:22),該檔 grep playwright 0 筆 —— 消費端 setup 不裝瀏覽器;scripts/audit-consumer-a11y.mjs:617 browserType.launch 照環境找瀏覽器,起不來時 :790-792 印「INSTRUMENT-FAIL a11y audit infrastructure error:<Playwright 原文>」(方向對:不讀成產品有問題)",
         "2026-12-13 價值閘 ① 成立(產品端看得到的失敗,通用:任何在雲端或沒裝瀏覽器的環境跑 audit:a11y 的消費端都會遇到);不排進 0.1.0-beta.163(這一版已有 BL-011 / BL-481 大項),排下一版;下游有暫時做法(另裝對版、指 PLAYWRIGHT_BROWSERS_PATH)",
-        "2026-12-13 verifyCmd 換成消費端 setup 有沒有接上安裝(只是必要條件;真正結案要雲端讀回 audit:a11y 照跑)"
+        "2026-12-13 verifyCmd 換成消費端 setup 有沒有接上安裝(只是必要條件;真正結案要雲端讀回 audit:a11y 照跑)",
+        "2026-12-14 0.1.0-beta.164 實作(wt-pw fb152522 + ebd77d0b,合回 0b27ce30)規格核對(claude-opus-5-5,wt-rv021 @ e31ec522):標題兩面、下游實證、suggestion (1)(2)(3)、兩面對照、協調者兩句(closedNetwork 下載失敗只印一行提醒、取捨住 scripts/lib/playwright-runtime.mjs 檔頭與範本 docs/01、docs/05)全部做到,必修 0;出貨清單逐處比對完整(managed-files blob 與原始檔逐位元組相同、lock sha256 相符)。非必修 N1–N10 照價值閘不修(N1 @value-source 行號、N10 測試註解因合回才不準,合回點順手改了);N5 CI 時長、N6 封閉網路補裝會被下一次 setup:all 清掉,CI 讀回與下游回報時再看。結案仍照前一條:要雲端讀回 audit:a11y 真的照跑(TT 已表示會在 workspace 驗)"
       ],
       "verifyCmd": "grep -q \"ensure-playwright-browsers\\|resolveProvisionedPlaywrightRuntime\" scripts/setup-governance.mjs && echo FIXED || echo STILL-OPEN",
       "fixedSignal": "FIXED"
