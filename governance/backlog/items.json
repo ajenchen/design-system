@@ -929,22 +929,25 @@
       "id": "BL-021",
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "90891756",
       "oldIds": [
         "R90",
         "todo-組23"
       ],
-      "title": "雲端直接跑瀏覽器閘時用的不是 setup 裝好的對版 Chromium(setup:all 其實有裝;待雲端讀回確認)",
+      "title": "雲端跑瀏覽器閘與消費端 audit:a11y 用的不是對版的 Playwright 瀏覽器:DS 這側 setup 有裝(PLAYWRIGHT_BROWSERS_PATH=0 進 node_modules)但閘照環境變數找映像那一版;消費端 setup:all 根本不裝 —— 下游 2026-12-13 在雲端實證 audit:a11y 整批 INSTRUMENT-FAIL",
       "rootCause": "cloud-setup-no-playwright-browsers",
-      "valueGate": "recordOnly",
-      "suggestion": "要在雲端跑閘或量速度時才做:setup-workspace.mjs 補安裝步驟(todo-consolidated 組 23)",
+      "valueGate": "①",
+      "suggestion": "一個根因兩個面,一起修:(1) 消費端 setup:all(scripts/setup-governance.mjs,鏡像進範本)比照 DS 這側的 scripts/gates/static/ensure-playwright-browsers.mjs 裝鎖定版本的瀏覽器並讀回確切版本;(2) 啟動瀏覽器的共用處(scripts/lib/launch-browser.mjs 與 scripts/audit-consumer-a11y.mjs 的 launch)改用 setup 裝好的那一份(resolveProvisionedPlaywrightRuntime),不吃映像預設的 PLAYWRIGHT_BROWSERS_PATH;(3) 找不到對版瀏覽器時,INSTRUMENT-FAIL 訊息指名要的版本號(playwright-core browsers.json 的 revision)與一行可在唯讀映像跑的安裝法,不只轉 Playwright 原文。兩面對照:雲端映像只有別版時 → 改前整批 INSTRUMENT-FAIL、改後照跑;拿掉安裝步驟 → 具名紅",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):舊 evidence / verifyCmd 是錯的代理(M37):setup-workspace.mjs 本身不含 playwright,但 setup:all 經它跑 role setup = scripts/setup-authority-governance.mjs(package.json:227),:189 就跑 scripts/ensure-playwright-browsers.mjs(linux 加 --with-deps),2026-07-28 起就在;scripts/cloud-setup.sh:97 `exec npm run setup:all`。verifyCmd 永遠不會回 FIXED,應換掉",
         "2026-12-01 重核(main c706cbf7):ensure-playwright-browsers.mjs:68-71 以 PLAYWRIGHT_BROWSERS_PATH=0 裝進 node_modules 並讀回確切版本;但閘經 scripts/lib/launch-browser.mjs:60 `chromium.launch` 直接用當下環境的 PLAYWRIGHT_BROWSERS_PATH —— 雲端映像若自帶另一版(R90 記的 1243 vs 要 1217),閘找的是映像那一版。根因候選從「沒裝」改成「閘沒用到裝好的那一份」,或 R90 當時 setup:all 根本沒跑完(154 才修雲端 Node PATH)",
         "2026-12-01 重核(main c706cbf7):本機查不到雲端現況:要在雲端 session 跑一支瀏覽器閘(例 calendar-month-invariant)讀回才能定真假",
-        "scripts/setup-workspace.mjs 不含 playwright(grep -ci 0)"
+        "scripts/setup-workspace.mjs 不含 playwright(grep -ci 0)",
+        "2026-12-13 下游實證(tmp/wip-2026-11-25-backup/notes/b163/consumer-feedback-2026-12-13-tt-162-readback.md 第 1 點,TT):雲端環境內建 Chromium headless shell 1243,workspace lock 的 Playwright 1.65.1 要 1255,npm run audit:a11y 整批 INSTRUMENT-FAIL;TT 另裝 1255 到暫存目錄、用 PLAYWRIGHT_BROWSERS_PATH 指過去才跑得動。查證:playwright-core 1.65.1 的 browsers.json → chromium / chromium-headless-shell revision 1255(159.0.8154.6,registry tarball 實讀);範本 package.json:50 \"playwright\": \"^1.60.0\" → 解到 1.65.1;範本 setup:governance = node scripts/setup-governance.mjs(template/ds-product-template/package.json:22),該檔 grep playwright 0 筆 —— 消費端 setup 不裝瀏覽器;scripts/audit-consumer-a11y.mjs:617 browserType.launch 照環境找瀏覽器,起不來時 :790-792 印「INSTRUMENT-FAIL a11y audit infrastructure error:<Playwright 原文>」(方向對:不讀成產品有問題)",
+        "2026-12-13 價值閘 ① 成立(產品端看得到的失敗,通用:任何在雲端或沒裝瀏覽器的環境跑 audit:a11y 的消費端都會遇到);不排進 0.1.0-beta.163(這一版已有 BL-011 / BL-481 大項),排下一版;下游有暫時做法(另裝對版、指 PLAYWRIGHT_BROWSERS_PATH)",
+        "2026-12-13 verifyCmd 換成消費端 setup 有沒有接上安裝(只是必要條件;真正結案要雲端讀回 audit:a11y 照跑)"
       ],
-      "verifyCmd": "grep -qi playwright scripts/setup-workspace.mjs && echo FIXED || echo STILL-OPEN",
+      "verifyCmd": "grep -q \"ensure-playwright-browsers\\|resolveProvisionedPlaywrightRuntime\" scripts/setup-governance.mjs && echo FIXED || echo STILL-OPEN",
       "fixedSignal": "FIXED"
     },
     {
@@ -17773,6 +17776,113 @@
           "state": "open",
           "reason": "TT 已知道(2026-12-14 兩則訊息,ENG-23);機械確保 = suggestion 3 產品端受管規則,還沒做"
         }
+      ],
+      "verifiedAt": "908917564"
+    },
+    {
+      "id": "BL-516",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "rootCause": "upgrade-authenticates-release-only-via-github-and-sigstore",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-consumer"
+      },
+      "order": 87,
+      "orderReason": "你 2026-12-14 說有真實環境「只能安裝外部的 npm package,其他外網都是無法存取的」:0.1.0-beta.163 已讓這種環境建得起來,但下一次升級 sync-all 在那裡跑不完 → 0.1.0-beta.164 做,與 BL-514 同一批",
+      "title": "只連得到 npm 的環境(經內部鏡像或直連官方,GitHub / Sigstore 都不通)也能升級:sync-all 在該環境跑完、仍驗得出拿到的是 DS 正式發布的內容;直連官方 registry 時也能宣告封閉網路",
+      "suggestion": "1. 先查證(兩面實跑,不憑讀程式):(a) 只開 npm、其他外網全斷時,現行 sync-all 停在哪一步、錯誤訊息是什麼 —— 讀程式推得要 GitHub releases API(scripts/sync-all.mjs:1740)、Sigstore 信任根(tuf-repo-cdn.sigstore.dev)、鏡像沒轉送的端點再走 registry.npmjs.org(template docs/04-ds-upgrade.md:173);(b) 直連 registry.npmjs.org、沒有鏡像、Sigstore 不通時 setup:all 會不會在簽章檢查失敗 —— 讀程式推得會(scripts/lib/governance-dependency-bootstrap.mjs 沒鏡像時跑 npm audit signatures,它一律先取 Sigstore 信任根),而 governance/npm-registry.json 寫官方網址會被拒(scripts/lib/npm-registry-mirror.mjs「names the official registry」那行),所以這種環境目前沒辦法宣告封閉網路。2. 升級:消費者明確宣告後,sync-all 只靠 npm 拿得到的東西驗證發布內容(例:驗證所需的發布清單隨 npm 套件一起發布、以 registry 簽章驗;連不到 Sigstore 時來源證明照安裝的封閉網路規則改成提醒、不擋);沒宣告照舊 fail closed,不做連不到就自動降級。做法先列出每一個外連各自保證什麼、拿掉後由什麼補上,寫進規則住處。3. 直連官方 registry 也能宣告封閉網路(設定形狀由實作者照既有 npm-registry.json 契約定,不另開新設定檔)。4. 驗證回合放進 BL-514 的共用安裝驗證(DS CI 與有發布 npm 套件的產品發布流程都呼叫同一支,產品端由 BL-514 的受管治理檢查確保有呼叫):只開 npm(經鏡像 / 直連官方)、其他外網全斷 → 用上一版建的專案 sync-all 升到候選版(有產品套件的再跑產品自己的更新指令)並建置成功;對照組:沒宣告要紅。不另寫一份。5. 文件(含發版說明):寫明用 0.1.0-beta.163 或更早建的 repo,第一次升到含本項的版本仍要在同時連得到鏡像與外網的機器上做,之後才能在只開 npm 的環境裡升級(升級時只執行 protected main 上既有的程式,template README.md:282、docs/04-ds-upgrade.md:157);template docs/04-ds-upgrade.md:173 與 README「Company npm registry mirror」改寫,一處寫、其他放指向。6. 發版後照 consumer-feedback-triage Step 7 告知 TT。",
+      "source": [
+        {
+          "date": "2026-12-14",
+          "quote": "所以其實該offline模式可以sync all嗎？",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "有一個真實環境是只能安裝外部的 npm package,其他外網都是無法存取的",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "升級這件事情，之後ds和tt那個package每次發版都會檢查是否可以順利運行？",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        }
+      ],
+      "evidence": [
+        "2026-12-14 讀 hotfix 分支 pkg/hotfix-163(62f2fb01):scripts/lib/governance-dependency-bootstrap.mjs:1655 註明封閉網路宣告只在 setup 的兩個呼叫端生效、升級重建照舊連不到就 fail closed;template docs/04-ds-upgrade.md:173 寫 closedNetwork 只管 setup,升級仍要 tuf-repo-cdn.sigstore.dev、鏡像沒轉送時的 registry.npmjs.org 與 GitHub;scripts/sync-all.mjs:1740 讀 api.github.com releases。",
+        "2026-12-14 DS CI 的封閉網路回合(scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs registryModeRound)證明的是全新專案 init → setup:all → build 只靠鏡像跑得完(HTTPS_PROXY 指向沒人聽的埠模擬),不含升級。",
+        "2026-12-14 已請 hotfix-163 在讀回後通知 TT 時問:那位封閉網路消費者有沒有同時連得到鏡像與外網的機器(有 → 可在那台跑 sync-all;沒有 → 本項)。",
+        "2026-12-14 user「情況一要升級呢？」:查 template README.md:282 與 docs/04-ds-upgrade.md:157「During the transaction only the scripts already on your protected main execute」—— 升級跑的是 repo 裡舊版的 sync-all,所以本項落地後,用 0.1.0-beta.163 建的 repo(含在只開 npm 環境用 app-examples 新建的)第一次升到含本項的版本仍要在連得到外網的機器做;設計時不得假設舊版 repo 能直接在網內升。"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "所以其實該offline模式可以sync all嗎？",
+          "state": "open",
+          "reason": "已答:不行,closedNetwork 只管安裝,升級要 GitHub 與 Sigstore;本項 suggestion 2 讓它可以"
+        },
+        {
+          "source": 1,
+          "sentence": "有一個真實環境是只能安裝外部的 npm package,其他外網都是無法存取的",
+          "state": "open",
+          "reason": "suggestion 1 先實跑查證這種環境卡在哪;2–4 讓安裝與升級都跑得完"
+        },
+        {
+          "source": 2,
+          "sentence": "升級這件事情，之後ds和tt那個package每次發版都會檢查是否可以順利運行？",
+          "state": "open",
+          "reason": "已答:一般網路與 https 鏡像兩邊每次發版都有升級演練;http / 封閉網路 / 只開 npm 沒有 → suggestion 4 放進 BL-514 共用驗證,DS 與產品發版都跑"
+        }
+      ],
+      "verifiedAt": "908917564"
+    },
+    {
+      "id": "BL-512",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "①",
+      "rootCause": "flexrender-function-cell-always-element-skips-truncation",
+      "goalLink": {
+        "none": "產品元件既有缺陷(下游 workspace 回報),不屬治理目標覆蓋表任何一塊"
+      },
+      "title": "DataTable 自訂格(沒有 meta.type)的 cell 寫成函式、回傳純文字時不截斷，字型較寬就換成兩行、整列撐高(workspace 回報,已出貨 0.1.0-beta.162)",
+      "suggestion": "根因：renderCellContent 先 flexRender 再用 React.isValidElement 判 compound(data-table.tsx main:4259;B 版 :4279),而 TanStack 9.3.1 flexRender 對任何函式都 createElement(react-table/dist/FlexRender.js isReactComponent),預設 cell 也是函式(table-core/dist/core/columns/coreColumnsFeature.utils.js:58)→ 函式型 cell 一律當 compound、永不進 TruncatedText,違反 data-table.spec.md:349。修法方向：判斷依據改成「cell 的回傳值」而不是「flexRender 的結果」—— 例如用一個小元件呼叫 cell(ctx)(hooks 歸它、每格一個實例),回傳 string / number 才包 TruncatedText,回傳元素照舊交給消費者;不得直接在 DataTable render 裡呼叫 cell(ctx)(消費者 cell 用 hooks 會亂序)。兩面:沒有 meta.type、寬 148、cell: () => \"2026/11/23 09:20\"、較寬字型下修前兩行 / 修後單行 + 省略號;回傳元素的自訂格(circular-progress sync table 等既有範例)逐像素不變;擴 data-table-invariants 擋回歸。同族:與 BL-481 新開的 Input 只讀檢視 TruncatedText 量不到(parity 包)一起看截斷後的完整值提示是否出得來。",
+      "source": [
+        {
+          "date": "2026-12-14",
+          "quote": "① 自訂格回傳純文字時沒有單行截斷(違反 data-table.spec.md 第十一節「沒標 wrap: true 的 cell 單行,純文字 ellipsis」)",
+          "ref": "workspace(TT)session_01HSRtrELvD7ca2kHncYYVaz 2026-12-14 回報(針對 0.1.0-beta.162);原文全文 notes/b163/triage-tt-2026-12-14-raw.md"
+        }
+      ],
+      "evidence": [
+        "2026-12-14 協調者查證(triage-tt-2026-12-14.json H1):spec 引文與 data-table.spec.md:349 逐字相符;main data-table.tsx:4259 `const isConsumerCompound = !colType && React.isValidElement(content)`、:4250 `content = flexRender(cell.column.columnDef.cell, cell.getContext())`;@tanstack/react-table 9.3.1 FlexRender.js isReactComponent 含 `typeof component === \"function\"`;table-core 預設 cell `(props) => props.renderValue()?.toString?.() ?? null`(coreColumnsFeature.utils.js:58)。pkg/b163 與 B(tbl2 7338fab7 :4279)同一段未改。回報的最小重現(較寬字型 40 → 59px)未在本機實跑,交實作者兩面量。"
+      ],
+      "verifiedAt": "908917564"
+    },
+    {
+      "id": "BL-513",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "②",
+      "rootCause": "row-height-sync-misses-late-font-loads",
+      "goalLink": {
+        "none": "產品元件既有缺陷(下游 workspace 回報),不屬治理目標覆蓋表任何一塊"
+      },
+      "title": "DataTable 三區列高在表格畫好之後才載入的字型(unicode-range 分段 web font 等)換上時不重量，表身固定高時釘選區與中間區同一列錯開(workspace 回報，潛在)",
+      "suggestion": "根因:syncSharedRowHeights 的非 render 觸發只有三區面板 ResizeObserver 與一次 document.fonts.ready(main data-table.tsx:4098、:4104;B 版 :4124);表身固定高時列變高不改面板尺寸、RO 不響,fonts.ready 只在第一次載完時 resolve。修法方向：改聽 document.fonts 的 loadingdone(或等價、可被量到的訊號),每次有字型載完就全量重量，卸載時移除;不得每幀輪詢。兩面:viewport 1440×500、有釘選欄與自訂格的表，畫好後換較寬字型 —— 修前中間 59 / 釘選 40、修後三區同高;字型一開始就在時不多重量(量 sync 次數)。A / B 兩種結構都要成立(A/B 決策見 BL-507)。",
+      "source": [
+        {
+          "date": "2026-12-14",
+          "quote": "② (次要、潛在)字型在表格畫好之後才換、表身高度又固定時,三區列高不重量",
+          "ref": "workspace(TT)session_01HSRtrELvD7ca2kHncYYVaz 2026-12-14 回報(針對 0.1.0-beta.162);原文全文 notes/b163/triage-tt-2026-12-14-raw.md"
+        }
+      ],
+      "evidence": [
+        "2026-12-14 協調者查證(triage-tt-2026-12-14.json H2):main data-table.tsx:4098 `new ResizeObserver(() => syncSharedRowHeights())` 只觀察三區 body、:4104 `document.fonts?.ready.then(...)` 只聽一次;註解 :4100-4103 自己寫「字型非同步載入是唯一的例外」。B 版(tbl2 7338fab7)仍是同一機制(:4124)。回報的重現未在本機實跑;本產品(workspace)沒載 web font,屬不變式缺口,價值閘 ②(改壞既有的不變式:任何改變列自然高度的輸入都要全量重量)。"
       ],
       "verifiedAt": "908917564"
     }
