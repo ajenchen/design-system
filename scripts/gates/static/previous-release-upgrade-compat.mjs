@@ -324,7 +324,10 @@ async function main(argv) {
     console.error(`❌ 預期紅且符合 /${opts['expect-red']}/,實際 ${result.ok ? '綠' : `紅在 ${result.step}`}`)
     return 1
   }
-  if (!result.ok) {
+  if (!result.ok && /GOV-UPGRADE-SKIPPED-RELEASE/.test(result.message)) {
+    // 逐版升級(consumer-control-plane-policy.mjs SKIPPED_RELEASE_RULE)是安全不變量:只有 --previous 指定的不是這一版綁的那一版才會走到這裡。
+    console.error(`   ${result.previousVersion} 不是這一版綁的上一版(provider-lifecycle immutableHead = ${boundPreviousRelease()});升級只能一版一版走,這不是資料形狀的問題。`)
+  } else if (!result.ok) {
     console.error('   這一版出貨的資料,上一版的程式讀不下 —— 消費端從上一版升上來會停在同一步。')
     console.error('   改法:新欄位先讓上一版的程式收得下(讀法隨一版出貨),下一版才放進出貨的資料;fork manifest 的 hookViews 照 refresh-fork-launchers.mjs CONSUMER_HOOK_VIEW_KEYS 投影。')
   }
