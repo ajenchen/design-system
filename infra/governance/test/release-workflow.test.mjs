@@ -523,8 +523,11 @@ test('BL-197:發布前的下游升級實證裝的是本 commit 打包的候選(-
   const differential = transaction.indexOf('assertNoIntroducedAuditFindings(diffAuditFindings(baseVulnerabilityAudit.findings, candidateVulnerabilityAudit.findings')
   const exactPackages = transaction.indexOf('const packages = exactInstalledUpgradePackages(sandbox, expectedVersion, trustPolicy, registryPolicy)', differential)
   const stop = transaction.indexOf('if (stopAfterDependencyAudit) {', exactPackages)
-  const provenance = transaction.indexOf('const provenance = await verifyUpgradeProvenance({', exactPackages)
-  assert.ok(differential > 0 && differential < exactPackages && exactPackages < stop && stop < provenance, 'dry-run 必須在差集與鎖檔精確安裝之後、出處驗證之前返回')
+  // 出處驗證有兩條車道(BL-516):宣告 closedNetwork 走 npm registry 簽章,其餘走 GitHub Release + Sigstore;兩條都必須在 dry-run 返回之後
+  const provenance = transaction.indexOf('const provenance = closedNetwork', exactPackages)
+  const npmLane = transaction.indexOf('? await verifyNpmRegistryRelease({', provenance)
+  const githubLane = transaction.indexOf(': await verifyUpgradeProvenance({', provenance)
+  assert.ok(differential > 0 && differential < exactPackages && exactPackages < stop && stop < provenance && provenance < npmLane && provenance < githubLane, 'dry-run 必須在差集與鎖檔精確安裝之後、出處驗證(兩條車道)之前返回')
   assert.doesNotMatch(readFileSync(resolve(ROOT, 'scripts/sync-all.mjs'), 'utf8'), /stopAfterDependencyAudit/, '正式升級不得走 dry-run')
 })
 
