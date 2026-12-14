@@ -18048,7 +18048,7 @@
       "id": "BL-512",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "①",
       "rootCause": "flexrender-function-cell-always-element-skips-truncation",
       "goalLink": {
@@ -18064,15 +18064,16 @@
         }
       ],
       "evidence": [
-        "2026-12-14 協調者查證(triage-tt-2026-12-14.json H1):spec 引文與 data-table.spec.md:349 逐字相符;main data-table.tsx:4259 `const isConsumerCompound = !colType && React.isValidElement(content)`、:4250 `content = flexRender(cell.column.columnDef.cell, cell.getContext())`;@tanstack/react-table 9.3.1 FlexRender.js isReactComponent 含 `typeof component === \"function\"`;table-core 預設 cell `(props) => props.renderValue()?.toString?.() ?? null`(coreColumnsFeature.utils.js:58)。pkg/b163 與 B(tbl2 7338fab7 :4279)同一段未改。回報的最小重現(較寬字型 40 → 59px)未在本機實跑,交實作者兩面量。"
+        "2026-12-14 協調者查證(triage-tt-2026-12-14.json H1):spec 引文與 data-table.spec.md:349 逐字相符;main data-table.tsx:4259 `const isConsumerCompound = !colType && React.isValidElement(content)`、:4250 `content = flexRender(cell.column.columnDef.cell, cell.getContext())`;@tanstack/react-table 9.3.1 FlexRender.js isReactComponent 含 `typeof component === \"function\"`;table-core 預設 cell `(props) => props.renderValue()?.toString?.() ?? null`(coreColumnsFeature.utils.js:58)。pkg/b163 與 B(tbl2 7338fab7 :4279)同一段未改。回報的最小重現(較寬字型 40 → 59px)未在本機實跑,交實作者兩面量。",
+        "2026-12-14 規格核對(claude-opus-5-5,未參與實作;副本 wt-rvdt 核 a092b028):逐句全部做到 —— 判斷依據改看 cell 回傳值(data-table.tsx:2019-2023 ConsumerCell,每格一個實例)、兩面 I60 修前紅 4 條 / 修後綠、回傳元素的自訂格 43 則逐像素 0、截斷後滑過出完整值。另實跑格內 input 連打 + 每鍵重畫:焦點與格內 state 修前修後相同(欄定義穩定時不重新掛載;cell 函式每次換一支時修前修後都會重掛,不是這次引入)。更正:上方證據引的 TanStack 9.3.1 FlexRender 應為 repo 實裝的 @tanstack/react-table 8.21.3(build/lib/index.mjs:20-34),機制相同。review.by = claude-opus-5-5 2026-12-14。"
       ],
-      "verifiedAt": "908917564"
+      "doneRef": "0.1.0-beta.164"
     },
     {
       "id": "BL-513",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "②",
       "rootCause": "row-height-sync-misses-late-font-loads",
       "goalLink": {
@@ -18088,9 +18089,10 @@
         }
       ],
       "evidence": [
-        "2026-12-14 協調者查證(triage-tt-2026-12-14.json H2):main data-table.tsx:4098 `new ResizeObserver(() => syncSharedRowHeights())` 只觀察三區 body、:4104 `document.fonts?.ready.then(...)` 只聽一次;註解 :4100-4103 自己寫「字型非同步載入是唯一的例外」。B 版(tbl2 7338fab7)仍是同一機制(:4124)。回報的重現未在本機實跑;本產品(workspace)沒載 web font,屬不變式缺口,價值閘 ②(改壞既有的不變式:任何改變列自然高度的輸入都要全量重量)。"
+        "2026-12-14 協調者查證(triage-tt-2026-12-14.json H2):main data-table.tsx:4098 `new ResizeObserver(() => syncSharedRowHeights())` 只觀察三區 body、:4104 `document.fonts?.ready.then(...)` 只聽一次;註解 :4100-4103 自己寫「字型非同步載入是唯一的例外」。B 版(tbl2 7338fab7)仍是同一機制(:4124)。回報的重現未在本機實跑;本產品(workspace)沒載 web font,屬不變式缺口,價值閘 ②(改壞既有的不變式:任何改變列自然高度的輸入都要全量重量)。",
+        "2026-12-14 規格核對(claude-opus-5-5,未參與實作;副本 wt-rvdt 核 a092b028):loadingdone 全量重量(data-table.tsx:4144-4152)、卸載移除、不每幀輪詢、1440×500 修前 40/59/40 → 修後三區同高、字型一開始就在時不多重量,逐句做到;卸載 / 重複掛載實測淨剩 1 支。「A / B 兩種結構都要成立」:A(7dd88502)、B(fdbc7776 / 7338fab7)只在 0.1.0-beta.165 的分支,164 沒有這兩種結構 → 轉交 BL-507 的合回條件(合回 A 或 B 時 I15「字型晚到」必須全綠,B 版 effect 照同一寫法改;協調者 2026-12-14 告知、登記在 165)。164 範圍內做到。review.by = claude-opus-5-5 2026-12-14。"
       ],
-      "verifiedAt": "908917564"
+      "doneRef": "0.1.0-beta.164"
     }
   ]
 }
