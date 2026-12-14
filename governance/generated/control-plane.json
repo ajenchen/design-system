@@ -1188,12 +1188,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a3a008b40a90667b26cecf7dddf368fa2568e8f844b829b5e9cc2a46a86ddd7d",
+      "hash": "sha256:fd8667ea14f98edb893559dae4f8deb88817cfbd893a87f34e4acb3796e0f5ee",
       "id": "exact-npm-registry-mirror-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/npm-registry-mirror.mjs",
-      "size": 32726,
+      "size": 33040,
       "type": "file"
     },
     {
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 972,
-      "hash": "sha256:0e11352678a4bd3fd3a879bff817cd3d26379c9e094f9b74ff719c694dcabc07",
+      "hash": "sha256:b78d1a16731f86ffe90962939e09b8fc30a946d107cf5346ac6df1a29868c8c9",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
