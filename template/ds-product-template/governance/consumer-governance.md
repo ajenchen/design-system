@@ -333,6 +333,15 @@ Work that waits on a design-system fix:
   In the upgrade PR, remove the workaround, use the design-system fix, drop the id from `dsBacklog`, and
   mark the row `done` when nothing is left.
 
+## Publishing npm packages
+
+When a workflow in `.github/workflows/` publishes to npm, `governance:check` blocks as
+`GOV-NPM-PUBLISH-001` unless the same workflow runs
+`node scripts/verify-registry-install.mjs --candidate=<the .tgz file(s) it publishes, comma-separated>` before
+that publish, in a way whose failure stops it. A repository whose workflows publish nothing is not affected.
+What counts as a publish and as "before", what the verification covers, and where it runs:
+`docs/04-ds-upgrade.md`, "Publishing an npm package from this repository".
+
 ## Verification boundary
 
 Use `npm run governance:check -- --hooks-off` before a PR. A local or cloud run proves deterministic

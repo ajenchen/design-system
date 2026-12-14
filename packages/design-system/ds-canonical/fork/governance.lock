@@ -967,7 +967,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "718378ceca109e7840cf7d9b80ec53bce1a5b301c80a2b0892f2a097517436b4",
+      "sha256": "d8a4677499c0822540cd59ce81a10a202886018a3391a77a06460f1b004a691b",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -1271,7 +1271,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "a1c9be300dd44377fcd82659fcccf8dbef534c8e3a674eb40a6af736905391d3",
+      "sha256": "aacf5dfeddedd3599a15174c99318a4f7ade8f7deac7188a0d2436cc89a4c71c",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -1479,7 +1479,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/f364c56131ea060a6e5630c502f5ddcef8eb064f3ad5712ca63c98b55ff70eff.blob",
-      "sha256": "5396cfb1d8670257ea4f5b32f4df63cb38b930f92a3ba0f8d2f69cc501a80253",
+      "sha256": "648ac5cc340c070be241e2b2cb34071cad9d6192b04ea4c311a992615d1cfb85",
       "source": "scripts/verify-registry-install.mjs",
       "classification": null,
       "destination": "scripts/verify-registry-install.mjs"

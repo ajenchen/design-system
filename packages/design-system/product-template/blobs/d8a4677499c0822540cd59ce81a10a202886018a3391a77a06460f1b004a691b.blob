@@ -126,9 +126,1028 @@ if (
   || (contentDebtProposalMode !== 'record' && contentDebtProposalMode !== 'amend' && (args.includes('--by') || args.includes('--reason')))
   || (contentDebtProposalMode !== 'amend' && args.includes('--registration'))
   || (contentDebtProposalMode !== undefined && !asJson)
+  || (args.includes('--npm-publish-verification') && contentDebtProposalMode !== undefined)
 ) {
-  console.error('usage: governance-check.mjs [--repo <dir>] [--hooks-off] [--replay-concurrency <1-64>] [--replay-reference] [--json [--content-debt-proposal (list | prune | record --by <who> --reason <why> | amend --registration <id> --reason <new reason>)]]')
+  console.error('usage: governance-check.mjs [--repo <dir>] [--hooks-off] [--replay-concurrency <1-64>] [--replay-reference] [--json [--content-debt-proposal (list | prune | record --by <who> --reason <why> | amend --registration <id> --reason <new reason>)]]\n       governance-check.mjs [--repo <dir>] --npm-publish-verification [--json]   (only GOV-NPM-PUBLISH-001; exits before the full check)')
   process.exit(64)
+}
+// ── 發布到 npm 之前先跑共用安裝驗證(GOV-NPM-PUBLISH-001;BL-514,0.1.0-beta.164)──────────────────────────
+// 規則:.github/workflows/*.yml 裡有發布到 npm 的步驟,同一個 workflow 在那一步之前沒有呼叫共用安裝驗證
+// (`node scripts/verify-registry-install.mjs --candidate=<要發的 .tgz,逗號分隔>`)→ 擋,訊息寫出要加的那一行;
+// 沒有任何發布步驟 → 不適用(不擋)。
+// 「之前」= 同一個 job 較早的步驟、同一步裡失敗就會停下的較早一行(或 `驗證 && 發布`),或發布那個 job 經 needs 遞移依賴的 job。
+// 呼叫要「失敗就擋得住發布」才算(M37:要保證的是「驗證沒過就不會發布」,不是「檔裡有那一行」):
+//   不算 —— 該步或該 job continue-on-error、`|| true` 之類吃掉失敗(只認 `|| exit <非 0>`)、在 if / while / ! 條件裡、
+//   在管線中間又沒有 pipefail(沒寫 shell: 時 GitHub 用 bash -e,沒有 pipefail;shell: bash 才有)、`set +e` 之後、前面接 `x &&`、背景執行、該步 if: false;
+//   發布那一步(跨 job 時是發布那個 job,以及 needs 鏈上的中間 job)的 if 用了 always() / failure() / cancelled() → 前面的失敗擋不住它。
+//   條件式本身(例 if: inputs.action == 'publish')不求值:兩步都當成會跑。
+// 認得的發布寫法(--dry-run 不算):
+//   指令 —— npm publish、npm stage publish、pnpm [-r] publish、yarn npm publish、yarn publish、yarn workspaces foreach … npm publish、
+//     bun publish、changeset publish、lerna publish、semantic-release、release-it、nx release [publish];前面可以有 npx / npm exec /
+//     corepack / env / sudo / xargs 之類的包裝;npm run / pnpm run / yarn run / bun run 會展開 package.json 的 script(npm 含 pre / post),
+//     bash / sh 執行的 repo 內 shell 檔照同一套讀;
+//   node 執行 repo 內的 .mjs / .js / .cjs —— 原始碼裡把 'publish' 當第一個引數陣列傳給函式(npmResult(npmCli, ['publish', …]) /
+//     spawnSync('npm', ['publish', …]))、[npmCli, 'publish', …]、exec 系列字串裡的 npm publish、zx 的 $`npm publish`、或 libnpmpublish;
+//     DS 自己的 release.yml 就是這一種(node scripts/tools/release-npm-publish.mjs);
+//   action —— JS-DevTools/npm-publish、changesets/action(有 publish 輸入時)、cycjimmy/semantic-release-action、codfish/semantic-release-action。
+// 每個 workflow 檔各自判:reusable workflow(on: workflow_call)裡的發布,驗證也要寫在同一個檔。
+// 讀不懂的 workflow(本檔內建的 YAML 子集讀不了,或不是一般檔案)= 量不到,同樣擋(儀器失效),不當成不適用。
+// DS 自己的 .github/workflows 也走這一段:scripts/gates/static/audit-workflow-security.mjs 以 --npm-publish-verification 呼叫本檔。
+// 消費者說明只住範本 docs/04-ds-upgrade.md「Publishing an npm package from this repository」(README「CI and delivery」與
+// ds-canonical/templates/consumer-governance.md「Publishing npm packages」只放指向)。對照組與突變:scripts/tests/test-workflow-security.mjs。
+const NPM_PUBLISH_RULE = 'GOV-NPM-PUBLISH-001'
+const REGISTRY_INSTALL_VERIFIER = 'scripts/verify-registry-install.mjs'
+const REGISTRY_INSTALL_LINE = `node ${REGISTRY_INSTALL_VERIFIER} --candidate=<the .tgz file(s) it publishes, comma-separated>`
+// 兩個讀取上限:超過的 workflow / 腳本不當成「沒有發布」,以儀器失效擋下(訊息寫出哪一個檔),所以放寬或收緊都不會把該紅的判成綠。
+// @value-role: output-cap — 單檔讀取上限(1 MiB),超過 = 儀器失效擋下,不是通過與否的判準
+const WORKFLOW_SOURCE_MAX_BYTES = 1024 * 1024
+// @value-role: output-cap — 腳本一層呼叫一層的讀取深度上限,超過 = 儀器失效擋下,不是通過與否的判準
+const WORKFLOW_SCRIPT_MAX_DEPTH = 6
+const workflowLineKey = Symbol('workflowLine')
+
+// GitHub Actions workflow 用到的 YAML 子集(區塊 mapping / sequence、引號與區塊字串、flow [ ] { }、錨點與別名)。
+// 檢查器在受管語料的啟動邊界,不載入相依套件;讀不了的寫法一律丟錯 → 呼叫端判儀器失效。
+// 讀法與 js-yaml 的一致性:scripts/tests/test-workflow-security.mjs 對 repo 內全部 workflow 逐檔比對。
+function parseWorkflowYaml(source) {
+  const lines = String(source).replace(/^\uFEFF/, '').split(/\r?\n/)
+  const anchors = new Map()
+  let at = 0
+  const fail = (message) => { throw new Error(`line ${Math.min(at, lines.length - 1) + 1}: ${message}`) }
+  const indentOf = (line) => line.length - line.replace(/^ +/, '').length
+  const skip = () => {
+    while (at < lines.length && (/^\s*(?:#.*)?$/.test(lines[at]) || /^(?:---|\.\.\.)\s*(?:#.*)?$/.test(lines[at]))) at += 1
+    if (at < lines.length && /^ *\t/.test(lines[at])) fail('tab used for indentation')
+  }
+  const isSeqItem = (content) => /^-(?:[ \t]|$)/.test(content)
+  const readQuoted = (text, start) => {
+    const quote = text[start]
+    let value = ''
+    for (let i = start + 1; i < text.length; i += 1) {
+      const c = text[i]
+      if (quote === "'") {
+        if (c !== "'") { value += c; continue }
+        if (text[i + 1] === "'") { value += "'"; i += 1; continue }
+        return { value, end: i + 1 }
+      }
+      if (c === '"') return { value, end: i + 1 }
+      if (c !== '\\') { value += c; continue }
+      const escape = text[i + 1]
+      i += 1
+      const simple = { n: '\n', t: '\t', r: '\r', '"': '"', '\\': '\\', '/': '/', 0: '\0', ' ': ' ', a: '\x07', b: '\b', e: '\x1b', f: '\f', v: '\v', N: '\x85', _: '\xa0', L: '\u2028', P: '\u2029', '\t': '\t' }
+      if (Object.hasOwn(simple, escape)) { value += simple[escape]; continue }
+      const width = { x: 2, u: 4, U: 8 }[escape]
+      const hex = width ? text.slice(i + 1, i + 1 + width) : ''
+      if (!width || hex.length !== width || !/^[0-9a-fA-F]+$/.test(hex)) fail(`unsupported escape \\${escape ?? ''}`)
+      value += String.fromCodePoint(Number.parseInt(hex, 16))
+      i += width
+    }
+    return null
+  }
+  const foldFlowLines = (raw, quote) => {
+    let text = quote === '"' ? raw.replace(/\\\n[ \t]*/g, '') : raw
+    text = text.replace(/[ \t]*\n((?:[ \t]*\n)*)[ \t]*/g, (_, blank) => (blank ? '\n'.repeat(blank.split('\n').length - 1) : ' '))
+    return text
+  }
+  const splitKey = (content) => {
+    if (content[0] === '"' || content[0] === "'") {
+      const quoted = readQuoted(content, 0)
+      if (!quoted) return null
+      const after = /^[ \t]*:(?:[ \t]+(.*)|[ \t]*)$/.exec(content.slice(quoted.end))
+      return after ? { key: quoted.value, rest: after[1] ?? '' } : null
+    }
+    const plain = /^([^\s#'"[\]{},&*!|>%@`][^#]*?|[^\s#'"[\]{},&*!|>%@`])[ \t]*:(?:[ \t]+(.*)|[ \t]*$)/.exec(content)
+    return plain ? { key: plain[1], rest: plain[2] ?? '' } : null
+  }
+  const readBlockScalar = (style, chomp, explicit, ownerIndent) => {
+    const body = []
+    let contentIndent = explicit ? ownerIndent + explicit : 0
+    while (at < lines.length) {
+      const line = lines[at]
+      if (/^ *$/.test(line)) { body.push(''); at += 1; continue }
+      const lineIndent = indentOf(line)
+      if (!contentIndent) {
+        if (lineIndent <= ownerIndent) break
+        contentIndent = lineIndent
+      }
+      if (lineIndent < contentIndent) break
+      body.push(line.slice(contentIndent))
+      at += 1
+    }
+    let end = body.length
+    while (end > 0 && body[end - 1] === '') end -= 1
+    const core = body.slice(0, end)
+    const trailing = body.length - end
+    let text = ''
+    if (style === '|') text = core.join('\n')
+    else {
+      const moreIndented = (line) => /^[ \t]/.test(line)
+      core.forEach((line, index) => {
+        if (index === 0) { text = line; return }
+        const previous = core[index - 1]
+        if (line === '') { text += '\n'; return }
+        if (previous === '') { text += line; return }
+        text += moreIndented(line) || moreIndented(previous) ? `\n${line}` : ` ${line}`
+      })
+    }
+    if (chomp === '-') return text
+    if (!core.length) return chomp === '+' ? '\n'.repeat(trailing) : ''
+    return text + (chomp === '+' ? '\n'.repeat(trailing + 1) : '\n')
+  }
+  const parseFlow = (source) => {
+    let i = 0
+    const space = () => {
+      for (;;) {
+        while (i < source.length && /\s/.test(source[i])) i += 1
+        if (source[i] === '#' && (i === 0 || /\s/.test(source[i - 1]))) {
+          while (i < source.length && source[i] !== '\n') i += 1
+          continue
+        }
+        return
+      }
+    }
+    const scalar = () => {
+      space()
+      const c = source[i]
+      if (c === '[' || c === '{') return collection()
+      if (c === '"' || c === "'") {
+        const quoted = readQuoted(source, i)
+        if (!quoted) fail('unterminated quoted flow scalar')
+        i = quoted.end
+        return quoted.value
+      }
+      const start = i
+      while (i < source.length && !/[,\]}]/.test(source[i]) && !(source[i] === ':' && /[\s,\]}]/.test(source[i + 1] ?? ' ')) && !(source[i] === '#' && /\s/.test(source[i - 1] ?? ' '))) i += 1
+      return source.slice(start, i).trim().replace(/\s+/g, ' ')
+    }
+    const collection = () => {
+      const open = source[i]
+      const close = open === '[' ? ']' : '}'
+      i += 1
+      const result = open === '[' ? [] : {}
+      for (;;) {
+        space()
+        if (source[i] === close) { i += 1; return result }
+        if (i >= source.length) fail('unterminated flow collection')
+        const key = scalar()
+        space()
+        let value = key
+        let pair = false
+        if (source[i] === ':') { i += 1; pair = true; space(); value = /[,\]}]/.test(source[i] ?? '') ? null : scalar(); space() }
+        if (open === '[') result.push(pair ? { [key]: value } : key)
+        else result[key] = pair ? value : null
+        if (source[i] === ',') { i += 1; continue }
+        space()
+        if (source[i] === close) { i += 1; return result }
+        fail('bad flow collection')
+      }
+    }
+    space()
+    const value = collection()
+    space()
+    if (i < source.length) fail('unexpected content after a flow collection')
+    return value
+  }
+  const flowBalanced = (text) => {
+    let depth = 0
+    let quote = null
+    for (let i = 0; i < text.length; i += 1) {
+      const c = text[i]
+      if (quote) {
+        if (quote === '"' && c === '\\') { i += 1; continue }
+        if (c === quote) {
+          if (quote === "'" && text[i + 1] === "'") { i += 1; continue }
+          quote = null
+        }
+        continue
+      }
+      if ((c === '"' || c === "'") && (i === 0 || /[\s[{,:]/.test(text[i - 1]))) quote = c
+      else if (c === '#' && (i === 0 || /\s/.test(text[i - 1]))) { while (i < text.length && text[i] !== '\n') i += 1 }
+      else if (c === '[' || c === '{') depth += 1
+      else if (c === ']' || c === '}') { depth -= 1; if (depth === 0) return i + 1 }
+    }
+    return -1
+  }
+  const parseValueAfterKey = (raw, ownerIndent, allowCompactSequence) => {
+    let text = raw.trim()
+    let anchor = null
+    const anchored = /^&([^\s,[\]{}]+)(?:[ \t]+|$)/.exec(text)
+    if (anchored) { anchor = anchored[1]; text = text.slice(anchored[0].length).trim() }
+    let value
+    if (text === '' || text[0] === '#') {
+      at += 1
+      skip()
+      value = null
+      if (at < lines.length) {
+        const next = indentOf(lines[at])
+        if (next > ownerIndent) value = parseBlock(next)
+        else if (allowCompactSequence && next === ownerIndent && isSeqItem(lines[at].slice(next))) value = parseSequence(next)
+      }
+    } else if (text[0] === '*') {
+      const alias = /^\*([^\s,[\]{}]+)[ \t]*(?:#.*)?$/.exec(text)
+      if (!alias || !anchors.has(alias[1])) fail(`unknown alias ${text}`)
+      value = anchors.get(alias[1])
+      at += 1
+    } else if (text[0] === '!') {
+      fail('YAML tags are not supported')
+    } else if (text[0] === '|' || text[0] === '>') {
+      const header = /^([|>])([1-9]?)([+-]?)([1-9]?)[ \t]*(?:#.*)?$/.exec(text)
+      if (!header) fail('bad block scalar header')
+      at += 1
+      value = readBlockScalar(header[1], header[3], Number(header[2] || header[4] || 0), ownerIndent)
+    } else if (text[0] === '"' || text[0] === "'") {
+      let rawText = text
+      let last = at
+      for (;;) {
+        const quoted = readQuoted(foldFlowLines(rawText, text[0]), 0)
+        if (quoted) {
+          const folded = foldFlowLines(rawText, text[0])
+          const remainder = folded.slice(quoted.end).trim()
+          if (remainder && remainder[0] !== '#') fail('unexpected content after a quoted scalar')
+          value = quoted.value
+          break
+        }
+        last += 1
+        if (last >= lines.length) fail('unterminated quoted scalar')
+        rawText += `\n${lines[last]}`
+      }
+      at = last + 1
+    } else if (text[0] === '[' || text[0] === '{') {
+      let rawText = text
+      let last = at
+      let end = flowBalanced(rawText)
+      while (end < 0) {
+        last += 1
+        if (last >= lines.length) fail('unterminated flow collection')
+        rawText += `\n${lines[last]}`
+        end = flowBalanced(rawText)
+      }
+      const remainder = rawText.slice(end).trim()
+      if (remainder && remainder[0] !== '#') fail('unexpected content after a flow collection')
+      value = parseFlow(rawText.slice(0, end))
+      at = last + 1
+    } else {
+      const comment = /(?:^|[ \t])#/.exec(text)
+      const parts = [(comment ? text.slice(0, comment.index) : text).trim()]
+      at += 1
+      let blank = 0
+      for (let next = at; next < lines.length; next += 1) {
+        const line = lines[next]
+        if (/^\s*$/.test(line)) { blank += 1; continue }
+        if (/^\s*#/.test(line) || indentOf(line) <= ownerIndent) break
+        const piece = line.trim()
+        const pieceComment = /(?:^|[ \t])#/.exec(piece)
+        parts.push(blank ? '\n'.repeat(blank) : ' ', (pieceComment ? piece.slice(0, pieceComment.index) : piece).trim())
+        blank = 0
+        at = next + 1
+      }
+      value = parts.join('')
+    }
+    if (anchor !== null) anchors.set(anchor, value)
+    return value
+  }
+  const parseMapping = (indent) => {
+    const map = {}
+    Object.defineProperty(map, workflowLineKey, { value: at + 1, enumerable: false })
+    for (;;) {
+      skip()
+      if (at >= lines.length) return map
+      const lineIndent = indentOf(lines[at])
+      if (lineIndent < indent) return map
+      if (lineIndent > indent) fail('unexpected indentation')
+      const content = lines[at].slice(indent)
+      if (isSeqItem(content)) return map
+      const pair = splitKey(content)
+      if (!pair) fail('expected "key: value"')
+      if (pair.key === '<<') fail('YAML merge keys are not supported')
+      if (Object.hasOwn(map, pair.key)) fail(`duplicate key ${pair.key}`)
+      map[pair.key] = parseValueAfterKey(pair.rest, indent, true)
+    }
+  }
+  const parseSequence = (indent) => {
+    const list = []
+    for (;;) {
+      skip()
+      if (at >= lines.length) return list
+      const lineIndent = indentOf(lines[at])
+      if (lineIndent < indent) return list
+      if (lineIndent > indent) fail('unexpected indentation')
+      const content = lines[at].slice(indent)
+      if (!isSeqItem(content)) return list
+      const after = content.slice(1)
+      const body = after.trimStart()
+      if (body === '' || body[0] === '#') {
+        at += 1
+        skip()
+        list.push(at < lines.length && indentOf(lines[at]) > indent ? parseBlock(indentOf(lines[at])) : null)
+        continue
+      }
+      const itemIndent = indent + 1 + (after.length - body.length)
+      if (isSeqItem(body) || splitKey(body)) {
+        lines[at] = ' '.repeat(itemIndent) + body
+        list.push(parseBlock(itemIndent))
+        continue
+      }
+      list.push(parseValueAfterKey(body, indent, false))
+    }
+  }
+  const parseBlock = (indent) => {
+    const content = lines[at].slice(indent)
+    if (isSeqItem(content)) return parseSequence(indent)
+    if (splitKey(content)) return parseMapping(indent)
+    return parseValueAfterKey(content, indent - 1, false)
+  }
+  skip()
+  if (at >= lines.length) return null
+  const root = parseBlock(indentOf(lines[at]))
+  skip()
+  if (at < lines.length) fail('unexpected content')
+  return root
+}
+
+// shell 指令列(GitHub run、npm script、repo 內 shell 檔)切成一個個簡單指令,並記下每個指令「失敗會不會讓後面停下」要用的位置:
+// 巢狀深度(if / while / for / case / ( ) / { } / 函式)、是否在條件裡、前後的 && || |、背景、所在清單。
+// 字面上的引號、跳脫、$( ) / ` ` 指令替換(內文另外讀)、${ }、heredoc 內文(資料,不讀)、重導向(丟掉)都照 POSIX shell 的切法。
+function shellCommands(source) {
+  const text = String(source)
+  const tokens = []
+  const pendingHeredocs = []
+  let i = 0
+  const n = text.length
+  const readBalancedSubstitution = () => {
+    let depth = 1
+    let j = i + 2
+    let quote = null
+    for (; j < n; j += 1) {
+      const c = text[j]
+      if (quote) {
+        if (quote === '"' && c === '\\') { j += 1; continue }
+        if (c === quote) quote = null
+        continue
+      }
+      if (c === "'" || c === '"') quote = c
+      else if (c === '\\') j += 1
+      else if (c === '(') depth += 1
+      else if (c === ')') { depth -= 1; if (depth === 0) break }
+    }
+    if (j >= n) throw new Error('unterminated $( in a shell command')
+    const inner = text.slice(i + 2, j)
+    i = j + 1
+    return inner
+  }
+  const readWord = () => {
+    let value = ''
+    let quoted = false
+    const substitutions = []
+    while (i < n) {
+      const c = text[i]
+      if (/[\s;&|()<>]/.test(c)) break
+      if (c === '\\') {
+        if (text[i + 1] === '\n') { i += 2; continue }
+        value += text[i + 1] ?? ''
+        i += 2
+        continue
+      }
+      if (c === "'") {
+        const end = text.indexOf("'", i + 1)
+        if (end < 0) throw new Error('unterminated single quote in a shell command')
+        value += text.slice(i + 1, end)
+        i = end + 1
+        quoted = true
+        continue
+      }
+      if (c === '$' && text[i + 1] === "'") {
+        let j = i + 2
+        while (j < n && text[j] !== "'") j += text[j] === '\\' ? 2 : 1
+        if (j >= n) throw new Error("unterminated $' in a shell command")
+        value += text.slice(i + 2, j)
+        i = j + 1
+        quoted = true
+        continue
+      }
+      if (c === '"') {
+        i += 1
+        while (i < n && text[i] !== '"') {
+          if (text[i] === '\\' && /["\\$`\n]/.test(text[i + 1] ?? '')) {
+            if (text[i + 1] !== '\n') value += text[i + 1]
+            i += 2
+            continue
+          }
+          if (text[i] === '$' && text[i + 1] === '(' && text[i + 2] !== '(') { substitutions.push(readBalancedSubstitution()); value += '$(…)'; continue }
+          if (text[i] === '`') {
+            const end = text.indexOf('`', i + 1)
+            if (end < 0) throw new Error('unterminated backquote in a shell command')
+            substitutions.push(text.slice(i + 1, end))
+            value += '`…`'
+            i = end + 1
+            continue
+          }
+          value += text[i]
+          i += 1
+        }
+        if (i >= n) throw new Error('unterminated double quote in a shell command')
+        i += 1
+        quoted = true
+        continue
+      }
+      if (c === '$' && text[i + 1] === '(') {
+        if (text[i + 2] === '(') {
+          const end = text.indexOf('))', i + 3)
+          if (end < 0) throw new Error('unterminated $(( in a shell command')
+          value += text.slice(i, end + 2)
+          i = end + 2
+          continue
+        }
+        substitutions.push(readBalancedSubstitution())
+        value += '$(…)'
+        continue
+      }
+      if (c === '$' && text[i + 1] === '{') {
+        let depth = 0
+        let j = i + 1
+        for (; j < n; j += 1) {
+          if (text[j] === '{') depth += 1
+          else if (text[j] === '}') { depth -= 1; if (depth === 0) break }
+        }
+        if (j >= n) throw new Error('unterminated ${ in a shell command')
+        value += text.slice(i, j + 1)
+        i = j + 1
+        continue
+      }
+      if (c === '`') {
+        const end = text.indexOf('`', i + 1)
+        if (end < 0) throw new Error('unterminated backquote in a shell command')
+        substitutions.push(text.slice(i + 1, end))
+        value += '`…`'
+        i = end + 1
+        continue
+      }
+      value += c
+      i += 1
+    }
+    return { word: value, quoted, substitutions }
+  }
+  const skipBlanks = () => { while (i < n && (text[i] === ' ' || text[i] === '\t' || text[i] === '\r')) i += 1 }
+  while (i < n) {
+    const c = text[i]
+    if (c === '\n') {
+      tokens.push({ op: '\n' })
+      i += 1
+      for (const heredoc of pendingHeredocs.splice(0)) {
+        for (;;) {
+          if (i >= n) break
+          const end = text.indexOf('\n', i)
+          const line = text.slice(i, end < 0 ? n : end)
+          i = end < 0 ? n : end + 1
+          if ((heredoc.dash ? line.replace(/^\t+/, '') : line) === heredoc.delimiter) break
+        }
+      }
+      continue
+    }
+    if (c === ' ' || c === '\t' || c === '\r') { i += 1; continue }
+    if (c === '\\' && text[i + 1] === '\n') { i += 2; continue }
+    if (c === '#') { while (i < n && text[i] !== '\n') i += 1; continue }
+    if (c === '&' && text[i + 1] === '&') { tokens.push({ op: '&&' }); i += 2; continue }
+    if (c === '|' && text[i + 1] === '|') { tokens.push({ op: '||' }); i += 2; continue }
+    if (c === '|') { tokens.push({ op: '|' }); i += text[i + 1] === '&' ? 2 : 1; continue }
+    if (c === ';') {
+      if (text[i + 1] === ';') { tokens.push({ op: ';;' }); i += text[i + 2] === '&' ? 3 : 2; continue }
+      if (text[i + 1] === '&') { tokens.push({ op: ';;' }); i += 2; continue }
+      tokens.push({ op: ';' })
+      i += 1
+      continue
+    }
+    // 重導向(含 fd 前綴 2>&1、&>):運算子與目標都丟掉;<< / <<- 記下 heredoc 的結束字,換行後整段內文跳過(資料,不讀)
+    const redirection = /^(?:[0-9]+(?=[<>])|&(?=>))?(?:<<<|<<-|<<|<>|>>|>&|<&|>\||[<>])/.exec(text.slice(i, i + 12))
+    if (redirection) {
+      i += redirection[0].length
+      skipBlanks()
+      const target = readWord()
+      if (/<<-?$/.test(redirection[0]) && !redirection[0].endsWith('<<<')) pendingHeredocs.push({ delimiter: target.word, dash: redirection[0].endsWith('-') })
+      continue
+    }
+    if (c === '&') { tokens.push({ op: '&' }); i += 1; continue }
+    if (c === '(' || c === ')') { tokens.push({ op: c }); i += 1; continue }
+    tokens.push(readWord())
+  }
+
+  const commands = []
+  const stack = []
+  let words = []
+  let group = 0
+  let sepBefore = null
+  let negated = false
+  const top = () => stack[stack.length - 1]
+  const inCondition = () => stack.some((frame) => frame.phase === 'cond')
+  const flush = (sepAfter) => {
+    let list = words
+    words = []
+    while (list.length) {
+      const first = list[0].quoted ? null : list[0].word
+      const frame = top()
+      if (frame?.kind === 'case' && frame.phase === 'pattern') {
+        if (first === 'esac') { stack.pop(); list = list.slice(1); continue }
+        list = []
+        break
+      }
+      if (first === 'if' || first === 'while' || first === 'until') { stack.push({ kind: first === 'if' ? 'if' : 'loop', phase: 'cond' }); list = list.slice(1); continue }
+      if (first === 'elif') { if (frame) frame.phase = 'cond'; list = list.slice(1); continue }
+      if (first === 'then' || first === 'else' || first === 'do') { if (frame) frame.phase = 'body'; list = list.slice(1); continue }
+      if (first === 'fi' || first === 'done' || first === 'esac') { stack.pop(); list = list.slice(1); continue }
+      if (first === 'for' || first === 'select') { stack.push({ kind: 'loop', phase: 'header' }); list = []; break }
+      if (first === 'case') { stack.push({ kind: 'case', phase: 'pattern' }); list = []; break }
+      if (first === '{') { stack.push({ kind: 'brace', phase: 'body' }); list = list.slice(1); continue }
+      if (first === '}') { stack.pop(); list = list.slice(1); continue }
+      if (first === '!') { negated = true; list = list.slice(1); continue }
+      if (first === 'time') { list = list.slice(1); continue }
+      if (first === 'function') { list = list.slice(2); continue }
+      break
+    }
+    if (list.length) {
+      commands.push({
+        words: list.map((token) => token.word),
+        substitutions: list.flatMap((token) => token.substitutions),
+        depth: stack.length,
+        condition: inCondition() || negated,
+        group,
+        sepBefore,
+        sepAfter,
+      })
+    }
+    if (sepAfter === '|' || sepAfter === '&&' || sepAfter === '||') sepBefore = sepAfter
+    else {
+      sepBefore = null
+      negated = false
+      group += 1
+    }
+    if (sepAfter === ';;' && top()?.kind === 'case') top().phase = 'pattern'
+  }
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index]
+    if (!token.op) { words.push(token); continue }
+    if (token.op === '(') {
+      // name() { … } / function name() { … }:定義不是執行;本體的 { } 照常算一層(裡面的發布照樣讀到,驗證不算數)
+      if (words.length && tokens[index + 1]?.op === ')') { words = []; index += 1; continue }
+      if (words.length) flush(null)
+      if (top()?.kind === 'case' && top().phase === 'pattern') continue
+      stack.push({ kind: 'subshell', phase: 'body' })
+      continue
+    }
+    if (token.op === ')') {
+      const frame = top()
+      if (frame?.kind === 'case' && frame.phase === 'pattern') { words = []; frame.phase = 'body'; continue }
+      flush(null)
+      if (frame?.kind === 'subshell') stack.pop()
+      continue
+    }
+    flush(token.op)
+  }
+  flush(null)
+  return commands
+}
+
+function workflowPathInside(repoRoot, baseDirectory, rawPath) {
+  let path = String(rawPath)
+    .replace(/^\$\{\{\s*github\.workspace\s*\}\}\//, '')
+    .replace(/^\$\{?GITHUB_WORKSPACE\}?\//, '')
+  if (!path || /[$`*?]/.test(path) || isAbsolute(path)) return null
+  const joined = join(baseDirectory || '.', path).replaceAll('\\', '/')
+  if (joined === '..' || joined.startsWith('../') || isAbsolute(joined)) return null
+  return joined.replace(/^\.\//, '')
+}
+
+function readWorkflowRepositoryText(repoRoot, relativePath) {
+  if (!relativePath || relativePath.split('/').some((segment) => !segment || segment === '..')) return null
+  let cursor = repoRoot
+  const segments = relativePath.split('/')
+  for (const [index, segment] of segments.entries()) {
+    cursor = join(cursor, segment)
+    let info
+    try { info = lstatSync(cursor) } catch { return null }
+    if (info.isSymbolicLink()) throw new Error(`${relativePath} goes through a symbolic link`)
+    if (index === segments.length - 1) {
+      if (!info.isFile()) return null
+      if (info.size > WORKFLOW_SOURCE_MAX_BYTES) throw new Error(`${relativePath} is larger than ${WORKFLOW_SOURCE_MAX_BYTES} bytes`)
+    } else if (!info.isDirectory()) return null
+  }
+  return readFileSync(cursor, 'utf8')
+}
+
+// node 執行的 repo 內 JS 檔:原始碼裡有沒有呼叫 npm 發布。只認呼叫的形狀(引數陣列 / exec 系列字串 / zx / libnpmpublish),
+// 訊息或註解裡的「npm publish」字樣、拒絕清單(!['publish', …].includes)都不算。
+function javascriptPublishesToNpm(source) {
+  const code = String(source)
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/(^|[^:\\'"`])\/\/.*$/gm, '$1')
+  const publishCommand = String.raw`(?:npx\s+(?:-\S+\s+)*)?(?:(?:npm|pnpm|bun)\s+(?:stage\s+)?publish|yarn\s+(?:npm\s+)?publish)\b`
+  return [
+    /[\w$)\]]\s*\(\s*(?:[^()[\]{};]*?,\s*)?\[\s*(['"`])publish\1/,
+    /[\w$)\]]\s*\(\s*(?:[^()[\]{};]*?,\s*)?\[\s*(['"`])stage\1\s*,\s*(['"`])publish\2/,
+    /\[\s*['"`]?[\w$.@/-]*npm[\w$.@/-]*['"`]?\s*,\s*(['"`])publish\1/i,
+    new RegExp(String.raw`\b(?:exec|execSync|execFile|execFileSync|spawn|spawnSync|execa|execaSync|execCommand|run|sh)\s*\(\s*(['"\`])\s*${publishCommand}`),
+    new RegExp(String.raw`\$\`\s*${publishCommand}`),
+    /\bfrom\s+['"]libnpmpublish['"]|\b(?:require|import)\(\s*['"]libnpmpublish['"]\s*\)/,
+  ].some((pattern) => pattern.test(code))
+}
+
+const NPM_PUBLISH_ACTIONS = [
+  { action: 'js-devtools/npm-publish', publishes: (inputs) => !/^\s*true\s*$/i.test(String(inputs['dry-run'] ?? '')) },
+  { action: 'changesets/action', publishes: (inputs) => typeof inputs.publish === 'string' && inputs.publish.trim() !== '' },
+  { action: 'cycjimmy/semantic-release-action', publishes: (inputs) => !/^\s*true\s*$/i.test(String(inputs.dry_run ?? '')) },
+  { action: 'codfish/semantic-release-action', publishes: (inputs) => !/^\s*true\s*$/i.test(String(inputs['dry-run'] ?? '')) },
+]
+
+// 一段 shell 文字(run / npm script / shell 檔)讀出的事件,照執行順序:
+//   publish { form, protectedLocal }        —— protectedLocal = 同一段裡較早、失敗就會停下的驗證擋在它前面(或 `驗證 && 發布`)
+//   verify  { stopsRest, failsScript }      —— 驗證失敗時:後面的指令還會不會跑 / 這一段會不會以非 0 結束
+//   note    { reason }                      —— 有呼叫驗證但不算數的理由(放進訊息)
+function analyzeShellForNpmPublish(source, context) {
+  const { repoRoot, directory, depth, seen } = context
+  let errexit = context.errexit
+  let pipefail = context.pipefail
+  const events = []
+  if (depth > WORKFLOW_SCRIPT_MAX_DEPTH) throw new Error(`scripts call each other more than ${WORKFLOW_SCRIPT_MAX_DEPTH} levels deep, so the rest was not read`)
+  const commands = shellCommands(source)
+  const lastGroup = commands.length ? commands[commands.length - 1].group : -1
+  let stopped = false
+  const nested = (text, options) => analyzeShellForNpmPublish(text, { repoRoot, directory: options.directory ?? directory, depth: depth + 1, seen, errexit: options.errexit, pipefail: options.pipefail ?? false })
+  // 沒有 package.json = 沒有 script;有卻讀不了(符號連結、過大、不是 JSON)= 丟出 → 該步以儀器失效擋下,不當成沒有 script
+  const packageScripts = (dir) => {
+    const path = dir ? `${dir}/package.json` : 'package.json'
+    const text = readWorkflowRepositoryText(repoRoot, path)
+    if (!text) return {}
+    let scripts
+    try { scripts = JSON.parse(text).scripts } catch (error) { throw new Error(`${path} is not valid JSON: ${error.message}`) }
+    return scripts && typeof scripts === 'object' && !Array.isArray(scripts) ? scripts : {}
+  }
+  const runPackageScript = (name, dir, withPrePost) => {
+    const key = `script:${dir}:${name}`
+    if (seen.has(key)) return null
+    seen.add(key)
+    const scripts = packageScripts(dir)
+    if (typeof scripts[name] !== 'string') { seen.delete(key); return null }
+    const parts = (withPrePost ? [`pre${name}`, name, `post${name}`] : [name]).filter((part) => typeof scripts[part] === 'string')
+    const combined = { events: [], failsScript: false }
+    for (const part of parts) {
+      const result = nested(scripts[part], { errexit: false, directory: dir })
+      for (const event of result.events) {
+        combined.events.push(event.kind === 'publish' && combined.failsScript ? { ...event, protectedLocal: true } : event)
+      }
+      if (result.failsScript) combined.failsScript = true
+    }
+    seen.delete(key)
+    return combined
+  }
+  const runFile = (path, kind, options = {}) => {
+    const key = `file:${path}`
+    if (seen.has(key)) return null
+    // 不存在 = 不是 repo 內的檔(照一般指令);存在卻讀不了(符號連結、過大)= 丟出,該步以儀器失效擋下
+    const text = readWorkflowRepositoryText(repoRoot, path)
+    if (text === null) return null
+    if (kind === 'javascript') return { events: javascriptPublishesToNpm(text) ? [{ kind: 'publish', form: `node ${path} (calls npm publish)`, protectedLocal: false }] : [], failsScript: false }
+    seen.add(key)
+    const result = nested(text, { errexit: Boolean(options.errexit), directory })
+    seen.delete(key)
+    return result
+  }
+  const classify = (rawWords) => {
+    let words = rawWords.slice()
+    const isAssignment = (word) => /^[A-Za-z_][A-Za-z0-9_]*=/.test(word)
+    const base = (word) => String(word ?? '').split('/').pop().replace(/@[^@/]*$/, '')
+    const dropFlags = (list, valueFlags) => {
+      const rest = list.slice()
+      while (rest.length && /^-/.test(rest[0]) && rest[0] !== '--') {
+        const flag = rest.shift()
+        if (valueFlags.test(flag) && !flag.includes('=')) rest.shift()
+      }
+      if (rest[0] === '--') rest.shift()
+      return rest
+    }
+    while (words.length && isAssignment(words[0])) words.shift()
+    for (let guard = 0; guard < 12 && words.length; guard += 1) {
+      const tool = base(words[0])
+      if (tool === 'env') {
+        words = words.slice(1)
+        while (words.length && (/^-/.test(words[0]) || isAssignment(words[0]))) {
+          const flag = words.shift()
+          if (/^(?:-u|--unset|-C|--chdir|-S|--split-string)$/.test(flag)) words.shift()
+        }
+        continue
+      }
+      if (tool === 'sudo') { words = dropFlags(words.slice(1), /^-[ugCDhprRT]$|^--(?:user|group|chdir|prompt|role|type)$/); while (words.length && isAssignment(words[0])) words.shift(); continue }
+      if (['time', 'nice', 'nohup', 'command', 'exec', 'builtin', 'stdbuf', 'timeout'].includes(tool)) {
+        words = dropFlags(words.slice(1), /^-[nkso]$|^--(?:adjustment|signal|kill-after)$/)
+        if (tool === 'timeout' && words.length) words.shift()
+        continue
+      }
+      if (tool === 'xargs') { words = dropFlags(words.slice(1), /^-[nIPLdEsa]$|^--(?:max-args|replace|max-procs|max-lines|delimiter|eof|max-chars|arg-file)$/); continue }
+      if (['npx', 'pnpx', 'bunx'].includes(tool)) { words = dropFlags(words.slice(1), /^-[pc]$|^--(?:package|call)$/); continue }
+      if (tool === 'corepack') { words = words.slice(1); continue }
+      if (['npm', 'pnpm', 'yarn', 'bun'].includes(tool)) {
+        const rest = dropFlags(words.slice(1), /^-[wCF]$|^--(?:workspace|prefix|userconfig|globalconfig|registry|cache|dir|filter|loglevel|cwd)$/)
+        if (['exec', 'x', 'dlx'].includes(rest[0])) { words = dropFlags(rest.slice(1), /^-[pcwC]$|^--(?:package|call|workspace|prefix|registry|userconfig)$/); continue }
+      }
+      break
+    }
+    if (!words.length) return { kind: 'other' }
+    const tool = base(words[0])
+    const args = words.slice(1)
+    const dryRun = args.some((arg) => arg === '--dry-run' || arg === '--dry-run=true')
+    const publish = (form) => (dryRun ? { kind: 'other' } : { kind: 'publish', form })
+    const workspaceDirectory = (list) => {
+      const index = list.findIndex((arg) => /^(?:-w|--workspace|--prefix|-C|--dir)(?:=|$)/.test(arg))
+      if (index < 0) return directory
+      const value = list[index].includes('=') ? list[index].split('=').slice(1).join('=') : list[index + 1]
+      return workflowPathInside(repoRoot, directory, value) ?? directory
+    }
+    if (tool === 'exit') return { kind: 'exit', code: args[0] }
+    if (tool === 'set') return { kind: 'set', args }
+    if (tool === 'npm') {
+      const rest = dropFlags(args, /^-[wC]$|^--(?:workspace|prefix|userconfig|globalconfig|registry|cache|loglevel)$/)
+      const sub = rest[0]
+      if (sub === 'publish') return publish('npm publish')
+      if (sub === 'stage' && rest[1] === 'publish') return publish('npm stage publish')
+      const scriptName = ['run', 'run-script', 'rum', 'urn'].includes(sub)
+        ? dropFlags(rest.slice(1), /^-[wC]$|^--(?:workspace|prefix)$/)[0]
+        : ['test', 't', 'tst', 'start', 'restart'].includes(sub) ? ({ t: 'test', tst: 'test' }[sub] ?? sub) : null
+      if (scriptName) return { kind: 'nested', run: () => runPackageScript(scriptName, workspaceDirectory(args), true), form: `npm run ${scriptName}` }
+      return { kind: 'other' }
+    }
+    if (tool === 'pnpm' || tool === 'yarn' || tool === 'bun') {
+      const rest = dropFlags(args, /^-[CF]$|^--(?:filter|dir|cwd|workspace|registry)$/)
+      const sub = rest[0]
+      if (sub === 'publish') return publish(`${tool} publish`)
+      if (tool === 'pnpm' && ['recursive', 'm', 'multi'].includes(sub) && rest[1] === 'publish') return publish('pnpm publish')
+      if (tool === 'yarn' && sub === 'npm' && rest[1] === 'publish') return publish('yarn npm publish')
+      if (tool === 'yarn' && sub === 'workspaces' && rest.slice(1).some((arg, index, list) => arg === 'npm' && list[index + 1] === 'publish')) return publish('yarn workspaces foreach npm publish')
+      if (tool === 'yarn' && sub === 'workspace' && rest.length > 2) return classify(rest.slice(2))
+      if (sub === 'run' || sub === 'run-script') return { kind: 'nested', run: () => runPackageScript(rest[1], workspaceDirectory(args), false), form: `${tool} run ${rest[1]}` }
+      const builtins = new Set(['install', 'i', 'add', 'remove', 'rm', 'ci', 'update', 'up', 'view', 'info', 'pack', 'link', 'unlink', 'audit', 'outdated', 'why', 'list', 'ls', 'config', 'init', 'create', 'login', 'logout', 'whoami', 'version', 'patch', 'store', 'cache', 'dedupe', 'prune', 'rebuild', 'setup', 'env', 'import', 'fetch', 'licenses', 'plugin', 'set', 'constraints', 'dlx', 'exec', 'x', 'node', 'help'])
+      if (sub && !builtins.has(sub)) {
+        if (typeof packageScripts(workspaceDirectory(args))[sub] === 'string') return { kind: 'nested', run: () => runPackageScript(sub, workspaceDirectory(args), false), form: `${tool} ${sub}` }
+        return classify(rest)
+      }
+      return { kind: 'other' }
+    }
+    if ((tool === 'changeset' || tool === 'changesets') && args.includes('publish')) return publish('changeset publish')
+    if (tool === 'lerna' && args[0] === 'publish') return publish('lerna publish')
+    if (tool === 'semantic-release') return args.some((arg) => arg === '-d' || arg === '--dry-run') ? { kind: 'other' } : publish('semantic-release')
+    if (tool === 'release-it') {
+      if (args.some((arg) => arg === '-d' || arg === '--no-npm' || arg === '--no-npm.publish' || arg === '--npm.publish=false')) return { kind: 'other' }
+      return publish('release-it')
+    }
+    if (tool === 'nx' && args[0] === 'release') {
+      if (args[1] === 'publish') return publish('nx release publish')
+      if ((args[1] === undefined || args[1].startsWith('-')) && !args.some((arg) => arg === '--skip-publish' || arg === '-d')) return publish('nx release')
+      return { kind: 'other' }
+    }
+    if (tool === 'node' || tool === 'nodejs') {
+      if (args.some((arg) => /^(?:-e|--eval|-p|--print|--test|-c|--check|-v|--version|-h|--help)$/.test(arg))) return { kind: 'other' }
+      const rest = dropFlags(args, /^-r$|^--(?:require|import|loader|experimental-loader|conditions|input-type|env-file|stack-size)$|^-C$/)
+      const path = workflowPathInside(repoRoot, directory, rest[0])
+      if (!path) return { kind: 'other' }
+      if (path === REGISTRY_INSTALL_VERIFIER) {
+        const candidates = rest.slice(1)
+        const index = candidates.findIndex((arg) => arg === '--candidate' || arg.startsWith('--candidate='))
+        const value = index < 0 ? '' : candidates[index] === '--candidate' ? (candidates[index + 1] ?? '') : candidates[index].slice('--candidate='.length)
+        return value && !value.startsWith('-') ? { kind: 'verify' } : { kind: 'note', reason: `${REGISTRY_INSTALL_VERIFIER} is called without --candidate=<the .tgz it checks>` }
+      }
+      if (/\.(?:mjs|cjs|js)$/.test(path)) return { kind: 'nested', run: () => runFile(path, 'javascript'), form: `node ${path}` }
+      return { kind: 'other' }
+    }
+    if (['bash', 'sh', 'zsh', 'dash'].includes(tool)) {
+      const errexitFlag = args.some((arg) => /^-[a-z]*e[a-z]*$/.test(arg))
+      const commandIndex = args.findIndex((arg) => /^-[a-z]*c[a-z]*$/.test(arg))
+      if (commandIndex >= 0) {
+        const text = args[commandIndex + 1] ?? ''
+        return { kind: 'nested', run: () => nested(text, { errexit: errexitFlag }), form: `${tool} -c` }
+      }
+      const file = dropFlags(args, /^-o$/)[0]
+      const path = workflowPathInside(repoRoot, directory, file)
+      return path ? { kind: 'nested', run: () => runFile(path, 'shell', { errexit: errexitFlag }), form: `${tool} ${path}` } : { kind: 'other' }
+    }
+    if (/\//.test(words[0])) {
+      const path = workflowPathInside(repoRoot, directory, words[0])
+      if (!path) return { kind: 'other' }
+      if (/\.(?:mjs|cjs|js)$/.test(path)) return { kind: 'nested', run: () => runFile(path, 'javascript'), form: path }
+      let head = ''
+      try { head = (readWorkflowRepositoryText(repoRoot, path) || '').split('\n', 1)[0] } catch {}
+      if (/\.(?:sh|bash)$/.test(path) || /^#!.*\b(?:ba|z|da)?sh\b/.test(head)) return { kind: 'nested', run: () => runFile(path, 'shell', { errexit: /^#!.*\s-[a-z]*e/.test(head) }), form: path }
+      if (/^#!.*\bnode\b/.test(head)) return { kind: 'nested', run: () => runFile(path, 'javascript'), form: path }
+    }
+    return { kind: 'other' }
+  }
+  const pipelineEnd = (index) => { let end = index; while (commands[end].sepAfter === '|' && end + 1 < commands.length) end += 1; return end }
+  const pipelineStart = (index) => { let start = index; while (start > 0 && commands[start].sepBefore === '|') start -= 1; return start }
+  const guardedBy = []
+  for (let index = 0; index < commands.length; index += 1) {
+    const command = commands[index]
+    for (const substitution of command.substitutions) {
+      for (const event of nested(substitution, { errexit: false }).events) {
+        if (event.kind === 'publish') events.push(stopped ? { ...event, protectedLocal: true } : event)
+      }
+    }
+    const result = classify(command.words)
+    const start = pipelineStart(index)
+    const end = pipelineEnd(index)
+    const andOrBefore = commands[start].sepBefore === '&&' || commands[start].sepBefore === '||' ? commands[start].sepBefore : null
+    const andOrAfter = commands[end].sepAfter === '&&' || commands[end].sepAfter === '||' ? commands[end].sepAfter : null
+    // `驗證 && … && 發布`:同一清單裡、驗證之後只以 && 相連的指令都被它擋住
+    const guarded = guardedBy.some((guard) => guard.group === command.group && guard.index < index && commands.slice(guard.end, index).every((between) => between.sepAfter === '&&' || between.sepAfter === '|'))
+    if (result.kind === 'set' && command.depth === 0 && !command.condition) {
+      for (let argIndex = 0; argIndex < result.args.length; argIndex += 1) {
+        const arg = result.args[argIndex]
+        if (/^[-+][a-zA-Z]+$/.test(arg)) {
+          const on = arg[0] === '-'
+          if (arg.includes('e')) errexit = on
+          if (arg.includes('o')) {
+            const option = result.args[argIndex + 1]
+            if (option === 'errexit') errexit = on
+            if (option === 'pipefail') pipefail = on
+            argIndex += 1
+          }
+        }
+      }
+      continue
+    }
+    let nestedResult = null
+    if (result.kind === 'nested') nestedResult = result.run()
+    if (result.kind === 'publish') events.push({ kind: 'publish', form: result.form, protectedLocal: stopped || guarded })
+    if (nestedResult) {
+      for (const event of nestedResult.events) {
+        if (event.kind === 'publish') events.push(stopped || guarded ? { ...event, protectedLocal: true } : event)
+        else if (event.kind === 'note') events.push(event)
+      }
+    }
+    if (result.kind === 'note') events.push({ kind: 'note', reason: result.reason })
+    const verifies = result.kind === 'verify' || Boolean(nestedResult?.failsScript)
+    if (!verifies) continue
+    const background = commands.slice(index).find((later) => later.group === command.group && !['&&', '||', '|'].includes(later.sepAfter))?.sepAfter === '&'
+    const pipelineOk = end === index || pipefail
+    const positioned = command.depth === 0 && !command.condition && andOrBefore === null && pipelineOk && !background
+    // `驗證 || exit 1`:失敗時整段以非 0 結束,等同擋住;`|| true` / `|| echo …` 之類吃掉失敗,不算
+    const follower = commands[end + 1]
+    const exitsOnFailure = andOrAfter === '||' && Boolean(follower) && follower.sepAfter !== '|' && !['&&', '||'].includes(follower.sepAfter) && (() => {
+      const next = classify(follower.words)
+      return next.kind === 'exit' && /^[1-9][0-9]*$/.test(String(next.code ?? ''))
+    })()
+    const stopsRest = positioned && ((andOrAfter === null && errexit) || exitsOnFailure)
+    const failsScript = stopsRest || (positioned && andOrAfter !== '||' && command.group === lastGroup)
+    if (positioned && andOrAfter === '&&') guardedBy.push({ group: command.group, index, end })
+    let reason = null
+    if (!stopsRest && !failsScript && andOrAfter !== '&&') {
+      reason = command.depth > 0 || command.condition ? 'it runs inside an if / while / ! condition or a nested block'
+        : andOrBefore ? `it runs only after another command (${andOrBefore})`
+          : !pipelineOk ? 'it is piped into another command without pipefail'
+            : background ? 'it runs in the background'
+              : andOrAfter === '||' ? 'its failure is handled by || (only `|| exit 1` keeps it blocking)'
+                : 'a failure does not stop the script (set +e, or the script does not stop on errors)'
+    }
+    events.push({ kind: 'verify', stopsRest, failsScript, ...(reason ? { reason } : {}) })
+    if (stopsRest) stopped = true
+  }
+  return { events, failsScript: events.some((event) => event.kind === 'verify' && event.failsScript) }
+}
+
+function npmPublishVerificationOfRepository(repoRoot) {
+  const result = { workflows: 0, publishSteps: 0, verifiedPublishSteps: 0, publishes: [], diagnostics: [] }
+  const add = (message, evidenceText) => result.diagnostics.push({ ruleId: NPM_PUBLISH_RULE, severity: 'BLOCKER', message, ...(evidenceText ? { evidence: evidenceText } : {}) })
+  const directory = join(repoRoot, '.github', 'workflows')
+  let names
+  try {
+    for (const [index, segment] of ['.github', 'workflows'].entries()) {
+      const info = lstatSync(join(repoRoot, ...['.github', 'workflows'].slice(0, index + 1)))
+      if (info.isSymbolicLink() || !info.isDirectory()) throw new Error(`${segment} is not a real directory`)
+    }
+    names = readdirSync(directory).filter((name) => /\.ya?ml$/.test(name)).sort()
+  } catch (error) {
+    if (error?.code === 'ENOENT') return result
+    add('.github/workflows cannot be read, so whether a workflow publishes to npm before the shared install verification cannot be checked (instrument failure)', error?.message || String(error))
+    return result
+  }
+  const overridesFailure = (condition) => /\b(?:always|failure|cancelled)\s*\(\s*\)/.test(String(condition ?? ''))
+  const neverRuns = (condition) => /^\s*(?:\$\{\{\s*)?false\s*(?:\}\})?\s*$/i.test(String(condition ?? 'x'))
+  const continuesOnError = (value) => value !== undefined && value !== null && !/^\s*false\s*$/i.test(String(value))
+  for (const name of names) {
+    const file = `.github/workflows/${name}`
+    result.workflows += 1
+    let document
+    try {
+      const text = readWorkflowRepositoryText(repoRoot, file)
+      if (text === null) throw new Error(`${file} is not a regular file`)
+      document = parseWorkflowYaml(text)
+    } catch (error) {
+      add(`${file} cannot be read, so whether it publishes to npm before the shared install verification cannot be checked (instrument failure: fix the file, or report the YAML form to the design system)`, error?.message || String(error))
+      continue
+    }
+    const jobs = document?.jobs
+    if (jobs === undefined || jobs === null) continue
+    if (typeof jobs !== 'object' || Array.isArray(jobs)) {
+      add(`${file} has a jobs key that is not a mapping, so it cannot be checked (instrument failure)`)
+      continue
+    }
+    const defaults = (owner) => (owner?.defaults && typeof owner.defaults === 'object' ? owner.defaults.run ?? {} : {})
+    const workflowDefaults = defaults(document)
+    const jobInfo = new Map()
+    try {
+      for (const [jobId, job] of Object.entries(jobs)) {
+        if (!job || typeof job !== 'object' || Array.isArray(job)) continue
+        const jobDefaults = defaults(job)
+        const needs = typeof job.needs === 'string' ? [job.needs] : Array.isArray(job.needs) ? job.needs.map(String) : []
+        const steps = Array.isArray(job.steps) ? job.steps : []
+        const analyzed = steps.map((step, index) => {
+          const label = step && typeof step === 'object' ? String(step.name ?? step.id ?? step.uses ?? `step ${index + 1}`) : `step ${index + 1}`
+          const line = step?.[workflowLineKey] ?? job[workflowLineKey] ?? 1
+          const empty = { label, line, events: [], verifies: false }
+          if (!step || typeof step !== 'object' || neverRuns(step.if ?? 'true')) return empty
+          if (typeof step.uses === 'string') {
+            const action = step.uses.toLowerCase().split('@')[0]
+            const inputs = step.with && typeof step.with === 'object' ? step.with : {}
+            const known = NPM_PUBLISH_ACTIONS.find((entry) => action === entry.action || action.startsWith(`${entry.action}/`))
+            return known && known.publishes(inputs) ? { ...empty, events: [{ kind: 'publish', form: `uses: ${step.uses.split('@')[0]}`, protectedLocal: false }] } : empty
+          }
+          if (typeof step.run !== 'string') return empty
+          // GitHub 的 shell:沒寫 = bash -e {0}(沒有 pipefail);shell: bash = bash --noprofile --norc -eo pipefail {0};shell: sh = sh -e {0};
+          // 自訂樣板照它自己的旗標;pwsh / python 等不當成「失敗就停」(只有最後一行的結束碼決定該步成敗)。
+          const declaredShell = step.shell ?? jobDefaults.shell ?? workflowDefaults.shell
+          const shell = declaredShell === undefined ? null : String(declaredShell).trim()
+          const posix = shell === null || /^(?:bash|sh)$/.test(shell) || /^(?:\/\S+\/)?(?:ba|da|z)?sh\b/.test(shell)
+          const errexit = shell === null || shell === 'bash' || shell === 'sh' || (posix && /\s-[a-z]*e[a-z]*\b|-o\s+errexit/.test(shell))
+          const pipefail = shell === 'bash' || (shell !== null && /pipefail/.test(shell))
+          const workingDirectory = step['working-directory'] ?? jobDefaults['working-directory'] ?? workflowDefaults['working-directory']
+          const directory = workingDirectory === undefined ? '' : workflowPathInside(repoRoot, '', String(workingDirectory)) ?? ''
+          const analysis = analyzeShellForNpmPublish(step.run, { repoRoot, directory, depth: 0, seen: new Set(), errexit, pipefail })
+          const countable = !continuesOnError(step['continue-on-error'])
+          const events = analysis.events.map((event) => (event.kind === 'verify' && !countable ? { ...event, failsScript: false, reason: 'the step has continue-on-error' } : event))
+          return { label, line, events, verifies: countable && analysis.failsScript }
+        })
+        jobInfo.set(jobId, {
+          job,
+          needs,
+          analyzed,
+          verifies: !continuesOnError(job['continue-on-error']) && !neverRuns(job.if ?? 'true') && analyzed.some((step) => step.verifies),
+        })
+      }
+    } catch (error) {
+      add(`${file} has a run command that cannot be read, so whether it publishes to npm before the shared install verification cannot be checked (instrument failure)`, error?.message || String(error))
+      continue
+    }
+    const guardedAncestors = (jobId) => {
+      const seen = new Set()
+      const queue = [...(jobInfo.get(jobId)?.needs ?? [])]
+      while (queue.length) {
+        const dependency = queue.shift()
+        if (seen.has(dependency)) continue
+        seen.add(dependency)
+        const info = jobInfo.get(dependency)
+        if (info && !overridesFailure(info.job.if)) queue.push(...info.needs)
+      }
+      return seen
+    }
+    const notes = []
+    for (const [jobId, info] of jobInfo) {
+      for (const step of info.analyzed) {
+        for (const event of step.events) {
+          if ((event.kind === 'note' || (event.kind === 'verify' && !event.failsScript && !event.stopsRest)) && event.reason) notes.push(`line ${step.line} (job "${jobId}"): ${event.reason}`)
+        }
+      }
+    }
+    for (const [jobId, info] of jobInfo) {
+      info.analyzed.forEach((step, index) => {
+        const publishes = step.events.filter((event) => event.kind === 'publish')
+        if (!publishes.length) return
+        result.publishSteps += 1
+        const stepIf = info.job.steps[index]?.if
+        const earlierStep = !overridesFailure(stepIf) && info.analyzed.slice(0, index).some((earlier) => earlier.verifies)
+        const neededJob = !overridesFailure(info.job.if) && [...guardedAncestors(jobId)].some((dependency) => jobInfo.get(dependency)?.verifies)
+        const unprotected = publishes.filter((event) => !event.protectedLocal && !earlierStep && !neededJob)
+        result.publishes.push({ workflow: file, job: jobId, step: step.label, line: step.line, forms: [...new Set(publishes.map((event) => event.form))], verified: unprotected.length === 0 })
+        if (!unprotected.length) { result.verifiedPublishSteps += 1; return }
+        const forms = [...new Set(unprotected.map((event) => event.form))].join(', ')
+        add(
+          `${file}:${step.line} (job "${jobId}", step "${step.label}") publishes to npm (${forms}) without the shared install verification running before it. `
+          + `Add this line before it, in an earlier step of the same job or in a job this job needs: ${REGISTRY_INSTALL_LINE}`,
+          notes.length ? `calls that do not count: ${notes.join('; ')}` : undefined,
+        )
+      })
+    }
+  }
+  return result
+}
+
+if (args.includes('--npm-publish-verification')) {
+  const verification = npmPublishVerificationOfRepository(repo)
+  const ok = verification.diagnostics.length === 0
+  const applicable = verification.publishSteps > 0 || !ok
+  const output = asJson
+    ? `${JSON.stringify({ schemaVersion: 1, ok, applicable, ...verification }, null, 2)}\n`
+    : [
+        `${ok ? '✅' : '❌'} npm publish verification (${NPM_PUBLISH_RULE}): ${!applicable ? 'not applicable (no workflow publishes to npm)' : ok ? 'PASS' : 'FAIL'} (${verification.workflows} workflows, ${verification.publishSteps} publish steps)`,
+        ...verification.publishes.map((publish) => `   ${publish.verified ? 'verified' : 'NOT VERIFIED'} ${publish.workflow}:${publish.line} ${publish.job} / ${publish.step}: ${publish.forms.join(', ')}`),
+        ...verification.diagnostics.map((item) => `   ${item.severity} ${item.ruleId}: ${item.message}${item.evidence ? ` (${item.evidence})` : ''}`),
+      ].join('\n') + '\n'
+  // 管線上的 stdout 是非同步的:等寫完再結束,也擋住下面的完整檢查不往下跑(同檔末尾 2026-11-27 那段的理由)
+  await new Promise((resolveWrite) => process.stdout.write(output, resolveWrite))
+  process.exit(ok ? 0 : 1)
 }
 const canonicalOutputRoots = new Set()
 const canonicalReplayExcludedRoots = new Set()
@@ -164,6 +1183,15 @@ const portablePathKey = (value) => String(value).split('/')
 const diagnostics = []
 const evidence = {}
 const add = (ruleId, severity, message, detail = undefined) => diagnostics.push({ ruleId, severity, message, ...(detail ? { evidence: detail } : {}) })
+// GOV-NPM-PUBLISH-001(BL-514):判定在檔頭「發布到 npm 之前先跑共用安裝驗證」那段,--npm-publish-verification 只跑它就結束;完整檢查照樣跑同一支。
+const npmPublishVerification = npmPublishVerificationOfRepository(repo)
+evidence.npmPublishVerification = {
+  workflows: npmPublishVerification.workflows,
+  publishSteps: npmPublishVerification.publishSteps,
+  verifiedPublishSteps: npmPublishVerification.verifiedPublishSteps,
+  applicable: npmPublishVerification.publishSteps > 0 || npmPublishVerification.diagnostics.length > 0,
+}
+for (const item of npmPublishVerification.diagnostics) add(item.ruleId, item.severity, item.message, item.evidence)
 const sha256 = (content) => createHash('sha256').update(content).digest('hex')
 const fileSha = (path) => sha256(readFileSync(path))
 const sameStableFileIdentity = (left, right) => (

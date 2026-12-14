@@ -70,7 +70,9 @@ jobs:
     name: Build once and publish exact npm packages with provenance
     needs: resolve-release-request
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # 2026-12-14(BL-514,0.1.0-beta.164):45 → 90 分,是估的、還沒實測。原本 45 分不變,加上發布前共用安裝驗證那一步:
+    # 那支在 ci.yml verify-fresh-consumer job 跑同一組回合,該 job 上限 40 分;45 + 40 + 5 分餘裕。第一次發版後照實測分鐘數改寫這段。
+    timeout-minutes: 90
     environment:
       name: npm-release
     permissions:
@@ -178,6 +180,21 @@ jobs:
           node scripts/tools/release-set.mjs
           --artifacts "$GITHUB_WORKSPACE/release-artifacts"
           --github-output "$GITHUB_OUTPUT"
+
+      # BL-514(0.1.0-beta.164):發布前跑共用安裝驗證,與產品發版流程同一支、同一行(產品端由 governance-check 的 GOV-NPM-PUBLISH-001
+      # 確保有這一步;DS 這份由 audit:workflow-security 用同一支判定檢查)。驗的是上一步已綁定的三個 .tgz(檔名取自 release BOM);
+      # 驗完以同一個 digest 重驗整組六檔 —— 驗證若動到要發布的位元組,這裡就紅、不會發布。
+      # env -u:驗證會裝第三方套件,它的子行程拿不到 npm 發布身分(OIDC)的兩個環境變數。
+      - name: Verify the packed release installs through a registry before publishing
+        shell: bash
+        env:
+          RELEASE_SET_SHA256: ${{ steps.release_set.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          artifacts="$GITHUB_WORKSPACE/release-artifacts"
+          candidates="$(jq -r --arg dir "$artifacts" '[.packages[].file | "\($dir)/\(.)"] | join(",")' "$artifacts/release-bom.json")"
+          env -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL node scripts/verify-registry-install.mjs --candidate="$candidates"
+          node scripts/tools/release-set.mjs --artifacts "$artifacts" --expected "$RELEASE_SET_SHA256"
 
       - name: Publish through npm Trusted Publishing and verify registry provenance
         env:

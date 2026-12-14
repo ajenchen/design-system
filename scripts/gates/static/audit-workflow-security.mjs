@@ -2,6 +2,7 @@
 // Dependency-free, fail-closed GitHub Actions policy. Provider hooks are advisory;
 // this repository check keeps workflow trust boundaries enforceable in CI.
 
+import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -567,6 +568,33 @@ export function auditWorkflowSources(sources, {
   ))
 }
 
+// BL-514(0.1.0-beta.164):發布到 npm 之前要先跑共用安裝驗證。判定只住消費端 checker —— scripts/governance-check.mjs 的
+// GOV-NPM-PUBLISH-001(產品 repo 的 governance:check 跑同一支);這裡以 --npm-publish-verification 執行本檔所在 repo 的那一份
+//(PR 上 verify-authority-candidate 是 protected base 那一份)判 root/.github/workflows,不另寫一份判定。
+// root 有 release.yml(DS 自己)時,它一定要被認出是發布:認不出 = 判定把 DS 的發布流程當成「不適用」,同樣紅。
+export function auditNpmPublishVerification(root = ROOT) {
+  const rule = 'WF-NPM-PUBLISH-VERIFY'
+  const run = spawnSync(process.execPath, [join(ROOT, 'scripts/governance-check.mjs'), '--repo', root, '--npm-publish-verification', '--json'], {
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+    timeout: 120_000,
+  })
+  let report = null
+  try { report = JSON.parse(run.stdout) } catch {}
+  if (![0, 1].includes(run.status) || !report || report.ok !== (run.status === 0) || !Array.isArray(report.diagnostics) || !Array.isArray(report.publishes)) {
+    return [{ file: '.github/workflows', rule, message: `the shared npm publish judgment (scripts/governance-check.mjs --npm-publish-verification) did not run (exit ${run.status ?? run.signal}): ${String(run.stderr || run.error?.message || '').trim().slice(0, 500)}` }]
+  }
+  const findings = report.diagnostics.map((diagnostic) => ({
+    file: /^(\.github\/workflows\/[^:\s]+)/.exec(diagnostic.message)?.[1] ?? '.github/workflows',
+    rule,
+    message: `${diagnostic.message}${diagnostic.evidence ? ` (${diagnostic.evidence})` : ''}`,
+  }))
+  if (existsSync(join(root, '.github/workflows/release.yml')) && !report.publishes.some((publish) => publish.workflow === '.github/workflows/release.yml')) {
+    findings.push({ file: '.github/workflows/release.yml', rule, message: 'the shared npm publish judgment (GOV-NPM-PUBLISH-001) no longer recognizes the npm publish step in release.yml, so it would call this release workflow not applicable' })
+  }
+  return findings
+}
+
 export function auditRepository(root = ROOT) {
   const sources = Object.fromEntries(workflowFiles(root).map((file) => [relative(root, file).replaceAll('\\', '/'), readFileSync(file, 'utf8')]))
   const rootNpmrc = existsSync(join(root, '.npmrc')) ? readFileSync(join(root, '.npmrc'), 'utf8') : ''
@@ -574,7 +602,8 @@ export function auditRepository(root = ROOT) {
   const releaseNpmPublisher = existsSync(publisher) ? readFileSync(publisher, 'utf8') : ''
   const githubPublisher = join(root, 'scripts/tools/release-github-release.mjs')
   const releaseGithubPublisher = existsSync(githubPublisher) ? readFileSync(githubPublisher, 'utf8') : ''
-  return auditWorkflowSources(sources, { rootNpmrc, releaseNpmPublisher, releaseGithubPublisher })
+  return [...auditWorkflowSources(sources, { rootNpmrc, releaseNpmPublisher, releaseGithubPublisher }), ...auditNpmPublishVerification(root)]
+    .sort((a, b) => compareUtf8Bytes(`${a.file}:${a.rule}:${a.message}`, `${b.file}:${b.rule}:${b.message}`))
 }
 
 if (isDirectRun(import.meta.url)) {

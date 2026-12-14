@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements infra/governance/release-workflow.json#steps.id=readback 「npm-exact-version-fresh-consumer」 sha:adbe21f60090
 // 共用安裝驗證的入口(BL-514,0.1.0-beta.164):產品發版流程在 npm publish 之前跑這一行 ——
 //
 //   node scripts/verify-registry-install.mjs --candidate=<要發的 .tgz,逗號分隔> [--previous=<上一版 .tgz>]
