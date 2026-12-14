@@ -70,7 +70,7 @@
  *   a             拿掉消費端副本裡現在放行的弱點豁免列 → 依賴檢查擋下、指名每一列 not-in-allowlist:<網址>(與 --published 的 (f) 同一支選法)。
  *   d             同網址改送竄改過的 npm tarball → 鎖檔 SHA-512 擋下;鏡像紀錄必須真的送出竄改版。
  *   i             http-closed(鏡像只有套件那一輪)拿掉 closedNetwork 宣告 → GOV-NPM-REGISTRY-002(沒宣告不會因為連不到就自動降級)。
- *   k             只准連官方拿掉 closedNetwork 宣告 → 必紅,停在 Sigstore 信任根取不到(GOV-NPM-REGISTRY-002 / npm signature audit failed /
+ *   k             只准連官方拿掉 closedNetwork 宣告(= 拿掉整份 governance/npm-registry.json,回到預設官方 registry)→ 必紅,停在 Sigstore 信任根取不到(GOV-NPM-REGISTRY-002 / npm signature audit failed /
  *                 tuf-repo-cdn.sigstore.dev 其一,印出命中哪一個)。
  *   g             設計系統 https-auth 升級:候選的 package.json 多一個有弱點的相依 → GOV-UPGRADE-DEPENDENCY-001 指名它。
  *   j             設計系統 http-closed 升級(鏡像照轉送公鑰,= 只開 npm):base 沒宣告 closedNetwork → 升級交易必紅,停在 `npm signature audit failed`
@@ -777,7 +777,10 @@ async function freshControls(cell, ctx, envs, repo, state) {
   }
   if (controls.includes('a')) await controlAdvisoryRows(cell, dir, envs.setup)
   if (controls.includes('i') || controls.includes('k')) {
-    writeRegistryConfig(dir, cell, state.registry, { closedNetwork: false })
+    // (k) 官方網址只在宣告 closedNetwork 時收(GOV-NPM-REGISTRY-001),所以「只准連官方、沒宣告」的真實形狀 = 沒有這份設定檔、
+    // 回到預設的官方 registry;寫成「官方網址 + closedNetwork: false」會在連網前就被 001 擋下,量不到 Sigstore 那一段(PR #197 CI b46e29c2 實證)。
+    if (controls.includes('k')) rmSync(configPath)
+    else writeRegistryConfig(dir, cell, state.registry, { closedNetwork: false })
     if (controls.includes('i')) expectRed(cell, dependenciesOnly(cell, dir, envs.setup, 'control-i'), '(i) 封閉網路拿掉 closedNetwork 宣告', { needles: ['GOV-NPM-REGISTRY-002'] })
     else expectRed(cell, dependenciesOnly(cell, dir, envs.setup, 'control-k'), '(k) 只准連官方拿掉 closedNetwork 宣告', { pattern: /GOV-NPM-REGISTRY-002|npm signature audit failed|tuf-repo-cdn\.sigstore\.dev/ })
     writeFileSync(configPath, configBytes)
