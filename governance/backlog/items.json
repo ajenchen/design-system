@@ -17754,11 +17754,16 @@
       "order": 85,
       "orderReason": "你 2026-12-14 說「確保TT知道每次發版要確保http也能順利安裝並建置等價環境」,又說 hotfix 以外的「排在下一版沒關係」:0.1.0-beta.164 做",
       "title": "共用安裝驗證(產品一行呼叫;http / https / 封閉網路 × 要登入 / 匿名 401 / tarball 與 lockfile 逐筆經 registry / init 與 setup:all 走 registry / 建得起來)+ 產品端受管治理檢查:有發布 npm 套件的 repo,發布流程在發布前必須呼叫它",
-      "suggestion": "1. 共用驗證放受管 scripts/ 路徑、一行呼叫,自起測試鏡像(scripts/lib/fake-npm-mirror.mjs 有 requireToken),http / https / 封閉網路三種模式各建全新專案跑到建置成功;斷言 workspace(TT)要求的六條:要登入的 registry、匿名請求 401(對照組)、受測套件與 DS 套件 tarball 都經該 registry、lockfile 每筆 resolved 都經該 registry 下載(用鏡像請求紀錄逐筆比、不抽樣)、init(npm exec)與 setup:all 都走該 registry、建出來的 repo 建置得起來;第 1、2 條至少 https 與 http 各一回合。做不到的寫進發版說明改由什麼保證。交件附六條 × 斷言 檔:行 × 兩面證據對照表。2. DS ci.yml 全新消費端那步改呼叫同一支(BL-511 的 http / 封閉網路回合併進來,不留兩份)。3. 產品端受管治理檢查(擴既有 scripts/governance-check.mjs,不另寫新閘):.github/workflows/*.yml 有發布到 npm 的步驟,同一 workflow 在那步之前沒呼叫共用驗證 → 紅,訊息白話寫出要加的那一行;fixture 三面(有發布沒呼叫紅 / 有呼叫綠 / 沒發布不適用)+ 拿掉判定要看到測試紅;DS 自己的發布流程也要過同一條。4. 消費者文件一處(template README 或 docs/04-ds-upgrade.md,其他放指向);變更帳本記成「需要產品改程式」(props-naming.md「相容政策」),附 TT app-examples-release.yml 改前 / 改後當範例,不點名成必做對象。5. 世界級對照 ≥ 3 家一手出處(URL + 逐字引文),寫進規則住處;找不到照實寫幾家。6. 發版後照 consumer-feedback-triage Step 7 告知 TT 編號與要改的一行(TT 的 ENG-23 等這一項)。",
+      "suggestion": "1. 共用驗證放受管 scripts/ 路徑、一行呼叫,自起測試鏡像(scripts/lib/fake-npm-mirror.mjs 有 requireToken),http / https / 封閉網路三種模式各建全新專案跑到建置成功,並各跑一輪升級:上一版建的專案升到候選版(DS 的 sync-all;有產品套件的接著跑產品自己的更新指令,例 app-examples-update)後建置成功;只開 npm 的模式在 BL-516 落地後加入同一支;斷言 workspace(TT)要求的六條:要登入的 registry、匿名請求 401(對照組)、受測套件與 DS 套件 tarball 都經該 registry、lockfile 每筆 resolved 都經該 registry 下載(用鏡像請求紀錄逐筆比、不抽樣)、init(npm exec)與 setup:all 都走該 registry、建出來的 repo 建置得起來;第 1、2 條至少 https 與 http 各一回合。做不到的寫進發版說明改由什麼保證。交件附六條 × 斷言 檔:行 × 兩面證據對照表。每一回合(含升級後)跑 repo 自己 CI 的同一組步驟(範本 .github/workflows/audit.yml:setup:all、typecheck、lint:imports、governance:check、build;audit:a11y 在封閉網路照 BL-021 印提醒),不只建置;封閉網路與只開 npm 的回合在網路真的斷掉的環境裡跑、只留 registry 可連(不靠 proxy 環境變數),附「不理 proxy 的連線必失敗」對照組 —— DS 側 0.1.0-beta.164 的 BL-516 先做，本項併成同一支、產品發版照用。2. DS ci.yml 全新消費端那步改呼叫同一支(BL-511 的 http / 封閉網路回合併進來,不留兩份)。3. 產品端受管治理檢查(擴既有 scripts/governance-check.mjs,不另寫新閘):.github/workflows/*.yml 有發布到 npm 的步驟,同一 workflow 在那步之前沒呼叫共用驗證 → 紅,訊息白話寫出要加的那一行;fixture 三面(有發布沒呼叫紅 / 有呼叫綠 / 沒發布不適用)+ 拿掉判定要看到測試紅;DS 自己的發布流程也要過同一條。4. 消費者文件一處(template README 或 docs/04-ds-upgrade.md,其他放指向);變更帳本記成「需要產品改程式」(props-naming.md「相容政策」),附 TT app-examples-release.yml 改前 / 改後當範例,不點名成必做對象。5. 世界級對照 ≥ 3 家一手出處(URL + 逐字引文),寫進規則住處;找不到照實寫幾家。6. 發版後照 consumer-feedback-triage Step 7 告知 TT 編號與要改的一行(TT 的 ENG-23 等這一項)。",
       "source": [
         {
           "date": "2026-12-14",
           "quote": "照你建議，但確保TT知道每次發版要確保http也能順利安裝並建置等價環境",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "所以bl-516做完之後，原本只能透過cli安裝外部npm package且其他外網都沒辦法連線的環境也能透過sync all升版？這個環境每次在ds和workspace發版都會檢查是否能順利建置並運行確保極盡等價？",
           "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
         }
       ],
@@ -17766,8 +17771,8 @@
         "2026-12-14 workspace(TT)請求原文:notes/b163/triage-tt-2026-12-14-raw.md 第二則(要讓自己的測試 registry 退場前逐條對照六條;沒涵蓋的會回報、不自己留一套)。唯讀核對 workspace apps/repo-health/scripts/lib/app-examples-test-registry.mjs:3(https、要登入、沒帶就 401)、:28-35(classify local-packument / local-tarball / packument / tarball / other)、:86-98(驗 Authorization、轉送官方)屬實。",
         "2026-12-14 撤回「DS 發版讀回步驟檢查 TT 發布流程」:DS 是通用產品,讀單一產品 repo 內部檔 = 綁死特定產品、權責顛倒、其他產品照不到;改由產品自己 CI 的受管治理檢查判(user 回「照你建議」)。",
         "2026-12-14 由 BL-511 拆出:user「這東西不是小小的嗎？為何要修那麼久？」「Hotfix可以盡快解決當務之急，其他排在下一版沒關係」→ hotfix 只做解卡核心,本項移到 0.1.0-beta.164;TT 已回 ENG-23 等本項編號再補列。",
-        "defense-health/list-growth/gaps/22",
-        "2026-12-14 目標覆蓋核對(goal-review,claude-fable-5-2,合回 c3ad32b1)新增缺口 G-30(quality 塊,接手 BL-514):「下游裝不起來」這類錯不在出過的錯那張表、也不進下游回報趨勢(consumerReportTrend 只數 kind === consumer-report,scripts/lib/defense-health.mjs),缺口 21 → 22,由本項點名。"
+        "2026-12-14 查證升級的發版檢查現況:DS ci.yml:4108 起「Fresh consumer and upgrade dry-run」的 --upgrade-dry-run(:4169)把 npm 上一版的專案升到本 commit 打包的候選,只經本機 TLS 假鏡像(https);0.1.0-beta.163 加的 http / 封閉網路回合只做全新安裝、不含升級。app-examples 發版前會把上一版建的 repo 更新到新版(workspace apps/repo-health/app-examples/README.md:112-114),測試 registry 是要 token 的 https(同檔 :76-77)。user 2026-12-14「升級這件事情，之後ds和tt那個package每次發版都會檢查是否可以順利運行？」→ suggestion 1 加升級回合,由 suggestion 3 的受管治理檢查確保產品發布流程也跑。",
+        "2026-12-14 查 163 的封閉網路回合:消費端 HTTPS_PROXY 指向沒人聽的本機埠(scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs:461、:485),不理 proxy 的程式仍可連外 → 可能假綠;各回合只跑 setup:all 與 build(同檔 :503-515),範本自己的 CI(template/ds-product-template/.github/workflows/audit.yml)另有 typecheck、lint:imports、governance:check、audit:a11y。"
       ],
       "quoteCoverage": [
         {
@@ -17775,9 +17780,21 @@
           "sentence": "照你建議，但確保TT知道每次發版要確保http也能順利安裝並建置等價環境",
           "state": "open",
           "reason": "TT 已知道(2026-12-14 兩則訊息,ENG-23);機械確保 = suggestion 3 產品端受管規則,還沒做"
+        },
+        {
+          "source": 1,
+          "sentence": "所以bl-516做完之後，原本只能透過cli安裝外部npm package且其他外網都沒辦法連線的環境也能透過sync all升版？",
+          "state": "open",
+          "reason": "已答：可以(宣告後、repo 已在 0.1.0-beta.164 以上;第一次從 163 以前升要外網機器);由 0.1.0-beta.164 BL-516 落地，本項只承接產品側"
+        },
+        {
+          "source": 1,
+          "sentence": "這個環境每次在ds和workspace發版都會檢查是否能順利建置並運行確保極盡等價？",
+          "state": "open",
+          "reason": "DS 側(真斷網、只准官方、跑 repo 自己 CI 同一組步驟)由 0.1.0-beta.164 BL-516 做;workspace 側每次發版跑同一支由本項 suggestion 1、3 保證"
         }
       ],
-      "verifiedAt": "908917564"
+      "verifiedAt": "a6c5f1aa3"
     },
     {
       "id": "BL-516",
@@ -17792,7 +17809,7 @@
       "order": 87,
       "orderReason": "你 2026-12-14 說有真實環境「只能安裝外部的 npm package,其他外網都是無法存取的」:0.1.0-beta.163 已讓這種環境建得起來,但下一次升級 sync-all 在那裡跑不完 → 0.1.0-beta.164 做,與 BL-514 同一批",
       "title": "只連得到 npm 的環境(經內部鏡像或直連官方,GitHub / Sigstore 都不通)也能升級:sync-all 在該環境跑完、仍驗得出拿到的是 DS 正式發布的內容;直連官方 registry 時也能宣告封閉網路",
-      "suggestion": "1. 先查證(兩面實跑,不憑讀程式):(a) 只開 npm、其他外網全斷時,現行 sync-all 停在哪一步、錯誤訊息是什麼 —— 讀程式推得要 GitHub releases API(scripts/sync-all.mjs:1740)、Sigstore 信任根(tuf-repo-cdn.sigstore.dev)、鏡像沒轉送的端點再走 registry.npmjs.org(template docs/04-ds-upgrade.md:173);(b) 直連 registry.npmjs.org、沒有鏡像、Sigstore 不通時 setup:all 會不會在簽章檢查失敗 —— 讀程式推得會(scripts/lib/governance-dependency-bootstrap.mjs 沒鏡像時跑 npm audit signatures,它一律先取 Sigstore 信任根),而 governance/npm-registry.json 寫官方網址會被拒(scripts/lib/npm-registry-mirror.mjs「names the official registry」那行),所以這種環境目前沒辦法宣告封閉網路。2. 升級:消費者明確宣告後,sync-all 只靠 npm 拿得到的東西驗證發布內容(例:驗證所需的發布清單隨 npm 套件一起發布、以 registry 簽章驗;連不到 Sigstore 時來源證明照安裝的封閉網路規則改成提醒、不擋);沒宣告照舊 fail closed,不做連不到就自動降級。做法先列出每一個外連各自保證什麼、拿掉後由什麼補上,寫進規則住處。3. 直連官方 registry 也能宣告封閉網路(設定形狀由實作者照既有 npm-registry.json 契約定,不另開新設定檔)。4. 驗證回合放進 BL-514 的共用安裝驗證(DS CI 與有發布 npm 套件的產品發布流程都呼叫同一支,產品端由 BL-514 的受管治理檢查確保有呼叫):只開 npm(經鏡像 / 直連官方)、其他外網全斷 → 用上一版建的專案 sync-all 升到候選版(有產品套件的再跑產品自己的更新指令)並建置成功;對照組:沒宣告要紅。不另寫一份。5. 文件(含發版說明):寫明用 0.1.0-beta.163 或更早建的 repo,第一次升到含本項的版本仍要在同時連得到鏡像與外網的機器上做,之後才能在只開 npm 的環境裡升級(升級時只執行 protected main 上既有的程式,template README.md:282、docs/04-ds-upgrade.md:157);template docs/04-ds-upgrade.md:173 與 README「Company npm registry mirror」改寫,一處寫、其他放指向。6. 發版後照 consumer-feedback-triage Step 7 告知 TT。",
+      "suggestion": "1. 先查證(兩面實跑,不憑讀程式):(a) 只開 npm、其他外網全斷時,現行 sync-all 停在哪一步、錯誤訊息是什麼 —— 讀程式推得要 GitHub releases API(scripts/sync-all.mjs:1740)、Sigstore 信任根(tuf-repo-cdn.sigstore.dev)、鏡像沒轉送的端點再走 registry.npmjs.org(template docs/04-ds-upgrade.md:173);(b) 直連 registry.npmjs.org、沒有鏡像、Sigstore 不通時 setup:all 會不會在簽章檢查失敗 —— 讀程式推得會(scripts/lib/governance-dependency-bootstrap.mjs 沒鏡像時跑 npm audit signatures,它一律先取 Sigstore 信任根),而 governance/npm-registry.json 寫官方網址會被拒(scripts/lib/npm-registry-mirror.mjs「names the official registry」那行),所以這種環境目前沒辦法宣告封閉網路。2. 升級:消費者明確宣告後,sync-all 只靠 npm 拿得到的東西驗證發布內容(例:驗證所需的發布清單隨 npm 套件一起發布、以 registry 簽章驗;連不到 Sigstore 時來源證明照安裝的封閉網路規則改成提醒、不擋);沒宣告照舊 fail closed,不做連不到就自動降級。做法先列出每一個外連各自保證什麼、拿掉後由什麼補上,寫進規則住處。3. 直連官方 registry 也能宣告封閉網路(設定形狀由實作者照既有 npm-registry.json 契約定,不另開新設定檔)。4. 驗證回合放進 BL-514 的共用安裝驗證(DS CI 與有發布 npm 套件的產品發布流程都呼叫同一支,產品端由 BL-514 的受管治理檢查確保有呼叫):只開 npm(經鏡像 / 直連官方)、其他外網全斷 → 用上一版建的專案 sync-all 升到候選版(有產品套件的再跑產品自己的更新指令)並建置成功;對照組:沒宣告要紅。不另寫一份。5. 文件(含發版說明):寫明用 0.1.0-beta.163 或更早建的 repo,第一次升到含本項的版本仍要在同時連得到鏡像與外網的機器上做,之後才能在只開 npm 的環境裡升級(升級時只執行 protected main 上既有的程式,template README.md:282、docs/04-ds-upgrade.md:157);template docs/04-ds-upgrade.md:173 與 README「Company npm registry mirror」改寫,一處寫、其他放指向。6. 發版後照 consumer-feedback-triage Step 7 告知 TT。 7.(2026-12-14 協調者補)真的斷網、不靠 proxy 環境變數:新的「只開 npm」回合與 0.1.0-beta.163 既有的 http / 封閉網路回合(同族一起改),消費端那幾步在網路真的斷掉的環境裡跑、只留 registry 可連(作法自選,例 Docker internal network 或 network namespace 加 allowlist);對照組:在裡面用不理 proxy 的方式連 github.com 必失敗、拿掉隔離就連得到。8. 只准連官方:「直連官方 registry」那一種用只放行 registry.npmjs.org 的 allowlist 模擬,連其他任何主機都要失敗(對照組同上)。9. 跑到「運行」不只建置:每一回合(含升級後)跑 repo 自己 CI 的同一組步驟(範本 .github/workflows/audit.yml:setup:all、typecheck、lint:imports、governance:check、build;audit:a11y 在封閉網路照 BL-021 印提醒、不讓整輪失敗,一般網路照跑);job 時間上限不夠就照實調並寫明實測分鐘數。三條都照兩面對照證明(user 原話「所以bl-516做完之後…確保極盡等價？」住 BL-514:同一句原話只對應一項,governance/backlog/README.md 第 11 條)。0.1.0-beta.164 起 BL-514 併進同一版:共用驗證只寫一支,本項的「只開 npm」升級回合是它的一種模式。",
       "source": [
         {
           "date": "2026-12-14",
@@ -17891,7 +17908,7 @@
               "text": "和tt那個package每次發版都會檢查是否可以順利運行？",
               "state": "out-of-scope",
               "to": "BL-514",
-              "reason": "產品端(有發布 npm 套件的產品,如 app-examples)發版流程呼叫同一支共用驗證 = BL-514,排在 0.1.0-beta.165;164 只做 DS 這一側"
+              "reason": "產品端(有發布 npm 套件的產品,如 app-examples)發版流程呼叫同一支共用驗證 = BL-514,2026-12-14 併進 0.1.0-beta.164 同一版"
             }
           ]
         }
