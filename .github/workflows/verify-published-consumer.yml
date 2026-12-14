@@ -97,11 +97,12 @@ jobs:
         with:
           persist-credentials: false
 
-      # Node 取被測 repo 自己的版本檔(全新專案的 scripts/.node-version 由範本帶出去);PATH 上不是那一版 → 共用驗證儀器失效
+      # Node:DS workflow 讀正本 .node-version(node-version-ssot N3);全新專案的 scripts/.node-version 與它逐位元組相同(N2)。
+      # 共用驗證另讀建出來那個 repo 自己的 setup-node 設定,PATH 上不是那一版 → 儀器失效
       - name: Setup Node(the consumer repo's own version file)
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version-file: scripts/.node-version
+          node-version-file: .node-version
           cache: npm
 
       - name: Isolation self-check

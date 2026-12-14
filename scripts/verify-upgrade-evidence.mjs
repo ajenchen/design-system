@@ -950,7 +950,7 @@ export async function reconstructExpectedUpgrade({
       })
     }
     const packages = exactInstalledUpgradePackages(sandbox, expectedVersion, trustPolicy, registryPolicy)
-    // BL-197 發版前的升級 dry-run(scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs --upgrade-dry-run)停在這裡:
+    // BL-197 發版前的升級 dry-run(0.1.0-beta.164 起:scripts/lib/registry-install-runner.mjs --mode=https-auth --round=upgrade)停在這裡:
     // 差集已裁決(introduced 一律在上一行之前擋下)、候選是鎖檔精確安裝的那一份(packages 帶 integrity,呼叫端比對本 commit 打包的位元組)。
     // 之後的出處驗證要已發布的 GitHub Release 與 npm attestation,發版前不可能有,所以 dry-run 不往下走、也不產生任何可套用的證據。
     if (stopAfterDependencyAudit) {

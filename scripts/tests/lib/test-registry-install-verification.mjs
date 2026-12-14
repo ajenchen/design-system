@@ -1,13 +1,14 @@
 // scripts/tests/lib/test-registry-install-verification.mjs — 共用安裝驗證的純函式與出口代理(0.1.0-beta.164,BL-514 / BL-516)
+// @implements infra/governance/release-workflow.json#steps.id=readback 「npm-exact-version-fresh-consumer」 sha:adbe21f60090
 //
 // 不連網、不需要 sudo:參數、四種模式、候選角色、這個 repo 自己的 CI 步驟讀法(真的範本 audit.yml)、Node 版本檔、
-// 封閉格補跑的建置、隔離探針的判定(三台必須連不到)、本機起一個攔截式代理(測試 CA 由 openssl 現做)兩面量。
+// 封閉格補跑的建置、隔離探針的判定(三台必須連不到)、本機起一個攔截式代理(測試 CA 以 Node crypto 現做)兩面量。
 // 真斷網的端到端在 CI 的 verify-fresh-consumer 八格(scripts/lib/registry-install-runner.mjs)。每一題都有綠面與弄壞必紅的那一面。
 import assert from 'node:assert/strict'
-import { spawn, spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { X509Certificate, createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto'
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer as createHttpsServer, request as httpsRequest } from 'node:https'
+import * as net from 'node:net'
 import { connect } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -19,7 +20,9 @@ import {
   BLOCKED_HOSTS,
   CLOSED_NETWORK_ITEMS,
   CONNECT_PROBE_SOURCE,
+  connectProbe,
   INSTALL_MODES,
+  InstrumentFailure,
   MODE_IDS,
   PLAYWRIGHT_BROWSER_NOTICE_CODE,
   PUBLISHED_MODE_IDS,
@@ -29,6 +32,7 @@ import {
   isolationProbeTargets,
   judgeIsolationProbes,
   leafCertificateExtensions,
+  lockDownloadReport,
   modeById,
   nodeVersionMatches,
   parseVerifyArgs,
@@ -99,19 +103,19 @@ test('參數:產品一行呼叫、發布後、隔離自檢;寫錯一律 UsageErr
   ]) assert.throws(() => parseVerifyArgs(argv), (error) => error instanceof UsageError && pattern.test(error.message), JSON.stringify(argv))
 })
 
-test('候選角色:產品 = 唯一 -init / -update bin,沒給上一版 = 升級跳過;設計系統 = 三個套件、升級走交易', () => {
+test('候選角色:產品 = 唯一 -init / -update bin,第一版(--first-release)= 升級跳過;設計系統 = 三個套件、升級走交易', () => {
   const product = { name: 'app-examples', version: '1.2.0', bin: { 'app-examples-init': 'bin/init.mjs', 'app-examples-update': 'bin/update.mjs' } }
-  const first = planCandidates({ manifests: [product] })
+  const first = planCandidates({ manifests: [product], firstRelease: true })
   assert.deepEqual(first.init, { package: 'app-examples', version: '1.2.0', bin: 'app-examples-init' })
   assert.equal(first.update, null)
-  assert.deepEqual(first.previous, { source: 'none', version: null }, '沒給 --previous:升級回合印 SKIPPED,不是通過')
+  assert.deepEqual(first.previous, { source: 'first-release', version: null }, '--first-release:升級回合印 SKIPPED,不是通過')
   const withPrevious = planCandidates({ manifests: [product], previousManifest: { name: 'app-examples', version: '1.1.0' } })
   assert.equal(withPrevious.update.bin, 'app-examples-update')
   assert.deepEqual(withPrevious.previous, { source: 'tarball', version: '1.1.0' })
   assert.throws(() => planCandidates({ manifests: [product], previousManifest: { name: 'app-examples', version: '1.2.0' } }), /不比候選 1\.2\.0 舊/)
   assert.throws(() => planCandidates({ manifests: [product], previousManifest: { name: 'other', version: '1.1.0' } }), /不是 init 的套件/)
-  assert.throws(() => planCandidates({ manifests: [{ ...product, bin: { 'a-init': 'x', 'b-init': 'y' } }] }), /-init 結尾的 bin 有 2 個/)
-  assert.equal(planCandidates({ manifests: [{ ...product, bin: { 'a-init': 'x', 'b-init': 'y' } }], initBin: 'b-init' }).init.bin, 'b-init')
+  assert.throws(() => planCandidates({ manifests: [{ ...product, bin: { 'a-init': 'x', 'b-init': 'y' } }], firstRelease: true }), /-init 結尾的 bin 有 2 個/)
+  assert.equal(planCandidates({ manifests: [{ ...product, bin: { 'a-init': 'x', 'b-init': 'y' } }], initBin: 'b-init', firstRelease: true }).init.bin, 'b-init')
   const ds = [
     { name: '@qijenchen/design-system', version: '0.1.0-beta.164', bin: { 'qijenchen-ds-init': 'cli-init.mjs' } },
     { name: '@qijenchen/storybook-config', version: '0.1.0-beta.164' },
@@ -211,21 +215,60 @@ test('代理請求判定:只放行名單上的 CONNECT,其他主機 403、不是
   assert.equal(proxyDecision(parseProxyRequestHead('garbage'), allow).status, 400)
 })
 
+// 測試 CA 與 leaf 以 Node 內建 crypto 現做(EC P-256;不 spawn openssl:harness 只准審過的執行檔)。DER 只寫這裡用到的幾種型別。
+const der = (tag, content) => {
+  const length = content.length < 128 ? Buffer.from([content.length]) : (() => { const bytes = []; for (let n = content.length; n > 0; n >>= 8) bytes.unshift(n & 0xff); return Buffer.from([0x80 | bytes.length, ...bytes]) })()
+  return Buffer.concat([Buffer.from([tag]), length, content])
+}
+const derSeq = (...parts) => der(0x30, Buffer.concat(parts))
+const derOid = (text) => {
+  const [first, second, ...rest] = text.split('.').map(Number)
+  const bytes = [40 * first + second]
+  for (const value of rest) { const chunk = [value & 0x7f]; for (let n = value >> 7; n > 0; n >>= 7) chunk.unshift(0x80 | (n & 0x7f)); bytes.push(...chunk) }
+  return der(0x06, Buffer.from(bytes))
+}
+const derName = (cn) => derSeq(der(0x31, derSeq(derOid('2.5.4.3'), der(0x0c, Buffer.from(cn)))))
+const derTime = (date) => der(0x17, Buffer.from(`${date.toISOString().slice(2, 19).replace(/[-:T]/g, '')}Z`))
+const derExtension = (oid, critical, value) => derSeq(derOid(oid), ...(critical ? [der(0x01, Buffer.from([0xff]))] : []), der(0x04, value))
+const ECDSA_SHA256 = () => derSeq(derOid('1.2.840.10045.4.3.2'))
+function issueCertificate({ subject, issuer, publicKey, signingKey, extensions }) {
+  const now = Date.now()
+  const serial = randomBytes(8); serial[0] = (serial[0] & 0x7f) | 0x01
+  const tbs = derSeq(
+    der(0xa0, der(0x02, Buffer.from([2]))), der(0x02, serial), ECDSA_SHA256(), derName(issuer),
+    derSeq(derTime(new Date(now - 60 * 60 * 1000)), derTime(new Date(now + 24 * 60 * 60 * 1000))), // 時間窗相對於現在(M37 第九種形狀)
+    derName(subject), publicKey.export({ type: 'spki', format: 'der' }), der(0xa3, derSeq(...extensions)),
+  )
+  const certificate = derSeq(tbs, ECDSA_SHA256(), der(0x03, Buffer.concat([Buffer.from([0]), sign('sha256', tbs, signingKey)])))
+  return `-----BEGIN CERTIFICATE-----\n${certificate.toString('base64').match(/.{1,64}/g).join('\n')}\n-----END CERTIFICATE-----\n`
+}
+/** 測試 CA(CA:TRUE、keyCertSign + cRLSign)簽一張 leaf(SAN = registry.npmjs.org、127.0.0.1)。CA 私鑰不出這個函式。 */
+function makeTestCertificates() {
+  const ca = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
+  const leaf = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
+  const caPem = issueCertificate({
+    subject: 'egress test CA', issuer: 'egress test CA', publicKey: ca.publicKey, signingKey: ca.privateKey,
+    extensions: [derExtension('2.5.29.19', true, derSeq(der(0x01, Buffer.from([0xff])))), derExtension('2.5.29.15', true, der(0x03, Buffer.from([0x01, 0x06])))],
+  })
+  const leafPem = issueCertificate({
+    subject: 'registry.npmjs.org', issuer: 'egress test CA', publicKey: leaf.publicKey, signingKey: ca.privateKey,
+    extensions: [derExtension('2.5.29.17', false, derSeq(der(0x82, Buffer.from('registry.npmjs.org')), der(0x87, Buffer.from([127, 0, 0, 1]))))],
+  })
+  return { caPem, leafPem, leafKeyPem: leaf.privateKey.export({ type: 'pkcs8', format: 'pem' }) }
+}
+
 test('攔截式代理(本機實跑):信任測試 CA 的用戶端經代理拿得到 registry 的回應;不信任 → TLS 失敗;其他主機 403;紀錄有 Host', async (t) => {
-  const openssl = spawnSync('openssl', ['version'], { encoding: 'utf8' })
-  assert.equal(openssl.status, 0, '這支測試要 openssl 現做測試 CA(CI 的 ubuntu 與 macOS 都有);沒有 = 儀器失效,不跳過')
   const dir = realpathSync(mkdtempSync(join(realpathSync(tmpdir()), 'egress-intercept-')))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const at = (name) => join(dir, name)
-  const ssl = (args) => {
-    const result = spawnSync('openssl', args, { encoding: 'utf8' })
-    assert.equal(result.status, 0, `openssl ${args[0]}:${result.stderr}`)
-  }
-  ssl(['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', at('ca.key'), '-out', at('ca.pem'), '-days', '1', '-subj', '/CN=egress test CA', '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign,cRLSign'])
-  ssl(['req', '-newkey', 'rsa:2048', '-nodes', '-keyout', at('leaf.key'), '-out', at('leaf.csr'), '-subj', '/CN=registry.npmjs.org'])
-  writeFileSync(at('leaf.ext'), leafCertificateExtensions(INSTALL_MODES))
-  assert.match(readFileSync(at('leaf.ext'), 'utf8'), /DNS:registry\.npmjs\.org/)
-  ssl(['x509', '-req', '-in', at('leaf.csr'), '-CA', at('ca.pem'), '-CAkey', at('ca.key'), '-CAcreateserial', '-out', at('leaf.pem'), '-days', '1', '-extfile', at('leaf.ext')])
+  // runner 交給 openssl 的 leaf 擴充欄(CI 的 Linux 上真的簽那一張)至少要含 registry.npmjs.org
+  assert.match(leafCertificateExtensions(INSTALL_MODES), /DNS:registry\.npmjs\.org/)
+  const certificates = makeTestCertificates()
+  for (const [name, content] of [['ca.pem', certificates.caPem], ['leaf.pem', certificates.leafPem], ['leaf.key', certificates.leafKeyPem]]) writeFileSync(at(name), content)
+  const caCertificate = new X509Certificate(certificates.caPem)
+  const leafCertificate = new X509Certificate(certificates.leafPem)
+  assert.ok(caCertificate.ca && leafCertificate.checkIssued(caCertificate) && leafCertificate.verify(caCertificate.publicKey), '現做的 leaf 由測試 CA 簽、CA 是 CA')
+  assert.equal(leafCertificate.checkHost('registry.npmjs.org'), 'registry.npmjs.org')
   const target = createHttpsServer({ key: readFileSync(at('leaf.key')), cert: readFileSync(at('leaf.pem')) }, (req, res) => res.end(`target ${req.method} ${req.url}`))
   await new Promise((done) => target.listen(0, '127.0.0.1', done))
   t.after(() => target.close())
@@ -259,7 +302,7 @@ test('攔截式代理(本機實跑):信任測試 CA 的用戶端經代理拿得�
   assert.equal(entries.filter((entry) => entry.allowed === false && entry.status === 403).length, BLOCKED_HOSTS.length)
 })
 
-test('探針原始碼:CONNECT 目標讀回狀態碼、連不上回錯誤碼(本機兩面)', async (t) => {
+test('探針:CONNECT 目標讀回狀態碼、連不上回錯誤碼(本機兩面)', async (t) => {
   const listener = (await import('node:net')).createServer((socket) => socket.once('data', () => socket.end('HTTP/1.1 403 Forbidden\r\n\r\n')))
   await new Promise((done) => listener.listen(0, '127.0.0.1', done))
   t.after(() => listener.close())
@@ -269,18 +312,62 @@ test('探針原始碼:CONNECT 目標讀回狀態碼、連不上回錯誤碼(本�
   const deadPort = dead.address().port
   await new Promise((done) => dead.close(done))
   const targets = [{ label: 'denied', host: '127.0.0.1', port, connect: 'github.com:443' }, { label: 'dead', host: '127.0.0.1', port: deadPort }]
-  // 非同步起子行程:本行程的 listener 要在探針等回應時照常收發(spawnSync 會卡住本行程的事件迴圈)
-  const stdout = await new Promise((done, fail) => {
-    const child = spawn(process.execPath, ['-e', CONNECT_PROBE_SOURCE, JSON.stringify(targets)], { stdio: ['ignore', 'pipe', 'inherit'] })
-    let out = ''
-    child.stdout.on('data', (part) => { out += part })
-    child.once('error', fail)
-    child.once('exit', (code) => (code === 0 ? done(out) : fail(new Error(`探針結束碼 ${code}`))))
-  })
-  const parsed = JSON.parse(stdout.trim().split('\n').at(-1))
+  // 在本行程直接呼叫(CONNECT_PROBE_SOURCE 就是這個函式的原始碼,下一行釘住)
+  assert.ok(CONNECT_PROBE_SOURCE.includes(connectProbe.toString()), '子行程跑的探針 = connectProbe 的原始碼')
+  const parsed = await connectProbe(targets, net)
   assert.deepEqual(parsed.find((item) => item.label === 'denied'), { label: 'denied', error: null, ok: false, status: 403 })
   assert.equal(parsed.find((item) => item.label === 'dead').ok, false)
   assert.equal(parsed.find((item) => item.label === 'dead').error, 'ECONNREFUSED')
+})
+
+test('④ 鎖檔逐筆:optional 而且 npm ci 實際沒裝 → 跳過;非 optional 沒下載、optional 裝了卻沒下載 → 照紅(PR #197 CI 讀回)', () => {
+  const registry = 'http://10.231.2.1:4873/'
+  const lock = { packages: {
+    '': { name: 'demo' },
+    'node_modules/react': { version: '19.0.0', resolved: `${registry}react/-/react-19.0.0.tgz` },
+    // 只被 wasm32 binding 依賴、本身沒標平台:平台判定是「裝」,npm ci 實際不裝
+    'node_modules/@emnapi/core': { version: '1.9.2', resolved: `${registry}@emnapi/core/-/core-1.9.2.tgz`, optional: true },
+    'node_modules/@napi-rs/wasm-runtime': { version: '1.0.7', resolved: `${registry}@napi-rs/wasm-runtime/-/wasm-runtime-1.0.7.tgz`, optional: true },
+    'node_modules/bundled/inner': { version: '1.0.0', resolved: `${registry}inner/-/inner-1.0.0.tgz`, inBundle: true },
+  } }
+  const served = (paths) => paths.map((path) => ({ method: 'GET', status: 200, path }))
+  const installed = { 'node_modules/react': {} }
+  const green = lockDownloadReport({ lock, registry, requests: served(['/react/-/react-19.0.0.tgz']), installed })
+  assert.deepEqual([green.checked, green.downloaded, green.missing, green.outside], [3, 1, [], []])
+  assert.deepEqual(green.optionalSkipped, ['node_modules/@emnapi/core', 'node_modules/@napi-rs/wasm-runtime'])
+  // 弄壞:非 optional 沒下載 → 紅、指名它
+  const notServed = lockDownloadReport({ lock, registry, requests: [], installed })
+  assert.deepEqual(notServed.missing, ['node_modules/react(/react/-/react-19.0.0.tgz)'])
+  // 弄壞:optional 卻真的裝了、鏡像沒送過 → 紅(裝進來的東西沒經這個 registry)
+  const installedButNotServed = lockDownloadReport({ lock, registry, requests: served(['/react/-/react-19.0.0.tgz']), installed: { ...installed, 'node_modules/@emnapi/core': {} } })
+  assert.deepEqual(installedButNotServed.missing, ['node_modules/@emnapi/core(/@emnapi/core/-/core-1.9.2.tgz)'])
+  // resolved 不在這個 registry 底下 → outside
+  const outside = lockDownloadReport({ lock: { packages: { 'node_modules/x': { resolved: 'https://registry.npmjs.org/x/-/x-1.0.0.tgz' } } }, registry, requests: [], installed })
+  assert.deepEqual(outside.outside, ['node_modules/x → https://registry.npmjs.org/x/-/x-1.0.0.tgz'])
+  // 讀不到實際裝了什麼 = 儀器失效(不是當成全都沒裝)
+  for (const bad of [undefined, null, [], 'x']) assert.throws(() => lockDownloadReport({ lock, registry, requests: [], installed: bad }), InstrumentFailure)
+})
+
+test('升級回合要保證會跑:產品沒給 --previous 也沒給 --first-release → 儀器失效、寫出兩種寫法;--first-release 才跳過', () => {
+  const product = [{ name: 'acme-workspace', version: '2.0.0', bin: { 'acme-init': 'init.mjs', 'acme-update': 'update.mjs' } }]
+  assert.throws(() => planCandidates({ manifests: product }), (error) => error instanceof InstrumentFailure && /--previous=/.test(error.message) && /--first-release/.test(error.message))
+  assert.equal(planCandidates({ manifests: product, rounds: ['fresh'] }).previous.source, 'none', '只跑全新那一格不需要上一版')
+  assert.equal(planCandidates({ manifests: product, firstRelease: true }).previous.source, 'first-release')
+  assert.equal(planCandidates({ manifests: product, previousManifest: { name: 'acme-workspace', version: '1.9.0' } }).update.bin, 'acme-update')
+  const designSystem = ['@qijenchen/design-system', '@qijenchen/storybook-config', '@qijenchen/design-system-template-react19'].map((name) => ({
+    name, version: '0.1.0-beta.164', ...(name === '@qijenchen/design-system' ? { bin: { 'ds-init': 'x.mjs' } } : {}),
+  }))
+  assert.equal(planCandidates({ manifests: designSystem }).previous.source, 'npm', '設計系統照舊自動取上一版')
+  assert.throws(() => planCandidates({ manifests: designSystem, firstRelease: true }), InstrumentFailure)
+  // 參數兩面
+  assert.equal(parseVerifyArgs(['--candidate=a.tgz', '--first-release']).firstRelease, true)
+  assert.equal(parseVerifyArgs(['--candidate=a.tgz']).firstRelease, false)
+  for (const [argv, pattern] of [
+    [['--candidate=a.tgz', '--first-release', '--previous=b.tgz'], /擇一/],
+    [['--candidate=a.tgz', '--first-release=yes'], /不認得/],
+    [['--published=@qijenchen/design-system@0.1.0-beta.164', '--first-release'], /--first-release/],
+    [['--isolation-self-check', '--first-release'], /--first-release/],
+  ]) assert.throws(() => parseVerifyArgs(argv), (error) => error instanceof UsageError && pattern.test(error.message), argv.join(' '))
 })
 
 test('SHA512SUMS:sha512sum 的格式、照檔名排序、內容一動就不同', () => {

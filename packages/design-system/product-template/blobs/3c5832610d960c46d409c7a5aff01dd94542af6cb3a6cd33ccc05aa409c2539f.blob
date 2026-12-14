@@ -19,8 +19,8 @@
  *   升級:候選套件裡**唯一一個名字以 -update 結尾的 bin**(例 app-examples-update),或 --update-bin=<名>;
  *         在上一版建出的 repo 根目錄、經受測的 registry 跑 `npm exec --package=<套件>@<候選版號> -- <update bin>`(不帶參數),
  *         跑完 `git add -A && git commit`,再跑那個 repo 自己的 CI 步驟。設計系統不收 --update-bin(升級交易見下)。
- *   上一版:產品 = --previous=<上一版 .tgz>(與 init 套件同名、版號較舊;測試鏡像一起供應)。**沒給 = 升級回合印 SKIPPED(第一版沒有上一版),
- *         結果寫 skipped,不是通過**。設計系統 = npm 上比候選舊的最新一版(鏡像轉送上游)。
+ *   上一版:產品 = --previous=<上一版 .tgz>(與 init 套件同名、版號較舊;測試鏡像一起供應)。要跑升級回合卻沒給 = 儀器失效 exit 2;
+ *         真的是第一版寫 --first-release,升級回合印 SKIPPED,**結果寫 skipped,不是通過**。設計系統 = npm 上比候選舊的最新一版(鏡像轉送上游)。
  *   CI 步驟:**從被測的那個 repo 自己的 workflow 讀**(建出來或升級後的 repo;--ci-workflow=<路徑> 指定,預設 .github/workflows/audit.yml,
  *         沒有就找唯一一支 pull_request 觸發的)。讀不到、讀不懂、有對不上的步驟 → 紅(不猜、不默默少跑)。設計系統建出的 repo = 範本 audit.yml。
  *
@@ -80,7 +80,7 @@
  * ── TT 的六項(triage-tt-2026-12-14 第 24 行)在哪裡斷言 ──
  *   ① registry 要登入、② 匿名 401:anonymous-401 + h1/h3(https-auth 與 http-closed 各一輪)。
  *   ③ 候選與設計系統的 tarball 都經這個 registry:assertLockThroughRegistry(鏡像紀錄有候選的本機 200 GET;鎖檔裡的設計系統 tarball 也在紀錄)。
- *   ④ 鎖檔每一筆 resolved 都經這個 registry 下載:lockDownloadReport(逐筆對本格鏡像紀錄的 200 GET,不抽樣;平台不裝的 optional 另列)。
+ *   ④ 鎖檔每一筆 resolved 都經這個 registry 下載:lockDownloadReport(逐筆對本格鏡像紀錄的 200 GET,不抽樣;optional 而且 npm ci 實際沒裝的另列)。
  *   ⑤ init(npm exec)與 setup:all 都經這個 registry:buildRepo(init 那段時間的紀錄有 init 套件的 tarball)、runRepoCi(setup:all 那段時間有 tarball 下載)。
  *   ⑥ 建出的 repo 建得起來:runRepoCi(那個 repo 自己的 CI 步驟,含 npm run build,全過,且有 dist/index.html)。
  *   發布後模式沒有鏡像紀錄:③④⑤ 改看 resolved 全在 registry.npmjs.org、鎖檔 integrity = npm 讀回、出口紀錄只有 registry.npmjs.org(隔離保證別處連不到)。
@@ -101,9 +101,14 @@
  *   跑安裝步驟、:229-235 自備測試 CA 放進系統憑證庫 —— 本檔把兩件事收進共用驗證,產品不必各自寫。
  *
  * @gate-contract
- *   green(exit 0):每個指定的 (模式, 回合) 都跑完、斷言全過、對照組全照預期紅;產品沒給 --previous 的升級回合印 SKIPPED(不算綠,摘要照列)。
- *   red(exit 1):任一斷言不過(指名哪一格、哪一步、輸出最後幾行)。
- *   instrument-fail(exit 2):環境不夠(非 Linux、沒有免密碼 sudo、缺指令)、隔離自檢不成立、對照組量不到結果、參數寫錯、讀不到候選。
+ *   保證: 這次要發的套件(--candidate)在四種 registry 形狀(上方模式表)各自真的建得起全新專案、升得上去:init 與 setup:all 都經那個 registry、
+ *         鎖檔每一筆都經它下載、建出的 repo 跑它自己的 CI 步驟全過;封閉格真斷網(github.com / Sigstore 信任根 / Playwright CDN 證明連不到)
+ *         且五項逐項斷言。--published 對真的 registry.npmjs.org 在兩種官方形狀再驗已發布的那一版。
+ *   紅: 任一斷言不過 → exit 1,指名哪一格、哪一步(封閉格指名第幾項)、輸出最後幾行;每個對照組(上方清單)把被保證的東西弄壞一次,
+ *       沒照預期紅也是 exit 1。環境不夠(非 Linux、沒有免密碼 sudo、缺指令)、隔離自檢不成立、對照組量不到結果、參數寫錯、讀不到候選
+ *       = 儀器失效 exit 2(不冒充紅綠)。
+ *   綠: 每個指定的 (模式, 回合) 都跑完、斷言全過、對照組全照預期紅 → exit 0;不是抽籤:鎖檔逐筆比對不抽樣、每格開頭的隔離對照組
+ *       先證明儀器看得到「連不到」。產品標 --first-release 的升級回合印 SKIPPED(不算綠,摘要照列)。
  *   最後一行 `REGISTRY-INSTALL-RESULT {...}`(每格的結論);有 GITHUB_STEP_SUMMARY 就寫一張表。
  *
  * 出貨給產品 repo(與 registry-install-verification.mjs、fake-npm-mirror.mjs、registry-egress-gateway.mjs 同批受管);
@@ -460,7 +465,8 @@ function consumerEnvironments(cell, ctx, { proxyUrl = null } = {}) {
     if (hostProxy) Object.assign(base, { HTTPS_PROXY: hostProxy, NO_PROXY: ['127.0.0.1', 'localhost', process.env.NO_PROXY || process.env.no_proxy].filter(Boolean).join(',') })
   }
   const withToken = (env, value = ctx.token) => (cell.mode.auth ? { ...env, [TOKEN_VARIABLE]: value } : env)
-  const user = withToken({ ...base, ...(ctx.tls && !ctx.published ? { NODE_EXTRA_CA_CERTS: ctx.tls.caPath } : {}) })
+  // 發布後的 official-proxy 也給:代理以測試 CA 重簽,使用者的 npm 照公司電腦的常見設定信任它(setup:all 與 CI 步驟只經系統憑證庫)
+  const user = withToken({ ...base, ...(ctx.tls ? { NODE_EXTRA_CA_CERTS: ctx.tls.caPath } : {}) })
   return { base, user, setup: withToken(base), withToken, userNpmrc }
 }
 
@@ -668,13 +674,16 @@ function assertInstallNotices(cell, setup, label) {
 /** ③ ④:鎖檔逐筆對本格鏡像紀錄;候選與設計系統的 tarball 經這個 registry。發布後模式沒有鏡像:resolved 全在官方 + integrity = npm 讀回。 */
 function assertLockThroughRegistry(cell, ctx, dir, { registry, mirror, label }) {
   const lock = JSON.parse(readFileSync(join(dir, 'package-lock.json'), 'utf8'))
-  const platform = { platform: process.platform, arch: process.arch, libc: process.platform === 'linux' ? 'glibc' : null }
-  const report = lockDownloadReport({ lock, registry, requests: mirror ? mirror.requests() : [], platform })
+  // npm ci 實際裝了什麼(npm 寫出的隱藏鎖檔):optional 而且沒裝的才不算漏
+  const hiddenLock = join(dir, 'node_modules', '.package-lock.json')
+  if (!existsSync(hiddenLock)) instrument(`[${cell.label}](${label})沒有 node_modules/.package-lock.json —— 讀不到 npm ci 實際裝了什麼`)
+  const installed = JSON.parse(readFileSync(hiddenLock, 'utf8')).packages
+  const report = lockDownloadReport({ lock, registry, requests: mirror ? mirror.requests() : [], installed })
   if (report.checked < 50) instrument(`[${cell.label}](${label})鎖檔只有 ${report.checked} 筆 resolved(全新專案應有數百筆)—— 不是真的安裝結果`)
   if (report.outside.length) cell.fail(`④(${label})鎖檔有 ${report.outside.length} 筆 resolved 不在 ${registry} 底下:\n  ${report.outside.join('\n  ')}`)
   if (mirror) {
     if (report.missing.length) cell.fail(`④(${label})鎖檔有 ${report.missing.length} 筆在本格鏡像紀錄裡沒有 200 下載:\n  ${report.missing.join('\n  ')}`)
-    else cell.note(`④(${label})鎖檔 ${report.checked} 筆 resolved 逐筆比對:${report.downloaded} 筆經這個 registry 下載、${report.platformSkipped.length} 筆是這個平台不裝的 optional`)
+    else cell.note(`④(${label})鎖檔 ${report.checked} 筆 resolved 逐筆比對:${report.downloaded} 筆經這個 registry 下載、${report.optionalSkipped.length} 筆是 optional、npm ci 實際沒裝的 optional`)
   } else if (!report.outside.length) cell.note(`④(${label})鎖檔 ${report.checked} 筆 resolved 全在 ${registry} 底下(發布後模式沒有鏡像紀錄;別處連不到由隔離對照組保證)`)
   for (const item of ctx.expected) {
     const entry = lock.packages?.[`node_modules/${item.name}`]
@@ -797,7 +806,7 @@ async function freshRound(cell, ctx, state) {
   const envs = consumerEnvironments(cell, ctx, { proxyUrl: state.proxyUrl })
   authLine(cell, envs, state.registry)
   const repo = buildRepo(cell, ctx, envs, state, { dir: join(cell.dir, 'repo'), version: ctx.plan.init.version, closedNetwork: cell.mode.closedNetwork, label: 'fresh' })
-  if (!repo) return
+  if (!repo) { cell.requireItems('fresh', [1, 2, 3, 5]); return }
   const ci = runRepoCi(cell, ctx, envs, repo.dir, { mirror: state.mirror, label: 'fresh' })
   if (!ci) return
   assertInstallNotices(cell, ci.setup, 'fresh')
@@ -812,7 +821,8 @@ async function upgradeRound(cell, ctx, state) {
   const envs = consumerEnvironments(cell, ctx, { proxyUrl: state.proxyUrl })
   authLine(cell, envs, state.registry)
   const designSystem = ctx.plan.kind === 'design-system'
-  const npmOnlyControl = cell.mode.controls.upgrade.includes('j')
+  // (j) 只對設計系統的升級交易有意義(產品的升級是它自己的更新指令):產品的 base 照該格宣告 closedNetwork
+  const npmOnlyControl = designSystem && cell.mode.controls.upgrade.includes('j')
   const base = buildRepo(cell, ctx, envs, state, {
     dir: join(cell.dir, 'base'), version: ctx.previousVersion, label: 'upgrade base',
     closedNetwork: cell.mode.closedNetwork && !npmOnlyControl,
@@ -982,8 +992,8 @@ let planTag = null
 async function runCell(cell, ctx) {
   const { mode } = cell
   const published = Boolean(ctx.published)
-  if (cell.round === 'upgrade' && ctx.plan.previous.source === 'none') {
-    cell.skipped = '產品沒給 --previous(第一版沒有上一版):升級回合跳過,不是通過'
+  if (cell.round === 'upgrade' && ctx.plan.previous.source === 'first-release') {
+    cell.skipped = '產品標 --first-release(第一版沒有上一版):升級回合跳過,不是通過'
     console.log(`SKIPPED [${cell.label}] ${cell.skipped}`)
     return
   }
@@ -1006,6 +1016,8 @@ async function runCell(cell, ctx) {
     if (mode.auth && mode.controls[cell.round].includes('anonymous-401')) await controlAnonymous401(cell, ctx, state.mirror)
     if (cell.round === 'fresh') await freshRound(cell, ctx, state)
     else await upgradeRound(cell, ctx, state)
+    // 封閉格:這一回合該有的項目(全新 1/2/3/5;升級 1–5)每一項都要有一個斷言;前面提早結束的,沒記到的那幾項指名紅
+    cell.requireItems(cell.round, cell.round === 'upgrade' ? [1, 2, 3, 4, 5] : [1, 2, 3, 5])
     if (state.gateway && mode.egress === 'proxy') {
       const entries = state.gateway.log()
       const denied = entries.filter((entry) => !entry.allowed)
@@ -1101,7 +1113,7 @@ export async function verifyRegistryInstall(argv) {
   } else {
     ctx.candidates = readCandidates(options.candidates)
     const previous = options.previous ? readCandidates([options.previous])[0] : null
-    ctx.plan = planCandidates({ manifests: ctx.candidates.map((item) => item.manifest), previousManifest: previous?.manifest ?? null, initBin: options.initBin, updateBin: options.updateBin })
+    ctx.plan = planCandidates({ manifests: ctx.candidates.map((item) => item.manifest), previousManifest: previous?.manifest ?? null, initBin: options.initBin, updateBin: options.updateBin, firstRelease: options.firstRelease, rounds: options.rounds })
     ctx.previousTarball = previous?.path ?? null
     ctx.expected = ctx.candidates.map((item) => ({
       name: item.name, version: item.version, integrity: item.integrity, source: '候選的位元組', local: true,

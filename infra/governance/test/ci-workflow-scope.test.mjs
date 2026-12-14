@@ -335,7 +335,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       if (!((job['timeout-minutes'] ?? 0) <= 25)) problems.push(`每格上限 ${job['timeout-minutes']} > 25`)
       if (JSON.stringify(job.strategy) !== JSON.stringify({ 'fail-fast': false, matrix: { mode: [...REGISTRY_INSTALL_MODES], round: [...REGISTRY_INSTALL_ROUNDS] } })) problems.push(`matrix 形狀不對:${JSON.stringify(job.strategy)}`)
       const runs = (job.steps ?? []).map((step) => step.run ?? '')
-      const selfCheck = runs.findIndex((run) => /node scripts\/lib\/registry-install-runner\.mjs --isolation-self-check --mode="\$MODE"/.test(run))
+      const selfCheck = runs.findIndex((run) => /node scripts\/lib\/registry-install-runner\.mjs --isolation-self-check --mode="\$\{\{ matrix\.mode \}\}"/.test(run))
       const main = runs.findIndex((run) => /node scripts\/lib\/registry-install-runner\.mjs --candidate="\$candidates" --mode="\$MODE" --round="\$ROUND"\s*$/m.test(run))
       if (selfCheck < 0) problems.push('沒有隔離自檢那一步')
       if (main < 0) problems.push('主步驟沒有呼叫共用驗證(帶 mode / round)')

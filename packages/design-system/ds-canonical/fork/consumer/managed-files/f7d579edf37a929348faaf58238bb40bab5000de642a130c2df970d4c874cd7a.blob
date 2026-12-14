@@ -14,12 +14,14 @@
 // 出貨給產品 repo(與 verify-registry-install.mjs 同批受管);只用 Node 內建模組。「是不是被直接執行」照出貨檔的寫法自己判(realpath 相等)。
 
 import { appendFileSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
+import { maxHeaderSize } from 'node:http'
 import { connect, createServer } from 'node:net'
 import { TLSSocket, connect as tlsConnect, rootCertificates } from 'node:tls'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const MAX_HEADER_BYTES = 16 * 1024
+// 請求頭上限跟 Node 自己的 HTTP 伺服器同一個值(http.maxHeaderSize,可由 --max-http-header-size 調),不另訂門檻
+const MAX_HEADER_BYTES = maxHeaderSize
 
 /** 純函式:CONNECT 請求的第一段(到空行為止)→ { method, authority, hostHeader }。讀不懂 = null。 */
 export function parseProxyRequestHead(text) {

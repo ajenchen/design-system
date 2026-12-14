@@ -78,7 +78,8 @@ const splitList = (value) => value.split(',').map((item) => item.trim()).filter(
 /**
  * 參數(全部 --鍵=值;寫法封閉,不認得的直接錯):
  *   --candidate=<a.tgz,b.tgz>  必填:要發的套件(npm pack 出來的檔),由測試鏡像自己供應
- *   --previous=<tgz>           選填:上一版(升級回合從它建 base);產品沒給 = 升級回合寫明跳過(第一版);設計系統沒給 = 讀 npm 上的上一版
+ *   --previous=<tgz>           上一版(升級回合從它建 base)。產品要升級回合時必給,或寫 --first-release;設計系統沒給 = 讀 npm 上的上一版
+ *   --first-release            產品的第一版(沒有上一版):升級回合印 SKIPPED(不算通過)。產品兩個都沒給又要跑升級回合 = 儀器失效 exit 2
  *   --mode=<id[,id]>           選填,預設全部(MODE_IDS)
  *   --round=<fresh|upgrade>    選填,預設兩個都跑
  *   --init-bin=<名>            選填:建全新專案的 bin(預設:候選套件裡唯一一個名字以 -init 結尾的 bin)
@@ -91,7 +92,7 @@ const splitList = (value) => value.split(',').map((item) => item.trim()).filter(
 export function parseVerifyArgs(argv) {
   const options = {
     candidates: [], previous: null, modes: [...MODE_IDS], rounds: [...ROUNDS], initBin: null, updateBin: null,
-    ciWorkflow: null, keep: false, isolationSelfCheck: false, published: null,
+    ciWorkflow: null, keep: false, isolationSelfCheck: false, published: null, firstRelease: false,
   }
   const seen = new Set()
   for (const arg of argv) {
@@ -114,6 +115,7 @@ export function parseVerifyArgs(argv) {
     else if (key === 'published') options.published = needValue()
     else if (key === 'keep' && value === undefined) options.keep = true
     else if (key === 'isolation-self-check' && value === undefined) options.isolationSelfCheck = true
+    else if (key === 'first-release' && value === undefined) options.firstRelease = true
     else throw new UsageError(`不認得的參數:${arg}`)
   }
   for (const id of options.modes) if (!MODE_IDS.includes(id)) throw new UsageError(`--mode 不認得 ${id}(可用:${MODE_IDS.join(' / ')})`)
@@ -121,11 +123,11 @@ export function parseVerifyArgs(argv) {
   if (!options.modes.length) throw new UsageError('--mode 是空的')
   if (!options.rounds.length) throw new UsageError('--round 是空的')
   if (options.isolationSelfCheck) {
-    if (options.candidates.length || options.previous || options.published) throw new UsageError('--isolation-self-check 不裝東西,不收 --candidate / --previous / --published')
+    if (options.candidates.length || options.previous || options.published || options.firstRelease) throw new UsageError('--isolation-self-check 不裝東西,不收 --candidate / --previous / --first-release / --published')
     return Object.freeze(options)
   }
   if (options.published !== null) {
-    if (options.candidates.length || options.previous) throw new UsageError('--published 驗 npm 上已發布的那一版,不收 --candidate / --previous')
+    if (options.candidates.length || options.previous || options.firstRelease) throw new UsageError('--published 驗 npm 上已發布的那一版,不收 --candidate / --previous / --first-release')
     const match = /^(@[a-z0-9._-]+\/[a-z0-9._-]+|[a-z0-9._-]+)@(.+)$/.exec(options.published)
     if (!match || !EXACT_VERSION.test(match[2])) throw new UsageError(`--published 要 <套件>@<exact 版號>(例 @qijenchen/design-system@0.1.0-beta.164),實際:${options.published}`)
     if (!seen.has('mode')) options.modes = [...PUBLISHED_MODE_IDS]
@@ -136,6 +138,7 @@ export function parseVerifyArgs(argv) {
     return Object.freeze(options)
   }
   if (!options.candidates.length) throw new UsageError('缺 --candidate=<要發的 .tgz,逗號分隔>')
+  if (options.firstRelease && options.previous) throw new UsageError('--first-release 與 --previous 只能擇一(有上一版就不是第一版)')
   for (const path of [...options.candidates, ...(options.previous ? [options.previous] : [])]) {
     if (!path.endsWith('.tgz')) throw new UsageError(`${path} 不是 npm pack 出來的 .tgz`)
   }
@@ -147,9 +150,11 @@ export function parseVerifyArgs(argv) {
  *   設計系統(候選含 @qijenchen/design-system):init = 它的 -init bin;升級 = 本 commit 的升級交易(verify-upgrade-evidence.mjs);
  *     上一版沒給 = 讀 npm 上比候選舊的最新一版(由鏡像轉送)。
  *   產品:init = 唯一一個 -init bin(或 --init-bin);升級 = 唯一一個 -update bin(或 --update-bin),在上一版建的專案裡以 npm exec 跑;
- *     上一版只認 --previous 的 tarball(必須與 init 套件同名、版號比候選舊);沒給 = 升級回合跳過(第一版)。
+ *     上一版只認 --previous 的 tarball(必須與 init 套件同名、版號比候選舊);要跑升級回合卻沒給 → 儀器失效,寫明兩種寫法
+ *     (--previous=<上一版 .tgz>,或第一版寫 --first-release —— 升級回合印 SKIPPED)。user:「每次在 ds 和 workspace 發版都會檢查能否建置並運行」
+ *     —— 升級回合不能因為少給一個參數就默默不跑。
  */
-export function planCandidates({ manifests, previousManifest = null, initBin = null, updateBin = null }) {
+export function planCandidates({ manifests, previousManifest = null, initBin = null, updateBin = null, firstRelease = false, rounds = ROUNDS }) {
   if (!Array.isArray(manifests) || manifests.length === 0) instrument('沒有候選套件')
   const names = manifests.map((manifest) => manifest?.name)
   for (const manifest of manifests) {
@@ -174,6 +179,11 @@ export function planCandidates({ manifests, previousManifest = null, initBin = n
     for (const name of REQUIRED_DESIGN_SYSTEM_PACKAGES) if (!names.includes(name)) instrument(`設計系統候選少了 ${name}(release train 三個套件一起給)`)
     if (init.owner !== designSystem) instrument(`設計系統的 init bin 應在 ${DESIGN_SYSTEM_PACKAGE},實際在 ${init.owner.name}`)
   }
+  if (designSystem && firstRelease) instrument('設計系統的升級回合自動取 npm 上的上一版,不收 --first-release')
+  if (!designSystem && !previousManifest && !firstRelease && rounds.includes('upgrade')) {
+    instrument(`產品的升級回合要有上一版,沒給就不知道升級能不能跑。擇一:--previous=<上一版的 .tgz>(與 ${init.owner.name} 同名、版號較舊);` +
+      '或這是第一版、真的沒有上一版:--first-release(升級回合印 SKIPPED,不算通過)')
+  }
   let update = null
   if (!designSystem && previousManifest) update = pickBin(updateBin, '-update', 'update-bin')
   if (previousManifest) {
@@ -188,7 +198,7 @@ export function planCandidates({ manifests, previousManifest = null, initBin = n
     update: update ? Object.freeze({ package: update.owner.name, version: update.owner.version, bin: update.name }) : null,
     previous: previousManifest
       ? Object.freeze({ source: 'tarball', version: previousManifest.version })
-      : designSystem ? Object.freeze({ source: 'npm', version: null }) : Object.freeze({ source: 'none', version: null }),
+      : designSystem ? Object.freeze({ source: 'npm', version: null }) : Object.freeze({ source: firstRelease ? 'first-release' : 'none', version: null }),
   })
 }
 
@@ -429,36 +439,27 @@ export function planCiSteps(steps, { closedNetwork }) {
 // 鎖檔 ↔ 鏡像請求紀錄(逐筆,不抽樣)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const negatable = (list, actual) => {
-  if (!Array.isArray(list) || list.length === 0) return true
-  const allow = list.filter((item) => !String(item).startsWith('!'))
-  const deny = list.filter((item) => String(item).startsWith('!')).map((item) => String(item).slice(1))
-  if (deny.includes(actual)) return false
-  return allow.length === 0 || allow.includes(actual)
-}
-
-/** npm 的 os / cpu / libc 判定(`!` 開頭 = 排除):這台機器裝不裝這個平台套件。 */
-export function platformMatches(entry, { platform, arch, libc }) {
-  return negatable(entry?.os, platform) && negatable(entry?.cpu, arch) && (libc === null || negatable(entry?.libc, libc))
-}
-
 const decodePath = (value) => { try { return decodeURIComponent(value) } catch { return value } }
 
 /**
  * 鎖檔每一筆有 resolved 的套件 → (1) resolved 必須在 registry 底下;(2) 這一回合的鏡像紀錄必須有那個 tarball 的 200 GET。
- * 唯一的例外:optional 而且這台機器的平台不裝(os / cpu / libc 不符,npm ci 本來就不下載)→ 列在 platformSkipped,不算漏。
- * inBundle(包在上層 tarball 裡的)與 link(workspace)不是獨立下載,不比。回 { checked, downloaded, outside, missing, platformSkipped }。
+ * 唯一的例外:鎖檔標 optional、而且 npm ci 實際沒裝(installed = npm 寫出的 node_modules/.package-lock.json 的 packages,
+ * 只列真的放進 node_modules 的)→ 列在 optionalSkipped,不算漏。不從 os / cpu / libc 自己推:只被 wasm32 binding 依賴、
+ * 本身沒標平台的 optional 子套件(@emnapi/core、@napi-rs/wasm-runtime …)平台判定是「裝」,實際上 npm 不裝(PR #197 CI 讀回 6 格誤紅)。
+ * 非 optional 卻沒下載、或 optional 卻裝了沒下載 → 照紅。inBundle(包在上層 tarball 裡的)與 link(workspace)不是獨立下載,不比。
+ * installed 讀不到(不是物件)= 儀器失效(不知道裝了什麼就不能判「沒裝」)。回 { checked, downloaded, outside, missing, optionalSkipped }。
  */
-export function lockDownloadReport({ lock, registry, requests, platform }) {
+export function lockDownloadReport({ lock, registry, requests, installed }) {
+  if (!installed || typeof installed !== 'object' || Array.isArray(installed)) instrument('讀不到 node_modules/.package-lock.json 的 packages(npm ci 實際裝了什麼)')
   const served = new Set((requests || []).filter((record) => record?.method === 'GET' && record?.status === 200).map((record) => decodePath(String(record.path))))
-  const report = { checked: 0, downloaded: 0, outside: [], missing: [], platformSkipped: [] }
+  const report = { checked: 0, downloaded: 0, outside: [], missing: [], optionalSkipped: [] }
   for (const [key, entry] of Object.entries(lock?.packages || {})) {
     if (!key || entry?.link === true || entry?.inBundle === true || typeof entry?.resolved !== 'string') continue
     report.checked += 1
     if (!entry.resolved.startsWith(registry)) { report.outside.push(`${key} → ${entry.resolved}`); continue }
     const path = decodePath(`/${new URL(entry.resolved).pathname.slice(new URL(registry).pathname.length)}`)
     if (served.has(path)) { report.downloaded += 1; continue }
-    if (entry.optional === true && !platformMatches(entry, platform)) { report.platformSkipped.push(key); continue }
+    if (entry.optional === true && !Object.hasOwn(installed, key)) { report.optionalSkipped.push(key); continue }
     report.missing.push(`${key}(${path})`)
   }
   return report
@@ -555,25 +556,31 @@ export function leafCertificateExtensions(modes) {
  * 一般目標:TCP 連上 = ok。connect = 'host:port' 的目標:連上的是代理,送 `CONNECT host:port`,讀狀態行;200 = ok,其他回 status。
  * 印一行 JSON:[{ label, ok, status?, error }]。這就是「不理 proxy 的程式」的代表 —— 命名空間裡它連得出去,就是隔離不成立。
  */
-export const CONNECT_PROBE_SOURCE = [
-  "const net = require('node:net')",
-  'const targets = JSON.parse(process.argv[1])',
-  'const one = (t) => new Promise((done) => {',
-  '  const socket = net.connect({ host: t.host, port: t.port })',
-  '  let settled = false',
-  '  const finish = (result) => { if (settled) return; settled = true; socket.destroy(); done({ label: t.label, error: null, ...result }) }',
-  "  socket.setTimeout(5000, () => finish({ ok: false, error: 'ETIMEDOUT' }))",
-  "  socket.once('error', (error) => finish({ ok: false, error: String(error.code || error.message) }))",
-  "  socket.once('connect', () => {",
-  '    if (!t.connect) { finish({ ok: true }); return }',
-  "    socket.write('CONNECT ' + t.connect + ' HTTP/1.1\\r\\nHost: ' + t.connect + '\\r\\n\\r\\n')",
-  "    let head = ''",
-  "    socket.on('data', (chunk) => { head += chunk.toString('latin1'); const m = /^HTTP\\/1\\.[01] (\\d{3})/.exec(head); if (m) finish({ ok: m[1] === '200', status: Number(m[1]) }) })",
-  "    socket.once('end', () => finish({ ok: false, error: 'closed-before-status' }))",
-  '  })',
-  '})',
-  'Promise.all(targets.map(one)).then((results) => console.log(JSON.stringify(results)))',
-].join('\n')
+/**
+ * 隔離探針(不吃代理的原始 net.connect):每個目標連一次;有 connect 欄就送 CONNECT 讀狀態行。回 [{ label, ok, error, status? }]。
+ * 不 import 任何東西、不碰外層變數(net 由呼叫端傳入):CONNECT_PROBE_SOURCE 是它自己的原始碼,命名空間裡以 `node -e` 跑同一份;
+ * 測試在本行程直接呼叫它,量的是同一段程式。
+ */
+export async function connectProbe(targets, net) {
+  const one = (t) => new Promise((done) => {
+    const socket = net.connect({ host: t.host, port: t.port })
+    let settled = false
+    const finish = (result) => { if (settled) return; settled = true; socket.destroy(); done({ label: t.label, error: null, ...result }) }
+    socket.setTimeout(5000, () => finish({ ok: false, error: 'ETIMEDOUT' }))
+    socket.once('error', (error) => finish({ ok: false, error: String(error.code || error.message) }))
+    socket.once('connect', () => {
+      if (!t.connect) { finish({ ok: true }); return }
+      socket.write('CONNECT ' + t.connect + ' HTTP/1.1\r\nHost: ' + t.connect + '\r\n\r\n')
+      let head = ''
+      socket.on('data', (chunk) => { head += chunk.toString('latin1'); const m = /^HTTP\/1\.[01] (\d{3})/.exec(head); if (m) finish({ ok: m[1] === '200', status: Number(m[1]) }) })
+      socket.once('end', () => finish({ ok: false, error: 'closed-before-status' }))
+    })
+  })
+  return Promise.all(targets.map(one))
+}
+
+/** 子行程跑的探針:`node -e CONNECT_PROBE_SOURCE '<targets JSON>'`,印一行 JSON。內容 = connectProbe 的原始碼(同一份,不另寫)。 */
+export const CONNECT_PROBE_SOURCE = `(${connectProbe.toString()})(JSON.parse(process.argv[1]), require('node:net')).then((results) => console.log(JSON.stringify(results)))`
 
 /**
  * 封閉格必須證明連不到的三台(協調者 2026-12-14,TT):GitHub(Release BOM / 原始碼)、Sigstore 信任根(來源證明)、Playwright 瀏覽器 CDN。

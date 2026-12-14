@@ -56,8 +56,8 @@
 //   給使用者看的同一段在範本 README「Company npm registry mirror」):
 //     (1) 已鎖在 package-lock.json 的套件:每個 tarball 照比 lock 的 SHA-512(npm ci / pacote EINTEGRITY;npm 執行檔本身由
 //         verified-exact-npm-runtime.mjs 比);設計系統三個套件在升級時另比 release BOM(從 GitHub 經 https 讀)。鏡像或路上改了位元組 → 安裝失敗,
-//         與 https 相同。兩面:CI 全新消費端 http 與封閉網路兩輪(scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs
-//         registryModeRound)同網址改送竄改過的 npm tarball → 必紅指名 SHA-512。
+//         與 https 相同。兩面:CI 全新消費端 http 與封閉網路兩輪(scripts/lib/registry-install-runner.mjs
+//         對照組 d)同網址改送竄改過的 npm tarball → 必紅指名 SHA-512。
 //     (2) 新增 / 升級套件時寫進 lock 的雜湊:由 `npm install` 當下從 registry 拿到的 packument 而來 —— 走 http 時,這個雜湊本身就是
 //         明文傳來的,路上可以換成別的套件與它的雜湊,之後 (1) 只會忠實地比對這個被換過的值。不靠本檔解決;作法:在連得到
 //         https://registry.npmjs.org/ 的機器建 / 更新鎖檔(鎖檔記官方網址;npm 的 replace-registry-host 預設把下載轉到設定的鏡像,
@@ -106,7 +106,7 @@
 //         release.yml 發布)。補不上的:第二個系統的獨立確認與 commit / tree 綁定;收據的出處改記 lane `npm-registry-signature`
 //         (不帶 commit / tree / BOM),誰都看得出這次升級是哪一種驗法。npm 換簽章金鑰時(上一次 2025-01-29),內附清單沒有新 keyid
 //         → 升級紅、指名 keyid,那一次升級要在連得到 GitHub / Sigstore 的機器做;DS CI 對 registry.npmjs.org/-/npm/v1/keys 比內附清單,
-//         npm 一加新金鑰就紅(verify-fresh-consumer-from-packed-release.mjs --upgrade-dry-run)。
+//         npm 一加新金鑰就紅(scripts/lib/registry-install-runner.mjs 對照組 j 那一段)。
 //     (2) tuf-repo-cdn.sigstore.dev(Sigstore 信任根):保證 npm 套件的 SLSA 來源證明真的由 ajenchen/design-system 的 release.yml
 //         在該 tag 建出(簽章、憑證鏈、透明紀錄)。宣告後:不驗,照安裝的規則列進提醒(升級的 GOV-NPM-REGISTRY-NOTICE 區塊)。
 //         沒有替代:registry 套件資料裡的 dist.attestations 只是沒簽的標記,鏡像可以照抄也可以拿掉,不拿來當證據。
