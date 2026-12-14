@@ -227,7 +227,28 @@ network that can reach only a company mirror commits one file, `governance/npm-r
   is downgraded without this key: an unreachable endpoint still stops setup, either with
   `GOV-NPM-REGISTRY-002` or, when npm's own registry-signature audit cannot reach the Sigstore trust
   root, with the failing setup step's own error.
-  Upgrades (`sync-all`) are not covered by the key and still need those endpoints and GitHub.
+- Upgrades follow the same key from 0.1.0-beta.164 (`sync-all` then needs only the npm registry, not
+  GitHub or `tuf-repo-cdn.sigstore.dev`). The whole tree is checked as in setup above. The two
+  design-system packages are no longer matched against the GitHub release BOM; instead their npm
+  registry signature over `<name>@<version>:<integrity>` must verify against npm's own public keys,
+  which ship inside the design-system scripts (never the keys a mirror serves), so a mirror or anyone on
+  the network path cannot substitute a different design-system package. What is not checked, and is
+  listed in the `GOV-NPM-REGISTRY-NOTICE` block of every such upgrade: the second, independent record
+  on GitHub (release BOM, tag → commit → tree) and the Sigstore build provenance. The upgrade receipt
+  records `"lane": "npm-registry-signature"` instead of the GitHub commit and tree. If npm rotates its
+  signing key before your installed release knows the new one, the upgrade stops and names the key id;
+  run that one upgrade on a machine that reaches GitHub and Sigstore, with `closedNetwork` removed for
+  that run.
+- A network that reaches only `https://registry.npmjs.org/` itself (no company mirror) declares the
+  same thing by naming the official registry together with the key:
+  `{ "schemaVersion": 1, "registry": "https://registry.npmjs.org/", "closedNetwork": true }`. Downloads
+  and the lock stay exactly as without the file; only the Sigstore and GitHub reads are replaced as
+  above. The official registry is accepted in this file only in that form (`https://`, with
+  `closedNetwork`, without `auth`).
+- Upgrades run only the scripts already on your protected `main`, so a repository on 0.1.0-beta.163 or
+  earlier makes its first upgrade to 0.1.0-beta.164 on a machine that reaches GitHub and
+  `tuf-repo-cdn.sigstore.dev`; from 0.1.0-beta.164 on, upgrades work where only npm is reachable
+  (docs/04-ds-upgrade.md, "Networks that reach only npm").
 - `auth` is optional. `environment-variable` names the variable that holds the token (only the name is
   committed; the value stays in your shell or CI secret). `{ "kind": "user-npmrc" }` instead takes the
   one `//<host>/<path>/:_authToken=` (or `:_auth=`) line for that mirror from your `~/.npmrc`. Either way
@@ -237,7 +258,7 @@ network that can reach only a company mirror commits one file, `governance/npm-r
   still stripped from every locked step, so the environment cannot redirect downloads.
 - Integrity does not depend on the URL: every package must still match the SHA-512 in
   `package-lock.json`, and on upgrade the design-system packages must also match the release BOM
-  (read from GitHub). `package-lock.json`
+  (read from GitHub), or, with `closedNetwork`, carry npm's registry signature (above). `package-lock.json`
   may record either the official tarball URL or the same `<name>/-/<file>.tgz` path under the configured
   mirror; any other host fails `governance:check` with `GOV-SUPPLY-001`.
 - Signatures, provenance, and the vulnerability audit read three small endpoints: `-/npm/v1/keys`,

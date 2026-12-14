@@ -83,9 +83,11 @@ test('registry URL normalization: https or http (BL-511), no credentials / query
   }
 })
 
-test('config schema is closed; the official registry itself is refused; auth references only a name, never a value', () => {
+test('config schema is closed; the official registry is refused unless it declares a closed network (BL-516); auth references only a name, never a value', () => {
   assert.deepEqual(parseNpmRegistryConfig({ schemaVersion: 1, registry: MIRROR }), { schemaVersion: 1, registry: MIRROR, auth: null, closedNetwork: false })
   assert.equal(parseNpmRegistryConfig({ schemaVersion: 1, registry: MIRROR, closedNetwork: true }).closedNetwork, true)
+  // BL-516 直連官方、只連得到 npm:只有「https 官方網址 + closedNetwork: true、不帶 auth」這一個組合收
+  assert.deepEqual(parseNpmRegistryConfig({ schemaVersion: 1, registry: 'https://registry.npmjs.org', closedNetwork: true }), { schemaVersion: 1, registry: CANONICAL_NPM_REGISTRY, auth: null, closedNetwork: true })
   assert.equal(parseNpmRegistryConfig({ schemaVersion: 1, registry: MIRROR, auth: { kind: 'environment-variable', name: 'ARTIFACTORY_NPM_TOKEN' } }).auth.name, 'ARTIFACTORY_NPM_TOKEN')
   assert.equal(parseNpmRegistryConfig({ schemaVersion: 1, registry: MIRROR, auth: { kind: 'user-npmrc' } }).auth.kind, 'user-npmrc')
   for (const [value, pattern] of [
@@ -94,6 +96,9 @@ test('config schema is closed; the official registry itself is refused; auth ref
     [{ registry: MIRROR }, /missing schemaVersion/],
     [{ schemaVersion: 1, registry: 'https://registry.npmjs.org' }, /names the official registry/],
     [{ schemaVersion: 1, registry: 'http://registry.npmjs.org/' }, /names the official registry/],
+    // 對照組(BL-516):官方網址 + 宣告,但寫成 http → 照擋(官方只走 https);帶 auth → 擋(官方不收登入)
+    [{ schemaVersion: 1, registry: 'http://registry.npmjs.org/', closedNetwork: true }, /names the official registry; delete the file .* "closedNetwork": true when only npm is reachable/],
+    [{ schemaVersion: 1, registry: 'https://registry.npmjs.org/', closedNetwork: true, auth: { kind: 'user-npmrc' } }, /names the official registry, which takes no auth/],
     // BL-511 只放寬 scheme,不加任何新鍵(不設放行名單)
     [{ schemaVersion: 1, registry: 'http://nexus.example.com:8081/', unsafeHttpAllowlist: ['nexus.example.com:8081'] }, /unknown key:unsafeHttpAllowlist/],
     [{ schemaVersion: 1, registry: MIRROR, auth: { kind: 'environment-variable', name: 'npm_config_token' } }, /upper-case environment variable/],
@@ -641,6 +646,81 @@ test('closed-network declaration: opt-in only; mirror keys verify signatures in-
   } finally {
     await mirror.close()
   }
+})
+
+// BL-516 直連官方、只連得到 npm:registry 寫官方網址 + closedNetwork。下載、鎖檔網址、憑證與沒有設定檔時相同(mirror:false),
+// 只多「不連 Sigstore / GitHub」:簽章以官方 -/npm/v1/keys 在本行程驗(不跑 npm audit signatures —— 它一律先取 TUF 信任根),
+// 弱點端點先探,提醒標「官方 registry」。沒宣告(沒有設定檔)照舊跑 npm audit signatures,連不到 Sigstore 就紅。
+test('closed network on the official registry (BL-516): same downloads as no file; in-process official keys instead of TUF; notices name the official registry; undeclared stays npm audit signatures', async () => {
+  const policy = readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: 'https://registry.npmjs.org/', closedNetwork: true }))
+  assert.equal(policy.mirror, false)
+  assert.equal(policy.closedNetwork, true)
+  assert.equal(policy.registry, CANONICAL_NPM_REGISTRY)
+  assert.equal(policy.plainHttp, false)
+  assert.equal(policy.configPath, NPM_REGISTRY_CONFIG_PATH)
+  assert.equal(policy.auth, null)
+  assert.equal(describeNpmRegistryPolicy(policy), '官方 registry https://registry.npmjs.org/(governance/npm-registry.json,封閉網路:不連 Sigstore / GitHub)')
+  assert.equal(describeNpmRegistryPolicy(CANONICAL_NPM_REGISTRY_POLICY), '官方 registry https://registry.npmjs.org/', '沒有設定檔的字不變')
+  // 下載與鎖檔網址:與沒有設定檔時逐項相同
+  const official = `${CANONICAL_NPM_REGISTRY}@qijenchen/design-system/-/design-system-0.1.0-beta.160.tgz`
+  for (const candidate of [official, `${MIRROR}@qijenchen/design-system/-/design-system-0.1.0-beta.160.tgz`]) {
+    assert.equal(isRegistryTarballForPolicy(policy, candidate, '@qijenchen/design-system', '0.1.0-beta.160'), isRegistryTarballForPolicy(CANONICAL_NPM_REGISTRY_POLICY, candidate, '@qijenchen/design-system', '0.1.0-beta.160'))
+  }
+  assert.equal(replaceRegistryHost(policy, official), official)
+  assert.equal(resolveNpmRegistryCredential(policy), null)
+  assert.deepEqual(governanceDependencyNpmSteps(policy.registry), GOVERNANCE_DEPENDENCY_NPM_STEPS)
+  const isolated = createIsolatedGovernanceNpmEnvironment({ PATH: process.env.PATH }, { registryPolicy: policy })
+  try {
+    assert.equal(isolated.env.NPM_CONFIG_REGISTRY, CANONICAL_NPM_REGISTRY)
+  } finally {
+    isolated.cleanup()
+  }
+
+  // 提醒:沒有沒做的檢查 → 不提醒;有 → 標「官方 registry」,不提鏡像該怎麼改,只留 Sigstore 那一句
+  assert.deepEqual(npmRegistryInstallNotices(policy), [])
+  const lines = npmRegistryInstallNotices(policy, { skipped: ['來源證明(attestation):3 個套件…這次沒有驗'] })
+  assert.equal(lines[0], '⚠️  GOV-NPM-REGISTRY-NOTICE:官方 registry https://registry.npmjs.org/(governance/npm-registry.json)。照常進行,但請知道這幾點:')
+  assert.match(lines.join('\n'), /· 來源證明\(attestation\):3 個套件…這次沒有驗/)
+  assert.doesNotMatch(lines.join('\n'), /鏡像改用 https|明文 http|npm 鏡像/)
+  assert.match(lines.at(-1), /鎖檔 SHA-512 照比、沒有放寬;來源證明\(attestation\)要連得到 Sigstore 信任根 tuf-repo-cdn\.sigstore\.dev 才驗得到/)
+  assert.deepEqual(npmRegistryInstallNotices(CANONICAL_NPM_REGISTRY_POLICY, { skipped: ['x'] }), [], '沒宣告的官方照舊不提醒')
+
+  // 簽章:宣告 → 讀官方公鑰(不帶鏡像的政策、不帶憑證)、本行程驗、keySource=official,不跑 npm audit signatures
+  const root = scratch()
+  writeFileSync(join(root, 'package-lock.json'), JSON.stringify({ lockfileVersion: 3, packages: { '': { name: 'p' } } }))
+  const keysRead = []
+  const verified = []
+  const officialKey = { keyid: 'SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U', key: 'MFkw', expires: null }
+  const common = {
+    root, cli: '/nonexistent/npm-cli.js', environment: {}, runner: null, errorPrefix: 'TEST', registryCredential: null, baseEnvironment: process.env, report: () => {},
+    readKeys: async (registry, options) => { keysRead.push([registry, options]); return { ok: true, keys: [officialKey] } },
+    verifyLock: async (options) => { verified.push(options); return { verified: 7, skippedAttestationPackages: 2 } },
+    runSignatureAudit: () => { throw new Error('closed network: npm audit signatures (Sigstore TUF) must not run') },
+  }
+  const closedResult = await runPolicyRegistrySignatureAudit({ ...common, registryPolicy: policy, allowClosedNetworkSkips: true })
+  assert.equal(closedResult.mode, 'in-process')
+  assert.equal(keysRead.length, 1)
+  assert.equal(keysRead[0][0], CANONICAL_NPM_REGISTRY)
+  assert.equal(keysRead[0][1].registryPolicy, undefined, '官方不是鏡像:不帶鏡像政策,本行程只走 https')
+  assert.equal(keysRead[0][1].authorization, null)
+  assert.equal(verified[0].keySource, 'official')
+  assert.deepEqual(verified[0].keys, [officialKey])
+  assert.equal(verified[0].policy, policy)
+  assert.match(closedResult.skipped.join('\n'), /來源證明\(attestation\):2 個套件帶 attestation.*tuf-repo-cdn\.sigstore\.dev/)
+  // 官方沒回公鑰(不會發生,但照規則)→ 不擋、提醒寫「官方 registry」
+  const noKeys = await runPolicyRegistrySignatureAudit({ ...common, registryPolicy: policy, allowClosedNetworkSkips: true, readKeys: async () => ({ ok: false, reason: 'HTTP 503' }) })
+  assert.match(noKeys.skipped.join('\n'), /registry 簽章:官方 registry 沒有提供 -\/npm\/v1\/keys\(HTTP 503\),這次沒有驗簽章/)
+  // 對照組:沒有設定檔(沒宣告)→ 照舊 npm audit signatures(連不到 Sigstore 就紅,不自動降級)
+  await assert.rejects(runPolicyRegistrySignatureAudit({ ...common, registryPolicy: CANONICAL_NPM_REGISTRY_POLICY, allowClosedNetworkSkips: true }), /npm audit signatures \(Sigstore TUF\) must not run/)
+  // 對照組:有宣告、呼叫端沒開 → 照舊 npm audit signatures
+  await assert.rejects(runPolicyRegistrySignatureAudit({ ...common, registryPolicy: policy }), /npm audit signatures \(Sigstore TUF\) must not run/)
+
+  // 弱點:宣告 + 官方端點在 → 照跑官方;探不到 → 略過並提醒「官方 registry」;沒宣告 → 照跑(探測結果不看)
+  assert.equal(runPolicyVulnerabilityAudit({ registryPolicy: policy, closedNetworkAdvisories: { ok: true }, run: (registry) => registry }), CANONICAL_NPM_REGISTRY)
+  const skippedAdvisories = runPolicyVulnerabilityAudit({ registryPolicy: policy, closedNetworkAdvisories: { ok: false, reason: 'HTTP 404' }, run: () => { throw new Error('must not run') } })
+  assert.equal(skippedAdvisories.status, 'skipped-closed-network')
+  assert.match(skippedAdvisories.skipped.join('\n'), /弱點通報:官方 registry 沒有提供 -\/npm\/v1\/security\/advisories\/bulk\(HTTP 404\),這次沒有查弱點通報/)
+  assert.equal(runPolicyVulnerabilityAudit({ registryPolicy: CANONICAL_NPM_REGISTRY_POLICY, closedNetworkAdvisories: { ok: false, reason: 'x' }, run: (registry) => registry }), CANONICAL_NPM_REGISTRY)
 })
 
 test('fake mirror upstreamVersions: local version wins, other versions of the same package come from upstream; off by default', async () => {

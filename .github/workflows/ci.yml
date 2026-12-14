@@ -4110,9 +4110,11 @@ jobs:
     # 2026-12-06(BL-275)打包模式再多一輪「要 token 的鏡像」(另一個全新專案,設定檔 auth 指名環境變數;token 由腳本每次隨機產生、
     # 只進子行程環境與假鏡像暫存資料夾裡的 config.json,不進專案檔、不進輸出,這裡不需要 secret)與三個認證對照組(h1–h3)。綠面那一段 CI 實測約 65 秒(run 47612195089),多一輪仍遠低於上限。
     # job 名稱不改:release-self-audit.mjs FRESH_CONSUMER_CHECK_NAME 逐字讀這個 check run。
+    # 2026-12-14(BL-516,0.1.0-beta.164 hotfix):--upgrade-dry-run 多一輪「只連得到 npm 的升級」(整段升級交易 + 套 patch + setup:all + build,
+    # 外加沒宣告的對照組 (j)),上限由 25 分放寬到 40 分;放寬的只是上限,實際用時看該 run 的記錄。
     name: Verify fresh consumer(packed release → mirror install → setup:all → build)
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - name: Checkout reviewed source
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -4165,6 +4167,8 @@ jobs:
           node scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs --tls-dir="$tls" || fresh=$?
           # 發布前的下游「升級」實證(BL-197):npm 上的上一版專案 → 升級交易升到本 commit 打包的候選(同一個鏡像),跑到弱點差集;
           # 對照組 (g) 候選的 package.json 多一個有弱點的相依 → 必紅且指名(GOV-UPGRADE-DEPENDENCY-001)。兩支都跑完才判,兩邊的紅都看得到。
+          # 2026-12-14(BL-516):同一支再一輪只連得到 npm 的升級 —— 宣告 closedNetwork 的 base 升到候選、套 patch、setup:all、build;
+          # 對照組 (j) 沒宣告 → 必紅且指名 Sigstore;內附的 npm 官方公鑰清單對 registry.npmjs.org/-/npm/v1/keys 比,npm 加新金鑰就紅。
           upgrade=0
           node scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs --upgrade-dry-run --tls-dir="$tls" || upgrade=$?
           echo "fresh consumer exit=$fresh / upgrade dry-run exit=$upgrade"

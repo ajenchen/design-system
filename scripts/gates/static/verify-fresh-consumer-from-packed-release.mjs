@@ -20,6 +20,9 @@
  *       --upgrade-dry-run(發布前的下游「升級」實證,BL-197):npm 上比候選舊的最新一版建出的專案 = protected base,
  *       升級交易本身(verify-upgrade-evidence.mjs reconstructExpectedUpgrade,stopAfterDependencyAudit)升到本 commit 打包的候選,
  *       跑到弱點差集為止;對照組 (g) 候選的 package.json 多一個有弱點的相依(暫存副本重打)→ GOV-UPGRADE-DEPENDENCY-001 指名它,沒紅 = exit 1。
+ *       同一模式再一輪「只連得到 npm 的升級」(BL-516,0.1.0-beta.164):對照組 (j) 消費端只連得到 npm 鏡像、protected base 沒宣告
+ *       closedNetwork → 升級交易必紅且指名 Sigstore(沒宣告不自動降級),沒紅 = exit 1;內附的 npm 官方公鑰清單與官方 -/npm/v1/keys
+ *       不一致(npm 加了新金鑰)= exit 1;讀不到官方公鑰 = 儀器失效(exit 2)。
  *   綠: 沒弄壞時主流程全過、三個對照組照預期紅、worktree 回到乾淨;要 token 的鏡像那一輪(另一個全新專案)setup:all 與 build 通過、
  *       鏡像紀錄 0 個 401、三個對照組照預期紅;明文 http 與封閉網路兩輪(各一個全新專案)setup:all 與 build 通過、setup:all 印出安裝提醒
  *       GOV-NPM-REGISTRY-NOTICE(封閉網路另列出這次沒做的檢查)、對照組照預期紅;鎖檔與打包位元組固定,重跑結果相同
@@ -28,6 +31,9 @@
  *       setup:all 與 build 通過、兩個對照組照預期紅。
  *       --upgrade-dry-run:base 鎖檔的兩個 @qijenchen 套件是 npm 上那一版(經鏡像轉送);升級交易重建的鎖檔裡兩個套件的 integrity
  *       = 本 commit 打包的位元組(鏡像紀錄:候選由本機送出、base 由上游轉送);差集沒有新引入;對照組 (g) 照預期紅。
+ *       只連得到 npm 的那一輪:同一個 base 專案宣告 closedNetwork 後,升級交易整段跑完(出處 lane = npm-registry-signature、兩個套件
+ *       integrity = 本 commit 打包、輸出列出沒驗的 GitHub / Sigstore),重建的 patch 套上 → setup:all → build 通過;對照組 (j) 照預期紅。
+ *       細節與模擬的極限見 npmOnlyUpgradeRound。
  *
  * 升級 dry-run 模式(2026-12-06,BL-197「發版前的下游升級實證改用本 commit 打包的候選」):
  *   以前發布前的升級實證只有 scripts/tests/test-verify-upgrade-evidence.mjs(稽核 JSON 夾具,不裝任何套件)與夜間的
@@ -94,6 +100,7 @@ import { compareReleaseVersions } from '../../lib/consumer-control-plane-policy.
 import { spawnFakeNpmMirror } from '../../lib/fake-npm-mirror.mjs'
 import { extractNpmTarball } from '../../tests/test-product-template-init.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { pinnedNpmRegistryKeysProblems } from '../../verify-upgrade-provenance.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const NPM_CLI = join(REPO_ROOT, 'node_modules/npm/bin/npm-cli.js')
@@ -813,15 +820,22 @@ function baseLockAssertions(consumer, registry, baseVersion) {
   if (outside.length) fail(`base 專案鎖檔有 ${outside.length} 筆 resolved 不在 ${registry} 底下`)
 }
 
-/** 在子行程跑升級交易本身(scripts/verify-upgrade-evidence.mjs reconstructExpectedUpgrade)到差集為止。 */
-function runUpgradeDryRun(label, { consumer, baseSha, candidate, env, logDir }) {
+/**
+ * 在子行程跑升級交易本身(scripts/verify-upgrade-evidence.mjs reconstructExpectedUpgrade)。預設到差集為止;
+ * full(只連得到 npm 那一輪,BL-516)= 整段跑完,把重建出的 patch 寫到 patchPath、回出處與路徑;npmReleaseKeys 只在這裡傳(候選是本機鏡像簽的)。
+ */
+function runUpgradeDryRun(label, { consumer, baseSha, candidate, env, logDir, full = null }) {
   const driver = [
-    'const [repository, expectedBaseSha, expectedVersion, moduleUrl] = process.argv.slice(1)',
+    'const [repository, expectedBaseSha, expectedVersion, moduleUrl, patchPath, keysJson] = process.argv.slice(1)',
+    'const { writeFileSync } = await import("node:fs")',
     'const { reconstructExpectedUpgrade } = await import(moduleUrl)',
-    'const result = await reconstructExpectedUpgrade({ repository, expectedBaseSha, expectedVersion, stopAfterDependencyAudit: true })',
-    `console.log(${JSON.stringify(UPGRADE_DRY_RUN_MARKER)} + JSON.stringify(result))`,
+    'const full = Boolean(patchPath)',
+    'const result = await reconstructExpectedUpgrade({ repository, expectedBaseSha, expectedVersion, stopAfterDependencyAudit: !full, ...(full ? { npmReleaseKeys: JSON.parse(keysJson) } : {}) })',
+    'if (full) writeFileSync(patchPath, result.patchBytes)',
+    `console.log(${JSON.stringify(UPGRADE_DRY_RUN_MARKER)} + JSON.stringify(full ? { provenance: result.authority.provenance, paths: result.paths, treeSha256: result.treeSha256 } : result))`,
   ].join('\n')
-  const step = run(label, process.execPath, ['--input-type=module', '-e', driver, '--', consumer, baseSha, candidate, pathToFileURL(UPGRADE_TRANSACTION_MODULE).href], { cwd: consumer, env, timeoutMs: 25 * MINUTE, logDir })
+  const extra = full ? [full.patchPath, JSON.stringify(full.npmReleaseKeys)] : []
+  const step = run(label, process.execPath, ['--input-type=module', '-e', driver, '--', consumer, baseSha, candidate, pathToFileURL(UPGRADE_TRANSACTION_MODULE).href, ...extra], { cwd: consumer, env, timeoutMs: 25 * MINUTE, logDir })
   const line = step.stdout.split('\n').find((text) => text.startsWith(UPGRADE_DRY_RUN_MARKER))
   let result = null
   if (line) {
@@ -952,10 +966,103 @@ async function mainUpgradeDryRun(options) {
       instrument('對照組 (g) 的鏡像紀錄沒有送出重打的候選 —— 量不到就不能說擋下了')
     }
     assertCleanWorktree(consumer, '升級 dry-run 與對照組')
+
+    // 7. 只連得到 npm 的升級(BL-516):鏡像換回本 commit 打包的三個套件(同一個 port,鎖檔網址照樣指得到),同一個 base 專案
+    await mirror.stop()
+    mirror = await spawnFakeNpmMirror({ ...mirrorOptions, port }, { workDir: scratch, env: mirrorEnv })
+    await npmOnlyUpgradeRound({ mirror, consumer, baseSha, baseVersion, candidate, packed, scratch, logDir, consumerEnv })
   } finally {
     await mirror.stop()
     if (options.keep || failures.length) console.log(`暫存資料夾保留在 ${scratch}(logs/ 有每一步的完整輸出)`)
   }
+}
+
+/** 本回合 npm 官方 -/npm/v1/keys 與內附清單(verify-upgrade-provenance.mjs PINNED_NPM_REGISTRY_KEYS)的差異;讀不到 = 儀器失效。 */
+async function assertPinnedNpmRegistryKeysCurrent() {
+  let live
+  try {
+    const response = await fetch(`${OFFICIAL_REGISTRY}-/npm/v1/keys`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(30_000) })
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    live = (await response.json())?.keys
+  } catch (error) {
+    instrument(`讀不到 ${OFFICIAL_REGISTRY}-/npm/v1/keys(${error.message}):不能說內附的 npm 公鑰清單是最新的`)
+  }
+  const problems = pinnedNpmRegistryKeysProblems(live)
+  for (const problem of problems) fail(`只連得到 npm 的升級車道:${problem} —— 下一版把新金鑰加進 PINNED_NPM_REGISTRY_KEYS(npm 換金鑰後簽的版本,已安裝的舊版在只開 npm 的環境驗不過)`)
+  if (!problems.length) console.log(`✓ 內附的 npm 官方公鑰清單與 ${OFFICIAL_REGISTRY}-/npm/v1/keys 一致(${live.map((key) => key.keyid).join('、')})`)
+}
+
+/**
+ * 只連得到 npm 的升級(BL-516,0.1.0-beta.164 hotfix;user 2026-12-14「有一個真實環境是只能安裝外部的 npm package,其他外網都是無法存取的」)。
+ * 規則住處:scripts/lib/npm-registry-mirror.mjs「只連得到 npm 的環境也能升級」。同一個 base 專案(npm 上的上一版建出),消費端的
+ * HTTPS_PROXY 指向沒人聽的本機埠(另設 NODE_USE_ENV_PROXY=1)→ github.com / api.github.com、tuf-repo-cdn.sigstore.dev、registry.npmjs.org
+ * 都連不到,只有 npm 鏡像(本機,NO_PROXY)連得到 —— 與封閉網路那一輪同一個模擬,極限也相同(見 registryModeRound)。
+ * 對照組 (j) 先跑:protected base 沒宣告 closedNetwork → 升級交易必紅、指名連不到的 Sigstore 信任根(沒宣告不自動降級)。
+ * 綠:protected base 多一個 commit 宣告 closedNetwork: true → 升級交易整段跑完(不停在差集),出處 lane = npm-registry-signature、
+ *    兩個套件 integrity = 本 commit 打包;輸出 GOV-NPM-REGISTRY-NOTICE 列出沒驗的 GitHub Release BOM / Sigstore;重建的 patch 套上 → 提交 →
+ *    setup:all → build 通過。候選還沒發布,是本機鏡像簽的:測試把鏡像公鑰當內附清單傳進去(npmReleaseKeys,只有 dry-run 這樣傳);
+ *    真升級用內附的 npm 官方公鑰 —— 清單新鮮度在本回合對官方端點比(assertPinnedNpmRegistryKeysCurrent),真簽章驗得過由
+ *    scripts/tests/test-upgrade-provenance-shape.mjs 以 npm 上 0.1.0-beta.162 的真實簽章證明。
+ * 為何跑本 commit 的交易而不是 base 那一版的 sync-all:升級只執行 protected main 上既有的程式,0.1.0-beta.163 以前的 sync-all 沒有這條
+ * 車道 —— 所以那些 repo 第一次升到 164 要在連得到外網的機器做(範本 README「Company npm registry mirror」、docs/04-ds-upgrade.md);
+ * 164 起建的 repo 下一次升級跑的就是這一段。
+ */
+async function npmOnlyUpgradeRound({ mirror, consumer, baseSha, baseVersion, candidate, packed, scratch, logDir, consumerEnv }) {
+  await assertPinnedNpmRegistryKeysCurrent()
+  const deadProxy = `http://127.0.0.1:${await unusedLocalPort()}`
+  const env = { ...consumerEnv, npm_config_cache: join(scratch, 'npm-cache-npm-only'), HTTPS_PROXY: deadProxy, https_proxy: deadProxy, NODE_USE_ENV_PROXY: '1' }
+  const configPath = join(consumer, REGISTRY_CONFIG)
+  const gitIdentity = ['-c', 'user.name=upgrade-dry-run', '-c', 'user.email=upgrade-dry-run@invalid', '-c', 'commit.gpgsign=false']
+  const patchPath = join(scratch, 'npm-only-upgrade.patch')
+  console.log(`· 只連得到 npm:消費端代理指向沒人聽的 ${deadProxy},鏡像 ${mirror.registry}(公鑰、弱點端點照常轉送,= npm 本身連得到)`)
+
+  // 對照組 (j):沒宣告 → 照舊要 Sigstore / GitHub,連不到就紅
+  const undeclared = runUpgradeDryRun('control-j-npm-only-undeclared', { consumer, baseSha, candidate, env, logDir, full: { patchPath, npmReleaseKeys: [mirror.signingKey] } })
+  if (undeclared.status === 0) fail('對照組 (j) 沒宣告 closedNetwork、只連得到 npm,升級應該紅卻綠了 —— 沒宣告卻自動降級')
+  else if (!/sigstore/i.test(undeclared.output)) fail(`對照組 (j) 紅了,但沒有指名連不到的 Sigstore 信任根:\n${tail(undeclared.output, 30)}`)
+  else console.log('✓ 對照組 (j) 沒宣告 closedNetwork、只連得到 npm:升級照預期紅,指名 Sigstore(沒宣告不自動降級)')
+  if (lstatSync(patchPath, { throwIfNoEntry: false })) fail('對照組 (j) 紅了卻寫出了 patch')
+  assertCleanWorktree(consumer, '對照組 (j)')
+
+  // 綠:protected base 宣告 closedNetwork
+  const base = JSON.parse(readFileSync(configPath, 'utf8'))
+  writeFileSync(configPath, `${JSON.stringify({ ...base, closedNetwork: true }, null, 2)}\n`)
+  if (!requireSuccess(run('npm-only commit declaration', 'git', [...gitIdentity, 'commit', '-q', '-am', 'declare closedNetwork: only npm is reachable'], { cwd: consumer, env, logDir }), '(只連得到 npm)提交 closedNetwork 宣告')) return
+  const declaredSha = run('npm-only rev-parse', 'git', ['rev-parse', 'HEAD'], { cwd: consumer, env, logDir }).stdout.trim()
+  if (!/^[0-9a-f]{40}$/.test(declaredSha)) instrument('讀不到宣告 closedNetwork 之後的 protected base commit')
+  const green = runUpgradeDryRun('npm-only upgrade', { consumer, baseSha: declaredSha, candidate, env, logDir, full: { patchPath, npmReleaseKeys: [mirror.signingKey] } })
+  if (!requireSuccess(green, `(只連得到 npm)升級交易 ${baseVersion} → ${candidate}`)) return
+  const provenance = green.result?.provenance
+  if (provenance?.lane !== 'npm-registry-signature') fail(`(只連得到 npm)升級出處不是 npm-registry-signature 車道:${JSON.stringify(provenance)}`)
+  if (provenance?.registry !== mirror.registry) fail(`(只連得到 npm)出處的 registry ${provenance?.registry} ≠ 鏡像 ${mirror.registry}`)
+  if (JSON.stringify(provenance?.keyids) !== JSON.stringify([mirror.signingKey.keyid])) fail(`(只連得到 npm)出處的 keyids ${JSON.stringify(provenance?.keyids)} 不是鏡像替候選簽的那一把`)
+  for (const name of REQUIRED_CONSUMER_PACKAGES) {
+    const recorded = (provenance?.packages || []).find((item) => item?.name === name)
+    const expected = packed.find((item) => item.name === name)
+    if (recorded?.version !== candidate || recorded?.integrity !== expected?.integrity) fail(`(只連得到 npm)出處的 ${name} ${recorded?.version}(${recorded?.integrity})不是本 commit 打包的位元組`)
+  }
+  for (const needle of ['GOV-NPM-REGISTRY-NOTICE', '設計系統的發布來源', 'tuf-repo-cdn.sigstore.dev']) {
+    if (!green.output.includes(needle)) fail(`(只連得到 npm)升級輸出沒有「${needle}」(沒驗的 GitHub / Sigstore 要照實列出)`)
+  }
+  if (!lstatSync(patchPath, { throwIfNoEntry: false })?.isFile()) { fail('(只連得到 npm)升級交易成功卻沒有寫出 patch'); return }
+  if (failures.length) return
+
+  // 套上重建的 patch(與 sync-all --apply 套用的是同一份位元組)→ 提交 → setup:all → build,全在同一個只連得到 npm 的網路
+  if (!requireSuccess(run('npm-only git apply', 'git', ['apply', '--binary', '--index', patchPath], { cwd: consumer, env, logDir }), '(只連得到 npm)git apply 重建的 patch')) return
+  if (!requireSuccess(run('npm-only commit upgrade', 'git', [...gitIdentity, 'commit', '-q', '-m', `upgrade ${baseVersion} → ${candidate} with only npm reachable`], { cwd: consumer, env, logDir }), '(只連得到 npm)提交升級')) return
+  const lock = JSON.parse(readFileSync(join(consumer, 'package-lock.json'), 'utf8'))
+  for (const item of packed.filter((entry) => REQUIRED_CONSUMER_PACKAGES.includes(entry.name))) {
+    const entry = lock.packages?.[`node_modules/${item.name}`]
+    if (entry?.version !== candidate || entry?.integrity !== item.integrity) fail(`(只連得到 npm)升級後鎖檔的 ${item.name} ${entry?.version}(${entry?.integrity})不是本 commit 打包的位元組`)
+  }
+  const setup = run('npm-only npm run setup:all', process.execPath, ['--', NPM_CLI, 'run', 'setup:all'], { cwd: consumer, env, timeoutMs: 20 * MINUTE, logDir })
+  if (!requireSuccess(setup, '(只連得到 npm)升級後 npm run setup:all')) return
+  if (!setup.output.includes('scope=local-bootstrap')) fail('(只連得到 npm)setup:all 結束碼 0 卻沒有印出 scope=local-bootstrap 的完成行')
+  const build = run('npm-only npm run build', process.execPath, ['--', NPM_CLI, 'run', 'build'], { cwd: consumer, env, timeoutMs: 10 * MINUTE, logDir })
+  if (!requireSuccess(build, '(只連得到 npm)升級後 npm run build')) return
+  if (!lstatSync(join(consumer, 'apps/template/dist/index.html'), { throwIfNoEntry: false })?.isFile()) fail('(只連得到 npm)build 結束碼 0 卻沒有 apps/template/dist/index.html')
+  assertCleanWorktree(consumer, '只連得到 npm 的升級')
+  if (!failures.length) console.log(`✓ 只連得到 npm:${baseVersion} 建的專案宣告 closedNetwork 後升到 ${candidate}(出處 npm-registry-signature、integrity 相符),setup:all 與 build 通過`)
 }
 
 /** GitHub Actions 讀得到的結論(workflow 依它分「還沒傳播到 / 裝了但壞 / 儀器失效」;本機沒有這兩個環境變數就不寫)。 */
@@ -993,7 +1100,7 @@ if (isMain) {
     const passMessage = mode === 'published'
       ? `npm 上的 ${version} 在空資料夾建全新專案 —— npm 安裝、setup:all(含簽章與弱點檢查)、build 全通過,兩個對照組都照預期紅`
       : mode === 'upgrade'
-        ? 'npm 上的上一版專案升到本 commit 打包的候選 —— 升級交易的鎖定安裝、範本釘版遷移、修補層、簽章與弱點差集全通過,對照組 (g) 照預期紅'
+        ? 'npm 上的上一版專案升到本 commit 打包的候選 —— 升級交易的鎖定安裝、範本釘版遷移、修補層、簽章與弱點差集全通過,對照組 (g) 照預期紅;只連得到 npm 時宣告 closedNetwork 也升得上去、setup:all 與 build 通過,沒宣告的對照組 (j) 照預期紅'
         : '本 commit 打包的三個套件經本機鏡像建全新專案 —— npm 安裝、setup:all(含簽章與弱點檢查)、build 全通過,四個對照組都照預期紅'
     console.log(`✅ PASS:${passMessage}`)
     if (mode === 'published') reportOutcome('pass', passMessage)

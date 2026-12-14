@@ -42,8 +42,13 @@ bundled verifier). When neither answers or a check fails, setup fails and names 
 declares `"closedNetwork": true`: then setup never contacts `registry.npmjs.org` or Sigstore, verifies
 signatures with the mirror's own keys and audits with the mirror's advisories when it serves them, and
 lists every check it could not run in the `GOV-NPM-REGISTRY-NOTICE` block (lock SHA-512 is still
-compared; README "Company npm registry mirror"). Without the file the official registry is used and
-nothing changes.
+compared; README "Company npm registry mirror"). From 0.1.0-beta.164 the same key covers upgrades:
+`sync-all` then reads neither GitHub nor Sigstore and accepts the two design-system packages by npm's
+registry signature against npm public keys shipped in the design-system scripts (receipt lane
+`npm-registry-signature`); a network that reaches only `https://registry.npmjs.org/` declares it by
+naming that registry with `"closedNetwork": true`. A repository on 0.1.0-beta.163 or earlier makes its
+first upgrade to 0.1.0-beta.164 where GitHub and Sigstore are reachable (docs/04-ds-upgrade.md).
+Without the file the official registry is used and nothing changes.
 
 On Claude Code on the web the registry signature audit (`audit signatures`) also reaches the
 Sigstore TUF CDN (`tuf-repo-cdn.sigstore.dev`). In a Setup script run it was reached directly (no
