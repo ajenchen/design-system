@@ -719,28 +719,43 @@ test('runner normalizes contained paths, fans out per-file content, and translat
   }
 
   // check_file_size_budget.sh 2026-11-21 起吃 proposed-text-v1(runner 算好的寫完內容):payload 必須是該 provider
-  // 原生、真的套得上的寫入(Codex 的寫入 transport 只有 apply_patch)。兩邊都寫成「item-anatomy.spec.md 不變長」:
-  // 超過 budget、沒超過 transition cap → 走只提醒的那條 transport。
+  // 原生、真的套得上的寫入(Codex 的寫入 transport 只有 apply_patch)。2026-12-14 起(BL-497)提醒只在「這次寫入讓它
+  // 變長」時出聲,所以要驗兩面:原樣重寫 → 不出聲;在正文多寫一行 → 超過 budget、沒超過 transition cap,走只提醒的
+  // 那條 transport,兩個 provider 各自翻成原生的 context 欄位。多寫的那行要在檔尾「## 被引用(auto-maintained」段之前,
+  // 那一段不計入手寫量(hooks/lib/_size_budget.sh governance_size_measure)。
   const sizeTarget = 'packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md'
   const sizeText = readFileSync(resolve(repoRoot, sizeTarget), 'utf8')
   const sizeLines = sizeText.split('\n')
-  const sizeUniqueLine = sizeLines.find((line) => line.trim() && sizeLines.filter((other) => other === line).length === 1)
-  assert.ok(sizeUniqueLine, 'item-anatomy.spec.md needs one unique line for the apply_patch fixture')
-  const claudeSizePayload = {
+  const sizeAutoStart = sizeLines.findIndex((line) => line.startsWith('## 被引用(auto-maintained'))
+  const sizeUniqueIndex = sizeLines.findIndex((line, index) => line.trim()
+    && (sizeAutoStart < 0 || index < sizeAutoStart)
+    && sizeLines.filter((other) => other === line).length === 1)
+  assert.ok(sizeUniqueIndex >= 0, 'item-anatomy.spec.md needs one unique hand-written line for the fixtures')
+  const sizeUniqueLine = sizeLines[sizeUniqueIndex]
+  const sizeAddedLine = 'provider-adapter-generator fixture line'
+  const sizeGrownText = [...sizeLines.slice(0, sizeUniqueIndex + 1), sizeAddedLine, ...sizeLines.slice(sizeUniqueIndex + 1)].join('\n')
+  const claudeWrite = (content) => ({
     hook_event_name: 'PreToolUse', tool_name: 'Write',
-    tool_input: { file_path: sizeTarget, content: sizeText },
-  }
-  const codexSizePayload = {
+    tool_input: { file_path: sizeTarget, content },
+  })
+  const codexPatch = (added) => ({
     hook_event_name: 'PreToolUse', tool_name: 'apply_patch',
     tool_input: {
-      command: ['*** Begin Patch', `*** Update File: ${sizeTarget}`, '@@', `-${sizeUniqueLine}`, `+${sizeUniqueLine}`, '*** End Patch'].join('\n'),
+      command: ['*** Begin Patch', `*** Update File: ${sizeTarget}`, '@@', `-${sizeUniqueLine}`, `+${sizeUniqueLine}`, ...added.map((line) => `+${line}`), '*** End Patch'].join('\n'),
     },
+  })
+  for (const [provider, payload] of [['claude', claudeWrite(sizeText)], ['codex', codexPatch([])]]) {
+    const unchanged = run(provider, 'check_file_size_budget.sh', payload)
+    assert.equal(unchanged.status, 0, `${provider}: rewriting item-anatomy.spec.md unchanged is not blocked`)
+    assert.equal(unchanged.stdout, '', `${provider}: rewriting item-anatomy.spec.md unchanged stays silent (BL-497)`)
   }
-  const claude = run('claude', 'check_file_size_budget.sh', claudeSizePayload)
-  const codex = run('codex', 'check_file_size_budget.sh', codexSizePayload)
-  assert.equal(claude.status, 0)
-  assert.equal(codex.status, 0)
+  const claude = run('claude', 'check_file_size_budget.sh', claudeWrite(sizeGrownText))
+  const codex = run('codex', 'check_file_size_budget.sh', codexPatch([sizeAddedLine]))
+  // exit 2 here means item-anatomy.spec.md itself is now within one line of its transition cap; the fixture needs a smaller target.
+  assert.equal(claude.status, 0, claude.stderr)
+  assert.equal(codex.status, 0, codex.stderr)
   assert.equal(JSON.parse(claude.stdout).hookSpecificOutput.hookEventName, 'PreToolUse')
+  assert.match(JSON.parse(claude.stdout).hookSpecificOutput.additionalContext, /item-anatomy/)
   assert.match(JSON.parse(codex.stdout).systemMessage, /item-anatomy/)
   assert.equal(JSON.parse(codex.stdout).suppressOutput, undefined)
 })
