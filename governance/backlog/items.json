@@ -8978,9 +8978,10 @@
         "0.1.0-beta.161 合回點 b161-final(governance/merge-points/ledger.json):lists 新處理 token 2,129,882 超過派工預算 1,200,000;page / trace 的派工預算行量不到,share2 / rangefix / ddfix 沒寫預算行(協調者派工時預算寫在提示末段,讀回認不出這種寫法)",
         "defense-health/unmeasured/zero-catch",
         "0.1.0-beta.161 release:status(e052aa75):零捕獲讀不到最近一次綠的 PR CI job 清單。原因沒查;本 PR 每輪 CI 的特權驗證器 job 照 BL-293 恆紅、整輪結論不會是 success,可能是原因之一(未證實)",
-        "0.1.0-beta.162 bl341fix 291fa712(規格核對 notes/b162/reports/review-bl341.md 必修 6,修法 1):規劃 S0 後半 —— 逐句表 12 處 pending-merge 照現況重判:BL-311 第 1、8 列 split(做到的段 landed、「所有 / 不能用舊的」open)、第 2、3、5 列 landed、第 6 列 open(規則出處沒有世界級對照);BL-279 第 5、14、15 列 landed;BL-313 第 1 列第 1、5 段 landed,第 4 段拆成「加速」open 與「不浪費token」→ BL-338(上限的去處);BL-279 第 16 列 split,評估 Fable 那段指到 goal-coverage.json reviewerModel / work-process.md 合回點,「確保整個」仍 open 並指到合回點紀錄的模型欄(G-14 仍指 BL-279)。逐列核對判定(review)留給再驗的規格核對,協調者照報告寫回(README 第 11 條)。缺口 G-03 補上 → 刪除(goal-coverage.json 18 → 17)"
+        "0.1.0-beta.162 bl341fix 291fa712(規格核對 notes/b162/reports/review-bl341.md 必修 6,修法 1):規劃 S0 後半 —— 逐句表 12 處 pending-merge 照現況重判:BL-311 第 1、8 列 split(做到的段 landed、「所有 / 不能用舊的」open)、第 2、3、5 列 landed、第 6 列 open(規則出處沒有世界級對照);BL-279 第 5、14、15 列 landed;BL-313 第 1 列第 1、5 段 landed,第 4 段拆成「加速」open 與「不浪費token」→ BL-338(上限的去處);BL-279 第 16 列 split,評估 Fable 那段指到 goal-coverage.json reviewerModel / work-process.md 合回點,「確保整個」仍 open 並指到合回點紀錄的模型欄(G-14 仍指 BL-279)。逐列核對判定(review)留給再驗的規格核對,協調者照報告寫回(README 第 11 條)。缺口 G-03 補上 → 刪除(goal-coverage.json 18 → 17)",
+        "2026-12-14 查證(a6c5f1aa3,origin/main):governance/merge-points/ledger.json 已記 0.1.0-beta.161 兩筆、0.1.0-beta.162 十筆、0.1.0-beta.163 一筆(mp13)合回點;0.1.0-beta.164 hotfix(PR #197)各包以「非生成檔差異 git apply --3way」合回、分支上 0 個 merge commit,依 scripts/tools/agent-token-readback.mjs:51「covers 是空的 … 不是新的合回點,不寫」不產生紀錄,164 在 ledger 只有 caps(c1dc3b9b)—— 剩下那一半(每版記合回點並讀回趨勢)在 164 沒有可記的合回點;以 merge commit 認合回點的寫法認不出套補丁的合回,這一點留給本項處理。"
       ],
-      "verifiedAt": "84eb821f7",
+      "verifiedAt": "a6c5f1aa3",
       "quoteCoverage": [
         {
           "source": 0,
