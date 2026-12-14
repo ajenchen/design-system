@@ -18024,8 +18024,7 @@
     {
       "id": "BL-517",
       "kind": "engineering",
-      "status": "open",
-      "verifiedAt": "a6c5f1aa3",
+      "status": "done",
       "oldIds": [],
       "title": "經代理讀 npm 時,下載被截斷(Node 回 aborted)既不重試、讀套件資訊也完全沒有重試 —— 只連得到 npm、經代理出去的環境(含在 Claude Code 沙箱裡跑 setup:all)安裝與升級會隨機失敗",
       "rootCause": "registry-read-truncation-not-retried",
@@ -18039,10 +18038,12 @@
         "2026-12-14 BL-516 必修 M2 實跑(副本 07e1c163,本機篩選代理只放行 registry.npmjs.org:443,紀錄 /private/tmp/claude-501/ds164-work/m2-scratch/logs/):Claude Code 沙箱的對外代理遇到伺服器在 HTTP/1.1 Connection: close 回應後收線,會丟掉資料尾段 —— curl --http1.1 -H \"Connection: close\" 直接經沙箱代理抓 npm-11.19.0.tgz 3/3 次 exit 18(少 1–3 萬位元組),keep-alive 則完整",
         "scripts/lib/verified-exact-npm-runtime.mjs:757 verifiedRegistryRequest 經 tunnel 時 createConnection 不帶 agent,Node 送 Connection: close;實測不加墊片 setup 的大檔讀取 1/6、3/6 成功,加只改 Connection 標頭的 keep-alive 墊片(m2-scratch/keepalive-shim.mjs)10/10 成功,16MB 的 typescript packument 也完整",
         "scripts/lib/verified-exact-npm-runtime.mjs:903 TRANSIENT_DOWNLOAD_REASON 只比訊息文字,不含 aborted、不看 error.code;scripts/lib/governance-dependency-bootstrap.mjs:1163 TRANSIENT_ADVISORY_REASON 同族;JSON 讀取(verifiedRegistryRequest 的 GET 呼叫端)沒有重試",
-        "價值閘 ①:產品端看得到的失敗 —— 只連得到 npm、經代理出去的環境(BL-516 的 (b) 形狀;以及在 Claude Code 沙箱裡由 agent 跑 setup:all 的產品 repo)安裝或升級會隨機停在 aborted;排進 0.1.0-beta.164(與 BL-516 同一批:這一版要讓那種環境如期建得起來)"
+        "價值閘 ①:產品端看得到的失敗 —— 只連得到 npm、經代理出去的環境(BL-516 的 (b) 形狀;以及在 Claude Code 沙箱裡由 agent 跑 setup:all 的產品 repo)安裝或升級會隨機停在 aborted;排進 0.1.0-beta.164(與 BL-516 同一批:這一版要讓那種環境如期建得起來)",
+        "2026-12-14 實作 ed6d8b5e(合回 0d4a9f07):隧道送 keep-alive、讀完本端關、Host 給 defaultPort;isTransientTransportFailure 看 error.code 與訊息、收 aborted(下載與弱點端點同族);registry JSON 的 GET / HEAD 走同一份重試(重試只在外層、常數只住一處)。兩面:造「Connection: close 後收線丟尾段」的 CONNECT 代理,修前 3/3 紅(aborted、只試 1 次、Host :80)、修後 3/3 綠,突變 M1–M5 各自紅。規格核對(Sonnet 5.5,未參與實作;副本 wt-rv517):逐句做到、0 必修,自跑突變(判定拿掉 aborted)轉紅。review.by = Sonnet 5.5 2026-12-14。"
       ],
       "verifyCmd": "grep -q \"aborted\" scripts/lib/verified-exact-npm-runtime.mjs && grep -qi \"keep-alive\" scripts/lib/verified-exact-npm-runtime.mjs && echo FIXED || echo STILL-OPEN",
-      "fixedSignal": "FIXED"
+      "fixedSignal": "FIXED",
+      "doneRef": "0.1.0-beta.164"
     },
     {
       "id": "BL-512",
