@@ -42,14 +42,10 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-<<<<<<<< HEAD:packages/design-system/product-template/blobs/991ea0f1c3c9dfa949537ed2be9e20e860fc949493f4fef8c6835630619b2136.blob
-    "forkCorpusLockSha256": "24c882e084bd26ff5cc0fc0a4795fa54019370fbf8cff04a47a20783bb1c35c6",
-========
-    "forkCorpusLockSha256": "ea74006dd33f42bae9f19a9ac98f79fb8e1761d1573bb3050831f469d321e862",
->>>>>>>> 67fc6c5a (升級路徑相容 B':0.1.0-beta.164 退出升級鏈,165 直接接 163(163 的 repo 走一般升級即可,不需簽署)):packages/design-system/product-template/blobs/2156c965e06f9fe67a905a9f18d28db6c31d7d36d8f65a6e3358ecb48e1b8b7a.blob
+    "forkCorpusLockSha256": "2edc110b5ecbdfecbaa44cdef9aac7fd0f34c4bd010b247b97d94060c7ba4feb",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
-    "providerLifecycleSha256": "4f91cd8ea2be0564a9bba7c7dd565d23553e106c2765eb0a5c3ef4de4964962c",
+    "providerLifecycleSha256": "a62cb0f0a3c71234750f5e77c2da183939dbe0bdff93d71f3fdb0650a6fe255a",
     "providerInventorySha256": "4db74c7028d2cba95d8dae2a8b5840b6a37718c72b1a5c52af67810003f60734",
     "executionRuntimeSha256": "d9377cc45308731f287d7b1711b7c38fc4e02ff8f84729bcbbf01bb52d136904",
     "commonInstructionSha256": "e005dd01eefcdc711075565ac4068a1cd826c3abe17e37fb491694c53fab5a8c",

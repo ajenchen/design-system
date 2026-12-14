@@ -107,17 +107,17 @@
     "releaseVersion": "0.1.0-beta.165",
     "immutableHead": {
       "providerInventorySha256": "86e9d0668cb54ad1bf05c36e78b4aa80417d5f468c929dd3ddcf69c1afbf32e4",
-      "releaseVersion": "0.1.0-beta.164",
-      "snapshotSha256": "c20de078aa73e9a137bd61215fa54211ec56cfb490abb207816c6f2950f67357"
+      "releaseVersion": "0.1.0-beta.163",
+      "snapshotSha256": "dfcb1717ff8e36d1caa234d9737efaa987a76f803c74417e869ee1c478d7a674"
     },
-    "ledgerSha256": "cd4b897414dcdba249f4d6ff22449517987327b468ed53ecff1bbefca8cd096c",
-    "previousSnapshotSha256": "c20de078aa73e9a137bd61215fa54211ec56cfb490abb207816c6f2950f67357",
-    "currentSnapshotSha256": "bd279d8dfbb2bfddd6ba224dd0050e8be03aa76bbec041b253b47c716656a1aa",
+    "ledgerSha256": "3764be1323c2ec57c0099da9e80293bfed89629b107e90bd6ce8d005caf5f936",
+    "previousSnapshotSha256": "dfcb1717ff8e36d1caa234d9737efaa987a76f803c74417e869ee1c478d7a674",
+    "currentSnapshotSha256": "2d4cb2686f85a7458a39828088098e5bb4259d1e3c7e8294fa6fb568ca79d242",
     "currentProviderInventorySha256": "86e9d0668cb54ad1bf05c36e78b4aa80417d5f468c929dd3ddcf69c1afbf32e4",
     "retiredProviders": [],
     "currentSnapshot": {
       "releaseVersion": "0.1.0-beta.165",
-      "previousSnapshotSha256": "c20de078aa73e9a137bd61215fa54211ec56cfb490abb207816c6f2950f67357",
+      "previousSnapshotSha256": "dfcb1717ff8e36d1caa234d9737efaa987a76f803c74417e869ee1c478d7a674",
       "providers": [
         {
           "id": "claude",
@@ -193,8 +193,8 @@
       "retiredProviders": []
     },
     "immutableHeadSnapshot": {
-      "releaseVersion": "0.1.0-beta.164",
-      "previousSnapshotSha256": "dfcb1717ff8e36d1caa234d9737efaa987a76f803c74417e869ee1c478d7a674",
+      "releaseVersion": "0.1.0-beta.163",
+      "previousSnapshotSha256": "980696acdbfaa3feea18436cfbf8d4f4b73823fb1a74aa516fd1ed848c5ad437",
       "providers": [
         {
           "id": "claude",
