@@ -4,6 +4,7 @@
 // 量內外兩張表各自的 x)與放在 Dialog 裡(`inDialog`,量進場縮放時的虛擬捲動估計值)。
 // 2026-12-08 起也給 I58(BL-362:不限高的表外框縮窄後捲軸凹槽要重量)與 scripts/gates/browser/data-table-header-scroll-sync.mjs A5
 // (BL-360:只用 Tab 與方向鍵捲到最右欄與最後一列;`headerControls: false` = 表頭沒有可聚焦控件)。
+// 2026-12-14 起也給 I60(BL-512:cell 函式回傳純文字 / 數字的自訂格單行截斷)與 I15「字型晚到」(BL-513:畫好之後才載入的字型換上時三區重量)。
 // 一張表、設定可換:量測腳本經網址參數 `tblcfg`(JSON)或 `window.__tblSet(cfg)` 換組合,不必每個組合各寫一則 story。
 // 規則出處:data-table.spec.md「四、行高模式」的第一行規則。
 //
@@ -257,6 +258,15 @@ function buildColumn(key: string, editable: boolean, opts: { wrapMaxLines?: numb
     case 'c_switch': return { id: key, header: 'C switch', meta: { width: 100 }, cell: ({ row }) => <Switch checked={row.original.flag2} aria-label="flag2" /> }
     case 'c_num': return { id: key, header: 'C num', meta: { width: 110, align: 'right' }, cell: ({ row }) => <span className="tabular-nums">{row.original.price.toLocaleString()}</span> }
     case 'c_multiline': return { id: key, header: 'C multiline', meta: { width: 240 }, cell: ({ row }) => <span className="whitespace-normal break-words">{row.original.note}</span> }
+    // cell 寫成函式、回傳純文字 / 數字(BL-512,workspace 回報的最小重現:沒有 meta.type、寬 148、`cell: () => '2026/11/23 09:20'`):
+    // DataTable 看回傳值,照純文字單行截斷 + 截斷才出提示(data-table.spec.md「十一、Cell 單行截斷原則」;data-table-invariants I60)
+    case 'c_fnstr': return { id: key, header: 'C fn string', meta: { width: 148 }, cell: () => '2026/11/23 09:20' }
+    case 'c_fnnum': return { id: key, header: 'C fn number', meta: { width: 148, align: 'right' }, cell: ({ row }) => row.original.price * 1234567890 }
+    // 只寫 accessorKey、沒寫 cell(TanStack 的預設 cell 也是函式,BL-512 修前同樣永不截斷):純文字,單行截斷(I60)
+    case 'c_acc': return { id: key, accessorKey: 'note', header: 'C accessor', meta: { width: 148 } }
+    // 同一段字、cell 回傳元素(使用端自己排版,DataTable 不截斷):字型較寬時自己換成兩行、把列撐高(I60 ③);
+    // 也是「表格畫好之後才載入的字型」換上時列高要重量的那一格(BL-513;data-table-invariants I15「字型晚到」)
+    case 'c_fnel': return { id: key, header: 'C fn element', meta: { width: 148 }, cell: () => <span>2026/11/23 09:20</span> }
     // ── 自訂格的公開「第一行」寫法(DataTableCellContent;比一行字高的東西放 ItemPrefix)──
     case 'f_assignee': return { id: key, header: 'F assignee', meta: { width: 240 }, cell: ({ row }) => (
       <DataTableCellContent>
