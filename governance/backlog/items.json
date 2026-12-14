@@ -18286,6 +18286,24 @@
         "2026-12-14 由 BL-514 拆出:G-30(governance/backlog/goal-coverage.json)原本同時寫「這類錯不在表上、不在趨勢裡」與「產品一行呼叫的共用安裝驗證還沒做」兩半;後半由 BL-514 在 0.1.0-beta.164 做完,前半沒有任何未結項接手,所以開這一項接手,G-30 縮成只剩前半。"
       ],
       "verifiedAt": "a6c5f1aa3"
+    },
+    {
+      "id": "BL-519",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "server-close-waits-for-open-connections",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-timeout"
+      },
+      "title": "測試用伺服器收尾時只呼叫 close(),而 close() 會等現有連線全斷;還有連線開著就永遠等下去,整個 job 卡到時限被取消、零輸出 —— 同族第三處:select-all-footer(2026-09-18)、出口閘(0.1.0-beta.164 PR #197 已修),剩 scripts/lib/sandboxed-verify-browser.mjs:80 的 close() 還是只等排空",
+      "suggestion": "(1) sandboxed-verify-browser.mjs 的 close() 照 scripts/lib/a11y-static-server.mjs 的做法先切斷還開著的連線再關(closeAllConnections),附兩面對照題(連線開著時舊寫法逾時、新寫法時限內回來);(2) 同族已三處,評估一支靜態檢查:scripts/ 裡起伺服器的程式,收尾若只 await close() 而沒有切斷連線或時限上限就紅。",
+      "evidence": [
+        "2026-12-14 PR #197 CI 18c61a22:official-direct 格印完最後一次 git status 後零輸出,12:51 → 13:16 卡到 job 時限;根因是 registry-egress-gateway.mjs 子行程 SIGTERM 後 server.close() 等連線全斷而不退出,f38b7cd4 修(close() 先切斷、stop() 10 秒上限),同 commit 的 Similar-Bugs-Scan 掃 scripts/ 7 支起伺服器的程式,只剩 sandboxed-verify-browser.mjs:80 未處理;目前沒有讓 CI 紅,價值閘判 recordOnly。"
+      ],
+      "verifiedAt": "a6c5f1aa3"
     }
   ]
 }
