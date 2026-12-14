@@ -5364,6 +5364,175 @@
         "firstReadback": "failure",
         "rounds": null
       }
+    },
+    {
+      "id": "mp14",
+      "at": "2026-12-14T16:41:10.472Z",
+      "version": "0.1.0-beta.164",
+      "head": "a91c2746f210400df8f08919383ff46d1abe2258",
+      "covers": [
+        "ce8597dbd40dc22b3b0beeeb9496a5347d3c670c"
+      ],
+      "packages": [
+        {
+          "name": "goal-review",
+          "agents": [
+            "ab838b51ec9c632af"
+          ],
+          "tokens": {
+            "input": 160,
+            "output": 110314,
+            "cacheRead": 18551686,
+            "cacheWrite": 508639,
+            "total": 19170799,
+            "fresh": 619113
+          },
+          "wallMinutes": 20.49,
+          "roles": {
+            "implement": 0,
+            "review": 1
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 0,
+              "total": 0
+            },
+            "review": {
+              "fresh": 619113,
+              "total": 19170799
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 619113,
+            "readOnly": 0
+          },
+          "backlog": [],
+          "models": [
+            "claude-fable-5-2"
+          ],
+          "stops": {},
+          "budget": {
+            "agents": 1,
+            "tokens": 800000,
+            "metric": "fresh",
+            "wallMinutes": 60
+          },
+          "over": [],
+          "unmeasured": [],
+          "requiredFixes": 0
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 2290,
+          "output": 854238,
+          "cacheRead": 293280706,
+          "cacheWrite": 3080534,
+          "total": 297217768,
+          "fresh": 3937062
+        },
+        "since": "2026-12-14T05:59:08Z",
+        "until": null,
+        "models": [
+          "claude-opus-5-5"
+        ],
+        "stops": {
+          "untagged": {
+            "blocks": 12,
+            "amended": 0,
+            "acted": 4,
+            "rewordOnly": 2,
+            "noReply": 6,
+            "fresh": 30626
+          },
+          "M1": {
+            "blocks": 1,
+            "amended": 1,
+            "acted": 0,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 110095
+          },
+          "M6": {
+            "blocks": 25,
+            "amended": 1,
+            "acted": 24,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 185036
+          },
+          "M13": {
+            "blocks": 7,
+            "amended": 1,
+            "acted": 2,
+            "rewordOnly": 4,
+            "noReply": 0,
+            "fresh": 291310
+          },
+          "M12": {
+            "blocks": 3,
+            "amended": 0,
+            "acted": 0,
+            "rewordOnly": 3,
+            "noReply": 0,
+            "fresh": 6859
+          },
+          "r1-mid": {
+            "blocks": 4,
+            "amended": 1,
+            "acted": 1,
+            "rewordOnly": 2,
+            "noReply": 0,
+            "fresh": 41000
+          },
+          "r2": {
+            "blocks": 1,
+            "amended": 0,
+            "acted": 1,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 3674
+          }
+        }
+      },
+      "coordinatorAgents": [
+        "a087632e246f61af3",
+        "a0f0f092ca53c358a",
+        "a2d46dc4ad7480f14",
+        "a39be36edb59b5d4f",
+        "a39d209458ad114c4",
+        "a3d4928eca8853d52",
+        "a4e96e8cc8b82c010",
+        "a5ef73f544be46de2",
+        "a6944f0f28b08e53d",
+        "a6e9039dd0b6d226d",
+        "a6ef84f7a7c3cbae5",
+        "a707a1751db22da7e",
+        "a748071b994f7d6ea",
+        "a7d8b169a3098fc53",
+        "a9f791d284f7128c4",
+        "aa0d6857d1d69111c",
+        "aa7a6804e16021ad1",
+        "ab3d4341722ed23c6",
+        "af25f55d3c721b3b8",
+        "af40fca8d45cf12b0",
+        "af6a3485d16c27bf6"
+      ],
+      "skills": [
+        {
+          "skill": "ensure-canonical",
+          "at": "2026-12-14T08:56:21.855Z",
+          "fresh": 22631,
+          "total": 1665198,
+          "seconds": 56
+        }
+      ],
+      "ci": {
+        "runId": "49331633863",
+        "firstReadback": "failure",
+        "rounds": null
+      }
     }
   ]
 }
