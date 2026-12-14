@@ -13,6 +13,11 @@
         "freshTokens": 85283310,
         "otherSharePercent": 16.4,
         "reason": "hotfix(BL-511,事故 DS-2026-1214-http-registry-refused):範圍只有 npm 鏡像 http 照收與封閉網路宣告,沿用 0.1.0-beta.162 的總量與「其餘」佔比上限,不比上一版多;這一版沒有另訂預算的依據(派工只有一位實作者、一位規格核對、一次目標覆蓋核對)。"
+      },
+      "0.1.0-beta.164": {
+        "freshTokens": 85283310,
+        "otherSharePercent": 16.4,
+        "reason": "hotfix(BL-516 / BL-512 / BL-513 / BL-021,事故 DS-2026-1214-npm-only-upgrade-blocked):只連得到 npm 的環境也能升級,加上 TT 回報的三項;沿用 0.1.0-beta.163 的總量與「其餘」佔比上限,不比上一版多。這一版沒有另訂預算的依據(派工:兩位實作者分 DataTable 與 Playwright、一位只開 npm 的實跑查證、一位規格核對、一次目標覆蓋核對;BL-516 由協調這一版的 session 自己實作)。"
       }
     },
     "default": null

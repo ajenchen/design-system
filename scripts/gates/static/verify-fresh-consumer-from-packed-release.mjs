@@ -997,7 +997,9 @@ async function assertPinnedNpmRegistryKeysCurrent() {
  * 規則住處:scripts/lib/npm-registry-mirror.mjs「只連得到 npm 的環境也能升級」。同一個 base 專案(npm 上的上一版建出),消費端的
  * HTTPS_PROXY 指向沒人聽的本機埠(另設 NODE_USE_ENV_PROXY=1)→ github.com / api.github.com、tuf-repo-cdn.sigstore.dev、registry.npmjs.org
  * 都連不到,只有 npm 鏡像(本機,NO_PROXY)連得到 —— 與封閉網路那一輪同一個模擬,極限也相同(見 registryModeRound)。
- * 對照組 (j) 先跑:protected base 沒宣告 closedNetwork → 升級交易必紅、指名連不到的 Sigstore 信任根(沒宣告不自動降級)。
+ * 對照組 (j) 先跑:protected base 沒宣告 closedNetwork → 升級交易必紅,停在簽章檢查 `npm audit signatures`(npm 一律先取 Sigstore
+ * 信任根 tuf-repo-cdn.sigstore.dev,只開 npm 就取不到;npm 自己的訊息只說「Failed to download」、不寫 Sigstore —— 2026-12-14 只開 npm
+ * 實跑,經鏡像與直連官方兩種都停在這一步)。沒宣告不自動降級。
  * 綠:protected base 多一個 commit 宣告 closedNetwork: true → 升級交易整段跑完(不停在差集),出處 lane = npm-registry-signature、
  *    兩個套件 integrity = 本 commit 打包;輸出 GOV-NPM-REGISTRY-NOTICE 列出沒驗的 GitHub Release BOM / Sigstore;重建的 patch 套上 → 提交 →
  *    setup:all → build 通過。候選還沒發布,是本機鏡像簽的:測試把鏡像公鑰當內附清單傳進去(npmReleaseKeys,只有 dry-run 這樣傳);
@@ -1019,8 +1021,8 @@ async function npmOnlyUpgradeRound({ mirror, consumer, baseSha, baseVersion, can
   // 對照組 (j):沒宣告 → 照舊要 Sigstore / GitHub,連不到就紅
   const undeclared = runUpgradeDryRun('control-j-npm-only-undeclared', { consumer, baseSha, candidate, env, logDir, full: { patchPath, npmReleaseKeys: [mirror.signingKey] } })
   if (undeclared.status === 0) fail('對照組 (j) 沒宣告 closedNetwork、只連得到 npm,升級應該紅卻綠了 —— 沒宣告卻自動降級')
-  else if (!/sigstore/i.test(undeclared.output)) fail(`對照組 (j) 紅了,但沒有指名連不到的 Sigstore 信任根:\n${tail(undeclared.output, 30)}`)
-  else console.log('✓ 對照組 (j) 沒宣告 closedNetwork、只連得到 npm:升級照預期紅,指名 Sigstore(沒宣告不自動降級)')
+  else if (!/npm signature audit failed/.test(undeclared.output)) fail(`對照組 (j) 紅了,但不是停在簽章檢查 npm audit signatures(它要的 Sigstore 信任根只開 npm 取不到):\n${tail(undeclared.output, 30)}`)
+  else console.log('✓ 對照組 (j) 沒宣告 closedNetwork、只連得到 npm:升級照預期紅,停在 npm audit signatures(取不到 Sigstore 信任根;沒宣告不自動降級)')
   if (lstatSync(patchPath, { throwIfNoEntry: false })) fail('對照組 (j) 紅了卻寫出了 patch')
   assertCleanWorktree(consumer, '對照組 (j)')
 
