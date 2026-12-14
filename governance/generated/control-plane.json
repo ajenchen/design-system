@@ -2003,7 +2003,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 17,
-      "hash": "sha256:bc5a49d4c0a1e0f9851547f404f5592220e7c47252c0684bac9e45e18fd734c1",
+      "hash": "sha256:72bc2fea66788a721a2a2eb54b81e5ce346e13de23282ab23248c9f4912ed498",
       "id": "governance-package-test-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
