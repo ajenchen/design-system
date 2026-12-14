@@ -205,10 +205,26 @@ network that can reach only a company mirror commits one file, `governance/npm-r
 ```
 
 - `registry` is the npm endpoint your mirror documents (Artifactory:
-  `https://<host>/artifactory/api/npm/<repo>/`; Nexus: `https://<host>/repository/<repo>/`). Only
-  `https://` is accepted, without user name, password, query, or fragment; the trailing slash is added.
-  The TLS certificate must chain to the Node.js bundle or the host system trust store (Node.js 22.15.0+
-  reads the system store).
+  `https://<host>/artifactory/api/npm/<repo>/`; Nexus: `https://<host>/repository/<repo>/`).
+  `https://` and `http://` are accepted, without user name, password, query, or fragment; the trailing
+  slash is added. For `https://` the TLS certificate must chain to the Node.js bundle or the host system
+  trust store (Node.js 22.15.0+ reads the system store).
+- A plain `http://` mirror installs normally, and every `setup:all` prints a `GOV-NPM-REGISTRY-NOTICE`
+  block naming what plain HTTP cannot protect. Packages already in `package-lock.json` must still match
+  their SHA-512, so a modified tarball still fails. But the hashes written when you add or upgrade a
+  package arrive over the same plain connection (create and update the lock on a machine that reaches
+  `https://registry.npmjs.org/`); the signing keys, signatures, advisories, and attestation list arrive
+  over it too, so someone on the network path can replace them together; and a mirror token is sent in
+  clear text. Use `https://` whenever the mirror offers it.
+- `"closedNetwork": true` (optional; only `true` is accepted, delete the key for the default) declares a
+  network that reaches neither `registry.npmjs.org` nor `tuf-repo-cdn.sigstore.dev`. Setup then never
+  contacts them: registry signatures are verified against the mirror's own `-/npm/v1/keys` (a bad
+  signature still fails), and the vulnerability audit runs against the mirror's
+  `-/npm/v1/security/advisories/bulk` (a real advisory still fails). Whatever the mirror does not serve,
+  and attestations (they need the Sigstore trust root), are not checked; setup continues and lists each
+  such check in the same `GOV-NPM-REGISTRY-NOTICE` block. The lock SHA-512 is still compared. Nothing
+  is downgraded without this key: an unreachable endpoint still stops setup with `GOV-NPM-REGISTRY-002`.
+  Upgrades (`sync-all`) are not covered by the key and still need those endpoints and GitHub.
 - `auth` is optional. `environment-variable` names the variable that holds the token (only the name is
   committed; the value stays in your shell or CI secret). `{ "kind": "user-npmrc" }` instead takes the
   one `//<host>/<path>/:_authToken=` (or `:_auth=`) line for that mirror from your `~/.npmrc`. Either way
@@ -217,7 +233,8 @@ network that can reach only a company mirror commits one file, `governance/npm-r
 - The mirror source is read only from this committed file. `NPM_CONFIG_*` / `npm_config_*` variables are
   still stripped from every locked step, so the environment cannot redirect downloads.
 - Integrity does not depend on the URL: every package must still match the SHA-512 in
-  `package-lock.json`, and the design-system packages must match the release BOM. `package-lock.json`
+  `package-lock.json`, and on upgrade the design-system packages must also match the release BOM
+  (read from GitHub). `package-lock.json`
   may record either the official tarball URL or the same `<name>/-/<file>.tgz` path under the configured
   mirror; any other host fails `governance:check` with `GOV-SUPPLY-001`.
 - Signatures, provenance, and the vulnerability audit read three small endpoints: `-/npm/v1/keys`,
@@ -229,7 +246,7 @@ network that can reach only a company mirror commits one file, `governance/npm-r
   signature, certificate, and transparency log through the sigstore bundled with the locked npm; its
   trust root comes from `tuf-repo-cdn.sigstore.dev`, the same host npm's audit reads). When an endpoint
   answers from neither place, or a signature or attestation fails, setup stops and names it
-  (`GOV-NPM-REGISTRY-002`); no check is skipped.
+  (`GOV-NPM-REGISTRY-002`); no check is skipped unless the file declares `closedNetwork` (above).
 - The GitHub-hosted workflows in this template (`Verify consumer` in `audit.yml`, the upgrade receiver
   `sync-design-system.yml`) are given no mirror token: they work through the mirror only when GitHub's
   runners can reach it and it serves reads without a token. With a company-internal mirror, or one that

@@ -1260,7 +1260,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "59e6da60e864aa03c8baa9cb3cbaf7d5911fd06d8d24aab536e78801750c1b4b",
+      "sha256": "bd0c29a843b86318e1aa5e679c1850320c07b24e904df7a2f244d2fa2c943915",
       "mode": "644"
     },
     {
@@ -1335,7 +1335,7 @@
     },
     {
       "path": "docs/05-troubleshooting.md",
-      "sha256": "9be2e4442f6ead2ad6e3672c77264b4f133ff7dcfc93e72832b51dcf66edbdd8",
+      "sha256": "f4542e7953b01d2fe11a8c3d9fa7413d9dec9c3f15d557c0a4396e85ef9458f5",
       "mode": "644"
     },
     {
@@ -1405,12 +1405,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "7b5b2c961091642b3fb4717eb1eaf309ba64f729dc6902ed6fb23fd02957d021",
+      "sha256": "2793b6bb0f639230ad19eabca4c878cfd678ce9f2e619e70f5f1dd7e1d469549",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "d1b00ac0f7d59b45fd607de32aa6406c60dab5c4f3dbde5bac0de781dd041842",
+      "sha256": "c0237c4fd84f25a4cc34ea4ae54848b3e04dfc71a3a59688b8b6a07de61fc823",
       "mode": "644"
     },
     {
@@ -1550,7 +1550,7 @@
     },
     {
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "sha256": "ee1c416e0f3e311a635c8ea53eacdfbad6b43830bf360e3200d68bb20bafe955",
+      "sha256": "2493f1ed42349d82e1b04109dbf1ee1648748cfaf541989bcc811a146224c598",
       "mode": "644"
     },
     {
@@ -1560,7 +1560,7 @@
     },
     {
       "path": "scripts/lib/npm-registry-mirror.mjs",
-      "sha256": "33006d8fade916016647437729b60d62f7641c5e88ced327b401518715391317",
+      "sha256": "b809b949a87ccc771dbb5b62d64f5a5e20a620864792cfbcda1b3dabecb399c5",
       "mode": "644"
     },
     {
@@ -1600,7 +1600,7 @@
     },
     {
       "path": "scripts/lib/verified-exact-npm-runtime.mjs",
-      "sha256": "d68fc1708cf4aced0c862dfe88750af54805cf04b9df10d1884950f4575a2d95",
+      "sha256": "01c8af273f112caf5b217cc3db039a4c32676140961c8ae7d8fd8e8caf2b5486",
       "mode": "644"
     },
     {
@@ -1660,7 +1660,7 @@
     },
     {
       "path": "scripts/setup-provider-cli-toolchain.mjs",
-      "sha256": "28ad7a6316bb6d632941432c0365bd8de4892fbbb4e3fefecec99efbfe5ffdc6",
+      "sha256": "d2032285afe82ca3a020c6abe4a76c0d1470316cf3f14cf1cbcaaf6356764dcc",
       "mode": "644"
     },
     {
