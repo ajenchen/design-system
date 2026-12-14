@@ -5239,6 +5239,126 @@
         "firstReadback": "failure",
         "rounds": null
       }
+    },
+    {
+      "id": "mp13",
+      "at": "2026-12-14T05:59:08.478Z",
+      "version": "0.1.0-beta.163",
+      "head": "de48336507e3e3b7ac135c97d408404765db4adc",
+      "covers": [
+        "c3ad32b1e6aab162cf1dc5764ecbaa05151cac12"
+      ],
+      "packages": [
+        {
+          "name": "goal-review",
+          "agents": [
+            "a1a86d49416483a63"
+          ],
+          "tokens": {
+            "input": 122,
+            "output": 88159,
+            "cacheRead": 15863517,
+            "cacheWrite": 356707,
+            "total": 16308505,
+            "fresh": 444988
+          },
+          "wallMinutes": 20.55,
+          "roles": {
+            "implement": 0,
+            "review": 1
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 0,
+              "total": 0
+            },
+            "review": {
+              "fresh": 444988,
+              "total": 16308505
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 444988,
+            "readOnly": 0
+          },
+          "backlog": [
+            "BL-511",
+            "BL-514"
+          ],
+          "models": [
+            "claude-fable-5-2"
+          ],
+          "stops": {},
+          "budget": {
+            "agents": 1,
+            "tokens": null,
+            "metric": "fresh",
+            "wallMinutes": 40
+          },
+          "over": [],
+          "unmeasured": [
+            "tokens"
+          ],
+          "requiredFixes": 0
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 462,
+          "output": 145120,
+          "cacheRead": 53997577,
+          "cacheWrite": 632588,
+          "total": 54775747,
+          "fresh": 778170
+        },
+        "since": null,
+        "until": null,
+        "models": [
+          "claude-opus-5-5"
+        ],
+        "stops": {
+          "untagged": {
+            "blocks": 2,
+            "amended": 0,
+            "acted": 1,
+            "rewordOnly": 0,
+            "noReply": 1,
+            "fresh": 33337
+          },
+          "M13": {
+            "blocks": 2,
+            "amended": 0,
+            "acted": 0,
+            "rewordOnly": 2,
+            "noReply": 0,
+            "fresh": 5779
+          },
+          "M6": {
+            "blocks": 4,
+            "amended": 1,
+            "acted": 3,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 211495
+          },
+          "M12": {
+            "blocks": 2,
+            "amended": 0,
+            "acted": 1,
+            "rewordOnly": 1,
+            "noReply": 0,
+            "fresh": 40110
+          }
+        }
+      },
+      "coordinatorAgents": [],
+      "skills": [],
+      "ci": {
+        "runId": "49222774287",
+        "firstReadback": "failure",
+        "rounds": null
+      }
     }
   ]
 }
