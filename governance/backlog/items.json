@@ -17356,7 +17356,7 @@
       "id": "BL-511",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "rootCause": "registry-mirror-https-only",
       "goalLink": {
         "block": "quality",
@@ -17417,14 +17417,50 @@
         {
           "source": 0,
           "sentence": "有消費者使用 http registry,那那個消費者現在該如何建置等價環境？",
-          "state": "open",
-          "reason": "已答現行版只能走 https(內部 CA 進系統憑證庫)或直連官方;只能 http 的要等這項(hotfix 0.1.0-beta.163)落地"
+          "state": "landed",
+          "reason": "範本 README「Company npm registry mirror」寫明 http 鏡像照裝、封閉網路宣告 closedNetwork;CI 全新消費端以明文 http 與封閉網路兩輪從零裝到建置成功",
+          "landed": [
+            {
+              "at": "template/ds-product-template/README.md:212",
+              "anchor": "A plain `http://` mirror installs normally"
+            },
+            {
+              "at": "template/ds-product-template/README.md:219",
+              "anchor": "`\"closedNetwork\": true` (optional; only `true` is accepted"
+            },
+            {
+              "at": ".github/workflows/ci.yml:4150",
+              "anchor": "另加明文 http 與封閉網路(closedNetwork 宣告;"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+          }
         },
         {
           "source": 1,
           "sentence": "以及現在就是有消費者會用到 http,你看要如何處理,同時確保 tt 發的 package也要支援，但應該本來就是 ssot?",
-          "state": "open",
-          "reason": "處理方式:http 照收 + 印提醒;封閉網路明確宣告後簽章 / 弱點檢查連不到改提醒;安裝邏輯受管同一份(published-template-mirror-policy.json:33),TT 的套件也走同一份安裝邏輯。實作中(pkg/hotfix-reg)"
+          "state": "landed",
+          "reason": "http 照收、每次安裝印提醒;安裝邏輯只有一份(npm-registry-mirror.mjs 隨範本受管出貨,published-template-mirror-policy.json 列它),TT 發的套件被消費者安裝時走同一份,所以一起支援",
+          "landed": [
+            {
+              "at": "scripts/lib/npm-registry-mirror.mjs:131",
+              "anchor": "url.protocol !== 'https:' && url.protocol !== 'http:'"
+            },
+            {
+              "at": "scripts/lib/npm-registry-mirror.mjs:40",
+              "anchor": "所以 `registry` 寫 http:// 照收"
+            },
+            {
+              "at": "scripts/data/published-template-mirror-policy.json:33",
+              "anchor": "\"scripts/lib/npm-registry-mirror.mjs\""
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+          }
         },
         {
           "source": 1,
@@ -17433,8 +17469,18 @@
           "parts": [
             {
               "text": "而且每次發版也都要檢查是否用http也能順利運行",
-              "state": "open",
-              "reason": "suggestion 3:DS 自己 CI 加 http / 封閉網路回合,每次發版全套都跑;實作中"
+              "state": "landed",
+              "reason": "CI 全新消費端那一步(合併前 exact head 全套必綠 = 每次發版都跑)加明文 http 與封閉網路兩輪,各從全新專案裝到建置,附竄改與未宣告兩種對照組",
+              "landed": [
+                {
+                  "at": ".github/workflows/ci.yml:4150",
+                  "anchor": "另加明文 http 與封閉網路(closedNetwork 宣告;"
+                },
+                {
+                  "at": "scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs:366",
+                  "anchor": "for (const mode of ['http', 'closed'])"
+                }
+              ]
             },
             {
               "text": "tt那邊也要確認，但應該也是ssot?",
@@ -17442,66 +17488,223 @@
               "to": "BL-514",
               "reason": "產品端發布流程呼叫同一支共用驗證、由產品自己 CI 的受管治理檢查判 → 0.1.0-beta.164"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+          }
         },
         {
           "source": 2,
           "sentence": "這個東西應該要是基於上一個版本的hot fix,順便告知tt",
-          "state": "open",
-          "reason": "hotfix 以 main 908917564 為底、版號 0.1.0-beta.163(infra/governance/test/governance-data.test.mjs:240 只收 -beta.整數),hotfix-163 session 做;已告知 TT(2026-12-14 SendMessage to tt,ENG-23 改等 BL-514)"
+          "state": "split",
+          "parts": [
+            {
+              "text": "這個東西應該要是基於上一個版本的hot fix",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/package.json:7",
+                  "anchor": "\"version\": \"0.1.0-beta.163\""
+                },
+                {
+                  "at": "packages/governance/canonical/provider-lifecycle.json:7",
+                  "anchor": "\"releaseVersion\": \"0.1.0-beta.162\""
+                }
+              ],
+              "reason": "hotfix 分支 pkg/hotfix-163 以 0.1.0-beta.162 之後的 main 908917564 為底,版號 0.1.0-beta.163,provider lifecycle 宣告前一版 = 0.1.0-beta.162"
+            },
+            {
+              "text": "順便告知tt",
+              "state": "out-of-scope",
+              "to": "BL-514",
+              "reason": "2026-12-14 協調者 session 已傳訊告知 TT(訊息不在 repo,沒有檔可錨);163 讀回後由 hotfix-163 session 再傳訊告知已上 npm、請 TT 直接發新版 app-examples(協調者 2026-12-14 指示);之後每版告知 TT = BL-514 第 6 點"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+          }
         },
         {
           "source": 3,
           "sentence": "都不阻止http對我們有傷害嗎？",
-          "state": "open",
-          "reason": "已答:傷到的是走 http 的消費者(雜湊來源、簽章公鑰、弱點通報、token 明文),不傷 DS repo"
+          "state": "landed",
+          "reason": "傷到的是走 http 的消費者自己(鎖檔雜湊來源、簽章公鑰與弱點通報可被換、token 明文),逐點寫在限制段並印進安裝提醒;DS repo 沒有 governance/npm-registry.json、只走官方 https,不受影響",
+          "landed": [
+            {
+              "at": "scripts/lib/npm-registry-mirror.mjs:55",
+              "anchor": "限制(每一點在 http 上怎麼處理"
+            },
+            {
+              "at": "scripts/lib/npm-registry-mirror.mjs:40",
+              "anchor": "(LICENSE「AS IS」不負責條款)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+          }
         },
         {
           "source": 3,
           "sentence": "沒傷害為何要阻擋",
-          "state": "open",
-          "reason": "已答並依 user 下一句改成不擋(suggestion 1)"
+          "state": "landed",
+          "reason": "改成不擋:http 照收,只印提醒",
+          "landed": [
+            {
+              "at": "scripts/lib/npm-registry-mirror.mjs:131",
+              "anchor": "url.protocol !== 'https:' && url.protocol !== 'http:'"
+            },
+            {
+              "at": "scripts/lib/npm-registry-mirror.mjs:40",
+              "anchor": "所以 `registry` 寫 http:// 照收"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+          }
         },
         {
           "source": 4,
           "sentence": "但http那個消費者就是在封閉的網路環境啊，如果不會傷害到我們也不會造成法律問題就不要擋，然後這應該要是基於上一版的hot fix?",
-          "state": "open",
-          "reason": "查證兩條件成立(本 repo 無 governance/npm-registry.json;LICENSE:15、:18 MIT AS IS)→ 不擋、只提醒;封閉網路宣告(suggestion 2);hotfix 以 162 為底。實作中(pkg/hotfix-reg)"
+          "state": "landed",
+          "reason": "兩條件查證成立(DS 不受影響;MIT「AS IS」)→ http 不擋只提醒;封閉網路以 closedNetwork 明確宣告;以 0.1.0-beta.162 為底出 0.1.0-beta.163",
+          "landed": [
+            {
+              "at": "scripts/lib/npm-registry-mirror.mjs:38",
+              "anchor": "如果不會傷害到我們"
+            },
+            {
+              "at": "scripts/lib/npm-registry-mirror.mjs:40",
+              "anchor": "(LICENSE「AS IS」不負責條款)"
+            },
+            {
+              "at": "scripts/lib/npm-registry-mirror.mjs:148",
+              "anchor": "closedNetwork must be true"
+            },
+            {
+              "at": "template/ds-product-template/README.md:219",
+              "anchor": "`\"closedNetwork\": true` (optional; only `true` is accepted"
+            },
+            {
+              "at": "packages/design-system/package.json:7",
+              "anchor": "\"version\": \"0.1.0-beta.163\""
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+          }
         },
         {
           "source": 5,
           "sentence": "所以tt之後每次發版也會確保使用 http 的消費者也能順利安裝並建置等價環境，對嗎？",
           "state": "out-of-scope",
           "to": "BL-514",
-          "reason": "已答:還不是;產品一行呼叫的共用驗證 + 產品端受管規則落地(0.1.0-beta.164)、TT 在 164 升級 PR 改一次後才是"
+          "reason": "已答:還不是;產品一行呼叫的共用驗證 + 產品端受管規則落地(0.1.0-beta.164)、TT 在 164 升級 PR 改一次後才是",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+          }
         },
         {
           "source": 5,
           "sentence": "跟你這邊SSOT?",
           "state": "out-of-scope",
           "to": "BL-514",
-          "reason": "安裝邏輯已是同一份(published-template-mirror-policy.json:33);發布驗證要 BL-514 的共用驗證落地才同一份"
+          "reason": "安裝邏輯已是同一份(published-template-mirror-policy.json:33);發布驗證要 BL-514 的共用驗證落地才同一份",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+          }
         },
         {
           "source": 6,
           "sentence": "這東西不是小小的嗎？",
-          "state": "open",
-          "reason": "已答:核心(http 照收)小且已做完;久是因為把每次發版驗證那一層也包進 hotfix → 拆出到 BL-514"
+          "state": "landed",
+          "reason": "核心確實小:0.1.0-beta.163 只出 http 照收與封閉網路宣告兩條(加 CI 兩輪);大的部分拆到 BL-514",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-changes.json:1544",
+              "anchor": "\"id\":\"0.1.0-beta.163/npm-registry-mirror.plain-http\""
+            },
+            {
+              "at": "packages/design-system/ds-changes.json:1545",
+              "anchor": "\"id\":\"0.1.0-beta.163/npm-registry-mirror.closedNetwork\""
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+          }
         },
         {
           "source": 6,
           "sentence": "為何要修那麼久？",
-          "state": "open",
-          "reason": "已答:多出來的是共用驗證 + TT 六條 + 產品端規則;拆出後 hotfix 只剩 suggestion 1–5"
+          "state": "out-of-scope",
+          "reason": "久的是原本一起包進來的共用安裝驗證、TT 六條與產品端受管規則;已拆到 BL-514(0.1.0-beta.164),hotfix 不含",
+          "to": "BL-514",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+          }
         },
         {
           "source": 7,
           "sentence": "Hotfix可以盡快解決當務之急，其他排在下一版沒關係，你自己安排看怎樣最有效率解決當前問題",
-          "state": "open",
-          "reason": "安排:hotfix 只做 suggestion 1–5;另開 hotfix-163 session 先備分支 / 版號 / 帳本 / 事故紀錄,與實作並行;其餘 → BL-514(0.1.0-beta.164)"
+          "state": "split",
+          "parts": [
+            {
+              "text": "Hotfix可以盡快解決當務之急",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/package.json:7",
+                  "anchor": "\"version\": \"0.1.0-beta.163\""
+                },
+                {
+                  "at": "packages/design-system/ds-changes.json:1544",
+                  "anchor": "\"id\":\"0.1.0-beta.163/npm-registry-mirror.plain-http\""
+                },
+                {
+                  "at": "packages/design-system/ds-changes.json:1545",
+                  "anchor": "\"id\":\"0.1.0-beta.163/npm-registry-mirror.closedNetwork\""
+                }
+              ],
+              "reason": "hotfix 0.1.0-beta.163 只帶解卡需要的兩條"
+            },
+            {
+              "text": "其他排在下一版沒關係",
+              "state": "out-of-scope",
+              "to": "BL-514",
+              "reason": "共用驗證、產品端受管規則、TT 六條在 0.1.0-beta.164"
+            },
+            {
+              "text": "你自己安排看怎樣最有效率解決當前問題",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/package.json:7",
+                  "anchor": "\"version\": \"0.1.0-beta.163\""
+                },
+                {
+                  "at": ".github/workflows/ci.yml:4150",
+                  "anchor": "另加明文 http 與封閉網路(closedNetwork 宣告;"
+                }
+              ],
+              "reason": "安排:實作與 hotfix 分支(版號、帳本、事故紀錄)並行,hotfix 只帶核心與證明它有效的 CI 兩輪"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+          }
         }
       ],
-      "verifiedAt": "908917564"
+      "verifiedAt": "908917564",
+      "doneRef": "0.1.0-beta.163"
     },
     {
       "id": "BL-514",
