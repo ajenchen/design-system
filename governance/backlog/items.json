@@ -18025,7 +18025,7 @@
       "id": "BL-517",
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "e31ec522",
+      "verifiedAt": "a6c5f1aa3",
       "oldIds": [],
       "title": "經代理讀 npm 時,下載被截斷(Node 回 aborted)既不重試、讀套件資訊也完全沒有重試 —— 只連得到 npm、經代理出去的環境(含在 Claude Code 沙箱裡跑 setup:all)安裝與升級會隨機失敗",
       "rootCause": "registry-read-truncation-not-retried",
