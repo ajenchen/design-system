@@ -163,7 +163,8 @@ Product-owned root README and other root documents are never taken over.
 Upgrade one release at a time: each release binds the provider snapshot of the release right before
 it, so applying `X.Y.Z` on top of an older release stops before any change with
 `GOV-UPGRADE-SKIPPED-RELEASE` and names the release to apply first (`docs/04-ds-upgrade.md`, One
-release at a time). An upgrade run by 0.1.0-beta.160 or later scripts (the ones on the protected base)
+release at a time); a step recorded as impassable (from 0.1.0-beta.163) names the reviewed
+control-plane update instead (`docs/04-ds-upgrade.md`, Releases you cannot upgrade through). An upgrade run by 0.1.0-beta.160 or later scripts (the ones on the protected base)
 also moves the template-managed security pins in the root `package.json` (`overrides` and the `npm-runtime-*-patch` devDependencies) from the
 installed release's template to the target's, keeps values the product changed or removed (printed
 as `INFO: security pins:`), and audits the protected base after the same plain `npm install` the

@@ -1405,12 +1405,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "aacf5dfeddedd3599a15174c99318a4f7ade8f7deac7188a0d2436cc89a4c71c",
+      "sha256": "5563d82f7252c908121f8a78e0ec6166ddb7c744d789007f22b612437baec0d7",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "937d7087b58eda472fab4178e4fd8ac2f3c680af2e7c595537a3396b1cfee712",
+      "sha256": "991ea0f1c3c9dfa949537ed2be9e20e860fc949493f4fef8c6835630619b2136",
       "mode": "644"
     },
     {
