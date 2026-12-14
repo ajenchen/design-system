@@ -17848,7 +17848,7 @@
       "id": "BL-514",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "rootCause": "product-publish-workflow-not-bound-to-shared-install-verification",
       "goalLink": {
         "block": "quality",
@@ -17875,29 +17875,81 @@
         "2026-12-14 撤回「DS 發版讀回步驟檢查 TT 發布流程」:DS 是通用產品,讀單一產品 repo 內部檔 = 綁死特定產品、權責顛倒、其他產品照不到;改由產品自己 CI 的受管治理檢查判(user 回「照你建議」)。",
         "2026-12-14 由 BL-511 拆出:user「這東西不是小小的嗎？為何要修那麼久？」「Hotfix可以盡快解決當務之急，其他排在下一版沒關係」→ hotfix 只做解卡核心,本項移到 0.1.0-beta.164;TT 已回 ENG-23 等本項編號再補列。",
         "2026-12-14 查證升級的發版檢查現況:DS ci.yml:4108 起「Fresh consumer and upgrade dry-run」的 --upgrade-dry-run(:4169)把 npm 上一版的專案升到本 commit 打包的候選,只經本機 TLS 假鏡像(https);0.1.0-beta.163 加的 http / 封閉網路回合只做全新安裝、不含升級。app-examples 發版前會把上一版建的 repo 更新到新版(workspace apps/repo-health/app-examples/README.md:112-114),測試 registry 是要 token 的 https(同檔 :76-77)。user 2026-12-14「升級這件事情，之後ds和tt那個package每次發版都會檢查是否可以順利運行？」→ suggestion 1 加升級回合,由 suggestion 3 的受管治理檢查確保產品發布流程也跑。",
-        "2026-12-14 查 163 的封閉網路回合:消費端 HTTPS_PROXY 指向沒人聽的本機埠(scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs:461、:485),不理 proxy 的程式仍可連外 → 可能假綠;各回合只跑 setup:all 與 build(同檔 :503-515),範本自己的 CI(template/ds-product-template/.github/workflows/audit.yml)另有 typecheck、lint:imports、governance:check、audit:a11y。"
+        "2026-12-14 查 163 的封閉網路回合:消費端 HTTPS_PROXY 指向沒人聽的本機埠(scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs:461、:485),不理 proxy 的程式仍可連外 → 可能假綠;各回合只跑 setup:all 與 build(同檔 :503-515),範本自己的 CI(template/ds-product-template/.github/workflows/audit.yml)另有 typecheck、lint:imports、governance:check、audit:a11y。",
+        "2026-12-14 BL-514 收尾:共用驗證本體 scripts/lib/registry-install-runner.mjs + registry-install-verification.mjs(四模式 × 全新 / 升級 8 格,封閉格真斷網);DS CI(ci.yml verify-fresh-consumer)與 DS 發版(release.yml:pack-release → verify-release-install 8 格 → publish-npm 以同一份 artifact 的 digest 重驗)都呼叫同一支;產品一行入口 scripts/verify-registry-install.mjs + GOV-NPM-PUBLISH-001。第 5 點世界級對照寫進 runner 檔頭(Verdaccio、create-react-app、Angular CLI、Bazel、npm 五家一手讀到逐字引文;Nix 沒讀到逐字原文不列)。規格核對:第 1、2 點 Sonnet 5.5(02ff86cc,0 必修);第 3、4 點必修 3 條已修,release.yml 拆平行 Sonnet 5.5(b46e29c2,0 必修)。review.by = Sonnet 5.5 2026-12-14。"
       ],
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "照你建議，但確保TT知道每次發版要確保http也能順利安裝並建置等價環境",
-          "state": "open",
-          "reason": "TT 已知道(2026-12-14 兩則訊息,ENG-23);機械確保 = suggestion 3 產品端受管規則,還沒做"
+          "state": "landed",
+          "reason": "TT 已知道(2026-12-14 兩則訊息,ENG-23);機械確保 = suggestion 3 產品端受管規則,還沒做",
+          "landed": [
+            {
+              "at": "scripts/governance-check.mjs:134",
+              "anchor": "發布到 npm 之前先跑共用安裝驗證(GOV-NPM-PUBLISH-001"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/templates/consumer-governance.md:336",
+              "anchor": "## Publishing npm packages"
+            },
+            {
+              "at": "scripts/verify-registry-install.mjs:3",
+              "anchor": "產品發版流程在 npm publish 之前跑這一行"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;未參與實作):第 1、2 點 Sonnet 5.5(wt-rv514 @ 02ff86cc,0 必修);第 3、4 點另一位核對者(必修 3 條:帳本、docs/04 由 a9612d8f 修,release.yml 逾時由 1a049fba 拆平行修、Sonnet 5.5 於 b46e29c2 核對做到),2026-12-14"
+          }
         },
         {
           "source": 1,
           "sentence": "所以bl-516做完之後，原本只能透過cli安裝外部npm package且其他外網都沒辦法連線的環境也能透過sync all升版？",
-          "state": "open",
-          "reason": "已答：可以(宣告後、repo 已在 0.1.0-beta.164 以上;第一次從 163 以前升要外網機器);由 0.1.0-beta.164 BL-516 落地，本項只承接產品側"
+          "state": "landed",
+          "reason": "已答：可以(宣告後、repo 已在 0.1.0-beta.164 以上;第一次從 163 以前升要外網機器);由 0.1.0-beta.164 BL-516 落地，本項只承接產品側",
+          "landed": [
+            {
+              "at": "scripts/lib/registry-install-runner.mjs:860",
+              "anchor": "出處車道 npm-registry-signature"
+            },
+            {
+              "at": "template/ds-product-template/docs/04-ds-upgrade.md:174",
+              "anchor": "Networks that reach only npm (from 0.1.0-beta.164)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;未參與實作):第 1、2 點 Sonnet 5.5(wt-rv514 @ 02ff86cc,0 必修);第 3、4 點另一位核對者(必修 3 條:帳本、docs/04 由 a9612d8f 修,release.yml 逾時由 1a049fba 拆平行修、Sonnet 5.5 於 b46e29c2 核對做到),2026-12-14"
+          }
         },
         {
           "source": 1,
           "sentence": "這個環境每次在ds和workspace發版都會檢查是否能順利建置並運行確保極盡等價？",
-          "state": "open",
-          "reason": "DS 側(真斷網、只准官方、跑 repo 自己 CI 同一組步驟)由 0.1.0-beta.164 BL-516 做;workspace 側每次發版跑同一支由本項 suggestion 1、3 保證"
+          "state": "landed",
+          "reason": "DS 側(真斷網、只准官方、跑 repo 自己 CI 同一組步驟)由 0.1.0-beta.164 BL-516 做;workspace 側每次發版跑同一支由本項 suggestion 1、3 保證",
+          "landed": [
+            {
+              "at": ".github/workflows/release.yml:220",
+              "anchor": "mode: [https-auth, http-closed, official-direct, official-proxy]"
+            },
+            {
+              "at": ".github/workflows/ci.yml:4165",
+              "anchor": "mode: [https-auth, http-closed, official-direct, official-proxy]"
+            },
+            {
+              "at": "scripts/governance-check.mjs:158",
+              "anchor": "const NPM_PUBLISH_RULE = 'GOV-NPM-PUBLISH-001'"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;未參與實作):第 1、2 點 Sonnet 5.5(wt-rv514 @ 02ff86cc,0 必修);第 3、4 點另一位核對者(必修 3 條:帳本、docs/04 由 a9612d8f 修,release.yml 逾時由 1a049fba 拆平行修、Sonnet 5.5 於 b46e29c2 核對做到),2026-12-14"
+          }
         }
       ],
-      "verifiedAt": "a6c5f1aa3"
+      "verifiedAt": "a6c5f1aa3",
+      "doneRef": "0.1.0-beta.164"
     },
     {
       "id": "BL-516",
@@ -18216,6 +18268,24 @@
       ],
       "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a",
       "doneRef": "0.1.0-beta.164"
+    },
+    {
+      "id": "BL-518",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "②",
+      "rootCause": "install-failure-class-not-tracked",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "title": "「下游裝不起來」這一類錯沒列進出過的錯那張表(scripts/lib/failure-class-coverage.mjs,22 類都是畫面用錯),也沒進下游回報趨勢 —— 0.1.0-beta.163 整版、0.1.0-beta.164 的 BL-516 / BL-517 都是它,共用安裝驗證(BL-514)已接上防線,分類與趨勢還沒",
+      "suggestion": "(1) 在出過的錯那張表加「下游裝不起來 / 升不上去」一類,會紅的檢查指向 scripts/lib/registry-install-runner.mjs 的八格與產品端 GOV-NPM-PUBLISH-001,弄壞對照組引 runner 檔頭的對照組;(2) 下游回報趨勢把這類單獨計數(163、164 的 TT 回報各記一筆),不再記成「你交代的項」;(3) 改完 goal-coverage.json 的 G-30 刪除。",
+      "evidence": [
+        "2026-12-14 由 BL-514 拆出:G-30(governance/backlog/goal-coverage.json)原本同時寫「這類錯不在表上、不在趨勢裡」與「產品一行呼叫的共用安裝驗證還沒做」兩半;後半由 BL-514 在 0.1.0-beta.164 做完,前半沒有任何未結項接手,所以開這一項接手,G-30 縮成只剩前半。"
+      ],
+      "verifiedAt": "a6c5f1aa3"
     }
   ]
 }

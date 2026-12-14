@@ -1632,7 +1632,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:ef414839da43ef7b1a356be0003ccd395d59494117a0db15902978e1ec228eae",
+      "hash": "sha256:c0f6b827b88ef017376048f2ebf4c62d03bcef361479a3703123169a69c52e37",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3063,12 +3063,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:3fb0b6fbb6a0f1937392ae8491da02cc497167a34b372e3752b1ca999130ee59",
+      "hash": "sha256:6867081c6d336f9b2bd09542e4f1b29e2be9b55ba0b560e27d5a3302a0e3b018",
       "id": "release-workflow",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": ".github/workflows/release.yml",
-      "size": 19113,
+      "size": 19265,
       "type": "file"
     },
     {
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 979,
-      "hash": "sha256:9fcf9829a53596cfc3bc54277dec2d92bc08ef66dc8fcfd424d64e0ef7038cad",
+      "hash": "sha256:08694e47c37beb5071844146684181e013a3bf4a299b604009ebf8897bea54fb",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

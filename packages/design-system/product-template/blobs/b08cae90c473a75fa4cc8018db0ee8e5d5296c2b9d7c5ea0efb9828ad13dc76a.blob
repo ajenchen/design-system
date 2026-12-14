@@ -96,8 +96,21 @@
  *   · 命名空間只切網路;檔案系統、行程、主機端 veth 位址上的其他服務仍看得到。主機端探針與 relay / 代理的 DNS 用主機的。
  *   · 只在 Linux + 免密碼 sudo 跑得起來(macOS 本機一律 exit 2);整段只有 CI 證得了。
  *
- * ── 世界級對照 ──
- *   (留給協調者填。)先例:workspace-app-examples-release.yml@dee12d5f :222-229 以免密碼 sudo `unshare --net`(只有 loopback 的命名空間)
+ * ── 世界級對照 ──(BL-514 第 5 點;2026-12-14 一手讀到,「」內逐字)
+ *   真發真裝(候選發到本機 registry → 從它建新專案 → 建置):
+ *   - Verdaccio https://verdaccio.org/docs/e2e「The way to find out is to publish for real and install for real.」
+ *   - create-react-app https://raw.githubusercontent.com/facebook/create-react-app/main/tasks/e2e-simple.sh
+ *     「startLocalRegistry "$root_path"/tasks/verdaccio.yaml」,之後 publishToLocalRegistry → npx create-react-app → npm run build。
+ *   - Angular CLI https://raw.githubusercontent.com/angular/angular-cli/main/tests/e2e/utils/registry.ts「// Setup local package registry」(fork Verdaccio)。
+ *   真斷網:
+ *   - Bazel https://bazel.build/reference/be/common-definitions「`block-network` keyword blocks access to the external network from inside the sandbox.」
+ *     (同段:只准連 localhost)。本檔的封閉格用 network namespace 達到同一件事,另以主機端探針證明「拿掉隔離就連得到」。
+ *   簽章:
+ *   - npm https://docs.npmjs.com/verifying-registry-signatures「Registry signatures can be verified using the following `audit` command:」(npm audit signatures)。
+ *   沒有一手先例、自己設計的:斷網 × 本機 registry 的四模式 × 全新 / 升級矩陣;「只准 registry.npmjs.org」的網域白名單;
+ *   封閉網路下 npm audit signatures 取 Sigstore 信任根失敗的處理(改以內附的 npm 公鑰驗)。Nix 的 sandbox(私有 network namespace)
+ *   這次沒讀到逐字原文,不列。
+ *   先例:workspace-app-examples-release.yml@dee12d5f :222-229 以免密碼 sudo `unshare --net`(只有 loopback 的命名空間)
  *   跑安裝步驟、:229-235 自備測試 CA 放進系統憑證庫 —— 本檔把兩件事收進共用驗證,產品不必各自寫。
  *
  * @gate-contract

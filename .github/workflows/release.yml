@@ -226,12 +226,13 @@ jobs:
           ref: ${{ needs.resolve-release-request.outputs.release_commit }}
           persist-credentials: false
 
-      # Node 取被測 repo 自己的版本檔:全新專案的 Node 版本檔是範本帶出去的 scripts/.node-version(範本 audit.yml 的 setup-node 讀它);
+      # Node 取版本檔:DS 的 workflow 只准讀根的 .node-version(scripts/gates/static/node-version-ssot-invariant.mjs N3);
+      # 全新專案讀的是範本帶出去的 scripts/.node-version,N2 守它與根逐位元組相同 —— 所以這裡的 node 就是建出來那個 repo 的 setup-node 那一版,
       # 共用驗證讀建出來那個 repo 的 setup-node 設定,PATH 上的 node 不是那一版就儀器失效。
-      - name: Set up Node(the consumer repo's own version file)
+      - name: Set up Node(the version file the consumer repo receives)
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version-file: scripts/.node-version
+          node-version-file: .node-version
           package-manager-cache: false
 
       # 每格第一步:只建命名空間、跑探針、拆掉 —— 隔離不成立就在一分鐘內儀器失效,不花後面的時間。
