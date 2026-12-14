@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "0134aa522c0a7e07229d5ac8fd2bb1c4391a8898fef3cc6702b7414198d150f1",
+    "forkCorpusLockSha256": "15e859daab6181d8f8744f940311dfa6311b6f7c0b443883bd77e299729d78e5",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "850bc27cc2ca4fa8d49f4f02a67ec129938d0334340cf9ed783597e65581aa74",
@@ -117,7 +117,7 @@
       "scripts/lib/consumer-output-roots.mjs": "ea76bcb30d0d569d7e45e8da1a2811cfdc95518724ecc8d629a8f619b52d2696",
       "scripts/lib/exact-workspace-dependencies.mjs": "40161bac07da3ce65b59f6d1e5439c1c43f398b4305c1ad5a0e1309d287c812f",
       "scripts/lib/fake-npm-mirror.mjs": "bf392f0d14877f34a47fbffe1ee9ce5c7b8194f91c5ee782d201cf61f9f3de87",
-      "scripts/lib/governance-dependency-bootstrap.mjs": "66110c5175a1ddf4083f9a931a8c2767effc2de7a739ec554b392800dd5fbf5f",
+      "scripts/lib/governance-dependency-bootstrap.mjs": "0d428b89885968984f47976c5cec0a4ab9b72736012388f56b266d9eed51069d",
       "scripts/lib/launch-browser.mjs": "ea71a29943461a5c0f0b84a41af581160972e0894d62313e72823ab4b8cc2a3b",
       "scripts/lib/npm-registry-mirror.mjs": "fd8667ea14f98edb893559dae4f8deb88817cfbd893a87f34e4acb3796e0f5ee",
       "scripts/lib/playwright-runtime.mjs": "09858db3043dcca2a729830130391ebd4cd0cb71b301f289a66d9ad975870602",
@@ -131,7 +131,7 @@
       "scripts/lib/storybook-static-snapshot.mjs": "8d6faeb845244da5374fa7839e1c4b516182d9a2046795ddfc3d95d75e10cfe3",
       "scripts/lib/tailwind-utility-worker.cjs": "904bc4aacbd1c34f7717fa6929f7fc22c88135d48e015f5c0e139044f7966bf7",
       "scripts/lib/tailwind-utility.cjs": "2374460f460d7186b37d4d461f964871618065fc4aa5ab046846ac1d3f619ab9",
-      "scripts/lib/verified-exact-npm-runtime.mjs": "01c8af273f112caf5b217cc3db039a4c32676140961c8ae7d8fd8e8caf2b5486",
+      "scripts/lib/verified-exact-npm-runtime.mjs": "db071bde1877717176efe1dc7f470249451dbf5477fe919e807017a17f5114f4",
       "scripts/lib/workspace-post-create.mjs": "f3ddc6db740d5c4d48b1c6e16c55222325e4d1c16fe6644a455e7b7e5bea0a0d",
       "scripts/lib/worktree-fingerprint.mjs": "a2fe922b3be6ff1b782ffc7e76b0ebb61b3691ba9b46768c0d0349913228ce4a",
       "scripts/lint-ds-internal-imports.mjs": "7b59b6c8e139a25baceb593e136de12a6cdf69724edb5a42eee649ed07507ca2",

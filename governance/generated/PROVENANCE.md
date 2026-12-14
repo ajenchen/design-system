@@ -127,7 +127,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | exact-governance-common-library | `infra/governance/lib/common.mjs` | `sha256:9a5a2cc2007aabe99a7debe78a3bc78b4694ec6780daa07c439e1287b35fb0be` |
 | exact-governance-common-module | `packages/governance/src/common.mjs` | `sha256:dddcf904dc74865396c1bc3a3416c946fe609a72f2f37f27a16ce3b6170a3607` |
 | exact-governance-contract-module | `packages/governance/src/contract.mjs` | `sha256:4cdf22cf078da840a7c1b724adf78f79baee25f12e98c393c35325c1623e8f2e` |
-| exact-governance-dependency-bootstrap-library | `scripts/lib/governance-dependency-bootstrap.mjs` | `sha256:66110c5175a1ddf4083f9a931a8c2767effc2de7a739ec554b392800dd5fbf5f` |
+| exact-governance-dependency-bootstrap-library | `scripts/lib/governance-dependency-bootstrap.mjs` | `sha256:0d428b89885968984f47976c5cec0a4ab9b72736012388f56b266d9eed51069d` |
 | exact-governance-hook-api-module | `packages/governance/src/hook-api.mjs` | `sha256:3b2a790788eb6f46d7f4a567b978d14c82f0d638117ff6c992a85ef6f440d37e` |
 | exact-governance-metadata-generator | `scripts/generators/generate-governance-metadata.mjs` | `sha256:0e6790ad858824a9293d431994834701a4aa9b699a8c4427b6d055538b9d7e64` |
 | exact-governance-package-entrypoint | `packages/governance/bin/governance.mjs` | `sha256:b42f7d158159e4e6c52f149ae24bb4080b362f281b6dbe333353157d738e9769` |
@@ -174,7 +174,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | exact-template-package-lock-generator | `scripts/tools/generate-product-template-package-lock.mjs` | `sha256:d289e79758f537640d995b5dcd600c9471459a3025d24aaf9270dbd5850a74b6` |
 | exact-upgrade-evidence-verifier | `scripts/verify-upgrade-evidence.mjs` | `sha256:356192bce3375545f1b522ccd2a6e820e617cd34603a140d5ec027c139f531dd` |
 | exact-upgrade-provenance-verifier | `scripts/verify-upgrade-provenance.mjs` | `sha256:2a13100733227233d30ba4e8cc80d8665216819978d118c16c254ae1eafc6f6b` |
-| exact-verified-npm-runtime-library | `scripts/lib/verified-exact-npm-runtime.mjs` | `sha256:01c8af273f112caf5b217cc3db039a4c32676140961c8ae7d8fd8e8caf2b5486` |
+| exact-verified-npm-runtime-library | `scripts/lib/verified-exact-npm-runtime.mjs` | `sha256:db071bde1877717176efe1dc7f470249451dbf5477fe919e807017a17f5114f4` |
 | exact-visual-baseline-cli | `packages/design-system/tools/visual-baseline/cli.mjs` | `sha256:1351eeee34180c44174f3436b6a984008f69752146d93c39c9cdf5cbac4b6889` |
 | exact-visual-baseline-library | `packages/design-system/tools/visual-baseline/index.mjs` | `sha256:4a18e1dfbb6f96761506e4bb72d60f8b7514a6b3458472c9e6ef1b130dfaad0a` |
 | exact-workspace-post-create-library | `scripts/lib/workspace-post-create.mjs` | `sha256:f3ddc6db740d5c4d48b1c6e16c55222325e4d1c16fe6644a455e7b7e5bea0a0d` |
@@ -348,7 +348,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:17b6ef4c359fcaf44d53b5373b859994258ecf9731db56ed55bf694ec6123a99` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:e2d4bbb86ea624c479bee55abd5b3aada59ebea5af2102664721aae887b5f7e9` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:8b1eb0c52494bbe3827b1eb127c992c5f527451b900c4c9ff8eb37a1685cfa5b` |
-| repository-automation-corpus | `scripts` | `sha256:e8fa61d5efc73eee56c890af7522d36e59d4fd4177db126b3bb66d394a0aa4ef` |
+| repository-automation-corpus | `scripts` | `sha256:a543234a5f15d6decb13f324cf63e1e1409c1f1057f13ba3d29d1d216f9ae707` |
 | repository-ignore-boundary | `.gitignore` | `sha256:5d4a413c4947c7d63058cce0c93fa1adfa8c83efb41006e5b3876fd2706d81f8` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

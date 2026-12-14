@@ -12,6 +12,7 @@ import {
   NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
   assertVerifiedExactNpmRuntimeCapability,
   isGovernanceProxyFamilyName,
+  isTransientTransportFailure,
   npmBundledSecurityOverlaySlots,
   prepareVerifiedExactNpmRuntime,
   reportGovernanceProxyNoticesOnce,
@@ -1160,10 +1161,13 @@ export function evaluateVerifiedHighVulnerabilityAudit({
 // 0.1.0-beta.161 trig2c,BL-279 同值只留一份)。依賴邊本來就在(上方 import),不是新的
 export const GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT = NPM_RUNTIME_DOWNLOAD_RETRY_LIMIT
 export const GOVERNANCE_AUDIT_TRANSIENT_BACKOFF_MS = NPM_RUNTIME_DOWNLOAD_BACKOFF_MS
-const TRANSIENT_ADVISORY_REASON = /ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|EPIPE|socket hang up|network timeout|\b50[234]\b/i
+// 傳輸那一側(錯誤碼或訊息;含回應中途斷線 aborted)與下載重試共用 verified-exact-npm-runtime.mjs 的 isTransientTransportFailure
+//(BL-517 同族一起改:npm 把它印成 'Invalid response body while trying to fetch …: aborted',舊判定不認);
+// 這裡只另收弱點端點特有的兩種:npm 的 'network timeout' 與上游 502 / 503 / 504。
+const TRANSIENT_ADVISORY_REASON = /network timeout|\b50[234]\b/i
 export function isTransientAdvisoryEndpointFailure(error) {
   const text = String(error?.message || '')
-  return text.includes('npm audit advisory endpoint failed:') && TRANSIENT_ADVISORY_REASON.test(text)
+  return text.includes('npm audit advisory endpoint failed:') && (isTransientTransportFailure(error) || TRANSIENT_ADVISORY_REASON.test(text))
 }
 const sleepSync = (ms) => { if (ms > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms) }
 

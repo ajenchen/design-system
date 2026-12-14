@@ -1062,12 +1062,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:66110c5175a1ddf4083f9a931a8c2767effc2de7a739ec554b392800dd5fbf5f",
+      "hash": "sha256:0d428b89885968984f47976c5cec0a4ab9b72736012388f56b266d9eed51069d",
       "id": "exact-governance-dependency-bootstrap-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "size": 146725,
+      "size": 147105,
       "type": "file"
     },
     {
@@ -1485,12 +1485,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:01c8af273f112caf5b217cc3db039a4c32676140961c8ae7d8fd8e8caf2b5486",
+      "hash": "sha256:db071bde1877717176efe1dc7f470249451dbf5477fe919e807017a17f5114f4",
       "id": "exact-verified-npm-runtime-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/verified-exact-npm-runtime.mjs",
-      "size": 92173,
+      "size": 97365,
       "type": "file"
     },
     {
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 977,
-      "hash": "sha256:e8fa61d5efc73eee56c890af7522d36e59d4fd4177db126b3bb66d394a0aa4ef",
+      "hash": "sha256:a543234a5f15d6decb13f324cf63e1e1409c1f1057f13ba3d29d1d216f9ae707",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
