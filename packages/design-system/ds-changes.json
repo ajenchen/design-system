@@ -1564,7 +1564,9 @@
         {"backlog":["BL-479"],"reason":"DS 自己的發版程式與防線健康(scripts/tools/release-orchestrator.mjs、scripts/lib/defense-health.mjs):在乾淨副本發版時,技能執行紀錄與 deep audit 證據也讀發版同意指向的那份同 repo checkout;元件畫面與公開 API 不變。"},
         {"backlog":["BL-480"],"reason":"DS 自己的發版前自我稽核(scripts/tools/release-self-audit.mjs):多一個必備項 defense-health,用 release:auto 合併那一步同一支判定看防線健康;stop_self_audit.sh 只改註解。元件畫面與公開 API 不變。"},
         {"backlog":["BL-487"],"reason":"DS 自己的發版程式(scripts/tools/release-orchestrator.mjs):重派 Release / Recover 後只等這次派出去的那一輪;元件畫面與公開 API 不變。"},
-        {"backlog":["BL-489"],"reason":"DS 自己的 CI(.github/workflows/release-recover.yml、scripts/gates/static/audit-workflow-security.mjs):Recover 補建 GitHub Release 後照 Release 原樣派範本同步,稽核守兩支寫入器之後的步驟一致;元件畫面與公開 API 不變。"}
+        {"backlog":["BL-489"],"reason":"DS 自己的 CI(.github/workflows/release-recover.yml、scripts/gates/static/audit-workflow-security.mjs):Recover 補建 GitHub Release 後照 Release 原樣派範本同步,稽核守兩支寫入器之後的步驟一致;元件畫面與公開 API 不變。"},
+        {"backlog":["BL-515"],"reason":"DS 自己的治理(packages/design-system/ds-canonical/hooks/stop_self_audit.sh Mechanism 10、consumer-feedback-triage 技能、記憶檔):對另一個 session 傳訊被拒時,先試 ListAgents → SendMessage 才請 user 轉貼;元件畫面與公開 API 不變。"},
+        {"backlog":["BL-495"],"reason":"DS 自己的本機工具(scripts/lib/output-summary.mjs、ci-steps-for-changes、hooks 測試總跑、release:status):冗長輸出改印失敗摘要與全文路徑,CI 照舊印全文;元件畫面與公開 API 不變。"}
       ]
     }
   }

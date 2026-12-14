@@ -256,6 +256,10 @@ try {
     assert.equal(printed.filter((l) => /^(OK {2}|FAIL|SKIP) \[\d+\/6\]/.test(l)).length, 6)
     assert.ok(printed.some((l) => l.startsWith('FAIL [1/6]') && l.includes(results[0].logPath)), printed.join('\n'))
   })
+  check('FAIL 那步另印失敗摘要(BL-495):第一行指向全文日誌;OK 那步不印摘要', () => {
+    assert.ok(printed.some((l) => /│ ── .*全文 \d+ 行,在 /.test(l) && l.includes(results[0].logPath)), printed.join('\n'))
+    assert.ok(!printed.some((l) => /│ ── .*全文/.test(l) && l.includes(results[2].logPath)), printed.join('\n'))
+  })
   check('結尾摘要:fails = FAIL 步數、exit code 1、SKIP 逐步列出', () => {
     const { lines, exitCode } = runSummary(results)
     assert.match(lines[0], /^DONE fails=2 ok=3 skipped=1/)

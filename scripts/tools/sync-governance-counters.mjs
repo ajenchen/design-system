@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#Meta-Pattern 預警 「Meta-Pattern 預警(31 active M-rules)」 sha:01cd15bc3059
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#2026-05-10 cluster cross-link 「31 M-rules(M1-M32 + M36 + M37,M16/M21/M27/M33/M34/M35 retired)分 6 cluster」 sha:d8895e14f08c
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#Meta-Pattern 預警 「Meta-Pattern 預警(31 active M-rules)」 sha:aec673810151
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#2026-05-10 cluster cross-link 「31 M-rules(M1-M32 + M36 + M37,M16/M21/M27/M33/M34/M35 retired)分 6 cluster」 sha:051a48215625
+ * @implements-reviewed 2026-12-14: 兩段(Meta-Pattern 預警 / 2026-05-10 cluster cross-link)這版因 M10「掃描不得截斷」加「rg 必加 `--no-ignore`(根 `.ignore` 略過的生成輸出也是讀者」而變(BL-495);M-rule 條數與 retired 清單沒變,計數判定不用改
  * @implements-reviewed 2026-12-08: 兩段(Meta-Pattern 預警 / 2026-05-10 cluster cross-link)這版因 M7 加「接手不取代」子規則、M10 / M32 / M37 各加一句而變;M-rule 條數與 retired 清單沒變,計數判定不用改
  * @implements-reviewed 2026-12-07: 兩段(Meta-Pattern 預警 / 2026-05-10 cluster cross-link)都因 M18 列的後綴清單補「Rich / Variant)」而變;M-rule 條數與 retired 清單沒變,計數不用改
  * sync-governance-counters.mjs — Dynamic counter source for governance metrics

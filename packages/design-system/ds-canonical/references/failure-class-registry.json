@@ -1955,9 +1955,9 @@
   },
   "M10": {
    "hook": "stop_self_audit.sh",
-   "what": "把 git / npm / node / sh 指令交給 user 跑",
+   "what": "把 git / npm / node / sh 指令交給 user 跑;傳訊被拒後沒先試 ListAgents → SendMessage 就請 user 轉傳給另一個 session(BL-515)",
    "judges": "reply-text",
-   "reads": "這一則回覆、推播與提問選項的文字",
+   "reads": "這一則回覆、推播與提問選項的文字;傳訊那一支另讀最近 20 輪傳訊工具與 ListAgents 的呼叫先後和結果",
    "whyNotDeliverable": "「把指令交給 user」這個動作本身就是回覆、推播或提問裡的一段字;交付物裡沒有它的痕跡(哪些事可以交給 user 的正本:AGENTS.md#canonical-decision-authority)"
   },
   "M10b": {
@@ -2721,6 +2721,9 @@
  "frozenListSources": {
   "governance/backlog/goal-coverage.json": {
    "why": "目標缺口表:「只准變短」在 means 欄描述 rule-placement.md 的例外名單;本檔的缺口不是帶到期日的欠債名單 —— 每個缺口必須指向未結待辦(scripts/generators/backlog.mjs --check,待辦結了就紅),缺口數變多由 scripts/lib/defense-health.mjs FROZEN_LIST_FILES 要點名"
+  },
+  "scripts/tests/lib/test-output-summary.mjs": {
+   "why": "摘要器的測試夾具:第 97 行是 release:status 一行輸出的範例字串(「凍結名單到期:只准縮的名單…」),拿來驗摘要保留 ⓘ 行,本檔沒有任何名單"
   },
   "governance/backlog/items.json": {
    "why": "待辦正文提到棘輪閘與只准縮的基準,不是名單"

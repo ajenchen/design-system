@@ -16,13 +16,16 @@
 //         R10(BL-412):developerHomePathViolations 判定表(非佔位帳號 → 紅且帳號名只印首字;佔位名 / <…> / $HOME / 散文 scope/home/type → 不算;
 //         Windows 與 file:// 寫法 → 紅;pendingRemovals 有字面 → 不紅、沒字面 → 紅「已不成立」、到期 → 紅);兩支閘的家目錄字面逐字一致;
 //         同一輪孤兒檔多寫一行非佔位帳號的家目錄 → 閘指名 R10 該檔:行
+//         R11(BL-495):.ignore 逐字等於 renderGeneratedOutputIgnore → 0;少一條 → R11 指名那一條;沒有檔 → R11「檔不存在」;
+//         生成樹排除的子路徑不是生成輸出 → renderGeneratedOutputIgnore 丟例外(.ignore 不得連正本一起藏);現況 repo 根 .ignore 由閘本體比對(上面「現況 exit 0」)
 //   綠: 都照預期時 exit 0 並印出 ✅;寫進 repo 的檔在 finally 刪掉、夾具在 finally 刪掉(開始前那些路徑已存在就拒跑),
 //       判定表用固定時鐘,重複跑結果相同
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { developerHomePathViolations, MAX_DIRECT_FILES, POSIX_USER_HOME, topLevelPurposesFromAreas, validateFutureReservedEntries, WINDOWS_USER_HOME } from '../../../gates/static/repository-hygiene-invariant.mjs'
+import { renderGeneratedOutputIgnore } from '../../../lib/governance-protected-roots.mjs'
+import { developerHomePathViolations, generatedOutputIgnoreViolations, MAX_DIRECT_FILES, POSIX_USER_HOME, topLevelPurposesFromAreas, validateFutureReservedEntries, WINDOWS_USER_HOME } from '../../../gates/static/repository-hygiene-invariant.mjs'
 
 const runFull = (...extra) => spawnSync(process.execPath, ['--', 'scripts/gates/static/repository-hygiene-invariant.mjs', '--profile=authority', '--check', ...extra], {
   encoding: 'utf8',
@@ -160,6 +163,32 @@ for (const [label, text, red] of [
   const strip = (source) => source.replace(/\((?!\?)(\[[^\]]*\]\+)\)/, '$1')
   if (!literal('LITERAL_POSIX_USER_HOME') || literal('LITERAL_POSIX_USER_HOME') !== `${strip(POSIX_USER_HOME.source)} 旗標 ${POSIX_USER_HOME.flags}`) throw new Error(`R10 的 POSIX 家目錄字面與 check-provider-neutral-ssot-residue.mjs 不一致:\n${literal('LITERAL_POSIX_USER_HOME')}\n${strip(POSIX_USER_HOME.source)}`)
   if (!literal('LITERAL_WINDOWS_USER_HOME') || literal('LITERAL_WINDOWS_USER_HOME') !== `${strip(WINDOWS_USER_HOME.source)} 旗標 ${WINDOWS_USER_HOME.flags}`) throw new Error(`R10 的 Windows 家目錄字面與 check-provider-neutral-ssot-residue.mjs 不一致:\n${literal('LITERAL_WINDOWS_USER_HOME')}\n${strip(WINDOWS_USER_HOME.source)}`)
+}
+
+// R11(BL-495)判定表:純函式,夾具資料夾,不寫 repo
+{
+  const derived = { entries: [
+    { path: 'generated', classification: 'generated-output', excludes: [] },
+    { path: 'hooks', classification: 'generated-output', excludes: ['hooks/scripts'] },
+    { path: 'hooks/scripts', classification: 'generated-output', excludes: [] },
+    { path: 'scripts', classification: 'canonical-source', excludes: [] },
+  ] }
+  const expected = renderGeneratedOutputIgnore(derived)
+  if (!/^\/generated\n\/hooks\n\/hooks\/scripts\n$/m.test(expected) || expected.includes('/scripts\n/') || /^\/scripts$/m.test(expected)) throw new Error(`R11 renderGeneratedOutputIgnore 只列生成輸出、排序、錨定根目錄:${expected}`)
+  const dir = mkdtempSync(join(tmpdir(), 'r11-ignore-'))
+  try {
+    if (generatedOutputIgnoreViolations(dir, expected).length !== 1 || !generatedOutputIgnoreViolations(dir, expected)[0].message.includes('檔不存在')) throw new Error('R11 沒有 .ignore → 紅「檔不存在」')
+    writeFileSync(join(dir, '.ignore'), expected)
+    if (generatedOutputIgnoreViolations(dir, expected).length !== 0) throw new Error('R11 .ignore 與應有內容逐字相同 → 綠')
+    writeFileSync(join(dir, '.ignore'), expected.replace('/hooks/scripts\n', ''))
+    const red = generatedOutputIgnoreViolations(dir, expected)
+    if (red.length !== 1 || red[0].rule !== 'R11' || !red[0].message.includes('少 1 條(/hooks/scripts)')) throw new Error(`R11 少一條 → 指名那一條,實得 ${JSON.stringify(red)}`)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+  let threw = false
+  try { renderGeneratedOutputIgnore({ entries: [{ path: 'hooks', classification: 'generated-output', excludes: ['hooks/own-canonical'] }] }) } catch { threw = true }
+  if (!threw) throw new Error('R11 生成樹排除的子路徑不是生成輸出 → renderGeneratedOutputIgnore 要丟例外(父層略過會連正本一起藏)')
 }
 
 // 一輪寫進四種違規(每跑一次全 repo 引用索引約數秒,合成一輪省 CI 時間),每一種都必須被指名

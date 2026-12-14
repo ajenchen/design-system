@@ -50,7 +50,7 @@
  *   node scripts/gates/static/ci-steps-for-changes.mjs --files=a,b,c         直接給檔(repo 相對路徑)
  *   node scripts/gates/static/ci-steps-for-changes.mjs --json                機器可讀(每一步的 job / 名稱 / 指令 / 為什麼列)
  *   node scripts/gates/static/ci-steps-for-changes.mjs --run [--job=a,b] [--log-dir=<dir>] [--receipt=<檔>]
- *                                                               照清單在本機實跑(BL-283;見下方 runUnits):逐步 OK / FAIL / SKIP + 日誌路徑,
+ *                                                               照清單在本機實跑(BL-283;見下方 runUnits):逐步 OK / FAIL / SKIP + 日誌路徑(FAIL 那步另印失敗摘要,BL-495),
  *                                                               最後印失敗數,有失敗 exit 1。--run 可以跟 --files / --base / --head 一起用,不跟 --json 一起用
  *                                                               --receipt(BL-385(2),要搭 --base):把結果寫成本機檢查收據(buildReceipt;形狀 = scripts/schemas/shared-drafts.schema.json
  *                                                               的 $defs/localChecks),原樣放進共用檔草稿的 localChecks —— merge-point --check-draft / --apply 缺收據或有紅就拒收
@@ -69,6 +69,7 @@ import { dirname, join, normalize, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib/ci-job-names.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { formatSummary, TRUST_SETTINGS_NOISE } from '../../lib/output-summary.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const require = createRequire(join(ROOT, 'package.json'))
@@ -1030,7 +1031,8 @@ export const CI_ONLY_ENV = /\$\{\{\s*(?:toJSON\(\s*needs\s*\)|needs\.|runner\.te
  * 前提成立就照跑:SKIP 只看環境,不看步驟的結果,所以前提成立時的真紅照樣是 FAIL。
  */
 // (a) 沙箱裡讀系統憑證庫(node:tls 的系統憑證 API)時 node 每張憑證印一行;只認這一句完整格式,別的雜訊不認
-export const TRUST_SETTINGS_NOISE = /^ERROR: failed to copy trust settings of system certificate-\d+$/
+// 判準住 scripts/lib/output-summary.mjs(BL-495:摘要略過同一句雜訊,兩邊讀同一條);這裡轉出,舊的 import 路徑照樣可用
+export { TRUST_SETTINGS_NOISE }
 // 特徵字串用片段拼:本檔自己不得含特徵全文,否則所有 import 本檔的步驟都會被判成需要該前提(0.1.0-beta.162 實測 7 步誤判)
 const SYSTEM_CA_READER = ['getCA', 'Certificates'].join('')
 export const ENV_PREREQS = Object.freeze({
@@ -1177,8 +1179,8 @@ export function runUnits(units, { logDir, root = ROOT, baseEnv = process.env, pr
     const status = exit === 0 ? 'OK' : 'FAIL'
     print(`${status === 'OK' ? 'OK  ' : 'FAIL'} ${label}(${seconds}s,exit ${exit})日誌:${logPath}`)
     if (status === 'FAIL') {
-      const tail = readFileSync(logPath, 'utf8').trimEnd().split('\n').slice(-5)
-      for (const line of tail) print(`       │ ${line}`)
+      // BL-495:印失敗行與其段落 + 最後幾行(scripts/lib/output-summary.mjs),不是只印最後 5 行 —— 違規清單、stack 常在最後 5 行之前;全文在 logPath
+      for (const line of formatSummary(readFileSync(logPath, 'utf8'), { path: logPath })) print(`       │ ${line}`)
     }
     results.push({ ...u, status, exit, seconds, logPath, scriptPath })
   }

@@ -89,6 +89,7 @@ originSessionId: 1920833e-4609-44e2-b985-811901d75155
 | Chrome MCP 分頁被其他視窗遮住(`document.hidden=true`)時 `setCurrentTime` 取樣對「剛 beginElement 還沒解析」的動畫無效、timer 節流到 1s、CDP 45s 逾時 | 先輪詢 `getStartTime()` 不丟例外再 pause+setCurrentTime;長流程改 fire-and-forget 寫 `window.__x` 再另一次呼叫讀回;真實影格(rAF)驗證只在 CI Playwright 可信(2026-09-03) |
 | hook 測試本機全綠、CI Linux 紅(分支相關案例) | CI 的 `git init` 預設分支是 master,本機是 main;fixture 要顯式 `git switch -c main`,並用 `HOME=$TMPDIR/fakehome` + `init.defaultBranch master` 在本機重現(2026-09-03 record_release_consent 案例 6);**push 後必讀 PR checks,預覽站綠 ≠ CI 綠**(同分支 4 筆提交全紅沒人看,影格檢查因此從沒跑) |
 | 絕對定位元素「貼齊容器右/下緣」用**量到的**容器寬算 left → 次像素溢出 → 冒出捲軸 → 容器變窄 → 位置更偏,量測與版面互相追,ResizeObserver 判定 loop 後停手 → 元素卡在可視區外(`elementFromPoint` 回 null = 點不到),或整顆消失 | **語意位置一律用 CSS `right` / `bottom` 錨定**,量測只留給「夾限」與「動畫」;量不到尺寸時也要能正確顯示(不要用 `visibility:hidden` 等量測)。錨例:AgentFabDock 貼邊鈕左側點不到 + 切 story 後不見(2026-09-03) |
+| 對另一個 session 傳訊回 `elevated_session_untrusted_device`(`mcp__claude-code-remote__send_message`:the session you named needs proof of a trusted device)| **不是 user 邊界,有已驗證的等價傳輸**:先 `ListAgents`(列出對方,例:`tt [b5c71d]` cloud idle)→ `SendMessage`,`to` 寫列出的名字(例:`"tt"`),送得出去、對方回覆收得到。前提:這台 Mac 已加入信任裝置、Claude app 重開過(「重開也不會好」是錯的)。兩條都不通才把全文交給 user 轉傳,並寫明兩條各自的錯誤;流程 = `consumer-feedback-triage` SKILL Step 7,被拒後沒試就請 user 轉傳 → `stop_self_audit.sh` Mechanism 10 擋。出處:2026-12-13 與 12-14 實測(待辦正本 BL-515 evidence;12-13 原本只記在 tmp 交接 `NEXT-SESSION-163.md:34`,這裡是正本) |
 
 原文另有兩列不在上表:「harness 分類器擋單一命令 → 換自然等價工具」**刪除**(與第三節「被擋就停、不換指令繞過」相反,以分類器實測為準);「`npm run sync-memory` 在沙箱 EPERM」**移到第一節**同主題那一列。
 

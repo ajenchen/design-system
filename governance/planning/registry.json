@@ -433,6 +433,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Byte measurement behind the A6 opening-load cap in scripts/gates/static/check-agents-bootstrap.mjs after BL-315 moved scripts into charter subfolders: the four always-loaded files grew from 82,594 to 82,784 bytes (+190) only because full script paths in them became longer; no rule sentence changed. Reference only (BL-315); the cap lives in check-agents-bootstrap.mjs."
+    },
+    {
+      "path": "governance/planning/2026-12-14-bl495-quiet-output-evidence.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "BL-495 measured evidence: 20 known-red step logs keep every failure line after summarizing, tail-truncation control groups, release:status replay, and the two-sided M10 rg inventory."
     }
   ]
 }

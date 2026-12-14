@@ -1738,7 +1738,7 @@
       "why": "BL-377 名稱篩選補 verify- 才進名單:交預覽連結前手動跑的查核工具(要連 Netlify);「預覽不是這個 commit 就不要叫 user 去看」只住 governance/memory/reference_deploy_targets.md,不在規則檔 —— 寫進 AGENTS.md「# Git / release canonical」第 1 步或改名再宣告"
     }
   },
-  "valueRolesCount": 22,
+  "valueRolesCount": 23,
   "valueRoles": [
     "agent-logo-continuity-invariant.mjs:STALL_MS=control-injection",
     "calendar-detail-viewport-invariant.mjs:PREMISE_MARGIN=fixture",
@@ -1759,6 +1759,7 @@
     "overflow-reveal-selected-invariant.mjs:REVEAL_SHRINK_PX=fixture",
     "overflow-reveal-selected-invariant.mjs:REVEAL_WHEEL_DELTA_PX=fixture",
     "release-self-audit.mjs:MAX_LISTED_PATHS=output-cap",
+    "lib/output-summary.mjs:MAX_LINES=output-cap",
     "lib/shifted-date.mjs:SHIFTED_DATE_TARGET_MS=fixture",
     "lib/storybook-static-snapshot.mjs:MAX_NAMED_FILES=output-cap",
     "lib/visual-audit-annotations.mjs:ANNOTATION_LIMIT=output-cap"

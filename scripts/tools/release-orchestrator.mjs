@@ -8,6 +8,7 @@ import { nextConsumerVersion } from '../lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from '../lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
 import { classifyFullSuite, expectedCiJobNames, runIsFullSuiteGreen } from '../lib/ci-full-suite.mjs'
+import { fullOutputRequested, summarizeReleaseReport, writeFullOutput } from '../lib/output-summary.mjs'
 import { DEFENSE_MERGE_STOP, defenseMergeStop, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage } from '../lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
@@ -3977,7 +3978,7 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
   }
 }
 
-function printReport(workflow, observation, json) {
+function printReport(workflow, observation, json, { summarize = false } = {}) {
   const report = {
     schemaVersion: 1,
     authority: workflow.decisionAuthority,
@@ -4008,21 +4009,31 @@ function printReport(workflow, observation, json) {
   report.defenseHealth = defenseHealth
   if (json) console.log(JSON.stringify(report, null, 2))
   else {
-    console.log(`${observation.repository} ${observation.tag}`)
-    for (const step of report.steps) console.log(`${step.id.padEnd(10)} ${step.status} (${step.authority})`)
+    const text = []
+    const print = line => text.push(line)
+    print(`${observation.repository} ${observation.tag}`)
+    for (const step of report.steps) print(`${step.id.padEnd(10)} ${step.status} (${step.authority})`)
     if (report.productChange === 'none') {
-      console.log(`   ⓘ 這一版**不會改變任何畫面**(預覽看得見的檔案與 ${baselineRef} 完全相同);變的是治理與腳本。`)
+      print(`   ⓘ 這一版**不會改變任何畫面**(預覽看得見的檔案與 ${baselineRef} 完全相同);變的是治理與腳本。`)
     } else if (report.productChange === 'changed') {
-      console.log(`   ⓘ 這一版**會改變畫面**(預覽看得見的檔案與 ${baselineRef} 不同)。`)
+      print(`   ⓘ 這一版**會改變畫面**(預覽看得見的檔案與 ${baselineRef} 不同)。`)
     } else {
       // 「量不到」不得看起來像「量到沒變」——講清楚是哪一種,否則這行的沉默無法與「沒差異」區分。
-      console.log(`   ⚠️ 無法判斷這一版會不會改變畫面(基準 ref=${baselineRef ?? '找不到'};本地可能沒有 tag,請先 git fetch --tags)。`)
+      print(`   ⚠️ 無法判斷這一版會不會改變畫面(基準 ref=${baselineRef ?? '找不到'};本地可能沒有 tag,請先 git fetch --tags)。`)
     }
-    for (const line of formatConsumerOwnedUpgradeLines(report.consumerOwnedUpgrades)) console.log(line)
-    for (const line of formatScheduledMonitorLines(monitors)) console.log(line)
-    for (const line of formatCiTimeoutHeadroomLines(ciHeadroom)) console.log(line)
-    if (defenseHealth.error) console.log(`   ⚠️ 防線健康:量不到(${defenseHealth.error})`)
-    for (const line of formatDefenseHealthLines(defenseHealth)) console.log(line)
+    for (const line of formatConsumerOwnedUpgradeLines(report.consumerOwnedUpgrades)) print(line)
+    for (const line of formatScheduledMonitorLines(monitors)) print(line)
+    for (const line of formatCiTimeoutHeadroomLines(ciHeadroom)) print(line)
+    if (defenseHealth.error) print(`   ⚠️ 防線健康:量不到(${defenseHealth.error})`)
+    for (const line of formatDefenseHealthLines(defenseHealth)) print(line)
+    // BL-495:release:status 本機預設只印要處理的行(🔴 / 🚫 / ⚠️ / 🔔 / ✗ 與其子行、五步狀態),資訊行計數;全文寫進檔、印路徑。
+    // CI 或 GOVERNANCE_FULL_OUTPUT=1 或 --full 照舊全文;release:auto 照舊全文(它的停點與待辦鍵都在同一份報告物件,不讀這段文字)。
+    if (summarize) {
+      const path = writeFullOutput(`${text.join('\n')}\n`, { name: 'release-status.txt' })
+      const summary = summarizeReleaseReport(text)
+      for (const line of summary.lines) console.log(line)
+      console.log(`   ⓘ 另有 ${summary.info} 行資訊沒印(全文 ${summary.total} 行在 ${path};要直接看全文:npm run release:status -- --full)`)
+    } else for (const line of text) console.log(line)
   }
   return report
 }
@@ -4596,7 +4607,7 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
 
 function parseCli(argv) {
   const [command, ...flags] = argv
-  invariant(['auto', 'status', 'consent', 'withdraw'].includes(command), 'Usage: release-orchestrator.mjs <auto|status|consent --quote "<user verbatim>"|withdraw> [--json] [--no-wait]')
+  invariant(['auto', 'status', 'consent', 'withdraw'].includes(command), 'Usage: release-orchestrator.mjs <auto|status|consent --quote "<user verbatim>"|withdraw> [--json] [--no-wait] [--full]')
   if (command === 'consent') {
     const index = flags.indexOf('--quote')
     invariant(index >= 0 && flags[index + 1], 'consent needs --quote "<user verbatim>"')
@@ -4610,9 +4621,10 @@ function parseCli(argv) {
     }
   }
   if (command === 'withdraw') return { command }
-  invariant(flags.every(flag => flag === '--json' || flag === '--no-wait'), 'unsupported release orchestrator option')
+  invariant(flags.every(flag => flag === '--json' || flag === '--no-wait' || flag === '--full'), 'unsupported release orchestrator option')
   invariant(command === 'auto' || !flags.includes('--no-wait'), '--no-wait is only valid with auto')
-  return { command, json: flags.includes('--json'), noWait: flags.includes('--no-wait') }
+  invariant(command === 'status' || !flags.includes('--full'), '--full is only valid with status')
+  return { command, json: flags.includes('--json'), noWait: flags.includes('--no-wait'), full: flags.includes('--full') }
 }
 
 function main() {
@@ -4620,7 +4632,7 @@ function main() {
     const options = parseCli(process.argv.slice(2))
     if (options.command === 'status') {
       const workflow = loadReleaseWorkflow()
-      printReport(workflow, collectLiveObservation(workflow), options.json)
+      printReport(workflow, collectLiveObservation(workflow), options.json, { summarize: !options.full && !fullOutputRequested() })
     } else if (options.command === 'withdraw') {
       const removed = withdrawReleaseConsent({
         branch: run('git', ['branch', '--show-current'], { allowFailure: true }).stdout,

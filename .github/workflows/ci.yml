@@ -4363,6 +4363,9 @@ jobs:
           node --test scripts/tests/lib/test-defense-health.mjs
           # 檢查重疊(BL-420):判定表(歷史一律經 readDefenseHealth 讀假 GitHub 回應,含排程)+ 對照組(含拿掉 b = 0)各自必紅。不連網,約 1 秒。
           node --test scripts/tests/lib/test-defense-overlap.mjs
+          # 冗長輸出摘要(BL-495;scripts/lib/output-summary.mjs —— ci-steps --run、hooks:test、release:status 本機預設只印失敗摘要 + 全文路徑):
+          # 失敗行判定表、違規清單 / 雜訊 / 上限 / release:status 分級,對照組 = 修前「最後 5 行」看不到原因。不連網,約 1 秒。
+          node --test scripts/tests/lib/test-output-summary.mjs
           # 「現在的路徑在某個 commit 時叫什麼」(scripts/lib/git-path-at-rev.mjs;0.1.0-beta.162):搬過的檔讀到舊路徑那一份、真的新加的 = null、
           # 讀不到 = 丟錯;另重現 DataTable 逐像素閘「宣告清單搬過檔 → 兩筆舊宣告同時生效」並證明跟著改名讀就不會。暫存 git repo,不連網,約 2 秒。
           node --test scripts/tests/lib/test-git-path-at-rev.mjs

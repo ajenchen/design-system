@@ -17903,7 +17903,7 @@
       "id": "BL-516",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "rootCause": "upgrade-authenticates-release-only-via-github-and-sigstore",
       "goalLink": {
         "block": "quality",
@@ -17939,7 +17939,8 @@
         "2026-12-14 第 1 步 (b) 實跑:直連官方、Sigstore 不通時,用 162 與 163 建的全新專案 setup:all 都停在簽章檢查(GOV-SETUP-001 … audit signatures … failed,npm error Failed to download,node_modules 已回滾);對照組全開 → 結束碼 0、印 scope=local-bootstrap。最小重現:單一套件 npm audit signatures 只開 npm 停在 tuf-js Updater.loadTimestamp「Failed to download」。governance/npm-registry.json 寫官方網址(https+closedNetwork、https、http+closedNetwork)三種都被 GOV-NPM-REGISTRY-001 拒;非官方 https 鏡像加 closedNetwork 照收。→ 0.1.0-beta.164 起官方網址只在 https + closedNetwork、不帶 auth 時收(scripts/lib/npm-registry-mirror.mjs)。",
         "2026-12-14 規格核對必修 M2 實跑(副本 pkg/hotfix-164 07e1c163;本機篩選代理只放行 registry.npmjs.org:443,其餘回 403,每次連線一行紀錄,存 /private/tmp/claude-501/ds164-work/m2-scratch/logs/proxy.jsonl,各回合輸出在同資料夾):(ii) 升級 —— base 用 npm 上 0.1.0-beta.162 建、protected base 宣告官方網址 + closedNetwork:true,以 reconstructExpectedUpgrade(不傳 npmReleaseKeys = 內附 npm 官方公鑰)升到 npm 上的 0.1.0-beta.163:結束碼 0、115 秒,lane=npm-registry-signature、keyid SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U,兩個套件 integrity 與 npm 相符,GOV-NPM-REGISTRY-NOTICE 列出沒驗的 attestation 與 GitHub Release BOM / Sigstore;代理紀錄 npm 454 次放行、0 次拒絕。對照組:沒有設定檔 → protected-base npm signature audit failed(代理擋下 tuf-repo-cdn.sigstore.dev ×2);官方網址不帶 closedNetwork → GOV-NPM-REGISTRY-001。(i) 安裝 —— 164 範本 + cli-init、DS 套件釘 163(npm 上還沒有 164)、官方網址 + closedNetwork:setup-governance --dependencies-only 以官方公鑰驗過 459 個套件簽章、setup-provider-cli-toolchain 16 個,npm 放行 443 / 17 次、拒絕 0 次;整條 setup:all 停在最後離線的已安裝治理檢查(164 範本的 lock 認證不了 163 套件的 corpus = 版本組合)。對照組同 (ii)。量具註記:沙箱對外代理遇 Connection: close 會截掉尾段,setup 與升級回合加了只改 Connection 標頭的 keep-alive 墊片(不動主機、TLS 或驗證)—— 這個截斷本身另開 BL-517 修。模擬極限:不理代理變數、直接連線的程式這個方法擋不住;真斷網由 CI 的網路命名空間回合證明",
         "2026-12-14 規格核對必修已修:M1(b) dry-run 停點測試認得出處驗證兩條車道(07e1c163,突變把停點移到出處驗證之後 → 紅);M4(2) docs/05 那一列照實寫安裝印 GOV-SETUP-001:… audit signatures … failed with exit 1、升級印 npm signature audit failed(e31ec522);M1(a) CI job 逾時、M4(1) Sigstore 註解交共用驗證那一包,M4(3) README 與 docs/04 重複交文件那一包",
-        "2026-12-14 規格核對非必修(價值閘判定都是不修):N1 沒宣告的明文 http 鏡像升級結束時多印一段提醒,只提醒不擋;N2 README / docs/04 / verify-upgrade-provenance.mjs:1096 說「那一次拿掉 closedNetwork」,實際要先把拿掉合進 main(升級要求工作樹乾淨、HEAD 等於 protected base)—— npm 換金鑰時 DS CI 會先紅,文件那一包順手補一句;N3 README 舊段與下一段合起來讀沒有錯;N4 官方主機加路徑或 http://…:443/ 會被當鏡像收下,163 起就是這樣;N5 npm 車道收據記了 repository 與 workflow 但沒驗,靠 lane 欄位區分;N6 只開 npm 那一輪第一次證據是 CI 讀回,合回點確認 (j) 與綠面兩行都有印"
+        "2026-12-14 規格核對非必修(價值閘判定都是不修):N1 沒宣告的明文 http 鏡像升級結束時多印一段提醒,只提醒不擋;N2 README / docs/04 / verify-upgrade-provenance.mjs:1096 說「那一次拿掉 closedNetwork」,實際要先把拿掉合進 main(升級要求工作樹乾淨、HEAD 等於 protected base)—— npm 換金鑰時 DS CI 會先紅,文件那一包順手補一句;N3 README 舊段與下一段合起來讀沒有錯;N4 官方主機加路徑或 http://…:443/ 會被當鏡像收下,163 起就是這樣;N5 npm 車道收據記了 repository 與 workflow 但沒驗,靠 lane 欄位區分;N6 只開 npm 那一輪第一次證據是 CI 讀回,合回點確認 (j) 與綠面兩行都有印",
+        "2026-12-14 第 7–9 點與先前必修重驗(Sonnet 5.5,未參與實作,wt-rv514 @ 02ff86cc):第 7 點每個隔離模式一個 network namespace、消費端每一步以 ip netns exec 跑並有「拿掉隔離就連得到」的主機端探針;第 8 點 official-direct 只放行 registry.npmjs.org:443、official-proxy 只放行 CONNECT registry.npmjs.org:443;第 9 點每回合跑 repo 自己的 CI 步驟並補 build、build-storybook;M1(a) ci.yml mode × round 8 格 matrix、每格 25 分;M4(1) runner 檔頭限制與程式一致;M4(3) README / docs/04 一處寫其餘指向。0 必修。範圍依 user 2026-12-14「不用管那些舊版本能不能正常運作,確保新出的版本可以即可」:163 以前 repo 第一次升到 164 的句子判範圍外。review.by = Sonnet 5.5 2026-12-14。"
       ],
       "quoteCoverage": [
         {
@@ -17964,7 +17965,11 @@
               "anchor": "Networks that reach only npm (from 0.1.0-beta.164)"
             }
           ],
-          "reason": "0.1.0-beta.164 起可以:宣告 closedNetwork 之後升級交易不連 GitHub 與 Sigstore,整棵樹照安裝的規則、設計系統兩個套件改以 npm registry 簽章(程式內附的 npm 官方公鑰)確認;跳版時版本清單改讀 registry。0.1.0-beta.163 以前建的 repo 第一次升到 164 仍要在連得到外網的機器做(同檔 First upgrade 那條)"
+          "reason": "0.1.0-beta.164 起可以:宣告 closedNetwork 之後升級交易不連 GitHub 與 Sigstore,整棵樹照安裝的規則、設計系統兩個套件改以 npm registry 簽章(程式內附的 npm 官方公鑰)確認;跳版時版本清單改讀 registry。0.1.0-beta.163 以前建的 repo 第一次升到 164 仍要在連得到外網的機器做(同檔 First upgrade 那條)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;未參與實作;wt-review516 讀 241c007b,必修 M1–M4);修後由 Sonnet 5.5 於 02ff86cc 重驗 M1(a)、M4(1)、M4(3) 與第 7–9 點全做到(wt-rv514),2026-12-14"
+          }
         },
         {
           "source": 1,
@@ -17988,7 +17993,11 @@
               "anchor": "First upgrade from 0.1.0-beta.163 or earlier."
             }
           ],
-          "reason": "這種環境經公司鏡像或直連官方都能宣告(官方網址只在 https + closedNetwork、不帶 auth 時收);每個外連保證什麼、拿掉後由什麼補上寫在 npm-registry-mirror.mjs 檔頭;經公司鏡像的安裝在 163 已跑得完;直連官方(163 不收官方網址 + closedNetwork)在 164 起可宣告 —— 本機只放行 registry.npmjs.org:443 的代理後實跑(本項 evidence「必修 M2 實跑」):升級交易綠、setup 的兩個封閉網路呼叫端綠,整條 setup:all 要 164 發布後才跑得到 exit 0(npm 上還沒有 164,與網路無關);升級與全新安裝在真斷網的證明由 DS CI 只開 npm 那幾輪(沒宣告的對照組必紅)。第 1 步兩面實跑的結果記在本項 evidence"
+          "reason": "這種環境經公司鏡像或直連官方都能宣告(官方網址只在 https + closedNetwork、不帶 auth 時收);每個外連保證什麼、拿掉後由什麼補上寫在 npm-registry-mirror.mjs 檔頭;經公司鏡像的安裝在 163 已跑得完;直連官方(163 不收官方網址 + closedNetwork)在 164 起可宣告 —— 本機只放行 registry.npmjs.org:443 的代理後實跑(本項 evidence「必修 M2 實跑」):升級交易綠、setup 的兩個封閉網路呼叫端綠,整條 setup:all 要 164 發布後才跑得到 exit 0(npm 上還沒有 164,與網路無關);升級與全新安裝在真斷網的證明由 DS CI 只開 npm 那幾輪(沒宣告的對照組必紅)。第 1 步兩面實跑的結果記在本項 evidence",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;未參與實作;wt-review516 讀 241c007b,必修 M1–M4);修後由 Sonnet 5.5 於 02ff86cc 重驗 M1(a)、M4(1)、M4(3) 與第 7–9 點全做到(wt-rv514),2026-12-14"
+          }
         },
         {
           "source": 2,
@@ -18016,10 +18025,15 @@
               "to": "BL-514",
               "reason": "產品端(有發布 npm 套件的產品,如 app-examples)發版流程呼叫同一支共用驗證 = BL-514,2026-12-14 併進 0.1.0-beta.164 同一版"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(Sonnet 5.5,未參與實作,wt-rv514 @ 02ff86cc,2026-12-14):DS 側 = ci.yml verify-fresh-consumer 的 mode × round 8 格(含 3 個封閉格的升級回合)與發布後 verify-published-consumer.yml;TT 那個 package 側 = 一行入口 scripts/verify-registry-install.mjs + GOV-NPM-PUBLISH-001(BL-514 第 3、4 點,另一位核對者已核)"
+          }
         }
       ],
-      "verifiedAt": "908917564"
+      "verifiedAt": "908917564",
+      "doneRef": "0.1.0-beta.164"
     },
     {
       "id": "BL-517",
@@ -18093,6 +18107,114 @@
         "2026-12-14 協調者查證(triage-tt-2026-12-14.json H2):main data-table.tsx:4098 `new ResizeObserver(() => syncSharedRowHeights())` 只觀察三區 body、:4104 `document.fonts?.ready.then(...)` 只聽一次;註解 :4100-4103 自己寫「字型非同步載入是唯一的例外」。B 版(tbl2 7338fab7)仍是同一機制(:4124)。回報的重現未在本機實跑;本產品(workspace)沒載 web font,屬不變式缺口,價值閘 ②(改壞既有的不變式:任何改變列自然高度的輸入都要全量重量)。",
         "2026-12-14 規格核對(claude-opus-5-5,未參與實作;副本 wt-rvdt 核 a092b028):loadingdone 全量重量(data-table.tsx:4144-4152)、卸載移除、不每幀輪詢、1440×500 修前 40/59/40 → 修後三區同高、字型一開始就在時不多重量,逐句做到;卸載 / 重複掛載實測淨剩 1 支。「A / B 兩種結構都要成立」:A(7dd88502)、B(fdbc7776 / 7338fab7)只在 0.1.0-beta.165 的分支,164 沒有這兩種結構 → 轉交 BL-507 的合回條件(合回 A 或 B 時 I15「字型晚到」必須全綠,B 版 effect 照同一寫法改;協調者 2026-12-14 告知、登記在 165)。164 範圍內做到。review.by = claude-opus-5-5 2026-12-14。"
       ],
+      "doneRef": "0.1.0-beta.164"
+    },
+    {
+      "id": "BL-515",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "done",
+      "rootCause": "peer-transport-refused-no-fallback-before-asking-user",
+      "goalLink": {
+        "block": "self-improve",
+        "component": "self-defense"
+      },
+      "order": 86,
+      "orderReason": "你 2026-12-14 問「如何避免下次又耍笨再犯」:先於其他 164 工作做(小、且每次對下游傳訊都會再踩)",
+      "title": "對另一個 session 傳訊被擋時,先換已驗證的管道(ListAgents → SendMessage 用名字),兩條都不通才請 user 轉傳;分流 skill Step 7、被擋時先查的正本、結束前檢查三處落地",
+      "suggestion": "根因三層:(1) packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md:101「傳輸照來訊框裡寫的回覆方式」,來訊框指的 claude-code-remote send_message 正是會回 elevated_session_untrusted_device 的那條;(2) 12-13 已驗證可通的管道(重開 app、Mac 加入信任裝置後 ListAgents 列出 tt,SendMessage to \"tt\" 送得出去)只記在 tmp 交接筆記 NEXT-SESSION-163.md:34,repo 的「被擋時先查這裡」正本 governance/memory/reference_auto_mode_sandbox_boundaries.md 0 筆;(3) M36(b') 第 3 問「有沒有已驗證可通的等價傳輸」沒查就答沒有(meta-patterns.md:53)。落地:1. SKILL.md:101 改:先用來訊框寫的管道;被拒 → ListAgents,用列出的名字 SendMessage;兩條都不通才把全文交 user 轉傳,並寫明兩條各自的錯誤。2. reference_auto_mode_sandbox_boundaries.md「症狀 → 已建成的解」表加一列(症狀 elevated_session_untrusted_device / 解 ListAgents + SendMessage to 名字 / 前提 Mac 已在信任裝置、重開過 app / 出處 2026-12-13 與 12-14 實測)。3. stop_self_audit.sh 擴 Mechanism 10(不另寫新 hook):往回看最近 20 輪 user 提問(錨例從被拒到最後一次請 user 貼跨 9 輪)有傳訊工具回 elevated_session_untrusted_device(或其他拒絕),回覆、推播或提問選項卻請 user 貼 / 轉傳給另一個 session,而且最後一次傳訊成功之後沒有「先 ListAgents、之後 SendMessage 也被拒」(= 兩條都不通)→ BLOCKER,訊息寫出該試的那條;沒試、只 ListAgents 沒重送、順序反了(SendMessage 在 ListAgents 之前)、之後已經送成功卻還請 user 轉傳,都擋。回覆有沒有寫明兩條各自的錯誤不判(AI 照 SKILL.md:101 做)。錨例原句(協調者紀錄第 32700 行回覆、第 32803 行推播、第 33193 行回覆)要擋得到。4. hook 測試兩面(被擋 + 沒試另一條 + 叫 user 貼 → 紅;試過 → 綠;沒被擋的一般回覆 → 不觸發)+ 拿掉判定看到測試紅。5. 只跑改到的 hook 測試(work-process.md「本機檢查」)。",
+      "source": [
+        {
+          "date": "2026-12-14",
+          "quote": "你他媽root cause是什麼？如何避免下次又耍笨再犯？",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        }
+      ],
+      "evidence": [
+        "2026-12-14 04:31:53Z mcp__claude-code-remote__send_message → non-retryable (elevated_session_untrusted_device):the session you named needs proof of a trusted device, and the server would not vouch for this session。之後協調者照錯誤訊息請 user 從手機轉貼三次,並說「重開也不會好」(錯)。user:「之前明明重開你就可以跟他溝通」。查 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-163.md:34 早記著可通管道;14:25 改 ListAgents(列出 tt [b5c71d] cloud idle)→ SendMessage to \"tt\" 送出成功(msg ee4b7a93),TT 14:30 回覆收到。",
+        "2026-12-14 grep:consumer-feedback-triage/SKILL.md 只有第 101 行談傳輸;governance/memory/reference_auto_mode_sandbox_boundaries.md 搜 elevated / ListAgents / SendMessage 0 筆。",
+        "2026-12-14 實作 6fb64527(Mechanism 10 加傳訊被拒判定、consumer-feedback-triage SKILL.md:101、記憶檔 :92)+ 088a758d(規格核對必修 1:錨例原句擋得到、被拒窗口往回 20 輪並看 ListAgents → SendMessage 先後)+ 1515cbc5(165 錨例回覆只收第一段);0.1.0-beta.164 併入(協調者 2026-12-14 依 user「但Hotfix明天十點才會用得到」帶入)。規格核對(未參與實作;notes/b163/spec-check-transport.md):第一輪 1 條必修,由 088a758d 修,再驗 0 必修。"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "你他媽root cause是什麼？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/hooks/stop_self_audit.sh:1024",
+              "anchor": "已驗證可通的 ListAgents → SendMessage(to 用列出的名字)只記在 tmp 交接筆記"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md:101",
+              "anchor": "被拒(例:`elevated_session_untrusted_device`)→ 先 `ListAgents`,再用它列出的名字 `SendMessage`"
+            },
+            {
+              "at": "governance/memory/reference_auto_mode_sandbox_boundaries.md:92",
+              "anchor": "**不是 user 邊界,有已驗證的等價傳輸**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;未參與實作;核對 6fb64527,報告 tmp/wip-2026-11-25-backup/notes/b163/spec-check-transport.md 表一第 1 列),2026-12-14"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "如何避免下次又耍笨再犯？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md:101",
+              "anchor": "兩條都不通(`ListAgents` 之後的那次 `SendMessage` 也被拒),才把全文交給 user 轉傳"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/hooks/stop_self_audit.sh:1129",
+              "anchor": "CRITICAL_PEER_RELAY=1  # peer-relay verdict(2026-12-14 BL-515)"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh:1995",
+              "anchor": "Test 165a: 錨例原句(第 32652 行被拒 → 同一輪第 32700 行「你在信任的裝置上打開 TT 那個 session 貼過去就行」)→ block"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh:2040",
+              "anchor": "Test 165q: 錨例原句(被拒後第 5 輪,第 33193 行「最短可以貼給 TT 的是這一行」)→ block"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;未參與實作;第一輪判做錯 = 必修 1,報告 tmp/wip-2026-11-25-backup/notes/b163/spec-check-transport.md);088a758d、1515cbc5 修後由協調者(未參與實作)只看修正再驗 0 必修(tmp/wip-2026-11-25-backup/notes/b163/overnight-2026-12-14.md 第 161 行:165a / 165o / 165q 用真實原句,重放 14 處擋下、3 處不擋判對),2026-12-14"
+          }
+        }
+      ],
+      "verifiedAt": "908917564",
+      "doneRef": "0.1.0-beta.164"
+    },
+    {
+      "id": "BL-495",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "valueGate": "③",
+      "rootCause": "verbose-tool-output-in-context",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-cost"
+      },
+      "title": "冗長工具輸出直接進 context:repo 外日誌 16.2%、grep 28.4%、git 讀取 14.1%(非圖片工具輸出佔比),後續每次呼叫都重讀",
+      "suggestion": "release:status、閘、測試 runner 預設只印失敗摘要加全文檔路徑;生成輸出(依 protected-root-classification.json)加 .ignore 讓 rg 預設略過;M10「誰在讀」盤點一律加 --no-ignore 並寫進 M10 子規則。驗證:20 筆已知紅的歷史輸出摘要後失敗行全保住;M10 盤點兩面比對。updatedInput 截斷先量再判",
+      "evidence": [
+        "2026-12-13 BL-488 研究報告第二版 T3(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C3、第 8 節 T3);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])",
+        "2026-12-14 commit 2117a722:scripts/lib/output-summary.mjs 摘要器(失敗行與其段落 + 最後 15 行,雜訊只計數,第一行指向全文檔);套到 ci-steps-for-changes --run 的 FAIL 步、npm run hooks:test(run-all.sh)、npm run release:status(--full 照舊全文;--json 與 release:auto 不變);CI 或 GOVERNANCE_FULL_OUTPUT=1 照舊全文,CI 判定不受影響",
+        "2026-12-14 20 筆已知紅的步驟日誌:全文 655,022 B → 摘要 128,008 B(19.5%),人工標註失敗行 196 條全保住、20/20 筆;對照組舊做法(最後 5 行)12/20 筆漏、共漏 166 條;updatedInput 假設取最後 100 行 1/20 筆漏 29 條 → 判定不採用截斷(governance/planning/2026-12-14-bl495-quiet-output-evidence.md 第 3–4 節)",
+        "2026-12-14 release:status 兩份歷史輸出重放:17,998 B → 8,527 B、16,503 B → 7,308 B,要處理的行(🔴 🚫 ⚠️ 🔔 ✗)與待辦鍵行 0 漏(同檔第 5 節)",
+        "2026-12-14 .ignore = 分類檔推出的 generated-output(scripts/lib/governance-protected-roots.mjs renderGeneratedOutputIgnore),scripts/gates/static/repository-hygiene-invariant.mjs R11 逐字比對;對照組拿掉 /CLAUDE.md 一行 → exit 1 指名「少 1 條(/CLAUDE.md)」,還原 → 0",
+        "2026-12-14 M10 盤點兩面:check_solo_workflow.sh 用 rg 預設 25 檔、rg --no-ignore 34 檔、git grep 34 檔;被略過的 9 檔全是生成輸出,其中 generated/governance/provider-hook-coverage.json 是真讀者 → meta-patterns M10「掃描不得截斷」加「rg 必加 --no-ignore」(同句縮短,開場固定載入 81,458 B ≤ 上限 81,467 B;M10 四處宣告重蓋 sha + reviewed)",
+        "2026-12-14 紅的時候看得到原因:test-hook-test-fixture-guard-invariant.mjs B15(摘要模式印得到 ✗ 原因與全文路徑、前段填充不印;對照組 GOVERNANCE_FULL_OUTPUT=1 照舊全文)、test-ci-steps-for-changes.mjs 新增一格(FAIL 步第一行指向全文日誌)、scripts/tests/lib/test-output-summary.mjs 6 格(登記 ci.yml BL-279 步)",
+        "2026-12-14 commit fa52abf3:本機 ci-steps --run「Deterministic checks(BL-279)」第一次紅在 test-verify-deep-audit-coverage.mjs(Harness source inventory is not source-closed;discovered=467 classified=466,FAIL 步摘要直接印出這一行);新測試登記進 infra/governance/providers/harness-source-inventory.json 後該測試綠",
+        "2026-12-14 規格核對(未參與實作;notes/b163/spec-check-quietout.md):逐項做到、0 必修;非必修記追蹤。0.1.0-beta.164 併入(協調者 2026-12-14 依 user「但Hotfix明天十點才會用得到」帶入)。"
+      ],
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a",
       "doneRef": "0.1.0-beta.164"
     }
   ]
