@@ -18,6 +18,11 @@ run-name: Verify published consumer ${{ inputs.version || github.event.client_pa
 #   抓「發版之間才出現的安全公告擋住下游 setup:all」(2026-12 tar 那次:DS 的 CI 全綠,下游一裝就擋)。
 # 結論分三種(腳本寫進 step output 與摘要):not-propagated = npm 複寫傳播的期限內一直讀不到那一版;
 #   broken = 讀得到、裝了但 setup:all / build 失敗或對照組沒紅;instrument = 儀器失效。
+# 2026-12-14(0.1.0-beta.164,BL-516 第 9 點;協調者):verify 讀得到、建得起之後,verify-isolated 用共用安裝驗證
+#   (scripts/lib/registry-install-runner.mjs --published)在真斷網的兩種官方形狀再建一次 —— 防火牆只放行 registry.npmjs.org、
+#   公司攔截式代理只放行 registry.npmjs.org(重簽 TLS、CA 在系統憑證庫);真的 registry.npmjs.org、真簽章、跑那個 repo 自己的 CI 步驟。
+#   它是這個 run 的一部分:任一格紅 = run 紅 = readback 未完成(release-orchestrator.mjs 讀的是整個 run 的結論)。
+#   限制:這裡紅的時候那一版已經發布,修正要發下一個 patch 版(發布前的同一組形狀在 ci.yml verify-fresh-consumer 用本機鏡像假扮先驗過)。
 
 on:
   repository_dispatch:
@@ -76,6 +81,48 @@ jobs:
             node scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs --latest-published
           fi
 
+  verify-isolated:
+    name: Verify published consumer isolated(official registry only, real network cut)
+    needs: verify
+    runs-on: ubuntu-24.04
+    # 估計(未量):準備約 2 分 + 全新專案經真的 registry 安裝 + setup:all + 這個 repo 自己的 CI 步驟 + build-storybook + 兩個對照組,約 10–15 分
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [official-direct, official-proxy]
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      # Node:DS workflow 讀正本 .node-version(node-version-ssot N3);全新專案的 scripts/.node-version 與它逐位元組相同(N2)。
+      # 共用驗證另讀建出來那個 repo 自己的 setup-node 設定,PATH 上不是那一版 → 儀器失效
+      - name: Setup Node(the consumer repo's own version file)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Isolation self-check
+        env:
+          MODE: ${{ matrix.mode }}
+        run: node scripts/lib/registry-install-runner.mjs --isolation-self-check --mode="$MODE"
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      - name: Fresh consumer from the published npm version behind a real network cut
+        shell: bash
+        env:
+          MODE: ${{ matrix.mode }}
+          PUBLISHED_VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          [ -n "${PUBLISHED_VERSION:-}" ] || { echo "verify 沒有寫出版號(儀器失效)"; exit 2; }
+          node scripts/lib/registry-install-runner.mjs --published="@qijenchen/design-system@$PUBLISHED_VERSION" --mode="$MODE"
+
   # 2026-12-06(BL-279;rule-placement.md「觸發層級」T3:沒有 commit 也會變壞 → 排程):範本 repo 的鏡像與已發布的
   # .storybook/main.ts 會在本 repo 沒有任何 commit 時壞掉(鏡像 workflow 失敗、範本 repo 被改)。這一支原本只在
   # /design-system-audit --deep 被叫時才跑(deep audit 的 published-live-deploy)。只在排程跑:發版派工時鏡像可能還在跑,會假紅;
@@ -112,7 +159,7 @@ jobs:
 
   report-scheduled-failure:
     name: Open or update the published-consumer issue
-    needs: verify
+    needs: [verify, verify-isolated]
     if: failure() && github.event_name == 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -125,12 +172,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           OUTCOME: ${{ needs.verify.outputs.outcome }}
+          ISOLATED: ${{ needs.verify-isolated.result }}
           VERSION: ${{ needs.verify.outputs.version }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           title="每日檢查:npm 上最新發布版建不起全新專案"
           case "${OUTCOME:-}" in
+            pass) kind="一般網路建得起,但真斷網的官方形狀(只放行 registry.npmjs.org / 公司代理)沒過(verify-isolated:${ISOLATED:-unknown})—— 封閉網路的下游照 README 建專案會停住" ;;
             not-propagated) kind="還沒傳播到:npm 在等待期限內一直讀不到那一版(不是建置失敗)" ;;
             broken) kind="裝了但壞:讀得到那一版,但 setup:all / build 失敗,或對照組沒紅 —— 下游照 README 建專案會停在同一步" ;;
             instrument) kind="儀器失效:檢查本身沒跑完(不是通過)" ;;

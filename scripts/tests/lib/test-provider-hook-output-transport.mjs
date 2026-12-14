@@ -933,7 +933,49 @@ console.log('✓ a blind write gate blocks only the writes it judges; reads and 
   for (let oldIndex = 0; oldIndex < oldRegistered.length; oldIndex += 1) {
     assert.equal(registered[resolveFor(projected(oldRegistered), oldIndex, registered, aliases).index], oldRegistered[oldIndex])
   }
+
+  // BL-498(2026-12-14)聯集:登記表把同一個 matcher 拆成多組並行,舊設定(主資料夾被平台鎖住)那個 matcher 仍只有 1 組 →
+  // 那一個入口照登記表順序把那幾組全跑。判定表四格(拿掉聯集規則 → 第 1 格紅:改前回 null、Stop 四支全不跑)。
+  const stopRegistered = hookRegistrations.hooks.Stop
+  const stopFor = (viewGroups, groupIndex, registrationGroups = stopRegistered) =>
+    resolveLegacyProviderHookGroup({ event: 'Stop', groupIndex, viewGroups, registrationGroups })
+  const stopHooksOf = (indices, registrationGroups = stopRegistered) =>
+    indices.flatMap((index) => registrationGroups[index].hooks.map((descriptor) => descriptor.hook))
+  const lockedStopView = view([{ matcher: '', hooks: stopRegistered.flatMap((group) => group.hooks) }], 'Stop')
+  assert.ok(stopRegistered.length >= 2 && stopRegistered.every((group) => (group.matcher || '') === ''),
+    'fixture premise: the registered Stop is split into several matcher-less groups (6f6f01c5)')
+  // ① 主資料夾那份舊設定(de09acec 形狀:Stop 1 組、沒帶 --group-id)+ 新登記表 → 每一組都跑、依登記表順序,不列成沒入口
+  const locked = stopFor(lockedStopView, 0)
+  assert.equal(locked.union, true)
+  assert.deepEqual(locked.indices, stopRegistered.map((_, index) => index))
+  assert.equal(locked.index, 0)
+  assert.equal(locked.reason, null)
+  assert.deepEqual(locked.uncovered, [])
+  assert.deepEqual(
+    stopHooksOf(locked.indices).sort(),
+    ['check_propose_discipline.sh', 'stop_passive_logging.sh', 'stop_repository_text_checks.sh', 'stop_self_audit.sh'],
+  )
+  // ② 新設定(每組一個入口)+ 新登記表 → 照舊一組對一組、並行,不走聯集
+  for (let index = 0; index < stopRegistered.length; index += 1) {
+    const current = stopFor(view(stopRegistered, 'Stop'), index)
+    assert.equal(current.union, false)
+    assert.deepEqual(current.indices, [index])
+    assert.equal(current.inSync, true)
+  }
+  // ③ 舊設定同一個 matcher 2 組、登記表 3 組 → 分不出誰對誰,照舊 null(不猜)
+  const threeStop = [0, 1, 2].map((n) => ({ matcher: '', hooks: [{ kind: 'hook', hook: `stop_${n}.sh` }] }))
+  for (const groupIndex of [0, 1]) {
+    const ambiguous = stopFor(view(threeStop.slice(0, 2), 'Stop'), groupIndex, threeStop)
+    assert.equal(ambiguous.index, null)
+    assert.deepEqual(ambiguous.indices, [])
+    assert.equal(ambiguous.union, false)
+    assert.match(ambiguous.reason, /設定檔 2 組、登記表 3 組,對不上/)
+  }
+  // ④ 一般對應也帶 indices(入口照它派工):單一組 = [index]、對不上 = []
+  assert.deepEqual(resolveFor(view(registered), 0).indices, [0])
+  assert.deepEqual(mismatch.indices, [])
 }
 console.log('✓ legacy provider views without --group-id resolve groups by registered identity, not by index (BL-349)')
+console.log('✓ a locked legacy view with one group for a matcher the registrations split runs every split group in order; 2-vs-3 stays unresolved (BL-498)')
 
 console.log('✓ provider hook output transport strictly separates policy blocks from child-result integrity failures')

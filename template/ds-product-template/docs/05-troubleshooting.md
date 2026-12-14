@@ -11,10 +11,24 @@
 | `npm run build` TS5062 path substitution | Root tsconfig 不要 paths 用 `*`,per-app tsconfig 才宣告 `@/*: ./src/*` |
 | Tailwind class 不生效(Button 純文字無樣式)| globals.css 漏 `@source '../node_modules/@qijenchen/design-system/src/**/*'` directive |
 | 公司網路只連得到內部 npm 鏡像(Artifactory / Nexus),`setup:all` 連 `registry.npmjs.org` 失敗 | 提交 `governance/npm-registry.json`(README「Company npm registry mirror」);自己跑的 `npm install` 另在使用者 `~/.npmrc` 設同一個 `registry=` |
-| `GOV-NPM-REGISTRY-001` | `governance/npm-registry.json` 格式不對:收 `https://` 或 `http://`、網址不帶帳密 / query / fragment;`closedNetwork` 只收 `true`(不要就刪掉這個鍵);token 放環境變數(`auth.kind: environment-variable` 指名變數)或使用者 `~/.npmrc` 那一行,不寫進 repo |
-| `GOV-NPM-REGISTRY-002` | 鏡像沒轉送訊息裡指名的端點(`-/npm/v1/keys` / `-/npm/v1/attestations/…` / `-/npm/v1/security/advisories/bulk`),直連官方也不通:請鏡像管理者轉送該端點,或放行直連 `registry.npmjs.org` 讀那一份。整個網路本來就連不到官方與 `tuf-repo-cdn.sigstore.dev`(封閉網路):在 `governance/npm-registry.json` 寫 `"closedNetwork": true`(README「Company npm registry mirror」),鏡像沒提供的檢查改成提醒;沒寫就不會自動跳過 |
-| `GOV-NPM-REGISTRY-NOTICE`(安裝照常完成) | 不是錯誤:鏡像是明文 `http://`,或宣告了 `closedNetwork`。區塊逐項列出這次沒保護到 / 沒做的檢查;要讓它們也擋得住,鏡像改 `https://` 並轉送 `-/npm/v1/keys` 與 `-/npm/v1/security/advisories/bulk`;宣告了 `closedNetwork` 時,來源證明(attestation)另要連得到 `tuf-repo-cdn.sigstore.dev`,鏡像怎麼設都補不了 |
+| `GOV-NPM-REGISTRY-001` | `governance/npm-registry.json` 格式不對:收 `https://` 或 `http://`、網址不帶帳密 / query / fragment;`closedNetwork` 只收 `true`(不要就刪掉這個鍵);官方網址 `https://registry.npmjs.org/` 只在同時寫 `"closedNetwork": true`、不帶 `auth` 時收(只連得到 npm 本身的網路,0.1.0-beta.164 起),其餘要官方就刪掉這個檔;token 放環境變數(`auth.kind: environment-variable` 指名變數)或使用者 `~/.npmrc` 那一行,不寫進 repo |
+| `GOV-NPM-REGISTRY-002` | 鏡像沒轉送訊息裡指名的端點(`-/npm/v1/keys` / `-/npm/v1/attestations/…` / `-/npm/v1/security/advisories/bulk`),直連官方也不通:請鏡像管理者轉送該端點,或放行直連 `registry.npmjs.org` 讀那一份。整個網路本來就連不到官方與 `tuf-repo-cdn.sigstore.dev`(封閉網路):在 `governance/npm-registry.json` 寫 `"closedNetwork": true`(README「Company npm registry mirror」),鏡像沒提供的檢查改成提醒;沒寫就不會自動跳過。0.1.0-beta.164 起升級(`sync-all`)也照這個宣告,只要連得到 npm(`docs/04-ds-upgrade.md`「Networks that reach only npm」) |
+| `setup:all` 停在 `GOV-SETUP-001:… audit signatures … failed with exit 1`,或升級停在 `npm signature audit failed`;兩者訊息都只有 `npm error Failed to download` | 簽章檢查要先向 `tuf-repo-cdn.sigstore.dev` 取 Sigstore 信任根,這台機器連不到。網路本來就只連得到 npm(經公司鏡像或直連官方):照 [04](04-ds-upgrade.md)「Networks that reach only npm」在 `governance/npm-registry.json` 宣告 `"closedNetwork": true`;不是這種網路就放行那個網址。 |
+| `GOV-NPM-REGISTRY-NOTICE`(安裝 / 升級照常完成) | 不是錯誤:鏡像是明文 `http://`,或宣告了 `closedNetwork`。區塊逐項列出這次沒保護到 / 沒做的檢查(升級時另列設計系統套件只以 npm 簽章確認、沒讀 GitHub Release 與 Sigstore);要讓它們也擋得住,鏡像改 `https://` 並轉送 `-/npm/v1/keys` 與 `-/npm/v1/security/advisories/bulk`;宣告了 `closedNetwork` 時,來源證明(attestation)另要連得到 `tuf-repo-cdn.sigstore.dev`,鏡像怎麼設都補不了 |
 | `GOV-SUPPLY-001 … resolved URL is not the canonical exact npm registry tarball` | 鎖檔記的下載網址不是官方、也不是 `governance/npm-registry.json` 設定的鏡像:用設定的鏡像重跑 `npm install --package-lock-only` |
+
+## Playwright 瀏覽器
+
+`npm run audit:a11y` 用 Playwright 的 Chromium 量。`npm run setup:all` 會裝 `package-lock.json` 鎖定的那一版 Chromium 到 `node_modules`(`PLAYWRIGHT_BROWSERS_PATH=0`;唯讀的雲端映像也裝得進去),裝完讀回確切版本;Linux 上連 Chromium 要的系統函式庫一起裝(`--with-deps`,需要 root 或免密碼 sudo,devcontainer 已具備)。`audit:a11y` 啟動時依序找 setup 裝的那一份 → 環境變數 `PLAYWRIGHT_BROWSERS_PATH` 指的那一份 → 使用者快取,第一個版本對得上的就用它;映像預設的別版瀏覽器不會再讓整批量不到。
+
+**取捨(封閉網路)**:瀏覽器從 Playwright 的 CDN 下載,不經 npm registry、也不經 `governance/npm-registry.json` 的鏡像,只開 npm 的網路連不到。所以 `governance/npm-registry.json` 宣告了 `"closedNetwork": true` 時,瀏覽器沒裝成**不讓 `setup:all` 失敗**,只印一行 `GOV-PLAYWRIGHT-NOTICE`:這台機器跑不了 `audit:a11y`,PR 的 `Verify consumer` 照常在 CI 量。沒宣告時下載失敗照舊讓 `setup:all` 失敗 —— 不做「連不到就自動略過」,免得網路一擋,本機的 a11y 量具就默默不見。宣告了也只放寬下載這一步:裝了但版本讀回對不上,照舊失敗。
+
+| 症狀 | 修法 |
+|---|---|
+| `audit:a11y` 印 `INSTRUMENT-FAIL … 找不到 Playwright <版本> 鎖定的 Chromium …(headless shell revision <N>)` | 本機沒有對版的瀏覽器。在 repo 根目錄跑 `PLAYWRIGHT_BROWSERS_PATH=0 npx --no-install playwright install chromium`(只寫 `node_modules`),或重跑 `npm run setup:all` |
+| `GOV-PLAYWRIGHT-NOTICE`(`setup:all` 照常完成) | 宣告了封閉網路、瀏覽器這次沒裝成。相依套件與治理檢查都好了,只是這台機器跑不了 `audit:a11y`。要補:在連得到 Playwright CDN 的網路,於 repo 根目錄跑上一列那一行;公司若有 Playwright 瀏覽器的內部鏡像,自己跑那一行時可另設 `PLAYWRIGHT_DOWNLOAD_HOST` 指向它([Playwright 文件「Browsers」](https://playwright.dev/docs/browsers))—— `setup:all` 會剝掉 `PLAYWRIGHT_*` 環境變數,不吃這個設定 |
+| `GOV-SETUP-001:Playwright 瀏覽器這一步沒過 … Playwright setup failed` | 沒宣告封閉網路,但瀏覽器沒裝成(連不到 Playwright CDN,或 Linux 上裝系統函式庫沒有 root / sudo)。相依套件已裝好、治理檢查已通過,`node_modules` 不還原。網路本來就只開 npm → 在 `governance/npm-registry.json` 寫 `"closedNetwork": true`(README「Company npm registry mirror」)後重跑;否則修好網路 / 權限後重跑 `npm run setup:all` |
+| `Playwright setup blocked:Chromium … version readback failed`(訊息帶 `ETIMEDOUT`) | 裝好的瀏覽器跑 `--version` 讀回版本,每支最多等 15 秒,超過就算沒裝成(不讀成「裝好了」)。機器很忙或防毒軟體攔下新的執行檔時會這樣:等機器空下來重跑 `npm run setup:all`;一直如此就照第一列那一行重裝 |
 
 ## Render
 

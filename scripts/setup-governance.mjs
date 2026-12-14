@@ -3,6 +3,9 @@
 // Fresh consumer bootstrap shared by local shells and hosted setup-script environments.
 // It installs only the committed lock, authenticates registry signatures, then executes the
 // exact installed provider-neutral checker with native hooks disabled. SessionStart never calls it.
+// Full setup then provisions the lock-pinned Playwright Chromium (BL-021) through the same
+// provisioner the DS side uses (scripts/lib/playwright-runtime.mjs; DS entry:
+// scripts/gates/static/ensure-playwright-browsers.mjs) — the closed-network tradeoff lives in that lib's header.
 
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
@@ -40,8 +43,11 @@ import {
   runVerifiedGovernanceDependencyBootstrap,
   sanitizeGovernanceBootstrapEnvironment,
 } from './lib/governance-dependency-bootstrap.mjs'
+import { readNpmRegistryPolicy } from './lib/npm-registry-mirror.mjs'
+import { provisionPlaywrightBrowsers } from './lib/playwright-runtime.mjs'
 import {
   resolveExactNpmArtifact,
+  verifiedNodeTrustArgs,
 } from './lib/verified-exact-npm-runtime.mjs'
 import {
   assertGitVisibleWorktreeUnchanged,
@@ -69,6 +75,7 @@ const SETUP_AUTHORITY_PATHS = Object.freeze([
   'scripts/lib/governance-dependency-bootstrap.mjs',
   'scripts/lib/closed-tool-execution.mjs',
   'scripts/lib/npm-registry-mirror.mjs',
+  'scripts/lib/playwright-runtime.mjs',
   'scripts/lib/verified-exact-npm-runtime.mjs',
   'scripts/lib/worktree-fingerprint.mjs',
   'scripts/setup-governance.mjs',
@@ -616,6 +623,41 @@ export async function runGovernanceDependencySetup({
   })
 }
 
+/**
+ * 消費端 setup:all 的 Playwright 瀏覽器(BL-021):裝 package-lock 鎖定的那一版 Chromium 到 node_modules 並讀回確切版本,
+ * audit:a11y 與共用的 launch-browser 啟動時用這一份。DS 這側同一件事在 scripts/gates/static/ensure-playwright-browsers.mjs;
+ * 兩邊都呼叫 lib/playwright-runtime.mjs 的 provisionPlaywrightBrowsers —— Linux 帶 --with-deps(同 DS)、宣告封閉網路
+ *(governance/npm-registry.json 的 closedNetwork)時下載不到只印一行提醒,取捨與理由只住那支的檔頭。
+ * 只在完整 setup 跑(--dependencies-only / --installed-check-only 不裝瀏覽器)。
+ */
+export function runPlaywrightBrowserSetup({
+  root: rootPath = join(dirname(fileURLToPath(import.meta.url)), '..'),
+  platform = process.platform,
+  baseEnvironment = process.env,
+  runner = spawnSync,
+  registryPolicy,
+  report = (line) => console.error(line),
+} = {}) {
+  const root = realpathSync(resolve(rootPath))
+  const callerWorktree = captureGitVisibleWorktree(root)
+  let result
+  try {
+    result = provisionPlaywrightBrowsers({
+      root,
+      withDeps: platform === 'linux',
+      environment: sanitizeGovernanceBootstrapEnvironment(baseEnvironment),
+      runner,
+      trustArgs: verifiedNodeTrustArgs(),
+      registryPolicy: registryPolicy ?? readNpmRegistryPolicy(root),
+    })
+  } catch (error) {
+    throw new Error(`GOV-SETUP-001:Playwright 瀏覽器這一步沒過(相依套件已裝好、治理檢查已通過,node_modules 不還原):${error.message}`, { cause: error })
+  }
+  assertGitVisibleWorktreeUnchanged(root, callerWorktree, { label: 'exact Playwright setup' })
+  if (result.status === 'unavailable') report(result.notice)
+  return result
+}
+
 export async function runGovernanceSetup({
   root: rootPath = join(dirname(fileURLToPath(import.meta.url)), '..'),
   platform = process.platform,
@@ -623,9 +665,11 @@ export async function runGovernanceSetup({
   baseEnvironment = process.env,
   runner = spawnSync,
   runtimeFactory,
+  // 測試注入用;預設 = 這個 repo 提交的 governance/npm-registry.json(readNpmRegistryPolicy)
+  registryPolicy,
 } = {}) {
   const root = realpathSync(resolve(rootPath))
-  return withNodeModulesRollback(root, async () => {
+  const setup = await withNodeModulesRollback(root, async () => {
     const { callerWorktree, dependencies } = await runGovernanceDependencyBootstrap({
       root,
       platform,
@@ -641,6 +685,12 @@ export async function runGovernanceSetup({
       toolchain: dependencies.toolchain,
     }
   })
+  // 瀏覽器在相依套件交易之後:沒裝成時,已驗過的相依套件不跟著還原(錯誤訊息照實說)。
+  const browsers = runPlaywrightBrowserSetup({ root, platform, baseEnvironment, runner, registryPolicy })
+  return {
+    ...setup,
+    steps: [...setup.steps, browsers.status === 'ready' ? 'exact-playwright-runtime' : 'playwright-runtime-unavailable-closed-network'],
+  }
 }
 
 const isMain = process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])

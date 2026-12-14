@@ -887,7 +887,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "7f905eb8c43e6a9db62666389030b5b8e6c09eef36bf2c63087bf555451748af",
+      "sha256": "2842239dd63226bfd564143db5e3063054d7075494b3f3636fb55dd454759807",
       "source": "providers/codex/skills/scan-similar-bugs",
       "classification": null,
       "destination": null
@@ -967,7 +967,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "718378ceca109e7840cf7d9b80ec53bce1a5b301c80a2b0892f2a097517436b4",
+      "sha256": "0614c67a098529a98fbf3c3aeb0bf5e809e9a9c9c270217371cb90ce6f95323a",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -991,7 +991,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/lib/npm-registry-mirror.mjs",
-      "sha256": "2843762e34045c529699eb801c4fedf56a8cb3380e54715fc0740c7492792453",
+      "sha256": "5d422a6d9bfeb5d666ac5f310bba7148e8366c0ab9e0d18b0f9f4c66f095a728",
       "source": "scripts/lib/npm-registry-mirror.mjs",
       "classification": null,
       "destination": null
@@ -1023,7 +1023,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/0235cf6b3fd402a3717881dc205b5bf77aed7632e7d7d6f1811a40e3033bd816.blob",
-      "sha256": "a464b3dcc8f3f94ca997f5771e14626cc400c101e4e7625ff416a89f2af37bbc",
+      "sha256": "f164b8c0d2794f6ad716cb9110be3b610e9f020b9f70fcf8d084dfad4c77c14b",
       "source": "scripts/schemas/upgrade-evidence-receipt.schema.json",
       "classification": null,
       "destination": "scripts/schemas/upgrade-evidence-receipt.schema.json"
@@ -1031,10 +1031,18 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/05f4e899b5ebd0a5c688d686bda68adb842c7556bbdcfb4d8535b1ceb519355b.blob",
-      "sha256": "2843762e34045c529699eb801c4fedf56a8cb3380e54715fc0740c7492792453",
+      "sha256": "5d422a6d9bfeb5d666ac5f310bba7148e8366c0ab9e0d18b0f9f4c66f095a728",
       "source": "scripts/lib/npm-registry-mirror.mjs",
       "classification": null,
       "destination": "scripts/lib/npm-registry-mirror.mjs"
+    },
+    {
+      "schemaVersion": 1,
+      "file": "consumer/managed-files/13de1117d739059852708c4cd6e268b5f740edaa16c95c18ca679a18c3eaf74e.blob",
+      "sha256": "bf392f0d14877f34a47fbffe1ee9ce5c7b8194f91c5ee782d201cf61f9f3de87",
+      "source": "scripts/lib/fake-npm-mirror.mjs",
+      "classification": null,
+      "destination": "scripts/lib/fake-npm-mirror.mjs"
     },
     {
       "schemaVersion": 1,
@@ -1095,7 +1103,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/423729840acdd43c812f17c245b871716c6b60f76e4d3e94864d0e34a815bf8d.blob",
-      "sha256": "aa0998a9a34f573e5d8b8eeffe815fcf5797bc31ab43e4084d731f84910227f2",
+      "sha256": "f81408e5a579143f6fd6454f2a0c56aeac74c02710f24a5931eea4aaa89aa2ca",
       "source": "scripts/consumer-source-harness.mjs",
       "classification": null,
       "destination": "scripts/consumer-source-harness.mjs"
@@ -1103,7 +1111,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/46f10bc55cdfdf834d0749eebff42ea0bb8576f361b36d2b6ba1851354c50150.blob",
-      "sha256": "2493f1ed42349d82e1b04109dbf1ee1648748cfaf541989bcc811a146224c598",
+      "sha256": "0d428b89885968984f47976c5cec0a4ab9b72736012388f56b266d9eed51069d",
       "source": "scripts/lib/governance-dependency-bootstrap.mjs",
       "classification": null,
       "destination": "scripts/lib/governance-dependency-bootstrap.mjs"
@@ -1143,7 +1151,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/5af0a46760af338d51fd0f7950675f8e97f7d2f09386b8818fcd7a58e6654e75.blob",
-      "sha256": "3431b949c833f76dda73935e2df7101897b407bdfa9defe741838e91845715c8",
+      "sha256": "ba704e6ffc5e99d8adda23cd5a9ecd90d28952385f34f1d3005a98da9ffb091a",
       "source": "scripts/lib/launch-browser.mjs",
       "classification": null,
       "destination": "scripts/lib/launch-browser.mjs"
@@ -1159,7 +1167,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/63061e05969667005020166ea2ae7df3c96663f7a928e7dd3eebc1471022df56.blob",
-      "sha256": "73850b9c42080ab126d03230c538eb0c4e0318daca7e442f6f409fdaa84a1fd9",
+      "sha256": "f90c976077ee1a89049fd108a0ef44cb9eeabf24660f4d787edb6c9cb7a88811",
       "source": "scripts/refresh-fork-launchers.mjs",
       "classification": null,
       "destination": "scripts/refresh-fork-launchers.mjs"
@@ -1175,7 +1183,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/68bfcddff9c4a16388c248cd34fb66163e9e64b3d809a48ef3984f6ae4ff6d12.blob",
-      "sha256": "8d6faeb845244da5374fa7839e1c4b516182d9a2046795ddfc3d95d75e10cfe3",
+      "sha256": "53505845c49d336547c47865e5d4d73c8c2fbf61f089bf0919b095f2d887429c",
       "source": "scripts/lib/storybook-static-snapshot.mjs",
       "classification": null,
       "destination": "scripts/lib/storybook-static-snapshot.mjs"
@@ -1215,7 +1223,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/794bb911ba8ebef58ab0d44a55b9968a19d2c62bcfb310b1ee3a84166f087f21.blob",
-      "sha256": "00a73bdc4daaa6168361bde73eda518c9626b7a4bb7f5628f75f366585f065ac",
+      "sha256": "2a13100733227233d30ba4e8cc80d8665216819978d118c16c254ae1eafc6f6b",
       "source": "scripts/verify-upgrade-provenance.mjs",
       "classification": null,
       "destination": "scripts/verify-upgrade-provenance.mjs"
@@ -1247,7 +1255,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7eb6cc60abfdabaf6617c336058fad1454ccde08889295767bfd9b7fd153cc6e.blob",
-      "sha256": "01c8af273f112caf5b217cc3db039a4c32676140961c8ae7d8fd8e8caf2b5486",
+      "sha256": "db071bde1877717176efe1dc7f470249451dbf5477fe919e807017a17f5114f4",
       "source": "scripts/lib/verified-exact-npm-runtime.mjs",
       "classification": null,
       "destination": "scripts/lib/verified-exact-npm-runtime.mjs"
@@ -1263,7 +1271,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "2793b6bb0f639230ad19eabca4c878cfd678ce9f2e619e70f5f1dd7e1d469549",
+      "sha256": "aacf5dfeddedd3599a15174c99318a4f7ade8f7deac7188a0d2436cc89a4c71c",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -1311,7 +1319,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/9791c85388d2e2e2bd564e2550fadc3351c4c960a47ce838098afcba7544eb90.blob",
-      "sha256": "189a9eeefa0d4df7f951d72f9d9512a41bcbfad16ad01df97cd979845e9c43ec",
+      "sha256": "5d8e05f53702a293d51419beee8e982a93171ca742e3ceee5c7d9c6c3c07de15",
       "source": "scripts/verify-upgrade-evidence.mjs",
       "classification": null,
       "destination": "scripts/verify-upgrade-evidence.mjs"
@@ -1334,11 +1342,27 @@
     },
     {
       "schemaVersion": 1,
+      "file": "consumer/managed-files/a7bac4ccd0a72b8edd7808bd9b3a7535a7bf2aed928385311fff1f0eb938e80a.blob",
+      "sha256": "09858db3043dcca2a729830130391ebd4cd0cb71b301f289a66d9ad975870602",
+      "source": "scripts/lib/playwright-runtime.mjs",
+      "classification": null,
+      "destination": "scripts/lib/playwright-runtime.mjs"
+    },
+    {
+      "schemaVersion": 1,
       "file": "consumer/managed-files/ab072e7f2eca51f0e18a5e18c4b333260ee5d219a12cc6df5bb2d683f0b2734d.blob",
-      "sha256": "e2bd25643274fd75c721e307534e79a2d79af983c079fbc7c8a85a5f890b2179",
+      "sha256": "70b3258bae905ea402cd5e35faa7f739cc99457c7bcf7e200d4417f81ed3f2e6",
       "source": "scripts/sync-all.mjs",
       "classification": null,
       "destination": "scripts/sync-all.mjs"
+    },
+    {
+      "schemaVersion": 1,
+      "file": "consumer/managed-files/ad079d8ec3ae0e9397fdd58ee4bb4520f88816bd9b3079a6bd26e4eb01e9ab0f.blob",
+      "sha256": "c8bfc5f79dbb91516daf300ac934cdc54af42c5d5a2054c63c474c0e3785d238",
+      "source": "scripts/lib/registry-install-verification.mjs",
+      "classification": null,
+      "destination": "scripts/lib/registry-install-verification.mjs"
     },
     {
       "schemaVersion": 1,
@@ -1351,7 +1375,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/bc44cabad181f766611dab6a8f52d81100afadd50ac59799015e8ba7bf46d9eb.blob",
-      "sha256": "4db86c95325690361eddd80d933095e4103c74d13180336049b8bccfa7797b43",
+      "sha256": "a382df4176e6dea81310e0745f4d7fc9b769e67a1ab83cd757ae08c6dff040e4",
       "source": "scripts/setup-governance.mjs",
       "classification": null,
       "destination": "scripts/setup-governance.mjs"
@@ -1423,7 +1447,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e71c65f45c6af7ce12b6b3c0d8028f185da5b719e2050c9b2a6b243d41ae4878.blob",
-      "sha256": "32fe766486e4252702ec6adcd90587f52aeea73ee1dcd0c1a4a6944a0578d11d",
+      "sha256": "d19a800932edd2ac9115e34cc5a4053e9b2d38f77a7251868c7d5059b7526f94",
       "source": "scripts/audit-consumer-a11y.mjs",
       "classification": null,
       "destination": "scripts/audit-consumer-a11y.mjs"
@@ -1454,6 +1478,14 @@
     },
     {
       "schemaVersion": 1,
+      "file": "consumer/managed-files/f364c56131ea060a6e5630c502f5ddcef8eb064f3ad5712ca63c98b55ff70eff.blob",
+      "sha256": "648ac5cc340c070be241e2b2cb34071cad9d6192b04ea4c311a992615d1cfb85",
+      "source": "scripts/verify-registry-install.mjs",
+      "classification": null,
+      "destination": "scripts/verify-registry-install.mjs"
+    },
+    {
+      "schemaVersion": 1,
       "file": "consumer/managed-files/f4db6e616d5229aa7e700c6a3ace022cb9d90baae74e38ca65fce617f18e0d9b.blob",
       "sha256": "6969482588a25533dc1896be63c3c9629aced1cbeb745b99822db764682dc4a4",
       "source": "scripts/schemas/release-bom.schema.json",
@@ -1462,11 +1494,27 @@
     },
     {
       "schemaVersion": 1,
+      "file": "consumer/managed-files/f7d579edf37a929348faaf58238bb40bab5000de642a130c2df970d4c874cd7a.blob",
+      "sha256": "b04342b9cf3ec2364fc33ba8948892c3ceec0e947e3e7f365f1628d9589ea7f6",
+      "source": "scripts/lib/registry-egress-gateway.mjs",
+      "classification": null,
+      "destination": "scripts/lib/registry-egress-gateway.mjs"
+    },
+    {
+      "schemaVersion": 1,
       "file": "consumer/managed-files/faa128c26102415dc5345e68698efbbd28a395c35ee278dceae044cf430692b2.blob",
       "sha256": "0244e31dc3be5015bed3efd65a5a77086a2e4676e9ac79cd0801c8cde6a74fcd",
       "source": "scripts/lib/canonical-path-containment.mjs",
       "classification": null,
       "destination": "scripts/lib/canonical-path-containment.mjs"
+    },
+    {
+      "schemaVersion": 1,
+      "file": "consumer/managed-files/fd421afcc55cead7ffd70bd214db278a2c6cbd2609f67887925e656be09d31af.blob",
+      "sha256": "1dba2d9cfa282a1c7c6220198c2bb5ddabc6728b91691995c636775ef9ed970c",
+      "source": "scripts/lib/registry-install-runner.mjs",
+      "classification": null,
+      "destination": "scripts/lib/registry-install-runner.mjs"
     },
     {
       "schemaVersion": 1,
@@ -1759,7 +1807,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/provider-hook-output-transport.mjs",
-      "sha256": "d3c4e64ee519247ee446238b277435f5f6a581ffa734197d8a3049b040cb09f1",
+      "sha256": "046a1131e518471b7eb0e63fd57fb74c5ad36f9c65bdf5fd7847a56e135f57a9",
       "source": "scripts/lib/provider-hook-output-transport.mjs",
       "classification": null,
       "destination": null
@@ -1775,7 +1823,7 @@
     {
       "schemaVersion": 1,
       "file": "manifest.json",
-      "sha256": "8e810a1d79b7985613e5d0578a5be79f63576a97db5643e463453e653478d908",
+      "sha256": "fdfe276049f042d39f5365ab8c5eedaa296ff90966cfa912fb4b8764d58b9158",
       "source": null,
       "classification": null,
       "destination": null
@@ -2663,7 +2711,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "77a574e1ac40a92dda331f566fe7584c49d08f3dc528156c8a81288f99e0288a",
+      "sha256": "95b2f0b465aa062f118036e35e5a11fd095226efbf6ded6e087fca017ea32a10",
       "source": "skills/scan-similar-bugs/SKILL.md",
       "classification": null,
       "destination": null
@@ -3591,7 +3639,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "7f905eb8c43e6a9db62666389030b5b8e6c09eef36bf2c63087bf555451748af",
+      "sha256": "2842239dd63226bfd564143db5e3063054d7075494b3f3636fb55dd454759807",
       "source": "skills/scan-similar-bugs/SKILL.md",
       "classification": null,
       "destination": null
@@ -4567,7 +4615,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/scan-similar-bugs/SKILL.md",
-      "sha256": "dacdb361bf7c4e634603567ea24994cc12b337d326e000cc9828a24e2ede9917",
+      "sha256": "c4071260d1fc9d5aae59820b11b06005402e30e2cb707b3555f6831ff6496a8d",
       "source": null,
       "classification": null,
       "destination": null

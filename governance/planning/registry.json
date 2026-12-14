@@ -433,6 +433,18 @@
       "status": "reference",
       "executable": false,
       "reason": "Byte measurement behind the A6 opening-load cap in scripts/gates/static/check-agents-bootstrap.mjs after BL-315 moved scripts into charter subfolders: the four always-loaded files grew from 82,594 to 82,784 bytes (+190) only because full script paths in them became longer; no rule sentence changed. Reference only (BL-315); the cap lives in check-agents-bootstrap.mjs."
+    },
+    {
+      "path": "governance/planning/2026-12-14-bl495-quiet-output-evidence.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "BL-495 measured evidence: 20 known-red step logs keep every failure line after summarizing, tail-truncation control groups, release:status replay, and the two-sided M10 rg inventory."
+    },
+    {
+      "path": "governance/planning/2026-12-14-bl498-hook-latency-measurement.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Hook latency measurement behind BL-498: transcript durationMs by hook group (only hooks that printed output or failed are recorded; 90.9% of the PreToolUse:Bash records are adapter fail-open, so the research p90 measured adapter start-up, not hook logic), a per-hook replay through scripts/run-provider-hook.mjs, and the decisions: stop_passive_logging.sh moved to its own synchronous Stop group (Stop wait mean 7,068 to 6,008 ms, next-turn inject still reads its record; async rejected because a queued prompt then misses the record), log_governance_fires.sh made async through a new registrations group field allowed only for telemetry-opt-in groups and emitted only where the provider materializer declares asyncHandlerField (Skill calls no longer wait p50 104 / p90 416 ms), and no if filter on the five Bash guards (no wall-time gain; wrapper forms such as timeout git push are still blocked by the hooks but skipped by the filter). Reference only (BL-498); the guard is hooks/tests/test_stop_passive_logging.sh case 19."
     }
   ]
 }

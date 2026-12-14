@@ -10,6 +10,20 @@
  *       修前的 HEAD 版(必需 + 起不來照樣 SKIPPED-ENV exit 0);掃描的對照組每次都跑:合成一支手寫略過的閘必須被抓到)
  *   綠: 起不來用「指向不存在的執行檔」確定性地造(executablePath),不依賴這台機器有沒有裝瀏覽器、快慢或網路;
  *        子行程環境變數由測試指定(就算這支測試本身跑在宣告了旗標的 job 裡,判定表也不變)
+ *   保證(BL-021,0.1.0-beta.164): launchBrowser 用 setup 裝好、與 package-lock 對版的那一份瀏覽器(lib/playwright-runtime.mjs
+ *         launchProvisionedChromium):映像的 PLAYWRIGHT_BROWSERS_PATH 只有別版時改用 node_modules/.local-browsers(setup 裝的位置)
+ *         或使用者快取裡對版的那一份;兩份都對版時用 setup 裝的那一份;呼叫端自己給 executablePath 的照原樣;一份對版的都沒有時,
+ *         錯誤第一行指名要的 revision 與一行安裝法(Playwright 原文接在後面)
+ *   紅(BL-021): `--lib=<副本>`,副本把 launchBrowser 換回修前的 `browserType.launch(...)`(照環境變數找、不經 setup 那一份)→ 除了
+ *         「呼叫端自己給 executablePath」那格,BL-021 五格全紅,四格指名映像路徑下找不到 1255(2026-12-14 實跑);假的 Playwright 照真的
+ *         Playwright 找執行檔的規則(讀子行程自己的 PLAYWRIGHT_BROWSERS_PATH)
+ *   綠(BL-021): 假瀏覽器樹(INSTALLATION_COMPLETE + 單一連結的執行檔)與假的 Playwright(只記下啟動參數),不起真的瀏覽器、不連網
+ *   保證(BL-499,0.1.0-beta.164): requireFreshStorybookBuild 以「建置寫入的 commit = HEAD」判新舊(commit 相同時只比兩邊有未提交改動的檔),
+ *         不再單看 mtime —— CI 瀏覽器 job 改從共用 artifact 取建置,下載後的檔案時間證明不了它是哪個 commit 建的
+ *   紅(BL-499): `--lib=<修前副本>`(02ff86cc 的版本,只比 mtime;副本放 $TMPDIR、相對 import 改成指向 repo 的絕對路徑)→ 6 格指名紅,exit 1
+ *         (2026-12-14 實跑):「舊 artifact、輸出時間比原始碼新」判成新鮮(假綠)、「對的 artifact、輸出時間比原始碼舊」判成過時(假紅)、
+ *         「requireCommit 卻沒有 build-info」放行、判定純函式不存在;另兩格是判定對了但說不出依據(回傳沒有 basis / 訊息沒點名未提交的檔)
+ *   綠(BL-499): 暫存 git repo 兩個 commit、夾具建置目錄、檔案時間由 utimes 指定(不依賴機器快慢);原始碼一律給絕對路徑(新舊兩版解析同一個檔)
  *
  * 為什麼(2026-09-25,M37):launchBrowserOrSkip 起不了瀏覽器就印 SKIPPED-ENV、exit 0。在沒有瀏覽器的沙箱那是誠實的
  * 「這次沒驗」;但在 CI 的瀏覽器 job 裡,那等於整批閘靜默通過 —— 而且另有七支閘各自抄了一份同樣的 try/catch,
@@ -21,15 +35,16 @@
  * @implements-reviewed 2026-12-08: M37 這版加了「第十三種形狀」(結束前檢查拿回覆用字代替交付物;stopChecks 標記與誤擋帳由 BL-330 / BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
  */
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { PLAYWRIGHT_BROWSER_INSTALL_COMMAND, playwrightExecutableRelativePaths } from '../../lib/playwright-runtime.mjs'
 
 const REPO = fileURLToPath(new URL('../../..', import.meta.url))
 const libArg = process.argv.find((a) => a.startsWith('--lib='))?.slice('--lib='.length)
 const LIB = libArg ? resolve(libArg) : join(REPO, 'scripts/lib/launch-browser.mjs')
-const work = mkdtempSync(join(tmpdir(), 'launch-browser-meta-'))
+const work = realpathSync(mkdtempSync(join(tmpdir(), 'launch-browser-meta-')))
 const NO_SUCH_BROWSER = join(work, 'no-such-chromium', 'chrome')
 let fail = 0
 const report = (ok, name, detail) => {
@@ -72,6 +87,134 @@ console.log('LAUNCHED'); await browser.close()
     "GOVERNANCE_BROWSER_REQUIRED='true'(寫錯的值)→ 紅並點名旗標,不得被當成「不必需」而略過", `exit=${r.status}\n${r.out}`)
 }
 
+// ── BL-021:啟動用 setup 裝好、對版的那一份(映像的 PLAYWRIGHT_BROWSERS_PATH 只有別版時不再撞上)──
+// 情境照下游 2026-12-13 的雲端實證:Playwright 1.65.1 要 headless shell 1255,映像預設的 PLAYWRIGHT_BROWSERS_PATH 只有 1243。
+// 假的 Playwright 照真的那一套找執行檔:沒給 executablePath 時讀**子行程自己的** PLAYWRIGHT_BROWSERS_PATH('0' = node_modules 內)/
+// 使用者快取,找不到就丟和 Playwright 同一句「Executable doesn't exist at …」。
+const REQUIRED_REVISION = '1255'
+const IMAGE_REVISION = '1243'
+const FAKE_BROWSER_VERSION = '150.0.7871.0'
+const writeJson = (path, value) => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, `${JSON.stringify(value)}\n`) }
+function fakeRepo(name) {
+  const root = join(work, name)
+  writeJson(join(root, 'package-lock.json'), { lockfileVersion: 3, packages: { 'node_modules/playwright': { version: '1.65.1' }, 'node_modules/playwright-core': { version: '1.65.1' } } })
+  writeJson(join(root, 'node_modules/playwright/package.json'), { name: 'playwright', version: '1.65.1' })
+  writeJson(join(root, 'node_modules/playwright-core/package.json'), { name: 'playwright-core', version: '1.65.1' })
+  writeJson(join(root, 'node_modules/playwright-core/browsers.json'), { browsers: [
+    { name: 'chromium', revision: REQUIRED_REVISION, browserVersion: FAKE_BROWSER_VERSION, installByDefault: true },
+    { name: 'chromium-headless-shell', revision: REQUIRED_REVISION, browserVersion: FAKE_BROWSER_VERSION, installByDefault: true },
+  ] })
+  return root
+}
+/** 在 cacheRoot 裝一份 revision 的假瀏覽器(標記 + 單一連結的可執行檔),回傳 { chromium, headlessShell } 的絕對路徑 */
+function provisionFakeBrowsers(cacheRoot, revision) {
+  const layout = playwrightExecutableRelativePaths()
+  const paths = {}
+  for (const [key, directory] of [['chromium', `chromium-${revision}`], ['headlessShell', `chromium_headless_shell-${revision}`]]) {
+    mkdirSync(join(cacheRoot, directory), { recursive: true })
+    writeFileSync(join(cacheRoot, directory, 'INSTALLATION_COMPLETE'), '')
+    const executable = join(cacheRoot, directory, ...layout[key])
+    mkdirSync(dirname(executable), { recursive: true })
+    writeFileSync(executable, '#!/bin/sh\nexit 0\n')
+    chmodSync(executable, 0o755)
+    paths[key] = executable
+  }
+  return paths
+}
+const userCache = (home) => (process.platform === 'darwin' ? join(home, 'Library', 'Caches', 'ms-playwright') : join(home, '.cache', 'ms-playwright'))
+writeFileSync(join(work, 'fake-playwright.mjs'), `
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+const layout = ${JSON.stringify(playwrightExecutableRelativePaths())}
+const cache = ${userCache.toString()}
+export const calls = []
+export const chromium = {
+  async launch(options = {}) {
+    calls.push(options)
+    let executable = options.executablePath
+    if (executable !== undefined) {
+      if (!existsSync(executable)) throw new Error('browserType.launch: Failed to launch chromium because executable doesn\\'t exist at ' + executable)
+    } else {
+      const root = process.env.FAKE_PLAYWRIGHT_ROOT
+      const registry = JSON.parse(readFileSync(join(root, 'node_modules/playwright-core/browsers.json'), 'utf8')).browsers
+      const headless = options.headless !== false
+      const entry = registry.find((b) => b.name === (headless ? 'chromium-headless-shell' : 'chromium'))
+      const value = process.env.PLAYWRIGHT_BROWSERS_PATH
+      const dir = value === '0' ? join(root, 'node_modules/playwright-core/.local-browsers') : value || cache(process.env.HOME)
+      executable = join(dir, (headless ? 'chromium_headless_shell-' : 'chromium-') + entry.revision, ...(headless ? layout.headlessShell : layout.chromium))
+      if (!existsSync(executable)) throw new Error("browserType.launch: Executable doesn't exist at " + executable + '\\n╔════╗\\n║ Looks like Playwright was just installed or updated. ║\\n╚════╝')
+    }
+    return { executable, newContext: async () => ({}), newPage: async () => ({ context: () => ({}) }), close: async () => {} }
+  },
+}
+`)
+writeFileSync(join(work, 'provisioned-probe.mjs'), `
+import { launchBrowser } from ${JSON.stringify(LIB)}
+import { chromium, calls } from './fake-playwright.mjs'
+const options = JSON.parse(process.env.PROBE_OPTIONS || '{}')
+try {
+  const browser = await launchBrowser(options, { browserType: chromium, root: process.env.FAKE_PLAYWRIGHT_ROOT })
+  console.log('LAUNCHED ' + JSON.stringify({ executable: browser.executable, executablePath: calls.at(-1)?.executablePath ?? null }))
+  await browser.close()
+} catch (error) {
+  console.log('LAUNCH-FAILED ' + String(error?.message ?? error).split('\\n')[0])
+  process.exitCode = 1
+}
+`)
+function launchProvisioned({ root, browsersPath, home, options = {} }) {
+  const env = { PATH: process.env.PATH, HOME: home, FAKE_PLAYWRIGHT_ROOT: root, PROBE_OPTIONS: JSON.stringify(options) }
+  if (browsersPath !== undefined) env.PLAYWRIGHT_BROWSERS_PATH = browsersPath
+  const r = spawnSync(process.execPath, ['--', 'provisioned-probe.mjs'], { cwd: work, encoding: 'utf8', env, timeout: 60_000 })
+  const out = `${r.stdout ?? ''}${r.stderr ?? ''}`
+  const launched = /^LAUNCHED (.*)$/m.exec(out)
+  return { status: r.status, out, launched: launched ? JSON.parse(launched[1]) : null }
+}
+{
+  // 映像只有別版(1243);setup 裝好的 1255 在 node_modules/playwright-core/.local-browsers
+  const root = fakeRepo('repo-setup-installed')
+  const local = provisionFakeBrowsers(join(root, 'node_modules/playwright-core/.local-browsers'), REQUIRED_REVISION)
+  const image = join(work, 'image-ms-playwright')
+  provisionFakeBrowsers(image, IMAGE_REVISION)
+  const home = join(work, 'home-empty')
+  mkdirSync(home, { recursive: true })
+  const headless = launchProvisioned({ root, browsersPath: image, home })
+  report(headless.launched?.executable === local.headlessShell && headless.launched?.executablePath === local.headlessShell,
+    'BL-021 映像的 PLAYWRIGHT_BROWSERS_PATH 只有別版(1243)、setup 裝好的 1255 在 node_modules → 用 setup 那一份的 headless shell 起得來', `exit=${headless.status}\n${headless.out}`)
+  const headed = launchProvisioned({ root, browsersPath: image, home, options: { headless: false } })
+  report(headed.launched?.executable === local.chromium,
+    'BL-021 同上、headless: false → 用 setup 那一份的完整 chromium', `exit=${headed.status}\n${headed.out}`)
+  const explicit = join(work, 'caller-chosen-chrome')
+  writeFileSync(explicit, '#!/bin/sh\nexit 0\n'); chmodSync(explicit, 0o755)
+  const own = launchProvisioned({ root, browsersPath: image, home, options: { executablePath: explicit } })
+  report(own.launched?.executable === explicit && own.launched?.executablePath === explicit,
+    'BL-021 呼叫端自己給 executablePath → 照原樣交給 Playwright(不改成 setup 那一份)', `exit=${own.status}\n${own.out}`)
+}
+{
+  // 兩份都對版:環境變數指的 1255 與 setup 裝的 1255 → 用 setup 裝的那一份(安裝與啟動是同一份)
+  const root = fakeRepo('repo-both-valid')
+  const local = provisionFakeBrowsers(join(root, 'node_modules/playwright-core/.local-browsers'), REQUIRED_REVISION)
+  const pinned = join(work, 'pinned-ms-playwright')
+  provisionFakeBrowsers(pinned, REQUIRED_REVISION)
+  const r = launchProvisioned({ root, browsersPath: pinned, home: join(work, 'home-empty') })
+  report(r.launched?.executable === local.headlessShell, 'BL-021 環境變數與 setup 都有對版的 → 用 setup 裝的那一份', `exit=${r.status}\n${r.out}`)
+}
+{
+  // 沒跑 setup,但使用者快取裡有對版的(CI 的 `npx playwright install chromium` 裝在這裡);映像只有別版
+  const root = fakeRepo('repo-user-cache')
+  const home = join(work, 'home-with-cache')
+  const cached = provisionFakeBrowsers(userCache(home), REQUIRED_REVISION)
+  const r = launchProvisioned({ root, browsersPath: join(work, 'image-ms-playwright'), home })
+  report(r.launched?.executable === cached.headlessShell, 'BL-021 映像只有別版、使用者快取有對版的 → 用使用者快取那一份', `exit=${r.status}\n${r.out}`)
+}
+{
+  // 一份對版的都沒有 → 起不來,錯誤第一行(INSTRUMENT-FAIL 摘要只印第一行)指名要的 revision 與一行安裝法,原文接在後面
+  const root = fakeRepo('repo-nothing')
+  const r = launchProvisioned({ root, browsersPath: join(work, 'image-ms-playwright'), home: join(work, 'home-empty') })
+  const line = /^LAUNCH-FAILED (.*)$/m.exec(r.out)?.[1] ?? ''
+  report(r.status === 1 && line.includes(`revision ${REQUIRED_REVISION}`) && line.includes(PLAYWRIGHT_BROWSER_INSTALL_COMMAND) && line.includes("Executable doesn't exist"),
+    'BL-021 一份對版的都沒有 → 起不來,錯誤第一行指名 revision 1255 與安裝法(Playwright 原文接在後面)', `exit=${r.status}\n${r.out}`)
+}
+
 // ── 繞道掃描:沒有任何閘自己印「起不了 Chromium → SKIPPED-ENV」(那樣旗標到不了它)──
 const HAND_ROLLED = /SKIPPED-ENV[^\n]{0,40}無法啟動 Chromium/u
 const SHARED = relative(REPO, join(REPO, 'scripts/lib/launch-browser.mjs'))
@@ -110,6 +253,135 @@ function scanHandRolled(root) {
     `改用 lib/launch-browser.mjs 的 launchBrowserOrSkip / exitOnBrowserLaunchFailure:\n${hits.join('\n')}`)
 }
 
+// ── BL-499:requireFreshStorybookBuild 以 commit 判新舊(artifact 下載後 mtime 不可信)──
+// 夾具:暫存 git repo,commit A → commit B(HEAD);建置目錄寫 build-info.json(commit / builtAt / dirty),輸出檔與原始碼的時間由 utimes 指定。
+// 每格在子行程裡呼叫(守衛過時會 process.exit),回結束碼與輸出;原始碼給絕對路徑,修前副本(--lib)解析到同一個檔。
+{
+  const git = (cwd, ...args) => spawnSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' })
+  const repo = join(work, 'fresh-repo')
+  const SRC = join(repo, 'src', 'widget.tsx')
+  mkdirSync(dirname(SRC), { recursive: true })
+  git(work, 'init', '-q', repo)
+  writeFileSync(SRC, 'export const v = 1\n')
+  git(repo, 'add', '-A'); git(repo, 'commit', '-q', '-m', 'A')
+  const A = git(repo, 'rev-parse', 'HEAD').stdout.trim()
+  writeFileSync(SRC, 'export const v = 2\n')
+  git(repo, 'add', '-A'); git(repo, 'commit', '-q', '-m', 'B')
+  const B = git(repo, 'rev-parse', 'HEAD').stdout.trim()
+  report(/^[0-9a-f]{40}$/.test(A) && /^[0-9a-f]{40}$/.test(B) && A !== B, 'BL-499 夾具:暫存 repo 有兩個不同的 commit(拿不到就不是在驗 commit)', `A=${A} B=${B}`)
+  const T = Math.floor(Date.now() / 1000) - 3600 // 原始碼的時間(秒);輸出 / 建置時間相對它前後 600 秒
+  let n = 0
+  const build = ({ commit, builtAt, dirty, outputsAt, info = true }) => {
+    const dir = join(work, `fresh-build-${n += 1}`)
+    mkdirSync(dir, { recursive: true })
+    for (const name of ['iframe.html', 'index.html', 'index.json']) { writeFileSync(join(dir, name), name); utimesSync(join(dir, name), outputsAt, outputsAt) }
+    if (info) writeFileSync(join(dir, 'build-info.json'), JSON.stringify({ commit, version: '0.0.0', builtAt: new Date(builtAt * 1000).toISOString(), ...(dirty === undefined ? {} : { dirty }) }))
+    return dir
+  }
+  const fresh = (dir, options = {}, sources = [SRC]) => {
+    writeFileSync(join(work, 'fresh-probe.mjs'), `
+import { requireFreshStorybookBuild } from ${JSON.stringify(LIB)}
+const r = requireFreshStorybookBuild(${JSON.stringify(dir)}, ${JSON.stringify(sources)}, ${JSON.stringify({ repoRoot: repo, ...options })})
+console.log('FRESH', r.basis ?? '')
+`)
+    const r = spawnSync(process.execPath, ['--', 'fresh-probe.mjs'], { cwd: work, encoding: 'utf8', timeout: 60_000 })
+    return { status: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}` }
+  }
+  const clean = () => { writeFileSync(SRC, 'export const v = 2\n'); utimesSync(SRC, T, T) }
+  const isStale = (r) => r.status === 2 && /STALE-BUILD/.test(r.out) && !/FRESH/.test(r.out)
+  const isFresh = (r) => r.status === 0 && /FRESH/.test(r.out)
+  clean()
+  {
+    // 下載後輸出檔的時間 = 下載時間(比簽出的原始碼新);artifact 卻是 commit A 建的
+    const r = fresh(build({ commit: A, builtAt: T - 600, dirty: [], outputsAt: T + 600 }))
+    report(isStale(r) && /不是 HEAD/.test(r.out), 'BL-499 舊 artifact(commit A ≠ HEAD B,輸出時間比原始碼新)→ STALE-BUILD exit 2(只看 mtime 會判成新鮮)', `exit=${r.status}\n${r.out}`)
+  }
+  {
+    // 下載保留了建置時的檔案時間(比這一格簽出的原始碼舊);commit 就是 HEAD、兩邊都沒有未提交改動
+    const r = fresh(build({ commit: B, builtAt: T - 600, dirty: [], outputsAt: T - 600 }))
+    report(isFresh(r) && /FRESH commit/.test(r.out), 'BL-499 對的 artifact(commit = HEAD,輸出時間比原始碼舊)→ 新鮮、依 commit 判(只看 mtime 會判成過時)', `exit=${r.status}\n${r.out}`)
+  }
+  {
+    const r = fresh(build({ commit: B, builtAt: T - 600, dirty: [], outputsAt: T + 600 }))
+    report(isFresh(r), 'BL-499 對的 artifact(commit = HEAD,輸出時間比原始碼新)→ 新鮮', `exit=${r.status}\n${r.out}`)
+  }
+  {
+    // 建完之後改了原始碼(未提交、時間晚於建置)
+    writeFileSync(SRC, 'export const v = 3\n'); utimesSync(SRC, T + 1200, T + 1200)
+    const r = fresh(build({ commit: B, builtAt: T + 600, dirty: [], outputsAt: T + 600 }))
+    clean()
+    report(isStale(r) && /未提交/.test(r.out), 'BL-499 commit = HEAD,建置後改了原始碼(未提交、比建置新)→ STALE-BUILD', `exit=${r.status}\n${r.out}`)
+  }
+  {
+    // 建置當時這個檔有未提交改動;現在改回 HEAD 的內容(git 看起來乾淨),時間晚於建置 —— 建置裝的是那份改動,一定過時
+    const r = fresh(build({ commit: B, builtAt: T - 600, dirty: ['src/widget.tsx'], outputsAt: T - 600 }))
+    report(isStale(r), 'BL-499 commit = HEAD,建置時有未提交改動、之後改回去(現在乾淨、時間比建置新)→ STALE-BUILD', `exit=${r.status}\n${r.out}`)
+  }
+  {
+    // 建置當時與現在都是同一份未提交改動,之後沒再動(時間早於建置)
+    writeFileSync(SRC, 'export const v = 4\n'); utimesSync(SRC, T, T)
+    const r = fresh(build({ commit: B, builtAt: T + 600, dirty: ['src/widget.tsx'], outputsAt: T + 600 }))
+    clean()
+    report(isFresh(r), 'BL-499 commit = HEAD,同一份未提交改動在建置前就有、之後沒再動 → 新鮮', `exit=${r.status}\n${r.out}`)
+  }
+  {
+    const stale = fresh(build({ info: false, outputsAt: T - 600 }))
+    const ok = fresh(build({ info: false, outputsAt: T + 600 }))
+    report(isStale(stale) && isFresh(ok) && /FRESH mtime/.test(ok.out), 'BL-499 沒有 build-info.json(直接 storybook build 的建置)→ 照原判準比 mtime:原始碼比建置新 → STALE、比建置舊 → 新鮮', `exit=${stale.status}/${ok.status}\n${stale.out}${ok.out}`)
+  }
+  {
+    const r = fresh(build({ commit: B, builtAt: T - 600, outputsAt: T - 600 }))
+    report(isStale(r), 'BL-499 build-info.json 沒有 dirty 欄(舊版寫的)、commit = HEAD → 退回 mtime(建置比原始碼舊 → STALE)', `exit=${r.status}\n${r.out}`)
+  }
+  {
+    const r = fresh(build({ info: false, outputsAt: T + 600 }), { requireCommit: true })
+    report(isStale(r) && /無法核對/.test(r.out), 'BL-499 requireCommit + 沒有 build-info.json → STALE-BUILD(不走 mtime 退路;CI 從 artifact 還原那一步用)', `exit=${r.status}\n${r.out}`)
+  }
+  {
+    const r = fresh(build({ commit: B, builtAt: T - 600, dirty: [], outputsAt: T - 600 }), {}, [join(repo, 'src', 'no-such.tsx')])
+    report(r.status === 1 && /原始碼不存在/.test(r.out), 'BL-499 列出的原始碼不存在 → exit 1(守衛設定錯,不是缺前置)', `exit=${r.status}\n${r.out}`)
+  }
+  {
+    const empty = join(work, 'fresh-empty'); mkdirSync(empty, { recursive: true })
+    const r = fresh(empty)
+    report(r.status === 2 && /MISSING-BUILD/.test(r.out), 'BL-499 沒有任何輸出檔 → MISSING-BUILD exit 2', `exit=${r.status}\n${r.out}`)
+  }
+  // 判定本身(純函式):每一枝各一格。在子行程裡載入 lib(harness 原始碼不准動態 import;同 fresh-probe 的做法)
+  writeFileSync(join(work, 'judge-probe.mjs'), `
+import * as lib from ${JSON.stringify(LIB)}
+const judge = lib.judgeStorybookBuildFreshness
+if (typeof judge !== 'function') { console.log(JSON.stringify({ missing: true })); process.exit(0) }
+const H = 'b'.repeat(40)
+const none = { path: '', mtimeMs: -Infinity }
+const newestSource = () => ({ path: 'src/x.tsx', mtimeMs: 200 })
+const rows = [
+  ['commit ≠ HEAD → 過時(不呼叫 mtime)', { commit: 'a'.repeat(40), head: H, builtAtMs: 100, newestUncommitted: none, newestSource: () => { throw new Error('不該比 mtime') } }, false, 'commit'],
+  ['commit = HEAD、沒有未提交改動 → 新鮮(原始碼時間再新也不看)', { commit: H, head: H, builtAtMs: 100, newestUncommitted: none, newestSource }, true, 'commit'],
+  ['commit = HEAD、未提交的檔比建置新 → 過時', { commit: H, head: H, builtAtMs: 100, newestUncommitted: { path: 'src/x.tsx', mtimeMs: 150 }, newestSource }, false, 'commit'],
+  ['commit = HEAD、建置後被刪(Infinity)→ 過時', { commit: H, head: H, builtAtMs: 100, newestUncommitted: { path: 'src/x.tsx', mtimeMs: Infinity }, newestSource }, false, 'commit'],
+  ['commit = HEAD、未提交清單讀不到 → mtime 退路', { commit: H, head: H, builtAtMs: 100, newestUncommitted: null, newestSource }, false, 'mtime'],
+  ['沒有 commit → mtime 退路(原始碼較舊 → 新鮮)', { commit: null, head: H, builtAtMs: 300, newestUncommitted: null, newestSource }, true, 'mtime'],
+  ['讀不到 HEAD → mtime 退路', { commit: H, head: null, builtAtMs: 300, newestUncommitted: null, newestSource }, true, 'mtime'],
+  ['requireCommit + 沒有 commit → 過時', { commit: null, head: H, builtAtMs: 300, newestUncommitted: null, newestSource, requireCommit: true }, false, 'commit'],
+  ['requireCommit + commit = HEAD、未提交清單讀不到 → 過時', { commit: H, head: H, builtAtMs: 300, newestUncommitted: null, newestSource, requireCommit: true }, false, 'commit'],
+]
+const out = rows.map(([name, facts, wantFresh, wantBasis]) => {
+  let got
+  try { got = judge(facts) } catch (error) { got = { error: String(error) } }
+  return { name, wantFresh, wantBasis, fresh: got.fresh, basis: got.basis, why: got.why ?? got.error ?? null }
+})
+console.log(JSON.stringify({ rows: out }))
+`)
+  const jr = spawnSync(process.execPath, ['--', 'judge-probe.mjs'], { cwd: work, encoding: 'utf8', timeout: 60_000 })
+  let judged = null
+  try { judged = JSON.parse(String(jr.stdout).trim().split('\n').pop()) } catch { judged = null }
+  if (jr.status !== 0 || !judged) report(false, 'BL-499 載入判定函式', `exit=${jr.status}\n${jr.stdout}${jr.stderr}`)
+  else if (judged.missing) report(false, 'BL-499 判定是純函式 judgeStorybookBuildFreshness(這份 lib 沒有它)', LIB)
+  else {
+    for (const row of judged.rows) report(row.fresh === row.wantFresh && row.basis === row.wantBasis, `BL-499 判定表:${row.name}`, JSON.stringify(row))
+  }
+}
+
 rmSync(work, { recursive: true, force: true })
-console.log(fail ? `\n✗ launch-browser:${fail} 項不符${libArg ? `(lib = ${LIB})` : ''}` : '\n✅ launch-browser PASS(略過 / 必需瀏覽器 / 旗標值 / 繞道掃描 全對)')
+console.log(fail ? `\n✗ launch-browser:${fail} 項不符${libArg ? `(lib = ${LIB})` : ''}` : '\n✅ launch-browser PASS(略過 / 必需瀏覽器 / 旗標值 / 繞道掃描 / 用 setup 裝好的對版瀏覽器 / 建置新鮮度依 commit 全對)')
 process.exit(fail ? 1 : 0)

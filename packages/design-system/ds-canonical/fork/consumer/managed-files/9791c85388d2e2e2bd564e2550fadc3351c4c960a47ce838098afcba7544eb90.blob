@@ -35,7 +35,9 @@ import {
   validateInstalledProviderTransition,
 } from './refresh-fork-launchers.mjs'
 import {
+  NPM_REGISTRY_RELEASE_LANE,
   validateUpgradeTrustPolicy,
+  verifyNpmRegistryRelease,
   verifyUpgradeProvenance,
 } from './verify-upgrade-provenance.mjs'
 import {
@@ -43,6 +45,7 @@ import {
   assertNoIntroducedAuditFindings,
   diffAuditFindings,
   runAuditFindingsJson,
+  probeMirrorAdvisoryEndpoint,
   runPolicyRegistrySignatureAudit,
   runPolicyVulnerabilityAudit,
 } from './lib/governance-dependency-bootstrap.mjs'
@@ -50,6 +53,7 @@ import {
   CANONICAL_NPM_REGISTRY_POLICY,
   describeNpmRegistryPolicy,
   isRegistryTarballForPolicy,
+  npmRegistryInstallNotices,
   readNpmRegistryPolicy,
   resolveNpmRegistryCredential,
 } from './lib/npm-registry-mirror.mjs'
@@ -104,6 +108,11 @@ const PROVENANCE_KEYS = Object.freeze([
   'repository', 'workflow', 'tag', 'tagObject', 'gitCommit', 'gitTree',
   'bomSha256', 'releaseAssetDigest', 'releaseSetSha256',
   'finalizationReceiptSha256', 'releaseTrustEvidenceSha256', 'packages',
+])
+// 只連得到 npm 的升級車道(BL-516):出處只有 npm registry 簽章,沒有 GitHub 的 tag / commit / tree / BOM;用 lane 分開兩種形狀,
+// 收據上一眼看得出是哪一種驗法(規則住處 scripts/lib/npm-registry-mirror.mjs「只連得到 npm 的環境也能升級」)。
+const NPM_LANE_PROVENANCE_KEYS = Object.freeze([
+  'lane', 'repository', 'workflow', 'tag', 'registry', 'keyids', 'packages',
 ])
 const TOOLCHAIN_KEYS = Object.freeze(['node', 'npm'])
 const OPERATION_KEYS = Object.freeze(['path', 'status'])
@@ -306,7 +315,31 @@ function canonicalPackages(packages, label) {
   return normalized
 }
 
+function canonicalNpmLaneProvenance(value, label) {
+  exactKeys(value, NPM_LANE_PROVENANCE_KEYS, label)
+  invariant(value.lane === NPM_REGISTRY_RELEASE_LANE, `${label}.lane is invalid`)
+  invariant(value.repository === 'ajenchen/design-system', `${label}.repository is invalid`)
+  invariant(value.workflow === '.github/workflows/release.yml', `${label}.workflow is invalid`)
+  const packages = canonicalPackages(value.packages, `${label}.packages`)
+  invariant(packages.every(item => item.version === packages[0].version), `${label}.packages do not bind one exact release version`)
+  invariant(typeof value.tag === 'string' && value.tag === `v${packages[0].version}`, `${label}.tag is invalid`)
+  invariant(typeof value.registry === 'string' && /^https?:\/\/[^\s@?#]+\/$/.test(value.registry), `${label}.registry is invalid`)
+  invariant(Array.isArray(value.keyids) && value.keyids.length > 0
+    && value.keyids.every(keyid => typeof keyid === 'string' && /^SHA256:[A-Za-z0-9+/]+$/.test(keyid))
+    && JSON.stringify(value.keyids) === JSON.stringify([...new Set(value.keyids)].sort()), `${label}.keyids is invalid`)
+  return {
+    lane: value.lane,
+    repository: value.repository,
+    workflow: value.workflow,
+    tag: value.tag,
+    registry: value.registry,
+    keyids: [...value.keyids],
+    packages,
+  }
+}
+
 function canonicalProvenance(value, label = 'upgrade provenance') {
+  if (value && typeof value === 'object' && !Array.isArray(value) && 'lane' in value) return canonicalNpmLaneProvenance(value, label)
   exactKeys(value, PROVENANCE_KEYS, label)
   invariant(value.repository === 'ajenchen/design-system', `${label}.repository is invalid`)
   invariant(value.workflow === '.github/workflows/release.yml', `${label}.workflow is invalid`)
@@ -319,7 +352,7 @@ function canonicalProvenance(value, label = 'upgrade provenance') {
   invariant(SHA256.test(value.bomSha256 || '') && value.releaseAssetDigest === `sha256:${value.bomSha256}`, `${label} immutable Release BOM binding is invalid`)
   invariant(SHA256.test(value.releaseSetSha256 || ''), `${label}.releaseSetSha256 is invalid`)
   // 兩個 finalizer evidence 資產屬 opt-in 高保證車道 —— 已 retired ceremony,標準 six-file
-  // release 不產生(producer 端 verify-upgrade-provenance.mjs:667-668 即輸出 null,並將其排除
+  // release 不產生(producer 端 verify-upgrade-provenance.mjs:669-670 即輸出 null,並將其排除
   // 出 releaseSetSha256)。契約:**有值 → 必為 sha256(present-but-wrong 仍 fail-closed);
   // 無值 → 必為 null(key 不得缺席,exactKeys 守閉合 shape);且兩者必成對**(對齊 producer
   // 配對律)。2026-08-05 修:原本無條件要求 sha256 → 標準 release 的 consumer 自動升級
@@ -740,8 +773,11 @@ export async function reconstructExpectedUpgrade({
   captureMaterialized = undefined,
   runtimeFactory = prepareVerifiedExactNpmRuntime,
   stopAfterDependencyAudit = false,
+  // 只給 DS CI 的升級 dry-run(本機鏡像替本 commit 打包的候選簽章,BL-516);sync-all 與升級證據驗證不傳 = 內附的 npm 官方公鑰。
+  npmReleaseKeys = undefined,
 }) {
   invariant(typeof stopAfterDependencyAudit === 'boolean', 'stopAfterDependencyAudit must be a boolean')
+  invariant(npmReleaseKeys === undefined || (Array.isArray(npmReleaseKeys) && npmReleaseKeys.length > 0), 'npmReleaseKeys must be a non-empty array when given')
   invariant(!(stopAfterDependencyAudit && captureMaterialized !== undefined), 'a dependency-audit dry run never materializes a candidate')
   const repo = canonicalRepositoryRoot(repository)
   assertNoRootNpmShrinkwrap(repo, { errorPrefix: 'GOV-UPGRADE-LOCK-001' })
@@ -749,8 +785,12 @@ export async function reconstructExpectedUpgrade({
   // 下載來源只讀 protected base 提交的設定(不讀環境變數);憑證依設定指名的來源取。
   const registryPolicy = readNpmRegistryPolicy(repo)
   const registryCredential = resolveNpmRegistryCredential(registryPolicy)
-  if (registryPolicy.mirror) console.error(`ℹ️  升級重建的 npm 下載來源:${describeNpmRegistryPolicy(registryPolicy)}`)
+  if (registryPolicy.mirror || registryPolicy.closedNetwork) console.error(`ℹ️  升級重建的 npm 下載來源:${describeNpmRegistryPolicy(registryPolicy)}`)
   const registry = registryPolicy.registry
+  // 封閉網路宣告(BL-516):升級與安裝同一條規則 —— 不連 Sigstore / GitHub(經鏡像也不連官方);沒做的檢查逐項收進 skippedChecks,
+  // 結束時(成敗都)印成同一個 GOV-NPM-REGISTRY-NOTICE 區塊。DS 兩個套件改以 npm registry 簽章驗(verifyNpmRegistryRelease)。
+  const closedNetwork = registryPolicy.closedNetwork === true
+  const skippedChecks = []
   const expectedNpmArtifact = resolveExactNpmRuntimeContract(repo, { registryPolicy })
   const trustPolicy = validateUpgradeTrustPolicy(JSON.parse(readFileSync(regularFile(join(repo, 'governance/lock.json'), 'protected-base governance lock'), 'utf8')).upgradeTrust)
   const temporaryRoot = realpathSync(mkdtempSync(join(tmpdir(), 'governance-upgrade-reconstruct-')))
@@ -797,8 +837,12 @@ export async function reconstructExpectedUpgrade({
     // 於是上游每發一則通報,連「帶著修補的那次升級」都裝不起來(beta.146 / 147 的 WM 同步連環 GOV-SUPPLY-005)。
     // 升級前就存在的弱點照樣印出來(owner 是 consumer 自己的安全更新,例如 Dependabot),不再擋住升級本身 ——
     // 對齊 GitHub dependency review「只擋 PR 新引入的」分工。完整性(lock 精確安裝 / 簽章 / overlay)照舊擋。
+    const closedNetworkAdvisories = closedNetwork
+      ? await probeMirrorAdvisoryEndpoint(registryPolicy, { authorization: registryCredential?.header ?? null })
+      : null
     const baseVulnerabilityAudit = runPolicyVulnerabilityAudit({
       registryPolicy,
+      closedNetworkAdvisories,
       run: (auditRegistry) => runAuditFindingsJson(cli, sandbox, {
         environment: npmEnv,
         label: 'protected-base',
@@ -856,7 +900,7 @@ export async function reconstructExpectedUpgrade({
     const installedOverlayReceipt = overlay.runtime.applyInstalledSecurityOverlay(sandbox)
     // 鏡像沒轉送公鑰端點時改以官方公鑰驗 registry 簽章與 attestation(兩件都驗,與 npm audit signatures 相同;
     // governance-dependency-bootstrap.mjs「鏡像的唯讀端點」),結果同一個形狀。
-    const { result: auditReport } = await runPolicyRegistrySignatureAudit({
+    const signatureAudit = await runPolicyRegistrySignatureAudit({
       root: sandbox,
       cli,
       environment: npmEnv,
@@ -864,6 +908,8 @@ export async function reconstructExpectedUpgrade({
       registryPolicy,
       registryCredential,
       baseEnvironment: process.env,
+      // 封閉網路宣告下整棵樹照安裝的規則(registry 自己的公鑰;沒有就提醒),BL-516
+      allowClosedNetworkSkips: closedNetwork,
       runSignatureAudit: (auditRegistry) => {
         const signatureJson = run(process.execPath, verifiedNpmNodeArgv(cli, [
           'audit', 'signatures', '--json', `--registry=${auditRegistry}`,
@@ -871,11 +917,14 @@ export async function reconstructExpectedUpgrade({
         try { return JSON.parse(signatureJson) } catch { throw new Error('protected-base npm signature audit did not produce closed JSON') }
       },
     })
+    const auditReport = signatureAudit.result
+    skippedChecks.push(...(signatureAudit.skipped ?? []))
     invariant(installedOverlayReceipt?.status === 'verified', 'GOV-UPGRADE-DEPENDENCY-001:npm security overlay was not verified on the reconstructed tree')
     // lock 只剩一份:每個 workspace 宣告與 lock 條目都是目標版號,巢狀的舊版副本不存在。
     if (workspaceManifests.length) verifyExactWorkspaceDependencies(sandbox, expectedVersion)
     const candidateVulnerabilityAudit = runPolicyVulnerabilityAudit({
       registryPolicy,
+      closedNetworkAdvisories,
       run: (auditRegistry) => runAuditFindingsJson(cli, sandbox, {
         environment: npmEnv,
         label: 'candidate',
@@ -886,15 +935,22 @@ export async function reconstructExpectedUpgrade({
     // 2026-11-28(workspace 0.1.0-beta.151 → 152 被誤擋):npm 內附的 tar / brace-expansion 兩邊用同一個修補層口徑比
     //(governance-dependency-bootstrap.mjs「修補層口徑」):base 鎖檔記修補層版本、交易在原裝磁碟上重算的鎖檔記原裝版本,
     // 磁碟內容其實相同。slot 只由上一步已驗過的 installedOverlayReceipt 推導;修補層範圍外的套件與節點照舊嚴格。
-    assertNoIntroducedAuditFindings(diffAuditFindings(baseVulnerabilityAudit.findings, candidateVulnerabilityAudit.findings, {
-      installedOverlayReceipt,
-    }), {
-      prefix: 'GOV-UPGRADE-DEPENDENCY-001',
-      subject: `upgrade to ${expectedVersion}`,
-      baseLabel: 'the consumer protected base',
-    })
+    // 封閉網路宣告、registry 沒有弱點端點(同一次探測,兩邊一定同為略過):差集沒得比,收進提醒,不擋(與安裝同一條規則)
+    const vulnerabilityAuditSkipped = [baseVulnerabilityAudit, candidateVulnerabilityAudit].map((audit) => audit?.status === 'skipped-closed-network')
+    invariant(vulnerabilityAuditSkipped[0] === vulnerabilityAuditSkipped[1], 'GOV-UPGRADE-DEPENDENCY-001:closed-network vulnerability audit ran on only one side of the upgrade diff')
+    if (vulnerabilityAuditSkipped[0]) {
+      skippedChecks.push(...(baseVulnerabilityAudit.skipped ?? []))
+    } else {
+      assertNoIntroducedAuditFindings(diffAuditFindings(baseVulnerabilityAudit.findings, candidateVulnerabilityAudit.findings, {
+        installedOverlayReceipt,
+      }), {
+        prefix: 'GOV-UPGRADE-DEPENDENCY-001',
+        subject: `upgrade to ${expectedVersion}`,
+        baseLabel: 'the consumer protected base',
+      })
+    }
     const packages = exactInstalledUpgradePackages(sandbox, expectedVersion, trustPolicy, registryPolicy)
-    // BL-197 發版前的升級 dry-run(scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs --upgrade-dry-run)停在這裡:
+    // BL-197 發版前的升級 dry-run(0.1.0-beta.164 起:scripts/lib/registry-install-runner.mjs --mode=https-auth --round=upgrade)停在這裡:
     // 差集已裁決(introduced 一律在上一行之前擋下)、候選是鎖檔精確安裝的那一份(packages 帶 integrity,呼叫端比對本 commit 打包的位元組)。
     // 之後的出處驗證要已發布的 GitHub Release 與 npm attestation,發版前不可能有,所以 dry-run 不往下走、也不產生任何可套用的證據。
     if (stopAfterDependencyAudit) {
@@ -903,21 +959,34 @@ export async function reconstructExpectedUpgrade({
         version: expectedVersion,
         packages: Object.freeze(packages.map((item) => Object.freeze({ ...item }))),
         securityPinChanges: Object.freeze(securityPins.changes.map((change) => Object.freeze({ ...change }))),
-        baseFindings: baseVulnerabilityAudit.findings.size,
-        candidateFindings: candidateVulnerabilityAudit.findings.size,
+        baseFindings: baseVulnerabilityAudit.findings?.size ?? null,
+        candidateFindings: candidateVulnerabilityAudit.findings?.size ?? null,
       })
     }
-    const provenance = await verifyUpgradeProvenance({
-      auditReport,
-      packages,
-      version: expectedVersion,
-      policy: trustPolicy,
-      ...(registryPolicy.mirror ? { registryPolicy, registryAuthorization: registryCredential?.header ?? null } : {}),
-      // Consumer 升級走 ordinary 車道:tag→commit→tree + BOM + npm SLSA provenance;
-      // GitHub-verified 簽章與 finalizer evidence 屬 opt-in 高保證 finalizer(RELEASE_HIGH_ASSURANCE)。
-      ordinaryRelease: true,
-      ...(releaseLookup ? { releaseLookup } : {}),
-    })
+    const provenance = closedNetwork
+      // 只連得到 npm 的車道(BL-516):不讀 GitHub Release、不驗 Sigstore;兩個升級套件的 npm registry 簽章以內附的官方公鑰驗
+      ? await verifyNpmRegistryRelease({
+        packages,
+        version: expectedVersion,
+        policy: trustPolicy,
+        registryPolicy,
+        registryAuthorization: registryCredential?.header ?? null,
+        ...(npmReleaseKeys ? { keys: npmReleaseKeys } : {}),
+      })
+      : await verifyUpgradeProvenance({
+        auditReport,
+        packages,
+        version: expectedVersion,
+        policy: trustPolicy,
+        ...(registryPolicy.mirror ? { registryPolicy, registryAuthorization: registryCredential?.header ?? null } : {}),
+        // Consumer 升級走 ordinary 車道:tag→commit→tree + BOM + npm SLSA provenance;
+        // GitHub-verified 簽章與 finalizer evidence 屬 opt-in 高保證 finalizer(RELEASE_HIGH_ASSURANCE)。
+        ordinaryRelease: true,
+        ...(releaseLookup ? { releaseLookup } : {}),
+      })
+    if (closedNetwork) {
+      skippedChecks.push(`設計系統的發布來源:${packages.map((item) => `${item.name}@${item.version}`).join('、')} 只以 npm registry 簽章(DS 程式內附的 npm 官方公鑰 ${provenance.keyids.join('、')})確認是 npm 上那一版的正式位元組;GitHub Release BOM 與 Sigstore 來源證明要連得到 github.com 與 tuf-repo-cdn.sigstore.dev,這次沒有驗`)
+    }
     const incomingCorpus = validateInstalledForkCorpus(sandbox)
     invariant(incomingCorpus.evidence.releaseVersion === expectedVersion, 'reconstructed incoming corpus release differs from requested exact version')
     const providerTransition = validateInstalledProviderTransition(previousCorpus, incomingCorpus)
@@ -958,6 +1027,7 @@ export async function reconstructExpectedUpgrade({
       treeSha256: stagedTree(sandbox),
     }
   } finally {
+    for (const line of npmRegistryInstallNotices(registryPolicy, { skipped: [...new Set(skippedChecks)] })) console.error(line)
     try { migratedNpmRuntime?.cleanup?.() } finally {
       try { npmRuntime?.cleanup?.() } finally { rmSync(temporaryRoot, { recursive: true, force: true }) }
     }

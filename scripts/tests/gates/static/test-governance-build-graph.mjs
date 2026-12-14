@@ -466,7 +466,7 @@ const explicitEvidenceControlPlaneSources = {
   'governance-harness-non-governance-exclusions': 'infra/governance/providers/harness-non-governance-exclusions.json',
   'governance-harness-non-governance-exclusions-schema': 'infra/governance/schemas/harness-non-governance-exclusions.schema.json',
   'governance-harness-runner-library': 'infra/governance/lib/harness-runner.mjs',
-  'governance-playwright-runtime-library': 'infra/governance/lib/playwright-runtime.mjs',
+  'governance-playwright-runtime-library': 'scripts/lib/playwright-runtime.mjs',
   'governance-playwright-runtime-tests': 'infra/governance/test/playwright-runtime.test.mjs',
   'governance-playwright-setup-cli': 'scripts/gates/static/ensure-playwright-browsers.mjs',
   'governance-hook-setup-cli': 'scripts/tools/setup-governance-hooks.mjs',

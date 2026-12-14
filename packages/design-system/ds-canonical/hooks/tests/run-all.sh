@@ -17,6 +17,13 @@
 # the caller keeps that stdin open —— a background agent shell keeps it open forever(2026-11-18:
 # test_stop_capture_metrics.sh hung a measurement for 40+ minutes).
 #
+# Output(BL-495): locally each suite writes into its own log and the runner prints one line per passing
+# suite, and for a failing suite the failure summary of scripts/lib/output-summary.mjs(failure lines with
+# their block + the last lines)plus the log path —— long suite output read into an AI context is re-read on
+# every later call. CI(CI set)or GOVERNANCE_FULL_OUTPUT=1 streams every suite in full exactly as before.
+# Either way every suite still prints its「▶ Running: test_x.sh」line(produce-hook-enforced-evidence.mjs
+# reads those to prove which suites ran).
+#
 # Exit: 0 if all pass, 1 if any test suite fails.
 
 set -u
@@ -153,12 +160,28 @@ fingerprint_delta() {
 WRITE_FINGERPRINT_BEFORE="$(repository_write_fingerprint)" \
   || write_detector_unavailable "before any suite" "$WRITE_FINGERPRINT_BEFORE"
 
+# Local summary mode(see the header). The suite logs live outside the repository so the write detector
+# above never sees them; mktemp is guarded the same way as the probe.
+QUIET=1
+if [ -n "${CI:-}" ] || [ "${GOVERNANCE_FULL_OUTPUT:-}" = 1 ]; then QUIET=0; fi
+SUITE_LOG_DIR=""
+if [ "$QUIET" = 1 ]; then
+  SUITE_LOG_DIR="$(mktemp -d 2>/dev/null || true)"
+  if [ -z "$SUITE_LOG_DIR" ] || [ ! -d "$SUITE_LOG_DIR" ]; then
+    echo "❌ mktemp -d is unusable(TMPDIR=${TMPDIR:-unset});cannot keep the suite logs" >&2
+    exit 1
+  fi
+fi
+
 TOTAL_SUITES=0
 PASSED_SUITES=0
 FAILED_SUITES=""
 
 echo "════════════════════════════════════════"
 echo "  Hook test runner"
+if [ "$QUIET" = 1 ]; then
+  echo "  本機摘要模式:每支 suite 的全文在 $SUITE_LOG_DIR(即時看全文設 GOVERNANCE_FULL_OUTPUT=1)"
+fi
 echo "════════════════════════════════════════"
 
 for test_file in "${SUITES[@]}"; do
@@ -167,7 +190,17 @@ for test_file in "${SUITES[@]}"; do
   echo "▶ Running: $test_file"
   echo "────────────────────────────────────────"
   # stdin from /dev/null(see the header): a suite must never wait on the caller's stdin.
-  if bash "$test_file" < /dev/null; then
+  if [ "$QUIET" = 1 ]; then
+    SUITE_LOG="$SUITE_LOG_DIR/${test_file%.sh}.log"
+    if bash "$test_file" < /dev/null > "$SUITE_LOG" 2>&1; then
+      PASSED_SUITES=$((PASSED_SUITES+1))
+      echo "  通過(全文 $SUITE_LOG)"
+    else
+      FAILED_SUITES="${FAILED_SUITES}\n  - $test_file"
+      node "$GOVERNANCE_PROJECT_DIR/scripts/lib/output-summary.mjs" "$SUITE_LOG" --label="$test_file" \
+        || echo "  (摘要印不出來;全文在 $SUITE_LOG)"
+    fi
+  elif bash "$test_file" < /dev/null; then
     PASSED_SUITES=$((PASSED_SUITES+1))
   else
     FAILED_SUITES="${FAILED_SUITES}\n  - $test_file"

@@ -21,12 +21,14 @@ import {
 import { compareUtf8Bytes } from './lib/provider-lifecycle.mjs'
 // 讀 GitHub Release / npm attestation 的預設 fetch:有不帶帳密的 HTTPS_PROXY 就經代理 CONNECT,否則就是內建 fetch(TRACKER R74;
 // 理由與判定住 verified-exact-npm-runtime.mjs「升級鏈讀 GitHub Release / npm attestation 的 fetch」)。
-import { governanceRoutedFetch } from './lib/verified-exact-npm-runtime.mjs'
+import { governanceRoutedFetch, verifiedRegistryRequest } from './lib/verified-exact-npm-runtime.mjs'
 import {
   CANONICAL_NPM_REGISTRY,
   CANONICAL_NPM_REGISTRY_POLICY,
+  NPM_REGISTRY_CONFIG_PATH,
   npmRegistryUrl,
 } from './lib/npm-registry-mirror.mjs'
+import { verifyRegistrySignature } from './lib/governance-dependency-bootstrap.mjs'
 
 export const PROVENANCE_TYPE = 'https://slsa.dev/provenance/v1'
 export const GITHUB_ACTIONS_BUILDER = 'https://github.com/actions/runner/github-hosted'
@@ -996,6 +998,113 @@ export async function verifyUpgradeProvenance({
     releaseSetSha256: immutable.releaseSetSha256,
     finalizationReceiptSha256: immutable.finalizationReceiptSha256,
     releaseTrustEvidenceSha256: immutable.releaseTrustEvidenceSha256,
+    packages: packages.map((item) => ({ name: item.name, version: item.version, integrity: item.integrity })),
+  }
+}
+
+// ── 只連得到 npm 的升級車道(BL-516,0.1.0-beta.164 hotfix)──────────────────────────────────────────────────────
+// 規則住處:scripts/lib/npm-registry-mirror.mjs「只連得到 npm 的環境也能升級」—— 每個外連保證什麼、宣告封閉網路後由什麼補上。
+// 這裡是 (1) 的實作:消費者在 governance/npm-registry.json 宣告 closedNetwork 時,升級不讀 GitHub Release、不驗 Sigstore 來源證明,
+// 改以 npm registry 對 `<name>@<version>:<integrity>` 的簽章確認兩個升級套件是 npm 上那一版的正式位元組。
+// 公鑰只用下面這份**內附清單**(npm 官方 registry 的簽章公鑰),不取鏡像或 registry 當下回的公鑰:鏡像(含明文 http)或路上的人
+// 造不出 npm 的簽章,換不掉 DS 的套件。npm 的版號發布後不可覆寫;DS 只經 npm Trusted Publishing 由 release.yml 發布。
+export const NPM_REGISTRY_RELEASE_LANE = 'npm-registry-signature'
+
+// npm 官方 registry 的簽章公鑰,2026-12-14 讀自 https://registry.npmjs.org/-/npm/v1/keys(逐字;順序照該端點)。
+// npm 加新金鑰(上一次:2025-01-29 換掉 jl3bw…)時,DS CI 的升級 dry-run 以 pinnedNpmRegistryKeysProblems 對官方端點比,少一把就紅,
+// 下一版把新金鑰加進來。已安裝的舊版遇到新 keyid 會紅、指名 keyid(訊息見 verifyNpmRegistryRelease),那一次升級要在連得到
+// GitHub 與 tuf-repo-cdn.sigstore.dev 的機器做。
+export const PINNED_NPM_REGISTRY_KEYS = Object.freeze([
+  Object.freeze({
+    expires: '2025-01-29T00:00:00.000Z',
+    keyid: 'SHA256:jl3bwswu80PjjokCgh0o2w5c2U4LhQAE57gj9cz1kzA',
+    keytype: 'ecdsa-sha2-nistp256',
+    scheme: 'ecdsa-sha2-nistp256',
+    key: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1Olb3zMAFFxXKHiIkQO5cJ3Yhl5i6UPp+IhuteBJbuHcA5UogKo0EWtlWwW6KSaKoTNEYL7JlCQiVnkhBktUgg==',
+  }),
+  Object.freeze({
+    expires: null,
+    keyid: 'SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U',
+    keytype: 'ecdsa-sha2-nistp256',
+    scheme: 'ecdsa-sha2-nistp256',
+    key: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY6Ya7W++7aUPzvMTrezH6Ycx3c+HOKYCcNGybJZSCJq/fd7Qa8uuAKtdIkUQtQiEKERhAmE5lMMJhP8OkDOa2g==',
+  }),
+])
+
+/**
+ * 純函式:官方 -/npm/v1/keys 的回應 → 內附清單跟不上的地方([問題字串],空 = 一致)。
+ * 官方有、清單沒有的 keyid,或同一個 keyid 的公鑰 / 到期日不同,都算 —— 前者讓之後簽的版本在只開 npm 的升級裡驗不過。
+ */
+export function pinnedNpmRegistryKeysProblems(liveKeys, pinned = PINNED_NPM_REGISTRY_KEYS) {
+  if (!Array.isArray(liveKeys) || liveKeys.length === 0) return ['官方 -/npm/v1/keys 沒有回任何公鑰(讀不到就不能說內附清單是最新的)']
+  const problems = []
+  for (const live of liveKeys) {
+    const mine = pinned.find((key) => key.keyid === live?.keyid)
+    if (!mine) problems.push(`官方 registry 有新的簽章公鑰 ${live?.keyid},內附清單(PINNED_NPM_REGISTRY_KEYS)沒有`)
+    else if (mine.key !== live.key || (mine.expires ?? null) !== (live.expires ?? null)) problems.push(`${live.keyid} 的公鑰或到期日與內附清單不同(官方 expires=${live.expires ?? null})`)
+  }
+  return problems
+}
+
+const registryPackageName = (name) => (name.startsWith('@') ? `@${encodeURIComponent(name.slice(1))}` : encodeURIComponent(name))
+
+async function readRegistryPackument(name, { registryPolicy, authorization, environment }) {
+  const response = await verifiedRegistryRequest(npmRegistryUrl(registryPolicy, registryPackageName(name)), {
+    label: `${name} packument`,
+    accept: 'application/json',
+    authorization: registryPolicy.mirror ? authorization : null,
+    environment,
+    ...(registryPolicy.mirror ? { registryPolicy } : {}),
+  })
+  return JSON.parse(response.body.toString('utf8'))
+}
+
+export async function verifyNpmRegistryRelease({
+  packages,
+  version,
+  policy,
+  registryPolicy,
+  registryAuthorization = null,
+  // 只給測試 / DS CI 的升級 dry-run(本機鏡像替本 commit 打包的候選簽章);sync-all 與升級證據驗證一律用內附清單。
+  keys = PINNED_NPM_REGISTRY_KEYS,
+  readPackument = readRegistryPackument,
+  environment = process.env,
+}) {
+  validateUpgradeTrustPolicy(policy)
+  if (!registryPolicy?.closedNetwork) throw new Error(`the npm-only upgrade lane requires "closedNetwork": true in ${NPM_REGISTRY_CONFIG_PATH}`)
+  if (!Array.isArray(packages) || packages.length !== policy.upgradePackages.length) {
+    throw new Error('upgrade provenance requires the exact trusted package set')
+  }
+  if (JSON.stringify(packages.map((item) => item?.name)) !== JSON.stringify(policy.upgradePackages)) {
+    throw new Error('upgrade provenance package order/set differs from the trusted policy')
+  }
+  if (!Array.isArray(keys) || keys.length === 0) throw new Error('npm registry signature keys are missing')
+  const keyids = new Set()
+  for (const item of packages) {
+    if (item.version !== version || !validSha512Sri(item.integrity)) throw new Error(`${item.name}: upgrade npm identity is invalid`)
+    let packument
+    try {
+      packument = await readPackument(item.name, { registryPolicy, authorization: registryAuthorization, environment })
+    } catch (error) {
+      throw new Error(`${item.name}@${version}: npm registry packument read failed (${String(error?.message || error).slice(0, 200)}); the npm-only upgrade lane verifies the release only through the registry signature`)
+    }
+    const dist = packument?.versions?.[version]?.dist
+    const verdict = verifyRegistrySignature({ ...item, dist, publishedAt: packument?.time?.[version], keys })
+    if (verdict) {
+      const unknownKey = /has no official public key/.test(verdict)
+      throw new Error(`GOV-SUPPLY-002:${verdict}; the npm-only upgrade lane (${NPM_REGISTRY_CONFIG_PATH} closedNetwork) accepts the design-system release only with npm's registry signature against the npm public keys shipped in this repository's scripts${unknownKey
+        ? '. npm signed this release with a key those scripts do not ship yet: run this one upgrade on a machine that reaches github.com and tuf-repo-cdn.sigstore.dev, with closedNetwork removed from governance/npm-registry.json for that run (docs/04-ds-upgrade.md)'
+        : ''}`)
+    }
+    for (const signature of dist.signatures) keyids.add(signature.keyid)
+  }
+  return {
+    lane: NPM_REGISTRY_RELEASE_LANE,
+    repository: policy.repository,
+    workflow: policy.workflow,
+    tag: `v${version}`,
+    registry: registryPolicy.registry,
+    keyids: [...keyids].sort(compareUtf8Bytes),
     packages: packages.map((item) => ({ name: item.name, version: item.version, integrity: item.integrity })),
   }
 }

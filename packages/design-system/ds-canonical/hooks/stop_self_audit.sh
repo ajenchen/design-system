@@ -5,8 +5,9 @@
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「**git / npm / node / sh 指令一律不交給 user 跑**」 sha:85332b8248b2
 # @implements AGENTS.md#每次任務前的 6 條 mindset 「**不得用問 user 代替工程判斷**」 sha:bf5d58ccf74c
 # @implements packages/design-system/ds-canonical/rules/self-verify.md#4 階段強制 「Claim-verify table:每「已修」「已驗」對應具體 command」 sha:14c45b3ed998
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「**Proactive exhaustive scan**:canonical migration 完成前禁止只改「直覺相關」元件」 sha:dd795fc7207a
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「**Proactive exhaustive scan**:canonical migration 完成前禁止只改「直覺相關」元件」 sha:98bf2a1b195f
 # @implements-reviewed 2026-12-08: M10 這版在第 3 維後加了「每版做一次並留紀錄」一句(每版一次目標覆蓋核對,機械面是防線健康的目標缺口行,由 BL-341 G2 落地);本檔宣告實作的那一句沒變,判定不用改
+# @implements-reviewed 2026-12-14: M10「掃描不得截斷」這版加「rg 必加 `--no-ignore`」並把同一子規則的說法縮短(意思不變,開場固定載入不變大;BL-495);本檔宣告實作的那一句沒變,判定不用改
 # @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板」 sha:899ed713ee1e
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M13 「當 user 就同一視覺 / 行為主題第 2 次問 / 糾正,AI 必 invoke 截圖 verify」 sha:0bdeb2e485e5
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M31 「(2)兩方各自驗證 deterministic gates + applicable runtime/visual evidence，不可只一方 verify」 sha:93d0c754eb00
@@ -14,6 +15,7 @@
 # @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
 # @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#引原話或規格行當依據前 「拿 user 舊話當理由去擋 / 撤回 / 擴大這次的工作時,先寫一行「原題:」」 sha:2462ec4c026c
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「停在該處、在完成報告寫明擋在哪一步與理由,也不轉交 user 代打」 sha:85332b8248b2
+# @implements packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 7 「兩條都不通(`ListAgents` 之後的那次 `SendMessage` 也被拒),才把全文交給 user 轉傳」 sha:912a98c4ac9c
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄」 sha:10b802102ea9
 # @implements AGENTS.md#canonical-decision-authority 「Agent 先完成唯一方案與 preflight,只問**一個 exact action**」 sha:36610fbebfe3
 # @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#問句必正面回答 「第一句先給「是 / 不是 / 有條件的是(條件是什麼)」,再展開理由與代價」 sha:15d68388f81b
@@ -1014,6 +1016,129 @@ $(LC_ALL=C awk -v mode=code "$DIRECT_SPLIT_AWK" <<< "$HANDOFF_SOURCE")"
       fi
     fi
   fi
+
+  # ── 2026-12-14 擴充(BL-515):傳訊被拒,沒先換已驗證的管道就請 user 轉傳 ──
+  # 錨例(DS 0.1.0-beta.163 協調者 session ad410fb7 的紀錄):第 32650 行 mcp__claude-code-remote__send_message → 第 32652 行回
+  # non-retryable (elevated_session_untrusted_device)(錯誤原文還寫「Tell the user … they can send it themselves」);同一輪第 32700 行回覆
+  # 「你在信任的裝置上打開 TT 那個 session 貼過去就行」,之後第 32803(推播「請貼新版」)、33193、33195、33282、33299、33899、33970、33997 行
+  # 又請 user 貼給 TT,跨 9 輪,還說「重開也不會好」(錯);已驗證可通的 ListAgents → SendMessage(to 用列出的名字)只記在 tmp 交接筆記。
+  # user:「你他媽root cause是什麼？如何避免下次又耍笨再犯？」正本:consumer-feedback-triage/SKILL.md Step 7「傳輸」+
+  # governance/memory/reference_auto_mode_sandbox_boundaries.md 第六節那一列;這是 M36(b') 第 3 問「有沒有已驗證可通的等價傳輸」在傳訊上的機械面。
+  # 兩個條件同時成立才擋:
+  #   ① 請 user 轉傳(讀回覆 = 交辦文字 HANDOFF_SOURCE:可見回覆 + 推播 + 提問選項;引號、> 引述與程式碼區塊先拿掉,照 ，。；！？,; 切子句):
+  #      子句裡有轉傳動詞(轉貼 / 轉傳 / 轉發 / 轉交 / 轉達 / 貼 / 傳訊 / 傳給 / 傳過去 / 送給 / 送過去 / 帶給),而且是對 user 說的 ——
+  #      同子句有 你 / 您 / 請 / 麻煩 / 幫忙 / 拜託 / 勞駕,或「貼」是祈使 / 指定要貼的東西(子句以「貼」開頭、要貼 / 可以貼 / 改貼 / 再貼 /
+  #      貼下面 / 貼這 …);英文 please / can you … forward / relay / paste … session / agent / conversation。
+  #      不算:否定子句(不用 / 不必 / 不要 / 不再 / 沒有請 …、don't / no need to)、收回 / 撤回、事後敘述(剛才 / 之前 + 請你)、
+  #      主詞是我(我會把全文轉傳給 …)、貼回這個對話(貼給我 / 貼上來 / 貼進來)、貼進新 session / 新對話(接手訊息,M10 原本就不算交辦)。
+  #   ② 有傳訊被拒、而且還沒做到「先 ListAgents 再 SendMessage,兩條都不通」(讀交付物 = 工具紀錄):
+  #      往回看最近 PEER_RELAY_WINDOW_TURNS 輪 user 本人提問(lib/_turn_boundary.sh 的 human;錨例從被拒到最後一次請 user 貼跨 9 輪,取兩倍多;
+  #      上限是為了不讓一天前的拒絕把無關的「請你貼…」擋下)。只看傳訊工具(名稱 = SendMessage,或結尾是 send_message 的 MCP 工具)
+  #      與 ListAgents 的呼叫,依紀錄先後排,照 tool_use_id 對回結果:is_error,或內文有 elevated_session_untrusted_device / non-retryable /
+  #      untrusted / denied / refused / rejected → 被拒;其餘有結果的傳訊 → 成功。窗口內沒有任何一次被拒 → 不判。
+  #      只放行一種:最後一次傳訊成功之後(沒有就從窗口開頭)先呼叫過 ListAgents、之後有一次 SendMessage 被拒 —— 這就是「兩條都不通」。
+  #      其餘都擋:沒試、只 ListAgents 沒重送、先 SendMessage 後 ListAgents(順序反了)、被拒之後傳訊已經成功卻還請 user 轉傳。
+  #      讀到本檔、技能或記憶檔裡引的錯誤碼(Read / grep 的輸出)不算:只認對得到傳訊工具的結果。
+  # 已知不涵蓋:被拒在 PEER_RELAY_WINDOW_TURNS 輪以前;請求詞與轉傳動詞被逗號切到兩個子句(「轉貼給 TT,麻煩你」);
+  #   ListAgents / SendMessage 改名或帶 MCP 前綴;「兩條都不通」放行之後,回覆有沒有寫明兩條各自的錯誤不判(AI 仍要做,SKILL.md Step 7)。
+  # 已知誤擋:窗口內有還沒解的拒絕時,不加引號地敘述別人請 user 貼(用「」引述就放行),或請 user 把東西貼到別的地方(PR 描述、Slack)。
+  # 對照組:tests/test_stop_self_audit.sh Tests 165a–165t(165a / 165o / 165q 是錨例紀錄的原句);165u–165z 六個複本
+  # (縮窗口 → 165q 放行;拿掉否定過濾 → 165j 改擋;拿掉先後 → 165s 放行;拿掉判定 → 165a / 165o 放行;
+  # 拿掉傳訊工具名比對 → 165h 改擋;拿掉「幫我」正規化 → 165f 放行)。
+  if [ -n "$HANDOFF_SOURCE" ] && [ "${LAST_USER_LINE:-0}" -gt 0 ]; then
+    PEER_RELAY_VERB='(轉貼|轉傳|轉發|轉交|轉達|貼|傳訊|傳給|傳過去|送給|送過去|帶給)'
+    PEER_RELAY_ASK_RE="(你|您|請|麻煩|幫忙|拜託|勞駕)${U8C}{0,40}${PEER_RELAY_VERB}"
+    PEER_RELAY_IMP_RE='^[[:space:]*>-]*貼|(要|可以|可|改|再|直接|就)貼|貼(下面|以下|上面|這|那)'
+    PEER_RELAY_EN_RE='(please|can you|could you|would you|you can|you could|you need to|you'"'"'ll need to|you will need to)[^.]{0,80}(forward|relay|paste|pass|send|copy)[^.]{0,80}(session|agent|conversation|thread|channel)'
+    PEER_RELAY_NOT_RE="(不用|不必|不需|無需|無須|毋須|別再|不要|不會再|不再|沒有請|沒請|沒有要|不請你|收回|撤回)|(剛才|剛剛|之前|先前|上一則|前一則|前面|稍早)(我)?(的)?(請|叫|要|讓|麻煩)(你|user|使用者)|我(們)?(已經|已|剛|剛才|先|有|會|來|再|也)?(幫你)?(把${U8C}{0,20})?${PEER_RELAY_VERB}|(貼|傳)(給我|上來|進來|回來|到這裡|在這裡)"
+    PEER_RELAY_EN_NOT_RE="(don't|don’t|do not|never|won't|won’t|no need to)"
+    PEER_RELAY_NEW_RE='新(的)?[[:space:]]*(session|對話|視窗|分頁)|開(一個)?新|new[[:space:]]+(session|conversation|chat)'
+    # grep 沒比到回 1 = 沒有那一類的子句,不是錯誤。「幫我」先換成同義的「幫忙」:否則「請你幫我把這段轉貼給 TT」
+    # 的「我把這段轉貼」會被「主詞是我」那條濾掉(Test 165f / 165z)。
+    PEER_RELAY_CLAUSES=$(LC_ALL=C awk -v mode=prose "$DIRECT_SPLIT_AWK" <<< "$HANDOFF_SOURCE" \
+      | LC_ALL=C awk "$DIRECT_CLAUSE_AWK" | LC_ALL=C sed 's/幫我/幫忙/g' \
+      | LC_ALL=C grep -vE "$PEER_RELAY_NOT_RE" | LC_ALL=C grep -viE "$PEER_RELAY_EN_NOT_RE" \
+      | LC_ALL=C grep -viE "$PEER_RELAY_NEW_RE")
+    PEER_RELAY_ASKED=$(
+      LC_ALL=C grep -E "${PEER_RELAY_ASK_RE}|${PEER_RELAY_IMP_RE}" <<< "$PEER_RELAY_CLAUSES"
+      LC_ALL=C grep -iE "$PEER_RELAY_EN_RE" <<< "$PEER_RELAY_CLAUSES"
+    )
+    if [ -n "$PEER_RELAY_ASKED" ]; then
+      # ② 窗口起點:最近 PEER_RELAY_WINDOW_TURNS 輪 user 本人提問的第一則(不足就從頭)
+      PEER_RELAY_WINDOW_TURNS=20
+      PEER_RELAY_HUMANS=$(governance_turn_lines "$TURN_MARKS" human)
+      PEER_RELAY_FROM=1
+      if [ "$(grep -c . <<< "$PEER_RELAY_HUMANS")" -gt "$PEER_RELAY_WINDOW_TURNS" ]; then
+        PEER_RELAY_FROM=$(tail -n "$PEER_RELAY_WINDOW_TURNS" <<< "$PEER_RELAY_HUMANS" | head -n 1)
+      fi
+      case "$PEER_RELAY_FROM" in (''|*[!0-9]*) PEER_RELAY_FROM=1 ;; esac
+      # 只認這幾個工具名(傳訊工具 + ListAgents);grep 先篩(紀錄可達數百 MB),jq 再逐筆確認
+      PEER_RELAY_TOOL_RE='SendMessage|ListAgents|[A-Za-z0-9_-]*__send_message'
+      PEER_RELAY_USES=$(tail -n +"$PEER_RELAY_FROM" "$TRANSCRIPT_PATH" \
+        | { LC_ALL=C grep -E "\"name\":\"(${PEER_RELAY_TOOL_RE})\"" || true; } \
+        | jq -R -r --arg re "^(${PEER_RELAY_TOOL_RE})$" '
+          fromjson? | select(type == "object" and .type != "api-request-blob")
+          | (.message.content? // empty) | arrays | .[]
+          | select(type == "object" and .type == "tool_use" and (.id | type) == "string" and (.name | type) == "string")
+          | select(.name | test($re)) | "\(.id)\t\(.name)"
+        ') || governance_hook_integrity_fail 'self-audit peer transport tool-use extraction failed'
+      PEER_RELAY_RESULTS=""
+      if [ -n "$PEER_RELAY_USES" ]; then
+        PEER_RELAY_ID_ARGS=()
+        while IFS="$(printf '\t')" read -r PEER_RELAY_ID _; do
+          [ -n "$PEER_RELAY_ID" ] && PEER_RELAY_ID_ARGS+=(-e "\"tool_use_id\":\"${PEER_RELAY_ID}\"")
+        done <<< "$PEER_RELAY_USES"
+        if [ "${#PEER_RELAY_ID_ARGS[@]}" -gt 0 ]; then PEER_RELAY_RESULTS=$(tail -n +"$PEER_RELAY_FROM" "$TRANSCRIPT_PATH" \
+          | { LC_ALL=C grep -F "${PEER_RELAY_ID_ARGS[@]}" || true; } | jq -R -r '
+            fromjson? | select(type == "object" and .type != "api-request-blob")
+            | (.message.content? // empty) | arrays | .[]
+            | select(type == "object" and .type == "tool_result" and (.tool_use_id | type) == "string")
+            | (.content | if type == "string" then .
+                elif type == "array" then ([.[]? | .text? // empty | strings] | join("\n"))
+                else "" end) as $text
+            | (if .is_error == true
+                  or ($text | test("elevated_session_untrusted_device|non-retryable|untrusted|denied|refused|rejected"; "i"))
+                then "refused" else "ok" end) as $state
+            | "\(.tool_use_id)\t\($state)\t\($text | gsub("\\s+"; " ") | .[0:160])"
+          ') || governance_hook_integrity_fail 'self-audit peer transport result extraction failed'
+        fi
+      fi
+      # 判定(純資料):none = 窗口內沒有被拒;pass = 兩條都不通;其餘 block<TAB>最後一次被拒<TAB>缺什麼
+      PEER_RELAY_VERDICT=$(jq -n -r --arg uses "$PEER_RELAY_USES" --arg results "$PEER_RELAY_RESULTS" '
+        ($results | split("\n") | map(select(length > 0) | split("\t")
+          | {key: .[0], value: {state: .[1], text: (.[2:] | join(" "))}}) | from_entries) as $res
+        | [$uses | split("\n")[] | select(length > 0) | split("\t")
+            | {name: .[1], state: (if .[1] == "ListAgents" then "list" else ($res[.[0]].state // "pending") end),
+               text: ($res[.[0]].text // "")}] as $ev
+        | ([$ev | to_entries[] | select(.value.state == "refused")]) as $refs
+        | if ($refs | length) == 0 then "none" else
+            ([$ev | to_entries[] | select(.value.state == "ok") | .key] | max // -1) as $lastOk
+            | [$ev | to_entries[] | select(.key > $lastOk)] as $tail
+            | ([$tail[] | select(.value.name == "ListAgents") | .key] | min) as $firstList
+            | ([$tail[] | select(.value.name == "SendMessage" and .value.state == "refused" and $firstList != null and .key > $firstList)] | length) as $both
+            | if $both > 0 then "pass" else
+                ($refs[-1].value) as $last
+                | "block\t\($last.name):\($last.text)\t"
+                  + (if ([$tail[] | select(.value.state == "refused")] | length) == 0 then "ok-after"
+                     elif $firstList == null then "no-list"
+                     else "no-resend" end)
+              end
+          end') || governance_hook_integrity_fail 'self-audit peer transport verdict failed'
+      case "$PEER_RELAY_VERDICT" in
+        block*)
+          CRITICAL_PEER_RELAY=1  # peer-relay verdict(2026-12-14 BL-515)
+          PEER_RELAY_LAST=$(cut -f2 <<< "$PEER_RELAY_VERDICT")
+          case "$(cut -f3 <<< "$PEER_RELAY_VERDICT")" in
+            ok-after) PEER_RELAY_WHY="之後傳訊已經成功過,卻仍請 user 轉傳 —— 用那條已經通的管道送" ;;
+            no-resend) PEER_RELAY_WHY="之後呼叫過 ListAgents,卻沒有接著用列出的名字呼叫 SendMessage(或順序反了:SendMessage 在 ListAgents 之前)" ;;
+            *) PEER_RELAY_WHY="之後沒有先呼叫 ListAgents、再用列出的名字呼叫 SendMessage" ;;
+          esac
+          PEER_RELAY_REASON="🚨 PEER-TRANSPORT FALLBACK BLOCKER(M36(b') 第 3 問,BL-515):最近 ${PEER_RELAY_WINDOW_TURNS} 輪內有傳訊工具被拒(最後一次:${PEER_RELAY_LAST}),${PEER_RELAY_WHY};你卻在回覆、推播或提問選項裡請 user 貼 / 轉傳給另一個 session。先試已驗證可通的那條管道:呼叫 ListAgents 列出對方,再用列出的名字呼叫 SendMessage(to 照列出的名稱寫,例:to \"tt\";前提是這台 Mac 已在信任裝置、Claude app 重開過)。兩條都不通,才把全文交給 user 轉傳,並在回覆寫明兩條各自的錯誤(工具名 + 錯誤原文)。流程 = packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md Step 7「傳輸」;實測 = governance/memory/reference_auto_mode_sandbox_boundaries.md 第六節 elevated_session_untrusted_device 那一列。"
+          WARNINGS="${WARNINGS}\n  • M36(b') 傳訊被拒卻沒換管道:請 user 轉傳給另一個 session 之前,${PEER_RELAY_WHY}(該試 ListAgents → SendMessage,to 用列出的名字)。"
+          ;;
+      esac
+    fi
+  fi
 fi
 
 # ── Mechanism 10b: 分類器擋下卻沒在回覆講(2026-11-18,工作包 E2 / 稽核 #8)────────────────
@@ -1067,7 +1192,7 @@ fi
 #      選項 label 直接交給同一份判準。
 #   ② 在要 → 紀錄(<git-dir>/governance-runtime/release-self-audit/current.json)必須 (a) 綁現在這一份:產品指紋 = 現在 HEAD 的
 #      (preview-binding;release-orchestrator.mjs productContentDigest,與發版同意同一個單位),record.headSha = 現在的 HEAD
-#      (git-worktree / pr-checks / version-bump / fresh-consumer 量的是那一刻的 HEAD;只改治理檔把 CI 弄紅也要失效)(b) 未解 0(由逐項清單重算)
+#      (release-self-audit.mjs HEAD_BOUND_SOURCES 列的各項量的是那一刻的 HEAD;只改治理檔把 CI 弄紅也要失效)(b) 未解 0(由逐項清單重算)
 #      (c) 由該腳本照機器讀回產生(腳本版本 + 整份 sha256 + 必備來源各帶證據;清單只住 release-self-audit.mjs 的 REQUIRED_SOURCES);
 #      路徑有符號連結 / 硬連結 → 拒讀。
 # 範圍 = 本回合(LAST_USER_LINE 之後;推播、提問、回覆文字、user 原話都用同一個起點 —— 舊草稿推播從「最後一筆 role=user」抓、
@@ -1594,7 +1719,8 @@ fi
 
 # ── BLOCKER for Mechanism 10 自鎖後把動作推給 user(M36(b),2026-09-19)──
 # 升級邏輯同 M1/M4:第一次 block 阻 turn,同 hash 降 warn 防 loop。
-if [ "${CRITICAL_SELF_LOCK_HANDOFF:-0}" = "1" ] && [ -n "$HANDOFF_SOURCE" ]; then
+# 2026-12-14(BL-515):傳訊被拒沒換管道(CRITICAL_PEER_RELAY)走同一個出口與同一個 id;兩者同時成立時理由前後接起來。
+if { [ "${CRITICAL_SELF_LOCK_HANDOFF:-0}" = "1" ] || [ "${CRITICAL_PEER_RELAY:-0}" = "1" ]; } && [ -n "$HANDOFF_SOURCE" ]; then
   LOCK_HASH=$(printf '%s' "${HANDOFF_SOURCE: -200}" | governance_hash_prefix)
   LAST_BLOCKED_LOCK_FILE="$STATE_DIR/.last-blocked-self-lock.txt"
   LAST_BLOCKED_LOCK=""
@@ -1603,9 +1729,11 @@ if [ "${CRITICAL_SELF_LOCK_HANDOFF:-0}" = "1" ] && [ -n "$HANDOFF_SOURCE" ]; the
     [ "$STATE_WRITES" = "1" ] && { mkdir -p "$STATE_DIR" 2>/dev/null; echo "$LOCK_HASH" > "$LAST_BLOCKED_LOCK_FILE" 2>/dev/null || true; }
     SELF_LOCK_LEAD="本輪(交辦 '!' 指令或叫 user 在對話框貼上的,含上一輪)有工具被擋,而你在回覆、推播或提問選項裡請 user 自己跑指令。"
     [ "${SELF_LOCK_DIRECT:-0}" = "1" ] && SELF_LOCK_LEAD="你在回覆、推播或提問選項裡把 git / npm / node / sh 指令交給 user 在自己的終端機或 '!' 跑 —— 不論本輪有沒有工具被擋,寫了 scope id 或「登入」字樣也不算豁免;唯一豁免是交出去的每一條都是互動登入 / 授權(gh auth login / gh auth refresh / npm login / npm adduser / gcloud auth login / claude 的 /login);請 user 把接手訊息貼進新 session 不算。user 要做的只有產品／UI／UX 真取捨、視覺基準「可以改」、發版同意與真 human-only(登入 / 付費 / 帳號權限);被平台鎖住的路徑先查 governance/memory/reference_auto_mode_sandbox_boundaries.md 第一節的等價做法(例:主資料夾切分支 / 同步 main 用兩樹更新自己做、被鎖的檔 skip-worktree;平台鎖住寫不進的 provider view 缺檔 → 報缺哪些與正本位置 packages/design-system/ds-canonical/<類>/<名稱>,不交指令 —— 與 session_start_governance_check.sh Check 13 / 14 同一個說法,BL-282)。"
-    REASON=$(printf '%s' \
+    REASON=""
+    [ "${CRITICAL_SELF_LOCK_HANDOFF:-0}" = "1" ] && REASON=$(printf '%s' \
       "🚨 SELF-LOCK HANDOFF BLOCKER(M36(b)):${SELF_LOCK_LEAD}先答 M36(b') 四問 — (1) 憑證真的缺嗎?(2) 體檢測的是真實需要的能力嗎?(3) 這條傳輸不通,有沒有已驗證可通的等價傳輸?(4) 鎖的主人是誰?自家 policy/schema/settings 有列 → 解自己的鎖走正常 PR;自家清單沒列卻仍 EPERM = 平台內建安全邊界,不試圖解鎖,改找不碰被鎖路徑的等價機制:git plumbing(update-ref -d / update-index --cacheinfo,只寫 .git 可寫區)、harness 檔案工具、index-authoritative generator。分類器擋下不是沙箱鎖:換一個指令做出同一個結果就是繞過 —— 停在該處,在完成報告寫明擋在哪一步與理由,也不轉交 user 代打。git / npm / node / sh 指令一律不交給 user 跑(不論 '!' 在不在沙箱外、不論本輪有沒有被擋);只有互動登入 / 授權例外。真 human-only 只有 AGENTS.md#canonical-decision-authority「Human-only boundaries」列的那幾類。做到了,或確認是真 human-only 邊界,才可結束 turn。" \
       "本機制 = M36(b) 從純散文升為 mechanical BLOCKER(2026-09-19;規則 2026-08-08 就立、2026-08-28 已明文禁指路 '!',仍於 2026-09-19 再犯且是 user 反問才發現;2026-11-28 擴充成交出 git / npm / node / sh 指令不論有沒有被擋都擋 —— 那次沒先試就交給 user,user:「我的工作不是用來幫你在終端機下指令的欸」)。")
+    [ "${CRITICAL_PEER_RELAY:-0}" = "1" ] && REASON="${REASON}${REASON:+ }${PEER_RELAY_REASON}"
     governance_stop_block M10 "$REASON"
   fi
 fi

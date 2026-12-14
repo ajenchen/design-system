@@ -26,8 +26,9 @@
 // SCAN_SIMILAR_BUGS_FIX_COMMITS)不再寫 value:,一個常數一種標記;SHOULD_FIRE_MIN 是別名、@value-source 掃不到,留 value:
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」 sha:f8f952edefa6
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 value:SHOULD_FIRE_MIN sha:f8f952edefa6
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 sha:dd795fc7207a
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 sha:98bf2a1b195f
 // @implements-reviewed 2026-12-08: M10 這版在第 3 維後加了「每版做一次並留紀錄」一句(每版一次目標覆蓋核對,機械面是防線健康的目標缺口行,由 BL-341 G2 落地);本檔宣告實作的那一句沒變,判定不用改
+// @implements-reviewed 2026-12-14: M10「掃描不得截斷」這版加「rg 必加 `--no-ignore`」並把同一子規則的說法縮短(意思不變,開場固定載入不變大;BL-495);本檔宣告實作的那一句沒變,判定不用改
 // 檢查的帳(BL-338;規劃 2.C;BL-341 步驟 C2):
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「判回覆文字的檢查只改說法的比例過半(樣本至少 10 次)」 sha:0b1dea415155
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「有出手、連續 2 版零真擋」 sha:0b1dea415155
@@ -355,8 +356,11 @@ export function checkLedger({ ledger, version, backlogItems = null, stopChecks =
     }
     return out
   }
+  // 規格核對 = rules/work-process.md「每一包」第 2 點的每包審查;每版一次的目標覆蓋核對(包名 GOAL_REVIEW_PACKAGE)「不是第 7 點說的
+  // 每包審查輪數」(同檔「合回點」),它的派工也寫「你是…核對者」、roles.review 會是 1 —— 算進來會把「這一版只記到覆蓋核對那一包」
+  // 讀成「規格核對有做、必修 0」(0.1.0-beta.163 / 164 兩版各只有它一包,連兩版零真擋的發現因此是假的;164 覆蓋核對 749f4083 指出)。
   const reviewsOf = (v) => {
-    const packages = byVersion(v).flatMap((merge) => merge.packages || [])
+    const packages = byVersion(v).flatMap((merge) => merge.packages || []).filter((pkg) => pkg?.name !== GOAL_REVIEW_PACKAGE)
     const reviewed = packages.filter((pkg) => (pkg?.roles?.review ?? 0) > 0)
     return { packages: packages.length, reviewed: reviewed.length, requiredFixes: reviewed.every((pkg) => Number.isInteger(pkg.requiredFixes)) ? reviewed.reduce((sum, pkg) => sum + pkg.requiredFixes, 0) : null, fresh: reviewed.reduce((sum, pkg) => sum + (pkg?.perRole?.review?.fresh ?? 0), 0) }
   }
@@ -754,6 +758,39 @@ export function lastSkillRun(gitDirectory, skill) {
 }
 
 
+/**
+ * remote 網址 → 「主機/擁有者/repo」(小寫、去 .git、去帳密);認不得 = null。https / ssh / scp 式三種寫法同一個結果。
+ * 給 lastSkillRunAcross 的呼叫端驗「另一份 git 目錄是同一個 repo」用(BL-479)。
+ */
+export function remoteRepositoryKey(url) {
+  const text = String(url ?? '').trim()
+  const match = text.match(/^(?:[a-z][a-z0-9+.-]*:\/\/)?(?:[^@/\s]+@)?([^/:\s]+)(?::\d+)?[:/]+([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/i)
+  return match ? `${match[1]}/${match[2]}/${match[3]}`.toLowerCase() : null
+}
+
+/**
+ * 技能紀錄可能記在另一份 checkout(BL-479:session 專案跑 /canonical-reviewer、/governance-health,發版在乾淨副本跑,
+ * 副本的 git 目錄沒有那兩份紀錄 → 防線健康誤判到期、合併前停)。results = [{ gitDirectory, result: lastSkillRun 的回傳 }]。
+ * 有讀到的取 at 最新的一筆並寫明來自哪份(from);一份都沒讀到時,有讀不到的回讀不到(不當成「沒有紀錄」),否則 none。
+ * 到期與否照舊由呼叫端拿 at 對週期判 —— 這裡只多看幾份,不放寬時間窗;哪幾份算數由呼叫端決定(只收同一個 repo 的,見 remoteRepositoryKey)。純函式。
+ */
+export function newestSkillRun(results) {
+  const read = results.filter((item) => item?.result?.state === 'read' && item.result.at instanceof Date && !Number.isNaN(item.result.at.getTime()))
+  if (read.length) {
+    const best = read.reduce((a, b) => (b.result.at.getTime() > a.result.at.getTime() ? b : a))
+    return { ...best.result, from: best.gitDirectory }
+  }
+  const unreadable = results.find((item) => item?.result?.state === 'unreadable')
+  return unreadable ? unreadable.result : { state: 'none' }
+}
+
+/** 依序讀每份 git 目錄的技能紀錄再交給 newestSkillRun;空值略過、重複的目錄只讀一次。read 可注入(測試用)。 */
+export function lastSkillRunAcross(gitDirectories, skill, { read = lastSkillRun } = {}) {
+  const unique = [...new Set(gitDirectories.filter(Boolean))]
+  if (!unique.length) return { state: 'unreadable', reason: '沒有可讀的 git 目錄' }
+  return newestSkillRun(unique.map((gitDirectory) => ({ gitDirectory, result: read(gitDirectory, skill) })))
+}
+
 /** 資訊架構(BL-315)發現鍵的種類段:defense-health/<種類>/<對象>。 */
 export const REPOSITORY_IA_DISCOVERY_KIND = 'repository-ia'
 
@@ -949,6 +986,35 @@ export function formatDefenseHealthLines(health) {
 }
 
 const parseJson = (response) => { try { return JSON.parse(response.text) } catch { return null } }
+
+/** jobs API 一頁最多 100 筆(per_page 上限)。網址都帶 per_page=100,補讀頁就照這個數算頁數。 */
+const JOBS_API_PAGE = 100
+/**
+ * 一批 jobs 網址讀全(BL-499 之後 CI 一輪 101 個 job:只讀第一頁會永遠判「不完整」,零捕獲 / 檢查重疊 / 假紅跟著量不到)。
+ * 第一批讀回後,total_count 比讀到的多的那幾筆補讀第 2.. 頁(一次並行),合成一份放回原位;補讀任一頁讀不到或不是 jobs 陣列 →
+ * 原樣回第一頁,呼叫端照 total_count 判不完整(讀不到 ≠ 讀全了)。合併依 job id 去重。回與 paths 同序的 { ok, code, text }。
+ */
+export function readJobPages(paths, githubBatch) {
+  const first = githubBatch(paths)
+  const follow = paths.map((path, index) => {
+    const body = first[index]?.ok ? parseJson(first[index]) : null
+    if (!Array.isArray(body?.jobs) || !Number.isInteger(body.total_count) || body.total_count <= body.jobs.length) return []
+    return Array.from({ length: Math.ceil(body.total_count / JOBS_API_PAGE) - 1 }, (_, page) => `${path}&page=${page + 2}`)
+  })
+  if (!follow.some((pages) => pages.length)) return first
+  const extra = githubBatch(follow.flat())
+  let cursor = 0
+  return first.map((response, index) => {
+    const pages = extra.slice(cursor, cursor + follow[index].length).map((page) => (page?.ok ? parseJson(page) : null))
+    cursor += follow[index].length
+    if (!pages.length || pages.some((page) => !Array.isArray(page?.jobs))) return response
+    // 依 job id 去重:補讀頁回成同一頁(或讀的當下名單在動)時,重複的筆數不能把「不完整」湊成「讀全了」
+    const body = parseJson(response)
+    const seen = new Set()
+    const jobs = [...body.jobs, ...pages.flatMap((page) => page.jobs)].filter((job) => { const key = job?.id ?? JSON.stringify(job); if (seen.has(key)) return false; seen.add(key); return true })
+    return { ...response, text: JSON.stringify({ ...body, jobs }) }
+  })
+}
 /** .github/workflows/<檔> 解析後(js-yaml 延遲載入:沒 npm ci 時只讓檢查重疊量不到,不讓整支載入失敗)。 */
 const readWorkflowYaml = (file) => createRequire(join(REPO_ROOT, 'package.json'))('js-yaml').load(readFileSync(join(REPO_ROOT, '.github', 'workflows', file), 'utf8'))
 
@@ -1032,8 +1098,8 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
       ...(newestGreen ? [`repos/${repository}/actions/runs/${newestGreen.id}/jobs?filter=latest&per_page=100`] : []),
       ...scheduleLists.flatMap((entry) => entry.picked?.fetch || []).map((run) => `repos/${repository}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`),
     ]
-    const second = githubBatch(paths)
-    // 只讀第一頁(100 個 job):超過就照實講「不完整」,不當成讀全了
+    const second = readJobPages(paths, githubBatch)
+    // 補讀頁之後仍少於 total_count(補讀失敗)= 照實講「不完整」,不當成讀全了
     const jobsOf = (index, runId) => {
       const body = second[index]?.ok ? parseJson(second[index]) : null
       if (!Array.isArray(body?.jobs) || !body.jobs.every((job) => String(job.run_id) === String(runId))) return null
@@ -1181,6 +1247,19 @@ export function newestDeepAuditEvidence(gitDirectory) {
   }
   walk(root, 0)
   return newest ? new Date(newest) : null
+}
+
+/**
+ * 同族於 lastSkillRunAcross(BL-479):deep audit 證據也可能記在發版同意指向的那份 checkout。各份取最新,都沒有 = null(量不到)。
+ * 哪幾份算數由呼叫端決定(release-orchestrator.mjs skillRunGitDirectories:同一個 repo 才收)。read 可注入(測試用)。
+ */
+export function newestDeepAuditEvidenceAcross(gitDirectories, { read = newestDeepAuditEvidence } = {}) {
+  let newest = null
+  for (const gitDirectory of new Set(gitDirectories.filter(Boolean))) {
+    const at = read(gitDirectory)
+    if (at instanceof Date && !Number.isNaN(at.getTime()) && (!newest || at > newest)) newest = at
+  }
+  return newest
 }
 
 // ── 只印不擋的三個讀數(BL-337 / BL-350 / BL-341 G-13)────────────────────────────────────────────

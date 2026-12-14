@@ -17,6 +17,12 @@
  * 清單的格式與核對是同一支 lib 的兩半(buildFileManifest / verifyBuildManifest),不在這裡另寫一份。
  * 本檔是 `npm run build-storybook` 的**最後一步**:清單必須在所有會寫進輸出目錄的步驟之後才算。
  *
+ * **建置當時的未提交改動(2026-12-14,BL-499)**:另寫 `dirty` —— 這棵樹當時跟 commit 不同的檔(repo 相對路徑;讀不到 = null)。
+ * 新鮮度守衛(scripts/lib/launch-browser.mjs requireFreshStorybookBuild)以「commit = HEAD」判新舊,不再單看 mtime
+ *(CI 的瀏覽器 job 改從共用 artifact 取建置,下載後的 mtime 證明不了它是哪個 commit 建的);commit 相同時只有兩邊任一邊
+ * 有未提交改動的檔要比時間 —— 建置時改過、之後又改回去的檔也算在內。解析與 git status 指令是 storybook-static-snapshot.mjs
+ * uncommittedPaths(寫入端與核對端同一份)。
+ *
  *   node scripts/gates/static/gen-build-info.mjs               # 寫 storybook-static/build-info.json
  *   node scripts/gates/static/gen-build-info.mjs --dir=<建置>   # 寫別的建置目錄(測試 / 參考建置用)
  */
@@ -24,7 +30,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildFileManifest } from '../../lib/storybook-static-snapshot.mjs'
+import { buildFileManifest, uncommittedPaths } from '../../lib/storybook-static-snapshot.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const dirArg = process.argv.find((a) => a.startsWith('--dir='))?.slice('--dir='.length)
@@ -40,5 +46,8 @@ const sha = (() => { try { return execFileSync('git', ['rev-parse', 'HEAD'], { c
 const version = (() => { try { return JSON.parse(readFileSync(join(REPO, 'packages/design-system/package.json'), 'utf8')).version ?? null } catch { return null } })()
 const manifest = buildFileManifest(OUT_DIR)
 const out = join(OUT_DIR, 'build-info.json')
-writeFileSync(out, JSON.stringify({ commit: sha, version, builtAt: new Date().toISOString(), manifest }, null, 2))
-console.log(`✓ build-info.json:commit=${sha?.slice(0, 8) ?? '(無)'} version=${version ?? '(無)'} 檔案清單=${manifest.fileCount} 檔 / ${manifest.totalBytes} 位元組 / sha256 ${manifest.sha256.slice(0, 12)}`)
+// 先記建置時間再問 git:git status 之後才改的檔,時間一定晚於 builtAt(不會被當成建置當時就有的內容)
+const builtAt = new Date().toISOString()
+const dirty = sha ? uncommittedPaths(REPO) : null
+writeFileSync(out, JSON.stringify({ commit: sha, version, builtAt, dirty, manifest }, null, 2))
+console.log(`✓ build-info.json:commit=${sha?.slice(0, 8) ?? '(無)'} 未提交=${dirty ? `${dirty.length} 個檔` : '(讀不到)'} version=${version ?? '(無)'} 檔案清單=${manifest.fileCount} 檔 / ${manifest.totalBytes} 位元組 / sha256 ${manifest.sha256.slice(0, 12)}`)

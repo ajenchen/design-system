@@ -326,10 +326,16 @@ const LEGACY_EVENT_ARGUMENT = /(?:^|\s)--event\s+([A-Za-z][A-Za-z0-9]*)(?=\s|$)/
  * 身分 = 設定檔裡帶 `--event <event> --group <n>` 的那一組的 matcher + 它在同 event、同 matcher 各組中的第幾個;
  * 登記表那邊用 projectProviderHookMatcher 投影後的 matcher 比。同 matcher 的組數兩邊不同 = 真的對不上(不猜)。
  * 純函式:不讀檔,呼叫端給設定檔該 event 的群組陣列與登記表該 event 的群組陣列。
- * 回 { index, viewPosition, inSync, uncovered, reason }:
- *   index     = 登記表群組序號;null = 對不上(reason 說明)
+ * BL-498(2026-12-14,聯集):設定檔某個 matcher 剛好只有 1 組、登記表同一個 matcher 有多組(登記表把一組拆成幾組並行,
+ * 例 Stop 拆出 stop_passive_logging.sh;主資料夾被鎖住的舊設定仍是 1 組)→ 那一個入口照登記表順序把那幾組全部依序跑。
+ * 不會派錯組:登記表裡這個 matcher 的組只有這一個入口能到;也不會重複跑:設定檔裡沒有第二個入口。只是那幾組不並行。
+ * 設定檔同一個 matcher 有 2 組以上而組數對不上 → 照舊 null(分不出哪一組對哪一組,不猜)。
+ * 回 { index, indices, union, viewPosition, inSync, uncovered, reason }:
+ *   index     = 登記表群組序號(聯集時 = 第一組);null = 對不上(reason 說明)
+ *   indices   = 這個入口要跑的登記表群組序號(依登記表順序;一般 1 個,聯集時多個,對不上時空陣列)
+ *   union     = 是否走上面的聯集規則
  *   inSync    = 設定檔與登記表逐組同 matcher、同序(對應結果 = 原序號,也沒有沒入口的組)
- *   uncovered = 登記表有、設定檔沒有入口的群組({ index, matcher }),本 session 不會跑
+ *   uncovered = 登記表有、設定檔沒有入口的群組({ index, matcher }),本 session 不會跑(聯集涵蓋的不算)
  */
 export function resolveLegacyProviderHookGroup({ event, groupIndex, viewGroups, registrationGroups, matcherAliases = {} } = {}) {
   const views = Array.isArray(viewGroups) ? viewGroups : []
@@ -347,14 +353,15 @@ export function resolveLegacyProviderHookGroup({ event, groupIndex, viewGroups, 
   const viewMatchers = views.map((group) => (typeof group?.matcher === 'string' ? group.matcher : ''))
   const registrationMatchers = registrations.map((group) => projectProviderHookMatcher(group?.matcher || '', matcherAliases))
   const count = (list, matcher) => list.filter((value) => value === matcher).length
+  const unionCovers = (matcher) => count(viewMatchers, matcher) === 1 && count(registrationMatchers, matcher) > 1
   const uncovered = registrationMatchers
     .map((matcher, index) => ({ index, matcher }))
-    .filter(({ matcher }) => count(viewMatchers, matcher) < count(registrationMatchers, matcher))
+    .filter(({ matcher }) => count(viewMatchers, matcher) < count(registrationMatchers, matcher) && !unionCovers(matcher))
   const inSync = viewMatchers.length === registrationMatchers.length
     && viewMatchers.every((matcher, index) => matcher === registrationMatchers[index])
-  const base = { viewPosition: positions.length === 1 ? positions[0] : null, inSync, uncovered }
+  const base = { viewPosition: positions.length === 1 ? positions[0] : null, inSync, uncovered, union: false }
   if (positions.length !== 1) {
-    return { ...base, index: null, reason: `設定檔裡帶 --event ${event} --group ${groupIndex} 的群組有 ${positions.length} 組(要剛好 1 組)` }
+    return { ...base, index: null, indices: [], reason: `設定檔裡帶 --event ${event} --group ${groupIndex} 的群組有 ${positions.length} 組(要剛好 1 組)` }
   }
   const matcher = viewMatchers[positions[0]]
   const ordinal = viewMatchers.slice(0, positions[0]).filter((value) => value === matcher).length
@@ -363,14 +370,16 @@ export function resolveLegacyProviderHookGroup({ event, groupIndex, viewGroups, 
     .filter(([, value]) => value === matcher)
     .map(([index]) => index)
   const viewCount = count(viewMatchers, matcher)
+  if (unionCovers(matcher)) return { ...base, index: candidates[0], indices: candidates, union: true, reason: null }
   if (candidates.length !== viewCount) {
     return {
       ...base,
       index: null,
+      indices: [],
       reason: `matcher「${matcher || '(全部)'}」設定檔 ${viewCount} 組、登記表 ${candidates.length} 組,對不上`,
     }
   }
-  return { ...base, index: candidates[ordinal], reason: null }
+  return { ...base, index: candidates[ordinal], indices: [candidates[ordinal]], reason: null }
 }
 
 /**

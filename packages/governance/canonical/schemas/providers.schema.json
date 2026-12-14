@@ -379,6 +379,17 @@
               "type": "null"
             }
           ]
+        },
+        "asyncHandlerField": {
+          "description": "Handler field that tells the provider not to wait for this hook group (registrations.json group async). Absent or null = the provider has no such field and async groups run synchronously.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/jsonField"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "allOf": [

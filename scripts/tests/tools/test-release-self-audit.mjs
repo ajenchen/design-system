@@ -17,12 +17,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { classifyConsentPrompt, loadConsentPolicy } from '../../lib/release-consent-language.mjs'
+import { load as loadYaml } from 'js-yaml'
+import { expectedCiJobNames } from '../../lib/ci-full-suite.mjs'
 import { classifyVersionBump, versionBumpMessage } from '../../tools/release-orchestrator.mjs'
 import {
-  BLOCK_MARKER, FRESH_CONSUMER_CHECK_NAME, HEAD_BOUND_SOURCES, INFO_SOURCES, REQUIRED_SOURCES, SELF_AUDIT_GENERATOR, SELF_AUDIT_KIND,
+  BLOCK_MARKER, FRESH_CONSUMER_CELL_NAMES, FRESH_CONSUMER_CHECK_NAME, HEAD_BOUND_SOURCES, INFO_SOURCES, REQUIRED_SOURCES, SELF_AUDIT_GENERATOR, SELF_AUDIT_KIND,
   SELF_AUDIT_NAME, SELF_AUDIT_SCHEMA_VERSION,
   RELEASE_ROOT_POINTER, checkCurrentRecord, readReleaseRootPointer, selfAuditPaths, verifyRecordAt, writeReleaseRootPointer,
-  classifyFreshConsumerCheck, collectSelfAudit, detectConsentRequest, generatorBlobSha, gitBlobSha, readSelfAuditRecord, recordDigest, stopCheck,
+  classifyDefenseStop, classifyFreshConsumerCheck, collectSelfAudit, defenseStopReadout, detectConsentRequest, generatorBlobSha, gitBlobSha, readSelfAuditRecord, recordDigest, stopCheck,
   verifySelfAuditRecord, writeSelfAuditRecord,
 } from '../../tools/release-self-audit.mjs'
 
@@ -196,7 +198,11 @@ const vbEvidence = (input) => {
 }
 const VB_UNPUBLISHED = vbEvidence({ version: '0.1.0-beta.152', publishedState: false, headDigest: RELEASE_DIGEST })
 // fresh-consumer 的證據形狀 = readCommitCheckRuns 的輸出(驗證端照證據以 classifyFreshConsumerCheck 重判)
-const freshRun = (over = {}) => ({ id: 41, name: FRESH_CONSUMER_CHECK_NAME, headSha: HEAD, status: 'completed', conclusion: 'success', url: 'https://example.invalid/runs/41', ...over })
+const freshRun = (over = {}) => ({ id: 41, name: FRESH_CONSUMER_CELL_NAMES[0], headSha: HEAD, status: 'completed', conclusion: 'success', url: 'https://example.invalid/runs/41', ...over })
+// 0.1.0-beta.164 起那一關是 matrix:每一格一個 check run;over 套在第 cell 格(預設第一格),其餘格綠
+const freshRuns = (over = {}, cell = 0) => FRESH_CONSUMER_CELL_NAMES.map((name, index) => freshRun({ id: 41 + index, name, url: `https://example.invalid/runs/${41 + index}`, ...(index === cell ? over : {}) }))
+// defense-health 的讀回形狀 = defenseStopReadout 的輸出(與 release:auto 合併那一步同一支 defenseMergeStop)
+const CLEAR_DEFENSE = Object.freeze({ registered: true, stop: false, findings: [] })
 function makeRecord(mutate = () => {}) {
   const record = {
     schemaVersion: SELF_AUDIT_SCHEMA_VERSION,
@@ -214,7 +220,8 @@ function makeRecord(mutate = () => {}) {
       { source: 'pr-checks', status: 'ok', detail: 'ok', evidence: { headSha: HEAD, status: 'complete', pullRequest: { number: 172, headRefOid: HEAD }, requiredChecks: [{ name: 'Verify static', bucket: 'pass' }] } },
       { source: 'product-visible-changes', status: 'info', detail: '2 個檔', evidence: { base: HEAD, count: 0, files: [] } },
       { source: 'version-bump', status: 'ok', detail: 'v0.1.0-beta.152 還沒有發布過,版號已升', evidence: { headSha: HEAD, ...VB_UNPUBLISHED } },
-      { source: 'fresh-consumer', status: 'ok', detail: 'ok', evidence: { headSha: HEAD, checkName: FRESH_CONSUMER_CHECK_NAME, checkRuns: [freshRun()] } },
+      { source: 'fresh-consumer', status: 'ok', detail: 'ok', evidence: { headSha: HEAD, checkName: FRESH_CONSUMER_CHECK_NAME, checkRuns: freshRuns() } },
+      { source: 'defense-health', status: 'ok', detail: 'ok', evidence: { headSha: HEAD, registered: true, stop: false, findingCount: 0, findings: [] } },
     ],
   }
   mutate(record)
@@ -275,9 +282,9 @@ check('(c) 產生它的腳本換版 → generator-changed', () => assert.deepEqu
 check('(c) 不是這支腳本產生的 → generator-unknown', () => assert.deepEqual(codes(makeRecord((r) => { r.generator.path = 'hand-written' })), ['generator-unknown']))
 check('(c) 不是物件 → record-shape', () => assert.deepEqual(codes(null), ['record-shape']))
 check('必備 / 清單 / 綁 HEAD 的來源與判定表一致', () => {
-  assert.deepEqual([...REQUIRED_SOURCES], ['git-worktree', 'preview-binding', 'pr-checks', 'version-bump', 'fresh-consumer'])
+  assert.deepEqual([...REQUIRED_SOURCES], ['git-worktree', 'preview-binding', 'pr-checks', 'version-bump', 'fresh-consumer', 'defense-health'])
   assert.deepEqual([...INFO_SOURCES], ['product-visible-changes'])
-  assert.deepEqual([...HEAD_BOUND_SOURCES], ['git-worktree', 'pr-checks', 'version-bump', 'fresh-consumer'])
+  assert.deepEqual([...HEAD_BOUND_SOURCES], ['git-worktree', 'pr-checks', 'version-bump', 'fresh-consumer', 'defense-health'])
 })
 
 // fresh-consumer(2026-12-04 BL-220,user:「此外，每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋」):
@@ -290,6 +297,10 @@ check('fresh-consumer:check 名稱與 ci.yml 那一關的 job 名逐字一致(�
   const ci = readFileSync(new URL('../../../.github/workflows/ci.yml', import.meta.url), 'utf8')
   const job = ci.slice(ci.indexOf('\n  verify-fresh-consumer:\n'))
   assert.equal(job.match(/^    name: (.+)$/m)?.[1], FRESH_CONSUMER_CHECK_NAME)
+  // matrix 每一格的 check run 名:本檔的展開 = ci-full-suite.mjs 的展開(同一條規則,兩處逐字一致)
+  const expanded = expectedCiJobNames(loadYaml(ci))
+  assert.deepEqual([...FRESH_CONSUMER_CELL_NAMES], expanded.names.filter((name) => name.startsWith(`${FRESH_CONSUMER_CHECK_NAME} (`)))
+  for (const name of FRESH_CONSUMER_CELL_NAMES) assert.ok(expanded.gating.includes(name), `${name} 在必過檢查的閉包裡`)
   // 它也被 fan-in 的必過檢查吃進去。2026-12-09(BL-340)起 fan-in 收 toJSON(needs) 整包(scripts/gates/static/ci-steps-for-changes.mjs --fan-in 逐個判):
   // 在 verify 的 needs 裡、fan-in 那一步收整包 needs、而且它不接 ci-scope(每次都跑,不會被依改動略過)= 它不 success 必過檢查就紅
   const verify = ci.slice(ci.indexOf('\n  verify:\n'))
@@ -299,26 +310,87 @@ check('fresh-consumer:check 名稱與 ci.yml 那一關的 job 名逐字一致(�
 })
 check('fresh-consumer 判定表:綠 / 在跑 / 紅 / 零筆 / 讀不到 / 別的 HEAD / 別的名字 / 取最新一次', () => {
   const verdict = (checkRuns) => classifyFreshConsumerCheck({ headSha: HEAD, checkRuns })
-  assert.deepEqual([verdict([freshRun()]).status, verdict([freshRun()]).reason], ['ok', 'passed'])
-  assert.equal(verdict([freshRun({ status: 'in_progress', conclusion: null })]).reason, 'pending')
-  for (const conclusion of ['failure', 'cancelled', 'timed_out', 'skipped', null]) assert.equal(verdict([freshRun({ conclusion })]).reason, 'failed', String(conclusion))
+  assert.deepEqual([verdict(freshRuns()).status, verdict(freshRuns()).reason], ['ok', 'passed'])
+  assert.equal(verdict(freshRuns({ status: 'in_progress', conclusion: null })).reason, 'pending')
+  for (const conclusion of ['failure', 'cancelled', 'timed_out', 'skipped', null]) assert.equal(verdict(freshRuns({ conclusion })).reason, 'failed', String(conclusion))
+  // matrix:每一格都要;少任一格 = missing、最後一格紅也算紅、只剩舊的單一名字 = missing
+  for (let index = 0; index < FRESH_CONSUMER_CELL_NAMES.length; index += 1) {
+    assert.equal(verdict(freshRuns().filter((_, at) => at !== index)).reason, 'missing', `少了 ${FRESH_CONSUMER_CELL_NAMES[index]}`)
+  }
+  assert.equal(verdict(freshRuns({ conclusion: 'failure' }, FRESH_CONSUMER_CELL_NAMES.length - 1)).reason, 'failed')
+  assert.equal(verdict([freshRun({ name: FRESH_CONSUMER_CHECK_NAME })]).reason, 'missing', '舊的單一名字不算任何一格')
   assert.equal(verdict([]).reason, 'missing', '零筆不是綠')
   assert.equal(verdict(null).reason, 'unreadable', '讀不到不是綠')
-  assert.equal(verdict([freshRun({ headSha: 'd'.repeat(40) })]).reason, 'missing', '別的 HEAD 上的綠不算')
-  assert.equal(verdict([freshRun({ name: 'Verify fresh consumer' })]).reason, 'missing', '名字要逐字')
-  assert.equal(verdict([freshRun({ id: 41, conclusion: 'success' }), freshRun({ id: 42, conclusion: 'failure' })]).reason, 'failed', '重跑之後取最新一次')
+  assert.equal(verdict(freshRuns({ headSha: 'd'.repeat(40) })).reason, 'missing', '別的 HEAD 上的綠不算')
+  assert.equal(verdict(freshRuns({ name: 'Verify fresh consumer' })).reason, 'missing', '名字要逐字')
+  assert.equal(verdict([...freshRuns(), freshRun({ id: 99, conclusion: 'failure' })]).reason, 'failed', '重跑之後取最新一次')
 })
-check('fresh-consumer:HEAD 上那一關綠 → 成立', () => assert.deepEqual(codes(makeRecord(setFreshItem('ok', [freshRun()]))), []))
-check('fresh-consumer:那一關紅 → 未解', () => assert.deepEqual(codes(makeRecord(setFreshItem('unresolved', [freshRun({ conclusion: 'failure' })]))), ['unresolved']))
+check('fresh-consumer:HEAD 上那一關綠 → 成立', () => assert.deepEqual(codes(makeRecord(setFreshItem('ok', freshRuns()))), []))
+check('fresh-consumer:那一關紅 → 未解', () => assert.deepEqual(codes(makeRecord(setFreshItem('unresolved', freshRuns({ conclusion: 'failure' })))), ['unresolved']))
 check('fresh-consumer:零筆 / 讀不到 → 未解(不是通過)', () => {
   assert.deepEqual(codes(makeRecord(setFreshItem('unresolved', []))), ['unresolved'])
   assert.deepEqual(codes(makeRecord(setFreshItem('unresolved', null))), ['unresolved'])
 })
 check('fresh-consumer:手把紅 / 零筆標成 ok(sha256 照算)→ 照證據重判不是綠(item-evidence)', () => {
-  assert.deepEqual(codes(makeRecord(setFreshItem('ok', [freshRun({ conclusion: 'failure' })]))), ['item-evidence'])
+  assert.deepEqual(codes(makeRecord(setFreshItem('ok', freshRuns({ conclusion: 'failure' })))), ['item-evidence'])
   assert.deepEqual(codes(makeRecord(setFreshItem('ok', []))), ['item-evidence'])
-  assert.deepEqual(codes(makeRecord(setFreshItem('ok', [freshRun()], { checkName: 'Verify static' }))), ['item-evidence'])
+  assert.deepEqual(codes(makeRecord(setFreshItem('ok', freshRuns(), { checkName: 'Verify static' }))), ['item-evidence'])
 })
+// defense-health(2026-12-13 BL-480):162 發版自我稽核 0 未解、要了同意,release:auto 隨即停在 DEFENSE_ESCALATION_UNTRACKED。
+// 判定與合併那一步同一支:defenseStopReadout 內部呼叫 defenseMergeStop,這裡餵真的 health 形狀而不是手寫讀回。
+const finding = (key, trackedBy) => ({ kind: 'skill-due', key, detail: 'x', trackedBy })
+check('defense-health 判定表:沒點名 / 讀不到待辦 / 沒有 findings / 全點名 / 沒登記停點 / 形狀不對', () => {
+  const untracked = defenseStopReadout({ registered: true, health: { findings: [finding('defense-health/skill/governance-health', [])] } })
+  assert.deepEqual([untracked.stop, classifyDefenseStop(untracked).status], [true, 'unresolved'])
+  assert.deepEqual(untracked.findings.map((item) => item.key), ['defense-health/skill/governance-health'])
+  const backlogUnreadable = defenseStopReadout({ registered: true, health: { findings: [finding('defense-health/skill/canonical-reviewer', null)] } })
+  assert.equal(classifyDefenseStop(backlogUnreadable).status, 'unresolved')
+  const noFindings = defenseStopReadout({ registered: true, health: { error: '讀防線健康時丟錯:x' } })
+  assert.equal(classifyDefenseStop(noFindings).status, 'unresolved')
+  const tracked = defenseStopReadout({ registered: true, health: { findings: [finding('defense-health/skill/governance-health', ['BL-479'])] } })
+  assert.deepEqual([tracked.stop, classifyDefenseStop(tracked).reason], [false, 'clear'])
+  assert.equal(classifyDefenseStop(defenseStopReadout({ registered: false })).reason, 'not-registered')
+  for (const bad of [null, {}, { registered: true, stop: false }, { registered: 'yes', stop: false, findings: [] }]) {
+    assert.equal(classifyDefenseStop(bad).reason, 'unreadable')
+  }
+})
+const setDefenseItem = (status, evidence) => (r) => {
+  const index = r.items.findIndex((item) => item.source === 'defense-health')
+  r.items[index] = { source: 'defense-health', status, detail: 'x', evidence: { headSha: HEAD, ...evidence } }
+}
+check('defense-health:有沒點名的發現 → 未解', () => assert.deepEqual(codes(makeRecord(setDefenseItem('unresolved',
+  { registered: true, stop: true, findingCount: 1, findings: [{ key: 'defense-health/skill/governance-health', detail: 'x' }] }))), ['unresolved']))
+check('defense-health:手把沒點名的發現標成 ok(sha256 照算)→ 照證據重判不成立(item-evidence)', () => {
+  assert.deepEqual(codes(makeRecord(setDefenseItem('ok',
+    { registered: true, stop: true, findingCount: 1, findings: [{ key: 'defense-health/skill/governance-health', detail: 'x' }] }))), ['item-evidence'])
+  // 清單截成空陣列、stop 改 false,發現數還是 1 → 對不上
+  assert.deepEqual(codes(makeRecord(setDefenseItem('ok', { registered: true, stop: false, findingCount: 1, findings: [] }))), ['item-evidence'])
+  // 讀不到(null)標成 ok
+  assert.deepEqual(codes(makeRecord(setDefenseItem('ok', { registered: null, stop: null, findingCount: null, findings: null }))), ['item-evidence'])
+})
+check('defense-health:證據量的是別的 HEAD → item-evidence', () => assert.deepEqual(codes(makeRecord(setDefenseItem('ok',
+  { headSha: NEW_HEAD, registered: true, stop: false, findingCount: 0, findings: [] }))), ['item-evidence']))
+check('對照組:沒有 defense-health 項的五項全過紀錄(162 發版時的形狀)→ 現在不成立(item-missing)', () => assert.deepEqual(
+  codes(makeRecord((r) => { r.items = r.items.filter((item) => item.source !== 'defense-health') })), ['item-missing']))
+check('defense-health:收集端用注入的讀回 —— 沒點名 → unresolved 並列出鍵;丟錯 → unresolved;全點名 → ok', () => {
+  const base = {
+    readPullRequestChecks: ({ headSha }) => ({ status: 'complete', pullRequest: { number: 1, headRefOid: headSha }, requiredChecks: [{ name: 'Verify static', bucket: 'pass' }] }),
+    readVersionBump: () => classifyVersionBump({ version: '0.0.1', publishedState: false }),
+    readFreshConsumerCheck: ({ headSha }) => [freshRun({ headSha })],
+  }
+  const stopping = collectSelfAudit({ ...base, readDefenseStop: () => defenseStopReadout({ registered: true, health: { findings: [finding('defense-health/skill/governance-health', [])] } }) })
+  const item = stopping.items.find((row) => row.source === 'defense-health')
+  assert.equal(item.status, 'unresolved')
+  assert.match(item.detail, /DEFENSE_ESCALATION_UNTRACKED.*defense-health\/skill\/governance-health/)
+  assert.equal(item.evidence.findingCount, 1)
+  const thrown = collectSelfAudit({ ...base, readDefenseStop: () => { throw new Error('gh: HTTP 502') } })
+  const failed = thrown.items.find((row) => row.source === 'defense-health')
+  assert.equal(failed.status, 'unresolved')
+  assert.match(failed.detail, /讀不到不等於沒問題/)
+  const clear = collectSelfAudit({ ...base, readDefenseStop: () => CLEAR_DEFENSE })
+  assert.equal(clear.items.find((row) => row.source === 'defense-health').status, 'ok')
+})
+
 // 對照組(拿掉新判定):BL-220 之前的紀錄形狀 —— 沒有 fresh-consumer 項。之前成立;現在少了必備來源就不成立。
 check('對照組:沒有 fresh-consumer 項的四項全過紀錄 → 現在不成立(item-missing)', () => assert.deepEqual(
   codes(makeRecord((r) => { r.items = r.items.filter((item) => item.source !== 'fresh-consumer') })), ['item-missing']))
@@ -326,7 +398,8 @@ check('fresh-consumer:收集端用注入的讀回(紅)→ 這一項 unresolved�
   const record = collectSelfAudit({
     readPullRequestChecks: ({ headSha }) => ({ status: 'complete', pullRequest: { number: 1, headRefOid: headSha }, requiredChecks: [{ name: 'Verify static', bucket: 'pass' }] }),
     readVersionBump: () => classifyVersionBump({ version: '0.0.1', publishedState: false }),
-    readFreshConsumerCheck: ({ headSha }) => [freshRun({ headSha, conclusion: 'failure' })],
+    readDefenseStop: () => CLEAR_DEFENSE,
+    readFreshConsumerCheck: ({ headSha }) => freshRuns().map((run, index) => ({ ...run, headSha, ...(index === 0 ? { conclusion: 'failure' } : {}) })),
   })
   const item = record.items.find((row) => row.source === 'fresh-consumer')
   assert.equal(item.status, 'unresolved')
@@ -334,12 +407,14 @@ check('fresh-consumer:收集端用注入的讀回(紅)→ 這一項 unresolved�
   const green = collectSelfAudit({
     readPullRequestChecks: ({ headSha }) => ({ status: 'complete', pullRequest: { number: 1, headRefOid: headSha }, requiredChecks: [{ name: 'Verify static', bucket: 'pass' }] }),
     readVersionBump: () => classifyVersionBump({ version: '0.0.1', publishedState: false }),
-    readFreshConsumerCheck: ({ headSha }) => [freshRun({ headSha })],
+    readDefenseStop: () => CLEAR_DEFENSE,
+    readFreshConsumerCheck: ({ headSha }) => freshRuns().map((run) => ({ ...run, headSha })),
   })
   assert.equal(green.items.find((row) => row.source === 'fresh-consumer').status, 'ok')
   const thrown = collectSelfAudit({
     readPullRequestChecks: ({ headSha }) => ({ status: 'complete', pullRequest: { number: 1, headRefOid: headSha }, requiredChecks: [{ name: 'Verify static', bucket: 'pass' }] }),
     readVersionBump: () => classifyVersionBump({ version: '0.0.1', publishedState: false }),
+    readDefenseStop: () => CLEAR_DEFENSE,
     readFreshConsumerCheck: () => { throw new Error('gh: HTTP 403') },
   })
   const failedRead = thrown.items.find((row) => row.source === 'fresh-consumer')

@@ -56,8 +56,8 @@
 //   給使用者看的同一段在範本 README「Company npm registry mirror」):
 //     (1) 已鎖在 package-lock.json 的套件:每個 tarball 照比 lock 的 SHA-512(npm ci / pacote EINTEGRITY;npm 執行檔本身由
 //         verified-exact-npm-runtime.mjs 比);設計系統三個套件在升級時另比 release BOM(從 GitHub 經 https 讀)。鏡像或路上改了位元組 → 安裝失敗,
-//         與 https 相同。兩面:CI 全新消費端 http 與封閉網路兩輪(scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs
-//         registryModeRound)同網址改送竄改過的 npm tarball → 必紅指名 SHA-512。
+//         與 https 相同。兩面:CI 全新消費端 http 與封閉網路兩輪(scripts/lib/registry-install-runner.mjs
+//         對照組 d)同網址改送竄改過的 npm tarball → 必紅指名 SHA-512。
 //     (2) 新增 / 升級套件時寫進 lock 的雜湊:由 `npm install` 當下從 registry 拿到的 packument 而來 —— 走 http 時,這個雜湊本身就是
 //         明文傳來的,路上可以換成別的套件與它的雜湊,之後 (1) 只會忠實地比對這個被換過的值。不靠本檔解決;作法:在連得到
 //         https://registry.npmjs.org/ 的機器建 / 更新鎖檔(鎖檔記官方網址;npm 的 replace-registry-host 預設把下載轉到設定的鏡像,
@@ -78,14 +78,45 @@
 //   弱點端點時,退回官方也連不到 → GOV-NPM-REGISTRY-002。兩者都與 http 無關,https 鏡像在同一個網路一樣撞上。
 //   user 的目標是讓封閉網路的消費者裝得起來、建得出等價環境,所以:`"closedNetwork": true`(只收 true;沒寫 = 上面的行為,一律不變)。
 //   不做「連不到就自動降級」—— 那樣有人只要擋掉端點,就能讓所有人的檢查默默失效;只有消費者在本檔明寫才生效。宣告之後(setup 兩段:
-//   governance-dependency-bootstrap.mjs 鎖定安裝、setup-provider-cli-toolchain.mjs;升級重建不受影響,照舊連不到就 fail closed):
-//     · 不連官方、不連 Sigstore。
-//     · registry 簽章:鏡像有 -/npm/v1/keys → 用鏡像自己的公鑰在本行程驗(verifyLockRegistrySignatures keySource=mirror;npm 對非官方 registry
-//       本來就用 registry 自己的公鑰 —— 同檔 setKeys 在 TUF 找不到時退回 -/npm/v1/keys),簽章被改照樣紅;沒有 → 不擋,提醒「這次沒有驗簽章」。
+//   governance-dependency-bootstrap.mjs 鎖定安裝、setup-provider-cli-toolchain.mjs;0.1.0-beta.164 起升級重建也算,見下一段):
+//     · 不連 Sigstore;經鏡像時也不連官方(registry 寫官方網址的「直連官方」宣告,下一段)。
+//     · registry 簽章:registry 有 -/npm/v1/keys → 用它自己的公鑰在本行程驗(verifyLockRegistrySignatures;鏡像 keySource=mirror、直連官方
+//       keySource=official;npm 對非官方 registry 本來就用 registry 自己的公鑰 —— 同檔 setKeys 在 TUF 找不到時退回 -/npm/v1/keys),
+//       簽章被改照樣紅;沒有 → 不擋,提醒「這次沒有驗簽章」。
 //     · 來源證明(attestation):要 Sigstore 信任根,封閉網路取不到 → 不擋,提醒幾個套件沒驗。
-//     · 弱點通報:先問鏡像的 -/npm/v1/security/advisories/bulk(probeMirrorAdvisoryEndpoint)。在 → 照跑、真弱點照擋;不在 → 不擋,提醒「這次沒有查弱點通報」。
+//     · 弱點通報:先問 registry 的 -/npm/v1/security/advisories/bulk(probeMirrorAdvisoryEndpoint)。在 → 照跑、真弱點照擋;不在 → 不擋,提醒「這次沒有查弱點通報」。
 //     · 鎖檔 SHA-512:照比,不放寬。
+//     · Playwright 瀏覽器(setup:all 最後一步,0.1.0-beta.164 起,BL-021):從 Playwright CDN 下載、不經鏡像;下載不到不讓 setup 失敗,
+//       改印一行 GOV-PLAYWRIGHT-NOTICE(這台機器跑不了 audit:a11y、補裝指令)。取捨唯一住處:scripts/lib/playwright-runtime.mjs 檔頭。
 //   這次沒做的檢查逐項列進安裝提醒,與明文 http 那幾點同一個區塊(npmRegistryInstallNotices)。
+//
+// ── 只連得到 npm 的環境也能升級(BL-516,0.1.0-beta.164 hotfix)──
+//   user 2026-12-14:「有一個真實環境是只能安裝外部的 npm package,其他外網都是無法存取的」。163 的宣告只管安裝,升級(sync-all)
+//   仍要 GitHub 與 Sigstore。164 起同一個 `closedNetwork: true` 也管升級,兩種環境都能宣告:
+//     · 經內部鏡像:registry = 鏡像網址(上一段)。
+//     · 直連官方:registry = https://registry.npmjs.org/ 且 closedNetwork: true(只有這個組合收官方網址;官方不收 auth、不收 http)。
+//       政策 = mirror:false + closedNetwork:true —— 下載、鎖檔網址與沒宣告時相同,只差「不連 Sigstore / GitHub」。
+//   升級時每一個外連各自保證什麼、宣告封閉網路後由什麼補上(升級交易 verify-upgrade-evidence.mjs reconstructExpectedUpgrade;
+//   升級與 CI 的升級證據驗證走同一支,所以兩邊同一條規則):
+//     (1) api.github.com / github.com(不可變 GitHub Release 的 release BOM、tag → commit → tree):保證 DS 發版流程把這兩個套件的
+//         SHA-512 記在綁定該 commit 的不可變 release 裡 —— 也就是「npm 之外的第二個系統也同意這是正式發布的位元組」。
+//         宣告後改由:兩個升級套件(design-system / storybook-config)的 npm registry 簽章(`<name>@<version>:<integrity>`),
+//         以 **DS 程式內附的 npm 官方公鑰**驗(verify-upgrade-provenance.mjs PINNED_NPM_REGISTRY_KEYS;不取鏡像回的公鑰 ——
+//         鏡像或路上的人造不出 npm 的簽章,所以換不掉 DS 的套件;npm 的版號發布後不可覆寫,DS 只經 npm Trusted Publishing 由
+//         release.yml 發布)。補不上的:第二個系統的獨立確認與 commit / tree 綁定;收據的出處改記 lane `npm-registry-signature`
+//         (不帶 commit / tree / BOM),誰都看得出這次升級是哪一種驗法。npm 換簽章金鑰時(上一次 2025-01-29),內附清單沒有新 keyid
+//         → 升級紅、指名 keyid,那一次升級要在連得到 GitHub / Sigstore 的機器做;DS CI 對 registry.npmjs.org/-/npm/v1/keys 比內附清單,
+//         npm 一加新金鑰就紅(scripts/lib/registry-install-runner.mjs 對照組 j 那一段)。
+//     (2) tuf-repo-cdn.sigstore.dev(Sigstore 信任根):保證 npm 套件的 SLSA 來源證明真的由 ajenchen/design-system 的 release.yml
+//         在該 tag 建出(簽章、憑證鏈、透明紀錄)。宣告後:不驗,照安裝的規則列進提醒(升級的 GOV-NPM-REGISTRY-NOTICE 區塊)。
+//         沒有替代:registry 套件資料裡的 dist.attestations 只是沒簽的標記,鏡像可以照抄也可以拿掉,不拿來當證據。
+//     (3) registry.npmjs.org(鏡像沒轉送 -/npm/v1/keys / attestation / 弱點端點時的退路):宣告後不退回官方;整棵樹的簽章與弱點照上一段
+//         安裝的規則(registry 自己的公鑰 / 弱點端點,沒有就提醒);DS 兩個套件不靠鏡像的公鑰,見 (1)。
+//     (4) GitHub releases 清單(只在跳版失敗時用來指名下一版,sync-all.mjs listPublishedDesignSystemVersions):宣告後改讀 registry 的
+//         套件資料(versions)。
+//   不變:鎖檔 SHA-512、DS 兩個套件的 integrity 等於 registry 簽過的值、升級只執行 protected main 上既有的程式(所以 0.1.0-beta.163
+//   以前建的 repo,第一次升到 164 仍要在連得到外網的機器上做 —— 範本 README.md「Company npm registry mirror」、docs/04-ds-upgrade.md)。
+//   沒宣告照舊:GitHub、Sigstore 任一連不到就 fail closed,不自動降級。
 
 import { lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -141,7 +172,10 @@ export function normalizeNpmRegistryUrl(value, label = 'npm registry') {
   return `${url.origin}${pathname}`
 }
 
-/** 純函式:設定檔內容 → 凍結的設定。閉合 schema;官方網址本身不算鏡像(刪掉這個檔即可)。 */
+/**
+ * 純函式:設定檔內容 → 凍結的設定。閉合 schema;官方網址本身不算鏡像(要官方就刪掉這個檔)——
+ * 唯一的例外是「直連官方、宣告封閉網路」(BL-516):registry 寫 https://registry.npmjs.org/ 且 closedNetwork: true,不帶 auth。
+ */
 export function parseNpmRegistryConfig(value) {
   exactKeys(value, ['schemaVersion', 'registry'], ['$schema', 'auth', 'closedNetwork'], NPM_REGISTRY_CONFIG_PATH)
   // 封閉網路宣告(BL-511):只收 true;沒寫 = 現行行為。寫 false 也擋 —— 一個看起來「關掉」卻其實什麼都沒做的鍵只會讓人誤讀。
@@ -149,8 +183,13 @@ export function parseNpmRegistryConfig(value) {
   if (value.schemaVersion !== NPM_REGISTRY_CONFIG_SCHEMA_VERSION) fail(`${NPM_REGISTRY_CONFIG_PATH} schemaVersion must be ${NPM_REGISTRY_CONFIG_SCHEMA_VERSION}`)
   if (value.$schema !== undefined && typeof value.$schema !== 'string') fail(`${NPM_REGISTRY_CONFIG_PATH} $schema must be a string`)
   const registry = normalizeNpmRegistryUrl(value.registry, `${NPM_REGISTRY_CONFIG_PATH} registry`)
-  // 官方 registry 寫成 http:// 也一樣:官方只走 https,要官方就刪掉設定檔
-  if (registry.replace(/^http:/, 'https:') === CANONICAL_NPM_REGISTRY) fail(`${NPM_REGISTRY_CONFIG_PATH} names the official registry; delete the file to use the official registry`)
+  // 官方 registry 寫成 http:// 一律擋:官方只走 https。寫官方網址只在宣告封閉網路時收(BL-516 直連官方),其餘要官方就刪掉設定檔
+  if (registry.replace(/^http:/, 'https:') === CANONICAL_NPM_REGISTRY) {
+    if (registry !== CANONICAL_NPM_REGISTRY || value.closedNetwork !== true) {
+      fail(`${NPM_REGISTRY_CONFIG_PATH} names the official registry; delete the file to use the official registry, or keep it at ${CANONICAL_NPM_REGISTRY} with "closedNetwork": true when only npm is reachable`)
+    }
+    if (value.auth !== undefined) fail(`${NPM_REGISTRY_CONFIG_PATH} names the official registry, which takes no auth`)
+  }
   let auth = null
   if (value.auth !== undefined) {
     exactKeys(value.auth, ['kind'], ['name'], `${NPM_REGISTRY_CONFIG_PATH} auth`)
@@ -178,8 +217,9 @@ function policyFrom(registry, { mirror, configPath = null, auth = null, closedNe
     pathname: url.pathname,
     // 明文 http 的鏡像(BL-511):照收,安裝時印 npmRegistryInstallNotices;本行程只對這個鏡像底下的網址用 http
     plainHttp: url.protocol === 'http:',
-    // 消費者宣告「封閉網路」(BL-511):鏈內不連官方 / Sigstore;鏡像沒提供的簽章、弱點檢查不擋、逐項列進安裝提醒
-    closedNetwork: Boolean(mirror && closedNetwork),
+    // 消費者宣告「封閉網路」(BL-511;BL-516 起也可直連官方、也管升級):鏈內不連 Sigstore / GitHub(經鏡像時也不連官方);
+    // registry 沒提供的簽章、弱點檢查不擋、逐項列進提醒。不看 mirror —— 直連官方的宣告 = mirror:false + closedNetwork:true
+    closedNetwork: Boolean(closedNetwork),
     configPath,
     auth,
   })
@@ -212,6 +252,10 @@ export function readNpmRegistryPolicy(repositoryRoot) {
     fail(`${NPM_REGISTRY_CONFIG_PATH} is not valid JSON:${error.message}`)
   }
   const config = parseNpmRegistryConfig(parsed)
+  // 直連官方、宣告封閉網路(BL-516):不是鏡像(下載、鎖檔網址、憑證與沒有設定檔時相同),只多 closedNetwork
+  if (config.registry === CANONICAL_NPM_REGISTRY) {
+    return policyFrom(CANONICAL_NPM_REGISTRY, { mirror: false, configPath: NPM_REGISTRY_CONFIG_PATH, closedNetwork: true })
+  }
   return policyFrom(config.registry, { mirror: true, configPath: NPM_REGISTRY_CONFIG_PATH, auth: config.auth, closedNetwork: config.closedNetwork })
 }
 
@@ -219,7 +263,7 @@ export function readNpmRegistryPolicy(repositoryRoot) {
 export function describeNpmRegistryPolicy(policy) {
   return policy?.mirror
     ? `鏡像 ${policy.registry}(${policy.configPath}${policy.plainHttp ? ',明文 http' : ''}${policy.closedNetwork ? ',封閉網路' : ''}${policy.auth ? `,憑證來自 ${policy.auth.kind === 'environment-variable' ? `環境變數 ${policy.auth.name}` : '使用者 ~/.npmrc 該主機那一行'}` : ''})`
-    : `官方 registry ${CANONICAL_NPM_REGISTRY}`
+    : `官方 registry ${CANONICAL_NPM_REGISTRY}${policy?.closedNetwork ? `(${policy.configPath},封閉網路:不連 Sigstore / GitHub)` : ''}`
 }
 
 /**
@@ -228,7 +272,7 @@ export function describeNpmRegistryPolicy(policy) {
  * 都沒有 → 空陣列。每行不含憑證。內容與檔頭「限制」、範本 README「Company npm registry mirror」同一段;改一處三處一起改。
  */
 export function npmRegistryInstallNotices(policy, { skipped = [] } = {}) {
-  if (!policy?.mirror) return []
+  if (!policy?.mirror && !policy?.closedNetwork) return []
   const http = policy.plainHttp
     ? [
         `   明文 http:鏡像 ${policy.registry} 沒有 TLS,路上的人看得到也改得了傳輸內容。`,
@@ -244,13 +288,16 @@ export function npmRegistryInstallNotices(policy, { skipped = [] } = {}) {
     : []
   if (!http.length && !closed.length) return []
   return [
-    `⚠️  GOV-NPM-REGISTRY-NOTICE:npm 鏡像 ${policy.registry}(${policy.configPath})。照常安裝,但請知道這幾點:`,
+    `⚠️  GOV-NPM-REGISTRY-NOTICE:${policy.mirror ? 'npm 鏡像' : '官方 registry'} ${policy.registry}(${policy.configPath})。照常進行,但請知道這幾點:`,
     ...http,
     ...closed,
-    '   鎖檔 SHA-512 照比、沒有放寬;要讓上面這些也擋得住,鏡像改用 https 並轉送 -/npm/v1/keys 與 -/npm/v1/security/advisories/bulk'
-      // 宣告封閉網路時 setup 一律不驗來源證明(governance-dependency-bootstrap.mjs runPolicyRegistrySignatureAudit 封閉網路分支):
-      // 它要的 Sigstore 信任根不在鏡像上,鏡像怎麼改都補不了 —— 只在這時多說這一句,沒宣告時 attestation 照常驗、不提。
-      + (policy.closedNetwork ? ';來源證明(attestation)另要連得到 Sigstore 信任根 tuf-repo-cdn.sigstore.dev,鏡像怎麼設都補不了' : '')
+    (policy.mirror
+      ? '   鎖檔 SHA-512 照比、沒有放寬;要讓上面這些也擋得住,鏡像改用 https 並轉送 -/npm/v1/keys 與 -/npm/v1/security/advisories/bulk'
+        // 宣告封閉網路時 setup 一律不驗來源證明(governance-dependency-bootstrap.mjs runPolicyRegistrySignatureAudit 封閉網路分支):
+        // 它要的 Sigstore 信任根不在鏡像上,鏡像怎麼改都補不了 —— 只在這時多說這一句,沒宣告時 attestation 照常驗、不提。
+        + (policy.closedNetwork ? ';來源證明(attestation)另要連得到 Sigstore 信任根 tuf-repo-cdn.sigstore.dev,鏡像怎麼設都補不了' : '')
+      // 直連官方的封閉網路宣告(BL-516):沒有鏡像可改,只剩 Sigstore 那一句
+      : '   鎖檔 SHA-512 照比、沒有放寬;來源證明(attestation)要連得到 Sigstore 信任根 tuf-repo-cdn.sigstore.dev 才驗得到')
       + '(README「Company npm registry mirror」)。',
   ]
 }

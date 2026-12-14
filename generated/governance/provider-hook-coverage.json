@@ -6,8 +6,8 @@
     "canonicalHookRegistry": "packages/design-system/ds-canonical/hooks/registrations.json",
     "providerRegistry": "packages/governance/canonical/providers.json",
     "inputSha256": {
-      "hookRegistrations": "sha256:ebeaddc1717fa017b070eeb592d35028790c04982d70aaf652600baa227e5d7b",
-      "providerRegistry": "sha256:f42edcf12a93a1742b4e9e600c1d8c623e1937c79b798bb5a8b6c2155f9d6cba",
+      "hookRegistrations": "sha256:237a76e57d96103fa0c77690da33866e118ebd87a3bb1cdd58c6a3d28c7454cd",
+      "providerRegistry": "sha256:dfe7f5298b83a7b18fc06c766ddecac4572e06854bb8ddaeedced38e4d8956bd",
       "coverageSchema": "sha256:747d9f8c642af560d0f55b1d005ebaac88db4620221fb1cf9df4440fa85b3c34"
     }
   },
@@ -727,21 +727,6 @@
         {
           "event": "Stop",
           "canonicalMatcher": "",
-          "hook": "stop_passive_logging.sh",
-          "kind": "hook",
-          "runtime": "bash",
-          "outputMode": "diagnostic",
-          "inputContract": "event-v1",
-          "transcriptRequirement": "optional",
-          "requirements": [],
-          "nativeEvent": "Stop",
-          "projectedMatcher": "",
-          "nativeCoverage": "projected",
-          "certificationImpact": "runtime-certification-required"
-        },
-        {
-          "event": "Stop",
-          "canonicalMatcher": "",
           "hook": "stop_self_audit.sh",
           "kind": "hook",
           "runtime": "bash",
@@ -778,6 +763,21 @@
           "outputMode": "governance-context",
           "inputContract": "event-v1",
           "transcriptRequirement": "none",
+          "requirements": [],
+          "nativeEvent": "Stop",
+          "projectedMatcher": "",
+          "nativeCoverage": "projected",
+          "certificationImpact": "runtime-certification-required"
+        },
+        {
+          "event": "Stop",
+          "canonicalMatcher": "",
+          "hook": "stop_passive_logging.sh",
+          "kind": "hook",
+          "runtime": "bash",
+          "outputMode": "diagnostic",
+          "inputContract": "event-v1",
+          "transcriptRequirement": "optional",
           "requirements": [],
           "nativeEvent": "Stop",
           "projectedMatcher": "",
@@ -1526,21 +1526,6 @@
         {
           "event": "Stop",
           "canonicalMatcher": "",
-          "hook": "stop_passive_logging.sh",
-          "kind": "hook",
-          "runtime": "bash",
-          "outputMode": "diagnostic",
-          "inputContract": "event-v1",
-          "transcriptRequirement": "optional",
-          "requirements": [],
-          "nativeEvent": "Stop",
-          "projectedMatcher": "",
-          "nativeCoverage": "projected",
-          "certificationImpact": "runtime-certification-required"
-        },
-        {
-          "event": "Stop",
-          "canonicalMatcher": "",
           "hook": "stop_self_audit.sh",
           "kind": "hook",
           "runtime": "bash",
@@ -1577,6 +1562,21 @@
           "outputMode": "governance-context",
           "inputContract": "event-v1",
           "transcriptRequirement": "none",
+          "requirements": [],
+          "nativeEvent": "Stop",
+          "projectedMatcher": "",
+          "nativeCoverage": "projected",
+          "certificationImpact": "runtime-certification-required"
+        },
+        {
+          "event": "Stop",
+          "canonicalMatcher": "",
+          "hook": "stop_passive_logging.sh",
+          "kind": "hook",
+          "runtime": "bash",
+          "outputMode": "diagnostic",
+          "inputContract": "event-v1",
+          "transcriptRequirement": "optional",
           "requirements": [],
           "nativeEvent": "Stop",
           "projectedMatcher": "",
@@ -2558,24 +2558,6 @@
         {
           "event": "Stop",
           "canonicalMatcher": "",
-          "hook": "stop_passive_logging.sh",
-          "kind": "hook",
-          "runtime": "bash",
-          "outputMode": "diagnostic",
-          "inputContract": "event-v1",
-          "transcriptRequirement": "optional",
-          "requirements": [],
-          "nativeCoverage": "gap",
-          "reasonCode": "NATIVE_HOOK_API_UNAVAILABLE",
-          "detail": "This runtime has no declared native hook surface; hook-independent governance checks remain authoritative.",
-          "certificationImpact": "not-certified",
-          "authoritativeFallback": {
-            "status": "none"
-          }
-        },
-        {
-          "event": "Stop",
-          "canonicalMatcher": "",
           "hook": "stop_self_audit.sh",
           "kind": "hook",
           "runtime": "bash",
@@ -2618,6 +2600,24 @@
           "outputMode": "governance-context",
           "inputContract": "event-v1",
           "transcriptRequirement": "none",
+          "requirements": [],
+          "nativeCoverage": "gap",
+          "reasonCode": "NATIVE_HOOK_API_UNAVAILABLE",
+          "detail": "This runtime has no declared native hook surface; hook-independent governance checks remain authoritative.",
+          "certificationImpact": "not-certified",
+          "authoritativeFallback": {
+            "status": "none"
+          }
+        },
+        {
+          "event": "Stop",
+          "canonicalMatcher": "",
+          "hook": "stop_passive_logging.sh",
+          "kind": "hook",
+          "runtime": "bash",
+          "outputMode": "diagnostic",
+          "inputContract": "event-v1",
+          "transcriptRequirement": "optional",
           "requirements": [],
           "nativeCoverage": "gap",
           "reasonCode": "NATIVE_HOOK_API_UNAVAILABLE",

@@ -3,8 +3,9 @@
 // 「篩選寫在網址上 ≠ 回來的就是那種東西」與「0 筆 ≠ 沒有」。CI:ci.yml governance-control-plane 的 BL-279 那一步。
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」 sha:f8f952edefa6
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 sha:f8f952edefa6
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 sha:dd795fc7207a
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 sha:98bf2a1b195f
 // @implements-reviewed 2026-12-08: M10 這版在第 3 維後加了「每版做一次並留紀錄」一句(每版一次目標覆蓋核對,機械面是防線健康的目標缺口行,由 BL-341 G2 落地);本檔宣告實作的那一句沒變,判定不用改
+// @implements-reviewed 2026-12-14: M10「掃描不得截斷」這版加「rg 必加 `--no-ignore`」並把同一子規則的說法縮短(意思不變,開場固定載入不變大;BL-495);本檔宣告實作的那一句沒變,判定不用改
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -13,14 +14,15 @@ import { join } from 'node:path'
 import test from 'node:test'
 import {
   classifyMergePoints, classifyShouldFire, defenseFindings, defenseMergeStop, dueAiSkills, frozenListGrowth, dueHumanReviews, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
-  lastSkillRun, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, zeroCatchCandidates,
+  lastSkillRun, lastSkillRunAcross, newestDeepAuditEvidenceAcross, newestSkillRun, remoteRepositoryKey, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, zeroCatchCandidates,
   readThresholdLedger,
   formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings, frozenListDueFindings,
   FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth,
-  checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS,
+  checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS, GOAL_REVIEW_PACKAGE,
   CHECK_TOTAL_GROWTH_MIN, checkTotalGrowth, countCiJobs, countScriptsMjs, formatCheckTotalLines, readCheckTotal,
 } from '../../lib/defense-health.mjs'
 import { ensureRuntimeEvidenceDirectory, resolveRuntimeEvidencePath } from '../../lib/governance-runtime-evidence.mjs'
+import { skillRunGitDirectories } from '../../tools/release-orchestrator.mjs'
 
 const items = [
   { id: 'BL-1', status: 'open', title: '修 governance-harnesses.yml 的預算' },
@@ -413,6 +415,80 @@ test('/governance-health 月度觸發(BL-279 #3):紀錄 > 30 天 → 到期;30 �
   assert.equal(health(undefined).state, 'unmeasured')
 })
 
+// BL-479:162 發版在乾淨副本跑,/canonical-reviewer、/governance-health 的紀錄只在 session 專案的 git 目錄 → 防線健康誤判到期、合併前停。
+test('remoteRepositoryKey:https / ssh / scp 式 / 帶帳密 / 大小寫 → 同一個鍵;認不得 → null', () => {
+  const key = 'github.com/ajenchen/design-system'
+  for (const url of ['https://github.com/ajenchen/design-system.git', 'git@github.com:ajenchen/design-system.git', 'ssh://git@github.com/AJenChen/design-system',
+    'https://x-access-token:t@github.com/ajenchen/design-system/', 'https://github.com/ajenchen/design-system\n']) assert.equal(remoteRepositoryKey(url), key, url)
+  assert.notEqual(remoteRepositoryKey('https://github.com/ajenchen/workspace.git'), key)
+  for (const url of ['', null, 'not a url', '/local/path/repo.git']) assert.equal(remoteRepositoryKey(url), null, String(url))
+})
+
+test('newestSkillRun 判定表:取最新一筆並寫明來源;讀不到不當成沒有紀錄;都沒有 → none', () => {
+  const old = new Date('2026-11-01T00:00:00Z')
+  const fresh = new Date('2026-12-12T00:00:00Z')
+  assert.deepEqual(newestSkillRun([{ gitDirectory: '/own', result: { state: 'read', at: old } }, { gitDirectory: '/session', result: { state: 'read', at: fresh } }]),
+    { state: 'read', at: fresh, from: '/session' })
+  assert.deepEqual(newestSkillRun([{ gitDirectory: '/own', result: { state: 'unreadable', reason: '壞檔' } }, { gitDirectory: '/session', result: { state: 'read', at: fresh } }]),
+    { state: 'read', at: fresh, from: '/session' })
+  assert.deepEqual(newestSkillRun([{ gitDirectory: '/own', result: { state: 'none' } }, { gitDirectory: '/session', result: { state: 'unreadable', reason: '壞檔' } }]),
+    { state: 'unreadable', reason: '壞檔' })
+  assert.deepEqual(newestSkillRun([{ gitDirectory: '/own', result: { state: 'none' } }, { gitDirectory: '/session', result: { state: 'none' } }]), { state: 'none' })
+  assert.deepEqual(newestSkillRun([{ gitDirectory: '/own', result: { state: 'read', at: new Date('x') } }]), { state: 'none' }, '日期壞掉的不算讀到')
+  assert.equal(lastSkillRunAcross([], 'governance-health').state, 'unreadable')
+  // 同族:deep audit 證據各份取最新;都沒有 / 日期壞掉 → null(量不到,不是剛跑過)
+  const audits = { '/own': null, '/session': fresh, '/old': old, '/bad': new Date('x') }
+  assert.equal(newestDeepAuditEvidenceAcross(['/own', '/session', '/old'], { read: (dir) => audits[dir] }), fresh)
+  assert.equal(newestDeepAuditEvidenceAcross(['/own', '/bad'], { read: (dir) => audits[dir] }), null)
+  assert.equal(newestDeepAuditEvidenceAcross([], { read: () => fresh }), null)
+  let reads = 0
+  lastSkillRunAcross(['/a', '/a', null], 'governance-health', { read: () => { reads += 1; return { state: 'none' } } })
+  assert.equal(reads, 1, '重複的目錄只讀一次、空值略過')
+})
+
+test('技能紀錄跨副本真檔來回:只在 session 專案記 → 只讀副本到期(162 的失敗)、讀兩份不到期;同一個 repo 才收', async () => {
+  const base = mkdtempSync(join(tmpdir(), 'defense-health-skill-across-'))
+  assert.ok(base && base.length > 5, 'mkdtemp 沒拿到目錄')
+  try {
+    const makeRepo = (name, origin) => {
+      const dir = join(base, name)
+      mkdirSync(dir)
+      assert.equal(spawnSync('git', ['init', '-q'], { cwd: dir }).status, 0)
+      if (origin) assert.equal(spawnSync('git', ['remote', 'add', 'origin', origin], { cwd: dir }).status, 0)
+      return { dir, gitDirectory: spawnSync('git', ['rev-parse', '--absolute-git-dir'], { cwd: dir, encoding: 'utf8' }).stdout.trim() }
+    }
+    const session = makeRepo('session', 'git@github.com:ajenchen/design-system.git')
+    const clone = makeRepo('clone', 'https://github.com/ajenchen/design-system.git')
+    const stranger = makeRepo('stranger', 'https://github.com/ajenchen/workspace.git')
+    const bare = makeRepo('bare', null)
+    await recordSkillRun({ repoRoot: session.dir, skill: 'canonical-reviewer' })
+    // /canonical-reviewer 的到期由 dueHumanReviews 判(failure-class-registry 的 humanDue 列;AI 執行 → 鍵 skill-due/canonical-reviewer)
+    const row = { id: 'skill:canonical-reviewer', humanDue: { when: 'touched', paths: ['AGENTS.md'], runBy: 'ai', source: { file: 'AGENTS.md', quote: 'x' } } }
+    const touchedAt = new Date(Date.now() - 3600000)
+    const state = (lastRun) => dueHumanReviews({ rows: [row], branchChanges: [{ at: touchedAt, files: [{ path: 'AGENTS.md', status: 'M' }] }], lastRun })
+      .find((item) => item.skill === 'canonical-reviewer')?.state
+    // 對照組:修前只讀副本自己的 git 目錄 → 沒有紀錄 → 到期(162 合併前停的那一項)
+    assert.equal(lastSkillRun(clone.gitDirectory, 'canonical-reviewer').state, 'none')
+    assert.equal(state((skill) => lastSkillRun(clone.gitDirectory, skill)), 'due')
+    // 發版同意指向 session 專案(收據目錄 = <repo>/.git/governance-runtime/release-consent)
+    const consentOf = (repo) => ({ GOVERNANCE_RELEASE_CONSENT_DIR: join(repo.gitDirectory, 'governance-runtime', 'release-consent') })
+    const dirs = skillRunGitDirectories(clone.gitDirectory, { env: consentOf(session) })
+    assert.deepEqual(dirs, [clone.gitDirectory, session.gitDirectory], 'https 與 ssh 寫法的同一個 repo 要收')
+    const across = lastSkillRunAcross(dirs, 'canonical-reviewer')
+    assert.equal(across.state, 'read')
+    assert.equal(across.from, session.gitDirectory)
+    assert.equal(state((skill) => lastSkillRunAcross(dirs, skill)), 'ok')
+    // 不是同一個 repo / 讀不到 origin / 沒設開關 → 只讀自己的
+    assert.deepEqual(skillRunGitDirectories(clone.gitDirectory, { env: consentOf(stranger) }), [clone.gitDirectory])
+    assert.deepEqual(skillRunGitDirectories(clone.gitDirectory, { env: consentOf(bare) }), [clone.gitDirectory])
+    assert.deepEqual(skillRunGitDirectories(bare.gitDirectory, { env: consentOf(session) }), [bare.gitDirectory], '自己讀不到 origin 也不收別份')
+    assert.deepEqual(skillRunGitDirectories(clone.gitDirectory, { env: {} }), [clone.gitDirectory])
+    assert.deepEqual(skillRunGitDirectories(null, { env: consentOf(session) }), [])
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
 test('/governance-health 執行紀錄真檔來回:記錄 → 讀到;把紀錄日期改舊 → 到期、改新 → 不到期;壞檔 → 量不到(不是到期也不是剛跑過)', async () => {
   const repo = mkdtempSync(join(tmpdir(), 'defense-health-skill-run-'))
   assert.ok(repo && repo.length > 5, 'mkdtemp 沒拿到目錄')
@@ -608,6 +684,27 @@ test('readDefenseHealth:重跑才綠的前一次失敗 job 歸族;job 清單不�
     ]),
   })
   assert.equal(partial.falseReds.ok, false)
+})
+
+test('readDefenseHealth:CI 一輪超過 100 個 job → 補讀第 2 頁讀全(BL-499 之後 101 個);第 2 頁讀不到或回成第 1 頁 → 照舊量不到', () => {
+  const runs = { workflow_runs: [
+    { id: 1, event: 'pull_request', status: 'completed', conclusion: 'success', run_attempt: 1 },
+    { id: 2, event: 'pull_request', status: 'completed', conclusion: 'failure', run_attempt: 1 },
+  ] }
+  const page1 = { total_count: 101, jobs: Array.from({ length: 100 }, (_, i) => ({ id: 2000 + i, run_id: 2, name: `Job ${i}`, conclusion: 'success' })) }
+  const green = [/runs\/1\/jobs/, { total_count: 2, jobs: [{ id: 1, run_id: 1, name: 'Docs', conclusion: 'success' }, { id: 2, run_id: 1, name: 'Lint', conclusion: 'success' }] }]
+  const read = (routes) => readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: fakeBatch([[/ci\.yml\/runs/, runs], ...routes, green]) })
+  const full = read([
+    [/runs\/2\/jobs\?filter=latest&per_page=100&page=2$/, { total_count: 101, jobs: [{ id: 2100, run_id: 2, name: 'Docs', conclusion: 'failure' }] }],
+    [/runs\/2\/jobs\?filter=latest&per_page=100$/, page1],
+  ])
+  assert.equal(full.zeroCatch.ok, true, '第 2 頁補讀到 → 讀全,不是量不到')
+  assert.deepEqual(full.zeroCatch.candidates, ['Lint'], '第 2 頁那個失敗的 job(Docs)有算進去')
+  const missing = read([[/runs\/2\/jobs\?filter=latest&per_page=100$/, page1]])
+  assert.equal(missing.zeroCatch.ok, false, '第 2 頁讀不到(404)→ 不完整、量不到')
+  assert.match(missing.zeroCatch.reason, /1 次失敗的 job 清單讀不到或不完整/)
+  const repeated = read([[/runs\/2\/jobs/, page1]])
+  assert.equal(repeated.zeroCatch.ok, false, '第 2 頁回成第 1 頁 → 依 id 去重後仍 100 < 101,不當成讀全')
 })
 
 test('門檻名單摘要(readThresholdLedger):沒有出處幾個、@value-role 標記幾個各類幾個;讀不到 → 量不到(0.1.0-beta.161 trig2c N3)', () => {
@@ -825,6 +922,14 @@ test('檢查的帳:兩版都有出手、真擋都是 0 → 發現;第二版真�
   assert.deepEqual(keysOfLedger({ ledger: two(stopRow(2, 1, 0, 1)), version: ver }), [], '擋下後有別的工具呼叫 → 不算零真擋(量不到是不是真擋)')
   assert.deepEqual(keysOfLedger({ ledger: two(stopRow(2, 2), { firstFixes: 0, secondFixes: 0 }), version: ver }).sort(), ['defense-health/zero-true-block/M13', 'defense-health/zero-true-block/spec-review'])
   assert.deepEqual(keysOfLedger({ ledger: two(stopRow(1, 0, 1), { firstFixes: 0, secondFixes: 1 }), version: ver }), [], '規格核對第二版必修 1 → 無')
+  // 每版一次的目標覆蓋核對不是規格核對(work-process.md「合回點」):兩版都只記到 goal-review 那一包(必修 0)→ 不判規格核對零真擋;
+  // 同一份資料把包名換掉(= 拿掉排除)→ 照樣發現(對照組:0.1.0-beta.163 / 164 的實況就是這一格)
+  const goalOnly = (name) => ({ schemaVersion: 1, caps, merges: [
+    ledgerMerge('m161', '0.1.0-beta.161', [ledgerPkg(name, { stops: {}, requiredFixes: 0 })]),
+    ledgerMerge('m162', '0.1.0-beta.162', [ledgerPkg(name, { stops: {}, requiredFixes: 0 })]),
+  ] })
+  assert.deepEqual(keysOfLedger({ ledger: goalOnly(GOAL_REVIEW_PACKAGE), version: ver }), [], '兩版都只有覆蓋核對那一包 → 不是規格核對,不判')
+  assert.deepEqual(keysOfLedger({ ledger: goalOnly('spec'), version: ver }), ['defense-health/zero-true-block/spec-review'], '同一份資料換成一般包名 → 發現')
   const old161 = two(stopRow(2, 2)); delete old161.merges[0].packages[0].stops; old161.merges[0].coordinator = null
   assert.deepEqual(keysOfLedger({ ledger: old161, version: ver }).filter((key) => key.includes('zero-true-block/M13')), [], '前一版沒有擋下帳(C1 之前)→ 不判')
   assert.deepEqual(keysOfLedger({ ledger: { ...two(stopRow(2, 2)), merges: two(stopRow(2, 2)).merges.slice(1) }, version: ver }), [], '只有一版 → 不判')
