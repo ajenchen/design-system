@@ -893,6 +893,10 @@ jobs:
           # 比 consumer lock 的 .github/workflows/ 受管檔,改了才出段、讀回驗收看得到被拿掉、讀不到一律丟錯;真 tag 157–159 不出段。
           # 本 job 是 fetch-depth: 0(讀得到 tag)。純本機,約 1 秒。
           node scripts/tests/tools/test-release-github-release.mjs
+          # 升級路徑相容(0.1.0-beta.164 事故:workspace 163 → 164 兩次 exit 1,163 的程式對 fork manifest hookViews 做封閉比對):
+          # 上一個已發布版本(provider-lifecycle immutableHead)的升級程式,依交易順序實跑這一版的套件;對照組 = 163 的程式 × 已發布 164,
+          # 必須停在 hookViews 那一句。讀 tag(本 job fetch-depth: 0),不連網,本機約 30 秒。
+          node scripts/gates/static/previous-release-upgrade-compat.mjs --selftest
 
       - name: Build React 19 consumer template
         if: matrix.part == 'a'

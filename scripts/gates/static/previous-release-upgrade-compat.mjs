@@ -1,0 +1,339 @@
+#!/usr/bin/env node
+/**
+ * previous-release-upgrade-compat.mjs —— 上一個已發布版本的升級程式,實跑這一版的套件(升級路徑相容)
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「想得出任何一種情境,就是代理,換成直接量那個性質。」 sha:9b2e8a1a6b26
+ *   (要保證的性質 =「裝著上一版的消費端升得上這一版」;DS 自己的升級演練拿「候選版自己的交易跑得過」當代理,兩者在舊程式讀不下新資料時分開 —— 本支直接量那個性質。)
+ *
+ * 為什麼要有這支:消費端升級時跑的是**它已安裝的那一版**的程式,不是目標版的。
+ *   - 範本 .github/workflows/sync-design-system.yml「Apply the exact upgrade transaction」跑 `npm run sync-all -- --apply --to`,
+ *     註解寫明「It executes only this repository's current scripts; incoming scripts/** arrive as data in the branch diff.」
+ *   - consumer BOM 的 upgradeProtocol.candidateCodeExecutionAllowed 固定 false(scripts/refresh-fork-launchers.mjs validateInstalledForkCorpus 照驗)。
+ *   - 舊程式在沙箱裝好目標版之後,用**自己的** validateInstalledForkCorpus 驗目標套件(scripts/verify-upgrade-evidence.mjs reconstructExpectedUpgrade),
+ *     接著 validateInstalledProviderTransition → authorizeDisposableProviderRefreshTransaction → refreshLaunchers → 暫存差異的路徑授權;
+ *     sync-all 回到本體後再驗一次 validateInstalledForkCorpus + collectProviderMutationPaths。
+ * 所以這一版出貨的資料(fork manifest、BOM、lock、hook 設定、範本)必須讓**上一版的程式**收得下。0.1.0-beta.164 在 fork manifest 的
+ * hookViews 加了 asyncHandlerField(BL-498),163 的程式對 hookViews 做封閉比對 → workspace 163 → 164 兩次 exit 1
+ * (「installed manifest.materializers.hookViews.claude-settings-json-v1 has an open or incomplete shape」)。
+ * DS 自己的升級演練(scripts/lib/registry-install-runner.mjs 回合 upgrade)跑的是**候選版自己的**交易,量不到「舊程式 × 新套件」這個組合;本支補那一格。
+ *
+ * 做法(全在本機、不連網):
+ *   上一版 P = packages/governance/canonical/provider-lifecycle.json 的 immutableHead.releaseVersion(這一版綁的就是它),
+ *     或 --previous=<版號>。P 的套件取 git tag v<P>(packages/design-system 底下 npm 會打包的那幾塊),或 --previous-package=<已發布 .tgz>。
+ *   候選 N = 工作樹的 packages/design-system(同上那幾塊),或 --candidate-ref=<git ref> / --candidate-package=<.tgz>。
+ *   1. P 的範本(product-template manifest + blobs)實體化兩份:一份當「消費端 repo」(node_modules 放 P 的套件,git commit 當 protected base),
+ *      一份當「上一版的程式」(只 import 它的 scripts/,不讓 refresh 改寫到正在執行的程式)。
+ *   2. 以 P 的程式:validateInstalledForkCorpus(base)—— 驗不過 = 夾具不對,儀器失效。
+ *   3. 換成 N 的套件(= 交易裡 npm install 目標版那一步的結果:相依版號、範本管的安全釘版照 P 的 alignTemplateSecurityPins 對齊、npm 執行環境照 N 的宣告),
+ *      再以 P 的程式依交易順序跑:validateInstalledForkCorpus → validateInstalledProviderTransition → authorizeDisposableProviderRefreshTransaction
+ *      → refreshLaunchers → git add → stagedUpgradeOperations / stagedWorkspaceDependencyManifests → validateUpgradeOperations
+ *      → collectProviderMutationPaths。第一個丟錯的步驟就是紅,指名步驟與原訊息。
+ *   沒跑的(寫明,不冒充):npm ci / install / audit 與簽章、GitHub Release BOM 與 npm provenance(發版前不存在;只看 tarball 身分與簽章,
+ *   不讀治理資料的形狀),以及 sync-all 套回本體的 journal。發布後的真實升級由 workspace 的升級 PR 讀回。
+ *
+ * 用法:
+ *   node scripts/gates/static/previous-release-upgrade-compat.mjs                # P = immutableHead,N = 工作樹
+ *   node scripts/gates/static/previous-release-upgrade-compat.mjs --selftest     # 對照組 + 本格(CI 跑這一行)
+ *   參數:--previous=<版號> --previous-package=<tgz> --candidate-ref=<ref> --candidate-package=<tgz> --expect-red=<regex> --json
+ *
+ * @gate-contract
+ *   保證: 上一個已發布版本(這一版的 immutableHead)的升級程式,讀得下這一版出貨的套件,而且把交易裡讀治理資料的每一步跑完不丟錯。
+ *   紅: 任一步丟錯 → exit 1,指名步驟與原訊息(例:validateInstalledForkCorpus(incoming): installed manifest.materializers.hookViews.… has an open or incomplete shape)。
+ *       --selftest 的對照組(163 的程式 × 已發布 0.1.0-beta.164 的套件,兩個 tag 都不再變動)沒有在那一步、以那一句紅 → exit 1。
+ *   綠: 每一步都過 → exit 0。--selftest:對照組照預期紅、本格綠才 exit 0。
+ *   儀器失效 exit 2:讀不到 tag / tarball、上一版套件在上一版程式下自己就驗不過(夾具不對)、參數錯。對照組量不到結果也是 2,不冒充綠。
+ */
+import { spawnSync } from 'node:child_process'
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { isDirectRun } from '../../lib/direct-run.mjs'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
+const DS_DIR = 'packages/design-system'
+// npm 打包的 packages/design-system 裡,升級交易會讀的那幾塊(package.json files;shipped-token-files.mjs SHIPPED_TOKEN_FILES 兩份 token 檔)。
+const PACKAGE_PARTS = ['package.json', 'ds-canonical', 'product-template', 'src/tokens/utility-registry.json', 'src/tokens/layoutSpace/layoutSpace.css']
+// 對照組:兩個 tag 都已發布、不再變動。163 的程式讀 164 的 fork manifest,在 hookViews 封閉比對那一步紅(2026-12-15 workspace 實際停的那一句)。
+export const CONTROL = Object.freeze({
+  previous: '0.1.0-beta.163',
+  candidateRef: 'v0.1.0-beta.164',
+  step: 'validateInstalledForkCorpus(incoming)',
+  message: /installed manifest\.materializers\.hookViews\.claude-settings-json-v1 has an open or incomplete shape/,
+})
+
+class InstrumentError extends Error {}
+
+function run(command, args, options = {}) {
+  const result = spawnSync(command, args, { encoding: 'utf8', maxBuffer: 1 << 28, ...options })
+  if (result.status !== 0) throw new InstrumentError(`${command} ${args.join(' ')} 失敗(exit ${result.status}):${(result.stderr || result.error?.message || '').trim().slice(-600)}`)
+  return result.stdout
+}
+const git = (cwd, args, options = {}) => run('git', args, { cwd, ...options })
+const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
+const writeJson = (path, value) => writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`)
+const freshDir = (label) => {
+  const dir = mkdtempSync(join(tmpdir(), `upgrade-compat-${label}-`))
+  if (!dir || !existsSync(dir)) throw new InstrumentError(`mkdtemp 沒有建出資料夾(${label})`)
+  // 交易的 git 呼叫要 cwd 是唯一的真實路徑(macOS 的 /tmp → /private/tmp)
+  return realpathSync(dir)
+}
+
+/** 上一版的版號:這一版的 provider lifecycle 綁的那一版(immutableHead)。 */
+export function boundPreviousRelease(root = ROOT) {
+  const lifecycle = readJson(join(root, 'packages/governance/canonical/provider-lifecycle.json'))
+  const version = lifecycle?.immutableHead?.releaseVersion
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version || '')) throw new InstrumentError('provider-lifecycle.json immutableHead.releaseVersion 讀不到')
+  return version
+}
+
+/** 把一個來源變成「npm 打包後的 packages/design-system」那樣的資料夾,回傳它的路徑。 */
+export function packageRootFrom({ ref = null, tarball = null, workingTree = null }, label) {
+  const out = freshDir(label)
+  if (tarball) {
+    run('tar', ['-xzf', resolve(tarball), '-C', out])
+    const root = join(out, 'package')
+    if (!existsSync(join(root, 'package.json'))) throw new InstrumentError(`${tarball} 不是 npm tarball(沒有 package/package.json)`)
+    return root
+  }
+  if (ref) {
+    const exists = spawnSync('git', ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], { cwd: ROOT, encoding: 'utf8' })
+    if (exists.status !== 0) throw new InstrumentError(`讀不到 git ref ${ref}(CI 的 checkout 要 fetch-depth: 0 才有 tag)`)
+    const archive = spawnSync('git', ['archive', '--format=tar', ref, ...PACKAGE_PARTS.map((part) => `${DS_DIR}/${part}`)], { cwd: ROOT, maxBuffer: 1 << 30 })
+    if (archive.status !== 0) throw new InstrumentError(`git archive ${ref} 失敗:${archive.stderr}`)
+    const untar = spawnSync('tar', ['-x', '-C', out], { input: archive.stdout })
+    if (untar.status !== 0) throw new InstrumentError(`解開 ${ref} 失敗:${untar.stderr}`)
+    return join(out, DS_DIR)
+  }
+  const source = workingTree || join(ROOT, DS_DIR)
+  for (const part of PACKAGE_PARTS) {
+    if (!existsSync(join(source, part))) throw new InstrumentError(`工作樹缺 ${DS_DIR}/${part}`)
+    mkdirSync(dirname(join(out, part)), { recursive: true })
+    cpSync(join(source, part), join(out, part), { recursive: true, filter: (path) => !/[\\/]ds-canonical[\\/]\.claude(?:[\\/]|$)|__pycache__|\.pyc$/.test(path) })
+  }
+  return out
+}
+
+/** 依 product-template/manifest.json 把範本實體化到 dest(= init 寫給消費端的那棵樹)。 */
+function materializeTemplate(packageRoot, dest) {
+  const manifest = readJson(join(packageRoot, 'product-template/manifest.json'))
+  for (const file of manifest.files) {
+    const target = join(dest, file.path)
+    mkdirSync(dirname(target), { recursive: true })
+    writeFileSync(target, readFileSync(join(packageRoot, 'product-template/blobs', `${file.sha256}.blob`)))
+    chmodSync(target, Number.parseInt(file.mode, 8))
+  }
+  return manifest
+}
+
+const forkManifest = (packageRoot) => readJson(join(packageRoot, 'ds-canonical/fork/manifest.json'))
+
+/** 消費端的 npm 鎖檔:只寫 validateInstalledForkCorpus 讀的那幾筆(根與 npm 執行環境;同 scripts/tests/test-fork-governance.mjs 夾具)。 */
+function writeConsumerLock(repo, executionRuntime) {
+  const pkg = readJson(join(repo, 'package.json'))
+  pkg.devDependencies = { ...(pkg.devDependencies || {}), npm: executionRuntime.exactNpmVersion }
+  pkg.engines = { ...(pkg.engines || {}), node: `>=${executionRuntime.minimumNodeVersion}` }
+  writeJson(join(repo, 'package.json'), pkg)
+  writeJson(join(repo, 'package-lock.json'), {
+    name: pkg.name,
+    version: pkg.version,
+    lockfileVersion: 3,
+    requires: true,
+    packages: {
+      '': { name: pkg.name, version: pkg.version, dependencies: pkg.dependencies, devDependencies: pkg.devDependencies, engines: pkg.engines },
+      'node_modules/npm': {
+        version: executionRuntime.exactNpmVersion,
+        resolved: `https://registry.npmjs.org/npm/-/npm-${executionRuntime.exactNpmVersion}.tgz`,
+        integrity: 'sha512-A3eSBeF7eSqCa3kuXymOstWCI9uLMcNxZY7glJosUTnvLJMsV9w6V8Ikirx08w6ch5bYT6BbUsQmJMyEkCfdDA==',
+        dev: true,
+        bin: { npm: 'bin/npm-cli.js' },
+      },
+    },
+  })
+}
+
+function installPackage(repo, packageRoot) {
+  const target = join(repo, 'node_modules/@qijenchen/design-system')
+  rmSync(target, { recursive: true, force: true }) // 夾具在本支自己 mkdtemp 的資料夾裡
+  mkdirSync(dirname(target), { recursive: true })
+  cpSync(packageRoot, target, { recursive: true })
+}
+
+function setDesignSystemVersion(repo, version) {
+  const pkg = readJson(join(repo, 'package.json'))
+  for (const field of ['dependencies', 'devDependencies']) {
+    for (const name of ['@qijenchen/design-system', '@qijenchen/storybook-config']) {
+      if (pkg[field]?.[name]) pkg[field][name] = version
+    }
+  }
+  writeJson(join(repo, 'package.json'), pkg)
+}
+
+/**
+ * 以 previousRoot 的程式升到 candidateRoot 的套件。回傳 { ok, step?, message?, previousVersion, candidateVersion, steps }。
+ * 夾具與 import 失敗丟 InstrumentError;程式在某一步丟錯 = ok: false(紅)。
+ */
+export async function runPreviousProgramOnCandidate({ previousRoot, candidateRoot }) {
+  const previousVersion = readJson(join(previousRoot, 'package.json')).version
+  const candidateVersion = readJson(join(candidateRoot, 'package.json')).version
+  const work = freshDir('consumer')
+  const program = join(work, 'program')
+  const repo = join(work, 'repo')
+  materializeTemplate(previousRoot, program)
+  materializeTemplate(previousRoot, repo)
+  const old = {
+    ...(await import(pathToFileURL(join(program, 'scripts/refresh-fork-launchers.mjs')).href)),
+    ...(await import(pathToFileURL(join(program, 'scripts/verify-upgrade-evidence.mjs')).href)),
+  }
+  for (const name of ['validateInstalledForkCorpus', 'validateInstalledProviderTransition', 'authorizeDisposableProviderRefreshTransaction', 'refreshLaunchers',
+    'collectProviderMutationPaths', 'readInstalledTemplatePackageManifest', 'alignTemplateSecurityPins', 'stagedUpgradeOperations', 'stagedWorkspaceDependencyManifests', 'validateUpgradeOperations']) {
+    if (typeof old[name] !== 'function') throw new InstrumentError(`${previousVersion} 的程式沒有 ${name}(這支閘要照該版交易的形狀改)`)
+  }
+
+  // protected base:上一版建的 repo(範本 + 上一版套件 + 鎖檔),commit。
+  writeConsumerLock(repo, forkManifest(previousRoot).consumer.executionRuntime)
+  installPackage(repo, previousRoot)
+  git(repo, ['init', '--quiet'])
+  writeFileSync(join(repo, '.git/info/exclude'), 'node_modules/\n.governance-upgrade-journal.json\n')
+  git(repo, ['config', 'core.autocrlf', 'false'])
+  git(repo, ['add', '-A', '--', '.'])
+  git(repo, ['-c', 'user.name=upgrade-compat', '-c', 'user.email=upgrade-compat@example.invalid', 'commit', '--quiet', '--no-verify', '-m', 'protected base'])
+
+  let previousCorpus
+  let baseTemplate
+  try {
+    previousCorpus = old.validateInstalledForkCorpus(repo)
+    baseTemplate = old.readInstalledTemplatePackageManifest(repo)
+  } catch (error) {
+    throw new InstrumentError(`${previousVersion} 的套件在 ${previousVersion} 自己的程式下就驗不過 —— 夾具不對,不是候選版的問題:${error.message}`)
+  }
+
+  // 交易的 npm install 目標版:換套件、相依版號、範本管的安全釘版照舊程式對齊、npm 執行環境照目標宣告(npm install 重算鎖檔)。
+  installPackage(repo, candidateRoot)
+  setDesignSystemVersion(repo, candidateVersion)
+  const steps = []
+  const step = async (name, fn) => {
+    try {
+      const value = await fn()
+      steps.push(name)
+      return { value }
+    } catch (error) {
+      return { failed: { step: name, message: String(error?.message || error) } }
+    }
+  }
+  const finish = (failed) => ({ ok: !failed, previousVersion, candidateVersion, steps, ...(failed || {}) })
+
+  let r = await step('alignTemplateSecurityPins', () => {
+    const consumer = readJson(join(repo, 'package.json'))
+    const pins = old.alignTemplateSecurityPins({ consumer, baseTemplate, candidateTemplate: old.readInstalledTemplatePackageManifest(repo) })
+    writeJson(join(repo, 'package.json'), pins.manifest)
+    writeConsumerLock(repo, forkManifest(candidateRoot).consumer.executionRuntime)
+  })
+  if (r.failed) return finish(r.failed)
+  r = await step('validateInstalledForkCorpus(incoming)', () => {
+    const corpus = old.validateInstalledForkCorpus(repo)
+    if (corpus.evidence.releaseVersion !== candidateVersion) throw new Error(`incoming corpus release ${corpus.evidence.releaseVersion} ≠ ${candidateVersion}`)
+    return corpus
+  })
+  if (r.failed) return finish(r.failed)
+  const incomingCorpus = r.value
+  r = await step('validateInstalledProviderTransition', () => old.validateInstalledProviderTransition(previousCorpus, incomingCorpus))
+  if (r.failed) return finish(r.failed)
+  const providerTransition = r.value
+  r = await step('authorizeDisposableProviderRefreshTransaction', () => old.authorizeDisposableProviderRefreshTransaction({ projectDir: repo, verifiedCorpus: incomingCorpus, providerTransition }))
+  if (r.failed) return finish(r.failed)
+  const transactionCapability = r.value
+  r = await step('refreshLaunchers', () => {
+    const refresh = old.refreshLaunchers(repo, { dryRun: false, verifiedCorpus: incomingCorpus, providerTransition, transactionCapability })
+    if (refresh?.error || refresh?.skipped) throw new Error(`protected-base materializer did not converge:${refresh?.error || refresh?.skipped}`)
+    return refresh
+  })
+  if (r.failed) return finish(r.failed)
+  r = await step('validateUpgradeOperations', () => {
+    git(repo, ['add', '-A', '--', '.'])
+    const operations = old.stagedUpgradeOperations(repo)
+    const workspaceDependencyManifests = old.stagedWorkspaceDependencyManifests(repo, 'HEAD', candidateVersion, operations)
+    const retirementDeletes = providerTransition.retirements
+      .flatMap((retirement) => retirement.surfaces.map((surface) => ({ kind: surface.kind, path: surface.path, sha256: surface.sha256 })))
+      .sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0))
+    // buildUpgradeAuthority 另驗 npm provenance / toolchain(發版前不存在);validateUpgradeOperations 只讀下面這幾欄,其餘兩欄照形狀放 null。
+    return old.validateUpgradeOperations(operations, {
+      schemaVersion: 1,
+      previousCorpus: previousCorpus.evidence,
+      incomingCorpus: incomingCorpus.evidence,
+      provenance: null,
+      toolchain: null,
+      previousMaterialization: previousCorpus.manifest.consumer.materialization,
+      incomingMaterialization: incomingCorpus.manifest.consumer.materialization,
+      retirementDeletes,
+      workspaceDependencyManifests,
+    })
+  })
+  if (r.failed) return finish(r.failed)
+  r = await step('collectProviderMutationPaths', () => old.collectProviderMutationPaths(incomingCorpus.manifest))
+  return finish(r.failed)
+}
+
+function parseArgs(argv) {
+  const opts = { selftest: false, json: false }
+  for (const arg of argv) {
+    const m = /^--([a-z-]+)(?:=(.*))?$/.exec(arg)
+    if (!m) throw new InstrumentError(`看不懂的參數:${arg}`)
+    const [, key, value] = m
+    if (key === 'selftest' || key === 'json') opts[key] = true
+    else if (['previous', 'previous-package', 'candidate-ref', 'candidate-package', 'expect-red'].includes(key) && value) opts[key] = value
+    else throw new InstrumentError(`看不懂的參數:${arg}`)
+  }
+  return opts
+}
+
+const describe = (result) => (result.ok
+  ? `✅ ${result.previousVersion} 的升級程式 × ${result.candidateVersion} 的套件:${result.steps.length} 步全過(${result.steps.join(' → ')})`
+  : `❌ ${result.previousVersion} 的升級程式 × ${result.candidateVersion} 的套件:停在 ${result.step}\n   ${result.message}`)
+
+async function main(argv) {
+  const opts = parseArgs(argv)
+  const results = []
+  if (opts.selftest) {
+    // 對照組:已發布的 164 套件給 163 的程式,必須在 hookViews 封閉比對那一步紅(換掉這一步的判定、或夾具變弱都會在這裡露出)。
+    const control = await runPreviousProgramOnCandidate({
+      previousRoot: packageRootFrom({ ref: `v${CONTROL.previous}` }, 'control-previous'),
+      candidateRoot: packageRootFrom({ ref: CONTROL.candidateRef }, 'control-candidate'),
+    })
+    console.log(`對照組 ${describe(control)}`)
+    if (control.ok || control.step !== CONTROL.step || !CONTROL.message.test(control.message)) {
+      console.error(`❌ 對照組沒有照預期紅(預期停在 ${CONTROL.step}、訊息符合 ${CONTROL.message})—— 這支閘量不到它要量的東西`)
+      return 1
+    }
+    results.push({ control: true, ...control })
+  }
+  const previousVersion = opts.previous || boundPreviousRelease()
+  const previousRoot = packageRootFrom(opts['previous-package'] ? { tarball: opts['previous-package'] } : { ref: `v${previousVersion}` }, 'previous')
+  const actualPrevious = readJson(join(previousRoot, 'package.json')).version
+  if (actualPrevious !== previousVersion) throw new InstrumentError(`上一版套件是 ${actualPrevious},不是 ${previousVersion}`)
+  const candidateRoot = packageRootFrom(
+    opts['candidate-package'] ? { tarball: opts['candidate-package'] } : opts['candidate-ref'] ? { ref: opts['candidate-ref'] } : { workingTree: join(ROOT, DS_DIR) },
+    'candidate',
+  )
+  const result = await runPreviousProgramOnCandidate({ previousRoot, candidateRoot })
+  results.push(result)
+  console.log(describe(result))
+  if (opts.json) console.log(`UPGRADE-COMPAT-RESULT ${JSON.stringify(results)}`)
+  if (opts['expect-red']) {
+    const expected = new RegExp(opts['expect-red'])
+    if (!result.ok && expected.test(`${result.step}: ${result.message}`)) return 0
+    console.error(`❌ 預期紅且符合 /${opts['expect-red']}/,實際 ${result.ok ? '綠' : `紅在 ${result.step}`}`)
+    return 1
+  }
+  if (!result.ok) {
+    console.error('   這一版出貨的資料,上一版的程式讀不下 —— 消費端從上一版升上來會停在同一步。')
+    console.error('   改法:新欄位先讓上一版的程式收得下(讀法隨一版出貨),下一版才放進出貨的資料;fork manifest 的 hookViews 照 refresh-fork-launchers.mjs CONSUMER_HOOK_VIEW_KEYS 投影。')
+  }
+  return result.ok ? 0 : 1
+}
+
+if (isDirectRun(import.meta.url)) {
+  main(process.argv.slice(2)).then((code) => process.exit(code), (error) => {
+    console.error(`${error instanceof InstrumentError ? '儀器失效' : '執行錯誤'}:${error?.stack || error}`)
+    process.exit(2)
+  })
+}

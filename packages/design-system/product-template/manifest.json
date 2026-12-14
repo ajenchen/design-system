@@ -1410,7 +1410,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "042035aa086d3a618a3438ded661d2527d5531c80fdd5bb247dae1afef1b2cbe",
+      "sha256": "ff66f69880c89f9ef4bac7e3c988cadf4f2e181f157e6376ce376c6a8c16f267",
       "mode": "644"
     },
     {
@@ -1650,7 +1650,7 @@
     },
     {
       "path": "scripts/refresh-fork-launchers.mjs",
-      "sha256": "f90c976077ee1a89049fd108a0ef44cb9eeabf24660f4d787edb6c9cb7a88811",
+      "sha256": "bb256e7ecb6be57b54d0e432072e79e42025aebba5d8b1eca14cdadccfc45f72",
       "mode": "644"
     },
     {

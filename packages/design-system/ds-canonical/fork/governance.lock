@@ -1167,7 +1167,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/63061e05969667005020166ea2ae7df3c96663f7a928e7dd3eebc1471022df56.blob",
-      "sha256": "f90c976077ee1a89049fd108a0ef44cb9eeabf24660f4d787edb6c9cb7a88811",
+      "sha256": "bb256e7ecb6be57b54d0e432072e79e42025aebba5d8b1eca14cdadccfc45f72",
       "source": "scripts/refresh-fork-launchers.mjs",
       "classification": null,
       "destination": "scripts/refresh-fork-launchers.mjs"
@@ -1823,7 +1823,7 @@
     {
       "schemaVersion": 1,
       "file": "manifest.json",
-      "sha256": "8a2f823041f8a46c3fc75f3286d0ac3f361fe26403fb02c5a191b5dc4ef18dec",
+      "sha256": "bb29bdf03933a361ab1467a0357c1957e302fba1f4cd5c628d51b70c40d851a8",
       "source": null,
       "classification": null,
       "destination": null

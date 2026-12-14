@@ -75,6 +75,7 @@ import {
   assertSafeTree,
   canonicalRepositoryRoot,
   CONSUMER_CONTROL_PLANE_PATHS,
+  CONSUMER_HOOK_VIEW_KEYS,
   consumerControlPlaneAuthority,
   normalizeRepositoryRelative,
   pathEntryExists,
@@ -130,8 +131,20 @@ const DS_CHANGES_LEDGER_PATH = join(ROOT, 'packages/design-system/ds-changes.jso
 const UTILITY_REGISTRY_SCHEMA_PATH = join(ROOT, 'packages/design-system/src/tokens/utility-registry.schema.json')
 const STORY_BASELINE_REGISTRY_PATH = join(CANONICAL_ROOT, 'references/story-baseline-registry.json')
 const STORY_BASELINE_REGISTRY_SCHEMA_PATH = join(CANONICAL_ROOT, 'references/story-baseline-registry.schema.json')
+// 消費端 manifest 的 materializers = providers.json 的投影:hookViews 每一項只留 CONSUMER_HOOK_VIEW_KEYS 列的欄位
+// (每一個已發布版本的 refresh-fork-launchers.mjs 都收的形狀;理由寫在該表上方)。DS 自己的產生器才讀的欄位
+// (asyncHandlerField,BL-498)留在 providers.json,不進消費端。engine 沒列在表上 = 消費端讀不懂,停。
+const consumerMaterializerProjection = (catalog) => {
+  const projected = structuredClone(catalog)
+  for (const [id, materializer] of Object.entries(projected.hookViews || {})) {
+    const keys = CONSUMER_HOOK_VIEW_KEYS[materializer?.engine]
+    if (!keys) throw new Error(`providers.json canonical.materializers.hookViews.${id}: engine ${materializer?.engine} has no consumer manifest projection (refresh-fork-launchers.mjs CONSUMER_HOOK_VIEW_KEYS)`)
+    projected.hookViews[id] = Object.fromEntries(Object.entries(materializer).filter(([key]) => keys.includes(key)))
+  }
+  return projected
+}
 // 退役 mutable SessionStart bootstrap；現行相容 launcher 只做唯讀驗證與短狀態輸出。
-const LAUNCHER_NAMES = ['fork-governance-dispatcher.sh', 'inject_fork_governance_preamble.sh']
+const LAUNCHER_NAMES =['fork-governance-dispatcher.sh', 'inject_fork_governance_preamble.sh']
 const LAUNCHER_SOURCE_BY_NAME = Object.freeze({
   'approval-evidence.mjs': join(CANONICAL_ROOT, 'hooks/lib/approval-evidence.mjs'),
   'authority-decision-evidence.mjs': join(ROOT, 'packages/governance/src/authority-decision-evidence.mjs'),
@@ -1197,7 +1210,7 @@ export function buildCorpus({
     schemaVersion: 2,
     kind: 'provider-neutral-fork-manifest',
     providerRegistrySchemaVersion: providerRegistry.schemaVersion,
-    materializers: structuredClone(providerRegistry.canonical.materializers),
+    materializers: consumerMaterializerProjection(providerRegistry.canonical.materializers),
     discoveryPolicy: buildProviderDiscoveryPolicy(providerRegistry),
     providerLifecycle: authenticatedProviderLifecycle,
     providerAdapters,

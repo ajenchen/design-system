@@ -10,7 +10,7 @@
   "contractDigest": "sha256:5b73b489c7a3f24f83539f5ed5198b8a505ac0968b8b42f57bc2da6aa59f9d37",
   "files": [
     {
-      "hash": "sha256:7bcdf33ee9febf9bd26bd8cd9b9f6d2a7caf3c06376f63adc012c6c73f007e89",
+      "hash": "sha256:7d58495ad5434ad04e6300fb9d7959b87d19f0c6dd11db8738c08ff61f055ec5",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59910,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:d7ec641a1e1633a78408e1dabb64b11a3c76e697d62a8eddab8611eb73cc55a7",
+      "hash": "sha256:82d97c980b96693266bfb646a9c3e3dfacff62858c619f9eaeac4590aeda66ab",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 142637,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:cdb78c6caa1860cf1a6aa2eade040211c7078d6c95b2b4d7116a0ff4d96eff7f",
+  "inputDigest": "sha256:266a605107c8a1beef21edb5ac548ff9edfed060f99635210e3c8e903cf65f82",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:573f3e207e9a46d8c46d75f32b08715614245f934f6522f067efe0900d28f2c3",
+  "snapshotDigest": "sha256:4a814b149614625ed217f8f43ee146c58200979df75b88039ea9accec4052ef3",
   "sources": [
     {
       "hash": "sha256:5cfbf6d872b3de6782d8595b348cf11eeeab3cc4978f169c4128f07c51383cf6",
@@ -1498,12 +1498,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:120094bc7824308699ffef9163a0b20575c0887cbf60fbc492b04792a6184c86",
+      "hash": "sha256:4694ebd957daf37617779684adab6155aa4adc2da34a87b46b5273406cac3433",
       "id": "exact-fork-governance-builder",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/generators/build-fork-governance.mjs",
-      "size": 131282,
+      "size": 132307,
       "type": "file"
     },
     {
@@ -1516,12 +1516,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:f90c976077ee1a89049fd108a0ef44cb9eeabf24660f4d787edb6c9cb7a88811",
+      "hash": "sha256:bb256e7ecb6be57b54d0e432072e79e42025aebba5d8b1eca14cdadccfc45f72",
       "id": "exact-fork-launcher-refresher",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/refresh-fork-launchers.mjs",
-      "size": 155228,
+      "size": 156851,
       "type": "file"
     },
     {
@@ -2176,7 +2176,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:965e3dd58c663da140ce5cc3a9d47fc01b82d56912b704aa6db6c2b661bf414d",
+      "hash": "sha256:281da3a7d2f5c8e515e3bc84f9cccbf86ac708f0a811580660992767216f4c7c",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3639,8 +3639,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 984,
-      "hash": "sha256:8c85cd328ff56af15e24adb442f675ddacf1406179d1a0ca65e3fa6e86b9b6a4",
+      "files": 985,
+      "hash": "sha256:aecfc1c1f18181d1455aa5167b9b5d87bd63e15c29a2fe7d9910dba0b5ef050d",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

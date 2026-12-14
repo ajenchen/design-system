@@ -954,12 +954,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:120094bc7824308699ffef9163a0b20575c0887cbf60fbc492b04792a6184c86",
+      "hash": "sha256:4694ebd957daf37617779684adab6155aa4adc2da34a87b46b5273406cac3433",
       "id": "exact-fork-governance-builder",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/generators/build-fork-governance.mjs",
-      "size": 131282,
+      "size": 132307,
       "type": "file"
     },
     {
@@ -972,12 +972,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:f90c976077ee1a89049fd108a0ef44cb9eeabf24660f4d787edb6c9cb7a88811",
+      "hash": "sha256:bb256e7ecb6be57b54d0e432072e79e42025aebba5d8b1eca14cdadccfc45f72",
       "id": "exact-fork-launcher-refresher",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/refresh-fork-launchers.mjs",
-      "size": 155228,
+      "size": 156851,
       "type": "file"
     },
     {
@@ -1632,7 +1632,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:965e3dd58c663da140ce5cc3a9d47fc01b82d56912b704aa6db6c2b661bf414d",
+      "hash": "sha256:281da3a7d2f5c8e515e3bc84f9cccbf86ac708f0a811580660992767216f4c7c",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3095,8 +3095,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 984,
-      "hash": "sha256:8c85cd328ff56af15e24adb442f675ddacf1406179d1a0ca65e3fa6e86b9b6a4",
+      "files": 985,
+      "hash": "sha256:aecfc1c1f18181d1455aa5167b9b5d87bd63e15c29a2fe7d9910dba0b5ef050d",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
