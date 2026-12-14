@@ -19,7 +19,9 @@
 // 量不到的就不記紀錄(下次照跑),不猜:
 //   - 跑到一半出例外(uncaughtExceptionMonitor;含 import 不到模組、頂層 throw)、或被訊號殺掉沒跑到 exit;
 //   - 會讓輸入不只來自上面那幾類的動作:寫檔或改檔類的 fs 呼叫、可寫的 open、未列入的 fs 呼叫、child_process、
-//     worker_threads、網路(fetch / net)、process.chdir、讀 stdin、列舉整份 process.env;
+//     worker_threads、網路(fetch / net)、process.chdir、列舉整份 process.env;
+//   - 讀 stdin(process.stdin、fd 0、/dev/stdin 這類路徑)與遞迴列目錄(readdir / opendir 帶 recursive):前者沒有可比的
+//     指紋,後者的資料夾指紋只看第一層,子層新增會被當成沒變(BL-520 規格核對後補,M37「看不到就不准默默放行」);
 //   - 沒有 module.registerHooks 的 Node(< 22.15 / 23.5)。
 // 不追蹤時間:只給不讀時間的純靜態判定用(audit-content-quality.mjs 的 @gate-contract 寫明「純靜態、不讀時間」;
 //   extract-canonical-rules.mjs 只讀檔)。
@@ -175,18 +177,34 @@ const OPENS = new Set(['open', 'openSync', 'openAsBlob'])
 const FD_ONLY = new Set(['close', 'closeSync', 'read', 'readSync', 'readv', 'readvSync', 'write', 'writeSync',
   'writev', 'writevSync', 'fstat', 'fstatSync', 'fsync', 'fsyncSync', 'fdatasync', 'fdatasyncSync'])
 
+// 量不到的兩種讀法:stdin 沒有可比的指紋;遞迴列目錄的資料夾指紋只看第一層(子層新增會被當成沒變)。
+const STDIN_PATHS = new Set(['/dev/stdin', '/dev/fd/0', '/proc/self/fd/0'])
+const FD_READS = new Set(['read', 'readSync', 'readv', 'readvSync'])
+const readsStdin = (name, [target, options]) => {
+  if (target === 0) return true
+  const path = toPath(target)
+  if (path !== null && STDIN_PATHS.has(resolve(path))) return true
+  return name === 'createReadStream' && options !== null && typeof options === 'object' && options.fd === 0
+}
+const listsRecursively = (name, [, options]) => /^(?:readdir|opendir)/.test(name)
+  && options !== null && typeof options === 'object' && Boolean(options.recursive)
+
 function traced(name, original) {
   let wrapper
-  if (READS.has(name)) {
-    wrapper = function (...args) { noteInput(args[0]); return original.apply(this, args) }
-  } else if (OPENS.has(name)) {
+  if (READS.has(name) || OPENS.has(name)) {
     wrapper = function (...args) {
-      if (name === 'openAsBlob' || readOnlyFlags(typeof args[1] === 'function' ? undefined : args[1])) noteInput(args[0])
+      if (readsStdin(name, args)) noteUnmeasurable(`fs.${name} on stdin`)
+      else if (listsRecursively(name, args)) noteUnmeasurable(`fs.${name} recursive`)
+      else if (READS.has(name) || name === 'openAsBlob' || readOnlyFlags(typeof args[1] === 'function' ? undefined : args[1])) noteInput(args[0])
       else noteUnmeasurable(`fs.${name} for writing`)
       return original.apply(this, args)
     }
   } else if (FD_ONLY.has(name)) {
-    return original
+    if (!FD_READS.has(name)) return original
+    wrapper = function (...args) {
+      if (args[0] === 0) noteUnmeasurable(`fs.${name} on stdin`)
+      return original.apply(this, args)
+    }
   } else {
     wrapper = function (...args) { noteUnmeasurable(`fs.${name}`); return original.apply(this, args) }
   }

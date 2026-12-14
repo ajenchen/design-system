@@ -10,7 +10,7 @@
   "contractDigest": "sha256:5b73b489c7a3f24f83539f5ed5198b8a505ac0968b8b42f57bc2da6aa59f9d37",
   "files": [
     {
-      "hash": "sha256:c13a95dd1304bb72599bb5f3dd957a05b49f5114bd9877f6df2e5b3050942896",
+      "hash": "sha256:6d613ad337ec7e173a719cf8c964e920de76ef5896d534c0e82f61594772264b",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59910,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:fe215df3e1da3503ff5dc96e9b6cc056f94463014d3dab7617608a2870199176",
+      "hash": "sha256:d2b22f2876038f5f7f972817391c40a53566c3e50aa594a2acc730ceac1e45c4",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 142637,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:78250956a174739369e045103ad36dc0ffbb0175868020bd092769fad2030b43",
+  "inputDigest": "sha256:3aceab5436b3540229d5e14d1381bf2987dfee692eb66a37b6e04d829679c8bc",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:0edaf47f1c0a7606c74601073009bfdf5f8f7817e4d1309c0b56c8f4f0f3771e",
+  "snapshotDigest": "sha256:9408cae73e6c4db1dcf95ab8ba13d181b43067c2dc66cb51f77cdd53158a1e7f",
   "sources": [
     {
       "hash": "sha256:5cfbf6d872b3de6782d8595b348cf11eeeab3cc4978f169c4128f07c51383cf6",
@@ -686,7 +686,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:c3238649290d8db97d03fd42f60b21c04a7e6cfe6d3bc38db4f85efbeaf8d79b",
+      "hash": "sha256:2b4118f00c92e6b797f64d0962f1f4e188f5ea3dfff0ee21d97d27adaef26574",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3640,7 +3640,7 @@
         "scripts/generated/"
       ],
       "files": 984,
-      "hash": "sha256:18e8e7f71204896f4a3bd8b8926df2f0ff471d250c8a7e6f444db79619930435",
+      "hash": "sha256:219501dc4473d4bf5bbf5d1e02d16590a096f24329ef27eb9d7e73a1a0855292",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

@@ -229,5 +229,38 @@ else
   fail "BL-520 crash not recorded (stdout=$STDOUT_TEXT)"
 fi
 
+# 量不到的兩種讀法(BL-520 規格核對後補,M37「看不到就不准默默放行」):判成量不到、不留紀錄,下次照跑。
+# 遞迴列目錄:資料夾指紋只看第一層,子層新增一支有問題的檔 → 必須照跑並出聲(不當成「沒變」)。
+mkdir -p "$FIX/nested/deep"
+printf 'fine\n' > "$FIX/nested/deep/ok.story"
+cat > "$FIX/scripts/gates/static/audit-content-quality.mjs" <<'JS'
+import { readdirSync, readFileSync } from 'node:fs'
+for (const name of readdirSync('nested', { recursive: true }).map(String).sort()) {
+  if (name.endsWith('.story') && readFileSync(`nested/${name}`, 'utf8').includes('BAD')) console.log(`[P1] fixture finding ${name}`)
+}
+console.log('checked')
+JS
+run_skip
+printf 'BAD nested\n' > "$FIX/nested/deep/bad.story"
+run_skip
+if msg_has '[P1] fixture finding deep/bad.story'; then
+  pass 'BL-520 a check that lists a directory recursively is unmeasurable → a new file in a subdirectory still runs and speaks'
+else
+  fail "BL-520 recursive listing (stdout=$STDOUT_TEXT stderr=$STDERR_TEXT)"
+fi
+# 讀 stdin:沒有可比的指紋 → 什麼都沒改也照跑(第二次照樣出聲)。
+cat > "$FIX/scripts/gates/static/audit-content-quality.mjs" <<'JS'
+import { readFileSync } from 'node:fs'
+const input = readFileSync(0, 'utf8')
+console.log(`[P1] fixture finding stdin read (${input.length} bytes)`)
+JS
+run_skip
+run_skip
+if msg_has '[P1] fixture finding stdin read'; then
+  pass 'BL-520 a check that reads stdin is unmeasurable → it runs again even when nothing changed'
+else
+  fail "BL-520 stdin read (stdout=$STDOUT_TEXT stderr=$STDERR_TEXT)"
+fi
+
 printf '\nResults: %s PASS, %s FAIL\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]
