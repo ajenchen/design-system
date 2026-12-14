@@ -17760,7 +17760,9 @@
       "evidence": [
         "2026-12-14 workspace(TT)請求原文:notes/b163/triage-tt-2026-12-14-raw.md 第二則(要讓自己的測試 registry 退場前逐條對照六條;沒涵蓋的會回報、不自己留一套)。唯讀核對 workspace apps/repo-health/scripts/lib/app-examples-test-registry.mjs:3(https、要登入、沒帶就 401)、:28-35(classify local-packument / local-tarball / packument / tarball / other)、:86-98(驗 Authorization、轉送官方)屬實。",
         "2026-12-14 撤回「DS 發版讀回步驟檢查 TT 發布流程」:DS 是通用產品,讀單一產品 repo 內部檔 = 綁死特定產品、權責顛倒、其他產品照不到;改由產品自己 CI 的受管治理檢查判(user 回「照你建議」)。",
-        "2026-12-14 由 BL-511 拆出:user「這東西不是小小的嗎？為何要修那麼久？」「Hotfix可以盡快解決當務之急，其他排在下一版沒關係」→ hotfix 只做解卡核心,本項移到 0.1.0-beta.164;TT 已回 ENG-23 等本項編號再補列。"
+        "2026-12-14 由 BL-511 拆出:user「這東西不是小小的嗎？為何要修那麼久？」「Hotfix可以盡快解決當務之急，其他排在下一版沒關係」→ hotfix 只做解卡核心,本項移到 0.1.0-beta.164;TT 已回 ENG-23 等本項編號再補列。",
+        "defense-health/list-growth/gaps/22",
+        "2026-12-14 目標覆蓋核對(goal-review,claude-fable-5-2,合回 c3ad32b1)新增缺口 G-30(quality 塊,接手 BL-514):「下游裝不起來」這類錯不在出過的錯那張表、也不進下游回報趨勢(consumerReportTrend 只數 kind === consumer-report,scripts/lib/defense-health.mjs),缺口 21 → 22,由本項點名。"
       ],
       "quoteCoverage": [
         {
