@@ -1410,7 +1410,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "bdf25846cc4bf8e722c28caa7caee93d3a327ed175dc5d204b991cdacd70d796",
+      "sha256": "9932471ddf55cfc30bbf6830febf276bfd30ac2ba78fc5926b8dd872c1b7e486",
       "mode": "644"
     },
     {
@@ -1549,6 +1549,11 @@
       "mode": "644"
     },
     {
+      "path": "scripts/lib/fake-npm-mirror.mjs",
+      "sha256": "bf392f0d14877f34a47fbffe1ee9ce5c7b8194f91c5ee782d201cf61f9f3de87",
+      "mode": "644"
+    },
+    {
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
       "sha256": "66110c5175a1ddf4083f9a931a8c2767effc2de7a739ec554b392800dd5fbf5f",
       "mode": "644"
@@ -1576,6 +1581,21 @@
     {
       "path": "scripts/lib/provider-lifecycle.mjs",
       "sha256": "9aabb2c98efc454b8555308a34830e6590b034b10a63f76f788fbd4cf37ce7e7",
+      "mode": "644"
+    },
+    {
+      "path": "scripts/lib/registry-egress-gateway.mjs",
+      "sha256": "b59db053d6ad6f7b7f39fac036d49edb0283898c380c3ee349f02653817bb1a9",
+      "mode": "644"
+    },
+    {
+      "path": "scripts/lib/registry-install-runner.mjs",
+      "sha256": "be1cfd9633ec4cf447e8689e035715dbada91aea6223b4ba6124557e7c2fb0db",
+      "mode": "644"
+    },
+    {
+      "path": "scripts/lib/registry-install-verification.mjs",
+      "sha256": "fae5a5f3f9cfefd1720ae39274ecdc49fc876880f3421be6ae1302d0e02cfbf6",
       "mode": "644"
     },
     {
@@ -1686,6 +1706,11 @@
     {
       "path": "scripts/verify-consumer-css-entry.mjs",
       "sha256": "fb7689d36087d175d55f96f5fc6b2f924e99c3068cde7e1bc1c6c2201f77f605",
+      "mode": "644"
+    },
+    {
+      "path": "scripts/verify-registry-install.mjs",
+      "sha256": "5396cfb1d8670257ea4f5b32f4df63cb38b930f92a3ba0f8d2f69cc501a80253",
       "mode": "644"
     },
     {

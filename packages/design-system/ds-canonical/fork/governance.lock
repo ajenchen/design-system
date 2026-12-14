@@ -1038,6 +1038,14 @@
     },
     {
       "schemaVersion": 1,
+      "file": "consumer/managed-files/13de1117d739059852708c4cd6e268b5f740edaa16c95c18ca679a18c3eaf74e.blob",
+      "sha256": "bf392f0d14877f34a47fbffe1ee9ce5c7b8194f91c5ee782d201cf61f9f3de87",
+      "source": "scripts/lib/fake-npm-mirror.mjs",
+      "classification": null,
+      "destination": "scripts/lib/fake-npm-mirror.mjs"
+    },
+    {
+      "schemaVersion": 1,
       "file": "consumer/managed-files/145aab4b4fc470fc9ba7679b4a1d87d4f6a6d604940bd40f8d675c8af696498f.blob",
       "sha256": "909050998ef5ecaf06b14da32907207316455b04be82b00d57d0709cf86bea6a",
       "source": "scripts/lib/consumer-control-plane-policy.mjs",
@@ -1350,6 +1358,14 @@
     },
     {
       "schemaVersion": 1,
+      "file": "consumer/managed-files/ad079d8ec3ae0e9397fdd58ee4bb4520f88816bd9b3079a6bd26e4eb01e9ab0f.blob",
+      "sha256": "fae5a5f3f9cfefd1720ae39274ecdc49fc876880f3421be6ae1302d0e02cfbf6",
+      "source": "scripts/lib/registry-install-verification.mjs",
+      "classification": null,
+      "destination": "scripts/lib/registry-install-verification.mjs"
+    },
+    {
+      "schemaVersion": 1,
       "file": "consumer/managed-files/baeba9beebb63f0902c0655007734b403f91ed0f6d70c6f32f18288aadac0c28.blob",
       "sha256": "904bc4aacbd1c34f7717fa6929f7fc22c88135d48e015f5c0e139044f7966bf7",
       "source": "scripts/lib/tailwind-utility-worker.cjs",
@@ -1462,6 +1478,14 @@
     },
     {
       "schemaVersion": 1,
+      "file": "consumer/managed-files/f364c56131ea060a6e5630c502f5ddcef8eb064f3ad5712ca63c98b55ff70eff.blob",
+      "sha256": "5396cfb1d8670257ea4f5b32f4df63cb38b930f92a3ba0f8d2f69cc501a80253",
+      "source": "scripts/verify-registry-install.mjs",
+      "classification": null,
+      "destination": "scripts/verify-registry-install.mjs"
+    },
+    {
+      "schemaVersion": 1,
       "file": "consumer/managed-files/f4db6e616d5229aa7e700c6a3ace022cb9d90baae74e38ca65fce617f18e0d9b.blob",
       "sha256": "6969482588a25533dc1896be63c3c9629aced1cbeb745b99822db764682dc4a4",
       "source": "scripts/schemas/release-bom.schema.json",
@@ -1470,11 +1494,27 @@
     },
     {
       "schemaVersion": 1,
+      "file": "consumer/managed-files/f7d579edf37a929348faaf58238bb40bab5000de642a130c2df970d4c874cd7a.blob",
+      "sha256": "b59db053d6ad6f7b7f39fac036d49edb0283898c380c3ee349f02653817bb1a9",
+      "source": "scripts/lib/registry-egress-gateway.mjs",
+      "classification": null,
+      "destination": "scripts/lib/registry-egress-gateway.mjs"
+    },
+    {
+      "schemaVersion": 1,
       "file": "consumer/managed-files/faa128c26102415dc5345e68698efbbd28a395c35ee278dceae044cf430692b2.blob",
       "sha256": "0244e31dc3be5015bed3efd65a5a77086a2e4676e9ac79cd0801c8cde6a74fcd",
       "source": "scripts/lib/canonical-path-containment.mjs",
       "classification": null,
       "destination": "scripts/lib/canonical-path-containment.mjs"
+    },
+    {
+      "schemaVersion": 1,
+      "file": "consumer/managed-files/fd421afcc55cead7ffd70bd214db278a2c6cbd2609f67887925e656be09d31af.blob",
+      "sha256": "be1cfd9633ec4cf447e8689e035715dbada91aea6223b4ba6124557e7c2fb0db",
+      "source": "scripts/lib/registry-install-runner.mjs",
+      "classification": null,
+      "destination": "scripts/lib/registry-install-runner.mjs"
     },
     {
       "schemaVersion": 1,
@@ -1783,7 +1823,7 @@
     {
       "schemaVersion": 1,
       "file": "manifest.json",
-      "sha256": "14dc27aca5cd0ca5c203ab8b76afb548275dc00d035c65715d51980b652f4aa3",
+      "sha256": "e0408125760a43c7ab7041f7589583749255620c929d74ae64b8723f27a7c873",
       "source": null,
       "classification": null,
       "destination": null

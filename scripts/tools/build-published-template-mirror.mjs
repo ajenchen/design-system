@@ -95,6 +95,12 @@ const ALLOWLIST = [
   'scripts/lib/launch-browser.mjs',
   // launch-browser / audit-consumer-a11y 啟動對版瀏覽器、setup-governance 裝瀏覽器(BL-021,0.1.0-beta.164)
   'scripts/lib/playwright-runtime.mjs',
+  // 產品發版前的共用安裝驗證(BL-514,0.1.0-beta.164):入口 + 本體 + 它 import 的三支
+  'scripts/verify-registry-install.mjs',
+  'scripts/lib/registry-install-runner.mjs',
+  'scripts/lib/registry-install-verification.mjs',
+  'scripts/lib/registry-egress-gateway.mjs',
+  'scripts/lib/fake-npm-mirror.mjs',
   'scripts/lib/static-route-registry.mjs',
   'scripts/lib/browser-gate-markers.mjs',
   'scripts/lib/storybook-render-health.mjs',

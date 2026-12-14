@@ -400,6 +400,13 @@ const MANAGED_FILE_SOURCES = {
   'scripts/lib/launch-browser.mjs': join(ROOT, 'scripts/lib/launch-browser.mjs'),
   // BL-021(0.1.0-beta.164):Playwright 瀏覽器的解析 / 安裝 / 啟動唯一住處;launch-browser、audit-consumer-a11y、setup-governance 都 import 它。
   'scripts/lib/playwright-runtime.mjs': join(ROOT, 'scripts/lib/playwright-runtime.mjs'),
+  // BL-514(0.1.0-beta.164):共用安裝驗證。產品發版流程在 npm publish 前呼叫 `node scripts/verify-registry-install.mjs --candidate=<tgz>`
+  //(governance-check GOV-NPM-PUBLISH-001 要求);入口是薄包裝,本體與它 import 的三支一起出貨。
+  'scripts/verify-registry-install.mjs': join(ROOT, 'scripts/verify-registry-install.mjs'),
+  'scripts/lib/registry-install-runner.mjs': join(ROOT, 'scripts/lib/registry-install-runner.mjs'),
+  'scripts/lib/registry-install-verification.mjs': join(ROOT, 'scripts/lib/registry-install-verification.mjs'),
+  'scripts/lib/registry-egress-gateway.mjs': join(ROOT, 'scripts/lib/registry-egress-gateway.mjs'),
+  'scripts/lib/fake-npm-mirror.mjs': join(ROOT, 'scripts/lib/fake-npm-mirror.mjs'),
   // a11y-static-server.mjs 與 launch-browser.mjs 2026-12-13 起 import 它(本機開不了連接埠時改由瀏覽器請求攔截供檔,BL-464)。
   'scripts/lib/static-route-registry.mjs': join(ROOT, 'scripts/lib/static-route-registry.mjs'),
   'scripts/lib/browser-gate-markers.mjs': join(ROOT, 'scripts/lib/browser-gate-markers.mjs'),

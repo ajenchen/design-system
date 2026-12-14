@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "331851a5b38b0fbafa319bbc9ca19c55d3dfb5066b52b591ad79d787bb13fd08",
+    "forkCorpusLockSha256": "36f065fc41a303a446d993050fb63d1dfd6b650f6dae96de2d68bf8e3f327734",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "850bc27cc2ca4fa8d49f4f02a67ec129938d0334340cf9ed783597e65581aa74",
@@ -116,12 +116,16 @@
       "scripts/lib/consumer-control-plane-policy.mjs": "909050998ef5ecaf06b14da32907207316455b04be82b00d57d0709cf86bea6a",
       "scripts/lib/consumer-output-roots.mjs": "ea76bcb30d0d569d7e45e8da1a2811cfdc95518724ecc8d629a8f619b52d2696",
       "scripts/lib/exact-workspace-dependencies.mjs": "40161bac07da3ce65b59f6d1e5439c1c43f398b4305c1ad5a0e1309d287c812f",
+      "scripts/lib/fake-npm-mirror.mjs": "bf392f0d14877f34a47fbffe1ee9ce5c7b8194f91c5ee782d201cf61f9f3de87",
       "scripts/lib/governance-dependency-bootstrap.mjs": "66110c5175a1ddf4083f9a931a8c2767effc2de7a739ec554b392800dd5fbf5f",
       "scripts/lib/launch-browser.mjs": "ea71a29943461a5c0f0b84a41af581160972e0894d62313e72823ab4b8cc2a3b",
       "scripts/lib/npm-registry-mirror.mjs": "fd8667ea14f98edb893559dae4f8deb88817cfbd893a87f34e4acb3796e0f5ee",
       "scripts/lib/playwright-runtime.mjs": "09858db3043dcca2a729830130391ebd4cd0cb71b301f289a66d9ad975870602",
       "scripts/lib/product-workspaces.mjs": "09f8bf5922e3ad0487d7d9718655b788d5719ac78aa31efa9bc9b49b3bb16ea8",
       "scripts/lib/provider-lifecycle.mjs": "9aabb2c98efc454b8555308a34830e6590b034b10a63f76f788fbd4cf37ce7e7",
+      "scripts/lib/registry-egress-gateway.mjs": "b59db053d6ad6f7b7f39fac036d49edb0283898c380c3ee349f02653817bb1a9",
+      "scripts/lib/registry-install-runner.mjs": "be1cfd9633ec4cf447e8689e035715dbada91aea6223b4ba6124557e7c2fb0db",
+      "scripts/lib/registry-install-verification.mjs": "fae5a5f3f9cfefd1720ae39274ecdc49fc876880f3421be6ae1302d0e02cfbf6",
       "scripts/lib/static-route-registry.mjs": "18b373de201da826b793bcc031d6b5a9f1254be25f4af0d3107a57a3da7cd10e",
       "scripts/lib/storybook-render-health.mjs": "583beac441f2f2bc88630da73a00d38bfb4da0b1c1e11152b1e9a87030837418",
       "scripts/lib/storybook-static-snapshot.mjs": "8d6faeb845244da5374fa7839e1c4b516182d9a2046795ddfc3d95d75e10cfe3",
@@ -143,6 +147,7 @@
       "scripts/sync-all.mjs": "70b3258bae905ea402cd5e35faa7f739cc99457c7bcf7e200d4417f81ed3f2e6",
       "scripts/sync-exact-workspace-dependencies.mjs": "29ce6aaab16fd7a939eff6e556e8548291fad28df88d578627153c9508bf6e31",
       "scripts/verify-consumer-css-entry.mjs": "fb7689d36087d175d55f96f5fc6b2f924e99c3068cde7e1bc1c6c2201f77f605",
+      "scripts/verify-registry-install.mjs": "5396cfb1d8670257ea4f5b32f4df63cb38b930f92a3ba0f8d2f69cc501a80253",
       "scripts/verify-upgrade-evidence.mjs": "356192bce3375545f1b522ccd2a6e820e617cd34603a140d5ec027c139f531dd",
       "scripts/verify-upgrade-provenance.mjs": "2a13100733227233d30ba4e8cc80d8665216819978d118c16c254ae1eafc6f6b",
       "scripts/workflow-static-validation.mjs": "8e12bf2d73fc5e1200ddc6cc8437b27433fcd71f7d85d79b56756dcaac667305"
