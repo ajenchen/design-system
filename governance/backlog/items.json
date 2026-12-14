@@ -18322,6 +18322,24 @@
         "2026-12-13 BL-488 研究報告第二版 T7(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C8、第 8 節 T7);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])"
       ],
       "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+    },
+    {
+      "id": "BL-498",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "hook-latency-unmeasured",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-ontime"
+      },
+      "title": "hook 延遲沒量也沒優化:每次工具呼叫平均約 1.0 秒、PreToolUse:Bash p90 1.95 秒、PostToolUse:Edit p90 6.5 秒;官方的 if 過濾與 async 都沒用到",
+      "suggestion": "先依群組量延遲(transcript durationMs);兩支 diagnostic hook(log_governance_fires.sh、stop_passive_logging.sh)改 async,先驗下一回合 inject_pending_self_audit.sh 仍讀得到紀錄;Bash 上 5 支動作守門逐支先量再判 if 過濾(歷史指令新舊設定重播、擋下決定一致)",
+      "evidence": [
+        "2026-12-13 BL-488 研究報告第二版 T6(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C7、第 8 節 T6);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])"
+      ],
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
     }
   ]
 }
