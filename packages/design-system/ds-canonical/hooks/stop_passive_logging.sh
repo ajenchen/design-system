@@ -27,6 +27,13 @@
 #   遙測(只給人事後看)—— governance_prepare_runtime_state_dir,要 GOVERNANCE_TELEMETRY_OPT_IN=1:
 #     R3 metric-snapshots.jsonl(/governance-health 讀)。原本還有 R4 governance-drift.jsonl,2026-12-05 退役(見 R4 段)。
 #   兩個目錄都拿不到(READ_ONLY=1、沒有 adapter 又沒開遙測)才整支結束;只拿到一個就只跑那一類。
+#
+# 登記成 Stop 的獨立一組、照常同步(2026-12-14 BL-498):harness 對同一事件的各組並行跑、組內依序跑,
+#   本支原本排在 stop_self_audit 等三支前面同一組,它的時間整段加在每次 Stop 上;獨立一組後跟其餘三支並行,
+#   Stop 仍等全部同步組跑完才結束,所以下一回合 inject_pending_self_audit.sh 一定讀得到 R5 剛寫的 score-history。
+#   不改 async:實測(證據 governance/planning/2026-12-14-bl498-hook-latency-measurement.md)排隊訊息在本支寫完前就送出時,
+#   下一回合讀不到,有時永遠不注入(inject 的游標是秒級時間戳,同一秒寫的紀錄被當成已讀);
+#   而其餘 Stop hook 比本支慢的時候,async 也省不到牆鐘。
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {

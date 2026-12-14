@@ -42,9 +42,9 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "93b2103cb85668ee3e942ee285d92f945f59177aac0f95fc2d6c5dec0ab09194",
+    "forkCorpusLockSha256": "26987df5208a2a687ff6c3f7ed6d47e6524b46af855af7e21b2d2794e253d0d2",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
-    "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
+    "providerMaterializersSha256": "e77b21e40d2950ca208723bb0f1492cf437577106a0ce3ae232eacc223c055ca",
     "providerLifecycleSha256": "850bc27cc2ca4fa8d49f4f02a67ec129938d0334340cf9ed783597e65581aa74",
     "providerInventorySha256": "4db74c7028d2cba95d8dae2a8b5840b6a37718c72b1a5c52af67810003f60734",
     "executionRuntimeSha256": "d9377cc45308731f287d7b1711b7c38fc4e02ff8f84729bcbbf01bb52d136904",
@@ -72,7 +72,7 @@
     "mergeSurfaceDigests": {
       "claude": "b17888945b06f3433e8cbeb0b659d63e41dbd391906461b6453500d8ec8ecec1"
     },
-    "governanceCheckSha256": "d8a4677499c0822540cd59ce81a10a202886018a3391a77a06460f1b004a691b",
+    "governanceCheckSha256": "0614c67a098529a98fbf3c3aeb0bf5e809e9a9c9c270217371cb90ce6f95323a",
     "utilityRegistrySha256": "9836a3a187e69305248f2b137a090bfb33b6aeb51084ab794ac8dab27c6a1ca2",
     "sharedSkillsSha256": "af1c98f74fbfd33a0660454c43551e603f42193a839245b9cf644c39750ec53a",
     "sharedSkillCount": 12,
@@ -136,7 +136,7 @@
       "scripts/lib/worktree-fingerprint.mjs": "a2fe922b3be6ff1b782ffc7e76b0ebb61b3691ba9b46768c0d0349913228ce4a",
       "scripts/lint-ds-internal-imports.mjs": "7b59b6c8e139a25baceb593e136de12a6cdf69724edb5a42eee649ed07507ca2",
       "scripts/product-template-scaffold-lock.mjs": "be2a22ccfe01da55aebdadace45a6a863b428d5f2112b903303a47355d476a2e",
-      "scripts/refresh-fork-launchers.mjs": "73850b9c42080ab126d03230c538eb0c4e0318daca7e442f6f409fdaa84a1fd9",
+      "scripts/refresh-fork-launchers.mjs": "f90c976077ee1a89049fd108a0ef44cb9eeabf24660f4d787edb6c9cb7a88811",
       "scripts/release-bom-contract.mjs": "75d736f86c7f695dc88a1982d547998d510e8050c4847abe387227b6662b87c2",
       "scripts/schemas/product-template-scaffold-lock.schema.json": "1318af59f12546b3cda059a1d94923d9a969bef4c5a476ebb46e42f8c853d19a",
       "scripts/schemas/release-bom.schema.json": "6969482588a25533dc1896be63c3c9629aced1cbeb745b99822db764682dc4a4",

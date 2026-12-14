@@ -737,8 +737,11 @@ const validateProviderMaterializers = (catalog, label = 'provider materializers'
   for (const [id, materializer] of Object.entries(catalog.hookViews)) {
     validId(id, 'hookViews')
     if (materializer?.engine === 'json-hook-map-v1') {
-      exactKeys(materializer, ['baseTemplateContract', 'descriptionField', 'engine', 'hooksField', 'mergeStrategy'], `${label}.hookViews.${id}`)
+      // asyncHandlerField(BL-498)可省略;有寫就要是非空字串或 null(providers.schema.json hookMapMaterializer)
+      const hasAsync = Object.hasOwn(materializer, 'asyncHandlerField')
+      exactKeys(materializer, ['baseTemplateContract', 'descriptionField', 'engine', 'hooksField', 'mergeStrategy', ...(hasAsync ? ['asyncHandlerField'] : [])], `${label}.hookViews.${id}`)
       if (typeof materializer.hooksField !== 'string' || !materializer.hooksField) throw new Error(`${label}.hookViews.${id}.hooksField is invalid`)
+      if (hasAsync && materializer.asyncHandlerField !== null && (typeof materializer.asyncHandlerField !== 'string' || !materializer.asyncHandlerField)) throw new Error(`${label}.hookViews.${id}.asyncHandlerField is invalid`)
     } else if (materializer?.engine === 'json-hook-event-list-v1') {
       exactKeys(materializer, ['baseTemplateContract', 'descriptionField', 'engine', 'eventField', 'eventsField', 'groupsField', 'handlerArgvField', 'handlersField', 'matcherField', 'mergeStrategy'], `${label}.hookViews.${id}`)
       for (const field of ['eventField', 'eventsField', 'groupsField', 'handlerArgvField', 'handlersField', 'matcherField']) {

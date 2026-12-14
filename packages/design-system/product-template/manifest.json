@@ -1400,7 +1400,7 @@
     },
     {
       "path": "governance/bin/provider-hook-output-transport.mjs",
-      "sha256": "d3c4e64ee519247ee446238b277435f5f6a581ffa734197d8a3049b040cb09f1",
+      "sha256": "046a1131e518471b7eb0e63fd57fb74c5ad36f9c65bdf5fd7847a56e135f57a9",
       "mode": "644"
     },
     {
@@ -1410,7 +1410,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "ab6811bfd3ad8d79f5171ba3038bbaeba07f39ebea960d7641ecf8f602442b28",
+      "sha256": "f4957a7c42ef86ee842a80d9d16ac52dd534758f33c0b136b7ab27688ea4576e",
       "mode": "644"
     },
     {
@@ -1510,7 +1510,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "d8a4677499c0822540cd59ce81a10a202886018a3391a77a06460f1b004a691b",
+      "sha256": "0614c67a098529a98fbf3c3aeb0bf5e809e9a9c9c270217371cb90ce6f95323a",
       "mode": "755"
     },
     {
@@ -1650,7 +1650,7 @@
     },
     {
       "path": "scripts/refresh-fork-launchers.mjs",
-      "sha256": "73850b9c42080ab126d03230c538eb0c4e0318daca7e442f6f409fdaa84a1fd9",
+      "sha256": "f90c976077ee1a89049fd108a0ef44cb9eeabf24660f4d787edb6c9cb7a88811",
       "mode": "644"
     },
     {

@@ -1217,14 +1217,20 @@ export function materializeProviderHookConfig({
         : null
     if (config === null) throw new Error(`${provider.id}:unsupported hook-map merge strategy:${materializer.mergeStrategy} => ADAPTER-BLOCKED`)
     if (materializer.descriptionField !== null) config[materializer.descriptionField] = description
+    // async 群組:materializer 有 asyncHandlerField 才寫成 provider 的「不等這一群」欄位;沒有(null / 未宣告)= 那個 provider
+    // 沒有這種欄位,照常同步跑(registrations 只准遙測群 async,同步跑只是多等,判定不變)。
+    const asyncField = materializer.asyncHandlerField ?? null
+    const withAsync = (out, handler) => (handler.async === true && asyncField !== null ? { ...out, [asyncField]: true } : out)
     config[materializer.hooksField] = Object.fromEntries(Object.entries(hooks).map(([event, groups]) => [event, groups.map((group) => ({
       ...group,
       hooks: group.hooks.map((handler) => {
+        if (handler.async !== undefined && handler.async !== true) throw new Error(`${provider.id}:hook handler async must be true or absent => ADAPTER-BLOCKED`)
         if (Array.isArray(handler.argv)) {
           if (handler.command !== handler.argv.join(' ')) throw new Error(`${provider.id}:hook command and argv disagree => ADAPTER-BLOCKED`)
-          return { type: 'command', command: handler.command }
+          return withAsync({ type: 'command', command: handler.command }, handler)
         }
-        return handler
+        const { async: _async, ...rest } = handler
+        return withAsync(rest, handler)
       }),
     }))]))
     return config
@@ -1294,13 +1300,15 @@ export function buildProviderHookView({ providerId, registry = PROVIDER_REGISTRY
         eligibleDescriptors.push(descriptor)
       }
       if (eligibleDescriptors.length) {
-        const handler = commandForGroup
+        const command = commandForGroup
           ? commandForGroup(provider, { event, groupIndex, group, descriptors: eligibleDescriptors })
           : {
               type: 'command',
               command: hookGroupCommand(provider, event, groupIndex, group),
               argv: hookGroupArgv(provider, event, groupIndex, group),
             }
+        // registrations.json 群組 async(BL-498):交給 materializer,provider 有對應欄位才寫,沒有就照常同步。
+        const handler = group.async === true ? { ...command, async: true } : command
         projectedGroups.push({
           ...(group.matcher ? { matcher: projectMatcherForProvider(group.matcher, provider.id, registry) } : {}),
           hooks: [handler],

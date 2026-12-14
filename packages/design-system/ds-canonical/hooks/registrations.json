@@ -361,6 +361,7 @@
       },
       {
         "matcher": "Write|Edit|MultiEdit|Skill",
+        "async": true,
         "hooks": [
           {
             "kind": "hook",
@@ -376,13 +377,6 @@
       {
         "matcher": "",
         "hooks": [
-          {
-            "kind": "hook",
-            "hook": "stop_passive_logging.sh",
-            "runtime": "bash",
-            "outputMode": "diagnostic",
-            "transcript": "optional"
-          },
           {
             "kind": "hook",
             "hook": "stop_self_audit.sh",
@@ -402,6 +396,18 @@
             "hook": "stop_repository_text_checks.sh",
             "runtime": "bash",
             "outputMode": "governance-context"
+          }
+        ]
+      },
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "kind": "hook",
+            "hook": "stop_passive_logging.sh",
+            "runtime": "bash",
+            "outputMode": "diagnostic",
+            "transcript": "optional"
           }
         ]
       }

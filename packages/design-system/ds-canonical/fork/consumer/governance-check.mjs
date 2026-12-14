@@ -1978,8 +1978,13 @@ if (providerMaterializersValid) {
   }
   for (const [id, materializer] of Object.entries(providerMaterializers.hookViews)) {
     const idValid = /^[a-z][a-z0-9-]*-v[1-9][0-9]*$/.test(id)
+    // asyncHandlerField(BL-498)可省略;有寫就要是非空字串或 null(providers.schema.json hookMapMaterializer)
+    const hookMapKeys = ['baseTemplateContract', 'descriptionField', 'engine', 'hooksField', 'mergeStrategy']
     const shapeValid = materializer?.engine === 'json-hook-map-v1'
-      ? closedKeys(materializer, ['baseTemplateContract', 'descriptionField', 'engine', 'hooksField', 'mergeStrategy'])
+      ? (Object.hasOwn(materializer, 'asyncHandlerField')
+        ? closedKeys(materializer, [...hookMapKeys, 'asyncHandlerField'])
+          && (materializer.asyncHandlerField === null || (typeof materializer.asyncHandlerField === 'string' && materializer.asyncHandlerField.length > 0))
+        : closedKeys(materializer, hookMapKeys))
         && typeof materializer.hooksField === 'string' && materializer.hooksField.length > 0
       : materializer?.engine === 'json-hook-event-list-v1'
         ? closedKeys(materializer, ['baseTemplateContract', 'descriptionField', 'engine', 'eventField', 'eventsField', 'groupsField', 'handlerArgvField', 'handlersField', 'matcherField', 'mergeStrategy'])

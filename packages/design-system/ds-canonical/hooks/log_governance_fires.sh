@@ -17,6 +17,11 @@ set -uo pipefail
 #   governance_prepare_runtime_state_dir + governance_runtime_file_path(拒 symlink / hard link)。
 #   遙測沒開(預設)時在讀完 input 後立即結束,不再先跑 provider resolver。
 #
+# 登記成 async 群組(2026-12-14 BL-498;registrations.json PostToolUse 該群 "async": true):harness 不等它、下一步照走。
+#   只寫遙測、之後由 /knowledge-prune、/governance-health 讀,下一回合沒有人讀,所以不等也不會讀到半份;
+#   只有 provider 宣告了「不等這一群」的欄位才生效(providers.json materializer asyncHandlerField,codex 為 null → 照常同步)。
+#   官方文件:非互動(-p)模式結束時還沒跑完的 async hook 會被收掉,那一次的遙測可能少一筆。
+#
 # Size cap: if a log > 1 MB, rotate to <name>.YYYYMM (keeps inspection file tight).
 # Non-blocking; silent on success.
 

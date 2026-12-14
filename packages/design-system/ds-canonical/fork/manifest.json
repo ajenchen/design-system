@@ -32,14 +32,16 @@
         "hooksField": "hooks",
         "descriptionField": null,
         "mergeStrategy": "merge-hook-map-into-base-v1",
-        "baseTemplateContract": "claude-permission-policy-v1"
+        "baseTemplateContract": "claude-permission-policy-v1",
+        "asyncHandlerField": "async"
       },
       "command-hooks-json-v1": {
         "engine": "json-hook-map-v1",
         "hooksField": "hooks",
         "descriptionField": "description",
         "mergeStrategy": "replace-document-v1",
-        "baseTemplateContract": null
+        "baseTemplateContract": null,
+        "asyncHandlerField": null
       },
       "portable-event-list-json-v1": {
         "engine": "json-hook-event-list-v1",
