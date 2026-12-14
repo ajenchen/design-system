@@ -18310,7 +18310,7 @@
       "id": "BL-499",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "rootCause": "ci-storybook-built-per-job",
       "goalLink": {
@@ -18320,9 +18320,15 @@
       "title": "CI 瀏覽器閘每個 job 各建一次 Storybook / build:lib(ci.yml 中各出現 30 / 33 次),一次完整 PR CI 約 920–980 機器分鐘、瀏覽器閘佔 92%",
       "suggestion": "建一次、以 artifact 共用;先擴 scripts/lib/launch-browser.mjs 的 requireFreshStorybookBuild(現在以 mtime 判新舊,artifact 下載後可能失效)改驗建置寫入的 commit 等於 head,並做兩面對照(故意給舊 artifact 必紅);3 次 run 前後比機器分鐘",
       "evidence": [
-        "2026-12-13 BL-488 研究報告第二版 T7(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C8、第 8 節 T7);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])"
+        "2026-12-13 BL-488 研究報告第二版 T7(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C8、第 8 節 T7);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])",
+        "2026-12-14 實作(pkg/b164-ciartifact ff5fd681..74bf5fe5,基底 02ff86cc):ci.yml 新 job build-browser-artifact 只建一次(npm run build:lib + npm run build-storybook → scripts/lib/browser-build-artifact.mjs --pack → upload-artifact「browser-build」,保留 14 天,寫法照 pack-release-candidate);原本各自建置的 30 個瀏覽器 job(matrix 展開 60 格)改 needs [ci-scope, build-browser-artifact],兩個建置步驟換成 download-artifact + --restore;verify / full-suite 的 needs 也加上它,建置 job 失敗 → 下游 skipped → 必過 fan-in 與全套都紅(test-ci-steps-for-changes 判定表)。job 名與兩個必過檢查名不變(一次性核對器:job 46 → 47、原有 key / 名字 / matrix / if 全同,30 個 job 逐一有 needs、下載、緊接著還原、不再自建)。不改的:nested-dismiss / escape-focus-control / range-latest / film 本來就不建 Storybook;verify-static、pack-release-candidate、夜間照舊自建;datatable 三個 job 的參考(main)建置照舊。",
+        "2026-12-14 新鮮度:scripts/lib/launch-browser.mjs 的 requireFreshStorybookBuild 改以 build-info.json 的 commit 對 HEAD 判新舊(commit 相同時再比建置當時與現在的未提交改動),沒寫 commit 的建置才退回比 mtime;gen-build-info.mjs 多寫 dirty。還原端(--restore)要求 stamp 與 build-info 的 commit 都等於 HEAD、三棵樹逐檔大小等於打包清單、沒有多也沒有少(清單本身以「路徑 + 位元組數」整份算的 sha256 自我核對,不是逐檔內容雜湊;storybook-static-snapshot.mjs manifestDigest),否則 STALE-BUILD / INSTRUMENT-FAIL / MISSING-BUILD exit 2、不放回工作樹。兩面對照:test-launch-browser.mjs --lib=<02ff86cc 版> 6 項紅(舊 artifact 被判新鮮、對的 artifact 被判過時等);test-browser-build-artifact.mjs 對 3 份弄壞的副本(拿掉 stamp 比對 / 拿掉新鮮度守衛 / 兩者)各自 exit 1。",
+        "2026-12-14 release:auto 的 main CI 自動重跑(scripts/tools/release-orchestrator.mjs mainCiJobLacksVerdict):共用建置的上傳 / 下載步驟失敗也算「沒有裁決」(與安裝那一步同一族,artifact 服務的網路讀寫);還原那一步紅、建置本身紅照舊是裁決。release-workflow.test.mjs 釘住兩個步驟名、判定表加 7 格;拿掉那一條的副本 → 測試紅。",
+        "2026-12-14 前(main 最近 3 次完整 CI,各 92 個 job;GET /actions/runs/{id}/jobs?filter=latest 加總):run 49232040854 / 49085798045 / 49074211082 的 job 時間合計 939.5 / 925.4 / 925.1 機器分(計費 989 / 968 / 971),瀏覽器 job 878.1 / 870.4 / 872.8;build:lib 步驟 66 格合計 16.9 / 16.4 / 17.1 分,build-storybook 60 格 47.6 / 47.3 / 48.1 分。預估每次完整 run 淨省約 40 機器分;關鍵路徑多約 0.6–0.75 分(瀏覽器 job 改等建置 job),只選 0 個瀏覽器 job 的草稿 run 多付建置 job 約 2.5 機器分。",
+        "2026-12-14 後(同一方法,只量到 1 次完整 CI;其餘 2 次合併後由 0.1.0-beta.165 補量):PR #197 head fb930c40 的 CI run 49314707244,101 個 job 合計 913.8 機器分;同一個 PR 改前的 head f38b7cd4(run 49298059701,100 個 job)958.0 分 → 少 44.2 分(約 4.6%)。瀏覽器 job 864.5 → 818.2 分;新的 build-browser-artifact 1.7 分;下載 60 格合計 1.72 分、還原 60 格合計 0.30 分;build:lib 步驟 66 格 16.7 分 → 7 格 1.6 分;瀏覽器閘的 Storybook 建置 60 格 47.5 分 → 1 格 0.7 分。牆鐘(第一個 job 開始 → 最後一個結束)34.8 → 31.6 分(各 1 次,含排隊雜訊)。還原後沒有 STALE-BUILD(瀏覽器 job 全綠);瀏覽器 job 準備步驟順序不變(簽出 → Node → 裝依賴 → 下載 → 還原 → 閘)。量法同「前」:GET /actions/runs/{id}/jobs?filter=latest,各 job started_at → completed_at 加總,步驟同法。"
       ],
-      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a",
+      "doneRef": "0.1.0-beta.164"
     },
     {
       "id": "BL-498",

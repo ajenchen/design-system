@@ -1567,7 +1567,8 @@
         {"backlog":["BL-489"],"reason":"DS 自己的 CI(.github/workflows/release-recover.yml、scripts/gates/static/audit-workflow-security.mjs):Recover 補建 GitHub Release 後照 Release 原樣派範本同步,稽核守兩支寫入器之後的步驟一致;元件畫面與公開 API 不變。"},
         {"backlog":["BL-515"],"reason":"DS 自己的治理(packages/design-system/ds-canonical/hooks/stop_self_audit.sh Mechanism 10、consumer-feedback-triage 技能、記憶檔):對另一個 session 傳訊被拒時,先試 ListAgents → SendMessage 才請 user 轉貼;元件畫面與公開 API 不變。"},
         {"backlog":["BL-495"],"reason":"DS 自己的本機工具(scripts/lib/output-summary.mjs、ci-steps-for-changes、hooks 測試總跑、release:status):冗長輸出改印失敗摘要與全文路徑,CI 照舊印全文;元件畫面與公開 API 不變。"},
-        {"backlog":["BL-514"],"reason":"DS 自己的發布流程(.github/workflows/release.yml、scripts/gates/static/audit-workflow-security.mjs):只打包一次、八格平行驗證安裝、全部通過才用同一份檔案發布;另修 CI 測試紅。元件畫面與公開 API 不變。"}
+        {"backlog":["BL-514"],"reason":"DS 自己的發布流程(.github/workflows/release.yml、scripts/gates/static/audit-workflow-security.mjs):只打包一次、八格平行驗證安裝、全部通過才用同一份檔案發布;另修 CI 測試紅。元件畫面與公開 API 不變。"},
+        {"backlog":["BL-499"],"reason":"DS 自己的 CI(.github/workflows/ci.yml、scripts/lib/browser-build-artifact.mjs):瀏覽器閘共用一次建置。隨範本出貨的 scripts/lib/launch-browser.mjs 的建置新鮮度守衛改以建置記下的 commit 判新舊、storybook-static-snapshot.mjs 多一個讀未提交改動的函式;產品端沒有程式呼叫這個守衛,元件畫面與公開 API 不變。"}
       ]
     }
   }
