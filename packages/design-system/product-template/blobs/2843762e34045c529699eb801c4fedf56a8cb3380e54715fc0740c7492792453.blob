@@ -247,7 +247,11 @@ export function npmRegistryInstallNotices(policy, { skipped = [] } = {}) {
     `⚠️  GOV-NPM-REGISTRY-NOTICE:npm 鏡像 ${policy.registry}(${policy.configPath})。照常安裝,但請知道這幾點:`,
     ...http,
     ...closed,
-    '   鎖檔 SHA-512 照比、沒有放寬;要讓上面這些也擋得住,鏡像改用 https 並轉送 -/npm/v1/keys 與 -/npm/v1/security/advisories/bulk(README「Company npm registry mirror」)。',
+    '   鎖檔 SHA-512 照比、沒有放寬;要讓上面這些也擋得住,鏡像改用 https 並轉送 -/npm/v1/keys 與 -/npm/v1/security/advisories/bulk'
+      // 宣告封閉網路時 setup 一律不驗來源證明(governance-dependency-bootstrap.mjs runPolicyRegistrySignatureAudit 封閉網路分支):
+      // 它要的 Sigstore 信任根不在鏡像上,鏡像怎麼改都補不了 —— 只在這時多說這一句,沒宣告時 attestation 照常驗、不提。
+      + (policy.closedNetwork ? ';來源證明(attestation)另要連得到 Sigstore 信任根 tuf-repo-cdn.sigstore.dev,鏡像怎麼設都補不了' : '')
+      + '(README「Company npm registry mirror」)。',
   ]
 }
 

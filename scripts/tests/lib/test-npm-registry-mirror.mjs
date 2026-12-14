@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // BL-217:可設定的 npm registry 鏡像 —— 解析、比對、憑證、隔離環境、簽章 / 稽核 / 來源證明的退路,逐項兩面對照。
 // 不連網:鏡像與官方都以注入的假函式或本機假鏡像(scripts/lib/fake-npm-mirror.mjs,http 只在這裡用)代替。
-// 連網的端到端(全新專案經 TLS 假鏡像 npm 安裝 + setup:all + build + 四個對照組)在 CI 的
-// scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs(.github/workflows/ci.yml verify-fresh-consumer job)。
+// 連網的端到端在 CI 的 scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs(.github/workflows/ci.yml
+// verify-fresh-consumer job):全新專案經 TLS 假鏡像 npm 安裝 + setup:all + build + 三個對照組,另有要 token 的鏡像、
+// 明文 http、封閉網路各一輪(各一個全新專案),每一輪的對照組列在該閘檔頭 @gate-contract。
 
 import assert from 'node:assert/strict'
 import { createHash, createSign, generateKeyPairSync } from 'node:crypto'
@@ -496,6 +497,10 @@ test('plain http mirror: the reminder lists the limits (token line only with aut
   const httpsClosed = npmRegistryInstallNotices(readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: 'https://nexus.corp.example/', closedNetwork: true })), { skipped: ['registry 簽章:…'] })
   assert.doesNotMatch(httpsClosed.join('\n'), /明文 http/, 'https 鏡像只列沒做的檢查')
   assert.match(httpsClosed.join('\n'), /這次沒做的檢查/)
+  // 結尾句:「改 https 並轉送 keys / advisories」補不了封閉網路的來源證明 —— 宣告封閉網路才多說 Sigstore 那一句,沒宣告不說(兩面)
+  assert.match(both.at(-1), /來源證明\(attestation\)另要連得到 Sigstore 信任根 tuf-repo-cdn\.sigstore\.dev/)
+  assert.match(httpsClosed.at(-1), /tuf-repo-cdn\.sigstore\.dev/)
+  assert.doesNotMatch(lines.at(-1), /tuf-repo-cdn|來源證明/, '沒宣告封閉網路時 attestation 照常驗,結尾不提')
   const isolated = createIsolatedGovernanceNpmEnvironment({ PATH: process.env.PATH }, { registryPolicy: plain })
   try {
     assert.equal(isolated.env.NPM_CONFIG_REGISTRY, plain.registry)

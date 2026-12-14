@@ -17411,7 +17411,9 @@
       "evidence": [
         "2026-12-14 現況實測:readNpmRegistryPolicy 對 http://nexus.internal:8081/… 拒(GOV-NPM-REGISTRY-001)、https 收(mirror:true)、沒設定檔 = 官方 https;node --test scripts/tests/lib/test-npm-registry-mirror.mjs 15/15。受管安裝每步帶 --registry(governance-dependency-bootstrap.mjs:49–51),信任 = --use-system-ca(verified-exact-npm-runtime.mjs:121、:144),NODE_EXTRA_CA_CERTS 被剝(:171)。workspace(唯讀讀 GitHub tree):有 scripts/lib/npm-registry-mirror.mjs、沒有 governance/npm-registry.json;@qijenchen/app-examples publishConfig.registry = https://registry.npmjs.org/;app-examples-release.yml:20–21 用自己的 token 保護 https 測試 registry(apps/repo-health/scripts/lib/app-examples-test-registry.mjs,DS 沒有這支)。",
         "2026-12-14 實作者封閉網路兩面實測(reg 副本 tmp/bl511-closed-network-measure.log):鏡像轉送公鑰時 npm audit signatures 仍因先抓 Sigstore TUF 信任根而失敗(協調者核對 node_modules/npm/lib/utils/verify-signatures.js:37-41 initTUF、@sigstore/tuf dist/index.js forceCache 預設 false);鏡像不轉送時鎖定鏈 GOV-NPM-REGISTRY-002 失敗。兩種都與 http 無關(https 鏡像在同一封閉網路一樣),是 BL-217 鏡像支援原有限制 → 依 user 原則加「封閉網路」明確宣告。",
-        "2026-12-14 14:40 範圍拆段:實作者 ae22bbdb 改為第一段(hotfix 核心)15:00 交、第二段(共用驗證)不做;hotfix-163 session(local_74f31759)並行備分支。產品端 GOV-DS-WORKAROUND-003 只驗格式 ^BL-\\d{3}$(scripts/governance-check.mjs:3842、:3878-3882),GOV-DS-WORKAROUND-001(:3990-4001)在已裝 DS 帳本記為已解時擋 → 163 帳本必須寫 backlog [\"BL-511\"];hotfix 分支在 main 的 items.json 沿用 BL-511 這個編號(merge-point 取號會給 BL-475:scripts/gates/static/merge-point.mjs:47)"
+        "2026-12-14 14:40 範圍拆段:實作者 ae22bbdb 改為第一段(hotfix 核心)15:00 交、第二段(共用驗證)不做;hotfix-163 session(local_74f31759)並行備分支。產品端 GOV-DS-WORKAROUND-003 只驗格式 ^BL-\\d{3}$(scripts/governance-check.mjs:3842、:3878-3882),GOV-DS-WORKAROUND-001(:3990-4001)在已裝 DS 帳本記為已解時擋 → 163 帳本必須寫 backlog [\"BL-511\"];hotfix 分支在 main 的 items.json 沿用 BL-511 這個編號(merge-point 取號會給 BL-475:scripts/gates/static/merge-point.mjs:47)",
+        "2026-12-14 已知限制(實作者 8295598d 交件,hotfix-163 session 逐條讀程式核對):① 封閉網路在 CI 以「代理指向沒有服務的本機埠」模擬(verify-fresh-consumer-from-packed-release.mjs registryModeRound 的 deadProxy);② 鏡像的公鑰端點回任何錯誤(含 401)都當成沒提供公鑰(governance-dependency-bootstrap.mjs readRegistrySigningKeys catch → ok:false);③ http 鏡像上的升級(sync-all)沒有端到端證明:CI 的 http / 封閉網路兩輪只從用本 commit 新建的專案裝到建置,不跑升級。實作者同一份內容上的檢查(結束碼皆 0,各有拿掉判定會紅的對照組):test-npm-registry-mirror 17/17、test-verified-exact-npm-runtime 38 過 3 跳過、test-setup-provider-cli-toolchain 23/23。",
+        "2026-12-14 舊版 http 消費者怎麼拿到 163(hotfix-163 session 查證):升級交易讀的是 protected main 上的舊程式與設定(verify-upgrade-evidence.mjs reconstructExpectedUpgrade「下載來源只讀 protected base 提交的設定」;docs/04-ds-upgrade.md「the scripts that run during an upgrade are the ones on your protected main」)。實測:以 908917564(0.1.0-beta.162)的 scripts/lib/npm-registry-mirror.mjs 讀 http 設定 → GOV-NPM-REGISTRY-001「registry must use https://」,加 closedNetwork → GOV-NPM-REGISTRY-001「unknown key:closedNetwork」;163 兩者都收(plainHttp=true / closedNetwork=true)。所以舊專案先在連得到官方的地方升到 163(設定檔不放或用 https)再提交 http 設定;用 163 新建的專案由 CI http / 封閉網路兩輪涵蓋(init → setup:all → build)。"
       ],
       "quoteCoverage": [
         {
@@ -17425,17 +17427,25 @@
               "anchor": "A plain `http://` mirror installs normally"
             },
             {
-              "at": "template/ds-product-template/README.md:219",
+              "at": "template/ds-product-template/README.md:220",
               "anchor": "`\"closedNetwork\": true` (optional; only `true` is accepted"
             },
             {
               "at": ".github/workflows/ci.yml:4150",
               "anchor": "另加明文 http 與封閉網路(closedNetwork 宣告;"
+            },
+            {
+              "at": "template/ds-product-template/README.md:209",
+              "anchor": "`https://` and `http://` are accepted"
+            },
+            {
+              "at": "template/ds-product-template/docs/04-ds-upgrade.md:174",
+              "anchor": "A plain `http://` mirror and releases before 0.1.0-beta.163."
             }
           ],
           "review": {
             "verdict": "做到",
-            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+            "by": "規格核對(work-process 第 2 點):hotfix-163 session Opus 5.5 claude-opus-5-5(沒參與實作,2026-12-14)逐列對原話讀落地處原文;協調者另派的規格核對者(讀 8295598d = ebb1925c)回報 suggestion 1–4 做到,兩條必修(安裝提醒結尾句、測試檔頭)與兩件 user 看得到的(04 升級文件、舊版 http 消費者升級路徑)已在 pkg/hotfix-163 修正"
           }
         },
         {
@@ -17455,11 +17465,19 @@
             {
               "at": "scripts/data/published-template-mirror-policy.json:33",
               "anchor": "\"scripts/lib/npm-registry-mirror.mjs\""
+            },
+            {
+              "at": "scripts/lib/npm-registry-mirror.mjs:122",
+              "anchor": "export function normalizeNpmRegistryUrl("
+            },
+            {
+              "at": "scripts/lib/npm-registry-mirror.mjs:230",
+              "anchor": "export function npmRegistryInstallNotices("
             }
           ],
           "review": {
             "verdict": "做到",
-            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+            "by": "規格核對(work-process 第 2 點):hotfix-163 session Opus 5.5 claude-opus-5-5(沒參與實作,2026-12-14)逐列對原話讀落地處原文;協調者另派的規格核對者(讀 8295598d = ebb1925c)回報 suggestion 1–4 做到,兩條必修(安裝提醒結尾句、測試檔頭)與兩件 user 看得到的(04 升級文件、舊版 http 消費者升級路徑)已在 pkg/hotfix-163 修正"
           }
         },
         {
@@ -17479,6 +17497,14 @@
                 {
                   "at": "scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs:366",
                   "anchor": "for (const mode of ['http', 'closed'])"
+                },
+                {
+                  "at": "scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs:366",
+                  "anchor": "for (const mode of ['http', 'closed']) await registryModeRound("
+                },
+                {
+                  "at": "scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs:473",
+                  "anchor": "async function registryModeRound("
                 }
               ]
             },
@@ -17491,7 +17517,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+            "by": "規格核對(work-process 第 2 點):hotfix-163 session Opus 5.5 claude-opus-5-5(沒參與實作,2026-12-14)逐列對原話讀落地處原文;協調者另派的規格核對者(讀 8295598d = ebb1925c)回報 suggestion 1–4 做到,兩條必修(安裝提醒結尾句、測試檔頭)與兩件 user 看得到的(04 升級文件、舊版 http 消費者升級路徑)已在 pkg/hotfix-163 修正"
           }
         },
         {
@@ -17523,7 +17549,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+            "by": "規格核對(work-process 第 2 點):hotfix-163 session Opus 5.5 claude-opus-5-5(沒參與實作,2026-12-14)逐列對原話讀落地處原文;協調者另派的規格核對者(讀 8295598d = ebb1925c)回報 suggestion 1–4 做到,兩條必修(安裝提醒結尾句、測試檔頭)與兩件 user 看得到的(04 升級文件、舊版 http 消費者升級路徑)已在 pkg/hotfix-163 修正"
           }
         },
         {
@@ -17543,7 +17569,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+            "by": "規格核對(work-process 第 2 點):hotfix-163 session Opus 5.5 claude-opus-5-5(沒參與實作,2026-12-14)逐列對原話讀落地處原文;協調者另派的規格核對者(讀 8295598d = ebb1925c)回報 suggestion 1–4 做到,兩條必修(安裝提醒結尾句、測試檔頭)與兩件 user 看得到的(04 升級文件、舊版 http 消費者升級路徑)已在 pkg/hotfix-163 修正"
           }
         },
         {
@@ -17563,7 +17589,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+            "by": "規格核對(work-process 第 2 點):hotfix-163 session Opus 5.5 claude-opus-5-5(沒參與實作,2026-12-14)逐列對原話讀落地處原文;協調者另派的規格核對者(讀 8295598d = ebb1925c)回報 suggestion 1–4 做到,兩條必修(安裝提醒結尾句、測試檔頭)與兩件 user 看得到的(04 升級文件、舊版 http 消費者升級路徑)已在 pkg/hotfix-163 修正"
           }
         },
         {
@@ -17585,17 +17611,21 @@
               "anchor": "closedNetwork must be true"
             },
             {
-              "at": "template/ds-product-template/README.md:219",
+              "at": "template/ds-product-template/README.md:220",
               "anchor": "`\"closedNetwork\": true` (optional; only `true` is accepted"
             },
             {
               "at": "packages/design-system/package.json:7",
               "anchor": "\"version\": \"0.1.0-beta.163\""
+            },
+            {
+              "at": "scripts/setup-provider-cli-toolchain.mjs:1429",
+              "anchor": "for (const line of npmRegistryInstallNotices(registryPolicy, { skipped: skippedChecks })) console.error(line)"
             }
           ],
           "review": {
             "verdict": "做到",
-            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+            "by": "規格核對(work-process 第 2 點):hotfix-163 session Opus 5.5 claude-opus-5-5(沒參與實作,2026-12-14)逐列對原話讀落地處原文;協調者另派的規格核對者(讀 8295598d = ebb1925c)回報 suggestion 1–4 做到,兩條必修(安裝提醒結尾句、測試檔頭)與兩件 user 看得到的(04 升級文件、舊版 http 消費者升級路徑)已在 pkg/hotfix-163 修正"
           }
         },
         {
@@ -17606,7 +17636,7 @@
           "reason": "已答:還不是;產品一行呼叫的共用驗證 + 產品端受管規則落地(0.1.0-beta.164)、TT 在 164 升級 PR 改一次後才是",
           "review": {
             "verdict": "做到",
-            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+            "by": "規格核對(work-process 第 2 點):hotfix-163 session Opus 5.5 claude-opus-5-5(沒參與實作,2026-12-14)逐列對原話讀落地處原文;協調者另派的規格核對者(讀 8295598d = ebb1925c)回報 suggestion 1–4 做到,兩條必修(安裝提醒結尾句、測試檔頭)與兩件 user 看得到的(04 升級文件、舊版 http 消費者升級路徑)已在 pkg/hotfix-163 修正"
           }
         },
         {
@@ -17617,7 +17647,7 @@
           "reason": "安裝邏輯已是同一份(published-template-mirror-policy.json:33);發布驗證要 BL-514 的共用驗證落地才同一份",
           "review": {
             "verdict": "做到",
-            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+            "by": "規格核對(work-process 第 2 點):hotfix-163 session Opus 5.5 claude-opus-5-5(沒參與實作,2026-12-14)逐列對原話讀落地處原文;協調者另派的規格核對者(讀 8295598d = ebb1925c)回報 suggestion 1–4 做到,兩條必修(安裝提醒結尾句、測試檔頭)與兩件 user 看得到的(04 升級文件、舊版 http 消費者升級路徑)已在 pkg/hotfix-163 修正"
           }
         },
         {
@@ -17637,7 +17667,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+            "by": "規格核對(work-process 第 2 點):hotfix-163 session Opus 5.5 claude-opus-5-5(沒參與實作,2026-12-14)逐列對原話讀落地處原文;協調者另派的規格核對者(讀 8295598d = ebb1925c)回報 suggestion 1–4 做到,兩條必修(安裝提醒結尾句、測試檔頭)與兩件 user 看得到的(04 升級文件、舊版 http 消費者升級路徑)已在 pkg/hotfix-163 修正"
           }
         },
         {
@@ -17648,7 +17678,7 @@
           "to": "BL-514",
           "review": {
             "verdict": "做到",
-            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+            "by": "規格核對(work-process 第 2 點):hotfix-163 session Opus 5.5 claude-opus-5-5(沒參與實作,2026-12-14)逐列對原話讀落地處原文;協調者另派的規格核對者(讀 8295598d = ebb1925c)回報 suggestion 1–4 做到,兩條必修(安裝提醒結尾句、測試檔頭)與兩件 user 看得到的(04 升級文件、舊版 http 消費者升級路徑)已在 pkg/hotfix-163 修正"
           }
         },
         {
@@ -17699,7 +17729,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "規格核對(work-process 第 2 點;hotfix-163 session Opus 5.5 claude-opus-5-5,沒參與實作,2026-12-14):逐列對原話讀落地處原文與 ebb1925c 的實作、CI 接線;協調者另派的審查者結果回來後以其為準"
+            "by": "規格核對(work-process 第 2 點):hotfix-163 session Opus 5.5 claude-opus-5-5(沒參與實作,2026-12-14)逐列對原話讀落地處原文;協調者另派的規格核對者(讀 8295598d = ebb1925c)回報 suggestion 1–4 做到,兩條必修(安裝提醒結尾句、測試檔頭)與兩件 user 看得到的(04 升級文件、舊版 http 消費者升級路徑)已在 pkg/hotfix-163 修正"
           }
         }
       ],

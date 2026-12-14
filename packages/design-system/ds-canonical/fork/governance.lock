@@ -991,7 +991,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/lib/npm-registry-mirror.mjs",
-      "sha256": "826bdc9f713ba96e00b7d4c6afff5c8681765f6830235810ea41683880c52ce2",
+      "sha256": "2843762e34045c529699eb801c4fedf56a8cb3380e54715fc0740c7492792453",
       "source": "scripts/lib/npm-registry-mirror.mjs",
       "classification": null,
       "destination": null
@@ -1031,7 +1031,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/05f4e899b5ebd0a5c688d686bda68adb842c7556bbdcfb4d8535b1ceb519355b.blob",
-      "sha256": "826bdc9f713ba96e00b7d4c6afff5c8681765f6830235810ea41683880c52ce2",
+      "sha256": "2843762e34045c529699eb801c4fedf56a8cb3380e54715fc0740c7492792453",
       "source": "scripts/lib/npm-registry-mirror.mjs",
       "classification": null,
       "destination": "scripts/lib/npm-registry-mirror.mjs"
