@@ -1632,7 +1632,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:d1942df937c5757cb9e6e39c642aee6f00069f0ddf871e2ea91ca0b4fb919a4e",
+      "hash": "sha256:4cd562df7d05d74375a6dc0dd19f8bf5bc174f5ff5570db004f4e28aceaf0a49",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1750,7 +1750,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:2321118ce5b92031d6dc58f5ad506a904452276ea738b22ae36f8682e987e883",
+      "hash": "sha256:c174c44e5282e42e466a63812da550a6cea112a830ca4bb0802fc11e95e4cb39",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3063,12 +3063,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:6867081c6d336f9b2bd09542e4f1b29e2be9b55ba0b560e27d5a3302a0e3b018",
+      "hash": "sha256:b40c15bd14e73a3c899ab7191815c0e98297aa55beeac01a637589a210045921",
       "id": "release-workflow",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": ".github/workflows/release.yml",
-      "size": 19265,
+      "size": 19411,
       "type": "file"
     },
     {
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 981,
-      "hash": "sha256:a17a7375efafb6efe492b256586983c48c6a4744da5fc0fcf947bf435e8e5f9a",
+      "hash": "sha256:49df52968fdca9d9fa1777d0af08c2f3faf90455467050335186780372d76c98",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3204,12 +3204,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:9efde01c1aeec5c29c2d6072debdaf9bd1028a832e4179c082a8ccb628347ea6",
+      "hash": "sha256:a0026dd027ed5724f93638502e54d2b788ace4d1ea4f48e49a1492c0f4039c10",
       "id": "standard-release-workflow-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/release-workflow.test.mjs",
-      "size": 284093,
+      "size": 285005,
       "type": "file"
     },
     {

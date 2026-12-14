@@ -32,6 +32,13 @@ const JOB_RED = new Set(['failure', 'timed_out', 'startup_failure', 'action_requ
 
 /** 必過檢查的名字(GitHub ruleset 19814669 的 context;infra/governance/desired/github.json 同一字串) */
 export const FULL_SUITE_CHECK_NAME = 'Full suite(合併前 exact head 全套)'
+/**
+ * GitHub 上 job(check run)名能完整保留的長度,以 UTF-8 bytes 算。超過就被截短、尾巴接「...」,跟 ci.yml 展開的名字對不上 ——
+ * 全套判定讀成「少了 job」、必過檢查與 release-self-audit 的 fresh-consumer 以名字找 check run 也找不到(0.1.0-beta.164 PR #197 實測,
+ * 經過在 BL-514 evidence)。98、99 bytes 沒量到,取量得到的 97(保守)。
+ */
+// @value-source: governance/backlog/items.json:17893 「GitHub 實測把 100 bytes 的 job 名截成 97 bytes 再接「...」」
+export const GITHUB_JOB_NAME_MAX_BYTES = 97
 /** 草稿依改動那一輪,同一個 job 的名字(不是必過的 context) */
 export const FULL_SUITE_SELECTIVE_NAME = 'Full suite(依改動那一輪,不是全套)'
 /**
@@ -92,6 +99,9 @@ export function expectedCiJobNames(doc, { scopeCondition = ciScopeCondition } = 
       namesOf[key].push(name)
     }
   }
+  // 展開後超過 GitHub 能完整保留的長度 → 展不開(呼叫端當 unreadable、指名是哪一個),不默默判成「這一輪少了 job」
+  const tooLong = names.find((name) => Buffer.byteLength(name, 'utf8') > GITHUB_JOB_NAME_MAX_BYTES)
+  if (tooLong) return unreadable(`job 名「${tooLong}」${Buffer.byteLength(tooLong, 'utf8')} bytes,超過 GitHub 能完整保留的 ${GITHUB_JOB_NAME_MAX_BYTES} bytes(GitHub 會截短成尾巴「...」,跟這裡展開的對不上):把 job 名縮短`)
   const roots = Object.keys(jobs).filter((key) => key === FAN_IN_JOB || key === FULL_SUITE_JOB || String(jobs[key]?.name ?? '') === fullSuiteNameExpression())
   if (!roots.length) return { names, gating: [...names], why: null }
   const closure = new Set()

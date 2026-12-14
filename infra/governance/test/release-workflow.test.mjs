@@ -108,7 +108,7 @@ import {
   selectPublishedConsumerRun,
 } from '../../../scripts/tools/release-orchestrator.mjs'
 import { MAIN_CI_FULL_SUITE_STEP, fullSuiteStepStatus, mainCiJobIsFanIn, readFullSuiteState } from '../../../scripts/tools/release-orchestrator.mjs'
-import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, classifyFullSuite, expectedCiJobNames, fullSuiteNameExpression, runIsFullSuiteGreen } from '../../../scripts/lib/ci-full-suite.mjs'
+import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, classifyFullSuite, expectedCiJobNames, fullSuiteNameExpression, runIsFullSuiteGreen } from '../../../scripts/lib/ci-full-suite.mjs'
 import { scopeCondition as ciScopeCondition } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
 import { loadGovernanceBuildGraph } from '../../../scripts/gates/static/governance-build-graph.mjs'
 
@@ -3077,6 +3077,13 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.equal(one({ name: 'A', strategy: { matrix: { include: [{ x: 1 }] } } }).names, null, 'include → 展不開')
   assert.equal(one({ name: 'A ${{ github.sha }}' }).names, null, '名字有 matrix 以外的運算式 → 展不開')
   assert.equal(one({ name: 'A', if: "github.ref == 'refs/heads/main'" }).names, null, '判不出會不會跑的 if → 展不開')
+  // GitHub 截短超長的 job 名(0.1.0-beta.164 實測 100 bytes → 97 bytes +「...」):展開後超過上限 → 展不開並指名,不默默判成「這一輪少了 job」;
+  // 剛好上限照常;以 UTF-8 bytes 算(中文一字 3 bytes)
+  const fill = (bytes) => 'A'.repeat(bytes - Buffer.byteLength(' (x)'))
+  assert.match(one({ name: fill(GITHUB_JOB_NAME_MAX_BYTES + 1), strategy: { matrix: { m: ['x'] } } }).why ?? '', /bytes/, 'matrix 展開後超過上限 → 展不開')
+  assert.deepEqual(one({ name: fill(GITHUB_JOB_NAME_MAX_BYTES), strategy: { matrix: { m: ['x'] } } }).names, [`${fill(GITHUB_JOB_NAME_MAX_BYTES)} (x)`], '剛好上限 → 照常')
+  assert.equal(one({ name: '驗'.repeat(33) }).names, null, '中文 33 字 = 99 bytes → 展不開')
+  assert.deepEqual(one({ name: '驗'.repeat(32) }).names, ['驗'.repeat(32)], '中文 32 字 = 96 bytes → 照常')
   assert.deepEqual(expectedCiJobNames({ jobs: { 'verify-x': { name: 'X', needs: 'ci-scope', if: ciScopeCondition('verify-x') } } }).names, ['X'], '依改動選的 if 算會跑(全套時)')
   assert.equal(expectedCiJobNames({ jobs: { 'verify-x': { name: 'X', if: ciScopeCondition('verify-y') } } }).names, null, 'if 點名的是別的 job → 展不開')
 

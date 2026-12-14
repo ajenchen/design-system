@@ -4355,8 +4355,9 @@ jobs:
     #   全新:init + 鎖檔 + setup:all + 這個 repo 自己的 CI 步驟(governance:check / typecheck / lint:imports / build;封閉格另補 build-storybook)
     #   + 對照組,約 8–14 分;升級:上一版建 base + 升級交易 + 升級後 CI 步驟,約 10–16 分。
     #   舊的單一 job(全新 + 升級 dry-run 兩支)實測 2.3–3.3 分(run 47537436424 / 47528992749 / 47514808291),但它不跑 CI 步驟、不斷網。
-    # job 名稱不改;matrix 讓每格的 check run 名變成「<名稱> (<mode>, <round>)」(scripts/lib/ci-full-suite.mjs expectedCiJobNames)。
-    name: Verify fresh consumer(packed release → mirror install → setup:all → build)
+    # matrix 讓每格的 check run 名變成「<名稱> (<mode>, <round>)」(scripts/lib/ci-full-suite.mjs expectedCiJobNames)。名稱 2026-12-15 縮短:
+    # 原名接上最長一格是 107 bytes,GitHub 截成 97 bytes +「...」、兩對截完同名,release:auto 因此判不出全套(GITHUB_JOB_NAME_MAX_BYTES;BL-514)。
+    name: Verify fresh consumer(packed release → setup:all → build)
     needs: pack-release-candidate
     runs-on: ubuntu-24.04
     timeout-minutes: 25

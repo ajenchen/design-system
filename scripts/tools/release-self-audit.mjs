@@ -96,7 +96,7 @@ export const INFO_SOURCES = Object.freeze(['product-visible-changes'])
 /** 量的是「那一刻的 HEAD」的項目:record.headSha 必須等於現在的 HEAD(產品指紋只給 preview-binding)。 */
 export const HEAD_BOUND_SOURCES = Object.freeze(['git-worktree', 'pr-checks', 'version-bump', 'fresh-consumer', 'defense-health'])
 // ci.yml 合併前那一關(verify-fresh-consumer job)的 job 名稱;測試釘住它與 ci.yml 逐字一致。
-export const FRESH_CONSUMER_CHECK_NAME = 'Verify fresh consumer(packed release → mirror install → setup:all → build)'
+export const FRESH_CONSUMER_CHECK_NAME = 'Verify fresh consumer(packed release → setup:all → build)'
 // 0.1.0-beta.164(BL-514 / BL-516)起那一關是共用安裝驗證的 matrix(模式 × 回合),GitHub 的 check run 名 = 「<job 名> (<mode>, <round>)」,
 // 一格一個;要每一格都在這個 HEAD 上綠才算。名字的展開規則與 scripts/lib/ci-full-suite.mjs expectedCiJobNames 相同(測試逐字比對兩者)。
 export const FRESH_CONSUMER_CELL_NAMES = Object.freeze(FRESH_CONSUMER_MODES.flatMap((mode) => FRESH_CONSUMER_ROUNDS.map((round) => `${FRESH_CONSUMER_CHECK_NAME} (${mode}, ${round})`)))

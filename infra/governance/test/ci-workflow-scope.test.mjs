@@ -14,7 +14,7 @@ import { PINNED as CJK_FONT, decide as cjkFontDecide, fcListHasFamily, verifyDeb
 import { CJK_EM_RANGE, expectedCjkFamily, judgeCjkFont } from '../../../scripts/lib/cjk-font-probe.mjs'
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, browserJobsToScope, scopeCondition, selectableJobs } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
 import { managedScriptPathsOnDisk } from '../../../scripts/lib/script-placement.mjs'
-import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, expectedCiJobNames, fullSuiteNameExpression } from '../../../scripts/lib/ci-full-suite.mjs'
+import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, expectedCiJobNames, fullSuiteNameExpression } from '../../../scripts/lib/ci-full-suite.mjs'
 import { MODE_IDS as REGISTRY_INSTALL_MODES, ROUNDS as REGISTRY_INSTALL_ROUNDS } from '../../../scripts/lib/registry-install-verification.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -2273,4 +2273,33 @@ test('BL-340 選項 B:Full suite 必過檢查 —— 名字依 mode 分流、alw
     }
   }
   assert.deepEqual(clash, [], '別的 workflow 不得有同名 job(會造出同名的必過 context)')
+  // 每個 workflow 的每個 job 名(含 matrix 每一格)都不超過 GitHub 能完整保留的長度 —— 超過會被截短、尾巴接「...」,以名字找 check run 的
+  // 程式(全套判定、必過檢查、release-self-audit fresh-consumer)全部對不上(0.1.0-beta.164 PR #197:ci.yml 與 release.yml 各一個 matrix job 超過)。
+  // 展開沿用 expectedCiJobNames(單一 job、拿掉 if 與 needs);名字裡有 matrix 以外運算式的展不開,照實列出、不當成沒超過
+  const tooLong = []
+  const notExpanded = []
+  for (const file of readdirSync(resolve(ROOT, '.github/workflows')).filter((f) => /\.ya?ml$/.test(f))) {
+    const doc = loadYaml(readWorkflow(file))
+    for (const [id, other] of Object.entries(doc?.jobs ?? {})) {
+      if (file === 'ci.yml' && id === FULL_SUITE_JOB) continue
+      const one = expectedCiJobNames({ jobs: { [id]: { name: other?.name, strategy: other?.strategy } } }, { scopeCondition: null })
+      if (one.names) continue
+      if (/bytes/.test(one.why ?? '')) { tooLong.push(`${file} ${id}:${one.why}`); continue }
+      // 只有 include 的 matrix(expectedCiJobNames 不展):名字裡的 ${{ matrix.x }} 逐筆代換 include 的值,同樣量長度
+      const include = other?.strategy?.matrix?.include
+      const keys = Object.keys(other?.strategy?.matrix ?? {})
+      const template = String(other?.name ?? id)
+      const expressions = [...template.matchAll(/\$\{\{\s*([^}]*?)\s*\}\}/g)].map((m) => m[1])
+      if (Array.isArray(include) && keys.length === 1 && expressions.every((e) => /^matrix\.[\w-]+$/.test(e))) {
+        for (const row of include) {
+          const name = template.replace(/\$\{\{\s*matrix\.([\w-]+)\s*\}\}/g, (_, key) => String(row?.[key]))
+          if (Buffer.byteLength(name, 'utf8') > GITHUB_JOB_NAME_MAX_BYTES) tooLong.push(`${file} ${id}:${name}`)
+        }
+        continue
+      }
+      notExpanded.push(`${file} ${id}`)
+    }
+  }
+  assert.deepEqual(tooLong, [], `job 名超過 ${GITHUB_JOB_NAME_MAX_BYTES} bytes`)
+  assert.deepEqual(notExpanded, [], '展不開的 job 名(名字有 matrix 以外的運算式)要另想辦法量長度')
 })
