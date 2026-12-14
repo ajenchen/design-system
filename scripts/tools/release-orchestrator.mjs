@@ -9,7 +9,7 @@ import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, se
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
 import { classifyFullSuite, expectedCiJobNames, runIsFullSuiteGreen } from '../lib/ci-full-suite.mjs'
 import { fullOutputRequested, summarizeReleaseReport, writeFullOutput } from '../lib/output-summary.mjs'
-import { DEFENSE_MERGE_STOP, defenseMergeStop, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage } from '../lib/defense-health.mjs'
+import { DEFENSE_MERGE_STOP, defenseMergeStop, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage, readJobPages } from '../lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, resolve, join } from 'node:path'
@@ -1243,6 +1243,27 @@ export function latestCheckRows(items) {
   }
   return items.filter(item => winner.get(item.key) === item)
 }
+/**
+ * 一輪 workflow run 的 job 清單讀全(jobs API 一頁最多 100 筆;BL-499 之後 CI 一輪 101 個 job,只讀第一頁會漏掉第 101 個以後的 job)。
+ * request(path) → { ok, text };jobsPath = …/runs/<id>/jobs?…per_page=100(不帶 page)。逐頁讀到 total_count(沒有 total_count 就讀到不滿 100 筆的那一頁);
+ * 任一頁讀不到 / 不是 JSON / 讀完仍少於 total_count / 超過 maxPages → null(讀不到 ≠ 沒有,交給呼叫端 fail closed)。
+ * 一次並行補讀一批的版本在 lib/defense-health.mjs 的 readJobPages(趨勢那幾輪用它)。
+ */
+export function readRunJobs(request, jobsPath, { maxPages = 5 } = {}) {
+  const jobs = []
+  for (let page = 1; page <= maxPages; page += 1) {
+    const response = request(`${jobsPath}&page=${page}`)
+    let body = null
+    try { body = response?.ok ? JSON.parse(response.text) : null } catch { body = null }
+    if (!body || !Array.isArray(body.jobs)) return null
+    jobs.push(...body.jobs)
+    const total = Number.isInteger(body.total_count) ? body.total_count : null
+    if (total !== null ? jobs.length >= total : body.jobs.length < 100) return jobs
+    if (!body.jobs.length) return null
+  }
+  return null
+}
+
 export function shimCheckRows(repository, headSha, transport = curlGitHub) {
   const response = transport('GET', `repos/${repository}/commits/${headSha}/check-runs?per_page=100&page=1`)
   if (response.ok) {
@@ -1284,11 +1305,12 @@ export function shimCheckRows(repository, headSha, transport = curlGitHub) {
   if (!runsResponse.ok) return null
   const rows = []
   for (const run of JSON.parse(runsResponse.text).workflow_runs || []) {
-    const jobsResponse = transport('GET', `repos/${repository}/actions/runs/${run.id}/jobs?per_page=100`)
+    const runJobs = readRunJobs((path) => transport('GET', path), `repos/${repository}/actions/runs/${run.id}/jobs?per_page=100`)
     // BL-281 同族(2026-12-06):以前讀不到某一輪的 jobs 就 `continue` —— 那一輪的 check 從清單消失,
     // 「剩下的都綠」就被讀成全綠(讀不到 ≠ 沒有)。整份讀不齊 = 讀不到,交給呼叫端 fail closed。
-    if (!jobsResponse.ok) return null
-    for (const job of JSON.parse(jobsResponse.text).jobs || []) {
+    // 第 2 頁以後也要讀(readRunJobs):只讀第一頁時,第 101 個以後的 job 一樣會從清單消失。
+    if (!runJobs) return null
+    for (const job of runJobs) {
       rows.push({ job, run, startedAt: job.started_at, key: `${job.name}/${run.name}/${run.event}` })
     }
   }
@@ -1756,10 +1778,9 @@ export function planProtectedMainCiRerun(workflow, repository, sha, { curl = cur
   const [run] = red
   // 剛送出的重跑在 API 上可能還顯示舊的那一次(run_attempt 仍是 1)→ 不重送第二次,回頭等它開始
   if (requested.has(run.id)) return { rerun: true, note: `CI 執行 ${run.id} 的重跑已送出,等它開始` }
-  const jobsResponse = curl('GET', `repos/${repository}/actions/runs/${run.id}/jobs?per_page=100`)
-  if (!jobsResponse.ok) return { rerun: false, note: `讀不到 CI 執行 ${run.id} 的 jobs,不自動重跑` }
-  let jobs
-  try { jobs = JSON.parse(jobsResponse.text).jobs || [] } catch { return { rerun: false, note: `CI 執行 ${run.id} 的 jobs 不是 JSON,不自動重跑` } }
+  // 讀全每一頁(readRunJobs):只讀第一頁時,第 101 個以後有裁決的紅 job 看不到,會被誤判成「只有安裝失敗」而自動重跑
+  const jobs = readRunJobs((path) => curl('GET', path), `repos/${repository}/actions/runs/${run.id}/jobs?per_page=100`)
+  if (!jobs) return { rerun: false, note: `讀不到 CI 執行 ${run.id} 的完整 job 清單(讀不到、不是 JSON 或少於 total_count),不自動重跑` }
   const token = readToken()
   const decision = decideMainCiRerun({ runAttempt: run.run_attempt, jobs, tokenAvailable: Boolean(token) })
   const names = decision.redJobs.filter(job => !mainCiJobIsFanIn(job)).map(job => job.name).filter(Boolean).join(' / ') || '(讀不出名稱)'
@@ -2523,7 +2544,9 @@ export function readScheduledMonitors(repository, { github = null, githubBatch =
         const attempt = Number.isInteger(latest.run_attempt) ? latest.run_attempt : null
         ask(`repos/${repository}/actions/runs/${latest.id}/jobs?filter=latest&per_page=100`, response => {
           const jobs = response.ok && Array.isArray(response.body?.jobs) ? response.body.jobs : null
-          item.jobs = jobs && jobs.every(job => job && job.run_id === latest.id && (attempt === null || job.run_attempt === attempt)) ? jobs : null
+          // 只讀第 1 頁(排程 workflow 只有幾個 job):total_count 比讀到的多 = 不完整,照讀不到處理,不拿半份當全份
+          const complete = jobs && (!Number.isInteger(response.body?.total_count) || jobs.length >= response.body.total_count)
+          item.jobs = complete && jobs.every(job => job && job.run_id === latest.id && (attempt === null || job.run_attempt === attempt)) ? jobs : null
         })
       } else item.jobs = null
       const sawAll = Number.isInteger(runs.totalCount) && list.length >= runs.totalCount
@@ -2749,10 +2772,11 @@ export function readCiTimeoutHeadroom(repository, {
   if (!runJobs.length || (total !== null && runJobs.length < total)) {
     return { ok: false, run: runInfo, reason: `run ${run.id} 的 job 清單不完整(讀到 ${runJobs.length} / ${total ?? '?'})` }
   }
-  // 趨勢:其餘幾輪的 job 一次並行讀(每輪第 1 頁,100 筆;不完整的那一輪整輪丟掉、不拿半份當一個點)
+  // 趨勢:其餘幾輪的 job 一次並行讀(第 1 頁並行,超過 100 個 job 的那幾輪再一次並行補讀其餘頁 —— readJobPages;
+  // BL-499 之後每輪 101 個 job,只讀第 1 頁會把每一輪都判不完整、趨勢只剩 1 個點;補讀仍不完整的那一輪整輪丟掉、不拿半份當一個點)
   const older = recentRuns.slice(1).filter(item => item?.id)
   const batch = githubBatch || (paths => paths.map(path => github(path)))
-  const responses = older.length ? batch(older.map(item => `repos/${repository}/actions/runs/${item.id}/jobs?per_page=100`)) : []
+  const responses = older.length ? readJobPages(older.map(item => `repos/${repository}/actions/runs/${item.id}/jobs?per_page=100`), batch) : []
   const history = [{ runId: run.id, headSha: runInfo.headSha, runJobs }]
   older.forEach((item, index) => {
     const body = responses[index]?.ok ? json(responses[index]) : null

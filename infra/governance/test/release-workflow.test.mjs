@@ -87,6 +87,8 @@ import {
   decideMainCiRerun,
   mainCiJobLacksVerdict,
   planProtectedMainCiRerun,
+  readRunJobs,
+  shimCheckRows,
   readActionsRerunToken,
   GH_READ_ATTEMPTS,
   GH_READ_WAIT_MS,
@@ -794,6 +796,24 @@ test('CI 多輪耗時趨勢(BL-279 (c)):曾 ≥ 80% 或照斜率會在觀察窗�
   assert.deepEqual(batchPaths.map(path => /runs\/(\d+)/.exec(path)[1]), ['103', '102', '101', '100'], '最新一輪以外的幾輪一次並行讀')
   assert.equal(read.trend.requestedRuns, 5)
   assert.equal(read.trend.measuredRuns, 4, 'job 清單不完整的 run 101 整輪丟掉')
+  // 超過 100 個 job 的那一輪(BL-499 之後每輪 101 個):第 1 頁之外並行補讀第 2 頁,讀全就留下;第 2 頁讀不到 → 整輪丟掉
+  const pagedPaths = []
+  const pagedBatch = (failPage2) => paths => paths.map(path => {
+    pagedPaths.push(path)
+    const id = Number(/runs\/(\d+)\/jobs/.exec(path)[1])
+    const body = jobsBody(history.find(item => item.runId === id))
+    if (id === 101) return { ok: true, code: 200, text: JSON.stringify({ total_count: 9, jobs: body.jobs }) }
+    if (id !== 102) return { ok: true, code: 200, text: JSON.stringify(body) }
+    const at = body.jobs[0]
+    if (/&page=2$/.test(path)) return failPage2 ? { ok: false, code: 502, text: '' } : { ok: true, code: 200, text: JSON.stringify({ total_count: 101, jobs: [{ name: 'Verify browser(page two)', started_at: at.started_at, completed_at: at.completed_at, conclusion: 'success' }] }) }
+    const filler = Array.from({ length: 100 - body.jobs.length }, (_, i) => ({ name: `Filler ${i}`, started_at: at.started_at, completed_at: at.completed_at, conclusion: 'success' }))
+    return { ok: true, code: 200, text: JSON.stringify({ total_count: 101, jobs: [...body.jobs, ...filler] }) }
+  })
+  const paged = readCiTimeoutHeadroom('acme/ds', { github, githubBatch: pagedBatch(false), parseYaml, workflow: { automation: { ciWorkflow: { file: 'ci.yml' }, defaultBranch: 'main' } } })
+  assert.ok(pagedPaths.some(path => /runs\/102\/jobs\?per_page=100&page=2$/.test(path)), 'run 102 有補讀第 2 頁')
+  assert.equal(paged.trend.measuredRuns, 4, 'run 102 讀全(101 筆)留下;run 101 仍不完整丟掉')
+  const pagedFail = readCiTimeoutHeadroom('acme/ds', { github, githubBatch: pagedBatch(true), parseYaml, workflow: { automation: { ciWorkflow: { file: 'ci.yml' }, defaultBranch: 'main' } } })
+  assert.equal(pagedFail.trend.measuredRuns, 3, '第 2 頁讀不到 → run 102 不完整、整輪丟掉')
 })
 
 test('防線健康(BL-279):printReport 每輪印;排程升級沒人處理只在 release:auto 合併前擋;讀防線健康丟錯只變成一行量不到', async () => {
@@ -2636,6 +2656,22 @@ test('BL-121 main CI rerun: only no-verdict runs, once, only with the dedicated 
   const realRed = fake([gateRed, fanIn])
   assert.deepEqual(planProtectedMainCiRerun(workflow, 'ajenchen/design-system', 'a'.repeat(40), { curl: realRed.curl, readToken: () => 'github_pat_abc', requested: new Set() }), { rerun: false, note: null })
   assert.equal(realRed.calls.filter(call => call.method === 'POST').length, 0)
+  // job 清單超過 100 筆(BL-499 之後 CI 一輪 101 個):第 2 頁讀不到 = 清單不完整 → 不重跑(只讀第 1 頁會漏掉第 101 個以後的紅)
+  const truncated = (() => {
+    const calls = []
+    const curl = (method, path, options = {}) => {
+      calls.push({ method, path, token: options.token ?? null })
+      if (path.includes('/jobs') && path.endsWith('&page=2')) return { ok: false, code: 502, text: '' }
+      if (path.includes('/jobs')) return { ok: true, code: 200, text: JSON.stringify({ total_count: 101, jobs: [installDied, fanIn] }) }
+      if (method === 'POST') return { ok: true, code: 201, text: '' }
+      return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: [{ id: 77, path: '.github/workflows/ci.yml', conclusion: 'failure', run_attempt: 1 }] }) }
+    }
+    return { curl, calls }
+  })()
+  const cut = planProtectedMainCiRerun(workflow, 'ajenchen/design-system', 'a'.repeat(40), { curl: truncated.curl, readToken: () => 'github_pat_abc', requested: new Set() })
+  assert.equal(cut.rerun, false, 'job 清單不完整 → 不自動重跑')
+  assert.match(cut.note, /完整 job 清單/)
+  assert.equal(truncated.calls.filter(call => call.method === 'POST').length, 0)
 
   // 憑證值不出現在任何輸出 / 錯誤訊息:被拒(403)的 note、送不出去(curl 例外帶 spawnargs)的例外,兩面
   const secret = 'github_pat_SECRET_VALUE_123'
@@ -3376,4 +3412,40 @@ test('BL-288 第 5 步讀不到 ≠ 沒有:consumer 升級 PR / 升級分支三�
   assert.ok(buildPullRequestLookupArgs('o/r', 'pkg/b160').allStates.includes('100'), '全取,不再 --limit 1')
   const viaShim = lookupBranchPullRequest(BL281_REPO, 'pkg/b160', { read: fakeGitHubRest([[/\/pulls\?state=open/, []], [/\/pulls\?state=all/, [restPull({ number: 188, merged_at: null, merge_commit_sha: null }), restPull()]]]).read })
   assert.deepEqual([viaShim.state, viaShim.pullRequest.number, viaShim.pullRequest.state], ['found', 187, 'MERGED'], '經 shim:160 實況挑到已合併的 #187')
+})
+
+test('readRunJobs:jobs API 一頁 100 筆,照 total_count 逐頁讀全(BL-499 之後 CI 一輪 101 個 job);任一頁讀不到或讀完仍不足 → null', () => {
+  const job = (id) => ({ id, name: `Job ${id}` })
+  const pages = { 1: { total_count: 101, jobs: Array.from({ length: 100 }, (_, i) => job(i)) }, 2: { total_count: 101, jobs: [job(100)] } }
+  const asked = []
+  const request = (failPage) => (path) => {
+    asked.push(path)
+    const page = Number(/&page=(\d+)$/.exec(path)?.[1])
+    return page === failPage || !pages[page] ? { ok: false, code: 502, text: '' } : { ok: true, code: 200, text: JSON.stringify(pages[page]) }
+  }
+  const full = readRunJobs(request(null), 'repos/o/r/actions/runs/7/jobs?per_page=100')
+  assert.equal(full.length, 101, '兩頁合起來 101 筆')
+  assert.deepEqual(asked, ['repos/o/r/actions/runs/7/jobs?per_page=100&page=1', 'repos/o/r/actions/runs/7/jobs?per_page=100&page=2'])
+  assert.equal(readRunJobs(request(2), 'repos/o/r/actions/runs/7/jobs?per_page=100'), null, '第 2 頁讀不到 → null,不拿 100 筆當全份')
+  const short = (path) => ({ ok: true, code: 200, text: JSON.stringify({ total_count: 101, jobs: /&page=1$/.test(path) ? pages[1].jobs : [] }) })
+  assert.equal(readRunJobs(short, 'x?per_page=100'), null, '第 2 頁空的、仍少於 total_count → null')
+  const small = () => ({ ok: true, code: 200, text: JSON.stringify({ jobs: [job(1), job(2)] }) })
+  assert.equal(readRunJobs(small, 'x?per_page=100').length, 2, '沒有 total_count、不滿 100 筆 = 最後一頁')
+})
+
+test('shimCheckRows:check-runs 403 時由 runs → jobs 推導;jobs 超過 100 筆要讀到第 2 頁(第 101 個紅不能消失);第 2 頁讀不到 → null', () => {
+  const sha = 'b'.repeat(40)
+  const green = Array.from({ length: 100 }, (_, i) => ({ id: i, name: `Verify browser(part ${i})`, status: 'completed', conclusion: 'success', started_at: '2026-12-14T00:00:00Z' }))
+  const red = { id: 100, name: 'Verify browser(page two)', status: 'completed', conclusion: 'failure', started_at: '2026-12-14T00:00:00Z' }
+  const transport = (failPage2) => (method, path) => {
+    if (path.includes('/check-runs')) return { ok: false, code: 403, text: '' }
+    if (path.includes('/actions/runs?head_sha=')) return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: [{ id: 5, name: 'CI', event: 'pull_request' }] }) }
+    if (/\/runs\/5\/jobs\?per_page=100&page=2$/.test(path)) return failPage2 ? { ok: false, code: 502, text: '' } : { ok: true, code: 200, text: JSON.stringify({ total_count: 101, jobs: [red] }) }
+    if (/\/runs\/5\/jobs\?per_page=100&page=1$/.test(path)) return { ok: true, code: 200, text: JSON.stringify({ total_count: 101, jobs: green }) }
+    return { ok: false, code: 404, text: '' }
+  }
+  const rows = shimCheckRows('o/r', sha, transport(false))
+  assert.equal(rows.length, 101, '兩頁合起來 101 列')
+  assert.ok(rows.some(row => JSON.stringify(row).includes('Verify browser(page two)') && JSON.stringify(row).includes('fail')), '第 2 頁的紅 job 有列出來')
+  assert.equal(shimCheckRows('o/r', sha, transport(true)), null, '第 2 頁讀不到 → 整份讀不到(fail closed)')
 })

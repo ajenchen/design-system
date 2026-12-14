@@ -7492,7 +7492,7 @@
       "oldIds": [],
       "kind": "user-directed",
       "status": "in-progress",
-      "verifiedAt": "84eb821f7",
+      "verifiedAt": "a6c5f1aa3",
       "rootCause": "defense-trigger-model-missing",
       "title": "防線的觸發模型:決策表 / 清單 / 閘擴到技能與排程 / 確定性檢查進 PR CI(deep audit 讀同一 commit 的 CI 結果、不重跑)/ release:status 防線健康(含多輪耗時趨勢、/governance-health 月度觸發、人為觸發的「該由人看」、從沒成功過或排程連紅又沒人點名 → 合併前停)/ 門檻出處 已在 0.1.0-beta.161 落地;只剩(全部在 scripts/gate-reachability-baseline.json 凍結名單,只准縮):(1) 會擋的 hook 的 CI 那一份已清空(hooksWithoutCiCopy 31 → 0;check_propose_discipline.sh 的 r3 由 scripts/propose-discipline-ci-invariant.mjs 在 PR CI 重判,r1 / r2 判回覆文字、不進 commit);剩讀回 hook-ci-replay 六片的第一次 CI:任一片 > 12 分就再加片(先把新檔模式與 r3 移出最重的第 0 片),六片 job 時間加總 ÷ 有效並行 22 > 3 分就照 T4 改排程(規格核對重算:本機同價多 2.5–3.2 分、Linux 便宜 2 倍時 1.2–1.6 分);(2) 寫死的門檻 116 個沒有出處(unsourcedThresholds,每筆「id=值」改值即紅;逐列讀旁註、拿值 + 概念重搜規格 / 規則 / 契約後:量具參數規格沒寫 103〔其中同值不同義 5〕、抽成共用出口後的單一份 8〔含外層保留 60 秒、npm 下載與 audit 共用的重試 3 次 / 退避 2 秒〕、同值多處要先分哪些同義 1〔waived-self-review 16 MiB 輸入上限:不在出貨清單,repo 72 行〔規格核對實測〕、部分複本刻意自足不能 import〕、code-quality-audit 三列與 SKILL 表 / hook 互指交協調者 3、可實測未量 1〔radio-group MIN_HORIZONTAL_GROUPS,要建 storybook 跑一次〕;另 19 個不是判準的常數逐行標 @value-role〔fixture 10 / control-injection 6 / output-cap 3〕,不進名單,數量印在防線健康;有出處的 44 個 @value-source 連那一句記〔檔:行 + 逐字句〕,規格改了那一句閘就紅並指名);(3) 觸發暫時偏離 4 列(triggerDeviations:a11y-and-size / visual-regression 兩支排程、deep audit 的 bundle-size / published-live-deploy 兩條指令;a11y-and-size 與 bundle-size 兩列的理由「size-limit 紅」所指的 Button / AppShell / Dialog 超標已由 size 包修回上限內,照該列歸位條件重跑 size-limit 全綠後接進 PR);(4) 人為觸發 22 列裡 2 列還沒有到期條件(humanRowsWithoutDue:bug-fix-rhythm / story-writing —— 窄條件〔元件畫面 / 互動、範例 UI 結構、規格意思有變〕用路徑寫不出;已宣告 20 列:requested 13、chained 5〔防線健康併在 parent 那一行印「連帶該跑」,不印「該由人看」〕、added 1、changed + runBy ai 1〔canonical-reviewer:改治理 canonical 檔時由 AI 跑,印「🔧 該跑」,不給人看〕);另 (5) dogfood-prepublish-verify 接進 PR CI(ci.yml verify-fresh-consumer)後,讀回第一次 CI 結果並補「弄壞一次看它紅」的對照組(本機設 npm_config_cache 加 registry 白名單就跑得了,規格核對再驗已實跑 DOGFOOD PASS,對照組不必等 CI);(7) 唯一的日期型到期閘在 PR CI 釘時鐘跑,真時鐘只在 /knowledge-prune(180 天機械觸發一次),沒有排程;(9) 規格核對非必修記在證據(recordOnly)(10) GitHub 端保護設定(desired/github.json 三個 profile)沒有任何排程 / 發版步驟做 live 比對:protection:* 三列照實進觸發偏離(triggerDeviations 4 → 7),歸位 = 排程 workflow 帶唯讀 token 跑 check-branch-protection.mjs --check 連 2 次綠",
       "source": [
@@ -7595,7 +7595,9 @@
         "defense-health/list-growth/valueRoles/20",
         "2026-12-13 0.1.0-beta.162 收尾 release:status(HEAD 260d5fa1d):凍結名單 nightlyOnly 1 → 3(verify-mirror-release.mjs、verify-published-deploy.mjs)、elsewhereOnly 0 → 2(verify-backlog.mjs、verify-preview-head.mjs)—— 兩支、兩支都是 BL-315 (4) 搬檔後以新路徑分類才進名單,觸發面沒變;照觸發模型逐支判要不要進 PR CI",
         "defense-health/list-growth/nightlyOnly/3",
-        "defense-health/list-growth/elsewhereOnly/2"
+        "defense-health/list-growth/elsewhereOnly/2",
+        "2026-12-14 0.1.0-beta.164 hotfix(PR #197,b0a5f8c3 讀 release:status):scripts/data/gate-reachability-baseline.json 的 valueRoles 20 → 23,新增三筆都是 output-cap —— governance-check.mjs:WORKFLOW_SOURCE_MAX_BYTES 與 WORKFLOW_SCRIPT_MAX_DEPTH(ebeb4011,BL-514 產品治理檢查讀 workflow 原始碼的大小與遞迴深度上限)、lib/output-summary.mjs:MAX_LINES(7794a6bd,BL-495 冗長輸出改印摘要時保留的行數);三者都是限制讀取 / 輸出量的上限、不是通過與否的判準,逐行有 @value-role 理由。凍結名單變長要重新點名(scripts/lib/defense-health.mjs:138),下一條是 release:status 要的鍵",
+        "defense-health/list-growth/valueRoles/23"
       ],
       "quoteCoverage": [
         {
@@ -15471,9 +15473,12 @@
         "defense-health/check-total/scripts-mjs/870",
         "defense-health/overlap/Verify static(tsc + tests + build) › Focused governance and release SSOT checks",
         "2026-12-13 支數 868 → 870:BL-464 新增 scripts/lib/static-route-registry.mjs(本機開不了連接埠時的請求攔截供檔登記處)與它的測試 scripts/tests/lib/test-static-route-registry.mjs(規格核對必修後改名,對齊受測檔) —— 前者是新功能的模組、不是檢查,後者是它的兩面對照,都不是可併的重複檢查",
-        "2026-12-13 協調者(knowledge-prune D1 檢查版逐支判,唯讀代理判、協調者讀報告):git diff --name-status -M v0.1.0-beta.161 HEAD -- scripts 的 A 共 59 支 .mjs,其中 18 支是 BL-315(fcb27877d)搬家、相似度低於 50% 被拆成刪 + 增(-M10% 與同檔名舊路徑 scripts/<同檔名> 核對),真新增 41 支、真刪 5 支(consumer-pr-open、consumer-run-approve、enable-agent-push、gen-codex-a1b-brief、release-published-integrity),41 − 5 = 834 → 870。41 支:檢查 10、對照測試 13、功能模組 14、工具 4;判定留 40、可併 1(見標題)、該退場 0、沒有執行面 0(6 支配對測試只在 infra/governance/providers/harness-source-inventory.json 的夜間 lane 執行,ds-dev-warning-invariant 經 test:public-surface、board-scroll-edge-invariant 經 test:board-scroll-edge、static-route-registry 測試經 test:static-route-fallback 間接串接)。看過重疊判留:calendar-detail-viewport-invariant 與 overlay-placement-invariant 的 V/P 同驗 elevation 規格「擺放」第 3 條,前者另有 S / N 與真行事曆實量、是 BL-351 回歸錨,後者另有 F/W/E 多家族;script-placement-invariant 判分類、repository-hygiene-invariant R9 只數量。ci.yml 頂層 job 42 → 45 的三個:ci-scope(選 job,非檢查)、full-suite(只在全套那一輪出現必過名字,併進 verify 會失去分流)、verify-nightly-harness-for-changes(夜間測試依 import 閉包前移到 PR,夜間仍兜底)—— 都留。價值閘:可併候選收益小、風險中,不是 user 看得到的錯 / CI 紅,本版不動"
+        "2026-12-13 協調者(knowledge-prune D1 檢查版逐支判,唯讀代理判、協調者讀報告):git diff --name-status -M v0.1.0-beta.161 HEAD -- scripts 的 A 共 59 支 .mjs,其中 18 支是 BL-315(fcb27877d)搬家、相似度低於 50% 被拆成刪 + 增(-M10% 與同檔名舊路徑 scripts/<同檔名> 核對),真新增 41 支、真刪 5 支(consumer-pr-open、consumer-run-approve、enable-agent-push、gen-codex-a1b-brief、release-published-integrity),41 − 5 = 834 → 870。41 支:檢查 10、對照測試 13、功能模組 14、工具 4;判定留 40、可併 1(見標題)、該退場 0、沒有執行面 0(6 支配對測試只在 infra/governance/providers/harness-source-inventory.json 的夜間 lane 執行,ds-dev-warning-invariant 經 test:public-surface、board-scroll-edge-invariant 經 test:board-scroll-edge、static-route-registry 測試經 test:static-route-fallback 間接串接)。看過重疊判留:calendar-detail-viewport-invariant 與 overlay-placement-invariant 的 V/P 同驗 elevation 規格「擺放」第 3 條,前者另有 S / N 與真行事曆實量、是 BL-351 回歸錨,後者另有 F/W/E 多家族;script-placement-invariant 判分類、repository-hygiene-invariant R9 只數量。ci.yml 頂層 job 42 → 45 的三個:ci-scope(選 job,非檢查)、full-suite(只在全套那一輪出現必過名字,併進 verify 會失去分流)、verify-nightly-harness-for-changes(夜間測試依 import 閉包前移到 PR,夜間仍兜底)—— 都留。價值閘:可併候選收益小、風險中,不是 user 看得到的錯 / CI 紅,本版不動",
+        "2026-12-14 0.1.0-beta.164 hotfix(PR #197,b0a5f8c3 讀 release:status)檢查的總量:scripts 下 .mjs 870 → 880(新增 10、刪 0)—— lib/registry-egress-gateway.mjs、lib/registry-install-runner.mjs、lib/registry-install-verification.mjs 與 tests/lib/test-registry-install-verification.mjs(33dff7bc,BL-514 / BL-516 四種 registry 形狀共用安裝驗證)、verify-registry-install.mjs(b5f7a13c,同一套出貨給產品的薄入口)、lib/playwright-runtime.mjs(0b27ce30,BL-021 實作搬進 scripts/lib,infra/governance/lib 那支只剩轉出)、lib/output-summary.mjs 與 tests/lib/test-output-summary.mjs(7794a6bd,BL-495)、lib/browser-build-artifact.mjs 與 tests/lib/test-browser-build-artifact.mjs(fb930c40,BL-499);ci.yml 頂層 job 45 → 47:pack-release-candidate(33dff7bc,發版候選包打包一次給各 registry 形狀共用)、build-browser-artifact(fb930c40,BL-499 瀏覽器閘共用一次建置,實測 build:lib 66 格 → 7 格、Storybook 60 格 → 1 格)。新增的是新功能本體、它們的測試,與把各 job 重複做的事收成一次的兩個 job;這一版沒有跑 /knowledge-prune D1 檢查版,可併 / 退場的逐支判定留在本項(價值閘:不屬 ①②③,不擋 0.1.0-beta.164)。下兩條是 release:status 要的鍵",
+        "defense-health/check-total/scripts-mjs/880",
+        "defense-health/check-total/ci-jobs/47"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "a6c5f1aa3"
     },
     {
       "id": "BL-443",
@@ -18325,7 +18330,8 @@
         "2026-12-14 新鮮度:scripts/lib/launch-browser.mjs 的 requireFreshStorybookBuild 改以 build-info.json 的 commit 對 HEAD 判新舊(commit 相同時再比建置當時與現在的未提交改動),沒寫 commit 的建置才退回比 mtime;gen-build-info.mjs 多寫 dirty。還原端(--restore)要求 stamp 與 build-info 的 commit 都等於 HEAD、三棵樹逐檔大小等於打包清單、沒有多也沒有少(清單本身以「路徑 + 位元組數」整份算的 sha256 自我核對,不是逐檔內容雜湊;storybook-static-snapshot.mjs manifestDigest),否則 STALE-BUILD / INSTRUMENT-FAIL / MISSING-BUILD exit 2、不放回工作樹。兩面對照:test-launch-browser.mjs --lib=<02ff86cc 版> 6 項紅(舊 artifact 被判新鮮、對的 artifact 被判過時等);test-browser-build-artifact.mjs 對 3 份弄壞的副本(拿掉 stamp 比對 / 拿掉新鮮度守衛 / 兩者)各自 exit 1。",
         "2026-12-14 release:auto 的 main CI 自動重跑(scripts/tools/release-orchestrator.mjs mainCiJobLacksVerdict):共用建置的上傳 / 下載步驟失敗也算「沒有裁決」(與安裝那一步同一族,artifact 服務的網路讀寫);還原那一步紅、建置本身紅照舊是裁決。release-workflow.test.mjs 釘住兩個步驟名、判定表加 7 格;拿掉那一條的副本 → 測試紅。",
         "2026-12-14 前(main 最近 3 次完整 CI,各 92 個 job;GET /actions/runs/{id}/jobs?filter=latest 加總):run 49232040854 / 49085798045 / 49074211082 的 job 時間合計 939.5 / 925.4 / 925.1 機器分(計費 989 / 968 / 971),瀏覽器 job 878.1 / 870.4 / 872.8;build:lib 步驟 66 格合計 16.9 / 16.4 / 17.1 分,build-storybook 60 格 47.6 / 47.3 / 48.1 分。預估每次完整 run 淨省約 40 機器分;關鍵路徑多約 0.6–0.75 分(瀏覽器 job 改等建置 job),只選 0 個瀏覽器 job 的草稿 run 多付建置 job 約 2.5 機器分。",
-        "2026-12-14 後(同一方法,只量到 1 次完整 CI;其餘 2 次合併後由 0.1.0-beta.165 補量):PR #197 head fb930c40 的 CI run 49314707244,101 個 job 合計 913.8 機器分;同一個 PR 改前的 head f38b7cd4(run 49298059701,100 個 job)958.0 分 → 少 44.2 分(約 4.6%)。瀏覽器 job 864.5 → 818.2 分;新的 build-browser-artifact 1.7 分;下載 60 格合計 1.72 分、還原 60 格合計 0.30 分;build:lib 步驟 66 格 16.7 分 → 7 格 1.6 分;瀏覽器閘的 Storybook 建置 60 格 47.5 分 → 1 格 0.7 分。牆鐘(第一個 job 開始 → 最後一個結束)34.8 → 31.6 分(各 1 次,含排隊雜訊)。還原後沒有 STALE-BUILD(瀏覽器 job 全綠);瀏覽器 job 準備步驟順序不變(簽出 → Node → 裝依賴 → 下載 → 還原 → 閘)。量法同「前」:GET /actions/runs/{id}/jobs?filter=latest,各 job started_at → completed_at 加總,步驟同法。"
+        "2026-12-14 後(同一方法,只量到 1 次完整 CI;其餘 2 次合併後由 0.1.0-beta.165 補量):PR #197 head fb930c40 的 CI run 49314707244,101 個 job 合計 913.8 機器分;同一個 PR 改前的 head f38b7cd4(run 49298059701,100 個 job)958.0 分 → 少 44.2 分(約 4.6%)。瀏覽器 job 864.5 → 818.2 分;新的 build-browser-artifact 1.7 分;下載 60 格合計 1.72 分、還原 60 格合計 0.30 分;build:lib 步驟 66 格 16.7 分 → 7 格 1.6 分;瀏覽器閘的 Storybook 建置 60 格 47.5 分 → 1 格 0.7 分。牆鐘(第一個 job 開始 → 最後一個結束)34.8 → 31.6 分(各 1 次,含排隊雜訊)。還原後沒有 STALE-BUILD(瀏覽器 job 全綠);瀏覽器 job 準備步驟順序不變(簽出 → Node → 裝依賴 → 下載 → 還原 → 閘)。量法同「前」:GET /actions/runs/{id}/jobs?filter=latest,各 job started_at → completed_at 加總,步驟同法。",
+        "2026-12-14 合回後連帶(0.1.0-beta.164 PR #197 b0a5f8c3 讀 release:status):build-browser-artifact 讓 CI 一輪 100 → 101 個 job,而讀 GitHub jobs API 的五處只讀第一頁(一頁上限 100 筆)—— scripts/lib/defense-health.mjs 把失敗那一輪讀成「清單不完整」,零捕獲與檢查重疊變成量不到;scripts/tools/release-orchestrator.mjs 的多輪耗時趨勢會把每一輪都丟掉、main CI 自動重跑判斷看不到第 101 個以後有裁決的紅、check-runs 讀不到時的備援清單會少列。修:defense-health.mjs 加 readJobPages(第一頁讀回後照 total_count 一次並行補讀其餘頁、依 job id 去重,補讀失敗照舊判不完整),release-orchestrator.mjs 加 readRunJobs(逐頁讀到 total_count,讀不齊回 null)並用在三處,排程監看那一處只讀第一頁、加 total_count 完整性檢查;兩面對照題四組(拿掉翻頁各自紅、還原綠)。修後同一個 HEAD 重讀 release:status:檢查重疊量到 209 對、候選 0,零捕獲量到 84 個候選(BL-046 點名)。"
       ],
       "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a",
       "doneRef": "0.1.0-beta.164"
@@ -18385,6 +18391,24 @@
         "2026-12-14 BL-498 量測 governance/planning/2026-12-14-bl498-hook-latency-measurement.md 第 2 節:逐支重播 inject 3,380 ms、check_propose_without_benchmark 2,662 ms、record_release_consent 2,498 ms(負載下);價值閘 ③:同 BL-488 source[0]"
       ],
       "oldIds": [],
+      "verifiedAt": "a6c5f1aa3"
+    },
+    {
+      "id": "BL-522",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "canonical-review-164-suggestions",
+      "goalLink": {
+        "block": "ssot",
+        "component": "ssot-copied"
+      },
+      "title": "0.1.0-beta.164 治理正本唯讀審查(/canonical-reviewer,同一 provider、不構成 independent review)的五條建議:沒有四種必修,記下待做",
+      "suggestion": "(1) 同儕傳訊的窗口「20 輪」主人是 packages/design-system/ds-canonical/hooks/stop_self_audit.sh:1068 的 PEER_RELAY_WINDOW_TURNS,consumer-feedback-triage/SKILL.md:101 與 failure-class-registry.json:1960 又各寫一次數字 → 改成指向那個常數、不重寫數字;(2) stop_self_audit.sh:1076 的 PEER_RELAY_TOOL_RE 與 consumer-feedback-triage/SKILL.md:101 寫死 Claude 專用的傳訊工具名(SendMessage / ListAgents / __send_message),providers.json 沒有對應綁定 → 搬進 providers.json 的 adapter 綁定由 hook 讀,技能改中性說法再指向綁定;(3) stop_passive_logging.sh:31 檔頭「harness 對同一事件的各組並行跑、組內依序跑」是 Claude Code 的行為,補上 provider 名並指向 providers.json 的 asyncHandlerField 或量測檔;(4) infra/governance/protected-root-classification.json:1039 的 .ignore(kind file)插在目錄區,搬到檔案區(第 1121 行 .gitignore 起),並評估把 repository-hygiene-invariant.mjs --print-ignore 接進 governance:generate;(5) design-system-audit/references/historical-bugs.md:326 的 stop_passive_logging.sh 行號指到 R5 去重註解、不是句中說的那件事(合回前的 :279 也一樣錯位),拿掉行號只留「R4 已退役」的說明。",
+      "evidence": [
+        "2026-12-14 /canonical-reviewer(唯讀子代理,只有讀檔與搜尋工具;審 a6c5f1aa3..b0a5f8c3 改到的 28 個治理正本檔、1,645 行差異,照 packages/design-system/ds-canonical/skills/canonical-reviewer/SKILL.md 七題):七題做到 5 題、有發現 2 題(第 2、3 題),五條全是建議、沒有規格必做項漏做或做錯 / 會讓 CI 紅 / 內容不實 / 改壞既有東西;作者與審查者同屬 Claude,照 SKILL.md Verdict 段不給 PASS。審查前後工作樹只多出協調者同時在改的兩支檔(defense-health.mjs 與其測試),審查者沒有寫入。價值閘:不屬 ①②③,recordOnly(rules/work-process.md「每一包」第 6 點)。執行紀錄記在 hotfix clone 的 git 目錄(defense-health.mjs --record-run=canonical-reviewer)。"
+      ],
       "verifiedAt": "a6c5f1aa3"
     }
   ]

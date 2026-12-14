@@ -983,6 +983,35 @@ export function formatDefenseHealthLines(health) {
 }
 
 const parseJson = (response) => { try { return JSON.parse(response.text) } catch { return null } }
+
+/** jobs API 一頁最多 100 筆(per_page 上限)。網址都帶 per_page=100,補讀頁就照這個數算頁數。 */
+const JOBS_API_PAGE = 100
+/**
+ * 一批 jobs 網址讀全(BL-499 之後 CI 一輪 101 個 job:只讀第一頁會永遠判「不完整」,零捕獲 / 檢查重疊 / 假紅跟著量不到)。
+ * 第一批讀回後,total_count 比讀到的多的那幾筆補讀第 2.. 頁(一次並行),合成一份放回原位;補讀任一頁讀不到或不是 jobs 陣列 →
+ * 原樣回第一頁,呼叫端照 total_count 判不完整(讀不到 ≠ 讀全了)。合併依 job id 去重。回與 paths 同序的 { ok, code, text }。
+ */
+export function readJobPages(paths, githubBatch) {
+  const first = githubBatch(paths)
+  const follow = paths.map((path, index) => {
+    const body = first[index]?.ok ? parseJson(first[index]) : null
+    if (!Array.isArray(body?.jobs) || !Number.isInteger(body.total_count) || body.total_count <= body.jobs.length) return []
+    return Array.from({ length: Math.ceil(body.total_count / JOBS_API_PAGE) - 1 }, (_, page) => `${path}&page=${page + 2}`)
+  })
+  if (!follow.some((pages) => pages.length)) return first
+  const extra = githubBatch(follow.flat())
+  let cursor = 0
+  return first.map((response, index) => {
+    const pages = extra.slice(cursor, cursor + follow[index].length).map((page) => (page?.ok ? parseJson(page) : null))
+    cursor += follow[index].length
+    if (!pages.length || pages.some((page) => !Array.isArray(page?.jobs))) return response
+    // 依 job id 去重:補讀頁回成同一頁(或讀的當下名單在動)時,重複的筆數不能把「不完整」湊成「讀全了」
+    const body = parseJson(response)
+    const seen = new Set()
+    const jobs = [...body.jobs, ...pages.flatMap((page) => page.jobs)].filter((job) => { const key = job?.id ?? JSON.stringify(job); if (seen.has(key)) return false; seen.add(key); return true })
+    return { ...response, text: JSON.stringify({ ...body, jobs }) }
+  })
+}
 /** .github/workflows/<檔> 解析後(js-yaml 延遲載入:沒 npm ci 時只讓檢查重疊量不到,不讓整支載入失敗)。 */
 const readWorkflowYaml = (file) => createRequire(join(REPO_ROOT, 'package.json'))('js-yaml').load(readFileSync(join(REPO_ROOT, '.github', 'workflows', file), 'utf8'))
 
@@ -1066,8 +1095,8 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
       ...(newestGreen ? [`repos/${repository}/actions/runs/${newestGreen.id}/jobs?filter=latest&per_page=100`] : []),
       ...scheduleLists.flatMap((entry) => entry.picked?.fetch || []).map((run) => `repos/${repository}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`),
     ]
-    const second = githubBatch(paths)
-    // 只讀第一頁(100 個 job):超過就照實講「不完整」,不當成讀全了
+    const second = readJobPages(paths, githubBatch)
+    // 補讀頁之後仍少於 total_count(補讀失敗)= 照實講「不完整」,不當成讀全了
     const jobsOf = (index, runId) => {
       const body = second[index]?.ok ? parseJson(second[index]) : null
       if (!Array.isArray(body?.jobs) || !body.jobs.every((job) => String(job.run_id) === String(runId))) return null

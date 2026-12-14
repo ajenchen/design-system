@@ -686,6 +686,27 @@ test('readDefenseHealth:重跑才綠的前一次失敗 job 歸族;job 清單不�
   assert.equal(partial.falseReds.ok, false)
 })
 
+test('readDefenseHealth:CI 一輪超過 100 個 job → 補讀第 2 頁讀全(BL-499 之後 101 個);第 2 頁讀不到或回成第 1 頁 → 照舊量不到', () => {
+  const runs = { workflow_runs: [
+    { id: 1, event: 'pull_request', status: 'completed', conclusion: 'success', run_attempt: 1 },
+    { id: 2, event: 'pull_request', status: 'completed', conclusion: 'failure', run_attempt: 1 },
+  ] }
+  const page1 = { total_count: 101, jobs: Array.from({ length: 100 }, (_, i) => ({ id: 2000 + i, run_id: 2, name: `Job ${i}`, conclusion: 'success' })) }
+  const green = [/runs\/1\/jobs/, { total_count: 2, jobs: [{ id: 1, run_id: 1, name: 'Docs', conclusion: 'success' }, { id: 2, run_id: 1, name: 'Lint', conclusion: 'success' }] }]
+  const read = (routes) => readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: fakeBatch([[/ci\.yml\/runs/, runs], ...routes, green]) })
+  const full = read([
+    [/runs\/2\/jobs\?filter=latest&per_page=100&page=2$/, { total_count: 101, jobs: [{ id: 2100, run_id: 2, name: 'Docs', conclusion: 'failure' }] }],
+    [/runs\/2\/jobs\?filter=latest&per_page=100$/, page1],
+  ])
+  assert.equal(full.zeroCatch.ok, true, '第 2 頁補讀到 → 讀全,不是量不到')
+  assert.deepEqual(full.zeroCatch.candidates, ['Lint'], '第 2 頁那個失敗的 job(Docs)有算進去')
+  const missing = read([[/runs\/2\/jobs\?filter=latest&per_page=100$/, page1]])
+  assert.equal(missing.zeroCatch.ok, false, '第 2 頁讀不到(404)→ 不完整、量不到')
+  assert.match(missing.zeroCatch.reason, /1 次失敗的 job 清單讀不到或不完整/)
+  const repeated = read([[/runs\/2\/jobs/, page1]])
+  assert.equal(repeated.zeroCatch.ok, false, '第 2 頁回成第 1 頁 → 依 id 去重後仍 100 < 101,不當成讀全')
+})
+
 test('門檻名單摘要(readThresholdLedger):沒有出處幾個、@value-role 標記幾個各類幾個;讀不到 → 量不到(0.1.0-beta.161 trig2c N3)', () => {
   const root = mkdtempSync(join(tmpdir(), 'threshold-ledger-'))
   try {
