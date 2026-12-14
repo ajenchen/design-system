@@ -18814,7 +18814,10 @@
         "2026-12-14 BL-011 D2(走 B 並盡可能最佳化,最佳化後仍超過 → 帶 A / B / main / AG 37 四組同機數字交 user,協調者不放行)。接手者交件(協調者存 tmp/wip-2026-11-25-backup/notes/b163/tbl2-B-final.md):釘選欄滾輪同機交錯 n=3 中位數,fs4 第 8 輪負載 5.9–7.5 —— checkerboard B 90 / A 19 / main 15 / AG 37 本身 490;中央最長連續空白 B 107 / A 105 / main 49 / AG 1096 ms;EventLatency B 170 / A 94 / main 136 / AG 29 ms;合成層 B 101(sticky 84)/ A 12(0)/ main 7(0)/ AG 123(77)。高負載輪(21.6–35.0)checkerboard B / A / main / AG = 93 / 16 / 19 / 688;CI 參數 pinned 閘 B 70 對 main 19 = 3.68 倍。",
         "2026-12-14 圖層實測(同上報告「圖層對標結論」):AG 37.0.0 每列左右釘選段各自一層 sticky(.ag-grid-pinned-left-cells / -right-cells,38 + 38 層,另 37 層 .ag-row 因重疊升層),B 每列 2.15 層、AG 每列 2.03 層 —— B 多出的露白是照 AG 結構本身的成本。試過且有加 / 不加兩面量測的手法:列位置寫 top、緩衝固定 10、焦點框改 JS(保留);lane contain、方向偏置、lane 撐高(拿掉)。",
         "2026-12-14 協調者截圖(1200×560、deviceScaleFactor 2、強制 15px 常駐捲軸幾何,腳本同資料夾 shots.mjs):design-system-components-datatable-展示--pinned-columns 在 main(90891756)水平捲軸只在中間段、直捲軸夾在中間與右釘選欄之間;A(7dd88502 建置 sb-7dd)與 B(建置 sb-B12)靜止畫面相同:水平捲軸一整條跨過釘選欄、直捲軸在整表最右。 逐像素比對(pixelmatch threshold 0.1):pinned A 對 B 差異 0 像素、virtual-scroll A 對 B 0 像素;pinned main 對 A 差異 8399 像素,全在兩個捲軸所在範圍(CSS 座標 21,348–712,548 一帶)。差異圖同資料夾 diff-*.png。",
-        "2026-12-14 user 回覆「你先把b最佳化，我在實機上跑完之後再決定」:A / B 先不選;B 的規格核對必修 B-1~B-9 與兩招最佳化(排程、延後繪製)做完後合回 pkg/b163,讓 Netlify 預覽是 B,user 實機跑完再決定。同一則 user 問「ag grid 的直捲軸也是在 header以下，對嗎？」:實測 ag-grid-community 37.0.0(ds163-work/aggrid37 示範頁 ?q=2,500 列)真正的捲動盒 .ag-grid-viewport(41–384)含表頭、自己的捲軸寬 0;看得見的直捲軸是另一個元素 .ag-body-vertical-scroll,上方墊一段表頭高的 spacer(41–90),捲軸從 90 = 表頭底開始 —— 是;A / B 的截圖(notes/b163/decision-shots/pinned-A.png)直捲軸同樣從表頭下方開始。又問「直捲軸和水平捲軸的樣式有ssot,對嗎」:有 —— 一般捲動區走 ScrollArea(scroll-area.spec.md:76-79:10px、--scrollbar-thumb → hover --scrollbar-thumb-hover,semantic.css:434-436);DataTable 是明文例外、走原生捲軸(scroll-area.spec.md:85;data-table.spec.md:365 禁 consumer 以 ::-webkit-scrollbar 覆寫);B 看得見的兩條捲軸是原生代理 [data-datatable-hscroll-proxy] / [data-datatable-vscroll-proxy],吃同一組規則(tbl2 fdbc7776 data-table.css:203-226)"
+        "2026-12-14 user 回覆「你先把b最佳化，我在實機上跑完之後再決定」:A / B 先不選;B 的規格核對必修 B-1~B-9 與兩招最佳化(排程、延後繪製)做完後合回 pkg/b163,讓 Netlify 預覽是 B,user 實機跑完再決定。同一則 user 問「ag grid 的直捲軸也是在 header以下，對嗎？」:實測 ag-grid-community 37.0.0(ds163-work/aggrid37 示範頁 ?q=2,500 列)真正的捲動盒 .ag-grid-viewport(41–384)含表頭、自己的捲軸寬 0;看得見的直捲軸是另一個元素 .ag-body-vertical-scroll,上方墊一段表頭高的 spacer(41–90),捲軸從 90 = 表頭底開始 —— 是;A / B 的截圖(notes/b163/decision-shots/pinned-A.png)直捲軸同樣從表頭下方開始。又問「直捲軸和水平捲軸的樣式有ssot,對嗎」:有 —— 一般捲動區走 ScrollArea(scroll-area.spec.md:76-79:10px、--scrollbar-thumb → hover --scrollbar-thumb-hover,semantic.css:434-436);DataTable 是明文例外、走原生捲軸(scroll-area.spec.md:85;data-table.spec.md:365 禁 consumer 以 ::-webkit-scrollbar 覆寫);B 看得見的兩條捲軸是原生代理 [data-datatable-hscroll-proxy] / [data-datatable-vscroll-proxy],吃同一組規則(tbl2 fdbc7776 data-table.css:203-226)",
+        "2026-12-14 更正(user 問「所以知道root cause了？」後查):協調者 2026-12-13 16:33 對話裡的決策草稿寫「兩個做法看得見的部分一樣…Tab 順序和點擊都跟 main 一樣」,點擊那半句沒量過 —— B 點唯讀格後焦點留在 BODY、起點版進中間捲動盒(B-11),這半句不實。正式決策頁(notes/b163/decision-page-b163.md)與正本沒有這句,決策頁只寫「淺色模式下 A 和 B 的靜止畫面逐像素相同」,範圍正確",
+        "2026-12-14 表格內欄位對照(起點 ff73b1e2 對 B fdbc7776;10 則格內欄位範例逐格靜止 / 滑過 / 點進編輯含浮層,強制 15px 捲軸 1280×800):淺色、深色各 136 張,各 124 相同、12 不同,12 張全歸 B-10(根節點 2px 內描邊被黏頂表頭與釘選 lane 蓋掉內側 1px)與 B-11(點唯讀格後焦點留在 BODY);編輯框幾何 / 焦點 / 浮層 63 筆兩色各 57 相同,6 筆 = B-11 焦點落點 + in-field-width 第 5 表欄寬(B 160/120/100 = 宣告值,起點 161/121/101);field-open-border / data-table-click-outside / data-table-in-field-width 兩版 0 錯;data-table-invariants 起點 1816、B 1806 全過,格內編輯相關(I1–I4、I14、I24、I33–I36、I39、I40、I45、I46、I50、I52)1121 條兩版逐條同名同數,差的只有捲動結構條目(I11b、I12、I13b、I16、I17、I18、I19、I28、I37、I58:兩盒同步 / 讓位帶換成單盒 / 代理捲軸)。工具與輸出:協調者 $TMPDIR/fieldcheck/",
+        "2026-12-14 B-12(user 截圖問勾選框蓋住外框):probe-ring.mjs 沿四邊逐點量 inline-edit,main 90891756 與起點 ff73b1e2 中間捲動盒焦點框右緣 4 列各被蓋 14px(button[checkbox][data-bool-stretch],所在圖層 div[cell] position:relative);B 停點框 .dtScrollStopRing 同位仍被蓋 3/9/3/9px。與 B-10 同根因,派 B 實作者一起修(框改獨立最上層);DS 全域見 BL-510"
       ],
       "verifiedAt": "908917564"
     },
@@ -18863,7 +18866,10 @@
       "evidence": [
         "2026-12-14 B(fdbc7776)對起點 ff73b1e2 表格內欄位對照:淺色 136 張逐格截圖 124 相同、編輯框幾何 / 焦點 / 浮層 63 筆 57 相同;差異全歸兩類焦點問題 → B-10 試算表根節點 2px 內描邊被黏頂表頭與釘選 lane 蓋掉內側 1px(違 data-table.spec.md:637)、B-11 點唯讀格後焦點留在 BODY(起點版進中間區捲動盒);兩者 B 上 data-table-invariants 1806 條全過、field-open-border / data-table-click-outside / data-table-in-field-width 全綠。工具與輸出:協調者 $TMPDIR/fieldcheck/、notes/b163/overnight-2026-12-14.md 09:00",
         "2026-12-14 原本的驗證只有規格核對 + 改到的檔在 CI 對應的檢查 + 合併前全套(含全站靜態像素基準);B 改了 data-table-invariants.mjs 586 行,原本也沒人查有沒有放寬(這次逐段查:格內編輯段只換找列 / 捲動區的選擇器,判定沒放寬)",
-        "163 其他改到元件的項目盤點:套件升級有 1270 則靜態逐像素(1269 相同)、浮層動畫有 9 個浮層 4 個時間點逐像素、提示層減重有選單逐列 outerHTML / 讀屏樹 / 像素 / 滑過時間;缺的兩處見 BL-481 evidence(2026-12-14 盤點那條)"
+        "163 其他改到元件的項目盤點:套件升級有 1270 則靜態逐像素(1269 相同)、浮層動畫有 9 個浮層 4 個時間點逐像素、提示層減重有選單逐列 outerHTML / 讀屏樹 / 像素 / 滑過時間;缺的兩處見 BL-481 evidence(2026-12-14 盤點那條)",
+        "2026-12-14 查證(user 問「所以知道root cause了？」):同族第二次 —— BL-329(0.1.0-beta.162)是同一盲點(檢視頁只拍靜止圖、滑過 / 點擊才出現的改動拍不到),當時只修檢視頁(user-review-page.mjs、test-visual-audit-interaction.mjs),沒擴到「驗證改動有沒有改壞」這側;依 meta-patterns「同一族第二次出現 → 補機械強制面」,本項建議 (2) 必做成交件缺對照就擋",
+        "2026-12-14 第 5 處缺對照:d42c4b42 表格升 TanStack Table 9(大版本)commit 寫「範例欄定義機械替換，畫面不變」,證明只有檢查綠燈(data-table-invariants 抓到 autoResetExpanded 後修);協調者補跑 main 90891756 → ff73b1e2 同一套逐格對照(10 則格內欄位範例):淺色、深色各 136 張全部相同,編輯框幾何 / 焦點 / 浮層 63 筆兩色全部相同 —— 格內欄位這一段升級沒改壞;77 則全範例的逐狀態對照在 B 最終建置上一起跑(main / 起點 / B);A(7dd88502)也跑同一套",
+        "2026-12-14 量具抽樣也是同一病:B 實作者 B-10 量具取 7 個點,剛好沒取到右緣被裁勾選框那幾列,起點版判全綠;全邊逐點掃(probe-ring.mjs)才量到 main 起就被蓋 14px(BL-510)"
       ],
       "quoteCoverage": [
         {
@@ -18884,6 +18890,54 @@
           "state": "open",
           "reason": "163 盤點出 B 表格其他部分、BL-505 預設關、BL-481 兩處,建議 (1) 補做中,還沒落地"
         }
+      ],
+      "verifiedAt": "908917564"
+    },
+    {
+      "id": "BL-510",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "in-progress",
+      "rootCause": "inset-focus-ring-painted-below-positioned-descendants",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "order": 83,
+      "orderReason": "你 2026-12-14 截圖問勾選框蓋住表格外框：已出貨版就有、依焦點框正本要整圈看得見，0.1.0-beta.163 修",
+      "title": "捲動區的內描邊焦點框被裡面設了定位的內容蓋掉:表格(已出貨 0.1.0-beta.162 起)右緣被裁一半的勾選框蓋住外框、每列 14px;黏頂表頭與釘選欄也蓋(B-10);同寫法還有 ScrollArea 捲動區與 AppShell 主內容區",
+      "suggestion": "框不要畫成捲動區自己的 outline(base.css:144 focus-ring-inset 在捲動區上),改畫在疊在捲動區上方的獨立層:不跟內容捲、pointer-events:none、z-index 高過表頭 / 釘選 lane / 格子內容;DataTable 在 B 一起修(B-12,停點框與試算表根節點框同一套)。DS 全域:probe-ring.mjs 全掃 77 則 DataTable 範例 × main / 起點 / B,並擴到 scroll-area.tsx:81 與 app-shell.tsx:699 的範例;有被蓋的照同一做法修，做法若要抽成共用框層就收進 base.css / focus-canonical.md 同一處。量具沿四邊逐點、不抽樣，附兩面對照(修前紅、修後綠，淺深色);擴既有閘(data-table-invariants I32 / scroll-area-tab-stop)擋回歸",
+      "source": [
+        {
+          "date": "2026-12-14",
+          "quote": "好奇問下，上圖的那種容器內 checkbox 蓋住容器外框的現象還會發生嗎？這現象應該是不合理的？root cause?",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session;附截圖 = 起點版 inline-edit 範例滑過狀態)"
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "好奇問下，上圖的那種容器內 checkbox 蓋住容器外框的現象還會發生嗎？",
+          "state": "open",
+          "reason": "已實測答覆(main、起點、B 都會);修法派給 B 實作者(B-12)與 DS 全域掃描，還沒落地"
+        },
+        {
+          "source": 0,
+          "sentence": "這現象應該是不合理的？",
+          "state": "open",
+          "reason": "已答不合理(focus-canonical.md:218 往內畫是為了整圈看得見、data-table.spec.md:637 2px 一整圈);落地 = 修好並加閘，還沒做"
+        },
+        {
+          "source": 0,
+          "sentence": "root cause?",
+          "state": "open",
+          "reason": "已答(框畫在捲動區自己的 outline,定位子孫繪製在後);根本層修法還沒落地"
+        }
+      ],
+      "evidence": [
+        "2026-12-14 probe-ring.mjs(協調者 $TMPDIR/fieldcheck/,鍵盤模式聚焦停點拍一張、移開焦點拍一張，差 = 框實際像素，沿四邊逐點):inline-edit main 90891756 / ff73b1e2 右緣 4 段各 14px 被 button[checkbox][data-bool-stretch] 蓋(圖層 div[cell] relative、z auto);B fdbc7776 .dtScrollStopRing 同框位 3/9/3/9px。輸出 ring-inline-rev5-main.json / ring-inline-rev6.json / ring-inline-rev4.json",
+        "依據:packages/design-system/ds-canonical/references/focus-canonical.md:218(位置被裁切 / 貼鄰居 → 往內 outline-offset -2px)、data-table.spec.md:637(試算表根節點 2px --ring 往內)",
+        "同寫法:scroll-area.tsx:81 viewport、app-shell.tsx:699 主內容區都是 focus-visible:focus-ring-inset 畫在捲動區上(rev4 grep)"
       ],
       "verifiedAt": "908917564"
     }
