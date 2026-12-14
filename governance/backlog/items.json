@@ -18944,6 +18944,57 @@
         "2026-12-14 更正(B 實作者 09:50 抓到):協調者 probe-ring.mjs 沒有對照組 —— 框色 --ring 與勾選後勾選框底色 --primary 同色(淺 0065ea、深 1982ff),實心那幾列聚焦前後截圖無差,被誤判「被蓋」;上一條寫的「B fdbc7776 .dtScrollStopRing 同框位仍被蓋 3/9/3/9px」不實(那 3/9px 正是勾選框實心列,抗鋸齒列聚焦後有變 = 框畫在勾選框之上)。洋紅框加嚴版(probe-ring2.mjs:--ring 改 rgb(255,0,255)、內側兩格少一格即缺、排除圓角 8px)全掃:B 修前 fdbc7776 與 B 2e3c4f41 停點框淺深色 0 被蓋;main 90891756 inline-edit 停點框(中間捲動盒 outline)右緣 4 列各 16px 被 div[cell](relative)蓋 —— 真的;main spreadsheet-cursor-contract 根節點框右內側 233px、底邊 8px 被捲動盒蓋。B 的疊放:停點框 = bodyRef 內 absolute z3,勾選框所在列容器 isolation:isolate z auto 整個排在 z0 層,在框下;B-10 根節點框 B 修前頂邊被 columnheader 蓋 1232px、B 2e3c4f41 淺深色 0。B-12 撤回必修;統一框層照價值閘不修(洋紅全掃 0 被蓋);I32 擴洋紅沿四邊逐點當回歸防線。量具教訓:量顏色前先用與內容不同色的框做兩面對照(M32 對照組)"
       ],
       "verifiedAt": "908917564"
+    },
+    {
+      "id": "BL-511",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "rootCause": "registry-mirror-https-only",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "order": 84,
+      "orderReason": "你 2026-12-14 說已有消費者用 http registry:現行 0.1.0-beta.162 受管安裝只收 https,這位消費者 setup 直接被拒;0.1.0-beta.163 做",
+      "title": "npm registry 鏡像支援 http(逐主機明確放行):現行受管安裝只收 https(npm-registry-mirror.mjs:77),已有消費者用 http registry 被拒;每次發版的全新消費端檢查要含 http,TT(workspace)發的 @qijenchen/app-examples 也要能裝、驗證要同一份",
+      "suggestion": "0. 先照 packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md 分診(回報經 user 轉述;確認範圍、既有立場、世界級作法並附出處)。1. governance/npm-registry.json 加選填的逐主機放行(列出主機[:埠] + 理由);http 網址只有主機在名單上才收,不在名單照舊 GOV-NPM-REGISTRY-001;沒有設定檔 = 官方 https、逐位元不變;https 那條不放寬。2. 安全邊界寫清楚並照做:lock 的 SHA-512(npm ci EINTEGRITY)與 DS 自家套件的 release BOM 照比;npm audit signatures 的公鑰在 http 上可被中間人換掉 —— 決定在 http 主機上怎麼處理(照跑但信任來源受限、或其他),寫進 npm-registry-mirror.mjs 檔頭與消費者文件,setup 輸出要讓消費者看到這個限制。3. 測試兩面:scripts/tests/lib/test-npm-registry-mirror.mjs:57、:110 改成「名單上的 http 收 / 名單外的 http 拒」;ci.yml 全新消費端那步(Verify fresh consumer,:4153 對照組)加 http 放行主機的端到端(fake-npm-mirror.mjs 不給 tls 即 http),https(測試 CA 進系統憑證庫)與名單外 http 的對照組保留 —— 這一步在每次發版合併前的全套都跑。4. 產品端同一份:安裝邏輯(npm-registry-mirror.mjs、governance-dependency-bootstrap.mjs、verified-exact-npm-runtime.mjs)已是受管逐位元出貨(published-template-mirror-policy.json:33;governance-check.mjs:984),升級 PR 就帶到 workspace;驗證那一側目前不是同一份:workspace 的 app-examples-release.yml 用自己的 apps/repo-health/scripts/lib/app-examples-test-registry.mjs(只有 https)。把「測試鏡像 + 經鏡像(https 與 http)跑消費端安裝」做成受管出貨的一支驗證,DS CI 與產品 repo 共用;workspace 自有的工作流程 DS 不改,在發版說明 / 升級 PR 說明寫明怎麼改用(不另外聯絡 TT session)。5. 消費者文件補 http registry 的設定方式與限制。",
+      "source": [
+        {
+          "date": "2026-12-14",
+          "quote": "有消費者使用 http registry,那那個消費者現在該如何建置等價環境？",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "以及現在就是有消費者會用到 http,你看要如何處理,同時確保 tt 發的 package也要支援，但應該本來就是 ssot?\n而且每次發版也都要檢查是否用http也能順利運行，tt那邊也要確認，但應該也是ssot?",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        }
+      ],
+      "evidence": [
+        "2026-12-14 現況實測:readNpmRegistryPolicy 對 http://nexus.internal:8081/… 拒(GOV-NPM-REGISTRY-001)、https 收(mirror:true)、沒設定檔 = 官方 https;node --test scripts/tests/lib/test-npm-registry-mirror.mjs 15/15。受管安裝每步帶 --registry(governance-dependency-bootstrap.mjs:49–51),信任 = --use-system-ca(verified-exact-npm-runtime.mjs:121、:144),NODE_EXTRA_CA_CERTS 被剝(:171)。workspace(唯讀讀 GitHub tree):有 scripts/lib/npm-registry-mirror.mjs、沒有 governance/npm-registry.json;@qijenchen/app-examples publishConfig.registry = https://registry.npmjs.org/;app-examples-release.yml:20–21 用自己的 token 保護 https 測試 registry(apps/repo-health/scripts/lib/app-examples-test-registry.mjs,DS 沒有這支)。"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "有消費者使用 http registry,那那個消費者現在該如何建置等價環境？",
+          "state": "open",
+          "reason": "已答現行版只能走 https(內部 CA 進系統憑證庫)或直連官方;只能 http 的要等這項落地"
+        },
+        {
+          "source": 1,
+          "sentence": "以及現在就是有消費者會用到 http,你看要如何處理,同時確保 tt 發的 package也要支援，但應該本來就是 ssot?",
+          "state": "open",
+          "reason": "處理方式 = 本項 suggestion 1–3、5,還沒實作;TT 那半句已答：安裝邏輯是受管同一份(隨升級 PR 到 workspace),TT 發布流程的驗證用自己的測試 registry、不是同一份 → suggestion 4"
+        },
+        {
+          "source": 1,
+          "sentence": "而且每次發版也都要檢查是否用http也能順利運行，tt那邊也要確認，但應該也是ssot?",
+          "state": "open",
+          "reason": "suggestion 3:加進每次發版全套都跑的全新消費端那步;TT 那一側已答目前不是同一份 → suggestion 4 做成共用驗證;都還沒做"
+        }
+      ],
+      "verifiedAt": "908917564"
     }
   ]
 }
