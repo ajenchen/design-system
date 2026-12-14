@@ -1260,7 +1260,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "f258d245cdff24a1f67f131a83031087e9abde4fa5276713cc59b085f3b4d841",
+      "sha256": "eb38539c00dc1f7f5d95678a46dbbde6c8e1fa3ee6f80bee02f9f6c4c5fada98",
       "mode": "644"
     },
     {
@@ -1330,7 +1330,7 @@
     },
     {
       "path": "docs/04-ds-upgrade.md",
-      "sha256": "3663a75a7708ca84991b0345dcfa84b6bda9799c481d67f30ca412fce9616695",
+      "sha256": "753e26f273068de3a623c0be51d77f5c058b98a40cbb9d8164569da332a5b669",
       "mode": "644"
     },
     {
@@ -1410,7 +1410,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "ff66f69880c89f9ef4bac7e3c988cadf4f2e181f157e6376ce376c6a8c16f267",
+      "sha256": "937d7087b58eda472fab4178e4fd8ac2f3c680af2e7c595537a3396b1cfee712",
       "mode": "644"
     },
     {
@@ -1535,7 +1535,7 @@
     },
     {
       "path": "scripts/lib/consumer-control-plane-policy.mjs",
-      "sha256": "909050998ef5ecaf06b14da32907207316455b04be82b00d57d0709cf86bea6a",
+      "sha256": "1ad41b94b12340f0f8f984d595bc15efcabb87744740952cc1fba1111d1dd82f",
       "mode": "644"
     },
     {

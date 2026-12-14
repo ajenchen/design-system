@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "7cf3f8b42f641f8a9f9e196f31e3e7fbd5462d7291eaab018ee2c7231a351c32",
+    "forkCorpusLockSha256": "be7dd9e0fb4edd4abab84ea7fcfb13685f741aac03cd83d8a1cfbeefab8c7d4c",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "4f91cd8ea2be0564a9bba7c7dd565d23553e106c2765eb0a5c3ef4de4964962c",
@@ -113,7 +113,7 @@
       "scripts/lib/browser-gate-markers.mjs": "893614d85f29c232283635605d3386bf6ee4d8b7e53836d3dc475f7844ca5209",
       "scripts/lib/canonical-path-containment.mjs": "0244e31dc3be5015bed3efd65a5a77086a2e4676e9ac79cd0801c8cde6a74fcd",
       "scripts/lib/closed-tool-execution.mjs": "bdf2b5152baf43527b6efbbb62498b5cd1e1c4304b31a3454d7968ccb13c5773",
-      "scripts/lib/consumer-control-plane-policy.mjs": "909050998ef5ecaf06b14da32907207316455b04be82b00d57d0709cf86bea6a",
+      "scripts/lib/consumer-control-plane-policy.mjs": "1ad41b94b12340f0f8f984d595bc15efcabb87744740952cc1fba1111d1dd82f",
       "scripts/lib/consumer-output-roots.mjs": "ea76bcb30d0d569d7e45e8da1a2811cfdc95518724ecc8d629a8f619b52d2696",
       "scripts/lib/exact-workspace-dependencies.mjs": "40161bac07da3ce65b59f6d1e5439c1c43f398b4305c1ad5a0e1309d287c812f",
       "scripts/lib/fake-npm-mirror.mjs": "063c9a0358dfdcd4f8f2af58222ad616f7c349cdb8aa92582548aed910fd9cdb",

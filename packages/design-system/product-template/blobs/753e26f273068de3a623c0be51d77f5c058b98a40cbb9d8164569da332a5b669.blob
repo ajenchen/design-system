@@ -166,6 +166,13 @@ Upgrade to the release right after the one you have, merge that PR, then take th
 
 `sync-all` does not chain several releases in one run: the scripts that run during an upgrade are the ones on your protected `main`, and the next release can only be checked against a snapshot that has been merged there. Each step is a separate reviewed PR.
 
+### Releases you cannot upgrade through
+
+A step in the chain can be broken for good: the scripts of the release you have cannot read something the next release ships, and both releases are already published, so neither can change. The design system records each such step (`BLOCKED_UPGRADE_EDGES` in `scripts/lib/consumer-control-plane-policy.mjs`); from 0.1.0-beta.165 on, the skipped-release message names it instead of the release to apply first, and the design-system release step stops opening upgrade PRs for it.
+
+- **From 0.1.0-beta.163 to 0.1.0-beta.164.** The upgrade stops with `installed manifest.materializers.hookViews.claude-settings-json-v1 has an open or incomplete shape`: the 0.1.0-beta.163 scripts cannot read the hook settings that 0.1.0-beta.164 ships. Every later release is built on 0.1.0-beta.164, so applying it to a 0.1.0-beta.163 repository stops with `GOV-UPGRADE-SKIPPED-RELEASE`. The skipped-release message printed by 0.1.0-beta.163 still says to upgrade to 0.1.0-beta.164 first; that text comes from the scripts on your protected `main` and a later release cannot change it, so do not follow it.
+- **What to do.** Do not retry, and do not edit the managed scripts to get past the check. A repository on such a release moves forward only through a reviewed control-plane update: the design-system owner prepares it from the design-system repository, signs it, and it arrives as one reviewed PR that replaces the governance snapshot. Ask the design-system owner for it; ordinary upgrades work again from the release it brings you to.
+
 ## Where to run an upgrade
 
 This section answers the question「一般使用 ds template 的消費者也是用一樣的方式可以建置等價的雲端環境？」(asked by the design-system owner, 2026-11-26).

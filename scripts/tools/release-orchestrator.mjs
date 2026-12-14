@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { classifyConsentPrompt, userVoiceOfPrompt } from '../lib/release-consent-language.mjs'
-import { nextConsumerVersion } from '../lib/consumer-control-plane-policy.mjs'
+import { blockedUpgradeEdge, blockedUpgradeMessage, nextConsumerVersion } from '../lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from '../lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
 import { classifyFullSuite, expectedCiJobNames, runIsFullSuiteGreen } from '../lib/ci-full-suite.mjs'
@@ -3747,12 +3747,18 @@ export function buildFiveStepStatus(workflow, observation) {
   ]
 }
 
-/** `merge: consumer-owned` 的 consumer 現在該收哪一版:它手上那一版在 tag 順序上的下一版(讀不到就退回目前這一版)。 */
+/**
+ * `merge: consumer-owned` 的 consumer 現在該收哪一版:它手上那一版在 tag 順序上的下一版(讀不到就退回目前這一版)。
+ * 那一步是登記的走不通那一步(consumer-control-plane-policy.mjs BLOCKED_UPGRADE_EDGES)→ 帶 blocked,呼叫端不派工。
+ */
 function consumerOwnedUpgradeTarget(target, { repository, version, releaseCommitSha }) {
-  const next = nextConsumerVersion(installedConsumerVersion(target), listReleaseTags(), version)
-  return next === version
+  const installed = installedConsumerVersion(target)
+  const next = nextConsumerVersion(installed, listReleaseTags(), version)
+  const blocked = blockedUpgradeEdge(installed, next)
+  const upgrade = next === version
     ? { version, commit: releaseCommitSha }
     : { version: next, commit: releaseCommitForTag(repository, `v${next}`) }
+  return blocked ? { ...upgrade, blocked } : upgrade
 }
 
 export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
@@ -3822,7 +3828,7 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
         pullRequestReadState: targetLookup?.state ?? null,
         pullRequestReadDetail: targetLookup?.state === 'unreadable' ? consumerReadUnreadableMessage(target, '升級 PR', targetLookup) : null,
         checkReadback: release ? consumerCheckReadback(target, targetPullRequest, desired) : { trusted: false, reason: 'release is unavailable' },
-        ...(consumerBlocksRelease(target) ? {} : { upgradeVersion: upgrade.version, upgradeCommit: upgrade.commit }),
+        ...(consumerBlocksRelease(target) ? {} : { upgradeVersion: upgrade.version, upgradeCommit: upgrade.commit, upgradeBlocked: upgrade.blocked ?? null }),
       }
     } catch (error) {
       // `merge: consumer-owned` 的 consumer 不是完成條件:讀不到它(權限、它那邊的設定)只能照實記成讀不到,
@@ -4229,6 +4235,11 @@ function advanceConsumerOwnedUpgrades(observation, { dispatchedConsumers, opened
   return observation.consumers.filter(target => !consumerBlocksRelease(target)).map(target => {
     try {
       if (target.readError) return 'failed'
+      // 下一步是登記的走不通那一步:派了也只會在 consumer 那邊再紅一次(BLOCKED_UPGRADE_EDGES)→ 不派、不開 PR,照實說路在哪
+      if (target.upgradeBlocked) {
+        console.log(`   ⚠️ ${target.repository}:${blockedUpgradeMessage(target.upgradeBlocked, observation.version)}(不派工、不擋發版)`)
+        return 'failed'
+      }
       const version = target.upgradeVersion ?? observation.version
       const commit = target.upgradeCommit ?? observation.releaseCommitSha
       const key = `${target.repository}@${version}`
@@ -4587,6 +4598,8 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
       // 該版 PR 合併、lock 讀回之後下一輪自然走到目前這一版。判斷在 nextConsumerVersion(純函式)。
       const installed = installedConsumerVersion(target)
       const chainVersion = nextConsumerVersion(installed, releaseTags, observation.version)
+      const blockedEdge = blockedUpgradeEdge(installed, chainVersion)
+      invariant(!blockedEdge, `consumer ${target.repository}:${blockedEdge ? blockedUpgradeMessage(blockedEdge, observation.version) : ''}`)
       const chainIsCurrent = chainVersion === observation.version
       const chainCommit = chainIsCurrent ? observation.releaseCommitSha : releaseCommitForTag(observation.repository, `v${chainVersion}`)
       // BL-288:升級 PR 讀不到 ≠ 沒有 —— fail closed(不開 PR、不派工)

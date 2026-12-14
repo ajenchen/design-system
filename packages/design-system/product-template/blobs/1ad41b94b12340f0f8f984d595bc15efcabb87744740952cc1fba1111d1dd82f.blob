@@ -102,9 +102,45 @@ export function compareReleaseVersions(left, right) {
   return 0
 }
 
-/** 跳版時的訊息。next 不知道(讀不到 tag 清單)時只說「<installed> 之後的那一版」,不猜版號。 */
+// ── 走不通的一般升級(已發布兩邊都不可變,所以永遠走不通)──────────────────────────────────────────────
+// 逐版升級的「下一版」是唯一的路;那一步本身壞了(上一版的升級程式讀不下下一版出貨的資料),再叫人升那一版就是死循環。
+// 這裡只登記「兩邊都已發布、因此無法再修」的那一步。登記後:跳版訊息不再叫人先升那一版(本檔 skippedReleaseUpgradeMessage),
+// DS 發版第 5 步不再派那一版的升級 PR(release-orchestrator.mjs 讀 blockedUpgradeEdge);能走的只有 reviewed control-plane update,
+// 第一次要 owner 的簽署(infra/governance/lib/consumer-bootstrap.mjs validateFirstBaselineReceipt)。消費端文件:docs/04-ds-upgrade.md
+// 「Releases you cannot upgrade through」。判定表在 infra/governance/test/release-workflow.test.mjs。
+// 注意:已發布的舊版印的是它自己那份訊息(升級只執行 protected main 上的程式),這份登記改不了舊版印的字,只改 DS 端派工與往後版本的訊息。
+export const BLOCKED_UPGRADE_EDGES = Object.freeze([
+  Object.freeze({
+    from: '0.1.0-beta.163',
+    to: '0.1.0-beta.164',
+    stopsWith: 'installed manifest.materializers.hookViews.claude-settings-json-v1 has an open or incomplete shape',
+    reason: 'the 0.1.0-beta.163 upgrade scripts cannot read the hook settings that 0.1.0-beta.164 ships',
+  }),
+])
+
+/** installed 的下一步(next;不知道時傳 null = 只看 installed)是登記的走不通那一步 → 回那筆登記,否則 null。純函式。 */
+export function blockedUpgradeEdge(installed, next = null, edges = BLOCKED_UPGRADE_EDGES) {
+  if (typeof installed !== 'string' || !installed) return null
+  const from = installed.replace(/^v/, '')
+  const to = typeof next === 'string' && next ? next.replace(/^v/, '') : null
+  return edges.find(edge => edge.from === from && (to === null || edge.to === to)) ?? null
+}
+
+/** 走不通那一步的人話:不叫人重試、不叫人改受管的程式,指向真正能走的路。 */
+export function blockedUpgradeMessage(edge, target = null) {
+  return `The ordinary upgrade from ${edge.from} to ${edge.to} cannot pass: ${edge.reason} (it stops with "${edge.stopsWith}"),`
+    + ` and both releases are published, so it will not be fixed.${target && target !== edge.to ? ` ${target} is built on a release after ${edge.from}, so it cannot be applied directly either.` : ''}`
+    + ' Do not retry and do not edit the managed scripts. This repository moves forward only through a reviewed control-plane update'
+    + ' that the design-system owner prepares and signs. See docs/04-ds-upgrade.md, "Releases you cannot upgrade through".'
+}
+
+/** 跳版時的訊息。next 不知道(讀不到 tag 清單)時只說「<installed> 之後的那一版」,不猜版號;下一步是登記的走不通那一步時改指 blockedUpgradeMessage。 */
 export function skippedReleaseUpgradeMessage({ target, installed, boundPrevious, next = null }) {
   const nextText = next && next !== target ? next : null
+  const blocked = blockedUpgradeEdge(installed, nextText)
+  if (blocked) {
+    return `${target} can only be applied on top of ${boundPrevious}, but this repository is on ${installed}. ${blockedUpgradeMessage(blocked, target)}`
+  }
   return `${target} can only be applied on top of ${boundPrevious}, but this repository is on ${installed}.`
     + ' Design-system upgrades go one release at a time: each release is verified against the provider snapshot of the release right before it.'
     + (nextText
