@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { classifyConsentPrompt, userVoiceOfPrompt } from '../lib/release-consent-language.mjs'
-import { blockedUpgradeEdge, blockedUpgradeMessage, nextConsumerVersion } from '../lib/consumer-control-plane-policy.mjs'
+import { nextConsumerVersion, withdrawnRelease, withdrawnReleaseMessage } from '../lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from '../lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
 import { classifyFullSuite, expectedCiJobNames, runIsFullSuiteGreen } from '../lib/ci-full-suite.mjs'
@@ -3748,13 +3748,22 @@ export function buildFiveStepStatus(workflow, observation) {
 }
 
 /**
- * `merge: consumer-owned` 的 consumer 現在該收哪一版:它手上那一版在 tag 順序上的下一版(讀不到就退回目前這一版)。
- * 那一步是登記的走不通那一步(consumer-control-plane-policy.mjs BLOCKED_UPGRADE_EDGES)→ 帶 blocked,呼叫端不派工。
+ * `merge: consumer-owned` 的 consumer 現在該收哪一版:它手上那一版在 tag 順序上的下一版(跳過退出升級鏈的版本;讀不到就退回目前這一版)。
+ * 它手上正好是退出升級鏈的版本(consumer-control-plane-policy.mjs WITHDRAWN_RELEASES)→ 帶 blocked,呼叫端不派工。
  */
+/**
+ * consumer 手上那一版擋不擋它的升級(純函式):手上是退出升級鏈的版本(WITHDRAWN_RELEASES)→ 回那筆登記,跑升級交易的 consumer
+ * 接不上下一版(下一版綁的不是它)。範本鏡像(delivery release-published-pr)例外回 null:它不跑升級交易,鏡像 PR 是整份覆寫
+ *(.github/workflows/mirror-to-published-template.yml 的 rsync --delete),手上是哪一版都接得上。
+ */
+export function withdrawnInstalledRelease(installed, delivery) {
+  return delivery === 'release-published-pr' ? null : withdrawnRelease(installed)
+}
+
 function consumerOwnedUpgradeTarget(target, { repository, version, releaseCommitSha }) {
   const installed = installedConsumerVersion(target)
   const next = nextConsumerVersion(installed, listReleaseTags(), version)
-  const blocked = blockedUpgradeEdge(installed, next)
+  const blocked = withdrawnInstalledRelease(installed, target.delivery)
   const upgrade = next === version
     ? { version, commit: releaseCommitSha }
     : { version: next, commit: releaseCommitForTag(repository, `v${next}`) }
@@ -4235,9 +4244,9 @@ function advanceConsumerOwnedUpgrades(observation, { dispatchedConsumers, opened
   return observation.consumers.filter(target => !consumerBlocksRelease(target)).map(target => {
     try {
       if (target.readError) return 'failed'
-      // 下一步是登記的走不通那一步:派了也只會在 consumer 那邊再紅一次(BLOCKED_UPGRADE_EDGES)→ 不派、不開 PR,照實說路在哪
+      // 手上是退出升級鏈的版本:下一版綁的不是它,派了也只會在 consumer 那邊紅在跳版(WITHDRAWN_RELEASES)→ 不派、不開 PR,照實說路在哪
       if (target.upgradeBlocked) {
-        console.log(`   ⚠️ ${target.repository}:${blockedUpgradeMessage(target.upgradeBlocked, observation.version)}(不派工、不擋發版)`)
+        console.log(`   ⚠️ ${target.repository}:${withdrawnReleaseMessage(target.upgradeBlocked, observation.version)}(不派工、不擋發版)`)
         return 'failed'
       }
       const version = target.upgradeVersion ?? observation.version
@@ -4584,6 +4593,10 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
       continue
     }
 
+    // 退出升級鏈的版本(WITHDRAWN_RELEASES)不再送到任何 consumer:不鏡像到範本、不派工。範本若已退回它的前一版,
+    // 也不會在下一版發布前被重新鏡像回退出的那一版(下一版發布時,鏈直接從前一版走到下一版)。
+    const withdrawnCurrent = withdrawnRelease(observation.version)
+    invariant(!withdrawnCurrent, `${observation.version} 已退出升級鏈(${withdrawnCurrent?.reason}),第 5 步不再把它送到任何 consumer;下一版發布時直接送下一版`)
     const desired = readJson(GITHUB_DESIRED_PATH)
     const releaseTags = listReleaseTags()
     // `merge: consumer-owned` 的 consumer 先派工 / 開 PR:排在前面,不被下面 template 的檢查監看卡住,
@@ -4598,8 +4611,9 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
       // 該版 PR 合併、lock 讀回之後下一輪自然走到目前這一版。判斷在 nextConsumerVersion(純函式)。
       const installed = installedConsumerVersion(target)
       const chainVersion = nextConsumerVersion(installed, releaseTags, observation.version)
-      const blockedEdge = blockedUpgradeEdge(installed, chainVersion)
-      invariant(!blockedEdge, `consumer ${target.repository}:${blockedEdge ? blockedUpgradeMessage(blockedEdge, observation.version) : ''}`)
+      // 手上是退出升級鏈的版本:跑升級交易的 consumer 接不上下一版 → 停下說明(範本鏡像例外,見 withdrawnInstalledRelease)
+      const withdrawnInstalled = withdrawnInstalledRelease(installed, target.delivery)
+      invariant(!withdrawnInstalled, `consumer ${target.repository}:${withdrawnInstalled ? withdrawnReleaseMessage(withdrawnInstalled, observation.version) : ''}`)
       const chainIsCurrent = chainVersion === observation.version
       const chainCommit = chainIsCurrent ? observation.releaseCommitSha : releaseCommitForTag(observation.repository, `v${chainVersion}`)
       // BL-288:升級 PR 讀不到 ≠ 沒有 —— fail closed(不開 PR、不派工)

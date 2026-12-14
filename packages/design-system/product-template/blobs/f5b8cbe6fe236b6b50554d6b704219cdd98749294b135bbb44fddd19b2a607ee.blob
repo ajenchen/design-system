@@ -10,7 +10,7 @@
 // 出貨給產品 repo(與 verify-registry-install.mjs 同批受管);只 import 也出貨給產品的模組。
 
 import { CANONICAL_NPM_REGISTRY } from './npm-registry-mirror.mjs'
-import { compareReleaseVersions } from './consumer-control-plane-policy.mjs'
+import { compareReleaseVersions, withdrawnRelease } from './consumer-control-plane-policy.mjs'
 
 // BL-021(另一包)會在 scripts/lib/playwright-runtime.mjs 匯出同名常數;整合時改成 import,這裡不另定義第二份。
 export const PLAYWRIGHT_BROWSER_NOTICE_CODE = 'GOV-PLAYWRIGHT-NOTICE'
@@ -216,7 +216,10 @@ export function planPublished({ manifest, published, initBin = null }) {
   return Object.freeze({ package: manifest.name, version: manifest.version, bin: found[0], kind: manifest.name === DESIGN_SYSTEM_PACKAGE ? 'design-system' : 'product' })
 }
 
-/** 純函式:npm 上比候選舊的最新那一版(升級逐版);`versions` 是 `npm view <pkg> versions --json` 的輸出。沒有 = null。 */
+/**
+ * 純函式:npm 上比候選舊的最新那一版(升級逐版);`versions` 是 `npm view <pkg> versions --json` 的輸出。沒有 = null。
+ * 退出升級鏈的版本(consumer-control-plane-policy.mjs WITHDRAWN_RELEASES)跳過:候選綁的是它的前一版,拿它當 base 只會紅在跳版。
+ */
 export function previousPublishedVersion(versionsJson, candidate) {
   let versions
   try { versions = JSON.parse(versionsJson) } catch { return null }
@@ -224,6 +227,7 @@ export function previousPublishedVersion(versionsJson, candidate) {
   if (!Array.isArray(versions) || !EXACT_VERSION.test(candidate)) return null
   return versions
     .filter((value) => typeof value === 'string' && EXACT_VERSION.test(value) && compareReleaseVersions(value, candidate) < 0)
+    .filter((value) => !withdrawnRelease(value))
     .sort(compareReleaseVersions)
     .at(-1) ?? null
 }

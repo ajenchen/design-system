@@ -500,6 +500,11 @@ test('BL-197:發布前的下游升級實證裝的是本 commit 打包的候選(-
   assert.equal(verifier.previousPublishedVersion(JSON.stringify(['0.1.0-beta.160']), '0.1.0-beta.160'), null, '沒有更舊的 = 沒有 base(呼叫端以儀器失效報)')
   assert.equal(verifier.previousPublishedVersion('"0.1.0-beta.1"', '0.1.0-beta.2'), '0.1.0-beta.1', 'npm view 只有一版時輸出字串')
   assert.equal(verifier.previousPublishedVersion('not json', '0.1.0-beta.2'), null)
+  // 退出升級鏈的 0.1.0-beta.164(WITHDRAWN_RELEASES):165 的升級回合 base 是它綁的 163,不是 npm 上較新的 164;對照組 164 自己的 base 照舊是 163
+  const withdrawnChain = JSON.stringify(['0.1.0-beta.162', '0.1.0-beta.163', '0.1.0-beta.164', '0.1.0-beta.165'])
+  assert.equal(verifier.previousPublishedVersion(withdrawnChain, '0.1.0-beta.165'), '0.1.0-beta.163', '跳過退出的 164')
+  assert.equal(verifier.previousPublishedVersion(withdrawnChain, '0.1.0-beta.164'), '0.1.0-beta.163')
+  assert.equal(verifier.previousPublishedVersion(withdrawnChain, '0.1.0-beta.166'), '0.1.0-beta.165')
   // 結論必須證明裝進去的是本 commit 打包的位元組:integrity 是 npm 上同版號那一份(或任何別的位元組)= 不算數
   const packed = [
     { name: '@qijenchen/design-system', version: '0.1.0-beta.160', integrity: 'sha512-packedDS' },

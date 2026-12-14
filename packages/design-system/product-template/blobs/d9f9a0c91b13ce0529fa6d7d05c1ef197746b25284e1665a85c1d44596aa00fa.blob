@@ -59,13 +59,48 @@ export function packageScriptsAreIdentical(previous, incoming, {
 // nextConsumerVersion),不另算一份;判定表在 infra/governance/test/release-workflow.test.mjs。
 export const SKIPPED_RELEASE_RULE = 'GOV-UPGRADE-SKIPPED-RELEASE'
 
+// ── 退出升級鏈的版本(已發布、卻沒有任何 repo 接得上;已發布兩邊都不可變,所以永遠修不好)────────────────────────
+// 逐版升級的「下一版」是唯一的路。某一版若連它前一版的升級程式都讀不下它出貨的資料,那一版就退出升級鏈:
+//   · 它的下一版直接綁它的前一版 —— provider lifecycle 帳本不留它的快照(sync-version-to-all-manifests.mjs bump 時自動丟掉),
+//     版號檢查改以「最近一個沒退出的已發布 tag」為準(同檔 --check),所以手上是前一版的 repo 走一般升級就能直接升到下一版;
+//   · 「下一版」的計算跳過它(本檔 nextConsumerVersion:DS 發版第 5 步派工與 sync-all 的跳版訊息同一支);
+//   · 手上正好是那一版的 repo 沒有一般升級可走(下一版綁的不是它),DS 發版第 5 步不派工(release-orchestrator.mjs 讀 withdrawnRelease),
+//     只能走 design-system owner 準備並簽署的 reviewed control-plane update(infra/governance/lib/consumer-bootstrap.mjs validateFirstBaselineReceipt)。
+// 消費端文件:docs/04-ds-upgrade.md「Withdrawn releases」。判定表在 scripts/tests/test-skipped-release-upgrade.mjs(帳本與檢查:test-sync-version-safety.mjs)。
+// 注意:已發布的舊版印的是它自己那份訊息(升級只執行 protected main 上的程式),這份登記改不了舊版印的字。
+export const WITHDRAWN_RELEASES = Object.freeze([
+  Object.freeze({
+    version: '0.1.0-beta.164',
+    previous: '0.1.0-beta.163',
+    stopsWith: 'installed manifest.materializers.hookViews.claude-settings-json-v1 has an open or incomplete shape',
+    reason: 'the 0.1.0-beta.163 upgrade scripts cannot read the hook settings that 0.1.0-beta.164 ships',
+  }),
+])
+
+/** version(可帶 v)是登記的退出版本 → 回那筆登記,否則 null。純函式。 */
+export function withdrawnRelease(version, withdrawn = WITHDRAWN_RELEASES) {
+  if (typeof version !== 'string' || !version) return null
+  const exact = version.replace(/^v/, '')
+  return withdrawn.find(entry => entry.version === exact) ?? null
+}
+
+/** 手上正好是退出版本時的人話:不叫人重試、不叫人改受管的程式,指向真正能走的路。 */
+export function withdrawnReleaseMessage(entry, target = null) {
+  return `${entry.version} was withdrawn from the upgrade chain: ${entry.reason} (they stop with "${entry.stopsWith}"),`
+    + ` and both releases are published, so it will not be fixed. The release after it is built directly on ${entry.previous},`
+    + ` so no ordinary upgrade starts from ${entry.version}${target ? ` (including the one to ${target})` : ''}.`
+    + ' Do not retry and do not edit the managed scripts. This repository moves forward only through a reviewed control-plane update'
+    + ' that the design-system owner prepares and signs. See docs/04-ds-upgrade.md, "Withdrawn releases".'
+}
+
 /**
- * installed 在 tag 順序上的下一個(releaseTagsDesc = 版號由新到舊)。installed 讀不到、不在鏈上、
- * 或已是清單最後一個 → 回 currentVersion(不多做假設)。
+ * installed 在 tag 順序上的下一個(releaseTagsDesc = 版號由新到舊),跳過退出升級鏈的版本(WITHDRAWN_RELEASES;installed 本身除外,
+ * 它要用來定位)。installed 讀不到、不在鏈上、或已是清單最後一個 → 回 currentVersion(不多做假設)。
  */
-export function nextConsumerVersion(installed, releaseTagsDesc, currentVersion) {
+export function nextConsumerVersion(installed, releaseTagsDesc, currentVersion, withdrawn = WITHDRAWN_RELEASES) {
   if (!installed || !Array.isArray(releaseTagsDesc)) return currentVersion
   const ascending = [...releaseTagsDesc].reverse().map((tag) => String(tag).replace(/^v/, ''))
+    .filter((version) => version === installed || !withdrawnRelease(version, withdrawn))
   const index = ascending.indexOf(installed)
   if (index < 0) return currentVersion
   return ascending[index + 1] || currentVersion
@@ -102,44 +137,12 @@ export function compareReleaseVersions(left, right) {
   return 0
 }
 
-// ── 走不通的一般升級(已發布兩邊都不可變,所以永遠走不通)──────────────────────────────────────────────
-// 逐版升級的「下一版」是唯一的路;那一步本身壞了(上一版的升級程式讀不下下一版出貨的資料),再叫人升那一版就是死循環。
-// 這裡只登記「兩邊都已發布、因此無法再修」的那一步。登記後:跳版訊息不再叫人先升那一版(本檔 skippedReleaseUpgradeMessage),
-// DS 發版第 5 步不再派那一版的升級 PR(release-orchestrator.mjs 讀 blockedUpgradeEdge);能走的只有 reviewed control-plane update,
-// 第一次要 owner 的簽署(infra/governance/lib/consumer-bootstrap.mjs validateFirstBaselineReceipt)。消費端文件:docs/04-ds-upgrade.md
-// 「Releases you cannot upgrade through」。判定表在 infra/governance/test/release-workflow.test.mjs。
-// 注意:已發布的舊版印的是它自己那份訊息(升級只執行 protected main 上的程式),這份登記改不了舊版印的字,只改 DS 端派工與往後版本的訊息。
-export const BLOCKED_UPGRADE_EDGES = Object.freeze([
-  Object.freeze({
-    from: '0.1.0-beta.163',
-    to: '0.1.0-beta.164',
-    stopsWith: 'installed manifest.materializers.hookViews.claude-settings-json-v1 has an open or incomplete shape',
-    reason: 'the 0.1.0-beta.163 upgrade scripts cannot read the hook settings that 0.1.0-beta.164 ships',
-  }),
-])
-
-/** installed 的下一步(next;不知道時傳 null = 只看 installed)是登記的走不通那一步 → 回那筆登記,否則 null。純函式。 */
-export function blockedUpgradeEdge(installed, next = null, edges = BLOCKED_UPGRADE_EDGES) {
-  if (typeof installed !== 'string' || !installed) return null
-  const from = installed.replace(/^v/, '')
-  const to = typeof next === 'string' && next ? next.replace(/^v/, '') : null
-  return edges.find(edge => edge.from === from && (to === null || edge.to === to)) ?? null
-}
-
-/** 走不通那一步的人話:不叫人重試、不叫人改受管的程式,指向真正能走的路。 */
-export function blockedUpgradeMessage(edge, target = null) {
-  return `The ordinary upgrade from ${edge.from} to ${edge.to} cannot pass: ${edge.reason} (it stops with "${edge.stopsWith}"),`
-    + ` and both releases are published, so it will not be fixed.${target && target !== edge.to ? ` ${target} is built on a release after ${edge.from}, so it cannot be applied directly either.` : ''}`
-    + ' Do not retry and do not edit the managed scripts. This repository moves forward only through a reviewed control-plane update'
-    + ' that the design-system owner prepares and signs. See docs/04-ds-upgrade.md, "Releases you cannot upgrade through".'
-}
-
-/** 跳版時的訊息。next 不知道(讀不到 tag 清單)時只說「<installed> 之後的那一版」,不猜版號;下一步是登記的走不通那一步時改指 blockedUpgradeMessage。 */
+/** 跳版時的訊息。next 不知道(讀不到 tag 清單)時只說「<installed> 之後的那一版」,不猜版號;手上是退出版本時改指 withdrawnReleaseMessage。 */
 export function skippedReleaseUpgradeMessage({ target, installed, boundPrevious, next = null }) {
   const nextText = next && next !== target ? next : null
-  const blocked = blockedUpgradeEdge(installed, nextText)
-  if (blocked) {
-    return `${target} can only be applied on top of ${boundPrevious}, but this repository is on ${installed}. ${blockedUpgradeMessage(blocked, target)}`
+  const withdrawn = withdrawnRelease(installed)
+  if (withdrawn) {
+    return `${target} can only be applied on top of ${boundPrevious}, but this repository is on ${installed}. ${withdrawnReleaseMessage(withdrawn, target)}`
   }
   return `${target} can only be applied on top of ${boundPrevious}, but this repository is on ${installed}.`
     + ' Design-system upgrades go one release at a time: each release is verified against the provider snapshot of the release right before it.'

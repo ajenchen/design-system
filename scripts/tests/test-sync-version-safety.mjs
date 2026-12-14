@@ -364,4 +364,60 @@ for (const corrupt of [
   assert.match(noRepo.stderr, /讀不到最近一個已發布的 release tag/)
 }
 
-console.log('✓ version SSOT sync atomically advances an unchanged provider lifecycle, is idempotent, checks without writes, blocks topology drift/symlinks, preserves mode, rolls back mid-transaction, --last-published truncates only unreleased tail snapshots, and --check requires the latest published release tag in the lifecycle ledger')
+// ── 退出升級鏈的版本(WITHDRAWN_RELEASES,2026-12-15 0.1.0-beta.164 起)──
+// 夾具把自己那份 consumer-control-plane-policy.mjs 的登記改成「95 退出、綁回 94」,造出同一個形狀:94、95 都已發布,下一版 96。
+// 四面:登記了 → bump 時自動丟 95、96 直接接 94、--check 綠(最近一個沒退出的 tag 是 94);沒登記(對照組)→ 96 接 95;
+// immutableHead 綁在退出版本上 → --check 紅;沒登記卻丟了已發布的 95 → 照舊紅(這條放寬只給登記過的版本)。
+{
+  const withdraw = (root) => {
+    const policyPath = join(root, 'scripts/lib/consumer-control-plane-policy.mjs')
+    const policy = readFileSync(policyPath, 'utf8')
+    const patched = policy.replace(/version: '0\.1\.0-beta\.164',\n(\s+)previous: '0\.1\.0-beta\.163',/, "version: '0.1.0-beta.95',\n$1previous: '0.1.0-beta.94',")
+    assert.notEqual(patched, policy, 'fixture: 登記的形狀變了,這裡要跟著改')
+    writeFileSync(policyPath, patched)
+  }
+  const lifecyclePath = 'packages/governance/canonical/provider-lifecycle.json'
+  const publishedThenBumped = (registered) => {
+    const root = fixture()
+    if (registered) withdraw(root)
+    assert.equal(run(root).status, 0) // 94 → 95
+    publishTag(root, 'v0.1.0-beta.95')
+    writeJson(root, 'packages/design-system/package.json', { name: '@qijenchen/design-system', version: '0.1.0-beta.96' })
+    const bumped = run(root)
+    assert.equal(bumped.status, 0, bumped.stderr)
+    return { root, bumped, ledger: JSON.parse(readFileSync(join(root, lifecyclePath), 'utf8')) }
+  }
+
+  // 面 1:登記了 → 丟 95,96 直接接 94,--check 綠
+  const withdrawn = publishedThenBumped(true)
+  assert.match(withdrawn.bumped.stdout, /丟棄退出升級鏈的尾端快照:0\.1\.0-beta\.95;0\.1\.0-beta\.96 直接接 0\.1\.0-beta\.94/)
+  assert.deepEqual(withdrawn.ledger.snapshots.map((item) => item.releaseVersion), ['0.1.0-beta.94', '0.1.0-beta.96'])
+  assert.equal(withdrawn.ledger.immutableHead.releaseVersion, '0.1.0-beta.94')
+  assert.equal(withdrawn.ledger.snapshots[1].previousSnapshotSha256, withdrawn.ledger.immutableHead.snapshotSha256)
+  validateProviderLifecycleLedger({ ledger: withdrawn.ledger, registry: JSON.parse(readFileSync(join(withdrawn.root, 'packages/governance/canonical/providers.json'), 'utf8')), releaseVersion: '0.1.0-beta.96' })
+  const green = run(withdrawn.root, '--check')
+  assert.equal(green.status, 0, green.stderr)
+  assert.equal(run(withdrawn.root).status, 0, '冪等:再跑一次不再丟東西')
+  assert.deepEqual(JSON.parse(readFileSync(join(withdrawn.root, lifecyclePath), 'utf8')).snapshots.map((item) => item.releaseVersion), ['0.1.0-beta.94', '0.1.0-beta.96'])
+
+  // 面 2(對照組):沒登記 → 照舊 96 接 95,不丟任何東西
+  const ordinary = publishedThenBumped(false)
+  assert.doesNotMatch(ordinary.bumped.stdout, /退出升級鏈/)
+  assert.deepEqual(ordinary.ledger.snapshots.map((item) => item.releaseVersion), ['0.1.0-beta.94', '0.1.0-beta.95', '0.1.0-beta.96'])
+  assert.equal(ordinary.ledger.immutableHead.releaseVersion, '0.1.0-beta.95')
+  assert.equal(run(ordinary.root, '--check').status, 0)
+
+  // 面 3:登記了,帳本卻還讓 96 綁在 95(把對照組的帳本搬過去)→ --check 紅
+  writeJson(withdrawn.root, lifecyclePath, ordinary.ledger)
+  const boundToWithdrawn = run(withdrawn.root, '--check')
+  assert.notEqual(boundToWithdrawn.status, 0)
+  assert.match(boundToWithdrawn.stderr, /immutableHead 綁在退出升級鏈的 0\.1\.0-beta\.95/)
+
+  // 面 4:沒登記卻丟了已發布的 95(把面 1 的帳本搬過去)→ 照舊紅在「帳本沒有最近一個已發布版本」
+  writeJson(ordinary.root, lifecyclePath, withdrawn.ledger)
+  const unregistered = run(ordinary.root, '--check')
+  assert.notEqual(unregistered.status, 0)
+  assert.match(unregistered.stderr, /帳本沒有最近一個已發布版本 0\.1\.0-beta\.95/)
+}
+
+console.log('✓ version SSOT sync atomically advances an unchanged provider lifecycle, is idempotent, checks without writes, blocks topology drift/symlinks, preserves mode, rolls back mid-transaction, --last-published truncates only unreleased tail snapshots, --check requires the latest published release tag in the lifecycle ledger, and a registered withdrawn release is dropped on bump and skipped by --check')
