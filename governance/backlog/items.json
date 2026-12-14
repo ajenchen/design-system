@@ -18995,6 +18995,54 @@
         }
       ],
       "verifiedAt": "908917564"
+    },
+    {
+      "id": "BL-512",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "①",
+      "rootCause": "flexrender-function-cell-always-element-skips-truncation",
+      "goalLink": {
+        "none": "產品元件既有缺陷(下游 workspace 回報),不屬治理目標覆蓋表任何一塊"
+      },
+      "title": "DataTable 自訂格(沒有 meta.type)的 cell 寫成函式、回傳純文字時不截斷，字型較寬就換成兩行、整列撐高(workspace 回報,已出貨 0.1.0-beta.162)",
+      "suggestion": "根因：renderCellContent 先 flexRender 再用 React.isValidElement 判 compound(data-table.tsx main:4259;B 版 :4279),而 TanStack 9.3.1 flexRender 對任何函式都 createElement(react-table/dist/FlexRender.js isReactComponent),預設 cell 也是函式(table-core/dist/core/columns/coreColumnsFeature.utils.js:58)→ 函式型 cell 一律當 compound、永不進 TruncatedText,違反 data-table.spec.md:349。修法方向：判斷依據改成「cell 的回傳值」而不是「flexRender 的結果」—— 例如用一個小元件呼叫 cell(ctx)(hooks 歸它、每格一個實例),回傳 string / number 才包 TruncatedText,回傳元素照舊交給消費者;不得直接在 DataTable render 裡呼叫 cell(ctx)(消費者 cell 用 hooks 會亂序)。兩面:沒有 meta.type、寬 148、cell: () => \"2026/11/23 09:20\"、較寬字型下修前兩行 / 修後單行 + 省略號;回傳元素的自訂格(circular-progress sync table 等既有範例)逐像素不變;擴 data-table-invariants 擋回歸。同族:與 BL-481 新開的 Input 只讀檢視 TruncatedText 量不到(parity 包)一起看截斷後的完整值提示是否出得來。",
+      "source": [
+        {
+          "date": "2026-12-14",
+          "quote": "① 自訂格回傳純文字時沒有單行截斷(違反 data-table.spec.md 第十一節「沒標 wrap: true 的 cell 單行,純文字 ellipsis」)",
+          "ref": "workspace(TT)session_01HSRtrELvD7ca2kHncYYVaz 2026-12-14 回報(針對 0.1.0-beta.162);原文全文 notes/b163/triage-tt-2026-12-14-raw.md"
+        }
+      ],
+      "evidence": [
+        "2026-12-14 協調者查證(triage-tt-2026-12-14.json H1):spec 引文與 data-table.spec.md:349 逐字相符;main data-table.tsx:4259 `const isConsumerCompound = !colType && React.isValidElement(content)`、:4250 `content = flexRender(cell.column.columnDef.cell, cell.getContext())`;@tanstack/react-table 9.3.1 FlexRender.js isReactComponent 含 `typeof component === \"function\"`;table-core 預設 cell `(props) => props.renderValue()?.toString?.() ?? null`(coreColumnsFeature.utils.js:58)。pkg/b163 與 B(tbl2 7338fab7 :4279)同一段未改。回報的最小重現(較寬字型 40 → 59px)未在本機實跑,交實作者兩面量。"
+      ],
+      "verifiedAt": "908917564"
+    },
+    {
+      "id": "BL-513",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "②",
+      "rootCause": "row-height-sync-misses-late-font-loads",
+      "goalLink": {
+        "none": "產品元件既有缺陷(下游 workspace 回報),不屬治理目標覆蓋表任何一塊"
+      },
+      "title": "DataTable 三區列高在表格畫好之後才載入的字型(unicode-range 分段 web font 等)換上時不重量，表身固定高時釘選區與中間區同一列錯開(workspace 回報，潛在)",
+      "suggestion": "根因:syncSharedRowHeights 的非 render 觸發只有三區面板 ResizeObserver 與一次 document.fonts.ready(main data-table.tsx:4098、:4104;B 版 :4124);表身固定高時列變高不改面板尺寸、RO 不響,fonts.ready 只在第一次載完時 resolve。修法方向：改聽 document.fonts 的 loadingdone(或等價、可被量到的訊號),每次有字型載完就全量重量，卸載時移除;不得每幀輪詢。兩面:viewport 1440×500、有釘選欄與自訂格的表，畫好後換較寬字型 —— 修前中間 59 / 釘選 40、修後三區同高;字型一開始就在時不多重量(量 sync 次數)。A / B 兩種結構都要成立(A/B 決策見 BL-507)。",
+      "source": [
+        {
+          "date": "2026-12-14",
+          "quote": "② (次要、潛在)字型在表格畫好之後才換、表身高度又固定時,三區列高不重量",
+          "ref": "workspace(TT)session_01HSRtrELvD7ca2kHncYYVaz 2026-12-14 回報(針對 0.1.0-beta.162);原文全文 notes/b163/triage-tt-2026-12-14-raw.md"
+        }
+      ],
+      "evidence": [
+        "2026-12-14 協調者查證(triage-tt-2026-12-14.json H2):main data-table.tsx:4098 `new ResizeObserver(() => syncSharedRowHeights())` 只觀察三區 body、:4104 `document.fonts?.ready.then(...)` 只聽一次;註解 :4100-4103 自己寫「字型非同步載入是唯一的例外」。B 版(tbl2 7338fab7)仍是同一機制(:4124)。回報的重現未在本機實跑;本產品(workspace)沒載 web font,屬不變式缺口,價值閘 ②(改壞既有的不變式:任何改變列自然高度的輸入都要全量重量)。"
+      ],
+      "verifiedAt": "908917564"
     }
   ]
 }
