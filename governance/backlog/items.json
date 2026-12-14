@@ -8981,7 +8981,9 @@
         "defense-health/unmeasured/zero-catch",
         "0.1.0-beta.161 release:status(e052aa75):零捕獲讀不到最近一次綠的 PR CI job 清單。原因沒查;本 PR 每輪 CI 的特權驗證器 job 照 BL-293 恆紅、整輪結論不會是 success,可能是原因之一(未證實)",
         "0.1.0-beta.162 bl341fix 291fa712(規格核對 notes/b162/reports/review-bl341.md 必修 6,修法 1):規劃 S0 後半 —— 逐句表 12 處 pending-merge 照現況重判:BL-311 第 1、8 列 split(做到的段 landed、「所有 / 不能用舊的」open)、第 2、3、5 列 landed、第 6 列 open(規則出處沒有世界級對照);BL-279 第 5、14、15 列 landed;BL-313 第 1 列第 1、5 段 landed,第 4 段拆成「加速」open 與「不浪費token」→ BL-338(上限的去處);BL-279 第 16 列 split,評估 Fable 那段指到 goal-coverage.json reviewerModel / work-process.md 合回點,「確保整個」仍 open 並指到合回點紀錄的模型欄(G-14 仍指 BL-279)。逐列核對判定(review)留給再驗的規格核對,協調者照報告寫回(README 第 11 條)。缺口 G-03 補上 → 刪除(goal-coverage.json 18 → 17)",
-        "2026-12-14 查證(a6c5f1aa3,origin/main):governance/merge-points/ledger.json 已記 0.1.0-beta.161 兩筆、0.1.0-beta.162 十筆、0.1.0-beta.163 一筆(mp13)合回點;0.1.0-beta.164 hotfix(PR #197)各包以「非生成檔差異 git apply --3way」合回、分支上 0 個 merge commit,依 scripts/tools/agent-token-readback.mjs:51「covers 是空的 … 不是新的合回點,不寫」不產生紀錄,164 在 ledger 只有 caps(c1dc3b9b)—— 剩下那一半(每版記合回點並讀回趨勢)在 164 沒有可記的合回點;以 merge commit 認合回點的寫法認不出套補丁的合回,這一點留給本項處理。"
+        "2026-12-14 查證(a6c5f1aa3,origin/main):governance/merge-points/ledger.json 已記 0.1.0-beta.161 兩筆、0.1.0-beta.162 十筆、0.1.0-beta.163 一筆(mp13)合回點;0.1.0-beta.164 hotfix(PR #197)各包以「非生成檔差異 git apply --3way」合回、分支上 0 個 merge commit,依 scripts/tools/agent-token-readback.mjs:51「covers 是空的 … 不是新的合回點,不寫」不產生紀錄,164 在 ledger 只有 caps(c1dc3b9b)—— 剩下那一半(每版記合回點並讀回趨勢)在 164 沒有可記的合回點;以 merge commit 認合回點的寫法認不出套補丁的合回,這一點留給本項處理。",
+        "2026-12-14 0.1.0-beta.164 目標覆蓋核對(包名 goal-review,claude-fable-5-2,commit 749f4083,合回 ce8597db)新增缺口 G-31(block worth-it、組成 worth-cost、接手本項):合回點紀錄的寫入與讀取都拿「分支上有沒有合回的 merge commit」當成「有沒有合回」,這一版 11 包用套補丁合回、分支上沒有 merge commit,寫入的程式照規則不寫(scripts/tools/agent-token-readback.mjs:51),讀的程式當成不拆包的版(scripts/lib/defense-health.mjs:235),整版的花費、必修數、擋下帳都沒有紀錄,缺紀錄本身也沒列成發現。缺口表因此 22 → 23 個,防線健康的凍結名單「gaps」比上一個發布點多一個;這一個由本項接手(同一條 evidence 2026-12-14 已寫「這一點留給本項處理」),下一行是它的鍵。",
+        "defense-health/list-growth/gaps/23"
       ],
       "verifiedAt": "a6c5f1aa3",
       "quoteCoverage": [
@@ -17535,7 +17537,9 @@
         "2026-12-14 實作者封閉網路兩面實測(reg 副本 tmp/bl511-closed-network-measure.log):鏡像轉送公鑰時 npm audit signatures 仍因先抓 Sigstore TUF 信任根而失敗(協調者核對 node_modules/npm/lib/utils/verify-signatures.js:37-41 initTUF、@sigstore/tuf dist/index.js forceCache 預設 false);鏡像不轉送時鎖定鏈 GOV-NPM-REGISTRY-002 失敗。兩種都與 http 無關(https 鏡像在同一封閉網路一樣),是 BL-217 鏡像支援原有限制 → 依 user 原則加「封閉網路」明確宣告。",
         "2026-12-14 14:40 範圍拆段:實作者 ae22bbdb 改為第一段(hotfix 核心)15:00 交、第二段(共用驗證)不做;hotfix-163 session(local_74f31759)並行備分支。產品端 GOV-DS-WORKAROUND-003 只驗格式 ^BL-\\d{3}$(scripts/governance-check.mjs:3842、:3878-3882),GOV-DS-WORKAROUND-001(:3990-4001)在已裝 DS 帳本記為已解時擋 → 163 帳本必須寫 backlog [\"BL-511\"];hotfix 分支在 main 的 items.json 沿用 BL-511 這個編號(merge-point 取號會給 BL-475:scripts/gates/static/merge-point.mjs:47)",
         "2026-12-14 已知限制(實作者 8295598d 交件,hotfix-163 session 逐條讀程式核對):① 封閉網路在 CI 以「代理指向沒有服務的本機埠」模擬(verify-fresh-consumer-from-packed-release.mjs registryModeRound 的 deadProxy);② 鏡像的公鑰端點回任何錯誤(含 401)都當成沒提供公鑰(governance-dependency-bootstrap.mjs readRegistrySigningKeys catch → ok:false);③ http 鏡像上的升級(sync-all)沒有端到端證明:CI 的 http / 封閉網路兩輪只從用本 commit 新建的專案裝到建置,不跑升級。實作者同一份內容上的檢查(結束碼皆 0,各有拿掉判定會紅的對照組):test-npm-registry-mirror 17/17、test-verified-exact-npm-runtime 38 過 3 跳過、test-setup-provider-cli-toolchain 23/23。",
-        "2026-12-14 舊版 http 消費者怎麼拿到 163(hotfix-163 session 查證):升級交易讀的是 protected main 上的舊程式與設定(verify-upgrade-evidence.mjs reconstructExpectedUpgrade「下載來源只讀 protected base 提交的設定」;docs/04-ds-upgrade.md「the scripts that run during an upgrade are the ones on your protected main」)。實測:以 908917564(0.1.0-beta.162)的 scripts/lib/npm-registry-mirror.mjs 讀 http 設定 → GOV-NPM-REGISTRY-001「registry must use https://」,加 closedNetwork → GOV-NPM-REGISTRY-001「unknown key:closedNetwork」;163 兩者都收(plainHttp=true / closedNetwork=true)。所以舊專案先在連得到官方的地方升到 163(設定檔不放或用 https)再提交 http 設定;用 163 新建的專案由 CI http / 封閉網路兩輪涵蓋(init → setup:all → build)。"
+        "2026-12-14 舊版 http 消費者怎麼拿到 163(hotfix-163 session 查證):升級交易讀的是 protected main 上的舊程式與設定(verify-upgrade-evidence.mjs reconstructExpectedUpgrade「下載來源只讀 protected base 提交的設定」;docs/04-ds-upgrade.md「the scripts that run during an upgrade are the ones on your protected main」)。實測:以 908917564(0.1.0-beta.162)的 scripts/lib/npm-registry-mirror.mjs 讀 http 設定 → GOV-NPM-REGISTRY-001「registry must use https://」,加 closedNetwork → GOV-NPM-REGISTRY-001「unknown key:closedNetwork」;163 兩者都收(plainHttp=true / closedNetwork=true)。所以舊專案先在連得到官方的地方升到 163(設定檔不放或用 https)再提交 http 設定;用 163 新建的專案由 CI http / 封閉網路兩輪涵蓋(init → setup:all → build)。",
+        "2026-12-14 0.1.0-beta.164 目標覆蓋核對(goal-review 749f4083)指出:本項是 user 追問或糾正之後才有的(source 原話是 user 的提問 / 糾正),登記時漏了 governance/backlog/README.md 第 43 行的標記,防線健康「user 追問才查出」因此 163、164 兩版都印 0 項。補標記如下一行。",
+        "found-by/user-followup"
       ],
       "quoteCoverage": [
         {
@@ -17998,7 +18002,9 @@
         "2026-12-14 規格核對必修 M2 實跑(副本 pkg/hotfix-164 07e1c163;本機篩選代理只放行 registry.npmjs.org:443,其餘回 403,每次連線一行紀錄,存 /private/tmp/claude-501/ds164-work/m2-scratch/logs/proxy.jsonl,各回合輸出在同資料夾):(ii) 升級 —— base 用 npm 上 0.1.0-beta.162 建、protected base 宣告官方網址 + closedNetwork:true,以 reconstructExpectedUpgrade(不傳 npmReleaseKeys = 內附 npm 官方公鑰)升到 npm 上的 0.1.0-beta.163:結束碼 0、115 秒,lane=npm-registry-signature、keyid SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U,兩個套件 integrity 與 npm 相符,GOV-NPM-REGISTRY-NOTICE 列出沒驗的 attestation 與 GitHub Release BOM / Sigstore;代理紀錄 npm 454 次放行、0 次拒絕。對照組:沒有設定檔 → protected-base npm signature audit failed(代理擋下 tuf-repo-cdn.sigstore.dev ×2);官方網址不帶 closedNetwork → GOV-NPM-REGISTRY-001。(i) 安裝 —— 164 範本 + cli-init、DS 套件釘 163(npm 上還沒有 164)、官方網址 + closedNetwork:setup-governance --dependencies-only 以官方公鑰驗過 459 個套件簽章、setup-provider-cli-toolchain 16 個,npm 放行 443 / 17 次、拒絕 0 次;整條 setup:all 停在最後離線的已安裝治理檢查(164 範本的 lock 認證不了 163 套件的 corpus = 版本組合)。對照組同 (ii)。量具註記:沙箱對外代理遇 Connection: close 會截掉尾段,setup 與升級回合加了只改 Connection 標頭的 keep-alive 墊片(不動主機、TLS 或驗證)—— 這個截斷本身另開 BL-517 修。模擬極限:不理代理變數、直接連線的程式這個方法擋不住;真斷網由 CI 的網路命名空間回合證明",
         "2026-12-14 規格核對必修已修:M1(b) dry-run 停點測試認得出處驗證兩條車道(07e1c163,突變把停點移到出處驗證之後 → 紅);M4(2) docs/05 那一列照實寫安裝印 GOV-SETUP-001:… audit signatures … failed with exit 1、升級印 npm signature audit failed(e31ec522);M1(a) CI job 逾時、M4(1) Sigstore 註解交共用驗證那一包,M4(3) README 與 docs/04 重複交文件那一包",
         "2026-12-14 規格核對非必修(價值閘判定都是不修):N1 沒宣告的明文 http 鏡像升級結束時多印一段提醒,只提醒不擋;N2 README / docs/04 / verify-upgrade-provenance.mjs:1096 說「那一次拿掉 closedNetwork」,實際要先把拿掉合進 main(升級要求工作樹乾淨、HEAD 等於 protected base)—— npm 換金鑰時 DS CI 會先紅,文件那一包順手補一句;N3 README 舊段與下一段合起來讀沒有錯;N4 官方主機加路徑或 http://…:443/ 會被當鏡像收下,163 起就是這樣;N5 npm 車道收據記了 repository 與 workflow 但沒驗,靠 lane 欄位區分;N6 只開 npm 那一輪第一次證據是 CI 讀回,合回點確認 (j) 與綠面兩行都有印",
-        "2026-12-14 第 7–9 點與先前必修重驗(Sonnet 5.5,未參與實作,wt-rv514 @ 02ff86cc):第 7 點每個隔離模式一個 network namespace、消費端每一步以 ip netns exec 跑並有「拿掉隔離就連得到」的主機端探針;第 8 點 official-direct 只放行 registry.npmjs.org:443、official-proxy 只放行 CONNECT registry.npmjs.org:443;第 9 點每回合跑 repo 自己的 CI 步驟並補 build、build-storybook;M1(a) ci.yml mode × round 8 格 matrix、每格 25 分;M4(1) runner 檔頭限制與程式一致;M4(3) README / docs/04 一處寫其餘指向。0 必修。範圍依 user 2026-12-14「不用管那些舊版本能不能正常運作,確保新出的版本可以即可」:163 以前 repo 第一次升到 164 的句子判範圍外。review.by = Sonnet 5.5 2026-12-14。"
+        "2026-12-14 第 7–9 點與先前必修重驗(Sonnet 5.5,未參與實作,wt-rv514 @ 02ff86cc):第 7 點每個隔離模式一個 network namespace、消費端每一步以 ip netns exec 跑並有「拿掉隔離就連得到」的主機端探針;第 8 點 official-direct 只放行 registry.npmjs.org:443、official-proxy 只放行 CONNECT registry.npmjs.org:443;第 9 點每回合跑 repo 自己的 CI 步驟並補 build、build-storybook;M1(a) ci.yml mode × round 8 格 matrix、每格 25 分;M4(1) runner 檔頭限制與程式一致;M4(3) README / docs/04 一處寫其餘指向。0 必修。範圍依 user 2026-12-14「不用管那些舊版本能不能正常運作,確保新出的版本可以即可」:163 以前 repo 第一次升到 164 的句子判範圍外。review.by = Sonnet 5.5 2026-12-14。",
+        "2026-12-14 0.1.0-beta.164 目標覆蓋核對(goal-review 749f4083)指出:本項是 user 追問或糾正之後才有的(source 原話是 user 的提問 / 糾正),登記時漏了 governance/backlog/README.md 第 43 行的標記,防線健康「user 追問才查出」因此 163、164 兩版都印 0 項。補標記如下一行。",
+        "found-by/user-followup"
       ],
       "quoteCoverage": [
         {
@@ -18191,7 +18197,9 @@
       "evidence": [
         "2026-12-14 04:31:53Z mcp__claude-code-remote__send_message → non-retryable (elevated_session_untrusted_device):the session you named needs proof of a trusted device, and the server would not vouch for this session。之後協調者照錯誤訊息請 user 從手機轉貼三次,並說「重開也不會好」(錯)。user:「之前明明重開你就可以跟他溝通」。查 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-163.md:34 早記著可通管道;14:25 改 ListAgents(列出 tt [b5c71d] cloud idle)→ SendMessage to \"tt\" 送出成功(msg ee4b7a93),TT 14:30 回覆收到。",
         "2026-12-14 grep:consumer-feedback-triage/SKILL.md 只有第 101 行談傳輸;governance/memory/reference_auto_mode_sandbox_boundaries.md 搜 elevated / ListAgents / SendMessage 0 筆。",
-        "2026-12-14 實作 6fb64527(Mechanism 10 加傳訊被拒判定、consumer-feedback-triage SKILL.md:101、記憶檔 :92)+ 088a758d(規格核對必修 1:錨例原句擋得到、被拒窗口往回 20 輪並看 ListAgents → SendMessage 先後)+ 1515cbc5(165 錨例回覆只收第一段);0.1.0-beta.164 併入(協調者 2026-12-14 依 user「但Hotfix明天十點才會用得到」帶入)。規格核對(未參與實作;notes/b163/spec-check-transport.md):第一輪 1 條必修,由 088a758d 修,再驗 0 必修。"
+        "2026-12-14 實作 6fb64527(Mechanism 10 加傳訊被拒判定、consumer-feedback-triage SKILL.md:101、記憶檔 :92)+ 088a758d(規格核對必修 1:錨例原句擋得到、被拒窗口往回 20 輪並看 ListAgents → SendMessage 先後)+ 1515cbc5(165 錨例回覆只收第一段);0.1.0-beta.164 併入(協調者 2026-12-14 依 user「但Hotfix明天十點才會用得到」帶入)。規格核對(未參與實作;notes/b163/spec-check-transport.md):第一輪 1 條必修,由 088a758d 修,再驗 0 必修。",
+        "2026-12-14 0.1.0-beta.164 目標覆蓋核對(goal-review 749f4083)指出:本項是 user 追問或糾正之後才有的(source 原話是 user 的提問 / 糾正),登記時漏了 governance/backlog/README.md 第 43 行的標記,防線健康「user 追問才查出」因此 163、164 兩版都印 0 項。補標記如下一行。",
+        "found-by/user-followup"
       ],
       "quoteCoverage": [
         {
@@ -18408,6 +18416,25 @@
       "suggestion": "(1) 同儕傳訊的窗口「20 輪」主人是 packages/design-system/ds-canonical/hooks/stop_self_audit.sh:1068 的 PEER_RELAY_WINDOW_TURNS,consumer-feedback-triage/SKILL.md:101 與 failure-class-registry.json:1960 又各寫一次數字 → 改成指向那個常數、不重寫數字;(2) stop_self_audit.sh:1076 的 PEER_RELAY_TOOL_RE 與 consumer-feedback-triage/SKILL.md:101 寫死 Claude 專用的傳訊工具名(SendMessage / ListAgents / __send_message),providers.json 沒有對應綁定 → 搬進 providers.json 的 adapter 綁定由 hook 讀,技能改中性說法再指向綁定;(3) stop_passive_logging.sh:31 檔頭「harness 對同一事件的各組並行跑、組內依序跑」是 Claude Code 的行為,補上 provider 名並指向 providers.json 的 asyncHandlerField 或量測檔;(4) infra/governance/protected-root-classification.json:1039 的 .ignore(kind file)插在目錄區,搬到檔案區(第 1121 行 .gitignore 起),並評估把 repository-hygiene-invariant.mjs --print-ignore 接進 governance:generate;(5) design-system-audit/references/historical-bugs.md:326 的 stop_passive_logging.sh 行號指到 R5 去重註解、不是句中說的那件事(合回前的 :279 也一樣錯位),拿掉行號只留「R4 已退役」的說明。",
       "evidence": [
         "2026-12-14 /canonical-reviewer(唯讀子代理,只有讀檔與搜尋工具;審 a6c5f1aa3..b0a5f8c3 改到的 28 個治理正本檔、1,645 行差異,照 packages/design-system/ds-canonical/skills/canonical-reviewer/SKILL.md 七題):七題做到 5 題、有發現 2 題(第 2、3 題),五條全是建議、沒有規格必做項漏做或做錯 / 會讓 CI 紅 / 內容不實 / 改壞既有東西;作者與審查者同屬 Claude,照 SKILL.md Verdict 段不給 PASS。審查前後工作樹只多出協調者同時在改的兩支檔(defense-health.mjs 與其測試),審查者沒有寫入。價值閘:不屬 ①②③,recordOnly(rules/work-process.md「每一包」第 6 點)。執行紀錄記在 hotfix clone 的 git 目錄(defense-health.mjs --record-run=canonical-reviewer)。"
+      ],
+      "verifiedAt": "a6c5f1aa3"
+    },
+    {
+      "id": "BL-523",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "goal-review-164-observations",
+      "goalLink": {
+        "block": "self-improve",
+        "component": "self-followup"
+      },
+      "title": "0.1.0-beta.164 目標覆蓋核對的三條非必修發現:「user 追問才查出」只靠手加標記、/canonical-reviewer 觸發路徑不含 templates/、覆蓋核對沒寫要讀完整輸出",
+      "suggestion": "(1) 「user 追問才查出」的計數只認手加的 found-by/user-followup,沒標就等於算成 AI 自己發現:登記時改用明確欄位(user 追問 / AI 自己發現 / 下游回報三選一,由 backlog.mjs --check 要求必填)取代「沒標就當 AI 發現」。(2) /canonical-reviewer 的觸發路徑不含 packages/design-system/ds-canonical/templates/,連兩版被點名、這一版又手改了 templates/consumer-governance.md:把 templates/ 加進觸發路徑。(3) 本機 release:status 預設不印資訊行(scripts/lib/output-summary.mjs),而每版覆蓋核對 B、C 兩題要讀的大半是資訊行:packages/design-system/ds-canonical/rules/work-process.md「合回點」覆蓋核對那一段寫明用 GOVERNANCE_FULL_OUTPUT=1 讀完整輸出。",
+      "evidence": [
+        "2026-12-14 0.1.0-beta.164 目標覆蓋核對(包名 goal-review,claude-fable-5-2,commit 749f4083)列給協調者:(1) 是「要協調者開的項」—— BL-511、BL-515、BL-516 都是 user 提問或糾正之後才有的項,三項都沒有標記,讀數兩版都印 0 項;(2)(3) 是它的兩條非必修觀察。",
+        "價值閘判定(rules/work-process.md「每一包」第 6 點):三條都不是 user 看得到的錯、不會讓 CI 紅、user 沒有要求 —— 「user 追問才查出」那一行只印不擋(scripts/lib/defense-health.mjs userFollowupCount);這一版只做讀數更正(BL-511、BL-515、BL-516 已補標記),其餘記在這裡,不修。"
       ],
       "verifiedAt": "a6c5f1aa3"
     }

@@ -158,7 +158,7 @@
           "plain": "下游回報有趨勢讀數",
           "quote": "下游產品回報的問題沒有趨勢讀數",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:31",
-          "means": [{"what": "下游回報每版新收 / 做完 / 仍未結 + 同一處第二次回來", "ref": "scripts/lib/defense-health.mjs:1341"}],
+          "means": [{"what": "下游回報每版新收 / 做完 / 仍未結 + 同一處第二次回來", "ref": "scripts/lib/defense-health.mjs:1370"}],
           "gaps": ["G-30"]
         },
         {
@@ -266,7 +266,7 @@
           "plain": "追問才查出的次數",
           "quote": "「你追問才查出」的次數沒有人數",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:29",
-          "means": [{"what": "user 追問才查出的項分版計數", "ref": "scripts/lib/defense-health.mjs:1381"}]
+          "means": [{"what": "user 追問才查出的項分版計數", "ref": "scripts/lib/defense-health.mjs:1410"}]
         },
         {
           "id": "self-model",
