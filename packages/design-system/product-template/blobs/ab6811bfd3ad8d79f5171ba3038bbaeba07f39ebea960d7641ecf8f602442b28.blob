@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "27ec056eaac34bc3f19405b8d8ae9c8e0455d7bd2e7f06ef0bc0a4d39685f8d3",
+    "forkCorpusLockSha256": "93b2103cb85668ee3e942ee285d92f945f59177aac0f95fc2d6c5dec0ab09194",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "850bc27cc2ca4fa8d49f4f02a67ec129938d0334340cf9ed783597e65581aa74",
@@ -118,7 +118,7 @@
       "scripts/lib/exact-workspace-dependencies.mjs": "40161bac07da3ce65b59f6d1e5439c1c43f398b4305c1ad5a0e1309d287c812f",
       "scripts/lib/fake-npm-mirror.mjs": "bf392f0d14877f34a47fbffe1ee9ce5c7b8194f91c5ee782d201cf61f9f3de87",
       "scripts/lib/governance-dependency-bootstrap.mjs": "0d428b89885968984f47976c5cec0a4ab9b72736012388f56b266d9eed51069d",
-      "scripts/lib/launch-browser.mjs": "ea71a29943461a5c0f0b84a41af581160972e0894d62313e72823ab4b8cc2a3b",
+      "scripts/lib/launch-browser.mjs": "ba704e6ffc5e99d8adda23cd5a9ecd90d28952385f34f1d3005a98da9ffb091a",
       "scripts/lib/npm-registry-mirror.mjs": "5d422a6d9bfeb5d666ac5f310bba7148e8366c0ab9e0d18b0f9f4c66f095a728",
       "scripts/lib/playwright-runtime.mjs": "09858db3043dcca2a729830130391ebd4cd0cb71b301f289a66d9ad975870602",
       "scripts/lib/product-workspaces.mjs": "09f8bf5922e3ad0487d7d9718655b788d5719ac78aa31efa9bc9b49b3bb16ea8",
@@ -128,7 +128,7 @@
       "scripts/lib/registry-install-verification.mjs": "c8bfc5f79dbb91516daf300ac934cdc54af42c5d5a2054c63c474c0e3785d238",
       "scripts/lib/static-route-registry.mjs": "18b373de201da826b793bcc031d6b5a9f1254be25f4af0d3107a57a3da7cd10e",
       "scripts/lib/storybook-render-health.mjs": "583beac441f2f2bc88630da73a00d38bfb4da0b1c1e11152b1e9a87030837418",
-      "scripts/lib/storybook-static-snapshot.mjs": "8d6faeb845244da5374fa7839e1c4b516182d9a2046795ddfc3d95d75e10cfe3",
+      "scripts/lib/storybook-static-snapshot.mjs": "53505845c49d336547c47865e5d4d73c8c2fbf61f089bf0919b095f2d887429c",
       "scripts/lib/tailwind-utility-worker.cjs": "904bc4aacbd1c34f7717fa6929f7fc22c88135d48e015f5c0e139044f7966bf7",
       "scripts/lib/tailwind-utility.cjs": "2374460f460d7186b37d4d461f964871618065fc4aa5ab046846ac1d3f619ab9",
       "scripts/lib/verified-exact-npm-runtime.mjs": "db071bde1877717176efe1dc7f470249451dbf5477fe919e807017a17f5114f4",

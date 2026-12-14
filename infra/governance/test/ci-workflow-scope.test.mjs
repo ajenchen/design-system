@@ -20,6 +20,11 @@ import { MODE_IDS as REGISTRY_INSTALL_MODES, ROUNDS as REGISTRY_INSTALL_ROUNDS }
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 // 裝 Chromium 的那一步:Chromium + 固定版本中文字型(BL-276;scripts/gates/static/ci-install-cjk-font.mjs 檔頭)。拆格 job 兩格共用這一步。
 const CHROMIUM_INSTALL_RUN = 'npx --no-install playwright install chromium\nnode scripts/gates/static/ci-install-cjk-font.mjs'
+// BL-499(0.1.0-beta.164):瀏覽器 job 不再自己 build:lib / build-storybook,改從 build-browser-artifact 的 artifact 還原(scripts/lib/browser-build-artifact.mjs)
+const BROWSER_BUILD_JOB = 'build-browser-artifact'
+const BROWSER_BUILD_RESTORE_RUN = 'node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"'
+// 依改動選、但本來就不建置的瀏覽器 job(原始碼直接打包進空白頁的 harness 閘、照範圍重新解依賴的原始碼閘、影片實拍):照舊只等 ci-scope
+const BROWSER_JOBS_WITHOUT_BUILD = new Set(['verify-browser-nested-dismiss', 'verify-browser-escape-focus-control', 'verify-browser-range-latest', 'verify-browser-film'])
 const readWorkflow = name => readFileSync(resolve(ROOT, `.github/workflows/${name}`), 'utf8')
 
 test('CI is the only PR/push gate and stays within the fast deterministic scope', () => {
@@ -62,7 +67,9 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 2026-12-07(BL-279):hooks-ci-replay(新 job,六片 matrix,上限 15;三片時上端 16.8 分會超過):會擋的 hook 在 PR 上對 DS 樹全樹重播 + PR 新增檔的新檔重播;分片換算寫在 scripts/gates/static/hook-ci-replay-invariant.mjs 檔頭「耗時」。
   // 2026-12-09(BL-340):ci-scope(新 job,依改動選瀏覽器 job;判讀 = scripts/gates/static/ci-steps-for-changes.mjs --scope,下方「BL-340」另驗)。
   // 2026-12-09(BL-340 選項 B):full-suite(新 job,第二個必過檢查,只有全套那一輪才會出現必過名字;下方「BL-340 選項 B」另驗)。
-  assert.deepEqual(Object.keys(workflow.jobs).sort(), ['ci-scope', 'container-closed-git', 'full-suite', 'governance-control-plane', 'hooks-ci-replay', 'hooks-linux', 'pack-release-candidate', 'verify', 'verify-authority-candidate', 'verify-browser-a11y', 'verify-browser-agent', 'verify-browser-calendar-month', 'verify-browser-control-groups', 'verify-browser-cursor', 'verify-browser-datatable', 'verify-browser-datatable-baseline', 'verify-browser-datatable-dpr2', 'verify-browser-datatable-handles', 'verify-browser-datatable-perception', 'verify-browser-datatable-pinned', 'verify-browser-datepicker-range-underline', 'verify-browser-doc-headings', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-field-edges', 'verify-browser-film', 'verify-browser-focus-inputs', 'verify-browser-footer-gutter', 'verify-browser-horizontal-overflow', 'verify-browser-interaction', 'verify-browser-layout', 'verify-browser-layout-edges', 'verify-browser-nested-dismiss', 'verify-browser-overlay', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-range-latest', 'verify-browser-searchable-fields', 'verify-browser-searchable-menu-focus', 'verify-browser-select-all', 'verify-browser-sidebar-keyboard', 'verify-browser-sweeps', 'verify-browser-tree-navigation', 'verify-fresh-consumer', 'verify-nightly-harness-for-changes', 'verify-static'])
+  // 2026-12-14(BL-499,0.1.0-beta.164):build-browser-artifact(新 job,build:lib + Storybook 建一次、上傳 artifact;30 個瀏覽器建置 job needs 它、下載後經
+  // scripts/lib/browser-build-artifact.mjs 核對 commit = HEAD 才放回工作樹;下方「BL-499」另驗)。
+  assert.deepEqual(Object.keys(workflow.jobs).sort(), ['build-browser-artifact', 'ci-scope', 'container-closed-git', 'full-suite', 'governance-control-plane', 'hooks-ci-replay', 'hooks-linux', 'pack-release-candidate', 'verify', 'verify-authority-candidate', 'verify-browser-a11y', 'verify-browser-agent', 'verify-browser-calendar-month', 'verify-browser-control-groups', 'verify-browser-cursor', 'verify-browser-datatable', 'verify-browser-datatable-baseline', 'verify-browser-datatable-dpr2', 'verify-browser-datatable-handles', 'verify-browser-datatable-perception', 'verify-browser-datatable-pinned', 'verify-browser-datepicker-range-underline', 'verify-browser-doc-headings', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-field-edges', 'verify-browser-film', 'verify-browser-focus-inputs', 'verify-browser-footer-gutter', 'verify-browser-horizontal-overflow', 'verify-browser-interaction', 'verify-browser-layout', 'verify-browser-layout-edges', 'verify-browser-nested-dismiss', 'verify-browser-overlay', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-range-latest', 'verify-browser-searchable-fields', 'verify-browser-searchable-menu-focus', 'verify-browser-select-all', 'verify-browser-sidebar-keyboard', 'verify-browser-sweeps', 'verify-browser-tree-navigation', 'verify-fresh-consumer', 'verify-nightly-harness-for-changes', 'verify-static'])
   assert.equal(workflow.jobs.verify.name, 'Verify(tsc + tests + compile + build)')
   assert.equal(workflow.jobs['verify-authority-candidate'].if, "github.event_name == 'pull_request'")
   assert.equal(workflow.jobs['verify-authority-candidate'].needs ?? null, null)
@@ -72,7 +79,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 2026-09-21:hooks-linux 進 fan-in。先前它**既不在 needs、也不是 required check** ——
   // 發版同意 hook 的整套端對端測試(17 格)全紅也擋不住合併與發版,等於那道防線沒有機械面。
   // 原註解說「它留在 verify 之外,讓 hook 失敗讀起來就是 hook 失敗」—— 可讀性不該用「不把關」換。
-  assert.deepEqual([...workflow.jobs.verify.needs].sort(), ['ci-scope', 'container-closed-git', 'governance-control-plane', 'hooks-ci-replay', 'hooks-linux', 'pack-release-candidate', 'verify-browser-a11y', 'verify-browser-agent', 'verify-browser-calendar-month', 'verify-browser-control-groups', 'verify-browser-cursor', 'verify-browser-datatable', 'verify-browser-datatable-baseline', 'verify-browser-datatable-dpr2', 'verify-browser-datatable-handles', 'verify-browser-datatable-perception', 'verify-browser-datatable-pinned', 'verify-browser-datepicker-range-underline', 'verify-browser-doc-headings', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-field-edges', 'verify-browser-film', 'verify-browser-focus-inputs', 'verify-browser-footer-gutter', 'verify-browser-horizontal-overflow', 'verify-browser-interaction', 'verify-browser-layout', 'verify-browser-layout-edges', 'verify-browser-nested-dismiss', 'verify-browser-overlay', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-range-latest', 'verify-browser-searchable-fields', 'verify-browser-searchable-menu-focus', 'verify-browser-select-all', 'verify-browser-sidebar-keyboard', 'verify-browser-sweeps', 'verify-browser-tree-navigation', 'verify-fresh-consumer', 'verify-nightly-harness-for-changes', 'verify-static'])
+  assert.deepEqual([...workflow.jobs.verify.needs].sort(), ['build-browser-artifact', 'ci-scope', 'container-closed-git', 'governance-control-plane', 'hooks-ci-replay', 'hooks-linux', 'pack-release-candidate', 'verify-browser-a11y', 'verify-browser-agent', 'verify-browser-calendar-month', 'verify-browser-control-groups', 'verify-browser-cursor', 'verify-browser-datatable', 'verify-browser-datatable-baseline', 'verify-browser-datatable-dpr2', 'verify-browser-datatable-handles', 'verify-browser-datatable-perception', 'verify-browser-datatable-pinned', 'verify-browser-datepicker-range-underline', 'verify-browser-doc-headings', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-field-edges', 'verify-browser-film', 'verify-browser-focus-inputs', 'verify-browser-footer-gutter', 'verify-browser-horizontal-overflow', 'verify-browser-interaction', 'verify-browser-layout', 'verify-browser-layout-edges', 'verify-browser-nested-dismiss', 'verify-browser-overlay', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-range-latest', 'verify-browser-searchable-fields', 'verify-browser-searchable-menu-focus', 'verify-browser-select-all', 'verify-browser-sidebar-keyboard', 'verify-browser-sweeps', 'verify-browser-tree-navigation', 'verify-fresh-consumer', 'verify-nightly-harness-for-changes', 'verify-static'])
   // 2026-12-09(BL-340):上游結果改由 toJSON(needs) 整包進 fan-in(scripts/gates/static/ci-steps-for-changes.mjs --fan-in 逐個判),不再逐個 env;
   // 斷言改在下方:needs 收齊、env 只有 CI_NEEDS、判定行逐字、略過的 job 都接在 ci-scope 上。
   const rawCi = loadYaml(source)
@@ -306,7 +313,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     // 三個 job 拆完不得留下不帶 if 的閘步驟(只有 Chromium 安裝與準備步驟兩格共用):帶 run 又沒有 if 的步驟只准是準備 / 安裝
     for (const id of ['verify-browser-interaction', 'verify-browser-control-groups', 'verify-browser-searchable-fields', 'verify-browser-agent', 'verify-browser-doc-headings', 'verify-browser-footer-gutter', 'verify-browser-tree-navigation', 'verify-browser-focus-inputs']) {
       const shared = loadYaml(source).jobs[id].steps.filter((s) => s.run && !s.if).map((s) => s.run.trim())
-      assert.deepEqual(shared, ['npm run --silent setup:dependencies', 'npm run build:lib', 'npm run build-storybook', CHROMIUM_INSTALL_RUN], `${id}:兩格共用的步驟只有準備與 Chromium 安裝(閘步驟一律帶 matrix.part 的 if)`)
+      assert.deepEqual(shared, ['npm run --silent setup:dependencies', BROWSER_BUILD_RESTORE_RUN, CHROMIUM_INSTALL_RUN], `${id}:兩格共用的步驟只有準備(安裝、還原共用建置)與 Chromium 安裝(閘步驟一律帶 matrix.part 的 if)`)
     }
     // 2026-12-13(BL-046,0.1.0-beta.162):verify-static 拆兩格(PR 190 57f54eb09 run 49024810131 撞 15 分上限被取消;切法與數字記在 ci.yml 該 job 檔頭)。
     // 這個 job 沒有瀏覽器(不檢查 Chromium 那一步):兩格共用的只准安裝依賴與 build:lib;第 b 格只跑焦點與拖曳(靜態)那一步,其餘每一步都在第 a 格
@@ -395,7 +402,43 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     // BL-340:瀏覽器 job 依改動選 —— needs ci-scope、if 逐字是 scopeCondition(自己);其餘(治理類)每次都跑、不接 ci-scope
     // (verify-fresh-consumer 等打包那一個 job:它的每一格都下載同一份候選)
     assert.equal(workflow.jobs[upstream].if, browserScoped.has(upstream) ? scopeCondition(upstream) : null, `${upstream} 的 if`)
-    assert.equal(workflow.jobs[upstream].needs, browserScoped.has(upstream) ? SCOPE_JOB : upstream === 'verify-fresh-consumer' ? 'pack-release-candidate' : null, `${upstream} 的 needs`)
+    // BL-499:要 Storybook / build:lib 的瀏覽器 job 另外等 build-browser-artifact(下載它建的那一份);不用建置的四個照舊只等 ci-scope
+    const expectedNeeds = !browserScoped.has(upstream) ? (upstream === 'verify-fresh-consumer' ? 'pack-release-candidate' : null)
+      : BROWSER_JOBS_WITHOUT_BUILD.has(upstream) ? SCOPE_JOB : [SCOPE_JOB, BROWSER_BUILD_JOB].sort()
+    const actualNeeds = workflow.jobs[upstream].needs
+    assert.deepEqual(Array.isArray(actualNeeds) ? [...actualNeeds].sort() : actualNeeds, expectedNeeds, `${upstream} 的 needs`)
+  }
+  // ── BL-499(0.1.0-beta.164):build:lib + Storybook 建一次、瀏覽器 job 共用 artifact ──
+  // 建置 job:沒有 needs / if(每一輪都跑、與 ci-scope 平行;fan-in 與全套都等它,它紅 = 等它的瀏覽器 job 被 skipped = 兩個必過都紅),
+  // 不是瀏覽器 lane(不裝 Chromium);步驟 = 簽出 / Node / 安裝 / build:lib / build-storybook / 打包 / 上傳,上傳寫法照 pack-release-candidate。
+  {
+    const build = rawCi.jobs[BROWSER_BUILD_JOB]
+    assert.ok(build, `${BROWSER_BUILD_JOB} job 要在`)
+    assert.deepEqual([build.needs ?? null, build.if ?? null, build.env ?? null, build['timeout-minutes']], [null, null, null, 15])
+    assert.deepEqual(build.steps.map((step) => step.run?.trim() ?? step.uses), [
+      'actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5', 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020',
+      'npm run --silent setup:dependencies', 'npm run build:lib', 'npm run build-storybook',
+      'node scripts/lib/browser-build-artifact.mjs --pack="$RUNNER_TEMP/browser-build"', 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02',
+    ])
+    const upload = build.steps.at(-1).with
+    const releaseUpload = rawCi.jobs['pack-release-candidate'].steps.find((step) => String(step.uses).startsWith('actions/upload-artifact@')).with
+    assert.deepEqual(upload, { name: 'browser-build', path: '${{ runner.temp }}/browser-build', 'if-no-files-found': 'error', 'include-hidden-files': true, 'retention-days': releaseUpload['retention-days'] })
+    assert.ok(workflow.jobs.verify.needs.includes(BROWSER_BUILD_JOB) && rawCi.jobs[FULL_SUITE_JOB].needs.includes(BROWSER_BUILD_JOB), '兩個必過(fan-in / 全套)都要等建置 job')
+    // 每個等它的 job:下載同一個名字到同一個位置、緊接著還原,而且都在安裝依賴之後、任何閘步驟之前;不再自己建置
+    const consumers = Object.keys(rawCi.jobs).filter((key) => key !== 'verify' && key !== FULL_SUITE_JOB && [rawCi.jobs[key].needs ?? []].flat().includes(BROWSER_BUILD_JOB))
+    assert.equal(consumers.length, 30, `等建置 job 的有 ${consumers.length} 個(BL-499 改了 30 個)`)
+    assert.deepEqual(consumers.filter((key) => !browserScoped.has(key)), [], '等建置 job 的都是依改動選的瀏覽器 job')
+    for (const key of consumers) {
+      const steps = rawCi.jobs[key].steps
+      const names = steps.map((step) => step.name)
+      const at = names.indexOf('Download the shared browser build artifact')
+      assert.deepEqual(names.slice(0, at + 2), ['Checkout reviewed source', 'Setup Node', 'Install locked dependencies once', 'Download the shared browser build artifact', 'Restore the shared browser build'], key)
+      assert.equal(steps[at].uses, 'actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093')
+      assert.deepEqual(steps[at].with, { name: upload.name, path: upload.path }, key)
+      assert.equal(steps[at + 1].run.trim(), BROWSER_BUILD_RESTORE_RUN, key)
+      assert.equal(steps[at].if ?? steps[at + 1].if ?? null, null, `${key}:下載與還原每一格都要跑`)
+      assert.ok(!steps.some((step) => String(step.run ?? "").split("\n").some((line) => /^npm run (build:lib|build-storybook)$/.test(line.trim()))), `${key} 還自己建置`)
+    }
   }
   // 2026-09-20:原本只斷言一段寫死的前綴,而且**只驗 env 變數存在** —— 一個 job 可以同時出現在 needs 與 env,卻沒有被判斷式檢查,
   // 於是它紅了 verify 照樣綠(M37 代理錯誤)。2026-12-09(BL-340)改成 toJSON(needs) 整包交給 --fan-in 逐個判(fanInVerdict;
@@ -518,7 +561,9 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 32 不變 / 32 → 33(2026-12-04,BL-114):verify-browser-film(新 job;不建 build:lib / storybook —— 影片技能的實拍頁是自帶的靜態頁,不讀 DS 建置);0.1.0-beta.160 合回點 2 與上一行的 verify-browser-range-latest 疊加,兩包各自寫 31 → 32。
   // 32 → 34 / 33 → 34(2026-12-04,BL-168 第 0 項):verify-browser-datatable-baseline —— 自己的 storybook 與參考建置(main)各一份(準備步驟與 -pinned 逐字相同),chromium 一次。
   // 34 不變 / 34 → 35(2026-12-08,BL-291):verify-nightly-harness-for-changes(新 job;夜間才跑的 harness 測試依改動挑選,不建 storybook,只裝 chromium)。
-  assert.equal((source.match(/npm run build-storybook/g) ?? []).length, 34)
+  // 34 → 5 / 35 不變(2026-12-14,BL-499):30 個瀏覽器 job 不再自己建,改下載 build-browser-artifact 建的那一份(剩:建置 job 一次、verify-static 驗清單那一步、
+  // DataTable 三個 job 的參考(main)建置);Chromium 照舊每個瀏覽器 job 自己裝(建置 job 不裝)。
+  assert.equal((source.match(/npm run build-storybook/g) ?? []).length, 5)
   assert.equal((source.match(/playwright install chromium/g) ?? []).length, 35)
   // 2026-09-25:**必需瀏覽器的 lane**。裝了 Chromium 跑閘的 job 裡起不了瀏覽器 = 這個 job 壞了;
   // 共用政策(scripts/lib/launch-browser.mjs exitOnBrowserLaunchFailure)只有在 GOVERNANCE_BROWSER_REQUIRED=1 時
@@ -604,10 +649,11 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 量到的時間才能互相比較,拆完也不會有一半在不同的環境跑。比的是 steps 從開頭到 build-storybook 那一步(含)的原始文字。
   // 2026-11-14 起也收「新增的同等級 job」:配對對象是同一種工作量的既有 job(verify-browser-doc-headings ↔ verify-browser-sweeps,都是全 story 掃描),
   // 準備步驟與上限跟它一樣。
+  // 2026-12-14(BL-499):準備步驟的終點從 build-storybook 改成「還原共用建置」那一步(簽出 / Node / 安裝 / 下載 / 還原;建置改在 build-browser-artifact 做一次)。
   const setupSteps = (id) => {
     const block = jobBlock(id)
     const from = block.indexOf('    steps:\n')
-    const marker = '        run: npm run build-storybook\n'
+    const marker = `        run: ${BROWSER_BUILD_RESTORE_RUN}\n`
     const to = block.indexOf(marker, from)
     assert.ok(from >= 0 && to > from, `${id} 找不到準備步驟`)
     return block.slice(from, to + marker.length)

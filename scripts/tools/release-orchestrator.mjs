@@ -1678,11 +1678,14 @@ function protectedMainCiRows(workflow, repository, sha) {
  * 憑證值不得出現在任何輸出、log、錯誤訊息:note 只帶 HTTP 狀態碼與檔案路徑;送出失敗的例外改丟一個不含原例外
  *(spawnSync 的例外帶 spawnargs = 含 Authorization 標頭)的新 Error。
  *
- * 只在**每個紅的 job 都沒有裁決**時重跑:被取消 / 逾時,或失敗的步驟全落在安裝那一步(含)之前;任何閘步驟紅 →
- * 那是真的紅,照舊停。同一輪 run_attempt > 1(已重跑過,不論誰按的)→ 不再重跑。判定只吃 GitHub 回的 jobs,抽成純函式。
+ * 只在**每個紅的 job 都沒有裁決**時重跑:被取消 / 逾時,或失敗的步驟全落在安裝那一步(含)之前,或是共用建置 artifact 的
+ * 上傳 / 下載那一步(BL-499,0.1.0-beta.164:同安裝一族,是 artifact 服務的網路讀寫、還沒有任何閘跑;還原那一步的
+ * STALE-BUILD / INSTRUMENT-FAIL 是裁決,不在此列);任何閘步驟紅 → 那是真的紅,照舊停。同一輪 run_attempt > 1(已重跑過,不論誰按的)→ 不再重跑。判定只吃 GitHub 回的 jobs,抽成純函式。
  */
 export const ACTIONS_RERUN_TOKEN_PATH = join(homedir(), '.config', 'qijenchen-governance', 'github-actions-rerun-token.txt')
 export const MAIN_CI_INSTALL_STEP = 'Install locked dependencies once'
+// BL-499:建置 job 上傳、瀏覽器 job 下載共用建置的兩步(步驟名由 release-workflow.test.mjs 對 ci.yml 釘住,改名會紅)
+export const MAIN_CI_ARTIFACT_TRANSFER_STEPS = Object.freeze(['Upload the shared browser build artifact', 'Download the shared browser build artifact'])
 // fan-in job(required check「Verify」)只檢查上游的結果:上游沒有裁決時它跟著紅,本身不是裁決;
 // rerun-failed-jobs 會連它一起重跑。兩個步驟名都由 release-workflow.test.mjs 對 ci.yml 釘住,改名會紅。
 export const MAIN_CI_FAN_IN_STEP = 'Every verify job must have succeeded'
@@ -1698,7 +1701,7 @@ export function readActionsRerunToken({ path = ACTIONS_RERUN_TOKEN_PATH, readFil
   return token || null
 }
 
-/** 這個紅的 job 有沒有裁決:被取消 / 逾時 = 沒有;失敗而且每個失敗的步驟都在安裝那一步(含)之前 = 沒有;其餘 = 有。 */
+/** 這個紅的 job 有沒有裁決:被取消 / 逾時 = 沒有;失敗而且每個失敗的步驟都在安裝那一步(含)之前、或是共用建置的上傳 / 下載 = 沒有;其餘 = 有。 */
 export function mainCiJobLacksVerdict(job = {}) {
   const conclusion = `${job.conclusion || ''}`.toLowerCase()
   if (['cancelled', 'timed_out'].includes(conclusion)) return true
@@ -1708,7 +1711,7 @@ export function mainCiJobLacksVerdict(job = {}) {
   if (installIndex < 0) return false
   const failed = steps.map((step, index) => ({ step, index }))
     .filter(({ step }) => ['failure', 'timed_out'].includes(`${step?.conclusion || ''}`.toLowerCase()))
-  return failed.length > 0 && failed.every(({ index }) => index <= installIndex)
+  return failed.length > 0 && failed.every(({ step, index }) => index <= installIndex || MAIN_CI_ARTIFACT_TRANSFER_STEPS.includes(step?.name))
 }
 
 /**

@@ -82,6 +82,54 @@ jobs:
           CI_SCOPE_DRAFT: ${{ github.event.pull_request.draft }}
         run: node scripts/gates/static/ci-steps-for-changes.mjs --scope --ci
 
+  # BL-499(0.1.0-beta.164;研究 governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md §4 C8 / §8 T7):
+  # 以前 30 個瀏覽器 job(matrix 展開 60 格)每格各自 build:lib + build-storybook,同一個 commit 建 60 次 —— 最近三次完整 CI
+  #(push 到 main:49232040854 / 49085798045 / 49074211082)這兩步每次合計 64.5 / 63.7 / 65.2 機器分鐘(build:lib 66 格、build-storybook 60 格)。
+  # 改成這裡建一次、上傳 artifact,瀏覽器 job needs 這裡、下載同一份並經 scripts/lib/browser-build-artifact.mjs 核對(commit = HEAD、逐檔大小)
+  # 才放回工作樹。沒有 needs、沒有 if:每一輪都跑,與 ci-scope 平行(依改動略過全部瀏覽器 job 的草稿推送也照付這一個 job)。
+  # 這裡紅 → 每個瀏覽器 job 都不會跑(GitHub 對 needs 失敗的 job 給 skipped),必過的 Verify(--fan-in)與全套(--full-suite)都判紅,
+  # 不會被當成依改動略過的綠(判定表:scripts/tests/gates/static/test-ci-steps-for-changes.mjs)。
+  # 不在這裡共用的建置:verify-static(TypeScript 嚴格證明與 manifest / llms / 第三方聲明要它自己的工作樹)、pack-release-candidate(發布位元組
+  # 與 release.yml 同一個 job 建與打包)、verify-nightly-harness-for-changes(只 build:lib)、三個 DataTable job 的參考(main)建置。
+  build-browser-artifact:
+    name: Build browser artifact(build:lib + Storybook,shared by browser jobs)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          # 與瀏覽器 job 同一個簽出(完整歷史):建置環境跟以前每格自己建時一樣
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      - name: Build publishable libraries and declarations
+        run: npm run build:lib
+
+      - name: Build the Storybook the browser gates load
+        run: npm run build-storybook
+
+      - name: Pack the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --pack="$RUNNER_TEMP/browser-build"
+
+      - name: Upload the shared browser build artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+
   verify-static:
     name: Verify static(tsc + tests + build)
     runs-on: ubuntu-24.04
@@ -518,6 +566,9 @@ jobs:
           # 下面各瀏覽器 job 宣告的 GOVERNANCE_BROWSER_REQUIRED=1 → exit 非 0,永不略過;另掃全 repo 不准有閘自己抄一份略過。
           # 不需要瀏覽器(故意指向不存在的執行檔),所以放在這個沒有 Chromium 的 job。
           npm run test:launch-browser
+          # 瀏覽器 job 共用的建置 artifact(scripts/lib/browser-build-artifact.mjs,BL-499)的兩面對照:對的 artifact 放回工作樹;
+          # 舊 commit 建的 / 被換過 / 截斷 / 多檔 / 少樹 / 沒下載到 → 紅且不放回。暫存 git repo + 夾具建置,不需要瀏覽器或真的 Storybook。
+          npm run test:browser-build-artifact
           # test:audit-coverage-tier-sync / test:ci-evidence / test:hook-evidence / test:deterministic-deep-audit 由 governance-control-plane 的
           # test:governance-evidence-control-plane 組合指令跑(2026-11-26:同一次 CI 跑兩次 → 只留組合指令那一處;infra/governance/README.md 記的也是它)。
           npm run test:privileged-change-authorization
@@ -876,7 +927,7 @@ jobs:
     # 切法照那一輪的時間戳:第 a 格表格閘(單測 + data-table-invariants + 欄間線 + 捲軸可見 + 捲動成本,10–12 分;不需要參考建置)、
     # 第 b 格參考建置(main,3 分 21 秒)+ 快速捲動比值閘三步 + 列快取相依(9 分以上,被砍時還沒跑完)。估每格(含準備)慢機器 16–19 分。
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable')
     strategy:
       fail-fast: false
@@ -902,11 +953,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -1092,7 +1148,7 @@ jobs:
     name: Verify browser(DataTable pinned wheel ratio gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-pinned')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
@@ -1114,11 +1170,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       # 參考建置(main):與 verify-browser-datatable 同名步驟同一段(為什麼要比 main、lock 相同時共用 node_modules 的理由寫在那裡);
       # 兩個 job 各建一份、平行跑。
@@ -1205,7 +1266,7 @@ jobs:
     name: Verify browser(DataTable pixel baseline gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-baseline')
     strategy:
       fail-fast: false
@@ -1231,11 +1292,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       # 參考建置(main):與 verify-browser-datatable 同名步驟同一段(為什麼要比 main、lock 相同時共用 node_modules 的理由寫在那裡);
       # 本 job 拿它當逐像素基準(合併基底),六片各建一份、平行跑。
@@ -1303,7 +1369,7 @@ jobs:
     name: Verify browser(DataTable perception gates)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-perception')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
@@ -1325,11 +1391,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: DataTable perception + handle gates (browser)
         run: |
@@ -1409,7 +1480,7 @@ jobs:
     name: Verify browser(virtual cursor + form validation control groups)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-control-groups')
     strategy:
       fail-fast: false
@@ -1435,11 +1506,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -1501,7 +1577,7 @@ jobs:
     name: Verify browser(DataTable handles + dpr1 perception)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-handles')
     strategy:
       fail-fast: false
@@ -1527,11 +1603,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Install Chromium + pinned CJK font for the browser gates
         run: |
@@ -1636,7 +1717,7 @@ jobs:
     # 原因是同一天把快速捲動閘的 --runs 2→3、感知閘重跑上限 3→5 —— 是我自己加的工作量,不是機器變慢。
     # 逾時本身不構成品質訊號,砍掉的那次其實每一項判定都是綠的。
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-dpr2')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
@@ -1658,11 +1739,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: DataTable dpr2 perception gates (browser)
         # dpr2 送幀缺口門檻 130ms(2026-09-11):dpr2 每張 PNG 是 dpr1 的四倍畫素,慢 runner 上編碼一慢就整排踩線 ——
@@ -1736,7 +1822,7 @@ jobs:
     name: Verify browser(searchable field keys + tag overflow room)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-searchable-fields')
     strategy:
       fail-fast: false
@@ -1762,11 +1848,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -1821,7 +1912,7 @@ jobs:
     name: Verify browser(searchable menu focus)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-searchable-menu-focus')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
@@ -1843,11 +1934,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Searchable menu keeps focus in its search box (browser)
         run: |
@@ -1885,7 +1981,7 @@ jobs:
     name: Verify browser(TreeView keyboard + step navigation + toast placement)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-tree-navigation')
     strategy:
       fail-fast: false
@@ -1911,11 +2007,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -1990,7 +2091,7 @@ jobs:
     # 2026-11-28 再拆成兩格 matrix(拆平行、不調高上限;job id 不變,verify 的 needs 照舊等兩格都成功):protected main 66c5139c 這一 job 21.8 分(上限 87%),
     # 同族的 verify-browser-layout 在 PR #178 撞滿 25 分被取消。第 a 格跑 Dialog 高 / 寬、浮層高度上限、hover 配色,第 b 格跑其餘。
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-overlay')
     strategy:
       fail-fast: false
@@ -2015,11 +2116,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Install Chromium + pinned CJK font for the browser gates
         run: |
@@ -2250,7 +2356,7 @@ jobs:
     # 一趟完整判定,紅就是產品裁決,同 data-table-click-outside),並搬到同主題、最輕的 verify-browser-calendar-month 第 0/3 片(同兩輪該片
     # 344 / 376 秒);本格剩約 500 秒。
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-interaction')
     strategy:
       fail-fast: false
@@ -2276,11 +2382,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -2355,7 +2466,7 @@ jobs:
     name: Verify browser(focus, drag, date picker and link input gates)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-focus-inputs')
     strategy:
       fail-fast: false
@@ -2381,11 +2492,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Install Chromium + pinned CJK font for the browser gates
         run: |
@@ -2495,7 +2611,7 @@ jobs:
     name: Verify browser(field, dialog and steps gates + changed-component visual audit)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-field-dialog-steps')
     strategy:
       fail-fast: false
@@ -2521,11 +2637,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Install Chromium + pinned CJK font for the browser gates
         run: |
@@ -2611,7 +2732,7 @@ jobs:
     name: Verify browser(layout spacing and density gates)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-layout')
     strategy:
       fail-fast: false
@@ -2637,11 +2758,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Install Chromium + pinned CJK font for the browser gates
         run: |
@@ -2741,7 +2867,7 @@ jobs:
     name: Verify browser(horizontal overflow reveal-selected gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-horizontal-overflow')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
@@ -2763,11 +2889,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Horizontal overflow reveal-selected invariant (browser)
         run: |
@@ -2793,7 +2924,7 @@ jobs:
     name: Verify browser(DatePicker range active-end underline gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datepicker-range-underline')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
@@ -2815,11 +2946,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: DatePicker range active-end underline (browser)
         run: |
@@ -2850,7 +2986,7 @@ jobs:
     name: Verify browser(calendar month skeleton gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-calendar-month')
     strategy:
       fail-fast: false
@@ -2876,11 +3012,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Calendar month skeleton invariant (browser)
         run: |
@@ -2973,7 +3114,7 @@ jobs:
     name: Verify browser(sidebar menu keyboard + field open border control group)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-sidebar-keyboard')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
@@ -2995,11 +3136,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Sidebar menu keyboard (browser)
         run: |
@@ -3040,7 +3186,7 @@ jobs:
     name: Verify browser(agent demo + toolbar + detached anchor)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-agent')
     strategy:
       fail-fast: false
@@ -3066,11 +3212,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -3118,7 +3269,7 @@ jobs:
     name: Verify browser(docs race + virtual cursor + devmode)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-cursor')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
@@ -3140,11 +3291,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Docs race, virtual cursor and Devmode gates (browser)
         run: |
@@ -3345,7 +3501,7 @@ jobs:
     name: Verify browser(DS-wide story sweeps)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-sweeps')
     strategy:
       fail-fast: false
@@ -3371,11 +3527,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Install Chromium + pinned CJK font for the browser gates
         run: |
@@ -3408,7 +3569,7 @@ jobs:
     name: Verify browser(doc heading inventory sweep)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-doc-headings')
     strategy:
       fail-fast: false
@@ -3434,11 +3595,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -3477,7 +3643,7 @@ jobs:
     name: Verify browser(layout body edges sweep)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-layout-edges')
     strategy:
       fail-fast: false
@@ -3506,11 +3672,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Layout body edges sweep —— 每個容器的「最後一個東西 → 容器底」照規則 4(browser,全 story + 點開浮層)
         run: |
@@ -3538,7 +3709,7 @@ jobs:
     name: Verify browser(overlay list rows)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-overlay-rows')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
@@ -3560,11 +3731,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Overlay option rows leading edge (browser)
         run: |
@@ -3591,7 +3767,7 @@ jobs:
     name: Verify browser(overlay list rows control group)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-overlay-rows-control')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
@@ -3613,11 +3789,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Overlay option rows leading edge control group (browser)
         run: |
@@ -3645,7 +3826,7 @@ jobs:
     name: Verify browser(multi-select footer)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-select-all')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
@@ -3667,11 +3848,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Multi-select footer label/state (browser)
         run: |
@@ -3783,7 +3969,7 @@ jobs:
     name: Verify browser(field edges + combobox single path + field open border)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-field-edges')
     strategy:
       fail-fast: false
@@ -3809,11 +3995,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -3890,7 +4081,7 @@ jobs:
     name: Verify browser(overlay footer gutter)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-footer-gutter')
     strategy:
       fail-fast: false
@@ -3916,11 +4107,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -3968,7 +4164,7 @@ jobs:
     name: Verify browser(a11y axe baseline gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: ci-scope
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-a11y')
     strategy:
       fail-fast: false
@@ -3994,11 +4190,16 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Build publishable libraries and declarations
-        run: npm run build:lib
+      # BL-499(0.1.0-beta.164):build:lib 與 Storybook 只在 build-browser-artifact 建一次;這裡下載同一份,核對是這個 HEAD 建的、
+      # 逐檔完整之後才放回工作樹(不是就紅,不退回自己建)。判定與兩面對照見 scripts/lib/browser-build-artifact.mjs 檔頭。
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
 
-      - name: Build the Storybook the browser gates load
-        run: npm run build-storybook
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -4041,7 +4242,7 @@ jobs:
     name: Verify(tsc + tests + compile + build)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    needs: [ci-scope, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
+    needs: [ci-scope, build-browser-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
     if: always()
     steps:
       - name: Checkout reviewed source
@@ -4084,7 +4285,7 @@ jobs:
     name: ${{ needs.ci-scope.outputs.mode == 'selective' && 'Full suite(依改動那一輪,不是全套)' || 'Full suite(合併前 exact head 全套)' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    needs: [verify, ci-scope, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
+    needs: [verify, ci-scope, build-browser-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
     if: always()
     steps:
       - name: Checkout reviewed source

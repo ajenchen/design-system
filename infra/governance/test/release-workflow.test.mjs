@@ -82,6 +82,7 @@ import {
   versionBumpMessage,
   ACTIONS_RERUN_TOKEN_PATH,
   MAIN_CI_FAN_IN_STEP,
+  MAIN_CI_ARTIFACT_TRANSFER_STEPS,
   MAIN_CI_INSTALL_STEP,
   decideMainCiRerun,
   mainCiJobLacksVerdict,
@@ -2554,6 +2555,7 @@ test('BL-121 main CI rerun: only no-verdict runs, once, only with the dedicated 
   // 步驟名由 ci.yml 釘住:改名會讓判定永遠讀不到安裝步驟 / fan-in,這裡先紅
   const ci = readFileSync(resolve(ROOT, '.github/workflows/ci.yml'), 'utf8')
   assert.ok(ci.includes(`- name: ${MAIN_CI_INSTALL_STEP}`))
+  for (const name of MAIN_CI_ARTIFACT_TRANSFER_STEPS) assert.ok(ci.includes(`- name: ${name}`), `BL-499:共用建置的上傳 / 下載步驟名由 ci.yml 釘住(${name})`)
   assert.ok(ci.includes(`- name: ${MAIN_CI_FAN_IN_STEP}`))
   assert.ok(ci.includes(`- name: ${MAIN_CI_FULL_SUITE_STEP}`), 'BL-340 選項 B:Full suite 的判定步驟名由 ci.yml 釘住')
 
@@ -2573,6 +2575,20 @@ test('BL-121 main CI rerun: only no-verdict runs, once, only with the dedicated 
   assert.equal(mainCiJobLacksVerdict(cancelled), true)
   assert.equal(mainCiJobLacksVerdict(gateRed), false, '安裝之後的閘紅了 = 有裁決')
   assert.equal(mainCiJobLacksVerdict(noInstallStep), false, '找不到安裝步驟就證明不了沒有裁決')
+  // BL-499:共用建置 artifact 的上傳 / 下載是網路讀寫、還沒有閘跑 → 沒有裁決;還原(新鮮度 / 逐檔核對)紅、建置本身紅 = 有裁決
+  const [UPLOAD_STEP, DOWNLOAD_STEP] = MAIN_CI_ARTIFACT_TRANSFER_STEPS
+  const downloadDied = { name: 'Verify browser (cursor)', conclusion: 'failure', steps: [...setup, step(MAIN_CI_INSTALL_STEP), step(DOWNLOAD_STEP, 'failure'), step('Restore the shared browser build', 'skipped')] }
+  const uploadDied = { name: 'Build browser artifact', conclusion: 'failure', steps: [...setup, step(MAIN_CI_INSTALL_STEP), step('Build the Storybook the browser gates load'), step(UPLOAD_STEP, 'failure')] }
+  const restoreRed = { name: 'Verify browser (cursor)', conclusion: 'failure', steps: [...setup, step(MAIN_CI_INSTALL_STEP), step(DOWNLOAD_STEP), step('Restore the shared browser build', 'failure')] }
+  const buildRed = { name: 'Build browser artifact', conclusion: 'failure', steps: [...setup, step(MAIN_CI_INSTALL_STEP), step('Build the Storybook the browser gates load', 'failure'), step(UPLOAD_STEP, 'skipped')] }
+  assert.equal(mainCiJobLacksVerdict(downloadDied), true, 'BL-499:下載共用建置失敗 = 沒有裁決')
+  assert.equal(mainCiJobLacksVerdict(uploadDied), true, 'BL-499:建置成功、上傳失敗 = 沒有裁決')
+  assert.equal(mainCiJobLacksVerdict(restoreRed), false, 'BL-499:還原時新鮮度 / 逐檔核對紅 = 有裁決')
+  assert.equal(mainCiJobLacksVerdict(buildRed), false, 'BL-499:建置本身紅 = 有裁決')
+  assert.equal(mainCiJobLacksVerdict({ ...downloadDied, steps: [...setup, step(MAIN_CI_INSTALL_STEP), step(DOWNLOAD_STEP), step('Restore the shared browser build'), step('Agent panel (browser)', 'failure')] }), false, 'BL-499:下載之後的閘紅 = 有裁決')
+  // 建置 job 上傳失敗 → 下游瀏覽器 job skipped(不算紅)、兩個 fan-in 紅:重跑(rerun-failed-jobs 連依賴它的 job 一起重跑)
+  assert.deepEqual(decideMainCiRerun({ runAttempt: 1, jobs: [uploadDied, { name: 'Verify browser (cursor)', conclusion: 'skipped', steps: [] }, fanIn, fullSuiteFanIn, green], tokenAvailable: true }).reason, 'rerun')
+  assert.deepEqual(decideMainCiRerun({ runAttempt: 1, jobs: [buildRed, fanIn, fullSuiteFanIn, green], tokenAvailable: true }).reason, 'has-verdict')
   const table = [
     [{ runAttempt: 1, jobs: [installDied, fanIn, green], tokenAvailable: true }, true, 'rerun'],
     [{ runAttempt: 1, jobs: [cancelled, fanIn, green], tokenAvailable: true }, true, 'rerun'],
