@@ -1521,7 +1521,7 @@
       "id": "BL-021",
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "90891756",
+      "verifiedAt": "17543fe99",
       "oldIds": [
         "R90",
         "todo-組23"
@@ -1538,7 +1538,8 @@
         "2026-12-13 下游實證(tmp/wip-2026-11-25-backup/notes/b163/consumer-feedback-2026-12-13-tt-162-readback.md 第 1 點,TT):雲端環境內建 Chromium headless shell 1243,workspace lock 的 Playwright 1.65.1 要 1255,npm run audit:a11y 整批 INSTRUMENT-FAIL;TT 另裝 1255 到暫存目錄、用 PLAYWRIGHT_BROWSERS_PATH 指過去才跑得動。查證:playwright-core 1.65.1 的 browsers.json → chromium / chromium-headless-shell revision 1255(159.0.8154.6,registry tarball 實讀);範本 package.json:50 \"playwright\": \"^1.60.0\" → 解到 1.65.1;範本 setup:governance = node scripts/setup-governance.mjs(template/ds-product-template/package.json:22),該檔 grep playwright 0 筆 —— 消費端 setup 不裝瀏覽器;scripts/audit-consumer-a11y.mjs:617 browserType.launch 照環境找瀏覽器,起不來時 :790-792 印「INSTRUMENT-FAIL a11y audit infrastructure error:<Playwright 原文>」(方向對:不讀成產品有問題)",
         "2026-12-13 價值閘 ① 成立(產品端看得到的失敗,通用:任何在雲端或沒裝瀏覽器的環境跑 audit:a11y 的消費端都會遇到);不排進 0.1.0-beta.163(這一版已有 BL-011 / BL-481 大項),排下一版;下游有暫時做法(另裝對版、指 PLAYWRIGHT_BROWSERS_PATH)",
         "2026-12-13 verifyCmd 換成消費端 setup 有沒有接上安裝(只是必要條件;真正結案要雲端讀回 audit:a11y 照跑)",
-        "2026-12-14 0.1.0-beta.164 實作(wt-pw fb152522 + ebd77d0b,合回 0b27ce30)規格核對(claude-opus-5-5,wt-rv021 @ e31ec522):標題兩面、下游實證、suggestion (1)(2)(3)、兩面對照、協調者兩句(closedNetwork 下載失敗只印一行提醒、取捨住 scripts/lib/playwright-runtime.mjs 檔頭與範本 docs/01、docs/05)全部做到,必修 0;出貨清單逐處比對完整(managed-files blob 與原始檔逐位元組相同、lock sha256 相符)。非必修 N1–N10 照價值閘不修(N1 @value-source 行號、N10 測試註解因合回才不準,合回點順手改了);N5 CI 時長、N6 封閉網路補裝會被下一次 setup:all 清掉,CI 讀回與下游回報時再看。結案仍照前一條:要雲端讀回 audit:a11y 真的照跑(TT 已表示會在 workspace 驗)"
+        "2026-12-14 0.1.0-beta.164 實作(wt-pw fb152522 + ebd77d0b,合回 0b27ce30)規格核對(claude-opus-5-5,wt-rv021 @ e31ec522):標題兩面、下游實證、suggestion (1)(2)(3)、兩面對照、協調者兩句(closedNetwork 下載失敗只印一行提醒、取捨住 scripts/lib/playwright-runtime.mjs 檔頭與範本 docs/01、docs/05)全部做到,必修 0;出貨清單逐處比對完整(managed-files blob 與原始檔逐位元組相同、lock sha256 相符)。非必修 N1–N10 照價值閘不修(N1 @value-source 行號、N10 測試註解因合回才不準,合回點順手改了);N5 CI 時長、N6 封閉網路補裝會被下一次 setup:all 清掉,CI 讀回與下游回報時再看。結案仍照前一條:要雲端讀回 audit:a11y 真的照跑(TT 已表示會在 workspace 驗)",
+        "2026-12-15 0.1.0-beta.165 合回點重核(pkg/b163 合 main 17543fe9 之後):本分支 0.1.0-beta.163 寫進來的 2026-12-13 下游實證三條,main 已原樣帶上(0.1.0-beta.164 實作時一起合),合回取 main 那一份、沒有遺漏;verifyCmd 在合回後的工作樹印 FIXED(scripts/setup-governance.mjs 有接上安裝,只是必要條件)。狀態不變:真正結案仍要雲端讀回 audit:a11y 照跑。"
       ],
       "verifyCmd": "grep -q \"ensure-playwright-browsers\\|resolveProvisionedPlaywrightRuntime\" scripts/setup-governance.mjs && echo FIXED || echo STILL-OPEN",
       "fixedSignal": "FIXED"
@@ -9585,9 +9586,10 @@
         "2026-12-14 查證(a6c5f1aa3,origin/main):governance/merge-points/ledger.json 已記 0.1.0-beta.161 兩筆、0.1.0-beta.162 十筆、0.1.0-beta.163 一筆(mp13)合回點;0.1.0-beta.164 hotfix(PR #197)各包以「非生成檔差異 git apply --3way」合回、分支上 0 個 merge commit,依 scripts/tools/agent-token-readback.mjs:51「covers 是空的 … 不是新的合回點,不寫」不產生紀錄,164 在 ledger 只有 caps(c1dc3b9b)—— 剩下那一半(每版記合回點並讀回趨勢)在 164 沒有可記的合回點;以 merge commit 認合回點的寫法認不出套補丁的合回,這一點留給本項處理。",
         "2026-12-14 0.1.0-beta.164 目標覆蓋核對(包名 goal-review,claude-fable-5-2,commit 749f4083,合回 ce8597db)新增缺口 G-31(block worth-it、組成 worth-cost、接手本項):合回點紀錄的寫入與讀取都拿「分支上有沒有合回的 merge commit」當成「有沒有合回」,這一版 11 包用套補丁合回、分支上沒有 merge commit,寫入的程式照規則不寫(scripts/tools/agent-token-readback.mjs:51),讀的程式當成不拆包的版(scripts/lib/defense-health.mjs:235),整版的花費、必修數、擋下帳都沒有紀錄,缺紀錄本身也沒列成發現。缺口表因此 22 → 23 個,防線健康的凍結名單「gaps」比上一個發布點多一個;這一個由本項接手(同一條 evidence 2026-12-14 已寫「這一點留給本項處理」),下一行是它的鍵。",
         "defense-health/list-growth/gaps/23",
-        "2026-12-15 0.1.0-beta.164 合回點 mp14(head a91c2746,涵蓋 ce8597db = goal-review 的真 merge commit,CI run 49331633863 第一次讀回 failure:唯一的紅是提示性的 Verify authority candidate without credentials —— protected main 0.1.0-beta.163 的 audit-workflow-security 不認得這一版改過形狀的 release.yml,候選自己那份規則在必過的 Verify 裡 PASS,ci.yml verify-authority-candidate 檔頭第 10–11 行寫明這是預期的提示性紅)。G-31 的實況:這一版其餘 11 包用套補丁合回、沒有 merge commit,它們的 20 支實作 / 核對代理在 --record 時認不出包,只能照工具給的兩個選項之一用 --assign 記到 coordinator(不是協調者自己的花費;各包必修數沒有可機械讀回的來源,不編數字)—— 這一版各包的花費、預算對實際、必修數仍是量不到,由本項的 G-31 處理。"
+        "2026-12-15 0.1.0-beta.164 合回點 mp14(head a91c2746,涵蓋 ce8597db = goal-review 的真 merge commit,CI run 49331633863 第一次讀回 failure:唯一的紅是提示性的 Verify authority candidate without credentials —— protected main 0.1.0-beta.163 的 audit-workflow-security 不認得這一版改過形狀的 release.yml,候選自己那份規則在必過的 Verify 裡 PASS,ci.yml verify-authority-candidate 檔頭第 10–11 行寫明這是預期的提示性紅)。G-31 的實況:這一版其餘 11 包用套補丁合回、沒有 merge commit,它們的 20 支實作 / 核對代理在 --record 時認不出包,只能照工具給的兩個選項之一用 --assign 記到 coordinator(不是協調者自己的花費;各包必修數沒有可機械讀回的來源,不編數字)—— 這一版各包的花費、預算對實際、必修數仍是量不到,由本項的 G-31 處理。",
+        "2026-12-15 0.1.0-beta.165 合回點(pkg/b163):合 main 的 3ba60b0d 第二個 parent 在 main 上,branchMergeCommits 不算合回;hookperf 4 個 commit 與 94e5eb09 以 cherry-pick 帶入,沒有 merge commit(與 G-31 同一型)。另量到分支上 0.1.0-beta.163 那批合回 merge commit 11 個不在 governance/merge-points/ledger.json 任何一筆的 covers 裡(2f94c16f8 5101152c5 cfd3fabc4 ebcac5403 989b77e9d 741988f86 e4b0c7c99 efddb45c2 a6cd52e9a 58e57a2c9 44c28bae9;mp13 只涵蓋 c3ad32b1e)—— 照 scripts/tools/agent-token-readback.mjs 檔頭,release:status 防線健康會記成 defense-health/unmeasured/merge-points;要由協調者用主 session 紀錄 --record 補記(合回整合者是子代理,讀不到主 session 的花費)。"
       ],
-      "verifiedAt": "a6c5f1aa3",
+      "verifiedAt": "17543fe99",
       "quoteCoverage": [
         {
           "source": 0,
@@ -19804,7 +19806,7 @@
     {
       "id": "BL-520",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "rootCause": "stop-hook-whole-repo-scan-every-turn",
       "goalLink": {
@@ -19814,15 +19816,17 @@
       "title": "每次 Stop 都跑 stop_repository_text_checks.sh 兩支掃整個 repo 的 node(audit-content-quality、extract-canonical-rules):逐支重播 20.7 秒,是 Stop 等待最大的一塊",
       "suggestion": "先分別量兩支的時間,再看這一回合沒改到它們讀的檔時能不能不跑(CI 的 test:content-quality 仍是權威);兩面驗:改到被讀的檔仍會出聲、沒改到時安靜且省時",
       "evidence": [
-        "2026-12-14 BL-498 量測 governance/planning/2026-12-14-bl498-hook-latency-measurement.md 第 2 節(Stop 逐支重播 stop_repository_text_checks p50 20,662 ms,另三支 3.3–6.4 秒)與第 1 節(Stop 現場 p50 4.9–9.9 秒、p90 18–36 秒);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」(BL-488 source[0])"
+        "2026-12-14 BL-498 量測 governance/planning/2026-12-14-bl498-hook-latency-measurement.md 第 2 節(Stop 逐支重播 stop_repository_text_checks p50 20,662 ms,另三支 3.3–6.4 秒)與第 1 節(Stop 現場 p50 4.9–9.9 秒、p90 18–36 秒);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」(BL-488 source[0])",
+        "2026-12-15 量測與改動(governance/planning/2026-12-15-bl520-bl521-hook-latency.md 第 1 節):兩支分開量,audit-content-quality 1,291–1,303 ms、extract-canonical-rules 58 ms(無負載)。stop_repository_text_checks.sh 改經 scripts/tools/skip-when-inputs-unchanged.mjs 跑兩支:讀了哪些檔、目錄、環境變數由判定程式自己推出(第一次照跑時攔下它的每一次讀,audit 804 個路徑),下一次全沒變就不跑、不出聲;紀錄放功能狀態,唯讀或拿不到狀態目錄就每次照跑,CI 的 test:content-quality 不經這支工具仍是權威。經真實入口交錯量(n = 10):逐支 p50 1,495 → 436 ms(改到被讀的檔 1,717 ms),Stop 等待 p50 2,314 → 1,252 ms(改到 2,530 ms)。兩面驗:把 action-bar.stories.tsx:223 改回複製 Toast 沒給 neutral → 出聲並指名該行,沒變 435 ms 安靜,改 README 安靜,新增 story 檔重跑。對照組 10 種(指紋常數 / 只比大小加秒級 mtime / 拿掉 ctime / 忽略目錄 / 不記環境變數 / 崩潰也記 / 開檔當量不到等)各自讓 hooks/tests/test_stop_repository_text_checks.sh 紅。規格核對後補(M37 看不到就不准默默放行):讀 stdin 與遞迴列目錄判成量不到、照常跑,test_stop_repository_text_checks.sh 兩格各自拿掉規則就紅,兩支真判定沒變時照樣不跑。commit(分支 pkg/b165-hookperf):4cc74f3a、85daadc0、11ce8816"
       ],
       "oldIds": [],
-      "verifiedAt": "a6c5f1aa3"
+      "verifiedAt": "a6c5f1aa3",
+      "doneRef": "0.1.0-beta.165"
     },
     {
       "id": "BL-521",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "rootCause": "user-prompt-submit-hooks-sequential",
       "goalLink": {
@@ -19832,10 +19836,13 @@
       "title": "UserPromptSubmit 三支 hook 同一組依序跑(inject_pending_self_audit、check_propose_without_benchmark、record_release_consent),每則訊息都等三支合計",
       "suggestion": "比照 BL-498 的 Stop 拆組:先確認三支彼此沒有先後依賴(誰寫的檔誰讀),再拆成並行組、交錯量前後",
       "evidence": [
-        "2026-12-14 BL-498 量測 governance/planning/2026-12-14-bl498-hook-latency-measurement.md 第 2 節:逐支重播 inject 3,380 ms、check_propose_without_benchmark 2,662 ms、record_release_consent 2,498 ms(負載下);價值閘 ③:同 BL-488 source[0]"
+        "2026-12-14 BL-498 量測 governance/planning/2026-12-14-bl498-hook-latency-measurement.md 第 2 節:逐支重播 inject 3,380 ms、check_propose_without_benchmark 2,662 ms、record_release_consent 2,498 ms(負載下);價值閘 ③:同 BL-488 source[0]",
+        "2026-12-15 量測與改動(governance/planning/2026-12-15-bl520-bl521-hook-latency.md 第 2 節):三支互不讀對方寫的檔(inject 只寫自己的游標、讀的三份紀錄是 Stop / PostToolUse 寫的;check_propose_without_benchmark 不寫檔;record_release_consent 只經 release-orchestrator 寫 release-consent/,另兩支不讀),registrations.json 拆成三組同步並行,codex 不投影的 check_propose_without_benchmark 排最後(排中間 governance:generate 紅 GOV-CONTRACT-001)。經真實入口交錯量(n = 10):新設定 p50 657 → 565 ms;主資料夾鎖住的舊設定 669 → 701 ms(+32 ms,同一入口依序跑三組),經 BL-498 聯集三支各跑一次,拿掉聯集 → 0 支。發版同意收據:兩種設定下 recordedAt 都早於 record hook 結束與入口回傳。守門:test_record_release_consent.sh 第 17 格(自成一組、不 async;改 async 或併回一組都紅)、test-provider-hook-output-transport.mjs 鎖住的舊設定聯集(拿掉聯集紅)。commit(分支 pkg/b165-hookperf):2632c015、85daadc0",
+        "2026-12-15 規格核對(notes/b163/spec-check-hookperf.md 第 3 條,未參與實作)複核:主資料夾被平台鎖住、設定檔還是舊版的 session 裡,你送出訊息時的三支檢查由入口照登記表順序依序跑(BL-498 的聯集),每次多約 32–45 ms(十輪成對全為正、兩組範圍不重疊,是真的不是雜訊);新設定檔的環境(worktree、雲端、CI、消費端、新 clone)才拿到 −92 ms。追蹤、不修 —— 價值閘(rules/work-process.md「每一包」第 6 點):不是 user 看得到的錯、不讓 CI 紅、user 沒要求。根本解是讓主資料夾不再靠被鎖住的設定檔(目前沒有待辦);若要先補,最小修法是聯集分支(scripts/run-provider-hook.mjs 的 requestedGroupIndices)把每組的準備提到迴圈外只做一次,省多少沒量過。"
       ],
       "oldIds": [],
-      "verifiedAt": "a6c5f1aa3"
+      "verifiedAt": "a6c5f1aa3",
+      "doneRef": "0.1.0-beta.165"
     },
     {
       "id": "BL-522",
@@ -19875,6 +19882,279 @@
         "價值閘判定(rules/work-process.md「每一包」第 6 點):三條都不是 user 看得到的錯、不會讓 CI 紅、user 沒有要求 —— 「user 追問才查出」那一行只印不擋(scripts/lib/defense-health.mjs userFollowupCount);這一版只做讀數更正(BL-511、BL-515、BL-516 已補標記),其餘記在這裡,不修。"
       ],
       "verifiedAt": "a6c5f1aa3"
+    },
+    {
+      "id": "BL-524",
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "provider-view-position-as-group-index",
+      "goalLink": {
+        "none": "governance 合約檢查本身的潛在誤紅,目標缺口表沒有對應組成"
+      },
+      "title": "governance 合約檢查把 provider 設定檔裡的位置當成登記表組號:某個 event 中間有一組不投影給該 provider,governance:generate 就紅 GOV-CONTRACT-001",
+      "suggestion": "packages/governance/src/contract.mjs 的 providerHookInvocations(第 113–118 行)改從派工命令的 --group 讀組號,不用設定檔陣列位置;受保護 main 的 governance-anchor 用 main 那份合約驗候選樹,要先讓合約兩種都認、下一版再收緊",
+      "evidence": [
+        "2026-12-15 BL-521 實作時實測:UserPromptSubmit 拆成 inject / check_propose_without_benchmark / record 三組時,codex 不投影 check_propose_without_benchmark,.codex/hooks.json 第 2 個入口是 --group 2,合約拿登記表第 1 組比 → GOV-CONTRACT-001;改成 check_propose_without_benchmark 排最後就過。價值閘判定(rules/work-process.md「每一包」第 6 點):現在不紅、user 看不到、user 沒要求 → 只記。"
+      ],
+      "oldIds": [],
+      "verifiedAt": "17543fe99"
+    },
+    {
+      "id": "BL-525",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "rootCause": "compat-policy-covers-api-renames-but-not-upgrade-paths",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-ontime"
+      },
+      "order": 88,
+      "orderReason": "你 2026-12-14 說「我們就是beta幹嘛去維護舊的？」「確保最有效率」:每版發版的驗證與文件只該花在新出的版本上",
+      "title": "beta 期間不維護舊版本：升級與驗證只保證新出的版本(相容政策補「升級路徑」一條),共用驗證不重驗 DS 發版已驗過的",
+      "suggestion": "1. 相容政策(packages/design-system/ds-canonical/references/props-naming.md:167「相容政策」,唯一住處;機器判斷 scripts/lib/compat-policy.mjs)補一條「升級路徑」:0.x / 預發布期間只保證新出的版本 —— 從零建立在各網路形狀(https / http / 只連 npm / 完全斷網)裝得起、建得起，以及新版自帶的升級程式之後能把專案升到下一版(用候選版升到模擬的下一版驗);不為舊版建的專案補升級路徑、不補文件、不驗舊版程式;舊專案的路 = 用新版重建再搬產品檔。2. 盤點現有閘與發版步驟裡只在驗舊版程式的格子，逐格判：拿掉後新版某能力沒人驗 → 保留或改成驗新版自帶程式;否則拿掉。注意「上一版建的專案升到候選版」那幾格不算(164 查證：升級跑的是候選版 commit 自己的升級交易 registry-install-runner.mjs → verify-upgrade-evidence.mjs reconstructExpectedUpgrade,與 sync-all --apply 同一支，是新版升級程式唯一的驗證)。3. 共用驗證(BL-514)與 workspace 發版不重驗 DS 發版已驗過的：每種網路形狀只驗安裝 / 升級與各形狀裝出的套件內容一致,typecheck / build / Storybook 只在完全斷網那一形狀跑一次,a11y 在下載得到瀏覽器的形狀跑。4. 交件附改前 / 改後每版發版的 CI 機器分鐘與牆鐘，以及拿掉的格子清單與每格理由。",
+      "source": [
+        {
+          "date": "2026-12-14",
+          "quote": "此外若是ds發版已經做過的驗證，到時候 workspace發版是否有很多東西可以不需要再次驗證？怎樣最有效率？你跟tt討論？",
+          "ref": "DS 0.1.0-beta.165 協調者 session(2026-12-14)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "不用管那些舊版本能不能正常運作，確保新出的版本可以即可",
+          "ref": "DS 0.1.0-beta.165 協調者 session(2026-12-14)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "我們就是beta幹嘛去維護舊的？\n確保最有效率",
+          "ref": "DS 0.1.0-beta.165 協調者 session(2026-12-14)"
+        }
+      ],
+      "evidence": [
+        "2026-12-14 讀 pkg/b163(de09acec):packages/design-system/ds-canonical/references/props-naming.md:167「相容政策(改名 / 移除;2026-11-15,唯一住處)」規則第 1 條只管參數 / 元件 / root 出口 / token / 預設行為的改名移除，沒有升級路徑一條;164(PR #197)原本為 163 以前建的 repo 第一次升到 164 寫文件並等 CI 證實，user 原話後已停。",
+        "2026-12-14 164 回報(hotfix-164 session):依 user 原話盤 8 格必過，一格不拿掉 ——「升級」4 格用 npm 上一版建 base repo,但升級本身跑這個 commit 的升級交易;「全新」4 格驗新版從零建立。"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "此外若是ds發版已經做過的驗證，到時候 workspace發版是否有很多東西可以不需要再次驗證？",
+          "state": "open",
+          "reason": "suggestion 3"
+        },
+        {
+          "source": 0,
+          "sentence": "怎樣最有效率？",
+          "state": "open",
+          "reason": "suggestion 3、4"
+        },
+        {
+          "source": 0,
+          "sentence": "你跟tt討論？",
+          "state": "open",
+          "reason": "已答：2026-12-14 已傳 TT(publish 已重跑 rehearsal 全部步驟，直接跑 publish 不另跑 rehearsal);本項 suggestion 3 落地後再告知"
+        },
+        {
+          "source": 1,
+          "sentence": "不用管那些舊版本能不能正常運作，確保新出的版本可以即可",
+          "state": "open",
+          "reason": "suggestion 1、2;164 已照做"
+        },
+        {
+          "source": 2,
+          "sentence": "我們就是beta幹嘛去維護舊的？",
+          "state": "open",
+          "reason": "suggestion 1"
+        },
+        {
+          "source": 2,
+          "sentence": "確保最有效率",
+          "state": "open",
+          "reason": "suggestion 2、3、4"
+        }
+      ],
+      "verifiedAt": "17543fe99"
+    },
+    {
+      "id": "BL-526",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "rootCause": "governance-overhead-no-recurring-cost-readout",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-ontime"
+      },
+      "order": 89,
+      "orderReason": "你 2026-12-14 問「那bl498這類東西會定期自動執行確保永遠精煉嗎？」:現在只有 hook 數量、檔案大小、檢查有沒有抓到真問題會定期看，hook 延遲沒有",
+      "title": "治理開銷沒有定期讀數:hook 延遲(BL-498 只量一次)與 CI 各檢查的機器分鐘都沒人定期比「花多少 vs 擋下幾次」",
+      "suggestion": "1. 不新寫閘，擴既有的定期面:release:status「防線健康」(scripts/lib/defense-health.mjs)加一行 hook 延遲讀數 —— 從本機 transcript 的 durationMs 依群組算 p50 / p90,跟 BL-498 落地後的基準比，退步超過門檻就列到期;門檻與基準住同一處，不散寫。2. 每版目標覆蓋核對(work-process.md「合回點」第 (C) 題)把這行讀數算進「治理佔了多少」。3. 量不到(本機沒有 transcript、樣本太少)要以「儀器量不到」標出，不得當成沒變慢(M37 第八種形狀)。4. 兩面證據：造一組變慢的 transcript 必列到期、正常的不列。 5. CI 各檢查的成本:defense-health 已列零捕獲(最近 3 個 PR 一次都沒擋過)與重疊候選、交 /knowledge-prune D6 / D1 判退場或合併(knowledge-prune SKILL.md:25),但只看擋下次數、不看花費。加一欄每個 job 的機器分鐘(GET /actions/runs/{id}/jobs?filter=latest,BL-499 已有量法),依「機器分鐘 ÷ 擋下真問題次數」排序列到期;判法照 D6:退場、合併、或從每個 PR 改到每晚跑(改到每晚跑要寫明漏網代價:最晚隔天才知道)。6. 兩面證據：造一個貴又零捕獲的 job 讀數必列、便宜或常擋的不列。 7. 排序不能只看機器分鐘:repo 是公開的，雲端機器分鐘不收費，真正的成本是 user 與代理等 CI 的牆鐘。讀數同時列每個 job 對牆鐘的影響 —— 是否在最長路徑上(最長單項決定下限)、以及排隊等機器的時間 —— 退場 / 合併 / 改每晚跑的優先序以牆鐘影響為主、機器分鐘為輔。 8. 判定為必要但貴的檢查：只准加速、不准降級 —— 不得移出合併前 exact head 全套(work-process.md:39),也不得改成每晚跑(那等於允許有問題的版本先發出去，違 AGENTS.md:128 品質是前提)。加速手段依序：(a) 拆成更多並行格縮短最長單項;(b) 去掉檢查內的空等(固定睡眠改等元素，見 meta-patterns.md:52 M32 第四題)與重複準備;(c) 草稿推送只在它守的檔有改時才跑(現行 ci-steps-for-changes 已是這樣);(d) 不讓別的 job 等它(移出關鍵路徑)。每一種都要附對照組：加速前後抓到的東西一樣(用它自己的突變組，加速版同樣全紅)。",
+      "source": [
+        {
+          "date": "2026-12-14",
+          "quote": "那bl498這類東西會定期自動執行確保永遠精煉嗎？",
+          "ref": "DS 0.1.0-beta.165 協調者 session(2026-12-14)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "所以bl499要省應該是要檢查程式檢查？程式檢查我們應該也有檢查過？用 prune knowledge?",
+          "ref": "DS 0.1.0-beta.165 協調者 session(2026-12-14)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "但為何實際ci時間好像不是958分鐘？因為並行跑？",
+          "ref": "DS 0.1.0-beta.165 協調者 session(2026-12-14)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "但如果發現為了確保產出品質如期完美，該程式檢查為必要，但是又花很多時間，那要怎麼辦？",
+          "ref": "DS 0.1.0-beta.165 協調者 session(2026-12-14)"
+        }
+      ],
+      "evidence": [
+        "2026-12-14 查 pkg/b165-hooklat:scripts/gates、scripts/lib、hooks、.github/workflows 裡含 durationMs / latency / 延遲 的只有產品元件的瀏覽器閘(例 data-table-hover-latency.mjs),沒有量 hook 延遲的;定期面只有 session_start_governance_check.sh Check 7(hook 數)、check_file_size_budget.sh(檔案大小)、work-process.md:47 每版目標覆蓋核對。BL-498 規格(--brief)只要求量一次再改。",
+        "2026-12-14 讀 164 分支 f38b7cd4 那輪全套 CI(run 49298059701):100 個 job、958 機器分鐘;前 10 大 job 群約 471 分(escape and focus contract control group 6 格 98 分、overlay nested dismiss 5 格 76 分、layout body edges sweep 4 格 52 分、DataTable pixel baseline gate 6 格 50 分…);BL-499 共用建置只處理其中重複建置約 64 分(build:lib 16.7 + Storybook 47.5)。BL-488 研究把 scripts/gates 判「留(D6 判過)」(2026-12-13-bl488-repo-and-harness-slimming-research.md:75)看的是進 context 的輸出量，不是機器分鐘。",
+        "2026-12-14 run 49298059701(164 f38b7cd4 全套):牆鐘 34.8 分、job 時間加總 958.0 分、最多同時 39 個 job、最長單項 20.8 分(Verify browser overlay nested dismiss 其中一格);job 從建立到開始的等待 p50 3.1 / p90 14.6 / 最長 16.2 分;repository.private=false。"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "那bl498這類東西會定期自動執行確保永遠精煉嗎？",
+          "state": "open",
+          "reason": "已答：現在不會，只量一次;本項 suggestion 1–4 讓它每版有讀數"
+        },
+        {
+          "source": 1,
+          "sentence": "所以bl499要省應該是要檢查程式檢查？",
+          "state": "open",
+          "reason": "已答：是，958 分裡重複建置只約 64 分，其餘是檢查本身;本項 suggestion 5"
+        },
+        {
+          "source": 1,
+          "sentence": "程式檢查我們應該也有檢查過？",
+          "state": "open",
+          "reason": "已答：有一半 —— defense-health 零捕獲 / 重疊只看擋下次數，沒看花費;本項 suggestion 5、6"
+        },
+        {
+          "source": 1,
+          "sentence": "用 prune knowledge?",
+          "state": "open",
+          "reason": "已答：對，判退場 / 合併的住處就是 /knowledge-prune D6 / D1,本項只補成本讀數給它用"
+        },
+        {
+          "source": 2,
+          "sentence": "但為何實際ci時間好像不是958分鐘？",
+          "state": "open",
+          "reason": "已答：958 是 100 個 job 時間加總，牆鐘 34.8 分;本項 suggestion 7"
+        },
+        {
+          "source": 2,
+          "sentence": "因為並行跑？",
+          "state": "open",
+          "reason": "已答：是，最多同時 39 個 job;本項 suggestion 7 改以牆鐘影響排序"
+        },
+        {
+          "source": 3,
+          "sentence": "但如果發現為了確保產出品質如期完美，該程式檢查為必要，但是又花很多時間，那要怎麼辦？",
+          "state": "open",
+          "reason": "已答：只准加速不准降級;本項 suggestion 8"
+        }
+      ],
+      "verifiedAt": "17543fe99"
+    },
+    {
+      "id": "BL-527",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "②",
+      "rootCause": "ci-steps-receipt-runs-full-hook-suite",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-local"
+      },
+      "title": "本機檢查收據(ci-steps-for-changes --run --receipt)照 CI 原文跑整套 hook 測試,跟「本機只跑改到的那幾支」衝突:0.1.0-beta.164 兩位實作者各空等 4–5 小時",
+      "suggestion": "1. --run / --receipt 遇到 CI 的 hook 測試那一步(ci.yml「Run the canonical hook test suite」= npm run hooks:test 全套)時,改成只跑改到的那幾支:npm run hooks:test -- test_x.sh;改到共用 lib 或 registrations.json 就跑引用它的那幾支(packages/design-system/ds-canonical/rules/work-process.md:32 原文),全套留給 CI。2. 收據寫明這一步跑了哪幾支、為什麼(改到哪個檔),沒跑的不算過(進 skippedSteps)。3. 兩面驗:改一支 hook → 收據只跑它的測試;改共用 lib → 跑全部引用它的;改到選測試的程式本身 → 照跑全套。4. 交件附改前 / 改後同一個改動的收據牆鐘。",
+      "evidence": [
+        "2026-12-15 來源:0.1.0-beta.164 發版夜間事故。協調者交接檔 notes/b163/NEXT-SESSION-165.md「ci-steps `--receipt` 強制跑 hook 全套」那一條:BL-515 實作者 4.3 小時、BL-498 實作者超過 5 小時都卡在等收據;原判只記不修,改判 165 修。",
+        "2026-12-15 查證(本分支合回 main 17543fe9 後):scripts/gates/static/ci-steps-for-changes.mjs:52-55 說 --receipt 的本機範圍照 work-process.md「本機檢查」,但整支沒有任何對 hook 測試的特別處理(grep hooks 0 處),照 ci.yml 原文跑 npm run hooks:test 全套;work-process.md:32 規定 hook 測試本機只跑改到的那幾支、全套只在 CI。合回點收據是 merge-point 交件與合回的必要條件(缺收據就拒收),所以這一步每包都要付。價值閘 ②:工具弄壞了已定的本機檢查規則(rules/work-process.md「每一包」第 6 點;AGENTS.md「分診與預算」)。相關:BL-385(收據本身)。"
+      ],
+      "verifiedAt": "17543fe99"
+    },
+    {
+      "id": "BL-528",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "②",
+      "rootCause": "instrument-rerun-only-on-pull-request",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-rounds"
+      },
+      "title": "protected main 上的 CI 儀器失效不會自動重跑:ci-instrument-rerun.yml 只收 pull_request,0.1.0-beta.164 發布被 main CI 一格儀器失效擋下、要人手重跑",
+      "suggestion": "1. ci-instrument-rerun.yml 的觸發條件加 main 的 push 那一輪(同樣只限 ci.yml、結論 failure、第 1 次嘗試、紅的全是 INSTRUMENT-FAIL),判定照現有純函式,不另寫第二份。2. 與 release:auto 的 main CI 自動重跑(release-orchestrator.mjs mainCiJobLacksVerdict)對齊:同一輪只准按一次重跑,誰先按都算,另一邊讀到已重跑就等結果。3. 兩面驗:造一輪 main 上只有儀器失效的紅 → 判重跑;有真紅 → 不重跑;第 2 次嘗試 → 不重跑。4. 檔頭寫明信任邊界(workflow_run 只讀 main 上那份)不變。",
+      "evidence": [
+        "2026-12-15 來源:0.1.0-beta.164 發版夜間事故。協調者交接檔 notes/b163/NEXT-SESSION-165.md「04:xx 164 已合併 main(17543fe9),發布被 main CI 一格擋」那一條:共用安裝驗證(http-closed, fresh)儀器失效「anonymous-401 的鏡像紀錄沒有那個 401」;repo 對儀器失效的既有處理是重跑一次,但 main 沒有自動重跑,由 164 session 手動 rerun-failed-jobs(run 49376821584 第 2 次嘗試綠)後才發布。根因修正 94e5eb09 已在本分支(假鏡像紀錄改在回應送出前寫)。",
+        "2026-12-15 查證(本分支):.github/workflows/ci-instrument-rerun.yml:52 判定條件 github.event.workflow_run.event == 'pull_request',main 的 push 那一輪不在範圍。價值閘 ②:protected main CI 紅擋住發布(rules/work-process.md「每一包」第 6 點;AGENTS.md「分診與預算」)。相關:BL-280、BL-403(PR 端的自動重跑讀回)。"
+      ],
+      "verifiedAt": "17543fe99"
+    },
+    {
+      "id": "BL-529",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "②",
+      "rootCause": "backlog-reconcile-r1-counts-pre-squash-commits",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-check"
+      },
+      "title": "待辦回寫檢查 R1 在同一條分支 squash 合併後再開的新 PR 上誤紅:把已併進 main 的舊 commit 也算進這個 PR,誤判 9 項沒回寫",
+      "suggestion": "1. R1 的 commit 範圍改成「這個 PR 真正新帶的 commit」:base 取 main 的 merge-base 之外,再排除內容已在 main(squash 進去)的 commit —— 例:以 git cherry / patch-id 對 main 比,或讀 GitHub 的 PR commit 清單;判法寫成純函式加判定表。2. 兩面驗:造「分支 squash 合併後再加一個 commit 開新 PR」→ 只檢查新 commit;同一個分支沒合併過 → 行為不變;新 commit 真的提到未結項沒回寫 → 照紅。3. 與 BL-530(release:auto 不該在已合併的分支續開 PR)一起看:那一項修好後這個情形變少,但 R1 本身的範圍仍要對。",
+      "evidence": [
+        "2026-12-15 來源:0.1.0-beta.164 發版夜間事故。協調者交接檔 notes/b163/NEXT-SESSION-165.md「05:xx 意外 PR #198」那一條:164 在本機分支還有未推的 d02a4894 / 94e5eb09 時續跑 release:auto,自動推上並開 #198;#198 紅在 R1 待辦回寫 —— 把 squash 前的舊 commit 算進來,誤判 9 項沒回寫。協調者決定關 #198、從 main 17543fe9 發布,94e5eb09 進 165(本分支已 cherry-pick)。",
+        "2026-12-15 查證(本分支):scripts/gates/static/backlog-reconcile.mjs:23 R1 = commit 訊息提到的 BL-### 在 base 是未結項,HEAD 必須回寫;:138 是紅的訊息。價值閘 ②:CI 誤紅(rules/work-process.md「每一包」第 6 點)。"
+      ],
+      "verifiedAt": "17543fe99"
+    },
+    {
+      "id": "BL-530",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "②",
+      "rootCause": "release-auto-reopens-pr-on-merged-branch",
+      "goalLink": {
+        "none": "發版工具違反「1 chat = 1 working branch + 1 PR」鐵律的缺陷;目標缺口表沒有守這條鐵律的組成"
+      },
+      "title": "release:auto 在 PR 已合併的分支上續跑,會把本機還沒推的 commit 自動推上去並開新 PR(違 AGENTS.md:115「同 chat 多 branch 或多 PR」禁令)",
+      "suggestion": "1. pr-checks 這一步在推送 / 開 PR 前先判:這條分支的 PR 已經 MERGED(release-orchestrator.mjs prHeadMerged 同一個性質)而本機 HEAD 不在 main 上 → 不推、不開 PR,停下並印出要怎麼處理(把剩的 commit 帶到下一版分支,或先 git switch main);已合併而 HEAD 就是 main 讀回的那一份 → 照現行判完成。2. 判法寫成純函式加判定表(已合併 + 有新 commit / 已合併 + 沒新 commit / 沒合併),runner 只消費它。3. 兩面驗:造已合併的分支多一個 commit → 不推、exit 非 0 並指名;拿掉判斷 → 測試紅。",
+      "evidence": [
+        "2026-12-15 來源:0.1.0-beta.164 發版夜間事故。協調者交接檔 notes/b163/NEXT-SESSION-165.md「05:xx 意外 PR #198」那一條:main 重跑綠(run 49376821584 第 2 次嘗試)後,164 的本機分支 pkg/hotfix-164 還有未推的 d02a4894 / 94e5eb09,續跑 release:auto → 自動推上並開 #198;協調者只能留言關閉 #198、分支退回 main 再發布。",
+        "2026-12-15 查證(本分支):AGENTS.md:115 禁止「同 chat 多 branch 或多 PR」;release-orchestrator.mjs 的 prHeadMerged 已有「PR 已合併」的判定,但只用在版號判定與讀回,推送 / 開 PR 那一段沒用它。價值閘 ②:工具弄壞已定的發版規則(rules/work-process.md「每一包」第 6 點;AGENTS.md「分診與預算」)。相關:BL-478(新 PR 競態,done)。"
+      ],
+      "verifiedAt": "17543fe99"
+    },
+    {
+      "id": "BL-531",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "②",
+      "rootCause": "defense-health-overlap-unmeasured-on-incomplete-failed-jobs",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-check"
+      },
+      "title": "防線健康的「檢查重疊」讀不到完整的失敗 job 清單時,記成量不到(defense-health/unmeasured/overlap),多出一項沒人點名的發現",
+      "suggestion": "1. 先查根因(兩面實跑,不憑讀程式):#198 那一輪的失敗 job 清單為什麼讀不完整 —— 是那一輪還在跑、有第 2 次嘗試、還是翻頁(164 d74b0a35 已補翻頁)仍有漏的一處。2. 依根因修:讀得到就讀完整;真的讀不到(還在跑)就照 M37 記量不到,但同一輪補讀到之後要自動消掉,不留一項要人點名的發現。3. 兩面驗:造一輪失敗 job 清單完整 → 不出 unmeasured;不完整 → 出,而且訊息指名哪一輪、缺幾個 job。",
+      "evidence": [
+        "2026-12-15 來源:0.1.0-beta.164 發版夜間事故。協調者交接檔 notes/b163/NEXT-SESSION-165.md「05:xx 意外 PR #198」那一條:#198 除了 R1 誤紅,defense-health/unmeasured/overlap 多一項;協調者列為 165 新待辦「defense-health unmeasured/overlap 讀不完整失敗 job 清單」。",
+        "2026-12-15 查證(本分支):scripts/lib/defense-health.mjs:149-157 收集 unmeasured(量不到的監測),讀不到就記成發現;release:auto 合併前會停在沒有待辦點名的發現上。價值閘 ②:多出的發現讓合併前停(弄壞已做好的發版流程;rules/work-process.md「每一包」第 6 點)。相關:BL-482(零捕獲 / 重疊量具)、BL-490、BL-499(翻頁)。"
+      ],
+      "verifiedAt": "17543fe99"
     }
   ]
 }
