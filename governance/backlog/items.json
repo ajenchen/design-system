@@ -18334,7 +18334,7 @@
       "id": "BL-498",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "rootCause": "hook-latency-unmeasured",
       "goalLink": {
@@ -18344,9 +18344,48 @@
       "title": "hook 延遲沒量也沒優化:每次工具呼叫平均約 1.0 秒、PreToolUse:Bash p90 1.95 秒、PostToolUse:Edit p90 6.5 秒;官方的 if 過濾與 async 都沒用到",
       "suggestion": "先依群組量延遲(transcript durationMs);兩支 diagnostic hook(log_governance_fires.sh、stop_passive_logging.sh)改 async,先驗下一回合 inject_pending_self_audit.sh 仍讀得到紀錄;Bash 上 5 支動作守門逐支先量再判 if 過濾(歷史指令新舊設定重播、擋下決定一致)",
       "evidence": [
-        "2026-12-13 BL-488 研究報告第二版 T6(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C7、第 8 節 T6);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])"
+        "2026-12-13 BL-488 研究報告第二版 T6(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C7、第 8 節 T6);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])",
+        "2026-12-14 量測(governance/planning/2026-12-14-bl498-hook-latency-measurement.md 第 1–2 節):transcript 只在 hook 有輸出或出錯時記 durationMs;PreToolUse:Bash 104,845 筆裡 95,275 筆(90.9%)是入口 fail-open、7,878 筆入口崩潰,研究引的 p90 1.95 秒量到的是入口啟動不是 hook 判定。沒有選擇偏差的只有 Stop(stop_hook_summary):p50 4.9–9.9 秒、p90 18–36 秒。經真實入口逐支重播:stop_repository_text_checks 20.7 秒最大,Bash 上最慢是 check_bash_command_shape",
+        "2026-12-14 判定與改動(同檔第 3 節):(1) stop_passive_logging.sh 拆成 Stop 的獨立一組、照常同步(registrations.json),Stop 等待 mean 7,068 → 6,008 ms(交錯 n = 10),下一回合 inject 讀到 3/3;主資料夾被鎖住的舊設定(Stop 1 組、沒 --group-id)由入口照登記表順序全跑(resolveLegacyProviderHookGroup 聯集,規格核對必修),拿掉聯集 → Stop 四支不跑;不改 async:對照組 async + 訊息一結束就送出,下一回合讀到 0/3、其中 2 次永遠沒注入(inject 秒級游標)。(2) log_governance_fires.sh 改 async:登記表群組新欄位 async(只准整群 telemetry-opt-in,validateHookRegistrationSemantics 擋寫功能狀態的群組)、providers.json hook materializer 宣告 asyncHandlerField(claude = async,codex = null 照常同步),Skill 呼叫不再等 p50 104 / p90 416 ms;對照組:欄位改 null / 登記拿掉 → 設定不寫 async、passive 組標 async → 語意驗證擋(schema 收)。(3) Bash 上 5 支都不加 if:第 1 組拿掉 mean 1,611 對 1,520 ms、p50 反而較高;timeout / bash -c / 絕對路徑 / command 前綴的 git push origin main 與 timeout / 絕對路徑的 codex exec,hook 照擋 exit 2 而 if 會略過。守門:hooks/tests/test_stop_passive_logging.sh 第 19 格、packages/governance/test/provider-adapter-generator.test.mjs「BL-498: an async hook group …」、plugin-hook-runtime.test.mjs 逐群期望值從登記表推導 async。commit(分支 pkg/b165-hooklat):6f6f01c5、ab600aec、8ece8cf5、f753e5d4、7a92cd89、581e2d8f、06ebd42f、0be4a1bd、28964f9d"
       ],
-      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a",
+      "doneRef": "0.1.0-beta.164"
+    },
+    {
+      "id": "BL-520",
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "stop-hook-whole-repo-scan-every-turn",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-ontime"
+      },
+      "title": "每次 Stop 都跑 stop_repository_text_checks.sh 兩支掃整個 repo 的 node(audit-content-quality、extract-canonical-rules):逐支重播 20.7 秒,是 Stop 等待最大的一塊",
+      "suggestion": "先分別量兩支的時間,再看這一回合沒改到它們讀的檔時能不能不跑(CI 的 test:content-quality 仍是權威);兩面驗:改到被讀的檔仍會出聲、沒改到時安靜且省時",
+      "evidence": [
+        "2026-12-14 BL-498 量測 governance/planning/2026-12-14-bl498-hook-latency-measurement.md 第 2 節(Stop 逐支重播 stop_repository_text_checks p50 20,662 ms,另三支 3.3–6.4 秒)與第 1 節(Stop 現場 p50 4.9–9.9 秒、p90 18–36 秒);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」(BL-488 source[0])"
+      ],
+      "oldIds": [],
+      "verifiedAt": "a6c5f1aa3"
+    },
+    {
+      "id": "BL-521",
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "user-prompt-submit-hooks-sequential",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-ontime"
+      },
+      "title": "UserPromptSubmit 三支 hook 同一組依序跑(inject_pending_self_audit、check_propose_without_benchmark、record_release_consent),每則訊息都等三支合計",
+      "suggestion": "比照 BL-498 的 Stop 拆組:先確認三支彼此沒有先後依賴(誰寫的檔誰讀),再拆成並行組、交錯量前後",
+      "evidence": [
+        "2026-12-14 BL-498 量測 governance/planning/2026-12-14-bl498-hook-latency-measurement.md 第 2 節:逐支重播 inject 3,380 ms、check_propose_without_benchmark 2,662 ms、record_release_consent 2,498 ms(負載下);價值閘 ③:同 BL-488 source[0]"
+      ],
+      "oldIds": [],
+      "verifiedAt": "a6c5f1aa3"
     }
   ]
 }
