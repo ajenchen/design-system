@@ -18956,9 +18956,9 @@
         "component": "quality-classes"
       },
       "order": 84,
-      "orderReason": "你 2026-12-14 說已有消費者用 http registry:現行 0.1.0-beta.162 受管安裝只收 https,這位消費者 setup 直接被拒;0.1.0-beta.163 做",
-      "title": "npm registry 鏡像支援 http(逐主機明確放行):現行受管安裝只收 https(npm-registry-mirror.mjs:77),已有消費者用 http registry 被拒;每次發版的全新消費端檢查要含 http,TT(workspace)發的 @qijenchen/app-examples 也要能裝、驗證要同一份",
-      "suggestion": "0. 先照 packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md 分診(回報經 user 轉述;確認範圍、既有立場、世界級作法並附出處)。1. governance/npm-registry.json 加選填的逐主機放行(列出主機[:埠] + 理由);http 網址只有主機在名單上才收,不在名單照舊 GOV-NPM-REGISTRY-001;沒有設定檔 = 官方 https、逐位元不變;https 那條不放寬。2. 安全邊界寫清楚並照做:lock 的 SHA-512(npm ci EINTEGRITY)與 DS 自家套件的 release BOM 照比;npm audit signatures 的公鑰在 http 上可被中間人換掉 —— 決定在 http 主機上怎麼處理(照跑但信任來源受限、或其他),寫進 npm-registry-mirror.mjs 檔頭與消費者文件,setup 輸出要讓消費者看到這個限制。3. 測試兩面:scripts/tests/lib/test-npm-registry-mirror.mjs:57、:110 改成「名單上的 http 收 / 名單外的 http 拒」;ci.yml 全新消費端那步(Verify fresh consumer,:4153 對照組)加 http 放行主機的端到端(fake-npm-mirror.mjs 不給 tls 即 http),https(測試 CA 進系統憑證庫)與名單外 http 的對照組保留 —— 這一步在每次發版合併前的全套都跑。4. 產品端同一份:安裝邏輯(npm-registry-mirror.mjs、governance-dependency-bootstrap.mjs、verified-exact-npm-runtime.mjs)已是受管逐位元出貨(published-template-mirror-policy.json:33;governance-check.mjs:984),升級 PR 就帶到 workspace;驗證那一側目前不是同一份:workspace 的 app-examples-release.yml 用自己的 apps/repo-health/scripts/lib/app-examples-test-registry.mjs(只有 https)。把「測試鏡像 + 經鏡像(https 與 http)跑消費端安裝」做成受管出貨的一支驗證,DS CI 與產品 repo 共用;workspace 自有的工作流程 DS 不改,在發版說明 / 升級 PR 說明寫明怎麼改用(不另外聯絡 TT session)。5. 消費者文件補 http registry 的設定方式與限制。",
+      "orderReason": "你 2026-12-14 說已有封閉網路消費者用 http registry 被拒、要以上一版為底出 hotfix:0.1.0-beta.163(hotfix)做",
+      "title": "npm registry 鏡像支援 http(照收、印提醒)+ 封閉網路明確宣告後簽章 / 弱點檢查連不到改提醒;以 0.1.0-beta.162 為底出 hotfix 0.1.0-beta.163;DS 與 TT(workspace)發版都跑同一支受管共用驗證(http / https / 封閉網路)",
+      "suggestion": "(取代原逐主機放行方案,依 user 2026-12-14「如果不會傷害到我們也不會造成法律問題就不要擋」)1. npm-registry-mirror.mjs:http 照收(官方 registry 寫 http 仍拒、帶帳密仍拒、其他 scheme 仍拒);用 http 時 setup 印白話提醒(雜湊來源、簽章公鑰與弱點通報可被換、token 明文)。2. governance/npm-registry.json 加選填「封閉網路」宣告:宣告後簽章檢查優先用鏡像公鑰在 DS 鏈內驗(不經 Sigstore TUF),做不到或鏡像沒轉送 → 提醒不擋;弱點檢查鏡像有提供照跑、沒有 → 提醒不擋;沒宣告 = 現行 fail closed 不變(不做連不到就自動降級,防擋端點的降級攻擊)。lock SHA-512 與 release BOM 照比。3. 共用驗證：放在受管 scripts/ 路徑、一行呼叫(自起測試鏡像、http / https / 封閉網路 / token 各建全新專案跑 setup:all 與建置);DS ci.yml 全新消費端那步與 TT app-examples-release.yml 都呼叫它;附 TT 改前 / 改後 yml 進發版說明。4. 測試兩面 + CI 端到端;README / troubleshooting 照新規則改。5. hotfix:另開 session、從 main 開分支、版號 0.1.0-beta.163、事故紀錄(failureClass post-publish-blocker、publishedVersion 0.1.0-beta.162;release-workflow.json deepAuditReleasePolicy);本批順延 0.1.0-beta.164。6. TT 改好後,DS 發版讀回步驟加唯讀檢查確認 TT 發布流程仍呼叫共用驗證。",
       "source": [
         {
           "date": "2026-12-14",
@@ -18969,10 +18969,31 @@
           "date": "2026-12-14",
           "quote": "以及現在就是有消費者會用到 http,你看要如何處理,同時確保 tt 發的 package也要支援，但應該本來就是 ssot?\n而且每次發版也都要檢查是否用http也能順利運行，tt那邊也要確認，但應該也是ssot?",
           "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "這個東西應該要是基於上一個版本的hot fix,順便告知tt",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "都不阻止http對我們有傷害嗎？沒傷害為何要阻擋",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "但http那個消費者就是在封閉的網路環境啊，如果不會傷害到我們也不會造成法律問題就不要擋，然後這應該要是基於上一版的hot fix?",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "所以tt之後每次發版也會確保使用 http 的消費者也能順利安裝並建置等價環境，對嗎？跟你這邊SSOT?",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
         }
       ],
       "evidence": [
-        "2026-12-14 現況實測:readNpmRegistryPolicy 對 http://nexus.internal:8081/… 拒(GOV-NPM-REGISTRY-001)、https 收(mirror:true)、沒設定檔 = 官方 https;node --test scripts/tests/lib/test-npm-registry-mirror.mjs 15/15。受管安裝每步帶 --registry(governance-dependency-bootstrap.mjs:49–51),信任 = --use-system-ca(verified-exact-npm-runtime.mjs:121、:144),NODE_EXTRA_CA_CERTS 被剝(:171)。workspace(唯讀讀 GitHub tree):有 scripts/lib/npm-registry-mirror.mjs、沒有 governance/npm-registry.json;@qijenchen/app-examples publishConfig.registry = https://registry.npmjs.org/;app-examples-release.yml:20–21 用自己的 token 保護 https 測試 registry(apps/repo-health/scripts/lib/app-examples-test-registry.mjs,DS 沒有這支)。"
+        "2026-12-14 現況實測:readNpmRegistryPolicy 對 http://nexus.internal:8081/… 拒(GOV-NPM-REGISTRY-001)、https 收(mirror:true)、沒設定檔 = 官方 https;node --test scripts/tests/lib/test-npm-registry-mirror.mjs 15/15。受管安裝每步帶 --registry(governance-dependency-bootstrap.mjs:49–51),信任 = --use-system-ca(verified-exact-npm-runtime.mjs:121、:144),NODE_EXTRA_CA_CERTS 被剝(:171)。workspace(唯讀讀 GitHub tree):有 scripts/lib/npm-registry-mirror.mjs、沒有 governance/npm-registry.json;@qijenchen/app-examples publishConfig.registry = https://registry.npmjs.org/;app-examples-release.yml:20–21 用自己的 token 保護 https 測試 registry(apps/repo-health/scripts/lib/app-examples-test-registry.mjs,DS 沒有這支)。",
+        "2026-12-14 實作者封閉網路兩面實測(reg 副本 tmp/bl511-closed-network-measure.log):鏡像轉送公鑰時 npm audit signatures 仍因先抓 Sigstore TUF 信任根而失敗(協調者核對 node_modules/npm/lib/utils/verify-signatures.js:37-41 initTUF、@sigstore/tuf dist/index.js forceCache 預設 false);鏡像不轉送時鎖定鏈 GOV-NPM-REGISTRY-002 失敗。兩種都與 http 無關(https 鏡像在同一封閉網路一樣),是 BL-217 鏡像支援原有限制 → 依 user 原則加「封閉網路」明確宣告。"
       ],
       "quoteCoverage": [
         {
@@ -18985,13 +19006,49 @@
           "source": 1,
           "sentence": "以及現在就是有消費者會用到 http,你看要如何處理,同時確保 tt 發的 package也要支援，但應該本來就是 ssot?",
           "state": "open",
-          "reason": "處理方式 = 本項 suggestion 1–3、5,還沒實作;TT 那半句已答：安裝邏輯是受管同一份(隨升級 PR 到 workspace),TT 發布流程的驗證用自己的測試 registry、不是同一份 → suggestion 4"
+          "reason": "處理方式改為:http 照收 + 印提醒(user 第 4 句);封閉網路明確宣告後簽章 / 弱點檢查連不到改提醒;安裝邏輯受管同一份。TT 發布驗證 → 共用驗證(本項 suggestion 4),還沒實作"
         },
         {
           "source": 1,
           "sentence": "而且每次發版也都要檢查是否用http也能順利運行，tt那邊也要確認，但應該也是ssot?",
           "state": "open",
           "reason": "suggestion 3:加進每次發版全套都跑的全新消費端那步;TT 那一側已答目前不是同一份 → suggestion 4 做成共用驗證;都還沒做"
+        },
+        {
+          "source": 2,
+          "sentence": "這個東西應該要是基於上一個版本的hot fix,順便告知tt",
+          "state": "open",
+          "reason": "hotfix:以 main 908917564(0.1.0-beta.162 之後)為底、版號 0.1.0-beta.163(版號檢查只收 -beta.整數:infra/governance/test/governance-data.test.mjs:240),本批順延 0.1.0-beta.164;告知 TT:send_message 被 elevated_session_untrusted_device 擋,全文 notes/b163/message-to-tt-2026-12-14.md 交 user 在信任裝置貼"
+        },
+        {
+          "source": 3,
+          "sentence": "都不阻止http對我們有傷害嗎？",
+          "state": "open",
+          "reason": "已答：傷到的是走 http 的消費者(雜湊來源、簽章公鑰、弱點通報、token 明文),不傷 DS repo"
+        },
+        {
+          "source": 3,
+          "sentence": "沒傷害為何要阻擋",
+          "state": "open",
+          "reason": "已答並依 user 下一句改成不擋"
+        },
+        {
+          "source": 4,
+          "sentence": "但http那個消費者就是在封閉的網路環境啊，如果不會傷害到我們也不會造成法律問題就不要擋，然後這應該要是基於上一版的hot fix?",
+          "state": "open",
+          "reason": "查證兩條件成立(本 repo 無 governance/npm-registry.json;LICENSE:15、:18 MIT AS IS)→ 不擋、只提醒;hotfix 以 162 為底。實作中(pkg/hotfix-reg)"
+        },
+        {
+          "source": 5,
+          "sentence": "所以tt之後每次發版也會確保使用 http 的消費者也能順利安裝並建置等價環境，對嗎？",
+          "state": "open",
+          "reason": "已答：還不是;TT 改一次呼叫 DS 出貨的共用驗證後才是。共用驗證(受管路徑、一行呼叫、http / https / 封閉網路 / token)還沒做;TT 改好後 DS 發版讀回步驟加唯讀檢查"
+        },
+        {
+          "source": 5,
+          "sentence": "跟你這邊SSOT?",
+          "state": "open",
+          "reason": "安裝邏輯是同一份(published-template-mirror-policy.json:33);發布驗證要共用驗證落地 + TT 改一次後才同一份"
         }
       ],
       "verifiedAt": "908917564"
