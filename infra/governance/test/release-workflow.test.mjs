@@ -43,6 +43,10 @@ import {
   buildPullRequestCreateArgs,
   matchesConsumerPullRequest,
   selectPublishRun,
+  dispatchBaselineRunId,
+  isRunDispatchedAfter,
+  readLatestRun,
+  waitForRun,
   validateConsumerCheckProvenance,
   consentCoversHead,
   consumerStepAction,
@@ -92,6 +96,7 @@ import {
   classifyTagRefRead,
   ghShim,
   GITHUB_SQUASH_DEFAULT_COMMIT_CAP,
+  requiredWatchVerdict,
   lookupBranchPullRequest,
   publishInputsUnreadableMessage,
   pullRequestUnreadableMessage,
@@ -918,6 +923,63 @@ test('publish run selection ignores workflow_dispatch and stale-head failures', 
     { databaseId: 2, event: 'workflow_dispatch', headSha: protectedMainSha, conclusion: 'failure' },
     current,
   ], protectedMainSha), current)
+})
+
+test('BL-487:派送前記下同 workflow、同 sha 最新那一輪,只認比它新的 —— 判定表 + 序列(同 sha 已有一輪失敗 → 重派 → 必須等到新的那一輪)', () => {
+  // 判定表:看到的這一輪是不是這次派出去的
+  const table = [
+    { run: null, baseline: null, expected: false, why: '還沒看到任何 run → 等' },
+    { run: { databaseId: 5 }, baseline: null, expected: true, why: '派送前確定沒有 run → 看到的就是' },
+    { run: { databaseId: 100 }, baseline: 100, expected: false, why: '就是派送前那一輪 → 等' },
+    { run: { databaseId: 99 }, baseline: 100, expected: false, why: '比派送前那一輪還舊 → 等' },
+    { run: { databaseId: 101 }, baseline: 100, expected: true, why: '比派送前那一輪新 → 是' },
+    { run: { databaseId: '101' }, baseline: 100, expected: true, why: 'gh 回字串 id 也照數值比' },
+    { run: { databaseId: 'abc' }, baseline: null, expected: false, why: 'id 不是正整數 → 不認' },
+  ]
+  for (const row of table) assert.equal(isRunDispatchedAfter(row.run, row.baseline), row.expected, row.why)
+  // 基準是誰算的:readLatestRun(同一支讀法)的回傳 → 讀到有 / 讀到沒有 / 讀不到
+  const target = { workflowFile: RECOVER_WORKFLOW_FILE, sha: 'b'.repeat(40) }
+  assert.equal(dispatchBaselineRunId({ state: 'read', run: null }, target), null)
+  assert.equal(dispatchBaselineRunId({ state: 'read', run: { databaseId: 49088835108 } }, target), 49088835108)
+  assert.throws(() => dispatchBaselineRunId({ state: 'unreadable', detail: 'HTTP 502' }, target), /讀不到.*不派/)
+  assert.throws(() => dispatchBaselineRunId({ state: 'read', run: { databaseId: 'x' } }, target), /不是正整數/)
+  assert.throws(() => waitForRun('ajenchen/design-system', RECOVER_WORKFLOW_FILE, target.sha, undefined, { read: () => ({ ok: true, stdout: '[]' }), pause: () => {} }), /基準 run id/)
+
+  // 序列(0.1.0-beta.162 第 14 輪的實況):main sha 上已有一輪失敗的 Recover → 派送前讀基準 → 重派 → 新的那一輪兩次輪詢後才出現
+  const sha = target.sha
+  const failedOld = { databaseId: 49088835108, status: 'completed', conclusion: 'failure', headSha: sha, event: 'repository_dispatch' }
+  const fresh = { databaseId: 49089485210, status: 'queued', conclusion: '', headSha: sha, event: 'repository_dispatch' }
+  const timeline = [[failedOld], [failedOld], [failedOld], [fresh, failedOld]] // 第 0 次 = 派送前讀基準
+  const replay = () => {
+    let reads = 0
+    return { read: () => ({ ok: true, stdout: JSON.stringify(timeline[Math.min(reads++, timeline.length - 1)]) }), reads: () => reads }
+  }
+  const live = replay()
+  const baseline = dispatchBaselineRunId(readLatestRun('ajenchen/design-system', RECOVER_WORKFLOW_FILE, sha, { read: live.read }), target)
+  assert.equal(baseline, failedOld.databaseId, '基準 = 派送前同 sha 最新那一輪(上一輪失敗的 Recover)')
+  const pauses = []
+  const watched = waitForRun('ajenchen/design-system', RECOVER_WORKFLOW_FILE, sha, baseline, { read: live.read, pause: ms => pauses.push(ms) })
+  assert.equal(watched.databaseId, fresh.databaseId, '必須等到這次派出去的那一輪,不得拿上一輪失敗的')
+  assert.equal(pauses.length, 2, '新的一輪出現前每一次都看到舊的那一輪 → 照等')
+  // 對照組:舊寫法(Recover 那條不傳基準 = null)在同一個序列,第一次輪詢就把上一輪失敗的當成剛派出去的
+  const legacy = replay()
+  legacy.read()
+  assert.equal(waitForRun('ajenchen/design-system', RECOVER_WORKFLOW_FILE, sha, null, { read: legacy.read, pause: () => {} }).databaseId, failedOld.databaseId)
+  // 新的一輪一直沒出現 → 時限內丟錯(可安全重跑),不把舊的那一輪當成新的
+  assert.throws(() => waitForRun('ajenchen/design-system', RECOVER_WORKFLOW_FILE, sha, baseline, {
+    read: () => ({ ok: true, stdout: JSON.stringify([failedOld]) }), pause: () => {}, attempts: 3,
+  }), /no release-recover\.yml run newer than 49088835108/)
+
+  // 呼叫端真的消費同一組函式:Release 與 Recover 同一個做法、派送前讀基準,不再以 watchWorkflowFile === publishWorkflow.file 分流
+  const src = readFileSync(resolve(ROOT, 'scripts/tools/release-orchestrator.mjs'), 'utf8')
+  const publishBlock = src.slice(src.indexOf("if (incomplete.id === 'publish')"), src.indexOf("if (incomplete.id === 'readback')"))
+  assert.ok(!/watchWorkflowFile === workflow\.automation\.publishWorkflow\.file/.test(publishBlock), 'publish 段不得再依 workflow 分流基準')
+  assert.ok(!/previousRunId/.test(publishBlock), '不得再用觀測時的 publishRun 當基準(只有 Release 那條有)')
+  const baselineAt = publishBlock.indexOf('dispatchBaselineRunId(')
+  const dispatchAt = publishBlock.indexOf('for (const operation of publishPlan.operations)')
+  assert.ok(baselineAt > 0 && dispatchAt > baselineAt, '基準必須在派送前讀')
+  assert.match(publishBlock, /readLatestRun\(observation\.repository, publishPlan\.watchWorkflowFile, publishPlan\.watchSha\)/, '基準讀的是要等的那支 workflow、那個 sha')
+  assert.match(publishBlock, /waitForRun\(observation\.repository, publishPlan\.watchWorkflowFile, publishPlan\.watchSha, baselineRunId\)/)
 })
 
 test('orchestrator creates a missing branch PR automatically', () => {
@@ -3166,6 +3228,43 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.deepEqual(beforeRuleset.map((row) => row.name), ['Verify(tsc + tests + compile + build)'], 'ruleset 還沒加 Full suite 時不憑空補列')
   // 對照組:修前只過濾、不補缺席的必過項 —— 同一份草稿讀回只剩 Verify 綠,rollup 讀成 complete
   assert.equal(buildFiveStepStatus(workflow, obs({ pullRequest: pr({ requiredChecks: draftRows.filter((row) => row.state !== 'expected') }), fullSuite: { status: 'green' } })).find((step) => step.status !== 'complete').id, 'merge', '對照組:缺席的必過項不補列,只剩 Verify 綠就走到 merge')
+  // (8) BL-478:pr checks --required --watch —— 紅 / 取消的必過列在這個 head 還有 run 在跑時不判紅(被取代那一輪留下的)
+  const verifyName = 'Verify(tsc + tests + compile + build)'
+  const row = (name, bucket) => ({ name, bucket })
+  assert.deepEqual(requiredWatchVerdict([]), { state: 'pending' }, '一列都沒有 → 等')
+  assert.deepEqual(requiredWatchVerdict([row(verifyName, 'pass'), row(FULL_SUITE_CHECK_NAME, 'pending')]), { state: 'pending' })
+  assert.deepEqual(requiredWatchVerdict([row(verifyName, 'pass'), row(FULL_SUITE_CHECK_NAME, 'skipping')]), { state: 'ok' })
+  assert.deepEqual(requiredWatchVerdict([row(verifyName, 'cancel'), row(FULL_SUITE_CHECK_NAME, 'skipping')], { runInProgress: true }), { state: 'pending', superseded: [verifyName] }, '取消 + 還有 run 在跑 → 等')
+  assert.deepEqual(requiredWatchVerdict([row(verifyName, 'fail')], { runInProgress: true }), { state: 'pending', superseded: [verifyName] }, '被取消那一輪的 Verify(always())以紅收尾 + 還有 run 在跑 → 等')
+  assert.deepEqual(requiredWatchVerdict([row(verifyName, 'cancel')], { runInProgress: false }), { state: 'failed', failed: [verifyName], runInProgressUnreadable: false }, '沒有 run 在跑 → 取消照紅')
+  assert.deepEqual(requiredWatchVerdict([row(verifyName, 'fail')], { runInProgress: null }), { state: 'failed', failed: [verifyName], runInProgressUnreadable: true }, '讀不到 ≠ 沒有在跑:照紅停並註明')
+  const watchFor = ({ checkRuns, runs }) => fakeGitHubRest([
+    [/\/pulls\/190$/, { number: 190, head: { sha: head }, base: { ref: 'main' } }],
+    [/\/rules\/branches\/main$/, [{ type: 'required_status_checks', parameters: { required_status_checks: [verifyName, FULL_SUITE_CHECK_NAME].map((context) => ({ context, integration_id: 15368 })) } }]],
+    [/\/commits\/c{40}\/check-runs/, (count) => ({ check_runs: checkRuns(count) })],
+    [/\/actions\/runs\?head_sha=c{40}/, (count) => runs(count)],
+  ])
+  const watchArgs = ['pr', 'checks', '190', '--repo', 'o/r', '--required', '--watch', '--interval', '10']
+  {
+    // PR 193 重演:第一次讀到的是被取消那一輪的 Verify + 草稿那一輪略過的 Full suite;全套那一輪在跑 → 等一次 → 全綠
+    const waits = []
+    const replay = watchFor({
+      checkRuns: (count) => count === 1
+        ? [run(verifyName, 'completed', 'cancelled'), run(FULL_SUITE_CHECK_NAME, 'completed', 'skipped')]
+        : [run(verifyName, 'completed', 'success'), run(FULL_SUITE_CHECK_NAME, 'completed', 'success')],
+      runs: () => ({ workflow_runs: [{ head_sha: head, status: 'in_progress' }, { head_sha: head, status: 'completed', conclusion: 'cancelled' }] }),
+    })
+    assert.deepEqual(replay.read(watchArgs, { wait: (ms) => waits.push(ms) }), { ok: true, stdout: '', stderr: '' }, 'PR 193 重演:取消的那一列不判紅,等到全套那一輪的結果')
+    assert.deepEqual(waits, [15000])
+  }
+  {
+    const realRed = watchFor({ checkRuns: () => [run(verifyName, 'completed', 'failure'), run(FULL_SUITE_CHECK_NAME, 'completed', 'failure')], runs: () => ({ workflow_runs: [{ head_sha: head, status: 'completed', conclusion: 'failure' }] }) })
+    assert.throws(() => realRed.read(watchArgs, { wait: () => assert.fail('沒有 run 在跑就不該等') }), /required checks failed: Verify\(tsc \+ tests \+ compile \+ build\),Full suite/, '沒有 run 在跑的紅照樣停')
+    const unreadable = watchFor({ checkRuns: () => [run(verifyName, 'completed', 'cancelled'), run(FULL_SUITE_CHECK_NAME, 'completed', 'skipped')], runs: () => 502 })
+    assert.throws(() => unreadable.read(watchArgs, { wait: () => assert.fail('讀不到就不該等') }), /讀不到這個 head 還有沒有在跑的 run,照紅停/)
+    const green = watchFor({ checkRuns: () => [run(verifyName, 'completed', 'success'), run(FULL_SUITE_CHECK_NAME, 'completed', 'success')], runs: () => assert.fail('全綠不必讀 run 清單') })
+    assert.deepEqual(green.read(watchArgs, { wait: () => assert.fail('全綠不該等') }), { ok: true, stdout: '', stderr: '' })
+  }
   // 開 PR 帶 --draft → shim 送 draft: true
   const created = []
   ghShim(['pr', 'create', '--repo', 'o/r', '--base', 'main', '--head', 'b', '--title', 't', '--body', 'x', '--draft'], { transport: (method, path, opts) => { created.push(JSON.parse(opts.body)); return { ok: true, code: 201, text: JSON.stringify({ html_url: 'u' }) } } })

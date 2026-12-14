@@ -17359,6 +17359,116 @@
       }
     },
     {
+      "id": "BL-478",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "valueGate": "②",
+      "rootCause": "release-auto-new-pr-ci-run-not-yet-visible",
+      "title": "release:auto 觸發全套後,被取代那一輪留下的取消 / 紅必過列被 pr checks --watch 當成紅而停下:這個 head 還有 run 在跑就等",
+      "suggestion": "改 gh-shim pr checks --required --watch:紅 / 取消的必過列,這個 head 上還有 run 在跑 → 等(那一列可能是被取代那一輪的);沒有 → 照紅停;讀不到 → 照紅停並註明。原想的「建 PR 後先等 run 出現再判要不要觸發全套」不做:release:auto 開的是草稿,依改動那一輪本來就會被轉正式那一下取消(BL-340 的設計),等它出現也省不了那一輪",
+      "evidence": [
+        "2026-12-13 PR 193(BL-474)release:auto 第 6 輪 exit 1:建 PR 後立刻讀,classifyFullSuite 回「這個 head 沒有任何 pull_request 的 CI run」(scripts/lib/ci-full-suite.mjs:194)→ FULL_SUITE_TRIGGERED(scripts/tools/release-orchestrator.mjs:4167-4174)開 run 49069653847 → concurrency 取消第一輪 49069641290 → gh-shim pr checks --watch 把被取消的 Verify 當 cancel 列(release-orchestrator.mjs:1396-1400 cancel 與 fail 同等)→ 丟「required checks failed」",
+        "2026-12-13 fullSuiteStepStatus(release-orchestrator.mjs:3460-3471)只處理「rollup failed + 正式 PR 有一輪在跑」;rollup 因必過列缺席補成 expected / pending 時會走到 :4184 的 --watch,那一段不看同 head 是否還有一輪在跑",
+        "2026-12-13 修:scripts/tools/release-orchestrator.mjs:1206 requiredWatchVerdict(純函式)+ headHasRunInProgress;watch 迴圈 :1428 只在判紅時多讀一次 run 清單;ghShim 加 wait 注入",
+        "2026-12-13 infra/governance/test/release-workflow.test.mjs「BL-340 合併前 exact head…」(8):判定表 7 格 + PR 193 重演(第一次讀到取消的 Verify + 略過的 Full suite、全套那一輪在跑 → 等一次 → 全綠)、沒有在跑的紅照停、讀不到照停並註明、全綠不讀 run 清單。突變:拿掉「還有 run 在跑 → 等」→ 判定表紅;呼叫端不讀 run 清單 → 重演那格紅在「required checks failed: Verify(tsc + tests + compile + build)」(= PR 193 原話);還原後全檔 60 項全綠",
+        "2026-12-13 第二次(162 session 回報,協調者逐項比對過):PR 194(53d8ffda,分支 pkg/b162)release:auto 第 10 輪同一條路 —— 建 PR 後看不到 pull_request run → FULL_SUITE_TRIGGERED 另起 49078016717 → concurrency 取消 49078004943 → --watch 讀到被取消的 Verify → exit 1。同一個根因,不另開項:162 跑的是 main(c1b414128)那份、還沒有本項的修正(0.1.0-beta.163 b24a18a9 尚未合併)。本項的修正涵蓋這一格:headHasRunInProgress(scripts/tools/release-orchestrator.mjs:1215)以 status !== completed 判「還有 run 在跑」,另起的那一輪在排隊(queued)時也算,取消列出現時它必已排入(concurrency 取消由新一輪排入觸發)。162 提的「先等 run 出現再判」照本項 suggestion 不做(理由同上)。",
+        "2026-12-14 0.1.0-beta.164 hotfix 由 pkg/b163 b24a18a9 搬來(協調者同意併進 164):程式照搬,衝突照 165 合併結果解;wt-rel2 驗證與突變對照見該包回報(release-workflow.test 62/62、test-defense-health 48/48、test-workflow-security 88/88、test_stop_self_audit.sh 578 PASS),合回 hotfix 後 test-release-self-audit 0"
+      ],
+      "goalLink": {
+        "none": "發版流程可靠性(新 PR 不白跑一輪全套、不假紅停下)"
+      },
+      "doneRef": "0.1.0-beta.164",
+      "verifiedAt": "c1b414128"
+    },
+    {
+      "id": "BL-479",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "verifiedAt": "c1b414128",
+      "valueGate": "②",
+      "rootCause": "skill-run-evidence-read-from-own-git-dir-only",
+      "title": "技能執行紀錄只讀「這份 git 目錄」:在乾淨副本發版時讀不到主工作目錄記下的 /canonical-reviewer、/governance-health,防線健康誤判到期而擋合併",
+      "suggestion": "照發版同意的做法(GOVERNANCE_RELEASE_CONSENT_DIR,release-orchestrator.mjs:31;找另一份 checkout 的 ifConsentWasGivenInAnotherCheckout :4227)給技能紀錄一個同樣的指向,或由 git common dir 讀;讀到的紀錄仍要綁同一個 repo 與時間窗,不得放寬成「任何地方有一份就算」",
+      "evidence": [
+        "2026-12-13 scripts/lib/defense-health.mjs:742 lastSkillRun(gitDirectory, skill) 只讀 <gitDir>/governance-runtime/evidence/skill-runs/<skill>.json;release-orchestrator.mjs:3876 / :3879 傳的是這份 checkout 的 absoluteGitDir",
+        "2026-12-13 162 發版:第一次 release:auto 停在 DEFENSE_ESCALATION_UNTRACKED —— /canonical-reviewer、/governance-health 的紀錄只在 ds162 的 .git,副本 govclone2 沒有;當時手動把兩份原紀錄(時間戳不改)複製過去才續跑(交接 NEXT-SESSION-163.md「發版」段)",
+        "2026-12-13 做完:scripts/lib/defense-health.mjs 加 remoteRepositoryKey / newestSkillRun / lastSkillRunAcross,scripts/tools/release-orchestrator.mjs 加 skillRunGitDirectories —— 技能執行紀錄另讀 GOVERNANCE_RELEASE_CONSENT_DIR 指向的那份 git 目錄,只在兩份 origin 是同一個 repo(https / ssh 寫法正規化後相等)時才收,取 at 最新一筆並寫明來源;到期門檻不變。scripts/tests/lib/test-defense-health.mjs 48 項全過,含真檔來回:只在 session 專案記 /canonical-reviewer → 只讀副本 due(162 的失敗)、讀兩份 ok;別的 repo / 讀不到 origin / 沒設開關只讀自己的。突變「不讀另一份」「不驗同 repo」各 3 項紅。同族全修(M10):deep audit 證據(newestDeepAuditEvidence)同樣只讀這份 git 目錄 → 加 newestDeepAuditEvidenceAcross,讀同一組目錄;判定表同測。發版程式裡讀 git 目錄的其餘只有 skillRunGitDirectories 本身。",
+        "2026-12-14 0.1.0-beta.164 hotfix 由 pkg/b163 0217c107 搬來(協調者同意併進 164):程式照搬,衝突照 165 合併結果解;wt-rel2 驗證與突變對照見該包回報(release-workflow.test 62/62、test-defense-health 48/48、test-workflow-security 88/88、test_stop_self_audit.sh 578 PASS),合回 hotfix 後 test-release-self-audit 0"
+      ],
+      "goalLink": {
+        "none": "發版流程可靠性(在副本發版時讀得到技能紀錄)"
+      },
+      "doneRef": "0.1.0-beta.164"
+    },
+    {
+      "id": "BL-480",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "verifiedAt": "c1b414128",
+      "valueGate": "②",
+      "rootCause": "release-self-audit-misses-defense-health-untracked",
+      "title": "發版前自我稽核 0 未解卻沒看防線健康「沒有待辦點名的發現」:對 user 說準備好了,release:auto 合併前仍會擋下",
+      "suggestion": "release-self-audit.mjs 加一項:讀 readDefenseHealth + defenseMergeStop(與 release:auto 合併那一步同一支判定),有沒點名的發現 = 未解;M37 —— 「自我稽核 0 未解」被當成「合併前不會再被擋」",
+      "evidence": [
+        "2026-12-13 scripts/tools/release-self-audit.mjs(961 行)grep defense / defenseMergeStop / readDefenseHealth 0 筆;合併那一步的停點在 release-orchestrator.mjs 合併段 defenseMergeStop(report.defenseHealth)",
+        "2026-12-13 162 發版:govclone2 record + verify = 0 未解後要了同意,release:auto 隨即停在 DEFENSE_ESCALATION_UNTRACKED(交接 NEXT-SESSION-163.md「發版」段)",
+        "2026-12-13 做完:scripts/tools/release-self-audit.mjs 加必備來源 defense-health(綁 HEAD)—— readDefenseStopLive 走 release:auto 同一條路(defenseHealthForReport + 合併那一步登記了 DEFENSE_MERGE_STOP 才呼叫 defenseMergeStop),有沒點名的發現 = 未解並列出鍵;驗證端照證據以 classifyDefenseStop 重判(手把未點名標 ok、截掉清單、讀不到標 ok、別的 HEAD 都不成立)。scripts/tests/tools/test-release-self-audit.mjs 196 格全過,含判定表(餵真的 health 形狀經 defenseMergeStop)與 162 形狀對照組(五項全過紀錄 → item-missing);突變「拿掉必備來源」「沒點名也判 ok」各紅。hook 測試 test_stop_self_audit.sh 578 PASS(注入合成讀回)。正式讀回在 pkg/b163 實跑:registered、4 項沒點名(skill-due governance-health / canonical-reviewer、goal-review、governance-share 量不到)→ unresolved,與 release:auto 合併前會停的一致。",
+        "2026-12-14 0.1.0-beta.164 hotfix 由 pkg/b163 0217c107 搬來(協調者同意併進 164):程式照搬,衝突照 165 合併結果解;wt-rel2 驗證與突變對照見該包回報(release-workflow.test 62/62、test-defense-health 48/48、test-workflow-security 88/88、test_stop_self_audit.sh 578 PASS),合回 hotfix 後 test-release-self-audit 0"
+      ],
+      "goalLink": {
+        "none": "發版流程可靠性(自我稽核與合併停點判同一件事)"
+      },
+      "doneRef": "0.1.0-beta.164"
+    },
+    {
+      "id": "BL-487",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "valueGate": "②",
+      "rootCause": "release-orchestrator-recover-watch-not-excluding-pre-dispatch-run",
+      "title": "release:auto 重派 Release Recover 後,watch 抓到同一個 main sha 上一輪已失敗的 Recover run,立刻報 run concluded failure 停下:只有 Release 那條路會排除派送前就存在的 run,Recover 那條沒有(BL-474 修正漏掉的同族呼叫點)",
+      "suggestion": "派送前記下「該 workflow、該 sha」最新的 run id(Release 與 Recover 同一個做法,不再以 watchWorkflowFile === publishWorkflow.file 分流),waitForRun 只認比它新的 run;判斷抽成純函式加判定表,測試寫成序列:同 sha 已有一輪失敗 → 重派 → 必須等到新的那一輪(M37:「同 sha 的最新一輪」不是「這次派出去的那一輪」)。同族:waitForRun 的呼叫點只有 scripts/tools/release-orchestrator.mjs:4427 一處、watchRun 另一處 :4381 直接 watch 觀測到的 Release run(不經派送,不受影響)",
+      "evidence": [
+        "162 session 回報(2026-12-13):release:auto 第 14 輪重派 Recover 成功派出 run 49089485210(08:52:48Z),但接著 watch 的是同一個 main sha 上一輪已失敗的 49088835108,立刻報 `run concluded failure`、exit 1",
+        "2026-12-13 163 session 讀程式:scripts/tools/release-orchestrator.mjs:4408 `previousRunId = observation.publishRun?.databaseId`(只有 Release 的觀測值);:4431 `publishPlan.watchWorkflowFile === workflow.automation.publishWorkflow.file ? previousRunId : null` —— Recover(:4084 watchWorkflowFile: RECOVER_WORKFLOW_FILE)時傳 null;:4012 waitForRun 在 previousRunId 為 null 時,同 sha 已存在的任何一輪都會被當成剛派出去的那一輪",
+        "排程:價值閘 ② 成立(發版流程在補建後停下、要人重跑),與 BL-486 同在 Release Recover 這條路上,一起排進 0.1.0-beta.163",
+        "2026-12-13 bb5ecbbca(pkg/b163-eng1):scripts/tools/release-orchestrator.mjs:4058 dispatchBaselineRunId 在派送前讀「同 workflow、同 sha」最新那一輪的 id;:4082 waitForRun 只認 id 大於基準的那一輪(isRunDispatchedAfter);:4502–4511 發布那一段 Release 與 Recover 同一個做法(原本只有 Release 記 previousRunId)",
+        "2026-12-13 驗:node --test infra/governance/test/release-workflow.test.mjs → 62/62(BL-487 那格:判定表 7 列、序列「舊一輪失敗 → 派送 → 新一輪出現」只認新那一輪、舊做法對照組會等到舊失敗那一輪、逾時、結構斷言);把「id 大於基準」改成「大於等於」與拿掉 Recover 的基準兩個突變都讓該格紅;合進 pkg/b163 e2739488 後 5101152c 重跑 63/63",
+        "2026-12-14 0.1.0-beta.164 hotfix 由 pkg/b163 bb5ecbbc 搬來(協調者同意併進 164):程式照搬,衝突照 165 合併結果解;wt-rel2 驗證與突變對照見該包回報(release-workflow.test 62/62、test-defense-health 48/48、test-workflow-security 88/88、test_stop_self_audit.sh 578 PASS),合回 hotfix 後 test-release-self-audit 0"
+      ],
+      "goalLink": {
+        "none": "發版流程可靠性(重派之後等的是這次派出去的那一輪)"
+      },
+      "doneRef": "0.1.0-beta.164"
+    },
+    {
+      "id": "BL-489",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "valueGate": "②",
+      "rootCause": "release-recover-missing-post-writer-steps-of-release",
+      "title": "Release Recover 補建完 GitHub Release 後沒派範本同步(mirror-published-release),走補建的版本範本永遠收不到升級,consumer 步停到上限",
+      "suggestion": "(1)release-recover.yml 在寫入器成功之後,照 release.yml:247「Trigger exact published-template mirror」原樣派 repository_dispatch mirror-published-release,payload {tag, commit} 用 Recover 自己綁定的 tag 與 commit(不手打);先讀 mirror-to-published-template.yml 的守衛(protected workflow source、exact dispatch identity、live published release、六個 asset、BOM、npm provenance、scaffold lock)確認 Recover 派出的這一筆會被接受。(2)scripts/gates/static/audit-workflow-security.mjs:419 目前只要求 release.yml 有這一步,擴到 release-recover.yml(同一條規則,兩個 workflow 都要),測試加兩面對照:Recover 拿掉這步 → 紅、指名;補上 → 綠。(3)同族全修(meta-patterns M10「同族全修」):把 release.yml 寫入器之後的每一步逐一列出,逐步判 Recover 要不要有、沒有的理由寫在 workflow 註解;能機械比的(步驟名或 dispatch 事件)併進同一支稽核,之後 Release 多一步而 Recover 沒跟上會紅。",
+      "evidence": [
+        "2026-12-13 162 發版 session 回報(cross-session 訊息,未經 user):release:auto 第 15 輪 readback complete,consumer 卻 pending 到 45 分上限;ajenchen/ds-product-template 沒有 162 的升級 PR,DS 的 mirror-to-published-template.yml 最後一輪停在 161(run 47852435291,12-07)",
+        "2026-12-13 協調者讀原始碼核實:release.yml:247–260 在寫入器之後有「Trigger exact published-template mirror」(event_type mirror-published-release,client_payload {tag, commit});origin/main 90891756 的 release-recover.yml 沒有任何 mirror-published-release dispatch(grep 只有 build-release-bom 的 --allow-repository-dispatch);audit-workflow-security.mjs:419 只對 release.yml(directGithub)要求這一步",
+        "2026-12-13 162 的處置(162 session 回報):照 release.yml 那一步原樣手動送出 dispatch {tag:\"v0.1.0-beta.162\", commit:\"0aceb220729503b9899964271767e4efd5a7455f\"},送前讀回 tag commit 是 main 祖先、Release 已發布非 draft、targetCommitish 等於該 commit;mirror run 49094064014。2026-09 補建 131 疑似同一缺口(162 session 推測,未核實)",
+        "2026-12-13 c46df72a3(pkg/b163-eng1):.github/workflows/release-recover.yml:247 寫入器之後照 release.yml:274 原樣派 mirror-published-release(tag / commit 取自 bind job 的 outputs);:241–246 逐步判定註解(release.yml 寫入器之後只有這一步;寫入器之前的 Pin release-source 不比,理由寫在註解)",
+        "2026-12-13 scripts/gates/static/audit-workflow-security.mjs:460 WF-RELEASE-MIRROR 擴到 release.yml 與 release-recover.yml 兩支;:468–475 WF-RECOVER-PARITY:release.yml 寫入器之後的每一步名與每個派送事件,Recover 寫入器之後都要有,或寫「# release-step-omitted: <步驟名> — <理由>」(理由空白 → 紅)",
+        "2026-12-13 驗:node scripts/tests/test-workflow-security.mjs → 88/88;兩面對照:修前的 release-recover.yml → WF-RELEASE-MIRROR + WF-RECOVER-PARITY ×2 具名紅,修後 0;突變「Recover 不套 WF-RELEASE-MIRROR」→ 4 格紅、「拿掉 parity」→ 2 格紅;npm run audit:workflow-security PASS(17 支)。mirror workflow 的守門不看派送者:162 手動派送的 run 49094064014 11 步全綠(只讀 api.github.com)",
+        "2026-12-14 0.1.0-beta.164 hotfix 由 pkg/b163 c46df72a 搬來(協調者同意併進 164):程式照搬,衝突照 165 合併結果解;wt-rel2 驗證與突變對照見該包回報(release-workflow.test 62/62、test-defense-health 48/48、test-workflow-security 88/88、test_stop_self_audit.sh 578 PASS),合回 hotfix 後 test-release-self-audit 0"
+      ],
+      "goalLink": {
+        "none": "發版流程可靠性(補建出來的版本與正常發布一樣會同步到範本)"
+      },
+      "doneRef": "0.1.0-beta.164"
+    },
+    {
       "id": "BL-511",
       "oldIds": [],
       "kind": "user-directed",

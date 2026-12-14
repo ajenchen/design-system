@@ -754,6 +754,39 @@ export function lastSkillRun(gitDirectory, skill) {
 }
 
 
+/**
+ * remote 網址 → 「主機/擁有者/repo」(小寫、去 .git、去帳密);認不得 = null。https / ssh / scp 式三種寫法同一個結果。
+ * 給 lastSkillRunAcross 的呼叫端驗「另一份 git 目錄是同一個 repo」用(BL-479)。
+ */
+export function remoteRepositoryKey(url) {
+  const text = String(url ?? '').trim()
+  const match = text.match(/^(?:[a-z][a-z0-9+.-]*:\/\/)?(?:[^@/\s]+@)?([^/:\s]+)(?::\d+)?[:/]+([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/i)
+  return match ? `${match[1]}/${match[2]}/${match[3]}`.toLowerCase() : null
+}
+
+/**
+ * 技能紀錄可能記在另一份 checkout(BL-479:session 專案跑 /canonical-reviewer、/governance-health,發版在乾淨副本跑,
+ * 副本的 git 目錄沒有那兩份紀錄 → 防線健康誤判到期、合併前停)。results = [{ gitDirectory, result: lastSkillRun 的回傳 }]。
+ * 有讀到的取 at 最新的一筆並寫明來自哪份(from);一份都沒讀到時,有讀不到的回讀不到(不當成「沒有紀錄」),否則 none。
+ * 到期與否照舊由呼叫端拿 at 對週期判 —— 這裡只多看幾份,不放寬時間窗;哪幾份算數由呼叫端決定(只收同一個 repo 的,見 remoteRepositoryKey)。純函式。
+ */
+export function newestSkillRun(results) {
+  const read = results.filter((item) => item?.result?.state === 'read' && item.result.at instanceof Date && !Number.isNaN(item.result.at.getTime()))
+  if (read.length) {
+    const best = read.reduce((a, b) => (b.result.at.getTime() > a.result.at.getTime() ? b : a))
+    return { ...best.result, from: best.gitDirectory }
+  }
+  const unreadable = results.find((item) => item?.result?.state === 'unreadable')
+  return unreadable ? unreadable.result : { state: 'none' }
+}
+
+/** 依序讀每份 git 目錄的技能紀錄再交給 newestSkillRun;空值略過、重複的目錄只讀一次。read 可注入(測試用)。 */
+export function lastSkillRunAcross(gitDirectories, skill, { read = lastSkillRun } = {}) {
+  const unique = [...new Set(gitDirectories.filter(Boolean))]
+  if (!unique.length) return { state: 'unreadable', reason: '沒有可讀的 git 目錄' }
+  return newestSkillRun(unique.map((gitDirectory) => ({ gitDirectory, result: read(gitDirectory, skill) })))
+}
+
 /** 資訊架構(BL-315)發現鍵的種類段:defense-health/<種類>/<對象>。 */
 export const REPOSITORY_IA_DISCOVERY_KIND = 'repository-ia'
 
@@ -1181,6 +1214,19 @@ export function newestDeepAuditEvidence(gitDirectory) {
   }
   walk(root, 0)
   return newest ? new Date(newest) : null
+}
+
+/**
+ * 同族於 lastSkillRunAcross(BL-479):deep audit 證據也可能記在發版同意指向的那份 checkout。各份取最新,都沒有 = null(量不到)。
+ * 哪幾份算數由呼叫端決定(release-orchestrator.mjs skillRunGitDirectories:同一個 repo 才收)。read 可注入(測試用)。
+ */
+export function newestDeepAuditEvidenceAcross(gitDirectories, { read = newestDeepAuditEvidence } = {}) {
+  let newest = null
+  for (const gitDirectory of new Set(gitDirectories.filter(Boolean))) {
+    const at = read(gitDirectory)
+    if (at instanceof Date && !Number.isNaN(at.getTime()) && (!newest || at > newest)) newest = at
+  }
+  return newest
 }
 
 // ── 只印不擋的三個讀數(BL-337 / BL-350 / BL-341 G-13)────────────────────────────────────────────

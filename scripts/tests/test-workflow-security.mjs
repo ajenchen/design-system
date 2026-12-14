@@ -96,6 +96,7 @@ jobs:
 
 base['.github/workflows/release.yml'] = readFileSync('.github/workflows/release.yml', 'utf8')
 base['.github/workflows/mirror-to-published-template.yml'] = readFileSync('.github/workflows/mirror-to-published-template.yml', 'utf8')
+base['.github/workflows/release-recover.yml'] = readFileSync('.github/workflows/release-recover.yml', 'utf8')
 
 const audit = (sources, publisher = trustedPublisher, githubPublisher = trustedGithubPublisher) => auditWorkflowSources(sources, {
   rootNpmrc: npmrc,
@@ -554,6 +555,64 @@ for (const [label, mutate, expectedRule] of [
     assert.ok(audit({ ...base, [mirrorPath]: source }).some(finding => finding.rule === expectedRule))
   })
 }
+
+// BL-489:Release 與 Recover 寫完 GitHub Release 之後都要派範本同步(mirror-published-release);Release 寫入器之後多一步,Recover 沒跟上就紅。
+// 錨:162 走 Recover 補建,Recover 沒有這一步 → 範本沒收到升級 PR,consumer 停到 45 分上限(手動照原樣送出後 mirror run 49094064014 全綠)。
+const releasePath = '.github/workflows/release.yml'
+const recoverPath = '.github/workflows/release-recover.yml'
+const MIRROR_STEP = '      - name: Trigger exact published-template mirror\n'
+const withoutMirrorStep = source => {
+  const start = source.indexOf(MIRROR_STEP)
+  assert.ok(start > 0, 'fixture 要有 Trigger exact published-template mirror 這一步')
+  const end = source.indexOf('\n      - ', start + MIRROR_STEP.length)
+  return source.slice(0, start) + (end < 0 ? '' : source.slice(end + 1))
+}
+const findingsFor = (sources, rule) => audit(sources).filter(finding => finding.rule === rule)
+test('BL-489 兩面:兩支 workflow 現況都有範本同步、而且 Recover 跟得上 Release 寫入器之後的每一步 → 綠', () => {
+  assert.deepEqual(findingsFor(base, 'WF-RELEASE-MIRROR'), [])
+  assert.deepEqual(findingsFor(base, 'WF-RECOVER-PARITY'), [])
+})
+test('BL-489 兩面:Recover 拿掉範本同步 → 紅,指名 release-recover.yml、步驟名與事件', () => {
+  const findings = audit({ ...base, [recoverPath]: withoutMirrorStep(base[recoverPath]) })
+  assert.ok(findings.some(finding => finding.file === recoverPath && finding.rule === 'WF-RELEASE-MIRROR'), JSON.stringify(findings))
+  assert.ok(findings.some(finding => finding.file === recoverPath && finding.rule === 'WF-RECOVER-PARITY' && finding.message.includes('"Trigger exact published-template mirror"')))
+  assert.ok(findings.some(finding => finding.file === recoverPath && finding.rule === 'WF-RECOVER-PARITY' && finding.message.includes('mirror-published-release')))
+  assert.equal(findings.some(finding => finding.file === releasePath && finding.rule === 'WF-RELEASE-MIRROR'), false, '不得誤指 release.yml')
+})
+test('BL-489 兩面:Release 拿掉範本同步 → 同一條規則紅,指名 release.yml', () => {
+  const findings = findingsFor({ ...base, [releasePath]: withoutMirrorStep(base[releasePath]) }, 'WF-RELEASE-MIRROR')
+  assert.deepEqual(findings.map(finding => finding.file), [releasePath])
+})
+for (const [label, mutate] of [
+  ['payload 手打 tag', source => source.replace(/(      - name: Trigger exact published-template mirror[\s\S]*?)RELEASE_TAG: \$\{\{ needs\.resolve-recovery-request\.outputs\.tag \}\}/, '$1RELEASE_TAG: v0.1.0-beta.162')],
+  ['payload 的 commit 不是 bind job 輸出', source => source.replace(/(      - name: Trigger exact published-template mirror[\s\S]*?)RELEASE_COMMIT: \$\{\{ needs\.resolve-recovery-request\.outputs\.release_commit \}\}/, '$1RELEASE_COMMIT: ${{ github.sha }}')],
+  ['派送排在寫入器之前', source => {
+    const step = source.slice(source.indexOf(MIRROR_STEP))
+    const writer = '      - name: Create, publish, and verify exact release assets\n'
+    const removed = withoutMirrorStep(source)
+    return removed.replace(writer, `${step.trimEnd()}\n\n${writer}`)
+  }],
+]) {
+  test(`BL-489:Recover 範本同步 ${label} → 紅`, () => {
+    const mutated = mutate(base[recoverPath])
+    assert.notEqual(mutated, base[recoverPath], `${label}:突變沒有改到 fixture`)
+    assert.ok(findingsFor({ ...base, [recoverPath]: mutated }, 'WF-RELEASE-MIRROR').some(finding => finding.file === recoverPath))
+  })
+}
+test('BL-489 同族:Release 寫入器之後多一步 → Recover 沒跟上就紅並指名;寫明省略理由 → 綠;理由空白 → 仍紅', () => {
+  const extra = `${base[releasePath].trimEnd()}\n\n      - name: Notify downstream status page\n        run: echo notify\n`
+  const missing = findingsFor({ ...base, [releasePath]: extra }, 'WF-RECOVER-PARITY')
+  assert.equal(missing.length, 1, JSON.stringify(missing))
+  assert.equal(missing[0].file, recoverPath)
+  assert.match(missing[0].message, /"Notify downstream status page"/)
+  const omitted = base[recoverPath].replace('\njobs:\n', '\n# release-step-omitted: Notify downstream status page — 補建的版本不重發狀態頁通知\njobs:\n')
+  assert.deepEqual(findingsFor({ ...base, [releasePath]: extra, [recoverPath]: omitted }, 'WF-RECOVER-PARITY'), [])
+  const blankReason = base[recoverPath].replace('\njobs:\n', '\n# release-step-omitted: Notify downstream status page — \njobs:\n')
+  assert.equal(findingsFor({ ...base, [releasePath]: extra, [recoverPath]: blankReason }, 'WF-RECOVER-PARITY').length, 1)
+  const extraEvent = `${base[releasePath].trimEnd()}\n\n      - name: Trigger exact published-template mirror again\n        run: echo '{event_type:"announce-release"}'\n`
+  const events = findingsFor({ ...base, [releasePath]: extraEvent }, 'WF-RECOVER-PARITY')
+  assert.ok(events.some(finding => finding.message.includes('announce-release')), JSON.stringify(events))
+})
 
 // 退役前的 anchor 形狀(BL-230 之前 .github/workflows/governance-anchor.yml 的骨架),拿來驗「放回來」與 pull_request_target 通用規則。
 const retiredAnchorFixture = `on:
