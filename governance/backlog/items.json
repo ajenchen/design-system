@@ -17351,6 +17351,193 @@
       "goalLink": {
         "none": "單一閘偶發沒量到時的自動重跑覆蓋面,再紅才對目標組成"
       }
+    },
+    {
+      "id": "BL-511",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "rootCause": "registry-mirror-https-only",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "order": 84,
+      "orderReason": "你 2026-12-14 說已有封閉網路消費者用 http registry 被拒、要以上一版為底出 hotfix,並說「Hotfix可以盡快解決當務之急，其他排在下一版沒關係」:0.1.0-beta.163(hotfix)只做解卡需要的部分",
+      "title": "hotfix 0.1.0-beta.163(以 0.1.0-beta.162 為底):npm registry 鏡像支援 http(照收、印提醒)+ 封閉網路明確宣告後簽章 / 弱點檢查連不到改提醒 + DS CI 加 http / 封閉網路從零裝到建置的回合",
+      "suggestion": "(依 user 2026-12-14「如果不會傷害到我們也不會造成法律問題就不要擋」與「Hotfix可以盡快解決當務之急，其他排在下一版沒關係」)1. npm-registry-mirror.mjs:http 照收(官方 registry 寫 http 仍拒、帶帳密仍拒、其他 scheme 仍拒);用 http 時 setup 印白話提醒(雜湊來源、簽章公鑰與弱點通報可被換、token 明文)。2. governance/npm-registry.json 加選填「封閉網路」宣告:宣告後簽章與弱點檢查連不到改提醒、不擋;沒宣告 = 現行 fail closed 不變(不做連不到就自動降級);lock SHA-512 與 release BOM 照比。3. DS 自己 CI 加 http 與封閉網路兩回合:全新專案裝起到建置成功,附對照組(未宣告封閉網路時紅)—— 證明 hotfix 有效,不做成產品一行呼叫的形式。4. 測試兩面;README / troubleshooting 照新規則改。5. hotfix:hotfix-163 session(分支 pkg/hotfix-163)從 main 開、版號 0.1.0-beta.163、帳本該節寫 backlog [\"BL-511\"]、事故紀錄(failureClass post-publish-blocker、publishedVersion 0.1.0-beta.162;release-workflow.json deepAuditReleasePolicy);本批順延 0.1.0-beta.164。產品一行呼叫的共用安裝驗證、產品端受管規則、TT 六條 → BL-514。原第 6 點(DS 發版讀回檢查 TT 發布流程)撤回:DS 是通用產品,不讀單一產品 repo 的內部檔案,改由產品自己 CI 的受管治理檢查判(BL-514)。",
+      "source": [
+        {
+          "date": "2026-12-14",
+          "quote": "有消費者使用 http registry,那那個消費者現在該如何建置等價環境？",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "以及現在就是有消費者會用到 http,你看要如何處理,同時確保 tt 發的 package也要支援，但應該本來就是 ssot?\n而且每次發版也都要檢查是否用http也能順利運行，tt那邊也要確認，但應該也是ssot?",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "這個東西應該要是基於上一個版本的hot fix,順便告知tt",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "都不阻止http對我們有傷害嗎？沒傷害為何要阻擋",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "但http那個消費者就是在封閉的網路環境啊，如果不會傷害到我們也不會造成法律問題就不要擋，然後這應該要是基於上一版的hot fix?",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "所以tt之後每次發版也會確保使用 http 的消費者也能順利安裝並建置等價環境，對嗎？跟你這邊SSOT?",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "這東西不是小小的嗎？為何要修那麼久？",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "Hotfix可以盡快解決當務之急，其他排在下一版沒關係，你自己安排看怎樣最有效率解決當前問題",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        }
+      ],
+      "evidence": [
+        "2026-12-14 現況實測:readNpmRegistryPolicy 對 http://nexus.internal:8081/… 拒(GOV-NPM-REGISTRY-001)、https 收(mirror:true)、沒設定檔 = 官方 https;node --test scripts/tests/lib/test-npm-registry-mirror.mjs 15/15。受管安裝每步帶 --registry(governance-dependency-bootstrap.mjs:49–51),信任 = --use-system-ca(verified-exact-npm-runtime.mjs:121、:144),NODE_EXTRA_CA_CERTS 被剝(:171)。workspace(唯讀讀 GitHub tree):有 scripts/lib/npm-registry-mirror.mjs、沒有 governance/npm-registry.json;@qijenchen/app-examples publishConfig.registry = https://registry.npmjs.org/;app-examples-release.yml:20–21 用自己的 token 保護 https 測試 registry(apps/repo-health/scripts/lib/app-examples-test-registry.mjs,DS 沒有這支)。",
+        "2026-12-14 實作者封閉網路兩面實測(reg 副本 tmp/bl511-closed-network-measure.log):鏡像轉送公鑰時 npm audit signatures 仍因先抓 Sigstore TUF 信任根而失敗(協調者核對 node_modules/npm/lib/utils/verify-signatures.js:37-41 initTUF、@sigstore/tuf dist/index.js forceCache 預設 false);鏡像不轉送時鎖定鏈 GOV-NPM-REGISTRY-002 失敗。兩種都與 http 無關(https 鏡像在同一封閉網路一樣),是 BL-217 鏡像支援原有限制 → 依 user 原則加「封閉網路」明確宣告。",
+        "2026-12-14 14:40 範圍拆段:實作者 ae22bbdb 改為第一段(hotfix 核心)15:00 交、第二段(共用驗證)不做;hotfix-163 session(local_74f31759)並行備分支。產品端 GOV-DS-WORKAROUND-003 只驗格式 ^BL-\\d{3}$(scripts/governance-check.mjs:3842、:3878-3882),GOV-DS-WORKAROUND-001(:3990-4001)在已裝 DS 帳本記為已解時擋 → 163 帳本必須寫 backlog [\"BL-511\"];hotfix 分支在 main 的 items.json 沿用 BL-511 這個編號(merge-point 取號會給 BL-475:scripts/gates/static/merge-point.mjs:47)"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "有消費者使用 http registry,那那個消費者現在該如何建置等價環境？",
+          "state": "open",
+          "reason": "已答現行版只能走 https(內部 CA 進系統憑證庫)或直連官方;只能 http 的要等這項(hotfix 0.1.0-beta.163)落地"
+        },
+        {
+          "source": 1,
+          "sentence": "以及現在就是有消費者會用到 http,你看要如何處理,同時確保 tt 發的 package也要支援，但應該本來就是 ssot?",
+          "state": "open",
+          "reason": "處理方式:http 照收 + 印提醒;封閉網路明確宣告後簽章 / 弱點檢查連不到改提醒;安裝邏輯受管同一份(published-template-mirror-policy.json:33),TT 的套件也走同一份安裝邏輯。實作中(pkg/hotfix-reg)"
+        },
+        {
+          "source": 1,
+          "sentence": "而且每次發版也都要檢查是否用http也能順利運行，tt那邊也要確認，但應該也是ssot?",
+          "state": "split",
+          "parts": [
+            {
+              "text": "而且每次發版也都要檢查是否用http也能順利運行",
+              "state": "open",
+              "reason": "suggestion 3:DS 自己 CI 加 http / 封閉網路回合,每次發版全套都跑;實作中"
+            },
+            {
+              "text": "tt那邊也要確認，但應該也是ssot?",
+              "state": "out-of-scope",
+              "to": "BL-514",
+              "reason": "產品端發布流程呼叫同一支共用驗證、由產品自己 CI 的受管治理檢查判 → 0.1.0-beta.164"
+            }
+          ]
+        },
+        {
+          "source": 2,
+          "sentence": "這個東西應該要是基於上一個版本的hot fix,順便告知tt",
+          "state": "open",
+          "reason": "hotfix 以 main 908917564 為底、版號 0.1.0-beta.163(infra/governance/test/governance-data.test.mjs:240 只收 -beta.整數),hotfix-163 session 做;已告知 TT(2026-12-14 SendMessage to tt,ENG-23 改等 BL-514)"
+        },
+        {
+          "source": 3,
+          "sentence": "都不阻止http對我們有傷害嗎？",
+          "state": "open",
+          "reason": "已答:傷到的是走 http 的消費者(雜湊來源、簽章公鑰、弱點通報、token 明文),不傷 DS repo"
+        },
+        {
+          "source": 3,
+          "sentence": "沒傷害為何要阻擋",
+          "state": "open",
+          "reason": "已答並依 user 下一句改成不擋(suggestion 1)"
+        },
+        {
+          "source": 4,
+          "sentence": "但http那個消費者就是在封閉的網路環境啊，如果不會傷害到我們也不會造成法律問題就不要擋，然後這應該要是基於上一版的hot fix?",
+          "state": "open",
+          "reason": "查證兩條件成立(本 repo 無 governance/npm-registry.json;LICENSE:15、:18 MIT AS IS)→ 不擋、只提醒;封閉網路宣告(suggestion 2);hotfix 以 162 為底。實作中(pkg/hotfix-reg)"
+        },
+        {
+          "source": 5,
+          "sentence": "所以tt之後每次發版也會確保使用 http 的消費者也能順利安裝並建置等價環境，對嗎？",
+          "state": "out-of-scope",
+          "to": "BL-514",
+          "reason": "已答:還不是;產品一行呼叫的共用驗證 + 產品端受管規則落地(0.1.0-beta.164)、TT 在 164 升級 PR 改一次後才是"
+        },
+        {
+          "source": 5,
+          "sentence": "跟你這邊SSOT?",
+          "state": "out-of-scope",
+          "to": "BL-514",
+          "reason": "安裝邏輯已是同一份(published-template-mirror-policy.json:33);發布驗證要 BL-514 的共用驗證落地才同一份"
+        },
+        {
+          "source": 6,
+          "sentence": "這東西不是小小的嗎？",
+          "state": "open",
+          "reason": "已答:核心(http 照收)小且已做完;久是因為把每次發版驗證那一層也包進 hotfix → 拆出到 BL-514"
+        },
+        {
+          "source": 6,
+          "sentence": "為何要修那麼久？",
+          "state": "open",
+          "reason": "已答:多出來的是共用驗證 + TT 六條 + 產品端規則;拆出後 hotfix 只剩 suggestion 1–5"
+        },
+        {
+          "source": 7,
+          "sentence": "Hotfix可以盡快解決當務之急，其他排在下一版沒關係，你自己安排看怎樣最有效率解決當前問題",
+          "state": "open",
+          "reason": "安排:hotfix 只做 suggestion 1–5;另開 hotfix-163 session 先備分支 / 版號 / 帳本 / 事故紀錄,與實作並行;其餘 → BL-514(0.1.0-beta.164)"
+        }
+      ],
+      "verifiedAt": "908917564"
+    },
+    {
+      "id": "BL-514",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "rootCause": "product-publish-workflow-not-bound-to-shared-install-verification",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-consumer"
+      },
+      "order": 85,
+      "orderReason": "你 2026-12-14 說「確保TT知道每次發版要確保http也能順利安裝並建置等價環境」,又說 hotfix 以外的「排在下一版沒關係」:0.1.0-beta.164 做",
+      "title": "共用安裝驗證(產品一行呼叫;http / https / 封閉網路 × 要登入 / 匿名 401 / tarball 與 lockfile 逐筆經 registry / init 與 setup:all 走 registry / 建得起來)+ 產品端受管治理檢查:有發布 npm 套件的 repo,發布流程在發布前必須呼叫它",
+      "suggestion": "1. 共用驗證放受管 scripts/ 路徑、一行呼叫,自起測試鏡像(scripts/lib/fake-npm-mirror.mjs 有 requireToken),http / https / 封閉網路三種模式各建全新專案跑到建置成功;斷言 workspace(TT)要求的六條:要登入的 registry、匿名請求 401(對照組)、受測套件與 DS 套件 tarball 都經該 registry、lockfile 每筆 resolved 都經該 registry 下載(用鏡像請求紀錄逐筆比、不抽樣)、init(npm exec)與 setup:all 都走該 registry、建出來的 repo 建置得起來;第 1、2 條至少 https 與 http 各一回合。做不到的寫進發版說明改由什麼保證。交件附六條 × 斷言 檔:行 × 兩面證據對照表。2. DS ci.yml 全新消費端那步改呼叫同一支(BL-511 的 http / 封閉網路回合併進來,不留兩份)。3. 產品端受管治理檢查(擴既有 scripts/governance-check.mjs,不另寫新閘):.github/workflows/*.yml 有發布到 npm 的步驟,同一 workflow 在那步之前沒呼叫共用驗證 → 紅,訊息白話寫出要加的那一行;fixture 三面(有發布沒呼叫紅 / 有呼叫綠 / 沒發布不適用)+ 拿掉判定要看到測試紅;DS 自己的發布流程也要過同一條。4. 消費者文件一處(template README 或 docs/04-ds-upgrade.md,其他放指向);變更帳本記成「需要產品改程式」(props-naming.md「相容政策」),附 TT app-examples-release.yml 改前 / 改後當範例,不點名成必做對象。5. 世界級對照 ≥ 3 家一手出處(URL + 逐字引文),寫進規則住處;找不到照實寫幾家。6. 發版後照 consumer-feedback-triage Step 7 告知 TT 編號與要改的一行(TT 的 ENG-23 等這一項)。",
+      "source": [
+        {
+          "date": "2026-12-14",
+          "quote": "照你建議，但確保TT知道每次發版要確保http也能順利安裝並建置等價環境",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        }
+      ],
+      "evidence": [
+        "2026-12-14 workspace(TT)請求原文:notes/b163/triage-tt-2026-12-14-raw.md 第二則(要讓自己的測試 registry 退場前逐條對照六條;沒涵蓋的會回報、不自己留一套)。唯讀核對 workspace apps/repo-health/scripts/lib/app-examples-test-registry.mjs:3(https、要登入、沒帶就 401)、:28-35(classify local-packument / local-tarball / packument / tarball / other)、:86-98(驗 Authorization、轉送官方)屬實。",
+        "2026-12-14 撤回「DS 發版讀回步驟檢查 TT 發布流程」:DS 是通用產品,讀單一產品 repo 內部檔 = 綁死特定產品、權責顛倒、其他產品照不到;改由產品自己 CI 的受管治理檢查判(user 回「照你建議」)。",
+        "2026-12-14 由 BL-511 拆出:user「這東西不是小小的嗎？為何要修那麼久？」「Hotfix可以盡快解決當務之急，其他排在下一版沒關係」→ hotfix 只做解卡核心,本項移到 0.1.0-beta.164;TT 已回 ENG-23 等本項編號再補列。"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "照你建議，但確保TT知道每次發版要確保http也能順利安裝並建置等價環境",
+          "state": "open",
+          "reason": "TT 已知道(2026-12-14 兩則訊息,ENG-23);機械確保 = suggestion 3 產品端受管規則,還沒做"
+        }
+      ],
+      "verifiedAt": "908917564"
     }
   ]
 }
