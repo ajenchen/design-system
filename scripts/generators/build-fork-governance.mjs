@@ -398,6 +398,8 @@ const MANAGED_FILE_SOURCES = {
   // audit-consumer-a11y.mjs 2026-09-25 起用共用的 openStory(document 模式)證明 app 真的渲染出來才跑 axe
   //(bundle 404 / 空白 #root 不再被讀成 0 個違規);openStory 住在 launch-browser,它再 import render-health。
   'scripts/lib/launch-browser.mjs': join(ROOT, 'scripts/lib/launch-browser.mjs'),
+  // BL-021(0.1.0-beta.164):Playwright 瀏覽器的解析 / 安裝 / 啟動唯一住處;launch-browser、audit-consumer-a11y、setup-governance 都 import 它。
+  'scripts/lib/playwright-runtime.mjs': join(ROOT, 'scripts/lib/playwright-runtime.mjs'),
   // a11y-static-server.mjs 與 launch-browser.mjs 2026-12-13 起 import 它(本機開不了連接埠時改由瀏覽器請求攔截供檔,BL-464)。
   'scripts/lib/static-route-registry.mjs': join(ROOT, 'scripts/lib/static-route-registry.mjs'),
   'scripts/lib/browser-gate-markers.mjs': join(ROOT, 'scripts/lib/browser-gate-markers.mjs'),

@@ -30,6 +30,7 @@ import {
   runGovernanceSetup,
 } from '../setup-governance.mjs'
 import { buildCorpus } from '../generators/build-fork-governance.mjs'
+import { PLAYWRIGHT_BROWSER_NOTICE_CODE, playwrightExecutableRelativePaths } from '../lib/playwright-runtime.mjs'
 import { mergeRequiredPackageScripts } from '../refresh-fork-launchers.mjs'
 
 // 至少跑完一題的守門(2026-12-07 BL-279 trig2b 規格核對必修 3):深度稽核計畫 consumer-setup-governance 的完成條件是「ℹ pass ≥ 1」,
@@ -83,6 +84,11 @@ import {
 
 const temporary = []
 const version = '1.2.3-beta.4'
+// BL-021:假的 Playwright 鎖定版本(與 DS 自己的版本無關;只要 lock、套件、browsers.json、讀回四處一致)
+const FAKE_PLAYWRIGHT_VERSION = '1.65.1'
+const FAKE_PLAYWRIGHT_REVISION = '1255'
+const FAKE_BROWSER_VERSION = '150.0.7871.0'
+const playwrightInstallStep = `playwright:install ${process.platform === 'linux' ? '--with-deps ' : ''}chromium PLAYWRIGHT_BROWSERS_PATH=0`
 const exactNpmVersion = '11.19.0'
 const exactNpmIntegrity = 'sha512-SDd/hHg3KqHE5Ht2NHWxNYNtqCQ2pXAPLl6OtQhPyED5PHsRfrOtO199MZTIG2cQoQ1ZRI9t28shrD+2cr3AAw=='
 const exactNpmOverlaySpec = 'npm:brace-expansion@5.0.12'
@@ -114,6 +120,10 @@ function fixture({
   lockedDesignSystemVersion = '',
   installedDesignSystemVersion = '',
   tamperCheckerAfterSnapshot = false,
+  // BL-021:假的 Playwright CLI 的行為('' = 裝好對版瀏覽器;'download-fail' = 下載失敗,同連不到 Playwright CDN)
+  playwright = '',
+  // BL-021:注入的 npm registry 政策(只給瀏覽器那一步;本 branch 宣告封閉網路必須搭鏡像,鏡像會讓假 npm 拒跑,所以用注入)
+  registryPolicy = null,
 } = {}) {
   const base = mkdtempSync(join(tmpdir(), 'governance setup harness '))
   temporary.push(base)
@@ -135,6 +145,7 @@ function fixture({
   copyFileSync('scripts/lib/npm-registry-mirror.mjs', join(root, 'scripts/lib/npm-registry-mirror.mjs'))
   copyFileSync('scripts/lib/worktree-fingerprint.mjs', join(root, 'scripts/lib/worktree-fingerprint.mjs'))
   copyFileSync('scripts/lib/provider-lifecycle.mjs', join(root, 'scripts/lib/provider-lifecycle.mjs'))
+  copyFileSync('scripts/lib/playwright-runtime.mjs', join(root, 'scripts/lib/playwright-runtime.mjs'))
   write(poisonedUserConfig, 'registry=https://attacker.invalid/\nignore-scripts=false\n')
   write(poisonedGlobalConfig, 'registry=https://attacker.invalid/\nstrict-ssl=false\n')
 
@@ -189,6 +200,9 @@ function fixture({
       ...(lockedDesignSystemVersion
         ? { 'node_modules/@qijenchen/design-system': { version: lockedDesignSystemVersion } }
         : {}),
+      // BL-021:setup 對版要讀的兩筆(版本 = 假 npm ci 裝進去的那一版)
+      'node_modules/playwright': { version: FAKE_PLAYWRIGHT_VERSION, dev: true },
+      'node_modules/playwright-core': { version: FAKE_PLAYWRIGHT_VERSION, dev: true },
     },
   }, null, 2)}\n`)
   write(join(root, '.npmrc'), '# canonical product install settings\nlegacy-peer-deps=true\nignore-scripts=true\n')
@@ -318,6 +332,36 @@ for (const { file, body } of JSON.parse(process.env.FAKE_SETUP_EXTRA_CORPUS || '
   mkdirSync(dirname(join(installedFork, file)), { recursive: true, mode: 0o755 })
   writeFileSync(join(installedFork, file), body, { mode: 0o644 })
 }
+// BL-021:鎖定版本的 Playwright(套件 + browsers.json + 假的 CLI)。CLI 照真的那一套:install 把瀏覽器裝進
+// PLAYWRIGHT_BROWSERS_PATH=0 指的 node_modules/playwright-core/.local-browsers(標記 + 可執行檔,--version 印鎖定版本)。
+for (const name of ['playwright', 'playwright-core']) {
+  mkdirSync(join(process.cwd(), 'node_modules', name), { recursive: true })
+  writeFileSync(join(process.cwd(), 'node_modules', name, 'package.json'), JSON.stringify({ name, version: process.env.FAKE_SETUP_PLAYWRIGHT_VERSION }) + '\\n')
+}
+writeFileSync(join(process.cwd(), 'node_modules/playwright-core/browsers.json'), JSON.stringify({ browsers: [
+  { name: 'chromium', revision: process.env.FAKE_SETUP_PLAYWRIGHT_REVISION, browserVersion: process.env.FAKE_SETUP_BROWSER_VERSION, installByDefault: true },
+  { name: 'chromium-headless-shell', revision: process.env.FAKE_SETUP_PLAYWRIGHT_REVISION, browserVersion: process.env.FAKE_SETUP_BROWSER_VERSION, installByDefault: true },
+] }) + '\\n')
+writeFileSync(join(process.cwd(), 'node_modules/playwright/cli.js'), \`const { appendFileSync, chmodSync, mkdirSync, writeFileSync } = require('node:fs')
+const { dirname, join } = require('node:path')
+appendFileSync(process.env.FAKE_SETUP_LOG, 'playwright:' + process.argv.slice(2).join(' ') + ' PLAYWRIGHT_BROWSERS_PATH=' + process.env.PLAYWRIGHT_BROWSERS_PATH + '\\\\n')
+if (process.env.FAKE_SETUP_PLAYWRIGHT === 'download-fail') {
+  console.error('Error: getaddrinfo ENOTFOUND cdn.playwright.dev')
+  process.exit(1)
+}
+if (process.env.PLAYWRIGHT_BROWSERS_PATH !== '0') process.exit(36)
+const layout = JSON.parse(process.env.FAKE_SETUP_PLAYWRIGHT_LAYOUT)
+const cache = join(process.cwd(), 'node_modules/playwright-core/.local-browsers')
+for (const [key, directory] of [['chromium', 'chromium-'], ['headlessShell', 'chromium_headless_shell-']]) {
+  const browserRoot = join(cache, directory + process.env.FAKE_SETUP_PLAYWRIGHT_REVISION)
+  mkdirSync(browserRoot, { recursive: true })
+  writeFileSync(join(browserRoot, 'INSTALLATION_COMPLETE'), '')
+  const executable = join(browserRoot, ...layout[key])
+  mkdirSync(dirname(executable), { recursive: true })
+  writeFileSync(executable, '#!/bin/sh\\\\necho "Google Chrome for Testing ' + process.env.FAKE_SETUP_BROWSER_VERSION + '"\\\\n')
+  chmodSync(executable, 0o755)
+}
+\`)
 if (process.env.FAKE_SETUP_POISON === 'bootstrap-manifest-mutation') {
   const path = join(process.cwd(), 'package.json')
   const body = JSON.parse(readFileSync(path, 'utf8'))
@@ -429,7 +473,9 @@ appendFileSync(process.env.FAKE_SETUP_LOG, "TAMPERED-LIVE-CHECKER-WAS-EXECUTED\\
   return spawnSync(command, args, options)
 }
 try {
-  await runSetup({ root: process.cwd(), runtimeFactory, runner })
+  const registryPolicy = process.env.FAKE_SETUP_REGISTRY_POLICY ? JSON.parse(process.env.FAKE_SETUP_REGISTRY_POLICY) : undefined
+  const result = await runSetup({ root: process.cwd(), runtimeFactory, runner, registryPolicy })
+  console.log('SETUP-STEPS ' + JSON.stringify(result?.steps ?? null))
 } catch (error) {
   console.error(error.message)
   process.exit(1)
@@ -459,6 +505,14 @@ try {
     FAKE_SETUP_GOVERNANCE_SCHEMA: governanceSchema,
     FAKE_SETUP_POISONED_USER: poisonedUserConfig,
     FAKE_SETUP_POISONED_GLOBAL: poisonedGlobalConfig,
+    FAKE_SETUP_PLAYWRIGHT: playwright,
+    FAKE_SETUP_PLAYWRIGHT_VERSION: FAKE_PLAYWRIGHT_VERSION,
+    FAKE_SETUP_PLAYWRIGHT_REVISION: FAKE_PLAYWRIGHT_REVISION,
+    FAKE_SETUP_BROWSER_VERSION: FAKE_BROWSER_VERSION,
+    FAKE_SETUP_PLAYWRIGHT_LAYOUT: JSON.stringify(playwrightExecutableRelativePaths()),
+    FAKE_SETUP_REGISTRY_POLICY: registryPolicy ? JSON.stringify(registryPolicy) : '',
+    // 映像預設的別版瀏覽器(下游雲端實證的形狀):setup 必須不吃它,一律裝進 node_modules
+    PLAYWRIGHT_BROWSERS_PATH: join(base, 'image ms-playwright with another revision'),
     NPM_CONFIG_USERCONFIG: poisonedUserConfig,
     NPM_CONFIG_GLOBALCONFIG: poisonedGlobalConfig,
     npm_config_userconfig: poisonedUserConfig,
@@ -518,6 +572,7 @@ test('fresh exact dual-overlay lock supports verified install, audits, and the a
     'verified-npm:audit --audit-level=high --json --registry=https://registry.npmjs.org/',
     'runtime-cleanup',
     `check:--repo ${value.root} --hooks-off`,
+    playwrightInstallStep,
   ])
   const configPaths = value.configs()
   assert.equal(configPaths.length, 6)
@@ -539,7 +594,7 @@ test('installed corpus inventory compares the same set of files regardless of wa
   const value = fixture({ lockedCorpus: prefixSiblingCorpus })
   const result = value.execute()
   assert.equal(result.status, 0, `${result.stderr}\n${result.stdout}`)
-  assert.equal(value.ordered().at(-1), `check:--repo ${value.root} --hooks-off`)
+  assert.ok(value.ordered().includes(`check:--repo ${value.root} --hooks-off`), value.ordered().join('\n'))
 })
 
 test('installed corpus inventory still fails closed on a file the lock does not list', () => {
@@ -551,6 +606,54 @@ test('installed corpus inventory still fails closed on a file the lock does not 
   assert.notEqual(result.status, 0)
   assert.match(result.stderr, /installed governance corpus inventory is not exactly closed by its lock/)
   assert.equal(value.ordered().some(step => step.startsWith('check:')), false)
+})
+
+// ── BL-021:消費端 setup:all 裝鎖定版本的 Playwright 瀏覽器並讀回(DS 這側的同一件事在 scripts/gates/static/ensure-playwright-browsers.mjs)──
+// 環境帶映像預設的 PLAYWRIGHT_BROWSERS_PATH(別版;下游 2026-12-13 雲端實證的形狀):setup 一律裝進 node_modules(=0),不吃映像那一份。
+// 兩面:拿掉 setup-governance.mjs 的瀏覽器那一步 → 第一題紅並點名 BL-021(2026-12-14 實跑);封閉網路的取捨住 scripts/lib/playwright-runtime.mjs 檔頭。
+test('BL-021 full setup installs the lock-pinned Playwright Chromium into node_modules and reads its exact version back', () => {
+  const value = fixture()
+  const result = value.execute()
+  assert.equal(result.status, 0, `${result.stderr}\n${result.stdout}`)
+  const steps = value.ordered()
+  assert.equal(steps.at(-1), playwrightInstallStep,
+    `BL-021:setup:all 必須在治理檢查之後裝鎖定版本的 Playwright 瀏覽器(PLAYWRIGHT_BROWSERS_PATH=0;Linux 帶 --with-deps),實際步驟:\n${steps.join('\n')}`)
+  assert.equal(steps.indexOf(`check:--repo ${value.root} --hooks-off`), steps.length - 2, 'BL-021:瀏覽器在相依套件與治理檢查都過了之後才裝')
+  assert.match(result.stdout, /SETUP-STEPS .*"exact-playwright-runtime"/, result.stdout)
+  for (const directory of [`chromium-${FAKE_PLAYWRIGHT_REVISION}`, `chromium_headless_shell-${FAKE_PLAYWRIGHT_REVISION}`]) {
+    assert.ok(existsSync(join(value.root, 'node_modules/playwright-core/.local-browsers', directory, 'INSTALLATION_COMPLETE')), `${directory} 要裝在 node_modules 裡`)
+  }
+  assert.equal(result.stderr.includes(PLAYWRIGHT_BROWSER_NOTICE_CODE), false, result.stderr)
+})
+
+test('BL-021 × BL-516 closed network declared: a failed browser download does not fail setup and prints one notice line', () => {
+  // 只看 closedNetwork,不另要求 mirror(協調者同版讓直連官方 registry 也能宣告)
+  const value = fixture({ playwright: 'download-fail', registryPolicy: { closedNetwork: true, mirror: false, configPath: 'governance/npm-registry.json' } })
+  const result = value.execute()
+  assert.equal(result.status, 0, `封閉網路下載不到瀏覽器不得讓 setup 失敗:\n${result.stderr}\n${result.stdout}`)
+  assert.equal(value.ordered().at(-1), playwrightInstallStep, '仍要試裝(說不定連得到)')
+  const notices = result.stderr.split('\n').filter((line) => line.includes(PLAYWRIGHT_BROWSER_NOTICE_CODE))
+  assert.equal(notices.length, 1, result.stderr)
+  for (const needle of ['closedNetwork', `revision ${FAKE_PLAYWRIGHT_REVISION}`, 'npm run audit:a11y', 'PLAYWRIGHT_BROWSERS_PATH=0 npx --no-install playwright install chromium']) {
+    assert.ok(notices[0].includes(needle), `提醒那一行要寫出「${needle}」:\n${notices[0]}`)
+  }
+  assert.match(result.stdout, /SETUP-STEPS .*"playwright-runtime-unavailable-closed-network"/, result.stdout)
+  assert.ok(existsSync(join(value.root, 'node_modules/@qijenchen/design-system/ds-canonical/fork/consumer/governance-check.mjs')), '相依套件照常留著')
+})
+
+test('BL-021 closed network NOT declared: a failed browser download still fails setup (no automatic downgrade) and keeps the verified dependencies', () => {
+  const value = fixture({ playwright: 'download-fail', preexistingNodeModules: true })
+  const result = value.execute()
+  assert.notEqual(result.status, 0, '沒宣告封閉網路時下載失敗必須紅(不做「連不到就自動降級」)')
+  assert.equal(value.ordered().at(-1), playwrightInstallStep)
+  assert.match(result.stderr, /GOV-SETUP-001:Playwright 瀏覽器這一步沒過\(相依套件已裝好、治理檢查已通過,node_modules 不還原\):Playwright setup failed:exit 1/)
+  assert.ok(result.stderr.includes('"closedNetwork": true'), `錯誤要指出封閉網路的宣告法:\n${result.stderr}`)
+  assert.equal(result.stderr.includes(PLAYWRIGHT_BROWSER_NOTICE_CODE), false, result.stderr)
+  // 瀏覽器在相依套件交易之後:已驗過的相依套件不還原,也不印還原訊息(訊息照實說)
+  assert.ok(existsSync(join(value.root, 'node_modules/@qijenchen/design-system/ds-canonical/fork/consumer/governance-check.mjs')))
+  assert.equal(existsSync(join(value.root, 'node_modules/preexisting/sentinel.txt')), false)
+  assert.equal(/已還原成執行前的狀態|新裝的 node_modules 已移除/.test(result.stderr), false, result.stderr)
+  assert.deepEqual(value.transactionRoots(), [])
 })
 
 test('canonical product template keeps both exact runtime-overlay aliases and four reviewed overrides', () => {

@@ -1095,7 +1095,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/423729840acdd43c812f17c245b871716c6b60f76e4d3e94864d0e34a815bf8d.blob",
-      "sha256": "aa0998a9a34f573e5d8b8eeffe815fcf5797bc31ab43e4084d731f84910227f2",
+      "sha256": "f81408e5a579143f6fd6454f2a0c56aeac74c02710f24a5931eea4aaa89aa2ca",
       "source": "scripts/consumer-source-harness.mjs",
       "classification": null,
       "destination": "scripts/consumer-source-harness.mjs"
@@ -1143,7 +1143,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/5af0a46760af338d51fd0f7950675f8e97f7d2f09386b8818fcd7a58e6654e75.blob",
-      "sha256": "3431b949c833f76dda73935e2df7101897b407bdfa9defe741838e91845715c8",
+      "sha256": "ea71a29943461a5c0f0b84a41af581160972e0894d62313e72823ab4b8cc2a3b",
       "source": "scripts/lib/launch-browser.mjs",
       "classification": null,
       "destination": "scripts/lib/launch-browser.mjs"
@@ -1334,6 +1334,14 @@
     },
     {
       "schemaVersion": 1,
+      "file": "consumer/managed-files/a7bac4ccd0a72b8edd7808bd9b3a7535a7bf2aed928385311fff1f0eb938e80a.blob",
+      "sha256": "8494f92326de2cbd09ecf993a9219d2532ec2ae7b99d899274637bde90e2798c",
+      "source": "scripts/lib/playwright-runtime.mjs",
+      "classification": null,
+      "destination": "scripts/lib/playwright-runtime.mjs"
+    },
+    {
+      "schemaVersion": 1,
       "file": "consumer/managed-files/ab072e7f2eca51f0e18a5e18c4b333260ee5d219a12cc6df5bb2d683f0b2734d.blob",
       "sha256": "70b3258bae905ea402cd5e35faa7f739cc99457c7bcf7e200d4417f81ed3f2e6",
       "source": "scripts/sync-all.mjs",
@@ -1351,7 +1359,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/bc44cabad181f766611dab6a8f52d81100afadd50ac59799015e8ba7bf46d9eb.blob",
-      "sha256": "4db86c95325690361eddd80d933095e4103c74d13180336049b8bccfa7797b43",
+      "sha256": "a382df4176e6dea81310e0745f4d7fc9b769e67a1ab83cd757ae08c6dff040e4",
       "source": "scripts/setup-governance.mjs",
       "classification": null,
       "destination": "scripts/setup-governance.mjs"
@@ -1423,7 +1431,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e71c65f45c6af7ce12b6b3c0d8028f185da5b719e2050c9b2a6b243d41ae4878.blob",
-      "sha256": "32fe766486e4252702ec6adcd90587f52aeea73ee1dcd0c1a4a6944a0578d11d",
+      "sha256": "d19a800932edd2ac9115e34cc5a4053e9b2d38f77a7251868c7d5059b7526f94",
       "source": "scripts/audit-consumer-a11y.mjs",
       "classification": null,
       "destination": "scripts/audit-consumer-a11y.mjs"
@@ -1775,7 +1783,7 @@
     {
       "schemaVersion": 1,
       "file": "manifest.json",
-      "sha256": "88966a6effa6066ec5aed7f7e87db4b4c11c3cdff018ce796db7805077a513e0",
+      "sha256": "14dc27aca5cd0ca5c203ab8b76afb548275dc00d035c65715d51980b652f4aa3",
       "source": null,
       "classification": null,
       "destination": null

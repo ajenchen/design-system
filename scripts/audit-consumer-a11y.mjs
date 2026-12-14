@@ -63,6 +63,7 @@ import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resolveA11yStaticFile, startA11yStaticServer } from './lib/a11y-static-server.mjs'
 import { INSTRUMENT_FAIL_MARKER, SANDBOX_ARGS, StoryRenderInstrumentError, openStory } from './lib/launch-browser.mjs'
+import { launchProvisionedChromium } from './lib/playwright-runtime.mjs'
 
 const require = createRequire(import.meta.url)
 const axeBundle = require.resolve('axe-core/axe.min.js')
@@ -608,13 +609,17 @@ export async function auditUrlWithAxe({
   devWarningCollectorKey = null,
   devWarningUrl = null,
   devWarningNotFound = null,
+  // 找瀏覽器的依據(repo 根目錄 / 環境變數)只給測試注入;預設 = 載入的 Playwright 所在的 repo 與 process.env
+  launchContext = {},
 } = {}) {
   let browser
   try {
     // 用 repo 共用的沙箱參數(`lib/launch-browser.mjs` 的單一住所),不要自己起一套 ——
     // 2026-09-21 夜間 harness 實測:裸 launch 在受限沙箱起不來,而全 repo 其他瀏覽器閘都能跑,
     // 差別就只在這組參數。同一份程式在不同環境給不同答案,本身就是量具問題。
-    browser = await browserType.launch({ headless: true, args: [...SANDBOX_ARGS] })
+    // 瀏覽器用 setup:all 裝好、與 package-lock 對版的那一份(`lib/playwright-runtime.mjs`,BL-021):雲端映像的
+    // PLAYWRIGHT_BROWSERS_PATH 只有別版時不再整批 INSTRUMENT-FAIL;真的找不到時,錯誤第一行(摘要只印第一行)指名要的 revision 與安裝法。
+    browser = await launchProvisionedChromium(browserType, { headless: true, args: [...SANDBOX_ARGS] }, launchContext)
     const context = await browser.newContext()
     const page = await context.newPage()
     // 共用的「真的渲染完成了」:document 模式 = 根節點(#root / main / body)有內容、document/script/stylesheet

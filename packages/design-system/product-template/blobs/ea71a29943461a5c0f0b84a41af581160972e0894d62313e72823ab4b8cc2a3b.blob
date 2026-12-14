@@ -52,6 +52,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateSync } from 'node:zlib'
 import { chromium } from 'playwright'
+import { launchProvisionedChromium } from './playwright-runtime.mjs'
 import { createRenderHealthMonitor } from './storybook-render-health.mjs'
 import { attachStaticRoutes } from './static-route-registry.mjs'
 
@@ -61,10 +62,13 @@ export const SANDBOX_ARGS = ['--single-process', '--no-sandbox']
 /**
  * 起 Chromium。開出來的每個 context(newContext / newPage)都接上 static-route-registry.mjs 登記的請求攔截供檔
  *(2026-12-13:本機不准開連接埠時,a11y-static-server.mjs 改登記攔截;沒有任何登記時什麼都不裝,行為不變)。
+ * 用 setup 裝好、與 package-lock 對版的那一份瀏覽器(playwright-runtime.mjs launchProvisionedChromium,BL-021:映像的
+ * PLAYWRIGHT_BROWSERS_PATH 只有別版時不再撞上;找不到時錯誤第一行指名要的 revision 與安裝法)。
+ * 第二個參數只給測試注入(browserType / root / environment);一般呼叫不用給。
  */
-export async function launchBrowser(options = {}) {
+export async function launchBrowser(options = {}, { browserType = chromium, ...launchContext } = {}) {
   const { args = [], ...rest } = options
-  const browser = await chromium.launch({ headless: true, ...rest, args: [...SANDBOX_ARGS, ...args] })
+  const browser = await launchProvisionedChromium(browserType, { headless: true, ...rest, args: [...SANDBOX_ARGS, ...args] }, launchContext)
   const newContext = browser.newContext.bind(browser)
   browser.newContext = async (...contextArgs) => attachStaticRoutes(await newContext(...contextArgs))
   const newPage = browser.newPage.bind(browser)

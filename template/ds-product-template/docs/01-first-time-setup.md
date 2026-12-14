@@ -28,6 +28,16 @@ required external evidence/readback. Until those bindings exist, the launcher re
 must report `REVIEW-BLOCKED`. The host provider process remains vendor-managed; repository tooling
 never claims to replace or certify that host runtime.
 
+`setup:governance` ends by installing the Playwright Chromium pinned by `package-lock.json` into
+`node_modules` (`PLAYWRIGHT_BROWSERS_PATH=0`, so a read-only image works too; on Linux together with
+its system libraries, which needs root or passwordless sudo) and reading its exact version back;
+`npm run audit:a11y` launches that copy first, not an image's default browser of another revision.
+The browser comes from the Playwright CDN, not from the npm registry or a configured npm mirror. When
+`governance/npm-registry.json` declares `"closedNetwork": true`, a failed browser download prints one
+`GOV-PLAYWRIGHT-NOTICE` line instead of failing setup (that machine cannot run `audit:a11y`; the
+`Verify consumer` check still measures it in CI); without the declaration the download failure still
+fails setup. Details: `docs/05-troubleshooting.md`, section "Playwright 瀏覽器".
+
 A successful command prints `scope=local-bootstrap`, `providerCertification=not-checked`,
 `externalActivationRequired=false`, and `recordedContentDebt=<N>`. Treat these as an explicit boundary: the checkout bootstrap is
 verified, but cloud/provider runtime certification and external activation still require their
@@ -122,6 +132,10 @@ proxy variable was set and both hosts were reached directly; inside a session th
 only through the session's credential-free `HTTPS_PROXY`, which the locked setup forwards, so when `setup:all` is rerun in the session (for example after a committed-lock change) the
 signature audit reaches that CDN through the proxy. A
 session where `setup:all` did not complete is degraded; do not claim compliance there.
+The browser step (above) also downloads Chromium from `cdn.playwright.dev` (fallback
+`playwright.download.prss.microsoft.com`); those hosts were not part of the measurement above. An
+environment whose network allows only the npm registry declares `"closedNetwork": true` (see the
+browser step above) instead of failing there.
 
 Do not move installation into SessionStart. The repository SessionStart adapter is deliberately
 read-only so opening or resuming any local/cloud agent cannot mutate the checkout.

@@ -4,7 +4,10 @@ import { arch as hostArchitecture, cpus, tmpdir } from 'node:os'
 import { dirname, join, resolve, win32 } from 'node:path'
 import test from 'node:test'
 import {
+  PLAYWRIGHT_BROWSER_INSTALL_COMMAND,
+  PLAYWRIGHT_BROWSER_NOTICE_CODE,
   playwrightBrowserCacheCandidate,
+  provisionPlaywrightBrowsers,
   resolveProvisionedPlaywrightRuntime,
 } from '../lib/playwright-runtime.mjs'
 import { ensurePlaywrightBrowsers, verifyPlaywrightBrowserReadback } from '../../../scripts/gates/static/ensure-playwright-browsers.mjs'
@@ -244,9 +247,10 @@ test('setup is hermetic, strips hostile Playwright overrides, and never skips Li
   provision(local)
   writeFileSync(join(root, 'node_modules/playwright/cli.js'), '')
   const calls = []
-  const runtime = ensurePlaywrightBrowsers({
+  const result = ensurePlaywrightBrowsers({
     root,
     args: ['--with-deps'],
+    registryPolicy: { closedNetwork: false },
     environment: {
       HOME: join(root, 'poison-home'),
       PLAYWRIGHT_BROWSERS_PATH: join(root, 'poison-cache'),
@@ -262,6 +266,8 @@ test('setup is hermetic, strips hostile Playwright overrides, and never skips Li
       return { status: 0 }
     },
   })
+  assert.equal(result.status, 'ready')
+  const { runtime } = result
   assert.equal(runtime.environmentValue, '0')
   assert.equal(calls.length, 3, '--with-deps plus two browser readbacks must execute even when exact markers already exist')
   assert.equal(calls[0].command, process.execPath)
@@ -307,5 +313,77 @@ test('browser smoke readback fails closed on version drift and launch errors', (
       runner: () => ({ status: null, error: new Error('timed out') }),
     }),
     /version readback failed:timed out/,
+  )
+})
+
+// ── BL-021 × BL-516:宣告封閉網路時,瀏覽器下載不到不讓 setup 失敗(取捨住 scripts/lib/playwright-runtime.mjs 檔頭)──
+// 兩面:宣告了 → 回 unavailable + 一行提醒(不丟錯、不讀回);沒宣告 → 照舊丟錯(不自動降級)。只放寬「下載」:讀回對不上、CLI 不在照舊丟錯。
+function downloadFailure(t, { registryPolicy, installResult = { status: 1 }, readback = null } = {}) {
+  const root = fixture(t)
+  writeFileSync(join(root, 'node_modules/playwright/cli.js'), '')
+  const calls = []
+  const run = () => provisionPlaywrightBrowsers({
+    root,
+    environment: { HOME: join(root, 'home'), PLAYWRIGHT_BROWSERS_PATH: join(root, 'image-cache') },
+    trustArgs: verifiedNodeTrustArgs(),
+    registryPolicy,
+    runner(command, args, options) {
+      calls.push({ command, args, options })
+      if (args[0] === '--version') return readback ?? { status: 0, stdout: `Google Chrome for Testing ${BROWSER_VERSION}\n`, stderr: '' }
+      if (installResult.status === 0) provision(join(root, 'node_modules/playwright-core/.local-browsers'))
+      return installResult
+    },
+  })
+  return { root, calls, run }
+}
+
+test('closed network declared + browser download fails → setup continues with one notice line naming the revision, audit:a11y and the fix', t => {
+  for (const [label, installResult] of [
+    ['non-zero exit', { status: 1 }],
+    ['spawn error (CDN unreachable / timeout)', { status: null, error: Object.assign(new Error('getaddrinfo ENOTFOUND cdn.playwright.dev\nsecond line'), { code: 'ENOTFOUND' }) }],
+  ]) {
+    // 只看 closedNetwork,不另要求 mirror(官方 registry + 封閉網路也算宣告)
+    const value = downloadFailure(t, { registryPolicy: { closedNetwork: true, mirror: false, configPath: 'governance/npm-registry.json' }, installResult })
+    const result = value.run()
+    assert.equal(result.status, 'unavailable', label)
+    assert.equal(result.runtime, null, label)
+    assert.equal(value.calls.length, 1, `${label}:download failed → no readback`)
+    assert.deepEqual(value.calls[0].args.slice(-2), ['install', 'chromium'], label)
+    assert.equal(value.calls[0].options.env.PLAYWRIGHT_BROWSERS_PATH, '0', label)
+    assert.equal(result.notice.includes('\n'), false, `${label}:the notice is exactly one line`)
+    for (const needle of [PLAYWRIGHT_BROWSER_NOTICE_CODE, 'governance/npm-registry.json', 'closedNetwork', 'revision 1217', 'npm run audit:a11y', PLAYWRIGHT_BROWSER_INSTALL_COMMAND]) {
+      assert.ok(result.notice.includes(needle), `${label}:notice must name ${needle}\n${result.notice}`)
+    }
+  }
+})
+
+test('closed network NOT declared + browser download fails → setup still fails (no automatic downgrade)', t => {
+  for (const registryPolicy of [{ closedNetwork: false }, { closedNetwork: false, mirror: true }, { closedNetwork: 'true' }]) {
+    const value = downloadFailure(t, { registryPolicy })
+    assert.throws(() => value.run(), (error) => {
+      assert.match(error.message, /^Playwright setup failed:exit 1/)
+      assert.match(error.message, /revision 1217/)
+      assert.ok(error.message.includes('"closedNetwork": true'), error.message)
+      assert.ok(error.message.includes(PLAYWRIGHT_BROWSER_INSTALL_COMMAND), error.message)
+      return true
+    }, JSON.stringify(registryPolicy))
+  }
+})
+
+test('closed network only relaxes the download: a readback mismatch or a missing CLI still fails', t => {
+  const mismatch = downloadFailure(t, {
+    registryPolicy: { closedNetwork: true },
+    installResult: { status: 0 },
+    readback: { status: 0, stdout: 'Google Chrome for Testing 1.2.3.4\n', stderr: '' },
+  })
+  assert.throws(() => mismatch.run(), /version readback does not match/)
+  const missingCli = downloadFailure(t, { registryPolicy: { closedNetwork: true } })
+  rmSync(join(missingCli.root, 'node_modules/playwright/cli.js'))
+  assert.throws(() => missingCli.run(), /installed lock-resolved CLI is missing/)
+  assert.equal(missingCli.calls.length, 0)
+  assert.throws(
+    () => provisionPlaywrightBrowsers({ root: mismatch.root, trustArgs: [], runner: () => ({ status: 0 }) }),
+    /registryPolicy is required/,
+    'callers must pass the policy explicitly — a missing policy is never read as "not closed"',
   )
 })

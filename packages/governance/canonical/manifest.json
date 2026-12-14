@@ -889,7 +889,7 @@
     {
       "id": "governance-playwright-runtime-library",
       "ownerRepo": "design-system",
-      "path": "infra/governance/lib/playwright-runtime.mjs",
+      "path": "scripts/lib/playwright-runtime.mjs",
       "required": true
     },
     {

@@ -1315,7 +1315,7 @@
     },
     {
       "path": "docs/01-first-time-setup.md",
-      "sha256": "5062f22d9fe5b1d2dc47d84c4f60d07cdffdf4dd847703388b3cc180016f3a68",
+      "sha256": "f01ae95b18c1eb4e2e4ba6d35f567c9025c505998a38ed4a5e5ea0edc34ada6a",
       "mode": "644"
     },
     {
@@ -1335,7 +1335,7 @@
     },
     {
       "path": "docs/05-troubleshooting.md",
-      "sha256": "b39178a7282ef3f32e3e106395986c2cfa01a29d771c791d085acf7d3c5857d5",
+      "sha256": "a1783c2a65932d850454d69f11cbd9f320a727012aad781a2cb107ec633826e7",
       "mode": "644"
     },
     {
@@ -1410,7 +1410,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "8b3b30b072f2a7e7e30eca3b20897f3cd22e99b066eaf20fea2f1d0a6e5764d8",
+      "sha256": "400aae19faf32be133799a9654871b3be22f62ac4e7fc111888f1ba6490e52f5",
       "mode": "644"
     },
     {
@@ -1480,7 +1480,7 @@
     },
     {
       "path": "scripts/audit-consumer-a11y.mjs",
-      "sha256": "32fe766486e4252702ec6adcd90587f52aeea73ee1dcd0c1a4a6944a0578d11d",
+      "sha256": "d19a800932edd2ac9115e34cc5a4053e9b2d38f77a7251868c7d5059b7526f94",
       "mode": "755"
     },
     {
@@ -1495,7 +1495,7 @@
     },
     {
       "path": "scripts/consumer-source-harness.mjs",
-      "sha256": "aa0998a9a34f573e5d8b8eeffe815fcf5797bc31ab43e4084d731f84910227f2",
+      "sha256": "f81408e5a579143f6fd6454f2a0c56aeac74c02710f24a5931eea4aaa89aa2ca",
       "mode": "644"
     },
     {
@@ -1555,12 +1555,17 @@
     },
     {
       "path": "scripts/lib/launch-browser.mjs",
-      "sha256": "3431b949c833f76dda73935e2df7101897b407bdfa9defe741838e91845715c8",
+      "sha256": "ea71a29943461a5c0f0b84a41af581160972e0894d62313e72823ab4b8cc2a3b",
       "mode": "644"
     },
     {
       "path": "scripts/lib/npm-registry-mirror.mjs",
       "sha256": "a3a008b40a90667b26cecf7dddf368fa2568e8f844b829b5e9cc2a46a86ddd7d",
+      "mode": "644"
+    },
+    {
+      "path": "scripts/lib/playwright-runtime.mjs",
+      "sha256": "8494f92326de2cbd09ecf993a9219d2532ec2ae7b99d899274637bde90e2798c",
       "mode": "644"
     },
     {
@@ -1650,7 +1655,7 @@
     },
     {
       "path": "scripts/setup-governance.mjs",
-      "sha256": "4db86c95325690361eddd80d933095e4103c74d13180336049b8bccfa7797b43",
+      "sha256": "a382df4176e6dea81310e0745f4d7fc9b769e67a1ab83cd757ae08c6dff040e4",
       "mode": "644"
     },
     {

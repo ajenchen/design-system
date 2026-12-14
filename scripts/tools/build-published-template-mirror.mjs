@@ -93,6 +93,8 @@ const ALLOWLIST = [
   'scripts/lib/storybook-static-snapshot.mjs',
   // audit-consumer-a11y 的 openStory(document 模式)與它的 render-health(2026-09-25)
   'scripts/lib/launch-browser.mjs',
+  // launch-browser / audit-consumer-a11y 啟動對版瀏覽器、setup-governance 裝瀏覽器(BL-021,0.1.0-beta.164)
+  'scripts/lib/playwright-runtime.mjs',
   'scripts/lib/static-route-registry.mjs',
   'scripts/lib/browser-gate-markers.mjs',
   'scripts/lib/storybook-render-health.mjs',

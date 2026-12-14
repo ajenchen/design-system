@@ -468,7 +468,7 @@
         "infra/governance/providers/harness-registry.json",
         "infra/governance/providers/harness-source-inventory.json",
         "infra/governance/bin/run-harnesses.mjs",
-        "infra/governance/lib/playwright-runtime.mjs",
+        "scripts/lib/playwright-runtime.mjs",
         "scripts/gates/static/ensure-playwright-browsers.mjs",
         "scripts/gates/static/setup-authority-governance.mjs",
         "scripts/setup-provider-cli-toolchain.mjs",

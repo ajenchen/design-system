@@ -15,18 +15,27 @@
  *         (2026-12-11 協調者採乙案:DS 的開發檢查只在非正式建置跑)。這裡的「開發模式建置」是 apps/<app>/dist-dev 的複本(靜態頁,
  *         不跑 vite);真的 `NODE_ENV=development vite build` + 真的 DS 記得進去在 dogfood-prepublish-verify.mjs 的暫存消費端
  *         (裝好的 DS、消費端 Vite 建置、消費端認領檔四面)與 data-table-invariants I52(開發模式 Storybook)。
+ *
+ *   瀏覽器版本(BL-021,0.1.0-beta.164;下游 2026-12-13 雲端實證:映像的 PLAYWRIGHT_BROWSERS_PATH 只有別版 → 整批 INSTRUMENT-FAIL):
+ *   保證: auditUrlWithAxe 經 lib/playwright-runtime.mjs launchProvisionedChromium 啟動 —— 映像只有別版、setup 裝的那份對版時用 setup 那一份;
+ *         一份對版的都沒有時仍是 INSTRUMENT-FAIL(沒量到不是 0 個違規),但摘要那一行(只印第一行)指名要的 revision 與一行安裝法。
+ *   紅 / 綠: `--decision-table` 的 runBrowserLaunchDecisionTable —— 假的 Playwright(照真的那套讀自己行程的 PLAYWRIGHT_BROWSERS_PATH 找執行檔)
+ *         + 假瀏覽器樹,經 runConsumerA11yAudit 兩面:有 setup 那份 → 啟動拿到它的 executablePath;沒有 → INSTRUMENT-FAIL 摘要指名 revision 與安裝法。
+ *         真瀏覽器的「改前整批 INSTRUMENT-FAIL、改後照跑」在 BL-021 交付時以假的 PLAYWRIGHT_BROWSERS_PATH 實跑完整 meta-test 兩面(回報附結果)。
  */
 
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { PLAYWRIGHT_BROWSER_INSTALL_COMMAND, playwrightExecutableRelativePaths } from '../lib/playwright-runtime.mjs'
 import {
   A11Y_DEBT_BASELINE_PATH,
   DS_DEV_WARNING_CLAIMS_PATH,
   amendA11yDebtBaseline,
+  auditUrlWithAxe,
   emptyA11yDebtBaseline,
   evaluateConsumerA11yDebt,
   evaluateDsDevWarnings,
@@ -561,6 +570,97 @@ export async function runDevWarningDecisionTable() {
   console.log('✅ DS dev-warning claims:解析表 6 格 + 判定表 10 格 + 經 audit 的兩面對照(沒認領紅 → 認領綠且照印 → 拿掉紅)+ 認領寫錯類 / 不存在 / 寫壞紅 + 讀不到登記表 / 建不出開發模式建置 = INSTRUMENT-FAIL + 登記表讀取 3 格')
 }
 
+// ── 瀏覽器版本(BL-021):假的 Playwright + 假瀏覽器樹,不起真的瀏覽器 ─────────────────────────────────────────────
+// 假的 Playwright 照真的那一套找執行檔:沒給 executablePath → 讀 environment 的 PLAYWRIGHT_BROWSERS_PATH('0' = node_modules 內;
+// 雲端映像那種別版的路徑),找不到丟和 Playwright 同一句。給了 executablePath → 記下來,newContext 丟一個帶路徑的哨兵(證明啟動拿到哪一份,
+// 之後的 openStory / axe 不在這張表的範圍)。
+export async function runBrowserLaunchDecisionTable() {
+  const work = realpathSync(mkdtempSync(join(tmpdir(), 'consumer-a11y-browser-')))
+  const layout = playwrightExecutableRelativePaths()
+  const writeJson = (path, value) => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, `${JSON.stringify(value)}\n`) }
+  const fakeRepo = (name) => {
+    const root = join(work, name)
+    writeJson(join(root, 'package-lock.json'), { lockfileVersion: 3, packages: { 'node_modules/playwright': { version: '1.65.1' }, 'node_modules/playwright-core': { version: '1.65.1' } } })
+    writeJson(join(root, 'node_modules/playwright/package.json'), { version: '1.65.1' })
+    writeJson(join(root, 'node_modules/playwright-core/package.json'), { version: '1.65.1' })
+    writeJson(join(root, 'node_modules/playwright-core/browsers.json'), { browsers: [
+      { name: 'chromium', revision: '1255', browserVersion: '150.0.7871.0', installByDefault: true },
+      { name: 'chromium-headless-shell', revision: '1255', browserVersion: '150.0.7871.0', installByDefault: true },
+    ] })
+    return root
+  }
+  const provision = (cacheRoot, revision) => {
+    const paths = {}
+    for (const [key, directory] of [['chromium', `chromium-${revision}`], ['headlessShell', `chromium_headless_shell-${revision}`]]) {
+      mkdirSync(join(cacheRoot, directory), { recursive: true })
+      writeFileSync(join(cacheRoot, directory, 'INSTALLATION_COMPLETE'), '')
+      const executable = join(cacheRoot, directory, ...layout[key])
+      mkdirSync(dirname(executable), { recursive: true })
+      writeFileSync(executable, '#!/bin/sh\nexit 0\n', { mode: 0o755 })
+      paths[key] = executable
+    }
+    return paths
+  }
+  const fakePlaywright = ({ root, environment }) => ({
+    async launch(options = {}) {
+      if (options.executablePath !== undefined) {
+        return { newContext: async () => { throw new Error(`FAKE-LAUNCHED ${options.executablePath}`) }, close: async () => {} }
+      }
+      const value = environment.PLAYWRIGHT_BROWSERS_PATH
+      const dir = value === '0' ? join(root, 'node_modules/playwright-core/.local-browsers') : value
+      const executable = join(dir, 'chromium_headless_shell-1255', ...layout.headlessShell)
+      if (!existsSync(executable)) throw new Error(`browserType.launch: Executable doesn't exist at ${executable}\n╔═╗\n║ Looks like Playwright was just installed or updated. ║\n╚═╝`)
+      return { newContext: async () => { throw new Error(`FAKE-LAUNCHED ${executable}`) }, close: async () => {} }
+    },
+  })
+  const audit = async ({ root, environment }) => {
+    const appsDir = join(root, 'apps')
+    mkdirSync(join(appsDir, 'workspace', 'dist'), { recursive: true })
+    writeFileSync(join(appsDir, 'workspace', 'index.html'), SOURCE_ENTRY)
+    writeFileSync(join(appsDir, 'workspace', 'dist', 'index.html'), VALID_PAGE)
+    const logger = captureLogger()
+    const status = await runConsumerA11yAudit({
+      appsDir,
+      logger,
+      startServer: async () => ({ origin: 'http://127.0.0.1:49155', async stop() {} }),
+      auditOptions: { browserType: fakePlaywright({ root, environment }), launchContext: { root, environment } },
+    })
+    return { status, text: logger.text() }
+  }
+  try {
+    const image = join(work, 'image-ms-playwright')
+    provision(image, '1243')
+    const home = join(work, 'home')
+    mkdirSync(home, { recursive: true })
+    const environment = { HOME: home, PLAYWRIGHT_BROWSERS_PATH: image }
+
+    // 映像只有別版、setup 裝的 1255 在 node_modules → 啟動拿到 setup 那一份
+    const installed = fakeRepo('repo-setup-installed')
+    const local = provision(join(installed, 'node_modules/playwright-core/.local-browsers'), '1255')
+    const withSetup = await audit({ root: installed, environment })
+    assert.ok(withSetup.text.includes(`FAKE-LAUNCHED ${local.headlessShell}`), `映像只有別版時,啟動要拿到 setup 裝的那一份:\n${withSetup.text}`)
+
+    // 一份對版的都沒有 → INSTRUMENT-FAIL(不是 0 個違規),摘要那一行指名 revision 1255 與安裝法
+    const nothing = fakeRepo('repo-nothing')
+    const missing = await audit({ root: nothing, environment })
+    assert.equal(missing.status, 1, '找不到對版瀏覽器 = 量不到 = 紅')
+    const summary = missing.text.split('\n').find((line) => /^\s+- workspace:/.test(line)) ?? ''
+    for (const needle of ['revision 1255', PLAYWRIGHT_BROWSER_INSTALL_COMMAND, "Executable doesn't exist"]) {
+      assert.ok(summary.includes(needle), `INSTRUMENT-FAIL 摘要那一行要有「${needle}」:\n${missing.text}`)
+    }
+    assert.match(missing.text, /INSTRUMENT-FAIL/)
+
+    // auditUrlWithAxe 本身(不經 runConsumerA11yAudit):錯誤第一行就是指名的那一行
+    await assert.rejects(
+      auditUrlWithAxe({ url: 'http://127.0.0.1:49155', app: 'workspace', browserType: fakePlaywright({ root: nothing, environment }), launchContext: { root: nothing, environment } }),
+      (error) => String(error.message).split('\n')[0].includes('revision 1255') && String(error.message).split('\n')[0].includes(PLAYWRIGHT_BROWSER_INSTALL_COMMAND),
+    )
+  } finally {
+    rmSync(work, { recursive: true, force: true })
+  }
+  console.log('✅ consumer a11y browser launch:映像只有別版 → 用 setup 裝好的對版那一份;一份都沒有 → INSTRUMENT-FAIL 摘要指名 revision 與安裝法(BL-021)')
+}
+
 // 子行程用真的登記表讀取(loadDsDevWarningRegistry 讀合成模組檔,同 DS dist 的形狀)
 async function runFixtureChild(appsDir, registryModulePath) {
   return runConsumerA11yAuditWithRegistry({ appsDir, loadDevWarningRegistry: () => loadDsDevWarningRegistry({ modulePath: registryModulePath }), buildDevApp: copyDevBuild })
@@ -810,8 +910,10 @@ if (process.argv[2] === CHILD_FLAG) {
 } else if (process.argv[2] === '--decision-table') {
   await runDebtDecisionTable()
   await runDevWarningDecisionTable()
+  await runBrowserLaunchDecisionTable()
 } else {
   await runDebtDecisionTable()
   await runDevWarningDecisionTable()
+  await runBrowserLaunchDecisionTable()
   await runMetaTest()
 }
