@@ -435,20 +435,30 @@
             "runtime": "bash",
             "outputMode": "governance-context",
             "transcript": "optional"
-          },
-          {
-            "kind": "hook",
-            "hook": "check_propose_without_benchmark.sh",
-            "runtime": "bash",
-            "outputMode": "governance-context",
-            "transcript": "stable-required"
-          },
+          }
+        ]
+      },
+      {
+        "matcher": "",
+        "hooks": [
           {
             "kind": "hook",
             "hook": "record_release_consent.sh",
             "runtime": "bash",
             "outputMode": "governance-context",
             "transcript": "optional"
+          }
+        ]
+      },
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "kind": "hook",
+            "hook": "check_propose_without_benchmark.sh",
+            "runtime": "bash",
+            "outputMode": "governance-context",
+            "transcript": "stable-required"
           }
         ]
       }

@@ -974,6 +974,38 @@ console.log('✓ a blind write gate blocks only the writes it judges; reads and 
   // ④ 一般對應也帶 indices(入口照它派工):單一組 = [index]、對不上 = []
   assert.deepEqual(resolveFor(view(registered), 0).indices, [0])
   assert.deepEqual(mismatch.indices, [])
+
+  // BL-521(2026-12-15):UserPromptSubmit 三支拆成各自一組並行。主資料夾被平台鎖住的舊設定 UserPromptSubmit 仍是 1 組、
+  // 沒帶 --group-id → 同一條聯集規則:那一個入口依登記表順序把三組都跑,每支恰好一次(拿掉聯集 → 回 null、三支全不跑)。
+  const promptRegistered = hookRegistrations.hooks.UserPromptSubmit
+  assert.ok(promptRegistered.length === 3 && promptRegistered.every((group) => (group.matcher || '') === '' && group.hooks.length === 1),
+    'fixture premise: the registered UserPromptSubmit is three matcher-less single-hook groups (BL-521)')
+  const lockedPrompt = resolveLegacyProviderHookGroup({
+    event: 'UserPromptSubmit',
+    groupIndex: 0,
+    viewGroups: view([{ matcher: '', hooks: promptRegistered.flatMap((group) => group.hooks) }], 'UserPromptSubmit'),
+    registrationGroups: promptRegistered,
+  })
+  assert.equal(lockedPrompt.union, true)
+  assert.deepEqual(lockedPrompt.indices, [0, 1, 2])
+  assert.equal(lockedPrompt.reason, null)
+  assert.deepEqual(lockedPrompt.uncovered, [])
+  const lockedPromptHooks = lockedPrompt.indices.flatMap((index) => promptRegistered[index].hooks.map((descriptor) => descriptor.hook))
+  assert.deepEqual(
+    [...lockedPromptHooks].sort(),
+    ['check_propose_without_benchmark.sh', 'inject_pending_self_audit.sh', 'record_release_consent.sh'],
+  )
+  assert.equal(new Set(lockedPromptHooks).size, lockedPromptHooks.length, 'each UserPromptSubmit hook runs exactly once through the locked entry')
+  for (let index = 0; index < promptRegistered.length; index += 1) {
+    const current = resolveLegacyProviderHookGroup({
+      event: 'UserPromptSubmit',
+      groupIndex: index,
+      viewGroups: view(promptRegistered, 'UserPromptSubmit'),
+      registrationGroups: promptRegistered,
+    })
+    assert.equal(current.union, false)
+    assert.deepEqual(current.indices, [index])
+  }
 }
 console.log('✓ legacy provider views without --group-id resolve groups by registered identity, not by index (BL-349)')
 console.log('✓ a locked legacy view with one group for a matcher the registrations split runs every split group in order; 2-vs-3 stays unresolved (BL-498)')
