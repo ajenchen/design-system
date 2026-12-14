@@ -45,10 +45,15 @@ export async function startEgressGateway({ kind, host, port = 0, target = null, 
   const upstreamCa = upstreamCaPath ? [...rootCertificates, readFileSync(upstreamCaPath, 'utf8')] : undefined
   if (kind !== 'tcp-relay' && kind !== 'connect-proxy') throw new Error(`egress gateway: unknown kind ${kind}`)
   const record = (entry) => { if (log) appendFileSync(log, `${JSON.stringify({ kind, at: new Date().toISOString(), ...entry })}\n`) }
+  // 收尾不等連線自己結束:server.close() 只停收新連線、會等現有連線全斷;npm 保持連線(keep-alive)或上游不關,收尾就永遠卡住
+  // (PR #197 CI 18c61a22 official-direct 格卡到 job 逾時)。所以每條連線都記下來,close() 先全部切斷再關。
+  const sockets = new Set()
+  const track = (socket) => { sockets.add(socket); socket.once('close', () => sockets.delete(socket)); return socket }
   const server = createServer((client) => {
+    track(client)
     client.on('error', () => {})
     if (kind === 'tcp-relay') {
-      const upstream = connect(target)
+      const upstream = track(connect(target))
       upstream.on('error', (error) => { record({ target: `${target.host}:${target.port}`, allowed: true, error: String(error.code || error.message) }); client.destroy() })
       upstream.on('connect', () => record({ target: `${target.host}:${target.port}`, allowed: true, status: 'connected' }))
       client.pipe(upstream).pipe(client)
@@ -77,10 +82,10 @@ export async function startEgressGateway({ kind, host, port = 0, target = null, 
         record({ ...base, allowed: true, status: 200, intercepted: true, target: `${decision.target.host}:${decision.target.port}` })
         client.write('HTTP/1.1 200 Connection Established\r\n\r\n')
         if (rest.length) client.unshift(rest)
-        const inner = new TLSSocket(client, { isServer: true, ...interceptCredentials })
+        const inner = track(new TLSSocket(client, { isServer: true, ...interceptCredentials }))
         inner.on('error', (error) => record({ ...base, allowed: true, intercepted: true, error: `client-tls:${error.code || error.message}` }))
         const servername = head.authority.replace(/:\d+$/, '')
-        const upstream = tlsConnect({ host: decision.target.host, port: decision.target.port, servername, ...(upstreamCa ? { ca: upstreamCa } : {}) })
+        const upstream = track(tlsConnect({ host: decision.target.host, port: decision.target.port, servername, ...(upstreamCa ? { ca: upstreamCa } : {}) }))
         upstream.on('error', (error) => { record({ ...base, allowed: true, intercepted: true, error: `upstream-tls:${error.code || error.message}` }); inner.destroy() })
         let sniffed = false
         inner.on('data', (chunk) => {
@@ -93,7 +98,7 @@ export async function startEgressGateway({ kind, host, port = 0, target = null, 
         inner.pipe(upstream).pipe(inner)
         return
       }
-      const upstream = connect(decision.target)
+      const upstream = track(connect(decision.target))
       upstream.on('error', (error) => {
         record({ ...base, allowed: true, status: 502, error: String(error.code || error.message) })
         client.end('HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
@@ -108,7 +113,7 @@ export async function startEgressGateway({ kind, host, port = 0, target = null, 
     client.on('data', onData)
   })
   await new Promise((done, failed) => { server.once('error', failed); server.listen(port, host, done) })
-  return { host, port: server.address().port, close: () => new Promise((done) => server.close(() => done())) }
+  return { host, port: server.address().port, close: () => new Promise((done) => { server.close(() => done()); for (const socket of sockets) socket.destroy() }) }
 }
 
 /** 子行程:config = { kind, host, port?, target?, allow?, intercept?, upstreamCaPath?, log, readyFile }。 */
@@ -159,9 +164,11 @@ export async function spawnEgressGateway(config, { workDir, env = process.env, t
   return {
     ...ready,
     log: () => readFileSync(full.log, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line)),
+    // 收尾有上限:SIGTERM 後 10 秒還沒退出就 SIGKILL 並印一行 —— 收尾卡住不准悶著吃掉整個 job 的時限(PR #197 CI 18c61a22 卡了 25 分鐘)
     stop: () => new Promise((done) => {
       if (exited) { done(); return }
-      child.once('exit', () => done())
+      const force = setTimeout(() => { console.error(`egress gateway 收到 SIGTERM 10 秒沒退出,改送 SIGKILL(${dir})`); child.kill('SIGKILL') }, 10_000)
+      child.once('exit', () => { clearTimeout(force); done() })
       child.kill('SIGTERM')
     }),
   }

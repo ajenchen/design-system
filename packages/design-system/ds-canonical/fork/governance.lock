@@ -1495,7 +1495,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/f7d579edf37a929348faaf58238bb40bab5000de642a130c2df970d4c874cd7a.blob",
-      "sha256": "e95cbd76fe99393e95c4277b0b576df833ec51d900ccc6f0898b5ed88460103e",
+      "sha256": "b04342b9cf3ec2364fc33ba8948892c3ceec0e947e3e7f365f1628d9589ea7f6",
       "source": "scripts/lib/registry-egress-gateway.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-egress-gateway.mjs"
@@ -1511,7 +1511,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/fd421afcc55cead7ffd70bd214db278a2c6cbd2609f67887925e656be09d31af.blob",
-      "sha256": "b08cae90c473a75fa4cc8018db0ee8e5d5296c2b9d7c5ea0efb9828ad13dc76a",
+      "sha256": "1dba2d9cfa282a1c7c6220198c2bb5ddabc6728b91691995c636775ef9ed970c",
       "source": "scripts/lib/registry-install-runner.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-runner.mjs"

@@ -71,7 +71,8 @@
  *   d             同網址改送竄改過的 npm tarball → 鎖檔 SHA-512 擋下;鏡像紀錄必須真的送出竄改版。
  *   i             http-closed(鏡像只有套件那一輪)拿掉 closedNetwork 宣告 → GOV-NPM-REGISTRY-002(沒宣告不會因為連不到就自動降級)。
  *   k             只准連官方拿掉 closedNetwork 宣告(= 拿掉整份 governance/npm-registry.json,回到預設官方 registry)→ 必紅,停在 Sigstore 信任根取不到(GOV-NPM-REGISTRY-002 / npm signature audit failed /
- *                 tuf-repo-cdn.sigstore.dev 其一,印出命中哪一個)。
+ *                 tuf-repo-cdn.sigstore.dev 其一;setup 那條路則是 npm 自己印「Failed to download」後 GOV-SETUP-001 指名 audit signatures 失敗,
+ *                 PR #197 CI 18c61a22 official-proxy 實測;印出命中哪一個)。
  *   g             設計系統 https-auth 升級:候選的 package.json 多一個有弱點的相依 → GOV-UPGRADE-DEPENDENCY-001 指名它。
  *   j             設計系統 http-closed 升級(鏡像照轉送公鑰,= 只開 npm):base 沒宣告 closedNetwork → 升級交易必紅,停在 `npm signature audit failed`
  *                (npm audit signatures 先取 Sigstore 信任根;npm 自己的訊息只寫「Failed to download」,不寫 Sigstore 這個字)。
@@ -782,7 +783,7 @@ async function freshControls(cell, ctx, envs, repo, state) {
     if (controls.includes('k')) rmSync(configPath)
     else writeRegistryConfig(dir, cell, state.registry, { closedNetwork: false })
     if (controls.includes('i')) expectRed(cell, dependenciesOnly(cell, dir, envs.setup, 'control-i'), '(i) 封閉網路拿掉 closedNetwork 宣告', { needles: ['GOV-NPM-REGISTRY-002'] })
-    else expectRed(cell, dependenciesOnly(cell, dir, envs.setup, 'control-k'), '(k) 只准連官方拿掉 closedNetwork 宣告', { pattern: /GOV-NPM-REGISTRY-002|npm signature audit failed|tuf-repo-cdn\.sigstore\.dev/ })
+    else expectRed(cell, dependenciesOnly(cell, dir, envs.setup, 'control-k'), '(k) 只准連官方拿掉 closedNetwork 宣告', { pattern: /GOV-NPM-REGISTRY-002|npm signature audit failed|tuf-repo-cdn\.sigstore\.dev|npm error Failed to download[\s\S]*audit signatures --registry=\S+ failed/ })
     writeFileSync(configPath, configBytes)
   }
   if (controls.includes('d')) {

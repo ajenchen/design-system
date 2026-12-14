@@ -376,3 +376,35 @@ test('SHA512SUMS:sha512sum 的格式、照檔名排序、內容一動就不同',
   assert.equal(text, `${createHash('sha512').update('a').digest('hex')}  a.tgz\n${createHash('sha512').update('b').digest('hex')}  b.tgz\n`)
   assert.notEqual(sha512sumsText([{ name: 'a.tgz', bytes: Buffer.from('A') }, files[0]]), text)
 })
+
+test('出口閘收尾:還有連線開著(上游不關、消費端 keep-alive)也要在時限內關掉;對照組 = 只呼叫 server.close() 的伺服器會一直等', async () => {
+  const within = (promise, ms) => Promise.race([promise.then(() => 'closed'), new Promise((done) => setTimeout(() => done('timeout'), ms))])
+  const held = new Set()
+  const upstream = net.createServer((socket) => { held.add(socket); socket.on('error', () => {}) })
+  await new Promise((done) => upstream.listen(0, '127.0.0.1', done))
+  try {
+    // 對照組:一般 net 伺服器,連線不斷、只呼叫 close() → 在時限內關不掉(PR #197 CI 18c61a22 official-direct 格卡到逾時就是這個形狀)
+    const naive = net.createServer((socket) => { socket.on('error', () => {}); socket.pipe(connect({ host: '127.0.0.1', port: upstream.address().port })).on('error', () => {}) })
+    await new Promise((done) => naive.listen(0, '127.0.0.1', done))
+    const naiveClient = connect({ host: '127.0.0.1', port: naive.address().port })
+    await new Promise((done) => naiveClient.once('connect', done))
+    naiveClient.write('keep-alive\r\n')
+    assert.equal(await within(new Promise((done) => naive.close(done)), 1500), 'timeout', '對照組沒卡住:這個測試量不到「連線開著時收尾會等」')
+    naiveClient.destroy()
+    // 現行:同樣的連線(tcp-relay 與 connect-proxy 兩種),close() 要在時限內回來
+    for (const kind of ['tcp-relay', 'connect-proxy']) {
+      const target = { host: '127.0.0.1', port: upstream.address().port }
+      const gateway = await startEgressGateway(kind === 'tcp-relay' ? { kind, host: '127.0.0.1', target } : { kind, host: '127.0.0.1', allow: { [`127.0.0.1:${target.port}`]: target } })
+      const client = connect({ host: gateway.host, port: gateway.port })
+      client.on('error', () => {})
+      await new Promise((done) => client.once('connect', done))
+      client.write(kind === 'tcp-relay' ? 'keep-alive\r\n' : `CONNECT 127.0.0.1:${target.port} HTTP/1.1\r\nHost: 127.0.0.1:${target.port}\r\n\r\n`)
+      await new Promise((done) => setTimeout(done, 200))
+      assert.equal(await within(gateway.close(), 3000), 'closed', `${kind}:還有連線開著時 close() 沒在時限內回來`)
+      client.destroy()
+    }
+  } finally {
+    for (const socket of held) socket.destroy()
+    await new Promise((done) => upstream.close(done))
+  }
+})
