@@ -17814,26 +17814,86 @@
         "2026-12-14 讀 hotfix 分支 pkg/hotfix-163(62f2fb01):scripts/lib/governance-dependency-bootstrap.mjs:1655 註明封閉網路宣告只在 setup 的兩個呼叫端生效、升級重建照舊連不到就 fail closed;template docs/04-ds-upgrade.md:173 寫 closedNetwork 只管 setup,升級仍要 tuf-repo-cdn.sigstore.dev、鏡像沒轉送時的 registry.npmjs.org 與 GitHub;scripts/sync-all.mjs:1740 讀 api.github.com releases。",
         "2026-12-14 DS CI 的封閉網路回合(scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs registryModeRound)證明的是全新專案 init → setup:all → build 只靠鏡像跑得完(HTTPS_PROXY 指向沒人聽的埠模擬),不含升級。",
         "2026-12-14 已請 hotfix-163 在讀回後通知 TT 時問:那位封閉網路消費者有沒有同時連得到鏡像與外網的機器(有 → 可在那台跑 sync-all;沒有 → 本項)。",
-        "2026-12-14 user「情況一要升級呢？」:查 template README.md:282 與 docs/04-ds-upgrade.md:157「During the transaction only the scripts already on your protected main execute」—— 升級跑的是 repo 裡舊版的 sync-all,所以本項落地後,用 0.1.0-beta.163 建的 repo(含在只開 npm 環境用 app-examples 新建的)第一次升到含本項的版本仍要在連得到外網的機器做;設計時不得假設舊版 repo 能直接在網內升。"
+        "2026-12-14 user「情況一要升級呢？」:查 template README.md:282 與 docs/04-ds-upgrade.md:157「During the transaction only the scripts already on your protected main execute」—— 升級跑的是 repo 裡舊版的 sync-all,所以本項落地後,用 0.1.0-beta.163 建的 repo(含在只開 npm 環境用 app-examples 新建的)第一次升到含本項的版本仍要在連得到外網的機器做;設計時不得假設舊版 repo 能直接在網內升。",
+        "2026-12-14 第 1 步兩面實跑(查證代理,副本 36710365 = 163 的程式;本機篩選代理只放行列出的 host,其餘回 403,連線紀錄逐次存檔):(a) 只開 npm 時升級交易(reconstructExpectedUpgrade,base 用 npm 上 0.1.0-beta.161 建、目標 162)停在簽章檢查 —— 直連官方走沒有鏡像那條(governance-dependency-bootstrap.mjs 的 npm audit signatures),經 http 鏡像加 closedNetwork 也停在同一步(163 的升級不吃這個宣告),錯誤原文「protected-base npm signature audit failed(exit 1): npm error Failed to download」,代理紀錄 tuf-repo-cdn.sigstore.dev 被擋、registry 全通;對照組全開 → 交易跑完(86 秒 / 經鏡像 52 秒)。GitHub 是第二道:放行 npm + Sigstore、擋 GitHub → 簽章與弱點差集都過,停在 verify-upgrade-provenance.mjs 讀 api.github.com(GOV-NPM-RUNTIME-001)。sync-all.mjs:1740 的 releases 清單只有跳版時才讀,這幾次都沒走到。",
+        "2026-12-14 第 1 步 (b) 實跑:直連官方、Sigstore 不通時,用 162 與 163 建的全新專案 setup:all 都停在簽章檢查(GOV-SETUP-001 … audit signatures … failed,npm error Failed to download,node_modules 已回滾);對照組全開 → 結束碼 0、印 scope=local-bootstrap。最小重現:單一套件 npm audit signatures 只開 npm 停在 tuf-js Updater.loadTimestamp「Failed to download」。governance/npm-registry.json 寫官方網址(https+closedNetwork、https、http+closedNetwork)三種都被 GOV-NPM-REGISTRY-001 拒;非官方 https 鏡像加 closedNetwork 照收。→ 0.1.0-beta.164 起官方網址只在 https + closedNetwork、不帶 auth 時收(scripts/lib/npm-registry-mirror.mjs)。"
       ],
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "所以其實該offline模式可以sync all嗎？",
-          "state": "open",
-          "reason": "已答:不行,closedNetwork 只管安裝,升級要 GitHub 與 Sigstore;本項 suggestion 2 讓它可以"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/lib/npm-registry-mirror.mjs:91",
+              "anchor": "只連得到 npm 的環境也能升級(BL-516,0.1.0-beta.164 hotfix)"
+            },
+            {
+              "at": "scripts/verify-upgrade-provenance.mjs:1011",
+              "anchor": "export const NPM_REGISTRY_RELEASE_LANE = 'npm-registry-signature'"
+            },
+            {
+              "at": "scripts/sync-all.mjs:1752",
+              "anchor": "if (registryPolicy.closedNetwork) return listPublishedDesignSystemVersionsFromRegistry(registryPolicy)"
+            },
+            {
+              "at": "template/ds-product-template/docs/04-ds-upgrade.md:174",
+              "anchor": "Networks that reach only npm (from 0.1.0-beta.164)"
+            }
+          ],
+          "reason": "0.1.0-beta.164 起可以:宣告 closedNetwork 之後升級交易不連 GitHub 與 Sigstore,整棵樹照安裝的規則、設計系統兩個套件改以 npm registry 簽章(程式內附的 npm 官方公鑰)確認;跳版時版本清單改讀 registry。0.1.0-beta.163 以前建的 repo 第一次升到 164 仍要在連得到外網的機器做(同檔 First upgrade 那條)"
         },
         {
           "source": 1,
           "sentence": "有一個真實環境是只能安裝外部的 npm package,其他外網都是無法存取的",
-          "state": "open",
-          "reason": "suggestion 1 先實跑查證這種環境卡在哪;2–4 讓安裝與升級都跑得完"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/lib/npm-registry-mirror.mjs:187",
+              "anchor": "or keep it at ${CANONICAL_NPM_REGISTRY} with \"closedNetwork\": true when only npm is reachable"
+            },
+            {
+              "at": "scripts/lib/npm-registry-mirror.mjs:99",
+              "anchor": "(1) api.github.com / github.com(不可變 GitHub Release 的 release BOM、tag → commit → tree)"
+            },
+            {
+              "at": "scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs:1012",
+              "anchor": "async function npmOnlyUpgradeRound({"
+            },
+            {
+              "at": "template/ds-product-template/docs/04-ds-upgrade.md:175",
+              "anchor": "First upgrade from 0.1.0-beta.163 or earlier."
+            }
+          ],
+          "reason": "這種環境經公司鏡像或直連官方都能宣告(官方網址只在 https + closedNetwork、不帶 auth 時收);每個外連保證什麼、拿掉後由什麼補上寫在 npm-registry-mirror.mjs 檔頭;安裝在 163 已跑得完,升級由 DS CI 只開 npm 那一輪證明(沒宣告的對照組必紅)。第 1 步兩面實跑的結果記在本項 evidence"
         },
         {
           "source": 2,
           "sentence": "升級這件事情，之後ds和tt那個package每次發版都會檢查是否可以順利運行？",
-          "state": "open",
-          "reason": "已答:一般網路與 https 鏡像兩邊每次發版都有升級演練;http / 封閉網路 / 只開 npm 沒有 → suggestion 4 放進 BL-514 共用驗證,DS 與產品發版都跑"
+          "state": "split",
+          "parts": [
+            {
+              "text": "升級這件事情，之後ds",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs:1021",
+                  "anchor": "// 對照組 (j):沒宣告 → 照舊要 Sigstore / GitHub,連不到就紅"
+                },
+                {
+                  "at": ".github/workflows/ci.yml:4173",
+                  "anchor": "node scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs --upgrade-dry-run --tls-dir=\"$tls\" || upgrade=$?"
+                }
+              ],
+              "reason": "DS 每次發版前的 CI(verify-fresh-consumer job 的 --upgrade-dry-run)多一輪:上一版建的專案在只開 npm 的網路宣告 closedNetwork 後升到候選版、setup:all 與 build 通過;沒宣告的對照組必紅"
+            },
+            {
+              "text": "和tt那個package每次發版都會檢查是否可以順利運行？",
+              "state": "out-of-scope",
+              "to": "BL-514",
+              "reason": "產品端(有發布 npm 套件的產品,如 app-examples)發版流程呼叫同一支共用驗證 = BL-514,排在 0.1.0-beta.165;164 只做 DS 這一側"
+            }
+          ]
         }
       ],
       "verifiedAt": "908917564"
