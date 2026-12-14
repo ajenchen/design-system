@@ -223,7 +223,9 @@ network that can reach only a company mirror commits one file, `governance/npm-r
   `-/npm/v1/security/advisories/bulk` (a real advisory still fails). Whatever the mirror does not serve,
   and attestations (they need the Sigstore trust root), are not checked; setup continues and lists each
   such check in the same `GOV-NPM-REGISTRY-NOTICE` block. The lock SHA-512 is still compared. Nothing
-  is downgraded without this key: an unreachable endpoint still stops setup with `GOV-NPM-REGISTRY-002`.
+  is downgraded without this key: an unreachable endpoint still stops setup, either with
+  `GOV-NPM-REGISTRY-002` or, when `npm audit signatures` cannot reach the Sigstore trust root, with the
+  failing setup step's own error.
   Upgrades (`sync-all`) are not covered by the key and still need those endpoints and GitHub.
 - `auth` is optional. `environment-variable` names the variable that holds the token (only the name is
   committed; the value stays in your shell or CI secret). `{ "kind": "user-npmrc" }` instead takes the

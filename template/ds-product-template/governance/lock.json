@@ -3,8 +3,8 @@
   "schemaVersion": 1,
   "role": "template-consumer",
   "release": {
-    "designSystem": "0.1.0-beta.162",
-    "storybookConfig": "0.1.0-beta.162"
+    "designSystem": "0.1.0-beta.163",
+    "storybookConfig": "0.1.0-beta.163"
   },
   "upgradeTrust": {
     "schemaVersion": 1,
@@ -42,10 +42,10 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "2a1bd7f8f613a4dbdb0e5c724e13ac7cd817f5e7271d37dba4154a5b755e8739",
+    "forkCorpusLockSha256": "932b6fcb662c935441e818ab350bd82e09b42f4213e1cf9d2b6cef5df502b8e4",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
-    "providerLifecycleSha256": "d5e763fc6749f955a710697aa7bb4d20155bfa5faa95276215118eda0ae62d1c",
+    "providerLifecycleSha256": "892f94e622f16ec7b2d6453365561ac968f98095a77b03c3275d9291fe4017b9",
     "providerInventorySha256": "4db74c7028d2cba95d8dae2a8b5840b6a37718c72b1a5c52af67810003f60734",
     "executionRuntimeSha256": "d9377cc45308731f287d7b1711b7c38fc4e02ff8f84729bcbbf01bb52d136904",
     "commonInstructionSha256": "e005dd01eefcdc711075565ac4068a1cd826c3abe17e37fb491694c53fab5a8c",
@@ -118,7 +118,7 @@
       "scripts/lib/exact-workspace-dependencies.mjs": "40161bac07da3ce65b59f6d1e5439c1c43f398b4305c1ad5a0e1309d287c812f",
       "scripts/lib/governance-dependency-bootstrap.mjs": "2493f1ed42349d82e1b04109dbf1ee1648748cfaf541989bcc811a146224c598",
       "scripts/lib/launch-browser.mjs": "3431b949c833f76dda73935e2df7101897b407bdfa9defe741838e91845715c8",
-      "scripts/lib/npm-registry-mirror.mjs": "b809b949a87ccc771dbb5b62d64f5a5e20a620864792cfbcda1b3dabecb399c5",
+      "scripts/lib/npm-registry-mirror.mjs": "826bdc9f713ba96e00b7d4c6afff5c8681765f6830235810ea41683880c52ce2",
       "scripts/lib/product-workspaces.mjs": "09f8bf5922e3ad0487d7d9718655b788d5719ac78aa31efa9bc9b49b3bb16ea8",
       "scripts/lib/provider-lifecycle.mjs": "9aabb2c98efc454b8555308a34830e6590b034b10a63f76f788fbd4cf37ce7e7",
       "scripts/lib/static-route-registry.mjs": "18b373de201da826b793bcc031d6b5a9f1254be25f4af0d3107a57a3da7cd10e",
