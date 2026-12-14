@@ -91,6 +91,8 @@ export async function startFakeNpmMirror({
   const forward = { keys: true, attestations: true, advisories: true, ...endpoints }
   const tamperSet = new Set(tamper)
   const requests = []
+  // 每個回應送出前要先寫的那筆紀錄(send 取用;見 handler 的 logRecord)
+  const recordBeforeSend = new WeakMap()
   // 上游 tarball 不可變(同名同版同位元組),轉送過一次就留在記憶體,同一個鏡像行程重跑安裝時不再向上游拿。
   const upstreamTarballs = new Map()
   const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
@@ -146,6 +148,8 @@ export async function startFakeNpmMirror({
 
   const send = (response, status, body, headers = {}) => {
     const payload = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body))
+    // 紀錄先寫、位元組後送:用戶端讀完回應時紀錄一定已在(onRequest 在子行程是同步 appendFileSync)
+    recordBeforeSend.get(response)?.()
     response.writeHead(status, { 'content-length': payload.length, ...(Buffer.isBuffer(body) ? {} : { 'content-type': 'application/json' }), ...headers })
     response.end(payload)
   }
@@ -155,7 +159,13 @@ export async function startFakeNpmMirror({
     const url = new URL(request.url, 'http://mirror.invalid')
     const record = { method: request.method, path: url.pathname, authorization: Boolean(request.headers.authorization) }
     requests.push(record)
-    if (onRequest) response.on('close', () => onRequest(record))
+    // 紀錄在回應送出「之前」寫(send 呼叫),不是等回應的 close —— 鏡像在子行程(spawnFakeNpmMirror)時,用戶端讀完回應
+    // 就去讀紀錄檔,close 可能還沒輪到,紀錄就是空的(0.1.0-beta.164 main CI 的 http-closed/fresh 對照組 anonymous-401 因此判儀器失效;
+    // 本機 300 次請求重現 3–6 次,經過在 BL-514 evidence)。沒走到 send 的(連線中途斷、回應被 destroy)由 close 補寫,每筆只寫一次。
+    let logged = false
+    const logRecord = () => { if (logged || !onRequest) return; logged = true; onRequest(record) }
+    recordBeforeSend.set(response, logRecord)
+    response.on('close', logRecord)
     try {
       if (requireToken && request.headers.authorization !== `Bearer ${requireToken}`) {
         record.status = 401

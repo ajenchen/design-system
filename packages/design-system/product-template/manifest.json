@@ -1410,7 +1410,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "c03b690d5db3d39f5f7e15c8222522303c29fa86056033e4d448a3058ef73844",
+      "sha256": "042035aa086d3a618a3438ded661d2527d5531c80fdd5bb247dae1afef1b2cbe",
       "mode": "644"
     },
     {
@@ -1550,7 +1550,7 @@
     },
     {
       "path": "scripts/lib/fake-npm-mirror.mjs",
-      "sha256": "bf392f0d14877f34a47fbffe1ee9ce5c7b8194f91c5ee782d201cf61f9f3de87",
+      "sha256": "063c9a0358dfdcd4f8f2af58222ad616f7c349cdb8aa92582548aed910fd9cdb",
       "mode": "644"
     },
     {

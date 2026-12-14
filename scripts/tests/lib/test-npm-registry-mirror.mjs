@@ -767,3 +767,30 @@ test('fake mirror upstreamVersions: local version wins, other versions of the sa
     }
   }
 })
+
+// 0.1.0-beta.164(BL-514):鏡像在子行程(spawnFakeNpmMirror)時,每筆請求的紀錄要在回應送出前寫進紀錄檔 —— 共用安裝驗證的對照組
+// (scripts/lib/registry-install-runner.mjs controlAnonymous401 等)都是用戶端讀完回應就讀紀錄檔。修前紀錄等回應的 close 才寫:
+// 本機連打 300 次漏 3–6 次,main CI 的 http-closed/fresh 漏一次就判儀器失效、擋下發布。這裡連打 400 次,一次都不准漏
+//(修前的寫法在 400 次裡沒漏的機率約千分之二;兩面對照的實跑紀錄在 BL-514 evidence)。
+test('spawned mirror: a request is already in the log when the client has read the response (400 anonymous 401s in a row)', async () => {
+  const { spawnFakeNpmMirror } = await import('../../lib/fake-npm-mirror.mjs')
+  const { request } = await import('node:http')
+  const mirror = await spawnFakeNpmMirror({ upstream: null, requireToken: 'log-before-send-token' }, { workDir: scratch() })
+  const anonymousGet = (url) => new Promise((done) => {
+    const handle = request(url, { agent: false }, (response) => { response.resume(); response.on('end', () => done(response.statusCode)) })
+    handle.on('error', (error) => done(error.code || error.message))
+    handle.end()
+  })
+  try {
+    const missing = []
+    for (let attempt = 0; attempt < 400; attempt += 1) {
+      const before = mirror.requests().length
+      const status = await anonymousGet(`${mirror.registry}@qijenchen%2fdesign-system`)
+      assert.equal(status, 401, '不帶 token 的請求要被要登入的鏡像拒絕')
+      if (!mirror.requests().slice(before).some((record) => record.status === 401 && !record.authorization)) missing.push(attempt)
+    }
+    assert.deepEqual(missing, [], '用戶端讀完回應時,紀錄檔裡已經有那筆 401(第幾次漏記)')
+  } finally {
+    await mirror.stop()
+  }
+})
