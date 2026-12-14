@@ -18755,19 +18755,26 @@
       "id": "BL-505",
       "oldIds": [],
       "kind": "engineering",
-      "askUser": true,
-      "status": "open",
+      "status": "in-progress",
       "rootCause": "long-list-virtualization-undecided",
       "valueGate": "③",
       "goalLink": {
         "none": "產品元件效能的題目(由 user 交代的 BL-481 拆出),不屬治理目標覆蓋表的任何一塊"
       },
-      "title": "長清單(DropdownMenu / Select / Combobox)要不要虛擬化:3000 列在 CPU 4 倍下打開 1.4–1.5 秒(裸底層 0.46–0.69 秒),虛擬化會改到 Home / End、讀屏的「第幾項共幾項」與瀏覽器頁內搜尋 —— 開不開、預設開、超過 N 列才開,還是交給使用端自己開,交 user 決定",
-      "suggestion": "決策頁出題(product-ui-ux-decision,AGENTS.md#canonical-decision-authority):附三種做法各自會改到的行為(Home / End 只跳到畫出的列、每列要補 aria-setsize / aria-posinset、⌘F 找不到沒畫出的列)與 1000 / 3000 列的打開時間;四家做法:Ant 預設開,MUI、React Aria、cmdk 選用。user 選定後照 BL-481 的量法實作,附加 / 不加兩面量測。",
+      "title": "長清單(DropdownMenu / Select / Combobox)虛擬化做成選用開關、預設關,由使用的產品自己開:user 2026-12-14 照協調者建議選乙",
+      "suggestion": "照乙實作:三個元件各加一個選用 prop(命名照 props-naming.md 與既有 prop 先 grep),預設關 → 行為與現在逐鍵、逐像素相同;開了之後 ① Home / End 接虛擬清單捲到真正頭尾 ② 每列標 aria-setsize / aria-posinset ③ ⌘F 找不到未畫出的列寫進 spec 取捨段;照 BL-481 量法(governance/planning/2026-12-13-bl481-component-performance.md:191-199:CPU 4 倍、1000 / 3000 列、N=3 中位數)附開 / 不開兩面量測;spec、story(長清單示範)、閘一起",
       "evidence": [
-        "2026-12-14 由 BL-481 第二輪研究拆出:governance/planning/2026-12-13-bl481-component-performance.md:189-236(數字 :20、四家做法 :207-209、會改到的行為 :211-218、交 user :236)。300 列以下的長清單已由截斷提示層減重處理(DropdownMenu 76.0 → 52.3ms、Select 75.7 → 57.6ms,0.1.0-beta.163 合回 perf),本題只管更長的清單。"
+        "2026-12-14 由 BL-481 第二輪研究拆出:governance/planning/2026-12-13-bl481-component-performance.md:189-236(數字 :20、四家做法 :207-209、會改到的行為 :211-218、交 user :236)。300 列以下的長清單已由截斷提示層減重處理(DropdownMenu 76.0 → 52.3ms、Select 75.7 → 57.6ms,0.1.0-beta.163 合回 perf),本題只管更長的清單。",
+        "2026-12-14 user 回覆「第二題照你建議」= 題 2 選乙。協調者建議原文:四家有三家預設不開、讓需要的產品自己開;一般長度的清單行為完全不變,真的有上千列的產品才付出「⌘F 找不到」的代價,而且是它自己選的"
       ],
-      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+      "verifiedAt": "908917564",
+      "source": [
+        {
+          "date": "2026-12-14",
+          "quote": "第二題照你建議",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session;回覆「要我決策的詳述一下」那一則);「你建議」= 題 2 選乙:提供開關、預設關,由使用的產品自己開(MUI、React Aria、cmdk 同做法)"
+        }
+      ]
     },
     {
       "id": "BL-506",
@@ -18804,9 +18811,10 @@
       "evidence": [
         "2026-12-14 BL-011 D2(走 B 並盡可能最佳化,最佳化後仍超過 → 帶 A / B / main / AG 37 四組同機數字交 user,協調者不放行)。接手者交件(協調者存 tmp/wip-2026-11-25-backup/notes/b163/tbl2-B-final.md):釘選欄滾輪同機交錯 n=3 中位數,fs4 第 8 輪負載 5.9–7.5 —— checkerboard B 90 / A 19 / main 15 / AG 37 本身 490;中央最長連續空白 B 107 / A 105 / main 49 / AG 1096 ms;EventLatency B 170 / A 94 / main 136 / AG 29 ms;合成層 B 101(sticky 84)/ A 12(0)/ main 7(0)/ AG 123(77)。高負載輪(21.6–35.0)checkerboard B / A / main / AG = 93 / 16 / 19 / 688;CI 參數 pinned 閘 B 70 對 main 19 = 3.68 倍。",
         "2026-12-14 圖層實測(同上報告「圖層對標結論」):AG 37.0.0 每列左右釘選段各自一層 sticky(.ag-grid-pinned-left-cells / -right-cells,38 + 38 層,另 37 層 .ag-row 因重疊升層),B 每列 2.15 層、AG 每列 2.03 層 —— B 多出的露白是照 AG 結構本身的成本。試過且有加 / 不加兩面量測的手法:列位置寫 top、緩衝固定 10、焦點框改 JS(保留);lane contain、方向偏置、lane 撐高(拿掉)。",
-        "2026-12-14 協調者截圖(1200×560、deviceScaleFactor 2、強制 15px 常駐捲軸幾何,腳本同資料夾 shots.mjs):design-system-components-datatable-展示--pinned-columns 在 main(90891756)水平捲軸只在中間段、直捲軸夾在中間與右釘選欄之間;A(7dd88502 建置 sb-7dd)與 B(建置 sb-B12)靜止畫面相同:水平捲軸一整條跨過釘選欄、直捲軸在整表最右。 逐像素比對(pixelmatch threshold 0.1):pinned A 對 B 差異 0 像素、virtual-scroll A 對 B 0 像素;pinned main 對 A 差異 8399 像素,全在兩個捲軸所在範圍(CSS 座標 21,348–712,548 一帶)。差異圖同資料夾 diff-*.png。"
+        "2026-12-14 協調者截圖(1200×560、deviceScaleFactor 2、強制 15px 常駐捲軸幾何,腳本同資料夾 shots.mjs):design-system-components-datatable-展示--pinned-columns 在 main(90891756)水平捲軸只在中間段、直捲軸夾在中間與右釘選欄之間;A(7dd88502 建置 sb-7dd)與 B(建置 sb-B12)靜止畫面相同:水平捲軸一整條跨過釘選欄、直捲軸在整表最右。 逐像素比對(pixelmatch threshold 0.1):pinned A 對 B 差異 0 像素、virtual-scroll A 對 B 0 像素;pinned main 對 A 差異 8399 像素,全在兩個捲軸所在範圍(CSS 座標 21,348–712,548 一帶)。差異圖同資料夾 diff-*.png。",
+        "2026-12-14 user 回覆「你先把b最佳化，我在實機上跑完之後再決定」:A / B 先不選;B 的規格核對必修 B-1~B-9 與兩招最佳化(排程、延後繪製)做完後合回 pkg/b163,讓 Netlify 預覽是 B,user 實機跑完再決定。同一則 user 問「ag grid 的直捲軸也是在 header以下，對嗎？」:實測 ag-grid-community 37.0.0(ds163-work/aggrid37 示範頁 ?q=2,500 列)真正的捲動盒 .ag-grid-viewport(41–384)含表頭、自己的捲軸寬 0;看得見的直捲軸是另一個元素 .ag-body-vertical-scroll,上方墊一段表頭高的 spacer(41–90),捲軸從 90 = 表頭底開始 —— 是;A / B 的截圖(notes/b163/decision-shots/pinned-A.png)直捲軸同樣從表頭下方開始。又問「直捲軸和水平捲軸的樣式有ssot,對嗎」:有 —— 一般捲動區走 ScrollArea(scroll-area.spec.md:76-79:10px、--scrollbar-thumb → hover --scrollbar-thumb-hover,semantic.css:434-436);DataTable 是明文例外、走原生捲軸(scroll-area.spec.md:85;data-table.spec.md:365 禁 consumer 以 ::-webkit-scrollbar 覆寫);B 看得見的兩條捲軸是原生代理 [data-datatable-hscroll-proxy] / [data-datatable-vscroll-proxy],吃同一組規則(tbl2 fdbc7776 data-table.css:203-226)"
       ],
-      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
+      "verifiedAt": "908917564"
     }
   ]
 }
