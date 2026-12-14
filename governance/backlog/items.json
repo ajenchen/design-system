@@ -19220,6 +19220,53 @@
         }
       ],
       "verifiedAt": "908917564"
+    },
+    {
+      "id": "BL-516",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "rootCause": "upgrade-authenticates-release-only-via-github-and-sigstore",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-consumer"
+      },
+      "order": 87,
+      "orderReason": "你 2026-12-14 說有真實環境「只能安裝外部的 npm package,其他外網都是無法存取的」:0.1.0-beta.163 已讓這種環境建得起來,但下一次升級 sync-all 在那裡跑不完 → 0.1.0-beta.164 做,與 BL-514 同一批",
+      "title": "只連得到 npm 的環境(經內部鏡像或直連官方,GitHub / Sigstore 都不通)也能升級:sync-all 在該環境跑完、仍驗得出拿到的是 DS 正式發布的內容;直連官方 registry 時也能宣告封閉網路",
+      "suggestion": "1. 先查證(兩面實跑,不憑讀程式):(a) 只開 npm、其他外網全斷時,現行 sync-all 停在哪一步、錯誤訊息是什麼 —— 讀程式推得要 GitHub releases API(scripts/sync-all.mjs:1740)、Sigstore 信任根(tuf-repo-cdn.sigstore.dev)、鏡像沒轉送的端點再走 registry.npmjs.org(template docs/04-ds-upgrade.md:173);(b) 直連 registry.npmjs.org、沒有鏡像、Sigstore 不通時 setup:all 會不會在簽章檢查失敗 —— 讀程式推得會(scripts/lib/governance-dependency-bootstrap.mjs 沒鏡像時跑 npm audit signatures,它一律先取 Sigstore 信任根),而 governance/npm-registry.json 寫官方網址會被拒(scripts/lib/npm-registry-mirror.mjs「names the official registry」那行),所以這種環境目前沒辦法宣告封閉網路。2. 升級:消費者明確宣告後,sync-all 只靠 npm 拿得到的東西驗證發布內容(例:驗證所需的發布清單隨 npm 套件一起發布、以 registry 簽章驗;連不到 Sigstore 時來源證明照安裝的封閉網路規則改成提醒、不擋);沒宣告照舊 fail closed,不做連不到就自動降級。做法先列出每一個外連各自保證什麼、拿掉後由什麼補上,寫進規則住處。3. 直連官方 registry 也能宣告封閉網路(設定形狀由實作者照既有 npm-registry.json 契約定,不另開新設定檔)。4. DS CI 加回合:只開 npm(鏡像)、其他全斷 → 用 0.1.0-beta.163 建的專案 sync-all 升到候選版並建置成功;直連官方的變體;對照組:沒宣告要紅。可併進 BL-514 的共用安裝驗證,不留兩份。5. 文件:template docs/04-ds-upgrade.md:173 與 README「Company npm registry mirror」改寫,一處寫、其他放指向。6. 發版後照 consumer-feedback-triage Step 7 告知 TT。",
+      "source": [
+        {
+          "date": "2026-12-14",
+          "quote": "所以其實該offline模式可以sync all嗎？",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        },
+        {
+          "date": "2026-12-14",
+          "quote": "有一個真實環境是只能安裝外部的 npm package,其他外網都是無法存取的",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session)"
+        }
+      ],
+      "evidence": [
+        "2026-12-14 讀 hotfix 分支 pkg/hotfix-163(62f2fb01):scripts/lib/governance-dependency-bootstrap.mjs:1655 註明封閉網路宣告只在 setup 的兩個呼叫端生效、升級重建照舊連不到就 fail closed;template docs/04-ds-upgrade.md:173 寫 closedNetwork 只管 setup,升級仍要 tuf-repo-cdn.sigstore.dev、鏡像沒轉送時的 registry.npmjs.org 與 GitHub;scripts/sync-all.mjs:1740 讀 api.github.com releases。",
+        "2026-12-14 DS CI 的封閉網路回合(scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs registryModeRound)證明的是全新專案 init → setup:all → build 只靠鏡像跑得完(HTTPS_PROXY 指向沒人聽的埠模擬),不含升級。",
+        "2026-12-14 已請 hotfix-163 在讀回後通知 TT 時問:那位封閉網路消費者有沒有同時連得到鏡像與外網的機器(有 → 可在那台跑 sync-all;沒有 → 本項)。"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "所以其實該offline模式可以sync all嗎？",
+          "state": "open",
+          "reason": "已答:不行,closedNetwork 只管安裝,升級要 GitHub 與 Sigstore;本項 suggestion 2 讓它可以"
+        },
+        {
+          "source": 1,
+          "sentence": "有一個真實環境是只能安裝外部的 npm package,其他外網都是無法存取的",
+          "state": "open",
+          "reason": "suggestion 1 先實跑查證這種環境卡在哪;2–4 讓安裝與升級都跑得完"
+        }
+      ],
+      "verifiedAt": "908917564"
     }
   ]
 }
