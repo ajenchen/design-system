@@ -18577,7 +18577,8 @@
         "2026-12-14 同族列舉(M10 同族全修):inject_pending_self_audit.sh:63-68 的 ACK 判定也拿對話紀錄最後 50 行裡 role=user 紀錄的最後 3 行文字當 user 的話 —— 方向是少注入(背景通知裡的「收到」會壓掉一次注入),不是 user 看得到的錯、CI 不紅、user 沒要求 → 價值閘不修,記在這裡",
         "2026-12-14 兩面對照:test_check_token_hygiene / code_quality / overlay_handcraft / story_compile_drift / post_edit_dispatcher / post_edit_contract_dispatcher 的既有違規格改成「寫入當下不出聲 + 同一筆重播列清單」;弄壞 _added_lines.sh:195 → token hygiene 6 格紅、還原全綠;test_auto_regen_ds_barrel.sh 15 / 15b / 15c(弄壞判法 → 15 紅);test_check_file_size_budget.sh 25a / 25e–25h(GROWS 恆 1 → 25a、25e 與 grow / edit / multi 三格紅;單格不比寫入前 → 25g 紅、25h 綠);test_session_start_governance_check.sh Test 22(不看 agent_id → subagent-not-silent 紅);test_check_propose_without_benchmark.sh Test 39–42(不看框 → 39–41 紅);test_stop_self_audit.sh Test 27b–27h(改回數所有 role=user → 27d、27h 紅,583 / 585)",
         "2026-12-14 包 3 自查:check_propose_without_benchmark.sh:85 的 PROMPT_HARNESS_FRAME_RE 與 scripts/lib/release-consent-language.mjs:80 userVoiceOfPrompt(清單 = release-workflow.json 的 nonUserFrames / nonUserPreambles,BL-014)判的是同一件事 —— 第二份(M23 / M17);預算用完沒改,交回協調者",
-        "2026-12-14 包 3 規格核對再驗(notes/b163/spec-check-hook.md 之後的複驗):scripts/data/hook-ci-replay-baseline.json 標「只准縮」,但沒有任何閘擋它變長 —— hook-ci-replay-invariant.mjs:10 只擋名單外的新違規、要求縮掉已不紅的格;--update-baseline(:581–592)把新違規寫進名單一起提交重播就綠;defense-health.mjs:236 FROZEN_LIST_FILES 只放 gate-reachability-baseline 與 goal-coverage,frozen-list-due.mjs 只看到期日,ci.yml:4211 只有註解。價值閘:user 看不到、CI 不紅、user 沒要求 → 不修,記在這裡(與本項「release:status 逐支列出既有違規」同一處可一起接)"
+        "2026-12-14 包 3 規格核對再驗(notes/b163/spec-check-hook.md 之後的複驗):scripts/data/hook-ci-replay-baseline.json 標「只准縮」,但沒有任何閘擋它變長 —— hook-ci-replay-invariant.mjs:10 只擋名單外的新違規、要求縮掉已不紅的格;--update-baseline(:581–592)把新違規寫進名單一起提交重播就綠;defense-health.mjs:236 FROZEN_LIST_FILES 只放 gate-reachability-baseline 與 goal-coverage,frozen-list-due.mjs 只看到期日,ci.yml:4211 只有註解。價值閘:user 看不到、CI 不紅、user 沒要求 → 不修,記在這裡(與本項「release:status 逐支列出既有違規」同一處可一起接)",
+        "2026-12-14 合回後 CI 紅與修正:41090ec4 把 check_file_size_budget.sh 改成「這次寫入讓它變長才出聲」,packages/governance/test/provider-adapter-generator.test.mjs:721–746 的範例仍是「原樣重寫 item-anatomy.spec.md」→ 新規則下不出聲、JSON.parse 拿到空字串;83c0c975 起 CI「Governance control plane」紅(4341eb36 同)。a75f3115 改成兩面:原樣重寫兩個 provider 都不出聲 + 在正文多寫一行(檔尾「## 被引用(auto-maintained」段不計手寫量,接在檔尾的一行會被排除)走只提醒那條、兩個 provider 各自翻成原生欄位;現行 hook exit 0、換回 41090ec4^ 的 hook exit 1(紅在「unchanged stays silent」)。經過:包 3 收據(rev6 tmp/receipt-hook.json)[28] Governance control-plane suites 是環境前提不成立的 SKIP(工具設計 = 由 CI 判,沒驗 ≠ 過);合回 44c28bae 只抽跑 bash -n / owner-claims / sync-ds-canonical / gate-reachability / hooks:test,沒補跑這一步;推送後協調者讀 4341eb36 的 CI 時還在 pending(0 failing),沒有再讀回,83c0c975 的紅隔約兩小時、由 parity 包收據撞到才發現。價值閘:CI 紅(②)已修;不加新閘 —— 工具已把 SKIP 交給 CI,漏的是協調者「推送 → 讀回 CI」沒讀到終局(work-process.md「合回點」),照流程做到底即可。"
       ],
       "verifiedAt": "908917564"
     },
@@ -18817,7 +18818,8 @@
         "2026-12-14 user 回覆「你先把b最佳化，我在實機上跑完之後再決定」:A / B 先不選;B 的規格核對必修 B-1~B-9 與兩招最佳化(排程、延後繪製)做完後合回 pkg/b163,讓 Netlify 預覽是 B,user 實機跑完再決定。同一則 user 問「ag grid 的直捲軸也是在 header以下，對嗎？」:實測 ag-grid-community 37.0.0(ds163-work/aggrid37 示範頁 ?q=2,500 列)真正的捲動盒 .ag-grid-viewport(41–384)含表頭、自己的捲軸寬 0;看得見的直捲軸是另一個元素 .ag-body-vertical-scroll,上方墊一段表頭高的 spacer(41–90),捲軸從 90 = 表頭底開始 —— 是;A / B 的截圖(notes/b163/decision-shots/pinned-A.png)直捲軸同樣從表頭下方開始。又問「直捲軸和水平捲軸的樣式有ssot,對嗎」:有 —— 一般捲動區走 ScrollArea(scroll-area.spec.md:76-79:10px、--scrollbar-thumb → hover --scrollbar-thumb-hover,semantic.css:434-436);DataTable 是明文例外、走原生捲軸(scroll-area.spec.md:85;data-table.spec.md:365 禁 consumer 以 ::-webkit-scrollbar 覆寫);B 看得見的兩條捲軸是原生代理 [data-datatable-hscroll-proxy] / [data-datatable-vscroll-proxy],吃同一組規則(tbl2 fdbc7776 data-table.css:203-226)",
         "2026-12-14 更正(user 問「所以知道root cause了？」後查):協調者 2026-12-13 16:33 對話裡的決策草稿寫「兩個做法看得見的部分一樣…Tab 順序和點擊都跟 main 一樣」,點擊那半句沒量過 —— B 點唯讀格後焦點留在 BODY、起點版進中間捲動盒(B-11),這半句不實。正式決策頁(notes/b163/decision-page-b163.md)與正本沒有這句,決策頁只寫「淺色模式下 A 和 B 的靜止畫面逐像素相同」,範圍正確",
         "2026-12-14 表格內欄位對照(起點 ff73b1e2 對 B fdbc7776;10 則格內欄位範例逐格靜止 / 滑過 / 點進編輯含浮層,強制 15px 捲軸 1280×800):淺色、深色各 136 張,各 124 相同、12 不同,12 張全歸 B-10(根節點 2px 內描邊被黏頂表頭與釘選 lane 蓋掉內側 1px)與 B-11(點唯讀格後焦點留在 BODY);編輯框幾何 / 焦點 / 浮層 63 筆兩色各 57 相同,6 筆 = B-11 焦點落點 + in-field-width 第 5 表欄寬(B 160/120/100 = 宣告值,起點 161/121/101);field-open-border / data-table-click-outside / data-table-in-field-width 兩版 0 錯;data-table-invariants 起點 1816、B 1806 全過,格內編輯相關(I1–I4、I14、I24、I33–I36、I39、I40、I45、I46、I50、I52)1121 條兩版逐條同名同數,差的只有捲動結構條目(I11b、I12、I13b、I16、I17、I18、I19、I28、I37、I58:兩盒同步 / 讓位帶換成單盒 / 代理捲軸)。工具與輸出:協調者 $TMPDIR/fieldcheck/",
-        "2026-12-14 B-12(user 截圖問勾選框蓋住外框):probe-ring.mjs 沿四邊逐點量 inline-edit,main 90891756 與起點 ff73b1e2 中間捲動盒焦點框右緣 4 列各被蓋 14px(button[checkbox][data-bool-stretch],所在圖層 div[cell] position:relative);B 停點框 .dtScrollStopRing 同位仍被蓋 3/9/3/9px。與 B-10 同根因,派 B 實作者一起修(框改獨立最上層);DS 全域見 BL-510"
+        "2026-12-14 B-12(user 截圖問勾選框蓋住外框):probe-ring.mjs 沿四邊逐點量 inline-edit,main 90891756 與起點 ff73b1e2 中間捲動盒焦點框右緣 4 列各被蓋 14px(button[checkbox][data-bool-stretch],所在圖層 div[cell] position:relative);B 停點框 .dtScrollStopRing 同位仍被蓋 3/9/3/9px。與 B-10 同根因,派 B 實作者一起修(框改獨立最上層);DS 全域見 BL-510",
+        "2026-12-14 更正(B 實作者 09:50 抓到):協調者 probe-ring.mjs 沒有對照組 —— 框色 --ring 與勾選後勾選框底色 --primary 同色(淺 0065ea、深 1982ff),實心那幾列聚焦前後截圖無差,被誤判「被蓋」;上一條寫的「B fdbc7776 .dtScrollStopRing 同框位仍被蓋 3/9/3/9px」不實(那 3/9px 正是勾選框實心列,抗鋸齒列聚焦後有變 = 框畫在勾選框之上)。洋紅框加嚴版(probe-ring2.mjs:--ring 改 rgb(255,0,255)、內側兩格少一格即缺、排除圓角 8px)全掃:B 修前 fdbc7776 與 B 2e3c4f41 停點框淺深色 0 被蓋;main 90891756 inline-edit 停點框(中間捲動盒 outline)右緣 4 列各 16px 被 div[cell](relative)蓋 —— 真的;main spreadsheet-cursor-contract 根節點框右內側 233px、底邊 8px 被捲動盒蓋。B 的疊放:停點框 = bodyRef 內 absolute z3,勾選框所在列容器 isolation:isolate z auto 整個排在 z0 層,在框下;B-10 根節點框 B 修前頂邊被 columnheader 蓋 1232px、B 2e3c4f41 淺深色 0。B-12 撤回必修;統一框層照價值閘不修(洋紅全掃 0 被蓋);I32 擴洋紅沿四邊逐點當回歸防線。量具教訓:量顏色前先用與內容不同色的框做兩面對照(M32 對照組)"
       ],
       "verifiedAt": "908917564"
     },
@@ -18869,7 +18871,8 @@
         "163 其他改到元件的項目盤點:套件升級有 1270 則靜態逐像素(1269 相同)、浮層動畫有 9 個浮層 4 個時間點逐像素、提示層減重有選單逐列 outerHTML / 讀屏樹 / 像素 / 滑過時間;缺的兩處見 BL-481 evidence(2026-12-14 盤點那條)",
         "2026-12-14 查證(user 問「所以知道root cause了？」):同族第二次 —— BL-329(0.1.0-beta.162)是同一盲點(檢視頁只拍靜止圖、滑過 / 點擊才出現的改動拍不到),當時只修檢視頁(user-review-page.mjs、test-visual-audit-interaction.mjs),沒擴到「驗證改動有沒有改壞」這側;依 meta-patterns「同一族第二次出現 → 補機械強制面」,本項建議 (2) 必做成交件缺對照就擋",
         "2026-12-14 第 5 處缺對照:d42c4b42 表格升 TanStack Table 9(大版本)commit 寫「範例欄定義機械替換，畫面不變」,證明只有檢查綠燈(data-table-invariants 抓到 autoResetExpanded 後修);協調者補跑 main 90891756 → ff73b1e2 同一套逐格對照(10 則格內欄位範例):淺色、深色各 136 張全部相同,編輯框幾何 / 焦點 / 浮層 63 筆兩色全部相同 —— 格內欄位這一段升級沒改壞;77 則全範例的逐狀態對照在 B 最終建置上一起跑(main / 起點 / B);A(7dd88502)也跑同一套",
-        "2026-12-14 量具抽樣也是同一病:B 實作者 B-10 量具取 7 個點,剛好沒取到右緣被裁勾選框那幾列,起點版判全綠;全邊逐點掃(probe-ring.mjs)才量到 main 起就被蓋 14px(BL-510)"
+        "2026-12-14 量具抽樣也是同一病:B 實作者 B-10 量具取 7 個點,剛好沒取到右緣被裁勾選框那幾列,起點版判全綠;全邊逐點掃(probe-ring.mjs)才量到 main 起就被蓋 14px(BL-510)",
+        "2026-12-14 同一病再一次(協調者自己):probe-ring.mjs 判「框有沒有畫出來」只看聚焦前後兩張的差,沒證明它分得出「框色 = 底下內容色」—— 勾選後勾選框與框同為 --primary,誤判 B 被蓋並已對 user 說出口(已更正)。逐狀態對照工具收進 repo 時,顏色類判定一律先換成內容不會用到的顏色(洋紅)並附故意弄壞的對照組"
       ],
       "quoteCoverage": [
         {
@@ -18905,7 +18908,7 @@
       },
       "order": 83,
       "orderReason": "你 2026-12-14 截圖問勾選框蓋住表格外框：已出貨版就有、依焦點框正本要整圈看得見，0.1.0-beta.163 修",
-      "title": "捲動區的內描邊焦點框被裡面設了定位的內容蓋掉:表格(已出貨 0.1.0-beta.162 起)右緣被裁一半的勾選框蓋住外框、每列 14px;黏頂表頭與釘選欄也蓋(B-10);同寫法還有 ScrollArea 捲動區與 AppShell 主內容區",
+      "title": "捲動區的內描邊焦點框被裡面設了定位的內容蓋掉:表格(已出貨 0.1.0-beta.162 起)右緣格子蓋住捲動區外框、每列 16px,試算表範例根節點框右側 233px 被捲動盒蓋;B(單盒結構 + B-10)已量到 0 被蓋;同寫法還有 ScrollArea 捲動區與 AppShell 主內容區待掃",
       "suggestion": "框不要畫成捲動區自己的 outline(base.css:144 focus-ring-inset 在捲動區上),改畫在疊在捲動區上方的獨立層:不跟內容捲、pointer-events:none、z-index 高過表頭 / 釘選 lane / 格子內容;DataTable 在 B 一起修(B-12,停點框與試算表根節點框同一套)。DS 全域:probe-ring.mjs 全掃 77 則 DataTable 範例 × main / 起點 / B,並擴到 scroll-area.tsx:81 與 app-shell.tsx:699 的範例;有被蓋的照同一做法修，做法若要抽成共用框層就收進 base.css / focus-canonical.md 同一處。量具沿四邊逐點、不抽樣，附兩面對照(修前紅、修後綠，淺深色);擴既有閘(data-table-invariants I32 / scroll-area-tab-stop)擋回歸",
       "source": [
         {
@@ -18937,7 +18940,8 @@
       "evidence": [
         "2026-12-14 probe-ring.mjs(協調者 $TMPDIR/fieldcheck/,鍵盤模式聚焦停點拍一張、移開焦點拍一張，差 = 框實際像素，沿四邊逐點):inline-edit main 90891756 / ff73b1e2 右緣 4 段各 14px 被 button[checkbox][data-bool-stretch] 蓋(圖層 div[cell] relative、z auto);B fdbc7776 .dtScrollStopRing 同框位 3/9/3/9px。輸出 ring-inline-rev5-main.json / ring-inline-rev6.json / ring-inline-rev4.json",
         "依據:packages/design-system/ds-canonical/references/focus-canonical.md:218(位置被裁切 / 貼鄰居 → 往內 outline-offset -2px)、data-table.spec.md:637(試算表根節點 2px --ring 往內)",
-        "同寫法:scroll-area.tsx:81 viewport、app-shell.tsx:699 主內容區都是 focus-visible:focus-ring-inset 畫在捲動區上(rev4 grep)"
+        "同寫法:scroll-area.tsx:81 viewport、app-shell.tsx:699 主內容區都是 focus-visible:focus-ring-inset 畫在捲動區上(rev4 grep)",
+        "2026-12-14 更正(B 實作者 09:50 抓到):協調者 probe-ring.mjs 沒有對照組 —— 框色 --ring 與勾選後勾選框底色 --primary 同色(淺 0065ea、深 1982ff),實心那幾列聚焦前後截圖無差,被誤判「被蓋」;上一條寫的「B fdbc7776 .dtScrollStopRing 同框位仍被蓋 3/9/3/9px」不實(那 3/9px 正是勾選框實心列,抗鋸齒列聚焦後有變 = 框畫在勾選框之上)。洋紅框加嚴版(probe-ring2.mjs:--ring 改 rgb(255,0,255)、內側兩格少一格即缺、排除圓角 8px)全掃:B 修前 fdbc7776 與 B 2e3c4f41 停點框淺深色 0 被蓋;main 90891756 inline-edit 停點框(中間捲動盒 outline)右緣 4 列各 16px 被 div[cell](relative)蓋 —— 真的;main spreadsheet-cursor-contract 根節點框右內側 233px、底邊 8px 被捲動盒蓋。B 的疊放:停點框 = bodyRef 內 absolute z3,勾選框所在列容器 isolation:isolate z auto 整個排在 z0 層,在框下;B-10 根節點框 B 修前頂邊被 columnheader 蓋 1232px、B 2e3c4f41 淺深色 0。B-12 撤回必修;統一框層照價值閘不修(洋紅全掃 0 被蓋);I32 擴洋紅沿四邊逐點當回歸防線。量具教訓:量顏色前先用與內容不同色的框做兩面對照(M32 對照組)"
       ],
       "verifiedAt": "908917564"
     }
