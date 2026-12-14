@@ -18103,7 +18103,7 @@
     {
       "id": "BL-481",
       "oldIds": [],
-      "title": "元件效能對標世界級設計系統:對話框與全部元件已盤點、≥ 3 家一手來源已比,長清單截斷提示層已減重(300 列 DropdownMenu 76 → 52ms、Select 76 → 58ms);剩 Select 再降 5ms(Radix Root 也不掛)、長清單虛擬化(user 決定)與真瀏覽器每幀時間",
+      "title": "元件效能對標世界級設計系統:對話框與 DataTable 以外全部元件已盤點、≥ 3 家一手來源已比,長清單截斷提示層已減重(300 列 DropdownMenu 76 → 52ms、Select 76 → 58ms);只剩 Select 再降 5ms(Radix Root 也不掛)、DataTable 同一套量法再做一次(表格捲動結構定案合回後:首次渲染 / 排序篩選 / 格內編輯 / 欄寬)、真瀏覽器每幀時間、兩處改前改後對照補做(見 BL-509);長清單虛擬化已拆到 BL-505",
       "kind": "user-directed",
       "source": [
         {
@@ -18144,7 +18144,9 @@
         "2026-12-13 第二輪修正的修前修後相同證據(parity.mjs / frames.mjs / focus-parity.mjs / force-parity.mjs,原始輸出在交接資料夾 component-perf/):60 列 DropdownMenu 與 Select 每列 outerHTML 0 列不同;讀屏樹(CDP getFullAXTree)截斷時 433 / 439 個節點、沒截斷時 253 / 259 個節點 0 個不同(第一版漏了 Radix 給 span 的 onClick,每列少一個 generic 節點,被這項抓到後補空 onClick);打開整頁 0 像素差(寬 110px 全截斷、400px 全沒截斷);Select 截斷滑過出提示 修前 517ms / 修後 519ms(最後一版 513 / 509ms)、提示文字相同、提示開著時整頁 0 像素差(DropdownMenu 列內層 pointer-events-none,兩邊都不出提示);進場 7 個時間點逐幀 0 像素差;出場 7 張中 6 張 0、75ms 一張 1005 像素在清單捲軸(滑鼠離開後捲軸消失的時刻差不到 25ms,不在提示上);鍵盤 ArrowDown 經過截斷列兩邊都不出提示;沒截斷滑過 1.5 秒兩邊都不出提示;forceMount 內容兩邊都不掛。npm run build:lib exit 0;TooltipContent 六個預設值兩層都寫、讀同一組 overlay-geometry 常數(只寫內層時 public-surface-invariant 抓到 6 筆「預設不見」,只寫外層時 overlay-placement-ssot-invariant P1 抓到 4 筆「沒有預設值的參數」;現兩支閘與 --selftest 綠)。最後一個 commit 建的 Storybook 手動跑 npm run test:open-close-motion(含 N0 與 Tooltip 進退場):現況綠、對照組會紅。 第二輪規格核對後加比:核對者的探針 10 個情境(傳 style、壓住後直接變 open={true}、晚到的 onOpenChange、ref、壓住時鍵盤進出、讀屏描述、點擊、非受控等)× 一般模式 / StrictMode = 20 組,比觸發點屬性、提示文字、提示位置與大小、焦點、ref、例外與事件紀錄 → 修前(e39736fe)對修後 20 組全部相同(7f4219c2 有 5 組例外 + 樹卸掉:傳 style 的兩個情境 × 兩種模式、壓住後直接變 open={true} 的 StrictMode,已修)。",
         "2026-12-13 第二輪 Tabs 行內動作捲動(tabs.tsx:781-810)量到:Storybook 範例墊高 6000px、每幀捲 50px 共 60 次、CPU 4 倍、3 次中位數 —— 帶後綴(1 個行內動作)主執行緒 RunTask 223.4ms、scroll 派送合計 16.9ms、單次最長 1.02ms(3 次最多 1.13);對照「預設」(沒有行內動作)84.7 / 6.7 / 0.60ms;ContextMenu 檢視分頁(3 個)119.6 / 7.7 / 0.90ms。整幀主執行緒最多約 3.7ms、單次事件 ≤ 1.13ms,都在 10ms 以下 → 不修。",
         "2026-12-13 第二輪長清單虛擬化研究(只研究):修正後 CPU 4 倍 N=3 —— DropdownMenu 1000 / 3000 列打開 500.1 / 1379.4ms(裸 Radix 258.8 / 692.2)、Esc 405.5 / 1205.8ms(裸 106.0 / 285.8);Select 1000 / 3000 列打開 494.9 / 1472.8ms(裸 cmdk 170.1 / 460.6)、篩選 143.6 / 977.2ms(裸 39.5 / 137.6)。四家:Ant Select virtual 預設 true(listHeight 256);MUI Autocomplete、React Aria <Virtualizer>、cmdk(「Good performance up to 2,000-3,000 items」)都是選用。虛擬化會改:Home / End(cmdk getValidItems() 用 querySelectorAll、Radix Menu 2.2.4 dist/index.mjs:354-358 用已掛上的項目集合 → 只到已畫出的列)、讀屏「共幾項」(WAI-ARIA 1.2:aria-setsize / aria-posinset「Not required if all elements in the set are present in the DOM」→ 虛擬化後每列要自己標)、瀏覽器頁內搜尋找不到沒畫出的列 → 屬 user 決定(scope product-ui-ux-decision,AGENTS.md#canonical-decision-authority):要不要虛擬化、預設開 / 超過 N 列才開 / consumer 自己開。",
-        "2026-12-13 第二輪規格核對必修 1、2(pkg/b163-perf 63770f61,components/Tooltip/tooltip.tsx):7f4219c2 的觸發點轉接有兩種停不下來的重繪(React「Maximum update depth exceeded」、整棵樹卸掉、觸發點消失;修前 e39736fe 正常)。① 傳 style 給 TooltipTrigger(一般模式與 StrictMode):Radix 外層 PopperAnchor 以 Slot 合併 props,每次重繪產生新的 style 物件(@radix-ui/react-slot 1.5.3 dist/index.mjs:96-97),Object.is 逐鍵比永遠判成變了 → 比對改成跟 React 更新 DOM 同一個判法(sameRelayValue:一層純物件逐鍵比)。② StrictMode 下從壓住(open={false}、沒有 onOpenChange)直接變 open={true}:StrictMode 為新掛上的 TriggerBridge 重跑 layout effect 是在 passive 階段、以 Default 優先序送出(react-dom 18.3.1 cjs/react-dom.development.js:27095 commitDoubleInvokeEffectsInDEV、:27016),之後的同步更新重繪時跳過它、把後面的更新從舊 base 重放(updateReducer :15748 起),updater 每次重放回傳新物件 → 停不下來;只拿掉那一次送出 → 迴圈消失(因果對照)→ 改成跟上一次送出的值(lastRelayed ref)比、不同才 setRelayed(值)。CI 防線:擴 scripts/gates/browser/overlay-placement-invariant.mjs T 列(另打包 React 開發版小 harness,一般模式與 StrictMode 各掛):T-trigger-style、T-suppressed-open + 對照列 C-trigger-strict-dev(StrictMode 掛載 effect 跑 2 次);--root=7f4219c2 的樹 → 兩列紅、其餘 29 列綠;現行原始碼與 e39736fe 的樹 31 列全綠;--selftest 加 tooltip-relay-style-identity / tooltip-relay-updater-replay 兩個突變,15 個突變各自剛好紅該紅的列、契約 28 條全覆蓋、exit 0(等上限用全閘既有的 WAIT_CAP_MS,不另設門檻;gate-reachability-invariant exit 0)。修好後同量法重量(交錯 15 輪 × 兩趟,機器負載 7–11、三個建置整批變慢,絕對值不比目標):300 列 DropdownMenu 修前 100.1 / 93.5、修後 72.1 / 65.8、消融 64.9 / 57.9ms;Select 101.1 / 100.7、77.0 / 74.5、62.5 / 62.9ms;提示層剩下的成本比例(修後 − 消融)÷(修前 − 消融)DropdownMenu 20% / 22%、Select 38% / 31%,與修之前(20% / 35%)同一水準;轉接只在提示活著時才跑,長清單打開時壓住的列不掛 TriggerBridge,打開這條路的程式沒變。全部截斷(列寬 110px)10 輪:DropdownMenu 打開 92.4 → 68.0、Esc 關閉 50.3 → 51.7ms;Select 打開 96.1 → 64.7、Esc 59.0 → 62.5ms(+3.5ms,核對者 5 輪的 +12ms 沒重現;全部截斷時每列提示都活著、關閉多卸 Radix Trigger 與內容,10ms 以下不修)。原始輸出在交接資料夾 component-perf/out/。"
+        "2026-12-13 第二輪規格核對必修 1、2(pkg/b163-perf 63770f61,components/Tooltip/tooltip.tsx):7f4219c2 的觸發點轉接有兩種停不下來的重繪(React「Maximum update depth exceeded」、整棵樹卸掉、觸發點消失;修前 e39736fe 正常)。① 傳 style 給 TooltipTrigger(一般模式與 StrictMode):Radix 外層 PopperAnchor 以 Slot 合併 props,每次重繪產生新的 style 物件(@radix-ui/react-slot 1.5.3 dist/index.mjs:96-97),Object.is 逐鍵比永遠判成變了 → 比對改成跟 React 更新 DOM 同一個判法(sameRelayValue:一層純物件逐鍵比)。② StrictMode 下從壓住(open={false}、沒有 onOpenChange)直接變 open={true}:StrictMode 為新掛上的 TriggerBridge 重跑 layout effect 是在 passive 階段、以 Default 優先序送出(react-dom 18.3.1 cjs/react-dom.development.js:27095 commitDoubleInvokeEffectsInDEV、:27016),之後的同步更新重繪時跳過它、把後面的更新從舊 base 重放(updateReducer :15748 起),updater 每次重放回傳新物件 → 停不下來;只拿掉那一次送出 → 迴圈消失(因果對照)→ 改成跟上一次送出的值(lastRelayed ref)比、不同才 setRelayed(值)。CI 防線:擴 scripts/gates/browser/overlay-placement-invariant.mjs T 列(另打包 React 開發版小 harness,一般模式與 StrictMode 各掛):T-trigger-style、T-suppressed-open + 對照列 C-trigger-strict-dev(StrictMode 掛載 effect 跑 2 次);--root=7f4219c2 的樹 → 兩列紅、其餘 29 列綠;現行原始碼與 e39736fe 的樹 31 列全綠;--selftest 加 tooltip-relay-style-identity / tooltip-relay-updater-replay 兩個突變,15 個突變各自剛好紅該紅的列、契約 28 條全覆蓋、exit 0(等上限用全閘既有的 WAIT_CAP_MS,不另設門檻;gate-reachability-invariant exit 0)。修好後同量法重量(交錯 15 輪 × 兩趟,機器負載 7–11、三個建置整批變慢,絕對值不比目標):300 列 DropdownMenu 修前 100.1 / 93.5、修後 72.1 / 65.8、消融 64.9 / 57.9ms;Select 101.1 / 100.7、77.0 / 74.5、62.5 / 62.9ms;提示層剩下的成本比例(修後 − 消融)÷(修前 − 消融)DropdownMenu 20% / 22%、Select 38% / 31%,與修之前(20% / 35%)同一水準;轉接只在提示活著時才跑,長清單打開時壓住的列不掛 TriggerBridge,打開這條路的程式沒變。全部截斷(列寬 110px)10 輪:DropdownMenu 打開 92.4 → 68.0、Esc 關閉 50.3 → 51.7ms;Select 打開 96.1 → 64.7、Esc 59.0 → 62.5ms(+3.5ms,核對者 5 輪的 +12ms 沒重現;全部截斷時每列提示都活著、關閉多卸 Radix Trigger 與內容,10ms 以下不修)。原始輸出在交接資料夾 component-perf/out/。",
+        "2026-12-14 user 問「此外我們有元件效能的那項任務，最終會檢查表格嗎？還是你再重做表格的時候就會順手檢查？」:照 evidence[10] 已排「表格結構定案合回後同一套量法再做一次」,這次把它寫進標題的只剩清單(原標題漏列、而且還寫著已由 user 決定的虛擬化)",
+        "2026-12-14 協調者盤點 163 改到元件的每一項有沒有改前改後對照:提示層減重的對照只做了 DropdownMenu / Select(evidence[15]),同一改動用在 Tag、Chip、DatePicker、行事曆事件塊、Sidebar 收合列、DataTable 字串格的截斷提示沒有逐一比滑過出提示;對話框開啟不在掛載當下讀版面,報告原訂「首幀截圖兩面對照證明不閃」(governance/planning/2026-12-13-bl481-dialog-open-close-performance.md:248、:253),實際只寫推理「晚一幀都看不出來」(:307),沒有截圖。兩處都併入 BL-509 補做"
       ],
       "order": 78,
       "orderReason": "你 2026-12-13 同一句交代(表格升級之後提到),0.1.0-beta.163 起一起做",
@@ -18813,6 +18815,75 @@
         "2026-12-14 圖層實測(同上報告「圖層對標結論」):AG 37.0.0 每列左右釘選段各自一層 sticky(.ag-grid-pinned-left-cells / -right-cells,38 + 38 層,另 37 層 .ag-row 因重疊升層),B 每列 2.15 層、AG 每列 2.03 層 —— B 多出的露白是照 AG 結構本身的成本。試過且有加 / 不加兩面量測的手法:列位置寫 top、緩衝固定 10、焦點框改 JS(保留);lane contain、方向偏置、lane 撐高(拿掉)。",
         "2026-12-14 協調者截圖(1200×560、deviceScaleFactor 2、強制 15px 常駐捲軸幾何,腳本同資料夾 shots.mjs):design-system-components-datatable-展示--pinned-columns 在 main(90891756)水平捲軸只在中間段、直捲軸夾在中間與右釘選欄之間;A(7dd88502 建置 sb-7dd)與 B(建置 sb-B12)靜止畫面相同:水平捲軸一整條跨過釘選欄、直捲軸在整表最右。 逐像素比對(pixelmatch threshold 0.1):pinned A 對 B 差異 0 像素、virtual-scroll A 對 B 0 像素;pinned main 對 A 差異 8399 像素,全在兩個捲軸所在範圍(CSS 座標 21,348–712,548 一帶)。差異圖同資料夾 diff-*.png。",
         "2026-12-14 user 回覆「你先把b最佳化，我在實機上跑完之後再決定」:A / B 先不選;B 的規格核對必修 B-1~B-9 與兩招最佳化(排程、延後繪製)做完後合回 pkg/b163,讓 Netlify 預覽是 B,user 實機跑完再決定。同一則 user 問「ag grid 的直捲軸也是在 header以下，對嗎？」:實測 ag-grid-community 37.0.0(ds163-work/aggrid37 示範頁 ?q=2,500 列)真正的捲動盒 .ag-grid-viewport(41–384)含表頭、自己的捲軸寬 0;看得見的直捲軸是另一個元素 .ag-body-vertical-scroll,上方墊一段表頭高的 spacer(41–90),捲軸從 90 = 表頭底開始 —— 是;A / B 的截圖(notes/b163/decision-shots/pinned-A.png)直捲軸同樣從表頭下方開始。又問「直捲軸和水平捲軸的樣式有ssot,對嗎」:有 —— 一般捲動區走 ScrollArea(scroll-area.spec.md:76-79:10px、--scrollbar-thumb → hover --scrollbar-thumb-hover,semantic.css:434-436);DataTable 是明文例外、走原生捲軸(scroll-area.spec.md:85;data-table.spec.md:365 禁 consumer 以 ::-webkit-scrollbar 覆寫);B 看得見的兩條捲軸是原生代理 [data-datatable-hscroll-proxy] / [data-datatable-vscroll-proxy],吃同一組規則(tbl2 fdbc7776 data-table.css:203-226)"
+      ],
+      "verifiedAt": "908917564"
+    },
+    {
+      "id": "BL-508",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "①",
+      "rootCause": "npm-latest-frozen-at-old-prerelease",
+      "goalLink": {
+        "none": "產品發佈的版本標籤,不屬治理目標覆蓋表任何一塊"
+      },
+      "title": "npm 不指定版本安裝會裝到 0.1.0-beta.96(2026-07-29),落後 66 版:試用版只掛 beta 標籤、latest 從 7 月底沒再動;README 第 6 行正是叫人不指定版本裝",
+      "suggestion": "沒有正式版之前,每次發版同時把 beta 與 latest 移到這一版;有正式版(非 prerelease)之後 latest 只給正式版、試用版只掛 beta(npm-dist-tag.md:50-51 的一般做法)。改 scripts/tools/build-release-bom.mjs:383 的標籤決定、release-bom.schema.json、release-npm-promote.mjs 與讀回(finalize-verify / readback)兩個標籤都驗;README:6 改 npm install -E、docs/figma-make-setup.md:10 / :13 / :84 過時說法同步改;發版流程測試附兩面(有正式版 / 沒有正式版)。不動 162 已出貨的標籤,163 發版時 latest 一起移到 163",
+      "evidence": [
+        "2026-12-14 user 問「此外，好奇安裝 npm package 的人預設會裝哪一版？是否應該要是最新？建議怎樣?」",
+        "2026-12-14 registry 讀回(curl registry.npmjs.org/-/package/<名>/dist-tags):@qijenchen/design-system、storybook-config、governance 三包 latest = 0.1.0-beta.96、beta = 0.1.0-beta.162;governance 另有 bootstrap = 0.1.0-beta.94。beta.96 發佈時間 2026-07-29T12:38:29Z",
+        "scripts/tools/build-release-bom.mjs:383 npmDistTag = 版號帶 - 就取試用名(beta)、否則 latest;release-npm-promote.mjs dist-tag add 只加這一個標籤",
+        "npm 官方 docs/lib/content/commands/npm-dist-tag.md:50-51(npm/cli latest 分支):不指定版本安裝 = latest;一般只把 latest 給正式版",
+        "不受影響:qijenchen-ds-init 與範本 / workspace 都寫確切版本(README:20、:27)"
+      ],
+      "verifiedAt": "908917564"
+    },
+    {
+      "id": "BL-509",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "in-progress",
+      "rootCause": "visible-unchanged-claim-verified-by-gates-only",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "order": 82,
+      "orderReason": "你 2026-12-14 問為何「是否有改壞」要你提醒:0.1.0-beta.163 補做並把逐狀態對照變成固定步驟",
+      "title": "宣稱「看得見的不變」的改動,只靠既有檢查綠燈當證明、沒有改前改後逐狀態對照:B 表格的兩個焦點差異(B-10、B-11)既有 1806 條表格檢查與三支欄位檢查全綠、靜態截圖看不出,是 user 問了才逐格比出來",
+      "suggestion": "(1) 163 補做:B 表格全部 story 淺色 + 深色逐狀態對照(B 實作者,交件附摘要)、BL-505 預設關三元件逐狀態對照(實作者)、BL-481 兩處(提示層其他截斷提示使用者的滑過出提示、對話框首幀)。(2) 變成固定步驟:凡宣稱看得見不變的改動,交件必附逐狀態對照收據(起點與修後兩份建置;靜止 / 滑過 / 點擊或進編輯 / 鍵盤後焦點 / 淺深色;逐像素 + 讀屏樹 + 焦點落點),規格核對逐項查收據;住處照 rules/work-process.md「迭代」帶量測證據改,能擴既有閘(ci-steps 或 merge-point --check-draft)擋缺收據就擴,工具收進 repo(現在在協調者暫存 $TMPDIR/fieldcheck/)。(3) 像素基準宣告前逐張對照說明原因,改壞的不准宣告",
+      "source": [
+        {
+          "date": "2026-12-14",
+          "quote": "為何是否有改壞還要我耳提面命？還是你本來其實就會檢查只是還沒檢查到？如果你本來就不會檢查的話，那是否還有其他地方也一樣忘記檢查？",
+          "ref": "DS 0.1.0-beta.163 對話(2026-12-14 協調者 session;在協調者回報 B 表格內欄位對照中途)"
+        }
+      ],
+      "evidence": [
+        "2026-12-14 B(fdbc7776)對起點 ff73b1e2 表格內欄位對照:淺色 136 張逐格截圖 124 相同、編輯框幾何 / 焦點 / 浮層 63 筆 57 相同;差異全歸兩類焦點問題 → B-10 試算表根節點 2px 內描邊被黏頂表頭與釘選 lane 蓋掉內側 1px(違 data-table.spec.md:637)、B-11 點唯讀格後焦點留在 BODY(起點版進中間區捲動盒);兩者 B 上 data-table-invariants 1806 條全過、field-open-border / data-table-click-outside / data-table-in-field-width 全綠。工具與輸出:協調者 $TMPDIR/fieldcheck/、notes/b163/overnight-2026-12-14.md 09:00",
+        "2026-12-14 原本的驗證只有規格核對 + 改到的檔在 CI 對應的檢查 + 合併前全套(含全站靜態像素基準);B 改了 data-table-invariants.mjs 586 行,原本也沒人查有沒有放寬(這次逐段查:格內編輯段只換找列 / 捲動區的選擇器,判定沒放寬)",
+        "163 其他改到元件的項目盤點:套件升級有 1270 則靜態逐像素(1269 相同)、浮層動畫有 9 個浮層 4 個時間點逐像素、提示層減重有選單逐列 outerHTML / 讀屏樹 / 像素 / 滑過時間;缺的兩處見 BL-481 evidence(2026-12-14 盤點那條)"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "為何是否有改壞還要我耳提面命？",
+          "state": "open",
+          "reason": "問句,2026-12-14 對話已答(原本只有規格核對 + CI 檢查,沒有改前改後逐狀態對照);要改的是建議 (2) 的固定步驟,還沒落地"
+        },
+        {
+          "source": 0,
+          "sentence": "還是你本來其實就會檢查只是還沒檢查到？",
+          "state": "open",
+          "reason": "問句,2026-12-14 對話已答(逐格對照本來不會做);落地同上一句"
+        },
+        {
+          "source": 0,
+          "sentence": "如果你本來就不會檢查的話，那是否還有其他地方也一樣忘記檢查？",
+          "state": "open",
+          "reason": "163 盤點出 B 表格其他部分、BL-505 預設關、BL-481 兩處,建議 (1) 補做中,還沒落地"
+        }
       ],
       "verifiedAt": "908917564"
     }
