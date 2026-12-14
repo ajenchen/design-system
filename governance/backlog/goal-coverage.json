@@ -52,21 +52,22 @@
           "plain": "每批花費與產品佔比",
           "quote": "每做完一批會記花了多少 token、多少用在產品",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:25",
-          "means": [{"what": "每做完一批會記花了多少 token、多少用在產品", "ref": "governance/merge-points/ledger.json:3"}, {"what": "讀對話紀錄算每包花費、比派工預算", "ref": "scripts/tools/agent-token-readback.mjs:2"}]
+          "means": [{"what": "每做完一批會記花了多少 token、多少用在產品", "ref": "governance/merge-points/ledger.json:3"}, {"what": "讀對話紀錄算每包花費、比派工預算", "ref": "scripts/tools/agent-token-readback.mjs:2"}],
+          "gaps": ["G-31"]
         },
         {
           "id": "worth-budget",
           "plain": "超過預算會停",
           "quote": "超過事先講好的預算會停",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:25",
-          "means": [{"what": "合回點有包超預算 → 發現,沒人點名合併前停", "ref": "scripts/lib/defense-health.mjs:253"}]
+          "means": [{"what": "合回點有包超預算 → 發現,沒人點名合併前停", "ref": "scripts/lib/defense-health.mjs:254"}]
         },
         {
           "id": "worth-cap",
           "plain": "治理花費有上限",
           "quote": "沒有上限",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:25",
-          "means": [{"what": "0.1.0-beta.162 那一版寫了治理花費上限(之後的版還沒有)", "ref": "governance/merge-points/ledger.json:7"}],
+          "means": [{"what": "每版開工寫這一版的治理花費上限(0.1.0-beta.162、163、164 三版都寫了;沒寫時用的預設上限還沒定)", "ref": "governance/merge-points/ledger.json:5"}],
           "gaps": ["G-04"]
         },
         {
@@ -76,8 +77,8 @@
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:41",
           "means": [
             { "what": "每道檢查記帳,誤擋過半或連兩版沒抓到真問題就點名", "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:179" },
-            { "what": "CI job 最近 50 次 PR CI 一次都沒擋過 → 退場候選", "ref": "scripts/lib/defense-health.mjs:604" },
-            { "what": "兩道檢查在驗同一件事 → 重疊候選(BL-420)", "ref": "scripts/lib/defense-health.mjs:482" }
+            { "what": "CI job 最近 50 次 PR CI 一次都沒擋過 → 退場候選", "ref": "scripts/lib/defense-health.mjs:605" },
+            { "what": "兩道檢查在驗同一件事 → 重疊候選(BL-420)", "ref": "scripts/lib/defense-health.mjs:483" }
           ],
           "gaps": ["G-05"]
         },
@@ -123,7 +124,7 @@
           "plain": "快超時提早列出",
           "quote": "自動檢查快超時會提早列出",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:27",
-          "means": [{"what": "CI job 逼近 timeout → 發現,沒人點名合併前停", "ref": "scripts/lib/defense-health.mjs:544"}]
+          "means": [{"what": "CI job 逼近 timeout → 發現,沒人點名合併前停", "ref": "scripts/lib/defense-health.mjs:545"}]
         },
         {
           "id": "speed-scope",
@@ -147,7 +148,7 @@
           "plain": "每類出過的錯有會紅的檢查",
           "quote": "22 種出過的錯,17 種有「故意弄壞會亮紅燈」的自動檢查",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:31",
-          "means": [{"what": "出過的錯逐類列出,每類有故意弄壞會亮紅燈的檢查或 AI 稽核兜底", "ref": "scripts/lib/failure-class-coverage.mjs:2"}],
+          "means": [{"what": "出過的錯逐類列出,每類有故意弄壞會亮紅燈的檢查或 AI 稽核兜底", "ref": "scripts/lib/failure-class-coverage.mjs:2"}, {"what": "下游裝不起來 / 升不上去這一類:發布前四種 registry 形狀 × 全新 / 升級共八格實裝實跑,封閉格真斷網(這一類還沒列進出過的錯那張表,見 G-30)", "ref": "scripts/lib/registry-install-runner.mjs:27"}],
           "gaps": ["G-30"]
         },
         { "id": "quality-ai", "plain": "靠 AI 稽核的那幾類,稽核有沒有真的跑", "quote": "5 種靠 AI 稽核", "from": "governance/planning/2026-12-08-goal-coverage-plan.md:31", "gaps": ["G-23"] },
@@ -157,7 +158,7 @@
           "plain": "下游回報有趨勢讀數",
           "quote": "下游產品回報的問題沒有趨勢讀數",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:31",
-          "means": [{"what": "下游回報每版新收 / 做完 / 仍未結 + 同一處第二次回來", "ref": "scripts/lib/defense-health.mjs:1294"}],
+          "means": [{"what": "下游回報每版新收 / 做完 / 仍未結 + 同一處第二次回來", "ref": "scripts/lib/defense-health.mjs:1341"}],
           "gaps": ["G-30"]
         },
         {
@@ -181,19 +182,26 @@
           "quote": "看的是檢查、規則、例外名單的總量會不會只增不減",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:39",
           "means": [
-            { "what": "CI job 最近 50 次 PR CI 一次都沒擋過 → 退場候選", "ref": "scripts/lib/defense-health.mjs:604" },
+            { "what": "CI job 最近 50 次 PR CI 一次都沒擋過 → 退場候選", "ref": "scripts/lib/defense-health.mjs:605" },
             { "what": "兩道檢查在驗同一件事 → 重疊候選,交 knowledge-prune 判合併或退場(BL-420)", "ref": "scripts/lib/defense-overlap.mjs:195" },
             { "what": "hook 支數上限、比上次清理多就提醒", "ref": "packages/design-system/ds-canonical/hooks/session_start_governance_check.sh:130" },
-            { "what": "檢查的總量(scripts 下 .mjs 支數、ci.yml 頂層 job 數)比上一個發布點多 → 發現,交 knowledge-prune 判可併或退場;沒人點名合併前停(BL-440)", "ref": "scripts/lib/defense-health.mjs:538" }
+            { "what": "檢查的總量(scripts 下 .mjs 支數、ci.yml 頂層 job 數)比上一個發布點多 → 發現,交 knowledge-prune 判可併或退場;沒人點名合併前停(BL-440)", "ref": "scripts/lib/defense-health.mjs:539" }
           ],
           "measure": [
             { "what": "scripts 下的 .mjs 支數(含子資料夾)", "cmd": "git ls-tree -r --name-only HEAD scripts | grep -c '\\.mjs$'", "value": 866, "at": "264c0718" },
             { "what": "scripts 下的 .mjs 支數(含子資料夾)", "cmd": "git ls-tree -r --name-only HEAD scripts | grep -c '\\.mjs$'", "value": 870, "at": "90891756" },
+            { "what": "scripts 下的 .mjs 支數(含子資料夾)", "cmd": "git ls-tree -r --name-only HEAD scripts | grep -c '\\.mjs$'", "value": 880, "at": "b0a5f8c3" },
             {
               "what": "ci.yml 頂層 job 數",
               "cmd": "node -e \"console.log(Object.keys(require('js-yaml').load(require('fs').readFileSync('.github/workflows/ci.yml','utf8')).jobs).length)\"",
               "value": 45,
               "at": "264c0718"
+            },
+            {
+              "what": "ci.yml 頂層 job 數",
+              "cmd": "node -e \"console.log(Object.keys(require('js-yaml').load(require('fs').readFileSync('.github/workflows/ci.yml','utf8')).jobs).length)\"",
+              "value": 47,
+              "at": "b0a5f8c3"
             }
           ]
         },
@@ -220,7 +228,7 @@
           "quote": "腳本 720 支平放一層",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:30",
           "means": [{"what": "scripts/ 依自己是什麼分子資料夾:CI 閘逐檔判住處,寫入當下 hook 擋第一層放檔與放錯子資料夾", "ref": "scripts/gates/static/script-placement-invariant.mjs:6"}],
-          "measure": [{"what": "scripts 第一層的 .mjs 支數", "cmd": "git ls-tree --name-only HEAD scripts/ | grep -c '\\.mjs$'", "value": 741, "at": "264c0718"}, {"what": "scripts 第一層的 .mjs 支數", "cmd": "git ls-tree --name-only HEAD scripts/ | grep -c '\\.mjs$'", "value": 21, "at": "c95dd405"}]
+          "measure": [{"what": "scripts 第一層的 .mjs 支數", "cmd": "git ls-tree --name-only HEAD scripts/ | grep -c '\\.mjs$'", "value": 741, "at": "264c0718"}, {"what": "scripts 第一層的 .mjs 支數", "cmd": "git ls-tree --name-only HEAD scripts/ | grep -c '\\.mjs$'", "value": 21, "at": "c95dd405"}, {"what": "scripts 第一層的 .mjs 支數", "cmd": "git ls-tree --name-only HEAD scripts/ | grep -c '\\.mjs$'", "value": 22, "at": "b0a5f8c3"}]
         },
         { "id": "sus-cost", "plain": "治理花費上限", "quote": "治理花費沒有上限(同第 2 塊)", "from": "governance/planning/2026-12-08-goal-coverage-plan.md:30", "gaps": ["G-04"] },
         { "id": "sus-prune", "plain": "定期清", "quote": "每季清一次", "from": "governance/planning/2026-12-08-goal-coverage-plan.md:30", "means": [{"what": "規則檔有行數上限、每季清一次", "ref": "AGENTS.md:42"}] }
@@ -237,7 +245,7 @@
           "plain": "防線出問題要有人認領",
           "quote": "每次發版前自動列出 11 種「防線出問題」,沒有待辦認領就不准合併",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:29",
-          "means": [{"what": "防線健康的發現沒有未結待辦點名 → 合併前停(停點登記在合併那一步)", "ref": "infra/governance/release-workflow.json:52"}, {"what": "只記的待辦點名不算有人在處理(BL-421)", "ref": "scripts/lib/defense-health.mjs:94"}]
+          "means": [{"what": "防線健康的發現沒有未結待辦點名 → 合併前停(停點登記在合併那一步)", "ref": "infra/governance/release-workflow.json:52"}, {"what": "只記的待辦點名不算有人在處理(BL-421)", "ref": "scripts/lib/defense-health.mjs:95"}]
         },
         {
           "id": "self-worth",
@@ -258,7 +266,7 @@
           "plain": "追問才查出的次數",
           "quote": "「你追問才查出」的次數沒有人數",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:29",
-          "means": [{"what": "user 追問才查出的項分版計數", "ref": "scripts/lib/defense-health.mjs:1334"}]
+          "means": [{"what": "user 追問才查出的項分版計數", "ref": "scripts/lib/defense-health.mjs:1381"}]
         },
         {
           "id": "self-model",
@@ -338,40 +346,41 @@
     }
   ],
   "gaps": [
-    { "id": "G-02", "block": "no-miss", "plain": "你的話記在 AI 自己發現的項時不逐句對(規劃時點名的 21 項還有 10 項未結)", "backlog": ["BL-314"], "since": "0.1.0-beta.162" },
-    { "id": "G-04", "block": "worth-it", "plain": "治理花費只有 162 那一版寫了上限,而且 162 實際佔多少量不到(6 包沒有花費分類);163 沒寫上限、也沒有任何花費紀錄,每版的預設上限到現在還沒定", "backlog": ["BL-338"], "since": "0.1.0-beta.162" },
-    { "id": "G-05", "block": "worth-it", "plain": "每道檢查的帳有了,但讀數大半讀不到:結束前檢查 162 記到的擋下,帶標籤的 13 次、沒帶標籤的最多 316 次(認不出是哪一支);自動檢查與技能抓到幾次真問題量不到;163 沒有任何紀錄(規格核對那一行已讀得到:162 是 53 包、必修 134)", "backlog": ["BL-338"], "since": "0.1.0-beta.162" },
+    { "id": "G-02", "block": "no-miss", "plain": "你的話記在 AI 自己發現的項時不逐句對(規劃時點名的 21 項還有 10 項未結);0.1.0-beta.164 又有 5 項(BL-495、BL-498、BL-499、BL-520、BL-521)拿 BL-488 的一句原話當該做的依據(引的是有刪節的句子),而 BL-488 不在這一版的待辦正本(在 0.1.0-beta.165 分支)", "backlog": ["BL-314"], "since": "0.1.0-beta.162" },
+    { "id": "G-04", "block": "worth-it", "plain": "治理花費:162、163、164 三版都寫了這一版的上限(總量 85,283,310、不是你點名的治理 16.4%,後兩版都沿用上一版的數字),沒寫時用的預設上限到現在還沒定;實際佔多少:162 量不到(6 包沒有花費分類),163 的紀錄只有覆蓋核對那一包與協調者(算出 63.6%、超過上限),164 整版沒有紀錄(G-31)", "backlog": ["BL-338"], "since": "0.1.0-beta.162" },
+    { "id": "G-05", "block": "worth-it", "plain": "每道檢查的帳有了,但讀數大半讀不到:結束前檢查帶標籤的擋下 162 記到 13 次、163 記到 8 次,沒帶標籤的 162 最多 316 次、163 2 次(認不出是哪一支);自動檢查與技能抓到幾次真問題量不到;規格核對那一行 162 是 53 包、必修 134,163 把覆蓋核對那一包算成 1 包、必修 0(真正的規格核對沒記到);164 整版沒有紀錄(G-31),必修只在 commit 訊息與待辦證據讀得到(至少 8 條)", "backlog": ["BL-338"], "since": "0.1.0-beta.162" },
     { "id": "G-07", "block": "takeover", "plain": "盤點出 18 個由機器接手產出的機制,只有檢視頁逐句點過以後誰做", "backlog": ["BL-328"], "since": "0.1.0-beta.162" },
-    { "id": "G-09", "block": "speed", "plain": "「如期」沒有讀數(多久發一版、卡在哪)", "backlog": ["BL-313", "BL-520", "BL-521"], "since": "0.1.0-beta.162" },
-    { "id": "G-10", "block": "ssot", "plain": "規則 2,712 段裡 2,165 段還沒判過有沒有檢查在守;這次改到也不會被要求判", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
-    { "id": "G-11", "block": "ssot", "plain": "一條規則只守了一半,看不出來", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
+    { "id": "G-09", "block": "speed", "plain": "「如期」沒有讀數(多久發一版、卡在哪):0.1.0-beta.164 量了其中兩段等待 —— 每次回覆結束前的檢查(一半的時候超過 4.9–9.9 秒、十次有一次超過 18–36 秒;拆組後平均少等約 1 秒,最大的一塊還沒動)與 CI 跑一輪的時間(34.8 → 31.6 分,各量 1 次);從你提出到發出去花多久、有沒有趕上你說的時間(這一版待辦證據記的你的話:「但Hotfix明天十點才會用得到」)仍沒有讀數", "backlog": ["BL-313", "BL-520", "BL-521"], "since": "0.1.0-beta.162" },
+    { "id": "G-10", "block": "ssot", "plain": "規則 2,712 段裡 2,164 段還沒判過有沒有檢查在守;這次改到也不會被要求判", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
+    { "id": "G-11", "block": "ssot", "plain": "一條規則只守了一半,看不出來(0.1.0-beta.164 的例子:M10 加了「rg 必加 `--no-ignore`」一句,沒有任何檢查在守、也沒列成只有文字,整段照樣算有人守)", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-12", "block": "ssot", "plain": "技能的內容有沒有跟著規則走,沒量過", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
-    { "id": "G-14", "block": "self-improve", "plain": "每包實作用哪個模型,帳上有了;核對那一輪是哪個模型做的,帳上讀不到", "backlog": ["BL-279"], "since": "0.1.0-beta.162" },
+    { "id": "G-14", "block": "self-improve", "plain": "每包實作用哪個模型,帳上有了;核對那一輪是哪個模型做的,帳上讀不到(同一包的模型只記成一組,分不出誰實作、誰核對);0.1.0-beta.164 整版沒有合回點紀錄(G-31),實作與核對用哪個模型只寫在 commit 訊息與待辦證據", "backlog": ["BL-279"], "since": "0.1.0-beta.162" },
     { "id": "G-15", "block": "sustainable", "plain": "39 份例外名單的到期日是同一天,到時會一起卡住發版", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
-    { "id": "G-17", "block": "quality", "plain": "夜間定期檢查 6 支有 4 支紅(上次 6 支全紅):2 支卡在裝套件那一步、沒跑到檢查本身,1 支連續 121 次沒全綠,1 支卡在規則出處欠債的到期日", "backlog": ["BL-055", "BL-212", "BL-311"], "since": "0.1.0-beta.162" },
+    { "id": "G-17", "block": "quality", "plain": "夜間定期檢查 6 支有 4 支紅(上次核對同樣 4 支):2 支卡在裝套件那一步、沒跑到檢查本身,1 支連續 121 次沒全綠,1 支卡在規則出處欠債的到期日", "backlog": ["BL-055", "BL-212", "BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-19", "block": "ssot", "plain": "治理的做法有沒有對照業界最佳實務,沒有逐項查過", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-20", "block": "ssot", "plain": "必須宣告規則出處的腳本還有 110 支沒宣告(規劃時 107;數法見組成 ssot-undeclared)", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-21", "block": "worth-it", "plain": "寫入當下會擋的 hook 擋了幾次、誤擋幾次沒有帳(結束前檢查有,寫入前沒有)", "backlog": ["BL-274"], "since": "0.1.0-beta.162" },
-    { "id": "G-22", "block": "speed", "plain": "「快」只量單次長度,沒量次數(合回退回重合幾次、CI 到綠幾輪)", "backlog": ["BL-313"], "since": "0.1.0-beta.162" },
-    { "id": "G-23", "block": "quality", "plain": "靠 AI 稽核的那幾類錯,稽核有沒有真的跑沒有可靠的讀數:執行紀錄住各份 clone 自己的 git 目錄,換一份 clone 就讀成沒跑過(163:/governance-health 印到期,合回點紀錄卻記著 12-12 跑過兩次;/design-system-audit 量不到;161 四個技能沒有執行證據)", "backlog": ["BL-327"], "since": "0.1.0-beta.162" },
-    { "id": "G-25", "block": "sustainable", "plain": "規則段數的總量沒有讀數(規劃時 2,778、上次核對 2,792、現在 2,712;變多了沒有東西會響)", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
+    { "id": "G-22", "block": "speed", "plain": "「快」只量單次長度,沒量次數(合回退回重合幾次、CI 到綠幾輪):0.1.0-beta.164 的 PR 至少兩輪紅才綠(b46e29c2、18c61a22;同一個 PR 全套一輪量到 913.8 與 958.0 機器分鐘,各 1 次),只在 commit 訊息讀得到;合回點紀錄的輪數欄 163 那一筆是空的、164 沒有紀錄", "backlog": ["BL-313"], "since": "0.1.0-beta.162" },
+    { "id": "G-23", "block": "quality", "plain": "靠 AI 稽核的那幾類錯,稽核有沒有真的跑沒有可靠的讀數:技能執行紀錄 0.1.0-beta.164 起可以另讀發版同意指向的那一份 clone(BL-479),深度稽核的證據仍只住各份 clone 自己的 git 目錄、換一份就讀不到(/design-system-audit 照舊量不到);164 這條分支改了 28 個治理檔,/canonical-reviewer 沒有執行紀錄;161 點名的四個技能補跑了三個,剩深度稽核", "backlog": ["BL-327"], "since": "0.1.0-beta.162" },
+    { "id": "G-25", "block": "sustainable", "plain": "規則段數的總量沒有讀數(規劃時 2,778、162 核對時 2,792、163 與這一版都是 2,712;變多了沒有東西會響)", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-26", "block": "sustainable", "plain": "凍結名單「變長」的比對只讀兩個檔,其餘名單靠各自的閘,擋不擋同一個 PR 改名單沒逐份查", "backlog": ["BL-279"], "since": "0.1.0-beta.162" },
     { "id": "G-27", "block": "no-miss", "plain": "逐句表合回後沒人回頭翻(過期的翻完了,沒有東西防它再發生)", "backlog": ["BL-314"], "since": "0.1.0-beta.162" },
     { "id": "G-28", "block": "no-miss", "plain": "你說的話有沒有逐字進 source,機器驗不到(12-07 目標補充句至今只在 evidence)", "backlog": ["BL-314"], "since": "0.1.0-beta.162" },
     { "id": "G-29", "block": "takeover", "plain": "接手檢查看不到三種接手:規則住在記憶檔或待辦 README;沒明寫「由某支程式產生」;明寫了、但那份規則檔不在檢查掃的名單裡(props-naming.md:202 寫 GitHub Release 說明由 release-github-release.mjs 產生,那支沒宣告接手也沒被抓到)", "backlog": ["BL-328"], "since": "0.1.0-beta.162" },
-    { "id": "G-30", "block": "quality", "plain": "下游裝不起來這一類錯,不在「出過的錯」那張表(22 類都是畫面用錯)、也不在下游回報趨勢裡(記成你交代的項,趨勢照印新收 0);163 整版就是為它多出的一版;防線的後半(產品一行呼叫的共用安裝驗證)0.1.0-beta.164 由 BL-514 做完,剩分類與趨勢", "backlog": ["BL-518"], "since": "0.1.0-beta.163" }
+    { "id": "G-30", "block": "quality", "plain": "下游裝不起來 / 升不上去這一類錯,不在「出過的錯」那張表(22 類都是畫面用錯)、也不在下游回報趨勢裡(記成你交代的項,趨勢 163、164 兩版都照印新收 0);163、164 連兩版都是為它多出的一版;防線(發布前四種 registry 形狀 × 全新 / 升級八格實裝、產品一行呼叫)0.1.0-beta.164 由 BL-514 接上,剩分類與趨勢", "backlog": ["BL-518"], "since": "0.1.0-beta.163" },
+    { "id": "G-31", "block": "worth-it", "plain": "合回點紀錄靠分支上的 merge commit 認「有合回」:0.1.0-beta.164 有 11 包用套補丁合回、分支上 0 個 merge commit,寫入的程式不寫、讀的程式當成「不拆包的版,沒有要記的」—— 整版的花費、產品佔比、各包預算對實際、必修數、結束前檢查的擋下帳、各包用哪個模型都沒有紀錄,缺紀錄這件事本身也沒有被列成發現(只有治理佔比那一行印量不到)", "backlog": ["BL-313"], "since": "0.1.0-beta.164" }
   ],
   "review": {
-    "version": "0.1.0-beta.163",
+    "version": "0.1.0-beta.164",
     "date": "2026-12-14",
     "model": "claude-fable-5-2",
-    "ref": "第二次每版覆蓋核對(包名 goal-review;hotfix,分支 wip/goal-review-163,基準 754cc4d6)。這一版的範圍取上一個發布點到這裡:v0.1.0-beta.162(0aceb220)..754cc4d6,共 50 個檔 —— tag 之後進 main 的 #193、#194(BL-474 發版流程)與 hotfix 本體 ebb1925c(BL-511);讀數取自同一天的 release:status(在 ae19d799 讀)、這份樹上重跑的 gate-reachability-invariant、合回點紀錄與待辦正本。逐塊比組成欄與規劃原句:八塊 49 個組成的引文都還在出處,沒有掉的;沒手段、只掛缺口的組成 17 個,這一版一個都沒處理(改到的檔沒有一份是規則檔、技能或 hook)。最大的沒被處理的塊仍是 ssot:規則 2,712 段裡 2,165 段沒判(上次 2,792 / 2,258),必須宣告的腳本 110 支沒宣告、抄了值的 67 支,都沒動。其次 worth-it:163 沒有合回點紀錄、沒寫版預算,預設上限在 162 收尾也沒定,治理佔比整版量不到。speed:你這一版問「這東西不是小小的嗎？為何要修那麼久？」(BL-511 source[6]),從回報到發出花多久仍沒有讀數(G-09)。缺口 21 → 22(上次核對寫 16;核對之後同一版內補組成欄(BL-421)時刪 4:G-06、G-13、G-16、G-18,加 9:G-20 到 G-23、G-25 到 G-29,162 發布時是 21,以 21 起算):沒有可刪的;新增 G-30(點名理由:這一版就是 162 讓一個下游裝不起來才多出的一版,可是「出過的錯」那張表 22 類全是畫面用錯、沒有這一類,下游回報趨勢只數 consumer-report、BL-511 記成 user 交代,所以品質那一行照印 22 類 17/17、趨勢照印 163 新收 0;接手 = BL-514)。另把 7 個缺口的讀數改成現況(G-02、G-04、G-05、G-10、G-17、G-23、G-25),G-29 補第三種看不到的接手;改正 4 個手段的行號(162 內程式增行後漂走:gate-reachability-invariant.mjs 1036 → 1041、1309 → 1314,backlog.mjs 449 → 479、484 → 509 —— --check 只驗行號在檔內、不驗還指著那一句),worth-cap 的手段照實改成只有 162 那一版寫了上限,sus-checks 補一筆現在的讀數(870)",
-    "gapsBefore": 21,
-    "gapsAfter": 22,
+    "ref": "第三次每版覆蓋核對(包名 goal-review;hotfix,分支 wip/goal-review-164,基準 b0a5f8c3)。範圍取上一個發布點到這裡:v0.1.0-beta.163(a6c5f1aa3)..b0a5f8c3,38 個 commit、219 個檔;讀數取自同一個 HEAD 的 release:status 全文、這份樹上重跑的 gate-reachability-invariant、合回點紀錄、待辦正本與這一段的 commit 訊息。逐塊比組成欄與規劃原句:八塊 49 個組成的引文都還在出處,沒有掉的;沒手段、只掛缺口的組成仍是 17 個。這一版碰到其中三個、都只做了一段:speed-ontime 量了兩段等待(BL-498、BL-499),從提出到發出的讀數仍沒有;quality 的下游裝不起來這一類接上防線(BL-514),分類與趨勢沒有;quality-ai 的技能執行紀錄可以跨 clone 讀了(BL-479),深度稽核的證據還不行。最大的沒被處理的塊:存量仍是 ssot(規則 2,712 段裡 2,164 段沒判、必須宣告的腳本 110 支沒宣告、抄了值的 67 支,三版沒動;這一版 M10 新加的一句沒有檢查在守、整段照樣算有人守,記進 G-11)。這一版變大的是 worth-it:11 包、38 個 commit 的一版在合回點紀錄裡一筆都沒有,花費、治理佔比、必修、擋下帳、模型全部量不到。缺口 22 → 23:沒有可刪的;新增 G-31(點名理由:合回點紀錄的寫入與讀取都拿「分支上有沒有 merge commit」當成「有沒有合回」,這一版各包用套補丁合回、分支上 0 個 merge commit,寫入的程式照規則不寫(scripts/tools/agent-token-readback.mjs:51),讀的程式把它當成不拆包的版、不算缺(scripts/lib/defense-health.mjs:235),所以 worth-cost 這個組成的兩個手段這一版都沒有產出,也沒有東西說它缺;接手 = BL-313,它 2026-12-14 那一條 evidence 已寫明這一點留給它)。另把 12 個缺口的讀數改成現況(G-02、G-04、G-05、G-09、G-10、G-11、G-14、G-17、G-22、G-23、G-25、G-30);改正 9 處手段的行號(scripts/lib/defense-health.mjs 這一版增 48 行後漂走:94 → 95、253 → 254、482 → 483、538 → 539、544 → 545、604 → 605 兩處、1294 → 1341、1334 → 1381);worth-cap 的手段照實改成三版都寫了這一版的上限;quality-classes 補一個手段(共用安裝驗證八格);sus-checks、sus-flat 補這一版的讀數(880、47、22)。另有一個沒有既有待辦可接、所以沒寫進缺口列的發現:self-followup 的讀數不準 ——「user 追問才查出」163、164 兩版都印 0 項,但 BL-511、BL-515、BL-516 都是你提了或糾正之後才有的項,三項都沒有那個標記(標記靠登記的人手加,沒有檢查);已交協調者開項",
+    "gapsBefore": 22,
+    "gapsAfter": 23,
     "answers": {
-      "A": "沒有新的接手。這一版的範圍沒改到任何技能、hook 與規則檔,@takes-over 的增減是 0;閘讀到接手者 2 支、被接手的段 1 段、漏標 0 處、絆線 0 處,與上一版相同。新出現、給人看的機器產出只有一樣:安裝時印的提醒區塊(GOV-NPM-REGISTRY-NOTICE,逐項列出明文 http 保護不到的事與封閉網路下這次沒做的檢查)。它是新的產出,不是接手原本由 AI 或人寫的那一份,沒有要逐句點的舊規則;同一段內容另寫在程式檔頭與範本 README,註解寫「改一處三處一起改」,配對測試只驗程式印的那一份、沒有讀 README。這一版改到一支已知的接手者 scripts/tools/release-github-release.mjs(把變更帳本排成 GitHub Release 說明;這次只改成經標準輸入交給 gh):它仍沒有宣告接手,管它的規則句 props-naming.md:202 明寫由它產生,但那份檔不在絆線掃的名單裡,照樣沒被抓到(已補進 G-29)。盤點出的 18 個接手機制仍只有檢視頁逐句點過。唯一項 BL-328",
-      "B": "判回覆用字的仍是 8 支(M8b、M10、M10b、M13、r1-mid、r1-reply、r1-codes、r2;登記共 17 支),這一版沒動 hook 與登記檔。這一版的誤擋量不到:163 還沒有合回點紀錄。上次說量不到的 162,現在帳上讀得到一部分:帶標籤的擋下 13 次(M6 4、M12 4、M13 4、M10b 1),其中判回覆用字的 M13 4 次有 3 次只改說法、M10b 1 次只改說法,樣本不到 10 次、照規則不判;沒帶標籤的擋下最多 316 次(各筆協調者的時間窗重疊、有重算;其中只改說法 107 次),認不出是哪一支,所以哪一支誤擋過半仍判不出來。帳在 BL-338",
-      "C": "163 判不出來:這一版沒有合回點紀錄,結束前檢查、規格核對、技能、治理佔比四行都量不到(不是 0);版預算沒寫、預設上限也還沒定,「治理佔比量不到」這一項發現目前沒有待辦點名。結束前檢查連兩版零真擋也判不出(161 的紀錄沒有擋下帳)。讀得到的:PR CI 最近 50 次有 12 次失敗,78 個 job 一次都沒擋過(退場候選,BL-046 點名);重跑才綠 0;檢查重疊量得到的 214 對都證明不重疊、候選 0,另 1,314 對看不夠。162 全版(上次判不出、現在讀得到):規格核對 53 包、必修合計 134,不是零真擋;技能記到 9 次執行、新處理 1,759,140 token,抓到幾次真問題量不到;治理佔比仍量不到(6 包沒有花費分類),最近四個合回點產品類佔 33.3% / 36.2% / 25.9% / 25.3%。這一版照出兩道觸發不準:/governance-health 印「到期」,但合回點紀錄記著 12-12 跑過兩次(執行紀錄住各份 clone 的 git 目錄,hotfix 換了一份 clone 就讀成沒跑過);/canonical-reviewer 印「該跑」,起因只有升版號程式自己寫的 provider-lifecycle.json 快照,而這一版真的手改的受管說明 templates/consumer-governance.md 不在它看的路徑裡。上一版點名的「規格核對讀成 0 包」已處置(現在讀得到)。帳在 BL-338,技能執行證據在 BL-327"
+      "A": "沒有新的接手,也沒有新的宣告:@takes-over 的增減是 0;閘在這份樹上重跑,讀到接手者 2 支、被接手的段 1 段、漏標 0 處、絆線 0 處,與前兩版相同。這一版新出現、最接近接手的機制有兩個,都不是接手原本由 AI 或人寫的產出,沒有要逐句點的舊規則,但各留下一件 AI 仍要做的事:(1) 輸出摘要(scripts/lib/output-summary.mjs,BL-495):本機的 release:status、ci-steps --run、hook 測試預設只印要處理的行,全文另寫進檔 —— 原本是 AI 讀全文後自己挑。每版覆蓋核對 B、C 兩題要讀的合回點趨勢、檢查的帳、下游回報趨勢、追問次數、品質那幾行都是資訊行,預設不印;要設 GOVERNANCE_FULL_OUTPUT=1 或讀全文檔,而這個開關沒有寫進 work-process.md 那一段(這次協調者給的是全文)。(2) 根目錄 .ignore(同一項):rg 預設略過生成輸出,補上的規則「盤誰在讀一律 rg --no-ignore」只寫在 M10 與 .ignore 檔頭,沒有機器擋、也沒列成只有文字(G-11 的現成例子)。另有一處相反方向、做得對的:傳訊被拒先換管道(BL-515)由結束前檢查開始擋,技能 Step 7 明寫哪一半機器擋、哪一半(回覆寫明兩條各自的錯誤)AI 仍要做。已知沒宣告的接手者沒有變:GitHub Release 說明的產生器、merge-point --apply(這一版兩包的待辦與帳本草稿由它套用並給號)仍沒有宣告,盤點出的 18 個接手機制只有檢視頁逐句點過。上一版點名的「安裝提醒同一段寫三處、測試只驗程式印的那一份」,這一版內容又加了一段(沒驗的 GitHub / Sigstore),三處仍靠人一起改(scripts/lib/npm-registry-mirror.mjs:272)。唯一項 BL-328",
+      "B": "判回覆用字的仍是 8 支(M8b、M10、M10b、M13、r1-mid、r1-reply、r1-codes、r2;登記共 17 支),支數沒變。這一版 M10 多了一個分支(BL-515:傳訊被拒後沒先試 ListAgents → SendMessage 就請 user 轉傳):先看回覆裡有沒有請 user 轉傳的字樣,再對工具紀錄的先後,一半判用字、一半查交付物;登記仍是判回覆用字,而且和原本的 M10 共用同一個標籤,之後帳上分不出是哪一個分支擋的。程式檔頭自己列了兩種已知誤擋(不加引號地敘述別人請 user 貼;請 user 把東西貼到 PR 說明、Slack)。這一版的誤擋量不到:164 沒有合回點紀錄(G-31)。前兩版現在讀得到的:162 帶標籤的擋下 13 次(M13 4 次有 3 次只改說法、M10b 1 次只改說法),163 帶標籤 8 次(M6 4、M12 2、M13 2;M13 那 2 次都只改說法);M13 兩版合計 6 次有 5 次只改說法,樣本不到 10 次、照規則不判。沒帶標籤的 162 最多 316 次、163 2 次,認不出是哪一支。另一種判字面的檢查不在這張登記表:待辦回寫檢查判 commit 訊息裡出現的編號,這一版為別的分支(0.1.0-beta.165)的編號補了 4 行勘誤(BL-488 兩次、BL-507、BL-508),交付物沒變;這一包的派工單也因此要求 commit 訊息不寫編號。帳在 BL-338",
+      "C": "164 判不出來:這一版 11 包都用套補丁合回、分支上沒有 merge commit,合回點紀錄一筆都沒有(G-31),結束前檢查、規格核對、技能、治理佔比四行都量不到(不是 0)。治理佔了多少:量不到;這一版的上限有寫(總量 85,283,310、不是 user 點名的治理 16.4%,沿用上一版的數字;理由欄寫的範圍是 4 項、兩位實作者,實際做完 14 項、合回 11 包),預設上限還沒定。連續沒抓到真問題或誤擋過半的:帳上判不出。從 commit 訊息與待辦證據讀得到的 —— 規格核對不是零真擋:必修至少 8 條(BL-516 三條、BL-514 第 3、4 點三條、BL-498 一條、BL-515 一條),其餘各包 0;PR CI 不是零真擋:PR #197 兩輪紅(b46e29c2、18c61a22)抓到真問題(範本生成物沒重生、release.yml 讀了另一份 Node 版本檔、新的出口閘收尾卡住讓 job 卡到時限被取消),同兩輪也有儀器自己的錯(對照組 (k) 兩輪各錯一次:先造錯形狀、後漏了經代理的失敗字樣)與字面類的紅(同名常數登記例外、編號勘誤)。release:status 這次的讀數:重跑才綠 0(最近 9 次綠的 PR CI);零捕獲退場候選與檢查重疊都量不到(上一版讀得到 78 個候選、214 對不重疊,這次有 1 次失敗的 job 清單讀不到);檢查的總量 scripts 的 .mjs 870 → 880、CI job 45 → 47;不是判準的門檻名單 20 → 23(新的三個都標成輸出上限:單檔讀取大小、腳本呼叫深度、本機摘要行數)。判讀:多的 2 個 job(build-browser-artifact、pack-release-candidate)都是「建一次給大家用」的準備 job、不是新檢查,同一個 PR 全套的機器分鐘反而 958.0 → 913.8(各量 1 次)—— job 數這個讀法分不出檢查與準備;多的 10 支是共用安裝驗證 4 支、Playwright 安裝本體 1、建置共用 1、輸出摘要 1、測試 3。沒有待辦點名的發現 7 項(檢查重疊量不到、/canonical-reviewer 該跑、門檻名單變長、這一次覆蓋核對、治理佔比量不到、檢查總量兩項),由協調者處理;其中 /canonical-reviewer 這一版是真的該跑(這條分支改了規則、技能、hook 等 28 個治理檔,沒有執行紀錄)。上一版被點名的有沒有處置:/governance-health 換一份 clone 就讀成沒跑 —— 已處置(BL-479);/canonical-reviewer 看的路徑不含 templates/ —— 沒處置,這一版又手改了 templates/consumer-governance.md,也沒有待辦;「治理佔比量不到沒有待辦點名」這一版原樣再出現。163 現在讀得到:紀錄只有覆蓋核對一包與協調者,不是 user 點名的治理算出 63.6%、超過 16.4%(BL-338 已點名);規格核對那一行把覆蓋核對那一包算成 1 包、必修 0,真正的規格核對沒記到 —— 連兩版零真擋那一條之後有誤判的可能。新增一個讀數不準:「user 追問才查出」163、164 都印 0 項,但 BL-511、BL-515、BL-516 都是你提了或糾正之後才有的項,三項都沒有那個標記。帳在 BL-338,合回點紀錄在 BL-313,技能執行證據在 BL-327"
     }
   }
 }
