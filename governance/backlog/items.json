@@ -17535,11 +17535,11 @@
               "state": "landed",
               "landed": [
                 {
-                  "at": "packages/design-system/package.json:7",
-                  "anchor": "\"version\": \"0.1.0-beta.163\""
+                  "at": "packages/design-system/ds-changes.json:1541",
+                  "anchor": "\"0.1.0-beta.163\": {"
                 },
                 {
-                  "at": "packages/governance/canonical/provider-lifecycle.json:7",
+                  "at": "packages/governance/canonical/provider-lifecycle.json:5017",
                   "anchor": "\"releaseVersion\": \"0.1.0-beta.162\""
                 }
               ],
@@ -17620,8 +17620,8 @@
               "anchor": "`\"closedNetwork\": true` (optional; only `true` is accepted"
             },
             {
-              "at": "packages/design-system/package.json:7",
-              "anchor": "\"version\": \"0.1.0-beta.163\""
+              "at": "packages/design-system/ds-changes.json:1541",
+              "anchor": "\"0.1.0-beta.163\": {"
             },
             {
               "at": "scripts/setup-provider-cli-toolchain.mjs:1429",
@@ -17696,8 +17696,8 @@
               "state": "landed",
               "landed": [
                 {
-                  "at": "packages/design-system/package.json:7",
-                  "anchor": "\"version\": \"0.1.0-beta.163\""
+                  "at": "packages/design-system/ds-changes.json:1541",
+                  "anchor": "\"0.1.0-beta.163\": {"
                 },
                 {
                   "at": "packages/design-system/ds-changes.json:1544",
@@ -17721,8 +17721,8 @@
               "state": "landed",
               "landed": [
                 {
-                  "at": "packages/design-system/package.json:7",
-                  "anchor": "\"version\": \"0.1.0-beta.163\""
+                  "at": "packages/design-system/ds-changes.json:1541",
+                  "anchor": "\"0.1.0-beta.163\": {"
                 },
                 {
                   "at": ".github/workflows/ci.yml:4150",
