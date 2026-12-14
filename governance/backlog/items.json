@@ -18143,7 +18143,7 @@
       ],
       "rootCause": "component-performance-benchmark-dialog-first",
       "status": "in-progress",
-      "verifiedAt": "908917564",
+      "verifiedAt": "17543fe99",
       "evidence": [
         "2026-12-13 待辦正本沒有對話框效能的未結項(grep 對話框 / Dialog + 效能 / perf 0 筆),所以新開",
         "2026-12-13 量法限制:headless 的 rAF 釘在 16.7ms,每幀時間量具無效(meta-patterns M32 (g)),要在看得見的分頁量",
@@ -18165,7 +18165,8 @@
         "2026-12-13 第二輪長清單虛擬化研究(只研究):修正後 CPU 4 倍 N=3 —— DropdownMenu 1000 / 3000 列打開 500.1 / 1379.4ms(裸 Radix 258.8 / 692.2)、Esc 405.5 / 1205.8ms(裸 106.0 / 285.8);Select 1000 / 3000 列打開 494.9 / 1472.8ms(裸 cmdk 170.1 / 460.6)、篩選 143.6 / 977.2ms(裸 39.5 / 137.6)。四家:Ant Select virtual 預設 true(listHeight 256);MUI Autocomplete、React Aria <Virtualizer>、cmdk(「Good performance up to 2,000-3,000 items」)都是選用。虛擬化會改:Home / End(cmdk getValidItems() 用 querySelectorAll、Radix Menu 2.2.4 dist/index.mjs:354-358 用已掛上的項目集合 → 只到已畫出的列)、讀屏「共幾項」(WAI-ARIA 1.2:aria-setsize / aria-posinset「Not required if all elements in the set are present in the DOM」→ 虛擬化後每列要自己標)、瀏覽器頁內搜尋找不到沒畫出的列 → 屬 user 決定(scope product-ui-ux-decision,AGENTS.md#canonical-decision-authority):要不要虛擬化、預設開 / 超過 N 列才開 / consumer 自己開。",
         "2026-12-13 第二輪規格核對必修 1、2(pkg/b163-perf 63770f61,components/Tooltip/tooltip.tsx):7f4219c2 的觸發點轉接有兩種停不下來的重繪(React「Maximum update depth exceeded」、整棵樹卸掉、觸發點消失;修前 e39736fe 正常)。① 傳 style 給 TooltipTrigger(一般模式與 StrictMode):Radix 外層 PopperAnchor 以 Slot 合併 props,每次重繪產生新的 style 物件(@radix-ui/react-slot 1.5.3 dist/index.mjs:96-97),Object.is 逐鍵比永遠判成變了 → 比對改成跟 React 更新 DOM 同一個判法(sameRelayValue:一層純物件逐鍵比)。② StrictMode 下從壓住(open={false}、沒有 onOpenChange)直接變 open={true}:StrictMode 為新掛上的 TriggerBridge 重跑 layout effect 是在 passive 階段、以 Default 優先序送出(react-dom 18.3.1 cjs/react-dom.development.js:27095 commitDoubleInvokeEffectsInDEV、:27016),之後的同步更新重繪時跳過它、把後面的更新從舊 base 重放(updateReducer :15748 起),updater 每次重放回傳新物件 → 停不下來;只拿掉那一次送出 → 迴圈消失(因果對照)→ 改成跟上一次送出的值(lastRelayed ref)比、不同才 setRelayed(值)。CI 防線:擴 scripts/gates/browser/overlay-placement-invariant.mjs T 列(另打包 React 開發版小 harness,一般模式與 StrictMode 各掛):T-trigger-style、T-suppressed-open + 對照列 C-trigger-strict-dev(StrictMode 掛載 effect 跑 2 次);--root=7f4219c2 的樹 → 兩列紅、其餘 29 列綠;現行原始碼與 e39736fe 的樹 31 列全綠;--selftest 加 tooltip-relay-style-identity / tooltip-relay-updater-replay 兩個突變,15 個突變各自剛好紅該紅的列、契約 28 條全覆蓋、exit 0(等上限用全閘既有的 WAIT_CAP_MS,不另設門檻;gate-reachability-invariant exit 0)。修好後同量法重量(交錯 15 輪 × 兩趟,機器負載 7–11、三個建置整批變慢,絕對值不比目標):300 列 DropdownMenu 修前 100.1 / 93.5、修後 72.1 / 65.8、消融 64.9 / 57.9ms;Select 101.1 / 100.7、77.0 / 74.5、62.5 / 62.9ms;提示層剩下的成本比例(修後 − 消融)÷(修前 − 消融)DropdownMenu 20% / 22%、Select 38% / 31%,與修之前(20% / 35%)同一水準;轉接只在提示活著時才跑,長清單打開時壓住的列不掛 TriggerBridge,打開這條路的程式沒變。全部截斷(列寬 110px)10 輪:DropdownMenu 打開 92.4 → 68.0、Esc 關閉 50.3 → 51.7ms;Select 打開 96.1 → 64.7、Esc 59.0 → 62.5ms(+3.5ms,核對者 5 輪的 +12ms 沒重現;全部截斷時每列提示都活著、關閉多卸 Radix Trigger 與內容,10ms 以下不修)。原始輸出在交接資料夾 component-perf/out/。",
         "2026-12-14 user 問「此外我們有元件效能的那項任務，最終會檢查表格嗎？還是你再重做表格的時候就會順手檢查？」:照 evidence[10] 已排「表格結構定案合回後同一套量法再做一次」,這次把它寫進標題的只剩清單(原標題漏列、而且還寫著已由 user 決定的虛擬化)",
-        "2026-12-14 協調者盤點 163 改到元件的每一項有沒有改前改後對照:提示層減重的對照只做了 DropdownMenu / Select(evidence[15]),同一改動用在 Tag、Chip、DatePicker、行事曆事件塊、Sidebar 收合列、DataTable 字串格的截斷提示沒有逐一比滑過出提示;對話框開啟不在掛載當下讀版面,報告原訂「首幀截圖兩面對照證明不閃」(governance/planning/2026-12-13-bl481-dialog-open-close-performance.md:248、:253),實際只寫推理「晚一幀都看不出來」(:307),沒有截圖。兩處都併入 BL-509 補做"
+        "2026-12-14 協調者盤點 163 改到元件的每一項有沒有改前改後對照:提示層減重的對照只做了 DropdownMenu / Select(evidence[15]),同一改動用在 Tag、Chip、DatePicker、行事曆事件塊、Sidebar 收合列、DataTable 字串格的截斷提示沒有逐一比滑過出提示;對話框開啟不在掛載當下讀版面,報告原訂「首幀截圖兩面對照證明不閃」(governance/planning/2026-12-13-bl481-dialog-open-close-performance.md:248、:253),實際只寫推理「晚一幀都看不出來」(:307),沒有截圖。兩處都併入 BL-509 補做",
+        "2026-12-15 0.1.0-beta.165 合回點 CI 讀回(PR #195 head 26897a96,run 49411655405 job 152089826405「Verify browser(agent demo + toolbar + detached anchor) (b)」→ npm run test:action-bar-toolbar-scan):唯一的紅 = scripts/gates/browser/action-bar-toolbar-invariant.mjs F2「只剩圖示時鍵盤焦點的 Tooltip 念原本的字」—— 第 0 顆「匯出」450px 握焦點 → 449px 只剩圖示、焦點仍在它身上,Tooltip 是空的(應念「匯出」)。合回前的 head ab1512e9(12-14 03:55Z)同一格已紅,不是合回造成;main 17543fe9 同一格綠。本機兩面對照(同一工作樹、只換 packages/design-system/src/components/Tooltip/tooltip.tsx,各重建 Storybook):本分支版 → F2 紅;換成 main 版 → F2 綠(Tooltip「匯出」)。= BL-481 提示層減重(TriggerBridge 把 Radix 的 props 與 handler 在 layout effect 裡 relay、下一次重繪才接到元素上)讓這個情境的提示不開。機制是 AI 推導、未逐步證實:收成只剩圖示時 Button 換成包 Tooltip,use-overflow-items.ts:605 在掛上當下重新聚焦,那一刻元素上還沒有 Radix 的 onFocus。使用者看得到(鍵盤使用者在收合的工具列上看不到按鈕名稱),也讓必過的 Verify 紅;修法(提早接上 handler 或改回)要照 BL-481 的量法重驗長清單打開效能。"
       ],
       "order": 78,
       "orderReason": "你 2026-12-13 同一句交代(表格升級之後提到),0.1.0-beta.163 起一起做",
@@ -18912,7 +18913,8 @@
         "2026-12-14 查證(user 問「所以知道root cause了？」):同族第二次 —— BL-329(0.1.0-beta.162)是同一盲點(檢視頁只拍靜止圖、滑過 / 點擊才出現的改動拍不到),當時只修檢視頁(user-review-page.mjs、test-visual-audit-interaction.mjs),沒擴到「驗證改動有沒有改壞」這側;依 meta-patterns「同一族第二次出現 → 補機械強制面」,本項建議 (2) 必做成交件缺對照就擋",
         "2026-12-14 第 5 處缺對照:d42c4b42 表格升 TanStack Table 9(大版本)commit 寫「範例欄定義機械替換，畫面不變」,證明只有檢查綠燈(data-table-invariants 抓到 autoResetExpanded 後修);協調者補跑 main 90891756 → ff73b1e2 同一套逐格對照(10 則格內欄位範例):淺色、深色各 136 張全部相同,編輯框幾何 / 焦點 / 浮層 63 筆兩色全部相同 —— 格內欄位這一段升級沒改壞;77 則全範例的逐狀態對照在 B 最終建置上一起跑(main / 起點 / B);A(7dd88502)也跑同一套",
         "2026-12-14 量具抽樣也是同一病:B 實作者 B-10 量具取 7 個點,剛好沒取到右緣被裁勾選框那幾列,起點版判全綠;全邊逐點掃(probe-ring.mjs)才量到 main 起就被蓋 14px(BL-510)",
-        "2026-12-14 同一病再一次(協調者自己):probe-ring.mjs 判「框有沒有畫出來」只看聚焦前後兩張的差,沒證明它分得出「框色 = 底下內容色」—— 勾選後勾選框與框同為 --primary,誤判 B 被蓋並已對 user 說出口(已更正)。逐狀態對照工具收進 repo 時,顏色類判定一律先換成內容不會用到的顏色(洋紅)並附故意弄壞的對照組"
+        "2026-12-14 同一病再一次(協調者自己):probe-ring.mjs 判「框有沒有畫出來」只看聚焦前後兩張的差,沒證明它分得出「框色 = 底下內容色」—— 勾選後勾選框與框同為 --primary,誤判 B 被蓋並已對 user 說出口(已更正)。逐狀態對照工具收進 repo 時,顏色類判定一律先換成內容不會用到的顏色(洋紅)並附故意弄壞的對照組",
+        "2026-12-15 同一病實際造成回歸:BL-481 提示層減重宣稱看得見不變,沒有逐狀態對照「鍵盤焦點在收成只剩圖示的按鈕上」這一格,結果 Tooltip 不開(action-bar-toolbar 閘 F2 紅,A/B 換回 main 的 tooltip.tsx 即綠;細節在 BL-481 同日 evidence)。"
       ],
       "quoteCoverage": [
         {
@@ -18934,7 +18936,7 @@
           "reason": "163 盤點出 B 表格其他部分、BL-505 預設關、BL-481 兩處,建議 (1) 補做中,還沒落地"
         }
       ],
-      "verifiedAt": "908917564"
+      "verifiedAt": "17543fe99"
     },
     {
       "id": "BL-510",
