@@ -729,22 +729,33 @@ test('readDefenseHealth:重跑才綠的前一次失敗 job 歸族;job 清單不�
 })
 
 test('readDefenseHealth:CI 一輪超過 100 個 job → 補讀第 2 頁讀全(BL-499 之後 101 個);第 2 頁讀不到或回成第 1 頁 → 照舊量不到', () => {
+  // 0.1.0-beta.165 合回 main 時改寫:原題(main d74b0a35)對的是 main 那一版零捕獲(以 job 名算候選);本分支 BL-482 把零捕獲改成依 head_sha
+  // 讀那一版 ci.yml、以步驟算,所以 fixture 補上 head_branch / head_sha / 那一版 ci.yml。要保證的性質不變:第 2 頁補讀到 → 讀全、第 2 頁失敗的 job 有算進去;
+  // 第 2 頁讀不到或回成第 1 頁 → 不完整、量不到。
   const runs = { workflow_runs: [
-    { id: 1, event: 'pull_request', status: 'completed', conclusion: 'success', run_attempt: 1 },
-    { id: 2, event: 'pull_request', status: 'completed', conclusion: 'failure', run_attempt: 1 },
+    { id: 1, event: 'pull_request', status: 'completed', conclusion: 'success', run_attempt: 1, head_branch: 'feature/a', head_sha: 'b'.repeat(40) },
+    { id: 2, event: 'pull_request', status: 'completed', conclusion: 'failure', run_attempt: 1, head_branch: 'feature/a', head_sha: 'a'.repeat(40) },
   ] }
+  const CURRENT_CI = { jobs: {
+    lint: { name: 'Lint', steps: [{ name: 'ESLint', run: 'npm run lint' }] },
+    docs: { name: 'Docs', steps: [{ name: 'Build docs', run: 'npm run docs' }] },
+  } }
   const page1 = { total_count: 101, jobs: Array.from({ length: 100 }, (_, i) => ({ id: 2000 + i, run_id: 2, name: `Job ${i}`, conclusion: 'success' })) }
   const green = [/runs\/1\/jobs/, { total_count: 2, jobs: [{ id: 1, run_id: 1, name: 'Docs', conclusion: 'success' }, { id: 2, run_id: 1, name: 'Lint', conclusion: 'success' }] }]
-  const read = (routes) => readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: fakeBatch([[/ci\.yml\/runs/, runs], ...routes, green]) })
+  const read = (routes) => readDefenseHealth({
+    ...base, workflowRunFiles: [], readWorkflowDoc: () => CURRENT_CI,
+    readCiDocsAt: (shas) => new Map(shas.map((sha) => [sha, sha === 'a'.repeat(40) ? CURRENT_CI : null])),
+    githubBatch: fakeBatch([[/ci\.yml\/runs/, runs], ...routes, green]),
+  })
   const full = read([
-    [/runs\/2\/jobs\?filter=latest&per_page=100&page=2$/, { total_count: 101, jobs: [{ id: 2100, run_id: 2, name: 'Docs', conclusion: 'failure' }] }],
+    [/runs\/2\/jobs\?filter=latest&per_page=100&page=2$/, { total_count: 101, jobs: [{ id: 2100, run_id: 2, name: 'Docs', conclusion: 'failure', steps: [{ name: 'Build docs', conclusion: 'failure' }] }] }],
     [/runs\/2\/jobs\?filter=latest&per_page=100$/, page1],
   ])
-  assert.equal(full.zeroCatch.ok, true, '第 2 頁補讀到 → 讀全,不是量不到')
-  assert.deepEqual(full.zeroCatch.candidates, ['Lint'], '第 2 頁那個失敗的 job(Docs)有算進去')
+  assert.equal(full.zeroCatch.ok, true, `第 2 頁補讀到 → 讀全,不是量不到:${JSON.stringify(full.zeroCatch)}`)
+  assert.equal(full.zeroCatch.caught, 1, '第 2 頁那個失敗的 job(Docs › Build docs)有算進去')
   const missing = read([[/runs\/2\/jobs\?filter=latest&per_page=100$/, page1]])
   assert.equal(missing.zeroCatch.ok, false, '第 2 頁讀不到(404)→ 不完整、量不到')
-  assert.match(missing.zeroCatch.reason, /1 次失敗的 job 清單讀不到或不完整/)
+  assert.match(missing.zeroCatch.reason, /1 次失敗或被取代的 job 清單讀不到或不完整/)
   const repeated = read([[/runs\/2\/jobs/, page1]])
   assert.equal(repeated.zeroCatch.ok, false, '第 2 頁回成第 1 頁 → 依 id 去重後仍 100 < 101,不當成讀全')
 })
