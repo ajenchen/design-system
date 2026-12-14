@@ -9704,9 +9704,11 @@
         "2026-12-13 0.1.0-beta.162 收尾 release:status(HEAD 260d5fa1d):這一版結束前檢查擋下 257 次沒有 [stop:<id>] 標籤(擋下標籤由 BL-330 在 hook 那邊寫,這一版前段的擋下在它落地之前)—— 量不到是哪一支,治理佔比的上限照本項等第三筆實測",
         "defense-health/unmeasured/stop-untagged",
         "defense-health/governance-share/0.1.0-beta.163",
-        "2026-12-14 0.1.0-beta.163(hotfix,BL-511)治理佔比 63.6% 超過 caps.versions[\"0.1.0-beta.163\"] 16.4%(合回點 mp13;總量 1,223,158 新處理 token:goal-review 444,988 算 user 點名、其餘 778,170 含協調者與兩支必跑的技能 canon-review 200,865、govhealth 127,908)。原因:hotfix 的實作、帳本、CI 修正都由協調者 session 自己做,協調者整支算「其餘」;16.4% 是照 161 多代理分包的實測抄來的,這一版沒有另訂依據 —— 不是事後調高上限,而是由本項點名:caps.default 定預設上限時要把「協調者自己做主體工作」(hotfix)這種形狀分開算或另訂上限。"
+        "2026-12-14 0.1.0-beta.163(hotfix,BL-511)治理佔比 63.6% 超過 caps.versions[\"0.1.0-beta.163\"] 16.4%(合回點 mp13;總量 1,223,158 新處理 token:goal-review 444,988 算 user 點名、其餘 778,170 含協調者與兩支必跑的技能 canon-review 200,865、govhealth 127,908)。原因:hotfix 的實作、帳本、CI 修正都由協調者 session 自己做,協調者整支算「其餘」;16.4% 是照 161 多代理分包的實測抄來的,這一版沒有另訂依據 —— 不是事後調高上限,而是由本項點名:caps.default 定預設上限時要把「協調者自己做主體工作」(hotfix)這種形狀分開算或另訂上限。",
+        "2026-12-15 0.1.0-beta.164(合回點 mp14,head a91c2746):防線健康印「這一版不是 user 點名的治理佔 100%,超過 caps 的 16.4%」。這個 100% 不是這一版的實況:這一版有紀錄的只有每版覆蓋核對 goal-review 那一包(工具類 619,113 新處理);其餘 11 包用套補丁合回、沒有 merge commit,寫入的程式認不出包,20 支實作 / 核對代理照工具的選項記到 coordinator —— 產品類的 BL-512 / 513(DataTable)等包的花費因此沒有進產品那一份,分母只剩治理。真實佔比量不到,原因是 G-31(BL-313 接手);本項照舊管「佔比超過上限」這件事,下一行是這一版的鍵。",
+        "defense-health/governance-share/0.1.0-beta.164"
       ],
-      "verifiedAt": "84eb821f7",
+      "verifiedAt": "a6c5f1aa3",
       "parts": [
         {
           "oldId": "BL-338-1",

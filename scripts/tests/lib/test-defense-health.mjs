@@ -18,7 +18,7 @@ import {
   readThresholdLedger,
   formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings, frozenListDueFindings,
   FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth,
-  checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS,
+  checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS, GOAL_REVIEW_PACKAGE,
   CHECK_TOTAL_GROWTH_MIN, checkTotalGrowth, countCiJobs, countScriptsMjs, formatCheckTotalLines, readCheckTotal,
 } from '../../lib/defense-health.mjs'
 import { ensureRuntimeEvidenceDirectory, resolveRuntimeEvidencePath } from '../../lib/governance-runtime-evidence.mjs'
@@ -922,6 +922,14 @@ test('檢查的帳:兩版都有出手、真擋都是 0 → 發現;第二版真�
   assert.deepEqual(keysOfLedger({ ledger: two(stopRow(2, 1, 0, 1)), version: ver }), [], '擋下後有別的工具呼叫 → 不算零真擋(量不到是不是真擋)')
   assert.deepEqual(keysOfLedger({ ledger: two(stopRow(2, 2), { firstFixes: 0, secondFixes: 0 }), version: ver }).sort(), ['defense-health/zero-true-block/M13', 'defense-health/zero-true-block/spec-review'])
   assert.deepEqual(keysOfLedger({ ledger: two(stopRow(1, 0, 1), { firstFixes: 0, secondFixes: 1 }), version: ver }), [], '規格核對第二版必修 1 → 無')
+  // 每版一次的目標覆蓋核對不是規格核對(work-process.md「合回點」):兩版都只記到 goal-review 那一包(必修 0)→ 不判規格核對零真擋;
+  // 同一份資料把包名換掉(= 拿掉排除)→ 照樣發現(對照組:0.1.0-beta.163 / 164 的實況就是這一格)
+  const goalOnly = (name) => ({ schemaVersion: 1, caps, merges: [
+    ledgerMerge('m161', '0.1.0-beta.161', [ledgerPkg(name, { stops: {}, requiredFixes: 0 })]),
+    ledgerMerge('m162', '0.1.0-beta.162', [ledgerPkg(name, { stops: {}, requiredFixes: 0 })]),
+  ] })
+  assert.deepEqual(keysOfLedger({ ledger: goalOnly(GOAL_REVIEW_PACKAGE), version: ver }), [], '兩版都只有覆蓋核對那一包 → 不是規格核對,不判')
+  assert.deepEqual(keysOfLedger({ ledger: goalOnly('spec'), version: ver }), ['defense-health/zero-true-block/spec-review'], '同一份資料換成一般包名 → 發現')
   const old161 = two(stopRow(2, 2)); delete old161.merges[0].packages[0].stops; old161.merges[0].coordinator = null
   assert.deepEqual(keysOfLedger({ ledger: old161, version: ver }).filter((key) => key.includes('zero-true-block/M13')), [], '前一版沒有擋下帳(C1 之前)→ 不判')
   assert.deepEqual(keysOfLedger({ ledger: { ...two(stopRow(2, 2)), merges: two(stopRow(2, 2)).merges.slice(1) }, version: ver }), [], '只有一版 → 不判')

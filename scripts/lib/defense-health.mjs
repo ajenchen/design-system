@@ -356,8 +356,11 @@ export function checkLedger({ ledger, version, backlogItems = null, stopChecks =
     }
     return out
   }
+  // 規格核對 = rules/work-process.md「每一包」第 2 點的每包審查;每版一次的目標覆蓋核對(包名 GOAL_REVIEW_PACKAGE)「不是第 7 點說的
+  // 每包審查輪數」(同檔「合回點」),它的派工也寫「你是…核對者」、roles.review 會是 1 —— 算進來會把「這一版只記到覆蓋核對那一包」
+  // 讀成「規格核對有做、必修 0」(0.1.0-beta.163 / 164 兩版各只有它一包,連兩版零真擋的發現因此是假的;164 覆蓋核對 749f4083 指出)。
   const reviewsOf = (v) => {
-    const packages = byVersion(v).flatMap((merge) => merge.packages || [])
+    const packages = byVersion(v).flatMap((merge) => merge.packages || []).filter((pkg) => pkg?.name !== GOAL_REVIEW_PACKAGE)
     const reviewed = packages.filter((pkg) => (pkg?.roles?.review ?? 0) > 0)
     return { packages: packages.length, reviewed: reviewed.length, requiredFixes: reviewed.every((pkg) => Number.isInteger(pkg.requiredFixes)) ? reviewed.reduce((sum, pkg) => sum + pkg.requiredFixes, 0) : null, fresh: reviewed.reduce((sum, pkg) => sum + (pkg?.perRole?.review?.fresh ?? 0), 0) }
   }
