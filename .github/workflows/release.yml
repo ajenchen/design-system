@@ -205,8 +205,8 @@ jobs:
   # matrix 與每格步驟照抄 ci.yml verify-fresh-consumer(模式 / 回合清單、每格第一步隔離自檢、Node 取被測 repo 自己的版本檔;
   # 模式與回合的唯一住處是 scripts/lib/registry-install-verification.mjs 的 MODE_IDS / ROUNDS,audit:workflow-security 逐字比對本 matrix)。
   # 本 job 沒有 id-token:驗證會裝第三方套件、建消費端專案,一律在拿不到 npm 發布身分的 job 裡跑。
+  # job 名照 GITHUB_JOB_NAME_MAX_BYTES(scripts/lib/ci-full-suite.mjs)接上最長一格 matrix 仍 ≤ 97 bytes(原名最長一格 98 bytes,GitHub 會截短)。
   verify-release-install:
-    # 名稱照 GITHUB_JOB_NAME_MAX_BYTES(scripts/lib/ci-full-suite.mjs)接上最長一格 matrix 仍 ≤ 97 bytes(原名最長一格 98 bytes,GitHub 會截短)。
     name: Verify the packed release installs through a registry
     needs: [resolve-release-request, pack-release]
     runs-on: ubuntu-24.04
