@@ -4142,11 +4142,13 @@ jobs:
         run: |
           set -euo pipefail
           # 本機假鏡像(scripts/lib/fake-npm-mirror.mjs)供應本 commit 打出的三個套件、其餘轉送 registry.npmjs.org。
-          # 鏡像只收 https(governance/npm-registry.json 不放寬):測試 CA 放進系統憑證庫 —— 與公司鏡像「憑證鏈到主機系統憑證庫」同一條路,
+          # https 鏡像:測試 CA 放進系統憑證庫 —— 與公司鏡像「憑證鏈到主機系統憑證庫」同一條路,
           # 鎖定安裝鏈不讀 NODE_EXTRA_CA_CERTS / SSL_CERT_FILE(上面 system-trust-probe 那一步的兩面對照);跑完移除。
           # 綠面:解出來的 qijenchen-ds-init → git init → npm install --package-lock-only → setup:all → build;
-          # 對照組各自必紅且指名:(a) 拿掉 round9 兩列 accepted-risk → not-in-allowlist;(b) http:// / (c) 網址帶帳密 → GOV-NPM-REGISTRY-001;
+          # 對照組各自必紅且指名:(a) 拿掉 round9 兩列 accepted-risk → not-in-allowlist;(c) 網址帶帳密 → GOV-NPM-REGISTRY-001;
           # (d) 同網址改送竄改過的 npm tarball → 鎖檔 SHA-512 擋下。退出碼 2 = 儀器失效,同樣紅。
+          # 2026-12-14(BL-511,0.1.0-beta.163 hotfix):http 鏡像照收並印安裝提醒,另加明文 http 與封閉網路(closedNetwork 宣告;
+          # 消費端連不到官方與 Sigstore)兩輪,各從全新專案裝到建置;對照組 (d-http)(d-closed) 竄改 → SHA-512、(i) 不宣告 → GOV-NPM-REGISTRY-002。
           tls="$RUNNER_TEMP/fresh-consumer-tls"
           mkdir -p "$tls"
           openssl req -x509 -newkey rsa:2048 -nodes -keyout "$tls/ca.key" -out "$tls/ca.pem" -days 2 \

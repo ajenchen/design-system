@@ -28,12 +28,14 @@ import {
   createIsolatedGovernanceNpmEnvironment,
   GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION,
   GOVERNANCE_DEPENDENCY_REGISTRY,
+  probeMirrorAdvisoryEndpoint,
   runClosedBootstrapStep,
   runPolicyRegistrySignatureAudit,
   runPolicyVulnerabilityAudit,
 } from './lib/governance-dependency-bootstrap.mjs'
 import {
   describeNpmRegistryPolicy,
+  npmRegistryInstallNotices,
   readNpmRegistryPolicy,
   resolveNpmRegistryCredential,
 } from './lib/npm-registry-mirror.mjs'
@@ -1326,6 +1328,7 @@ export async function setupProviderCliToolchain({
   const { base, platformBase, protocolBase, target } = targetPath(authority, platformId)
   let staging = null
   let npmRuntime = null
+  const skippedChecks = []
   try {
     const environment = isolated.env
     if (existingRuntime(target)) {
@@ -1380,15 +1383,20 @@ export async function setupProviderCliToolchain({
         registryCredential,
         baseEnvironment,
         timeoutMs: AUDIT_TIMEOUT_MS,
+        allowClosedNetworkSkips: true,
       }),
-      () => runPolicyVulnerabilityAudit({
+      async () => runPolicyVulnerabilityAudit({
         registryPolicy,
         fallbackOn: () => true,
+        // 封閉網路宣告(BL-511):先問鏡像有沒有弱點端點;這裡的稽核只有結束碼,不能拿失敗當「端點不在」
+        closedNetworkAdvisories: registryPolicy.closedNetwork
+          ? await probeMirrorAdvisoryEndpoint(registryPolicy, { environment: baseEnvironment, authorization: registryCredential?.header ?? null })
+          : null,
         run: (auditRegistry) => npmStep(['audit', '--audit-level=high', `--registry=${auditRegistry}`], AUDIT_TIMEOUT_MS),
       }),
     ]
     for (const [index, step] of npmSteps.entries()) {
-      await step()
+      skippedChecks.push(...((await step())?.skipped ?? []))
       invariant(readRegularBytes(join(staging, 'package-lock.json'), 'staged provider CLI package-lock').equals(authority.lockBytes), 'provider CLI npm stage mutated the canonical lock copy')
       assertGitVisibleWorktreeUnchanged(authority.root, callerWorktree, { label: `provider CLI npm stage ${index + 1}` })
     }
@@ -1417,6 +1425,8 @@ export async function setupProviderCliToolchain({
       versions,
     })
   } finally {
+    // 明文 http 的限制與封閉網路宣告下這次沒做的檢查(BL-511),與鎖定安裝那一段同一個區塊格式
+    for (const line of npmRegistryInstallNotices(registryPolicy, { skipped: skippedChecks })) console.error(line)
     try { npmRuntime?.cleanup?.() } finally {
       try { isolated.cleanup() } finally {
         if (staging !== null) rmSync(staging, { recursive: true, force: true })

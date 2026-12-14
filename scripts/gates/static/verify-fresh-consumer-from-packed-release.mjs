@@ -7,19 +7,22 @@
  *   保證: 用本 commit 打包的三個套件,經公司鏡像設定(governance/npm-registry.json → 本機 TLS 假鏡像)建出的全新產品專案,
  *         真 npm 安裝 → setup:all(鎖定安裝 + 簽章 + 來源證明 + 弱點 + 治理檢查)→ build 全部通過;鎖檔每筆 resolved 都在鏡像底下,
  *         兩個 @qijenchen 套件的 integrity 等於本 commit 打出的位元組。發布前就抓到「下游一裝就擋」(tar 公告那次 CI 全綠)。
- *   紅: 下方步驟 5 的四個對照組每次都跑、各自必紅且指名:(a) 拿掉 round9 兩列 accepted-risk → not-in-allowlist 兩個網址;
- *       (b) http:// → GOV-NPM-REGISTRY-001;(c) 網址帶帳密 → GOV-NPM-REGISTRY-001 且不印密碼;(d) 鏡像送竄改過的 tarball → SHA-512 擋。
+ *   紅: 下方步驟 5 的三個對照組每次都跑、各自必紅且指名:(a) 拿掉 round9 兩列 accepted-risk → not-in-allowlist 兩個網址;
+ *       (c) 網址帶帳密 → GOV-NPM-REGISTRY-001 且不印密碼;(d) 鏡像送竄改過的 tarball → SHA-512 擋。
  *       要 token 的鏡像那一輪(BL-275)另有三個:(h1) 使用者的 npm 沒設 token 變數 → E401;(h2) setup 沒設 → GOV-NPM-REGISTRY-001 指名變數、
  *       鏡像沒收到請求;(h3) setup 給錯值 → HTTP 401;三個都不得印出 token 值。
+ *       明文 http / 封閉網路兩輪(BL-511)另有:(d-http)(d-closed) 竄改過的 tarball → SHA-512 擋;(i) 封閉網路拿掉 closedNetwork 宣告
+ *       → GOV-NPM-REGISTRY-002(沒宣告不自動降級)。
  *       任一對照組沒紅 = 本閘紅(exit 1);要改的列不在消費端副本、打包不是恰好一個 tgz = 儀器失效(exit 2),不讀成通過。
  *       --published=<版號>(發布後;--latest-published = npm 上最新發布的那一版(latest / beta 通道較新者)):同一段改從 npm registry 的 exact 版號建,
- *       對照組 (e) 網址改 http:// → GOV-NPM-REGISTRY-001、(f) 拿掉那一版消費端副本裡現在放行的豁免列(exposure-0 與還沒到期的
+ *       對照組 (e) 網址改 ftp://(每一版都擋的 scheme;http:// 自 0.1.0-beta.163 照收)→ GOV-NPM-REGISTRY-001、(f) 拿掉那一版消費端副本裡現在放行的豁免列(exposure-0 與還沒到期的
  *       accepted-risk)→ 依賴檢查擋、指名的 not-in-allowlist 全在拿掉的列裡;任一沒紅 = exit 1。npm 上一直讀不到那一版(複寫傳播)= exit 3,與「裝了但壞」分開。
  *       --upgrade-dry-run(發布前的下游「升級」實證,BL-197):npm 上比候選舊的最新一版建出的專案 = protected base,
  *       升級交易本身(verify-upgrade-evidence.mjs reconstructExpectedUpgrade,stopAfterDependencyAudit)升到本 commit 打包的候選,
  *       跑到弱點差集為止;對照組 (g) 候選的 package.json 多一個有弱點的相依(暫存副本重打)→ GOV-UPGRADE-DEPENDENCY-001 指名它,沒紅 = exit 1。
- *   綠: 沒弄壞時主流程全過、四個對照組照預期紅、worktree 回到乾淨;要 token 的鏡像那一輪(另一個全新專案)setup:all 與 build 通過、
- *       鏡像紀錄 0 個 401、三個對照組照預期紅;鎖檔與打包位元組固定,重跑結果相同
+ *   綠: 沒弄壞時主流程全過、三個對照組照預期紅、worktree 回到乾淨;要 token 的鏡像那一輪(另一個全新專案)setup:all 與 build 通過、
+ *       鏡像紀錄 0 個 401、三個對照組照預期紅;明文 http 與封閉網路兩輪(各一個全新專案)setup:all 與 build 通過、setup:all 印出安裝提醒
+ *       GOV-NPM-REGISTRY-NOTICE(封閉網路另列出這次沒做的檢查)、對照組照預期紅;鎖檔與打包位元組固定,重跑結果相同
  *       (上游 registry 暫時缺套件時 npm 原文照印、紅在安裝那一步,不會被讀成通過)。
  *       --published:三個套件那一版在 npm 讀得到(有上限的重試等傳播)、鎖檔兩個 @qijenchen 套件的 integrity = registry 公布的值、
  *       setup:all 與 build 通過、兩個對照組照預期紅。
@@ -51,13 +54,16 @@
  *      (裝到的是本 commit,不是 npm 上同版號的那一份);鏡像紀錄必須看到公鑰、弱點端點與本 commit 套件的下載(檢查真的經過鏡像、沒被跳過)。
  *   5. 對照組(同一個專案、同一個鏡像,一次只改一處,各自必紅且指名原因;改完還原,worktree 必須回到乾淨):
  *      (a) 消費端副本拿掉 round9 兩列 accepted-risk(GHSA-xm6h / GHSA-9hmx)→ 依賴安全檢查擋 not-in-allowlist,兩個網址都出現;
- *      (b) 鏡像網址改 http:// → GOV-NPM-REGISTRY-001(連網前就擋);
+ *      ((b) 原本是「鏡像網址改 http:// → GOV-NPM-REGISTRY-001」;0.1.0-beta.163 起 http 照收,改成步驟 7 的完整一輪)
  *      (c) 鏡像網址帶帳密 → GOV-NPM-REGISTRY-001,而且輸出不得出現那個密碼;
  *      (d) 同一個網址改送竄改過的 npm tarball → 以鎖檔 SHA-512 擋下;鏡像紀錄必須真的送出竄改版(儀器看得到)。
  *   6. 要 token 的鏡像(BL-275,2026-12-06;Artifactory / Nexus 常見):另起 requireToken 的鏡像、另一個全新專案、另一份全新 npm 快取,
  *      governance/npm-registry.json 的 auth 指名環境變數 FRESH_CONSUMER_MIRROR_TOKEN(值每次隨機;只進子行程環境與假鏡像暫存資料夾裡的 config.json),同一段 4. 走完;
  *      鏡像紀錄沒有任何 401。對照組 (h1) 使用者的 npm 沒設變數 → E401、不寫鎖檔;(h2) setup 沒設變數 → GOV-NPM-REGISTRY-001 指名變數、
  *      鏡像沒收到請求;(h3) setup 給錯值 → 鏡像回 401、輸出指名 HTTP 401。全部輸出不得出現 token 值。細節見 tokenMirrorRound。
+ *   7. 明文 http 的鏡像、封閉網路(BL-511,0.1.0-beta.163 hotfix):各另起 http 鏡像、另一個全新專案,同一段 4. 走完;封閉網路那一輪
+ *      鏡像不轉送公鑰 / attestation / 弱點端點、消費端連不到官方與 Sigstore、設定檔宣告 closedNetwork。對照組 (d-http)(d-closed)(i)。
+ *      細節見 registryModeRound。
  *
  * 退出碼:0 = 全綠且每個對照組照預期紅;1 = 任何一步不如預期;2 = 儀器失效(沒先 build:lib、打包不是恰好一個 tgz、憑證檔缺、
  *        對照組要改的那幾列不在消費端副本)—— 不讀成通過;3 = (--published)等複寫傳播的期限內 npm 一直讀不到那一版。
@@ -80,6 +86,7 @@
 import { spawnSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -206,15 +213,30 @@ function lockAssertions(consumer, registry, packed, source = '本 commit 打包'
   console.log(`· 鎖檔 ${resolvedCount} 筆 resolved 全在 ${registry} 底下;${packed.filter((item) => lock.packages?.[`node_modules/${item.name}`]).map((item) => item.name).join(' / ')} 的 integrity = ${source}的位元組`)
 }
 
-function mirrorRouteAssertions(requests, packed) {
-  const served = (predicate) => requests.some((record) => record.status === 200 && predicate(record))
+// auditEndpoints:'served' = 公鑰與弱點端點都要由鏡像送出(200);'absent' = 封閉網路那一輪,鏡像不轉送這兩個端點,
+// 紀錄必須看得到安裝確實先問過鏡像、拿到 404(量得到「沒有」,才不會把「根本沒問」讀成「問了沒有」)。
+function mirrorRouteAssertions(requests, packed, { auditEndpoints = 'served' } = {}) {
+  const asked = (status, predicate) => requests.some((record) => record.status === status && predicate(record))
   for (const item of packed.filter((entry) => REQUIRED_CONSUMER_PACKAGES.includes(entry.name))) {
     const file = `/${item.name}/-/${item.name.split('/').at(-1)}-${item.version}.tgz`
-    if (!served((record) => record.method === 'GET' && decodeURIComponent(record.path) === file)) fail(`鏡像沒有送出 ${file}(鎖定安裝沒有經過鏡像拿本 commit 的套件)`)
+    if (!asked(200, (record) => record.method === 'GET' && decodeURIComponent(record.path) === file)) fail(`鏡像沒有送出 ${file}(鎖定安裝沒有經過鏡像拿本 commit 的套件)`)
   }
-  if (!served((record) => record.path === '/-/npm/v1/keys')) fail('鏡像沒有被問過 /-/npm/v1/keys(簽章稽核沒有經過鏡像)')
-  if (!served((record) => record.method === 'POST' && record.path.startsWith('/-/npm/v1/security/advisories/'))) fail('鏡像沒有被問過 /-/npm/v1/security/advisories/bulk(弱點稽核沒有經過鏡像)')
-  console.log(`· 鏡像共處理 ${requests.length} 個請求;公鑰、弱點端點與本 commit 套件下載都經過鏡像`)
+  const status = auditEndpoints === 'absent' ? 404 : 200
+  if (!asked(status, (record) => record.path === '/-/npm/v1/keys')) fail(`鏡像紀錄沒有回 ${status} 的 /-/npm/v1/keys(簽章稽核沒有先問鏡像)`)
+  if (!asked(status, (record) => record.method === 'POST' && record.path.startsWith('/-/npm/v1/security/advisories/'))) fail(`鏡像紀錄沒有回 ${status} 的 /-/npm/v1/security/advisories/bulk(弱點稽核沒有先問鏡像)`)
+  console.log(`· 鏡像共處理 ${requests.length} 個請求;本 commit 套件下載經過鏡像,公鑰與弱點端點${auditEndpoints === 'absent' ? '先問過鏡像、鏡像沒有(404)' : '都經過鏡像'}`)
+}
+
+/** 一個現在沒人聽的本機埠(封閉網路那一輪的「代理」:連過去一律被拒,官方與 Sigstore 都到不了)。 */
+function unusedLocalPort() {
+  return new Promise((resolvePromise, rejectPromise) => {
+    const server = createServer()
+    server.once('error', rejectPromise)
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address()
+      server.close(() => resolvePromise(port))
+    })
+  })
 }
 
 function withoutControlRows(text) {
@@ -308,8 +330,8 @@ async function mainPacked(options) {
       if (!missing.length && !leaked.length) console.log(`✓ 對照組 ${label}:照預期紅,指名 ${mustInclude.join(' / ')}`)
     }
 
-    writeFileSync(configPath, `${JSON.stringify({ schemaVersion: 1, registry: `http://127.0.0.1:${port}/` }, null, 2)}\n`)
-    expectRed(dependenciesOnly('control-b-http'), '(b) 鏡像改 http://', ['GOV-NPM-REGISTRY-001'])
+    // (b) 原本「鏡像改 http:// → GOV-NPM-REGISTRY-001」:0.1.0-beta.163 起 http 照收(BL-511),改由下方 registryModeRound 的
+    // http 與封閉網路兩輪從全新專案裝到建置、各自帶對照組。
     const secret = `s3cret-${sha256(Buffer.from(String(Date.now()))).slice(0, 12)}`
     writeFileSync(configPath, `${JSON.stringify({ schemaVersion: 1, registry: `https://ci-user:${secret}@127.0.0.1:${port}/` }, null, 2)}\n`)
     expectRed(dependenciesOnly('control-c-credential-url'), '(c) 鏡像網址帶帳密', ['GOV-NPM-REGISTRY-001'], [secret])
@@ -340,6 +362,8 @@ async function mainPacked(options) {
 
     // ── 要 token 的鏡像(BL-275):另一個全新專案、另一個鏡像、另一份 npm 快取 ──
     await tokenMirrorRound({ scratch, logDir, packed, cliInit, mirrorOptions, mirrorEnv, consumerEnv, caPath, expectRed })
+    // ── 明文 http 的鏡像、封閉網路(BL-511):各一個全新專案、各一個鏡像、各一份 npm 快取 ──
+    for (const mode of ['http', 'closed']) await registryModeRound({ mode, scratch, logDir, packed, cliInit, mirrorEnv, consumerEnv, expectRed })
   } finally {
     await mirror.stop()
     if (options.keep || failures.length) console.log(`暫存資料夾保留在 ${scratch}(logs/ 有每一步的完整輸出)`)
@@ -424,6 +448,90 @@ async function tokenMirrorRound({ scratch, logDir, packed, cliInit, mirrorOption
       instrument('對照組 (h3) 的鏡像紀錄沒有 401 —— 量不到鏡像擋下,就不能說擋下的是認證')
     }
     assertCleanWorktree(consumer, '要 token 的鏡像對照組')
+  } finally {
+    await mirror.stop()
+  }
+}
+
+/**
+ * 明文 http 的鏡像、封閉網路兩輪(BL-511,0.1.0-beta.163 hotfix)。user 2026-12-14:「但http那個消費者就是在封閉的網路環境啊，
+ * 如果不會傷害到我們也不會造成法律問題就不要擋」—— 這兩輪證明 hotfix 本身有效:那樣的消費者從全新專案裝得起來、建得出來,
+ * 而該擋的照樣擋。每一輪另起鏡像(http,沒有 TLS)、另一個全新專案、另一份全新 npm 快取,照 cli-init「下一步」走完:
+ *   http   — 鏡像轉送公鑰與弱點端點(同 https 那一輪);設定檔只寫 registry。
+ *   closed — 鏡像不轉送公鑰 / attestation / 弱點端點;消費端的 HTTPS_PROXY 指向沒人聽的本機埠(另設 NODE_USE_ENV_PROXY=1,讓 Node 內建
+ *            fetch 也走它),官方 registry 與 Sigstore TUF 都連不到 —— 鏡像本身照舊經主機網路向上游轉送(= 公司鏡像自己有上游)。
+ *            設定檔宣告 closedNetwork: true(scripts/lib/npm-registry-mirror.mjs「封閉網路宣告」)。
+ *            模擬的極限:不是網路命名空間隔離,不走代理、直接開 socket 連外的程式擋不到;鎖定安裝鏈的連線一律經這個代理
+ *            (verified-exact-npm-runtime.mjs resolveGovernanceProxyRoute)與鎖定 npm 子行程的 https-proxy。
+ * 綠:鎖檔全在這個鏡像底下、本 commit 位元組;setup:all 與 build 通過;setup:all 輸出有安裝提醒 GOV-NPM-REGISTRY-NOTICE
+ *    (closed 另列出「這次沒有驗簽章」「這次沒有查弱點通報」);鏡像紀錄有本 commit 套件的下載,公鑰與弱點端點 http 是 200、closed 是 404
+ *    (安裝確實先問了鏡像)。
+ * 對照組(同一個專案,一次只改一處,各自必紅且指名;改完還原,worktree 必須回到乾淨):
+ *   (d-http / d-closed) 同網址改送竄改過的 npm tarball → 鎖檔 SHA-512 擋下;鏡像紀錄必須真的送出竄改版。明文連線上「鎖過的套件改不了」的證據。
+ *   (i) closed 拿掉 closedNetwork 宣告 → GOV-NPM-REGISTRY-002:沒宣告不會因為連不到就自動降級,照舊 fail closed。
+ */
+async function registryModeRound({ mode, scratch, logDir, packed, cliInit, mirrorEnv, consumerEnv, expectRed }) {
+  const closed = mode === 'closed'
+  const label = closed ? '封閉網路' : '明文 http'
+  const consumer = join(scratch, `consumer-${mode}`)
+  const mirrorOptions = {
+    localTarballs: packed.map((item) => item.path),
+    ...(closed ? { endpoints: { keys: false, attestations: false, advisories: false } } : {}),
+  }
+  const deadProxy = closed ? `http://127.0.0.1:${await unusedLocalPort()}` : null
+  const env = {
+    ...consumerEnv,
+    npm_config_cache: join(scratch, `npm-cache-${mode}`),
+    ...(closed ? { HTTPS_PROXY: deadProxy, https_proxy: deadProxy, NODE_USE_ENV_PROXY: '1' } : {}),
+  }
+  let mirror = await spawnFakeNpmMirror(mirrorOptions, { workDir: scratch, env: mirrorEnv })
+  const port = Number(new URL(mirror.origin).port)
+  if (!mirror.registry.startsWith('http://')) instrument(`${label}那一輪的鏡像不是 http:${mirror.registry}`)
+  try {
+    console.log(`· ${label}的鏡像:${mirror.registry}${closed ? `(不轉送公鑰 / attestation / 弱點端點;消費端代理指向沒人聽的 ${deadProxy})` : ''}`)
+    const init = run(`${mode} qijenchen-ds-init`, process.execPath, ['--', cliInit, consumer], { cwd: scratch, env, logDir })
+    if (!requireSuccess(init, `(${label})解出來的 qijenchen-ds-init`)) return
+    const configPath = join(consumer, REGISTRY_CONFIG)
+    writeFileSync(configPath, `${JSON.stringify({ schemaVersion: 1, registry: mirror.registry, ...(closed ? { closedNetwork: true } : {}) }, null, 2)}\n`)
+    if (!requireSuccess(run(`${mode} git init`, 'git', ['init', '-q'], { cwd: consumer, env, logDir }), `(${label})git init`)) return
+    const lockStep = run(`${mode} npm install --package-lock-only`, process.execPath, ['--', NPM_CLI, 'install', '--package-lock-only', '--no-audit', '--no-fund', `--registry=${mirror.registry}`], { cwd: consumer, env, timeoutMs: 15 * MINUTE, logDir })
+    if (!requireSuccess(lockStep, `(${label})npm install --package-lock-only(經鏡像)`)) return
+    lockAssertions(consumer, mirror.registry, packed)
+    const gitIdentity = ['-c', 'user.name=fresh-consumer', '-c', 'user.email=fresh-consumer@invalid', '-c', 'commit.gpgsign=false']
+    if (!requireSuccess(run(`${mode} git add`, 'git', ['add', '-A'], { cwd: consumer, env, logDir }), `(${label})git add`)) return
+    if (!requireSuccess(run(`${mode} git commit`, 'git', [...gitIdentity, 'commit', '-q', '-m', `fresh consumer behind a ${mode} mirror`], { cwd: consumer, env, logDir }), `(${label})git commit`)) return
+    const setup = run(`${mode} npm run setup:all`, process.execPath, ['--', NPM_CLI, 'run', 'setup:all'], { cwd: consumer, env, timeoutMs: 20 * MINUTE, logDir })
+    if (!requireSuccess(setup, `(${label})npm run setup:all`)) return
+    if (!setup.output.includes('scope=local-bootstrap')) fail(`(${label})setup:all 結束碼 0 卻沒有印出 scope=local-bootstrap 的完成行`)
+    if (!setup.output.includes('GOV-NPM-REGISTRY-NOTICE')) fail(`(${label})setup:all 輸出沒有安裝提醒 GOV-NPM-REGISTRY-NOTICE`)
+    if (!setup.output.includes('明文 http')) fail(`(${label})安裝提醒沒有寫明文 http 的限制`)
+    if (closed) {
+      for (const needle of ['這次沒有驗簽章', '這次沒有查弱點通報']) {
+        if (!setup.output.includes(needle)) fail(`(${label})安裝提醒沒有列出「${needle}」`)
+      }
+    }
+    mirrorRouteAssertions(mirror.requests(), packed, { auditEndpoints: closed ? 'absent' : 'served' })
+    const build = run(`${mode} npm run build`, process.execPath, ['--', NPM_CLI, 'run', 'build'], { cwd: consumer, env, timeoutMs: 10 * MINUTE, logDir })
+    if (!requireSuccess(build, `(${label})npm run build`)) return
+    if (!lstatSync(join(consumer, 'apps/template/dist/index.html'), { throwIfNoEntry: false })?.isFile()) fail(`(${label})build 結束碼 0 卻沒有 apps/template/dist/index.html`)
+    assertCleanWorktree(consumer, `${label}綠面`)
+    console.log(`✓ ${label}:全新專案經鏡像安裝、setup:all、build 都通過,安裝提醒照實列出`)
+
+    const dependenciesOnly = (stepLabel) => run(stepLabel, process.execPath, ['--', join(consumer, 'scripts/setup-governance.mjs'), '--dependencies-only', '--root', consumer], { cwd: consumer, env, timeoutMs: 20 * MINUTE, logDir })
+    if (closed) {
+      const declared = readFileSync(configPath)
+      writeFileSync(configPath, `${JSON.stringify({ schemaVersion: 1, registry: mirror.registry }, null, 2)}\n`)
+      expectRed(dependenciesOnly('control-i-closed-undeclared'), '(i) 封閉網路拿掉 closedNetwork 宣告', ['GOV-NPM-REGISTRY-002'])
+      writeFileSync(configPath, declared)
+    }
+    await mirror.stop()
+    mirror = await spawnFakeNpmMirror({ ...mirrorOptions, port, tamper: ['npm'] }, { workDir: scratch, env: mirrorEnv })
+    expectRed(dependenciesOnly(`control-d-${mode}-tampered-npm`), `(d-${mode}) ${label}鏡像同網址改送竄改過的 npm tarball`, ['SHA-512 differs from the committed lock'])
+    const lockedNpm = JSON.parse(readFileSync(join(consumer, 'package-lock.json'), 'utf8')).packages?.['node_modules/npm']?.version
+    if (!mirror.requests().some((record) => record.tampered === true && record.path === `/npm/-/npm-${lockedNpm}.tgz`)) {
+      instrument(`對照組 (d-${mode}) 的鏡像紀錄沒有送出竄改過的 npm tarball —— 量不到就不能說擋下了`)
+    }
+    assertCleanWorktree(consumer, `${label}對照組還原`)
   } finally {
     await mirror.stop()
   }
@@ -617,11 +725,13 @@ async function mainPublished(options) {
     const dependenciesOnly = (label) => run(label, process.execPath, ['--', join(consumer, 'scripts/setup-governance.mjs'), '--dependencies-only', '--root', consumer], { cwd: consumer, env: consumerEnv, timeoutMs: 20 * MINUTE, logDir })
     const configPath = join(consumer, REGISTRY_CONFIG)
     const configBefore = lstatSync(configPath, { throwIfNoEntry: false }) ? readFileSync(configPath) : null
-    writeFileSync(configPath, `${JSON.stringify({ schemaVersion: 1, registry: 'http://127.0.0.1:9/' }, null, 2)}\n`)
-    const httpControl = dependenciesOnly('control-e-http')
-    if (httpControl.status === 0) fail('對照組 (e) 網址改 http:// 應該紅卻綠了')
-    else if (!httpControl.output.includes('GOV-NPM-REGISTRY-001')) fail(`對照組 (e) 紅了,但沒有指名 GOV-NPM-REGISTRY-001:\n${tail(httpControl.output, 30)}`)
-    else console.log('✓ 對照組 (e) 網址改 http://:照預期紅,指名 GOV-NPM-REGISTRY-001')
+    // 0.1.0-beta.163 起 http:// 照收(BL-511),所以改用每一版都擋的非 http(s) scheme:ftp:// 在 ≤ beta.162(只收 https)與
+    // ≥ beta.163(收 https / http)都是 GOV-NPM-REGISTRY-001 —— 發布後與每天對最新版跑的這一段,換版不會誤紅。
+    writeFileSync(configPath, `${JSON.stringify({ schemaVersion: 1, registry: 'ftp://127.0.0.1:9/' }, null, 2)}\n`)
+    const schemeControl = dependenciesOnly('control-e-scheme')
+    if (schemeControl.status === 0) fail('對照組 (e) 網址改 ftp:// 應該紅卻綠了')
+    else if (!schemeControl.output.includes('GOV-NPM-REGISTRY-001')) fail(`對照組 (e) 紅了,但沒有指名 GOV-NPM-REGISTRY-001:\n${tail(schemeControl.output, 30)}`)
+    else console.log('✓ 對照組 (e) 網址改 ftp://:照預期紅,指名 GOV-NPM-REGISTRY-001')
     if (configBefore) writeFileSync(configPath, configBefore)
     else rmSync(configPath)
 

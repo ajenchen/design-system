@@ -26,7 +26,7 @@
           "plain": "該宣告規則出處的程式都宣告了",
           "quote": "必須宣告的腳本沒有宣告 107 支",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:95",
-          "means": [{"what": "沒宣告的程式列進只准縮、有到期日的欠債名單", "ref": "scripts/gates/static/gate-reachability-invariant.mjs:1036"}],
+          "means": [{"what": "沒宣告的程式列進只准縮、有到期日的欠債名單", "ref": "scripts/gates/static/gate-reachability-invariant.mjs:1041"}],
           "gaps": ["G-20"],
           "measure": [{"what": "還沒宣告的支數", "cmd": "node -e \"console.log(require('./scripts/data/gate-reachability-baseline.json').gatesWithoutImplements.length)\"", "value": 110, "at": "264c0718"}]
         },
@@ -35,7 +35,7 @@
           "plain": "程式抄了規則的值",
           "quote": "抄了規則的值、還沒讀正本的程式",
           "from": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:170",
-          "means": [{"what": "抄了值的程式列進只准縮、有到期日的欠債名單", "ref": "scripts/gates/static/gate-reachability-invariant.mjs:1309"}],
+          "means": [{"what": "抄了值的程式列進只准縮、有到期日的欠債名單", "ref": "scripts/gates/static/gate-reachability-invariant.mjs:1314"}],
           "measure": [{"what": "還沒改讀正本的支數", "cmd": "node -e \"console.log(require('./scripts/data/gate-reachability-baseline.json').copiedValues.length)\"", "value": 67, "at": "264c0718"}]
         },
         { "id": "ssot-best", "plain": "每一塊的做法對照業界最佳實務", "quote": "前者是每一塊做法的要求(有沒有對照業界)", "from": "governance/planning/2026-12-08-goal-coverage-plan.md:43", "gaps": ["G-19"] }
@@ -66,7 +66,7 @@
           "plain": "治理花費有上限",
           "quote": "沒有上限",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:25",
-          "means": [{"what": "這一版的治理花費寫了上限", "ref": "governance/merge-points/ledger.json:7"}],
+          "means": [{"what": "0.1.0-beta.162 那一版寫了治理花費上限(之後的版還沒有)", "ref": "governance/merge-points/ledger.json:7"}],
           "gaps": ["G-04"]
         },
         {
@@ -147,7 +147,8 @@
           "plain": "每類出過的錯有會紅的檢查",
           "quote": "22 種出過的錯,17 種有「故意弄壞會亮紅燈」的自動檢查",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:31",
-          "means": [{"what": "出過的錯逐類列出,每類有故意弄壞會亮紅燈的檢查或 AI 稽核兜底", "ref": "scripts/lib/failure-class-coverage.mjs:2"}]
+          "means": [{"what": "出過的錯逐類列出,每類有故意弄壞會亮紅燈的檢查或 AI 稽核兜底", "ref": "scripts/lib/failure-class-coverage.mjs:2"}],
+          "gaps": ["G-30"]
         },
         { "id": "quality-ai", "plain": "靠 AI 稽核的那幾類,稽核有沒有真的跑", "quote": "5 種靠 AI 稽核", "from": "governance/planning/2026-12-08-goal-coverage-plan.md:31", "gaps": ["G-23"] },
         { "id": "quality-nightly", "plain": "夜間定期檢查是綠的", "quote": "夜間定期檢查 6 支有 5 支是紅的(一支連續 115 次),其中一支沒有待辦認領", "from": "governance/planning/2026-12-08-goal-coverage-plan.md:31", "gaps": ["G-17"] },
@@ -156,7 +157,8 @@
           "plain": "下游回報有趨勢讀數",
           "quote": "下游產品回報的問題沒有趨勢讀數",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:31",
-          "means": [{"what": "下游回報每版新收 / 做完 / 仍未結 + 同一處第二次回來", "ref": "scripts/lib/defense-health.mjs:1294"}]
+          "means": [{"what": "下游回報每版新收 / 做完 / 仍未結 + 同一處第二次回來", "ref": "scripts/lib/defense-health.mjs:1294"}],
+          "gaps": ["G-30"]
         },
         {
           "id": "quality-first",
@@ -186,6 +188,7 @@
           ],
           "measure": [
             { "what": "scripts 下的 .mjs 支數(含子資料夾)", "cmd": "git ls-tree -r --name-only HEAD scripts | grep -c '\\.mjs$'", "value": 866, "at": "264c0718" },
+            { "what": "scripts 下的 .mjs 支數(含子資料夾)", "cmd": "git ls-tree -r --name-only HEAD scripts | grep -c '\\.mjs$'", "value": 870, "at": "90891756" },
             {
               "what": "ci.yml 頂層 job 數",
               "cmd": "node -e \"console.log(Object.keys(require('js-yaml').load(require('fs').readFileSync('.github/workflows/ci.yml','utf8')).jobs).length)\"",
@@ -248,7 +251,7 @@
           "plain": "發現方向漏了",
           "quote": "只會發現「壞掉」,不會發現「不划算」或「方向漏了」",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:29",
-          "means": [{"what": "每版覆蓋核對逐塊比組成欄與規劃原句", "ref": "packages/design-system/ds-canonical/rules/work-process.md:47"}, {"what": "每個組成要有手段或缺口,兩者都沒有就紅", "ref": "scripts/generators/backlog.mjs:449"}]
+          "means": [{"what": "每版覆蓋核對逐塊比組成欄與規劃原句", "ref": "packages/design-system/ds-canonical/rules/work-process.md:47"}, {"what": "每個組成要有手段或缺口,兩者都沒有就紅", "ref": "scripts/generators/backlog.mjs:479"}]
         },
         {
           "id": "self-followup",
@@ -295,7 +298,7 @@
           "plain": "新登記的待辦對到目標哪一塊",
           "quote": "可以確保任務是一直符合目標在進行的嗎？",
           "from": "BL-421 source[0]",
-          "means": [{"what": "編號大於 BL-438 的工程 / 下游回報項要寫對到哪一塊的哪個組成;對到沒手段的組成不得只記、要進缺口表", "ref": "scripts/generators/backlog.mjs:484"}]
+          "means": [{"what": "編號大於 BL-438 的工程 / 下游回報項要寫對到哪一塊的哪個組成;對到沒手段的組成不得只記、要進缺口表", "ref": "scripts/generators/backlog.mjs:509"}]
         }
       ]
     },
@@ -335,39 +338,40 @@
     }
   ],
   "gaps": [
-    { "id": "G-02", "block": "no-miss", "plain": "你的話記在 AI 自己發現的項時不逐句對(上次點名的 21 項還剩 17 項)", "backlog": ["BL-314"], "since": "0.1.0-beta.162" },
-    { "id": "G-04", "block": "worth-it", "plain": "治理花費只有這一版寫了上限,實際佔多少量不到;以後每版的預設上限還沒定", "backlog": ["BL-338"], "since": "0.1.0-beta.162" },
-    { "id": "G-05", "block": "worth-it", "plain": "每道檢查的帳有了,但讀數大半是空的:規格核對讀成 0 包(實際有做),自動檢查與技能抓到幾次真問題量不到", "backlog": ["BL-338"], "since": "0.1.0-beta.162" },
+    { "id": "G-02", "block": "no-miss", "plain": "你的話記在 AI 自己發現的項時不逐句對(規劃時點名的 21 項還有 10 項未結)", "backlog": ["BL-314"], "since": "0.1.0-beta.162" },
+    { "id": "G-04", "block": "worth-it", "plain": "治理花費只有 162 那一版寫了上限,而且 162 實際佔多少量不到(6 包沒有花費分類);163 沒寫上限、也沒有任何花費紀錄,每版的預設上限到現在還沒定", "backlog": ["BL-338"], "since": "0.1.0-beta.162" },
+    { "id": "G-05", "block": "worth-it", "plain": "每道檢查的帳有了,但讀數大半讀不到:結束前檢查 162 記到的擋下,帶標籤的 13 次、沒帶標籤的最多 316 次(認不出是哪一支);自動檢查與技能抓到幾次真問題量不到;163 沒有任何紀錄(規格核對那一行已讀得到:162 是 53 包、必修 134)", "backlog": ["BL-338"], "since": "0.1.0-beta.162" },
     { "id": "G-07", "block": "takeover", "plain": "盤點出 18 個由機器接手產出的機制,只有檢視頁逐句點過以後誰做", "backlog": ["BL-328"], "since": "0.1.0-beta.162" },
     { "id": "G-09", "block": "speed", "plain": "「如期」沒有讀數(多久發一版、卡在哪)", "backlog": ["BL-313"], "since": "0.1.0-beta.162" },
-    { "id": "G-10", "block": "ssot", "plain": "規則 2,792 段裡 2,258 段還沒判過有沒有檢查在守;這次改到也不會被要求判", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
+    { "id": "G-10", "block": "ssot", "plain": "規則 2,712 段裡 2,165 段還沒判過有沒有檢查在守;這次改到也不會被要求判", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-11", "block": "ssot", "plain": "一條規則只守了一半,看不出來", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-12", "block": "ssot", "plain": "技能的內容有沒有跟著規則走,沒量過", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-14", "block": "self-improve", "plain": "每包實作用哪個模型,帳上有了;核對那一輪是哪個模型做的,帳上讀不到", "backlog": ["BL-279"], "since": "0.1.0-beta.162" },
     { "id": "G-15", "block": "sustainable", "plain": "39 份例外名單的到期日是同一天,到時會一起卡住發版", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
-    { "id": "G-17", "block": "quality", "plain": "夜間定期檢查 6 支全紅:5 支卡在裝套件那一步、沒跑到檢查本身", "backlog": ["BL-055", "BL-212", "BL-311"], "since": "0.1.0-beta.162" },
+    { "id": "G-17", "block": "quality", "plain": "夜間定期檢查 6 支有 4 支紅(上次 6 支全紅):2 支卡在裝套件那一步、沒跑到檢查本身,1 支連續 121 次沒全綠,1 支卡在規則出處欠債的到期日", "backlog": ["BL-055", "BL-212", "BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-19", "block": "ssot", "plain": "治理的做法有沒有對照業界最佳實務,沒有逐項查過", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-20", "block": "ssot", "plain": "必須宣告規則出處的腳本還有 110 支沒宣告(規劃時 107;數法見組成 ssot-undeclared)", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-21", "block": "worth-it", "plain": "寫入當下會擋的 hook 擋了幾次、誤擋幾次沒有帳(結束前檢查有,寫入前沒有)", "backlog": ["BL-274"], "since": "0.1.0-beta.162" },
     { "id": "G-22", "block": "speed", "plain": "「快」只量單次長度,沒量次數(合回退回重合幾次、CI 到綠幾輪)", "backlog": ["BL-313"], "since": "0.1.0-beta.162" },
-    { "id": "G-23", "block": "quality", "plain": "靠 AI 稽核的那幾類錯,稽核有沒有真的跑沒有讀數(161 四個技能沒有執行證據)", "backlog": ["BL-327"], "since": "0.1.0-beta.162" },
-    { "id": "G-25", "block": "sustainable", "plain": "規則段數的總量沒有讀數(規劃時 2,778、現在 2,792,變多了沒有東西會響)", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
+    { "id": "G-23", "block": "quality", "plain": "靠 AI 稽核的那幾類錯,稽核有沒有真的跑沒有可靠的讀數:執行紀錄住各份 clone 自己的 git 目錄,換一份 clone 就讀成沒跑過(163:/governance-health 印到期,合回點紀錄卻記著 12-12 跑過兩次;/design-system-audit 量不到;161 四個技能沒有執行證據)", "backlog": ["BL-327"], "since": "0.1.0-beta.162" },
+    { "id": "G-25", "block": "sustainable", "plain": "規則段數的總量沒有讀數(規劃時 2,778、上次核對 2,792、現在 2,712;變多了沒有東西會響)", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-26", "block": "sustainable", "plain": "凍結名單「變長」的比對只讀兩個檔,其餘名單靠各自的閘,擋不擋同一個 PR 改名單沒逐份查", "backlog": ["BL-279"], "since": "0.1.0-beta.162" },
     { "id": "G-27", "block": "no-miss", "plain": "逐句表合回後沒人回頭翻(過期的翻完了,沒有東西防它再發生)", "backlog": ["BL-314"], "since": "0.1.0-beta.162" },
     { "id": "G-28", "block": "no-miss", "plain": "你說的話有沒有逐字進 source,機器驗不到(12-07 目標補充句至今只在 evidence)", "backlog": ["BL-314"], "since": "0.1.0-beta.162" },
-    { "id": "G-29", "block": "takeover", "plain": "接手檢查看不到兩種接手:規則住在記憶檔或待辦 README;沒明寫「由某支程式產生」", "backlog": ["BL-328"], "since": "0.1.0-beta.162" }
+    { "id": "G-29", "block": "takeover", "plain": "接手檢查看不到三種接手:規則住在記憶檔或待辦 README;沒明寫「由某支程式產生」;明寫了、但那份規則檔不在檢查掃的名單裡(props-naming.md:202 寫 GitHub Release 說明由 release-github-release.mjs 產生,那支沒宣告接手也沒被抓到)", "backlog": ["BL-328"], "since": "0.1.0-beta.162" },
+    { "id": "G-30", "block": "quality", "plain": "下游裝不起來這一類錯,不在「出過的錯」那張表(22 類都是畫面用錯)、也不在下游回報趨勢裡(記成你交代的項,趨勢照印新收 0);163 整版就是為它多出的一版,防線的後半(產品一行呼叫的共用安裝驗證)還沒做", "backlog": ["BL-514"], "since": "0.1.0-beta.163" }
   ],
   "review": {
-    "version": "0.1.0-beta.162",
-    "date": "2026-12-10",
+    "version": "0.1.0-beta.163",
+    "date": "2026-12-14",
     "model": "claude-fable-5-2",
-    "ref": "第一次每版覆蓋核對(包名 goal-review;governance/planning/2026-12-08-goal-coverage-plan.md 第 3 段步驟 V;分支 wip/goalreview,基準 pkg/b162 94439a2f,另讀 wip/dptype d1b705fc、wip/listrows 1a17ec45;讀數取自同一天的 release:status 與 gate-reachability-invariant)。最大的沒被處理的塊 = ssot:規則 2,792 段裡 2,258 段沒判,這一版三個缺口都沒有包處理;其次 worth-it(帳有了、讀數是空的)、speed 的「如期」(沒有任何讀數)。缺口 17 → 16(規劃時 18,bl341fix 刪 G-03 後 17):刪 G-01(每版重拆已是規則、沒做就合併前停,這一次就是第一次)、刪 G-08(草稿 PR 依改動選 job 已上線,CI run 48419971110 有 27 個 job 依改動略過);新增 G-19(點名理由:目標原話「最佳實務」這一段在表裡沒有任何一列,規劃自己列在未查證;BL-311 逐句表第 6 列仍 open);G-17 的去處換成 BL-055 / BL-212 / BL-309 / BL-311(拿掉 BL-280:它管的重跑不是夜間排程)",
-    "gapsBefore": 17,
-    "gapsAfter": 16,
+    "ref": "第二次每版覆蓋核對(包名 goal-review;hotfix,分支 wip/goal-review-163,基準 754cc4d6)。這一版的範圍取上一個發布點到這裡:v0.1.0-beta.162(0aceb220)..754cc4d6,共 50 個檔 —— tag 之後進 main 的 #193、#194(BL-474 發版流程)與 hotfix 本體 ebb1925c(BL-511);讀數取自同一天的 release:status(在 ae19d799 讀)、這份樹上重跑的 gate-reachability-invariant、合回點紀錄與待辦正本。逐塊比組成欄與規劃原句:八塊 49 個組成的引文都還在出處,沒有掉的;沒手段、只掛缺口的組成 17 個,這一版一個都沒處理(改到的檔沒有一份是規則檔、技能或 hook)。最大的沒被處理的塊仍是 ssot:規則 2,712 段裡 2,165 段沒判(上次 2,792 / 2,258),必須宣告的腳本 110 支沒宣告、抄了值的 67 支,都沒動。其次 worth-it:163 沒有合回點紀錄、沒寫版預算,預設上限在 162 收尾也沒定,治理佔比整版量不到。speed:你這一版問「這東西不是小小的嗎？為何要修那麼久？」(BL-511 source[6]),從回報到發出花多久仍沒有讀數(G-09)。缺口 21 → 22(上次核對寫 16;核對之後同一版內補組成欄(BL-421)時刪 4:G-06、G-13、G-16、G-18,加 9:G-20 到 G-23、G-25 到 G-29,162 發布時是 21,以 21 起算):沒有可刪的;新增 G-30(點名理由:這一版就是 162 讓一個下游裝不起來才多出的一版,可是「出過的錯」那張表 22 類全是畫面用錯、沒有這一類,下游回報趨勢只數 consumer-report、BL-511 記成 user 交代,所以品質那一行照印 22 類 17/17、趨勢照印 163 新收 0;接手 = BL-514)。另把 7 個缺口的讀數改成現況(G-02、G-04、G-05、G-10、G-17、G-23、G-25),G-29 補第三種看不到的接手;改正 4 個手段的行號(162 內程式增行後漂走:gate-reachability-invariant.mjs 1036 → 1041、1309 → 1314,backlog.mjs 449 → 479、484 → 509 —— --check 只驗行號在檔內、不驗還指著那一句),worth-cap 的手段照實改成只有 162 那一版寫了上限,sus-checks 補一筆現在的讀數(870)",
+    "gapsBefore": 21,
+    "gapsAfter": 22,
     "answers": {
-      "A": "有。這一版新接手的是 scripts/gates/static/merge-point.mjs --apply:代協調者把各包草稿寫進待辦正本與變更帳本,自己填查證 commit、給號、拿掉 doneRef;它沒有宣告接手,管那些欄位的規則住 governance/backlog/README.md(不算 canonical,現在指不到),沒有逐句點過。161 接手的檢視頁這一版已逐句點完(接手者 2 支、1 段、漏 0 處)。盤點出的 18 個接手機制其餘都還沒點;絆線只掃 143 份規則檔,props-naming.md:201 明寫「由 scripts/tools/release-github-release.mjs … 產生」不在掃描範圍、沒被抓到。唯一項 BL-328",
-      "B": "結束前檢查登記 17 支,判回覆用字的 8 支(M8b、M10、M10b、M13、r1-mid、r1-reply、r1-codes、r2),各寫了為什麼改不了查成品。161 的 48 次擋下判出誤擋 20 次,四種形狀已修、三種樣本少的還沒。這一版的誤擋量不到:帳只記到 12-08 的兩個合回點,讀到擋下 1 次而且沒帶標籤;之後 36 個合回沒記。唯一項 BL-330(帳在 BL-338)",
-      "C": "判不出來,因為帳的讀數是空的:結束前檢查只讀到 1 次、沒標籤;規格核對讀成核對 0 包、必修 0(同一份紀錄各包必修合計 24,核對代理沒被歸到包,是假的 0);PR CI 的真擋量不到;AI 技能 0 次執行。治理佔比量不到(bl316 沒有花費分類;12-08 之後 36 個合回沒記)。只看已記的兩個合回點:各包新處理 token 12,205,772,產品類 992,883(8.1%),協調者另 2,575,106;這一版預算 85,283,310、其餘佔比上限 16.4%,預設上限還沒定。唯一項 BL-338"
+      "A": "沒有新的接手。這一版的範圍沒改到任何技能、hook 與規則檔,@takes-over 的增減是 0;閘讀到接手者 2 支、被接手的段 1 段、漏標 0 處、絆線 0 處,與上一版相同。新出現、給人看的機器產出只有一樣:安裝時印的提醒區塊(GOV-NPM-REGISTRY-NOTICE,逐項列出明文 http 保護不到的事與封閉網路下這次沒做的檢查)。它是新的產出,不是接手原本由 AI 或人寫的那一份,沒有要逐句點的舊規則;同一段內容另寫在程式檔頭與範本 README,註解寫「改一處三處一起改」,配對測試只驗程式印的那一份、沒有讀 README。這一版改到一支已知的接手者 scripts/tools/release-github-release.mjs(把變更帳本排成 GitHub Release 說明;這次只改成經標準輸入交給 gh):它仍沒有宣告接手,管它的規則句 props-naming.md:202 明寫由它產生,但那份檔不在絆線掃的名單裡,照樣沒被抓到(已補進 G-29)。盤點出的 18 個接手機制仍只有檢視頁逐句點過。唯一項 BL-328",
+      "B": "判回覆用字的仍是 8 支(M8b、M10、M10b、M13、r1-mid、r1-reply、r1-codes、r2;登記共 17 支),這一版沒動 hook 與登記檔。這一版的誤擋量不到:163 還沒有合回點紀錄。上次說量不到的 162,現在帳上讀得到一部分:帶標籤的擋下 13 次(M6 4、M12 4、M13 4、M10b 1),其中判回覆用字的 M13 4 次有 3 次只改說法、M10b 1 次只改說法,樣本不到 10 次、照規則不判;沒帶標籤的擋下最多 316 次(各筆協調者的時間窗重疊、有重算;其中只改說法 107 次),認不出是哪一支,所以哪一支誤擋過半仍判不出來。帳在 BL-338",
+      "C": "163 判不出來:這一版沒有合回點紀錄,結束前檢查、規格核對、技能、治理佔比四行都量不到(不是 0);版預算沒寫、預設上限也還沒定,「治理佔比量不到」這一項發現目前沒有待辦點名。結束前檢查連兩版零真擋也判不出(161 的紀錄沒有擋下帳)。讀得到的:PR CI 最近 50 次有 12 次失敗,78 個 job 一次都沒擋過(退場候選,BL-046 點名);重跑才綠 0;檢查重疊量得到的 214 對都證明不重疊、候選 0,另 1,314 對看不夠。162 全版(上次判不出、現在讀得到):規格核對 53 包、必修合計 134,不是零真擋;技能記到 9 次執行、新處理 1,759,140 token,抓到幾次真問題量不到;治理佔比仍量不到(6 包沒有花費分類),最近四個合回點產品類佔 33.3% / 36.2% / 25.9% / 25.3%。這一版照出兩道觸發不準:/governance-health 印「到期」,但合回點紀錄記著 12-12 跑過兩次(執行紀錄住各份 clone 的 git 目錄,hotfix 換了一份 clone 就讀成沒跑過);/canonical-reviewer 印「該跑」,起因只有升版號程式自己寫的 provider-lifecycle.json 快照,而這一版真的手改的受管說明 templates/consumer-governance.md 不在它看的路徑裡。上一版點名的「規格核對讀成 0 包」已處置(現在讀得到)。帳在 BL-338,技能執行證據在 BL-327"
     }
   }
 }

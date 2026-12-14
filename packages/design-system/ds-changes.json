@@ -1537,6 +1537,13 @@
         {"backlog":["BL-404"],"reason":"設計系統自己的 CI:日期欄位「可打字開啟」檢查每組共用一個瀏覽器與頁面、閘尾印計時帳,焦點類 a 格從 968 秒降到 324 秒;元件畫面與 API 不變。"},
         {"backlog":["BL-275"],"reason":"設計系統自己的發版前檢查:全新專案經要 token 的公司鏡像安裝那一輪與三個對照組在 CI 讀回通過;元件畫面與 API 不變。"}
       ]
+    },
+    "0.1.0-beta.163": {
+      "changes": [],
+      "added": [
+        {"id":"0.1.0-beta.163/npm-registry-mirror.plain-http","target":"產品 repo 的 governance/npm-registry.json 的 registry(http:// 網址)","note":"registry 可以寫 http:// 了(只提供 http 的公司鏡像,通常在封閉網路):照收,setup:all 每次印一段 GOV-NPM-REGISTRY-NOTICE 提醒 —— 新增或升級套件時寫進鎖檔的雜湊、簽章公鑰與簽章、弱點通報與來源證明清單走明文、路上可被換,要登入的鏡像 token 也是明文送出;官方 registry 照舊只走 https,網址帶帳密 / query / fragment 或非 http(s) 照擋,鎖檔 SHA-512 照比,用 https 或沒有這個檔的專案行為不變、升級不用改任何東西。還在 0.1.0-beta.162 以前的專案,舊程式(setup、檢查與升級交易都跑 protected main 上的那一份)讀到 http 設定就報 GOV-NPM-REGISTRY-001:先在連得到官方的地方升到 0.1.0-beta.163(設定檔不放或用 https),合併後再提交 http 設定;用 0.1.0-beta.163 新建的專案可以直接寫(docs/04-ds-upgrade.md)。已知限制:http 鏡像上的升級(sync-all)還沒有端到端證明,CI 的 http 輪只從全新專案裝到建置。","spec":"ds-canonical/templates/consumer-governance.md「One setup path in every environment」","paths":["scripts/lib/npm-registry-mirror.mjs","scripts/lib/governance-dependency-bootstrap.mjs","scripts/lib/verified-exact-npm-runtime.mjs","scripts/setup-provider-cli-toolchain.mjs","packages/design-system/ds-canonical/templates/consumer-governance.md","template/ds-product-template/README.md","template/ds-product-template/docs/05-troubleshooting.md","template/ds-product-template/docs/04-ds-upgrade.md"],"backlog":["BL-511"]},
+        {"id":"0.1.0-beta.163/npm-registry-mirror.closedNetwork","target":"產品 repo 的 governance/npm-registry.json 的 closedNetwork","note":"多一個選填鍵 \"closedNetwork\": true(只收 true),宣告這個 repo 在連不到官方 registry 與 Sigstore 的封閉網路裡:宣告後 setup 不連官方與 Sigstore,鏡像有提供公鑰就用鏡像公鑰驗 registry 簽章、有提供弱點端點就照跑,鏡像沒提供的那幾項(公鑰端點回任何錯誤、含 401,都算沒提供)與來源證明(attestation)不擋、逐項列進安裝提醒,鎖檔 SHA-512 照比。沒寫這個鍵 = 原本的行為(連不到就停),不會因為連不到就自動放寬;升級(npm run sync-all)不在這個宣告範圍,照舊要連得到那些端點與 GitHub。已知限制:CI 的封閉網路輪是以「代理指向沒有服務的本機埠」模擬連不到外網。","spec":"ds-canonical/templates/consumer-governance.md「One setup path in every environment」","paths":["scripts/lib/npm-registry-mirror.mjs","scripts/lib/governance-dependency-bootstrap.mjs","scripts/lib/verified-exact-npm-runtime.mjs","scripts/setup-provider-cli-toolchain.mjs","packages/design-system/ds-canonical/templates/consumer-governance.md","template/ds-product-template/README.md","template/ds-product-template/docs/05-troubleshooting.md","template/ds-product-template/docs/04-ds-upgrade.md"],"backlog":["BL-511"]}
+      ]
     }
   }
 }

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // BL-217:可設定的 npm registry 鏡像 —— 解析、比對、憑證、隔離環境、簽章 / 稽核 / 來源證明的退路,逐項兩面對照。
 // 不連網:鏡像與官方都以注入的假函式或本機假鏡像(scripts/lib/fake-npm-mirror.mjs,http 只在這裡用)代替。
-// 連網的端到端(全新專案經 TLS 假鏡像 npm 安裝 + setup:all + build + 四個對照組)在 CI 的
-// scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs(.github/workflows/ci.yml verify-fresh-consumer job)。
+// 連網的端到端在 CI 的 scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs(.github/workflows/ci.yml
+// verify-fresh-consumer job):全新專案經 TLS 假鏡像 npm 安裝 + setup:all + build + 三個對照組,另有要 token 的鏡像、
+// 明文 http、封閉網路各一輪(各一個全新專案),每一輪的對照組列在該閘檔頭 @gate-contract。
 
 import assert from 'node:assert/strict'
 import { createHash, createSign, generateKeyPairSync } from 'node:crypto'
@@ -10,12 +11,15 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeF
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import { gzipSync } from 'node:zlib'
 import {
   CANONICAL_NPM_REGISTRY,
   CANONICAL_NPM_REGISTRY_POLICY,
   NPM_REGISTRY_CONFIG_PATH,
+  describeNpmRegistryPolicy,
   isRegistryTarballForPolicy,
   normalizeNpmRegistryUrl,
+  npmRegistryInstallNotices,
   parseNpmRegistryConfig,
   readNpmRegistryPolicy,
   redactNpmRegistryCredential,
@@ -28,6 +32,8 @@ import {
   createIsolatedGovernanceNpmEnvironment,
   npmPackagePurl,
   governanceDependencyNpmSteps,
+  probeMirrorAdvisoryEndpoint,
+  readRegistrySigningKeys,
   registryLockedPackages,
   runPolicyRegistrySignatureAudit,
   runPolicyVulnerabilityAudit,
@@ -49,13 +55,20 @@ const repoWith = (config) => {
 }
 const mirrorPolicy = (extra = {}) => readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: MIRROR, ...extra }))
 
-test('registry URL normalization: https only, no credentials / query / fragment / dot segments, trailing slash added', () => {
+test('registry URL normalization: https or http (BL-511), no credentials / query / fragment / dot segments / other schemes, trailing slash added', () => {
   assert.equal(normalizeNpmRegistryUrl('https://Nexus.Example.com/repository/npm-all'), 'https://nexus.example.com/repository/npm-all/')
   assert.equal(normalizeNpmRegistryUrl('https://npm.example.com:8443/'), 'https://npm.example.com:8443/')
   assert.equal(normalizeNpmRegistryUrl('https://npm.example.com:443/x/'), 'https://npm.example.com/x/')
+  // BL-511:http 照收(封閉網路的公司 registry),同一套正規化
+  assert.equal(normalizeNpmRegistryUrl('http://Nexus.Example.com:8081/repository/npm-all'), 'http://nexus.example.com:8081/repository/npm-all/')
+  assert.equal(normalizeNpmRegistryUrl('http://npm.example.com:80/x/'), 'http://npm.example.com/x/')
   for (const [value, pattern] of [
-    ['http://nexus.example.com/repository/npm-all/', /must use https/],
+    ['ftp://nexus.example.com/repository/npm-all/', /must use https:\/\/ or http:\/\//],
+    ['file:///srv/npm/', /must use https:\/\/ or http:\/\//],
     ['https://user:secret@nexus.example.com/repository/', /must not embed credentials/],
+    ['http://user:secret@nexus.example.com:8081/repository/', /must not embed credentials/],
+    ['http://token@nexus.example.com/repository/', /must not embed credentials/],
+    ['http://nexus.example.com/repository/?a=1', /query or fragment/],
     ['https://token@nexus.example.com/repository/', /must not embed credentials/],
     ['https://nexus.example.com/repository/?a=1', /query or fragment/],
     ['https://nexus.example.com/repository/#x', /query or fragment/],
@@ -71,7 +84,8 @@ test('registry URL normalization: https only, no credentials / query / fragment 
 })
 
 test('config schema is closed; the official registry itself is refused; auth references only a name, never a value', () => {
-  assert.deepEqual(parseNpmRegistryConfig({ schemaVersion: 1, registry: MIRROR }), { schemaVersion: 1, registry: MIRROR, auth: null })
+  assert.deepEqual(parseNpmRegistryConfig({ schemaVersion: 1, registry: MIRROR }), { schemaVersion: 1, registry: MIRROR, auth: null, closedNetwork: false })
+  assert.equal(parseNpmRegistryConfig({ schemaVersion: 1, registry: MIRROR, closedNetwork: true }).closedNetwork, true)
   assert.equal(parseNpmRegistryConfig({ schemaVersion: 1, registry: MIRROR, auth: { kind: 'environment-variable', name: 'ARTIFACTORY_NPM_TOKEN' } }).auth.name, 'ARTIFACTORY_NPM_TOKEN')
   assert.equal(parseNpmRegistryConfig({ schemaVersion: 1, registry: MIRROR, auth: { kind: 'user-npmrc' } }).auth.kind, 'user-npmrc')
   for (const [value, pattern] of [
@@ -79,6 +93,9 @@ test('config schema is closed; the official registry itself is refused; auth ref
     [{ schemaVersion: 2, registry: MIRROR }, /schemaVersion must be 1/],
     [{ registry: MIRROR }, /missing schemaVersion/],
     [{ schemaVersion: 1, registry: 'https://registry.npmjs.org' }, /names the official registry/],
+    [{ schemaVersion: 1, registry: 'http://registry.npmjs.org/' }, /names the official registry/],
+    // BL-511 只放寬 scheme,不加任何新鍵(不設放行名單)
+    [{ schemaVersion: 1, registry: 'http://nexus.example.com:8081/', unsafeHttpAllowlist: ['nexus.example.com:8081'] }, /unknown key:unsafeHttpAllowlist/],
     [{ schemaVersion: 1, registry: MIRROR, auth: { kind: 'environment-variable', name: 'npm_config_token' } }, /upper-case environment variable/],
     [{ schemaVersion: 1, registry: MIRROR, auth: { kind: 'environment-variable', name: 'NPM_CONFIG__AUTH' } }, /outside NPM_CONFIG_/],
     [{ schemaVersion: 1, registry: MIRROR, auth: { kind: 'environment-variable', name: 'TOKEN', value: 'secret' } }, /unknown key:value/],
@@ -107,7 +124,15 @@ test('the policy is read only from the committed file: absent = official (byte-i
   assert.equal(policy.registry, MIRROR)
   assert.deepEqual(governanceDependencyNpmSteps(policy.registry).map((step) => step.at(-1)), Array(3).fill(`--registry=${MIRROR}`))
   assert.throws(() => readNpmRegistryPolicy(repoWith('{not json')), /not valid JSON/)
-  assert.throws(() => readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: 'http://127.0.0.1:4873/' })), /must use https/)
+  // BL-511:http 鏡像照收(mirror + plainHttp),不再 GOV-NPM-REGISTRY-001;https 鏡像與官方都不是 plainHttp
+  const http = readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: 'http://127.0.0.1:4873/' }))
+  assert.equal(http.mirror, true)
+  assert.equal(http.plainHttp, true)
+  assert.equal(http.registry, 'http://127.0.0.1:4873/')
+  assert.deepEqual(governanceDependencyNpmSteps(http.registry).map((step) => step.at(-1)), Array(3).fill('--registry=http://127.0.0.1:4873/'))
+  assert.equal(policy.plainHttp, false)
+  assert.equal(CANONICAL_NPM_REGISTRY_POLICY.plainHttp, false)
+  assert.throws(() => readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: 'ftp://127.0.0.1:4873/' })), /must use https:\/\/ or http:\/\//)
   const linked = repoWith()
   mkdirSync(join(linked, 'governance'))
   const outside = join(scratch(), 'npm-registry.json')
@@ -427,26 +452,199 @@ test('lock verification never drops attestations: attested packages go to the ve
 
 // BL-197:升級 dry-run 的 base 專案要裝 npm 上的上一版、候選是本機打包的這一版 —— 同名套件的舊版照樣轉送(Artifactory virtual repo
 // 「local 先、remote 後」);預設關,全新專案那一段(BL-220)只看得到本機版本,行為不變。兩面對照,不連網(上游是注入的假函式)。
+// 只有 package/package.json 的最小 npm tarball(假鏡像用它辨認本機套件)
+const tarball = (name, version, extra = '') => {
+  const body = Buffer.from(`${JSON.stringify({ name, version, description: extra })}\n`)
+  const header = Buffer.alloc(512)
+  header.write('package/package.json', 0)
+  header.write('0000644\0', 100)
+  header.write('0000000\0', 108)
+  header.write('0000000\0', 116)
+  header.write(`${body.length.toString(8).padStart(11, '0')}\0`, 124)
+  header.write('00000000000\0', 136)
+  header.fill(0x20, 148, 156)
+  header.write('0', 156)
+  header.write('ustar\0', 257)
+  header.write('00', 263)
+  header.write(`${[...header].reduce((sum, byte) => sum + byte, 0).toString(8).padStart(6, '0')}\0 `, 148, 8, 'ascii')
+  return gzipSync(Buffer.concat([header, body, Buffer.alloc(512 - (body.length % 512)), Buffer.alloc(1024)]))
+}
+const sri = (bytes) => `sha512-${createHash('sha512').update(bytes).digest('base64')}`
+
+// BL-511:http 鏡像照收、每次安裝印提醒。本行程對 http 的讀取只限設定的鏡像底下;鏡像有沒有轉送公鑰兩面都量(真的 http 假鏡像)。
+test('plain http mirror: the reminder lists the limits (token line only with auth); http reads only under the configured mirror; keys forwarded vs not', async () => {
+  const httpPolicyAt = (registry, extra = {}) => readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry, ...extra }))
+  const plain = httpPolicyAt('http://nexus.corp.example:8081/repository/npm-all/')
+  const lines = npmRegistryInstallNotices(plain)
+  assert.ok(lines[0].startsWith('⚠️  GOV-NPM-REGISTRY-NOTICE:npm 鏡像 http://nexus.corp.example:8081/repository/npm-all/'), lines[0])
+  assert.ok(lines[0].includes('governance/npm-registry.json'), lines[0])
+  assert.match(lines.join('\n'), /明文 http:鏡像 http:\/\/nexus/)
+  assert.match(lines.join('\n'), /SHA-512/)
+  assert.match(lines.join('\n'), /新增或升級套件時寫進鎖檔的雜湊/)
+  assert.match(lines.join('\n'), /公鑰與簽章、弱點檢查的通報/)
+  assert.doesNotMatch(lines.join('\n'), /token 以明文送出/, '沒設定登入就不提 token')
+  assert.doesNotMatch(lines.join('\n'), /封閉網路/, '沒宣告封閉網路、也沒有沒做的檢查 → 不提')
+  const withAuth = httpPolicyAt('http://nexus.corp.example:8081/repository/npm-all/', { auth: { kind: 'environment-variable', name: 'NEXUS_TOKEN' } })
+  assert.match(npmRegistryInstallNotices(withAuth).join('\n'), /token 以明文送出/)
+  assert.doesNotMatch(npmRegistryInstallNotices(withAuth).join('\n'), /NEXUS_TOKEN=|tok-/, '提醒不帶任何憑證值')
+  assert.deepEqual(npmRegistryInstallNotices(mirrorPolicy()), [], 'https 鏡像、沒有沒做的檢查 → 不提醒')
+  assert.deepEqual(npmRegistryInstallNotices(CANONICAL_NPM_REGISTRY_POLICY, { skipped: ['x'] }), [], '官方不提醒')
+  // 封閉網路的「這次沒做的檢查」與 http 的限制合在同一個區塊(同一個標題、同一段結尾)
+  const both = npmRegistryInstallNotices(httpPolicyAt('http://nexus.corp.example:8081/', { closedNetwork: true }), { skipped: ['弱點通報:…這次沒有查弱點通報'] })
+  assert.equal(both.filter((line) => line.startsWith('⚠️')).length, 1)
+  assert.ok(both.findIndex((line) => line.includes('明文 http')) < both.findIndex((line) => line.includes('這次沒做的檢查')))
+  assert.match(both.join('\n'), /· 弱點通報:…這次沒有查弱點通報/)
+  const httpsClosed = npmRegistryInstallNotices(readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: 'https://nexus.corp.example/', closedNetwork: true })), { skipped: ['registry 簽章:…'] })
+  assert.doesNotMatch(httpsClosed.join('\n'), /明文 http/, 'https 鏡像只列沒做的檢查')
+  assert.match(httpsClosed.join('\n'), /這次沒做的檢查/)
+  // 結尾句:「改 https 並轉送 keys / advisories」補不了封閉網路的來源證明 —— 宣告封閉網路才多說 Sigstore 那一句,沒宣告不說(兩面)
+  assert.match(both.at(-1), /來源證明\(attestation\)另要連得到 Sigstore 信任根 tuf-repo-cdn\.sigstore\.dev/)
+  assert.match(httpsClosed.at(-1), /tuf-repo-cdn\.sigstore\.dev/)
+  assert.doesNotMatch(lines.at(-1), /tuf-repo-cdn|來源證明/, '沒宣告封閉網路時 attestation 照常驗,結尾不提')
+  const isolated = createIsolatedGovernanceNpmEnvironment({ PATH: process.env.PATH }, { registryPolicy: plain })
+  try {
+    assert.equal(isolated.env.NPM_CONFIG_REGISTRY, plain.registry)
+  } finally {
+    isolated.cleanup()
+  }
+
+  const { startFakeNpmMirror } = await import('../../lib/fake-npm-mirror.mjs')
+  const bytes = tarball('@corp/pkg', '1.0.0')
+  const upstream = 'https://upstream.invalid/'
+  const upstreamFetch = async (url) => url === `${upstream}-/npm/v1/keys`
+    ? new Response(JSON.stringify({ keys: [] }), { status: 200, headers: { 'content-type': 'application/json' } })
+    : new Response('{}', { status: 404 })
+  for (const forwardKeys of [true, false]) {
+    const mirror = await startFakeNpmMirror({ upstream, upstreamFetch, localPackages: [{ bytes }], requireToken: 'tok-http', endpoints: { keys: forwardKeys } })
+    try {
+      assert.match(mirror.registry, /^http:\/\/127\.0\.0\.1:\d+\/$/)
+      const policy = httpPolicyAt(mirror.registry)
+      const keys = await readRegistrySigningKeys(mirror.registry, { registryPolicy: policy, authorization: 'Bearer tok-http' })
+      if (forwardKeys) {
+        assert.deepEqual(keys, { ok: true, keys: [mirror.signingKey] })
+        // 登入用的 token 在 http 上就是明文:鏡像(一般 http 伺服器)直接讀到 Authorization 標頭
+        assert.equal(mirror.requests.at(-1).authorization, true)
+        assert.equal(mirror.requests.at(-1).status, 200)
+        // 公鑰與套件簽章都從同一條 http 來:用鏡像回的公鑰驗鏡像回的簽章 → 通過(驗的是一致性,不是來源)
+        const root = scratch()
+        writeFileSync(join(root, 'package-lock.json'), JSON.stringify({
+          lockfileVersion: 3,
+          packages: { '': { name: 'p' }, 'node_modules/@corp/pkg': { version: '1.0.0', resolved: `${mirror.registry}@corp/pkg/-/pkg-1.0.0.tgz`, integrity: sri(bytes) } },
+        }))
+        assert.equal((await verifyLockRegistrySignatures({ root, policy, keys: keys.keys, authorization: 'Bearer tok-http' })).verified, 1)
+      } else {
+        // 鏡像沒轉送公鑰 → 讀不到(404);bootstrap 之後改直連官方讀公鑰(runPolicyRegistrySignatureAudit,上一則測試的第二、三段)
+        assert.equal(keys.ok, false)
+        assert.match(keys.reason, /HTTP 404/)
+      }
+      // 沒有設定這個 http 鏡像 → 本行程不准走 http(官方 / Sigstore / GitHub 一律 https)
+      const refused = await readRegistrySigningKeys(mirror.registry, { authorization: 'Bearer tok-http' })
+      assert.equal(refused.ok, false)
+      assert.match(refused.reason, /credential-free https URL/)
+      assert.match((await readRegistrySigningKeys('http://127.0.0.1:9/', { registryPolicy: policy })).reason, /credential-free https URL/, '別的 http 主機也不准')
+    } finally {
+      await mirror.close()
+    }
+  }
+})
+
+// BL-511 封閉網路宣告:只有消費者明寫才生效;簽章改用鏡像自己的公鑰在本行程驗(不碰 TUF、不退回官方),
+// 鏡像沒有的檢查不擋、逐項回報;弱點端點先探再跑。官方 / Sigstore 一律不連(注入的 readKeys 一叫到官方就丟錯)。
+test('closed-network declaration: opt-in only; mirror keys verify signatures in-process (tamper red); missing keys / advisories are skipped and reported; never reaches official', async () => {
+  // 設定:只收 true;沒寫 = 現行行為
+  assert.equal(readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: 'https://nexus.corp.example/' })).closedNetwork, false)
+  assert.equal(readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: 'https://nexus.corp.example/', closedNetwork: true })).closedNetwork, true)
+  for (const value of [false, 'true', 1, null]) {
+    assert.throws(() => readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: 'https://nexus.corp.example/', closedNetwork: value })), /closedNetwork must be true/)
+  }
+  assert.match(describeNpmRegistryPolicy(readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: 'http://10.0.0.5:8081/', closedNetwork: true }))), /明文 http,封閉網路/)
+
+  const { startFakeNpmMirror } = await import('../../lib/fake-npm-mirror.mjs')
+  const bytes = tarball('@corp/pkg', '1.0.0')
+  const upstream = 'https://upstream.invalid/'
+  const upstreamFetch = async (url, init) => {
+    if (url === `${upstream}-/npm/v1/keys`) return new Response(JSON.stringify({ keys: [] }), { status: 200, headers: { 'content-type': 'application/json' } })
+    if (url === `${upstream}-/npm/v1/security/advisories/bulk` && init?.method === 'POST') return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } })
+    return new Response('{}', { status: 404 })
+  }
+  const officialUnreachable = async (registry, options) => {
+    if (registry === CANONICAL_NPM_REGISTRY) throw new Error('closed network: the official registry must not be contacted')
+    return readRegistrySigningKeys(registry, options)
+  }
+  const lockFor = (mirror, integrity = sri(bytes)) => {
+    const root = scratch()
+    writeFileSync(join(root, 'package-lock.json'), JSON.stringify({
+      lockfileVersion: 3,
+      packages: { '': { name: 'p' }, 'node_modules/@corp/pkg': { version: '1.0.0', resolved: `${mirror.registry}@corp/pkg/-/pkg-1.0.0.tgz`, integrity } },
+    }))
+    return root
+  }
+  const audit = (policy, root, extra = {}) => runPolicyRegistrySignatureAudit({
+    root, cli: '/nonexistent/npm-cli.js', environment: {}, runner: null, errorPrefix: 'TEST', registryPolicy: policy, registryCredential: null,
+    baseEnvironment: process.env, report: () => {}, readKeys: officialUnreachable,
+    runSignatureAudit: () => { throw new Error('closed network: npm audit signatures (Sigstore TUF) must not run') },
+    ...extra,
+  })
+
+  // 鏡像有公鑰與弱點端點
+  let mirror = await startFakeNpmMirror({ upstream, upstreamFetch, localPackages: [{ bytes }] })
+  try {
+    const closed = readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: mirror.registry, closedNetwork: true }))
+    const green = await audit(closed, lockFor(mirror), { allowClosedNetworkSkips: true })
+    assert.equal(green.source, 'closed-network-mirror-keys')
+    assert.equal(green.receipt.keySource, 'mirror')
+    assert.equal(green.receipt.verified, 1)
+    assert.deepEqual(green.skipped, [])
+    // 簽章被改(鎖檔的 integrity 不是鏡像簽過的那一個)→ 紅,指名鏡像公鑰
+    await assert.rejects(
+      audit(closed, lockFor(mirror, sri(Buffer.from('other bytes'))), { allowClosedNetworkSkips: true }),
+      /against the configured mirror's own keys failed for 1 package/,
+    )
+    // 弱點端點:先探;在 → 照跑、真弱點照擋(不退回官方、不跳過)
+    const probe = await probeMirrorAdvisoryEndpoint(closed)
+    assert.deepEqual(probe, { ok: true })
+    assert.equal(mirror.requests.at(-1).path, '/-/npm/v1/security/advisories/bulk')
+    const ran = []
+    assert.equal(runPolicyVulnerabilityAudit({ registryPolicy: closed, closedNetworkAdvisories: probe, run: (registry) => { ran.push(registry); return 'clean' } }), 'clean')
+    assert.deepEqual(ran, [closed.registry])
+    assert.throws(() => runPolicyVulnerabilityAudit({
+      registryPolicy: closed,
+      closedNetworkAdvisories: probe,
+      run: () => { throw new Error('GOV-DEPENDENCY-BOOTSTRAP-001:npm audit advisory endpoint failed:503') },
+    }), /advisory endpoint failed:503/, '探過在、跑時失敗 → 照擋,不改問官方')
+  } finally {
+    await mirror.close()
+  }
+
+  // 鏡像沒有公鑰、沒有弱點端點
+  mirror = await startFakeNpmMirror({ upstream, upstreamFetch, localPackages: [{ bytes }], endpoints: { keys: false, advisories: false } })
+  try {
+    const closed = readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: mirror.registry, closedNetwork: true }))
+    const skipped = await audit(closed, lockFor(mirror), { allowClosedNetworkSkips: true })
+    assert.equal(skipped.mode, 'skipped')
+    assert.match(skipped.skipped.join('\n'), /registry 簽章:鏡像沒有提供 -\/npm\/v1\/keys(.*HTTP 404.*),這次沒有驗簽章/)
+    const probe = await probeMirrorAdvisoryEndpoint(closed)
+    assert.equal(probe.ok, false)
+    assert.match(probe.reason, /HTTP 404/)
+    const vulnerability = runPolicyVulnerabilityAudit({ registryPolicy: closed, closedNetworkAdvisories: probe, run: () => { throw new Error('must not run when the endpoint is absent') } })
+    assert.equal(vulnerability.status, 'skipped-closed-network')
+    assert.match(vulnerability.skipped.join('\n'), /弱點通報:鏡像沒有提供 -\/npm\/v1\/security\/advisories\/bulk(.*),這次沒有查弱點通報/)
+    // 對照組:同一個鏡像、沒有宣告 → 照舊改讀官方,連不到 → GOV-NPM-REGISTRY-002(沒有自動降級)
+    const declared = readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: mirror.registry }))
+    await assert.rejects(audit(declared, lockFor(mirror), {
+      allowClosedNetworkSkips: true,
+      readKeys: async (registry, options) => registry === CANONICAL_NPM_REGISTRY ? { ok: false, reason: 'getaddrinfo ENOTFOUND registry.npmjs.org' } : readRegistrySigningKeys(registry, options),
+    }), /GOV-NPM-REGISTRY-002/)
+    // 對照組:有宣告、但呼叫端沒開(升級重建)→ 照舊,不跳過
+    await assert.rejects(audit(closed, lockFor(mirror)), /closed network: the official registry must not be contacted/)
+    // 鏡像要登入、沒給 token:401 也只算「這次沒驗」,訊息不帶任何憑證值
+  } finally {
+    await mirror.close()
+  }
+})
+
 test('fake mirror upstreamVersions: local version wins, other versions of the same package come from upstream; off by default', async () => {
   const { startFakeNpmMirror } = await import('../../lib/fake-npm-mirror.mjs')
-  const { gzipSync } = await import('node:zlib')
-  const tarball = (name, version, extra = '') => {
-    const body = Buffer.from(`${JSON.stringify({ name, version, description: extra })}\n`)
-    const header = Buffer.alloc(512)
-    header.write('package/package.json', 0)
-    header.write('0000644\0', 100)
-    header.write('0000000\0', 108)
-    header.write('0000000\0', 116)
-    header.write(`${body.length.toString(8).padStart(11, '0')}\0`, 124)
-    header.write('00000000000\0', 136)
-    header.fill(0x20, 148, 156)
-    header.write('0', 156)
-    header.write('ustar\0', 257)
-    header.write('00', 263)
-    header.write(`${[...header].reduce((sum, byte) => sum + byte, 0).toString(8).padStart(6, '0')}\0 `, 148, 8, 'ascii')
-    return gzipSync(Buffer.concat([header, body, Buffer.alloc(512 - (body.length % 512)), Buffer.alloc(1024)]))
-  }
-  const sri = (bytes) => `sha512-${createHash('sha512').update(bytes).digest('base64')}`
   const name = '@s/pkg'
   const upstream = 'https://upstream.invalid/'
   const oldBytes = tarball(name, '1.0.0', 'old')

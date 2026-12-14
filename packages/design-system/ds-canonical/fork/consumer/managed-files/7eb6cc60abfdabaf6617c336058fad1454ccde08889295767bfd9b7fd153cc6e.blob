@@ -34,6 +34,7 @@ import { gunzipSync } from 'node:zlib'
 import {
   CANONICAL_NPM_REGISTRY,
   CANONICAL_NPM_REGISTRY_POLICY,
+  isPlainHttpMirrorUrl,
   isRegistryTarballForPolicy,
   readNpmRegistryPolicy,
   replaceRegistryHost,
@@ -360,10 +361,15 @@ export function matchesGovernanceNoProxy(hostname, noProxy) {
   })
 }
 
-/** 純函式:這個目標網址在這個環境下走直連或經代理 CONNECT。 */
+/**
+ * 純函式:這個目標網址在這個環境下走直連或經代理 CONNECT。
+ * http 目標(只有產品 repo 設定的明文 http 鏡像會走到,BL-511)一律直連:鎖定 npm 子行程只拿到 HTTPS_PROXY,
+ * @npmcli/agent 對 http 目標只讀 http_proxy / proxy(上方 proxy.js 那段)—— 子行程對它直連,本行程做同一個決定。
+ */
 export function resolveGovernanceProxyRoute(targetUrl, environment = process.env) {
   const target = new URL(targetUrl)
   const forwarding = resolveGovernanceProxyForwarding(environment)
+  if (target.protocol === 'http:') return Object.freeze({ mode: 'direct', reason: 'plain-http-target', forwarding })
   if (!forwarding.proxy) return Object.freeze({ mode: 'direct', reason: 'no-forwarded-proxy', forwarding })
   if (matchesGovernanceNoProxy(target.hostname, forwarding.noProxy)) return Object.freeze({ mode: 'direct', reason: 'no-proxy-match', forwarding })
   return Object.freeze({ mode: 'connect', proxy: forwarding.proxy, forwarding })
@@ -761,14 +767,17 @@ export async function verifiedRegistryRequest(url, {
   trustAnchors = verifiedRegistryTrustAnchors,
   environment = process.env,
   openTunnel = openGovernanceProxyTunnel,
+  // BL-511:產品 repo 設定的明文 http 鏡像。只有落在它底下的網址可以走 http(直連、沒有 TLS);其餘一律 https。
+  registryPolicy = null,
 } = {}) {
   const target = new URL(url)
+  const plainHttp = target.protocol === 'http:' && isPlainHttpMirrorUrl(registryPolicy, target.href)
   invariant(
-    target.protocol === 'https:' && !target.username && !target.password && !target.hash,
-    `${label} URL must be a credential-free https URL`,
+    (target.protocol === 'https:' || plainHttp) && !target.username && !target.password && !target.hash,
+    `${label} URL must be a credential-free https URL (or under the configured http mirror)`,
   )
-  const ca = trustAnchors()
-  const port = target.port ? Number(target.port) : 443
+  const ca = plainHttp ? undefined : trustAnchors()
+  const port = target.port ? Number(target.port) : plainHttp ? 80 : 443
   const route = resolveGovernanceProxyRoute(target.href, environment)
   const tunnel = route.mode === 'connect'
     ? await openTunnel({ proxy: route.proxy, host: target.hostname, port, ca, timeoutMs, label })
@@ -781,7 +790,7 @@ export async function verifiedRegistryRequest(url, {
       tunnel?.destroy()
       rejectPromise(error instanceof Error ? error : new Error(String(error)))
     }
-    const requestHandle = request(target, {
+    const requestHandle = (plainHttp ? httpRequest : request)(target, {
       method,
       ...(ca ? { ca } : {}),
       ...(tunnel ? { createConnection: () => tunnel } : { agent: false }),
@@ -858,7 +867,7 @@ async function downloadCanonicalRegistryTarball(url, {
     ? target.pathname
     : mirror ? `/${String(url).slice(registryPolicy.registry.length)}` : null
   invariant(
-    target.protocol === 'https:'
+    (target.protocol === 'https:' || (mirror && isPlainHttpMirrorUrl(registryPolicy, String(url))))
       && (official ? target.origin === NPM_REGISTRY_ORIGIN && !target.port : mirror)
       && !target.username
       && !target.password
@@ -877,6 +886,7 @@ async function downloadCanonicalRegistryTarball(url, {
     trustAnchors,
     environment,
     openTunnel,
+    registryPolicy: mirror ? registryPolicy : null,
   })
   if (response.body.length === 0) throw new Error(`GOV-NPM-RUNTIME-001:${label} download is empty`)
   return response.body
