@@ -18304,6 +18304,24 @@
         "2026-12-14 PR #197 CI 18c61a22:official-direct 格印完最後一次 git status 後零輸出,12:51 → 13:16 卡到 job 時限;根因是 registry-egress-gateway.mjs 子行程 SIGTERM 後 server.close() 等連線全斷而不退出,f38b7cd4 修(close() 先切斷、stop() 10 秒上限),同 commit 的 Similar-Bugs-Scan 掃 scripts/ 7 支起伺服器的程式,只剩 sandboxed-verify-browser.mjs:80 未處理;目前沒有讓 CI 紅,價值閘判 recordOnly。"
       ],
       "verifiedAt": "a6c5f1aa3"
+    },
+    {
+      "id": "BL-499",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "ci-storybook-built-per-job",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-scope"
+      },
+      "title": "CI 瀏覽器閘每個 job 各建一次 Storybook / build:lib(ci.yml 中各出現 30 / 33 次),一次完整 PR CI 約 920–980 機器分鐘、瀏覽器閘佔 92%",
+      "suggestion": "建一次、以 artifact 共用;先擴 scripts/lib/launch-browser.mjs 的 requireFreshStorybookBuild(現在以 mtime 判新舊,artifact 下載後可能失效)改驗建置寫入的 commit 等於 head,並做兩面對照(故意給舊 artifact 必紅);3 次 run 前後比機器分鐘",
+      "evidence": [
+        "2026-12-13 BL-488 研究報告第二版 T7(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C8、第 8 節 T7);價值閘 ③:user 要求研究「哪些可以拿掉…能加速…不浪費token」並說「你有空就可以開始做」(BL-488 source[0]、source[1])"
+      ],
+      "verifiedAt": "9089175646091cef31dbbd13b5dd81d54674756a"
     }
   ]
 }
