@@ -12,17 +12,23 @@
 //   · /-/npm/v1/keys、/-/npm/v1/attestations/…、/-/npm/v1/security/advisories/bulk 預設轉送上游;各自可關掉(模擬沒轉送的鏡像)。
 //   · `tamper` 列的套件,tarball 位元組被改一個 → 安裝端必須以 lock 的 SHA-512 擋下(EINTEGRITY)。
 //   · `requireToken`:要求 Authorization: Bearer <token>,否則 401(模擬要認證的鏡像)。
-// 只給測試與 CI 用;不出貨給產品 repo。
+//   · `publicOrigin`(0.1.0-beta.164,只准連官方那一格):對外的網址換成另一個 origin(例 https://registry.npmjs.org)——
+//     鏡像實際聽在別的位址,呼叫端把那個名字在隔離環境裡指過來;packument 的 dist.tarball 與 registry 都寫這個 origin。
+// 給測試、CI 與共用安裝驗證(scripts/verify-registry-install.mjs,0.1.0-beta.164 起隨它出貨給產品 repo)用;產品的正式安裝不會用到。
+// 出貨的檔只能 import 也出貨的模組,所以「是不是被直接執行」照出貨檔的寫法自己判(兩邊 realpath 相等;同 verify-upgrade-evidence.mjs)。
 
 import { createHash, createSign, generateKeyPairSync } from 'node:crypto'
+import { realpathSync } from 'node:fs'
 import { createServer as createHttpServer } from 'node:http'
 import { createServer as createHttpsServer } from 'node:https'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
-import { isDirectRun } from './direct-run.mjs'
 
 const UPSTREAM_DEFAULT = 'https://registry.npmjs.org/'
 
-function readPackageJsonFromTarball(bytes) {
+/** npm tarball(gzip 的 tar)裡的 package/package.json。 */
+export function readPackageJsonFromTarball(bytes) {
   const archive = gunzipSync(bytes)
   let offset = 0
   while (offset + 512 <= archive.length) {
@@ -79,6 +85,7 @@ export async function startFakeNpmMirror({
   // 伺服器關閉閒置 keep-alive 連線的毫秒數(Node 預設 5000)。測試把它調短,用來重現「事件迴圈被 spawnSync 卡住時,
   // 用戶端拿到池裡已被伺服器關掉的連線」(scripts/tests/lib/test-verified-exact-npm-runtime.mjs)。
   keepAliveTimeoutMs = null,
+  publicOrigin = null,
 } = {}) {
   if (!pathPrefix.startsWith('/') || !pathPrefix.endsWith('/')) throw new Error('fake npm mirror: pathPrefix must start and end with /')
   const forward = { keys: true, attestations: true, advisories: true, ...endpoints }
@@ -269,11 +276,14 @@ export async function startFakeNpmMirror({
     server.listen(port, host, resolvePromise)
   })
   const address = server.address()
-  const origin = `${tls ? 'https' : 'http'}://${host.includes(':') ? `[${host}]` : host}:${address.port}`
+  const listening = `${tls ? 'https' : 'http'}://${host.includes(':') ? `[${host}]` : host}:${address.port}`
+  if (publicOrigin !== null && !/^https?:\/\/[^/]+$/.test(publicOrigin)) throw new Error('fake npm mirror: publicOrigin must be scheme://host[:port]')
+  const origin = publicOrigin ?? listening
   registry = `${origin}${pathPrefix}`
   return {
     origin,
     registry,
+    port: address.port,
     requests,
     signingKey: mirrorKey,
     close: () => new Promise((resolvePromise) => {
@@ -286,8 +296,8 @@ export async function startFakeNpmMirror({
 /**
  * 另開行程跑鏡像(鎖定安裝鏈用 spawnSync,同一個行程裡的伺服器會被卡死):
  *   node scripts/lib/fake-npm-mirror.mjs --config <json>
- * config:{ tls?: { keyPath, certPath }, port?, localTarballs?: [路徑], upstream?, pathPrefix?, tamper?, requireToken?, endpoints?, keepAliveTimeoutMs?,
- *          readyFile, requestLog? }。port 省略 = 由系統挑;同一個 port 重開(例:換成竄改模式)時鎖檔記的網址照樣指得到。啟動後把 { origin, registry, signingKey } 寫進 readyFile;每個請求一行 JSON 追加到 requestLog。
+ * config:{ tls?: { keyPath, certPath }, host?, port?, localTarballs?: [路徑], upstream?, pathPrefix?, tamper?, requireToken?, endpoints?, keepAliveTimeoutMs?,
+ *          publicOrigin?, upstreamVersions?, readyFile, requestLog? }。port 省略 = 由系統挑;同一個 port 重開(例:換成竄改模式)時鎖檔記的網址照樣指得到。啟動後把 { origin, registry, signingKey } 寫進 readyFile;每個請求一行 JSON 追加到 requestLog。
  * 上游請求在本行程用內建 fetch;要經代理就以 NODE_USE_ENV_PROXY=1 啟動本行程(CI 直連,不需要)。
  */
 export async function serveFakeNpmMirrorFromConfig(configPath) {
@@ -306,8 +316,9 @@ export async function serveFakeNpmMirrorFromConfig(configPath) {
     upstreamVersions: config.upstreamVersions === true,
     onRequest: config.requestLog ? (record) => appendFileSync(config.requestLog, `${JSON.stringify(record)}\n`) : null,
     keepAliveTimeoutMs: config.keepAliveTimeoutMs ?? null,
+    publicOrigin: config.publicOrigin ?? null,
   })
-  writeFileSync(`${config.readyFile}.tmp`, JSON.stringify({ origin: mirror.origin, registry: mirror.registry, signingKey: mirror.signingKey }))
+  writeFileSync(`${config.readyFile}.tmp`, JSON.stringify({ origin: mirror.origin, registry: mirror.registry, port: mirror.port, signingKey: mirror.signingKey }))
   renameSync(`${config.readyFile}.tmp`, config.readyFile)
   const stop = () => { mirror.close().then(() => process.exit(0)) }
   process.on('SIGTERM', stop)
@@ -315,7 +326,9 @@ export async function serveFakeNpmMirrorFromConfig(configPath) {
   return mirror
 }
 
-const invokedDirectly = isDirectRun(import.meta.url)
+const invokedDirectly = (() => {
+  try { return Boolean(process.argv[1]) && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url)) } catch { return false }
+})()
 if (invokedDirectly) {
   const index = process.argv.indexOf('--config')
   if (index < 0 || !process.argv[index + 1]) {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // BL-217:可設定的 npm registry 鏡像 —— 解析、比對、憑證、隔離環境、簽章 / 稽核 / 來源證明的退路,逐項兩面對照。
 // 不連網:鏡像與官方都以注入的假函式或本機假鏡像(scripts/lib/fake-npm-mirror.mjs,http 只在這裡用)代替。
-// 連網的端到端在 CI 的 scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs(.github/workflows/ci.yml
+// 連網的端到端在 CI 的共用安裝驗證 scripts/lib/registry-install-runner.mjs(.github/workflows/ci.yml
 // verify-fresh-consumer job):全新專案經 TLS 假鏡像 npm 安裝 + setup:all + build + 三個對照組,另有要 token 的鏡像、
 // 明文 http、封閉網路各一輪(各一個全新專案),每一輪的對照組列在該閘檔頭 @gate-contract。
 

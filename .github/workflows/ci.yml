@@ -467,6 +467,9 @@ jobs:
           # 兩面的判定都在這支(14 題)。以前只登記在夜間 harness,PR 上沒有任何東西跑它,改壞鏡像或官方那條都要隔天才紅。
           # 不連網(注入的假函式 + 本機假鏡像),約 1 秒;連網的端到端在 verify-fresh-consumer job。
           node --test scripts/tests/lib/test-npm-registry-mirror.mjs
+          # 共用安裝驗證的純函式(2026-12-14,0.1.0-beta.164 BL-514 / BL-516):參數、四種模式、CI 步驟讀法、隔離探針判定、出口代理的放行 / 拒絕
+          #(本機起一個攔截式代理兩面量),不連網、不需要 sudo;真斷網的端到端在 verify-fresh-consumer 的八格。
+          node --test scripts/tests/lib/test-registry-install-verification.mjs
           # 參考樹安裝(2026-12-04,PR #187):兩支 DataTable job 的參考建置與 visual-regression.yml 重拍都用 HEAD 的程式
           # `setup-authority-governance.mjs --dependencies-only --root=<舊樹>`;那條路只有候選改了 lock 才會走到,BL-217 新加的程式檔
           # 讓它對 main 樹 ENOENT、0 分鐘紅。這支的「舊樹裝得起來 / 安裝改到參考樹輸入或程式檔必紅」兩面,以前只在夜間 harness。
@@ -4038,7 +4041,7 @@ jobs:
     name: Verify(tsc + tests + compile + build)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    needs: [ci-scope, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, verify-fresh-consumer, verify-nightly-harness-for-changes]
+    needs: [ci-scope, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
     if: always()
     steps:
       - name: Checkout reviewed source
@@ -4081,7 +4084,7 @@ jobs:
     name: ${{ needs.ci-scope.outputs.mode == 'selective' && 'Full suite(依改動那一輪,不是全套)' || 'Full suite(合併前 exact head 全套)' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    needs: [verify, ci-scope, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, verify-fresh-consumer, verify-nightly-harness-for-changes]
+    needs: [verify, ci-scope, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
     if: always()
     steps:
       - name: Checkout reviewed source
@@ -4099,28 +4102,19 @@ jobs:
           CI_NEEDS: ${{ toJSON(needs) }}
         run: node scripts/gates/static/ci-steps-for-changes.mjs --full-suite
 
-  verify-fresh-consumer:
-    # 發布前從「本 commit 打包好的 npm 套件」建全新專案(BL-220,user 2026-12-03「要確保 npm package 也能正常建置等價環境」;
-    # 與 BL-217 的公司 npm 鏡像同批)。tar 新公告擋下游 setup:all 時 DS 的 CI 全綠,就是缺這一段:test-product-template-init.mjs
-    # 只比對檔案、git / npm 是替身;發版第 5 步的範本 PR 在發布之後。
-    # 開獨立 job 而不是塞進 verify-static:verify-static 2026-12-03 實測 7.8 分(上限 15),這一段要真的連 registry 安裝數百個套件、
-    # 跑 setup:all 與一個依賴檢查對照組;平行跑不拉長整體 wall-clock,網路失敗也不跟靜態閘的紅混在一起。
-    # 2026-12-06(BL-197)同一步再跑發布前的下游「升級」實證(--upgrade-dry-run):npm 上的上一版專案升到本 commit 打包的候選。
-    # 放同一個 job:共用打包與測試 CA;這個 job 實測 2.3–3.3 分(run 47537436424 / 47528992749 / 47514808291),離上限 25 分很遠。
-    # 2026-12-06(BL-275)打包模式再多一輪「要 token 的鏡像」(另一個全新專案,設定檔 auth 指名環境變數;token 由腳本每次隨機產生、
-    # 只進子行程環境與假鏡像暫存資料夾裡的 config.json,不進專案檔、不進輸出,這裡不需要 secret)與三個認證對照組(h1–h3)。綠面那一段 CI 實測約 65 秒(run 47612195089),多一輪仍遠低於上限。
-    # job 名稱不改:release-self-audit.mjs FRESH_CONSUMER_CHECK_NAME 逐字讀這個 check run。
-    # 2026-12-14(BL-516,0.1.0-beta.164 hotfix):--upgrade-dry-run 多一輪「只連得到 npm 的升級」(整段升級交易 + 套 patch + setup:all + build,
-    # 外加沒宣告的對照組 (j)),上限由 25 分放寬到 40 分;放寬的只是上限,實際用時看該 run 的記錄。
-    name: Verify fresh consumer(packed release → mirror install → setup:all → build)
+  pack-release-candidate:
+    # 2026-12-14(0.1.0-beta.164,BL-514 / BL-516;協調者:打包一次):本 commit 的三個套件只在這裡打一次,連同 SHA512SUMS 上傳成 artifact
+    # release-candidate —— 共用安裝驗證的每一格(下一個 job)與下游(TT 的 workspace 下載後驗 BL-512/513/021/516/514)都用同一份位元組。
+    # 打包照 release.yml「Pack the exact three-package release train」(verify-fresh-consumer-from-packed-release.mjs --pack-only 檔頭);
+    # SHA512SUMS 印在 job summary。原 verify-fresh-consumer 的 dogfood 那一步(BL-279)也搬來這裡:它同樣要 build:lib。
+    name: Pack release candidate(three .tgz + SHA512SUMS artifact)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
       - name: Checkout reviewed source
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -4134,45 +4128,82 @@ jobs:
       - name: Build publishable libraries and declarations
         run: npm run build:lib
 
-      # 2026-12-07(BL-279 規格 (4);規格核對 classify M4):deep audit 第 87 項的 dogfood 原本只在叫 deep audit 時才跑。它與下一步
+      # 2026-12-07(BL-279 規格 (4);規格核對 classify M4):deep audit 第 87 項的 dogfood 原本只在叫 deep audit 時才跑。它與共用安裝驗證
       # 不等價(多 Step 0 鏡像漂移、4.5 出貨檔清單、4.6 bin、最小專案「不鎖版」安裝 react@19 / vite@7 → 抓漏宣告的 peer),
-      # 所以接進 PR 必過,不拿下一步代替。直連 registry.npmjs.org(本機沙箱 npm 封閉,第一次實測結果只在 CI 讀得到)。
+      # 所以接進 PR 必過,不拿共用驗證代替。直連 registry.npmjs.org(本機沙箱 npm 封閉,第一次實測結果只在 CI 讀得到)。
       - name: Dogfood prepublish(packed DS → fresh unpinned consumer install → vite build)
         run: node scripts/gates/static/dogfood-prepublish-verify.mjs
 
-      - name: Fresh consumer and upgrade dry-run from the packed release train through a local TLS npm mirror (networked)
+      - name: Pack the three-package release candidate with SHA512SUMS
+        run: node scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs --pack-only="$RUNNER_TEMP/release-candidate"
+
+      - name: Upload release candidate artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-candidate
+          path: ${{ runner.temp }}/release-candidate
+          if-no-files-found: error
+          retention-days: 14
+
+  verify-fresh-consumer:
+    # 發布前從「本 commit 打包好的 npm 套件」建全新專案(BL-220,user 2026-12-03「要確保 npm package 也能正常建置等價環境」)。
+    # 2026-12-14(0.1.0-beta.164,BL-514 第 1、2 點 + BL-516 第 7–9 點):改跑共用安裝驗證 scripts/lib/registry-install-runner.mjs
+    #(產品與設計系統同一支;模式、對照組、真斷網做法、限制都寫在它的檔頭,本註解不重述)。四種 registry 形狀 × 全新 / 升級 = 八格,
+    # 每格各自的 check run,timeout 各 25 分(全 workflow 上限)。
+    # 每格估值(估計,未量;第一次 CI 讀回後改成實測):準備(checkout + 安裝依賴 + 下載 artifact)約 2 分;
+    #   全新:init + 鎖檔 + setup:all + 這個 repo 自己的 CI 步驟(governance:check / typecheck / lint:imports / build;封閉格另補 build-storybook)
+    #   + 對照組,約 8–14 分;升級:上一版建 base + 升級交易 + 升級後 CI 步驟,約 10–16 分。
+    #   舊的單一 job(全新 + 升級 dry-run 兩支)實測 2.3–3.3 分(run 47537436424 / 47528992749 / 47514808291),但它不跑 CI 步驟、不斷網。
+    # job 名稱不改;matrix 讓每格的 check run 名變成「<名稱> (<mode>, <round>)」(scripts/lib/ci-full-suite.mjs expectedCiJobNames)。
+    name: Verify fresh consumer(packed release → mirror install → setup:all → build)
+    needs: pack-release-candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [https-auth, http-closed, official-direct, official-proxy]
+        round: [fresh, upgrade]
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      # Node 取被測 repo 自己的版本檔:全新專案的 Node 版本檔是範本帶出去的 scripts/.node-version(範本 audit.yml 的 setup-node 讀它);
+      # 共用驗證讀建出來那個 repo 的 setup-node 設定,PATH 上的 node 不是那一版就儀器失效。
+      - name: Setup Node(the consumer repo's own version file)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: scripts/.node-version
+          cache: npm
+
+      # 每格第一步:只建命名空間、跑探針、拆掉 —— 隔離不成立就在一分鐘內儀器失效,不花後面的時間。
+      - name: Isolation self-check
+        env:
+          MODE: ${{ matrix.mode }}
+        run: node scripts/lib/registry-install-runner.mjs --isolation-self-check --mode="$MODE"
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      - name: Download release candidate artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-candidate
+          path: ${{ runner.temp }}/release-candidate
+
+      - name: Shared registry install verification(one mode × one round)
+        env:
+          MODE: ${{ matrix.mode }}
+          ROUND: ${{ matrix.round }}
         run: |
           set -euo pipefail
-          # 本機假鏡像(scripts/lib/fake-npm-mirror.mjs)供應本 commit 打出的三個套件、其餘轉送 registry.npmjs.org。
-          # https 鏡像:測試 CA 放進系統憑證庫 —— 與公司鏡像「憑證鏈到主機系統憑證庫」同一條路,
-          # 鎖定安裝鏈不讀 NODE_EXTRA_CA_CERTS / SSL_CERT_FILE(上面 system-trust-probe 那一步的兩面對照);跑完移除。
-          # 綠面:解出來的 qijenchen-ds-init → git init → npm install --package-lock-only → setup:all → build;
-          # 對照組各自必紅且指名:(a) 拿掉 round9 兩列 accepted-risk → not-in-allowlist;(c) 網址帶帳密 → GOV-NPM-REGISTRY-001;
-          # (d) 同網址改送竄改過的 npm tarball → 鎖檔 SHA-512 擋下。退出碼 2 = 儀器失效,同樣紅。
-          # 2026-12-14(BL-511,0.1.0-beta.163 hotfix):http 鏡像照收並印安裝提醒,另加明文 http 與封閉網路(closedNetwork 宣告;
-          # 消費端連不到官方與 Sigstore)兩輪,各從全新專案裝到建置;對照組 (d-http)(d-closed) 竄改 → SHA-512、(i) 不宣告 → GOV-NPM-REGISTRY-002。
-          tls="$RUNNER_TEMP/fresh-consumer-tls"
-          mkdir -p "$tls"
-          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$tls/ca.key" -out "$tls/ca.pem" -days 2 \
-            -subj "/CN=qijenchen fresh consumer mirror CA" \
-            -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign"
-          openssl req -newkey rsa:2048 -nodes -keyout "$tls/leaf.key" -out "$tls/leaf.csr" -subj "/CN=127.0.0.1"
-          printf 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=IP:127.0.0.1\n' > "$tls/leaf.ext"
-          openssl x509 -req -in "$tls/leaf.csr" -CA "$tls/ca.pem" -CAkey "$tls/ca.key" -CAcreateserial \
-            -out "$tls/leaf.pem" -days 2 -extfile "$tls/leaf.ext"
-          sudo cp "$tls/ca.pem" /usr/local/share/ca-certificates/qijenchen-fresh-consumer-mirror.crt
-          sudo update-ca-certificates
-          trap 'sudo rm -f /usr/local/share/ca-certificates/qijenchen-fresh-consumer-mirror.crt; sudo update-ca-certificates --fresh > /dev/null' EXIT
-          fresh=0
-          node scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs --tls-dir="$tls" || fresh=$?
-          # 發布前的下游「升級」實證(BL-197):npm 上的上一版專案 → 升級交易升到本 commit 打包的候選(同一個鏡像),跑到弱點差集;
-          # 對照組 (g) 候選的 package.json 多一個有弱點的相依 → 必紅且指名(GOV-UPGRADE-DEPENDENCY-001)。兩支都跑完才判,兩邊的紅都看得到。
-          # 2026-12-14(BL-516):同一支再一輪只連得到 npm 的升級 —— 宣告 closedNetwork 的 base 升到候選、套 patch、setup:all、build;
-          # 對照組 (j) 沒宣告 → 必紅且指名 Sigstore;內附的 npm 官方公鑰清單對 registry.npmjs.org/-/npm/v1/keys 比,npm 加新金鑰就紅。
-          upgrade=0
-          node scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs --upgrade-dry-run --tls-dir="$tls" || upgrade=$?
-          echo "fresh consumer exit=$fresh / upgrade dry-run exit=$upgrade"
-          [ "$fresh" -eq 0 ] && [ "$upgrade" -eq 0 ]
+          cd "$RUNNER_TEMP/release-candidate"
+          sha512sum -c SHA512SUMS
+          cd "$GITHUB_WORKSPACE"
+          candidates="$(ls "$RUNNER_TEMP"/release-candidate/*.tgz | paste -sd, -)"
+          node scripts/lib/registry-install-runner.mjs --candidate="$candidates" --mode="$MODE" --round="$ROUND"
 
   hooks-linux:
     name: Governance hooks(Linux portability)

@@ -15,6 +15,7 @@ import { CJK_EM_RANGE, expectedCjkFamily, judgeCjkFont } from '../../../scripts/
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, browserJobsToScope, scopeCondition, selectableJobs } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
 import { managedScriptPathsOnDisk } from '../../../scripts/lib/script-placement.mjs'
 import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, expectedCiJobNames, fullSuiteNameExpression } from '../../../scripts/lib/ci-full-suite.mjs'
+import { MODE_IDS as REGISTRY_INSTALL_MODES, ROUNDS as REGISTRY_INSTALL_ROUNDS } from '../../../scripts/lib/registry-install-verification.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 // 裝 Chromium 的那一步:Chromium + 固定版本中文字型(BL-276;scripts/gates/static/ci-install-cjk-font.mjs 檔頭)。拆格 job 兩格共用這一步。
@@ -61,7 +62,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 2026-12-07(BL-279):hooks-ci-replay(新 job,六片 matrix,上限 15;三片時上端 16.8 分會超過):會擋的 hook 在 PR 上對 DS 樹全樹重播 + PR 新增檔的新檔重播;分片換算寫在 scripts/gates/static/hook-ci-replay-invariant.mjs 檔頭「耗時」。
   // 2026-12-09(BL-340):ci-scope(新 job,依改動選瀏覽器 job;判讀 = scripts/gates/static/ci-steps-for-changes.mjs --scope,下方「BL-340」另驗)。
   // 2026-12-09(BL-340 選項 B):full-suite(新 job,第二個必過檢查,只有全套那一輪才會出現必過名字;下方「BL-340 選項 B」另驗)。
-  assert.deepEqual(Object.keys(workflow.jobs).sort(), ['ci-scope', 'container-closed-git', 'full-suite', 'governance-control-plane', 'hooks-ci-replay', 'hooks-linux', 'verify', 'verify-authority-candidate', 'verify-browser-a11y', 'verify-browser-agent', 'verify-browser-calendar-month', 'verify-browser-control-groups', 'verify-browser-cursor', 'verify-browser-datatable', 'verify-browser-datatable-baseline', 'verify-browser-datatable-dpr2', 'verify-browser-datatable-handles', 'verify-browser-datatable-perception', 'verify-browser-datatable-pinned', 'verify-browser-datepicker-range-underline', 'verify-browser-doc-headings', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-field-edges', 'verify-browser-film', 'verify-browser-focus-inputs', 'verify-browser-footer-gutter', 'verify-browser-horizontal-overflow', 'verify-browser-interaction', 'verify-browser-layout', 'verify-browser-layout-edges', 'verify-browser-nested-dismiss', 'verify-browser-overlay', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-range-latest', 'verify-browser-searchable-fields', 'verify-browser-searchable-menu-focus', 'verify-browser-select-all', 'verify-browser-sidebar-keyboard', 'verify-browser-sweeps', 'verify-browser-tree-navigation', 'verify-fresh-consumer', 'verify-nightly-harness-for-changes', 'verify-static'])
+  assert.deepEqual(Object.keys(workflow.jobs).sort(), ['ci-scope', 'container-closed-git', 'full-suite', 'governance-control-plane', 'hooks-ci-replay', 'hooks-linux', 'pack-release-candidate', 'verify', 'verify-authority-candidate', 'verify-browser-a11y', 'verify-browser-agent', 'verify-browser-calendar-month', 'verify-browser-control-groups', 'verify-browser-cursor', 'verify-browser-datatable', 'verify-browser-datatable-baseline', 'verify-browser-datatable-dpr2', 'verify-browser-datatable-handles', 'verify-browser-datatable-perception', 'verify-browser-datatable-pinned', 'verify-browser-datepicker-range-underline', 'verify-browser-doc-headings', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-field-edges', 'verify-browser-film', 'verify-browser-focus-inputs', 'verify-browser-footer-gutter', 'verify-browser-horizontal-overflow', 'verify-browser-interaction', 'verify-browser-layout', 'verify-browser-layout-edges', 'verify-browser-nested-dismiss', 'verify-browser-overlay', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-range-latest', 'verify-browser-searchable-fields', 'verify-browser-searchable-menu-focus', 'verify-browser-select-all', 'verify-browser-sidebar-keyboard', 'verify-browser-sweeps', 'verify-browser-tree-navigation', 'verify-fresh-consumer', 'verify-nightly-harness-for-changes', 'verify-static'])
   assert.equal(workflow.jobs.verify.name, 'Verify(tsc + tests + compile + build)')
   assert.equal(workflow.jobs['verify-authority-candidate'].if, "github.event_name == 'pull_request'")
   assert.equal(workflow.jobs['verify-authority-candidate'].needs ?? null, null)
@@ -71,7 +72,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 2026-09-21:hooks-linux 進 fan-in。先前它**既不在 needs、也不是 required check** ——
   // 發版同意 hook 的整套端對端測試(17 格)全紅也擋不住合併與發版,等於那道防線沒有機械面。
   // 原註解說「它留在 verify 之外,讓 hook 失敗讀起來就是 hook 失敗」—— 可讀性不該用「不把關」換。
-  assert.deepEqual([...workflow.jobs.verify.needs].sort(), ['ci-scope', 'container-closed-git', 'governance-control-plane', 'hooks-ci-replay', 'hooks-linux', 'verify-browser-a11y', 'verify-browser-agent', 'verify-browser-calendar-month', 'verify-browser-control-groups', 'verify-browser-cursor', 'verify-browser-datatable', 'verify-browser-datatable-baseline', 'verify-browser-datatable-dpr2', 'verify-browser-datatable-handles', 'verify-browser-datatable-perception', 'verify-browser-datatable-pinned', 'verify-browser-datepicker-range-underline', 'verify-browser-doc-headings', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-field-edges', 'verify-browser-film', 'verify-browser-focus-inputs', 'verify-browser-footer-gutter', 'verify-browser-horizontal-overflow', 'verify-browser-interaction', 'verify-browser-layout', 'verify-browser-layout-edges', 'verify-browser-nested-dismiss', 'verify-browser-overlay', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-range-latest', 'verify-browser-searchable-fields', 'verify-browser-searchable-menu-focus', 'verify-browser-select-all', 'verify-browser-sidebar-keyboard', 'verify-browser-sweeps', 'verify-browser-tree-navigation', 'verify-fresh-consumer', 'verify-nightly-harness-for-changes', 'verify-static'])
+  assert.deepEqual([...workflow.jobs.verify.needs].sort(), ['ci-scope', 'container-closed-git', 'governance-control-plane', 'hooks-ci-replay', 'hooks-linux', 'pack-release-candidate', 'verify-browser-a11y', 'verify-browser-agent', 'verify-browser-calendar-month', 'verify-browser-control-groups', 'verify-browser-cursor', 'verify-browser-datatable', 'verify-browser-datatable-baseline', 'verify-browser-datatable-dpr2', 'verify-browser-datatable-handles', 'verify-browser-datatable-perception', 'verify-browser-datatable-pinned', 'verify-browser-datepicker-range-underline', 'verify-browser-doc-headings', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-field-edges', 'verify-browser-film', 'verify-browser-focus-inputs', 'verify-browser-footer-gutter', 'verify-browser-horizontal-overflow', 'verify-browser-interaction', 'verify-browser-layout', 'verify-browser-layout-edges', 'verify-browser-nested-dismiss', 'verify-browser-overlay', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-range-latest', 'verify-browser-searchable-fields', 'verify-browser-searchable-menu-focus', 'verify-browser-select-all', 'verify-browser-sidebar-keyboard', 'verify-browser-sweeps', 'verify-browser-tree-navigation', 'verify-fresh-consumer', 'verify-nightly-harness-for-changes', 'verify-static'])
   // 2026-12-09(BL-340):上游結果改由 toJSON(needs) 整包進 fan-in(scripts/gates/static/ci-steps-for-changes.mjs --fan-in 逐個判),不再逐個 env;
   // 斷言改在下方:needs 收齊、env 只有 CI_NEEDS、判定行逐字、略過的 job 都接在 ci-scope 上。
   const rawCi = loadYaml(source)
@@ -324,6 +325,52 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.match(raw.steps.map((s) => s.run ?? '').join('\n'), /^\s*node scripts\/gates\/browser\/escape-and-focus-contract-invariant\.mjs --selftest --shard="\$SHARD"\s*$/m)
     assert.ok(raw.steps.some((s) => s.env?.SHARD === '${{ matrix.shard }}'))
   }
+  // 2026-12-14(0.1.0-beta.164,BL-514 / BL-516;規格核對必修 (1)):verify-fresh-consumer 拆成共用安裝驗證的 matrix。
+  // 形狀:mode 恰好是 registry-install-verification.mjs MODE_IDS、round 恰好是 ROUNDS、fail-fast 關、每格上限 ≤ 25;
+  // 每格第一步是隔離自檢,主步驟呼叫共用驗證、帶 matrix 的 mode / round,先核 SHA512SUMS;候選由 pack-release-candidate 打包一次上傳。
+  // 弄壞必紅(同一支判定,對照組在下面):上限 26、少一個模式、開 fail-fast、主步驟不帶 round。
+  {
+    const freshConsumerMatrixProblems = (job) => {
+      const problems = []
+      if (!((job['timeout-minutes'] ?? 0) <= 25)) problems.push(`每格上限 ${job['timeout-minutes']} > 25`)
+      if (JSON.stringify(job.strategy) !== JSON.stringify({ 'fail-fast': false, matrix: { mode: [...REGISTRY_INSTALL_MODES], round: [...REGISTRY_INSTALL_ROUNDS] } })) problems.push(`matrix 形狀不對:${JSON.stringify(job.strategy)}`)
+      const runs = (job.steps ?? []).map((step) => step.run ?? '')
+      const selfCheck = runs.findIndex((run) => /node scripts\/lib\/registry-install-runner\.mjs --isolation-self-check --mode="\$MODE"/.test(run))
+      const main = runs.findIndex((run) => /node scripts\/lib\/registry-install-runner\.mjs --candidate="\$candidates" --mode="\$MODE" --round="\$ROUND"\s*$/m.test(run))
+      if (selfCheck < 0) problems.push('沒有隔離自檢那一步')
+      if (main < 0) problems.push('主步驟沒有呼叫共用驗證(帶 mode / round)')
+      if (selfCheck >= 0 && main >= 0 && selfCheck > main) problems.push('隔離自檢要排在主步驟之前')
+      if (main >= 0 && !/sha512sum -c SHA512SUMS/.test(runs[main])) problems.push('主步驟沒有先核 SHA512SUMS')
+      if (main >= 0 && !/set -euo pipefail/.test(runs[main])) problems.push('主步驟沒有 set -euo pipefail(共用驗證的結束碼要直接當這一格的結論)')
+      const env = (job.steps ?? []).find((step) => /--round="\$ROUND"/.test(step.run ?? ''))?.env ?? {}
+      if (env.MODE !== '${{ matrix.mode }}' || env.ROUND !== '${{ matrix.round }}') problems.push(`主步驟的 MODE / ROUND 不是 matrix 的值:${JSON.stringify(env)}`)
+      if (job.needs !== 'pack-release-candidate') problems.push(`needs ${JSON.stringify(job.needs)} 不是 pack-release-candidate`)
+      return problems
+    }
+    const raw = loadYaml(source).jobs['verify-fresh-consumer']
+    assert.deepEqual(freshConsumerMatrixProblems(raw), [])
+    const clone = () => JSON.parse(JSON.stringify(raw))
+    const broken = [
+      ['每格上限 26', (job) => { job['timeout-minutes'] = 26 }, /每格上限 26 > 25/],
+      ['少一個模式', (job) => { job.strategy.matrix.mode.pop() }, /matrix 形狀不對/],
+      ['開 fail-fast', (job) => { job.strategy['fail-fast'] = true }, /matrix 形狀不對/],
+      ['主步驟不帶 round', (job) => { for (const step of job.steps) if (step.run) step.run = step.run.replace(' --round="$ROUND"', '') }, /主步驟沒有呼叫共用驗證/],
+    ]
+    for (const [label, mutate, expected] of broken) {
+      const job = clone()
+      mutate(job)
+      assert.match(freshConsumerMatrixProblems(job).join('\n'), expected, `對照組「${label}」應該紅`)
+    }
+    const pack = loadYaml(source).jobs['pack-release-candidate']
+    const packRuns = pack.steps.map((step) => step.run ?? '').join('\n')
+    assert.match(packRuns, /verify-fresh-consumer-from-packed-release\.mjs --pack-only="\$RUNNER_TEMP\/release-candidate"/)
+    const upload = pack.steps.find((step) => /^actions\/upload-artifact@/.test(step.uses ?? ''))
+    assert.equal(upload?.with?.name, 'release-candidate')
+    assert.equal(upload?.with?.path, '${{ runner.temp }}/release-candidate')
+    assert.equal(upload?.with?.['if-no-files-found'], 'error')
+    const download = raw.steps.find((step) => /^actions\/download-artifact@/.test(step.uses ?? ''))
+    assert.equal(download?.with?.name, 'release-candidate', '每一格下載的是打包 job 上傳的那一份')
+  }
   // 2026-11-27:verify-browser-focus-inputs(自 verify-browser-interaction)沿用原 job 的 25(不是調高):原 job 在 PR #174 8a508469 跑 25.2 分撞上限被取消
   //(瀏覽器閘那一步 main 1055 秒 → 本 PR 1394 秒;逐支計時記在 ci.yml 原 job 檔頭)。後半七支(焦點指示起,CI 合計 558 秒)搬到新 job。
   // 2026-11-27:verify-browser-datepicker-range-underline(自 verify-browser-horizontal-overflow)沿用原 job 的 25(不是調高):原 job 在 PR #174 0d2de1b5
@@ -336,15 +383,19 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 只寫在 ci.yml 該 job 檔頭(本註解不重述數字)。
   // 2026-12-04:verify-browser-datatable-baseline(新 job)沿用 -pinned 的 25:本機全跑 29–36.5 分(負載高時)→ 六片 matrix,每片本機 4.9–6.1 分 + 準備約 4 分;CI 倍數未量,第一次讀回驗(實測寫在 ci.yml 該 job 檔頭)。
   const SLOW_BROWSER_JOBS = new Set(['verify-browser-film', 'verify-browser-range-latest', 'verify-browser-searchable-fields', 'verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-baseline', 'verify-browser-datatable-perception', 'verify-browser-datatable-dpr2', 'verify-browser-sweeps', 'verify-browser-select-all', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-datatable-handles', 'verify-browser-interaction', 'verify-browser-focus-inputs', 'verify-browser-overlay', 'verify-browser-control-groups', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-searchable-menu-focus', 'verify-browser-nested-dismiss', 'verify-browser-sidebar-keyboard', 'verify-browser-layout', 'verify-browser-horizontal-overflow', 'verify-browser-datepicker-range-underline', 'verify-browser-calendar-month', 'verify-browser-doc-headings', 'verify-browser-layout-edges', 'verify-browser-a11y'])
-  for (const upstream of ['verify-static', 'verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-baseline', 'verify-browser-datatable-perception', 'verify-browser-datatable-dpr2', 'verify-browser-searchable-fields', 'verify-browser-tree-navigation', 'verify-browser-interaction', 'verify-browser-focus-inputs', 'verify-browser-overlay', 'verify-browser-agent', 'verify-browser-sweeps', 'verify-browser-doc-headings', 'verify-browser-layout-edges', 'verify-browser-select-all', 'verify-browser-field-edges', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-datatable-handles', 'verify-browser-control-groups', 'verify-browser-cursor', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-footer-gutter', 'verify-browser-searchable-menu-focus', 'verify-browser-nested-dismiss', 'verify-browser-range-latest', 'verify-browser-sidebar-keyboard', 'verify-browser-layout', 'verify-browser-horizontal-overflow', 'verify-browser-datepicker-range-underline', 'verify-browser-calendar-month', 'verify-browser-film', 'verify-browser-a11y', 'hooks-linux', 'hooks-ci-replay', 'governance-control-plane', 'container-closed-git', 'verify-fresh-consumer']) {
+  for (const upstream of ['verify-static', 'verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-baseline', 'verify-browser-datatable-perception', 'verify-browser-datatable-dpr2', 'verify-browser-searchable-fields', 'verify-browser-tree-navigation', 'verify-browser-interaction', 'verify-browser-focus-inputs', 'verify-browser-overlay', 'verify-browser-agent', 'verify-browser-sweeps', 'verify-browser-doc-headings', 'verify-browser-layout-edges', 'verify-browser-select-all', 'verify-browser-field-edges', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-datatable-handles', 'verify-browser-control-groups', 'verify-browser-cursor', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-footer-gutter', 'verify-browser-searchable-menu-focus', 'verify-browser-nested-dismiss', 'verify-browser-range-latest', 'verify-browser-sidebar-keyboard', 'verify-browser-layout', 'verify-browser-horizontal-overflow', 'verify-browser-datepicker-range-underline', 'verify-browser-calendar-month', 'verify-browser-film', 'verify-browser-a11y', 'hooks-linux', 'hooks-ci-replay', 'governance-control-plane', 'container-closed-git', 'pack-release-candidate', 'verify-fresh-consumer']) {
     assert.ok(workflow.jobs.verify.needs.includes(upstream), `${upstream} 要在 fan-in 的 needs`)
     // 2026-12-03:verify-fresh-consumer(BL-220)是新 job、不是拆出來的 —— 真連 registry 裝全新專案 + setup:all + 一個依賴檢查對照組,
     // 給 25(全 workflow 上限,見下方 <= 25 斷言);它的實測時間記在 ci.yml 該 job 檔頭。
+    // 2026-12-14(0.1.0-beta.164,BL-514 / BL-516):改成共用安裝驗證的 matrix(四種 registry 形狀 × 全新 / 升級),**每格**上限 25
+    //(job 的 timeout-minutes 套在每一格;下方 freshConsumerMatrixProblems 另驗形狀與每格上限,弄壞必紅);
+    // 候選改由新 job pack-release-candidate 打包一次、artifact 傳給每一格(15:build:lib + dogfood + 打包)。
     const expectedTimeout = SLOW_BROWSER_JOBS.has(upstream) || upstream === 'verify-fresh-consumer' ? 25 : 15
     assert.equal(workflow.jobs[upstream].timeoutMinutes, expectedTimeout)
     // BL-340:瀏覽器 job 依改動選 —— needs ci-scope、if 逐字是 scopeCondition(自己);其餘(治理類)每次都跑、不接 ci-scope
+    // (verify-fresh-consumer 等打包那一個 job:它的每一格都下載同一份候選)
     assert.equal(workflow.jobs[upstream].if, browserScoped.has(upstream) ? scopeCondition(upstream) : null, `${upstream} 的 if`)
-    assert.equal(workflow.jobs[upstream].needs, browserScoped.has(upstream) ? SCOPE_JOB : null, `${upstream} 的 needs`)
+    assert.equal(workflow.jobs[upstream].needs, browserScoped.has(upstream) ? SCOPE_JOB : upstream === 'verify-fresh-consumer' ? 'pack-release-candidate' : null, `${upstream} 的 needs`)
   }
   // 2026-09-20:原本只斷言一段寫死的前綴,而且**只驗 env 變數存在** —— 一個 job 可以同時出現在 needs 與 env,卻沒有被判斷式檢查,
   // 於是它紅了 verify 照樣綠(M37 代理錯誤)。2026-12-09(BL-340)改成 toJSON(needs) 整包交給 --fan-in 逐個判(fanInVerdict;

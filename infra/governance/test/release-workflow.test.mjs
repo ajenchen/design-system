@@ -512,11 +512,23 @@ test('BL-197:發布前的下游升級實證裝的是本 commit 打包的候選(-
   assert.match(verifier.upgradeDryRunProblems({ ...result, packages: [result.packages[0]] }, context).join('\n'), /沒有 @qijenchen\/storybook-config/)
   assert.deepEqual(verifier.upgradeDryRunProblems(null, context), ['升級 dry-run 沒有回傳結論'])
 
-  // 誰呼叫它:合併前必過的 verify-fresh-consumer job(接在 verify fan-in)跑 --upgrade-dry-run,且兩支的結束碼都算數
+  // 誰呼叫它:合併前必過的 verify-fresh-consumer job(接在 verify fan-in)。0.1.0-beta.164(BL-514 / BL-516)起是共用安裝驗證的 matrix:
+  // 每種模式 × 全新 / 升級 各一格、各自一個 check run,每格的結束碼就是共用驗證的結束碼(set -euo pipefail、呼叫是最後一行),
+  // fail-fast 關 —— 任何一個模式的任何一回合紅,那一格紅、fan-in 紅;升級回合(交易本身)每個模式都跑。
   const ci = readFileSync(resolve(ROOT, '.github/workflows/ci.yml'), 'utf8')
   const job = ci.slice(ci.indexOf('\n  verify-fresh-consumer:\n'), ci.indexOf('\n  hooks-linux:\n'))
-  assert.match(job, /node scripts\/gates\/static\/verify-fresh-consumer-from-packed-release\.mjs --upgrade-dry-run --tls-dir="\$tls" \|\| upgrade=\$\?/)
-  assert.match(job, /\[ "\$fresh" -eq 0 \] && \[ "\$upgrade" -eq 0 \]/)
+  const { MODE_IDS, ROUNDS } = await import('../../../scripts/lib/registry-install-verification.mjs')
+  const rawJob = yaml.parse(ci).jobs['verify-fresh-consumer']
+  assert.deepEqual(rawJob.strategy, { 'fail-fast': false, matrix: { mode: [...MODE_IDS], round: [...ROUNDS] } }, '每個模式都要有全新與升級兩格')
+  assert.ok(ROUNDS.includes('upgrade'))
+  const mainStep = rawJob.steps.find((step) => /registry-install-runner\.mjs --candidate=/.test(step.run ?? ''))
+  assert.ok(mainStep, '主步驟要呼叫共用驗證')
+  assert.deepEqual(mainStep.env, { MODE: '${{ matrix.mode }}', ROUND: '${{ matrix.round }}' })
+  const lines = mainStep.run.trim().split('\n').map((line) => line.trim())
+  assert.equal(lines[0], 'set -euo pipefail')
+  assert.equal(lines.at(-1), 'node scripts/lib/registry-install-runner.mjs --candidate="$candidates" --mode="$MODE" --round="$ROUND"', '共用驗證的結束碼就是這一格的結論(最後一行、沒有 || 吞掉)')
+  assert.doesNotMatch(mainStep.run, /\|\|/, '主步驟不得以 || 吞掉任何結束碼')
+  assert.ok(job.includes('needs: pack-release-candidate'))
 
   // 交易本身停在哪:差集裁決與鎖檔精確安裝之後、出處驗證之前;正式升級(sync-all)從不帶這個參數
   const transaction = readFileSync(resolve(ROOT, 'scripts/verify-upgrade-evidence.mjs'), 'utf8')

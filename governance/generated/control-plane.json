@@ -1632,7 +1632,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:df6e5dd13ab282a76eb4fa0f07dee19741c44971c78991c2a412200c4068036f",
+      "hash": "sha256:4ae8835701db59b35ea75c6d4d9f31f4eec8890caadaa97a9cc1b20e7422ea5c",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1750,7 +1750,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:854dcf6092fa15b9d6830fa382009aaeae38ca1e458955aacdc329bf7d44ae19",
+      "hash": "sha256:14893a2ea6169ce67d3f928f571022df5eeb4cd85a025c92a0978671b86d848e",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3095,8 +3095,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 972,
-      "hash": "sha256:b78d1a16731f86ffe90962939e09b8fc30a946d107cf5346ac6df1a29868c8c9",
+      "files": 976,
+      "hash": "sha256:1da2de726e2c793233c3a874420caf372393edb2ad85357fc78421046be18291",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3204,12 +3204,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2b7fb4b90486a1fe5f29d2e1e7436250cddcdadde8854215bf00b64e8b4e3727",
+      "hash": "sha256:e2ce371258a3a99f0e80b713667ec0784558f8bba68852ca217e417b4e81ae0b",
       "id": "standard-release-workflow-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/release-workflow.test.mjs",
-      "size": 264585,
+      "size": 265800,
       "type": "file"
     },
     {

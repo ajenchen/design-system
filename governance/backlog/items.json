@@ -17437,8 +17437,8 @@
               "anchor": "`\"closedNetwork\": true` (optional; only `true` is accepted"
             },
             {
-              "at": ".github/workflows/ci.yml:4150",
-              "anchor": "另加明文 http 與封閉網路(closedNetwork 宣告;"
+              "at": ".github/workflows/ci.yml:4206",
+              "anchor": "node scripts/lib/registry-install-runner.mjs --candidate=\"$candidates\" --mode=\"$MODE\" --round=\"$ROUND\""
             },
             {
               "at": "template/ds-product-template/README.md:209",
@@ -17497,20 +17497,12 @@
               "reason": "CI 全新消費端那一步(合併前 exact head 全套必綠 = 每次發版都跑)加明文 http 與封閉網路兩輪,各從全新專案裝到建置,附竄改與未宣告兩種對照組",
               "landed": [
                 {
-                  "at": ".github/workflows/ci.yml:4150",
-                  "anchor": "另加明文 http 與封閉網路(closedNetwork 宣告;"
+                  "at": ".github/workflows/ci.yml:4206",
+                  "anchor": "node scripts/lib/registry-install-runner.mjs --candidate=\"$candidates\" --mode=\"$MODE\" --round=\"$ROUND\""
                 },
                 {
-                  "at": "scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs:366",
-                  "anchor": "for (const mode of ['http', 'closed'])"
-                },
-                {
-                  "at": "scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs:366",
-                  "anchor": "for (const mode of ['http', 'closed']) await registryModeRound("
-                },
-                {
-                  "at": "scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs:473",
-                  "anchor": "async function registryModeRound("
+                  "at": "scripts/lib/registry-install-verification.mjs:52",
+                  "anchor": "id: 'http-closed', index: 2"
                 }
               ]
             },
@@ -17726,8 +17718,8 @@
                   "anchor": "\"0.1.0-beta.163\": {"
                 },
                 {
-                  "at": ".github/workflows/ci.yml:4150",
-                  "anchor": "另加明文 http 與封閉網路(closedNetwork 宣告;"
+                  "at": ".github/workflows/ci.yml:4206",
+                  "anchor": "node scripts/lib/registry-install-runner.mjs --candidate=\"$candidates\" --mode=\"$MODE\" --round=\"$ROUND\""
                 }
               ],
               "reason": "安排:實作與 hotfix 分支(版號、帳本、事故紀錄)並行,hotfix 只帶核心與證明它有效的 CI 兩輪"
@@ -17878,8 +17870,8 @@
               "anchor": "(1) api.github.com / github.com(不可變 GitHub Release 的 release BOM、tag → commit → tree)"
             },
             {
-              "at": "scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs:1012",
-              "anchor": "async function npmOnlyUpgradeRound({"
+              "at": "scripts/lib/registry-install-verification.mjs:57",
+              "anchor": "id: 'official-direct', index: 3"
             },
             {
               "at": "template/ds-product-template/docs/04-ds-upgrade.md:175",
@@ -17898,15 +17890,15 @@
               "state": "landed",
               "landed": [
                 {
-                  "at": "scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs:1021",
-                  "anchor": "// 對照組 (j):沒宣告 → 照舊要 Sigstore / GitHub,連不到就紅"
+                  "at": "scripts/lib/registry-install-runner.mjs:923",
+                  "anchor": "'(j) 沒宣告 closedNetwork、只連得到 npm 的升級'"
                 },
                 {
-                  "at": ".github/workflows/ci.yml:4173",
-                  "anchor": "node scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs --upgrade-dry-run --tls-dir=\"$tls\" || upgrade=$?"
+                  "at": ".github/workflows/ci.yml:4206",
+                  "anchor": "node scripts/lib/registry-install-runner.mjs --candidate=\"$candidates\" --mode=\"$MODE\" --round=\"$ROUND\""
                 }
               ],
-              "reason": "DS 每次發版前的 CI(verify-fresh-consumer job 的 --upgrade-dry-run)多一輪:上一版建的專案在只開 npm 的網路宣告 closedNetwork 後升到候選版、setup:all 與 build 通過;沒宣告的對照組必紅"
+              "reason": "DS 每次發版前的 CI(verify-fresh-consumer 八格 = 四種 registry 形狀 × 全新 / 升級,真斷網):上一版建的專案在只開 npm 的網路(只准連官方的直連與經代理兩種、只有鏡像一種)宣告 closedNetwork 後升到候選版、setup:all 與 build 通過;沒宣告的對照組 (j) 必紅"
             },
             {
               "text": "和tt那個package每次發版都會檢查是否可以順利運行？",
