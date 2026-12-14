@@ -361,6 +361,53 @@ test('binds every immutable-release identity into protected-base authority', () 
   )
 })
 
+// BL-516 只連得到 npm 的升級車道:出處是另一個閉合形狀(lane + npm 簽章 keyids,沒有 GitHub 的 tag / commit / tree / BOM),
+// schema 與 validateUpgradeReceipt 兩邊都收;兩種形狀互不冒充,收據與 protected-base 重建的出處必須逐欄相同。
+test('BL-516: the npm-only lane provenance is its own closed shape, bound into protected-base authority like the immutable-release one', () => {
+  const npmLane = {
+    lane: 'npm-registry-signature',
+    repository: 'ajenchen/design-system',
+    workflow: '.github/workflows/release.yml',
+    tag: `v${version}`,
+    registry: 'http://10.0.0.5:8081/repository/npm-all/',
+    keyids: ['SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U'],
+    packages: provenance.packages,
+  }
+  const npmReceipt = { ...receipt, provenance: npmLane, authoritySha256: upgradeAuthoritySha256({ ...authority, provenance: npmLane }) }
+  const schema = JSON.parse(readFileSync(join(import.meta.dirname, '../schemas/upgrade-evidence-receipt.schema.json'), 'utf8'))
+  const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema)
+  assert.equal(validate(npmReceipt), true, JSON.stringify(validate.errors))
+  // 兩種形狀不得混:npm 車道多帶 GitHub 欄位、或 immutable 形狀帶 lane → 都拒
+  assert.equal(validate({ ...npmReceipt, provenance: { ...npmLane, gitCommit: '9'.repeat(40) } }), false)
+  assert.equal(validate({ ...receipt, provenance: { ...provenance, lane: 'npm-registry-signature' } }), false)
+  assert.equal(validate({ ...npmReceipt, provenance: { ...npmLane, lane: 'github-release' } }), false)
+  assert.equal(validate({ ...npmReceipt, provenance: { ...npmLane, keyids: [] } }), false)
+
+  const common = { patchBytes: patch, expectedBaseSha: base, expectedVersion: version }
+  const accepted = validateUpgradeReceipt({ ...common, receipt: npmReceipt, expectedAuthoritySha256: npmReceipt.authoritySha256, authority: { ...authority, provenance: npmLane } })
+  assert.deepEqual(accepted.provenance, npmLane)
+  for (const [label, value, pattern] of [
+    ['lane', { ...npmLane, lane: 'other' }, /lane is invalid/],
+    ['tag', { ...npmLane, tag: 'v9.9.9' }, /tag is invalid/],
+    ['registry with credentials', { ...npmLane, registry: 'https://user:pw@nexus.example.com/' }, /registry is invalid/],
+    ['unsorted keyids', { ...npmLane, keyids: ['SHA256:b', 'SHA256:a'] }, /keyids is invalid/],
+    ['no keyids', { ...npmLane, keyids: [] }, /keyids is invalid/],
+    ['extra key', { ...npmLane, gitCommit: '9'.repeat(40) }, /open or incomplete shape/],
+    ['split version', { ...npmLane, packages: [provenance.packages[0], { ...provenance.packages[1], version: '1.2.4' }] }, /one exact release version/],
+  ]) {
+    assert.throws(() => validateUpgradeReceipt({ ...common, receipt: { ...npmReceipt, provenance: value } }), pattern, label)
+  }
+  // 收據寫 npm 車道、protected base 重建的是 immutable release(或反過來)→ 擋
+  assert.throws(
+    () => validateUpgradeReceipt({ ...common, receipt: npmReceipt, expectedAuthoritySha256: receipt.authoritySha256, authority }),
+    /differs from protected-base reconstruction|authority/,
+  )
+  assert.throws(
+    () => validateUpgradeReceipt({ ...common, receipt: { ...npmReceipt, provenance: { ...npmLane, keyids: ['SHA256:jl3bwswu80PjjokCgh0o2w5c2U4LhQAE57gj9cz1kzA'] } }, expectedAuthoritySha256: npmReceipt.authoritySha256, authority: { ...authority, provenance: npmLane } }),
+    /receipt provenance differs from protected-base reconstruction/,
+  )
+})
+
 test('routes workflow-executed package script changes to recurring reviewed control-plane update', () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'upgrade-package-scripts-')))
   try {

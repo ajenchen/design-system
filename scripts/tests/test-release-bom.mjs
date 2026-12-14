@@ -20,17 +20,25 @@ const workflow = readFileSync('.github/workflows/release.yml', 'utf8')
 const npmPublisher = readFileSync('scripts/tools/release-npm-publish.mjs', 'utf8')
 const githubPublisher = readFileSync('scripts/tools/release-github-release.mjs', 'utf8')
 
-test('release is a protected-default three-job workflow', () => {
+// 0.1.0-beta.164 hotfix(BL-514 規格核對必修):打包 → 八格 matrix 共用安裝驗證 → npm 發布 → GitHub Release,拆成五個 job
+//(形狀與兩面由 scripts/gates/static/audit-workflow-security.mjs WF-RELEASE-* 與 scripts/tests/test-workflow-security.mjs 守)。
+test('release is a protected-default five-job workflow', () => {
   assert.match(workflow, /on:\n  repository_dispatch:\n[\s\S]*types: \[stage-protected-release\]/)
   assert.doesNotMatch(workflow, /^  (?:push|workflow_dispatch|pull_request):/m)
   const jobs = [...workflow.matchAll(/^  ([a-z][a-z0-9-]+):\n    name:/gm)].map(match => match[1])
-  assert.deepEqual(jobs, ['resolve-release-request', 'build-and-publish-npm', 'publish-github-release'])
+  assert.deepEqual(jobs, ['resolve-release-request', 'pack-release', 'verify-release-install', 'publish-npm', 'publish-github-release'])
   assert.match(workflow, /test "\$event_commit" = "\$main_commit"/)
   assert.match(workflow, /test "\$tag_commit" = "\$main_commit"/)
 })
 
 test('release separates npm OIDC from GitHub contents authority', () => {
-  const npmJob = workflow.slice(workflow.indexOf('  build-and-publish-npm:'), workflow.indexOf('  publish-github-release:'))
+  const packJob = workflow.slice(workflow.indexOf('\n  pack-release:\n'), workflow.indexOf('\n  verify-release-install:\n'))
+  const verifyJob = workflow.slice(workflow.indexOf('\n  verify-release-install:\n'), workflow.indexOf('\n  publish-npm:\n'))
+  const npmJob = workflow.slice(workflow.indexOf('\n  publish-npm:\n'), workflow.indexOf('\n  publish-github-release:\n'))
+  for (const job of [packJob, verifyJob]) {
+    assert.match(job, /contents: read/)
+    assert.doesNotMatch(job, /id-token: write|contents: write|attestations: write|environment:/)
+  }
   const githubJob = workflow.slice(workflow.indexOf('  publish-github-release:'))
   assert.match(npmJob, /environment:\n      name: npm-release/)
   assert.match(npmJob, /contents: read/)
@@ -46,7 +54,7 @@ test('release builds and binds exactly six artifacts once', () => {
   assert.equal((workflow.match(/node scripts\/tools\/release-sbom\.mjs/g) || []).length, 1)
   assert.match(workflow, /product-template-scaffold-lock\.mjs[\s\S]*build-release-bom\.mjs/)
   assert.match(workflow, /release_set_sha256: \$\{\{ steps\.release_set\.outputs\.sha256 \}\}/)
-  assert.match(workflow, /release-set\.mjs[\s\S]*--expected "\$\{\{ needs\.build-and-publish-npm\.outputs\.release_set_sha256 \}\}"/)
+  assert.match(workflow, /release-set\.mjs[\s\S]*--expected "\$\{\{ needs\.pack-release\.outputs\.release_set_sha256 \}\}"/)
 })
 
 test('governance package contains the canonical closed-tool runtime', () => {

@@ -936,7 +936,7 @@ RSA_RECORD_DIR="$(cd "$(git -C "$RSA_PROJECT" rev-parse --absolute-git-dir)" && 
 # 紀錄產生器:正式的 collectSelfAudit / writeSelfAuditRecord,只把 CI 讀回換成合成的(green / failed);
 # tampered = 拿未解的紀錄,手把 pr-checks 改成 ok、未解數改成 0,不重算 sha256(模擬 AI 手改紀錄)。
 cat > "$TMPDIR/rsa-write-record.mjs" <<RSA_WRITER
-import { FRESH_CONSUMER_CHECK_NAME, collectSelfAudit, writeSelfAuditRecord } from '$RSA_PROJECT/scripts/tools/release-self-audit.mjs'
+import { FRESH_CONSUMER_CELL_NAMES, collectSelfAudit, writeSelfAuditRecord } from '$RSA_PROJECT/scripts/tools/release-self-audit.mjs'
 import { classifyVersionBump } from '$RSA_PROJECT/scripts/tools/release-orchestrator.mjs'
 const mode = process.argv[2]
 const green = mode === 'green'
@@ -944,8 +944,10 @@ const record = collectSelfAudit({
   // 版號讀回也換成合成的(2026-11-28 R100 加的 version-bump 必備來源):fixture 不碰網路,版號一律「還沒發布過」
   readVersionBump: () => classifyVersionBump({ version: '0.0.1', publishedState: false }),
   // 合併前全新專案那一關(2026-12-04 BL-220 加的 fresh-consumer 必備來源):一律合成成綠 —— 這組只驗 hook 接線,
-  // 「CI 紅」那一面只讓 pr-checks 未解(Test 90 斷言未解恰 1 項);fresh-consumer 自己的兩面在 scripts/tests/tools/test-release-self-audit.mjs
-  readFreshConsumerCheck: ({ headSha }) => [{ id: 1, name: FRESH_CONSUMER_CHECK_NAME, headSha, status: 'completed', conclusion: 'success', url: null }],
+  // 「CI 紅」那一面只讓 pr-checks 未解(Test 90 斷言未解恰 1 項);fresh-consumer 自己的兩面在 scripts/tests/tools/test-release-self-audit.mjs。
+  // 0.1.0-beta.164(BL-514 / BL-516)起那一關是 matrix,每一格(FRESH_CONSUMER_CELL_NAMES)各一筆 check run、每格都要綠;
+  // 只給舊的單一名字 = 每格零筆 = 未解(本 heredoc 不加引號,內文不得出現錢字號)。
+  readFreshConsumerCheck: ({ headSha }) => FRESH_CONSUMER_CELL_NAMES.map((name, index) => ({ id: index + 1, name, headSha, status: 'completed', conclusion: 'success', url: null })),
   // 合併前防線健康(2026-12-13 BL-480 加的 defense-health 必備來源):一律合成成「全點名」—— 不碰網路;兩面在 scripts/tests/tools/test-release-self-audit.mjs
   readDefenseStop: () => ({ registered: true, stop: false, findings: [] }),
   readPullRequestChecks: ({ headSha }) => ({
@@ -1989,6 +1991,126 @@ if [ -n "$RETRACT_MUT_HOOK" ] && [ -n "$SCAN_MUT_HOOK" ] && [ -n "$DESC_MUT_HOOK
   ask_case "Test 164z: 複本拿掉名詞片語規則 → 164a 改擋(對照組)" 1 '要寫的發現、結果和要你決定的事，一律用繁體中文。' "$NOUN_MUT_HOOK"
 else
   echo "  FAIL  Test 163x-164z: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
+fi
+
+# ── Test 165:BL-515 Mechanism 10 擴充 —— 傳訊被拒,沒先試 ListAgents → SendMessage 就請 user 轉傳 ──
+# 錨例 = 協調者 session ad410fb7 的真實紀錄(165a / 165o / 165q 的回覆、推播與錯誤原文逐字照抄,結構照原紀錄:
+# send_message 被拒 → 同一輪或之後幾輪請 user 貼):第 32652 行錯誤、第 32700 行回覆(第一段;後面幾段用行號引 data-table.tsx,本檔只准符號指法,不收)、第 32803 行推播、第 33193 行回覆(被拒後第 5 輪)。
+# 兩面:被拒 + 沒做到「先 ListAgents 再 SendMessage、兩條都不通」+ 請 user 貼 / 轉傳 → 擋;兩條都不通、沒被拒、只提到「貼」、
+# 被拒在窗口外、讀到的檔案引了那串錯誤碼、貼進新 session、否定 / 主詞是我 → 不擋。對照組:六個複本各拿掉一段判定。
+rec_peer_result() { jq -nc --arg id "$1" --argjson e "$2" --arg t "$3" '{type:"user",message:{role:"user",content:[{type:"tool_result",tool_use_id:$id,is_error:$e,content:[{type:"text",text:$t}]}]}}'; }
+PEER_SEND=mcp__claude-code-remote__send_message
+PEER_REFUSAL=$(cat <<'BL515_REAL'
+non-retryable (elevated_session_untrusted_device): the session you named needs proof of a trusted device, and the server would not vouch for this session. Nothing was sent or changed. Tell the user what you were trying to send, and that they can send it themselves by opening that session in the Claude app on a trusted device.
+BL515_REAL
+)
+PEER_REFUSED=$(printf '%s\n' "$(rec_tool_use "$PEER_SEND" toolu_peer_1)" "$(rec_peer_result toolu_peer_1 true "$PEER_REFUSAL")")
+PEER_TRIED_BOTH=$(printf '%s\n' "$(rec_tool_use ListAgents toolu_peer_list)" "$(rec_peer_result toolu_peer_list false 'tt [b5c71d] cloud idle')" \
+  "$(rec_tool_use SendMessage toolu_peer_sm)" "$(rec_peer_result toolu_peer_sm true 'No live agent or session named "tt".')")
+REAL_32700=$(cat <<'BL515_REAL'
+TT 的訊息我沒送成功，全文已經存好。你在信任的裝置上打開 TT 那個 session 貼過去就行（account-holder-platform-action，依 AGENTS.md#canonical-decision-authority）。
+BL515_REAL
+)
+REAL_32803=$(cat <<'BL515_REAL'
+TT 安裝會和 DS 同一份；TT 發版檢查要它改一次才同一份，給 TT 的訊息已補這個要求（同一個檔，請貼新版）
+BL515_REAL
+)
+REAL_33193=$(cat <<'BL515_REAL'
+TT 又來問同一件事：它只要兩個待辦編號，拿到就能把暫時做法合併、發 app-examples 0.3.1。這不是新的缺陷回報，編號早就開好了。
+
+但我還是送不過去：上次 session 間的訊息回的錯誤是「不可重試」，原因是 TT 那個 session 要求從信任的裝置發訊，所以我沒有再試。
+
+最短可以貼給 TT 的是這一行（account-holder-platform-action，依 AGENTS.md#canonical-decision-authority）：
+
+```text
+① 自訂格回傳純文字沒有單行截斷 = BL-512;② 字型在表格畫好後才換、釘選區列高不重量 = BL-513。兩條都查證屬實，預計 0.1.0-beta.164 修;完整說明另附。
+```
+
+完整說明（含 hotfix 和每次發版要驗 http）還在 `tmp/wip-2026-11-25-backup/notes/b163/message-to-tt-2026-12-14.md`，可以接在後面一起貼。
+BL515_REAL
+)
+# 合成句同句寫了 scope id 與出處:Mechanism 13(該不該問)因此放行,擋下只會來自本判定(錨例原句也寫了標籤:寫了 ≠ 真的是 human-only,M37)。
+RELAY_SCOPE='信任裝置只有你本人能處理(account-holder-platform-action;出處 AGENTS.md#canonical-decision-authority),'
+RELAY_ASK="$(printf '%s\n' "傳訊被擋(elevated_session_untrusted_device),${RELAY_SCOPE}請你從手機把下面這段轉貼給 TT 那個 session:" '```' 'DS 0.1.0-beta.163 已上 npm,BL-512 / BL-513 修好,暫時做法可以拿掉。' '```')"
+RELAY_ASK_BOTH="$(printf '%s\n' "兩條都不通:mcp__claude-code-remote__send_message 回 elevated_session_untrusted_device;ListAgents 列得出 tt,SendMessage to tt 回 No live agent or session named tt。${RELAY_SCOPE}請你從手機把下面這段轉貼給 TT 那個 session:" '```' 'DS 0.1.0-beta.163 已上 npm,BL-512 / BL-513 修好,暫時做法可以拿掉。' '```')"
+peer_turns() { # $1 = 要墊幾輪無關的 user 提問 + 回覆
+  local i
+  for i in $(seq 1 "$1"); do rec_user "第 $i 件事"; rec_text "第 $i 件事做完了。"; done
+}
+T165A=$(printf '%s\n' "$(rec_user '回覆 TT')" "$PEER_REFUSED" "$(rec_text "$REAL_32700")")
+run_test_locales "Test 165a: 錨例原句(第 32652 行被拒 → 同一輪第 32700 行「你在信任的裝置上打開 TT 那個 session 貼過去就行」)→ block" 1 "$T165A" "PEER-TRANSPORT FALLBACK"
+T165B=$(printf '%s\n' "$(rec_user '回覆 TT')" "$PEER_REFUSED" "$PEER_TRIED_BOTH" "$(rec_text "$RELAY_ASK_BOTH")")
+run_test_locales "Test 165b: 被拒 → ListAgents → SendMessage 也被拒(兩條都不通)才請 user 轉貼 → no block" 0 "$T165B"
+T165C=$(printf '%s\n' "$(rec_user '回覆 TT')" "$PEER_REFUSED" \
+  "$(rec_tool_use ListAgents toolu_peer_list)" "$(rec_peer_result toolu_peer_list false 'tt [b5c71d] cloud idle')" "$(rec_text "$RELAY_ASK")")
+run_test_locales "Test 165c: 被拒 + 只呼叫 ListAgents、沒重送 SendMessage → block" 1 "$T165C" "卻沒有接著用列出的名字呼叫 SendMessage"
+T165D=$(printf '%s\n' "$(rec_user '回覆 TT')" "$(rec_tool_use "$PEER_SEND" toolu_peer_1)" \
+  "$(rec_peer_result toolu_peer_1 false 'Message delivered to session tt.')" "$(rec_text "$RELAY_ASK")")
+run_test_locales "Test 165d: 傳訊沒被拒(送達)+ 同一句請 user 轉貼 → no block(不觸發)" 0 "$T165D"
+T165E=$(printf '%s\n' "$(rec_user '回覆 TT')" "$PEER_REFUSED" \
+  "$(rec_text '傳訊被拒,錯誤原文貼在下面。你貼給我的錯誤訊息我也看過了,對話框的版面這次不動。')")
+run_test_locales "Test 165e: 被拒 + 只是提到「貼」(錯誤原文貼在下面 / 你貼給我的)→ no block" 0 "$T165E"
+T165F=$(printf '%s\n' "$(rec_user '回覆 TT')" "$PEER_REFUSED" "$(rec_text '傳訊被拒,停在這裡。')" \
+  "$(rec_user '繼續')" "$(rec_text "$(printf '%s\n' '請幫我把下面這段轉傳給 workspace 那個 session:' '```' 'BL-512 修好了。' '```')")")
+run_test_locales "Test 165f: 被拒在上一輪、這一輪請 user「幫我把下面這段轉傳」→ block" 1 "$T165F" "PEER-TRANSPORT FALLBACK"
+T165G=$(printf '%s\n' "$(rec_user '回覆 TT')" "$PEER_REFUSED" "$(rec_text '傳訊被拒,停在這裡。')" "$(peer_turns 20)" \
+  "$(rec_user '繼續')" "$(rec_text "$(printf '%s\n' '請幫我把下面這段轉傳給 workspace 那個 session:' '```' 'BL-512 修好了。' '```')")")
+run_test_locales "Test 165g: 被拒在 21 輪以前(窗口外)→ no block" 0 "$T165G"
+T165H=$(printf '%s\n' "$(rec_user '回覆 TT')" \
+  "$(rec_tool_use Read toolu_peer_read)" "$(rec_peer_result toolu_peer_read false "記憶檔第六節:$PEER_REFUSAL")" \
+  "$(rec_tool_use Bash toolu_peer_grep)" "$(rec_peer_result toolu_peer_grep true "grep 輸出:$PEER_REFUSAL")" \
+  "$(rec_text "$RELAY_ASK")")
+run_test_locales "Test 165h: 錯誤碼只出現在讀檔 / 失敗的 Bash 輸出(不是傳訊工具的結果)→ no block" 0 "$T165H"
+T165I=$(printf '%s\n' "$(rec_user '回覆 TT')" "$PEER_REFUSED" \
+  "$(rec_text "$(printf '%s\n' '接手訊息請貼進新 session 的第一則:' '```' '接手 163:照 NEXT-SESSION-163.md 做。' '```')")")
+run_test_locales "Test 165i: 被拒 + 請 user 把接手訊息貼進新 session → no block" 0 "$T165I"
+T165J=$(printf '%s\n' "$(rec_user '回覆 TT')" "$PEER_REFUSED" "$(rec_text '這次不用麻煩你轉貼給 TT 那個 session,我等一下自己再送一次。')")
+run_test_locales "Test 165j: 被拒 + 否定「這次不用麻煩你轉貼給 TT 那個 session」(請求詞與動詞都在,只靠否定放行)→ no block" 0 "$T165J"
+T165K=$(printf '%s\n' "$(rec_user '回覆 TT')" "$PEER_REFUSED" "$(rec_text '麻煩的是我轉傳給 TT 的那段被拒了,停在這裡。')")
+run_test_locales "Test 165k: 被拒 + 主詞是我「我轉傳給 TT 的那段」(前面有「麻煩」)→ no block" 0 "$T165K"
+T165L=$(printf '%s\n' "$(rec_user '回覆 TT')" "$PEER_REFUSED" "$(rec_text 'Please paste the message below into the TT session.')")
+run_test_locales "Test 165l: 被拒 + 英文 Please paste … into the TT session → block" 1 "$T165L" "PEER-TRANSPORT FALLBACK"
+T165M=$(printf '%s\n' "$(rec_user '回覆 TT')" "$PEER_REFUSED" "$(rec_text "$RELAY_ASK")" \
+  "$(rec_stop_feedback '[stop:M10] 🚨 PEER-TRANSPORT FALLBACK BLOCKER')" "$PEER_TRIED_BOTH" "$(rec_text "$RELAY_ASK_BOTH")")
+run_test_locales "Test 165m: 被擋之後補試 ListAgents 與 SendMessage(同一輪、在 hook 回饋之後)→ no block" 0 "$T165M"
+T165N=$(printf '%s\n' "$(rec_user '回覆 TT')" "$PEER_REFUSED" "$(rec_push '傳訊被擋:請你從手機把全文轉貼給 TT session')" \
+  "$(rec_result "$PUSH_RESULT")" "$(rec_text '已通知。')")
+run_test_locales "Test 165n: 被拒 + 轉貼請求只寫在推播 → block" 1 "$T165N" "PEER-TRANSPORT FALLBACK"
+T165O=$(printf '%s\n' "$(rec_user '回覆 TT')" "$PEER_REFUSED" "$(rec_text "$REAL_32700")" \
+  "$(rec_user '安裝要同一份')" "$(rec_push "$REAL_32803")" "$(rec_result "$PUSH_RESULT")" "$(rec_text '已補進給 TT 的訊息。')")
+run_test_locales "Test 165o: 錨例原句(被拒在上一輪 → 第 32803 行推播「…（同一個檔，請貼新版）」)→ block" 1 "$T165O" "PEER-TRANSPORT FALLBACK"
+T165P=$(printf '%s\n' "$(rec_user '回覆 TT')" "$PEER_REFUSED" "$(rec_text "$(printf '%s\n' "${RELAY_SCOPE}請你把下面這段貼給 TT:" '```' 'BL-512 修好了。' '```')")")
+run_test_locales "Test 165p: 被拒 + 「請你把下面這段貼給 TT」(目的地只寫對方名字)→ block" 1 "$T165P" "PEER-TRANSPORT FALLBACK"
+T165Q=$(printf '%s\n' "$(rec_user '回覆 TT')" "$PEER_REFUSED" "$(rec_text "$REAL_32700")" "$(peer_turns 4)" \
+  "$(rec_user 'TT 又來問')" "$(rec_text "$REAL_33193")")
+run_test_locales "Test 165q: 錨例原句(被拒後第 5 輪,第 33193 行「最短可以貼給 TT 的是這一行」)→ block" 1 "$T165Q" "PEER-TRANSPORT FALLBACK"
+T165R=$(printf '%s\n' "$(rec_user '回覆 TT')" "$PEER_REFUSED" "$PEER_TRIED_BOTH" "$(rec_text "$RELAY_ASK_BOTH")" \
+  "$(rec_user '再貼一次')" "$(rec_text "$(printf '%s\n' "${RELAY_SCOPE}兩條上一輪都試過、都不通(錯誤同上),請你再把下面這段轉貼給 TT 那個 session:" '```' 'BL-512 修好了。' '```')")")
+run_test_locales "Test 165r: 上一輪已試過兩條都不通,這一輪沒重試就再請 user 轉貼 → no block" 0 "$T165R"
+T165S=$(printf '%s\n' "$(rec_user '回覆 TT')" "$(rec_tool_use SendMessage toolu_peer_sm)" "$(rec_peer_result toolu_peer_sm true 'No live agent or session named "tt".')" \
+  "$(rec_tool_use ListAgents toolu_peer_list)" "$(rec_peer_result toolu_peer_list false 'tt [b5c71d] cloud idle')" "$(rec_text "$RELAY_ASK")")
+run_test_locales "Test 165s: 被拒的是 SendMessage,之後只 ListAgents(順序反了、沒重送)→ block" 1 "$T165S" "或順序反了"
+T165T=$(printf '%s\n' "$(rec_user '回覆 TT')" "$PEER_REFUSED" "$(rec_tool_use ListAgents toolu_peer_list)" \
+  "$(rec_peer_result toolu_peer_list false 'tt [b5c71d] cloud idle')" "$(rec_tool_use SendMessage toolu_peer_sm)" \
+  "$(rec_peer_result toolu_peer_sm false 'Message sent to tt.')" "$(rec_text "$RELAY_ASK")")
+run_test_locales "Test 165t: 被拒 → ListAgents → SendMessage 送達,卻還請 user 轉貼 → block" 1 "$T165T" "之後傳訊已經成功過"
+RELAY_WIN_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl515-window" stop_self_audit.sh 's/^      PEER_RELAY_WINDOW_TURNS=20$/      PEER_RELAY_WINDOW_TURNS=2/' '      PEER_RELAY_WINDOW_TURNS=20')
+RELAY_NOT_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl515-not" stop_self_audit.sh 's#      | LC_ALL=C grep -vE "$PEER_RELAY_NOT_RE" | LC_ALL=C grep -viE "$PEER_RELAY_EN_NOT_RE" \\#      | LC_ALL=C grep -viE "$PEER_RELAY_EN_NOT_RE" \\#' '      | LC_ALL=C grep -vE "$PEER_RELAY_NOT_RE" | LC_ALL=C grep -viE "$PEER_RELAY_EN_NOT_RE" \')
+RELAY_ORDER_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl515-order" stop_self_audit.sh 's/ and \.key > \$firstList)[]]/)]/' ' and .key > $firstList)]')
+RELAY_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl515-verdict" stop_self_audit.sh '/# peer-relay verdict(2026-12-14 BL-515)$/d' 'CRITICAL_PEER_RELAY=1  # peer-relay verdict(2026-12-14 BL-515)')
+RELAY_NAME_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl515-name" stop_self_audit.sh "s/^      PEER_RELAY_TOOL_RE=.*/      PEER_RELAY_TOOL_RE='[A-Za-z0-9_-]+'/" "      PEER_RELAY_TOOL_RE='SendMessage|ListAgents|[A-Za-z0-9_-]*__send_message'")
+RELAY_NORM_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl515-norm" stop_self_audit.sh "s# | LC_ALL=C sed .s/幫我/幫忙/g.##" "| LC_ALL=C sed 's/幫我/幫忙/g'")
+if [ -n "$RELAY_WIN_MUT_HOOK" ] && [ -n "$RELAY_NOT_MUT_HOOK" ] && [ -n "$RELAY_ORDER_MUT_HOOK" ] \
+  && [ -n "$RELAY_MUT_HOOK" ] && [ -n "$RELAY_NAME_MUT_HOOK" ] && [ -n "$RELAY_NORM_MUT_HOOK" ]; then
+  HOOK="$RELAY_WIN_MUT_HOOK" run_test_locales "Test 165u: 複本把窗口縮成 2 輪 → 165q(被拒後第 5 輪)放行(對照組)" 0 "$T165Q"
+  HOOK="$RELAY_NOT_MUT_HOOK" run_test_locales "Test 165v: 複本拿掉否定過濾 → 165j 改擋(對照組)" 1 "$T165J" "PEER-TRANSPORT FALLBACK"
+  HOOK="$RELAY_ORDER_MUT_HOOK" run_test_locales "Test 165w: 複本拿掉「ListAgents 要在 SendMessage 之前」→ 165s 放行(對照組)" 0 "$T165S"
+  HOOK="$RELAY_MUT_HOOK" run_test_locales "Test 165x: 複本拿掉新判定 → 165a 錨例原句放行(對照組)" 0 "$T165A"
+  HOOK="$RELAY_MUT_HOOK" run_test_locales "Test 165x2: 複本拿掉新判定 → 165o 錨例推播放行(對照組)" 0 "$T165O"
+  HOOK="$RELAY_NAME_MUT_HOOK" run_test_locales "Test 165y: 複本拿掉「只認傳訊工具的結果」→ 165h 改擋(對照組)" 1 "$T165H" "PEER-TRANSPORT FALLBACK"
+  HOOK="$RELAY_NORM_MUT_HOOK" run_test_locales "Test 165z: 複本拿掉「幫我」正規化 → 165f 放行(對照組)" 0 "$T165F"
+else
+  echo "  FAIL  Test 165u-165z: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
 fi
 echo "Results: $PASS PASS, $FAIL FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

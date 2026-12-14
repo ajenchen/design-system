@@ -49,7 +49,8 @@ import {
   nextConsumerVersion,
   skippedReleaseUpgradeMessage,
 } from './lib/consumer-control-plane-policy.mjs'
-import { governanceRoutedFetch } from './lib/verified-exact-npm-runtime.mjs'
+import { governanceRoutedFetch, verifiedRegistryRequest } from './lib/verified-exact-npm-runtime.mjs'
+import { npmRegistryUrl, readNpmRegistryPolicy, resolveNpmRegistryCredential } from './lib/npm-registry-mirror.mjs'
 import { assertNoRootNpmShrinkwrap } from './lib/governance-dependency-bootstrap.mjs'
 import {
   assertClosedGitLocalConfiguration,
@@ -1733,7 +1734,22 @@ const transactionFailureRule = (error) => {
 }
 // 跳版時指名下一版(BL-209):讀設計系統 repo 已發布的版號清單,用 DS 發版第 5 步同一支 nextConsumerVersion 算。
 // 只在這個失敗路徑讀、最多三頁、10 秒;讀不到就只說「<installed> 之後的那一版」,不猜版號,也不改變失敗本身。
+// 宣告封閉網路(BL-516;scripts/lib/npm-registry-mirror.mjs「只連得到 npm 的環境也能升級」(4))→ 不連 GitHub,改讀 registry 的
+// 套件資料 versions(發布的版號與 GitHub Release 一一對應:release.yml 同一次發布)。
+const listPublishedDesignSystemVersionsFromRegistry = async (registryPolicy) => {
+  const response = await verifiedRegistryRequest(npmRegistryUrl(registryPolicy, '@qijenchen%2fdesign-system'), {
+    label: '@qijenchen/design-system packument',
+    accept: 'application/json',
+    authorization: registryPolicy.mirror ? (resolveNpmRegistryCredential(registryPolicy)?.header ?? null) : null,
+    timeoutMs: 10_000,
+    ...(registryPolicy.mirror ? { registryPolicy } : {}),
+  })
+  const versions = Object.keys(JSON.parse(response.body.toString('utf8'))?.versions || {})
+  return versions.map((version) => `v${version}`).sort((left, right) => compareReleaseVersions(right, left))
+}
 const listPublishedDesignSystemVersions = async () => {
+  const registryPolicy = readNpmRegistryPolicy(repoRoot)
+  if (registryPolicy.closedNetwork) return listPublishedDesignSystemVersionsFromRegistry(registryPolicy)
   const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN
   const versions = []
   for (let page = 1; page <= 3; page += 1) {

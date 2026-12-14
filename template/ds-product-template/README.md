@@ -179,7 +179,9 @@ Node.js 22.15.0+. Install a proxy CA into the system trust store; `NODE_EXTRA_CA
 Network on Claude Code on the web: the locked setup connects directly unless a credential-free
 `HTTPS_PROXY` is set, in which case every host outside `NO_PROXY` goes through that proxy (routing
 only, see above). Besides the npm registry, the registry signature audit (`audit signatures`)
-downloads Sigstore TUF metadata from `tuf-repo-cdn.sigstore.dev`. In a Setup script run there no
+downloads Sigstore TUF metadata from `tuf-repo-cdn.sigstore.dev`, and `setup:all` downloads the locked
+Playwright Chromium from `cdn.playwright.dev` (fallback `playwright.download.prss.microsoft.com`); with
+**Limited** network access, add those hosts under **Allowed domains** when they are not already allowed. In a Setup script run there no
 proxy variable was set and both hosts were reached directly; inside a session that CDN is reachable
 only through the session's credential-free `HTTPS_PROXY`, which the locked setup forwards, so when `setup:all` is rerun in the session (for example after a committed-lock change) the
 signature audit reaches that CDN through the proxy. A
@@ -205,10 +207,37 @@ network that can reach only a company mirror commits one file, `governance/npm-r
 ```
 
 - `registry` is the npm endpoint your mirror documents (Artifactory:
-  `https://<host>/artifactory/api/npm/<repo>/`; Nexus: `https://<host>/repository/<repo>/`). Only
-  `https://` is accepted, without user name, password, query, or fragment; the trailing slash is added.
-  The TLS certificate must chain to the Node.js bundle or the host system trust store (Node.js 22.15.0+
-  reads the system store).
+  `https://<host>/artifactory/api/npm/<repo>/`; Nexus: `https://<host>/repository/<repo>/`).
+  `https://` and `http://` are accepted, without user name, password, query, or fragment; the trailing
+  slash is added. For `https://` the TLS certificate must chain to the Node.js bundle or the host system
+  trust store (Node.js 22.15.0+ reads the system store).
+- A plain `http://` mirror installs normally (from 0.1.0-beta.163; a repository on an older release
+  upgrades first, see docs/04-ds-upgrade.md), and every `setup:all` prints a `GOV-NPM-REGISTRY-NOTICE`
+  block naming what plain HTTP cannot protect. Packages already in `package-lock.json` must still match
+  their SHA-512, so a modified tarball still fails. But the hashes written when you add or upgrade a
+  package arrive over the same plain connection (create and update the lock on a machine that reaches
+  `https://registry.npmjs.org/`); the signing keys, signatures, advisories, and attestation list arrive
+  over it too, so someone on the network path can replace them together; and a mirror token is sent in
+  clear text. Use `https://` whenever the mirror offers it.
+- `"closedNetwork": true` (optional; only `true` is accepted, delete the key for the default) declares a
+  network that reaches neither `registry.npmjs.org` nor `tuf-repo-cdn.sigstore.dev`. Setup then never
+  contacts them: registry signatures are verified against the mirror's own `-/npm/v1/keys` (a bad
+  signature still fails), and the vulnerability audit runs against the mirror's
+  `-/npm/v1/security/advisories/bulk` (a real advisory still fails). Whatever the mirror does not serve,
+  and attestations (they need the Sigstore trust root), are not checked; setup continues and lists each
+  such check in the same `GOV-NPM-REGISTRY-NOTICE` block. The lock SHA-512 is still compared. Nothing
+  is downgraded without this key: an unreachable endpoint still stops setup, either with
+  `GOV-NPM-REGISTRY-002` or, when npm's own registry-signature audit cannot reach the Sigstore trust
+  root, with the failing setup step's own error. With the key, `setup:all` also continues when the
+  Playwright Chromium download fails (the browser comes from the Playwright CDN, not the npm mirror): it
+  prints one `GOV-PLAYWRIGHT-NOTICE` line saying this machine cannot run `npm run audit:a11y` and how to
+  install the browser later, and `Verify consumer` still runs the audit in CI (docs/05-troubleshooting.md,
+  "Playwright 瀏覽器").
+- Upgrades follow the same key from 0.1.0-beta.164: `sync-all` then needs only the npm registry, not GitHub
+  or `tuf-repo-cdn.sigstore.dev`, and a network that reaches only `https://registry.npmjs.org/` itself
+  declares the key together with the official registry. The exact file form, what such an upgrade checks
+  instead, the first upgrade from 0.1.0-beta.163 or earlier, and what to do when npm rotates its signing
+  key are described once, in docs/04-ds-upgrade.md, "Networks that reach only npm".
 - `auth` is optional. `environment-variable` names the variable that holds the token (only the name is
   committed; the value stays in your shell or CI secret). `{ "kind": "user-npmrc" }` instead takes the
   one `//<host>/<path>/:_authToken=` (or `:_auth=`) line for that mirror from your `~/.npmrc`. Either way
@@ -217,7 +246,9 @@ network that can reach only a company mirror commits one file, `governance/npm-r
 - The mirror source is read only from this committed file. `NPM_CONFIG_*` / `npm_config_*` variables are
   still stripped from every locked step, so the environment cannot redirect downloads.
 - Integrity does not depend on the URL: every package must still match the SHA-512 in
-  `package-lock.json`, and the design-system packages must match the release BOM. `package-lock.json`
+  `package-lock.json`, and on upgrade the design-system packages must also match the release BOM
+  (read from GitHub), or, with `closedNetwork`, carry npm's registry signature (docs/04-ds-upgrade.md,
+  "Networks that reach only npm"). `package-lock.json`
   may record either the official tarball URL or the same `<name>/-/<file>.tgz` path under the configured
   mirror; any other host fails `governance:check` with `GOV-SUPPLY-001`.
 - Signatures, provenance, and the vulnerability audit read three small endpoints: `-/npm/v1/keys`,
@@ -229,7 +260,7 @@ network that can reach only a company mirror commits one file, `governance/npm-r
   signature, certificate, and transparency log through the sigstore bundled with the locked npm; its
   trust root comes from `tuf-repo-cdn.sigstore.dev`, the same host npm's audit reads). When an endpoint
   answers from neither place, or a signature or attestation fails, setup stops and names it
-  (`GOV-NPM-REGISTRY-002`); no check is skipped.
+  (`GOV-NPM-REGISTRY-002`); no check is skipped unless the file declares `closedNetwork` (above).
 - The GitHub-hosted workflows in this template (`Verify consumer` in `audit.yml`, the upgrade receiver
   `sync-design-system.yml`) are given no mirror token: they work through the mirror only when GitHub's
   runners can reach it and it serves reads without a token. With a company-internal mirror, or one that
@@ -362,6 +393,7 @@ netlify/edge-functions/         free HTTP Basic Auth
 - Exact template updates arrive as normal protected-main PRs from the upstream release mirror.
 - Product repositories created from this template receive exact upgrades through `sync-design-system.yml`, the upgrade receiver: it validates the release dispatch, runs `sync-all` on a GitHub runner, and pushes an `automation/design-system-<version>` branch; the upstream release orchestrator opens the PR. A product repository at 0.1.0-beta.151 or older gets the receiver with its next upgrade, which it runs itself (`docs/04-ds-upgrade.md`, First use).
 - Netlify builds Storybook from protected `main` and branch previews from working branches.
+- A workflow that publishes an npm package needs one line before the publish step, or `governance:check` stops with `GOV-NPM-PUBLISH-001` (`docs/04-ds-upgrade.md`, "Publishing an npm package from this repository").
 
 See `docs/01-first-time-setup.md` through `docs/05-troubleshooting.md` for task-specific details.
 

@@ -21,7 +21,7 @@
 // row 的範圍變成掃全文件 —— 2026-09-07 我自己機械替換時就踩了這個,
 // I23 當場多量到別列的儲存格、Δ 406px。
 import { inflateSync as zlibInflate } from 'node:zlib'
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join, dirname, resolve } from 'node:path'
@@ -2996,6 +2996,146 @@ for (const [label, extra] of [['無右區', {}], ['有列操作', { actions: 2 }
   console.log([...passes, ...failures].filter((l) => l.includes(' I59 | ')).join('\n'))
 }
 
+// ── 測試用的較寬字型(I60 / I15「字型晚到」共用;2026-12-14 BL-512 / BL-513)──────────────────────────────
+// DS 不出貨的字:Storybook 自帶的 Nunito Sans(node_modules/storybook;建置 Storybook 本來就裝)經 FontFace 的 sizeAdjust 放大 150% ——
+// 比任何平台的備用字都寬,不靠這台機器裝了哪些字(回報的情境是「字型較寬」,寬多少不重要,重要的是放不下)。
+// 由 page.route 供應(網址每次不同,不吃快取):wideFont.hold 是 Promise 時攔住不給 = 「表格畫好之後才載入」。
+// 字只套在指定欄的身體格(installWideFont 的 cols;表頭不換),備用字照 DS 的 --font-sans。
+const WIDE_FONT_FAMILY = 'DtGateWide'
+const WIDE_FONT_PATH = join(ROOT, 'node_modules/storybook/assets/browser/nunito-sans-regular.woff2')
+const WIDE_FONT_BYTES = existsSync(WIDE_FONT_PATH) ? readFileSync(WIDE_FONT_PATH) : null
+const WIDE_FONT_MISSING = `儀器失效:讀不到測試字型 ${WIDE_FONT_PATH.slice(ROOT.length + 1)}(Storybook 改了自帶字型的位置?)`
+const wideFont = { requests: 0, hold: null }
+await page.route('**/__dt-gate-font/**', async (route) => {
+  wideFont.requests += 1
+  if (wideFont.hold) await wideFont.hold
+  await route.fulfill({ status: 200, contentType: 'font/woff2', body: WIDE_FONT_BYTES ?? Buffer.alloc(0), headers: { 'cache-control': 'no-store' } })
+})
+/** 頁面裡執行(page.evaluate / addInitScript 共用,不得引用外層變數):把測試字加進 document.fonts、立刻開始載入,並指定哪幾欄的身體格用它。
+ *  wait = true:等載完再回(回 document.fonts.check 的結果);false:立刻回 true(字型被攔住時不會卡在這裡)。 */
+function installWideFont({ family, cols, wait }) {
+  const face = new FontFace(family, `url("/__dt-gate-font/wide.woff2?n=${Date.now()}-${Math.random()}") format("woff2")`, { sizeAdjust: '150%', display: 'swap' })
+  document.fonts.add(face)
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync(`[data-first-line-fixture] :is([role="cell"],[role="gridcell"]):is(${cols.map((c) => `[data-column-id="${c}"]`).join(',')}){font-family:'${family}',var(--font-sans)}`)
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
+  const loading = face.load()
+  return wait ? loading.then(() => document.fonts.check(`14px '${family}'`), () => false) : true
+}
+// 網址帶 dtsynccount 的那幾次,在任何頁面程式之前放三樣量具(I15「字型晚到」):
+//   ① window.__dtHeightSyncStats —— DataTable 三區等高每重量一趟記一次(data-table.tsx syncSharedRowHeights 的閘用計數器;沒放就不計)
+//   ② window.__dtFontProbe —— 這一頁 loadingdone 發生幾次、其中幾次在表格第一次重量之後;此刻掛在 document.fonts 上的 loadingdone 聽者有幾支
+//      (包 document.fonts 的 add / removeEventListener 記帳 —— 卸載沒移除 = 聽者越疊越多)
+//   ③ 帶 dtfontfirst 時:測試字在頁面程式之前就開始載(字型一開始就在,量「不多量」那一格)
+const fontProbeInit = (family, cols, install) => {
+  const q = new URLSearchParams(location.search)
+  if (!q.has('dtsynccount')) return
+  window.__dtHeightSyncStats = { passes: 0, full: 0 }
+  const fonts = document.fonts
+  const add = fonts.addEventListener.bind(fonts)
+  const remove = fonts.removeEventListener.bind(fonts)
+  const live = new Set()
+  fonts.addEventListener = (type, fn, opts) => { if (type === 'loadingdone') live.add(fn); return add(type, fn, opts) }
+  fonts.removeEventListener = (type, fn, opts) => { if (type === 'loadingdone') live.delete(fn); return remove(type, fn, opts) }
+  const probe = { done: 0, doneAfterMount: 0, firstLoaded: null }
+  probe.liveListeners = () => live.size
+  window.__dtFontProbe = probe
+  add('loadingdone', () => { probe.done += 1; if (window.__dtHeightSyncStats.passes > 0) probe.doneAfterMount += 1 })
+  // 載完那一刻記下表格已經重量了幾趟(0 = 表格掛上之前字型就在)
+  if (q.has('dtfontfirst')) void install({ family, cols, wait: true }).then(() => { probe.firstLoaded = window.__dtHeightSyncStats.passes })
+}
+// 同一支 installWideFont 原文串進初始化腳本(不抄第二份)
+await page.addInitScript({ content: `(${fontProbeInit})(${JSON.stringify(WIDE_FONT_FAMILY)}, ${JSON.stringify(['c_fnel'])}, ${installWideFont})` })
+
+// ── I60(2026-12-14,BL-512):自訂格的 cell 寫成函式、回傳純文字 / 數字 —— 照純文字單行截斷 + 截斷才出提示 ──────────────
+// 規則:data-table.spec.md「十一、Cell 單行截斷原則」的「使用端自訂 cell」與「十一之一」bypass 那句:判斷看 cell 函式的**回傳值**
+//   (字串 / 數字 → TruncatedText;元素 → 使用端自己排版、不包)。修前看的是 flexRender 的結果,而 flexRender 對任何函式都包成元素
+//   → 函式型 cell(含只寫 accessor 時 TanStack 的預設 cell)永不截斷,較寬的字型下「2026/11/23 09:20」在 148 寬的欄換成兩行、整列撐高(workspace 回報)。
+// 量法:第一行夾具,c_fnstr(`cell: () => '2026/11/23 09:20'`,沒有 meta.type、寬 148)、c_fnnum(回傳數字、靠右)、c_acc(只寫 accessorKey、
+//   沒寫 cell = TanStack 的預設 cell)、c_fnel(同一段字、cell 回傳元素);四欄換上測試字(上方,放大 150%)。
+//   ① c_fnstr / c_fnnum / c_acc:I54 的 measureNarrowCells —— 單行、被截的字有省略號、不硬裁不溢出,每一格都被截;
+//   ② c_fnstr 被截那一格滑過,出現完整值的提示(截斷才出提示;BL-512 規格「同族」那句的 DataTable 這一半 —— Input 只讀檢視那一半不在這裡);
+//   ③ c_fnel:DataTable 不替回傳元素的格截斷 —— 同一段字照使用端的排版換成兩行(判斷真的看回傳值,不是一律包)。
+// 儀器(不成立 = 儀器失效,不指控產品):測試字真的載入(document.fonts.check);c_fnstr / c_fnnum / c_acc 格寬 148±1;那三欄每一格的字**排成一行時**比格子內容盒寬
+//   (= 放不下,不截就得換行 —— 量法與修沒修無關)。
+// 對照組:把修正拿掉的建置(renderCellContent 照舊看 flexRender 的結果)跑這支 → ① c_fnstr / c_fnnum / c_acc 紅、指名「換成 2 行」,② 紅(實作者 2026-12-14 實跑,
+//   見交付回報);同一輪另注入 white-space: normal → ① 必紅(量具抓得到換行)。
+// 「回傳元素的既有自訂格逐像素不變」不在這裡量:CI 的 DataTable 逐像素基準閘(scripts/tools/data-table-baseline-invariant.mjs)逐則比,沒宣告的範例一則都不能變。
+{
+  const I60_CUT = ['c_fnstr', 'c_fnnum', 'c_acc']
+  const I60_COLS = [...I60_CUT, 'c_fnel']
+  const cfg = { size: 'md', cols: I60_COLS, rows: 'single', rowCount: 3, width: 1400, colWidth: 148 }
+  // 排成一行時的寬 vs 格子內容盒(儀器;跟 DataTable 怎麼包無關:另放一個同字型、不換行的探針量)
+  const overflowProbe = (cols) => page.evaluate((cols) => cols.map((col) => {
+    const cells = [...document.querySelectorAll(`[data-first-line-fixture] :is([role="cell"],[role="gridcell"])[data-column-id="${col}"]`)]
+    return cells.map((cell) => {
+      const cs = getComputedStyle(cell)
+      const content = cell.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth)
+      const probe = document.createElement('span')
+      probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${cs.font};letter-spacing:${cs.letterSpacing}`
+      probe.textContent = cell.textContent.trim()
+      document.body.appendChild(probe)
+      const one = probe.getBoundingClientRect().width
+      probe.remove()
+      return { col, width: Math.round(cell.getBoundingClientRect().width * 100) / 100, content: Math.round(content * 10) / 10, one: Math.round(one * 10) / 10, family: cs.fontFamily.split(',')[0] }
+    })
+  }).flat(), cols)
+  await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index="1"]')
+  if (!WIDE_FONT_BYTES) record('I60', '儀器(測試字型)', false, WIDE_FONT_MISSING)
+  else {
+    const loaded = await page.evaluate(installWideFont, { family: WIDE_FONT_FAMILY, cols: I60_COLS, wait: true })
+    await settleAfterInteraction(page); await settleAfterInteraction(page)
+    const probe = await overflowProbe(I60_CUT)
+    const narrow = probe.filter((p) => Math.abs(p.width - 148) > 1)
+    const fits = probe.filter((p) => !(p.one > p.content + 1))
+    const notWide = probe.filter((p) => !p.family.includes(WIDE_FONT_FAMILY))
+    const instrument = !loaded ? '測試字型沒載入(document.fonts.check 為假)'
+      : probe.length < 9 ? `只量到 ${probe.length} 格(要 c_fnstr / c_fnnum / c_acc 各 3 格)`
+      : notWide.length ? `測試字型沒套上:${notWide.map((p) => `${p.col} 用 ${p.family}`).join('、')}`
+      : narrow.length ? `欄寬不是 148:${narrow.map((p) => `${p.col}=${p.width}`).join('、')}`
+      : fits.length ? `字排成一行放得下(窄得不夠,量不到截斷):${fits.map((p) => `${p.col} 一行 ${p.one} ≤ 內容盒 ${p.content}`).join('、')}` : ''
+    if (instrument) record('I60', '儀器(測試字型載入且套上、欄寬 148、字排成一行放不下)', false, `儀器失效:${instrument}`)
+    else {
+      const m = await measureNarrowCells(I60_CUT)
+      for (const col of I60_CUT) {
+        const mine = m.cells.filter((c) => c.col === col)
+        const bad = mine.filter((c) => c.issues.length || c.truncated === 0)
+        record('I60', `① ${col}(${col === 'c_acc' ? '只寫 accessorKey、沒寫 cell = TanStack 預設 cell' : col === 'c_fnstr' ? 'cell 回傳字串' : 'cell 回傳數字'}、沒有 meta.type、較寬的字):單行、被截的字有省略號、不硬裁不溢出(${mine.length} 格,被截 ${mine.reduce((s, c) => s + c.truncated, 0)} 段)`,
+          mine.length === 3 && bad.length === 0, mine.length !== 3 ? `量到 ${mine.length} 格` : bad.slice(0, 2).map((c) => `列 ${c.row}:${c.issues.slice(0, 3).join(';') || '放不下卻沒被截(字超出卻沒有省略號層)'}`).join(' | '))
+      }
+      // ② 被截才出提示:滑過 c_fnstr 第一格 → 提示內容 = 完整值
+      const target = page.locator('[data-first-line-fixture] [role="row"][data-row-index="0"] :is([role="cell"],[role="gridcell"])[data-column-id="c_fnstr"]').first()
+      await target.hover()
+      const tip = await page.waitForFunction(() => document.querySelector('[role="tooltip"]')?.textContent?.trim() || null, null, { timeout: 4000 }).then((h) => h.jsonValue()).catch(() => null)
+      record('I60', `② c_fnstr 被截的那一格滑過出現完整值的提示(實得 ${tip == null ? '沒有提示' : `「${tip}」`})`, tip === '2026/11/23 09:20')
+      await page.mouse.move(0, 0)
+      await settleAfterInteraction(page)
+      // ③ 回傳元素的格不替它截斷:同一段字照使用端的排版換行(c_fnel 每一格兩行以上)
+      const el = await page.evaluate(() => [...document.querySelectorAll('[data-first-line-fixture] :is([role="cell"],[role="gridcell"])[data-column-id="c_fnel"]')].map((cell) => {
+        const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
+        let lines = 0
+        for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+          if (!t.textContent.trim()) continue
+          const r = document.createRange(); r.selectNodeContents(t)
+          lines = Math.max(lines, new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size)
+        }
+        return lines
+      }))
+      record('I60', `③ c_fnel(cell 回傳元素、同一段字):DataTable 不替它截斷,照使用端的排版換行(每一格行數 ${el.join(' / ') || '沒量到'})`, el.length === 3 && el.every((n) => n >= 2))
+      // 對照組:允許換行 → ① 的量具必須量到 c_fnstr 換行
+      const tag = await page.addStyleTag({ content: '[data-first-line-fixture] [data-column-id="c_fnstr"] *{white-space:normal!important}' })
+      await settleAfterInteraction(page)
+      const broken = await measureNarrowCells(['c_fnstr'])
+      const flagged = (broken.cells ?? []).filter((c) => c.issues.some((s) => /換成 \d+ 行/.test(s))).length
+      record('I60', `對照組|c_fnstr 允許換行(white-space: normal):① 量到換行的格 > 0(實得 ${flagged})`, flagged > 0, broken.err ?? '')
+      await tag.evaluate((n) => n.remove())
+      await settleAfterInteraction(page)
+    }
+  }
+  console.log('\n--- I60 cell 回傳純文字的自訂格單行截斷(BL-512)---')
+  console.log([...passes, ...failures].filter((l) => l.includes(' I60 | ')).join('\n'))
+}
+
 // ── I1–I4 擴(2026-11-28,BL-045):自動行高進入編輯,第一行不位移、列高不變 —— 12 種可進編輯的註冊格 × 單行列 / 多行列 × 三尺寸 ──
 // 上面 checkDisplayEditStability 只量格盒(寬 / 高),自動行高只量 4 種;這裡量「字」:檢視的第一行中線 vs 編輯框裡的第一行中線
 // (輸入框 = 框內內容盒中線;多行輸入框 = 框內第一行;Tag / 頭像區 = 第一顆的中線),與這一列的列高。
@@ -3403,6 +3543,113 @@ const measureSharedInvariant = () => page.evaluate(() => {
     const instrument = before.bad.length ? `改之前就不成立(${before.bad.slice(0, 2).join(';')})` : m.regions < 3 ? `只量到 ${m.regions} 個區` : !hintsOk ? '提示沒有照步驟出現 / 收起' : !grew ? `那一列沒有長高(自然高度最大值 ≤ 標準列高 ${std})` : ''
     record('I15', `執行期改輸入|${label}:三區等高且 = 自然高度最大值(${m.rows} 列)`, !instrument && m.bad.length === 0, instrument ? `儀器失效:${instrument}` : m.bad.slice(0, 4).join(';'))
   }
+}
+
+/* I15 續 3(2026-12-14,BL-513):表格畫好之後才載入的字型換上 —— 三區照樣等高;每次有字型載完重量一次;閒著不量;字型一開始就在時不多量;卸載移除聽者
+ * 不變式同上(data-table.spec.md「三、三區域架構」三區等高:任何會改變列自然高度的輸入都要全量重量)。字型換上不經 render;表身固定高時列變高也不改
+ * 三區面板的尺寸、ResizeObserver 不響。修前只聽一次 document.fonts.ready(只在第一次載完時 resolve):之後才載入的字型(unicode-range 分段字型、
+ * 晚掛上的 web font)換上時,中間那格換成兩行、釘選區停在一行高(workspace 回報的形狀:中間 59 / 釘選 40)。
+ * 夾具:viewport 1440×500(回報的視窗),c_span 釘左 + c_fnel(cell 回傳元素、寬 148,較寬的字下自己換兩行)+ 列尾操作 = 三區;表身上限 260、12 列(固定高)。
+ * 步驟:畫好(備用字)→ 加測試字並只套在 c_fnel(上方 installWideFont)→ 字型請求被攔住(備用字照畫)→ 放行 → loadingdone → 量。
+ * 斷言:① 三區等高且 = 三區自然高度最大值(measureSharedInvariant);② 放行後全量重量的次數 = 這段期間 loadingdone 的次數(每次載完重量一次);
+ *   ③ 畫好後閒置 30 影格重量 0 次(不輪詢);④ 字型一開始就在(表格掛上前就載完)vs 這一頁完全沒有測試字:掛載到畫好的重量次數相同(字型在不多量);
+ *   ⑤ 同一張表重新掛載後 document.fonts 上的 loadingdone 聽者仍是 1 支、換成單區的表是 0 支(卸載時移除)。
+ * 儀器(不成立 = 儀器失效):字型請求真的被攔到、放行後 document.fonts.check 為真、c_fnel 那一格真的長高(自然高度最大值 > 標準列高)、量得到三區、
+ *   計數器有掛上(畫好時重量次數 > 0);④ 那一趟字型真的在表格第一次重量之前就載完、之後沒有 loadingdone。
+ * 對照組:把修正拿掉的建置(照舊只聽 fonts.ready)跑這支 → ① ⑤ 紅(實作者 2026-12-14 實跑,見交付回報);原始碼層另有對照組(本段最後)。
+ */
+{
+  const FCFG = { size: 'md', cols: ['c_span', 'c_fnel'], pinLeft: ['c_span'], actions: 1, rows: 'single', rowCount: 12, maxHeight: 260, colWidth: 148 }
+  const fontUrl = (extra = '') => `${firstLineUrl(FCFG)}&dtsynccount=1${extra}`
+  const ready = '[data-first-line-fixture] [data-datatable-panel="left"] [data-row-auto]'
+  const stats = () => page.evaluate(() => {
+    const s = window.__dtHeightSyncStats; const p = window.__dtFontProbe
+    return s && p ? { passes: s.passes, full: s.full, done: p.done, doneAfterMount: p.doneAfterMount, firstLoaded: p.firstLoaded, live: p.liveListeners() } : null
+  })
+  const idleFrames = (n) => page.evaluate((n) => new Promise((r) => { let k = 0; const tick = () => (++k >= n ? r() : requestAnimationFrame(tick)); requestAnimationFrame(tick) }), n)
+  const stdHeight = () => page.evaluate(() => { const h = document.querySelector('[data-first-line-fixture] [data-table-size]'); const d = document.createElement('div'); d.style.cssText = 'position:absolute;visibility:hidden;height:var(--table-standard-row)'; h.appendChild(d); const x = d.getBoundingClientRect().height; d.remove(); return x })
+  const prevViewport = page.viewportSize()
+  await page.setViewportSize({ width: 1440, height: 500 })
+  if (!WIDE_FONT_BYTES) record('I15', '字型晚到|儀器(測試字型)', false, WIDE_FONT_MISSING)
+  else {
+    // ── 晚到:① ② ③ ⑤ ──
+    await loadStory(fontUrl(), ready)
+    await settleAfterInteraction(page)
+    const s0 = await stats()
+    const before = await measureSharedInvariant()
+    await idleFrames(30)
+    const s1 = await stats()
+    let release
+    wideFont.hold = new Promise((r) => { release = r })
+    const reqBefore = wideFont.requests
+    await page.evaluate(installWideFont, { family: WIDE_FONT_FAMILY, cols: ['c_fnel'], wait: false })
+    const t0 = Date.now()
+    while (wideFont.requests === reqBefore && Date.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 50))
+    const intercepted = wideFont.requests > reqBefore
+    await settleAfterInteraction(page)
+    const held = await measureSharedInvariant()
+    const s2 = await stats()
+    release(); wideFont.hold = null
+    const loaded = await page.evaluate(async (family) => { await document.fonts.ready; return document.fonts.check(`14px '${family}'`) }, WIDE_FONT_FAMILY)
+    await settleAfterInteraction(page); await settleAfterInteraction(page)
+    const s3 = await stats()
+    const std = await stdHeight()
+    const after = await measureSharedInvariant()
+    const instrument = !s0 ? '頁面沒有計數器(網址沒帶 dtsynccount、或初始化腳本沒跑)'
+      : s0.passes === 0 ? '畫好時重量次數 0(計數器沒接上 —— 這張表該量)'
+      : before.bad.length ? `換字前就不成立(${before.bad.slice(0, 2).join(';')})`
+      : held.bad.length ? `字型還沒到(備用字)就不成立(${held.bad.slice(0, 2).join(';')})`
+      : !intercepted ? '字型請求沒被攔到(測試字沒有在畫好之後才開始載)'
+      : !loaded ? '放行後測試字沒載入(document.fonts.check 為假)'
+      : after.regions < 3 ? `只量到 ${after.regions} 個區`
+      : !(after.tallest > std + 0.5) ? `c_fnel 沒有長高(自然高度最大值 ${after.tallest} ≤ 標準列高 ${std};字沒換寬)` : ''
+    record('I15', `字型晚到|① 畫好之後才載入的字型換上:三區等高且 = 自然高度最大值(${after.rows} 列;最高 ${Math.round(after.tallest * 100) / 100}、標準列高 ${std})`,
+      !instrument && after.bad.length === 0, instrument ? `儀器失效:${instrument}` : after.bad.slice(0, 4).join(';'))
+    if (!instrument) {
+      const fullByFont = s3.full - s2.full; const doneByFont = s3.done - s2.done
+      record('I15', `字型晚到|② 每次有字型載完重量一次(放行後全量重量 ${fullByFont} 次、loadingdone ${doneByFont} 次)`, doneByFont >= 1 && fullByFont === doneByFont)
+      record('I15', `字型晚到|③ 畫好後閒置 30 影格不重量(實得 ${s1.passes - s0.passes} 次)`, s1.passes === s0.passes)
+      // ⑤ 卸載時移除:同一張表重新掛載(__tblSet 換 key)→ 聽者仍 1 支;換成單區的表(不量三區、不聽字型)→ 0 支
+      const liveNow = s3.live
+      await page.evaluate((c) => window.__tblSet(c), FCFG); await settleAfterInteraction(page)
+      const liveRemount = (await stats())?.live
+      await page.evaluate((c) => window.__tblSet(c), { ...FCFG, pinLeft: [], actions: 0 }); await settleAfterInteraction(page)
+      const liveSingle = (await stats())?.live
+      record('I15', `字型晚到|⑤ 卸載時移除聽者(畫好 ${liveNow} 支 → 重新掛載 ${liveRemount} 支 → 換成單區的表 ${liveSingle} 支)`, liveNow === 1 && liveRemount === 1 && liveSingle === 0)
+    }
+    // ── ④ 字型一開始就在 vs 完全沒有測試字:掛載到畫好的重量次數相同 ──
+    await loadStory(fontUrl('&dtfontfirst=1'), ready)
+    await settleAfterInteraction(page); await settleAfterInteraction(page)
+    const first = await stats()
+    const firstTall = (await measureSharedInvariant()).tallest
+    await loadStory(fontUrl(), ready)
+    await settleAfterInteraction(page); await settleAfterInteraction(page)
+    const none = await stats()
+    const std4 = await stdHeight()
+    const instrument4 = !first || !none ? '頁面沒有計數器'
+      : first.firstLoaded !== 0 ? `測試字不是在表格掛上前就載完(載完時已重量 ${first.firstLoaded} 趟)`
+      : first.doneAfterMount !== 0 ? `表格掛上之後還有 ${first.doneAfterMount} 次 loadingdone(字型不是一開始就在)`
+      : !(firstTall > std4 + 0.5) ? `測試字一開始就在時 c_fnel 沒有長高(${firstTall} ≤ ${std4};字沒套上)` : ''
+    record('I15', `字型晚到|④ 字型一開始就在時不多量(掛載到畫好:字型在 ${first?.passes} 趟 / 沒有測試字 ${none?.passes} 趟)`,
+      !instrument4 && first.passes === none.passes, instrument4 ? `儀器失效:${instrument4}` : '')
+  }
+  await page.setViewportSize(prevViewport)
+  // 原始碼:字型那條只聽 loadingdone(加在觀察者同一個 effect、cleanup 移除),不另聽 fonts.ready、不輪詢
+  const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
+  const fontHolds = (t) => {
+    // 只看程式、不看註解(註解會寫「修前只聽 fonts.ready」這種沿革)
+    const effect = (t.match(/const ro = new ResizeObserver\(\(\) => syncSharedRowHeights\(\)\)[\s\S]*?\}, \[rowsMayGrow, multiRegion, syncSharedRowHeights\]\)/)?.[0] ?? '').replace(/\/\/.*$/gm, '')
+    return /fonts\?\.addEventListener\('loadingdone', onFontsLoaded\)/.test(effect) && /fonts\?\.removeEventListener\('loadingdone', onFontsLoaded\)/.test(effect)
+      && !/fonts\??\.ready/.test(effect) && !/requestAnimationFrame|setInterval|setTimeout/.test(effect)
+  }
+  record('I15', '字型晚到|原始碼:三區觀察者那個 effect 聽 loadingdone、cleanup 移除;不另聽 fonts.ready、不輪詢', fontHolds(src))
+  for (const [name, broken] of [
+    ['拿掉 cleanup 的 removeEventListener', src.replace("fonts?.removeEventListener('loadingdone', onFontsLoaded); ", '')],
+    ['改回只聽 fonts.ready', src.replace("fonts?.addEventListener('loadingdone', onFontsLoaded)", 'void document.fonts?.ready.then(onFontsLoaded)')],
+    ['改成每幀輪詢', src.replace("fonts?.addEventListener('loadingdone', onFontsLoaded)", "fonts?.addEventListener('loadingdone', onFontsLoaded); const poll = () => { onFontsLoaded(); requestAnimationFrame(poll) }")],
+  ]) record('I15', `字型晚到|原始碼對照組|${name}後規則式必須不成立`, broken !== src && !fontHolds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
+  console.log('\n--- I15 字型晚到(BL-513)---')
+  console.log([...passes, ...failures].filter((l) => l.includes(' I15 | 字型晚到')).join('\n'))
 }
 
 /* ── I16:缺陷 S 的寬度觀測點 —— 它必須真的跟著「內容盒」走 ──────────────────────────

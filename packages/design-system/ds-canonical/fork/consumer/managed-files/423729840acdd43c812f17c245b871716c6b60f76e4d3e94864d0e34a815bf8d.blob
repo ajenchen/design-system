@@ -51,6 +51,7 @@ export const TRUSTED_PRODUCT_CHECK_FILES = Object.freeze([
   'scripts/lib/canonical-path-containment.mjs',
   'scripts/lib/consumer-output-roots.mjs',
   'scripts/lib/launch-browser.mjs',
+  'scripts/lib/playwright-runtime.mjs',
   'scripts/lib/product-workspaces.mjs',
   'scripts/lib/provider-lifecycle.mjs',
   'scripts/lib/static-route-registry.mjs',

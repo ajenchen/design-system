@@ -49,6 +49,7 @@ const AUTHORITY_PATHS = Object.freeze([
   'infra/governance/bin/run-harnesses.mjs',
   'infra/governance/lib/harness-registry.mjs',
   'infra/governance/lib/playwright-runtime.mjs',
+  'scripts/lib/playwright-runtime.mjs',
   'infra/governance/providers/harness-registry.json',
   'infra/governance/providers/harness-source-inventory.json',
 ])

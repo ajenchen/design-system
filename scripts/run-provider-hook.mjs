@@ -2081,6 +2081,12 @@ const requestedGroupIndex = !batchMode
 const requestedGroup = batchMode && requestedGroupIndex !== null
   ? registrations.hooks?.[requestedEvent]?.[requestedGroupIndex] ?? null
   : null
+// BL-498(2026-12-14):舊設定檔某個 matcher 只有 1 組、登記表同 matcher 拆成多組 → 這個入口照登記表順序把那幾組都跑
+//(transport 的 resolveLegacyProviderHookGroup「聯集」;那幾組共用同一個投影後的 matcher,下面的 matcher 檢查用第一組即可)。
+// 其餘情況(帶 id、照序號、一般的舊設定對應)都是單一組。
+const requestedGroupIndices = new Set(requestedGroupId === null && legacyGroupResolution?.index !== null && legacyGroupResolution?.indices
+  ? legacyGroupResolution.indices
+  : (requestedGroupIndex === null ? [] : [requestedGroupIndex]))
 if (batchMode && !requestedGroup) {
   // 2026-11-26(gate-census C 組判定 B2):改前這裡發生在 failureNoticeEvent 設定之前,一般模式只寫 stderr,
   // exit 0 時模型看不到 —— 11-23 到 11-25 用 shell 寫產品檔的那條批准閘路徑整整兩天沒跑,代理不知道。
@@ -2104,7 +2110,8 @@ const legacyViewOutOfSync = legacyGroupResolution && legacyGroupResolution.index
 // 送出那一刻才記「本 session 已通知」(中途早退的呼叫不吃掉這一次)。
 const takeLegacyViewNotice = () => (legacyViewOutOfSync && firstAdapterNotice(`legacy-view\0${provider?.id || ''}`)
   ? `硬碟上的 ${provider?.hookConfig || 'provider 設定檔'} 比工作樹的登記表(registrations.json)舊:派工命令沒帶 --group-id,`
-    + `已照登記身分對應(例:${requestedEvent} 第 ${requestedGroupText} 組 → 登記表第 ${legacyGroupResolution.index} 組),檢查照跑。`
+    + `已照登記身分對應(例:${requestedEvent} 第 ${requestedGroupText} 組 → 登記表第 ${legacyGroupResolution.indices.join('、')} 組`
+    + `${legacyGroupResolution.union ? ',登記表拆成幾組的,這個入口依序全跑、不並行' : ''}),檢查照跑。`
     + (legacyUncovered.length
       ? `登記表有、這份設定檔沒有入口、本 session 不會跑的群組:${legacyUncovered.join('、')}。`
       : '')
@@ -2325,7 +2332,7 @@ if (singleHookMode) {
     fail(`provider hook adapter blocked:event/group payload mismatch:${requestedEvent}:${requestedGroupText}:${event || '<missing>'}:${tool || '<missing>'}`)
   }
   selectedRegistrations = registeredDescriptors
-    .filter((item) => item.event === requestedEvent && item.groupIndex === requestedGroupIndex)
+    .filter((item) => item.event === requestedEvent && requestedGroupIndices.has(item.groupIndex))
     .map((item) => ({
       ...item,
       eligibility: resolveProviderHookEligibility({

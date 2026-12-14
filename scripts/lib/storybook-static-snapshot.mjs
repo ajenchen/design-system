@@ -31,6 +31,7 @@
 // 注意:本檔會交付給 consumer(scripts/generators/build-fork-governance.mjs),不得 import 本 repo 限定的模組;
 // 「儀器失效」的標記字 INSTRUMENT-FAIL 與 scripts/lib/launch-browser.mjs 相同(test-storybook-static-snapshot 斷言)。
 
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { cpSync, existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -63,6 +64,35 @@ export function sweepStaleSnapshots({ root = tmpdir(), now = Date.now(), maxAgeM
     } catch { /* 別人剛好在刪,或沒權限 —— 不影響本次 */ }
   }
   return removed
+}
+
+// ─── 未提交的改動(寫:gen-build-info.mjs 的 dirty;讀:launch-browser.mjs requireFreshStorybookBuild)───────
+// 建置身分 = 「commit + 建置當時有哪些檔跟那個 commit 不同」(BL-499,0.1.0-beta.164)。commit 相同時,只有兩邊任一邊
+// 有未提交改動的檔才可能不同,那幾個檔才需要比時間;其餘的檔內容由 commit 決定,跟 mtime 無關(artifact 下載後 mtime 不可信)。
+// 一條指令、一種解析,寫入端與核對端共用(同上面檔案清單的做法)。
+
+/**
+ * root 這棵 git 樹裡「跟 HEAD 不同」的檔(已追蹤的改動 / 刪除 / 改名的新舊兩邊 / 未追蹤;.gitignore 的不算),repo 相對路徑('/' 分隔)。
+ * pathspecs 給了就只看那幾個路徑。讀不到(不是 git 樹、git 不在、路徑在樹外)→ null:呼叫端要當「不知道」,不得當「沒有」。
+ * --no-optional-locks:閘常常平行跑,git status 不得去搶 index.lock。
+ */
+export function uncommittedPaths(root, pathspecs = []) {
+  let out
+  try {
+    out = execFileSync('git', ['--no-optional-locks', '-C', root, 'status', '--porcelain=v1', '-z', '--untracked-files=all', '--', ...pathspecs], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 })
+  } catch {
+    return null
+  }
+  const entries = out.split('\0')
+  const paths = []
+  for (let i = 0; i < entries.length; i += 1) {
+    const entry = entries[i]
+    if (entry.length < 4) continue
+    paths.push(entry.slice(3))
+    // 改名 / 複製:-z 格式把來源路徑放在下一筆(沒有 XY 前綴)
+    if ('RC'.includes(entry[0]) || 'RC'.includes(entry[1])) { i += 1; if (entries[i]) paths.push(entries[i]) }
+  }
+  return [...new Set(paths)].sort()
 }
 
 // ─── 檔案清單(寫:gen-build-info.mjs;讀:snapshotStorybookStatic)──────────────

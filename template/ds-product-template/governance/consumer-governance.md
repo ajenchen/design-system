@@ -29,7 +29,8 @@ ignored. On Node.js 22.13.x–22.14.x the locked npm trusts only the bundled sto
 Networks that reach only a company npm mirror (Artifactory, Nexus, Verdaccio) commit
 `governance/npm-registry.json` (product-owned; template README "Company npm registry mirror"). It is
 the one source setting for the locked setup, `governance:check`, the provider CLI install, and the
-upgrade transaction: `https://` only, no credentials, query, or fragment in the URL, and `npm_config_*`
+upgrade transaction: `https://` or `http://` (plain HTTP installs and prints a `GOV-NPM-REGISTRY-NOTICE`
+block), no credentials, query, or fragment in the URL, and `npm_config_*`
 environment variables are still stripped and never select a source. A mirror token is named by
 reference (an environment variable, or that host's line in the user `~/.npmrc`) and is written only
 into the isolated npm config. A lock `resolved` URL may be the official registry or the configured
@@ -37,8 +38,17 @@ mirror for the same `/<name>/-/<file>.tgz`; `integrity` must still equal the loc
 SHA-512. Signing keys, provenance attestations, and advisories are read from the mirror first and
 from `registry.npmjs.org` when the mirror does not forward them; without forwarded keys, registry
 signatures and attestations are both still verified (official keys; Sigstore through the locked npm's
-bundled verifier). When neither answers or a check fails, setup fails and names it. Without the file
-the official registry is used and nothing changes.
+bundled verifier). When neither answers or a check fails, setup fails and names it, unless the file
+declares `"closedNetwork": true`: then setup never contacts `registry.npmjs.org` or Sigstore, verifies
+signatures with the mirror's own keys and audits with the mirror's advisories when it serves them, and
+lists every check it could not run in the `GOV-NPM-REGISTRY-NOTICE` block (lock SHA-512 is still
+compared; README "Company npm registry mirror"). From 0.1.0-beta.164 the same key covers upgrades:
+`sync-all` then reads neither GitHub nor Sigstore and accepts the two design-system packages by npm's
+registry signature against npm public keys shipped in the design-system scripts (receipt lane
+`npm-registry-signature`); a network that reaches only `https://registry.npmjs.org/` declares it by
+naming that registry with `"closedNetwork": true`. A repository on 0.1.0-beta.163 or earlier makes its
+first upgrade to 0.1.0-beta.164 where GitHub and Sigstore are reachable (docs/04-ds-upgrade.md).
+Without the file the official registry is used and nothing changes.
 
 On Claude Code on the web the registry signature audit (`audit signatures`) also reaches the
 Sigstore TUF CDN (`tuf-repo-cdn.sigstore.dev`). In a Setup script run it was reached directly (no
@@ -322,6 +332,15 @@ Work that waits on a design-system fix:
   release resolved blocks as `GOV-DS-WORKAROUND-001`, naming the file:line or row and the ledger entries.
   In the upgrade PR, remove the workaround, use the design-system fix, drop the id from `dsBacklog`, and
   mark the row `done` when nothing is left.
+
+## Publishing npm packages
+
+When a workflow in `.github/workflows/` publishes to npm, `governance:check` blocks as
+`GOV-NPM-PUBLISH-001` unless the same workflow runs
+`node scripts/verify-registry-install.mjs --candidate=<the .tgz file(s) it publishes, comma-separated>` before
+that publish, in a way whose failure stops it. A repository whose workflows publish nothing is not affected.
+What counts as a publish and as "before", what the verification covers, and where it runs:
+`docs/04-ds-upgrade.md`, "Publishing an npm package from this repository".
 
 ## Verification boundary
 

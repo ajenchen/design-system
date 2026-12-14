@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import {
   chmodSync,
   existsSync,
@@ -15,7 +15,9 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
+import { createServer as createHttpServer, request as httpRequest } from 'node:http'
 import https, { createServer as createHttpsServer } from 'node:https'
+import net from 'node:net'
 import tls from 'node:tls'
 import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -37,6 +39,7 @@ import {
   downloadCanonicalNpmSecurityOverlayTarball,
   downloadWithTransientRetry,
   isTransientRegistryDownloadFailure,
+  NPM_RUNTIME_DOWNLOAD_BACKOFF_MS,
   NPM_RUNTIME_DOWNLOAD_RETRY_LIMIT,
   materializeVerifiedExactNpmRuntime,
   prepareVerifiedExactNpmRuntime,
@@ -53,6 +56,7 @@ import {
 import { spawnFakeNpmMirror } from '../../lib/fake-npm-mirror.mjs'
 import {
   createIsolatedGovernanceNpmEnvironment,
+  isTransientAdvisoryEndpointFailure,
   sanitizeGovernanceBootstrapEnvironment,
 } from '../../lib/governance-dependency-bootstrap.mjs'
 import { isolatedNpmEnvironment as upgradeIsolatedNpmEnvironment } from '../../verify-upgrade-evidence.mjs'
@@ -703,9 +707,14 @@ test('every verified-npm spawn and the Playwright browser download in the setup,
   assert.match(runtimeSource, /process\.execPath, \[cli, '--version'\]/)
   // 同族:DS repo 的 setup:all(setup-authority-governance.mjs)在剝除後的環境跑 Playwright 安裝,Chromium 由 Node HTTPS 下載
   //(playwright-core lib/server/utils/network.js 的 httpRequest,不傳 ca)。它的 node argv 一樣要經共用入口。
-  const playwrightSource = readFileSync('scripts/gates/static/ensure-playwright-browsers.mjs', 'utf8')
-  assert.match(playwrightSource, /const installArgs = \[\.\.\.verifiedNodeTrustArgs\(\), cli, 'install'/, 'Playwright browser install lost the shared system trust-store flag')
-  assert.doesNotMatch(playwrightSource, /installArgs = \[cli\b/)
+  // 0.1.0-beta.164(BL-021)起安裝本體搬到 scripts/lib/playwright-runtime.mjs,旗標由呼叫端以 trustArgs 傳入:
+  // 本體只認 trustArgs 起頭的 argv,每個呼叫端(DS 的 ensure-playwright-browsers.mjs、消費端的 setup-governance.mjs)都要傳共用入口。
+  const playwrightRuntime = readFileSync('scripts/lib/playwright-runtime.mjs', 'utf8')
+  assert.match(playwrightRuntime, /runner\(process\.execPath, \[\.\.\.trustArgs, cli, 'install'/, 'Playwright browser install lost the shared system trust-store flag')
+  assert.doesNotMatch(playwrightRuntime, /runner\(process\.execPath, \[cli\b/)
+  for (const path of ['scripts/gates/static/ensure-playwright-browsers.mjs', 'scripts/setup-governance.mjs']) {
+    assert.match(readFileSync(path, 'utf8'), /trustArgs: verifiedNodeTrustArgs\(\)/, `${path} must pass the shared trust flag to the Playwright install`)
+  }
   // 旗標要傳到真正下載的那支行程:Playwright CLI 以 child_process.fork(modulePath) 開下載子行程、不帶 options,
   // Node 文件:fork 的 execArgv「Default: process.execArgv」(https://nodejs.org/docs/latest-v22.x/api/child_process.html#child_processforkmodulepath-args-options)。
   // 升級 Playwright 若改成帶 options(可能覆寫 execArgv),這裡會紅,要重新查證。
@@ -850,6 +859,299 @@ test('registry reads survive a blocked event loop (one connection per request; t
   } finally {
     await mirror.stop()
     rmSync(workDir, { recursive: true, force: true })
+  }
+})
+
+// ── 經代理讀 registry:伺服器在 Connection: close 回應後收線,代理丟掉尾段(BL-517,2026-12-14 BL-516 必修 M2 實跑)──────────
+// Claude Code 沙箱的對外代理:伺服器回完 HTTP/1.1「Connection: close」就收線時,轉送中的資料尾段被丟掉(curl --http1.1 加
+// Connection: close 經同一支代理抓 npm-11.19.0.tgz 3/3 次少 1–3 萬位元組;keep-alive 完整)。隧道上的請求沒帶 agent 時 Node 預設送
+// Connection: close,所以大檔下載與整份 packument 隨機以 aborted 失敗,而重試判定又不認 aborted、JSON 讀取根本沒有重試。
+// 這裡造同形的代理:最後 tailBytes 位元組先扣著,上游安靜 quietMs 才放行;上游在那之前收線(Connection: close 必然如此)就丟掉。
+// 目標端講明文 HTTP:代理只轉送位元組,TLS 與這個缺陷無關(真環境是 TLS 紀錄被截斷,在 HTTP 層一樣是回應讀到一半 aborted);
+// 隧道由測試的 openPlainTunnel 開(與 openGovernanceProxyTunnel 同一個 CONNECT 握手,少了 TLS),經 production 的 openTunnel 參數注入。
+async function startTailDroppingConnectProxy({ upstreamPort, tailBytes = 20_000, quietMs = 100 }) {
+  const tunnels = []
+  const sockets = new Set()
+  let cutsRemaining = 0
+  const track = (socket) => { sockets.add(socket); socket.on('close', () => sockets.delete(socket)) }
+  const server = net.createServer((client) => {
+    track(client)
+    const record = { authority: null, closedBy: null, dropped: 0, cut: cutsRemaining > 0 }
+    if (record.cut) cutsRemaining -= 1
+    tunnels.push(record)
+    let head = Buffer.alloc(0)
+    const onHead = (chunk) => {
+      head = Buffer.concat([head, chunk])
+      const end = head.indexOf('\r\n\r\n')
+      if (end === -1) return
+      client.off('data', onHead)
+      client.pause()
+      record.authority = /^CONNECT (\S+) HTTP\/1\.1/.exec(head.subarray(0, end).toString('latin1'))?.[1] ?? null
+      const rest = head.subarray(end + 4)
+      const upstream = net.connect(upstreamPort, '127.0.0.1', () => {
+        client.write('HTTP/1.1 200 Connection Established\r\n\r\n')
+        if (rest.length) upstream.write(rest)
+        client.pipe(upstream)
+      })
+      track(upstream)
+      let tail = Buffer.alloc(0)
+      let timer = null
+      const release = () => {
+        timer = null
+        if (record.cut) { // 模擬一次與標頭無關的中途斷線(只給重試那一則用)
+          record.closedBy ??= 'proxy-cut'
+          record.dropped = tail.length
+          client.destroy()
+          upstream.destroy()
+          return
+        }
+        if (tail.length) client.write(tail)
+        tail = Buffer.alloc(0)
+      }
+      upstream.on('data', (chunk) => {
+        tail = Buffer.concat([tail, chunk])
+        if (tail.length > tailBytes) {
+          client.write(tail.subarray(0, tail.length - tailBytes))
+          tail = Buffer.from(tail.subarray(tail.length - tailBytes))
+        }
+        clearTimeout(timer)
+        timer = setTimeout(release, quietMs)
+      })
+      upstream.on('end', () => { // 上游先收線:扣著的尾段丟掉,下游跟著收線(本缺陷)
+        clearTimeout(timer)
+        record.closedBy ??= 'upstream'
+        record.dropped += tail.length
+        tail = Buffer.alloc(0)
+        client.end()
+      })
+      upstream.on('error', () => client.destroy())
+      client.on('error', () => upstream.destroy())
+      client.on('close', () => { record.closedBy ??= 'client'; clearTimeout(timer); upstream.destroy() })
+    }
+    client.on('data', onHead)
+  })
+  await new Promise((resolvePromise) => server.listen(0, '127.0.0.1', resolvePromise))
+  return {
+    port: server.address().port,
+    tunnels,
+    cutNext(count) { cutsRemaining = count },
+    async close() {
+      for (const socket of sockets) socket.destroy()
+      await new Promise((resolvePromise) => server.close(resolvePromise))
+    },
+  }
+}
+
+const openPlainTunnel = ({ proxy, host, port }) => new Promise((resolvePromise, rejectPromise) => {
+  const authority = `${host}:${port}`
+  const handle = httpRequest({ host: proxy.hostname, port: proxy.port, method: 'CONNECT', path: authority, headers: { Host: authority }, agent: false })
+  handle.on('connect', (response, socket, head) => {
+    if (response.statusCode !== 200) { socket.destroy(); rejectPromise(new Error(`proxy CONNECT returned HTTP ${response.statusCode}`)); return }
+    if (head?.length) socket.unshift(head)
+    resolvePromise(socket)
+  })
+  handle.on('error', rejectPromise)
+  handle.end()
+})
+
+async function startRegistryUpstream(routes) {
+  const seen = []
+  const server = createHttpServer((request, response) => {
+    seen.push({ method: request.method, path: request.url, connection: request.headers.connection ?? null, host: request.headers.host ?? null })
+    const route = routes[request.url]
+    if (!route) { response.writeHead(404, { 'content-length': '0' }); response.end(); return }
+    response.writeHead(200, { 'content-type': route.type, 'content-length': String(route.body.length) })
+    response.end(route.body)
+  })
+  await new Promise((resolvePromise) => server.listen(0, '127.0.0.1', resolvePromise))
+  return {
+    port: server.address().port,
+    seen,
+    async close() {
+      server.closeAllConnections()
+      await new Promise((resolvePromise) => server.close(resolvePromise))
+    },
+  }
+}
+
+const BL517_TARBALL_URL = `https://registry.npmjs.org/npm/-/npm-${version}.tgz`
+const BL517_PACKUMENT_URL = 'https://registry.npmjs.org/typescript'
+function bl517Fixtures() {
+  const tarballBytes = randomBytes(3 * 1024 * 1024)
+  const versions = {}
+  for (let index = 0; index < 2_000; index += 1) {
+    versions[`5.${Math.floor(index / 100)}.${index % 100}`] = { name: 'typescript', version: `5.${Math.floor(index / 100)}.${index % 100}`, description: 'TypeScript is a language for application scale JavaScript development'.repeat(25), dist: { integrity: `sha512-${randomBytes(64).toString('base64')}` } }
+  }
+  const packumentBytes = Buffer.from(JSON.stringify({ name: 'typescript', versions }))
+  assert.ok(packumentBytes.length > 3 * 1024 * 1024, 'fixture packument must be large (multi-MB, like the real typescript packument)')
+  return {
+    tarballBytes,
+    packumentBytes,
+    routes: {
+      [`/npm/-/npm-${version}.tgz`]: { type: 'application/octet-stream', body: tarballBytes },
+      '/typescript': { type: 'application/json', body: packumentBytes },
+    },
+  }
+}
+
+const settleBl517 = (promise) => promise.then((value) => ({ ok: true, value }), (error) => ({ ok: false, error }))
+async function waitForTunnelClose(proxy, from) {
+  const deadline = Date.now() + 3_000
+  while (proxy.tunnels.slice(from).some((record) => record.closedBy === null) && Date.now() < deadline) {
+    await new Promise((resolveDelay) => setTimeout(resolveDelay, 20))
+  }
+  return proxy.tunnels.slice(from)
+}
+
+test('BL-517 reads through a CONNECT proxy that drops the tail after Connection: close: tunnels send keep-alive and close themselves (control arm must truncate)', async () => {
+  const fixture = bl517Fixtures()
+  const upstream = await startRegistryUpstream(fixture.routes)
+  const proxy = await startTailDroppingConnectProxy({ upstreamPort: upstream.port })
+  const environment = { HTTPS_PROXY: `http://127.0.0.1:${proxy.port}` }
+  const waits = []
+  const sleep = async (ms) => { waits.push(ms) }
+  const report = () => {}
+  try {
+    // 量具對照組:修前的請求形狀(同一條隧道、沒帶 agent、Node 預設 Connection: close)必須被截斷成 aborted;沒截斷 = 這支代理重現不出缺陷,綠燈不算數。
+    const control = await settleBl517((async () => {
+      const route = resolveGovernanceProxyRoute(BL517_PACKUMENT_URL, environment)
+      assert.equal(route.mode, 'connect')
+      const socket = await openPlainTunnel({ proxy: route.proxy, host: 'registry.npmjs.org', port: 443 })
+      return new Promise((resolvePromise, rejectPromise) => {
+        const handle = https.request(BL517_PACKUMENT_URL, { createConnection: () => socket }, (response) => {
+          const chunks = []
+          response.on('data', (chunk) => chunks.push(chunk))
+          response.on('error', rejectPromise)
+          response.on('end', () => resolvePromise(Buffer.concat(chunks)))
+        })
+        handle.on('error', rejectPromise)
+        handle.end()
+      })
+    })())
+    assert.equal(control.ok, false, 'control arm: a Connection: close request through the tail-dropping proxy must be truncated')
+    assert.match(String(control.error?.message), /^aborted$/, 'control arm: Node reports the cut response as aborted')
+    assert.equal(control.error?.code, 'ECONNRESET')
+    assert.equal(upstream.seen.at(-1).connection, 'close', 'control arm sent Node\'s default Connection: close')
+    assert.ok(proxy.tunnels[0].dropped > 0 && proxy.tunnels[0].closedBy === 'upstream', 'control arm: the upstream closed first and the proxy dropped the tail')
+
+    const from = proxy.tunnels.length
+    const seenFrom = upstream.seen.length
+    const routed = createGovernanceRoutedFetch({ environment, openTunnel: openPlainTunnel, trustAnchors: () => [], report, sleep })
+    // 三個被測物先全部跑完再判,紅的時候一次列出每一條(哪一條、錯誤、開了幾條隧道 = 試了幾次)。
+    const subjects = [
+      // 1:npm tarball 下載(verifiedRegistryRequest 隧道段,外層下載重試)
+      ['npm tarball 下載', () => downloadCanonicalNpmTarball(BL517_TARBALL_URL, { environment, openTunnel: openPlainTunnel, sleep, report }), fixture.tarballBytes],
+      // 2:整份 packument 的 JSON 讀取(verifiedRegistryRequest 隧道段)
+      ['packument JSON 讀取', () => verifiedRegistryRequest(BL517_PACKUMENT_URL, { label: 'typescript packument', environment, openTunnel: openPlainTunnel, trustAnchors: () => [], sleep, report }).then((response) => response.body), fixture.packumentBytes],
+      // 3:升級鏈的讀取(governanceRoutedFetch → requestThroughTunnel)
+      ['升級鏈讀取(governanceRoutedFetch)', () => routed(BL517_PACKUMENT_URL, { headers: { Accept: 'application/json' } }).then(async (response) => Buffer.from(await response.arrayBuffer())), fixture.packumentBytes],
+    ]
+    const outcomes = []
+    for (const [what, read, expected] of subjects) {
+      const tunnelsBefore = proxy.tunnels.length
+      const result = await settleBl517(read())
+      outcomes.push({ what, result, expected, tunnels: proxy.tunnels.length - tunnelsBefore })
+    }
+    assert.deepEqual(
+      outcomes.filter((item) => !item.result.ok).map((item) => `${item.what}:${item.result.error?.message}(開了 ${item.tunnels} 條隧道)`),
+      [],
+      'BL-517:經代理的讀取被截斷。隧道上的請求必須送 Connection: keep-alive、讀完回應由本端關掉隧道,伺服器才不會先收線(這支代理會丟掉收線前的尾段)',
+    )
+    for (const { what, result, expected } of outcomes) assert.ok(Buffer.from(result.value).equals(expected), `${what}:位元組必須完整`)
+    assert.equal(Object.keys(JSON.parse(outcomes[1].result.value.toString('utf8')).versions).length, 2_000)
+
+    assert.deepEqual(waits, [], 'BL-517:keep-alive 一次就讀得完,不該靠重試撐過去')
+    assert.deepEqual(upstream.seen.slice(seenFrom).map((item) => item.connection), ['keep-alive', 'keep-alive', 'keep-alive'], 'BL-517:三條隧道上的請求都必須送 Connection: keep-alive')
+    const closed = await waitForTunnelClose(proxy, from)
+    assert.equal(closed.length, 3, 'one tunnel per read (no pooling, no retry)')
+    assert.deepEqual(closed.map((record) => record.authority), ['registry.npmjs.org:443', 'registry.npmjs.org:443', 'registry.npmjs.org:443'])
+    assert.deepEqual(closed.map((record) => record.closedBy), ['client', 'client', 'client'], 'BL-517:keep-alive 的隧道必須在回應讀完後由本端關掉(不得留著、也不得等伺服器收線)')
+    assert.deepEqual(closed.map((record) => record.dropped), [0, 0, 0])
+    // Host 標頭(BL-517 同族):隧道上沒有 agent 時 Node 不知道預設埠,修前會補成 registry.npmjs.org:80(api.github.com 因此回 400)。
+    // 隧道裡實際收到的 Host 必須等於 url.host:預設埠不帶,非預設埠照帶。
+    assert.deepEqual(upstream.seen.slice(seenFrom).map((item) => item.host), ['registry.npmjs.org', 'registry.npmjs.org', 'registry.npmjs.org'], 'BL-517:隧道上的 Host 標頭必須等於 url.host(不得補上 :80 / :443)')
+    const explicitPortFrom = upstream.seen.length
+    const explicitPort = 'https://registry.npmjs.org:8443/typescript'
+    await verifiedRegistryRequest(explicitPort, { environment, openTunnel: openPlainTunnel, trustAnchors: () => [], sleep, report })
+    await routed(explicitPort)
+    assert.deepEqual(upstream.seen.slice(explicitPortFrom).map((item) => item.host), ['registry.npmjs.org:8443', 'registry.npmjs.org:8443'], 'a non-default port stays in the Host header (= url.host)')
+  } finally {
+    await proxy.close()
+    await upstream.close()
+  }
+})
+
+test('BL-517 a mid-response cut (aborted) is retried with the shared backoff by downloads, registry JSON reads and routed reads; contract failures stay single-shot', async () => {
+  const fixture = bl517Fixtures()
+  const upstream = await startRegistryUpstream(fixture.routes)
+  const proxy = await startTailDroppingConnectProxy({ upstreamPort: upstream.port })
+  const environment = { HTTPS_PROXY: `http://127.0.0.1:${proxy.port}` }
+  const report = () => {}
+  const subjects = [
+    ['npm tarball 下載', (sleep) => downloadCanonicalNpmTarball(BL517_TARBALL_URL, { environment, openTunnel: openPlainTunnel, sleep, report }), fixture.tarballBytes],
+    ['registry JSON 讀取', (sleep) => verifiedRegistryRequest(BL517_PACKUMENT_URL, { label: 'typescript packument', environment, openTunnel: openPlainTunnel, trustAnchors: () => [], sleep, report }).then((response) => response.body), fixture.packumentBytes],
+    ['升級鏈讀取', (sleep) => createGovernanceRoutedFetch({ environment, openTunnel: openPlainTunnel, trustAnchors: () => [], report, sleep })(BL517_PACKUMENT_URL).then(async (response) => Buffer.from(await response.arrayBuffer())), fixture.packumentBytes],
+  ]
+  try {
+    const outcomes = []
+    for (const [what, read, expected] of subjects) {
+      const waits = []
+      const sleep = async (ms) => { waits.push(ms) }
+      proxy.cutNext(1)
+      const from = proxy.tunnels.length
+      const result = await settleBl517(read(sleep))
+      outcomes.push({ what, result, expected, waits, cuts: proxy.tunnels.slice(from).map((record) => record.cut) })
+    }
+    assert.deepEqual(
+      outcomes.filter((item) => !item.result.ok).map((item) => `${item.what}:${item.result.error?.message}(試了 ${item.cuts.length} 次)`),
+      [],
+      'BL-517:遇到一次回應中途斷線(aborted)必須以同一份重試再讀一次',
+    )
+    for (const { what, result, expected, waits, cuts } of outcomes) {
+      assert.ok(Buffer.from(result.value).equals(expected), `${what}:重試後的位元組必須完整`)
+      assert.deepEqual(waits, [NPM_RUNTIME_DOWNLOAD_BACKOFF_MS], `BL-517:${what}只重試一次,退避取同一份常數`)
+      assert.deepEqual(cuts, [true, false], `${what}:第一條隧道被切斷、第二條完整`)
+    }
+    // 契約失敗(HTTP 404)照舊只送一次,不重試。
+    const waits = []
+    const seenFrom = upstream.seen.length
+    await assert.rejects(
+      verifiedRegistryRequest('https://registry.npmjs.org/no-such-package', { environment, openTunnel: openPlainTunnel, trustAnchors: () => [], sleep: async (ms) => { waits.push(ms) }, report }),
+      /download returned HTTP 404/,
+    )
+    assert.deepEqual(waits, [], 'contract failures (HTTP 404) must never be retried')
+    assert.equal(upstream.seen.length - seenFrom, 1)
+  } finally {
+    await proxy.close()
+    await upstream.close()
+  }
+})
+
+// 判定表三面(BL-517):aborted(Node 的形狀與只剩訊息的形狀)/ 只有 ECONNRESET 錯誤碼、訊息不含 / 契約失敗不重試。下載與 npm audit 弱點端點同族。
+test('BL-517 transient judgement reads both error.code and the message: aborted and code-only ECONNRESET retry; contract failures and caller aborts never do', () => {
+  const withCode = (message, code) => Object.assign(new Error(message), { code })
+  const download = [
+    [withCode('aborted', 'ECONNRESET'), true, 'Node 回應中途斷線(訊息 aborted、碼 ECONNRESET)'],
+    [new Error('aborted'), true, 'aborted(只剩訊息、沒有碼,例如包過一層)'],
+    [withCode('GOV-NPM-RUNTIME-001:registry read failed', 'ECONNRESET'), true, '只有 ECONNRESET 錯誤碼、訊息不含'],
+    [withCode('connect failed', 'ETIMEDOUT'), true, '只有 ETIMEDOUT 錯誤碼'],
+    [withCode('GOV-NPM-RUNTIME-001:canonical npm download length differs from Content-Length', 'ECONNRESET'), false, '契約失敗(長度不符)即使帶暫時性碼也不重試'],
+    [new Error('GOV-NPM-RUNTIME-001:canonical npm download returned HTTP 404; redirects are forbidden'), false, '契約失敗(HTTP 404)'],
+    [new DOMException('This operation was aborted', 'AbortError'), false, '呼叫端自己中止(AbortError)'],
+    [new DOMException('The operation was aborted due to timeout', 'TimeoutError'), false, '呼叫端的逾時(TimeoutError)'],
+  ]
+  for (const [error, expected, why] of download) {
+    assert.equal(isTransientRegistryDownloadFailure(error), expected, `BL-517 下載判定:${why} 應為 ${expected ? '暫時性(重試)' : '不重試'}`)
+  }
+  const advisory = 'GOV-DEPENDENCY-BOOTSTRAP-001:npm audit advisory endpoint failed:'
+  const advisoryRows = [
+    [new Error(`${advisory}Invalid response body while trying to fetch https://registry.npmjs.org/-/npm/v1/security/advisories/bulk: aborted`), true, 'npm 印出的 aborted'],
+    [withCode(`${advisory}request failed`, 'ECONNRESET'), true, '只有 ECONNRESET 錯誤碼、訊息不含'],
+    [new Error(`${advisory}401 Unauthorized - POST x`), false, '契約失敗(401)'],
+    [new Error('aborted'), false, '不是弱點端點的失敗'],
+  ]
+  for (const [error, expected, why] of advisoryRows) {
+    assert.equal(isTransientAdvisoryEndpointFailure(error), expected, `BL-517 弱點端點判定:${why} 應為 ${expected ? '暫時性(重試)' : '不重試'}`)
   }
 })
 

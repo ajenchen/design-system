@@ -47,6 +47,10 @@
  *       —— 證明「只改待辦一個瀏覽器 job 都不選」是逐指令判讀在起作用,不是那些 job 本來就不會被選;合併前 exact head 全套綠的判定與
  *       release:auto 停 / 觸發在 infra/governance/test/release-workflow.test.mjs「BL-340」
  *   綠: 純讀 repo、git 以假的注入;本機約 3 秒
+ *   保證(BL-499,0.1.0-beta.164): 瀏覽器 job 的 build:lib / Storybook 改在 build-browser-artifact 建一次、經 artifact 取回 ——
+ *         改建置腳本(例 gen-build-info.mjs)或建置 job 的定義 → 每個吃共用建置的 job 都選到、理由指名它等的 job;本機前置照舊列
+ *         build:lib / build-storybook(還原那一行不列);建置 job 紅 → 它自己紅、等它而被 skipped 的瀏覽器 job 在 fan-in 與全套都紅
+ *   紅(BL-499): 對照組:同一份 ci.yml 把那些 job 的 needs 改回只等 ci-scope → 改建置腳本時大半選不到(2026-12-14 實跑 24 / 30 選不到)
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -56,7 +60,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
 import yaml from 'yaml'
-import { argProblems, buildReceipt, CHANGE_DRIVEN, CI_JUDGED_JOBS, ciSteps, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, buildUpstreams, CHANGE_DRIVEN, CI_JUDGED_JOBS, ciSteps, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits } from '../../../gates/static/ci-steps-for-changes.mjs'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
@@ -255,6 +259,10 @@ try {
   check('每一步印 OK / FAIL / SKIP 與日誌路徑', () => {
     assert.equal(printed.filter((l) => /^(OK {2}|FAIL|SKIP) \[\d+\/6\]/.test(l)).length, 6)
     assert.ok(printed.some((l) => l.startsWith('FAIL [1/6]') && l.includes(results[0].logPath)), printed.join('\n'))
+  })
+  check('FAIL 那步另印失敗摘要(BL-495):第一行指向全文日誌;OK 那步不印摘要', () => {
+    assert.ok(printed.some((l) => /│ ── .*全文 \d+ 行,在 /.test(l) && l.includes(results[0].logPath)), printed.join('\n'))
+    assert.ok(!printed.some((l) => /│ ── .*全文/.test(l) && l.includes(results[2].logPath)), printed.join('\n'))
   })
   check('結尾摘要:fails = FAIL 步數、exit code 1、SKIP 逐步列出', () => {
     const { lines, exitCode } = runSummary(results)
@@ -642,6 +650,76 @@ for (const [list, bad] of [
     assert.ok(importClosure('scripts/gates/static/ci-steps-for-changes.mjs').size >= 1)
     assert.equal(sel(['package-lock.json']).mode, 'full')
     assert.equal(sel(['package.json'], { pkgGlobal: true }).mode, 'full')
+  })
+  // BL-499(0.1.0-beta.164):瀏覽器 job 的建置改在 build-browser-artifact 做一次、經 artifact 取回。建置腳本只出現在那個 job,
+  // 選 job 與本機前置都要沿 needs 走到它 —— 否則改建置腳本(gen-build-info 等)會略過每個吃那份建置的瀏覽器 job。
+  const BUILD_JOB = 'build-browser-artifact'
+  const consumers = Object.keys(ciDoc.jobs).filter((key) => buildUpstreams(ciDoc, ciDoc.jobs[key]).length)
+  check('真 ci.yml(BL-499):還原共用建置的 job 都等 build-browser-artifact、都是可略過的瀏覽器 job;建置 job 自己沒有 needs / if、不裝瀏覽器', () => {
+    assert.ok(consumers.length >= 30, `還原共用建置的 job 只有 ${consumers.length} 個 —— 量具沒拿到資料`)
+    for (const key of consumers) {
+      assert.deepEqual(buildUpstreams(ciDoc, ciDoc.jobs[key]), [BUILD_JOB], key)
+      assert.ok(selectable.includes(key), `${key} 不是可略過的瀏覽器 job`)
+      // 候選自己的建置行(整行就是 npm run build:lib / build-storybook);參考(main)建置在 tmp/ref-src 裡 `(cd … && npm run build:lib …)`,不算
+      assert.ok(!(ciDoc.jobs[key].steps ?? []).some((step) => commandLines(step.run).some((line) => /^npm run (build:lib|build-storybook)$/.test(line))), `${key} 還自己建置`)
+    }
+    const build = ciDoc.jobs[BUILD_JOB]
+    assert.deepEqual([build.needs ?? null, build.if ?? null, build.env?.GOVERNANCE_BROWSER_REQUIRED ?? null], [null, null, null])
+    assert.deepEqual(buildUpstreams(ciDoc, ciDoc.jobs.verify), [], 'fan-in 只等結果、不吃上游的建置')
+  })
+  check('本機前置(BL-499):吃共用建置的步驟,前置 = 建置 job 的 build:lib / build-storybook + 自己的 Chromium / 字型;artifact 打包 / 還原那兩行不列、也不進檢查指令', () => {
+    const consumerSteps = ciSteps(ciDoc).filter((step) => consumers.includes(step.job))
+    assert.ok(consumerSteps.length >= 30)
+    for (const step of consumerSteps) {
+      for (const line of ['npm run --silent setup:dependencies', 'npm run build:lib', 'npm run build-storybook']) assert.ok(step.prep.includes(line), `${step.job} › ${step.step} 前置缺 ${line}`)
+      assert.ok(!step.prep.some((line) => ARTIFACT_TRANSPORT.test(line)), `${step.job}:還原那一行不該是本機前置`)
+      assert.equal(step.buildsStorybook, true, step.job)
+    }
+    assert.ok(!ciSteps(ciDoc).some((step) => step.commands.some((line) => ARTIFACT_TRANSPORT.test(line))), '打包 / 還原是準備步驟,不是檢查')
+    assert.ok(ciSteps(ciDoc, { keepPrep: true }).some((step) => step.job === BUILD_JOB && step.commands.includes('npm run build-storybook')), 'keepPrep(深度稽核作證)要看得到建置 job 跑 build-storybook')
+  })
+  check('選 job(BL-499):改建置腳本 / 建置 job 的定義 → 每個吃共用建置的 job 都選到,理由指名它等的 job;對照組:把 needs 拿掉 → 改建置腳本時大半選不到', () => {
+    const script = 'scripts/gates/static/gen-build-info.mjs'
+    const r = sel([script])
+    assert.equal(r.mode, 'selective', r.fullReasons.join(' / '))
+    for (const key of consumers) {
+      assert.ok(r.run.includes(key), `${key} 沒被選:改 ${script}(Storybook 建置的最後一步)`)
+      assert.ok(r.reasons[key].includes(`它等的 job ${BUILD_JOB} 的準備步驟的程式改了(${script})`), `${key}:${r.reasons[key]}`)
+    }
+    const mutated = structuredClone(ciDoc)
+    mutated.jobs[BUILD_JOB].steps.push({ name: 'x', run: 'echo x' })
+    const def = sel(['.github/workflows/ci.yml'], { workflowJobs: workflowChanges(ciDoc, mutated).jobs })
+    assert.equal(def.mode, 'selective')
+    for (const key of consumers) assert.ok(def.reasons[key]?.includes(`ci.yml 裡它等的 job ${BUILD_JOB} 的定義改了`), key)
+    // 對照組:同一份 ci.yml,只把瀏覽器 job 的 needs 改回只等 ci-scope(= 修前的量法看不到上游)→ 大半的 job 對建置腳本的改動選不到
+    //(還選得到的是自己另有理由的:DataTable 三個 job 的參考建置那一步在 tmp/ref-src 裡跑 build:lib / build-storybook、或閘腳本原文寫到 scripts/)
+    const detached = structuredClone(ciDoc)
+    for (const key of consumers) detached.jobs[key].needs = SCOPE_JOB
+    const blind = selectJobs({ files: [script], doc: detached, self: {} })
+    const lost = consumers.filter((key) => !blind.run.includes(key))
+    assert.ok(lost.length >= consumers.length / 2, `拿掉 needs 只少選 ${lost.length} / ${consumers.length} 個 —— 對照組不再代表「看不到上游」`)
+    for (const key of consumers.filter((k) => blind.run.includes(k))) assert.ok(!blind.reasons[key].some((w) => w.startsWith('它等的 job')), key)
+  })
+  check('fan-in / 全套判定(BL-499):build-browser-artifact 紅 → 它自己紅、等它的瀏覽器 job 被 GitHub 給 skipped 也是紅(不是依改動略過的綠)', () => {
+    const needs = {
+      [SCOPE_JOB]: { result: 'success', outputs: { mode: 'full', run: '["verify-browser-cursor","verify-browser-a11y"]', skip: '{}' } },
+      [BUILD_JOB]: { result: 'failure', outputs: {} },
+      'verify-browser-cursor': { result: 'skipped', outputs: {} },
+      'verify-browser-a11y': { result: 'skipped', outputs: {} },
+      'verify-static': { result: 'success', outputs: {} },
+    }
+    const fan = fanInVerdict(needs)
+    assert.equal(fan.ok, false)
+    assert.match(fan.problems.join(' / '), new RegExp(`${BUILD_JOB} 的結果是 failure`))
+    assert.match(fan.problems.join(' / '), /verify-browser-cursor 的結果是 skipped/)
+    // 草稿依改動那一輪也一樣:在要跑的清單裡卻 skipped = 紅
+    const draft = fanInVerdict({ ...needs, [SCOPE_JOB]: { result: 'success', outputs: { mode: 'selective', run: '["verify-browser-cursor"]', skip: '{"verify-browser-a11y":"x"}' } } })
+    assert.equal(draft.ok, false)
+    assert.match(draft.problems.join(' / '), /verify-browser-cursor 的結果是 skipped/)
+    const full = fullSuiteVerdict({ ...needs, [FAN_IN_JOB]: { result: 'failure', outputs: {} } })
+    assert.equal(full.ok, false)
+    assert.match(full.problems.join(' / '), new RegExp(`${BUILD_JOB} 的結果是 failure`))
+    assert.match(full.problems.join(' / '), /verify-browser-a11y 的結果是 skipped/)
   })
   check('fan-in 判定:略過的必須正好是點名的而且是 skipped(印「依改動略過」),其餘必須 success;ci-scope 沒成功 / 輸出讀不懂 = 紅', () => {
     const needs = (over = {}, scope = {}) => ({

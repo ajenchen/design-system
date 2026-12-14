@@ -30,6 +30,9 @@
 //   import 解析相對路徑與 tsconfig*.json 的 paths 別名(讀設定,不寫死)。
 //   數量印在 `npm run release:status` 防線健康(scripts/lib/defense-health.mjs formatRepositoryIaLines)。
 //
+// 生成輸出的 .ignore(R11,BL-495;authority profile):repo 根 .ignore 逐字等於分類檔推出的生成輸出清單(governance-protected-roots.mjs
+//   renderGeneratedOutputIgnore)—— rg 預設略過生成輸出;不等 / 沒有就紅並指名少了 / 多了哪幾條;--print-ignore 印應有內容。
+//
 // 本機家目錄絕對路徑(R10,BL-412,0.1.0-beta.162;profile 有 developerHomePaths 時 = authority):
 //   保證: 每個追蹤 / 未忽略的文字檔(含 NUL 的當二進位略過)沒有「/Users/<帳號>/」「/home/<帳號>/」「C:\Users\<帳號>\」這類本機家目錄字面
 //         (前面只要不是路徑字元 —— 英數 . _ ~ / - —— 就算:行首、空白、引號、「」、中文緊貼、[ ]、<code> 都擋;前面接著路徑字元的是別的路徑的一段)
@@ -117,7 +120,7 @@ function indexHoldsDeclaredSymlink(root, path, declaredTarget) {
 
 function usage(message) {
   if (message) console.error(`repository hygiene:${message}`)
-  console.error('usage: node scripts/gates/static/repository-hygiene-invariant.mjs [--check] [--root <repo>] [--profile <authority|product-consumer>] [--json]')
+  console.error('usage: node scripts/gates/static/repository-hygiene-invariant.mjs [--check] [--root <repo>] [--profile <authority|product-consumer>] [--json] | --print-ignore(印 R11 應有的 .ignore 內容)')
   process.exit(2)
 }
 
@@ -127,6 +130,7 @@ function parseArgs(argv) {
   let json = false
   let now = null
   let list = false
+  let printIgnore = false
   const seen = new Set()
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index]
@@ -136,6 +140,10 @@ function parseArgs(argv) {
       const value = argument.slice('--now='.length)
       if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) usage(`invalid --now ${value}`)
       now = new Date(`${value}T00:00:00Z`)
+    } else if (argument === '--print-ignore') {
+      if (seen.has('print-ignore')) usage('duplicate --print-ignore')
+      seen.add('print-ignore')
+      printIgnore = true
     } else if (argument === '--list') {
       if (seen.has('list')) usage('duplicate --list')
       seen.add('list')
@@ -163,7 +171,7 @@ function parseArgs(argv) {
       else profile = value
     } else usage(`unknown argument ${argument}`)
   }
-  return { root: resolve(root), profile, json, now, list }
+  return { root: resolve(root), profile, json, now, list, printIgnore }
 }
 
 function gitInventory(root) {
@@ -514,10 +522,24 @@ async function loadInformationArchitecture(root) {
   if (!existsSync(file)) return null
   const inventory = JSON.parse(readFileSync(file, 'utf8'))
   if (!inventory.repositoryAreas) throw new Error(`${CLASSIFICATION_RELATIVE_PATH} has no repositoryAreas`)
-  const { deriveProviderProtectedRootClassification } = await import('../../lib/governance-protected-roots.mjs')
+  const { deriveProviderProtectedRootClassification, renderGeneratedOutputIgnore } = await import('../../lib/governance-protected-roots.mjs')
   const registry = JSON.parse(readFileSync(join(root, inventory.providerRegistryPath), 'utf8'))
   const derived = deriveProviderProtectedRootClassification(inventory, registry)
-  return { areasDoc: inventory.repositoryAreas, classify: makeProtectedClassifier(derived.entries) }
+  return { areasDoc: inventory.repositoryAreas, classify: makeProtectedClassifier(derived.entries), ignoreExpected: renderGeneratedOutputIgnore(derived) }
+}
+
+/** R11(BL-495):repo 根 .ignore 必須逐字等於分類檔推出的生成輸出清單(governance-protected-roots.mjs renderGeneratedOutputIgnore);讀不到 = 紅(純函式,expected 由呼叫端給) */
+const GENERATED_OUTPUT_IGNORE_PATH = '.ignore'
+export function generatedOutputIgnoreViolations(root, expected) {
+  const file = join(root, GENERATED_OUTPUT_IGNORE_PATH)
+  const actual = existsSync(file) ? readFileSync(file, 'utf8') : null
+  if (actual === expected) return []
+  const want = new Set(expected.split('\n').filter(line => line.startsWith('/')))
+  const have = new Set((actual ?? '').split('\n').filter(line => line.startsWith('/')))
+  const missing = [...want].filter(line => !have.has(line))
+  const extra = [...have].filter(line => !want.has(line))
+  const detail = actual === null ? '檔不存在' : `少 ${missing.length} 條${missing.length ? `(${missing.slice(0, 5).join(' ')})` : ''}、多 ${extra.length} 條${extra.length ? `(${extra.slice(0, 5).join(' ')})` : ''}${!missing.length && !extra.length ? '、註解或順序不同' : ''}`
+  return [{ rule: 'R11', path: GENERATED_OUTPUT_IGNORE_PATH, message: `.ignore 與分類檔推出的生成輸出清單不同:${detail} —— 重產:node scripts/gates/static/repository-hygiene-invariant.mjs --print-ignore > .ignore` }]
 }
 
 /** 頂層用途(R2)從 charter 推:第一層的 accepts。 */
@@ -780,6 +802,7 @@ export function auditRepositoryHygiene({ root, profileName, policy, informationA
     const untracked = gitUntracked(root)
     const result = auditInformationArchitecture({ root, present, areasDoc: ia.areasDoc, classify: ia.classify, untracked, now })
     violations.push(...result.violations)
+    if (typeof ia.ignoreExpected === 'string') violations.push(...generatedOutputIgnoreViolations(root, ia.ignoreExpected))
     informationArchitectureSummary = { ...result.summary, duplicateGroups, declaredDuplicateGroups: exemptDuplicateGroups }
   }
 
@@ -814,6 +837,13 @@ async function main() {
   catch (error) {
     console.error(`❌ repository-hygiene-invariant FAIL:cannot read policy:${error.message}`)
     return 1
+  }
+
+  if (args.printIgnore) {
+    const own = await loadInformationArchitecture(args.root)
+    if (!own) { console.error(`❌ repository-hygiene-invariant:${CLASSIFICATION_RELATIVE_PATH} is missing under ${args.root}`); return 1 }
+    process.stdout.write(own.ignoreExpected)
+    return 0
   }
 
   let result

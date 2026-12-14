@@ -7,6 +7,7 @@
 #   原 15–16(R4 的 spec 上限讀共用表)隨 R4 於 2026-12-05 退役移除:同一張表的同一支函式
 #   governance_size_spec_overruns 仍由 test_stop_self_audit.sh 110–112 守;R4 不再寫東西由 test_stop_governance_drift_check.sh 守。
 # 17–18(WP-06 審查必修 3):R5 去重 —— 同樣的低分維度連續兩回合只注入一次;回到門檻以上再掉下來會重新提醒。
+# 19(BL-498):登記表裡本支是 Stop 的單獨一組,生成的 Stop 設定沒有 async(檔頭「登記成 Stop 的獨立一組」)。
 #
 # 2026-05-23 ship per Phase D4 sub-threshold cleanup(15+1 hook tests batch)。
 
@@ -302,6 +303,19 @@ else
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 18. R5 relapse"
 fi
 rm -rf "$TMP_PROJECT"
+
+# 19(BL-498):本支在 Stop 是單獨一組、同步。跟其餘 Stop hook 同一組 = 它的時間整段加在每次 Stop 上;
+# 改 async = 排隊訊息在它寫完前送出時,下一回合 inject_pending_self_audit.sh 讀不到 R5 剛寫的紀錄(檔頭「登記成 Stop 的獨立一組」)。
+REG_FILE="$SCRIPT_DIR/../registrations.json"
+SETTINGS_FILE="$SCRIPT_DIR/../../../../../.claude/settings.json"
+PASSIVE_GROUPS="$(jq -c '[.hooks.Stop[] | select(any(.hooks[]; .hook == "stop_passive_logging.sh")) | [.hooks[].hook]]' "$REG_FILE" 2>/dev/null)"
+PASSIVE_ASYNC="$(jq -r '[.hooks.Stop[]?.hooks[]? | select(.async == true or .asyncRewake == true)] | length' "$SETTINGS_FILE" 2>/dev/null)"
+if [ "$PASSIVE_GROUPS" = '[["stop_passive_logging.sh"]]' ] && [ "$PASSIVE_ASYNC" = "0" ]; then
+  echo "  PASS  19. stop_passive_logging.sh is alone in its Stop group and the generated Stop groups stay synchronous"; PASS=$((PASS+1))
+else
+  echo "  FAIL  19. stop_passive_logging.sh Stop registration (groups=${PASSIVE_GROUPS:-<unreadable>} asyncStopHandlers=${PASSIVE_ASYNC:-<unreadable>})"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 19. passive logging Stop group"
+fi
 
 echo ""
 echo "=== Summary ==="

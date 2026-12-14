@@ -3315,6 +3315,221 @@
       "key": "stories|design-system-tokens-layoutspace--title-block-probe",
       "change": "0.1.0-beta.162 BL-447 格子上下內距同一條公式",
       "reason": "【BL-447 格子上下內距同一條公式】(6e74d602d,合回 d70929341)格子上下內距改成同一條公式 =(這一區的列高 − 第一行盒 − 這一列的分隔線)÷ 2,上下都讀 --table-cell-py;原本下內距另讀 --table-cell-pb、比上內距少 1px(data-table.css「格子的上下內距」;data-table.spec.md「四、行高模式」)。有下分隔線的列格內容往上 0.5px(中尺寸 8.5/7.5 → 8/8),列高不變;沒有分隔線的列與表頭位置不變。寫法變動:表頭列 class pb-px → pb-[var(--table-row-divider-width)](釘欄的表每一區各一處);資料列拿掉 border-b border-divider,改由 data-row-divider 屬性在 CSS 畫下框;格子 style padding-bottom 改讀 var(--table-cell-py)。實量(CI run 49004325561(head 260d5fa1d;merge base 84eb821f 建置 → 候選建置)):元素 328、幾何 40、class 7、style 20、像素 3282;3 張表、7 列資料;樣本 #144 SPAN y 196.88 → 196.38"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--aside-footer-composer",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 516 → 546、幾何 195、class 167、style 105、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--agent-overlay",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 594 → 624、幾何 258、class 216、style 123、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-agent-overlay",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 568 → 598、幾何 229、class 180、style 105、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 670 → 700、幾何 228、class 182、style 107、像素 0"
+    },
+    {
+      "key": "stories|design-system-internal-overflowindicator-展示--table-row-assignees",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 192 → 195、幾何 63、class 48、style 39、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-agentpanel-展示--fab",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 550 → 610、幾何 392、class 329、style 134、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-agentpanel-展示--url-registry-demo",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 351 → 363、幾何 138、class 99、style 38、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-agentpanel-展示--unsaved-changes-guard",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 458 → 470、幾何 244、class 202、style 58、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--primary-sidebar",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 505 → 535、幾何 184、class 153、style 106、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--aside-header-tabs",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 536 → 566、幾何 215、class 185、style 113、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--menu-overlay",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 602 → 632、幾何 265、class 227、style 138、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 645 → 675、幾何 228、class 182、style 107、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar-overlay",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 677 → 707、幾何 233、class 183、style 108、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-height-middle-members",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 347 → 351、幾何 120、class 109、style 49、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-height-standard-thumbnails",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 280 → 284、幾何 85、class 85、style 44、像素 0"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-height-middle-members",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 347 → 351、幾何 120、class 109、style 49、像素 0"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-height-standard-thumbnails",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 280 → 284、幾何 85、class 85、style 44、像素 0"
+    },
+    {
+      "key": "matrix|sm|fixed|md|custom",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】量測夾具(test-only 第一行對齊夾具)自訂格那一組的 c_prim / c_primnum 兩欄只寫 accessorKey、沒寫 cell(TanStack 的預設 cell 也是函式):修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 931 → 939、幾何 543、class 462、style 214、像素 0"
+    },
+    {
+      "key": "matrix|sm|fixed|lg|custom",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】量測夾具(test-only 第一行對齊夾具)自訂格那一組的 c_prim / c_primnum 兩欄只寫 accessorKey、沒寫 cell(TanStack 的預設 cell 也是函式):修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 931 → 939、幾何 543、class 462、style 214、像素 0"
+    },
+    {
+      "key": "matrix|sm|hug|md|custom",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】量測夾具(test-only 第一行對齊夾具)自訂格那一組的 c_prim / c_primnum 兩欄只寫 accessorKey、沒寫 cell(TanStack 的預設 cell 也是函式):修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 931 → 939、幾何 543、class 462、style 214、像素 0"
+    },
+    {
+      "key": "matrix|sm|hug|lg|custom",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】量測夾具(test-only 第一行對齊夾具)自訂格那一組的 c_prim / c_primnum 兩欄只寫 accessorKey、沒寫 cell(TanStack 的預設 cell 也是函式):修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 931 → 939、幾何 543、class 462、style 214、像素 0"
+    },
+    {
+      "key": "matrix|md|fixed|md|custom",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】量測夾具(test-only 第一行對齊夾具)自訂格那一組的 c_prim / c_primnum 兩欄只寫 accessorKey、沒寫 cell(TanStack 的預設 cell 也是函式):修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 931 → 939、幾何 543、class 462、style 214、像素 0"
+    },
+    {
+      "key": "matrix|md|fixed|lg|custom",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】量測夾具(test-only 第一行對齊夾具)自訂格那一組的 c_prim / c_primnum 兩欄只寫 accessorKey、沒寫 cell(TanStack 的預設 cell 也是函式):修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 931 → 939、幾何 543、class 462、style 214、像素 0"
+    },
+    {
+      "key": "matrix|md|hug|md|custom",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】量測夾具(test-only 第一行對齊夾具)自訂格那一組的 c_prim / c_primnum 兩欄只寫 accessorKey、沒寫 cell(TanStack 的預設 cell 也是函式):修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 931 → 939、幾何 543、class 462、style 214、像素 0"
+    },
+    {
+      "key": "matrix|md|hug|lg|custom",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】量測夾具(test-only 第一行對齊夾具)自訂格那一組的 c_prim / c_primnum 兩欄只寫 accessorKey、沒寫 cell(TanStack 的預設 cell 也是函式):修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 931 → 939、幾何 543、class 462、style 214、像素 0"
+    },
+    {
+      "key": "matrix|lg|fixed|md|custom",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】量測夾具(test-only 第一行對齊夾具)自訂格那一組的 c_prim / c_primnum 兩欄只寫 accessorKey、沒寫 cell(TanStack 的預設 cell 也是函式):修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 931 → 939、幾何 543、class 462、style 214、像素 0"
+    },
+    {
+      "key": "matrix|lg|fixed|lg|custom",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】量測夾具(test-only 第一行對齊夾具)自訂格那一組的 c_prim / c_primnum 兩欄只寫 accessorKey、沒寫 cell(TanStack 的預設 cell 也是函式):修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 931 → 939、幾何 543、class 462、style 214、像素 0"
+    },
+    {
+      "key": "matrix|lg|hug|md|custom",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】量測夾具(test-only 第一行對齊夾具)自訂格那一組的 c_prim / c_primnum 兩欄只寫 accessorKey、沒寫 cell(TanStack 的預設 cell 也是函式):修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 931 → 939、幾何 543、class 462、style 214、像素 0"
+    },
+    {
+      "key": "matrix|lg|hug|lg|custom",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】量測夾具(test-only 第一行對齊夾具)自訂格那一組的 c_prim / c_primnum 兩欄只寫 accessorKey、沒寫 cell(TanStack 的預設 cell 也是函式):修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 931 → 939、幾何 543、class 462、style 214、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-agentpanel-展示--url-registry-demo-fab-probe",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 352 → 364、幾何 139、class 100、style 38、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--aside-nothing-selected",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 499 → 529、幾何 178、class 144、style 104、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--primary-sidebar-with-tabs",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 520 → 550、幾何 186、class 155、style 104、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--primary-header",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 504 → 534、幾何 184、class 153、style 106、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--four-regions",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 573 → 603、幾何 254、class 212、style 121、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 564 → 594、幾何 225、class 179、style 106、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-overlay",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 682 → 712、幾何 265、class 222、style 125、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--aside-empty-with-footer",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 506 → 536、幾何 185、class 151、style 104、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-circularprogress-展示--inline-cell-loading",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 174 → 176、幾何 23、class 19、style 14、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--cell-errors-import-preview",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 292 → 297、幾何 125、class 116、style 44、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--with-pagination",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 776 → 896、幾何 623、class 546、style 261、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-rating-展示--read-only-product-rating",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 182 → 186、幾何 44、class 38、style 22、像素 0"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--cell-errors-import-preview",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 292 → 297、幾何 125、class 116、style 44、像素 0"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--with-pagination",
+      "change": "0.1.0-beta.164 BL-512 自訂格看 cell 回傳值截斷",
+      "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 776 → 896、幾何 623、class 546、style 261、像素 0"
     }
   ],
   "rewrites": [

@@ -12,6 +12,7 @@ import {
   NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
   assertVerifiedExactNpmRuntimeCapability,
   isGovernanceProxyFamilyName,
+  isTransientTransportFailure,
   npmBundledSecurityOverlaySlots,
   prepareVerifiedExactNpmRuntime,
   reportGovernanceProxyNoticesOnce,
@@ -28,6 +29,7 @@ import {
   CANONICAL_NPM_REGISTRY_POLICY,
   describeNpmRegistryPolicy,
   isUnderPolicyRegistry,
+  npmRegistryInstallNotices,
   npmRegistryUrl,
   readNpmRegistryPolicy,
   redactNpmRegistryCredential,
@@ -263,7 +265,13 @@ export function createIsolatedGovernanceNpmEnvironment(baseEnvironment = process
   registryPolicy = CANONICAL_NPM_REGISTRY_POLICY,
   registryCredential = null,
 } = {}) {
-  invariant(typeof registryPolicy?.registry === 'string' && registryPolicy.registry.startsWith('https://'), 'npm registry policy is invalid', errorPrefix)
+  // https,或產品 repo 設定的明文 http 鏡像(BL-511;strict-ssl 只管 https,對 http 鏡像沒有作用)
+  invariant(
+    typeof registryPolicy?.registry === 'string'
+      && (registryPolicy.registry.startsWith('https://') || (registryPolicy.mirror && registryPolicy.plainHttp && registryPolicy.registry.startsWith('http://'))),
+    'npm registry policy is invalid',
+    errorPrefix,
+  )
   invariant(registryCredential === null || (registryPolicy.mirror && typeof registryCredential?.line === 'string' && !registryCredential.line.includes('\n')), 'npm registry credential is only valid for a configured mirror', errorPrefix)
   const configRoot = mkdtempSync(join(realpathSync(tmpdir()), 'qijenchen-governance-dependency-'))
   const userConfig = join(configRoot, 'user.npmrc')
@@ -1153,10 +1161,13 @@ export function evaluateVerifiedHighVulnerabilityAudit({
 // 0.1.0-beta.161 trig2c,BL-279 同值只留一份)。依賴邊本來就在(上方 import),不是新的
 export const GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT = NPM_RUNTIME_DOWNLOAD_RETRY_LIMIT
 export const GOVERNANCE_AUDIT_TRANSIENT_BACKOFF_MS = NPM_RUNTIME_DOWNLOAD_BACKOFF_MS
-const TRANSIENT_ADVISORY_REASON = /ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|EPIPE|socket hang up|network timeout|\b50[234]\b/i
+// 傳輸那一側(錯誤碼或訊息;含回應中途斷線 aborted)與下載重試共用 verified-exact-npm-runtime.mjs 的 isTransientTransportFailure
+//(BL-517 同族一起改:npm 把它印成 'Invalid response body while trying to fetch …: aborted',舊判定不認);
+// 這裡只另收弱點端點特有的兩種:npm 的 'network timeout' 與上游 502 / 503 / 504。
+const TRANSIENT_ADVISORY_REASON = /network timeout|\b50[234]\b/i
 export function isTransientAdvisoryEndpointFailure(error) {
   const text = String(error?.message || '')
-  return text.includes('npm audit advisory endpoint failed:') && TRANSIENT_ADVISORY_REASON.test(text)
+  return text.includes('npm audit advisory endpoint failed:') && (isTransientTransportFailure(error) || TRANSIENT_ADVISORY_REASON.test(text))
 }
 const sleepSync = (ms) => { if (ms > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms) }
 
@@ -1291,6 +1302,8 @@ export async function readRegistrySigningKeys(registry, {
   request = verifiedRegistryRequest,
   environment = process.env,
   authorization = null,
+  // 設定的鏡像(明文 http 鏡像要靠它才准走 http,BL-511);讀官方時不給
+  registryPolicy = null,
 } = {}) {
   try {
     const response = await request(`${registry}${NPM_REGISTRY_KEYS_PATH}`, {
@@ -1299,11 +1312,43 @@ export async function readRegistrySigningKeys(registry, {
       authorization,
       maxBytes: 1024 * 1024,
       environment,
+      registryPolicy,
     })
     const body = JSON.parse(response.body.toString('utf8'))
     const keys = Array.isArray(body?.keys) ? body.keys.filter((key) => typeof key?.keyid === 'string' && typeof key?.key === 'string') : []
     if (!keys.length) return { ok: false, reason: 'HTTP 200 without signing keys' }
     return { ok: true, keys }
+  } catch (error) {
+    return { ok: false, reason: String(error?.message || error).replace(/^GOV-NPM-RUNTIME-001:/, '').slice(0, 300) }
+  }
+}
+
+export const NPM_REGISTRY_ADVISORIES_PATH = '-/npm/v1/security/advisories/bulk'
+
+/**
+ * 封閉網路宣告下先問鏡像有沒有弱點端點(BL-511):送一個空的 bulk 查詢(`{}`,npm audit 沒有相依時送的也是它),
+ * 200 且回 JSON 物件 = 在。只問設定的鏡像,不碰官方。結果交給 runPolicyVulnerabilityAudit 的 closedNetworkAdvisories。
+ */
+export async function probeMirrorAdvisoryEndpoint(policy, {
+  request = verifiedRegistryRequest,
+  environment = process.env,
+  authorization = null,
+} = {}) {
+  try {
+    const response = await request(`${policy.registry}${NPM_REGISTRY_ADVISORIES_PATH}`, {
+      label: `${policy.registry}${NPM_REGISTRY_ADVISORIES_PATH}`,
+      method: 'POST',
+      body: '{}',
+      contentType: 'application/json',
+      accept: 'application/json',
+      authorization,
+      maxBytes: 1024 * 1024,
+      environment,
+      registryPolicy: policy,
+    })
+    const body = JSON.parse(response.body.toString('utf8'))
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return { ok: false, reason: 'HTTP 200 without a JSON object' }
+    return { ok: true }
   } catch (error) {
     return { ok: false, reason: String(error?.message || error).replace(/^GOV-NPM-RUNTIME-001:/, '').slice(0, 300) }
   }
@@ -1355,9 +1400,12 @@ export async function verifyLockRegistrySignatures({
   concurrency = 8,
   errorPrefix = 'GOV-NPM-REGISTRY-002',
   // 帶 dist.attestations 的套件交給它驗(runPolicyRegistrySignatureAudit 一律傳);沒傳 = 呼叫端明說只驗簽章,
-  // 而且帶 attestation 的套件存在時照樣 fail closed,不默默少驗。
+  // 而且帶 attestation 的套件存在時照樣 fail closed,不默默少驗。封閉網路宣告下由呼叫端傳一支「記下沒驗」的函式(回 skippedPackages)。
   verifyAttestations = null,
+  // 公鑰從哪來:官方(預設)或封閉網路宣告下的鏡像自己(BL-511)。只影響收據與錯誤訊息的字。
+  keySource = 'official',
 }) {
+  invariant(keySource === 'official' || keySource === 'mirror', `unknown registry key source:${String(keySource)}`, errorPrefix)
   const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'))
   const locked = registryLockedPackages(lock, policy)
   invariant(locked.length > 0, 'package-lock.json lists no registry packages to verify', errorPrefix)
@@ -1374,6 +1422,7 @@ export async function verifyLockRegistrySignatures({
           accept: 'application/json',
           authorization,
           environment,
+          registryPolicy: policy,
         })
         packuments.set(name, JSON.parse(response.body.toString('utf8')))
       } catch (error) {
@@ -1398,7 +1447,7 @@ export async function verifyLockRegistrySignatures({
   }
   invariant(
     failures.length === 0,
-    `registry signature verification against the official npm keys failed for ${failures.length} package(s):\n  ${failures.slice(0, 20).join('\n  ')}`,
+    `registry signature verification against the ${keySource === 'mirror' ? "configured mirror's own" : 'official npm'} keys failed for ${failures.length} package(s):\n  ${failures.slice(0, 20).join('\n  ')}`,
     errorPrefix,
   )
   invariant(
@@ -1412,9 +1461,10 @@ export async function verifyLockRegistrySignatures({
     kind: 'mirror-registry-signature-receipt',
     verified: locked.length,
     packages: names.length,
-    keySource: 'official',
+    keySource,
     attestedPackages: attested.length,
     verifiedAttestationBundles: attestationReceipt.bundles,
+    ...(attestationReceipt.skippedPackages ? { skippedAttestationPackages: attestationReceipt.skippedPackages } : {}),
   })
 }
 
@@ -1535,7 +1585,7 @@ export async function verifyLockRegistryAttestations({
     ]) {
       if (source === 'official' && policy.registry === GOVERNANCE_DEPENDENCY_REGISTRY) break
       try {
-        const response = await request(url, { label: `${item.name}@${item.version} attestations (${source})`, accept: 'application/json', authorization: auth, environment })
+        const response = await request(url, { label: `${item.name}@${item.version} attestations (${source})`, accept: 'application/json', authorization: auth, environment, registryPolicy: source === 'mirror' ? policy : null })
         body = JSON.parse(response.body.toString('utf8'))
         break
       } catch (error) {
@@ -1606,15 +1656,60 @@ export async function runPolicyRegistrySignatureAudit({
   verifyLock = verifyLockRegistrySignatures,
   verifyAttestations = verifyLockRegistryAttestations,
   report = (line) => console.error(line),
+  // 封閉網路宣告(BL-511)由呼叫端明說才生效(它們把回傳的 skipped 印進提醒):setup 的兩個呼叫端,0.1.0-beta.164 起加上升級重建
+  //(verify-upgrade-evidence.mjs reconstructExpectedUpgrade,BL-516)。沒傳 → 照舊(連不到就 fail closed)。
+  allowClosedNetworkSkips = false,
 }) {
   const step = { root, environment, runner, errorPrefix, ...(timeoutMs === undefined ? {} : { timeoutMs }) }
   const runNpm = runSignatureAudit
     ?? ((registry) => runClosedBootstrapStep(process.execPath, verifiedNpmNodeArgv(cli, governanceDependencyNpmSteps(registry)[1]), step))
-  if (!registryPolicy.mirror) {
+  // 直連官方也能宣告封閉網路(BL-516):政策是 mirror:false + closedNetwork:true,要先於「沒有鏡像 → npm audit signatures」那條分出來 ——
+  // npm audit signatures 一律先取 Sigstore 信任根,只開 npm 的環境必失敗。
+  const closedNetwork = Boolean(allowClosedNetworkSkips && registryPolicy.closedNetwork)
+  if (!registryPolicy.mirror && !closedNetwork) {
     return { source: 'official', mode: 'npm-audit-signatures', result: runNpm(registryPolicy.registry) }
   }
   const authorization = registryCredential?.header ?? null
-  const mirrorKeys = await readKeys(registryPolicy.registry, { environment: baseEnvironment, authorization })
+  const mirrorKeys = await readKeys(registryPolicy.registry, {
+    environment: baseEnvironment,
+    authorization,
+    ...(registryPolicy.mirror ? { registryPolicy } : {}),
+  })
+  if (closedNetwork) {
+    // 消費者宣告封閉網路(BL-511;user 2026-12-14「如果不會傷害到我們也不會造成法律問題就不要擋」):
+    // · 不跑 `npm audit signatures`:它一律先向 Sigstore TUF CDN 取信任根(npm 11.19.0 lib/utils/verify-signatures.js:37-41
+    //   initTUF;@sigstore/tuf dist/index.js:51 forceCache 預設 false),封閉網路必失敗;也不退回官方(連不到)。
+    // · registry 有 -/npm/v1/keys → 用它自己的公鑰,在本行程以同一支 verifyLock(pacote 演算法)驗每個套件的 registry 簽章 ——
+    //   npm 對非官方 registry 本來就是這樣:TUF 裡沒有那台 registry 的公鑰就退回它自己的 -/npm/v1/keys(同檔 setKeys)。
+    //   信任來源 = 鏡像本身(經鏡像)或官方 registry 經 https(直連官方,BL-516);簽章被改照樣紅。
+    // · attestation 要 Sigstore 信任根,封閉網路取不到 → 不擋,記下幾個套件沒驗。鏡像沒有公鑰 → 不擋,記下這次沒驗簽章。
+    // 不做「連不到就自動降級」:只有消費者在 governance/npm-registry.json 明寫 closedNetwork 才走這條。
+    if (!mirrorKeys.ok) {
+      return Object.freeze({
+        source: 'closed-network',
+        mode: 'skipped',
+        skipped: Object.freeze([`registry 簽章:${registryPolicy.mirror ? '鏡像' : '官方 registry '}沒有提供 ${NPM_REGISTRY_KEYS_PATH}(${redactNpmRegistryCredential(mirrorKeys.reason, registryCredential)}),這次沒有驗簽章`]),
+      })
+    }
+    const receipt = await verifyLock({
+      root,
+      policy: registryPolicy,
+      keys: mirrorKeys.keys,
+      keySource: registryPolicy.mirror ? 'mirror' : 'official',
+      authorization,
+      environment: baseEnvironment,
+      verifyAttestations: (packages) => Object.freeze({ verified: 0, bundles: 0, skippedPackages: packages.length }),
+    })
+    report(`ℹ️  封閉網路:以${registryPolicy.mirror ? '鏡像自己' : '官方 registry'}的公鑰驗過 ${receipt.verified} 個套件的 registry 簽章`)
+    return Object.freeze({
+      source: 'closed-network-mirror-keys',
+      mode: 'in-process',
+      receipt,
+      skipped: Object.freeze(receipt.skippedAttestationPackages
+        ? [`來源證明(attestation):${receipt.skippedAttestationPackages} 個套件帶 attestation,驗它要 Sigstore 信任根(tuf-repo-cdn.sigstore.dev),封閉網路取不到,這次沒有驗`]
+        : []),
+    })
+  }
   if (mirrorKeys.ok) {
     return { source: 'mirror', mode: 'npm-audit-signatures', result: runNpm(registryPolicy.registry) }
   }
@@ -1664,7 +1759,21 @@ export function runPolicyVulnerabilityAudit({
   run,
   fallbackOn = isAdvisoryEndpointFailure,
   report = (line) => console.error(line),
+  // 封閉網路宣告(BL-511):呼叫端先以 probeMirrorAdvisoryEndpoint 問過鏡像的弱點端點,把結果傳進來。
+  // 端點在 → 照跑、任何失敗照擋(不退回官方);端點不在 → 不跑、不擋,回 skipped 讓呼叫端印進安裝提醒。
+  // 先探再跑,而不是「跑失敗再看像不像端點錯誤」:provider CLI 的稽核只有結束碼,分不出真弱點與端點不在,不能拿失敗當不在。
+  closedNetworkAdvisories = null,
 }) {
+  // 不看 mirror:直連官方的封閉網路宣告(BL-516)同一條 —— 官方的弱點端點在 npm 那台,只開 npm 也連得到,探到就照跑。
+  if (closedNetworkAdvisories && registryPolicy.closedNetwork) {
+    if (closedNetworkAdvisories.ok) return run(registryPolicy.registry)
+    return Object.freeze({
+      schemaVersion: 1,
+      kind: 'closed-network-vulnerability-audit',
+      status: 'skipped-closed-network',
+      skipped: Object.freeze([`弱點通報:${registryPolicy.mirror ? '鏡像' : '官方 registry '}沒有提供 ${NPM_REGISTRY_ADVISORIES_PATH}(${String(closedNetworkAdvisories.reason).slice(0, 200)}),這次沒有查弱點通報`]),
+    })
+  }
   if (!registryPolicy.mirror) return run(GOVERNANCE_DEPENDENCY_REGISTRY)
   try {
     return run(registryPolicy.registry)
@@ -1711,7 +1820,9 @@ export async function runVerifiedGovernanceDependencyBootstrap({
   // 下載來源(BL-217):只讀 repo 提交的 governance/npm-registry.json;憑證從**原始**環境依設定指名的那一個來源取。
   const registryPolicy = readNpmRegistryPolicy(root)
   const registryCredential = resolveNpmRegistryCredential(registryPolicy, { environment: baseEnvironment })
-  if (registryPolicy.mirror) report(`ℹ️  npm 下載來源:${describeNpmRegistryPolicy(registryPolicy)}`)
+  if (registryPolicy.mirror || registryPolicy.closedNetwork) report(`ℹ️  npm 下載來源:${describeNpmRegistryPolicy(registryPolicy)}`)
+  // 明文 http 的限制與封閉網路宣告下「這次沒做的檢查」(BL-511):不擋、不要求確認,收在一起,步驟跑完(成敗都)印成同一個區塊
+  const skippedChecks = []
   const npmSteps = governanceDependencyNpmSteps(registryPolicy.registry)
   const historicalOverlay = acceptsHistoricalNpmOverlay(vulnerabilityPolicy)
   const expectedNpm = resolveExactNpmRuntimeContract(root, { historicalOverlay, registryPolicy })
@@ -1741,9 +1852,13 @@ export async function runVerifiedGovernanceDependencyBootstrap({
     for (let index = 0; index < npmSteps.length; index += 1) {
       const args = npmSteps[index]
       if (index === 2) {
+        const closedNetworkAdvisories = registryPolicy.closedNetwork
+          ? await probeMirrorAdvisoryEndpoint(registryPolicy, { environment: baseEnvironment, authorization: registryCredential?.header ?? null })
+          : null
         auditReceipt = runVulnerabilityAuditUnderPolicy(vulnerabilityPolicy, () => runPolicyVulnerabilityAudit({
           registryPolicy,
           report,
+          closedNetworkAdvisories,
           run: (registry) => runVerifiedHighVulnerabilityAudit(process.execPath, verifiedNpmNodeArgv(npmRuntime.cli, governanceDependencyNpmSteps(registry)[2]), {
             root,
             environment: isolated.env,
@@ -1754,7 +1869,9 @@ export async function runVerifiedGovernanceDependencyBootstrap({
             registry,
           }),
         }), { errorPrefix })
-      } else if (index === 1 && registryPolicy.mirror) {
+        skippedChecks.push(...(auditReceipt?.skipped ?? []))
+      } else if (index === 1 && (registryPolicy.mirror || registryPolicy.closedNetwork)) {
+        // 直連官方的封閉網路宣告(BL-516)也走這條:runPolicyRegistrySignatureAudit 封閉網路分支(不跑要 Sigstore 的 npm audit signatures)
         signatureReceipt = await runPolicyRegistrySignatureAudit({
           root,
           cli: npmRuntime.cli,
@@ -1765,7 +1882,9 @@ export async function runVerifiedGovernanceDependencyBootstrap({
           registryCredential,
           baseEnvironment,
           report,
+          allowClosedNetworkSkips: true,
         })
+        skippedChecks.push(...(signatureReceipt?.skipped ?? []))
       } else if (index === 0) {
         // npm ci:暫時性網路錯誤重試(BL-121;判法見 isTransientInstallFailure)
         runClosedInstallStepWithTransientRetry(process.execPath, verifiedNpmNodeArgv(npmRuntime.cli, args), { root, environment: isolated.env, runner, errorPrefix })
@@ -1792,8 +1911,10 @@ export async function runVerifiedGovernanceDependencyBootstrap({
         }),
       }) } : {}),
       steps: ['verified-exact-npm-runtime', 'locked-install', 'signature-audit', 'vulnerability-audit'],
+      ...(skippedChecks.length ? { skippedChecks: Object.freeze([...skippedChecks]) } : {}),
     }
   } finally {
+    for (const line of npmRegistryInstallNotices(registryPolicy, { skipped: skippedChecks })) report(line)
     try { npmRuntime?.cleanup?.() } finally { isolated.cleanup() }
   }
 }

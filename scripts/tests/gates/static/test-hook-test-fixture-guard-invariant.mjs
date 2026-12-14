@@ -35,6 +35,10 @@
  *   B14 覆蓋率閉包不靠外部工具(2026-11-20):PATH 最前面放一支必定失敗的 comm(模擬 /dev/fd 被沙箱擋)。
  *      複製樹只留一支 suite,其他 hook 都沒有測試 —— 閉包必須照樣紅、印出沒測試的數量。舊寫法 `comm -23 <(…) <(…)`
  *      在 comm 失敗時 UNTESTED 是空字串 =「每支 hook 都有測試」,零報錯。
+ *   B15 本機摘要模式(BL-495):一支過、一支紅(紅的那支先印 30 行填充、中間一行 ✗ 原因、再印 20 行填充)。
+ *      摘要模式(沒有 CI、沒設 GOVERNANCE_FULL_OUTPUT):每支照印「▶ Running:」、過的那支一行、紅的那支印得到 ✗ 原因與全文路徑、
+ *      第一行填充不在輸出裡、全文檔裡有完整輸出、Failed suites 照列;對照組 GOVERNANCE_FULL_OUTPUT=1 → 第一行填充照舊印在輸出裡。
+ *      (上面各格逐行讀 suite 段落,一律設 GOVERNANCE_FULL_OUTPUT=1 照舊全文。)
  *
  * 假 mktemp 拒絕時往 fd 3 寫一個標記;fd 1 / 2 / 3 是同一個檔,所以標記按時間序落在各 suite 的輸出段落裡,
  * 連把 stderr 丟進 /dev/null 的那一支(test_record_release_consent.sh)也數得到。
@@ -135,9 +139,11 @@ try {
     for (const f of readdirSync(join(repo, TESTS))) {
       if (/^test_.*\.sh$/.test(f) && !suites.includes(f)) rmSync(join(repo, TESTS, f))
     }
-    mkdirSync(join(repo, 'scripts'))
+    mkdirSync(join(repo, dirname(GATE)), { recursive: true })
     if (stubGate) writeFileSync(join(repo, GATE), '// 替身:模擬靜態閘看不出的寫法(恆綠)\nprocess.exit(0)\n')
     else cpSync(join(ROOT, GATE), join(repo, GATE))
+    // 閘 import 的本地模組(direct-run → browser-gate-markers)也要在複製樹裡,否則閘一跑就 ERR_MODULE_NOT_FOUND(BL-495 修:修前 B1 / B2 / B3 因此紅)
+    for (const lib of ['direct-run.mjs', 'browser-gate-markers.mjs']) cpSync(join(ROOT, 'scripts/lib', lib), join(repo, 'scripts/lib', lib))
     mutate(repo)
     const init = git(repo, ['init', '-q'])
     const add = git(repo, ['add', '-A'])
@@ -169,7 +175,7 @@ try {
     const r = spawnSync('bash', ['--', join(repo, TESTS, 'run-all.sh')], {
       cwd: repo,
       stdio: ['ignore', fd, fd, fd],
-      env: cleanEnv({ PATH: `${bin}:${process.env.PATH}`, TMPDIR: tmp }),
+      env: cleanEnv({ PATH: `${bin}:${process.env.PATH}`, TMPDIR: tmp, GOVERNANCE_FULL_OUTPUT: '1' }),
       timeout: 150_000,
     })
     closeSync(fd)
@@ -342,7 +348,7 @@ try {
       cwd: repo,
       stdio: [hold, fd, fd, fd],
       detached: true,
-      env: cleanEnv({ PATH: `${bin}:${process.env.PATH}`, TMPDIR: tmp }),
+      env: cleanEnv({ PATH: `${bin}:${process.env.PATH}`, TMPDIR: tmp, GOVERNANCE_FULL_OUTPUT: '1' }),
     })
     let timedOut = false
     const timer = setTimeout(() => {
@@ -370,8 +376,9 @@ try {
       const file = join(repo, TESTS, 'run-all.sh')
       const text = readFileSync(file, 'utf8')
       const from = 'bash "$test_file" < /dev/null'
-      if (text.split(from).length !== 2) throw new Error(`run-all.sh 裡「${from}」不是恰好一處 —— 對照組前提不成立`)
-      writeFileSync(file, text.replace(from, 'bash "$test_file"'))
+      // 兩處 = 全文模式與本機摘要模式(BL-495)各一處;兩處都拿掉,哪個模式跑都看得到「卡住」
+      if (text.split(from).length !== 3) throw new Error(`run-all.sh 裡「${from}」不是恰好兩處(全文 / 摘要模式各一)—— 對照組前提不成立`)
+      writeFileSync(file, text.split(from).join('bash "$test_file"'))
     }
     const repo = makeCopy('b9', { suites: [STDIN_PROBE], mutate: (r) => { stdinProbe(r); dropDevNull(r) } })
     const r = await runAllHoldingStdin(repo, 10_000)
@@ -392,7 +399,7 @@ try {
     const r = spawnSync('bash', ['--', join(repo, TESTS, 'run-all.sh'), suiteArg], {
       cwd: repo,
       stdio: ['ignore', fd, fd, fd],
-      env: cleanEnv({ PATH: `${bin}:${process.env.PATH}`, TMPDIR: tmp }),
+      env: cleanEnv({ PATH: `${bin}:${process.env.PATH}`, TMPDIR: tmp, GOVERNANCE_FULL_OUTPUT: '1' }),
       timeout: 150_000,
     })
     closeSync(fd)
@@ -452,13 +459,52 @@ try {
     const r = spawnSync('bash', ['--', join(repo, TESTS, 'run-all.sh')], {
       cwd: repo,
       stdio: ['ignore', fd, fd, fd],
-      env: cleanEnv({ PATH: `${brokenBin}:${bin}:${process.env.PATH}`, TMPDIR: tmp }),
+      env: cleanEnv({ PATH: `${brokenBin}:${bin}:${process.env.PATH}`, TMPDIR: tmp, GOVERNANCE_FULL_OUTPUT: '1' }),
       timeout: 150_000,
     })
     closeSync(fd)
     const out = readFileSync(log, 'utf8')
     check(r.status !== 0 && /Without:\s+[1-9]/.test(out) && /active-hook-test-closure\(\d+ untested\)/.test(out),
       'B14 comm 壞掉時覆蓋率閉包照樣紅,印出沒測試的 hook 數(不是「Without: 0」)', tail(out))
+  }
+
+  // B15 本機摘要模式兩面(BL-495)
+  {
+    const QUIET_FAIL = 'test_zz_quiet_fail.sh'
+    const repo = makeCopy('b15', { suites: [PROBE, QUIET_FAIL], mutate: (r) => {
+      writeProbe(INTO_TMPDIR)(r)
+      writeFileSync(join(r, TESTS, QUIET_FAIL), [
+        '#!/bin/bash',
+        '# meta-test 替身:30 行填充、一行 ✗ 原因、20 行填充,exit 1',
+        'for i in $(seq 1 30); do echo "填充前段 $i"; done',
+        'echo "✗ B15 這一格紅:期望 A 實得 B"',
+        'for i in $(seq 1 20); do echo "填充後段 $i"; done',
+        'exit 1',
+        '',
+      ].join('\n'))
+      cpSync(join(ROOT, 'scripts/lib/output-summary.mjs'), join(r, 'scripts/lib/output-summary.mjs'))
+    } })
+    const runMode = (full) => {
+      writeFileSync(join(state, 'count'), '0')
+      writeFileSync(join(state, 'limit'), '1000000')
+      const tmp = join(T, `tmp-b15-${full ? 'full' : 'quiet'}`)
+      mkdirSync(tmp, { recursive: true })
+      const env = cleanEnv({ PATH: `${bin}:${process.env.PATH}`, TMPDIR: tmp })
+      delete env.CI
+      if (full) env.GOVERNANCE_FULL_OUTPUT = '1'
+      else delete env.GOVERNANCE_FULL_OUTPUT
+      const r = spawnSync('bash', ['--', join(repo, TESTS, 'run-all.sh')], { cwd: repo, encoding: 'utf8', env, timeout: 150_000 })
+      return { status: r.status, out: `${r.stdout}${r.stderr}` }
+    }
+    const quiet = runMode(false)
+    const logPath = /全文 \d+ 行,在 (\S+?\.log)/.exec(quiet.out)?.[1]
+    check(quiet.status !== 0 && quiet.out.includes(`▶ Running: ${PROBE}`) && quiet.out.includes(`▶ Running: ${QUIET_FAIL}`),
+      'B15 摘要模式:兩支都印「▶ Running:」、有紅就非 0', tail(quiet.out))
+    check(quiet.out.includes('✗ B15 這一格紅:期望 A 實得 B') && !quiet.out.includes('填充前段 1\n'), 'B15 摘要模式:印得到 ✗ 原因、沒印前段填充', tail(quiet.out))
+    check(Boolean(logPath) && existsSync(logPath) && readFileSync(logPath, 'utf8').includes('填充前段 1\n'), 'B15 摘要模式:標頭的全文路徑存在、全文完整', tail(quiet.out))
+    check(/Failed suites:[\s\S]*- test_zz_quiet_fail\.sh/.test(quiet.out) && quiet.out.includes('  通過(全文 '), 'B15 摘要模式:過的一行、紅的照列 Failed suites', tail(quiet.out))
+    const full = runMode(true)
+    check(full.status !== 0 && full.out.includes('填充前段 1\n') && full.out.includes('✗ B15 這一格紅'), 'B15 對照組 GOVERNANCE_FULL_OUTPUT=1:照舊即時印全文', tail(full.out))
   }
 } catch (error) {
   check(false, `meta-test 本身出錯:${error.stack ?? error}`)
@@ -470,4 +516,4 @@ if (failures) {
   console.error(`✗ test-hook-test-fixture-guard-invariant:${failures} 項不符`)
   process.exit(1)
 }
-console.log('✓ test-hook-test-fixture-guard-invariant:靜態閘兩面 + 真實 mktemp 失敗的紅面 / 反向 / 綠面 + 寫入偵測兩半(巢狀 .git、git status)與量具失效 + suite 的 stdin 接 /dev/null(開著的 stdin 不會卡住,拿掉就卡住)+ 子集參數(只跑點名的、點錯就拒絕、靜態閘與寫入偵測照跑)+ 覆蓋率閉包不靠 comm / /dev/fd 全部成立')
+console.log('✓ test-hook-test-fixture-guard-invariant:靜態閘兩面 + 真實 mktemp 失敗的紅面 / 反向 / 綠面 + 寫入偵測兩半(巢狀 .git、git status)與量具失效 + suite 的 stdin 接 /dev/null(開著的 stdin 不會卡住,拿掉就卡住)+ 子集參數(只跑點名的、點錯就拒絕、靜態閘與寫入偵測照跑)+ 覆蓋率閉包不靠 comm / /dev/fd + 本機摘要模式兩面(BL-495)全部成立')

@@ -31,7 +31,7 @@
 //   const browser = await launchBrowserOrSkip()                  // 起不來 → SKIPPED-ENV exit 0;必需瀏覽器的 lane → BROWSER-REQUIRED exit 1
 //   const browser = await launchBrowserOrSkip({}, { cleanup: () => server.stop(), hint: '…' })   // 退出前先收尾
 //   requireStorybookBuild(join(STATIC, 'index.json'))            // 沒有建置 → 印 MISSING-BUILD 並 exit 2(缺前置)
-//   requireFreshStorybookBuild(STATIC, ['packages/design-system/src/components/X/x.tsx'])   // 沒有建置 → MISSING-BUILD;建置比原始碼舊 → STALE-BUILD exit 2(唯一實作,見該函式)
+//   requireFreshStorybookBuild(STATIC, ['packages/design-system/src/components/X/x.tsx'])   // 沒有建置 → MISSING-BUILD;建置不是從 HEAD(+ 現在的未提交改動)建的 → STALE-BUILD exit 2(唯一實作,見該函式)
 //   await openStory(page, url, { … })                            // 開 story 並證明真的渲染完成(見下方 openStory 區塊;含圖片就緒)
 //   await openStory(page, url, { demoImages: 'network' })        // 要跟已提交基準圖比 / 寫基準 / 給人看的截圖:示範圖照常向遠端要真圖
 //   const ledger = trackImageRequests(page)                      // 互動之後要截圖:互動前開帳本 ……
@@ -47,13 +47,16 @@
 //   await parkPointer(page)                                      // 開關浮層之後把指標停到中性位置(不留在會滑過開卡片的東西上)
 
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, statSync } from 'node:fs'
-import { dirname, isAbsolute, join, resolve } from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateSync } from 'node:zlib'
 import { chromium } from 'playwright'
+import { launchProvisionedChromium } from './playwright-runtime.mjs'
 import { createRenderHealthMonitor } from './storybook-render-health.mjs'
 import { attachStaticRoutes } from './static-route-registry.mjs'
+import { uncommittedPaths } from './storybook-static-snapshot.mjs'
 
 /** 本 repo 沙箱起得了 Chromium 的必要參數。 */
 export const SANDBOX_ARGS = ['--single-process', '--no-sandbox']
@@ -61,10 +64,13 @@ export const SANDBOX_ARGS = ['--single-process', '--no-sandbox']
 /**
  * 起 Chromium。開出來的每個 context(newContext / newPage)都接上 static-route-registry.mjs 登記的請求攔截供檔
  *(2026-12-13:本機不准開連接埠時,a11y-static-server.mjs 改登記攔截;沒有任何登記時什麼都不裝,行為不變)。
+ * 用 setup 裝好、與 package-lock 對版的那一份瀏覽器(playwright-runtime.mjs launchProvisionedChromium,BL-021:映像的
+ * PLAYWRIGHT_BROWSERS_PATH 只有別版時不再撞上;找不到時錯誤第一行指名要的 revision 與安裝法)。
+ * 第二個參數只給測試注入(browserType / root / environment);一般呼叫不用給。
  */
-export async function launchBrowser(options = {}) {
+export async function launchBrowser(options = {}, { browserType = chromium, ...launchContext } = {}) {
   const { args = [], ...rest } = options
-  const browser = await chromium.launch({ headless: true, ...rest, args: [...SANDBOX_ARGS, ...args] })
+  const browser = await launchProvisionedChromium(browserType, { headless: true, ...rest, args: [...SANDBOX_ARGS, ...args] }, launchContext)
   const newContext = browser.newContext.bind(browser)
   browser.newContext = async (...contextArgs) => attachStaticRoutes(await newContext(...contextArgs))
   const newPage = browser.newPage.bind(browser)
@@ -170,7 +176,7 @@ export function requireStorybookBuild(path, hint = '先跑 `npm run build-storyb
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// requireFreshStorybookBuild —— 「建置存在、而且不比被驗的原始碼舊」的**唯一**實作(2026-09-27,待辦總帳 C5)
+// requireFreshStorybookBuild —— 「建置存在、而且就是從被驗的原始碼現在的內容建的」的**唯一**實作(2026-09-27,待辦總帳 C5;2026-12-14 BL-499 改以 commit 判)
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // **為什麼收成一支**:此前 16 支瀏覽器閘各自寫一份 stale-build 守衛,寫法五花八門 ——
@@ -181,18 +187,27 @@ export function requireStorybookBuild(path, hint = '先跑 `npm run build-storyb
 //   · 有的遞迴掃整棵 src、有的只列幾個檔、有的只掃一層目錄。
 // 修一份其他十五份不會跟著好,正是 M17 禁止的平行實作。
 //
-// 判準(要保證的性質逐字):**建置目錄裡最早寫出的那個輸出檔,不早於任何一個被列出的原始碼(檔或整棵目錄下的 .ts/.tsx/.css)的最後修改時間。**
-//   · 建置時間取 iframe.html / index.html / index.json 三者中**最早**的 mtime(最保守:建置開始寫輸出之後改的原始碼一律算過時);
+// 判準(要保證的性質逐字):**這份建置的輸入 = 被列出的原始碼現在的內容。**(2026-12-14 BL-499 改寫;原判準見下方「mtime 退路」)
+//   身分 = 建置時寫進 build-info.json 的 commit(scripts/gates/static/gen-build-info.mjs)+ 建置當時的未提交改動(同檔 dirty):
+//   · commit ≠ HEAD → STALE-BUILD exit 2(不看任何時間:CI 的瀏覽器 job 改從共用 artifact 取建置,下載後的 mtime 是「下載的時間」,
+//     證明不了它是哪個 commit 建的 —— 舊判準在這裡會把別的 commit 的 artifact 判成新鮮,M37);
+//   · commit = HEAD → 被列的原始碼裡,只有「現在有未提交改動」或「建置當時有未提交改動」的檔可能跟建置不同(其餘的內容由 commit 決定),
+//     只比這幾個檔:任一個比建置新(或建置後被刪)→ STALE-BUILD exit 2;建置當時改過、之後改回去的檔也在內;
+//   · mtime 退路:build-info.json 沒有 commit(`--dev-build` 那種直接 storybook build 的、消費端沒寫 build-info 的建置)、讀不到 HEAD、
+//     或讀不到兩邊的未提交清單 → 用原判準「最早寫出的輸出檔不早於任何被列原始碼的最後修改時間」。
+//     要求「一定要能核對 commit」的呼叫端(CI 從 artifact 還原那一步,scripts/lib/browser-build-artifact.mjs)傳 requireCommit: true,
+//     這時沒有 commit / 讀不到 HEAD 一律 STALE-BUILD,不走退路。
+//   · 建置時間取 iframe.html / index.html / index.json 三者中**最早**的 mtime 與 build-info.json builtAt 的較早者(最保守);
 //   · 三者都不存在 → MISSING-BUILD exit 2(缺前置);
-//   · 列出的原始碼**不存在 → exit 1、印明確訊息**(這是閘自己設定錯,不是缺前置也不是產品;不准用 existsSync 靜默放行);
-//   · 任一原始碼比建置新 → STALE-BUILD exit 2(缺前置;點名最新的那個檔)。
-// 目錄遞迴時跳過 node_modules / dist。
+//   · 列出的原始碼**不存在 → exit 1、印明確訊息**(這是閘自己設定錯,不是缺前置也不是產品;不准用 existsSync 靜默放行)。
+// 目錄底下只算 .ts/.tsx/.css(遞迴時跳過 node_modules / dist);直接列出的檔不論副檔名都算。判定是純函式 judgeStorybookBuildFreshness
+//(判定表與「舊 artifact 必紅、對的 artifact 必綠」兩面對照在 scripts/tests/lib/test-launch-browser.mjs)。
 //
 // 用法:
 //   requireFreshStorybookBuild(STATIC, ['packages/design-system/src/components/DataTable/data-table.tsx'])
 //   requireFreshStorybookBuild(STATIC, ['packages/design-system/src', 'src'], { hint: '先跑 npm run build-storybook' })
-//   const { builtAtMs, newest } = requireFreshStorybookBuild(…)   // 過了才回來;newest = { path, mtimeMs }
-// 原始碼路徑相對於 repo 根(本檔的上上層),或絕對路徑。
+//   const { builtAtMs, newest, basis } = requireFreshStorybookBuild(…)   // 過了才回來;newest = { path, mtimeMs }(比過的檔裡最新的)
+// 原始碼路徑相對於 repo 根(本檔的上上層;repoRoot 只給測試注入),或絕對路徑。
 const BUILD_OUTPUT_MARKERS = ['iframe.html', 'index.html', 'index.json']
 const SOURCE_FILE_RE = /\.(tsx?|css)$/u
 const SOURCE_SKIP_DIRS = new Set(['node_modules', 'dist'])
@@ -208,32 +223,105 @@ function newestSourceUnder(path, acc) {
   } else if (info.mtimeMs > acc.mtimeMs) { acc.mtimeMs = info.mtimeMs; acc.path = path }
 }
 
+/** 絕對路徑 file 是不是「被列出的原始碼」之一:就是列出的檔,或在列出的目錄底下、是 .ts/.tsx/.css、不經過 node_modules / dist */
+function isListedSource(file, listed) {
+  return listed.some(({ path, isDir }) => {
+    if (!isDir) return file === path
+    if (!file.startsWith(path + sep)) return false
+    const rest = file.slice(path.length + 1).split(sep)
+    return SOURCE_FILE_RE.test(rest.at(-1)) && !rest.slice(0, -1).some((part) => SOURCE_SKIP_DIRS.has(part))
+  })
+}
+
+/**
+ * 新鮮度判定(純函式;requireFreshStorybookBuild 收集事實後呼叫)。
+ * @param {object} facts
+ * @param {string|null} facts.commit   建置寫入的 commit(build-info.json;沒有檔 / 沒寫 = null)
+ * @param {string|null} facts.head     現在的 git HEAD(讀不到 = null)
+ * @param {number} facts.builtAtMs
+ * @param {{ path: string, mtimeMs: number } | null} facts.newestUncommitted 被列原始碼裡「現在或建置當時有未提交改動」的檔中最新的
+ *   (建置後被刪的檔 mtimeMs = Infinity;一個都沒有 = { path: '', mtimeMs: -Infinity });null = 讀不到兩邊的未提交清單
+ * @param {() => { path: string, mtimeMs: number }} facts.newestSource 被列原始碼全部裡最新的(只在 mtime 退路才呼叫)
+ * @param {boolean} [facts.requireCommit] true = 不准走 mtime 退路
+ * @returns {{ fresh: boolean, basis: 'commit' | 'mtime', newest: { path: string, mtimeMs: number }, why: string }}
+ */
+export function judgeStorybookBuildFreshness({ commit, head, builtAtMs, newestUncommitted, newestSource, requireCommit = false }) {
+  const none = { path: '', mtimeMs: -Infinity }
+  if (commit && head) {
+    if (commit !== head) return { fresh: false, basis: 'commit', newest: none, why: `建置寫入的 commit ${commit.slice(0, 12)} 不是 HEAD ${head.slice(0, 12)}` }
+    if (newestUncommitted) {
+      if (newestUncommitted.mtimeMs > builtAtMs) {
+        const when = Number.isFinite(newestUncommitted.mtimeMs) ? `${new Date(newestUncommitted.mtimeMs).toISOString()} > 建置 ${new Date(builtAtMs).toISOString()}` : '建置之後被刪了'
+        return { fresh: false, basis: 'commit', newest: newestUncommitted, why: `commit = HEAD,但 ${newestUncommitted.path} 有未提交的改動、比建置新(${when})` }
+      }
+      return { fresh: true, basis: 'commit', newest: newestUncommitted, why: `commit ${commit.slice(0, 12)} = HEAD,被列原始碼的未提交改動都早於建置` }
+    }
+  }
+  if (requireCommit) {
+    const missing = !commit ? '建置沒有寫入 commit(build-info.json)' : !head ? '讀不到 HEAD' : '讀不到建置當時或現在的未提交清單'
+    return { fresh: false, basis: 'commit', newest: none, why: `${missing} —— 無法核對這份建置是不是從 HEAD 建的` }
+  }
+  const newest = newestSource()
+  if (newest.mtimeMs > builtAtMs) return { fresh: false, basis: 'mtime', newest, why: `${newest.path} 比建置新(原始碼 ${new Date(newest.mtimeMs).toISOString()} > 建置 ${new Date(builtAtMs).toISOString()})` }
+  return { fresh: true, basis: 'mtime', newest, why: '沒有比建置新的原始碼(mtime 退路)' }
+}
+
 /**
  * @param {string} staticDir 建置目錄
  * @param {string[]} sources 被驗的原始碼(檔或目錄;相對 repo 根或絕對路徑)—— 空陣列是 TypeError:沒列原始碼的「新鮮度」守衛守不了任何東西
- * @param {{ hint?: string }} [options]
- * @returns {{ builtAtMs: number, newest: { path: string, mtimeMs: number } }}
+ * @param {{ hint?: string, requireCommit?: boolean, repoRoot?: string }} [options]
+ * @returns {{ builtAtMs: number, newest: { path: string, mtimeMs: number }, basis: 'commit' | 'mtime' }}
  */
-export function requireFreshStorybookBuild(staticDir, sources, { hint = '先跑 `npm run build-storybook`' } = {}) {
+export function requireFreshStorybookBuild(staticDir, sources, { hint = '先跑 `npm run build-storybook`', requireCommit = false, repoRoot = REPO_ROOT_FOR_BUILD_CHECK } = {}) {
   if (!Array.isArray(sources) || sources.length === 0) throw new TypeError('requireFreshStorybookBuild:sources 必須是非空陣列(要守哪些原始碼)')
   const outputs = BUILD_OUTPUT_MARKERS.map((name) => join(staticDir, name)).filter((path) => existsSync(path))
   if (outputs.length === 0) requireStorybookBuild(join(staticDir, 'index.json'), hint) // 不會回來(exit 2)
-  const builtAtMs = Math.min(...outputs.map((path) => statSync(path).mtimeMs))
-  const newest = { path: '', mtimeMs: -Infinity }
-  for (const source of sources) {
-    const path = isAbsolute(source) ? source : join(REPO_ROOT_FOR_BUILD_CHECK, source)
+  const listed = sources.map((source) => {
+    const path = resolve(isAbsolute(source) ? source : join(repoRoot, source))
     if (!existsSync(path)) {
       console.error(`✗ stale-build 守衛設定錯:列出的原始碼不存在 ${source} —— 原始碼改名 / 搬家後守衛等於關掉,這是閘自己的錯(不是缺前置、不是產品裁決)`)
       process.exit(1)
     }
-    newestSourceUnder(path, newest)
+    return { path, isDir: statSync(path).isDirectory() }
+  })
+  let info = null
+  try { info = JSON.parse(readFileSync(join(staticDir, 'build-info.json'), 'utf8')) } catch { info = null }
+  const commit = typeof info?.commit === 'string' && /^[0-9a-f]{40}$/u.test(info.commit) ? info.commit : null
+  const builtAtFromInfo = typeof info?.builtAt === 'string' ? Date.parse(info.builtAt) : Number.NaN
+  const builtAtMs = Math.min(...outputs.map((path) => statSync(path).mtimeMs), ...(Number.isFinite(builtAtFromInfo) ? [builtAtFromInfo] : []))
+  let head = null
+  if (commit) { try { head = execFileSync('git', ['-C', repoRoot, 'rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() } catch { head = null } }
+  let newestUncommitted = null
+  if (commit && head === commit && Array.isArray(info?.dirty)) {
+    const now = uncommittedPaths(repoRoot, listed.map(({ path }) => relative(repoRoot, path) || '.'))
+    if (now) {
+      const atBuild = info.dirty.filter((p) => typeof p === 'string')
+      const nowSet = new Set(now)
+      const atBuildSet = new Set(atBuild)
+      newestUncommitted = { path: '', mtimeMs: -Infinity }
+      for (const rel of new Set([...now, ...atBuild])) {
+        const abs = resolve(repoRoot, rel)
+        if (!isListedSource(abs, listed)) continue
+        let mtimeMs
+        if (existsSync(abs)) mtimeMs = statSync(abs).mtimeMs
+        // 兩邊都不在(建置前就刪了、現在也還是刪的)= 內容相同;只有一邊不在 = 建置之後被刪 / 建置時的檔不見了 → 一定不同
+        else if (nowSet.has(rel) && atBuildSet.has(rel)) continue
+        else mtimeMs = Infinity
+        if (mtimeMs > newestUncommitted.mtimeMs) newestUncommitted = { path: rel, mtimeMs }
+      }
+    }
   }
-  if (newest.mtimeMs > builtAtMs) {
-    const rel = newest.path.startsWith(REPO_ROOT_FOR_BUILD_CHECK) ? newest.path.slice(REPO_ROOT_FOR_BUILD_CHECK.length + 1) : newest.path
-    console.error(`✗ ${STALE_BUILD_MARKER}:${rel} 比 ${staticDir} 新(原始碼 ${new Date(newest.mtimeMs).toISOString()} > 建置 ${new Date(builtAtMs).toISOString()})—— ${hint}(缺前置,不是產品裁決)`)
+  const newestSource = () => {
+    const acc = { path: '', mtimeMs: -Infinity }
+    for (const { path } of listed) newestSourceUnder(path, acc)
+    return { ...acc, path: acc.path.startsWith(repoRoot + sep) ? acc.path.slice(repoRoot.length + 1) : acc.path }
+  }
+  const verdict = judgeStorybookBuildFreshness({ commit, head, builtAtMs, newestUncommitted, newestSource, requireCommit })
+  if (!verdict.fresh) {
+    console.error(`✗ ${STALE_BUILD_MARKER}:${staticDir}:${verdict.why} —— ${hint}(缺前置,不是產品裁決)`)
     process.exit(2)
   }
-  return { builtAtMs, newest }
+  return { builtAtMs, newest: verdict.newest, basis: verdict.basis }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

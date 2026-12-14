@@ -237,11 +237,12 @@ jobs:
           --git-head "${{ needs.resolve-recovery-request.outputs.release_commit }}"
 
       # BL-489:release.yml 寫入器之後的每一步,Recover 都要有(audit-workflow-security WF-RECOVER-PARITY 逐步比對;
-      # 不該有的一步,在本檔寫一行 `# release-step-omitted: <步驟名> — <理由>`)。逐步判定(0.1.0-beta.163):
+      # 不該有的一步,在本檔寫一行 `# release-step-omitted: <步驟名> — <理由>`)。逐步判定(0.1.0-beta.164 的 release.yml,寫入器之後只有這一步):
       #   - Trigger exact published-template mirror → 要有。少了它,走補建的版本範本永遠收不到升級(162:consumer 停到 45 分上限,
       #     手動照原樣送出後 mirror run 49094064014 全綠)。payload 用本檔 bind 出的 tag / commit,不手打;Release 已由上一步
       #     讀回(非 draft、targetCommitish = tag commit),mirror 的守衛(main 祖先、六檔、BOM、npm 讀回)與 release.yml 派的同一筆一樣。
-      # 寫入器之前的「Pin release-source branch」不在比對範圍:Recover 補的版本 tag 已不是 main 頭,tag 上的 workflow 檔可能不在
+      # 寫入器之前不比:兩支本來就不同 —— Release 打包、發布 npm;Recover 從 registry 取回已發布的 tarball(驗 provenance)重建同一組六檔。
+      # 其中「Pin release-source branch」(BL-486)也不建:Recover 補的版本 tag 已不是 main 頭,tag 上的 workflow 檔可能不在
       # 任何分支;BL-486 (a) 只在 tag == main head(每支都在 main 上)時建分支,這時用 GITHUB_TOKEN 建它沒有實測過,
       # 所以 Recover 不建,改由 bind job 具名診斷(Require every tag workflow file on some branch)。
       - name: Trigger exact published-template mirror

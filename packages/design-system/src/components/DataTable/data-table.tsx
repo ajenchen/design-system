@@ -1994,6 +1994,44 @@ const MemoCellSlot = React.memo(function MemoCellSlot({
   )
 })
 
+// ── ConsumerCell(2026-12-14 BL-512)──────────────────────────────────────────
+// 自訂格(沒有 meta.type)要不要包 TruncatedText,看的是 **cell 函式的回傳值**(data-table.spec.md「十一、Cell 單行截斷原則」):
+// 回傳字串 / 數字 = 純文字 → 單行截斷 + 截斷才出提示;回傳元素 = 使用端自己排版 → 原樣交出、不包。
+// 修前看的是 flexRender 的結果:TanStack 的 flexRender 對任何函式都 createElement(@tanstack/react-table build/lib/index.mjs
+// `isReactComponent` 含 `typeof component === 'function'`),沒寫 cell 時的預設 cell 也是函式(table-core `_getDefaultColumnDef`
+// 的 `props.renderValue()?.toString?.()`)→ 函式型 cell 一律被當成元素、永不截斷:字型較寬時純文字換成兩行、整列撐高
+// (workspace 回報,0.1.0-beta.162)。
+// 回傳值只能在**元件裡**呼叫 cell(ctx) 拿:直接在 DataTable 的 render 裡呼叫,消費者 cell 裡的 hooks 會掛到 DataTable 身上、
+// 隨畫出來的格數增減而亂序。所以每格一個 ConsumerCell 實例,hooks 歸它;key 跟著 cell 函式的身分換 = flexRender 把函式當元件型別時
+// 「換一支函式就重掛」的語意(換成 hooks 數不同的另一支函式也不會錯位)。
+// class 元件與 React.memo / forwardRef 包過的元件不能當函式呼叫 → 照舊走 flexRender(看不到回傳值,當元素、不包)。
+/** 可以直接當函式呼叫、拿到回傳值的 cell(一般函式 / 箭頭函式;class 元件不算) */
+function isCallableCellRenderer(template: unknown): template is (context: unknown) => unknown {
+  return typeof template === 'function' && !(template.prototype as { isReactComponent?: unknown } | undefined)?.isReactComponent
+}
+const consumerCellKeys = new WeakMap<object, number>()
+let nextConsumerCellKey = 0
+/** 同一支 cell 函式同一把 key(模組層 WeakMap,函式被回收就跟著清) */
+function consumerCellKey(render: object): number {
+  let key = consumerCellKeys.get(render)
+  if (key == null) {
+    key = nextConsumerCellKey++
+    consumerCellKeys.set(render, key)
+  }
+  return key
+}
+interface ConsumerCellProps {
+  render: (context: unknown) => unknown
+  context: unknown
+  /** 回傳字串 / 數字時要不要包單行截斷(編輯中、換行欄、已知自帶排版的格 = false;判斷在 renderCellContent) */
+  truncate: boolean
+}
+function ConsumerCell({ render, context, truncate }: ConsumerCellProps) {
+  const out = render(context) as React.ReactNode
+  if (truncate && (typeof out === 'string' || typeof out === 'number')) return <TruncatedText>{out}</TruncatedText>
+  return <>{out}</>
+}
+
 /** DS 自動補的列 ⋯(開了列拖曳、有寫回回呼、沒傳 rowActions 時當 rowActions 用;模組層一份,身分穩定) */
 const autoRowMoveActions = (): React.ReactNode => <DataTableAutoRowMoveMenu />
 
@@ -4042,6 +4080,11 @@ function DataTableInner<TData extends RowData>(
       if (full && prev.size) setSharedRowHeights(new Map())
       return
     }
+    // 閘用的計數器(scripts/gates/browser/data-table-invariants.mjs I15「字型晚到」設 window.__dtHeightSyncStats 後才計;正常執行零成本,
+    // 同 __dtRowRenderStats):每一趟真的清掉行內 min-height 重量(= 一次強制 reflow)記一次,full = 全量。量「每次有字型載完就重量一次、
+    // 字型一開始就在時不多量、閒著時不量(不輪詢)」(BL-513)。
+    const syncStats = typeof window !== 'undefined' ? (window as unknown as { __dtHeightSyncStats?: { passes: number; full: number } }).__dtHeightSyncStats : undefined
+    if (syncStats) { syncStats.passes += 1; if (full) syncStats.full += 1 }
     // 先存下現有 inline min-height(React 認為它已經寫上去了,不會替我們補寫回來),再整批清空。
     const saved = els.map((el) => el.style.minHeight)
     for (const el of els) el.style.minHeight = ''
@@ -4130,12 +4173,16 @@ function DataTableInner<TData extends RowData>(
     if (targets.length < 2) return
     const ro = new ResizeObserver(() => syncSharedRowHeights())
     for (const t of targets) ro.observe(t)
-    // 內容變動幾乎都經由 render(上面的 layout effect 沒有 dep array,每次 render 都會重量);
-    // **字型非同步載入是唯一的例外** —— 它換掉字面尺寸卻不觸發 render,不補這一條會在字型換上去的
-    // 那一刻留下永久錯位。
-    let alive = true
-    void document.fonts?.ready.then(() => { if (alive) syncSharedRowHeights() })
-    return () => { alive = false; ro.disconnect() }
+    // 內容變動幾乎都經由 render(上面全量重量那條 layout effect 的依賴);**字型載入是例外** —— 它換掉字面尺寸卻不觸發 render,
+    // 表身固定高時列變高也不改三區面板的尺寸、上面的觀察者不響。所以**每次有字型載完**(document.fonts 的 loadingdone)就全量重量一次,
+    // 卸載時移除;只聽事件、不輪詢(2026-12-14 BL-513)。修前只聽一次 document.fonts.ready —— 它只在第一次載完時 resolve,
+    // 之後才載入的字型(unicode-range 分段字型、晚掛上的 web font)換上時同一列三區錯開(中間 59 / 釘選 40)。
+    // 不再另聽 fonts.ready:掛載時已經載完的字型,掛載那次全量重量就量到了;在這個 effect 跑之前才載完、錯過事件的,
+    // 由觀察者 observe 之後必送的第一次回呼補量 —— 字型一開始就在時不多量一次。
+    const fonts = typeof document === 'undefined' ? undefined : document.fonts
+    const onFontsLoaded = () => syncSharedRowHeights()
+    fonts?.addEventListener('loadingdone', onFontsLoaded)
+    return () => { fonts?.removeEventListener('loadingdone', onFontsLoaded); ro.disconnect() }
   }, [rowsMayGrow, multiRegion, syncSharedRowHeights])
 
   // 2026-07-09 root-cause fix(user 以 GitHub Pages 對比抓出 regression):
@@ -4280,10 +4327,15 @@ function DataTableInner<TData extends RowData>(
         />
       )
     } else {
-      content = flexRender(cell.column.columnDef.cell, cell.getContext())
+      // 自訂格:截不截斷由 ConsumerCell 看 cell 函式的回傳值決定(上方 ConsumerCell 註解,BL-512)——
+      // 這一層拿到的永遠是 ConsumerCell 元素,下面不再包;字串 template(`cell: '—'`)flexRender 原樣回字串,照純文字包。
+      const template = cell.column.columnDef.cell
+      content = isCallableCellRenderer(template)
+        ? <ConsumerCell key={consumerCellKey(template)} render={template} context={cell.getContext()} truncate={!isEditingThisCell && !wrap && !isKnownCompound} />
+        : flexRender(template, cell.getContext())
     }
-    // Consumer 自訂 cell(無 colType)若回傳 React element,視為 compound — consumer 自己處理
-    // 對齊與截斷。回傳 primitive(string / number)才走 TruncatedText。
+    // Consumer 自訂 cell(無 colType)回傳 React element = compound — consumer 自己處理
+    // 對齊與截斷。回傳 primitive(string / number)才走 TruncatedText(判斷在 ConsumerCell,看回傳值、不看 flexRender 的結果)。
     // 理由:TruncatedText 的 `span.truncate` 強制 white-space:nowrap + inline baseline,
     // 對 inline-flex / icon+text 自訂結構會拉歪(見 circular-progress sync table 案例)。
     // **edit mode bypass**(2026-05-05 v9 Bug 2 修):editing cell 內部是 Field 控件

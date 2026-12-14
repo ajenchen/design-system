@@ -34,6 +34,7 @@ import { gunzipSync } from 'node:zlib'
 import {
   CANONICAL_NPM_REGISTRY,
   CANONICAL_NPM_REGISTRY_POLICY,
+  isPlainHttpMirrorUrl,
   isRegistryTarballForPolicy,
   readNpmRegistryPolicy,
   replaceRegistryHost,
@@ -360,10 +361,15 @@ export function matchesGovernanceNoProxy(hostname, noProxy) {
   })
 }
 
-/** 純函式:這個目標網址在這個環境下走直連或經代理 CONNECT。 */
+/**
+ * 純函式:這個目標網址在這個環境下走直連或經代理 CONNECT。
+ * http 目標(只有產品 repo 設定的明文 http 鏡像會走到,BL-511)一律直連:鎖定 npm 子行程只拿到 HTTPS_PROXY,
+ * @npmcli/agent 對 http 目標只讀 http_proxy / proxy(上方 proxy.js 那段)—— 子行程對它直連,本行程做同一個決定。
+ */
 export function resolveGovernanceProxyRoute(targetUrl, environment = process.env) {
   const target = new URL(targetUrl)
   const forwarding = resolveGovernanceProxyForwarding(environment)
+  if (target.protocol === 'http:') return Object.freeze({ mode: 'direct', reason: 'plain-http-target', forwarding })
   if (!forwarding.proxy) return Object.freeze({ mode: 'direct', reason: 'no-forwarded-proxy', forwarding })
   if (matchesGovernanceNoProxy(target.hostname, forwarding.noProxy)) return Object.freeze({ mode: 'direct', reason: 'no-proxy-match', forwarding })
   return Object.freeze({ mode: 'connect', proxy: forwarding.proxy, forwarding })
@@ -464,6 +470,8 @@ function plainRequestHeaders(headers) {
   return out
 }
 
+// 隧道上的請求送 Connection: keep-alive、讀完回應由本端關掉隧道(BL-517,與 verifiedRegistryRequest 的隧道段同一條規則;
+// 理由與兩面對照見該函式上方註解)。一條隧道只走一個請求、不進連線池,所以不會重演 BL-220 的「池裡已死的 socket」。
 function requestThroughTunnel({ url, method, headers, tunnel, ca, signal, requestImpl }) {
   return new Promise((resolvePromise, rejectPromise) => {
     let settled = false
@@ -475,8 +483,12 @@ function requestThroughTunnel({ url, method, headers, tunnel, ca, signal, reques
     }
     const handle = requestImpl(url, {
       method,
-      headers,
+      headers: { ...headers, connection: 'keep-alive' },
       ...(ca ? { ca } : {}),
+      // 給了 createConnection、沒有 agent 時 Node 不知道預設埠(defaultPort 取自 agent),Host 標頭會被補成 host:80
+      //(網址沒寫埠時 port 預設 80;寫 443 也照帶 :443)。api.github.com 對 Host: api.github.com:80 回 400(BL-517 同族)。
+      // 明給 https 的預設埠 443,Host 就等於 url.host(預設埠不帶、非預設埠照帶)。
+      defaultPort: 443,
       createConnection: () => tunnel,
     }, (response) => {
       const encoding = String(response.headers['content-encoding'] || 'identity').toLowerCase()
@@ -523,6 +535,10 @@ export function createGovernanceRoutedFetch({
   trustAnchors = verifiedRegistryTrustAnchors,
   requestImpl = request,
   report = (line) => console.error(line),
+  // 隧道段的暫時性傳輸失敗重試(BL-517);上限與退避預設取 downloadWithTransientRetry 那一份,參數只給測試注入。
+  retryLimit,
+  backoffMs,
+  sleep,
 } = {}) {
   return async function governanceRoutedFetch(input, options = {}) {
     let url = new URL(String(input))
@@ -536,17 +552,25 @@ export function createGovernanceRoutedFetch({
       invariant(method === 'GET' || method === 'HEAD', `${url.host} proxied read only supports GET / HEAD`)
       const ca = trustAnchors()
       const port = url.port ? Number(url.port) : 443
-      const tunnel = await openTunnel({ proxy: route.proxy, host: url.hostname, port, ca, label: url.host })
-      const result = await requestThroughTunnel({
-        url,
-        method,
-        // 鍵一律小寫(plainRequestHeaders 已轉小寫):GitHub API 沒有 User-Agent 會拒絕;不收壓縮,位元組照原樣交給呼叫端驗。
-        headers: { 'user-agent': 'qijenchen-governance-upgrade/1', ...headers, 'accept-encoding': 'identity' },
-        tunnel,
-        ca,
-        signal: options.signal,
-        requestImpl,
-      })
+      // 這一段只收 GET / HEAD(上方 invariant),每一跳的暫時性傳輸失敗(含回應中途斷線 aborted)走同一份重試;
+      // 呼叫端的 signal 已中止就不再試(中止 / 逾時不是暫時性失敗,isTransientTransportFailure 也不認)。
+      const hopUrl = url
+      const hopHeaders = headers
+      const hopMethod = method
+      const result = await downloadWithTransientRetry(async () => {
+        if (options.signal?.aborted) throw options.signal.reason
+        const tunnel = await openTunnel({ proxy: route.proxy, host: hopUrl.hostname, port, ca, label: hopUrl.host })
+        return requestThroughTunnel({
+          url: hopUrl,
+          method: hopMethod,
+          // 鍵一律小寫(plainRequestHeaders 已轉小寫):GitHub API 沒有 User-Agent 會拒絕;不收壓縮,位元組照原樣交給呼叫端驗。
+          headers: { 'user-agent': 'qijenchen-governance-upgrade/1', ...hopHeaders, 'accept-encoding': 'identity' },
+          tunnel,
+          ca,
+          signal: options.signal,
+          requestImpl,
+        })
+      }, { label: hopUrl.host, retryLimit, backoffMs, sleep, report })
       if (GOVERNANCE_ROUTED_FETCH_REDIRECTS.has(result.status) && options.redirect !== 'manual') {
         invariant(options.redirect !== 'error', `${url.host} redirect refused (redirect: 'error')`)
         invariant(hop < GOVERNANCE_ROUTED_FETCH_MAX_REDIRECTS, `${url.host} exceeded ${GOVERNANCE_ROUTED_FETCH_MAX_REDIRECTS} redirects`)
@@ -748,7 +772,20 @@ export function resolveExactNpmRuntimeContract(repositoryRoot, { historicalOverl
 // 實測:鏡像下載 npm → npm ci → 讀鏡像 /-/npm/v1/keys 必定 socket hang up,鏡像公鑰因此讀不到。「池裡有 socket」不等於「連線還活著」,
 // 所以不靠池;這些請求一次安裝只有幾個到幾十個,每次重新握手的成本可忽略。代理那條本來就每次新開 tunnel(createConnection),不受影響。
 // 兩面對照:scripts/tests/lib/test-verified-exact-npm-runtime.mjs「registry reads survive a blocked event loop」。
-export async function verifiedRegistryRequest(url, {
+// 經代理那條(BL-517,2026-12-14 BL-516 實跑):隧道上送 Connection: keep-alive,讀完回應由本端關掉隧道。沒帶 agent 時 Node 預設送
+// Connection: close,伺服器回完就收線;Claude Code 沙箱的對外代理遇到「回應後收線」會丟掉資料尾段 —— curl --http1.1 加
+// Connection: close 經同一支代理抓 npm-11.19.0.tgz 3/3 次少 1–3 萬位元組,keep-alive 則完整;本檔的大檔讀取因此隨機以 aborted 失敗。
+// 隧道一請求一條、不進連線池(createConnection 直接給這一條),請求結束就關,所以不會重演上面 BL-220 的「池裡已死的 socket」;
+// 直連那條照舊 agent: false(Connection: close)。兩面對照:同一支測試檔「tail-dropping CONNECT proxy」。
+// GET / HEAD 的暫時性傳輸失敗(含 aborted)走 downloadWithTransientRetry 同一份重試(上限與退避只住那裡);其餘方法只送一次。
+export async function verifiedRegistryRequest(url, options = {}) {
+  const method = String(options.method || 'GET').toUpperCase()
+  if (method !== 'GET' && method !== 'HEAD') return verifiedRegistryRequestOnce(url, options)
+  const { label = 'registry', retryLimit, backoffMs, sleep, report } = options
+  return downloadWithTransientRetry(() => verifiedRegistryRequestOnce(url, options), { label, retryLimit, backoffMs, sleep, report })
+}
+
+async function verifiedRegistryRequestOnce(url, {
   label = 'registry',
   method = 'GET',
   accept = 'application/json',
@@ -761,14 +798,17 @@ export async function verifiedRegistryRequest(url, {
   trustAnchors = verifiedRegistryTrustAnchors,
   environment = process.env,
   openTunnel = openGovernanceProxyTunnel,
+  // BL-511:產品 repo 設定的明文 http 鏡像。只有落在它底下的網址可以走 http(直連、沒有 TLS);其餘一律 https。
+  registryPolicy = null,
 } = {}) {
   const target = new URL(url)
+  const plainHttp = target.protocol === 'http:' && isPlainHttpMirrorUrl(registryPolicy, target.href)
   invariant(
-    target.protocol === 'https:' && !target.username && !target.password && !target.hash,
-    `${label} URL must be a credential-free https URL`,
+    (target.protocol === 'https:' || plainHttp) && !target.username && !target.password && !target.hash,
+    `${label} URL must be a credential-free https URL (or under the configured http mirror)`,
   )
-  const ca = trustAnchors()
-  const port = target.port ? Number(target.port) : 443
+  const ca = plainHttp ? undefined : trustAnchors()
+  const port = target.port ? Number(target.port) : plainHttp ? 80 : 443
   const route = resolveGovernanceProxyRoute(target.href, environment)
   const tunnel = route.mode === 'connect'
     ? await openTunnel({ proxy: route.proxy, host: target.hostname, port, ca, timeoutMs, label })
@@ -781,11 +821,14 @@ export async function verifiedRegistryRequest(url, {
       tunnel?.destroy()
       rejectPromise(error instanceof Error ? error : new Error(String(error)))
     }
-    const requestHandle = request(target, {
+    const requestHandle = (plainHttp ? httpRequest : request)(target, {
       method,
       ...(ca ? { ca } : {}),
-      ...(tunnel ? { createConnection: () => tunnel } : { agent: false }),
+      // 隧道段沒有 agent:明給預設埠,Host 標頭才等於 target.host(不帶 :80 / :443;同 requestThroughTunnel,BL-517 同族)。
+      ...(tunnel ? { createConnection: () => tunnel, defaultPort: plainHttp ? 80 : 443 } : { agent: false }),
       headers: {
+        // 隧道:keep-alive,回應讀完由本端關(BL-517,見上方註解);直連:不寫,agent: false 時 Node 送 Connection: close(BL-220)。
+        ...(tunnel ? { Connection: 'keep-alive' } : {}),
         Accept: accept,
         'Accept-Encoding': 'identity',
         'User-Agent': 'qijenchen-verified-npm-runtime/1',
@@ -829,6 +872,8 @@ export async function verifiedRegistryRequest(url, {
           return
         }
         settled = true
+        // keep-alive 的隧道不會由伺服器收線:回應已讀完,本端關掉(一條隧道只走這一個請求)。
+        tunnel?.destroy()
         resolvePromise({ status, headers: response.headers, body: Buffer.concat(chunks, length) })
       })
     })
@@ -858,7 +903,7 @@ async function downloadCanonicalRegistryTarball(url, {
     ? target.pathname
     : mirror ? `/${String(url).slice(registryPolicy.registry.length)}` : null
   invariant(
-    target.protocol === 'https:'
+    (target.protocol === 'https:' || (mirror && isPlainHttpMirrorUrl(registryPolicy, String(url))))
       && (official ? target.origin === NPM_REGISTRY_ORIGIN && !target.port : mirror)
       && !target.username
       && !target.password
@@ -868,7 +913,8 @@ async function downloadCanonicalRegistryTarball(url, {
       && pathPattern.test(relative),
     `${label} tarball URL is outside the canonical registry contract`,
   )
-  const response = await verifiedRegistryRequest(target.href, {
+  // 只送一次:重試由外層 downloadCanonicalNpmTarball / downloadCanonicalNpmSecurityOverlayTarball 的同一份 downloadWithTransientRetry 負責(不疊兩層)。
+  const response = await verifiedRegistryRequestOnce(target.href, {
     label,
     accept: 'application/octet-stream',
     authorization: mirror ? authorization : null,
@@ -877,6 +923,7 @@ async function downloadCanonicalRegistryTarball(url, {
     trustAnchors,
     environment,
     openTunnel,
+    registryPolicy: mirror ? registryPolicy : null,
   })
   if (response.body.length === 0) throw new Error(`GOV-NPM-RUNTIME-001:${label} download is empty`)
   return response.body
@@ -888,13 +935,28 @@ async function downloadCanonicalRegistryTarball(url, {
 // 契約失敗(非 canonical origin / 重導向 / 內容編碼 / 超出封閉預算 / 長度不符 / 空檔)一律不重試,用盡仍 fail closed、
 // 訊息帶 attempts。下載回來的位元組仍走原本的 SHA-512 / lock digest 驗證,重試不放寬任何完整性檢查。
 // 判定抽成純函式 `isTransientRegistryDownloadFailure`,測試兩面對照(該重試的、不該重試的)。
+// 2026-12-14(BL-517):同一份重試也給 registry 的 JSON 讀取(verifiedRegistryRequest 的 GET / HEAD)與經代理的升級鏈讀取
+//(governanceRoutedFetch 的隧道段);上限與退避只住這兩個常數(governance-dependency-bootstrap.mjs 的 audit / npm ci 重試也引用它們)。
 export const NPM_RUNTIME_DOWNLOAD_RETRY_LIMIT = 3
 export const NPM_RUNTIME_DOWNLOAD_BACKOFF_MS = 2_000
-const TRANSIENT_DOWNLOAD_REASON = /download timed out|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|EPIPE|socket hang up|download returned HTTP 50[234]\b/i
+// 暫時性**傳輸**失敗(BL-517):錯誤碼與訊息都看,任一命中即是。Node 的回應讀到一半連線斷了(伺服器或代理先收線)是
+// message 'aborted' + code 'ECONNRESET'(lib/_http_client.js socketCloseListener → connResetException('aborted'));
+// 舊判定只比訊息、又沒有 aborted,於是這一種從不重試。包過一層的錯誤可能只剩訊息、npm 子行程印出來的只剩文字
+//(npm audit 的 'Invalid response body while trying to fetch …: aborted'),所以訊息那一側也收 aborted。
+// 呼叫端自己中止 / 逾時(AbortSignal 的 AbortError / TimeoutError,訊息也含 aborted)不是暫時性失敗,一律不認。
+// 下載、registry JSON 讀取、npm audit 弱點端點(governance-dependency-bootstrap.mjs isTransientAdvisoryEndpointFailure)共用這一支。
+const TRANSIENT_TRANSPORT_CODES = new Set(['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EAI_AGAIN', 'EPIPE'])
+const TRANSIENT_TRANSPORT_MESSAGE = /ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|EPIPE|socket hang up|\baborted\b/i
+export function isTransientTransportFailure(error) {
+  if (error?.name === 'AbortError' || error?.name === 'TimeoutError') return false
+  return TRANSIENT_TRANSPORT_CODES.has(String(error?.code || '')) || TRANSIENT_TRANSPORT_MESSAGE.test(String(error?.message || ''))
+}
+const TRANSIENT_DOWNLOAD_REASON = /download timed out|download returned HTTP 50[234]\b/i
 const CONTRACT_DOWNLOAD_REASON = /outside the canonical registry contract|unexpected content encoding|closed archive budget|differs from Content-Length|download is empty/i
 export function isTransientRegistryDownloadFailure(error) {
   const text = String(error?.message || '')
-  return TRANSIENT_DOWNLOAD_REASON.test(text) && !CONTRACT_DOWNLOAD_REASON.test(text)
+  if (CONTRACT_DOWNLOAD_REASON.test(text)) return false
+  return isTransientTransportFailure(error) || TRANSIENT_DOWNLOAD_REASON.test(text)
 }
 
 export async function downloadWithTransientRetry(attempt, {

@@ -356,6 +356,7 @@
         "kind": "members"
       },
       "members": [
+        "scripts/tests/lib/test-browser-build-artifact.mjs",
         "scripts/tests/lib/test-canonical-path-containment.mjs",
         "scripts/tests/lib/test-cdp-trace-summary.mjs",
         "scripts/tests/lib/test-claude-permission-policy.mjs",
@@ -373,9 +374,11 @@
         "scripts/tests/lib/test-hover-latency-policy.mjs",
         "scripts/tests/lib/test-launch-browser.mjs",
         "scripts/tests/lib/test-npm-registry-mirror.mjs",
+        "scripts/tests/lib/test-output-summary.mjs",
         "scripts/tests/lib/test-plugin-alias-contract.mjs",
         "scripts/tests/lib/test-provider-hook-output-transport.mjs",
         "scripts/tests/lib/test-provider-lifecycle.mjs",
+        "scripts/tests/lib/test-registry-install-verification.mjs",
         "scripts/tests/lib/test-replay-path-scope.mjs",
         "scripts/tests/lib/test-static-route-registry.mjs",
         "scripts/tests/lib/test-storybook-static-snapshot.mjs",

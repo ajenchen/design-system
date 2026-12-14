@@ -66,18 +66,29 @@ jobs:
           echo "commit=$tag_commit" >> "$GITHUB_OUTPUT"
           echo "tree=$(/usr/bin/git rev-parse "$tag_commit^{tree}")" >> "$GITHUB_OUTPUT"
 
-  build-and-publish-npm:
-    name: Build once and publish exact npm packages with provenance
+  # 0.1.0-beta.164 hotfix(BL-514 規格核對必修):打包 → 共用安裝驗證(八格 matrix)→ 發布,拆成三個 job。
+  # 原本三件事在同一個有 id-token 的 job 依序跑:沒給 --mode / --round 時驗證是 4 模式 × 2 回合 = 8 格一格接一格,照每格估值約 72–120 分,
+  # 超過那個 job 的 90 分上限。做法照 repo 既定的「拆平行,不調高 timeout-minutes」(scripts/tools/release-orchestrator.mjs「CI 時間餘裕」)。
+  # 保住的性質:
+  #   一次建置 —— 三個 .tgz 與六檔 release set 只在本 job 產生一次,上傳成本 run 的 artifact;之後每個 job 只下載同一份。
+  #   發出去的位元組 = 驗過的位元組 —— 驗證每格與發布 job 都先以本 job 綁定的 digest(release-set.mjs --expected)重驗整組六檔,才驗 / 才發。
+  #   驗證任一格失敗,發布就不跑 —— publish-npm 的 needs 含 verify-release-install(matrix 任一格失敗,needs 它的 job 就不跑;
+  #     GOV-NPM-PUBLISH-001 經 needs 鏈認這個驗證,audit:workflow-security 以同一支判定檢查本檔)。
+  #   npm 發布身分(id-token: write)只在 publish-npm;第三方套件安裝與消費端建置都在沒有 id-token 的驗證格裡跑。
+  # 三者的形狀由 scripts/gates/static/audit-workflow-security.mjs WF-RELEASE-* 守。
+  pack-release:
+    name: Build once and pack the exact six-file release set
     needs: resolve-release-request
     runs-on: ubuntu-24.04
+    # 沿用原 build-and-publish-npm 在加驗證之前的 45 分:建置 / 打包步驟逐字未變,只是驗證與發布移出去(beta.148 那一輪,該 job(含發布)
+    # 與前一個 job 的完成時間相差約 10 分:governance/planning/2026-09-25-interaction-and-hover-remediation.md:118)。
     timeout-minutes: 45
-    environment:
-      name: npm-release
     permissions:
       contents: read
-      id-token: write
     outputs:
       release_set_sha256: ${{ steps.release_set.outputs.sha256 }}
+      # artifact 名照本 job 那一次 attempt 取:只重跑失敗的下游 job 時,下游讀到的仍是這一份的名字
+      artifact: release-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - name: Checkout exact protected release commit
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
@@ -179,6 +190,123 @@ jobs:
           --artifacts "$GITHUB_WORKSPACE/release-artifacts"
           --github-output "$GITHUB_OUTPUT"
 
+      # 驗證格、npm 發布與 GitHub Release 寫入器都只下載這一份(名字 = 本 job 的 outputs.artifact)
+      - name: Retain the exact release set for verification and publication
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release-artifacts/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  # BL-514(0.1.0-beta.164):發布前跑共用安裝驗證,與產品發版流程同一支、同一行(產品端由 governance-check 的 GOV-NPM-PUBLISH-001
+  # 確保有這一步;DS 這份由 audit:workflow-security 用同一支判定檢查)。驗的是 pack-release 綁定的三個 .tgz(檔名取自 release BOM)。
+  # matrix 與每格步驟照抄 ci.yml verify-fresh-consumer(模式 / 回合清單、每格第一步隔離自檢、Node 取被測 repo 自己的版本檔;
+  # 模式與回合的唯一住處是 scripts/lib/registry-install-verification.mjs 的 MODE_IDS / ROUNDS,audit:workflow-security 逐字比對本 matrix)。
+  # 本 job 沒有 id-token:驗證會裝第三方套件、建消費端專案,一律在拿不到 npm 發布身分的 job 裡跑。
+  # job 名照 GITHUB_JOB_NAME_MAX_BYTES(scripts/lib/ci-full-suite.mjs)接上最長一格 matrix 仍 ≤ 97 bytes(原名最長一格 98 bytes,GitHub 會截短)。
+  verify-release-install:
+    name: Verify the packed release installs through a registry
+    needs: [resolve-release-request, pack-release]
+    runs-on: ubuntu-24.04
+    # 每格估值(估計,未量;出處 ci.yml verify-fresh-consumer 檔頭「每格估值」,本檔寫成時在 ci.yml:4153-4155):
+    # 準備約 2 分 + 全新 8–14 分 / 升級 10–16 分 → 一格最多約 18 分;上限與 ci.yml 那一關相同取 25 分。第一次發版後照實測分鐘數改寫這段。
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [https-auth, http-closed, official-direct, official-proxy]
+        round: [fresh, upgrade]
+    steps:
+      - name: Checkout exact protected release commit
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          ref: ${{ needs.resolve-release-request.outputs.release_commit }}
+          persist-credentials: false
+
+      # Node 取版本檔:DS 的 workflow 只准讀根的 .node-version(scripts/gates/static/node-version-ssot-invariant.mjs N3);
+      # 全新專案讀的是範本帶出去的 scripts/.node-version,N2 守它與根逐位元組相同 —— 所以這裡的 node 就是建出來那個 repo 的 setup-node 那一版,
+      # 共用驗證讀建出來那個 repo 的 setup-node 設定,PATH 上的 node 不是那一版就儀器失效。
+      - name: Set up Node(the version file the consumer repo receives)
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      # 每格第一步:只建命名空間、跑探針、拆掉 —— 隔離不成立就在一分鐘內儀器失效,不花後面的時間。
+      - name: Isolation self-check
+        env:
+          MODE: ${{ matrix.mode }}
+        run: node scripts/lib/registry-install-runner.mjs --isolation-self-check --mode="$MODE"
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      - name: Download the exact release set
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ needs.pack-release.outputs.artifact }}
+          path: ${{ runner.temp }}/release-artifacts
+
+      # 先以 pack-release 綁定的 digest 重驗整組六檔,再驗安裝 —— 這一格驗的就是要發的那一份位元組。
+      - name: Shared registry install verification(one mode × one round)
+        shell: bash
+        env:
+          MODE: ${{ matrix.mode }}
+          ROUND: ${{ matrix.round }}
+          RELEASE_SET_SHA256: ${{ needs.pack-release.outputs.release_set_sha256 }}
+        run: |
+          set -euo pipefail
+          artifacts="$RUNNER_TEMP/release-artifacts"
+          node scripts/tools/release-set.mjs --artifacts "$artifacts" --expected "$RELEASE_SET_SHA256"
+          candidates="$(jq -r --arg dir "$artifacts" '[.packages[].file | "\($dir)/\(.)"] | join(",")' "$artifacts/release-bom.json")"
+          node scripts/verify-registry-install.mjs --candidate="$candidates" --mode="$MODE" --round="$ROUND"
+
+  publish-npm:
+    name: Publish the verified npm packages with provenance
+    # needs 含 verify-release-install:八格任一格失敗(或被取消),本 job 不跑。
+    needs: [resolve-release-request, pack-release, verify-release-install]
+    runs-on: ubuntu-24.04
+    # 沿用原 build-and-publish-npm 在加驗證之前的 45 分(那時含建置;發布與讀回的步驟逐字未變)。
+    timeout-minutes: 45
+    environment:
+      name: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout exact protected release commit
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          ref: ${{ needs.resolve-release-request.outputs.release_commit }}
+          persist-credentials: false
+
+      - name: Set up Node and npm registry
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+
+      # 發布器用 lock 綁定的 npm(scripts/lib/verified-exact-npm-runtime.mjs);本 job 不建置、不打包。
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      - name: Download the exact release set
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ needs.pack-release.outputs.artifact }}
+          path: release-artifacts
+
+      - name: Reject artifact substitution before publishing
+        run: >-
+          node scripts/tools/release-set.mjs
+          --artifacts "$GITHUB_WORKSPACE/release-artifacts"
+          --expected "${{ needs.pack-release.outputs.release_set_sha256 }}"
+
       - name: Publish through npm Trusted Publishing and verify registry provenance
         env:
           GH_TOKEN: ${{ github.token }}
@@ -191,18 +319,9 @@ jobs:
           --git-head "${{ needs.resolve-release-request.outputs.release_commit }}"
           --github-token-env GH_TOKEN
 
-      - name: Retain exact release assets for the contents-only writer
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: release-${{ github.run_id }}-${{ github.run_attempt }}
-          path: release-artifacts/
-          if-no-files-found: error
-          retention-days: 30
-          compression-level: 0
-
   publish-github-release:
     name: Publish and read back exact GitHub Release assets
-    needs: [resolve-release-request, build-and-publish-npm]
+    needs: [resolve-release-request, pack-release, publish-npm]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -252,14 +371,14 @@ jobs:
       - name: Download exact release assets
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: release-${{ github.run_id }}-${{ github.run_attempt }}
+          name: ${{ needs.pack-release.outputs.artifact }}
           path: release-artifacts
 
       - name: Reject artifact substitution
         run: >-
           node scripts/tools/release-set.mjs
           --artifacts "$GITHUB_WORKSPACE/release-artifacts"
-          --expected "${{ needs.build-and-publish-npm.outputs.release_set_sha256 }}"
+          --expected "${{ needs.pack-release.outputs.release_set_sha256 }}"
 
       - name: Create, publish, and verify exact release assets
         env:

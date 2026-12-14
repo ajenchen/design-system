@@ -8,7 +8,8 @@ import { nextConsumerVersion } from '../lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from '../lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
 import { classifyFullSuite, expectedCiJobNames, runIsFullSuiteGreen } from '../lib/ci-full-suite.mjs'
-import { DEFENSE_MERGE_STOP, adapterFailureGitDir, defenseMergeStop, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage } from '../lib/defense-health.mjs'
+import { fullOutputRequested, summarizeReleaseReport, writeFullOutput } from '../lib/output-summary.mjs'
+import { DEFENSE_MERGE_STOP, adapterFailureGitDir, defenseMergeStop, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage, readJobPages } from '../lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, resolve, join } from 'node:path'
@@ -1248,6 +1249,27 @@ export function latestCheckRows(items) {
   }
   return items.filter(item => winner.get(item.key) === item)
 }
+/**
+ * 一輪 workflow run 的 job 清單讀全(jobs API 一頁最多 100 筆;BL-499 之後 CI 一輪 101 個 job,只讀第一頁會漏掉第 101 個以後的 job)。
+ * request(path) → { ok, text };jobsPath = …/runs/<id>/jobs?…per_page=100(不帶 page)。逐頁讀到 total_count(沒有 total_count 就讀到不滿 100 筆的那一頁);
+ * 任一頁讀不到 / 不是 JSON / 讀完仍少於 total_count / 超過 maxPages → null(讀不到 ≠ 沒有,交給呼叫端 fail closed)。
+ * 一次並行補讀一批的版本在 lib/defense-health.mjs 的 readJobPages(趨勢那幾輪用它)。
+ */
+export function readRunJobs(request, jobsPath, { maxPages = 5 } = {}) {
+  const jobs = []
+  for (let page = 1; page <= maxPages; page += 1) {
+    const response = request(`${jobsPath}&page=${page}`)
+    let body = null
+    try { body = response?.ok ? JSON.parse(response.text) : null } catch { body = null }
+    if (!body || !Array.isArray(body.jobs)) return null
+    jobs.push(...body.jobs)
+    const total = Number.isInteger(body.total_count) ? body.total_count : null
+    if (total !== null ? jobs.length >= total : body.jobs.length < 100) return jobs
+    if (!body.jobs.length) return null
+  }
+  return null
+}
+
 export function shimCheckRows(repository, headSha, transport = curlGitHub) {
   const response = transport('GET', `repos/${repository}/commits/${headSha}/check-runs?per_page=100&page=1`)
   if (response.ok) {
@@ -1289,11 +1311,12 @@ export function shimCheckRows(repository, headSha, transport = curlGitHub) {
   if (!runsResponse.ok) return null
   const rows = []
   for (const run of JSON.parse(runsResponse.text).workflow_runs || []) {
-    const jobsResponse = transport('GET', `repos/${repository}/actions/runs/${run.id}/jobs?per_page=100`)
+    const runJobs = readRunJobs((path) => transport('GET', path), `repos/${repository}/actions/runs/${run.id}/jobs?per_page=100`)
     // BL-281 同族(2026-12-06):以前讀不到某一輪的 jobs 就 `continue` —— 那一輪的 check 從清單消失,
     // 「剩下的都綠」就被讀成全綠(讀不到 ≠ 沒有)。整份讀不齊 = 讀不到,交給呼叫端 fail closed。
-    if (!jobsResponse.ok) return null
-    for (const job of JSON.parse(jobsResponse.text).jobs || []) {
+    // 第 2 頁以後也要讀(readRunJobs):只讀第一頁時,第 101 個以後的 job 一樣會從清單消失。
+    if (!runJobs) return null
+    for (const job of runJobs) {
       rows.push({ job, run, startedAt: job.started_at, key: `${job.name}/${run.name}/${run.event}` })
     }
   }
@@ -1693,11 +1716,14 @@ function protectedMainCiRows(workflow, repository, sha) {
  * 憑證值不得出現在任何輸出、log、錯誤訊息:note 只帶 HTTP 狀態碼與檔案路徑;送出失敗的例外改丟一個不含原例外
  *(spawnSync 的例外帶 spawnargs = 含 Authorization 標頭)的新 Error。
  *
- * 只在**每個紅的 job 都沒有裁決**時重跑:被取消 / 逾時,或失敗的步驟全落在安裝那一步(含)之前;任何閘步驟紅 →
- * 那是真的紅,照舊停。同一輪 run_attempt > 1(已重跑過,不論誰按的)→ 不再重跑。判定只吃 GitHub 回的 jobs,抽成純函式。
+ * 只在**每個紅的 job 都沒有裁決**時重跑:被取消 / 逾時,或失敗的步驟全落在安裝那一步(含)之前,或是共用建置 artifact 的
+ * 上傳 / 下載那一步(BL-499,0.1.0-beta.164:同安裝一族,是 artifact 服務的網路讀寫、還沒有任何閘跑;還原那一步的
+ * STALE-BUILD / INSTRUMENT-FAIL 是裁決,不在此列);任何閘步驟紅 → 那是真的紅,照舊停。同一輪 run_attempt > 1(已重跑過,不論誰按的)→ 不再重跑。判定只吃 GitHub 回的 jobs,抽成純函式。
  */
 export const ACTIONS_RERUN_TOKEN_PATH = join(homedir(), '.config', 'qijenchen-governance', 'github-actions-rerun-token.txt')
 export const MAIN_CI_INSTALL_STEP = 'Install locked dependencies once'
+// BL-499:建置 job 上傳、瀏覽器 job 下載共用建置的兩步(步驟名由 release-workflow.test.mjs 對 ci.yml 釘住,改名會紅)
+export const MAIN_CI_ARTIFACT_TRANSFER_STEPS = Object.freeze(['Upload the shared browser build artifact', 'Download the shared browser build artifact'])
 // fan-in job(required check「Verify」)只檢查上游的結果:上游沒有裁決時它跟著紅,本身不是裁決;
 // rerun-failed-jobs 會連它一起重跑。兩個步驟名都由 release-workflow.test.mjs 對 ci.yml 釘住,改名會紅。
 export const MAIN_CI_FAN_IN_STEP = 'Every verify job must have succeeded'
@@ -1713,7 +1739,7 @@ export function readActionsRerunToken({ path = ACTIONS_RERUN_TOKEN_PATH, readFil
   return token || null
 }
 
-/** 這個紅的 job 有沒有裁決:被取消 / 逾時 = 沒有;失敗而且每個失敗的步驟都在安裝那一步(含)之前 = 沒有;其餘 = 有。 */
+/** 這個紅的 job 有沒有裁決:被取消 / 逾時 = 沒有;失敗而且每個失敗的步驟都在安裝那一步(含)之前、或是共用建置的上傳 / 下載 = 沒有;其餘 = 有。 */
 export function mainCiJobLacksVerdict(job = {}) {
   const conclusion = `${job.conclusion || ''}`.toLowerCase()
   if (['cancelled', 'timed_out'].includes(conclusion)) return true
@@ -1723,7 +1749,7 @@ export function mainCiJobLacksVerdict(job = {}) {
   if (installIndex < 0) return false
   const failed = steps.map((step, index) => ({ step, index }))
     .filter(({ step }) => ['failure', 'timed_out'].includes(`${step?.conclusion || ''}`.toLowerCase()))
-  return failed.length > 0 && failed.every(({ index }) => index <= installIndex)
+  return failed.length > 0 && failed.every(({ step, index }) => index <= installIndex || MAIN_CI_ARTIFACT_TRANSFER_STEPS.includes(step?.name))
 }
 
 /**
@@ -1768,10 +1794,9 @@ export function planProtectedMainCiRerun(workflow, repository, sha, { curl = cur
   const [run] = red
   // 剛送出的重跑在 API 上可能還顯示舊的那一次(run_attempt 仍是 1)→ 不重送第二次,回頭等它開始
   if (requested.has(run.id)) return { rerun: true, note: `CI 執行 ${run.id} 的重跑已送出,等它開始` }
-  const jobsResponse = curl('GET', `repos/${repository}/actions/runs/${run.id}/jobs?per_page=100`)
-  if (!jobsResponse.ok) return { rerun: false, note: `讀不到 CI 執行 ${run.id} 的 jobs,不自動重跑` }
-  let jobs
-  try { jobs = JSON.parse(jobsResponse.text).jobs || [] } catch { return { rerun: false, note: `CI 執行 ${run.id} 的 jobs 不是 JSON,不自動重跑` } }
+  // 讀全每一頁(readRunJobs):只讀第一頁時,第 101 個以後有裁決的紅 job 看不到,會被誤判成「只有安裝失敗」而自動重跑
+  const jobs = readRunJobs((path) => curl('GET', path), `repos/${repository}/actions/runs/${run.id}/jobs?per_page=100`)
+  if (!jobs) return { rerun: false, note: `讀不到 CI 執行 ${run.id} 的完整 job 清單(讀不到、不是 JSON 或少於 total_count),不自動重跑` }
   const token = readToken()
   const decision = decideMainCiRerun({ runAttempt: run.run_attempt, jobs, tokenAvailable: Boolean(token) })
   const names = decision.redJobs.filter(job => !mainCiJobIsFanIn(job)).map(job => job.name).filter(Boolean).join(' / ') || '(讀不出名稱)'
@@ -2542,7 +2567,9 @@ export function readScheduledMonitors(repository, { github = null, githubBatch =
         const attempt = Number.isInteger(latest.run_attempt) ? latest.run_attempt : null
         ask(`repos/${repository}/actions/runs/${latest.id}/jobs?filter=latest&per_page=100`, response => {
           const jobs = response.ok && Array.isArray(response.body?.jobs) ? response.body.jobs : null
-          item.jobs = jobs && jobs.every(job => job && job.run_id === latest.id && (attempt === null || job.run_attempt === attempt)) ? jobs : null
+          // 只讀第 1 頁(排程 workflow 只有幾個 job):total_count 比讀到的多 = 不完整,照讀不到處理,不拿半份當全份
+          const complete = jobs && (!Number.isInteger(response.body?.total_count) || jobs.length >= response.body.total_count)
+          item.jobs = complete && jobs.every(job => job && job.run_id === latest.id && (attempt === null || job.run_attempt === attempt)) ? jobs : null
         })
       } else item.jobs = null
       const sawAll = Number.isInteger(runs.totalCount) && list.length >= runs.totalCount
@@ -2768,10 +2795,11 @@ export function readCiTimeoutHeadroom(repository, {
   if (!runJobs.length || (total !== null && runJobs.length < total)) {
     return { ok: false, run: runInfo, reason: `run ${run.id} 的 job 清單不完整(讀到 ${runJobs.length} / ${total ?? '?'})` }
   }
-  // 趨勢:其餘幾輪的 job 一次並行讀(每輪第 1 頁,100 筆;不完整的那一輪整輪丟掉、不拿半份當一個點)
+  // 趨勢:其餘幾輪的 job 一次並行讀(第 1 頁並行,超過 100 個 job 的那幾輪再一次並行補讀其餘頁 —— readJobPages;
+  // BL-499 之後每輪 101 個 job,只讀第 1 頁會把每一輪都判不完整、趨勢只剩 1 個點;補讀仍不完整的那一輪整輪丟掉、不拿半份當一個點)
   const older = recentRuns.slice(1).filter(item => item?.id)
   const batch = githubBatch || (paths => paths.map(path => github(path)))
-  const responses = older.length ? batch(older.map(item => `repos/${repository}/actions/runs/${item.id}/jobs?per_page=100`)) : []
+  const responses = older.length ? readJobPages(older.map(item => `repos/${repository}/actions/runs/${item.id}/jobs?per_page=100`), batch) : []
   const history = [{ runId: run.id, headSha: runInfo.headSha, runJobs }]
   older.forEach((item, index) => {
     const body = responses[index]?.ok ? json(responses[index]) : null
@@ -4000,7 +4028,7 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
   }
 }
 
-function printReport(workflow, observation, json) {
+function printReport(workflow, observation, json, { summarize = false } = {}) {
   const report = {
     schemaVersion: 1,
     authority: workflow.decisionAuthority,
@@ -4031,21 +4059,31 @@ function printReport(workflow, observation, json) {
   report.defenseHealth = defenseHealth
   if (json) console.log(JSON.stringify(report, null, 2))
   else {
-    console.log(`${observation.repository} ${observation.tag}`)
-    for (const step of report.steps) console.log(`${step.id.padEnd(10)} ${step.status} (${step.authority})`)
+    const text = []
+    const print = line => text.push(line)
+    print(`${observation.repository} ${observation.tag}`)
+    for (const step of report.steps) print(`${step.id.padEnd(10)} ${step.status} (${step.authority})`)
     if (report.productChange === 'none') {
-      console.log(`   ⓘ 這一版**不會改變任何畫面**(預覽看得見的檔案與 ${baselineRef} 完全相同);變的是治理與腳本。`)
+      print(`   ⓘ 這一版**不會改變任何畫面**(預覽看得見的檔案與 ${baselineRef} 完全相同);變的是治理與腳本。`)
     } else if (report.productChange === 'changed') {
-      console.log(`   ⓘ 這一版**會改變畫面**(預覽看得見的檔案與 ${baselineRef} 不同)。`)
+      print(`   ⓘ 這一版**會改變畫面**(預覽看得見的檔案與 ${baselineRef} 不同)。`)
     } else {
       // 「量不到」不得看起來像「量到沒變」——講清楚是哪一種,否則這行的沉默無法與「沒差異」區分。
-      console.log(`   ⚠️ 無法判斷這一版會不會改變畫面(基準 ref=${baselineRef ?? '找不到'};本地可能沒有 tag,請先 git fetch --tags)。`)
+      print(`   ⚠️ 無法判斷這一版會不會改變畫面(基準 ref=${baselineRef ?? '找不到'};本地可能沒有 tag,請先 git fetch --tags)。`)
     }
-    for (const line of formatConsumerOwnedUpgradeLines(report.consumerOwnedUpgrades)) console.log(line)
-    for (const line of formatScheduledMonitorLines(monitors)) console.log(line)
-    for (const line of formatCiTimeoutHeadroomLines(ciHeadroom)) console.log(line)
-    if (defenseHealth.error) console.log(`   ⚠️ 防線健康:量不到(${defenseHealth.error})`)
-    for (const line of formatDefenseHealthLines(defenseHealth)) console.log(line)
+    for (const line of formatConsumerOwnedUpgradeLines(report.consumerOwnedUpgrades)) print(line)
+    for (const line of formatScheduledMonitorLines(monitors)) print(line)
+    for (const line of formatCiTimeoutHeadroomLines(ciHeadroom)) print(line)
+    if (defenseHealth.error) print(`   ⚠️ 防線健康:量不到(${defenseHealth.error})`)
+    for (const line of formatDefenseHealthLines(defenseHealth)) print(line)
+    // BL-495:release:status 本機預設只印要處理的行(🔴 / 🚫 / ⚠️ / 🔔 / ✗ 與其子行、五步狀態),資訊行計數;全文寫進檔、印路徑。
+    // CI 或 GOVERNANCE_FULL_OUTPUT=1 或 --full 照舊全文;release:auto 照舊全文(它的停點與待辦鍵都在同一份報告物件,不讀這段文字)。
+    if (summarize) {
+      const path = writeFullOutput(`${text.join('\n')}\n`, { name: 'release-status.txt' })
+      const summary = summarizeReleaseReport(text)
+      for (const line of summary.lines) console.log(line)
+      console.log(`   ⓘ 另有 ${summary.info} 行資訊沒印(全文 ${summary.total} 行在 ${path};要直接看全文:npm run release:status -- --full)`)
+    } else for (const line of text) console.log(line)
   }
   return report
 }
@@ -4621,7 +4659,7 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
 
 function parseCli(argv) {
   const [command, ...flags] = argv
-  invariant(['auto', 'status', 'consent', 'withdraw'].includes(command), 'Usage: release-orchestrator.mjs <auto|status|consent --quote "<user verbatim>"|withdraw> [--json] [--no-wait]')
+  invariant(['auto', 'status', 'consent', 'withdraw'].includes(command), 'Usage: release-orchestrator.mjs <auto|status|consent --quote "<user verbatim>"|withdraw> [--json] [--no-wait] [--full]')
   if (command === 'consent') {
     const index = flags.indexOf('--quote')
     invariant(index >= 0 && flags[index + 1], 'consent needs --quote "<user verbatim>"')
@@ -4635,9 +4673,10 @@ function parseCli(argv) {
     }
   }
   if (command === 'withdraw') return { command }
-  invariant(flags.every(flag => flag === '--json' || flag === '--no-wait'), 'unsupported release orchestrator option')
+  invariant(flags.every(flag => flag === '--json' || flag === '--no-wait' || flag === '--full'), 'unsupported release orchestrator option')
   invariant(command === 'auto' || !flags.includes('--no-wait'), '--no-wait is only valid with auto')
-  return { command, json: flags.includes('--json'), noWait: flags.includes('--no-wait') }
+  invariant(command === 'status' || !flags.includes('--full'), '--full is only valid with status')
+  return { command, json: flags.includes('--json'), noWait: flags.includes('--no-wait'), full: flags.includes('--full') }
 }
 
 function main() {
@@ -4645,7 +4684,7 @@ function main() {
     const options = parseCli(process.argv.slice(2))
     if (options.command === 'status') {
       const workflow = loadReleaseWorkflow()
-      printReport(workflow, collectLiveObservation(workflow), options.json)
+      printReport(workflow, collectLiveObservation(workflow), options.json, { summarize: !options.full && !fullOutputRequested() })
     } else if (options.command === 'withdraw') {
       const removed = withdrawReleaseConsent({
         branch: run('git', ['branch', '--show-current'], { allowFailure: true }).stdout,

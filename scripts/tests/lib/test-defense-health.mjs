@@ -3,8 +3,9 @@
 // 「篩選寫在網址上 ≠ 回來的就是那種東西」與「0 筆 ≠ 沒有」。CI:ci.yml governance-control-plane 的 BL-279 那一步。
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」 sha:f8f952edefa6
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 sha:f8f952edefa6
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 sha:dd795fc7207a
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 sha:98bf2a1b195f
 // @implements-reviewed 2026-12-08: M10 這版在第 3 維後加了「每版做一次並留紀錄」一句(每版一次目標覆蓋核對,機械面是防線健康的目標缺口行,由 BL-341 G2 落地);本檔宣告實作的那一句沒變,判定不用改
+// @implements-reviewed 2026-12-14: M10「掃描不得截斷」這版加「rg 必加 `--no-ignore`」並把同一子規則的說法縮短(意思不變,開場固定載入不變大;BL-495);本檔宣告實作的那一句沒變,判定不用改
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -17,7 +18,7 @@ import {
   readThresholdLedger,
   formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings, frozenListDueFindings,
   FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth,
-  checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS,
+  checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS, GOAL_REVIEW_PACKAGE,
   CHECK_TOTAL_GROWTH_MIN, checkTotalGrowth, countCiJobs, countScriptsMjs, formatCheckTotalLines, readCheckTotal,
   contextCostTrend, formatContextCostLines, formatMainFolderLagLines, mainFolderLag, readMainFolderLag, adapterFailureGitDir, mainFolderGitDir,
 } from '../../lib/defense-health.mjs'
@@ -727,6 +728,27 @@ test('readDefenseHealth:重跑才綠的前一次失敗 job 歸族;job 清單不�
   assert.equal(partial.falseReds.ok, false)
 })
 
+test('readDefenseHealth:CI 一輪超過 100 個 job → 補讀第 2 頁讀全(BL-499 之後 101 個);第 2 頁讀不到或回成第 1 頁 → 照舊量不到', () => {
+  const runs = { workflow_runs: [
+    { id: 1, event: 'pull_request', status: 'completed', conclusion: 'success', run_attempt: 1 },
+    { id: 2, event: 'pull_request', status: 'completed', conclusion: 'failure', run_attempt: 1 },
+  ] }
+  const page1 = { total_count: 101, jobs: Array.from({ length: 100 }, (_, i) => ({ id: 2000 + i, run_id: 2, name: `Job ${i}`, conclusion: 'success' })) }
+  const green = [/runs\/1\/jobs/, { total_count: 2, jobs: [{ id: 1, run_id: 1, name: 'Docs', conclusion: 'success' }, { id: 2, run_id: 1, name: 'Lint', conclusion: 'success' }] }]
+  const read = (routes) => readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: fakeBatch([[/ci\.yml\/runs/, runs], ...routes, green]) })
+  const full = read([
+    [/runs\/2\/jobs\?filter=latest&per_page=100&page=2$/, { total_count: 101, jobs: [{ id: 2100, run_id: 2, name: 'Docs', conclusion: 'failure' }] }],
+    [/runs\/2\/jobs\?filter=latest&per_page=100$/, page1],
+  ])
+  assert.equal(full.zeroCatch.ok, true, '第 2 頁補讀到 → 讀全,不是量不到')
+  assert.deepEqual(full.zeroCatch.candidates, ['Lint'], '第 2 頁那個失敗的 job(Docs)有算進去')
+  const missing = read([[/runs\/2\/jobs\?filter=latest&per_page=100$/, page1]])
+  assert.equal(missing.zeroCatch.ok, false, '第 2 頁讀不到(404)→ 不完整、量不到')
+  assert.match(missing.zeroCatch.reason, /1 次失敗的 job 清單讀不到或不完整/)
+  const repeated = read([[/runs\/2\/jobs/, page1]])
+  assert.equal(repeated.zeroCatch.ok, false, '第 2 頁回成第 1 頁 → 依 id 去重後仍 100 < 101,不當成讀全')
+})
+
 test('門檻名單摘要(readThresholdLedger):沒有出處幾個、@value-role 標記幾個各類幾個;讀不到 → 量不到(0.1.0-beta.161 trig2c N3)', () => {
   const root = mkdtempSync(join(tmpdir(), 'threshold-ledger-'))
   try {
@@ -942,6 +964,14 @@ test('檢查的帳:兩版都有出手、真擋都是 0 → 發現;第二版真�
   assert.deepEqual(keysOfLedger({ ledger: two(stopRow(2, 1, 0, 1)), version: ver }), [], '擋下後有別的工具呼叫 → 不算零真擋(量不到是不是真擋)')
   assert.deepEqual(keysOfLedger({ ledger: two(stopRow(2, 2), { firstFixes: 0, secondFixes: 0 }), version: ver }).sort(), ['defense-health/zero-true-block/M13', 'defense-health/zero-true-block/spec-review'])
   assert.deepEqual(keysOfLedger({ ledger: two(stopRow(1, 0, 1), { firstFixes: 0, secondFixes: 1 }), version: ver }), [], '規格核對第二版必修 1 → 無')
+  // 每版一次的目標覆蓋核對不是規格核對(work-process.md「合回點」):兩版都只記到 goal-review 那一包(必修 0)→ 不判規格核對零真擋;
+  // 同一份資料把包名換掉(= 拿掉排除)→ 照樣發現(對照組:0.1.0-beta.163 / 164 的實況就是這一格)
+  const goalOnly = (name) => ({ schemaVersion: 1, caps, merges: [
+    ledgerMerge('m161', '0.1.0-beta.161', [ledgerPkg(name, { stops: {}, requiredFixes: 0 })]),
+    ledgerMerge('m162', '0.1.0-beta.162', [ledgerPkg(name, { stops: {}, requiredFixes: 0 })]),
+  ] })
+  assert.deepEqual(keysOfLedger({ ledger: goalOnly(GOAL_REVIEW_PACKAGE), version: ver }), [], '兩版都只有覆蓋核對那一包 → 不是規格核對,不判')
+  assert.deepEqual(keysOfLedger({ ledger: goalOnly('spec'), version: ver }), ['defense-health/zero-true-block/spec-review'], '同一份資料換成一般包名 → 發現')
   const old161 = two(stopRow(2, 2)); delete old161.merges[0].packages[0].stops; old161.merges[0].coordinator = null
   assert.deepEqual(keysOfLedger({ ledger: old161, version: ver }).filter((key) => key.includes('zero-true-block/M13')), [], '前一版沒有擋下帳(C1 之前)→ 不判')
   assert.deepEqual(keysOfLedger({ ledger: { ...two(stopRow(2, 2)), merges: two(stopRow(2, 2)).merges.slice(1) }, version: ver }), [], '只有一版 → 不判')

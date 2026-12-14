@@ -50,7 +50,7 @@
  *   node scripts/gates/static/ci-steps-for-changes.mjs --files=a,b,c         直接給檔(repo 相對路徑)
  *   node scripts/gates/static/ci-steps-for-changes.mjs --json                機器可讀(每一步的 job / 名稱 / 指令 / 為什麼列)
  *   node scripts/gates/static/ci-steps-for-changes.mjs --run [--job=a,b] [--log-dir=<dir>] [--receipt=<檔>]
- *                                                               照清單在本機實跑(BL-283;見下方 runUnits):逐步 OK / FAIL / SKIP + 日誌路徑,
+ *                                                               照清單在本機實跑(BL-283;見下方 runUnits):逐步 OK / FAIL / SKIP + 日誌路徑(FAIL 那步另印失敗摘要,BL-495),
  *                                                               最後印失敗數,有失敗 exit 1。--run 可以跟 --files / --base / --head 一起用,不跟 --json 一起用
  *                                                               --receipt(BL-385(2),要搭 --base):把結果寫成本機檢查收據(buildReceipt;形狀 = scripts/schemas/shared-drafts.schema.json
  *                                                               的 $defs/localChecks),原樣放進共用檔草稿的 localChecks —— merge-point --check-draft / --apply 缺收據或有紅就拒收
@@ -69,13 +69,27 @@ import { dirname, join, normalize, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib/ci-job-names.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { formatSummary, TRUST_SETTINGS_NOISE } from '../../lib/output-summary.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const require = createRequire(join(ROOT, 'package.json'))
 const CI_WORKFLOW = '.github/workflows/ci.yml'
 
-/** 準備步驟(不是檢查):裝依賴、建置、裝瀏覽器、裝 CI runner 的固定版本中文字型(BL-276;本機不是 Linux 時那支自己略過) */
-export const PREP = [/^npm run --silent setup:dependencies$/, /^npm run build:lib$/, /^npm run build-storybook$/, /^npx --no-install playwright install chromium$/, /^node scripts\/gates\/static\/ci-install-cjk-font\.mjs$/]
+/**
+ * 共用建置 artifact 的打包 / 還原(BL-499,0.1.0-beta.164;scripts/lib/browser-build-artifact.mjs):是準備步驟,但只在 CI 有意義 ——
+ * 本機的前置要換成它等的建置 job 的 build:lib / build-storybook(ciSteps 的 prep 不列這兩行,改列 needs 那個 job 的準備步驟)。
+ */
+export const ARTIFACT_TRANSPORT = /^node scripts\/lib\/browser-build-artifact\.mjs --(?:pack|restore)="\$RUNNER_TEMP\/browser-build"$/
+/** 準備步驟(不是檢查):裝依賴、建置(或還原共用建置)、裝瀏覽器、裝 CI runner 的固定版本中文字型(BL-276;本機不是 Linux 時那支自己略過;字型那條必須是最後一條,測試的對照組拿掉它) */
+export const PREP = [/^npm run --silent setup:dependencies$/, /^npm run build:lib$/, /^npm run build-storybook$/, ARTIFACT_TRANSPORT, /^npx --no-install playwright install chromium$/, /^node scripts\/gates\/static\/ci-install-cjk-font\.mjs$/]
+/**
+ * 替這個 job 建置的上游:這個 job 有還原共用建置那一行(ARTIFACT_TRANSPORT)時,它 needs 裡、ci.yml 確實有的 job(ci-scope 除外 ——
+ * 它不替別人建置,它的定義改了本來就是全套);沒有還原那一行 = 空(fan-in 等只是等結果的 job 不算吃上游的建置)。
+ */
+export function buildUpstreams(doc, job) {
+  if (!(job?.steps ?? []).some((s) => commandLines(s.run).some((l) => ARTIFACT_TRANSPORT.test(l)))) return []
+  return [job?.needs ?? []].flat().filter((key) => typeof key === 'string' && key !== SCOPE_JOB && Object.hasOwn(doc?.jobs ?? {}, key))
+}
 /** 改到這些 = 全部步驟都可能受影響(依賴、執行環境、CI 本身) */
 const GLOBAL = [/^package-lock\.json$/, /^\.node-version$/, /^scripts\/\.node-version$/]
 /**
@@ -661,7 +675,9 @@ export function ciSteps(doc, { keepPrep = false } = {}) {
     // 瀏覽器閘 job(必需瀏覽器的 lane):閘掃的是建置出來的 story / 原始碼 harness,產品建置輸入(PRODUCT_INPUTS)改了 = 整個 job。
     // buildsStorybook 保留給讀它的人(深度稽核);Verify static 也建 Storybook 但只驗清單,不算瀏覽器 job
     const browser = job?.env?.GOVERNANCE_BROWSER_REQUIRED === '1'
-    const buildsStorybook = browser && jobSteps.some((s) => /\bnpm run build-storybook\b/.test(s.run ?? ''))
+    // BL-499:瀏覽器 job 的建置改在它 needs 的 build-browser-artifact 做一次、經 artifact 取回 —— 「這個 job 的準備」包含它等的 job 的準備步驟
+    const upstreamSteps = buildUpstreams(doc, job).flatMap((key) => doc.jobs[key]?.steps ?? [])
+    const buildsStorybook = browser && [...upstreamSteps, ...jobSteps].some((s) => /\bnpm run build-storybook\b/.test(s.run ?? ''))
     for (const step of jobSteps) {
       if (typeof step.run !== 'string') continue
       const lines = commandLines(step.run)
@@ -669,7 +685,8 @@ export function ciSteps(doc, { keepPrep = false } = {}) {
       const commands = keepPrep ? lines : lines.filter((l) => !PREP.some((re) => re.test(l)))
       // workingDirectory / jobEnv / prep 給 --run 用:照 CI 的目錄與環境跑;prep = 這個 job 的準備步驟(本機要先做過)
       const workingDirectory = step['working-directory'] ?? job?.defaults?.run?.['working-directory'] ?? null
-      const prep = [...new Set(jobSteps.flatMap((s) => commandLines(s.run).filter((l) => PREP.some((re) => re.test(l)))))]
+      // 前置 = 它等的 job 的準備步驟 + 自己的;artifact 打包 / 還原那兩行不列(本機沒有 artifact,前一段的建置就是它的本機等價)
+      const prep = [...new Set([...upstreamSteps, ...jobSteps].flatMap((s) => commandLines(s.run).filter((l) => PREP.some((re) => re.test(l)) && !ARTIFACT_TRANSPORT.test(l))))]
       // 同一個 job 的 uses: 步驟簽出到的資料夾(actions/checkout with.path;例 verify-authority-candidate 的 trusted / candidate):只在 CI 有
       const checkoutDirs = jobSteps.filter((s) => typeof s.uses === 'string' && typeof s.with?.path === 'string').map((s) => ({ dir: s.with.path.replace(/\/+$/, ''), by: `${s.name ?? s.uses}(${s.uses},path: ${s.with.path})` }))
       steps.push({ job: jobKey, jobName: job.name ?? jobKey, matrix, if: step.if ?? null, step: step.name ?? '(沒有名字)', commands, buildsStorybook, browser, functions: shellFunctions(step.run), env: step.env ?? null, jobEnv: job?.env ?? null, workingDirectory, prep, checkoutDirs })
@@ -753,7 +770,9 @@ export function workflowChanges(oldDoc, newDoc) {
  * 一個可略過的 job 要跑,只要任一成立:
  *   ci.yml 裡這個 job 的定義改了;瀏覽器 job 遇到產品建置輸入(PRODUCT_INPUTS);每一步都經過的 shell 包裝(defaults.run.shell)的程式改了;
  *   它的任一行檢查指令讀的範圍(readsOfLine)含改到的檔、用到的 npm 別名改了、掃整個 repo、或有對不出它讀什麼的指令(保守);
- *   準備步驟(PREP)跑的程式本身(import 閉包)改了 —— 準備步驟的隱含輸入是 lock(GLOBAL)與產品建置輸入,上面已算。
+ *   準備步驟(PREP)跑的程式本身(import 閉包)改了 —— 準備步驟的隱含輸入是 lock(GLOBAL)與產品建置輸入,上面已算;
+ *   替它建置的上游 job(buildUpstreams;BL-499 起瀏覽器 job 等 build-browser-artifact)的定義改了、或那個 job 的準備步驟跑的程式改了 ——
+ *   建置不在自己的步驟裡,改到建置腳本(例 gen-build-info.mjs)仍要選到吃那份建置的 job。
  * 全套(每個可略過的 job 都跑):呼叫端的理由、GLOBAL、package.json 的 scripts 以外欄位、ci.yml 的 jobs 以外或 ci-scope / verify 兩個 job 改了、
  *   選 job 的程式本身改了,以及**分類不到的路徑**:沒有任何一個 job 的任何一行(或準備步驟、shell 包裝)讀到它、也不是 GLOBAL / 產品建置輸入 /
  *   ci.yml / package.json —— 對照表不知道誰會讀它,寧多勿少。
@@ -780,6 +799,17 @@ export function selectJobs({ files, doc, self = {}, full = [] }) {
     for (const f of shell ? scriptsOfCommand(String(shell).replace('{0}', '')).files : []) importClosure(f, shellClosure)
     for (const f of files) if (shellClosure.has(f)) { classified.add(f); add(`每一步都經過的 shell 包裝改了(${f})`) }
     if (self.workflowJobs?.has(key)) add('ci.yml 裡這個 job 的定義改了')
+    for (const up of buildUpstreams(doc, job)) {
+      if (self.workflowJobs?.has(up)) add(`ci.yml 裡它等的 job ${up} 的定義改了`)
+      for (const step of jobs[up]?.steps ?? []) {
+        for (const line of commandLines(step.run)) {
+          if (!PREP.some((re) => re.test(line))) continue
+          const closure = new Set()
+          for (const f of scriptsOfCommand(line).files) importClosure(f, closure)
+          for (const f of files) if (closure.has(f)) { classified.add(f); add(`它等的 job ${up} 的準備步驟的程式改了(${f})`) }
+        }
+      }
+    }
     if (job?.env?.GOVERNANCE_BROWSER_REQUIRED === '1' && productInputs.length) add(`產品原始碼 / 建置設定改了(${productInputs.length} 個,例 ${productInputs[0]})`)
     for (const step of job?.steps ?? []) {
       const functions = shellFunctions(step.run)
@@ -1030,7 +1060,8 @@ export const CI_ONLY_ENV = /\$\{\{\s*(?:toJSON\(\s*needs\s*\)|needs\.|runner\.te
  * 前提成立就照跑:SKIP 只看環境,不看步驟的結果,所以前提成立時的真紅照樣是 FAIL。
  */
 // (a) 沙箱裡讀系統憑證庫(node:tls 的系統憑證 API)時 node 每張憑證印一行;只認這一句完整格式,別的雜訊不認
-export const TRUST_SETTINGS_NOISE = /^ERROR: failed to copy trust settings of system certificate-\d+$/
+// 判準住 scripts/lib/output-summary.mjs(BL-495:摘要略過同一句雜訊,兩邊讀同一條);這裡轉出,舊的 import 路徑照樣可用
+export { TRUST_SETTINGS_NOISE }
 // 特徵字串用片段拼:本檔自己不得含特徵全文,否則所有 import 本檔的步驟都會被判成需要該前提(0.1.0-beta.162 實測 7 步誤判)
 const SYSTEM_CA_READER = ['getCA', 'Certificates'].join('')
 export const ENV_PREREQS = Object.freeze({
@@ -1177,8 +1208,8 @@ export function runUnits(units, { logDir, root = ROOT, baseEnv = process.env, pr
     const status = exit === 0 ? 'OK' : 'FAIL'
     print(`${status === 'OK' ? 'OK  ' : 'FAIL'} ${label}(${seconds}s,exit ${exit})日誌:${logPath}`)
     if (status === 'FAIL') {
-      const tail = readFileSync(logPath, 'utf8').trimEnd().split('\n').slice(-5)
-      for (const line of tail) print(`       │ ${line}`)
+      // BL-495:印失敗行與其段落 + 最後幾行(scripts/lib/output-summary.mjs),不是只印最後 5 行 —— 違規清單、stack 常在最後 5 行之前;全文在 logPath
+      for (const line of formatSummary(readFileSync(logPath, 'utf8'), { path: logPath })) print(`       │ ${line}`)
     }
     results.push({ ...u, status, exit, seconds, logPath, scriptPath })
   }

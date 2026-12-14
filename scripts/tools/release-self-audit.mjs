@@ -82,6 +82,7 @@ import {
 } from './release-orchestrator.mjs'
 import { DEFENSE_MERGE_STOP, defenseMergeStop } from '../lib/defense-health.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
+import { MODE_IDS as FRESH_CONSUMER_MODES, ROUNDS as FRESH_CONSUMER_ROUNDS } from '../lib/registry-install-verification.mjs'
 
 const SELF_PATH = fileURLToPath(import.meta.url)
 const ROOT = resolve(dirname(SELF_PATH), '../..')
@@ -94,8 +95,11 @@ export const REQUIRED_SOURCES = Object.freeze(['git-worktree', 'preview-binding'
 export const INFO_SOURCES = Object.freeze(['product-visible-changes'])
 /** 量的是「那一刻的 HEAD」的項目:record.headSha 必須等於現在的 HEAD(產品指紋只給 preview-binding)。 */
 export const HEAD_BOUND_SOURCES = Object.freeze(['git-worktree', 'pr-checks', 'version-bump', 'fresh-consumer', 'defense-health'])
-// ci.yml 合併前那一關(verify-fresh-consumer job)的 check run 名稱;測試釘住它與 ci.yml 逐字一致。
-export const FRESH_CONSUMER_CHECK_NAME = 'Verify fresh consumer(packed release → mirror install → setup:all → build)'
+// ci.yml 合併前那一關(verify-fresh-consumer job)的 job 名稱;測試釘住它與 ci.yml 逐字一致。
+export const FRESH_CONSUMER_CHECK_NAME = 'Verify fresh consumer(packed release → setup:all → build)'
+// 0.1.0-beta.164(BL-514 / BL-516)起那一關是共用安裝驗證的 matrix(模式 × 回合),GitHub 的 check run 名 = 「<job 名> (<mode>, <round>)」,
+// 一格一個;要每一格都在這個 HEAD 上綠才算。名字的展開規則與 scripts/lib/ci-full-suite.mjs expectedCiJobNames 相同(測試逐字比對兩者)。
+export const FRESH_CONSUMER_CELL_NAMES = Object.freeze(FRESH_CONSUMER_MODES.flatMap((mode) => FRESH_CONSUMER_ROUNDS.map((round) => `${FRESH_CONSUMER_CHECK_NAME} (${mode}, ${round})`)))
 export const BLOCK_MARKER = 'RELEASE-SELF-AUDIT BLOCKER'
 const MAX_RECORD_BYTES = 1024 * 1024
 // @value-role: output-cap — 證據裡最多列幾條路徑 / check(其餘只算數量),不影響判定
@@ -437,10 +441,16 @@ export function readVersionBumpLive({ headSha }) {
 
 const VERSION_BUMP_EVIDENCE_KEYS = Object.freeze(['version', 'tag', 'publishedState', 'tagCommitSha', 'headDigest', 'tagDigest', 'reason'])
 
-/** fresh-consumer 的正式讀回:這個 HEAD 上那一關的 check run(GitHub Checks API)。 */
+/** fresh-consumer 的正式讀回:這個 HEAD 上那一關每一格的 check run(GitHub Checks API 以名字逐字查;任一格讀不到 = 整個讀不到)。 */
 export function readFreshConsumerCheckLive({ headSha }) {
   const workflow = loadReleaseWorkflow()
-  return readCommitCheckRuns({ repository: workflow.automation.repository, headSha, name: FRESH_CONSUMER_CHECK_NAME })
+  const rows = []
+  for (const name of FRESH_CONSUMER_CELL_NAMES) {
+    const runs = readCommitCheckRuns({ repository: workflow.automation.repository, headSha, name })
+    if (!Array.isArray(runs)) return null
+    rows.push(...runs)
+  }
+  return rows
 }
 
 /**
@@ -483,19 +493,23 @@ function defenseStopMessage(verdict, readout) {
 }
 
 /**
- * 判定(純函式;收集端與驗證端同一支):名字逐字、head 是這個 HEAD 的 check run 取最新一次(id 最大),
- * completed + success → ok。零筆 = missing(零筆不是全綠);讀不到(null)= unreadable。
+ * 判定(純函式;收集端與驗證端同一支):每一格(FRESH_CONSUMER_CELL_NAMES)各自取名字逐字、head 是這個 HEAD 的最新一次(id 最大);
+ * 全部 completed + success → ok。任一格零筆 = missing(零筆不是全綠;只剩舊的單一名字也算零筆)、任一格紅 = failed、任一格在跑 = pending;
+ * 讀不到(null)= unreadable。run = 判定依據的那一格(紅 / 在跑的第一格;全綠時第一格)。
  */
 export function classifyFreshConsumerCheck({ headSha, checkRuns }) {
   if (!Array.isArray(checkRuns)) return { status: 'unresolved', reason: 'unreadable', run: null }
-  const run = checkRuns
-    .filter((row) => row?.name === FRESH_CONSUMER_CHECK_NAME && row?.headSha === headSha)
-    .sort((left, right) => Number(right.id) - Number(left.id))[0] ?? null
-  if (!run) return { status: 'unresolved', reason: 'missing', run: null }
-  if (String(run.status).toLowerCase() !== 'completed') return { status: 'unresolved', reason: 'pending', run }
-  return String(run.conclusion).toLowerCase() === 'success'
-    ? { status: 'ok', reason: 'passed', run }
-    : { status: 'unresolved', reason: 'failed', run }
+  const latest = FRESH_CONSUMER_CELL_NAMES.map((name) => ({
+    name,
+    run: checkRuns.filter((row) => row?.name === name && row?.headSha === headSha).sort((left, right) => Number(right.id) - Number(left.id))[0] ?? null,
+  }))
+  const missing = latest.filter((cell) => !cell.run)
+  if (missing.length) return { status: 'unresolved', reason: 'missing', run: null, cells: missing.map((cell) => cell.name) }
+  const failed = latest.find((cell) => String(cell.run.status).toLowerCase() === 'completed' && String(cell.run.conclusion).toLowerCase() !== 'success')
+  if (failed) return { status: 'unresolved', reason: 'failed', run: failed.run }
+  const pending = latest.find((cell) => String(cell.run.status).toLowerCase() !== 'completed')
+  if (pending) return { status: 'unresolved', reason: 'pending', run: pending.run }
+  return { status: 'ok', reason: 'passed', run: latest[0].run }
 }
 
 function freshConsumerMessage(verdict) {
@@ -503,8 +517,8 @@ function freshConsumerMessage(verdict) {
   switch (verdict.reason) {
     case 'passed': return `這個 HEAD 上「全新專案(本 commit 打包 → 空資料夾 → setup:all → build)」那一關綠${at}`
     case 'pending': return `這個 HEAD 上全新專案那一關還在跑${at}`
-    case 'failed': return `這個 HEAD 上全新專案那一關紅(${verdict.run?.conclusion ?? '?'})${at}:下游照 README 建專案會停在同一步`
-    case 'missing': return '這個 HEAD 上沒有全新專案那一關的紀錄(還沒推、CI 沒跑到,或名字變了)—— 零筆不是綠'
+    case 'failed': return `這個 HEAD 上全新專案那一關有一格紅(${verdict.run?.name ?? '?'}:${verdict.run?.conclusion ?? '?'})${at}:下游照 README 建專案會停在同一步`
+    case 'missing': return `這個 HEAD 上全新專案那一關少了 ${verdict.cells?.length ?? '?'} 格的紀錄(還沒推、CI 沒跑到,或名字變了)—— 零筆不是綠`
     default: return '讀不到這個 HEAD 的全新專案那一關 —— 讀不到不等於沒問題'
   }
 }

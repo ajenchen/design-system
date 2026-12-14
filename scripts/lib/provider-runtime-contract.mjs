@@ -648,6 +648,12 @@ export function validateHookRegistrationSemantics(registrations) {
     for (const [groupIndex, group] of groups.entries()) {
       const tokens = group.matcher ? group.matcher.split('|') : []
       if (new Set(tokens).size !== tokens.length) throw new Error(`${event}[${groupIndex}].matcher contains a duplicate matcher token`)
+      // async(BL-498):harness 不等這一群跑完、下一步照走。只准整群都是 activation telemetry-opt-in 的 hook ——
+      // 只寫遙測、之後由技能讀;寫功能狀態的(例 stop_passive_logging.sh 的 score-history 下一回合就有人讀)不准,
+      // 2026-12-14 實測 async 時下一回合讀不到(governance/planning/2026-12-14-bl498-hook-latency-measurement.md)。
+      if (group.async === true && !group.hooks.every((descriptor) => descriptor.activation === 'telemetry-opt-in')) {
+        throw new Error(`${event}[${groupIndex}] async is allowed only when every hook in the group is activation telemetry-opt-in`)
+      }
       for (const descriptor of group.hooks) {
         const identity = `hook:${descriptor.hook}`
         if (descriptors.has(identity)) throw new Error(`${event} contains duplicate/ambiguous descriptor ${identity}; combine its matcher into one canonical registration`)

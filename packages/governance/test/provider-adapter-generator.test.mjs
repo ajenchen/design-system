@@ -38,7 +38,7 @@ import {
   validateHookRegistrations as validateRuntimeHookRegistrations,
   validateProviderRegistryDocument as validateRuntimeProviderRegistry,
 } from '../../../scripts/lib/provider-runtime-validation.mjs'
-import { validateProviderRegistrySemantics } from '../../../scripts/lib/provider-runtime-contract.mjs'
+import { validateHookRegistrationSemantics, validateProviderRegistrySemantics } from '../../../scripts/lib/provider-runtime-contract.mjs'
 
 // 「等某件事發生」的上限只有一個來源 = harness 執行器的逾時(infra/governance/providers/harness-registry.json 的
 // runner.defaultTimeoutMs,run-harnesses 用同一個數字殺掉整支測試)。2026-11-04 之前這裡各自寫死 3 / 2 / 1.5 秒:
@@ -176,6 +176,33 @@ test('Claude and Codex mechanically project the complete compatible hook corpus'
     assert.equal(commands.every((command) => command.includes(' -u NODE_OPTIONS ')), true)
   }
   assert.deepEqual(verifyEligibility(), [])
+})
+
+// BL-498:registrations.json 群組 async → provider 有「不等這一群」的欄位(materializer asyncHandlerField)才寫,沒有就照常同步。
+// 對照:登記拿掉 async → 三份設定都沒有;provider 沒宣告欄位(codex)→ 不寫;寫功能狀態的群組標 async → 驗證擋。
+test('BL-498: an async hook group reaches only providers that declare an async handler field', () => {
+  const asyncFlags = (hooks) => Object.values(hooks).flatMap((groups) => groups.flatMap((group) => group.hooks.map((handler) => handler.async === true)))
+  const asyncGroups = Object.entries(hookRegistrations.hooks).flatMap(([event, groups]) => groups.filter((group) => group.async === true).map((group) => ({ event, group })))
+  assert.ok(asyncGroups.length > 0, '登記表至少要有一個 async 群組,否則下面全是空斷言')
+  assert.ok(asyncGroups.every(({ group }) => group.hooks.every((descriptor) => descriptor.activation === 'telemetry-opt-in')))
+  const claude = buildProviderHookView({ providerId: 'claude' })
+  const plugin = buildClaudePluginHookView()
+  const codex = buildProviderHookView({ providerId: 'codex' })
+  for (const view of [claude, plugin]) assert.equal(asyncFlags(view.config.hooks).filter(Boolean).length, asyncGroups.length)
+  assert.equal(asyncFlags(codex.config.hooks).filter(Boolean).length, 0)
+  assert.equal(Object.values(codex.config.hooks).flat().flatMap((group) => group.hooks).some((handler) => 'async' in handler), false)
+
+  const handler = { type: 'command', command: 'node x.mjs', argv: ['node', 'x.mjs'], async: true }
+  const hooks = { PostToolUse: [{ matcher: 'Skill', hooks: [handler] }] }
+  assert.equal(materializeProviderHookConfig({ providerId: 'codex', hooks, description: 'd' }).hooks.PostToolUse[0].hooks[0].async, undefined)
+  assert.equal(materializeProviderHookConfig({ providerId: 'claude', hooks }).hooks.PostToolUse[0].hooks[0].async, true)
+  const { async: _drop, ...syncHandler } = handler
+  assert.equal(materializeProviderHookConfig({ providerId: 'claude', hooks: { PostToolUse: [{ matcher: 'Skill', hooks: [syncHandler] }] } }).hooks.PostToolUse[0].hooks[0].async, undefined)
+
+  const misused = structuredClone(hookRegistrations)
+  const passive = misused.hooks.Stop.find((group) => group.hooks.some((descriptor) => descriptor.hook === 'stop_passive_logging.sh'))
+  passive.async = true
+  assert.throws(() => validateHookRegistrationSemantics(misused), /async is allowed only when every hook in the group is activation telemetry-opt-in/)
 })
 
 test('root and Claude plugin hook projections remove startup injection before Node launches', async (t) => {

@@ -128,6 +128,7 @@
     "test:datatable-column-divider": "node scripts/gates/browser/data-table-column-divider-invariant.mjs && node scripts/gates/browser/data-table-column-divider-invariant.mjs --selftest",
     "test:storybook-static-snapshot": "node scripts/tests/lib/test-storybook-static-snapshot.mjs",
     "test:launch-browser": "node scripts/tests/lib/test-launch-browser.mjs",
+    "test:browser-build-artifact": "node scripts/tests/lib/test-browser-build-artifact.mjs",
     "test:static-route-fallback": "node scripts/tests/lib/test-static-route-registry.mjs",
     "test:open-story": "node scripts/tests/test-open-story.mjs --require-storybook-build",
     "test:overlay-footer-gutter": "npm run test:overlay-footer-gutter-scan && npm run test:overlay-footer-gutter-breaks",

@@ -255,6 +255,8 @@ test('clean authority plugin cache projects all canonical Claude registrations a
             ...viewGroupIdArgv(event, registrations.hooks[event][groupIndex]),
             '--target-role', 'ds-author',
           ]).slice(1),
+          // 登記表群組標 async(只准遙測群,BL-498)→ Claude 外掛設定的 handler 帶 async: true,其餘不帶。
+          ...(registrations.hooks[event][groupIndex].async === true ? { async: true } : {}),
         }],
       },
     )

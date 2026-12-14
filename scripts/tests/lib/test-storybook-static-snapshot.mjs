@@ -23,7 +23,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, wr
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { snapshotStorybookStatic, StorybookBuildNotStableError, sweepStaleSnapshots } from '../../lib/storybook-static-snapshot.mjs'
+import { snapshotStorybookStatic, StorybookBuildNotStableError, sweepStaleSnapshots, uncommittedPaths } from '../../lib/storybook-static-snapshot.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
 
@@ -123,6 +123,34 @@ try {
     assert.match(head, /^[0-9a-f]{40}$/, '測試本身要拿得到 git HEAD(拿不到就不是在驗優先序)')
     const info = JSON.parse(readFileSync(join(src, 'build-info.json'), 'utf8'))
     assert.equal(info.commit, head, `commit 應是樹的 HEAD ${head.slice(0, 9)},實得 ${String(info.commit).slice(0, 9)}(= GITHUB_SHA 就是舊的代理)`)
+  })
+  // 2026-12-14(BL-499):build-info.json 另記建置當時的未提交改動(dirty),新鮮度守衛 commit = HEAD 時只比這些檔。
+  check('gen-build-info.mjs 的 dirty = 建置當時這棵樹跟 HEAD 不同的檔(同一支 uncommittedPaths;讀得到就是陣列)', () => {
+    fixture(null)
+    const r = spawnSync(process.execPath, ['--', GEN_BUILD_INFO, `--dir=${src}`], { encoding: 'utf8' })
+    assert.equal(r.status, 0, `gen-build-info.mjs --dir 失敗:${r.stderr}`)
+    const info = JSON.parse(readFileSync(join(src, 'build-info.json'), 'utf8'))
+    assert.ok(Array.isArray(info.dirty), `dirty 應是陣列(這棵樹讀得到 git),實得 ${JSON.stringify(info.dirty)}`)
+    assert.deepEqual(info.dirty, uncommittedPaths(REPO), 'dirty 應等於同一時刻 uncommittedPaths(REPO)')
+  })
+  check('uncommittedPaths:改過的 / 新增未追蹤的 / 刪掉的 / 改名的新舊兩邊都列,.gitignore 的不列;不是 git 樹 → null(不是空陣列)', () => {
+    const repo = join(work, 'dirty-repo')
+    const git = (...args) => { const g = spawnSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', ...args], { cwd: repo, encoding: 'utf8' }); assert.equal(g.status, 0, g.stderr); return g.stdout }
+    mkdirSync(join(repo, 'src'), { recursive: true })
+    git('init', '-q')
+    for (const name of ['kept.ts', 'edited.ts', 'gone.ts', 'old-name.ts']) writeFileSync(join(repo, 'src', name), `// ${name}\n`)
+    writeFileSync(join(repo, '.gitignore'), 'dist/\n')
+    git('add', '-A'); git('commit', '-q', '-m', 'base')
+    assert.deepEqual(uncommittedPaths(repo), [], '剛提交完 = 沒有未提交改動')
+    writeFileSync(join(repo, 'src', 'edited.ts'), '// changed\n')
+    rmSync(join(repo, 'src', 'gone.ts'))
+    git('mv', 'src/old-name.ts', 'src/new-name.ts')
+    writeFileSync(join(repo, 'src', 'brand-new.ts'), '// new\n')
+    mkdirSync(join(repo, 'dist'), { recursive: true }); writeFileSync(join(repo, 'dist', 'out.js'), '// ignored\n')
+    assert.deepEqual(uncommittedPaths(repo), ['src/brand-new.ts', 'src/edited.ts', 'src/gone.ts', 'src/new-name.ts', 'src/old-name.ts'])
+    assert.deepEqual(uncommittedPaths(repo, ['src/edited.ts']), ['src/edited.ts'], '給 pathspec 只看那幾個路徑')
+    const notRepo = join(work, 'not-a-repo'); mkdirSync(notRepo, { recursive: true })
+    assert.equal(uncommittedPaths(join(notRepo, 'missing-dir')), null)
   })
   check('有清單、檔案完整 → 放行,每個檔都核對過,沒有多餘的說明', () => {
     signedFixture()
