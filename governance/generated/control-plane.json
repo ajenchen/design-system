@@ -2487,12 +2487,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2ae0e3d194c08615e96e54b46fe0ef9e49f587895bff1c7fde67589e5c129fcb",
+      "hash": "sha256:3f6eca147fa50fa5767ec466899a52da6ae10b13d061d17534059d756809f544",
       "id": "product-template-readme",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "template/ds-product-template/README.md",
-      "size": 35995,
+      "size": 36007,
       "type": "file"
     },
     {
@@ -2710,7 +2710,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 1,
-      "hash": "sha256:fc114508a7493af03b43f6485219f83fec1599dc5a7ea278ba2529e0fc89fc9d",
+      "hash": "sha256:bbe09bc9213a801b0314a6823ed685ab6fb44f44481fc71abe027d872274c39b",
       "id": "provider-neutral-merge-point-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
