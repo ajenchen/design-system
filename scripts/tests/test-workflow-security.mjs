@@ -17,7 +17,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import test from 'node:test'
+import test, { after } from 'node:test'
 import {
   runGovernanceAnchorVersionProjection,
   withGovernanceAnchorVersionProjection,
@@ -855,6 +855,61 @@ test('rejects GitHub release publication without digest readback', () => {
   assert.ok(audit(base, trustedPublisher, githubPublisher).some(finding => finding.rule === 'WF-RELEASE-EVIDENCE'))
 })
 
+// ── 0.1.0-beta.164 hotfix(BL-514 規格核對必修):release.yml 打包 → 八格 matrix 驗證 → 發布 ──────────────────────────
+// 兩面:現行 release.yml 綠;拿掉 publish-npm 對驗證 job 的 needs、發布 job 自己重新打包、matrix 少一格、驗證格拿到 id-token → 各自指名紅。
+// 「拿掉 needs」同時讓 GOV-NPM-PUBLISH-001(auditNpmPublishVerification,同一支判定)紅:見下方 DS release 那幾題。
+const releaseVerifyNeeds = '    needs: [resolve-release-request, pack-release, verify-release-install]\n'
+const releaseWithoutVerifyNeed = (release) => {
+  assert.equal(release.split(releaseVerifyNeeds).length, 2, 'publish-npm must need verify-release-install on exactly one line')
+  return release.replace(releaseVerifyNeeds, '    needs: [resolve-release-request, pack-release]\n')
+}
+const releaseRules = (sources) => audit(sources).filter(finding => finding.file === '.github/workflows/release.yml').map(finding => finding.rule)
+
+test('release.yml split: the current pack → verify matrix → publish shape is green', () => {
+  assert.deepEqual(releaseRules(base), [])
+})
+
+test('release.yml split: publish-npm without verify-release-install in needs is red', () => {
+  const findings = audit({ ...base, '.github/workflows/release.yml': releaseWithoutVerifyNeed(base['.github/workflows/release.yml']) })
+  assert.ok(findings.some(finding => finding.rule === 'WF-RELEASE-VERIFY' && /publish-npm must need verify-release-install/.test(finding.message)), JSON.stringify(findings))
+})
+
+test('release.yml split: the publish job re-packing or rebuilding on its own is red', () => {
+  const release = base['.github/workflows/release.yml']
+  const publishStep = '      - name: Publish through npm Trusted Publishing and verify registry provenance\n'
+  assert.equal(release.split(publishStep).length, 2)
+  for (const repack of [
+    '      - name: Pack again inside the publish job\n        run: node scripts/tools/run-verified-npm.mjs -- pack ./packages/design-system --pack-destination release-artifacts --json --ignore-scripts\n\n',
+    '      - name: Pack again inside the publish job\n        run: npm pack ./packages/design-system --pack-destination release-artifacts\n\n',
+    '      - name: Rebuild inside the publish job\n        run: npm run --silent build:lib\n\n',
+  ]) {
+    const rules = releaseRules({ ...base, '.github/workflows/release.yml': release.replace(publishStep, `${repack}${publishStep}`) })
+    assert.ok(rules.includes('WF-RELEASE-EVIDENCE'), `${repack.trim()}: ${rules.join(', ')}`)
+  }
+  // 發布 job 不先以 pack-release 的 digest 重驗,直接發
+  const noDigest = release.replace(
+    '          --expected "${{ needs.pack-release.outputs.release_set_sha256 }}"\n\n      - name: Publish through npm Trusted Publishing',
+    '          --expected "$UNBOUND_DIGEST"\n\n      - name: Publish through npm Trusted Publishing',
+  )
+  assert.notEqual(noDigest, release)
+  assert.ok(releaseRules({ ...base, '.github/workflows/release.yml': noDigest }).includes('WF-RELEASE-EVIDENCE'))
+})
+
+test('release.yml split: a matrix missing a mode or a round, or a verification cell holding id-token, is red', () => {
+  const release = base['.github/workflows/release.yml']
+  for (const [from, to] of [
+    ['        mode: [https-auth, http-closed, official-direct, official-proxy]\n', '        mode: [https-auth, http-closed, official-direct]\n'],
+    ['        round: [fresh, upgrade]\n', '        round: [fresh]\n'],
+  ]) {
+    assert.equal(release.split(from).length, 2, from)
+    assert.ok(releaseRules({ ...base, '.github/workflows/release.yml': release.replace(from, to) }).includes('WF-RELEASE-VERIFY'), to)
+  }
+  const verifyPermissions = '    timeout-minutes: 25\n    permissions:\n      contents: read\n    strategy:\n'
+  assert.equal(release.split(verifyPermissions).length, 2)
+  const oidcCell = release.replace(verifyPermissions, '    timeout-minutes: 25\n    permissions:\n      contents: read\n      id-token: write\n    strategy:\n')
+  assert.ok(releaseRules({ ...base, '.github/workflows/release.yml': oidcCell }).includes('WF-RELEASE-PRIVILEGE'))
+})
+
 // ── BL-514(0.1.0-beta.164):發布到 npm 之前的共用安裝驗證(GOV-NPM-PUBLISH-001)────────────────────────────────
 // 判定只住 scripts/governance-check.mjs(產品 repo 的 governance:check 跑同一支);DS 自己的 workflows 由 auditRepository
 // 以 --npm-publish-verification 呼叫同一支。這裡的 fixture 三面(有發布沒呼叫 → 紅 / 有呼叫 → 綠 / 沒發布 → 不適用)、
@@ -934,9 +989,26 @@ function publishRepository(t, files) {
   }
   return directory
 }
-function judgePublishes(directory, checker = governanceCheckPath) {
-  const run = spawnSync(process.execPath, [checker, '--repo', directory, '--npm-publish-verification', '--json'], { encoding: 'utf8' })
+// 子行程要跑的臨時程式都住固定路徑:突變測試的 checker(每個突變依序覆寫同一個檔,下方 mutants 那題)與抽出來的 YAML 子集(YAML 那題)。
+// harness 來源審查器(infra/governance/lib/harness-source-inventory.mjs)只認 node 參數是寫死的字串或 `'--', <追得到的 const 路徑>`
+//(nodePreScriptArgvState;函式參數傳進來的路徑 = unreviewable Node pre-script argv),也不准 import() 非寫死的路徑(dynamic module loading)
+// —— 兩條都會讓治理控制面與夜間 harness 整支紅(0.1.0-beta.164 hotfix)。
+const scratchCheckerRoot = realpathSync(mkdtempSync(join(tmpdir(), 'npm-publish-checker-scratch-')))
+const mutantCheckerPath = join(scratchCheckerRoot, 'scripts', 'governance-check.mjs')
+const yamlSubsetRunnerPath = join(scratchCheckerRoot, 'yaml-subset-runner.mjs')
+after(() => rmSync(scratchCheckerRoot, { recursive: true, force: true }))
+function judgePublishes(directory, { mutant = false } = {}) {
+  const run = spawnSync(process.execPath, ['--', mutant ? mutantCheckerPath : governanceCheckPath, '--repo', directory, '--npm-publish-verification', '--json'], { encoding: 'utf8' })
   assert.ok([0, 1].includes(run.status), `the judgment must run (exit ${run.status}): ${run.stderr}`)
+  const report = JSON.parse(run.stdout)
+  assert.equal(report.ok, run.status === 0)
+  return report
+}
+// 產品 repo 的 governance:check 走的是完整模式(不帶 --npm-publish-verification):GOV-NPM-PUBLISH-001 要經 governance-check.mjs
+// 「完整檢查照樣跑同一支」那段接進診斷。這裡只看那一條規則;fixture 不是受管 repo,其他規則的紅與本題無關。
+function judgeFullCheck(directory, { mutant = false } = {}) {
+  const run = spawnSync(process.execPath, ['--', mutant ? mutantCheckerPath : governanceCheckPath, '--repo', directory, '--json', '--hooks-off'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  assert.ok([0, 1].includes(run.status), `the full check must run (exit ${run.status}): ${run.stderr}`)
   const report = JSON.parse(run.stdout)
   assert.equal(report.ok, run.status === 0)
   return report
@@ -977,10 +1049,8 @@ test('GOV-NPM-PUBLISH-001 recognizes the DS release workflow (node script that c
   const current = judgePublishes(publishRepository(t, { '.github/workflows/release.yml': release, 'scripts/tools/release-npm-publish.mjs': publisher }))
   expectVerified(current)
   assert.deepEqual(current.publishes.map((publish) => publish.forms), [['node scripts/tools/release-npm-publish.mjs (calls npm publish)']])
-  const start = release.indexOf('      - name: Verify the packed release installs through a registry before publishing')
-  const end = release.indexOf('      - name: Publish through npm Trusted Publishing')
-  assert.ok(start > 0 && end > start, 'release.yml must keep the shared verification step right before npm publish')
-  const withoutVerification = release.slice(0, start) + release.slice(end)
+  // 0.1.0-beta.164 hotfix 起驗證在另一個 job(八格 matrix),publish-npm 經 needs 認它:拿掉那一條 needs → 紅(驗證 job 還在檔裡也一樣)
+  const withoutVerification = releaseWithoutVerifyNeed(release)
   expectUnverified(judgePublishes(publishRepository(t, { '.github/workflows/release.yml': withoutVerification, 'scripts/tools/release-npm-publish.mjs': publisher })), ['Publish through npm Trusted Publishing and verify registry provenance'])
   // 只認字面 npm publish 的判定會把這個流程當成「不適用」:發布腳本不在 → 認不出是發布
   const unseen = judgePublishes(publishRepository(t, { '.github/workflows/release.yml': withoutVerification }))
@@ -1120,13 +1190,15 @@ test('GOV-NPM-PUBLISH-001 treats a workflow it cannot read as an instrument fail
   assert.match(brokenPackage.diagnostics[0].evidence, /not valid JSON/)
 })
 
-test('GOV-NPM-PUBLISH-001 YAML subset reads every workflow in this repository exactly as js-yaml does', async (t) => {
+test('GOV-NPM-PUBLISH-001 YAML subset reads every workflow in this repository exactly as js-yaml does', async () => {
   const source = readFileSync(governanceCheckPath, 'utf8')
   const start = source.indexOf('const workflowLineKey = Symbol(')
   const end = source.indexOf('function shellCommands(')
   assert.ok(start > 0 && end > start, 'the YAML subset must stay between workflowLineKey and shellCommands')
-  const directory = publishRepository(t, { 'yaml-subset.mjs': `${source.slice(start, end)}\nexport { parseWorkflowYaml }\n` })
-  const { parseWorkflowYaml } = await import(join(directory, 'yaml-subset.mjs'))
+  // 抽出的子集在子行程裡讀:從標準輸入收 [標籤, 文字],輸出 [標籤, 讀出來的值](undefined 寫成 null,與 normalize 同義)
+  writeFileSync(yamlSubsetRunnerPath, `import { readFileSync } from 'node:fs'\n${source.slice(start, end)}\n`
+    + "const texts = JSON.parse(readFileSync(0, 'utf8'))\n"
+    + 'process.stdout.write(JSON.stringify(texts.map(([label, text]) => [label, parseWorkflowYaml(text)]), (key, value) => (value === undefined ? null : value)))\n')
   const { load } = await import('js-yaml')
   const normalize = (value) => {
     if (value === null || value === undefined) return null
@@ -1140,7 +1212,11 @@ test('GOV-NPM-PUBLISH-001 YAML subset reads every workflow in this repository ex
   texts.push(['product release fixture', productRelease(productVerifyStep)])
   texts.push(['YAML forms', 'on:\n  push: {branches: [main, "release/*"]}\nanchors:\n  base: &base\n    a: \'it\'\'s\'\n  copy: *base\nfolded: >-\n  one\n  two\n\n  three\nliteral: |+\n  keep\n\nquoted: "a\\tb \\u00e9"\nplain: one\n  two\nlist:\n- a\n- - b\n  - c\n'])
   assert.ok(texts.length >= 17, `expected every repository workflow, got ${texts.length}`)
-  for (const [label, text] of texts) assert.deepEqual(normalize(parseWorkflowYaml(text)), normalize(load(text)), label)
+  const run = spawnSync(process.execPath, ['--', yamlSubsetRunnerPath], { input: JSON.stringify(texts), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  assert.equal(run.status, 0, `the extracted YAML subset must run: ${run.stderr}`)
+  const parsed = new Map(JSON.parse(run.stdout))
+  assert.equal(parsed.size, texts.length)
+  for (const [label, text] of texts) assert.deepEqual(normalize(parsed.get(label)), normalize(load(text)), label)
 })
 
 test('GOV-NPM-PUBLISH-001 mutants: removing any part of the judgment turns these tests red', (t) => {
@@ -1171,7 +1247,7 @@ test('GOV-NPM-PUBLISH-001 mutants: removing any part of the judgment turns these
       id: 'node-script-publish-removed',
       from: 'events: javascriptPublishesToNpm(text) ?',
       to: 'events: false ?',
-      files: { '.github/workflows/release.yml': (() => { const release = readFileSync('.github/workflows/release.yml', 'utf8'); return release.slice(0, release.indexOf('      - name: Verify the packed release installs')) + release.slice(release.indexOf('      - name: Publish through npm Trusted Publishing')) })(), 'scripts/tools/release-npm-publish.mjs': readFileSync('scripts/tools/release-npm-publish.mjs', 'utf8') },
+      files: { '.github/workflows/release.yml': releaseWithoutVerifyNeed(readFileSync('.github/workflows/release.yml', 'utf8')), 'scripts/tools/release-npm-publish.mjs': readFileSync('scripts/tools/release-npm-publish.mjs', 'utf8') },
       expect: (report) => expectUnverified(report, ['Publish through npm Trusted Publishing and verify registry provenance']),
     },
     {
@@ -1181,24 +1257,50 @@ test('GOV-NPM-PUBLISH-001 mutants: removing any part of the judgment turns these
       files: { '.github/workflows/release.yml': productRelease() },
       expect: (report) => expectUnverified(report, productPublishSteps),
     },
+    // 產品 governance:check 完整模式實際走的接線(不帶 --npm-publish-verification):拿掉那一段,上面幾條只測專用模式的題目全綠,
+    // 只有這一條會紅 —— 完整模式跑「發布前沒驗證」的 fixture,報告裡必須有 GOV-NPM-PUBLISH-001 指名那一步。
+    {
+      id: 'full-check-wiring-removed',
+      from: 'const npmPublishVerification = npmPublishVerificationOfRepository(repo)\n'
+        + 'evidence.npmPublishVerification = {\n'
+        + '  workflows: npmPublishVerification.workflows,\n'
+        + '  publishSteps: npmPublishVerification.publishSteps,\n'
+        + '  verifiedPublishSteps: npmPublishVerification.verifiedPublishSteps,\n'
+        + '  applicable: npmPublishVerification.publishSteps > 0 || npmPublishVerification.diagnostics.length > 0,\n'
+        + '}\n'
+        + 'for (const item of npmPublishVerification.diagnostics) add(item.ruleId, item.severity, item.message, item.evidence)\n',
+      to: '',
+      full: true,
+      files: { '.github/workflows/r.yml': oneJob(['- name: Publish\n  run: npm publish dist/app.tgz']) },
+      expect: (report) => {
+        assert.equal(report.ok, false)
+        const rows = report.diagnostics.filter((diagnostic) => diagnostic.ruleId === 'GOV-NPM-PUBLISH-001')
+        assert.equal(rows.length, 1, JSON.stringify(report.diagnostics.map((diagnostic) => diagnostic.ruleId)))
+        assert.ok(rows[0].message.includes('step "Publish"') && rows[0].message.includes(verifierLine), rows[0].message)
+        assert.deepEqual(report.evidence.npmPublishVerification, { workflows: 1, publishSteps: 1, verifiedPublishSteps: 0, applicable: true })
+      },
+    },
   ]
-  const sandbox = publishRepository(t, {})
+  // 每個突變輪流覆寫同一個固定路徑的 checker(mutantCheckerPath;理由見 judgePublishes 上方)。
+  // 對照組:同一個位置先放未突變的原檔,題目必須照樣過 —— 證明「突變後紅」不是因為那個位置跑不起來。
+  mkdirSync(dirname(mutantCheckerPath), { recursive: true })
+  symlinkSync(join(repositoryRoot, 'scripts/lib'), join(dirname(mutantCheckerPath), 'lib'))
   for (const mutant of mutants) {
     assert.equal(source.split(mutant.from).length, 2, `${mutant.id}: the mutated source line must exist exactly once`)
+    const judge = mutant.full ? judgeFullCheck : judgePublishes
     const directory = publishRepository(t, mutant.files)
-    mutant.expect(judgePublishes(directory))
-    const checkerRoot = join(sandbox, mutant.id, 'scripts')
-    mkdirSync(checkerRoot, { recursive: true })
-    symlinkSync(join(repositoryRoot, 'scripts/lib'), join(checkerRoot, 'lib'))
-    writeFileSync(join(checkerRoot, 'governance-check.mjs'), source.replace(mutant.from, () => mutant.to))
-    assert.throws(() => mutant.expect(judgePublishes(directory, join(checkerRoot, 'governance-check.mjs'))), assert.AssertionError, `${mutant.id}: the test must turn red when this part of the judgment is removed`)
+    mutant.expect(judge(directory))
+    writeFileSync(mutantCheckerPath, source)
+    mutant.expect(judge(directory, { mutant: true }))
+    writeFileSync(mutantCheckerPath, source.replace(mutant.from, () => mutant.to))
+    assert.throws(() => mutant.expect(judge(directory, { mutant: true })), assert.AssertionError, `${mutant.id}: the test must turn red when this part of the judgment is removed`)
   }
 })
 
 test('audit:workflow-security runs the same judgment on this repository and turns red when release.yml loses the line', (t) => {
   assert.deepEqual(auditRepository(repositoryRoot).filter((finding) => finding.rule === 'WF-NPM-PUBLISH-VERIFY'), [])
   const release = readFileSync('.github/workflows/release.yml', 'utf8')
-  const withoutVerification = release.slice(0, release.indexOf('      - name: Verify the packed release installs')) + release.slice(release.indexOf('      - name: Publish through npm Trusted Publishing'))
+  const withoutVerification = releaseWithoutVerifyNeed(release)
   const candidate = publishRepository(t, { '.github/workflows/release.yml': withoutVerification, 'scripts/tools/release-npm-publish.mjs': trustedPublisher })
   assert.ok(auditRepository(candidate).some((finding) => finding.rule === 'WF-NPM-PUBLISH-VERIFY' && finding.file === '.github/workflows/release.yml'))
   const unrecognized = publishRepository(t, { '.github/workflows/release.yml': withoutVerification })

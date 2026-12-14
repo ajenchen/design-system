@@ -8,6 +8,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compareUtf8Bytes } from '../../lib/provider-lifecycle.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { MODE_IDS as INSTALL_MODE_IDS, ROUNDS as INSTALL_ROUNDS } from '../../lib/registry-install-verification.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const WORKFLOW_DIRS = ['.github/workflows', 'template/ds-product-template/.github/workflows']
@@ -394,13 +395,25 @@ export function auditWorkflowSources(sources, {
     }
   }
 
+  // 0.1.0-beta.164 hotfix(BL-514 規格核對必修):發布前的共用安裝驗證拆成平行 —— 打包(pack-release)→ 八格 matrix 驗證
+  // (verify-release-install)→ 發布(publish-npm)→ GitHub Release(publish-github-release)。release.yml 那段檔頭寫明要保住的性質;
+  // 本段逐條守:一次建置(只有 pack-release 建置 / 打包)、發的 = 驗的(每個下游 job 都以 pack-release 的 digest 重驗同一份 artifact)、
+  // 驗證任一格失敗就不發布(GOV-NPM-PUBLISH-001 經 needs 鏈判,見 auditNpmPublishVerification)、id-token 只在 publish-npm。
   const releaseFile = '.github/workflows/release.yml'
   const directRelease = sources[releaseFile] || ''
   const directReleaseJobs = workflowJobBlocks(directRelease)
   const directResolve = directReleaseJobs.get('resolve-release-request') || ''
-  const directNpm = directReleaseJobs.get('build-and-publish-npm') || ''
+  const directPack = directReleaseJobs.get('pack-release') || ''
+  const directVerify = directReleaseJobs.get('verify-release-install') || ''
+  const directNpm = directReleaseJobs.get('publish-npm') || ''
   const directGithub = directReleaseJobs.get('publish-github-release') || ''
   const directReleaseEvents = workflowEventNames(directRelease.split(/^jobs:\s*$/m)[0])
+  const packDigestCheck = /release-set\.mjs[\s\S]*--expected "\$\{\{ needs\.pack-release\.outputs\.release_set_sha256 \}\}"/
+  const packArtifact = /^\s+name:\s*\$\{\{ needs\.pack-release\.outputs\.artifact \}\}\s*$/m
+  // 下游 job 自己重建 / 重新打包 / 重綁 release set = 發出去的不再是驗過的那一份
+  const rebuildsRelease = /run-verified-npm\.mjs\s+--\s+pack\b|\b(?:npm|pnpm|yarn)\s+pack\b|--pack-only\b|\bbuild:lib\b|release-sbom\.mjs|product-template-scaffold-lock\.mjs|build-published-template-mirror\.mjs|build-release-bom\.mjs(?!\s+--verify)|--github-output\b|actions\/upload-artifact@/
+  // 第一個符合 pattern 的步驟位置(找不到 = -1)
+  const stepAt = (block, pattern) => workflowStepBlocks(block).findIndex(step => pattern.test(step))
   if (
     directReleaseEvents.length !== 1
     || directReleaseEvents[0] !== 'repository_dispatch'
@@ -408,24 +421,60 @@ export function auditWorkflowSources(sources, {
     || /^\s{2}(?:push|workflow_dispatch|pull_request):/m.test(directRelease)
   ) add(releaseFile, 'WF-RELEASE-TRIGGER', 'release must load only from protected-default repository_dispatch')
   if (
-    directReleaseJobs.size !== 3 || !directResolve || !directNpm || !directGithub
+    directReleaseJobs.size !== 5 || !directResolve || !directPack || !directVerify || !directNpm || !directGithub
     || !/^\s{4}if:\s*github\.ref == 'refs\/heads\/main'\s*$/m.test(directResolve)
     || !/test "\$event_commit" = "\$main_commit"/.test(directResolve)
     || !/test "\$tag_commit" = "\$main_commit"/.test(directResolve)
-  ) add(releaseFile, 'WF-RELEASE-IDENTITY', 'release must have exactly three jobs and bind event SHA plus exact tag to current main')
+  ) add(releaseFile, 'WF-RELEASE-IDENTITY', 'release must have exactly five jobs (resolve-release-request, pack-release, verify-release-install, publish-npm, publish-github-release) and bind event SHA plus exact tag to current main')
   if (
-    !needsJob(directNpm, 'resolve-release-request')
+    !needsJob(directPack, 'resolve-release-request')
+    || !/contents:\s*read/.test(directPack) || /id-token:\s*write|contents:\s*write|attestations:\s*write|^\s{4}environment:/m.test(directPack)
+    || !needsJob(directVerify, 'resolve-release-request') || !needsJob(directVerify, 'pack-release')
+    || !/contents:\s*read/.test(directVerify) || /id-token:\s*write|contents:\s*write|attestations:\s*write|^\s{4}environment:/m.test(directVerify)
+    || !needsJob(directNpm, 'resolve-release-request') || !needsJob(directNpm, 'pack-release')
     || !/^\s{4}environment:\s*\n\s{6}name:\s*npm-release\s*$/m.test(directNpm)
     || !/contents:\s*read/.test(directNpm) || !/id-token:\s*write/.test(directNpm)
     || /contents:\s*write|attestations:\s*write/.test(directNpm)
+    || (executableSource(directRelease).match(/id-token:\s*write/g) || []).length !== 1
     || !needsJob(directGithub, 'resolve-release-request')
-    || !needsJob(directGithub, 'build-and-publish-npm')
+    || !needsJob(directGithub, 'pack-release')
+    || !needsJob(directGithub, 'publish-npm')
     || !/actions:\s*read/.test(directGithub) || !/contents:\s*write/.test(directGithub)
     || /id-token:\s*write|attestations:\s*write/.test(directGithub)
-  ) add(releaseFile, 'WF-RELEASE-PRIVILEGE', 'npm OIDC and GitHub contents authority must remain in separate least-privilege jobs')
+  ) add(releaseFile, 'WF-RELEASE-PRIVILEGE', 'npm OIDC must live only in publish-npm, apart from the credential-free pack and install-verification jobs and the GitHub contents job')
+  // 發布前的共用安裝驗證:matrix = 共用驗證的模式 × 回合(唯一住處 registry-install-verification.mjs),每格先隔離自檢、
+  // 下載 pack-release 那一份並以它的 digest 重驗,再以該格的 mode / round 跑。publish-npm 的 needs 必須含本 job
+  // (少了它 GOV-NPM-PUBLISH-001 也會紅;這裡多指名 job,訊息直接說是哪一條 needs 掉了)。
+  {
+    const matrixList = (key) => (directVerify.match(new RegExp(`^\\s{8}${key}:\\s*\\[([^\\]\\n]*)\\]\\s*$`, 'm'))?.[1] ?? '')
+      .split(',').map(item => item.trim()).filter(Boolean)
+    const selfCheckAt = stepAt(directVerify, /registry-install-runner\.mjs --isolation-self-check --mode="\$MODE"/)
+    const verifyStepAt = stepAt(directVerify, /node scripts\/verify-registry-install\.mjs --candidate="\$candidates" --mode="\$MODE" --round="\$ROUND"/)
+    const verifyStep = workflowStepBlocks(directVerify)[verifyStepAt] || ''
+    const verifyRun = stepRunSource(verifyStep) || ''
+    const failures = [
+      matrixList('mode').join() !== INSTALL_MODE_IDS.join() && `matrix.mode must be exactly [${INSTALL_MODE_IDS.join(', ')}]`,
+      matrixList('round').join() !== INSTALL_ROUNDS.join() && `matrix.round must be exactly [${INSTALL_ROUNDS.join(', ')}]`,
+      /^\s{4}(?:if|continue-on-error):/m.test(directVerify) && 'the job may not carry if: or continue-on-error:',
+      !(selfCheckAt >= 0 && selfCheckAt < stepAt(directVerify, /npm run --silent setup:dependencies/) && selfCheckAt < stepAt(directVerify, packArtifact))
+        && 'each cell must run the isolation self-check before it installs dependencies or downloads the release set',
+      verifyStepAt < 0 && 'each cell must run node scripts/verify-registry-install.mjs --candidate="$candidates" --mode="$MODE" --round="$ROUND"',
+      verifyStepAt >= 0 && !(/^\s+MODE:\s*\$\{\{ matrix\.mode \}\}\s*$/m.test(verifyStep) && /^\s+ROUND:\s*\$\{\{ matrix\.round \}\}\s*$/m.test(verifyStep))
+        && 'MODE and ROUND must come from the matrix',
+      verifyStepAt >= 0 && !(/^\s+RELEASE_SET_SHA256:\s*\$\{\{ needs\.pack-release\.outputs\.release_set_sha256 \}\}\s*$/m.test(verifyStep)
+        && verifyRun.indexOf('release-set.mjs --artifacts "$artifacts" --expected "$RELEASE_SET_SHA256"') >= 0
+        && verifyRun.indexOf('release-set.mjs --artifacts "$artifacts" --expected "$RELEASE_SET_SHA256"') < verifyRun.indexOf('verify-registry-install.mjs'))
+        && 'each cell must re-verify the pack-release digest before it verifies the install',
+      !(stepAt(directVerify, packArtifact) >= 0 && stepAt(directVerify, packArtifact) < verifyStepAt) && 'each cell must download the pack-release artifact before it verifies',
+      rebuildsRelease.test(executableSource(directVerify)) && 'the verification job may not build, pack, or re-bind the release set',
+      !needsJob(directNpm, 'verify-release-install') && 'publish-npm must need verify-release-install',
+    ].filter(Boolean)
+    if (failures.length) add(releaseFile, 'WF-RELEASE-VERIFY', `the shared install verification must gate npm publish across every mode × round: ${failures.join('; ')}`)
+  }
   if (
     /NPM_TOKEN|NODE_AUTH_TOKEN|_authToken/.test(directRelease)
     || !/node scripts\/tools\/release-npm-publish\.mjs/.test(directNpm)
+    || (executableSource(directRelease).match(/node scripts\/tools\/release-npm-publish\.mjs/g) || []).length !== 1
     || !/npmResult\(npmCli,\s*\[\s*'publish',\s*archive,[\s\S]*'--provenance'/.test(releaseNpmPublisher)
     || !/existing\.kind === 'found'[\s\S]*validateRegistryPackage[\s\S]*continue/.test(releaseNpmPublisher)
     || !/existing\.kind !== 'missing'[\s\S]*npmResult\(npmCli,[\s\S]*waitForPublishedPackage/.test(releaseNpmPublisher)
@@ -435,18 +484,28 @@ export function auditWorkflowSources(sources, {
   ) add(releaseFile, 'WF-TRUSTED-PUBLISH', 'release must use tokenless direct npm publish --provenance with resumable three-package readback')
   if (
     (directRelease.match(/node scripts\/tools\/run-verified-npm\.mjs -- pack \.\/packages\//g) || []).length !== 3
-    || !/build-release-bom\.mjs/.test(directNpm)
-    || !/product-template-scaffold-lock\.mjs/.test(directNpm)
-    || !/release-set\.mjs[\s\S]*--github-output/.test(directNpm)
-    || !/release_set_sha256:\s*\$\{\{\s*steps\.release_set\.outputs\.sha256\s*\}\}/.test(directNpm)
-    || !/release-set\.mjs[\s\S]*--expected "\$\{\{ needs\.build-and-publish-npm\.outputs\.release_set_sha256 \}\}"/.test(directGithub)
+    || (directPack.match(/node scripts\/tools\/run-verified-npm\.mjs -- pack \.\/packages\//g) || []).length !== 3
+    || !/build-release-bom\.mjs/.test(directPack)
+    || !/product-template-scaffold-lock\.mjs/.test(directPack)
+    || !/release-set\.mjs[\s\S]*--github-output/.test(directPack)
+    || !/release_set_sha256:\s*\$\{\{\s*steps\.release_set\.outputs\.sha256\s*\}\}/.test(directPack)
+    || !/^\s{6}artifact:\s*release-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}\s*$/m.test(directPack)
+    || !/actions\/upload-artifact@[a-f0-9]{40}[^\n]*\n\s+with:\s*\n\s+name:\s*release-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}\s*\n\s+path:\s*release-artifacts\/\s*$/m.test(directPack)
+    // 發布 job 不建置、不打包:只下載 pack-release 那一份,以它的 digest 重驗,才交給發布器
+    || rebuildsRelease.test(executableSource(directNpm))
+    || !(stepAt(directNpm, packArtifact) >= 0
+      && stepAt(directNpm, packArtifact) < stepAt(directNpm, packDigestCheck)
+      && stepAt(directNpm, packDigestCheck) < stepAt(directNpm, /node scripts\/tools\/release-npm-publish\.mjs/))
+    || rebuildsRelease.test(executableSource(directGithub))
+    || !packArtifact.test(directGithub)
+    || !packDigestCheck.test(directGithub)
     || !/node scripts\/tools\/release-github-release\.mjs/.test(directGithub)
     || !/compareReleaseAssets/.test(releaseGithubPublisher)
     || !/observed\.digest !== wanted\.digest \|\| observed\.size !== wanted\.size/.test(releaseGithubPublisher)
     || !/release', 'create'/.test(releaseGithubPublisher)
     || !/release', 'upload'/.test(releaseGithubPublisher)
     || !/release', 'edit'/.test(releaseGithubPublisher)
-  ) add(releaseFile, 'WF-RELEASE-EVIDENCE', 'the exact six-file release set must be bound and read back by name, size, and digest')
+  ) add(releaseFile, 'WF-RELEASE-EVIDENCE', 'the exact six-file release set must be built once in pack-release, re-verified by digest before every publication, and read back by name, size, and digest')
   if (/trust-preflight|release-finalize|stage\s+publish|release-npm-(?:approve|promote)|actions\/attest@|test:governance-harnesses|build-storybook/.test(executableSource(directRelease))) {
     add(releaseFile, 'WF-RELEASE-LEGACY', 'retired trust, staging, finalizer, attestation, and duplicate harness gates must stay off the release path')
   }

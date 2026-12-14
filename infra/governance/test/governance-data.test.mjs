@@ -113,7 +113,7 @@ test('live governance model encodes exact trust anchors, solo review settings, t
   assert.equal(Object.hasOwn(npmRelease, 'credentialIntegration'), false)
   assert.equal(npmRelease.rollout, 'always')
   assert.equal(desired.profiles['design-system-authority'].immutableReleases, true)
-  const publishNpmOffset = authorityReleaseWorkflow.indexOf('\n  build-and-publish-npm:\n')
+  const publishNpmOffset = authorityReleaseWorkflow.indexOf('\n  publish-npm:\n')
   const publishNpm = publishNpmOffset >= 0 ? authorityReleaseWorkflow.slice(publishNpmOffset + 1) : null
   assert.ok(publishNpm, 'release workflow lacks the npm-release publish job')
   assert.match(publishNpm, /environment:\s*\n\s*name: npm-release/)

@@ -892,7 +892,7 @@ RSA_RECORD_DIR="$(cd "$(git -C "$RSA_PROJECT" rev-parse --absolute-git-dir)" && 
 # 紀錄產生器:正式的 collectSelfAudit / writeSelfAuditRecord,只把 CI 讀回換成合成的(green / failed);
 # tampered = 拿未解的紀錄,手把 pr-checks 改成 ok、未解數改成 0,不重算 sha256(模擬 AI 手改紀錄)。
 cat > "$TMPDIR/rsa-write-record.mjs" <<RSA_WRITER
-import { FRESH_CONSUMER_CHECK_NAME, collectSelfAudit, writeSelfAuditRecord } from '$RSA_PROJECT/scripts/tools/release-self-audit.mjs'
+import { FRESH_CONSUMER_CELL_NAMES, collectSelfAudit, writeSelfAuditRecord } from '$RSA_PROJECT/scripts/tools/release-self-audit.mjs'
 import { classifyVersionBump } from '$RSA_PROJECT/scripts/tools/release-orchestrator.mjs'
 const mode = process.argv[2]
 const green = mode === 'green'
@@ -900,8 +900,10 @@ const record = collectSelfAudit({
   // 版號讀回也換成合成的(2026-11-28 R100 加的 version-bump 必備來源):fixture 不碰網路,版號一律「還沒發布過」
   readVersionBump: () => classifyVersionBump({ version: '0.0.1', publishedState: false }),
   // 合併前全新專案那一關(2026-12-04 BL-220 加的 fresh-consumer 必備來源):一律合成成綠 —— 這組只驗 hook 接線,
-  // 「CI 紅」那一面只讓 pr-checks 未解(Test 90 斷言未解恰 1 項);fresh-consumer 自己的兩面在 scripts/tests/tools/test-release-self-audit.mjs
-  readFreshConsumerCheck: ({ headSha }) => [{ id: 1, name: FRESH_CONSUMER_CHECK_NAME, headSha, status: 'completed', conclusion: 'success', url: null }],
+  // 「CI 紅」那一面只讓 pr-checks 未解(Test 90 斷言未解恰 1 項);fresh-consumer 自己的兩面在 scripts/tests/tools/test-release-self-audit.mjs。
+  // 0.1.0-beta.164(BL-514 / BL-516)起那一關是 matrix,每一格(FRESH_CONSUMER_CELL_NAMES)各一筆 check run、每格都要綠;
+  // 只給舊的單一名字 = 每格零筆 = 未解(本 heredoc 不加引號,內文不得出現錢字號)。
+  readFreshConsumerCheck: ({ headSha }) => FRESH_CONSUMER_CELL_NAMES.map((name, index) => ({ id: index + 1, name, headSha, status: 'completed', conclusion: 'success', url: null })),
   // 合併前防線健康(2026-12-13 BL-480 加的 defense-health 必備來源):一律合成成「全點名」—— 不碰網路;兩面在 scripts/tests/tools/test-release-self-audit.mjs
   readDefenseStop: () => ({ registered: true, stop: false, findings: [] }),
   readPullRequestChecks: ({ headSha }) => ({
