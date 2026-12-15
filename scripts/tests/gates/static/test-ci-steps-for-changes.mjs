@@ -60,7 +60,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
 import yaml from 'yaml'
-import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, buildUpstreams, CHANGE_DRIVEN, CI_JUDGED_JOBS, ciSteps, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, buildUpstreams, CHANGE_DRIVEN, CI_JUDGED_JOBS, ciSteps, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, FOREIGN_TREE_PROGRAM, plan, PREP, readsOfLine, RECEIPT_TOOL, runnerUnits, runSummary, runUnits } from '../../../gates/static/ci-steps-for-changes.mjs'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, premergeBaseProblems, PRODUCT_INPUTS, PRODUCT_TEMPLATE_SNAPSHOT, scopeCondition, scopeReport, snapshotRegeneratedInWorktree, scopeSelf, settleBaseEvidence, versionOnlyChange, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
@@ -574,6 +574,28 @@ for (const [list, bad] of [
       assert.match(Object.values(r.skip)[0], /都不在這個 job 讀的範圍/)
     }
   })
+  // BL-NEW-1(0.1.0-beta.167):瀏覽器閘的輸入縮到它真的讀的 —— 治理文件(ds-canonical、變更帳本、provider-lifecycle 帳本、範本 package.json)
+  // 修前選到 2–8 個瀏覽器 job,全是閘原文裡過寬的路徑字面(整個 packages / DS 套件 / template)或別棵樹的程式被算成候選的
+  check('BL-NEW-1:只改 ds-canonical 文件 / 變更帳本 / provider-lifecycle 帳本 / 範本 package.json → 瀏覽器 job 一個都不選;對照組:閘真的讀的檔照選、指名該選的 job', () => {
+    for (const file of ['packages/design-system/ds-canonical/rules/work-process.md', 'packages/design-system/ds-canonical/references/ssot-index.md', 'packages/design-system/ds-canonical/fork/consumer/lock.json',
+      'packages/design-system/ds-changes.json', 'packages/governance/canonical/provider-lifecycle.json', 'template/ds-product-template/package.json', 'template/ds-product-template/README.md']) {
+      const r = sel([file])
+      assert.equal(r.mode, 'selective', `${file}:${r.fullReasons.join(' / ')}`)
+      assert.deepEqual(r.run, [], `${file} 選到了 ${r.run.join(', ')}:${JSON.stringify(r.reasons).slice(0, 300)}`)
+    }
+    const picks = (file) => sel([file]).run
+    // 搬出來的分類表查法:import 它的兩支瀏覽器腳本所在的 job(token-twin-invariant 經 tag-field-vertical-inset、密度子樹對照)
+    for (const job of ['verify-browser-field-dialog-steps', 'verify-browser-layout']) assert.ok(picks('scripts/lib/token-registry-lookup.mjs').includes(job), job)
+    // form-gap-token-invariant 掃四個根底下的 .tsx(寫成 glob):範本裡的 .tsx 照選 verify-browser-overlay
+    assert.deepEqual(picks('template/ds-product-template/src/app/page.tsx'), ['verify-browser-overlay'])
+    // 會逐支讀 scripts 底下程式內容的三支(overlay 契約找 <DialogContent autoHeight>、range-latest 的 lane 歸類、openStory 找寫基準圖的程式):改任一支 .mjs 照選
+    assert.deepEqual(picks('scripts/tools/release-orchestrator.mjs').sort(), ['verify-browser-control-groups', 'verify-browser-field-dialog-steps', 'verify-browser-range-latest'])
+    // DataTable 的閘本身(跑它的三個 job)與參考建置用的候選程式(--root 那一行的 import 閉包,DataTable 三個 job)
+    for (const job of ['verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-dpr2']) assert.ok(picks('scripts/gates/browser/data-table-fast-scroll.mjs').includes(job), job)
+    for (const job of ['verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-baseline']) {
+      assert.ok(sel(['infra/governance/lib/harness-registry.mjs']).reasons[job]?.some((w) => /腳本本身或它 import 的 infra\/governance\/lib\/harness-registry\.mjs/.test(w)), `${job}:--root 那一行的程式閉包照算`)
+    }
+  })
   check('對照組:修前的量法(一行找不到腳本 = 保守)對參考建置 / film 的 shell 行判成對不出;逐指令判讀(lineFacts)判得出', () => {
     const lines = ['verify-browser-datatable-dpr2', 'verify-browser-film', 'verify-browser-datatable'].flatMap((job) => ciDoc.jobs[job].steps.flatMap((step) => commandLines(step.run).map((line) => ({ job, line, functions: new Set([...String(step.run ?? '').matchAll(/(?:^|[\s;{(])([A-Za-z_][\w-]*)\s*\(\)\s*\{/gm)].map((m) => m[1])) }))))
       .filter(({ line }) => !PREP.some((re) => re.test(line)))
@@ -696,7 +718,8 @@ for (const [list, bad] of [
     assert.equal(def.mode, 'selective')
     for (const key of consumers) assert.ok(def.reasons[key]?.includes(`ci.yml 裡它等的 job ${BUILD_JOB} 的定義改了`), key)
     // 對照組:同一份 ci.yml,只把瀏覽器 job 的 needs 改回只等 ci-scope(= 修前的量法看不到上游)→ 大半的 job 對建置腳本的改動選不到
-    //(還選得到的是自己另有理由的:DataTable 三個 job 的參考建置那一步在 tmp/ref-src 裡跑 build:lib / build-storybook、或閘腳本原文寫到 scripts/)
+    //(還選得到的是自己另有理由的:閘腳本原文寫到 scripts/、會逐支讀 scripts 底下的程式。DataTable 三個 job 參考建置那一步在 tmp/ref-src 裡跑的是 main 的建置腳本,
+    // BL-NEW-1 起不再算成這個 job 讀候選的 gen-build-info.mjs)
     const detached = structuredClone(ciDoc)
     for (const key of consumers) detached.jobs[key].needs = SCOPE_JOB
     const blind = selectJobs({ files: [script], doc: detached, self: {} })
@@ -996,11 +1019,47 @@ for (const [list, bad] of [
     assert.deepEqual([...lineFacts('cd tmp/ref-src && node "$GITHUB_WORKSPACE/scripts/gates/static/ci-steps-for-changes.mjs"').files], ['scripts/gates/static/ci-steps-for-changes.mjs'], 'cd 到 repo 外之後跑候選的腳本 = 還是候選的檔')
     assert.equal(lineFacts('cd tmp/ref-src && node scripts/gates/static/ci-steps-for-changes.mjs').files.size, 0, 'cd 到 repo 外之後的相對路徑讀的是另一棵樹')
     assert.ok(lineFacts('npm run build-storybook').aliases.has('build-storybook'))
+    // 子殼層 / 群組裡的 cd 只到右括號為止;cd 回 $GITHUB_WORKSPACE = 回到 repo;cd - 回上一個位置(BL-NEW-1)
+    assert.deepEqual([...lineFacts('(cd tmp/ref-src && node scripts/a.mjs) && node scripts/b.mjs').files], ['scripts/b.mjs'], '右括號之後回到 repo')
+    assert.deepEqual([...lineFacts('(cd tmp/ref-src && node scripts/a.mjs) && node scripts/b.mjs').awayScripts], ['scripts/a.mjs'])
+    assert.deepEqual([...lineFacts('f() { cd /tmp; }; node scripts/b.mjs').files], ['scripts/b.mjs'], '函式本體定義時不執行')
+    assert.deepEqual([...lineFacts('cd tmp/ref-src && node scripts/a.mjs; cd "$GITHUB_WORKSPACE"; node scripts/b.mjs').files], ['scripts/b.mjs'])
+    assert.deepEqual([...lineFacts('cd tmp/ref-src && node scripts/a.mjs; cd -; node scripts/b.mjs').files], ['scripts/b.mjs'])
+    assert.deepEqual([...lineFacts('cd tmp/ref-src && npm run build:lib').awayAliases], ['build:lib'])
     assert.equal(interpreterRoot('packages/design-system/ds-canonical/skills/product-film/scripts/x.sh'), 'packages/design-system/ds-canonical/skills/product-film')
     assert.equal(interpreterRoot('scripts/lib/x.py'), 'scripts')
     assert.ok(lineFacts('bash packages/design-system/ds-canonical/skills/product-film/scripts/x.sh').paths.has('packages/design-system/ds-canonical/skills/product-film'))
     assert.deepEqual(wholeRepoScan("git ls-files '*.css'"), { all: false, patterns: ['*.css'] }, "'*.css' 只是整個 repo 的 .css,不是每一個檔")
     assert.equal(wholeRepoScan("spawnSync('git', ['ls-files', '-z'])").all, true)
+  })
+  check('另一棵樹(BL-NEW-1):cd 到 repo 外之後跑的別名 / 腳本不從 legacy 收回;--root=tmp/… 裝別棵樹那一行只算程式閉包、不算它寫的路徑;createElement 的標籤名不是路徑', () => {
+    const gen = 'scripts/gates/static/gen-llms-txt.mjs'
+    // 修前 readsOfLine 併 legacy(scriptsOfCommand,不懂 cd)→ DataTable 參考建置那一行收進候選的建置腳本與它寫的 DS 套件根字面
+    assert.ok(scriptsOfCommand('(cd tmp/ref-src && npm run build-storybook)').files.includes(gen), '對照組:legacy 自己照舊展開(拿掉的是合併,不是別名展開壞了)')
+    const ref = readsOfLine('(cd tmp/ref-src && npm run build:lib && GITHUB_SHA="$REF_SHA" npm run build-storybook)')
+    assert.deepEqual([ref.files, ref.aliases, ref.fp.paths], [[], [], []], '參考建置跑的是 main 的建置腳本')
+    assert.ok(readsOfLine('npm run build-storybook').files.includes(gen), '對照組:在 repo 裡跑同一個別名照收')
+    assert.ok(readsOfLine('(cd tmp/ref-src && npm run build-storybook) && npm run build-storybook').files.includes(gen), '同一行在 repo 裡也跑同名 → 照收')
+    assert.ok(!readsOfLine(`cd tmp/ref-src && node ${gen}`).files.includes(gen), 'cd 出去之後的相對路徑腳本')
+    assert.ok(readsOfLine(`cd tmp/ref-src && node "$GITHUB_WORKSPACE/${gen}"`).files.includes(gen), '對照組:cd 出去之後跑 $GITHUB_WORKSPACE 的 = 候選的檔')
+    // 用候選的程式裝別棵樹(DataTable 參考建置、候選改了 lock 時):程式閉包照算,閉包寫的路徑(fork 鎖檔、範本鎖檔、整個 packages/governance)讀的是 --root 那棵樹
+    const foreignLines = Object.values(ciDoc.jobs).flatMap((job) => (job.steps ?? []).flatMap((step) => commandLines(step.run))).filter((line) => FOREIGN_TREE_PROGRAM.test(line.trim()))
+    assert.equal(foreignLines.length, 3, `真 ci.yml 逐字是這個形狀的行 = DataTable 三個 job 各一行;實得 ${foreignLines.length}(形狀改了 → 這條紅,不是靜默變回全算)`)
+    const foreign = readsOfLine(foreignLines[0])
+    const own = readsOfLine('node scripts/gates/static/setup-authority-governance.mjs --dependencies-only')
+    assert.ok(footprintHit('scripts/lib/npm-registry-mirror.mjs', foreign.fp) && footprintHit('infra/governance/lib/harness-registry.mjs', foreign.fp), '程式閉包照算')
+    for (const file of ['packages/governance/canonical/provider-lifecycle.json', 'packages/design-system/ds-canonical/fork/consumer/lock.json', 'template/ds-product-template/governance/lock.json']) {
+      assert.equal(footprintHit(file, foreign.fp), null, `${file}:--root 那一行不讀候選的`)
+      assert.ok(footprintHit(file, own.fp), `對照組:同一支程式裝自己這棵樹(沒有 --root)→ ${file} 照算`)
+    }
+    assert.ok(!FOREIGN_TREE_PROGRAM.test('node "$GITHUB_WORKSPACE/scripts/gates/static/setup-authority-governance.mjs" --dependencies-only --root=packages/x'), '--root 指 repo 裡的路徑不算別棵樹')
+    assert.ok(!FOREIGN_TREE_PROGRAM.test('node "$GITHUB_WORKSPACE/scripts/lib/ds-source-harness.mjs" --root=tmp/ref-src'), '別支程式的 --root 照一般規則')
+    // createElement('template') 是 HTML 標籤名:agent-panel-reopen-state.mjs 原文仍有這一句(拿掉 → 這條紅,要換一個證據),footprint 不收 'template'
+    const panel = 'scripts/gates/browser/agent-panel-reopen-state.mjs'
+    assert.match(readFileSync(join(ROOT, panel), 'utf8'), /createElement\('template'\)/)
+    const panelFp = footprint(new Set([panel]))
+    assert.ok(!panelFp.paths.includes('template'), `${panel} 的 footprint 不該有 template`)
+    assert.ok(panelFp.paths.includes('packages/design-system/src/components/AgentPanel/agent-panel.tsx'), '對照組:同檔真的路徑字面照收')
   })
   check('參數:--fan-in 不收別的;--scope 不跟 --run;--ci 只跟 --scope、不收 --files / --base / --head', () => {
     assert.equal(argProblems(['--scope', '--files=a']), null)

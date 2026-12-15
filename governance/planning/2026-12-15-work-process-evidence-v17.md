@@ -91,4 +91,74 @@
 - 8 個因 packages/ 下真的改到的檔(例 packages/design-system/ds-canonical/fork/consumer/lock.json 與 managed-files,fork 消費端鎖檔每版重生)與 scripts/ 下的修正(例 scripts/lib/registry-install-runner.mjs,hotfix 166 本身):verify-browser-datatable、-pinned、-baseline(字面就是 fork/consumer/lock.json 與 managed-files)、control-groups、-dpr2(`packages`、`scripts`)、range-latest(`packages/design-system`、`scripts`)、field-dialog-steps(`packages/design-system/ds-canonical`、`scripts`)、layout(`packages/design-system/ds-canonical`);
 - 2 個因 template/ds-product-template/** 撞到 `template`:verify-browser-overlay、verify-browser-interaction。
 
-datatable 那三個的閉包裡就寫著 fork/consumer/lock.json 與 managed-files 這兩個路徑;其餘撞的是上層資料夾字面,屬 BL-NEW-1 那一塊(閘的輸入寫成整個上層資料夾),不在本項。這是本機重算,未在 CI 實跑。
+datatable 那三個的閉包裡就寫著 fork/consumer/lock.json 與 managed-files 這兩個路徑;其餘撞的是上層資料夾字面,屬 BL-NEW-1 那一塊(閘的輸入寫成整個上層資料夾),不在本項。這是本機重算,未在 CI 實跑。BL-NEW-1 做完之後的重算見 §5(4)。
+
+## 5. 閘的輸入縮到它真的讀的(BL-NEW-1;核對者 N1)
+
+協調者把草稿 BL-NEW-1 排進 167,依據 user 2026-12-15 原話:「除了「表格與元件功能、沒接 GitHub 的使用端相關」之外的項目，我覺得可以收在167就收，因為這些項目也都不變畫面且這整個過程會經過我睡覺的時間，所以你不如就做好做滿」。核對者 N1 加兩個檔:真實版號同步還會改 packages/governance/canonical/provider-lifecycle.json(追加帳本)與 template/ds-product-template/package.json(exact 依賴),兩者撞到上層資料夾字面,真實發版 PR 仍選到 7–10 個瀏覽器 job。目標:只改治理文件 → 0 個瀏覽器 job;510f3c09 重算 → 只剩真的讀到改動來源的 job。
+
+### (1) 改前讀數(本包 71c3f8b9 的選法,單一檔當改動)
+
+| 改到的檔 | 瀏覽器 job | 撞到的字面(檔:行) |
+|---|---|---|
+| ds-canonical 任一文件(例 rules/work-process.md、references/ssot-index.md、fork/consumer/lock.json) | 8 | DataTable 三個:參考建置那一行收進候選的 gen-llms-txt.mjs:33 `packages/design-system`;datatable / -pinned / -dpr2:data-table-fast-scroll.mjs:116 的 `packages`(註解);control-groups:overlay-story-contract-invariant.mjs:190 `packages/`;range-latest:ds-range-latest-root.mjs:246 `packages/design-system`;field-dialog-steps、layout:token-creation-invariant.mjs:164 `packages/design-system/ds-canonical`(經 token-twin-invariant / 密度子樹對照 import 整支閘) |
+| packages/design-system/ds-changes.json | 6 | 同上去掉 field-dialog-steps、layout |
+| packages/governance/canonical/provider-lifecycle.json(N1) | 5 | DataTable 三個:參考建置裝依賴那一行(`--root=tmp/ref-src`)的程式閉包 infra/governance/lib/harness-registry.mjs:543 `packages/governance`;datatable / -pinned / -dpr2、control-groups:`packages` |
+| template/ds-product-template/package.json(N1) | 2 | overlay:form-gap-token-invariant.mjs:50 `template`;interaction:agent-panel-reopen-state.mjs:133 `createElement('template')` |
+
+### (2) 逐一縮;每支先證明它不讀被排除的路徑
+
+| # | 哪一支 | 證據(它實際讀什麼) | 怎麼縮 | 行為 |
+|---|---|---|---|---|
+| A | DataTable 三個 job 參考建置那一行 `(cd tmp/ref-src && npm run build:lib && … npm run build-storybook)` | tmp/ref-src 是 `git worktree add tmp/ref-src "$REF_SHA"` 簽出的 main;`cd` 之後 npm 讀那棵樹的 package.json、跑那棵樹的建置腳本。選法的逐指令判讀(lineFacts)本來就寫「cd 到 repo 外之後讀的是另一棵樹,不算候選的檔」,但 readsOfLine 另外併了不懂 cd 的舊量法(scriptsOfCommand),把候選的 gen-ds-story-manifest / gen-llms-txt / gen-build-info 收回來 | readsOfLine 不從舊量法收回 cd 出去之後跑的別名 / 腳本(lineFacts 記在 awayAliases / awayScripts);同一行在 repo 裡也跑同名的照收。lineFacts 的 cd 範圍改成到右括號 / 右大括號為止(修前 cd 一出去就算到行尾,`(cd x && …) && npm run y` 的 y 會被當成別棵樹的,這次拿它去掉舊量法的展開,範圍必須準),`cd "$GITHUB_WORKSPACE"` 回到 repo、`cd -` 回上一個位置 | 選法 |
+| B | DataTable 三個 job 參考建置裝依賴那一行 `node "$GITHUB_WORKSPACE/scripts/gates/static/setup-authority-governance.mjs" --dependencies-only --root=tmp/ref-src …`(候選改了 lock 才走) | fs 追蹤(把 node:fs 的讀檔類函式包起來,記下候選 repo 底下被讀的路徑,實際呼叫 runAuthorityDependencySetup({ root: 參考樹 })):模組載入讀 9 個程式檔;呼叫時只讀 DEPENDENCY_PROGRAM_PATHS 那 5 個程式檔(setup-authority-governance.mjs:37–43);harness-registry 只在 runAuthorityAllHarnessStep 動態 import(:159),`--dependencies-only` 走不到,模組載入也沒載它。安裝輸入(package.json、package-lock.json、.npmrc)讀 --root 那棵樹。追蹤停在下載 npm(沙箱連不到 registry.npmjs.org);之後只在 --root 那棵樹跑 npm,afterStage 再比參考樹的工作樹指紋與 programRoot 的那 5 個程式檔(:205–208) | 只收逐字這個形狀的那一行(FOREIGN_TREE_PROGRAM):程式閉包照算,閉包寫的路徑字面 / 樣式不算。別支程式的 --root(例 ds-source-harness 仍讀候選的建置與夾具)照一般規則 | 選法 |
+| C | scripts/gates/browser/data-table-fast-scroll.mjs:113–118 | 那兩個字面在 runtimeSourceDiffers 的說明註解裡;程式只讀 `git diff --name-only` 的檔名,用 `/^(packages\|src)\/.*\.(tsx?\|jsx?\|css)$/` 篩(:132) | 註解裡的資料夾名不加引號 | 不變(只改註解) |
+| D | scripts/gates/browser/overlay-story-contract-invariant.mjs:190 | readSources 收的 .ts / .tsx 只來自 walk(packages/design-system/src)(:97);scripts 那一趟只收 .mjs(:99) | 篩法從 `packages/` 寫成它真正的範圍 `packages/design-system/src/` | 不變(等價) |
+| E | scripts/gates/static/ds-range-latest-root.mjs:246 | 那是在輸出樹(--out)建資料夾,不是讀 repo;讀的是 packages/design-system/package.json(:238)、src 與 tsconfig.json(:249–250) | 輸出樹直接建到 src 那一層;cpSync 複製進既有資料夾與先建上一層結果相同(本機實測兩種寫法得到同一棵樹) | 不變 |
+| F | scripts/gates/static/token-creation-invariant.mjs:164(C11 掃整個 ds-canonical) | 瀏覽器那兩支只 import DS_ROOT、REGISTRY_PATH、lookup(token-twin-invariant.mjs:44、test-density-subtree-token-parity.mjs:39);閘本體沒有模組層讀檔(主程式在 isDirectRun 之後) | 三個常數與查法搬到 scripts/lib/token-registry-lookup.mjs(純常數 + 純函式),閘本體照舊 re-export;兩支瀏覽器腳本改從那裡 import | 不變(同一份程式換住處) |
+| G | scripts/gates/browser/form-gap-token-invariant.mjs:50 | walk 只收 .tsx(跳過 node_modules / dist / 點開頭的資料夾) | 四個根寫成 glob(`…/**/*.tsx`),根 = glob 在 `/**` 之前那一段 | 不變(同一組根) |
+| H | scripts/gates/browser/agent-panel-reopen-state.mjs:133 | `document.createElement('template')` 是頁面裡的 HTML 標籤名 | 選法收字面前先拿掉 createElement 的參數(TAG_NAME_ARG) | 選法 |
+
+### (3) 兩面驗
+
+- 單元(`scripts/tests/gates/static/test-ci-steps-for-changes.mjs`):「BL-NEW-1:只改 ds-canonical 文件 / 變更帳本 / provider-lifecycle 帳本 / 範本 package.json → 瀏覽器 job 一個都不選」7 個檔各 0;對照組逐一指名該選的 job —— scripts/lib/token-registry-lookup.mjs → field-dialog-steps、layout;範本裡的 .tsx → 只選 verify-browser-overlay;scripts/tools/release-orchestrator.mjs → control-groups、field-dialog-steps、range-latest;data-table-fast-scroll.mjs 與 --root 那一行的程式閉包(harness-registry.mjs)→ DataTable 三個。「另一棵樹(BL-NEW-1)」:舊量法自己照舊展開(證明拿掉的是合併、不是展開壞了);參考建置那一行 0 檔 0 字面;repo 裡跑同一個別名照收;同一行在 repo 裡也跑同名照收;`--root` 那一行對 provider-lifecycle.json、fork 鎖檔、範本鎖檔不命中,同一支程式不帶 --root 照命中;真 ci.yml 逐字是這個形狀的行 = 3(形狀改了就紅);agent-panel-reopen-state.mjs 原文仍有 createElement('template')、footprint 沒有 template、同檔真的路徑照收。lineFacts 那格加子殼層 / 函式本體 / cd 回來的三種。
+- ci.yml 每一行的判讀(800 行)改前改後逐行比:對不出(unknown)一行都沒變;檔與別名只有參考建置那 3 行變(收回的 3 支建置腳本拿掉);路徑字面變少的是上表那幾支所在的行;token-creation-invariant 與 gen-figma-make-artifacts 的閉包多 1 個檔(新的 lib)。
+- 全掃(本機一次性腳本,沒進 repo):`git ls-files` 列出 ds-canonical、governance、packages/governance/canonical、template(.tsx 以外)、docs、.claude / .agents / .codex、generated 與所有 .md,共 2459 個檔,每個檔單獨當改動跑 selectJobs,改前(71c3f8b9)與改後各一次:依改動選到至少一個瀏覽器 job 的檔從 1600 個降到 218 個;分類不到(全套)的 11 個兩邊相同(10 個是清單本身把非 ASCII 檔名寫成跳脫字串、不是真路徑,1 個是 .changeset/README.md,見 (5))。下表不含這 11 個。
+
+  | 範圍 | 檔數 | 改前:選到瀏覽器 job 的檔 / 涉及的 job | 改後 | 改後還選到的是誰、為什麼 |
+  |---|---|---|---|---|
+  | packages/design-system/ds-canonical | 1000 | 1000 / 11 | 86 / 3 | product-story-film 技能 81 個 → verify-browser-film(那個 job 用 bash 跑這個技能底下的腳本,整個技能資料夾算它的範圍);focus-canonical.md → verify-browser-focus-inputs(focus-indicator-invariants.mjs:9 註明它守的 SSOT 就是這份);技能引擎的 styles.css 各份 → verify-browser-overlay-rows(test:global-body-font 掃每一個追蹤中的 *.css) |
+  | packages/design-system/ds-changes.json | 1 | 1 / 6 | 0 / 0 | — |
+  | packages/governance/canonical | 20 | 20 / 7 | 1 / 2 | providers.json → range-latest、field-dialog-steps,見 (5) |
+  | template(.tsx 以外) | 277 | 277 / 6 | 3 / 1 | 三份 *.css → overlay-rows(同上,掃每一個 *.css) |
+  | .claude / .agents / .codex | 836 | 152 / 4 | 2 / 1 | 兩份技能引擎 styles.css → overlay-rows |
+  | generated | 4 | 4 / 3 | 0 / 0 | — |
+  | governance | 164 | 2 / 2 | 2 / 2 | 兩支閘的檔頭寫明出處的那兩份(tree-view-keyboard-route-invariant.mjs:15 的決定來源、visual-audit.mjs:1030 的近親說明) |
+  | docs | 2 | 2 / 32 | 2 / 32 | 見 (5) |
+  | 其餘 .md | 145 | 142 / 34 | 122 / 34 | 112 份是 packages/design-system/src 底下的 .md(規格與說明)(產品建置輸入,不在本項);packages/design-system/tools、packages/storybook-config 的 README(同屬產品建置輸入);CONTRIBUTING.md、scripts 底下的 .md 見 (5) |
+
+### (4) 用 510f3c09 重算(run 49481062699 那一版,相對 main 375164f8)
+
+同 §4(4) 的做法(快照在 510f3c09 的簽出上跑它自己的產生器 --check):44 個檔,6 個只改版號、13 個只重生快照 → 合併前,要 3 個、略過 31 個。照 run 49481062699 各 job 的實際時間:要跑的 3 個鍵 = 5 個 job、52 機器分;略過的 31 個鍵 = 68 個 job、752 機器分(瀏覽器 job 全部 804 分)。BL-NEW-1 之前是要 10 個、略過 24 個(589 機器分)。
+
+還選到的 3 個都是真的逐支讀 scripts 底下程式內容的閘,撞到它們的是那一版真的改到的 scripts/lib/registry-install-runner.mjs、registry-install-verification.mjs 與其測試(hotfix 166 本身):
+
+| job | 讀什麼(檔:行) |
+|---|---|
+| verify-browser-control-groups(23.4 分) | overlay-story-contract-invariant.mjs:99 讀 scripts 底下每一支 .mjs,S3 找閘夾具裡的 `<DialogContent autoHeight>`(:289) |
+| verify-browser-range-latest(12.1 分) | ds-range-latest-root.mjs 的 --run 先跑 laneClassificationProblems(:219),讀每一支 .mjs 找誰 import ds-source-harness(:104–107);lane 裡的閘依檔名找路徑再 spawn(:295),寫成整個 scripts 是對 spawn 出去那幾支閉包的保守收法 |
+| verify-browser-field-dialog-steps(16.7 分) | test-open-story.mjs:1067 讀 scripts 底下每一支非測試 .mjs,找呼叫 prepareVisualBaselineFile 的程式 |
+
+這是本機重算,未在 CI 實跑。
+
+其中 field-dialog-steps 是多選:test-open-story.mjs:1067 讀的是「本分類管的腳本」清單(scripts 第一層 + 分類樹,不含 scripts/lib;scripts/lib/script-placement.mjs 的 managedScriptPathsOnDisk)裡檔名不是 test- 開頭的 .mjs,510f3c09 改的兩支 lib 不在清單裡、那支測試被檔名排掉;選到它的是 script-placement.mjs 整支寫的 scripts 字面(閉包以檔為單位)。range-latest 讀到的是那支測試(在 scripts/tests 底下,lane 歸類讀每一支本分類管的 .mjs)。
+
+### (5) 量了、判不做的
+
+- 上面那 3 支是「讀程式內容的靜態檢查」住在瀏覽器 job 裡:改任何 scripts/*.mjs 都會選到這 3 個 job(5 個 job、52 機器分)。搬到靜態 job 是改 CI 的 job 結構,不在 BL-NEW-1 的規格(閘的輸入寫得過寬),也沒有讀不到的風險;記一項新待辦(草稿 BL-NEW-5),價值閘 recordOnly。range-latest 的 lane 歸類另在 verify-static 的 `ds-range-latest-root.mjs --check` 跑一次(ci.yml:892),--run 裡那一次是同一份判定的重複;但 --run 依檔名找 lane 閘路徑(:295)仍要讀 scripts 的清單,只拿掉歸類那一次選法照樣選到它,省不到,不做。
+- 全掃剩下的(同一項 BL-NEW-5 記下,頻率 = 2026-09-01 起 99 個 commit 裡改到它的個數,都落在同時改了來源的發版 / 批次 commit):
+  - docs/ 兩份說明 → 32 個瀏覽器 job(4 / 99)。字面是 Storybook 的 `'docs'`(index 條目的 type、view mode、資料標籤),在瀏覽器閘閉包裡約 15 處,其中一處在 scripts/lib/launch-browser.mjs:1460(幾乎每支瀏覽器閘都 import 它)。要縮得逐處宣告或加一條 Storybook 專用的判讀;改 launch-browser.mjs 本身會讓那一版的本機收據與 CI 把每支瀏覽器閘重跑一次。不做。
+  - CONTRIBUTING.md → verify-browser-a11y(21.9 分;5 / 99):scripts/lib/provider-lifecycle.mjs:16 拿檔名判 provider 不得宣告的產品文件,不讀檔;那支 lib 在 setup:dependencies 的準備閉包裡,改它每個瀏覽器 job 都會重選一次。不做。
+  - packages/governance/canonical/providers.json → range-latest、field-dialog-steps(28.8 分;5 / 99):script-placement.mjs:51 的常數給放置判定用,那兩支只用 managedScriptPathsOnDisk / scriptPathsByName;可比照 token-registry-lookup 拆出只列清單的 lib,但 510f3c09 那種改動照樣選到它們(見 (4)),不做。scripts 底下的 .md(角色來源、夾具、.gate-bundles 的 README)→ 同三個 job,原因同 (4)。
+  - .changeset/README.md、.changeset/config.json → 分類不到、全套(3 / 99):沒有任何 job 的程式寫到它,是「分類不到一律全套」的 fail closed;要不全套得先證明沒有 job 讀它、再加分類,不在本項。
+

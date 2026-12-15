@@ -133,6 +133,11 @@ const PATH_LITERAL = /['"`]((?:packages|scripts|infra|governance|apps|template|\
  * 判讀照 glob 的慣例:`*` / `?` 不跨資料夾、`**` 跨、`{a,b}` 擇一、`[...]` 字元類;點檔也算(寧可多列)。
  * 註解裡為了避開區塊註解結尾而寫成 `**\/` 的,反斜線拿掉再判。`${…}` 組出來的樣式不收(跟路徑字面一樣)。
  */
+/**
+ * `document.createElement('template')` 這類:參數是 HTML 標籤名,不是 repo 路徑 —— 收字面之前先拿掉(BL-NEW-1;
+ * agent-panel-reopen-state.mjs 在頁面裡建 <template> 暫放 HTML,被讀成「template/ 整個資料夾」,改範本的任何檔都選到 verify-browser-interaction)
+ */
+const TAG_NAME_ARG = /\bcreateElement\(\s*(['"`])[A-Za-z][\w-]*\1/g
 const GLOB_LITERAL = /['"`]((?:packages|scripts|infra|governance|apps|template|\.github|\.claude|\.agents|\.codex|generated|docs)\/[^'"`\s$()]*[*?{[][^'"`\s$()]*)['"`]/g
 
 /** glob 樣式 → 錨定的 RegExp(比到資料夾 = 底下全部);寫法不完整(大括號 / 中括號沒收尾)→ 退回萬用字元前的固定前綴(寧可多列) */
@@ -323,12 +328,15 @@ export function selfChanges(files, { from, to, yaml }) {
 // ── 指令 → 腳本 ────────────────────────────────────────────────────────────
 let pkgScripts = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts ?? {}
 
+/** 一行裡的 `npm run <別名>`(scriptsOfCommand 展開、readsOfLine 拿掉另一棵樹的那幾個共用這一份) */
+const NPM_RUN = /\bnpm(?:\s+--?[\w-]+)*\s+run\s+(?:--silent\s+)?([\w:.-]+)/g
+
 /** 一行指令執行到的腳本檔(npm run 別名遞迴展開);回 { files, unresolved } */
 export function scriptsOfCommand(line, depth = 0, scripts = pkgScripts) {
   const files = new Set()
   const aliases = new Set()
   let unresolved = false
-  for (const m of line.matchAll(/\bnpm(?:\s+--?[\w-]+)*\s+run\s+(?:--silent\s+)?([\w:.-]+)/g)) {
+  for (const m of line.matchAll(NPM_RUN)) {
     aliases.add(m[1])
     const body = scripts[m[1]]
     if (body === undefined || depth > 6) { unresolved = true; continue }
@@ -454,16 +462,29 @@ export const shellFunctions = (run) => new Set([...String(run ?? '').matchAll(/(
  * functions = 同一步定義的 shell 函式;outside = 已經 cd 到 repo 外(那之後讀的是另一棵樹)。
  */
 export function lineFacts(line, { functions = new Set(), scripts = pkgScripts, depth = 0, outside = false } = {}) {
-  const facts = { files: new Set(), aliases: new Set(), paths: new Set(), unknown: [] }
+  // awayAliases / awayScripts:cd 到 repo 外之後跑的 npm 別名 / node 腳本(另一棵樹的;readsOfLine 用它把 legacy 的同名展開拿掉)
+  const facts = { files: new Set(), aliases: new Set(), paths: new Set(), unknown: [], awayAliases: new Set(), awayScripts: new Set() }
   functions = new Set([...functions, ...shellFunctions(line)]) // 這一行自己定義的函式(`run() { "$@"; }`)也算
-  const merge = (other) => { for (const k of ['files', 'aliases', 'paths']) other[k].forEach((x) => facts[k].add(x)); facts.unknown.push(...other.unknown) }
+  const merge = (other) => { for (const k of ['files', 'aliases', 'paths', 'awayAliases', 'awayScripts']) other[k].forEach((x) => facts[k].add(x)); facts.unknown.push(...other.unknown) }
   const { text, quoted, subs } = lexShell(String(line))
   const restore = (w) => w.replace(/\u0000(\d+)\u0000/g, (_, k) => quoted[Number(k)])
   const definesFunction = /(?:^|[\s;{(])[A-Za-z_][\w-]*\s*\(\)\s*\{/.test(line)
   for (const sub of subs) merge(lineFacts(sub, { functions, scripts, depth, outside }))
   let away = outside
+  // 子殼層 `( … )` 裡的 cd 只到右括號為止(BL-NEW-1):`(cd tmp/ref-src && npm run build:lib) && npm run build:lib` 後一個是 repo 裡跑的。
+  // 修前 away 一設就到行尾,後面在 repo 裡跑的別名 / 腳本被當成另一棵樹的 —— readsOfLine 拿 awayAliases / awayScripts 去掉 legacy 的同名展開,
+  // 範圍必須準。`{ … }` 也當一層:函式本體(`f() { cd /tmp; }`)定義時不執行;群組指令的 cd 其實會留下來,當成回到 repo 是多算、不是漏算。
+  // 右括號多於左括號(case 的樣式)時照舊;cd 回 $GITHUB_WORKSPACE = 回到 repo;cd - 回上一個位置。
+  const scopes = []
+  let previous = outside
   const cleaned = text.replace(/\d*[<>]&\d*-?|&>>?/g, ' ')
-  for (const segment of cleaned.split(/;;|&&|\|\||[;&|(){}\n]/)) {
+  // split 帶捕捉群組:奇數格是分隔符本身(只拿括號來開 / 關一層),偶數格才是指令
+  for (const [index, segment] of cleaned.split(/(;;|&&|\|\||[;&|(){}\n])/).entries()) {
+    if (index % 2 === 1) {
+      if (segment === '(' || segment === '{') scopes.push(away)
+      else if ((segment === ')' || segment === '}') && scopes.length) away = scopes.pop()
+      continue
+    }
     const words = segment.trim().split(/\s+/).filter(Boolean)
     let k = 0
     while (k < words.length) {
@@ -500,7 +521,11 @@ export function lineFacts(line, { functions = new Set(), scripts = pkgScripts, d
     }
     if (base === 'cd') {
       const target = args[1] ?? ''
-      if (target && target !== '.' && !/^\$\{?GITHUB_WORKSPACE\}?$/.test(target) && !repoPathOfWord(target)) away = true
+      const before = away
+      if (target === '-') away = previous
+      else if (/^\$\{?GITHUB_WORKSPACE\}?\/?$/.test(target)) away = false
+      else if (target && target !== '.' && !repoPathOfWord(target)) away = true
+      previous = before
       continue
     }
     if (base === 'trap') {
@@ -531,6 +556,7 @@ export function lineFacts(line, { functions = new Set(), scripts = pkgScripts, d
       const target = repoPathOfWord(arg)
       if (target && /\.(?:mjs|cjs|js)$/.test(target) && !/[$*?]/.test(arg.replace(/^\$\{?GITHUB_WORKSPACE\}?\//, ''))) {
         if (!away || inRepo) facts.files.add(target)
+        else facts.awayScripts.add(target)
         continue
       }
       if (away && !inRepo) continue
@@ -560,7 +586,7 @@ export function lineFacts(line, { functions = new Set(), scripts = pkgScripts, d
     }
     if (base === 'npm') {
       const m = /^npm(?:\s+--?[\w-]+)*\s+run\s+(?:--silent\s+)?([\w:.-]+)/.exec(args.join(' '))
-      if (m && away) continue // 別棵樹的 package.json 別名
+      if (m && away) { facts.awayAliases.add(m[1]); continue } // 別棵樹的 package.json 別名
       if (m) {
         facts.aliases.add(m[1])
         const body = scripts[m[1]]
@@ -618,7 +644,7 @@ export function footprint(files) {
   const globs = new Map()
   for (const f of closure) {
     if (!/\.(?:mjs|cjs|js|sh)$/.test(f)) continue
-    const text = readFileSync(join(ROOT, f), 'utf8')
+    const text = readFileSync(join(ROOT, f), 'utf8').replace(TAG_NAME_ARG, 'createElement(')
     for (const m of text.matchAll(PATH_LITERAL)) paths.add(m[1].replace(/\/+$/, ''))
     for (const m of text.matchAll(GLOB_LITERAL)) {
       const glob = m[1].replace(/\\\//g, '/')
@@ -655,19 +681,35 @@ export const footprintHit = (file, fp) => {
  * files / aliases = 跑到的腳本與 npm 別名;fp = 那些腳本的 footprint 再加這一行自己寫出的 repo 路徑(lineFacts);
  * whole = 掃整個 repo 的腳本;unknown = 對不出它讀什麼的指令;changeDriven = 自己依改動挑要跑什麼(BL-291)。
  */
+/**
+ * 用候選(HEAD)的程式裝「別棵樹」的那一行(BL-NEW-1,0.1.0-beta.167):DataTable 三個 job 的參考建置在候選改了 lock 時跑
+ * `node "$GITHUB_WORKSPACE/scripts/gates/static/setup-authority-governance.mjs" --dependencies-only --root=tmp/ref-src …`。
+ * 程式本身(import 閉包)是候選的 → 照算;它讀的資料在 --root 那棵樹(main)→ 閉包裡寫的路徑字面(fork 鎖檔、範本鎖檔、整個 scripts/ …)
+ * 指的不是候選的檔,不算。實測(fs 追蹤,證據檔 governance/planning/2026-12-15-work-process-evidence-v17.md「閘的輸入縮到它真的讀的」):
+ * 這條路在候選裡只讀程式檔(DEPENDENCY_PROGRAM_PATHS),其餘讀 --root、家目錄的 npm 設定與網路。
+ * 只收逐字這一種形狀:別的 --root 用法(例 ds-source-harness 的 --root 仍讀候選的建置與夾具)照一般規則(閉包 + 原始碼字面)。
+ */
+export const FOREIGN_TREE_PROGRAM = /^node "\$GITHUB_WORKSPACE\/scripts\/gates\/static\/setup-authority-governance\.mjs" --dependencies-only --root=tmp\/[\w.-]+(?: --vulnerability-policy=[\w-]+)?$/
+
 const readsCache = new Map()
 export function readsOfLine(line, functions = new Set()) {
   const key = `${[...functions].sort().join(',')}\u0000${line}`
   if (readsCache.has(key)) return readsCache.get(key)
   const facts = lineFacts(line, { functions })
-  const legacy = scriptsOfCommand(line)
-  const files = [...new Set([...facts.files, ...legacy.files])]
+  // legacy(scriptsOfCommand)只看正規式、不懂 `cd`:cd 到 repo 外之後跑的 npm 別名 / node 腳本是另一棵樹的程式(lineFacts 記在
+  // awayAliases / awayScripts),不從 legacy 收回來 —— 本檔「一行指令逐個判讀」那段寫的「不算候選的檔」原本只在 lineFacts 成立
+  //(BL-NEW-1;例 DataTable 參考建置 `(cd tmp/ref-src && npm run build:lib && … npm run build-storybook)` 跑的是 main 的建置腳本,
+  // legacy 卻把候選的 gen-llms-txt.mjs 等收進來,它寫的 DS 套件根目錄字面讓改任何 DS 文件都選到那三個 job)。同一行在 repo 裡也跑同名的照收。
+  const awayOnly = (alias) => facts.awayAliases.has(alias) && !facts.aliases.has(alias)
+  const legacy = scriptsOfCommand(String(line).replace(NPM_RUN, (all, alias) => (awayOnly(alias) ? '' : all)))
+  const files = [...new Set([...facts.files, ...legacy.files.filter((f) => facts.files.has(f) || !facts.awayScripts.has(f))])]
   const aliases = [...new Set([...facts.aliases, ...legacy.aliases])]
   const base = footprint(new Set(files))
+  const foreign = FOREIGN_TREE_PROGRAM.test(String(line).trim())
   const out = {
     files,
     aliases,
-    fp: { closure: base.closure, paths: [...new Set([...base.paths, ...facts.paths])], globs: base.globs },
+    fp: { closure: base.closure, paths: [...new Set([...(foreign ? [] : base.paths), ...facts.paths])], globs: foreign ? [] : base.globs },
     whole: wholeRepoScripts(files),
     unknown: facts.unknown,
     changeDriven: CHANGE_DRIVEN.some((re) => re.test(line)),

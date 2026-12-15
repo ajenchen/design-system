@@ -47,7 +47,10 @@ const SELFTEST = process.argv.includes('--selftest')
 const EXPECTED = { md: '16px', lg: '24px' } // = --layout-space-loose 的兩個 density 檔位
 
 // ── S:靜態掃 className 覆寫 ──
-const SRC_ROOTS = ['packages/design-system/src', 'apps', 'src', 'template'].map((r) => join(REPO, r)).filter((d) => existsSync(d))
+// 掃的範圍 = 這四個根底下的 .tsx(walk 跳過 node_modules / dist / 點開頭的資料夾)。寫成 glob,依改動選 job 才只認 .tsx
+//(寫成資料夾名時,改範本的 package.json / 文件也會選到這支所在的 job;BL-NEW-1)。根 = glob 在 /** 之前的那一段
+const SRC_GLOBS = ['packages/design-system/src/**/*.tsx', 'apps/**/*.tsx', 'src/**/*.tsx', 'template/**/*.tsx']
+const SRC_ROOTS = SRC_GLOBS.map((g) => join(REPO, g.slice(0, g.indexOf('/**')))).filter((d) => existsSync(d))
 const tsxFiles = []
 const walk = (dir) => {
   for (const name of readdirSync(dir)) {
