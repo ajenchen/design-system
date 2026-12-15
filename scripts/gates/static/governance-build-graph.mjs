@@ -1204,7 +1204,9 @@ function precommit(graph) {
   const changedPaths = [...new Set([...staged, ...dirtyOutputs])].sort(compareUtf8Bytes)
   console.log(`→ governance graph affected:${affectedStages(graph, changedPaths).map((stage) => stage.id).join(', ')}`)
   const receipt = generateGovernanceBuildGraphAtomically(graph, { changedPaths })
-  console.log(`→ governance graph regenerated:${receipt.ranStageIds.join(', ')}(其餘階段的輸入與上游產出都沒變,沿用上一個 commit 的產出與驗證;全產全驗 = --generate / --check)`)
+  const skippedStageIds = graph.stages.map((stage) => stage.id).filter((id) => !receipt.ranStageIds.includes(id))
+  console.log(`→ governance graph regenerated:${receipt.ranStageIds.join(', ')}`)
+  if (skippedStageIds.length) console.log(`→ governance graph unchanged:${skippedStageIds.join(', ')}(輸入與上游產出都沒變,沿用上一個 commit 的產出與驗證;全產全驗 = --generate / --check)`)
   stageOutputs(graph, receipt.ranStageIds)
   // stageOutputs adds outputs from the working tree. For outputs the transaction published through
   // the Git index (this checkout could not rewrite the live path), that add clobbers the correct
