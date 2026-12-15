@@ -539,6 +539,9 @@ if (SELFTEST) {
   source[SYNTHETIC_EXEC_PAIR_GATE] += `// @value-source: ${SYN_SPEC}:1 「對參考建置的比值門檻 1.25,底下的跑間雜訊另量。」\nconst SYNTHETIC_STALE_RATIO = 1.25\n`
   source[SYNTHETIC_EXEC_PAIR_GATE] += `// @value-source: ${SYN_SPEC}:2 「同一句:上限 3 次。」\nconst SYNTHETIC_DUP_LIMIT = 3\n`
   source[SYNTHETIC_EXEC_PAIR_GATE] += `// @value-source: ${SYN_SPEC}\nconst SYNTHETIC_FILE_ONLY_MAX = 2\n`
+  // 不帶行號的錨點(待辦正本這類每版都長的檔):句子在 → 綠(SYNTHETIC_NOLINE_OK);句子不在 → 紅且不帶「第 N 行」(SYNTHETIC_NOLINE_STALE)
+  source[SYNTHETIC_EXEC_PAIR_GATE] += `// @value-source: ${SYN_SPEC} 「格線寬 2。」\nconst SYNTHETIC_NOLINE_OK = 2\n`
+  source[SYNTHETIC_EXEC_PAIR_GATE] += `// @value-source: ${SYN_SPEC} 「對參考建置的比值門檻 1.25,底下的跑間雜訊另量。」\nconst SYNTHETIC_NOLINE_STALE = 1.25\n`
   source[SYNTHETIC_EXEC_PAIR_GATE] += `// @value-source: ${SYN_SPEC}:4 「一格最多兩顆」\nconst SYNTHETIC_CJK_MAX = 2\n`
   // 名字不像門檻(沒有 MAX / LIMIT…)但寫了出處 → 照樣驗那一句(句子改了照樣紅);沒寫出處 → 不算門檻、不進名單
   source[SYNTHETIC_EXEC_PAIR_GATE] += `// @value-source: ${SYN_SPEC}:1 「對參考建置的比值門檻 1.25,底下的跑間雜訊另量。」\nconst SYNTHETIC_STALE_STREAK = 1.25\nconst SYNTHETIC_PLAIN_STREAK = 7\n`
@@ -929,7 +932,7 @@ if (!/humanRows:\s*readHumanDueRows\(\)/.test(source[RELEASE_ORCHESTRATOR] ?? ''
 
 // ── 門檻出處(BL-279 第 6 點;rule-placement.md「觸發層級」落地「門檻出處」)──
 // 名字像閘的腳本裡,名字帶門檻字樣、值是數字字面值的常數 = 寫死的門檻。每一個要在同一行或上 3 行寫
-// `@value-source: <檔>:<行> 「<該句逐字>」`(連「那一句」一起記;下方 VALUE_SOURCE 段);讀 spec / token 拿值的不是字面值,本來就不在這裡。
+// `@value-source: <檔> 「<該句逐字>」`(連「那一句」一起記;下方 VALUE_SOURCE 段);讀 spec / token 拿值的不是字面值,本來就不在這裡。
 // 寫不出出處的既有門檻進凍結名單 unsourcedThresholds,只准縮 —— 寫不出真出處就不編(M36)。
 // 範圍(0.1.0-beta.161 trig2c,BL-279 剩餘 (2)(6)):名字像閘的 scripts/*.mjs + scripts/lib 每一支(id 前綴 lib/);
 // 凍結名單記「id=值」(等號右邊整個算式,空白壓成一格)—— 已列的門檻改了值(例 25 → 2500)就不是當初凍結的那一個,照樣紅。
@@ -940,9 +943,9 @@ const thresholdExpression = (line) => line.replace(/^[^=]*=\s*/, '').replace(/\s
 // 凍結名單一筆 = 「id=值」;id 本身不含 =
 const splitThresholdEntry = (entry) => { const at = String(entry).indexOf('='); return at < 0 ? { id: String(entry), value: null } : { id: entry.slice(0, at), value: entry.slice(at + 1) } }
 // @value-source 連「那一句」一起記(0.1.0-beta.161 trig2c 價值閘 ③;user 2026-12-07「我改過原則或工作規範等SSOT,相關的檢查應該也都應該要同步資訊不能用舊的去檢查吧？」):
-//   寫法 `@value-source: <檔>:<行> 「<該句逐字>」`。機器驗:(1) 檔存在、不是程式 / 鎖檔;(2) 該句逐字(去掉空白比,換行不算)在檔裡**恰好一次**;
+//   寫法 `@value-source: <檔> 「<該句逐字>」`(行號可省 —— 出處是會長的檔(待辦正本)時**必須省**:行號每版位移,錨點是「檔 + 那一句恰好一次」,不是行號;`@value-source:` 那一行 owner-claims C6 整條不掃)。機器驗:(1) 檔存在、不是程式 / 鎖檔;(2) 該句逐字(去掉空白比,換行不算)在檔裡**恰好一次**;
 //   (3) 該句裡有這個值(獨立數字;0–10 的整數也認中文數字,例「一格最多兩顆」)。句子改了(例規格把 1.25 改成 1.35)→ (2) 紅並指名常數:
-//   照新那一句改閘的值,或更新出處。行號只供人定位、閘不比(規格上方增刪行不該讓閘紅)。只寫檔名的舊寫法 → 紅:
+//   照新那一句改閘的值,或更新出處。行號就算寫了也只供人定位、閘不比(規格上方增刪行不該讓閘紅)。只寫檔名的舊寫法 → 紅:
 //   「檔裡剛好有這個數」不等於規則寫著這個值(規格核對實測:同檔 1.25 出現 5 次,改掉出處那一句閘仍綠;42 個出處只有 7 個的值在檔裡只出現一次)。
 //   分工(合回時注意):b161-trace 包的 `@implements`(scripts/lib/implements-trace.mjs)綁「防線實作哪條 canonical 規則」的整段雜湊,
 //   只收 canonical 檔;本標記綁「門檻的值寫在哪一句」,出處可以是實測紀錄 / schema / token 檔。兩邊的「去空白逐字比」同義;
@@ -1018,13 +1021,13 @@ for (const [f, text] of thresholdScan) {
     if (/^scripts\//.test(declared) || /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock)$/.test(declared)) {
       thresholdErrors.push(`${id}:@value-source 指的 ${declared} 是程式或鎖檔,不是出處 —— 指向寫著這個值的 spec / token / 規則文件`); return
     }
-    if (!declaredLine || !squashSpace(quote)) {
-      thresholdErrors.push(`${id}:@value-source 只寫了檔(${declared}),沒連那一句 —— 寫成 @value-source: ${declared}:<行> 「<該句逐字>」;只比「檔裡有這個數」時,規格改了那一句閘仍綠`); return
+    if (!squashSpace(quote)) {
+      thresholdErrors.push(`${id}:@value-source 只寫了檔(${declared}),沒連那一句 —— 寫成 @value-source: ${declared} 「<該句逐字>」(行號可省,也不比);只比「檔裡有這個數」時,規格改了那一句閘仍綠`); return
     }
     const count = squashSpace(text).split(squashSpace(quote)).length - 1
     if (count === 0) {
-      const now = String(text).split('\n')[Number(declaredLine) - 1]
-      thresholdErrors.push(`${id}:@value-source 那一句不在 ${declared} 裡了:「${quote}」—— 規格改了:照新那一句改閘的值,或更新出處(第 ${declaredLine} 行現在是「${String(now ?? '(超出檔尾)').trim().slice(0, 120)}」)`); return
+      const now = declaredLine ? String(text).split('\n')[Number(declaredLine) - 1] : null
+      thresholdErrors.push(`${id}:@value-source 那一句不在 ${declared} 裡了:「${quote}」—— 規格改了:照新那一句改閘的值,或更新出處${declaredLine ? `(第 ${declaredLine} 行現在是「${String(now ?? '(超出檔尾)').trim().slice(0, 120)}」)` : ''}`); return
     }
     if (count > 1) { thresholdErrors.push(`${id}:@value-source 那一句在 ${declared} 出現 ${count} 次,定位不到是哪一句 —— 引長一點`); return }
     if (!quoteHasValue(quote, value)) thresholdErrors.push(`${id}:@value-source 那一句裡沒有 ${value} 這個數:「${quote}」—— 程式的值 ≠ 出處那一句的值`)
@@ -1300,7 +1303,7 @@ if (UPDATE) {
     // BL-279 規格 (1):human / on-demand 列還沒有到期條件(humanDue)的(只准縮)
     humanRowsWithoutDueCount: humanRowsWithoutDue.length,
     humanRowsWithoutDue,
-    // BL-279 第 6 點:寫死、寫不出出處的門檻(只准縮;補出處 = 在常數旁寫 @value-source: <檔>:<行> 「<該句逐字>」)。
+    // BL-279 第 6 點:寫死、寫不出出處的門檻(只准縮;補出處 = 在常數旁寫 @value-source: <檔> 「<該句逐字>」)。
     // 每筆「檔:常數=值」(scripts/lib 的檔前綴 lib/);值改了就不是這一筆 → 紅(BL-279 剩餘 (6))
     unsourcedThresholdsCount: unsourcedThresholds.length,
     unsourcedThresholds,
@@ -1409,7 +1412,7 @@ const thresholdDiff = {
 console.log(`門檻出處:名字像閘的腳本(含 scripts/lib)裡寫死的門檻 ${thresholdCount} 個;沒有出處 ${unsourcedThresholds.length} 個(baseline ${baseline.unsourcedThresholdsCount});出處對不上 ${thresholdErrors.length} 個`)
 for (const error of thresholdErrors) console.log(`  ✗ ${error}`)
 for (const { id, from, to } of thresholdDiff.changed) console.log(`  ✗ 凍結名單裡沒有出處的門檻改了值:${id}(baseline ${from} → 現在 ${to})—— 凍結的是當初那個值;改值就要寫出處(@value-source: <檔>:<行> 「<寫著新值的那一句>」),或改回原值`)
-for (const id of thresholdDiff.added) console.log(`  ✗ 新增沒有出處的門檻:${id} —— 在同一行或上 3 行寫 @value-source: <檔>:<行> 「<寫著這個值的那一句,逐字>」,或改成讀 spec / token`)
+for (const id of thresholdDiff.added) console.log(`  ✗ 新增沒有出處的門檻:${id} —— 在同一行或上 3 行寫 @value-source: <檔> 「<寫著這個值的那一句,逐字>」,或改成讀 spec / token`)
 // N3:@value-role 標記清單跟著原始碼重記(新增 / 拿掉都要 --update-baseline,讓標記的增減出現在 PR diff;防線健康印的數量 = 這一份)
 const recordedRoles = new Set(baseline.valueRoles ?? [])
 const valueRoleDiff = { added: valueRoles.filter((entry) => !recordedRoles.has(entry)), removed: [...recordedRoles].filter((entry) => !valueRoles.includes(entry)) }
@@ -1527,6 +1530,7 @@ if (SELFTEST) {
     [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_STALE_RATIO`, thresholdErrors, '那一句不在 synthetic/value-source-spec.md 裡了'],
     [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_DUP_LIMIT`, thresholdErrors, '出現 2 次'],
     [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_FILE_ONLY_MAX`, thresholdErrors, '沒連那一句'],
+    [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_NOLINE_STALE`, thresholdErrors, '那一句不在 synthetic/value-source-spec.md 裡了'],
     [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_STALE_STREAK`, thresholdErrors, '那一句不在 synthetic/value-source-spec.md 裡了'],
     [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_SELF_MAX`, thresholdErrors, '是程式或鎖檔'],
     [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_LOCK_MAX`, thresholdErrors, '是程式或鎖檔'],
@@ -1553,6 +1557,10 @@ if (SELFTEST) {
     if (!pass) ok = false
     console.log(`  ${pass ? '✓' : '✗'} selftest @value-role ${id}:有類別有理由 → 不進凍結名單、記成 ${kind}(baseline 沒記 → 要 --update-baseline)`)
   }
+  const nolineId = `${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_NOLINE_OK`
+  const nolinePass = !thresholdErrors.some((entry) => entry.startsWith(`${nolineId}:`)) && !unsourcedThresholds.some((entry) => entry.startsWith(`${nolineId}=`)) && !thresholdErrors.some((entry) => entry.includes('SYNTHETIC_NOLINE_STALE') && entry.includes('行現在是'))
+  if (!nolinePass) ok = false
+  console.log(`  ${nolinePass ? '✓' : '✗'} selftest 門檻出處 ${nolineId}:不帶行號、句子在 → 綠;句子不在 → 紅(上面那格)且訊息不報行號`)
   const plainId = `${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_PLAIN_STREAK`
   const plainPass = !unsourcedThresholds.some((entry) => entry.startsWith(`${plainId}=`)) && !thresholdErrors.some((entry) => entry.startsWith(`${plainId}:`))
   if (!plainPass) ok = false
