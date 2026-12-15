@@ -1623,7 +1623,13 @@
       ]
     },
     "0.1.0-beta.166": {
-      "changes": []
+      "changes": [],
+      "errata": [
+        {"supersedes":"0.1.0-beta.165/DataTable.row-checkbox-space-on-release","backlog":["BL-503"]}
+      ],
+      "added": [],
+      "updated": [],
+      "noVisibleChange": []
     }
   }
 }
