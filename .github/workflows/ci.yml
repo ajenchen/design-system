@@ -531,10 +531,10 @@ jobs:
           node --test scripts/tests/lib/test-registry-install-verification.mjs
           # 測試用靜態伺服器收尾不等連線排空(0.1.0-beta.167 BL-519):sandboxed-verify-browser 的 close() 在還有 preconnect /
           # 送到一半的連線時時限內回來,只呼叫 server.close() 的對照組逾時。本機 127.0.0.1、不連網,約 4 秒。
-          node scripts/tests/lib/test-server-close-drain.mjs
+          node scripts/tests/test-server-close-drain.mjs
           # 瀏覽器閘收尾不等關不掉的瀏覽器(0.1.0-beta.167;prune 草稿 BL-NEW-1 第 1 點「收尾空等」):lib/launch-browser.mjs closeBrowsersAtExit
           # 同時關、最多等 5 秒就結束行程(以前依序關,--single-process 的 Chromium 不理 Browser.close 時每個多等 30 秒)。假瀏覽器子行程,約 10 秒。
-          node scripts/tests/lib/test-close-browsers-at-exit.mjs
+          node scripts/tests/test-close-browsers-at-exit.mjs
           # 參考樹安裝(2026-12-04,PR #187):兩支 DataTable job 的參考建置與 visual-regression.yml 重拍都用 HEAD 的程式
           # `setup-authority-governance.mjs --dependencies-only --root=<舊樹>`;那條路只有候選改了 lock 才會走到,BL-217 新加的程式檔
           # 讓它對 main 樹 ENOENT、0 分鐘紅。這支的「舊樹裝得起來 / 安裝改到參考樹輸入或程式檔必紅」兩面,以前只在夜間 harness。
@@ -3916,7 +3916,7 @@ jobs:
     # 那一步 22.6–23.1 分;之後 PR #189 47627429168 24.6 分 = 98%),第 1–3 格 75–84%(那一步 18.0–19.6 分,每格 18 個突變 ≈ 每個突變 1 分)。兩格差 ≈ 4 分 = 基準那一趟。
     # 另:最後一行印完到行程結束固定空等 60 / 90 秒(日誌時間戳 05:42:07 → 05:43:07、05:50:51 → 05:52:21),六格照樣付,估值已算進去。
     # 0.1.0-beta.167:那段空等 = Playwright browser.close() 每個關不掉的 --single-process 瀏覽器等滿 30 秒才強制關(2 / 3 個 × 30 秒),
-    # 收尾改 lib/launch-browser.mjs closeBrowsersAtExit(同時關、最多等 5 秒就結束行程;兩面 scripts/tests/lib/test-close-browsers-at-exit.mjs)。
+    # 收尾改 lib/launch-browser.mjs closeBrowsersAtExit(同時關、最多等 5 秒就結束行程;兩面 scripts/tests/test-close-browsers-at-exit.mjs)。
     # 估:每格 12 個突變(71 ÷ 6)≈ 12 分 + 收尾 1 分 + 準備約 1 分 ≈ 14 分(56%);第 0 格再加基準約 4 分 ≈ 18 分(74%)。
     strategy:
       fail-fast: false

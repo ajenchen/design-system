@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "5a3d538f921d16231266eb071d4f39ac3ce7ed7847e97b1b3a051a928f442eff",
+    "forkCorpusLockSha256": "6b3274a314110186290d6e61decc9b6f2f3772ce8cdb3c950aa013dd3aec9c1f",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "f4c1824735cdfff2871ff39d672bba7d13412219725cfd0fbf6203e97a3e9f5d",
@@ -118,7 +118,7 @@
       "scripts/lib/exact-workspace-dependencies.mjs": "40161bac07da3ce65b59f6d1e5439c1c43f398b4305c1ad5a0e1309d287c812f",
       "scripts/lib/fake-npm-mirror.mjs": "063c9a0358dfdcd4f8f2af58222ad616f7c349cdb8aa92582548aed910fd9cdb",
       "scripts/lib/governance-dependency-bootstrap.mjs": "0d428b89885968984f47976c5cec0a4ab9b72736012388f56b266d9eed51069d",
-      "scripts/lib/launch-browser.mjs": "6ffaf286e42ecc0c842aa3a66034b695e36e6b186ff3f16a169c3ff0f2283e01",
+      "scripts/lib/launch-browser.mjs": "ea6fc1416e65d348ea0613cdca062f2594c9dc7168951bac4a2c03d7345ba21f",
       "scripts/lib/npm-registry-mirror.mjs": "5d422a6d9bfeb5d666ac5f310bba7148e8366c0ab9e0d18b0f9f4c66f095a728",
       "scripts/lib/playwright-runtime.mjs": "09858db3043dcca2a729830130391ebd4cd0cb71b301f289a66d9ad975870602",
       "scripts/lib/product-workspaces.mjs": "09f8bf5922e3ad0487d7d9718655b788d5719ac78aa31efa9bc9b49b3bb16ea8",

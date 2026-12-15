@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// scripts/tests/lib/test-server-close-drain.mjs — 測試用靜態伺服器收尾不等連線排空(BL-519;CI「Verify static」)
+// scripts/tests/test-server-close-drain.mjs — 測試用靜態伺服器收尾不等連線排空(BL-519;CI「Verify static」)
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」 sha:22d15cc2b50a
 //
 // http.Server#close() 只停收新連線、會等既有連線全斷。Node 19 起它會順手關「閒置」的 keep-alive 連線,但「還沒送完請求」的連線
@@ -19,7 +19,7 @@ import net from 'node:net'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
 
 const LIMIT_MS = 1500
 const within = (promise, ms) => Promise.race([promise.then(() => 'closed'), new Promise((done) => setTimeout(() => done('timeout'), ms).unref())])
