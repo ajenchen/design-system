@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**一個改動登記成下面其中一類**,寫進變更帳本「下一版」那一節(與破壞性變更同一節)」 sha:8f44ad642f40
- * @implements-reviewed 2026-12-15: 相容政策段這版加的是登記規則的「消費端照 DS 底下的外部套件寫的程式用 replace-import / add-type-argument / remove-option-keys」與「externalMajors」(「有沒有 `fix` 都要寫」);欄位形狀由 ledger.mjs externalMajorsProblems 驗,本閘只判改動有沒有登記,判定不用改
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**一個改動登記成下面其中一類**,寫進變更帳本「下一版」那一節(與破壞性變更同一節)」 sha:3ce53075d610
+ * @implements-reviewed 2026-12-15: 相容政策段這版加的是規則 1 的「外部套件換大版的宣告」一條(「`externalMajors`」「有沒有 `fix` 都要寫」);欄位形狀由 ledger.mjs externalMajorsProblems 驗,本閘只判改動有沒有登記,判定不用改
  * @gate-contract
  *   保證: 跟「上一個發布 tag」比,下面兩種改動在變更帳本 `packages/design-system/ds-changes.json`「下一版」那一節都有對應登記 ——
  *         發版說明(scripts/tools/release-github-release.mjs 依序產生「新增 / 行為與畫面變更 / 破壞性變更」三段)才不會漏寫:

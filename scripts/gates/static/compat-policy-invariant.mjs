@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**規則**(哪一種政策由 `packages/design-system/package.json` 的 `version` 決定;機器判斷只住 `scripts/lib/compat-policy.mjs`,閘都讀它)」 sha:8f44ad642f40
-// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「1. **0.x 或帶預發布標籤**(例:`0.1.0-beta.148`)= **不做向後相容**」 sha:8f44ad642f40
-// @implements-reviewed 2026-12-15: 相容政策段這版加的是登記規則的「消費端照 DS 底下的外部套件寫的程式用 replace-import / add-type-argument / remove-option-keys」與「externalMajors」(「有沒有 `fix` 都要寫」);相容政策由版號決定那兩句沒變,判定不用改
+// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**規則**(哪一種政策由 `packages/design-system/package.json` 的 `version` 決定;機器判斷只住 `scripts/lib/compat-policy.mjs`,閘都讀它)」 sha:3ce53075d610
+// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「1. **0.x 或帶預發布標籤**(例:`0.1.0-beta.148`)= **不做向後相容**」 sha:3ce53075d610
+// @implements-reviewed 2026-12-15: 相容政策段這版加的是規則 1 的「外部套件換大版的宣告」一條(「`externalMajors`」「有沒有 `fix` 都要寫」);相容政策由版號決定那兩句沒變,判定不用改
 /**
  * @gate-contract
  *   保證: 相容政策(`packages/design-system/ds-canonical/references/props-naming.md`「相容政策」;版本判斷的唯一實作

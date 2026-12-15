@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「消費端升版讀已裝套件裡的帳本、跑 `npx qijenchen-ds-codemod upgrade`(自動改帶 `fix` 的條目」 sha:8f44ad642f40
-// @implements-reviewed 2026-12-15: 相容政策段這版加的是登記規則的「消費端照 DS 底下的外部套件寫的程式用 replace-import / add-type-argument / remove-option-keys」與「externalMajors」(「有沒有 `fix` 都要寫」);本檔同一個 commit 加了只認 externalMajors 的對照組(第三波),引文那一句沒變
+// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「消費端升版讀已裝套件裡的帳本、跑 `npx qijenchen-ds-codemod upgrade`(自動改帶 `fix` 的條目」 sha:3ce53075d610
+// @implements-reviewed 2026-12-15: 相容政策段這版加的是規則 1 的「外部套件換大版的宣告」一條(「`externalMajors`」「有沒有 `fix` 都要寫」);本檔同一個 commit 加了只認 externalMajors 的對照組(第三波),引文那一句沒變
 // 消費端升版指令(packages/design-system/tools/codemods)的對照組。
 // 每種 fix op(rename-prop / rename-export / rename-token / add-column-meta / replace-import / add-type-argument / remove-option-keys)一組:合成「已裝的 DS 套件」(型別 + 帳本)與用舊寫法的消費端,
 // 改寫前 typecheck 必紅、改寫後必綠;歧義一組:擋下的檔逐位元不動、其他檔照改;讀不到帳本 / 版本 = 儀器失效。
