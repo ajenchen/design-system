@@ -679,8 +679,42 @@ export function affectedStages(graph, paths) {
   return graph.stages.filter((stage) => paths.some((path) => stageSourceMatches(stage, path) || stage.outputs.some((declaration) => pathMatches(path, declaration))))
 }
 
-function graphOutputTargets(graph) {
-  return [...new Set(graph.stages.flatMap((stage) => stage.outputs)
+// ── pre-commit 只重產「這次改動影響得到」的階段(2026-12-15,BL-NEW-5)──
+// 改前:只要碰到任一階段,pre-commit 就十個階段全產、再全驗兩次(暫存工作區一次、發布後一次),一次 commit 4–8 分鐘。
+// 性質:一個階段的產出只由它宣告的輸入決定(輸入封閉由 runtime closure 與 protected-root 驗證守);這次沒改到輸入、
+// 上游產出也沒變的階段,上一個 commit 的產出與驗證就是等價證據,不必重做(前提是上一個 commit 過了 pre-commit 或
+// CI 全驗;沒裝 hooks 的 clone 或 --no-verify 留下的過期產出,照舊由 CI 的 --check 全驗擋下)。判法兩層:
+//   (1) 這次改動的路徑落在哪些階段的輸入或產出 → 那些階段重產(affectedStages;改到 build graph 本身 = 每個階段的輸入 → 全產);
+//   (2) 依 graph 順序(生產者先於消費者,validateStageTopology 守),上游重產後「實際變了的產出」落在哪些階段的輸入 →
+//       那些階段也重產;上游重產後位元組沒變,下游就不跑。
+// 只驗跑過的階段。全產全驗照舊:--generate(預設)與 --check(CI 每次全驗,不變寬)。
+export function stageRunReason(stage, { directStageIds, changedOutputs }) {
+  if (directStageIds.has(stage.id)) return 'changed-input'
+  if (changedOutputs.some((path) => stageSourceDeclarationOverlaps(stage, path))) return 'upstream-output-changed'
+  return 'skip'
+}
+
+// runStage(stage) 跑該階段並回傳它實際變了的產出路徑;回傳每個階段的判定(依 graph 順序)。沒回報 = 停,不當成「沒變」。
+export function runChangeScopedStages(graph, changedPaths, runStage, { onSkip = () => {} } = {}) {
+  const directStageIds = new Set(affectedStages(graph, changedPaths).map((stage) => stage.id))
+  const changedOutputs = []
+  const decisions = []
+  for (const stage of graph.stages) {
+    const reason = stageRunReason(stage, { directStageIds, changedOutputs })
+    decisions.push({ id: stage.id, reason })
+    if (reason === 'skip') {
+      onSkip(stage)
+      continue
+    }
+    const changed = runStage(stage)
+    if (!Array.isArray(changed)) throw new Error(`${stage.id} change-scoped run must report its changed outputs`)
+    changedOutputs.push(...changed)
+  }
+  return decisions
+}
+
+function graphOutputTargets(graph, stageIds = null) {
+  return [...new Set(graph.stages.filter((stage) => !stageIds || stageIds.includes(stage.id)).flatMap((stage) => stage.outputs)
     .map((path) => repositoryPath(path, 'governance build graph output').replace(/\/$/, '')))]
     .sort(compareUtf8Bytes)
 }
@@ -689,14 +723,56 @@ export function graphSeedTargets(graph) {
   // The staged workspace is validated before any generator runs. Preserve each
   // generated target's exact before-image so protected-root path shape and
   // cross-stage manifest inputs can bootstrap exactly as they do in the live
-  // repository. Every producer still runs and the complete staged check must
-  // pass before publication, so seeded bytes can never substitute for a fresh
-  // generated after-image; stale outputs remain subject to deletion.
+  // repository. A full run (--generate) reruns every producer and the complete
+  // staged check must pass before publication, so seeded bytes can never
+  // substitute for a fresh generated after-image; stale outputs remain subject
+  // to deletion. A change-scoped run (--precommit, BL-NEW-5) keeps the seeded
+  // before-image only for stages whose declared inputs and upstream outputs are
+  // byte-identical to the previous commit (its producer and check already ran
+  // on those bytes); precommit() also counts unstaged/untracked output paths as
+  // changed, so a dirty seed always reruns its producer. --check stays full.
   return graphOutputTargets(graph)
 }
 
 function underGraphTarget(path, target) {
   return path === target || path.startsWith(`${target}/`)
+}
+
+// 一組產出宣告底下逐項的指紋(檔:mode + sha256;符號連結:目標;目錄:mode;不跟隨連結),
+// 用來判斷某階段重產後哪些產出真的變了(BL-NEW-5;mode 遮罩與交易的 authorityEntrySnapshot 相同)。
+function outputTreeDigests(root, declarations) {
+  const digests = new Map()
+  const visit = (absolute, path) => {
+    let info
+    try {
+      info = lstatSync(absolute)
+    } catch (error) {
+      if (error?.code === 'ENOENT') return
+      throw error
+    }
+    const mode = (info.mode & 0o777).toString(8).padStart(3, '0')
+    if (info.isSymbolicLink()) {
+      digests.set(path, `symlink:${mode}:${Buffer.from(readlinkSync(absolute)).toString('base64')}`)
+    } else if (info.isDirectory()) {
+      digests.set(path, `tree:${mode}`)
+      for (const name of readdirSync(absolute).sort(compareUtf8Bytes)) visit(join(absolute, name), `${path}/${name}`)
+    } else if (info.isFile()) {
+      digests.set(path, `file:${mode}:${createHash('sha256').update(readFileSync(absolute)).digest('hex')}`)
+    } else {
+      digests.set(path, `other:${mode}`)
+    }
+  }
+  for (const declaration of declarations) {
+    const path = repositoryPath(declaration, 'governance build graph output').replace(/\/$/, '')
+    if (!digests.has(path)) visit(join(root, path), path)
+  }
+  return digests
+}
+
+function changedOutputPaths(before, after) {
+  return [...new Set([...before.keys(), ...after.keys()])]
+    .filter((path) => before.get(path) !== after.get(path))
+    .sort(compareUtf8Bytes)
 }
 
 function graphSourcePathRelevant(graph, path) {
@@ -979,8 +1055,22 @@ function generateAll(graph, { repoRoot = ROOT } = {}) {
   }
 }
 
-function checkAll(graph, { repoRoot = ROOT } = {}) {
+// 只跑 changedPaths 影響得到的階段(判法見 stageRunReason 上方),回傳跑過的階段 id(依 graph 順序)。
+function generateChangeScoped(graph, changedPaths, { repoRoot = ROOT } = {}) {
+  const decisions = runChangeScopedStages(graph, changedPaths, (stage) => {
+    const before = outputTreeDigests(repoRoot, stage.outputs)
+    console.log(`→ governance build graph generate:${stage.id}`)
+    run(stage.generate, `${stage.id} generate`, { repoRoot })
+    return changedOutputPaths(before, outputTreeDigests(repoRoot, stage.outputs))
+  }, {
+    onSkip: (stage) => console.log(`→ governance build graph skip:${stage.id}(這次改動碰不到它的輸入,上游產出也沒變)`),
+  })
+  return decisions.filter((decision) => decision.reason !== 'skip').map((decision) => decision.id)
+}
+
+function checkAll(graph, { repoRoot = ROOT, stageIds = null } = {}) {
   for (const stage of graph.stages) {
+    if (stageIds && !stageIds.includes(stage.id)) continue
     console.log(`→ governance build graph check:${stage.id}`)
     run(stage.check, `${stage.id} check`, { repoRoot })
   }
@@ -989,11 +1079,15 @@ function checkAll(graph, { repoRoot = ROOT } = {}) {
 export function generateGovernanceBuildGraphAtomically(graph, {
   repoRoot = ROOT,
   failureInjector = null,
+  // null = 全產全驗(--generate);路徑陣列 = 只跑這些路徑影響得到的階段、只驗跑過的(--precommit,BL-NEW-5)
+  changedPaths = null,
 } = {}) {
+  if (changedPaths !== null && !Array.isArray(changedPaths)) throw new Error('governance build graph changedPaths must be null or a path array')
   const root = canonicalRepositoryRoot(resolve(repoRoot))
   const outputTargets = graphOutputTargets(graph)
   let workspaceGraph = null
-  return runAtomicAuthorityGenerationTransaction({
+  let ranStageIds = null
+  const receipt = runAtomicAuthorityGenerationTransaction({
     root,
     targetPaths: outputTargets,
     seedTargetPaths: graphSeedTargets(graph),
@@ -1004,11 +1098,16 @@ export function generateGovernanceBuildGraphAtomically(graph, {
     generateWorkspace: ({ workspaceRoot }) => {
       workspaceGraph = loadGovernanceBuildGraph({ repoRoot: workspaceRoot })
       assertSameGraph(graph, workspaceGraph, 'staged authority generation')
-      generateAll(workspaceGraph, { repoRoot: workspaceRoot })
+      if (changedPaths === null) {
+        generateAll(workspaceGraph, { repoRoot: workspaceRoot })
+        ranStageIds = workspaceGraph.stages.map((stage) => stage.id)
+      } else {
+        ranStageIds = generateChangeScoped(workspaceGraph, changedPaths, { repoRoot: workspaceRoot })
+      }
     },
     verifyWorkspace: ({ workspaceRoot }) => {
-      if (!workspaceGraph) throw new Error('staged authority generation graph was not loaded')
-      checkAll(workspaceGraph, { repoRoot: workspaceRoot })
+      if (!workspaceGraph || !ranStageIds) throw new Error('staged authority generation graph was not loaded')
+      checkAll(workspaceGraph, { repoRoot: workspaceRoot, stageIds: ranStageIds })
     },
     verifyLive: ({ indexAuthoritative = [] } = {}) => {
       const liveGraph = loadGovernanceBuildGraph({ repoRoot: root })
@@ -1019,7 +1118,7 @@ export function generateGovernanceBuildGraphAtomically(graph, {
       const previous = process.env.GOVERNANCE_INDEX_AUTHORITATIVE_PATHS
       if (paths.length) process.env.GOVERNANCE_INDEX_AUTHORITATIVE_PATHS = JSON.stringify(paths)
       try {
-        checkAll(liveGraph, { repoRoot: root })
+        checkAll(liveGraph, { repoRoot: root, stageIds: ranStageIds })
       } finally {
         if (previous === undefined) delete process.env.GOVERNANCE_INDEX_AUTHORITATIVE_PATHS
         else process.env.GOVERNANCE_INDEX_AUTHORITATIVE_PATHS = previous
@@ -1027,11 +1126,13 @@ export function generateGovernanceBuildGraphAtomically(graph, {
     },
     failureInjector,
   })
+  return { ...receipt, ranStageIds }
 }
 
-function stageOutputs(graph) {
+// stageIds = null → 全部產出;給定 → 只暫存跑過的階段的產出(沒跑的階段產出沒動,也不把工作目錄裡過期的拿去蓋 index)
+function stageOutputs(graph, stageIds = null) {
   verifyGitBoundary()
-  const outputs = graphOutputTargets(graph)
+  const outputs = graphOutputTargets(graph, stageIds)
   // A session-scoped `skip-worktree` bit on a generator-owned path (e.g. hiding the
   // sandbox-unwritable hooks/scripts symlink drift) makes `git add` refuse it with a
   // sparse-checkout error. The graph owns its outputs — clear the bit and proceed so a
@@ -1076,14 +1177,15 @@ function stageOutputs(graph) {
 }
 
 function precommit(graph) {
-  const staged = gitPaths(['diff', '--cached', '--name-only', '-z'])
+  // --no-renames:改名要同時列出離開的舊路徑與進來的新路徑,舊路徑所屬的階段才知道少了一個輸入(BL-NEW-5)
+  const staged = gitPaths(['diff', '--cached', '--name-only', '--no-renames', '-z'])
   const affected = affectedStages(graph, staged)
   if (!affected.length) {
     assertAuthorityGenerationIdle({ root: ROOT })
     return
   }
   const unstaged = [
-    ...gitPaths(['diff', '--name-only', '-z']),
+    ...gitPaths(['diff', '--name-only', '--no-renames', '-z']),
     ...gitPaths(['ls-files', '--others', '--exclude-standard', '-z']),
   ]
   // A path that is also a graph OUTPUT is regenerated and verified by the transaction itself;
@@ -1095,9 +1197,15 @@ function precommit(graph) {
     .filter((path) => graph.stages.some((stage) => stageSourceMatches(stage, path)))
     .filter((path) => !outputTargets.some((output) => underGraphTarget(path, output))))].sort()
   if (unsafe.length) throw new Error(`provider-neutral source files are unstaged/untracked:\n${unsafe.map((path) => `  - ${path}`).join('\n')}`)
-  console.log(`→ governance graph affected:${affected.map((stage) => stage.id).join(', ')}`)
-  const receipt = generateGovernanceBuildGraphAtomically(graph)
-  stageOutputs(graph)
+  // 工作目錄跟 index 不一致的生成檔(沙箱寫不到、只發布進 index 的那幾份,或手改、沒加進來的生成檔)會被
+  // 原樣複製進暫存工作區,成為下游階段的輸入。全產時它的生產者每次都重產蓋掉;只跑受影響的階段時,把這些路徑
+  // 也算成這次改到的,它的生產者就照樣重產,下游不會讀到不會被提交的內容(BL-NEW-5)。
+  const dirtyOutputs = unstaged.filter((path) => outputTargets.some((output) => underGraphTarget(path, output)))
+  const changedPaths = [...new Set([...staged, ...dirtyOutputs])].sort(compareUtf8Bytes)
+  console.log(`→ governance graph affected:${affectedStages(graph, changedPaths).map((stage) => stage.id).join(', ')}`)
+  const receipt = generateGovernanceBuildGraphAtomically(graph, { changedPaths })
+  console.log(`→ governance graph regenerated:${receipt.ranStageIds.join(', ')}(其餘階段的輸入與上游產出都沒變,沿用上一個 commit 的產出與驗證;全產全驗 = --generate / --check)`)
+  stageOutputs(graph, receipt.ranStageIds)
   // stageOutputs adds outputs from the working tree. For outputs the transaction published through
   // the Git index (this checkout could not rewrite the live path), that add clobbers the correct
   // index entries back to the stale tree — the exact defect that shipped `hooks/scripts` pointing

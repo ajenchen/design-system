@@ -17,8 +17,11 @@ import {
   loadGovernanceBuildGraph,
   loadGovernanceBuildGraphSemanticDefinition,
   missingForkTemplateExactSources,
+  pathMatches,
   productProviderOutputs,
   resolveDeepAuditRubricPaths,
+  runChangeScopedStages,
+  stageRunReason,
   stageSourceMatches,
   validateDeepAuditScopes,
   validateForkTemplateRuntimeBoundary,
@@ -783,6 +786,76 @@ assert.deepEqual(allIds('scripts/generated/obsolete.mjs'), [])
 assert.deepEqual(allIds('template/ds-product-template/package-lock.json'), [])
 for (const unsafe of ['scripts\\generated.mjs', 'scripts/../generated.mjs', 'scripts\0generated.mjs']) {
   assert.throws(() => affectedStages(graph, [unsafe]), /repository-relative POSIX path|unsafe segment/)
+}
+// 不合格的路徑每次都丟錯(pathMatches 的記憶只收合格字串)
+for (const unsafe of ['scripts/../generated.mjs', 'scripts/../generated.mjs']) {
+  assert.throws(() => pathMatches(unsafe, 'scripts/'), /unsafe segment/)
+}
+
+
+// pre-commit 只重產這次改動影響得到的階段(2026-12-15,BL-NEW-5;governance-build-graph.mjs#runChangeScopedStages)。
+// 用真實 graph 與假的 runStage(回報「重產後哪些產出變了」)驗判定;兩面:上游產出沒變 → 下游不跑,變了 → 下游照跑。
+{
+  const ranIds = (decisions) => decisions.filter((decision) => decision.reason !== 'skip').map((decision) => decision.id)
+  const everyOutputChanged = (stage) => stage.outputs.map((output) => output.replace(/\/$/, ''))
+  const noOutputChanged = () => []
+  const scoped = (paths, runStage) => ranIds(runChangeScopedStages(graph, paths, runStage))
+  // 不在 build graph 的檔:一個階段都不跑(pre-commit 在這之前就返回;判定本身也必須是空集合)
+  for (const path of ['netlify.toml', 'index.html', 'docs/README.md', 'vite.config.ts']) {
+    assert.deepEqual(allIds(path), [], `${path} must stay outside every build-graph stage for this fixture`)
+    assert.deepEqual(scoped([path], everyOutputChanged), [], `${path} must not regenerate any stage`)
+  }
+  // 待辦正本:只有 backlog
+  assert.deepEqual(scoped(['governance/backlog/items.json'], everyOutputChanged), ['backlog'])
+  // 產品 .tsx:governance-metadata 重產後產出沒變 → control-plane 不跑;產出變了 → control-plane 照跑
+  const productTsx = 'packages/design-system/src/components/Badge/badge.tsx'
+  assert.deepEqual(scoped([productTsx], noOutputChanged), ['governance-metadata'])
+  assert.deepEqual(scoped([productTsx], everyOutputChanged), ['governance-metadata', 'control-plane'])
+  // 治理 .md(canonical reference):直接命中的四個階段一定跑;provider-adapters 產出沒變時不牽動 plugin-aliases
+  const canonicalReference = 'packages/design-system/ds-canonical/references/naming-conventions.md'
+  assert.deepEqual(
+    scoped([canonicalReference], noOutputChanged),
+    ['provider-adapters', 'fork-template', 'governance-metadata', 'control-plane'],
+  )
+  assert.deepEqual(
+    scoped([canonicalReference], everyOutputChanged),
+    ['provider-adapters', 'plugin-aliases', 'fork-template', 'product-template-payload', 'governance-metadata', 'control-plane'],
+  )
+  // build graph 自己(全域輸入)→ 每個階段都跑,判定與產出有沒有變無關
+  for (const globalInput of ['.husky/pre-commit', 'scripts/data/governance-build-graph.json', 'scripts/gates/static/governance-build-graph.mjs']) {
+    assert.deepEqual(scoped([globalInput], noOutputChanged), graph.stages.map((stage) => stage.id))
+  }
+  // 只改某階段的一個產出(手改或沒提交的生成檔)→ 該階段一定重產
+  for (const stage of graph.stages) {
+    assert.equal(scoped([stage.outputs[0].replace(/\/$/, '')], noOutputChanged).includes(stage.id), true, `${stage.id} must regenerate when its own output changed`)
+  }
+  // 拓撲兩面:上游產出變了而下游宣告讀它 → 下游一定跑;同一對、上游產出沒變 → 下游略過(下游本身沒被直接改到時)
+  let producerConsumerPairs = 0
+  for (const producer of graph.stages) {
+    for (const consumer of graph.stages) {
+      if (consumer.id === producer.id) continue
+      // 找一個上游產出底下、且下游宣告會讀的路徑(兩邊誰比較窄就取誰)
+      let changedOutput = null
+      for (const output of producer.outputs) {
+        for (const source of consumer.sources) {
+          if (changedOutput) break
+          const overlap = pathMatches(output, source) ? output : pathMatches(source, output) ? source : null
+          if (!overlap) continue
+          const probe = overlap.endsWith('/') ? `${overlap}probe.json` : overlap
+          if ((consumer.sourceExcludes || []).some((exclusion) => pathMatches(probe, exclusion))) continue
+          changedOutput = probe
+        }
+      }
+      if (!changedOutput) continue
+      producerConsumerPairs += 1
+      assert.equal(stageRunReason(consumer, { directStageIds: new Set(), changedOutputs: [changedOutput] }), 'upstream-output-changed', `${consumer.id} must regenerate after ${producer.id} changed ${changedOutput}`)
+      assert.equal(stageRunReason(consumer, { directStageIds: new Set(), changedOutputs: [] }), 'skip', `${consumer.id} must not regenerate when ${producer.id} outputs are unchanged`)
+      assert.equal(stageRunReason(consumer, { directStageIds: new Set([consumer.id]), changedOutputs: [] }), 'changed-input')
+    }
+  }
+  assert.equal(producerConsumerPairs >= 5, true, `expected the real graph to contain producer/consumer pairs, found ${producerConsumerPairs}`)
+  // runStage 沒回報變了哪些產出 → 停(不得把「沒量到」當成「沒變」)
+  assert.throws(() => runChangeScopedStages(graph, [productTsx], () => undefined), /must report its changed outputs/)
 }
 
 const release = graph.stages[0]
