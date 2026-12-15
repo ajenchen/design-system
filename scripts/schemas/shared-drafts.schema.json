@@ -309,7 +309,7 @@
       "additionalProperties": false,
       "required": ["section", "entry"],
       "properties": {
-        "section": { "enum": ["changes", "errata", "added", "updated", "noVisibleChange"] },
+        "section": { "enum": ["changes", "errata", "added", "updated", "noVisibleChange", "productAwaiting"], "description": "productAwaiting = 有產品在等這一版(一條 = { repository, ref, waitsFor? },或單獨一條 { none: <理由> });形狀照 packages/design-system/tools/changes/ledger.mjs productAwaitingProblems,發版前的產品候選驗證讀它(infra/governance/release-workflow.json productCandidateVerification)" },
         "entry": { "type": "object", "minProperties": 1 }
       }
     }

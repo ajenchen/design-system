@@ -926,10 +926,11 @@
    "costSeconds": 1800,
    "retire": "release-workflow.json 換掉這一步時跟著改",
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「編輯、生成、測試、commit、push、建立／更新唯一 PR(**draft**);自行修到 required CI green 且 conversations resolved」 sha:17fffaa7e579",
+    "@implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「編輯、生成、測試、commit、push、建立／更新唯一 PR(**draft**);自行修到 required CI green 且 conversations resolved」 sha:1ffdd375ce9c",
     "@implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改",
     "@implements infra/governance/release-workflow.json#steps.id=pr-checks.completion 「version-bumped-before-merge」 sha:ca325e8b8d74",
-    "@implements-reviewed 2026-12-09: 完成條件加了「exact-head-full-ci-green」(BL-340:合併前 exact head 要有一次全套 CI 綠,判定在 scripts/lib/ci-full-suite.mjs,執行在 release-orchestrator.mjs);這一列防線仍是 release 那一步、觸發與代價不變,判定不用改"
+    "@implements-reviewed 2026-12-09: 完成條件加了「exact-head-full-ci-green」(BL-340:合併前 exact head 要有一次全套 CI 綠,判定在 scripts/lib/ci-full-suite.mjs,執行在 release-orchestrator.mjs);這一列防線仍是 release 那一步、觸發與代價不變,判定不用改",
+    "@implements-reviewed 2026-12-16: 五步表加 1.6 產品候選驗證(擁有者要求:產品在等的版本發布前先給候選、產品跑過才發;判定在 release-orchestrator.mjs productCandidateCoverage,宣告在該檔檔頭)、merge 那一列句尾補「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列補正本已有的 session-project-folder-synced、公開入口改四支;本筆引的那一句一字未改,這一步的判定不用改"
    ]
   },
   {
@@ -939,9 +940,10 @@
    "costSeconds": 60,
    "retire": "release-workflow.json 換掉這一步時跟著改",
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「有 receipt 後以 exact-head CAS squash merge 進 protected `main`,立即讀回 main」 sha:17fffaa7e579",
-    "@implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布」 sha:17fffaa7e579",
-    "@implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改"
+    "@implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「有 receipt 後以 exact-head CAS squash merge 進 protected `main`,立即讀回 main」 sha:1ffdd375ce9c",
+    "@implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布」 sha:1ffdd375ce9c",
+    "@implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改",
+    "@implements-reviewed 2026-12-16: 五步表加 1.6 產品候選驗證(擁有者要求:產品在等的版本發布前先給候選、產品跑過才發;判定在 release-orchestrator.mjs productCandidateCoverage,宣告在該檔檔頭)、merge 那一列句尾補「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列補正本已有的 session-project-folder-synced、公開入口改四支;本筆引的那一句一字未改,這一步的判定不用改"
    ]
   },
   {
@@ -951,8 +953,9 @@
    "costSeconds": 1800,
    "retire": "release-workflow.json 換掉這一步時跟著改",
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「從 protected main 自動發布 immutable exact version;禁 mutable dependency tag」 sha:17fffaa7e579",
-    "@implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改"
+    "@implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「從 protected main 自動發布 immutable exact version;禁 mutable dependency tag」 sha:1ffdd375ce9c",
+    "@implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改",
+    "@implements-reviewed 2026-12-16: 五步表加 1.6 產品候選驗證(擁有者要求:產品在等的版本發布前先給候選、產品跑過才發;判定在 release-orchestrator.mjs productCandidateCoverage,宣告在該檔檔頭)、merge 那一列句尾補「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列補正本已有的 session-project-folder-synced、公開入口改四支;本筆引的那一句一字未改,這一步的判定不用改"
    ]
   },
   {
@@ -962,8 +965,9 @@
    "costSeconds": 1200,
    "retire": "release-workflow.json 換掉這一步時跟著改",
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「讀回 GitHub Release、npm 三包 exact 版及其全新專案建置;未過不算完成」 sha:17fffaa7e579",
-    "@implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改"
+    "@implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「讀回 GitHub Release、npm 三包 exact 版及其全新專案建置;未過不算完成」 sha:1ffdd375ce9c",
+    "@implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改",
+    "@implements-reviewed 2026-12-16: 五步表加 1.6 產品候選驗證(擁有者要求:產品在等的版本發布前先給候選、產品跑過才發;判定在 release-orchestrator.mjs productCandidateCoverage,宣告在該檔檔頭)、merge 那一列句尾補「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列補正本已有的 session-project-folder-synced、公開入口改四支;本筆引的那一句一字未改,這一步的判定不用改"
    ]
   },
   {
@@ -973,8 +977,9 @@
    "costSeconds": 1800,
    "retire": "下游改成自己拉版本時退場",
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「自動建立、修復、合併 template exact-version PR,讀回 template protected main;workspace 只開 PR」 sha:17fffaa7e579",
-    "@implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改"
+    "@implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「自動建立、修復、合併 template exact-version PR,讀回 template protected main;workspace 只開 PR」 sha:1ffdd375ce9c",
+    "@implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改",
+    "@implements-reviewed 2026-12-16: 五步表加 1.6 產品候選驗證(擁有者要求:產品在等的版本發布前先給候選、產品跑過才發;判定在 release-orchestrator.mjs productCandidateCoverage,宣告在該檔檔頭)、merge 那一列句尾補「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列補正本已有的 session-project-folder-synced、公開入口改四支;本筆引的那一句一字未改,這一步的判定不用改"
    ]
   },
   {
@@ -2651,9 +2656,9 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Workflow",
-  "sha": "2811b1e2f54f",
+  "sha": "721ff1ce2567",
   "rest": true,
-  "reason": "本技能 2026-12-15 由 AGENTS.md「# Git / release canonical」逐字搬來(BL-496,語意未改)。五步表、公開入口與禁止清單的引文以外部分由宣告本技能的 release-orchestrator.mjs(五步續跑與停點)、test-standard-five-step-ci-evidence.mjs(consumer 步)、test-release-consent.mjs 與 record_release_consent.sh(同意收據)、check_solo_workflow.sh(禁止清單)、branch-cleanup.mjs(收尾清分支)一併量;user 原話與錨例是出處"
+  "reason": "本技能 2026-12-15 由 AGENTS.md「# Git / release canonical」逐字搬來(BL-496,語意未改)。五步表、公開入口與禁止清單的引文以外部分由宣告本技能的 release-orchestrator.mjs(五步續跑與停點)、test-standard-five-step-ci-evidence.mjs(consumer 步)、test-release-consent.mjs 與 record_release_consent.sh(同意收據)、check_solo_workflow.sh(禁止清單)、branch-cleanup.mjs(收尾清分支)一併量;user 原話與錨例是出處2026-12-16 重判:加了 1.6 產品候選驗證列、merge 列句尾、readback 列補 session-project-folder-synced、公開入口改四支 —— 可判的那幾句由 release-orchestrator.mjs 引文宣告(停在 AWAITING_PRODUCT_CANDIDATE_VERIFICATION、沒寫明就停、session 資料夾同步),配對測試 infra/governance/test/release-workflow.test.mjs「BL-545」;其餘仍是指向與說明。"
  },
  {
   "ref": "packages/design-system/ds-canonical/skills/standard-release/SKILL.md#References",

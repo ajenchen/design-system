@@ -6,6 +6,9 @@
 // 每個條目(含 noVisibleChange)可帶 backlog: ["BL-###"] = 它解掉的 DS 待辦編號;已發布節的條目由新節的 errata { supersedes, backlog } 補登。
 // changes 條目可帶 externalMajors: ["<npm 套件名>"] = 這一條來自 DS 把底下這個外部套件換了大版(消費端自己直接相依它的要跟上同一個大版);
 // 升版指令只認這個欄位對齊消費端的相依範圍(不從 fix 推測),已發布節的條目由新節的 errata 補宣告。
+// productAwaiting?(DS 作者端用,消費端升版不讀)= 有產品在等這一版:[{ repository: "<owner/repo>", ref: "<依據:原話出處 / 回報出處>", waitsFor?: ["BL-###"] }],
+// 或明寫沒有:[{ none: "<理由>" }](只准這一條)。有登記 → 發版前先把候選版給那個產品驗、過了才合併(scripts/tools/release-orchestrator.mjs
+// productAwaitingForVersion / productCandidateCoverage;機器正本 infra/governance/release-workflow.json productCandidateVerification)。
 // 哪些改動算哪一類、誰在什麼時候登記:ds-canonical/references/props-naming.md「相容政策」(唯一住處)。
 // 呼叫端:
 //   - scripts/gates/static/public-surface-invariant.mjs —— 公開介面比對閘(帳本形狀、與偵測到的破壞性差異逐條對應)
@@ -65,7 +68,38 @@ const REVIEW_PAGE_KEYS = Object.freeze({
 })
 /** DS 待辦正本(governance/backlog/items.json)的編號形狀;帳本的 backlog 只收這種 */
 export const BACKLOG_ID = /^BL-\d{3}$/
-const SECTION_KEYS = new Set(['changes', 'errata', ...Object.keys(LEDGER_NOTE_KINDS), 'noVisibleChange'])
+const SECTION_KEYS = new Set(['changes', 'errata', ...Object.keys(LEDGER_NOTE_KINDS), 'noVisibleChange', 'productAwaiting'])
+/** productAwaiting 一條的欄位:有產品在等(repository / ref / waitsFor),或明寫沒有(none) */
+const AWAITING_KEYS = new Set(['repository', 'ref', 'waitsFor'])
+const REPOSITORY_SLUG = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
+
+/**
+ * 一節的 productAwaiting(有產品在等這一版;DS 作者端用,消費端升版不讀)的形狀。回 problems(字串陣列;空 = 合格)。
+ * 寫法:[{ repository: "<owner/repo>", ref: "<依據>", waitsFor?: ["BL-###"] }, …](同一個 repository 只一條),
+ * 或 [{ none: "<理由>" }](明寫沒有產品在等;只准這一條,不與有在等的混寫)。
+ */
+export function productAwaitingProblems(list, where) {
+  if (!Array.isArray(list) || !list.length) return [`${where} 要是非空陣列(有產品在等:[{ repository, ref, waitsFor? }];明寫沒有:[{ none: "<理由>" }])`]
+  const problems = []
+  const seen = new Set()
+  list.forEach((e, i) => {
+    const at = `${where}[${i}]`
+    if (!e || typeof e !== 'object' || Array.isArray(e)) { problems.push(`${at}:不是物件`); return }
+    if (Object.hasOwn(e, 'none')) {
+      if (Object.keys(e).length !== 1) problems.push(`${at}:明寫沒有產品在等的那一條只有 none 一個欄位`)
+      if (typeof e.none !== 'string' || !e.none.trim()) problems.push(`${at}:none 空白 —— 寫為什麼這一版沒有產品在等`)
+      if (list.length !== 1) problems.push(`${at}:none 只准單獨一條(不與有產品在等的條目混寫)`)
+      return
+    }
+    for (const k of Object.keys(e)) if (!AWAITING_KEYS.has(k)) problems.push(`${at}:不認得欄位「${k}」(productAwaiting 只有 repository / ref / waitsFor,或單獨一條 none)`)
+    if (typeof e.repository !== 'string' || !REPOSITORY_SLUG.test(e.repository)) problems.push(`${at}:repository 要寫成「<owner>/<repo>」(在等這一版的產品 repo)`)
+    else if (seen.has(e.repository)) problems.push(`${at}:repository「${e.repository}」重複`)
+    else seen.add(e.repository)
+    if (typeof e.ref !== 'string' || !e.ref.trim()) problems.push(`${at}:ref 空白 —— 寫依據(產品的回報 / 原話出處)`)
+    if (e.waitsFor !== undefined) problems.push(...backlogFieldProblems(e.waitsFor, at).map((p) => p.replace(':backlog ', ':waitsFor ')))
+  })
+  return problems
+}
 const ID_SLUG = /^[A-Za-z0-9._:-]+$/
 
 export class LedgerError extends Error {}
@@ -364,6 +398,7 @@ export function ledgerShapeProblems(ledger) {
       if (!Array.isArray(section.noVisibleChange)) problems.push(`${at}.noVisibleChange 要是陣列`)
       else section.noVisibleChange.forEach((e, i) => problems.push(...exemptionShapeProblems(e, `${at}.noVisibleChange[${i}]`)))
     }
+    if (section.productAwaiting !== undefined) problems.push(...productAwaitingProblems(section.productAwaiting, `${at}.productAwaiting`))
     if (section.errata !== undefined) {
       if (!Array.isArray(section.errata)) { problems.push(`${at}.errata 要是陣列`); continue }
       section.errata.forEach((e, i) => {

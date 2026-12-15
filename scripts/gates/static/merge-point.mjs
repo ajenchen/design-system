@@ -174,7 +174,8 @@ import { QUOTE_MIN_CHARS, findSessionTranscripts, goalUnjudgedPrompts, humanProm
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const DRAFT_SCHEMA_PATH = 'scripts/schemas/shared-drafts.schema.json'
 const OPEN = new Set(['open', 'in-progress', 'blocked'])
-const SECTIONS = ['changes', 'errata', 'added', 'updated', 'noVisibleChange']
+// productAwaiting(有產品在等這一版;形狀 = packages/design-system/tools/changes/ledger.mjs productAwaitingProblems)由協調者草稿的 dsChanges 寫進最後一節
+const SECTIONS = ['changes', 'errata', 'added', 'updated', 'noVisibleChange', 'productAwaiting']
 const SETTABLE = ['status', 'title', 'doneRef', 'suggestion', 'orderReason', 'valueGate', 'askUser', 'blockedReason', 'droppedReason', 'quoteCoverage', 'decisions', 'goalLink']
 // 待填字樣:<…填入…> 這一型,以及全大寫 _PLACEHOLDER 結尾的記號(holistic S7:兩個漏網的實例都是後者)
 const PLACEHOLDER_RE = /<[^<>\n]*(?:填入|合回當下|CI run|job 編號)[^<>\n]*>|\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_PLACEHOLDER\b/
@@ -252,7 +253,7 @@ function scanStrings(value, where, problems) {
   }
   walk(value, '')
 }
-const entryLabel = (entry) => entry?.id ?? (entry?.supersedes ? `supersedes ${entry.supersedes}` : entry?.paths?.[0] ?? (entry?.backlog ? `backlog ${entry.backlog.join(' ')}` : '(無 id)'))
+const entryLabel = (entry) => entry?.id ?? (entry?.supersedes ? `supersedes ${entry.supersedes}` : entry?.paths?.[0] ?? (entry?.backlog ? `backlog ${entry.backlog.join(' ')}` : entry?.repository ?? (typeof entry?.none === 'string' ? 'none' : '(無 id)')))
 
 /** 正式檢查同一套判定的全部問題(字串)。files = Map<path, () => text>。 */
 function allProblems({ doc, ledger, ledgerText, coverage, backlogSchema, coverageSchema, files, legacyAnchors }) {

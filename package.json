@@ -40,6 +40,7 @@
     "release:auto": "node scripts/tools/release-orchestrator.mjs auto",
     "release:status": "node scripts/tools/release-orchestrator.mjs status",
     "release:consent": "node scripts/tools/release-orchestrator.mjs consent",
+    "release:candidate": "node scripts/tools/release-orchestrator.mjs candidate",
     "test:release-consent": "node scripts/tests/test-release-consent.mjs",
     "test:release-self-audit": "node scripts/tests/tools/test-release-self-audit.mjs",
     "test:datatable-invariants": "node scripts/tests/test-distribute-column-widths.mjs && node scripts/gates/browser/data-table-invariants.mjs && node scripts/gates/browser/data-table-scrollbar-visibility.mjs --quick && node scripts/gates/browser/data-table-scroll-cost.mjs && node scripts/gates/static/data-table-row-cache-deps-invariant.mjs",
