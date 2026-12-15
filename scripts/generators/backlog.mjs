@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「待辦正本 `done` 且 `doneRef` 是版號的項,帳本那一版要有條目」 sha:6b27a77e6aee
- * @implements-reviewed 2026-12-15: 相容政策段這版(0.1.0-beta.166,BL-525)把規則 1 的 `fix` 修法列成完整 7 種(與 LEDGER_FIX_OPS 相同,compat-policy-invariant NC3 比對)、改寫規則 3 外部套件那句、加規則 4 升級路徑;「done 的待辦要有帳本條目」那條沒變,本程式判定不用改
+ * @implements-reviewed 2026-12-15: 相容政策段這版(0.1.0-beta.166,BL-525)加了「**`fix` 的修法**」一行(7 種,與 LEDGER_FIX_OPS 相同,閘 NC3 比對)、規則 3 改成「外部套件(Radix / TanStack)自己改的名字不是 DS 的舊名」、新增「4. **升級路徑**」;「done 的待辦要有帳本條目」那條沒變,本程式判定不用改
  * @gate-contract
  *   保證: 待辦正本 governance/backlog/items.json 欄位合 schema、同一根因 / 同一句原話只有一項、user 的時機保留寫成 userHold、
  *         待辦只住這裡(單一住處)、做完的對到變更帳本、給 user 的視圖是最新的;user 類待辦的原話每一句逐字、照順序列在逐句覆蓋表,
