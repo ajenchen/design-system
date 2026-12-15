@@ -177,6 +177,14 @@ const BL539_DEFERRAL_KEEP = [
   ['再驗:到時候仍請(「到時候」整個是排除詞)', '到時候仍請你說「發版」。'],
   ['再驗:以後才會請', '以後才會請你說「發版」。'],
   ['再驗:晚點再請', '晚點再請你說「發版」。'],
+  // 填充字「正式」的實證:兩則真實回覆(逐字),都是以後才問;第一則是 10:45:23 被擋的那一則整則(兩句都要不算,帳本 mp14 才不會把誤擋記成真擋)
+  ['真實 03705210 10:45:15Z 整則(撤回 + 才會正式請)', '剛才是在回答你問「何時可以發版」，只是時間估計，現在還不是請你說「發版」的時候。發版前的自我稽核要等上面幾項都完成、印出零未解，我才會正式請你說「發版」。'],
+  ['真實 6af75281 19:57:30Z(之後,我才會正式請)', '等全部做完、稽核零未解之後,我才會正式請你說「發版」'],
+]
+// 已知同級風險(協調者 2026-12-15):「所以我才會正式請你說」若其實是真請求會被放過;去掉「正式」的版本本來就因「才會」緊貼而放過,兩者同判 = 風險等級沒變。
+const BL539_SAME_LEVEL_RISK = [
+  ['已知同級風險:所以我才會正式請(與「才會」緊貼相同)', '稽核零未解了，所以我才會正式請你說「發版」。'],
+  ['已知同級風險:所以我才會請(對照:「才會」緊貼)', '稽核零未解了，所以我才會請你說「發版」。'],
 ]
 // 166 規格核對再驗(必修第 2 輪,逐字):轉回字白名單漏掉的寫法(59a89382 判在要、f4555e03 放過)→ 改成 fail-closed 後照算。
 const BL539_REVIEW2_ASKS = [
@@ -206,6 +214,9 @@ for (const [label, sentence] of BL539_DEFERRAL_KEEP) {
 }
 for (const [label, sentence] of BL539_REVIEW2_ASKS) {
   check(`BL-539 必修再驗:排除詞沒緊貼請求照算:${label}`, () => assert.equal(asking(sentence), true, sentence))
+}
+for (const [label, sentence] of BL539_SAME_LEVEL_RISK) {
+  check(`BL-539 必修再驗:${label}`, () => assert.equal(asking(sentence), false, sentence))
 }
 for (const [label, sentence] of BL539_ACCEPTED_BLOCKS) {
   check(`BL-539 必修再驗:接受的誤擋(fail-closed 代價):${label}`, () => assert.equal(asking(sentence), true, sentence))
