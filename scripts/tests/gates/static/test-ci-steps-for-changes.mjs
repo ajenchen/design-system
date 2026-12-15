@@ -51,6 +51,16 @@
  *         改建置腳本(例 gen-build-info.mjs)或建置 job 的定義 → 每個吃共用建置的 job 都選到、理由指名它等的 job;本機前置照舊列
  *         build:lib / build-storybook(還原那一行不列);建置 job 紅 → 它自己紅、等它而被 skipped 的瀏覽器 job 在 fan-in 與全套都紅
  *   紅(BL-499): 對照組:同一份 ci.yml 把那些 job 的 needs 改回只等 ci-scope → 改建置腳本時大半選不到(2026-12-14 實跑 24 / 30 選不到)
+ *
+ * (八)--run 的 hook 測試只跑改到的那幾支(BL-527,0.1.0-beta.166)。錨:0.1.0-beta.164 兩位實作者等收據各 4–5 小時 —— --run 照 ci.yml 原文跑
+ * npm run hooks:test 全套,跟 work-process.md:32「只跑改到的那幾支(…;改到共用 lib 或 registrations.json 就跑引用它的),全套只在 CI」相反。
+ *   保證: 一支 suite 要跑 ⇔ 它的引用閉包(程式碼行寫到的 hook 樹檔名 / 組出來的檔名 / hook 呼叫的 repo 腳本與其 import)含改到的檔;
+ *         改一支 hook → 只跑引用它的;共用 lib → 每支 source 它的 hook 的測試;registrations.json 是葉、只跑讀它的;runner(run-all.sh)或它用的檔、
+ *         挑的程式本身(ci-steps-for-changes.mjs 的 import 閉包,plan 加理由)→ 全套;沒跑的記成同一步的 SKIP;收據 hookSuites 必填、過草稿 schema
+ *   紅: 上面任一格判錯 → 紅;對照組:同一句從註解改成程式碼就算引用、只看直接寫到的(不走閉包)改共用 lib 一支都選不到、
+ *       不給 hookSelection(修前)= npm run hooks:test 全套、少了 hookSuites schema 拒收;
+ *       突變(2026-12-15 實跑):註解不拿掉 / 閉包只走一層 / plan 不加理由 / runnerUnits 不換指令 / runner 閉包不算 / 資料檔也掃 → 各自紅
+ *   綠: 合成檔案表 + 真 repo 唯讀,不跑任何 hook 測試;本機約 1 秒
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -62,6 +72,7 @@ import { fileURLToPath } from 'node:url'
 import yaml from 'yaml'
 import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, buildUpstreams, CHANGE_DRIVEN, CI_JUDGED_JOBS, ciSteps, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits } from '../../../gates/static/ci-steps-for-changes.mjs'
 import Ajv2020 from 'ajv/dist/2020.js'
+import { codeLines, FOOTPRINT_REASON, HOOK_RUNNER, HOOK_SELF_REASON, HOOK_SUITE_DIR, HOOK_SUITE_LINE, HOOK_TREE, hookReferences, hookSuiteInputs, referenceClosure, selectHookSuites } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
@@ -871,4 +882,157 @@ for (const [list, bad] of [
   })
 }
 
-console.log(`✓ ci-steps-for-changes:${passed} 格全過(樣式判讀 ${TABLE.length} 格、真腳本 footprint 與修前對照、真 ci.yml spec / 樣式外兩面、--run 執行器含舊寫法對照組、夜間 harness 依改動挑選、分片分母推導、CI 依改動選 job、fan-in 與全套必過檢查)`)
+// (八)BL-527:--run 的 hook 測試只跑改到的檔引用的那幾支(work-process.md:32),其餘記成同一步的 SKIP;挑的程式本身改了 → 全套
+{
+  const H = HOOK_TREE
+  const T = HOOK_SUITE_DIR
+  const fs = {
+    [`${H}/check_a.sh`]: '#!/bin/bash\n. "$DIR/lib/_shared.sh"\n. "$DIR/_log.sh"\nnode "$ROOT/scripts/tool.mjs"\n',
+    [`${H}/check_b.sh`]: '#!/bin/bash\n. "$DIR/lib/_shared.sh"\n',
+    [`${H}/check_c.sh`]: '#!/bin/bash\nexit 0\n',
+    [`${H}/check_d.sh`]: '#!/bin/bash\n# 寫法同 check_a.sh(註解點名不是呼叫)\nexit 0\n',
+    [`${H}/_log.sh`]: '# 例如 check_c.sh 的 R1 狀態(註解)\nlog() { :; }\n',
+    [`${H}/lib/_shared.sh`]: 'shared() { :; }\n',
+    [`${H}/registrations.json`]: '{ "hooks": ["check_a.sh", "check_b.sh", "check_c.sh"] }\n',
+    [`${T}/fixtures/x/case-1.jsonl`]: '{}\n', [`${T}/fixtures/x/case-2.jsonl`]: '{}\n',
+    [`${T}/run-all.sh`]: '# test_check_c.sh 曾經卡住(註解)\nfor t in test_*.sh; do bash "$t"; done\nnode "$P/scripts/lib/summary.mjs"\n',
+    [`${T}/test_check_a.sh`]: 'HOOK="$DIR/../check_a.sh"\n',
+    [`${T}/test_check_b.sh`]: 'HOOK="$DIR/../check_b.sh"\n',
+    [`${T}/test_check_c.sh`]: 'HOOK="$DIR/../check_c.sh"\n',
+    [`${T}/test_check_d.sh`]: 'HOOK="$DIR/../check_d.sh"\n',
+    [`${T}/test_registrations.sh`]: 'jq . "$DIR/../registrations.json"\n',
+    [`${T}/test_fixture.sh`]: 'for _v in 1 2; do cat "$DIR/fixtures/x/case-$_v.jsonl"; done\n',
+    'scripts/tool.mjs': "import { x } from './lib/dep.mjs'\n",
+    'scripts/lib/dep.mjs': "// 見 scripts/other.mjs(註解)\nexport const x = 'check_c.sh'\n",
+    'scripts/lib/summary.mjs': 'export const s = 1\n',
+    'scripts/other.mjs': 'export const o = 1\n',
+  }
+  const closures = { 'scripts/tool.mjs': ['scripts/tool.mjs', 'scripts/lib/dep.mjs'] }
+  const io = (overrides = {}) => {
+    const text = { ...fs, ...overrides }
+    const byName = new Map()
+    for (const f of Object.keys(text).filter((f) => f.startsWith(`${H}/`))) { const n = f.split('/').pop(); byName.set(n, [...(byName.get(n) ?? []), f]) }
+    const cache = new Map()
+    const refsOf = (f) => { if (!cache.has(f)) cache.set(f, hookReferences(f, { readText: (x) => text[x] ?? '', byName, exists: (x) => x in text, closureOf: (x) => closures[x] ?? [x] })); return cache.get(f) }
+    return { suites: Object.keys(text).filter((f) => f.startsWith(`${T}/test_`)).map((f) => f.split('/').pop()).sort(), refsOf }
+  }
+  const pick = (files, extra = {}, overrides = {}) => selectHookSuites({ files, ...io(overrides), ...extra })
+  const ran = (sel) => sel.ran.map((r) => r.suite)
+  check('selectHookSuites 判定表:改一支 hook → 只跑引用它的;共用 lib → 每支引用它的 hook 的測試;registrations.json → 引用它的;hook 叫的 repo 腳本與它 import 的 → 也算', () => {
+    assert.deepEqual([pick([`${H}/check_a.sh`]).mode, ran(pick([`${H}/check_a.sh`]))], ['subset', ['test_check_a.sh']], '只跑它的測試(註解寫到 check_a.sh 的 check_d 不算)')
+    assert.deepEqual(ran(pick([`${H}/lib/_shared.sh`])), ['test_check_a.sh', 'test_check_b.sh'])
+    assert.deepEqual(ran(pick([`${H}/registrations.json`])), ['test_registrations.sh'], '登記表是葉:列了每支 hook 不算引用它們,改它只跑讀它的')
+    assert.deepEqual(ran(pick(['scripts/lib/dep.mjs'])), ['test_check_a.sh'], 'check_a.sh → scripts/tool.mjs → import dep.mjs')
+    assert.deepEqual(ran(pick([`${H}/check_c.sh`])), ['test_check_a.sh', 'test_check_c.sh'], 'dep.mjs 的程式碼寫到 check_c.sh(不是註解)→ 算引用')
+    assert.deepEqual(ran(pick([`${T}/fixtures/x/case-2.jsonl`])), ['test_fixture.sh'], '組出來的檔名 case-$_v.jsonl 認得 case-2.jsonl')
+    assert.deepEqual(ran(pick([`${T}/test_check_b.sh`])), ['test_check_b.sh'], '改到 suite 本身 → 跑它')
+    const sel = pick([`${H}/lib/_shared.sh`, 'apps/x.tsx'])
+    assert.deepEqual(sel.ran.map((r) => r.because), [[`${H}/lib/_shared.sh`], [`${H}/lib/_shared.sh`]], 'because 只寫引用到的那個檔')
+    assert.deepEqual(sel.notRun, ['test_check_c.sh', 'test_check_d.sh', 'test_fixture.sh', 'test_registrations.sh'])
+    assert.equal(sel.total, 6)
+  })
+  check('selectHookSuites:runner 或它用的檔改了 / 呼叫端給全套理由 → 全套;沒有任何一支引用 → none;只在註解裡寫到的不算', () => {
+    for (const f of [`${T}/run-all.sh`, 'scripts/lib/summary.mjs']) {
+      const sel = pick([f])
+      assert.equal(sel.mode, 'full', f)
+      assert.equal(sel.ran.length, 6)
+      assert.match(sel.reason, /runner\(run-all\.sh\)或它用到的檔改了/)
+    }
+    assert.equal(pick([`${H}/check_c.sh`]).mode, 'subset', 'run-all.sh 註解寫到 test_check_c.sh 不讓 check_c 變全套')
+    const full = pick([`${H}/check_a.sh`], { fullReasons: [`${HOOK_SELF_REASON}(scripts/gates/static/ci-steps-for-changes.mjs)`] })
+    assert.deepEqual([full.mode, full.ran.length, full.notRun.length], ['full', 6, 0])
+    const none = pick(['scripts/other.mjs', `${H}/check_d.sh`.replace('check_d', 'nope')])
+    assert.deepEqual([none.mode, none.ran.length, none.notRun.length], ['none', 0, 6], 'scripts/other.mjs 只在 dep.mjs 的註解裡')
+  })
+  check('對照組:同一句從註解改成程式碼 → 就算引用(證明不選是因為拿掉註解,不是因為量具看不到那個檔)', () => {
+    assert.deepEqual(ran(pick([`${H}/check_c.sh`], {}, { [`${H}/_log.sh`]: 'echo check_c.sh\nlog() { :; }\n' })), ['test_check_a.sh', 'test_check_c.sh'].sort())
+    assert.deepEqual(ran(pick(['scripts/other.mjs'], {}, { [`${H}/check_d.sh`]: 'node "$ROOT/scripts/other.mjs"\n' })), ['test_check_d.sh'])
+    assert.equal(codeLines('a.sh', '# x\necho y\n  # z'), 'echo y')
+    assert.equal(codeLines('a.mjs', '// x\nconst y = 1\n/* a\n b */\n/** c */\n * d\nz()'), 'const y = 1\nz()')
+  })
+  check('對照組:只看直接寫到的(不走閉包)→ 改共用 lib 一支都選不到(證明選到是閉包在起作用)', () => {
+    const { suites, refsOf } = io()
+    const direct = suites.filter((s) => refsOf(`${T}/${s}`).has(`${H}/lib/_shared.sh`))
+    assert.deepEqual(direct, [])
+    assert.ok(referenceClosure(`${T}/test_check_a.sh`, refsOf).has(`${H}/lib/_shared.sh`))
+  })
+
+  // 真 repo:量具拿得到資料、一支 hook / 共用 lib / 登記表 / runner 四格
+  const textCache = new Map()
+  const readText = (f) => { if (!textCache.has(f)) { try { textCache.set(f, readFileSync(join(ROOT, f), 'utf8')) } catch { textCache.set(f, '') } } return textCache.get(f) }
+  const real = (files) => selectHookSuites({ files, ...hookSuiteInputs(files, readText) })
+  const realInputs = hookSuiteInputs([], readText)
+  check('真 repo:suite 清單拿得到(> 50 支)、每支 hook 都有它自己的測試被選到', () => {
+    assert.ok(realInputs.suites.length > 50, String(realInputs.suites.length))
+    for (const name of ['check_bash_command_shape', 'check_story_invariants', 'check_solo_workflow']) {
+      const sel = real([`${H}/${name}.sh`])
+      assert.equal(sel.mode, 'subset', name)
+      assert.ok(ran(sel).includes(`test_${name}.sh`), `${name}:${ran(sel).join(' ')}`)
+      assert.ok(sel.ran.length < sel.total / 2, `${name} 選了 ${sel.ran.length} / ${sel.total}`)
+    }
+  })
+  check('真 repo:改共用 lib(_stop_block.sh)→ 每支在程式碼裡 source 它的 hook,自己的測試都選到', () => {
+    const lib = `${H}/lib/_stop_block.sh`
+    const users = readFileSync(join(ROOT, H, 'registrations.json'), 'utf8') && realInputs.suites
+      .map((s) => s.replace(/^test_/, ''))
+      .filter((n) => existsSync(join(ROOT, H, n)) && codeLines(n, readText(`${H}/${n}`)).includes('_stop_block.sh'))
+    assert.ok(users.length >= 2, `量具拿得到資料:source _stop_block.sh 的 hook ${users.join(' ')}`)
+    const sel = real([lib])
+    for (const n of users) assert.ok(ran(sel).includes(`test_${n}`), `test_${n} 沒選到`)
+    assert.ok(sel.ran.every((r) => r.because.includes(lib)))
+  })
+  check('真 repo:改 registrations.json → 跑引用它的(含 test_registration_output_contracts.sh),不是全套;改 run-all.sh → 全套', () => {
+    const reg = real([`${H}/registrations.json`])
+    assert.equal(reg.mode, 'subset')
+    assert.ok(ran(reg).includes('test_registration_output_contracts.sh'), ran(reg).join(' '))
+    assert.equal(real([HOOK_RUNNER]).mode, 'full')
+  })
+  // 真 ci.yml:plan → runnerUnits 換指令;挑的程式本身改了 → 全套;修前(不給 hookSelection)= 照 CI 原文跑全套
+  const hookStep = (picked) => picked.find((s) => s.commands.includes(HOOK_SUITE_LINE))
+  const unitsFor = (files, withSelection = true) => runnerUnits([hookStep(plan(files, steps).picked)].filter(Boolean), withSelection ? {
+    hookSelection: (reasons) => selectHookSuites({ files, ...hookSuiteInputs(files, readText), fullReasons: reasons.filter((r) => !FOOTPRINT_REASON.test(r)) }),
+  } : {})
+  check('真 ci.yml:改一支 hook → hook 那一步拆成「只跑引用它的」+「其餘 SKIP」,指令帶 suite 名;對照組:不給 hookSelection(修前)= npm run hooks:test 全套', () => {
+    const f = `${H}/check_bash_command_shape.sh`
+    assert.ok(steps.some((s) => s.commands.includes(HOOK_SUITE_LINE)), '量具拿得到資料:真 ci.yml 有 npm run hooks:test 那一行')
+    const u = unitsFor([f])
+    assert.equal(u.length, 2)
+    assert.match(u[0].script, /^npm run hooks:test -- test_check_bash_command_shape\.sh/)
+    assert.equal(u[0].skip, null)
+    assert.equal(u[0].hookSuites.mode, 'subset')
+    assert.match(u[1].skip, /^本機沒跑:改到的檔沒有引用這 \d+ 支 hook 測試;照 work-process\.md:32/)
+    assert.deepEqual(u.map((x) => x.index), [1, 2])
+    const before = unitsFor([f], false)
+    assert.deepEqual([before.length, before[0].script], [1, `${HOOK_SUITE_LINE}\n`], '修前:照 ci.yml 原文跑全套')
+  })
+  check('真 ci.yml:改到挑的程式本身(ci-steps-for-changes.mjs)→ plan 列出 hook 那一步、--run 照跑全套;只改 hook 樹外無關的檔 → 不列', () => {
+    const self = 'scripts/gates/static/ci-steps-for-changes.mjs'
+    const s = hookStep(plan([self], steps).picked)
+    assert.ok(s && s.reasons.some((r) => r.startsWith(HOOK_SELF_REASON)), JSON.stringify(s?.reasons))
+    const u = unitsFor([self])
+    assert.deepEqual([u.length, u[0].script, u[0].hookSuites.mode, u[0].skip], [1, `${HOOK_SUITE_LINE}\n`, 'full', null])
+    assert.equal(hookStep(plan(['packages/design-system/src/components/Button/button.tsx'], steps).picked), undefined)
+    // 對照組:同一個檔,plan 不加那條理由時 hook 那一步不會被列(證明列入是這條理由造成的,不是 footprint 本來就含它)
+    assert.ok(!plan([self], steps).picked.find((x) => x.commands.includes(HOOK_SUITE_LINE)).reasons.some((r) => FOOTPRINT_REASON.test(r)))
+  })
+  check('收據:hookSuites 寫明跑了哪幾支與各因哪個檔,沒跑的那幾支是 skippedSteps 的一筆;形狀過草稿 schema;少了 hookSuites → schema 拒收', () => {
+    const u = unitsFor([`${H}/check_bash_command_shape.sh`])
+    const results = [{ ...u[0], status: 'OK' }, { ...u[1], status: 'SKIP' }]
+    const sha = 'b'.repeat(40)
+    const r = buildReceipt({ base: sha, head: sha, dirty: false, files: 1, results, exitCode: 0 })
+    assert.equal(r.hookSuites.length, 1)
+    assert.match(r.hookSuites[0].step, /^\[1\] .*Run the canonical hook test suite\(本機只跑改到的檔引用的 \d+ \/ \d+ 支\)$/)
+    assert.deepEqual(r.hookSuites[0].ran[0], { suite: 'test_check_bash_command_shape.sh', because: [`${H}/check_bash_command_shape.sh`] })
+    assert.equal(r.hookSuites[0].ran.length + r.hookSuites[0].notRun.length, r.hookSuites[0].total)
+    assert.deepEqual([r.skipped, r.skippedSteps.length], [1, 1])
+    assert.match(r.skippedSteps[0], /^\[2\] .*\(其餘 \d+ 支\)$/)
+    const schema = JSON.parse(readFileSync(join(ROOT, 'scripts/schemas/shared-drafts.schema.json'), 'utf8'))
+    const validate = new Ajv2020({ allErrors: true, strict: false }).compile({ ...schema, $ref: '#/$defs/localChecks', properties: undefined, additionalProperties: undefined, type: undefined })
+    assert.ok(validate(r), JSON.stringify(validate.errors))
+    const { hookSuites, ...noHook } = r
+    assert.equal(validate(noHook), false, '少了 hookSuites 仍過 schema')
+    assert.deepEqual(buildReceipt({ base: sha, head: sha, dirty: false, files: 1, results: [], exitCode: 0 }).hookSuites, [], '沒有 hook 那一步 = 空陣列')
+  })
+}
+
+console.log(`✓ ci-steps-for-changes:${passed} 格全過(樣式判讀 ${TABLE.length} 格、真腳本 footprint 與修前對照、真 ci.yml spec / 樣式外兩面、--run 執行器含舊寫法對照組、夜間 harness 依改動挑選、分片分母推導、CI 依改動選 job、fan-in 與全套必過檢查、hook 測試只跑改到的那幾支)`)
