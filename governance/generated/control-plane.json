@@ -1,6 +1,6 @@
 {
   "_provenance": {
-    "contractDigest": "sha256:5b73b489c7a3f24f83539f5ed5198b8a505ac0968b8b42f57bc2da6aa59f9d37",
+    "contractDigest": "sha256:c774b5c87ad3799f1478dfdf2fb38c63adbf63f7f09d03bbd806707985f2d060",
     "generated": true,
     "generator": "@qijenchen/governance",
     "generatorVersion": "0.1.0-beta.166",
@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 228,
-      "hash": "sha256:3386b29e9b380fbc3331ddb6e9c890e74fb0b9d3b2f39e830fec8e2c86e92349",
+      "hash": "sha256:fcb89643d25bea6ee8e8623dc1ceda16e5b8b57b6ec9e9fe5bc72255f90d500a",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1287,21 +1287,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:3ab0fc6e43c4fa8074a48549ce0034b11d40c15092f22e034c4c168bbf2d23c8",
+      "hash": "sha256:990e9d6a8337e3725fad84f016b3badf73008c3f725e164420e583d6b25c79f8",
       "id": "exact-provider-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/governance/canonical/providers.json",
-      "size": 26617,
+      "size": 27433,
       "type": "file"
     },
     {
-      "hash": "sha256:271ae058c927c31fbcdcff03a7fa06bba79c02da649a1a980fe35dbd7dab514b",
+      "hash": "sha256:df9f4f9bdeb5924de0ec9939af818ad4da49c9134aa80b426aed7643f374d36c",
       "id": "exact-provider-registry-schema",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/governance/canonical/schemas/providers.schema.json",
-      "size": 46721,
+      "size": 48081,
       "type": "file"
     },
     {
@@ -2595,7 +2595,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a05e789412e743829b23a1d850d43687c589cab2ca55eb3a0f81bf3e5dfa8b8f",
+      "hash": "sha256:3df2b6046101efdd7a5d2736f50e5a56f55726231d3b914ac0b4a3c5e112b6d0",
       "id": "provider-hook-coverage-artifact",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2819,12 +2819,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:25a4adc7c66b1e7ffe1f0f9b1b40b0561dcd2dd8d63a258cb4688de8bb277443",
+      "hash": "sha256:6ee81f5c9daecf0d0c45a88c04efc4a39907cb3eb5fff6475e81cbbe648c0e2a",
       "id": "provider-runtime-validator-artifact",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "generated/governance/provider-runtime-validator.mjs",
-      "size": 287512,
+      "size": 294103,
       "type": "file"
     },
     {
@@ -3300,7 +3300,7 @@
   ],
   "registryDigests": {
     "gates": "sha256:5e49fe84e81dd3062a331a8ad8efb6fd4ec232c31508242aee20afc4bf51f69e",
-    "providers": "sha256:fd3aa424ec2f332b879281b4f998902b9b0d655302c0d178edacc9c301c105b7",
+    "providers": "sha256:5bf5b6e47af60f94bbf33d69defa2703e339dc3bec347e915cbcd988c98f0e1f",
     "roles": "sha256:0ac09e6bfe5c59b83eca4e014def9f0ced38497b2494ef6bf11bc64169544af5",
     "rules": "sha256:8972b2acba7ca13084cadce6a86aed6f2bd8a77d24c4d8717f8c6e6b49acd204"
   },
@@ -3403,7 +3403,7 @@
     },
     "gates": "sha256:dc2264622b7346bd0af78227b26c9c3e8a9fa75dd1b556c45e12024b7915e14c",
     "manifest": "sha256:9b758454bd6db6511e647e17aed301089ed15fb22d3bfdc6b194eb678a09a190",
-    "providers": "sha256:cca914eaf44e36e7e2a3c2a218bf65e3f5304c05eacba547b6f18b00d723a904",
+    "providers": "sha256:7db1fc0fc56237a601adfd3092b4dbb67ace2a7eca3ff96c28c045c28d4a2341",
     "roles": "sha256:bd8cc77c445a889add55cff70f07896aa08ec74530c7cdbd51968a8bf2ed82cc",
     "rules": "sha256:213c27d459c4c4cd1be02404838532af71489d9071a95aab4483223d1797e68d"
   },

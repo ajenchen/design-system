@@ -7,7 +7,7 @@
     "providerRegistry": "packages/governance/canonical/providers.json",
     "inputSha256": {
       "hookRegistrations": "sha256:b6f3e330eb1c6608b0e1687a4837d21170c55c0cf1adac9d95c6ea6715e85f91",
-      "providerRegistry": "sha256:dfe7f5298b83a7b18fc06c766ddecac4572e06854bb8ddaeedced38e4d8956bd",
+      "providerRegistry": "sha256:7914093024a9bba83b8a859fbb042deba7b0308f64672244b10d38909b7e0bb2",
       "coverageSchema": "sha256:747d9f8c642af560d0f55b1d005ebaac88db4620221fb1cf9df4440fa85b3c34"
     }
   },
