@@ -1661,6 +1661,15 @@ export function buildReceipt({ base, head, dirty, files, results, exitCode, mode
 }
 
 /**
+ * 收據的 placement 欄(純函式;--receipt 寫收據時用,測試拿同一個物件驗草稿 schema 的 $defs/localChecks/properties/placement):
+ * ledger = 讀的合回點帳本(相對 repo 根)、measurements = check-placement measurementsOf 的結果。欄位增減要同步 shared-drafts.schema.json
+ *(規格核對必修 6:收據多寫 blind、schema 沒跟上,--check-draft 拒收每一張新收據)。
+ */
+export function receiptPlacement({ ledger, measurements }) {
+  return { ledger, ciReadable: measurements.ciReadable, thresholdSeconds: measurements.threshold?.seconds ?? null, basis: measurements.basis, blind: measurements.blind }
+}
+
+/**
  * 結果 → 結尾摘要行與 exit code:有 FAIL 或跑到一半內容變了(runUnits 的 changedMidRun)→ 1;沒量到(UNMEASURED)而且沒有可讀回的 CI → 2
  *(儀器失效:沒有人會量它,明列給人看);沒量到而有 CI → 0,逐步列出交 CI 量。SKIP 不算失敗,逐步列出沒驗的。
  */
@@ -1837,7 +1846,7 @@ if (isDirectRun(import.meta.url)) {
     const receiptPath = argValue('--receipt')
     if (receiptPath) {
       const full = (ref) => git('rev-parse', '--verify', `${ref}^{commit}`).trim()
-      const receipt = buildReceipt({ base: full(argValue('--base')), head: full(head ?? 'HEAD'), dirty: (!head && dirty) || Boolean(results.changedMidRun), files: files.length, results, exitCode, mode: PACKAGE_ONLY ? 'package' : 'full', placement: { ledger: relative(ROOT, resolve(ledgerPath)), ciReadable: measurements.ciReadable, thresholdSeconds: measurements.threshold?.seconds ?? null, basis: measurements.basis, blind: measurements.blind } })
+      const receipt = buildReceipt({ base: full(argValue('--base')), head: full(head ?? 'HEAD'), dirty: (!head && dirty) || Boolean(results.changedMidRun), files: files.length, results, exitCode, mode: PACKAGE_ONLY ? 'package' : 'full', placement: receiptPlacement({ ledger: relative(ROOT, resolve(ledgerPath)), measurements }) })
       writeFileSync(resolve(receiptPath), `${JSON.stringify(receipt, null, 2)}\n`)
       console.log(`本機檢查收據:${resolve(receiptPath)}(fails=${receipt.fails}、exitCode=${receipt.exitCode}${receipt.dirty ? (results.changedMidRun ? `、跑到第 ${results.changedMidRun} 步時工作樹改了` : '、工作樹有未提交改動') + ' —— 這張收據交件會被拒收' : ''})→ 原樣放進共用檔草稿的 localChecks`)
     }

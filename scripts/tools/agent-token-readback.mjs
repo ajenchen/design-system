@@ -62,7 +62,8 @@
 //   本機 / GitHub 分工(判準與門檻住 scripts/lib/check-placement.mjs)讀同一欄的兩半:ci-steps-for-changes --run --package 判分工,
 //   lib/defense-health.mjs 每個合回點重算一次,換邊的列成 defense-health/check-placement/<合回點代號>(沒有未結待辦點名 → release:auto 停);
 //   有 CI 讀數、但帳本裡一筆 ciCost.local 都沒有(每個合回點都沒帶 --receipts)→ 只看秒數的步驟留本機、列 defense-health/check-placement/unmeasured,
-//   任一個合回點帶一張有 stepSeconds 的收據就補上(本機樣本每一步各取最近幾個有它的合回點,只記 CI 的合回點不擠掉它)。
+//   任一個合回點帶一張有 stepSeconds 的收據就補上(本機樣本每一步各取最近幾個有它的合回點,只記 CI 的合回點不擠掉它);
+//   補上的那一點是初次量測(判不了 → 判得了),讀數照印、不列 defense-health/check-placement/<合回點代號>。
 //   一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次,記一筆(可合回好幾包;CI 紅修正再推仍是同一筆,輪數用 --ci-rounds)。
 //   一筆帶 head 與 covers(上一筆之後到 head 為止這條分支上合回別的分支的 merge commit,從 git 算,lib/defense-health.mjs
 //   mergePointCovers);covers 是空的 = 這個 head 沒有帶進新的合回、不是新的合回點,不寫。M37 三問見 lib/defense-health.mjs 檔頭。

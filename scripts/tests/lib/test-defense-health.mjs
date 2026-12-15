@@ -262,6 +262,14 @@ test('本機 / GitHub 分工(classifyMergePoints 接 check-placement):帳本一�
   const healed = run([merge('m1', 100, 19.25), ciOnly('c1'), ciOnly('c2'), ciOnly('c3')])
   assert.deepEqual([healed.findings, healed.placement.local, healed.placement.blind], [[], 1, []])
   assert.match(formatDefenseHealthLines({ mergePoints: healed }).join('\n'), /ⓘ 本機 \/ GitHub 分工\(lib\/check-placement\.mjs\):門檻 1140 秒、有本機實測的 1 步$/m)
+  // 初次量測(協調者 2026-12-16 定):判不了之後第一筆帶收據的合回點 —— 慢的那一步與沒有實測那一類第一次量到 → 只印不列,不停
+  const first = run([ciOnly('c1'), merge('m1', 2000, 19)])
+  assert.deepEqual([first.findings, first.placement.changes.length, first.placement.firstMeasured.length, first.placement.blind], [[], 0, 2, []])
+  assert.match(formatDefenseHealthLines({ mergePoints: first }).join('\n'), /ⓘ 本機 \/ GitHub 分工\(lib\/check-placement\.mjs\):門檻 1140 秒、有本機實測的 1 步;合回點「m1」初次量測 2 項\(秒數判不了 → 判得了,不是換邊、不列發現\)/)
+  assert.deepEqual(defenseMergeStop({ ...fullHealth({ mergePoints: first }), findings: defenseFindings(fullHealth({ mergePoints: first }), items) }).findings, [], '初次量測不讓合併前停')
+  // 對照:有樣本之後再換邊照列、照停
+  const later = run([ciOnly('c1'), merge('m1', 100, 19), merge('m2', 2000, 19), merge('m3', 2100, 19)])
+  assert.deepEqual([later.findings.map((item) => item.key), later.placement.firstMeasured], [['defense-health/check-placement/m3'], []])
 })
 
 test('每個合回點都要有一筆(classifyMergePoints;一筆 = 一個合回點,不是一個 merge commit):多包一次合回不假停、真缺紀錄仍停、鍵帶讀數', () => {

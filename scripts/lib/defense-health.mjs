@@ -315,10 +315,10 @@ export function classifyMergePoints(ledger, { streak = DEFENSE_ESCALATE_NON_GREE
   }
   // 本機 / GitHub 分工(0.1.0-beta.167;判準與門檻住 lib/check-placement.mjs):每個合回點用最新實測重算,換邊的那幾步列成一項
   //(鍵 defense-health/check-placement/<合回點代號>;只列出,規則文字由下一版照實測落地);有可讀回的 CI 但秒數判不了 → 另列一項量不到
-  //(defense-health/check-placement/unmeasured;只看秒數的步驟那段時間留本機,規格核對必修 5)
+  //(defense-health/check-placement/unmeasured;只看秒數的步驟那段時間留本機,規格核對必修 5);從判不了變判得了的那一點是初次量測,只印不列
   const placement = placementFindings(ledger.merges)
   findings.push(...placement.findings)
-  return { ok: true, findings, trend: trend.slice(-5), placement: { latest: placement.latest, changes: placement.changes, ciReadable: placement.now.ciReadable, threshold: placement.now.threshold?.seconds ?? null, local: placement.now.local.size, blind: placement.now.blind.map((code) => PLACEMENT_BLIND[code]?.label ?? code) } }
+  return { ok: true, findings, trend: trend.slice(-5), placement: { latest: placement.latest, changes: placement.changes, firstMeasured: placement.firstMeasured, ciReadable: placement.now.ciReadable, threshold: placement.now.threshold?.seconds ?? null, local: placement.now.local.size, blind: placement.now.blind.map((code) => PLACEMENT_BLIND[code]?.label ?? code) } }
 }
 
 /**
@@ -1011,7 +1011,8 @@ export function formatDefenseHealthLines(health) {
   if (place) {
     lines.push(`   ${place.changes.length || place.blind?.length ? '🔴' : 'ⓘ'} 本機 / GitHub 分工(lib/check-placement.mjs):${place.ciReadable ? `門檻 ${place.threshold ?? '量不到'} 秒、有本機實測的 ${place.local} 步` : '帳本沒有可讀回的 CI → 全部本機'}` +
       (place.blind?.length ? `;秒數判不了(${place.blind.join('、')})→ 只看秒數的步驟留本機、列一項量不到` : '') +
-      (place.changes.length ? `;合回點「${place.latest}」改判 ${place.changes.length} 項:${place.changes.slice(0, 5).map((c) => `${c.key}(${PLACE_LABEL[c.from]}→${PLACE_LABEL[c.to]})`).join('、')}${place.changes.length > 5 ? ' …' : ''}` : ''))
+      (place.changes.length ? `;合回點「${place.latest}」改判 ${place.changes.length} 項:${place.changes.slice(0, 5).map((c) => `${c.key}(${PLACE_LABEL[c.from]}→${PLACE_LABEL[c.to]})`).join('、')}${place.changes.length > 5 ? ' …' : ''}` : '') +
+      (place.firstMeasured?.length ? `;合回點「${place.latest}」初次量測 ${place.firstMeasured.length} 項(秒數判不了 → 判得了,不是換邊、不列發現):${place.firstMeasured.slice(0, 5).map((c) => `${c.key}(${PLACE_LABEL[c.from]}→${PLACE_LABEL[c.to]})`).join('、')}${place.firstMeasured.length > 5 ? ' …' : ''}` : ''))
   }
   lines.push(...formatCheckLedgerLines(health?.checkLedger, health))
   lines.push(...formatAdapterFailureLines(health?.adapterFailures), ...formatConsumerReportLines(health?.consumerReports), ...formatUserFollowupLines(health?.userFollowups))

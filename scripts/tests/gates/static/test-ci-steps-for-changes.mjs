@@ -70,10 +70,10 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
 import yaml from 'yaml'
-import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, buildUpstreams, CHANGE_DRIVEN, ciSteps, lineCross, runsOnPullRequest, SHARED_DRAFT_INPUTS, stepPrep, WHOLE_TREE_PREP, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits, treeFingerprint, acquireLock, HIGH_LOAD_FACTOR, HIGH_LOAD_TIMEOUT_LABEL, INSTRUMENT_TAIL, instrumentFailure, isHighLoad, timedOut } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, receiptPlacement, buildUpstreams, CHANGE_DRIVEN, ciSteps, lineCross, runsOnPullRequest, SHARED_DRAFT_INPUTS, stepPrep, WHOLE_TREE_PREP, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits, treeFingerprint, acquireLock, HIGH_LOAD_FACTOR, HIGH_LOAD_TIMEOUT_LABEL, INSTRUMENT_TAIL, instrumentFailure, isHighLoad, timedOut } from '../../../gates/static/ci-steps-for-changes.mjs'
 import Ajv2020 from 'ajv/dist/2020.js'
-import { classifyStep, GITHUB, LEDGER_FIELD, ledgerCiRound, LOCAL, localSamples, localSecondsProblems, measurementsOf, PLACEMENT_LEDGER, PLACEMENT_UNMEASURED_KEY, placementCoverageProblems, placementFindings, receiptSeconds, stepKey } from '../../../lib/check-placement.mjs'
-import { SHARED_DRAFT_FILES } from '../../../gates/static/merge-point.mjs'
+import { classifyStep, GITHUB, LEDGER_FIELD, ledgerCiRound, LOCAL, localSamples, localSecondsProblems, measurementsOf, PLACEMENT_BLIND, PLACEMENT_LEDGER, PLACEMENT_UNMEASURED_KEY, placementCoverageProblems, placementFindings, receiptSeconds, stepKey } from '../../../lib/check-placement.mjs'
+import { draftShapeProblems, SHARED_DRAFT_FILES } from '../../../gates/static/merge-point.mjs'
 import { ciCostSnapshot, ciJobCost, MERGE_POINT_LEDGER } from '../../../lib/defense-health.mjs'
 import { codeLines, FOOTPRINT_REASON, HOOK_CLOSURE_REASON, HOOK_FULL_TO_CI, HOOK_RUNNER, HOOK_SELF_REASON, HOOK_SUITE_DIR, HOOK_SUITE_LINE, HOOK_TREE, hookClosureOf, hookReferences, hookSuiteInputs, referenceClosure, selectHookSuites } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, selfChanges, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from '../../../gates/static/ci-steps-for-changes.mjs'
@@ -300,6 +300,13 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
     assert.equal(slow.place, GITHUB)
     assert.match(slow.why, /^GitHub 先拿到裁決:本機 5000 秒\(1 個樣本中位數,合回點 r1\)/)
     assert.deepEqual(placementFindings(withReceipt).findings, [], '補上讀數後最新一筆只有 CI:沒有換邊、沒有量不到')
+    // 初次量測(協調者 2026-12-16 定):從秒數判不了變判得了的那一點(帶 --receipts 記帳)不是換邊 —— 照印讀數、不列 <代號> 那一項
+    const firstRec = placementFindings([...real, ciOnly, merge('r1', { [K]: [30], [K2]: [5000] }, ci(1140))])
+    assert.deepEqual([firstRec.findings, firstRec.changes], [[], []], 'blind → 有樣本:不列發現(量不到那一項也消)')
+    assert.deepEqual(firstRec.firstMeasured.map((c) => [c.key, c.from, c.to]), [[K2, LOCAL, GITHUB], ['沒有本機實測的步驟(整類)', LOCAL, GITHUB]], '讀數照印:慢的那一步與沒有實測那一類第一次量到 → GitHub')
+    // 對照:有樣本之後再換邊仍列(r2 讓快的那一步中位數超過門檻)
+    const movedLater = placementFindings([...real, ciOnly, merge('r1', { [K]: [30], [K2]: [5000] }, ci(1140)), merge('r2', { [K]: [5000] }, ci(1140))])
+    assert.deepEqual([movedLater.findings.map((f) => f.key), movedLater.changes.map((c) => [c.key, c.from, c.to]), movedLater.firstMeasured], [['defense-health/check-placement/r2'], [[K, LOCAL, GITHUB]], []], '有樣本 → 換邊:照列')
     // 對照組:同一串改成每個合回點都帶收據(本機有樣本)→ 照秒數判、沒有量不到
     const control = [...real, merge('m1', { [K]: [30] }, ci(1140)), merge('m2', { [K]: [32] }, ci(1200))]
     assert.deepEqual([measurementsOf(control).blind, classifyStep({ key: K }, measurementsOf(control)).place], [[], LOCAL])
@@ -613,6 +620,21 @@ try {
     assert.equal(validate({ ...r, stepSeconds: [{ job: 'lint', step: 'x', seconds: -1, status: 'OK' }] }), false, '負秒數仍過 schema')
     assert.equal(validate({ ...r, stepSeconds: [{ job: 'lint', step: 'x', seconds: 1, status: 'UNMEASURED' }] }), false, '沒量到的步驟進了秒數欄仍過 schema')
     assert.equal(validate({ ...r, stepSeconds: [{ job: 'lint', step: 'x', part: 'own', seconds: 1, status: 'OK' }] }), false, '不認得的 part 仍過 schema')
+    // 規格核對必修 6:placement 用 --receipt 寫收據的同一個物件(receiptPlacement,含 blind)組收據 —— 判不了 / 判得了 / 沒有 CI 三種都要過
+    // 草稿 schema,也要過 merge-point --check-draft 真的用的 draftShapeProblems;對照:多一個不認得的欄位、blind 值不認得 → 拒收
+    const round = ciCostSnapshot(ciJobCost({ runs: [{ id: 1, headSha: sha, doc: { jobs: { a: { name: 'A' } } }, jobs: [{ name: 'A', created_at: '2026-12-15T03:00:00Z', started_at: '2026-12-15T03:00:00Z', completed_at: '2026-12-15T03:19:00Z', conclusion: 'success' }] }], catches: null }), { basis: 'merge-point-run', runIds: ['1'] })
+    const local = { receipts: 1, heads: [sha], seconds: { [stepKey('a', 'x')]: [3] }, vsCi: null, unmeasured: [] }
+    const placements = [measurementsOf([{ id: 'm', [LEDGER_FIELD]: { after: round } }]), measurementsOf([{ id: 'm', [LEDGER_FIELD]: { after: round, local } }]), measurementsOf([])].map((measurements) => receiptPlacement({ ledger: PLACEMENT_LEDGER, measurements }))
+    assert.deepEqual(placements.map((p) => p.blind), [['local'], [], []], '量具:真的有一張是判不了(blind 非空)')
+    for (const placement of placements) {
+      const withPlacement = buildReceipt({ base: sha, head: sha, dirty: false, files: 7, results, exitCode: runSummary(results).exitCode, mode: 'package', placement })
+      assert.ok(validate(withPlacement), JSON.stringify(validate.errors))
+      assert.deepEqual(draftShapeProblems({ localChecks: withPlacement }, 'placement'), [], 'merge-point --check-draft 收這張收據')
+    }
+    assert.equal(validate({ ...r, placement: { ...placements[0], extra: 1 } }), false, 'placement 多一個不認得的欄位仍過 schema')
+    assert.match(draftShapeProblems({ localChecks: { ...r, placement: { ...placements[0], extra: 1 } } }, 'placement').join('\n'), /localChecks\/placement:不認得的欄位「extra」/)
+    assert.equal(validate({ ...r, placement: { ...placements[0], blind: ['sandbox'] } }), false, 'blind 值不認得仍過 schema')
+    assert.deepEqual([...schema.$defs.localChecks.properties.placement.properties.blind.items.enum].sort(), Object.keys(PLACEMENT_BLIND).sort(), 'schema 的 blind 值 = check-placement PLACEMENT_BLIND 的鍵')
     assert.ok(validate({ ...r, stepSeconds: [{ job: 'lint', step: 'x', part: 'cross', seconds: 1, status: 'OK' }] }), '跨包那幾行(part cross)要收')
     assert.equal(validate({ ...r, timings: [] }), false, '第二個逐步秒數欄(timings)仍過 schema')
     const { stepSeconds, ...oldReceipt } = r
@@ -1383,7 +1405,7 @@ for (const [list, bad] of [
     const u = unitsFor([`${H}/check_bash_command_shape.sh`])
     const results = [{ ...u[0], status: 'OK' }, { ...u[1], status: 'SKIP' }]
     const sha = 'b'.repeat(40)
-    const r = buildReceipt({ base: sha, head: sha, dirty: false, files: 1, results, exitCode: 0 })
+    const r = buildReceipt({ base: sha, head: sha, dirty: false, files: 1, results, exitCode: 0, mode: 'package', placement: receiptPlacement({ ledger: PLACEMENT_LEDGER, measurements: measurementsOf([]) }) })
     assert.equal(r.hookSuites.length, 1)
     assert.match(r.hookSuites[0].step, /^\[1\] .*Run the canonical hook test suite\(本機只跑改到的檔引用的 \d+ \/ \d+ 支\)$/)
     assert.deepEqual(r.hookSuites[0].ran[0], { suite: 'test_check_bash_command_shape.sh', because: [`${H}/check_bash_command_shape.sh`] })

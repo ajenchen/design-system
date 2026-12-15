@@ -112,7 +112,7 @@
           }
         },
         "placement": {
-          "description": "0.1.0-beta.167:分工依據 —— 讀了哪份合回點帳本、有沒有可讀回的 CI(沒量到的步驟交不交得出去也看它)、門檻秒數、依哪幾個合回點。舊收據沒有這一欄。",
+          "description": "0.1.0-beta.167:分工依據 —— 讀了哪份合回點帳本、有沒有可讀回的 CI(沒量到的步驟交不交得出去也看它)、門檻秒數、依哪幾個合回點;blind = 有可讀回的 CI 但秒數判不了的原因(scripts/lib/check-placement.mjs PLACEMENT_BLIND 的鍵,規格核對必修 5 起才寫)。舊收據沒有這一欄。",
           "type": "object",
           "additionalProperties": false,
           "required": ["ledger", "ciReadable", "thresholdSeconds", "basis"],
@@ -120,7 +120,8 @@
             "ledger": { "type": "string", "minLength": 1 },
             "ciReadable": { "type": "boolean" },
             "thresholdSeconds": { "type": ["number", "null"] },
-            "basis": { "type": "array", "items": { "type": "string" } }
+            "basis": { "type": "array", "items": { "type": "string" } },
+            "blind": { "type": "array", "uniqueItems": true, "items": { "enum": ["threshold", "local"] } }
           }
         }
       }
