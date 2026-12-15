@@ -690,7 +690,8 @@
    "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除",
    "implements": [
     "@implements AGENTS.md#失敗記憶索引 「型別以 `npm run build:lib` 為準,runtime 需 storybook」 sha:acac421518c5",
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:f8f952edefa6",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:202847d1006e",
+    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改",
     "@implements-reviewed 2026-12-13: AGENTS.md「失敗記憶索引」工具靜默陷阱那一格這版加了 zsh 第四種形狀「變數名 `path` 蓋掉 PATH」(0.1.0-beta.163,user 交代;詳情住 historical-bugs.md,格子裡只留形狀、不另寫解法,開場檔字數上限);本處引文那一句字沒變、意思沒變,判定不用改"
    ]
@@ -702,7 +703,8 @@
    "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除",
    "implements": [
     "@implements AGENTS.md#失敗記憶索引 「型別以 `npm run build:lib` 為準,runtime 需 storybook」 sha:acac421518c5",
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:f8f952edefa6",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:202847d1006e",
+    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改",
     "@implements-reviewed 2026-12-13: AGENTS.md「失敗記憶索引」工具靜默陷阱那一格這版加了 zsh 第四種形狀「變數名 `path` 蓋掉 PATH」(0.1.0-beta.163,user 交代;詳情住 historical-bugs.md,格子裡只留形狀、不另寫解法,開場檔字數上限);本處引文那一句字沒變、意思沒變,判定不用改"
    ]
@@ -1347,7 +1349,8 @@
    ],
    "deviation": "GitHub 端的 ruleset / required check / 環境設定不經 commit 也會被改(T3),但 live 比對 desired/github.json「design-system-authority」的 check-branch-protection.mjs --check 目前沒有任何排程或發版步驟在跑(只有不連網的配對測試在 PR);歸位 = 排程 workflow 帶唯讀 token 跑它、連 2 次綠",
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:f8f952edefa6",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:202847d1006e",
+    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1361,7 +1364,8 @@
    ],
    "deviation": "GitHub 端的 ruleset / required check / 環境設定不經 commit 也會被改(T3),但 live 比對 desired/github.json「product-consumer」的 check-branch-protection.mjs --check 目前沒有任何排程或發版步驟在跑(只有不連網的配對測試在 PR);歸位 = 排程 workflow 帶唯讀 token 跑它、連 2 次綠",
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:f8f952edefa6",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:202847d1006e",
+    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1375,7 +1379,8 @@
    ],
    "deviation": "GitHub 端的 ruleset / required check / 環境設定不經 commit 也會被改(T3),但 live 比對 desired/github.json「published-template」的 check-branch-protection.mjs --check 目前沒有任何排程或發版步驟在跑(只有不連網的配對測試在 PR);歸位 = 排程 workflow 帶唯讀 token 跑它、連 2 次綠",
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:f8f952edefa6",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:202847d1006e",
+    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1388,7 +1393,8 @@
     "scripts/tools/release-orchestrator.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:f8f952edefa6",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:202847d1006e",
+    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1401,7 +1407,8 @@
     "scripts/tools/release-orchestrator.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:f8f952edefa6",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:202847d1006e",
+    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1414,7 +1421,8 @@
     "scripts/gates/static/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:f8f952edefa6",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:202847d1006e",
+    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1427,7 +1435,8 @@
     "scripts/gates/static/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:f8f952edefa6",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:202847d1006e",
+    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1440,7 +1449,8 @@
     "scripts/gates/static/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:f8f952edefa6",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:202847d1006e",
+    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1453,7 +1463,8 @@
     "scripts/gates/static/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:f8f952edefa6",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:202847d1006e",
+    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1466,7 +1477,8 @@
     "scripts/gates/static/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:f8f952edefa6",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:202847d1006e",
+    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1479,7 +1491,8 @@
     "scripts/gates/static/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:f8f952edefa6",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:202847d1006e",
+    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1492,7 +1505,8 @@
     "scripts/gates/static/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:f8f952edefa6",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:202847d1006e",
+    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1506,7 +1520,8 @@
     "scripts/gates/static/provider-view-group-reachability-invariant.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「provider adapter(`packages/governance/canonical/providers.json` 會產生檢視的每個 provider 的產生檢視)」 sha:f8f952edefa6",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「provider adapter(`packages/governance/canonical/providers.json` 會產生檢視的每個 provider 的產生檢視)」 sha:202847d1006e",
+    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1520,7 +1535,8 @@
     "scripts/gates/static/provider-view-group-reachability-invariant.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「provider adapter(`packages/governance/canonical/providers.json` 會產生檢視的每個 provider 的產生檢視)」 sha:f8f952edefa6",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「provider adapter(`packages/governance/canonical/providers.json` 會產生檢視的每個 provider 的產生檢視)」 sha:202847d1006e",
+    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   }
