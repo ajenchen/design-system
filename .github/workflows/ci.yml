@@ -898,6 +898,9 @@ jobs:
           # 上一個已發布版本(provider-lifecycle immutableHead)的升級程式,依交易順序實跑這一版的套件;對照組 = 163 的程式 × 已發布 164,
           # 必須停在 hookViews 那一句。讀 tag(本 job fetch-depth: 0),不連網,本機約 30 秒。
           node scripts/gates/static/previous-release-upgrade-compat.mjs --selftest
+          # 消費端 manifest 的 materializers 五組都只放每一版升級程式收得下的欄位(BL-533 upcompat 非必修;前身 BL-532 只投影 hookViews):
+          # 每一項加一個 DS 自己才讀的欄位 → 投影後拿掉、消費端驗證收得下;不投影 → 驗證紅;表與封閉比對逐組逐 engine 一致。純本機,不到 1 秒。
+          node --test scripts/tests/test-consumer-materializer-projection.mjs
 
       - name: Build React 19 consumer template
         if: matrix.part == 'a'
