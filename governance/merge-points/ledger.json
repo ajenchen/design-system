@@ -5343,9 +5343,9 @@
           },
           "M13": {
             "blocks": 2,
-            "amended": 0,
+            "amended": 2,
             "acted": 0,
-            "rewordOnly": 2,
+            "rewordOnly": 0,
             "noReply": 0,
             "fresh": 5779
           },
@@ -5474,17 +5474,17 @@
           },
           "M13": {
             "blocks": 7,
-            "amended": 1,
+            "amended": 5,
             "acted": 2,
-            "rewordOnly": 4,
+            "rewordOnly": 0,
             "noReply": 0,
             "fresh": 291310
           },
           "M12": {
             "blocks": 3,
-            "amended": 0,
+            "amended": 1,
             "acted": 0,
-            "rewordOnly": 3,
+            "rewordOnly": 2,
             "noReply": 0,
             "fresh": 6859
           },
@@ -5801,9 +5801,9 @@
           },
           "M13": {
             "blocks": 2,
-            "amended": 1,
+            "amended": 2,
             "acted": 0,
-            "rewordOnly": 1,
+            "rewordOnly": 0,
             "noReply": 0,
             "fresh": 19131
           },
@@ -5817,9 +5817,9 @@
           },
           "M12": {
             "blocks": 1,
-            "amended": 0,
+            "amended": 1,
             "acted": 0,
-            "rewordOnly": 1,
+            "rewordOnly": 0,
             "noReply": 0,
             "fresh": 2348
           },
@@ -5977,9 +5977,9 @@
           },
           "M13": {
             "blocks": 1,
-            "amended": 0,
+            "amended": 1,
             "acted": 0,
-            "rewordOnly": 1,
+            "rewordOnly": 0,
             "noReply": 0,
             "fresh": 2725
           },

@@ -260,7 +260,19 @@
         "contextOutputTransport": "claude-hook-specific",
         "stopDecisionTransport": "claude-decision-json",
         "branchNamespace": "claude/",
-        "memorySyncScript": "scripts/tools/sync-memory.mjs"
+        "memorySyncScript": "scripts/tools/sync-memory.mjs",
+        "effortLabels": {
+          "locale": "zh-Hant",
+          "labels": {
+            "低": "low",
+            "中": "medium",
+            "高": "high",
+            "超高": "xhigh",
+            "最高": "max"
+          },
+          "source": "Claude app effort menu, read 2026-12-15 from the app's own cached bundles: code-pack-30065 (assets-proxy.anthropic.com/claude-ai/v2/assets/v1) builds the menu as low Low 477I0g / medium Medium ovJ26C / high High AxMhQr / xhigh 'Extra high' kDEj60 / max Max vWw9vw; https://claude.ai/i18n/s/zh-Hant.json (v=4a722cfa0b1a and v=d2663fb3c6f1) translates those ids to 低 / 中 / 高 / 超高 / 最高. https://code.claude.com/docs/zh-TW/model-config keeps the level ids (low, medium, high, xhigh, max) untranslated.",
+          "verifiedAt": "2026-12-15"
+        }
       },
       "normalization": {
         "eventFields": [

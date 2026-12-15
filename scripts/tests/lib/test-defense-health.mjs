@@ -1023,8 +1023,8 @@ test('檢查的帳:判回覆文字的檢查擋 12 次、只改說法 8 次 → �
   assert.deepEqual(keysOfLedger({ ledger: with162({ M13: stopRow(12, 8) }), version: ver }), ['defense-health/stop-reword/M13'])
   assert.deepEqual(keysOfLedger({ ledger: with162({ M13: stopRow(12, 3, 9) }), version: ver }), [], '只改說法 3 次 → 無')
   assert.deepEqual(keysOfLedger({ ledger: with162({ M13: stopRow(12, 6, 6) }), version: ver }), [], '剛好一半不算過半')
-  assert.deepEqual(keysOfLedger({ ledger: with162({ M13: stopRow(4, 4) }), version: ver }), [], '樣本 4 次 → 不判')
-  assert.match(formatCheckLedgerLines(checkLedger({ ledger: with162({ M13: stopRow(4, 4) }), version: ver, backlogItems: backlogFor })).join('\n'), /\[M13\] 擋 4 次.*樣本不足 10 次不判/)
+  assert.deepEqual(keysOfLedger({ ledger: with162({ M13: stopRow(4, 4) }), version: ver }), [], '樣本 4 次、紀錄只有這一版 → 不判')
+  assert.match(formatCheckLedgerLines(checkLedger({ ledger: with162({ M13: stopRow(4, 4) }), version: ver, backlogItems: backlogFor })).join('\n'), /\[M13\] 0\.1\.0-beta\.162 這一版 擋 4、只改說法 4\(100%\)—— 紀錄全加起來仍不滿 10 次,不判/)
   assert.deepEqual(keysOfLedger({ ledger: with162({ M6: stopRow(12, 12) }), version: ver }), [], '判交付物的(stopChecks judges deliverable)不受這條管')
   assert.deepEqual(keysOfLedger({ ledger: with162({ X9: stopRow(12, 8) }), version: ver }), ['defense-health/stop-reword/X9'], '沒登記的不當成判交付物')
   // 協調者那一份的擋下也算進來;沒有標籤 → 量不到是哪一支
@@ -1033,6 +1033,40 @@ test('檢查的帳:判回覆文字的檢查擋 12 次、只改說法 8 次 → �
   const health = fullHealth({ checkLedger: checkLedger({ ledger: with162({ M13: stopRow(12, 8) }), version: ver, backlogItems: backlogFor, stopChecks: {} }) })
   assert.deepEqual(stopOf(health).findings.map((item) => item.key), ['defense-health/stop-reword/M13'], '進合併前停點')
   assert.equal(stopOf(health, [...items, { id: 'BL-330', status: 'open', evidence: ['defense-health/stop-reword/M13'] }]).stop, false, '點名 → 過')
+})
+
+// BL-338(0.1.0-beta.167,holistic-review-167 S13):單版樣本常年不滿 10 次 → 往前逐版加總到滿 10 次再判。
+// 讀數取 0.1.0-beta.162–165 合回點紀錄裡 M13 在改量具之前的實況(擋 4/2/7/2、只改說法 3/2/4/1):只看單版 = 四版都「樣本不足不判」。
+// 2026-12-16(規格核對必修 2)M13 照 M12 的撤回判法重算後,163–166 只改說法都是 0 —— 本格最後用重算後的讀數對照。
+test('檢查的帳:判回覆文字的檢查往前逐版加總 —— 163–165 合計擋 11、只改說法 7 → 點名;只看單版不判;剛滿一半不點名;退場的不點名;判交付物的不加', () => {
+  const real = { '0.1.0-beta.162': stopRow(4, 3, 0, 1), '0.1.0-beta.163': stopRow(2, 2), '0.1.0-beta.164': stopRow(7, 4, 1, 2), '0.1.0-beta.165': stopRow(2, 1, 1) }
+  const ledgerOf = (rows, extra = {}) => ({ schemaVersion: 1, caps: {}, merges: Object.entries(rows).map(([v, row], index) => ledgerMerge(`m${index}`, v, [ledgerPkg('a', { stops: { M13: row, ...(extra[v] || {}) } })])) })
+  const reply = { M13: { judges: 'reply-text' }, M12: { judges: 'deliverable' } }
+  const account = checkLedger({ ledger: ledgerOf(real), version: '0.1.0-beta.165', backlogItems: backlogFor, stopChecks: reply })
+  const m13 = account.pooled.find((reading) => reading.id === 'M13')
+  assert.deepEqual([m13.versions, m13.blocks, m13.rewordOnly, m13.percent, m13.enough], [['0.1.0-beta.163', '0.1.0-beta.164', '0.1.0-beta.165'], 11, 7, 64, true], '從 165 往前加到 163 才滿 10 次,不再往前')
+  assert.ok(account.findings.some((item) => item.key === 'defense-health/stop-reword/M13'), '64% 過半 → 點名')
+  assert.match(formatCheckLedgerLines(account).join('\n'), /\[M13\] 0\.1\.0-beta\.163 到 165 共 3 版合計 擋 11、只改說法 7\(64%\)—— 過半 → 點名/, '讀數照實印')
+  // 對照組:只看這一版(舊判法)= 165 擋 2 次,樣本不足不判 —— 用只有 165 一版的紀錄重現
+  assert.ok(!checkLedger({ ledger: ledgerOf({ '0.1.0-beta.165': real['0.1.0-beta.165'] }), version: '0.1.0-beta.165', backlogItems: backlogFor, stopChecks: reply }).findings.some((item) => item.key.startsWith('defense-health/stop-reword/')), '只有單版 → 不判')
+  // 這一版還沒有合回點紀錄(版號不在紀錄裡)→ 從紀錄最後一版往前加
+  assert.ok(checkLedger({ ledger: ledgerOf(real), version: '0.1.0-beta.167', backlogItems: backlogFor, stopChecks: reply }).findings.some((item) => item.key === 'defense-health/stop-reword/M13'), '167 還沒記 → 照 165 往前的讀數')
+  // 剛好一半:加到滿 10 次時 10 次只改說法 5 次 → 不點名
+  assert.ok(!checkLedger({ ledger: ledgerOf({ '0.1.0-beta.164': stopRow(6, 3, 3), '0.1.0-beta.165': stopRow(4, 2, 2) }), version: '0.1.0-beta.165', backlogItems: backlogFor, stopChecks: reply }).findings.some((item) => item.key === 'defense-health/stop-reword/M13'), '10 次只改說法 5 次 = 剛好一半 → 不點名')
+  // 重算後的實況(governance/merge-points/ledger.json mp13 / mp14 / 165-mp1 / 166-mp1,agent-token-readback.mjs STOP_WITHDRAWAL_RULES.M13):
+  // 從 166 往前加到 164 滿 10 次、只改說法 0 → 不點名;同一份紀錄換回舊讀數(上面)→ 點名(兩面)
+  const recounted = { '0.1.0-beta.163': stopRow(2, 0, 2), '0.1.0-beta.164': stopRow(7, 0, 5, 2), '0.1.0-beta.165': stopRow(2, 0, 2), '0.1.0-beta.166': stopRow(1, 0, 1) }
+  const now = checkLedger({ ledger: ledgerOf(recounted), version: '0.1.0-beta.167', backlogItems: backlogFor, stopChecks: reply })
+  const m13Now = now.pooled.find((reading) => reading.id === 'M13')
+  assert.deepEqual([m13Now.versions, m13Now.blocks, m13Now.rewordOnly, m13Now.enough], [['0.1.0-beta.164', '0.1.0-beta.165', '0.1.0-beta.166'], 10, 0, true])
+  assert.ok(!now.findings.some((item) => item.key.includes('/M13')), '重算後 → 不點名、也不是零真擋')
+  // 退場(stopChecks 記 retiredIn;合成,M13 沒有退場)→ 印讀數、不點名;把 retiredIn 拿掉 → 照點名(兩面)
+  const retired = checkLedger({ ledger: ledgerOf(real), version: '0.1.0-beta.167', backlogItems: backlogFor, stopChecks: { ...reply, M13: { judges: 'reply-text', retiredIn: '0.1.0-beta.167' } } })
+  assert.ok(!retired.findings.some((item) => item.key.includes('/M13')), '退場 → 不點名(連續零真擋也不點)')
+  assert.match(formatCheckLedgerLines(retired).join('\n'), /\[M13\] 0\.1\.0-beta\.163 到 165 共 3 版合計 擋 11、只改說法 7\(64%\)—— 已在 0\.1\.0-beta\.167 退場/)
+  // 判交付物的不加(M12 每版都只改說法,也不點名)
+  const withM12 = checkLedger({ ledger: ledgerOf(real, Object.fromEntries(Object.keys(real).map((v) => [v, { M12: stopRow(5, 5) }]))), version: '0.1.0-beta.165', backlogItems: backlogFor, stopChecks: reply })
+  assert.ok(!withM12.pooled.some((reading) => reading.id === 'M12') && !withM12.findings.some((item) => item.key === 'defense-health/stop-reword/M12'))
 })
 
 test('檢查的帳:兩版都有出手、真擋都是 0 → 發現;第二版真擋 1 → 無;規格核對兩版必修都 0 → 發現;只有一版 / 前一版量不到 → 不判', () => {

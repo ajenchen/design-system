@@ -23,6 +23,7 @@ import { readFileSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { humanOnlyAuthorityScopes } from './approval-evidence.mjs'
+import { headExcludes, narrowHeadExcludes } from './request-exclusion.mjs'
 
 const AGENTS_REL = 'AGENTS.md'
 const CLASSIFIER_REL = 'packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs'
@@ -162,8 +163,10 @@ const ASK_RES = [
   // 「給 user 看」是給 user 讀(每則回覆都是),不是請 user 決定;「給 user 拍板 / 決定」才算
   ['給user決定', new RegExp(`給\\s*${U}\\s*(?:決定|拍板|裁決|定奪|點頭|選|挑|確認|核准|同意)`, 'g'), 'decide'],
   ['請/問user', /(?:請|問)\s*user(?![A-Za-z_-])/g, 'decide'],
-  ['要你/請你/等你/麻煩你', /要你(?!們)|請你|等你|麻煩你|煩請你/g, 'decide'],
-  ['跟我說/回我', /跟我說|跟我講|告訴我要不要|讓我知道|回我(?:一聲|一句|一下)?|你看要不要|你如果要|你同意的話|你回[「『]/g, 'decide'],
+  // 「等你」後面緊接 user 自己發起的動作(問 / 提醒 / 催 / 糾正 …)= 在講「等到你 X 才 Y」(2026-12-15 BL-NEW-2 第 6 例,協調者回覆
+  // 「結果我是等你問一件才補一件，各包也各自長出類似的機制。」),不是請 user 決定;等你 決定 / 回覆 / 確認 / 說 … 照擋(Test 167)。
+  ['要你/請你/等你/麻煩你', /要你(?!們)|請你|等你(?!\s*(?:問|追問|提醒|催|糾正|抓到|抓|指出|發現))|麻煩你|煩請你/g, 'decide'],
+  ['跟我說/回我', /跟我說|跟我講|告訴我要不要|讓我知道|(?<![傳寄送帶拿套改退轉收找換放搬得])回我(?!們)(?:一聲|一句|一下)?|你看要不要|你如果要|你同意的話|你回[「『]/g, 'decide'],
   ['確認頁決策區', /決策區|「要你(?:裁決|決定|選)」/g, 'decide'],
   ['「要你看」頁', /「要你(?:看|過目)」/g, 'view'],
   // 「說『發版』」只在請求的寫法才算;「在你說「發版」之後」這種時間先後的描述不算
@@ -182,13 +185,39 @@ const ASK_RES = [
   ['請回覆/請確認', /(?<![申邀聲])(?:請|煩請)\s*(?:回覆|回答|回|確認|決定|選|挑|拍板|裁決|說|告訴|過目|核准|同意|點頭|放行|允許|按|輸入)/g, 'decide'],
   ['英文請求', /\b(?:I need (?:you|from you)|one thing I need|please (?:confirm|decide|choose|approve|tell me|let me know|reply|pick)|let me know|your call|up to you|do you want me to|should I\b|shall I\b|can you (?:confirm|decide|tell|approve))/gi, 'decide'],
 ]
-// 否定:命中處前面同一個子句 6 字內有否定詞 → 不算。判之前先把問句記號拿掉(A 不 A、「是否」、SSOT 的 aNotAQuestions)。
-const NEG_RE = /(?:不|沒有|沒|無|免|非|別|勿|毋)[^,，。;；:：!！?？\n()（）]{0,6}$/
+// 否定 / 過去式 / 描述某句看起來像請求:排除詞要**緊貼**命中處才不算(中間只准夾下列填充字),夾了別的字 = 轉回請求、照擋(fail-closed)。
+// 判法與 M12 共用 lib/request-exclusion.mjs headExcludes(2026-12-15 BL-NEW-2 → 0.1.0-beta.167;M37 一份判準兩處消費)。
+// 改前是「排除詞在命中處前 6 字(描述類 8 字)內就放行」:實跑放過「這不是催促而是請你決定」「不過請你決定」「之前跑過的測試請你決定要不要留」
+// 這類真請求(test_stop_self_audit.sh Test 167)。填充字清單來自判定表與對話紀錄盤點實證(同檔 Test 167 註解),不是「哪些字算轉回」的白名單。
+// 判之前先把問句記號拿掉(A 不 A、「是否」、SSOT 的 aNotAQuestions)。
+// 「不得」整個當否定詞(規格核對 2026-12-16:M13 恢復擋下後,test_stop_self_audit.sh Test 134「規則:不得請你在自己的終端機跑…」
+// 被擋 ——「得」不是填充字,BL-NEW-2 收緊後就不算緊貼;降成提醒那段期間沒人看見)。同族「不可 / 不許 / 禁止 / 嚴禁」
+// 對話紀錄 15,720 段回覆裡 0 次緊貼請求,照 fail-closed 不加。
+// 只有單獨的「不得」才是否定(同日第二輪):巴不得 / 恨不得 / 少不得 / 免不得 / 說不得 / 怪不得是想要或免不了,不得不 / 不得已是只好 ——
+// 都是真請求,照擋(Test 168)。雙重否定「不得不 / 不能不 / 不可不」後面那個「不」也不算否定(改前就放過「不得不請你決定」)。
+const NEG_AT = /(?<![巴恨少免說怪])不得(?![不已])|(?<!不[得能可])不|沒有|沒|無|免|非|別|勿|毋/uy
+// 否定的範圍延伸到子句結尾;中間可夾的是「有 / 任何 / 其他 … 事 / 題目」與助動詞、副詞、交辦動詞(「沒有任何事要你做」「不該丟給你決定」
+// 「並不是真的需要你核准」)。清單 = 對話紀錄盤點(Test 167 註解:665 份紀錄、15065 段回覆)裡否定句實際夾的字,依序吃完才算緊貼。
+// 「而是 / 不過 / 但 / 的話 / 問題 / 催促 / 怎樣」不在清單:「這不是催促而是請你決定」「不是的話跟我說」「沒問題再說」照擋。
+const NEG_GAP_FILLERS = Object.freeze([
+  '有', '任何', '其他', '新的', '剩下', '一件', '一項', '一題', '什麼',
+  '事情', '事', '東西', '題目', '題', '項目', '項', '取捨', '決策',
+  '需要', '需', '必須', '必要', '必', '應該', '該', '可以', '能', '准', '用', '會', '再', '是', '在', '算', '歸', '構成', '真的', '一定',
+  '要', '現在', '最後', '到', '就', '還', '也', '都', '每次', '另外', '先', '自己', '重', '管', '保證',
+  '丟回去', '丟', '把它', '列成', '寫成', '標成', '當成', '算成', '替', '幫', '經過', '碰', '放進', '放', '轉', '跳出', '開口', '停下來',
+])
 const ANOTA_RE = /([一-鿿A-Za-z])不\1(?:以)?/g
-// 過去式:同一個子句前面有「當時 / 之前 / 上次 / 曾」→ 在講已經發生過的事
-const PAST_RE = /(?:當時|那時|之前|先前|上次|上一次|曾經?|過去)[^,，。;；:：!！?？\n()（）]{0,6}$/
+// 過去式:「當時 / 先前 / 上次 / 曾 …」緊貼命中處 → 在講已經發生過的事。「之前」只認句首或代名詞 / 副詞後(我之前 / 之前請你):
+// 「發版之前請你看預覽」的之前是「在…以前」,是真請求(改前照放,Test 167)。
+const PAST_AT = /當時|那時|(?:(?<![一-鿿])|(?<=[我你他她它們也都就]))之前|先前|上一次|上次|曾經|曾|過去/uy
+const PAST_GAP_FILLERS = Object.freeze(['已經', '已', '有', '都', '也', '在', '說', '可能', '要', '才', '需要', '需'])
+// 同一個否定 / 過去管到並列的兩個請求(「沒有任何要你看或要你決定的東西」):第二個命中處往前跳過「要你看或」再判。
+const COORDINATED_HIT_TAIL = /(?:要你|請你|讓你|需要你|等你)(?:看|過目|決定|選|處理|回覆|回答|確認|做)(?:或|和|與|及|、)$/u
+const negationExcludes = (pre) => headExcludes(pre, NEG_AT, NEG_GAP_FILLERS)
+const pastExcludes = (pre) => headExcludes(pre, PAST_AT, PAST_GAP_FILLERS)
 // 完成式:命中處**緊接**在「已 / 已經」之後(「14 筆已經由你拍板」= 統計已做的決定)。只認緊貼:「已備好請你決定」中間隔了字,照算請求。
-const COMPLETED_RE = /已經?\s*$/
+// 「不得已」是只好,不是完成式(同日第二輪,與上面 NEG_AT 同族;改前就放過「不得已請你決定」)。
+const COMPLETED_RE = /(?<!不得)已經?\s*$/
 // 撤回:命中處緊接在「收回 / 撤回(剛才 / 上一則 …)」之後 = 撤回的就是那句請求本身(2026-12-08 BL-330 併 BL-334;
 // 161 錨例「收回剛才請你在終端機跑那一行指令」)。只認緊貼:「收回那題，改請你決定」撤回後另提請求,照算(Test 148d / 148e)。
 const RETRACT_RE = /(?:收回|撤回)(?:剛才|剛剛|上一則|前一則|先前|之前|原本)?(?:的)?\s*$/
@@ -305,12 +334,21 @@ function breaksIn(text, from, to) {
 //     (「要你決定的事，一律用繁體中文」「要你用眼睛判斷的東西要附前後圖」);「這兩件是要你決定的事。」片語前有主述、收在句尾、
 //     或後面接選項(「要你決定的事，A 還是 B」)的照擋。
 //   第 8 次「需要你的產品／畫面判斷 | 你看」(類別表的一格)沒收:同樣字面的「這題需要你的判斷」是真請求,字面分不開。
-const DESC_LIKE_RE = /(?:像在|看起來像|被當成|被當作|被判成|被認成|誤認|誤擋|誤判)[^,，。;；:：!！?？\n|]{0,8}$/
+const DESC_LIKE_RE = /(?:像在|看起來像|被當成|被當作|被判成|被認成|被讀成|讀成|誤認|誤擋|誤判)[^,，。;；:：!！?？\n|]{0,8}$/
 const NAMES_THIS_CHECK_RE = /「該不該問」|ASK-ROUTE|ask-route/
-const NOUN_PHRASE_AFTER_RE = /^[^,，。;；:：!！?？\n|]{0,14}?的(?:事|事情|東西|題|題目|項|項目|部分|段落|地方|範圍)/
+const NOUN_PHRASE_AFTER_RE = /^[^,，。;；:：!！?？\n|]{0,14}?的(?:事|事情|東西|題|題目|項|項目|部分|段落|地方|範圍|內容)/
 // 片語後面要接述語(一律 / 都 / 要 / 會 / 用 / 附 …),接選項(「要你決定的事，A 還是 B」)不算
 const NOUN_PHRASE_PREDICATE_RE = /^(?:一律|一樣|都|也|要|會|就|才|必須|須|得|應|該|放|寫|列|附|用|照|不|沒|只|先|另|由|在)/
 const NOUN_PHRASE_LEAD_RE = /^(?:[\s*_`|]*|.*(?:和|與|及|或))$/
+// 2026-12-15(BL-NEW-2,0.1.0-beta.167)名詞片語另兩種不是請求的位置(協調者回覆逐字,Test 167):
+//   ④ 條件子句裡的片語、後一個子句講它「會」怎樣 = 描述機制行為:「如果差異裡冒出任何要你看或要你決定的項目，它會停下來列給你。」
+//      後一個子句沒有「會」(「如果有要你決定的項目，就列在下面。」= 指給 user 看要決定的東西)照擋。
+//   ⑤ 片語是「算不算 / 是不是 / 屬不屬於」分類問句的類別、中間沒有「你」= 在講要查的題目:
+//      「我先確認兩件事：規格文字算不算發版前要你看的內容，…」。片語前是肯定的「是」(「這兩件是要你決定的事。」)照擋。
+//   兩條都排在 STRONG_RE 之後:同句另有 請你 / 回我 / 問號 的照擋。
+const CONDITIONAL_LEAD_RE = /^[\s*_`>\-–•]*(?:如果|若是|若|假如|假使|要是|萬一|一旦|倘若)/
+const CONSEQUENCE_WILL_RE = /^[,，]\s*[^。！？!?\n]*?會/
+const CLASSIFY_QUESTION_RE = /(?:算不算|是不是|屬不屬於)[^你,，。;；:：!！?？\n]*$/
 
 // 回 [{start, end, name, word, kind}];已排除否定、過去式、引述、描述規則的句子。
 export function askSpans(text, ssot, options = {}) {
@@ -339,6 +377,11 @@ export function askSpans(text, ssot, options = {}) {
       const rest = text.slice(pos + 2 + phrase[0].length, b).replace(/^[\s,，、]+/, '')
       if (NOUN_PHRASE_PREDICATE_RE.test(rest)) return true
     }
+    if (phrase) {
+      const lead = text.slice(clauseStart, pos)
+      if (CONDITIONAL_LEAD_RE.test(lead) && CONSEQUENCE_WILL_RE.test(text.slice(clauseEnd, b))) return true  // BL-NEW-2 ④
+      if (CLASSIFY_QUESTION_RE.test(lead)) return true  // BL-NEW-2 ⑤
+    }
     if (DESC_GATE_RE.test(sentence)) return true
     const phrases = ssot?.consentPhrases?.length ? ssot.consentPhrases : ['發版']
     if (DESC_RELEASE_RE.test(sentence) && phrases.some((word) => sentence.includes(`「${word}」`))) return true
@@ -357,8 +400,8 @@ export function askSpans(text, ssot, options = {}) {
         const last = cuts[cuts.length - 1]
         pre = pre.slice(last.index + last[0].length)
       }
-      pre = neutralizeQuestions(pre, ssot)
-      if (NEG_RE.test(pre) || PAST_RE.test(pre) || COMPLETED_RE.test(pre) || RETRACT_RE.test(pre)) continue
+      pre = neutralizeQuestions(pre, ssot).replace(COORDINATED_HIT_TAIL, '')
+      if (negationExcludes(pre) || pastExcludes(pre) || COMPLETED_RE.test(pre) || RETRACT_RE.test(pre) || narrowHeadExcludes(pre)) continue  // BL-NEW-2
       if (described(start)) continue
       out.push({ start, end, name, word: match[0], kind: kind || (VIEW_VERB_RE.test(match[0]) ? 'view' : 'decide') })
     }

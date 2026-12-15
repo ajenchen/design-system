@@ -10,7 +10,7 @@ import {
   materializeProviderInstruction,
   PROVIDER_REGISTRY,
 } from '../../../scripts/tools/gen-codex-adapter.mjs'
-import { buildProviderHookGroupLaunchArgv } from '../../../scripts/lib/provider-hook-output-transport.mjs'
+import { buildProviderHookGroupLaunchArgv, providerHookGroupId } from '../../../scripts/lib/provider-hook-output-transport.mjs'
 
 const fixture = (provider) => resolve(import.meta.dirname, 'fixtures/hooks', `${provider}-generated-write.json`)
 
@@ -280,4 +280,84 @@ test('provider hook wiring rejects substring, path-suffix, and provider-prefix c
       )
     })
   }
+})
+
+// BL-524(2026-12-15):登記表組號 = 派工命令的 `--group`,不是設定檔陣列位置。某個 event 中間有一組不投影給 codex 時,
+// codex 檢視第 2 個入口帶 `--group 2`;改前合約拿位置 1 去組期望值 → provider-hook-entrypoint-missing(GOV-CONTRACT-001)。
+// 這一版兩種都認(位置 = 組號的舊檢視照過);組號要嚴格遞增、要是登記表真的有的組。
+async function writeSkippedGroupFixture(repoRoot, groupsInView) {
+  const codex = PROVIDER_REGISTRY.providers.find((provider) => provider.id === 'codex')
+  const registrations = {
+    schemaVersion: 1,
+    hooks: {
+      PreToolUse: [
+        { matcher: 'Edit|Write', hooks: [{ hook: 'governance_control_plane.sh' }] },
+        { matcher: 'Edit|Write', hooks: [{ hook: 'claude_only_check.sh' }] },
+        { matcher: 'Edit|Write', hooks: [{ hook: 'shared_check.sh' }] },
+      ],
+    },
+  }
+  await write(repoRoot, 'packages/design-system/ds-canonical/hooks/registrations.json', `${JSON.stringify(registrations)}\n`)
+  const entries = groupsInView.map(([groupIndex, idOfGroup]) => ({
+    matcher: 'Edit|Write',
+    hooks: [{
+      type: 'command',
+      command: buildProviderHookGroupLaunchArgv({
+        provider: codex,
+        event: 'PreToolUse',
+        groupIndex,
+        groupId: providerHookGroupId('PreToolUse', registrations.hooks.PreToolUse[idOfGroup ?? groupIndex]),
+      }).join(' '),
+    }],
+  }))
+  await write(repoRoot, '.codex/hooks.json', `${JSON.stringify({ hooks: { PreToolUse: entries } })}\n`)
+}
+
+function hookWiringDiagnostic(inspected) {
+  return inspected.diagnostics.find((item) => item.evidence.kind === 'provider-hook-entrypoint-missing'
+    || item.evidence.kind === 'provider-hook-config-invalid')
+}
+
+test('provider hook wiring reads the registration group from --group when a middle group is not projected (BL-524)', async (t) => {
+  const repoRoot = await makeRepository()
+  t.after(() => cleanup(repoRoot))
+  await writeSkippedGroupFixture(repoRoot, [[0], [2]])
+  const inspected = await inspectContract({ repoRoot })
+  assert.equal(hookWiringDiagnostic(inspected), undefined, JSON.stringify(hookWiringDiagnostic(inspected)?.evidence ?? null))
+})
+
+test('provider hook wiring still accepts the old shape where every position equals its group (BL-524 transition)', async (t) => {
+  const repoRoot = await makeRepository()
+  t.after(() => cleanup(repoRoot))
+  await writeSkippedGroupFixture(repoRoot, [[0], [1], [2]])
+  const inspected = await inspectContract({ repoRoot })
+  assert.equal(hookWiringDiagnostic(inspected), undefined, JSON.stringify(hookWiringDiagnostic(inspected)?.evidence ?? null))
+})
+
+test('provider hook wiring rejects out-of-order, duplicate, unregistered, and mismatched-id groups (BL-524)', async (t) => {
+  const cases = [
+    ['out-of-order', [[2], [0]], 'PreToolUse:1:group-order'],
+    ['duplicate', [[0], [0]], 'PreToolUse:1:group-order'],
+    // 不存在的組號:帶了 --group-id 時期望值那一步先丟「registrations.json 沒有這一組」(provider-hook-config-invalid),
+    // 沒走到 malformed 也一樣是擋下;兩種都認,只要擋下而且點名的是那一組。
+    ['unregistered', [[0], [5, 2]], 'PreToolUse:1:group-unregistered', /does not have:PreToolUse:5/],
+  ]
+  for (const [name, groups, expectedMalformed, expectedMessage] of cases) {
+    await t.test(name, async (subtest) => {
+      const repoRoot = await makeRepository()
+      subtest.after(() => cleanup(repoRoot))
+      await writeSkippedGroupFixture(repoRoot, groups)
+      const diagnostic = hookWiringDiagnostic(await inspectContract({ repoRoot }))
+      assert.ok(diagnostic, `${name} must be rejected`)
+      const named = diagnostic.evidence.actual?.malformed?.includes(expectedMalformed)
+        || (expectedMessage instanceof RegExp && expectedMessage.test(JSON.stringify(diagnostic)))
+      assert.ok(named, JSON.stringify(diagnostic))
+    })
+  }
+  await t.test('mismatched-id', async (subtest) => {
+    const repoRoot = await makeRepository()
+    subtest.after(() => cleanup(repoRoot))
+    await writeSkippedGroupFixture(repoRoot, [[0], [2, 1]])
+    assert.ok(hookWiringDiagnostic(await inspectContract({ repoRoot })), 'a --group-id that names another group must be rejected')
+  })
 })

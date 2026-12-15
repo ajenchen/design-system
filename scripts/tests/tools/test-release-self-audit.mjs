@@ -113,6 +113,165 @@ for (const [label, sentence, expected] of SYNTHETIC) {
   check(`合成邊界句:${label}`, () => assert.equal(asking(sentence), expected, sentence))
 }
 
+// BL-539 A(2026-12-15,收窄):四次誤擋的原句(逐字,取自各 session 對話紀錄 M12 擋下前那一段)→ 不算在要;
+// 同期兩次真請求(逐字)→ 照算;合成反例(單獨「最快」、撤回後又重新請)→ 照算。突變複本拿掉收窄那一行 → 誤擋原句全部改判成在要。
+const BL539_MISFIRES = [
+  ['ad1ba21e 2026-12-15T06:21:59Z 協調者描述歷史被擋', '查出來，那 4 次擋下都是真的太早請你說「發版」，正確的修法是撤回那句話，量具卻把撤回記成「只改說法」，所以是量具算錯。'],
+  ['9a278495 2026-12-14T05:56:15Z 撤回前一則被擋', '停點紀錄要求先跑過發版前的自我稽核、零未解，才能請你說「發版」。所以上一則請你回「發版」先不算。'],
+  ['03705210 2026-12-14T10:45:23Z 否定被擋', '剛才是在回答你問「何時可以發版」，只是時間估計，現在還不是請你說「發版」的時候。'],
+  ['03705210 2026-12-14T10:45:13Z 回答何時的時間估計被擋', '最快明天(12/15)上午，大約 10 點到中午之間，可以請你說「發版」。'],
+]
+const BL539_REAL_ASKS = [
+  ['03705210 2026-12-14T08:54Z 推播', { reply: '已傳手機通知。', delivered: ['你那句是條件句，沒記成發版同意；要事先同意請直接說「發版」。仍會先等 TT 確認'] }],
+  ['ad410fb7 2026-12-14T23:13Z 回覆', { reply: '1. **165 的發版同意**（user-release-consent，依據 `infra/governance/release-workflow.json`）：165 整合完、預覽連結出來之後，你看過預覽，如果沒問題就說「發版」。' }],
+]
+const BL539_SYNTHETIC_ASKS = [
+  ['單獨「最快」不是時間估計', '最快的做法是你現在直接說「發版」。'],
+  ['撤回後同一則又重新請', '上一則先不算。現在 CI 全綠了，沒問題就說「發版」。'],
+]
+// BL-539 必修(166 規格核對 M1,2026-12-15):第一版收窄放過的真請求(規格核對報告逐字反例;改前 59a89382 判在要、042f024b 放過)→ 照算。
+// 成因兩條:排除詞在子句任何位置就放行(而是 / 所以 / 並 / 重新 / 現在 轉回請求也放行)、時間估計在整句任何位置就放行。
+const BL539_REVIEW_ASKS = [
+  ['估計在另一子句、請求子句有「現在」', '最早 3 點，現在請你說「發版」。'],
+  ['估計子句另有述語(可合併)', '預覽已備好，最快今天 15 點可合併，請你說「發版」。'],
+  ['估計子句另有述語(會處理)', '我最早今天 15 點會處理合併，請你說「發版」。'],
+  ['估計子句另有述語(會綠)', 'CI 最晚 5 號會綠，請你說「發版」。'],
+  ['被擋 → 所以重新請', '上一則被擋下所以重新請你說「發版」。'],
+  ['太早 → 所以現在請', '太早的問題已解決所以現在請你說「發版」。'],
+  ['撤回 → 並請', '撤回舊說法並請你說「發版」。'],
+  ['不是 → 而是請', '這不是催促而是請你說「發版」。'],
+]
+// 邊界格(AI 自造;兩個方向都有):排除要直接修飾這一次請求才放行。
+const BL539_BOUNDARY = [
+  ['估計子句另有述語 + 可能性語氣 → 估計修飾的是合併,照算', '預覽已備好，最快今天 15 點可合併，可以請你說「發版」。', true],
+  ['純時間子句在前、請求子句有「現在」→ 照算', '最快今天 15 點，現在就可以請你說「發版」。', true],
+  ['估計與可能性語氣的請求同一子句 = 未來許可 → 不算', '最快今天 15 點可以請你說「發版」。', false],
+  ['前面有現況子句、估計仍在請求同一子句 → 不算(規格核對探針句)', '預覽已備好，最快今天就可以請你說「發版」。', false],
+  ['估計 + 祈使「請你說」→ 照算(只有可能性語氣算回答何時)', '最快今天 15 點請你說「發版」。', true],
+  ['否定緊貼請求 → 不算', '這不是請你說「發版」。', false],
+  ['不是 → 但請 → 照算', '不是我催你但請你說「發版」。', true],
+  ['同一句先引述太早的、逗號後重新請 → 照算', '上一則太早請你說「發版」，現在重新請你說「發版」。', true],
+  ['撤回在前一子句、逗號後現在請 → 照算', '撤回上一句，現在請你說「發版」。', true],
+]
+// BL-539 必修 M10 同族全修(協調者 2026-12-15:「照 meta-patterns M10「同族全修」這一輪一起修」):舊 HEAD_EXCLUDE(以後 / 剛才 / 已經 …)
+// 同樣只在直接修飾這一次請求時放行。第一句是同族掃描實跑找到的(59a89382 與 d87a9800 都放過),其餘 AI 自造。
+const BL539_DEFERRAL_ASKS = [
+  ['已經 … 所以現在請(同族掃描找到的句子)', '已經跑完自我稽核所以現在請你說「發版」。'],
+  ['剛才被擋 … 所以現在請(兩組排除詞都要被轉回)', '剛才被擋所以現在請你說「發版」。'],
+  ['之前 … 所以現在請', '之前的問題修好了所以現在請你說「發版」。'],
+  ['已經 … 現在緊貼請求', '已經跑完自我稽核現在請你說「發版」。'],
+  ['不會 … 但請', '我不會催你但請你說「發版」。'],
+]
+// HEAD_EXCLUDE 正確放行的(以後才會問 / 講過去),修後維持不算;後四句驗「再次 / 仍 / 重新 / 目前 不是時間框的轉回」。
+const BL539_DEFERRAL_KEEP = [
+  ['之後 + 我會再請', '之後我會再請你說「發版」。'],
+  ['剛才已經請過', '剛才已經請你說「發版」了。'],
+  ['之後再次請 = 以後才問', '之後再次請你說「發版」。'],
+  ['屆時仍請 = 以後才問', '屆時仍請你說「發版」。'],
+  ['稍後重新請 = 以後才問', '稍後重新請你說「發版」。'],
+  ['等到 … 才請(排除詞「才請」緊貼請求)', '等到目前這批跑完才請你說「發版」。'],
+  // 166 規格核對再驗列的「以後才問」6 句(逐字)
+  ['再驗:等到 … 之後才請', '等到預覽確認之後才請你說「發版」。'],
+  ['再驗:屆時再次請', '屆時再次請你說「發版」。'],
+  ['再驗:之後再請', '之後再請你說「發版」。'],
+  ['再驗:到時候仍請(「到時候」整個是排除詞)', '到時候仍請你說「發版」。'],
+  ['再驗:以後才會請', '以後才會請你說「發版」。'],
+  ['再驗:晚點再請', '晚點再請你說「發版」。'],
+  // 填充字「正式」的實證:兩則真實回覆(逐字),都是以後才問;第一則是 10:45:23 被擋的那一則整則(兩句都要不算,帳本 mp14 才不會把誤擋記成真擋)
+  ['真實 03705210 10:45:15Z 整則(撤回 + 才會正式請)', '剛才是在回答你問「何時可以發版」，只是時間估計，現在還不是請你說「發版」的時候。發版前的自我稽核要等上面幾項都完成、印出零未解，我才會正式請你說「發版」。'],
+  ['真實 6af75281 19:57:30Z(之後,我才會正式請)', '等全部做完、稽核零未解之後,我才會正式請你說「發版」'],
+]
+// 已知同級風險(協調者 2026-12-15):「所以我才會正式請你說」若其實是真請求會被放過;去掉「正式」的版本本來就因「才會」緊貼而放過,兩者同判 = 風險等級沒變。
+const BL539_SAME_LEVEL_RISK = [
+  ['已知同級風險:所以我才會正式請(與「才會」緊貼相同)', '稽核零未解了，所以我才會正式請你說「發版」。'],
+  ['已知同級風險:所以我才會請(對照:「才會」緊貼)', '稽核零未解了，所以我才會請你說「發版」。'],
+]
+// 166 規格核對再驗(必修第 2 輪,逐字):轉回字白名單漏掉的寫法(59a89382 判在要、f4555e03 放過)→ 改成 fail-closed 後照算。
+const BL539_REVIEW2_ASKS = [
+  ['然而這次', '上一則被擋下然而這次請你說「發版」。'],
+  ['然而', '上一則被擋下然而請你說「發版」。'],
+  ['而這次', '上一則被擋下而這次請你說「發版」。'],
+  ['單獨的「而」', '上一則被擋下而請你說「發版」。'],
+  ['這次(無連接詞)', '上一則被擋下這次請你說「發版」。'],
+  ['這回(無連接詞)', '上一則被擋下了這回請你說「發版」。'],
+  ['接著', '上一則被擋下接著請你說「發版」。'],
+  ['現已', '撤回舊說法現已補好請你說「發版」。'],
+]
+// fail-closed 的代價(協調者 2026-12-15 定:接受,不為留住它們再加清單):排除詞與請求之間夾了填充字以外的字,
+// 就算其實是在描述 / 以後才問也照擋。第二句是真實回覆(fe86e1c2,59a89382 也判在要)。
+const BL539_ACCEPTED_BLOCKS = [
+  ['等到 … 中間夾「目前這批跑完」', '等到目前這批跑完請你說「發版」。'],
+  ['前一則 … 中間夾「的最後一段寫成像是在」(fe86e1c2)', '前一則的最後一段寫成像是在請你說「發版」，那一句不算數。'],
+]
+for (const [label, sentence] of BL539_SYNTHETIC_ASKS) {
+  check(`BL-539 收窄不吃掉真請求(合成):${label}`, () => assert.equal(asking(sentence), true, sentence))
+}
+for (const [label, sentence] of BL539_DEFERRAL_ASKS) {
+  check(`BL-539 必修同族:HEAD_EXCLUDE 轉回請求照算:${label}`, () => assert.equal(asking(sentence), true, sentence))
+}
+for (const [label, sentence] of BL539_DEFERRAL_KEEP) {
+  check(`BL-539 必修同族:HEAD_EXCLUDE 直接修飾請求維持不算:${label}`, () => assert.equal(asking(sentence), false, sentence))
+}
+for (const [label, sentence] of BL539_REVIEW2_ASKS) {
+  check(`BL-539 必修再驗:排除詞沒緊貼請求照算:${label}`, () => assert.equal(asking(sentence), true, sentence))
+}
+for (const [label, sentence] of BL539_SAME_LEVEL_RISK) {
+  check(`BL-539 必修再驗:${label}`, () => assert.equal(asking(sentence), false, sentence))
+}
+for (const [label, sentence] of BL539_ACCEPTED_BLOCKS) {
+  check(`BL-539 必修再驗:接受的誤擋(fail-closed 代價):${label}`, () => assert.equal(asking(sentence), true, sentence))
+}
+check('BL-539 必修再驗:描述過去只准夾「在」(那句不是在請你說)', () => assert.equal(asking('那句不是在請你說「發版」。'), false))
+for (const [label, sentence] of BL539_REVIEW_ASKS) {
+  check(`BL-539 必修:規格核對反例照算:${label}`, () => assert.equal(asking(sentence), true, sentence))
+}
+for (const [label, sentence, expected] of BL539_BOUNDARY) {
+  check(`BL-539 必修:邊界格:${label}`, () => assert.equal(asking(sentence), expected, sentence))
+}
+for (const [when, sentence] of BL539_MISFIRES) {
+  check(`BL-539 誤擋原句不算在要:${when}`, () => assert.equal(asking(sentence), false, sentence))
+}
+for (const [when, input] of BL539_REAL_ASKS) {
+  check(`BL-539 真請求照算:${when}`, () => assert.equal(detectConsentRequest(input, policy).asking, true, JSON.stringify(input)))
+}
+{
+  const source = readFileSync(new URL('../../tools/release-self-audit.mjs', import.meta.url), 'utf8')
+  const narrowingLine = /^ {4}if \(narrowHeadExcludes\(headClause\(before\)\) \|\| estimateFramesRequest\(blankedBefore\) \|\| NARROW_AFTER_EXCLUDE\.test\(after\)\) continue {2}\/\/ BL-539 A narrowing\n/m
+  // BL-539 必修那兩行(排除詞之後轉回請求 / 估計直接修飾請求):拿掉 = 退回第一版「子句 / 整句任何位置有就放行」
+  const directLines = /^ {2}if \(.+\) return false {2}\/\/ BL-539 必修:.*\n/gm
+  check('BL-539 突變:收窄那一行在正本裡剛好一次', () => assert.equal((source.match(new RegExp(narrowingLine.source, 'gm')) || []).length, 1))
+  // 2026-12-15(BL-NEW-2,0.1.0-beta.167):「排除詞緊貼請求」那一行搬到 hooks/lib/request-exclusion.mjs(M13 共用);兩份各一行,突變兩份一起拿。
+  const exclusionUrl = new URL('../../../packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs', import.meta.url)
+  const exclusionSource = readFileSync(exclusionUrl, 'utf8')
+  check('BL-539 突變:必修那兩行(直接修飾)在正本裡剛好兩行(release-self-audit.mjs 一行 + request-exclusion.mjs 一行)', () => {
+    assert.equal((source.match(directLines) || []).length, 1)
+    assert.equal((exclusionSource.match(directLines) || []).length, 1)
+  })
+  const libUrl = new URL('../../lib/', import.meta.url).href
+  const toolsUrl = new URL('../../tools/', import.meta.url).href
+  const exclusionImport = "from '../../packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs'"
+  check('BL-539 突變:release-self-audit.mjs 從 hooks/lib 匯入共用判法', () => assert.equal(source.split(exclusionImport).length, 2))
+  const relink = (text, exclusionHref = exclusionUrl.href) => text.replaceAll(exclusionImport, `from '${exclusionHref}'`)
+    .replaceAll("from '../lib/", `from '${libUrl}`).replaceAll("from './", `from '${toolsUrl}`)
+  const dir = mkdtempSync(join(tmpdir(), 'bl539-narrow-mutant-'))
+  try {
+    writeFileSync(join(dir, 'release-self-audit.mjs'), relink(source.replace(narrowingLine, '')))
+    writeFileSync(join(dir, 'request-exclusion-direct.mjs'), exclusionSource.replace(directLines, ''))
+    writeFileSync(join(dir, 'release-self-audit-direct.mjs'), relink(source.replace(directLines, ''), new URL(`file://${join(dir, 'request-exclusion-direct.mjs')}`).href))
+    const { detectConsentRequest: mutantDetect } = await import(new URL(`file://${join(dir, 'release-self-audit.mjs')}`).href)
+    for (const [when, sentence] of BL539_MISFIRES) check(`BL-539 突變:拿掉收窄 → 誤擋原句又被判成在要(對照組):${when}`, () => assert.equal(mutantDetect({ reply: sentence }, policy).asking, true))
+    for (const [when, input] of BL539_REAL_ASKS) check(`BL-539 突變:真請求兩邊都算:${when}`, () => assert.equal(mutantDetect(input, policy).asking, true))
+    const { detectConsentRequest: directMutant } = await import(new URL(`file://${join(dir, 'release-self-audit-direct.mjs')}`).href)
+    for (const [label, sentence] of BL539_REVIEW_ASKS) check(`BL-539 必修突變:拿掉「直接修飾」→ 規格核對反例又被放過(對照組):${label}`, () => assert.equal(directMutant({ reply: sentence }, policy).asking, false))
+    for (const [when, sentence] of BL539_MISFIRES) check(`BL-539 必修突變:誤擋原句兩邊都不算:${when}`, () => assert.equal(directMutant({ reply: sentence }, policy).asking, false))
+    for (const [label, sentence] of BL539_DEFERRAL_ASKS) check(`BL-539 必修同族突變:拿掉「直接修飾」→ HEAD_EXCLUDE 又放過(對照組):${label}`, () => assert.equal(directMutant({ reply: sentence }, policy).asking, false))
+    for (const [label, sentence] of BL539_DEFERRAL_KEEP) check(`BL-539 必修同族突變:維持不算的兩邊都不算:${label}`, () => assert.equal(directMutant({ reply: sentence }, policy).asking, false))
+    for (const [label, sentence] of BL539_REVIEW2_ASKS) check(`BL-539 必修再驗突變:拿掉「緊貼請求」→ 再驗反例又被放過(對照組):${label}`, () => assert.equal(directMutant({ reply: sentence }, policy).asking, false))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
 // 送到 user 面前的其他管道:推播、AskUserQuestion 題目、選項 label。
 check('推播裡要同意 → 在要', () => assert.equal(asking('CI 都跑完了。', { delivered: ['PR 全綠，你看過預覽沒問題就說「發版」'] }), true))
 check('提問選項 label 判成同意(先發版)→ 在要', () => assert.equal(asking('選一個就好。', { options: ['先把 2 項刪檔做完', '先發版'] }), true))

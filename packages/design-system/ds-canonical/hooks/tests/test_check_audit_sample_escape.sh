@@ -259,6 +259,59 @@ expect_pass_silent "BR12. 同一串「、」相連、r6 改成「全文」→ �
 br_cwd_hook "讀 tmp/notes/s1.md,tmp/notes/r6.md 照做"
 expect_pass_silent "BR13. 同一串「,」相連、r6 改成「全文」→ 放行(BR10 的另一面)"
 
+# ── 派工 effort 要等於 user 說的算力檔(BL-NEW-3)──
+# 對照表只住 packages/governance/canonical/providers.json <provider>.runtime.effortLabels;下面的複本(EF6–EF9)證明 hook 讀的是正本、不是自己帶的清單。
+# 錨:2026-12-01 派工原句含「fable 5.2 超高算力」配 effort max;2026-12-04 派工「由 user 指名用 Fable 5.2、超高算力」配 xhigh。
+run_effort() { # run_effort <prompt> <effort(空 = 沒寫)> [corpus root]
+  local payload
+  payload=$(jq -nc --arg p "$1" --arg e "$2" '{hook_event_name:"PreToolUse", tool_name:"Agent", tool_input:({prompt:$p} + (if $e == "" then {} else {effort:$e} end))}')
+  set +e
+  if [ -n "${3:-}" ]; then
+    STDERR_TEXT=$(printf '%s' "$payload" | GOVERNANCE_READ_ONLY=1 GOVERNANCE_CORPUS_ROOT="$3" bash "$HOOK" 2>&1 >/dev/null)
+  else
+    STDERR_TEXT=$(printf '%s' "$payload" | GOVERNANCE_READ_ONLY=1 bash "$HOOK" 2>&1 >/dev/null)
+  fi
+  EXIT=$?
+  set -e
+}
+EF_ANCHOR='表格修正的部分照 user 2026-12-01 逐字指定:「表格修正的部分用 fable 5.2 超高算力去定義和框架和驗證是否合規」。'
+run_effort "$EF_ANCHOR" max
+expect_block "EF1. 引 user「超高算力」配 effort max(2026-12-01 錨例)→ block 並指名 xhigh" "「超高算力」 = xhigh;這次派工 effort = max"
+run_effort "$EF_ANCHOR" xhigh
+expect_pass_silent "EF2. 同一句配 xhigh → 放行(EF1 的另一面)"
+run_effort "$EF_ANCHOR" ""
+expect_block "EF3. 同一句沒寫 effort → block(會照模型預設跑)" "這次派工 effort = 沒寫"
+run_effort "照 story-rules.md「範例最高準則」與「Technical probe visibility」核對,回報用中文。" max
+expect_pass_silent "EF4. 沒有「<檔名>算力」(只有「範例最高準則」)→ 不管"
+run_effort 'user 說「fable 5.2 超高算力」,上一輪我寫成最高算力。這次照 user 的。' max
+expect_block "EF5a. 引號裡的 user 原話優先:引號內「超高算力」、引號外「最高算力」配 max → block" "「超高算力」 = xhigh"
+run_effort "請用最高算力做這一輪驗證。" xhigh
+expect_block "EF5b. 「最高算力」配 xhigh → block 並指名 max" "「最高算力」 = max"
+run_effort "請用最高算力做這一輪驗證。" max
+expect_pass_silent "EF5c. 「最高算力」配 max → 放行"
+run_effort 'user 說「fable 5.2 超高算力」,協調者寫成「最高算力 / effort max」。' ""
+expect_pass_silent "EF5d. 引號裡同時點到兩個不同的檔(在描述這次錯誤本身)→ 分不出要哪一個,不判"
+EF_ROOT="$BUDGET_TMP/effort-root"
+mkdir -p "$EF_ROOT/packages/governance/canonical"
+EF_REGISTRY_SRC="$SCRIPT_DIR/../../../../governance/canonical/providers.json"
+jq '(.providers[] | select(.id == "claude") | .runtime.effortLabels.labels["超高"]) = "max"' "$EF_REGISTRY_SRC" >"$EF_ROOT/packages/governance/canonical/providers.json"
+run_effort "$EF_ANCHOR" max "$EF_ROOT"
+expect_pass_silent "EF6. 正本複本把「超高」改成 max → 同一句配 max 放行(hook 讀正本,不帶自己的清單)"
+run_effort "$EF_ANCHOR" xhigh "$EF_ROOT"
+expect_block "EF7. 同一份複本配 xhigh → block(EF6 的另一面)" "「超高算力」 = max"
+jq 'del(.providers[] | select(.id == "claude") | .runtime.effortLabels)' "$EF_REGISTRY_SRC" >"$EF_ROOT/packages/governance/canonical/providers.json"
+run_effort "$EF_ANCHOR" max "$EF_ROOT"
+expect_pass_silent "EF8. provider 沒有 effortLabels(沒有這種選單)→ 不管"
+EF_EMPTY="$BUDGET_TMP/effort-empty-root"
+mkdir -p "$EF_EMPTY"
+run_effort "$EF_ANCHOR" max "$EF_EMPTY"
+expect_block "EF9. 有「算力」卻讀不到登記表 → 量具失效擋,不當成沒事" "派工 effort 量具失效"
+if jq -e '(.providers[] | select(.id == "claude") | .runtime.effortLabels.labels) as $l | $l["超高"] == "xhigh" and $l["最高"] == "max"' "$EF_REGISTRY_SRC" >/dev/null 2>&1; then
+  echo "  PASS  EF10. 正本 claude.runtime.effortLabels:超高 = xhigh、最高 = max(拿掉或改錯 → 紅)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  EF10. 正本 claude.runtime.effortLabels 缺少或改錯(超高 / 最高)"; FAIL=$((FAIL+1)); FAILED_TESTS="$FAILED_TESTS EF10"
+fi
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

@@ -17,6 +17,7 @@
 # @implements-reviewed 2026-12-15: 全盤稽核後第 6 點再加「DS repo 專用;使用端記進待辦一列」(本檔隨套件出貨,使用端沒有合回草稿工具);本檔宣告的第 1 點那一句沒變,判定不用改
 #
 # 同族第二條(2026-12-14,BL-502):派工單只准引 --brief 全文 —— 見下方「派工單只准引 --brief 全文」段。
+# 同族第三條(2026-12-15,BL-NEW-3):派工的 effort 要等於 user 說的算力檔(對照表讀 providers.json effortLabels)—— 見下方「派工的 effort」段。
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
@@ -136,6 +137,55 @@ if [ "${EVENT:-}" != "PostToolUse" ]; then
     printf '\n  這一行指定只看 --brief 的其中幾列。實作者與核對者看不到其餘原話,判定就對不到它們(錨:BL-502,只給第 20–21 列 → 漏 BL-011 source[6])。\n' >&2
     printf '  修法:改寫成「規格 = --brief BL-xxx 全文」;這包只負責其中幾列時另寫一行「負責第 N 列」(規格仍是全文)。\n' >&2
     exit 2
+  fi
+fi
+
+# ── 派工的 effort 要等於 user 說的算力檔(2026-12-15,BL-NEW-3)──────────────────────────────────────────
+# 錨:user 說「fable 5.2 超高算力」,協調者兩次開成 max(2026-12-01 派工 effort=max;2026-12-15 寫成「最高算力 / effort max」)。
+# user 原話:「我他媽講的是超高算力，你他媽懂超高嗎？要我講幾次？你自己的中文化還認不得？」
+# 判交付物:Agent / Task 派工的 tool_input.effort。prompt 寫到「<檔名>算力」時,effort 必須等於對照表的值,寫錯或沒寫 → 擋並指名。
+# 對照表只住 packages/governance/canonical/providers.json 的 <provider>.runtime.effortLabels(出處與實測日期一起寫在那裡),本檔不帶清單;
+# provider 沒有這張表(沒有這種選單)→ 不管;有「算力」字樣卻讀不到正本 → 以量具失效擋(看不到不當成沒事)。
+# 判法:檔名照長度由長到短比(「超高算力」不會被讀成「高算力」);引號(「」『』“”)裡的 user 原話優先,沒有才看整段;
+# 同一層裡點到兩個不同的值(例:在描述這次錯誤本身,「超高」與「最高」都引了)→ 分不出這次要哪一個,不判。
+# 只認「<檔名>算力」:2026-12-15 對本機 852 次派工實掃,單獨的「最高」約 35 次都是「範例最高準則」、引號裡單獨的「超高」1 次在講之後交給誰,
+# 兩種都認會誤擋;含「算力」的 3 次派工裡 1 次是錨例(配 max → 擋)、1 次配 xhigh(放行)、1 次派 Fable 沒寫 effort(擋)。
+# 抓不到(照實寫):Workflow 腳本裡的 agent(工具輸入沒有 effort 欄)、SendMessage 續派、prompt 只寫「超高」沒寫「算力」。
+if [ "${EVENT:-}" != "PostToolUse" ] && [ "${TOOL:-}" != "Workflow" ] && grep -q '算力' <<<"$PROMPT"; then
+  source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || true
+  EFFORT_PROVIDER="${GOVERNANCE_PROVIDER:-${GOVERNANCE_SELF_PROVIDER:-claude}}"
+  EFFORT_REGISTRY=''
+  command -v governance_provider_registry_file >/dev/null 2>&1 \
+    && EFFORT_REGISTRY="$(governance_provider_registry_file 2>/dev/null)" || EFFORT_REGISTRY=''
+  EFFORT_TABLE=''
+  [ -n "$EFFORT_REGISTRY" ] && EFFORT_TABLE=$(jq -ce --arg id "$EFFORT_PROVIDER" \
+    'first(.providers[] | select(.id == $id)) | .runtime.effortLabels // {} | .labels // {}' "$EFFORT_REGISTRY" 2>/dev/null) || EFFORT_TABLE=''
+  if [ -z "$EFFORT_TABLE" ]; then
+    printf '🚨 派工 effort 量具失效:prompt 寫到「算力」,卻讀不到 provider 登記表的 effortLabels(packages/governance/canonical/providers.json;provider=%s)。\n' "$EFFORT_PROVIDER" >&2
+    printf '  看不到對照表就判不了這次 effort 對不對,不當成沒事。修法:修好登記表的讀取(GOVERNANCE_CORPUS_ROOT / GOVERNANCE_PROVIDER_REGISTRY)。\n' >&2
+    exit 2
+  fi
+  if [ "$EFFORT_TABLE" != '{}' ]; then
+    EFFORT_HIT=$(jq -r --argjson labels "$EFFORT_TABLE" '
+      def esc: gsub("(?<c>[.*+?^${}()|\\[\\]\\\\])"; "\\\(.c)");
+      ("(" + ($labels | keys | sort_by(-length) | map(esc) | join("|")) + ")\\s*算力") as $re
+      | (.tool_input.prompt // "") as $prompt
+      | ([$prompt | scan("「[^」]*」|『[^』]*』|“[^”]*”")] | join("\n")) as $quoted
+      | ([$quoted | scan($re) | .[0]] | unique) as $inQuotes
+      | (if ($inQuotes | length) > 0 then $inQuotes else ([$prompt | scan($re) | .[0]] | unique) end) as $named
+      | ($named | map($labels[.]) | unique) as $want
+      | (.tool_input.effort // "") as $got
+      | if ($want | length) == 1 and $got != $want[0]
+        then "\($named | map("「\(.)算力」") | join("、")) = \($want[0]);這次派工 effort = \(if $got == "" then "沒寫(會照模型預設跑)" else $got end)"
+        else empty end' <<<"$INPUT" 2>/dev/null) || EFFORT_HIT=''
+    if [ -n "$EFFORT_HIT" ]; then
+      EFFORT_MAP=$(jq -r 'to_entries | map("\(.key)=\(.value)") | join("、")' <<<"$EFFORT_TABLE")
+      printf '🚨 派工 effort 跟 user 說的算力檔不符(BL-NEW-3;對照正本 = packages/governance/canonical/providers.json 的 %s.runtime.effortLabels):\n' "$EFFORT_PROVIDER" >&2
+      printf '   • %s\n' "$EFFORT_HIT" >&2
+      printf '\n  介面檔名對照(從正本讀):%s。\n' "$EFFORT_MAP" >&2
+      printf '  修法:把這次 Agent 派工的 effort 設成上面那個值;prompt 若只是在描述別次派工,把那段原話改成不帶「算力」的說法。\n' >&2
+      exit 2
+    fi
   fi
 fi
 

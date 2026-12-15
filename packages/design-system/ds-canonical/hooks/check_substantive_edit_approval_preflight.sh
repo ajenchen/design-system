@@ -85,11 +85,13 @@ EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""' 2>/dev/null) \
 
 # 命令字串裡有沒有「會寫檔」的動作。回 0 = 有。
 bash_cmd_writes() {
-  local c="$1" rest re_verb re_inplace_sed re_sort_out re_uniq_out re_inplace_perl re_redirect re_open re_git_tree re_fixer re_prettier_w re_sed_w lead
+  local c="$1" n re rest re_verb re_inplace_sed re_sort_out re_uniq_out re_xargs_writer re_inplace_perl re_redirect re_open re_git_tree re_git_patch re_fixer re_prettier_w re_sed_w lead lead_cmd
   # 動詞前面的分隔也認引號:`bash -c "sed -i …"`、`sh -c 'cp …'` 的動詞緊接在引號後面(BL-274 兩面對照組抓到的漏擋;
   # 只會多叫一次 approval-evidence.mjs 判目標,不會多擋 —— 例如 `echo "cp 是動詞"` 由那裡判成不寫)。
-  lead='(^|[[:space:];|&(`"'"'"'])'
-  # 動詞要有詞首分隔(行首 / 空白 / ; | & ( `),`git add` 不再命中 `dd`、`ripgrep` 不命中 `cp`。
+  # 也認 `/` 與 `\`:指令帶路徑或反斜線(`/bin/cp`、`\cp`、`xargs -n2 /usr/bin/uniq`、`xargs -n2 \uniq`)照樣執行那個指令
+  # (規格核對 2026-12-16 必修 1 第二輪:原本沒叫 helper,實跑覆寫受管檔)。引號拆開的指令名稱見函式最後一段。
+  lead='(^|[[:space:];|&(`"'"'"'/\\])'
+  # 動詞要有詞首分隔(行首 / 空白 / ; | & ( ` / \),`git add` 不再命中 `dd`、`ripgrep` 不命中 `cp`。
   # rsync / install 與 cp 同族(複製進目標路徑),N47 ① 複核補上。
   re_verb="${lead}"'(tee|cp|mv|truncate|dd|patch|rsync|install)[[:space:]]'
   [[ "$c" =~ $re_verb ]] && return 0
@@ -105,6 +107,11 @@ bash_cmd_writes() {
   [[ "$c" =~ $re_sort_out ]] && return 0
   re_uniq_out="${lead}"'uniq([[:space:]]+-[^[:space:];|&]+)*[[:space:]]+[^-[:space:];|&<>][^[:space:];|&<>]*[[:space:]]+[^-[:space:];|&<>]'
   [[ "$c" =~ $re_uniq_out ]] && return 0
+  # xargs 把檔名接在 uniq 後面:第二個檔名成了輸出檔,上一條看不到那些參數(規格核對 2026-12-16 必修 1:
+  # `git ls-files src | xargs -n2 uniq` 沒有重導,改前改後都沒叫 helper)。第二輪同族:指令前面可以是路徑(`/usr/bin/uniq`),
+  # 上面動詞清單的指令接在 xargs 後面、自己沒帶參數時(`xargs -n2 cp`、`xargs -n2 mv`,改前就漏)也一樣只靠 xargs 給的檔名寫。
+  re_xargs_writer="${lead}"'xargs[[:space:]]([^|;&]*[[:space:]/\\])?(uniq|tee|cp|mv|truncate|dd|patch|rsync|install)([[:space:]]|$)'
+  [[ "$c" =~ $re_xargs_writer ]] && return 0
   re_inplace_perl="${lead}"'(perl|ruby)([[:space:]]+[^[:space:];|&]+)*[[:space:]]+-[0-9]*[a-hj-ln-zA-HJ-LN-Z]*i'
   [[ "$c" =~ $re_inplace_perl ]] && return 0
   # git 把版本庫內容寫回工作目錄:`git checkout <rev> -- <路徑>`、`git restore <路徑>`(N47 ① 複核)
@@ -133,6 +140,19 @@ bash_cmd_writes() {
   while [[ "$rest" =~ $re_redirect ]]; do
     case "${BASH_REMATCH[2]}" in /dev/*) ;; *) return 0 ;; esac
     rest="${BASH_REMATCH[3]}"
+  done
+  # 引號拆開的指令名稱(`'cp' a b`、`u"niq" a b`、`c''p`)照樣執行那個指令,上面只看原字串認不出(改前就漏;
+  # 規格核對 2026-12-16 必修 1 第二輪同族)。只拿掉「裡面全是字母數字與 _ . / -」的引號(`'cp'` → cp),
+  # 而且只認指令位置(行首、; | & ( ` 換行之後)—— 第一版把引號全拿掉、任何位置都認,grep 樣式 `"a\|install"`、
+  # `'x|truncate'`、`grep -n "install" $F` 看起來就像指令,歷史指令重放有 2 筆純讀取因此新擋(兩面對照組 18x36)。
+  # 不含引號與反斜線的指令(多數)不多開行程;sed 一次掃完,與長度成正比(bash 3.2 的字元集合取代 2 萬字要 65 秒,不能用)。
+  case "$c" in *[\"\'\\]*) ;; *) return 1 ;; esac
+  n=$(printf '%s\n' "$c" | LC_ALL=C sed -E -e "s#'([A-Za-z0-9_./-]*)'#\\1#g" -e 's#"([A-Za-z0-9_./-]*)"#\1#g' -e 's#\\##g')
+  lead_cmd='(^|[;|&(`'$'\n''])[[:space:]]*'
+  for re in "$re_verb" "$re_inplace_sed" "$re_sed_w" "$re_sort_out" "$re_uniq_out" "$re_xargs_writer" \
+    "$re_inplace_perl" "$re_git_tree" "$re_git_patch" "$re_prettier_w"; do
+    re="${lead_cmd}${re#"$lead"}"
+    [[ "$n" =~ $re ]] && return 0
   done
   return 1
 }

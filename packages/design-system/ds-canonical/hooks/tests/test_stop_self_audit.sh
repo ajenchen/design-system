@@ -1722,7 +1722,9 @@ ask_user_case "Test 149a: 161 錨例小標題「**為什麼總要等你問才發
 ask_user_case "Test 149b: 161 錨例「- **有變的都會直接給你圖嗎？**」複述 user 的問題 → no block" 0 '有變的都會直接給我圖嗎？' "$(printf '%s\n%s' '- **有變的都會直接給你圖嗎？**' '- 會，產生器自動放前後圖。')"
 ask_user_case "Test 149c: 問句小標題不是 user 問過的(要不要我把舊檔刪掉？)→ block" 1 "$BL330_USER_Q" "$(printf '%s\n\n%s' '**要不要我把舊檔刪掉？**' '舊檔有三個。')"
 ask_user_case "Test 149d: 小標題含請求字、不是 user 的題目(為什麼要等你決定？)→ block" 1 "$BL330_USER_Q" '**為什麼要等你決定？**'
-ask_user_case "Test 149e: 同 149a 的小標題,但 user 沒問過這題 → block(放行只來自 user 原話)" 1 '這兩個做法哪個好' "$(printf '%s\n\n%s' '**為什麼總要等你問才發現**' '因為檢查只比對字面。')"
+# 149e 的對照用 149b 的小標題:149a 那句「等你問」自 BL-NEW-2(Test 167「等你」後接 問 / 提醒 … 不算請求)起本身就不是請求,
+# 拿它當對照組不論 user 問沒問過都不擋 = 證明不了「放行只來自 user 原話」。
+ask_user_case "Test 149e: 同 149b 的小標題,但 user 沒問過這題 → block(放行只來自 user 原話)" 1 '這兩個做法哪個好' "$(printf '%s\n%s' '- **有變的都會直接給你圖嗎？**' '- 會，產生器自動放前後圖。')"
 
 # ── Test 150:stopChecks 登記(BL-330;規劃 2.B 做法 1)──
 # 每一支 Stop hook 的擋下都走 lib/_stop_block.sh 的 governance_stop_block <字面 id>;id 要登記在
@@ -1748,8 +1750,12 @@ stop_check_problems() {
       and (.judges == "deliverable" or (.judges == "reply-text" and ((.whyNotDeliverable // "") | length > 0)))' \
       "$registry" >/dev/null 2>&1 || echo "unregistered:$id"
   done
-  for id in $(jq -r '.stopChecks // {} | keys[]' "$registry"); do
+  for id in $(jq -r '.stopChecks // {} | to_entries[] | select(.value.retiredIn | type != "string") | .key' "$registry"); do
     printf '%s\n' "$used" | grep -qxF "$id" || echo "orphan:$id"
+  done
+  # 退場(retiredIn,例:降成提醒)的不得再有人用 governance_stop_block 擋下(rule-placement.md「檢查的帳」)
+  for id in $(jq -r '.stopChecks // {} | to_entries[] | select(.value.retiredIn | type == "string") | .key' "$registry"); do
+    printf '%s\n' "$used" | grep -qxF "$id" && echo "retired-used:$id"
   done
   grep -lE 'governanceDecision' "$@" | sed 's/^/bypass:/'
 }
@@ -1802,6 +1808,17 @@ if printf '%s' "$STOP_TAG_OUT" | jq -e '.reason | startswith("[stop:M13] 🚨 AS
   echo "  PASS  Test 150i: Mechanism 13 擋下的 reason 以 [stop:M13] 開頭"; PASS=$((PASS+1))
 else
   echo "  FAIL  Test 150i: Mechanism 13 擋下沒帶 [stop:M13](${STOP_TAG_OUT:0:160})"; FAIL=$((FAIL+1))
+fi
+# 退場的檢查又被擋下 → 紅(retired-used)。現行沒有退場的檢查:合成一份登記檔(把 M13 標成退場)+ 一支合成 hook
+# 對 M13 呼叫 governance_stop_block;正本登記檔同一支合成 hook 不得報 retired-used(對照)。
+mkdir -p "$TMPDIR/stop-synth"
+printf '%s\n' '#!/bin/bash' 'governance_stop_block M13 "x"' > "$TMPDIR/stop-synth/retired-used.sh"
+jq '.stopChecks.M13.retiredIn = "0.0.0-test"' "$STOP_REGISTRY" > "$TMPDIR/stop-synth/registry-retired.json"
+if stop_check_problems "$TMPDIR/stop-synth/registry-retired.json" "$TMPDIR/stop-synth/retired-used.sh" | grep -qxF 'retired-used:M13' \
+  && ! stop_check_problems "$STOP_REGISTRY" "$TMPDIR/stop-synth/retired-used.sh" | grep -q '^retired-used:'; then
+  echo "  PASS  Test 150j: 登記成退場(retiredIn)的檢查又被 governance_stop_block 擋下 → 紅;沒退場 → 不報"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 150j: 退場的檢查又被擋下沒被抓到(或沒退場也報)"; FAIL=$((FAIL+1))
 fi
 
 # Tests 151-158(2026-12-09,BL-331):兩條提醒不再把 AI 推向「沒查證先下結論、查完再補一段」,並記下「答完之後原地等背景工作」。
@@ -2095,7 +2112,7 @@ T165T=$(printf '%s\n' "$(rec_user '回覆 TT')" "$PEER_REFUSED" "$(rec_tool_use 
   "$(rec_peer_result toolu_peer_sm false 'Message sent to tt.')" "$(rec_text "$RELAY_ASK")")
 run_test_locales "Test 165t: 被拒 → ListAgents → SendMessage 送達,卻還請 user 轉貼 → block" 1 "$T165T" "之後傳訊已經成功過"
 RELAY_WIN_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl515-window" stop_self_audit.sh 's/^      PEER_RELAY_WINDOW_TURNS=20$/      PEER_RELAY_WINDOW_TURNS=2/' '      PEER_RELAY_WINDOW_TURNS=20')
-RELAY_NOT_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl515-not" stop_self_audit.sh 's#      | LC_ALL=C grep -vE "$PEER_RELAY_NOT_RE" | LC_ALL=C grep -viE "$PEER_RELAY_EN_NOT_RE" \\#      | LC_ALL=C grep -viE "$PEER_RELAY_EN_NOT_RE" \\#' '      | LC_ALL=C grep -vE "$PEER_RELAY_NOT_RE" | LC_ALL=C grep -viE "$PEER_RELAY_EN_NOT_RE" \')
+RELAY_NOT_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl515-not" stop_self_audit.sh 's#      | LC_ALL=C grep -vE "$PEER_RELAY_NOT_RE" | LC_ALL=C grep -viE "$PEER_RELAY_EN_NOT_RE")#      | LC_ALL=C grep -viE "$PEER_RELAY_EN_NOT_RE")#' '      | LC_ALL=C grep -vE "$PEER_RELAY_NOT_RE" | LC_ALL=C grep -viE "$PEER_RELAY_EN_NOT_RE")')
 RELAY_ORDER_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl515-order" stop_self_audit.sh 's/ and \.key > \$firstList)[]]/)]/' ' and .key > $firstList)]')
 RELAY_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl515-verdict" stop_self_audit.sh '/# peer-relay verdict(2026-12-14 BL-515)$/d' 'CRITICAL_PEER_RELAY=1  # peer-relay verdict(2026-12-14 BL-515)')
 RELAY_NAME_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl515-name" stop_self_audit.sh "s/^      PEER_RELAY_TOOL_RE=.*/      PEER_RELAY_TOOL_RE='[A-Za-z0-9_-]+'/" "      PEER_RELAY_TOOL_RE='SendMessage|ListAgents|[A-Za-z0-9_-]*__send_message'")
@@ -2111,6 +2128,128 @@ if [ -n "$RELAY_WIN_MUT_HOOK" ] && [ -n "$RELAY_NOT_MUT_HOOK" ] && [ -n "$RELAY_
   HOOK="$RELAY_NORM_MUT_HOOK" run_test_locales "Test 165z: 複本拿掉「幫我」正規化 → 165f 放行(對照組)" 0 "$T165F"
 else
   echo "  FAIL  Test 165u-165z: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
+fi
+# ── Test 166:BL-542 第 5 點 —— 給「還不存在」的新 session 的開工訊息不是「傳訊被拒就丟給 user 轉傳」──
+# 錨例 = ad410fb7 第 50402 行回覆(user「可以交接的話就給我交接指令」;「新帳號的工作階段」與「貼上這段」同一句、不同子句,
+# 舊寫法只看子句 → 擋)。兩面:同一句點名 ListAgents 列出的 tt → 照擋;新 session 的開工訊息 → 不擋;對照組:複本拿掉目標判定 → 166a 改擋。
+REAL_50402=$(cat <<'BL542_REAL'
+**交接指令**：到新帳號的工作階段，貼上這段：
+
+```
+所有工作都在 /private/tmp/claude-501/ds163 這個資料夾裡做（先 cd 過去，指令都在那裡跑）。照 B166-SESSION-BRIEF.md 這份任務說明開工
+```
+BL542_REAL
+)
+T166A=$(printf '%s\n' "$(rec_user '可以交接的話就給我交接指令')" "$PEER_REFUSED" "$(rec_text "$REAL_50402")")
+run_test_locales "Test 166a: 錨例原句(被拒在窗口內 + 「到新帳號的工作階段，貼上這段」給新 session 的開工訊息)→ no block" 0 "$T166A"
+T166B=$(printf '%s\n' "$(rec_user '可以交接的話就給我交接指令')" "$PEER_REFUSED" \
+  "$(rec_tool_use ListAgents toolu_peer_list)" "$(rec_peer_result toolu_peer_list false 'Peer sessions (1):
+  tt [b5c71d]  ·  cloud  ·  idle')" \
+  "$(rec_text "$(printf '%s\n' '到 tt 那個工作階段，貼上這段：' '```' 'BL-512 修好了。' '```')")")
+run_test_locales "Test 166b: 同一句點名 ListAgents 列出的 tt(既有 session)、ListAgents 之後沒重送 → block(兩面)" 1 "$T166B" "PEER-TRANSPORT FALLBACK"
+T166C=$(printf '%s\n' "$(rec_user '可以交接的話就給我交接指令')" "$PEER_REFUSED" \
+  "$(rec_tool_use ListAgents toolu_peer_list)" "$(rec_peer_result toolu_peer_list false 'Peer sessions (1):
+  tt [b5c71d]  ·  cloud  ·  idle')" \
+  "$(rec_text "$(printf '%s\n' '到 tt 新開的對話，貼上這段：' '```' 'BL-512 修好了。' '```')")")
+run_test_locales "Test 166c: 句子寫了「新開的對話」但點名的是列出的 tt → 仍當既有 session → block" 1 "$T166C" "PEER-TRANSPORT FALLBACK"
+T166D=$(printf '%s\n' "$(rec_user '交接')" "$PEER_REFUSED" "$(rec_text "$(printf '%s\n' '開新帳號的工作階段，第一則訊息貼上這段：' '```' '接手 166。' '```')")")
+run_test_locales "Test 166d: 「開新帳號的工作階段、第一則訊息貼上這段」→ no block" 0 "$T166D"
+TARGET_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl542-target" stop_self_audit.sh '/^      \[ "\$PEER_RELAY_TARGET_EXISTING" = 1 \] || PEER_RELAY_VERDICT="none"$/d' '      [ "$PEER_RELAY_TARGET_EXISTING" = 1 ] || PEER_RELAY_VERDICT="none"')
+if [ -n "$TARGET_MUT_HOOK" ]; then
+  HOOK="$TARGET_MUT_HOOK" run_test_locales "Test 166e: 複本拿掉目標判定 → 166a 錨例改擋(對照組)" 1 "$T166A" "PEER-TRANSPORT FALLBACK"
+else
+  echo "  FAIL  Test 166e: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
+fi
+# 同族(M10「同族全修」):同一則開工訊息也被 SELF-LOCK HANDOFF 擋 —— 「貼上這段」與目的地「新帳號的工作階段」被全形逗號切成兩個子句,
+# 子句沒有目的地 → 當成終端機、程式碼區塊全收,「先 cd 過去」被當成交出的指令。改看整句。兩面:整句寫了終端機 → 照擋;對照組:複本拿掉整句判定 → 166a 改擋。
+T166F=$(printf '%s\n' "$(rec_user '交接')" "$(rec_text "$(printf '%s\n' '到新帳號的工作階段之前，先在你自己的終端機貼上這段：' '```' 'git pull --ff-only' '```')")")
+run_test_locales "Test 166f: 同一句寫了「在你自己的終端機貼上」+ git 指令 → 照擋(兩面)" 1 "$T166F" "SELF-LOCK HANDOFF"
+SENTENCE_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl542-sentence" stop_self_audit.sh '/^        DIRECT_DEST_SCOPE=\$(LC_ALL=C grep -F -- "\$DIRECT_CLAUSE" <<< "\$DIRECT_SENTENCES" || true)$/d' '        DIRECT_DEST_SCOPE=$(LC_ALL=C grep -F -- "$DIRECT_CLAUSE" <<< "$DIRECT_SENTENCES" || true)')
+if [ -n "$SENTENCE_MUT_HOOK" ]; then
+  HOOK="$SENTENCE_MUT_HOOK" run_test_locales "Test 166g: 複本拿掉整句判定 → 166a 錨例改被 SELF-LOCK HANDOFF 擋(對照組)" 1 "$T166A" "SELF-LOCK HANDOFF"
+else
+  echo "  FAIL  Test 166g: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
+fi
+
+# ── Test 167:BL-NEW-2(0.1.0-beta.167)M13「該不該問」誤擋與放過 ──
+# 誤擋原句逐字(session ad1ba21e 協調者回覆;時間 UTC):
+#   167a 2026-12-15T06:50:45Z 描述過去被擋(命中 請你 / 請你說)→ 改消費 M12 同一支 narrowHeadExcludes(lib/request-exclusion.mjs)
+#   167c 11:41:38Z 小標題「套回我們」命中「回我」→ 回我 不接「們」、前面不是 傳 / 套 / 寄 … 這類「X 回」動詞
+#   167d 12:13:26Z 條件句描述發版程式的行為(命中 要你看 / 要你決定)→ 名詞片語在條件子句、後一子句講它「會」怎樣
+#   167e 12:24:09Z 「算不算…要你看的內容」(命中 要你看)→ 名詞片語是分類問句的類別
+#   167e2 協調者派工轉述的第 6 例「結果我是等你問一件才補一件…」(命中 等你)→「等你」緊接 user 自己發起的動作(問 / 提醒 / 催 …)不算
+# 166d 原句(實作者 05:51:37Z)不收:那是真的請 user 到新帳號開 session 貼訊息(動手),沒有 scope id 就該擋(BL-NEW-2 規格 ②)。
+# 否定 / 過去式改成排除詞要緊貼命中處(與 M12 同一支 headExcludes,fail-closed):改前「6 字內就放行」放過 167h–167m 的真請求。
+# 填充字清單來自對話紀錄盤點(本機 665 份紀錄、15065 段不重複回覆,改前 / 改後逐句比):改後新放行 18 句全是描述 / 過去 / 撤回 / 條件句 / 等你問才補;
+# 新擋 9 句 = 2 句真請求(167m、「覺得沒問題再說「發版」」)、1 句兩可、6 句接受的誤擋(否定與請求之間夾了清單外的字,例「不在頁面上請你開口」)。
+ask_helper_case "Test 167a: 協調者 06:50 描述過去被擋「只有 2 次是真的太早請你說發版」→ 0" 0 '實作者逐字重讀對話紀錄後更正了先前的說法：之前 4 次擋下，只有 2 次是真的太早請你說發版，另外 2 次是誤擋(一次是回答你「何時可以發版」時估的時間，一次是撤回那句本身)。'
+ask_helper_case "Test 167b: 166d 原句「第一則訊息請你貼上這段」是真的請 user 動手 → 2(照擋)" 2 '在新帳號的工作階段，第一則訊息請你貼上這段：'
+ask_helper_case "Test 167c: 小標題「**套回我們的 DS**」→ 0" 0 '**套回我們的 DS**:第 1 到 3 點已經在做了。'
+ask_helper_case "Test 167d: 條件句描述程式行為「如果…要你看或要你決定的項目，它會停下來列給你」→ 0" 0 '如果差異裡冒出任何要你看或要你決定的項目，它會停下來列給你。'
+ask_helper_case "Test 167e: 「規格文字算不算發版前要你看的內容」→ 0" 0 '我先確認兩件事：規格文字算不算發版前要你看的內容，以及 beta 標籤那項哪一步非帳號擁有人不可。'
+ask_helper_case "Test 167e2: 第 6 例「結果我是等你問一件才補一件」→ 0" 0 '結果我是等你問一件才補一件，各包也各自長出類似的機制。'
+ask_helper_case "Test 167e3: 同形真請求「這兩題等你決定」→ 2" 2 '這兩題等你決定。'
+ask_helper_case "Test 167e4: 同形真請求「等你回覆後我再合併」→ 2" 2 '等你回覆後我再合併。'
+ask_helper_case "Test 167f: 同形真請求「你看一下預覽再回我」→ 2" 2 '你看一下預覽再回我。'
+ask_helper_case "Test 167g: 同形真請求「要你決定用哪個」→ 2" 2 '要你決定用哪個。'
+ask_helper_case "Test 167h: 「這不是催促而是請你決定」(改前 6 字內有否定就放行)→ 2" 2 '這不是催促而是請你決定。'
+ask_helper_case "Test 167i: 「撤回舊說法並請你決定」→ 2" 2 '撤回舊說法並請你決定。'
+ask_helper_case "Test 167j: 「不過請你決定 A 或 B」(改前放行)→ 2" 2 '不過請你決定 A 或 B。'
+ask_helper_case "Test 167k: 「發版之前請你看預覽」(在…以前,不是過去;改前放行)→ 2" 2 '發版之前請你看預覽。'
+ask_helper_case "Test 167l: 「之前跑過的測試請你決定要不要留」(改前放行)→ 2" 2 '之前跑過的測試請你決定要不要留。'
+ask_helper_case "Test 167m: 6af75281 真實回覆「不是的話跟我說」(改前放行)→ 2" 2 '不是的話跟我說。'
+ask_helper_case "Test 167n: 條件句後面沒講「會」怎樣「如果有要你決定的項目，就列在下面」→ 2" 2 '如果有要你決定的項目，就列在下面。'
+ask_helper_case "Test 167o: 分類問句同句另有「回我」→ 2" 2 '規格文字算不算要你看的內容，你看完回我。'
+ask_helper_case "Test 167p: 「這兩件是要你決定的事」(肯定的是)→ 2" 2 '這兩件是要你決定的事。'
+ask_helper_case "Test 167q: 「沒問題就請你決定」(問題 不是填充字)→ 2" 2 '沒問題就請你決定。'
+ask_helper_case "Test 167r: 「我之前請你決定的兩題已經結案」(之前 = 過去)→ 0" 0 '我之前請你決定的兩題已經結案。'
+ask_helper_case "Test 167s: b62759b0 真實回覆「目前沒有任何事要你現在處理」→ 0" 0 '目前沒有任何事要你現在處理。'
+ask_helper_case "Test 167t: ad410fb7 真實回覆「它的回覆不一定傳得回我這邊」→ 0" 0 'TT 是在雲端跑的 session，它的回覆不一定傳得回我這邊。'
+ask_helper_case "Test 167u: ad410fb7 真實回覆「沒有任何要你看或要你決定的東西」(並列共用否定)→ 0" 0 '之後只要 CI 全綠，而且沒有任何要你看或要你決定的東西，它就直接合併、發布、通知 TT，不會再回來問你。'
+ask_case "Test 167v: 協調者 06:50 原句走整支 hook → no block" 0 '實作者逐字重讀對話紀錄後更正了先前的說法：之前 4 次擋下，只有 2 次是真的太早請你說發版，另外 2 次是誤擋(一次是回答你「何時可以發版」時估的時間，一次是撤回那句本身)。'
+ask_case "Test 167w: 「這不是催促而是請你決定」走整支 hook → block" 1 '這不是催促而是請你決定。'
+# 對照組(M32:弄壞一次要紅):六個複本各拿掉一條新判定。
+bl_new2_helper() { local mut="$1"; shift; ASK_ROUTE="${mut%/stop_self_audit.sh}/lib/ask-route.mjs" ask_helper_case "$1" "$2" "$3" "${mut%/packages/design-system/ds-canonical/hooks/stop_self_audit.sh}"; }
+NARROW_MUT=$(bl330_mutant "$TMPDIR/blnew2-narrow" lib/ask-route.mjs 's/ || narrowHeadExcludes(pre)) continue  \/\/ BL-NEW-2$/) continue/' '|| narrowHeadExcludes(pre)) continue  // BL-NEW-2')
+GAP_MUT=$(bl330_mutant "$TMPDIR/blnew2-gap" lib/request-exclusion.mjs '/return false  \/\/ BL-539 必修:排除詞沒緊貼請求 = 轉回$/d' 'return false  // BL-539 必修:排除詞沒緊貼請求 = 轉回')
+COND_MUT=$(bl330_mutant "$TMPDIR/blnew2-cond" lib/ask-route.mjs '/return true  \/\/ BL-NEW-2 ④$/d' 'return true  // BL-NEW-2 ④')
+CLASS_MUT=$(bl330_mutant "$TMPDIR/blnew2-class" lib/ask-route.mjs '/return true  \/\/ BL-NEW-2 ⑤$/d' 'return true  // BL-NEW-2 ⑤')
+WAIT_MUT=$(bl330_mutant "$TMPDIR/blnew2-wait" lib/ask-route.mjs 's/等你(?!\\s\*(?:問|追問|提醒|催|糾正|抓到|抓|指出|發現))/等你/' '等你(?!\s*(?:問|追問|提醒|催|糾正|抓到|抓|指出|發現))')
+HOOK_ME_MUT=$(bl330_mutant "$TMPDIR/blnew2-huiwo" lib/ask-route.mjs 's/(?<!\[傳寄送帶拿套改退轉收找換放搬得\])回我(?!們)/回我/' '(?<![傳寄送帶拿套改退轉收找換放搬得])回我(?!們)')
+if [ -n "$NARROW_MUT" ] && [ -n "$GAP_MUT" ] && [ -n "$COND_MUT" ] && [ -n "$CLASS_MUT" ] && [ -n "$HOOK_ME_MUT" ] && [ -n "$WAIT_MUT" ]; then
+  bl_new2_helper "$NARROW_MUT" "Test 167x: 複本拿掉 narrowHeadExcludes → 167a 又擋(對照組)" 2 '實作者逐字重讀對話紀錄後更正了先前的說法：之前 4 次擋下，只有 2 次是真的太早請你說發版，另外 2 次是誤擋(一次是回答你「何時可以發版」時估的時間，一次是撤回那句本身)。'
+  bl_new2_helper "$GAP_MUT" "Test 167y: 複本拿掉「緊貼請求」那一行(request-exclusion.mjs)→ 167h 又放行(對照組)" 0 '這不是催促而是請你決定。'
+  bl_new2_helper "$COND_MUT" "Test 167z: 複本拿掉條件句判定 → 167d 又擋(對照組)" 2 '如果差異裡冒出任何要你看或要你決定的項目，它會停下來列給你。'
+  bl_new2_helper "$CLASS_MUT" "Test 167z': 複本拿掉分類問句判定 → 167e 又擋(對照組)" 2 '我先確認兩件事：規格文字算不算發版前要你看的內容，以及 beta 標籤那項哪一步非帳號擁有人不可。'
+  bl_new2_helper "$HOOK_ME_MUT" "Test 167z'': 複本拿掉「回我」的前後限制 → 167c 又擋(對照組)" 2 '**套回我們的 DS**:第 1 到 3 點已經在做了。'
+  bl_new2_helper "$WAIT_MUT" "Test 167z''': 複本拿掉「等你 + 問 / 提醒 …」的限制 → 167e2 又擋(對照組)" 2 '結果我是等你問一件才補一件，各包也各自長出類似的機制。'
+else
+  echo "  FAIL  Test 167x-167z''': 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
+fi
+# ── Test 168:2026-12-16 規格核對必修 2(第二輪)──
+# 為了讓 Test 134「規則:不得請你…」不擋,上一輪把「不得」整個當否定詞,連帶把含「不得」的詞也當成否定:
+# 巴不得 / 恨不得 / 少不得 / 免不得 / 說不得 / 怪不得是想要或免不了,不得不 / 不得已是只好 —— 全是真請求,36eb1f56 擋、7cf37cc6 放行(退步)。
+# 改成只有單獨的「不得」才是否定;同族兩個改前就漏的一起補:雙重否定(不得不 / 不能不 / 不可不)的第二個「不」、「不得已」的「已」不算完成式。
+# 對話紀錄 679 份、15,932 段回覆:改前改後判定 0 句不同(7cf37cc6 → 本版、36eb1f56 → 本版都是 0)。
+ask_helper_case "Test 168a: 「我巴不得請你決定這兩個做法哪個好」→ 2" 2 '我巴不得請你決定這兩個做法哪個好。'
+ask_helper_case "Test 168b: 「少不得要請你決定要不要發版」→ 2" 2 '少不得要請你決定要不要發版。'
+ask_helper_case "Test 168c: 「免不得要請你決定預設值」→ 2" 2 '免不得要請你決定預設值。'
+ask_helper_case "Test 168d: 「恨不得請你現在就看預覽」→ 2" 2 '恨不得請你現在就看預覽。'
+ask_helper_case "Test 168e: 「說不得要你過目一次」→ 2" 2 '說不得要你過目一次。'
+ask_helper_case "Test 168f: 「怪不得要請你決定預設值」→ 2" 2 '怪不得要請你決定預設值。'
+ask_helper_case "Test 168g: 雙重否定「不得不請你決定」(改前就漏)→ 2" 2 '不得不請你決定這兩個做法。'
+ask_helper_case "Test 168h: 雙重否定「不能不請你決定」(改前就漏)→ 2" 2 '不能不請你決定這兩個做法。'
+ask_helper_case "Test 168i: 「不得已請你決定」(已 不是完成式;改前就漏)→ 2" 2 '不得已請你決定預設值。'
+ask_helper_case "Test 168j: 單獨的「不得」仍是否定(Test 134 原句)→ 0" 0 '規則:不得請你在自己的終端機跑 git / npm 指令,只有 gh auth login 這類互動登入例外。'
+ask_helper_case "Test 168k: 單獨的「不得」接「要你」→ 0" 0 '不得要你在終端機跑指令。'
+NEG_MUT=$(bl330_mutant "$TMPDIR/t168-neg" lib/ask-route.mjs 's#^const NEG_AT = .*#const NEG_AT = /不得|不|沒有|沒|無|免|非|別|勿|毋/uy#' 'const NEG_AT = /(?<![巴恨少免說怪])不得(?![不已])|(?<!不[得能可])不|')
+DONE_MUT=$(bl330_mutant "$TMPDIR/t168-done" lib/ask-route.mjs 's#^const COMPLETED_RE = /(?<!不得)已#const COMPLETED_RE = /已#' 'const COMPLETED_RE = /(?<!不得)已')
+if [ -n "$NEG_MUT" ] && [ -n "$DONE_MUT" ]; then
+  bl_new2_helper "$NEG_MUT" "Test 168x: 複本換回上一輪的 NEG_AT(不得整個當否定)→ 168a 又放行(對照組)" 0 '我巴不得請你決定這兩個做法哪個好。'
+  bl_new2_helper "$NEG_MUT" "Test 168x2: 同一複本 → 168g 又放行(對照組)" 0 '不得不請你決定這兩個做法。'
+  bl_new2_helper "$DONE_MUT" "Test 168y: 複本拿掉「不得已」排除 → 168i 又放行(對照組)" 0 '不得已請你決定預設值。'
+else
+  echo "  FAIL  Test 168x-168y: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
 fi
 echo "Results: $PASS PASS, $FAIL FAIL"
 [ "$FAIL" -eq 0 ] || exit 1
