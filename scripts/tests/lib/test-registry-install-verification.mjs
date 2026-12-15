@@ -313,7 +313,7 @@ test('registry-egress-gateway.mjs 已退場:受管檔留著(一般升級不准�
   const text = readFileSync(file, 'utf8')
   assert.match(text, /已退場\(0\.1\.0-beta\.166,BL-541\)/)
   assert.doesNotMatch(text, /createServer|connect\(/, '不再開任何伺服器')
-  const result = spawnSync(process.execPath, [file], { encoding: 'utf8' })
+  const result = spawnSync(process.execPath, ['--', 'scripts/lib/registry-egress-gateway.mjs'], { cwd: ROOT, encoding: 'utf8' })
   assert.equal(result.status, 2)
   assert.match(result.stderr, /已在 0\.1\.0-beta\.166 退場/)
   // 執行面不再 import 它
