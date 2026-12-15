@@ -225,7 +225,7 @@ try {
 // 2026-12-15 全盤稽核 167 P7(包 relflow,0.1.0-beta.167)明改 81,467 → 81,842(+375;改前實量 81,458):work-process.md v17「合回點」把合併前全套的判法
 // 改成只引 scripts/lib/ci-full-suite.mjs、同段標「本段 DS repo 專用」並給使用端替代做法(work-process.md 隨 ds-canonical 出貨)、版本紀錄一列;
 // 「依據」v17 那一行刪掉(數字只住證據檔)抵掉其餘,work-process.md 9,565 → 9,949。placement、govdocs 也改這個上限,合回點重量一次。
-// @value-source: governance/planning/2026-12-15-work-process-evidence-v17.md:179 「**開場固定載入上限 = 81842 bytes**:照 A6 慣例釘回實量、不留空位。」
+// @value-source: governance/planning/2026-12-15-work-process-evidence-v17.md 「**開場固定載入上限 = 81842 bytes**:照 A6 慣例釘回實量、不留空位。」
 const OPENING_FILES_MAX_BYTES = 81_842
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
