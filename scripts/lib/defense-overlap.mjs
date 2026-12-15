@@ -51,8 +51,14 @@ export const OVERLAP_MIN_TOGETHER = 2
 export const STEP_SEPARATOR = ' › '
 /** 分片後綴 ` (2/6)` / `(0/3)`:同一個 job 切成幾片跑同一組步驟,合成一步看(與 defense-health.mjs 假紅歸族去後綴同一個樣式)。 */
 const SHARD_SUFFIX = /\s*\(\d+\/\d+\)$/
-/** GitHub 給 matrix job 顯示名加的格名後綴 ` (a)` / ` (a, chromium)`(前面有空格;BL-482 (3):verify-static 拆 (a)/(b) 後同一步被分成兩個鍵)。 */
-const MATRIX_SUFFIX = / \([^()]*\)$/
+/**
+ * GitHub 給 matrix job 顯示名加的格名後綴 ` (a)` / ` (a, chromium)`(前面有空格;BL-482 (3):verify-static 拆 (a)/(b) 後同一步被分成兩個鍵)。
+ * 顯示名超過 100 字時 GitHub 從尾巴截掉、補 `...`,格名後綴就沒有右括號(實測 run 49331633863:
+ * `Verify fresh consumer(packed release → mirror install → setup:all → build) (http-closed, up...`)—— 截掉的也是同一個後綴,
+ * 不認的話整格對不回 job 鍵,零捕獲連兩版量不到(BL-526 讀數裡「最近幾個 PR 擋下幾次」跟著量不到)。
+ */
+const MATRIX_SUFFIX_SOURCE = ' \\([^()]*(?:\\)|\\.\\.\\.)'
+const MATRIX_SUFFIX = new RegExp(`${MATRIX_SUFFIX_SOURCE}$`)
 /** job 顯示名 → 同一個 job 的各格合成一個(去分片、去格名後綴)。重疊與假紅的鍵都用它;零捕獲另用 ci.yml 的 job 鍵(ciJobKeys)。純函式。 */
 export const jobFamily = (jobName) => String(jobName).replace(SHARD_SUFFIX, '').replace(MATRIX_SUFFIX, '')
 /** GitHub 自己加的步驟(不是 ci.yml 寫的檢查)。 */
@@ -85,7 +91,7 @@ export function ciJobKeys(doc) {
       literal += Math.min(...choices.map((choice) => choice.length))
       return `(?:${choices.map(escapeRegExp).join('|')})`
     }).join('')
-    return { key, pattern: new RegExp(`^${source}(?: \\([^()]*\\))?$`), literal }
+    return { key, pattern: new RegExp(`^${source}(?:${MATRIX_SUFFIX_SOURCE})?$`), literal }
   })
   return (displayName) => {
     const hits = matchers.filter((matcher) => matcher.pattern.test(String(displayName ?? '')))
@@ -236,6 +242,8 @@ export function zeroCatchSteps({ runs, jobsByRun, docsBySha, currentDoc, minOppo
     candidates: rows.filter((row) => row.caught === 0 && row.opportunities >= minOpportunities).map((row) => row.key).sort(),
     unmeasured: rows.filter((row) => row.caught === 0 && row.opportunities < minOpportunities).map((row) => ({ key: row.key, opportunities: row.opportunities })).sort((a, b) => a.key.localeCompare(b.key)),
     universe: rows.length,
+    // 每一步的擋下 / 跑完次數(BL-526:CI 各檢查的成本以 job 鍵加總,defense-health.mjs ciJobCost 讀)
+    rows: rows.map((row) => ({ ...row })).sort((a, b) => a.key.localeCompare(b.key)),
   }
 }
 
