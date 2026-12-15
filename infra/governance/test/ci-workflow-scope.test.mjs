@@ -1055,7 +1055,7 @@ test('Pages deployment binds and reads back the exact Storybook source', () => {
 // (4) BL-280(2026-12-06):「讀 → 判」整條接在**照真實工具行為做的**假 gh / 假 curl 上跑(那個值是誰算的一起測,M37)。
 //     舊的假 gh 不管輸出裡有沒有 ESC 都照吐,所以舊寫法 `gh api …/logs` 在這裡一直綠、在 CI 上從 2026-11-30 起 54 次全紅。
 //     現在的假 gh 照 run 47617050129 的原話拒絕輸出含 ESC 的內容;對照組:舊寫法在同一個假 gh 下紅、訊息逐字相同。
-test('CI instrument-fail rerun:只在 PR 的第 1 次嘗試、每個失敗步驟都印 INSTRUMENT-FAIL 時重跑一次,權限封閉、不跑 PR 的程式', () => {
+test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每個失敗步驟都印 INSTRUMENT-FAIL 時重跑一次,權限封閉、不跑 PR 的程式', () => {
   const source = readWorkflow('ci-instrument-rerun.yml')
   const workflow = parseWorkflowSemantics(source)
   const raw = loadYaml(source)
@@ -1071,6 +1071,7 @@ test('CI instrument-fail rerun:只在 PR 的第 1 次嘗試、每個失敗步驟
   assert.equal(rerun.if, "needs.decide.outputs.rerun == 'true'")
   for (const condition of [
     "github.event.workflow_run.event == 'pull_request'",
+    "(github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')",
     "github.event.workflow_run.conclusion == 'failure'",
     'github.event.workflow_run.run_attempt == 1',
     "github.event.workflow_run.path == '.github/workflows/ci.yml'",
@@ -1078,7 +1079,12 @@ test('CI instrument-fail rerun:只在 PR 的第 1 次嘗試、每個失敗步驟
   for (const [id, job] of Object.entries(workflow.jobs)) {
     assert.ok(job.steps.every(step => step.uses === null), `${id}:不得用任何 action(包含 checkout)—— 不碰 PR 的程式`)
   }
-  assert.doesNotMatch(source, /\bsecrets\.|actions\/checkout|head_sha|head_branch|pull_requests/, '不讀 secret、不簽出、不把 PR 控制的欄位帶進來')
+  // BL-528:head_branch 只准出現在 decide 的 if、跟字面 'main' 比一次(main push 那一輪;GitHub 運算式求值,不進 shell);註解行不算
+  const codeLines = source.split('\n').filter(line => !/^\s*#/.test(line)).join('\n')
+  const mainBranchClause = "github.event.workflow_run.head_branch == 'main'"
+  assert.equal(codeLines.split(mainBranchClause).length - 1, 1, 'head_branch 只准在 decide 的 if 跟字面 main 比一次')
+  assert.ok(decide.if.includes(mainBranchClause), 'head_branch 那一次要在 decide 的 if 裡')
+  assert.doesNotMatch(codeLines.replace(mainBranchClause, ''), /\bsecrets\.|actions\/checkout|head_sha|head_branch|pull_requests/, '不讀 secret、不簽出、不把 PR 控制的欄位帶進來')
   // fan-in 名稱 = ci.yml `verify` 的 name = required check context(三處同一個字串);decide 只在 job 層宣告一次,「讀」「判」共用
   const ci = parseWorkflowSemantics(readWorkflow('ci.yml'))
   const desired = JSON.parse(readFileSync(resolve(ROOT, 'infra/governance/desired/github.json'), 'utf8'))
@@ -1277,6 +1283,38 @@ test('CI instrument-fail rerun:只在 PR 的第 1 次嘗試、每個失敗步驟
     assert.notEqual(noList.status, 0)
     assert.match(noList.stderr, /沒有 job 清單/)
 
+    // ── (3b) BL-528:protected main 的 push 那一輪也收 —— 觸發條件(decide 的 if,照 GitHub 語意求值)× 同一個「判」──
+    // 錨:0.1.0-beta.164 合併後 main CI 一格「共用安裝驗證(http-closed, fresh)」儀器失效擋住發布,要人手重跑(run 49376821584)。
+    // 造幾輪:main push 只有儀器失效的紅 → 重跑;有真紅 → 不重跑;第 2 次嘗試 → decide 不跑。PR 照舊;別的分支 push、別的事件、別的 workflow 不收
+    const decideRuns = (ifText, workflowRun) => Boolean(evaluateExpression(`\${{ ${ifText} }}`, { github: { event: { workflow_run: workflowRun } } }))
+    const ciRunOf = (over = {}) => ({ event: 'push', head_branch: 'main', path: '.github/workflows/ci.yml', conclusion: 'failure', run_attempt: 1, ...over })
+    const registryGate = 'node scripts/gates/static/registry-install-verification.mjs --mode=http-closed --round=fresh'
+    const mainJobs = [ok(1, 'Verify static(tsc + tests + build)'), job(2, 'failure', 'Verify registry install(http-closed, fresh)'), fanInFail]
+    const mainInstrumentLogs = { 2: logOf(step(registryGate, ['✗ INSTRUMENT-FAIL anonymous-401 的鏡像紀錄沒有那個 401 —— 這次沒量到,不是產品裁決'], 2)) }
+    const mainRealRedLogs = { 2: logOf(step(registryGate, ['✗ http-closed / fresh:裝到的是 0.1.0-beta.163,應為 0.1.0-beta.164'], 1)) }
+    const mainRerun = (ifText, workflowRun, logs) => decideRuns(ifText, workflowRun) && verdict(judge(mainJobs, logs)) === 'rerun=true'
+    for (const [label, workflowRun, logs, expected] of [
+      ['main push、只有儀器失效的紅', ciRunOf(), mainInstrumentLogs, true],
+      ['main push、有真紅', ciRunOf(), mainRealRedLogs, false],
+      ['main push、第 2 次嘗試', ciRunOf({ run_attempt: 2 }), mainInstrumentLogs, false],
+      ['main push、path 帶 @ref', ciRunOf({ path: '.github/workflows/ci.yml@refs/heads/main' }), mainInstrumentLogs, true],
+      ['PR、只有儀器失效的紅(照舊)', ciRunOf({ event: 'pull_request', head_branch: 'feature/x' }), mainInstrumentLogs, true],
+      ['PR、第 2 次嘗試(照舊)', ciRunOf({ event: 'pull_request', head_branch: 'feature/x', run_attempt: 2 }), mainInstrumentLogs, false],
+      ['別的分支 push', ciRunOf({ head_branch: 'release/x' }), mainInstrumentLogs, false],
+      ['workflow_dispatch', ciRunOf({ event: 'workflow_dispatch' }), mainInstrumentLogs, false],
+      ['main push、綠', ciRunOf({ conclusion: 'success' }), mainInstrumentLogs, false],
+      ['main push、被取消', ciRunOf({ conclusion: 'cancelled' }), mainInstrumentLogs, false],
+      ['main push、別的 workflow', ciRunOf({ path: '.github/workflows/release.yml' }), mainInstrumentLogs, false],
+    ]) assert.equal(mainRerun(decide.if, workflowRun, logs), expected, `BL-528 ${label}:應${expected ? '' : '不'}重跑`)
+    // 對照組:拿掉 main push 那一段(BL-528 修前),main 那一輪只有儀器失效的紅也不收 —— 證明是那一段在起作用
+    const pushClause = " || (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')"
+    assert.ok(decide.if.includes(pushClause), '對照組失效:decide 的 if 裡找不到 main push 那一段(改寫了?這條要跟著改)')
+    assert.equal(mainRerun(decide.if.replace(pushClause, ''), ciRunOf(), mainInstrumentLogs), false, '對照組:沒有 main push 那一段時,main 的儀器失效不會自動重跑')
+    // 對照組:拿掉「第 1 次嘗試」那一段,第 2 次嘗試也會被收 —— 證明防無限重跑靠的是它
+    const attemptClause = ' && github.event.workflow_run.run_attempt == 1'
+    assert.ok(decide.if.includes(attemptClause), '對照組失效:decide 的 if 裡找不到 run_attempt == 1')
+    assert.equal(mainRerun(decide.if.replace(attemptClause, ''), ciRunOf({ run_attempt: 2 }), mainInstrumentLogs), true, '對照組:沒有 run_attempt == 1 時第 2 次嘗試也會再重跑')
+
     // ── (4) 「讀 → 判」整條,接在照真實行為做的假 gh / 假 curl 上(M37:那個值是誰算的一起測)──
     // 假工具本身的對照組:假 gh 對帶色碼的日誌照 runner 的 gh 拒絕(訊息與 run 47617050129 逐字相同),帶旗標才吐;
     // 舊寫法(BL-280 的那一行)在這個假 gh 下紅 —— 舊的假 gh 不會,所以舊測試一直綠
@@ -1366,8 +1404,8 @@ function stepBlock(source, name) {
 }
 
 /**
- * GitHub Actions 運算式的最小求值器(只收這支 workflow 用到的子集:字串字面、context 路徑、== / !=、&& / ||、!、括號、
- * format()、cancelled())。&& / || 回傳運算元本身(GitHub 語意),不是布林。用來驗「運算式在各種事件下算出什麼」這個性質,
+ * GitHub Actions 運算式的最小求值器(只收這支 workflow 用到的子集:字串與整數字面、context 路徑、== / !=、&& / ||、!、括號、
+ * format()、cancelled()、startsWith())。&& / || 回傳運算元本身(GitHub 語意),不是布林。用來驗「運算式在各種事件下算出什麼」這個性質,
  * 而不是只比字串 —— 2026-10-14 的教訓:字串照抄進測試,錯的性質(dispatch 全擠一組)也跟著被斷言成對的。
  */
 function evaluateExpression(text, context) {
@@ -1378,7 +1416,7 @@ function evaluateExpression(text, context) {
   }
   const body = trimmed.replace(/^\$\{\{\s*/, '').replace(/\s*\}\}$/, '')
   const tokens = []
-  const lexer = /\s*(?:('(?:[^']|'')*')|(\|\||&&|==|!=|[(),!])|([A-Za-z_][A-Za-z0-9_-]*(?:\.[A-Za-z_][A-Za-z0-9_-]*)*))/y
+  const lexer = /\s*(?:('(?:[^']|'')*')|(\|\||&&|==|!=|[(),!])|([A-Za-z_][A-Za-z0-9_-]*(?:\.[A-Za-z_][A-Za-z0-9_-]*)*)|(\d+))/y
   let at = 0
   while (at < body.length) {
     lexer.lastIndex = at
@@ -1388,6 +1426,7 @@ function evaluateExpression(text, context) {
     if (match[1]) tokens.push({ type: 'str', value: match[1].slice(1, -1).replace(/''/g, "'") })
     else if (match[2]) tokens.push({ type: 'op', value: match[2] })
     else if (match[3]) tokens.push({ type: 'id', value: match[3] })
+    else if (match[4]) tokens.push({ type: 'num', value: Number(match[4]) })
     if (/^\s*$/.test(body.slice(at))) break
   }
   let index = 0
@@ -1397,7 +1436,7 @@ function evaluateExpression(text, context) {
   const lookup = (path) => path.split('.').reduce((value, key) => (value == null ? undefined : value[key]), context)
   const primary = () => {
     const token = take()
-    if (token.type === 'str') return token.value
+    if (token.type === 'str' || token.type === 'num') return token.value
     if (token.value === '!') return !truthy(primary())
     if (token.value === '(') { const value = or(); take(')'); return value }
     if (token.type === 'id' && peek()?.value === '(') {
@@ -1407,6 +1446,8 @@ function evaluateExpression(text, context) {
       take(')')
       if (token.value === 'format') return args[0].replace(/\{(\d+)\}/g, (_, n) => String(args[Number(n) + 1] ?? ''))
       if (token.value === 'cancelled') return Boolean(context.cancelled)
+      // GitHub 的 startsWith 不分大小寫(BL-528 求值 ci-instrument-rerun 的 decide.if)
+      if (token.value === 'startsWith') return String(args[0] ?? '').toLowerCase().startsWith(String(args[1] ?? '').toLowerCase())
       throw new Error(`未支援的函式 ${token.value}`)
     }
     if (token.type === 'id') return lookup(token.value) ?? ''

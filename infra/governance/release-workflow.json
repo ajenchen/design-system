@@ -66,7 +66,8 @@
         "github-release-readback",
         "github-release-immutable",
         "npm-exact-version-readback",
-        "npm-exact-version-fresh-consumer"
+        "npm-exact-version-fresh-consumer",
+        "session-project-folder-synced"
       ]
     },
     {
