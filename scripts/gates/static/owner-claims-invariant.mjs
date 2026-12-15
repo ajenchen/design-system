@@ -48,6 +48,7 @@ import ts from 'typescript'
 import { resolveBase } from './story-layer-drift-invariant.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { valueSourceScannedByReachability } from '../../lib/value-source-scope.mjs'
+import { processRefsInJsonText, runSelftest as runAnchoredRefSelftest } from '../../lib/anchored-ref.mjs'
 
 const SELF_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const DS = 'packages/design-system/src'
@@ -838,6 +839,8 @@ export function runSelftest() {
   const qCite = (quote, n = 5, end = null) => ({ from: 'f.md', line: 1, index: 0, raw: `t.tsx:${n}`, target: 't', n, end, quote })
   const qMoved = (c) => findMovedLineCites([c], () => ({ hunks, label: 'base' }), () => qLines)[0]
   expect(qMoved(qCite('唯一的句子'))?.fix?.join() === '7' && qMoved(qCite('重複句'))?.fix === null && qMoved(qCite('重複句'))?.msg.includes('2 行') && qMoved(qCite('不存在的字'))?.fix === null && qMoved(qCite('不存在的字'))?.msg.includes('整檔找不到'), 'C6(b)+引文:引文唯一在第 7 行 → 修成 7(不信 diff 推算的 6);多處 / 找不到 → 不修並指名原因')
+  // 錨點法的共用函式(scripts/lib/anchored-ref.mjs)自己的對照組一起跑:owner-claims 是它的第一個呼叫者,selftest 紅 = 這裡紅
+  { const anchored = runAnchoredRefSelftest(); expect(anchored.fails.length === 0, `anchored-ref selftest:${anchored.fails.join(' / ')}`) }
   const inReach = 'scripts/gates/static/x-invariant.mjs'
   expect(extractLineCites(inReach, '// @value-source: x.spec.md:3 「row」\n見 x.spec.md:3 「row」', resolveX).length === 1 && extractLineCites(from, '// @value-source: x.spec.md:3 「row」', resolveX).length === 1 && valueSourceScannedByReachability('scripts/lib/y.mjs') && valueSourceScannedByReachability('scripts/tools/token-twin-invariant.mjs') && !valueSourceScannedByReachability('scripts/generators/backlog.mjs') && !valueSourceScannedByReachability('scripts/tools/test-x.mjs'), 'C6:gate-reachability 讀得到的檔(閘腳本、scripts/lib)的 `@value-source:` 那一行不掃,同檔別行的一般引用照掃;範圍外(例 generators/backlog.mjs)的 @value-source 照舊判,不會變成沒人管')
   expect(applyMovedCiteFixes('見 t.tsx:5 與 t.tsx:5-6', [{ cite: { raw: 't.tsx:5-6', index: 12, n: 5, end: 6 }, fix: [6, 7] }, { cite: { raw: 't.tsx:5', index: 2, n: 5, end: null }, fix: [6] }]) === '見 t.tsx:6 與 t.tsx:6-7', 'C6 --fix-moved-cites:只改數字,範圍兩端都改,同一行兩處各改各的')
@@ -891,6 +894,17 @@ function main() {
     if (args.includes('--fix-moved-cites')) {
       const r = scanCites(root, { argv: args, env: process.env, fix: true })
       console.log(`C6 --fix-moved-cites:${r.baseNote};改了 ${r.fixed} 個「原封不動、只是位置變了」的行號引用`)
+      // 同一套錨點法修共用檔裡的引用(items.json landed.at / goal-coverage.json means.ref):只改行號提示、句子找不到或多處不猜。
+      // 共用檔只在合回點由協調者改(work-process「共用檔只交草稿」),所以要明寫 --include-shared 才寫檔,否則只報件數。
+      const shared = ['governance/backlog/items.json', 'governance/backlog/goal-coverage.json']
+      const sharedText = (p) => (existsSync(join(root, p)) ? readFileSync(join(root, p), 'utf8') : null)
+      for (const f of shared) {
+        const t = sharedText(f)
+        if (t === null) continue
+        const res = processRefsInJsonText(t, sharedText, { fix: args.includes('--include-shared'), unique: false })
+        if (args.includes('--include-shared') && res.fixed) writeFileSync(join(root, f), res.text)
+        console.log(`  ${f}:${args.includes('--include-shared') ? `改了 ${res.fixed} 處行號提示` : `${res.problems.filter((x) => /位移/.test(x)).length} 處行號提示已位移(加 --include-shared 才改)`};句子對不上 ${res.problems.filter((x) => !/位移|noAnchor/.test(x)).length}`)
+      }
       if (r.problems.length) { console.error(`還有 ${r.problems.length} 處要人工看(空行 / 超出檔尾 / 宣告不存在 / 那一行被刪或改寫):`); for (const p of r.problems) console.error(`    ${p.where}  ${p.msg}`); process.exit(1) }
       return
     }
