@@ -40,7 +40,7 @@ Purpose: design-system-audit audits the **DS itself**(spec / cva / SSOT 三方�
 ## Preconditions
 
 - User 指定 audit target(file path / folder / feature area)
-- Target 是 consumer 層 UI code(`src/app/**` / `src/explorations/**` / `src/pages/**` / `src/features/**` / `apps/**`(含 DS repo 自家 `apps/template` + create-app 產物)等 — **不掃 `packages/design-system/src/`**)
+- Target 是 consumer 層 UI code(`src/app/**` / `src/explorations/**` / `src/pages/**` / `src/features/**` / `apps/**`(create-app 產物;DS repo 專用:DS repo 自家的 `apps/template` 也算)等 — **不掃 `packages/design-system/src/`**)
 - shared governance instructions 全讀(7 維 audit 都依此為基準)
 
 ---

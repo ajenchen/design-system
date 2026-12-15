@@ -35,6 +35,7 @@ import {
   candidateLockRole,
   PLAYWRIGHT_BROWSER_NOTICE_CODE,
   PUBLISHED_MODE_IDS,
+  PREVIOUS_MODE_IDS,
   RETIRED_MODE_IDS,
   ROUNDS,
   SCOPE_SKIP_REASON,
@@ -117,7 +118,19 @@ test('參數:產品一行呼叫、發布後、隔離自檢;退場的模式代號
   assert.deepEqual(Object.keys(RETIRED_MODE_IDS), ['https-auth', 'official-direct', 'official-proxy'])
   for (const [retired, replacement] of Object.entries(RETIRED_MODE_IDS)) {
     assert.throws(() => parseVerifyArgs(['--candidate=a.tgz', `--mode=${retired}`]), (error) => error instanceof UsageError && error.message.includes(`--mode=${retired} 在 0.1.0-beta.166 退場`) && error.message.includes(`--mode=${replacement}`), retired)
+    // 設計系統發版第一階段(PREVIOUS_MODE_IDS):帶 --retired-mode-alias 的那一格照接手模式真的跑,不是空過
+    const aliased = parseVerifyArgs(['--candidate=a.tgz', `--mode=${retired}`, '--round=fresh', '--retired-mode-alias'])
+    assert.deepEqual([[...aliased.modes], aliased.modeAliases], [[replacement], [{ from: retired, to: replacement }]], retired)
+    assert.deepEqual([...parseVerifyArgs(['--isolation-self-check', `--mode=${retired}`, '--retired-mode-alias']).modes], [replacement])
   }
+  // 第一階段的 matrix = 上一版四種;不在現行表的每一種都有接手模式,帶參數後四格都跑得動(現行代號那一格不受影響)
+  assert.deepEqual([...PREVIOUS_MODE_IDS], ['https-auth', 'http-closed', 'official-direct', 'official-proxy'])
+  for (const id of PREVIOUS_MODE_IDS) {
+    const cellModes = [...parseVerifyArgs(['--candidate=a.tgz', `--mode=${id}`, '--retired-mode-alias']).modes]
+    assert.ok(cellModes.length === 1 && MODE_IDS.includes(cellModes[0]), `${id} → ${cellModes}`)
+  }
+  assert.deepEqual(parseVerifyArgs(['--candidate=a.tgz', '--mode=http-closed', '--retired-mode-alias']).modeAliases, [], '現行代號那一格照舊')
+  assert.deepEqual([...parseVerifyArgs(['--candidate=a.tgz', '--mode=https-auth,https-open', '--retired-mode-alias']).modes], ['https-open'], '同一格寫了接手模式本身就併成一個')
   for (const [argv, pattern] of [
     [[], /缺 --candidate/],
     [['--candidate=a.zip'], /不是 npm pack/],

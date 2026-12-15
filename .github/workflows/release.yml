@@ -210,15 +210,17 @@ jobs:
     name: Verify the packed release installs through a registry
     needs: [resolve-release-request, pack-release]
     runs-on: ubuntu-24.04
-    # 實測(0.1.0-beta.165 發版 run 49456885230,八格):每格 1.9–4.1 分;0.1.0-beta.166 起兩種環境 × 兩回合 = 四格(BL-541)。
-    # 上限與 ci.yml 那一關相同取 25 分。
+    # 實測(0.1.0-beta.165 發版 run 49456885230,八格):每格 1.9–4.1 分。上限與 ci.yml 那一關相同取 25 分。
+    # 模式退場分兩階段(scripts/lib/registry-install-verification.mjs PREVIOUS_MODE_IDS):ci.yml verify-authority-candidate 用受保護 main 的
+    # audit-workflow-security.mjs 驗本檔,main 只認得四種代號 —— 0.1.0-beta.167 matrix 維持四種,兩個指令帶 --retired-mode-alias,
+    # 退場的三種代號照接手模式(https-open)跑,每格都真的驗;0.1.0-beta.168 main 換成收兩種形狀的檢查後縮成 [https-open, http-closed]、拿掉該參數。
     timeout-minutes: 25
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        mode: [https-open, http-closed]
+        mode: [https-auth, http-closed, official-direct, official-proxy]
         round: [fresh, upgrade]
     steps:
       - name: Checkout exact protected release commit
@@ -240,7 +242,7 @@ jobs:
       - name: Isolation self-check
         env:
           MODE: ${{ matrix.mode }}
-        run: node scripts/lib/registry-install-runner.mjs --isolation-self-check --mode="$MODE"
+        run: node scripts/lib/registry-install-runner.mjs --isolation-self-check --mode="$MODE" --retired-mode-alias
 
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
@@ -263,7 +265,7 @@ jobs:
           artifacts="$RUNNER_TEMP/release-artifacts"
           node scripts/tools/release-set.mjs --artifacts "$artifacts" --expected "$RELEASE_SET_SHA256"
           candidates="$(jq -r --arg dir "$artifacts" '[.packages[].file | "\($dir)/\(.)"] | join(",")' "$artifacts/release-bom.json")"
-          node scripts/verify-registry-install.mjs --candidate="$candidates" --mode="$MODE" --round="$ROUND"
+          node scripts/verify-registry-install.mjs --candidate="$candidates" --mode="$MODE" --round="$ROUND" --retired-mode-alias
 
   publish-npm:
     name: Publish the verified npm packages with provenance

@@ -26,7 +26,7 @@ Read and follow the complete provider-neutral workflow at `node_modules/@qijench
 - `reviewWorkspace: immutable-snapshot-or-enforced-tool-deny`
 - `mutationDetection: before-after-worktree-fingerprint`
 - `missingEvidenceOutcome: REVIEW-BLOCKED`
-- `compatibilityEvidence: packages/governance/canonical/providers.json#codex.skillBindings`
+- `compatibilityEvidence: packages/governance/canonical/providers.json#codex.skillBindings`(DS repo 專用:這份相容紀錄只在設計系統 repo;使用端照上面列的 binding 值做)
 
 ## Required canonical references
 

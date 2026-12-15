@@ -1,4 +1,5 @@
-// @implements packages/design-system/ds-canonical/skills/visual-audit/references/audit-architecture.md#當前覆蓋 vs Gap 「`scripts/lib/visual-audit-interaction.mjs`,目前唯一支援的 action;其他 story 仍需 `play()` + `userEvent.hover()`」 sha:01cd6cf06597
+// @implements packages/design-system/ds-canonical/skills/visual-audit/references/audit-architecture.md#當前覆蓋 vs Gap 「`scripts/lib/visual-audit-interaction.mjs`,目前唯一支援的 action;其他 story 仍需 `play()` + `userEvent.hover()`」 sha:ea98e2bbf145
+// @implements-reviewed 2026-12-16: 「當前覆蓋 vs Gap」Hover 列在 visual-audit-interaction.mjs 那句後面加了「這支互動程式是 DS repo 專用,使用端用自己的瀏覽器截圖流程」(0.1.0-beta.167 BL-NEW-5:出貨技能本身照做會壞的行標 DS repo 專用);hover 互動的規則與唯一支援的 action 沒改,本檔判定不用改
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import test from 'node:test'

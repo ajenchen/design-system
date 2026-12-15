@@ -40,7 +40,7 @@
     },
     {
       "path": ".agents/skills/independent-review/SKILL.md",
-      "sha256": "213882103632801bec9e4a165e259c7c52f05c6e8ee83f473637c2aa714364f8",
+      "sha256": "cc7ef4aacf2e7f6ef1970b6dfc6cd670d1a5436883df216a383bb2e9b6f74a2a",
       "mode": "644"
     },
     {
@@ -185,7 +185,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/references/capture.md",
-      "sha256": "6ca81dd1da2720b0ebb51248c7b900c01ea32781e0dea107a552c5bef1a4070a",
+      "sha256": "7c29ec53db4e7a75ddacfe260d89dc07381727a9abbcd145f303ef7342649fb4",
       "mode": "644"
     },
     {
@@ -485,7 +485,7 @@
     },
     {
       "path": ".agents/skills/product-ui-audit/SKILL.md",
-      "sha256": "c5b717148f2f1b6f0b785f3a5c9f5172d75204531bd3f4791dc072e1116c624f",
+      "sha256": "1d838172319da1ae3d27f3242083af4e03cbd3eb38c18e4f1fd8064e38c17116",
       "mode": "644"
     },
     {
@@ -505,7 +505,7 @@
     },
     {
       "path": ".agents/skills/propose-options/SKILL.md",
-      "sha256": "1370110536f566b13f1c7ec419e1d3a757aee5ac8cf5e3de59d26bc1b87fc4d5",
+      "sha256": "94c2cf15e037fbfdba39b32945d5438bb3a55ec9e25ccc8c75d16c25b6ba9aef",
       "mode": "644"
     },
     {
@@ -555,7 +555,7 @@
     },
     {
       "path": ".agents/skills/visual-audit/SKILL.md",
-      "sha256": "bae36ba92e391b30e3a6b4b131b04bd6a38b46ce1e9d76f4964281e3a6349105",
+      "sha256": "6b4d706cbf1f0acdb2058db0f06ff66b688352135397d451a65cf4578eb42c40",
       "mode": "644"
     },
     {
@@ -565,7 +565,7 @@
     },
     {
       "path": ".agents/skills/visual-audit/references/audit-architecture.md",
-      "sha256": "09dc12bd54da2cef623179df54d5c31cf19cc9436aafd05164119d3663af9c8c",
+      "sha256": "78087d5b932d0fe3990a4dd667c6427393e349298623597cf4f6685b3621bfad",
       "mode": "644"
     },
     {
@@ -620,7 +620,7 @@
     },
     {
       "path": ".claude/skills/independent-review/SKILL.md",
-      "sha256": "13d44e01abf51c615c045b775ec4217b5e585b7e448f77396694904dd300be3a",
+      "sha256": "55ac5e604efcc442d5daed3963bfcaf77937f48940037ba8cd51f646397cd63e",
       "mode": "644"
     },
     {
@@ -765,7 +765,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/references/capture.md",
-      "sha256": "6ca81dd1da2720b0ebb51248c7b900c01ea32781e0dea107a552c5bef1a4070a",
+      "sha256": "7c29ec53db4e7a75ddacfe260d89dc07381727a9abbcd145f303ef7342649fb4",
       "mode": "644"
     },
     {
@@ -1065,7 +1065,7 @@
     },
     {
       "path": ".claude/skills/product-ui-audit/SKILL.md",
-      "sha256": "9829e03bb162e93913febb3f3378bcd4ca3d97ef23266ec4602a8275b7b56d45",
+      "sha256": "98376c1182ebf1ec37f00529cb3db46fc6a0e8ec0d7c5137aaac9bc1ff20f0d0",
       "mode": "644"
     },
     {
@@ -1085,7 +1085,7 @@
     },
     {
       "path": ".claude/skills/propose-options/SKILL.md",
-      "sha256": "3939416992a1ac8352cd82b985335ad68a0ec09991bc90e913b22e19de6f09a8",
+      "sha256": "e7004bbfaac72d0b68de28e72e322497ecca57c9adcb6a9787c5909b301afdb4",
       "mode": "644"
     },
     {
@@ -1135,7 +1135,7 @@
     },
     {
       "path": ".claude/skills/visual-audit/SKILL.md",
-      "sha256": "2cd067920b67c4cf49d7eb474de9ea26ebde569bc4886f86630e8bdb5b8beede",
+      "sha256": "48e2325a4bd7029b825250bf056434a573b634022f782b3484ee8ae9c68e8ec3",
       "mode": "644"
     },
     {
@@ -1145,7 +1145,7 @@
     },
     {
       "path": ".claude/skills/visual-audit/references/audit-architecture.md",
-      "sha256": "09dc12bd54da2cef623179df54d5c31cf19cc9436aafd05164119d3663af9c8c",
+      "sha256": "78087d5b932d0fe3990a4dd667c6427393e349298623597cf4f6685b3621bfad",
       "mode": "644"
     },
     {
@@ -1410,7 +1410,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "d2624099ae6bea823dc9c09ef4212f1c75a65d33a3a31e730fd1518eff8f0c47",
+      "sha256": "55515cef2cb57b81e9a01b10291cdf937955f072b60f9df41364195b866e7600",
       "mode": "644"
     },
     {
@@ -1590,12 +1590,12 @@
     },
     {
       "path": "scripts/lib/registry-install-runner.mjs",
-      "sha256": "ecf2cc2f0d30e6d938affb61feabe6c055f77b4313d231db77cbca2a2603ec11",
+      "sha256": "a071ea099b15924f7bbf7c7bf14e729f3c7de18a53a1e41d8698d2f110ac800e",
       "mode": "644"
     },
     {
       "path": "scripts/lib/registry-install-verification.mjs",
-      "sha256": "8b697d7de9a3c19cf4e5238879cd529df33e2f333b6d77a83fae41e785d449bc",
+      "sha256": "54f6cfebe65d702f4a833b7f927a443eaa1846f8079820b4660967692f9b3124",
       "mode": "644"
     },
     {

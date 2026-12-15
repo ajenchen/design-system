@@ -48,7 +48,7 @@ Output:
 
 ## Layer A interactive state coverage canonical
 
-**核心事實**:當前 `visual-audit.mjs` 只抓「`openStory`(`scripts/lib/launch-browser.mjs`)證明渲染完成 + 畫面靜止」後的 snapshot(2026-09-25 起取代固定睡;M32 第四問)(2026-09-23 起截圖帶 `?demoFocus=on`,「放掉程式搬來的鍵盤焦點」由 Storybook 預覽層 `settleDemoFocus` 做、不再由儀器 blur,基準 = user 在 Storybook 看到的畫面)——**hover / focus-visible / active / pressed / tooltip-visible / menu-open / dropdown-open 等 post-interaction state 預設不被抓到**。
+**核心事實**:當前 `visual-audit.mjs` 只抓「`openStory`(`scripts/lib/launch-browser.mjs`,DS repo 專用)證明渲染完成 + 畫面靜止」後的 snapshot(2026-09-25 起取代固定睡;M32 第四問)(2026-09-23 起截圖帶 `?demoFocus=on`,「放掉程式搬來的鍵盤焦點」由 Storybook 預覽層 `settleDemoFocus` 做、不再由儀器 blur,基準 = user 在 Storybook 看到的畫面)——**hover / focus-visible / active / pressed / tooltip-visible / menu-open / dropdown-open 等 post-interaction state 預設不被抓到**。
 
 ### 當前覆蓋 vs Gap
 
@@ -56,7 +56,7 @@ Output:
 |------|------------------|------|
 | **Default render state** | ✓ 抓 | scenario 載入後直接 screenshot |
 | **Overlay open**(Dialog / Popover / DropdownMenu chrome) | ✓ 抓 | 用 `defaultOpen` pattern(Radix Portal 自動生效) |
-| **Hover state**(cursor-over 視覺) | ✓ 部分 | `scripts/data/visual-assertions.json` scenario 的 `interaction: { action: "hover", selector }`(`scripts/lib/visual-audit-interaction.mjs`,目前唯一支援的 action;其他 story 仍需 `play()` + `userEvent.hover()`) |
+| **Hover state**(cursor-over 視覺) | ✓ 部分 | `scripts/data/visual-assertions.json` scenario 的 `interaction: { action: "hover", selector }`(`scripts/lib/visual-audit-interaction.mjs`,目前唯一支援的 action;其他 story 仍需 `play()` + `userEvent.hover()`;這支互動程式是 DS repo 專用,使用端用自己的瀏覽器截圖流程) |
 | **Focus-visible**(ring / outline) | ✗ 不抓 | 需 `play()` + `element.focus()` |
 | **Active / pressed**(按下瞬間) | ✗ 不抓 | 需 `play()` + `userEvent.pointer()` |
 | **Tooltip visible**(iconOnly Button hover tooltip) | ✗ 不抓 | 需 `play()` + focus 觸發器 + 等 delay |

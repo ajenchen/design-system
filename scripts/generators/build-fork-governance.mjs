@@ -871,10 +871,19 @@ export function isDsScriptPointer(dir, file) {
 // - DS repo 路徑 = 從 DS repo 頂層資料夾起算、至少兩段、在 DS repo 真的存在的路徑(外部 repo 的引文、`apps/**` 這類版面描述不算);
 //   `packages/<套件>/<檔>` 落在該套件 package.json `files` 出貨範圍內 = 使用端在 node_modules 有，不算缺。
 // - 指標指到套件裡沒有的檔也紅(使用端讀不到)。
+// - 出貨技能本身的每一行也照同一套判(BL-NEW-5:使用端照技能本身做也不能壞),另排除兩種不是給使用端照做的行:
+//   產生器寫的出處檔頭註解(GENERATED_HEADER:`<!-- _generated: … -->` / `<!-- provider-binding: … -->` 整行),
+//   以及指到技能自己資料夾裡的相對路徑(例 product-story-film 的 `scripts/tests/`;surfaceHas 在該技能資料夾找得到 = 使用端也有)。
+// - 出貨面上以 `./`、`../` 開頭的 .md 相對指標必須在出貨面上真的存在(relativeHas;例:provider 的技能入口檔不叫 SKILL.md 時,
+//   `../visual-audit/SKILL.md` 要跟著改成那個 provider 的入口檔,沒改 = 使用端讀不到)。
+// - 待別包修的名單(PENDING_CONSUMER_POINTERS)以技能身分比對(surface.skillFile = <技能>/<技能內路徑>,入口檔一律寫成 SKILL.md),
+//   不綁 provider 的資料夾或入口檔名(M37:檔名 ≠ 身分;future provider 的入口檔叫 WORKFLOW.md 也是同一支技能)。
 export const DS_REPO_ONLY_MARK = 'DS repo 專用'
+export const GENERATED_HEADER = /^\s*<!--\s*(?:_generated|provider-binding):[^\n]*-->\s*$/
 const CONSUMER_POINTER = /node_modules\/@qijenchen\/design-system\/(ds-canonical\/[A-Za-z0-9_./-]+?\.(?:md|mjs|json|sh|ts))(?:#([^\s`)」]+))?`?[ \t]*(?:「([^」\n]+)」|(M\d+)(?![\w])|`#\s*([^`]+)`)?/g
 const DS_REPO_PATH = /(?<![A-Za-z0-9_./@~-])((?:scripts|governance|infra|packages|apps|template|docs|tools|\.github|\.claude|\.codex|\.agents|\.storybook)\/[A-Za-z0-9_./*<>{}@-]*[A-Za-z0-9_*>}/-])/g
 const NPM_RUN = /npm run ([\w:-]+)/g
+const RELATIVE_MD = /(?<![A-Za-z0-9_./-])((?:\.\.?\/)+[A-Za-z0-9_./-]*?\.md)(?![A-Za-z0-9_-])/g
 const globToRegExp = (glob) => new RegExp(`^${glob
   .replace(/[.+^$()|[\]\\]/g, '\\$&')
   .replace(/\{([^}]+)\}/g, (_, alts) => `(?:${alts.split(',').join('|')})`)
@@ -899,29 +908,50 @@ const pathBase = (token) => {
 /**
  * 純函式(測試直接餵夾具):出貨面 → 指到的 DS 文件 → 使用端跑不起來的行。
  * @param {object} input
- * @param {{ rel: string, body: string }[]} input.surfaces          出貨面的 .md(rel = 出貨面上的路徑)
+ * @param {{ rel: string, body: string, skillRoot?: string }[]} input.surfaces  出貨面的 .md(rel = 出貨面上的路徑;skillRoot = 它所屬技能資料夾)
  * @param {(target: string) => string | null} input.readTarget       'ds-canonical/…' → 內容;套件裡沒有 → null
  * @param {(path: string) => boolean} input.dsRepoHas                DS repo 有這個路徑
  * @param {(path: string) => boolean} input.consumerHas              範本有，或套件出貨(使用端 node_modules 有)
  * @param {Set<string>} input.templateScripts                        範本 package.json 的 scripts 名
  * @param {{ surface: string, target: string, owner: string }[]} [input.pending]  別包正在改、協調者合回時收的指標(只准縮)
  * @param {(text: string, anchor: string) => { start: number, end: number } | null} input.sectionRange
+ * @param {(surface: { rel: string, skillRoot?: string }, path: string) => boolean} [input.surfaceHas]  技能自己資料夾裡有這個相對路徑
+ * @param {(surface: { rel: string, abs?: string }, link: string) => boolean} [input.relativeHas]  出貨面上以 ./ ../ 開頭的 .md 指標指得到檔
  */
-export function findConsumerUnrunnableLines({ surfaces, readTarget, dsRepoHas, consumerHas, templateScripts, pending = [], sectionRange }) {
+export function findConsumerUnrunnableLines({ surfaces, readTarget, dsRepoHas, consumerHas, templateScripts, pending = [], sectionRange, surfaceHas = () => false, relativeHas = () => true }) {
   const failures = []
   const follow = new Map()
   const pendingSeen = new Set()
-  for (const { rel, body } of surfaces) {
+  // 一行裡使用端沒有的 DS repo 路徑與 npm run(出貨面本身與它指到的 DS 文件同一套;ownHas = 技能自己資料夾裡有)
+  const missingIn = (line, ownHas = () => false) => {
+    const missing = []
+    for (const match of line.matchAll(DS_REPO_PATH)) {
+      const base = pathBase(match[1])
+      if (base.includes('/') && dsRepoHas(base) && !consumerHas(base) && !ownHas(base)) missing.push(match[1])
+    }
+    for (const match of line.matchAll(NPM_RUN)) if (!templateScripts.has(match[1])) missing.push(`npm run ${match[1]}`)
+    return [...new Set(missing)]
+  }
+  for (const surface of surfaces) {
+    const { rel, body } = surface
+    const identity = surface.skillFile ?? rel
     body.split('\n').forEach((line, index) => {
+      for (const match of line.matchAll(RELATIVE_MD)) {
+        if (!relativeHas(surface, match[1])) failures.push(`${rel}:${index + 1} 指到 ${match[1]},出貨面上沒有這個檔(使用端讀不到)`)
+      }
       if (line.includes('@implements') || line.includes(DS_REPO_ONLY_MARK)) return
       for (const match of line.matchAll(CONSUMER_POINTER)) {
         const target = match[1]
-        const held = pending.find((item) => item.target === target && rel.endsWith(`/${item.surface}`))
+        const held = pending.find((item) => item.target === target && (identity === item.surface || identity.endsWith(`/${item.surface}`)))
         if (held) { pendingSeen.add(held); continue }
         const anchor = match[2] ? match[2].replace(/-/g, ' ') : (match[3] || match[4] || match[5] || '').trim()
         const key = `${target}\u0000${anchor}`
         if (!follow.has(key)) follow.set(key, { target, anchor, from: `${rel}:${index + 1}` })
       }
+      // 出貨技能本身這一行(BL-NEW-5):產生器寫的出處檔頭不算照做的指示
+      if (GENERATED_HEADER.test(line)) return
+      const own = missingIn(line, (path) => surfaceHas(surface, path))
+      if (own.length) failures.push(`${rel}:${index + 1} 寫了使用端沒有的 ${own.join('、')},同一行沒寫「${DS_REPO_ONLY_MARK}」(出貨技能本身這一行)`)
     })
   }
   for (const item of pending) {
@@ -937,16 +967,11 @@ export function findConsumerUnrunnableLines({ surfaces, readTarget, dsRepoHas, c
     for (let index = start; index < end; index += 1) {
       const line = lines[index]
       if (line.includes(DS_REPO_ONLY_MARK)) continue
-      const missing = []
-      for (const match of line.matchAll(DS_REPO_PATH)) {
-        const base = pathBase(match[1])
-        if (base.includes('/') && dsRepoHas(base) && !consumerHas(base)) missing.push(match[1])
-      }
-      for (const match of line.matchAll(NPM_RUN)) if (!templateScripts.has(match[1])) missing.push(`npm run ${match[1]}`)
+      const missing = missingIn(line)
       const where = `packages/design-system/${target}:${index + 1}`
       if (!missing.length || reported.has(where)) continue
       reported.add(where)
-      failures.push(`${where} 寫了使用端沒有的 ${[...new Set(missing)].join('、')},同一行沒寫「${DS_REPO_ONLY_MARK}」(使用端經 ${from} 被指到這裡)`)
+      failures.push(`${where} 寫了使用端沒有的 ${missing.join('、')},同一行沒寫「${DS_REPO_ONLY_MARK}」(使用端經 ${from} 被指到這裡)`)
     }
   }
   return failures
@@ -1067,15 +1092,16 @@ function assertConsumerRoleSurface(templateRoot, corpusRoot, manifest) {
   // make the pure checker depend on an unrelated package.json copy in its temp output.
   const scripts = FORK_TPL_NPM
   const shippedSurfaces = []
-  const walk = (dir) => {
+  const walk = (dir, base = dir, entryFile = 'SKILL.md') => {
     if (!existsSync(dir)) return
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name)
-      if (entry.isDirectory()) walk(path)
+      if (entry.isDirectory()) walk(path, base, entryFile)
       else if (entry.isFile() && entry.name.endsWith('.md')) {
         const body = readFileSync(path, 'utf8')
         const rel = relative(templateRoot, path)
-        shippedSurfaces.push({ rel, body })
+        const skillRoot = skillRootOf(base, path)
+        shippedSurfaces.push({ rel, body, abs: path, skillRoot, skillFile: skillFileOf(skillRoot, path, entryFile) })
         for (const violation of validateProductRoleSkillMarkdown(body)) failures.push(`${rel} ${violation}`)
         if (/the installed immutable governance checker[A-Za-z0-9]/.test(body)) {
           failures.push(`${rel} hook rewrite corrupted adjacent prose or a hostname`)
@@ -1093,7 +1119,7 @@ function assertConsumerRoleSurface(templateRoot, corpusRoot, manifest) {
       failures.push(`${providerId} has no product skill destination`)
       continue
     }
-    walk(join(templateRoot, surface.skillDestination))
+    walk(join(templateRoot, surface.skillDestination), undefined, surface.skillEntryFile || 'SKILL.md')
   }
   // fork skills / fork codex 與範本出貨面同一份產物(上面 compareTrees 已逐位元比過),一起列進來只為了指名時寫得出是哪一面
   const collect = (dir, label) => {
@@ -1101,13 +1127,50 @@ function assertConsumerRoleSurface(templateRoot, corpusRoot, manifest) {
     for (const entry of readdirSync(dir, { withFileTypes: true, recursive: true })) {
       if (!entry.isFile() || !entry.name.endsWith('.md')) continue
       const path = join(entry.parentPath ?? entry.path, entry.name)
-      shippedSurfaces.push({ rel: `${label}/${relative(dir, path).split(sep).join('/')}`, body: readFileSync(path, 'utf8') })
+      const skillRoot = skillRootOf(dir, path)
+      shippedSurfaces.push({ rel: `${label}/${relative(dir, path).split(sep).join('/')}`, body: readFileSync(path, 'utf8'), abs: path, skillRoot, skillFile: skillFileOf(skillRoot, path) })
     }
   }
   collect(join(corpusRoot, 'skills'), 'packages/design-system/ds-canonical/fork/skills')
   collect(join(corpusRoot, 'codex'), 'packages/design-system/ds-canonical/fork/codex')
   failures.push(...checkShippedDsDocuments(shippedSurfaces))
   if (failures.length) throw new Error(`consumer role projection is not executable:\n${failures.join('\n')}`)
+}
+
+/**
+ * 出貨面檔案所屬的技能資料夾(絕對路徑):base 底下第一個 `skills/<名>`(fork codex 是 agents/skills/<名>),
+ * base 本身就是技能集合(範本 .claude/skills、fork skills)時是第一層資料夾;直接放在 base 的檔 → null。
+ */
+export function skillRootOf(base, path) {
+  const rel = relative(base, path).split(sep).join('/')
+  if (!rel.includes('/')) return null
+  const nested = /^(.*?(?:^|\/)skills\/[^/]+)\//.exec(rel)
+  return join(base, nested ? nested[1] : rel.split('/')[0])
+}
+
+/**
+ * 出貨面檔案的技能身分:<技能名>/<技能內路徑>,技能入口檔(provider 的 skillEntryFile,例 WORKFLOW.md)一律寫成 SKILL.md;
+ * 不在技能資料夾裡 → null。PENDING_CONSUMER_POINTERS 用它比對,不綁 provider 的資料夾與入口檔名。
+ */
+export function skillFileOf(skillRoot, path, entryFile = 'SKILL.md') {
+  if (!skillRoot) return null
+  const inside = relative(skillRoot, path).split(sep).join('/')
+  const name = skillRoot.split(sep).pop()
+  return `${name}/${inside === entryFile ? 'SKILL.md' : inside}`
+}
+
+/**
+ * provider 的技能入口檔不叫 SKILL.md 時(例 WORKFLOW.md),出貨技能互指的相對指標(`../visual-audit/SKILL.md`,localizeForkSkillPointers 寫的)
+ * 跟著改成那個 provider 的入口檔;指到的不是這次投影出來的技能 → 不動。relativeSkillPath 從投影技能根目錄算。
+ */
+export function retargetSkillEntryPointers(content, relativeSkillPath, entryFile, projectedSkills) {
+  if (!entryFile || entryFile === 'SKILL.md') return content
+  const dir = posix.dirname(relativeSkillPath)
+  return content.replace(RELATIVE_MD, (whole, link) => {
+    const resolved = posix.normalize(posix.join(dir, link))
+    const m = /^([a-z0-9-]+)\/SKILL\.md$/.exec(resolved)
+    return m && projectedSkills.has(m[1]) ? `${link.slice(0, -'SKILL.md'.length)}${entryFile}` : whole
+  })
 }
 
 /** 真實 repo 版:讀套件裡的 DS 文件、範本與 DS repo 的檔案樹(findConsumerUnrunnableLines 的接線)。 */
@@ -1129,6 +1192,8 @@ export function checkShippedDsDocuments(surfaces, { root = ROOT, templateDir = j
     templateScripts,
     pending,
     sectionRange: markdownRange,
+    surfaceHas: (surface, path) => Boolean(surface.skillRoot) && existsSync(join(surface.skillRoot, path)),
+    relativeHas: (surface, link) => !surface.abs || existsSync(join(dirname(surface.abs), link)),
   })
 }
 
@@ -1766,14 +1831,19 @@ export function buildCorpus({
       registry: providerRegistry,
       semantics: providerSkillSemantics,
     })
+    const projectedSkillNames = new Set(projectedSkillTargets.map((target) => relative(projectedSkillRoot, target.path).split(sep)[0]))
     for (const target of projectedSkillTargets) {
       const relativeSkillPath = relative(projectedSkillRoot, target.path).split(sep).join('/')
+      // 入口檔不叫 SKILL.md 的 provider:技能互指跟著改成它的入口檔(BL-NEW-5 同族;使用端讀得到才算數)
+      if (relativeSkillPath.endsWith('.md')) target.content = Buffer.from(retargetSkillEntryPointers(target.content.toString('utf8'), relativeSkillPath, skillMaterializer.entryFile, projectedSkillNames))
       const content = relativeSkillPath.endsWith(`/${skillMaterializer.entryFile}`)
         ? Buffer.from(rewriteForkInstalledPointers(target.content.toString('utf8'))
             // The shared projector keeps its legacy implementation filename for repository
             // provenance. Product-role prose must not expose that DS-author-only executable as an
             // actionable pointer or a foreign-provider path.
-            .replaceAll('scripts/tools/gen-codex-adapter.mjs', 'canonical provider skill projection'))
+            .replaceAll('scripts/tools/gen-codex-adapter.mjs', 'canonical provider skill projection')
+            // 相容紀錄的出處是 DS repo 的 providers.json,使用端沒有;同一行標明,使用端照上面列的 binding 值做(BL-NEW-5)
+            .replace(/^(- `compatibilityEvidence: packages\/governance\/[^`\n]+`)$/gm, `$1(${DS_REPO_ONLY_MARK}:這份相容紀錄只在設計系統 repo;使用端照上面列的 binding 值做)`))
         : target.content
       emitRaw(`${skillArtifactRoot}/${relativeSkillPath}`, content, target.source, { mode: target.mode })
     }
