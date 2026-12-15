@@ -4,6 +4,9 @@
 # release-version surfaces, provider adapters, fork/template views, and governance/generated +
 # control-plane.lock. Its unstaged-source guard runs before every generator, so a partially staged
 # canonical package version can never be propagated from the working tree into the index.
+# It regenerates and checks only the stages this staged change can reach (an upstream stage whose
+# outputs come out byte-identical does not wake its consumers); full generate/check stay with
+# `governance:generate` and CI's `governance:check` (stageRunReason in governance-build-graph.mjs).
 node scripts/gates/static/governance-build-graph.mjs --precommit || exit 1
 
 # 2026-05-06 v14.3 L3 防線:DataTable invariants 必過(width/edit-stability/Field-fills-cell)

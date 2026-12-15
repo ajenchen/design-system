@@ -265,7 +265,7 @@ export function classifyConsentPrompt(text, policy = loadConsentPolicy()) {
   //    「講的是別次或已發生的事」的字。只要有一處符合就照舊往下判 consent;「…發版完成的話就發版」靠最後那一處成立。
   //    只放在問句之後、consent 之前:只會把原本的 consent 改成 mention,不動其他判定(5g 鎖的 10 句判定不變)。
   //    刻意保守、已知會擋到的:「發版到 npm」「發布新版本」這類同意詞後面直接接受詞的說法 → mention(hook 會出聲,
-  //    請 user 直接說「發版」);流程設計本來就是請 user 說「發版」兩個字(AGENTS.md 1.5),真句表與 N1 回覆「可以改，發版」都在句尾。
+  //    請 user 直接說「發版」);流程設計本來就是請 user 說「發版」兩個字(skills/standard-release/SKILL.md 1.5),真句表與 N1 回覆「可以改，發版」都在句尾。
   //    `scripts/tests/test-release-consent.mjs` 5h 兩面鎖住,並在記憶體裡拿掉兩份清單證明這幾格量得到。
   //    句尾也收收尾的引號 / 括號(」』”"’'）)]】〕〉》)、刪節號(…⋯)、emoji,以及只在訊息最後的冒號(RC-LANG-FP 規格核對必修 2):
   //    hook 對 mention 印「直接說「發版」即可」,user 照著連引號打出 「發版」 若仍判 mention,就永遠落不了地(繞圈);

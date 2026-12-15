@@ -442,6 +442,9 @@
       "sourceResolvers": [
         "product-provider-local-state"
       ],
+      "scanResolvers": [
+        "scope-leftover-scan"
+      ],
       "sourceExcludes": [
         "packages/design-system/coverage/",
         "packages/design-system/dist/",
@@ -511,6 +514,9 @@
         "scripts/lib/browser-gate-markers.mjs"
       ],
       "sourceResolvers": [],
+      "scanResolvers": [
+        "backlog-content-scan"
+      ],
       "sourceExcludes": [
         "governance/backlog/user-view.md"
       ],

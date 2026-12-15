@@ -1,10 +1,11 @@
 // @implements AGENTS.md#本專案 AI 治理核心 「owner/output/non-authority 邊界由 `infra/governance/protected-root-classification.json` 封閉,新路徑未分類即失敗」 sha:546c6e389690
 import assert from 'node:assert/strict'
-import { chmodSync, linkSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { chmodSync, linkSync, mkdtempSync, mkdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { deriveProviderProtectedRootClassification, validateProtectedRootClassification } from '../../lib/governance-protected-roots.mjs'
+import { deriveProviderProtectedRootClassification, untrackedIgnoredPaths, validateProtectedRootClassification } from '../../lib/governance-protected-roots.mjs'
 
 const schema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -548,4 +549,27 @@ test('a protected file cannot hard-link an inode outside its declared authority 
   linkSync(join(data.root, 'policy', 'source.json'), join(data.root, 'policy', 'hardlink.json'))
   data.stages[0].sources.push('policy/hardlink.json')
   assert.throws(() => validateProtectedRootClassification({ ...data, schema }), /hard-link alias/)
+})
+
+// 只把不在 index 的葉子送 check-ignore(2026-12-15):答案必須與整批送去逐字相同 —— index 裡的路徑 check-ignore 預設不回報。
+test('ignored leaves are asked only for untracked paths and match check-ignore over every leaf', t => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'protected-roots-ignore-')))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const closedEnv = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' }
+  const git = (args, input) => spawnSync('git', ['-c', 'core.excludesFile=/dev/null', ...args], { cwd: root, input, encoding: 'utf8', env: closedEnv })
+  assert.equal(git(['init', '-q']).status, 0)
+  writeFileSync(join(root, '.gitignore'), '*.log\nbuild/\n')
+  mkdirSync(join(root, 'build'))
+  for (const name of ['kept.log', 'stray.log', 'note.md', 'build/out.txt']) writeFileSync(join(root, name), name)
+  assert.equal(git(['add', '.gitignore', 'note.md']).status, 0)
+  assert.equal(git(['add', '-f', 'kept.log']).status, 0)
+  const leaves = ['.gitignore', 'build/out.txt', 'kept.log', 'note.md', 'stray.log']
+  const tracked = new Set(git(['ls-files', '-z']).stdout.split('\0').filter(Boolean))
+  const checkIgnore = (extra = []) => git(['check-ignore', ...extra, '-z', '--stdin'], `${leaves.join('\0')}\0`).stdout.split('\0').filter(Boolean).sort()
+  assert.deepEqual(checkIgnore(), ['build/out.txt', 'stray.log'])
+  assert.deepEqual(untrackedIgnoredPaths(root, leaves, tracked).sort(), checkIgnore())
+  // 對照:kept.log 確實命中 *.log,只因為在 index 裡才不回報 —— 過濾掉它不是空轉
+  assert.deepEqual(checkIgnore(['--no-index']), ['build/out.txt', 'kept.log', 'stray.log'])
+  // 葉子全在 index → 不必問 git,答案與 check-ignore 相同(空)
+  assert.deepEqual(untrackedIgnoredPaths(root, ['.gitignore', 'kept.log', 'note.md'], tracked), [])
 })

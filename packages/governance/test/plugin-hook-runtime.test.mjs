@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { cp, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
@@ -29,6 +30,35 @@ const registrations = JSON.parse(await readFile(
 function git(root, ...args) {
   const result = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' })
   assert.equal(result.status, 0, result.stderr)
+}
+
+// 暫存 repo 不准有 git 背景寫入者(2026-12-15,rootCause plugin-hook-runtime-test-cleanup-enotempty):
+// git 2.5x 起 commit 回傳後會叫 `git maintenance run --auto --detach`(預設閾值 100 個鬆散物件,抽樣 objects/17 估算),
+// 它脫離成背景程序繼續 repack、寫 .git/objects/pack 與 .git/info;測試一結束 t.after 就 rm 整個暫存夾,
+// 跟還在寫的它競速 → rmdir …/.git ENOTEMPTY。脫離的程序沒有 handle 可等,所以從源頭不讓它起來。
+function initFixtureRepo(root) {
+  git(root, 'init', '-q')
+  git(root, 'config', 'user.email', 'governance-test@example.invalid')
+  git(root, 'config', 'user.name', 'governance-test')
+  git(root, 'config', 'maintenance.auto', 'false')
+}
+
+// commit 並以 trace2 實測沒有叫起任何背景維護 —— 量「清除時沒有人在寫 .git」這件事本身,不只信設定鍵
+function commitFixture(root, message) {
+  const trace = resolve(mkdtempSync(resolve(tmpdir(), 'governance-git-trace-')), 'trace.json')
+  try {
+    const result = spawnSync('git', ['-C', root, 'commit', '-q', '-m', message], {
+      encoding: 'utf8',
+      env: { ...process.env, GIT_TRACE2_EVENT: trace },
+    })
+    assert.equal(result.status, 0, result.stderr)
+    const spawned = readFileSync(trace, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line))
+      .filter((event) => event.event === 'start' && event.argv.some((arg) => arg === 'maintenance' || arg === 'gc'))
+    assert.deepEqual(spawned.map((event) => event.argv.join(' ')), [],
+      'a fixture commit must not leave git maintenance writing into .git behind it (it races the temp-dir cleanup)')
+  } finally {
+    rmSync(dirname(trace), { recursive: true, force: true })
+  }
 }
 
 async function copyFileTree(source, target) {
@@ -98,11 +128,7 @@ async function fixture(t) {
   await mkdir(resolve(plugin, 'hooks'), { recursive: true })
   await writeFile(resolve(plugin, 'hooks/hooks.json'), `${JSON.stringify(view, null, 2)}\n`)
 
-  for (const root of [plugin, target]) {
-    git(root, 'init', '-q')
-    git(root, 'config', 'user.email', 'governance-test@example.invalid')
-    git(root, 'config', 'user.name', 'governance-test')
-  }
+  for (const root of [plugin, target]) initFixtureRepo(root)
   await copyFileTree(
     resolve(repoRoot, 'packages/governance/canonical/manifest.json'),
     resolve(target, 'packages/governance/canonical/manifest.json'),
@@ -936,7 +962,7 @@ async function siblingFixture(t) {
   await mkdir(resolve(target, 'docs'), { recursive: true })
   await writeFile(resolve(target, 'docs/note.md'), 'release note draft\n')
   git(target, 'add', '-A')
-  git(target, 'commit', '-q', '-m', 'fixture root')
+  commitFixture(target, 'fixture root')
   const parent = await mkdtemp(resolve(tmpdir(), 'governance-plugin-sibling-'))
   t.after(() => rm(parent, { recursive: true, force: true }))
   const sibling = resolve(await realpath(parent), 'copy')
@@ -945,11 +971,9 @@ async function siblingFixture(t) {
   const foreign = resolve(await realpath(parent), 'foreign')
   await mkdir(resolve(foreign, 'docs'), { recursive: true })
   await writeFile(resolve(foreign, 'docs/note.md'), 'release note draft\n')
-  git(foreign, 'init', '-q')
-  git(foreign, 'config', 'user.email', 'governance-test@example.invalid')
-  git(foreign, 'config', 'user.name', 'governance-test')
+  initFixtureRepo(foreign)
   git(foreign, 'add', '-A')
-  git(foreign, 'commit', '-q', '-m', 'unrelated history')
+  commitFixture(foreign, 'unrelated history')
   const scratch = await realpath(data.outside)
   return { data, target, sibling, foreign, scratch }
 }
@@ -1171,7 +1195,7 @@ async function movedCheckoutFixture(t) {
   await writeRootStubs(running, 'RUNNING')
   git(running, 'symbolic-ref', 'HEAD', 'refs/heads/main')
   git(running, 'add', '-A')
-  git(running, 'commit', '-q', '-m', 'fixture root')
+  commitFixture(running, 'fixture root')
   const parent = await realpath(await mkdtemp(resolve(tmpdir(), 'governance-moved-checkout-')))
   t.after(() => rm(parent, { recursive: true, force: true }))
   // 舊資料夾:同一個專案(同一組根 commit)、停在 main、沒有任何檔(--no-checkout)
@@ -1241,7 +1265,7 @@ test('BL-457: a hint at a consumer project keeps it as the root — plugin-cache
   const consumer = await realpath(data.target)
   await writeRootStubs(consumer, 'CONSUMER')
   git(consumer, 'add', '-A')
-  git(consumer, 'commit', '-q', '-m', 'consumer history')
+  commitFixture(consumer, 'consumer history')
   const transcript = resolve(await realpath(data.outside), 'transcript.jsonl')
   const payload = { hook_event_name: 'Stop', stop_hook_active: false, transcript_path: transcript, session_id: 'bl457-consumer' }
   const env = { CLAUDE_PROJECT_DIR: consumer }

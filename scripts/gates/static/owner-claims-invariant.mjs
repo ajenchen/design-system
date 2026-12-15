@@ -14,7 +14,7 @@
  *     C6 DS(src、ds-canonical)與 scripts/ 裡的「檔名:行號」引用指得到東西:(a) 不指空行、不超出檔尾;(b) 被引用的檔改過之後,
  *        引用寫下時那一行還在原位(位移 / 被刪改且位移 = 紅;基準 = base,這次變更才寫的引用改拿寫下它的 commit);
  *        (c)「檔名#宣告」引用的宣告存在;(d) 只准符號指法的檔(SYMBOL_ONLY_TARGETS:data-table.tsx / tree-view.tsx)一律不准被行號引用。
- *        (e) 行號後面緊接引文的,被引用的那一行(範圍)要真的有那句(去空白標點比;不看 base,早就偏掉的也抓;@value-source 那一行歸 gate-reachability);
+ *        (e) 行號後面緊接引文的,被引用的那一行(範圍)要真的有那句(去空白標點比;不看 base,早就偏掉的也抓;gate-reachability 讀得到的檔的 @value-source 那一行不掃,範圍外的照掃);
  *        (f) 這次變更新寫的行裡,不准出現解析不到檔的行號寫法(檔名 + 空格 + L 行號 / 括號裡只有冒號行號 / spec 冒號行號 / 本檔、同檔 + 行號;
  *        既有的不追溯,只看 base 之後新增或改寫的行)。(e)(f) 2026-12-12 BL-378 L-04 加。兩面對照(--root 對 6ff7bd82 的樹、--base=HEAD):(e) 紅 9 筆並指名
  *        (action-row-order-invariant.mjs 三處、story-layer-drift-invariant.mjs 兩處等),現況 0 筆;(f) 在那棵樹加一行括號冒號行號 → 紅並指名那一行,拿掉 → 0 筆。
@@ -47,6 +47,8 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { resolveBase } from './story-layer-drift-invariant.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { valueSourceScannedByReachability } from '../../lib/value-source-scope.mjs'
+import { processRefsInJsonText, runSelftest as runAnchoredRefSelftest } from '../../lib/anchored-ref.mjs'
 
 const SELF_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const DS = 'packages/design-system/src'
@@ -376,9 +378,14 @@ export function extractLineCites(fromRel, text, resolveTarget) {
     const end = m[3] === undefined ? null : Number(m[3])
     if (n < 1 || (/^(?:19|20)\d\d$/.test(m[2]) && m[3] !== undefined && m[3].length === 2)) continue
     if (isFixtureLine(text, m.index)) continue
+    // `@value-source:` 那一行整條不歸 C6:它的錨點是「檔 + 逐字那一句」(gate-reachability 驗恰好一次),行號只供人看、不比不修
+    // (BL-NEW 四包同根因:引待辦正本行號,每版位移 → C6(b) 每版紅、--fix-moved-cites 還會帶到錯行)
+    //(只限 gate-reachability 讀得到的檔:lib/value-source-scope.mjs;範圍外的 @value-source 沒人逐字驗,C6 照舊判)
+    if (valueSourceScannedByReachability(fromRel) && text.slice(text.lastIndexOf('\n', m.index - 1) + 1, m.index).includes('@value-source:')) continue
     const target = resolveTarget(fromRel, m[1])
     if (!target) continue
-    out.push({ from: fromRel, line: lineOf(text, m.index), index: m.index, raw: m[0], target, n, end: end !== null && end > n ? end : null })
+    const q = QUOTE_AFTER_CITE.exec(text.slice(m.index + m[0].length, m.index + m[0].length + 200))
+    out.push({ from: fromRel, line: lineOf(text, m.index), index: m.index, raw: m[0], target, n, end: end !== null && end > n ? end : null, quote: q ? q[1] : null })
   }
   return out
 }
@@ -406,12 +413,16 @@ export function findSymbolOnlyLineCites(cites, targets = SYMBOL_ONLY_TARGETS) {
 
 /** 引文比對用:NFKC 後只留文字與數字(空白、標點、markdown 記號、全半形差都不算),「…」分段各自比 */
 export const squashQuote = (s) => s.normalize('NFKC').replace(/[^\p{L}\p{N}=<>≠+-]+/gu, '')
+export const quoteMatcher = (quote) => {
+  const pieces = quote.split(/…|\.\.\./).map(squashQuote).filter((p) => p.length >= 2)
+  return pieces.length ? (text) => { const sq = squashQuote(text); return pieces.every((p) => sq.includes(p)) } : null
+}
 const QUOTE_AFTER_CITE = /^`?[ \t]{0,2}(?:的[ \t]*)?「([^「」\n]{2,160})」/
 
 /**
  * (e) 行號後面緊接引文(「檔名:行號「那一句」」):被引用的那一行(範圍)要真的有這句。行號偏了、引文還在 → 讀者照行號找不到;
  * 引文整檔都找不到 → 原文改寫了或引文不是逐字(M36:引號裡的字必須逐字)。跟 (b) 不同:這條不看 base,base 之前就偏掉的也抓得到
- * (BL-378 L-04:稽核列的行號引用在 HEAD 仍偏,(a)(b) 都放行)。`@value-source:` 那一行不歸這裡 —— 它的行號只供人定位、
+ * (BL-378 L-04:稽核列的行號引用在 HEAD 仍偏,(a)(b) 都放行)。gate-reachability 讀得到的檔裡的 `@value-source:` 那一行根本不進 cites(見 extractLineCites)—— 它的行號只供人定位、
  * 那一句由 gate-reachability 逐字比(一條規則一支閘)。純函式:textOf(檔) → 全文;linesOf(檔) → 行陣列。
  */
 export function findMisquotedLineCites(cites, textOf, linesOf) {
@@ -419,14 +430,12 @@ export function findMisquotedLineCites(cites, textOf, linesOf) {
   for (const c of cites) {
     const src = textOf(c.from)
     if (src == null) continue
-    if (src.slice(src.lastIndexOf('\n', c.index) + 1, c.index).includes('@value-source:')) continue
     const m = QUOTE_AFTER_CITE.exec(src.slice(c.index + c.raw.length, c.index + c.raw.length + 200))
     if (!m) continue
     const L = linesOf(c.target)
     if (!L) continue
-    const pieces = m[1].split(/…|\.\.\./).map(squashQuote).filter((p) => p.length >= 2)
-    if (!pieces.length) continue
-    const has = (text) => { const s = squashQuote(text); return pieces.every((p) => s.includes(p)) }
+    const has = quoteMatcher(m[1])
+    if (!has) continue
     if (has(L.slice(c.n - 1, c.end ?? c.n).join('\n'))) continue
     const at = L.findIndex(has)
     problems.push({
@@ -510,7 +519,7 @@ export function mapBaseLine(hunks, n) {
  * 2026-10-21 第三輪:只拿 base 比、遇到「這次變更寫的引用」一律放行,會漏掉同一個 PR 前面的 commit 寫、後面的 commit
  * 推走的引用(審查列的 18 處有 10 處是這種:steps.spec.md 的引用 09-24 才寫,本批加 import 才推走)。
  */
-export function findMovedLineCites(cites, refOf) {
+export function findMovedLineCites(cites, refOf, linesOf = () => null) {
   const problems = []
   for (const c of cites) {
     const ref = refOf(c)
@@ -518,12 +527,25 @@ export function findMovedLineCites(cites, refOf) {
     const ends = [c.n, ...(c.end ? [c.end] : [])].map((n) => ({ n, r: mapBaseLine(ref.hunks, n) }))
     const bad = ends.find((e) => !(e.r.kind === 'in-place' || (e.r.kind === 'kept' && e.r.to === e.n)))
     if (!bad) continue
-    const fix = ends.every((e) => e.r.kind === 'kept') ? ends.map((e) => e.r.to) : null
+    let fix = ends.every((e) => e.r.kind === 'kept') ? ends.map((e) => e.r.to) : null
+    // 帶引文的引用:新行號以「引文真的在哪一行」為準,不信 diff 推算(diff 推算會把錯行帶下去,2026-12-15 連兩次);找不到或多處 → 不自動改
+    let quoteNote = ''
+    const has = c.quote ? quoteMatcher(c.quote) : null
+    const L = has ? linesOf(c.target) : null
+    if (has && L) {
+      if (c.end) {
+        if (fix && !has(L.slice(fix[0] - 1, fix[1]).join('\n'))) { fix = null; quoteNote = `(引文「${c.quote.slice(0, 30)}」不在推算出的新範圍裡,不猜,人工改)` }
+      } else {
+        const at = L.flatMap((t, i) => (has(t) ? [i + 1] : []))
+        if (at.length === 1) fix = [at[0]]
+        else { fix = null; quoteNote = at.length ? `(引文「${c.quote.slice(0, 30)}」在 ${c.target} 出現在 ${at.length} 行,定位不到,不猜,人工改)` : `(引文「${c.quote.slice(0, 30)}」在 ${c.target} 整檔找不到,不猜,人工改)` }
+      }
+    }
     problems.push({
       where: `${c.from}:${c.line}`,
       msg: bad.r.kind === 'kept'
-        ? `「${c.raw}」:${ref.label} 時 ${c.target}:${bad.n} 那一行原封不動,現在在第 ${bad.r.to} 行 —— 引用沒跟著改(改成宣告名 / 段名,或 --fix-moved-cites 改成新行號)`
-        : `「${c.raw}」:${ref.label} 時 ${c.target}:${bad.n} 那一行被刪或改寫、而且位置變了 —— 引用要重新確認指的是什麼`,
+        ? `「${c.raw}」:${ref.label} 時 ${c.target}:${bad.n} 那一行原封不動,現在在第 ${bad.r.to} 行 —— 引用沒跟著改(改成宣告名 / 段名,或 --fix-moved-cites 改成新行號)${quoteNote}`
+        : `「${c.raw}」:${ref.label} 時 ${c.target}:${bad.n} 那一行被刪或改寫、而且位置變了 —— 引用要重新確認指的是什麼${quoteNote}`,
       cite: c, fix,
     })
   }
@@ -672,7 +694,7 @@ export function scanCites(root, { argv = [], env = process.env, fix = false } = 
       blamed += 1
       return { hunks: hunksSince(sha, c.target), label: `寫下這個引用的 ${sha.slice(0, 8)}` }
     }
-    moved = findMovedLineCites(cites, refOf)
+    moved = findMovedLineCites(cites, refOf, linesOf)
     baseNote = `(b) 對 ${baseLabel}:${diff.size} 個檔改過;這次變更才寫的引用 ${blamed} 個改拿寫下它的 commit 比`
   }
   if (fix) {
@@ -812,6 +834,15 @@ export function runSelftest() {
   const cite = (n, end = null, line = 1) => ({ from: 'f.md', line, index: 0, raw: end ? `t.tsx:${n}-${end}` : `t.tsx:${n}`, target: 't', n, end })
   const moved = findMovedLineCites([cite(5), cite(1), cite(5, null, 2), cite(10), cite(5, 6, 3)], (c) => (c.line === 2 ? null : { hunks, label: 'base' }))
   expect(moved.length === 3 && moved[0].fix?.[0] === 6 && moved[1].cite.n === 10 && moved[1].fix === null && moved[2].fix?.join() === '6,7', 'C6(b):位移紅且算出新行號、沒動的不紅、還沒提交的引用不比、被改寫的紅但不自動修、範圍兩端一起修')
+  // 引文定位:--fix-moved-cites 只把行號移到引文真的在的那一行;diff 推算會指錯行時以引文為準,找不到 / 多處就不改
+  const qLines = ['a', 'b', 'c', 'd', 'e', '', '第六行 唯一的句子', 'h', '重複句', '重複句']
+  const qCite = (quote, n = 5, end = null) => ({ from: 'f.md', line: 1, index: 0, raw: `t.tsx:${n}`, target: 't', n, end, quote })
+  const qMoved = (c) => findMovedLineCites([c], () => ({ hunks, label: 'base' }), () => qLines)[0]
+  expect(qMoved(qCite('唯一的句子'))?.fix?.join() === '7' && qMoved(qCite('重複句'))?.fix === null && qMoved(qCite('重複句'))?.msg.includes('2 行') && qMoved(qCite('不存在的字'))?.fix === null && qMoved(qCite('不存在的字'))?.msg.includes('整檔找不到'), 'C6(b)+引文:引文唯一在第 7 行 → 修成 7(不信 diff 推算的 6);多處 / 找不到 → 不修並指名原因')
+  // 錨點法的共用函式(scripts/lib/anchored-ref.mjs)自己的對照組一起跑:owner-claims 是它的第一個呼叫者,selftest 紅 = 這裡紅
+  { const anchored = runAnchoredRefSelftest(); expect(anchored.fails.length === 0, `anchored-ref selftest:${anchored.fails.join(' / ')}`) }
+  const inReach = 'scripts/gates/static/x-invariant.mjs'
+  expect(extractLineCites(inReach, '// @value-source: x.spec.md:3 「row」\n見 x.spec.md:3 「row」', resolveX).length === 1 && extractLineCites(from, '// @value-source: x.spec.md:3 「row」', resolveX).length === 1 && valueSourceScannedByReachability('scripts/lib/y.mjs') && valueSourceScannedByReachability('scripts/tools/token-twin-invariant.mjs') && !valueSourceScannedByReachability('scripts/generators/backlog.mjs') && !valueSourceScannedByReachability('scripts/tools/test-x.mjs'), 'C6:gate-reachability 讀得到的檔(閘腳本、scripts/lib)的 `@value-source:` 那一行不掃,同檔別行的一般引用照掃;範圍外(例 generators/backlog.mjs)的 @value-source 照舊判,不會變成沒人管')
   expect(applyMovedCiteFixes('見 t.tsx:5 與 t.tsx:5-6', [{ cite: { raw: 't.tsx:5-6', index: 12, n: 5, end: 6 }, fix: [6, 7] }, { cite: { raw: 't.tsx:5', index: 2, n: 5, end: null }, fix: [6] }]) === '見 t.tsx:6 與 t.tsx:6-7', 'C6 --fix-moved-cites:只改數字,範圍兩端都改,同一行兩處各改各的')
   expect(parseBlamePorcelain('0123456789abcdef0123456789abcdef01234567 3 5 1\nauthor a\n' + '0'.repeat(40) + ' 9 9\n').get(5) === '0123456789abcdef0123456789abcdef01234567' && /^0+$/.test(parseBlamePorcelain('0'.repeat(40) + ' 9 9\n').get(9)), 'C6(b):blame porcelain 讀得到「工作樹第幾行 → 哪個 commit 寫的」(全 0 = 還沒提交)')
   const namesOf = (q) => declaredNames(q, tree[q])
@@ -827,7 +858,7 @@ export function runSelftest() {
   const misquotedOf = (t) => findMisquotedLineCites(extractLineCites(from, t, resolveX), (q) => (q === from ? t : tree[q] ?? null), linesOf).map((p) => p.msg)
   expect(misquotedOf('見 x.spec.md:3「row」與 `x.spec.md:3`「 row 」').length === 0 && misquotedOf('見 x.spec.md:2-3「row」').length === 0, 'C6(e):引文在被引用的那一行(範圍)裡 → 0 筆(空白、標點、反引號不算差)') // @cite-fixture
   expect(misquotedOf('見 x.spec.md:1「row」').some((m) => m.includes('現在在第 3 行')) && misquotedOf('見 x.spec.md:3「欄位」').some((m) => m.includes('整檔找不到')), 'C6(e):行號偏了 → 紅並報現在第幾行;引文整檔沒有 → 紅') // @cite-fixture
-  expect(misquotedOf('// @value-source: x.spec.md:1「row」').length === 0 && misquotedOf('見 x.spec.md:1 之後「row」').length === 0, 'C6(e):@value-source 那一行歸 gate-reachability;引文沒緊接在行號後不判') // @cite-fixture
+  expect(misquotedOf('// @value-source: x.spec.md:1「row」').length === 1 && misquotedOf('見 x.spec.md:1 之後「row」').length === 0, 'C6(e):@value-source 那一行歸 gate-reachability;引文沒緊接在行號後不判') // @cite-fixture
   // C6(f):只看這次新增的行(addedLines);四種解析不到檔的行號寫法各紅一次,層名(L1–L9)、可解析的「檔名:行號」、沒新增的行、@cite-fixture 都不紅
   const unanchoredOf = (t, added = new Set([1])) => findNewUnanchoredLineRefs('z.tsx', t, added).length
   expect(unanchoredOf('canonical(spec L72)') === 1 && unanchoredOf('對齊 Range(:1068)') === 1 && unanchoredOf('ring-0 壓制照舊,spec:120') === 1 && unanchoredOf('textarea(本檔 :1454)') === 1 && unanchoredOf('家族區分(header-canonical.spec.md L23-30)') === 1, 'C6(f):新寫的「spec + L 行號」「(:行號)」「spec:行號」「本檔 :行號」「檔名 + 空格 + L 行號」各紅') // @cite-fixture
@@ -863,6 +894,17 @@ function main() {
     if (args.includes('--fix-moved-cites')) {
       const r = scanCites(root, { argv: args, env: process.env, fix: true })
       console.log(`C6 --fix-moved-cites:${r.baseNote};改了 ${r.fixed} 個「原封不動、只是位置變了」的行號引用`)
+      // 同一套錨點法修共用檔裡的引用(items.json landed.at / goal-coverage.json means.ref):只改行號提示、句子找不到或多處不猜。
+      // 共用檔只在合回點由協調者改(work-process「共用檔只交草稿」),所以要明寫 --include-shared 才寫檔,否則只報件數。
+      const shared = ['governance/backlog/items.json', 'governance/backlog/goal-coverage.json']
+      const sharedText = (p) => (existsSync(join(root, p)) ? readFileSync(join(root, p), 'utf8') : null)
+      for (const f of shared) {
+        const t = sharedText(f)
+        if (t === null) continue
+        const res = processRefsInJsonText(t, sharedText, { fix: args.includes('--include-shared'), unique: false })
+        if (args.includes('--include-shared') && res.fixed) writeFileSync(join(root, f), res.text)
+        console.log(`  ${f}:${args.includes('--include-shared') ? `改了 ${res.fixed} 處行號提示` : `${res.problems.filter((x) => /位移/.test(x)).length} 處行號提示已位移(加 --include-shared 才改)`};句子對不上 ${res.problems.filter((x) => !/位移|noAnchor/.test(x)).length}`)
+      }
       if (r.problems.length) { console.error(`還有 ${r.problems.length} 處要人工看(空行 / 超出檔尾 / 宣告不存在 / 那一行被刪或改寫):`); for (const p of r.problems) console.error(`    ${p.where}  ${p.msg}`); process.exit(1) }
       return
     }
