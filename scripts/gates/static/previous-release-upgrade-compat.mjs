@@ -329,7 +329,7 @@ async function main(argv) {
     console.error(`   ${result.previousVersion} 不是這一版綁的上一版(provider-lifecycle immutableHead = ${boundPreviousRelease()});升級只能一版一版走,這不是資料形狀的問題。`)
   } else if (!result.ok) {
     console.error('   這一版出貨的資料,上一版的程式讀不下 —— 消費端從上一版升上來會停在同一步。')
-    console.error('   改法:新欄位先讓上一版的程式收得下(讀法隨一版出貨),下一版才放進出貨的資料;fork manifest 的 hookViews 照 refresh-fork-launchers.mjs CONSUMER_HOOK_VIEW_KEYS 投影。')
+    console.error('   改法:新欄位先讓上一版的程式收得下(讀法隨一版出貨),下一版才放進出貨的資料;fork manifest 的 materializers 五組照 refresh-fork-launchers.mjs CONSUMER_MATERIALIZER_KEYS 投影(projectConsumerMaterializers)。')
   }
   return result.ok ? 0 : 1
 }
