@@ -28,12 +28,13 @@
   },
   "$defs": {
     "localChecks": {
-      "description": "BL-385(2) 本機檢查收據:在這一包最後一個 commit、乾淨的工作樹跑 node scripts/gates/static/ci-steps-for-changes.mjs --base=<包基底> --run --receipt=<檔>,把寫出的 JSON 原樣放進來(scripts/gates/static/ci-steps-for-changes.mjs buildReceipt)。scripts/gates/static/merge-point.mjs 交件(--check-draft)時要 head = 這個工作樹的 HEAD;合回(--apply)時要 head 已合進來;兩邊都要 dirty false、fails 0、exitCode 0,缺這一段就拒收(協調者自己的草稿在 manifest 寫 localChecksWaiver)。",
+      "description": "BL-385(2) 本機檢查收據:在這一包最後一個 commit、乾淨的工作樹跑 node scripts/gates/static/ci-steps-for-changes.mjs --base=<包基底> --run --package --receipt=<檔>(work-process.md「本機檢查」;不帶 --package 的完整收據是退路),把寫出的 JSON 原樣放進來(scripts/gates/static/ci-steps-for-changes.mjs buildReceipt)。scripts/gates/static/merge-point.mjs 交件(--check-draft)時要 head = 這個工作樹的 HEAD;合回(--apply)時要 head 已合進來;兩邊都要 dirty false、fails 0、exitCode 0 或 2;有「沒量到」(unmeasured)的只在收據記著有可讀回的 CI(placement.ciReadable)時收 —— 交 CI 量,否則拒收(沒有人會量它);缺這一段就拒收(協調者自己的草稿在 manifest 寫 localChecksWaiver)。",
       "type": "object",
       "additionalProperties": false,
       "required": ["tool", "base", "head", "dirty", "files", "steps", "ok", "fails", "skipped", "exitCode", "failed", "skippedSteps", "hookSuites"],
       "properties": {
         "tool": { "const": "ci-steps-for-changes --run" },
+        "mode": { "enum": ["package", "full"], "description": "package = ci-steps-for-changes --run --package(本機 / GitHub 照 scripts/lib/check-placement.mjs 從實測算,判 GitHub 的記成 SKIP「交 PR CI(--package)」;沒有可讀回的 CI 時全部本機);full 或沒寫 = 完整收據" },
         "base": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
         "head": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
         "dirty": { "type": "boolean" },
@@ -45,8 +46,15 @@
         "exitCode": { "type": "integer" },
         "failed": { "type": "array", "items": { "type": "string" } },
         "skippedSteps": { "type": "array", "items": { "type": "string" } },
+        "unmeasured": { "type": "integer", "minimum": 0, "description": "0.1.0-beta.167:沒量到的步數(儀器失效:缺前置、沙箱、高負載逾時 —— 不算過、不算紅;work-process.md「本機檢查」「量不到 ≠ 通過」)。舊收據沒有這一欄 = 0" },
+        "unmeasuredSteps": { "type": "array", "items": { "type": "string" }, "description": "沒量到的每一步與理由(<步驟>【<理由>】);merge-point 依 placement.ciReadable 判交 CI 量或要人看" },
+        "prepRuns": {
+          "description": "執行器自己跑的前置(ci-steps-for-changes AUTO_PREP:build:lib、build-storybook);沒跑就沒有這一欄",
+          "type": "array",
+          "items": { "type": "object", "additionalProperties": false, "required": ["command", "status", "seconds"], "properties": { "command": { "type": "string", "minLength": 1 }, "status": { "enum": ["OK", "FAIL"] }, "seconds": { "type": "number", "minimum": 0 } } }
+        },
         "hookSuites": {
-          "description": "BL-527:hook 測試那一步(ci.yml hooks-linux「Run the canonical hook test suite」)本機跑了哪幾支、各因改到哪個檔(work-process.md:32 只跑改到的那幾支);沒跑的列在 notRun,同一步的其餘部分另記一筆 SKIP 進 skippedSteps。沒有那一步 = 空陣列。",
+          "description": "BL-527:hook 測試那一步(ci.yml hooks-linux「Run the canonical hook test suite」)本機跑了哪幾支、各因改到哪個檔(work-process.md「本機檢查」只跑改到的那幾支);沒跑的列在 notRun,同一步的其餘部分另記一筆 SKIP 進 skippedSteps。沒有那一步 = 空陣列。",
           "type": "array",
           "items": {
             "type": "object",
@@ -71,6 +79,47 @@
               "notRun": { "type": "array", "items": { "type": "string", "pattern": "^test_[^/]+\\.sh$" } },
               "total": { "type": "integer", "minimum": 0 }
             }
+          }
+        },
+        "highLoad": {
+          "description": "BL-NEW-7(0.1.0-beta.167):負載超過核心數 2 倍(work-process.md「本機檢查」)的那幾步,各記開始→結束的 1 分鐘平均負載與核心數;這些步驟因逾時紅的,failed 那一筆帶【高負載逾時,低負載單格重跑再判】。沒有高負載的步驟就沒有這一欄(舊收據形狀不變)。",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["step", "load", "cores"],
+            "properties": {
+              "step": { "type": "string" },
+              "load": { "type": "array", "items": { "type": "number", "minimum": 0 }, "minItems": 2, "maxItems": 2 },
+              "cores": { "type": "integer", "minimum": 1 }
+            }
+          }
+        },
+        "timings": {
+          "description": "0.1.0-beta.167:逐步實跑秒數(只記真的跑了的;key = <job 名> › <步驟名>,同一步拆成幾筆時本包的那筆用這一步的鍵)。合回點由 agent-token-readback --record --receipts 記進合回點帳本,是 check-placement 的本機實測來源。舊收據沒有這一欄。",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["step", "key", "status", "seconds"],
+            "properties": {
+              "step": { "type": "string", "minLength": 1 },
+              "key": { "type": "string", "minLength": 1 },
+              "status": { "enum": ["OK", "FAIL"] },
+              "seconds": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        "placement": {
+          "description": "0.1.0-beta.167:分工依據 —— 讀了哪份合回點帳本、有沒有可讀回的 CI(沒量到的步驟交不交得出去也看它)、門檻秒數、依哪幾個合回點。舊收據沒有這一欄。",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ledger", "ciReadable", "thresholdSeconds", "basis"],
+          "properties": {
+            "ledger": { "type": "string", "minLength": 1 },
+            "ciReadable": { "type": "boolean" },
+            "thresholdSeconds": { "type": ["number", "null"] },
+            "basis": { "type": "array", "items": { "type": "string" } }
           }
         }
       }

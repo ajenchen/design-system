@@ -51,6 +51,11 @@
 //   node scripts/tools/agent-token-readback.mjs --session=<…> --record=<合回點代號> --version=<版號> \
 //     --packages=<包,包> --required-fixes=<包:數,包:數> --ci-run=<run id> --ci-first=<success|failure|…> [--ci-rounds=<到綠的 CI 輪數>]
 //     [--head=<這個合回點推到 PR、CI 讀回的 commit;省略 = HEAD>] [--assign=<代理 id 前綴>:<包名|coordinator>,…] [--since=<ISO>]
+//     [--receipts=<各包收據或草稿 JSON,逗號分隔(收據的 timings)>] [--runner-output=<沒有 timings 的舊收據:執行器輸出檔,逗號分隔>]
+//   後兩個 = 本機 / GitHub 分工的本機那一半實測(0.1.0-beta.167;判準與門檻住 scripts/lib/check-placement.mjs):記成這一筆的 placement
+//  { local: { 步驟鍵: [各包秒數] }, receipts }。CI 那一半(整合分支那一輪的牆鐘)不另讀:用同一筆裡 cost 包以 ciJobCost 寫的讀數
+//  (check-placement ledgerCiRound;holistic-review-167 P5)。ci-steps-for-changes --run --package 讀兩半判分工;
+//   lib/defense-health.mjs 每個合回點重算一次,換邊的列成 defense-health/check-placement/<合回點代號>(沒有未結待辦點名 → release:auto 停)。
 //   一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次,記一筆(可合回好幾包;CI 紅修正再推仍是同一筆,輪數用 --ci-rounds)。
 //   一筆帶 head 與 covers(上一筆之後到 head 為止這條分支上合回別的分支的 merge commit,從 git 算,lib/defense-health.mjs
 //   mergePointCovers);covers 是空的 = 這個 head 沒有帶進新的合回、不是新的合回點,不寫。M37 三問見 lib/defense-health.mjs 檔頭。
@@ -69,6 +74,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { branchMergeCommits, mergePointCovers } from '../lib/defense-health.mjs'
+import { placementProblems, placementRecord, receiptSeconds, runnerOutputSeconds } from '../lib/check-placement.mjs'
 
 export const LEDGER_PATH = 'governance/merge-points/ledger.json'
 export const TOKEN_FIELDS = ['input', 'output', 'cacheRead', 'cacheWrite']
@@ -573,6 +579,8 @@ export function validateLedger(ledger) {
   errors.push(...capsProblems(ledger.caps))
   const ids = new Set()
   const heads = new Set()
+  // 本機 / GitHub 分工的本機那一半實測(check-placement;舊的合回點沒有 = 沒記,有就要對)
+  ledger.merges.forEach((merge, index) => errors.push(...placementProblems(merge?.placement, `merges[${index}].placement`)))
   const covered = new Set()
   ledger.merges.forEach((merge, index) => {
     const where = `merges[${index}]`
@@ -658,7 +666,7 @@ export function capsProblems(caps) {
 }
 
 /** 合回點一筆(純函式):packages = groupByPackage 的結果裡被點名的那幾包;requiredFixes = { 包: 數 }。 */
-export function buildMergeEntry({ id, at, version, head = null, covers = [], groups, packageNames, requiredFixes, ciRunId, ciFirst, ciRounds = null, coordinator, coordinatorAgents = [], skills = [], contextCost = null }) {
+export function buildMergeEntry({ id, at, version, head = null, covers = [], groups, packageNames, requiredFixes, ciRunId, ciFirst, ciRounds = null, coordinator, coordinatorAgents = [], skills = [], contextCost = null, placement = null }) {
   const missing = packageNames.filter((name) => !groups.some((group) => group.name === name))
   const packages = packageNames.map((name) => {
     const group = groups.find((item) => item.name === name)
@@ -680,7 +688,7 @@ export function buildMergeEntry({ id, at, version, head = null, covers = [], gro
       requiredFixes: Number.isInteger(fixes) ? fixes : null,
     }
   })
-  return { entry: { id, at, version: version ?? null, head: head ?? null, covers: [...covers], packages, coordinator: coordinator ?? null, coordinatorAgents, skills, contextCost: contextCost ?? null, ci: { runId: ciRunId === null ? null : String(ciRunId), firstReadback: ciFirst, rounds: Number.isInteger(ciRounds) ? ciRounds : null } }, missing }
+  return { entry: { id, at, version: version ?? null, head: head ?? null, covers: [...covers], packages, coordinator: coordinator ?? null, coordinatorAgents, skills, contextCost: contextCost ?? null, ...(placement ? { placement } : {}), ci: { runId: ciRunId === null ? null : String(ciRunId), firstReadback: ciFirst, rounds: Number.isInteger(ciRounds) ? ciRounds : null } }, missing }
 }
 
 const fmt = (value) => (value === null || value === undefined ? '量不到' : Number(value).toLocaleString('en-US'))
@@ -798,12 +806,29 @@ async function main() {
     const covers = mergePointCovers(ledger, branchMergeCommits(git, ledger.trackFrom ?? null, headSha))
     if (covers === null) { console.error('✗ 合回點紀錄不寫:讀不到 origin/main..head 的 merge commit(要有 origin/main)'); process.exit(1) }
     if (!covers.length) { console.error(`✗ 合回點紀錄不寫:${headSha.slice(0, 8)} 之前沒有還沒記的合回 merge commit —— 不是新的合回點(同一個合回點只記一筆;CI 紅修正再推用 --ci-rounds)`); process.exit(1) }
+    // 本機 / GitHub 分工的本機那一半實測(check-placement):兩個參數都沒帶 = 這一筆不記(讀者把它當「沒有本機實測」)
+    const list = (value) => String(value || '').split(',').map((item) => item.trim()).filter(Boolean)
+    let placement = null
+    if (args.receipts || args['runner-output']) {
+      const samples = []
+      for (const file of list(args.receipts)) {
+        const seconds = receiptSeconds(JSON.parse(readFileSync(resolve(file), 'utf8')))
+        if (!seconds) { console.error(`✗ 合回點紀錄不寫:${file} 沒有逐步秒數(timings;舊收據改用 --runner-output 給執行器輸出)`); process.exit(1) }
+        samples.push(seconds)
+      }
+      for (const file of list(args['runner-output'])) {
+        const seconds = runnerOutputSeconds(readFileSync(resolve(file), 'utf8'))
+        if (!seconds) { console.error(`✗ 合回點紀錄不寫:${file} 認不出任何一行執行器的逐步結果`); process.exit(1) }
+        samples.push(seconds)
+      }
+      placement = placementRecord({ samples })
+    }
     const { entry, missing } = buildMergeEntry({
       id: String(args.record), at: new Date().toISOString(), version: args.version || null, head: headSha, covers, groups, packageNames, requiredFixes,
       ciRunId: args['ci-run'] ?? null, ciFirst: args['ci-first'] ?? null, ciRounds: args['ci-rounds'] === undefined ? null : Number(args['ci-rounds']),
       coordinator: coordinator ? { tokens: coordinator.tokens, since: window.since, until: window.until, models: coordinator.models, stops: coordinator.stops } : null, coordinatorAgents,
       skills: executions.map((item) => ({ skill: item.skill, at: item.firstAt, fresh: item.fresh, total: item.total, seconds: item.seconds })),
-      contextCost,
+      contextCost, placement,
     })
     const next = { ...ledger, merges: [...ledger.merges, entry] }
     const errors = validateLedger(next)

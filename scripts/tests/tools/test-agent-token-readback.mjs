@@ -210,6 +210,11 @@ test('合回點一筆 + 形狀驗證:找不到對話紀錄的包 → token 量�
   assert.match(validateLedger({ schemaVersion: 1, merges: [badCi] }).join('\n'), /firstReadback/)
   assert.match(validateLedger({ schemaVersion: 1, merges: [entry, entry] }).join('\n'), /重複/)
   assert.deepEqual(validateLedger({ merges: [] }), ['不是 { schemaVersion: 1, merges: [] }'])
+  // 本機 / GitHub 分工的本機那一半(placement = 各包收據逐步秒數,check-placement placementRecord);CI 那一半在 cost 包寫的 ciCost,不收進 placement
+  const withPlacement = { ...entry, placement: { local: { 'A › x': [2.5, 3.5] }, receipts: 2 } }
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [withPlacement] }), [], 'placement 形狀對 → 寫')
+  assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, placement: { local: { 'A › x': [] }, receipts: 1 } }] }).join('\n'), /merges\[0\]\.placement\.local「A › x」要是非空的秒數陣列/)
+  assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, placement: { ...withPlacement.placement, ci: { runId: '1' } } }] }).join('\n'), /不認得的欄位「ci」/, 'CI 讀數只有一份(ciCost),placement 不收第二份')
 })
 
 test('repo 裡真的合回點紀錄形狀對(寫入者與讀者共用這一份)', () => {

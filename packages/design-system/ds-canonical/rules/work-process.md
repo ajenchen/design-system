@@ -26,13 +26,18 @@
 
 ## 本機檢查
 
-各角色都照這段:只跑改到的檔在 CI 對應的檢查(`ci-steps-for-changes.mjs` 列;瀏覽器、安裝驗證、hook 全樹重播交 PR CI;下列優先),每支在最後一個 commit 跑一次。
+先判環境:main 有受保護的必過檢查,而且讀得到這個 PR 的檢查結果(`gh pr checks <PR>` 列得出來)= **有 CI**;任一不成立 = **無 CI**。
 
-- **--selftest**:改到閘的腳本、MUTANTS 或突變所改的原始碼才跑;跑它時,印「現行原始碼(selftest 基準」的閘不另跑判定。
-- **hook 測試**:只跑改到的那幾支(`npm run hooks:test -- test_x.sh`;改到共用 lib 或 registrations.json 就跑引用它的),全套只在 CI。
-- **governance:generate**:改到治理輸入才跑;其餘與核對、合回只跑 governance:check,有漂移才 generate。
-- **story 清單與 a11y 基線**:最後一次新增 / 改名 story 後重生一次。
-- **Storybook**:閘需要才建(腳本寫「這支閘不需要 storybook」的不建);建好後沒改過任何檔(含丟掉的改動)就重用。
+- **分工**:有 CI → 交件前本機只跑便宜而且只碰本包的(DS repo 專用:改到的測試與 `--selftest`、改到的 hook 測試、`governance:check`;使用端照下面 5 項),慢的、跨包的、要瀏覽器的交唯一 PR 的 GitHub CI 依改動選 job 跑(同一個裁決在哪裡先拿到就放哪裡)。合回點一次合一包、那一輪 CI 讀完才推下一包時,紅的就是那一包,不另交收據;無 CI → 本機跑完整檢查,用這個 repo 自己的指令。
+- **量不到 ≠ 通過**:儀器失效(缺前置、缺瀏覽器、沙箱、高負載逾時)量不到的,交件列「沒量到」,不算過也不默默略過;有 CI 交 CI 量,無 CI 明列給人看。
+- **使用端**:檢查就是 `npm run governance:check`、`typecheck`、`lint:imports`、`build`、`audit:a11y` 5 項(範本 `.github/workflows/audit.yml` 的 Verify consumer 跑同一組),本機全跑。
+- **收據**(DS repo 專用;使用端照上一條):幾包同一輪 CI 時各包交收據,只跑改到的檔在 CI 對應的檢查(`ci-steps-for-changes.mjs` 列),跑 `node scripts/gates/static/ci-steps-for-changes.mjs --base=<包基底> --run --package --receipt=<檔>`,本機 / GitHub 怎麼分由 `scripts/lib/check-placement.mjs` 從實測算,前置它自己跑。不帶 `--package` 是退路:無 CI、GitHub 停擺或要在本機重現 CI 紅燈時用。
+- **--selftest**(DS repo 專用):改到閘的腳本、MUTANTS 或突變所改的原始碼才跑;跑它時,印「現行原始碼(selftest 基準」的閘不另跑判定。
+- **hook 測試**(DS repo 專用):只跑改到的那幾支(`npm run hooks:test -- test_x.sh`;改到共用 lib 或 registrations.json 就跑引用它的),全套只在 CI。
+- **governance:generate**(DS repo 專用):改到治理輸入才跑;其餘與核對、合回只跑 governance:check,有漂移才 generate。
+- **story 清單與 a11y 基線**:最後一次新增 / 改名 story 後重生一次。DS repo 專用:axe 違規只由 CI 判(`verify-browser-a11y` 全掃、對照基線),本機不另跑。
+- **Storybook**(DS repo 專用):閘需要才建(腳本寫「這支閘不需要 storybook」的不建);建好後沒改過任何檔(含丟掉的改動)就重用。
+- **重檢查排隊**(DS repo 專用):一台機器同時只跑一張收據加一支其他超過 1 分鐘的檢查,先拿號,排第一而且拿到鎖才跑,跑完鎖與號都還(收據帶 `--lock-dir`,工具自己排);負載超過核心數 2 倍時的逾時記成沒量到。
 
 ## 合回點
 
@@ -57,6 +62,8 @@ v1(輕做法 = 實作者照規格實作並自驗、沒有審查,本檔再加第 
 - 回溯:代理花費 72.6% 用在流程工具。出處:`governance/planning/2026-11-20-work-process-evidence.md`
 
 v4:本機照 CI 跑一輪機器 294 分,CI 同一套 20 分 58 秒;9 條紅只有 2 條真紅,CI 同一個 job 也跑。出處:`governance/planning/2026-11-26-work-process-evidence-v4.md`
+
+v17:本機一包完整收據 4525.1 秒,依改動選 job 的 CI 一輪 19.2 分;本機收據的紅沒有一筆是 CI 抓不到的。出處:`governance/planning/2026-12-15-work-process-evidence-v17.md`
 
 ## 迭代
 
@@ -83,4 +90,4 @@ v4:本機照 CI 跑一輪機器 294 分,CI 同一套 20 分 58 秒;9 條紅只�
 | v13 | 2026-12-08 | 合回點工具收進 repo;第 7 點例外 | `governance/planning/2026-12-08-work-process-evidence-v13.md` |
 | v14 | 2026-12-09 | 合回點:草稿 PR 依改動選 job;合併前全套 | `governance/planning/2026-12-09-work-process-evidence-v14.md` |
 | v15 | 2026-12-11 | 目標覆蓋核對逐塊比組成欄 | `governance/planning/2026-12-11-work-process-evidence-v15.md` |
-| v17 | 2026-12-15 | 瀏覽器、安裝驗證、hook 重播交 PR CI;派工前查手寫檔交集 | `governance/planning/2026-12-15-work-process-evidence-v17.md` |
+| v17 | 2026-12-15 | 本機檢查先判有無 CI、照實測分工、量不到列沒量到、使用端 5 項;派工前查手寫檔交集 | `governance/planning/2026-12-15-work-process-evidence-v17.md` |

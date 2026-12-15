@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#多包 / 多步工作流程 「本檔是多包 / 多步工作流程的唯一住處」 sha:6a1f85fab8e9
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#多包 / 多步工作流程 「本檔是多包 / 多步工作流程的唯一住處」 sha:e6919a73b6e7
  * @implements-reviewed 2026-12-08: 住處 v13 在第 7 點例外加「`scripts/gates/static/merge-point.mjs` 除外」、「合回點」加一段「各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿」(BL-321);仍是多包 / 多步工作流程的唯一住處,新引用路徑照 W 系列查存在,本檔 W1–W6 的判定不用改
  * @implements-reviewed 2026-12-09: 住處 v14 只改「合回點」一句(「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」,BL-340)與版本紀錄一列;仍是多包 / 多步工作流程的唯一住處,本檔 W1–W6 的判定不用改
  * @implements-reviewed 2026-12-11: 住處 v15 只在「合回點」的目標覆蓋核對加一句(逐塊比組成欄與規劃原句,BL-421)與版本紀錄一列;仍是多包 / 多步工作流程的唯一住處,判定不改。
- * @implements-reviewed 2026-12-15: 住處 v17 改「本機檢查」一句(「瀏覽器、安裝驗證、hook 全樹重播交 PR CI」)、刪 axe 一句、「合回點」共用檔那一句加派工前查交集與交件前先合最新 HEAD、版本紀錄一列;仍是唯一住處,新引用路徑照 W5 查存在,本檔 W1–W6 判定不用改
+ * @implements-reviewed 2026-12-15: 住處 v17 改「本機檢查」整段(「先判環境」、有 CI / 無 CI 分工、量不到列「沒量到」、使用端 5 項、DS repo 專用標記)、「合回點」共用檔那一句加派工前查交集與交件前先合最新 HEAD、版本紀錄一列;仍是唯一住處,新引用路徑(scripts/lib/check-placement.mjs)照 W5 查存在,本檔 W1–W6 判定不用改
  * @implements packages/design-system/ds-canonical/rules/work-process.md#迭代 「本檔每次載入、啟動面都指向、別處不重述、已退場說法不回流、引用路徑存在、「依據」段的數字在證據檔逐字出現。」 sha:75b37d83d257
  * @gate-contract
  *   保證: 多包 / 多步工作流程只有一個住處 packages/design-system/ds-canonical/rules/work-process.md,而且它每次對話都載入

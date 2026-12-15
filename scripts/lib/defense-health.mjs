@@ -45,6 +45,7 @@ import { candidateMutantSources, formatOverlapLines, jobFamily, measureOverlap, 
 import { failureClassFindings, formatFailureClassCoverageLines, readFailureClassCoverage as readFailureClassCoverageAt } from './failure-class-coverage.mjs'
 import { FROZEN_LIST_DUE_KEY, locateList, splitListId } from './frozen-list-due.mjs'
 import { createGitPathReader } from './git-path-at-rev.mjs'
+import { PLACE_LABEL, placementFindings } from './check-placement.mjs'
 // release-orchestrator.mjs 從這裡一併匯入(不在它檔頭另加一行:那支檔被其他檔以行號引用,加行會讓引用移位)
 export { readFailureClassCoverage } from './failure-class-coverage.mjs'
 
@@ -304,7 +305,11 @@ export function classifyMergePoints(ledger, { streak = DEFENSE_ESCALATE_NON_GREE
   if (lastCi.length === streak && lastCi.every((value) => value !== 'success')) {
     findings.push({ kind: 'merge-point', key: `${FINDING_KEY_PREFIX}merge-point/ci-first-red`, detail: `CI 第一次讀回連續 ${streak} 個合回點沒綠:${lastCi.join(' → ')}` })
   }
-  return { ok: true, findings, trend: trend.slice(-5) }
+  // 本機 / GitHub 分工(0.1.0-beta.167;判準與門檻住 lib/check-placement.mjs):每個合回點用最新實測重算,換邊的那幾步列成一項
+  //(鍵 defense-health/check-placement/<合回點代號>;只列出,規則文字由下一版照實測落地)
+  const placement = placementFindings(ledger.merges)
+  findings.push(...placement.findings)
+  return { ok: true, findings, trend: trend.slice(-5), placement: { latest: placement.latest, changes: placement.changes, ciReadable: placement.now.ciReadable, threshold: placement.now.threshold?.seconds ?? null, local: placement.now.local.size } }
 }
 
 /**
@@ -989,6 +994,11 @@ export function formatDefenseHealthLines(health) {
     const fmt = (value) => (Number.isFinite(value) ? value.toLocaleString('en-US') : '量不到')
     lines.push(`   ⓘ 合回點趨勢(${MERGE_POINT_LEDGER},最近 ${merges.trend.length} 個;token = 新處理的 / 四項合計):` +
       merges.trend.map((point) => `${point.id} ${fmt(point.fresh)} / ${fmt(point.total)}、產品類 ${point.productShare === null ? '量不到' : `${point.productShare}%`}、必修 ${fmt(point.requiredFixes)}、CI 首讀 ${point.ciFirst ?? '量不到'}${point.ciRounds === null ? '' : `(到綠 ${point.ciRounds} 輪)`}`).join(' → '))
+  }
+  const place = merges?.ok ? merges.placement : null
+  if (place) {
+    lines.push(`   ${place.changes.length ? '🔴' : 'ⓘ'} 本機 / GitHub 分工(lib/check-placement.mjs):${place.ciReadable ? `門檻 ${place.threshold ?? '量不到'} 秒、有本機實測的 ${place.local} 步` : '帳本沒有可讀回的 CI → 全部本機'}` +
+      (place.changes.length ? `;合回點「${place.latest}」改判 ${place.changes.length} 步:${place.changes.slice(0, 5).map((c) => `${c.key}(${PLACE_LABEL[c.from]}→${PLACE_LABEL[c.to]})`).join('、')}${place.changes.length > 5 ? ' …' : ''}` : ''))
   }
   lines.push(...formatCheckLedgerLines(health?.checkLedger, health))
   lines.push(...formatAdapterFailureLines(health?.adapterFailures), ...formatConsumerReportLines(health?.consumerReports), ...formatUserFollowupLines(health?.userFollowups))

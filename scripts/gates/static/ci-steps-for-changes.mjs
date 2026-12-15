@@ -1,7 +1,12 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的檔在 CI 對應的檢查(`ci-steps-for-changes.mjs` 列」 sha:f1135847fa22
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的那幾支(`npm run hooks:test -- test_x.sh`;改到共用 lib 或 registrations.json 就跑引用它的),全套只在 CI」 sha:25a0be04ffc8
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的檔在 CI 對應的檢查(`ci-steps-for-changes.mjs` 列」 sha:bcc9fc0953f3
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「有 CI → 交件前本機只跑便宜而且只碰本包的」 sha:bcc9fc0953f3
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的那幾支(`npm run hooks:test -- test_x.sh`;改到共用 lib 或 registrations.json 就跑引用它的),全套只在 CI」 sha:bcc9fc0953f3
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「不算過也不默默略過」 sha:bcc9fc0953f3
+ * @implements-reviewed 2026-12-15: 「本機檢查」v17 第二版拿掉「每支在最後一個 commit 跑一次」與「非瀏覽器全跑、瀏覽器只跑腳本」,改成先判有無 CI、
+ *   「有 CI → 交件前本機只跑便宜而且只碰本包的」(--package 照 lib/check-placement.mjs 從實測算)、「無 CI → 本機跑完整檢查」(不帶 --package),
+ *   加「量不到 ≠ 通過」(本檔 instrumentFailure / UNMEASURED、AUTO_PREP)與「前置它自己跑」;hook 那一句一字未改(判定不用改)
  * @gate-contract
  *   保證: --fan-in(必過檢查 Verify 的判定):綠 ⇔ ci-scope 成功、輸出讀得懂,而且每個上游 job 要嘛 success、要嘛正好是 ci-scope 點名
  *         「依改動略過」而且結果真的是 skipped(逐個印理由);--full-suite(必過檢查 Full suite 的判定,BL-340 選項 B):mode = full 那一輪
@@ -24,7 +29,7 @@
  *   合併前 exact head 一定要有一次全套綠(不是約定):scripts/lib/ci-full-suite.mjs 的 classifyFullSuite(release:auto 的 pr-checks 完成條件
  *   exact-head-full-ci-green,infra/governance/release-workflow.json)。
  *
- * 為什麼:work-process.md「本機檢查」要各角色「只跑改到的檔在 CI 對應的檢查」,但「對應」一直由人憑直覺判 ——
+ * 為什麼:work-process.md「本機檢查」要交件前在本機跑改到的檔對應的檢查(有 CI 只跑便宜且只碰本包的、無 CI 全跑),但「對應」一直由人憑直覺判 ——
  * 0.1.0-beta.158 一天內 PR CI 紅了五次都是本機沒跑到的步驟(gate-control-group / audit-gate-meta-test-coverage /
  * exemption-expiry / layout-body-edges ×2;量測與同任務對照見 governance/planning/2026-12-02-work-process-evidence-v9.md)。
  * 這支把「對應」換成機械讀法:讀 .github/workflows/ci.yml 每一步的指令,找出每一行指令實際執行的腳本
@@ -52,28 +57,36 @@
  *   node scripts/gates/static/ci-steps-for-changes.mjs --json                機器可讀(每一步的 job / 名稱 / 指令 / 為什麼列)
  *   node scripts/gates/static/ci-steps-for-changes.mjs --run [--job=a,b] [--log-dir=<dir>] [--receipt=<檔>]
  *                                                               照清單在本機實跑(BL-283;見下方 runUnits):逐步 OK / FAIL / SKIP + 日誌路徑(FAIL 那步另印失敗摘要,BL-495),
- *                                                               最後印失敗數,有失敗 exit 1。--run 可以跟 --files / --base / --head 一起用,不跟 --json 一起用
+ *                                                               最後印失敗數與沒量到數:有失敗(或跑到一半工作樹變了)exit 1;沒有失敗但有沒量到、又沒有可讀回的 CI → exit 2(沒有人會量它,要人看);其餘 exit 0。
+ *                                                               --run 可以跟 --files / --base / --head 一起用,不跟 --json 一起用。
+ *                                                               沒量到(UNMEASURED,work-process.md「本機檢查」「量不到 ≠ 通過」):環境前提不成立、前置建失敗、高負載逾時、日誌最後 INSTRUMENT_TAIL 行
+ *                                                               有儀器失效的字樣(INSTRUMENT_SIGNATURE;instrumentFailure 純函式)—— 不算過、不算紅,進收據的 unmeasuredSteps。
+ *                                                               前置(AUTO_PREP:build:lib、build-storybook)在第一個要它的步驟前自己跑一次(建好後重凍指紋;建失敗 → 要它的步驟沒量到);
+ *                                                               npm_config_cache 沒指定就放暫存區(家目錄 npm 快取在沙箱不可寫 = 儀器失效,不是被測物的錯)
  *                                                               --receipt(BL-385(2),要搭 --base):把結果寫成本機檢查收據(buildReceipt;形狀 = scripts/schemas/shared-drafts.schema.json
  *                                                               的 $defs/localChecks),原樣放進共用檔草稿的 localChecks —— merge-point --check-draft / --apply 缺收據或有紅就拒收
- *                                                               本機範圍 = work-process.md「本機檢查」(v17;runnerUnits):瀏覽器步驟、安裝驗證、hook 全樹重播交 PR CI(ciDelegated;
- *                                                               CI 每輪照跑,本機不重跑);只在 CI 有的輸入
- *                                                              (CI_ONLY 行、CI_ONLY_ENV、同 job 前一步的 tmp/ 產物、uses: 簽出的資料夾)也 SKIP。每個 SKIP 寫理由、進收據的 skippedSteps(沒驗 ≠ 過)
+ *                                                               本機範圍 = work-process.md「本機檢查」(runnerUnits):只在 CI 有的輸入(CI_ONLY 行、CI_ONLY_ENV、同 job 前一步的 tmp/ 產物、
+ *                                                               uses: 簽出的資料夾)SKIP;每個 SKIP 寫理由、進收據的 skippedSteps(沒驗 ≠ 過)。不帶 --package = 完整收據:其餘全部跑。
+ *                                                               --package(0.1.0-beta.167):每一筆照 scripts/lib/check-placement.mjs 判本機 / GitHub —— 輸入是合回點帳本的實測(--ledger=<檔> 換一份預覽)、
+ *                                                               要不要瀏覽器、會不會跨包(lineCross / plan 的整步理由 / hook 全套);判 GitHub 的記成 SKIP「交 PR CI(--package)」。帳本沒有
+ *                                                               可讀回的 CI → 全部本機(= 完整檢查)。收據的 timings 逐步記秒數(下一個合回點的本機實測)、placement 記分工依據
  *                                                               環境前提(ENV_PREREQS;probeLocalEnvironment 探一次、envPrereqNeeds 逐支腳本判):這台機器缺某步需要的前提
- *                                                              (stderr 被系統憑證訊息污染 / node_modules 是捷徑 / 缺 lock 對得上的 Playwright headless shell)→ SKIP「由 CI 判」;前提成立照跑
- *                                                               hook 測試(BL-527;work-process.md:32;selectHookSuites):ci.yml 的 npm run hooks:test(全套)本機改成只跑引用改到的檔的那幾支
+ *                                                              (stderr 被系統憑證訊息污染 / node_modules 是捷徑 / 缺 lock 對得上的 Playwright headless shell)→ 沒量到(UNMEASURED;有 CI 由 CI 判);前提成立照跑
+ *                                                               hook 測試(BL-527;work-process.md「本機檢查」;selectHookSuites):ci.yml 的 npm run hooks:test(全套)本機改成只跑引用改到的檔的那幾支
  *                                                              (npm run hooks:test -- test_x.sh …),其餘記成同一步的另一筆 SKIP;收據的 hookSuites 寫跑了哪幾支、各因哪個檔。
  *                                                               全套:runner 或它用的檔、選測試的程式本身(本檔的 import 閉包)、ci.yml 這一行 / job 環境 / 別名 / 共用設定改了
  * 印出來的「本機指令」照 CI 原文(--run 的 hook 測試例外,見上一段);帶 matrix 變數($SHARD 等)的行另外給一行不分片的跑法(本機一次跑完同一份判定)。
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmdirSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
+import { cpus, loadavg, tmpdir } from 'node:os'
 import { dirname, join, normalize, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib/ci-job-names.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { classifyStep, GITHUB, LOCAL, measurementsOf, PLACEMENT_LEDGER, stepKey } from '../../lib/check-placement.mjs'
 import { formatSummary, TRUST_SETTINGS_NOISE } from '../../lib/output-summary.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -191,20 +204,22 @@ const RUN = args.includes('--run')
 const SCOPE = args.includes('--scope')
 const FAN_IN = args.includes('--fan-in')
 const FULL_SUITE = args.includes('--full-suite')
-const FLAGS = { '--json': 'json', '--run': 'run', '--scope': 'scope', '--fan-in': 'fan-in', '--full-suite': 'full-suite', '--ci': 'ci' }
+const PACKAGE_ONLY = args.includes('--package')
+const FLAGS = { '--json': 'json', '--run': 'run', '--scope': 'scope', '--fan-in': 'fan-in', '--full-suite': 'full-suite', '--ci': 'ci', '--package': 'package' }
 /** 參數寫法封閉(回錯誤訊息或 null):空白分隔、不認得的旗標、重複、空值都算錯 —— 寫錯時默默改用預設範圍 = 列出另一段改動的步驟 */
 export function argProblems(list) {
   const seen = new Set()
   for (const a of list) {
-    const m = /^--(base|head|files|job|log-dir|receipt)=(.+)$/.exec(a)
+    const m = /^--(base|head|files|job|log-dir|receipt|lock-dir|ledger)=(.+)$/.exec(a)
     const key = m ? m[1] : FLAGS[a] ?? null
-    if (!key) return `不認得的參數「${a}」(只收 --base=<ref> / --head=<ref> / --files=<a,b> / --json / --run / --job=<a,b> / --log-dir=<dir> / --receipt=<檔> / --scope [--ci] / --fan-in / --full-suite;值要用 = 接,不收空白分隔)`
+    if (!key) return `不認得的參數「${a}」(只收 --base=<ref> / --head=<ref> / --files=<a,b> / --json / --run / --job=<a,b> / --log-dir=<dir> / --receipt=<檔> / --lock-dir=<dir> / --package [--ledger=<檔>] / --scope [--ci] / --fan-in / --full-suite;值要用 = 接,不收空白分隔)`
     if (seen.has(key)) return `參數重複:--${key}`
     seen.add(key)
   }
   if (seen.has('files') && (seen.has('base') || seen.has('head'))) return '--files 不能跟 --base / --head 一起用'
   if (seen.has('run') && seen.has('json')) return '--run 不能跟 --json 一起用(--json 只列、--run 實跑)'
-  for (const k of ['job', 'log-dir', 'receipt']) if (seen.has(k) && !seen.has('run')) return `--${k} 只能跟 --run 一起用`
+  for (const k of ['job', 'log-dir', 'receipt', 'lock-dir', 'package']) if (seen.has(k) && !seen.has('run')) return `--${k} 只能跟 --run 一起用`
+  if (seen.has('ledger') && !seen.has('package')) return '--ledger 只能跟 --package 一起用(換一份合回點帳本算分工;預覽用)'
   // 收據要寫明包基底(BL-385(2)):沒有 --base 就是「與 origin/main 的分岔點」,包的範圍說不清;--job 只跑一部分不能當整包的收據
   if (seen.has('receipt') && !seen.has('base')) return '--receipt 要搭 --base=<包基底>(收據要寫明這一包從哪裡起算)'
   if (seen.has('receipt') && seen.has('job')) return '--receipt 不能跟 --job 一起用(只跑幾個 job 不是整包的本機檢查)'
@@ -692,19 +707,26 @@ export function ciSteps(doc, { keepPrep = false } = {}) {
       const workingDirectory = step['working-directory'] ?? job?.defaults?.run?.['working-directory'] ?? null
       // 前置 = 它等的 job 的準備步驟 + 自己的;artifact 打包 / 還原那兩行不列(本機沒有 artifact,前一段的建置就是它的本機等價)
       const prep = [...new Set([...upstreamSteps, ...jobSteps].flatMap((s) => commandLines(s.run).filter((l) => PREP.some((re) => re.test(l)) && !ARTIFACT_TRANSPORT.test(l))))]
+      // 照步驟算(0.1.0-beta.167,判法在 stepPrep):整步都是準備的步驟(它等的 job 的、自己 job 的)= 每一步都要;
+      // 夾在檢查步驟裡的準備行(verify-static「Verify the shipped Storybook manifest」第一行 build-storybook)只給讀得到它產出的那幾行
+      const prepLines = (x) => commandLines(x.run).filter((l) => PREP.some((re) => re.test(l)) && !ARTIFACT_TRANSPORT.test(l))
+      const wholePrep = (x) => { const all = commandLines(x.run); return all.length > 0 && all.every((l) => PREP.some((re) => re.test(l))) }
+      const prepFixed = [...new Set([...upstreamSteps, ...jobSteps.filter(wholePrep)].flatMap(prepLines))]
+      const prepEmbedded = [...new Set(jobSteps.filter((x) => typeof x.run === 'string' && !wholePrep(x)).flatMap(prepLines))].filter((l) => !prepFixed.includes(l))
       // 同一個 job 的 uses: 步驟簽出到的資料夾(actions/checkout with.path;例 verify-authority-candidate 的 trusted / candidate):只在 CI 有
       const checkoutDirs = jobSteps.filter((s) => typeof s.uses === 'string' && typeof s.with?.path === 'string').map((s) => ({ dir: s.with.path.replace(/\/+$/, ''), by: `${s.name ?? s.uses}(${s.uses},path: ${s.with.path})` }))
-      steps.push({ job: jobKey, jobName: job.name ?? jobKey, matrix, if: step.if ?? null, step: step.name ?? '(沒有名字)', commands, buildsStorybook, browser, functions: shellFunctions(step.run), env: step.env ?? null, jobEnv: job?.env ?? null, workingDirectory, prep, checkoutDirs })
+      steps.push({ job: jobKey, jobName: job.name ?? jobKey, matrix, if: step.if ?? null, step: step.name ?? '(沒有名字)', commands, buildsStorybook, browser, functions: shellFunctions(step.run), env: step.env ?? null, jobEnv: job?.env ?? null, workingDirectory, prep, prepFixed, prepEmbedded, checkoutDirs })
     }
   }
   return steps
 }
 
-export function plan(files, steps, self = { changedLines: new Set(), changedJobs: new Set(), changedAliases: new Set(), pkgGlobal: false }) {
+/** shell 結構行(迴圈 / 條件 / 變數設定):這種步驟的行彼此相依,只能整步跑 */
+export const SHELL_LINE = (line) => /^(for|do|done|if|then|fi|else|while|case|esac|export|set|echo|test|\[|\]|\{|\})\b/.test(line) || /^[A-Z_][A-Z0-9_]*=/.test(line)
+export function plan(files, steps, self = { changedLines: new Set(), changedJobs: new Set(), changedAliases: new Set(), pkgGlobal: false }, { inHookClosure = null } = {}) {
   const global = files.filter((f) => GLOBAL.some((re) => re.test(f)))
   if (self.pkgGlobal) global.push('package.json(scripts 以外的欄位)')
   const productInputs = files.filter((f) => PRODUCT_INPUTS.some((re) => re.test(f)))
-  const SHELL = (line) => /^(for|do|done|if|then|fi|else|while|case|esac|export|set|echo|test|\[|\]|\{|\})\b/.test(line) || /^[A-Z_][A-Z0-9_]*=/.test(line)
   const picked = []
   for (const s of steps) {
     // 整步都要跑的理由(這一步 / 這個 job 在 ci.yml 裡改了、共用設定、瀏覽器 job 遇到產品建置輸入改動、步驟裡有 shell 迴圈)
@@ -719,7 +741,7 @@ export function plan(files, steps, self = { changedLines: new Set(), changedJobs
     // shell 結構行(if / for / export / VAR=…)也判(BL-340:以前整行跳過,`export X=$(node scripts/y.mjs)` 的腳本就漏了);只是搬資料的行不產生理由
     const lines = []
     const scriptFiles = new Set()
-    const hasShell = s.commands.some(SHELL)
+    const hasShell = s.commands.some(SHELL_LINE)
     for (const line of s.commands) {
       const r = readsOfLine(line, s.functions)
       r.files.forEach((f) => scriptFiles.add(f))
@@ -731,12 +753,15 @@ export function plan(files, steps, self = { changedLines: new Set(), changedJobs
       if (r.whole.length && files.length) why.add(`掃整個 repo(${r.whole.join(', ')} 呼叫 git ls-files 不帶路徑):任何新增 / 改名 / 刪除 / 內容改動都可能影響`)
       if (r.unknown.length) why.add(`這一行有對不出它讀什麼的指令(${r.unknown.slice(0, 2).join(' / ')}),無法精確對應 —— 保守列出`)
       if (files.length && r.changeDriven) why.add('這一行自己依改到的檔挑要跑哪幾支(BL-291)—— 改到任何檔都列,挑選在執行時做')
+      // cisteps 草稿 BL-NEW-1(0.1.0-beta.167 placement):run-all.sh 的範圍只到 hook 樹;hook 呼叫的 repo 腳本(run-provider-hook.mjs、
+      // provider-hook-output-transport.mjs …)單獨改了也要列 —— 執行時 selectHookSuites 照樣只挑引用到它的那幾支
+      if (line === HOOK_SUITE_LINE && inHookClosure) for (const f of files) if (inHookClosure(f)) why.add(`${HOOK_CLOSURE_REASON}${f}`)
       if (why.size) lines.push({ line, why: [...why] })
     }
     if (!whole.size && !lines.length) continue
     const commands = whole.size || hasShell ? s.commands : lines.map((l) => l.line)
     const reasons = [...whole, ...new Set(lines.flatMap((l) => l.why))]
-    picked.push({ ...s, commands, allCommands: s.commands, scripts: [...scriptFiles], reasons })
+    picked.push({ ...s, commands, allCommands: s.commands, scripts: [...scriptFiles], reasons, wholeReasons: [...whole] })
   }
   return { files, global, picked }
 }
@@ -1044,29 +1069,45 @@ export function localCommand(line) {
 // GITHUB_BASE_REF=main(PR 那一輪的事件環境:跟合併基底比的閘 —— story-layer-drift-invariant.mjs baseCandidates —— 在 CI=true 又沒有它時退回 HEAD^,
 // 只比最後一個 commit:一包多個 commit 時,判定改在前一個 commit、宣告改在最後一個 commit 就假紅;0.1.0-beta.162 ci2 收據實測。PR 一律開往 main)。
 // 不照的地方:`${{ … }}` 的 env 不帶(本機沒有那個值);matrix 變數那一段照 localCommand 拿掉(本機不分片,一次跑完同一份判定);
-// 準備步驟(裝依賴 / build:lib / build-storybook / 裝 Chromium)不跑,開頭列成「前置」要先自己做過;
+// 準備步驟:build:lib / build-storybook 由 runUnits 在第一個要它的步驟前自己跑(AUTO_PREP);裝依賴 / 裝 Chromium 不跑,要先做過(缺了是環境前提 → 沒量到);
 // 含「只在 CI」行(CI_ONLY)的步驟整步標 SKIP、列在最後 —— 沒驗 ≠ 過,不算進 OK,也不默默拿掉那幾行跑剩下的。
 
 /** env 裡的字面值(`${{ … }}` 的不帶) */
 export const literalEnv = (env) => Object.fromEntries(Object.entries(env ?? {}).filter(([, v]) => !/\$\{\{/.test(String(v))).map(([k, v]) => [k, String(v)]))
 
 /**
- * 本機不跑、交 PR CI 判的步驟(BL-NEW-1 → work-process.md v17「本機檢查」:瀏覽器、安裝驗證、hook 全樹重播交 PR CI)。
- * 依據(實測,出處 governance/planning/2026-12-15-work-process-evidence-v17.md):這三類本機比 CI 同一步慢 4–14 倍(負載 25–127、各包同時跑),
- * 在本機每張收據 14–35 分;CI 每輪照跑(hooks-ci-replay / pack-release-candidate / verify-fresh-consumer 不依改動略過;
- * 瀏覽器 job 依同一份對照選、合併前 exact head 全套),紅了訊息指名閘 / story / hook / 檔,協調者照改到那個檔的 commit 對回是哪一包。
- * 品質前提:只拿掉本機的重複,CI 的判定一格不少。瀏覽器 = 必需瀏覽器的 job(GOVERNANCE_BROWSER_REQUIRED=1,含 axe 全掃);
- * 其餘以 job 鍵點名(測試逐鍵確認 ci.yml 真的有,量具拿得到資料)。hook 測試全套另見 selectHookSuites(本機只跑改到的那幾支)。
+ * --package 的分工(work-process.md「本機檢查」):判準、門檻與理由只住 scripts/lib/check-placement.mjs;這裡只算它要的輸入。
+ * 取代 v17 寫死的交 CI 名單(hooks-ci-replay / pack-release-candidate / verify-fresh-consumer + 瀏覽器):協調者 2026-12-15 轉 user 原話
+ *「會自動合理判準何時該放入 GitHub 何時本機？未來也會自動？」—— 名單換成每一行讀什麼(readsOfLine)與實測秒數。
  */
-export const CI_DELEGATED_JOBS = Object.freeze({
-  'hooks-ci-replay': 'hook 全樹重播',
-  'pack-release-candidate': '安裝驗證(打包 → 全新消費端安裝 → 建置)',
-  'verify-fresh-consumer': '安裝驗證(全新消費端安裝)',
-})
-/** 純函式:一步該不該交 PR CI → 理由或 null */
-export function ciDelegated(s) {
-  const what = s.browser ? '瀏覽器步驟' : CI_DELEGATED_JOBS[s.job]
-  return what ? `交 PR CI 判:${what}本機不跑(work-process.md「本機檢查」;CI 每輪照跑,紅了照指名的檔對回是哪一包)` : null
+/** 讀了會跨包的準備產出:Storybook 建置把每一包的 story 編成一份(清單 / llms.txt / 建置資訊),讀它的行的裁決含別包的改動 */
+export const WHOLE_TREE_PREP = Object.freeze(['npm run build-storybook'])
+/** 共用檔:各包只交草稿、合回時才套(= scripts/gates/static/merge-point.mjs 的 SHARED_DRAFT_FILES;不 import 它免得選 hook 測試的閉包變大,測試逐項比對) */
+export const SHARED_DRAFT_INPUTS = Object.freeze(['governance/backlog/items.json', 'packages/design-system/ds-changes.json', 'governance/backlog/goal-coverage.json'])
+/**
+ * 純函式:一行指令會不會跨包(裁決的輸入超出本包改動)→ 理由或 null。掃整個 repo / 對不出讀什麼 / 讀共用檔 / 讀 Storybook 建置。
+ * 錨:0.1.0-beta.166 整合分支 677f4612 的 R1 BL-527(待辦回寫要等草稿合回才套)與 C6(引用指到待辦正本的行號被別包推移)都是讀共用檔的行。
+ */
+export function lineCross(line, s, { closureOf = null, readText = null } = {}) {
+  const r = readsOfLine(line, s.functions ?? new Set())
+  if (r.whole.length) return `掃整個 repo(${r.whole.join(', ')})`
+  if (r.unknown.length) return `對不出它讀什麼(${r.unknown[0]})`
+  const shared = SHARED_DRAFT_INPUTS.filter((f) => footprintHit(f, r.fp))
+  if (shared.length) return `讀共用檔 ${shared.join('、')}(各包只交草稿、合回時才套)`
+  const prep = stepPrep(s, { closureOf, readText, commands: [line] }).filter((l) => WHOLE_TREE_PREP.includes(l))
+  if (prep.length) return `讀 ${prep.join('、')} 的產出(每一包的 story 編成一份)`
+  return null
+}
+/**
+ * 純函式(分工的閘用):這一步在 PR 上會不會跑 —— workflow 有 pull_request 觸發,job / 步驟的 if 沒有限定成別的事件或 ref。
+ * 依改動選 job 的條件(ci-scope)算會跑:改到它的時候跑,合併前 exact head 全套。分到 GitHub 的步驟這裡回 false = 兩邊都沒有。
+ */
+export function runsOnPullRequest(doc, s) {
+  const on = doc?.on
+  const pr = typeof on === 'string' ? on === 'pull_request' : Array.isArray(on) ? on.includes('pull_request') : Boolean(on && Object.hasOwn(on, 'pull_request'))
+  if (!pr) return false
+  const conditions = [doc?.jobs?.[s.job]?.if, s.if].filter((c) => c !== undefined && c !== null).map(String)
+  return !conditions.some((c) => /github\.event_name\s*==\s*'(?!pull_request')|github\.event_name\s*!=\s*'pull_request'|github\.ref\s*==/.test(c))
 }
 
 /** env 值是只在 CI 有的東西(上游 job 結果 needs、runner.temp)→ 這一步本機沒有輸入(同 CI_ONLY 的 $RUNNER_TEMP 那一族) */
@@ -1076,7 +1117,7 @@ export const CI_ONLY_ENV = /\$\{\{\s*(?:toJSON\(\s*needs\s*\)|needs\.|runner\.te
  * 本機環境前提(BL-385(2);派工環境 = 沙箱 + 捷徑 node_modules 的工作樹,0.1.0-beta.162 ci2 收據三步必紅)。
  * 步驟需要哪個前提由它直接跑的每一支腳本 f(s.scripts)的文字與 f 自己的 import 閉包(footprint([f]).closure)機械判
  *(envPrereqNeeds,純函式;逐支看而不是整步閉包:整步閉包把同一步其他腳本的依賴也算進來,會把照跑得過的步驟誤判);
- * 這台機器的前提成不成立由 probeLocalEnvironment 探一次;兩者交集 → SKIP 寫「缺什麼、由 CI 判」(envPrereqSkip,純函式)。
+ * 這台機器的前提成不成立由 probeLocalEnvironment 探一次;兩者交集 → 沒量到,寫「缺什麼、由 CI 判」(envPrereqSkip,純函式;runnerUnits 標 unmeasured)。
  * 前提成立就照跑:SKIP 只看環境,不看步驟的結果,所以前提成立時的真紅照樣是 FAIL。
  */
 // (a) 沙箱裡讀系統憑證庫(node:tls 的系統憑證 API)時 node 每張憑證印一行;只認這一句完整格式,別的雜訊不認
@@ -1153,7 +1194,7 @@ export const envFactLabel = (value) => (value === undefined ? '沒量到(照跑)
 
 // ── hook 測試只跑改到的那幾支(BL-527,0.1.0-beta.166)────────────────────────
 // 錨:0.1.0-beta.164 兩位實作者等收據各 4–5 小時 —— --run / --receipt 照 ci.yml 原文跑 hooks-linux「Run the canonical hook test suite」
-// (npm run hooks:test = 全套),跟 work-process.md:32「hook 測試:只跑改到的那幾支(`npm run hooks:test -- test_x.sh`;改到共用 lib 或
+// (npm run hooks:test = 全套),跟 work-process.md「本機檢查」「hook 測試:只跑改到的那幾支(`npm run hooks:test -- test_x.sh`;改到共用 lib 或
 // registrations.json 就跑引用它的),全套只在 CI」相反。--run 遇到這一行改成只跑引用到改到的檔的那幾支(selectHookSuites;runnerUnits 換指令),
 // 沒跑的那幾支記成同一步的另一筆 SKIP、進收據的 skippedSteps(沒驗 ≠ 過);跑了哪幾支、各因哪個檔,寫進收據的 hookSuites。
 // 全套:這一步不是只因「改到的檔落在 run-all.sh 讀的範圍」列入(ci.yml 這一行 / job 環境 / 別名 / 共用設定 / 選測試的程式本身改了,plan 判);
@@ -1164,8 +1205,11 @@ export const HOOK_RUNNER = `${HOOK_SUITE_DIR}/run-all.sh`
 /** ci.yml 跑 hook 測試全套的那一行(npm 別名 hooks:test = bash run-all.sh,不帶參數 = 全套) */
 export const HOOK_SUITE_LINE = 'npm run hooks:test'
 export const HOOK_SELF_REASON = '選 hook 測試的程式本身改了'
+/** 全套交 PR CI(work-process.md「本機檢查」:hook 測試「全套只在 CI」;本機 3332.3 秒 vs CI hooks-linux 508 秒,v17 證據檔 §2) */
+export const HOOK_FULL_TO_CI = 'hook 測試全套只在 CI(work-process.md「本機檢查」),交 PR CI 判:hooks-linux 每輪照跑全套'
 /** 只因改到的檔落在那一行讀的範圍而列入(footprintHit 的三種理由);其餘理由一律全套 */
-export const FOOTPRINT_REASON = /^(腳本本身或它 import 的 |原始碼寫到的路徑 |原始碼寫到的樣式 )/
+export const HOOK_CLOSURE_REASON = 'hook 測試的引用閉包含 '
+export const FOOTPRINT_REASON = /^(腳本本身或它 import 的 |原始碼寫到的路徑 |原始碼寫到的樣式 |hook 測試的引用閉包含 )/
 const EXECUTABLE = /\.(?:sh|bash|py|mjs|cjs|js)$/
 const NAME_TOKEN = /[A-Za-z0-9_.-]+/g
 /** 組出來的檔名(`claude-transcript-jsonl-$_v.jsonl`):前綴 + 變數 + 後綴 → 符合前後綴的 hook 樹檔都算引用 */
@@ -1265,15 +1309,77 @@ export function hookSuiteInputs(files, readText, root = ROOT) {
   return { suites, refsOf }
 }
 
+/**
+ * plan 的 inHookClosure(cisteps 草稿 BL-NEW-1,0.1.0-beta.167 placement):改到的檔在任一支 hook 測試的引用閉包裡(selectHookSuites 用的同一份
+ * hookSuiteInputs / referenceClosure —— 列入與執行時挑哪幾支是同一個判法,不會列了卻一支都不挑)。
+ */
+export function hookClosureOf(files, readText, root = ROOT) {
+  const { suites, refsOf } = hookSuiteInputs(files, readText, root)
+  const all = new Set()
+  for (const suite of suites) for (const f of referenceClosure(`${HOOK_SUITE_DIR}/${suite}`, refsOf)) all.add(f)
+  return (f) => all.has(f)
+}
+
 /** 步驟腳本寫到的 tmp/ 產物路徑(前一步產出、後一步讀的交接點) */
 const TMP_PATH = /(?:^|[\s"'=(])(tmp\/[A-Za-z0-9._-]+)/g
 const tmpPathsOf = (commands) => new Set(commands.flatMap((c) => [...c.matchAll(TMP_PATH)].map((m) => m[1])))
 
+/**
+ * 夾在檢查步驟裡的準備行 → 它產出、後面的行才讀得到的東西(0.1.0-beta.167 placement)。build-storybook 寫 storybook-static/
+ *(gen-ds-story-manifest / gen-build-info 從它重生)、外掛的模組清單(node_modules/.cache/qijenchen-third-party-notices)、
+ * 重生 ds-story-manifest.json 與 build-info.json。沒登記產出的準備行 → 照舊每一步都列(寧多勿少)。
+ */
+export const PREP_OUTPUTS = Object.freeze({
+  // read:腳本原始碼(含 import 閉包、叫起來的腳本)寫到就算讀;只有建置才有的(storybook-static/、外掛模組清單、build-info.json)。
+  // line:這一步自己的行(含 npm 別名展開)另外認 ds-story-manifest.json —— 它有提交進 repo,腳本讀的是提交版,不必建置;
+  // 但同一步緊接在 build-storybook 後面的那一行(git diff --exit-code 比重生的清單)沒建置就是空比 = 假綠
+  'npm run build-storybook': { read: /\bstorybook-static\b|qijenchen-third-party-notices|build-info\.json/, line: /\bstorybook-static\b|qijenchen-third-party-notices|build-info\.json|ds-story-manifest\.json/ },
+})
+const SPAWNED_SCRIPT = /(?:^|[\s"'`=(])((?:scripts|infra|packages|apps)\/[\w./@-]+\.(?:mjs|cjs|js|sh))(?=$|[\s"'`;)|&,])/g
+/**
+ * 純函式:這幾行(npm 別名展開後的腳本、它們 import 的、原始碼裡寫到路徑而會被叫起來的腳本,遞迴)有沒有讀 outputs(PREP_OUTPUTS 一格)。
+ * 判法是原始碼文字(含註解)寫到產出的路徑就算讀 —— 寧多勿少:多判 = 那一行交 CI(CI 照跑),少判 = 本機沒建置就跑出假紅 / 假綠。
+ * 讀不到原始碼的腳本當成「有讀」。
+ */
+export function stepReads(commands, outputs, { closureOf, readText, scripts = pkgScripts }) {
+  if (commands.some((c) => outputs.line.test(c))) return true
+  const expanded = []
+  const walk = (text, depth) => { expanded.push(text); if (depth > 6) return; for (const m of text.matchAll(/\bnpm(?:\s+--?[\w-]+)*\s+run\s+(?:--silent\s+)?([\w:.-]+)/g)) if (typeof scripts[m[1]] === 'string') walk(scripts[m[1]], depth + 1) }
+  for (const c of commands) walk(c, 0)
+  if (expanded.some((c) => outputs.line.test(c))) return true
+  const queue = directScriptsOf(commands, scripts)
+  const seen = new Set()
+  while (queue.length) {
+    const f = queue.shift()
+    if (seen.has(f)) continue
+    seen.add(f)
+    for (const g of closureOf(f)) {
+      const text = readText(g)
+      if (text == null) return true
+      if (outputs.read.test(text)) return true
+      if (/\.(?:mjs|cjs|js|sh)$/.test(g)) for (const m of text.matchAll(SPAWNED_SCRIPT)) if (!seen.has(m[1])) queue.push(m[1])
+    }
+  }
+  return false
+}
+/**
+ * 純函式:一步(或它的幾行)本機要先做好的準備 = 整步都是準備的(prepFixed,每一行都要)+ 夾在檢查步驟裡、這幾行讀得到它產出的。
+ * 沒有 closureOf / readText(判不了)、沒有 prepFixed / prepEmbedded(舊形狀)、或準備行沒登記產出 → 照舊列(寧多勿少);順序照 s.prep。
+ */
+export function stepPrep(s, { closureOf = null, readText = null, commands = s.commands } = {}) {
+  if (!Array.isArray(s.prepFixed) || !Array.isArray(s.prepEmbedded)) return s.prep ?? []
+  const keep = new Set(s.prepFixed)
+  for (const line of s.prepEmbedded) {
+    const outputs = PREP_OUTPUTS[line]
+    if (!outputs || !closureOf || !readText || stepReads(commands, outputs, { closureOf, readText })) keep.add(line)
+  }
+  return (s.prep ?? []).filter((l) => keep.has(l))
+}
 /** plan 選出的步驟 → 執行單位(純函式:不碰檔案系統、不跑東西)。skip 有值 = 這一步不跑,理由寫在 skip。
  *  同一個 job 裡,前一步因只在 CI 而沒跑、它寫到的 tmp/<名> 後一步也讀 → 後一步一起 skip(0.1.0-beta.162 ci2 收據實測:
  *  「Build the reference (main) Storybook」只在 CI,沒跑;接著的比例閘讀 tmp/ref-storybook,本機照跑必紅在「沒有 iframe.html」——
  *  那是缺前置,不是判定;記成 SKIP 列在最後,沒驗 ≠ 過)。 */
-export function runnerUnits(picked, { envFacts = null, closureOf = null, readText = null, hookSelection = null } = {}) {
+export function runnerUnits(picked, { envFacts = null, closureOf = null, readText = null, hookSelection = null, packageOnly = false, measurements = null } = {}) {
   const skippedOutputs = new Map() // job → Map(tmp 路徑 → 產出它的步驟名)
   return picked.flatMap((s) => {
     const ciOnly = s.commands.filter((c) => CI_ONLY.test(c))
@@ -1282,43 +1388,141 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
     // uses: 步驟簽出的資料夾(trusted / candidate …)本機沒有:讀到它的步驟 SKIP(同 tmp/ 交接點那一族,M10 同族全修)
     const checkout = (s.checkoutDirs ?? []).find(({ dir }) => s.commands.some((c) => new RegExp(`(?:^|[\\s"'=(])${dir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:/|\\s|$)`).test(c)))
     const ciEnv = Object.entries({ ...(s.jobEnv ?? {}), ...(s.env ?? {}) }).find(([, v]) => CI_ONLY_ENV.test(String(v)))
-    const delegated = ciDelegated(s)
     const envSkip = envFacts && closureOf ? envPrereqSkip(envPrereqNeeds({ scripts: directScriptsOf(s.commands), closureOf, readText, browser: Boolean(s.browser) }), envFacts) : null
     const skip = ciOnly.length
       ? `含只在 CI 的行(${ciOnly[0]}${ciOnly.length > 1 ? ` 等 ${ciOnly.length} 行` : ''})`
       : needs ? `讀 ${needs},它由同一個 job 只在 CI 跑的前一步「${upstream.get(needs)}」產出(本機沒跑)`
       : ciEnv ? `env ${ciEnv[0]} 是只在 CI 有的值(${ciEnv[1]})`
       : checkout ? `讀 ${checkout.dir}/,它由同一個 job 的 uses: 步驟「${checkout.by}」簽出,只在 CI 有`
-      : delegated ? delegated
       : envSkip ? envSkip
       : null
+    const unmeasured = Boolean(skip) && skip === envSkip
     if (skip) {
       if (!skippedOutputs.has(s.job)) skippedOutputs.set(s.job, new Map())
       for (const p of tmpPathsOf(s.commands)) if (!skippedOutputs.get(s.job).has(p)) skippedOutputs.get(s.job).set(p, s.step)
     }
+    const key = stepKey(s.jobName, s.step)
+    // --package:每一筆照 check-placement 判本機 / GitHub(本機跑不了的照舊 SKIP;沒有可讀回的 CI → 全部本機 = 完整檢查)
+    const place = (input) => classifyStep({ key, ...input }, measurements)
+    const toCi = (why) => `交 PR CI(--package):${why}`
     const unit = {
       job: s.job,
       jobName: s.jobName,
       step: s.step,
+      key,
       cwd: s.workingDirectory ?? null,
       env: { CI: 'true', GITHUB_BASE_REF: 'main', ...literalEnv(s.jobEnv), ...literalEnv(s.env) },
-      prep: s.prep ?? [],
+      prep: stepPrep(s, { closureOf, readText }),
       script: `${s.commands.map(localCommand).join('\n')}\n`,
       skip,
+      ...(unmeasured ? { unmeasured: true } : {}),
+    }
+    if (skip) return [unit]
+    if (packageOnly && s.browser) {
+      const verdict = place({ ciOnly: '要瀏覽器(GOVERNANCE_BROWSER_REQUIRED)' })
+      if (verdict.place === GITHUB) return [{ ...unit, skip: toCi(verdict.why) }]
     }
     // BL-527:hook 測試那一行只跑改到的檔引用的那幾支;其餘記成同一步的另一筆 SKIP(沒驗 ≠ 過)
-    if (skip || !hookSelection || !s.commands.includes(HOOK_SUITE_LINE)) return [unit]
-    const sel = hookSelection(s.reasons ?? [])
-    const hookSuites = { mode: sel.mode, reason: sel.reason, ran: sel.ran, notRun: sel.notRun, total: sel.total }
-    const withSuites = (list) => `${s.commands.map((c) => (c === HOOK_SUITE_LINE ? `${HOOK_SUITE_LINE} -- ${list.join(' ')}` : c)).map(localCommand).join('\n')}\n`
-    const rest = `本機沒跑:改到的檔沒有引用這 ${sel.notRun.length} 支 hook 測試;照 work-process.md:32 本機只跑改到的那幾支、全套只在 CI(名單在收據 hookSuites.notRun)`
-    if (sel.mode === 'full') return [{ ...unit, step: `${s.step}(全套 ${sel.total} 支)`, hookSuites }]
-    if (sel.mode === 'none') return [{ ...unit, step: `${s.step}(0 / ${sel.total} 支)`, script: withSuites(sel.notRun), skip: `${sel.reason};${rest}`, hookSuites }]
+    if (hookSelection && s.commands.includes(HOOK_SUITE_LINE)) return hookUnits(s, unit, { hookSelection, packageOnly, place, toCi })
+    // 一行一行判跨包(lineCross);行彼此獨立(沒有 shell 結構行、沒有行間 tmp/ 交接)才拆成「本包的」與「跨包的」兩筆,否則整步一起判。
+    // 兩種模式都拆,收據的逐步秒數才對得上同一個鍵(本包的那筆 = 這一步的鍵;跨包的那筆另一個鍵,--package 不看它的秒數)
+    const cross = new Map(s.commands.map((line) => [line, lineCross(line, s, { closureOf, readText })]))
+    const stepCross = s.wholeReasons?.length ? `整步要跑:${s.wholeReasons[0]}` : null
+    const together = s.commands.some(SHELL_LINE) || tmpPathsOf(s.commands).size > 0
+    const crossLines = s.commands.filter((line) => cross.get(line))
+    if (together || stepCross || !crossLines.length || crossLines.length === s.commands.length) {
+      if (!packageOnly) return [unit]
+      const why = stepCross ?? (crossLines.length ? cross.get(crossLines[0]) : null)
+      const verdict = place({ crossPackage: why })
+      return [verdict.place === LOCAL ? unit : { ...unit, skip: toCi(verdict.why) }]
+    }
+    const own = s.commands.filter((line) => !cross.get(line))
+    const part = (commands, extra) => ({ ...unit, ...extra, prep: stepPrep(s, { closureOf, readText, commands }), script: `${commands.map(localCommand).join('\n')}\n` })
+    const ownVerdict = packageOnly ? place({}) : { place: LOCAL }
+    const crossVerdict = packageOnly ? place({ crossPackage: cross.get(crossLines[0]) }) : { place: LOCAL }
     return [
-      { ...unit, step: `${s.step}(本機只跑改到的檔引用的 ${sel.ran.length} / ${sel.total} 支)`, script: withSuites(sel.ran.map((r) => r.suite)), hookSuites },
-      { ...unit, step: `${s.step}(其餘 ${sel.notRun.length} 支)`, script: withSuites(sel.notRun), skip: rest },
+      part(own, { step: `${s.step}(本包的 ${own.length} 行)`, ...(ownVerdict.place === LOCAL ? {} : { skip: toCi(ownVerdict.why) }) }),
+      part(crossLines, { step: `${s.step}(跨包的 ${crossLines.length} 行)`, key: stepKey(s.jobName, `${s.step}(跨包)`), ...(crossVerdict.place === LOCAL ? {} : { skip: toCi(crossVerdict.why) }) }),
     ]
   }).map((u, i) => ({ index: i + 1, ...u }))
+}
+
+/** hook 測試那一步的執行單位(runnerUnits 用):只跑改到的檔引用的那幾支;全套在 --package 算跨包(每一支都跑 = 輸入超出本包改動) */
+function hookUnits(s, unit, { hookSelection, packageOnly, place, toCi }) {
+  const sel = hookSelection(s.reasons ?? [])
+  const hookSuites = { mode: sel.mode, reason: sel.reason, ran: sel.ran, notRun: sel.notRun, total: sel.total }
+  const withSuites = (list) => `${s.commands.map((c) => (c === HOOK_SUITE_LINE ? `${HOOK_SUITE_LINE} -- ${list.join(' ')}` : c)).map(localCommand).join('\n')}\n`
+  const rest = `本機沒跑:改到的檔沒有引用這 ${sel.notRun.length} 支 hook 測試;照 work-process.md「本機檢查」本機只跑改到的那幾支、全套只在 CI(名單在收據 hookSuites.notRun)`
+  if (sel.mode === 'full') {
+    const full = { ...unit, step: `${s.step}(全套 ${sel.total} 支)`, key: stepKey(s.jobName, `${s.step}(全套)`), hookSuites }
+    const verdict = packageOnly ? place({ crossPackage: `${sel.reason} —— 要全套` }) : { place: LOCAL }
+    return [verdict.place === LOCAL ? full : { ...full, skip: `${sel.reason} —— 要全套;${HOOK_FULL_TO_CI}(${verdict.why})` }]
+  }
+  if (sel.mode === 'none') return [{ ...unit, step: `${s.step}(0 / ${sel.total} 支)`, script: withSuites(sel.notRun), skip: `${sel.reason};${rest}`, hookSuites }]
+  const ranVerdict = packageOnly ? place({}) : { place: LOCAL }
+  return [
+    { ...unit, step: `${s.step}(本機只跑改到的檔引用的 ${sel.ran.length} / ${sel.total} 支)`, script: withSuites(sel.ran.map((r) => r.suite)), hookSuites, ...(ranVerdict.place === LOCAL ? {} : { skip: toCi(ranVerdict.why) }) },
+    { ...unit, step: `${s.step}(其餘 ${sel.notRun.length} 支)`, script: withSuites(sel.notRun), skip: rest },
+  ]
+}
+
+// ── 本機重檢查排隊與高負載判讀(BL-NEW-7,0.1.0-beta.167 placement)────────────────────────
+// 錨:0.1.0-beta.166 一台 8 核心機器同時壓 7 個代理加收據(負載 40–150),有時間上限的檢查逾時誤紅、cisteps 第五趟收據跑了約 5 小時;
+// 協調者當天改成兩把鎖(收據一把、其他超過 1 分鐘的檢查一把)排隊。規則與數值只住 work-process.md「本機檢查」,這裡的常數對回那一句。
+// @value-source: packages/design-system/ds-canonical/rules/work-process.md 「負載超過核心數 2 倍時逾時造成的紅標」
+export const HIGH_LOAD_FACTOR = 2
+export const HIGH_LOAD_TIMEOUT_LABEL = '高負載逾時,低負載單格重跑再判'
+/** 逾時的樣子:被 SIGTERM / SIGKILL 收掉,或日誌寫了逾時(Node 子行程 ETIMEDOUT、測試框架的 timed out / timeout of、本 repo 閘的「逾時」) */
+export const TIMEOUT_SIGNATURE = /\bETIMEDOUT\b|\btimed out\b|\btimeout of \d|逾時/i
+/** 純函式:這一步跑的期間(開始、結束取樣)有沒有超過核心數 HIGH_LOAD_FACTOR 倍 */
+export const isHighLoad = (range, cores) => range.some((x) => x > HIGH_LOAD_FACTOR * cores)
+/** 純函式:失敗是不是逾時造成的 */
+export const timedOut = (exit, log) => /^signal:SIG(?:TERM|KILL)$/.test(String(exit)) || TIMEOUT_SIGNATURE.test(String(log))
+
+// ── 量不到 ≠ 紅(holistic-review-167 C2;work-process.md「本機檢查」「量不到 ≠ 通過」)──────────────────────────
+// 錨:0.1.0-beta.167 第二波 cites 收據紅 5 格、codemod 紅 1 格,沒有一格是產品裁決 —— 缺 build:lib / build-storybook 的產出(3 格)、
+// 沙箱裡 npm 寫不進家目錄快取(1 格)、高負載逾時(1 格);每包各寫 localChecksWaiver 放行。改成:前置由執行器自己跑(AUTO_PREP),
+// 其餘儀器失效記成「沒量到」(UNMEASURED)—— 不算過、不算紅;有可讀回的 CI → 交 CI 量,沒有 → exit 2 明列給人看(M37 第八種形狀)。
+/** 執行器自己跑的前置(建置產出;單步需要時跑一次、整張收據共用)。裝依賴 / 裝 Chromium 不在內:那是改環境,缺了是環境前提(ENV_PREREQS) */
+export const AUTO_PREP = Object.freeze(['npm run build:lib', 'npm run build-storybook'])
+/** 失敗日誌最後 INSTRUMENT_TAIL 行(不含 ✓ 開頭的通過行)出現這些 = 儀器量不到(本 repo 閘的 INSTRUMENT-FAIL / MISSING-BUILD、缺建置、連不出去、瀏覽器起不來、npm 快取寫不進) */
+export const INSTRUMENT_SIGNATURE = /INSTRUMENT-FAIL|MISSING-BUILD|先跑 `?npm run (?:build:lib|build-storybook)|getaddrinfo (?:ENOTFOUND|EAI_AGAIN)|CONNECT tunnel failed|npm error code E(?:NOTFOUND|AI_AGAIN|CONNREFUSED|CONNRESET)|browserType\.launch|Executable doesn't exist at|Failed to launch the browser process|\.npm\/_cacache/
+export const INSTRUMENT_TAIL = 30
+/** 純函式:一步失敗是不是儀器量不到(回理由;不是 = null)。highLoad = 跑的期間負載超過核心數 HIGH_LOAD_FACTOR 倍 */
+export function instrumentFailure(exit, log, { highLoad = false } = {}) {
+  if (highLoad && timedOut(exit, log)) return HIGH_LOAD_TIMEOUT_LABEL
+  const tail = String(log).split('\n').filter((line) => !/^\s*(?:✓|ok \d)/.test(line)).slice(-INSTRUMENT_TAIL)
+  const hit = tail.find((line) => INSTRUMENT_SIGNATURE.test(line))
+  return hit ? `儀器量不到:${hit.trim().slice(0, 160)}` : null
+}
+/**
+ * 拿收據鎖,先到先拿(協調者 2026-12-15 22:10 起的排號:單純每分鐘試 mkdir 不公平,一包等 check 鎖 70 分鐘、每次被別包搶先)。
+ * 先在 <dir>/<name>.q/ 拿一個號(資料夾,名字 = 秒數-ci-steps-<pid>,只拿一次),號碼排第一而且 mkdir <dir>/<name> 成功才算拿到;
+ * 否則每 waitMs 再看一次。拿到回 release(冪等;鎖與號都 rmdir 還,不論成敗)。鎖超過 staleMinutes 沒還只印出來、不拆,別包的號也不清
+ * —— 誰拿著、還在不在跑,這支程式看不到(協調者判)。純粹靠注入:mkdir / rmdir / list / mtimeMs / sleep / now / print 都可換,測試不碰真的鎖。
+ */
+export function acquireLock(dir, name, { mkdir = (d) => mkdirSync(d), rmdir = (d) => rmdirSync(d), list = (d) => readdirSync(d), mtimeMs = (d) => statSync(d).mtimeMs, sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms), now = Date.now, print = console.log, waitMs = 20_000, staleMinutes = 120, pid = process.pid } = {}) {
+  const lock = join(dir, name)
+  const queue = join(dir, `${name}.q`)
+  mkdirSync(queue, { recursive: true })
+  const number = `${Math.floor(now() / 1000)}-ci-steps-${pid}`
+  const ticket = join(queue, number)
+  mkdir(ticket)
+  let waited = 0
+  let warnedStale = false
+  for (;;) {
+    const first = [...list(queue)].sort()[0]
+    if (first === number) { try { mkdir(lock); break } catch (err) { if (err?.code !== 'EEXIST') { try { rmdir(ticket) } catch {} throw err } } }
+    let heldMin = null
+    try { heldMin = Math.floor((now() - mtimeMs(lock)) / 60_000) } catch {}
+    if (waited === 0) print(`WAIT ${name} 鎖排號 ${number}(排在 ${first} 之後${heldMin === null ? '' : `;鎖已拿著 ${heldMin} 分`})—— 每 ${waitMs / 1000} 秒再看(work-process.md「本機檢查」)`)
+    if (heldMin !== null && heldMin >= staleMinutes && !warnedStale) { warnedStale = true; print(`WAIT ${name} 鎖超過 ${staleMinutes} 分沒還:不拆,回報協調者(${lock})`) }
+    sleep(waitMs)
+    waited += waitMs
+  }
+  if (waited) print(`GOT  ${name} 鎖(等了 ${Math.round(waited / 60_000)} 分)`)
+  let held = true
+  return () => { if (!held) return; held = false; try { rmdir(lock) } catch {} try { rmdir(ticket) } catch {} }
 }
 
 /**
@@ -1328,48 +1532,77 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
  * 回傳的 changedMidRun 讓收據記成 dirty(merge-point 拒收)。錨:0.1.0-beta.166 install 包第五趟收據跑在實作者同時在改檔的工作樹上,
  * 後段結果作廢、約 80 分鐘白跑(協調者 2026-12-15 通知)—— 提早停,省下的是後面那段白跑。
  */
-export function runUnits(units, { logDir, root = ROOT, baseEnv = process.env, print = console.log, fingerprint = null } = {}) {
+export function runUnits(units, { logDir, root = ROOT, baseEnv = process.env, print = console.log, fingerprint = null, load = () => loadavg()[0], cores = cpus().length, autoPrep = AUTO_PREP } = {}) {
   mkdirSync(logDir, { recursive: true })
   const results = []
-  const frozen = fingerprint ? fingerprint() : null
+  // 沙箱的家目錄不可寫:npm 快取沒指定就放暫存區(npm pack / install 那幾步;CI 照預設)
+  const env0 = baseEnv.npm_config_cache ? baseEnv : { ...baseEnv, npm_config_cache: join(tmpdir(), 'npm-cache') }
+  let frozen = fingerprint ? fingerprint() : null
   let changedMidRun = null
+  const prepRuns = []
+  const prepFailed = new Map() // 前置指令 → 日誌路徑
   for (const unit of units) {
-    const u = changedMidRun && !unit.skip ? { ...unit, skip: `工作樹在第 ${changedMidRun} 步跑完時跟開跑時不同(有人改了檔或換了 commit)—— 後面驗的不是同一份內容,不跑;在凍結的 commit 上重跑收據` } : unit
+    let u = changedMidRun && !unit.skip ? { ...unit, skip: `工作樹在第 ${changedMidRun} 步跑完時跟開跑時不同(有人改了檔或換了 commit)—— 後面驗的不是同一份內容,不跑;在凍結的 commit 上重跑收據` } : unit
+    // 前置:這一步要的建置產出這張收據還沒建 → 先建一次(AUTO_PREP 的順序);建失敗 → 這一步沒量到
+    if (!u.skip) {
+      for (const command of autoPrep.filter((c) => (u.prep ?? []).includes(c) && !prepRuns.some((r) => r.command === c))) {
+        const prepLog = join(logDir, `prep-${prepRuns.length + 1}.log`)
+        const started = Date.now()
+        const fd = openSync(prepLog, 'w')
+        let pr
+        try { pr = spawnSync('bash', ['-eo', 'pipefail', '-c', command], { cwd: root, env: env0, stdio: ['ignore', fd, fd] }) } finally { closeSync(fd) }
+        const status = pr.status === 0 ? 'OK' : 'FAIL'
+        prepRuns.push({ command, status, seconds: Number(((Date.now() - started) / 1000).toFixed(1)), logPath: prepLog })
+        print(`PREP ${command}:${status}(${prepRuns.at(-1).seconds}s)日誌:${prepLog}`)
+        if (status === 'FAIL') prepFailed.set(command, prepLog)
+        // 建置會重生幾個進版控的產出(ds-story-manifest.json、llms*.txt):凍結點移到前置之後 —— 比對的是「commit + 前置」,之後誰改檔照樣停
+        else if (fingerprint) frozen = fingerprint()
+      }
+      const failedPrep = (u.prep ?? []).find((c) => prepFailed.has(c))
+      if (failedPrep) u = { ...u, skip: `前置 ${failedPrep} 失敗(日誌 ${prepFailed.get(failedPrep)})—— 這一步量不到`, unmeasured: true }
+    }
     const tag = String(u.index).padStart(3, '0')
     const scriptPath = join(logDir, `${tag}.sh`)
     const logPath = join(logDir, `${tag}.log`)
     const label = `[${u.index}/${units.length}] ${u.jobName} › ${u.step}`
     writeFileSync(scriptPath, `# ${u.jobName} › ${u.step}\n${u.script}`)
     if (u.skip) {
-      writeFileSync(logPath, `SKIP:${u.skip}\n`)
-      print(`SKIP ${label} —— ${u.skip}`)
-      results.push({ ...u, status: 'SKIP', exit: null, seconds: 0, logPath, scriptPath })
+      const status = u.unmeasured ? 'UNMEASURED' : 'SKIP'
+      writeFileSync(logPath, `${status}:${u.skip}\n`)
+      print(`${status === 'SKIP' ? 'SKIP' : '沒量到'} ${label} —— ${u.skip}`)
+      results.push({ ...u, status, exit: null, seconds: 0, logPath, scriptPath, ...(u.unmeasured ? { why: u.skip } : {}) })
       continue
     }
     const started = Date.now()
+    const loadStart = load()
     const fd = openSync(logPath, 'w')
     let r
     try {
       // '--' 在腳本路徑之前:bash 不再把後面當選項(harness-source-inventory 的 POSIX 分隔規則)
-      r = spawnSync('bash', ['-eo', 'pipefail', '--', scriptPath], { cwd: u.cwd ? join(root, u.cwd) : root, env: { ...baseEnv, ...u.env }, stdio: ['ignore', fd, fd] })
+      r = spawnSync('bash', ['-eo', 'pipefail', '--', scriptPath], { cwd: u.cwd ? join(root, u.cwd) : root, env: { ...env0, ...u.env }, stdio: ['ignore', fd, fd] })
     } finally {
       closeSync(fd)
     }
     const seconds = Number(((Date.now() - started) / 1000).toFixed(1))
     const exit = r.error ? `spawn-error:${r.error.code ?? r.error.message}` : (r.status ?? `signal:${r.signal}`)
-    const status = exit === 0 ? 'OK' : 'FAIL'
-    print(`${status === 'OK' ? 'OK  ' : 'FAIL'} ${label}(${seconds}s,exit ${exit})日誌:${logPath}`)
-    if (status === 'FAIL') {
+    const loadRange = [loadStart, load()].map((x) => Number(x.toFixed(1)))
+    const highLoad = isHighLoad(loadRange, cores)
+    const why = exit === 0 ? null : instrumentFailure(exit, readFileSync(logPath, 'utf8'), { highLoad })
+    const status = exit === 0 ? 'OK' : why ? 'UNMEASURED' : 'FAIL'
+    const loadNote = highLoad ? `;負載 ${loadRange.join('→')} / ${cores} 核` : ''
+    print(`${{ OK: 'OK  ', FAIL: 'FAIL', UNMEASURED: '沒量到' }[status]} ${label}(${seconds}s,exit ${exit}${loadNote})${why ? `【${why}】` : ''}日誌:${logPath}`)
+    if (status !== 'OK') {
       // BL-495:印失敗行與其段落 + 最後幾行(scripts/lib/output-summary.mjs),不是只印最後 5 行 —— 違規清單、stack 常在最後 5 行之前;全文在 logPath
       for (const line of formatSummary(readFileSync(logPath, 'utf8'), { path: logPath })) print(`       │ ${line}`)
     }
-    results.push({ ...u, status, exit, seconds, logPath, scriptPath })
+    results.push({ ...u, status, exit, seconds, logPath, scriptPath, ...(highLoad ? { load: loadRange, cores } : {}), ...(why ? { why } : {}) })
     if (frozen !== null && !changedMidRun && fingerprint() !== frozen) {
       changedMidRun = u.index
       print(`STOP 工作樹在第 ${u.index} 步跑完時跟開跑時不同 —— 剩下的步驟不跑(這張收據記成 dirty,交件會被拒收)`)
     }
   }
   results.changedMidRun = changedMidRun
+  results.prepRuns = prepRuns
   return results
 }
 /**
@@ -1397,27 +1630,43 @@ export const RECEIPT_TOOL = 'ci-steps-for-changes --run'
  * --run 的結果 → 本機檢查收據(BL-385(2);純函式)。base / head 是完整 SHA;dirty = 跑的時候工作樹有未提交的追蹤檔改動
  *(那一趟驗的不是任何一個 commit)。形狀 = scripts/schemas/shared-drafts.schema.json 的 $defs/localChecks。
  */
-export function buildReceipt({ base, head, dirty, files, results, exitCode }) {
+export function buildReceipt({ base, head, dirty, files, results, exitCode, mode = 'full', placement = null }) {
   const label = (r) => `[${r.index}] ${r.jobName} › ${r.step}`
   const count = (st) => results.filter((r) => r.status === st).length
+  const high = results.filter((r) => r.load)
   return {
-    tool: RECEIPT_TOOL, base, head, dirty: Boolean(dirty), files, steps: results.length,
-    ok: count('OK'), fails: count('FAIL'), skipped: count('SKIP'), exitCode,
+    tool: RECEIPT_TOOL, mode, base, head, dirty: Boolean(dirty), files, steps: results.length,
+    ok: count('OK'), fails: count('FAIL'), skipped: count('SKIP'), unmeasured: count('UNMEASURED'), exitCode,
     failed: results.filter((r) => r.status === 'FAIL').map(label),
     skippedSteps: results.filter((r) => r.status === 'SKIP').map(label),
+    // 量不到(儀器失效:缺前置、沙箱、高負載逾時)—— 不算過也不算紅;merge-point 依 placement.ciReadable 判交 CI 量或明列給人看
+    unmeasuredSteps: results.filter((r) => r.status === 'UNMEASURED').map((r) => `${label(r)}【${r.why}】`),
+    // 執行器自己跑的前置(AUTO_PREP);沒有就不寫
+    ...(results.prepRuns?.length ? { prepRuns: results.prepRuns.map(({ command, status, seconds }) => ({ command, status, seconds })) } : {}),
     // BL-527:hook 測試那一步跑了哪幾支、各因哪個檔(沒有那一步 = 空陣列);沒跑的那幾支是 skippedSteps 裡同一步的另一筆
     hookSuites: results.filter((r) => r.hookSuites).map((r) => ({ step: label(r), ...r.hookSuites })),
+    // BL-NEW-7:負載超過核心數 HIGH_LOAD_FACTOR 倍的那幾步(開始→結束的 1 分鐘平均負載);沒有就不寫這一欄
+    ...(high.length ? { highLoad: high.map((r) => ({ step: label(r), load: r.load, cores: r.cores })) } : {}),
+    // 逐步實跑秒數(check-placement 的本機實測來源;合回點由 agent-token-readback --record --receipts 記進合回點帳本)。只記真的跑了的
+    timings: results.filter((r) => ['OK', 'FAIL'].includes(r.status) && r.key && Number.isFinite(r.seconds)).map((r) => ({ step: label(r), key: r.key, status: r.status, seconds: r.seconds })),
+    // 分工依據(讀了哪份合回點帳本、有沒有可讀回的 CI、門檻);沒讀帳本(舊呼叫)沒有這一欄
+    ...(placement ? { placement } : {}),
   }
 }
 
-/** 結果 → 結尾摘要行與 exit code(有 FAIL → 1;跑到一半內容變了(runUnits 的 changedMidRun)→ 1;只有 SKIP 不算失敗,但逐步列出沒驗的) */
-export function runSummary(results) {
+/**
+ * 結果 → 結尾摘要行與 exit code:有 FAIL 或跑到一半內容變了(runUnits 的 changedMidRun)→ 1;沒量到(UNMEASURED)而且沒有可讀回的 CI → 2
+ *(儀器失效:沒有人會量它,明列給人看);沒量到而有 CI → 0,逐步列出交 CI 量。SKIP 不算失敗,逐步列出沒驗的。
+ */
+export function runSummary(results, { ciReadable = false } = {}) {
   const count = (s) => results.filter((r) => r.status === s).length
-  const lines = [`DONE fails=${count('FAIL')} ok=${count('OK')} skipped=${count('SKIP')}(共 ${results.length} 步)`]
+  const lines = [`DONE fails=${count('FAIL')} ok=${count('OK')} skipped=${count('SKIP')} 沒量到=${count('UNMEASURED')}(共 ${results.length} 步)`]
   if (results.changedMidRun) lines.push(`  STOP 第 ${results.changedMidRun} 步跑完時工作樹跟開跑時不同:這一趟驗的不是同一份內容,在凍結的 commit 上重跑`)
   for (const r of results.filter((x) => x.status === 'FAIL')) lines.push(`  FAIL [${r.index}] ${r.jobName} › ${r.step} → ${r.logPath}`)
+  for (const r of results.filter((x) => x.status === 'UNMEASURED')) lines.push(`  沒量到 [${r.index}] ${r.jobName} › ${r.step}:${r.why}(不算過;${ciReadable ? '交 PR CI 量' : '讀不到 CI,要人看'})→ ${r.logPath}`)
   for (const r of results.filter((x) => x.status === 'SKIP')) lines.push(`  SKIP [${r.index}] ${r.jobName} › ${r.step}:${r.skip}(本機沒驗,只能看 CI)`)
-  return { lines, exitCode: count('FAIL') || results.changedMidRun ? 1 : 0 }
+  const exitCode = count('FAIL') || results.changedMidRun ? 1 : count('UNMEASURED') && !ciReadable ? 2 : 0
+  return { lines, exitCode }
 }
 
 /**
@@ -1535,7 +1784,9 @@ if (isDirectRun(import.meta.url)) {
   const files = changedFiles({ base: argValue('--base'), head, files: argValue('--files') })
   const from = argValue('--files') ? null : (argValue('--base') ?? git('merge-base', head ?? 'HEAD', 'origin/main').trim())
   const self = from ? selfChanges(files, { from, to: head, yaml }) : { changedLines: new Set(), changedJobs: new Set(), changedAliases: new Set(), pkgGlobal: files.includes('package.json') }
-  const result = plan(files, ciSteps(doc), self)
+  const textCache = new Map()
+  const readText = (f) => { if (!textCache.has(f)) { try { textCache.set(f, readFileSync(join(ROOT, f), 'utf8')) } catch { textCache.set(f, '') } } return textCache.get(f) }
+  const result = plan(files, ciSteps(doc), self, { inHookClosure: hookClosureOf(files, readText) })
   if (RUN) {
     // --job 寫錯 = 0 步 = 什麼都沒驗卻像通過:不在 ci.yml 的 job 名一律報錯
     const jobs = argValue('--job')?.split(',').map((j) => j.trim()).filter(Boolean) ?? null
@@ -1547,29 +1798,40 @@ if (isDirectRun(import.meta.url)) {
       try { mkdirSync(dirname(target), { recursive: true }); closeSync(openSync(target, 'a')) } catch (e) { console.error(`✗ ci-steps-for-changes:--receipt 寫不進 ${target}(${e.code ?? e.message})—— 開跑前就停,免得跑完才發現`); process.exit(2) }
     }
     const envFacts = await probeLocalEnvironment(ROOT)
-    const textCache = new Map()
-    const readText = (f) => { if (!textCache.has(f)) { try { textCache.set(f, readFileSync(join(ROOT, f), 'utf8')) } catch { textCache.set(f, '') } } return textCache.get(f) }
     const hookSelection = (reasons) => selectHookSuites({ files, ...hookSuiteInputs(files, readText), fullReasons: reasons.filter((r) => !FOOTPRINT_REASON.test(r)) })
-    const units = runnerUnits(result.picked.filter((s) => !jobs || jobs.includes(s.job)), { envFacts, readText, closureOf: (f) => footprint([f]).closure, hookSelection })
+    // --package:讀合回點帳本的實測(check-placement measurementsOf);帳本讀不到 = 沒有實測 = 沒有可讀回的 CI → 全部本機
+    const ledgerPath = argValue('--ledger') ?? join(ROOT, PLACEMENT_LEDGER)
+    let measurements
+    try { measurements = measurementsOf(JSON.parse(readFileSync(ledgerPath, 'utf8')).merges) } catch { measurements = measurementsOf([]) }
+    const units = runnerUnits(result.picked.filter((s) => !jobs || jobs.includes(s.job)), { envFacts, readText, closureOf: (f) => footprint([f]).closure, hookSelection, packageOnly: PACKAGE_ONLY, measurements })
     for (const u of units.filter((x) => x.hookSuites)) {
       const h = u.hookSuites
-      console.log(`hook 測試(BL-527,work-process.md:32):${h.mode === 'subset' ? `本機只跑 ${h.ran.length} / ${h.total} 支 —— ${h.ran.map((r) => `${r.suite}(引用 ${r.because.slice(0, 2).join(', ')}${r.because.length > 2 ? ` 等 ${r.because.length} 個` : ''})`).join('、')}` : h.mode === 'full' ? `全套 ${h.total} 支 —— ${h.reason}` : `0 支 —— ${h.reason}`}`)
+      console.log(`hook 測試(BL-527,work-process.md「本機檢查」):${h.mode === 'subset' ? `本機只跑 ${h.ran.length} / ${h.total} 支 —— ${h.ran.map((r) => `${r.suite}(引用 ${r.because.slice(0, 2).join(', ')}${r.because.length > 2 ? ` 等 ${r.because.length} 個` : ''})`).join('、')}` : h.mode === 'full' ? `全套 ${h.total} 支 —— ${h.reason}` : `0 支 —— ${h.reason}`}`)
     }
     console.log(`本機環境前提:${Object.entries(envFacts).map(([k, v]) => `${k}=${envFactLabel(v)}`).join('、')}`)
     const logDir = argValue('--log-dir') ?? mkdtempSync(join(tmpdir(), 'ci-steps-run-'))
     const dirty = git('status', '--porcelain', '--untracked-files=no').trim() !== ''
     console.log(`改到的檔 ${files.length} 個 → 本機實跑 ${units.length} 步(CI 會跑、跟這些檔有關的${jobs ? `,限 job ${jobs.join(', ')}` : ''});HEAD ${git('rev-parse', 'HEAD').trim()}${dirty ? '(工作樹有未提交的改動)' : ''};日誌 ${logDir}`)
     const prep = [...new Set(units.filter((u) => !u.skip).flatMap((u) => u.prep))]
-    if (prep.length) console.log(`前置(這個執行器不跑,要先做過、而且做完之後沒再改檔):${prep.join(' / ')}`)
+    if (PACKAGE_ONLY) console.log(`本機 / GitHub 分工(--package,scripts/lib/check-placement.mjs;帳本 ${relative(ROOT, resolve(ledgerPath))}):${measurements.ciReadable ? `門檻 ${measurements.threshold?.seconds ?? '量不到'} 秒(依合回點 ${measurements.basis.join('、')});交 PR CI ${units.filter((u) => u.skip?.startsWith('交 PR CI(--package)')).length} 筆` : '沒有可讀回的 CI → 全部本機(完整檢查)'}`)
+    if (prep.length) console.log(`前置:${prep.join(' / ')}(${AUTO_PREP.join('、')} 由執行器在第一個要它的步驟前自己跑;其餘 —— 裝依賴、裝 Chromium —— 要先做過,缺了記「沒量到」)`)
     if (!units.length) console.log('  (0 步 —— 沒有東西可跑;確認 --files / --base / --job。0 步不代表 CI 不會跑任何東西)')
-    const results = runUnits(units, { logDir, fingerprint: () => treeFingerprint(ROOT, { exclude: [logDir] }) })
-    const { lines, exitCode } = runSummary(results)
+    // BL-NEW-7:重檢查排隊(work-process.md「本機檢查」)。帶 --lock-dir(或環境變數 CI_STEPS_LOCK_DIR)= 自己拿同一台機器共用的 receipt 鎖,
+    // 跑完、失敗、Ctrl-C / SIGTERM 都還(SIGKILL 收不到 → 鎖留著,照規則超過 120 分回報、不拆);沒帶就不排隊 ——
+    // 先手動 mkdir 拿了鎖再帶 --lock-dir 會自己等自己,兩種做法擇一
+    const lockDir = argValue('--lock-dir') ?? process.env.CI_STEPS_LOCK_DIR ?? null
+    const releaseLock = lockDir ? acquireLock(lockDir, 'receipt') : () => {}
+    process.once('exit', releaseLock)
+    for (const [sig, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) process.once(sig, () => { releaseLock(); process.exit(code) })
+    let results
+    try { results = runUnits(units, { logDir, fingerprint: () => treeFingerprint(ROOT, { exclude: [logDir] }) }) } finally { releaseLock() }
+    const { lines, exitCode } = runSummary(results, { ciReadable: measurements.ciReadable })
     for (const line of lines) console.log(line)
     if (results.changedMidRun) console.log(`  現在的 HEAD ${git('rev-parse', 'HEAD').trim()};未提交改動與沒被忽略的未追蹤檔:${git('status', '--porcelain').trim().split('\n').filter(Boolean).join('、') || '(無 —— 換了 commit)'}`)
     const receiptPath = argValue('--receipt')
     if (receiptPath) {
       const full = (ref) => git('rev-parse', '--verify', `${ref}^{commit}`).trim()
-      const receipt = buildReceipt({ base: full(argValue('--base')), head: full(head ?? 'HEAD'), dirty: (!head && dirty) || Boolean(results.changedMidRun), files: files.length, results, exitCode })
+      const receipt = buildReceipt({ base: full(argValue('--base')), head: full(head ?? 'HEAD'), dirty: (!head && dirty) || Boolean(results.changedMidRun), files: files.length, results, exitCode, mode: PACKAGE_ONLY ? 'package' : 'full', placement: { ledger: relative(ROOT, resolve(ledgerPath)), ciReadable: measurements.ciReadable, thresholdSeconds: measurements.threshold?.seconds ?? null, basis: measurements.basis } })
       writeFileSync(resolve(receiptPath), `${JSON.stringify(receipt, null, 2)}\n`)
       console.log(`本機檢查收據:${resolve(receiptPath)}(fails=${receipt.fails}、exitCode=${receipt.exitCode}${receipt.dirty ? (results.changedMidRun ? `、跑到第 ${results.changedMidRun} 步時工作樹改了` : '、工作樹有未提交改動') + ' —— 這張收據交件會被拒收' : ''})→ 原樣放進共用檔草稿的 localChecks`)
     }

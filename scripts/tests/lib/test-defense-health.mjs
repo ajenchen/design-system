@@ -217,6 +217,26 @@ test('合回點趨勢(classifyMergePoints):0 筆 / 讀不到 → 量不到;最�
   assert.deepEqual([trend.fresh, trend.total, trend.requiredFixes], [12, 212, 0], '新處理的 = input + output + 快取寫入;四項合計含快取讀取')
 })
 
+test('本機 / GitHub 分工(classifyMergePoints 接 check-placement):本機那一半 placement + CI 那一半 ciCost.after(cost 包寫)→ 換邊列一項、印出門檻;無 CI 讀回 → 全部本機', () => {
+  const K = 'Verify static(tsc + tests + build) › Focus and drag invariants (static)'
+  const pkg = { name: 'a', tokens: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1 }, over: [], unmeasured: [], requiredFixes: 0 }
+  const merge = (id, seconds, wallMinutes) => ({ id, at: '2026-12-15T00:00:00Z', covers: [`merge-of-${id}`], packages: [pkg], ci: { runId: '1', firstReadback: 'success' },
+    placement: { local: { [K]: [seconds] }, receipts: 1 }, ...(wallMinutes ? { ciCost: { after: { id: 49488141664, headSha: 'a'.repeat(40), jobs: 43, wallMinutes, machineMinutes: 223.1, peakParallel: 28 } } } : {}) })
+  const run = (merges) => classifyMergePoints({ schemaVersion: 1, merges }, { branchMerges: [] })
+  // 兩個合回點都慢(2000 秒 > 門檻 19.25 分 = 1155 秒)→ 本機 → GitHub 列一項,鍵帶最新那個合回點
+  const slow = run([merge('m1', 100, 19.25), merge('m2', 2000, 19.25), merge('m3', 2100, 19.25)])
+  assert.deepEqual(slow.findings.map((item) => item.key), ['defense-health/check-placement/m3'])
+  assert.deepEqual([slow.placement.ciReadable, slow.placement.threshold, slow.placement.changes.length], [true, 1155, 1])
+  assert.match(formatDefenseHealthLines({ mergePoints: slow }).join('\n'), /🔴 本機 \/ GitHub 分工\(lib\/check-placement\.mjs\):門檻 1155 秒、有本機實測的 1 步;合回點「m3」改判 1 步/)
+  assert.deepEqual(defenseMergeStop({ ...fullHealth({ mergePoints: slow }), findings: defenseFindings(fullHealth({ mergePoints: slow }), items) }).findings.map((item) => item.key), ['defense-health/check-placement/m3'], '換邊沒有待辦點名 → 合併前停(同其他防線健康發現)')
+  // 對照組:只慢一輪不翻 → 沒有發現
+  assert.deepEqual(run([merge('m1', 100, 19.25), merge('m2', 110, 19.25), merge('m3', 2000, 19.25)]).findings, [])
+  // 無 CI 讀回(cost 那一欄都沒有)→ 全部本機、沒有換邊、印「全部本機」
+  const none = run([merge('m1', 5000, null)])
+  assert.deepEqual([none.findings, none.placement.ciReadable], [[], false])
+  assert.match(formatDefenseHealthLines({ mergePoints: none }).join('\n'), /帳本沒有可讀回的 CI → 全部本機/)
+})
+
 test('每個合回點都要有一筆(classifyMergePoints;一筆 = 一個合回點,不是一個 merge commit):多包一次合回不假停、真缺紀錄仍停、鍵帶讀數', () => {
   const sha = (c) => c.repeat(40)
   const pkg = (name, requiredFixes = 0) => ({ name, tokens: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1 }, over: [], unmeasured: [], requiredFixes })

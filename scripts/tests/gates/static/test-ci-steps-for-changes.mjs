@@ -53,7 +53,7 @@
  *   紅(BL-499): 對照組:同一份 ci.yml 把那些 job 的 needs 改回只等 ci-scope → 改建置腳本時大半選不到(2026-12-14 實跑 24 / 30 選不到)
  *
  * (八)--run 的 hook 測試只跑改到的那幾支(BL-527,0.1.0-beta.166)。錨:0.1.0-beta.164 兩位實作者等收據各 4–5 小時 —— --run 照 ci.yml 原文跑
- * npm run hooks:test 全套,跟 work-process.md:32「只跑改到的那幾支(…;改到共用 lib 或 registrations.json 就跑引用它的),全套只在 CI」相反。
+ * npm run hooks:test 全套,跟 work-process.md「本機檢查」「只跑改到的那幾支(…;改到共用 lib 或 registrations.json 就跑引用它的),全套只在 CI」相反。
  *   保證: 一支 suite 要跑 ⇔ 它的引用閉包(程式碼行寫到的 hook 樹檔名 / 組出來的檔名 / hook 呼叫的 repo 腳本與其 import)含改到的檔;
  *         改一支 hook → 只跑引用它的;共用 lib → 每支 source 它的 hook 的測試;registrations.json 是葉、只跑讀它的;runner(run-all.sh)或它用的檔、
  *         挑的程式本身(ci-steps-for-changes.mjs 的 import 閉包,plan 加理由)→ 全套;沒跑的記成同一步的 SKIP;收據 hookSuites 必填、過草稿 schema
@@ -70,9 +70,12 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
 import yaml from 'yaml'
-import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, buildUpstreams, CHANGE_DRIVEN, CI_DELEGATED_JOBS, ciDelegated, ciSteps, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits, treeFingerprint } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, buildUpstreams, CHANGE_DRIVEN, ciSteps, lineCross, runsOnPullRequest, SHARED_DRAFT_INPUTS, stepPrep, WHOLE_TREE_PREP, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits, treeFingerprint, acquireLock, HIGH_LOAD_FACTOR, HIGH_LOAD_TIMEOUT_LABEL, INSTRUMENT_TAIL, instrumentFailure, isHighLoad, timedOut } from '../../../gates/static/ci-steps-for-changes.mjs'
 import Ajv2020 from 'ajv/dist/2020.js'
-import { codeLines, FOOTPRINT_REASON, HOOK_RUNNER, HOOK_SELF_REASON, HOOK_SUITE_DIR, HOOK_SUITE_LINE, HOOK_TREE, hookReferences, hookSuiteInputs, referenceClosure, selectHookSuites } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { CI_READING_FIELD, classifyStep, GITHUB, ledgerCiRound, LOCAL, measurementsOf, PLACEMENT_LEDGER, placementCoverageProblems, placementFindings, placementProblems, placementRecord, receiptSeconds, runnerOutputSeconds, stepKey } from '../../../lib/check-placement.mjs'
+import { SHARED_DRAFT_FILES } from '../../../gates/static/merge-point.mjs'
+import { MERGE_POINT_LEDGER } from '../../../lib/defense-health.mjs'
+import { codeLines, FOOTPRINT_REASON, HOOK_CLOSURE_REASON, HOOK_FULL_TO_CI, HOOK_RUNNER, HOOK_SELF_REASON, HOOK_SUITE_DIR, HOOK_SUITE_LINE, HOOK_TREE, hookClosureOf, hookReferences, hookSuiteInputs, referenceClosure, selectHookSuites } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
@@ -207,35 +210,127 @@ check('runnerUnits:讀到只在 CI 那一步產物的後一步一起 skip,同 jo
   assert.deepEqual(chain.map((u) => Boolean(u.skip)), [true, true, false, false])
   assert.match(chain[1].skip, /讀 tmp\/ref-storybook,它由同一個 job 只在 CI 跑的前一步「建參考 Storybook」產出/)
 })
-// 本機範圍(work-process.md v17「本機檢查」,BL-NEW-1):瀏覽器、安裝驗證、hook 全樹重播交 PR CI —— 不論列入理由(連腳本本身改了也是);
-// 其餘照跑(兩面:同一批理由放在非瀏覽器、不在點名 job 的步驟上 → 照跑)
-check('runnerUnits:瀏覽器 / 安裝驗證 / hook 全樹重播一律交 PR CI(連腳本改了也是);其餘步驟同樣理由照跑', () => {
-  const reasons = ['腳本本身或它 import 的 scripts/gate.mjs', 'ci.yml 裡這一行指令是新的 / 改了(或它用的 matrix 改了)', 'package.json 的別名改了:test:x']
-  const b = (name, extra) => step(name, ['node scripts/gate.mjs'], { reasons, ...extra })
-  const u = runnerUnits([
-    b('瀏覽器(腳本改了)', { job: 'verify-browser-x', browser: true }),
-    b('axe 全 story', { job: 'verify-browser-a11y', browser: true }),
-    b('hook 全樹重播', { job: 'hooks-ci-replay' }),
-    b('打包 → 全新消費端建置', { job: 'pack-release-candidate' }),
-    b('全新消費端安裝', { job: 'verify-fresh-consumer' }),
-    b('靜態(同樣理由)', { job: 'verify-static' }),
-    b('hook 測試(同樣理由)', { job: 'hooks-linux' }),
-    b('治理套件(同樣理由)', { job: 'governance-control-plane' }),
-  ])
-  assert.deepEqual(u.map((x) => Boolean(x.skip)), [true, true, true, true, true, false, false, false])
-  assert.match(u[0].skip, /^交 PR CI 判:瀏覽器步驟本機不跑\(work-process\.md「本機檢查」/)
-  assert.match(u[2].skip, /^交 PR CI 判:hook 全樹重播本機不跑/)
-  assert.match(u[3].skip, /^交 PR CI 判:安裝驗證/)
-  assert.equal(ciDelegated({ job: 'verify-static', browser: false }), null, '對照組:不在點名 job、非瀏覽器 → null(照跑)')
-  // 量具拿得到資料:點名的 job 真的在 ci.yml、而且 CI 不依改動略過它們(沒有 ci-scope 的條件 = 每輪照跑);瀏覽器步驟在真 ci.yml 上真的判到
-  const doc = yaml.parse(readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8'))
-  for (const job of Object.keys(CI_DELEGATED_JOBS)) {
-    assert.ok(steps.some((s) => s.job === job), `CI_DELEGATED_JOBS 的 ${job} 真的在 ci.yml`)
-    assert.ok(!selectableJobs(doc).includes(job), `${job} 不在依改動略過的名單(CI 每輪照跑)`)
-  }
-  const realBrowser = steps.filter((s) => s.browser)
-  assert.ok(realBrowser.length > 20 && realBrowser.every((s) => ciDelegated(s)), '真 ci.yml 的瀏覽器步驟全部判到交 PR CI')
-  assert.ok(steps.filter((s) => s.job === 'verify-static').every((s) => !ciDelegated(s)), '真 ci.yml 的 verify-static 一步都不交(本機照跑)')
+// 本機 / GitHub 分工(0.1.0-beta.167;判準住 scripts/lib/check-placement.mjs,取代 v17 寫死的交 CI 名單):判定表 + 對照組
+// (協調者 2026-12-15 指定的五格 + 無 CI 一格;每格的對照組 = 只改一個輸入就翻邊)
+const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') } catch { return null } }
+{
+  // 合回點帳本一筆 = 本機那一半(placement,收據秒數)+ CI 那一半(cost 包以 ciJobCost 寫的整合分支那一輪,CI_READING_FIELD)
+  const ci = (wallSeconds, extra = {}) => ({ id: 49488141664, wallMinutes: wallSeconds / 60, queueMaxMinutes: 136 / 60, jobs: 43, attempt: 1, ...extra })
+  const merge = (id, local, round = ci(1200)) => ({ id, placement: { local, receipts: 1 }, ...(round ? { [CI_READING_FIELD]: { after: round } } : {}) })
+  const K = stepKey('Verify static(tsc + tests + build)', '只碰本包的快檢查')
+  check('check-placement 判定表:快且只碰本包 → 本機;快但跨包 / 要瀏覽器 / 沒有實測 → GitHub;沒有可讀回的 CI → 全部本機', () => {
+    const m = measurementsOf([merge('m1', { [K]: [30] })])
+    assert.deepEqual([m.ciReadable, m.threshold.seconds], [true, 1200])
+    assert.equal(classifyStep({ key: K }, m).place, LOCAL, '快(30 秒 ≤ 門檻 1200)且只碰本包 → 本機')
+    assert.equal(classifyStep({ key: K, crossPackage: '掃整個 repo(x.mjs)' }, m).place, GITHUB, '同一步只多了跨包 → GitHub')
+    assert.equal(classifyStep({ key: K, ciOnly: '要瀏覽器' }, m).place, GITHUB, '同一步只多了要瀏覽器 → GitHub')
+    assert.equal(classifyStep({ key: stepKey('Verify static(tsc + tests + build)', '新加的步驟') }, m).place, GITHUB, '新步驟沒有實測 → GitHub(不會兩邊都不跑)')
+    assert.equal(classifyStep({ key: K }, measurementsOf([merge('m1', { [K]: [1300] })])).place, GITHUB, '對照:同一步實測 1300 秒 > 門檻 1200 → GitHub')
+    // 無 CI:帳本空、或有本機實測但沒有任何 CI 讀回 → 每一種輸入都本機(沒接 GitHub 的使用端也是這一格)
+    for (const none of [measurementsOf([]), measurementsOf([merge('m1', { [K]: [30] }, null)]), null]) {
+      for (const input of [{ key: K }, { key: K, crossPackage: 'x' }, { key: K, ciOnly: 'y' }, { key: 'new' }]) assert.equal(classifyStep(input, none).place, LOCAL, `無 CI → 本機:${JSON.stringify(input)}`)
+    }
+    // 門檻只取合回後第一次跑的那一輪:只重跑紅的那一次不算;真實兩輪 1155 / 1270 秒 → 1212.5(attempt 沒記 = 帳本記的第一次讀回,也算)
+    const rounds = [merge('a', {}, ci(1155)), merge('b', {}, ci(1270, { attempt: undefined })), merge('c', {}, ci(318, { attempt: 2 }))]
+    assert.equal(measurementsOf(rounds, { window: 3 }).threshold.seconds, 1212.5)
+    const onlyRerun = measurementsOf([merge('c', { [K]: [30] }, ci(318, { attempt: 2 }))])
+    assert.deepEqual([onlyRerun.ciReadable, onlyRerun.threshold, classifyStep({ key: K }, onlyRerun).place], [true, null, GITHUB], '有 CI 讀回但只有重跑紅的那一次 → 門檻量不到 → GitHub')
+  })
+  check('check-placement 重判:實測變慢超過門檻 → 改判並列出;只慢一輪不翻;第一次有實測 → 從 GitHub 列成本機;沒有實測 → 沒有發現', () => {
+    const steady = [merge('m1', { [K]: [100] }), merge('m2', { [K]: [110] }), merge('m3', { [K]: [2000] })]
+    assert.deepEqual(placementFindings(steady.slice(0, 2)).changes, [])
+    assert.deepEqual(placementFindings(steady).changes, [], '只慢一輪(中位數 110)不翻')
+    const slowed = placementFindings([...steady, merge('m4', { [K]: [2100] })])
+    assert.deepEqual(slowed.changes.map((c) => [c.key, c.from, c.to]), [[K, LOCAL, GITHUB]])
+    assert.equal(slowed.findings[0].key, 'defense-health/check-placement/m4')
+    assert.match(slowed.findings[0].detail, /本機 → GitHub\(本機 110 → 2000 秒;門檻 1200 → 1200 秒\)/)
+    const K2 = stepKey('Verify static(tsc + tests + build)', '慢的那一步')
+    const first = placementFindings([merge('m1', { [K]: [30], [K2]: [5000] })])
+    assert.deepEqual(first.changes.map((c) => [c.key, c.from, c.to]), [[K2, LOCAL, GITHUB]], '第一次有 CI 讀回:之前沒有 CI = 全部本機;快的留本機、慢的改 GitHub → 列出')
+    const added = placementFindings([merge('m1', { [K]: [30] }), merge('m2', { [K]: [30], [K2]: [10] })])
+    assert.deepEqual(added.changes.map((c) => [c.key, c.from, c.to]), [[K2, GITHUB, LOCAL]], '有 CI 時新步驟沒有數字在 GitHub,第一次量到快 → 列成本機')
+    assert.deepEqual(placementFindings([]).findings, [])
+    // CI 讀回停了三個合回點 → 全部回到本機(列出)
+    const lost = placementFindings([merge('m1', { [K]: [5000] }), merge('m2', { [K]: [5000] }, null), merge('m3', { [K]: [5000] }, null), merge('m4', { [K]: [5000] }, null)])
+    assert.deepEqual(lost.changes.map((c) => [c.from, c.to]), [[GITHUB, LOCAL]])
+    assert.match(lost.findings[0].detail, /可讀回的 CI 有 → 沒有/)
+  })
+  check('check-placement 實測來源:收據 timings / 舊執行器輸出 → 合回點帳本一筆的 placement;CI 那一輪讀同一筆 cost 包寫的讀數;讀不到 = null(不當 0)', () => {
+    const receipt = { timings: [{ step: '[1] A › x', key: 'A › x', status: 'OK', seconds: 2.5 }, { step: '[2] A › x(跨包的 1 行)', key: 'A › x(跨包)', status: 'FAIL', seconds: 4 }, { step: '[3] A › y', key: 'A › y', status: 'OK', seconds: 1 }, { step: '[4] A › y', key: 'A › y', status: 'OK', seconds: 2 }] }
+    assert.deepEqual(receiptSeconds(receipt), { 'A › x': 2.5, 'A › x(跨包)': 4, 'A › y': 3 })
+    assert.deepEqual(receiptSeconds({ localChecks: receipt }), receiptSeconds(receipt), '草稿(localChecks)同一份')
+    assert.equal(receiptSeconds({ steps: 3 }), null, '舊收據沒有 timings → null')
+    const out = ['OK   [1/3] CI scope(依改動選 job) › Select jobs for this change(2.3s,exit 0)日誌:/tmp/1.log', 'FAIL [2/3] Governance hooks › Run the canonical hook test suite(全套 83 支)(1092.3s,exit 1)日誌:/tmp/2.log', 'SKIP [3/3] X › y —— 只在 CI', '       │ OK   [9/9] 摘要裡的假行(1s,exit 0)']
+    assert.deepEqual(runnerOutputSeconds(out.join('\n')), { 'CI scope(依改動選 job) › Select jobs for this change': 2.3, 'Governance hooks › Run the canonical hook test suite(全套)': 1092.3 })
+    assert.equal(runnerOutputSeconds('隨便一段文字'), null)
+    // CI 那一半:cost 包 ciJobCost 一輪的摘要原樣({ id, headSha, jobs, wallMinutes, machineMinutes, … },wallMinutes 含排隊)+ 可選的 attempt
+    assert.deepEqual(ledgerCiRound({ [CI_READING_FIELD]: { after: { id: 7, headSha: 'a'.repeat(40), jobs: 2, wallMinutes: 20, machineMinutes: 30, peakParallel: 2 } } }), { runId: '7', attempt: null, wallSeconds: 1200, queueMaxSeconds: null })
+    assert.deepEqual(ledgerCiRound({ [CI_READING_FIELD]: { after: { runId: '7', wallMinutes: 20, queueMaxMinutes: 3.8, attempt: 2 } } }), { runId: '7', attempt: 2, wallSeconds: 1200, queueMaxSeconds: 228 })
+    for (const bad of [{}, { after: null }, { after: { id: 7 } }, { after: { id: 'x', wallMinutes: 20 } }, { after: { id: 7, wallMinutes: 0 } }, { after: { id: 7, wallMinutes: 20, attempt: 0 } }, { after: { id: 7, wallMinutes: 20, attempt: '1' } }]) {
+      assert.equal(ledgerCiRound({ [CI_READING_FIELD]: bad }), null, JSON.stringify(bad))
+    }
+    assert.equal(ledgerCiRound({}), null, '舊的合回點沒有 CI 讀數 → null')
+    const rec = placementRecord({ samples: [{ 'A › x': 2.5 }, { 'A › x': 3.5, 'A › y': 1 }] })
+    assert.deepEqual(rec, { local: { 'A › x': [2.5, 3.5], 'A › y': [1] }, receipts: 2 })
+    assert.deepEqual(placementProblems(rec), [])
+    assert.ok(placementProblems({ ...rec, ci: { runId: '7' } }).length, '本機那一半不收 CI 欄位(CI 只有一份,在 cost 包寫的那一欄)')
+  })
+  check('check-placement 常數與正本同一份:合回點帳本路徑 = defense-health MERGE_POINT_LEDGER;共用檔 = merge-point SHARED_DRAFT_FILES', () => {
+    assert.equal(PLACEMENT_LEDGER, MERGE_POINT_LEDGER)
+    assert.deepEqual([...SHARED_DRAFT_INPUTS].sort(), [...SHARED_DRAFT_FILES].sort())
+    assert.deepEqual([...WHOLE_TREE_PREP], ['npm run build-storybook'])
+  })
+  // runnerUnits:--package 照判定表;完整收據(不帶 --package)= 能跑的全部跑(v17 寫死的交 CI 名單拿掉)
+  check('runnerUnits --package:快且只碰本包的跑、慢的 / 沒實測 / 瀏覽器 / 整步跨包交 PR CI;沒有可讀回的 CI → 全部跑;完整收據全部跑', () => {
+    const own = 'node scripts/gates/static/hover-instant-invariant.mjs --selftest'
+    const shared = 'node scripts/gates/static/backlog-reconcile.mjs auto'
+    assert.equal(lineCross(own, { commands: [own] }), null, '量具:這一行只碰本包')
+    assert.match(lineCross(shared, { commands: [shared] }), /^讀共用檔 governance\/backlog\/items\.json/, '量具:這一行讀共用檔')
+    const P = (name) => stepKey('Probe job', name)
+    const meas = measurementsOf([merge('m', { [P('快的')]: [5], [P('慢的')]: [5000], [P('瀏覽器')]: [5], [P('整步跨包')]: [5], [P('拆開')]: [5] })])
+    const picked = [step('快的', [own]), step('慢的', [own]), step('沒實測', [own]), step('瀏覽器', [own], { browser: true }), step('整步跨包', [own], { wholeReasons: ['共用設定改了(package-lock.json)'] }), step('拆開', [own, shared])]
+    const u = runnerUnits(picked, { packageOnly: true, measurements: meas })
+    assert.deepEqual(u.map((x) => [x.step, Boolean(x.skip)]), [['快的', false], ['慢的', true], ['沒實測', true], ['瀏覽器', true], ['整步跨包', true], ['拆開(本包的 1 行)', false], ['拆開(跨包的 1 行)', true]])
+    assert.match(u[1].skip, /^交 PR CI\(--package\):GitHub 先拿到裁決:本機 5000 秒/)
+    assert.deepEqual([u[5].key, u[6].key], [P('拆開'), P('拆開(跨包)')], '本包的那筆用這一步的鍵(實測對得上),跨包的另一個鍵')
+    const noCi = runnerUnits(picked, { packageOnly: true, measurements: measurementsOf([]) })
+    assert.ok(noCi.every((x) => !x.skip), '沒有可讀回的 CI → 全部本機(= 完整檢查)')
+    const full = runnerUnits(picked)
+    assert.ok(full.every((x) => !x.skip) && full.length === 7, '完整收據:能跑的全部跑,同樣拆成本包 / 跨包兩筆(逐步秒數對得上鍵)')
+  })
+  // 閘:ci.yml 每一步都落在本機或 GitHub 其中一邊(兩邊都沒有 → 紅);真 ci.yml 全部步驟 + 合成的反例
+  check('閘:真 ci.yml 每一步(--package、有可讀回的 CI、全部列入)都落在本機或 GitHub 其中一邊;反例:分到 GitHub 卻不在 PR 跑 / 分到本機卻跑不了 / 沒分類 → 紅', () => {
+    const doc = yaml.parse(readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8'))
+    const meas = measurementsOf([merge('m', Object.fromEntries(steps.map((s) => [stepKey(s.jobName, s.step), [1]])))])
+    const rows = []
+    for (const s of steps) {
+      const units = runnerUnits([{ ...s, reasons: ['腳本本身或它 import 的 x'], wholeReasons: [] }], { packageOnly: true, measurements: meas, readText: readRepoText, closureOf: (f) => footprint([f]).closure })
+      for (const u of units) rows.push({ key: `${u.jobName} › ${u.step}`, place: u.skip ? GITHUB : LOCAL, runnableLocally: !u.skip, githubRuns: runsOnPullRequest(doc, s), why: u.skip })
+    }
+    assert.ok(rows.length >= steps.length && steps.length > 100, `量具拿得到資料:${steps.length} 步`)
+    assert.deepEqual(placementCoverageProblems(rows), [])
+    assert.ok(rows.some((r) => r.place === LOCAL) && rows.some((r) => r.place === GITHUB), '兩邊都有步驟(判定真的在分)')
+    const pushOnly = { on: { push: { branches: ['main'] }, pull_request: {} }, jobs: { nightly: { if: "github.event_name == 'push'" } } }
+    assert.equal(runsOnPullRequest(pushOnly, { job: 'nightly', if: null }), false)
+    assert.equal(runsOnPullRequest({ on: { push: {} }, jobs: { a: {} } }, { job: 'a', if: null }), false, '沒有 pull_request 觸發')
+    assert.equal(runsOnPullRequest(doc, steps.find((s) => s.job === 'verify-authority-candidate')), true, "對照:if: github.event_name == 'pull_request' 在 PR 跑")
+    const bad = placementCoverageProblems([{ key: 'a', place: GITHUB, githubRuns: false }, { key: 'b', place: LOCAL, runnableLocally: false, why: '含只在 CI 的行' }, { key: 'c', place: undefined }])
+    assert.equal(bad.length, 3, bad.join('\n'))
+  })
+}
+// BL-NEW-1(0.1.0-beta.167):前置照步驟算 —— 只有讀得到 Storybook 建置產出的行才把 build-storybook 列進前置(兩面:真 ci.yml)
+check('stepPrep:真 ci.yml「Verify the shipped Storybook manifest」的清單比對那一行列 build-storybook;同 job 只碰靜態腳本的行不列', () => {
+  const manifest = steps.find((s) => s.job === 'verify-static' && s.step === 'Verify the shipped Storybook manifest')
+  const focus = steps.find((s) => s.job === 'verify-static' && s.step.startsWith('Focus and drag invariants'))
+  const opts = { readText: readRepoText, closureOf: (f) => footprint([f]).closure }
+  assert.ok(manifest?.prepEmbedded?.includes('npm run build-storybook'), '量具:那一步真的夾著 build-storybook')
+  const diffLine = manifest.commands.find((c) => /ds-story-manifest\.json/.test(c))
+  assert.ok(diffLine && stepPrep(manifest, { ...opts, commands: [diffLine] }).includes('npm run build-storybook'), '比對重生清單那一行要建置')
+  const staticLine = focus.commands.find((c) => c === 'node scripts/gates/static/hover-instant-invariant.mjs --selftest')
+  assert.ok(staticLine, '量具:Focus 那一步真的有這一行')
+  assert.ok(!stepPrep(focus, { ...opts, commands: [staticLine] }).includes('npm run build-storybook'), '只碰靜態腳本的行不列 build-storybook')
+  assert.ok(stepPrep(focus, { ...opts, commands: [staticLine] }).includes('npm run build:lib'), '整步都是準備的(build:lib)照舊每一行都列')
+  assert.ok(stepPrep({ ...focus, prepFixed: undefined }, { ...opts, commands: [staticLine] }).includes('npm run build-storybook'), '對照:舊形狀(沒有 prepFixed)照舊全列')
 })
 // uses: 步驟簽出的資料夾(trusted / candidate)本機沒有 —— 讀它的步驟 SKIP;同 job 不讀它的照跑;真 ci.yml 解析得出來(兩面 + 量具)
 check('runnerUnits:讀 uses: 簽出資料夾的步驟 SKIP,不讀的照跑;env 是 needs / runner.temp 的步驟 SKIP', () => {
@@ -268,7 +363,7 @@ try {
     assert.equal(r.stdout.trim(), 'OK')
   })
   const printed = []
-  const results = runUnits(units, { logDir, root: ROOT, print: (line) => printed.push(line) })
+  const results = runUnits(units, { logDir, root: ROOT, print: (line) => printed.push(line), load: () => 0 })
   const status = Object.fromEntries(results.map((r) => [r.step, r.status]))
   check('中間失敗、最後成功 → FAIL(舊寫法報 OK 的那一格)', () => assert.equal(status['中間失敗、最後成功'], 'FAIL'))
   check('管線中段失敗 → FAIL(pipefail)', () => assert.equal(status['管線中段失敗'], 'FAIL'))
@@ -300,13 +395,13 @@ try {
     const three = runnerUnits([step('一', ['true']), step('二', ['true']), step('三', ['true'])])
     let calls = 0
     const said = []
-    const moved = runUnits(three, { logDir: join(logDir, 'moved'), root: ROOT, print: (l) => said.push(l), fingerprint: () => (++calls <= 2 ? 'A' : 'B') })
+    const moved = runUnits(three, { logDir: join(logDir, 'moved'), root: ROOT, print: (l) => said.push(l), fingerprint: () => (++calls <= 2 ? 'A' : 'B'), load: () => 0 })
     assert.deepEqual(moved.map((r) => r.status), ['OK', 'OK', 'SKIP'])
     assert.equal(moved.changedMidRun, 2)
     assert.match(moved[2].skip, /工作樹在第 2 步跑完時跟開跑時不同/)
     assert.ok(said.some((l) => l.startsWith('STOP 工作樹在第 2 步')), said.join('\n'))
     assert.equal(runSummary(moved).exitCode, 1, '跑到一半內容變了 → 不算綠')
-    const still = runUnits(three, { logDir: join(logDir, 'still'), root: ROOT, print: () => {}, fingerprint: () => 'A' })
+    const still = runUnits(three, { logDir: join(logDir, 'still'), root: ROOT, print: () => {}, fingerprint: () => 'A', load: () => 0 })
     assert.deepEqual(still.map((r) => r.status), ['OK', 'OK', 'OK'], '對照組:內容沒變 → 每步照跑')
     assert.equal(still.changedMidRun, null)
     assert.equal(runSummary(still).exitCode, 0)
@@ -335,6 +430,104 @@ try {
       assert.equal(treeFingerprint(repo, { exclude: [join(repo, 'logs')] }), base, '--log-dir 在工作樹裡 → 不變')
       assert.notEqual(treeFingerprint(repo), base, '對照組:不排除 logs/ → 變(排除真的有作用)')
     } finally { rmSync(repo, { recursive: true, force: true }) }
+  })
+  // BL-NEW-7(0.1.0-beta.167 placement):高負載記負載、逾時紅標「高負載逾時,低負載單格重跑再判」(照樣 FAIL、exit 1)
+  check('runUnits:負載超過核心數 HIGH_LOAD_FACTOR 倍 → 每步記負載;高負載的逾時 = 沒量到(不算過也不算紅);低負載的逾時、高負載的非逾時紅 = 真紅;收據 unmeasuredSteps 帶理由、highLoad 列各步負載、形狀過 schema', () => {
+    const mk = (i, script, extra = {}) => ({ index: i, job: 'j', jobName: 'J', step: `s${i}`, cwd: null, env: {}, prep: [], script, skip: null, ...extra })
+    const three = [mk(1, 'echo "Error: spawnSync node ETIMEDOUT"; exit 1\n'), mk(2, 'echo fine\n'), mk(3, 'echo "AssertionError: expected 1 to equal 2"; exit 1\n')]
+    const said = []
+    const high = runUnits(three, { logDir: join(logDir, 'load-high'), root: ROOT, print: (l) => said.push(l), load: () => 20, cores: 8 })
+    assert.deepEqual(high.map((r) => [r.status, r.why ?? null, r.load ?? null]), [['UNMEASURED', HIGH_LOAD_TIMEOUT_LABEL, [20, 20]], ['OK', null, [20, 20]], ['FAIL', null, [20, 20]]])
+    assert.ok(said.some((l) => l.startsWith('沒量到 [1/3]') && l.includes(`【${HIGH_LOAD_TIMEOUT_LABEL}】`) && l.includes('負載 20→20 / 8 核')), said.join('\n'))
+    assert.equal(runSummary(high, { ciReadable: true }).exitCode, 1, '第 3 步是真紅:照樣讓這張收據紅')
+    assert.equal(runSummary(high.filter((r) => r.status !== 'FAIL'), { ciReadable: true }).exitCode, 0, '只有沒量到、有可讀回的 CI → 0(交 CI 量)')
+    assert.equal(runSummary(high.filter((r) => r.status !== 'FAIL'), { ciReadable: false }).exitCode, 2, '對照:只有沒量到、讀不到 CI → 2(儀器失效,沒有人會量它)')
+    assert.ok(runSummary(high, { ciReadable: false }).lines.some((l) => l.includes('沒量到 [1]') && l.includes('要人看')))
+    const low = runUnits(three, { logDir: join(logDir, 'load-low'), root: ROOT, print: () => {}, load: () => 16, cores: 8 })
+    assert.deepEqual(low.map((r) => [r.status, r.why ?? null, r.load ?? null]), [['FAIL', null, null], ['OK', null, null], ['FAIL', null, null]], '剛好 2 倍不算高負載;低負載的逾時 = 真紅')
+    const sha = 'a'.repeat(40)
+    const rHigh = buildReceipt({ base: sha, head: sha, dirty: false, files: 1, results: high, exitCode: 1 })
+    assert.deepEqual([rHigh.fails, rHigh.unmeasured, rHigh.failed.length], [1, 1, 1])
+    assert.ok(rHigh.unmeasuredSteps[0].endsWith(`【${HIGH_LOAD_TIMEOUT_LABEL}】`), JSON.stringify(rHigh.unmeasuredSteps))
+    assert.deepEqual(rHigh.highLoad.map((h) => [h.load, h.cores]), [[[20, 20], 8], [[20, 20], 8], [[20, 20], 8]])
+    const rLow = buildReceipt({ base: sha, head: sha, dirty: false, files: 1, results: low, exitCode: 1 })
+    assert.equal(rLow.highLoad, undefined, '低負載不寫這一欄(舊收據形狀不變)')
+    const schema = JSON.parse(readFileSync(join(ROOT, 'scripts/schemas/shared-drafts.schema.json'), 'utf8'))
+    const validate = new Ajv2020({ allErrors: true, strict: false }).compile({ ...schema, $ref: '#/$defs/localChecks', properties: undefined, additionalProperties: undefined, type: undefined })
+    assert.ok(validate(rHigh), JSON.stringify(validate.errors))
+    assert.ok(validate(rLow), JSON.stringify(validate.errors))
+    assert.ok(!validate({ ...rHigh, highLoad: [{ step: 'x' }] }), '對照組:highLoad 少欄 → schema 拒收')
+  })
+  // holistic-review-167 C2:0.1.0-beta.167 cites 紅 5 格、codemod 紅 1 格的日誌原句(逐字取自 /private/tmp/claude/cites-rcpt 那一趟)→ 沒量到;真紅不被吃掉
+  check('instrumentFailure 判定表:缺建置 / 本 repo 閘的 INSTRUMENT-FAIL / 沙箱 npm 快取 / 連不出去 / 瀏覽器起不來 → 沒量到;一般斷言、tsc 錯、通過行裡提到 INSTRUMENT-FAIL → 不是', () => {
+    const yes = [
+      '✗ MISSING-BUILD:找不到 /x/storybook-static/index.json —— 先跑 `npm run build-storybook`(缺前置,不是產品裁決)',
+      '❌ packages/design-system/dist 不存在 — 先跑 npm run build:lib(本 gate 設計為 build 後執行)',
+      'npm error path /Users/me/.npm/_cacache/tmp/***',
+      'Error: getaddrinfo ENOTFOUND registry.npmjs.org',
+      "browserType.launch: Executable doesn't exist at /x/chromium",
+      '✗ INSTRUMENT-FAIL:讀不到 GitHub(HTTP 403)',
+    ]
+    for (const line of yes) assert.ok(instrumentFailure(1, `前面的輸出\n${line}\n`), line)
+    const no = [
+      'AssertionError: expected 1 to equal 2',
+      "src/x.ts(3,1): error TS2304: Cannot find name 'y'.",
+      '  ✓ 必過 check 指向不存在的 workflow → INSTRUMENT-FAIL exit 2(有無 --check 都一樣)\n✖ BL-457: ENOTEMPTY: directory not empty, rmdir',
+    ]
+    for (const log of no) assert.equal(instrumentFailure(1, log), null, log)
+    assert.equal(instrumentFailure(1, 'Error: spawnSync node ETIMEDOUT', { highLoad: true }), HIGH_LOAD_TIMEOUT_LABEL)
+    assert.equal(instrumentFailure(1, 'Error: spawnSync node ETIMEDOUT', { highLoad: false }), null, '低負載的逾時 = 真紅')
+    // 尾端才算:很早出現、後面又有真錯 INSTRUMENT_TAIL 行以上 → 不吃
+    assert.equal(instrumentFailure(1, ['MISSING-BUILD 早期警告', ...Array.from({ length: INSTRUMENT_TAIL + 1 }, (_, i) => `AssertionError ${i}`)].join('\n')), null)
+  })
+  check('runUnits 前置:要前置的步驟前自己跑一次(整張收據共用);前置失敗 → 要它的步驟沒量到、不跑;不要前置的照跑;環境前提缺 → 沒量到', () => {
+    const mk = (i, prep, extra = {}) => ({ index: i, job: 'j', jobName: 'J', step: `s${i}`, cwd: null, env: {}, prep, script: 'echo ran\n', skip: null, ...extra })
+    const said = []
+    const okPrep = runUnits([mk(1, ['true']), mk(2, ['true']), mk(3, [])], { logDir: join(logDir, 'prep-ok'), root: ROOT, print: (l) => said.push(l), autoPrep: ['true'], load: () => 0 })
+    assert.equal(okPrep.prepRuns.length, 1, '兩步都要 build:lib → 只建一次')
+    assert.deepEqual(okPrep.map((r) => r.status), ['OK', 'OK', 'OK'])
+    const failDir = join(logDir, 'prep-fail')
+    const failPrep = runUnits([mk(1, ['false-prep']), mk(2, [])], { logDir: failDir, root: ROOT, print: () => {}, autoPrep: ['false-prep'], load: () => 0 })
+    assert.deepEqual(failPrep.map((r) => r.status), ['UNMEASURED', 'OK'], '前置失敗:要它的那一步沒量到,不要它的照跑')
+    assert.match(failPrep[0].why, /^前置 false-prep 失敗/)
+    assert.deepEqual(failPrep.prepRuns.map((r) => [r.command, r.status]), [['false-prep', 'FAIL']])
+    const env = runUnits([mk(1, [], { skip: '缺 Playwright 快取,由 CI 判', unmeasured: true }), mk(2, [], { skip: '含只在 CI 的行' })], { logDir: join(logDir, 'prep-env'), root: ROOT, print: () => {}, load: () => 0 })
+    assert.deepEqual(env.map((r) => r.status), ['UNMEASURED', 'SKIP'], '環境前提缺 = 沒量到;只在 CI 的行 = SKIP(設計上交 CI)')
+    const sha = 'a'.repeat(40)
+    const r = buildReceipt({ base: sha, head: sha, dirty: false, files: 1, results: failPrep, exitCode: 0 })
+    assert.deepEqual(r.prepRuns, [{ command: 'false-prep', status: 'FAIL', seconds: r.prepRuns[0].seconds }])
+  })
+  check('isHighLoad / timedOut 判定表:超過核心數 2 倍才算(等於不算、開始或結束任一取樣超過就算);逾時 = SIGTERM / SIGKILL 收掉或日誌寫 ETIMEDOUT / timed out / timeout of N / 逾時,一般斷言失敗不算', () => {
+    assert.equal(HIGH_LOAD_FACTOR, 2)
+    for (const [range, cores, want] of [[[16, 16], 8, false], [[16.1, 3], 8, true], [[3, 17], 8, true], [[40, 150], 8, true], [[0, 0], 8, false]]) assert.equal(isHighLoad(range, cores), want, JSON.stringify(range))
+    for (const [exit, log, want] of [['signal:SIGTERM', '', true], ['signal:SIGKILL', '', true], [1, 'Error: spawnSync bash ETIMEDOUT', true], [1, 'test timed out after 30000ms', true], [1, 'Error: timeout of 2000ms exceeded', true], [1, '子行程逾時(1801 秒)', true], [1, 'AssertionError: expected 1', false], [1, 'timeout-handling test passed\nAssertionError', false], ['signal:SIGINT', '', false]]) assert.equal(timedOut(exit, log), want, `${exit} ${log}`)
+  })
+  check('acquireLock 排號:先拿號、號碼排第一而且拿到鎖才跑;排在別人後面就等(別人先還才輪到);超過 120 分只印、不拆;還 = 鎖與號都 rmdir(冪等)', () => {
+    const dirs = new Set(['/locks/receipt', '/locks/receipt.q/0000000001-install'])
+    const said = []
+    let clock = 3_000_000
+    let tries = 0
+    const map = (d) => d.replace(join(logDir, 'lock-root'), '/locks')
+    const io = {
+      mkdir: (d) => { d = map(d); if (d === '/locks/receipt') tries++; if (dirs.has(d)) { const err = new Error('EEXIST'); err.code = 'EEXIST'; throw err } dirs.add(d) },
+      rmdir: (d) => { if (!dirs.delete(map(d))) throw new Error('ENOENT') },
+      list: (d) => [...dirs].filter((x) => x.startsWith(`${map(d)}/`)).map((x) => x.slice(map(d).length + 1)),
+      mtimeMs: () => 3_000_000 - 119 * 60_000, now: () => clock, print: (l) => said.push(l), waitMs: 60_000, pid: 42,
+      // 先到的那包(install)第 3 輪還鎖也還號 → 第 4 輪輪到
+      sleep: (ms) => { clock += ms; if (clock >= 3_000_000 + 3 * 60_000) { dirs.delete('/locks/receipt'); dirs.delete('/locks/receipt.q/0000000001-install') } },
+    }
+    const release = acquireLock(join(logDir, 'lock-root'), 'receipt', io)
+    assert.equal(tries, 1, '排在別人後面的那幾輪不去搶鎖(先到先拿);輪到才 mkdir 一次就拿到')
+    assert.ok(said[0].startsWith('WAIT receipt 鎖排號 3000-ci-steps-42(排在 0000000001-install 之後'), said[0])
+    assert.ok(said.some((l) => l.includes('超過 120 分沒還:不拆,回報協調者')), said.join('\n'))
+    assert.ok(said.at(-1).startsWith('GOT  receipt 鎖(等了 3 分)'), said.at(-1))
+    assert.ok(dirs.has('/locks/receipt') && dirs.has('/locks/receipt.q/3000-ci-steps-42'), '拿到 = 鎖在我手上、號還在')
+    release(); release()
+    assert.ok(!dirs.has('/locks/receipt') && !dirs.has('/locks/receipt.q/3000-ci-steps-42'), '還了鎖也還了號;第二次還不報錯')
+    // 對照:沒人排、沒人拿 → 不等
+    const free = new Set()
+    const r2 = acquireLock(join(logDir, 'lock-root'), 'check', { mkdir: (d) => free.add(map(d)), rmdir: (d) => free.delete(map(d)), list: (d) => [...free].filter((x) => x.startsWith(`${map(d)}/`)).map((x) => x.slice(map(d).length + 1)), print: (l) => said.push(l), sleep: () => { throw new Error('不該等') } })
+    assert.equal(free.size, 2); r2(); assert.equal(free.size, 0)
   })
   // BL-385(2):收據形狀 = 共用檔草稿 schema 的 $defs/localChecks(生產端與 merge-point 讀的是同一份形狀)
   check('收據:同一批結果 → fails / ok / skipped 與摘要一致,失敗與略過逐步列名;形狀過草稿 schema 的 localChecks', () => {
@@ -427,7 +620,7 @@ try {
       assert.match(broken[0].skip ?? '', /^環境前提不成立:.*由 CI 判$/)
       assert.equal(broken[1].skip, null)
     })
-    const ran = runUnits(fine, { logDir, root: ROOT, print: () => {} })
+    const ran = runUnits(fine, { logDir, root: ROOT, print: () => {}, load: () => 0 })
     check('runnerUnits + runUnits:前提成立 → 照跑,同一步的真紅仍是 FAIL', () => {
       assert.equal(fine[0].skip, null)
       assert.equal(ran[0].status, 'FAIL')
@@ -441,6 +634,8 @@ try {
 for (const [list, bad] of [
   [['--files=a', '--run', '--job=verify-static'], false],
   [['--run', '--log-dir=/tmp/x'], false],
+  [['--run', '--lock-dir=/tmp/x'], false],
+  [['--lock-dir=/tmp/x'], true],
   [['--run', '--json'], true],
   [['--job=verify-static'], true],
   [['--log-dir=/tmp/x'], true],
@@ -936,7 +1131,7 @@ for (const [list, bad] of [
   })
 }
 
-// (八)BL-527:--run 的 hook 測試只跑改到的檔引用的那幾支(work-process.md:32),其餘記成同一步的 SKIP;挑的程式本身改了 → 全套
+// (八)BL-527:--run 的 hook 測試只跑改到的檔引用的那幾支(work-process.md「本機檢查」),其餘記成同一步的 SKIP;挑的程式本身改了 → 全套
 {
   const H = HOOK_TREE
   const T = HOOK_SUITE_DIR
@@ -1043,8 +1238,8 @@ for (const [list, bad] of [
   })
   // 真 ci.yml:plan → runnerUnits 換指令;挑的程式本身改了 → 全套;修前(不給 hookSelection)= 照 CI 原文跑全套
   const hookStep = (picked) => picked.find((s) => s.commands.includes(HOOK_SUITE_LINE))
-  const unitsFor = (files, withSelection = true) => runnerUnits([hookStep(plan(files, steps).picked)].filter(Boolean), withSelection ? {
-    hookSelection: (reasons) => selectHookSuites({ files, ...hookSuiteInputs(files, readText), fullReasons: reasons.filter((r) => !FOOTPRINT_REASON.test(r)) }),
+  const unitsFor = (files, withSelection = true, extra = {}) => runnerUnits([hookStep(plan(files, steps).picked)].filter(Boolean), withSelection ? {
+    hookSelection: (reasons) => selectHookSuites({ files, ...hookSuiteInputs(files, readText), fullReasons: reasons.filter((r) => !FOOTPRINT_REASON.test(r)) }), ...extra,
   } : {})
   check('真 ci.yml:改一支 hook → hook 那一步拆成「只跑引用它的」+「其餘 SKIP」,指令帶 suite 名;對照組:不給 hookSelection(修前)= npm run hooks:test 全套', () => {
     const f = `${H}/check_bash_command_shape.sh`
@@ -1054,20 +1249,40 @@ for (const [list, bad] of [
     assert.match(u[0].script, /^npm run hooks:test -- test_check_bash_command_shape\.sh/)
     assert.equal(u[0].skip, null)
     assert.equal(u[0].hookSuites.mode, 'subset')
-    assert.match(u[1].skip, /^本機沒跑:改到的檔沒有引用這 \d+ 支 hook 測試;照 work-process\.md:32/)
+    assert.match(u[1].skip, /^本機沒跑:改到的檔沒有引用這 \d+ 支 hook 測試;照 work-process\.md「本機檢查」/)
     assert.deepEqual(u.map((x) => x.index), [1, 2])
     const before = unitsFor([f], false)
     assert.deepEqual([before.length, before[0].script], [1, `${HOOK_SUITE_LINE}\n`], '修前:照 ci.yml 原文跑全套')
   })
-  check('真 ci.yml:改到挑的程式本身(ci-steps-for-changes.mjs)→ plan 列出 hook 那一步、--run 照跑全套;只改 hook 樹外無關的檔 → 不列', () => {
+  check('真 ci.yml:改到挑的程式本身(ci-steps-for-changes.mjs)→ plan 列出 hook 那一步、要全套 → 完整收據本機照跑全套、--package(有可讀回的 CI)交 PR CI;只改 hook 樹外無關的檔 → 不列', () => {
     const self = 'scripts/gates/static/ci-steps-for-changes.mjs'
     const s = hookStep(plan([self], steps).picked)
     assert.ok(s && s.reasons.some((r) => r.startsWith(HOOK_SELF_REASON)), JSON.stringify(s?.reasons))
     const u = unitsFor([self])
-    assert.deepEqual([u.length, u[0].script, u[0].hookSuites.mode, u[0].skip], [1, `${HOOK_SUITE_LINE}\n`, 'full', null])
+    assert.deepEqual([u.length, u[0].script, u[0].hookSuites.mode], [1, `${HOOK_SUITE_LINE}\n`, 'full'])
+    assert.equal(u[0].skip, null, '完整收據(退路):全套本機照跑')
+    const pkg = unitsFor([self], true, { packageOnly: true, measurements: measurementsOf([{ id: 'm', [CI_READING_FIELD]: { after: { runId: '1', wallMinutes: 20, attempt: 1 } } }]) })
+    assert.ok(pkg[0].skip?.includes(HOOK_FULL_TO_CI) && pkg[0].skip.includes(HOOK_SELF_REASON) && pkg[0].skip.includes('跨包'), `--package:全套 → 交 PR CI,理由寫明為何要全套:${pkg[0].skip}`)
+    assert.equal(unitsFor([self], true, { packageOnly: true, measurements: measurementsOf([]) })[0].skip, null, '對照:沒有可讀回的 CI → 本機照跑全套')
     assert.equal(hookStep(plan(['packages/design-system/src/components/Button/button.tsx'], steps).picked), undefined)
     // 對照組:同一個檔,plan 不加那條理由時 hook 那一步不會被列(證明列入是這條理由造成的,不是 footprint 本來就含它)
     assert.ok(!plan([self], steps).picked.find((x) => x.commands.includes(HOOK_SUITE_LINE)).reasons.some((r) => FOOTPRINT_REASON.test(r)))
+  })
+  // cisteps 草稿 BL-NEW-1(0.1.0-beta.167 placement):hook 呼叫的 repo 腳本單獨改了也列 hook 那一步,執行時只挑引用它的那幾支
+  check('真 ci.yml:只改 hook 叫的 repo 腳本(provider-hook-output-transport.mjs)→ 列 hook 那一步、理由「hook 測試的引用閉包含 <檔>」、只跑引用它的那幾支;無關的 scripts 檔 → 不列;對照組:不給 inHookClosure(修前)→ 不列', () => {
+    const f = 'scripts/lib/provider-hook-output-transport.mjs'
+    const inHookClosure = hookClosureOf([f], readText)
+    const s = hookStep(plan([f], steps, undefined, { inHookClosure }).picked)
+    assert.ok(s, '列出 hook 那一步')
+    assert.ok(s.reasons.includes(`${HOOK_CLOSURE_REASON}${f}`), JSON.stringify(s.reasons))
+    assert.equal(hookStep(plan([f], steps).picked), undefined, '對照組:修前(只看 run-all.sh 的範圍)不列 —— 證明列入是這條理由造成的')
+    const units = runnerUnits([s], { hookSelection: (reasons) => selectHookSuites({ files: [f], ...hookSuiteInputs([f], readText), fullReasons: reasons.filter((r) => !FOOTPRINT_REASON.test(r)) }) })
+    assert.equal(units[0].hookSuites.mode, 'subset', '這條理由不逼全套(FOOTPRINT_REASON 認得它)')
+    assert.ok(units[0].hookSuites.ran.length > 0 && units[0].hookSuites.ran.length < units[0].hookSuites.total, `只跑引用它的那幾支:${units[0].hookSuites.ran.length} / ${units[0].hookSuites.total}`)
+    assert.ok(units[0].hookSuites.ran.every((r) => r.because.includes(f)))
+    const other = 'scripts/gates/static/merge-point.mjs'
+    assert.equal(hookClosureOf([other], readText)(other), false, `量具前提:${other} 不在任何一支 hook 測試的引用閉包`)
+    assert.ok(!(hookStep(plan([other], steps, undefined, { inHookClosure: hookClosureOf([other], readText) }).picked)?.reasons ?? []).some((r) => r.startsWith(HOOK_CLOSURE_REASON)), '無關的 scripts 檔 → 不因這條理由列')
   })
   check('收據:hookSuites 寫明跑了哪幾支與各因哪個檔,沒跑的那幾支是 skippedSteps 的一筆;形狀過草稿 schema;少了 hookSuites → schema 拒收', () => {
     const u = unitsFor([`${H}/check_bash_command_shape.sh`])
