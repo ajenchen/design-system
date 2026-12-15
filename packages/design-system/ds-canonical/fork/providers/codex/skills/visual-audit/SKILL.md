@@ -120,7 +120,7 @@ evidence gap 並交 canonical owner；若補值會創造產品／UI／UX SSOT �
 
 ### Phase 0 — Setup + evidence gate
 
-1. 讀 `AGENTS.md` 與 `node_modules/@qijenchen/design-system/ds-canonical/rules/ui-development.md`(最新 token / 最新 layout primitive 規則);provider view 只用於 discovery,不能反向當 authority
+1. 讀 `AGENTS.md` 與 `node_modules/@qijenchen/design-system/ds-canonical/rules/ui-development.md`「建立 UI 前必讀」(最新 token / 最新 layout primitive 規則);provider view 只用於 discovery,不能反向當 authority
 2. 依 Evidence preflight 從 frozen scope／changed paths、Layer-A report 與 registry 定 target。
 3. 取得或自行 capture screenshot，並綁定同一份 viewport／density／theme／size manifest；
    缺 evidence 時依上節 fail closed，不把工程查找工作轉交 user。
@@ -253,8 +253,8 @@ FAIL 項摘要:
 
 ## 相關
 
-- `node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/SKILL.md` — 全 dim code/spec audit(per design-system-audit SSOT);本 skill 是其 pixel-level 補位
-- `node_modules/@qijenchen/design-system/ds-canonical/skills/product-ui-audit/SKILL.md` — consumer UI 對 DS 消費 audit(code 層),不處理視覺
-- `node_modules/@qijenchen/design-system/ds-canonical/skills/component-quality-gate/SKILL.md` — 元件合入 DS 前的 35 項 checklist;Ship phase 可 chain 本 skill
+- `node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/SKILL.md` — 全 dim code/spec audit(per design-system-audit SSOT);本 skill 是其 pixel-level 補位(DS repo 專用;使用端的全面稽核用 `/product-ui-audit`)
+- `../product-ui-audit/SKILL.md` — consumer UI 對 DS 消費 audit(code 層),不處理視覺
+- `node_modules/@qijenchen/design-system/ds-canonical/skills/component-quality-gate/SKILL.md` — 元件合入 DS 前的 35 項 checklist;Ship phase 可 chain 本 skill(DS repo 專用;使用端的元件用 `/product-ui-audit` 稽核)
 - `node_modules/@qijenchen/design-system/ds-canonical/references/ui-dev-rules.md` `# 同 flex 列的互動 slot 幾何鐵律` — 本 skill checklist #3 的主要 canonical 來源
 - `node_modules/@qijenchen/design-system/ds-canonical/rules/ui-development.md`「建立 UI 前必讀」 → layout primitive / token spec 清單 — 本 skill「合格標準」的對照錨

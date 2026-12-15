@@ -35,7 +35,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
-import { join, dirname, relative, resolve, sep, isAbsolute } from 'node:path'
+import { join, dirname, relative, resolve, sep, isAbsolute, posix } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
@@ -96,6 +96,7 @@ import {
 import { buildProviderHookLaunchArgv } from '../lib/provider-hook-output-transport.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
 import { isManagedScriptPath } from '../lib/script-placement.mjs'
+import { markdownRange } from '../lib/implements-trace.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const CANONICAL_ROOT = join(ROOT, 'packages/design-system/ds-canonical')
@@ -867,6 +868,117 @@ export function isDsScriptPointer(dir, file) {
   return isManagedScriptPath(rel) && existsSync(join(ROOT, rel))
 }
 
+// ── 出貨面指到的 DS 文件，使用端要跑得起來(0.1.0-beta.167 全盤稽核 S1)──
+// 出貨的技能(範本 .claude/skills 與 .agents/skills、fork skills、fork codex)指到
+// `node_modules/@qijenchen/design-system/ds-canonical/<檔>` 的地方，使用端的 AI 會照著去讀。那份檔裡寫的 DS repo 路徑
+// 或 `npm run <名稱>`,範本沒有、套件也沒出貨，而同一行沒寫「DS repo 專用」→ 紅，指名 檔:行(規則:w3 共同規則第 3 節
+// 「真的只在 DS repo 成立的句子，同一行要寫「DS repo 專用」,同一段要給使用端的替代做法」)。
+// - 指標緊接著點名段落(「段名」、` M<n>`、`#錨點`、`` `# 標題` ``)→ 只看那一段(使用端被叫去讀的就是那一段);
+//   沒點名或段落找不到 → 整份檔。段落定位與 @implements 同一支(implements-trace.mjs 的 markdownRange)。
+// - 同一行寫了「DS repo 專用」的指標不跟(那一行已告訴使用端別去);`@implements` 註解是 DS repo 的追溯資料，不是讀檔指示，不跟。
+// - DS repo 路徑 = 從 DS repo 頂層資料夾起算、至少兩段、在 DS repo 真的存在的路徑(外部 repo 的引文、`apps/**` 這類版面描述不算);
+//   `packages/<套件>/<檔>` 落在該套件 package.json `files` 出貨範圍內 = 使用端在 node_modules 有，不算缺。
+// - 指標指到套件裡沒有的檔也紅(使用端讀不到)。
+export const DS_REPO_ONLY_MARK = 'DS repo 專用'
+const CONSUMER_POINTER = /node_modules\/@qijenchen\/design-system\/(ds-canonical\/[A-Za-z0-9_./-]+?\.(?:md|mjs|json|sh|ts))(?:#([^\s`)」]+))?`?[ \t]*(?:「([^」\n]+)」|(M\d+)(?![\w])|`#\s*([^`]+)`)?/g
+const DS_REPO_PATH = /(?<![A-Za-z0-9_./@~-])((?:scripts|governance|infra|packages|apps|template|docs|tools|\.github|\.claude|\.codex|\.agents|\.storybook)\/[A-Za-z0-9_./*<>{}@-]*[A-Za-z0-9_*>}/-])/g
+const NPM_RUN = /npm run ([\w:-]+)/g
+const globToRegExp = (glob) => new RegExp(`^${glob
+  .replace(/[.+^$()|[\]\\]/g, '\\$&')
+  .replace(/\{([^}]+)\}/g, (_, alts) => `(?:${alts.split(',').join('|')})`)
+  .replace(/\*\*\/?/g, '\u0000')
+  .replace(/\*/g, '[^/]*')
+  .replace(/\u0000/g, '(?:.*/)?')}(?:/.*)?$`)
+/** 套件 package.json `files` 是否出貨 `rel`(相對套件根;資料夾只看第一層是否在出貨根，排除項照判)。 */
+export function packageFilesShip(files, rel) {
+  const include = files.filter((f) => !f.startsWith('!'))
+  const exclude = files.filter((f) => f.startsWith('!')).map((f) => f.slice(1))
+  const isDirectory = !/\.[A-Za-z0-9]+$/.test(rel.split('/').pop())
+  const shipped = include.some((pattern) => globToRegExp(pattern).test(rel))
+    || (isDirectory && include.some((pattern) => /[*{]/.test(pattern) && pattern.split('/')[0] === rel.split('/')[0]))
+  return shipped && !exclude.some((pattern) => globToRegExp(pattern).test(rel))
+}
+const pathBase = (token) => {
+  const clean = token.replace(/#.*$/, '').replace(/:\d.*$/, '').replace(/\/+$/, '')
+  const glob = clean.search(/[*<>{}]/)
+  return glob >= 0 ? clean.slice(0, Math.max(0, clean.lastIndexOf('/', glob))) : clean
+}
+
+/**
+ * 純函式(測試直接餵夾具):出貨面 → 指到的 DS 文件 → 使用端跑不起來的行。
+ * @param {object} input
+ * @param {{ rel: string, body: string }[]} input.surfaces          出貨面的 .md(rel = 出貨面上的路徑)
+ * @param {(target: string) => string | null} input.readTarget       'ds-canonical/…' → 內容;套件裡沒有 → null
+ * @param {(path: string) => boolean} input.dsRepoHas                DS repo 有這個路徑
+ * @param {(path: string) => boolean} input.consumerHas              範本有，或套件出貨(使用端 node_modules 有)
+ * @param {Set<string>} input.templateScripts                        範本 package.json 的 scripts 名
+ * @param {{ surface: string, target: string, owner: string }[]} [input.pending]  別包正在改、協調者合回時收的指標(只准縮)
+ * @param {(text: string, anchor: string) => { start: number, end: number } | null} input.sectionRange
+ */
+export function findConsumerUnrunnableLines({ surfaces, readTarget, dsRepoHas, consumerHas, templateScripts, pending = [], sectionRange }) {
+  const failures = []
+  const follow = new Map()
+  const pendingSeen = new Set()
+  for (const { rel, body } of surfaces) {
+    body.split('\n').forEach((line, index) => {
+      if (line.includes('@implements') || line.includes(DS_REPO_ONLY_MARK)) return
+      for (const match of line.matchAll(CONSUMER_POINTER)) {
+        const target = match[1]
+        const held = pending.find((item) => item.target === target && rel.endsWith(`/${item.surface}`))
+        if (held) { pendingSeen.add(held); continue }
+        const anchor = match[2] ? match[2].replace(/-/g, ' ') : (match[3] || match[4] || match[5] || '').trim()
+        const key = `${target}\u0000${anchor}`
+        if (!follow.has(key)) follow.set(key, { target, anchor, from: `${rel}:${index + 1}` })
+      }
+    })
+  }
+  for (const item of pending) {
+    if (!pendingSeen.has(item)) failures.push(`待別包修的指標已不存在(${item.surface} → ${item.target},${item.owner}):從 PENDING_CONSUMER_POINTERS 刪掉這一筆`)
+  }
+  const reported = new Set()
+  for (const { target, anchor, from } of follow.values()) {
+    const text = readTarget(target)
+    if (text == null) { failures.push(`${from} 指到 node_modules/@qijenchen/design-system/${target},套件裡沒有這個檔`); continue }
+    const lines = text.split('\n')
+    const range = anchor ? sectionRange(text, anchor) : null
+    const [start, end] = range ? [range.start, range.end] : [0, lines.length]
+    for (let index = start; index < end; index += 1) {
+      const line = lines[index]
+      if (line.includes(DS_REPO_ONLY_MARK)) continue
+      const missing = []
+      for (const match of line.matchAll(DS_REPO_PATH)) {
+        const base = pathBase(match[1])
+        if (base.includes('/') && dsRepoHas(base) && !consumerHas(base)) missing.push(match[1])
+      }
+      for (const match of line.matchAll(NPM_RUN)) if (!templateScripts.has(match[1])) missing.push(`npm run ${match[1]}`)
+      const where = `packages/design-system/${target}:${index + 1}`
+      if (!missing.length || reported.has(where)) continue
+      reported.add(where)
+      failures.push(`${where} 寫了使用端沒有的 ${[...new Set(missing)].join('、')},同一行沒寫「${DS_REPO_ONLY_MARK}」(使用端經 ${from} 被指到這裡)`)
+    }
+  }
+  return failures
+}
+
+// 別包正在改的出貨面(協調者 2026-12-15:「下面這些檔別包正在改，不要動，把你的檢查掃出來的清單傳給我」);
+// 那一包把指標那行標成「DS repo 專用」並給替代做法後，這裡的那一筆變成「已不存在」而紅 —— 合回時刪掉。只准縮。
+export const PENDING_CONSUMER_POINTERS = Object.freeze([
+  { surface: 'performance-audit/SKILL.md', target: 'ds-canonical/skills/design-system-audit/SKILL.md', owner: 'govdocs 包' },
+  { surface: 'performance-audit/SKILL.md', target: 'ds-canonical/skills/component-quality-gate/SKILL.md', owner: 'govdocs 包' },
+])
+
+/**
+ * 出貨技能叫使用端去「讀」另一支也有出貨的技能文件(.md)時，改指出貨面自己那一份(使用端讀到的是改寫過指令的版本，不是 DS 原檔)。
+ * 只改 .md:`node node_modules/…/x.mjs`、`bash node_modules/…/x.sh` 是在 repo 根目錄執行的指令，路徑要照舊從根目錄算。
+ */
+export function localizeForkSkillPointers(content, outRel, shippedSkills) {
+  return content.replace(/node_modules\/@qijenchen\/design-system\/ds-canonical\/skills\/([a-z0-9-]+)\/([A-Za-z0-9_./-]*\.md)(?![A-Za-z0-9_-])/g, (whole, skill, rest) => {
+    if (!shippedSkills.has(skill)) return whole
+    const local = posix.relative(posix.dirname(outRel), `skills/${skill}/${rest}`)
+    return local.startsWith('.') ? local : `./${local}`
+  })
+}
+
 export function annotateForkSkill(content) {
   let changed = false
   content = content.replace(/(?:node\s+)?scripts\/((?:[a-z0-9_-]+\/)*)([a-z0-9_-]+\.mjs)(?:\s+[^\n`]*)?/g, (whole, dir, file) => {
@@ -962,6 +1074,7 @@ function assertConsumerRoleSurface(templateRoot, corpusRoot, manifest) {
   // product script surface was already read from the real template into FORK_TPL_NPM above; do not
   // make the pure checker depend on an unrelated package.json copy in its temp output.
   const scripts = FORK_TPL_NPM
+  const shippedSurfaces = []
   const walk = (dir) => {
     if (!existsSync(dir)) return
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -970,6 +1083,7 @@ function assertConsumerRoleSurface(templateRoot, corpusRoot, manifest) {
       else if (entry.isFile() && entry.name.endsWith('.md')) {
         const body = readFileSync(path, 'utf8')
         const rel = relative(templateRoot, path)
+        shippedSurfaces.push({ rel, body })
         for (const violation of validateProductRoleSkillMarkdown(body)) failures.push(`${rel} ${violation}`)
         if (/the installed immutable governance checker[A-Za-z0-9]/.test(body)) {
           failures.push(`${rel} hook rewrite corrupted adjacent prose or a hostname`)
@@ -989,7 +1103,41 @@ function assertConsumerRoleSurface(templateRoot, corpusRoot, manifest) {
     }
     walk(join(templateRoot, surface.skillDestination))
   }
+  // fork skills / fork codex 與範本出貨面同一份產物(上面 compareTrees 已逐位元比過),一起列進來只為了指名時寫得出是哪一面
+  const collect = (dir, label) => {
+    if (!existsSync(dir)) return
+    for (const entry of readdirSync(dir, { withFileTypes: true, recursive: true })) {
+      if (!entry.isFile() || !entry.name.endsWith('.md')) continue
+      const path = join(entry.parentPath ?? entry.path, entry.name)
+      shippedSurfaces.push({ rel: `${label}/${relative(dir, path).split(sep).join('/')}`, body: readFileSync(path, 'utf8') })
+    }
+  }
+  collect(join(corpusRoot, 'skills'), 'packages/design-system/ds-canonical/fork/skills')
+  collect(join(corpusRoot, 'codex'), 'packages/design-system/ds-canonical/fork/codex')
+  failures.push(...checkShippedDsDocuments(shippedSurfaces))
   if (failures.length) throw new Error(`consumer role projection is not executable:\n${failures.join('\n')}`)
+}
+
+/** 真實 repo 版:讀套件裡的 DS 文件、範本與 DS repo 的檔案樹(findConsumerUnrunnableLines 的接線)。 */
+export function checkShippedDsDocuments(surfaces, { root = ROOT, templateDir = join(ROOT, 'template/ds-product-template'), pending = PENDING_CONSUMER_POINTERS } = {}) {
+  const packageDir = join(root, 'packages/design-system')
+  const packageFiles = (dir) => JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8')).files || []
+  const shippedPackages = Object.fromEntries(['packages/design-system', 'packages/storybook-config']
+    .filter((dir) => existsSync(join(root, dir, 'package.json'))).map((dir) => [dir, packageFiles(dir)]))
+  const templateScripts = new Set(Object.keys(JSON.parse(readFileSync(join(templateDir, 'package.json'), 'utf8')).scripts || {}))
+  return findConsumerUnrunnableLines({
+    surfaces,
+    readTarget: (target) => {
+      const file = join(packageDir, target)
+      return packageFilesShip(shippedPackages['packages/design-system'], target) && existsSync(file) && lstatSync(file).isFile() ? readFileSync(file, 'utf8') : null
+    },
+    dsRepoHas: (path) => existsSync(join(root, path)),
+    consumerHas: (path) => existsSync(join(templateDir, path)) || Object.entries(shippedPackages)
+      .some(([dir, files]) => path.startsWith(`${dir}/`) && packageFilesShip(files, path.slice(dir.length + 1))),
+    templateScripts,
+    pending,
+    sectionRange: markdownRange,
+  })
 }
 
 // ── 生成 ──
@@ -1390,10 +1538,14 @@ export function buildCorpus({
   // Provider 只從 committed discovery home 載入，fork 必有 generated 實檔才能叫用(尤 prototype)。
   // 全部改寫 provider/DS-author 指標(.claude/... / packages/design-system/src → node_modules/...);
   // skill/command/agent 是「docs-with-pointers」,即使 SHIP_AS_IS 也須改 path(與 hook 的 self-contained shell verbatim 不同)。
+  const shippedSkillNames = new Set(canonicalSources.committedCategories
+    .filter((item) => item.home === 'skills')
+    .flatMap(({ home, dir }) => classifiedNames(home, ['SHIP_AS_IS', 'SHIP_REWRITTEN']).filter((name) => existsSync(join(dir, name)))))
   const emitFile = (srcFile, outRel) => {
     let buf = readFileSync(srcFile)
     if (srcFile.endsWith('.md')) {
       let txt = rewriteForkInstalledPointers(buf.toString('utf8'))
+      if (outRel.startsWith('skills/')) txt = localizeForkSkillPointers(txt, outRel, shippedSkillNames) // 指到也出貨的技能 → 出貨面自己那一份
       if (outRel.startsWith('skills/')) txt = annotateForkSkill(txt) // 引用 DS-author 機械工具的 skill 自動加 fork 註記
       buf = Buffer.from(txt)
     }

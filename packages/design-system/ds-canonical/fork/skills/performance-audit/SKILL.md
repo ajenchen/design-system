@@ -118,6 +118,6 @@ shared-governance human-only boundary 才停止。
 ## 相關
 
 - `node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/SKILL.md` — 全 dim 統籌(per design-system-audit SSOT);本 skill 是 D3 補位
-- `node_modules/@qijenchen/design-system/ds-canonical/skills/visual-audit/SKILL.md` — pixel 層(D5)
-- `node_modules/@qijenchen/design-system/ds-canonical/skills/ux-audit/SKILL.md` — UX 行為層(D4)
+- `../visual-audit/SKILL.md` — pixel 層(D5)
+- `../ux-audit/SKILL.md` — UX 行為層(D4)
 - `node_modules/@qijenchen/design-system/ds-canonical/skills/component-quality-gate/SKILL.md` — Phase 4.5 進階模式 chain 本 skill

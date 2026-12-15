@@ -16,8 +16,10 @@
 // @gate-contract
 //   保證: 生成給 fork 的 hook 在合成 fork(沒有 packages/design-system、DS 從 node_modules 讀)裡真的有作用:該擋的對違規樣本有反應、
 //         對乾淨樣本放行,REPLACE 的 fork-quality hook 不 brick apps/**,全部不 crash;原本只在每週 packaging-canary 跑(BL-279 搬進 PR CI)
+//         出貨技能指到的 DS 文件(ds-canonical/…)裡，使用端沒有的 DS repo 路徑 / `npm run` 都在同一行標了「DS repo 專用」(0.1.0-beta.167 S1;
+//         判定在 build-fork-governance.mjs findConsumerUnrunnableLines,本檔跑它的兩面)
 //   紅: 任一 hook 對違規樣本靜默 exit 0 無輸出(false-green)、對乾淨樣本擋、或 exit 127 / 語法錯 → 指名該 hook 並非 0 結束
-//       (違規 / 乾淨兩種樣本是本檔每支 hook 都跑的內建對照組)
+//       (違規 / 乾淨兩種樣本是本檔每支 hook 都跑的內建對照組);S1 判定對造出的違規沒紅、或加標記 / 改成範本指令後沒變綠
 //   綠: 現況全部 hook 兩面都對 → exit 0(2026-12-06 本機 75 秒);夾具在 mkdtemp 臨時夾合成,重複跑結果相同
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, copyFileSync, readdirSync, lstatSync, readlinkSync, symlinkSync, cpSync, mkdtempSync, realpathSync, renameSync } from 'node:fs'
@@ -1104,6 +1106,83 @@ const chainResults = []
   }
 }
 
+// ── 出貨面指到的 DS 文件，使用端要跑得起來(0.1.0-beta.167 S1;判定 = build-fork-governance.mjs findConsumerUnrunnableLines,
+//    在 governance:generate / --check 的 assertConsumerRoleSurface 擋)。兩面:造一個違規 → 紅並指名 檔:行;
+//    同一行加「DS repo 專用」或改成範本有的指令 → 綠;再用真實 repo 的接線(checkShippedDsDocuments)跑一次兩面。──
+const consumerDocResults = []
+{
+  const {
+    DS_REPO_ONLY_MARK, PENDING_CONSUMER_POINTERS, checkShippedDsDocuments, findConsumerUnrunnableLines, localizeForkSkillPointers, packageFilesShip,
+  } = await import('../generators/build-fork-governance.mjs')
+  const { markdownRange } = await import('../lib/implements-trace.mjs')
+  const record = (label, ok, detail = '') => {
+    consumerDocResults.push(`  ${label}: ${ok ? '✅' : '❌'}${detail ? ` ${detail}` : ''}`)
+    if (!ok) fail++
+  }
+  const TARGET = 'ds-canonical/rules/demo.md'
+  const targetBody = (line2) => `# 段甲\n${line2}\n# 段乙\n閘 \`scripts/gates/static/demo-invariant.mjs\`\n`
+  const run = ({ pointer = `\`node_modules/@qijenchen/design-system/${TARGET}\`「段甲」`, line2 = '跑 `npm run release:status` 看結果', pending = [], exists = true } = {}) =>
+    findConsumerUnrunnableLines({
+      surfaces: [{ rel: '.claude/skills/demo/SKILL.md', body: `# demo\n- 照 ${pointer} 做\n` }],
+      readTarget: (target) => (exists && target === TARGET ? targetBody(line2) : null),
+      dsRepoHas: (path) => ['scripts/gates/static/demo-invariant.mjs', 'scripts/gates/static'].includes(path),
+      consumerHas: () => false,
+      templateScripts: new Set(['build', 'governance:check']),
+      pending,
+      sectionRange: markdownRange,
+    })
+  const red = run()
+  record('違規(段甲寫了範本沒有的 npm run release:status)→ 紅並指名 檔:行',
+    red.length === 1 && red[0].startsWith(`packages/design-system/${TARGET}:2 `) && red[0].includes('npm run release:status') && red[0].includes('.claude/skills/demo/SKILL.md:2'), red.join(' | '))
+  const marked = run({ line2: `跑 \`npm run release:status\` 看結果(${DS_REPO_ONLY_MARK};使用端本機跑 \`npm run governance:check\`)` })
+  record('同一行加「DS repo 專用」→ 綠', marked.length === 0, marked.join(' | '))
+  const replaced = run({ line2: '跑 `npm run governance:check` 看結果' })
+  record('改成範本有的指令 → 綠', replaced.length === 0, replaced.join(' | '))
+  const wholeFile = run({ pointer: `\`node_modules/@qijenchen/design-system/${TARGET}\``, line2: '跑 `npm run build` 看結果' })
+  record('沒點名段落 → 整份檔都看(段乙的 DS 閘路徑紅)', wholeFile.length === 1 && wholeFile[0].startsWith(`packages/design-system/${TARGET}:4 `), wholeFile.join(' | '))
+  const surfaceMarked = run({ pointer: `\`node_modules/@qijenchen/design-system/${TARGET}\`(${DS_REPO_ONLY_MARK};使用端照本檔做)` })
+  record('出貨面那一行自己寫了「DS repo 專用」→ 不跟這個指標', surfaceMarked.length === 0, surfaceMarked.join(' | '))
+  const traceOnly = run({ pointer: `<!-- @implements node_modules/@qijenchen/design-system/${TARGET}#段甲 「x」 -->` })
+  record('@implements 追溯註解不算讀檔指示', traceOnly.length === 0, traceOnly.join(' | '))
+  const missing = run({ exists: false })
+  record('指到套件裡沒有的檔 → 紅', missing.length === 1 && missing[0].includes('套件裡沒有這個檔'), missing.join(' | '))
+  const held = run({ pending: [{ surface: 'demo/SKILL.md', target: TARGET, owner: '測試' }] })
+  record('別包正在改的指標(pending)→ 先不跟', held.length === 0, held.join(' | '))
+  const stale = run({ pointer: '`node_modules/@qijenchen/design-system/ds-canonical/rules/other.md`', pending: [{ surface: 'demo/SKILL.md', target: TARGET, owner: '測試' }] })
+  record('pending 那一筆已不存在 → 紅(只准縮)', stale.some((item) => item.includes('待別包修的指標已不存在')), stale.join(' | '))
+  const localized = localizeForkSkillPointers(
+    'a `node_modules/@qijenchen/design-system/ds-canonical/skills/ux-audit/SKILL.md` b `node node_modules/@qijenchen/design-system/ds-canonical/skills/ux-audit/scripts/t.mjs` c `node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/SKILL.md`',
+    'skills/visual-audit/references/x.md', new Set(['ux-audit', 'visual-audit']))
+  record('指到也出貨的技能文件 → 改指出貨面自己那一份;指令與沒出貨的技能不動',
+    localized === 'a `../../ux-audit/SKILL.md` b `node node_modules/@qijenchen/design-system/ds-canonical/skills/ux-audit/scripts/t.mjs` c `node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/SKILL.md`', localized)
+  const files = JSON.parse(readFileSync(join(ROOT, 'packages/design-system/package.json'), 'utf8')).files
+  record('套件出貨範圍照 package.json files(src 的 spec 有、README 沒有;ds-canonical/.claude 排除)',
+    packageFilesShip(files, 'src/tokens/radius/radius.spec.md') && !packageFilesShip(files, 'src/tokens/README.md')
+      && packageFilesShip(files, 'ds-canonical/rules/work-process.md') && !packageFilesShip(files, 'ds-canonical/.claude/x.md'))
+  // 真實接線:現行出貨面全綠;同一份真實接線，加一個指到 work-process.md(DS 專用工具滿檔)而沒標記的出貨行 → 紅;那一行標「DS repo 專用」→ 綠
+  const templateDir = join(ROOT, 'template/ds-product-template')
+  const surfaces = []
+  const collect = (dir) => {
+    if (!existsSync(dir)) return
+    for (const entry of readdirSync(dir, { withFileTypes: true, recursive: true })) {
+      if (entry.isFile() && entry.name.endsWith('.md')) {
+        const path = join(entry.parentPath ?? entry.path, entry.name)
+        surfaces.push({ rel: path.slice(templateDir.length + 1), body: readFileSync(path, 'utf8') })
+      }
+    }
+  }
+  collect(join(templateDir, '.claude/skills'))
+  collect(join(templateDir, '.agents/skills'))
+  const realGreen = checkShippedDsDocuments(surfaces)
+  record(`真實出貨面(${surfaces.length} 個 .md,pending ${PENDING_CONSUMER_POINTERS.length} 筆)→ 綠`, surfaces.length > 0 && realGreen.length === 0, realGreen.slice(0, 5).join(' | '))
+  const seeded = { rel: '.claude/skills/seeded/SKILL.md', body: '流程照 `node_modules/@qijenchen/design-system/ds-canonical/rules/work-process.md`\n' }
+  const realRed = checkShippedDsDocuments([...surfaces, seeded])
+  record('真實接線造一個違規(出貨行指到 work-process.md 沒標記)→ 紅並指名 work-process.md 的行',
+    realRed.length > 0 && realRed.every((item) => /^packages\/design-system\/ds-canonical\/rules\/work-process\.md:\d+ /.test(item)), `${realRed.length} 行;${realRed[0] || ''}`)
+  const realMarked = checkShippedDsDocuments([...surfaces, { ...seeded, body: seeded.body.replace('\n', `(${DS_REPO_ONLY_MARK};使用端本機跑 \`npm run governance:check\`)\n`) }])
+  record('同一行標「DS repo 專用」→ 綠', realMarked.length === 0, realMarked.slice(0, 3).join(' | '))
+}
+
 console.log('=== 假 fork 測試 harness 結果 ===')
 console.log(`fixture: ${FIX}(apps/** + node_modules/@qijenchen/design-system/src,NO packages/design-system)`)
 console.log(results.join('\n'))
@@ -1115,6 +1194,8 @@ console.log('\n=== codex surface(PNG P2.4:AGENTS.md / hooks.json / product-role 
 console.log(codexResults.join('\n'))
 console.log('\n=== consumer hard gate(fork 治理鏈缺件 → installed governance-check 指名)===')
 console.log(chainResults.join('\n'))
+console.log('\n=== 出貨面指到的 DS 文件，使用端跑得起來(0.1.0-beta.167 S1)===')
+console.log(consumerDocResults.join('\n'))
 console.log(`\ncrash 檢查(${allHooks.length} hook):${crashed.length ? '\n  ' + crashed.join('\n  ') : '✅ 無 syntax error / 無 exit-127'}`)
 console.log(`\n${fail === 0 ? '✅ FORK-GOVERNANCE HARNESS PASS — 無 false-green / 無 brick / 無 crash' : `❌ ${fail} 項 fail(見上）`}`)
 if (fail !== 0) process.exitCode = 1

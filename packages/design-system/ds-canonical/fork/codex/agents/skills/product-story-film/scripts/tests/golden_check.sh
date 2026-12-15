@@ -10,7 +10,7 @@
 #       照各自的輸出尺寸畫得出來、沒有頁面錯誤
 # 紅: 有定格不同、cue 不同、頁面錯誤、尺寸不對 → exit 1;對照組(引擎整個畫面移 1px)沒被判成定格不同 → exit 1(比對本身失效)
 # 綠: 範例逐像素相同、對照組被抓到 → exit 0
-# CI: .github/workflows/ci.yml 的 verify-browser-film(本機 macOS 沙箱起不了 Chromium,真定格只在 CI)
+# CI: .github/workflows/ci.yml 的 verify-browser-film(DS repo 專用,使用端沒有這個 job;本機 macOS 沙箱起不了 Chromium,真定格只在 CI)
 #
 # Needs: the repo's node_modules (npm ci), Playwright's Chromium, python3 with numpy and Pillow, git history with the base.
 # usage: bash scripts/tests/golden_check.sh <empty scratch dir> [base commit]

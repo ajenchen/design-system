@@ -2075,7 +2075,7 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/rules/ui-development.md#建立 UI 前必讀",
-   "sha": "a72eb75e48eb",
+   "sha": "937712201526",
    "reason": "建 UI 前的閱讀清單與自我檢查(該讀哪些 spec、先找既有 primitive);個別手刻樣式由各自的閘管,這段本身是閱讀順序,沒有確定性條件"
   },
   {
