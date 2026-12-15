@@ -226,7 +226,7 @@ try {
 // 改完 81,461 仍在上限內),work-process.md v16「每一包」第 6 點(非必修發現以合回草稿交件)與「適用」一句(版本計畫只住待辦正本)
 // 加版本紀錄一列(+359,BL-537;已縮短過一次)。同一版全盤稽核後再明改 81,820 → 81,937(+117):「適用」那句只認 orderReason、
 // 兩句都標 DS repo 專用並寫使用端做法(本檔隨套件出貨)。實量在出處檔第 5 節。
-// @value-source: governance/planning/2026-12-15-work-process-evidence-v16.md:32 「**開場固定載入上限 = 81937 bytes**:v16 兩句、版本紀錄一列與全盤稽核後的兩處改句加上後實量,照 A6 慣例釘回實量、不留空位。」
+// @value-source: governance/planning/2026-12-15-work-process-evidence-v16.md 「**開場固定載入上限 = 81937 bytes**:v16 兩句、版本紀錄一列與全盤稽核後的兩處改句加上後實量,照 A6 慣例釘回實量、不留空位。」
 const OPENING_FILES_MAX_BYTES = 81_937
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
