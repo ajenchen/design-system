@@ -9,6 +9,7 @@
  *       --message 待提交說明對工作樹正本:只在草稿的新編號、沒回寫的未結項、沒帶勘誤 → 紅;
  *       真實對照:對 0.1.0-beta.154 的發版 commit(a40acfca^..a40acfca)跑,必須指名 BL-004;
  *       同一條分支 squash 進 main 之後再加的 commit 真的提到未結項沒回寫 → 照紅,只指名新 commit(BL-529);
+ *       squash 之後的新 commit 把其中一檔改回去(三方合併結果樹仍 = base)、提到未結項沒回寫 → 照紅,只指名新 commit(規格核對必修 M1);
  *       沒合併過的分支用 CI 的合併 commit 跑 → 行為不變(提到未結項沒回寫照紅)
  *   綠: 回寫齊全、只引用已結項、沒提到任何編號的三組、勘誤短碼與編號都對、squash 型勘誤(push 到 main 時區間只有那一個 commit)、
  *       待提交說明先套草稿再驗、同一條分支 squash 進 main 之後再開的 PR(CI 合併 commit;舊 commit 的內容已在 base)只判新 commit,
@@ -32,13 +33,16 @@
 //   CI 的合併 commit 與 main 的 merge-base = main,區間 = 這兩個 + squash 前的 48 個舊 commit。舊 commit 提到的編號在 base(main)早已回寫,
 //   head 與 base 一樣 → R1 誤紅 9 項。git cherry / patch-id 只認得一對一的 commit,認不出「多個 commit 壓成一個」;GitHub 的 PR commit 清單也含舊 commit。
 //   判法 = 內容包含:由新到舊對 commit c 做 git merge-tree --write-tree <base> <c>(--stdin 分批,找到證據就停算它的祖先),判定表(isAbsorptionWitness):
-//     | 併到 base 上的結果樹 | c 自己這一步(對第一個 parent)有改東西 | 從 c 與 base 的共同祖先算起有改東西 | 判定 |
-//     | = base 的樹,沒衝突   | 有                                    | 有                                   | c 是證據:c 與它在區間裡的祖先都不算(c 的累積改動含它們)|
-//     | = base 的樹,沒衝突   | 沒有(空 commit / 合併沒帶新東西)       | —                                    | 不當證據,照判 c 的訊息 |
-//     | = base 的樹,沒衝突   | 有                                    | 沒有(改了又改回,淨零)              | 不當證據 |
-//     | ≠ base 的樹 / 衝突   | —                                     | —                                    | 不當證據(這個 PR 新帶的)|
+//     | 併到 base 上的結果樹 | c 自己這一步(對第一個 parent)有改東西 | 從 c 與 base 的共同祖先算起有改東西 | c 自己改的每個路徑,base 的內容 = c 的 | 判定 |
+//     | = base 的樹,沒衝突   | 有                                    | 有                                   | 是                                     | c 是證據:c 與它在區間裡的祖先都不算(c 的累積改動含它們)|
+//     | = base 的樹,沒衝突   | 有                                    | 有                                   | 否(有一個路徑 base 不是 c 改成的樣子)  | 不當證據(2026-12-15 規格核對必修 M1:squash 後的新 commit 把某檔改回去,
+//     |                      |                                       |                                      |                                        |   三方合併取 base 那一邊、結果樹仍 = base,但這一步的改動不在 base 裡)|
+//     | = base 的樹,沒衝突   | 沒有(空 commit / 合併沒帶新東西)       | —                                    | —                                      | 不當證據,照判 c 的訊息 |
+//     | = base 的樹,沒衝突   | 有                                    | 沒有(改了又改回,淨零)              | —                                      | 不當證據 |
+//     | ≠ base 的樹 / 衝突   | —                                     | —                                    | —                                      | 不當證據(這個 PR 新帶的)|
 //   不算的 commit 照樣印出短碼(不默默略過);它們的勘誤行不再驗(在它自己的 PR 驗過),新 commit 指向它們的勘誤照 E3 / E4 驗。
-//   已知盲點(照實寫):squash 之後新加的 commit 若淨改動又全在 main 裡(例:改了又改回),也會被當成已併進。
+//   已知盲點(照實寫):squash 之後新加的 commit,若它自己這一步改的每個路徑在 main 上早就是同樣內容(例:main 另外做了一模一樣的改動、
+//   或把 main 已有的內容原樣再寫一次),它仍會被當成已併進、訊息不算。「部分還原」(改回 main 沒有的樣子)不在此列 —— 那一步的路徑 base 對不上,照判。
 //   與 BL-530(release:auto 不該在已合併的分支續推、續開 PR)互補:那一項防止這種 PR 出現,本段讓 R1 的範圍本身是對的。
 // 已推 commit 訊息的勘誤(2026-12-08,BL-321(c);比照帳本 errata:已推的不改寫歷史,由同一個 PR 後面的 commit 補登):
 //   訊息裡一行  Backlog-Id-Errata: <commit 短碼 7–40 碼> <BL-### …(空白分隔)> <理由>
@@ -103,12 +107,15 @@ function itemsAt(repo, rev) {
 /**
  * 判定表(BL-529,見檔頭「區間只算這個 PR 真正新帶的 commit」):這個 commit 能不能當「內容已在 base」的證據。純函式。
  * merged = git merge-tree --write-tree <base> <c> 的結果 { tree, conflicted };tree / parentTree / mergeBaseTree = c、c 的第一個 parent、
- * c 與 base 的共同祖先的樹(結果不等於 base 時呼叫端可以不算後兩個,給 null)。
+ * c 與 base 的共同祖先的樹(結果不等於 base 時呼叫端可以不算後兩個,給 null);ownPathsNotInBase = c 對第一個 parent 改到的路徑裡,
+ * base 的內容跟 c 不同的那些(同樣只在結果等於 base 時算,否則給 null)。
  */
-export function isAbsorptionWitness({ merged, baseTree, tree, parentTree, mergeBaseTree }) {
+export function isAbsorptionWitness({ merged, baseTree, tree, parentTree, mergeBaseTree, ownPathsNotInBase }) {
   if (!merged || merged.conflicted || merged.tree !== baseTree) return false
   if (tree === parentTree) return false
   if (tree === mergeBaseTree) return false
+  // c 自己這一步(對第一個 parent)改到的路徑裡,base 的內容不是 c 改成的樣子的那些;沒算(不是陣列)一律不當證據
+  if (!Array.isArray(ownPathsNotInBase) || ownPathsNotInBase.length) return false
   return true
 }
 
@@ -204,7 +211,7 @@ const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
  * 接線(BL-529):區間裡內容已在 base 的 commit。git merge-tree --write-tree --stdin 由新到舊分批算(每批大小加倍:1、2、4…),
  * 找到證據就連它的祖先一起排除、不必再算 —— squash 後再開的 PR 通常前三個就找到證據(#198:50 個 commit 只算 3 個;
  * 一次全算要 13.8 秒,舊 commit 與 main 的差很大);沒合併過的分支 N 個 commit 只開 log2(N) 次程序。
- * 只有結果等於 base 的才多查 parent 與共同祖先的樹。
+ * 只有結果等於 base 的才多查 parent 與共同祖先的樹,以及 c 自己改到的路徑在 base 上是不是同樣內容(規格核對必修 M1)。
  */
 function absorbedInRange(repo, base, commits) {
   if (!commits.length) return new Set()
@@ -214,6 +221,11 @@ function absorbedInRange(repo, base, commits) {
     return x.out.trim()
   }
   const baseTree = rev(base)
+  const names = (a, b) => {
+    const x = git(repo, ['diff-tree', '-r', '-z', '--name-only', '--no-renames', a, b])
+    if (!x.ok) throw new InstrumentError(`git diff-tree ${a} ${b} 失敗:${x.err.trim().slice(0, 160)}`)
+    return x.out.split('\0').filter(Boolean)
+  }
   const index = new Map(commits.map((c, i) => [c.sha, i]))
   const treeOf = new Map(commits.map((c) => [c.sha, c.tree]))
   const mergedBy = new Map()
@@ -242,13 +254,17 @@ function absorbedInRange(repo, base, commits) {
       const candidate = !merged.conflicted && merged.tree === baseTree
       let parentTree = null
       let mergeBaseTree = null
+      let ownPathsNotInBase = null
       if (candidate) {
         const parent = c.parents[0]
         parentTree = parent ? (treeOf.get(parent) ?? rev(parent)) : EMPTY_TREE
         const mb = git(repo, ['merge-base', base, c.sha])
         mergeBaseTree = mb.ok && mb.out.trim() ? rev(mb.out.trim()) : EMPTY_TREE
+        const own = parentTree === c.tree ? [] : names(parentTree, c.tree)
+        const differ = new Set(own.length ? names(c.tree, baseTree) : [])
+        ownPathsNotInBase = own.filter((p) => differ.has(p))
       }
-      return isAbsorptionWitness({ merged, baseTree, tree: c.tree, parentTree, mergeBaseTree })
+      return isAbsorptionWitness({ merged, baseTree, tree: c.tree, parentTree, mergeBaseTree, ownPathsNotInBase })
     },
   })
 }
@@ -415,6 +431,16 @@ async function selftest() {
     const m = c.onMain('main 另一個修改', { 'm.txt': '1' })
     c.spec = `${m}..${c.ciMerge()}`
   }, 1, { needles: ['R1 BL-001'] })
+  // 規格核對必修 M1(2026-12-15):分支改 x 與 a、squash 進 main,再加一個 commit 把 a 改回去、提到未結項沒回寫。
+  // 三方合併 a 取 main 那一邊、結果樹 = main,但這一步改的 a 不在 main 裡 → 不當證據,照判 → 紅(只指名新 commit)。
+  make('squash 進 main 後的新 commit 把其中一檔改回去(部分還原)、提到未結項沒回寫 → 紅(R1;結果樹 = base 不夠,自己改的路徑要在 base)', (c) => {
+    const old = c.commit('改 x 與 a', { 'x.txt': 'p1', 'a.txt': 'p1' })
+    const s = c.squash()
+    const neu = c.commit('BL-001 把 a 改回去', { 'a.txt': '0' })
+    c.spec = `${s}..${c.ciMerge()}`
+    c.needles = [`R1 BL-001:commit ${neu.slice(0, 8)} 提到它`]
+    c.absent = [old.slice(0, 8)]
+  }, 1)
   make('沒合併過的分支改了又改回(淨零)、訊息提到未結項 → 照判 → 紅(R1;淨零不當已併進的證據)', (c) => {
     c.commit('BL-001 試一刀', { 'x.txt': 'c1' })
     c.commit('撤回 BL-001 那一刀', { 'x.txt': '0' })
@@ -433,7 +459,7 @@ async function selftest() {
       }
       g('add', '-A')
     }
-    write({ items: [item('BL-001', { verifiedAt: '0000000' }), item('BL-002', { status: 'done', doneRef: '0.0.1' })], 'x.txt': '0' })
+    write({ items: [item('BL-001', { verifiedAt: '0000000' }), item('BL-002', { status: 'done', doneRef: '0.0.1' })], 'x.txt': '0', 'a.txt': '0' })
     g('commit', '-q', '-m', 'main 起點')
     const base = g('rev-parse', 'HEAD')
     g('switch', '-q', '-c', 'work')
