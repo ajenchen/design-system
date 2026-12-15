@@ -296,6 +296,11 @@ jobs:
           # 蓋掉另一邊沒衝突的改動 → 紅並指名 commit 與檔。同一條 resolveBase,本 job 已 fetch-depth: 0。約 5 秒。
           node scripts/gates/static/merge-point.mjs --selftest
           node scripts/gates/static/merge-point.mjs --resolutions auto
+          # 排程不得往後移(2026-12-15,目標缺口 G5;scripts/lib/schedule-deferral.mjs):待辦正本相對 origin/main,某一項預定版本往後移或從這一版拿掉,
+          # orderReason 必須帶「延後理由(user 原話|依賴|human-only):…」且是真的(原話逐字在正本 source / 記憶檔 / 逐字稿,依賴未完成,scope 在集合)。
+          # --selftest:無理由 / 假原話 / 依賴已完成 / 不在集合的 scope / 沿用舊理由各一格必紅 + 三種合格理由必綠 + engineering 項能寫排程的 schema 兩面 + 真實正本加新項。約 2 秒。merge-point --check-draft / --apply 的接線由 quotes 包做(本步驟只判正本差異,CI 與 release:status 跑)。
+          node scripts/gates/static/schedule-deferral-gate.mjs --selftest
+          node scripts/gates/static/schedule-deferral-gate.mjs --base=origin/main
           # 待辦正本自己的對照組(2026-12-07,BL-314;第 8 / 10 / 11 條的判定表):--check 早在 governance:check 跑,--selftest 之前沒有任何執行面呼叫它。
           # 第 11 條「原話逐句覆蓋」:切句判定表 + 合成正本每種壞法各一格必紅(少句 / 併句 / 換字 / 落地檔不在 / 錨點對不上 / 做完卻有未落地或缺核對判定 / 去處不存在)
           # + 真實正本拿掉一列必紅並點名該項。純靜態,約 2 秒。

@@ -17,6 +17,7 @@ import { dirname, resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../lib/direct-run.mjs'
 import { describeReleaseChannelLag, readReleaseChannelLag, releaseFollowTags, releaseNpmDistTag } from './release-npm-lib.mjs'
+import { scheduleDeferralStatus } from '../gates/static/schedule-deferral-gate.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const WORKFLOW_PATH = resolve(ROOT, 'infra/governance/release-workflow.json')
@@ -4596,6 +4597,8 @@ function printReport(workflow, observation, json, { summarize = false } = {}) {
     for (const line of formatCiTimeoutHeadroomLines(ciHeadroom)) print(line)
     if (defenseHealth.error) print(`   ⚠️ 防線健康:量不到(${defenseHealth.error})`)
     for (const line of formatDefenseHealthLines(defenseHealth)) print(line)
+    // 排程往後移(目標缺口 G5):相對 origin/main 往後移或被拿掉的項與理由是否合格,只印;擋的是合回點與 CI
+    for (const line of scheduleDeferralStatus()) print(line)
     // BL-495:release:status 本機預設只印要處理的行(🔴 / 🚫 / ⚠️ / 🔔 / ✗ 與其子行、五步狀態),資訊行計數;全文寫進檔、印路徑。
     // CI 或 GOVERNANCE_FULL_OUTPUT=1 或 --full 照舊全文;release:auto 照舊全文(它的停點與待辦鍵都在同一份報告物件,不讀這段文字)。
     if (summarize) {
