@@ -720,10 +720,9 @@ function graphOutputTargets(graph, stageIds = null) {
 }
 
 export function graphSeedTargets(graph) {
-  // The staged workspace is validated before any generator runs. Preserve each
-  // generated target's exact before-image so protected-root path shape and
-  // cross-stage manifest inputs can bootstrap exactly as they do in the live
-  // repository. A full run (--generate) reruns every producer and the complete
+  // The staged workspace holds only declared graph inputs (materializeGraphWorkspace).
+  // Preserve each generated target's exact before-image so cross-stage manifest
+  // inputs can bootstrap exactly as they do in the live repository. A full run (--generate) reruns every producer and the complete
   // staged check must pass before publication, so seeded bytes can never
   // substitute for a fresh generated after-image; stale outputs remain subject
   // to deletion. A change-scoped run (--precommit, stageRunReason) keeps the seeded
@@ -944,9 +943,40 @@ function materializeDetachedGitReadView(root, workspaceRoot) {
   }
 }
 
+// 暫存工作區只放 build graph 會讀的輸入(2026-12-15,0.1.0-beta.167):各階段宣告的 sources —— 與 authority
+// fingerprint 同一個判定 graphSourcePathOwned —— 而且只取 git 沒忽略的檔(已追蹤 + 未追蹤但沒被忽略),與 CI 的
+// checkout 同形;產出由交易照 before-image 播種。改前整份 repo(含 gitignore 的 tmp/ 等)都複製,之後交易的 fsync
+// 與清除也是整份。宣告外的讀取在工作區讀不到 → 該階段 generate / check 在發布前就紅,不會靜默。
+// 工作區因此不是 live 的完整拓撲:protected-root 檔案系統驗證不在工作區做(見 generateWorkspace 的說明)。
+export function graphWorkspaceInputPaths(graph, listedPaths) {
+  const outputTargets = graphOutputTargets(graph)
+  return listedPaths.filter((path) => (
+    !path.split('/').includes('node_modules')
+      && !graphPathIsOutput(path, outputTargets)
+      && graphSourcePathOwned(graph, path)
+  ))
+}
+
 function materializeGraphWorkspace(graph, { repoRoot = ROOT, workspaceRoot } = {}) {
   const root = canonicalRepositoryRoot(resolve(repoRoot))
-  const outputTargets = graphOutputTargets(graph)
+  const listed = runClosedGit(['ls-files', '--cached', '--others', '--exclude-standard', '-z'], {
+    cwd: root,
+    maxOutputBytes: 64 * 1024 * 1024,
+    timeoutMs: 30_000,
+  })
+  if (listed.error || listed.signal !== null || listed.status !== 0) {
+    throw new Error('governance build graph workspace cannot list the non-ignored repository files')
+  }
+  const keepFiles = new Set(graphWorkspaceInputPaths(graph, String(listed.stdout).split('\0').filter(Boolean)))
+  if (!keepFiles.size) throw new Error('governance build graph workspace input set is empty')
+  const keepDirectories = new Set()
+  for (const path of keepFiles) {
+    for (let cut = path.lastIndexOf('/'); cut > 0; cut = path.lastIndexOf('/', cut - 1)) {
+      const directory = path.slice(0, cut)
+      if (keepDirectories.has(directory)) break
+      keepDirectories.add(directory)
+    }
+  }
   cpSync(root, workspaceRoot, {
     recursive: true,
     dereference: false,
@@ -954,16 +984,7 @@ function materializeGraphWorkspace(graph, { repoRoot = ROOT, workspaceRoot } = {
     verbatimSymlinks: true,
     filter: (source) => {
       const path = relative(root, source).split(sep).join('/')
-      if (!path) return true
-      const segments = path.split('/')
-      if (path === '.git' || path.startsWith('.git/') || segments.includes('node_modules')) return false
-      if (path === '.governance-build-graph-journal.json' || path.startsWith('.governance-build-graph-journal.json.tmp-')) return false
-      // Protected-root validation and the detached Git index require the same
-      // repository path topology as the live worktree, including explicitly
-      // non-authority/excluded roots. Generators remain constrained by the graph
-      // source declarations and every output is still removed then exact-seeded
-      // by the transaction before generation.
-      return !graphPathIsOutput(path, outputTargets)
+      return !path || keepDirectories.has(path) || keepFiles.has(path)
     },
   })
   materializeDetachedGitReadView(root, workspaceRoot)
@@ -1096,7 +1117,10 @@ export function generateGovernanceBuildGraphAtomically(graph, {
       materializeGraphWorkspace(graph, { repoRoot: root, workspaceRoot })
     },
     generateWorkspace: ({ workspaceRoot }) => {
-      workspaceGraph = loadGovernanceBuildGraph({ repoRoot: workspaceRoot })
+      // 工作區只放宣告的輸入(materializeGraphWorkspace),拓撲是 live 的子集:這裡只解析 graph 語意並比對是同一份。
+      // protected-root 檔案系統驗證由呼叫端對 live 載入 graph 時做過(來源由交易的 authority fingerprint 綁住),
+      // 發布後 verifyLive 再對 live 做一次;在工作區重做只是對同一批來源的重複驗證。
+      workspaceGraph = loadGovernanceBuildGraphSemanticDefinition({ repoRoot: workspaceRoot })
       assertSameGraph(graph, workspaceGraph, 'staged authority generation')
       if (changedPaths === null) {
         generateAll(workspaceGraph, { repoRoot: workspaceRoot })

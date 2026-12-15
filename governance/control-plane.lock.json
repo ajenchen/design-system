@@ -10,7 +10,7 @@
   "contractDigest": "sha256:5b73b489c7a3f24f83539f5ed5198b8a505ac0968b8b42f57bc2da6aa59f9d37",
   "files": [
     {
-      "hash": "sha256:ec6a265531b6912b8786535bb6e391f9b379c8b73456c8b6f5e7a86d9e34ca00",
+      "hash": "sha256:8908522e23e734189cef33d1f14ddfb9df66dbfd708dcd1fd8dce65f1685b080",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59910,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:25a1ab5d85d5d506e2bcf776445c5a752d64812b23083bea6a8e3c3dc4fb0c5f",
+      "hash": "sha256:9347967696bfaf47ad92075bb36be360743937beb7d6254f436a2112eefe3074",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 142638,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:b05aa15da5f112a88b21aa29d32ea5006486863339dc4040047e82795106a6d1",
+  "inputDigest": "sha256:36ca383af063768efb9b631b11cb5a9350e05ac8a616cb228775d0260daec2e8",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:0604d662edebbe77b63f7bc6b1fdb1d9a82786520084723c62705139bb17ec11",
+  "snapshotDigest": "sha256:4be435457083945d415eba5612cef84f69b3e498b935900f953d8faf6734f6bf",
   "sources": [
     {
       "hash": "sha256:5cfbf6d872b3de6782d8595b348cf11eeeab3cc4978f169c4128f07c51383cf6",
@@ -2231,12 +2231,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:b4d5988ee7ae6c289218b0c2bf361d2484eb7c49126403f8661c5f9f5da8a46b",
+      "hash": "sha256:4cf1a2c0c0fe0907000d8d210e2d6f7e0735c0f4de37c8c619aade6892a1c836",
       "id": "governance-build-graph-runner",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/gates/static/governance-build-graph.mjs",
-      "size": 64834,
+      "size": 66358,
       "type": "file"
     },
     {
@@ -2249,12 +2249,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:49f34e77ac2e4e93847ffd767a39edd7be893ec1299eb44a6dab5105ff56a817",
+      "hash": "sha256:1b57a8f50713fabb86e5568901266019bc5044f98f657a06c7e3ba8c873c7780",
       "id": "governance-build-graph-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/gates/static/test-governance-build-graph.mjs",
-      "size": 81608,
+      "size": 83121,
       "type": "file"
     },
     {
@@ -3640,7 +3640,7 @@
         "scripts/generated/"
       ],
       "files": 985,
-      "hash": "sha256:d03c6f369d3bb068d2579f6ef711c88b242fa643de10eabe25a0507913801533",
+      "hash": "sha256:0335590ed59fb2ab313e8d1c51ff7ff07c23bfecc18d93d8e1c6b26212d8bf72",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

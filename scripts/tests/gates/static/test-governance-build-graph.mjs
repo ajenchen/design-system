@@ -14,6 +14,7 @@ import {
   FORK_TEMPLATE_REQUIRED_EXACT_SOURCES,
   affectedStages,
   graphSeedTargets,
+  graphWorkspaceInputPaths,
   loadGovernanceBuildGraph,
   loadGovernanceBuildGraphSemanticDefinition,
   missingForkTemplateExactSources,
@@ -856,6 +857,31 @@ for (const unsafe of ['scripts/../generated.mjs', 'scripts/../generated.mjs']) {
   assert.equal(producerConsumerPairs >= 5, true, `expected the real graph to contain producer/consumer pairs, found ${producerConsumerPairs}`)
   // runStage 沒回報變了哪些產出 → 停(不得把「沒量到」當成「沒變」)
   assert.throws(() => runChangeScopedStages(graph, [productTsx], () => undefined), /must report its changed outputs/)
+}
+
+// 暫存工作區只放 graph 宣告的輸入(2026-12-15;governance-build-graph.mjs#graphWorkspaceInputPaths)。gitignore 的檔在呼叫前就被
+// git ls-files --exclude-standard 濾掉;這裡驗剩下的判定:宣告的來源留下,不在 graph 的檔、產出(交易另外照 before-image 播種)、
+// node_modules 拿掉。兩面:每個階段宣告的來源檔(不是別段產出的)一定留下(少一個,該階段在工作區讀不到);不在 graph 的檔一定拿掉。
+{
+  const listed = [
+    'packages/design-system/ds-canonical/references/naming-conventions.md',
+    'packages/design-system/src/components/Badge/badge.tsx',
+    'docs/figma-make-setup.md',
+    'netlify.toml',
+    '.claude/references/naming-conventions.md',
+    'packages/governance/node_modules/fixture/index.js',
+  ]
+  assert.deepEqual(graphWorkspaceInputPaths(graph, listed), listed.slice(0, 2))
+  const isOutput = (path) => graph.stages.some((stage) => stage.outputs.some((output) => pathMatches(path, output)))
+  let checkedSources = 0
+  for (const stage of graph.stages) {
+    for (const source of stage.sources) {
+      if (source.endsWith('/') || isOutput(source)) continue
+      assert.deepEqual(graphWorkspaceInputPaths(graph, [source]), [source], `${stage.id} source ${source} must be copied into the staged workspace`)
+      checkedSources += 1
+    }
+  }
+  assert.equal(checkedSources >= graph.stages.length, true, `expected exact source files in the real graph, found ${checkedSources}`)
 }
 
 const release = graph.stages[0]
