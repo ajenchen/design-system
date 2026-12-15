@@ -533,7 +533,7 @@ try {
     const yes = [
       '✗ MISSING-BUILD:找不到 /x/storybook-static/index.json —— 先跑 `npm run build-storybook`(缺前置,不是產品裁決)',
       '❌ packages/design-system/dist 不存在 — 先跑 npm run build:lib(本 gate 設計為 build 後執行)',
-      'npm error path /Users/me/.npm/_cacache/tmp/***',
+      'npm error path /Users/x/.npm/_cacache/tmp/***',
       'Error: getaddrinfo ENOTFOUND registry.npmjs.org',
       "browserType.launch: Executable doesn't exist at /x/chromium",
       '✗ INSTRUMENT-FAIL:讀不到 GitHub(HTTP 403)',
