@@ -14,7 +14,10 @@
 //         合格的三種理由與「往前移 / 沒動 / 新項」必須綠。判定只讀傳進來的兩份正本,不看時間與網路。
 //   預定版本 = orderReason 第一個「排 0.1.0-beta.<N>」(「原排 …」不算,「原排 166,改排 168」讀 168)(沿用既有欄位與既有寫法,不加欄位;沒有 = 未排)。
 // 不改 merge-point.mjs:判定是這裡可 import 的純函式 deferralProblems,由 quotes 包在 merge-point --check-draft / --apply 接上(傳 version、corpusTexts 或 verifyQuote)。
-// 預定版本的唯一讀法 = scheduledVersion(user-review-page.mjs 的 plannedVersion 改 import 它,等 release 包合進來後由 release 包改)。
+// 預定版本的唯一讀法 = scheduledVersion;要拿它跟版號字串比的用 scheduledVersionLabel(版號字串只在這裡組)。
+//   接上的讀者:user-review-page.mjs decisionVersion(決策題的目標版本)與「已定案、下一版做」那一行的預定版;
+//   schedule-deferral-gate.mjs selftest 改真實正本的預定版本用 withScheduledVersion(只改 scheduledVersion 讀到的那一處)。
+//   待辦標題的「目標 <版號>」不讀(2026-12-16 起;改前 user-review-page.mjs 另讀標題,同一個值兩種讀法)。
 // 近親:G-32 / BL-537 管「版本計畫與實際版號對不對得上」(登記);本檔管「該不該排到後面」(理由)。
 // 設計依據:AI 推導(kind c),不是業界一手來源的轉述:把「範圍往後移要有權者核可、有理由」套到本 repo 的待辦正本,
 //   三種理由對應 AGENTS.md#canonical-decision-authority(user 拍板 / human-only)與依賴順序。2026-12-15 實讀的 Wikipedia Change control、
@@ -33,6 +36,15 @@ const MARK_RE = /延後理由[(（]([^)）]+)[)）][::]\s*([^\n]+)/
 export function scheduledVersion(item) {
   const m = SCHEDULE_RE.exec(item?.orderReason ?? '')
   return m ? Number(m[1]) : null
+}
+/** 預定版本的版號字串(「0.1.0-beta.<N>」,與發版的版號同一個寫法);沒排 → null。 */
+export function scheduledVersionLabel(item) {
+  const n = scheduledVersion(item)
+  return n === null ? null : `0.1.0-beta.${n}`
+}
+/** 把 orderReason 的預定版本改成 n:只改 scheduledVersion 讀到的那一處(「原排 …」不動);沒排 → 原樣。 */
+export function withScheduledVersion(orderReason, n) {
+  return String(orderReason ?? '').replace(SCHEDULE_RE, (whole, digits) => `${whole.slice(0, -digits.length)}${n}`)
 }
 export function versionNumber(version) {
   const m = /beta\.(\d+)/.exec(version ?? '')

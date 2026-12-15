@@ -119,10 +119,11 @@ export function consentCoversHead({ receipt, branch, headSha, productFilesChange
  *     理由:成品頁本來就把待決題一起放上去給 user 答。
  *     算哪些題(BL-540 第 3 點,**發版閘的工程判斷,AI 定案,不是 user 的要求**):目標是這一版的 + 沒標目標版本的;目標是別版的不算
  *    (user-review-page.mjs decisionsByVersion → --json 的 decisions;目標版本 = 這一版帳本條目 reviewPage asked 指到 → 這一版,
- *     其餘照待辦標題的「目標 版號」)。理由:(1) 同意綁的是 user 看過的產品內容(AGENTS.md「# Git / release canonical」1.5),
+ *     其餘照待辦那一項排程欄的「排 版號」,scripts/lib/schedule-deferral.mjs scheduledVersionLabel;標題寫的版號不算)。
+ *     理由:(1) 同意綁的是 user 看過的產品內容(AGENTS.md「# Git / release canonical」1.5),
  *     別版的題還沒做進這一版,答不答都不改這一版出去的內容;(2) 別版的題照它那一版的時程問 —— 167 的 BL-507 有 user 原話
  *     「167的問題在167那邊研究查證並最佳化到極致再來問我」,算進 165 的閘等於逼 user 提早答;(3) 沒標目標版本的不知道屬哪一版,
- *     量不到不當成別版 → 照舊擋(M37);補上「目標 版號」才放行。改前(到 0.1.0-beta.165)算的是整份待辦正本,165 的閘因此算進 BL-507。
+ *     量不到不當成別版 → 照舊擋(M37);排程欄補上「排 版號」才放行。改前(到 0.1.0-beta.165)算的是整份待辦正本,165 的閘因此算進 BL-507。
  *   - 三類都是 0 → 覆蓋
  * 「一份同意 = 一次 final release」不在這裡判,照舊由 readReleaseConsent 對線上實況算(覆蓋了也一樣擋)。
  */

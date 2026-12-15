@@ -29,6 +29,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { decisionCandidates } from '../generators/backlog.mjs'
+import { scheduledVersionLabel, versionNumber } from '../lib/schedule-deferral.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const REAL_DIR = resolve(ROOT, '.git/governance-runtime/release-consent')
@@ -1037,17 +1038,23 @@ export const PaidStampProbe: Story = {
       const ledgerAtHead = JSON.parse(git(['show', `HEAD:${LEDGER}`]))
       // 夾具不吃 repo 當下的待決題(測試顏色不取決於當下待辦 = M37 第九種形狀)。BL-540 第 3 點(發版閘工程判斷):「要你決定」
       // 算目標是這一版的 + 沒標目標版本的,別版的不算(user-review-page.mjs decisionsByVersion;理由在 release-orchestrator.mjs
-      // consentReviewCoverage)。這裡拿掉當下的待決題,再用四格證明範圍:decideOther(標題「目標 別版」→ 覆蓋)/ decidePending(沒標 →
-      // 不覆蓋)/ decideThis(標題「目標 這一版」、差異沒碰到 → 不覆蓋)/ decideAsked(這一版的改動由它代表 → 不覆蓋)。
+      // consentReviewCoverage)。這裡拿掉當下的待決題,再用四格證明範圍:decideOther(排程欄「排 別版」→ 覆蓋)/ decidePending(沒標 →
+      // 不覆蓋)/ decideThis(排程欄「排 這一版」、差異沒碰到 → 不覆蓋)/ decideAsked(這一版的改動由它代表 → 不覆蓋)。
+      // 目標版本只讀排程欄(scripts/lib/schedule-deferral.mjs scheduledVersionLabel),待辦標題寫的版號不算。
       const itemsLive = JSON.parse(git(['show', `HEAD:${ITEMS}`]))
       const pendingIds = new Set(decisionCandidates(itemsLive).map((item) => item.id))
       const itemsAtHead = { ...itemsLive, items: itemsLive.items.filter((item) => !pendingIds.has(item.id)) }
       const PENDING_ITEM = { id: `${'BL-'}${'998'}`, kind: 'engineering', status: 'open', askUser: true, title: 'BL-458 夾具:要 user 拍板的一題', valueGate: '③', suggestion: '夾具', evidence: ['夾具'], rootCause: 'bl458-fixture-pending' }
-      const OTHER_VERSION = '99.0.0'
       const { version } = reviewPageRun({ base: consentAt, head: consentAt })
       // 剛發完一版(tag 已打在 HEAD、版號還沒升)時下一版那一節還不存在:夾具在合成帳本裡建空的一節,
       // 不改真帳本(它是出貨檔,BL-474:改了 main 的出貨內容就與 tag 不同)。版號本身仍要讀得到。
       assert.match(String(version ?? ''), /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/, `BL-458 夾具:讀得到下一版的版號(實得 ${version})`)
+      // 排程欄寫這一版 / 別版各一條,先證明讀得回來(讀不回來 = 下面兩格會因為「沒標」而不是因為版本過或不過,M37)
+      const THIS_SCHEDULE = `排 ${version}`
+      const OTHER_SCHEDULE = `排 0.1.0-beta.${versionNumber(version) + 1}`
+      assert.equal(scheduledVersionLabel({ orderReason: THIS_SCHEDULE }), version, `BL-540 夾具:排程欄「${THIS_SCHEDULE}」讀回這一版`)
+      const otherVersion540 = scheduledVersionLabel({ orderReason: OTHER_SCHEDULE })
+      assert.ok(otherVersion540 !== null && otherVersion540 !== version, `BL-540 夾具:排程欄「${OTHER_SCHEDULE}」讀回別版(實得 ${otherVersion540})`)
       ledgerAtHead.releases[version] ??= { changes: [], errata: [], added: [], updated: [], noVisibleChange: [] }
       const SAID = '付款鈕改成先確認再送出'
       const SEEN = '預覽上的付款鈕我看過了可以'
@@ -1086,9 +1093,9 @@ export const PaidStampProbe: Story = {
         decidePending: commitWith({ [FIX]: FIX_TEXT, [LEDGER]: withEntry({ skip: 'decided', backlog: FIX_ID, quote: SAID, seen: SEEN }),
           [ITEMS]: `${JSON.stringify({ ...JSON.parse(withItem('2026-01-02')), items: [...JSON.parse(withItem('2026-01-02')).items, PENDING_ITEM] }, null, 2)}\n` }),
         decideOther: commitWith({ [FIX]: FIX_TEXT, [LEDGER]: withEntry({ skip: 'decided', backlog: FIX_ID, quote: SAID, seen: SEEN }),
-          [ITEMS]: `${JSON.stringify({ ...JSON.parse(withItem('2026-01-02')), items: [...JSON.parse(withItem('2026-01-02')).items, { ...PENDING_ITEM, title: `${PENDING_ITEM.title}(目標 ${OTHER_VERSION})` }] }, null, 2)}\n` }),
+          [ITEMS]: `${JSON.stringify({ ...JSON.parse(withItem('2026-01-02')), items: [...JSON.parse(withItem('2026-01-02')).items, { ...PENDING_ITEM, orderReason: OTHER_SCHEDULE }] }, null, 2)}\n` }),
         decideThis: commitWith({ [FIX]: FIX_TEXT, [LEDGER]: withEntry({ skip: 'decided', backlog: FIX_ID, quote: SAID, seen: SEEN }),
-          [ITEMS]: `${JSON.stringify({ ...JSON.parse(withItem('2026-01-02')), items: [...JSON.parse(withItem('2026-01-02')).items, { ...PENDING_ITEM, title: `${PENDING_ITEM.title}(目標 ${version})` }] }, null, 2)}\n` }),
+          [ITEMS]: `${JSON.stringify({ ...JSON.parse(withItem('2026-01-02')), items: [...JSON.parse(withItem('2026-01-02')).items, { ...PENDING_ITEM, orderReason: THIS_SCHEDULE }] }, null, 2)}\n` }),
         // BL-540:同一題待決,但這一版的改動由它代表(帳本 reviewPage asked 指到它)= 這一版該問的題
         decideAsked: commitWith({ [FIX]: FIX_TEXT, [LEDGER]: withEntry({ skip: 'asked', backlog: PENDING_ITEM.id }),
           [ITEMS]: `${JSON.stringify({ ...JSON.parse(withItem('2026-01-02')), items: [...JSON.parse(withItem('2026-01-02')).items, PENDING_ITEM] }, null, 2)}\n` }),
@@ -1107,14 +1114,14 @@ export const PaidStampProbe: Story = {
       // 對照組:不算檢視頁判定(= 改前「指紋一變就失效」)同一格不覆蓋 —— 覆蓋是新判定給的,不是別的路徑
       assert.equal(read(CASES.confirmed, { reviewLookup: () => null }).receipt, null, 'BL-458 對照:不算檢視頁判定 → 不覆蓋')
 
-      // BL-540 第 3 點(發版閘工程判斷):待辦多一題待決、標題寫「目標 別版」→ 不算這一版的「要你決定」→ 照樣覆蓋
+      // BL-540 第 3 點(發版閘工程判斷):待辦多一題待決、排程欄寫「排 別版」→ 不算這一版的「要你決定」→ 照樣覆蓋
       const otherVersion = read(CASES.decideOther)
       assert.ok(otherVersion.receipt, `BL-540:目標是別版的待決題不擋這一版 → 覆蓋;實得:${otherVersion.gaps}`)
       // 對照組:同一題沒標目標版本 → 不知道屬哪一版,不當成別版 → 不覆蓋並點名(M37:量不到不是放行)
       const pending = read(CASES.decidePending)
       assert.equal(pending.receipt, null, `BL-540 對照:沒標目標版本的待決題 → 不覆蓋;實得:${pending.gaps}`)
       assert.ok(pending.gaps.includes(PENDING_ITEM.id), `BL-540 對照:停下時點名那一題;實得:${pending.gaps}`)
-      // 對照組:標題寫「目標 這一版」、差異沒碰到 → 仍是這一版的題 → 不覆蓋
+      // 對照組:排程欄寫「排 這一版」、差異沒碰到 → 仍是這一版的題 → 不覆蓋
       assert.equal(read(CASES.decideThis).receipt, null, 'BL-540 對照:目標是這一版的待決題 → 不覆蓋')
       // 對照組:同一題、這一版的改動由它代表(reviewPage asked)→ 不覆蓋並點名
       const asked540 = read(CASES.decideAsked)

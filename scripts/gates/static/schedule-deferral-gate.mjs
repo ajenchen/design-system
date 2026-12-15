@@ -16,7 +16,7 @@ import { spawnSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
-import { HUMAN_ONLY_SCOPES, corpusTextsFrom, deferralProblems, deferralStatusLines, deferrals, scheduledVersion } from '../../lib/schedule-deferral.mjs'
+import { HUMAN_ONLY_SCOPES, corpusTextsFrom, deferralProblems, deferralStatusLines, deferrals, scheduledVersion, scheduledVersionLabel, withScheduledVersion } from '../../lib/schedule-deferral.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const ITEMS = 'governance/backlog/items.json'
@@ -96,6 +96,13 @@ async function selftest() {
   // 預定版本讀法:「原排」不算、「改排」才算(讀法錨點)
   expect(scheduledVersion({ orderReason: '原排 0.1.0-beta.166,改排 0.1.0-beta.168' }) === 168, '讀法:「原排 166,改排 168」讀 168')
   expect(scheduledVersion({ orderReason: '排 0.1.0-beta.166(表格版改為 167)' }) === 166, '讀法:「排 166(表格版改為 167)」讀 166')
+  expect(scheduledVersionLabel({ orderReason: '排 0.1.0-beta.167' }) === '0.1.0-beta.167' && scheduledVersionLabel({ orderReason: '未排' }) === null, '版號字串:「排 0.1.0-beta.167」→ 0.1.0-beta.167;沒排 → null')
+  expect(scheduledVersionLabel({ title: '某題(目標 0.1.0-beta.166)', orderReason: '排 0.1.0-beta.167' }) === '0.1.0-beta.167' && scheduledVersionLabel({ title: '某題(目標 0.1.0-beta.166)' }) === null, '版號字串只讀排程欄:標題寫「目標 版號」不算')
+  // 改預定版本(selftest 造「往後移」用):只改讀到的那一處。對照組:不看「原」字的舊寫法改到「原排」那一處,預定版本沒動
+  const moved = withScheduledVersion('原排 0.1.0-beta.166,改排 0.1.0-beta.168', 999)
+  expect(moved === '原排 0.1.0-beta.166,改排 0.1.0-beta.999' && scheduledVersion({ orderReason: moved }) === 999, '改預定版本:「原排 166,改排 168」改成 999 → 讀到 999、「原排」那一處不動')
+  const naive = '原排 0.1.0-beta.166,改排 0.1.0-beta.168'.replace(/(排\s*(?:在\s*)?(?:DS\s*)?0\.1\.0-beta\.)\d+/, '$1999')
+  expect(scheduledVersion({ orderReason: naive }) === 168, '對照組:舊寫法(不看「原」字)改到「原排」那一處 → 預定版本還是 168(這就是改前真實正本那一格可能假紅的原因)')
   green(move('BL~900', `排 0.1.0-beta.168。延後理由(user 原話):「${Q}」(出處:session x 第 56 則)`), '真原話(在套用前正本 source)')
   green(move('BL~900', '排 0.1.0-beta.168。延後理由(user 原話):「逐字稿裡才有的這一句話」(出處:session y)'), '真原話(在本 session 逐字稿)', ['他說:逐字稿裡才有的這一句話。'])
   green(move('BL~900', '排 0.1.0-beta.166'), '往前移不受限')
@@ -121,9 +128,9 @@ async function selftest() {
   // 真實正本:拿一項排在 N 的未結項往後移
   const pair = readPair({ base: 'HEAD' })
   if (pair.ok) {
-    const it = pair.before.items.find((i) => i.status !== 'done' && i.status !== 'dropped' && /排\s*0\.1\.0-beta\.\d+/.test(i.orderReason ?? ''))
+    const it = pair.before.items.find((i) => i.status !== 'done' && i.status !== 'dropped' && scheduledVersion(i) !== null)
     const after = structuredClone(pair.before)
-    const t = after.items.find((i) => i.id === it.id); t.orderReason = t.orderReason.replace(/(排\s*(?:在\s*)?(?:DS\s*)?0\.1\.0-beta\.)\d+/, '$1999')
+    const t = after.items.find((i) => i.id === it.id); t.orderReason = withScheduledVersion(t.orderReason, 999)
     const p = deferralProblems({ before: pair.before, after })
     expect(p.length === 1 && p[0].startsWith(it.id), `紅:真實正本把 ${it.id} 往後移一格,點名該項`)
     expect(deferrals({ before: pair.before, after: pair.before }).length === 0, '綠:真實正本對自己 = 0 項')
