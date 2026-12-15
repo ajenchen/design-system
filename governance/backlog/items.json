@@ -20386,7 +20386,8 @@
       "id": "BL-544",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "in-progress",
+      "status": "done",
+      "doneRef": "0.1.0-beta.166",
       "valueGate": "③",
       "rootCause": "shared-install-verification-assumes-design-system-template-role",
       "goalLink": {

@@ -23,6 +23,11 @@
         "freshTokens": null,
         "otherSharePercent": null,
         "reason": "0.1.0-beta.165 開工時協調者沒有寫計畫值(疏漏);事後補數字會冒充計畫,照 capsProblems 檔頭寫 null = 量不到,由防線健康列成發現(點名 BL-338)。實際花費見 merges 的 165-mp1。"
+      },
+      "0.1.0-beta.166": {
+        "freshTokens": 85283310,
+        "otherSharePercent": 16.4,
+        "reason": "hotfix(BL-544,事故 DS-2026-1215-product-install-verification-misjudged):範圍只有共用安裝驗證對產品角色的兩條斷言(加同根一處)與回歸案例;沿用 0.1.0-beta.164 的總量與「其餘」佔比上限(0.1.0-beta.165 沒寫計畫值),不比上一版多。這一版沒有另訂預算的依據(派工:hotfix session 自己實作與自驗、一次目標覆蓋核對;產品端兩格由 TT 在 workspace 用候選版跑)。"
       }
     },
     "default": null
