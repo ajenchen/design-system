@@ -2,7 +2,7 @@
 
 3-step setup for using the DS inside Figma Make (or any sandboxed Tailwind v4 + Vite project).
 
-> **Status**: pre-release (`0.1.0-beta.N`) on npm public. Until the first stable release, every beta is published with the `latest` dist-tag, so installing without a tag gets the newest version (since `0.1.0-beta.166`).
+> **Status**: pre-release (`0.1.0-beta.N`) on npm public. Until the first stable release, every beta is published with the `latest` dist-tag, so installing without a tag gets the newest version (since `0.1.0-beta.167`).
 
 ## Step 1 — Install
 
@@ -10,7 +10,7 @@
 npm install -E @qijenchen/design-system
 ```
 
-> `-E` writes the exact version into `package.json`, so your build does not move when the next beta ships. Do not use `@beta`: during pre-release only `latest` moves with every release.
+> `-E` writes the exact version into `package.json`, so your build does not move when the next beta ships. Do not install by a tag such as `@beta`: tags move with every release.
 
 ## Step 2 — Load token system (single import)
 
@@ -81,7 +81,7 @@ export default function App() {
 
 | Symptom | Cause / Fix |
 |---|---|
-| `npm install @qijenchen/design-system` installed `0.1.0-beta.96` or another old beta | Before `0.1.0-beta.166`, `latest` did not follow the betas. Install the exact version: `npm install -E @qijenchen/design-system@<exact version>`. |
+| `npm install @qijenchen/design-system` installed `0.1.0-beta.96` or another old beta | Before `0.1.0-beta.167`, `latest` did not follow the betas. Install the exact version: `npm install -E @qijenchen/design-system@<exact version>`. |
 | Tailwind utility classes like `bg-primary` not generating | Ensure `@import '@qijenchen/design-system/styles/tokens'` appears AFTER `@import 'tailwindcss'`. Tailwind v4 needs `@theme` directives loaded at scan time. |
 | `<Tooltip>` content not rendering | Wrap app root in `<TooltipProvider>`. |
 | `import from '@qijenchen/design-system/components/X'` returns 404 | Subpath imports not supported in beta. Use top-level barrel: `import { X } from '@qijenchen/design-system'`. Tree-shake still works. |

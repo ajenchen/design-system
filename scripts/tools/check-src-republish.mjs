@@ -150,8 +150,8 @@ function publishedTagCommitFromRemote({ baselineTag, repoRoot }) {
 }
 
 // 已發布基準 = 發布通道 latest / beta 兩個標籤裡版號較新的那一版(= 最新發布的那一版)。
-// 不能只讀「這一版會掛的那個標籤」:BL-508(0.1.0-beta.166)起還沒有正式版之前試用版改走 latest,beta 停在
-// 0.1.0-beta.165 不再動;只讀 beta 會把基準卡在 165,166 發布後再改出貨面卻沒升版也比 165 新 → 該擋不擋。
+// 不能只讀「這一版會掛的那個標籤」:BL-508(0.1.0-beta.167)起還沒有正式版之前試用版改走 latest,beta 由發布後另移
+// (release-npm-lib.mjs「通道標籤跟上」),沒跟上時停在舊版;只讀 beta 會把基準卡在舊版,之後再改出貨面卻沒升版也比它新 → 該擋不擋。
 // 兩個都讀、取較新的,與通道規則(scripts/tools/release-npm-lib.mjs releaseNpmDistTag)怎麼改都無關。
 // latest 一定要讀得到;beta 回 404(registry 明確回答「沒有這個標籤」)才當作不存在,其他狀態一律擋。
 export const RELEASE_CHANNEL_TAGS = Object.freeze(['latest', 'beta'])

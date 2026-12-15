@@ -9,13 +9,17 @@ import { prepareVerifiedExactNpmRuntime } from '../lib/verified-exact-npm-runtim
 import {
   assertTokenlessNpmEnvironment,
   clearSetupNodeRegistryPlaceholder,
+  followReleaseChannelTags,
   loadReleaseContext,
   npmRegistry,
   npmResult,
   npmView,
+  prepareDistTagNpmRuntime,
   readPublishedVersions,
   readTagVersions,
   releaseDistTagProblem,
+  releaseFollowTags,
+  reportReleaseChannelLag,
   validateRegistryPackage,
   waitForPublishedPackage,
 } from './release-npm-lib.mjs'
@@ -130,6 +134,8 @@ async function main() {
       publishedVersions: readPublishedVersions(npmCli, context.ordered),
     })
     if (channelProblem) throw new Error(`release channel does not match the registry: ${channelProblem}`)
+    // 發布後要跟上的標籤(試用名)只准 beta / latest:不合就在第一個 npm publish 之前擋,不留到發布之後
+    releaseFollowTags(context.targetVersion, context.targetTag)
 
     for (const item of context.ordered) {
       const existing = npmView(npmCli, `${item.name}@${item.version}`, 'dist')
@@ -179,6 +185,20 @@ async function main() {
       }
     }
     console.log(`✅ exact three-package ${context.targetTag} train and npm provenance read back successfully`)
+    // 試用版的 beta 也要指向這一版(latest 發布不動它)。版號與發布標籤上面已讀回、已是發布完成;這一步沒跟上
+    // 只印指名的說明與恢復方法(GOV-NPM-CHANNEL-LAG),不改 exit code —— 不是 publish / readback / consumer 的完成條件,
+    // 停在這裡反而擋住 GitHub Release、範本同步與 consumer(理由見 release-npm-lib.mjs describeReleaseChannelLag 上方)。
+    const channel = await followReleaseChannelTags({
+      npmCli,
+      ordered: context.ordered,
+      targetVersion: context.targetVersion,
+      targetTag: context.targetTag,
+      prepareDistTagCli: () => prepareDistTagNpmRuntime(),
+    })
+    for (const { tag, moved } of channel.followed) {
+      if (!channel.message) console.log(`✅ npm ${tag} tag ${moved.length ? `moved to ${context.targetVersion} (${moved.join(', ')})` : `already pointed to ${context.targetVersion}`}; read back for all three packages`)
+    }
+    reportReleaseChannelLag(channel.message)
   } finally {
     npmRuntime.cleanup?.()
   }

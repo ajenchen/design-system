@@ -226,8 +226,8 @@ export function classifyNpmFetchFailure(output, targets = []) {
 /**
  * `npm view <pkg> dist-tags --json` 的輸出 → 最新發布的那一版:發布通道 latest / beta 兩個 tag 裡版號較新的那個
  *(發布只准這兩個通道,哪一版掛哪個由 scripts/tools/release-npm-lib.mjs releaseNpmDistTag 決定。兩個都看、取較新的:
- * 0.1.0-beta.166 之前試用版只掛 beta,latest 停在很舊的版號(2026-12-04 實測 latest=0.1.0-beta.96、beta=0.1.0-beta.159);
- * BL-508 起沒有正式版之前試用版改掛 latest,換成 beta 停住)。只接受 exact 版號;兩個都沒有 = null。
+ * 0.1.0-beta.167 之前試用版只掛 beta,latest 停在很舊的版號(2026-12-04 實測 latest=0.1.0-beta.96、beta=0.1.0-beta.159);
+ * BL-508 起沒有正式版之前試用版改掛 latest,beta 由發布後另移、可能沒跟上)。只接受 exact 版號;兩個都沒有 = null。
  */
 export function newestFromDistTags(json) {
   let tags

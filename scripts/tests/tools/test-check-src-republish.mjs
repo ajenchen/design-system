@@ -80,8 +80,8 @@ const packageJson = (version) => `${JSON.stringify({
 let ok = true
 try {
   // 已發布基準 = latest / beta 兩個標籤較新的那一版(BL-508)。四種 registry 形狀,各自的正確基準:
-  //   沒有正式版、latest 跟著試用版走、beta 停在舊版(BL-508 之後的現況)→ latest;
-  //   改動前的形狀(latest 停在舊版、beta 跟著走)→ beta;
+  //   沒有正式版、latest 跟著試用版走、beta 沒跟上(BL-508 之後 dist-tag 失敗時)→ latest;
+  //   改動前的形狀(latest 停在舊版、beta 跟著走;0.1.0-beta.167 之前的現況)→ beta;
   //   有正式版之後(latest = 正式版、beta = 更新的試用版)→ beta;beta 標籤不存在(404)→ latest。
   const registryShape = (tags) => {
     const requests = []
@@ -94,8 +94,8 @@ try {
     return { requests, fetcher }
   }
   const baselineCases = [
-    ['沒有正式版:latest 跟著走、beta 停住', { latest: '0.1.0-beta.166', beta: '0.1.0-beta.165' }, '0.1.0-beta.166'],
-    ['改動前:latest 停在舊版、beta 跟著走', { latest: '0.1.0-beta.96', beta: '0.1.0-beta.165' }, '0.1.0-beta.165'],
+    ['沒有正式版:latest 跟著走、beta 沒跟上', { latest: '0.1.0-beta.167', beta: '0.1.0-beta.166' }, '0.1.0-beta.167'],
+    ['改動前:latest 停在舊版、beta 跟著走(2026-12-15 registry 讀回)', { latest: '0.1.0-beta.96', beta: '0.1.0-beta.166' }, '0.1.0-beta.166'],
     ['有正式版:latest = 正式版、beta = 更新的試用版', { latest: '1.0.0', beta: '1.1.0-beta.2' }, '1.1.0-beta.2'],
     ['有正式版:正式版比 beta 新', { latest: '1.1.0', beta: '1.1.0-beta.2' }, '1.1.0'],
     ['beta 標籤不存在(404)', { latest: '1.2.3' }, '1.2.3'],
@@ -108,10 +108,10 @@ try {
       ok = false
     }
   }
-  const missingLatest = registryShape({ beta: '0.1.0-beta.165' })
+  const missingLatest = registryShape({ beta: '0.1.0-beta.166' })
   let missingLatestError = null
   try { await publishedVersionFromRegistry({ fetcher: missingLatest.fetcher }) } catch (error) { missingLatestError = error }
-  const brokenBeta = registryShape({ latest: '0.1.0-beta.166' })
+  const brokenBeta = registryShape({ latest: '0.1.0-beta.167' })
   const brokenBetaFetch = async (url) => (url.endsWith('/beta') ? new Response('upstream', { status: 503 }) : brokenBeta.fetcher(url))
   let brokenBetaError = null
   try { await publishedVersionFromRegistry({ fetcher: brokenBetaFetch }) } catch (error) { brokenBetaError = error }
