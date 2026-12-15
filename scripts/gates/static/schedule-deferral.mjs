@@ -15,6 +15,7 @@ import { spawnSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { validateBacklog } from '../../generators/backlog.mjs'
 import { corpusTextsFrom, deferralProblems, deferralStatusLines, deferrals } from '../../lib/schedule-deferral.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
@@ -114,6 +115,19 @@ async function selftest() {
     const pn = deferralProblems({ before: pair.before, after: withNew('發現,不排版') })
     expect(pn.length === 1 && pn[0].startsWith(['BL', '998'].join('-')), '紅:真實正本加一個沒排版的新項,點名該項')
     expect(deferralProblems({ before: pair.before, after: withNew('排 0.1.0-beta.168') }).length === 0, '綠:真實正本加一個有排版的新項')
+    // schema 兩面(engineering 項要能寫排程:infra/governance/schemas/backlog.schema.json allOf[3])
+    const schema = JSON.parse(readFileSync(join(ROOT, 'infra/governance/schemas/backlog.schema.json'), 'utf8'))
+    const eng = pair.before.items.find((i) => i.kind === 'engineering' && i.status === 'open')
+    const baseErrors = validateBacklog(pair.before, schema).length
+    const extraErrors = (patch) => {
+      const d = structuredClone(pair.before)
+      Object.assign(d.items.find((i) => i.id === eng.id), patch)
+      return validateBacklog(d, schema).length - baseErrors
+    }
+    expect(extraErrors({ orderReason: '排 0.1.0-beta.167' }) === 0, '綠:engineering 項帶「排 0.1.0-beta.N」(schema 收)')
+    expect(extraErrors({ orderReason: '不排。延後理由(依賴):' + eng.id }) === 0, '綠:engineering 項帶「延後理由(種類):…」(schema 收)')
+    expect(extraErrors({ orderReason: '發現,不排版' }) > 0, '紅:engineering 項 orderReason 寫別的說法(schema 擋)')
+    expect(extraErrors({ orderReason: '排 0.1.0-beta.167', order: 5 }) > 0, '紅:engineering 項帶 order(仍不准,免得冒充 user 視圖)')
   } else expect(false, `真實正本讀不到:${pair.reason}`)
   if (fails.length) { console.error(`selftest FAIL:${fails.length} 項`); return 1 }
   console.log('selftest PASS')

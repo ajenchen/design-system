@@ -206,7 +206,11 @@
         },
         {
           "if": { "properties": { "kind": { "enum": ["engineering", "consumer-report"] } } },
-          "then": { "required": ["valueGate", "suggestion"], "not": { "anyOf": [{ "required": ["order"] }, { "required": ["orderReason"] }, { "required": ["decisions"] }] } }
+          "then": {
+            "required": ["valueGate", "suggestion"],
+            "not": { "anyOf": [{ "required": ["order"] }, { "required": ["decisions"] }] },
+            "properties": { "orderReason": { "type": "string", "description": "engineering / consumer-report 不准有 order(那是 user 視圖的排序,有 order 才像 user 交代的),但要能寫排程:orderReason 只收「排 0.1.0-beta.<N>」或「延後理由(<種類>):…」(scripts/lib/schedule-deferral.mjs;README 第 13 條)", "pattern": "(排\\s*(?:在\\s*)?(?:DS\\s*)?0\\.1\\.0-beta\\.\\d+|延後理由[(（][^)）]+[)）][::]\\s*\\S)" } }
+          }
         },
         {
           "if": { "properties": { "status": { "enum": ["open", "in-progress", "blocked"] } } },

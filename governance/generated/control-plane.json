@@ -1739,7 +1739,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 58,
-      "hash": "sha256:f4172f82ef4f8bc00ddbf0e025ba38aa1151c0c8813913c71822d56f1e1f8bc9",
+      "hash": "sha256:a44792b1175dc3514b6a75f47f6d35a66230b586467117af7bfa79ab2e7bde92",
       "id": "governance-control-plane-schemas",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 987,
-      "hash": "sha256:acff57c1f5ff13105b38e1efff7526dc96d65408188f3088a3ffa9375d856cd0",
+      "hash": "sha256:90ba274a1eaacaa5a16e6df617d43c39df511d29a819117b98c7924af77fb69d",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
