@@ -1497,6 +1497,11 @@ if (isDirectRun(import.meta.url)) {
     const jobs = argValue('--job')?.split(',').map((j) => j.trim()).filter(Boolean) ?? null
     const unknown = (jobs ?? []).filter((j) => !Object.hasOwn(doc?.jobs ?? {}, j))
     if (unknown.length) { console.error(`✗ ci-steps-for-changes:--job 有 ci.yml 沒有的 job:${unknown.join(', ')}`); process.exit(2) }
+    // 收據的資料夾開跑前就建好並試寫:跑完才寫失敗 = 整輪白跑(2026-12-15 BL-527 收據在沒有 tmp/ 的 clone 跑了 3.5 小時,最後 ENOENT 沒有收據)
+    if (argValue('--receipt')) {
+      const target = resolve(argValue('--receipt'))
+      try { mkdirSync(dirname(target), { recursive: true }); closeSync(openSync(target, 'a')) } catch (e) { console.error(`✗ ci-steps-for-changes:--receipt 寫不進 ${target}(${e.code ?? e.message})—— 開跑前就停,免得跑完才發現`); process.exit(2) }
+    }
     const envFacts = await probeLocalEnvironment(ROOT)
     const textCache = new Map()
     const readText = (f) => { if (!textCache.has(f)) { try { textCache.set(f, readFileSync(join(ROOT, f), 'utf8')) } catch { textCache.set(f, '') } } return textCache.get(f) }
