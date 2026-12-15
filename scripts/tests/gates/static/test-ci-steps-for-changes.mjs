@@ -62,7 +62,7 @@ import { fileURLToPath } from 'node:url'
 import yaml from 'yaml'
 import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, buildUpstreams, CHANGE_DRIVEN, CI_JUDGED_JOBS, ciSteps, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits } from '../../../gates/static/ci-steps-for-changes.mjs'
 import Ajv2020 from 'ajv/dist/2020.js'
-import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, scriptsOfCommand, selectableJobs, selfChanges, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
 import { COVERAGE_BASELINE, expandedCiCommandText, INVENTORY, NIGHTLY_ONLY, nightlyHarnessCandidates, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
@@ -606,6 +606,26 @@ for (const [list, bad] of [
     const libRun = sel([lib]).run
     for (const job of direct) assert.ok(libRun.includes(job), `${job} 跑的腳本 import ${lib},卻沒被選`)
     assert.ok(libRun.length < selectable.length, '共用 lib 不是全套(只選受影響的)')
+  })
+  check('改 ci.yml 只動 uses: 步驟(簽出深度 / 瀏覽器快取):CI 選到那個 job;本機計畫不因此列整個 job(兩面)', () => {
+    const job = 'verify-browser-a11y'
+    const mutated = structuredClone(ciDoc)
+    const steps = mutated.jobs[job].steps
+    const checkout = steps.find((s) => /^actions\/checkout@/.test(s.uses ?? ''))
+    assert.ok(checkout && steps.some((s) => s.name === 'Restore Playwright browsers cache'), '量具拿得到資料:那個 job 有簽出與瀏覽器快取兩步')
+    checkout.with = { ...checkout.with, 'fetch-depth': 0 }
+    mutated.jobs[job].steps = steps.filter((s) => s.name !== 'Restore Playwright browsers cache')
+    // CI:整個 job 定義比 → 選到
+    const changes = workflowChanges(ciDoc, mutated)
+    assert.deepEqual([...changes.jobs], [job])
+    assert.ok(sel(['.github/workflows/ci.yml'], { workflowJobs: changes.jobs }).run.includes(job))
+    // 本機:只比指令行與執行環境 → 不列(本機簽出永遠是完整歷史、瀏覽器照本機的裝,重跑量不到差別)
+    const reader = (head) => (ref, path) => (path === '.github/workflows/ci.yml' ? yaml.stringify(ref === 'old' ? ciDoc : head) : null)
+    const local = selfChanges(['.github/workflows/ci.yml'], { from: 'old', to: 'new', yaml, read: reader(mutated) })
+    assert.deepEqual([[...local.changedJobs], [...local.changedLines]], [[], []])
+    // 對照組:同一個 job 改執行環境(env)→ 本機也列整個 job(量具看得到改動)
+    const envChanged = structuredClone(mutated); envChanged.jobs[job].env = { ...envChanged.jobs[job].env, PROBE: '1' }
+    assert.deepEqual([...selfChanges(['.github/workflows/ci.yml'], { from: 'old', to: 'new', yaml, read: reader(envChanged) }).changedJobs], [job])
   })
   check('改 ci.yml:某個 job 的定義 → 選到那個 job;jobs 以外 / ci-scope / verify → 全套;沒有舊版可比 → 全套', () => {
     const mutated = structuredClone(ciDoc)

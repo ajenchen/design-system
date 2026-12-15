@@ -277,12 +277,14 @@ function readAt(ref, path) {
  * ci.yml / package.json 本身改了什麼(比 base 與 head 兩版):回 { changedLines:Set<job\0指令>, changedJobs:Set<job>, changedAliases:Set, pkgGlobal:bool }
  * ci.yml 逐行指令比:那個 job 舊版任何一步都沒有的指令行 = 新的 / 改了(只搬到別一步、拆格加 if 的不算);job 的執行環境(env / runs-on / container / services)
  * 改了 = 整個 job;matrix 改了 = 那個 job 裡帶 matrix 變數的指令行($SHARD / ${{ matrix.* }} / 步驟 env 引 matrix 的)。
+ * uses: 步驟(簽出深度、瀏覽器快取、setup-node 等)只改了 with 的,本機計畫不列 —— 本機副本永遠是完整歷史、瀏覽器照本機的裝,
+ * 重跑量不到 CI 那邊的差別;CI 那邊由 workflowChanges(整個 job 定義比)選到那個 job 去跑(兩面:test-ci-steps-for-changes「只動 uses: 步驟」)。
  */
-export function selfChanges(files, { from, to, yaml }) {
+export function selfChanges(files, { from, to, yaml, read = readAt }) {
   const out = { changedLines: new Set(), changedJobs: new Set(), changedAliases: new Set(), pkgGlobal: false }
   if (files.includes(CI_WORKFLOW)) {
     const parse = (s) => { try { return s ? yaml.parse(s) : null } catch { return null } }
-    const a = parse(readAt(from, CI_WORKFLOW))?.jobs ?? {}, b = parse(readAt(to, CI_WORKFLOW))?.jobs ?? {}
+    const a = parse(read(from, CI_WORKFLOW))?.jobs ?? {}, b = parse(read(to, CI_WORKFLOW))?.jobs ?? {}
     const linesOf = (job) => (job?.steps ?? []).flatMap((s) => commandLines(s.run))
     const envOf = (job) => JSON.stringify([job?.env, job?.['runs-on'], job?.container, job?.services])
     for (const [key, job] of Object.entries(b)) {
@@ -300,7 +302,7 @@ export function selfChanges(files, { from, to, yaml }) {
   }
   if (files.includes('package.json')) {
     const parse = (s) => { try { return s ? JSON.parse(s) : {} } catch { return {} } }
-    const a = parse(readAt(from, 'package.json')), b = parse(readAt(to, 'package.json'))
+    const a = parse(read(from, 'package.json')), b = parse(read(to, 'package.json'))
     const { scripts: sa = {}, ...ra } = a, { scripts: sb = {}, ...rb } = b
     if (JSON.stringify(ra) !== JSON.stringify(rb)) out.pkgGlobal = true
     for (const k of new Set([...Object.keys(sa), ...Object.keys(sb)])) if (sa[k] !== sb[k]) out.changedAliases.add(k)

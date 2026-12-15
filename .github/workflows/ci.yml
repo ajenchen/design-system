@@ -100,8 +100,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # 與瀏覽器 job 同一個簽出(完整歷史):建置環境跟以前每格自己建時一樣
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -519,6 +518,9 @@ jobs:
           # 共用安裝驗證的純函式(2026-12-14,0.1.0-beta.164 BL-514 / BL-516):參數、四種模式、CI 步驟讀法、隔離探針判定、出口代理的放行 / 拒絕
           #(本機起一個攔截式代理兩面量),不連網、不需要 sudo;真斷網的端到端在 verify-fresh-consumer 的八格。
           node --test scripts/tests/lib/test-registry-install-verification.mjs
+          # 測試用靜態伺服器收尾不等連線排空(0.1.0-beta.167 BL-519):sandboxed-verify-browser 的 close() 在還有 preconnect /
+          # 送到一半的連線時時限內回來,只呼叫 server.close() 的對照組逾時。本機 127.0.0.1、不連網,約 4 秒。
+          node scripts/tests/lib/test-server-close-drain.mjs
           # 參考樹安裝(2026-12-04,PR #187):兩支 DataTable job 的參考建置與 visual-regression.yml 重拍都用 HEAD 的程式
           # `setup-authority-governance.mjs --dependencies-only --root=<舊樹>`;那條路只有候選改了 lock 才會走到,BL-217 新加的程式檔
           # 讓它對 main 樹 ENOENT、0 分鐘紅。這支的「舊樹裝得起來 / 安裝改到參考樹輸入或程式檔必紅」兩面,以前只在夜間 harness。
@@ -939,7 +941,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
+          # 參考建置(main)要 git rev-parse origin/main + git worktree add;快速捲動閘 --ref 的「兩邊有沒有執行期差異」也讀 git(origin/main...HEAD)
           fetch-depth: 0
 
       - name: Setup Node
@@ -961,6 +963,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -1156,7 +1165,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # 參考建置要 `git rev-parse origin/main`;閘的「兩邊有沒有執行期差異」也讀 git
+          # 參考建置(main)要 git rev-parse origin/main + git worktree add;快速捲動閘 --ref 的「兩邊有沒有執行期差異」也讀 git(origin/main...HEAD)
           fetch-depth: 0
 
       - name: Setup Node
@@ -1212,6 +1221,13 @@ jobs:
           # 先解開 symlink 再移除 worktree:不讓任何遞迴刪除有機會跟著連結走到候選的 node_modules
           [ -L tmp/ref-src/node_modules ] && rm tmp/ref-src/node_modules
           git worktree remove --force tmp/ref-src
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: DataTable pinned wheel ratio gate (browser)
         run: |
@@ -1289,7 +1305,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # 參考建置要 `git rev-parse origin/main`;閘的「兩邊有沒有執行期差異」也讀 git
+          # 參考建置(main)與逐像素基準(合併基底 git merge-base HEAD origin/main)要完整歷史
           fetch-depth: 0
 
       - name: Setup Node
@@ -1346,6 +1362,13 @@ jobs:
           [ -L tmp/ref-src/node_modules ] && rm tmp/ref-src/node_modules
           git worktree remove --force tmp/ref-src
 
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
+
       - name: DataTable pixel baseline gate (browser)
         env:
           SHARD: ${{ matrix.shard }}
@@ -1388,8 +1411,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -1410,6 +1432,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: DataTable perception + handle gates (browser)
         run: |
@@ -1503,8 +1532,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -1525,6 +1553,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -1600,8 +1635,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -1622,6 +1656,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font for the browser gates
         run: |
@@ -1736,8 +1777,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -1758,6 +1798,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: DataTable dpr2 perception gates (browser)
         # dpr2 送幀缺口門檻 130ms(2026-09-11):dpr2 每張 PNG 是 dpr1 的四倍畫素,慢 runner 上編碼一慢就整排踩線 ——
@@ -1845,8 +1892,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -1867,6 +1913,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -1931,8 +1984,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -1953,6 +2005,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Searchable menu keeps focus in its search box (browser)
         run: |
@@ -2004,8 +2063,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -2026,6 +2084,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -2114,7 +2179,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -2135,6 +2200,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font for the browser gates
         run: |
@@ -2239,7 +2311,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -2249,6 +2321,13 @@ jobs:
 
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Nested overlay dismiss + spreadsheet click-outside (browser)
         run: |
@@ -2319,7 +2398,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -2329,6 +2408,13 @@ jobs:
 
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Source-harness gates on range-latest dependencies (browser)
         run: |
@@ -2379,8 +2465,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -2401,6 +2486,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -2489,8 +2581,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -2511,6 +2602,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font for the browser gates
         run: |
@@ -2634,7 +2732,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
+          # visual-audit --scope=changed 比 <PR base / 前一個 head>...HEAD(要 base commit 與分岔點)要完整歷史
           fetch-depth: 0
 
       - name: Setup Node
@@ -2656,6 +2754,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font for the browser gates
         run: |
@@ -2755,8 +2860,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -2777,6 +2881,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font for the browser gates
         run: |
@@ -2886,8 +2997,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -2908,6 +3018,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Horizontal overflow reveal-selected invariant (browser)
         run: |
@@ -2943,8 +3060,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -2965,6 +3081,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: DatePicker range active-end underline (browser)
         run: |
@@ -3009,8 +3132,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3031,6 +3153,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Calendar month skeleton invariant (browser)
         run: |
@@ -3133,8 +3262,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3155,6 +3283,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Sidebar menu keyboard (browser)
         run: |
@@ -3209,8 +3344,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3231,6 +3365,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -3288,8 +3429,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3310,6 +3450,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Docs race, virtual cursor and Devmode gates (browser)
         run: |
@@ -3358,7 +3505,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
+          # golden_check.sh 用 git archive 取基準 commit(f7f55380a)的剪輯引擎,要完整歷史
           fetch-depth: 0
 
       - name: Setup Node
@@ -3397,6 +3544,13 @@ jobs:
           done
           mkdir -p "$T/test_story_engine"
           node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs "$T/test_story_engine"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       # 真 Chromium 實拍(capture.md 第 4 節):self_clocked/index.html 的游標、CSS 與 SMIL 轉圈、rAF、平滑捲動、影片、iframe、
       # closed shadow root、產品自己 reverse / 改速度 / 暫停的動畫,3 倍解析度逐格量:
@@ -3524,8 +3678,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3546,6 +3699,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font for the browser gates
         run: |
@@ -3592,8 +3752,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3614,6 +3773,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -3669,7 +3835,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
+          # layout-body-edges-invariant 算 HEAD 與 origin/main 的分岔點、git-path-at-rev 逐 commit 找改名(git log),要完整歷史
           fetch-depth: 0
 
       - name: Setup Node
@@ -3691,6 +3857,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Layout body edges sweep —— 每個容器的「最後一個東西 → 容器底」照規則 4(browser,全 story + 點開浮層)
         run: |
@@ -3728,8 +3901,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3750,6 +3922,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Overlay option rows leading edge (browser)
         run: |
@@ -3786,8 +3965,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3808,6 +3986,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Overlay option rows leading edge control group (browser)
         run: |
@@ -3845,8 +4030,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3867,6 +4051,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Multi-select footer label/state (browser)
         run: |
@@ -3930,8 +4121,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3941,6 +4131,13 @@ jobs:
 
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Escape and focus contract — control group (browser)
         run: |
@@ -3992,8 +4189,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -4014,6 +4210,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -4104,8 +4307,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -4126,6 +4328,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -4187,8 +4396,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -4209,6 +4417,13 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -4426,6 +4641,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
+          # hook 測試跑的 hook 會讀 git log / origin/main(session_start_governance_check、stop_passive_logging),要完整歷史
           fetch-depth: 0
 
       - name: Setup Node
@@ -4521,6 +4737,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
+          # 控制面測試讀 origin/main..HEAD 與 v* tag(defense-health、release-orchestrator 等),要完整歷史與 tag
           fetch-depth: 0
 
       - name: Setup Node
@@ -4629,6 +4846,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
+          # run-nightly-harness-for-changes 依 git merge-base HEAD origin/main 挑要跑的測試,要完整歷史
           fetch-depth: 0
 
       - name: Setup Node
@@ -4642,6 +4860,13 @@ jobs:
 
       - name: Build publishable libraries and declarations
         run: npm run build:lib
+
+      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
+      - name: Restore Playwright browsers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium
         run: |

@@ -3845,8 +3845,9 @@ const replayHookKeys = [
   'transcriptRequirement',
   'pathSuffixes',
 ]
-// 副檔名宣告的形狀(與 scripts/lib/replay-path-scope.mjs 同一條規則;本檔是獨立出貨的 corpus 入口,不 import repo 腳本)。
-const replayPathSuffixPattern = /^\.[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*$/
+// 路徑結尾宣告的形狀(副檔名,或檔名結尾 + 副檔名如 token-registry.json;與 scripts/lib/replay-path-scope.mjs 同一條規則;
+// 本檔是獨立出貨的 corpus 入口,不 import repo 腳本)。
+const replayPathSuffixPattern = /^[A-Za-z0-9_-]*\.[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*$/
 const validReplayPathSuffixes = (value) => Array.isArray(value)
   && value.length > 0
   && value.every((suffix) => typeof suffix === 'string' && replayPathSuffixPattern.test(suffix))

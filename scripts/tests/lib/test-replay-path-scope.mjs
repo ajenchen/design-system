@@ -53,6 +53,9 @@ const okBash = parseReplayPathScope(bash(['# @replay-path-suffixes: .ts .tsx', '
 expect(JSON.stringify(okBash) === JSON.stringify({ suffixes: ['.ts', '.tsx'], variable: 'FILE' }), 'bash happy path')
 const okPython = parseReplayPathScope(python(['# @replay-path-suffixes: .ts .tsx', 'REPLAY_PATH_SUFFIXES = (".ts", ".tsx")']), { file: 'ok.py', kind: 'python' })
 expect(JSON.stringify(okPython.suffixes) === '[".ts",".tsx"]', 'python happy path')
+// 檔名結尾 + 副檔名(BL-506:hook 只看某一個 .json 檔,寫 .json 會把每個 .json 都拉進來)
+const okStem = parseReplayPathScope(bash(['# @replay-path-suffixes: .tsx token-registry.json', 'case "$FILE" in *.tsx|*token-registry.json) ;; *) exit 0 ;; esac']), { file: 'stem.sh', kind: 'bash' })
+expect(JSON.stringify(okStem.suffixes) === '[".tsx","token-registry.json"]', 'bash happy path:檔名結尾 + 副檔名')
 const mustThrow = [
   ['沒有宣告', bash(['case "$FILE" in *.ts) ;; *) exit 0 ;; esac']), 'bash'],
   ['兩行宣告', bash(['# @replay-path-suffixes: .ts', 'case "$FILE" in *.ts) ;; *) exit 0 ;; esac', '# @replay-path-suffixes: .ts', 'case "$FILE" in *.ts) ;; *) exit 0 ;; esac']), 'bash'],
@@ -63,6 +66,8 @@ const mustThrow = [
   ['條件不是 exit 0', bash(['# @replay-path-suffixes: .ts', 'case "$FILE" in *.ts) ;; *) exit 2 ;; esac']), 'bash'],
   ['宣告縮排(不在頂層)', bash(['  # @replay-path-suffixes: .ts', 'case "$FILE" in *.ts) ;; *) exit 0 ;; esac']), 'bash'],
   ['副檔名不帶點', bash(['# @replay-path-suffixes: tsx', 'case "$FILE" in *tsx) ;; *) exit 0 ;; esac']), 'bash'],
+  ['檔名結尾沒有副檔名', bash(['# @replay-path-suffixes: token-registry', 'case "$FILE" in *token-registry) ;; *) exit 0 ;; esac']), 'bash'],
+  ['帶資料夾(不是路徑結尾)', bash(['# @replay-path-suffixes: tokens/token-registry.json', 'case "$FILE" in *tokens/token-registry.json) ;; *) exit 0 ;; esac']), 'bash'],
   ['萬用字元', bash(['# @replay-path-suffixes: .*', 'case "$FILE" in *.*) ;; *) exit 0 ;; esac']), 'bash'],
   ['重複', bash(['# @replay-path-suffixes: .ts .ts', 'case "$FILE" in *.ts|*.ts) ;; *) exit 0 ;; esac']), 'bash'],
   ['空宣告', bash(['# @replay-path-suffixes:', 'case "$FILE" in ) ;; *) exit 0 ;; esac']), 'bash'],
@@ -78,6 +83,8 @@ expect(replayPathInScope('apps/a/src/A.stories.tsx', ['.stories.tsx']), 'in scop
 expect(!replayPathInScope('apps/a/src/A.tsx', ['.stories.tsx']), 'out of scope: plain tsx vs stories')
 expect(!replayPathInScope('apps/a/src/a.ts', ['.tsx']), 'out of scope: ts vs tsx')
 expect(replayPathInScope('docs/a.spec.md', ['.md']), 'in scope: spec.md by .md')
+expect(replayPathInScope('packages/design-system/src/tokens/token-registry.json', ['token-registry.json']), 'in scope: 檔名結尾')
+expect(!replayPathInScope('governance/backlog/items.json', ['.tsx', '.css', 'token-registry.json']), 'out of scope: 別的 .json(BL-506)')
 
 // ── 1b + 2. 每一支真的出貨重播 hook:manifest 一致 + 突變表 ──────────────────
 const manifest = JSON.parse(readFileSync(join(FORK, 'manifest.json'), 'utf8'))

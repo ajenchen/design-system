@@ -77,7 +77,14 @@ export async function serveStaticDir(root, { port, log = console.log } = {}) {
       origin,
       transport: 'http-server',
       readEntry,
-      async close() { await new Promise((r) => server.close(r)) },
+      // 先切斷還開著的連線再關(BL-519;同 a11y-static-server.mjs 的 stop()):server.close() 只停收新連線、會等既有連線全斷 ——
+      // Node 19 起閒置的 keep-alive 它會順手關,但瀏覽器預先開好還沒送請求的連線、送到一半的請求不算閒置,會讓它永遠等下去
+      // (同族:select-all-footer 2026-09-18、出口閘 0.1.0-beta.164)。
+      // 兩面:scripts/tests/lib/test-server-close-drain.mjs
+      async close() {
+        server.closeAllConnections()
+        await new Promise((resolveClosed, rejectClosed) => server.close((error) => (error ? rejectClosed(error) : resolveClosed())))
+      },
     }
   } catch (error) {
     if (!permissionDenied(error)) throw error

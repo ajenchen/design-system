@@ -11,7 +11,10 @@
 // 解析失敗一律丟錯(build 失敗 → governance:check 紅),不回傳「全部都看」之類的預設值。
 
 export const REPLAY_PATH_SCOPE_MARKER = '# @replay-path-suffixes:'
-const SUFFIX_PATTERN = /^\.[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*$/
+// 路徑結尾:副檔名(.tsx / .stories.tsx),或檔名結尾 + 副檔名(token-registry.json —— hook 只看某一個 .json 檔時,
+// 只能寫 .json 就會把每個 .json 都拉進來;BL-506)。不收 / 與萬用字元:判定一律是「路徑以它結尾」(endsWith / bash *<suffix>)。
+// scripts/governance-check.mjs 的 replayPathSuffixPattern 是同一條(消費端檢查器讀 manifest 用;兩邊不同 → governance:check 紅)。
+const SUFFIX_PATTERN = /^[A-Za-z0-9_-]*\.[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*$/
 const BASH_VARIABLE = /^[A-Za-z_][A-Za-z0-9_]*$/
 
 /** bash 提早結束條件的唯一寫法(宣告的下一行必須逐字等於它)。 */
@@ -29,7 +32,7 @@ function parseSuffixes(text, label) {
   const suffixes = text.trim().split(/\s+/).filter(Boolean)
   if (!suffixes.length) throw new Error(`${label}: @replay-path-suffixes 沒有列任何副檔名`)
   for (const suffix of suffixes) {
-    if (!SUFFIX_PATTERN.test(suffix)) throw new Error(`${label}: @replay-path-suffixes 的「${suffix}」不是副檔名(要像 .tsx / .stories.tsx)`)
+    if (!SUFFIX_PATTERN.test(suffix)) throw new Error(`${label}: @replay-path-suffixes 的「${suffix}」不是路徑結尾(要像 .tsx / .stories.tsx / token-registry.json)`)
   }
   if (new Set(suffixes).size !== suffixes.length) throw new Error(`${label}: @replay-path-suffixes 有重複的副檔名`)
   return suffixes
