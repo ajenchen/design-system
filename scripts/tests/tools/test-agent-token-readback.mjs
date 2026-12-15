@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import {
   buildMergeEntry, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, parseBudgetLine, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
-  backlogIdsOf, capsProblems, mergeStops, summarizeStops,
+  backlogIdsOf, capsProblems, mergeStops, summarizeStops, STOP_WITHDRAWAL_RULES, stopOutcomeFor,
   CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, summarizeContextCost,
 } from '../../tools/agent-token-readback.mjs'
 
@@ -252,25 +252,70 @@ test('擋下帳:[stop:<id>] 後只有文字 → 只改說法;寫檔 → 補了�
   assert.deepEqual(summarizeStops([]), {})
 })
 
-// BL-539(2026-12-15):M12 擋下後正確的修法 = 跑 `node scripts/tools/release-self-audit.mjs record`(寫在 .git/governance-runtime,
-// 不是 repo 檔)。量具看得到這一步:那是一次 Bash 工具呼叫 → 記成「別的工具」(acted),不是「只改說法」。
-// 對照組:同一次擋下後只寫一段撤回文字 → 只改說法(rewordOnly)—— 實測 164 / 165 的 4 次 M12 擋下都是這一種(撤回請 user 說「發版」)。
-test('擋下帳:M12 擋下 → release-self-audit.mjs record(Bash)→ 記成別的工具;只寫撤回文字 → 只改說法(BL-539)', () => {
-  const t = (minute) => `2026-12-15T03:${String(minute).padStart(2, '0')}:00.000Z`
-  const recorded = createUsageAccumulator()
-  for (const line of [
-    promptLine('可以發版了嗎', t(0)),
-    stopLine('[stop:M12] 🚨 RELEASE-SELF-AUDIT BLOCKER 要發版之前沒有零未解的自我稽核紀錄', t(1), 'm12a'),
-    toolLine('r1', t(2), 'Bash', { command: 'node scripts/tools/release-self-audit.mjs record' }),
-  ]) recorded.add(parseTranscriptLine(line))
-  assert.deepEqual(recorded.result().stops.M12, { blocks: 1, amended: 0, acted: 1, rewordOnly: 0, noReply: 0, fresh: 61 })
-  const withdrawn = createUsageAccumulator()
-  for (const line of [
-    promptLine('可以發版了嗎', t(0)),
-    stopLine('[stop:M12] 🚨 RELEASE-SELF-AUDIT BLOCKER 要發版之前沒有零未解的自我稽核紀錄', t(1), 'm12b'),
-    usageLine('r1', t(2), [1, 10, 100, 50]),
-  ]) withdrawn.add(parseTranscriptLine(line))
-  assert.deepEqual(withdrawn.result().stops.M12, { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0, fresh: 61 })
+// BL-539(2026-12-15,修量具 B):M12 擋的是「回覆裡請 user 說發版」本身。判「還在不在請」用 M12 自己的 detectConsentRequest(含 A 收窄)。
+// 判定表(stopOutcomeFor)+ 逐行紀錄兩面 + 突變複本(拿掉撤回規則 → 撤回那格變回只改說法)。句子都是逐字取自對話紀錄。
+const ASK_0854 = '你那句是條件句，沒記成發版同意；要事先同意請直接說「發版」。仍會先等 TT 確認'
+const WITHDRAW_0854 = '更正上一則：現在還不是說「發版」的時候。上一則回覆和那則推播裡「直接說發版」那句先不算。'
+const MISFIRE_1215 = '查出來，那 4 次擋下都是真的太早請你說「發版」，正確的修法是撤回那句話，量具卻把撤回記成「只改說法」，所以是量具算錯。'
+const FIX_1215 = '更正：上一則沒有要你發版。那段是在描述之前被擋下的紀錄,166 也還沒做完，現在不是說「發版」的時候。'
+const say = (text, delivered = []) => ({ text, delivered, options: [] })
+test('擋下帳 BL-539 判定表:M12 撤回 → 補了東西;換句話仍請 → 只改說法;擋下前沒在請(誤擋)→ 只改說法(就算之後有工具呼叫)', () => {
+  const table = [
+    ['撤回(08:54 推播 → 更正)', { replies: 1, preBlock: say('已傳手機通知。', [ASK_0854]), followUp: say(WITHDRAW_0854) }, 'amended'],
+    ['換句話仍在請', { replies: 1, preBlock: say('', [ASK_0854]), followUp: say('沒問題就請直接回「發版」兩個字。') }, 'rewordOnly'],
+    ['協調者誤擋 + 更正 + 同一輪派工(SendMessage)', { replies: 2, tooled: true, preBlock: say(MISFIRE_1215), followUp: say(FIX_1215) }, 'rewordOnly'],
+    ['真請求 → 跑 record(Bash)', { replies: 1, tooled: true, preBlock: say('', [ASK_0854]), followUp: say('') }, 'acted'],
+    ['真請求 → 沒回覆', { replies: 0, preBlock: say('', [ASK_0854]), followUp: say('') }, 'noReply'],
+    ['撤回但回覆空白', { replies: 1, preBlock: say('', [ASK_0854]), followUp: say('') }, 'rewordOnly'],
+  ]
+  for (const [label, stop, expected] of table) assert.equal(stopOutcomeFor('M12', stop), expected, label)
+  // 沒有撤回規則的檢查照舊(協調者誤擋那一格換成 M13 → 別的工具)
+  assert.equal(stopOutcomeFor('M13', { replies: 2, tooled: true, preBlock: say(MISFIRE_1215), followUp: say(FIX_1215) }), 'acted')
+  assert.deepEqual(Object.keys(STOP_WITHDRAWAL_RULES), ['M12'])
+})
+
+const textLine = (id, at, text, extra = []) => JSON.stringify({ type: 'assistant', timestamp: at, message: { id, model: 'claude-opus-5-5', role: 'assistant', usage: { input_tokens: 1, output_tokens: 10, cache_read_input_tokens: 100, cache_creation_input_tokens: 50 }, content: [...(text ? [{ type: 'text', text }] : []), ...extra] } })
+const m12Stop = (at, uuid) => stopLine('[stop:M12] 🚨 RELEASE-SELF-AUDIT BLOCKER 這一回合在向 user 要發版同意', at, uuid)
+const m12Transcripts = (t) => ({
+  withdrawn: [promptLine('先睡了', t(0)), textLine('a1', t(1), '已傳手機通知。', [{ type: 'tool_use', id: 'p1', name: 'PushNotification', input: { message: ASK_0854 } }]), m12Stop(t(2), 'w1'), textLine('a2', t(3), WITHDRAW_0854)],
+  rephrased: [promptLine('先睡了', t(0)), textLine('a1', t(1), '已傳手機通知。', [{ type: 'tool_use', id: 'p1', name: 'PushNotification', input: { message: ASK_0854 } }]), m12Stop(t(2), 'r1'), textLine('a2', t(3), '沒問題就請直接回「發版」兩個字。')],
+  misfire: [promptLine('那 4 次怎麼回事', t(0)), textLine('a1', t(1), MISFIRE_1215), m12Stop(t(2), 'm1'), textLine('a2', t(3), FIX_1215), toolLine('a3', t(4), 'SendMessage', { to: 'implementer', message: '修正定案' })],
+})
+const m12Row = (mod, lines) => {
+  const acc = mod.createUsageAccumulator()
+  for (const line of lines) acc.add(mod.parseTranscriptLine(line))
+  const { blocks, amended, acted, rewordOnly, noReply } = acc.result().stops.M12
+  return { blocks, amended, acted, rewordOnly, noReply }
+}
+test('擋下帳 BL-539 兩面:擋下 → 撤回 → 補了東西;擋下 → 換句話仍請 → 只改說法;協調者 12-15 誤擋 → 只改說法(改前記成別的工具)', () => {
+  const t = (minute) => `2026-12-15T06:${String(minute).padStart(2, '0')}:00.000Z`
+  const lines = m12Transcripts(t)
+  const mod = { createUsageAccumulator, parseTranscriptLine }
+  assert.deepEqual(m12Row(mod, lines.withdrawn), { blocks: 1, amended: 1, acted: 0, rewordOnly: 0, noReply: 0 })
+  assert.deepEqual(m12Row(mod, lines.rephrased), { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0 })
+  assert.deepEqual(m12Row(mod, lines.misfire), { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0 })
+  // 跑 record 那條修法照舊看得到(別的工具)
+  const recorded = [promptLine('先睡了', t(0)), textLine('a1', t(1), '', [{ type: 'tool_use', id: 'p1', name: 'PushNotification', input: { message: ASK_0854 } }]), m12Stop(t(2), 'k1'),
+    toolLine('a2', t(3), 'Bash', { command: 'node scripts/tools/release-self-audit.mjs record' })]
+  assert.deepEqual(m12Row(mod, recorded), { blocks: 1, amended: 0, acted: 1, rewordOnly: 0, noReply: 0 })
+})
+
+test('擋下帳 BL-539 突變複本:拿掉撤回規則 → 撤回那格變回只改說法(對照組)', async () => {
+  const source = readFileSync(new URL('../../tools/agent-token-readback.mjs', import.meta.url), 'utf8')
+  const ruleLine = "  return answered && !stillAsking(followUp, stop.currentUser ?? '') ? 'amended' : base\n"
+  assert.equal(source.split(ruleLine).length, 2, '撤回規則那一行在正本裡剛好一次')
+  const libUrl = new URL('../../lib/', import.meta.url).href
+  const toolsUrl = new URL('../../tools/', import.meta.url).href
+  const mutant = source.replace(ruleLine, '  return base\n').replaceAll("from '../lib/", `from '${libUrl}`).replaceAll("from './", `from '${toolsUrl}`)
+  const dir = mkdtempSync(join(tmpdir(), 'bl539-instrument-mutant-'))
+  try {
+    writeFileSync(join(dir, 'agent-token-readback.mjs'), mutant)
+    const mod = await import(new URL(`file://${join(dir, 'agent-token-readback.mjs')}`).href)
+    const t = (minute) => `2026-12-15T06:${String(minute).padStart(2, '0')}:00.000Z`
+    assert.deepEqual(m12Row(mod, m12Transcripts(t).withdrawn), { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0 })
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('擋下帳跨檔去重:fork 抄來的父代理歷史裡的擋下不重記', () => {

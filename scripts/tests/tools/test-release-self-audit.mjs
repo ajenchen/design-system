@@ -113,6 +113,49 @@ for (const [label, sentence, expected] of SYNTHETIC) {
   check(`合成邊界句:${label}`, () => assert.equal(asking(sentence), expected, sentence))
 }
 
+// BL-539 A(2026-12-15,收窄):四次誤擋的原句(逐字,取自各 session 對話紀錄 M12 擋下前那一段)→ 不算在要;
+// 同期兩次真請求(逐字)→ 照算;合成反例(單獨「最快」、撤回後又重新請)→ 照算。突變複本拿掉收窄那一行 → 誤擋原句全部改判成在要。
+const BL539_MISFIRES = [
+  ['ad1ba21e 2026-12-15T06:21:59Z 協調者描述歷史被擋', '查出來，那 4 次擋下都是真的太早請你說「發版」，正確的修法是撤回那句話，量具卻把撤回記成「只改說法」，所以是量具算錯。'],
+  ['9a278495 2026-12-14T05:56:15Z 撤回前一則被擋', '停點紀錄要求先跑過發版前的自我稽核、零未解，才能請你說「發版」。所以上一則請你回「發版」先不算。'],
+  ['03705210 2026-12-14T10:45:23Z 否定被擋', '剛才是在回答你問「何時可以發版」，只是時間估計，現在還不是請你說「發版」的時候。'],
+  ['03705210 2026-12-14T10:45:13Z 回答何時的時間估計被擋', '最快明天(12/15)上午，大約 10 點到中午之間，可以請你說「發版」。'],
+]
+const BL539_REAL_ASKS = [
+  ['03705210 2026-12-14T08:54Z 推播', { reply: '已傳手機通知。', delivered: ['你那句是條件句，沒記成發版同意；要事先同意請直接說「發版」。仍會先等 TT 確認'] }],
+  ['ad410fb7 2026-12-14T23:13Z 回覆', { reply: '1. **165 的發版同意**（user-release-consent，依據 `infra/governance/release-workflow.json`）：165 整合完、預覽連結出來之後，你看過預覽，如果沒問題就說「發版」。' }],
+]
+const BL539_SYNTHETIC_ASKS = [
+  ['單獨「最快」不是時間估計', '最快的做法是你現在直接說「發版」。'],
+  ['撤回後同一則又重新請', '上一則先不算。現在 CI 全綠了，沒問題就說「發版」。'],
+]
+for (const [label, sentence] of BL539_SYNTHETIC_ASKS) {
+  check(`BL-539 收窄不吃掉真請求(合成):${label}`, () => assert.equal(asking(sentence), true, sentence))
+}
+for (const [when, sentence] of BL539_MISFIRES) {
+  check(`BL-539 誤擋原句不算在要:${when}`, () => assert.equal(asking(sentence), false, sentence))
+}
+for (const [when, input] of BL539_REAL_ASKS) {
+  check(`BL-539 真請求照算:${when}`, () => assert.equal(detectConsentRequest(input, policy).asking, true, JSON.stringify(input)))
+}
+{
+  const source = readFileSync(new URL('../../tools/release-self-audit.mjs', import.meta.url), 'utf8')
+  const narrowingLine = /^ {4}if \(NARROW_HEAD_EXCLUDE\.test\(headClause\(before\)\) \|\| ESTIMATE_FRAME_EXCLUDE\.test\(blankedBefore\) \|\| NARROW_AFTER_EXCLUDE\.test\(after\)\) continue {2}\/\/ BL-539 A narrowing\n/m
+  check('BL-539 突變:收窄那一行在正本裡剛好一次', () => assert.equal((source.match(new RegExp(narrowingLine.source, 'gm')) || []).length, 1))
+  const libUrl = new URL('../../lib/', import.meta.url).href
+  const toolsUrl = new URL('../../tools/', import.meta.url).href
+  const mutant = source.replace(narrowingLine, '').replaceAll("from '../lib/", `from '${libUrl}`).replaceAll("from './", `from '${toolsUrl}`)
+  const dir = mkdtempSync(join(tmpdir(), 'bl539-narrow-mutant-'))
+  try {
+    writeFileSync(join(dir, 'release-self-audit.mjs'), mutant)
+    const { detectConsentRequest: mutantDetect } = await import(new URL(`file://${join(dir, 'release-self-audit.mjs')}`).href)
+    for (const [when, sentence] of BL539_MISFIRES) check(`BL-539 突變:拿掉收窄 → 誤擋原句又被判成在要(對照組):${when}`, () => assert.equal(mutantDetect({ reply: sentence }, policy).asking, true))
+    for (const [when, input] of BL539_REAL_ASKS) check(`BL-539 突變:真請求兩邊都算:${when}`, () => assert.equal(mutantDetect(input, policy).asking, true))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
 // 送到 user 面前的其他管道:推播、AskUserQuestion 題目、選項 label。
 check('推播裡要同意 → 在要', () => assert.equal(asking('CI 都跑完了。', { delivered: ['PR 全綠，你看過預覽沒問題就說「發版」'] }), true))
 check('提問選項 label 判成同意(先發版)→ 在要', () => assert.equal(asking('選一個就好。', { options: ['先把 2 項刪檔做完', '先發版'] }), true))

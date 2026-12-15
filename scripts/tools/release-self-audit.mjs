@@ -143,6 +143,19 @@ const HEAD_EXCLUDE = /之後|以後|之前|以前|才會|才能|才請|再請|�
 // 整句是在解釋規則 / 舉例 / 引述(框在句首,不一定跟動詞同一個子句):「規則是:你看過沒問題就說「發版」」。
 const SENTENCE_FRAME_EXCLUDE = /規則是|規定是|流程是|規則[:：]|規定[:：]|流程[:：]|例如|比如|舉例|錨例|原話/u
 const AFTER_EXCLUDE = /^\s*(?:之後|以後|之前|以前|後|前|才)/u
+// 2026-12-15(BL-539 A,收窄;噪音證據 = 四次誤擋,逐字):描述過去 / 引述已撤回的請求、否定、回答「何時」的時間估計,都不是「現在在要」。
+//   ① 協調者 ad1ba21e 2026-12-15T06:21:59Z 描述歷史被擋:「查出來，那 4 次擋下都是真的太早請你說「發版」，正確的修法是撤回那句話…」
+//      —— 動詞所在子句有 擋下 / 太早 / 那 N 次:在講那幾次被擋的請求。
+//   ② 9a278495 2026-12-14T05:56:15Z 撤回被擋:「所以上一則請你回「發版」先不算」—— 上一則…先不算:引述並撤回前一則的請求。
+//   ③ 03705210 2026-12-14T10:45:23Z 撤回被擋:「…現在還不是請你說「發版」的時候。」—— 否定(不是 / 並非)。
+//   ④ 03705210 2026-12-14T10:45:13Z 回答 user「何時可以發版」:「最快明天(12/15)上午，大約 10 點到中午之間，可以請你說「發版」。」
+//      —— 最快 / 最早 / 最慢 / 最晚 + 時間點(本段檔頭「回答什麼時候會問你」不算,同 到時候 / 之後);時間點在前一個子句,所以看整句。
+//      只認「最X + 時間點」,不認單獨的「最快」(「最快的做法是直接說「發版」」仍是在要)。
+//   真的請求照擋(03705210 2026-12-14T08:54Z 推播「要事先同意請直接說「發版」」、ad410fb7 2026-12-14T23:13Z「…你看過預覽，如果沒問題就說「發版」」),
+//   兩面與突變複本在 scripts/tests/tools/test-release-self-audit.mjs「BL-539」那幾格。
+const NARROW_HEAD_EXCLUDE = /不是|並非|擋下|被擋|擋了|誤擋|太早|過早|撤回|收回|原句|那句|上一則|上一句|前一則|那\s*[0-9０-９一二三四五六七八九十兩幾]+\s*次/u
+const NARROW_AFTER_EXCLUDE = /^\s*(?:那句|那段)?\s*(?:先|也)?(?:不算|作廢)/u
+const ESTIMATE_FRAME_EXCLUDE = /(?:最快|最早|最慢|最晚)\s*(?:今天|明天|後天|今晚|明早|明晚|下週|下周|週[一二三四五六日]|[0-9０-９]+\s*(?:點|號|日|\/))/u
 
 /** 程式碼區塊、> 引用行、行內 code 都是在貼東西,不是在對 user 說話 —— 換成空白(保留長度不影響位置)。 */
 export function proseOnly(text) {
@@ -263,6 +276,7 @@ export function consentRequestInSentence(sentence, policy = loadConsentPolicy())
       || AFTER_POSITIVE.test(after)
     if (!positive) continue
     if (HEAD_EXCLUDE.test(headClause(before)) || SENTENCE_FRAME_EXCLUDE.test(blankedBefore) || AFTER_EXCLUDE.test(after)) continue
+    if (NARROW_HEAD_EXCLUDE.test(headClause(before)) || ESTIMATE_FRAME_EXCLUDE.test(blankedBefore) || NARROW_AFTER_EXCLUDE.test(after)) continue  // BL-539 A narrowing
     return { sentence: sentence.trim(), phrase: consentPhrase }
   }
   return null

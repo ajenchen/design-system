@@ -68,6 +68,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { branchMergeCommits, mergePointCovers } from '../lib/defense-health.mjs'
+import { detectConsentRequest } from './release-self-audit.mjs'
 
 export const LEDGER_PATH = 'governance/merge-points/ledger.json'
 export const TOKEN_FIELDS = ['input', 'output', 'cacheRead', 'cacheWrite']
@@ -81,6 +82,41 @@ export const STOP_FEEDBACK_MARK = 'Stop hook feedback'
 /** 擋下沒有標籤時記在這個 id 底下(量不到是哪一支)。 */
 export const UNTAGGED_STOP = 'untagged'
 export const STOP_OUTCOMES = ['amended', 'acted', 'rewordOnly', 'noReply']
+
+/**
+ * BL-539(2026-12-15,修量具):有些結束前檢查擋的就是「回覆裡的請求本身」(M12:沒有零未解的自我稽核紀錄就請 user 說「發版」),
+ * 正確修法之一是撤回那句請求 —— 只有文字、沒有工具呼叫,舊判法一律記成「只改說法」,M12 因此連兩版「零真擋」。
+ * 判法:這一支擋下前那一段(本回合、自上一則 user 訊息或上一次同一支擋下之後)確實在請,而擋下後的回覆有文字、已經不再請
+ * → 記成「補了東西」(交付物有改:請求撤回了);擋下後換句話仍在請 → 照舊「只改說法」;
+ * 擋下前本來就沒在請(誤擋)→ 一律「只改說法」,擋下後就算另有工具呼叫也不算真擋。
+ * 已知下限:擋下前那一段若落在時間窗(since)之外而讀不到,會被當成沒在請(誤擋)—— 只會少算真擋,不會多算。
+ * 「在不在請」用 M12 自己的同一支判斷式(release-self-audit.mjs detectConsentRequest,含 BL-539 A 的收窄),不另寫平行比對(M37)。
+ * 規則表:id → (say, currentUser) => 還在請嗎。say = { text, delivered, options }(回覆可見文字、推播 / 提問題目、提問選項)。
+ */
+export const STOP_WITHDRAWAL_RULES = Object.freeze({
+  M12: (say, currentUser) => detectConsentRequest({ reply: say.text, delivered: say.delivered, options: say.options, currentUser }).asking,
+})
+
+/** 擋下事件裡一支檢查的結果(純函式;判定表在 scripts/tests/tools/test-agent-token-readback.mjs「BL-539」)。 */
+export function stopOutcomeFor(id, stop, rules = STOP_WITHDRAWAL_RULES) {
+  const base = !stop.replies ? 'noReply' : stop.wrote ? 'amended' : stop.tooled ? 'acted' : 'rewordOnly'
+  const stillAsking = rules[id]
+  if (base === 'noReply' || typeof stillAsking !== 'function') return base
+  // 擋下前本來就沒在請 = 這一次擋錯了(誤擋):不論之後做了什麼(例:協調者 2026-12-15 06:21Z 被擋後補一則更正、同一輪另外派工),
+  // 都不是這一支的真擋 —— 「別的工具」對這一支是代理(M37),直接量的是「擋下的那句請求存不存在」。
+  if (!stillAsking(stop.preBlock ?? emptySay(), stop.currentUser ?? '')) return 'rewordOnly'
+  if (base !== 'rewordOnly') return base
+  const followUp = stop.followUp ?? emptySay()
+  const answered = Boolean(followUp.text.trim() || followUp.delivered.length || followUp.options.length)
+  return answered && !stillAsking(followUp, stop.currentUser ?? '') ? 'amended' : base
+}
+const emptySay = () => ({ text: '', delivered: [], options: [] })
+function addSay(into, say) {
+  if (!say) return
+  if (say.text) into.text += `${into.text ? '\n' : ''}${say.text}`
+  into.delivered.push(...say.delivered)
+  into.options.push(...say.options)
+}
 
 /** 一行紀錄 → { kind: 'usage', id, at, usage, model, touched, tools } / { kind: 'stop', at, uuid, ids } / { kind: 'prompt', at, text } / { kind: 'time', at } / null。純函式。 */
 export function parseTranscriptLine(line) {
@@ -97,8 +133,21 @@ export function parseTranscriptLine(line) {
       .filter((block) => block?.type === 'tool_use' && WRITE_TOOLS.has(block.name) && typeof (block.input?.file_path ?? block.input?.notebook_path) === 'string')
       .map((block) => block.input.file_path ?? block.input.notebook_path)
     const tools = (Array.isArray(message.content) ? message.content : []).filter((block) => block?.type === 'tool_use' && typeof block.name === 'string').map((block) => block.name)
+    // 送到 user 面前的文字(BL-539:擋下帳判「還在不在請」用;與 stop_self_audit.sh Mechanism 12 收的三種管道相同)
+    const blocks = Array.isArray(message.content) ? message.content : []
+    const say = {
+      text: blocks.filter((block) => block?.type === 'text' && typeof block.text === 'string').map((block) => block.text).join('\n'),
+      delivered: blocks.filter((block) => block?.type === 'tool_use').flatMap((block) => (block.name === 'PushNotification'
+        ? [block.input?.message].filter((value) => typeof value === 'string')
+        : block.name === 'AskUserQuestion'
+          ? (Array.isArray(block.input?.questions) ? block.input.questions : []).map((question) => question?.question).filter((value) => typeof value === 'string')
+          : [])),
+      options: blocks.filter((block) => block?.type === 'tool_use' && block.name === 'AskUserQuestion')
+        .flatMap((block) => (Array.isArray(block.input?.questions) ? block.input.questions : []))
+        .flatMap((question) => (Array.isArray(question?.options) ? question.options : []).map((option) => option?.label).filter((value) => typeof value === 'string')),
+    }
     return {
-      kind: 'usage', id: message.id, at, model: typeof message.model === 'string' ? message.model : null, touched, tools,
+      kind: 'usage', id: message.id, at, model: typeof message.model === 'string' ? message.model : null, touched, tools, say,
       toolUseIds: (Array.isArray(message.content) ? message.content : []).filter((block) => block?.type === 'tool_use' && typeof block.id === 'string').map((block) => block.id),
       skill: typeof record.attributionSkill === 'string' && record.attributionSkill ? record.attributionSkill : null,
       usage: { input: num(u.input_tokens), output: num(u.output_tokens), cacheRead: num(u.cache_read_input_tokens), cacheWrite: num(u.cache_creation_input_tokens) },
@@ -325,6 +374,10 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
   const stops = []
   const stopUuids = new Set()
   let openStop = null
+  // BL-539:本回合送到 user 面前的文字(自上一則 user 訊息起;擋下帳有撤回規則的那一支擋下後,從那一次擋下之後重算 ——
+  // 與 stop_self_audit.sh Mechanism 12 的範圍相同),以及最後一則 user 訊息(判「受理 user 剛說的發版」用)
+  let turnSay = emptySay()
+  let lastPrompt = ''
   // context 成本(BL-500):固定載入取時間窗內最新的一份;hook 依 uuid 去重(fork 抄來的父代理歷史不重算)
   const fixedLoad = { instructions: null, skills: null }
   const hookUuids = new Set()
@@ -344,11 +397,13 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
         if (claimed?.has(`stop:${entry.uuid}`) && !stopUuids.has(entry.uuid)) { openStop = null; return }
         if (stopUuids.has(entry.uuid)) return
         stopUuids.add(entry.uuid)
-        openStop = { ids: entry.ids.length ? entry.ids : [UNTAGGED_STOP], at: entry.at, replies: new Set(), wrote: false, tooled: false }
+        openStop = { ids: entry.ids.length ? entry.ids : [UNTAGGED_STOP], at: entry.at, replies: new Set(), wrote: false, tooled: false,
+          preBlock: { ...turnSay, delivered: [...turnSay.delivered], options: [...turnSay.options] }, followUp: emptySay(), currentUser: lastPrompt }
         stops.push(openStop)
+        if (openStop.ids.some((id) => STOP_WITHDRAWAL_RULES[id])) turnSay = emptySay()
         return
       }
-      if (entry.kind === 'prompt') openStop = null
+      if (entry.kind === 'prompt') { openStop = null; turnSay = emptySay(); lastPrompt = entry.text }
       if (firstAt === null || entry.at < firstAt) firstAt = entry.at
       if (lastAt === null || entry.at > lastAt) lastAt = entry.at
       if (entry.kind === 'fixed-load') {
@@ -370,7 +425,9 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
           openStop.replies.add(entry.id)
           if (entry.touched?.length) openStop.wrote = true
           if (entry.tools?.length) openStop.tooled = true
+          addSay(openStop.followUp, entry.say)
         }
+        addSay(turnSay, entry.say)
         for (const path of entry.touched || []) touched.add(path)
         for (const toolUseId of entry.toolUseIds || []) toolCalls.add(toolUseId)
         if (ownFirstAt === null || entry.at < ownFirstAt) ownFirstAt = entry.at
@@ -401,6 +458,7 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
       const stopEvents = stops.map((stop) => ({
         ids: stop.ids, at: stop.at,
         outcome: !stop.replies.size ? 'noReply' : stop.wrote ? 'amended' : stop.tooled ? 'acted' : 'rewordOnly',
+        outcomes: Object.fromEntries(stop.ids.map((id) => [id, stopOutcomeFor(id, { ...stop, replies: stop.replies.size })])),
         fresh: [...stop.replies].reduce((sum, id) => { const usage = byId.get(id)?.usage; return usage ? sum + usage.input + usage.output + usage.cacheWrite : sum }, 0),
       }))
       // 每次呼叫的 context(input + 快取讀取 + 快取寫入;不含 output),給 context 成本讀數用
@@ -417,7 +475,7 @@ export function summarizeStops(events) {
     for (const id of event.ids) {
       const row = out[id] ?? (out[id] = { blocks: 0, amended: 0, acted: 0, rewordOnly: 0, noReply: 0, fresh: 0 })
       row.blocks += 1
-      row[event.outcome] += 1
+      row[event.outcomes?.[id] ?? event.outcome] += 1
       row.fresh += event.fresh
     }
   }
