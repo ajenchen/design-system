@@ -2458,13 +2458,17 @@ function xargsCommand(text) {
 // 這一段(原字串)是 xargs、而且它跑的指令不寫 → true。不是 xargs 開頭(`grep -n xargs 檔`、指令替換裡的 xargs)→ false。
 // xargs 把讀到的檔名接在指令後面,判「不寫」時看不到那些參數:參數個數會改變意思的指令(uniq 的第二個檔名是輸出檔)
 // 一律算會寫(規格核對 2026-12-16 必修 1:`git ls-files src | xargs -n2 uniq` 把每兩個受管檔的第二個覆寫掉)。
+// 指令名稱帶路徑、引號或反斜線(`/usr/bin/uniq`、`\uniq`、`'uniq'`)時下面逐字比對認不出是哪個指令 → 也算會寫
+//(同日第二輪:`xargs -n2 \uniq` 去掉反斜線後被當成只印的 uniq)。
 const XARGS_OPERAND_COUNT_WRITES = new Set(['uniq'])
 function xargsRunsNonWriting(raw) {
   const command = xargsCommand(unwrapShellSegment(raw, SHELL_WRAPPER_PATTERNS_KEEP_XARGS))
   if (command === null) return false
   if (command === '') return true
   const inner = unwrapShellSegment(command)
-  if (XARGS_OPERAND_COUNT_WRITES.has(inner.split(/\s/u, 1)[0])) return false
+  const words = shellWords(inner)
+  if (!words || !words.length || words[0] !== inner.split(/\s/u, 1)[0] || words[0].includes('/')) return false
+  if (XARGS_OPERAND_COUNT_WRITES.has(words[0])) return false
   return nonWritingSegment(inner)
 }
 
@@ -2810,7 +2814,8 @@ function readShellWord(text, start) {
 // BL-222 必修 1(b):照 shell 規則逐字走 —— 反斜線跳脫的引號(`\'`)不是引號、跳脫的 `\>` 不是重導、引號裡的 `>`
 // 不是重導;目的地本身帶引號(`> "my file.tsx"`)要去掉引號照算,不能遮掉。
 // 讀不懂(引號沒收尾、ANSI-C 引號 `$'…'`、重導後面讀不出目的地)→ null,呼叫端退回整段掃描(修前判法)。
-function redirectOperands(segment) {
+// raw:回目的地的原字串(引號、反斜線都還在),給迴圈判「會不會寫到清單裡的檔」用 —— 去掉引號後 `"$f"x` 與 `$fx` 分不出來。
+function redirectOperands(segment, { raw = false } = {}) {
   if (/\$['"]/u.test(segment)) return null
   const operands = []
   let quote = null
@@ -2849,7 +2854,7 @@ function redirectOperands(segment) {
     index = read.end
     if (duplicate && /^(?:\d+|-)$/u.test(read.word)) continue
     if (read.word.startsWith('/dev/')) continue
-    operands.push(read.word)
+    operands.push(raw ? segment.slice(cursor, read.end) : read.word)
   }
   return quote ? null : operands
 }
@@ -3704,39 +3709,53 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
     }
   }
   markPipelines()
-  // 迴圈本體(header 下一段到配對的 done)每一段都是「不寫」的管線、重導目的地讀得懂且沒有用到迴圈變數 → true。
+  // 迴圈本體(header 下一段到配對的 done)每一段都是「不寫」的管線、寫入目的地讀得懂且不會是清單裡的檔 → true。
   // 找不到配對的 done、本體有讀不懂的段 → false(照舊算)。for 清單與 while read 的來源共用這一個判法。
-  const loopBodyIsReadOnly = (index, variable) => {
-    let depth = 1
-    for (let cursor = index + 1; cursor < segments.length; cursor += 1) {
+  const loopBodyIsReadOnly = (index, names) => {
+    let end = -1
+    for (let cursor = index + 1, depth = 1; end < 0 && cursor < segments.length; cursor += 1) {
+      const raw = rawSegments[cursor].trim()
+      // 巢狀迴圈:while / until 開頭的段被剝成條件本身,深度要看原字串
+      if (/^(?:for|while|until|select)\s/u.test(segments[cursor]) || /^(?:do\s+)?(?:while|until)\s/u.test(raw)) depth += 1
+      if (/^done(?:\s|$)/u.test(raw.replace(/^(?:do\s+)?/u, '')) && --depth === 0) end = cursor
+    }
+    if (end < 0) return false
+    const body = rawSegments.slice(index + 1, end + 1).join('\n')
+    // 重導目的地照原字串(引號、反斜線都還在)判:用到迴圈變數或判不出 → 可能寫清單裡的檔(mayWriteLoopItem)
+    const redirectsStayOff = (segment) => {
+      const operands = redirectOperands(segment, { raw: true })
+      return operands !== null && !operands.some((operand) => mayWriteLoopItem(operand, names, body))
+    }
+    for (let cursor = index + 1; cursor < end; cursor += 1) {
       const raw = rawSegments[cursor].trim()
       const segment = segments[cursor]
-      // 巢狀迴圈:while / until 開頭的段被剝成條件本身,深度要看原字串
-      if (/^(?:for|while|until|select)\s/u.test(segment) || /^(?:do\s+)?(?:while|until)\s/u.test(raw)) depth += 1
-      if (/^done(?:\s|$)/u.test(raw.replace(/^(?:do\s+)?/u, ''))) {
-        depth -= 1
-        if (depth === 0) {
-          // `done > 檔`:重導目的地照一般規則另算(done 這段本身會被逐段判);只要它沒用到迴圈變數
-          const operands = redirectOperands(segment)
-          return operands !== null && !operands.some((operand) => variable.test(operand))
-        }
-        continue
-      }
+      // 內層迴圈的 `done > 檔` 照樣要判(原本整段跳過,`done > "$f"x` 漏看)
       if (!segment || /^do$/u.test(raw) || /^for\s/u.test(segment)) continue
       if (!pipelineAllNonWriting[cursor]) {
-        // 本體裡讀得懂的直譯器腳本:寫檔目的地都算得出來、而且沒有一個是迴圈變數 → 也不會寫清單裡的檔
+        // 本體裡讀得懂的直譯器腳本:寫檔目的地都算得出來、而且沒有一個帶展開(去掉引號後分不出是不是迴圈變數)→ 不會寫清單裡的檔
         const invocation = reliable ? interpreterInvocation(segment, scripts) : null
         const written = invocation ? scriptWriteTargets(invocation) : null
-        if (written === null || written.some((path) => variable.test(path))) return false
+        if (written === null || written.some((path) => /[$`]/u.test(path))) return false
       }
-      const operands = redirectOperands(segment)
-      if (operands === null || operands.some((operand) => variable.test(operand))) return false
+      if (!redirectsStayOff(segment)) return false
+    }
+    // `done > 檔`:重導目的地照一般規則另算(done 這段本身會被逐段判);只要它不會是清單裡的檔
+    return redirectsStayOff(segments[end])
+  }
+  // 一個寫入目的地(原字串)可能是迴圈清單裡的檔 → true。逐個 `$` 看:迴圈變數(`"$f"x`、`$f''x`、`$f\x`、`${f%.tsx}`)、
+  // 指令替換 / 反引號、間接 `${!x}`、`${#f}`、`$_` / `$1` / `$@` 這類特殊參數、或本體裡出現過這個名字的變數
+  //(`printf -v g … "$f"` 再 `> "$g"`、`read g`、`g=…`)→ true;只用到本體沒碰過的一般變數(`> "$TMPDIR/out"`)才 false。
+  // 規格核對 2026-12-16 必修 1 第二輪:原本對去掉引號的字比 `\$f(?![A-Za-z0-9_])`,`"$f"x` 去引號成 `$fx` 對不上、清單裡的受管檔被改掉;
+  // 改成只要判不出就算(fail-closed),語料 190,974 條的影響數字見 BL-274 2026-12-16 evidence。
+  const mayWriteLoopItem = (operand, names, body) => {
+    if (/`|\$\(/u.test(operand)) return true
+    for (const match of operand.matchAll(/\$/gu)) {
+      const reference = /^\$\{?([A-Za-z_][A-Za-z0-9_]*)/u.exec(operand.slice(match.index))
+      if (!reference || reference[1] === '_' || names.includes(reference[1])) return true
+      if (new RegExp(`(?<![$A-Za-z0-9_{])${reference[1]}(?![A-Za-z0-9_])`, 'u').test(body)) return true
     }
     return false
   }
-  // 迴圈變數的每一種用法都算:`$f`、`${f}`,以及帶修飾的 `${f%.tsx}` / `${f#./}` / `${f:-x}` / `${f/a/b}`、`${#f}` / `${!f}`
-  //(規格核對 2026-12-16 必修 1:原本只認 `$f` / `${f}`,`echo x > "${f%.tsx}.tsx"` 被當成沒用到變數、清單裡的受管檔被改掉)。
-  const loopVariable = (names) => new RegExp(`\\$(?:${names.map((name) => `${name}(?![A-Za-z0-9_])|\\{[#!]?${name}(?![A-Za-z0-9_])`).join('|')})`, 'u')
   // while read 迴圈(`… | while read f; do …; done`、`while read -r f; do …; done < 清單`)的讀入變數;不是 → null。
   // 只認 `while read` 開頭,與下面的觸發字同一形狀:`while IFS= read` 原本就不算餵給別的指令(漏擋方向,不在本項擴;
   // 擴了會讓語料 18 條本體多半唯讀、卻判不出的迴圈多出目標,數字見 BL-274 2026-12-15 evidence)。
@@ -3761,7 +3780,7 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
   const loopListIsReadOnly = (index) => {
     const header = /^for\s+([A-Za-z_][A-Za-z0-9_]*)\s+in\b/u.exec(segments[index])
     if (!header || !reliable || resultsFeedAnotherCommand || /\$\(|`/u.test(segments[index])) return false
-    return loopBodyIsReadOnly(index, loopVariable([header[1]]))
+    return loopBodyIsReadOnly(index, [header[1]])
   }
   // 列檔結果餵給另一個指令(xargs / while read / find -exec·-ok / `for x in $(…)`)→ 每段的目錄參數都可能被寫。
   // BL-274 / BL-234:`-ok` 要是獨立的字 —— 原本 `echo ff-ok` 的「-ok 」也命中,整串的 `git fetch <另一份複本>` 被當成整批寫入。
@@ -3774,7 +3793,7 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
   )))
   const whileHeaders = reliable ? rawSegments.flatMap((_, index) => (whileReadVariables(index) ? [index] : [])) : []
   // 本體判讀用第一輪的管線判定(header 自己還算會寫;巢狀的 while read 因此讓外層照舊算);判完再重標一次管線
-  for (const index of whileHeaders) if (loopBodyIsReadOnly(index, loopVariable(whileReadVariables(index)))) readOnlyWhileHeaders.add(index)
+  for (const index of whileHeaders) if (loopBodyIsReadOnly(index, whileReadVariables(index))) readOnlyWhileHeaders.add(index)
   if (readOnlyWhileHeaders.size) markPipelines()
   const whileReadCount = (text.match(WHILE_READ) || []).length
   const whileFeedsWriter = whileReadCount > 0

@@ -2226,5 +2226,30 @@ if [ -n "$NARROW_MUT" ] && [ -n "$GAP_MUT" ] && [ -n "$COND_MUT" ] && [ -n "$CLA
 else
   echo "  FAIL  Test 167x-167z''': 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
 fi
+# ── Test 168:2026-12-16 規格核對必修 2(第二輪)──
+# 為了讓 Test 134「規則:不得請你…」不擋,上一輪把「不得」整個當否定詞,連帶把含「不得」的詞也當成否定:
+# 巴不得 / 恨不得 / 少不得 / 免不得 / 說不得 / 怪不得是想要或免不了,不得不 / 不得已是只好 —— 全是真請求,36eb1f56 擋、7cf37cc6 放行(退步)。
+# 改成只有單獨的「不得」才是否定;同族兩個改前就漏的一起補:雙重否定(不得不 / 不能不 / 不可不)的第二個「不」、「不得已」的「已」不算完成式。
+# 對話紀錄 679 份、15,932 段回覆:改前改後判定 0 句不同(7cf37cc6 → 本版、36eb1f56 → 本版都是 0)。
+ask_helper_case "Test 168a: 「我巴不得請你決定這兩個做法哪個好」→ 2" 2 '我巴不得請你決定這兩個做法哪個好。'
+ask_helper_case "Test 168b: 「少不得要請你決定要不要發版」→ 2" 2 '少不得要請你決定要不要發版。'
+ask_helper_case "Test 168c: 「免不得要請你決定預設值」→ 2" 2 '免不得要請你決定預設值。'
+ask_helper_case "Test 168d: 「恨不得請你現在就看預覽」→ 2" 2 '恨不得請你現在就看預覽。'
+ask_helper_case "Test 168e: 「說不得要你過目一次」→ 2" 2 '說不得要你過目一次。'
+ask_helper_case "Test 168f: 「怪不得要請你決定預設值」→ 2" 2 '怪不得要請你決定預設值。'
+ask_helper_case "Test 168g: 雙重否定「不得不請你決定」(改前就漏)→ 2" 2 '不得不請你決定這兩個做法。'
+ask_helper_case "Test 168h: 雙重否定「不能不請你決定」(改前就漏)→ 2" 2 '不能不請你決定這兩個做法。'
+ask_helper_case "Test 168i: 「不得已請你決定」(已 不是完成式;改前就漏)→ 2" 2 '不得已請你決定預設值。'
+ask_helper_case "Test 168j: 單獨的「不得」仍是否定(Test 134 原句)→ 0" 0 '規則:不得請你在自己的終端機跑 git / npm 指令,只有 gh auth login 這類互動登入例外。'
+ask_helper_case "Test 168k: 單獨的「不得」接「要你」→ 0" 0 '不得要你在終端機跑指令。'
+NEG_MUT=$(bl330_mutant "$TMPDIR/t168-neg" lib/ask-route.mjs 's#^const NEG_AT = .*#const NEG_AT = /不得|不|沒有|沒|無|免|非|別|勿|毋/uy#' 'const NEG_AT = /(?<![巴恨少免說怪])不得(?![不已])|(?<!不[得能可])不|')
+DONE_MUT=$(bl330_mutant "$TMPDIR/t168-done" lib/ask-route.mjs 's#^const COMPLETED_RE = /(?<!不得)已#const COMPLETED_RE = /已#' 'const COMPLETED_RE = /(?<!不得)已')
+if [ -n "$NEG_MUT" ] && [ -n "$DONE_MUT" ]; then
+  bl_new2_helper "$NEG_MUT" "Test 168x: 複本換回上一輪的 NEG_AT(不得整個當否定)→ 168a 又放行(對照組)" 0 '我巴不得請你決定這兩個做法哪個好。'
+  bl_new2_helper "$NEG_MUT" "Test 168x2: 同一複本 → 168g 又放行(對照組)" 0 '不得不請你決定這兩個做法。'
+  bl_new2_helper "$DONE_MUT" "Test 168y: 複本拿掉「不得已」排除 → 168i 又放行(對照組)" 0 '不得已請你決定預設值。'
+else
+  echo "  FAIL  Test 168x-168y: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
+fi
 echo "Results: $PASS PASS, $FAIL FAIL"
 [ "$FAIL" -eq 0 ] || exit 1
