@@ -801,7 +801,9 @@ test('CI 多輪耗時趨勢(BL-279 (c)):曾 ≥ 80% 或照斜率會在觀察窗�
   const parseYaml = () => ({ jobs: Object.fromEntries(ciJobs.map(item => [item.key, { name: item.name, 'timeout-minutes': item.timeoutMinutes }])) })
   const read = readCiTimeoutHeadroom('acme/ds', { github, githubBatch, parseYaml, workflow: { automation: { ciWorkflow: { file: 'ci.yml' }, defaultBranch: 'main' } } })
   assert.equal(read.ok, true)
-  assert.deepEqual(batchPaths.map(path => /runs\/(\d+)/.exec(path)[1]), ['103', '102', '101', '100'], '最新一輪以外的幾輪一次並行讀')
+  assert.deepEqual(batchPaths.slice(0, 4).map(path => /runs\/(\d+)/.exec(path)[1]), ['103', '102', '101', '100'], '最新一輪以外的幾輪一次並行讀')
+  // BL-531:讀完仍不完整的那一輪(只有 101)整筆再讀一次、改每頁 50 筆(readJobPages);讀全的那幾輪不重讀
+  assert.deepEqual(batchPaths.slice(4), ['repos/acme/ds/actions/runs/101/jobs?per_page=50'], '只重讀不完整的 run 101 一次')
   assert.equal(read.trend.requestedRuns, 5)
   assert.equal(read.trend.measuredRuns, 4, 'job 清單不完整的 run 101 整輪丟掉')
   // 超過 100 個 job 的那一輪(BL-499 之後每輪 101 個):第 1 頁之外並行補讀第 2 頁,讀全就留下;第 2 頁讀不到 → 整輪丟掉
