@@ -182,6 +182,20 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 
 ---
 
+## 規則出處的存量:改到就要判、每版配額(本節是唯一住處)
+
+「觸發層級」的規則出處那一條管新寫的宣告;本節管既有欠債(baseline 的 `implementsMissing` / `gatesWithoutImplements` / `ruleCoveragePending` / `copiedValues`)怎麼收斂到零,做法照業界「新的必過、舊的碰到就判、存量逐步收」。本節整節 DS repo 專用:名單、閘與 `release:status` 只在 DS repo;使用端沒有這份欠債名單,新寫的檢查照「觸發層級」帶出處即可。
+
+- **改到就要判**(DS repo 專用):PR 改到的規則單位(標題自己的文字、一列 M-rule;改到 = 合併基底那一份整檔找不到的句子,只改空白、搬位置、腳本搬子資料夾都不算)在 `ruleCoveragePending` 名單上的檔也不豁免 —— 沒有宣告實作、也沒列 `textOnlyRules` → PR CI 紅。
+- **改到的句子要有著落**(DS repo 專用):有宣告實作的單位裡,這次改到的每一句要落在 `@implements` 引文(有檢查在守)、`textOnlyRules` 的 `quote`(只有文字)或宣告這段的程式 `@implements-reviewed` 理由的「」引文(看過、判定不用改)其中之一;引文以外的句子判過、不必另加檢查的(說明、出處、理由,或守這段的檢查已一併量),在 `textOnlyRules` 寫 `{ ref, sha, rest: true, reason }`(reason 寫怎麼判的;這段再改就要重判)。四種都沒有 → 紅並指名那一句。既有、沒改到的句子不擋,`gate-reachability-invariant.mjs` 印守住 / 只有文字 / 看過 / 沒人判過四類各幾句。
+- **歸屬**(DS repo 專用):`implementsDue` 每筆另寫 `owner` = 負責收它的未結待辦編號;沒寫,或那一項已經結了、欠債還在 → PR CI 紅。
+- **每版配額**(DS repo 專用):到期日照「觸發層級」;配額 = 合併基底那一份每一筆照自己的到期日線性攤到今天(單位:未宣告的防線、閘、抄值各 1,還沒判完的規則檔每段 1,段數由 `--update-baseline` 算進 `units`,不手填)。這一版清掉的少於配額 → `release:status`「防線健康」一項發現 `defense-health/implements-due/quota-<版號>`,與到期同一個合併前停點、同一種閉合;抄值名單少一行、那支程式這一版卻沒改過 → 不算清掉。
+- **順序**:先清未宣告的防線與閘(規則改了它們照舊在查,就是「用舊的去檢查」本身),再清抄值,最後是規則段;同一類照到期日。順序只是建議,配額只數單位。
+- **依據**:ESLint bulk suppressions「While the rule will be enforced for new code, the existing violations will not be reported.」(https://eslint.org/docs/latest/use/suppressions)、SonarQube「New code is code that you've recently added or modified.」(https://docs.sonarsource.com/sonarqube-server/user-guide/clean-as-you-code/)、Betterer「If it gets worse, your test will fail」(https://phenomnomnominal.github.io/betterer/docs/introduction)= 前兩條與只准縮的名單。三家都沒有「每版配額」:配額與攤法是 AI 推導 —— 到期日已是承諾,配額只把它攤平,免得到期那天一次全紅;兩版實測後重定,改只改本節。
+- **花費**(M32 第五題):實測接一道 hook 的規則出處約 3 分鐘(規則句已在正本);多數閘的 `why` 寫著正本還沒有規則句,要先寫規則句再宣告,估每支 10–20 分鐘;判一段規則只有文字約 1–2 分鐘。
+
+---
+
 ## 搬動規則的雙向處理
 
 把規則從任一 home 搬到另一 home 時,**原位置必須留下一行指標**(「詳見 X」);反之亦然。**規則有家、也有路標**,不可只搬走不留索引。

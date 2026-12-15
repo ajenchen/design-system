@@ -13,7 +13,8 @@
 #
 # Scope:production tsx/ts(packages/design-system/src + apps)。CSS var 插值(`var(--x-${y})` / arbitrary
 #   value `[...${...}]`)不在此列(那是值,不是 class 名;且 CSS var 真存在,fail-loud 不同機制)。
-# Escape:`// @dynamic-tailwind-allow: <理由>` per-line。
+# Escape:`// @dynamic-tailwind-allow: <理由>` per-line.
+# @implements packages/design-system/ds-canonical/references/tailwind-gotchas.md#class 名裡有插值 「class 名一律寫成完整字面值」 sha:4ba314874aa7
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY: hook integrity helper unavailable\n' >&2

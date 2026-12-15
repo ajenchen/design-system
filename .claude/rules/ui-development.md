@@ -30,7 +30,7 @@ paths:
 - public:`components/<Name>/` OR `patterns/<name>/`(frontmatter 無 `internal: true`),storybook title `Design System/Components/<Name>/...` OR `Design System/Patterns/<Name>`
 - internal:in-place `components/<Name>/` 或 `patterns/<name>/` + frontmatter `internal: true` / `- isInternal`(主路徑;現行 10 個 internal 單元全走 frontmatter,`components/Internal/<Name>/` folder 路線同樣支援但目前無住戶),storybook title `Design System/Internal/<Name>/...` OR `Design System/Internal Patterns/<Name>`(end-user 設計師 default 過濾掉,DS contributor 看 reference 用)
 - export jsDoc 加 `@internal` marker(IDE intellisense 警示 end-user)
-- **Root barrel front-door 排除(2026-06-05 dim-72 SSOT,user Q2 拍板)**:internal 元件/pattern **不進** `packages/design-system/src/index.ts`(root barrel = 直接 front-door),**只**經 per-component subpath `@qijenchen/design-system/{components,patterns}/<Dir>` 取用 —— 對應 user 原則「internal 要**另外包裝過 + 自行確認**才可用,不得直接 front-door 使用;public 才可直接用」。SSOT = spec frontmatter isInternal;機械 = `gen-design-system-barrel.mjs`(生成時自動排除)+ `--check`(current required CI / deterministic audit gate)。改 public/internal → 改 frontmatter 後重跑 generator。
+- **Root barrel front-door 排除(2026-06-05 dim-72 SSOT,user Q2 拍板)**:internal 元件/pattern **不進** `packages/design-system/src/index.ts`(root barrel = 直接 front-door),**只**經 per-component subpath `@qijenchen/design-system/{components,patterns}/<Dir>` 取用 —— 對應 user 原則「internal 要**另外包裝過 + 自行確認**才可用,不得直接 front-door 使用;public 才可直接用」。SSOT = spec frontmatter isInternal;機械 = `gen-design-system-barrel.mjs`(生成時自動排除)+ `--check`(current required CI / deterministic audit gate)。改 public/internal → 改 frontmatter 後重跑 generator。**重產時機**(DS repo 專用,消費端沒有 barrel 要重產):增刪元件 / pattern 目錄、改元件主檔或目錄的 `index.ts`、增刪 `hooks/` 或 `lib/` 的檔、改 `tokens/` 的 `.ts` 之後,先重產元件 index 再重產 root barrel(`gen-component-indexes.mjs` → `gen-design-system-barrel.mjs`),Claude 端由 PostToolUse hook `auto_regen_ds_barrel.sh` 寫入當下自動重跑、其他 agent 手動跑這兩支,CI 重跑兩支、產物有差就紅。
   - **符號級 `@internal` 排除(2026-07-18 決策3)**:public 元件內個別 export 若帶 `/** @internal */` JSDoc tag(如 `ButtonGroupContext` / `floatingLayerClass` / `RowSizeProvider` / `ItemInlineAction(Button)` 等私有 context/helper/primitive),generator 亦排除出 root front-door(subpath `export *` 仍有,DS 內部 relative import 不受影響)。對齊 TS `stripInternal` / MUI `@ignore` / API-Extractor `@internal` release tag。**偵測鐵律**:`@internal` 必為 JSDoc(`/** */`)tag(行首),`//` line-comment prose 提及不算(否則自身 doc 提及兄弟 `@internal` 的 public 型別如 `FieldVariant` 會被誤殺)。加/移私有符號的 front-door 排除 → 改該 export 的 `@internal` marker 後重跑 generator。
   - **`export *` 來源同一條(2026-10-07)**:tokens / hooks / lib 走 `export *`,規則一樣 —— 符號標 `@internal` → 該模組改具名出口、排除它;**檔頭第一段 JSDoc 帶 `@internal` 且不貼著第一個 statement**(模組層,如 `lib/roving-list-keyboard.ts`)或每個出口都標 → 整個模組不進 root。tokens / hooks 另有 subpath;**lib 沒有 subpath**,排除後只剩 DS 內部相對 import。判定表 `scripts/tests/gates/static/test-gen-design-system-barrel.mjs`(CI 必跑,對照組 = 舊版產生器必紅)。
 
@@ -62,6 +62,18 @@ paths:
 3. **禁 `shadow-sm/md/lg` / `text-xs/sm/base` / 硬寫色值** — 依用途選:頁面內容層 `shadow-[var(--elevation-100)]`、浮層 `shadow-[var(--elevation-200)]`(`elevation.spec.md`「層級」);字級照 `typography.spec.md`「Token 表」的用途欄
 4. **禁 shadcn compat alias**(`bg-popover` / `text-muted-foreground` / `bg-accent` 等)— 依用途查 `color.spec.md` 用途表選語意色
 5. **禁 primitive 色名作 utility**(`bg-neutral-3` / `text-blue-6`)— 依用途選語意色;也不要換成 `bg-[var(--color-blue-6)]` 讀原料(`color.spec.md`「禁止事項」;只有 Tag / Avatar / Calendar 的類別色例外)
+
+## 消費端 CSS 入口三片段(2026-05-29)
+
+- **規則**:每個 Tailwind 入口 CSS(有 `@import 'tailwindcss'` 的檔)都要同時有三片段:`@import 'tailwindcss'`、`@import '@qijenchen/design-system/styles/tokens'`、指向 DS 元件原始碼的 `@source`;只用 token、不渲染 DS 元件的入口可免第三片段,但它的資料夾不得 import DS 的 JS(`/styles/` 以外)。
+- **為什麼**:三片段各缺過一次 —— 缺 tailwindcss 沒有任何 utility、缺 tokens 字型底色間距退回預設、缺 `@source` DS 元件沒有樣式,三種都不會報錯。
+- **閘**:`node scripts/verify-consumer-css-entry.mjs`(DS repo 與產品範本都有這支)。
+
+## i18n:出貨元件畫面上的中文一律是字表鍵的預設(0.1.0-beta.158)
+
+- **規則**:出貨的 DS 原始碼裡,畫面看得到或讀屏念得到的中文(可見文字、`aria-label`、`title`、`placeholder`)一律是某個 `I18nProvider` 鍵的 DS 預設 —— 寫在 `t('<componentKey>', '<鍵>', 預設)` 的第三個參數,或寫在交給 `resolveI18nLabels` / `useI18nLabels` 的預設字物件裡;給寫程式的人看的字(`console.*`、丟出的錯誤、開發模式區塊)不算。
+- **為什麼**:修前 357 處寫死的中文沒有換字管道,英文產品畫面默默出現中文(BL-087 (b))。換字順序與帶參數的句子見 DS 套件內的 `src/lib/i18n/README.md`「Fallback chain」(使用端在 `node_modules/@qijenchen/design-system/` 底下)。
+- **閘**:`scripts/gates/static/i18n-hardcoded-cjk-invariant.mjs`(DS repo 專用;消費端寫自己的元件時同樣把字交給 `I18nProvider` 鍵)。
 
 ## Token 命名 4 條硬規則
 

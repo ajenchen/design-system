@@ -27,12 +27,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:756d9c17fc2be97c9a446124d40ba1cf87aa5020b1a69a283974c568cdb8a93a",
+      "hash": "sha256:eefe1b2f28f004b2d5adafde67d4523064d1073f903aec9bc0a45a4a4c475740",
       "id": "audit-rubric",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md",
-      "size": 90946,
+      "size": 91565,
       "type": "file"
     },
     {
@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:2b4118f00c92e6b797f64d0962f1f4e188f5ea3dfff0ee21d97d27adaef26574",
+      "hash": "sha256:fee0d6463e6424e806d3d2eeb80365579963b57ea16150123519338bea54f210",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:d6c0508b816b0dc25eaac5aeca2e118d0f893fa0ca7b5295e6580111f25a9640",
+      "hash": "sha256:7b33de81f11ecebc8d8fa483f450d5d146a65c3bff73c9a02a4587e48e40c911",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -175,7 +175,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:a38c70b46256e17e09ccec302b9dbb8404d3806820098752b46857ee3fcabb10",
+      "hash": "sha256:a300cb84c87141d5200c2a64776eb5d1e8a73d4c5058055b70b3123e344ae388",
       "id": "canonical-rules",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -186,7 +186,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 154,
-      "hash": "sha256:ef89d56916b4d3db5c67ffc8f279e9b13fe0ea0a78f4c601e9e51fe45720124c",
+      "hash": "sha256:ec6cea743e40cb5386ba073e4b66df30ca91a269db0a80081f91cd3b4799fe61",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 985,
-      "hash": "sha256:957eb904541917f288bdaee554242c3c6b5b401dd90fa9fbb3a30e8434619cc4",
+      "hash": "sha256:5ba0b7276f2a7e65cdca49c1f7098fe9a0b83a35dfe9b1f064bd20c672a1d064",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3482,10 +3482,10 @@
           "targetDigest": "sha256:12741b36e4786d8941baaef879b5cf709c73c5adeda76833d0c9c1530c06121e"
         },
         {
-          "expectedTargetDigest": "sha256:8ce815a02e20cee73356a83195b07bc8b2057e7931bae63d83717dfee816e0cd",
+          "expectedTargetDigest": "sha256:ab5e0ef23136894f03bb2a718686d5ea16bc625d924a68d5808285dc16008e9b",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:405d56892077d05a346078acc9bf4a88463df18a7c5b10aeb49a2e086a11ed26",
-          "targetDigest": "sha256:8ce815a02e20cee73356a83195b07bc8b2057e7931bae63d83717dfee816e0cd"
+          "sourceDigest": "sha256:a7f0d3fbd42ba95da5f97e1a1cf7bb468c7ca69ab669296b4ad7af7cf21bc1ee",
+          "targetDigest": "sha256:ab5e0ef23136894f03bb2a718686d5ea16bc625d924a68d5808285dc16008e9b"
         },
         {
           "expectedTargetDigest": "sha256:7c7d485bc8dd6add6861b6e61284560af96f49b67e64f16ca29f52e0a058c06e",
@@ -3566,10 +3566,10 @@
           "targetDigest": "sha256:b3eb59eb126f567d110e05f32ca091d66612c95a86e319e20da5f21ae25f7f37"
         },
         {
-          "expectedTargetDigest": "sha256:e33eca0c4159971d43cb0a4014593d4606ef3a920fc4ab7f83d160f055b75a50",
+          "expectedTargetDigest": "sha256:06c08744bee35e7e7ce6f1cabea38614d1ff36d6525b90ab5d104276aa9e32c3",
           "name": "story-writing",
-          "sourceDigest": "sha256:4f3e6a5bf5aa451d79ec0acde0f249e8380d2394c72e564029e39556e79afe7c",
-          "targetDigest": "sha256:e33eca0c4159971d43cb0a4014593d4606ef3a920fc4ab7f83d160f055b75a50"
+          "sourceDigest": "sha256:265cb09534877db0becb4650d5336e9c9065f799ee16e3169596d0235c0611f3",
+          "targetDigest": "sha256:06c08744bee35e7e7ce6f1cabea38614d1ff36d6525b90ab5d104276aa9e32c3"
         },
         {
           "expectedTargetDigest": "sha256:b8cebe56b91d186f1e2e9c7ff6a66974922bc4be02aa9c072b5cc2c569c30f0b",
@@ -3721,10 +3721,10 @@
           "targetDigest": "sha256:987572a3695da46f942219f394847b1faa4e6e322c94cae569a6283d3c09239e"
         },
         {
-          "expectedTargetDigest": "sha256:3bada94f4dd97aa38c2dd7d2c56aceb5536b910e7923e2bdb5fb97a5522091f8",
+          "expectedTargetDigest": "sha256:19db5317b89d751a754ae3bc6be4ff519bb51d475e042eca81dd51439c3fbffe",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:405d56892077d05a346078acc9bf4a88463df18a7c5b10aeb49a2e086a11ed26",
-          "targetDigest": "sha256:3bada94f4dd97aa38c2dd7d2c56aceb5536b910e7923e2bdb5fb97a5522091f8"
+          "sourceDigest": "sha256:a7f0d3fbd42ba95da5f97e1a1cf7bb468c7ca69ab669296b4ad7af7cf21bc1ee",
+          "targetDigest": "sha256:19db5317b89d751a754ae3bc6be4ff519bb51d475e042eca81dd51439c3fbffe"
         },
         {
           "expectedTargetDigest": "sha256:04efb18c16b0124e3db3d649d4a11d7329ee4f275103a8149b39085ae758d902",
@@ -3805,10 +3805,10 @@
           "targetDigest": "sha256:2c1a1bebbc52fa960791ebb925a64a25cc459e4ee55339bb8b5bc8f92dc23818"
         },
         {
-          "expectedTargetDigest": "sha256:096bbb8abfc64c6d4c53c9da09b52be3b196dc12c76db32d6fc1ea534d36712e",
+          "expectedTargetDigest": "sha256:5513896201bcf5bf5301a03aeff32ac16d97ff7df614a61ca03a6822857d3255",
           "name": "story-writing",
-          "sourceDigest": "sha256:4f3e6a5bf5aa451d79ec0acde0f249e8380d2394c72e564029e39556e79afe7c",
-          "targetDigest": "sha256:096bbb8abfc64c6d4c53c9da09b52be3b196dc12c76db32d6fc1ea534d36712e"
+          "sourceDigest": "sha256:265cb09534877db0becb4650d5336e9c9065f799ee16e3169596d0235c0611f3",
+          "targetDigest": "sha256:5513896201bcf5bf5301a03aeff32ac16d97ff7df614a61ca03a6822857d3255"
         },
         {
           "expectedTargetDigest": "sha256:8960e66efcd4ee0d58030b6742ab16f0827f2de870bea4bcce4faf8a69defa44",

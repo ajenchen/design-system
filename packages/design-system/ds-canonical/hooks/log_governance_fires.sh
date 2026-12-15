@@ -2,7 +2,9 @@
 set -uo pipefail
 # PostToolUse Write|Edit|MultiEdit|Skill: opt-in provider-neutral governance telemetry logger.
 #
-# Why: Meta-Pattern M18 — governance must be instrumented, not hoped for.
+# Why: knowledge-prune 的 L2(fire log)與 /governance-health 讀這兩份 log 判 dead hook / unused skill(檔頭原寫「Meta-Pattern M18 — governance
+#   must be instrumented」,現行 M18 是 propose-time 自檢,對不上;2026-12-15 BL-311 改指技能那一句)。
+# @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D2 — Dead & stale 「`GOVERNANCE_TELEMETRY_OPT_IN=1` 讓 hook 開始記錄」 sha:b02b3fe642b7
 #   - Write / Edit / MultiEdit → hook-fires.jsonl(governance file 編輯軌跡):
 #       hot files(edited constantly → candidate for refactor / split)
 #       governance instruction edit cadence(shared/provider entry edited 10x/week → churn signal)

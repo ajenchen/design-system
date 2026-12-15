@@ -30,6 +30,7 @@
 // @implements-reviewed 2026-12-08: M10 這版在第 3 維後加了「每版做一次並留紀錄」一句(每版一次目標覆蓋核對,機械面是防線健康的目標缺口行,由 BL-341 G2 落地);本檔宣告實作的那一句沒變,判定不用改
 // @implements-reviewed 2026-12-14: M10「掃描不得截斷」這版加「rg 必加 `--no-ignore`」並把同一子規則的說法縮短(意思不變,開場固定載入不變大;BL-495);本檔宣告實作的那一句沒變,判定不用改
 // 檢查的帳(BL-338;規劃 2.C;BL-341 步驟 C2):
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量 「這一版清掉的少於配額 → `release:status`「防線健康」一項發現」 sha:35cc25812371
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「判回覆文字的檢查只改說法的比例過半(樣本至少 10 次)」 sha:0b1dea415155
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「有出手、連續 2 版零真擋」 sha:0b1dea415155
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「佔比超過 `ledger.json` `caps` 的上限」 sha:0b1dea415155
@@ -40,7 +41,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFil
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { debtIdsOf, judgeDue } from './implements-debt.mjs'
+import { debtIdsOf, debtQuota, judgeDue } from './implements-debt.mjs'
 import { candidateMutantSources, formatOverlapLines, jobFamily, measureOverlap, scheduledRunsToRead, zeroCatchSteps } from './defense-overlap.mjs'
 import { failureClassFindings, formatFailureClassCoverageLines, readFailureClassCoverage as readFailureClassCoverageAt } from './failure-class-coverage.mjs'
 import { FROZEN_LIST_DUE_KEY, locateList, splitListId } from './frozen-list-due.mjs'
@@ -196,6 +197,19 @@ export function implementsDueFindings({ baseline, today, backlogItems }) {
     const key = `${IMPLEMENTS_DUE_KEY_PREFIX}${id}`
     return { id, expires, key, trackedBy: backlogItems ? openItemsNaming(backlogItems, key) : null }
   })
+}
+
+/**
+ * 規則出處欠債的每版配額(BL-311 167;規則 = rule-placement.md「規則出處的存量」):到期日沿用 implementsDue(上面同一份),
+ * 配額 = 合併基底那一份每一筆照自己的到期日線性攤到今天(lib/implements-debt.mjs debtQuota)。這一版清掉的少於配額 → 一項發現,
+ * 鍵 = defense-health/implements-due/quota-<這一版>(帶版號:上一版的點名擋不了這一版);讀不到 → 量不到。與到期同一個合併前停點、同一種閉合。
+ * 純函式;base = origin/main 那一份 baseline、head = 這條分支那一份;since = 上一版發布日;changedFiles = origin/main...HEAD 改到的檔。
+ */
+export function implementsDueQuota({ base, head, today, since, changedFiles = null, version = null, backlogItems }) {
+  const result = debtQuota({ base, head, today, since, changedFiles })
+  if (!result) return null
+  const key = `${IMPLEMENTS_DUE_KEY_PREFIX}quota-${version ?? 'unknown'}`
+  return { ...result, version, since, key, trackedBy: result.met ? [] : backlogItems ? openItemsNaming(backlogItems, key) : null }
 }
 
 export const FROZEN_LIST_DUE_KEY_PREFIX = 'defense-health/frozen-list-due/'
@@ -571,6 +585,12 @@ export function defenseFindings(health, backlogItems) {
     if (health.implementsDue !== undefined) {
       if (!Array.isArray(health.implementsDue)) push('unmeasured', U('implements-due'), '規則出處欠債名單(scripts/data/gate-reachability-baseline.json)沒有讀回')
       else for (const item of health.implementsDue) push('implements-due', item.key, `規則出處欠債 ${item.id} 到期日 ${item.expires} 已過`)
+    }
+    // 每版配額(同一份 implementsDue 的到期日攤成每版份量):讀不到 = 量不到,同樣要點名
+    if (health.implementsDueQuota !== undefined) {
+      const quota = health.implementsDueQuota
+      if (!quota) push('unmeasured', U('implements-due-quota'), '規則出處欠債的每版配額:origin/main 或這條分支的 baseline、或上一版發布日讀不到')
+      else if (!quota.met) push('implements-due', quota.key, `規則出處欠債這一版清掉 ${quota.cleared} 個單位,配額 ${quota.quota}(照各筆到期日線性攤到今天)`)
     }
     // 凍結名單到期(G5):registry 讀不到(null)= 量不到,同樣要點名
     if (health.frozenListDue !== undefined) {
@@ -1010,6 +1030,15 @@ export function formatDefenseHealthLines(health) {
       : item.trackedBy.length ? `處理中:${item.trackedBy.join('、')}` : `沒有未結待辦的 evidence 有一條整條等於「${item.key}」—— release:auto 不合併;補宣告 / 判完那份規則檔,或在未結待辦的 evidence 寫那一條鍵`
     lines.push(`   ${item.trackedBy?.length ? '🔴' : '🚫'} 規則出處欠債 ${item.id} 到期日 ${item.expires} 已過:${tracked}`)
   }
+  const quota = health?.implementsDueQuota
+  if (quota === null) lines.push('   🚫 規則出處欠債每版配額:量不到(origin/main / 這條分支的 scripts/data/gate-reachability-baseline.json 或上一版發布日讀不到;鍵 defense-health/unmeasured/implements-due-quota)')
+  else if (quota) {
+    const pace = quota.cleared > 0 ? `照這一版的速度還要約 ${Math.ceil(quota.remaining / quota.cleared)} 版` : '這一版沒清,照這速度清不完'
+    const tracked = quota.met ? '' : quota.trackedBy === null ? ' —— 待辦讀不到,release:auto 不合併' : quota.trackedBy.length ? ` —— 處理中:${quota.trackedBy.join('、')}` : ` —— release:auto 不合併;清到配額,或在未結待辦的 evidence 寫「${quota.key}」`
+    lines.push(`   ${quota.met ? 'ⓘ' : quota.trackedBy?.length ? '🔴' : '🚫'} 規則出處欠債:剩 ${quota.remaining} 個單位(未宣告的防線 / 閘 / 抄值各 1、還沒判的規則段每段 1)${quota.remainingUnknown.length ? `、另 ${quota.remainingUnknown.length} 份檔沒記段數` : ''};這一版(${quota.since} 發布之後 ${quota.elapsed} 天)清掉 ${quota.cleared}、配額 ${quota.quota};最早到期 ${quota.earliestDue ?? '—'};${pace}${tracked}`)
+    if (quota.baseUnknown.length) lines.push(`      合併基底沒記段數、這一版不列入配額:${quota.baseUnknown.length} 份規則檔`)
+    if (quota.uncredited.length) lines.push(`      名單少了、程式這一版卻沒改過(不算清掉):${quota.uncredited.join('、')}`)
+  }
   const frozenDue = health?.frozenListDue
   if (frozenDue === null) lines.push('   🚫 凍結名單到期:量不到(failure-class-registry.json frozenListDue 讀不到;鍵 defense-health/unmeasured/frozen-list-due)')
   else if (frozenDue) lines.push(`   ${frozenDue.expired.length ? '🚫' : 'ⓘ'} 凍結名單到期:只准縮的名單 ${frozenDue.total} 份,過期 ${frozenDue.expired.length} 份(宣告 = failure-class-registry.json frozenListDue;過期又沒人點名 → release:auto 不合併)`)
@@ -1251,6 +1280,11 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   let debtBaseline = null
   try { debtBaseline = readImplementsDebt() } catch { debtBaseline = null }
   health.implementsDue = implementsDueFindings({ baseline: debtBaseline, today: now.toISOString().slice(0, 10), backlogItems })
+  {
+    const { base: debtBase, baseState: debtBaseState } = listPair(FROZEN_LIST_FILES[0])
+    const diff = git(['diff', '--name-only', 'origin/main...HEAD'])
+    health.implementsDueQuota = implementsDueQuota({ base: debtBaseState === 'read' ? debtBase : null, head: debtBaseline, today: now.toISOString().slice(0, 10), since: tagDates?.at(-1)?.date ?? null, changedFiles: diff?.ok ? new Set(diff.stdout.split('\n').map((line) => line.trim()).filter(Boolean)) : null, version, backlogItems })
+  }
   let failureRegistry = null
   try { failureRegistry = readFailureRegistry() } catch { failureRegistry = null }
   health.frozenListDue = frozenListDueFindings({ registry: failureRegistry, today: now.toISOString().slice(0, 10), backlogItems, readText: readRepoText })

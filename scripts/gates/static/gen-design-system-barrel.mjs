@@ -1,5 +1,6 @@
 /**
- * @implements packages/design-system/ds-canonical/rules/ui-development.md#Public component vs Internal primitive canonical 「internal 元件/pattern **不進** `packages/design-system/src/index.ts`」 sha:7a2ec08d4368
+ * @implements packages/design-system/ds-canonical/rules/ui-development.md#Public component vs Internal primitive canonical 「internal 元件/pattern **不進** `packages/design-system/src/index.ts`」 sha:c16524203a98
+ * @implements-reviewed 2026-12-15: 段內 Root barrel 那一條只加了重產時機一句(「先重產元件 index 再重產 root barrel」,由 auto_regen_ds_barrel.sh 宣告實作,BL-311),本支判的 internal 不進 root barrel 沒變,判定不用改
  * @implements-reviewed 2026-12-12: 段內「asChild pattern 的責任」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
  * @gate-contract
  *   保證: root barrel(packages/design-system/src/index.ts)恆等於本產生器的輸出 —— 公開元件 / pattern 具名出口,internal 單元、
