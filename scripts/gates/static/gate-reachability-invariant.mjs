@@ -97,14 +97,19 @@
  *       接手不取代:合成一段三句(引文 / AI 仍要做 / 兩者皆無)→ 紅且指名第三句、補上 → 綠;一句兩個要求只引後半 → 紅且指名前半;
  *       段在 ruleCoveragePending 名單上照樣判;絆線:規則句「由 scripts/x.mjs 產生」x 沒宣告 → 紅、宣告了 → 綠
  *
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟」 sha:f8f952edefa6
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟」 sha:202847d1006e
+ * @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
  * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M7 「該段的每一句(一句有幾個要求就分段)只能是兩種:**機器擋**(有 `@implements` 引到那一段字)或 **AI 仍要做**(列進 `failure-class-registry.json` `textOnlyRules`,理由寫明 AI 在產出的哪一區做);兩種都不是 → 紅」 sha:96bfbbbe7815
  * @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M7 「機械面 = `scripts/gates/static/gate-reachability-invariant.mjs`」 sha:043f7544a546
  * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份」 sha:f8f952edefa6
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「規則一改(那一段任何一個字)→ PR CI 紅並列出同一段的所有實作」 sha:f8f952edefa6
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「兩者皆無 → 紅」 sha:f8f952edefa6
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「寫不出出處的既有門檻在 `scripts/data/gate-reachability-baseline.json` 的 `unsourcedThresholds` 只准縮」 sha:f8f952edefa6
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份」 sha:202847d1006e
+ * @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「規則一改(那一段任何一個字)→ PR CI 紅並列出同一段的所有實作」 sha:202847d1006e
+ * @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「兩者皆無 → 紅」 sha:202847d1006e
+ * @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「寫不出出處的既有門檻在 `scripts/data/gate-reachability-baseline.json` 的 `unsourcedThresholds` 只准縮」 sha:202847d1006e
+ * @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
  *
  * 用法:
  *   node scripts/gates/static/gate-reachability-invariant.mjs              判定
@@ -127,7 +132,7 @@ import {
   stripCodeCommentLines,
 } from '../../lib/workflow-invocation-surface.mjs'
 import { VALUE_ROLE_KINDS } from '../../lib/defense-health.mjs'
-import { GATE_LIKE, RATCHETED_GATE } from '../../lib/value-source-scope.mjs'
+import { GATE_LIKE, GATE_SCRIPT_LIKE } from '../../lib/value-source-scope.mjs'
 import { FROZEN_LIST_DUE_KEY, FROZEN_LIST_SOURCES_KEY, GENERIC_READER, frozenListFiles, frozenListUnits, adjacentConstUnits, judgeFrozenLists, locateList, mentionsShrinkOnly, phraseScanFiles, readerCallsFrozenListDue, siblingUnits, splitListId } from '../../lib/frozen-list-due.mjs'
 import { HUMAN_DUE_CHAIN_PARENT_TRIGGERS, defenseRowOwnFile, isCompatible, judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from '../../lib/defense-trigger-model.mjs'
 import { IMPLEMENTS_DUE_HORIZON_DAYS, RULE_FILES, debtIdsOf, quoteHasValue, discoverRuleFiles, declarationHome, declarationsAt, generatorTripwires, hashSection, judgeQuoteChanges, kindOf, markdownSection, parseImplements, parseTakesOver, quoteInSection, ruleCoverage, judgeDue, ownSection, sectionOf, takeOverCoverage, verifyDeclarations } from '../../lib/implements-trace.mjs'
@@ -373,8 +378,8 @@ const gateLike = scripts.filter((f) => GATE_LIKE.test(f)).sort()
 const byClass = { pr: [], nightly: [], elsewhere: [], orphan: [] }
 for (const f of gateLike) byClass[classOf(f)].push(f)
 const orphans = byClass.orphan
-const nightlyOnly = byClass.nightly.filter(RATCHETED_GATE)
-const elsewhereOnly = byClass.elsewhere.filter(RATCHETED_GATE)
+const nightlyOnly = byClass.nightly.filter(GATE_SCRIPT_LIKE)
+const elsewhereOnly = byClass.elsewhere.filter(GATE_SCRIPT_LIKE)
 
 // ── 防線的觸發模型(BL-279):清單宣告的觸發 vs 機器算出的接線 ──
 // 規則住 rule-placement.md「觸發層級」;判定表住 lib/defense-trigger-model.mjs;這裡只負責「列出實際有什麼、算出誰會跑它」。
@@ -969,7 +974,7 @@ const valueRoles = []
 const thresholdErrors = []
 let thresholdCount = 0
 const thresholdScan = [
-  ...scripts.filter(RATCHETED_GATE).sort().map((f) => [f, source[f]]),
+  ...scripts.filter(GATE_SCRIPT_LIKE).sort().map((f) => [f, source[f]]),
   ...Object.keys(libSource).sort().map((f) => [`lib/${f}`, libSource[f]]),
 ]
 for (const [f, text] of thresholdScan) {
@@ -1130,7 +1135,7 @@ for (const hook of registeredHookNames) {
 // scripts/*.mjs(三輪 ROUNDS 的可達集合,與上面「孤兒 / 只在夜間」同一份列舉),扣掉配對測試(pairGateOf:它驗的是配對的閘,
 // 規則出處由那支閘宣告)。名字像閘、卻沒有執行面的(孤兒 / 只手動)照舊也要宣告 —— 兩個條件取聯集,只會變嚴。
 const executedScripts = new Set(Object.values(ROUNDS).flatMap((round) => [...round.reachable]))
-const mustDeclareScript = (f) => (executedScripts.has(f) && !(pairGateOf.has(f) && scripts.includes(pairGateOf.get(f)))) || RATCHETED_GATE(f)
+const mustDeclareScript = (f) => (executedScripts.has(f) && !(pairGateOf.has(f) && scripts.includes(pairGateOf.get(f)))) || GATE_SCRIPT_LIKE(f)
 for (const f of [...scripts.filter(mustDeclareScript), ...(mustDeclareScript(SELF) ? [SELF] : [])].sort()) {
   const parsed = parseImplements(sourceOf(f), 'js')
   addProgram(pathOf(f), parsed, sourceOf(f))
@@ -1471,7 +1476,7 @@ if (SELFTEST) {
   let ok = true
   for (const [f, want] of Object.entries(expected)) {
     const got = classOf(f)
-    const mustBeAdded = want !== 'pr' && (want === 'orphan' || RATCHETED_GATE(f))
+    const mustBeAdded = want !== 'pr' && (want === 'orphan' || GATE_SCRIPT_LIKE(f))
     const flagged = !mustBeAdded || addedBy[want].includes(f)
     const pass = got === want && flagged
     if (!pass) ok = false
@@ -1758,7 +1763,7 @@ if (SELFTEST) {
     coverage.uncovered.includes(`${SYNTHETIC_NEW_RULE_FILE}#新規則`) && !coverage.uncovered.some((ref) => ref.startsWith(SYNTHETIC_PENDING_RULE_FILE)) &&
     uncoveredAll.some((ref) => ref.startsWith(SYNTHETIC_PENDING_RULE_FILE)) &&
     discoveredRuleFiles.some((entry) => /\/skills\/[^/]+\/SKILL\.md$/.test(entry.file)) && discoveredRuleFiles.some((entry) => entry.file.endsWith('.spec.md')) &&
-    (!scripts.includes('data-table-fast-scroll.mjs') || (mustDeclareScript('data-table-fast-scroll.mjs') && !RATCHETED_GATE('data-table-fast-scroll.mjs'))) &&
+    (!scripts.includes('data-table-fast-scroll.mjs') || (mustDeclareScript('data-table-fast-scroll.mjs') && !GATE_SCRIPT_LIKE('data-table-fast-scroll.mjs'))) &&
     (!scripts.includes('test-gate-reachability-invariant.mjs') || !mustDeclareScript('test-gate-reachability-invariant.mjs')) &&
     mustDeclareScript(SYNTHETIC) && registeredHookNames.length > blockingHookCount
   if (!setsPass) ok = false
