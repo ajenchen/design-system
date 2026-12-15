@@ -305,10 +305,10 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-lifecycle-schema | `packages/governance/canonical/schemas/provider-lifecycle.schema.json` | `sha256:807e126ffac67694193029f19b94e1b8d3e97282e70372b65bdd094a0604c2de` |
 | provider-lifecycle-validator | `scripts/lib/provider-lifecycle.mjs` | `sha256:9aabb2c98efc454b8555308a34830e6590b034b10a63f76f788fbd4cf37ce7e7` |
 | provider-neutral-benchmark-policy | `governance/benchmarks` | `sha256:ef89814193e42ffa6033cc38f2f8542b30f4426f0b3fb819463c194293dd818e` |
-| provider-neutral-defense-verdicts | `governance/defense-verdicts` | `sha256:1a062326c7b9d4cbef7014af67784bceacecfee2b3d6e1cc6c84dac31f7336f0` |
+| provider-neutral-defense-verdicts | `governance/defense-verdicts` | `sha256:e2db39419ed11123719d7370f9a89b45c632d57f0be759058a60a3564d41518b` |
 | provider-neutral-memory | `governance/memory` | `sha256:562772b5fff3d47cc9af8d075601f44b41d38aa3dfadeaf303d1c3f181f44bd0` |
-| provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:a28baba5951b75f482d595db86a790d06c18ff0589fbc5a5df4684aefd2b0383` |
-| provider-neutral-planning-ledger | `governance/planning` | `sha256:78b0f57024ec4a422625080f10e15f6ba7e947065470eebc4fad8fc19e76ac45` |
+| provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:1165917d18262f3c9321bee68116c7c44f04b7e651a6e7e094a396d0272db21d` |
+| provider-neutral-planning-ledger | `governance/planning` | `sha256:b60428e7812f6f3f08d31c5ef6eae5ae65762fa62d8277c84cc1a224451c9b4c` |
 | provider-neutral-residue-guard | `scripts/gates/static/check-provider-neutral-ssot-residue.mjs` | `sha256:c92e59586dcc424f7f3fcee4c6b7191a0aa90b3bb24af757153f613fcdcbede7` |
 | provider-neutral-residue-guard-tests | `scripts/tests/gates/static/test-check-provider-neutral-ssot-residue.mjs` | `sha256:211a676a22251cbe677c4e1bb42e77305a1ec74caba274f41c9f1bb7f5b34406` |
 | provider-review-binding-library | `packages/governance/src/provider-review-binding.mjs` | `sha256:00fd8e1f7193dc0d76b8c3d586889c51b8f8ff47e991a4682e6105937f3a3514` |
