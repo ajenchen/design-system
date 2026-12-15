@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的檔在 CI 對應的檢查(`ci-steps-for-changes.mjs` 列」 sha:25a0be04ffc8
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的那幾支(`npm run hooks:test -- test_x.sh`;改到共用 lib 或 registrations.json 就跑引用它的),全套只在 CI」 sha:25a0be04ffc8
  * @gate-contract
  *   保證: --fan-in(必過檢查 Verify 的判定):綠 ⇔ ci-scope 成功、輸出讀得懂,而且每個上游 job 要嘛 success、要嘛正好是 ci-scope 點名
  *         「依改動略過」而且結果真的是 skipped(逐個印理由);--full-suite(必過檢查 Full suite 的判定,BL-340 選項 B):mode = full 那一輪
@@ -59,10 +60,13 @@
  *                                                              (CI_ONLY 行、CI_ONLY_ENV、同 job 前一步的 tmp/ 產物、uses: 簽出的資料夾)也 SKIP。每個 SKIP 寫理由、進收據的 skippedSteps(沒驗 ≠ 過)
  *                                                               環境前提(ENV_PREREQS;probeLocalEnvironment 探一次、envPrereqNeeds 逐支腳本判):這台機器缺某步需要的前提
  *                                                              (stderr 被系統憑證訊息污染 / node_modules 是捷徑 / 缺 lock 對得上的 Playwright headless shell)→ SKIP「由 CI 判」;前提成立照跑
- * 印出來的「本機指令」照 CI 原文;帶 matrix 變數($SHARD 等)的行另外給一行不分片的跑法(本機一次跑完同一份判定)。
+ *                                                               hook 測試(BL-527;work-process.md:32;selectHookSuites):ci.yml 的 npm run hooks:test(全套)本機改成只跑引用改到的檔的那幾支
+ *                                                              (npm run hooks:test -- test_x.sh …),其餘記成同一步的另一筆 SKIP;收據的 hookSuites 寫跑了哪幾支、各因哪個檔。
+ *                                                               全套:runner 或它用的檔、選測試的程式本身(本檔的 import 閉包)、ci.yml 這一行 / job 環境 / 別名 / 共用設定改了
+ * 印出來的「本機指令」照 CI 原文(--run 的 hook 測試例外,見上一段);帶 matrix 變數($SHARD 等)的行另外給一行不分片的跑法(本機一次跑完同一份判定)。
  */
 import { execFileSync, spawnSync } from 'node:child_process'
-import { closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, normalize, relative, resolve } from 'node:path'
@@ -707,6 +711,9 @@ export function plan(files, steps, self = { changedLines: new Set(), changedJobs
     if (self.changedJobs.has(s.job)) whole.add('ci.yml 裡這個 job 的執行環境改了(env / runs-on / container / services)')
     if (global.length) whole.add(`共用設定改了(${global.join(', ')})`)
     if ((s.browser ?? s.buildsStorybook) && productInputs.length) whole.add(`瀏覽器 job 的閘掃建置出來的 story / 原始碼;改到 ${productInputs.length} 個產品原始碼 / 建置設定檔(例 ${productInputs[0]})`)
+    // BL-527:--run 照 selectHookSuites 只跑改到的檔引用的 hook 測試;挑的程式本身改了 → 這一步照跑全套(同 selectJobs「選 job 的程式本身改了」)
+    const hookSelector = s.commands.includes(HOOK_SUITE_LINE) ? files.filter((f) => importClosure(SELF_PATH).has(f)) : []
+    if (hookSelector.length) whole.add(`${HOOK_SELF_REASON}(${hookSelector.join(', ')})—— 本機照跑 hook 測試全套`)
     // 逐行對:每一行指令自己的腳本 / 別名 / 範圍;只列對得上的那幾行(shell 迴圈那幾步對上任一行就整步列)。
     // shell 結構行(if / for / export / VAR=…)也判(BL-340:以前整行跳過,`export X=$(node scripts/y.mjs)` 的腳本就漏了);只是搬資料的行不產生理由
     const lines = []
@@ -1131,6 +1138,120 @@ export async function probeLocalEnvironment(root = ROOT, { loadPlaywrightRuntime
 /** 純函式:一格事實 → 印給人看的字(undefined = 沒量到,不是不成立) */
 export const envFactLabel = (value) => (value === undefined ? '沒量到(照跑)' : value ? '成立' : '不成立')
 
+// ── hook 測試只跑改到的那幾支(BL-527,0.1.0-beta.166)────────────────────────
+// 錨:0.1.0-beta.164 兩位實作者等收據各 4–5 小時 —— --run / --receipt 照 ci.yml 原文跑 hooks-linux「Run the canonical hook test suite」
+// (npm run hooks:test = 全套),跟 work-process.md:32「hook 測試:只跑改到的那幾支(`npm run hooks:test -- test_x.sh`;改到共用 lib 或
+// registrations.json 就跑引用它的),全套只在 CI」相反。--run 遇到這一行改成只跑引用到改到的檔的那幾支(selectHookSuites;runnerUnits 換指令),
+// 沒跑的那幾支記成同一步的另一筆 SKIP、進收據的 skippedSteps(沒驗 ≠ 過);跑了哪幾支、各因哪個檔,寫進收據的 hookSuites。
+// 全套:這一步不是只因「改到的檔落在 run-all.sh 讀的範圍」列入(ci.yml 這一行 / job 環境 / 別名 / 共用設定 / 選測試的程式本身改了,plan 判);
+// runner(run-all.sh)或它用到的檔改了(它跑每一支)。CI 照舊每次跑全套(hooks-linux 不依改動略過)。
+export const HOOK_TREE = 'packages/design-system/ds-canonical/hooks'
+export const HOOK_SUITE_DIR = `${HOOK_TREE}/tests`
+export const HOOK_RUNNER = `${HOOK_SUITE_DIR}/run-all.sh`
+/** ci.yml 跑 hook 測試全套的那一行(npm 別名 hooks:test = bash run-all.sh,不帶參數 = 全套) */
+export const HOOK_SUITE_LINE = 'npm run hooks:test'
+export const HOOK_SELF_REASON = '選 hook 測試的程式本身改了'
+/** 只因改到的檔落在那一行讀的範圍而列入(footprintHit 的三種理由);其餘理由一律全套 */
+export const FOOTPRINT_REASON = /^(腳本本身或它 import 的 |原始碼寫到的路徑 |原始碼寫到的樣式 )/
+const EXECUTABLE = /\.(?:sh|bash|py|mjs|cjs|js)$/
+const NAME_TOKEN = /[A-Za-z0-9_.-]+/g
+/** 組出來的檔名(`claude-transcript-jsonl-$_v.jsonl`):前綴 + 變數 + 後綴 → 符合前後綴的 hook 樹檔都算引用 */
+const COMPOSED_NAME = /([A-Za-z0-9_.-]{3,})\$\{?[A-Za-z_]\w*\}?([A-Za-z0-9_.-]*)/g
+const REPO_PATH_MENTION = /(?<![A-Za-z0-9_.@-])((?:scripts|infra|packages|governance|apps|template|\.github|generated|docs)\/[A-Za-z0-9_.@/-]*[A-Za-z0-9_@-])/g
+
+/**
+ * 純函式:拿掉整行註解(shell / python 的 `#` 行、JS 的 `//` 行與區塊註解的行)。註解裡點名別的 hook 是說明,不是呼叫 ——
+ * 2026-12-15 實測:_log-fire.sh(幾乎每支 hook 都 source 它)的註解寫到 check_solo_workflow.sh,不拿掉就變成每支 suite 都引用每支 hook。
+ * 行尾註解不拆(# 可能在字串裡;寧可多算引用)。
+ */
+export function codeLines(file, text) {
+  const js = /\.(?:mjs|cjs|js)$/.test(file)
+  let block = false
+  return String(text).split('\n').filter((line) => {
+    const t = line.trim()
+    if (!js) return !t.startsWith('#')
+    if (block) { if (t.includes('*/')) block = false; return false }
+    if (t.startsWith('/*')) { block = !t.includes('*/', 2); return false }
+    return !t.startsWith('//') && !t.startsWith('*')
+  }).join('\n')
+}
+
+/**
+ * 純函式:一個檔寫到的「引用」—— 只有可執行檔(.sh / .py / .mjs …)會引用別的檔,資料檔(json / md / jsonl)是葉
+ *(registrations.json 列了每支 hook,不算「它引用了每支 hook」,否則改一支 hook 就選到所有讀登記表的 suite)。
+ * 引用 = 文字裡的 hook 樹檔名(前後不接檔名字元:test_check_x.sh 不算引用 check_x.sh);JS 另加 import 閉包(closureOf)。
+ * hook 樹裡的檔另收:組出來的檔名(前後綴)、repo 完整路徑(檔要存在;hook 以 "$ROOT/scripts/x.mjs" 呼叫 repo 腳本)。
+ * hook 樹外的腳本不收它寫到的 repo 路徑、不收組出來的檔名:那多半是註解與報告文字,收了會一路連到上千個檔
+ *(2026-12-15 實測:run-all.sh → output-summary.mjs 註解 → defense-health.mjs 註解 → gate-reachability-invariant.mjs → 每支 hook,閉包 1108 個檔、
+ * 任何改動都變全套)。只寫到資料夾(cp -R hooks/lib、run-provider-hook 依登記表跑)不算引用 —— 那一層由 CI 全套兜底。
+ */
+export function hookReferences(file, { readText, byName, exists, closureOf = () => [] }) {
+  const out = new Set()
+  if (!EXECUTABLE.test(file)) return out
+  const text = codeLines(file, readText(file) ?? '')
+  for (const [token] of text.matchAll(NAME_TOKEN)) for (const f of byName.get(token.replace(/\.+$/, '')) ?? []) out.add(f)
+  if (file.startsWith(`${HOOK_TREE}/`)) {
+    for (const [, prefix, suffix] of text.matchAll(COMPOSED_NAME)) {
+      for (const [name, list] of byName) if (name.length > prefix.length + suffix.length && name.startsWith(prefix) && name.endsWith(suffix)) list.forEach((f) => out.add(f))
+    }
+    for (const [, path] of text.matchAll(REPO_PATH_MENTION)) { const p = normalize(path); if (exists(p)) out.add(p) }
+  }
+  if (/\.(?:mjs|cjs|js)$/.test(file)) for (const f of closureOf(file)) out.add(f)
+  out.delete(file)
+  return out
+}
+
+/** 純函式:從一個檔出發的引用閉包(含自己) */
+export function referenceClosure(start, refsOf) {
+  const seen = new Set([start])
+  const queue = [start]
+  while (queue.length) for (const g of refsOf(queue.pop())) if (!seen.has(g)) { seen.add(g); queue.push(g) }
+  return seen
+}
+
+/**
+ * 純函式:改到的檔 → 這一步本機跑哪幾支 hook 測試(BL-527)。suites = tests/ 裡的 test_*.sh 檔名;refsOf = 一個檔的引用(hookReferences);
+ * fullReasons = 這一步列入的理由裡不是 FOOTPRINT_REASON 的(ci.yml 行 / job 環境 / 別名 / 共用設定 / 選測試的程式本身)。
+ * 一支 suite 要跑 ⇔ 它的引用閉包含改到的檔(改到 suite 本身、它跑的 hook、hook 用的共用 lib / registrations.json、再往下的腳本都算);
+ * runner(run-all.sh)的閉包含改到的檔 → 全套。回 { mode: 'full' | 'subset' | 'none', reason, ran: [{ suite, because: [檔] }], notRun, total }。
+ */
+export function selectHookSuites({ files, suites, refsOf, fullReasons = [] }) {
+  const total = suites.length
+  // runner 自己的程式:它照萬用字元跑每一支,註解裡點名的 suite(例 test_stop_capture_metrics.sh)不是它的相依,不往 suite 走
+  const isSuite = (f) => f.startsWith(`${HOOK_SUITE_DIR}/test_`) && f.endsWith('.sh')
+  const runnerHit = files.filter((f) => referenceClosure(HOOK_RUNNER, (f2) => [...refsOf(f2)].filter((g) => !isSuite(g))).has(f))
+  const full = [...fullReasons]
+  if (runnerHit.length) full.push(`hook 測試的 runner(run-all.sh)或它用到的檔改了(${runnerHit.join(', ')})—— 它跑每一支`)
+  if (full.length) return { mode: 'full', reason: full.join(';'), ran: suites.map((suite) => ({ suite, because: runnerHit })), notRun: [], total }
+  const ran = []
+  for (const suite of suites) {
+    const closure = referenceClosure(`${HOOK_SUITE_DIR}/${suite}`, refsOf)
+    const because = files.filter((f) => closure.has(f))
+    if (because.length) ran.push({ suite, because })
+  }
+  const notRun = suites.filter((s) => !ran.some((r) => r.suite === s))
+  if (!ran.length) return { mode: 'none', reason: `改到的 ${files.length} 個檔沒有任何一支 hook 測試引用(例 ${files[0] ?? '(無)'})`, ran, notRun, total }
+  return { mode: 'subset', reason: null, ran, notRun, total }
+}
+
+/**
+ * selectHookSuites 的輸入(讀 repo):suites = tests/ 裡現有的 test_*.sh(= run-all.sh 不帶參數跑的那一組,未追蹤的也算);
+ * hook 樹的檔 = 已追蹤的 + 改到而且還在的(新檔);refsOf 逐檔快取。
+ */
+export function hookSuiteInputs(files, readText, root = ROOT) {
+  const exists = (f) => { try { return statSync(join(root, f)).isFile() } catch { return false } }
+  const tree = [...new Set([...git('ls-files', '--', HOOK_TREE).split('\n'), ...files.filter((f) => f.startsWith(`${HOOK_TREE}/`))])].filter((f) => f && exists(f))
+  const byName = new Map()
+  for (const f of tree) { const name = f.split('/').pop(); if (!byName.has(name)) byName.set(name, []); byName.get(name).push(f) }
+  const suites = readdirSync(join(root, HOOK_SUITE_DIR)).filter((n) => /^test_.*\.sh$/.test(n) && exists(`${HOOK_SUITE_DIR}/${n}`)).sort()
+  const cache = new Map()
+  const refsOf = (f) => {
+    if (!cache.has(f)) cache.set(f, hookReferences(f, { readText, byName, exists, closureOf: (x) => importClosure(x) }))
+    return cache.get(f)
+  }
+  return { suites, refsOf }
+}
+
 /** 步驟腳本寫到的 tmp/ 產物路徑(前一步產出、後一步讀的交接點) */
 const TMP_PATH = /(?:^|[\s"'=(])(tmp\/[A-Za-z0-9._-]+)/g
 const tmpPathsOf = (commands) => new Set(commands.flatMap((c) => [...c.matchAll(TMP_PATH)].map((m) => m[1])))
@@ -1139,9 +1260,9 @@ const tmpPathsOf = (commands) => new Set(commands.flatMap((c) => [...c.matchAll(
  *  同一個 job 裡,前一步因只在 CI 而沒跑、它寫到的 tmp/<名> 後一步也讀 → 後一步一起 skip(0.1.0-beta.162 ci2 收據實測:
  *  「Build the reference (main) Storybook」只在 CI,沒跑;接著的比例閘讀 tmp/ref-storybook,本機照跑必紅在「沒有 iframe.html」——
  *  那是缺前置,不是判定;記成 SKIP 列在最後,沒驗 ≠ 過)。 */
-export function runnerUnits(picked, { envFacts = null, closureOf = null, readText = null } = {}) {
+export function runnerUnits(picked, { envFacts = null, closureOf = null, readText = null, hookSelection = null } = {}) {
   const skippedOutputs = new Map() // job → Map(tmp 路徑 → 產出它的步驟名)
-  return picked.map((s, i) => {
+  return picked.flatMap((s) => {
     const ciOnly = s.commands.filter((c) => CI_ONLY.test(c))
     const upstream = skippedOutputs.get(s.job) ?? new Map()
     const needs = [...tmpPathsOf(s.commands)].find((p) => upstream.has(p))
@@ -1164,8 +1285,7 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
       if (!skippedOutputs.has(s.job)) skippedOutputs.set(s.job, new Map())
       for (const p of tmpPathsOf(s.commands)) if (!skippedOutputs.get(s.job).has(p)) skippedOutputs.get(s.job).set(p, s.step)
     }
-    return {
-      index: i + 1,
+    const unit = {
       job: s.job,
       jobName: s.jobName,
       step: s.step,
@@ -1175,7 +1295,19 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
       script: `${s.commands.map(localCommand).join('\n')}\n`,
       skip,
     }
-  })
+    // BL-527:hook 測試那一行只跑改到的檔引用的那幾支;其餘記成同一步的另一筆 SKIP(沒驗 ≠ 過)
+    if (skip || !hookSelection || !s.commands.includes(HOOK_SUITE_LINE)) return [unit]
+    const sel = hookSelection(s.reasons ?? [])
+    const hookSuites = { mode: sel.mode, reason: sel.reason, ran: sel.ran, notRun: sel.notRun, total: sel.total }
+    const withSuites = (list) => `${s.commands.map((c) => (c === HOOK_SUITE_LINE ? `${HOOK_SUITE_LINE} -- ${list.join(' ')}` : c)).map(localCommand).join('\n')}\n`
+    const rest = `本機沒跑:改到的檔沒有引用這 ${sel.notRun.length} 支 hook 測試;照 work-process.md:32 本機只跑改到的那幾支、全套只在 CI(名單在收據 hookSuites.notRun)`
+    if (sel.mode === 'full') return [{ ...unit, step: `${s.step}(全套 ${sel.total} 支)`, hookSuites }]
+    if (sel.mode === 'none') return [{ ...unit, step: `${s.step}(0 / ${sel.total} 支)`, script: withSuites(sel.notRun), skip: `${sel.reason};${rest}`, hookSuites }]
+    return [
+      { ...unit, step: `${s.step}(本機只跑改到的檔引用的 ${sel.ran.length} / ${sel.total} 支)`, script: withSuites(sel.ran.map((r) => r.suite)), hookSuites },
+      { ...unit, step: `${s.step}(其餘 ${sel.notRun.length} 支)`, script: withSuites(sel.notRun), skip: rest },
+    ]
+  }).map((u, i) => ({ index: i + 1, ...u }))
 }
 
 /** 逐一實跑執行單位;回每一步的結果(status = OK / FAIL / SKIP)。log 與腳本都寫在 logDir(每步 <序號>.sh / <序號>.log) */
@@ -1230,6 +1362,8 @@ export function buildReceipt({ base, head, dirty, files, results, exitCode }) {
     ok: count('OK'), fails: count('FAIL'), skipped: count('SKIP'), exitCode,
     failed: results.filter((r) => r.status === 'FAIL').map(label),
     skippedSteps: results.filter((r) => r.status === 'SKIP').map(label),
+    // BL-527:hook 測試那一步跑了哪幾支、各因哪個檔(沒有那一步 = 空陣列);沒跑的那幾支是 skippedSteps 裡同一步的另一筆
+    hookSuites: results.filter((r) => r.hookSuites).map((r) => ({ step: label(r), ...r.hookSuites })),
   }
 }
 
@@ -1363,10 +1497,20 @@ if (isDirectRun(import.meta.url)) {
     const jobs = argValue('--job')?.split(',').map((j) => j.trim()).filter(Boolean) ?? null
     const unknown = (jobs ?? []).filter((j) => !Object.hasOwn(doc?.jobs ?? {}, j))
     if (unknown.length) { console.error(`✗ ci-steps-for-changes:--job 有 ci.yml 沒有的 job:${unknown.join(', ')}`); process.exit(2) }
+    // 收據的資料夾開跑前就建好並試寫:跑完才寫失敗 = 整輪白跑(2026-12-15 BL-527 收據在沒有 tmp/ 的 clone 跑了 3.5 小時,最後 ENOENT 沒有收據)
+    if (argValue('--receipt')) {
+      const target = resolve(argValue('--receipt'))
+      try { mkdirSync(dirname(target), { recursive: true }); closeSync(openSync(target, 'a')) } catch (e) { console.error(`✗ ci-steps-for-changes:--receipt 寫不進 ${target}(${e.code ?? e.message})—— 開跑前就停,免得跑完才發現`); process.exit(2) }
+    }
     const envFacts = await probeLocalEnvironment(ROOT)
     const textCache = new Map()
     const readText = (f) => { if (!textCache.has(f)) { try { textCache.set(f, readFileSync(join(ROOT, f), 'utf8')) } catch { textCache.set(f, '') } } return textCache.get(f) }
-    const units = runnerUnits(result.picked.filter((s) => !jobs || jobs.includes(s.job)), { envFacts, readText, closureOf: (f) => footprint([f]).closure })
+    const hookSelection = (reasons) => selectHookSuites({ files, ...hookSuiteInputs(files, readText), fullReasons: reasons.filter((r) => !FOOTPRINT_REASON.test(r)) })
+    const units = runnerUnits(result.picked.filter((s) => !jobs || jobs.includes(s.job)), { envFacts, readText, closureOf: (f) => footprint([f]).closure, hookSelection })
+    for (const u of units.filter((x) => x.hookSuites)) {
+      const h = u.hookSuites
+      console.log(`hook 測試(BL-527,work-process.md:32):${h.mode === 'subset' ? `本機只跑 ${h.ran.length} / ${h.total} 支 —— ${h.ran.map((r) => `${r.suite}(引用 ${r.because.slice(0, 2).join(', ')}${r.because.length > 2 ? ` 等 ${r.because.length} 個` : ''})`).join('、')}` : h.mode === 'full' ? `全套 ${h.total} 支 —— ${h.reason}` : `0 支 —— ${h.reason}`}`)
+    }
     console.log(`本機環境前提:${Object.entries(envFacts).map(([k, v]) => `${k}=${envFactLabel(v)}`).join('、')}`)
     const logDir = argValue('--log-dir') ?? mkdtempSync(join(tmpdir(), 'ci-steps-run-'))
     const dirty = git('status', '--porcelain', '--untracked-files=no').trim() !== ''
