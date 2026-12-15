@@ -19,6 +19,8 @@ import {
   projectProviderHookMatcher,
   ProviderHookChildResultIntegrityError,
   resolveLegacyProviderHookGroup,
+  resolveLegacyProviderHookDispatch,
+  legacyUnreachableProviderHookGroups,
   providerHookOutputContract,
   sanitizeProviderHookEnvironment,
   shellCommandIsReadOnly,
@@ -1009,5 +1011,70 @@ console.log('✓ a blind write gate blocks only the writes it judges; reads and 
 }
 console.log('✓ legacy provider views without --group-id resolve groups by registered identity, not by index (BL-349)')
 console.log('✓ a locked legacy view with one group for a matcher the registrations split runs every split group in order; 2-vs-3 stays unresolved (BL-498)')
+
+// BL-536(2026-12-15):舊設定檔的入口在執行時照登記表派工。fixture = 主資料夾被平台鎖住的那份 .claude/settings.json 的形狀
+// (PreToolUse 8 組、沒帶 --group-id:Edit|Write|MultiEdit、Bash|github PR、Agent|Task|Workflow、Bash、Write、Edit|Write|MultiEdit ×2、
+// Edit|Write|MultiEdit|Bash)。兩面:登記表在 Edit|Write|MultiEdit 多加一組(3 組 → 4 組)——
+// 改前(入口只照 resolveLegacyProviderHookGroup)那三個入口都對不上、四組全部不跑;改後(resolveLegacyProviderHookDispatch)
+// 每一組恰好一個入口跑。再加一格:登記表新加的組只對某些工具(mcp__claude-artifacts__…),舊設定沒有任何入口對它觸發 → 列為真的不會跑。
+{
+  const lockedMatchers = ['Edit|Write|MultiEdit', 'Bash|mcp__github__create_pull_request|mcp__github__merge_pull_request',
+    'Agent|Task|Workflow', 'Bash', 'Write', 'Edit|Write|MultiEdit', 'Edit|Write|MultiEdit', 'Edit|Write|MultiEdit|Bash']
+  const lockedView = lockedMatchers.map((matcher, index) => ({
+    matcher,
+    hooks: [{ type: 'command', command: `/usr/bin/env node /repo/scripts/run-provider-hook.mjs --provider claude --event PreToolUse --group ${index}` }],
+  }))
+  const group = (matcher, hook) => ({ matcher, hooks: [{ kind: 'hook', hook }] })
+  // 新登記表:第 3 組是舊設定沒有的 artifacts 組,Edit|Write|MultiEdit 多一組(放在最後一組之前)
+  const newRegistrations = [
+    group('Edit|Write|MultiEdit', 'a0.sh'),
+    group('Bash|mcp__github__create_pull_request|mcp__github__merge_pull_request', 'b1.sh'),
+    group('Agent|Task|Workflow', 'c2.sh'),
+    group('mcp__claude-artifacts__publish_version|mcp__claude-artifacts__edit_version', 'artifacts.sh'),
+    group('Bash', 'd4.sh'),
+    group('Write', 'e5.sh'),
+    group('Edit|Write|MultiEdit', 'f6.sh'),
+    group('Edit|Write|MultiEdit', 'g7.sh'),
+    group('Edit|Write|MultiEdit', 'new-extra.sh'),
+    group('Edit|Write|MultiEdit|Bash', 'h9.sh'),
+  ]
+  const hooksOf = (indices) => indices.flatMap((index) => newRegistrations[index].hooks.map((descriptor) => descriptor.hook))
+  const runFor = (tool, dispatch) => lockedView
+    .filter((entry) => entry.matcher.split('|').includes(tool))
+    .flatMap((entry) => hooksOf(dispatch(Number(entry.hooks[0].command.match(/--group (\d+)/)[1]), tool)))
+  const before = (groupIndex) => resolveLegacyProviderHookGroup({ event: 'PreToolUse', groupIndex, viewGroups: lockedView, registrationGroups: newRegistrations }).indices
+  const after = (groupIndex, tool) => resolveLegacyProviderHookDispatch({ event: 'PreToolUse', groupIndex, tool, viewGroups: lockedView, registrationGroups: newRegistrations }).indices
+  const expectedFor = (tool) => newRegistrations.filter((item) => item.matcher.split('|').includes(tool)).map((item) => item.hooks[0].hook).sort()
+  for (const tool of ['Edit', 'Write', 'MultiEdit', 'Bash', 'Agent', 'mcp__github__create_pull_request']) {
+    const ran = runFor(tool, after)
+    assert.deepEqual([...ran].sort(), expectedFor(tool), `after: every registered group for ${tool} runs exactly once`)
+    assert.equal(new Set(ran).size, ran.length, `after: no group runs twice for ${tool}`)
+  }
+  // 改前:Edit 命中的 Edit|Write|MultiEdit 四組一組都沒跑(對不上 → indices 空 → 入口「沒登記」紅),只有 h9 跑
+  const ranBefore = runFor('Edit', (groupIndex) => before(groupIndex))
+  assert.deepEqual(ranBefore, ['h9.sh'], 'before: the locked entries for Edit|Write|MultiEdit all resolve to nothing')
+  for (const hook of ['a0.sh', 'f6.sh', 'g7.sh', 'new-extra.sh']) assert.ok(!ranBefore.includes(hook), `before: ${hook} does not run`)
+  // 代跑歸位置最前面的入口(第 0 組),其餘同工具入口自己的組對不上時安靜結束(indices 空、不是 owner)
+  const ownerDispatch = resolveLegacyProviderHookDispatch({ event: 'PreToolUse', groupIndex: 0, tool: 'Edit', viewGroups: lockedView, registrationGroups: newRegistrations })
+  assert.equal(ownerDispatch.owner, true)
+  assert.deepEqual(hooksOf(ownerDispatch.adopted).sort(), ['a0.sh', 'f6.sh', 'g7.sh', 'new-extra.sh'])
+  const quiet = resolveLegacyProviderHookDispatch({ event: 'PreToolUse', groupIndex: 5, tool: 'Edit', viewGroups: lockedView, registrationGroups: newRegistrations })
+  assert.equal(quiet.owner, false)
+  assert.deepEqual(quiet.indices, [])
+  // 同步的登記表(與舊設定一樣 8 組、同序)→ 與 resolveLegacyProviderHookGroup 一組對一組,不代跑
+  const syncedRegistrations = lockedMatchers.map((matcher, index) => group(matcher, `s${index}.sh`))
+  for (let index = 0; index < lockedMatchers.length; index += 1) {
+    for (const tool of lockedMatchers[index].split('|')) {
+      const synced = resolveLegacyProviderHookDispatch({ event: 'PreToolUse', groupIndex: index, tool, viewGroups: lockedView, registrationGroups: syncedRegistrations })
+      assert.deepEqual(synced.indices, [index])
+      assert.deepEqual(synced.adopted, [])
+    }
+  }
+  // 真的不會跑:artifacts 組的工具沒有任何舊入口會觸發 → 只列它;Edit|Write|MultiEdit 多出來那組有入口代跑,不列
+  assert.deepEqual(legacyUnreachableProviderHookGroups({ viewGroups: lockedView, registrationGroups: newRegistrations }).map((item) => item.index), [3])
+  assert.deepEqual(legacyUnreachableProviderHookGroups({ viewGroups: [], registrationGroups: [group('', 'stop.sh')] }).map((item) => item.index), [0])
+  assert.deepEqual(legacyUnreachableProviderHookGroups({ viewGroups: [{ hooks: [] }], registrationGroups: [group('', 'stop.sh')] }), [])
+}
+console.log('✓ a locked legacy view dispatches by registrations at runtime: an extra group for an existing matcher still runs exactly once (BL-536)')
 
 console.log('✓ provider hook output transport strictly separates policy blocks from child-result integrity failures')

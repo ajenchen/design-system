@@ -155,5 +155,18 @@ expect_block "19. 對照組:沒有 python3、比不了內容 → 不放行(fail 
 run_hook "$REPO_MAIN/.claude/settings.json" "$REPO_MAIN" Edit
 expect_block "20. 對照組:Edit(局部替換)同一檔 → 仍擋"
 
+# 2026-12-15(BL-533 A#5):經符號連結寫入時,比的是連結指到的那個檔在 HEAD 的內容,不是連結本身的 blob(連結文字)。
+# 對照組:若改成拿沒解開的路徑去讀 HEAD:<連結>,22 會被放行 —— 把連結文字寫進實體檔,工作樹就多出一份沒經過 PR 的內容。
+mkdir -p "$REPO_MAIN/docs"
+printf 'alpha\n' > "$REPO_MAIN/docs/a.md"
+ln -s docs/a.md "$REPO_MAIN/alias.md"
+git -C "$REPO_MAIN" add docs/a.md alias.md && git -C "$REPO_MAIN" commit -qm symlink
+printf 'stale\n' > "$REPO_MAIN/docs/a.md"
+run_write "$REPO_MAIN/alias.md" 'alpha
+'
+expect_pass "21. 經受追蹤的符號連結 Write、內容等於連結指到的檔在 HEAD 的版本 → 放行(還原)"
+run_write "$REPO_MAIN/alias.md" "$(git -C "$REPO_MAIN" cat-file blob HEAD:alias.md)"
+expect_block "22. 對照組:內容等於連結本身的 blob(連結文字 docs/a.md)、不等於實體檔 → 仍擋"
+
 echo "Passed: $PASS / $((PASS + FAIL))"
 [ "$FAIL" -eq 0 ]

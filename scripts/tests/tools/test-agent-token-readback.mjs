@@ -252,6 +252,27 @@ test('擋下帳:[stop:<id>] 後只有文字 → 只改說法;寫檔 → 補了�
   assert.deepEqual(summarizeStops([]), {})
 })
 
+// BL-539(2026-12-15):M12 擋下後正確的修法 = 跑 `node scripts/tools/release-self-audit.mjs record`(寫在 .git/governance-runtime,
+// 不是 repo 檔)。量具看得到這一步:那是一次 Bash 工具呼叫 → 記成「別的工具」(acted),不是「只改說法」。
+// 對照組:同一次擋下後只寫一段撤回文字 → 只改說法(rewordOnly)—— 實測 164 / 165 的 4 次 M12 擋下都是這一種(撤回請 user 說「發版」)。
+test('擋下帳:M12 擋下 → release-self-audit.mjs record(Bash)→ 記成別的工具;只寫撤回文字 → 只改說法(BL-539)', () => {
+  const t = (minute) => `2026-12-15T03:${String(minute).padStart(2, '0')}:00.000Z`
+  const recorded = createUsageAccumulator()
+  for (const line of [
+    promptLine('可以發版了嗎', t(0)),
+    stopLine('[stop:M12] 🚨 RELEASE-SELF-AUDIT BLOCKER 要發版之前沒有零未解的自我稽核紀錄', t(1), 'm12a'),
+    toolLine('r1', t(2), 'Bash', { command: 'node scripts/tools/release-self-audit.mjs record' }),
+  ]) recorded.add(parseTranscriptLine(line))
+  assert.deepEqual(recorded.result().stops.M12, { blocks: 1, amended: 0, acted: 1, rewordOnly: 0, noReply: 0, fresh: 61 })
+  const withdrawn = createUsageAccumulator()
+  for (const line of [
+    promptLine('可以發版了嗎', t(0)),
+    stopLine('[stop:M12] 🚨 RELEASE-SELF-AUDIT BLOCKER 要發版之前沒有零未解的自我稽核紀錄', t(1), 'm12b'),
+    usageLine('r1', t(2), [1, 10, 100, 50]),
+  ]) withdrawn.add(parseTranscriptLine(line))
+  assert.deepEqual(withdrawn.result().stops.M12, { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0, fresh: 61 })
+})
+
 test('擋下帳跨檔去重:fork 抄來的父代理歷史裡的擋下不重記', () => {
   const claimed = new Set()
   const parent = createUsageAccumulator({ claimed })

@@ -102,6 +102,20 @@ function resolveRegisteredMaterializer(providerRegistry, kind, materializerId) {
   return materializer
 }
 
+// 派工命令裡的組號(BL-524,2026-12-15):登記表組號 = 派工命令帶的 `--group N`,不是設定檔陣列位置。
+// 某個 event 中間有一組不投影給這個 provider(例:codex 不投影 check_propose_without_benchmark)時,provider 檢視的
+// 第 k 個入口帶的是 `--group k+1`;舊寫法拿陣列位置 k 去組期望值 → GOV-CONTRACT-001(BL-521 實作時實測)。
+// 過渡(受保護 main 的 governance-anchor 用 main 那份本檔驗候選樹):這一版兩種都認 —— 位置 = 組號的舊檢視照過,
+// 位置 ≠ 組號的新檢視也過;命令裡讀不到 `--group`(數字)才退回陣列位置(那種命令本來就對不上期望值,只影響訊息)。
+// 產生的檢視這一版仍維持「中間不跳組」(main 上的舊合約還是照位置比);本檔上了 main 之後的下一版才可以跳組,
+// 並收緊:讀不到 `--group` 直接判壞、不再退回陣列位置。同一個 event 的組號要嚴格遞增(不重複、照登記表順序),
+// 組號要是登記表真的有的組(validateProviderWiring)。
+function dispatchedGroupIndex(tokens, position) {
+  const at = tokens.indexOf('--group')
+  const text = at >= 0 ? String(tokens[at + 1] ?? '') : ''
+  return /^(?:0|[1-9][0-9]*)$/.test(text) ? Number(text) : position
+}
+
 function providerHookInvocations(config, materializer) {
   const invocations = []
   const malformed = []
@@ -115,7 +129,7 @@ function providerHookInvocations(config, materializer) {
         if (group.hooks.length !== 1) malformed.push(`${event}:${groupIndex}:handler-count`)
         for (const [handlerIndex, handler] of group.hooks.entries()) {
           if (handler?.type !== 'command' || typeof handler.command !== 'string') malformed.push(`${event}:${groupIndex}:${handlerIndex}:command`)
-          else invocations.push({ event, groupIndex, transport: 'command-string', value: handler.command })
+          else invocations.push({ event, groupIndex: dispatchedGroupIndex(handler.command.split(' '), groupIndex), position: groupIndex, transport: 'command-string', value: handler.command })
         }
       }
     }
@@ -135,7 +149,7 @@ function providerHookInvocations(config, materializer) {
         for (const [handlerIndex, handler] of handlers.entries()) {
           const argv = handler?.[materializer.handlerArgvField]
           if (!Array.isArray(argv) || !argv.every((token) => typeof token === 'string')) malformed.push(`${event}:${groupIndex}:${handlerIndex}:argv`)
-          else invocations.push({ event, groupIndex, transport: 'structured-argv', value: argv })
+          else invocations.push({ event, groupIndex: dispatchedGroupIndex(argv, groupIndex), position: groupIndex, transport: 'structured-argv', value: argv })
         }
       }
     }
@@ -298,9 +312,26 @@ async function validateProviderWiring({ repoRoot, role, providers, providerRegis
       const config = JSON.parse(await readFile(hookConfig, 'utf8'))
       const { invocations, malformed } = providerHookInvocations(config, materializer)
       const transport = await loadProviderHookGroupLaunchBuilder(repoRoot)
-      const registrations = invocations.some((invocation) => invocationGroupId(invocation) !== null)
+      const registrations = invocations.some((invocation) => invocationGroupId(invocation) !== null
+        || invocation.groupIndex !== invocation.position)
         ? await loadHookRegistrationsForGroupIds(repoRoot, providerRegistry)
         : null
+      // BL-524:組號照命令讀之後,同一個 event 的組號要嚴格遞增(重複 = 同一組派兩次;倒序 = 不照登記表順序),
+      // 位置 ≠ 組號時那一組要是登記表真的有的組(不存在的組號不准拿來湊)。
+      // (同一組裡多個 handler 另由 handler-count 判,這裡只比不同位置的組。)
+      const lastGroupByEvent = new Map()
+      for (const invocation of invocations) {
+        const last = lastGroupByEvent.get(invocation.event)
+        if (last !== undefined && last.position !== invocation.position && invocation.groupIndex <= last.groupIndex) {
+          malformed.push(`${invocation.event}:${invocation.position}:group-order`)
+        }
+        lastGroupByEvent.set(invocation.event, invocation)
+        if (invocation.groupIndex !== invocation.position) {
+          const canonicalEvent = Object.entries(provider.adapter?.hookView?.eventBindings || {})
+            .find(([, native]) => native === invocation.event)?.[0]
+          if (!registrations?.hooks?.[canonicalEvent]?.[invocation.groupIndex]) malformed.push(`${invocation.event}:${invocation.position}:group-unregistered`)
+        }
+      }
       const expectedInvocations = invocations.map((invocation) => expectedProviderHookInvocation(
         invocation,
         provider,

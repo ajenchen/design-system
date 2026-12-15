@@ -2095,7 +2095,7 @@ T165T=$(printf '%s\n' "$(rec_user '回覆 TT')" "$PEER_REFUSED" "$(rec_tool_use 
   "$(rec_peer_result toolu_peer_sm false 'Message sent to tt.')" "$(rec_text "$RELAY_ASK")")
 run_test_locales "Test 165t: 被拒 → ListAgents → SendMessage 送達,卻還請 user 轉貼 → block" 1 "$T165T" "之後傳訊已經成功過"
 RELAY_WIN_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl515-window" stop_self_audit.sh 's/^      PEER_RELAY_WINDOW_TURNS=20$/      PEER_RELAY_WINDOW_TURNS=2/' '      PEER_RELAY_WINDOW_TURNS=20')
-RELAY_NOT_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl515-not" stop_self_audit.sh 's#      | LC_ALL=C grep -vE "$PEER_RELAY_NOT_RE" | LC_ALL=C grep -viE "$PEER_RELAY_EN_NOT_RE" \\#      | LC_ALL=C grep -viE "$PEER_RELAY_EN_NOT_RE" \\#' '      | LC_ALL=C grep -vE "$PEER_RELAY_NOT_RE" | LC_ALL=C grep -viE "$PEER_RELAY_EN_NOT_RE" \')
+RELAY_NOT_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl515-not" stop_self_audit.sh 's#      | LC_ALL=C grep -vE "$PEER_RELAY_NOT_RE" | LC_ALL=C grep -viE "$PEER_RELAY_EN_NOT_RE")#      | LC_ALL=C grep -viE "$PEER_RELAY_EN_NOT_RE")#' '      | LC_ALL=C grep -vE "$PEER_RELAY_NOT_RE" | LC_ALL=C grep -viE "$PEER_RELAY_EN_NOT_RE")')
 RELAY_ORDER_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl515-order" stop_self_audit.sh 's/ and \.key > \$firstList)[]]/)]/' ' and .key > $firstList)]')
 RELAY_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl515-verdict" stop_self_audit.sh '/# peer-relay verdict(2026-12-14 BL-515)$/d' 'CRITICAL_PEER_RELAY=1  # peer-relay verdict(2026-12-14 BL-515)')
 RELAY_NAME_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl515-name" stop_self_audit.sh "s/^      PEER_RELAY_TOOL_RE=.*/      PEER_RELAY_TOOL_RE='[A-Za-z0-9_-]+'/" "      PEER_RELAY_TOOL_RE='SendMessage|ListAgents|[A-Za-z0-9_-]*__send_message'")
@@ -2111,6 +2111,47 @@ if [ -n "$RELAY_WIN_MUT_HOOK" ] && [ -n "$RELAY_NOT_MUT_HOOK" ] && [ -n "$RELAY_
   HOOK="$RELAY_NORM_MUT_HOOK" run_test_locales "Test 165z: 複本拿掉「幫我」正規化 → 165f 放行(對照組)" 0 "$T165F"
 else
   echo "  FAIL  Test 165u-165z: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
+fi
+# ── Test 166:BL-542 第 5 點 —— 給「還不存在」的新 session 的開工訊息不是「傳訊被拒就丟給 user 轉傳」──
+# 錨例 = ad410fb7 第 50402 行回覆(user「可以交接的話就給我交接指令」;「新帳號的工作階段」與「貼上這段」同一句、不同子句,
+# 舊寫法只看子句 → 擋)。兩面:同一句點名 ListAgents 列出的 tt → 照擋;新 session 的開工訊息 → 不擋;對照組:複本拿掉目標判定 → 166a 改擋。
+REAL_50402=$(cat <<'BL542_REAL'
+**交接指令**：到新帳號的工作階段，貼上這段：
+
+```
+所有工作都在 /private/tmp/claude-501/ds163 這個資料夾裡做（先 cd 過去，指令都在那裡跑）。照 B166-SESSION-BRIEF.md 這份任務說明開工
+```
+BL542_REAL
+)
+T166A=$(printf '%s\n' "$(rec_user '可以交接的話就給我交接指令')" "$PEER_REFUSED" "$(rec_text "$REAL_50402")")
+run_test_locales "Test 166a: 錨例原句(被拒在窗口內 + 「到新帳號的工作階段，貼上這段」給新 session 的開工訊息)→ no block" 0 "$T166A"
+T166B=$(printf '%s\n' "$(rec_user '可以交接的話就給我交接指令')" "$PEER_REFUSED" \
+  "$(rec_tool_use ListAgents toolu_peer_list)" "$(rec_peer_result toolu_peer_list false 'Peer sessions (1):
+  tt [b5c71d]  ·  cloud  ·  idle')" \
+  "$(rec_text "$(printf '%s\n' '到 tt 那個工作階段，貼上這段：' '```' 'BL-512 修好了。' '```')")")
+run_test_locales "Test 166b: 同一句點名 ListAgents 列出的 tt(既有 session)、ListAgents 之後沒重送 → block(兩面)" 1 "$T166B" "PEER-TRANSPORT FALLBACK"
+T166C=$(printf '%s\n' "$(rec_user '可以交接的話就給我交接指令')" "$PEER_REFUSED" \
+  "$(rec_tool_use ListAgents toolu_peer_list)" "$(rec_peer_result toolu_peer_list false 'Peer sessions (1):
+  tt [b5c71d]  ·  cloud  ·  idle')" \
+  "$(rec_text "$(printf '%s\n' '到 tt 新開的對話，貼上這段：' '```' 'BL-512 修好了。' '```')")")
+run_test_locales "Test 166c: 句子寫了「新開的對話」但點名的是列出的 tt → 仍當既有 session → block" 1 "$T166C" "PEER-TRANSPORT FALLBACK"
+T166D=$(printf '%s\n' "$(rec_user '交接')" "$PEER_REFUSED" "$(rec_text "$(printf '%s\n' '開新帳號的工作階段，第一則訊息貼上這段：' '```' '接手 166。' '```')")")
+run_test_locales "Test 166d: 「開新帳號的工作階段、第一則訊息貼上這段」→ no block" 0 "$T166D"
+TARGET_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl542-target" stop_self_audit.sh '/^      \[ "\$PEER_RELAY_TARGET_EXISTING" = 1 \] || PEER_RELAY_VERDICT="none"$/d' '      [ "$PEER_RELAY_TARGET_EXISTING" = 1 ] || PEER_RELAY_VERDICT="none"')
+if [ -n "$TARGET_MUT_HOOK" ]; then
+  HOOK="$TARGET_MUT_HOOK" run_test_locales "Test 166e: 複本拿掉目標判定 → 166a 錨例改擋(對照組)" 1 "$T166A" "PEER-TRANSPORT FALLBACK"
+else
+  echo "  FAIL  Test 166e: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
+fi
+# 同族(M10「同族全修」):同一則開工訊息也被 SELF-LOCK HANDOFF 擋 —— 「貼上這段」與目的地「新帳號的工作階段」被全形逗號切成兩個子句,
+# 子句沒有目的地 → 當成終端機、程式碼區塊全收,「先 cd 過去」被當成交出的指令。改看整句。兩面:整句寫了終端機 → 照擋;對照組:複本拿掉整句判定 → 166a 改擋。
+T166F=$(printf '%s\n' "$(rec_user '交接')" "$(rec_text "$(printf '%s\n' '到新帳號的工作階段之前，先在你自己的終端機貼上這段：' '```' 'git pull --ff-only' '```')")")
+run_test_locales "Test 166f: 同一句寫了「在你自己的終端機貼上」+ git 指令 → 照擋(兩面)" 1 "$T166F" "SELF-LOCK HANDOFF"
+SENTENCE_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl542-sentence" stop_self_audit.sh '/^        DIRECT_DEST_SCOPE=\$(LC_ALL=C grep -F -- "\$DIRECT_CLAUSE" <<< "\$DIRECT_SENTENCES" || true)$/d' '        DIRECT_DEST_SCOPE=$(LC_ALL=C grep -F -- "$DIRECT_CLAUSE" <<< "$DIRECT_SENTENCES" || true)')
+if [ -n "$SENTENCE_MUT_HOOK" ]; then
+  HOOK="$SENTENCE_MUT_HOOK" run_test_locales "Test 166g: 複本拿掉整句判定 → 166a 錨例改被 SELF-LOCK HANDOFF 擋(對照組)" 1 "$T166A" "SELF-LOCK HANDOFF"
+else
+  echo "  FAIL  Test 166g: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
 fi
 echo "Results: $PASS PASS, $FAIL FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

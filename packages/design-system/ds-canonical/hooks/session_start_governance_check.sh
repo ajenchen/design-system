@@ -30,8 +30,9 @@ set -uo pipefail
 #       雲端 session 另有一個動作:把 scripts/.node-version 那版 Node 的 bin 前插進 session 環境檔(見 Check 11 (f))
 #   13. 主資料夾 HEAD 沒包含遠端 main(git ls-remote origin refs/heads/main,逾時 5 秒)→ FIRST_REPLY:由 AI 自己用兩樹更新
 #       同步(reference_auto_mode_sandbox_boundaries.md 第一節);有未提交改動 → 不丟棄、先停下列出;不把指令交給 user
-#       (stop_self_audit.sh Mechanism 10,BL-282);量不到(網路不通、逾時、origin 讀不到或沒有 main)→ FIRST_REPLY 印「量不到」,
-#       不當成已同步;沒設 origin 的 repo(測試 fixture、還沒推過的新專案)不適用、不輸出。
+#       (stop_self_audit.sh Mechanism 10,BL-282);量不到(網路不通、逾時、origin 讀不到或沒有 main)→ 改用本機已有的紀錄比
+#       (不需要網路,BL-542):已發布的 v* tag 不在 HEAD 裡 → FIRST_REPLY 要先同步;本機 origin/main 比 HEAD 新 → 點名並附同步做法;
+#       都沒有 → 印「量不到」,不當成已同步;沒設 origin 的 repo(測試 fixture、還沒推過的新專案)不適用、不輸出。
 #   14. 標了略過寫入(skip-worktree)、硬碟上卻沒有的檔 → FIRST_REPLY:點名缺的資料夾、各缺幾檔與每組正本位置,不交指令
 #       (BL-282);sparse checkout(缺是刻意的)不適用;git ls-files 量不到不輸出。
 #   單檔行數上限(AGENTS.md、CLAUDE.md、SKILL、spec、memory 各檔)不在本檔:SSOT 是 check_file_size_budget.sh
@@ -330,8 +331,29 @@ if git -C "$PROJECT_DIR" remote get-url origin >/dev/null 2>&1; then
     git -C "$PROJECT_DIR" ls-remote origin refs/heads/main 2>/dev/null </dev/null || true)
   REMOTE_MAIN="${REMOTE_MAIN_LINE%%[[:space:]]*}"
   LOCAL_HEAD=$(git -C "$PROJECT_DIR" rev-parse --verify -q 'HEAD^{commit}' 2>/dev/null || true)
-  if ! [[ "$REMOTE_MAIN" =~ ^[0-9a-f]{40}$ ]] || [ -z "$LOCAL_HEAD" ]; then
-    FIRST_REPLY="${FIRST_REPLY}\n- 主資料夾有沒有落後 GitHub main 這次量不到(git ls-remote origin refs/heads/main 失敗、逾時 5 秒,或遠端沒有 main)。量不到 ≠ 已同步;不用為此停下,下次開場會再量。"
+  SYNC_HOW="由 AI 自己同步,不把 git 指令交給 user(stop_self_audit.sh Mechanism 10):主資料夾沒有未提交改動 → 照 governance/memory/reference_auto_mode_sandbox_boundaries.md 第一節的兩樹更新同步到遠端 main(平台鎖住的路徑只改 index);有未提交改動 → 不丟棄,先停下,在回覆列出是哪些改動、由 user 決定怎麼處理;被分類器擋下 → 停在該處,在回覆寫明擋在哪一步(M36(b''))。"
+  if [ -z "$LOCAL_HEAD" ]; then
+    FIRST_REPLY="${FIRST_REPLY}\n- 主資料夾有沒有落後 GitHub main 這次量不到(主資料夾讀不到 HEAD)。量不到 ≠ 已同步。"
+  elif ! [[ "$REMOTE_MAIN" =~ ^[0-9a-f]{40}$ ]]; then
+    # BL-542 第 2 點(2026-12-15):連不上 GitHub 時改用本機已有的紀錄比(不需要網路)—— 已發布的 v* tag 有沒有不在 HEAD 裡、
+    # refs/remotes/origin/main 有沒有比 HEAD 新。錨例:12-15 開場 ls-remote 逾時,只印「量不到…不用為此停下」,主資料夾停在
+    # 908917564(163 之前)落後 164、165 兩版,協調者照著不停下 → 已出貨的 BL-515 在這個 session 沒生效、同一個傳訊錯誤重犯。
+    # 落後一個已發布版本以上 → 注入「先同步再開工」;本機紀錄只新到上次 fetch,所以紀錄沒有更新的版本時仍寫「量不到 ≠ 已同步」。
+    OFFLINE_TAGS=$(git -C "$PROJECT_DIR" for-each-ref --sort=-v:refname --format='%(refname:short)' \
+      --no-merged "$LOCAL_HEAD" 'refs/tags/v*' 2>/dev/null || true)
+    OFFLINE_TAG_COUNT=$(grep -c . <<< "$OFFLINE_TAGS" || true)
+    OFFLINE_TRACK=$(git -C "$PROJECT_DIR" rev-parse --verify -q 'refs/remotes/origin/main^{commit}' 2>/dev/null || true)
+    OFFLINE_TRACK_BEHIND=0
+    if [ -n "$OFFLINE_TRACK" ] && ! git -C "$PROJECT_DIR" merge-base --is-ancestor "$OFFLINE_TRACK" "$LOCAL_HEAD" 2>/dev/null; then
+      OFFLINE_TRACK_BEHIND=$(git -C "$PROJECT_DIR" rev-list --count "${LOCAL_HEAD}..${OFFLINE_TRACK}" 2>/dev/null || echo "?")
+    fi
+    if [ "${OFFLINE_TAG_COUNT:-0}" -ge 1 ]; then
+      FIRST_REPLY="${FIRST_REPLY}\n- 主資料夾落後已發布版本,**先同步再開工**:GitHub 這次連不上(git ls-remote origin refs/heads/main 失敗或逾時 5 秒),改看本機紀錄 —— 已發布的 $(head -n 1 <<< "$OFFLINE_TAGS")(共 ${OFFLINE_TAG_COUNT} 個已發布版本)不在主資料夾 HEAD ${LOCAL_HEAD:0:8} 裡。新的 hook 與規則要等主資料夾同步才生效。\n  ${SYNC_HOW}"
+    elif [ "$OFFLINE_TRACK_BEHIND" != "0" ]; then
+      FIRST_REPLY="${FIRST_REPLY}\n- 主資料夾有沒有落後 GitHub main 這次量不到(git ls-remote 失敗或逾時 5 秒);本機紀錄的 origin/main(上次 fetch 的 ${OFFLINE_TRACK:0:8})比 HEAD ${LOCAL_HEAD:0:8} 多 ${OFFLINE_TRACK_BEHIND} 個 commit,其中沒有已發布的 v* tag。新的 hook 與規則要等主資料夾同步才生效。\n  ${SYNC_HOW}"
+    else
+      FIRST_REPLY="${FIRST_REPLY}\n- 主資料夾有沒有落後 GitHub main 這次量不到(git ls-remote origin refs/heads/main 失敗、逾時 5 秒,或遠端沒有 main)。改看本機紀錄(refs/remotes/origin/main 與 v* tag,只新到上次 fetch):沒有比 HEAD 新的已發布版本。量不到 ≠ 已同步,下次開場會再量。"
+    fi
   elif [ "$REMOTE_MAIN" != "$LOCAL_HEAD" ] \
     && ! { git -C "$PROJECT_DIR" cat-file -e "${REMOTE_MAIN}^{commit}" 2>/dev/null \
            && git -C "$PROJECT_DIR" merge-base --is-ancestor "$REMOTE_MAIN" "$LOCAL_HEAD" 2>/dev/null; }; then
@@ -341,7 +363,7 @@ if git -C "$PROJECT_DIR" remote get-url origin >/dev/null 2>&1; then
     else
       BEHIND_TEXT="遠端 main 有本機還沒抓下來的 commit"
     fi
-    FIRST_REPLY="${FIRST_REPLY}\n- 主資料夾沒有包含 GitHub 最新的 main(本機 HEAD ${LOCAL_HEAD:0:8},遠端 main ${REMOTE_MAIN:0:8},${BEHIND_TEXT})。新的 hook 與規則要等主資料夾同步才生效。\n  由 AI 自己同步,不把 git 指令交給 user(stop_self_audit.sh Mechanism 10):主資料夾沒有未提交改動 → 照 governance/memory/reference_auto_mode_sandbox_boundaries.md 第一節的兩樹更新同步到遠端 main(平台鎖住的路徑只改 index);有未提交改動 → 不丟棄,先停下,在回覆列出是哪些改動、由 user 決定怎麼處理;被分類器擋下 → 停在該處,在回覆寫明擋在哪一步(M36(b''))。"
+    FIRST_REPLY="${FIRST_REPLY}\n- 主資料夾沒有包含 GitHub 最新的 main(本機 HEAD ${LOCAL_HEAD:0:8},遠端 main ${REMOTE_MAIN:0:8},${BEHIND_TEXT})。新的 hook 與規則要等主資料夾同步才生效。\n  ${SYNC_HOW}"
   fi
 fi
 

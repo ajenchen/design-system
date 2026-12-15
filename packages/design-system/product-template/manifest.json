@@ -1400,7 +1400,7 @@
     },
     {
       "path": "governance/bin/provider-hook-output-transport.mjs",
-      "sha256": "046a1131e518471b7eb0e63fd57fb74c5ad36f9c65bdf5fd7847a56e135f57a9",
+      "sha256": "eeda99ff10e8d84864cc1561a9540d7fd224b6b546b48ac97e0f0a6fcdcb51bb",
       "mode": "644"
     },
     {
@@ -1410,7 +1410,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "6c11f8c1f265318c3a88ee2a6f6fd3ebd0372f5b7480e57eaea4eca5e478d335",
+      "sha256": "4b3241a3f410bddebe367b435f979d50cc891cc74536e0951a2adaa427d7ffe4",
       "mode": "644"
     },
     {

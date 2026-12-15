@@ -658,6 +658,41 @@ else
   FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 17"
 fi
 
+# Test 17b(2026-12-15,BL-542 第 2、3 點):連不上 GitHub 時改用本機已有的紀錄比(不需要網路)。
+#   origin 指到不存在的 repo(= ls-remote 失敗,跟 12-15 開場逾時同一條路)。
+#   (g) 本機有已發布的 v* tag 不在 HEAD 裡(主資料夾停在舊版)→ 點名那個版本、要「先同步再開工」,不得寫「不用為此停下」(改前就是這句);
+#   (h) 同步之後(HEAD 包含那個 tag)→ 不點名、不要求同步,只印「量不到」;
+#   (i) 沒有 tag、但本機 origin/main 比 HEAD 新 → 點名落後幾個 commit 並附同步做法。
+echo "Test 17b: Check 13 offline fallback(local origin/main + published tags)"
+CHECK_17B=""
+setup_proj
+git -C "$TMP_PROJ" remote add origin "$TMP_PROJ/does-not-exist.git" || CHECK_17B="${CHECK_17B} fixture(remote)"
+BASE_17B=$(git -C "$TMP_PROJ" rev-parse HEAD)
+git -C "$TMP_PROJ" "${GIT_17[@]}" checkout -q -b release-17b || CHECK_17B="${CHECK_17B} fixture(branch)"
+git -C "$TMP_PROJ" "${GIT_17[@]}" commit -q --allow-empty -m "0.1.0-beta.165" || CHECK_17B="${CHECK_17B} fixture(commit)"
+git -C "$TMP_PROJ" tag v0.1.0-beta.165 || CHECK_17B="${CHECK_17B} fixture(tag)"
+git -C "$TMP_PROJ" "${GIT_17[@]}" checkout -q "$BASE_17B" 2>/dev/null || CHECK_17B="${CHECK_17B} fixture(checkout-old)"
+run_hook; G_17B="$EXIT|$STDOUT_TEXT"
+case "$G_17B" in "0|"*"先同步再開工"*"v0.1.0-beta.165"*"兩樹更新"*) ;; *) CHECK_17B="${CHECK_17B} g" ;; esac
+case "$G_17B" in *"不用為此停下"*) CHECK_17B="${CHECK_17B} g(still-says-no-need-to-stop)" ;; esac
+handoff_phrase_in "${G_17B#*|}" && CHECK_17B="${CHECK_17B} g(handoff)"
+git -C "$TMP_PROJ" "${GIT_17[@]}" checkout -q release-17b 2>/dev/null || CHECK_17B="${CHECK_17B} fixture(checkout-new)"
+run_hook; H_17B="$EXIT|$STDOUT_TEXT"
+case "$H_17B" in "0|"*"先同步"*|"0|"*"兩樹更新"*) CHECK_17B="${CHECK_17B} h" ;; "0|"*"落後 GitHub main 這次量不到"*) ;; *) CHECK_17B="${CHECK_17B} h" ;; esac
+git -C "$TMP_PROJ" tag -d v0.1.0-beta.165 >/dev/null || CHECK_17B="${CHECK_17B} fixture(tag-d)"
+git -C "$TMP_PROJ" update-ref refs/remotes/origin/main "$(git -C "$TMP_PROJ" rev-parse HEAD)" || CHECK_17B="${CHECK_17B} fixture(track)"
+git -C "$TMP_PROJ" "${GIT_17[@]}" checkout -q "$BASE_17B" 2>/dev/null || CHECK_17B="${CHECK_17B} fixture(checkout-old2)"
+run_hook; I_17B="$EXIT|$STDOUT_TEXT"
+case "$I_17B" in "0|"*"多 1 個 commit"*"兩樹更新"*) ;; *) CHECK_17B="${CHECK_17B} i" ;; esac
+teardown_proj
+if [ -z "$CHECK_17B" ]; then
+  echo "  PASS  Test 17b offline fallback (g)(h)(i)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 17b failing cells:${CHECK_17B}"
+  printf '    g=%s\n    h=%s\n    i=%s\n' "${G_17B:0:400}" "${H_17B:0:300}" "${I_17B:0:400}"
+  FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 17b"
+fi
+
 # Test 18:Check 11 (f) 雲端 session 把 Node 釘到 scripts/.node-version(2026-11-29 TPL154;workspace 回報 0.1.0-beta.153:
 #   雲端映像的 session PATH 把預裝的 /opt/node22/bin 排在 /usr/local/bin 前面)。fixture 帶受管的 scripts/cloud-setup.sh 與
 #   scripts/.node-version,CLOUD_SETUP_NODE_ROOT 指到暫存的假安裝位置(假 node 回報版本)。

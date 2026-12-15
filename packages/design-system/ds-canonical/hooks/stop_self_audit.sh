@@ -934,7 +934,7 @@ $(LC_ALL=C awk -v mode=code "$DIRECT_SPLIT_AWK" <<< "$HANDOFF_SOURCE")"
     DIRECT_STRONG_RE="(^![[:space:]]|對話框(裡|中|內)?(貼上|貼|輸入|執行|打)${HANDOFF_CMD_REF}|貼(到|進)(這個|你的)?對話框)"
     DIRECT_EN_HANDOFF_RE="(please|can you|could you|would you|you can|you could|you should|you need to|you'll need to|you will need to)[[:space:]]+(just[[:space:]]+)?(run|type|paste|execute|enter)([[:space:]]|$)"
     DIRECT_PASTE_RE='(貼|paste)'
-    DIRECT_MSG_DEST_RE='(session|接手訊息|第一則|新對話|聊天|prompt|chat|claude)'
+    DIRECT_MSG_DEST_RE='(session|工作階段|接手訊息|第一則|新對話|聊天|prompt|chat|claude)'
     DIRECT_TERMINAL_RE='(終端機|terminal|shell|命令列)'
     DIRECT_CMD_RE='(^|[^A-Za-z0-9_./-])(git|npm|npx|node|pnpm|yarn|sh|bash|zsh|rm|cd|gh|curl|sudo|python3?|gcloud|claude|chmod|mv|cp)([[:space:]]|$)'
     DIRECT_BANG_CMD_RE='(^|[^A-Za-z0-9_./-])![[:space:]]*(git|npm|npx|node|pnpm|yarn|sh|bash|zsh|rm|cd|gh|curl|sudo|python3?|gcloud|claude|chmod|mv|cp)([[:space:]]|$)'
@@ -972,12 +972,21 @@ $(LC_ALL=C awk -v mode=code "$DIRECT_SPLIT_AWK" <<< "$HANDOFF_SOURCE")"
       LC_ALL=C grep -iE "${EN_HANDOFF_RE}|${DIRECT_EN_HANDOFF_RE}" <<< "$DIRECT_CLAUSES"
     )
     # ③b 分成「貼進對話」與「終端機」兩類(逐行判;here-string 沒有寫端,grep -q 不會吃 SIGPIPE)
+    # 貼到哪裡看整句(2026-12-15,BL-542 第 5 點同族):「到新帳號的工作階段，貼上這段」目的地與「貼」被全形逗號切成兩個子句,
+    # 只看子句 → 「貼上這段」沒有目的地 → 當成終端機、程式碼區塊全收(開工訊息裡的「先 cd 過去」被當成交出的指令)。
+    # 子句本身沒寫目的地時,改看它所在的整句(。！？與換行切):整句有目的地、整句沒提終端機 = 貼進對話。
+    DIRECT_SENTENCES=$(LC_ALL=C awk '{ gsub(/。|！|？/, "\n"); print }' <<< "$DIRECT_PROSE")
     DIRECT_TERM_CLAUSES=""; DIRECT_MSG_CLAUSES=""
     while IFS= read -r DIRECT_CLAUSE; do
       [ -n "$DIRECT_CLAUSE" ] || continue
+      DIRECT_DEST_SCOPE="$DIRECT_CLAUSE"
+      if ! LC_ALL=C grep -qiE "$DIRECT_MSG_DEST_RE" <<< "$DIRECT_CLAUSE"; then
+        DIRECT_DEST_SCOPE=$(LC_ALL=C grep -F -- "$DIRECT_CLAUSE" <<< "$DIRECT_SENTENCES" || true)
+        [ -n "$DIRECT_DEST_SCOPE" ] || DIRECT_DEST_SCOPE="$DIRECT_CLAUSE"
+      fi
       if LC_ALL=C grep -qiE "$DIRECT_PASTE_RE" <<< "$DIRECT_CLAUSE" \
-        && LC_ALL=C grep -qiE "$DIRECT_MSG_DEST_RE" <<< "$DIRECT_CLAUSE" \
-        && ! LC_ALL=C grep -qiE "$DIRECT_TERMINAL_RE" <<< "$DIRECT_CLAUSE"; then
+        && LC_ALL=C grep -qiE "$DIRECT_MSG_DEST_RE" <<< "$DIRECT_DEST_SCOPE" \
+        && ! LC_ALL=C grep -qiE "$DIRECT_TERMINAL_RE" <<< "$DIRECT_DEST_SCOPE"; then  # sentence-dest verdict(2026-12-15 BL-542)
         DIRECT_MSG_CLAUSES="${DIRECT_MSG_CLAUSES}${DIRECT_CLAUSE}
 "
       else
@@ -1053,13 +1062,13 @@ $(LC_ALL=C awk -v mode=code "$DIRECT_SPLIT_AWK" <<< "$HANDOFF_SOURCE")"
     PEER_RELAY_EN_RE='(please|can you|could you|would you|you can|you could|you need to|you'"'"'ll need to|you will need to)[^.]{0,80}(forward|relay|paste|pass|send|copy)[^.]{0,80}(session|agent|conversation|thread|channel)'
     PEER_RELAY_NOT_RE="(不用|不必|不需|無需|無須|毋須|別再|不要|不會再|不再|沒有請|沒請|沒有要|不請你|收回|撤回)|(剛才|剛剛|之前|先前|上一則|前一則|前面|稍早)(我)?(的)?(請|叫|要|讓|麻煩)(你|user|使用者)|我(們)?(已經|已|剛|剛才|先|有|會|來|再|也)?(幫你)?(把${U8C}{0,20})?${PEER_RELAY_VERB}|(貼|傳)(給我|上來|進來|回來|到這裡|在這裡)"
     PEER_RELAY_EN_NOT_RE="(don't|don’t|do not|never|won't|won’t|no need to)"
-    PEER_RELAY_NEW_RE='新(的)?[[:space:]]*(session|對話|視窗|分頁)|開(一個)?新|new[[:space:]]+(session|conversation|chat)'
+    # 目標還不存在的 session(BL-542 第 5 點):新 session / 新對話 / 新帳號的工作階段 / 第一則訊息 / new session。
+    PEER_RELAY_NEW_RE='新(的)?[[:space:]]*((帳號|account)(的)?[[:space:]]*)?(session|對話|視窗|分頁|工作階段)|開(一個)?新|第一則(訊息)?|new[[:space:]]+(account[[:space:]]+)?(session|conversation|chat)'
     # grep 沒比到回 1 = 沒有那一類的子句,不是錯誤。「幫我」先換成同義的「幫忙」:否則「請你幫我把這段轉貼給 TT」
     # 的「我把這段轉貼」會被「主詞是我」那條濾掉(Test 165f / 165z)。
-    PEER_RELAY_CLAUSES=$(LC_ALL=C awk -v mode=prose "$DIRECT_SPLIT_AWK" <<< "$HANDOFF_SOURCE" \
-      | LC_ALL=C awk "$DIRECT_CLAUSE_AWK" | LC_ALL=C sed 's/幫我/幫忙/g' \
-      | LC_ALL=C grep -vE "$PEER_RELAY_NOT_RE" | LC_ALL=C grep -viE "$PEER_RELAY_EN_NOT_RE" \
-      | LC_ALL=C grep -viE "$PEER_RELAY_NEW_RE")
+    PEER_RELAY_PROSE=$(LC_ALL=C awk -v mode=prose "$DIRECT_SPLIT_AWK" <<< "$HANDOFF_SOURCE" | LC_ALL=C sed 's/幫我/幫忙/g')
+    PEER_RELAY_CLAUSES=$(LC_ALL=C awk "$DIRECT_CLAUSE_AWK" <<< "$PEER_RELAY_PROSE" \
+      | LC_ALL=C grep -vE "$PEER_RELAY_NOT_RE" | LC_ALL=C grep -viE "$PEER_RELAY_EN_NOT_RE")
     PEER_RELAY_ASKED=$(
       LC_ALL=C grep -E "${PEER_RELAY_ASK_RE}|${PEER_RELAY_IMP_RE}" <<< "$PEER_RELAY_CLAUSES"
       LC_ALL=C grep -iE "$PEER_RELAY_EN_RE" <<< "$PEER_RELAY_CLAUSES"
@@ -1125,6 +1134,74 @@ $(LC_ALL=C awk -v mode=code "$DIRECT_SPLIT_AWK" <<< "$HANDOFF_SOURCE")"
                      else "no-resend" end)
               end
           end') || governance_hook_integrity_fail 'self-audit peer transport verdict failed'
+      # ③ 目標是不是既有 session(BL-542 第 5 點,2026-12-15):給**還不存在**的新 session 的開工訊息,ListAgents 列不到、
+      #    哪條管道都送不到,只能請 user 貼 —— 不是「傳訊被拒就丟給 user」。錨例(ad410fb7 第 50402 行):user「可以交接的話就給我
+      #    交接指令」,回覆「交接指令:到新帳號的工作階段,貼上這段:」被擋(「新帳號的工作階段」與「貼上這段」在同一句、不同子句,
+      #    舊寫法只看子句)。判法:每個請 user 轉傳的子句,看它所在的整句(照 。！？ 與換行切):
+      #      a. 句子點名了窗口內 ListAgents 列出的對方(Peer sessions 那幾行的名字)或傳訊工具的對象(SendMessage 的 to)→ 既有 session,照擋;
+      #      b. 沒點名、但寫的是新 session / 新帳號的工作階段 / 第一則訊息(PEER_RELAY_NEW_RE)→ 目標還不存在,不擋;
+      #      c. 其餘(點名了沒列出的 TT、只寫「那個 session」、什麼都沒寫)→ 當成既有 session,照擋(錨例 165a / 165o 都是這種)。
+      #    已知誤判:列出的名字剛好是常用字(例:對方叫 ds,開工訊息裡寫了 DS 0.1.0-beta.166)→ 歸 a 照擋;同一句又點名 TT(沒列出)
+      #    又寫「新 session」→ 歸 b 放行。
+      PEER_RELAY_TARGET_EXISTING=0
+      case "$PEER_RELAY_VERDICT" in
+        block*)
+          PEER_RELAY_LIST_IDS=$(awk -F '\t' '$2 == "ListAgents" { print $1 }' <<< "$PEER_RELAY_USES")
+          PEER_RELAY_NAMES=""
+          if [ -n "$PEER_RELAY_LIST_IDS" ]; then
+            PEER_RELAY_LIST_ARGS=()
+            while IFS= read -r PEER_RELAY_ID; do
+              [ -n "$PEER_RELAY_ID" ] && PEER_RELAY_LIST_ARGS+=(-e "\"tool_use_id\":\"${PEER_RELAY_ID}\"")
+            done <<< "$PEER_RELAY_LIST_IDS"
+            PEER_RELAY_NAMES=$(tail -n +"$PEER_RELAY_FROM" "$TRANSCRIPT_PATH" \
+              | { LC_ALL=C grep -F "${PEER_RELAY_LIST_ARGS[@]}" || true; } | jq -R -r '
+                fromjson? | select(type == "object" and .type != "api-request-blob")
+                | (.message.content? // empty) | arrays | .[]
+                | select(type == "object" and .type == "tool_result")
+                | (.content | if type == "string" then . elif type == "array" then ([.[]? | .text? // empty | strings] | join("\n")) else "" end)
+                | split("\n")[] | select(test("^This session is") | not)
+                | capture("^[[:space:]]*(?<name>[^[:space:]].*?)[[:space:]]+\\[[0-9a-f]+\\]") | .name') \
+              || governance_hook_integrity_fail 'self-audit peer transport ListAgents name extraction failed'
+          fi
+          PEER_RELAY_SM_IDS=$(awk -F '\t' '$2 == "SendMessage" { print $1 }' <<< "$PEER_RELAY_USES")
+          if [ -n "$PEER_RELAY_SM_IDS" ]; then
+            PEER_RELAY_NAMES="${PEER_RELAY_NAMES}
+$(tail -n +"$PEER_RELAY_FROM" "$TRANSCRIPT_PATH" | { LC_ALL=C grep -E '"name":"SendMessage"' || true; } | jq -R -r '
+              fromjson? | select(type == "object" and .type != "api-request-blob")
+              | (.message.content? // empty) | arrays | .[]
+              | select(type == "object" and .type == "tool_use" and .name == "SendMessage")
+              | .input.to? | strings')" || governance_hook_integrity_fail 'self-audit peer transport SendMessage target extraction failed'
+          fi
+          PEER_RELAY_SENTENCES=$(LC_ALL=C awk '{ gsub(/。|！|？/, "\n"); print }' <<< "$PEER_RELAY_PROSE")
+          while IFS= read -r PEER_RELAY_CLAUSE; do
+            [ -n "$PEER_RELAY_CLAUSE" ] || continue
+            PEER_RELAY_HITS=$(LC_ALL=C grep -F -- "$PEER_RELAY_CLAUSE" <<< "$PEER_RELAY_SENTENCES" || true)
+            # 找不到所在的句子(不該發生)→ 當成既有 session,照擋(不因切法對不上而放行)
+            [ -n "$PEER_RELAY_HITS" ] || { PEER_RELAY_TARGET_EXISTING=1; break; }
+            while IFS= read -r PEER_RELAY_SENTENCE; do
+              [ -n "$PEER_RELAY_SENTENCE" ] || continue
+              PEER_RELAY_NAMED=0
+              while IFS= read -r PEER_RELAY_NAME; do
+                [ -n "$PEER_RELAY_NAME" ] || continue
+                # 名字前後不能緊貼英數字(tt 不算 settings 裡的 tt)
+                if LC_ALL=C awk -v name="$PEER_RELAY_NAME" 'BEGIN { name = tolower(name) }
+                  { s = tolower($0); while ((i = index(s, name)) > 0) {
+                      before = (i > 1) ? substr(s, i - 1, 1) : ""; after = substr(s, i + length(name), 1)
+                      if (before !~ /[a-z0-9]/ && after !~ /[a-z0-9]/) { found = 1; exit }
+                      s = substr(s, i + length(name)) } }
+                  END { exit(found ? 0 : 1) }' <<< "$PEER_RELAY_SENTENCE"; then
+                  PEER_RELAY_NAMED=1; break
+                fi
+              done <<< "$PEER_RELAY_NAMES"
+              if [ "$PEER_RELAY_NAMED" = 1 ] || ! LC_ALL=C grep -qiE "$PEER_RELAY_NEW_RE" <<< "$PEER_RELAY_SENTENCE"; then
+                PEER_RELAY_TARGET_EXISTING=1
+              fi
+            done <<< "$PEER_RELAY_HITS"
+            [ "$PEER_RELAY_TARGET_EXISTING" = 1 ] && break
+          done <<< "$PEER_RELAY_ASKED"
+          ;;
+      esac
+      [ "$PEER_RELAY_TARGET_EXISTING" = 1 ] || PEER_RELAY_VERDICT="none"
       case "$PEER_RELAY_VERDICT" in
         block*)
           CRITICAL_PEER_RELAY=1  # peer-relay verdict(2026-12-14 BL-515)
@@ -1472,9 +1549,18 @@ esac
 # 都會拿到 GOVERNANCE_PUSH_NOTIFICATION_AVAILABLE=1;沒有這個工具的 runtime 照樣被要求呼叫,而它根本呼叫不了
 # (feedback_push_always_call.md:「registry／adapter 沒宣告或 runtime 不提供」= nonblocking)。
 # 工具清單從對話紀錄讀:deferred_tools_delta 的 addedNames / removedNames 依序累加(push_tool_surface)。
-#   present → 照舊要求;absent → 這個 runtime 沒有,不要求(就算 provider 宣告有);unknown(紀錄裡沒有清單)→ 照舊(provider 宣告或觀察到的呼叫)。
+#   present → 照舊要求;unknown(紀錄裡沒有清單)→ 照舊(provider 宣告或觀察到的呼叫)。
 # 子代理:hook 輸入帶 agent_id(scripts/run-provider-hook.mjs 轉交)→ 讀它自己的紀錄 <主紀錄去掉 .jsonl>/subagents/agent-<id>.jsonl;
 # 讀不到 = 能力不可證 → 不要求(同記憶檔「不可證 = nonblocking」)。觀察到的呼叫也只看這一個 agent 自己的紀錄。
+# **「延遲載入清單沒提到」≠「這個 runtime 沒有」(2026-12-15,BL-533 A#3;M37 代理)**:清單只列延遲載入的工具,
+# 平台若把 PushNotification 改成一開始就載入,它就不會出現在任何一筆 deferred_tools_delta —— 舊寫法把這種情況判成
+# absent,主 session 的推播閘就被靜默關掉、零報錯。現在只認兩種**直接證據**關掉主 session 的閘:
+#   removed = 清單明寫移除過(removedNames 有它、之後沒再加回);
+#   missing = 這份紀錄裡呼叫過 PushNotification、平台回「No such tool available」(工具真的不存在,push_call_evidence)。
+# 清單在、卻從沒提到它(unmentioned)→ 不當成沒有,照 provider 宣告(GOVERNANCE_PUSH_NOTIFICATION_AVAILABLE)。
+# 真的沒有這個工具的主 session 被要求時,BLOCKER 的修法寫明「照樣呼叫一次,回 No such tool 就是直接證據」→ 下一輪起不再要求。
+# 子代理(帶 agent_id,或紀錄本身是子代理的:清單那幾筆都標 isSidechain=true)照舊只認 present —— 子代理的清單沒有它是常態
+#(2026-12-13 晚 11 份子代理紀錄都沒有,BL-338 evidence[16]),不能拿主 session 的規則套。
 AGENT_ID=$(jq -r '.agent_id // "" | strings' <<< "$INPUT" 2>/dev/null || true)
 case "$AGENT_ID" in *[!A-Za-z0-9_-]*) AGENT_ID="" ;; esac
 push_tool_surface() {
@@ -1483,11 +1569,64 @@ push_tool_surface() {
   { grep -F '"deferred_tools_delta"' "$transcript" 2>/dev/null || true; } | jq -R -r -s '
     [split("\n")[] | fromjson? | select(type == "object" and (.attachment? | type) == "object" and .attachment.type == "deferred_tools_delta")] as $d
     | if ($d | length) == 0 then "unknown" else
-        (reduce $d[] as $r ({};
-          (reduce (($r.attachment.addedNames // []) | .[]? | strings) as $n (.; .[$n] = true))
-          | (reduce (($r.attachment.removedNames // []) | .[]? | strings) as $n (.; del(.[$n])))))
-        | if .PushNotification then "present" else "absent" end
+        (reduce $d[] as $r ({names: {}, removed: false};
+          (reduce (($r.attachment.addedNames // []) | .[]? | strings) as $n (.; .names[$n] = true | if $n == "PushNotification" then .removed = false else . end))
+          | (reduce (($r.attachment.removedNames // []) | .[]? | strings) as $n (.; del(.names[$n]) | if $n == "PushNotification" then .removed = true else . end))))
+        | (if .names.PushNotification then "present" elif .removed then "removed" else "unmentioned" end)
+          + (if ([$d[] | .isSidechain == true] | all) then ":sidechain" else "" end)
       end' 2>/dev/null || echo unknown
+}
+# 這份紀錄裡 PushNotification 呼叫的結果(依時間取最後一筆):observed = 呼叫過且平台沒回「沒有這個工具」;
+# missing = 平台回「No such tool available」;none = 從沒呼叫過。只看 tool_use / tool_result 區塊,不看字串出現(同 2026-09-10 那三個洞)。
+push_call_evidence() {
+  local transcript="${1:-}"
+  [ -n "$transcript" ] && [ -f "$transcript" ] || { echo none; return 0; }
+  command -v python3 >/dev/null 2>&1 || {
+    # 沒有 python3:退回舊的兩段式比對(只分得出 observed / none)
+    if grep -qE '"type"[[:space:]]*:[[:space:]]*"tool_use"[^}]*"name"[[:space:]]*:[[:space:]]*"PushNotification"|"name"[[:space:]]*:[[:space:]]*"PushNotification"[^}]*"type"[[:space:]]*:[[:space:]]*"tool_use"' "$transcript" 2>/dev/null; then
+      echo observed
+    else
+      echo none
+    fi
+    return 0
+  }
+  python3 - "$transcript" <<'PY' 2>/dev/null || echo none
+import json, sys
+# 兩趟:先只解析含 "PushNotification" 的行收呼叫 id(便宜的子字串過濾),再只解析含那些 id 的行看結果;依行序取最後一筆。
+def blocks(line):
+    try:
+        content = (json.loads(line).get("message") or {}).get("content")
+    except Exception:
+        return []
+    return [block for block in content if isinstance(block, dict)] if isinstance(content, list) else []
+def text_of(content):
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return " ".join(text_of(item.get("text") if isinstance(item, dict) else item) for item in content)
+    return ""
+calls = {}
+with open(sys.argv[1], encoding="utf-8", errors="ignore") as fh:
+    for index, line in enumerate(fh):
+        if '"PushNotification"' in line:
+            for block in blocks(line):
+                if block.get("type") == "tool_use" and block.get("name") == "PushNotification" and isinstance(block.get("id"), str):
+                    calls[block["id"]] = index
+if not calls:
+    print("none")
+    sys.exit(0)
+last = (max(calls.values()), "observed")
+with open(sys.argv[1], encoding="utf-8", errors="ignore") as fh:
+    for index, line in enumerate(fh):
+        if '"tool_result"' not in line or not any(call_id in line for call_id in calls):
+            continue
+        for block in blocks(line):
+            if block.get("type") == "tool_result" and block.get("tool_use_id") in calls:
+                missing = bool(block.get("is_error")) and "No such tool available" in text_of(block.get("content"))
+                if index >= last[0]:
+                    last = (index, "missing" if missing else "observed")
+print(last[1])
+PY
 }
 PUSH_TRANSCRIPT="$TRANSCRIPT_PATH"
 if [ -n "$AGENT_ID" ]; then
@@ -1496,17 +1635,19 @@ if [ -n "$AGENT_ID" ]; then
     PUSH_TRANSCRIPT="${TRANSCRIPT_PATH%.jsonl}/subagents/agent-${AGENT_ID}.jsonl"
   fi
 fi
-PUSH_SURFACE=$(push_tool_surface "$PUSH_TRANSCRIPT")
+PUSH_SURFACE_RAW=$(push_tool_surface "$PUSH_TRANSCRIPT")
+PUSH_SURFACE="${PUSH_SURFACE_RAW%%:*}"
+PUSH_SUBAGENT_RECORD=0
+[ -n "$AGENT_ID" ] && PUSH_SUBAGENT_RECORD=1
+case "$PUSH_SURFACE_RAW" in *:sidechain) PUSH_SUBAGENT_RECORD=1 ;; esac
+PUSH_CALL_STATE=$(push_call_evidence "$PUSH_TRANSCRIPT")
 PUSH_CALL_OBSERVED=0
-if [ -n "$PUSH_TRANSCRIPT" ] && [ -f "$PUSH_TRANSCRIPT" ]; then
-  if grep -qE '"type"[[:space:]]*:[[:space:]]*"tool_use"[^}]*"name"[[:space:]]*:[[:space:]]*"PushNotification"|"name"[[:space:]]*:[[:space:]]*"PushNotification"[^}]*"type"[[:space:]]*:[[:space:]]*"tool_use"' "$PUSH_TRANSCRIPT" 2>/dev/null; then
-    PUSH_CALL_OBSERVED=1
-  fi
-fi
+[ "$PUSH_CALL_STATE" = "observed" ] && PUSH_CALL_OBSERVED=1
 [ "$PUSH_CALL_OBSERVED" = "1" ] && NOTIFICATION_AVAILABLE=1
 if [ "$PUSH_CALL_OBSERVED" = "0" ]; then
-  [ "$PUSH_SURFACE" = "absent" ] && NOTIFICATION_AVAILABLE=0
-  [ -n "$AGENT_ID" ] && [ "$PUSH_SURFACE" != "present" ] && NOTIFICATION_AVAILABLE=0
+  [ "$PUSH_CALL_STATE" = "missing" ] && NOTIFICATION_AVAILABLE=0
+  [ "$PUSH_SURFACE" = "removed" ] && NOTIFICATION_AVAILABLE=0
+  [ "$PUSH_SUBAGENT_RECORD" = "1" ] && [ "$PUSH_SURFACE" != "present" ] && NOTIFICATION_AVAILABLE=0
 fi
 # 範圍(2026-11-21,工作包 E7;交接 process-audit 根因 8):從 WAKE_START_LINE 算起 = 最後一則 user 本人訊息或背景通知
 # (lib/_turn_boundary.sh)。Stop hook 回饋不切 —— 舊寫法把回饋當成新回合,「推播 → 被別的 hook 擋 → 補正回覆」會被誤擋
@@ -1904,7 +2045,8 @@ if [ "${CRITICAL_PUSH_GAP:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
     REASON=$(printf '%s' \
       "🚨 PUSH-NOTIFICATION BLOCKER(M6):本 turn 是 substantive output 但沒有 PushNotification tool call trace。" \
       "工作流程規範(memory/feedback_push_always_call.md):registered runtime 具 push-notification capability 時,substantive turn 結尾**必 call**。" \
-      "立刻 call PushNotification(一行、200 字內、講對方現在會想知道的事)。harness 若因 terminal 有焦點回「Not sent — redundant」仍算已 call,不必重試。否則 turn 不結束。")
+      "立刻 call PushNotification(一行、200 字內、講對方現在會想知道的事)。harness 若因 terminal 有焦點回「Not sent — redundant」仍算已 call,不必重試。否則 turn 不結束。" \
+      "你的工具清單若真的沒有 PushNotification:照樣呼叫一次,平台回「No such tool available」就是這個 runtime 沒有它的直接證據,之後不再要求(BL-533 A#3)。")
     governance_stop_block M6 "$REASON"
   fi
 fi
