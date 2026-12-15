@@ -451,8 +451,9 @@ test('BL-220:readback 缺「npm 上這一版的全新專案檢查」證據 = 未
   assert.equal(verifier.isNetworkFailure('❌ provider-neutral governance setup failed:getaddrinfo ENOTFOUND registry.npmjs.org\n❌ complete workspace setup failed:GOV-WORKSPACE-SETUP-002:role-specific governance setup failed:Command failed'), true,
     '2026-12-04 本機沙箱實測的輸出:連不上網路 = 儀器失效,不是壞')
   assert.equal(verifier.isNetworkFailure('blocked:not-in-allowlist:https://github.com/advisories/GHSA-xm6h-2993-3ch9(high <8.0.0)'), false)
-  // 每日排程對「最新發布的那一版」:latest / beta 通道較新者(預發布走 beta;2026-12-04 實測 latest=0.1.0-beta.96、beta=0.1.0-beta.159)
+  // 每日排程對「最新發布的那一版」:latest / beta 通道較新者(BL-508 之前預發布只掛 beta:2026-12-04 實測 latest=0.1.0-beta.96、beta=0.1.0-beta.159;之後換成 beta 停住)
   assert.equal(verifier.newestFromDistTags('{"latest":"0.1.0-beta.96","beta":"0.1.0-beta.159"}'), '0.1.0-beta.159')
+  assert.equal(verifier.newestFromDistTags('{"latest":"0.1.0-beta.166","beta":"0.1.0-beta.165"}'), '0.1.0-beta.166')
   assert.equal(verifier.newestFromDistTags('{"latest":"1.0.0","beta":"1.0.0-beta.3"}'), '1.0.0')
   assert.equal(verifier.newestFromDistTags('{"latest":"^1"}'), null)
   assert.equal(verifier.newestFromDistTags('not json'), null)

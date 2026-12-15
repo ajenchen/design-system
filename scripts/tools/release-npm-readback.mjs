@@ -5,7 +5,13 @@
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { prepareVerifiedExactNpmRuntime } from '../lib/verified-exact-npm-runtime.mjs'
-import { loadReleaseContext, readTagVersions, validateRegistryPackage } from './release-npm-lib.mjs'
+import {
+  loadReleaseContext,
+  readPublishedVersions,
+  readTagVersions,
+  releaseDistTagProblem,
+  validateRegistryPackage,
+} from './release-npm-lib.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
 
 function parseArgs(argv) {
@@ -40,6 +46,13 @@ async function main() {
         throw new Error(`${item.name}: npm ${context.targetTag} tag is ${tags[item.name] || '<missing>'}, expected ${context.targetVersion}`)
       }
     }
+    // BL-508:讀回第二件事 —— 這一版掛的標籤對 registry 現況是對的(還沒有正式版 → latest = 不指定版本安裝拿到這一版)
+    const channelProblem = releaseDistTagProblem({
+      targetVersion: context.targetVersion,
+      targetTag: context.targetTag,
+      publishedVersions: readPublishedVersions(runtime.cli, context.ordered),
+    })
+    if (channelProblem) throw new Error(`release channel does not match the registry: ${channelProblem}`)
     console.log(`✅ exact three-package ${context.targetTag} train and npm provenance read back successfully`)
   } finally {
     runtime.cleanup?.()

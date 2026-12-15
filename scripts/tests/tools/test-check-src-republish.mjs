@@ -16,7 +16,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   publishedVersionFromRegistry,
-  releaseDistTag,
+  RELEASE_CHANNEL_TAGS,
   runRepublishGate,
   selectPublishedTagCommit,
 } from '../../tools/check-src-republish.mjs'
@@ -79,27 +79,48 @@ const packageJson = (version) => `${JSON.stringify({
 
 let ok = true
 try {
-  const registryRequests = []
-  const registryFetch = async (url) => {
-    registryRequests.push(url)
-    const version = url.endsWith('/beta') ? '1.2.3-beta.103' : '1.2.3'
-    return new Response(JSON.stringify({ name: '@qijenchen/design-system', version }), { status: 200 })
+  // 已發布基準 = latest / beta 兩個標籤較新的那一版(BL-508)。四種 registry 形狀,各自的正確基準:
+  //   沒有正式版、latest 跟著試用版走、beta 停在舊版(BL-508 之後的現況)→ latest;
+  //   改動前的形狀(latest 停在舊版、beta 跟著走)→ beta;
+  //   有正式版之後(latest = 正式版、beta = 更新的試用版)→ beta;beta 標籤不存在(404)→ latest。
+  const registryShape = (tags) => {
+    const requests = []
+    const fetcher = async (url) => {
+      requests.push(url)
+      const tag = url.slice(url.lastIndexOf('/') + 1)
+      if (!(tag in tags)) return new Response('{"error":"version not found"}', { status: 404 })
+      return new Response(JSON.stringify({ name: '@qijenchen/design-system', version: tags[tag] }), { status: 200 })
+    }
+    return { requests, fetcher }
   }
-  const betaBaseline = await publishedVersionFromRegistry({ releaseVersion: '1.2.3-beta.104', fetcher: registryFetch })
-  const stableBaseline = await publishedVersionFromRegistry({ releaseVersion: '1.2.4', fetcher: registryFetch })
-  if (
-    releaseDistTag('1.2.3-beta.104') !== 'beta'
-      || releaseDistTag('1.2.4') !== 'latest'
-      || betaBaseline !== '1.2.3-beta.103'
-      || stableBaseline !== '1.2.3'
-      || !registryRequests[0].endsWith('/beta')
-      || !registryRequests[1].endsWith('/latest')
-  ) {
-    console.error('✗ registry baseline did not follow the current release channel')
+  const baselineCases = [
+    ['沒有正式版:latest 跟著走、beta 停住', { latest: '0.1.0-beta.166', beta: '0.1.0-beta.165' }, '0.1.0-beta.166'],
+    ['改動前:latest 停在舊版、beta 跟著走', { latest: '0.1.0-beta.96', beta: '0.1.0-beta.165' }, '0.1.0-beta.165'],
+    ['有正式版:latest = 正式版、beta = 更新的試用版', { latest: '1.0.0', beta: '1.1.0-beta.2' }, '1.1.0-beta.2'],
+    ['有正式版:正式版比 beta 新', { latest: '1.1.0', beta: '1.1.0-beta.2' }, '1.1.0'],
+    ['beta 標籤不存在(404)', { latest: '1.2.3' }, '1.2.3'],
+  ]
+  for (const [label, tags, expected] of baselineCases) {
+    const { requests, fetcher } = registryShape(tags)
+    const baseline = await publishedVersionFromRegistry({ fetcher })
+    if (baseline !== expected || requests.length !== RELEASE_CHANNEL_TAGS.length || !requests[0].endsWith('/latest') || !requests[1].endsWith('/beta')) {
+      console.error(`✗ registry baseline(${label})= ${baseline},應為 ${expected};requests=${requests.join(' ')}`)
+      ok = false
+    }
+  }
+  const missingLatest = registryShape({ beta: '0.1.0-beta.165' })
+  let missingLatestError = null
+  try { await publishedVersionFromRegistry({ fetcher: missingLatest.fetcher }) } catch (error) { missingLatestError = error }
+  const brokenBeta = registryShape({ latest: '0.1.0-beta.166' })
+  const brokenBetaFetch = async (url) => (url.endsWith('/beta') ? new Response('upstream', { status: 503 }) : brokenBeta.fetcher(url))
+  let brokenBetaError = null
+  try { await publishedVersionFromRegistry({ fetcher: brokenBetaFetch }) } catch (error) { brokenBetaError = error }
+  if (!/REPUBLISH_GATE_BLOCK:npm registry latest readback returned HTTP 404/.test(missingLatestError?.message || '')
+    || !/REPUBLISH_GATE_BLOCK:npm registry beta readback returned HTTP 503/.test(brokenBetaError?.message || '')) {
+    console.error(`✗ registry baseline must block when latest is missing or beta is unreadable: ${missingLatestError?.message} / ${brokenBetaError?.message}`)
     ok = false
-  } else {
-    console.log('✓ registry baseline follows beta/latest release channels')
   }
+  if (ok) console.log('✓ registry baseline = newest of latest / beta(含 BL-508 前後兩種形狀與有正式版之後);latest 缺或 beta 讀不到一律擋')
 
   const lightweightSha = '1'.repeat(40)
   const tagObjectSha = '2'.repeat(40)

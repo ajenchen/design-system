@@ -93,6 +93,59 @@ export function stagingTagForVersion(version) {
   return `governance-stage-${version.replace(/[^0-9A-Za-z._-]/g, '-')}`
 }
 
+// ── 發布通道:一版發布時掛哪個 npm dist-tag(BL-508,0.1.0-beta.166)────────────────────────────────
+// `npm install <套件>` 不指定版本 = 裝 latest 標籤指的那一版;一般只把 latest 給正式版、試用版掛別的標籤
+// (npm/cli v11.19.0 docs/lib/content/commands/npm-dist-tag.md:50-51)。本套件一個正式版都還沒發過,
+// 原本試用版只掛 beta,latest 停在 0.1.0-beta.96(2026-07-29)——照 README 不指定版本裝會裝到幾十版前的舊版。
+// 規則:還沒有任何正式版(版號不帶 -)之前,試用版也用 latest 發布;有正式版之後回到一般做法 ——
+// latest 只給正式版,試用版掛它的試用名(0.2.0-beta.1 → beta)。
+// 一版只掛一個標籤:`npm publish --tag` 一次只設一個,用既有的發布權限就做得到。要在同一次發布再多移一個
+// (beta 也跟著走),發布身分得另做 `npm dist-tag add`:要 npm ≥ 11.21.0(本 repo 釘 11.19.0)且帳號擁有人在 npmjs.com
+// 每個套件的 trusted publisher 勾「Allow npm dist-tag」(預設關;docs.npmjs.com/trusted-publishers
+// 「Managing dist-tags with trusted publishing」)。所以 beta 停在最後一個用 beta 發布的版本,到第一個正式版之後才再動;
+// 說明文件因此不再教 @beta(README、docs/figma-make-setup.md、CONTRIBUTING.md)。
+//
+// 第一個正式版的那個 commit 必須同時把它改成 false:releaseNpmDistTag 對正式版版號且常數仍為 true 直接丟錯,
+// scripts/tests/test-release-bom.mjs 以 packages/design-system 目前的版號在 PR 的 CI 就擋。常數只是宣告;
+// 發布前與讀回時另以 registry 的真實狀態(三包是否已有正式版)再判一次(releaseDistTagProblem),不一致就不發。
+export const PRERELEASES_MOVE_LATEST = true
+
+export function releaseNpmDistTag(version, { prereleasesMoveLatest = PRERELEASES_MOVE_LATEST } = {}) {
+  const { prerelease } = parseSemver(version)
+  if (!prerelease.length) {
+    if (prereleasesMoveLatest) {
+      throw new Error(
+        `${version} is a stable release while PRERELEASES_MOVE_LATEST is still true: set it to false `
+        + '(scripts/tools/release-npm-lib.mjs) in this same commit, otherwise the next prerelease would take latest away from this stable version',
+      )
+    }
+    return 'latest'
+  }
+  return prereleasesMoveLatest ? 'latest' : String(prerelease[0])
+}
+
+// 以 registry 的真實狀態判這一版該掛的標籤:三包任一已有正式版 = 已有正式版。回傳問題字串,沒問題回 null。
+export function releaseDistTagProblem({ targetVersion, targetTag, publishedVersions }) {
+  if (!Array.isArray(publishedVersions)) throw new Error('published version list is missing')
+  const stableVersions = publishedVersions
+    .filter((version) => !parseSemver(version).prerelease.length)
+    .sort(compareReleaseVersions)
+  const target = parseSemver(targetVersion)
+  const expected = target.prerelease.length && stableVersions.length === 0
+    ? 'latest'
+    : releaseNpmDistTag(targetVersion, { prereleasesMoveLatest: false })
+  if (targetTag === expected) return null
+  if (expected === 'latest' && !target.prerelease.length) {
+    return `${targetVersion} is a stable release and must be published with latest, not ${targetTag}`
+  }
+  if (expected === 'latest') {
+    return `no stable release is published yet, so latest must follow ${targetVersion} `
+      + `(planned tag ${targetTag} would leave npm install without a version on an older release); keep PRERELEASES_MOVE_LATEST = true`
+  }
+  return `stable ${stableVersions.at(-1)} is already published, so prerelease ${targetVersion} must use ${expected}, `
+    + `not ${targetTag} (it would take latest away from the stable release); set PRERELEASES_MOVE_LATEST = false`
+}
+
 export function planReleaseChannelPromotion({ orderedNames, targetVersion, targetTag, tagVersions }) {
   if (!['beta', 'latest'].includes(targetTag)) {
     throw new Error(`unsupported release channel ${targetTag}; only beta/latest may be promoted`)
@@ -251,6 +304,19 @@ export function readTagVersions(npmCli, ordered, tag) {
     }
     return [item.name, state.value]
   }))
+}
+
+// 三包在 registry 上已發布的所有版號(releaseDistTagProblem 的輸入)。套件從沒發布過(E404)= 空;其他讀不到一律丟錯。
+export function readPublishedVersions(npmCli, ordered) {
+  return ordered.flatMap((item) => {
+    const state = npmView(npmCli, item.name, 'versions')
+    if (state.kind === 'missing') return []
+    const versions = typeof state.value === 'string' ? [state.value] : state.value
+    if (state.kind !== 'found' || !Array.isArray(versions) || !versions.length || versions.some((version) => typeof version !== 'string')) {
+      throw new Error(`${item.name}: published version list returned an unexpected value`)
+    }
+    return versions
+  })
 }
 
 export function readAndPlanChannel(npmCli, ordered, targetVersion, targetTag) {

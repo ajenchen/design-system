@@ -13,12 +13,17 @@ import { compareReleaseAssets } from '../tools/release-github-release.mjs'
 import {
   assertTokenlessNpmEnvironment,
   clearSetupNodeRegistryPlaceholder,
+  PRERELEASES_MOVE_LATEST,
   PUBLISHED_PACKAGE_READBACK_ATTEMPTS,
+  releaseDistTagProblem,
+  releaseNpmDistTag,
 } from '../tools/release-npm-lib.mjs'
 
 const workflow = readFileSync('.github/workflows/release.yml', 'utf8')
 const npmPublisher = readFileSync('scripts/tools/release-npm-publish.mjs', 'utf8')
 const githubPublisher = readFileSync('scripts/tools/release-github-release.mjs', 'utf8')
+const bomBuilder = readFileSync('scripts/tools/build-release-bom.mjs', 'utf8')
+const npmReadback = readFileSync('scripts/tools/release-npm-readback.mjs', 'utf8')
 
 // 0.1.0-beta.164 hotfix(BL-514 規格核對必修):打包 → 八格 matrix 共用安裝驗證 → npm 發布 → GitHub Release,拆成五個 job
 //(形狀與兩面由 scripts/gates/static/audit-workflow-security.mjs WF-RELEASE-* 與 scripts/tests/test-workflow-security.mjs 守)。
@@ -87,6 +92,61 @@ test('npm publisher is tokenless, direct, resumable, and closes all three packag
   assert.match(npmPublisher, /readTagVersions\(npmCli, context\.ordered, context\.targetTag\)/)
   assert.doesNotMatch(npmPublisher, /git\/ref\/heads\/main|protected main moved/, 'main may advance after the immutable release tag is bound')
   assert.doesNotMatch(npmPublisher, /NPM_TOKEN|NODE_AUTH_TOKEN|_authToken|stage publish/)
+})
+
+// BL-508:發版掛哪個 npm dist-tag。兩面 —— 沒有正式版(現況:0.1.0-beta.N,registry 三包 0 個正式版)/ 有正式版之後。
+test('BL-508 no stable release yet: every prerelease is published with latest', () => {
+  // 2026-12-14 / 12-15 registry 讀回的形狀:三包只有試用版,latest 停在 0.1.0-beta.96、beta 在 0.1.0-beta.165
+  const published = ['0.1.0-beta.94', '0.1.0-beta.96', '0.1.0-beta.165']
+  assert.equal(releaseNpmDistTag('0.1.0-beta.166', { prereleasesMoveLatest: true }), 'latest')
+  assert.equal(releaseDistTagProblem({ targetVersion: '0.1.0-beta.166', targetTag: 'latest', publishedVersions: published }), null)
+  // 改動前的決定(試用版只掛 beta)= BL-508 的錯:latest 停在舊版 → 發布前就擋
+  assert.match(
+    releaseDistTagProblem({ targetVersion: '0.1.0-beta.166', targetTag: 'beta', publishedVersions: published }),
+    /no stable release is published yet, so latest must follow 0\.1\.0-beta\.166/,
+  )
+  // 套件從沒發布過(registry 0 筆)也一樣:latest
+  assert.equal(releaseDistTagProblem({ targetVersion: '0.1.0-beta.1', targetTag: 'latest', publishedVersions: [] }), null)
+  // 第一個正式版:常數還是 true 就丟錯(要在同一個 commit 改成 false);改了之後掛 latest、registry 判定也是 latest
+  assert.throws(() => releaseNpmDistTag('0.1.0', { prereleasesMoveLatest: true }), /set it to false/)
+  assert.equal(releaseNpmDistTag('0.1.0', { prereleasesMoveLatest: false }), 'latest')
+  assert.equal(releaseDistTagProblem({ targetVersion: '0.1.0', targetTag: 'latest', publishedVersions: published }), null)
+  assert.match(releaseDistTagProblem({ targetVersion: '0.1.0', targetTag: 'beta', publishedVersions: published }), /stable release and must be published with latest/)
+})
+
+test('BL-508 after a stable release: prereleases go back to beta and latest stays on the stable', () => {
+  const published = ['0.1.0-beta.165', '0.1.0-beta.170', '0.1.0']
+  assert.equal(releaseNpmDistTag('0.2.0-beta.1', { prereleasesMoveLatest: false }), 'beta')
+  assert.equal(releaseDistTagProblem({ targetVersion: '0.2.0-beta.1', targetTag: 'beta', publishedVersions: published }), null)
+  // 常數忘了改(試用版仍要拿 latest)→ registry 已有正式版,發布前就擋
+  assert.match(
+    releaseDistTagProblem({ targetVersion: '0.2.0-beta.1', targetTag: 'latest', publishedVersions: published }),
+    /stable 0\.1\.0 is already published, so prerelease 0\.2\.0-beta\.1 must use beta/,
+  )
+  // 之後的正式版照樣掛 latest
+  assert.equal(releaseNpmDistTag('0.2.0', { prereleasesMoveLatest: false }), 'latest')
+  assert.equal(releaseDistTagProblem({ targetVersion: '0.2.0', targetTag: 'latest', publishedVersions: [...published, '0.2.0-beta.1'] }), null)
+})
+
+test('BL-508 the declared channel matches this repository version and is wired into BOM, publish, and readback', () => {
+  const version = JSON.parse(readFileSync('packages/design-system/package.json', 'utf8')).version
+  // 版號改成正式版卻沒同時把 PRERELEASES_MOVE_LATEST 改成 false → 這裡紅(PR 的 CI 就擋,不等發布)
+  assert.doesNotThrow(() => releaseNpmDistTag(version), `版號 ${version} 與 PRERELEASES_MOVE_LATEST=${PRERELEASES_MOVE_LATEST} 不相容`)
+  if (version.includes('-') && PRERELEASES_MOVE_LATEST) assert.equal(releaseNpmDistTag(version), 'latest')
+  // 反方向(太早改成 false → 試用版回到只掛 beta,latest 又停住 = BL-508 的錯):變更帳本(每一版一節)沒有任何正式版那一節就紅。
+  // 真正的判定是發布前讀 registry(releaseDistTagProblem);這裡只是讓 PR 的 CI 先看到。
+  const ledgerVersions = Object.keys(JSON.parse(readFileSync('packages/design-system/ds-changes.json', 'utf8')).releases)
+  if (!PRERELEASES_MOVE_LATEST) assert.ok(ledgerVersions.some((key) => !key.includes('-')), 'PRERELEASES_MOVE_LATEST=false 只在已有正式版之後才成立')
+  assert.match(bomBuilder, /npmDistTag: releaseNpmDistTag\(releaseVersion\),/)
+  assert.doesNotMatch(bomBuilder, /npmDistTag: releaseVersion\.includes/)
+  // 發布器:registry 判定在第一個 npm publish 之前
+  const guard = npmPublisher.indexOf('releaseDistTagProblem({')
+  assert.ok(guard > 0 && guard < npmPublisher.indexOf("'publish', archive,"), 'release channel registry check must run before the first npm publish')
+  assert.match(npmPublisher, /publishedVersions: readPublishedVersions\(npmCli, context\.ordered\)/)
+  assert.match(npmPublisher, /if \(channelProblem\) throw new Error/)
+  assert.match(npmReadback, /readTagVersions\(runtime\.cli, context\.ordered, context\.targetTag\)/)
+  assert.match(npmReadback, /publishedVersions: readPublishedVersions\(runtime\.cli, context\.ordered\)/)
+  assert.match(npmReadback, /if \(channelProblem\) throw new Error/)
 })
 
 test('setup-node registry placeholder is cleared without allowing a real npm credential', () => {

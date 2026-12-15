@@ -13,7 +13,9 @@ import {
   npmRegistry,
   npmResult,
   npmView,
+  readPublishedVersions,
   readTagVersions,
+  releaseDistTagProblem,
   validateRegistryPackage,
   waitForPublishedPackage,
 } from './release-npm-lib.mjs'
@@ -119,6 +121,15 @@ async function main() {
       tag: context.identity.tag,
       gitHead: context.identity.gitHead,
     })
+
+    // BL-508:這一版掛的標籤(BOM npmDistTag,來自 releaseNpmDistTag 的常數宣告)要與 registry 真實狀態相符 ——
+    // 還沒有正式版就必須是 latest,已有正式版的試用版不得拿走 latest。不符就一包都不發。
+    const channelProblem = releaseDistTagProblem({
+      targetVersion: context.targetVersion,
+      targetTag: context.targetTag,
+      publishedVersions: readPublishedVersions(npmCli, context.ordered),
+    })
+    if (channelProblem) throw new Error(`release channel does not match the registry: ${channelProblem}`)
 
     for (const item of context.ordered) {
       const existing = npmView(npmCli, `${item.name}@${item.version}`, 'dist')

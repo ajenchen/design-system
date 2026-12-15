@@ -2,15 +2,15 @@
 
 3-step setup for using the DS inside Figma Make (or any sandboxed Tailwind v4 + Vite project).
 
-> **Status (2026-05-25)**: `@qijenchen/design-system@0.1.0-beta.3` published to npm public. Stable `v1.0.0` (no `@beta` suffix) planned after beta soak.
+> **Status**: pre-release (`0.1.0-beta.N`) on npm public. Until the first stable release, every beta is published with the `latest` dist-tag, so installing without a tag gets the newest version (since `0.1.0-beta.166`).
 
 ## Step 1 — Install
 
 ```bash
-npm install @qijenchen/design-system@beta
+npm install -E @qijenchen/design-system
 ```
 
-> ⚠️ The `@beta` dist-tag suffix is required during pre-release. After `v1.0.0` ships, `npm install @qijenchen/design-system` (no suffix) will work.
+> `-E` writes the exact version into `package.json`, so your build does not move when the next beta ships. Do not use `@beta`: during pre-release only `latest` moves with every release.
 
 ## Step 2 — Load token system (single import)
 
@@ -75,13 +75,13 @@ export default function App() {
 
 - **Storybook addons not applicable** — Figma Make is a prototype runtime, not a dev environment. The `@qijenchen/storybook-config` package targets standalone dev setups (separate from Figma Make).
 - **DS Devmode addon not bundled** — same reason. The DS repo's internal Storybook devmode is repo-local.
-- **Pre-release dist-tag** — use `@beta` until `v1.0.0`.
+- **Pre-release versions** — `latest` follows every beta until the first stable release; pin the exact version with `-E` and upgrade on purpose.
 
 ## Troubleshooting
 
 | Symptom | Cause / Fix |
 |---|---|
-| `npm install @qijenchen/design-system` returns 404 | No `latest` tag yet. Use `@qijenchen/design-system@beta`. |
+| `npm install @qijenchen/design-system` installed `0.1.0-beta.96` or another old beta | Before `0.1.0-beta.166`, `latest` did not follow the betas. Install the exact version: `npm install -E @qijenchen/design-system@<exact version>`. |
 | Tailwind utility classes like `bg-primary` not generating | Ensure `@import '@qijenchen/design-system/styles/tokens'` appears AFTER `@import 'tailwindcss'`. Tailwind v4 needs `@theme` directives loaded at scan time. |
 | `<Tooltip>` content not rendering | Wrap app root in `<TooltipProvider>`. |
 | `import from '@qijenchen/design-system/components/X'` returns 404 | Subpath imports not supported in beta. Use top-level barrel: `import { X } from '@qijenchen/design-system'`. Tree-shake still works. |
