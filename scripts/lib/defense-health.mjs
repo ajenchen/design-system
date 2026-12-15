@@ -51,6 +51,7 @@ import { candidateMutantSources, ciJobKeys, ciStepRoles, formatOverlapLines, job
 import { failureClassFindings, formatFailureClassCoverageLines, readFailureClassCoverage as readFailureClassCoverageAt } from './failure-class-coverage.mjs'
 import { FROZEN_LIST_DUE_KEY, locateList, splitListId } from './frozen-list-due.mjs'
 import { createGitPathReader } from './git-path-at-rev.mjs'
+import { PLACE_LABEL, PLACEMENT_BLIND, placementFindings } from './check-placement.mjs'
 // release-orchestrator.mjs 從這裡一併匯入(不在它檔頭另加一行:那支檔被其他檔以行號引用,加行會讓引用移位)
 export { readFailureClassCoverage } from './failure-class-coverage.mjs'
 
@@ -326,7 +327,12 @@ export function classifyMergePoints(ledger, { streak = DEFENSE_ESCALATE_NON_GREE
   if (lastCi.length === streak && lastCi.every((value) => value !== 'success')) {
     findings.push({ kind: 'merge-point', key: `${FINDING_KEY_PREFIX}merge-point/ci-first-red`, detail: `CI 第一次讀回連續 ${streak} 個合回點沒綠:${lastCi.join(' → ')}` })
   }
-  return { ok: true, findings, trend: trend.slice(-5) }
+  // 本機 / GitHub 分工(0.1.0-beta.167;判準與門檻住 lib/check-placement.mjs):每個合回點用最新實測重算,換邊的那幾步列成一項
+  //(鍵 defense-health/check-placement/<合回點代號>;只列出,規則文字由下一版照實測落地);有可讀回的 CI 但秒數判不了 → 另列一項量不到
+  //(defense-health/check-placement/unmeasured;只看秒數的步驟那段時間留本機,規格核對必修 5);從判不了變判得了的那一點是初次量測,只印不列
+  const placement = placementFindings(ledger.merges)
+  findings.push(...placement.findings)
+  return { ok: true, findings, trend: trend.slice(-5), placement: { latest: placement.latest, changes: placement.changes, firstMeasured: placement.firstMeasured, ciReadable: placement.now.ciReadable, threshold: placement.now.threshold?.seconds ?? null, local: placement.now.local.size, blind: placement.now.blind.map((code) => PLACEMENT_BLIND[code]?.label ?? code) } }
 }
 
 /**
@@ -1015,6 +1021,13 @@ export function formatDefenseHealthLines(health) {
     const fmt = (value) => (Number.isFinite(value) ? value.toLocaleString('en-US') : '量不到')
     lines.push(`   ⓘ 合回點趨勢(${MERGE_POINT_LEDGER},最近 ${merges.trend.length} 個;token = 新處理的 / 四項合計):` +
       merges.trend.map((point) => `${point.id} ${fmt(point.fresh)} / ${fmt(point.total)}、產品類 ${point.productShare === null ? '量不到' : `${point.productShare}%`}、必修 ${fmt(point.requiredFixes)}、CI 首讀 ${point.ciFirst ?? '量不到'}${point.ciRounds === null ? '' : `(到綠 ${point.ciRounds} 輪)`}${point.ciMachine === null ? '' : `、CI 機器 ${point.ciMachine} 分${point.ciSameJobsDelta === null ? '' : `(同 job 比合回前 ${point.ciSameJobsDelta >= 0 ? '+' : ''}${point.ciSameJobsDelta})`}`}`).join(' → '))
+  }
+  const place = merges?.ok ? merges.placement : null
+  if (place) {
+    lines.push(`   ${place.changes.length || place.blind?.length ? '🔴' : 'ⓘ'} 本機 / GitHub 分工(lib/check-placement.mjs):${place.ciReadable ? `門檻 ${place.threshold ?? '量不到'} 秒、有本機實測的 ${place.local} 步` : '帳本沒有可讀回的 CI → 全部本機'}` +
+      (place.blind?.length ? `;秒數判不了(${place.blind.join('、')})→ 只看秒數的步驟留本機、列一項量不到` : '') +
+      (place.changes.length ? `;合回點「${place.latest}」改判 ${place.changes.length} 項:${place.changes.slice(0, 5).map((c) => `${c.key}(${PLACE_LABEL[c.from]}→${PLACE_LABEL[c.to]})`).join('、')}${place.changes.length > 5 ? ' …' : ''}` : '') +
+      (place.firstMeasured?.length ? `;合回點「${place.latest}」初次量測 ${place.firstMeasured.length} 項(秒數判不了 → 判得了,不是換邊、不列發現):${place.firstMeasured.slice(0, 5).map((c) => `${c.key}(${PLACE_LABEL[c.from]}→${PLACE_LABEL[c.to]})`).join('、')}${place.firstMeasured.length > 5 ? ' …' : ''}` : ''))
   }
   lines.push(...formatCheckLedgerLines(health?.checkLedger, health))
   lines.push(...formatAdapterFailureLines(health?.adapterFailures), ...formatConsumerReportLines(health?.consumerReports), ...formatUserFollowupLines(health?.userFollowups))
@@ -1907,7 +1920,8 @@ export function readCiCost({ repository, ciWorkflowFile = 'ci.yml', githubBatch,
  * 合回點的 CI 成本(0.1.0-beta.167 S5;work-process.md「合回點」每個合回點記一次實測 —— 寫入者 scripts/tools/agent-token-readback.mjs --record,
  * 讀者 classifyMergePoints 的趨勢與各包規劃):這個合回點讀回的那一輪 CI(--ci-run)每個 job 的機器分鐘。跟 readCiCost 同一支 ciJobCost 算
  *(job 鍵、matrix 各格合成一個、略過 skipped 與彙整 job 都同一套),只是那一輪是這條分支的 PR CI、不是 main;擋下次數不讀(catches null)。
- * I/O(githubBatch / git 注入)。回 { ok: true, cost(ciJobCost 的結果), headSha, jobs(GitHub jobs[],本機對 CI 秒數用), doc } 或 { ok: false, reason }。
+ * I/O(githubBatch / git 注入)。回 { ok: true, cost(ciJobCost 的結果), headSha, attempt(GitHub run_attempt;只重跑紅的那一次 ≥ 2,讀不到 = null),
+ * jobs(GitHub jobs[],本機對 CI 秒數用), doc } 或 { ok: false, reason }。
  */
 export function readRunJobCost({ repository, runId, githubBatch, git, ciWorkflowFile = 'ci.yml', readCiDocsAt = null }) {
   if (!/^\d+$/.test(String(runId ?? ''))) return { ok: false, reason: `run id「${runId ?? ''}」不是數字` }
@@ -1925,7 +1939,7 @@ export function readRunJobCost({ repository, runId, githubBatch, git, ciWorkflow
   const doc = docs.get(sha)
   if (!doc?.jobs) return { ok: false, reason: `run ${runId} 那一版(${sha.slice(0, 12) || '?'})的 ${ciWorkflowFile} 讀不到,job 鍵還原不了` }
   const cost = ciJobCost({ runs: [{ id: run.id, headSha: sha, jobs, doc }], catches: null })
-  return cost.ok ? { ok: true, cost, headSha: sha, jobs, doc } : { ok: false, reason: cost.reason }
+  return cost.ok ? { ok: true, cost, headSha: sha, attempt: Number.isInteger(run.run_attempt) ? run.run_attempt : null, jobs, doc } : { ok: false, reason: cost.reason }
 }
 
 const roundMinutes = (value) => (Number.isFinite(value) ? Math.round(value * 100) / 100 : null)

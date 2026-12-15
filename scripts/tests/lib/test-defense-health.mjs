@@ -226,6 +226,52 @@ test('合回點趨勢(classifyMergePoints):0 筆 / 讀不到 → 量不到;最�
   assert.deepEqual([trend.fresh, trend.total, trend.requiredFixes], [12, 212, 0], '新處理的 = input + output + 快取寫入;四項合計含快取讀取')
 })
 
+test('本機 / GitHub 分工(classifyMergePoints 接 check-placement):帳本一筆的 ciCost 兩半 —— after = ciCostSnapshot 真的跑出來的輸出、local.seconds = 收據秒數 → 換邊列一項、印出門檻;無 CI 讀回 → 全部本機', () => {
+  const K = 'verify-static › Focus and drag invariants (static)'
+  const pkg = { name: 'a', tokens: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1 }, over: [], unmeasured: [], requiredFixes: 0 }
+  // CI 那一半不手寫形狀:ciJobCost 一輪 → ciCostSnapshot(cost 包 readMergePointCiCost 寫進帳本的就是這一份;placement 規格核對必修 1)
+  const T0 = Date.parse('2026-12-15T03:00:00Z')
+  const at = (minutes) => new Date(T0 + minutes * 60_000).toISOString()
+  const doc = { jobs: { 'verify-static': { name: 'Verify static', steps: [{ name: 'Focus and drag invariants (static)', run: 'true' }] } } }
+  const after = (wallMinutes) => ciCostSnapshot(ciJobCost({ runs: [{ id: 49488141664, headSha: 'a'.repeat(40), doc, jobs: [{ name: 'Verify static', created_at: at(0), started_at: at(1), completed_at: at(wallMinutes), conclusion: 'success' }] }], catches: null }), { basis: 'merge-point-run', runIds: ['49488141664'] })
+  assert.deepEqual(Object.keys(after(19.25)).sort(), ['basis', 'jobs', 'machineMinutes', 'runIds', 'wallMinutes'], '量具:夾具就是 ciCostSnapshot 的真實形狀')
+  const merge = (id, seconds, wallMinutes) => ({ id, at: '2026-12-15T00:00:00Z', covers: [`merge-of-${id}`], packages: [pkg], ci: { runId: '1', firstReadback: 'success' },
+    ciCost: { after: wallMinutes ? after(wallMinutes) : null, before: null, delta: null, local: { receipts: 1, heads: [null], seconds: { [K]: [seconds] }, vsCi: null }, unmeasured: [] } })
+  const run = (merges) => classifyMergePoints({ schemaVersion: 1, merges }, { branchMerges: [] })
+  // 兩個合回點都慢(2000 秒 > 門檻 19.25 分 = 1155 秒)→ 本機 → GitHub 列一項,鍵帶最新那個合回點
+  const slow = run([merge('m1', 100, 19.25), merge('m2', 2000, 19.25), merge('m3', 2100, 19.25)])
+  assert.deepEqual(slow.findings.map((item) => item.key), ['defense-health/check-placement/m3'])
+  assert.deepEqual([slow.placement.ciReadable, slow.placement.threshold, slow.placement.changes.length], [true, 1155, 1])
+  assert.match(formatDefenseHealthLines({ mergePoints: slow }).join('\n'), /🔴 本機 \/ GitHub 分工\(lib\/check-placement\.mjs\):門檻 1155 秒、有本機實測的 1 步;合回點「m3」改判 1 項/)
+  assert.deepEqual(defenseMergeStop({ ...fullHealth({ mergePoints: slow }), findings: defenseFindings(fullHealth({ mergePoints: slow }), items) }).findings.map((item) => item.key), ['defense-health/check-placement/m3'], '換邊沒有待辦點名 → 合併前停(同其他防線健康發現)')
+  // 對照組:只慢一輪不翻 → 沒有發現
+  assert.deepEqual(run([merge('m1', 100, 19.25), merge('m2', 110, 19.25), merge('m3', 2000, 19.25)]).findings, [])
+  // 無 CI 讀回(cost 那一欄都沒有)→ 全部本機、沒有換邊、印「全部本機」
+  const none = run([merge('m1', 5000, null)])
+  assert.deepEqual([none.findings, none.placement.ciReadable], [[], false])
+  assert.match(formatDefenseHealthLines({ mergePoints: none }).join('\n'), /帳本沒有可讀回的 CI → 全部本機/)
+  // 規格核對必修 5:協調者每個合回點都只記 CI 讀數(沒帶 --receipts → ciCost.local = null)→ 本機那一半 0 樣本:列一項量不到、印出來、
+  // 沒有待辦點名就合併前停(不是靜默整批改判 GitHub、0 項發現)
+  const ciOnly = (id) => ({ ...merge(id, 0, 19), ciCost: { ...merge(id, 0, 19).ciCost, local: null } })
+  const blind = run([ciOnly('c1'), ciOnly('c2')])
+  assert.deepEqual([blind.placement.ciReadable, blind.placement.threshold, blind.placement.local, blind.placement.blind], [true, 1140, 0, ['本機那一半沒有實測']])
+  assert.deepEqual(blind.findings.map((item) => item.key), ['defense-health/check-placement/unmeasured'])
+  assert.match(formatDefenseHealthLines({ mergePoints: blind }).join('\n'), /🔴 本機 \/ GitHub 分工\(lib\/check-placement\.mjs\):門檻 1140 秒、有本機實測的 0 步;秒數判不了\(本機那一半沒有實測\)→ 只看秒數的步驟留本機、列一項量不到/)
+  assert.deepEqual(defenseMergeStop({ ...fullHealth({ mergePoints: blind }), findings: defenseFindings(fullHealth({ mergePoints: blind }), items) }).findings.map((item) => item.key), ['defense-health/check-placement/unmeasured'], '量不到沒有待辦點名 → 合併前停')
+  // 對照組:前面有一筆帶收據的合回點 → 後面兩筆只有 CI 讀數也照秒數判(樣本不被擠出窗)、沒有量不到
+  const healed = run([merge('m1', 100, 19.25), ciOnly('c1'), ciOnly('c2'), ciOnly('c3')])
+  assert.deepEqual([healed.findings, healed.placement.local, healed.placement.blind], [[], 1, []])
+  assert.match(formatDefenseHealthLines({ mergePoints: healed }).join('\n'), /ⓘ 本機 \/ GitHub 分工\(lib\/check-placement\.mjs\):門檻 1140 秒、有本機實測的 1 步$/m)
+  // 初次量測(協調者 2026-12-16 定):判不了之後第一筆帶收據的合回點 —— 慢的那一步與沒有實測那一類第一次量到 → 只印不列,不停
+  const first = run([ciOnly('c1'), merge('m1', 2000, 19)])
+  assert.deepEqual([first.findings, first.placement.changes.length, first.placement.firstMeasured.length, first.placement.blind], [[], 0, 2, []])
+  assert.match(formatDefenseHealthLines({ mergePoints: first }).join('\n'), /ⓘ 本機 \/ GitHub 分工\(lib\/check-placement\.mjs\):門檻 1140 秒、有本機實測的 1 步;合回點「m1」初次量測 2 項\(秒數判不了 → 判得了,不是換邊、不列發現\)/)
+  assert.deepEqual(defenseMergeStop({ ...fullHealth({ mergePoints: first }), findings: defenseFindings(fullHealth({ mergePoints: first }), items) }).findings, [], '初次量測不讓合併前停')
+  // 對照:有樣本之後再換邊照列、照停
+  const later = run([ciOnly('c1'), merge('m1', 100, 19), merge('m2', 2000, 19), merge('m3', 2100, 19)])
+  assert.deepEqual([later.findings.map((item) => item.key), later.placement.firstMeasured], [['defense-health/check-placement/m3'], []])
+})
+
 test('每個合回點都要有一筆(classifyMergePoints;一筆 = 一個合回點,不是一個 merge commit):多包一次合回不假停、真缺紀錄仍停、鍵帶讀數', () => {
   const sha = (c) => c.repeat(40)
   const pkg = (name, requiredFixes = 0) => ({ name, tokens: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1 }, over: [], unmeasured: [], requiredFixes })
