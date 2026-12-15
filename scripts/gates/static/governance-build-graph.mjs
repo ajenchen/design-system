@@ -284,8 +284,15 @@ export function validateGovernanceInfrastructureClosure(stages, files = governan
   }
 }
 
+// 同一份 schema 文字只編譯一次(一次 pre-commit 載入 graph 三次、每次三份 schema);每次載入仍對當下讀到的文件跑驗證。
+const compiledSchemaValidators = new Map()
 function validateJsonDocument(document, schema, label) {
-  const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema)
+  const schemaText = JSON.stringify(schema)
+  let validate = compiledSchemaValidators.get(schemaText)
+  if (!validate) {
+    validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema)
+    compiledSchemaValidators.set(schemaText, validate)
+  }
   if (!validate(document)) throw new Error(`${label} schema failure:${(validate.errors || []).map((item) => `${item.instancePath || '/'} ${item.message}`).join('; ')}`)
 }
 

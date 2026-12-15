@@ -11,7 +11,8 @@
  *         一起蓋掉 → 紅;只有 build graph 宣告的生成檔(governance:generate 會重生)可以整份取一邊;
  *         (c) 本機檢查收據(BL-385(2)):草稿的 localChecks 缺、fails / exitCode 不是 0、dirty、base 不是 head 的祖先 → 紅;
  *         交件時 head 不是工作樹的 HEAD、合回時 head 還沒合進來 → 紅(manifest 的 localChecksWaiver 寫理由才略過,照印);
- *         核對者那一半(reviewChecksProblems):manifest 沒寫 reviewChecks、引用實作者收據卻不是同一個 commit、自己的收據有紅 / 早於實作者收據 → 紅
+ *         核對者那一半(reviewChecksProblems):manifest 沒寫 reviewChecks、引用實作者收據卻不是同一個 commit、自己的收據有紅 / 早於實作者收據 → 紅;
+ *         (d) 交件時(--check-draft)工作樹沒接上 commit 前檢查(core.hooksPath 不是 .husky,BL-NEW-3)→ 紅,給 setup-governance-hooks 指令
  *   紅: --selftest 對真實正本與合成草稿、臨時 git repo 逐一造出 b162 合回點實際踩到的形狀(askUser: false、帳本寫未結的編號、
  *       noVisibleChange 只剩 reason、不認得的欄位、整份 JSON.stringify 重寫帳本)與 b161 的整份取 :2(5555f083 那一型),每一種都必須紅並指名
  *   綠: 合格草稿套用後各檢查與套用前相同、重跑不再改動;目標缺口表的佔號跟著換;逐塊解衝突、生成檔整份取一邊、另一邊只改在衝突塊裡
@@ -24,6 +25,7 @@
 //   node scripts/gates/static/merge-point.mjs --check-draft <草稿.json> [--pkg=<包名>]
 //       實作者交件前:形狀照 scripts/schemas/shared-drafts.schema.json,再對這個工作樹在記憶體裡試套(不寫檔)。紅了照訊息改草稿。
 //       另驗本機檢查收據 localChecks(BL-385(2);localChecksProblems):缺 / 有紅 / dirty / 不是這個工作樹的 HEAD → 紅。
+//       另驗這個工作樹接上了 commit 前檢查(hookBindingProblems:core.hooksPath = .husky;git clone 開的副本沒有)→ 沒接上 = 紅。
 //   node scripts/gates/static/merge-point.mjs --apply <manifest.json> [--dry-run] [--no-generate] [--verified-at=<sha>] [--message=<commit 說明檔>]
 //       合回點:manifest = { version, drafts: [{ pkg, path, pending?, localChecksWaiver? }] }(path 相對 manifest 所在資料夾;pending = "<理由>" 只印待補;
 //       localChecksWaiver = "<理由>" 這一份不驗本機檢查收據(協調者自己的草稿、BL-385 之前派工的包),照印出來)。
@@ -421,7 +423,25 @@ export function localChecksProblems(lc, { repo, mode }) {
   return problems
 }
 
-export function runCheckDraft({ repo = ROOT, file, pkg, out = console.log, err = console.error }) {
+// 工作樹的 commit 前檢查(2026-12-15,BL-NEW-3):派工開的副本是 git clone 出來的,不帶 core.hooksPath —— 包內每個 commit 都沒跑
+// .husky/pre-commit(治理重產),漏重產的生成檔要到收據或合回點的 governance:check 才露出來,多一輪重產與 commit。開副本的程式該在
+// checkout 後跑 setup-governance-hooks(governance/memory/reference_auto_mode_sandbox_boundaries.md 第五節早就寫了,副本照樣漏設);
+// 交件檢查是每一包都會跑的程式,在沒接上的工作樹直接紅並給指令,不靠開副本的人記得。
+export const HOOK_SETUP_COMMAND = 'node scripts/tools/setup-governance-hooks.mjs'
+
+/** @returns {string[]} 這個工作樹沒接上 .husky 的 commit 前檢查 → 一則問題(含要跑的指令);接上了 → 空 */
+export function hookBindingProblems(repo) {
+  const top = git(repo, ['rev-parse', '--show-toplevel'])
+  if (!top.ok) throw new InstrumentError(`讀不到 ${repo} 的 git 工作樹根目錄:${top.err.trim()}`)
+  const root = top.out.trim()
+  const configured = git(repo, ['config', '--local', '--get-all', 'core.hooksPath'])
+  if (!configured.ok && configured.status !== 1) throw new InstrumentError(`讀不到 ${root} 的 core.hooksPath:${configured.err.trim()}`)
+  const values = configured.ok ? configured.out.split('\n').filter(Boolean) : []
+  if (values.length === 1 && resolve(root, values[0]) === join(root, '.husky') && existsSync(join(root, '.husky', 'pre-commit'))) return []
+  return [`這個工作樹沒接上 commit 前檢查(core.hooksPath ${values.length ? `= ${values.join('、')}` : '沒設'},應為 .husky,commit 時不會跑 .husky/pre-commit 的治理重產)—— 在工作樹根目錄跑 ${HOOK_SETUP_COMMAND};之前的 commit 沒經它,跑 npm run governance:generate,有生成檔變動就 commit 補上`]
+}
+
+export function runCheckDraft({ repo = ROOT, file, pkg, out = console.log, err = console.error, hookProblems = hookBindingProblems }) {
   let raw
   try { raw = JSON.parse(readFileSync(resolve(file), 'utf8')) } catch (e) { err(`讀不到草稿 ${file}:${e.message}`); return 2 }
   const inputs = repoInputs(repo)
@@ -429,6 +449,7 @@ export function runCheckDraft({ repo = ROOT, file, pkg, out = console.log, err =
   const { sha } = defaultVerifiedAt(repo)
   const res = applyDrafts({ version, drafts: [{ pkg: pkg ?? file, raw }], ...inputs, verifiedAt: sha })
   for (const p of localChecksProblems(raw.localChecks, { repo, mode: 'check-draft' })) res.problems.push(`${pkg ?? file} localChecks:${p}`)
+  for (const p of hookProblems(repo)) res.problems.push(`${pkg ?? file} 工作樹:${p}`)
   out(`=== 共用檔草稿交件檢查(${file};對 ${version} 試套,不寫檔)===`)
   printResult(res, { out, err })
   if (res.problems.length) { err(`草稿 FAIL:${res.problems.length} 項(形狀:${DRAFT_SCHEMA_PATH})`); return 1 }
@@ -797,16 +818,29 @@ async function selftest() {
   expect(ar.code === 2 && ar.said.includes('localChecksWaiver 要寫理由'), 'localChecksWaiver 沒寫理由 → 用法錯(exit 2)')
   // runCheckDraft 端到端(真正本):缺收據 → 1;收據 head = 這個工作樹的 HEAD → 0
   const rootHead = git(ROOT, ['rev-parse', 'HEAD']).out.trim()
-  const checkWith = (draft) => {
+  // 工作樹有沒有接上 commit 前檢查由下一段在臨時 repo 兩面驗;這裡的端到端不看跑 selftest 的那份 checkout(CI 的 checkout 本來就沒設 hooksPath)
+  const checkWith = (draft, hookProblems = () => []) => {
     writeFileSync(join(mdir, 'c.json'), JSON.stringify(draft))
     const said = []
-    const code = runCheckDraft({ repo: ROOT, file: join(mdir, 'c.json'), pkg: 'syn', out: (m) => said.push(m), err: (m) => said.push(m) })
+    const code = runCheckDraft({ repo: ROOT, file: join(mdir, 'c.json'), pkg: 'syn', out: (m) => said.push(m), err: (m) => said.push(m), hookProblems })
     return { code, said: said.join('\n') }
   }
   let cr = checkWith(good)
   expect(cr.code === 1 && cr.said.includes('syn localChecks:沒有 localChecks'), `交件:草稿沒有收據 → 拒收(實得 exit ${cr.code})`)
   cr = checkWith({ ...good, localChecks: buildReceipt({ base: rootHead, head: rootHead, dirty: false, files: 1, results: okRun, exitCode: 0 }) })
   expect(cr.code === 0, `交件:收據 head = 這個工作樹的 HEAD、0 紅 → 收(實得 exit ${cr.code}:${cr.said.split('\n').filter((l) => l.includes('✗')).join(' | ')})`)
+  cr = checkWith({ ...good, localChecks: buildReceipt({ base: rootHead, head: rootHead, dirty: false, files: 1, results: okRun, exitCode: 0 }) }, hookBindingProblems.bind(null, dir))
+  expect(cr.code === 1 && cr.said.includes(`syn 工作樹:`) && cr.said.includes(HOOK_SETUP_COMMAND), `交件:同一份合格草稿,工作樹沒接上 commit 前檢查 → 拒收並給指令(實得 exit ${cr.code})`)
+  // 工作樹的 commit 前檢查(BL-NEW-3):臨時 repo 是 git init 出來的,跟 git clone 開的副本一樣沒有 core.hooksPath
+  const hooked = () => hookBindingProblems(dir)
+  expect(hooked().length === 1 && hooked()[0].includes('沒設') && hooked()[0].includes(HOOK_SETUP_COMMAND), `沒設 core.hooksPath(git clone 開的副本)→ 紅,給 setup 指令(實得 ${hooked().join(' | ')})`)
+  write({ '.husky/pre-commit': '#!/usr/bin/env sh\nexit 0\n' })
+  g('config', 'core.hooksPath', '/dev/null')
+  expect(hooked().length === 1 && hooked()[0].includes('/dev/null'), `core.hooksPath 指到別處(/dev/null)→ 紅並印出現值(實得 ${hooked().join(' | ')})`)
+  g('config', 'core.hooksPath', '.husky')
+  expect(hooked().length === 0, `core.hooksPath = .husky、.husky/pre-commit 在 → 收(實得 ${hooked().join(' | ')})`)
+  g('config', '--unset', 'core.hooksPath')
+  expect(hooked().length === 1, '對照:拿掉設定 → 回到紅')
 
   console.log(fails.length ? `merge-point selftest FAIL:${fails.length} 組不如預期` : 'merge-point selftest PASS')
   return fails.length ? 1 : 0
