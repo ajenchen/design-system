@@ -3845,8 +3845,9 @@ const replayHookKeys = [
   'transcriptRequirement',
   'pathSuffixes',
 ]
-// 路徑結尾宣告的形狀(副檔名,或檔名結尾 + 副檔名如 token-registry.json;與 scripts/lib/replay-path-scope.mjs 同一條規則;
-// 本檔是獨立出貨的 corpus 入口,不 import repo 腳本)。
+// 路徑結尾宣告的形狀(副檔名,或檔名結尾 + 副檔名如 token-registry.json)。本檔是獨立出貨的 corpus 入口,不 import repo 腳本。
+// DS repo 專用:同一條規則的另一份在 scripts/lib/replay-path-scope.mjs,兩份相等由 scripts/tests/lib/test-replay-path-scope.mjs 對;
+// 使用端沒有那兩支,以本行為準(npm run governance:check 用它驗 manifest 的 pathSuffixes)。
 const replayPathSuffixPattern = /^[A-Za-z0-9_-]*\.[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*$/
 const validReplayPathSuffixes = (value) => Array.isArray(value)
   && value.length > 0

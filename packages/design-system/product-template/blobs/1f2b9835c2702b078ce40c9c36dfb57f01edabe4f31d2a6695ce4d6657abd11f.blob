@@ -166,19 +166,20 @@ export async function launchBrowserOrSkip(options = {}, onFailure = {}) {
 export const BROWSER_CLOSE_CAP_MS = 5_000
 
 /**
- * 閘的最後一步:同時關掉這幾個瀏覽器,最多等 capMs;等不到就結束行程(0.1.0-beta.167,prune 草稿 BL-NEW-1 第 1 點「收尾空等」)。
+ * 閘的最後一步:同時關掉這幾個瀏覽器,最多等 capMs;等不到就結束行程(0.1.0-beta.167)。
  *
  * 為什麼:Playwright 的 browser.close() = 送 Browser.close、跟 30 秒(DEFAULT_PLAYWRIGHT_TIMEOUT)賽跑,逾時才 SIGKILL
  *(playwright-core lib/server/browserType.js closeOrKill)。SANDBOX_ARGS 的 --single-process Chromium 收到 Browser.close 不一定結束,
- * 每個關不掉的瀏覽器就讓行程多等 30 秒;那個計時器沒有 unref,不 await 它行程也照樣撐著。escape-and-focus 每格三條 lane 加主瀏覽器
- * 依序關,印完最後一行到行程結束固定多等 60 / 90 秒(= 2 / 3 個 × 30 秒;ci.yml verify-browser-escape-focus-control 檔頭的日誌時間戳)。
+ * 每個關不掉的瀏覽器就讓行程多等 30 秒;那個計時器沒有 unref,不 await 它行程也照樣撐著。一個閘依序關 N 個瀏覽器,印完最後一行後
+ * 最多多等 N × 30 秒(DS repo 專用的實測:escape-and-focus 閘每格三條 lane 加主瀏覽器,固定多等 60 / 90 秒 = 2 / 3 個 × 30 秒)。
  * Playwright 在行程 exit 時對它起的每個瀏覽器 SIGKILL 整個行程群組並清暫存資料夾(lib/server/utils/processLauncher.js 的 exitHandler),
  * 所以判定印完後直接結束是安全的。
  *
  * 規矩:只在判定與輸出都完成後呼叫(放在最外層 finally);呼叫端的 catch 要把非預期例外印出來並設 exitCode = 1,
  * 不能往外丟 —— 這裡的 process.exit 會吞掉 finally 正在傳遞的例外(exit 0 = 假綠)。
  * 全部在時限內關掉 → 回傳 'closed'、不呼叫 exit(行程照以前自然結束)。
- * 兩面:scripts/tests/lib/test-close-browsers-at-exit.mjs
+ * 兩面(DS repo 專用):scripts/tests/lib/test-close-browsers-at-exit.mjs。使用端沒有這支測試:自己的閘同時開多個瀏覽器時同樣放在最外層 finally 呼叫,
+ * 關不掉時會印「· 收尾:N 個瀏覽器 … 秒內沒有全部關掉」,行程以原 exitCode 結束。
  * @param {Array<{ close: () => Promise<unknown> } | null | undefined>} browsers
  * @param {{ capMs?: number, exit?: (code: number | undefined) => void, log?: (line: string) => void }} [options]
  * @returns {Promise<'closed' | 'exited'>}
