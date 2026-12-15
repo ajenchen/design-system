@@ -1,5 +1,7 @@
 // schedule-deferral.mjs —— 「不把該做的往後排」的判定(純函式;BL-NEW-1,目標缺口 G5)。
 //
+// @implements AGENTS.md#自主執行 canonical 「**反 pattern**(禁):「省工」「下次再做」「下個 session」」 sha:ca7e5f2b251f
+//
 // @gate-contract
 //   保證: 待辦正本(governance/backlog/items.json)裡某一項「預定版本」往後移、或從這一版拿掉(改成未排)時,
 //         套用後的 orderReason 必須帶一條「延後理由」,而且理由是三種合格的之一:
@@ -10,15 +12,14 @@
 //   判對象: 待辦正本的差異(交付物)。不讀回覆文字(M37 第十三種形狀)。
 //   紅:   --selftest 造出無理由往後移、理由是假原話、理由指到已完成的項、不在集合的 scope、沿用舊理由 —— 都必須紅並指名哪一項;
 //         合格的三種理由與「往前移 / 沒動 / 新項」必須綠。判定只讀傳進來的兩份正本,不看時間與網路。
-//   預定版本 = orderReason 第一個「排 0.1.0-beta.<N>」(沿用既有欄位與既有寫法,不加欄位;沒有 = 未排)。
+//   預定版本 = orderReason 第一個「排 0.1.0-beta.<N>」(「原排 …」不算,「原排 166,改排 168」讀 168)(沿用既有欄位與既有寫法,不加欄位;沒有 = 未排)。
 // 不改 merge-point.mjs:判定是這裡可 import 的純函式 deferralProblems,由 quotes 包在 merge-point --check-draft / --apply 接上(傳 version、corpusTexts 或 verifyQuote)。
 // 預定版本的唯一讀法 = scheduledVersion(user-review-page.mjs 的 plannedVersion 改 import 它,等 release 包合進來後由 release 包改)。
 // 近親:G-32 / BL-537 管「版本計畫與實際版號對不對得上」(登記);本檔管「該不該排到後面」(理由)。
-// 業界對照(2026-12-15 WebFetch 實讀):
-//   - Wikipedia Change control https://en.wikipedia.org/wiki/Change_control :「a review and approval process is typically required」
-//   - Wikipedia Scope creep https://en.wikipedia.org/wiki/Scope_creep :基礎文件要定義「the methods for changing the scope」,變更要被質疑理由才核可
-//   - Scrum.org What is a Product Backlog https://www.scrum.org/resources/what-is-a-product-backlog :「The Product Owner may influence the Developers by helping them understand and select trade-offs.」(順序由有權者依取捨調整,不是執行者單方決定)
-//   PMI(403)、Atlassian(404 / 無本文)沒讀到,不引。
+// 設計依據:AI 推導(kind c),不是業界一手來源的轉述:把「範圍往後移要有權者核可、有理由」套到本 repo 的待辦正本,
+//   三種理由對應 AGENTS.md#canonical-decision-authority(user 拍板 / human-only)與依賴順序。2026-12-15 實讀的 Wikipedia Change control、
+//   Scope creep、Scrum.org Product Backlog 都不是一手規範來源,且 Scrum.org 那句談的是估大小的取捨、不是排順序,不作依據;PMI 403、Atlassian 404 沒讀到。
+//   待辦:BL-NEW-1 evidence 另記「找一手來源(PMBOK / Scrum Guide 原文)再比對」的追蹤。
 
 export const HUMAN_ONLY_SCOPES = Object.freeze([
   'product-ui-ux-decision', // 產品／UI／UX SSOT 真取捨(user 拍板)
@@ -28,7 +29,7 @@ export const HUMAN_ONLY_SCOPES = Object.freeze([
   'human-legal-account-org-commercial', // 法律／帳號／組織權限／商業承諾
 ])
 
-const SCHEDULE_RE = /排\s*(?:在\s*)?(?:DS\s*)?0\.1\.0-beta\.(\d+)/
+const SCHEDULE_RE = /(?<!原)排\s*(?:在\s*)?(?:DS\s*)?0\.1\.0-beta\.(\d+)/
 const MARK_RE = /延後理由[(（]([^)）]+)[)）][::]\s*([^\n]+)/
 
 export function scheduledVersion(item) {
@@ -39,6 +40,8 @@ export function versionNumber(version) {
   const m = /beta\.(\d+)/.exec(version ?? '')
   return m ? Number(m[1]) : null
 }
+/** human-only 理由要驗這一項自己:user 拍板類(kind user-decision + 同一 scope)、askUser、或 blocked 並寫了 blockedReason。 */
+export const isHumanOnlyItem = (it, scope) => (it.kind === 'user-decision' && it.scope === scope) || it.askUser === true || (it.status === 'blocked' && !!it.blockedReason)
 const isOpen = (it) => it && it.status !== 'done' && it.status !== 'dropped'
 const squash = (s) => String(s).replace(/\s+/g, '').replace(/⏎/g, '')
 
@@ -90,6 +93,7 @@ export function deferrals({ before, after, corpusTexts = [], verifyQuote = null 
     } else if (/^human-?only$/i.test(reason.kind)) {
       const id = reason.body.split(/[\s,,、;;(（]/)[0]
       if (!HUMAN_ONLY_SCOPES.includes(id)) row.problems.push(`scope「${id}」不在 human-only 集合(${HUMAN_ONLY_SCOPES.join('、')})`)
+      else if (!isHumanOnlyItem(a, id)) row.problems.push(`這一項自己不是 human-only 類:要嘛 kind user-decision 且 scope 等於「${id}」、要嘛 askUser true、要嘛 status blocked 並有 blockedReason —— 只寫 scope id 不算`)
     } else row.problems.push(`延後理由種類「${reason.kind}」不認得(user 原話 / 依賴 / human-only)`)
     out.push(row)
   }

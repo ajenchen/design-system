@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
+ * @implements AGENTS.md#自主執行 canonical 「**反 pattern**(禁):「省工」「下次再做」「下個 session」」 sha:ca7e5f2b251f
  * @gate-contract
  *   保證: 待辦正本相對 --base(預設 origin/main)沒有任何一項「預定版本往後移 / 從這一版拿掉」而沒有合格延後理由
  *         (user 原話逐字附出處 / 依賴另一項未完成 / human-only scope);判的是正本的差異,不是回覆文字
  *   紅:   --selftest 對合成正本與真實正本各造一次:無理由往後移、假原話、依賴已完成項、不在集合的 scope、沿用舊理由、
  *         新的未結項沒排版(S2)、verifyQuote 判假 —— 每一種都必須紅;三種合格理由、往前移、沒動必須綠
  *   綠:   沒有往後移,或每一項都帶合格理由
- * 用法: node scripts/gates/static/schedule-deferral.mjs [--base=<rev>] [--status] | --selftest
+ * 用法: node scripts/gates/static/schedule-deferral-gate.mjs [--base=<rev>] [--status] | --selftest
  *   --status 只印(給 release:status 用的同一組行),不擋。結束碼 0 綠 / 1 紅 / 2 用法錯或讀不到。
  * 判定與規則 = scripts/lib/schedule-deferral.mjs(檔頭有業界出處)。合回點由 quotes 包在 merge-point --check-draft / --apply 呼叫同一支 deferralProblems(本檔不改 merge-point.mjs)。
  */
@@ -15,8 +16,7 @@ import { spawnSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
-import { validateBacklog } from '../../generators/backlog.mjs'
-import { corpusTextsFrom, deferralProblems, deferralStatusLines, deferrals } from '../../lib/schedule-deferral.mjs'
+import { corpusTextsFrom, deferralProblems, deferralStatusLines, deferrals, scheduledVersion } from '../../lib/schedule-deferral.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const ITEMS = 'governance/backlog/items.json'
@@ -28,30 +28,34 @@ export function readPair({ root = ROOT, base = 'origin/main' } = {}) {
     return { ok: true, before: JSON.parse(r.stdout), after: JSON.parse(readFileSync(join(root, ITEMS), 'utf8')) }
   } catch (e) { return { ok: false, reason: e.message } }
 }
-const texts = (root) => {
+const texts = (root, after = null) => {
   const files = new Map()
   const ls = spawnSync('git', ['ls-files', 'governance/memory'], { cwd: root, encoding: 'utf8' })
   for (const p of ls.stdout.split('\n').filter(Boolean)) files.set(p, () => { try { return readFileSync(join(root, p), 'utf8') } catch { return '' } })
-  return corpusTextsFrom({ files, readFile: (f) => readFileSync(f, 'utf8') })
+  const extra = after ? after.items.flatMap((i) => (i.source ?? []).map((q) => q.quote)) : []
+  // 套用後正本的 source 也算(這個 PR 才記進正本的 user 原話);新寫進來的 source 本身由 quotes 包的判準(verifyQuotesAgainstTranscripts)把關
+  return [...corpusTextsFrom({ files, readFile: (f) => readFileSync(f, 'utf8') }), ...extra]
 }
 
 /** release:status 用:不丟錯,讀不到 = 一行量不到。 */
 export function scheduleDeferralStatus({ root = ROOT, base = 'origin/main' } = {}) {
   const pair = readPair({ root, base })
   if (!pair.ok) return [`   ⚠️ 排程往後移:量不到(${pair.reason})`]
-  return deferralStatusLines({ before: pair.before, after: pair.after, corpusTexts: texts(root) })
+  return deferralStatusLines({ before: pair.before, after: pair.after, corpusTexts: texts(root, pair.after) })
 }
 
 function run({ base }) {
   const pair = readPair({ base })
   if (!pair.ok) { console.error(`排程往後移 儀器失效:${pair.reason}`); return 2 }
-  const probs = deferralProblems({ before: pair.before, after: pair.after, corpusTexts: texts(ROOT) })
+  const probs = deferralProblems({ before: pair.before, after: pair.after, corpusTexts: texts(ROOT, pair.after) })
   if (probs.length) { for (const p of probs) console.error(`  ✗ ${p}`); console.error(`排程往後移 FAIL:${probs.length} 項`); return 1 }
   console.log('排程往後移 PASS(沒有無理由往後移的項)')
   return 0
 }
 
 async function selftest() {
+  // validateBacklog(→ ajv)只在 selftest 動態 import:release-orchestrator 靜態 import 本檔,hooks 測試把 import 鏈照抄進沒有 node_modules 的夾具(靜態拉進 ajv 會 ERR_MODULE_NOT_FOUND)
+  const { validateBacklog } = await import('../../generators/backlog.mjs')
   const fails = []
   const expect = (cond, label) => { console.log(`${cond ? '✓' : '✗'} ${label}`); if (!cond) fails.push(label) }
   // 合成編號寫成 BL~9xx、進正本前換成 BL-9xx(寫成 BL-9xx 會被 governance:check 當成「指向不存在的待辦」)
@@ -65,7 +69,7 @@ async function selftest() {
     mk('BL~903', '排 0.1.0-beta.168', { status: 'done' }),
     mk('BL~904', '未排'),
   ] })
-  const move = (id, orderReason, status) => { const d = base(); const it = d.items.find((i) => i.id === fx(id)); it.orderReason = fx(orderReason); if (status) it.status = status; return d }
+  const move = (id, orderReason, status, extra = {}) => { const d = base(); const it = d.items.find((i) => i.id === fx(id)); it.orderReason = fx(orderReason); if (status) it.status = status; Object.assign(it, extra); return d }
   const probs = (after, corpusTexts = []) => deferralProblems({ before: base(), after, version: '0.1.0-beta.167', corpusTexts })
   const red = (after, label, needle, texts) => { const p = probs(after, texts); return expect(p.length === 1 && p[0].startsWith(fx('BL~9')) && (!needle || p[0].includes(needle)), `紅並指名:${label}(實得 ${p[0]?.slice(0, 90) ?? '無'})`) }
   const green = (after, label, texts) => { const p = probs(after, texts); expect(p.length === 0, `綠:${label}(實得 ${p[0]?.slice(0, 90) ?? '無'})`) }
@@ -84,7 +88,12 @@ async function selftest() {
   const newR = structuredClone(oldR); newR.items[0].orderReason = fx('排 0.1.0-beta.168;延後理由(依賴):BL~901')
   expect(deferralProblems({ before: oldR, after: newR }).length === 1, '紅:沿用舊理由一字不差、只把版號往後改')
   green(move('BL~900', '排 0.1.0-beta.168。延後理由(依賴):BL~901'), '依賴未完成的另一項')
-  green(move('BL~900', '排 0.1.0-beta.168。延後理由(human-only):human-billing'), 'human-only scope 在集合')
+  red(move('BL~900', '排 0.1.0-beta.168。延後理由(human-only):human-billing'), 'scope 在集合但這一項自己不是 human-only 類', '自己不是 human-only')
+  green(move('BL~900', '排 0.1.0-beta.168。延後理由(human-only):human-billing', null, { askUser: true }), 'human-only scope 在集合、這一項 askUser')
+  green(move('BL~900', '排 0.1.0-beta.168。延後理由(human-only):product-ui-ux-decision', null, { kind: 'user-decision', scope: 'product-ui-ux-decision' }), 'human-only:user-decision 且 scope 相同')
+  // 預定版本讀法:「原排」不算、「改排」才算(讀法錨點)
+  expect(scheduledVersion({ orderReason: '原排 0.1.0-beta.166,改排 0.1.0-beta.168' }) === 168, '讀法:「原排 166,改排 168」讀 168')
+  expect(scheduledVersion({ orderReason: '排 0.1.0-beta.166(表格版改為 167)' }) === 166, '讀法:「排 166(表格版改為 167)」讀 166')
   green(move('BL~900', `排 0.1.0-beta.168。延後理由(user 原話):「${Q}」(出處:session x 第 56 則)`), '真原話(在套用前正本 source)')
   green(move('BL~900', '排 0.1.0-beta.168。延後理由(user 原話):「逐字稿裡才有的這一句話」(出處:session y)'), '真原話(在本 session 逐字稿)', ['他說:逐字稿裡才有的這一句話。'])
   green(move('BL~900', '排 0.1.0-beta.166'), '往前移不受限')
@@ -96,7 +105,13 @@ async function selftest() {
   green(added('不排', { status: 'done' }), '新項已做完不用排')
   red(added('發現,不排版'), '新的未結項沒排版也沒理由(S2)', '新的未結項')
   green(added('不排。延後理由(依賴):BL~901'), '新的未結項沒排版但帶合格依賴')
-  green(added('不排。延後理由(human-only):product-ui-ux-decision'), '新的未結項沒排版但帶 human-only scope')
+  green(added('不排。延後理由(human-only):product-ui-ux-decision', { kind: 'user-decision', scope: 'product-ui-ux-decision' }), '新的未結項沒排版但帶 human-only scope')
+  // CI 路徑:這個 PR 才記進正本的 user 原話(在套用後的 source、不在套用前)算真的;沒記進任何 source 的仍是假的
+  const newQuote = '這一版才新記進正本的一句使用者原話'
+  const withSrc = move('BL~900', `排 0.1.0-beta.168。延後理由(user 原話):「${newQuote}」(出處:session z)`)
+  withSrc.items.find((i) => i.id === fx('BL~902')).source.push({ date: '2026-12-15', quote: newQuote, ref: 'z' })
+  expect(deferralProblems({ before: base(), after: withSrc }).length === 1, '紅:沒把套用後 source 算進比對 → 這一版新記的真原話判假(對照組:讀者看到的缺陷)')
+  expect(deferralProblems({ before: base(), after: withSrc, corpusTexts: withSrc.items.flatMap((i) => (i.source ?? []).map((q) => q.quote)) }).length === 0, '綠:把套用後 source 算進比對(gate 的 texts(root, after))→ 真原話判真')
   // verifyQuote 可由 quotes 包接進來(P6):它說不是真的 → 即使子字串比對會過也紅
   const realQuote = move('BL~900', `排 0.1.0-beta.168。延後理由(user 原話):「${Q}」(出處:session x)`)
   expect(deferralProblems({ before: base(), after: realQuote, verifyQuote: () => false }).length === 1, '紅:verifyQuote 判不是真的(quotes 包的判準優先)')
@@ -125,7 +140,8 @@ async function selftest() {
       return validateBacklog(d, schema).length - baseErrors
     }
     expect(extraErrors({ orderReason: '排 0.1.0-beta.167' }) === 0, '綠:engineering 項帶「排 0.1.0-beta.N」(schema 收)')
-    expect(extraErrors({ orderReason: '不排。延後理由(依賴):' + eng.id }) === 0, '綠:engineering 項帶「延後理由(種類):…」(schema 收)')
+    expect(extraErrors({ orderReason: '延後理由(依賴):' + eng.id }) === 0, '綠:engineering 項帶「延後理由(種類):…」(schema 收)')
+    expect(extraErrors({ orderReason: 'AI 覺得之後再做(原排 0.1.0-beta.166)' }) > 0, '紅:「AI 覺得之後再做(原排 0.1.0-beta.166)」沒錨定開頭也不准(schema pattern 錨定開頭)')
     expect(extraErrors({ orderReason: '發現,不排版' }) > 0, '紅:engineering 項 orderReason 寫別的說法(schema 擋)')
     expect(extraErrors({ orderReason: '排 0.1.0-beta.167', order: 5 }) > 0, '紅:engineering 項帶 order(仍不准,免得冒充 user 視圖)')
   } else expect(false, `真實正本讀不到:${pair.reason}`)
