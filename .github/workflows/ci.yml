@@ -526,8 +526,9 @@ jobs:
           # 兩面的判定都在這支(14 題)。以前只登記在夜間 harness,PR 上沒有任何東西跑它,改壞鏡像或官方那條都要隔天才紅。
           # 不連網(注入的假函式 + 本機假鏡像),約 1 秒;連網的端到端在 verify-fresh-consumer job。
           node --test scripts/tests/lib/test-npm-registry-mirror.mjs
-          # 共用安裝驗證的純函式(2026-12-14,0.1.0-beta.164 BL-514 / BL-516):參數、四種模式、CI 步驟讀法、隔離探針判定、出口代理的放行 / 拒絕
-          #(本機起一個攔截式代理兩面量),不連網、不需要 sudo;真斷網的端到端在 verify-fresh-consumer 的八格。
+          # 共用安裝驗證的純函式(2026-12-14,0.1.0-beta.164 BL-514 / BL-516;0.1.0-beta.166 BL-541 / BL-525 兩種環境):參數、兩種模式、
+          # CI 步驟讀法與每種形狀跑哪幾步、隔離探針判定與反面、governance:check 不重跑的判定(真的 git 工作樹兩面),不連網、不需要 sudo;
+          # 真斷網的端到端在 verify-fresh-consumer 的四格。
           node --test scripts/tests/lib/test-registry-install-verification.mjs
           # 測試用靜態伺服器收尾不等連線排空(0.1.0-beta.167 BL-519):sandboxed-verify-browser 的 close() 在還有 preconnect /
           # 送到一半的連線時時限內回來,只呼叫 server.close() 的對照組逾時。本機 127.0.0.1、不連網,約 4 秒。
@@ -4363,12 +4364,9 @@ jobs:
   verify-fresh-consumer:
     # 發布前從「本 commit 打包好的 npm 套件」建全新專案(BL-220,user 2026-12-03「要確保 npm package 也能正常建置等價環境」)。
     # 2026-12-14(0.1.0-beta.164,BL-514 第 1、2 點 + BL-516 第 7–9 點):改跑共用安裝驗證 scripts/lib/registry-install-runner.mjs
-    #(產品與設計系統同一支;模式、對照組、真斷網做法、限制都寫在它的檔頭,本註解不重述)。四種 registry 形狀 × 全新 / 升級 = 八格,
-    # 每格各自的 check run,timeout 各 25 分(全 workflow 上限)。
-    # 每格估值(估計,未量;第一次 CI 讀回後改成實測):準備(checkout + 安裝依賴 + 下載 artifact)約 2 分;
-    #   全新:init + 鎖檔 + setup:all + 這個 repo 自己的 CI 步驟(governance:check / typecheck / lint:imports / build;封閉格另補 build-storybook)
-    #   + 對照組,約 8–14 分;升級:上一版建 base + 升級交易 + 升級後 CI 步驟,約 10–16 分。
-    #   舊的單一 job(全新 + 升級 dry-run 兩支)實測 2.3–3.3 分(run 47537436424 / 47528992749 / 47514808291),但它不跑 CI 步驟、不斷網。
+    #(產品與設計系統同一支;模式、對照組、真斷網做法、限制都寫在它的檔頭,本註解不重述)。0.1.0-beta.166(BL-541):兩種環境
+    #(一般網路 https-open / 只經 http registry、此外斷網 http-closed)× 全新 / 升級 = 四格,每格各自的 check run,timeout 各 25 分。
+    # 實測(0.1.0-beta.164 八格,main run 49452203349):每格 1.8–4.1 分、合計 24.3 分;四格的估值與量法見 0.1.0-beta.166 的帳本條目。
     # matrix 讓每格的 check run 名變成「<名稱> (<mode>, <round>)」(scripts/lib/ci-full-suite.mjs expectedCiJobNames)。名稱 2026-12-15 縮短:
     # 原名接上最長一格是 107 bytes,GitHub 截成 97 bytes +「...」、兩對截完同名,release:auto 因此判不出全套(GITHUB_JOB_NAME_MAX_BYTES;BL-514)。
     name: Verify fresh consumer(packed release → setup:all → build)
@@ -4378,7 +4376,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [https-auth, http-closed, official-direct, official-proxy]
+        mode: [https-open, http-closed]
         round: [fresh, upgrade]
     steps:
       - name: Checkout reviewed source
@@ -4395,7 +4393,8 @@ jobs:
           node-version-file: .node-version
           cache: npm
 
-      # 每格第一步:只建命名空間、跑探針、拆掉 —— 隔離不成立就在一分鐘內儀器失效,不花後面的時間。
+      # 每格第一步:只建命名空間、跑探針(含反面:同一組目標在連得到外網的主機端跑必須判不成立)、拆掉 —— 隔離不成立就在一分鐘內
+      # 儀器失效,不花後面的時間。一般網路那一格本身不隔離,量的是對照組 (offline) 要用的命名空間。
       # 模式直接寫 matrix 值(matrix 是這份檔裡的字面清單,不是外部輸入):這一步只在 Linux + 免密碼 sudo 的 CI 機器跑得起來,
       # 本機照 CI 跑檢查(ci-steps-for-changes --run)以 ${{ 認出它只在 CI,不在 macOS 上量出一個必然的儀器失效。
       - name: Isolation self-check

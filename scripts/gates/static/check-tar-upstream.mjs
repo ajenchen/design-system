@@ -103,7 +103,7 @@ export function judgeTarUpstream({
       const fix = parseVersion(row?.fix)
       if (!fix || fix[0] !== 7) continue
       if (compareVersions(row.fix, overlayVersion) <= 0) {
-        // 現行修補層已含這個修正 → 這一列在現行修補層上不再被報出;留在本版清單會讓發布後對照組 (f) 拿掉它也不紅(BL-194)
+        // 現行修補層已含這個修正 → 這一列在現行修補層上不再被報出;留在本版清單會讓共用安裝驗證的對照組 (a)(原發布後對照組 (f))拿掉它也不紅(BL-194)
         findings.push({ kind: 'stale-accepted-row', detail: `${ghsa} 的修正版 ${row.fix} 不高於現行修補層 ${overlayVersion}(受影響 ${row.range})—— 這一列不再被報出,移到 TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS` })
         continue
       }

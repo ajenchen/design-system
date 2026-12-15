@@ -118,7 +118,7 @@ evidence gap 並交 canonical owner；若補值會創造產品／UI／UX SSOT �
 
 ### Phase 0 — Setup + evidence gate
 
-1. 讀 `AGENTS.md` 與 `packages/design-system/ds-canonical/rules/ui-development.md`(最新 token / 最新 layout primitive 規則);provider view 只用於 discovery,不能反向當 authority
+1. 讀 `AGENTS.md` 與 `packages/design-system/ds-canonical/rules/ui-development.md`「建立 UI 前必讀」(最新 token / 最新 layout primitive 規則);provider view 只用於 discovery,不能反向當 authority
 2. 依 Evidence preflight 從 frozen scope／changed paths、Layer-A report 與 registry 定 target。
 3. 取得或自行 capture screenshot，並綁定同一份 viewport／density／theme／size manifest；
    缺 evidence 時依上節 fail closed，不把工程查找工作轉交 user。
@@ -151,7 +151,7 @@ evidence gap 並交 canonical owner；若補值會創造產品／UI／UX SSOT �
 <absolute-git-dir>/governance-runtime/evidence/visual/manual-audit/{YYYYMMDD}-{component}-visual-audit.md
 ```
 
-寫入前必須以 `node scripts/lib/governance-runtime-evidence.mjs --repo-root "$PWD" --path "visual/manual-audit/{filename}" --prepare-file` 取得經驗證的 exact destination;不得自行推導 `.git` 路徑,不得寫 provider home。
+寫入前必須以 `node scripts/lib/governance-runtime-evidence.mjs --repo-root "$PWD" --path "visual/manual-audit/{filename}" --prepare-file`(DS repo 專用;使用端沒有這支,改用 `git rev-parse --absolute-git-dir` 取得 git 資料夾,在它底下建 `governance-runtime/evidence/visual/manual-audit/` 再寫入)取得經驗證的 exact destination;不得自行推導 `.git` 路徑,不得寫 provider home。
 
 **檔名規則**:同一天同元件多次跑 → 加 `-v2` / `-v3`。`{component}` 用 kebab-case(對齊專案慣例),例:`20260421-date-picker-visual-audit.md`。
 
@@ -251,8 +251,8 @@ FAIL 項摘要:
 
 ## 相關
 
-- `packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md` — 全 dim code/spec audit(per design-system-audit SSOT);本 skill 是其 pixel-level 補位
+- `packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md` — 全 dim code/spec audit(per design-system-audit SSOT);本 skill 是其 pixel-level 補位(DS repo 專用;使用端的全面稽核用 `/product-ui-audit`)
 - `packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md` — consumer UI 對 DS 消費 audit(code 層),不處理視覺
-- `packages/design-system/ds-canonical/skills/component-quality-gate/SKILL.md` — 元件合入 DS 前的 35 項 checklist;Ship phase 可 chain 本 skill
+- `packages/design-system/ds-canonical/skills/component-quality-gate/SKILL.md` — 元件合入 DS 前的 35 項 checklist;Ship phase 可 chain 本 skill(DS repo 專用;使用端的元件用 `/product-ui-audit` 稽核)
 - `packages/design-system/ds-canonical/references/ui-dev-rules.md` `# 同 flex 列的互動 slot 幾何鐵律` — 本 skill checklist #3 的主要 canonical 來源
 - `packages/design-system/ds-canonical/rules/ui-development.md`「建立 UI 前必讀」 → layout primitive / token spec 清單 — 本 skill「合格標準」的對照錨

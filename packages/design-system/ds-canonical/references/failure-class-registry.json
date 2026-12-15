@@ -2105,7 +2105,7 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/rules/ui-development.md#建立 UI 前必讀",
-   "sha": "a72eb75e48eb",
+   "sha": "937712201526",
    "reason": "建 UI 前的閱讀清單與自我檢查(該讀哪些 spec、先找既有 primitive);個別手刻樣式由各自的閘管,這段本身是閱讀順序,沒有確定性條件"
   },
   {
@@ -2764,6 +2764,15 @@
     "path": "scripts/lib/defense-health.mjs",
     "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
    }
+  },
+  "scripts/generators/build-fork-governance.mjs#PENDING_CONSUMER_POINTERS": {
+   "kind": "shrink-only",
+   "expires": "2027-01-14",
+   "why": "出貨面指到、別包正在改的 DS 文件指標(0.1.0-beta.167 S1,協調者 2026-12-15 派:performance-audit 兩個指標歸 govdocs 包);那一行標成「DS repo 專用」或改掉後，這裡的那一筆會紅「待別包修的指標已不存在」,合回時刪;到期日是 AI 推導的 30 天(預期 0.1.0-beta.167 合回就清空),不是 user 定的;到期時 release:status 合併前停，屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
   }
  },
  "frozenListSources": {
@@ -3002,6 +3011,14 @@
     "packages/design-system/src/tokens/token-registry.json#known.productWrites",
     "packages/design-system/src/tokens/token-registry.json#known.unread"
    ]
+  },
+  "scripts/generators/build-fork-governance.mjs": {
+   "lists": [
+    "scripts/generators/build-fork-governance.mjs#PENDING_CONSUMER_POINTERS"
+   ]
+  },
+  "scripts/tests/test-fork-governance.mjs": {
+   "why": "測試標題「pending 那一筆已不存在 → 紅(只准縮)」說的是 build-fork-governance.mjs 的 PENDING_CONSUMER_POINTERS,本檔沒有自己的名單"
   }
  }
 }

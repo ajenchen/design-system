@@ -394,7 +394,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.ok(workflow.jobs.verify.needs.includes(upstream), `${upstream} 要在 fan-in 的 needs`)
     // 2026-12-03:verify-fresh-consumer(BL-220)是新 job、不是拆出來的 —— 真連 registry 裝全新專案 + setup:all + 一個依賴檢查對照組,
     // 給 25(全 workflow 上限,見下方 <= 25 斷言);它的實測時間記在 ci.yml 該 job 檔頭。
-    // 2026-12-14(0.1.0-beta.164,BL-514 / BL-516):改成共用安裝驗證的 matrix(四種 registry 形狀 × 全新 / 升級),**每格**上限 25
+    // 2026-12-14(0.1.0-beta.164,BL-514 / BL-516):改成共用安裝驗證的 matrix(registry 形狀 × 全新 / 升級;0.1.0-beta.166 起兩種環境 = 四格),**每格**上限 25
     //(job 的 timeout-minutes 套在每一格;下方 freshConsumerMatrixProblems 另驗形狀與每格上限,弄壞必紅);
     // 候選改由新 job pack-release-candidate 打包一次、artifact 傳給每一格(15:build:lib + dogfood + 打包)。
     const expectedTimeout = SLOW_BROWSER_JOBS.has(upstream) || upstream === 'verify-fresh-consumer' ? 25 : 15

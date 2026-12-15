@@ -13,16 +13,16 @@
  *   保證: --pack-only:照 release.yml「Pack the exact three-package release train」打出三個套件(同一支鎖檔釘的 npm、同一組參數),
  *         外加一份 SHA512SUMS(`sha512sum` 格式:<hex>  <檔名>,每個 .tgz 一行)並印在 job summary —— CI 的打包 job 把這個資料夾上傳成 artifact,
  *         共用驗證的每一格與下游(TT 的 workspace)都從 artifact 下載同一份位元組,不各自重打。
- *         --published / --latest-published:npm registry 上的 exact 版號(三個套件)在空資料夾以一般網路建全新專案 → setup:all → build,
- *         對照組 (e)(f)(下方)照預期紅;讀不到那一版就有上限的重試等傳播。真斷網、官方直連 / 經代理的發布後回合在共用驗證的 --published
- *        (verify-published-consumer.yml 另一個 job)。
+ *         --published / --latest-published(0.1.0-beta.167 起只等傳播,BL-NEW-1):npm registry 上的 exact 版號(三個套件)讀得到、
+ *         tarball 拿得到且位元組 = registry 公布的 integrity;讀不到就有上限的重試等傳播。讀得到之後的全新專案(npm exec init → 那個 repo
+ *         自己的 CI 步驟 → 對照組 offline / (c) / (a) / (e))由 verify-published-consumer.yml 同一個 job 的下一步(共用驗證 --published)接手;
+ *         0.1.0-beta.166 以前本檔自己再建一次全新專案 → setup:all → build + 對照組 (e)(f),與共用驗證重複(兩支都不是對方的子集:
+ *         等傳播與 exit 3 分類、version output、排程最新版留在本檔,(e) 搬進共用驗證,其餘只留共用那一支)。
  *   紅: --pack-only:沒先 build:lib、某個套件打出來不是恰好一個 tgz = 儀器失效(exit 2)。
- *       --published:對照組 (e) 網址改 ftp://(每一版都擋的 scheme)→ GOV-NPM-REGISTRY-001、(f) 拿掉那一版消費端副本裡現在放行的豁免列
- *      (exposure-0 與還沒到期的 accepted-risk)→ 依賴檢查擋、指名的 not-in-allowlist 全在拿掉的列裡;任一沒紅 = exit 1。
- *       npm 上一直讀不到那一版(複寫傳播)= exit 3,與「裝了但壞」分開。
+ *       --published:讀得到之後 npm view / npm pack 失敗(不是傳播中)或 tarball 位元組 ≠ registry 公布的 integrity = exit 1;
+ *       npm 上一直讀不到那一版(複寫傳播)= exit 3,與「壞」分開;連不上網路 = exit 2(儀器失效,不指控套件)。
  *   綠: --pack-only:三個 tgz + SHA512SUMS 三行,與檔案逐一相符(寫完立刻重讀重算)。
- *       --published:三個套件那一版在 npm 讀得到(有上限的重試等傳播)、鎖檔兩個 @qijenchen 套件的 integrity = registry 公布的值、
- *       setup:all 與 build 通過、兩個對照組照預期紅。
+ *       --published:三個套件那一版在 npm 讀得到、tarball 拿得到(都有上限的重試等傳播)、位元組 = registry 公布的 integrity。
  *
  * 為何存在(user 2026-12-03:「要確保 npm package 也能正常建置等價環境」):tar 新公告讓下游 setup:all 紅,DS 的 CI 卻全綠 ——
  * 發布前沒有任何一道真的「打包 → 全新專案 → 真 npm 安裝 → setup:all(含依賴安全檢查)→ build」。
@@ -35,8 +35,8 @@
  *   - 發布後:.github/workflows/verify-published-consumer.yml 由 release:auto 以 exact 版號派工;release-orchestrator.mjs 讀它的結論,
  *     沒過 = readback 未完成(infra/governance/release-workflow.json readback 的 npm-exact-version-fresh-consumer)。
  *   - 每天:同一個 workflow 排程對 npm 上最新發布的那一版(latest / beta 通道較新者)跑,紅了開 issue —— 抓「發版之間才出現的安全公告擋住下游 setup:all」(tar 那次)。
- *   - 等傳播:publish 成功不等於全新安裝讀得到(registry 複寫與 CDN);npm view / pack / 建鎖檔遇到 E404 / ETARGET / 讀不到那一版,
- *     每 30 秒重試到 --propagation-timeout-minutes(預設 20)。期限到仍讀不到 = exit 3「還沒傳播到」;讀得到之後任何一步失敗 = exit 1「裝了但壞」。
+ *   - 等傳播:publish 成功不等於全新安裝讀得到(registry 複寫與 CDN);npm view / pack 遇到 E404 / ETARGET / 讀不到那一版,
+ *     每 30 秒重試到 --propagation-timeout-minutes(預設 20)。期限到仍讀不到 = exit 3「還沒傳播到」;讀得到之後任何一步失敗 = exit 1「壞」。
  *     參照:@octorelease/npm 發布後驗新版裝得起來、Flavio Copes「publish 成功不是最終證明,從 npm 全新安裝才是」(建議 CI 重試)。
  *
  * 退出碼:0 = 全綠;1 = 任何一步不如預期;2 = 儀器失效 —— 不讀成通過;3 = (--published)等複寫傳播的期限內 npm 一直讀不到那一版。
@@ -52,9 +52,8 @@ import { createHash } from 'node:crypto'
 import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { compareReleaseVersions } from '../../lib/consumer-control-plane-policy.mjs'
-import { extractNpmTarball } from '../../tests/test-product-template-init.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import {
   InstrumentFailure,
@@ -69,10 +68,6 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const NPM_CLI = join(REPO_ROOT, 'node_modules/npm/bin/npm-cli.js')
 // release.yml「Pack the exact three-package release train」的三個套件,順序照該步驟。
 const RELEASE_PACKAGES = Object.freeze(['packages/design-system', 'packages/storybook-config', 'packages/governance'])
-// 消費端專案一定會裝到的兩個(範本 package.json dependencies);governance 套件也由鏡像供應,有裝到就同樣核對位元組。
-const REQUIRED_CONSUMER_PACKAGES = Object.freeze(['@qijenchen/design-system', '@qijenchen/storybook-config'])
-const BOOTSTRAP_LIB = 'scripts/lib/governance-dependency-bootstrap.mjs'
-const REGISTRY_CONFIG = 'governance/npm-registry.json'
 const MINUTE = 60_000
 
 // 與共用驗證同一個類別:lib 的 withoutDispositionRows 丟的儀器失效也走 exit 2。
@@ -81,7 +76,6 @@ const instrument = (message) => { throw new InstrumentError(message) }
 const failures = []
 const fail = (message) => { failures.push(message); console.error(`❌ ${message}`) }
 const sha512 = (bytes) => `sha512-${createHash('sha512').update(bytes).digest('base64')}`
-const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const tail = (text, lines = 60) => String(text || '').split('\n').slice(-lines).join('\n')
 
 const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/
@@ -147,34 +141,6 @@ function packReleaseTrain(packDir, logDir, env) {
   return packed
 }
 
-function lockAssertions(consumer, registry, packed, source = '本 commit 打包') {
-  const lock = JSON.parse(readFileSync(join(consumer, 'package-lock.json'), 'utf8'))
-  const outside = Object.entries(lock.packages || {})
-    .filter(([, entry]) => entry?.link !== true && typeof entry?.resolved === 'string' && !entry.resolved.startsWith(registry))
-    .map(([key, entry]) => `${key} → ${entry.resolved}`)
-  if (outside.length) fail(`鎖檔有 ${outside.length} 筆 resolved 不在 ${registry} 底下(前 5 筆):\n  ${outside.slice(0, 5).join('\n  ')}`)
-  const resolvedCount = Object.values(lock.packages || {}).filter((entry) => entry?.link !== true && typeof entry?.resolved === 'string').length
-  if (resolvedCount < 50) instrument(`鎖檔只有 ${resolvedCount} 筆 resolved(全新專案應有數百筆)—— 不是真的安裝結果`)
-  for (const item of packed) {
-    const entry = lock.packages?.[`node_modules/${item.name}`]
-    if (!entry) {
-      if (REQUIRED_CONSUMER_PACKAGES.includes(item.name)) fail(`鎖檔沒有 node_modules/${item.name}`)
-      continue
-    }
-    const expectedResolved = `${registry}${item.name}/-/${item.name.split('/').at(-1)}-${item.version}.tgz`
-    if (entry.version !== item.version) fail(`鎖檔 ${item.name} 版號 ${entry.version} ≠ ${source}的 ${item.version}`)
-    if (entry.resolved !== expectedResolved) fail(`鎖檔 ${item.name} resolved ${entry.resolved} ≠ ${expectedResolved}`)
-    if (entry.integrity !== item.integrity) fail(`鎖檔 ${item.name} integrity ≠ ${source}的位元組(裝到的不是這次的套件)`)
-  }
-  console.log(`· 鎖檔 ${resolvedCount} 筆 resolved 全在 ${registry} 底下;${packed.filter((item) => lock.packages?.[`node_modules/${item.name}`]).map((item) => item.name).join(' / ')} 的 integrity = ${source}的位元組`)
-}
-
-function assertCleanWorktree(consumer, label) {
-  const status = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: consumer, encoding: 'utf8' })
-  if (status.status !== 0) instrument(`git status 失敗:${status.stderr}`)
-  if (status.stdout.trim()) fail(`${label}後消費端 worktree 不乾淨:\n${status.stdout}`)
-}
-
 /** SHA512SUMS 的內容(`sha512sum` / `shasum -a 512 -c` 讀得懂的格式:<小寫 hex>  <檔名>,照檔名排序、結尾換行)。 */
 export function sha512sumsText(files) {
   return [...files].sort((a, b) => a.name.localeCompare(b.name)).map((file) => `${createHash('sha512').update(file.bytes).digest('hex')}  ${file.name}`).join('\n') + '\n'
@@ -238,8 +204,8 @@ export function newestFromDistTags(json) {
   return candidates.sort(compareReleaseVersions).at(-1) ?? null
 }
 
-// 對照組 (f) 的選列與拿列(selectAdvisoryControlRows / withoutDispositionRows)住在 scripts/lib/registry-install-verification.mjs,
-// 共用驗證的對照組 (a) 用同一支;沿革(0.1.0-beta.160 N13、BL-194 採「升版時把不再被報出的列移出清單」)寫在那裡。
+// 原對照組 (f)(拿掉放行中的豁免列 → 依賴檢查擋)= 共用驗證的對照組 (a),選列與拿列住在 scripts/lib/registry-install-verification.mjs
+// (selectAdvisoryControlRows / withoutDispositionRows;沿革 0.1.0-beta.160 N13、BL-194 寫在那裡)。0.1.0-beta.167 起本檔不再自己跑。
 
 function npmRead(label, args, env, logDir) {
   return run(label, process.execPath, ['--', NPM_CLI, ...args, `--registry=${OFFICIAL_REGISTRY}`], { cwd: tmpdir(), env, timeoutMs: 3 * MINUTE, logDir })
@@ -276,14 +242,20 @@ export function resolveLatestPublished(env = process.env, logDir = undefined) {
   return newest
 }
 
+/**
+ * 發布後模式(0.1.0-beta.167 起只剩「等傳播」;BL-NEW-1:與共用安裝驗證重複的全新專案、setup:all、build、對照組 (f) 只留共用那一支,
+ * (e) 搬進共用驗證的發布後對照組):三個套件那一版在 npm 讀得到(npm view 的 integrity)、從 registry 拿得到 tarball(npm pack)、
+ * 拿到的位元組 = registry 公布的 integrity。三步都有上限的重試等傳播;期限到仍讀不到 = NotPropagatedError(exit 3「還沒傳播到」)。
+ * 讀得到之後任何一步不對(別的錯、位元組不符)= 失敗(exit 1「壞」);連不上網路 = 儀器失效(exit 2,不指控套件)。
+ * 讀得到之後的全新專案(README 那一行 npm exec init → 那個 repo 自己的 CI 步驟 → 對照組)由同一個 workflow job 的下一步
+ * scripts/lib/registry-install-runner.mjs --published 接手(它讀這裡寫出的 version output)。
+ */
 async function mainPublished(options) {
   if (!lstatSync(NPM_CLI, { throwIfNoEntry: false })?.isFile()) instrument('node_modules/npm 不在:先跑 npm run setup:dependencies')
   const scratch = realpathSync(mkdtempSync(join(realpathSync(tmpdir()), 'published-consumer-')))
   const packDir = join(scratch, 'pack')
-  const extractDir = join(scratch, 'extract')
   const logDir = join(scratch, 'logs')
-  const consumer = join(scratch, 'consumer')
-  for (const dir of [packDir, extractDir, logDir]) mkdirSync(dir)
+  for (const dir of [packDir, logDir]) mkdirSync(dir)
   console.log(`暫存資料夾:${scratch}`)
   // 全新的 npm 快取、不帶 CI 的 npm_config_*:不吃這台機器先前裝過的任何東西。官方 registry,不設鏡像。
   const consumerEnv = {
@@ -293,99 +265,39 @@ async function mainPublished(options) {
   const version = options.latestPublished ? resolveLatestPublished(consumerEnv, logDir) : options.published
   publishedTarget = version
   const targets = PUBLISHED_PACKAGES.map((name) => `${name}@${version}`)
-  console.log(`· 對象:npm 上的 ${PUBLISHED_PACKAGES.map((name) => `${name}@${version}`).join(' / ')}`)
+  console.log(`· 對象:npm 上的 ${targets.join(' / ')}`)
   const deadline = Date.now() + options.propagationMinutes * MINUTE
+  // 連不上網路不是「還沒傳播到」也不是「壞」:檢查本身沒跑完(M32 第四題:指控不存在的問題比沉默更貴)
+  const unlessOffline = (what, output) => { if (isNetworkFailure(output)) instrument(`${what} 連不上網路(不是通過,也不能判成壞):\n${tail(output, 12)}`) }
   try {
-    // 1. 三個套件那一版在 npm 讀得到(等傳播),拿 registry 公布的 integrity
-    const published = []
     for (const name of PUBLISHED_PACKAGES) {
+      // 1. 那一版在 npm 讀得到,拿 registry 公布的 integrity(npm view 對不存在的版號是 exit 0、空輸出 → 也算傳播中)
       const view = untilPropagated(`${name}@${version}`, deadline, (attempt) => {
         const step = npmRead(`npm view ${name}@${version} try ${attempt}`, ['view', `${name}@${version}`, 'dist.integrity', '--json'], consumerEnv, logDir)
         let integrity = null
         try { integrity = JSON.parse(step.stdout || 'null') } catch { integrity = null }
         const ok = step.status === 0 && typeof integrity === 'string' && integrity.startsWith('sha512-')
+        if (!ok && step.status !== 0) unlessOffline(`npm view ${name}@${version}`, step.output)
         return { ok, integrity, output: step.output, notPropagated: !ok && (step.status === 0 || classifyNpmFetchFailure(step.output, targets) === 'not-propagated') }
       })
-      if (!view.ok) { fail(`npm view ${name}@${version} 失敗(不是傳播中):\n${tail(view.output)}`); return }
-      published.push(Object.freeze({ name, version, integrity: view.integrity }))
+      if (!view.ok) { fail(`npm view ${name}@${version} 失敗(不是傳播中):\n${tail(view.output)}`); continue }
+      // 2. tarball 也拿得到(複寫與 CDN 不同步:npm view 讀得到不等於 tarball 下得到),位元組 = registry 公布的 integrity
+      const destination = join(packDir, name.replace(/[@/]/g, '_'))
+      mkdirSync(destination)
+      const pack = untilPropagated(`npm pack ${name}@${version}`, deadline, (attempt) => {
+        const step = run(`npm pack ${name} try ${attempt}`, process.execPath, ['--', NPM_CLI, 'pack', `${name}@${version}`, '--pack-destination', destination, '--json', `--registry=${OFFICIAL_REGISTRY}`], { cwd: scratch, env: consumerEnv, logDir })
+        if (step.status !== 0) unlessOffline(`npm pack ${name}@${version}`, step.output)
+        return { ok: step.status === 0, output: step.output, notPropagated: step.status !== 0 && classifyNpmFetchFailure(step.output, targets) === 'not-propagated' }
+      })
+      if (!requireSuccess({ status: pack.ok ? 0 : 1, output: pack.output }, `npm pack ${name}@${version}`)) continue
+      const tarballs = readdirSync(destination).filter((file) => file.endsWith('.tgz'))
+      if (tarballs.length !== 1) instrument(`npm pack ${name}@${version} 應恰好產出一個 tgz,實際 ${tarballs.length} 個`)
+      if (sha512(readFileSync(join(destination, tarballs[0]))) !== view.integrity) fail(`npm pack 拿到的 ${name}@${version} tarball ≠ registry 公布的 integrity(${view.integrity})`)
+      else console.log(`· ${name}@${version}:npm 讀得到、tarball 拿得到,位元組 = registry 公布的 integrity(${view.integrity.slice(0, 22)}…)`)
     }
-    console.log(`· npm 上讀得到:${published.map((item) => `${item.name}@${item.version}`).join(' / ')}`)
-
-    // 2. 從 registry 拿 design-system 那一版的 tarball,解開、跑它附的 qijenchen-ds-init(= 使用者 npx 拿到的那一份)
-    const pack = untilPropagated(`npm pack @qijenchen/design-system@${version}`, deadline, (attempt) => {
-      const step = run(`npm pack design-system try ${attempt}`, process.execPath, ['--', NPM_CLI, 'pack', `@qijenchen/design-system@${version}`, '--pack-destination', packDir, '--json', `--registry=${OFFICIAL_REGISTRY}`], { cwd: scratch, env: consumerEnv, logDir })
-      return { ok: step.status === 0, output: step.output, notPropagated: step.status !== 0 && classifyNpmFetchFailure(step.output, targets) === 'not-propagated' }
-    })
-    if (!requireSuccess({ status: pack.ok ? 0 : 1, output: pack.output }, `npm pack @qijenchen/design-system@${version}`)) return
-    const tarballs = readdirSync(packDir).filter((name) => name.endsWith('.tgz'))
-    if (tarballs.length !== 1) instrument(`npm pack 應恰好產出一個 tgz,實際 ${tarballs.length} 個`)
-    const tarball = readFileSync(join(packDir, tarballs[0]))
-    const designSystem = published.find((item) => item.name === '@qijenchen/design-system')
-    if (sha512(tarball) !== designSystem.integrity) fail(`npm pack 拿到的 tarball ≠ registry 公布的 integrity(${designSystem.integrity})`)
-    try {
-      extractNpmTarball(tarball, extractDir)
-    } catch (error) {
-      instrument(`解不開 ${tarballs[0]}:${error.message}`)
-    }
-    const cliInit = join(extractDir, 'package', 'cli-init.mjs')
-    if (!lstatSync(cliInit, { throwIfNoEntry: false })?.isFile()) instrument('解開的套件沒有 cli-init.mjs')
-
-    // 3. 照 cli-init「下一步」:git init → npm install --package-lock-only → 提交 → setup:all → build
-    const init = run('qijenchen-ds-init', process.execPath, ['--', cliInit, consumer], { cwd: scratch, env: consumerEnv, logDir })
-    if (!requireSuccess(init, '解出來的 qijenchen-ds-init')) return
-    if (!requireSuccess(run('git init', 'git', ['init', '-q'], { cwd: consumer, env: consumerEnv, logDir }), 'git init')) return
-    const lockStep = untilPropagated('npm install --package-lock-only', deadline, (attempt) => {
-      const step = run(`npm install --package-lock-only try ${attempt}`, process.execPath, ['--', NPM_CLI, 'install', '--package-lock-only', '--no-audit', '--no-fund', `--registry=${OFFICIAL_REGISTRY}`], { cwd: consumer, env: consumerEnv, timeoutMs: 15 * MINUTE, logDir })
-      return { ok: step.status === 0, output: step.output, notPropagated: step.status !== 0 && classifyNpmFetchFailure(step.output, targets) === 'not-propagated' }
-    })
-    if (!requireSuccess({ status: lockStep.ok ? 0 : 1, output: lockStep.output }, 'npm install --package-lock-only')) return
-    lockAssertions(consumer, OFFICIAL_REGISTRY, published, `npm 上 ${version} `)
-    const gitIdentity = ['-c', 'user.name=published-consumer', '-c', 'user.email=published-consumer@invalid', '-c', 'commit.gpgsign=false']
-    if (!requireSuccess(run('git add', 'git', ['add', '-A'], { cwd: consumer, env: consumerEnv, logDir }), 'git add')) return
-    if (!requireSuccess(run('git commit', 'git', [...gitIdentity, 'commit', '-q', '-m', `fresh consumer from npm ${version}`], { cwd: consumer, env: consumerEnv, logDir }), 'git commit')) return
-    const setup = run('npm run setup:all', process.execPath, ['--', NPM_CLI, 'run', 'setup:all'], { cwd: consumer, env: consumerEnv, timeoutMs: 20 * MINUTE, logDir })
-    if (setup.status !== 0 && isNetworkFailure(setup.output)) instrument(`setup:all 連不上網路(不是通過,也不能判成壞):\n${tail(setup.output, 12)}`)
-    if (!requireSuccess(setup, 'npm run setup:all(鎖定安裝 + 簽章 + 弱點 + 治理檢查)—— 裝了但被擋:下游照 README 建專案會停在這裡')) return
-    if (!setup.output.includes('scope=local-bootstrap')) fail('setup:all 結束碼 0 卻沒有印出 scope=local-bootstrap 的完成行')
-    const build = run('npm run build', process.execPath, ['--', NPM_CLI, 'run', 'build'], { cwd: consumer, env: consumerEnv, timeoutMs: 10 * MINUTE, logDir })
-    if (!requireSuccess(build, 'npm run build —— 裝了但建置失敗')) return
-    if (!lstatSync(join(consumer, 'apps/template/dist/index.html'), { throwIfNoEntry: false })?.isFile()) fail('build 結束碼 0 卻沒有 apps/template/dist/index.html')
-    assertCleanWorktree(consumer, '綠面')
-    console.log(`✓ 綠面:npm 上的 ${version} 在空資料夾 npm 安裝、setup:all、build 都通過`)
-
-    // 4. 對照組(一次只改一處,--dependencies-only 跑到依賴檢查為止;改完還原)
-    const dependenciesOnly = (label) => run(label, process.execPath, ['--', join(consumer, 'scripts/setup-governance.mjs'), '--dependencies-only', '--root', consumer], { cwd: consumer, env: consumerEnv, timeoutMs: 20 * MINUTE, logDir })
-    const configPath = join(consumer, REGISTRY_CONFIG)
-    const configBefore = lstatSync(configPath, { throwIfNoEntry: false }) ? readFileSync(configPath) : null
-    // 0.1.0-beta.163 起 http:// 照收(BL-511),所以改用每一版都擋的非 http(s) scheme:ftp:// 在 ≤ beta.162(只收 https)與
-    // ≥ beta.163(收 https / http)都是 GOV-NPM-REGISTRY-001 —— 發布後與每天對最新版跑的這一段,換版不會誤紅。
-    writeFileSync(configPath, `${JSON.stringify({ schemaVersion: 1, registry: 'ftp://127.0.0.1:9/' }, null, 2)}\n`)
-    const schemeControl = dependenciesOnly('control-e-scheme')
-    if (schemeControl.status === 0) fail('對照組 (e) 網址改 ftp:// 應該紅卻綠了')
-    else if (!schemeControl.output.includes('GOV-NPM-REGISTRY-001')) fail(`對照組 (e) 紅了,但沒有指名 GOV-NPM-REGISTRY-001:\n${tail(schemeControl.output, 30)}`)
-    else console.log('✓ 對照組 (e) 網址改 ftp://:照預期紅,指名 GOV-NPM-REGISTRY-001')
-    if (configBefore) writeFileSync(configPath, configBefore)
-    else rmSync(configPath)
-
-    const bootstrapPath = join(consumer, BOOTSTRAP_LIB)
-    const bootstrapBytes = readFileSync(bootstrapPath)
-    const module = await import(`${pathToFileURL(bootstrapPath).href}?arm=published-original`)
-    if (!Array.isArray(module.TAR_ADVISORY_DISPOSITIONS)) instrument(`${BOOTSTRAP_LIB} 沒有匯出 TAR_ADVISORY_DISPOSITIONS`)
-    const today = new Date().toISOString().slice(0, 10)
-    const controlRows = selectAdvisoryControlRows(module.TAR_ADVISORY_DISPOSITIONS, today)
-    if (controlRows.length === 0) instrument(`對照組 (f) 做不出來:${version} 的消費端副本沒有任何放行中的豁免列(exposure-0 / 還沒到期的 accepted-risk)—— 換一個會讓依賴檢查擋的對照組再跑`)
-    writeFileSync(bootstrapPath, withoutDispositionRows(bootstrapBytes.toString('utf8'), controlRows))
-    const advisoryControl = dependenciesOnly('control-f-without-accepted-risk')
-    writeFileSync(bootstrapPath, bootstrapBytes)
-    const removedUrls = new Set(controlRows.map((row) => row.url))
-    const named = [...advisoryControl.output.matchAll(/not-in-allowlist:(https:\/\/github\.com\/advisories\/GHSA-[0-9a-z-]+)/g)].map((match) => match[1])
-    if (advisoryControl.status === 0) fail(`對照組 (f) 拿掉 ${controlRows.length} 列放行中的豁免 應該紅卻綠了`)
-    else if (named.length === 0 || named.some((url) => !removedUrls.has(url))) fail(`對照組 (f) 紅了,但指名的 not-in-allowlist 不是拿掉的那幾列(指名 ${named.length} 則):\n${tail(advisoryControl.output, 30)}`)
-    else console.log(`✓ 對照組 (f) 拿掉 ${controlRows.length} 列放行中的豁免(exposure-0 / 還沒到期的 accepted-risk):照預期紅,指名 ${new Set(named).size} 則 not-in-allowlist,全在拿掉的列裡`)
-    if (sha256(readFileSync(bootstrapPath)) !== sha256(bootstrapBytes)) fail('對照組 (f) 還原後位元組不同')
-    assertCleanWorktree(consumer, '對照組還原')
   } finally {
     if (options.keep || failures.length) console.log(`暫存資料夾保留在 ${scratch}(logs/ 有每一步的完整輸出)`)
+    else rmSync(scratch, { recursive: true, force: true })
   }
   return version
 }
@@ -421,12 +333,12 @@ if (isMain) {
     await mainPublished(options)
     const version = publishedTarget
     if (failures.length) {
-      const message = `npm 上的 ${version ?? '(版號)'} 讀得到,但全新專案沒過(${failures.length} 項):裝了但壞 / 被擋 —— 下游照 README 建專案會停在同一步`
+      const message = `npm 上的 ${version ?? '(版號)'} 讀不對(${failures.length} 項;不是傳播中):tarball 拿不到或位元組 ≠ registry 公布的 integrity —— 下游照 README 建專案會停在同一步`
       console.error(`❌ FAIL:${message}`)
       reportOutcome('broken', `${message}\n\n${failures.map((item) => `- ${item.split('\n')[0]}`).join('\n')}`)
       process.exit(1)
     }
-    const passMessage = `npm 上的 ${version} 在空資料夾建全新專案 —— npm 安裝、setup:all(含簽章與弱點檢查)、build 全通過,兩個對照組都照預期紅`
+    const passMessage = `npm 上的 ${version} 三個套件都讀得到、tarball 位元組 = registry 公布的 integrity;全新專案由同一個 job 的共用安裝驗證(registry-install-runner.mjs --published)接手`
     console.log(`✅ PASS:${passMessage}`)
     reportOutcome('pass', passMessage)
   } catch (error) {

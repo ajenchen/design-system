@@ -2455,25 +2455,6 @@ export function refreshLaunchers(projectDir, opts = {}) {
         if (providerId === 'codex') result.codex.push(plan.destination)
       }
     }
-  } else if (manifest?.codex) {
-    // Immutable older releases did not yet contain providerSurfaces. Keep a bounded compatibility
-    // reader so exact upgrades from them can reach the first provider-neutral release.
-    const codexMeta = manifest.codex
-    if (codexMeta.agentsMd && codexMeta.instructionDestination && existsSync(join(forkRoot, codexMeta.agentsMd))) {
-      if (!dryRun) safeCopyFile({ sourceRoot: projectDir, source: join(forkRoot, codexMeta.agentsMd), targetRoot: projectDir, target: join(projectDir, codexMeta.instructionDestination), label: 'legacy common instruction adapter' })
-      result.codex.push(codexMeta.instructionDestination)
-    }
-    if ((codexMeta.hooksJson || []).length && codexMeta.hookArtifact && codexMeta.hookDestination && existsSync(join(forkRoot, codexMeta.hookArtifact))) {
-      if (!dryRun) safeCopyFile({ sourceRoot: projectDir, source: join(forkRoot, codexMeta.hookArtifact), targetRoot: projectDir, target: join(projectDir, codexMeta.hookDestination), label: 'legacy provider hook adapter' })
-      result.codex.push(codexMeta.hookDestination)
-    }
-    for (const name of codexMeta.agentsSkills || []) {
-      const source = join(forkRoot, codexMeta.skillArtifactRoot, name)
-      if (!existsSync(source)) continue
-      const destination = `${codexMeta.skillDestination}/${name}`
-      if (!dryRun) safeReplaceTree({ sourceRoot: projectDir, source, targetRoot: projectDir, target: join(projectDir, destination), label: `legacy provider skill ${name}` })
-      result.codex.push(destination)
-    }
   }
 
   // 5. Immutable consumer BOM/schema. These two paths are governance-owned generated views;
@@ -2501,15 +2482,6 @@ export function refreshLaunchers(projectDir, opts = {}) {
         })
       }
       result.governance.push('scripts/governance-check.mjs')
-    }
-    // providerSurfaces installs every instruction. Only older immutable corpora need the legacy
-    // consumer.claudeMd fallback.
-    if (!manifest.providerSurfaces) {
-      const claudeSource = manifest.consumer.claudeMd
-      if (claudeSource && existsSync(join(forkRoot, claudeSource))) {
-        if (!dryRun) safeCopyFile({ sourceRoot: projectDir, source: join(forkRoot, claudeSource), targetRoot: projectDir, target: join(projectDir, claudeSource), label: 'legacy provider instruction adapter' })
-        result.governance.push(claudeSource)
-      }
     }
   }
   result.skills.sort()

@@ -1,6 +1,6 @@
 # 多代理批次工作 —— 原則與對照組做法
 
-> `/bug-fix-rhythm` 的 reference。**流程本身不住這裡**:一次工作拆成多包、分給不同代理實作與審查時,怎麼實作、怎麼審查、審查幾輪、何時再修、合回怎麼走,只照 `packages/design-system/ds-canonical/rules/work-process.md`;本檔不重述步驟、輪數或數字。
+> `/bug-fix-rhythm` 的 reference。**流程本身不住這裡**:一次工作拆成多包、分給不同代理實作與審查時,怎麼實作、怎麼審查、審查幾輪、何時再修、合回怎麼走,只照 `packages/design-system/ds-canonical/rules/work-process.md`(DS repo 專用;使用端沒有這份流程,照本檔各條原則做);本檔不重述步驟、輪數或數字。
 > 本檔只收那份流程之外、多個代理同時動工才會撞到的 9 條原則。每條附「對照組怎麼做」:證明這條真的守得住的兩面量法 —— 違反時要紅、照做時要綠,只量到一面不算守住。
 > 數值門檻(全機同時跑的重工作條數、負載上限、等候上限等)不寫在 repo,由該批工作的狀態檔訂(design system repo 自己的批次工作:見交接 `state/schedule.json` 的 `settings`)。
 
@@ -16,7 +16,7 @@
 
 ## 3. 儀器先證明會紅;量不到 = 儀器失效;本機量的就是 CI 要的
 
-- **原則**:新檢查先在「修正前的內容」(或刻意注入一個違規)跑出紅,再在修正後跑出綠。跑不起來、0 筆、逾時記「儀器失效」,不記綠(`packages/design-system/ds-canonical/rules/meta-patterns.md` M37:「沒觀察到」不等於「沒發生」)。本機要跑的檢查清單從 CI 設定導出,不手抄第二份。
+- **原則**:新檢查先在「修正前的內容」(或刻意注入一個違規)跑出紅,再在修正後跑出綠。跑不起來、0 筆、逾時記「儀器失效」,不記綠(`packages/design-system/ds-canonical/rules/meta-patterns.md` M37:「沒觀察到」不等於「沒發生」;M37 列裡點名的閘與檔是 DS repo 專用,使用端照本句做)。本機要跑的檢查清單從 CI 設定導出,不手抄第二份。
 - **對照組**:同一支檢查在修正前、修正後各跑一次,紅綠兩面都留結果;在 CI 設定加一個必紅的步驟,本機導出的清單也要跟著紅。
 
 ## 4. 機器承載有上限
@@ -31,12 +31,12 @@
 
 ## 6. 該誰決定、該等誰,照規則
 
-- **原則**:前置沒滿足的包不開工。要 user 決定的只限共同 bootstrap「# 自主執行 canonical」canonical-decision-authority 區塊列的類別,其餘工程判斷自己收斂。寫的人不審:規格核對由沒參與實作的人做(`packages/design-system/ds-canonical/rules/work-process.md`「每一包」第 2 點)。
+- **原則**:前置沒滿足的包不開工。要 user 決定的只限共同 bootstrap「# 自主執行 canonical」canonical-decision-authority 區塊列的類別,其餘工程判斷自己收斂。寫的人不審:規格核對由沒參與實作的人做(`packages/design-system/ds-canonical/rules/work-process.md`「每一包」第 2 點,DS repo 專用;使用端照本句找沒參與實作的人核對)。
 - **對照組**:拿前置還沒合回的包去派工,要被擋下;派工前把每個「要 user 決定」的項目對一次類別,類別外的要被判回工程自決。
 
 ## 7. 同一族根本原因第二次出現,就停下重新設計
 
-- **原則**:同一類問題第二次冒出來(不論是不是同一包),代表上一層沒抓住:停下找根因、先補強制面(閘或測試),不再逐題補表面。審查輪數、之後什麼才再修,照 `packages/design-system/ds-canonical/rules/work-process.md`,本檔不另訂第幾輪。
+- **原則**:同一類問題第二次冒出來(不論是不是同一包),代表上一層沒抓住:停下找根因、先補強制面(閘或測試),不再逐題補表面。審查輪數、之後什麼才再修,照 `packages/design-system/ds-canonical/rules/work-process.md`(DS repo 專用;使用端照本條原則做),本檔不另訂第幾輪。
 - **對照組**:把已修過的必修按根因歸族;某一族第二次出現時,下一步必須是改設計或補閘(該次 commit 帶新的閘或測試,且新閘在修正前的內容上會紅),不是又一個同形狀的表面修正。
 
 ## 8. 規則有住處、有執行面
@@ -46,5 +46,5 @@
 
 ## 9. 攤薄固定驗證成本
 
-- **原則**:同一份內容只量一次(指紋相同就沿用,見第 2 條);便宜的檢查先跑,前段紅了就停;收窄的檢查子集只在兩面驗過、補跑整套 0 漏之後才用在單包;整套由合回點推送後的 CI 跑(`packages/design-system/ds-canonical/rules/work-process.md`「合回點」)。
+- **原則**:同一份內容只量一次(指紋相同就沿用,見第 2 條);便宜的檢查先跑,前段紅了就停;收窄的檢查子集只在兩面驗過、補跑整套 0 漏之後才用在單包;整套由合回點推送後的 CI 跑(`packages/design-system/ds-canonical/rules/work-process.md`「合回點」,DS repo 專用;使用端的整套是範本 CI 跑的 `npm run governance:check`、`npm run typecheck`、`npm run lint:imports`、`npm run build`、`npm run audit:a11y`,沒接 GitHub 就在本機跑這五項)。
 - **對照組**:收窄子集與整套在同一份內容上各跑一次,結果要相同(0 漏)才准用;同一個指紋第二次送量,要直接沿用,不重跑。
