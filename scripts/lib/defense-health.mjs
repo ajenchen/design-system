@@ -26,9 +26,10 @@
 // SCAN_SIMILAR_BUGS_FIX_COMMITS)不再寫 value:,一個常數一種標記;SHOULD_FIRE_MIN 是別名、@value-source 掃不到,留 value:
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」 sha:f8f952edefa6
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 value:SHOULD_FIRE_MIN sha:f8f952edefa6
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 sha:98bf2a1b195f
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 sha:4b340ec1b3f7
 // @implements-reviewed 2026-12-08: M10 這版在第 3 維後加了「每版做一次並留紀錄」一句(每版一次目標覆蓋核對,機械面是防線健康的目標缺口行,由 BL-341 G2 落地);本檔宣告實作的那一句沒變,判定不用改
 // @implements-reviewed 2026-12-14: M10「掃描不得截斷」這版加「rg 必加 `--no-ignore`」並把同一子規則的說法縮短(意思不變,開場固定載入不變大;BL-495);本檔宣告實作的那一句沒變,判定不用改
+// @implements-reviewed 2026-12-15: M10「掃描不得截斷」那一句把「rg 必加 `--no-ignore`」改成「rg 必加 `-uu`」(rg 預設也不讀 .claude / .agents / .codex 等隱藏目錄,盤讀者會漏;BL-535),只換旗標、要求沒變;本檔宣告實作的那一句沒變,判定不用改
 // 檢查的帳(BL-338;規劃 2.C;BL-341 步驟 C2):
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「判回覆文字的檢查只改說法的比例過半(樣本至少 10 次)」 sha:0b1dea415155
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「有出手、連續 2 版零真擋」 sha:0b1dea415155

@@ -35,14 +35,17 @@
  *       上一個發布 tag 還沒有帳本(引入帳本的那一版)時,帳本裡 ≤ 那一版的每一節改成逐段對 tag 驗(那一版 vs 它前一個發布 tag)。
  *   綠: 上面全部 0 筆。不是抽籤:純靜態量測(git archive + TypeScript 5.9.3 checker + 讀檔),沒有時序、取樣或網路,
  *       同一棵樹、同一個 tag 重跑結果逐字相同;型別文字由本檔自己正規化(不用 TS 的顯示字串),TS 印法改變不會讓結果翻面。
- *       對照組(--selftest):合成新舊兩棵樹,二十一類各破一處(含審查列的七種縮窄:物件型別間收窄、回呼參數、必填位置參數、
+ *       對照組(--selftest):暫存資料夾上層放一份不同版本的同名套件 → 型別仍取自 repo 那一份、repo 沒有只有上層有 → 儀器失效(BL-534);
+ *       合成新舊兩棵樹,二十一類各破一處(含審查列的七種縮窄:物件型別間收窄、回呼參數、必填位置參數、
  *       回傳型別、CSS 改值、預設搬進本體、搬到 base interface 同時收窄,與既有型別新增必填成員、只刪 dark 覆寫)—— 每一處都必紅且只指名那一處、
  *       選擇器清單拆開 + `:not()` 值不變必 0 差異(拆開後真的改值仍只指名那一個)、
  *       登記齊全必綠;帳本的十種紅各一面;發版端說明(新增 / 行為與畫面變更 / 破壞性變更三段)少一行只指名那一條;真實資料:146→147 的 CalendarOwnProps.onCreateEvent、
  *       147→148 的 AppShellProps.mainMinWidth 與 FileUpload.buttonLabel、148→149 的 InputProps.height 與
  *       DataTableFilterPanelLabels.clearAll —— 拿掉帳本那一條就只指名它。
  *   儀器失效(exit 2,印 INSTRUMENT-FAIL): 找不到上一個發布 tag(CI 要 fetch-depth: 0 帶 tag)、git archive 失敗、
- *       任一邊量到 0 個子路徑或 0 個出口、讀不到帳本或不是合法 JSON、版本號不是 semver —— 不讀成通過。
+ *       任一邊量到 0 個子路徑或 0 個出口、讀不到帳本或不是合法 JSON、版本號不是 semver、
+ *       前提「新舊兩邊用同一份 node_modules(repo 的)」不成立(載入了 repo 以外的 node_modules 檔;BL-534,
+ *       scripts/lib/public-surface.mjs foreignModuleFiles;舊樹解在暫存資料夾,上層別人留下的套件曾造成本機 29 筆假紅)—— 不讀成通過。
  *
  * 取代(2026-11-16):root-exports-invariant.mjs(只量 root 出口)與 compat-policy-invariant.mjs 的 NC3 / NC4(只量 *Props / *Labels
  * 的成員),兩份登記清單 scripts/root-exports-removals.json、scripts/breaking-changes.json 併進帳本。需求原文(user 2026-11-15):
@@ -394,6 +397,42 @@ function selftest() {
     expect(before.members.has('ColumnMeta.stWidth') && before.members.has('ButtonLabels.close') && before.defaults.has('BUTTON_TONE_FALLBACK') && before.defaults.has('Button.size') && before.defaults.has('buttonVariants.size'),
       `量法:擴充介面 / 巢狀型別 / 具名常數預設 / 解構預設 / cva 預設都量得到,實得 members ${[...before.members.keys()].join(',')} defaults ${[...before.defaults.keys()].join(',')}`)
     expect(diffSurfaces(before, measureSurface(mkTree(ST_FILES), PS_ROOT)).length === 0, '對照:同一棵樹量兩次 → 0 個差異(量具不會自己冒出差異)')
+    {
+      // BL-534 對照:舊樹解在暫存資料夾,它的上層 node_modules 放一份不同版本的同名套件(0.1.0-beta.165 本機:/tmp/claude-501/node_modules
+      // 的 react-day-picker 9.14.0 → 29 筆假紅)。量法的前提「兩邊用 repo 那一份 node_modules」成立 → 型別取自 repo 那一份;
+      // 舊寫法(先從檔案所在處往上找)會吃到上層那一份 → 型別文字變了,或前提檢查丟儀器失效。兩種都不得出現。
+      const base = mkdtempSync(join(tmpdir(), 'public-surface-iso-'))
+      dirs.push(base)
+      const put = (rel, text) => { const abs = join(base, rel); mkdirSync(dirname(abs), { recursive: true }); writeFileSync(abs, text) }
+      const pkgJson = JSON.stringify({ name: 'st-iso-dep', version: '1.0.0', types: './index.d.ts' })
+      put('node_modules/st-iso-dep/package.json', pkgJson)
+      put('node_modules/st-iso-dep/index.d.ts', "export type IsoMode = 'stale-parent-copy'\n")
+      put('repo/node_modules/st-iso-dep/package.json', pkgJson)
+      put('repo/node_modules/st-iso-dep/index.d.ts', "export type IsoMode = 'single' | 'range'\n")
+      // jsx: react-jsx 讓 TypeScript 對每個模組檔隱含匯入 react/jsx-runtime;合成的 repo 也要有,否則它會往上找到暫存資料夾上層那一份
+      put('repo/node_modules/react/package.json', JSON.stringify({ name: 'react', version: '0.0.0-st' }))
+      put('repo/node_modules/react/jsx-runtime.d.ts', 'export {}\n')
+      const isoFiles = {
+        'package.json': JSON.stringify({ name: 'st', version: '9.9.9', exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } } }),
+        'src/index.ts': "import type { IsoMode } from 'st-iso-dep'\n// 外部具名型別只印名字(見閘頭);多併一個字面值成新的聯集(沒有別名),才印得出取的是哪一份\nexport interface IsoProps { mode?: IsoMode | 'none' }\n",
+      }
+      for (const [p, t] of Object.entries(isoFiles)) put(join('tree', PS_PKG, p), t)
+      let shape = null
+      try {
+        const snap = measureSurface(join(base, 'tree'), join(base, 'repo'))
+        shape = JSON.stringify(snap.members.get('IsoProps.mode') ?? null)
+      } catch (e) { shape = `${e instanceof SurfaceInstrumentError ? '儀器失效' : '例外'}:${String(e.message).split('\n')[0]}` }
+      expect(/single/.test(shape) && /range/.test(shape) && !/stale-parent-copy/.test(shape),
+        `對照(BL-534):暫存資料夾上層有另一份同名套件 → 型別仍取自 repo 那一份('single' | 'range'),實得 ${shape}`)
+      // 前提由程式驗的那一面:repo 裡沒有這個套件、只有上層有 → 解析逃出 repo → 儀器失效(不當通過,也不當差異)
+      let escaped = null
+      try {
+        rmSync(join(base, 'repo/node_modules/st-iso-dep'), { recursive: true, force: true })
+        measureSurface(join(base, 'tree'), join(base, 'repo'))
+        escaped = '沒有丟錯'
+      } catch (e) { escaped = e instanceof SurfaceInstrumentError ? e.message : `例外:${e.message}` }
+      expect(/前提不成立/.test(escaped) && escaped.includes('st-iso-dep'), `對照(BL-534):repo 沒有、只有上層有 → 前提檢查丟儀器失效並指名那個檔,實得 ${String(escaped).slice(0, 200)}`)
+    }
     {
       // 對照:同一組覆寫從一條選擇器清單拆成兩條、加上 :not() 讓位限定 —— 每個情境生效的值都沒變 → 0 個差異
       const same = structuredClone(ST_FILES)

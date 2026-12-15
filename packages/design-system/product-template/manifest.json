@@ -545,7 +545,7 @@
     },
     {
       "path": ".agents/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "2842239dd63226bfd564143db5e3063054d7075494b3f3636fb55dd454759807",
+      "sha256": "e92a4eb67d8b79408d4829d480047efcbb12e71c22a97cecbe57620d3a7c38b1",
       "mode": "644"
     },
     {
@@ -1125,7 +1125,7 @@
     },
     {
       "path": ".claude/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "95b2f0b465aa062f118036e35e5a11fd095226efbf6ded6e087fca017ea32a10",
+      "sha256": "ac49d96ec954fdfca87db52c9456d67c911e392ff1eaecd4d9f87eec7fb2b0a9",
       "mode": "644"
     },
     {
@@ -1410,7 +1410,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "6c11f8c1f265318c3a88ee2a6f6fd3ebd0372f5b7480e57eaea4eca5e478d335",
+      "sha256": "4fde26569bd2ca1634e54ce436791afab88a396a8cad4687f0b345aff3a70b17",
       "mode": "644"
     },
     {

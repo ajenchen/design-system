@@ -13,10 +13,12 @@
 //
 // 量法:TypeScript checker(版本鎖在 package.json 的 typescript 5.9.3)。git archive 出來的舊樹沒有 node_modules,
 // 裸模組名(react / @radix-ui / @tanstack …)一律改從 repo 的 node_modules 解析(同一份依賴),路徑別名照 DS tsconfig。
+// 前提「新舊兩邊用同一份 node_modules」由程式驗(BL-534,createProgram / foreignModuleFiles):舊樹的檔不從自己所在處往上找,
+// 建完 program 後載入的每個 node_modules 檔都要在 repo 裡,不在 → SurfaceInstrumentError(不當通過、也不當差異)。
 // 本檔不判對錯、不讀帳本;比對與帳本對照在 public-surface-invariant.mjs。
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { extname, join, relative, sep } from 'node:path'
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { dirname, extname, isAbsolute, join, relative, sep } from 'node:path'
 import ts from 'typescript'
 
 export class SurfaceInstrumentError extends Error {}
@@ -79,7 +81,25 @@ export function enumerateSubpaths(pkgDir) {
   return out
 }
 
-// ── TypeScript program(舊樹的裸模組名從 repo 的 node_modules 解析)──────────────────────
+// ── TypeScript program(舊樹的裸模組名只從 repo 的 node_modules 解析)──────────────────────
+// 前提(BL-534):新舊兩棵樹量出來的介面要可比,兩邊的裸模組名必須解析到同一份 node_modules(repoRoot 的)。
+// 舊樹解在系統暫存資料夾,若先從檔案所在處往上找,會吃到暫存資料夾上層別人留下的套件(0.1.0-beta.165 本機:
+// /tmp/claude-501/node_modules 的 react-day-picker 9.14.0 → 本機 29 筆假紅,CI 綠)。所以 repo 以外的檔(= 舊樹)的裸模組名
+// 一律從 repo 的錨點解析;repo 裡的檔(工作樹、node_modules 裡的套件)照一般解析,找不到才退回錨點。
+// 建完 program 再由 foreignModuleFiles 驗:載入的 node_modules 檔都在 repo(或 TypeScript 自己的 lib)裡。
+const realOrSelf = (p) => { try { return realpathSync(p) } catch { return p } }
+const isInside = (file, root) => file === root || file.startsWith(root.endsWith(sep) ? root : root + sep)
+const isBareModuleName = (name) => !name.startsWith('.') && !name.startsWith('@/') && !isAbsolute(name)
+
+/** 前提檢查(純讀):program 載入、但不在 repo 裡(也不是 TypeScript 自己的 lib)的 node_modules 檔。空 = 兩邊用同一份依賴。 */
+export function foreignModuleFiles(program, repoRoot) {
+  const roots = [realOrSelf(repoRoot), realOrSelf(dirname(ts.getDefaultLibFilePath(program.getCompilerOptions())))]
+  return program.getSourceFiles().map((sf) => sf.fileName)
+    .filter((name) => /[\\/]node_modules[\\/]/.test(name))
+    .map(realOrSelf)
+    .filter((real) => !roots.some((root) => isInside(real, root)))
+}
+
 function createProgram(pkgDir, roots, repoRoot) {
   const options = {
     allowJs: true, checkJs: false, noEmit: true, strict: true, skipLibCheck: true, types: [],
@@ -89,13 +109,26 @@ function createProgram(pkgDir, roots, repoRoot) {
   }
   const host = ts.createCompilerHost(options, true)
   const anchor = join(repoRoot, PKG_REL, 'src', 'index.ts')
+  const repoReal = realOrSelf(repoRoot)
+  const inRepo = new Map()
+  const isRepoFile = (file) => {
+    if (!inRepo.has(file)) inRepo.set(file, isInside(realOrSelf(file), repoReal))
+    return inRepo.get(file)
+  }
   host.resolveModuleNameLiterals = (literals, containingFile) => literals.map((lit) => {
     const name = lit.text
+    const bare = isBareModuleName(name)
+    if (bare && !isRepoFile(containingFile)) return ts.resolveModuleName(name, anchor, options, host)
     let r = ts.resolveModuleName(name, containingFile, options, host)
-    if (!r.resolvedModule && !name.startsWith('.') && !name.startsWith('@/')) r = ts.resolveModuleName(name, anchor, options, host)
+    if (!r.resolvedModule && bare) r = ts.resolveModuleName(name, anchor, options, host)
     return r
   })
-  return ts.createProgram({ rootNames: roots, options, host })
+  const program = ts.createProgram({ rootNames: roots, options, host })
+  const foreign = foreignModuleFiles(program, repoRoot)
+  if (foreign.length) {
+    throw new SurfaceInstrumentError(`前提不成立:量 ${pkgDir} 時載入了 repo(${repoRoot})以外的 node_modules 檔 ${foreign.length} 個(例 ${foreign.slice(0, 3).join('、')})—— 新舊兩邊不是同一份依賴,量出來的差異不可信`)
+  }
+  return program
 }
 
 /** 正規化型別文字的頂層聯集拆開(括號 / 角括號 / 方括號 / 大括號裡的 ` | ` 不拆) */
