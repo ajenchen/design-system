@@ -1,7 +1,7 @@
 #!/bin/bash
 # record_release_consent.sh — UserPromptSubmit:user 在對話說「發版」→ 落地發版同意 receipt
-# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「**user 看過預覽後在對話說「發版」** → hook `record_release_consent.sh` 落地 receipt」 sha:17fffaa7e579
-# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「問句／否定不算同意」 sha:17fffaa7e579
+# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「**user 看過預覽後在對話說「發版」** → hook `record_release_consent.sh` 落地 receipt」 sha:1ffdd375ce9c
+# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「問句／否定不算同意」 sha:1ffdd375ce9c
 #
 # Why(2026-09-02 user verbatim):「按照我們規定的工作流程應該是你要先把我們討論的東西部署到 netlify,
 # 等我確認後認為都沒問題,主動說要發版,你才會 push 到 GitHub main 同時更新 GitHub 上的 storybook 並發版到 NPM」
@@ -125,3 +125,4 @@ case "$KIND" in
 esac
 exit 0
 # @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改
+# @implements-reviewed 2026-12-16: standard-release 五步表加了 1.6 產品候選驗證、merge 那一列句尾加「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列加「發布後 session 專案資料夾以兩樹更新同步到發布的 commit」(機器正本早有的 session-project-folder-synced)、公開入口改成「公開入口只有四支」(加 release:candidate);本檔引的那一句一字未改,本檔的判定不用改(候選驗證的判定在 release-orchestrator.mjs productCandidateCoverage)

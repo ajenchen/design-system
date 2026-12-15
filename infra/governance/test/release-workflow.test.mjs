@@ -132,6 +132,19 @@ import { MAIN_CI_FULL_SUITE_STEP, fullSuiteStepStatus, mainCiJobIsFanIn, mainCiW
 import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, baseEvidenceVerdict, classifyFullSuite, expectedCiJobNames, fullSuiteNameExpression, runIsFullSuiteGreen, skippableJobs } from '../../../scripts/lib/ci-full-suite.mjs'
 import { scopeCondition as ciScopeCondition } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
 import { loadGovernanceBuildGraph } from '../../../scripts/gates/static/governance-build-graph.mjs'
+import {
+  PRODUCT_CANDIDATE_MERGE_STOP,
+  formatProductCandidateLines,
+  normalizeSha512,
+  parseCandidateFlags,
+  productAwaitingForVersion,
+  productCandidateCoverage,
+  productCandidateReceiptProblems,
+  readProductCandidateReceipts,
+  writeProductCandidateReceipt,
+} from '../../../scripts/tools/release-orchestrator.mjs'
+import { MODE_IDS } from '../../../scripts/lib/registry-install-verification.mjs'
+import { productAwaitingProblems } from '../../../packages/design-system/tools/changes/ledger.mjs'
 
 const GOVERNANCE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const ROOT = resolve(GOVERNANCE_ROOT, '../..')
@@ -915,7 +928,7 @@ test('防線健康(BL-279):printReport 每輪印;排程升級沒人處理只在 
   const stopBody = mergeBlock.slice(stopAt, mergeBlock.indexOf('\n      }\n', stopAt) + 8)
   assert.match(stopBody, /^if \(mergeStop\.stop\) \{\n\s+console\.log\(JSON\.stringify\(\{\n\s+status: 'DEFENSE_ESCALATION_UNTRACKED',[\s\S]*\n\s+return report\n\s+\}$/, 'stop 為真時要印 DEFENSE_ESCALATION_UNTRACKED 並 return report')
   assert.ok(stopAt < mergeBlock.indexOf("incomplete.status === 'awaiting-consent'"), '停點要在發版同意判定之前(同意不能蓋過沒人處理的紅燈)')
-  assert.deepEqual(workflow.steps.find((step) => step.id === 'merge').stops, ['defense-escalation-untracked'])
+  assert.deepEqual(workflow.steps.find((step) => step.id === 'merge').stops, ['defense-escalation-untracked', 'product-verification-missing'])
 })
 
 test('consumer completion requires an Actions-bound producer matching the release target', () => {
@@ -4083,4 +4096,214 @@ test('BL-NEW-4 合併後不等 main CI:只有「main 的樹 = PR head 的樹、h
   assert.equal(releaseMainCiRedVerdict([]).kind, 'incident', '紅卻一列紅都讀不出 → 照紅處理(不當成沒有裁決)')
   assert.match(ORCHESTRATOR_SOURCE, /const releaseMainCiRows = release && releaseCommitSha \? protectedMainCiRows\(workflow, repository, releaseCommitSha\) : undefined/, 'collectLiveObservation 已發布就讀發布那個 commit 的 main CI')
   assert.match(ORCHESTRATOR_SOURCE, /readFullSuiteState\(repository, headSha, workflow\.automation\.ciWorkflow\.file, \{ mainSha: main\?\.sha \?\? null \}\)/, 'pr-checks 的合併前判定照相對 main 的選法')
+})
+
+// ── BL-545(2026-12-16):產品在等的版本,發布前先給候選版、產品跑過才發 ───────────────────────────────────────────────
+// 擁有者原話與分界在 release-workflow.json productCandidateVerification;判定 = productAwaitingForVersion + productCandidateCoverage(純函式)。
+test('BL-545:這一版有沒有產品在等 —— 讀帳本明寫的 productAwaiting;產品回報只逼人寫明,不當成「有在等」', () => {
+  const V = '9.9.9'
+  const items = [{ id: 'BL-001', kind: 'consumer-report' }, { id: 'BL-002', kind: 'engineering' }, { id: 'BL-003', kind: 'user' }]
+  const ledger = (section) => ({ releases: { '9.9.8': { changes: [] }, [V]: { changes: [], ...section } } })
+  const state = (section, readItems = items) => productAwaitingForVersion({ ledger: ledger(section), version: V, items: readItems })
+  const awaited = state({ productAwaiting: [{ repository: 'ajenchen/workspace', ref: 'TT 2026-12-15 交接第 1 點', waitsFor: ['BL-003'] }] })
+  assert.equal(awaited.state, 'awaited', awaited.reason)
+  assert.deepEqual(awaited.consumers.map((item) => item.repository), ['ajenchen/workspace'])
+  // 有在等的不是產品回報(擁有者直接要的,kind = user)→ 照樣有在等(推的會漏這一格)
+  assert.equal(state({ noVisibleChange: [{ backlog: ['BL-003'], reason: '只改內部工具。' }], productAwaiting: [{ repository: 'ajenchen/workspace', ref: 'x' }] }).state, 'awaited')
+  assert.equal(state({ productAwaiting: [{ none: '產品已自己繞過,下一次才用得到。' }], updated: [{ backlog: ['BL-001'] }] }).state, 'declared-none', '明寫沒有 → 不要求,即使登記了產品回報')
+  assert.equal(state({ updated: [{ backlog: ['BL-002'] }] }).state, 'not-awaited', '沒寫、也沒有產品回報 → 不要求')
+  assert.equal(state({}).state, 'not-awaited', '沒有任何待辦編號 → 不要求')
+  const undeclared = state({ updated: [{ backlog: ['BL-002', 'BL-001'] }] })
+  assert.equal(undeclared.state, 'undeclared', '登記了產品回報卻沒寫 → 停下要人寫明(沒寫 ≠ 沒有)')
+  assert.deepEqual(undeclared.consumerReports, ['BL-001'])
+  assert.equal(state({ errata: [{ supersedes: '9.9.8/Foo', backlog: ['BL-001'] }] }).state, 'not-awaited', 'errata 補登的是更早那一節,不算這一版的產品回報')
+  assert.equal(state({ updated: [{ backlog: ['BL-001'] }] }, null).state, 'unreadable', '待辦正本讀不到 → 判不出,停(讀不到 ≠ 沒有)')
+  assert.equal(productAwaitingForVersion({ ledger: null, version: V, items }).state, 'unreadable')
+  assert.equal(productAwaitingForVersion({ ledger: ledger({}), version: '9.9.10', items }).state, 'not-awaited', '這一版還沒有節 = 沒寫、也沒有編號')
+  for (const [label, list] of [
+    ['空陣列', []], ['不是陣列', { repository: 'a/b', ref: 'x' }], ['none 與有在等混寫', [{ none: '理由' }, { repository: 'a/b', ref: 'x' }]],
+    ['none 空理由', [{ none: '  ' }]], ['repository 不是 owner/repo', [{ repository: 'workspace', ref: 'x' }]], ['缺 ref', [{ repository: 'a/b' }]],
+    ['重複的產品', [{ repository: 'a/b', ref: 'x' }, { repository: 'a/b', ref: 'y' }]], ['多出欄位', [{ repository: 'a/b', ref: 'x', merge: true }]],
+    ['waitsFor 不是待辦編號', [{ repository: 'a/b', ref: 'x', waitsFor: ['TASK-1'] }]],
+  ]) {
+    assert.ok(productAwaitingProblems(list, 'productAwaiting').length > 0, `形狀錯要紅:${label}`)
+    assert.equal(state({ productAwaiting: list }).state, 'invalid', `形狀錯 → invalid(停):${label}`)
+  }
+  assert.deepEqual(productAwaitingProblems([{ repository: 'ajenchen/workspace', ref: 'x', waitsFor: ['BL-541'] }], 'p'), [])
+  assert.deepEqual(productAwaitingProblems([{ none: '理由。' }], 'p'), [])
+  // 真帳本:每一節的 productAwaiting(有寫的)形狀都對(帳本形狀閘 ledgerShapeProblems 也驗同一支)
+  const real = readJson(resolve(ROOT, 'packages/design-system/ds-changes.json'))
+  for (const [version, section] of Object.entries(real.releases)) {
+    if (section.productAwaiting !== undefined) assert.deepEqual(productAwaitingProblems(section.productAwaiting, version), [], version)
+  }
+})
+
+test('BL-545:四個對照組 —— 產品在等 + 沒收據停 / 收據對得上過 / 收據綁別的內容停 / 沒產品在等不要求(真 tag 的出貨內容指紋)', () => {
+  const tagCommit = (version) => {
+    const read = spawnSync('git', ['rev-parse', `refs/tags/v${version}^{commit}`], { cwd: ROOT, encoding: 'utf8' })
+    assert.equal(read.status, 0, `本機讀不到 tag v${version}(CI 的 verify-static 是 fetch-depth: 0;本機先 git fetch origin --tags)`)
+    return read.stdout.trim()
+  }
+  const older = tagCommit('0.1.0-beta.161')
+  const newer = tagCommit('0.1.0-beta.162')
+  const newerDigest = releaseContentDigest(newer)
+  assert.match(newerDigest || '', /^[0-9a-f]{64}$/, '量具拿得到資料(M32):真 tag 的出貨內容指紋算得出來')
+  const consumer = 'ajenchen/workspace'
+  const awaiting = { state: 'awaited', consumers: [{ repository: consumer, ref: 'TT 2026-12-15 交接第 1 點' }], reason: '寫了在等' }
+  const policy = workflow.productCandidateVerification
+  const ciRun = (headSha) => ({ id: 49481062699, path: `.github/workflows/${workflow.automation.ciWorkflow.file}`, event: 'pull_request', head_sha: headSha, html_url: 'https://github.com/ajenchen/design-system/actions/runs/49481062699' })
+  const artifacts = { artifacts: [{ id: 1, name: policy.candidateArtifact, expired: false, digest: 'sha256:' + 'e'.repeat(64) }] }
+  const sha512 = ['ceb1c378' + '0'.repeat(115) + 'abe99']
+  const pass = Object.fromEntries(MODE_IDS.map((mode) => [mode, 'pass']))
+  const dir = mkdtempSync(join(tmpdir(), 'bl545-'))
+  const previous = process.env.GOVERNANCE_PRODUCT_CANDIDATE_DIR
+  process.env.GOVERNANCE_PRODUCT_CANDIDATE_DIR = dir
+  try {
+    // (1) 產品在等 + 沒有收據 → 停
+    const none = productCandidateCoverage({ awaiting, receipts: readProductCandidateReceipts(workflow), currentDigest: newerDigest })
+    assert.equal(none.stop, true)
+    assert.match(none.reason, /沒有候選驗證收據/)
+    // (2) 收據綁的候選就是要發的內容 → 過(走真的寫入 → 讀回)
+    writeProductCandidateReceipt({ workflow, version: '0.1.0-beta.162', consumer, ciRun: ciRun(newer), artifacts, sha512, results: pass, ref: 'workspace PR 留言' })
+    const matched = productCandidateCoverage({ awaiting, receipts: readProductCandidateReceipts(workflow), currentDigest: newerDigest })
+    assert.equal(matched.stop, false, matched.reason)
+    assert.equal(matched.state, 'verified')
+    // (3) 收據綁的是別的內容(候選之後又改了會出貨的檔)→ 停,指名要重給候選
+    writeProductCandidateReceipt({ workflow, version: '0.1.0-beta.162', consumer, ciRun: ciRun(older), artifacts, sha512, results: pass, ref: 'workspace PR 留言' })
+    const stale = productCandidateCoverage({ awaiting, receipts: readProductCandidateReceipts(workflow), currentDigest: newerDigest })
+    assert.equal(stale.stop, true)
+    assert.match(stale.reason, /與要發的內容不同/)
+    // (4) 沒有產品在等 → 不要求(收據有沒有都不看)
+    for (const quiet of [{ state: 'not-awaited', reason: 'x' }, { state: 'declared-none', reason: 'y' }]) {
+      const verdict = productCandidateCoverage({ awaiting: quiet, receipts: [], currentDigest: null })
+      assert.deepEqual([verdict.required, verdict.stop], [false, false], quiet.state)
+    }
+    for (const blocked of ['undeclared', 'invalid', 'unreadable']) {
+      assert.equal(productCandidateCoverage({ awaiting: { state: blocked, reason: blocked } }).stop, true, `${blocked} → 停`)
+    }
+  } finally {
+    if (previous === undefined) delete process.env.GOVERNANCE_PRODUCT_CANDIDATE_DIR
+    else process.env.GOVERNANCE_PRODUCT_CANDIDATE_DIR = previous
+    rmSync(dir, { recursive: true, force: true })
+  }
+  // 收據本身的每一種缺:任何一格沒過 / 缺格 / 退場的格 / 算法換了 / 算不出要發的內容 → 停
+  const good = { schemaVersion: 1, consumer, candidate: { runId: 1, headSha: 'a'.repeat(40), artifact: 'release-candidate', sha512, releaseContentDigest: 'd'.repeat(64), releaseContentDigestAlgorithm: 'npm-files-or-preview-v1' }, results: pass, ref: 'x' }
+  assert.deepEqual(productCandidateReceiptProblems(good, { currentDigest: 'd'.repeat(64) }), [])
+  const broken = (patch, current = 'd'.repeat(64)) => productCandidateReceiptProblems(structuredClone({ ...good, ...patch(structuredClone(good)) }), { currentDigest: current })
+  assert.ok(broken((r) => ({ results: { ...r.results, [MODE_IDS[0]]: 'fail' } })).some((p) => p.includes('沒過')))
+  assert.ok(broken((r) => ({ results: { [MODE_IDS[0]]: 'pass' } })).some((p) => p.includes(`缺 ${MODE_IDS[1]}`)))
+  assert.ok(broken((r) => ({ results: { ...r.results, 'https-auth': 'pass' } })).some((p) => p.includes('不是現行的驗證格')))
+  assert.ok(broken((r) => ({ candidate: { ...r.candidate, releaseContentDigestAlgorithm: 'old' } })).some((p) => p.includes('算法')))
+  assert.ok(broken(() => ({}), null).some((p) => p.includes('算不出')))
+  assert.ok(broken((r) => ({ candidate: { ...r.candidate, sha512: [] } })).some((p) => p.includes('sha512')))
+  assert.ok(broken(() => ({ ref: '' })).some((p) => p.includes('出處')))
+})
+
+test('BL-545:release:candidate 寫收據前驗候選來源;參數形狀;sha512 收 npm integrity', () => {
+  const policy = workflow.productCandidateVerification
+  const base = {
+    workflow, version: '9.9.9', consumer: 'ajenchen/workspace', ref: 'x', sha512: ['a'.repeat(128)],
+    results: Object.fromEntries(MODE_IDS.map((mode) => [mode, 'pass'])),
+    ciRun: { id: 7, path: `.github/workflows/${workflow.automation.ciWorkflow.file}`, event: 'pull_request', head_sha: 'b'.repeat(40) },
+    artifacts: { artifacts: [{ name: policy.candidateArtifact, expired: false }] },
+    digestFor: () => 'c'.repeat(64),
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'bl545-write-'))
+  const previous = process.env.GOVERNANCE_PRODUCT_CANDIDATE_DIR
+  process.env.GOVERNANCE_PRODUCT_CANDIDATE_DIR = dir
+  try {
+    for (const [label, patch, message] of [
+      ['不是 CI workflow 的 run', { ciRun: { ...base.ciRun, path: '.github/workflows/release.yml' } }, /不是 \.github\/workflows\//],
+      ['不是 PR 那一輪', { ciRun: { ...base.ciRun, event: 'push' } }, /pull_request/],
+      ['沒有 release-candidate', { artifacts: { artifacts: [] } }, /沒有名為 release-candidate/],
+      ['artifact 過期', { artifacts: { artifacts: [{ name: policy.candidateArtifact, expired: true }] } }, /已過期/],
+      ['退場的格', { results: { 'https-auth': 'pass', 'http-closed': 'pass' } }, /退場的驗證格,改寫成 https-open/],
+      ['缺格', { results: { 'http-closed': 'pass' } }, /缺 https-open/],
+      ['結果不是 pass/fail', { results: { 'https-open': 'ok', 'http-closed': 'pass' } }, /只有 pass \/ fail/],
+      ['沒出處', { ref: ' ' }, /--ref/],
+      ['sha512 壞', { sha512: ['abc'] }, /--sha512/],
+      ['consumer 不是 owner/repo', { consumer: 'workspace' }, /--consumer/],
+      ['算不出候選的出貨內容指紋', { digestFor: () => null }, /算不出候選 commit/],
+    ]) assert.throws(() => writeProductCandidateReceipt({ ...base, ...patch }), message, label)
+    assert.deepEqual(readdirSync(dir), [], '驗不過的一份都不寫')
+    const fail = writeProductCandidateReceipt({ ...base, results: { 'https-open': 'pass', 'http-closed': 'fail' } })
+    assert.equal(fail.results['http-closed'], 'fail', '沒過照實記')
+    assert.equal(productCandidateCoverage({ awaiting: { state: 'awaited', consumers: [{ repository: 'ajenchen/workspace', ref: 'x' }] }, receipts: readProductCandidateReceipts(workflow), currentDigest: 'c'.repeat(64) }).stop, true, '記了沒過 → 合併前照樣擋')
+  } finally {
+    if (previous === undefined) delete process.env.GOVERNANCE_PRODUCT_CANDIDATE_DIR
+    else process.env.GOVERNANCE_PRODUCT_CANDIDATE_DIR = previous
+    rmSync(dir, { recursive: true, force: true })
+  }
+  // 0.1.0-beta.166 在 npm 上的 integrity(實測)→ 十六進位前後段對得上量到的 07a9195c…1600b
+  const hex = normalizeSha512('sha512-B6kZXPo8YRac3J0ROqZDpSS/Rt3EWme7ofmmP3ifKP0L0QWy8liGXzcSARJrb4x3PJvVazfh864eXeHJDRFgCw==')
+  assert.ok(hex?.startsWith('07a9195c') && hex.endsWith('1600b') && hex.length === 128, hex)
+  assert.equal(normalizeSha512('A'.repeat(128)), 'a'.repeat(128))
+  assert.equal(normalizeSha512('sha256-abc'), null)
+  const parsed = parseCandidateFlags(['--run', '49481062699', '--sha512', 'a'.repeat(128), '--result', 'https-open=pass', '--result', 'http-closed=fail', '--ref', 'PR 留言', '--consumer', 'ajenchen/workspace'])
+  assert.deepEqual(parsed, { command: 'candidate', runId: 49481062699, sha512: ['a'.repeat(128)], results: { 'https-open': 'pass', 'http-closed': 'fail' }, ref: 'PR 留言', consumer: 'ajenchen/workspace' })
+  assert.throws(() => parseCandidateFlags(['--sha512', 'x']), /--run/)
+  assert.throws(() => parseCandidateFlags(['--run', 'abc']), /要是數字/)
+  assert.throws(() => parseCandidateFlags(['--run', '1', '--result', 'https-open=pass', '--result', 'https-open=fail']), /給了兩次/)
+  assert.throws(() => parseCandidateFlags(['--run', '1', '--artifact', 'x']), /不認得/)
+  // 候選的 artifact 名與 CI 打包那一步上傳的名字對得上(改一邊另一邊要跟著改)
+  const ci = yaml.parse(readFileSync(resolve(ROOT, '.github/workflows', workflow.automation.ciWorkflow.file), 'utf8'))
+  const upload = ci.jobs['pack-release-candidate'].steps.find((step) => `${step.uses || ''}`.startsWith('actions/upload-artifact@'))
+  assert.equal(upload?.with?.name, policy.candidateArtifact)
+  assert.ok(Object.values(ci.on ?? {}).length && Object.hasOwn(ci.on, policy.candidateEvent), `CI workflow 要在 ${policy.candidateEvent} 跑(候選取 PR 那一輪)`)
+  assert.equal(policy.receiptDir.startsWith('.git/governance-runtime/'), true)
+  assert.equal(policy.resultModes, 'scripts/lib/registry-install-verification.mjs#MODE_IDS')
+})
+
+test('BL-545:只是合併那一步的停點 —— 同意之後才判;停點拿掉就不擋;runner 停在 AWAITING_PRODUCT_CANDIDATE_VERIFICATION 不合併', () => {
+  const observation = {
+    repository: workflow.automation.repository,
+    branch: 'codex/release-gates',
+    version: '1.2.4',
+    headSha: 'a'.repeat(40),
+    versionBump: classifyVersionBump({ version: '1.2.4', publishedState: false }),
+    pullRequest: { state: 'OPEN', headRefOid: 'a'.repeat(40), requiredChecks: [{ bucket: 'pass', state: 'SUCCESS' }], statusCheckRollup: [] },
+    release: null,
+    publishRun: null,
+    npmPackages: workflow.automation.packages.map(name => ({ name, exactVersion: false })),
+    consumers: workflow.automation.consumers.map(target => ({ ...target, exactVersion: false })),
+    releaseConsent: { headSha: 'a'.repeat(40), quote: '發版', source: 'user-prompt-hook' },
+  }
+  const merge = (patch, flow = workflow) => buildFiveStepStatus(flow, { ...observation, ...patch }).find(step => step.id === 'merge').status
+  assert.equal(merge({ productCandidate: { required: true, stop: true } }), 'awaiting-product-verification')
+  assert.equal(merge({ productCandidate: { required: true, stop: false } }), 'pending')
+  assert.equal(merge({ productCandidate: { required: false, stop: false } }), 'pending', '沒有產品在等 → 不擋')
+  assert.equal(merge({ productCandidate: null }), 'pending')
+  assert.equal(merge({ releaseConsent: null, productCandidate: { required: true, stop: true } }), 'awaiting-consent', '同意先判(user 的閘在前)')
+  const withoutStop = structuredClone(workflow)
+  withoutStop.steps.find(step => step.id === 'merge').stops = ['defense-escalation-untracked']
+  assert.equal(merge({ productCandidate: { required: true, stop: true } }, withoutStop), 'pending', '機器正本沒登記這個停點 → 不擋')
+  assert.equal(PRODUCT_CANDIDATE_MERGE_STOP, 'product-verification-missing')
+  // 設定層:登記了停點卻沒寫齊設定 → validateReleaseWorkflow 擋(兩面)
+  const withoutPolicy = structuredClone(workflow)
+  withoutPolicy.productCandidateVerification.binding = 'tarball-sha512'
+  assert.throws(() => validateReleaseWorkflow(withoutPolicy), /productCandidateVerification/)
+  assert.equal(validateReleaseWorkflow(structuredClone(workflow)).productCandidateVerification.mergeStop, PRODUCT_CANDIDATE_MERGE_STOP)
+  // runner:awaiting-product-verification → 印單行代號並 return report,在 gh pr merge 之前
+  const src = readFileSync(resolve(ROOT, 'scripts/tools/release-orchestrator.mjs'), 'utf8')
+  const runnerBlock = src.slice(src.indexOf('export function executeAutomaticRelease('), src.indexOf('function main('))
+  const mergeBlock = runnerBlock.slice(runnerBlock.indexOf("if (incomplete.id === 'merge')"), runnerBlock.indexOf("'pr', 'merge'"))
+  const stopAt = mergeBlock.indexOf("if (incomplete.status === 'awaiting-product-verification') {")
+  assert.ok(stopAt >= 0, '合併前要有 awaiting-product-verification 的停點')
+  const stopBody = mergeBlock.slice(stopAt, mergeBlock.indexOf('\n      }\n', stopAt) + 8)
+  assert.match(stopBody, /status: 'AWAITING_PRODUCT_CANDIDATE_VERIFICATION'[\s\S]*\n\s+return report\n\s+\}$/, '停點要印 AWAITING_PRODUCT_CANDIDATE_VERIFICATION 並 return report(不往下合併)')
+  const reportBlock = src.slice(src.indexOf('function printReport('), src.indexOf('function waitForRun('))
+  assert.match(reportBlock, /report\.productCandidate = observation\.productCandidate \?\? null/)
+  assert.match(reportBlock, /formatProductCandidateLines\(observation\.productCandidate\)/)
+  const observeBlock = src.slice(src.indexOf('export function collectLiveObservation('), src.indexOf('function printReport('))
+  assert.match(observeBlock, /readProductCandidateState\(workflow, \{ version, headSha: pullRequest\?\.headRefOid \|\| headSha \}\)/, '判定綁要發的那一版(PR head)')
+  // release:status 印的行:不要求 = ⓘ;過 = ✓;缺 = 🔔 + 怎麼補;沒寫明 / 形狀錯 / 讀不到 = 🔴
+  assert.match(formatProductCandidateLines({ required: false, reason: 'x' })[0], /ⓘ 產品候選驗證:不要求/)
+  assert.match(formatProductCandidateLines({ required: true, stop: false, state: 'verified', reason: 'ok' })[0], /✓ 產品候選驗證/)
+  const missing = formatProductCandidateLines({ required: true, stop: true, state: 'unverified', consumers: [{ repository: 'ajenchen/workspace', ref: 'x', problems: ['沒有候選驗證收據'] }] })
+  assert.match(missing[0], /🔔/)
+  assert.ok(missing.some(line => line.includes('npm run release:candidate') && MODE_IDS.every(mode => line.includes(`${mode}=pass`))))
+  assert.match(formatProductCandidateLines({ required: true, stop: true, state: 'undeclared', consumerReports: ['BL-541'], reason: 'r' }).join('\n'), /🔴[\s\S]*productAwaiting[\s\S]*"BL-541"/)
+  assert.match(formatProductCandidateLines({ required: true, stop: true, state: 'unreadable', reason: '讀不到' })[0], /🔴/)
+  const scripts = readJson(resolve(ROOT, 'package.json')).scripts
+  assert.equal(scripts['release:candidate'], 'node scripts/tools/release-orchestrator.mjs candidate')
 })

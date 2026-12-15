@@ -13,7 +13,8 @@
     "steps",
     "legacyMechanisms",
     "automation",
-    "releaseConsent"
+    "releaseConsent",
+    "productCandidateVerification"
   ],
   "properties": {
     "$schema": {
@@ -485,6 +486,85 @@
           "uniqueItems": true
         }
       }
+    },
+    "productCandidateVerification": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "產品候選驗證(擁有者明確要求的附加驗證;只在帳本這一版的節寫了有產品在等時生效)。分界、綁定理由與擁有者原話寫在本物件的 boundary / bindingRationale / ownerRequest。",
+      "required": [
+        "activation",
+        "gateBefore",
+        "mergeStop",
+        "awaitingSource",
+        "undeclaredTrigger",
+        "receiptDir",
+        "binding",
+        "candidateEvent",
+        "candidateArtifact",
+        "resultModes",
+        "ownerRequest",
+        "boundary",
+        "bindingRationale"
+      ],
+      "properties": {
+        "activation": {
+          "const": "ledger-product-awaiting"
+        },
+        "gateBefore": {
+          "const": "merge"
+        },
+        "mergeStop": {
+          "const": "product-verification-missing"
+        },
+        "awaitingSource": {
+          "const": "packages/design-system/ds-changes.json releases[<這一版>].productAwaiting"
+        },
+        "undeclaredTrigger": {
+          "const": "consumer-report"
+        },
+        "receiptDir": {
+          "const": ".git/governance-runtime/product-candidate"
+        },
+        "binding": {
+          "const": "candidate-release-content-digest"
+        },
+        "candidateEvent": {
+          "const": "pull_request"
+        },
+        "candidateArtifact": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]+$"
+        },
+        "resultModes": {
+          "const": "scripts/lib/registry-install-verification.mjs#MODE_IDS"
+        },
+        "ownerRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "quote",
+            "ref"
+          ],
+          "properties": {
+            "quote": {
+              "type": "string",
+              "minLength": 1
+            },
+            "ref": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "boundary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bindingRationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   },
   "$defs": {
@@ -519,12 +599,13 @@
           "type": "array",
           "items": {
             "enum": [
-              "defense-escalation-untracked"
+              "defense-escalation-untracked",
+              "product-verification-missing"
             ]
           },
           "minItems": 1,
           "uniqueItems": true,
-          "description": "合併前停點(BL-279 rule-placement.md「觸發層級」T3):防線必處理又沒有未結待辦點名 → release:auto 不合併。判定 = scripts/lib/defense-health.mjs defenseMergeStop。"
+          "description": "合併前停點(BL-279 rule-placement.md「觸發層級」T3):防線必處理又沒有未結待辦點名 → release:auto 不合併(判定 = scripts/lib/defense-health.mjs defenseMergeStop);產品在等這一版、卻沒有那個產品對候選版的驗證收據 → 不合併(product-verification-missing;判定 = scripts/tools/release-orchestrator.mjs productCandidateCoverage,設定在 productCandidateVerification)。"
         }
       }
     },

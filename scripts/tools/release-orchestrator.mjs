@@ -1,6 +1,12 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布」 sha:17fffaa7e579
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布」 sha:1ffdd375ce9c
 // @implements infra/governance/release-workflow.json#steps.id=readback.completion 「session-project-folder-synced」 sha:f76eff0b071b
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺收據、有一格沒過、或驗過的不是要發的內容 → `release:auto` 停在 `AWAITING_PRODUCT_CANDIDATE_VERIFICATION`,不合併不發布」 sha:1ffdd375ce9c
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「這一節登記了產品回報的待辦卻沒寫 `productAwaiting` → 停下要人寫明有在等或 `none` 加理由」 sha:1ffdd375ce9c
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「發布後 session 專案資料夾以兩樹更新同步到發布的 commit(`session-project-folder-synced`);同步不了 `release:status` 紅,也不算完成」 sha:1ffdd375ce9c
+// @implements infra/governance/release-workflow.json#productCandidateVerification 「ledger-product-awaiting」 sha:10be23bf1d06
+// @implements infra/governance/release-workflow.json#steps.id=merge 「product-verification-missing」 sha:dd9b15a444f0
+// @implements-reviewed 2026-12-16: standard-release 五步表加了 1.6 產品候選驗證(本檔同一個 commit 改了判定:buildFiveStepStatus merge 的 awaiting-product-verification、合併前印 AWAITING_PRODUCT_CANDIDATE_VERIFICATION、release:candidate 寫收據;配對測試在 infra/governance/test/release-workflow.test.mjs「BL-545」)、merge 那一列句尾加「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列加「發布後 session 專案資料夾以兩樹更新同步到發布的 commit」(本檔 sessionFolderSyncVerdict 早已在判)、公開入口改成「公開入口只有四支」;發版同意那幾句引文一字未改、同意的判定不用改
 // @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「與發版同意」 sha:1d2e871d959a
 // @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:「合回點」第一句「合併前 exact head 要過」合併前全套「與發版同意」的發版同意,由本檔合併前檢查發版同意收據擋(缺收據停在 AWAITING_USER_RELEASE_CONSENT,不合併),補宣告;判定沒改。同日再合回 quotes(v19):「合回點」加搬段落例外「例外只有一種」、包 × 目標表「每個合回點把各包草稿的 `goalAlignment` 彙成一張包 × 目標表」,覆蓋核對改成「從同檔 goals[] 的全部目標句往下重拆」,都不碰發版同意;本檔引的那一句一字未改、發版同意收據的判定不用改
 // @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(判定在 merge-point.mjs:alignmentConflicts 只標 ⚠ 不擋、alignmentOpenItemProblems 擋指到已結項);本檔引的「與發版同意」那句沒變,判定不用改
@@ -21,6 +27,8 @@ import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../lib/direct-run.mjs'
 import { describeReleaseChannelLag, readReleaseChannelLag, releaseFollowTags, releaseNpmDistTag } from './release-npm-lib.mjs'
 import { scheduleDeferralStatus } from '../gates/static/schedule-deferral-gate.mjs'
+import { MODE_IDS, RETIRED_MODE_IDS } from '../lib/registry-install-verification.mjs'
+import { productAwaitingProblems } from '../../packages/design-system/tools/changes/ledger.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const WORKFLOW_PATH = resolve(ROOT, 'infra/governance/release-workflow.json')
@@ -828,6 +836,243 @@ export function withdrawReleaseConsent({ branch, headSha } = {}) {
   return removed > 0
 }
 
+/**
+ * ── 產品候選驗證(BL-545;2026-12-16)────────────────────────────────────────────────────────────────────────────────
+ * 擁有者要求(TT 轉述,原話在 infra/governance/release-workflow.json productCandidateVerification.ownerRequest):
+ * 「之後凡是產品在等的設計系統版本,都一樣:發布前先給候選版,產品照它要用的方式跑過最後那一步(發版要跑的檢查),過了才發。」
+ *
+ * (1)「這一版有沒有產品在等」讀**明寫的那一句**:帳本這一版的節 productAwaiting(誰在等、依據哪一項待辦 / 哪句原話;
+ *     形狀 = packages/design-system/tools/changes/ledger.mjs productAwaitingProblems)。不從「這一節登記了產品回報(consumer-report)的編號」推:
+ *     M37 三問 ——要保證的是「產品要拿這一版去跑它的發版」;產品回報只是「產品回報過 DS 的問題、這一版修了」。兩者會分開:
+ *     產品回報已自己繞過、不等這一版(0.1.0-beta.165 的 TanStack 升級,workspace#121 手動還原後已合併,codemod 的修正 BL-543 對它是下一次才用得到);
+ *     產品在等的不是回報類待辦(擁有者在 DS session 直接要的功能,kind = user)—— 後者若用推的會漏,正是 0.1.0-beta.166 那一型事故。
+ *     產品回報只當**逼人寫明的觸發**:節裡有回報類編號、卻沒寫 productAwaiting → undeclared(停下要人寫明有在等,或 none 加理由);
+ *     沒寫不等於沒有(M37 第八種形狀)。
+ * (2) 證據 = 候選(PR CI run id、artifact、tarball sha512)+ 產品回報的每一格結果(scripts/lib/registry-install-verification.mjs MODE_IDS)。
+ *     綁定鍵 = 候選 commit 的出貨內容指紋(releaseContentDigest),不綁 sha512 —— 理由與實測(0.1.0-beta.166 候選 ≠ 發布的 tarball)在
+ *     release-workflow.json productCandidateVerification.bindingRationale。sha512 照記、不當綁定鍵。
+ * (3) 只在合併那一步的停點(release-workflow.json steps merge.stops 有 product-verification-missing)時擋;沒有產品在等的版本不擋任何事。
+ */
+export const PRODUCT_CANDIDATE_MERGE_STOP = 'product-verification-missing'
+export const PRODUCT_CANDIDATE_RECEIPT_SCHEMA = 1
+const CONSUMER_REPORT_KIND = 'consumer-report'
+const LEDGER_FILE = 'packages/design-system/ds-changes.json'
+const BACKLOG_FILE = 'governance/backlog/items.json'
+
+/** 收據目錄:測試以環境變數導向沙箱(同 consentDir 的理由:不得碰到真實工作區的收據)。 */
+const productCandidateDir = (workflow = null) => (process.env.GOVERNANCE_PRODUCT_CANDIDATE_DIR
+  ? resolve(process.env.GOVERNANCE_PRODUCT_CANDIDATE_DIR)
+  : resolve(ROOT, workflow?.productCandidateVerification?.receiptDir || '.git/governance-runtime/product-candidate'))
+const productCandidateFileName = (repository) => `consumer__${String(repository).replace(/[^A-Za-z0-9._-]/g, '_')}.json`
+
+/**
+ * 純函式:這一版有沒有產品在等。ledger = 帳本(讀不到 = null),version = 這一版,items = 待辦正本 items(讀不到 = null)。
+ * 回 { state, consumers, consumerReports, reason }:
+ *   awaited       有在等(consumers = productAwaiting 的有在等條目)→ 要候選驗證
+ *   declared-none 明寫沒有([{ none }])→ 不要求
+ *   not-awaited   沒寫,而且這一節的條目(errata 除外:那是補登更早的節)沒有登記產品回報的編號 → 不要求
+ *   undeclared    沒寫,但登記了產品回報的編號 → 停下要人寫明
+ *   invalid       productAwaiting 形狀不對 → 停
+ *   unreadable    帳本讀不到;或要判產品回報時待辦正本讀不到 → 停(讀不到 ≠ 沒有)
+ */
+export function productAwaitingForVersion({ ledger, version, items = null } = {}) {
+  if (!ledger || typeof ledger !== 'object' || !ledger.releases || typeof ledger.releases !== 'object') {
+    return { state: 'unreadable', consumers: [], consumerReports: [], reason: `讀不到 ${LEDGER_FILE}` }
+  }
+  const section = ledger.releases[version]
+  if (section && section.productAwaiting !== undefined) {
+    const problems = productAwaitingProblems(section.productAwaiting, `releases["${version}"].productAwaiting`)
+    if (problems.length) return { state: 'invalid', consumers: [], consumerReports: [], reason: problems.join(';') }
+    const consumers = section.productAwaiting.filter((entry) => typeof entry.none !== 'string')
+    return consumers.length
+      ? { state: 'awaited', consumers, consumerReports: [], reason: `${LEDGER_FILE} releases["${version}"].productAwaiting 寫了 ${consumers.map((entry) => entry.repository).join(' / ')} 在等這一版` }
+      : { state: 'declared-none', consumers: [], consumerReports: [], reason: `${LEDGER_FILE} releases["${version}"].productAwaiting 明寫沒有產品在等:${section.productAwaiting[0].none}` }
+  }
+  const ids = [...new Set(['changes', 'added', 'updated', 'noVisibleChange']
+    .flatMap((kind) => (Array.isArray(section?.[kind]) ? section[kind] : []))
+    .flatMap((entry) => (Array.isArray(entry?.backlog) ? entry.backlog : [])))]
+  if (!ids.length) return { state: 'not-awaited', consumers: [], consumerReports: [], reason: `releases["${version}"] 沒寫 productAwaiting,也沒有登記任何待辦編號` }
+  if (!Array.isArray(items)) return { state: 'unreadable', consumers: [], consumerReports: [], reason: `讀不到 ${BACKLOG_FILE},判不出這一節登記的 ${ids.join(' / ')} 是不是產品回報` }
+  const kinds = new Map(items.map((item) => [item?.id, item?.kind]))
+  const consumerReports = ids.filter((id) => kinds.get(id) === CONSUMER_REPORT_KIND)
+  return consumerReports.length
+    ? { state: 'undeclared', consumers: [], consumerReports, reason: `releases["${version}"] 登記了產品回報 ${consumerReports.join(' / ')},卻沒寫 productAwaiting(有沒有產品在等這一版)` }
+    : { state: 'not-awaited', consumers: [], consumerReports: [], reason: `releases["${version}"] 沒寫 productAwaiting,登記的待辦也沒有產品回報` }
+}
+
+const HEX40 = /^[a-f0-9]{40}$/
+const HEX64 = /^[a-f0-9]{64}$/
+const HEX128 = /^[a-f0-9]{128}$/
+
+/** 一份收據對「要發的內容」的問題(空 = 覆蓋)。純函式。 */
+export function productCandidateReceiptProblems(receipt, { currentDigest = null, modeIds = MODE_IDS, digestAlgorithm = RELEASE_CONTENT_DIGEST_ALGORITHM } = {}) {
+  if (!receipt || typeof receipt !== 'object') return ['沒有候選驗證收據']
+  const problems = []
+  const candidate = receipt.candidate ?? {}
+  if (receipt.schemaVersion !== PRODUCT_CANDIDATE_RECEIPT_SCHEMA) problems.push(`收據 schemaVersion ${receipt.schemaVersion} 不是 ${PRODUCT_CANDIDATE_RECEIPT_SCHEMA}`)
+  if (!Number.isSafeInteger(candidate.runId) || candidate.runId <= 0) problems.push('收據缺候選的 PR CI run id')
+  if (!HEX40.test(candidate.headSha || '')) problems.push('收據缺候選的 commit(40 碼)')
+  if (typeof candidate.artifact !== 'string' || !candidate.artifact.trim()) problems.push('收據缺候選的 artifact 名')
+  if (!Array.isArray(candidate.sha512) || !candidate.sha512.length || !candidate.sha512.every((value) => HEX128.test(value))) problems.push('收據缺產品裝的 tarball sha512(128 碼十六進位)')
+  if (typeof receipt.ref !== 'string' || !receipt.ref.trim()) problems.push('收據缺產品回報的出處(ref)')
+  const results = receipt.results && typeof receipt.results === 'object' ? receipt.results : {}
+  for (const mode of modeIds) {
+    if (!Object.hasOwn(results, mode)) problems.push(`缺 ${mode} 那一格的結果`)
+    else if (results[mode] !== 'pass') problems.push(`${mode} 那一格沒過(${results[mode]})`)
+  }
+  for (const mode of Object.keys(results)) if (!modeIds.includes(mode)) problems.push(`收據的 ${mode} 不是現行的驗證格(${modeIds.join(' / ')})`)
+  if (candidate.releaseContentDigestAlgorithm !== digestAlgorithm) problems.push(`收據的出貨內容指紋算法 ${candidate.releaseContentDigestAlgorithm} ≠ 現行 ${digestAlgorithm},要重新記錄`)
+  else if (!HEX64.test(candidate.releaseContentDigest || '')) problems.push('收據缺候選的出貨內容指紋')
+  else if (!currentDigest) problems.push('算不出要發的那一版的出貨內容指紋(保守視為不覆蓋;先 git fetch 這條分支)')
+  else if (candidate.releaseContentDigest !== currentDigest) {
+    problems.push(`產品驗過的候選(commit ${String(candidate.headSha).slice(0, 12)})與要發的內容不同 —— 候選之後又改了會出貨的檔,要把新的候選再給產品驗`)
+  }
+  return problems
+}
+
+/**
+ * 純函式:合併前產品候選驗證的判定。awaiting = productAwaitingForVersion 的結果;receipts = 讀到的收據;currentDigest = 要發的那一版
+ * (PR head)的 releaseContentDigest。回 { required, stop, state, reason, consumers: [{ repository, ref, problems }] }。
+ */
+export function productCandidateCoverage({ awaiting, receipts = [], currentDigest = null, modeIds = MODE_IDS, digestAlgorithm = RELEASE_CONTENT_DIGEST_ALGORITHM } = {}) {
+  const state = awaiting?.state ?? 'unreadable'
+  if (state === 'not-awaited' || state === 'declared-none') return { required: false, stop: false, state, reason: awaiting.reason, consumers: [] }
+  if (state !== 'awaited') return { required: true, stop: true, state, reason: awaiting?.reason ?? '判不出這一版有沒有產品在等', consumerReports: awaiting?.consumerReports ?? [], consumers: [] }
+  const consumers = awaiting.consumers.map((entry) => {
+    const receipt = (Array.isArray(receipts) ? receipts : []).find((item) => item?.consumer === entry.repository) ?? null
+    return { repository: entry.repository, ref: entry.ref, waitsFor: entry.waitsFor ?? [], receipt, problems: productCandidateReceiptProblems(receipt, { currentDigest, modeIds, digestAlgorithm }) }
+  })
+  const stop = consumers.some((item) => item.problems.length > 0)
+  return {
+    required: true,
+    stop,
+    state: stop ? 'unverified' : 'verified',
+    reason: stop
+      ? consumers.filter((item) => item.problems.length).map((item) => `${item.repository}:${item.problems.join(';')}`).join(' / ')
+      : `${consumers.map((item) => item.repository).join(' / ')} 驗過的候選就是要發的內容,每一格都 pass`,
+    consumers,
+  }
+}
+
+/** 讀收據目錄裡的每一份(壞檔視同沒有)。 */
+export function readProductCandidateReceipts(workflow = null) {
+  const dir = productCandidateDir(workflow)
+  if (!existsSync(dir)) return []
+  const receipts = []
+  for (const name of readdirSync(dir).filter((file) => /^consumer__.+\.json$/.test(file)).sort()) {
+    try { receipts.push(JSON.parse(readFileSync(resolve(dir, name), 'utf8'))) } catch { /* 壞檔視同沒有 */ }
+  }
+  return receipts
+}
+
+/** `--sha512` 收十六進位 128 碼,或 npm 的 integrity(sha512-<base64>);一律存成小寫十六進位。 */
+export function normalizeSha512(value) {
+  const text = String(value ?? '').trim()
+  if (HEX128.test(text.toLowerCase())) return text.toLowerCase()
+  const integrity = /^sha512-([A-Za-z0-9+/]+={0,2})$/.exec(text)
+  if (integrity) {
+    const hex = Buffer.from(integrity[1], 'base64').toString('hex')
+    if (HEX128.test(hex)) return hex
+  }
+  return null
+}
+
+/**
+ * 寫一份候選驗證收據(`npm run release:candidate`)。run / artifacts = GitHub 讀回的 run 與它的 artifact 清單(識別字串從來源取,不手打;M32)。
+ * 驗:run 是本 repo CI workflow 的 pull_request run、artifact 在而且沒過期、每一格都有結果、ref 有寫、本機算得出候選 commit 的出貨內容指紋。
+ * 結果可以是 fail(照實記,合併前照樣擋);要過合併前那一道,每一格都要 pass。
+ */
+export function writeProductCandidateReceipt({
+  workflow, version, consumer, ciRun, artifacts, sha512 = [], results = {}, ref,
+  digestFor = releaseContentDigest, modeIds = MODE_IDS, now = new Date(),
+} = {}) {
+  const policy = workflow?.productCandidateVerification
+  invariant(policy, 'release-workflow.json 沒有 productCandidateVerification')
+  invariant(typeof consumer === 'string' && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(consumer), `--consumer 要寫成 <owner>/<repo>(在等這一版的產品;實得 ${consumer})`)
+  invariant(typeof ref === 'string' && ref.trim(), '--ref 要寫產品回報的出處(哪一則訊息 / PR 留言),收據不收沒出處的結果')
+  const ciPath = `.github/workflows/${workflow.automation.ciWorkflow.file}`
+  invariant(ciRun && Number.isSafeInteger(ciRun.id) && ciRun.id > 0, '讀不到候選那一輪 run(--run 要是 PR CI 的 run id)')
+  invariant(ciRun.path === ciPath, `run ${ciRun.id} 是 ${ciRun.path},不是 ${ciPath} —— 候選要取 PR CI 打包的那一份`)
+  invariant(ciRun.event === policy.candidateEvent, `run ${ciRun.id} 的事件是 ${ciRun.event},候選要取 ${policy.candidateEvent} 那一輪(PR CI)`)
+  invariant(HEX40.test(ciRun.head_sha || ''), `run ${ciRun.id} 讀不到 head_sha`)
+  const artifact = (artifacts?.artifacts ?? []).find((item) => item?.name === policy.candidateArtifact)
+  invariant(artifact, `run ${ciRun.id} 沒有名為 ${policy.candidateArtifact} 的 artifact(CI 的 pack-release-candidate 沒跑完或沒上傳)`)
+  invariant(artifact.expired !== true, `run ${ciRun.id} 的 ${policy.candidateArtifact} 已過期,要重跑 CI 打新的候選`)
+  const sums = sha512.map(normalizeSha512)
+  invariant(sums.length > 0 && sums.every(Boolean), '--sha512 至少一個,每個要是 128 碼十六進位或 sha512-<base64>(產品裝的那個 tarball)')
+  const normalized = {}
+  for (const [mode, verdict] of Object.entries(results)) {
+    const replacement = RETIRED_MODE_IDS[mode]
+    invariant(modeIds.includes(mode), replacement
+      ? `--result ${mode} 是退場的驗證格,改寫成 ${replacement}`
+      : `--result ${mode} 不是現行的驗證格(${modeIds.join(' / ')})`)
+    invariant(verdict === 'pass' || verdict === 'fail', `--result ${mode}=${verdict}:結果只有 pass / fail`)
+    normalized[mode] = verdict
+  }
+  const missing = modeIds.filter((mode) => !Object.hasOwn(normalized, mode))
+  invariant(missing.length === 0, `缺 ${missing.join(' / ')} 的結果(--result <格>=pass|fail;產品要跑的格 = scripts/lib/registry-install-verification.mjs MODE_IDS)`)
+  const digest = digestFor(ciRun.head_sha)
+  invariant(HEX64.test(digest || ''), `本機算不出候選 commit ${ciRun.head_sha.slice(0, 12)} 的出貨內容指紋 —— 先 git fetch 那條分支再記`)
+  const receipt = {
+    schemaVersion: PRODUCT_CANDIDATE_RECEIPT_SCHEMA,
+    version: version ?? null,
+    consumer,
+    candidate: {
+      runId: ciRun.id,
+      runUrl: typeof ciRun.html_url === 'string' ? ciRun.html_url : null,
+      headSha: ciRun.head_sha,
+      artifact: artifact.name,
+      artifactId: Number.isSafeInteger(artifact.id) ? artifact.id : null,
+      artifactDigest: typeof artifact.digest === 'string' ? artifact.digest : null,
+      sha512: sums,
+      releaseContentDigest: digest,
+      releaseContentDigestAlgorithm: RELEASE_CONTENT_DIGEST_ALGORITHM,
+    },
+    results: normalized,
+    ref: ref.trim(),
+    source: 'manual-agent',
+    recordedAt: now.toISOString(),
+  }
+  const dir = productCandidateDir(workflow)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(resolve(dir, productCandidateFileName(consumer)), `${JSON.stringify(receipt, null, 2)}\n`)
+  return receipt
+}
+
+/** 讀 <ref> 上那個檔的 JSON(讀不到 = null)。判定綁要發的那一版,不讀工作樹。 */
+function gitShowJson(ref, path) {
+  const shown = run('git', ['show', `${ref}:${path}`], { allowFailure: true })
+  if (!shown.ok || typeof shown.stdout !== 'string') return null
+  try { return JSON.parse(shown.stdout) } catch { return null }
+}
+
+/** 讀回:要發的那一版(PR head,本機沒有就退回 HEAD)的帳本與待辦正本 → 有沒有產品在等 → 收據覆不覆蓋。 */
+export function readProductCandidateState(workflow, { version, headSha }) {
+  let ref = HEX40.test(headSha || '') ? headSha : 'HEAD'
+  let ledger = gitShowJson(ref, LEDGER_FILE)
+  if (!ledger && ref !== 'HEAD') { ref = 'HEAD'; ledger = gitShowJson(ref, LEDGER_FILE) }
+  const items = gitShowJson(ref, BACKLOG_FILE)?.items ?? null
+  const awaiting = productAwaitingForVersion({ ledger, version, items })
+  const currentDigest = awaiting.state === 'awaited' ? releaseContentDigest(ref) : null
+  return { ...productCandidateCoverage({ awaiting, receipts: awaiting.state === 'awaited' ? readProductCandidateReceipts(workflow) : [], currentDigest }), version, ref }
+}
+
+/** release:status / AWAITING_PRODUCT_CANDIDATE_VERIFICATION 印的那幾行(純函式)。 */
+export function formatProductCandidateLines(state, { modeIds = MODE_IDS } = {}) {
+  if (!state) return []
+  const how = `npm run release:candidate -- --run <PR CI run id> --sha512 <產品裝的 tgz sha512> ${modeIds.map((mode) => `--result ${mode}=pass`).join(' ')} --ref "<產品回報的出處>"`
+  if (!state.required) return [`   ⓘ 產品候選驗證:不要求(${state.reason})`]
+  if (state.state === 'undeclared') {
+    return [`   🔴 產品候選驗證:${state.reason}`,
+      `      處理:在帳本這一節寫 productAwaiting —— 有產品在等:[{ "repository": "<owner/repo>", "ref": "<依據>", "waitsFor": [${(state.consumerReports ?? []).map((id) => `"${id}"`).join(', ')}] }];沒有:[{ "none": "<理由>" }](協調者草稿 dsChanges 的 section productAwaiting)`]
+  }
+  if (state.state !== 'verified' && state.state !== 'unverified') return [`   🔴 產品候選驗證:${state.reason}`]
+  if (!state.stop) return [`   ✓ 產品候選驗證:${state.reason}`]
+  return [`   🔔 產品候選驗證(擁有者要求:產品在等的版本,發布前先給候選版,產品跑過它發版要跑的檢查才發):`,
+    ...state.consumers.filter((item) => item.problems.length).map((item) => `      ${item.repository}(依據 ${item.ref}):${item.problems.join(';')}`),
+    `      要附:候選 PR CI run id、artifact(release-candidate)、產品裝的 tarball sha512、產品回報的每一格結果(${modeIds.join(' / ')})→ ${how}`]
+}
+
 export function previewUrls(workflow, observation) {
   const preview = workflow.automation?.preview
   if (!preview) return []
@@ -922,6 +1167,14 @@ export function validateReleaseWorkflow(workflow) {
     'pr-checks must require exact-head-full-ci-green(merge needs the exact PR head to pass the pre-merge full suite as judged by scripts/lib/ci-full-suite.mjs)',
   )
   invariant(workflow.legacyMechanisms.every(item => item.standardRelease === 'non-blocking' || item.standardRelease === 'retired'), 'legacy mechanisms must not block standard release')
+  // BL-545:產品候選驗證只是合併那一步的停點(不新增步驟、不改完成條件);登記了停點就要有完整設定,而且只在帳本寫了有產品在等時生效
+  if (workflow.steps.find(step => step.id === 'merge')?.stops?.includes(PRODUCT_CANDIDATE_MERGE_STOP)) {
+    const policy = workflow.productCandidateVerification
+    invariant(policy?.gateBefore === 'merge' && policy.mergeStop === PRODUCT_CANDIDATE_MERGE_STOP && policy.activation === 'ledger-product-awaiting'
+      && policy.binding === 'candidate-release-content-digest' && /^\.git\/governance-runtime\/[A-Za-z0-9._-]+$/.test(policy.receiptDir || '')
+      && typeof policy.candidateArtifact === 'string' && policy.candidateArtifact.length > 0,
+    'merge.stops 登記了 product-verification-missing,productCandidateVerification 要寫齊(合併前、只在帳本寫了有產品在等時生效、綁候選的出貨內容指紋、收據在 .git/governance-runtime/ 底下)')
+  }
   // BL-486:release-source/ 是 Release 發版當下建的自動化分支(Recover 補建 Release 靠它);沒登記 = 清理流程與 PR 守衛都看不到它
   invariant(
     (workflow.automation?.automationBranchNamespaces ?? []).some(item => item.prefix === RELEASE_SOURCE_PREFIX
@@ -4125,9 +4378,13 @@ export function buildFiveStepStatus(workflow, observation) {
   const consentOk = !consentRequired || Boolean(observation.releaseConsent) || Boolean(incidentAuthorization)
   // merge 同理:MERGED 只有在那個 PR 帶的正是現在這個 head 時才代表「這份內容在 main 上」。
   const mergedThisHead = observation.pullRequest?.state === 'MERGED' && pullRequestCoversHead
+  // BL-545:產品在等這一版 → 合併前要有那個產品對候選版的驗證收據(判定 = productCandidateCoverage,讀回寫在 observation.productCandidate)。
+  // 只在 release-workflow.json 合併那一步登記了這個停點時擋;觀察裡沒有這一欄(舊 fixture)= 不擋 —— 真的讀回一律由 collectLiveObservation 寫。
+  const candidateStop = Boolean(workflow.steps.find(step => step.id === 'merge')?.stops?.includes(PRODUCT_CANDIDATE_MERGE_STOP)
+    && observation.productCandidate?.stop === true)
   const merge = contentOnMain || mergedThisHead
     ? 'complete'
-    : consentOk ? 'pending' : 'awaiting-consent'
+    : !consentOk ? 'awaiting-consent' : candidateStop ? 'awaiting-product-verification' : 'pending'
   const publishedRelease = Boolean(
     observation.release
       && !observation.release.isDraft
@@ -4361,6 +4618,10 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
     releaseConsent: readReleaseConsent({ branch, headSha: pullRequest?.headRefOid || headSha, gaps: releaseConsentGaps }),
     // BL-458:同意為什麼不覆蓋(還沒確認過的項目逐項列名字;AWAITING_USER_RELEASE_CONSENT 帶出去)
     releaseConsentGaps,
+    // BL-545:這一版有沒有產品在等、候選驗證收據覆不覆蓋要發的內容(合併後不讀)
+    productCandidate: onProtectedMain || headContentOnMain || prHeadMerged({ pullRequest, headSha })
+      ? null
+      : readProductCandidateState(workflow, { version, headSha: pullRequest?.headRefOid || headSha }),
     tagCommitSha,
     tagReadState: tagRead.state,
     mainReleaseContent,
@@ -4551,6 +4812,8 @@ function printReport(workflow, observation, json, { summarize = false } = {}) {
   // JSON key 跟著函式改名(2026-09-22 稽核):它裝的是「線上目前那一份」,版號沒 bump 時就是當前
   // 這一版,若沿用舊名(previous…)會讓機器可讀輸出的欄位名與實際語意相反。全 repo 零讀取端。
   report.publishedBaselineRef = baselineRef
+  // BL-545:產品候選驗證(要附的證據、缺什麼;合併前由 release:auto 停在 AWAITING_PRODUCT_CANDIDATE_VERIFICATION)
+  report.productCandidate = observation.productCandidate ?? null
   report.productChange = productChangeSinceBaseline(baselineRef, observation.headSha)
   // `merge: consumer-owned` 的 consumer(產品 canary):不在上面五步的狀態裡,但要講出來 —— 只講不擋。
   report.consumerOwnedUpgrades = observation.release ? summarizeConsumerOwnedUpgrades(observation) : []
@@ -4576,6 +4839,7 @@ function printReport(workflow, observation, json, { summarize = false } = {}) {
     for (const step of report.steps) print(`${step.id.padEnd(10)} ${step.status} (${step.authority})`)
     // BL-530:分支的 PR 已合併、HEAD 又多了 commit → release:status 就講出來(release:auto 在這裡停下、不推不開)
     if (report.steps[0]?.status === 'merged-new-commits') print(`   🔴 ${mergedBranchNewCommitsMessage(observation)}`)
+    for (const line of formatProductCandidateLines(observation.productCandidate)) print(line)
     // BL-542 第 1 點:session 專案資料夾沒同步到發布的 commit → 紅(behind 由 release:auto 同步;其餘要先處理)
     const readbackStatus = report.steps.find(step => step.id === 'readback')?.status || ''
     if (readbackStatus.startsWith('session-folder-')) {
@@ -5001,6 +5265,8 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
           // BL-458:已有同意、但同意之後的改動還有 user 沒確認過的 → 逐項列名字(給 user 看那幾項的成品,確認後記進待辦的 seen 就不用再說一次)
           ...(observation.releaseConsentGaps?.length ? { consentNotCovering: observation.releaseConsentGaps } : {}),
           ...(pendingConsentOutcome && !pendingConsentOutcome.bound ? { pendingConsentNotBound: pendingConsentOutcome.reason } : {}),
+          // BL-545:產品在等這一版、候選驗證也還缺 → 一起講(同意之後照樣停在 AWAITING_PRODUCT_CANDIDATE_VERIFICATION)
+          ...(observation.productCandidate?.stop ? { productCandidateVerification: observation.productCandidate.reason } : {}),
           // user 在 session 專案(停在 main)說的「發版」記在那份 repo 的 receipt 目錄;在暫存副本跑 release:auto 要讀得到它。
           consentDir: consentDir(),
           ifConsentWasGivenInAnotherCheckout: '同意記在別的資料夾(例:session 專案停在 main)時,以 GOVERNANCE_RELEASE_CONSENT_DIR=<那份 repo>/.git/governance-runtime/release-consent 重跑 release:auto;開口要同意前在副本跑 release-self-audit.mjs record 也帶同一個開關,session 專案的結束前檢查才讀得到副本的紀錄(BL-330);防線健康的技能執行紀錄(/canonical-reviewer、/governance-health)也會一併讀那份(同一個 repo 才算,BL-479)',
@@ -5009,6 +5275,20 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
           // 那個方向是安全的(沒 receipt = 不合併不發布),但**沉默會讓人以為自己沒說**。
           // 這裡把兩件事接起來,免得下一個人從「我說了啊」查到「原來 hook 沒跑」要繞一大圈。
           ifYouAlreadySaidIt: '若你剛剛確實說了「發版」卻還是停在這裡,看上一則 stderr 有沒有 `GOVERNANCE_WARNING: hooks skipped (fail-open)` —— 那代表 hook 整組被跳過、同意沒落地;再說一次「發版」即可,或請 agent 跑 npm run release:consent -- --quote "<你的原話>"。',
+        }, null, 2))
+        return report
+      }
+      if (incomplete.status === 'awaiting-product-verification') {
+        // BL-545:產品在等這一版 → 先把候選(PR CI 的 release-candidate)給產品,產品照它發版要跑的檢查跑過、回報每一格結果,記成收據才合併。不合併、不發布。
+        console.log(JSON.stringify({
+          status: 'AWAITING_PRODUCT_CANDIDATE_VERIFICATION',
+          pullRequest: observation.pullRequest.url || `https://github.com/${observation.repository}/pull/${observation.pullRequest.number}`,
+          headSha: observation.pullRequest.headRefOid,
+          state: observation.productCandidate?.state ?? null,
+          reason: observation.productCandidate?.reason ?? null,
+          consumers: (observation.productCandidate?.consumers ?? []).map(item => ({ repository: item.repository, ref: item.ref, problems: item.problems })),
+          resume: '把這個 head 的 PR CI 打包的 release-candidate 給在等的產品,產品跑過回報每一格結果後 npm run release:candidate -- --run <id> --sha512 <hex> --result <格>=pass … --ref "<出處>" → npm run release:auto',
+          receiptDir: productCandidateDir(workflow),
         }, null, 2))
         return report
       }
@@ -5293,7 +5573,8 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
 
 function parseCli(argv) {
   const [command, ...flags] = argv
-  invariant(['auto', 'status', 'consent', 'withdraw'].includes(command), 'Usage: release-orchestrator.mjs <auto|status|consent --quote "<user verbatim>"|withdraw> [--json] [--no-wait] [--full]')
+  invariant(['auto', 'status', 'consent', 'withdraw', 'candidate'].includes(command), 'Usage: release-orchestrator.mjs <auto|status|consent --quote "<user verbatim>"|withdraw|candidate --run <id> --sha512 <hex> --result <格>=pass|fail … --ref "<出處>" [--consumer <owner/repo>]> [--json] [--no-wait] [--full]')
+  if (command === 'candidate') return parseCandidateFlags(flags)
   if (command === 'consent') {
     const index = flags.indexOf('--quote')
     invariant(index >= 0 && flags[index + 1], 'consent needs --quote "<user verbatim>"')
@@ -5313,10 +5594,53 @@ function parseCli(argv) {
   return { command, json: flags.includes('--json'), noWait: flags.includes('--no-wait'), full: flags.includes('--full') }
 }
 
+/** `candidate` 的參數(純函式):--run 一個、--sha512 可多個、--result <格>=<pass|fail> 可多個、--ref 一個、--consumer / --artifact 選填。 */
+export function parseCandidateFlags(flags) {
+  const options = { command: 'candidate', runId: null, sha512: [], results: {}, ref: null, consumer: null }
+  for (let index = 0; index < flags.length; index += 1) {
+    const flag = flags[index]
+    const value = flags[index + 1]
+    invariant(['--run', '--sha512', '--result', '--ref', '--consumer'].includes(flag), `candidate 不認得 ${flag}(只有 --run / --sha512 / --result / --ref / --consumer)`)
+    invariant(typeof value === 'string' && !value.startsWith('--'), `${flag} 後面要接值`)
+    index += 1
+    if (flag === '--run') { invariant(/^\d+$/.test(value), `--run 要是數字(PR CI 的 run id),實得 ${value}`); options.runId = Number(value) }
+    else if (flag === '--sha512') options.sha512.push(value)
+    else if (flag === '--result') {
+      const match = /^([A-Za-z0-9._-]+)=(.+)$/.exec(value)
+      invariant(match, `--result 要寫成 <格>=pass|fail,實得 ${value}`)
+      invariant(!Object.hasOwn(options.results, match[1]), `--result ${match[1]} 給了兩次`)
+      options.results[match[1]] = match[2]
+    } else if (flag === '--ref') options.ref = value
+    else options.consumer = value
+  }
+  invariant(options.runId, 'candidate 要 --run <PR CI run id>')
+  return options
+}
+
+/** `npm run release:candidate`:讀回 GitHub 上那一輪 run 與它的 artifact,寫收據。--consumer 省略 = 帳本這一版只有一個產品在等時就是它。 */
+function recordProductCandidate(options) {
+  const workflow = loadReleaseWorkflow()
+  const { repository } = workflow.automation
+  const version = packageVersion(workflow)
+  let consumer = options.consumer
+  if (!consumer) {
+    const awaiting = productAwaitingForVersion({ ledger: gitShowJson('HEAD', LEDGER_FILE), version, items: gitShowJson('HEAD', BACKLOG_FILE)?.items ?? null })
+    invariant(awaiting.state === 'awaited' && awaiting.consumers.length === 1,
+      `--consumer 省略時,帳本這一版(${version})要恰好寫一個在等的產品(現在:${awaiting.state};${awaiting.reason})—— 請寫 --consumer <owner/repo>`)
+    consumer = awaiting.consumers[0].repository
+  }
+  const ciRun = ghJson(['api', `repos/${repository}/actions/runs/${options.runId}`])
+  const artifacts = ghJson(['api', `repos/${repository}/actions/runs/${options.runId}/artifacts?per_page=100`])
+  const receipt = writeProductCandidateReceipt({ workflow, version, consumer, ciRun, artifacts, sha512: options.sha512, results: options.results, ref: options.ref })
+  console.log(JSON.stringify({ status: 'PRODUCT_CANDIDATE_RECORDED', receiptDir: productCandidateDir(workflow), ...receipt }, null, 2))
+}
+
 function main() {
   try {
     const options = parseCli(process.argv.slice(2))
-    if (options.command === 'status') {
+    if (options.command === 'candidate') {
+      recordProductCandidate(options)
+    } else if (options.command === 'status') {
       const workflow = loadReleaseWorkflow()
       printReport(workflow, collectLiveObservation(workflow), options.json, { summarize: !options.full && !fullOutputRequested() })
     } else if (options.command === 'withdraw') {
