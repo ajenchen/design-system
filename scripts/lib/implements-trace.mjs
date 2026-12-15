@@ -523,7 +523,8 @@ const byFileOf = (list) => {
  * @returns {Map<string, 'guarded'|'textOnly'|'reviewed'|'unjudged'>}  key = squash(句子);只回傳不是 guarded 的句子
  */
 export function sentenceStatuses(unit, { decls, textOnly, reviewed, rest = [] }, rangeOf) {
-  const restJudged = unitFragments(unit, rest, rangeOf).length > 0
+  // rest 只算列在這一段自己的那筆(不像引文可以由上層蓋到底下):rest 的 sha 只綁它自己那一段,上層的 rest 蓋到底下的段,底下改了也不會要人重判
+  const restJudged = rest.some((r) => r.file === unit.file && (() => { const range = rangeOf(r.file, r.anchor); return Boolean(range) && range.kind === unit.kind && range.start === unit.start })())
   const keysOf = (fragments) => new Set(uncoveredSentences(unit.own, fragments).map(({ sentence }) => squash(sentence)))
   const fromDecls = unitFragments(unit, decls, rangeOf)
   const fromTextOnly = unitFragments(unit, textOnly, rangeOf)

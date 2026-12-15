@@ -4,10 +4,10 @@
 //   upgrade [--from <版>] [--root <dir>] [--source <路徑>]... [--dry-run] [--force] [--report <檔>]
 //       選出 from(不含)到已裝版(含)的帳本節:套用帶 fix 的條目,有歧義的檔擋下不改,
 //       印出 markdown 報告(已改 / 擋下 / 剩下要手改或確認的,每條附 檔:行、做法、規格段落)。
-//       --from 省略 = 讀 git HEAD 的 package.json 宣告的舊版本(sync-all 改了版號、還沒 commit)。
+//       --from 省略 = 讀 git HEAD 的 package.json 宣告的舊版本(sync-all 改了版號、還沒 commit);升級交易先 commit 版號的,明給 --from <舊版>。
 //       掃描範圍裡有未 commit 的檔(package.json 與 lock 檔除外)就拒跑,--force 才跑 —— 同一批改名重套會連鎖(xs→sm 又 sm→md)。
 //       套用成功後在 .git/qijenchen-ds-codemod-upgrade.json 記下 from → to 與改過的檔(不會被 commit);同一組 from → to 在重疊的
-//       範圍再跑 → 拒跑(src 已 commit、版號還沒 commit 時,git 狀態看不出來),--force 才跑。
+//       範圍再跑 → 拒跑(src 已 commit、版號還沒 commit 時,git 狀態看不出來),--force 才跑。「已經套過」只認這份戳記,HEAD 宣告的版本不算。
 //       已知限制:--root 不是 git repo 的最上層(或不是 git repo,只能 --force)時不留戳記,報告會寫「不要再跑第二次」。
 //       任何一條規則判斷時出錯:只擋下那個檔(codemod-internal-error)、照常出報告,不讓整次執行當掉。
 //   plan  [--from <版>] [--root] [--source]... [--output <proposal.json>]   只規劃(digest 綁定)

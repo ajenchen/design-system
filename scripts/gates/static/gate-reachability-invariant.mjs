@@ -97,14 +97,19 @@
  *       接手不取代:合成一段三句(引文 / AI 仍要做 / 兩者皆無)→ 紅且指名第三句、補上 → 綠;一句兩個要求只引後半 → 紅且指名前半;
  *       段在 ruleCoveragePending 名單上照樣判;絆線:規則句「由 scripts/x.mjs 產生」x 沒宣告 → 紅、宣告了 → 綠
  *
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟」 sha:f8f952edefa6
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟」 sha:202847d1006e
+ * @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
  * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M7 「該段的每一句(一句有幾個要求就分段)只能是兩種:**機器擋**(有 `@implements` 引到那一段字)或 **AI 仍要做**(列進 `failure-class-registry.json` `textOnlyRules`,理由寫明 AI 在產出的哪一區做);兩種都不是 → 紅」 sha:96bfbbbe7815
  * @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M7 「機械面 = `scripts/gates/static/gate-reachability-invariant.mjs`」 sha:043f7544a546
  * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份」 sha:f8f952edefa6
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「規則一改(那一段任何一個字)→ PR CI 紅並列出同一段的所有實作」 sha:f8f952edefa6
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「兩者皆無 → 紅」 sha:f8f952edefa6
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「寫不出出處的既有門檻在 `scripts/data/gate-reachability-baseline.json` 的 `unsourcedThresholds` 只准縮」 sha:f8f952edefa6
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份」 sha:202847d1006e
+ * @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「規則一改(那一段任何一個字)→ PR CI 紅並列出同一段的所有實作」 sha:202847d1006e
+ * @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「兩者皆無 → 紅」 sha:202847d1006e
+ * @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「門檻出處:閘的門檻 / 數值讀該領域 spec / token,或在常數旁(同一行或上 3 行)寫 `@value-source: <檔> 「<該句逐字>」`(行號可省;出處是待辦正本這類會長的檔時**必須省**,錨點是「檔 + 那一句恰好一次」;gate-reachability 讀得到的檔裡,owner-claims C6 不掃該行,範圍外的檔 C6 照舊判行號,範圍住 `scripts/lib/value-source-scope.mjs`)(連那一句一起記:機器驗那一句逐字(去空白比)在檔裡恰好一次、句子裡有這個值 —— 規格改了那一句就紅並指名常數,照新那一句改閘或更新出處;行號就算寫了也只供人定位、不比;句子的意思仍由審查讀;名字不像門檻、但寫了出處的常數也照樣驗);範圍 = 名字像閘的 `scripts/*.mjs` + `scripts/lib` 每一支;出處宣告不得借上一個常數那一行的;寫不出出處的既有門檻在 `scripts/data/gate-reachability-baseline.json` 的 `unsourcedThresholds` 只准縮,每筆記「id=值」(值改了就不是凍結的那一筆,照樣紅)—— 寫不出真出處就不編(M36)」 sha:202847d1006e
+ * @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
  *
  * 用法:
  *   node scripts/gates/static/gate-reachability-invariant.mjs              判定
@@ -127,6 +132,7 @@ import {
   stripCodeCommentLines,
 } from '../../lib/workflow-invocation-surface.mjs'
 import { VALUE_ROLE_KINDS } from '../../lib/defense-health.mjs'
+import { GATE_LIKE, GATE_SCRIPT_LIKE } from '../../lib/value-source-scope.mjs'
 import { FROZEN_LIST_DUE_KEY, FROZEN_LIST_SOURCES_KEY, GENERIC_READER, frozenListFiles, frozenListUnits, adjacentConstUnits, judgeFrozenLists, locateList, mentionsShrinkOnly, phraseScanFiles, readerCallsFrozenListDue, siblingUnits, splitListId } from '../../lib/frozen-list-due.mjs'
 import { HUMAN_DUE_CHAIN_PARENT_TRIGGERS, defenseRowOwnFile, isCompatible, judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from '../../lib/defense-trigger-model.mjs'
 import { IMPLEMENTS_DUE_HORIZON_DAYS, RULE_FILES, changedRuleUnits, debtIdsOf, judgeChangedRules, markdownRange, pendingUnitCounts, reviewedFragments, ruleUnits, textOnlyFragments, textOnlyRest, unguardedSentences, quoteHasValue, discoverRuleFiles, declarationHome, declarationsAt, generatorTripwires, hashSection, judgeQuoteChanges, kindOf, markdownSection, parseImplements, parseTakesOver, quoteInSection, ruleCoverage, judgeDue, ownSection, sectionOf, takeOverCoverage, verifyDeclarations } from '../../lib/implements-trace.mjs'
@@ -139,9 +145,7 @@ const SELFTEST = process.argv.includes('--selftest')
 const syntheticSourceTexts = {}
 const UPDATE = process.argv.includes('--update-baseline')
 const BASELINE = join(ROOT, 'scripts', 'data', 'gate-reachability-baseline.json')
-const GATE_LIKE = /invariant|probe|audit|check|^test-|^verify-|gate/
 // 棘輪「只在夜間 / 只在其他」兩類的對象:名字像閘、不是測試(理由見檔頭)
-const RATCHETED_GATE = (f) => GATE_LIKE.test(f) && !f.startsWith('test-')
 
 // 對照組:每支合成腳本只出現在一種地方,各自必須落在註明的那一類 —— 兩面都驗,量具才不是抽籤。
 const SYNTHETIC = 'synthetic-orphan-invariant.mjs'                         // 無人提到 → 孤兒
@@ -374,8 +378,8 @@ const gateLike = scripts.filter((f) => GATE_LIKE.test(f)).sort()
 const byClass = { pr: [], nightly: [], elsewhere: [], orphan: [] }
 for (const f of gateLike) byClass[classOf(f)].push(f)
 const orphans = byClass.orphan
-const nightlyOnly = byClass.nightly.filter(RATCHETED_GATE)
-const elsewhereOnly = byClass.elsewhere.filter(RATCHETED_GATE)
+const nightlyOnly = byClass.nightly.filter(GATE_SCRIPT_LIKE)
+const elsewhereOnly = byClass.elsewhere.filter(GATE_SCRIPT_LIKE)
 
 // ── 防線的觸發模型(BL-279):清單宣告的觸發 vs 機器算出的接線 ──
 // 規則住 rule-placement.md「觸發層級」;判定表住 lib/defense-trigger-model.mjs;這裡只負責「列出實際有什麼、算出誰會跑它」。
@@ -539,6 +543,9 @@ if (SELFTEST) {
   source[SYNTHETIC_EXEC_PAIR_GATE] += `// @value-source: ${SYN_SPEC}:1 「對參考建置的比值門檻 1.25,底下的跑間雜訊另量。」\nconst SYNTHETIC_STALE_RATIO = 1.25\n`
   source[SYNTHETIC_EXEC_PAIR_GATE] += `// @value-source: ${SYN_SPEC}:2 「同一句:上限 3 次。」\nconst SYNTHETIC_DUP_LIMIT = 3\n`
   source[SYNTHETIC_EXEC_PAIR_GATE] += `// @value-source: ${SYN_SPEC}\nconst SYNTHETIC_FILE_ONLY_MAX = 2\n`
+  // 不帶行號的錨點(待辦正本這類每版都長的檔):句子在 → 綠(SYNTHETIC_NOLINE_OK);句子不在 → 紅且不帶「第 N 行」(SYNTHETIC_NOLINE_STALE)
+  source[SYNTHETIC_EXEC_PAIR_GATE] += `// @value-source: ${SYN_SPEC} 「格線寬 2。」\nconst SYNTHETIC_NOLINE_OK = 2\n`
+  source[SYNTHETIC_EXEC_PAIR_GATE] += `// @value-source: ${SYN_SPEC} 「對參考建置的比值門檻 1.25,底下的跑間雜訊另量。」\nconst SYNTHETIC_NOLINE_STALE = 1.25\n`
   source[SYNTHETIC_EXEC_PAIR_GATE] += `// @value-source: ${SYN_SPEC}:4 「一格最多兩顆」\nconst SYNTHETIC_CJK_MAX = 2\n`
   // 名字不像門檻(沒有 MAX / LIMIT…)但寫了出處 → 照樣驗那一句(句子改了照樣紅);沒寫出處 → 不算門檻、不進名單
   source[SYNTHETIC_EXEC_PAIR_GATE] += `// @value-source: ${SYN_SPEC}:1 「對參考建置的比值門檻 1.25,底下的跑間雜訊另量。」\nconst SYNTHETIC_STALE_STREAK = 1.25\nconst SYNTHETIC_PLAIN_STREAK = 7\n`
@@ -929,7 +936,7 @@ if (!/humanRows:\s*readHumanDueRows\(\)/.test(source[RELEASE_ORCHESTRATOR] ?? ''
 
 // ── 門檻出處(BL-279 第 6 點;rule-placement.md「觸發層級」落地「門檻出處」)──
 // 名字像閘的腳本裡,名字帶門檻字樣、值是數字字面值的常數 = 寫死的門檻。每一個要在同一行或上 3 行寫
-// `@value-source: <檔>:<行> 「<該句逐字>」`(連「那一句」一起記;下方 VALUE_SOURCE 段);讀 spec / token 拿值的不是字面值,本來就不在這裡。
+// `@value-source: <檔> 「<該句逐字>」`(連「那一句」一起記;下方 VALUE_SOURCE 段);讀 spec / token 拿值的不是字面值,本來就不在這裡。
 // 寫不出出處的既有門檻進凍結名單 unsourcedThresholds,只准縮 —— 寫不出真出處就不編(M36)。
 // 範圍(0.1.0-beta.161 trig2c,BL-279 剩餘 (2)(6)):名字像閘的 scripts/*.mjs + scripts/lib 每一支(id 前綴 lib/);
 // 凍結名單記「id=值」(等號右邊整個算式,空白壓成一格)—— 已列的門檻改了值(例 25 → 2500)就不是當初凍結的那一個,照樣紅。
@@ -940,9 +947,9 @@ const thresholdExpression = (line) => line.replace(/^[^=]*=\s*/, '').replace(/\s
 // 凍結名單一筆 = 「id=值」;id 本身不含 =
 const splitThresholdEntry = (entry) => { const at = String(entry).indexOf('='); return at < 0 ? { id: String(entry), value: null } : { id: entry.slice(0, at), value: entry.slice(at + 1) } }
 // @value-source 連「那一句」一起記(0.1.0-beta.161 trig2c 價值閘 ③;user 2026-12-07「我改過原則或工作規範等SSOT,相關的檢查應該也都應該要同步資訊不能用舊的去檢查吧？」):
-//   寫法 `@value-source: <檔>:<行> 「<該句逐字>」`。機器驗:(1) 檔存在、不是程式 / 鎖檔;(2) 該句逐字(去掉空白比,換行不算)在檔裡**恰好一次**;
+//   寫法 `@value-source: <檔> 「<該句逐字>」`(行號可省 —— 出處是會長的檔(待辦正本)時**必須省**:行號每版位移,錨點是「檔 + 那一句恰好一次」,不是行號;`@value-source:` 那一行 owner-claims C6 整條不掃)。機器驗:(1) 檔存在、不是程式 / 鎖檔;(2) 該句逐字(去掉空白比,換行不算)在檔裡**恰好一次**;
 //   (3) 該句裡有這個值(獨立數字;0–10 的整數也認中文數字,例「一格最多兩顆」)。句子改了(例規格把 1.25 改成 1.35)→ (2) 紅並指名常數:
-//   照新那一句改閘的值,或更新出處。行號只供人定位、閘不比(規格上方增刪行不該讓閘紅)。只寫檔名的舊寫法 → 紅:
+//   照新那一句改閘的值,或更新出處。行號就算寫了也只供人定位、閘不比(規格上方增刪行不該讓閘紅)。只寫檔名的舊寫法 → 紅:
 //   「檔裡剛好有這個數」不等於規則寫著這個值(規格核對實測:同檔 1.25 出現 5 次,改掉出處那一句閘仍綠;42 個出處只有 7 個的值在檔裡只出現一次)。
 //   分工(合回時注意):b161-trace 包的 `@implements`(scripts/lib/implements-trace.mjs)綁「防線實作哪條 canonical 規則」的整段雜湊,
 //   只收 canonical 檔;本標記綁「門檻的值寫在哪一句」,出處可以是實測紀錄 / schema / token 檔。兩邊的「去空白逐字比」同義;
@@ -967,7 +974,7 @@ const valueRoles = []
 const thresholdErrors = []
 let thresholdCount = 0
 const thresholdScan = [
-  ...scripts.filter(RATCHETED_GATE).sort().map((f) => [f, source[f]]),
+  ...scripts.filter(GATE_SCRIPT_LIKE).sort().map((f) => [f, source[f]]),
   ...Object.keys(libSource).sort().map((f) => [`lib/${f}`, libSource[f]]),
 ]
 for (const [f, text] of thresholdScan) {
@@ -1018,13 +1025,13 @@ for (const [f, text] of thresholdScan) {
     if (/^scripts\//.test(declared) || /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock)$/.test(declared)) {
       thresholdErrors.push(`${id}:@value-source 指的 ${declared} 是程式或鎖檔,不是出處 —— 指向寫著這個值的 spec / token / 規則文件`); return
     }
-    if (!declaredLine || !squashSpace(quote)) {
-      thresholdErrors.push(`${id}:@value-source 只寫了檔(${declared}),沒連那一句 —— 寫成 @value-source: ${declared}:<行> 「<該句逐字>」;只比「檔裡有這個數」時,規格改了那一句閘仍綠`); return
+    if (!squashSpace(quote)) {
+      thresholdErrors.push(`${id}:@value-source 只寫了檔(${declared}),沒連那一句 —— 寫成 @value-source: ${declared} 「<該句逐字>」(行號可省,也不比);只比「檔裡有這個數」時,規格改了那一句閘仍綠`); return
     }
     const count = squashSpace(text).split(squashSpace(quote)).length - 1
     if (count === 0) {
-      const now = String(text).split('\n')[Number(declaredLine) - 1]
-      thresholdErrors.push(`${id}:@value-source 那一句不在 ${declared} 裡了:「${quote}」—— 規格改了:照新那一句改閘的值,或更新出處(第 ${declaredLine} 行現在是「${String(now ?? '(超出檔尾)').trim().slice(0, 120)}」)`); return
+      const now = declaredLine ? String(text).split('\n')[Number(declaredLine) - 1] : null
+      thresholdErrors.push(`${id}:@value-source 那一句不在 ${declared} 裡了:「${quote}」—— 規格改了:照新那一句改閘的值,或更新出處${declaredLine ? `(第 ${declaredLine} 行現在是「${String(now ?? '(超出檔尾)').trim().slice(0, 120)}」)` : ''}`); return
     }
     if (count > 1) { thresholdErrors.push(`${id}:@value-source 那一句在 ${declared} 出現 ${count} 次,定位不到是哪一句 —— 引長一點`); return }
     if (!quoteHasValue(quote, value)) thresholdErrors.push(`${id}:@value-source 那一句裡沒有 ${value} 這個數:「${quote}」—— 程式的值 ≠ 出處那一句的值`)
@@ -1046,7 +1053,7 @@ const addProgram = (program, parsed, text = '') => { if (!traceSeen.has(program)
 const sourceOf = (f) => (f === SELF ? read(join(ROOT, pathOf(SELF))) : source[f] ?? '')
 const traceRowText = new Map()  // 清單列 id → 宣告原文(selftest 也走這裡)
 const TRACE_RULES = 'packages/design-system/ds-canonical/rules/synthetic-trace.md'
-const TRACE_RULES_TEXT = '# 合成規則\n\n## 第一條(確定性檢查)\n\n確定性檢查一律進 PR 必過,不得只住在技能裡。連續 2 次排程沒綠就升級。照 T3 升級的另一句。\n\n## 第二條\n\n引文對不上目前的規則就紅,並列出同一段的所有實作。\n' +
+const TRACE_RULES_TEXT = '# 合成規則\n\n## 第一條(確定性檢查)\n\n確定性檢查一律進 PR 必過,不得只住在技能裡。連續 2 次排程沒綠就升級。照 T3 升級的另一句。\n\n### 第一條之細則\n\n上層有宣告,這段是說明。\n\n## 第二條\n\n引文對不上目前的規則就紅,並列出同一段的所有實作。\n' +
   '\n## 第三條\n\n沒有人實作、也沒列只有文字的一條規則。\n\n## 第四條\n\n只有文字的一條規則,後來改了一個字。\n\n## 第五條\n\n只有文字、也照實列了只有文字的一條規則。\n\n### 第五條之一\n\n上層列了只有文字,底下新增的這一段沒有任何一種。\n'
 // 接手不取代(@takes-over)的合成規則檔:第一段三句(一句有引文、一句列 AI 仍要做、一句兩者皆無)、第二段一句兩個要求只引後半、
 // 第三段明寫由合成產生器產生(有宣告 → 絆線不紅)、第四段明寫由另一支沒宣告的腳本產生(絆線紅)
@@ -1128,7 +1135,7 @@ for (const hook of registeredHookNames) {
 // scripts/*.mjs(三輪 ROUNDS 的可達集合,與上面「孤兒 / 只在夜間」同一份列舉),扣掉配對測試(pairGateOf:它驗的是配對的閘,
 // 規則出處由那支閘宣告)。名字像閘、卻沒有執行面的(孤兒 / 只手動)照舊也要宣告 —— 兩個條件取聯集,只會變嚴。
 const executedScripts = new Set(Object.values(ROUNDS).flatMap((round) => [...round.reachable]))
-const mustDeclareScript = (f) => (executedScripts.has(f) && !(pairGateOf.has(f) && scripts.includes(pairGateOf.get(f)))) || RATCHETED_GATE(f)
+const mustDeclareScript = (f) => (executedScripts.has(f) && !(pairGateOf.has(f) && scripts.includes(pairGateOf.get(f)))) || GATE_SCRIPT_LIKE(f)
 for (const f of [...scripts.filter(mustDeclareScript), ...(mustDeclareScript(SELF) ? [SELF] : [])].sort()) {
   const parsed = parseImplements(sourceOf(f), 'js')
   addProgram(pathOf(f), parsed, sourceOf(f))
@@ -1154,6 +1161,7 @@ if (SELFTEST) {
   // rest(有宣告的段、引文以外只有文字):第一條有實作 → 合法;第五條沒有宣告 → 紅;rest 帶 quote → 紅
   textOnlyRules.push({ ref: `${TRACE_RULES}#第一條`, sha: hashSection(ownSection(traceCanonicalOverride.get(TRACE_RULES), TRACE_RULES, '第一條')), rest: true, reason: '合成對照組:引文以外整段只有文字' })
   textOnlyRules.push({ ref: `${TRACE_RULES}#第三條`, sha: hashSection(ownSection(traceCanonicalOverride.get(TRACE_RULES), TRACE_RULES, '第三條')), rest: true, reason: '合成對照組:沒有宣告卻寫 rest' })
+  textOnlyRules.push({ ref: `${TRACE_RULES}#第一條之細則`, sha: hashSection(ownSection(traceCanonicalOverride.get(TRACE_RULES), TRACE_RULES, '第一條之細則')), rest: true, reason: '合成對照組:上層第一條有宣告,這段列 rest 合法' })
   // 接手不取代:同一段有 @implements 也有 AI 仍要做的一句(帶 quote)→ 不算自相矛盾;quote 不在段裡 → 紅
   textOnlyRules.push({ ref: `${TAKE_RULES}#產出的寫法`, sha: hashSection(ownSection(TAKE_RULES_TEXT, TAKE_RULES, '產出的寫法')), quote: '產出要用白話寫。', reason: '合成對照組:AI 仍要做,在產出的說明區塊寫白話' })
   textOnlyRules.push({ ref: `${TAKE_RULES}#兩個要求一句`, sha: hashSection(ownSection(TAKE_RULES_TEXT, TAKE_RULES, '兩個要求一句')), quote: '每一項都要附影片', reason: '合成對照組:quote 不在這一段裡' })
@@ -1168,10 +1176,12 @@ for (const entry of textOnlyRules) {
   if (typeof entry.reason !== 'string' || entry.reason.trim().length < 10) textOnlyErrors.push(`textOnlyRules ${ref}:reason 要寫出為什麼這段只有文字、沒有機械面`)
   // 帶 quote = 被接手的段裡「AI 仍要做」的那一句(M7 子規則「接手不取代」):quote 要逐字在段裡;同段有宣告實作是常態(機器擋其他句),不算矛盾
   const implementersOf = () => [...traceJudgement.byRef].filter(([declRef]) => declRef.startsWith(`${file}#`) && sectionOf(readCanonical(file), file, declRef.slice(file.length + 1)) === section).flatMap(([, programs]) => programs)
+  // rest 那一段被上層的宣告蓋到也算有實作(ruleUnits 的 by 同一個判法:上層宣告的段,底下每一段都是 implements)
+  const enclosedByDecl = () => { const text = readCanonical(file); const me = markdownRange(text, ref.slice(cut + 1)); return Boolean(me) && me.kind !== 'row' && [...traceJudgement.byRef.keys()].some((declRef) => { if (!declRef.startsWith(`${file}#`)) return false; const range = markdownRange(text, declRef.slice(file.length + 1)); return Boolean(range) && range.kind !== 'row' && range.start <= me.start && me.end <= range.end }) }
   if ('rest' in entry) {
     // rest: true = 有宣告實作的這一段,引文以外的句子判過、不必另加檢查(rule-placement.md「規則出處的存量」);同段要真的有宣告,否則用一般的整段 textOnly
     if (entry.rest !== true || 'quote' in entry) textOnlyErrors.push(`textOnlyRules ${ref}:rest 只能寫 true,而且不和 quote 同一筆`)
-    else if (!implementersOf().length) textOnlyErrors.push(`textOnlyRules ${ref}:rest 是「有宣告實作的段、引文以外判過」,這段沒有任何宣告 —— 整段只有文字就拿掉 rest`)
+    else if (!implementersOf().length && !enclosedByDecl()) textOnlyErrors.push(`textOnlyRules ${ref}:rest 是「有宣告實作的段、引文以外判過」,這段沒有任何宣告 —— 整段只有文字就拿掉 rest`)
   } else if ('quote' in entry) {
     if (typeof entry.quote !== 'string' || !quoteInSection(section, entry.quote)) textOnlyErrors.push(`textOnlyRules ${ref}:quote「${String(entry.quote ?? '')}」不在這一段裡 —— AI 仍要做的那一句要逐字`)
   } else {
@@ -1323,7 +1333,7 @@ if (UPDATE) {
     // BL-279 規格 (1):human / on-demand 列還沒有到期條件(humanDue)的(只准縮)
     humanRowsWithoutDueCount: humanRowsWithoutDue.length,
     humanRowsWithoutDue,
-    // BL-279 第 6 點:寫死、寫不出出處的門檻(只准縮;補出處 = 在常數旁寫 @value-source: <檔>:<行> 「<該句逐字>」)。
+    // BL-279 第 6 點:寫死、寫不出出處的門檻(只准縮;補出處 = 在常數旁寫 @value-source: <檔> 「<該句逐字>」)。
     // 每筆「檔:常數=值」(scripts/lib 的檔前綴 lib/);值改了就不是這一筆 → 紅(BL-279 剩餘 (6))
     unsourcedThresholdsCount: unsourcedThresholds.length,
     unsourcedThresholds,
@@ -1434,7 +1444,7 @@ const thresholdDiff = {
 console.log(`門檻出處:名字像閘的腳本(含 scripts/lib)裡寫死的門檻 ${thresholdCount} 個;沒有出處 ${unsourcedThresholds.length} 個(baseline ${baseline.unsourcedThresholdsCount});出處對不上 ${thresholdErrors.length} 個`)
 for (const error of thresholdErrors) console.log(`  ✗ ${error}`)
 for (const { id, from, to } of thresholdDiff.changed) console.log(`  ✗ 凍結名單裡沒有出處的門檻改了值:${id}(baseline ${from} → 現在 ${to})—— 凍結的是當初那個值;改值就要寫出處(@value-source: <檔>:<行> 「<寫著新值的那一句>」),或改回原值`)
-for (const id of thresholdDiff.added) console.log(`  ✗ 新增沒有出處的門檻:${id} —— 在同一行或上 3 行寫 @value-source: <檔>:<行> 「<寫著這個值的那一句,逐字>」,或改成讀 spec / token`)
+for (const id of thresholdDiff.added) console.log(`  ✗ 新增沒有出處的門檻:${id} —— 在同一行或上 3 行寫 @value-source: <檔> 「<寫著這個值的那一句,逐字>」,或改成讀 spec / token`)
 // N3:@value-role 標記清單跟著原始碼重記(新增 / 拿掉都要 --update-baseline,讓標記的增減出現在 PR diff;防線健康印的數量 = 這一份)
 const recordedRoles = new Set(baseline.valueRoles ?? [])
 const valueRoleDiff = { added: valueRoles.filter((entry) => !recordedRoles.has(entry)), removed: [...recordedRoles].filter((entry) => !valueRoles.includes(entry)) }
@@ -1522,7 +1532,7 @@ if (SELFTEST) {
   let ok = true
   for (const [f, want] of Object.entries(expected)) {
     const got = classOf(f)
-    const mustBeAdded = want !== 'pr' && (want === 'orphan' || RATCHETED_GATE(f))
+    const mustBeAdded = want !== 'pr' && (want === 'orphan' || GATE_SCRIPT_LIKE(f))
     const flagged = !mustBeAdded || addedBy[want].includes(f)
     const pass = got === want && flagged
     if (!pass) ok = false
@@ -1580,6 +1590,7 @@ if (SELFTEST) {
     [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_STALE_RATIO`, thresholdErrors, '那一句不在 synthetic/value-source-spec.md 裡了'],
     [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_DUP_LIMIT`, thresholdErrors, '出現 2 次'],
     [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_FILE_ONLY_MAX`, thresholdErrors, '沒連那一句'],
+    [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_NOLINE_STALE`, thresholdErrors, '那一句不在 synthetic/value-source-spec.md 裡了'],
     [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_STALE_STREAK`, thresholdErrors, '那一句不在 synthetic/value-source-spec.md 裡了'],
     [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_SELF_MAX`, thresholdErrors, '是程式或鎖檔'],
     [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_LOCK_MAX`, thresholdErrors, '是程式或鎖檔'],
@@ -1606,6 +1617,10 @@ if (SELFTEST) {
     if (!pass) ok = false
     console.log(`  ${pass ? '✓' : '✗'} selftest @value-role ${id}:有類別有理由 → 不進凍結名單、記成 ${kind}(baseline 沒記 → 要 --update-baseline)`)
   }
+  const nolineId = `${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_NOLINE_OK`
+  const nolinePass = !thresholdErrors.some((entry) => entry.startsWith(`${nolineId}:`)) && !unsourcedThresholds.some((entry) => entry.startsWith(`${nolineId}=`)) && !thresholdErrors.some((entry) => entry.includes('SYNTHETIC_NOLINE_STALE') && entry.includes('行現在是'))
+  if (!nolinePass) ok = false
+  console.log(`  ${nolinePass ? '✓' : '✗'} selftest 門檻出處 ${nolineId}:不帶行號、句子在 → 綠;句子不在 → 紅(上面那格)且訊息不報行號`)
   const plainId = `${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_PLAIN_STREAK`
   const plainPass = !unsourcedThresholds.some((entry) => entry.startsWith(`${plainId}=`)) && !thresholdErrors.some((entry) => entry.startsWith(`${plainId}:`))
   if (!plainPass) ok = false
@@ -1804,7 +1819,7 @@ if (SELFTEST) {
     coverage.uncovered.includes(`${SYNTHETIC_NEW_RULE_FILE}#新規則`) && !coverage.uncovered.some((ref) => ref.startsWith(SYNTHETIC_PENDING_RULE_FILE)) &&
     uncoveredAll.some((ref) => ref.startsWith(SYNTHETIC_PENDING_RULE_FILE)) &&
     discoveredRuleFiles.some((entry) => /\/skills\/[^/]+\/SKILL\.md$/.test(entry.file)) && discoveredRuleFiles.some((entry) => entry.file.endsWith('.spec.md')) &&
-    (!scripts.includes('data-table-fast-scroll.mjs') || (mustDeclareScript('data-table-fast-scroll.mjs') && !RATCHETED_GATE('data-table-fast-scroll.mjs'))) &&
+    (!scripts.includes('data-table-fast-scroll.mjs') || (mustDeclareScript('data-table-fast-scroll.mjs') && !GATE_SCRIPT_LIKE('data-table-fast-scroll.mjs'))) &&
     (!scripts.includes('test-gate-reachability-invariant.mjs') || !mustDeclareScript('test-gate-reachability-invariant.mjs')) &&
     mustDeclareScript(SYNTHETIC) && registeredHookNames.length > blockingHookCount
   if (!setsPass) ok = false
@@ -1844,6 +1859,7 @@ if (SELFTEST) {
     ['同上、reviewed 理由沒有引文', { head: addThird, reviewed: ['2026-12-15: 看過了,不用改'] }, ['有實作的一段'], 1],
     ['同上、這段列 rest(引文以外整段只有文字)', { head: addThird, textOnly: [{ ref: `${KL}#有實作的一段`, rest: true }] }, ['有實作的一段'], 0],
     ['同上、rest 列在別段', { head: addThird, textOnly: [{ ref: `${KL}#沒改的一段`, rest: true }] }, ['有實作的一段'], 1],
+    ['同上、rest 列在上層段(rest 只蓋那一段自己)', { head: addThird, textOnly: [{ ref: `${KL}#合成規則`, rest: true }] }, ['有實作的一段'], 1],
     ['名單上的檔、沒判的段改了(k)', { head: addPending }, ['還沒判的一段'], 1],
     ['同上、那段列只有文字', { head: addPending, textOnly: [{ ref: `${KL}#還沒判的一段` }] }, ['還沒判的一段'], 0],
     ['名單外的檔、沒判的段改了(交給 (h),這裡不重複報)', { head: addPending, pending: [] }, ['還沒判的一段'], 0],

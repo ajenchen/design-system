@@ -905,7 +905,21 @@ export function runAtomicAuthorityGenerationTransaction({
       const current = authorityEntrySnapshot(join(root, entry.path), `authority generation source recheck ${entry.path}`)
       invariant(authoritySnapshotEqual(current, entry.before), `authority generation output changed while staging:${entry.path}`)
     }
-    fsyncAuthorityTree(transactionRoot)
+    // 寫 journal 前要落盤的,只有之後還會被讀的東西(2026-12-15,0.1.0-beta.167):owner marker(reaper 認領用)、
+    // 全部備份(復原只從備份還原)、以及這次真的要發布的 after-image(發布把它 rename 進 live;內容與 before 相同
+    // 的目標不發布,見下方 write-if-changed)和它們在工作區的上層目錄。工作區其餘的檔是從 live 複製來給產生器
+    // 讀的輸入,驗證完就沒有人再讀,發布與復原都不碰 —— 改前整棵 transactionRoot 都 fsync,一次 .tsx pre-commit
+    // 的 21 秒裡佔 9.5 秒,換不到任何耐久性。
+    fsyncAuthorityTree(join(transactionRoot, AUTHORITY_GENERATION_OWNER_MARKER))
+    fsyncAuthorityTree(backupRoot)
+    const stagedDirectories = new Set([workspaceRoot])
+    for (const entry of entries) {
+      if (!entry.after.present || authoritySnapshotEqual(entry.before, entry.after)) continue
+      fsyncAuthorityTree(join(workspaceRoot, entry.path))
+      for (let parent = dirname(entry.path); parent !== '.'; parent = dirname(parent)) stagedDirectories.add(join(workspaceRoot, parent))
+    }
+    for (const directory of [...stagedDirectories].sort(compareUtf8Bytes).reverse()) fsyncDirectory(directory)
+    fsyncDirectory(transactionRoot)
     fsyncDirectory(dirname(root))
     const journal = {
       schemaVersion: 1,
