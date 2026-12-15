@@ -3,7 +3,7 @@
 World-class design system — components, patterns, tokens, hooks (single source of truth for team distribution).
 
 ```bash
-npm install @qijenchen/design-system
+npm install -E @qijenchen/design-system
 ```
 
 Tailwind v4 + React 18+ project required. License: MIT (see `LICENSE`).

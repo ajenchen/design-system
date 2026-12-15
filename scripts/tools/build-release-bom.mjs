@@ -26,6 +26,7 @@ import {
   runClosedGit,
 } from '../lib/closed-tool-execution.mjs'
 import { compareUtf8Bytes } from '../lib/provider-lifecycle.mjs'
+import { releaseNpmDistTag } from './release-npm-lib.mjs'
 
 assertReleaseBomSchemaMirror()
 
@@ -380,7 +381,8 @@ if (has('--require-release-ref')) {
 const bom = {
   schemaVersion: RELEASE_BOM_SCHEMA_VERSION,
   releaseVersion,
-  npmDistTag: releaseVersion.includes('-') ? releaseVersion.split('-')[1].split('.')[0] : 'latest',
+  // 掛哪個 npm dist-tag:規則與理由只住 release-npm-lib.mjs releaseNpmDistTag(BL-508:沒有正式版之前試用版也走 latest)
+  npmDistTag: releaseNpmDistTag(releaseVersion),
   publishOrder: [
     '@qijenchen/governance',
     '@qijenchen/storybook-config',

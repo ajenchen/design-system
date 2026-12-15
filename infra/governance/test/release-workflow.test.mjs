@@ -102,6 +102,8 @@ import {
   ghShim,
   GITHUB_SQUASH_DEFAULT_COMMIT_CAP,
   localCommitMessages,
+  npmChannelLagForReport,
+  npmChannelLagLines,
   requiredWatchVerdict,
   lookupBranchPullRequest,
   publishInputsUnreadableMessage,
@@ -451,8 +453,9 @@ test('BL-220:readback 缺「npm 上這一版的全新專案檢查」證據 = 未
   assert.equal(verifier.isNetworkFailure('❌ provider-neutral governance setup failed:getaddrinfo ENOTFOUND registry.npmjs.org\n❌ complete workspace setup failed:GOV-WORKSPACE-SETUP-002:role-specific governance setup failed:Command failed'), true,
     '2026-12-04 本機沙箱實測的輸出:連不上網路 = 儀器失效,不是壞')
   assert.equal(verifier.isNetworkFailure('blocked:not-in-allowlist:https://github.com/advisories/GHSA-xm6h-2993-3ch9(high <8.0.0)'), false)
-  // 每日排程對「最新發布的那一版」:latest / beta 通道較新者(預發布走 beta;2026-12-04 實測 latest=0.1.0-beta.96、beta=0.1.0-beta.159)
+  // 每日排程對「最新發布的那一版」:latest / beta 通道較新者(BL-508 之前預發布只掛 beta:2026-12-04 實測 latest=0.1.0-beta.96、beta=0.1.0-beta.159;之後 beta 由發布後另移,沒跟上時落後)
   assert.equal(verifier.newestFromDistTags('{"latest":"0.1.0-beta.96","beta":"0.1.0-beta.159"}'), '0.1.0-beta.159')
+  assert.equal(verifier.newestFromDistTags('{"latest":"0.1.0-beta.167","beta":"0.1.0-beta.166"}'), '0.1.0-beta.167')
   assert.equal(verifier.newestFromDistTags('{"latest":"1.0.0","beta":"1.0.0-beta.3"}'), '1.0.0')
   assert.equal(verifier.newestFromDistTags('{"latest":"^1"}'), null)
   assert.equal(verifier.newestFromDistTags('not json'), null)
@@ -822,6 +825,42 @@ test('CI 多輪耗時趨勢(BL-279 (c)):曾 ≥ 80% 或照斜率會在觀察窗�
   assert.equal(paged.trend.measuredRuns, 4, 'run 102 讀全(101 筆)留下;run 101 仍不完整丟掉')
   const pagedFail = readCiTimeoutHeadroom('acme/ds', { github, githubBatch: pagedBatch(true), parseYaml, workflow: { automation: { ciWorkflow: { file: 'ci.yml' }, defaultBranch: 'main' } } })
   assert.equal(pagedFail.trend.measuredRuns, 3, '第 2 頁讀不到 → run 102 不完整、整輪丟掉')
+})
+
+test('npm beta 標籤沒跟上(0.1.0-beta.167):readback 這裡指名、附恢復方法,只講不擋;讀不到講讀不到', () => {
+  const packages = ['@qijenchen/design-system', '@qijenchen/governance', '@qijenchen/storybook-config']
+  const tags = (beta) => Object.fromEntries(packages.map(name => [name, { latest: '0.1.0-beta.167', beta }]))
+  // 跟上了 → 不印
+  assert.deepEqual(npmChannelLagLines({ version: '0.1.0-beta.167', packages, distTags: tags('0.1.0-beta.167') }), [])
+  // 一包沒跟上(發布身分的 dist-tag 失敗):⚠️ 行指名「beta 標籤沒跟上」、講明版號已發布,子行列那一包與恢復方法
+  const lagging = { ...tags('0.1.0-beta.167'), '@qijenchen/storybook-config': { latest: '0.1.0-beta.167', beta: '0.1.0-beta.166' } }
+  const lines = npmChannelLagLines({ version: '0.1.0-beta.167', packages, distTags: lagging })
+  assert.match(lines[0], /^   ⚠️ GOV-NPM-CHANNEL-LAG:npm beta 標籤沒跟上 0\.1\.0-beta\.167。0\.1\.0-beta\.167 本身已發布、npm latest 已指向它 —— 不是發布失敗/)
+  assert.ok(lines.slice(1).every(line => line.startsWith('      ')), '子行縮排比 ⚠️ 行深(release:status 摘要模式跟著印)')
+  assert.ok(lines.includes('        @qijenchen/storybook-config:beta = 0.1.0-beta.166,應為 0.1.0-beta.167'))
+  assert.ok(lines.some(line => /恢復方法/.test(line)) && lines.some(line => /Allow npm dist-tag/.test(line)))
+  assert.equal(lines.some(line => /@qijenchen\/design-system:beta/.test(line)), false, '只列沒跟上的那一包')
+  // 讀不到 ≠ 沒跟上:照樣講,說讀不到
+  const unreadable = npmChannelLagLines({ version: '0.1.0-beta.167', packages, distTags: { ...tags('0.1.0-beta.167'), '@qijenchen/governance': { error: 'curl exit 28' } } })
+  assert.match(unreadable[0], /讀不到 npm beta 標籤,無法確認它有沒有跟上 0\.1\.0-beta\.167\(讀不到 ≠ 沒跟上\):@qijenchen\/governance:curl exit 28/)
+  // 報告入口:讀 registry 丟錯也只變成一行量不到
+  const thrown = npmChannelLagForReport('0.1.0-beta.167', packages, { read: () => { throw new Error('boom') } })
+  assert.deepEqual(thrown, ['   ⚠️ npm beta 標籤有沒有跟上 0.1.0-beta.167:量不到(boom)'])
+  assert.deepEqual(npmChannelLagForReport('0.1.0-beta.167', packages, { read: name => tags('0.1.0-beta.167')[name] }), [])
+  // 接線:printReport 發布了才讀、印這一段;不進五步判定、runner 不因它丟錯
+  const src = readFileSync(resolve(ROOT, 'scripts/tools/release-orchestrator.mjs'), 'utf8')
+  const reportBlock = src.slice(src.indexOf('function printReport('), src.indexOf('function waitForRun('))
+  assert.match(reportBlock, /report\.npmChannelLag = observation\.release \? npmChannelLagForReport\(observation\.version, workflow\.automation\.packages\) : \[\]/)
+  assert.match(reportBlock, /for \(const line of report\.npmChannelLag\) print\(line\)/)
+  const statusBlock = src.slice(src.indexOf('export function buildFiveStepStatus('), src.indexOf('export function listReleaseTags('))
+  assert.doesNotMatch(statusBlock, /npmChannelLag|ChannelLag/, 'beta 標籤不得進五步判定(只講不擋)')
+  const runnerBlock = src.slice(src.indexOf('export function executeAutomaticRelease('), src.indexOf('function main('))
+  assert.doesNotMatch(runnerBlock, /npmChannelLag|ChannelLag/, 'runner 不得因它停或丟錯')
+  // 依據:readback / consumer 的完成條件沒有任何 dist-tag 條件(改了這裡要重新判斷「只講不擋」是否還成立)
+  const workflowJson = JSON.parse(readFileSync(resolve(ROOT, 'infra/governance/release-workflow.json'), 'utf8'))
+  for (const id of ['publish', 'readback', 'consumer']) {
+    assert.equal(workflowJson.steps.find(step => step.id === id).completion.some(item => /tag|channel/i.test(item)), false, `${id} 的完成條件出現標籤類條件`)
+  }
 })
 
 test('防線健康(BL-279):printReport 每輪印;排程升級沒人處理只在 release:auto 合併前擋;讀防線健康丟錯只變成一行量不到', async () => {

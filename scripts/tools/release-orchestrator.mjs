@@ -15,6 +15,7 @@ import { homedir, tmpdir } from 'node:os'
 import { dirname, resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../lib/direct-run.mjs'
+import { describeReleaseChannelLag, readReleaseChannelLag, releaseFollowTags, releaseNpmDistTag } from './release-npm-lib.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const WORKFLOW_PATH = resolve(ROOT, 'infra/governance/release-workflow.json')
@@ -3301,6 +3302,60 @@ export function formatConsumerOwnedUpgradeLines(upgrades = []) {
   })
 }
 
+/**
+ * npm 的 beta 標籤有沒有跟上這一版(0.1.0-beta.167 起試用版用 latest 發布,發布器另把 beta 移過來;
+ * scripts/tools/release-npm-lib.mjs「通道標籤跟上」)。
+ * 只講不擋(與 consumer-owned 升級、排程監看、CI 時間餘裕同一種):release-workflow.json 的 readback 完成條件
+ * npm-exact-version-readback 只認 exact 版號、consumer 一律釘 exact 版號(CONTRIBUTING.md「受治理 consumer」),
+ * beta 沒跟上不影響任何一步 —— 但版號已發布、只有標籤沒跟上這件事要在 readback 這裡指名,附恢復方法。
+ * 判定與說明只住 release-npm-lib.mjs(readReleaseChannelLag / describeReleaseChannelLag);這裡只把 registry 讀回的 dist-tags 交給它。
+ * distTags = { [套件]: { latest, beta, … } };讀不到的套件 = { error: '<原因>' }(讀不到 ≠ 沒跟上,照樣講)。
+ */
+export function npmChannelLagLines({ version, packages, distTags }) {
+  const targetTag = releaseNpmDistTag(version)
+  const followTags = releaseFollowTags(version, targetTag).filter(tag => tag !== targetTag)
+  if (!followTags.length) return []
+  const unreadable = packages.filter(name => !distTags?.[name] || typeof distTags[name] !== 'object' || distTags[name].error)
+  const messages = unreadable.length
+    ? followTags.map(tag => describeReleaseChannelLag({
+      targetVersion: version,
+      targetTag,
+      tag,
+      unreadable: unreadable.map(name => `${name}:${distTags?.[name]?.error || '沒有讀回'}`).join(';'),
+    }))
+    : readReleaseChannelLag({
+      npmCli: null,
+      ordered: packages.map(name => ({ name })),
+      targetVersion: version,
+      targetTag,
+      readTags: (_cli, items, tag) => Object.fromEntries(items.map(({ name }) => [name, typeof distTags[name][tag] === 'string' ? distTags[name][tag] : null])),
+    }).map(({ tag, lagging }) => describeReleaseChannelLag({ targetVersion: version, targetTag, tag, lagging }))
+  return messages.flatMap(message => message.split('\n').map((line, index) => (index === 0 ? `   ⚠️ ${line}` : `      ${line}`)))
+}
+
+// registry 的 dist-tags 端點(npm CLI 在沙箱連不出去,與 npmPackageReadback 同一條 curl 傳輸)
+function npmDistTagsReadback(name) {
+  const result = spawnSync('curl', ['-sS', '--max-time', '30', `https://registry.npmjs.org/-/package/${name.replace('/', '%2F')}/dist-tags`],
+    { encoding: 'utf8', maxBuffer: 1024 * 1024 })
+  if (result.error || result.status !== 0 || !result.stdout) return { error: `curl exit ${result.status ?? result.error?.code ?? 'unknown'}` }
+  try {
+    const tags = JSON.parse(result.stdout)
+    if (!tags || typeof tags !== 'object' || Array.isArray(tags) || 'error' in tags) return { error: `registry 回覆不是 dist-tags:${result.stdout.slice(0, 200)}` }
+    return tags
+  } catch {
+    return { error: 'registry 回覆不是 JSON' }
+  }
+}
+
+// 報告入口:讀 registry 丟錯也只變成一行量不到,不擋(呼叫端只在這一版已發布時讀)
+export function npmChannelLagForReport(version, packages, { read = npmDistTagsReadback } = {}) {
+  try {
+    return npmChannelLagLines({ version, packages, distTags: Object.fromEntries(packages.map(name => [name, read(name)])) })
+  } catch (error) {
+    return [`   ⚠️ npm beta 標籤有沒有跟上 ${version}:量不到(${error?.message || error})`]
+  }
+}
+
 function expectedConsumerBranch(target, version) {
   if (target.delivery === 'release-published-pr') return `automation/release-v${version}`
   if (target.delivery === 'repository-dispatch-pr') return `automation/design-system-${version}`
@@ -4060,6 +4115,8 @@ function printReport(workflow, observation, json, { summarize = false } = {}) {
   report.productChange = productChangeSinceBaseline(baselineRef, observation.headSha)
   // `merge: consumer-owned` 的 consumer(產品 canary):不在上面五步的狀態裡,但要講出來 —— 只講不擋。
   report.consumerOwnedUpgrades = observation.release ? summarizeConsumerOwnedUpgrades(observation) : []
+  // npm 的 beta 標籤沒跟上這一版:只講不擋(理由見 npmChannelLagLines)。發布了才讀。
+  report.npmChannelLag = observation.release ? npmChannelLagForReport(observation.version, workflow.automation.packages) : []
   // 排程監看的最新結論:單次紅**只講不擋**(連續 2 次沒綠又沒人點名才由防線健康升級、合併前停,BL-279 T3),而且**全部**讀 —— 清單從 .github/workflows 機械列出(listScheduledWorkflows),
   // 不手寫檔名。視覺回歸週跑 2026-08-12 起連紅六週沒人看見之後只補了它一支,其餘六個排程 job 照樣沒有觀眾(SM9)。
   const monitors = scheduledMonitorsForReport(observation.repository)
@@ -4087,6 +4144,7 @@ function printReport(workflow, observation, json, { summarize = false } = {}) {
       print(`   ⚠️ 無法判斷這一版會不會改變畫面(基準 ref=${baselineRef ?? '找不到'};本地可能沒有 tag,請先 git fetch --tags)。`)
     }
     for (const line of formatConsumerOwnedUpgradeLines(report.consumerOwnedUpgrades)) print(line)
+    for (const line of report.npmChannelLag) print(line)
     for (const line of formatScheduledMonitorLines(monitors)) print(line)
     for (const line of formatCiTimeoutHeadroomLines(ciHeadroom)) print(line)
     if (defenseHealth.error) print(`   ⚠️ 防線健康:量不到(${defenseHealth.error})`)
