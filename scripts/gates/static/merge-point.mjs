@@ -42,7 +42,7 @@
 // 0.1.0-beta.162 由交接夾的 notes/b161/reports/share-apply.mjs 收進 repo(work-process「適用」:流程工具住 repo)。
 //
 // 用法:
-//   node scripts/gates/static/merge-point.mjs --check-draft <草稿.json> [--pkg=<包名>]
+//   node scripts/gates/static/merge-point.mjs --check-draft <草稿.json> [--pkg=<包名>] [--others=<別包草稿.json>,…](同族比對用)
 //       實作者交件前:形狀照 scripts/schemas/shared-drafts.schema.json,再對這個工作樹在記憶體裡試套(不寫檔)。紅了照訊息改草稿。
 //       另驗本機檢查收據 localChecks(BL-385(2);localChecksProblems):缺 / 有紅 / dirty / 不是這個工作樹的 HEAD → 紅。
 //   node scripts/gates/static/merge-point.mjs --apply <manifest.json> [--dry-run] [--no-generate] [--verified-at=<sha>] [--message=<commit 說明檔>] [--transcript=<對話紀錄.jsonl> …]
@@ -92,6 +92,9 @@
 //     consumerImpact = 這一包改到的檔裡會隨套件發給使用端的(packages/design-system/package.json 的 files 欄,加 npm 一律打包的
 //       package.json / README / LICENSE)逐檔一列 { file, github, noGithub, npmOnly, verify };碰到卻沒寫 → 停並指名檔案,沒碰到 → 不要求
 //       (改到的檔 = localChecks 的 base..head)。
+//     改到的檔 = 草稿 changedRange { base, head }(收據由 PR CI 取代時;base = 這一包最後合進來的整合分支 commit),沒寫就用 localChecks 的 base / head
+//       (changedPathsOfDraft:交件 head = 工作樹 HEAD、合回 head 已合進來、base 是 head 的祖先;量不到 → 停)。manifest 的 localChecksWaiver 只略過收據,
+//       寫了 changedRange 照樣驗 consumerImpact。
 //     basis = 主要設計決策 { decision, kind: a|b|c, ref }:a ≥ 3 個一手來源網址 / b DS 既有正本錨點 / c「AI 推導」+ 指到補來源的項。
 //   - 新項同族(holistic S3:比碰到的檔的交集,不比 rootCause 字串):跟未結項或別份草稿的新項碰到同一批檔 → familyOf(正本未結項 BL-###,
 //     或同族還沒有號碼時別包草稿的 <包名>:BL-NEW-<n>;合回時不另開,併成那一項的證據與原話)或 notFamily: "<理由>"(只留合回紀錄);沒寫 → 停。
@@ -847,11 +850,25 @@ export function itemsDirectEditProblems(baseDoc, headDoc, changed) {
 const readDocAt = (repo, rev, path) => { const r = git(repo, ['show', `${rev}:${path}`]); if (!r.ok) return null; try { return JSON.parse(r.out) } catch { return null } }
 
 /** 這一包改到的 repo 路徑:收據 localChecks 的 base..head(base 是 head 的祖先由 localChecksProblems 驗)。量不到回 { error }。 */
-function changedPathsOfReceipt(repo, lc) {
-  if (!/^[0-9a-f]{40}$/.test(lc?.base ?? '') || !/^[0-9a-f]{40}$/.test(lc?.head ?? '')) return { error: '沒有 localChecks 的 base / head,量不到這一包改到哪些檔 —— 量不到不是沒碰到' }
-  const r = git(repo, ['diff', '--name-only', lc.base, lc.head])
-  if (!r.ok) return { error: `git diff ${lc.base.slice(0, 8)} ${lc.head.slice(0, 8)} 失敗:${r.err.trim().slice(0, 120)}` }
-  return { paths: r.out.split('\n').filter(Boolean) }
+/**
+ * 這一包改到哪些檔(consumerImpact、計畫檔待填字樣、正本直接改的判定都吃這一份)。來源:草稿 changedRange { base, head }
+ *(收據由合回點 PR CI 取代時用;base = 這一包最後合進來的整合分支 commit、head = 這一包的 HEAD,各 40 碼),沒寫就用 localChecks 的 base / head。
+ * 交件:head 要是這個工作樹的 HEAD;合回(apply):head 要已合進來。base 要是 head 的祖先。回 { paths, base, head } 或 { error }(量不到不是沒碰到)。
+ */
+export function changedPathsOfDraft(repo, raw, { apply = false } = {}) {
+  const lc = raw?.localChecks
+  const range = raw?.changedRange ?? (lc?.base || lc?.head ? { base: lc.base, head: lc.head } : null)
+  const from = raw?.changedRange ? 'changedRange' : 'localChecks'
+  if (!range) return { error: '沒有 changedRange(或 localChecks)的 base / head,量不到這一包改到哪些檔 —— 量不到不是沒碰到;草稿寫 changedRange: { base: <這一包最後合進來的整合分支 commit>, head: <這一包的 HEAD> }(各 40 碼)' }
+  if (!/^[0-9a-f]{40}$/.test(range.base ?? '') || !/^[0-9a-f]{40}$/.test(range.head ?? '')) return { error: `${from} 的 base / head 要各是 40 碼 commit,量不到這一包改到哪些檔 —— 量不到不是沒碰到` }
+  if (!apply) {
+    const now = git(repo, ['rev-parse', 'HEAD'])
+    if (!now.ok || now.out.trim() !== range.head) return { error: `${from}.head ${range.head.slice(0, 8)} 不是這個工作樹的 HEAD(${now.out.trim().slice(0, 8) || '讀不到'})—— 在這一包最後一個 commit 重寫` }
+  } else if (!git(repo, ['merge-base', '--is-ancestor', range.head, 'HEAD']).ok) return { error: `${from}.head ${range.head.slice(0, 8)} 還沒合進來 —— 先合這一包再套草稿` }
+  if (!git(repo, ['merge-base', '--is-ancestor', range.base, range.head]).ok) return { error: `${from}.base ${range.base.slice(0, 8)} 不是 head ${range.head.slice(0, 8)} 的祖先 —— base 寫這一包最後合進來的整合分支 commit` }
+  const r = git(repo, ['diff', '--name-only', range.base, range.head])
+  if (!r.ok) return { error: `git diff ${range.base.slice(0, 8)} ${range.head.slice(0, 8)} 失敗:${r.err.trim().slice(0, 120)}` }
+  return { paths: r.out.split('\n').filter(Boolean), base: range.base, head: range.head }
 }
 /** 這一包改到的 governance/planning/*.md 裡的待填字樣(holistic S7)。 */
 function planningPlaceholderProblems(repo, changed, head) {
@@ -871,7 +888,7 @@ function anchorChecker(repo) {
 }
 
 /** 一份草稿的三欄、新項同族與計畫檔待填字樣(交件與合回同一套)。回問題字串陣列(已帶包名)與紀錄。 */
-async function draftAlignmentProblems({ repo, pkg, raw, coverage, itemsDoc, others = [], waived = false }) {
+async function draftAlignmentProblems({ repo, pkg, raw, coverage, itemsDoc, others = [], waived = false, apply = false }) {
   if (!coverage) return { problems: [`${pkg} goalAlignment:讀不到 ${GOAL_COVERAGE_PATH} —— 量不到,不是不用對齊`], logs: [] }
   const problems = []
   const logs = []
@@ -884,13 +901,14 @@ async function draftAlignmentProblems({ repo, pkg, raw, coverage, itemsDoc, othe
   const family = familyProblems(raw.newItems, { openItems: itemsDoc.items.filter((item) => OPEN.has(item.status)), others, tracked })
   problems.push(...family.problems.map((p) => `${pkg} ${p}`))
   logs.push(...family.logs.map((l) => `${pkg} ${l}`))
-  if (waived) { logs.push(`${pkg}:不驗本機檢查收據,consumerImpact 與計畫檔待填字樣量不到改到哪些檔(照 manifest 的理由)`); return { problems, logs } }
-  const changed = changedPathsOfReceipt(repo, raw.localChecks)
+  // 收據豁免只略過收據本身;寫了 changedRange 照樣量改到哪些檔(收據由 PR CI 取代時 consumerImpact 不能跟著變成量不到)
+  if (waived && !raw.changedRange) { logs.push(`${pkg}:不驗本機檢查收據、也沒寫 changedRange,consumerImpact 與計畫檔待填字樣量不到改到哪些檔(照 manifest 的理由)`); return { problems, logs } }
+  const changed = changedPathsOfDraft(repo, raw, { apply })
   if (changed.error) { problems.push(`${pkg} consumerImpact:${changed.error}`); return { problems, logs } }
   problems.push(...consumerImpactProblems(raw.consumerImpact, changed.paths, publishedFilesField(repo)).map((p) => `${pkg} ${p}`))
   if (changed.paths.includes(ITEMS_PATH)) {
-    const baseDoc = readDocAt(repo, raw.localChecks.base, ITEMS_PATH)
-    const headDoc = readDocAt(repo, raw.localChecks.head, ITEMS_PATH)
+    const baseDoc = readDocAt(repo, changed.base, ITEMS_PATH)
+    const headDoc = readDocAt(repo, changed.head, ITEMS_PATH)
     if (!baseDoc || !headDoc) problems.push(`${pkg} ${ITEMS_PATH}:這一包改了正本,但讀不到 base / head 的內容 —— 量不到不是合規`)
     else {
       const direct = itemsDirectEditProblems(baseDoc, headDoc, changed.paths)
@@ -898,7 +916,7 @@ async function draftAlignmentProblems({ repo, pkg, raw, coverage, itemsDoc, othe
       logs.push(...direct.moved.map((m) => `${pkg} 搬段落一起更新的落地處(work-process 例外,不算違規):${m}`))
     }
   }
-  problems.push(...planningPlaceholderProblems(repo, changed.paths, raw.localChecks.head).map((p) => `${pkg} ${p}`))
+  problems.push(...planningPlaceholderProblems(repo, changed.paths, changed.head).map((p) => `${pkg} ${p}`))
   return { problems, logs }
 }
 const publishedFilesField = (repo) => JSON.parse(readText(repo, `${PUBLISHED_PACKAGE_DIR}/package.json`)).files
@@ -914,7 +932,7 @@ export function alignmentTable(drafts) {
     goals: Object.fromEntries((raw.goalAlignment ?? []).map((row) => [row.goal, row.verdict])),
     items: Object.fromEntries((raw.goalAlignment ?? []).filter((row) => row.item).map((row) => [row.goal, row.item])),
     basis: { a: 0, b: 0, c: 0, ...Object.fromEntries(['a', 'b', 'c'].map((kind) => [kind, (raw.basis ?? []).filter((row) => row.kind === kind).length])) },
-    consumerImpact: { files: (raw.consumerImpact ?? []).length, unmeasured: Boolean(waived) },
+    consumerImpact: { files: (raw.consumerImpact ?? []).length, unmeasured: Boolean(waived) && !raw.changedRange },
   }))
   const byGoal = new Map()
   for (const entry of packages) for (const [goal, item] of Object.entries(entry.items)) { if (!byGoal.has(goal)) byGoal.set(goal, []); byGoal.get(goal).push({ pkg: entry.pkg, item }) }
@@ -1574,6 +1592,27 @@ async function selftest() {
   }
 
   // (f) 搬動已落地的錨點(BL-NEW-1):臨時 git repo 重現 0.1.0-beta.166 BL-496 那一型 —— 落地列指 docs/rule.md:2,把那段字搬到 docs/moved.md
+  // 改到的檔不靠收據也量得到(changedRange;收據由 PR CI 取代,2026-12-15):臨時 git repo,base → head 改了一支會發布的檔與一支不會的
+  {
+    const cdir = mkdtempSync(join(tmpdir(), 'merge-point-range-'))
+    if (!cdir || !existsSync(cdir)) throw new Error('mktemp 失敗')
+    const cg = (...a) => { const r = git(cdir, ['-c', 'user.name=selftest', '-c', 'user.email=selftest@example.invalid', '-c', 'commit.gpgsign=false', ...a]); if (!r.ok) throw new Error(`git ${a.join(' ')}:${r.err}`); return r.out.trim() }
+    const cw = (files) => { for (const [path, text] of Object.entries(files)) { mkdirSync(dirname(join(cdir, path)), { recursive: true }); writeFileSync(join(cdir, path), text) } }
+    cg('init', '-q', '-b', 'main')
+    cw({ [`${PUBLISHED_PACKAGE_DIR}/package.json`]: JSON.stringify({ files: ['ds-canonical'] }), 'scripts/y.mjs': '1\n' }); cg('add', '-A'); cg('commit', '-q', '-m', 'base')
+    const rBase = cg('rev-parse', 'HEAD')
+    cw({ [`${PUBLISHED_PACKAGE_DIR}/ds-canonical/x.md`]: '新規則\n', 'scripts/y.mjs': '2\n' }); cg('add', '-A'); cg('commit', '-q', '-m', 'pkg')
+    const rHead = cg('rev-parse', 'HEAD')
+    const shipped = `${PUBLISHED_PACKAGE_DIR}/ds-canonical/x.md`
+    const ch = changedPathsOfDraft(cdir, { changedRange: { base: rBase, head: rHead } })
+    expect(ch.paths?.join('|') === `${shipped}|scripts/y.mjs`, `changedRange:沒有收據也量得到改到的檔(實得 ${ch.error ?? ch.paths?.join('|')})`)
+    expect(consumerImpactProblems([], ch.paths ?? [], ['ds-canonical']).some((p) => p.includes(`沒寫 ${shipped}`)), 'changedRange:改到會發布的檔、沒寫 consumerImpact → 紅並指名那支檔')
+    expect(consumerImpactProblems([{ file: shipped, github: '使用端行為不變', noGithub: '使用端行為不變', npmOnly: '使用端行為不變', verify: 'npm pack --dry-run 列得到' }], ch.paths ?? [], ['ds-canonical']).length === 0, 'changedRange:那支檔寫了三種環境與驗法 → 綠')
+    expect(/不是這個工作樹的 HEAD/.test(changedPathsOfDraft(cdir, { changedRange: { base: rBase, head: rBase } }).error ?? ''), '交件:changedRange.head 不是工作樹的 HEAD → 量不到(紅)')
+    expect(/不是 head .* 的祖先/.test(changedPathsOfDraft(cdir, { changedRange: { base: rHead, head: rBase } }, { apply: true }).error ?? ''), '合回:base 不是 head 的祖先 → 紅')
+    expect(/量不到/.test(changedPathsOfDraft(cdir, {}).error ?? '') && /40 碼/.test(changedPathsOfDraft(cdir, { changedRange: { base: 'abc', head: rHead } }).error ?? ''), '沒寫範圍 / 範圍不是 40 碼 → 量不到(紅),不是沒碰到')
+    expect(changedPathsOfDraft(cdir, { localChecks: { base: rBase, head: rHead } }).paths?.length === 2, '沒寫 changedRange → 照舊用 localChecks 的 base / head')
+  }
   {
     const ldir = mkdtempSync(join(tmpdir(), 'merge-point-landing-'))
     if (!ldir || !existsSync(ldir)) throw new Error('mktemp 失敗')
