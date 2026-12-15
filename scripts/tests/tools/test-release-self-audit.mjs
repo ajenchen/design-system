@@ -129,8 +129,38 @@ const BL539_SYNTHETIC_ASKS = [
   ['單獨「最快」不是時間估計', '最快的做法是你現在直接說「發版」。'],
   ['撤回後同一則又重新請', '上一則先不算。現在 CI 全綠了，沒問題就說「發版」。'],
 ]
+// BL-539 必修(166 規格核對 M1,2026-12-15):第一版收窄放過的真請求(規格核對報告逐字反例;改前 59a89382 判在要、042f024b 放過)→ 照算。
+// 成因兩條:排除詞在子句任何位置就放行(而是 / 所以 / 並 / 重新 / 現在 轉回請求也放行)、時間估計在整句任何位置就放行。
+const BL539_REVIEW_ASKS = [
+  ['估計在另一子句、請求子句有「現在」', '最早 3 點，現在請你說「發版」。'],
+  ['估計子句另有述語(可合併)', '預覽已備好，最快今天 15 點可合併，請你說「發版」。'],
+  ['估計子句另有述語(會處理)', '我最早今天 15 點會處理合併，請你說「發版」。'],
+  ['估計子句另有述語(會綠)', 'CI 最晚 5 號會綠，請你說「發版」。'],
+  ['被擋 → 所以重新請', '上一則被擋下所以重新請你說「發版」。'],
+  ['太早 → 所以現在請', '太早的問題已解決所以現在請你說「發版」。'],
+  ['撤回 → 並請', '撤回舊說法並請你說「發版」。'],
+  ['不是 → 而是請', '這不是催促而是請你說「發版」。'],
+]
+// 邊界格(AI 自造;兩個方向都有):排除要直接修飾這一次請求才放行。
+const BL539_BOUNDARY = [
+  ['估計子句另有述語 + 可能性語氣 → 估計修飾的是合併,照算', '預覽已備好，最快今天 15 點可合併，可以請你說「發版」。', true],
+  ['純時間子句在前、請求子句有「現在」→ 照算', '最快今天 15 點，現在就可以請你說「發版」。', true],
+  ['估計與可能性語氣的請求同一子句 = 未來許可 → 不算', '最快今天 15 點可以請你說「發版」。', false],
+  ['前面有現況子句、估計仍在請求同一子句 → 不算(規格核對探針句)', '預覽已備好，最快今天就可以請你說「發版」。', false],
+  ['估計 + 祈使「請你說」→ 照算(只有可能性語氣算回答何時)', '最快今天 15 點請你說「發版」。', true],
+  ['否定緊貼請求 → 不算', '這不是請你說「發版」。', false],
+  ['不是 → 但請 → 照算', '不是我催你但請你說「發版」。', true],
+  ['同一句先引述太早的、逗號後重新請 → 照算', '上一則太早請你說「發版」，現在重新請你說「發版」。', true],
+  ['撤回在前一子句、逗號後現在請 → 照算', '撤回上一句，現在請你說「發版」。', true],
+]
 for (const [label, sentence] of BL539_SYNTHETIC_ASKS) {
   check(`BL-539 收窄不吃掉真請求(合成):${label}`, () => assert.equal(asking(sentence), true, sentence))
+}
+for (const [label, sentence] of BL539_REVIEW_ASKS) {
+  check(`BL-539 必修:規格核對反例照算:${label}`, () => assert.equal(asking(sentence), true, sentence))
+}
+for (const [label, sentence, expected] of BL539_BOUNDARY) {
+  check(`BL-539 必修:邊界格:${label}`, () => assert.equal(asking(sentence), expected, sentence))
 }
 for (const [when, sentence] of BL539_MISFIRES) {
   check(`BL-539 誤擋原句不算在要:${when}`, () => assert.equal(asking(sentence), false, sentence))
@@ -140,17 +170,24 @@ for (const [when, input] of BL539_REAL_ASKS) {
 }
 {
   const source = readFileSync(new URL('../../tools/release-self-audit.mjs', import.meta.url), 'utf8')
-  const narrowingLine = /^ {4}if \(NARROW_HEAD_EXCLUDE\.test\(headClause\(before\)\) \|\| ESTIMATE_FRAME_EXCLUDE\.test\(blankedBefore\) \|\| NARROW_AFTER_EXCLUDE\.test\(after\)\) continue {2}\/\/ BL-539 A narrowing\n/m
+  const narrowingLine = /^ {4}if \(narrowHeadExcludes\(headClause\(before\)\) \|\| estimateFramesRequest\(blankedBefore\) \|\| NARROW_AFTER_EXCLUDE\.test\(after\)\) continue {2}\/\/ BL-539 A narrowing\n/m
+  // BL-539 必修那兩行(排除詞之後轉回請求 / 估計直接修飾請求):拿掉 = 退回第一版「子句 / 整句任何位置有就放行」
+  const directLines = /^ {2}if \(.+\) return false {2}\/\/ BL-539 必修:.*\n/gm
   check('BL-539 突變:收窄那一行在正本裡剛好一次', () => assert.equal((source.match(new RegExp(narrowingLine.source, 'gm')) || []).length, 1))
+  check('BL-539 突變:必修那兩行(直接修飾)在正本裡剛好兩行', () => assert.equal((source.match(directLines) || []).length, 2))
   const libUrl = new URL('../../lib/', import.meta.url).href
   const toolsUrl = new URL('../../tools/', import.meta.url).href
-  const mutant = source.replace(narrowingLine, '').replaceAll("from '../lib/", `from '${libUrl}`).replaceAll("from './", `from '${toolsUrl}`)
+  const relink = (text) => text.replaceAll("from '../lib/", `from '${libUrl}`).replaceAll("from './", `from '${toolsUrl}`)
   const dir = mkdtempSync(join(tmpdir(), 'bl539-narrow-mutant-'))
   try {
-    writeFileSync(join(dir, 'release-self-audit.mjs'), mutant)
+    writeFileSync(join(dir, 'release-self-audit.mjs'), relink(source.replace(narrowingLine, '')))
+    writeFileSync(join(dir, 'release-self-audit-direct.mjs'), relink(source.replace(directLines, '')))
     const { detectConsentRequest: mutantDetect } = await import(new URL(`file://${join(dir, 'release-self-audit.mjs')}`).href)
     for (const [when, sentence] of BL539_MISFIRES) check(`BL-539 突變:拿掉收窄 → 誤擋原句又被判成在要(對照組):${when}`, () => assert.equal(mutantDetect({ reply: sentence }, policy).asking, true))
     for (const [when, input] of BL539_REAL_ASKS) check(`BL-539 突變:真請求兩邊都算:${when}`, () => assert.equal(mutantDetect(input, policy).asking, true))
+    const { detectConsentRequest: directMutant } = await import(new URL(`file://${join(dir, 'release-self-audit-direct.mjs')}`).href)
+    for (const [label, sentence] of BL539_REVIEW_ASKS) check(`BL-539 必修突變:拿掉「直接修飾」→ 規格核對反例又被放過(對照組):${label}`, () => assert.equal(directMutant({ reply: sentence }, policy).asking, false))
+    for (const [when, sentence] of BL539_MISFIRES) check(`BL-539 必修突變:誤擋原句兩邊都不算:${when}`, () => assert.equal(directMutant({ reply: sentence }, policy).asking, false))
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

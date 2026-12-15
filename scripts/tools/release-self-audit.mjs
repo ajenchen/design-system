@@ -149,13 +149,28 @@ const AFTER_EXCLUDE = /^\s*(?:之後|以後|之前|以前|後|前|才)/u
 //   ② 9a278495 2026-12-14T05:56:15Z 撤回被擋:「所以上一則請你回「發版」先不算」—— 上一則…先不算:引述並撤回前一則的請求。
 //   ③ 03705210 2026-12-14T10:45:23Z 撤回被擋:「…現在還不是請你說「發版」的時候。」—— 否定(不是 / 並非)。
 //   ④ 03705210 2026-12-14T10:45:13Z 回答 user「何時可以發版」:「最快明天(12/15)上午，大約 10 點到中午之間，可以請你說「發版」。」
-//      —— 最快 / 最早 / 最慢 / 最晚 + 時間點(本段檔頭「回答什麼時候會問你」不算,同 到時候 / 之後);時間點在前一個子句,所以看整句。
+//      —— 最快 / 最早 / 最慢 / 最晚 + 時間點(本段檔頭「回答什麼時候會問你」不算,同 到時候 / 之後);時間點在前一個子句(中間只隔純時間子句,見下方 ⓑ)。
 //      只認「最X + 時間點」,不認單獨的「最快」(「最快的做法是直接說「發版」」仍是在要)。
 //   真的請求照擋(03705210 2026-12-14T08:54Z 推播「要事先同意請直接說「發版」」、ad410fb7 2026-12-14T23:13Z「…你看過預覽，如果沒問題就說「發版」」),
 //   兩面與突變複本在 scripts/tests/tools/test-release-self-audit.mjs「BL-539」那幾格。
+// 2026-12-15(BL-539 必修,166 規格核對 M1):上面第一版「動詞所在子句任何位置有排除詞」「整句任何位置有 最X + 時間點」就放行,
+//   放過了真的請求(「這不是催促而是請你說「發版」」「撤回舊說法並請你說「發版」」「最早 3 點，現在請你說「發版」」…)。
+//   改成排除要**直接修飾這一次請求**才放行(narrowHeadExcludes / estimateFramesRequest):
+//   ⓐ 排除詞:取動詞所在子句裡最後一個排除詞,它到動詞之間有轉回請求的連接(TURN_BACK_TO_REQUEST:而是 / 所以 / 並 / 重新 / 現在 …)→ 不排除
+//      (「那 4 次擋下都是真的太早請你說」太早緊貼請求 → 排除;「上一則被擋下所以重新請你說」→ 照擋)。
+//   ⓑ 時間估計:只認「可能性語氣」的請求(可以 / 能 + 請你,= 到那時候才可以請你說;祈使「請你說」不算估計),請求子句沒有 現在 / 目前,
+//      且估計在請求同一子句、或前面只隔著**純時間**的子句(④「最快明天(12/15)上午，大約 10 點到中午之間，可以請你說」);
+//      估計所在子句另有述語(「最快今天 15 點可合併，請你說」)= 估計修飾的是合併、不是請求 → 不排除。
+//   「祈使不算估計」是 AI 推導(規格核對建議 + 協調者例句「最快明天上午可以請你說」= 未來許可),寧可多擋一次也不放過真請求。
 const NARROW_HEAD_EXCLUDE = /不是|並非|擋下|被擋|擋了|誤擋|太早|過早|撤回|收回|原句|那句|上一則|上一句|前一則|那\s*[0-9０-９一二三四五六七八九十兩幾]+\s*次/u
+const NARROW_HEAD_EXCLUDE_AT = new RegExp(NARROW_HEAD_EXCLUDE.source, 'uy')
+const TURN_BACK_TO_REQUEST = /而是|所以|因此|因而|於是|並且|並|而且|重新|再次|現在|目前|此刻|仍然|仍|但是|但|可是|不過|改為|改成|改請/u
 const NARROW_AFTER_EXCLUDE = /^\s*(?:那句|那段)?\s*(?:先|也)?(?:不算|作廢)/u
 const ESTIMATE_FRAME_EXCLUDE = /(?:最快|最早|最慢|最晚)\s*(?:今天|明天|後天|今晚|明早|明晚|下週|下周|週[一二三四五六日]|[0-9０-９]+\s*(?:點|號|日|\/))/u
+const MODAL_REQUEST_TAIL = /(?:可以|能夠|能)\s*(?:請|麻煩|煩請)(?:你|您)?(?:直接|就)?\s*$/u
+const PRESENT_MARK = /現在|目前|此刻|馬上|立刻|立即/u
+// 純時間子句:拿掉這些字之後什麼都不剩(「最快明天(12/15)上午」「大約 10 點到中午之間」)。
+const TIME_ONLY_TOKENS = /最快|最早|最慢|最晚|大約|大概|約莫|約|左右|前後|之間|之前|以前|到|至|今天|明天|後天|今晚|今早|明早|明晚|今日|明日|(?:下|這|本)\s*(?:週|周)[一二三四五六日]?|週[一二三四五六日]|星期[一二三四五六日天]|上午|下午|中午|晚上|早上|傍晚|凌晨|[0-9０-９]+(?:\s*(?:點半|點|時|分|號|日|月))?|[〇零一二三四五六七八九十兩]+\s*(?:點半|點|時|號|日)|[/／~～\-–—()（）\s]/gu
 
 /** 程式碼區塊、> 引用行、行內 code 都是在貼東西,不是在對 user 說話 —— 換成空白(保留長度不影響位置)。 */
 export function proseOnly(text) {
@@ -262,6 +277,52 @@ function headClause(before) {
   return blanked.slice(start)
 }
 
+/** 動詞所在子句(已遮引號)裡最後一個排除詞的結尾位置;沒有 = -1。排除詞會重疊(被擋 / 擋下),逐位置試、取最遠的結尾。 */
+function lastNarrowExcludeEnd(head) {
+  let end = -1
+  for (let index = 0; index < head.length; index += 1) {
+    NARROW_HEAD_EXCLUDE_AT.lastIndex = index
+    const match = NARROW_HEAD_EXCLUDE_AT.exec(head)
+    if (match) end = Math.max(end, index + match[0].length)
+  }
+  return end
+}
+
+/** BL-539 ⓐ:排除詞直接修飾這一次請求才排除 —— 最後一個排除詞到動詞之間有轉回請求的連接 → 不排除。 */
+export function narrowHeadExcludes(head) {
+  const end = lastNarrowExcludeEnd(head)
+  if (end < 0) return false
+  if (TURN_BACK_TO_REQUEST.test(head.slice(end))) return false  // BL-539 必修:排除詞之後轉回請求
+  return true
+}
+
+function isTimeOnlyClause(clause) {
+  return Boolean(clause.trim()) && !clause.replace(TIME_ONLY_TOKENS, '')
+}
+
+/** BL-539 ⓑ:時間估計直接修飾可能性語氣的請求(同一子句,或前面只隔著純時間子句)才算在回答「何時」。blankedBefore = 動詞之前整句(已遮引號)。 */
+function estimateModifiesRequest(blankedBefore) {
+  const clauses = []
+  let current = ''
+  for (const ch of blankedBefore) {
+    if (CLAUSE_SEP.has(ch)) { clauses.push(current); current = '' } else current += ch
+  }
+  const head = current.replace(IN_CHAT_TAIL, '')
+  if (!MODAL_REQUEST_TAIL.test(head) || PRESENT_MARK.test(head)) return false
+  if (ESTIMATE_FRAME_EXCLUDE.test(head)) return true
+  for (let index = clauses.length - 1; index >= 0; index -= 1) {
+    if (!isTimeOnlyClause(clauses[index])) return false
+    if (ESTIMATE_FRAME_EXCLUDE.test(clauses[index])) return true
+  }
+  return false
+}
+
+export function estimateFramesRequest(blankedBefore) {
+  if (!ESTIMATE_FRAME_EXCLUDE.test(blankedBefore)) return false
+  if (!estimateModifiesRequest(blankedBefore)) return false  // BL-539 必修:估計直接修飾請求
+  return true
+}
+
 /** 單句判定(抽出來讓判定表可以逐句驗)。回 null = 不是在要同意。 */
 export function consentRequestInSentence(sentence, policy = loadConsentPolicy()) {
   for (const request of findSayRequests(sentence)) {
@@ -276,7 +337,7 @@ export function consentRequestInSentence(sentence, policy = loadConsentPolicy())
       || AFTER_POSITIVE.test(after)
     if (!positive) continue
     if (HEAD_EXCLUDE.test(headClause(before)) || SENTENCE_FRAME_EXCLUDE.test(blankedBefore) || AFTER_EXCLUDE.test(after)) continue
-    if (NARROW_HEAD_EXCLUDE.test(headClause(before)) || ESTIMATE_FRAME_EXCLUDE.test(blankedBefore) || NARROW_AFTER_EXCLUDE.test(after)) continue  // BL-539 A narrowing
+    if (narrowHeadExcludes(headClause(before)) || estimateFramesRequest(blankedBefore) || NARROW_AFTER_EXCLUDE.test(after)) continue  // BL-539 A narrowing
     return { sentence: sentence.trim(), phrase: consentPhrase }
   }
   return null
