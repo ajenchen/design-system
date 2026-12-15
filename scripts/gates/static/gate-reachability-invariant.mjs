@@ -127,6 +127,7 @@ import {
   stripCodeCommentLines,
 } from '../../lib/workflow-invocation-surface.mjs'
 import { VALUE_ROLE_KINDS } from '../../lib/defense-health.mjs'
+import { GATE_LIKE, RATCHETED_GATE } from '../../lib/value-source-scope.mjs'
 import { FROZEN_LIST_DUE_KEY, FROZEN_LIST_SOURCES_KEY, GENERIC_READER, frozenListFiles, frozenListUnits, adjacentConstUnits, judgeFrozenLists, locateList, mentionsShrinkOnly, phraseScanFiles, readerCallsFrozenListDue, siblingUnits, splitListId } from '../../lib/frozen-list-due.mjs'
 import { HUMAN_DUE_CHAIN_PARENT_TRIGGERS, defenseRowOwnFile, isCompatible, judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from '../../lib/defense-trigger-model.mjs'
 import { IMPLEMENTS_DUE_HORIZON_DAYS, RULE_FILES, debtIdsOf, quoteHasValue, discoverRuleFiles, declarationHome, declarationsAt, generatorTripwires, hashSection, judgeQuoteChanges, kindOf, markdownSection, parseImplements, parseTakesOver, quoteInSection, ruleCoverage, judgeDue, ownSection, sectionOf, takeOverCoverage, verifyDeclarations } from '../../lib/implements-trace.mjs'
@@ -139,9 +140,7 @@ const SELFTEST = process.argv.includes('--selftest')
 const syntheticSourceTexts = {}
 const UPDATE = process.argv.includes('--update-baseline')
 const BASELINE = join(ROOT, 'scripts', 'data', 'gate-reachability-baseline.json')
-const GATE_LIKE = /invariant|probe|audit|check|^test-|^verify-|gate/
 // 棘輪「只在夜間 / 只在其他」兩類的對象:名字像閘、不是測試(理由見檔頭)
-const RATCHETED_GATE = (f) => GATE_LIKE.test(f) && !f.startsWith('test-')
 
 // 對照組:每支合成腳本只出現在一種地方,各自必須落在註明的那一類 —— 兩面都驗,量具才不是抽籤。
 const SYNTHETIC = 'synthetic-orphan-invariant.mjs'                         // 無人提到 → 孤兒
