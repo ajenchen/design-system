@@ -64,7 +64,7 @@
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -493,7 +493,7 @@ try {
       assert.notEqual(treeFingerprint(repo), withNew, '改未追蹤檔的內容 → 變')
       rmSync(join(repo, 'new.mjs'))
       assert.equal(treeFingerprint(repo), base, '刪掉 → 回到原值')
-      spawnSync('mkdir', ['-p', join(repo, 'ignored'), join(repo, 'logs')])
+      for (const dir of ['ignored', 'logs']) mkdirSync(join(repo, dir), { recursive: true }) // 不起子程序:harness 來源清單只收審過的執行檔(mkdir 不在內)
       writeFileSync(join(repo, 'ignored', 'out.json'), '{}\n')
       assert.equal(treeFingerprint(repo), base, '.gitignore 忽略的 → 不變')
       writeFileSync(join(repo, 'logs', '001.log'), 'OK\n')

@@ -324,7 +324,7 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
     const thisVersion = (x) => (x?.doneRef === THIS_VERSION_TOKEN ? { ...x, doneRef: version } : x)
     const updates = replaceIds(d.raw.backlog ?? [], d.idMap).map(thisVersion)
     const familyIds = new Set((d.raw.newItems ?? []).filter((n) => n.familyOf !== undefined).map((n) => n.id))
-    ;(d.raw.newItems ?? []).forEach((n) => { if (familyIds.has(n.id) && d.idMap.has(n.id)) familyMerges.push({ d, placeholder: n.id, item: replaceIds(n, d.idMap) }) })
+    ;(d.raw.newItems ?? []).forEach((n) => { if (familyIds.has(n.id) && d.idMap.has(n.id)) familyMerges.push({ d, placeholder: n.id, item: { ...replaceIds({ ...n, familyOf: undefined }, d.idMap), familyOf: n.familyOf } }) }) // familyOf 上面已解析;別包佔號「<包名>:BL-NEW-<n>」不能拿本包的號去換
     const newItems = replaceIds((d.raw.newItems ?? []).filter((n) => !familyIds.has(n.id)), d.idMap).map(thisVersion)
     const entries = replaceIds(d.raw.dsChanges ?? [], d.idMap)
     for (const u of updates) {
@@ -410,7 +410,7 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
   // 同族併進那一項:標題、建議、證據轉成那一項的證據,原話併進它的 source(不另開;holistic S3)
   for (const { d, placeholder, item } of familyMerges) {
     const where = `${d.pkg} newItems ${placeholder}(familyOf ${item.familyOf})`
-    scanStrings({ ...item, verifiedAt: undefined }, where, problems)
+    scanStrings({ ...item, verifiedAt: undefined, familyOf: undefined }, where, problems)
     const target = byId.get(item.id)
     if (!target) { problems.push(`${where}:併進的 ${item.id} 不在正本(取號失敗)`); continue }
     target.evidence ??= []
@@ -2248,6 +2248,9 @@ async function selftest() {
     fr = applyDrafts({ ...base, drafts: [{ pkg: 'a', raw: { newItems: [{ ...newBase, id: 'BL-NEW-1', notFamily: '不同的判定函式' }] } }, { pkg: 'b', raw: { newItems: [{ ...newBase, id: 'BL-NEW-1', title: 'selftest 同族第二處', rootCause: 'selftest-family-2', familyOf: 'a:BL-NEW-1' }] } }] })
     const head = fr.doc.items.find((it) => it.rootCause === 'selftest-family')
     expect(head?.id === `BL-${String(nextNum).padStart(3, '0')}` && !fr.doc.items.some((it) => it.rootCause === 'selftest-family-2') && head.evidence.some((e) => e.includes('同族併入(b 原佔號 BL-NEW-1)')), `同族合回:b 的新項 familyOf a:BL-NEW-1 → 併進 a 取到的 ${head?.id}`)
+    fr = applyDrafts({ ...base, drafts: [{ pkg: 'a', raw: { newItems: [{ ...newBase, id: 'BL-NEW-1', title: 'selftest a 另一項', rootCause: 'selftest-family-a1', notFamily: '不同的判定函式' }, { ...newBase, id: 'BL-NEW-2', notFamily: '不同的判定函式' }] } }, { pkg: 'b', raw: { newItems: [{ ...newBase, id: 'BL-NEW-1', title: 'selftest 同族第二處', rootCause: 'selftest-family-2', familyOf: 'a:BL-NEW-2' }] } }] })
+    const head2 = fr.doc.items.find((it) => it.rootCause === 'selftest-family')
+    expect(!fr.problems.some((p) => p.includes("還有佔號")) && head2?.evidence.some((e) => e.includes('同族併入(b 原佔號 BL-NEW-1)')) && !fr.doc.items.some((it) => it.rootCause === 'selftest-family-2'), `同族合回:別包佔號的號碼本包沒有(b 只有 BL-NEW-1、familyOf a:BL-NEW-2)→ 不誤報「還有佔號」、併進 ${head2?.id}(0.1.0-beta.167 合回點錨例:disttag familyOf cisteps:BL-NEW-2)${fr.problems.filter((p) => p.includes("還有佔號")).map((p) => ':' + p).join('')}`)
     // 這一版記號(S14)
     const doneOne = run(withAlign({ newItems: [{ ...newBase, id: 'BL-NEW-1', notFamily: '不同的判定函式', status: 'done', doneRef: THIS_VERSION_TOKEN }] }))
     expect(doneOne.doc.items.find((it) => it.rootCause === 'selftest-family')?.doneRef === version, `doneRef 寫「${THIS_VERSION_TOKEN}」→ 合回換成 ${version}`)
