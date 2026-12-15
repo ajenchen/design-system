@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements AGENTS.md#Git / release canonical 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布」 sha:457a92f9222c
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布」 sha:17fffaa7e579
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
@@ -191,7 +191,7 @@ export function reviewSinceConsent({ from, to }) {
  * `stories: [...sharedStoryGlobs, '../apps/**\/*.stories.@(tsx|mdx)']` 明確把它們納入)。
  * 漏掉就會出現「畫面明明變了卻不重問」—— 那是 2026-09-02 事故那一格的破口。
  * test-only 範例不算預覽看得見的內容(BL-097):集合以檔案為單位,story 檔再由下面的 productContentDigest
- *(`reader-visible-stories-v1`)剝掉標 `tags: ['test-only']` 的量測範例;AGENTS.md 1.5 說的「可見集合」是這兩層合起來。
+ *(`reader-visible-stories-v1`)剝掉標 `tags: ['test-only']` 的量測範例;skills/standard-release/SKILL.md 1.5 說的「可見集合」是這兩層合起來。
  */
 export const PRODUCT_VISIBLE = [
   /^packages\/[^/]+\/src\/.*\.(tsx?|jsx?|css|mdx)$/,
@@ -4806,3 +4806,4 @@ function main() {
 }
 
 if (isDirectRun(import.meta.url)) main()
+// @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改

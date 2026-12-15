@@ -375,6 +375,15 @@
       "allowedAssumptions": []
     },
     {
+      "name": "standard-release",
+      "sourceWorkflow": "packages/design-system/ds-canonical/skills/standard-release/SKILL.md",
+      "classification": "provider-neutral",
+      "projection": "provider-copy",
+      "description": "Follow the standard five-step release and the pre-merge release consent before opening, merging, or releasing a pull request.",
+      "declaredIdentifiers": [],
+      "allowedAssumptions": []
+    },
+    {
       "name": "story-auto-compile-migrate",
       "sourceWorkflow": "packages/design-system/ds-canonical/skills/story-auto-compile-migrate/SKILL.md",
       "classification": "provider-neutral",
