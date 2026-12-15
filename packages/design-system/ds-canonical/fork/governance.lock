@@ -967,7 +967,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "0614c67a098529a98fbf3c3aeb0bf5e809e9a9c9c270217371cb90ce6f95323a",
+      "sha256": "ebef31e8a1843f88d664a4ef55b9a4b7b583df2515495b2dc08e8461551531fc",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -1151,7 +1151,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/5af0a46760af338d51fd0f7950675f8e97f7d2f09386b8818fcd7a58e6654e75.blob",
-      "sha256": "ba704e6ffc5e99d8adda23cd5a9ecd90d28952385f34f1d3005a98da9ffb091a",
+      "sha256": "1f2b9835c2702b078ce40c9c36dfb57f01edabe4f31d2a6695ce4d6657abd11f",
       "source": "scripts/lib/launch-browser.mjs",
       "classification": null,
       "destination": "scripts/lib/launch-browser.mjs"

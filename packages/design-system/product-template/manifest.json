@@ -1410,7 +1410,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "e410dd96c4336a36dc4bc22fc4c398581c1e8f78d4559b818ae30bcf59512436",
+      "sha256": "6294a1404210e0b6608ba826581a796811bd265dabb5efcb1a1b7bb81dd7185f",
       "mode": "644"
     },
     {
@@ -1510,7 +1510,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "0614c67a098529a98fbf3c3aeb0bf5e809e9a9c9c270217371cb90ce6f95323a",
+      "sha256": "ebef31e8a1843f88d664a4ef55b9a4b7b583df2515495b2dc08e8461551531fc",
       "mode": "755"
     },
     {
@@ -1560,7 +1560,7 @@
     },
     {
       "path": "scripts/lib/launch-browser.mjs",
-      "sha256": "ba704e6ffc5e99d8adda23cd5a9ecd90d28952385f34f1d3005a98da9ffb091a",
+      "sha256": "1f2b9835c2702b078ce40c9c36dfb57f01edabe4f31d2a6695ce4d6657abd11f",
       "mode": "644"
     },
     {
