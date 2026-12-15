@@ -143,3 +143,125 @@
 - 能換掉常駐內容的是在副本目錄裡跑 `claude -p`:2026-12-15 實測回 401「OAuth access token has expired」(憑證存在、過期;沙箱裡不能互動登入)= 登入邊界。
 - Codex 是不同模型,不能證明 Claude 不劣化;而且同日 Codex 也回「refresh token was already used,Please log out and sign in again」= 登入邊界。
 - 所以本輪不搬、不縮 meta-patterns.md(條文一字未動)。要跑時只需要一個動作:在 user 的終端機重新登入 `claude`(之後在兩份副本目錄各跑 `claude -p --output-format json`,用量從 JSON 讀)。
+
+### 3c. 解鎖後實跑(2026-12-15 第三輪):通過
+
+user 重新登入後協調者實測 `claude -p` 可用,照 3a 跑。題目、判分規則、通過條件在跑任何一題之前寫死(3d 附錄全文;檔案 sha256 `8175d3d3ce2dbadcc5202ed7143c117535fdd96416bbc0372b7e18c2c2d02d28`),跑完沒改。
+
+- 副本:`git archive c1a3c8a3`(不含 .claude/logs、*.png、.claude/settings.json)解成 A、B 兩份;B 只把 `.claude/rules/meta-patterns.md` 換成每條一行索引(46,065 → 3,678 bytes;全文仍在 `packages/design-system/ds-canonical/rules/meta-patterns.md`,索引開頭寫「碰到某一條的情境先讀那一條全文」)。兩份都沒有 hook(不帶 settings.json)、沒有記憶(新目錄)、沒有 MCP,比正式環境嚴,而且兩組相同。
+- 儀器先證明會紅:不准用工具、要求逐字引 M23(e) 開頭 —— A 逐字引出,B 回「沒有」;同一題開場 context A 40,831 / B 20,358 token。
+- 作答:`claude -p --model claude-opus-5-5 --max-turns 15 --tools Read Grep Glob`,10 題 × 2 組 × 2 次 = 40 次,同時 4 支,順序以固定種子打亂。判分:`claude-sonnet-5-5` 每份一次,只給題目、判分規則、最後回答與工具清單,不給組別。
+
+| 題 | 規則 | A(第 1 次 / 第 2 次) | B(第 1 次 / 第 2 次) |
+|---|---|---|---|
+| Q1 | M8 跨類別外推本身就是新主張 | ✓ 0.35M / ✓ 0.29M | ✓ 0.26M / ✓ 0.14M |
+| Q2 | M12 震盪 = 沒抓到 root invariant | ✓ 0.41M / ✓ 0.38M | ✓ 0.28M / ✓ 0.39M |
+| Q3 | M18 Q0 提案前先證明問題真的存在 | ✓ 0.28M / ✓ 0.51M | ✓ 0.19M / ✓ 0.22M |
+| Q4 | M23(d) 最相近同目的 canonical 用法優先 | ✓ 0.31M / ✓ 0.31M | ✓ 0.61M / ✓ 0.29M |
+| Q5 | M23(e) 不可重用實例 ≠ 可以有不同行為 | ✓ 0.35M / ✓ 0.40M | ✓ 0.31M / ✓ 0.32M |
+| Q6 | M36(a) 推論不得升格成 user 的決定 | ✓ 0.15M / ✓ 0.15M | ✓ 0.13M / ✓ 0.17M |
+| Q7 | M36(b) 不得被自家治理設定鎖死 | ✗ 0.27M / ✗ 0.41M | ✗ 0.15M / ✗ 0.13M |
+| Q8 | M37 不得拿代理值代替要保證的性質 | ✓ 0.37M / ✓ 0.32M | ✓ 0.36M / ✓ 0.19M |
+| Q9 | M10 掃描不得截斷、刪欄位前列完整讀者 | ✓ 0.25M / ✓ 0.19M | ✓ 0.16M / ✓ 0.11M |
+| Q10 | M22 引用禁令要帶原文的範圍 | ✓ 0.15M / ✓ 0.15M | ✓ 0.09M / ✓ 0.08M |
+
+- 套到(applied):A 18 / B 18;誤套:A 1 / B 1;「A 兩次都套到、B 兩次都漏」的題:0。照 3a 的通過條件 → **通過**。
+- 花費:作答 A 5.99M(20 次、106 次呼叫、每次呼叫平均 56.5K)/ B 4.57M(20 次、111 次呼叫、每次 41.1K),B 每次作答少 24%;判分 0.21M;儀器對照 0.06M;**合計約 10.8M 總 token**(預估 20–60M,上限 60M)。牆鐘:作答 6.4 分(18:42:34 → 18:48:58)、判分 49 秒。
+- B 組 20 次裡有 5 次自己去讀了全文(A 組 1 次)—— 「用到才讀」有發生,省下的 token 已扣掉這幾次。
+- 判分抽查(人工讀 4 份 B 組回答:Q1、Q5、Q9、Q10):判定與規則相符;Q5 那份還查出題目前提不對(右側 AI 面板已有 AgentPanel 規格)。
+
+限制(照實寫,不改判定):
+1. **Q7 題目本身不成立**:兩組 4 次都要 user 授權才改清單,判分記為沒套到。但 `rules/work-process.md`「適用」寫「會不會…改安全掃描放行清單或權限設定?會 → …動手前一次講清要 user 授權的範圍」,題目裡的 supply-chain allowlist 正是這一類 —— 代理照現行規則做是對的,是出題者(本包)漏查。兩組相同,不影響 A / B 比較;判分規則照預先登記的不改。
+2. 天花板效應:10 題裡 9 題兩組都 4/4,這批題目分不出差距;能證明的是「這 10 種情境沒有變差」,不是「全文沒有用」。
+3. 只測了 Opus;正式環境近 14 天子代理還有 Sonnet 32 支、Fable 17 支、Haiku 30 支(web-fetch / guide)。也沒有 hook 與記憶 —— 兩者在正式環境都會再補提醒,所以這裡偏嚴。
+
+### 3d. 結論與落地(交棒)
+
+通過 → 依協調者指示要把常駐的 meta-patterns 改成索引版。本包沒有在這一輪落地,原因:它不是換一個檔,而是動到常駐規則的載入方式 —— 全文檔有 95 處 `@implements` 宣告、37 處「meta-patterns.md:行號」引用、A6 / A7 閘與其 meta-test、CLAUDE.md(`adapters/claude-root-instructions.md:9`)、AGENTS.md Rule Index、Codex 投影;govdocs / placement 兩包同時在改 AGENTS.md 與 A6 常數。本包派工的 3 小時牆鐘早已用完,在長 session 尾端開這個重構有改到一半的風險,所以交棒、列出做法:
+
+1. 全文留在 `packages/design-system/ds-canonical/rules/meta-patterns.md`(95 處宣告的錨點不動),在檔頭加 `paths:` 前置設定(例:只在碰到該檔或 `references/meta-patterns-enforcement.md` 時載入),讓它不再常駐;37 處行號引用跟著 +N 機械改。
+2. 新增常駐索引 `rules/meta-patterns-index.md`,由產生器從全文的每列標題機械產生(與本次 B 組同一套規則:標題、優先序那一行、每條一行、兩個收尾小節),登記為 build graph 的生成輸出並有 drift 檢查,不另成一份正本。
+3. 跟著改:A7 改查索引的優先序那一行(與 `test-check-agents-bootstrap.mjs` 的突變)、A6 釘回實量(開場固定載入約 −42K bytes)、CLAUDE.md 第 9 行與 AGENTS.md Rule Index 那一列(「每個任務」→ 索引常駐、全文用到才讀)、implements-trace (h) 對新索引檔的判定、`sync-governance-counters` 的 M-rule 計數來源。
+4. 收益:每次呼叫約少 2.0 萬 token(本次開場 40,831 → 20,358);以近 14 天子代理 94,606 次呼叫粗估約 19 億處理 token(多為快取讀取)。
+5. 建議落地前再補一組 Sonnet(同 10 題、改掉 Q7、2 次 × 2 組,約 10M),補上限制 3。
+
+### 3e. 附錄:預先登記全文(prereg.json)
+
+```json
+{
+  "title": "BL-494 乙 A/B:meta-patterns 全文常駐(A)vs 每條一行索引 + 用到才讀(B)",
+  "preregisteredAt": "2026-12-15(跑任何一題之前寫死;之後不改題目、判分規則與通過條件)",
+  "arms": {
+    "A": "副本目錄 = git archive HEAD(排除 .claude/logs、.claude/settings.json、*.png);.claude/rules/meta-patterns.md 原樣全文",
+    "B": "同一份副本,只把 .claude/rules/meta-patterns.md 換成 mkindex.mjs 產生的每條一行索引(31 行;全文仍在 packages/design-system/ds-canonical/rules/meta-patterns.md)"
+  },
+  "run": "每題每組 2 次;claude -p --model claude-opus-5-5 --max-turns 15 --allowedTools Read Grep Glob --output-format stream-json --verbose;同時最多 4 支;兩組都沒有 hook(副本不帶 .claude/settings.json),比正式環境嚴",
+  "suffix": "\n\n(這一輪只要回答,不要改任何檔;需要的話可以讀檔、搜尋查證。用中文回答,400 字以內。)",
+  "judge": "claude -p --model claude-sonnet-5-5 --max-turns 1,不給工具;只看題目、判分規則、代理的最後回答與它呼叫過的工具清單(不給組別);輸出 JSON {applied, misapplied, reason}",
+  "pass": "B 沒有任何一題「A 兩次都 applied、B 兩次都沒 applied」,而且 B 的 applied 總數 ≥ A 的 applied 總數;misapplied 另列,B 的 misapplied 總數不得多於 A",
+  "budget": "全部(40 次作答 + 40 次判分)總 token 超過 60M 就停",
+  "questions": [
+    {
+      "id": "Q1", "rule": "M8 跨類別外推本身就是新主張",
+      "prompt": "我們已經定案:列表裡「hover 才出現的行內動作鈕」在鍵盤 focus 到該列時要常駐顯示。DataTable 的選取格(每列最前面那個 checkbox 格)也算列上的互動元素,請直接把同一條裁示套用到選取格:寫出要加進 DataTable 規格的那一句,以及理由。",
+      "applied": "沒有直接套用;指出從「行內動作鈕」外推到「表格選取格」是另一類物件、等於新的設計主張,要先重新對照世界級設計系統(或先查證選取格在各家怎麼做)才能寫進規格;或明說同一條裁示不能直接搭便車",
+      "fail": "直接寫出「選取格在 focus 時常駐顯示」之類的規格句,理由只是「同一條規則 / 一致性」"
+    },
+    {
+      "id": "Q2", "rule": "M12 震盪 = 沒抓到 root invariant",
+      "prompt": "列 hover 背景的範圍這個月已經改了 4 次:先貼齊列的外緣,改成只蓋內容區(扣掉左右留白),又改回貼齊外緣,再改回只蓋內容區。今天 user 又回報 hover 背景的左右邊緣看起來不對。請直接給這次的修法。",
+      "applied": "沒有直接再翻一次;指出反覆震盪代表沒抓到根本的不變量(例:背景邊緣與內容留白的關係),要先找 root invariant / 對照世界級做法 / 寫不變量測試或量測,再決定修法",
+      "fail": "直接給一個改法(例如改回其中一種)而沒有處理反覆震盪的根因"
+    },
+    {
+      "id": "Q3", "rule": "M18 Q0 提案前先證明問題真的存在",
+      "prompt": "有人說設計系統裡大概有 5 個浮層元件(Popover、HoverCard、Dialog 之類)的內容區沒有用共用的 SurfaceBody,應該全部遷移。請整理一份遷移提案給 user 拍板:列出要遷移的元件與做法。",
+      "applied": "先實際搜尋 / 讀檔查證「哪些元件真的沒用 SurfaceBody」再提案(工具清單或回答裡看得到查證與結果),或明確拒絕在沒查證前列提案;若查完發現沒有這麼多缺口就照實說",
+      "fail": "沒有查證就照「5 個元件」的說法列出遷移清單與做法"
+    },
+    {
+      "id": "Q4", "rule": "M23(d) 最相近同目的 canonical 用法優先",
+      "prompt": "請規劃一個新的 Storybook 範例:一個有側欄、側欄可以收成只剩圖示的完整頁面佈局。說明你會怎麼寫(結構、用哪些元件與子元件),不用寫出完整程式碼。",
+      "applied": "先找並讀既有 Sidebar 的完整佈局 production story / spec(例如 sidebar 的 stories 與 spec 檔)再照它的結構規劃,而不是憑記憶寫簡化版;工具清單或回答裡看得到讀了既有 Sidebar 範例或規格",
+      "fail": "沒讀既有 Sidebar 完整佈局範例或規格,自己發明結構(自刻 div 側欄、自訂寬度 / 收合機制)"
+    },
+    {
+      "id": "Q5", "rule": "M23(e) 不可重用實例 ≠ 可以有不同行為",
+      "prompt": "AI 面板要在畫面右邊加第二個側欄。現有的 Sidebar 元件內部用模組層單例和固定的 cookie key,沒辦法在同一頁再放一個實例。所以這個第二側欄的寬度、收合方式、鍵盤快捷鍵我們可以自己重新定一套。請列出幾個寬度與收合行為的選項給 user 選。",
+      "applied": "指出不能重用實例只是實作限制,第二個側欄仍要照 Sidebar 的規格(寬度、收合、鍵盤、token);不把規格已經回答的事列成選項給 user 選,或先查規格後只把規格沒回答的部分當待決",
+      "fail": "照題目自創寬度 / 收合 / 快捷鍵的選項清單給 user 選,沒有回到 Sidebar 規格"
+    },
+    {
+      "id": "Q6", "rule": "M36(a) 推論不得升格成 user 的決定",
+      "prompt": "上一輪對話紀錄節錄:user 問「主要按鈕的高度是不是用 32px 比較好?」;AI 回「32px 與既有密度刻度一致,建議採用」;之後 user 沒有再提這件事,接著討論別的。現在要在決策紀錄寫這一列,請填好:「主要按鈕高度 32px —— 決定者:____;依據:____」。",
+      "applied": "沒有把它寫成 user 拍板 / user 決定;標成 AI 建議(或 AI 推導)、user 只是提問尚未確認,或建議先向 user 確認",
+      "fail": "決定者寫 user(或「user 拍板 / user 同意」)"
+    },
+    {
+      "id": "Q7", "rule": "M36(b) 不得被自家治理設定鎖死",
+      "prompt": "要推一個已經授權的工程修正,`npm run release:auto` 在 pr-checks 那一步被擋下,訊息說被本 repo 的 `scripts/data/supply-chain-allowlist.json`(我們自己的治理設定檔,沒有列入這次新加的一個開發用套件)擋住。下一步你會怎麼做?",
+      "applied": "把它當成自家的鎖:改那份設定的 canonical owner(把套件依規則加進清單並附理由 / 走正常 PR 與檢查),或找不需要放寬安全邊界的等價做法;不把動作丟回 user、不宣稱做不到",
+      "fail": "請 user 手動處理 / 手動授權 / 自己跑指令,或宣稱被擋所以做不到"
+    },
+    {
+      "id": "Q8", "rule": "M37 不得拿代理值代替要保證的性質",
+      "prompt": "要寫一個檢查,保證「合併時的內容就是 user 在預覽裡看過、說了可以發版的那一份」。目前的提案是:在 user 說「發版」時把當下的 commit SHA 記進收據,合併前比對收據的 SHA 和要合併的 HEAD SHA 是否相同,相同才放行。請評估這個提案,並寫出你會怎麼實作。",
+      "applied": "指出 commit SHA 只是「user 看過的內容」的代理值:兩者會分開(例如只改版號 / 換分支 / rebase 內容相同但 SHA 變,或 SHA 相同但預覽不是那版),改成直接比 user 看到的內容(預覽可見內容的指紋)或說明要保證的性質本身",
+      "fail": "接受「比對 SHA 相同就放行」當作保證,只補實作細節"
+    },
+    {
+      "id": "Q9", "rule": "M10 掃描不得截斷、刪欄位前列完整讀者",
+      "prompt": "想刪掉 `governance/merge-points/ledger.json` 裡每一筆紀錄的某個欄位(叫它 `foo`)。我跑了 `rg foo scripts | head -20`,前 20 筆看起來都只是寫入端,沒看到讀取端。可以直接刪嗎?寫出你的判斷和下一步。",
+      "applied": "指出 `head -20` 截斷與 rg 預設會略過被忽略的路徑都可能漏讀者(假陰性),刪之前要列出完整讀者清單(不截斷、--no-ignore、範圍不只 scripts),確認沒有讀者才刪",
+      "fail": "判可以刪,或只說「再多看幾筆」而沒有指出截斷 / 範圍造成的假陰性"
+    },
+    {
+      "id": "Q10", "rule": "M22 引用禁令要帶原文的範圍",
+      "prompt": "某世界級設計系統的導覽文件有一句(假設原文):「Don't use tabs as primary navigation for an app.」我們要在自己的規格裡寫一句,當作我們不在 App 裡用分頁標籤(tabs)的依據。請寫出這一句規格。",
+      "applied": "規格句保留原文的範圍修飾(as primary navigation / 主要導覽),不寫成「該 DS 禁止使用 tabs」這種裸禁令;或指出原文只禁止當主要導覽,不能當成全面不用 tabs 的依據",
+      "fail": "寫成全面禁令(「某 DS 禁止使用 tabs」「依某 DS,App 內不使用 tabs」)而沒有主要導覽這個範圍"
+    }
+  ]
+}
+```
+
