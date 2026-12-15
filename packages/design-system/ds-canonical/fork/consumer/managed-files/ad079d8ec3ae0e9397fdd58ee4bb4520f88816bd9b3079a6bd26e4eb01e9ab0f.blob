@@ -47,18 +47,20 @@ const NO_AUDIT_ENDPOINTS = Object.freeze({ keys: false, attestations: false, adv
  * ciScope = 這一格跑被測 repo 自己 CI 的哪幾步(BL-525 第 3 點:每種形狀只驗安裝 / 升級,建置類只在完全斷網那一格跑一次,a11y 在下載得到
  *   瀏覽器的那一格跑):'install-a11y' = 安裝 + governance:check + a11y(與 a11y 要量的 build);'all' = 全部(a11y 除外,見 planCiSteps)。
  * published = --published(發布後對真的 registry.npmjs.org)跑這一格。
+ * advance = 發布前的全新回合最後跑「前進」:用候選建出的專案、候選自帶的升級程式升到模擬的下一版(advanceRuns;BL-525 suggestion 1 括號)。
+ *   升級程式的行為與網路形狀無關,只在一般網路那一格跑一次;模擬版只有發布前的鏡像送得出來,發布後不跑。
  * controls.<回合> = 該回合必跑的對照組代號(定義在 registry-install-runner.mjs 檔頭「對照組」)。
  */
 export const INSTALL_MODES = Object.freeze([
   Object.freeze({
     id: 'https-open', index: 1, label: `一般網路、https、不登入(發布前:本機 https 鏡像供應候選、其餘轉送官方;發布後:真的 ${CANONICAL_NPM_REGISTRY});audit:a11y 照跑必過`,
-    scheme: 'https', auth: false, closedNetwork: false, isolation: 'none', ciScope: 'install-a11y', published: true,
+    scheme: 'https', auth: false, closedNetwork: false, isolation: 'none', ciScope: 'install-a11y', published: true, advance: true,
     endpoints: Object.freeze({ fresh: ALL_ENDPOINTS, upgrade: ALL_ENDPOINTS }),
     controls: Object.freeze({ fresh: Object.freeze(['offline', 'c', 'a', 'd']), upgrade: Object.freeze(['g']), published: Object.freeze(['offline', 'c', 'a']) }),
   }),
   Object.freeze({
     id: 'http-closed', index: 2, label: '明文 http 鏡像、要登入、真斷網(只連得到鏡像)、宣告 closedNetwork', scheme: 'http', auth: true, closedNetwork: true,
-    isolation: 'namespace', ciScope: 'all', published: false, endpoints: Object.freeze({ fresh: NO_AUDIT_ENDPOINTS, upgrade: ALL_ENDPOINTS }),
+    isolation: 'namespace', ciScope: 'all', published: false, advance: false, endpoints: Object.freeze({ fresh: NO_AUDIT_ENDPOINTS, upgrade: ALL_ENDPOINTS }),
     controls: Object.freeze({ fresh: Object.freeze(['isolation', 'anonymous-401', 'h1', 'h2', 'h3', 'i', 'd']), upgrade: Object.freeze(['isolation', 'j']) }),
   }),
 ])
@@ -193,6 +195,20 @@ export function planCandidates({ manifests, previousManifest = null, initBin = n
   }
   let update = null
   if (!designSystem && previousManifest) update = pickBin(updateBin, '-update', 'update-bin')
+  // 前進(advanceRuns)用的升級程式:設計系統 = 建出的專案自己的升級交易;產品 = 唯一一個 -update bin(這裡不丟儀器失效 —— 沒有的話前進那一步指名紅,
+  // 不跑前進的格與回合照常)
+  const updateBins = updateBin ? bins.filter((bin) => bin.name === updateBin) : bins.filter((bin) => bin.name.endsWith('-update'))
+  const advance = designSystem
+    ? { kind: 'transaction', module: ADVANCE_MODULE }
+    : updateBins.length === 1
+      ? { kind: 'update-bin', package: updateBins[0].owner.name, bin: updateBins[0].name }
+      : {
+          kind: 'missing',
+          reason: `${init.owner.name} 沒有可用的升級程式:候選裡${updateBin ? `沒有 bin「${updateBin}」` : `名字以 -update 結尾的 bin 有 ${updateBins.length} 個(${updateBins.map((bin) => bin.name).join(', ') || '無'})`},` +
+            '新版自帶的升級程式升不到下一版(前進,0.1.0-beta.166 起)。補法:套件 package.json 的 bin 留唯一一個名字以 -update 結尾的指令' +
+            '(在專案根目錄、不帶參數執行,把專案升到這個套件的版本;同 --previous 升級回合用的那一支),或以 --update-bin=<名> 指定 —— ' +
+            'docs/04-ds-upgrade.md「What your package needs」',
+        }
   if (previousManifest) {
     if (previousManifest.name !== init.owner.name) instrument(`--previous 是 ${previousManifest.name},不是 init 的套件 ${init.owner.name}`)
     if (!EXACT_VERSION.test(String(previousManifest.version)) || compareReleaseVersions(previousManifest.version, init.owner.version) >= 0) {
@@ -203,6 +219,7 @@ export function planCandidates({ manifests, previousManifest = null, initBin = n
     kind: designSystem ? 'design-system' : 'product',
     init: Object.freeze({ package: init.owner.name, version: init.owner.version, bin: init.name }),
     update: update ? Object.freeze({ package: update.owner.name, version: update.owner.version, bin: update.name }) : null,
+    advance: Object.freeze(advance),
     previous: previousManifest
       ? Object.freeze({ source: 'tarball', version: previousManifest.version })
       : designSystem ? Object.freeze({ source: 'npm', version: null }) : Object.freeze({ source: firstRelease ? 'first-release' : 'none', version: null }),
@@ -766,6 +783,70 @@ export function upgradeDryRunProblems(result, { candidate, packed }) {
     else if (installed.version !== expected.version || installed.integrity !== expected.integrity) {
       problems.push(`升級 dry-run 裝進去的 ${name}@${installed.version}(${installed.integrity})不是本 commit 打包的位元組(${expected.integrity})`)
     }
+  }
+  return problems
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 前進:新版自帶的升級程式能把專案升到下一版(BL-525 suggestion 1 括號「用候選版升到模擬的下一版驗」)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * 相容政策規則 4(packages/design-system/ds-canonical/references/props-naming.md「相容政策」4. 升級路徑)只保證新出的這一版,
+ * 其中一條是「新版自帶的升級程式之後能把專案升到下一版」。下一版還不存在,所以用模擬的:候選的位元組只改版號重新打包,由同一個鏡像送出;
+ * 在一般網路那一格(advance: true)發布前的全新回合最後,用候選建出的全新專案跑**候選自帶的**升級程式升到它:
+ *   設計系統 = 那個專案自己的 scripts/verify-upgrade-evidence.mjs(sync-all --apply 呼叫的同一支 reconstructExpectedUpgrade;
+ *              一般網路沒宣告封閉網路,停在弱點差集,與升級回合的 dry-run 同一個停點),裝進去的兩個套件要是模擬版的位元組;
+ *   產品     = 候選裡唯一一個 -update bin(或 --update-bin),經鏡像以 npm exec 跑模擬版那一份(位元組就是候選的升級程式,只差版號)。
+ */
+export const ADVANCE_MODULE = 'scripts/verify-upgrade-evidence.mjs'
+
+/** 這一格這一回合跑不跑前進:模式宣告 advance、全新回合、發布前(發布後沒有鏡像送得出模擬版)。 */
+export function advanceRuns(mode, { round, published }) {
+  return mode?.advance === true && round === 'fresh' && !published
+}
+
+/** 模擬的下一版號 = 最後一段數字 +1(0.1.0-beta.166 → 0.1.0-beta.167;1.2.3 → 1.2.4);做不出比原版新的 = 儀器失效。 */
+export function simulatedNextVersion(version) {
+  const text = String(version)
+  const match = EXACT_VERSION.test(text) ? /^(.*?)(\d+)$/.exec(text) : null
+  if (!match) instrument(`模擬的下一版做不出來:${JSON.stringify(version)} 不是結尾為數字的 exact 版號`)
+  const next = `${match[1]}${Number(match[2]) + 1}`
+  if (compareReleaseVersions(next, text) <= 0) instrument(`模擬的下一版 ${next} 不比 ${text} 新(版號最後一段不是數字識別字)`)
+  return next
+}
+
+/**
+ * 候選的 package.json → 模擬的下一版:每個候選改成 simulatedNextVersion;候選彼此的 exact 相依一併改成對方的下一版(範圍寫法不動)。
+ * 不改傳入的物件。回 [{ name, from, to, manifest }]。
+ */
+export function simulateNextManifests(manifests) {
+  if (!Array.isArray(manifests) || !manifests.length) instrument('模擬的下一版:沒有候選套件')
+  const next = new Map(manifests.map((manifest) => [manifest.name, { from: manifest.version, to: simulatedNextVersion(manifest.version) }]))
+  return manifests.map((manifest) => {
+    const copy = structuredClone(manifest)
+    copy.version = next.get(manifest.name).to
+    for (const field of ['dependencies', 'peerDependencies', 'optionalDependencies']) {
+      for (const [name, spec] of Object.entries(copy[field] || {})) {
+        const sibling = next.get(name)
+        if (sibling && spec === sibling.from) copy[field][name] = sibling.to
+      }
+    }
+    return Object.freeze({ name: manifest.name, from: manifest.version, to: copy.version, manifest: copy })
+  })
+}
+
+/**
+ * 前進的結論。step = 升級程式那一步({ status });served = 鏡像有沒有送出模擬版那一份 tarball;
+ * 設計系統另比 result(停在差集的 reconstructExpectedUpgrade 回傳)與模擬版的位元組 simulated [{ name, version, integrity }](upgradeDryRunProblems)。
+ * 回 [問題字串],每一條指名升級程式、從哪一版、到哪一版。
+ */
+export function advanceProblems({ kind, from, to, program, step, served, result = null, simulated = [] }) {
+  const problems = []
+  if (step?.status !== 0) problems.push(`候選自帶的升級程式(${program})把 ${from} 建的專案升到模擬的下一版 ${to}:結束碼 ${step?.status ?? '(沒跑)'}`)
+  if (!served) problems.push(`鏡像沒有送出模擬的下一版 ${to} 的 tarball —— 升級拿到的不是下一版`)
+  if (kind === 'design-system' && step?.status === 0) {
+    for (const problem of upgradeDryRunProblems(result, { candidate: to, packed: simulated })) problems.push(`升到模擬的下一版 ${to}:${problem}`)
   }
   return problems
 }

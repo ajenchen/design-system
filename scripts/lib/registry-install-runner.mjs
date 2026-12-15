@@ -2,7 +2,7 @@
  * scripts/lib/registry-install-runner.mjs — 共用安裝驗證的執行面:「要發的套件」經各種 npm registry 形狀,在真斷網的環境裡建得起、跑得動、升得上去
  *
  * 0.1.0-beta.164(BL-514 第 1、2 點 + BL-516 第 7–9 點;協調者 2026-12-14 三次補充)。設計系統與產品(例 app-examples)跑**同一支**。
- * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**只保證新出的這一版**」 sha:6b27a77e6aee
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**只保證新出的這一版**」 sha:2fe09c924127
  * 0.1.0-beta.166(BL-541、BL-525):縮成 repo 擁有者要的兩種環境(一般網路 / 只能經 http registry 網址安裝、此外完全斷網),
  *   每種形狀只驗它該驗的(建置類只在斷網那一格跑一次、a11y 在一般網路那一格跑),setup:all 已驗過的治理檢查不重跑。
  * 產品的一行呼叫(入口 scripts/verify-registry-install.mjs 只轉呼叫本檔 run();入口要先登記在 managed-repos.json 才放得進 scripts/ 第一層):
@@ -22,6 +22,7 @@
  *   升級:候選套件裡**唯一一個名字以 -update 結尾的 bin**(例 app-examples-update),或 --update-bin=<名>;
  *         在上一版建出的 repo 根目錄、經受測的 registry 跑 `npm exec --package=<套件>@<候選版號> -- <update bin>`(不帶參數),
  *         跑完 `git add -A && git commit`,再跑那個 repo 自己的 CI 步驟。設計系統不收 --update-bin(升級交易見下)。
+ *         同一個 bin 也是「前進」的升級程式(https-open 全新回合,沒給 --previous 也跑;見下「回合 fresh」):沒有這個 bin = 那一格指名紅。
  *   上一版:產品 = --previous=<上一版 .tgz>(與 init 套件同名、版號較舊;測試鏡像一起供應)。要跑升級回合卻沒給 = 儀器失效 exit 2;
  *         真的是第一版寫 --first-release,升級回合印 SKIPPED,**結果寫 skipped,不是通過**。設計系統 = npm 上比候選舊的最新一版(鏡像轉送上游)。
  *   CI 步驟:**從被測的那個 repo 自己的 workflow 讀**(建出來或升級後的 repo;--ci-workflow=<路徑> 指定,預設 .github/workflows/audit.yml,
@@ -38,6 +39,10 @@
  *   兩種斷網形狀)在 0.1.0-beta.166 退場;--mode 寫舊代號 = 參數錯誤,訊息指名改用哪一個(registry-install-verification.mjs RETIRED_MODE_IDS)。
  *   Node 版本取被測 repo 自己的版本檔(它 CI 的 setup-node 寫的 node-version-file,例 scripts/.node-version):PATH 上的 node 不是那一版 → exit 2。
  *   回合 fresh:init(npm exec)→ 寫設定檔 → git init → 沒有鎖檔才 `npm install --package-lock-only` → commit → 那個 repo 自己的 CI 步驟(該格的 ciScope)。
+ *     前進(https-open 發布前,INSTALL_MODES advance;BL-525 suggestion 1 括號「新版自帶的升級程式之後能把專案升到下一版(用候選版升到模擬的下一版驗)」):
+ *       CI 步驟與對照組都過之後,候選位元組只改版號(最後一段數字 +1)重新打包、同一個鏡像送出,用候選建出的這個專案、候選自帶的升級程式升上去 ——
+ *       設計系統 = 專案自己的 scripts/verify-upgrade-evidence.mjs(sync-all --apply 的同一支,停在弱點差集;裝進去的兩個套件要是模擬版的位元組),
+ *       產品 = 唯一一個 -update bin(npm exec 模擬版那一份);結束碼 0 + 鏡像真的送出模擬版(advanceProblems)。
  *   回合 upgrade:上一版建出 base(同上一路)→ 升到候選 → commit → 升級後那個 repo 自己的 CI 步驟(該格的 ciScope)。
  *     設計系統的升級 = 本 commit 的升級交易(scripts/verify-upgrade-evidence.mjs reconstructExpectedUpgrade,sync-all --apply 呼叫的同一支):
  *       http-closed(宣告 closedNetwork)整段跑完(出處 lane = npm-registry-signature,鏡像公鑰當內附清單傳入)→ git apply 重建的 patch → commit → CI 步驟;
@@ -149,6 +154,7 @@ import { readPackageJsonFromTarball, spawnFakeNpmMirror } from './fake-npm-mirro
 import { CANONICAL_NPM_REGISTRY } from './npm-registry-mirror.mjs'
 import { captureGitVisibleWorktree } from './worktree-fingerprint.mjs'
 import {
+  ADVANCE_MODULE,
   CONNECT_PROBE_SOURCE,
   DESIGN_SYSTEM_PACKAGE,
   InstrumentFailure,
@@ -168,6 +174,8 @@ import {
   A11Y_NOT_RUN_LINE,
   BLOCKED_HOSTS,
   CLOSED_NETWORK_ITEMS,
+  advanceProblems,
+  advanceRuns,
   extraBuildScripts,
   governanceCheckAlreadyVerified,
   installedCandidateProblems,
@@ -181,6 +189,7 @@ import {
   readCiWorkflowSteps,
   requiredNodeVersion,
   selectAdvisoryControlRows,
+  simulateNextManifests,
   unnamedInReverseIsolation,
   upgradeDryRunProblems,
   withoutDispositionRows,
@@ -888,6 +897,67 @@ async function freshRound(cell, ctx, state) {
   assertCleanWorktree(cell, repo.dir, 'CI 步驟')
   if (cell.failures.length) return
   await freshControls(cell, ctx, envs, repo, state)
+  if (cell.failures.length || !advanceRuns(cell.mode, { round: 'fresh', published: Boolean(ctx.published) })) return
+  await advanceToSimulatedNext(cell, ctx, envs, repo, state)
+}
+
+/**
+ * 前進(BL-525 suggestion 1 括號;判定與模擬版號在 registry-install-verification.mjs advanceRuns / simulateNextManifests / advanceProblems):
+ * 候選建出、CI 步驟與對照組都過的全新專案,用候選自帶的升級程式升到模擬的下一版(候選位元組只改版號重新打包,同一個鏡像送出)。
+ */
+async function advanceToSimulatedNext(cell, ctx, envs, repo, state) {
+  const { advance } = ctx.plan
+  const from = ctx.plan.init.version
+  if (advance.kind === 'missing') { cell.fail(`前進:${advance.reason}`); return }
+  const designSystem = ctx.plan.kind === 'design-system'
+  const modulePath = join(repo.dir, ADVANCE_MODULE)
+  if (designSystem && !existsSync(modulePath)) { cell.fail(`前進:候選建出的專案沒有 ${ADVANCE_MODULE}(sync-all --apply 呼叫的升級交易)`); return }
+  const simulated = packSimulatedNext(cell, ctx, envs)
+  const target = designSystem ? DESIGN_SYSTEM_PACKAGE : advance.package
+  const to = simulated.find((item) => item.name === target)?.version
+  if (!to) instrument(`[${cell.label}] 前進:模擬的下一版裡沒有 ${target}`)
+  await state.mirror.stop()
+  state.mirror = await startMirror(cell, { ...state.mirrorOptions, localTarballs: [...state.mirrorOptions.localTarballs, ...simulated.map((item) => item.path)] })
+  let step
+  let result = null
+  let program
+  if (designSystem) {
+    program = `建出的專案自己的 ${ADVANCE_MODULE}(sync-all --apply 的同一支,一般網路停在弱點差集)`
+    ;({ result, ...step } = runUpgradeTransaction(cell, 'advance', { dir: repo.dir, baseSha: repo.sha, candidate: to, env: envs.setup, module: modulePath }))
+  } else {
+    program = `${advance.bin}(npm exec --package=${target}@${to})`
+    step = cell.consumer(`advance ${advance.bin}`, ['npm', 'exec', '--yes', `--registry=${state.registry}`, `--package=${target}@${to}`, '--', advance.bin], { cwd: repo.dir, env: envs.user })
+  }
+  const file = tarballPath(target, to)
+  const served = state.mirror.requests().some((record) => record.method === 'GET' && record.status === 200 && decodePath(record.path) === file)
+  const problems = advanceProblems({ kind: ctx.plan.kind, from, to, program, step, served, result, simulated })
+  for (const problem of problems) cell.fail(`前進:${problem}`)
+  if (problems.length && step.status !== 0) cell.fail(`前進的升級程式輸出(最後幾行):\n${tail(step.output)}`)
+  if (!problems.length) cell.note(`前進:候選 ${from} 建的全新專案,用${program}升到模擬的下一版 ${to}(候選位元組只改版號重新打包、鏡像送出 ${file})結束碼 0${designSystem ? ';裝進去的兩個套件 = 模擬版的位元組' : ''}`)
+}
+
+/** 模擬的下一版:每個候選解開、package.json 照 simulateNextManifests 改、npm pack 重打。回 [{ name, version, path, integrity }]。 */
+function packSimulatedNext(cell, ctx, envs) {
+  const root = join(cell.dir, 'advance')
+  const destination = join(root, 'packed')
+  mkdirSync(destination, { recursive: true })
+  const simulated = simulateNextManifests(ctx.candidates.map((item) => item.manifest))
+  return simulated.map((entry, index) => {
+    const candidate = ctx.candidates[index]
+    const source = join(root, `source-${index}`)
+    extractTarball(readFileSync(candidate.path), source)
+    const manifestPath = join(source, 'package', 'package.json')
+    if (JSON.parse(readFileSync(manifestPath, 'utf8')).name !== entry.name) instrument(`[${cell.label}] 前進:解開的 ${candidate.path} 不是 ${entry.name}`)
+    writeFileSync(manifestPath, `${JSON.stringify(entry.manifest, null, 2)}\n`)
+    const before = new Set(readdirSync(destination))
+    const pack = run(`pack advance ${entry.name}`, [which('npm'), 'pack', join(source, 'package'), '--pack-destination', destination, '--json', '--ignore-scripts'], { cwd: cell.dir, env: envs.base })
+    const packed = readdirSync(destination).filter((name) => name.endsWith('.tgz') && !before.has(name))
+    if (pack.status !== 0 || packed.length !== 1) instrument(`[${cell.label}] 前進:${entry.name}@${entry.to} 重新打包失敗:\n${tail(pack.output, 20)}`)
+    const path = join(destination, packed[0])
+    const integrity = sha512(readFileSync(path))
+    if (integrity === candidate.integrity) instrument(`[${cell.label}] 前進:${entry.name} 重打的位元組與候選相同 —— 沒有造出下一版`)
+    return Object.freeze({ name: entry.name, version: entry.to, path, integrity })
+  })
 }
 
 async function upgradeRound(cell, ctx, state) {
@@ -930,7 +1000,7 @@ async function upgradeRound(cell, ctx, state) {
 }
 
 /** 在消費端跑升級交易本身(sync-all --apply 呼叫的 reconstructExpectedUpgrade)。full = 整段跑完寫 patch;否則停在弱點差集。 */
-function runUpgradeTransaction(cell, label, { dir, baseSha, candidate, env, full = null }) {
+function runUpgradeTransaction(cell, label, { dir, baseSha, candidate, env, full = null, module = UPGRADE_TRANSACTION_MODULE }) {
   const driver = [
     'const [repository, expectedBaseSha, expectedVersion, moduleUrl, patchPath, keysJson] = process.argv.slice(1)',
     'const { writeFileSync } = await import("node:fs")',
@@ -941,7 +1011,7 @@ function runUpgradeTransaction(cell, label, { dir, baseSha, candidate, env, full
     `console.log(${JSON.stringify(UPGRADE_MARKER)} + JSON.stringify(full ? { provenance: result.authority.provenance, paths: result.paths, treeSha256: result.treeSha256 } : result))`,
   ].join('\n')
   const extra = full ? [full.patchPath, JSON.stringify(full.npmReleaseKeys)] : []
-  const step = cell.consumer(label, ['node', '--input-type=module', '-e', driver, '--', dir, baseSha, candidate, pathToFileURL(UPGRADE_TRANSACTION_MODULE).href, ...extra], { cwd: dir, env, timeoutMs: 25 * MINUTE })
+  const step = cell.consumer(label, ['node', '--input-type=module', '-e', driver, '--', dir, baseSha, candidate, pathToFileURL(module).href, ...extra], { cwd: dir, env, timeoutMs: 25 * MINUTE })
   const line = step.stdout.split('\n').find((text) => text.startsWith(UPGRADE_MARKER))
   let result = null
   if (line) { try { result = JSON.parse(line.slice(UPGRADE_MARKER.length)) } catch { result = null } }

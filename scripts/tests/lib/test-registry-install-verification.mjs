@@ -14,6 +14,7 @@ import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import {
+  ADVANCE_MODULE,
   A11Y_NOT_RUN_LINE,
   BLOCKED_HOSTS,
   CLOSED_A11Y_SKIP_REASON,
@@ -33,6 +34,8 @@ import {
   ROUNDS,
   SCOPE_SKIP_REASON,
   UsageError,
+  advanceProblems,
+  advanceRuns,
   extraBuildScripts,
   governanceCheckAlreadyVerified,
   installedCandidateProblems,
@@ -49,6 +52,8 @@ import {
   planPublished,
   readCiWorkflowSteps,
   requiredNodeVersion,
+  simulateNextManifests,
+  simulatedNextVersion,
   unnamedInReverseIsolation,
 } from '../../lib/registry-install-verification.mjs'
 import { captureGitVisibleWorktree } from '../../lib/worktree-fingerprint.mjs'
@@ -306,6 +311,61 @@ test('各形狀裝出的套件內容一致(BL-525 第 3 點):npm ci 實際裝的
   assert.match(installedCandidateProblems({ installed: { 'node_modules/@qijenchen/design-system': { version: '0.1.0-beta.165', integrity: 'sha512-AAA' } }, expected }).join(), /是 0\.1\.0-beta\.165/)
   assert.match(installedCandidateProblems({ installed: {}, expected }).join(), /實際沒有裝 @qijenchen\/design-system/)
   for (const bad of [undefined, null, [], 'x']) assert.throws(() => installedCandidateProblems({ installed: bad, expected }), InstrumentFailure)
+})
+
+test('前進(BL-525 suggestion 1 括號「用候選版升到模擬的下一版驗」):模擬版號、候選彼此的相依一起改;只在一般網路發布前的全新回合跑;結束碼 / 鏡像沒送 / 裝進去的不是模擬版 → 指名', () => {
+  assert.equal(simulatedNextVersion('0.1.0-beta.166'), '0.1.0-beta.167')
+  assert.equal(simulatedNextVersion('1.2.3'), '1.2.4')
+  assert.equal(simulatedNextVersion('1.0.0-rc.9'), '1.0.0-rc.10', '數字識別字照數字比')
+  for (const bad of ['1.0.0-beta', '1.0.0-beta9', 'x', undefined]) assert.throws(() => simulatedNextVersion(bad), InstrumentFailure, `${bad}:做不出比原版新的版號 = 儀器失效`)
+  const DS = '@qijenchen/design-system'
+  const SB = '@qijenchen/storybook-config'
+  const GOV = '@qijenchen/governance'
+  const train = [
+    { name: DS, version: '0.1.0-beta.166', bin: { 'qijenchen-ds-init': 'cli-init.mjs' } },
+    { name: SB, version: '0.1.0-beta.166', peerDependencies: { [DS]: '>=0.1.0-beta.162' }, dependencies: { [GOV]: '0.1.0-beta.166', react: '^19.0.0' } },
+    { name: GOV, version: '0.1.0-beta.166' },
+  ]
+  const next = simulateNextManifests(train)
+  assert.deepEqual(next.map((item) => [item.name, item.from, item.to]), [DS, SB, GOV].map((name) => [name, '0.1.0-beta.166', '0.1.0-beta.167']))
+  assert.equal(next[1].manifest.dependencies[GOV], '0.1.0-beta.167', '候選彼此的 exact 相依跟著改成下一版')
+  assert.equal(next[1].manifest.peerDependencies[DS], '>=0.1.0-beta.162', '範圍寫法不動')
+  assert.equal(next[1].manifest.dependencies.react, '^19.0.0', '候選以外的相依不動')
+  assert.equal(train[1].version, '0.1.0-beta.166', '不改傳入的物件')
+  assert.equal(train[1].dependencies[GOV], '0.1.0-beta.166', '不改傳入的物件')
+
+  assert.equal(advanceRuns(modeById('https-open'), { round: 'fresh', published: false }), true)
+  assert.equal(advanceRuns(modeById('https-open'), { round: 'fresh', published: true }), false, '發布後沒有鏡像送得出模擬版')
+  assert.equal(advanceRuns(modeById('https-open'), { round: 'upgrade', published: false }), false)
+  assert.equal(advanceRuns(modeById('http-closed'), { round: 'fresh', published: false }), false)
+  assert.deepEqual(INSTALL_MODES.filter((mode) => mode.advance).map((mode) => mode.id), ['https-open'], '升級程式與網路形狀無關:只在一格跑一次')
+
+  const product = { name: 'app-examples', version: '1.2.0', bin: { 'app-examples-init': 'bin/init.mjs', 'app-examples-update': 'bin/update.mjs' } }
+  assert.deepEqual(planCandidates({ manifests: [product], firstRelease: true }).advance, { kind: 'update-bin', package: 'app-examples', bin: 'app-examples-update' }, '第一版也要能升到下一版')
+  const missing = planCandidates({ manifests: [{ ...product, bin: { 'app-examples-init': 'bin/init.mjs' } }], firstRelease: true }).advance
+  assert.equal(missing.kind, 'missing', '沒有升級程式不丟儀器失效(不跑前進的格照常),前進那一步指名紅')
+  assert.match(missing.reason, /^app-examples 沒有可用的升級程式:候選裡名字以 -update 結尾的 bin 有 0 個.*升不到下一版.*補法:套件 package\.json 的 bin 留唯一一個名字以 -update 結尾的指令.*--update-bin=<名>.*What your package needs/, '紅燈指名缺哪一支、怎麼補(不是一般失敗)')
+  assert.match(planCandidates({ manifests: [product], updateBin: 'nope', firstRelease: true }).advance.reason, /沒有 bin「nope」/)
+  assert.deepEqual(planCandidates({ manifests: train }).advance, { kind: 'transaction', module: ADVANCE_MODULE })
+
+  const simulated = [{ name: DS, version: '0.1.0-beta.167', integrity: 'sha512-NEXT-DS' }, { name: SB, version: '0.1.0-beta.167', integrity: 'sha512-NEXT-SB' }]
+  const result = { dryRun: 'dependency-audit', version: '0.1.0-beta.167', packages: simulated.map(({ name, version, integrity }) => ({ name, version, integrity })) }
+  const green = { kind: 'design-system', from: '0.1.0-beta.166', to: '0.1.0-beta.167', program: ADVANCE_MODULE, step: { status: 0 }, served: true, result, simulated }
+  assert.deepEqual(advanceProblems(green), [])
+  assert.match(advanceProblems({ ...green, step: { status: 1 } }).join(), /scripts\/verify-upgrade-evidence\.mjs.*0\.1\.0-beta\.166.*模擬的下一版 0\.1\.0-beta\.167:結束碼 1/)
+  assert.match(advanceProblems({ ...green, served: false }).join(), /鏡像沒有送出模擬的下一版 0\.1\.0-beta\.167/)
+  const stale = { ...result, version: '0.1.0-beta.166', packages: result.packages.map((item) => ({ ...item, version: '0.1.0-beta.166', integrity: 'sha512-CANDIDATE' })) }
+  assert.match(advanceProblems({ ...green, result: stale }).join(), /升到模擬的下一版 0\.1\.0-beta\.167:升級 dry-run 的目標版號 0\.1\.0-beta\.166/, '停在候選、沒升上去 → 指名')
+  assert.match(advanceProblems({ ...green, result: { ...result, packages: [{ ...result.packages[0], integrity: 'sha512-CANDIDATE' }, result.packages[1]] } }).join(), /@qijenchen\/design-system.*不是本 commit 打包的位元組/, '裝進去的不是模擬版的位元組 → 指名')
+  const productGreen = { kind: 'product', from: '1.2.0', to: '1.2.1', program: 'app-examples-update', step: { status: 0 }, served: true }
+  assert.deepEqual(advanceProblems(productGreen), [], '產品不比 result(升級程式自己的事),只看結束碼與鏡像')
+  assert.match(advanceProblems({ ...productGreen, step: { status: 2 } }).join(), /app-examples-update.*1\.2\.0.*1\.2\.1:結束碼 2/)
+
+  // 呼叫端真的消費這幾支(否則是兩份平行實作):全新回合在 CI 步驟與對照組之後呼叫前進;模擬版由 simulateNextManifests 做、判定走 advanceProblems
+  const runner = readFileSync(join(ROOT, 'scripts/lib/registry-install-runner.mjs'), 'utf8')
+  const fresh = runner.slice(runner.indexOf('async function freshRound('), runner.indexOf('async function advanceToSimulatedNext('))
+  assert.match(fresh, /await freshControls\([^)]*\)\n\s*if \(cell\.failures\.length \|\| !advanceRuns\(cell\.mode, \{ round: 'fresh', published: Boolean\(ctx\.published\) \}\)\) return\n\s*await advanceToSimulatedNext\(/)
+  for (const call of ['simulateNextManifests(ctx.candidates.map', 'advanceProblems({ kind: ctx.plan.kind', 'module: modulePath']) assert.ok(runner.includes(call), `runner 沒有 ${call}`)
 })
 
 test('registry-egress-gateway.mjs 已退場:受管檔留著(一般升級不准拿掉),只剩說明;直接執行以 2 結束', () => {
