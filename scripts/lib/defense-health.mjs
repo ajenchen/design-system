@@ -2063,7 +2063,7 @@ export function localVsCiSteps({ stepSeconds, jobs, doc, top = 10 }) {
  * 列成發現(仿 skillLastRun:判完有地方記,判定一直有效到被判的東西變了)。三種候選,鍵與發現的鍵同一個字串:
  *   ci-cost   —— 貴又零捕獲的 CI job(ciJobCost due;鍵 = ci.yml 的 job 鍵;定義 = 那個 job 整段:名字、matrix、每一步);
  *   zero-catch —— 零捕獲退場候選的步驟(zeroCatchSteps candidates;鍵 = job 鍵 › 步驟名;定義 = 那一步整段:run / uses / with / env / if);
- *   overlap   —— 檢查重疊候選的 A 步驟(overlapVerdict candidates 的 a;鍵 = job 顯示名去後綴 › 步驟名,同 defense-health/overlap/<鍵>;定義同上)。
+ *   overlap   —— 檢查重疊的候選 A 步驟(overlapVerdict candidates 的 a;鍵 = job 顯示名去後綴 › 步驟名,同 defense-health/overlap/<鍵>;定義同上)。
  * 一列 = { kind, key, verdict: keep / merge / retire, reason, window: { prs, runs }(判定時的窗), commit(判定時 HEAD,40 碼),
  *   fingerprint(判定時那一段定義的雜湊前 16 碼,verdictFingerprint), at }。
  * 寫入者只有 `node scripts/lib/defense-health.mjs --record-verdict=<ci-cost|zero-catch|overlap> --key=<鍵> --verdict=<keep|merge|retire> --reason=<理由> --prs=<n> --runs=<n>`

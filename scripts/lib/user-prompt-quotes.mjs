@@ -81,9 +81,11 @@ export function findSessionTranscripts(sessionIds, roots = transcriptRoots()) {
  */
 export function humanPromptsOfTranscript(text, policy = loadConsentPolicy()) {
   const prompts = []
-  // 整則都是文字才收(tool_result 混在裡面的不是 user 打的字);字串 = 一則文字
+  // 含 tool_result 的整則不收(工具結果不是 user 打的字);其餘只取文字塊 —— 圖片 + 文字的訊息照收文字(0.1.0-beta.167 第二輪核對:
+  // 原本要求每一塊都是文字,user 貼圖附一段話的訊息整則讀不到,本機 30 則)。字串 = 一則文字
+  const hasToolResult = (content) => Array.isArray(content) && content.some((block) => block?.type === 'tool_result')
   const plainText = (content) => (typeof content === 'string' ? content
-    : Array.isArray(content) && content.length && content.every((block) => block?.type === 'text') ? content.map((block) => block.text).join('\n') : null)
+    : Array.isArray(content) ? content.filter((block) => block?.type === 'text' && typeof block.text === 'string').map((block) => block.text).join('\n') : '')
   for (const line of String(text).split('\n')) {
     if (!line.startsWith('{')) continue
     let entry
@@ -95,8 +97,10 @@ export function humanPromptsOfTranscript(text, policy = loadConsentPolicy()) {
     if (entry.type !== 'user' && !queued) continue
     const at = entry.timestamp ?? ''
     const origin = queued ? queued.origin : entry.origin
-    const raw = plainText(queued ? queued.prompt : entry.message?.content)
-    if (raw === null) continue
+    const content = queued ? queued.prompt : entry.message?.content
+    if (hasToolResult(content)) continue
+    const raw = plainText(content)
+    if (!raw.trim()) continue
     // 別的 session / 代理轉進來的(origin peer):不論是 role=user 還是排隊進來的,都只算轉述
     if (origin?.kind === 'peer') { prompts.push({ at, kind: 'relayed', text: raw }); continue }
     if (entry.type === 'user' && entry.origin && entry.origin.kind !== 'human') continue

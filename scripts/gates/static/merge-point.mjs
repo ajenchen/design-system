@@ -5,9 +5,9 @@
  * @implements-reviewed 2026-12-11: 「合回點」v15 只在每版目標覆蓋核對那一段加「另逐塊比組成欄(`components`)與規劃原句,找掉了與沒手段的組成,最大的排第一」(BL-421);本檔負責的共用檔草稿那一段沒變,判定不改。
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「報告標「記追蹤」的每條寫草稿裡的編號(`merge-point.mjs --check-draft --report` 逐行對)」 sha:4d65f8e43b2e
  * @implements-reviewed 2026-12-15: 全盤稽核後第 6 點在本檔引的那句後面加「DS repo 專用;使用端記進待辦一列」(使用端沒有本工具);引的那句與 --report 的判定沒變,判定不用改
- * @implements-reviewed 2026-12-15: 「每一包」v18 第 1 點加「交件草稿另填三欄」、第 6 點加「新項要寫排程,並先查同族」(orderReason / familyOf / notFamily,判法指向本檔頭;排程判定接 schedule-deferral.mjs 的 deferralProblems,規格核對 M7);本檔同一個 PR 改了判定(draftAlignmentProblems、新項同族)與配對測試,引的「記追蹤」那句與 --report 的判定沒變
+ * @implements-reviewed 2026-12-15: 「每一包」v19 第 1 點加「交件草稿另填三欄」、第 6 點加「新項要寫排程,並先查同族」(orderReason / familyOf / notFamily,判法指向本檔頭;排程判定接 schedule-deferral.mjs 的 deferralProblems,規格核對 M7);本檔同一個 PR 改了判定(draftAlignmentProblems、新項同族)與配對測試,引的「記追蹤」那句與 --report 的判定沒變
  * @implements-reviewed 2026-12-15: 「合回點」v17 把「合併前 exact head 要有一次全套綠」改成「合併前 exact head 依它相對 main 的全部改動選 job、選到的都要綠、略過的在比較基準 main 那一輪要綠(CI 設定改了或分類不到就全套;必過的 Full suite 與 release:auto 各把關一次)」(BL-340 / 0.1.0-beta.167 包 relflow,後半是規格核對必修 1 補的);全盤稽核 167 P7 再改成只引判定的住處「合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)」,同段標「本段 DS repo 專用」並給使用端替代做法;本檔負責的共用檔草稿那一段沒變,判定不用改
- * @implements-reviewed 2026-12-15: 「合回點」v18 在共用檔那一段後加「本包搬動被引用的段落時,同一個 commit 更新正本裡指向它的落地處」的例外,並加包 × 目標表(規格核對後細節改指向本檔頭,要求沒變);本檔同一個 PR 改了判定(itemsDirectEditProblems 分得出搬段落那一種、--apply-landing 只套搬過的、--apply 印並寫包 × 目標表)與配對測試(--selftest (g) 段兩面)
+ * @implements-reviewed 2026-12-15: 「合回點」v19 在共用檔那一段後加「本包搬動被引用的段落時,同一個 commit 更新正本裡指向它的落地處」的例外,並加包 × 目標表(規格核對後細節改指向本檔頭,要求沒變);本檔同一個 PR 改了判定(itemsDirectEditProblems 分得出搬段落那一種、--apply-landing 只套搬過的、--apply 印並寫包 × 目標表)與配對測試(--selftest (g) 段兩面)
  * @gate-contract
  *   保證: (a) 各包的共用檔草稿只收 scripts/schemas/shared-drafts.schema.json 那一套形狀,不認得的欄位在實作者交件時(--check-draft)就拒收;
  *         套用前在記憶體裡套完、跑過與正式檢查同一套判定(待辦正本 schema 與規則、帳本形狀、帳本 backlog ↔ 正本、目標缺口表、逐句覆蓋),
@@ -27,7 +27,8 @@
  *         草稿動到的覆蓋表列(整張取代時內容有變或新加的)reason(split 每一段)要有一段「…」逐字在對應的 source[n](coverageReasonProblems);
  *         (f) --apply-landing(BL-NEW-1):實作者只把草稿裡已落地列 / 段的 landed(at / anchor)套進工作樹的 items.json,其餘欄位不動;
  *         套完新的落地處要驗得過(同 backlog.mjs quoteCoverageProblems)才寫,驗不過一個字都不寫 —— 檢查本身不放寬;
- *         只限本包搬動了被引用的段落(舊落地處的句子已不在原檔;work-process.md「合回點」共用檔例外),沒搬 → 不套、只交草稿
+ *         只限本包搬動了被引用的段落(逐處判,與正本直接改的分辨同一支 landingMoveProblems;work-process.md「合回點」共用檔例外),
+ *         有一處不是搬(舊句還在原檔、舊檔沒動、新增多於拿掉、沒動的檔只改行號)→ 那一列(段)不套、只交草稿
  *         (g) 草稿三欄 goalAlignment / consumerImpact / basis、新項同族、正本直接改只認搬段落那一種、包 × 目標表(見下方「草稿規則」)
  *         (h) 交件時(--check-draft)工作樹沒接上 commit 前檢查(core.hooksPath 不是 .husky,BL-NEW-3)→ 紅,給 setup-governance-hooks 指令;
  *         開副本(--open-copy)在副本跑完 setup 後讀回同一個判定,沒接上 → 紅
@@ -113,8 +114,9 @@
 //     basis = 主要設計決策 { decision, kind: a|b|c, ref }:a ≥ 3 個一手來源網址 / b DS 既有正本錨點 / c「AI 推導」+ 指到補來源的項。
 //   - 新項同族(holistic S3:比碰到的檔的交集,不比 rootCause 字串):跟未結項或別份草稿的新項碰到同一批檔 → familyOf(正本未結項 BL-###,
 //     或同族還沒有號碼時別包草稿的 <包名>:BL-NEW-<n>;合回時不另開,併成那一項的證據與原話)或 notFamily: "<理由>"(只留合回紀錄);沒寫 → 停。
-//   - 共用檔只交草稿的例外(work-process.md「合回點」):這一包的差異改了 items.json,只有「覆蓋表已落地那一列的 at / anchor 改了、
-//     舊落地處的檔這一包也動了(段落搬走)」算例外;其餘直接改正本 → 停(itemsDirectEditProblems)。
+//   - 共用檔只交草稿的例外(work-process.md「合回點」):這一包的差異改了 items.json,只有「覆蓋表已落地那一列的 at / anchor 改了,
+//     而且逐處是搬段落」算例外;其餘直接改正本 → 停(itemsDirectEditProblems)。逐處判與 --apply-landing 同一支 landingMoveProblems:
+//     以「檔 + 錨點句」(不看行號)比新舊,拿掉的每一處要舊檔在改動清單且舊句在 head 原檔已不在;新增多於拿掉 → 停;只改行號要那個檔有動。
 //   - doneRef 可寫「這一版」,--apply 換成 manifest 的版號(holistic S14);待填字樣另含全大寫 _PLACEHOLDER 結尾的記號,
 //     這一包改到的 governance/planning/*.md 也掃(holistic S7)。
 //   - 目標缺口表手段的引用換成錨點只交草稿 meansRefReplace(cites 的 anchorFromLine 一次性遷移),合回點套。
@@ -136,7 +138,7 @@ import { GOAL_COVERAGE_PATH, GOAL_COVERAGE_SCHEMA_PATH, ITEMS_PATH, SCHEMA_PATH,
 import { ledgerShapeProblems } from '../../../packages/design-system/tools/changes/ledger.mjs'
 import { LEDGER_PATH, formatLedgerText, lastReleaseLayoutProblems, replaceLastRelease } from '../../lib/ledger-layout.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
-import { parseAnchoredRef, verifyAnchoredRef } from '../../lib/anchored-ref.mjs'
+import { parseAnchoredRef, squashSpace, verifyAnchoredRef } from '../../lib/anchored-ref.mjs'
 import { corpusTextsFrom, deferralProblems, scheduledVersion } from '../../lib/schedule-deferral.mjs'
 import { QUOTE_MIN_CHARS, findSessionTranscripts, goalUnjudgedPrompts, humanPromptsOfTranscript, quoteKey, transcriptRoots as defaultTranscriptRoots, unjudgedPrompts, verifyQuotesAgainstTranscripts } from '../../lib/user-prompt-quotes.mjs'
 
@@ -991,11 +993,43 @@ export function familyProblems(newItems, { openItems = [], others = [], tracked 
 }
 
 /**
- * 包直接改了 items.json 的哪些地方不合「只交草稿」(純函式;C4)。例外只有一種:本包搬動了被引用的段落,同一個 commit 更新指向它的落地處 ——
- * 已落地(landed)的列 / 段,落地處(at / anchor)改了,而且舊落地處的檔在這一包改到的檔裡(段落真的搬走了)。其餘任何差異 → 紅並指名。
- * 新落地處驗不驗得過由 backlog.mjs quoteCoverageProblems 判(pre-commit 與 CI 同一支),這裡只判「改的是不是搬段落那一種」。
+ * 一列(或一段)的落地處改動是不是「本包搬動了被引用的段落」(純函式;正本直接改的分辨 itemsDirectEditProblems 與 --apply-landing 的
+ * landingUpdates 共用這一支,0.1.0-beta.167 規格核對 (f):兩邊原本各自整列判、方向相反、量的性質也不同)。
+ * 以「檔 + 錨點句」(不看行號)比新舊兩組落地處,逐處判:
+ *   拿掉的每一處:舊檔在這一包的改動清單,**而且**舊句在 head 的原檔已經不在(段落真的搬走)—— 缺一 → 紅;
+ *   新增的處數多於拿掉的(含只新增、沒拿掉)→ 紅:新增落地處走草稿,例外只限搬;
+ *   同一處只有行號變:那個檔這一包有動才放行(檔沒動,行號提示偏了也不紅,不必改)。
+ * 處的順序不算改動。changed = 改動清單(陣列;null = 量不到 → 紅);oldStillThere(landing) = 舊句還在 head 原檔(沒給 = 量不到 → 紅)。
+ * 回每一處的問題字串陣列(空 = 是搬段落)。
  */
-export function itemsDirectEditProblems(baseDoc, headDoc, changed) {
+export function landingMoveProblems(oldLanded, newLanded, { changed = null, oldStillThere = null } = {}) {
+  const fileOf = (landing) => String(landing.at).split(':')[0]
+  const keyOf = (landing) => `${fileOf(landing)}\u0000${landing.anchor}`
+  const short = (landing) => `${landing.at}「${String(landing.anchor).slice(0, 30)}」`
+  const before = new Map((oldLanded ?? []).map((landing) => [keyOf(landing), landing]))
+  const after = new Map((newLanded ?? []).map((landing) => [keyOf(landing), landing]))
+  const removed = [...before].filter(([key]) => !after.has(key)).map(([, landing]) => landing)
+  const added = [...after].filter(([key]) => !before.has(key)).map(([, landing]) => landing)
+  const rehinted = [...after].filter(([key, landing]) => before.has(key) && before.get(key).at !== landing.at).map(([key, landing]) => [before.get(key), landing])
+  const problems = []
+  if (!Array.isArray(changed)) return ['量不到這一包改到哪些檔 —— 量不到不是搬段落']
+  for (const landing of removed) {
+    if (!changed.includes(fileOf(landing))) problems.push(`拿掉 ${short(landing)},但 ${fileOf(landing)} 這一包沒有動 —— 不是搬段落`)
+    else if (typeof oldStillThere !== 'function') problems.push(`拿掉 ${short(landing)}:量不到舊句還在不在原檔 —— 量不到不是搬段落`)
+    else if (oldStillThere(landing)) problems.push(`拿掉 ${short(landing)},但那一句還在 ${fileOf(landing)} —— 段落沒有搬走(改指別句走草稿)`)
+  }
+  if (added.length > removed.length) problems.push(`新增 ${added.length - removed.length} 處落地處(拿掉 ${removed.length} 處、新增 ${added.length} 處:${added.map(short).join('、')})—— 新增走草稿,例外只限搬段落`)
+  for (const [old, landing] of rehinted) if (!changed.includes(fileOf(landing))) problems.push(`只改了行號 ${old.at} → ${landing.at},但 ${fileOf(landing)} 這一包沒有動 —— 行號提示偏了也不紅,不必改;要改走草稿`)
+  return problems
+}
+
+/**
+ * 包直接改了 items.json 的哪些地方不合「只交草稿」(純函式;C4)。例外只有一種:本包搬動了被引用的段落,同一個 commit 更新指向它的落地處 ——
+ * 已落地(landed)的列 / 段,落地處(at / anchor)改了,而且逐處過 landingMoveProblems(與 --apply-landing 同一支)。其餘任何差異 → 紅並指名。
+ * 新落地處驗不驗得過由 backlog.mjs quoteCoverageProblems 判(pre-commit 與 CI 同一支),這裡只判「改的是不是搬段落那一種」。
+ * oldStillThere(landing) = 舊句還在這一包 head 的原檔(呼叫端讀 head;沒給 = 量不到 → 有改落地處就紅)。
+ */
+export function itemsDirectEditProblems(baseDoc, headDoc, changed, { oldStillThere = null } = {}) {
   const problems = []
   const moved = []
   const landedKey = (unit) => JSON.stringify(unit.landed ?? [])
@@ -1014,9 +1048,8 @@ export function itemsDirectEditProblems(baseDoc, headDoc, changed) {
       const units = row.parts ? row.parts.map((part, k) => [part, before.quoteCoverage[index].parts[k], `列 ${index} 段 ${k}`]) : [[row, before.quoteCoverage[index], `列 ${index}`]]
       for (const [unit, old, label] of units) {
         if (unit.state !== 'landed' || landedKey(unit) === landedKey(old)) continue
-        const oldFiles = (old.landed ?? []).map((landing) => String(landing.at).split(':')[0])
-        const notMoved = oldFiles.filter((path) => !changed.includes(path))
-        if (notMoved.length) problems.push(`${ITEMS_PATH} ${id} ${label}:落地處改了,但舊落地處 ${notMoved.join('、')} 這一包沒有動 —— 不是搬段落,只交草稿`)
+        const why = landingMoveProblems(old.landed, unit.landed, { changed, oldStillThere })
+        if (why.length) problems.push(...why.map((w) => `${ITEMS_PATH} ${id} ${label}:${w}(只交草稿)`))
         else moved.push(`${id} ${label}:${(old.landed ?? []).map((landing) => landing.at).join('、')} → ${(unit.landed ?? []).map((landing) => landing.at).join('、')}`)
       }
     })
@@ -1087,7 +1120,13 @@ async function draftAlignmentProblems({ repo, pkg, raw, coverage, itemsDoc, othe
     const headDoc = readDocAt(repo, changed.head, ITEMS_PATH)
     if (!baseDoc || !headDoc) problems.push(`${pkg} ${ITEMS_PATH}:這一包改了正本,但讀不到 base / head 的內容 —— 量不到不是合規`)
     else {
-      const direct = itemsDirectEditProblems(baseDoc, headDoc, changed.paths)
+      const headHas = new Map()
+      const oldStillThere = (landing) => {
+        const path = String(landing.at).split(':')[0]
+        if (!headHas.has(path)) { const r = git(repo, ['show', `${changed.head}:${path}`]); headHas.set(path, r.ok ? squashSpace(r.out) : '') }
+        return headHas.get(path).includes(squashSpace(landing.anchor))
+      }
+      const direct = itemsDirectEditProblems(baseDoc, headDoc, changed.paths, { oldStillThere })
       problems.push(...direct.problems.map((p) => `${pkg} ${p}`))
       logs.push(...direct.moved.map((m) => `${pkg} 搬段落一起更新的落地處(work-process 例外,不算違規):${m}`))
     }
@@ -1135,7 +1174,7 @@ export const formatAlignmentTable = (table, goalIds) => [
  * 草稿 quoteCoverage 裡要搬的落地處(純函式)。逐項比正本同一列:同 source、同句,正本與草稿都是 landed → landed 換成草稿的;
  * 都是 split、段數相同 → 逐段同樣判。回 { doc(套好的副本), changes: [{ id, unit, from, to }], left: [{ id, unit, why }] }。
  */
-export function landingUpdates(itemsDoc, draftRaw, { oldStillThere = null } = {}) {
+export function landingUpdates(itemsDoc, draftRaw, { oldStillThere = null, changed = null } = {}) {
   const doc = structuredClone(itemsDoc)
   const byId = new Map(doc.items.map((it) => [it.id, it]))
   const changes = []
@@ -1144,8 +1183,10 @@ export function landingUpdates(itemsDoc, draftRaw, { oldStillThere = null } = {}
   const consider = (id, unit, current, wanted) => {
     if (sameLanded(current.landed, wanted.landed)) return
     if (current.state !== 'landed' || wanted.state !== 'landed') { left.push({ id, unit, why: `狀態 ${current.state} → ${wanted.state}(不是搬已落地的錨點,只交草稿)` }); return }
-    // 例外只限「本包搬動了被引用的段落」(work-process「合回點」;C4):舊落地處的句子都還在原檔 = 沒搬,只交草稿
-    if (oldStillThere && (current.landed ?? []).length && current.landed.every(oldStillThere)) { left.push({ id, unit, why: '舊落地處的句子還在原檔 —— 不是搬段落(例外只限本包搬動被引用的段落),只交草稿' }); return }
+    // 例外只限「本包搬動了被引用的段落」(work-process「合回點」;C4):逐處判,與正本直接改的分辨同一支(landingMoveProblems);
+    // 有一處不是搬 → 這一列(段)整個不套、指名那一處,只交草稿
+    const why = landingMoveProblems(current.landed, wanted.landed, { changed, oldStillThere })
+    if (why.length) { left.push({ id, unit, why: `${why.join(';')}(不是搬段落,只交草稿)` }); return }
     changes.push({ id, unit, from: current.landed, to: wanted.landed.map(({ at, anchor }) => ({ at, anchor })) })
     current.landed = wanted.landed.map(({ at, anchor }) => ({ at, anchor }))
   }
@@ -1170,6 +1211,20 @@ export function landingUpdates(itemsDoc, draftRaw, { oldStillThere = null } = {}
   return { doc, changes, left }
 }
 
+/**
+ * --apply-landing 的改動清單:這一包改到的檔(含還沒 commit 的)。草稿寫了 changedRange.base(或 localChecks.base)→ 那一版到工作樹;
+ * 沒寫 → HEAD 到工作樹(搬段落還沒 commit,pre-commit 擋下的就是這一刻);還沒有任何 commit → 追蹤的檔全算。另加沒追蹤的新檔。
+ */
+function applyLandingChangedPaths(repo, raw) {
+  const base = raw?.changedRange?.base ?? raw?.localChecks?.base ?? null
+  const hasHead = git(repo, ['rev-parse', '--verify', '-q', 'HEAD']).ok
+  const listed = base ? git(repo, ['diff', '--name-only', base]) : hasHead ? git(repo, ['diff', '--name-only', 'HEAD']) : git(repo, ['ls-files'])
+  if (!listed.ok) return { error: `git ${base ? `diff --name-only ${base.slice(0, 8)}` : hasHead ? 'diff --name-only HEAD' : 'ls-files'} 失敗:${listed.err.trim().slice(0, 120)}` }
+  const untracked = git(repo, ['ls-files', '--others', '--exclude-standard'])
+  if (!untracked.ok) return { error: `git ls-files --others 失敗:${untracked.err.trim().slice(0, 120)}` }
+  return { paths: [...new Set([...listed.out.split('\n'), ...untracked.out.split('\n')].filter(Boolean))] }
+}
+
 /** --apply-landing <草稿>:把草稿裡搬過的落地處套進工作樹的 items.json(只動 landed 的 at / anchor);套完驗不過就不寫。 */
 export function runApplyLanding({ repo = ROOT, file, generate = true, out = console.log, err = console.error }) {
   let raw
@@ -1182,7 +1237,9 @@ export function runApplyLanding({ repo = ROOT, file, generate = true, out = cons
   const files = trackedFileReaders(repo)
   const squash = (text) => String(text ?? '').replace(/\s+/g, '')
   const oldStillThere = (landing) => { const read = files.get(String(landing.at).split(':')[0]); return Boolean(read) && squash(read()).includes(squash(landing.anchor)) }
-  const { doc, changes, left } = landingUpdates(itemsDoc, raw, { oldStillThere })
+  const changed = applyLandingChangedPaths(repo, raw)
+  if (changed.error) { err(`  ✗ ${changed.error}`); err('量不到改到哪些檔,沒有套'); return 1 }
+  const { doc, changes, left } = landingUpdates(itemsDoc, raw, { oldStillThere, changed: changed.paths })
   out(`=== 草稿裡搬過的落地處套進 ${ITEMS_PATH}(${file};只動 landed 的 at / anchor)===`)
   for (const l of left) out(`  · 不套 ${l.id} ${l.unit}:${l.why}`)
   if (!changes.length) { out('草稿沒有要搬的已落地錨點,沒有寫檔'); return 0 }
@@ -1799,6 +1856,15 @@ async function selftest() {
     queuedLine({ commandMode: 'task-notification', origin: { kind: 'task-notification' }, prompt: '<task-notification>背景通知裡的一段很長的字,不是 user 說的</task-notification>' }, '2026-12-15T13:38:00Z'),
     queuedLine({ commandMode: 'prompt', origin: { kind: 'peer' }, isMeta: true, prompt: '別的 session 排隊轉進來的一段很長的話' }, '2026-12-15T13:39:00Z'),
   ]
+  // 圖片 + 文字的 user 訊息(0.1.0-beta.167 第二輪核對):只取文字 → 照收;含 tool_result 的 → 整則不收(工具結果不是 user 打的字)
+  const imageSaid = '這是下游的圖,按照 layout space 的設計原則重新排'
+  const toolSaid = '工具結果旁邊夾的一段很長的字,不是 user 打的'
+  const mixedKinds = humanPromptsOfTranscript([
+    tline({ type: 'user', isSidechain: false, timestamp: '2026-12-15T14:00:00Z', message: { role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'iVBORw0KGgo=' } }, { type: 'text', text: imageSaid }] } }),
+    tline({ type: 'user', isSidechain: false, timestamp: '2026-12-15T14:01:00Z', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_x', content: '結果' }, { type: 'text', text: toolSaid }] } }),
+  ].join('\n'))
+  expect(mixedKinds.length === 1 && mixedKinds[0].kind === 'user' && mixedKinds[0].text === imageSaid,
+    `圖片 + 文字的訊息 → 收文字;含 tool_result 的 → 不收(實得 ${JSON.stringify(mixedKinds)})`)
   const queuedKinds = humanPromptsOfTranscript(queuedFixture.join('\n'))
   expect(queuedKinds.length === 2 && queuedKinds[0].kind === 'user' && queuedKinds[0].text === queuedSaid && queuedKinds[1].kind === 'relayed' && queuedKinds[1].text.includes('排隊轉進來'),
     `中途送來的訊息:human → user、peer → 轉述、背景通知 → 不收(實得 ${JSON.stringify(queuedKinds)})`)
@@ -2044,12 +2110,41 @@ async function selftest() {
     const landedItem = { id: fid(950), title: 't', quoteCoverage: [{ source: 0, sentence: 's', state: 'landed', landed: [{ at: 'docs/old.md:2', anchor: '規則' }] }] }
     const moveTo = (at) => ({ items: [{ ...landedItem, quoteCoverage: [{ ...landedItem.quoteCoverage[0], landed: [{ at, anchor: '規則' }] }] }] })
     const baseD = { items: [landedItem] }
-    let de = itemsDirectEditProblems(baseD, moveTo('docs/new.md:3'), ['docs/old.md', 'docs/new.md', ITEMS_PATH])
-    expect(de.problems.length === 0 && de.moved.length === 1, '正本直接改:搬段落(舊落地處的檔這一包有動)一起改落地處 → 不算違規、記一筆')
+    let de = itemsDirectEditProblems(baseD, moveTo('docs/new.md:3'), ['docs/old.md', 'docs/new.md', ITEMS_PATH], { oldStillThere: () => false })
+    expect(de.problems.length === 0 && de.moved.length === 1, '正本直接改:搬段落(舊落地處的檔這一包有動、舊句已不在)一起改落地處 → 不算違規、記一筆')
+    expect(itemsDirectEditProblems(baseD, moveTo('docs/new.md:3'), ['docs/old.md', 'docs/new.md', ITEMS_PATH]).problems.some((p) => p.includes('量不到')), '正本直接改:沒給「舊句還在不在」的讀法 → 紅(量不到不是搬段落)')
     de = itemsDirectEditProblems(baseD, moveTo('docs/new.md:3'), ['docs/new.md', ITEMS_PATH])
     expect(de.problems.some((p) => p.includes('不是搬段落')), '正本直接改:舊落地處的檔沒動卻改落地處 → 紅')
     de = itemsDirectEditProblems(baseD, { items: [{ ...landedItem, title: '改了標題' }] }, [ITEMS_PATH])
     expect(de.problems.some((p) => p.includes('落地處以外的欄位')) && itemsDirectEditProblems(baseD, { items: [landedItem, { id: fid(951) }] }, [ITEMS_PATH]).problems.some((p) => p.includes('直接新增')), '正本直接改:改標題、直接新增項 → 紅')
+    // 落地處逐處判(landingMoveProblems;正本直接改與 --apply-landing 同一支,0.1.0-beta.167 規格核對第二輪 (f) 的 9 格)
+    {
+      const L = (at, anchor) => ({ at, anchor })
+      const covRow = (landed) => ({ source: 0, sentence: 's', state: 'landed', reason: 'r', landed })
+      const unitDoc = (landed) => ({ items: [{ id: fid(960), title: 't', quoteCoverage: [covRow(landed)] }] })
+      const base3 = [L('a/moved.md:3', '舊句'), L('b/same.md:5', '不動句'), L('c/same.md:7', '不動句二')]
+      const gone = (sentences) => (landing) => !sentences.includes(landing.anchor) // oldStillThere:列出的句子已搬走,其餘還在原檔
+      const cases = [
+        ['(1) 只搬一處(a 有動、舊句不在),b、c 原封', [L('a/moved.md:4', '新句'), base3[1], base3[2]], ['a/moved.md'], gone(['舊句']), true],
+        ['(2) 搬 a、b 只改行號(b 沒動)', [L('a/moved.md:4', '新句'), L('b/same.md:6', '不動句'), base3[2]], ['a/moved.md'], gone(['舊句']), false],
+        ['(3) a 不變、改 b 的錨點(b 沒動)', [base3[0], L('b/same.md:5', '改寫'), base3[2]], [], gone([]), false],
+        ['(4) 三處都搬、三檔都動', [L('a/moved.md:4', 'x'), L('b/same.md:6', 'y'), L('c/same.md:8', 'z')], ['a/moved.md', 'b/same.md', 'c/same.md'], gone(['舊句', '不動句', '不動句二']), true],
+        ['(5) 搬 a、拿掉 c(c 沒動)', [L('a/moved.md:4', '新句'), base3[1]], ['a/moved.md'], gone(['舊句']), false],
+        ['(6) 搬 a、另新增 d', [L('a/moved.md:4', '新句'), base3[1], base3[2], L('d/new.md:1', '新增')], ['a/moved.md', 'd/new.md'], gone(['舊句']), false],
+        ['(7) 搬 a、b c 調換順序', [L('a/moved.md:4', '新句'), base3[2], base3[1]], ['a/moved.md'], gone(['舊句']), true],
+        ['(8) a 有動但舊句還在 a、改指 a 另一句', [L('a/moved.md:9', '另一句'), base3[1], base3[2]], ['a/moved.md'], gone([]), false],
+      ]
+      for (const [label, landed, files, still, green] of cases) {
+        const direct = itemsDirectEditProblems(unitDoc(base3), unitDoc(landed), [...files, ITEMS_PATH], { oldStillThere: still })
+        expect((direct.problems.length === 0) === green, `落地處逐處判 ${label} → 正本直接改${green ? '綠' : '紅'}(實得 ${direct.problems.length ? direct.problems[0].slice(0, 90) : '綠'})`)
+        const applied = landingUpdates(unitDoc(base3), { backlog: [{ id: fid(960), quoteCoverage: [covRow(landed)] }] }, { oldStillThere: still, changed: [...files, ITEMS_PATH] })
+        expect((applied.changes.length === 1) === green, `落地處逐處判 ${label} → --apply-landing ${green ? '套' : '不套'}(與正本直接改同一判定;實得 ${applied.changes.length ? '套' : applied.left.map((l) => l.why.slice(0, 60)).join('|')})`)
+      }
+      const two = [L('a/moved.md:3', '舊句'), L('b/same.md:5', '不動句')]
+      const nine = landingUpdates(unitDoc(two), { backlog: [{ id: fid(960), quoteCoverage: [covRow([L('a/moved.md:4', '新句'), L('b/same.md:5', '把 b 換成別句')])] }] }, { oldStillThere: gone(['舊句']), changed: ['a/moved.md', 'b/same.md'] })
+      expect(nine.changes.length === 0 && nine.left.some((l) => l.why.includes('b/same.md:5') && l.why.includes('還在')), '落地處逐處判 (9) --apply-landing:a 真搬、b 句子還在原檔卻改成別句 → 這一列不套,指名 b(原本整列 every 判 → 照套)')
+      expect(landingMoveProblems(base3, [L('a/moved.md:4', '新句'), base3[1], base3[2]], { changed: null, oldStillThere: gone(['舊句']) }).some((p) => p.includes('量不到')) && landingMoveProblems(base3, [L('a/moved.md:4', '新句'), base3[1], base3[2]], { changed: ['a/moved.md'] }).some((p) => p.includes('量不到')), '落地處逐處判:改動清單或「舊句還在不在」量不到 → 紅(量不到不是搬)')
+    }
     // 目標缺口表手段引用遷移成錨點(meansRefReplace)
     const firstMean = coverageNow.blocks.flatMap((block) => block.components ?? []).flatMap((component) => component.means ?? [])[0]
     const meanPath = firstMean.ref.split(':')[0]

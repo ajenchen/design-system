@@ -1,8 +1,9 @@
 <!-- Authority/status: governance/planning/registry.json -->
-# 多包 / 多步工作流程 v18 的證據(2026-12-15)
+# 多包 / 多步工作流程 v19 的證據(2026-12-15)
 
-> 用途:`packages/design-system/ds-canonical/rules/work-process.md` v18 ——「每一包」第 1、2、6 點加草稿三欄(goalAlignment / consumerImpact / basis)、核對逐列判、新項排程與同族;「合回點」加包 × 目標表與「搬段落時一併更新落地處」的共用檔例外。
+> 用途:`packages/design-system/ds-canonical/rules/work-process.md` v19 ——「每一包」第 1、2、6 點加草稿三欄(goalAlignment / consumerImpact / basis)、核對逐列判、新項排程與同族;「合回點」加包 × 目標表與「搬段落時一併更新落地處」的共用檔例外。
 > 證據類別:同一版 16 包的全盤目標對齊稽核(品質;唯讀,AI 稽核,不是 user 決定)+ 需求追溯的一手做法。待辦:BL-314(quotes 包)。協調者 2026-12-15 的派工:改句照稽核 §5 第 1–4 句;每版目標覆蓋核對保留「從全部目標重拆」,包 × 目標表是另加的輸入。版號是暫定的(同一版還有別包改本檔其他段)。
+> 版號:本包原記 v18;協調者合回點排序 relflow v17、placement v18 先合,本包改記 v19(2026-12-16 第二輪核對指示),內容不變。
 
 ## 1. 量到的問題(0.1.0-beta.167 全盤目標對齊稽核,協調者交接夾 holistic-review-167.md)
 

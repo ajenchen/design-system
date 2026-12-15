@@ -15,7 +15,7 @@
 # @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)」 sha:4d65f8e43b2e
 # @implements-reviewed 2026-12-15: 「每一包」v16 只改第 6 點(非必修發現以合回草稿交件、報告標「記追蹤」的每條寫草稿裡的編號;BL-537);本檔宣告的第 1 點那一句沒變,判定不用改
 # @implements-reviewed 2026-12-15: 全盤稽核後第 6 點再加「DS repo 專用;使用端記進待辦一列」(本檔隨套件出貨,使用端沒有合回草稿工具);本檔宣告的第 1 點那一句沒變,判定不用改
-# @implements-reviewed 2026-12-15: 「每一包」v18 第 1 點加「交件草稿另填三欄」(goalAlignment / consumerImpact / basis)、第 2 點逐列判三欄、第 6 點「新項要寫排程」與同族;本 hook 負責的「實作者照該包規格(--brief 輸出)、派工單不另寫摘要」那一句沒變,判定不用改
+# @implements-reviewed 2026-12-15: 「每一包」v19 第 1 點加「交件草稿另填三欄」(goalAlignment / consumerImpact / basis)、第 2 點逐列判三欄、第 6 點「新項要寫排程」與同族;本 hook 負責的「實作者照該包規格(--brief 輸出)、派工單不另寫摘要」那一句沒變,判定不用改
 #
 # 同族第二條(2026-12-14,BL-502):派工單只准引 --brief 全文 —— 見下方「派工單只准引 --brief 全文」段。
 

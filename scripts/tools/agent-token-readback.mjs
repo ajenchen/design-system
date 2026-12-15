@@ -5,7 +5,7 @@
 // @implements-reviewed 2026-12-09: 「合回點」v14 把「CI 每個 PR 都跑全套」改成「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」(BL-340);本檔負責的「每個合回點記一次實測」那一句沒變,判定不用改
 // @implements-reviewed 2026-12-11: 「合回點」v15 只在每版目標覆蓋核對那一段加「另逐塊比組成欄(`components`)與規劃原句,找掉了與沒手段的組成,最大的排第一」(BL-421);本檔負責的「每個合回點記一次實測」那一句沒變,判定不改。
 // @implements-reviewed 2026-12-15: 「合回點」v17 把「合併前 exact head 要有一次全套綠」改成「合併前 exact head 依它相對 main 的全部改動選 job、選到的都要綠、略過的在比較基準 main 那一輪要綠」(0.1.0-beta.167 包 relflow;「略過的…要綠」「必過的 Full suite 與 release:auto 各把關一次」是規格核對必修 1 補的;全盤稽核 167 P7 再改成只引判定的住處「合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)」,同段標「本段 DS repo 專用」並給使用端替代做法);本檔負責的「每個合回點記一次實測」那一句沒變。同一版本檔加 --ci-head(CI 那一輪跑在 PR head、tree 與合回點 head 逐字相同才記),是寫入面的形狀,不是規則改動
-// @implements-reviewed 2026-12-15: 「合回點」v18 加了「每個合回點把各包草稿的 `goalAlignment` 彙成一張包 × 目標表」(寫進同一份合回點帳本的頂層 alignments,本檔 --record 保留未知頂層欄位)與搬段落的落地處例外;本檔負責的「每個合回點記一次實測」那一句沒變,判定不用改
+// @implements-reviewed 2026-12-15: 「合回點」v19 加了「每個合回點把各包草稿的 `goalAlignment` 彙成一張包 × 目標表」(寫進同一份合回點帳本的頂層 alignments,本檔 --record 保留未知頂層欄位)與搬段落的落地處例外;本檔負責的「每個合回點記一次實測」那一句沒變,判定不用改
 // 檢查的帳(BL-338):
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「由 `scripts/tools/agent-token-readback.mjs --record` 與 `scripts/lib/defense-health.mjs` 算,不由人填;讀不到 = 量不到,不當成 0」 sha:0b1dea415155
 //

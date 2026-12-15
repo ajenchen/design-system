@@ -441,10 +441,10 @@
       "reason": "Measured cost behind packages/design-system/ds-canonical/rules/work-process.md v17 (the pre-merge exact-head round selects jobs by the change relative to main; CI config changed, unclassified paths or an unreadable selection fall back to the full suite): the full pre-merge run 49481062699 took 101 jobs, 33.2 wall minutes and 890 machine minutes, of which 73 browser jobs took 804 machine minutes although a governance-only change leaves all their inputs unchanged; replay of the new selection and two-sided tests. Reference only (BL-NEW-4 addition, 0.1.0-beta.167); the rule lives in work-process.md."
     },
     {
-      "path": "governance/planning/2026-12-15-work-process-evidence-v18.md",
+      "path": "governance/planning/2026-12-15-work-process-evidence-v19.md",
       "status": "reference",
       "executable": false,
-      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v18 (per-package draft fields goalAlignment / consumerImpact / basis, family check for new items, per-merge-point package x goal table, shared-file exception for moved landings): the 0.1.0-beta.167 holistic goal-alignment audit across 16 packages plus primary requirements-traceability sources."
+      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v19 (per-package draft fields goalAlignment / consumerImpact / basis, family check for new items, per-merge-point package x goal table, shared-file exception for moved landings): the 0.1.0-beta.167 holistic goal-alignment audit across 16 packages plus primary requirements-traceability sources."
     },
     {
       "path": "governance/planning/2026-12-12-scripts-placement-opening-bytes.md",
