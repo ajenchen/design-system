@@ -758,7 +758,10 @@ export function validateDesiredGithub(inventory, desired) {
         ],
       },
     ]
-    // BL-486:發版 repo 的 release-source/<tag>(Release 發版當下建、指向 tag commit;Recover 補建 GitHub Release 靠它)禁刪、禁強推。
+    // BL-486:發版 repo 的 release-source/<tag>(Release 發版當下建、指向 tag commit;Recover 補建 GitHub Release 靠它)禁刪、禁強推;
+    // BL-533 B#2:也禁一般前進(update)—— 建好之後指向的 commit 不得再變。新建不擋:managed ruleset 一律不准 bypass_actors,
+    // 擋新建就連 release.yml 用 GITHUB_TOKEN 建這條分支也擋掉;有人先建一條指錯的,release.yml「Pin release-source branch」
+    // 讀到已存在、不是發版 commit → 停(fail closed)。
     // 分支命名空間的機器正本是 infra/governance/release-workflow.json automation.automationBranchNamespaces。
     if (profileName === 'design-system-authority') {
       canonicalRulesets.push({
@@ -766,7 +769,7 @@ export function validateDesiredGithub(inventory, desired) {
         target: 'branch',
         rollout: 'always',
         include: ['refs/heads/release-source/*'],
-        rules: ['deletion', 'non_fast_forward'],
+        rules: ['deletion', 'non_fast_forward', 'update'],
       })
     }
     invariant(

@@ -332,7 +332,8 @@ jobs:
       # refs/heads/release-source/<tag> 指向 tag commit。main 之後改了 workflow 檔,Release Recover 仍建得了 GitHub Release ——
       # 不然 tag 上的舊 workflow 檔不在任何分支,建 Release 要 workflow 權限,GITHUB_TOKEN 拿不到(131 / 162 的 403)。
       # 自動化分支,不是 chat 的工作分支:infra/governance/release-workflow.json automation.automationBranchNamespaces;
-      # 禁刪禁強推:infra/governance/desired/github.json fleet/release-source-integrity。已存在 → 必須指向同一個 commit,否則停。
+      # 禁刪、禁強推、禁一般前進(不擋新建,本步要建):infra/governance/desired/github.json fleet/release-source-integrity。
+      # 已存在 → 必須指向同一個 commit,否則停(先被建成指錯的也在這裡擋下)。
       - name: Pin release-source branch to the exact release commit
         env:
           GH_TOKEN: ${{ github.token }}
