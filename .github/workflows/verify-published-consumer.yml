@@ -160,7 +160,7 @@ jobs:
           set -euo pipefail
           title="每日檢查:npm 上最新發布版建不起全新專案"
           case "${OUTCOME:-}" in
-            pass) kind="npm 上讀得到那一版,但共用安裝驗證(全新專案、那個 repo 自己的 CI 步驟、audit:a11y、對照組)沒過 —— 下游照 README 建專案或之後的 CI 會停在同一步" ;;
+            pass) kind="npmjs.com 上讀得到那一版,但共用安裝驗證(全新專案、那個 repo 自己的 CI 步驟、audit:a11y、對照組)沒過 —— 下游照 README 建專案或之後的 CI 會停在同一步" ;;
             not-propagated) kind="還沒傳播到:npm 在等待期限內一直讀不到那一版(不是建置失敗)" ;;
             broken) kind="讀不對:npm 讀得到那一版,但 tarball 拿不到或位元組 ≠ registry 公布的 integrity —— 下游照 README 建專案會停在同一步" ;;
             instrument) kind="儀器失效:檢查本身沒跑完(不是通過)" ;;
