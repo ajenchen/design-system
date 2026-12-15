@@ -9,6 +9,8 @@
 //     沒有未結待辦點名就停在合併前);只列出,不改規則文字 —— 下一版照實測落地。
 // @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「本機 / GitHub 怎麼分由 `scripts/lib/check-placement.mjs` 從實測算」 sha:70144a2a75b0
 // @implements-reviewed 2026-12-16: 「本機檢查」分工那一句的 DS repo 專用清單補「`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`」與「動到 ts 時 `npm run build:lib`」(協調者 12-15 22:55 做法;placement 規格核對必修 2);本檔引的句子一字未改,判定不用改
+// @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「慢的、跨包的、要瀏覽器的交唯一 PR 的 GitHub CI 依改動選 job 跑(同一個裁決在哪裡先拿到就放哪裡)」 sha:70144a2a75b0
+// @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:分工那一句後半「慢的、跨包的、要瀏覽器的交唯一 PR 的 GitHub CI 依改動選 job 跑」就是本檔 classifyStep 的判序(要瀏覽器 / 只在 CI、跨包 → GitHub;其餘本機秒數 ≤ 門檻才本機),補宣告;判定沒改
 //
 // 判準(量測報告 (c)「同一個裁決在哪裡先拿到就放哪裡」,協調者 2026-12-15 轉 user 原話「會自動合理判準何時該放入 GitHub 何時本機？未來也會自動？」):
 //   一步的裁決在本機要等「本機秒數」;交 GitHub 要等整合分支推送後那一輪 CI(依改動選 job)的牆鐘,含排隊。

@@ -15,6 +15,9 @@
  * @implements-reviewed 2026-12-16: 合回 relflow(v17)進 placement(改號 v18):「合回點」第一段換成 relflow 的「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」並加「本段 DS repo 專用;使用端合併前跑範本 `.github/workflows/audit.yml` 那五項(沒接 GitHub 就本機跑)」;本檔引的共用檔那一句(含「派工前查各包手寫檔交集(有就串行派或併包)」)一字未改,判定不用改
  * @implements-reviewed 2026-12-16: 合回 quotes(v19)進已含 placement(v18)的整合分支:「合回點」共用檔那一句兩包的話並存 —— quotes 的搬段落例外接在本檔引的「…(形狀與用法見檔頭)。」之後、placement 的「DS repo 專用」與使用端做法留在句尾;本檔引的那句一字未改,判定不用改
  * @implements-reviewed 2026-12-15: 「合回點」v19 在共用檔那一段後加「本包搬動被引用的段落時,同一個 commit 更新正本裡指向它的落地處」的例外,並加包 × 目標表(規格核對後細節改指向本檔頭,要求沒變);本檔同一個 PR 改了判定(itemsDirectEditProblems 分得出搬段落那一種、--apply-landing 只套搬過的、--apply 印並寫包 × 目標表)與配對測試(--selftest (g) 段兩面)
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「並標明價值閘判定(修或不修、依據哪一條)」 sha:4d65f8e43b2e
+ * @implements-reviewed 2026-12-16: 合回 2ae980dd(著落逐句交代)進已含 quotes v19 的整合分支:「每一包」段因 quotes 改第 6 點以外的句子而換雜湊,本檔引的「並標明價值閘判定(修或不修、依據哪一條)」逐字仍在(work-process.md:23),判定不用改
+ * @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:第 6 點改成「以合回草稿交件」後,「並標明價值閘判定(修或不修、依據哪一條)」由本檔 --check-draft 套草稿後跑 validateBacklog 擋(engineering 項缺 valueGate 紅;①②③ = 修與依據哪一條、recordOnly = 不修),補宣告;非必修發現有沒有進草稿本檔看不到(列 textOnlyRules);判定沒改
  * @gate-contract
  *   保證: (a) 各包的共用檔草稿只收 scripts/schemas/shared-drafts.schema.json 那一套形狀,不認得的欄位在實作者交件時(--check-draft)就拒收;
  *         套用前在記憶體裡套完、跑過與正式檢查同一套判定(待辦正本 schema 與規則、帳本形狀、帳本 backlog ↔ 正本、目標缺口表、逐句覆蓋),

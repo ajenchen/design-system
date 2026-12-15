@@ -5,6 +5,8 @@
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#動畫 「**Canonical = 從中心淡入 + 輕微縮放,不位移**」 sha:0f8eb31ba829
  * @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 「讀者看的 story 一律按了才開(不寫 `defaultOpen`、`open={true}`、`useState(true)` 餵 `open`」 sha:cf46424c612a
  * @implements-reviewed 2026-12-15: 「預設開啟的模態浮層」段的「閘」那一行加了「(DS repo 專用;使用端沒有這支閘,照本段規則自查 story)」(0.1.0-beta.167 S1,出貨文件標 DS repo 專用);按了才開的規則沒改,本檔判定不用改
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 「靜態掃全部 `*.stories.tsx`(模態浮層 + 預設開啟 + 非 test-only 卻缺 `openOverlayDocsStory(` / `openOverlayParameters(` / `inline: false` → 紅;追進 story 用到的同檔 module 層元件;AppShell 裡 `AgentPanelDock defaultOpen` 算預設開啟)+ 瀏覽器量 Dialog docs 頁 `[role=dialog]` 可見數必 0、每個隔離 iframe ≥ 600px 寬、canvas OpenSnapshot 仍開著;AppShell / AgentPanel 展示 docs 頁在 1440 與 1180 視窗頂層 `[inert]` = 0、焦點不在 story 裡。」 sha:cf46424c612a
+ * @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:「閘」那一行加「(DS repo 專用;使用端沒有這支閘,照本段規則自查 story)」後整句算改到;句子後半寫的就是本檔 D 靜態(docsIsolationViolations,selftest 對照組)與 D-browser(可見 dialog 0、iframe ≥ 600px、OpenSnapshot、1440 / 1180 的 inert 與焦點)量的東西,補宣告;判定沒改
  * Dialog 契約閘(2026-09-08 並存 + 2026-09-09 進場第一幀 / docs 隔離)
  *
  * ── A/B/G 並存契約(2026-09-08)──
