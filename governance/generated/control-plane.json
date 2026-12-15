@@ -710,7 +710,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:186d2884209080f858fd7def1e9d5cf48b2dd58b801ee0604c27f5bbda6a350c",
+      "hash": "sha256:849c05b03d6ca5f46c3d06be385efb9a810d2137e2e8548d63ab64513ac3fe65",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -864,12 +864,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:abfc51dca12ac3b504d64d00ce14a3d9af6096ac83b59503ba32aff73c37a694",
+      "hash": "sha256:b9492df27cccd8f69eac240e2eb21bac490857052898c2d41309a2d2f1179ab8",
       "id": "exact-codemod-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/codemods/index.mjs",
-      "size": 103938,
+      "size": 103931,
       "type": "file"
     },
     {

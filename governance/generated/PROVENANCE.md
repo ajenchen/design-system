@@ -88,7 +88,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | deep-audit-waived-self-review-importer | `scripts/tools/import-waived-self-review.mjs` | `sha256:78919808512103c852bc011ef7606b51d6b5f4da01a99fce415041de857c28eb` |
 | deep-audit-waived-self-review-library | `scripts/lib/waived-self-review.mjs` | `sha256:5edd45339a8b6e42aff5c188ff4eaa04148b9ee3181ba35aed0a2367eb11e39a` |
 | deep-audit-waived-self-review-tests | `scripts/tests/tools/test-import-waived-self-review.mjs` | `sha256:1640bb6634f171f1a0c6e024cc949482d141c436103c6da4265ee73d17d0f55b` |
-| design-system-migration-tools | `packages/design-system/tools` | `sha256:186d2884209080f858fd7def1e9d5cf48b2dd58b801ee0604c27f5bbda6a350c` |
+| design-system-migration-tools | `packages/design-system/tools` | `sha256:849c05b03d6ca5f46c3d06be385efb9a810d2137e2e8548d63ab64513ac3fe65` |
 | design-system-package-contract | `packages/design-system/package.json` | `sha256:3a76eca6ede3ff5ee8ee932b644ca14e069d250ce0192173e4e22c27bac9e972` |
 | design-system-utility-registry | `packages/design-system/src/tokens/utility-registry.json` | `sha256:9836a3a187e69305248f2b137a090bfb33b6aeb51084ab794ac8dab27c6a1ca2` |
 | design-system-utility-registry-schema | `packages/design-system/src/tokens/utility-registry.schema.json` | `sha256:e00267b15e3eb78eb2829c914cbc656f0e23007d38edf3429ed1d112b00156ba` |
@@ -105,7 +105,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | exact-closed-tool-execution-authority-adapter | `scripts/lib/closed-tool-execution.mjs` | `sha256:9386c1e707bb69be9c0d78945b97575fd25aab36964b21aaff89a8fd4a9c08d3` |
 | exact-closed-tool-execution-library | `packages/governance/src/closed-tool-execution.mjs` | `sha256:bdf2b5152baf43527b6efbbb62498b5cd1e1c4304b31a3454d7968ccb13c5773` |
 | exact-codemod-cli | `packages/design-system/tools/codemods/cli.mjs` | `sha256:61be15359e6a235547ff970f99b34feeb9ad601ae7016c36c057c1111077fbef` |
-| exact-codemod-library | `packages/design-system/tools/codemods/index.mjs` | `sha256:abfc51dca12ac3b504d64d00ce14a3d9af6096ac83b59503ba32aff73c37a694` |
+| exact-codemod-library | `packages/design-system/tools/codemods/index.mjs` | `sha256:b9492df27cccd8f69eac240e2eb21bac490857052898c2d41309a2d2f1179ab8` |
 | exact-deep-audit-skill | `packages/design-system/ds-canonical/skills/deep-audit-cross-codex/SKILL.md` | `sha256:caad10efa5f56412d7f432253cb5dd6a78d48f12c0571c30887b829502d29ca1` |
 | exact-devcontainer-config | `.devcontainer/devcontainer.json` | `sha256:8f091d37e50b94c737eeac9f305c3dda010a8296eae04bd8b03a7da677b95a4e` |
 | exact-devcontainer-post-create | `.devcontainer/post-create.mjs` | `sha256:6bc05d2597a54e8f6a5a087901e92ccc89acc3d5873d96ad20814f8f539a146b` |
