@@ -2367,8 +2367,8 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#When to run",
-   "sha": "3a890bcceaad",
-   "reason": "何時跑的條件各由所指的檢查判(session_start Check 1 / 2、validate-memory-contract、防線健康零捕獲候選),這段只是把它們列在一處的指標,本身沒有另外的機械面(合回點 2026-12-16 重判:這版多列的「CI 貴又零捕獲」與 `--record-verdict` 判定紀錄也都是防線健康自己的鍵與指令,仍是指標)"
+   "sha": "606dcaf1f549",
+   "reason": "何時跑的條件各由所指的檢查判(session_start Check 1 / 2、validate-memory-contract、防線健康零捕獲候選),這段只是把它們列在一處的指標,本身沒有另外的機械面(合回點 2026-12-16 重判:這版多列的「CI 貴又零捕獲」與 `--record-verdict` 判定紀錄也都是防線健康自己的鍵與指令,仍是指標;同日合回 quotes 後再判:多列的「整理 goals 到期」也是防線健康 goalsHealth 算出、鍵 `defense-health/skill-due/knowledge-prune/goals-<句數>`,仍是指標)"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/performance-audit/SKILL.md#改善的界線",
@@ -2681,7 +2681,7 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
-  "sha": "85d467a0b909",
+  "sha": "4d65f8e43b2e",
   "quote": "**非必修發現**以合回草稿交件",
   "reason": "AI 仍要做:實作者 / 審查者交件時把非必修發現寫進合回草稿(newItems / backlog)。merge-point --check-draft 只驗草稿裡寫了的項目(形狀、valueGate),看不到報告裡哪條發現沒進草稿;報告標「記追蹤」的那幾條由 --report 逐行對(merge-point.mjs 另有宣告)"
  },
@@ -2759,19 +2759,19 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "2624d9dc474a",
+  "sha": "63865901f89a",
   "quote": "全套只在 CI 跑",
   "reason": "AI 仍要做:合回點 AI 只在本機跑合回新產生的變動對應的檢查,不在本機跑全套(合回點回報的檢查表)。沒有閘量本機跑了什麼"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "2624d9dc474a",
+  "sha": "63865901f89a",
   "quote": "本機全套抓得到的 CI 都抓得到(見「依據」)",
   "reason": "理由句:指向「依據」段的實測(v4、v18),說明為什麼全套只在 CI 跑,不是另一個要求;句子本身沒有可判的條件"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "2624d9dc474a",
+  "sha": "63865901f89a",
   "quote": "共用的只有待辦正本:各包在自己的改動裡直接改那一列(`../templates/consumer-governance.md`「Backlog and handoff」),合回時逐塊解衝突、再跑 `npm run governance:check`",
   "reason": "AI 仍要做:使用端的 AI 在自己的 PR 改待辦正本那一列、合回時逐塊解衝突再跑 governance:check。DS repo 沒有使用端的待辦正本,也沒有閘量使用端怎麼合"
  },
@@ -2783,7 +2783,7 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#版本紀錄",
-  "sha": "380c761879dd",
+  "sha": "56ddd574bd60",
   "rest": true,
   "reason": "版本紀錄每列是改版紀錄(版本 / 日期 / 改了什麼 / 證據檔),不是要求;形式由 work-process-ssot-invariant.mjs W1 量(檔頭版本 = 最後一列、各欄不空、證據欄指到存在的 governance/planning 檔)"
  },
@@ -2849,6 +2849,58 @@
   "ref": "packages/design-system/ds-canonical/skills/visual-audit/SKILL.md#相關",
   "sha": "08ec260684ae",
   "reason": "相關 skill 與 canonical 的指標清單(誰補哪一層、DS repo / 使用端各用哪支),沒有要求可判"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
+  "sha": "4d65f8e43b2e",
+  "quote": "各欄怎麼填只寫在 `scripts/schemas/shared-drafts.schema.json`",
+  "reason": "指向句:三欄怎麼填的住處。scripts/gates/static/merge-point.mjs --check-draft 照這份 schema 驗形狀、另以 draftAlignmentProblems 判內容(另有宣告);「只寫在」這個住處限制本身沒有閘量,句子沒有另外可判的條件"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
+  "sha": "4d65f8e43b2e",
+  "quote": "規格逐項判「做到 / 漏做 / 做錯 / 做多」,每項附 檔:行;基準同第 1 點,user 類的報告第一張表 = 逐句覆蓋表逐列判定",
+  "reason": "AI 仍要做:規格核對者在核對報告逐項判定、附 檔:行,user 類的報告第一張表照逐句覆蓋表逐列判。沒有閘讀核對報告;判定寫回正本後,已結 user 項每列要有 review「做到」由 scripts/generators/backlog.mjs 量(同一句後半另有宣告)"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
+  "sha": "4d65f8e43b2e",
+  "quote": "同時逐列判草稿的 `goalAlignment` / `consumerImpact` / `basis`(同意 / 不同意 + 檔:行)",
+  "reason": "AI 仍要做:規格核對者在核對報告逐列寫同意 / 不同意與 檔:行。scripts/gates/static/merge-point.mjs 只驗實作者交的三欄本身(形狀、錨點、該寫的列),草稿與合回紀錄都沒有核對者判定的欄位,沒有閘量"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
+  "sha": "63865901f89a",
+  "quote": "同一個 commit 更新正本裡指向它的落地處",
+  "reason": "AI 仍要做:搬段落與更新正本落地處放在同一個 commit。scripts/gates/static/merge-point.mjs 的 itemsDirectEditProblems / landingMoveProblems 按這一包的改動區間(base..head)判是不是搬段落(另有宣告),不分 commit,量不到是不是同一個 commit"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
+  "sha": "63865901f89a",
+  "quote": "每版推最後一輪前做一次目標覆蓋核對:由沒參與這一版規劃的模型",
+  "reason": "AI 仍要做:協調者推最後一輪前派一位沒參與這一版規劃的模型做覆蓋核對。scripts/lib/defense-health.mjs 只量這一版有沒有核對紀錄(本段「沒有這一版的紀錄」那一句)與跑的模型是不是 reviewerModel(另有宣告),量不到派工時點、也量不到那個模型有沒有參與規劃"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
+  "sha": "63865901f89a",
+  "quote": "從同檔 goals[] 的全部目標句往下重拆(包 × 目標表是輸入之一,不取代重拆),固定回答三題 ——(A)這一版有沒有機制接手了原本由 AI 或人寫的產出,那份產出的規則逐句點過了沒;(B)哪幾支檢查還在判回覆用字、誤擋多少;(C)哪幾道檢查連續沒抓到真問題或誤擋過半、治理佔了多少",
+  "reason": "AI 仍要做:核對的模型從 goals[] 每一句往下重拆、回答三題,寫進 goal-coverage.json 的 review。infra/governance/schemas/goal-coverage.schema.json 只要求 review.answers 有 A / B / C 三欄字串(scripts/generators/backlog.mjs --check 驗形狀),重拆的範圍與三題答得對不對沒有閘量"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳",
+  "sha": "510710efeb16",
+  "quote": "放寬成只提醒或移除的結束前檢查,在 `stopChecks` 記 `retiredIn`(從哪一版起不再擋下)",
+  "reason": "AI 仍要做:放寬或移除結束前檢查的那個改動裡,在 failure-class-registry.json stopChecks 寫 retiredIn。沒有閘判哪一支被放寬了、有沒有寫;沒寫的照判回覆文字算、防線健康照舊點名(fail-closed),寫了之後不再點名由 scripts/lib/defense-health.mjs 量(另有宣告)"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md#Preconditions",
+  "sha": "00cf8d60492e",
+  "reason": "技能的前置條件:AI 跑 /product-ui-audit 時自己確認目標(user 指定、使用端 UI 程式、不掃 DS 原始碼)並先讀治理文件,沒有程式量目標範圍。這次改的是 `apps/template` 那一行補「DS repo 專用」標記,那個標記由 scripts/generators/build-fork-governance.mjs 的出貨面逐行檢查(findConsumerUnrunnableLines)量,是共用的標記規則,不是本段的要求"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/skills/visual-audit/SKILL.md#Baseline 更新鐵律",
+  "sha": "21840be3b96c",
+  "reason": "AI 仍要做:覆蓋截圖基準前 Read 新舊兩張圖、寫出觀察到的具體差異。scripts/tools/apply-approved-baselines.mjs 只保證寫進去的圖與核准清單的 sha256 相同(誰核准),量不到模型有沒有看圖、寫了什麼差異。這次加的「DS repo 專用」標記由 scripts/generators/build-fork-governance.mjs 的出貨面逐行檢查量,是共用的標記規則"
  }
  ],
  "frozenListDue": {
