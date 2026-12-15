@@ -125,8 +125,8 @@ import {
   retryUnreadable,
   selectPublishedConsumerRun,
 } from '../../../scripts/tools/release-orchestrator.mjs'
-import { MAIN_CI_FULL_SUITE_STEP, fullSuiteStepStatus, mainCiJobIsFanIn, readFullSuiteState } from '../../../scripts/tools/release-orchestrator.mjs'
-import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, classifyFullSuite, expectedCiJobNames, fullSuiteNameExpression, runIsFullSuiteGreen } from '../../../scripts/lib/ci-full-suite.mjs'
+import { MAIN_CI_FULL_SUITE_STEP, fullSuiteStepStatus, mainCiJobIsFanIn, mainCiWaitVerdict, readBaseCiEvidence, readFullSuiteState, readPreMergeSelection } from '../../../scripts/tools/release-orchestrator.mjs'
+import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, baseEvidenceVerdict, classifyFullSuite, expectedCiJobNames, fullSuiteNameExpression, runIsFullSuiteGreen, skippableJobs } from '../../../scripts/lib/ci-full-suite.mjs'
 import { scopeCondition as ciScopeCondition } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
 import { loadGovernanceBuildGraph } from '../../../scripts/gates/static/governance-build-graph.mjs'
 
@@ -3898,4 +3898,114 @@ test('shimCheckRows:check-runs 403 時由 runs → jobs 推導;jobs 超過 100 �
   assert.equal(rows.length, 101, '兩頁合起來 101 列')
   assert.ok(rows.some(row => JSON.stringify(row).includes('Verify browser(page two)') && JSON.stringify(row).includes('fail')), '第 2 頁的紅 job 有列出來')
   assert.equal(shimCheckRows('o/r', sha, transport(true)), null, '第 2 頁讀不到 → 整份讀不到(fail closed)')
+})
+
+// ── BL-NEW-4(0.1.0-beta.167):合併前那一輪相對 main 依改動 + 合併後「同一棵樹已驗過」就不等 main CI ──────────────
+// user 2026-12-15:「然後167沒有要改任何畫面，除非bug，所以應該檢查非常快」(協調者草稿 BL-NEW-6 source[1]);hotfix 166 實測見 mainCiWaitVerdict 檔頭。
+test('BL-NEW-4 合併前那一輪:略過的只准是選法點名的、而且在 main 上那一輪綠(等價證據要量)', () => {
+  const head = 'c'.repeat(40)
+  const baseSha = 'b'.repeat(40)
+  const doc = { jobs: {
+    'ci-scope': { name: 'S' },
+    p: { name: 'P', needs: 'ci-scope', if: ciScopeCondition('p'), strategy: { matrix: { part: ['a', 'b'] } } },
+    q: { name: 'Q', needs: 'ci-scope', if: ciScopeCondition('q') },
+    verify: { name: 'V', needs: ['ci-scope', 'p', 'q'], if: 'always()' },
+    'full-suite': { name: fullSuiteNameExpression(), needs: ['verify', 'ci-scope', 'p', 'q'], if: 'always()' },
+  } }
+  const expected = expectedCiJobNames(doc)
+  assert.deepEqual(expected.jobs.p, { names: ['P (a)', 'P (b)'], skippedName: 'P' }, '整個被 if 略過的 matrix job 在 GitHub 上叫原名(run 49488141664 的 27 個 skipped 都是這形狀)')
+  assert.equal(skippableJobs(expected, ['zzz']), null, '點名的鍵不在 ci.yml → 讀不出')
+  assert.equal(skippableJobs({ jobs: { x: { names: ['X'], skippedName: null } } }, ['x']), null, '被略過時叫什麼量不到(名字有運算式)→ 讀不出')
+  const skippable = skippableJobs(expected, ['p'])
+  const job = (name, over = {}) => ({ name, head_sha: head, status: 'completed', conclusion: 'success', ...over })
+  const ciRun = (id, over = {}) => ({ id, path: '.github/workflows/ci.yml', event: 'pull_request', head_sha: head, status: 'completed', conclusion: 'success', created_at: `2026-12-15T0${id}:00:00Z`, ...over })
+  const preRun = [job('S'), job('P', { conclusion: 'skipped' }), job('Q'), job('V'), job(FULL_SUITE_CHECK_NAME)]
+  const fullRun = [job('S'), job('P (a)'), job('P (b)'), job('Q'), job('V'), job(FULL_SUITE_CHECK_NAME)]
+  const baseGreen = { status: 'read', sha: baseSha, runId: 99, jobs: [{ name: 'P (a)', status: 'completed', conclusion: 'success' }, { name: 'P (b)', status: 'completed', conclusion: 'success' }] }
+  const judge = (jobs, { sk = skippable, base = baseGreen, runs = [ciRun(1)] } = {}) => classifyFullSuite({ headSha: head, runs, jobsByRun: { 1: jobs, 2: fullRun }, expectedNames: expected.names, gatingNames: expected.gating, ciWorkflowFile: 'ci.yml', skippable: sk, base })
+  const green = judge(preRun)
+  assert.equal(green.status, 'green', green.detail)
+  assert.deepEqual(green.skippedKeys, ['p'])
+  assert.match(green.detail, /依改動略過 1 個 job\(例 p\),它們在比較基準 main bbbbbbbbbbbb 那一輪\(run 99\)都 success/)
+  // 兩面:該跑的照跑、該紅的照紅
+  assert.equal(judge(preRun, { sk: null }).status, 'red', '選法說要全套(skippable = null),那一輪卻略過、還出現必過名字的綠 → 紅(名字分流或選法壞了)')
+  assert.equal(judge([job('S'), job('P (a)'), job('P (b)'), job('Q', { conclusion: 'skipped' }), job('V'), job(FULL_SUITE_SELECTIVE_NAME)]).status, 'missing', '略過了選法要跑的 q(非必過名字那一輪)→ 不是合併前那一輪要的')
+  assert.match(judge([job('S'), job('P (a)'), job('P (b)'), job('Q', { conclusion: 'skipped' }), job('V'), job(FULL_SUITE_CHECK_NAME)]).detail, /相對 main 的改動要它跑/, '略過了選法要跑的 job 卻出現必過名字 → 紅並指名')
+  assert.equal(judge([job('S'), job('P', { conclusion: 'skipped' }), job('Q', { conclusion: 'failure' }), job('V', { conclusion: 'failure' }), job(FULL_SUITE_CHECK_NAME, { conclusion: 'failure' })], { runs: [ciRun(1, { conclusion: 'failure' })] }).status, 'red', '要跑的紅 = 紅')
+  const baseRed = judge(preRun, { base: { ...baseGreen, jobs: [{ name: 'P (a)', status: 'completed', conclusion: 'success' }, { name: 'P (b)', status: 'completed', conclusion: 'failure' }] } })
+  assert.equal(baseRed.status, 'red', '略過的 job 在 main 上那一輪紅 → 沒有等價證據,紅')
+  assert.match(baseRed.detail, /「P \(b\)」在比較基準 main bbbbbbbbbbbb 那一輪\(run 99\)是 completed\/failure/)
+  assert.equal(judge(preRun, { base: { ...baseGreen, jobs: [{ name: 'P (a)', status: 'completed', conclusion: 'success' }] } }).status, 'red', '略過的 job 在 main 上那一輪缺席 → 紅')
+  assert.equal(judge(preRun, { base: { status: 'running', sha: baseSha, runId: 98 } }).status, 'running', 'main 上那一輪還在跑 → 等它')
+  assert.equal(judge(preRun, { base: { status: 'unreadable', sha: baseSha, detail: 'HTTP 502' } }).status, 'unreadable', 'main 上那一輪讀不到 → 讀不到(不猜綠)')
+  assert.equal(judge(preRun, { base: null }).status, 'unreadable', '沒讀 main 上那一輪 → 讀不到')
+  assert.equal(judge(preRun, { base: { status: 'running', sha: baseSha, runId: 98 }, runs: [ciRun(1), ciRun(2)] }).status, 'green', '更新的那一輪是真的全套 → 不需要 main 的證據')
+  assert.equal(judge(fullRun).status, 'green', '全套那一輪(沒有略過)照舊綠')
+  assert.equal(baseEvidenceVerdict({ skippable, skippedKeys: [], base: null }), null, '沒有略過就不需要證據')
+
+  // readFullSuiteState:給了 mainSha 才照選法;選法讀不出 / mode 怪 → unreadable;mode = full → 照舊要全套(最嚴)
+  const smallCi = yaml.stringify(doc)
+  const transport = (method, path) => {
+    if (path.startsWith('repos/o/r/actions/runs?')) return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: [ciRun(1)] }) }
+    if (/runs\/1\/jobs/.test(path)) return { ok: true, code: 200, text: JSON.stringify({ total_count: preRun.length, jobs: preRun }) }
+    return { ok: false, code: 404, text: '' }
+  }
+  const read = (over = {}) => readFullSuiteState('o/r', head, 'ci.yml', { transport, readCiWorkflow: () => ({ ok: true, stdout: smallCi }), parseYaml: (t) => yaml.parse(t), mainSha: baseSha, selectPreMerge: () => ({ ok: true, mode: 'pre-merge', skip: { p: '改到的檔都不在它讀的範圍' }, baseSha }), readBase: () => baseGreen, ...over })
+  assert.equal(read().status, 'green', read().detail)
+  assert.equal(read({ selectPreMerge: () => ({ ok: true, mode: 'full', skip: {}, baseSha }) }).status, 'red', '選法說全套,那一輪卻略過還出現必過名字的綠 → 紅(兩邊的選法對不上)')
+  assert.equal(read({ selectPreMerge: () => ({ ok: false, detail: '本機 HEAD 不是這個 head' }) }).status, 'unreadable', '選法讀不出 → 讀不到(不放行)')
+  assert.equal(read({ selectPreMerge: () => ({ ok: true, mode: 'selective', skip: {}, baseSha }) }).status, 'unreadable', 'mode 不是 full / pre-merge → 讀不到')
+  assert.equal(read({ selectPreMerge: () => ({ ok: true, mode: 'pre-merge', skip: { zzz: 'x' }, baseSha }) }).status, 'unreadable', '點名的 job 對不上名字 → 讀不到')
+  assert.equal(read({ mainSha: null }).status, 'red', '沒給 mainSha = 照舊要全套(略過 + 必過名字 = 紅)')
+
+  // readPreMergeSelection:本機 HEAD / 未提交 / 共同祖先 / 輸出讀不懂 → 讀不出;正常 → 照選法的 mode 與 skip
+  const gitOk = (args) => ({ ok: true, stdout: args[0] === 'rev-parse' ? head : args[0] === 'merge-base' ? baseSha : '', stderr: '' })
+  const scopeOut = (body) => () => ({ ok: true, stdout: JSON.stringify(body), stderr: '' })
+  const sel = readPreMergeSelection(head, 'm'.repeat(40), { git: gitOk, scope: scopeOut({ mode: 'pre-merge', skip: { p: 'x' } }) })
+  assert.deepEqual(sel, { ok: true, mode: 'pre-merge', skip: { p: 'x' }, baseSha, detail: null })
+  let scopeArgs = null
+  readPreMergeSelection(head, 'm'.repeat(40), { git: gitOk, scope: (args) => { scopeArgs = args; return { ok: true, stdout: '{"mode":"full","skip":{}}', stderr: '' } } })
+  assert.deepEqual(scopeArgs, ['--scope', '--pre-merge', `--base=${baseSha}`, `--head=${head}`, '--json'], '選法只有一份:ci-steps-for-changes --scope --pre-merge,基準 = 共同祖先')
+  assert.match(readPreMergeSelection(head, 'm'.repeat(40), { git: (a) => (a[0] === 'rev-parse' ? { ok: true, stdout: 'd'.repeat(40), stderr: '' } : gitOk(a)), scope: scopeOut({}) }).detail, /不是 cccccccccccc/)
+  assert.match(readPreMergeSelection(head, 'm'.repeat(40), { git: (a) => (a[0] === 'diff' ? { ok: false, stdout: '', stderr: '' } : gitOk(a)), scope: scopeOut({}) }).detail, /未提交的改動/)
+  assert.match(readPreMergeSelection(head, 'm'.repeat(40), { git: (a) => (a[0] === 'merge-base' ? { ok: false, stdout: '', stderr: 'fatal: bad object' } : gitOk(a)), scope: scopeOut({}) }).detail, /git fetch origin 之後重跑/)
+  assert.equal(readPreMergeSelection(head, 'm'.repeat(40), { git: gitOk, scope: () => ({ ok: false, stdout: '', stderr: 'boom' }) }).ok, false, '選法跑失敗 → 讀不出')
+  assert.equal(readPreMergeSelection(head, 'm'.repeat(40), { git: gitOk, scope: scopeOut({ mode: 'pre-merge', skip: [] }) }).ok, false, 'skip 不是物件 → 讀不出')
+
+  // readBaseCiEvidence:只認 push 的 ci.yml、取最新那一筆;沒有 / 讀不到 → unreadable;在跑 → running
+  const baseTransport = (runs, jobs = []) => (method, path) => path.includes('/jobs?') ? { ok: true, code: 200, text: JSON.stringify({ total_count: jobs.length, jobs }) } : { ok: true, code: 200, text: JSON.stringify({ workflow_runs: runs }) }
+  const mainRun = (id, over = {}) => ({ id, path: '.github/workflows/ci.yml', event: 'push', head_sha: baseSha, status: 'completed', conclusion: 'success', created_at: `2026-12-15T0${id}:00:00Z`, ...over })
+  assert.deepEqual(readBaseCiEvidence('o/r', baseSha, 'ci.yml', { transport: baseTransport([mainRun(1), mainRun(2)], [{ name: 'P (a)' }]) }), { status: 'read', sha: baseSha, runId: 2, jobs: [{ name: 'P (a)' }], detail: null })
+  assert.equal(readBaseCiEvidence('o/r', baseSha, 'ci.yml', { transport: baseTransport([mainRun(1, { status: 'in_progress' })]) }).status, 'running')
+  assert.equal(readBaseCiEvidence('o/r', baseSha, 'ci.yml', { transport: baseTransport([mainRun(1, { path: '.github/workflows/release.yml' })]) }).status, 'unreadable', '只有發布流程的 run → 沒有守護 main 的證據')
+  assert.equal(readBaseCiEvidence('o/r', baseSha, 'ci.yml', { transport: () => ({ ok: false, code: 502, text: '' }) }).status, 'unreadable')
+  assert.equal(readBaseCiEvidence('o/r', 'short', 'ci.yml', { transport: baseTransport([]) }).status, 'unreadable')
+})
+
+test('BL-NEW-4 合併後不等 main CI:只有「main 的樹 = PR head 的樹、head 含合併前的 main、合併前那一輪綠」才不等;發布後讀回 main 那一輪', () => {
+  const tree = 'a'.repeat(40)
+  const base = { mainSha: 'd'.repeat(40), mainTree: tree, mainParentSha: '3'.repeat(40), headSha: 'c'.repeat(40), headTree: tree, headContainsMainParent: true, preMerge: { status: 'green', detail: 'run 7:全套' } }
+  assert.equal(mainCiWaitVerdict(base).wait, false, mainCiWaitVerdict(base).reason)
+  assert.match(mainCiWaitVerdict(base).reason, /逐位元等於 PR head cccccccccccc 的 tree/)
+  // 兩面:任一項不成立 → 照舊等
+  const waits = [
+    ['樹差一個字元', { headTree: `${'a'.repeat(39)}b` }],
+    ['main 的 tree 讀不到', { mainTree: null }],
+    ['head 的 tree 讀不到', { headTree: '' }],
+    ['head 不含合併前的 main', { headContainsMainParent: false }],
+    ['合併前的 main 讀不到', { mainParentSha: null }],
+    ['合併前那一輪不是綠(只有依改動 / 沒有)', { preMerge: { status: 'missing', detail: '依改動略過 = 不是全套' } }],
+    ['合併前那一輪紅', { preMerge: { status: 'red', detail: 'x' } }],
+    ['合併前那一輪還在跑', { preMerge: { status: 'running', detail: 'x' } }],
+    ['合併前那一輪讀不到', { preMerge: { status: 'unreadable', detail: 'x' } }],
+    ['沒讀合併前那一輪', { preMerge: null }],
+  ]
+  for (const [why, over] of waits) assert.equal(mainCiWaitVerdict({ ...base, ...over }).wait, true, `${why} → 等`)
+  // runner 真的消費判定:pending 時先問 mainCiWaitVerdict,不等才往下發布;發布後五步完成那一道讀回 main 那一輪(在跑 → 等、紅 → 重跑或停、讀不到 → 停)
+  const publishBlock = ORCHESTRATOR_SOURCE.slice(ORCHESTRATOR_SOURCE.indexOf("if (incomplete.id === 'publish')"), ORCHESTRATOR_SOURCE.indexOf("if (incomplete.id === 'readback' && incomplete.status.startsWith('session-folder-'))"))
+  assert.match(publishBlock, /const mainCiWait = mainRollup === 'pending' \? readMainCiWait\(workflow, observation\) : null\n\s+if \(mainCiWait && !mainCiWait\.wait\) \{[\s\S]*?\} else if \(mainRollup === 'pending'\) \{[\s\S]*?sleep\(15_000\)\n\s+continue/)
+  const doneBlock = ORCHESTRATOR_SOURCE.slice(ORCHESTRATOR_SOURCE.indexOf('if (!incomplete) {'), ORCHESTRATOR_SOURCE.indexOf("if (incomplete.id === 'pr-checks')"))
+  assert.match(doneBlock, /const releaseMainCi = observation\.releaseMainCi[\s\S]*invariant\(releaseMainCi !== 'unreadable'[\s\S]*planProtectedMainCiRerun\(workflow, observation\.repository, sha\)[\s\S]*throw new Error\([\s\S]*sleep\(15_000\)\n\s+continue/)
+  assert.match(ORCHESTRATOR_SOURCE, /const releaseMainCiRows = release && releaseCommitSha \? protectedMainCiRows\(workflow, repository, releaseCommitSha\) : undefined/, 'collectLiveObservation 已發布就讀發布那個 commit 的 main CI')
+  assert.match(ORCHESTRATOR_SOURCE, /readFullSuiteState\(repository, headSha, workflow\.automation\.ciWorkflow\.file, \{ mainSha: main\?\.sha \?\? null \}\)/, 'pr-checks 的合併前判定照相對 main 的選法')
 })

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import {
-  buildMergeEntry, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, parseBudgetLine, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
+  buildMergeEntry, ciHeadVerdict, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, parseBudgetLine, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
   backlogIdsOf, capsProblems, mergeStops, summarizeStops,
   CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, summarizeContextCost,
 } from '../../tools/agent-token-readback.mjs'
@@ -210,6 +210,27 @@ test('合回點一筆 + 形狀驗證:找不到對話紀錄的包 → token 量�
   assert.match(validateLedger({ schemaVersion: 1, merges: [badCi] }).join('\n'), /firstReadback/)
   assert.match(validateLedger({ schemaVersion: 1, merges: [entry, entry] }).join('\n'), /重複/)
   assert.deepEqual(validateLedger({ merges: [] }), ['不是 { schemaVersion: 1, merges: [] }'])
+})
+
+test('BL-NEW-4 --ci-head:CI 那一輪跑在 PR head、tree 與合回點 head 逐字相同 → 記那一輪(不必為記帳再推一輪);tree 差一個字元 / 讀不到 → 不寫', () => {
+  const head = 'e'.repeat(40)
+  const pr = 'a'.repeat(40)
+  const tree = 'f'.repeat(40)
+  assert.deepEqual(ciHeadVerdict({ head }), { ok: true, ciHead: null, detail: null }, '沒給 = 照舊(那一輪跑在 head)')
+  assert.deepEqual(ciHeadVerdict({ head, ciHead: head }), { ok: true, ciHead: null, detail: null })
+  const same = ciHeadVerdict({ head, ciHead: pr, headTree: tree, ciHeadTree: tree })
+  assert.equal(same.ok, true)
+  assert.equal(same.ciHead, pr)
+  // 兩面:tree 差一個字元 / 讀不到 / 不是 40 碼 → 不寫
+  assert.match(ciHeadVerdict({ head, ciHead: pr, headTree: tree, ciHeadTree: `${'f'.repeat(39)}0` }).detail, /不同 —— 那一輪測的不是這份內容/)
+  assert.equal(ciHeadVerdict({ head, ciHead: pr, headTree: tree, ciHeadTree: null }).ok, false)
+  assert.equal(ciHeadVerdict({ head, ciHead: 'abc', headTree: tree, ciHeadTree: tree }).ok, false)
+  const groups = groupByPackage([], {})
+  const entry = buildMergeEntry({ id: 'h166', at: '2026-12-15T09:00:00Z', groups, packageNames: ['solo'], requiredFixes: { solo: 0 }, ciRunId: '49494370757', ciFirst: 'success', head, covers: ['b'.repeat(40)], ciHead: same.ciHead }).entry
+  assert.equal(entry.ci.head, pr)
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [entry] }), [])
+  assert.equal(buildMergeEntry({ id: 'x', at: '2026-12-15T09:00:00Z', groups, packageNames: ['solo'], requiredFixes: { solo: 0 }, ciRunId: '1', ciFirst: 'success', head, covers: ['b'.repeat(40)] }).entry.ci.head, undefined, '沒給就不寫這一欄(舊紀錄形狀不變)')
+  assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, ci: { ...entry.ci, head: 'short' } }] }).join('\n'), /ci\.head 要是 CI 那一輪跑的 40 碼 commit/)
 })
 
 test('repo 裡真的合回點紀錄形狀對(寫入者與讀者共用這一份)', () => {
