@@ -92,8 +92,10 @@ try {
 }
 if (!sources.length) process.exit(0)
 
+// 只認被管專案自己裝的 TypeScript(<專案>/node_modules/typescript),不沿專案上層往上找(同 tsx-governance-analysis.mjs;0.1.0-beta.167)
 let ts
 try {
+  if (!existsSync(resolve(process.cwd(), 'node_modules', 'typescript', 'package.json'))) process.exit(3)
   ts = createRequire(resolve(process.cwd(), 'package.json'))('typescript')
 } catch {
   process.exit(3)

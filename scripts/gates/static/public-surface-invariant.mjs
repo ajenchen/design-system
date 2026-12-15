@@ -21,7 +21,8 @@
  *             (含經本體 const 轉一手的)、components / patterns 裡以具名常數表達的預設(名字帶 DEFAULT 或被當後備值);改值或拿掉都算。
  *         規格散文不比(每版 47–96 份 spec 有改,逐份歸類會變蓋章)。
  *   已知限制(量不到,作者必須自己寫 behavior / rule 條目):執行期行為與語意(同一個值意思變了);依賴型別升級造成的透傳縮窄
- *         (新舊兩邊都從同一份 node_modules 解析 Radix / TanStack / React 型別);DS 物件型別只換了另一個 DS 物件(兩邊都印 {DS},
+ *         (前提:新舊兩邊都從同一份 node_modules —— repo 的 —— 解析 Radix / TanStack / React 型別;由 lib/public-surface.mjs createProgram
+ *         驗,裸模組解到 repo 的 node_modules 以外 = 儀器失效;--selftest 在舊樹旁放一份別的 TanStack 證明讀不到它,BL-534);DS 物件型別只換了另一個 DS 物件(兩邊都印 {DS},
  *         成員差異仍在各自的住處報);二擇一聯集收窄成更嚴的組合(成員依名字合併);後備值經 hook / 函式間接決定
  *         (例 Dialog 寬由 `tierPx ?? DIALOG_WIDTH_TIERS.md` 算);@custom-variant、CSS 選擇器與 keyframes;出口常數的內容;
  *         CSS 的串接只模型化「情境自己 → base」一層(`[data-ui-size]` 這種只看屬性存在的情境不會被當成 `[data-ui-size="lg"]` 的上層,
@@ -41,7 +42,7 @@
  *       登記齊全必綠;帳本的十種紅各一面;發版端說明(新增 / 行為與畫面變更 / 破壞性變更三段)少一行只指名那一條;真實資料:146→147 的 CalendarOwnProps.onCreateEvent、
  *       147→148 的 AppShellProps.mainMinWidth 與 FileUpload.buttonLabel、148→149 的 InputProps.height 與
  *       DataTableFilterPanelLabels.clearAll —— 拿掉帳本那一條就只指名它。
- *   儀器失效(exit 2,印 INSTRUMENT-FAIL): 找不到上一個發布 tag(CI 要 fetch-depth: 0 帶 tag)、git archive 失敗、
+ *   儀器失效(exit 2,印 INSTRUMENT-FAIL): 找不到上一個發布 tag(CI 要 fetch-depth: 0 帶 tag)、git archive 失敗、裸模組解到 repo 的 node_modules 以外、
  *       任一邊量到 0 個子路徑或 0 個出口、讀不到帳本或不是合法 JSON、版本號不是 semver —— 不讀成通過。
  *
  * 取代(2026-11-16):root-exports-invariant.mjs(只量 root 出口)與 compat-policy-invariant.mjs 的 NC3 / NC4(只量 *Props / *Labels
@@ -55,11 +56,11 @@
  *   node scripts/gates/static/public-surface-invariant.mjs --selftest
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { diffSurfaces, measureSurface, SurfaceInstrumentError, surfaceHas } from '../../lib/public-surface.mjs'
+import { bareModuleOutsideRepo, diffSurfaces, measureSurface, SurfaceInstrumentError, surfaceHas } from '../../lib/public-surface.mjs'
+import { repoScratchDir } from '../../lib/repo-scratch.mjs'
 import {
   compareVersions, entriesBetween, LEDGER_DETECTED_CHANGES, LEDGER_FIX_OPS, LEDGER_REPO_PATH, LedgerError, ledgerSections, ledgerShapeProblems, parseSpecRef,
 } from '../../../packages/design-system/tools/changes/ledger.mjs'
@@ -227,7 +228,8 @@ export function lastReleaseTag(ref = 'HEAD') {
   return r.status === 0 ? r.stdout.trim() || null : null
 }
 export function archiveTree(tag) {
-  const dir = mkdtempSync(join(tmpdir(), 'public-surface-'))
+  // 解在 repo 的 tmp/ 底下(不放 os.tmpdir():暫存目錄上層剛好有的 node_modules 會被舊樹先讀到;BL-534)
+  const dir = repoScratchDir('public-surface-', { root: PS_ROOT })
   // 整個套件資料夾(src 量介面;ds-canonical / README 等出貨檔給 spec 欄查「是不是出貨檔、有沒有那個段名」)
   const a = spawnSync('sh', ['-c', 'git archive --format=tar "$0" "$1" | tar -x -C "$DEST"', tag, PS_PKG], { cwd: PS_ROOT, encoding: 'utf8', env: { ...process.env, DEST: dir } })
   if (a.status !== 0 || !existsSync(join(dir, PS_PKG, 'src'))) { rmSync(dir, { recursive: true, force: true }); throw new SurfaceInstrumentError(`git archive ${tag} 失敗:${String(a.stderr).trim().slice(0, 160)}`) }
@@ -381,7 +383,7 @@ function selftest() {
   const expect = (c, m) => { if (!c) fails.push(m) }
   const dirs = []
   const mkTree = (files) => {
-    const root = mkdtempSync(join(tmpdir(), 'public-surface-st-'))
+    const root = repoScratchDir('public-surface-st-', { root: PS_ROOT })
     dirs.push(root)
     for (const [p, t] of Object.entries(files)) { const abs = join(root, PS_PKG, p); mkdirSync(dirname(abs), { recursive: true }); writeFileSync(abs, t) }
     return root
@@ -394,6 +396,26 @@ function selftest() {
     expect(before.members.has('ColumnMeta.stWidth') && before.members.has('ButtonLabels.close') && before.defaults.has('BUTTON_TONE_FALLBACK') && before.defaults.has('Button.size') && before.defaults.has('buttonVariants.size'),
       `量法:擴充介面 / 巢狀型別 / 具名常數預設 / 解構預設 / cva 預設都量得到,實得 members ${[...before.members.keys()].join(',')} defaults ${[...before.defaults.keys()].join(',')}`)
     expect(diffSurfaces(before, measureSurface(mkTree(ST_FILES), PS_ROOT)).length === 0, '對照:同一棵樹量兩次 → 0 個差異(量具不會自己冒出差異)')
+    {
+      // 前提「兩邊同一份依賴」(BL-534):舊樹旁放一份別的 @tanstack/react-table(沒有 SortDirection,像暫存目錄上層剛好有的舊版依賴)。
+      // 裸模組從舊樹檔案往上找 → 讀到那一份,SortDirection 解不出來 → 假差異;從 repo 的套件入口解析 → 0 個差異。
+      const sorted = structuredClone(ST_FILES)
+      sorted['src/components/Table/table.ts'] = sorted['src/components/Table/table.ts']
+        .replace("import type { RowData } from '@tanstack/react-table'", "import type { RowData, SortDirection } from '@tanstack/react-table'")
+        .replace(' stWidth?: number;', ' stWidth?: number; stDir?: SortDirection;')
+      const shadowed = mkTree(sorted)
+      const put = (rel, text) => { const abs = join(shadowed, 'node_modules', '@tanstack', 'react-table', rel); mkdirSync(dirname(abs), { recursive: true }); writeFileSync(abs, text) }
+      put('package.json', JSON.stringify({ name: '@tanstack/react-table', version: '0.0.0-shadow', types: 'index.d.ts' }))
+      put('index.d.ts', 'export type RowData = unknown | object | any[]\nexport interface ColumnMeta<TData extends RowData, TValue> {}\n')
+      const d = diffSurfaces(measureSurface(shadowed, PS_ROOT), measureSurface(mkTree(sorted), PS_ROOT))
+      expect(d.length === 0, `前提:舊樹旁另一份依賴不得被讀到(兩邊同一份 node_modules),實得 ${JSON.stringify(d.map((x) => [x.target, x.change, x.detail]))}`)
+      const outside = [
+        ['react', '/r/node_modules/react/index.d.ts', false], ['react', '/tmp/x/node_modules/react/index.d.ts', true],
+        ['@tanstack/react-table', '/r/node_modules-old/@tanstack/react-table/index.d.ts', true], ['react', undefined, false],
+        ['./button', '/tmp/x/node_modules/a.ts', false], ['@/design-system/lib/x', '/tmp/x/node_modules/a.ts', false], ['react', '/r/packages/design-system/src/react.ts', false],
+      ].filter(([name, file, want]) => bareModuleOutsideRepo(name, file, '/r/node_modules') !== want)
+      expect(outside.length === 0, `前提判定表(裸模組解到 repo 的 node_modules 以外 = 儀器失效)不符:${JSON.stringify(outside)}`)
+    }
     {
       // 對照:同一組覆寫從一條選擇器清單拆成兩條、加上 :not() 讓位限定 —— 每個情境生效的值都沒變 → 0 個差異
       const same = structuredClone(ST_FILES)

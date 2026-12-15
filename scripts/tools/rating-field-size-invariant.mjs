@@ -17,11 +17,11 @@
  *         `data-size` 與 class。純靜態、與瀏覽器 / 建置無關,重複跑結果恆等。幾何(Field 槽置中)不在本閘,由 visual-assertions 與基準圖看。
  */
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, existsSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { writeFileSync, existsSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../lib/direct-run.mjs'
+import { repoScratchDir } from '../lib/repo-scratch.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const ESBUILD = path.join(ROOT, 'node_modules', '.bin', 'esbuild')
@@ -92,20 +92,24 @@ process.stdout.write(JSON.stringify({ out, warns }))
 
 function measure() {
   if (!existsSync(ESBUILD)) throw new Error(`找不到 esbuild:${ESBUILD}(先 npm install)`)
-  const dir = mkdtempSync(path.join(tmpdir(), 'rating-field-size-'))
-  if (!dir || !existsSync(dir)) throw new Error('mkdtemp 失敗(回空)')
-  const src = path.join(dir, 'probe.tsx')
-  const bundle = path.join(dir, 'probe.cjs')
-  writeFileSync(src, PROBE)
-  // 探針檔在暫存目錄(repo 外),裸模組(react-dom/server、react/jsx-runtime)要靠 NODE_PATH 指回 repo 的 node_modules
-  const env = { ...process.env, NODE_PATH: path.join(ROOT, 'node_modules'), NODE_ENV: 'development' }
-  const build = spawnSync(ESBUILD, [src, '--bundle', '--platform=node', '--format=cjs', '--jsx=automatic', `--tsconfig=${path.join(ROOT, 'tsconfig.app.json')}`, '--loader:.css=empty', '--log-level=warning', '--define:process.env.NODE_ENV="development"', `--outfile=${bundle}`], { cwd: ROOT, encoding: 'utf8', env })
-  if (build.status !== 0) throw new Error(`esbuild 打包失敗:\n${build.stderr}`)
-  const run = spawnSync(process.execPath, [bundle], { cwd: ROOT, encoding: 'utf8', env })
-  if (run.status !== 0) throw new Error(`探針執行失敗:\n${run.stderr}`)
-  const json = run.stdout.trim()
-  if (!json) throw new Error('探針沒有輸出(儀器失效)')
-  return JSON.parse(json)
+  // 探針放在 repo 的 tmp/ 底下:esbuild 從探針所在資料夾往上找裸模組,放 os.tmpdir() 會先讀到暫存目錄上層剛好有的 node_modules
+  //(0.1.0-beta.167 實例:上層一份別的 react → 兩份 React、Invalid hook call;scripts/lib/repo-scratch.mjs)
+  const dir = repoScratchDir('rating-field-size-')
+  try {
+    const src = path.join(dir, 'probe.tsx')
+    const bundle = path.join(dir, 'probe.cjs')
+    writeFileSync(src, PROBE)
+    const env = { ...process.env, NODE_PATH: path.join(ROOT, 'node_modules'), NODE_ENV: 'development' }
+    const build = spawnSync(ESBUILD, [src, '--bundle', '--platform=node', '--format=cjs', '--jsx=automatic', `--tsconfig=${path.join(ROOT, 'tsconfig.app.json')}`, '--loader:.css=empty', '--log-level=warning', '--define:process.env.NODE_ENV="development"', `--outfile=${bundle}`], { cwd: ROOT, encoding: 'utf8', env })
+    if (build.status !== 0) throw new Error(`esbuild 打包失敗:\n${build.stderr}`)
+    const run = spawnSync(process.execPath, [bundle], { cwd: ROOT, encoding: 'utf8', env })
+    if (run.status !== 0) throw new Error(`探針執行失敗:\n${run.stderr}`)
+    const json = run.stdout.trim()
+    if (!json) throw new Error('探針沒有輸出(儀器失效)')
+    return JSON.parse(json)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 }
 
 function selftest() {

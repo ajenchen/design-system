@@ -7,10 +7,12 @@
 //   /slow/<毫秒>/…   延遲這麼久才回 200 —— 讓完成順序與送出順序不同(curl 印 -w 的順序是完成順序)
 //   /status/<碼>/…   回那個狀態碼
 //   /drop/…          不回任何東西就把連線切掉(curl 記為 HTTP 000 = 連線層失敗)
+//   /flaky/<碼>/…    同一個路徑第一次回那個狀態碼、之後回 200(暫時性的 403 / 5xx,驗 curlGitHubParallel 的再讀一次)
 //   其餘             立刻回 200
 // 啟動後印一行 port;stdin 一關閉就結束(測試結束不留孤兒行程)。
 import { createServer } from 'node:http'
 
+const seenFlaky = new Set()
 const server = createServer((request, response) => {
   const path = request.url || '/'
   const reply = code => {
@@ -24,6 +26,13 @@ const server = createServer((request, response) => {
   const slow = /^\/slow\/(\d+)\//.exec(path)
   if (slow) {
     setTimeout(() => reply(200), Number(slow[1]))
+    return
+  }
+  const flaky = /^\/flaky\/(\d{3})\//.exec(path)
+  if (flaky) {
+    const first = !seenFlaky.has(path)
+    seenFlaky.add(path)
+    reply(first ? Number(flaky[1]) : 200)
     return
   }
   const status = /^\/status\/(\d{3})\//.exec(path)

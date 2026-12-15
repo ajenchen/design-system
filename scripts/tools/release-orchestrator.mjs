@@ -1055,8 +1055,14 @@ function curlGitHub(method, path, { headers = [], body = null, token = null } = 
  * 整批都是 0(斷網 / 代理拒絕 / curl 太舊不認 `--parallel`)時只拿第一個探一次:探得通就照常逐一重打,
  * 探不通就整批照實回 0 —— 不逐一重打每一個(12 個 × 每個約 6 秒重試 = 一條只講不擋的監看讓 status 多卡一分多鐘)。
  * `token` / `retry` 可注入,給測試用假伺服器驗「回傳順序 = paths 順序」。
+ * 讀到暫時性的 HTTP 錯(retryableGitHubStatus:403 次級限流 / 429 / 5xx)的那幾個,整批等一次(`wait`,預設 3 秒)後各再讀一次
+ *(0.1.0-beta.167:release:status 讀 run 清單、排程、contents 原本遇到 403 / 5xx 一次就定論成讀不到);再讀仍不行 → 回再讀那一次的
+ * HTTP 碼(呼叫端照實記量不到、指名碼),不讀成綠。404 / 401 / 422 這類不會自己好的不再讀。
  */
-export function curlGitHubParallel(paths, { token = null, retry = path => curlGitHub('GET', path) } = {}) {
+export function retryableGitHubStatus(code) {
+  return code === 403 || code === 429 || (code >= 500 && code <= 599)
+}
+export function curlGitHubParallel(paths, { token = null, retry = path => curlGitHub('GET', path), wait = () => sleep(3000) } = {}) {
   if (!paths.length) return []
   let dir
   try { dir = mkdtempSync(join(tmpdir(), 'release-monitors-')) } catch { return paths.map(path => retry(path)) }
@@ -1077,7 +1083,7 @@ export function curlGitHubParallel(paths, { token = null, retry = path => curlGi
       if (!probe?.code) return paths.map((_, index) => (index === 0 && probe ? probe : { code: 0, ok: false, text: '' }))
       settled.set(0, probe)
     }
-    return paths.map((path, index) => {
+    const responses = paths.map((path, index) => {
       if (settled.has(index)) return settled.get(index)
       const code = codes.get(index) || 0
       if (code === 0) return retry(path)
@@ -1085,6 +1091,11 @@ export function curlGitHubParallel(paths, { token = null, retry = path => curlGi
       try { text = readFileSync(join(dir, `${index}.json`), 'utf8') } catch { return retry(path) }
       return { code, ok: code >= 200 && code < 300, text }
     })
+    const transient = responses.map((response, index) => index).filter(index => retryableGitHubStatus(responses[index]?.code))
+    if (!transient.length) return responses
+    wait()
+    for (const index of transient) responses[index] = retry(paths[index])
+    return responses
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

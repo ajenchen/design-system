@@ -6,7 +6,9 @@
 // 最小 harness 用 esbuild 打成單一 IIFE、塞進空白頁跑 —— 測到的永遠是原始碼(不會因為忘了 build:lib 測到舊的),也不需要 storybook。
 // 兩支閘原本各打一份,收成這一支:
 //   · `root`:要量的**整棵**原始碼。預設本 repo;`--root=<dir>` 可指到 `git archive` 出來的基準樹 —— 這就是「修改前紅、修改後綠」的
-//     天然對照組(M32「儀器要先有對照組」)。基準樹不需要裝 node_modules:套件一律用本 repo 的(esbuild `nodePaths`)。
+//     天然對照組(M32「儀器要先有對照組」)。基準樹不需要裝 node_modules:套件照 node 的順序從樹裡往上找,都找不到才用本 repo 的
+//     (esbuild `nodePaths`;樹自己裝了就用樹自己的,radixOverlayVersions 同一個前提)。所以基準樹要解在 repo 的 tmp/ 底下
+//     (scripts/lib/repo-scratch.mjs repoScratchDir)—— 解在 os.tmpdir() 底下,暫存目錄上層剛好有的 node_modules 會先被讀到(0.1.0-beta.167)。
 //   · `mutate(path, src)`:selftest 的根因突變可以落在**任何一個** DS 檔(不只 hook);每個突變必須剛好紅它負責的那幾列。
 //   · 路徑別名(`@/design-system/*` / `@/lib/*`)讀那棵樹自己的 `packages/design-system/tsconfig.json`。
 //   · CSS / 字型用 empty loader、圖用 dataurl:harness 只量 DOM、值與焦點,不量長相。

@@ -3,7 +3,7 @@
 // The helper resolves TypeScript from the governed project so consumers use
 // their pinned parser dependency instead of a provider-specific installation.
 
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 
@@ -17,6 +17,13 @@ const modes = new Set([
 ])
 if (extra.length !== 0 || !modes.has(mode)) process.exit(2)
 
+// 只認被管專案自己裝的 TypeScript(<專案>/node_modules/typescript),不沿專案上層的 node_modules 往上找:上層剛好有的那一份
+// 不是這個專案鎖的版本,而且會把「專案裡沒有 parser」(量具壞了 → 70)讀成照常放行(0.1.0-beta.167:hook 測試夾具在暫存目錄,
+// 暫存目錄上層有別人的 node_modules,test_check_item_list_gap.sh「專案裡沒有 typescript → 70」本機紅)。
+if (!existsSync(resolve(process.cwd(), 'node_modules', 'typescript', 'package.json'))) {
+  process.stderr.write('tsx-governance-analysis: 專案的 node_modules 裡沒有 typescript\n')
+  process.exit(1)
+}
 const requireFromProject = createRequire(resolve(process.cwd(), 'package.json'))
 const ts = requireFromProject('typescript')
 const source = readFileSync(0, 'utf8')

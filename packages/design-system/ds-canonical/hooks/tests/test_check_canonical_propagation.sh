@@ -256,6 +256,11 @@ printf 'export const x = (\n' > "$E3_DIR/components/Broken/broken.tsx"
 run_hook "$E3_DIR/components/Broken/broken.spec.md" '`size` 預設 `md`' Write
 expect_exit "E.3.9 tsx 解析失敗 → integrity 70" 70 "GOVERNANCE_INTEGRITY:"
 
+# 18. 專案裡沒有 typescript → integrity 70。被管專案指到夾具(沒有 node_modules);夾具在暫存資料夾,上層剛好有別人的
+# node_modules 也不得拿那一份來判(0.1.0-beta.167:改前在這種機器上讀到上層的 typescript,這一格會變成照常擋 2)
+GOVERNANCE_PROJECT_DIR="$E3_DIR" run_hook "$E3_SPEC" '`size` 預設 `md`' Write
+expect_exit "E.3.10 專案裡沒有 typescript → integrity 70(不拿上層的 typescript)" 70 "GOVERNANCE_INTEGRITY:"
+
 echo ""
 echo "=== Output contract ==="
 

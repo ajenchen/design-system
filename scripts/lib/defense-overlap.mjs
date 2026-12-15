@@ -220,6 +220,9 @@ export function zeroCatchSteps({ runs, jobsByRun, docsBySha, currentDoc, minOppo
     const unresolved = new Set()
     const outcomes = stepOutcomes(jobs, { skipJobs: roles.skipJobs, skipJobKeys: roles.skipJobKeys, setupSteps: roles.setupSteps, jobKeyOf, unresolved })
     for (const name of unresolved) if (jobs.some((job) => job?.name === name && lower(job.conclusion) === 'failure')) unresolvedFailed.add(name)
+    // 一次 run 裡對回現行同一步的(舊版好幾個 job 各跑同一條指令,BL-499 收成一個 job 之前的瀏覽器建置)只算一次機會;
+    // 其中任一個擋下 = 這一次擋下(0.1.0-beta.167:否則 build-browser-artifact 那一步的跑完次數是 497,其他步驟最多 52)
+    const thisRun = new Map()
     for (const [key, outcome] of outcomes) {
       let current = tally.has(key) ? key : null
       if (!current) {
@@ -228,6 +231,9 @@ export function zeroCatchSteps({ runs, jobsByRun, docsBySha, currentDoc, minOppo
         current = moved.length === 1 ? moved[0] : null
       }
       if (!current || outcome === 'unobserved') continue
+      thisRun.set(current, thisRun.get(current) === 'caught' ? 'caught' : outcome)
+    }
+    for (const [current, outcome] of thisRun) {
       const row = tally.get(current)
       row.opportunities += 1
       if (outcome === 'caught') row.caught += 1

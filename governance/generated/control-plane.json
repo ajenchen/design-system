@@ -130,19 +130,19 @@
       "type": "file"
     },
     {
-      "hash": "sha256:4193e8f96343ceda5d2f709d4db60125756ea115f79db964fb84d614fe7a4170",
+      "hash": "sha256:bf11b8b8e6cfd68755099e3ca3c2c1e40fc0b259824d6c917e34e166fc74a760",
       "id": "canonical-hook-tsx-governance-analysis-helper",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs",
-      "size": 39097,
+      "size": 39757,
       "type": "file"
     },
     {
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:2b4118f00c92e6b797f64d0962f1f4e188f5ea3dfff0ee21d97d27adaef26574",
+      "hash": "sha256:9025443293039f7a4987d12ea1d5550bd103f09ebfd6c73347d6aab7fb0cdf59",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1632,7 +1632,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:281da3a7d2f5c8e515e3bc84f9cccbf86ac708f0a811580660992767216f4c7c",
+      "hash": "sha256:f82492df1a3f21f49ba169bfdba9b43b1906829a5e8e5e76cf24e5b839e679e5",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1750,7 +1750,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:5ae056b184bd099712fe0f14d8c278e5fe2d3b824c4a3752f0b21b9c19dfe8ee",
+      "hash": "sha256:c9f0ef65f15c3d92b1bc1400797fab5111fdcb893d5740d7d7e9e66c5b3effdf",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1825,7 +1825,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:b68c64853326faac151bc3af870203d9ff976063270c6fd0a9e25d48558684d4",
+      "hash": "sha256:62b1bae3779c77d0eb8442c592672c62b6ca32aefbaed1d0d1302c50b43d6a83",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -1888,7 +1888,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e252b85d5b9ec0752d2b80c6463330010e09e5a3302ad554de3f0e9ced600c03",
+      "hash": "sha256:77bc2708fc0544300e2816a7be907ac8d8cbb162efbc606b7b1694435704f5f4",
       "id": "governance-harness-source-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2577,7 +2577,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a740f3c5e43231e4ad56be3e71226e71becb6a45f8d0bcbf42f52329c5a3c2f0",
+      "hash": "sha256:5e4bc235f20c095a0f827556da16e2366ba69f678238db9e78726d2373ac3b42",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3095,8 +3095,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 986,
-      "hash": "sha256:ab8848bbf869d0c593183acb6e70af3aedcdc21373db097171b34a0c3e2fb586",
+      "files": 988,
+      "hash": "sha256:b96898d2b97e0edcaca92f124dea44c54271031de71de1515602759a97268d90",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3177,12 +3177,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2dd3448851929446ee27aa003cdd7d5b83a9d127e6f1d38267b21ea6a82c3b28",
+      "hash": "sha256:1bec063774c8b6732314b9ab8b3b927fe629e3820f0a0f76ac44c31758a8382c",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-orchestrator.mjs",
-      "size": 314352,
+      "size": 315217,
       "type": "file"
     },
     {
@@ -3204,12 +3204,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e5e7194f57d99288079c099c0f21b80e0e6cab143b959a7e61840eaee337fbd6",
+      "hash": "sha256:bfab0f776e9675b771e00d63a457a4dae3b778439f95ab2c9a66e80ee822942d",
       "id": "standard-release-workflow-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/release-workflow.test.mjs",
-      "size": 293193,
+      "size": 295123,
       "type": "file"
     },
     {

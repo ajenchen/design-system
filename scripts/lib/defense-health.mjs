@@ -1043,8 +1043,9 @@ const perPageOf = (path) => Number(/[?&]per_page=(\d+)/.exec(path)?.[1]) || JOBS
  * 原樣回第一頁,呼叫端照 total_count 判不完整(讀不到 ≠ 讀全了)。合併依 job id 去重。回與 paths 同序的 { ok, code, text }。
  * BL-531:讀完之後仍讀不到(HTTP 不是 2xx)或不完整的那幾筆,整筆(含翻頁)再讀一次 —— 0.1.0-beta.164 #198 那一輪的
  * defense-health/unmeasured/overlap 是當下某幾筆讀取失敗(隔天以同一窗、同一批 run 重讀全部讀全:不是翻頁、不是第 2 次嘗試、
- * 也不是還在跑),curlGitHubParallel 只重試連線層失敗(HTTP 0),HTTP 403 / 5xx 一次就定論。再讀改用小一點的頁(JOBS_API_RETRY_PAGE:
- * 實測有 run 的 per_page=100 固定回 5xx、per_page=50 讀得到)。再讀仍不行 → 照實回,由 jobListProblem 指名。
+ * 也不是還在跑),當時 curlGitHubParallel 只重試連線層失敗(HTTP 0),HTTP 403 / 5xx 一次就定論(0.1.0-beta.167 起它對 403 / 429 / 5xx
+ * 會等一次、同一個網址再讀一次)。這裡的再讀另外改用小一點的頁(JOBS_API_RETRY_PAGE:實測有 run 的 per_page=100 固定回 5xx、
+ * per_page=50 讀得到 —— 同一個網址再讀不會好),也接「讀到了但不完整」。再讀仍不行 → 照實回,由 jobListProblem 指名。
  */
 export function readJobPages(paths, githubBatch, { retries = 1 } = {}) {
   let results = readJobPagesOnce(paths, githubBatch)
