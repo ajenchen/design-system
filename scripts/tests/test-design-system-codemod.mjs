@@ -772,6 +772,23 @@ export {}
   assert.equal(second.proposal.files.length, 0, '第二次跑零改動(範圍已是同一個大版)')
 })
 
+test('外部套件換大版:--source 指到子資料夾時,範圍上層各資料夾的 package.json 也對齊;範圍外的不動', () => {
+  const v8 = `${JSON.stringify({ dependencies: { '@tanstack/react-table': '^8.21.3' } }, null, 2)}\n`
+  const root = fixture({
+    ...tanstackPackage(tanstackSections()),
+    [`${DS_DIR}/package.json`]: JSON.stringify({ name: '@qijenchen/design-system', version: '9.9.2', types: 'index.d.ts', dependencies: { '@tanstack/react-table': '^9.3.1' } }),
+    'package.json': v8,
+    'src/package.json': v8,
+    'src/app/package.json': v8,
+    'src/app/view.ts': "export const view = 1\n",
+    'other/package.json': v8,
+  })
+  const { proposal } = run(root, { sourceRoots: ['src/app'] })
+  const range = (path) => JSON.parse(readFileSync(join(root, path), 'utf8')).dependencies['@tanstack/react-table']
+  assert.deepEqual(['package.json', 'src/package.json', 'src/app/package.json', 'other/package.json'].map(range), ['^9.3.1', '^9.3.1', '^9.3.1', '^8.21.3'])
+  assert.deepEqual(proposal.files.map((f) => f.path), ['package.json', 'src/app/package.json', 'src/package.json'])
+})
+
 test('沒跨過外部套件換版的升級:package.json 不改、不列宣告合併與型別參數', () => {
   const root = fixture({
     ...installedPackage(DS_V9_ROWDATA_DTS, { '9.9.2': { changes: [entry('9.9.2', 'fullWidth', { surface: 'prop', target: 'ButtonProps.fullWidth', change: 'removed' })] } }),
