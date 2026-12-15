@@ -1275,6 +1275,7 @@ function npmView(spec, field = null) {
 /** 跑一次(argv = 參數);回 { cells, scratch }。丟 InstrumentFailure = exit 2。 */
 export async function verifyRegistryInstall(argv) {
   const options = parseVerifyArgs(argv)
+  for (const { from, to } of options.modeAliases) console.log(`--mode=${from} 已退場:這一格照 ${to} 跑(設計系統發版第一階段,--retired-mode-alias;0.1.0-beta.168 release.yml 縮成兩種後拿掉)`)
   const scratch = realpathSync(mkdtempSync(join(realpathSync(tmpdir()), 'registry-install-')))
   logDir = join(scratch, 'logs')
   mkdirSync(logDir)

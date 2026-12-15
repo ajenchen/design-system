@@ -19565,8 +19565,8 @@
           "reason": "DS 側(真斷網、只准官方、跑 repo 自己 CI 同一組步驟)由 0.1.0-beta.164 BL-516 做;workspace 側每次發版跑同一支由本項 suggestion 1、3 保證;0.1.0-beta.166(BL-541)起 DS 側照 repo 擁有者原話縮成兩種環境(一般網路 https-open;只能經 http registry 網址安裝、此外完全斷網 http-closed),落地處重新對到兩格的 matrix",
           "landed": [
             {
-              "at": ".github/workflows/release.yml:221",
-              "anchor": "mode: [https-open, http-closed]"
+              "at": ".github/workflows/release.yml:223",
+              "anchor": "mode: [https-auth, http-closed, official-direct, official-proxy]"
             },
             {
               "at": ".github/workflows/ci.yml:4374",
