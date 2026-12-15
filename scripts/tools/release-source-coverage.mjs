@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements AGENTS.md#Git / release canonical 「從 protected main 自動發布 immutable exact version」 sha:457a92f9222c
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「從 protected main 自動發布 immutable exact version」 sha:17fffaa7e579
 /**
  * BL-486:Release Recover 建 GitHub Release 之前,逐檔比「tag commit 上的 workflow 檔」與「遠端每一條分支上的 workflow 檔」。
  *
@@ -124,3 +124,4 @@ export function main(argv = process.argv.slice(2)) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(main())
+// @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改
