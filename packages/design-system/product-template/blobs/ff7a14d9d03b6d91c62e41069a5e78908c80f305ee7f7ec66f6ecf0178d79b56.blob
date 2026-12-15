@@ -85,7 +85,7 @@ consumers may run.
   `<repository-folder>` when the session starts one level above the checkout (the official guide does
   not document the script's working directory; a Setup script run on Claude Code on the web started in the directory that
   contains the checkout, with the repository in its own subfolder), skips with exit 0 when that folder has no
-  `scripts/cloud-setup.sh` (another repository, or this one before it reached 0.1.0-beta.153), and
+  `scripts/cloud-setup.sh` (another repository), and
   otherwise returns `cloud-setup.sh`'s exit status. Replace `<repository-folder>` with this
   repository's folder name; left unreplaced, it still works when the session starts at the repository root.
 - Codex Cloud: set both the environment **Setup script** and **Maintenance script** to the script
@@ -391,7 +391,7 @@ netlify/edge-functions/         free HTTP Basic Auth
 
 - `audit.yml` publishes the single `Verify consumer` required context after one `npm ci --ignore-scripts`, typecheck, import lint, all app builds, and `npm run audit:a11y` on the built web apps.
 - Exact template updates arrive as normal protected-main PRs from the upstream release mirror.
-- Product repositories created from this template receive exact upgrades through `sync-design-system.yml`, the upgrade receiver: it validates the release dispatch, runs `sync-all` on a GitHub runner, and pushes an `automation/design-system-<version>` branch; the upstream release orchestrator opens the PR. A product repository at 0.1.0-beta.151 or older gets the receiver with its next upgrade, which it runs itself (`docs/04-ds-upgrade.md`, First use).
+- Product repositories created from this template receive exact upgrades through `sync-design-system.yml`, the upgrade receiver: it validates the release dispatch, runs `sync-all` on a GitHub runner, and pushes an `automation/design-system-<version>` branch; the upstream release orchestrator opens the PR.
 - Netlify builds Storybook from protected `main` and branch previews from working branches.
 - A workflow that publishes an npm package needs one line before the publish step, or `governance:check` stops with `GOV-NPM-PUBLISH-001` (`docs/04-ds-upgrade.md`, "Publishing an npm package from this repository").
 

@@ -395,7 +395,7 @@ export function auditWorkflowSources(sources, {
     }
   }
 
-  // 0.1.0-beta.164 hotfix(BL-514 規格核對必修):發布前的共用安裝驗證拆成平行 —— 打包(pack-release)→ 八格 matrix 驗證
+  // 0.1.0-beta.164 hotfix(BL-514 規格核對必修):發布前的共用安裝驗證拆成平行 —— 打包(pack-release)→ matrix 驗證(0.1.0-beta.166 起四格)
   // (verify-release-install)→ 發布(publish-npm)→ GitHub Release(publish-github-release)。release.yml 那段檔頭寫明要保住的性質;
   // 本段逐條守:一次建置(只有 pack-release 建置 / 打包)、發的 = 驗的(每個下游 job 都以 pack-release 的 digest 重驗同一份 artifact)、
   // 驗證任一格失敗就不發布(GOV-NPM-PUBLISH-001 經 needs 鏈判,見 auditNpmPublishVerification)、id-token 只在 publish-npm。

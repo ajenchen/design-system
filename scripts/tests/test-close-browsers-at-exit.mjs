@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// scripts/tests/lib/test-close-browsers-at-exit.mjs — 瀏覽器閘收尾不等關不掉的瀏覽器(0.1.0-beta.167;CI「Verify static」)
+// scripts/tests/test-close-browsers-at-exit.mjs — 瀏覽器閘收尾不等關不掉的瀏覽器(0.1.0-beta.167;CI「Verify static」)
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」 sha:22d15cc2b50a
 //
 // Playwright 的 browser.close() 跟 30 秒賽跑才強制關(playwright-core lib/server/browserType.js closeOrKill),那個計時器沒有 unref:
@@ -22,7 +22,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const LIB = pathToFileURL(join(ROOT, 'scripts/lib/launch-browser.mjs')).href
 const HANG_MS = 1500
 const CAP_MS = 300

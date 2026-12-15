@@ -33,6 +33,7 @@
 // @implements-reviewed 2026-12-14: M10「掃描不得截斷」這版加「rg 必加 `--no-ignore`」並把同一子規則的說法縮短(意思不變,開場固定載入不變大;BL-495);本檔宣告實作的那一句沒變,判定不用改
 // @implements-reviewed 2026-12-15: M10「掃描不得截斷」那一句把「rg 必加 `--no-ignore`」改成「rg 必加 `-uu`」(rg 預設也不讀 .claude / .agents / .codex 等隱藏目錄,盤讀者會漏;BL-535),只換旗標、要求沒變;本檔宣告實作的那一句沒變,判定不用改
 // 檢查的帳(BL-338;規劃 2.C;BL-341 步驟 C2):
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量 「`release:status`「防線健康」每次印這一版的進度,不進發現、不擋合併」 sha:79f035106f43
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「判回覆文字的檢查只改說法的比例過半(樣本至少 10 次)」 sha:0b1dea415155
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「有出手、連續 2 版零真擋」 sha:0b1dea415155
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「佔比超過 `ledger.json` `caps` 的上限」 sha:0b1dea415155
@@ -45,11 +46,12 @@ import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { debtIdsOf, judgeDue } from './implements-debt.mjs'
+import { debtIdsOf, debtQuota, judgeDue } from './implements-debt.mjs'
 import { candidateMutantSources, ciJobKeys, ciStepRoles, formatOverlapLines, jobFamily, measureOverlap, scheduledRunsToRead, STEP_SEPARATOR, zeroCatchSteps } from './defense-overlap.mjs'
 import { failureClassFindings, formatFailureClassCoverageLines, readFailureClassCoverage as readFailureClassCoverageAt } from './failure-class-coverage.mjs'
 import { FROZEN_LIST_DUE_KEY, locateList, splitListId } from './frozen-list-due.mjs'
 import { createGitPathReader } from './git-path-at-rev.mjs'
+import { PLACE_LABEL, PLACEMENT_BLIND, placementFindings } from './check-placement.mjs'
 // release-orchestrator.mjs 從這裡一併匯入(不在它檔頭另加一行:那支檔被其他檔以行號引用,加行會讓引用移位)
 export { readFailureClassCoverage } from './failure-class-coverage.mjs'
 
@@ -203,6 +205,19 @@ export function implementsDueFindings({ baseline, today, backlogItems }) {
   })
 }
 
+/**
+ * 規則出處欠債的每版進度(BL-311 167;規則 = rule-placement.md「規則出處的存量」「每版進度」):剩幾單位、這一版清掉幾個、
+ * 參考配額(合併基底那一份每一筆照自己的到期日線性攤到今天,lib/implements-debt.mjs debtQuota)、照這速度還要幾版。
+ * 只印、不擋:不進 defenseFindings、不進合併前停點 —— 期限只有到期日一個(上面 implementsDueFindings,過期才是發現);
+ * 167 規格核對判「每版配額接合併前停點」做多(BL-311 brief 沒要求、holistic-review-167「不要另開一套配額」)後降成讀數。讀不到 → null,印「量不到」。
+ * 純函式;base = origin/main 那一份 baseline、head = 這條分支那一份;since = 上一版發布日;changedFiles = origin/main...HEAD 改到的檔。
+ */
+export function implementsDueQuota({ base, head, today, since, changedFiles = null, version = null }) {
+  const result = debtQuota({ base, head, today, since, changedFiles })
+  if (!result) return null
+  return { ...result, version, since }
+}
+
 export const FROZEN_LIST_DUE_KEY_PREFIX = 'defense-health/frozen-list-due/'
 /**
  * 凍結名單到期(G5;BL-279「凍結名單被當成終點」):failure-class-registry.json frozenListDue 裡 shrink-only 的每一份,過了到期日 → 一項發現,
@@ -317,7 +332,12 @@ export function classifyMergePoints(ledger, { streak = DEFENSE_ESCALATE_NON_GREE
   if (lastCi.length === streak && lastCi.every((value) => value !== 'success')) {
     findings.push({ kind: 'merge-point', key: `${FINDING_KEY_PREFIX}merge-point/ci-first-red`, detail: `CI 第一次讀回連續 ${streak} 個合回點沒綠:${lastCi.join(' → ')}` })
   }
-  return { ok: true, findings, trend: trend.slice(-5) }
+  // 本機 / GitHub 分工(0.1.0-beta.167;判準與門檻住 lib/check-placement.mjs):每個合回點用最新實測重算,換邊的那幾步列成一項
+  //(鍵 defense-health/check-placement/<合回點代號>;只列出,規則文字由下一版照實測落地);有可讀回的 CI 但秒數判不了 → 另列一項量不到
+  //(defense-health/check-placement/unmeasured;只看秒數的步驟那段時間留本機,規格核對必修 5);從判不了變判得了的那一點是初次量測,只印不列
+  const placement = placementFindings(ledger.merges)
+  findings.push(...placement.findings)
+  return { ok: true, findings, trend: trend.slice(-5), placement: { latest: placement.latest, changes: placement.changes, firstMeasured: placement.firstMeasured, ciReadable: placement.now.ciReadable, threshold: placement.now.threshold?.seconds ?? null, local: placement.now.local.size, blind: placement.now.blind.map((code) => PLACEMENT_BLIND[code]?.label ?? code) } }
 }
 
 /**
@@ -649,6 +669,7 @@ export function defenseFindings(health, backlogItems) {
       if (!Array.isArray(health.implementsDue)) push('unmeasured', U('implements-due'), '規則出處欠債名單(scripts/data/gate-reachability-baseline.json)沒有讀回')
       else for (const item of health.implementsDue) push('implements-due', item.key, `規則出處欠債 ${item.id} 到期日 ${item.expires} 已過`)
     }
+    // 每版進度(health.implementsDueQuota)只印、不進 findings:期限只有上面的到期日(rule-placement.md「規則出處的存量」「每版進度」)
     // 凍結名單到期(G5):registry 讀不到(null)= 量不到,同樣要點名
     if (health.frozenListDue !== undefined) {
       if (!health.frozenListDue) push('unmeasured', U('frozen-list-due'), '凍結名單的到期宣告(failure-class-registry.json frozenListDue)沒有讀回')
@@ -1078,6 +1099,13 @@ export function formatDefenseHealthLines(health) {
     lines.push(`   ⓘ 合回點趨勢(${MERGE_POINT_LEDGER},最近 ${merges.trend.length} 個;token = 新處理的 / 四項合計):` +
       merges.trend.map((point) => `${point.id} ${fmt(point.fresh)} / ${fmt(point.total)}、產品類 ${point.productShare === null ? '量不到' : `${point.productShare}%`}、必修 ${fmt(point.requiredFixes)}、CI 首讀 ${point.ciFirst ?? '量不到'}${point.ciRounds === null ? '' : `(到綠 ${point.ciRounds} 輪)`}${point.ciMachine === null ? '' : `、CI 機器 ${point.ciMachine} 分${point.ciSameJobsDelta === null ? '' : `(同 job 比合回前 ${point.ciSameJobsDelta >= 0 ? '+' : ''}${point.ciSameJobsDelta})`}`}`).join(' → '))
   }
+  const place = merges?.ok ? merges.placement : null
+  if (place) {
+    lines.push(`   ${place.changes.length || place.blind?.length ? '🔴' : 'ⓘ'} 本機 / GitHub 分工(lib/check-placement.mjs):${place.ciReadable ? `門檻 ${place.threshold ?? '量不到'} 秒、有本機實測的 ${place.local} 步` : '帳本沒有可讀回的 CI → 全部本機'}` +
+      (place.blind?.length ? `;秒數判不了(${place.blind.join('、')})→ 只看秒數的步驟留本機、列一項量不到` : '') +
+      (place.changes.length ? `;合回點「${place.latest}」改判 ${place.changes.length} 項:${place.changes.slice(0, 5).map((c) => `${c.key}(${PLACE_LABEL[c.from]}→${PLACE_LABEL[c.to]})`).join('、')}${place.changes.length > 5 ? ' …' : ''}` : '') +
+      (place.firstMeasured?.length ? `;合回點「${place.latest}」初次量測 ${place.firstMeasured.length} 項(秒數判不了 → 判得了,不是換邊、不列發現):${place.firstMeasured.slice(0, 5).map((c) => `${c.key}(${PLACE_LABEL[c.from]}→${PLACE_LABEL[c.to]})`).join('、')}${place.firstMeasured.length > 5 ? ' …' : ''}` : ''))
+  }
   lines.push(...formatCheckLedgerLines(health?.checkLedger, health))
   lines.push(...formatAdapterFailureLines(health?.adapterFailures), ...formatConsumerReportLines(health?.consumerReports), ...formatUserFollowupLines(health?.userFollowups))
   lines.push(...formatContextCostLines(health?.contextCost), ...formatMainFolderLagLines(health?.mainFolderLag))
@@ -1098,6 +1126,14 @@ export function formatDefenseHealthLines(health) {
     const tracked = item.trackedBy === null ? '待辦讀不到,證明不了有人在處理 —— release:auto 不合併'
       : item.trackedBy.length ? `處理中:${item.trackedBy.join('、')}` : `沒有未結待辦的 evidence 有一條整條等於「${item.key}」—— release:auto 不合併;補宣告 / 判完那份規則檔,或在未結待辦的 evidence 寫那一條鍵`
     lines.push(`   ${item.trackedBy?.length ? '🔴' : '🚫'} 規則出處欠債 ${item.id} 到期日 ${item.expires} 已過:${tracked}`)
+  }
+  const quota = health?.implementsDueQuota
+  if (quota === null) lines.push('   ⚠️ 規則出處欠債每版進度:量不到(origin/main / 這條分支的 scripts/data/gate-reachability-baseline.json 或上一版發布日讀不到;只印不擋)')
+  else if (quota) {
+    const pace = quota.cleared > 0 ? `照這一版的速度還要約 ${Math.ceil(quota.remaining / quota.cleared)} 版` : '這一版沒清,照這速度清不完'
+    lines.push(`   ⓘ 規則出處欠債每版進度(只印不擋;期限是各筆到期日):剩 ${quota.remaining} 個單位(未宣告的防線 / 閘 / 抄值各 1、還沒判的規則段每段 1)${quota.remainingUnknown.length ? `、另 ${quota.remainingUnknown.length} 份檔沒記段數` : ''};這一版(${quota.since} 發布之後 ${quota.elapsed} 天)清掉 ${quota.cleared}、參考配額 ${quota.quota}${quota.met ? '' : '(落後)'};最早到期 ${quota.earliestDue ?? '—'};${pace}`)
+    if (quota.baseUnknown.length) lines.push(`      合併基底沒記段數、這一版不列入配額:${quota.baseUnknown.length} 份規則檔`)
+    if (quota.uncredited.length) lines.push(`      名單少了、程式這一版卻沒改過(不算清掉):${quota.uncredited.join('、')}`)
   }
   const frozenDue = health?.frozenListDue
   if (frozenDue === null) lines.push('   🚫 凍結名單到期:量不到(failure-class-registry.json frozenListDue 讀不到;鍵 defense-health/unmeasured/frozen-list-due)')
@@ -1392,6 +1428,11 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   let debtBaseline = null
   try { debtBaseline = readImplementsDebt() } catch { debtBaseline = null }
   health.implementsDue = implementsDueFindings({ baseline: debtBaseline, today: now.toISOString().slice(0, 10), backlogItems })
+  {
+    const { base: debtBase, baseState: debtBaseState } = listPair(FROZEN_LIST_FILES[0])
+    const diff = git(['diff', '--name-only', 'origin/main...HEAD'])
+    health.implementsDueQuota = implementsDueQuota({ base: debtBaseState === 'read' ? debtBase : null, head: debtBaseline, today: now.toISOString().slice(0, 10), since: tagDates?.at(-1)?.date ?? null, changedFiles: diff?.ok ? new Set(diff.stdout.split('\n').map((line) => line.trim()).filter(Boolean)) : null, version })
+  }
   let failureRegistry = null
   try { failureRegistry = readFailureRegistry() } catch { failureRegistry = null }
   health.frozenListDue = frozenListDueFindings({ registry: failureRegistry, today: now.toISOString().slice(0, 10), backlogItems, readText: readRepoText })
@@ -1957,7 +1998,8 @@ export function readCiCost({ repository, ciWorkflowFile = 'ci.yml', githubBatch,
  * 合回點的 CI 成本(0.1.0-beta.167 S5;work-process.md「合回點」每個合回點記一次實測 —— 寫入者 scripts/tools/agent-token-readback.mjs --record,
  * 讀者 classifyMergePoints 的趨勢與各包規劃):這個合回點讀回的那一輪 CI(--ci-run)每個 job 的機器分鐘。跟 readCiCost 同一支 ciJobCost 算
  *(job 鍵、matrix 各格合成一個、略過 skipped 與彙整 job 都同一套),只是那一輪是這條分支的 PR CI、不是 main;擋下次數不讀(catches null)。
- * I/O(githubBatch / git 注入)。回 { ok: true, cost(ciJobCost 的結果), headSha, jobs(GitHub jobs[],本機對 CI 秒數用), doc } 或 { ok: false, reason }。
+ * I/O(githubBatch / git 注入)。回 { ok: true, cost(ciJobCost 的結果), headSha, attempt(GitHub run_attempt;只重跑紅的那一次 ≥ 2,讀不到 = null),
+ * jobs(GitHub jobs[],本機對 CI 秒數用), doc } 或 { ok: false, reason }。
  */
 export function readRunJobCost({ repository, runId, githubBatch, git, ciWorkflowFile = 'ci.yml', readCiDocsAt = null }) {
   if (!/^\d+$/.test(String(runId ?? ''))) return { ok: false, reason: `run id「${runId ?? ''}」不是數字` }
@@ -1975,7 +2017,7 @@ export function readRunJobCost({ repository, runId, githubBatch, git, ciWorkflow
   const doc = docs.get(sha)
   if (!doc?.jobs) return { ok: false, reason: `run ${runId} 那一版(${sha.slice(0, 12) || '?'})的 ${ciWorkflowFile} 讀不到,job 鍵還原不了` }
   const cost = ciJobCost({ runs: [{ id: run.id, headSha: sha, jobs, doc }], catches: null })
-  return cost.ok ? { ok: true, cost, headSha: sha, jobs, doc } : { ok: false, reason: cost.reason }
+  return cost.ok ? { ok: true, cost, headSha: sha, attempt: Number.isInteger(run.run_attempt) ? run.run_attempt : null, jobs, doc } : { ok: false, reason: cost.reason }
 }
 
 const roundMinutes = (value) => (Number.isFinite(value) ? Math.round(value * 100) / 100 : null)

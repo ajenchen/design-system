@@ -32,7 +32,7 @@ const githubPublisher = readFileSync('scripts/tools/release-github-release.mjs',
 const bomBuilder = readFileSync('scripts/tools/build-release-bom.mjs', 'utf8')
 const npmReadback = readFileSync('scripts/tools/release-npm-readback.mjs', 'utf8')
 
-// 0.1.0-beta.164 hotfix(BL-514 規格核對必修):打包 → 八格 matrix 共用安裝驗證 → npm 發布 → GitHub Release,拆成五個 job
+// 0.1.0-beta.164 hotfix(BL-514 規格核對必修):打包 → matrix 共用安裝驗證(0.1.0-beta.166 起四格)→ npm 發布 → GitHub Release,拆成五個 job
 //(形狀與兩面由 scripts/gates/static/audit-workflow-security.mjs WF-RELEASE-* 與 scripts/tests/test-workflow-security.mjs 守)。
 test('release is a protected-default five-job workflow', () => {
   assert.match(workflow, /on:\n  repository_dispatch:\n[\s\S]*types: \[stage-protected-release\]/)

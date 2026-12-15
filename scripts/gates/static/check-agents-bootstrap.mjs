@@ -225,10 +225,17 @@ try {
 // 2026-12-15 BL-496(0.1.0-beta.166)釘回實量 81,467 → 78,940(−2,527;改前實量 81,458):AGENTS.md「# Git / release canonical」只留第一句與一句指向,
 // 五步表、1.5 發版同意(含 user 原話)、公開入口、禁止清單逐字搬到 skills/standard-release/SKILL.md(用到才讀;合併前缺同意收據由 release:auto 機械擋)。
 // A1 鏈 32,699 → 30,181 / 32,768。實量表與其餘段落「先量再判」在出處檔。
+// 2026-12-15 合回點:govdocs(v16 +470)與 tokens(BL-496 −2,527)都合進 pkg/b166 後實量 79,419,釘回實量。
 // 2026-12-15 合回點:tokens(BL-496 −2,527)、govdocs(v16 +470)、relflow(v17 +384)都合進 pkg/b166 後實量 79,803,釘回實量。
-// 2026-12-15 quotes 包(0.1.0-beta.167 v19)合進 9cc61f02 後實量 79,803 → 80,814(+1,011;work-process.md 第 1、2、6 點與合回點,細節改指向 schema 與 merge-point 檔頭),釘回實量。
-// @value-source: governance/planning/2026-12-15-work-process-evidence-v19.md 「**quotes 包合進 pkg/b166 9cc61f02 後開場固定載入上限 = 80814 bytes**」
-const OPENING_FILES_MAX_BYTES = 80_814
+// 2026-12-15 0.1.0-beta.167 placement 包明改 78,940 → 81,081(+2,141 = work-process.md 9,565 → 11,706):v18「本機檢查」整段改寫(全盤稽核 C2 / S1:
+// 只有一種說法、先判有無 CI、照實測分本機 / GitHub、量不到列沒量到、使用端 5 項、一次合一包時不另交收據、DS 專用句同一行標「DS repo 專用」、
+// 還原 v5 的 axe 那一句),「合回點」一句加派工前查手寫檔交集與交件前先合最新 HEAD,版本紀錄一列(BL-322;先縮過一次 −113)。實量在出處檔第 8 節。
+// 2026-12-16 placement 包合進整合分支 70e9ccac(govdocs v16 +476)後實量 81,560;規格核對必修 2 / 3(work-process.md 分工清單補兩項、
+// 合回點與依據 v18 那一行標「DS repo 專用」,+429)後實量 81,989,釘回實量(出處檔第 8 節)。
+// 2026-12-16 placement 包(v18)合進已含 relflow(v17)的整合分支 f8c8f66c 後實量 82,385(+396 = relflow 的 work-process.md 增量),釘回實量(出處檔第 8 節最後一段)。
+// 2026-12-16 quotes 包(v19)合進已含 relflow(v17)、placement(v18)的整合分支 bf9a3878 後實量 83,396(+1,011 = 本包 work-process.md 第 1、2、6 點與合回點、版本紀錄一列),釘回實量。
+// @value-source: governance/planning/2026-12-15-work-process-evidence-v19.md 「**合回點(0.1.0-beta.167 pkg/b166,quotes v19 合進已含 relflow v17、placement v18 的整合分支 bf9a3878 後)開場固定載入上限 = 83396 bytes**」
+const OPENING_FILES_MAX_BYTES = 83_396
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
   ? fs.readdirSync(RULES_DIR).filter((name) => name.endsWith('.md')).sort().filter((name) => {

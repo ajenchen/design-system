@@ -1,7 +1,8 @@
 /**
  * @implements infra/governance/release-workflow.json#steps.id=pr-checks.completion 「exact-head-full-ci-green」 sha:ca325e8b8d74
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」 sha:742bc69dd951
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」 sha:63865901f89a
  * @implements-reviewed 2026-12-15: 「合回點」v17 把合併前全套的判法從規則句拿掉、改成只引本檔(全盤稽核 167 P7 / C3);本檔本來就是判定,判法不用改。
+ * @implements-reviewed 2026-12-16: 合回 placement(v18)後「合回點」共用檔那一句加「交件前先合整合分支最新 HEAD」與「派工前查各包手寫檔交集(有就串行派或併包)」(BL-322,判定在 merge-point.mjs --overlap);本檔引的「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」一字未改,判定不用改
  * @implements-reviewed 2026-12-15: 「合回點」v19 加了「每個合回點把各包草稿的 `goalAlignment` 彙成一張包 × 目標表」與搬段落的落地處例外(0.1.0-beta.167 quotes 包);本檔引的「怎樣算過只住」那句沒變,判法不用改。
  * 合併前 exact head 一定要有一次「全套」CI 綠(BL-340,2026-12-09;0.1.0-beta.167 起「全套」= 全部跑過,或合併前那一輪略過的 job
  *   在比較基準 main 那一輪 push CI 都 success 的等價證據,見下「合併前那一輪」)—— release:auto 的 pr-checks 完成條件 exact-head-full-ci-green

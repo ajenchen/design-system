@@ -16,6 +16,7 @@
  *   - token 檔裡沒定義的色名 → 畫面上 var() 失效(字色、框色照繼承,底透明),兩個不同的未定義色名彼此算同色 —— 畫出來確實一樣
  * 量不了的寫法(色名不是字面字串、hue 列的 callback 沒經 CAT_SUBTLE_TOKENS)→ 儀器失效,exit 2,不是通過。
  *
+ * @implements packages/design-system/ds-canonical/skills/story-writing/references/anatomy-standard.md#設計規格品質規則 「淺色與深色展開到底都必須是不同的顏色」 sha:7f34960a5ec6
  * @gate-contract
  *   保證: 結構圖同一列裡,作者用不同色名(或色相)標的零件,畫出來的字色與底色真的不同(淺色、深色都是)
  *   紅: 任一列有兩個不同色名在淺色或深色展開成同一組顏色 → 指名檔案:行號、兩個色名與展開結果,exit 1;

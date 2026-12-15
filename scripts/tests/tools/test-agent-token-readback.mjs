@@ -11,9 +11,10 @@ import {
   buildMergeEntry, ciHeadVerdict, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, parseBudgetLine, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
   backlogIdsOf, capsProblems, mergeStops, summarizeStops,
   CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, summarizeContextCost,
-  ciCostProblems, formatMergePointCiCost, readMergePointCiCost,
+  ciCostProblems, formatMergePointCiCost, readMergePointCiCost, receiptFilesOf,
 } from '../../tools/agent-token-readback.mjs'
 import { classifyMergePoints } from '../../lib/defense-health.mjs'
+import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, stepKey } from '../../lib/check-placement.mjs'
 
 const usageLine = (id, at, usage, extra = {}) => JSON.stringify({
   type: 'assistant', timestamp: at, message: { id, model: 'claude-opus-5-5', role: 'assistant', usage: { input_tokens: usage[0], output_tokens: usage[1], cache_read_input_tokens: usage[2], cache_creation_input_tokens: usage[3], service_tier: 'standard' } }, ...extra,
@@ -212,6 +213,8 @@ test('合回點一筆 + 形狀驗證:找不到對話紀錄的包 → token 量�
   assert.match(validateLedger({ schemaVersion: 1, merges: [badCi] }).join('\n'), /firstReadback/)
   assert.match(validateLedger({ schemaVersion: 1, merges: [entry, entry] }).join('\n'), /重複/)
   assert.deepEqual(validateLedger({ merges: [] }), ['不是 { schemaVersion: 1, merges: [] }'])
+  // 帳本的本機秒數只住 ciCost.local(placement 規格核對必修 1):另開 placement 欄 → 不寫
+  assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, placement: { local: { 'A › x': [2.5, 3.5] }, receipts: 2 } }] }).join('\n'), /merges\[0\]\.placement:帳本的本機秒數只住 ciCost\.local/)
 })
 
 test('S5 合回點的 CI 成本:合回前 = 上一個合回點記的那一輪,沒有才用 main 中位數;收據 stepSeconds 對 CI 同一步;讀不到記 unmeasured、照樣寫;形狀錯不寫;趨勢印機器分鐘', () => {
@@ -235,13 +238,30 @@ test('S5 合回點的 CI 成本:合回前 = 上一個合回點記的那一輪,�
   })
   const git = () => ({ ok: false, stdout: '' })
   // 這一版第一個合回點:合回前 = main 最近綠的幾輪中位數
-  const first = readMergePointCiCost({ ledger: { merges: [] }, runId: '9', receipt: { head: sha, stepSeconds: [{ job: 'lint', step: 'Run lint', seconds: 90, status: 'OK' }] }, repository: 'o/r', githubBatch, git })
+  const first = readMergePointCiCost({ ledger: { merges: [] }, runId: '9', receipts: [{ head: sha, stepSeconds: [{ job: 'lint', step: 'Run lint', seconds: 90, status: 'OK' }] }], repository: 'o/r', githubBatch, git })
   assert.deepEqual(first.unmeasured, [])
   assert.deepEqual(first.after, { basis: 'merge-point-run', runIds: ['9'], wallMinutes: 10, machineMinutes: 14, jobs: { lint: 4, unit: 10 } })
   assert.deepEqual([first.before.basis, first.before.jobs], ['main-median', { lint: 3, unit: 12 }])
   assert.deepEqual(first.delta.jobs.map((row) => [row.key, row.delta]), [['unit', -2], ['lint', 1]])
-  assert.deepEqual([first.local.matched, first.local.localSeconds, first.local.ciSeconds, first.local.ratio], [1, 90, 120, 0.75])
+  // 本機那一半只有這一處(ciCost.local):seconds 給 check-placement、vsCi 對 CI 同一步
+  assert.deepEqual([first.local.receipts, first.local.heads, first.local.seconds], [1, [sha], { [stepKey('lint', 'Run lint')]: [90] }])
+  assert.deepEqual([first.local.vsCi.matched, first.local.vsCi.localSeconds, first.local.vsCi.ciSeconds, first.local.vsCi.ratio], [1, 90, 120, 0.75])
   assert.deepEqual(ciCostProblems(first), [])
+  // 幾張收據:seconds 每張一個樣本;vsCi 每一步先各張加總(拆成本包 / 跨包兩筆的合回一步)再取中位數 —— 不是把各包秒數相加
+  const two = readMergePointCiCost({ ledger: { merges: [] }, runId: '9', receipts: [
+    { head: sha, stepSeconds: [{ job: 'lint', step: 'Run lint', seconds: 60, status: 'OK' }, { job: 'lint', step: 'Run lint', part: 'cross', seconds: 40, status: 'OK' }] },
+    { localChecks: { head: 'b'.repeat(40), stepSeconds: [{ job: 'lint', step: 'Run lint', seconds: 120, status: 'FAIL' }] } },
+  ], repository: 'o/r', githubBatch, git })
+  assert.deepEqual(two.local.seconds, { [stepKey('lint', 'Run lint')]: [60, 120], [stepKey('lint', 'Run lint', 'cross')]: [40] })
+  assert.deepEqual([two.local.receipts, two.local.heads, two.local.vsCi.localSeconds], [2, [sha, 'b'.repeat(40)], 110])
+  assert.deepEqual(ciCostProblems(two), [])
+  // 合回後那一輪是重跑紅的(run_attempt 2)→ after.attempt = 2;合回前搬上一筆時不帶 attempt
+  runs[9].run.run_attempt = 2
+  const rerun = readMergePointCiCost({ ledger: { merges: [] }, runId: '9', repository: 'o/r', githubBatch, git })
+  delete runs[9].run.run_attempt
+  assert.equal(rerun.after.attempt, 2)
+  assert.equal(readMergePointCiCost({ ledger: { merges: [{ id: 'r0', ciCost: rerun }] }, runId: '9', repository: 'o/r', githubBatch, git }).before.attempt, undefined)
+  assert.match(ciCostProblems({ ...first, before: { ...first.before, attempt: 1 } }).join('\n'), /ciCost\.before\.attempt 只有 after 有/)
   // 第二個合回點:合回前 = 上一個合回點記的那一輪,不再讀 main
   requested.length = 0
   const second = readMergePointCiCost({ ledger: { merges: [{ id: 'r1', ciCost: first }] }, runId: '9', repository: 'o/r', githubBatch, git })
@@ -249,7 +269,7 @@ test('S5 合回點的 CI 成本:合回前 = 上一個合回點記的那一輪,�
   assert.ok(!requested.some((path) => path.includes('branch=main')), '有上一個合回點就不讀 main')
   assert.equal(second.local, null, '沒給收據 = 不比')
   // 讀不到:run 不存在 → after null、照樣回(寫入者照記這一筆);舊收據沒有 stepSeconds → 量不到
-  const missing = readMergePointCiCost({ ledger: { merges: [] }, runId: '404', receipt: { head: sha }, repository: 'o/r', githubBatch, git })
+  const missing = readMergePointCiCost({ ledger: { merges: [] }, runId: '404', receipts: [{ head: sha }], repository: 'o/r', githubBatch, git })
   assert.equal(missing.after, null)
   assert.equal(missing.delta, null)
   assert.ok(missing.unmeasured.some((reason) => /合回後\(run 404\)/.test(reason)), missing.unmeasured.join('\n'))
@@ -264,9 +284,28 @@ test('S5 合回點的 CI 成本:合回前 = 上一個合回點記的那一輪,�
   assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [buildMergeEntry(base).entry] }), [], '舊紀錄 / 沒讀 CI(ciCost null)仍收')
   assert.match(validateLedger({ schemaVersion: 1, merges: [buildMergeEntry({ ...base, ciCost: { ...first, after: { ...first.after, basis: 'guess' } } }).entry] }).join('\n'), /ciCost\.after/)
   assert.match(validateLedger({ schemaVersion: 1, merges: [buildMergeEntry({ ...base, ciCost: { ...first, unmeasured: 'x' } }).entry] }).join('\n'), /ciCost\.unmeasured/)
+  assert.match(validateLedger({ schemaVersion: 1, merges: [buildMergeEntry({ ...base, ciCost: { ...first, local: { ...first.local, seconds: { x: [] } } } }).entry] }).join('\n'), /ciCost\.local\.seconds「x」要是非空的秒數陣列/)
+  assert.match(validateLedger({ schemaVersion: 1, merges: [buildMergeEntry({ ...base, ciCost: { ...first, local: { ...first.local, timings: [] } } }).entry] }).join('\n'), /ciCost\.local 不認得的欄位「timings」/, '本機秒數只有一欄')
+  // 寫入者 → 讀者(check-placement)同一份:--record 寫的這一筆,分工判定讀得到 CI 那一輪與本機秒數(必修 1 的兩面對照:讀法改回猜的形狀 → 這幾行紅)
+  assert.deepEqual(ledgerCiRound(entry), { runId: '9', attempt: null, wallSeconds: 600 })
+  const measured = measurementsOf([entry])
+  assert.deepEqual([measured.ciReadable, measured.threshold?.seconds, measured.local.get(stepKey('lint', 'Run lint'))?.seconds], [true, 600, 90])
+  assert.equal(classifyStep({ key: stepKey('lint', 'Run lint') }, measured).place, LOCAL, '本機 90 秒 ≤ 那一輪 600 秒 → 本機')
+  assert.equal(measurementsOf([buildMergeEntry({ ...base, ciCost: rerun }).entry]).threshold, null, '只有重跑紅的那一輪(attempt 2)→ 門檻量不到')
   // 讀者:趨勢帶這一點的 CI 機器分鐘與同 job 的差
   const trend = classifyMergePoints({ schemaVersion: 1, merges: [{ ...entry, packages: [{ ...entry.packages[0], tokens: { input: 1, output: 2, cacheRead: 3, cacheWrite: 4 } }] }] }, { branchMerges: [] }).trend[0]
   assert.deepEqual([trend.ciMachine, trend.ciSameJobsDelta], [14, -1])
+})
+
+test('--record 讀收據:--receipts 一張或幾張、--receipt 是單張的寫法(relflow 合回後兩種都收);兩個一起給、只寫旗標 → 不寫', () => {
+  assert.deepEqual(receiptFilesOf({}), { files: [], problem: null }, '沒給 = 不讀收據(本機那一半照舊記量不到)')
+  assert.deepEqual(receiptFilesOf({ receipts: 'a.json, b.json' }), { files: ['a.json', 'b.json'], problem: null })
+  assert.deepEqual(receiptFilesOf({ receipt: 'a.json' }), { files: ['a.json'], problem: null }, '單張寫法 = 只給一張的 --receipts')
+  assert.deepEqual(receiptFilesOf({ receipt: 'a.json' }), receiptFilesOf({ receipts: 'a.json' }))
+  assert.match(receiptFilesOf({ receipt: 'a.json', receipts: 'b.json' }).problem, /擇一/, '兩個一起給:同一張可能被算兩次')
+  assert.deepEqual(receiptFilesOf({ receipt: 'a.json', receipts: 'b.json' }).files, [])
+  assert.match(receiptFilesOf({ receipt: true }).problem, /要用 = 接檔名/)
+  assert.match(receiptFilesOf({ receipts: true }).problem, /要用 = 接檔名/)
 })
 
 test('BL-NEW-4 --ci-head:CI 那一輪跑在 PR head、tree 與合回點 head 逐字相同 → 記那一輪(不必為記帳再推一輪);tree 差一個字元 / 讀不到 → 不寫', () => {

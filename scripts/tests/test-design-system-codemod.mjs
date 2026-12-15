@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「消費端升版讀已裝套件裡的帳本、跑 `npx qijenchen-ds-codemod upgrade`(自動改帶 `fix` 的條目」 sha:3ce53075d610
+// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「消費端升版讀已裝套件裡的帳本、跑 `npx qijenchen-ds-codemod upgrade`(自動改帶 `fix` 的條目」 sha:e9379175a524
+// @implements-reviewed 2026-12-15: 相容政策段這版(0.1.0-beta.166,BL-525)加了「**`fix` 的修法**」一行(7 種,與 LEDGER_FIX_OPS 相同,閘 NC3 比對)、規則 3 改成「外部套件(Radix / TanStack)自己改的名字不是 DS 的舊名」、新增「4. **升級路徑**」(其中「**這一版自帶的升級程式之後能把它建的專案升到下一版**」由共用安裝驗證全新回合的前進實作);codemod 本來就認這 7 種、升版讀帳本的做法沒變,判定不用改
 // @implements-reviewed 2026-12-15: 相容政策段這版加的是規則 1 的「外部套件換大版的宣告」一條(「`externalMajors`」「有沒有 `fix` 都要寫」);本檔同一個 commit 加了只認 externalMajors 的對照組(第三波),引文那一句沒變
 // 消費端升版指令(packages/design-system/tools/codemods)的對照組。
 // 每種 fix op(rename-prop / rename-export / rename-token / add-column-meta / replace-import / add-type-argument / remove-option-keys)一組:合成「已裝的 DS 套件」(型別 + 帳本)與用舊寫法的消費端,

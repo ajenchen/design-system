@@ -682,6 +682,9 @@ export async function runGovernanceSetup({
     return {
       root,
       steps: ['verified-exact-npm-runtime', 'locked-install', 'exact-npm-signature-audit', 'high-vulnerability-audit', 'installed-hooks-off-check'],
+      // checker 驗過的那棵 git 看得到的樹(runInstalledGovernanceCheck 跑完斷言沒變);CLI 印成收據,
+      // 讓呼叫端判「同一棵樹已驗過、governance:check 不必重跑」(BL-541;registry-install-verification.mjs governanceCheckAlreadyVerified)
+      checkedWorktree: { digest: callerWorktree.digest, indexSha256: callerWorktree.indexSha256 },
       toolchain: dependencies.toolchain,
     }
   })
@@ -719,6 +722,7 @@ if (isMain) {
         ? 'dependency setup'
         : 'installed check'
     console.log(`✅ provider-neutral governance ${label} verified:${result.root}`)
+    if (args.length === 0) console.log(`steps=${result.steps.join(',')}\nworktree=${result.checkedWorktree.digest} index=${result.checkedWorktree.indexSha256}`)
   } catch (error) {
     console.error(`❌ provider-neutral governance setup failed:${error.message}`)
     process.exit(1)

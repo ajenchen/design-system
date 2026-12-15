@@ -31,6 +31,13 @@
  *       沒落到的片段逐句列出、紅。被指到的段不吃 ruleCoveragePending 的豁免。
  *   (j) 絆線(字面代理):規則檔裡寫「由 `scripts/x.mjs` … 產生」的句子,x 要有 @takes-over 指到那一行所在的段(或上層);沒有 → 紅。
  *       只抓得到「規則明寫由某支腳本產生」這一型,沒明寫的靠每版覆蓋核對 A 題。
+ *   (k) 改到就要判、(l) 改到的句子要有著落(rule-placement.md「規則出處的存量」;judgeChangedRules):PR 改到的規則單位在
+ *       ruleCoveragePending 名單上的檔也要有著落;有宣告的單位裡改到的每一句要被引文 / textOnlyRules quote / reviewed 引文蓋到,或該段列 rest。
+ *       半守的句子分四類印成讀數(unguardedSentences),既有、沒改到的不擋。
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量 「在 `ruleCoveragePending` 名單上的檔也不豁免」 sha:79f035106f43
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量 「四種都沒有 → 紅並指名那一句」 sha:79f035106f43
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量 「段數由 `--update-baseline` 算進 `units`,不手填」 sha:79f035106f43
+ * @implements-reviewed 2026-12-16: 存量這一節只把「每版配額」改成「每版進度」(只印、不擋合併,期限只有到期日);本檔守的改到就要判、改到的句子要有著落、段數不手填三句字沒變,判定不用改
  *
  * 指令:
  *   node scripts/lib/implements-trace.mjs --who=<canonical 檔>[#<段>]     誰實作這條規則
@@ -45,7 +52,7 @@ import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from './direct-run.mjs'
 import { scriptPathsByName } from './script-placement.mjs'
-import { uncoveredSentences } from './sentence-segments.mjs'
+import { hasWords, splitSentences, uncoveredSentences } from './sentence-segments.mjs'
 
 /** canonical 檔的範圍(任務規格:AGENTS.md、ds-canonical/rules|references|skills、*.spec.md、infra/governance 的 contract 檔)。 */
 export const CANONICAL_PATTERNS = [
@@ -385,36 +392,221 @@ export const AUTO_MAINTAINED_HEADING = /^被引用\(auto-maintained/
  * @returns {{ units: {ref, file, kind}[], uncovered: string[] }}
  */
 export function ruleCoverage(ruleFiles, read, coveredRefs, textOnlyRefs = new Set()) {
+  const { units, missing } = ruleUnits(ruleFiles, read, coveredRefs, textOnlyRefs)
+  return { units: units.map(({ ref, file, kind }) => ({ ref, file, kind })), uncovered: [...missing, ...units.filter((u) => !u.by).map((u) => u.ref)] }
+}
+
+/**
+ * 反方向的單位與它的著落(ruleCoverage、(k)(l) 改到就要判、半守句數共用這一份,不各算一次)。
+ * 單位 = 標題自己的文字(到下一個任何級標題,扣掉 M-rule 列)/ 每一列 M-rule;own = 單位自己的文字(同 ownSection)。
+ * by = 'implements'(有宣告實作它或它的上層標題;列只認指到那一列的)/ 'textOnly'(textOnlyRefs 指到這一段自己)/ null(沒著落)。
+ * @returns {{ units: { ref, file, kind, start, ownEnd, own, by }[], missing: string[] }}
+ */
+export function ruleUnits(ruleFiles, read, coveredRefs, textOnlyRefs = new Set()) {
   const units = []
-  const uncovered = []
+  const missing = []
   for (const { file, section } of ruleFiles) {
     const text = read(file)
-    if (text === null) { uncovered.push(`${file}(檔案不存在)`); continue }
+    if (text === null) { missing.push(`${file}(檔案不存在)`); continue }
     const outline = markdownOutline(text)
     const scope = section ? markdownRange(text, section) : { start: 0, end: outline.lines.length }
-    if (!scope) { uncovered.push(`${file}#${section}(段落不存在)`); continue }
+    if (!scope) { missing.push(`${file}#${section}(段落不存在)`); continue }
     const resolve = (refs, textOnly) => [...refs].filter((ref) => ref.startsWith(`${file}#`)).map((ref) => ({ ref, textOnly, range: markdownRange(text, ref.slice(file.length + 1)) })).filter((x) => x.range)
-    const ranges = [...resolve(coveredRefs, false), ...resolve(textOnlyRefs, true)]
+    const implRanges = resolve(coveredRefs, false)
+    const textRanges = resolve(textOnlyRefs, true)
     const rowLines = new Set(outline.rows.map((r) => r.start))
     for (const h of outline.headings) {
       if (h.start < scope.start || h.start >= scope.end) continue
       // add-reciprocal-pointers.mjs 自動維護的「被引用」清單不是規則(內容只取決於誰指向本檔;同 _size_budget.sh 量手寫量時扣掉它)
       if (AUTO_MAINTAINED_HEADING.test(h.title.trim())) continue
-      const own = outline.lines.slice(h.start + 1, h.ownEnd).filter((line, i) => !rowLines.has(h.start + 1 + i))
-      if (!own.some((line) => line.trim() && !/^\s*<!--.*-->\s*$/.test(line))) continue
-      const ref = `${file}#${h.title.trim()}`
-      units.push({ ref, file, kind: 'heading' })
-      const covered = ranges.some(({ range, textOnly }) => range.kind !== 'row' && (textOnly ? range.start === h.start : range.start <= h.start && h.ownEnd <= range.end))
-      if (!covered) uncovered.push(ref)
+      const ownLines = outline.lines.slice(h.start, h.ownEnd).filter((line, i) => !rowLines.has(h.start + i))
+      if (!ownLines.slice(1).some((line) => line.trim() && !/^\s*<!--.*-->\s*$/.test(line))) continue
+      const encloses = ({ range }) => range.kind !== 'row' && range.start <= h.start && h.ownEnd <= range.end
+      const by = implRanges.some(encloses) ? 'implements' : textRanges.some(({ range }) => range.kind !== 'row' && range.start === h.start) ? 'textOnly' : null
+      units.push({ ref: `${file}#${h.title.trim()}`, file, kind: 'heading', start: h.start, ownEnd: h.ownEnd, own: ownLines.join('\n'), by })
     }
     for (const r of outline.rows) {
       if (r.start < scope.start || r.start >= scope.end) continue
-      const ref = `${file}#${r.id}`
-      units.push({ ref, file, kind: 'row' })
-      if (!ranges.some(({ range }) => range.kind === 'row' && range.start === r.start)) uncovered.push(ref)
+      const at = ({ range }) => range.kind === 'row' && range.start === r.start
+      const by = implRanges.some(at) ? 'implements' : textRanges.some(at) ? 'textOnly' : null
+      units.push({ ref: `${file}#${r.id}`, file, kind: 'row', start: r.start, ownEnd: r.end, own: outline.lines[r.start], by })
     }
   }
-  return { units, uncovered }
+  return { units, missing }
+}
+
+// ── 改到就要判(k)與改到的句子要有著落(l);半守的句子(rule-placement.md「規則出處的存量」)──
+/** 一個單位的句子(splitSentences;標題行、整行 HTML 註解不算,只留有字的)。比對前先做 scriptPathInvariant(腳本搬子資料夾不是規則改了)。 */
+export function unitSentences(own) {
+  return splitSentences(String(own ?? '').split('\n').filter((line) => !/^\s*#{1,6}\s/.test(line) && !/^\s*<!--.*-->\s*$/.test(line)).join('\n')).filter(hasWords)
+}
+const squashInv = (text) => squash(scriptPathInvariant(text))
+
+/**
+ * PR 改到的規則單位:改到的規則檔(changedFiles)裡,每個單位這次新寫 / 改寫的句子 = 在合併基底那一份整檔找不到的句子
+ * (只改空白、搬位置、腳本搬子資料夾都不算)。readBase(檔) = null → 新檔,整份都算改到。
+ * 刪句這裡看不到(只找新寫的句子),只有兩種段看得到:有宣告實作的段(@implements,(a) 的整段雜湊)與列了 textOnlyRules 的段(它的 sha)。
+ * ruleCoveragePending 名單檔裡還沒判的段(沒宣告、也沒列 textOnlyRules),刪掉整句、或刪掉條件子句(剩下的字仍在基底那一句裡),
+ * (k) 目前都看不到 —— 盲點記在 BL-311 evidence(167 ssot311 修正)。
+ * @param {{ ref, file, kind, start, ownEnd, own, by }[]} units  ruleUnits 的結果
+ * @returns {{ unit, sentences: string[] }[]}
+ */
+export function changedRuleUnits(units, readBase, changedFiles) {
+  const baseCache = new Map()
+  const baseOf = (file) => { if (!baseCache.has(file)) { const text = readBase(file); baseCache.set(file, text === null || text === undefined ? null : squashInv(text)) } return baseCache.get(file) }
+  const out = []
+  for (const unit of units) {
+    if (!changedFiles.has(unit.file)) continue
+    const base = baseOf(unit.file)
+    const sentences = unitSentences(unit.own).filter((sentence) => base === null || !base.includes(squashInv(sentence)))
+    if (sentences.length) out.push({ unit, sentences })
+  }
+  return out
+}
+
+/** markdownRange 的快取(同一份檔、同一個定位只解析一次;半守句數要對每個單位查每條宣告)。 */
+export function rangeCache(read) {
+  const cache = new Map()
+  return (file, anchor) => {
+    const key = `${file}\0${anchor}`
+    if (!cache.has(key)) { const text = read(file); cache.set(key, text === null ? null : markdownRange(text, anchor)) }
+    return cache.get(key)
+  }
+}
+
+/**
+ * 一個單位的引文片段:fragments 裡指到這個單位或它的上層(列只認指到那一列的)的引文。
+ * @param {{ file, anchor, quote }[]} fragments  @implements 宣告、textOnlyRules quote(textOnlyFragments)、reviewed 引文(reviewedFragments)都是這個形狀
+ */
+export function unitFragments(unit, fragments, rangeOf) {
+  const encloses = (anchor) => {
+    const range = rangeOf(unit.file, anchor)
+    if (!range) return false
+    return unit.kind === 'row' ? range.kind === 'row' && range.start === unit.start : range.kind !== 'row' && range.start <= unit.start && unit.ownEnd <= range.end
+  }
+  return fragments.filter((d) => d.file === unit.file && encloses(d.anchor)).map((d) => d.quote)
+}
+
+const refParts = (ref) => { const at = String(ref).indexOf('#'); return { file: String(ref).slice(0, at), anchor: String(ref).slice(at + 1) } }
+/** textOnlyRules 帶 quote 的那幾筆 → { file, anchor, quote }(只有文字、沒有機械面的那一句)。 */
+export function textOnlyFragments(textOnly) {
+  return textOnly.filter((entry) => typeof entry?.quote === 'string' && String(entry.ref ?? '').includes('#')).map((entry) => ({ ...refParts(entry.ref), quote: entry.quote }))
+}
+/**
+ * textOnlyRules 帶 `rest: true` 的那幾筆 → { file, anchor }:「有宣告實作的這一段,引文以外的句子判過、不必另加檢查」(整段一次判,sha 綁這段自己 ——
+ * 這段再改一個字就要重判;rule-placement.md「規則出處的存量」)。
+ */
+export function textOnlyRest(textOnly) {
+  return textOnly.filter((entry) => entry?.rest === true && String(entry.ref ?? '').includes('#')).map((entry) => ({ ...refParts(entry.ref), quote: '' }))
+}
+
+/**
+ * 程式的 @implements-reviewed 理由裡的「」引文 → { file, anchor, quote }(那支程式宣告的每一段各一份):
+ * 理由引出的句子 = 那支檢查的作者在規則改了的當下看過、判定判定不用改的那一句((d) 的產物;這裡只是把它當成「已判」讀,不另立機制)。
+ * @param {{ decls: { file, anchor }[], reviewed: string[] }[]} programs
+ */
+export function reviewedFragments(programs) {
+  return programs.flatMap((program) => {
+    const quotes = (program.reviewed ?? []).flatMap((line) => [...String(line).matchAll(/「([^「」]+)」/g)].map((m) => m[1]))
+    return quotes.length ? program.decls.flatMap((d) => quotes.map((quote) => ({ file: d.file, anchor: d.anchor, quote }))) : []
+  })
+}
+
+const byFileOf = (list) => {
+  const out = new Map()
+  for (const item of list) { if (!out.has(item.file)) out.set(item.file, []); out.get(item.file).push(item) }
+  return out
+}
+
+/**
+ * 有實作宣告的單位裡,每一句的著落(純函式;(l) 與半守句數共用):
+ *   guarded = 落在指到它(或上層)的 @implements 引文(那支檢查守這一句)
+ *   textOnly = 引文沒蓋到、textOnlyRules quote 蓋到,或這段有 rest: true(只有文字,沒有機械面)
+ *   reviewed = 前兩種都沒蓋到、宣告這段的程式在 @implements-reviewed 理由裡引過(看過、判定不用改 —— 沒守)
+ *   unjudged = 三種都沒有(沒人判過這一句)
+ * @returns {Map<string, 'guarded'|'textOnly'|'reviewed'|'unjudged'>}  key = squash(句子);只回傳不是 guarded 的句子
+ */
+export function sentenceStatuses(unit, { decls, textOnly, reviewed, rest = [] }, rangeOf) {
+  // rest 只算列在這一段自己的那筆(不像引文可以由上層蓋到底下):rest 的 sha 只綁它自己那一段,上層的 rest 蓋到底下的段,底下改了也不會要人重判
+  const restJudged = rest.some((r) => r.file === unit.file && (() => { const range = rangeOf(r.file, r.anchor); return Boolean(range) && range.kind === unit.kind && range.start === unit.start })())
+  const keysOf = (fragments) => new Set(uncoveredSentences(unit.own, fragments).map(({ sentence }) => squash(sentence)))
+  const fromDecls = unitFragments(unit, decls, rangeOf)
+  const fromTextOnly = unitFragments(unit, textOnly, rangeOf)
+  const fromReviewed = unitFragments(unit, reviewed, rangeOf)
+  // 下一層沒有多出任何引文 = 結果與上一層相同,不重算(半守讀數每次對全部宣告段跑;2026-12-15 實測加上半守讀數後本閘 user CPU 多約三成,多數段沒有 textOnly / reviewed 引文,不必重算)
+  const a = keysOf(fromDecls)
+  const b = !a.size || restJudged ? a : fromTextOnly.length ? keysOf([...fromDecls, ...fromTextOnly]) : a
+  const c = !a.size || restJudged ? b : fromReviewed.length ? keysOf([...fromDecls, ...fromTextOnly, ...fromReviewed]) : b
+  const out = new Map()
+  for (const key of a) out.set(key, !b.has(key) || restJudged ? 'textOnly' : !c.has(key) ? 'reviewed' : 'unjudged')
+  return out
+}
+
+/**
+ * (k)(l)判 PR 改到的規則單位(純函式)。
+ *   (k) 改到就要判:改到的單位在 ruleCoveragePending 名單上的檔裡也不豁免 —— 沒著落(沒有宣告、沒有 textOnlyRules)→ 紅。
+ *       名單外的檔本來就由 (h) 整份判,這裡不重複報。
+ *   (l) 改到的句子要有著落:有實作宣告的單位(by = implements),改到的每一句的每個字(標點、空白、markdown 記號除外)要落在
+ *       指到它(或上層)的 @implements 引文(守)、textOnlyRules quote(只有文字)或宣告它的程式 @implements-reviewed 理由的「」引文(看過、不用改)裡,
+ *       或這段(或上層)有 textOnlyRules `rest: true`(引文以外的句子判過、不必另加檢查,整段一次判);
+ *       三種都沒有 → 紅並指名那一句。整段只列 textOnlyRules(by = textOnly)的單位不判句:那筆的 sha 綁這段自己,改了就要重判。
+ *       被接手的段(skip:@takes-over 指到的段與它底下)由 (i) 逐句判全段,這裡不重複報。
+ * @param {{ decls, textOnly, reviewed }} fragments  皆為 { file, anchor, quote }[](textOnlyFragments / reviewedFragments)
+ * @returns {{ errors: string[] }}
+ */
+export function judgeChangedRules({ changed, pendingFiles, fragments, read, skip = () => false }) {
+  const errors = []
+  const rangeOf = rangeCache(read)
+  const indexed = { decls: byFileOf(fragments.decls), textOnly: byFileOf(fragments.textOnly), reviewed: byFileOf(fragments.reviewed), rest: byFileOf(fragments.rest ?? []) }
+  const clipped = (text, n = 40) => (text.length > n ? `${text.slice(0, n)}…` : text)
+  for (const { unit, sentences } of changed) {
+    if (skip(unit)) continue
+    if (!unit.by) {
+      if (pendingFiles.has(unit.file)) errors.push(`改到就要判:${unit.ref} 這次改到了(「${clipped(sentences[0])}」),這份檔在 ruleCoveragePending 名單上也不豁免 —— 有檢查在守就在那支檢查宣告 @implements 這一段;只有文字就在 failure-class-registry.json textOnlyRules 加 { ref, sha, reason }`)
+      continue
+    }
+    if (unit.by !== 'implements') continue
+    const statuses = sentenceStatuses(unit, { decls: indexed.decls.get(unit.file) ?? [], textOnly: indexed.textOnly.get(unit.file) ?? [], reviewed: indexed.reviewed.get(unit.file) ?? [], rest: indexed.rest.get(unit.file) ?? [] }, rangeOf)
+    for (const sentence of sentences) {
+      if (statuses.get(squash(sentence)) !== 'unjudged') continue
+      errors.push(`改到的句子要有著落:${unit.ref} 這次改到的「${clipped(sentence)}」沒落在任何 @implements 引文(守)、textOnlyRules quote(只有文字)或宣告這段的程式 @implements-reviewed 理由的「」引文(看過、不用改)—— 擇一把這一整句引出來;引文以外的句子判過、不必另加檢查,就在 textOnlyRules 加 { ref, sha, rest: true, reason }(這段再改就要重判)`)
+    }
+  }
+  return { errors }
+}
+
+/**
+ * 半守的句子(G-11 讀數,純函式):有實作宣告的單位裡,句子照 sentenceStatuses 分四類各幾句。
+ * 不設名單:新的一句由 (l) 擋在改到的當下;既有的那幾類是讀數,印在本閘與 release:status 前先在這裡看得到。
+ * @returns {{ units: number, sentences: number, guarded: number, textOnly: number, reviewed: number, unjudged: number, unjudgedUnits: number, unjudgedByFile: Record<string, number> }}
+ */
+export function unguardedSentences({ units, fragments, read, skip = () => false }) {
+  const rangeOf = rangeCache(read)
+  const indexed = { decls: byFileOf(fragments.decls), textOnly: byFileOf(fragments.textOnly), reviewed: byFileOf(fragments.reviewed), rest: byFileOf(fragments.rest ?? []) }
+  const out = { units: 0, sentences: 0, guarded: 0, textOnly: 0, reviewed: 0, unjudged: 0, unjudgedUnits: 0, unjudgedByFile: {} }
+  for (const unit of units) {
+    if (unit.by !== 'implements' || skip(unit)) continue
+    out.units += 1
+    const total = unitSentences(unit.own).length
+    out.sentences += total
+    const statuses = sentenceStatuses(unit, { decls: indexed.decls.get(unit.file) ?? [], textOnly: indexed.textOnly.get(unit.file) ?? [], reviewed: indexed.reviewed.get(unit.file) ?? [], rest: indexed.rest.get(unit.file) ?? [] }, rangeOf)
+    let notGuarded = 0
+    for (const status of statuses.values()) { out[status] += 1; notGuarded += 1 }
+    out.guarded += Math.max(0, total - notGuarded)
+    const n = [...statuses.values()].filter((s) => s === 'unjudged').length
+    if (n) { out.unjudgedUnits += 1; out.unjudgedByFile[unit.file] = (out.unjudgedByFile[unit.file] ?? 0) + n }
+  }
+  return out
+}
+
+/**
+ * 規則檔各份還沒著落的單位數(G-10;ruleCoveragePending 名單上那幾份逐份數,寫進 baseline implementsDue[coverage:<檔>].units)。
+ * @returns {Record<string, number>}
+ */
+export function pendingUnitCounts(units, pendingFiles) {
+  const out = {}
+  for (const unit of units) if (!unit.by && pendingFiles.has(unit.file)) out[unit.file] = (out[unit.file] ?? 0) + 1
+  return out
 }
 
 // ── 接手不取代(@takes-over;(i)(j))──
@@ -608,10 +800,10 @@ if (isDirectRun(import.meta.url)) {
     const base = JSON.parse(readFileSync(join(ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8'))
     const today = arg('now') ?? new Date().toISOString().slice(0, 10)
     const ids = debtIdsOf(base)
-    const { missing, expired } = judgeDue({ ids, due: base.implementsDue, today })
+    const { missing, expired } = judgeDue({ ids, due: base.implementsDue, today, requireOwner: true })
     console.log(`規則出處欠債到期(${today}):名單 ${ids.length} 筆;過期 ${expired.length} 筆;沒寫到期日 ${missing.length} 筆`)
     for (const { id, expires } of expired) console.log(`  ✗ ${id}:到期日 ${expires} 已過 —— 補 @implements 宣告,或照 rule-placement.md「觸發層級」T6 退場 / 併入既有一列`)
-    for (const id of missing) console.log(`  ✗ ${id}:沒有到期日與清不掉的理由(scripts/data/gate-reachability-baseline.json implementsDue)`)
+    for (const id of missing) console.log(`  ✗ ${id}:沒有到期日、清不掉的理由與 owner(scripts/data/gate-reachability-baseline.json implementsDue)`)
     process.exit(expired.length + missing.length ? 1 : 0)
   }
   const who = arg('who')

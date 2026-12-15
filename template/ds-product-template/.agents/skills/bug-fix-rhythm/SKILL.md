@@ -23,7 +23,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 **目的**:當 session 有 ≥ 2 fixes(常見 visual bug session / user 列 N 條 numbered 規則),走 batch-end-verify rhythm,而非 per-fix verify cycle waste。**M32 split 後 (c)(d)(h1)(h2) 的 home**。
 
 **對齊**:
-- AGENTS.md mindset #6「大原則吸收瑣碎」+ `node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md` M14「對話結論 AUTO integrate」
+- AGENTS.md mindset #6「大原則吸收瑣碎」+ `node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md` M14「對話結論 AUTO integrate」(M14 列裡的計數檔與開場檢查是 DS repo 專用;使用端照產品共同指示「Fix the invariant」那一條把結論落到 owner)
 - Bazel incremental-build / GitHub Actions matrix-batch idiom(per-step incremental = waste,batch-end = canonical)
 - provider-neutral parallel execution canonical
 - Toyota TPS jidoka(per-station per-item verify,不可 skip 任何 item)
@@ -36,7 +36,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 **手動 invoke**:user 明言「批 fix」「一次做完」「跑完再驗」「列規則」
 
-**多代理批次工作**(多包分給不同代理同時實作):流程照 `node_modules/@qijenchen/design-system/ds-canonical/rules/work-process.md`;多代理同時動工才會撞到的原則與對照組做法見 [references/multi-agent-orchestration.md](references/multi-agent-orchestration.md)。
+**多代理批次工作**(多包分給不同代理同時實作):流程照 `node_modules/@qijenchen/design-system/ds-canonical/rules/work-process.md`(DS repo 專用,裡面的待辦、合回與發版工具使用端沒有;使用端照下面這份原則,本機跑範本 CI 跑的那五項 `npm run governance:check`、`npm run typecheck`、`npm run lint:imports`、`npm run build`、`npm run audit:a11y`);多代理同時動工才會撞到的原則與對照組做法見 [references/multi-agent-orchestration.md](references/multi-agent-orchestration.md)。
 
 **不 invoke**(對齊 current provider best practice 小修 skip):
 - 單一 surgical fix(無 numbered rule + 無 cross-component)— per-fix verify 即可

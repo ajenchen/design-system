@@ -855,7 +855,7 @@ test('rejects GitHub release publication without digest readback', () => {
   assert.ok(audit(base, trustedPublisher, githubPublisher).some(finding => finding.rule === 'WF-RELEASE-EVIDENCE'))
 })
 
-// ── 0.1.0-beta.164 hotfix(BL-514 規格核對必修):release.yml 打包 → 八格 matrix 驗證 → 發布 ──────────────────────────
+// ── 0.1.0-beta.164 hotfix(BL-514 規格核對必修):release.yml 打包 → matrix 驗證(0.1.0-beta.166 起四格)→ 發布 ──────────────────────────
 // 兩面:現行 release.yml 綠;拿掉 publish-npm 對驗證 job 的 needs、發布 job 自己重新打包、matrix 少一格、驗證格拿到 id-token → 各自指名紅。
 // 「拿掉 needs」同時讓 GOV-NPM-PUBLISH-001(auditNpmPublishVerification,同一支判定)紅:見下方 DS release 那幾題。
 const releaseVerifyNeeds = '    needs: [resolve-release-request, pack-release, verify-release-install]\n'
@@ -898,7 +898,7 @@ test('release.yml split: the publish job re-packing or rebuilding on its own is 
 test('release.yml split: a matrix missing a mode or a round, or a verification cell holding id-token, is red', () => {
   const release = base['.github/workflows/release.yml']
   for (const [from, to] of [
-    ['        mode: [https-auth, http-closed, official-direct, official-proxy]\n', '        mode: [https-auth, http-closed, official-direct]\n'],
+    ['        mode: [https-open, http-closed]\n', '        mode: [https-open]\n'],
     ['        round: [fresh, upgrade]\n', '        round: [fresh]\n'],
   ]) {
     assert.equal(release.split(from).length, 2, from)
@@ -1049,7 +1049,7 @@ test('GOV-NPM-PUBLISH-001 recognizes the DS release workflow (node script that c
   const current = judgePublishes(publishRepository(t, { '.github/workflows/release.yml': release, 'scripts/tools/release-npm-publish.mjs': publisher }))
   expectVerified(current)
   assert.deepEqual(current.publishes.map((publish) => publish.forms), [['node scripts/tools/release-npm-publish.mjs (calls npm publish)']])
-  // 0.1.0-beta.164 hotfix 起驗證在另一個 job(八格 matrix),publish-npm 經 needs 認它:拿掉那一條 needs → 紅(驗證 job 還在檔裡也一樣)
+  // 0.1.0-beta.164 hotfix 起驗證在另一個 job(matrix),publish-npm 經 needs 認它:拿掉那一條 needs → 紅(驗證 job 還在檔裡也一樣)
   const withoutVerification = releaseWithoutVerifyNeed(release)
   expectUnverified(judgePublishes(publishRepository(t, { '.github/workflows/release.yml': withoutVerification, 'scripts/tools/release-npm-publish.mjs': publisher })), ['Publish through npm Trusted Publishing and verify registry provenance'])
   // 只認字面 npm publish 的判定會把這個流程當成「不適用」:發布腳本不在 → 認不出是發布

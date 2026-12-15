@@ -30,7 +30,7 @@ paths:
 - public:`components/<Name>/` OR `patterns/<name>/`(frontmatter 無 `internal: true`),storybook title `Design System/Components/<Name>/...` OR `Design System/Patterns/<Name>`
 - internal:in-place `components/<Name>/` 或 `patterns/<name>/` + frontmatter `internal: true` / `- isInternal`(主路徑;現行 10 個 internal 單元全走 frontmatter,`components/Internal/<Name>/` folder 路線同樣支援但目前無住戶),storybook title `Design System/Internal/<Name>/...` OR `Design System/Internal Patterns/<Name>`(end-user 設計師 default 過濾掉,DS contributor 看 reference 用)
 - export jsDoc 加 `@internal` marker(IDE intellisense 警示 end-user)
-- **Root barrel front-door 排除(2026-06-05 dim-72 SSOT,user Q2 拍板)**:internal 元件/pattern **不進** `packages/design-system/src/index.ts`(root barrel = 直接 front-door),**只**經 per-component subpath `@qijenchen/design-system/{components,patterns}/<Dir>` 取用 —— 對應 user 原則「internal 要**另外包裝過 + 自行確認**才可用,不得直接 front-door 使用;public 才可直接用」。SSOT = spec frontmatter isInternal;機械 = `gen-design-system-barrel.mjs`(生成時自動排除)+ `--check`(current required CI / deterministic audit gate)。改 public/internal → 改 frontmatter 後重跑 generator。
+- **Root barrel front-door 排除(2026-06-05 dim-72 SSOT,user Q2 拍板)**:internal 元件/pattern **不進** `packages/design-system/src/index.ts`(root barrel = 直接 front-door),**只**經 per-component subpath `@qijenchen/design-system/{components,patterns}/<Dir>` 取用 —— 對應 user 原則「internal 要**另外包裝過 + 自行確認**才可用,不得直接 front-door 使用;public 才可直接用」。SSOT = spec frontmatter isInternal;機械 = `gen-design-system-barrel.mjs`(生成時自動排除)+ `--check`(current required CI / deterministic audit gate)。改 public/internal → 改 frontmatter 後重跑 generator。**重產時機**(DS repo 專用,消費端沒有 barrel 要重產):增刪元件 / pattern 目錄、改元件主檔或目錄的 `index.ts`、增刪 `hooks/` 或 `lib/` 的檔、改 `tokens/` 的 `.ts` 之後,先重產元件 index 再重產 root barrel(`gen-component-indexes.mjs` → `gen-design-system-barrel.mjs`),Claude 端由 PostToolUse hook `auto_regen_ds_barrel.sh` 寫入當下自動重跑、其他 agent 手動跑這兩支,CI 重跑兩支、產物有差就紅。
   - **符號級 `@internal` 排除(2026-07-18 決策3)**:public 元件內個別 export 若帶 `/** @internal */` JSDoc tag(如 `ButtonGroupContext` / `floatingLayerClass` / `RowSizeProvider` / `ItemInlineAction(Button)` 等私有 context/helper/primitive),generator 亦排除出 root front-door(subpath `export *` 仍有,DS 內部 relative import 不受影響)。對齊 TS `stripInternal` / MUI `@ignore` / API-Extractor `@internal` release tag。**偵測鐵律**:`@internal` 必為 JSDoc(`/** */`)tag(行首),`//` line-comment prose 提及不算(否則自身 doc 提及兄弟 `@internal` 的 public 型別如 `FieldVariant` 會被誤殺)。加/移私有符號的 front-door 排除 → 改該 export 的 `@internal` marker 後重跑 generator。
   - **`export *` 來源同一條(2026-10-07)**:tokens / hooks / lib 走 `export *`,規則一樣 —— 符號標 `@internal` → 該模組改具名出口、排除它;**檔頭第一段 JSDoc 帶 `@internal` 且不貼著第一個 statement**(模組層,如 `lib/roving-list-keyboard.ts`)或每個出口都標 → 整個模組不進 root。tokens / hooks 另有 subpath;**lib 沒有 subpath**,排除後只剩 DS 內部相對 import。判定表 `scripts/tests/gates/static/test-gen-design-system-barrel.mjs`(CI 必跑,對照組 = 舊版產生器必紅)。
 
@@ -38,7 +38,7 @@ paths:
 
 ## 建立 UI 前必讀
 
-**先 `ls packages/design-system/src/{components,patterns}/`**。必查 spec:Tokens(`tokens/{color|typography|density|uiSize|layoutSpace|elevation|radius|opacity|motion}/*.spec.md`;**選 token 先判斷元素是哪一種東西,再查該類用途表**,不照 Tailwind 名字猜 —— 例:圓角看 `radius.spec.md`「四檔」,`rounded-sm` 在本系統是 2px、只給短邊 ≤ 10px 的指示,`scripts/gates/browser/radius-usage-invariant.mjs` 在建置好的 Storybook 上逐元素量)/ Row + List item(`item-anatomy.spec.md` Family 1+2 SSOT)/ Action bar / Overflow / Overlay(`patterns/{action-bar,horizontal-overflow,overlay-surface}/*.spec.md`)/ Field(`components/Field/*.spec.md`)。
+**先 `ls packages/design-system/src/{components,patterns}/`**。必查 spec:Tokens(`tokens/{color|typography|density|uiSize|layoutSpace|elevation|radius|opacity|motion}/*.spec.md`;**選 token 先判斷元素是哪一種東西,再查該類用途表**,不照 Tailwind 名字猜 —— 例:圓角看 `radius.spec.md`「四檔」,`rounded-sm` 在本系統是 2px、只給短邊 ≤ 10px 的指示,`scripts/gates/browser/radius-usage-invariant.mjs` 在建置好的 Storybook 上逐元素量,這支閘 DS repo 專用;使用端照 `radius.spec.md` 用途表自查)/ Row + List item(`item-anatomy.spec.md` Family 1+2 SSOT)/ Action bar / Overflow / Overlay(`patterns/{action-bar,horizontal-overflow,overlay-surface}/*.spec.md`)/ Field(`components/Field/*.spec.md`)。
 
 **既有 primitive 優先消費**:命中既有 → 必消費不 hand-craft。**自我檢查**:icon+text 垂直 → `<Empty>`;橫向 row → `<MenuItem>` + slot(消費 item-anatomy);chrome header(toolbar / page top bar / panel 標題列)→ `<ChromeHeader>`(消費 header-canonical,讀其 spec + `Patterns/Header Anatomy` story);頁面內不可關閉的有框區塊(設定卡、資訊區塊)的標題不是 chrome header → 消費者用 typography + token + item anatomy 自組,DS 不提供區塊標頭元件(`header-canonical.spec.md`「何時不用」);浮層 → `overlay-surface`;跨 OS 捲軸 → `<ScrollArea>`;鎖長寬比 → `<AspectRatio>`。完整對照 → `packages/design-system/ds-canonical/references/build-ui-canonicals.md`。
 
@@ -63,6 +63,18 @@ paths:
 4. **禁 shadcn compat alias**(`bg-popover` / `text-muted-foreground` / `bg-accent` 等)— 依用途查 `color.spec.md` 用途表選語意色
 5. **禁 primitive 色名作 utility**(`bg-neutral-3` / `text-blue-6`)— 依用途選語意色;也不要換成 `bg-[var(--color-blue-6)]` 讀原料(`color.spec.md`「禁止事項」;只有 Tag / Avatar / Calendar 的類別色例外)
 
+## 消費端 CSS 入口三片段(2026-05-29)
+
+- **規則**:每個 Tailwind 入口 CSS(有 `@import 'tailwindcss'` 的檔)都要同時有三片段:`@import 'tailwindcss'`、`@import '@qijenchen/design-system/styles/tokens'`、指向 DS 元件原始碼的 `@source`;只用 token、不渲染 DS 元件的入口可免第三片段,但它的資料夾不得 import DS 的 JS(`/styles/` 以外)。
+- **為什麼**:三片段各缺過一次 —— 缺 tailwindcss 沒有任何 utility、缺 tokens 字型底色間距退回預設、缺 `@source` DS 元件沒有樣式,三種都不會報錯。
+- **閘**:`node scripts/verify-consumer-css-entry.mjs`(DS repo 與產品範本都有這支)。
+
+## i18n:出貨元件畫面上的中文一律是字表鍵的預設(0.1.0-beta.158)
+
+- **規則**:出貨的 DS 原始碼裡,畫面看得到或讀屏念得到的中文(可見文字、`aria-label`、`title`、`placeholder`)一律是某個 `I18nProvider` 鍵的 DS 預設 —— 寫在 `t('<componentKey>', '<鍵>', 預設)` 的第三個參數,或寫在交給 `resolveI18nLabels` / `useI18nLabels` 的預設字物件裡;給寫程式的人看的字(`console.*`、丟出的錯誤、開發模式區塊)不算。
+- **為什麼**:修前 357 處寫死的中文沒有換字管道,英文產品畫面默默出現中文(BL-087 (b))。換字順序與帶參數的句子見 DS 套件內的 `src/lib/i18n/README.md`「Fallback chain」(使用端在 `node_modules/@qijenchen/design-system/` 底下)。
+- **閘**:`scripts/gates/static/i18n-hardcoded-cjk-invariant.mjs`(DS repo 專用;消費端寫自己的元件時同樣把字交給 `I18nProvider` 鍵)。
+
 ## Token 命名 4 條硬規則
 
 1. **對齊既有 family**(不孤立發明)— 詳 `tokens/color/color.spec.md`
@@ -81,9 +93,9 @@ paths:
 **關閉 / 移除類 callback**(完整名單與語意 → `packages/design-system/ds-canonical/references/props-naming.md`「關閉 / 移除類 callback canonical」,以該表為準):
 `onClose` / `onDismiss` / `onCancel` / `onRemove` / `onClear` 等各有語意不合併。
 
-**尺寸參數**(2026-11-15 user「尺寸:甲」):寬怎麼長一律 `width`(`'fill'` 撐滿 / `'hug'` 跟內容 / 數字 px),高同理;上下限 `minWidth` / `maxWidth` / `minHeight` / `maxHeight`;`size` 只當檔位。禁 `fullWidth` / `block` / `autoWidth` 這類同義名。詳 `packages/design-system/ds-canonical/references/props-naming.md`「尺寸參數」(唯一住處),閘 `scripts/gates/static/sizing-props-invariant.mjs`。
+**尺寸參數**(2026-11-15 user「尺寸:甲」):寬怎麼長一律 `width`(`'fill'` 撐滿 / `'hug'` 跟內容 / 數字 px),高同理;上下限 `minWidth` / `maxWidth` / `minHeight` / `maxHeight`;`size` 只當檔位。禁 `fullWidth` / `block` / `autoWidth` 這類同義名。詳 `packages/design-system/ds-canonical/references/props-naming.md`「尺寸參數」(唯一住處),閘 `scripts/gates/static/sizing-props-invariant.mjs`(DS repo 專用,只量 DS 公開元件;使用端用到已移除的舊名由 `npm run typecheck` 報錯)。
 
-**改名 / 移除(相容政策,2026-11-15 user)**:0.x / 預發布版**不留舊名** —— 不標 `@deprecated`、不在內部把舊名轉成新名、不寫「向後相容」當理由;同一版把 DS 自己的程式、範例、規格改完,同一個 commit 在變更帳本 `packages/design-system/ds-changes.json` 寫一條(隨 npm 出貨;GitHub Release「新增 / 行為與畫面變更 / 破壞性變更」三段由它產生,新增與畫面 / 行為變化也登記)。詳 `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」(唯一住處),版本判斷 `scripts/lib/compat-policy.mjs`,閘 `scripts/gates/static/compat-policy-invariant.mjs`(舊名 / 相容理由)與 `scripts/gates/static/public-surface-invariant.mjs`(帳本寫齊)、`scripts/gates/static/release-notes-coverage-invariant.mjs`(改到預覽看得見的檔 / 新增出口都有登記)。
+**改名 / 移除(相容政策,2026-11-15 user)**:0.x / 預發布版**不留舊名** —— 不標 `@deprecated`、不在內部把舊名轉成新名、不寫「向後相容」當理由;同一版把 DS 自己的程式、範例、規格改完,同一個 commit 在變更帳本 `packages/design-system/ds-changes.json` 寫一條(隨 npm 出貨;GitHub Release「新增 / 行為與畫面變更 / 破壞性變更」三段由它產生,新增與畫面 / 行為變化也登記)。詳 `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」(唯一住處),版本判斷 `scripts/lib/compat-policy.mjs`,閘 `scripts/gates/static/compat-policy-invariant.mjs`(舊名 / 相容理由)與 `scripts/gates/static/public-surface-invariant.mjs`(帳本寫齊)、`scripts/gates/static/release-notes-coverage-invariant.mjs`(改到預覽看得見的檔 / 新增出口都有登記)。這些閘與帳本寫法是 DS repo 專用;使用端升級時照套件的 `ds-changes.json` 跑 `npm run ds:migrate`(做法見範本 `docs/04-ds-upgrade.md`)。
 
 **Badge 命名按放置**:`badge`(inline)/ `overlayBadge`(疊視覺重心 iconOnly)/ `badgeCount`(Avatar count)/ `status`(presence dot — Avatar / ProfileCard / PeoplePicker;另有 lifecycle value-set 用於 FileItem / FileUpload / ProgressBar,詳 `props-naming.md`)。
 

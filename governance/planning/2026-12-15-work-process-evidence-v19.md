@@ -38,3 +38,5 @@
 改前實量 79803 bytes(上限 79803,整合分支 pkg/b166 9cc61f02):work-process.md 10425。本包改後 work-process.md 11436(+1011:第 1 點三欄、第 2 點逐列判、第 6 點排程與同族、合回點的搬段落例外與包 × 目標表、版本紀錄一列)。三欄各怎麼填、排程與同族判法、例外的細節只指向 `scripts/schemas/shared-drafts.schema.json` 與 `merge-point.mjs` 檔頭,不在本檔重述(規格核對第一版寫在本檔是 +1917,改指向後省 906)。
 
 **quotes 包合進 pkg/b166 9cc61f02 後開場固定載入上限 = 80814 bytes**:照 A6 慣例釘回實量、不留空位。之後再合進改到開場檔的包要再量。
+
+**合回點(0.1.0-beta.167 pkg/b166,quotes v19 合進已含 relflow v17、placement v18 的整合分支 bf9a3878 後)開場固定載入上限 = 83396 bytes**:整合分支 82,385 加上本包的 work-process.md +1,011(與上一段同一份增量;合回時共用檔那一句兩邊的話並存、版本紀錄 v19 列排在 v18 之後):work-process.md 13,007 → 14,018;AGENTS.md 20,119、CLAUDE.md 3,191、meta-patterns.md 46,068 沒變。照 A6 慣例釘回實量、不留空位。

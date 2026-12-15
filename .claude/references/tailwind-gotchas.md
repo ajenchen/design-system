@@ -49,6 +49,36 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md`「Tailwi
 
 ---
 
+## class 名裡有插值 = 整組規則靜默不生成(技術陷阱)
+
+Tailwind 只認原始碼裡**寫完整**的 class 名;class 名本身含 `${…}` 插值(例:`h-table-row-${size}`)時,掃描看不到完整的 class,只在專案別處剛好有同名字面值才會生成,那個字面值一消失整組規則就不生成,build 與型別檢查都不會報錯。
+
+**規則**:class 名一律寫成完整字面值;要隨變數換 class,用「每個值對到一個寫完整的 class 名」的對照表,或交給 `cva()` variant。值的插值(CSS 變數名裡的 `${…}`、任意值方括號裡的 `${…}`)不在此列 —— 那是值,不是 class 名。
+**曾發生的 bug**(2026-07-09):DataTable 列高 class 用插值,掃描範圍一變,整組列高規則沒生成,列塌成內容高度。
+**機械閘**:hook `check_dynamic_tailwind_class.sh`(寫入 `.tsx` / `.ts` 當下擋;逐行豁免 `// @dynamic-tailwind-allow: <理由>`)。
+
+---
+
+## 文件裡列舉 CSS 變數不用星號或斜線(技術陷阱)
+
+Tailwind v4 的 vite plugin 預設也掃 `.md` / `.spec.md` 等文件;文件裡用星號(`*`)或斜線(`/`)列舉的 CSS 變數名是寫給人看的簡寫,Tailwind 會當成 class 字面值抓走、產出無效的 CSS,Storybook 建置跟著壞。
+
+**規則**:會被 Tailwind 掃到的檔案裡,CSS 變數名不用星號或斜線列舉,改寫成數學記法 `var(--X-N) N∈{a,b,c}`。
+**曾發生的 bug**(2026-05-28,0.1.0-beta.27):文件範例的星號列舉讓發版 CI 連續失敗 6 次以上。
+**機械閘**:hook `check_tailwind_wildcard_in_docs.sh`(寫入當下擋;Tailwind 掃不到的位置與 CSS 註解不判;豁免 `@tailwind-wildcard-allow:`)。
+
+---
+
+## token 存在 ≠ 有同名的 utility(技術陷阱)
+
+設計 token 有定義,不代表 Tailwind 有一個同名的具名 utility;`@theme` 只註冊了部分 spacing(field / table-row / tab / tree-indent),layout-space 的 loose / tight / cozy / bottom 沒有註冊,寫成 `px-loose` 這種具名形式產不出任何 CSS,畫面靜默少了那段間距。
+
+**規則**:沒在 `@theme` 註冊的 token,class 一律寫任意值形式 `px-[var(--layout-space-loose)]`(換成要用的那個 token 名);要用具名形式,先在 `@theme` 註冊。
+**曾發生的 bug**(2026-06-05):ResizeHandle 範例手寫 `px-loose`,欄標題文字貼左邊界、沒有左間距。
+**機械閘**:`scripts/gates/static/layout-space-utility-invariant.mjs`(DS repo 專用,掃 `packages/design-system/src` 的 className 字串;消費端照本段規則寫)。
+
+---
+
 ## 何時可以 / 不可以用 Tailwind utility
 
 ### 核可清單(我們的元件 code 可以直接用)

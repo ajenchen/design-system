@@ -1029,7 +1029,7 @@ function externalSwapSites({ sourceFile, absolute, swaps, constraintCache, addSi
  * remove-option-keys)指的模組。程式檔裡的 AST 規則全部從「從這些模組 import / declare module 這些模組」出發,全文沒有任何一個名字的檔
  * 沒有 AST 規則碰得到。
  */
-export function ruleModuleNames(rules, swaps) {
+function ruleModuleNames(rules, swaps) {
   return new Set([DS_PACKAGE_NAME, ...swaps.keys(), ...[...rules.imports, ...rules.typeArguments, ...rules.optionKeys].map((r) => r.module).filter(Boolean)])
 }
 

@@ -278,7 +278,7 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
 ## Self-improvement capture(每次 audit 結束寫)
 - 新發現的 FP pattern:{描述},回填到 audit-prompts.md
 - 新確立的 meta-pattern:{描述},回填到 `packages/design-system/ds-canonical/rules/meta-patterns.md`
-- 修完的矛盾:{list},回填到 `governance/planning/` audit doc(`design-system-audit/SKILL.md`「Phase 4 — Final report + memory + Self-improvement(強制)」;原 memory `project_audit_progress` 已刪)
+- 修完的矛盾:{list},回填到 `governance/planning/` audit doc(DS repo 專用;使用端回填到產品 repo 自己的稽核紀錄;`design-system-audit/SKILL.md`「Phase 4 — Final report + memory + Self-improvement(強制)」;原 memory `project_audit_progress` 已刪)
 ```
 
 ---
@@ -340,7 +340,7 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
 1. 把 trigger 放進 `data-theme="dark"` subtree(或反向:trigger 在 dark、app root light)
 2. 開啟 overlay,截圖 Portal Content
 3. **驗**:Content 顏色對齊「它該繼承的 theme」(預設 = app root theme,不被 trigger subtree 污染);若元件刻意要繼承 trigger theme → 必在 spec 聲明 + 顯式 set `data-theme` on Portal Content
-4. **同類 chain**:density —— 小浮層跟觸發點那一區、蓋住整頁的跟整頁,不得用 `data-density` 鎖浮層(見 `density.spec.md`「Canonical 情境 1」)→ 用 `scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs` 驗
+4. **同類 chain**:density —— 小浮層跟觸發點那一區、蓋住整頁的跟整頁,不得用 `data-density` 鎖浮層(見 `density.spec.md`「Canonical 情境 1」)→ 用 `scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs` 驗(DS repo 專用;使用端在瀏覽器開該浮層,看 `data-density` 是否跟著觸發點)
 
 **違反 → M3 portal escape bug**(歷史:DropdownMenu 在 dark subtree 變亮 / Avatar HoverCard NameCard 文字白色)。
 
@@ -377,6 +377,6 @@ skill 不再重複 scan 方法 / 判斷表。
 1. 新 FP → 加到上方「常見 FP 記憶」
 2. 新 meta-pattern → 提議加到 `packages/design-system/ds-canonical/rules/meta-patterns.md`
 3. 新 canonical SSOT 擴張 → 提議加到對應 pattern spec
-4. User 糾正 → `governance/memory/feedback_*.md`
+4. User 糾正 → `governance/memory/feedback_*.md`(DS repo 專用;使用端寫進產品 repo 自己的規則檔)
 
 無新 learning 必寫 "無新 pattern"(不省略,確保 step 被執行)。

@@ -3,7 +3,8 @@
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「有自己 URL 的內容開著時,指定的常駐區域(代理面板、評論側欄)要**仍然可用**;它對宿主其餘部分仍然是 modal。」 sha:b8e5c55a43a6
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「**遮罩不得用 clip-path 挖洞**(2026-12-09,BL-215)」 sha:b8e5c55a43a6
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#動畫 「**Canonical = 從中心淡入 + 輕微縮放,不位移**」 sha:0f8eb31ba829
- * @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 「讀者看的 story 一律按了才開(不寫 `defaultOpen`、`open={true}`、`useState(true)` 餵 `open`」 sha:c08f40f0198a
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 「讀者看的 story 一律按了才開(不寫 `defaultOpen`、`open={true}`、`useState(true)` 餵 `open`」 sha:cf46424c612a
+ * @implements-reviewed 2026-12-15: 「預設開啟的模態浮層」段的「閘」那一行加了「(DS repo 專用;使用端沒有這支閘,照本段規則自查 story)」(0.1.0-beta.167 S1,出貨文件標 DS repo 專用);按了才開的規則沒改,本檔判定不用改
  * Dialog 契約閘(2026-09-08 並存 + 2026-09-09 進場第一幀 / docs 隔離)
  *
  * ── A/B/G 並存契約(2026-09-08)──
