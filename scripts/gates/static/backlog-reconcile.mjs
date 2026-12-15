@@ -7,9 +7,12 @@
  *       勘誤漏一個編號 / 指錯 commit / 指名區間外的 commit / 想放行正本真的有的編號 / 格式不合 / 沒寫理由,各自紅並指名(E1–E4 或 R2);
  *       squash 型(被勘誤的 commit 已併進勘誤行所在的那一個 commit)列了正本有的編號 → 紅(E4);
  *       --message 待提交說明對工作樹正本:只在草稿的新編號、沒回寫的未結項、沒帶勘誤 → 紅;
- *       真實對照:對 0.1.0-beta.154 的發版 commit(a40acfca^..a40acfca)跑,必須指名 BL-004
+ *       真實對照:對 0.1.0-beta.154 的發版 commit(a40acfca^..a40acfca)跑,必須指名 BL-004;
+ *       同一條分支 squash 進 main 之後再加的 commit 真的提到未結項沒回寫 → 照紅,只指名新 commit(BL-529);
+ *       沒合併過的分支用 CI 的合併 commit 跑 → 行為不變(提到未結項沒回寫照紅)
  *   綠: 回寫齊全、只引用已結項、沒提到任何編號的三組、勘誤短碼與編號都對、squash 型勘誤(push 到 main 時區間只有那一個 commit)、
- *       待提交說明先套草稿再驗,都必須 exit 0;判定只讀 git 物件(commit 訊息與兩個版本的正本),不看時間與網路,重跑結果相同
+ *       待提交說明先套草稿再驗、同一條分支 squash 進 main 之後再開的 PR(CI 合併 commit;舊 commit 的內容已在 base)只判新 commit,
+ *       都必須 exit 0;判定只讀 git 物件(commit 訊息、樹與兩個版本的正本),不看時間與網路,重跑結果相同
  */
 // backlog-reconcile.mjs —— 「做過的事要回寫待辦正本」的 CI 閘(governance/backlog/README.md 第 7 條)。
 //
@@ -24,6 +27,19 @@
 //      base 已結(done / dropped)的只是引用歷史,不要求。
 //   R2 commit 訊息提到的 BL-### 必須存在於 HEAD 的正本。
 //   R3 這個區間新增或改過、且仍未結的項,verifiedAt 必須是 base 的祖先(在 main 上、squash 後還查得到)。
+// 區間只算「這個 PR 真正新帶的 commit」(2026-12-15,BL-529):
+//   錨:0.1.0-beta.164 夜裡 pkg/hotfix-164 squash 成 17543fe9 進 main 後,本機還沒推的 d02a4894 / 94e5eb09 被 release:auto 推上、開了 #198;
+//   CI 的合併 commit 與 main 的 merge-base = main,區間 = 這兩個 + squash 前的 48 個舊 commit。舊 commit 提到的編號在 base(main)早已回寫,
+//   head 與 base 一樣 → R1 誤紅 9 項。git cherry / patch-id 只認得一對一的 commit,認不出「多個 commit 壓成一個」;GitHub 的 PR commit 清單也含舊 commit。
+//   判法 = 內容包含:由新到舊對 commit c 做 git merge-tree --write-tree <base> <c>(--stdin 分批,找到證據就停算它的祖先),判定表(isAbsorptionWitness):
+//     | 併到 base 上的結果樹 | c 自己這一步(對第一個 parent)有改東西 | 從 c 與 base 的共同祖先算起有改東西 | 判定 |
+//     | = base 的樹,沒衝突   | 有                                    | 有                                   | c 是證據:c 與它在區間裡的祖先都不算(c 的累積改動含它們)|
+//     | = base 的樹,沒衝突   | 沒有(空 commit / 合併沒帶新東西)       | —                                    | 不當證據,照判 c 的訊息 |
+//     | = base 的樹,沒衝突   | 有                                    | 沒有(改了又改回,淨零)              | 不當證據 |
+//     | ≠ base 的樹 / 衝突   | —                                     | —                                    | 不當證據(這個 PR 新帶的)|
+//   不算的 commit 照樣印出短碼(不默默略過);它們的勘誤行不再驗(在它自己的 PR 驗過),新 commit 指向它們的勘誤照 E3 / E4 驗。
+//   已知盲點(照實寫):squash 之後新加的 commit 若淨改動又全在 main 裡(例:改了又改回),也會被當成已併進。
+//   與 BL-530(release:auto 不該在已合併的分支續推、續開 PR)互補:那一項防止這種 PR 出現,本段讓 R1 的範圍本身是對的。
 // 已推 commit 訊息的勘誤(2026-12-08,BL-321(c);比照帳本 errata:已推的不改寫歷史,由同一個 PR 後面的 commit 補登):
 //   訊息裡一行  Backlog-Id-Errata: <commit 短碼 7–40 碼> <BL-### …(空白分隔)> <理由>
 //   例:        Backlog-Id-Errata: e6a0df68 <那則訊息裡的兩個合成編號,空白分隔> 測試夾具的合成編號,不是待辦編號
@@ -84,17 +100,50 @@ function itemsAt(repo, rev) {
   }
 }
 
-/** 純判定:給 base / head 的正本與區間內每個 commit 的(短碼, 訊息),回傳錯誤清單。isAncestorOfBase 由呼叫端注入(測得到接線)。 */
-export function reconcile({ baseItems, headItems, commits, isAncestorOfBase }) {
+/**
+ * 判定表(BL-529,見檔頭「區間只算這個 PR 真正新帶的 commit」):這個 commit 能不能當「內容已在 base」的證據。純函式。
+ * merged = git merge-tree --write-tree <base> <c> 的結果 { tree, conflicted };tree / parentTree / mergeBaseTree = c、c 的第一個 parent、
+ * c 與 base 的共同祖先的樹(結果不等於 base 時呼叫端可以不算後兩個,給 null)。
+ */
+export function isAbsorptionWitness({ merged, baseTree, tree, parentTree, mergeBaseTree }) {
+  if (!merged || merged.conflicted || merged.tree !== baseTree) return false
+  if (tree === parentTree) return false
+  if (tree === mergeBaseTree) return false
+  return true
+}
+
+/** 純函式:區間裡不算這個 PR 的 commit = 每個證據 commit 與它在區間裡的祖先。commits 新到舊,每個 { sha, parents };isWitness(commit) 由呼叫端注入。 */
+export function absorbedCommits({ commits, isWitness }) {
+  const inRange = new Map(commits.map((c) => [c.sha, c]))
+  const excluded = new Set()
+  for (const c of commits) {
+    if (excluded.has(c.sha) || !isWitness(c)) continue
+    const stack = [c.sha]
+    while (stack.length) {
+      const sha = stack.pop()
+      if (excluded.has(sha) || !inRange.has(sha)) continue
+      excluded.add(sha)
+      stack.push(...(inRange.get(sha).parents || []))
+    }
+  }
+  return excluded
+}
+
+/**
+ * 純判定:給 base / head 的正本與區間內每個 commit 的(短碼, 訊息),回傳錯誤清單。isAncestorOfBase 由呼叫端注入(測得到接線)。
+ * excluded = 內容已在 base 的 commit(absorbedCommits;BL-529):不算它們提到的編號、不驗它們自己的勘誤行;新 commit 指向它們的勘誤照驗。
+ */
+export function reconcile({ baseItems, headItems, commits, isAncestorOfBase, excluded = new Set() }) {
   const errors = []
   const mentioned = new Map()
   const mentionsBy = new Map()
   const allErrata = []
   for (const { sha, message } of commits) {
     const { errata, text } = parseErrata(message)
-    for (const e of errata) allErrata.push({ ...e, from: sha })
     const ids = new Set(text.match(ID_RE) || [])
     mentionsBy.set(sha, ids)
+    if (excluded.has(sha)) continue
+    for (const e of errata) allErrata.push({ ...e, from: sha })
     for (const id of ids) {
       if (!mentioned.has(id)) mentioned.set(id, [])
       mentioned.get(id).push(sha)
@@ -149,6 +198,66 @@ export function reconcile({ baseItems, headItems, commits, isAncestorOfBase }) {
   return { errors, mentioned: [...mentioned.keys()].sort() }
 }
 
+const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
+
+/**
+ * 接線(BL-529):區間裡內容已在 base 的 commit。git merge-tree --write-tree --stdin 由新到舊分批算(每批大小加倍:1、2、4…),
+ * 找到證據就連它的祖先一起排除、不必再算 —— squash 後再開的 PR 通常前三個就找到證據(#198:50 個 commit 只算 3 個;
+ * 一次全算要 13.8 秒,舊 commit 與 main 的差很大);沒合併過的分支 N 個 commit 只開 log2(N) 次程序。
+ * 只有結果等於 base 的才多查 parent 與共同祖先的樹。
+ */
+function absorbedInRange(repo, base, commits) {
+  if (!commits.length) return new Set()
+  const rev = (r) => {
+    const x = git(repo, ['rev-parse', '--verify', `${r}^{tree}`])
+    if (!x.ok) throw new InstrumentError(`讀不到 ${r} 的樹:${x.err.trim().slice(0, 160)}`)
+    return x.out.trim()
+  }
+  const baseTree = rev(base)
+  const index = new Map(commits.map((c, i) => [c.sha, i]))
+  const treeOf = new Map(commits.map((c) => [c.sha, c.tree]))
+  const mergedBy = new Map()
+  let batch = 1
+  const mergeFrom = (start) => {
+    const chunk = commits.slice(start, start + batch).filter((c) => !mergedBy.has(c.sha))
+    batch *= 2
+    const r = spawnSync('git', ['merge-tree', '--write-tree', '--no-messages', '--stdin'], {
+      cwd: repo, input: chunk.map((c) => `${base} ${c.sha}\n`).join(''), encoding: 'utf8', maxBuffer: 256 * 1024 * 1024,
+    })
+    if (r.status !== 0) throw new InstrumentError(`git merge-tree --write-tree --stdin 失敗(要 git 2.40 以上):${(r.stderr || '').trim().slice(0, 160)}`)
+    // 每一組輸出 = 狀態(1 乾淨 / 0 衝突)\0 樹 \0 [衝突檔 \0 …] \0
+    const groups = r.stdout.split('\0\0').filter(Boolean)
+    if (groups.length !== chunk.length) throw new InstrumentError(`git merge-tree --stdin 回 ${groups.length} 組,送了 ${chunk.length} 組`)
+    chunk.forEach((c, i) => {
+      const [status, tree] = groups[i].split('\0')
+      if (!/^[01]$/.test(status) || !/^[0-9a-f]{40,64}$/.test(tree || '')) throw new InstrumentError(`git merge-tree --stdin 第 ${i + 1} 組讀不懂:${groups[i].slice(0, 80)}`)
+      mergedBy.set(c.sha, { tree, conflicted: status !== '1' })
+    })
+  }
+  return absorbedCommits({
+    commits,
+    isWitness: (c) => {
+      if (!mergedBy.has(c.sha)) mergeFrom(index.get(c.sha))
+      const merged = mergedBy.get(c.sha)
+      const candidate = !merged.conflicted && merged.tree === baseTree
+      let parentTree = null
+      let mergeBaseTree = null
+      if (candidate) {
+        const parent = c.parents[0]
+        parentTree = parent ? (treeOf.get(parent) ?? rev(parent)) : EMPTY_TREE
+        const mb = git(repo, ['merge-base', base, c.sha])
+        mergeBaseTree = mb.ok && mb.out.trim() ? rev(mb.out.trim()) : EMPTY_TREE
+      }
+      return isAbsorptionWitness({ merged, baseTree, tree: c.tree, parentTree, mergeBaseTree })
+    },
+  })
+}
+
+const short = (sha) => sha.slice(0, 8)
+const excludedNote = (excluded) => (excluded.size
+  ? `;另 ${excluded.size} 個 commit 內容已在 base(squash 進 main 的舊 commit),不算這個 PR 的:${[...excluded].map(short).join(' ')}`
+  : '')
+
 async function resolveRange(repo, spec, env) {
   if (spec !== 'auto') {
     const [base, head] = spec.split('..')
@@ -174,8 +283,9 @@ export async function run({ repo = ROOT, spec = 'auto', env = process.env, out =
     if (!headItems) throw new InstrumentError(`${head} 沒有 ${ITEMS_PATH}`)
     const baseItems = itemsAt(repo, mergeBase)
     const isAncestorOfBase = (sha) => /^[0-9a-f]{7,40}$/.test(sha) && git(repo, ['merge-base', '--is-ancestor', sha, mergeBase]).ok
-    const { errors, mentioned } = reconcile({ baseItems, headItems, commits, isAncestorOfBase })
-    out(`=== 待辦回寫檢查(${label};${commits.length} 個 commit,提到 ${mentioned.length} 個編號)===`)
+    const excluded = absorbedInRange(repo, mergeBase, commits)
+    const { errors, mentioned } = reconcile({ baseItems, headItems, commits, isAncestorOfBase, excluded })
+    out(`=== 待辦回寫檢查(${label};${commits.length - excluded.size} 個 commit,提到 ${mentioned.length} 個編號${excludedNote(excluded)})===`)
     if (errors.length) { for (const e of errors) err(`  ✗ ${e}`); err(`待辦回寫檢查 FAIL:${errors.length} 項(規則 governance/backlog/README.md 第 7 條)`); return 1 }
     out('待辦回寫檢查 PASS')
     return 0
@@ -189,16 +299,16 @@ export async function run({ repo = ROOT, spec = 'auto', env = process.env, out =
  * 還沒提交的 commit 說明接在區間最後、對「工作樹」正本跑整套判定(BL-321(c))= 提交之後 CI auto 會怎麼判。
  * headItems = 工作樹的正本(合回點已套草稿、還沒提交);baseItems = base 的正本;rangeCommits = 區間裡已提交的 commit。回傳錯誤清單(空 = 可以提交)。
  */
-export function pendingMessageErrors({ baseItems, headItems, message, rangeCommits = [], isAncestorOfBase }) {
-  return reconcile({ baseItems, headItems, commits: [...rangeCommits, { sha: '(待提交)', message }], isAncestorOfBase }).errors
+export function pendingMessageErrors({ baseItems, headItems, message, rangeCommits = [], isAncestorOfBase, excluded = new Set() }) {
+  return reconcile({ baseItems, headItems, commits: [...rangeCommits, { sha: '(待提交)', message }], isAncestorOfBase, excluded }).errors
 }
 
 function rangeCommitsOf(repo, mergeBase, head) {
-  const log = git(repo, ['log', '--format=%H%x00%B%x1e', `${mergeBase}..${head}`])
+  const log = git(repo, ['log', '--format=%H%x00%T%x00%P%x00%B%x1e', `${mergeBase}..${head}`])
   if (!log.ok) throw new InstrumentError(`git log ${mergeBase}..${head} 失敗:${log.err.trim().slice(0, 160)}`)
   return log.out.split('\x1e').map((s) => s.trim()).filter(Boolean).map((s) => {
-    const [sha, ...rest] = s.split('\x00')
-    return { sha, message: rest.join('\x00') }
+    const [sha, tree, parents, ...rest] = s.split('\x00')
+    return { sha, tree, parents: parents ? parents.split(' ') : [], message: rest.join('\x00') }
   })
 }
 
@@ -207,8 +317,9 @@ export async function checkPendingMessage({ repo = ROOT, spec = 'auto', env = pr
   const { mergeBase, head, label } = await resolveRange(repo, spec, env)
   const rangeCommits = rangeCommitsOf(repo, mergeBase, head)
   const isAncestorOfBase = (sha) => /^[0-9a-f]{7,40}$/.test(sha) && git(repo, ['merge-base', '--is-ancestor', sha, mergeBase]).ok
-  const errors = pendingMessageErrors({ baseItems: itemsAt(repo, mergeBase), headItems, message, rangeCommits, isAncestorOfBase })
-  return { errors, label, commitCount: rangeCommits.length + 1 }
+  const excluded = absorbedInRange(repo, mergeBase, rangeCommits)
+  const errors = pendingMessageErrors({ baseItems: itemsAt(repo, mergeBase), headItems, message, rangeCommits, isAncestorOfBase, excluded })
+  return { errors, label: label + excludedNote(excluded), commitCount: rangeCommits.length - excluded.size + 1 }
 }
 
 export async function runMessage({ repo = ROOT, spec = 'auto', message, env = process.env, out = console.log, err = console.error } = {}) {
@@ -273,6 +384,41 @@ async function selftest() {
   make('squash 型但勘誤列了併進來的說明裡沒有的編號 → 紅(E3,只指名那一個)', (c) => { const f = c.outside(`夾具 ${fake1}`); c.commit(squash(`夾具 ${fake1}`, errata(f.slice(0, 8), [fake1, fake2])), { 'y.txt': '1' }) }, 1, { needles: ['E3 ', fake2], absent: [`R2 ${fake1}`] })
   cases.push({ name: '--message:待提交的合回說明帶勘誤 → 綠(提交後 CI auto 同判)', steps: (c) => { c.shaHolder = fixture(c) }, message: (c) => errata(c.shaHolder.slice(0, 8), [fake1, fake2]), expect: 0, needles: [], absent: [] })
   cases.push({ name: '--message:待提交的合回說明沒帶勘誤 → 紅(區間裡的 R2 照報)', steps: (c) => { fixture(c) }, message: () => '合回', expect: 1, needles: [`R2 ${fake1}`], absent: [] })
+  // BL-529:同一條分支 squash 進 main 後再加 commit、開新 PR;CI 簽出的是合併 commit(parent = main、分支),與 main 的 merge-base = main,
+  // 區間 = squash 前的舊 commit + 新 commit + 合併 commit。舊 commit 的內容(含回寫)已在 main → 不算;只判新的。
+  const written = (c, status = 'in-progress') => ({ items: [item('BL-001', { status, verifiedAt: c.base }), item('BL-002', { status: 'done', doneRef: '0.0.1' })] })
+  make('squash 進 main 後再加一個 commit 開新 PR(CI 合併 commit)→ 舊 commit 不算、新 commit 沒提到編號 → 綠', (c) => {
+    c.commit('修好 BL-001(第一刀)', { 'x.txt': 'a1' })
+    c.commit('BL-001 回寫', written(c))
+    c.commit('BL-001 第二刀:同一行改回去再改', { 'x.txt': 'a2' })
+    const s = c.squash()
+    c.commit('一般修改', { 'n.txt': '1' })
+    c.spec = `${s}..${c.ciMerge()}`
+  }, 0)
+  make('squash 進 main 後的新 commit 提到未結項沒回寫 → 紅(R1 只指名新 commit,不指名已併進的舊 commit)', (c) => {
+    const old = c.commit('修好 BL-001', written(c))
+    const s = c.squash()
+    const neu = c.commit('BL-001 再補一刀', { 'n.txt': '2' })
+    c.spec = `${s}..${c.ciMerge()}`
+    c.needles = [`R1 BL-001:commit ${neu.slice(0, 8)} 提到它`]
+    c.absent = [old.slice(0, 8)]
+  }, 1)
+  make('squash 進 main 後的空 commit(--allow-empty)提到未結項 → 照判(不當已併進的證據)→ 紅(R1)', (c) => {
+    c.commit('修好 BL-001', written(c))
+    const s = c.squash()
+    const neu = c.commit('BL-001 記一筆', {})
+    c.spec = `${s}..${c.ciMerge()}`
+    c.needles = [`R1 BL-001:commit ${neu.slice(0, 8)}`]
+  }, 1)
+  make('沒合併過的分支 + CI 合併 commit(main 另有前進)→ 行為不變:提到未結項沒回寫 → 紅(R1)', (c) => {
+    c.commit('修好表格 BL-001', { 'x.txt': 'b1' })
+    const m = c.onMain('main 另一個修改', { 'm.txt': '1' })
+    c.spec = `${m}..${c.ciMerge()}`
+  }, 1, { needles: ['R1 BL-001'] })
+  make('沒合併過的分支改了又改回(淨零)、訊息提到未結項 → 照判 → 紅(R1;淨零不當已併進的證據)', (c) => {
+    c.commit('BL-001 試一刀', { 'x.txt': 'c1' })
+    c.commit('撤回 BL-001 那一刀', { 'x.txt': '0' })
+  }, 1, { needles: ['R1 BL-001'] })
   let bad = 0
   for (const t of cases) {
     const dir = mkdtempSync(join(tmpdir(), 'backlog-reconcile-'))
@@ -287,7 +433,7 @@ async function selftest() {
       }
       g('add', '-A')
     }
-    write({ items: [item('BL-001', { verifiedAt: '0000000' }), item('BL-002', { status: 'done', doneRef: '0.0.1' })] })
+    write({ items: [item('BL-001', { verifiedAt: '0000000' }), item('BL-002', { status: 'done', doneRef: '0.0.1' })], 'x.txt': '0' })
     g('commit', '-q', '-m', 'main 起點')
     const base = g('rev-parse', 'HEAD')
     g('switch', '-q', '-c', 'work')
@@ -295,14 +441,23 @@ async function selftest() {
       base, stage: write, commit: (msg, files) => { write(files); g('commit', '-q', '--allow-empty', '-m', msg); return g('rev-parse', 'HEAD') },
       // 區間外的 commit(= PR 分支上、squash 之後不在 main 區間裡的那一則):commit-tree 造一個不在 HEAD 歷史上的 commit
       outside: (msg) => g('commit-tree', 'HEAD^{tree}', '-p', 'HEAD', '-m', msg),
+      // BL-529:把分支目前的內容 squash 成 main 上的一個 commit(= release-orchestrator --squash 的結果)
+      squash: () => { const s = g('commit-tree', 'HEAD^{tree}', '-p', g('rev-parse', 'main'), '-m', '分支 squash 進 main'); g('update-ref', 'refs/heads/main', s); return s },
+      // main 上另一個 commit(分支沒有)
+      onMain: (msg, files) => { g('switch', '-q', 'main'); write(files); g('commit', '-q', '-m', msg); const s = g('rev-parse', 'HEAD'); g('switch', '-q', 'work'); return s },
+      // CI(pull_request)簽出的合併 commit:parent = main、分支
+      ciMerge: () => { const main = g('rev-parse', 'main'); const tree = g('merge-tree', '--write-tree', main, 'HEAD').split('\n')[0]; return g('commit-tree', tree, '-p', main, '-p', 'HEAD', '-m', `Merge HEAD into ${main.slice(0, 8)}`) },
     }
     t.steps(c)
     const said = []
+    const spec = c.spec || `${base}..HEAD`
     const code = t.message
-      ? await runMessage({ repo: dir, spec: `${base}..HEAD`, message: t.message(c), env: {}, out: () => {}, err: (m) => said.push(m) })
-      : await run({ repo: dir, spec: `${base}..HEAD`, env: {}, out: () => {}, err: (m) => said.push(m) })
+      ? await runMessage({ repo: dir, spec, message: t.message(c), env: {}, out: () => {}, err: (m) => said.push(m) })
+      : await run({ repo: dir, spec, env: {}, out: () => {}, err: (m) => said.push(m) })
     const text = said.join('\n')
-    const ok = code === t.expect && t.needles.every((n) => text.includes(n)) && !t.absent.some((n) => text.includes(n))
+    const needles = [...t.needles, ...(c.needles || [])]
+    const absent = [...t.absent, ...(c.absent || [])]
+    const ok = code === t.expect && needles.every((n) => text.includes(n)) && !absent.some((n) => text.includes(n))
     if (!ok) bad++
     console.log(`${ok ? '✓' : '✗'} ${t.name}(預期 ${t.expect},得到 ${code})${ok ? '' : `\n    ${text.replace(/\n/g, '\n    ')}`}`)
   }
