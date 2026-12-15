@@ -408,7 +408,7 @@ function matchesExactAdvisorySet(finding, name, advisories) {
 // NPM_RUNTIME_SECONDARY_OVERLAY_HISTORICAL_VERSIONS,理由寫在那裡:下游 160 → 161 由 160 的程式執行,釘版停在 7.5.22)。
 // TAR_ADVISORY_DISPOSITIONS 只收「對現行修補層仍會被報出」的列 —— 每一列的範圍都必須涵蓋現行修補層版本(scripts/tests/test-setup-governance.mjs
 // 以真實稽核形狀的夾具逐列驗);修補層升版後不再被報出的列移到 TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS、掛在仍會被報出的那個
-// 歷史版本底下。發布後的對照組 (f)(verify-fresh-consumer-from-packed-release.mjs selectAdvisoryControlRows)只拿本清單的放行列,
+// 歷史版本底下。共用安裝驗證的對照組 (a)(registry-install-verification.mjs selectAdvisoryControlRows;0.1.0-beta.166 以前發布後讀回另跑的 (f) 是同一支)只拿本清單的放行列,
 // 所以拿掉的每一列在現行修補層上都會被報出 —— 不會出現「列還在、但已不被報出」而應紅卻綠(BL-194 第二步)。
 // tar 8.x 不可行(round5:npm 11.19.0 的 pacote / libnpmdiff / lib/utils/tar.js 用的 7.x 串流 API 在 8.0.5 全部失敗)。
 // 每列的證據在 governance/planning/2026-12-02-tar-advisories-evidence.md(逐則表、各輪實跑方法與結果、下游安裝實證);產生惡意封存的程式不進 repo。

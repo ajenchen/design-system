@@ -1260,7 +1260,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "8563303d6757827bf5623fe15e79f55216073c958ccdc079e0916fc34f3c686a",
+      "sha256": "ff7a14d9d03b6d91c62e41069a5e78908c80f305ee7f7ec66f6ecf0178d79b56",
       "mode": "644"
     },
     {
@@ -1325,12 +1325,12 @@
     },
     {
       "path": "docs/03-co-edit-workflow.md",
-      "sha256": "371a535a23885408602d78288db831f13a2ecbb0e5f5c9a2cf6d1e6d022d765c",
+      "sha256": "b22c57fef8bb02e2a23e04fb56afe580d4d76ae59e5324f4599b74ebf06702dc",
       "mode": "644"
     },
     {
       "path": "docs/04-ds-upgrade.md",
-      "sha256": "37ec84dd3c9c4d301c4c840c8dbcde30a4a946e4fbdce31e366646fe3c4d8a48",
+      "sha256": "f98d9c4e8dabe706fc632d543144d3798c30501eba9ade4793328d46e5c36c0f",
       "mode": "644"
     },
     {
@@ -1405,12 +1405,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "93e225cf03d4ea3d353a83fb46f9d3103ada08c82a7cca09b436e5621aea25c3",
+      "sha256": "35d19485766850eea579335645b206e0c10a20f7155b2515e9358009bca65014",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "b7119d42fc2a797d0c4504b2cbd4edb67ffebd53e6fbe1d90ff2e857ad44981d",
+      "sha256": "c21ee9b6803f1e7ae422eed1cd6fd3be80a68556f6ecd8ac1889ec3022be1397",
       "mode": "644"
     },
     {
@@ -1555,7 +1555,7 @@
     },
     {
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "sha256": "0d428b89885968984f47976c5cec0a4ab9b72736012388f56b266d9eed51069d",
+      "sha256": "b77cf2e31639fe07d6d1dc4ea265f8546d7c2fe5457cc9196866434bc0cc8a64",
       "mode": "644"
     },
     {
@@ -1590,12 +1590,12 @@
     },
     {
       "path": "scripts/lib/registry-install-runner.mjs",
-      "sha256": "f65a371eab4bfae4007f5969e7491ff984e7e642093ce97bc3196fb06f8e4df7",
+      "sha256": "62d7c2734462b45426902da1614ee51302d4a73232c1eea0946038d359489a42",
       "mode": "644"
     },
     {
       "path": "scripts/lib/registry-install-verification.mjs",
-      "sha256": "3be5cadfe345883ac210725ac88eb4c090d630fd7c548129123c0c1d158b4939",
+      "sha256": "8b697d7de9a3c19cf4e5238879cd529df33e2f333b6d77a83fae41e785d449bc",
       "mode": "644"
     },
     {
@@ -1650,7 +1650,7 @@
     },
     {
       "path": "scripts/refresh-fork-launchers.mjs",
-      "sha256": "bb256e7ecb6be57b54d0e432072e79e42025aebba5d8b1eca14cdadccfc45f72",
+      "sha256": "0274bc395e095050a49dcd6ab452ac200127c85137827abd6cedd2444bc02957",
       "mode": "644"
     },
     {

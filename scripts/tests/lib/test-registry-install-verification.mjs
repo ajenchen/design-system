@@ -62,7 +62,7 @@ import {
   simulatedNextVersion,
   unnamedInReverseIsolation,
 } from '../../lib/registry-install-verification.mjs'
-import { assertLockThroughRegistry } from '../../lib/registry-install-runner.mjs'
+import { CONTROL_E_REGISTRY, assertLockThroughRegistry } from '../../lib/registry-install-runner.mjs'
 import { CANONICAL_NPM_REGISTRY } from '../../lib/npm-registry-mirror.mjs'
 import { captureGitVisibleWorktree } from '../../lib/worktree-fingerprint.mjs'
 import { sha512sumsText } from '../../gates/static/verify-fresh-consumer-from-packed-release.mjs'
@@ -333,6 +333,40 @@ test('各形狀裝出的套件內容一致(BL-525 第 3 點):npm ci 實際裝的
   assert.match(installedCandidateProblems({ ...product, kind: 'design-system', initPackage: '@qijenchen/design-system', installed: {}, expected }).join(), /實際沒有裝 @qijenchen\/design-system/, '設計系統角色漏裝照紅,不因為沒宣告就放行')
   assert.match(installedCandidateProblems({ ...product, initPackage: 'other-init' }).join(), /實際沒有裝 @qijenchen\/app-examples/, '不是 init 套件的候選沒裝 → 照紅')
   assert.throws(() => installedCandidateProblems({ ...product, manifest: null }), InstrumentFailure, '讀不到 package.json 判不了它有沒有宣告 → 儀器失效')
+})
+
+test('發布後讀回只留一支(BL-NEW-1):等傳播與 exit 3 分類留在第一步、(e) 搬進共用驗證的發布後對照組、同一個 job 先等再建', () => {
+  // (e):共用驗證 https-open 發布後必跑;網址是每一版都擋的非 http(s) scheme(0.1.0-beta.163 起 http:// 照收,不能用 http)
+  assert.ok(modeById('https-open').controls.published.includes('e'), '(e) 在 https-open 發布後的對照組')
+  assert.match(CONTROL_E_REGISTRY, /^ftp:\/\//)
+  const runner = readFileSync(join(ROOT, 'scripts/lib/registry-install-runner.mjs'), 'utf8')
+  const controlE = runner.slice(runner.indexOf("if (controls.includes('e')) {"), runner.indexOf("if (controls.includes('i')) {"))
+  assert.ok(controlE.length > 0, 'freshControls 有 (e) 那一段')
+  assert.match(controlE, /registry: CONTROL_E_REGISTRY/)
+  assert.match(controlE, /expectRed\(cell, dependenciesOnly\(cell, dir, envs\.setup, 'control-e'\)[^\n]*needles: \['GOV-NPM-REGISTRY-001'\]/, '(e) 要紅而且指名 GOV-NPM-REGISTRY-001')
+  assert.match(controlE, /restoreConfig\(\)/, '(e) 做完還原設定檔')
+  // 第一步(等傳播):只讀三個套件與 tarball,不再自己建全新專案;exit 3 分類、連不上網路 = 儀器失效 都還在
+  const published = readFileSync(join(ROOT, 'scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs'), 'utf8')
+  const mainPublished = published.slice(published.indexOf('async function mainPublished('), published.indexOf('function reportOutcome('))
+  for (const gone of ['setup:all', 'cli-init', 'control-e', 'control-f', 'npm run build']) assert.ok(!mainPublished.includes(gone), `等傳播那一步不再跑 ${gone}(只留共用驗證那一支)`)
+  for (const kept of ['untilPropagated(', 'classifyNpmFetchFailure(', 'isNetworkFailure(', "'pack'", 'view.integrity']) assert.ok(mainPublished.includes(kept), `等傳播那一步留著 ${kept}`)
+  // 連不上網路 = 儀器失效(exit 2,不指控套件;本機 HTTPS_PROXY 指到關著的埠實跑 exit 2),npm view 與 npm pack 兩處都要先問
+  assert.match(mainPublished, /const unlessOffline = \(what, output\) => \{ if \(isNetworkFailure\(output\)\) instrument\(/)
+  assert.equal(mainPublished.split('unlessOffline(`npm ').length - 1, 2, 'npm view 與 npm pack 失敗都先判是不是連不上網路')
+  assert.match(published, /if \(error instanceof NotPropagatedError\) \{[\s\S]{0,200}reportOutcome\('not-propagated'[\s\S]{0,40}process\.exit\(3\)/, '還沒傳播到 = exit 3,與壞分開')
+  // workflow:一個 job,先等(id verify,寫 version output)再跑共用驗證(讀同一步的 version);不再有第二個 job 重建一次
+  const workflow = readFileSync(join(ROOT, '.github/workflows/verify-published-consumer.yml'), 'utf8')
+  const jobIds = [...workflow.slice(workflow.indexOf('\njobs:\n')).matchAll(/^  ([a-z][a-z0-9-]*):\n/gm)].map((match) => match[1])
+  assert.deepEqual(jobIds, ['verify', 'published-template-deploy', 'report-scheduled-failure'])
+  const verifyJob = workflow.slice(workflow.indexOf('\n  verify:\n'), workflow.indexOf('\n  published-template-deploy:'))
+  const wait = verifyJob.indexOf('verify-fresh-consumer-from-packed-release.mjs --published="$REQUESTED_VERSION"')
+  const shared = verifyJob.indexOf('node scripts/lib/registry-install-runner.mjs --published=')
+  assert.ok(wait > 0 && shared > wait, '同一個 job:先等傳播,再跑共用驗證')
+  assert.match(verifyJob, /id: verify\n/)
+  assert.match(verifyJob, /PUBLISHED_VERSION: \$\{\{ steps\.verify\.outputs\.version \}\}/)
+  assert.match(verifyJob, /outcome: \$\{\{ steps\.verify\.outputs\.outcome \}\}/)
+  assert.ok(verifyJob.indexOf('--isolation-self-check --mode=https-open') > 0, '對照組 (offline) 的命名空間自檢在同一個 job')
+  assert.match(workflow, /needs: \[verify\]\n\s+if: failure\(\) && github\.event_name == 'schedule'/)
 })
 
 test('前進(BL-525 suggestion 1 括號「用候選版升到模擬的下一版驗」):模擬版號、候選彼此的相依一起改;只在一般網路發布前的全新回合跑;結束碼 / 鏡像沒送 / 裝進去的不是模擬版 → 指名', () => {

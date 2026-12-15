@@ -1111,7 +1111,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/46f10bc55cdfdf834d0749eebff42ea0bb8576f361b36d2b6ba1851354c50150.blob",
-      "sha256": "0d428b89885968984f47976c5cec0a4ab9b72736012388f56b266d9eed51069d",
+      "sha256": "b77cf2e31639fe07d6d1dc4ea265f8546d7c2fe5457cc9196866434bc0cc8a64",
       "source": "scripts/lib/governance-dependency-bootstrap.mjs",
       "classification": null,
       "destination": "scripts/lib/governance-dependency-bootstrap.mjs"
@@ -1167,7 +1167,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/63061e05969667005020166ea2ae7df3c96663f7a928e7dd3eebc1471022df56.blob",
-      "sha256": "bb256e7ecb6be57b54d0e432072e79e42025aebba5d8b1eca14cdadccfc45f72",
+      "sha256": "0274bc395e095050a49dcd6ab452ac200127c85137827abd6cedd2444bc02957",
       "source": "scripts/refresh-fork-launchers.mjs",
       "classification": null,
       "destination": "scripts/refresh-fork-launchers.mjs"
@@ -1271,7 +1271,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "93e225cf03d4ea3d353a83fb46f9d3103ada08c82a7cca09b436e5621aea25c3",
+      "sha256": "35d19485766850eea579335645b206e0c10a20f7155b2515e9358009bca65014",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -1359,7 +1359,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/ad079d8ec3ae0e9397fdd58ee4bb4520f88816bd9b3079a6bd26e4eb01e9ab0f.blob",
-      "sha256": "3be5cadfe345883ac210725ac88eb4c090d630fd7c548129123c0c1d158b4939",
+      "sha256": "8b697d7de9a3c19cf4e5238879cd529df33e2f333b6d77a83fae41e785d449bc",
       "source": "scripts/lib/registry-install-verification.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-verification.mjs"
@@ -1511,7 +1511,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/fd421afcc55cead7ffd70bd214db278a2c6cbd2609f67887925e656be09d31af.blob",
-      "sha256": "f65a371eab4bfae4007f5969e7491ff984e7e642093ce97bc3196fb06f8e4df7",
+      "sha256": "62d7c2734462b45426902da1614ee51302d4a73232c1eea0946038d359489a42",
       "source": "scripts/lib/registry-install-runner.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-runner.mjs"

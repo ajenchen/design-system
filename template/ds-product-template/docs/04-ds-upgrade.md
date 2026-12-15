@@ -36,13 +36,6 @@ workflows for a PR opened by the run's own `GITHUB_TOKEN`, so such a PR would ne
 with its own credential; if the branch arrives after the orchestrator has stopped waiting, its next
 run (`npm run release:auto` in the design-system repository) opens it. Merging stays with the product repository.
 
-**First use.** A product repository at 0.1.0-beta.151 or older does not have the receiver yet: it
-arrives as a new managed file with the upgrade to 0.1.0-beta.152 or later. Run that one upgrade
-yourself (Manual proposal below; Where to run an upgrade says where it can run), review the new
-`.github/workflows/sync-design-system.yml` in the upgrade PR, and merge it to `main`. From the next
-release on, the receiver runs when the release's dispatch arrives; it needs no secret, environment,
-or App set up in the product repository.
-
 A repository that the orchestrator does not dispatch to can send the same event itself and then open
 the PR from `automation/design-system-X.Y.Z`:
 
@@ -80,10 +73,7 @@ authority accepts a workspace manifest only when the change is exactly those ver
 `GOV-WORKSPACE-VERSION-002` names a nested second copy in `package-lock.json`
 (`apps/<app>/node_modules/@qijenchen/design-system`), which is the copy that app would actually load.
 
-The receiving transaction runs the scripts already on your `main`. The fix ships in 0.1.0-beta.151, so
-the first upgrade from 0.1.0-beta.150 or older (to 0.1.0-beta.151 or later) still runs the old
-transaction, which moves only the root; that PR fails `Verify consumer` with the two rules above.
-Repair it on the upgrade branch, once:
+To repair either one on the branch:
 
 ```text
 npm run sync:workspace-dependencies -- --set X.Y.Z
@@ -92,8 +82,6 @@ npm ci --ignore-scripts
 npm run sync:workspace-dependencies -- --check X.Y.Z
 npm run governance:check
 ```
-
-Every later upgrade moves the workspaces itself.
 
 ## Content debt across upgrades
 
@@ -187,30 +175,7 @@ This section answers the question「一般使用 ds template 的消費者也是�
   - **npm rotates its signing key.** The shipped key list is the one `https://registry.npmjs.org/-/npm/v1/keys` served on 2026-12-14; the design-system CI compares it with that endpoint on every change and adds a new key in the next release. If a release is signed with a key your installed scripts do not know yet, the upgrade stops with `GOV-SUPPLY-002` naming the key id. Run that one upgrade on a machine that reaches GitHub and Sigstore, with `closedNetwork` removed. The transaction reads `governance/npm-registry.json` from your protected `main` and refuses a checkout whose `HEAD` is not that `main` or whose worktree has changes (`GOV-UPGRADE-SOURCE-003` / `GOV-UPGRADE-SOURCE-004`), so removing `closedNetwork` is its own PR merged first; put it back with another PR after the upgrade PR is merged.
 - **A plain `http://` mirror and releases before 0.1.0-beta.163.** `http://` is accepted from 0.1.0-beta.163 on. The 0.1.0-beta.162 or older scripts on your protected `main`, which run setup, the checks and the upgrade itself, refuse it with `GOV-NPM-REGISTRY-001`. So upgrade to 0.1.0-beta.163 first, with `governance/npm-registry.json` absent or pointing at an `https://` mirror, merge that PR, and only then commit the `http://` setting. A repository created from 0.1.0-beta.163 or later can commit it right away.
 - **New consumers.** The release workflow upgrades the template repository automatically at every release, so a repository created from the template starts at the template's current version (0.1.0-beta.150 or later). Follow the README Setup script (with your own folder name) and set network access to Full; there is no version gate to cross.
-- **Existing consumers at 0.1.0-beta.149 or older.** The first upgrade to 0.1.0-beta.150 runs the transaction scripts frozen on your own `main` (the older copies), not the ones fixed in 0.1.0-beta.150, and in a Claude Code cloud session those older scripts hit the certificate and proxy problems that 0.1.0-beta.150 fixed. Run that first upgrade on a local terminal; do not run `sync-all` inside a Claude Code cloud session. (Such a repository has no upgrade receiver yet; it arrives with 0.1.0-beta.152, see First use above.)
-- **Upgrades in a Claude Code cloud session (measured 2026-11-27, 0.1.0-beta.150 → 0.1.0-beta.151).** `sync-all --apply` reads the immutable GitHub Release and tag of `ajenchen/design-system` through the GitHub API, and a cloud session's GitHub proxy lets through only the repositories attached to that session. Three runs in one session:
-  1. Without the repository attached, the run stopped before changing anything, with `BLOCKER: transaction exception:GitHub Release v0.1.0-beta.151 readback failed with HTTP 401`; a direct read of `https://api.github.com/repos/ajenchen/design-system/releases/tags/v0.1.0-beta.151` returned 403 with or without a token (「GitHub access to this repository is not enabled for this session. Use add_repo to request access.」), although the repository is public.
-  2. With `ajenchen/design-system` attached to the session, the same command still failed with the same HTTP 401: the 0.1.0-beta.150 scripts read GitHub with Node.js's built-in `fetch`, which does not read `HTTPS_PROXY`, so the request went straight to `api.github.com` instead of through the session proxy (`curl` through the proxy returned 200 for the same URL).
-  3. With the repository attached and `NODE_USE_ENV_PROXY=1` set, it succeeded (`targetVerification=verified`, `ready=true`).
-
-  So in a cloud session, first attach `ajenchen/design-system` to the session's repository access. From 0.1.0-beta.152 on, the upgrade scripts send these reads through a credential-free `HTTPS_PROXY` themselves (`NO_PROXY` hosts stay direct; a proxy URL that carries credentials is still not used), so an upgrade run by the scripts of 0.1.0-beta.152 or later needs no extra variable (not yet measured in a cloud session 【AI 推導,待實測】). An upgrade whose `main` is still at 0.1.0-beta.151 or older runs the older scripts, so run it as `NODE_USE_ENV_PROXY=1 npm run sync-all -- --apply --to X.Y.Z` (the variable exists from Node.js 22.21.0, https://nodejs.org/docs/latest-v22.x/api/cli.html#node_use_env_proxy1; the cloud image measured 22.23.5). Otherwise let the upgrade receiver run the upgrade on a GitHub runner (Automated proposal above; the receiver must already be on `main`) or run it on a local terminal. `setup:all` does not read the GitHub API; its cloud network notes are in the README.
-- **Leaving 0.1.0-beta.151 or 0.1.0-beta.152 when `package-lock.json` records npm's patched bundled packages (measured 2026-11-28).** Check with a read-only command on the upgrade branch:
-
-  ```text
-  node -e "const p=require('./package-lock.json').packages;console.log(p['node_modules/npm/node_modules/tar']?.version, p['node_modules/npm/node_modules/brace-expansion']?.version)"
-  ```
-
-  `7.5.19 5.0.7` (what npm 11.19.0 ships) needs nothing. `7.5.22 5.0.12` means an ordinary `npm install` ran after `setup:all` or a previous `sync-all --apply` had replaced npm's bundled `tar` / `brace-expansion` on disk with the security overlay's fixed copies, and npm wrote those versions into the lock. Up to 0.1.0-beta.152 the upgrade transaction then compares that lock (no `tar` / `brace-expansion` finding) with the target lock it recomputes on an unpatched npm (7.5.19 / 5.0.7) and stops before changing anything with `GOV-UPGRADE-DEPENDENCY-001 … introduces 2 vulnerability finding(s)`, naming `brace-expansion` and `tar` with `package-not-vulnerable-in-base`. From 0.1.0-beta.153 the transaction compares both sides by what the overlay puts on disk, but the upgrade that leaves 0.1.0-beta.151 / 152 still runs the transaction scripts on your own `main` (the older copies). So for that one upgrade, first put the two lock entries back to what npm ships and commit that on the upgrade branch (the transaction binds to a clean `HEAD`), then upgrade straight to 0.1.0-beta.153 or later:
-
-  ```text
-  npm ci --ignore-scripts
-  node node_modules/npm/bin/npm-cli.js install --ignore-scripts --no-audit --no-fund
-  git diff --stat
-  git commit -am "Restore npm bundled tar / brace-expansion lock entries"
-  npm run sync-all -- --apply --to 0.1.0-beta.153
-  ```
-
-  Right after `npm ci` the bundled copies on disk are npm's own, and npm 11.19.0 (`node_modules/npm`) writes them back; the diff must touch only `package-lock.json`, and only `node_modules/npm/node_modules/tar` and `node_modules/npm/node_modules/brace-expansion`. If it shows anything else, discard it with `git checkout -- package-lock.json` and report it instead of committing. This was measured on a synthetic tree with npm 11.19.0 (the lock went from 7.5.22 / 5.0.12 back to 7.5.19 / 5.0.7, those two entries only, and the transaction then passed), and on 2026-11-28 in a product repository (Node 24.14.0 / npm 11.9.0): `git diff --stat` showed `package-lock.json | 6 +++---`, only those two entries changed (the `brace-expansion` entry also returns its own `engines.node` line to npm's shipped value), and `NODE_USE_ENV_PROXY=1 npm run sync-all -- --apply --to 0.1.0-beta.152` then ended with `ready=true`. `setup:all` accepts the restored lock (it is what the DS and template repositories record); it accepts the patched one only from 0.1.0-beta.152 on. In a cloud session the older scripts also need `NODE_USE_ENV_PROXY=1` (previous item).
+- **Upgrades in a Claude Code cloud session.** `sync-all --apply` reads the immutable GitHub Release and tag of `ajenchen/design-system` through the GitHub API, and a cloud session's GitHub proxy lets through only the repositories attached to that session: without the repository attached, the run stops before changing anything, with `BLOCKER: transaction exception:GitHub Release vX.Y.Z readback failed with HTTP 401` (measured 2026-11-27; a direct read of the release returned 403 with or without a token, although the repository is public). So in a cloud session, first attach `ajenchen/design-system` to the session's repository access. The upgrade scripts send these reads through a credential-free `HTTPS_PROXY` themselves (`NO_PROXY` hosts stay direct; a proxy URL that carries credentials is still not used), so the upgrade needs no extra variable (not yet measured in a cloud session 【AI 推導,待實測】). Otherwise let the upgrade receiver run the upgrade on a GitHub runner (Automated proposal above) or run it on a local terminal. `setup:all` does not read the GitHub API; its cloud network notes are in the README.
 - **Common conditions for a cloud session:** Node.js 22.15.0 or newer (the cloud image measured 22.23.5); network access set to Full; a proxy URL that carries credentials is not forwarded, by design. The README proxy and network notes have the details.
 
 ## Publishing an npm package from this repository

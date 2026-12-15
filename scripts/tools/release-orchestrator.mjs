@@ -2943,8 +2943,9 @@ export function selectPublishRun(rows, protectedMainSha) {
 
 // ── 發布後的全新專案檢查(BL-220,2026-12-04 user:「此外，每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋」)──
 // readback 的完成條件 npm-exact-version-fresh-consumer:npm 上這一版在空資料夾 init → npm 安裝 → setup:all → build 通過。
-// 執行面 = release-workflow.json automation.publishedConsumerWorkflow(.github/workflows/verify-published-consumer.yml,
-// scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs --published);這裡只派工與讀回結論,不在本機重做。
+// 執行面 = release-workflow.json automation.publishedConsumerWorkflow(.github/workflows/verify-published-consumer.yml 的 verify job:
+// 先 scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs --published 等傳播,再 scripts/lib/registry-install-runner.mjs
+// --published 建全新專案;0.1.0-beta.167 起只建這一支,BL-NEW-1);這裡只派工與讀回結論(整個 run 的結論),不在本機重做。
 
 const PUBLISHED_CONSUMER_EVENTS = Object.freeze(['repository_dispatch', 'workflow_dispatch'])
 export const PUBLISHED_CONSUMER_DISPATCH_EVENT = 'verify-published-consumer'

@@ -77,7 +77,10 @@
  *   h1 / h2 / h3  使用者的 npm 沒設 token 變數 → E401、不寫鎖檔、鏡像紀錄真的有 401;setup 沒設 → GOV-NPM-REGISTRY-001 指名變數、鏡像 0 個請求;
  *                 setup 給錯 → HTTP 401、鏡像紀錄真的有 401。全程輸出不得出現 token 值。
  *   c             設定檔網址帶帳密 → GOV-NPM-REGISTRY-001,輸出不得出現那串密碼。
- *   a             拿掉消費端副本裡現在放行的弱點豁免列 → 依賴檢查擋下、指名每一列 not-in-allowlist:<網址>(與 --published 的 (f) 同一支選法)。
+ *   a             拿掉消費端副本裡現在放行的弱點豁免列 → 依賴檢查擋下、指名每一列 not-in-allowlist:<網址>(0.1.0-beta.166 以前發布後讀回另跑的 (f) 是同一支選法,
+ *                 0.1.0-beta.167 起只留這一支,BL-NEW-1)。
+ *   e             https-open 發布後(--published):設定檔網址改 ftp://(每一版都擋的非 http(s) scheme)→ GOV-NPM-REGISTRY-001。0.1.0-beta.167 起由發布後讀回
+ *                 的 verify-fresh-consumer-from-packed-release.mjs 搬進這裡(BL-NEW-1;那支只留等傳播);0.1.0-beta.163 起 http:// 照收,所以不用 http。
  *   d             同網址改送竄改過的 npm tarball → 鎖檔 SHA-512 擋下;鏡像紀錄必須真的送出竄改版。
  *   i             http-closed(鏡像只有套件那一輪)拿掉 closedNetwork 宣告 → GOV-NPM-REGISTRY-002(沒宣告不會因為連不到就自動降級)。
  *   g             設計系統 https-open 升級:候選的 package.json 多一個有弱點的相依 → GOV-UPGRADE-DEPENDENCY-001 指名它。
@@ -206,6 +209,8 @@ const UPGRADE_TRANSACTION_MODULE = join(SCRIPTS_DIR, 'verify-upgrade-evidence.mj
 const PROVENANCE_MODULE = join(SCRIPTS_DIR, 'verify-upgrade-provenance.mjs')
 const MINUTE = 60_000
 const REGISTRY_CONFIG = 'governance/npm-registry.json'
+/** 對照組 (e) 寫進設定檔的網址:非 http(s) scheme,≤ 0.1.0-beta.162(只收 https)與 ≥ 0.1.0-beta.163(收 https / http)都擋;port 9 = discard,不會真的連。 */
+export const CONTROL_E_REGISTRY = 'ftp://127.0.0.1:9/'
 const BOOTSTRAP_LIB = 'scripts/lib/governance-dependency-bootstrap.mjs'
 const TOKEN_VARIABLE = 'REGISTRY_INSTALL_TOKEN'
 export const RESULT_MARKER = 'REGISTRY-INSTALL-RESULT '
@@ -897,6 +902,11 @@ async function freshControls(cell, ctx, envs, repo, state) {
     restoreConfig()
   }
   if (controls.includes('a')) await controlAdvisoryRows(cell, dir, envs.setup)
+  if (controls.includes('e')) {
+    writeFileSync(configPath, `${JSON.stringify({ schemaVersion: 1, registry: CONTROL_E_REGISTRY }, null, 2)}\n`)
+    expectRed(cell, dependenciesOnly(cell, dir, envs.setup, 'control-e'), '(e) registry 網址改 ftp://(每一版都擋的 scheme)', { needles: ['GOV-NPM-REGISTRY-001'] })
+    restoreConfig()
+  }
   if (controls.includes('i')) {
     writeRegistryConfig(dir, cell, state.registry, { closedNetwork: false })
     expectRed(cell, dependenciesOnly(cell, dir, envs.setup, 'control-i'), '(i) 封閉網路拿掉 closedNetwork 宣告', { needles: ['GOV-NPM-REGISTRY-002'] })

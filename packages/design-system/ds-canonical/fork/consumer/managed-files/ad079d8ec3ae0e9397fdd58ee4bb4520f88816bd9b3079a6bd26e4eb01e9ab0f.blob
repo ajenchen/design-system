@@ -58,7 +58,7 @@ export const INSTALL_MODES = Object.freeze([
     id: 'https-open', index: 1, label: `一般網路、https、不登入(發布前:本機 https 鏡像供應候選、其餘轉送官方;發布後:真的 ${CANONICAL_NPM_REGISTRY});audit:a11y 照跑必過`,
     scheme: 'https', auth: false, closedNetwork: false, isolation: 'none', ciScope: 'install-a11y', published: true, advance: true,
     endpoints: Object.freeze({ fresh: ALL_ENDPOINTS, upgrade: ALL_ENDPOINTS }),
-    controls: Object.freeze({ fresh: Object.freeze(['offline', 'c', 'a', 'd']), upgrade: Object.freeze(['g']), published: Object.freeze(['offline', 'c', 'a']) }),
+    controls: Object.freeze({ fresh: Object.freeze(['offline', 'c', 'a', 'd']), upgrade: Object.freeze(['g']), published: Object.freeze(['offline', 'c', 'a', 'e']) }),
   }),
   Object.freeze({
     id: 'http-closed', index: 2, label: '明文 http 鏡像、要登入、真斷網(只連得到鏡像)、宣告 closedNetwork', scheme: 'http', auth: true, closedNetwork: true,
@@ -804,7 +804,8 @@ export function installedCandidateProblems({ installed, expected, kind = null, i
 /**
  * 那一版消費端副本裡**現在放行**的豁免列 = exposure-0,以及有 user 原話、還沒到期的 accepted-risk(與 governance-dependency-bootstrap.mjs
  * judgeTarAdvisory 放行的兩種相同)。拿掉之後依賴檢查必須擋,而且指名的 not-in-allowlist 都在這些列裡。一列都沒有 = 做不出對照組(儀器失效)。
- * 沿革(0.1.0-beta.160 N13、BL-194)見 scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs 的 --published 段。
+ * 沿革:0.1.0-beta.160 規格核對 N13(accepted-risk 全部到期那天副本一列都沒有 → 對照組做不出來、readback 永遠紅,所以 exposure-0 也算放行列)、
+ * BL-194 第二步採「升版時把不再被報出的列移出清單」。原為發布後讀回自己跑的對照組 (f);0.1.0-beta.167 起只剩共用驗證的 (a)(BL-NEW-1)。
  */
 export function selectAdvisoryControlRows(rows, today) {
   return (Array.isArray(rows) ? rows : [])
