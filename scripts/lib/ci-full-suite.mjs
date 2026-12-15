@@ -1,11 +1,12 @@
 /**
  * @implements infra/governance/release-workflow.json#steps.id=pr-checks.completion 「exact-head-full-ci-green」 sha:ca325e8b8d74
- * 合併前 exact head 一定要有一次「全套」CI 綠(BL-340,2026-12-09)—— release:auto 的 pr-checks 完成條件 exact-head-full-ci-green
+ * 合併前 exact head 一定要有一次「全套」CI 綠(BL-340,2026-12-09;0.1.0-beta.167 起「全套」= 全部跑過,或合併前那一輪略過的 job
+ *   在比較基準 main 那一輪 push CI 都 success 的等價證據,見下「合併前那一輪」)—— release:auto 的 pr-checks 完成條件 exact-head-full-ci-green
  *(infra/governance/release-workflow.json)。
  *
  * 為什麼要這一條:PR CI 依改動選 job 之後(scripts/gates/static/ci-steps-for-changes.mjs --scope;草稿 PR 跟上次驗過的狀態選,
  * 正式 PR 跟 main 選 —— 0.1.0-beta.167 起,見下「合併前那一輪」),
- * 必過的 Verify 在「依改動略過」時也是綠的 —— 「Verify 綠」不再等於「全套綠」。合併前那一個 commit 跑全套,
+ * 必過的 Verify 在「依改動略過」時也是綠的 —— 「Verify 綠」不再等於「全套綠」。合併前那一個 commit 跑全套(或略過的有等價證據),
  * 必須是機器擋的,不是約定。
  *
  * 判法(meta-patterns M37:不用名字存在、不用 MERGED、不用 rollup 代替):
@@ -25,11 +26,13 @@
  *   要的 job」集合,不拿名字或數量當全套的代理),而且略過的每個 job 在比較基準 main 那一輪 push CI 必須 completed / success
  *  (baseEvidenceVerdict:等價證據要量;讀不到 = unreadable、還在跑 = running、不是綠 = red)。沒給 skippable = 照舊全套(最嚴)。
  * 選項 B(user 2026-12-09 授權:「可以」—— 協調者問「我就照 B 改 GitHub 的合併保護設定，改完讀回確認」):GitHub 的必過檢查再加一個
- *   「Full suite(合併前 exact head 全套)」,只有全套那一輪才會出現這個名字而且綠。名字依 ci-scope 的 mode 分流(fullSuiteNameExpression):
+ *   「Full suite(合併前 exact head 全套)」,只有全套那一輪、或合併前那一輪略過的 job 在比較基準 main 上都有綠的等價證據
+ *  (那個 job 自己用 GITHUB_TOKEN 讀:readBaseCiEvidence + baseEvidenceVerdict,與 release:auto 同一支;規格核對必修 1)時,才會出現這個名字而且綠。名字依 ci-scope 的 mode 分流(fullSuiteNameExpression):
  *   草稿依改動那一輪 job 叫另一個名字 → 必過的 context 在那一輪根本不存在(GitHub 顯示 Expected,草稿本來就不能合併);
  *   ci-scope 紅(mode 空字串)落到必過的名字、而且判紅 —— fail closed。名字常數只住本檔:ci.yml 的 name 運算式、
  *   infra/governance/desired/github.json 的 context、release-orchestrator 讀的名字由 infra/governance/test/ci-workflow-scope.test.mjs 斷言三者相同。
- *   讀回時另核:必過名字的 job 綠了,那一輪就必須是全套(有 skipped = 名字分流壞了 → red,GitHub 那一層的機器擋失效,修 ci.yml)。
+ *   讀回時另核:必過名字的 job 綠了,那一輪就必須是全套,或略過的只有選法點名、而且在 main 那一輪都 success 的(其餘 skipped = 名字分流壞了
+ *   → red,GitHub 那一層的機器擋失效,修 ci.yml)。
  */
 
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition as ciScopeCondition } from './ci-job-names.mjs'
@@ -37,7 +40,10 @@ import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition as ciScopeConditi
 const RED = new Set(['failure', 'timed_out', 'startup_failure', 'action_required', 'stale'])
 const JOB_RED = new Set(['failure', 'timed_out', 'startup_failure', 'action_required', 'cancelled', 'stale'])
 
-/** 必過檢查的名字(GitHub ruleset 19814669 的 context;infra/governance/desired/github.json 同一字串) */
+/**
+ * 必過檢查的名字(GitHub ruleset 19814669 的 context;infra/governance/desired/github.json 同一字串)。名字裡的「全套」= 全部跑過,
+ * 或合併前那一輪略過的 job 在比較基準 main 那一輪都 success(等價證據,那個 job 自己讀;規格核對必修 1 選擇保留名字、不改 ruleset 的 context)。
+ */
 export const FULL_SUITE_CHECK_NAME = 'Full suite(合併前 exact head 全套)'
 /**
  * GitHub 上 job(check run)名能完整保留的長度,以 UTF-8 bytes 算。超過就被截短、尾巴接「...」,跟 ci.yml 展開的名字對不上 ——
@@ -202,11 +208,45 @@ export function baseEvidenceVerdict({ skippable, skippedKeys = [], base }) {
     for (const name of skippable.byKey[key].names) {
       const job = byName.get(name)
       if (job?.status !== 'completed' || job?.conclusion !== 'success') {
-        return { status: 'red', detail: `依改動略過的「${name}」在比較基準 main ${String(base.sha).slice(0, 12)} 那一輪(run ${base.runId})是 ${job ? `${job.status}/${job.conclusion}` : '缺席'} —— 沒有等價證據,不放行:讓 main 那一輪重新取得裁決(或修好 main)後重跑 release:auto` }
+        return { status: 'red', detail: `依改動略過的「${name}」在比較基準 main ${String(base.sha).slice(0, 12)} 那一輪(run ${base.runId})是 ${job ? `${job.status}/${job.conclusion}` : '缺席'} —— 沒有等價證據,不放行:讓 main 那一輪重新取得裁決(或修好 main)後再判(release:auto 重跑;CI 的 full-suite job 重跑那一個 job)` }
       }
     }
   }
   return null
+}
+
+/**
+ * 比較基準那個 main commit 上守護 main 的那一輪 CI(event = push、ci.yml;最新那一筆、最新一次嘗試的 jobs,翻完頁)—— baseEvidenceVerdict 的 base。
+ * 回 { status: 'read' | 'running' | 'unreadable', sha, runId, jobs, detail };沒有 push 那一輪 = unreadable(沒有證據 ≠ 綠)。
+ * 讀法只有這一份,兩個呼叫端注入各自的傳輸(transport(method, path) → { ok, code, text },同步):release:auto 用 curlGitHub
+ *(release-orchestrator.mjs readBaseCiEvidence);CI 的 full-suite job 用 workflow 的 GITHUB_TOKEN(ci-steps-for-changes.mjs --full-suite;規格核對必修 1)。
+ */
+export function readBaseCiEvidence(repository, sha, ciWorkflowFile, { transport } = {}) {
+  if (typeof transport !== 'function') return { status: 'unreadable', sha, runId: null, jobs: null, detail: '沒有讀 GitHub API 的傳輸' }
+  const none = (detail) => ({ status: 'unreadable', sha, runId: null, jobs: null, detail })
+  if (!/^[0-9a-f]{40}$/.test(sha ?? '')) return none('比較基準不是 40 碼 sha')
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repository ?? '')) return none(`repository「${repository}」不是 owner/name`)
+  const response = transport('GET', `repos/${repository}/actions/runs?head_sha=${sha}&event=push&per_page=50`)
+  if (!response.ok) return none(`讀不到 run 清單(HTTP ${response.code})`)
+  let runs = null
+  try { runs = JSON.parse(response.text).workflow_runs } catch { runs = null }
+  if (!Array.isArray(runs)) return none('run 清單不是 JSON')
+  const latest = runs
+    .filter((r) => isCiRun(r, ciWorkflowFile))
+    .filter((r) => r.head_sha === sha && r.event === 'push')
+    .sort((a, b) => `${b.created_at}`.localeCompare(`${a.created_at}`) || (b.id ?? 0) - (a.id ?? 0))[0]
+  if (!latest) return none(`main ${sha.slice(0, 12)} 沒有 push 的 ${ciWorkflowFile} run`)
+  if (latest.status !== 'completed') return { status: 'running', sha, runId: latest.id, jobs: null, detail: null }
+  const jobs = []
+  for (let page = 1; page <= 5; page += 1) {
+    const res = transport('GET', `repos/${repository}/actions/runs/${latest.id}/jobs?filter=latest&per_page=100&page=${page}`)
+    let body = null
+    try { body = res.ok ? JSON.parse(res.text) : null } catch { body = null }
+    if (!body || !Array.isArray(body.jobs)) return none(`讀不到 run ${latest.id} 的 jobs`)
+    jobs.push(...body.jobs)
+    if (jobs.length >= (body.total_count ?? 0) || !body.jobs.length) break
+  }
+  return { status: 'read', sha, runId: latest.id, jobs, detail: null }
 }
 
 /**
@@ -273,6 +313,6 @@ export function classifyFullSuite({ headSha, runs, jobsByRun = {}, expectedNames
   return {
     status: 'missing',
     runId: last?.id ?? null,
-    detail: candidates.length ? `這個 head 沒有全套綠的 run(${notes[0] ?? `最新的 run ${last.id} 是 ${last.conclusion}`})` : '這個 head 沒有任何 pull_request 的 CI run',
+    detail: candidates.length ? `這個 head 沒有全套綠(或略過的有等價證據)的 run(${notes[0] ?? `最新的 run ${last.id} 是 ${last.conclusion}`})` : '這個 head 沒有任何 pull_request 的 CI run',
   }
 }

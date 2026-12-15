@@ -18,6 +18,18 @@
 
 只改治理文件 / 待辦的一版,合併前那一輪原本照樣要跑那 73 個瀏覽器 job(機器 804 分);它們的輸入(產品原始碼、範例、token、瀏覽器閘、scripts/lib、CI 設定、鎖檔、Storybook 設定)一個字都沒動。
 
+真實發版 PR 實測(規格核對必修 2,核對者的三組;`--scope --pre-merge --base=<main> --head=<那一版>`,同一支選法):
+
+| 那一版(比較基準:main 375164f8,scratch 那一列例外) | 改到的檔 | 修前 | 修後(只升版號不算) | 修後還全套的原因 |
+|---|---|---|---|---|
+| 只升版號的 scratch commit 16de6968(lock、3 個 package.json、2 個外掛清單,6 個檔,相對 eeeaf8ff) | 6 個 | 全套(鎖檔 + 外掛清單分類不到) | 合併前,0 個瀏覽器 job、略過 34 個 | — |
+| hotfix 166 合進 main 的 d944c7ad | 46 個 | 全套 | 全套(6 個只改版號的檔拿掉了) | 改了選 job 的程式本身(scripts/lib/ci-full-suite.mjs),本來就該全套 |
+| run 49481062699 那一版(hotfix 166 PR head 510f3c09) | 44 個 | 全套 | 全套(6 個只改版號的檔拿掉了) | 產品範本快照重生:packages/design-system/product-template/ 下 13 個檔(blob + manifest)算產品建置輸入 |
+
+所以「只升版號」這一塊已經不擋;但每個真實發版 PR 還會重生產品範本快照(範本 package.json 的 exact 版號一變,快照的 blob 就變),在目前的分類下照樣全套。只拿掉那 13 個檔重算,run 49481062699 那一版是合併前、要 10 個瀏覽器 job、略過 24 個(全是本機重算,未在 CI 實跑)。快照算不算瀏覽器 job 的輸入要另外證明(M37),不在必修 2 的範圍,記在交件報告給協調者判。
+
+只改版號的檔為什麼可以不算:版號同步(scripts/generators/sync-version-to-all-manifests.mjs)只寫各 package.json / 外掛清單的 version 與鎖檔 root、workspace 條目的 version;瀏覽器 job 沒有讀它們的地方 —— 建置把 version 寫進 build-info.json(scripts/gates/static/gen-build-info.mjs:46),但讀 build-info 的只取 commit / dirty / builtAt(scripts/lib/launch-browser.mjs:288、scripts/lib/browser-build-artifact.mjs:113),產品原始碼與 Storybook 設定不 import 任何 package.json。判法是結構化比(兩邊解析、拿掉那幾個 version 欄再逐字比),依賴條目(node_modules/…)任何欄位變、或解析失敗、或沒有舊版可比 → 照舊算改到。
+
 ## 2. 改後判定(選法只有一份:`scripts/gates/static/ci-steps-for-changes.mjs --scope --pre-merge`)
 
 | 相對 main 改到的檔 | mode | 要跑的瀏覽器 job | 略過 |
@@ -37,6 +49,9 @@
 ## 3. 品質不降的理由
 
 - 略過的 job 必須在比較基準(merge-base 那個 main commit)那一輪 push CI 是 completed / success(`baseEvidenceVerdict`);讀不到、還在跑、不是綠 → 不算綠。等價證據要量,不是推定。
+- 這件事量兩次,用同一支讀法(`scripts/lib/ci-full-suite.mjs` 的 readBaseCiEvidence + baseEvidenceVerdict):必過的「Full suite」那一個 CI job 自己用 workflow 的 GITHUB_TOKEN(actions: read)讀比較基準 main 那一輪(合併 commit 的 HEAD^1,ci-scope 輸出的 verified-base);release:auto 合併前再用自己重算的選法讀一次。本機以真 GitHub API 重放 CI 那一側:34 個鍵 / 73 個名字對 main d944c7ad 那一輪(run 49500806794)→ 綠;同一份輸入把一個名字改成不存在 → 紅(缺席);比較基準換成沒有 push 那一輪的 commit → 紅(讀不到)。main 那一輪還在跑時每 30 秒重讀,最多 20 分,到期仍在跑 → 紅。
 - release:auto 判綠時用同一份選法對 exact head 相對 main 重算,不信那一輪自己報的略過清單(M37)。
 - 合併後 main 那一輪(push 一律全套)照跑,發布後讀回;紅照現行 rerun / incident 規則。
 - 草稿 PR 那一輪(比上次驗過的狀態選 job)不變;CI 設定改了 / 分類不到 / 選 job 的程式本身改了 → 全套不變。
+- 發布後讀回 main 那一輪:被取消 / 逾時 = 沒有裁決(與發布前同一個分法),重讀、不開 incident;有一個 job 真的失敗 → 照 incident(`releaseMainCiRedVerdict`)。
+- 殘留風險(規格核對 §2(a),這個做法自己接受的前提):選法對照表若漏列某個 job 讀的檔,那個 job 依改動略過,發布內容上就沒有人跑過它。改前是合併前全套先抓到;改後要到合併之後 main 那一輪(push 一律全套)才抓到,這時版號已經燒掉。擋它的是選法自己的規則(分類不到 / 選 job 的程式改了 / CI 設定改了 → 全套)與 main 那一輪的發布後讀回,不是合併前的全套。

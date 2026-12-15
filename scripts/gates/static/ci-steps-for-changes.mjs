@@ -5,13 +5,18 @@
  *   保證: --fan-in(必過檢查 Verify 的判定):綠 ⇔ ci-scope 成功、輸出讀得懂,而且每個上游 job 要嘛 success、要嘛正好是 ci-scope 點名
  *         「依改動略過」而且結果真的是 skipped(逐個印理由);--full-suite(必過檢查 Full suite 的判定,BL-340 選項 B):mode = full 那一輪
  *         綠 ⇔ ci-scope success、skip 是空物件、verify 與其餘每個上游都 success(一個 skipped 都不准);mode = selective 那一輪名字不是必過的,
- *         不判(exit 0);mode = pre-merge(正式 PR,相對 main 依改動)那一輪:skip 點名的要 skipped、其餘每個上游 success;
+ *         不判(exit 0);mode = pre-merge(正式 PR,相對 main 依改動)那一輪:skip 點名的要 skipped、其餘每個上游 success,而且略過的每個 job
+ *         在比較基準 main commit(ci-scope 的 verified-base)那一輪 push CI 都 success(GITHUB_TOKEN 讀;讀不到 / 還在跑到期 / 不是綠 → 紅);
  *         --scope:草稿 PR 跟上次驗過的狀態選、正式 PR 跟 main 選(pre-merge;CI 設定 .github/workflows/** 改了 → 全套),
- *         分類不到的路徑 / 共用設定 / ci.yml 的 jobs 以外與 ci-scope / verify / full-suite / 選 job 的程式本身改了 → 全套
+ *         分類不到的路徑 / 共用設定 / ci.yml 的 jobs 以外與 ci-scope / verify / full-suite / 選 job 的程式本身改了 → 全套;
+ *         只改了版號同步欄位的檔(versionOnlyChange:結構化比)不算任何 job 的輸入
  *   紅: scripts/tests/gates/static/test-ci-steps-for-changes.mjs(七)逐格弄壞:沒被點名卻 skipped、點名了卻不是 skipped、ci-scope 紅 / 輸出讀不懂、上游 failure
  *       → fanInVerdict 指名那個 job 而 --fan-in exit 1;(七之二)full 那一輪有 skipped / skip 非空 / verify 紅 / ci-scope 紅 → fullSuiteVerdict
- *       指名而 --full-suite exit 1;只改待辦卻選了瀏覽器 job、分類不到 / lock / 選 job 的程式改了卻沒全套 → 該格指名紅
- *   綠: 每個上游 success 或依改動略過 → exit 0;判定只讀 toJSON(needs)、ci.yml 與 git 物件,不看時間與網路,重跑結果相同
+ *       指名而 --full-suite exit 1;pre-merge 那一輪比較基準沒讀 / 讀不到 / 還在跑 / 略過的在 main 紅或缺席 / 讀的不是 verified-base / 沒有 skip-names
+ *       → 指名紅,沒有 GITHUB_TOKEN 的 --full-suite exit 1;只改待辦卻選了瀏覽器 job、分類不到 / lock / 選 job 的程式改了卻沒全套、
+ *       升版號 + 改一個依賴 / 鎖檔解析失敗卻沒全套 → 該格指名紅
+ *   綠: 每個上游 success 或依改動略過 → exit 0;判定只讀 toJSON(needs)、ci.yml 與 git 物件 —— 唯一例外是 --full-suite 合併前那一輪有略過時
+ *       讀 GitHub API(比較基準 main 那一輪的 jobs;還在跑就重讀,最多 FULL_SUITE_BASE_WAIT_MS),其餘不看時間與網路,重跑結果相同
  * 改到的檔 → CI 會跑哪些步驟(BL-052,2026-12-01;列清單的部分是工具、不判紅綠,只列出要跑的本機指令;--fan-in 是必過檢查的判定,見上面 @gate-contract)。
  * 加 --run 照清單在本機實跑(BL-283,2026-12-06):這是 work-process.md 第 7 點唯一允許的流程工具,本機照 CI 跑檢查只用這個入口,不另寫執行器。
  * 加 --scope / --fan-in(BL-340,2026-12-09):PR CI 依改動選 job 用的是**同一份對照**(本檔的 plan 判讀,往上收成 job 層),不另寫第二份 ——
@@ -20,8 +25,9 @@
  *   --fan-in  ci.yml 的必過 fan-in(Verify)呼叫:每個上游要嘛 success、要嘛是 ci-scope 點名略過而且真的是 skipped(fanInVerdict),
  *             略過的逐個印「依改動略過」與理由;ci-scope 沒成功 / 輸出讀不懂 = 紅(不知道該跑哪些就不放行)。
  *   --full-suite ci.yml 的 full-suite job 呼叫(必過檢查「Full suite(合併前 exact head 全套)」;名字依 mode 分流,見 scripts/lib/ci-full-suite.mjs):
- *             全套那一輪每個上游都要 success(fullSuiteVerdict);依改動那一輪名字不是必過的,印說明、不判。
- *   合併前 exact head 一定要有一次全套綠(不是約定):scripts/lib/ci-full-suite.mjs 的 classifyFullSuite(release:auto 的 pr-checks 完成條件
+ *             全套那一輪每個上游都要 success;合併前那一輪(pre-merge)略過的每個 job 要在比較基準 main 那一輪 push CI success
+ *             (這個 job 用 GITHUB_TOKEN 讀,readBaseCiEvidence + baseEvidenceVerdict;fullSuiteVerdict);草稿依改動那一輪名字不是必過的,印說明、不判。
+ *   合併前 exact head 一定要有一次全套綠或等價證據(不是約定;略過的 job 在比較基準 main 那一輪 success):scripts/lib/ci-full-suite.mjs 的 classifyFullSuite(release:auto 的 pr-checks 完成條件
  *   exact-head-full-ci-green,infra/governance/release-workflow.json)。
  *
  * 為什麼:work-process.md「本機檢查」要各角色「只跑改到的檔在 CI 對應的檢查」,但「對應」一直由人憑直覺判 ——
@@ -68,6 +74,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, normalize, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { baseEvidenceVerdict, expectedCiJobNames, readBaseCiEvidence, skippableJobs } from '../../lib/ci-full-suite.mjs'
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib/ci-job-names.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { formatSummary, TRUST_SETTINGS_NOISE } from '../../lib/output-summary.mjs'
@@ -740,8 +747,9 @@ export function plan(files, steps, self = { changedLines: new Set(), changedJobs
 // 量測(BL-340 evidence):PR 每推一次都跑 ci.yml 全部 87 個 check(產品類瀏覽器 ~76 個 / ~871 機器分鐘),只改待辦 JSON 的推送也整套重跑。
 // 做法:ci.yml 的 ci-scope job 先跑 `--scope`,瀏覽器 job 各自 `needs: ci-scope` + `if: <scopeCondition(自己)>`;治理類 job(非瀏覽器)照舊每次都跑。
 // 必過的 Verify(fan-in)跑 `--fan-in`:略過的 job 要嘛在 ci-scope 的略過清單而且真的是 skipped(印「依改動略過:理由」),要嘛就得 success。
-// 全套的保證不靠約定:非草稿 PR / push / 手動 一律全套(ciScopeInputs);release:auto 合併前要 exact head 有一次全套綠
-//(scripts/lib/ci-full-suite.mjs classifyFullSuite),沒有就把 PR 轉正式觸發全套並等。
+// 全套的保證不靠約定:push / 手動 一律全套;非草稿 PR 相對 main 依改動(CI 設定改了 / 分類不到 → 全套;ciScopeInputs),略過的 job 要在
+// 比較基準 main 那一輪 success —— 必過的 full-suite job 自己讀一次(fullSuiteVerdict),release:auto 合併前自己重算選法再讀一次
+//(scripts/lib/ci-full-suite.mjs classifyFullSuite),沒有就把 PR 轉正式觸發合併前那一輪並等。
 // job 名字常數與 scopeCondition 住 scripts/lib/ci-job-names.mjs(葉節點、載入不讀檔:發版腳本經 ci-full-suite 用到),這裡 re-export
 export { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib/ci-job-names.mjs'
 export const SCOPE_MARKER = 'tmp/ci-verified/marker.json'
@@ -935,17 +943,21 @@ export function ciScopeInputs({ event, draft, markerText = null, gitRun = git })
  * selfOf(oldRefs, files) = 那一組的 ci.yml / package.json 自身改動(scopeSelf)。full 有理由(非草稿、非 PR)= 全套。
  * 回的形狀同 selectJobs;skip 的理由寫明跟哪個狀態比。
  */
-export function selectForGroups({ groups, doc, selfOf = () => ({}), full = [], premerge = false }) {
+export function selectForGroups({ groups, doc, selfOf = () => ({}), full = [], premerge = false, readFile = readAt }) {
   const selectable = selectableJobs(doc)
   if (full.length || !groups.length) return selectJobs({ files: [], doc, self: {}, full: full.length ? full : ['沒有可比的改動'] })
   const owned = new Set(groups.flatMap((g) => g.jobs ?? []).filter((j) => selectable.includes(j)))
-  const out = { fullReasons: [], run: new Set(), skip: {}, reasons: {}, unclassified: new Set(), files: new Set() }
+  const out = { fullReasons: [], run: new Set(), skip: {}, reasons: {}, unclassified: new Set(), files: new Set(), versionOnly: new Set() }
   for (const g of groups) {
     const members = (g.jobs ?? selectable.filter((j) => !owned.has(j))).filter((j) => selectable.includes(j))
     if (!members.length) continue
+    // 只有版號同步改到的檔(versionOnlyChange)不算任何 job 的輸入:每個發版 PR 都升版號,不拿掉的話鎖檔一變就全套(規格核對必修 2)
+    const versionOnly = g.files.filter((f) => versionOnlyAgainst(f, g.oldRefs ?? [], readFile))
+    versionOnly.forEach((f) => out.versionOnly.add(f))
+    const files = g.files.filter((f) => !versionOnly.includes(f))
     // 合併前(premerge):CI 設定(.github/workflows/)改了一律全套 —— 新設定要在合併前驗一次(user 2026-12-15 的範圍:「CI 設定改了就全套」由協調者轉述)
-    const workflowFiles = premerge ? g.files.filter((f) => PREMERGE_FULL.test(f)) : []
-    const sel = selectJobs({ files: g.files, doc, self: selfOf(g.oldRefs, g.files), full: workflowFiles.length ? [`CI 設定改了(${workflowFiles.slice(0, 3).join(', ')}${workflowFiles.length > 3 ? ` 等 ${workflowFiles.length} 個` : ''})—— 合併前一律全套`] : [] })
+    const workflowFiles = premerge ? files.filter((f) => PREMERGE_FULL.test(f)) : []
+    const sel = selectJobs({ files, doc, self: selfOf(g.oldRefs, files), full: workflowFiles.length ? [`CI 設定改了(${workflowFiles.slice(0, 3).join(', ')}${workflowFiles.length > 3 ? ` 等 ${workflowFiles.length} 個` : ''})—— 合併前一律全套`] : [] })
     g.files.forEach((f) => out.files.add(f))
     sel.unclassified.forEach((f) => out.unclassified.add(f))
     for (const r of sel.fullReasons) out.fullReasons.push(`跟${g.basis}比:${r}`)
@@ -957,7 +969,50 @@ export function selectForGroups({ groups, doc, selfOf = () => ({}), full = [], p
     }
   }
   const run = selectable.filter((j) => out.run.has(j))
-  return { mode: Object.keys(out.skip).length ? (premerge ? 'pre-merge' : 'selective') : 'full', fullReasons: out.fullReasons, run, skip: out.skip, reasons: out.reasons, unclassified: [...out.unclassified], files: [...out.files].sort() }
+  return { mode: Object.keys(out.skip).length ? (premerge ? 'pre-merge' : 'selective') : 'full', fullReasons: out.fullReasons, run, skip: out.skip, reasons: out.reasons, unclassified: [...out.unclassified], files: [...out.files].sort(), versionOnly: [...out.versionOnly].sort() }
+}
+
+/**
+ * 版號同步會改的欄位(scripts/generators/sync-version-to-all-manifests.mjs 寫的那幾處,規格核對必修 2,0.1.0-beta.167):
+ *   package-lock.json:頂層 version 與 workspace 條目(key 不含 node_modules/,含根條目 "")的 version —— 依賴條目(node_modules/…)的 version 不拿;
+ *   任何 package.json:頂層 version;.claude-plugin/plugin.json、marketplace.json:每一層的 version 鍵(外掛清單只描述這個 repo 自己)。
+ * 拿掉這些欄位以外,兩邊解析出來的 JSON 逐字相同 = 只改了版號。瀏覽器 job 不讀這些欄位:建置寫進 build-info.json 的 version 沒有任何瀏覽器閘讀
+ *(閘只讀 build-info 的 commit,scripts/lib/launch-browser.mjs);產品原始碼不 import 任何 package.json。
+ */
+const VERSION_SURFACES = [
+  { re: /^package-lock\.json$/, strip: (json) => {
+    delete json.version
+    for (const [key, entry] of Object.entries(json.packages ?? {})) if (!key.includes('node_modules/') && entry && typeof entry === 'object') delete entry.version
+  } },
+  { re: /(^|\/)package\.json$/, strip: (json) => { delete json.version } },
+  { re: /^\.claude-plugin\/(plugin|marketplace)\.json$/, strip: function deep(json) {
+    if (!json || typeof json !== 'object') return
+    if (!Array.isArray(json)) delete json.version
+    for (const value of Object.values(json)) deep(value)
+  } },
+]
+
+/**
+ * 一個檔從 oldText 改成 newText,是不是只改了版號同步的欄位(純函式;VERSION_SURFACES 以外的路徑、任一邊讀不到或解析失敗、
+ * 拿掉版號後仍有任何差異 → false,照舊算改到)。兩邊完全相同也算 false(沒改就不在改動清單裡,不需要這條)。
+ */
+export function versionOnlyChange(path, oldText, newText) {
+  const surface = VERSION_SURFACES.find((v) => v.re.test(path))
+  if (!surface || typeof oldText !== 'string' || typeof newText !== 'string' || oldText === newText) return false
+  let a
+  let b
+  try { a = JSON.parse(oldText); b = JSON.parse(newText) } catch { return false }
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
+  surface.strip(a)
+  surface.strip(b)
+  return JSON.stringify(a) === JSON.stringify(b)
+}
+
+/** 跟每一個舊版比都只改了版號才算(寧多勿少:沒有舊版可比 / 任一版讀不到 → 不算)。read(ref, path):ref = null 讀現在這一版。 */
+function versionOnlyAgainst(path, oldRefs, read) {
+  if (!oldRefs.length || !VERSION_SURFACES.some((v) => v.re.test(path))) return false
+  const now = read(null, path)
+  return oldRefs.every((ref) => versionOnlyChange(path, read(ref, path), now))
 }
 /** 合併前那一輪改到就全套的路徑:CI 設定(每一支 workflow;ci.yml 的 job 定義改了本來就選到那個 job,這裡更嚴 —— 新設定要整套驗一次) */
 export const PREMERGE_FULL = /^\.github\/workflows\//
@@ -1005,11 +1060,16 @@ export function fanInVerdict(needs) {
  * 回 { mode, ok, problems, lines }。這個 job 的名字由 ci-scope 的 mode 決定(scripts/lib/ci-full-suite.mjs fullSuiteNameExpression):
  *   mode = selective(草稿 PR 依改動那一輪)→ 名字是「依改動那一輪,不是全套」,不是必過的 context;這裡 ok = true(exit 0)只印說明 ——
  *     不能紅:紅了 run 結論變 failure、每個草稿都留紅 X,release:auto 的 rollup 也會看到紅而停。
+ *   mode = pre-merge(正式 PR 相對 main 依改動那一輪,BL-NEW-4 附加;規格核對必修 1)→ 綠 ⇔ 點名略過的正好 skipped、其餘(含 verify)success,
+ *     **而且**略過的每個 job 在比較基準那個 main commit(ci-scope 輸出的 verified-base = 合併 commit 的 HEAD^1,選法真的拿來比的那一個)上
+ *     push 那一輪都 completed / success(baseEvidenceVerdict;與 release:auto 同一支)。略過的 job 在 GitHub 上叫什麼由 ci-scope 輸出
+ *    (skip-names,expectedCiJobNames + skippableJobs 從同一份 ci.yml 展開;這個 job 不裝依賴、不 parse yaml)。
+ *     base = readBaseCiEvidence 讀到的那一輪(CLI 用 workflow 的 GITHUB_TOKEN 讀);沒給 / 讀不到 / 還在跑 / 不是綠 / 讀的不是那個 commit → 紅(fail closed)。
  *   其餘(full,或 ci-scope 紅 / 輸出讀不懂 = mode 空字串,名字落到必過那一個)→ 綠 ⇔ ci-scope success、mode = full、
  *     點名略過的清單是空物件、verify success,而且 needs 裡其餘每一個上游都是 success(一個 skipped 都不准 —— 直接量「全套真的跑了而且綠」,
  *     不只信 verify 的結論)。
  */
-export function fullSuiteVerdict(needs) {
+export function fullSuiteVerdict(needs, { base = null } = {}) {
   const problems = []
   const lines = []
   if (!needs || typeof needs !== 'object' || Array.isArray(needs)) return { mode: null, ok: false, problems: ['讀不到 needs(不是 JSON 物件)'], lines }
@@ -1022,7 +1082,7 @@ export function fullSuiteVerdict(needs) {
   try { skip = JSON.parse(scope?.outputs?.skip ?? 'null') } catch { skip = null }
   if (mode === 'pre-merge') {
     // 合併前依改動(跟 main 比)那一輪:點名略過的必須正好是 skipped,其餘每個上游(含 verify)都 success;
-    // 略過的 job 在 main 上那一輪綠不綠由 release:auto 合併前讀回(這裡讀不到別的 commit 的 CI)
+    // 略過的每個 job 在比較基準 main 那一輪 push CI 都要 success(下面 premergeBaseProblems;規格核對必修 1)
     if (!skip || typeof skip !== 'object' || Array.isArray(skip)) problems.push(`${SCOPE_JOB} 的 skip 讀不懂(要是 JSON 物件)`)
     if (!Object.hasOwn(needs, FAN_IN_JOB)) problems.push(`needs 裡沒有 ${FAN_IN_JOB}(必過 fan-in)`)
     const skipMap = skip && typeof skip === 'object' && !Array.isArray(skip) ? skip : {}
@@ -1038,6 +1098,9 @@ export function fullSuiteVerdict(needs) {
       lines.push(`${job}=${result}`)
       if (result !== 'success') problems.push(`${job} 的結果是 ${result}(相對 main 的改動要它跑,要 success)`)
     }
+    const evidence = premergeBaseProblems(scope?.outputs ?? {}, Object.keys(skipMap), base)
+    problems.push(...evidence.problems)
+    lines.push(...evidence.lines)
     return { mode, ok: problems.length === 0, problems, lines }
   }
   if (!scope) problems.push(`needs 裡沒有 ${SCOPE_JOB}(不知道這一輪是不是全套)`)
@@ -1053,6 +1116,82 @@ export function fullSuiteVerdict(needs) {
     if (result !== 'success') problems.push(`${job} 的結果是 ${result}(全套每一個都要 success${result === 'skipped' ? ';skipped = 這一輪沒跑它,不是全套' : ''})`)
   }
   return { mode, ok: problems.length === 0, problems, lines }
+}
+
+/**
+ * 合併前那一輪略過的 job 的等價證據(純函式;fullSuiteVerdict 用):outputs = ci-scope 的輸出(verified-base、skip-names),
+ * skipKeys = 點名略過的鍵,base = readBaseCiEvidence 的結果。回 { problems, lines }。沒有略過的 → 不需要證據。
+ */
+export function premergeBaseProblems(outputs, skipKeys, base) {
+  if (!skipKeys.length) return { problems: [], lines: [] }
+  const compared = `${outputs['verified-base'] ?? ''}`
+  if (!/^[0-9a-f]{40}$/.test(compared)) return { problems: [`${SCOPE_JOB} 沒有輸出比較基準(verified-base「${compared}」)—— 不知道該讀哪個 main commit 的 CI 當略過的 job 的證據`], lines: [] }
+  let names = null
+  try { names = JSON.parse(outputs['skip-names'] ?? 'null') } catch { names = null }
+  const byKey = {}
+  for (const key of skipKeys) {
+    const list = names && typeof names === 'object' && !Array.isArray(names) ? names[key] : null
+    if (!Array.isArray(list) || !list.length || list.some((n) => typeof n !== 'string' || !n)) {
+      return { problems: [`${SCOPE_JOB} 的 skip-names 沒有「${key}」在 GitHub 上的名字 —— 對不了 main 那一輪,略過的 job 沒有等價證據`], lines: [] }
+    }
+    byKey[key] = { names: list }
+  }
+  if (base?.sha !== compared) return { problems: [`讀到的 main CI 是 ${String(base?.sha ?? '(沒讀)').slice(0, 12)},不是選法比的 main ${compared.slice(0, 12)} —— 略過的 job 沒有等價證據`], lines: [] }
+  const verdict = baseEvidenceVerdict({ skippable: { byKey }, skippedKeys: skipKeys, base })
+  if (verdict) return { problems: [verdict.detail], lines: [] }
+  const count = Object.values(byKey).reduce((n, e) => n + e.names.length, 0)
+  return { problems: [], lines: [`依改動略過的 ${skipKeys.length} 個 job(GitHub 上 ${count} 個名字)在 main ${compared.slice(0, 12)} 那一輪 push CI(run ${base.runId})都 success = 等價證據`] }
+}
+
+/**
+ * 比較基準那一輪還在跑時重讀(--full-suite 合併前那一輪):read() 回 readBaseCiEvidence 的結果;不是 running、或下一次重讀會超過 waitMs → 回這一次的。
+ * 為什麼要等:合併 commit 的 HEAD^1 = main 最新,main 剛前進時它那一輪(約 36 分)可能還沒跑完 —— 那是「還沒有裁決」,不等就會指控一個不存在的問題
+ *(meta-patterns M32 第四問);等到期仍在跑照 running 回,baseEvidenceVerdict 判紅(不當綠)。now / sleep / log 給測試注入。
+ */
+export function settleBaseEvidence(read, { waitMs, pollMs = 30_000, now = Date.now, sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms), log = console.log } = {}) {
+  const deadline = now() + waitMs
+  for (;;) {
+    const base = read()
+    if (base?.status !== 'running' || now() + pollMs > deadline) return base
+    log(`比較基準 main ${String(base.sha).slice(0, 12)} 那一輪 CI(run ${base.runId})還在跑,${Math.round(pollMs / 1000)} 秒後重讀`)
+    sleep(pollMs)
+  }
+}
+
+/**
+ * 合併前那一輪等比較基準 main 那一輪跑完的上限:ci.yml full-suite job 的 timeout-minutes(25,每個 job 的上限)扣掉簽出與裝 Node。
+ * main 那一輪實測 36 分(run 49500806794),但這個 job 排在這一輪最後,main 那一輪在這一輪開始前就已經在跑了。
+ */
+export const FULL_SUITE_BASE_WAIT_MS = 20 * 60_000
+
+/**
+ * --full-suite 讀 GitHub API 的傳輸(readBaseCiEvidence 的 transport;同步):workflow 的 GITHUB_TOKEN(ci.yml full-suite job 給 actions: read),
+ * token 經標準輸入給 curl(-H @-),不進指令列。回 { ok, code, text }(code 0 = 連線層失敗)。
+ */
+function ciGitHubTransport(method, path) {
+  const api = (process.env.GITHUB_API_URL || 'https://api.github.com').replace(/\/+$/, '')
+  const r = spawnSync('curl', ['-sS', '--retry', '3', '--retry-delay', '2', '--retry-connrefused', '--max-time', '30', '-X', method,
+    '-H', '@-', '-H', 'Accept: application/vnd.github+json', '-H', 'X-GitHub-Api-Version: 2022-11-28', '-H', 'User-Agent: ci-steps-for-changes',
+    '-w', '\n__HTTP_STATUS__:%{http_code}', `${api}/${path}`], { input: `Authorization: Bearer ${process.env.GITHUB_TOKEN}\n`, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  const raw = `${r.stdout ?? ''}`
+  const at = raw.lastIndexOf('__HTTP_STATUS__:')
+  const code = at >= 0 ? Number(raw.slice(at + 16).trim()) || 0 : 0
+  return { code, ok: code >= 200 && code < 300, text: at >= 0 ? raw.slice(0, at).replace(/\n$/, '') : raw }
+}
+
+/**
+ * --full-suite:合併前那一輪有略過的 job → 讀比較基準 main commit 上 push 的 ci.yml 那一輪(readBaseCiEvidence,與 release:auto 同一支;
+ * 規格核對必修 1)。其餘 → null(不需要;fullSuiteVerdict 在 pre-merge 有略過時拿到 null 判紅)。
+ */
+function readPremergeBase(needs) {
+  const scope = needs?.[SCOPE_JOB]
+  if (scope?.result !== 'success' || scope?.outputs?.mode !== 'pre-merge') return null
+  let skip = null
+  try { skip = JSON.parse(scope.outputs.skip ?? 'null') } catch { skip = null }
+  if (!skip || typeof skip !== 'object' || Array.isArray(skip) || !Object.keys(skip).length) return null
+  const sha = `${scope.outputs['verified-base'] ?? ''}`
+  if (!process.env.GITHUB_TOKEN) return { status: 'unreadable', sha, runId: null, jobs: null, detail: '這個 job 沒有 GITHUB_TOKEN(ci.yml full-suite 那一步的 env)' }
+  return settleBaseEvidence(() => readBaseCiEvidence(process.env.GITHUB_REPOSITORY ?? '', sha, CI_WORKFLOW, { transport: ciGitHubTransport }), { waitMs: FULL_SUITE_BASE_WAIT_MS })
 }
 
 /** CI 原文指令 → 本機跑法:matrix 變數那一段拿掉(本機不分片,一次跑完同一份判定) */
@@ -1300,8 +1439,9 @@ export function scopeSelf(files, oldRefs, { doc, yaml, read = readAt }) {
       let old = null
       try { old = JSON.parse(read(ref, 'package.json') ?? '') } catch { old = null }
       if (!old) { self.pkgGlobal = true; continue }
-      const { scripts: a = {}, ...restA } = old
-      const { scripts: b = {}, ...restB } = now
+      // version 不算(版號同步改的欄位,versionOnlyChange 同一條;規格核對必修 2)
+      const { scripts: a = {}, version: _versionA, ...restA } = old
+      const { scripts: b = {}, version: _versionB, ...restB } = now
       if (JSON.stringify(restA) !== JSON.stringify(restB)) self.pkgGlobal = true
       for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[k] !== b[k]) self.changedAliases.add(k)
     }
@@ -1314,6 +1454,7 @@ export function scopeReport(sel, basis = null) {
   const out = []
   out.push(`CI 依改動選 job(BL-340):${sel.mode === 'full' ? '全套' : sel.mode === 'pre-merge' ? '合併前,相對 main 依改動' : '依改動'};可略過的瀏覽器 job ${sel.run.length + Object.keys(sel.skip).length} 個 → 跑 ${sel.run.length} / 依改動略過 ${Object.keys(sel.skip).length}`)
   if (basis) out.push(`比較基準:${basis}`)
+  if (sel.versionOnly?.length) out.push(`  只改了版號同步的欄位(不算任何 job 的輸入):${sel.versionOnly.join(', ')}`)
   for (const r of sel.fullReasons) out.push(`  全套理由:${r}`)
   for (const [job, why] of Object.entries(sel.reasons)) out.push(`  跑 ${job}:${why.slice(0, 3).join(' / ')}${why.length > 3 ? ` …(共 ${why.length} 條)` : ''}`)
   for (const [job, why] of Object.entries(sel.skip)) out.push(`  依改動略過 ${job}:${why}`)
@@ -1329,7 +1470,7 @@ if (isDirectRun(import.meta.url)) {
     try { needs = JSON.parse(process.env.CI_NEEDS ?? '') } catch { needs = null }
     const v = fanInVerdict(needs)
     for (const line of v.lines) console.log(line)
-    for (const job of v.skipped) console.log(`::notice title=依改動略過::${job} 這次依改動略過(理由見上;合併前 exact head 仍要有一次全套綠,release:auto 把關)`)
+    for (const job of v.skipped) console.log(`::notice title=依改動略過::${job} 這次依改動略過(理由見上;合併前 exact head 仍要有一次全套綠或等價證據 —— 略過的在比較基準 main 那一輪 success,必過的 Full suite 與 release:auto 把關)`)
     for (const p of v.problems) console.log(`::error title=Verify fan-in::${p}`)
     const summary = process.env.GITHUB_STEP_SUMMARY
     if (summary) writeFileSync(summary, `### Verify fan-in\n\n${v.ok ? '通過' : '不通過'}:${v.lines.length} 個上游,依改動略過 ${v.skipped.length} 個\n\n${[...v.problems.map((p) => `- ✗ ${p}`), ...v.lines.filter((l) => l.includes('依改動略過')).map((l) => `- ${l}`)].join('\n')}\n`, { flag: 'a' })
@@ -1349,12 +1490,13 @@ if (isDirectRun(import.meta.url)) {
     // 必過的「全套」check(ci.yml full-suite job):不讀 yaml、不裝依賴。名字由 ci-scope 的 mode 決定,這裡只判結果
     let needs = null
     try { needs = JSON.parse(process.env.CI_NEEDS ?? '') } catch { needs = null }
-    const v = fullSuiteVerdict(needs)
+    const v = fullSuiteVerdict(needs, { base: readPremergeBase(needs) })
     for (const line of v.lines) console.log(line)
-    if (v.mode === 'selective') console.log('::notice title=依改動那一輪,不是全套::這個 job 的名字不是必過檢查;合併前 exact head 仍要有一次全套綠(release:auto 把 PR 轉正式觸發全套)')
+    if (v.mode === 'selective') console.log('::notice title=依改動那一輪,不是全套::這個 job 的名字不是必過檢查;合併前 exact head 仍要有一次全套綠或等價證據(release:auto 把 PR 轉正式觸發合併前那一輪)')
     for (const p of v.problems) console.log(`::error title=Full suite::${p}`)
     const summary = process.env.GITHUB_STEP_SUMMARY
-    const okText = v.mode === 'pre-merge' ? `合併前那一輪綠(相對 main 依改動):${v.lines.length} 個上游,要跑的都 success、略過的都是點名的` : `全套綠:${v.lines.length} 個上游都 success`
+    const upstream = Object.keys(needs ?? {}).filter((job) => job !== SCOPE_JOB).length
+    const okText = v.mode === 'pre-merge' ? `合併前那一輪綠(相對 main 依改動):${upstream} 個上游,要跑的都 success、略過的都是點名的,而且在比較基準 main 那一輪都 success` : `全套綠:${upstream} 個上游都 success`
     if (summary) writeFileSync(summary, `### Full suite\n\n${v.mode === 'selective' ? '依改動那一輪,不是全套(這個名字不是必過檢查)' : v.ok ? okText : `不通過:${v.problems.length} 個問題`}\n\n${v.problems.map((p) => `- ✗ ${p}`).join('\n')}\n`, { flag: 'a' })
     console.log(v.mode === 'selective' ? '✓ Full suite:依改動那一輪,不判(名字不是必過檢查)' : v.ok ? `✓ Full suite:${okText}` : `✗ Full suite:${v.problems.length} 個問題`)
     process.exit(v.ok ? 0 : 1)
@@ -1372,15 +1514,24 @@ if (isDirectRun(import.meta.url)) {
       const from = argValue('--files') ? null : (argValue('--base') ?? git('merge-base', head ?? 'HEAD', 'origin/main').trim())
       input = { full: [], premerge: args.includes('--pre-merge'), verified: null, prior: {}, groups: [{ jobs: null, files, oldRefs: from ? [from] : [], basis: from ? `${from.slice(0, 12)}(本機 --base)` : '本機 --files 清單(沒有舊版可比:改到 ci.yml / package.json 一律全套)' }] }
     }
-    const sel = selectForGroups({ groups: input.groups, doc, full: input.full, premerge: input.premerge === true, selfOf: (oldRefs, files) => scopeSelf(files, oldRefs, { doc, yaml }) })
+    // 「現在這一版」:CI 是簽出的合併 commit(工作樹);本機帶 --head 時讀那個 commit,不讀工作樹
+    const nowRef = args.includes('--ci') ? null : (argValue('--head') ?? null)
+    let sel = selectForGroups({ groups: input.groups, doc, full: input.full, premerge: input.premerge === true, readFile: (ref, path) => readAt(ref ?? nowRef, path), selfOf: (oldRefs, files) => scopeSelf(files, oldRefs, { doc, yaml, read: (ref, path) => readAt(ref ?? nowRef, path) }) })
+    // 合併前那一輪略過的 job 在 GitHub 上叫什麼(full-suite job 拿去對 main 那一輪;它不裝依賴、不 parse yaml):展不開 → 全套(不略過就不需要證據)
+    let skipNames = {}
+    if (sel.mode === 'pre-merge') {
+      const skippable = skippableJobs(expectedCiJobNames(doc), Object.keys(sel.skip))
+      if (skippable) skipNames = Object.fromEntries(Object.entries(skippable.byKey).map(([key, entry]) => [key, entry.names]))
+      else sel = selectForGroups({ groups: [], doc, full: ['展不出依改動略過的 job 在 GitHub 上的名字(合併前要拿 main 那一輪的同名 job 當等價證據)'] })
+    }
     const report = scopeReport(sel, input.groups.map((g) => `${g.jobs ? `${g.jobs.length} 個 job ` : '其餘 '}跟${g.basis}比(改到 ${g.files.length} 個檔)`).join(';') || null)
     const output = process.env.GITHUB_OUTPUT
     if (args.includes('--ci') && output) {
-      writeFileSync(output, [`mode=${sel.mode}`, `run=${JSON.stringify(sel.run)}`, `skip=${JSON.stringify(sel.skip)}`, `verified-head=${input.verified?.head ?? ''}`, `verified-base=${input.verified?.base ?? ''}`, `prior=${JSON.stringify(input.prior)}`].join('\n') + '\n', { flag: 'a' })
+      writeFileSync(output, [`mode=${sel.mode}`, `run=${JSON.stringify(sel.run)}`, `skip=${JSON.stringify(sel.skip)}`, `verified-head=${input.verified?.head ?? ''}`, `verified-base=${input.verified?.base ?? ''}`, `prior=${JSON.stringify(input.prior)}`, `skip-names=${JSON.stringify(skipNames)}`].join('\n') + '\n', { flag: 'a' })
       const summary = process.env.GITHUB_STEP_SUMMARY
       if (summary) writeFileSync(summary, `### CI scope\n\n${report.map((l) => `- ${l.trim()}`).join('\n')}\n`, { flag: 'a' })
     }
-    if (JSON_OUT) process.stdout.write(`${JSON.stringify({ ...sel, groups: input.groups.map(({ jobs, files, basis }) => ({ jobs, files: files.length, basis })), verified: input.verified }, null, 1)}\n`)
+    if (JSON_OUT) process.stdout.write(`${JSON.stringify({ ...sel, skipNames, groups: input.groups.map(({ jobs, files, basis }) => ({ jobs, files: files.length, basis })), verified: input.verified }, null, 1)}\n`)
     else for (const line of report) console.log(line)
     process.exit(0)
   }

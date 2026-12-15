@@ -12,7 +12,7 @@ import { REBAKE_REQUEST_PATH, parseRebakeRequest } from '../../../scripts/gates/
 import { APPROVALS_PATH } from '../../../scripts/gates/static/visual-approved-baselines.mjs'
 import { PINNED as CJK_FONT, decide as cjkFontDecide, fcListHasFamily, verifyDeb } from '../../../scripts/gates/static/ci-install-cjk-font.mjs'
 import { CJK_EM_RANGE, expectedCjkFamily, judgeCjkFont } from '../../../scripts/lib/cjk-font-probe.mjs'
-import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, browserJobsToScope, scopeCondition, selectableJobs } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
+import { FAN_IN_JOB, FULL_SUITE_BASE_WAIT_MS, FULL_SUITE_JOB, SCOPE_JOB, browserJobsToScope, scopeCondition, selectableJobs } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
 import { managedScriptPathsOnDisk } from '../../../scripts/lib/script-placement.mjs'
 import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, expectedCiJobNames, fullSuiteNameExpression } from '../../../scripts/lib/ci-full-suite.mjs'
 import { MODE_IDS as REGISTRY_INSTALL_MODES, ROUNDS as REGISTRY_INSTALL_ROUNDS } from '../../../scripts/lib/registry-install-verification.mjs'
@@ -2273,7 +2273,10 @@ test('BL-340 選項 B:Full suite 必過檢查 —— 名字依 mode 分流、alw
   assert.ok(job.needs.includes(SCOPE_JOB), '名字分流讀 needs.ci-scope,要等它')
   assert.deepEqual(job.steps.map((step) => step.name), ['Checkout reviewed source', 'Setup Node', 'Every job of the full suite must have succeeded'], '不裝套件、不跑任何閘;步驟名被 release-orchestrator MAIN_CI_FULL_SUITE_STEP 釘住')
   const verdictStep = job.steps.at(-1)
-  assert.deepEqual(verdictStep.env, { CI_NEEDS: '${{ toJSON(needs) }}' })
+  assert.deepEqual(verdictStep.env, { CI_NEEDS: '${{ toJSON(needs) }}', GITHUB_TOKEN: '${{ github.token }}' }, '規格核對必修 1:合併前那一輪自己讀比較基準 main 那一輪 CI(GITHUB_TOKEN)')
+  assert.deepEqual(job.permissions, { contents: 'read', actions: 'read' }, '只多 actions: read(讀 run 與 job),不給任何 write')
+  assert.equal(raw.jobs[SCOPE_JOB].outputs['skip-names'], '${{ steps.select.outputs.skip-names }}', 'ci-scope 輸出略過的 job 在 GitHub 上的名字(full-suite job 不 parse yaml)')
+  assert.ok(job['timeout-minutes'] * 60_000 >= FULL_SUITE_BASE_WAIT_MS + 3 * 60_000, `timeout-minutes ${job['timeout-minutes']} 要蓋得住等 main 那一輪的上限(${FULL_SUITE_BASE_WAIT_MS / 60_000} 分)+ 簽出`)
   assert.equal(verdictStep.run.trim(), 'node scripts/gates/static/ci-steps-for-changes.mjs --full-suite')
   // 兩面對照(求值器真的在判):弄壞運算式 → 指名哪一格錯
   const swapped = job.name.replace(`'${FULL_SUITE_SELECTIVE_NAME}'`, '@@').replace(`'${FULL_SUITE_CHECK_NAME}'`, `'${FULL_SUITE_SELECTIVE_NAME}'`).replace('@@', `'${FULL_SUITE_CHECK_NAME}'`)

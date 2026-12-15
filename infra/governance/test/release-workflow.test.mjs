@@ -125,7 +125,7 @@ import {
   retryUnreadable,
   selectPublishedConsumerRun,
 } from '../../../scripts/tools/release-orchestrator.mjs'
-import { MAIN_CI_FULL_SUITE_STEP, fullSuiteStepStatus, mainCiJobIsFanIn, mainCiWaitVerdict, readBaseCiEvidence, readFullSuiteState, readPreMergeSelection } from '../../../scripts/tools/release-orchestrator.mjs'
+import { MAIN_CI_FULL_SUITE_STEP, fullSuiteStepStatus, mainCiJobIsFanIn, mainCiWaitVerdict, readBaseCiEvidence, releaseMainCiRedVerdict, readFullSuiteState, readPreMergeSelection } from '../../../scripts/tools/release-orchestrator.mjs'
 import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, baseEvidenceVerdict, classifyFullSuite, expectedCiJobNames, fullSuiteNameExpression, runIsFullSuiteGreen, skippableJobs } from '../../../scripts/lib/ci-full-suite.mjs'
 import { scopeCondition as ciScopeCondition } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
 import { loadGovernanceBuildGraph } from '../../../scripts/gates/static/governance-build-graph.mjs'
@@ -4005,7 +4005,16 @@ test('BL-NEW-4 合併後不等 main CI:只有「main 的樹 = PR head 的樹、h
   const publishBlock = ORCHESTRATOR_SOURCE.slice(ORCHESTRATOR_SOURCE.indexOf("if (incomplete.id === 'publish')"), ORCHESTRATOR_SOURCE.indexOf("if (incomplete.id === 'readback' && incomplete.status.startsWith('session-folder-'))"))
   assert.match(publishBlock, /const mainCiWait = mainRollup === 'pending' \? readMainCiWait\(workflow, observation\) : null\n\s+if \(mainCiWait && !mainCiWait\.wait\) \{[\s\S]*?\} else if \(mainRollup === 'pending'\) \{[\s\S]*?sleep\(15_000\)\n\s+continue/)
   const doneBlock = ORCHESTRATOR_SOURCE.slice(ORCHESTRATOR_SOURCE.indexOf('if (!incomplete) {'), ORCHESTRATOR_SOURCE.indexOf("if (incomplete.id === 'pr-checks')"))
-  assert.match(doneBlock, /const releaseMainCi = observation\.releaseMainCi[\s\S]*invariant\(releaseMainCi !== 'unreadable'[\s\S]*planProtectedMainCiRerun\(workflow, observation\.repository, sha\)[\s\S]*throw new Error\([\s\S]*sleep\(15_000\)\n\s+continue/)
+  assert.match(doneBlock, /const releaseMainCi = observation\.releaseMainCi[\s\S]*invariant\(releaseMainCi !== 'unreadable'[\s\S]*planProtectedMainCiRerun\(workflow, observation\.repository, sha\)[\s\S]*releaseMainCiRedVerdict\(protectedMainCiRows\(workflow, observation\.repository, sha\)[\s\S]*if \(verdict\.kind === 'incident'\) throw new Error\(verdict\.message\)[\s\S]*sleep\(15_000\)\n\s+continue/)
+  // 必修 3 兩面:被取消 / 逾時 = 沒有裁決,不開 incident;有一列真的失敗 → incident;讀不到 → unreadable
+  const row = (name, conclusion, bucket = conclusion === 'success' ? 'pass' : conclusion === 'cancelled' ? 'cancel' : 'fail') => ({ name, conclusion, bucket, state: 'COMPLETED' })
+  assert.equal(releaseMainCiRedVerdict([row('Verify', 'success'), row('DataTable', 'cancelled')], { tag: 'v1', sha: 'a'.repeat(40) }).kind, 'no-verdict', '取消 → 沒有裁決')
+  assert.equal(releaseMainCiRedVerdict([row('DataTable', 'timed_out', 'fail')]).kind, 'no-verdict', '逾時 → 沒有裁決')
+  assert.doesNotMatch(releaseMainCiRedVerdict([row('DataTable', 'cancelled')]).message, /incident 處理/)
+  assert.equal(releaseMainCiRedVerdict([row('DataTable', 'cancelled'), row('Verify', 'failure')]).kind, 'incident', '取消 + 一列真紅 → incident')
+  assert.equal(releaseMainCiRedVerdict([row('Verify', 'failure')]).kind, 'incident', '真紅 → incident')
+  assert.equal(releaseMainCiRedVerdict(null).kind, 'unreadable', '讀不到 → 停')
+  assert.equal(releaseMainCiRedVerdict([]).kind, 'incident', '紅卻一列紅都讀不出 → 照紅處理(不當成沒有裁決)')
   assert.match(ORCHESTRATOR_SOURCE, /const releaseMainCiRows = release && releaseCommitSha \? protectedMainCiRows\(workflow, repository, releaseCommitSha\) : undefined/, 'collectLiveObservation 已發布就讀發布那個 commit 的 main CI')
   assert.match(ORCHESTRATOR_SOURCE, /readFullSuiteState\(repository, headSha, workflow\.automation\.ciWorkflow\.file, \{ mainSha: main\?\.sha \?\? null \}\)/, 'pr-checks 的合併前判定照相對 main 的選法')
 })

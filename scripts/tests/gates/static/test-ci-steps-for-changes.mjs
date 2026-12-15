@@ -62,7 +62,7 @@ import { fileURLToPath } from 'node:url'
 import yaml from 'yaml'
 import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, buildUpstreams, CHANGE_DRIVEN, CI_JUDGED_JOBS, ciSteps, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits } from '../../../gates/static/ci-steps-for-changes.mjs'
 import Ajv2020 from 'ajv/dist/2020.js'
-import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, premergeBaseProblems, PRODUCT_INPUTS, scopeCondition, scopeSelf, settleBaseEvidence, versionOnlyChange, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
 import { COVERAGE_BASELINE, expandedCiCommandText, INVENTORY, NIGHTLY_ONLY, nightlyHarnessCandidates, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
@@ -638,6 +638,10 @@ for (const [list, bad] of [
     const aliasOnly = scopeSelf(['package.json'], ['old'], { doc: ciDoc, yaml: fake, read: readPkg({ ...pkgOld, scripts: { a: '1', b: '3' } }) })
     assert.deepEqual([[...aliasOnly.changedAliases], aliasOnly.pkgGlobal], [['b'], false])
     assert.equal(scopeSelf(['package.json'], ['old'], { doc: ciDoc, yaml: fake, read: readPkg({ ...pkgOld, devDependencies: { x: '2' } }) }).pkgGlobal, true)
+    // 規格核對必修 2:根 package.json 的 version 不算 scripts 以外的改動(版號同步改的欄位);同時改依賴照舊算
+    const bumpAndAlias = scopeSelf(['package.json'], ['old'], { doc: ciDoc, yaml: fake, read: (ref, path) => (path === 'package.json' ? JSON.stringify(ref === null ? { ...pkgOld, version: '2', scripts: { a: '1', b: '3' } } : { ...pkgOld, version: '1' }) : null) })
+    assert.deepEqual([[...bumpAndAlias.changedAliases], bumpAndAlias.pkgGlobal], [['b'], false], '升版號 + 改一個 alias → 只算那個 alias')
+    assert.equal(scopeSelf(['package.json'], ['old'], { doc: ciDoc, yaml: fake, read: (ref, path) => (path === 'package.json' ? JSON.stringify(ref === null ? { ...pkgOld, version: '2', devDependencies: { x: '2' } } : { ...pkgOld, version: '1' }) : null) }).pkgGlobal, true, '升版號 + 改依賴 → 照舊')
   })
   check('分類不到的路徑 / 選 job 的程式本身 / lock → 全套(寧多勿少)', () => {
     const unknown = sel(['zzz-unclassified/new.txt'])
@@ -778,21 +782,55 @@ for (const [list, bad] of [
     const green = cli(JSON.stringify(needs()))
     assert.equal(green.status, 0, green.stdout + green.stderr)
     assert.match(green.stdout, /✓ Full suite:全套綠:4 個上游都 success/)
-    // BL-NEW-4 附加(0.1.0-beta.167):合併前那一輪相對 main 依改動(mode = pre-merge)—— 名字是必過的,判:點名略過的正好 skipped、其餘(含 verify)success
-    const pre = (over = {}, scope = {}) => needs(over, { mode: 'pre-merge', run: '["b"]', skip: '{"c":"改到的 1 個檔都不在這個 job 讀的範圍"}', ...scope })
-    const preOk = fullSuiteVerdict(pre({ c: { result: 'skipped' } }))
+    // BL-NEW-4 附加(0.1.0-beta.167):合併前那一輪相對 main 依改動(mode = pre-merge)—— 名字是必過的,判:點名略過的正好 skipped、其餘(含 verify)success,
+    // 而且略過的每個 job 在比較基準 main(verified-base)那一輪 push CI 都 success(規格核對必修 1:這個 job 自己讀,與 release:auto 同一支 baseEvidenceVerdict)
+    const BASE = 'a1'.repeat(20)
+    const pre = (over = {}, scope = {}) => needs(over, { mode: 'pre-merge', run: '["b"]', skip: '{"c":"改到的 1 個檔都不在這個 job 讀的範圍"}', 'verified-base': BASE, 'skip-names': '{"c":["C job (x)","C job (y)"]}', ...scope })
+    const job = (name, conclusion = 'success', status = 'completed') => ({ name, status, conclusion })
+    const base = (jobs = [job('C job (x)'), job('C job (y)'), job('B job')], over = {}) => ({ status: 'read', sha: BASE, runId: 7, jobs, detail: null, ...over })
+    const preRed = (n, b, re) => { const v = fullSuiteVerdict(n, { base: b }); assert.equal(v.ok, false, `該紅:${re}`); assert.match(v.problems.join(' / '), re) }
+    const preOk = fullSuiteVerdict(pre({ c: { result: 'skipped' } }), { base: base() })
     assert.deepEqual([preOk.mode, preOk.ok, preOk.problems], ['pre-merge', true, []])
     assert.ok(preOk.lines.some((l) => /^c=skipped\(相對 main 依改動略過:/.test(l)))
-    red(pre({ c: { result: 'success' } }), /c 在依改動略過的清單,結果卻是 success\(應該是 skipped\)/)
-    red(pre({ c: { result: 'skipped' }, b: { result: 'skipped' } }), /b 的結果是 skipped\(相對 main 的改動要它跑,要 success\)/)
-    red(pre({ c: { result: 'skipped' }, [FAN_IN_JOB]: { result: 'failure' } }), new RegExp(`${FAN_IN_JOB} 的結果是 failure`))
-    red(pre({ c: { result: 'skipped' } }, { skip: 'not json' }), /skip 讀不懂/)
-    red(pre({ c: { result: 'skipped' } }, { skip: '{"c":"x","zzz":"y"}' }), /略過清單點名 zzz,但它不是可略過的上游/)
-    red(pre({ c: { result: 'skipped' } }, { skip: `{"c":"x","${FAN_IN_JOB}":"y"}` }), new RegExp(`略過清單點名 ${FAN_IN_JOB}`))
-    const preCli = cli(JSON.stringify(pre({ c: { result: 'skipped' } })))
-    assert.equal(preCli.status, 0, preCli.stdout + preCli.stderr)
-    assert.match(preCli.stdout, /✓ Full suite:合併前那一輪綠\(相對 main 依改動\)/)
+    assert.ok(preOk.lines.some((l) => /依改動略過的 1 個 job\(GitHub 上 2 個名字\)在 main a1a1a1a1a1a1 那一輪 push CI\(run 7\)都 success/.test(l)), preOk.lines.join(' / '))
+    preRed(pre({ c: { result: 'success' } }), base(), /c 在依改動略過的清單,結果卻是 success\(應該是 skipped\)/)
+    preRed(pre({ c: { result: 'skipped' }, b: { result: 'skipped' } }), base(), /b 的結果是 skipped\(相對 main 的改動要它跑,要 success\)/)
+    preRed(pre({ c: { result: 'skipped' }, [FAN_IN_JOB]: { result: 'failure' } }), base(), new RegExp(`${FAN_IN_JOB} 的結果是 failure`))
+    preRed(pre({ c: { result: 'skipped' } }, { skip: 'not json' }), base(), /skip 讀不懂/)
+    preRed(pre({ c: { result: 'skipped' } }, { skip: '{"c":"x","zzz":"y"}' }), base(), /略過清單點名 zzz,但它不是可略過的上游/)
+    preRed(pre({ c: { result: 'skipped' } }, { skip: `{"c":"x","${FAN_IN_JOB}":"y"}` }), base(), new RegExp(`略過清單點名 ${FAN_IN_JOB}`))
+    // 必修 1 兩面:等價證據缺任何一塊 → 紅(fail closed);上面 preOk 是同一份輸入只差 base
+    preRed(pre({ c: { result: 'skipped' } }), null, /讀到的 main CI 是 \(沒讀\)/)
+    preRed(pre({ c: { result: 'skipped' } }), base(null, { status: 'unreadable', detail: 'HTTP 403' }), /讀不到比較基準 main a1a1a1a1a1a1 那一輪 CI\(HTTP 403\)/)
+    preRed(pre({ c: { result: 'skipped' } }), base(null, { status: 'running' }), /還在跑/)
+    preRed(pre({ c: { result: 'skipped' } }), base([job('C job (x)'), job('C job (y)', 'failure')]), /依改動略過的「C job \(y\)」在比較基準 main a1a1a1a1a1a1 那一輪\(run 7\)是 completed\/failure/)
+    preRed(pre({ c: { result: 'skipped' } }), base([job('C job (x)'), job('C job (y)', 'cancelled')]), /completed\/cancelled/)
+    preRed(pre({ c: { result: 'skipped' } }), base([job('C job (x)')]), /「C job \(y\)」.*缺席/)
+    preRed(pre({ c: { result: 'skipped' } }), base(undefined, { sha: 'b2'.repeat(20) }), /讀到的 main CI 是 b2b2b2b2b2b2,不是選法比的 main a1a1a1a1a1a1/)
+    preRed(pre({ c: { result: 'skipped' } }, { 'verified-base': '' }), base(), /沒有輸出比較基準\(verified-base「」\)/)
+    preRed(pre({ c: { result: 'skipped' } }, { 'skip-names': '{}' }), base(), /skip-names 沒有「c」在 GitHub 上的名字/)
+    preRed(pre({ c: { result: 'skipped' } }, { 'skip-names': '{"c":[]}' }), base(), /skip-names 沒有「c」/)
+    preRed(pre({ c: { result: 'skipped' } }, { 'skip-names': 'not json' }), base(), /skip-names 沒有「c」/)
+    assert.deepEqual(premergeBaseProblems({}, [], null), { problems: [], lines: [] }, '沒有略過的 → 不需要證據')
+    const noSkip = fullSuiteVerdict(pre({ c: { result: 'success' } }, { skip: '{}', run: '["b","c"]' }))
+    assert.equal(noSkip.ok, true, `合併前那一輪沒有略過任何 job → 不讀 main(${noSkip.problems.join(' / ')})`)
+    // CLI:這個 job 沒有 GITHUB_TOKEN → 讀不到 → 紅(exit 1);讀得到的那一面在 CI 上量(GITHUB_TOKEN + actions: read),本機以真 API 兩面重放見證據檔 v17
+    const preCli = spawnSync(process.execPath, ['--', 'scripts/gates/static/ci-steps-for-changes.mjs', '--full-suite'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, CI_NEEDS: JSON.stringify(pre({ c: { result: 'skipped' } })), GITHUB_STEP_SUMMARY: '', GITHUB_TOKEN: '' } })
+    assert.equal(preCli.status, 1, preCli.stdout + preCli.stderr)
+    assert.match(preCli.stdout, /::error title=Full suite::讀不到比較基準 main a1a1a1a1a1a1 那一輪 CI\(這個 job 沒有 GITHUB_TOKEN/)
     assert.equal(cli(JSON.stringify(pre({ c: { result: 'success' } }))).status, 1, '合併前那一輪:點名略過的卻跑了 = 紅(exit 1)')
+    // 還在跑 → 重讀到期限;到期仍在跑照 running 回(判紅),跑完了回讀到的那一次
+    {
+      let t = 0
+      const reads = [{ status: 'running', sha: BASE, runId: 7 }, { status: 'running', sha: BASE, runId: 7 }, base()]
+      const settled = settleBaseEvidence(() => reads.shift(), { waitMs: 120_000, pollMs: 30_000, now: () => t, sleep: (ms) => { t += ms }, log: () => {} })
+      assert.equal(settled.status, 'read', '跑完了 → 回讀到的那一次')
+      assert.equal(t, 60_000, '重讀兩次')
+      t = 0
+      const stuck = settleBaseEvidence(() => ({ status: 'running', sha: BASE, runId: 7 }), { waitMs: 120_000, pollMs: 30_000, now: () => t, sleep: (ms) => { t += ms }, log: () => {} })
+      assert.deepEqual([stuck.status, t], ['running', 120_000], '到期仍在跑 → running(最後一次重讀落在期限上,不睡過期限)')
+      assert.equal(settleBaseEvidence(() => ({ status: 'unreadable' }), { waitMs: 0 }).status, 'unreadable', '讀不到不重讀(不是「還沒有裁決」)')
+    }
     const sel = cli(JSON.stringify(needs({ c: { result: 'skipped' } }, { mode: 'selective', skip: '{"c":"x"}' })))
     assert.equal(sel.status, 0, sel.stdout + sel.stderr)
     assert.match(sel.stdout, /::notice title=依改動那一輪,不是全套::/)
@@ -870,6 +908,38 @@ for (const [list, bad] of [
       assert.ok(r.fullReasons.some((x) => /CI 設定改了/.test(x)), r.fullReasons.join(' / '))
     }
     assert.equal(pre(['zzz-unclassified/new.txt']).mode, 'full', '分類不到 → 全套(選法讀不出 = fail closed)')
+    // 規格核對必修 2:只升版號(版號同步那幾個欄位)不算任何 job 的輸入 —— 結構化比(兩邊解析、拿掉版號欄再比),其餘差異照舊
+    {
+      const lockOld = JSON.stringify({ name: 'r', version: '1.0.0-beta.1', lockfileVersion: 3, packages: { '': { name: 'r', version: '1.0.0-beta.1', workspaces: ['packages/*'] }, 'packages/ds': { name: '@x/ds', version: '1.0.0-beta.1' }, 'node_modules/@x/ds': { resolved: 'packages/ds', link: true }, 'node_modules/yaml': { version: '2.8.1', integrity: 'sha512-a' } } }, null, 2)
+      const bump = (text, v, mutate = () => {}) => { const j = JSON.parse(text); j.version = v; for (const [k, e] of Object.entries(j.packages ?? {})) if (!k.includes('node_modules/') && e.version) e.version = v; mutate(j); return `${JSON.stringify(j, null, 2)}\n` }
+      const lockNew = bump(lockOld, '1.0.0-beta.2')
+      const pkgOld = JSON.stringify({ name: '@x/ds', version: '1.0.0-beta.1', dependencies: { yaml: '2.8.1' } }, null, 2)
+      const pkgNew = bump(pkgOld, '1.0.0-beta.2')
+      assert.equal(versionOnlyChange('package-lock.json', lockOld, lockNew), true, '鎖檔只升 root / workspace 版號')
+      assert.equal(versionOnlyChange('packages/ds/package.json', pkgOld, pkgNew), true, 'package.json 只升 version')
+      assert.equal(versionOnlyChange('.claude-plugin/marketplace.json', '{"metadata":{"version":"1"},"plugins":[{"name":"p","version":"1"}]}', '{"metadata":{"version":"2"},"plugins":[{"name":"p","version":"2"}]}'), true, '外掛清單每一層的 version')
+      assert.equal(versionOnlyChange('package-lock.json', lockOld, bump(lockOld, '1.0.0-beta.2', (j) => { j.packages['node_modules/yaml'].version = '2.8.2' })), false, '升版號 + 改一個依賴版本 → 不是只改版號')
+      assert.equal(versionOnlyChange('package-lock.json', lockOld, bump(lockOld, '1.0.0-beta.2', (j) => { j.packages['node_modules/yaml'].integrity = 'sha512-b' })), false, '依賴條目任何欄位變 → 不是只改版號')
+      assert.equal(versionOnlyChange('packages/ds/package.json', pkgOld, bump(pkgOld, '1.0.0-beta.2', (j) => { j.dependencies.yaml = '2.8.2' })), false, 'package.json 升版號 + 改依賴 → 不是')
+      assert.equal(versionOnlyChange('package-lock.json', lockOld, '{ not json'), false, '鎖檔解析失敗 → 照改到算')
+      assert.equal(versionOnlyChange('package-lock.json', null, lockNew), false, '舊版讀不到 → 照改到算')
+      assert.equal(versionOnlyChange('package-lock.json', lockOld, lockOld), false, '沒改不算(不在改動清單)')
+      assert.equal(versionOnlyChange('scripts/x.json', '{"version":"1"}', '{"version":"2"}'), false, '版號同步以外的檔不認')
+      const files = { 'package-lock.json': [lockOld, lockNew], 'packages/ds/package.json': [pkgOld, pkgNew] }
+      const readFile = (over = {}) => (ref, path) => { const pair = over[path] ?? files[path]; return pair ? pair[ref === null ? 1 : 0] : null }
+      const withRead = (paths, over) => selectForGroups({ doc: ciDoc, premerge: true, readFile: readFile(over), groups: [{ jobs: null, files: paths, oldRefs: ['BASE'], basis: 'main 最新' }] })
+      const onlyVersion = withRead(Object.keys(files))
+      assert.deepEqual([onlyVersion.mode, onlyVersion.run, onlyVersion.versionOnly], ['pre-merge', [], ['package-lock.json', 'packages/ds/package.json']], '只升版號 → 瀏覽器 job 一個都不要求')
+      const depChange = withRead(Object.keys(files), { 'package-lock.json': [lockOld, bump(lockOld, '1.0.0-beta.2', (j) => { j.packages['node_modules/yaml'].version = '2.8.2' })] })
+      assert.deepEqual([depChange.mode, depChange.run.length], ['full', selectable.length], '升版號 + 改一個依賴版本 → 全套')
+      assert.ok(depChange.fullReasons.some((r) => /package-lock\.json/.test(r)), depChange.fullReasons.join(' / '))
+      const broken = withRead(Object.keys(files), { 'package-lock.json': [lockOld, '{ not json'] })
+      assert.deepEqual([broken.mode, broken.run.length], ['full', selectable.length], '鎖檔解析失敗 → 全套')
+      const noOld = selectForGroups({ doc: ciDoc, premerge: true, readFile: readFile(), groups: [{ jobs: null, files: ['package-lock.json'], oldRefs: [], basis: '本機 --files' }] })
+      assert.equal(noOld.mode, 'full', '沒有舊版可比 → 照改到算(全套)')
+      const draft = selectForGroups({ doc: ciDoc, readFile: readFile(), groups: [{ jobs: null, files: Object.keys(files), oldRefs: ['BASE'], basis: 'main' }] })
+      assert.deepEqual([draft.mode, draft.run], ['selective', []], '草稿那一輪同一條規則')
+    }
     // 對照組:同一份「只改 CI 設定以外的 workflow」草稿(premerge = false)照舊依改動 —— 全套是合併前那一輪才有的規則
     const draftWf = selectForGroups({ doc: ciDoc, groups: [{ jobs: null, files: ['.github/workflows/verify-published-consumer.yml'], oldRefs: [], basis: 'main 最新' }] })
     assert.notEqual(draftWf.mode, 'full', '草稿那一輪不套合併前的 CI 設定全套規則')
