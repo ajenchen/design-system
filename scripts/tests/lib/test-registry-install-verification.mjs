@@ -1,5 +1,6 @@
 // scripts/tests/lib/test-registry-install-verification.mjs — 共用安裝驗證的純函式與出口代理(0.1.0-beta.164,BL-514 / BL-516)
-// @implements infra/governance/release-workflow.json#steps.id=readback 「npm-exact-version-fresh-consumer」 sha:adbe21f60090
+// @implements infra/governance/release-workflow.json#steps.id=readback 「npm-exact-version-fresh-consumer」 sha:df23858d45ae
+// @implements-reviewed 2026-12-15: readback 的完成條件加了「session-project-folder-synced」(BL-542 第 1 點;執行面 release-orchestrator.mjs sessionFolderSyncPlan / syncSessionFolder);本檔實作的那一條沒變,判定不用改
 //
 // 不連網、不需要 sudo:參數、四種模式、候選角色、這個 repo 自己的 CI 步驟讀法(真的範本 audit.yml)、Node 版本檔、
 // 封閉格補跑的建置、隔離探針的判定(三台必須連不到)、本機起一個攔截式代理(測試 CA 以 Node crypto 現做)兩面量。

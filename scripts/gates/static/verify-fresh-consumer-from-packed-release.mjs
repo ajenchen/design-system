@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements infra/governance/release-workflow.json#steps.id=readback 「npm-exact-version-fresh-consumer」 sha:adbe21f60090
+ * @implements infra/governance/release-workflow.json#steps.id=readback 「npm-exact-version-fresh-consumer」 sha:df23858d45ae
+ * @implements-reviewed 2026-12-15: readback 的完成條件加了「session-project-folder-synced」(BL-542 第 1 點;執行面 release-orchestrator.mjs sessionFolderSyncPlan / syncSessionFolder);本檔實作的那一條沒變,判定不用改
  * scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs — 設計系統這一側的全新消費端檢查:打包候選、發布後讀回(BL-220 → 0.1.0-beta.164 BL-514 / BL-516)
  *
  * 0.1.0-beta.164 起,「經各種 registry 形狀建全新專案、跑它自己的 CI 步驟、升級」全部住在共用安裝驗證(產品與設計系統同一支):

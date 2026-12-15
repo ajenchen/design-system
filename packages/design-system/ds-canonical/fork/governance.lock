@@ -1479,7 +1479,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/f364c56131ea060a6e5630c502f5ddcef8eb064f3ad5712ca63c98b55ff70eff.blob",
-      "sha256": "648ac5cc340c070be241e2b2cb34071cad9d6192b04ea4c311a992615d1cfb85",
+      "sha256": "44166d6dbc23318dde110048bc2a9567440c0ef6928eb1cf4d456c8998996627",
       "source": "scripts/verify-registry-install.mjs",
       "classification": null,
       "destination": "scripts/verify-registry-install.mjs"

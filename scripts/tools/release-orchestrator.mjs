@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // @implements AGENTS.md#Git / release canonical 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布」 sha:457a92f9222c
+// @implements infra/governance/release-workflow.json#steps.id=readback.completion 「session-project-folder-synced」 sha:f76eff0b071b
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { classifyConsentPrompt, userVoiceOfPrompt } from '../lib/release-consent-language.mjs'
 import { nextConsumerVersion, withdrawnRelease, withdrawnReleaseMessage } from '../lib/consumer-control-plane-policy.mjs'
@@ -9,7 +10,7 @@ import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, se
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
 import { classifyFullSuite, expectedCiJobNames, runIsFullSuiteGreen } from '../lib/ci-full-suite.mjs'
 import { fullOutputRequested, summarizeReleaseReport, writeFullOutput } from '../lib/output-summary.mjs'
-import { DEFENSE_MERGE_STOP, adapterFailureGitDir, defenseMergeStop, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage, readJobPages } from '../lib/defense-health.mjs'
+import { DEFENSE_MERGE_STOP, adapterFailureGitDir, defenseMergeStop, mainFolderGitDir, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage, readJobPages } from '../lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, resolve, join } from 'node:path'
@@ -892,6 +893,11 @@ export function validateReleaseWorkflow(workflow) {
       && typeof workflow.automation?.publishedConsumerWorkflow?.runNamePrefix === 'string'
       && workflow.automation.publishedConsumerWorkflow.runNamePrefix.length > 0,
     'readback must require npm-exact-version-fresh-consumer with a declared publishedConsumerWorkflow',
+  )
+  // BL-542 第 1 點:readback 的完成條件含 session 專案資料夾已同步到發布的 commit(執行面是 sessionFolderSyncPlan + syncSessionFolder)
+  invariant(
+    workflow.steps.find(step => step.id === 'readback')?.completion?.includes('session-project-folder-synced'),
+    'readback must require session-project-folder-synced(the session project folder is synced to the published commit)',
   )
   // BL-340:pr-checks 的完成條件含 exact head 全套綠(PR CI 依改動選 job 之後,「必過的 Verify 綠」不再等於全套);執行面是 fullSuiteStepStatus
   invariant(
@@ -3681,6 +3687,160 @@ export function fullSuiteStepStatus(rollup, fullSuite, { isDraft = false } = {})
   return 'full-suite-unreadable'
 }
 
+/**
+ * BL-542 第 1 點(2026-12-15):發版第 4 步讀回完成後,把 session 專案資料夾(主資料夾 —— hook / 記憶 / 規則都從這裡載入)
+ * 同步到剛發布的那個 commit;讀回 HEAD = 發布的 commit(或更新)、`git status --untracked-files=no` 0 行才算 readback 完成
+ *(release-workflow.json readback 的 session-project-folder-synced)。同步不了 → readback 停在 session-folder-blocked,release:status 紅、不算發版完成。
+ * 錨:12-15 協調者的主資料夾一直停在 908917564(163 之前),已出貨的 BL-515 三處在它自己的 session 都沒生效。
+ *
+ * 主資料夾 = GOVERNANCE_RELEASE_CONSENT_DIR 往上兩層那一份(defense-health.mjs mainFolderGitDir;副本裡跑 release:auto 時帶),
+ * 沒設 = 這一份就是主資料夾。做法 = governance/memory/reference_auto_mode_sandbox_boundaries.md 第一節的兩樹更新:
+ *   被平台鎖的路徑(寫不進)先只改 index(update-index --cacheinfo 目標 blob)再 --skip-worktree →
+ *   git read-tree -m -u HEAD <發布的 commit>(只寫有變的檔、新樹沒有的檔由 git 刪;被鎖路徑 index 已等於目標所以不碰)→
+ *   update-ref refs/heads/main(只准快轉)→ symbolic-ref HEAD refs/heads/main;之後工作樹內容已等於 index 的 skip-worktree 標記清掉。
+ * 「被鎖」直接量:工作樹裡有的檔用 r+ 開一次(不寫入;EPERM / EACCES = 鎖)。新樹才有的檔量不了,落在
+ * SESSION_FOLDER_PLATFORM_LOCKED 底下就當鎖(平台保護的專案路徑,記憶第一節;.claude/rules、.claude/references 不在內,照寫)。
+ * 判定只有一份:sessionFolderSyncPlan(純函式,判定表在 release-workflow.test.mjs「BL-542」);讀(readSessionFolderState)
+ * 與做(syncSessionFolder)只消費它。release:status 只讀不寫(發布的 commit 不在主資料夾 → behind,不 fetch)。
+ */
+export const SESSION_FOLDER_PLATFORM_LOCKED = Object.freeze(['.claude/settings.json', '.claude/settings.local.json', '.claude/skills/', '.claude/hooks/'])
+
+export function sessionFolderPathPlatformLocked(path) {
+  return SESSION_FOLDER_PLATFORM_LOCKED.some(prefix => (prefix.endsWith('/') ? `${path}`.startsWith(prefix) : `${path}` === prefix))
+}
+
+/**
+ * 判定表(state 由 readSessionFolderState 讀;任何一欄讀不到 = null):
+ *   publishedSha / head / dirtyLines 讀不到                       → unreadable
+ *   HEAD 已含發布的 commit、tracked 改動 0 行                      → none(synced)
+ *   tracked 改動 > 0                                              → blocked(dirty:主資料夾有沒提交的改動,不蓋掉)
+ *   發布的 commit 不在主資料夾                                     → fetch(要先取物件才判得了)
+ *   本機 main 有發布的 commit 沒有的 commit                        → blocked(main-diverged:只准快轉)
+ *   被鎖的路徑在新樹被刪                                           → blocked(locked-delete:兩樹更新刪不了被鎖的檔)
+ *   其餘                                                           → sync(locked = 寫不進的路徑)
+ */
+export function sessionFolderSyncPlan(state = {}) {
+  const { publishedSha, head, headContainsPublished, dirtyLines, publishedPresent, localMain, localMainIsAncestor, changes } = state
+  if (!publishedSha || !head || !Number.isInteger(dirtyLines)) return { action: 'unreadable', reason: 'unreadable', locked: [] }
+  if (headContainsPublished === true && dirtyLines === 0) return { action: 'none', reason: 'synced', locked: [] }
+  if (dirtyLines > 0) return { action: 'blocked', reason: 'dirty', locked: [] }
+  if (publishedPresent !== true) return { action: 'fetch', reason: 'missing-object', locked: [] }
+  if (localMain && localMainIsAncestor !== true) return { action: 'blocked', reason: 'main-diverged', locked: [] }
+  if (!Array.isArray(changes)) return { action: 'unreadable', reason: 'unreadable', locked: [] }
+  const locked = changes.filter(change => change.writable === false || (change.writable == null && sessionFolderPathPlatformLocked(change.path)))
+  if (locked.some(change => change.kind === 'delete')) return { action: 'blocked', reason: 'locked-delete', locked: locked.map(change => change.path) }
+  return { action: 'sync', reason: 'behind', locked: locked.map(change => change.path) }
+}
+
+/** readback 的那一格:none → synced;sync / fetch → behind(runner 同步);blocked → blocked;其餘 → unreadable。 */
+export function sessionFolderSyncVerdict(plan) {
+  if (plan?.action === 'none') return 'synced'
+  if (plan?.action === 'sync' || plan?.action === 'fetch') return 'behind'
+  if (plan?.action === 'blocked') return 'blocked'
+  return 'unreadable'
+}
+
+export function sessionFolderSyncMessage(sessionFolder = {}) {
+  const where = sessionFolder.folder || '(主資料夾)'
+  const published = String(sessionFolder.publishedSha || '').slice(0, 12)
+  const why = {
+    dirty: `主資料夾有 ${sessionFolder.dirtyLines} 行沒提交的改動(git status --untracked-files=no),不蓋掉 —— 先提交或移走,再跑 npm run release:auto`,
+    'main-diverged': `主資料夾的本機 main(${String(sessionFolder.localMain || '').slice(0, 12)})有發布的 commit 沒有的 commit,只准快轉 —— 先把那幾個 commit 搬到分支,再跑 npm run release:auto`,
+    'locked-delete': `被平台鎖的路徑在新版被刪(${(sessionFolder.locked || []).join('、')}),兩樹更新刪不了 —— 在沒被鎖的環境刪掉後再跑 npm run release:auto`,
+    unreadable: '讀不到主資料夾的 HEAD / 改動 / 發布的 commit',
+  }[sessionFolder.reason] || sessionFolder.reason || '原因不明'
+  return `readback 未完成:session 專案資料夾 ${where} 沒同步到發布的 ${published}(BL-542)—— ${why}`
+}
+
+function gitIn(folder, gitDir = null) {
+  return (args, options = {}) => {
+    const result = spawnSync('git', [...(gitDir ? ['--git-dir', gitDir, '--work-tree', folder] : ['-C', folder]), ...args], { encoding: 'utf8', input: options.input, maxBuffer: 64 * 1024 * 1024 })
+    return { ok: result.status === 0, stdout: `${result.stdout || ''}`, stderr: `${result.stderr || ''}` }
+  }
+}
+
+/** 工作樹裡那個檔寫不寫得進:r+ 開一次(不寫入)。不存在 → null(量不了)。 */
+export function probeSessionFolderWritable(folder) {
+  return (path) => {
+    try { closeSync(openSync(join(folder, path), 'r+')); return true } catch (error) {
+      if (error?.code === 'EPERM' || error?.code === 'EACCES') return false
+      return null
+    }
+  }
+}
+
+/** 主資料夾在哪:{ folder, gitDir }。GOVERNANCE_RELEASE_CONSENT_DIR 沒設 = 這一份(git rev-parse --show-toplevel)。 */
+export function sessionFolderLocation(env = process.env) {
+  const gitDir = mainFolderGitDir(env)
+  if (gitDir) return { folder: dirname(gitDir), gitDir }
+  const top = run('git', ['rev-parse', '--show-toplevel'], { allowFailure: true })
+  return { folder: top.ok ? top.stdout.trim() : null, gitDir: null }
+}
+
+/** 讀主資料夾的狀態(只讀;fetchFrom 有給而且發布的 commit 不在 → 先從那一份取物件)。回 { ...state, folder, plan }。 */
+export function readSessionFolderState({ folder, gitDir = null, publishedSha, git = gitIn(folder, gitDir), probe = probeSessionFolderWritable(folder), fetchFrom = null } = {}) {
+  const base = { folder, publishedSha: publishedSha || null }
+  if (!folder || !publishedSha) return { ...base, plan: sessionFolderSyncPlan({}) }
+  const headRead = git(['rev-parse', '--verify', '-q', 'HEAD^{commit}'])
+  const head = headRead.ok ? headRead.stdout.trim() : null
+  const statusRead = git(['status', '--porcelain=v1', '--untracked-files=no'])
+  const dirtyLines = statusRead.ok ? statusRead.stdout.split('\n').filter(Boolean).length : null
+  let publishedPresent = git(['cat-file', '-e', `${publishedSha}^{commit}`]).ok
+  if (!publishedPresent && fetchFrom) {
+    git(['fetch', '--quiet', '--no-tags', fetchFrom, publishedSha])
+    publishedPresent = git(['cat-file', '-e', `${publishedSha}^{commit}`]).ok
+  }
+  const headContainsPublished = publishedPresent && head ? git(['merge-base', '--is-ancestor', publishedSha, head]).ok : false
+  const mainRead = git(['rev-parse', '--verify', '-q', 'refs/heads/main^{commit}'])
+  const localMain = mainRead.ok ? mainRead.stdout.trim() : null
+  const localMainIsAncestor = localMain && publishedPresent ? git(['merge-base', '--is-ancestor', localMain, publishedSha]).ok : null
+  let changes = null
+  if (publishedPresent && head) {
+    const diff = git(['diff', '--name-status', '--no-renames', '-z', head, publishedSha])
+    if (diff.ok) {
+      const parts = diff.stdout.split('\0').filter(part => part !== '')
+      changes = []
+      for (let at = 0; at + 1 < parts.length; at += 2) {
+        const kind = parts[at].startsWith('A') ? 'add' : parts[at].startsWith('D') ? 'delete' : 'modify'
+        const path = parts[at + 1]
+        changes.push({ path, kind, writable: kind === 'add' ? null : probe(path) })
+      }
+    }
+  }
+  const state = { ...base, head, headContainsPublished, dirtyLines, publishedPresent, localMain, localMainIsAncestor, changes }
+  return { ...state, plan: sessionFolderSyncPlan(state) }
+}
+
+/**
+ * 做(runner 呼叫):讀狀態(必要時從 fetchFrom 取物件)→ 照 plan 做兩樹更新 → 讀回。回 { before, after }:after.plan 是 none 才算同步完成。
+ * plan 不是 sync 就不動(none = 已同步;blocked / unreadable = 照實回,呼叫端 fail closed)。
+ */
+export function syncSessionFolder({ folder, gitDir = null, publishedSha, fetchFrom = null, git = gitIn(folder, gitDir), probe = probeSessionFolderWritable(folder) } = {}) {
+  const before = readSessionFolderState({ folder, gitDir, publishedSha, git, probe, fetchFrom })
+  if (before.plan.action !== 'sync') return { before, after: before }
+  for (const path of before.plan.locked) {
+    const entry = git(['ls-tree', '-z', publishedSha, '--', path]).stdout.split('\0')[0] || ''
+    const match = /^(\d+) blob ([0-9a-f]+)\t/.exec(entry)
+    if (!match) continue
+    git(['update-index', '--add', '--cacheinfo', `${match[1]},${match[2]},${path}`])
+    git(['update-index', '--skip-worktree', '--', path])
+  }
+  const readTree = git(['read-tree', '-m', '-u', 'HEAD', publishedSha])
+  if (readTree.ok) {
+    git(['update-ref', '-m', 'release:auto 同步 session 專案資料夾到發布的 commit(BL-542)', 'refs/heads/main', publishedSha])
+    git(['symbolic-ref', 'HEAD', 'refs/heads/main'])
+    // 被鎖的檔工作樹若已與新版相同(例:新版沒改它),清掉標記;仍不同的保留(工作樹是舊內容,靠標記藏住)
+    const flagged = git(['ls-files', '-v', '-z']).stdout.split('\0').filter(line => line.startsWith('S ')).map(line => line.slice(2))
+    for (const path of flagged) {
+      const onDisk = git(['hash-object', '--', path])
+      const staged = git(['rev-parse', `:${path}`])
+      if (onDisk.ok && staged.ok && onDisk.stdout.trim() === staged.stdout.trim()) git(['update-index', '--no-skip-worktree', '--', path])
+    }
+  }
+  const after = readSessionFolderState({ folder, gitDir, publishedSha, git, probe })
+  return { before, after, readTreeError: readTree.ok ? null : readTree.stderr.trim() }
+}
+
 export function buildFiveStepStatus(workflow, observation) {
   validateReleaseWorkflow(workflow)
   // 2026-09-21 M37 第十種形狀・位置 #2:**「這條分支的工作已經在 main 上」被當成「這條分支有一個
@@ -3833,8 +3993,11 @@ export function buildFiveStepStatus(workflow, observation) {
   const npmExact = observation.npmPackages.every(item => item.exactVersion)
   // run 清單讀不到 ≠ 還沒派(BL-281 同族):'unreadable',runner 不重派、fail closed。
   const freshConsumer = observation.publishedConsumerReadState === 'unreadable' ? 'unreadable' : publishedConsumerVerdict(observation.publishedConsumer)
+  // BL-542 第 1 點:readback 另要 session 專案資料夾已同步到發布的 commit(session-project-folder-synced)。
+  // 讀不到(含 observation 沒這一欄)不算同步 —— 沒量到 ≠ 已同步(M37 第八種形狀)。
+  const sessionFolder = sessionFolderSyncVerdict(observation.sessionFolder?.plan)
   const readback = publish === 'complete' && npmExact && freshConsumer === 'passed'
-    ? 'complete'
+    ? sessionFolder === 'synced' ? 'complete' : `session-folder-${sessionFolder}`
     : publish === 'complete'
       ? npmExact && freshConsumer === 'failed' ? 'failed'
         : npmExact && freshConsumer === 'unreadable' ? 'unreadable' : 'pending'
@@ -3998,6 +4161,8 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
       mainReleaseContent === 'unreadable' ? `main 已走過 ${tag},但算不出 main 或 tag 的出貨內容指紋(本機先 git fetch origin main --tags)` : null,
     ].filter(Boolean).join(';') || null,
     npmPackages: packages.map(name => ({ name, exactVersion: release ? npmPackageReadback(name, version) : false })),
+    // BL-542 第 1 點:發布之後才讀(只讀;發布的 commit 不在主資料夾 = behind,runner 同步時才取物件)
+    sessionFolder: release && tagCommitSha ? readSessionFolderState({ ...sessionFolderLocation(), publishedSha: tagCommitSha }) : null,
     publishedConsumer: publishedConsumerRead?.state === 'read' ? publishedConsumerRead.run : null,
     publishedConsumerReadState: publishedConsumerRead?.state ?? null,
     publishedConsumerReadDetail: publishedConsumerRead?.detail ?? null,
@@ -4195,6 +4360,14 @@ function printReport(workflow, observation, json, { summarize = false } = {}) {
     for (const step of report.steps) print(`${step.id.padEnd(10)} ${step.status} (${step.authority})`)
     // BL-530:分支的 PR 已合併、HEAD 又多了 commit → release:status 就講出來(release:auto 在這裡停下、不推不開)
     if (report.steps[0]?.status === 'merged-new-commits') print(`   🔴 ${mergedBranchNewCommitsMessage(observation)}`)
+    // BL-542 第 1 點:session 專案資料夾沒同步到發布的 commit → 紅(behind 由 release:auto 同步;其餘要先處理)
+    const readbackStatus = report.steps.find(step => step.id === 'readback')?.status || ''
+    if (readbackStatus.startsWith('session-folder-')) {
+      const folderState = observation.sessionFolder || {}
+      print(`   🔴 ${readbackStatus === 'session-folder-behind'
+        ? `session 專案資料夾 ${folderState.folder || ''} 停在 ${String(folderState.head || '').slice(0, 12)},還沒同步到發布的 ${String(folderState.publishedSha || '').slice(0, 12)} —— npm run release:auto 會用兩樹更新同步(BL-542)`
+        : sessionFolderSyncMessage({ ...folderState, reason: folderState.plan?.reason, locked: folderState.plan?.locked })}`)
+    }
     if (report.productChange === 'none') {
       print(`   ⓘ 這一版**不會改變任何畫面**(預覽看得見的檔案與 ${baselineRef} 完全相同);變的是治理與腳本。`)
     } else if (report.productChange === 'changed') {
@@ -4687,6 +4860,17 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
       recordConsentRelease(observation.version)
       if (noWait) return report
       watchRun(observation.repository, waitForRun(observation.repository, publishPlan.watchWorkflowFile, publishPlan.watchSha, baselineRunId))
+      continue
+    }
+
+    if (incomplete.id === 'readback' && incomplete.status.startsWith('session-folder-')) {
+      // BL-542 第 1 點:npm / 全新專案都讀回了,剩 session 專案資料夾 —— behind 就照兩樹更新同步、讀回;其餘 fail closed(不算發版完成)
+      invariant(incomplete.status === 'session-folder-behind', sessionFolderSyncMessage({ ...observation.sessionFolder, reason: observation.sessionFolder?.plan?.reason, locked: observation.sessionFolder?.plan?.locked }))
+      const location = sessionFolderLocation()
+      const { after, readTreeError } = syncSessionFolder({ ...location, publishedSha: observation.tagCommitSha, fetchFrom: run('git', ['rev-parse', '--show-toplevel']).stdout.trim() })
+      invariant(after.plan.action === 'none',
+        readTreeError ? `${sessionFolderSyncMessage({ ...after, reason: 'read-tree 失敗' })}(${readTreeError})` : sessionFolderSyncMessage({ ...after, reason: after.plan.reason, locked: after.plan.locked }))
+      console.log(`   已同步 session 專案資料夾 ${location.folder} 到發布的 ${String(observation.tagCommitSha).slice(0, 12)}(HEAD = 發布的 commit、git status 0 行;BL-542)`)
       continue
     }
 
