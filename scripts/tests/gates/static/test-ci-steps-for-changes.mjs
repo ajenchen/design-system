@@ -289,6 +289,10 @@ try {
     assert.deepEqual([r.tool, r.fails, r.ok, r.skipped, r.steps, r.exitCode], [RECEIPT_TOOL, 2, 3, 1, 6, 1])
     assert.equal(r.failed.length, 2); assert.ok(r.failed[0].startsWith('[1] '), r.failed[0])
     assert.equal(r.skippedSteps.length, 1)
+    // 0.1.0-beta.167(S5):每一步本機秒數(SKIP 不列;步驟名用 ci.yml 原名、job 用 job 鍵),合回點紀錄拿它對 CI 同一步
+    assert.equal(r.stepSeconds.length, 5)
+    assert.ok(r.stepSeconds.every((row) => row.job && row.step && Number.isFinite(row.seconds) && ['OK', 'FAIL'].includes(row.status)), JSON.stringify(r.stepSeconds))
+    assert.deepEqual(r.stepSeconds.map((row) => row.step), results.filter((x) => x.status !== 'SKIP').map((x) => x.step))
     const schema = JSON.parse(readFileSync(join(ROOT, 'scripts/schemas/shared-drafts.schema.json'), 'utf8'))
     const validate = new Ajv2020({ allErrors: true, strict: false }).compile({ ...schema, $ref: '#/$defs/localChecks', properties: undefined, additionalProperties: undefined, type: undefined })
     assert.ok(validate(r), JSON.stringify(validate.errors))
@@ -296,6 +300,9 @@ try {
     const { fails, ...noFails } = r
     assert.equal(validate(noFails), false, '少了 fails 仍過 schema —— 量具是空的')
     assert.equal(validate({ ...r, tool: 'my-own-runner' }), false, '工具名不對仍過 schema')
+    assert.equal(validate({ ...r, stepSeconds: [{ job: 'lint', step: 'x', seconds: -1, status: 'OK' }] }), false, '負秒數仍過 schema')
+    const { stepSeconds, ...oldReceipt } = r
+    assert.ok(validate(oldReceipt), '0.1.0-beta.167 之前的收據(沒有 stepSeconds)仍要收')
   })
   // 環境前提(BL-385(2) 追加):步驟需要的前提 × 這台機器的事實 → SKIP「由 CI 判」;前提成立照跑,真紅仍是 FAIL(兩面)
   // 特徵全文用片段拼:本檔自己不得含特徵全文(本檔被別的步驟跑到時,不能讓那一步被誤判成需要前提)

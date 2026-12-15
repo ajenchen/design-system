@@ -2670,6 +2670,10 @@
    "kind": "record",
    "why": "cells 每格的原文(檔頭寫明只給人讀),跟著 cells 增減"
   },
+  "scripts/data/hook-latency-baseline.json#groups": {
+   "kind": "record",
+   "why": "BL-526:hook 延遲的比較基準(各群組 p50 / p90 與 BL-498 量測出處),是一次量測的紀錄,不是只准縮的名單;重切基準時整組換成新量測的數字並附新出處(讀者 scripts/lib/defense-health.mjs hookLatencyReading)"
+  },
   "scripts/data/hover-own-pair-baseline.json#entries": {
    "kind": "shrink-only",
    "expires": "2027-03-07",

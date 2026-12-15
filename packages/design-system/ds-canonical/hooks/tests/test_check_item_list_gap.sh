@@ -237,6 +237,15 @@ printf '%s' "$(jq -n --arg fp "$P" --arg c "$BAD" '{hook_event_name:"PreToolUse"
   | env -u GOVERNANCE_WRITE_STATE_TRUST GOVERNANCE_PROJECT_DIR="$FIXTURE" bash "$HOOK" >"$out" 2>"$err"
 EXIT=$?; STDOUT_TEXT=$(cat "$out"); STDERR_TEXT=$(cat "$err"); rm -f "$out" "$err"
 expect_integrity "專案裡沒有 typescript → 70(不默默放行)"
+# 另一面(0.1.0-beta.167 S10):monorepo 把 TypeScript 提升到 repository 根(有 .git 的那一層),在子資料夾開 session → 照樣找得到、照常擋
+#(改成只認 <專案>/node_modules 的那一版在這一格回 70;找的範圍到 repository 根為止,所以上面「沒有 → 70」不受影響)
+git init -q "$FIXTURE/mono" && mkdir -p "$FIXTURE/mono/node_modules" "$FIXTURE/mono/apps/web" \
+  && ln -s "$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)/node_modules/typescript" "$FIXTURE/mono/node_modules/typescript"
+out=$(mktemp); err=$(mktemp)
+printf '%s' "$(jq -n --arg fp "$P" --arg c "$BAD" '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:$fp,content:$c}}')" \
+  | env -u GOVERNANCE_WRITE_STATE_TRUST GOVERNANCE_PROJECT_DIR="$FIXTURE/mono/apps/web" bash "$HOOK" >"$out" 2>"$err"
+EXIT=$?; STDOUT_TEXT=$(cat "$out"); STDERR_TEXT=$(cat "$err"); rm -f "$out" "$err"
+expect_block "TypeScript 提升到 repository 根(monorepo 子資料夾開 session)→ 找得到,照常擋" 'gap-2(8px)'
 out=$(mktemp); err=$(mktemp)
 printf '%s' "$(jq -n --arg fp "$P" '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:$fp,content:"export const X = () => <div>x</div>"}}')" \
   | env -u GOVERNANCE_WRITE_STATE_TRUST GOVERNANCE_PROJECT_DIR="$FIXTURE" bash "$HOOK" >"$out" 2>"$err"

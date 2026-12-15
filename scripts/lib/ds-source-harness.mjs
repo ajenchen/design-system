@@ -6,7 +6,11 @@
 // 最小 harness 用 esbuild 打成單一 IIFE、塞進空白頁跑 —— 測到的永遠是原始碼(不會因為忘了 build:lib 測到舊的),也不需要 storybook。
 // 兩支閘原本各打一份,收成這一支:
 //   · `root`:要量的**整棵**原始碼。預設本 repo;`--root=<dir>` 可指到 `git archive` 出來的基準樹 —— 這就是「修改前紅、修改後綠」的
-//     天然對照組(M32「儀器要先有對照組」)。基準樹不需要裝 node_modules:套件一律用本 repo 的(esbuild `nodePaths`)。
+//     天然對照組(M32「儀器要先有對照組」)。基準樹不需要裝 node_modules:套件照 node 的順序從樹裡往上找,都找不到才用本 repo 的
+//     (esbuild `nodePaths`;樹自己裝了就用樹自己的,radixOverlayVersions 同一個前提)。所以基準樹要解在 repo 的 tmp/ 底下
+//     (scripts/lib/repo-scratch.mjs repoScratchDir)—— 解在 os.tmpdir() 底下,暫存目錄上層剛好有的 node_modules 會先被讀到(0.1.0-beta.167)。
+//     打包完驗前提(共用的那一份判斷:repo-scratch.mjs foreignModulesInMeta):打包進去的 node_modules 檔只准在這棵樹或本 repo 裡,
+//     借到兩者以外(往上找到別人留下的那一份)= 儀器失效。
 //   · `mutate(path, src)`:selftest 的根因突變可以落在**任何一個** DS 檔(不只 hook);每個突變必須剛好紅它負責的那幾列。
 //   · 路徑別名(`@/design-system/*` / `@/lib/*`)讀那棵樹自己的 `packages/design-system/tsconfig.json`。
 //   · CSS / 字型用 empty loader、圖用 dataurl:harness 只量 DOM、值與焦點,不量長相。
@@ -19,6 +23,7 @@ import { build } from 'esbuild'
 import { compile } from 'tailwindcss'
 import { settleAfterInteraction, waitForFocusStable } from './launch-browser.mjs'
 import { SELFTEST_STALE_MARKER } from './selftest-stale-marker.mjs'
+import { foreignModulesInMeta } from './repo-scratch.mjs'
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -169,6 +174,7 @@ export async function bundleDsHarness({ root, harness, harnessName, mutate, depE
       stdin: { contents: harness, loader: 'tsx', resolveDir: srcDir, sourcefile: harnessName },
       bundle: true,
       write: false,
+      metafile: true,
       // 預設 = 塞進空白頁的 IIFE(瀏覽器閘);`platform: 'node', format: 'cjs'` = node 端 react-dom/server 靜態渲染的閘
       //(i18n-labels-override-invariant.mjs,2026-11-26)—— 同一份原始碼打包與突變外掛,不另寫第二份
       format,
@@ -211,6 +217,8 @@ export async function bundleDsHarness({ root, harness, harnessName, mutate, depE
     if (mutateError) throw new InstrumentError(`${harnessName}:突變套用時出錯:${firstLine(mutateError)}`)
     throw new InstrumentError(`${harnessName}:harness 打包不起來:${error?.errors?.[0]?.text ?? firstLine(error)}`)
   }
+  const foreign = foreignModulesInMeta(result.metafile, { cwd: root, root: REPO_ROOT, allow: [root] })
+  if (foreign.length) throw new InstrumentError(`${harnessName}:前提不成立:打包進這棵樹與本 repo 以外的 node_modules 檔 ${foreign.length} 個(例 ${foreign.slice(0, 3).join('、')})—— 不是同一份依賴`)
   if (depEnv && !envLoaded.length) throw new InstrumentError(`${SELFTEST_STALE_MARKER} ${harnessName}:依賴環境「${depEnv.title}」沒有碰到任何發行檔(harness 沒打包 popover / dialog?)—— 環境沒套上`)
   return result.outputFiles[0].text
 }

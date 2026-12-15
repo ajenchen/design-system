@@ -1291,6 +1291,7 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
       job: s.job,
       jobName: s.jobName,
       step: s.step,
+      ciStep: s.step,
       cwd: s.workingDirectory ?? null,
       env: { CI: 'true', GITHUB_BASE_REF: 'main', ...literalEnv(s.jobEnv), ...literalEnv(s.env) },
       prep: s.prep ?? [],
@@ -1366,6 +1367,9 @@ export function buildReceipt({ base, head, dirty, files, results, exitCode }) {
     skippedSteps: results.filter((r) => r.status === 'SKIP').map(label),
     // BL-527:hook 測試那一步跑了哪幾支、各因哪個檔(沒有那一步 = 空陣列);沒跑的那幾支是 skippedSteps 裡同一步的另一筆
     hookSuites: results.filter((r) => r.hookSuites).map((r) => ({ step: label(r), ...r.hookSuites })),
+    // 0.1.0-beta.167(S5):每一步本機跑了幾秒(SKIP 不列),合回點紀錄拿它對 CI 同一個 job 同一步的秒數
+    //(scripts/tools/agent-token-readback.mjs --record --receipt;配對鍵 = ci.yml 的 job 鍵 + 步驟名,hook 測試那一步拆成兩筆時步驟名用 ci.yml 原名)
+    stepSeconds: results.filter((r) => r.status !== 'SKIP' && Number.isFinite(r.seconds)).map((r) => ({ job: r.job, step: r.ciStep ?? r.step, seconds: r.seconds, status: r.status })),
   }
 }
 

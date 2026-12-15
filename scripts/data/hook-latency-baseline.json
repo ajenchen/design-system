@@ -1,0 +1,19 @@
+{
+  "about": "hook 延遲的基準與門檻(BL-526:門檻與基準住同一處,不散寫)。讀者 = scripts/lib/defense-health.mjs readHookLatency → release:status「防線健康」的 hook 延遲那一行與 defense-health/hook-latency/<群組> 發現;每版目標覆蓋核對 (C)「治理佔了多少」讀同一行。換 hook 程式而基準要重切時,改這個檔的數字、出處與 measuredFrom,不改程式。",
+  "measuredFrom": "2026-12-14T00:00:00Z",
+  "measuredFromWhy": "BL-498 量測(governance/planning/2026-12-14-bl498-hook-latency-measurement.md)落地那天;窗不早於它,更早的紀錄不拿來比。",
+  "windowDays": 7,
+  "windowDaysWhy": "AI 推導:一版約一週,讀最近一版的實際使用;樣本量由 minSamples 把關,窗本身不是判準。",
+  "regressionRatio": 2,
+  "regressionRatioWhy": "AI 推導,不是 user 定的值:BL-498 同一次量測裡 Stop 的範圍上下限本身就差約 2 倍(p50 4.9–9.9 秒、p90 18.1–35.8 秒,負載不同),比 2 倍小的差分不出是變慢還是機器忙;超過 2 倍才列到期。",
+  "minSamples": 30,
+  "minSamplesWhy": "AI 推導:p90 要有 3 次以上落在它之上才不是單一次說了算(30 次 × 10%);不到就是儀器量不到,不當成沒變慢(M37 第八種形狀)。",
+  "groups": {
+    "Stop": {
+      "p50Ms": 4900,
+      "p90Ms": 18100,
+      "source": "governance/planning/2026-12-14-bl498-hook-latency-measurement.md:27 「專案的 Stop 組 p50 4.9–9.9 秒、p90 18.1–35.8 秒(1,622 + 604 次)」",
+      "why": "取範圍下限(4.9 秒、18.1 秒)。只比 Stop:同一行寫「唯一沒有選擇偏差的是 Stop」—— stop_hook_summary 每次 Stop 都記,其他事件只有出聲的那幾次留 durationMs,只列讀數、不比基準。群組編號(command hook N)隨設定重生會換,不拿來當基準的身分(M37);Stop 比的是整個事件等多久(各組並行取最慢)。"
+    }
+  }
+}

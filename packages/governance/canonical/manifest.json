@@ -77,6 +77,12 @@
       "required": true
     },
     {
+      "id": "provider-neutral-defense-verdicts",
+      "ownerRepo": "design-system",
+      "path": "governance/defense-verdicts",
+      "required": true
+    },
+    {
       "id": "governance-audit-coverage-metadata",
       "ownerRepo": "design-system",
       "path": "generated/governance/audit-coverage-matrix.json",

@@ -72,7 +72,8 @@
               "total": { "type": "integer", "minimum": 0 }
             }
           }
-        }
+        },
+        "stepSeconds": {"description":"0.1.0-beta.167(S5)起的收據才有:每一步本機跑了幾秒(SKIP 不列)。job = ci.yml 的 job 鍵、step = ci.yml 的步驟名;合回點紀錄(scripts/tools/agent-token-readback.mjs --record --receipt)拿它對 CI 同一步的秒數。舊收據沒有這一欄 = 本機秒數量不到。","type":"array","items":{"type":"object","additionalProperties":false,"required":["job","step","seconds","status"],"properties":{"job":{"type":"string","minLength":1},"step":{"type":"string","minLength":1},"seconds":{"type":"number","minimum":0},"status":{"enum":["OK","FAIL"]}}}}
       }
     },
     "update": {

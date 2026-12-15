@@ -1360,6 +1360,13 @@
         "rejects": "手寫的檔案;build graph 步驟產生的計數 / 矩陣 —— 那住 generated/governance(這裡多放一個檔,編譯器的封存比對 GOV-SNAPSHOT-001 就紅)。改內容改上游正本再 governance:generate"
       },
       {
+        "path": "governance/defense-verdicts",
+        "kind": "directory",
+        "category": "governance",
+        "accepts": "防線健康的判定紀錄 verdicts.json(BL-490 (1):/knowledge-prune 判過的零捕獲步驟、檢查重疊的 A 步驟、貴又零捕獲的 CI job 留 / 合併 / 退場;只由 node scripts/lib/defense-health.mjs --record-verdict 追加,讀者 = scripts/lib/defense-health.mjs applyDefenseVerdicts)",
+        "rejects": "手寫或手改的判定、待辦(只住 governance/backlog)、規則正文"
+      },
+      {
         "path": "governance/memory",
         "kind": "directory",
         "category": "governance",
