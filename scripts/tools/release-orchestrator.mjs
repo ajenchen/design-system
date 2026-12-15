@@ -1966,6 +1966,36 @@ export function prHeadMerged({ pullRequest, headSha } = {}) {
   return Boolean(pullRequest && pullRequest.state === 'MERGED' && headSha && pullRequest.headRefOid === headSha)
 }
 
+/**
+ * BL-530:這條分支的 PR 已經合併之後,本機 HEAD 還能不能推、能不能另開 PR(純函式;判定表在 release-workflow.test.mjs「BL-530」)。
+ * 0.1.0-beta.164 事故:#197 已合併,本機分支 pkg/hotfix-164 又多了兩個沒推的 commit,續跑 release:auto → 推上去並自動開了 #198
+ *(違 AGENTS.md「# Git / release canonical」禁止:同 chat 多 branch 或多 PR)。
+ *   not-merged         —— 沒有 PR、PR 開著、或沒合併就關掉:照既有路徑(推分支更新 head / 開 PR)
+ *   merged-at-head     —— 已合併,而且現在這份內容就是 main 讀回的那一份(在 protected main 上、HEAD 的 tree = main 的 tree,
+ *                         或 PR 帶的正是這個 HEAD,與 prHeadMerged 同一個性質)→ 照現行判完成
+ *   merged-new-commits —— 已合併,HEAD 卻多了不在 main 上的 commit → 不推、不開 PR,停下並印出怎麼處理(mergedBranchNewCommitsMessage)
+ * pickBranchPullRequest 挑 PR 時開著的優先,所以「已合併」只在這條分支沒有開著的 PR 時成立。
+ */
+export function mergedBranchHeadVerdict({ pullRequest, headSha, onProtectedMain = false, headContentOnMain = false } = {}) {
+  if (pullRequest?.state !== 'MERGED') return 'not-merged'
+  if (onProtectedMain === true || headContentOnMain === true || prHeadMerged({ pullRequest, headSha })) return 'merged-at-head'
+  return 'merged-new-commits'
+}
+
+/** merged-new-commits 時 release:auto 停下印的訊息:指名 PR、分支、多出來的 commit,與兩種處理(帶到下一版分支 / 回 main)。 */
+export function mergedBranchNewCommitsMessage(observation = {}) {
+  const pull = observation.pullRequest ?? {}
+  const prHead = String(pull.headRefOid ?? '')
+  const commits = Array.isArray(observation.commitsAfterMergedHead) ? observation.commitsAfterMergedHead : []
+  const listed = commits.length ? `:${commits.slice(0, 20).join(';')}${commits.length > 20 ? `;…共 ${commits.length} 個` : ''}` : '(列不出 commit 清單,用下面的 git log 看)'
+  return `分支 ${observation.branch} 的 PR #${pull.number} 已經合併(合併的是 ${prHead.slice(0, 12)}),` +
+    `本機 HEAD ${String(observation.headSha ?? '').slice(0, 12)} 又多了不在 main 上的 commit${listed} —— ` +
+    '不推、不開新 PR(AGENTS.md「# Git / release canonical」禁止:同 chat 多 branch 或多 PR;BL-530)。' +
+    `怎麼處理:這些 commit 要進下一版 → 帶到下一版的工作分支(git fetch origin && git switch -c <下一版分支> origin/main && git cherry-pick ${prHead.slice(0, 12)}..${String(observation.headSha ?? 'HEAD').slice(0, 12)});` +
+    '不要了或已經在別處 → git switch main && git pull --ff-only。' +
+    `看清單:git log --oneline ${prHead.slice(0, 12)}..HEAD。`
+}
+
 /** 讀回 + 判定;讀取方式可注入(測試用合成讀回)。 */
 export function readVersionBump({
   repository, version, headSha,
@@ -3601,14 +3631,18 @@ export function buildFiveStepStatus(workflow, observation) {
   const contentOnMain = observation.onProtectedMain || observation.headContentOnMain === true
   // 沒有 PR 時分兩種:確定沒有(pullRequestLookup === 'none')= blocked(runner 推分支、開 PR);
   // 讀不到、或觀察裡沒有這項讀回 = pr-unreadable(runner fail closed,見 releasePullRequestAction)。
+  // BL-530:已合併的 PR、HEAD 又多了不在 main 上的 commit → 自己的狀態(runner 不推、不開 PR);判定只有 mergedBranchHeadVerdict 一份。
+  const mergedVerdict = mergedBranchHeadVerdict(observation)
   const prChecks = contentOnMain
     ? 'complete'
-    : pullRequestCoversHead
-      ? checkRollupStatus(observation.pullRequest.requiredChecks)
-      : observation.pullRequest
-        // PR 存在但講的是別份內容:OPEN 就推分支更新 head,已關閉／已合併就得另開一個 PR。
-        ? 'stale-head'
-        : observation.pullRequestLookup === 'none' ? 'blocked' : 'pr-unreadable'
+    : mergedVerdict === 'merged-new-commits'
+      ? 'merged-new-commits'
+      : pullRequestCoversHead
+        ? checkRollupStatus(observation.pullRequest.requiredChecks)
+        : observation.pullRequest
+          // PR 存在但講的是別份內容:OPEN 就推分支更新 head;沒合併就關掉的另開一個 PR(已合併的走上面 merged-new-commits,不推不開)。
+          ? 'stale-head'
+          : observation.pullRequestLookup === 'none' ? 'blocked' : 'pr-unreadable'
   // 2026-09-21 M37 第七個位置(就在修前六個的那次跑裡發作):**「必過項還在跑」被當成
   // 「CI 真的會跑」**。PR 與 main 衝突時(`mergeable === 'CONFLICTING'`,GitHub 的
   // `mergeable_state: dirty`)GitHub **建不出合併 ref**,`pull_request` 的 workflow
@@ -3633,7 +3667,8 @@ export function buildFiveStepStatus(workflow, observation) {
     ? null
     : observation.versionBump?.reason === 'not-bumped' ? 'version-not-bumped' : 'version-unverified'
   // 讀不到 PR 時版號判讀也不可信(沒有 PR 就不知道是不是已合併;160 的 #188 情境下會誤報「版號沒升」),由 pr-unreadable 優先講。
-  const prChecksResolved = prChecksRollup === 'pr-unreadable' ? 'pr-unreadable' : versionBumpStatus ?? prChecksRollup
+  // BL-530:PR 已合併、HEAD 多了 commit 時,該講的是「這條分支已經合併了」,不是版號(那幾個 commit 屬於下一版)。
+  const prChecksResolved = prChecksRollup === 'pr-unreadable' || prChecksRollup === 'merged-new-commits' ? prChecksRollup : versionBumpStatus ?? prChecksRollup
   // 2026-09-02 user directive:合併前必須有 user 對「當前 PR head」的發版同意 receipt;沒有 → 停在預覽階段。
   const consentRequired = workflow.releaseConsent?.required !== false
   // **incident release 也要能合併進去**(2026-09-21 缺口):canonical 允許「綁定已發布版本的
@@ -3794,6 +3829,10 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
   const headContentOnMain = typeof mainTree === 'string' && /^[a-f0-9]{40}$/.test(mainTree) && headTree === mainTree
   const pullRequestLookup = branch === defaultBranch ? { state: 'none', attempts: 0 } : lookupBranchPullRequest(repository, branch)
   const pullRequest = pullRequestLookup.state === 'found' ? withRequiredChecks(repository, pullRequestLookup.pullRequest) : null
+  // BL-530:PR 已合併、HEAD 又多了 commit 時,把多出來的那幾個列出來(停下的訊息要指名;讀不到就是空清單,訊息改指 git log)
+  const commitsAfterMergedHead = mergedBranchHeadVerdict({ pullRequest, headSha, onProtectedMain, headContentOnMain }) === 'merged-new-commits'
+    ? run('git', ['log', '--format=%h %s', `${pullRequest.headRefOid}..${headSha}`], { allowFailure: true }).stdout.split('\n').map(line => line.trim()).filter(Boolean)
+    : []
   // BL-340:合併前 exact head 要有一次全套綠。只有「開著、講的正是這個 head、內容還不在 main 上」的 PR 才讀;其餘寫 not-needed(欄位一律寫,缺 = 舊 fixture)
   const fullSuite = pullRequest && pullRequest.state === 'OPEN' && pullRequest.headRefOid === headSha && !onProtectedMain && !headContentOnMain
     ? readFullSuiteState(repository, headSha, workflow.automation.ciWorkflow.file)
@@ -3867,6 +3906,7 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
     pullRequestLookup: pullRequestLookup.state,
     pullRequestLookupDetail: pullRequestLookup.detail ?? null,
     pullRequestLookupAttempts: pullRequestLookup.attempts,
+    commitsAfterMergedHead,
     fullSuite,
     releaseConsent: readReleaseConsent({ branch, headSha: pullRequest?.headRefOid || headSha, gaps: releaseConsentGaps }),
     // BL-458:同意為什麼不覆蓋(還沒確認過的項目逐項列名字;AWAITING_USER_RELEASE_CONSENT 帶出去)
@@ -4078,6 +4118,8 @@ function printReport(workflow, observation, json, { summarize = false } = {}) {
     const print = line => text.push(line)
     print(`${observation.repository} ${observation.tag}`)
     for (const step of report.steps) print(`${step.id.padEnd(10)} ${step.status} (${step.authority})`)
+    // BL-530:分支的 PR 已合併、HEAD 又多了 commit → release:status 就講出來(release:auto 在這裡停下、不推不開)
+    if (report.steps[0]?.status === 'merged-new-commits') print(`   🔴 ${mergedBranchNewCommitsMessage(observation)}`)
     if (report.productChange === 'none') {
       print(`   ⓘ 這一版**不會改變任何畫面**(預覽看得見的檔案與 ${baselineRef} 完全相同);變的是治理與腳本。`)
     } else if (report.productChange === 'changed') {
@@ -4322,6 +4364,8 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
       // BL-281:讀不到 PR ≠ 沒有 PR —— 不推分支、不開 PR(0.1.0-beta.160 的 #188)。判斷只有一份:releasePullRequestAction。
       const pullRequestAction = releasePullRequestAction(observation)
       invariant(incomplete.status !== 'pr-unreadable' && pullRequestAction !== 'fail-closed', pullRequestUnreadableMessage(observation))
+      // BL-530:這條分支的 PR 已合併、HEAD 又多了不在 main 上的 commit → 不推、不開新 PR,停下(exit 1)並指名;判定 = mergedBranchHeadVerdict。
+      invariant(mergedBranchHeadVerdict(observation) !== 'merged-new-commits', mergedBranchNewCommitsMessage(observation))
       // R100:版號沒升 / 讀不到版號狀態 → 合併前就停(exit 1),不推、不開 PR、不等 CI。
       invariant(incomplete.status !== 'version-not-bumped' && incomplete.status !== 'version-unverified',
         `合併前版號檢查沒過(${incomplete.status}):${versionBumpMessage(observation.versionBump ?? {})}`)
@@ -4339,10 +4383,10 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
         `git fetch origin && git merge origin/${workflow.automation.defaultBranch}(衝突處取分支這側),然後 push。`)
       if (observation.pullRequest.headRefOid !== observation.headSha) {
         run('git', buildBranchPushArgs(workflow, observation.branch))
-        // 推完 head 還是對不上,而那個 PR 已經關閉／已合併 → 它講的是別份內容,
+        // 推完 head 還是對不上,而那個 PR 沒合併就關掉了 → 它講的是別份內容、也沒進 main,
         // 再推也不會把它的 head 換過來,必須另開一個 PR 給現在這份內容。
-        // (1 session = 1 working branch 管的是分支,不是「一輩子只能有一個 PR」;
-        //  同一條分支在前一個 PR 合併之後繼續推,本來就需要新的 PR 才進得了 protected main。)
+        // 已合併的 PR 走不到這裡(上面 BL-530 那一道先停):合併後同一條分支又多了 commit,那些 commit 屬於下一版,
+        // 自動另開 PR = 同 chat 多 PR(AGENTS.md「# Git / release canonical」禁止;0.1.0-beta.164 的 #198)。
         if (observation.pullRequest.state !== 'OPEN') {
           gh(buildPullRequestCreateArgs(workflow, observation.branch))
         }

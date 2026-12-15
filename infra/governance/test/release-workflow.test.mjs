@@ -107,6 +107,8 @@ import {
   publishInputsUnreadableMessage,
   pullRequestUnreadableMessage,
   releasePullRequestAction,
+  mergedBranchHeadVerdict,
+  mergedBranchNewCommitsMessage,
   retryUnreadable,
   selectPublishedConsumerRun,
 } from '../../../scripts/tools/release-orchestrator.mjs'
@@ -305,10 +307,12 @@ test('live readbacks alone support safe resume without local candidate receipts'
     pullRequest: { ...beforeMergeObservation.pullRequest, state: 'MERGED' },
     releaseConsent: { headSha: 'c'.repeat(40), quote: '發版', source: 'user-prompt-hook' },
   })
+  // BL-530(2026-12-15):這一格原本是 stale-head(runner 推分支並另開 PR);0.1.0-beta.164 的 #198 證明那是同 chat 多 PR,
+  // 改成自己的狀態 merged-new-commits(runner 停下、不推不開)。merge 不得報 complete 這一半不變。
   assert.deepEqual(
     mergedThenMoreCommits.map(step => step.status),
-    ['stale-head', 'pending', 'pending', 'blocked', 'blocked'],
-    '已合併的 PR 帶的是別份內容 → pr-checks 必須 stale-head,merge 不得報 complete',
+    ['merged-new-commits', 'pending', 'pending', 'blocked', 'blocked'],
+    '已合併的 PR 帶的是別份內容 → pr-checks 必須 merged-new-commits(不推、不開新 PR),merge 不得報 complete',
   )
   // 另一面:同一個已合併的 PR,head 就是現在這個 head → 這份內容確實在 main 上,merge 該 complete。
   const properlyMerged = buildFiveStepStatus(workflow, {
@@ -628,8 +632,10 @@ test('R100:版號沒升在合併前(pr-checks)就擋,與 release-self-audit 共�
     'PR 已 MERGED 且 head 相同 = 合併後,不在 pr-checks 判版號')
   assert.equal(buildFiveStepStatus(workflow, { ...before, versionBump: postMergeUnreadable })[0].status, 'version-unverified',
     '另一面:同樣讀回、PR 還 OPEN = 合併前,讀不到照擋')
-  assert.equal(buildFiveStepStatus(workflow, { ...merged, headSha: 'c'.repeat(40), versionBump: postMergeUnreadable })[0].status, 'version-unverified',
-    'MERGED 的 PR 帶的是別份內容(之後又疊 commit)= 仍是合併前')
+  // MERGED 的 PR 帶的是別份內容(之後又疊 commit)= 不是「合併後」(不得報 complete);BL-530 起先講「這條分支已經合併了」
+  //(merged-new-commits,runner 停下不推不開),版號那一格不再搶在前面 —— 那幾個 commit 屬於下一版。
+  assert.equal(buildFiveStepStatus(workflow, { ...merged, headSha: 'c'.repeat(40), versionBump: postMergeUnreadable })[0].status, 'merged-new-commits',
+    'MERGED 的 PR 帶的是別份內容(之後又疊 commit)= 不是合併後,也不推不開(BL-530)')
   assert.equal(prHeadMerged({ pullRequest: merged.pullRequest, headSha: 'a'.repeat(40) }), true)
   assert.equal(prHeadMerged({ pullRequest: before.pullRequest, headSha: 'a'.repeat(40) }), false)
   assert.equal(prHeadMerged({ pullRequest: null, headSha: 'a'.repeat(40) }), false)
@@ -2967,9 +2973,9 @@ test('BL-281 (a) 五步狀態與 runner:讀不到 PR → fail closed(不推、�
   const closedDuplicate = { pullRequest: { number: 188, state: 'CLOSED', headRefOid: head, requiredChecks: [{ bucket: 'fail', state: 'FAILURE' }] }, pullRequestLookup: 'found' }
   assert.equal(statuses(closedDuplicate)[0], 'failed', '對照:內容不在 main 上時,照舊讀那個 PR 的檢查')
   assert.deepEqual(statuses({ ...closedDuplicate, headContentOnMain: true }).slice(0, 2), ['complete', 'complete'])
-  // 合併後又疊 commit(既有 M37 第十種錨)不受影響:內容不在 main 上 → 仍是 stale-head
+  // 合併後又疊 commit(既有 M37 第十種錨):內容不在 main 上 → 不得報完成;BL-530 起是 merged-new-commits(不推、不開新 PR)
   const mergedOther = { pullRequest: { number: 144, state: 'MERGED', headRefOid: 'd'.repeat(40), requiredChecks: [] }, pullRequestLookup: 'found' }
-  assert.equal(statuses(mergedOther)[0], 'stale-head')
+  assert.equal(statuses(mergedOther)[0], 'merged-new-commits')
   assert.equal(statuses({ ...mergedOther, headContentOnMain: false })[1], 'awaiting-consent')
   assert.match(pullRequestUnreadableMessage({ ...base, ...unreadable }), /讀不到 pkg\/b160 的 PR[\s\S]*3 次[\s\S]*HTTP 502[\s\S]*不推分支、不開 PR/)
 
@@ -2984,6 +2990,60 @@ test('BL-281 (a) 五步狀態與 runner:讀不到 PR → fail closed(不推、�
   assert.match(collect, /pullRequestLookup: pullRequestLookup\.state/)
   assert.match(collect, /headTree === mainTree/, '以 main 讀回判完成:直接量 tree')
   assert.ok(!/ghJson\(lookup\.(view|allStates)/.test(ORCHESTRATOR_SOURCE), '修前的 ghJson(allowFailure) 讀 PR 不得回來')
+})
+
+test('BL-530:PR 已合併的分支又多了 commit → 不推、不開新 PR、停下並指名;已合併而內容就是 main 的那一份 → 照舊判完成', () => {
+  const merged = 'd'.repeat(40)
+  const extra = 'e'.repeat(40)
+  const pr = { number: 197, state: 'MERGED', headRefOid: merged, requiredChecks: [] }
+  // 判定表(三格 + 邊):已合併 + 有新 commit / 已合併 + 沒新 commit(PR head = HEAD、tree = main、在 main 上)/ 沒合併
+  const table = [
+    [{ pullRequest: pr, headSha: extra }, 'merged-new-commits', '164 的 #198:已合併、HEAD 多了沒推的 commit'],
+    [{ pullRequest: pr, headSha: merged }, 'merged-at-head', 'PR 帶的正是這個 HEAD'],
+    [{ pullRequest: pr, headSha: extra, headContentOnMain: true }, 'merged-at-head', 'HEAD 的 tree = main 的 tree(squash 之後本機留在分支上)'],
+    [{ pullRequest: pr, headSha: extra, onProtectedMain: true }, 'merged-at-head', '已經 git switch main'],
+    [{ pullRequest: { ...pr, state: 'OPEN' }, headSha: extra }, 'not-merged', '開著的 PR:推分支更新 head'],
+    [{ pullRequest: { ...pr, state: 'CLOSED' }, headSha: extra }, 'not-merged', '沒合併就關掉:內容沒進 main'],
+    [{ pullRequest: null, headSha: extra }, 'not-merged', '沒有 PR'],
+    [{}, 'not-merged', '空觀察'],
+  ]
+  for (const [input, expected, why] of table) assert.equal(mergedBranchHeadVerdict(input), expected, why)
+
+  // 五步狀態:merged-new-commits 是 pr-checks 自己的狀態,壓過版號判讀(那幾個 commit 屬於下一版);merge 不得報 complete
+  const base = {
+    onProtectedMain: false, branch: 'pkg/hotfix-164', headSha: extra, pullRequestLookup: 'found',
+    versionBump: classifyVersionBump({ version: '1.2.4', publishedState: false }),
+    releaseConsent: null, release: null, publishRun: null,
+    npmPackages: workflow.automation.packages.map(name => ({ name, exactVersion: false })),
+    consumers: workflow.automation.consumers.map(target => ({ ...target, exactVersion: false })),
+  }
+  const statuses = over => buildFiveStepStatus(workflow, { ...base, ...over }).map(step => step.status)
+  assert.deepEqual(statuses({ pullRequest: pr }).slice(0, 2), ['merged-new-commits', 'awaiting-consent'])
+  assert.equal(statuses({ pullRequest: pr, versionBump: classifyVersionBump({ version: '1.2.4', publishedState: true, tagCommitSha: 'f'.repeat(40), headDigest: 'x', tagDigest: 'x' }) })[0],
+    'merged-new-commits', '版號沒升也先講「這條分支已經合併了」')
+  assert.deepEqual(statuses({ pullRequest: { ...pr, requiredChecks: [{ bucket: 'pass', state: 'SUCCESS' }] }, headSha: merged }).slice(0, 2), ['complete', 'complete'], '已合併 + 沒新 commit → 照舊判完成')
+  assert.deepEqual(statuses({ pullRequest: pr, headContentOnMain: true }).slice(0, 2), ['complete', 'complete'], '內容就是 main 的那一份 → 照舊判完成')
+  assert.equal(statuses({ pullRequest: { ...pr, state: 'OPEN' } })[0], 'stale-head', '對照:開著的 PR 照舊推分支更新 head')
+  assert.equal(statuses({ pullRequest: { ...pr, state: 'CLOSED' } })[0], 'stale-head', '對照:沒合併就關掉的照舊另開 PR')
+
+  // 停下的訊息:指名 PR、分支、多出來的 commit,與兩種處理
+  const message = mergedBranchNewCommitsMessage({ ...base, pullRequest: pr, commitsAfterMergedHead: ['d02a4894 BL-511 修', '94e5eb09 假鏡像紀錄改在回應送出前寫'] })
+  assert.match(message, /pkg\/hotfix-164 的 PR #197 已經合併/)
+  assert.match(message, /d02a4894[\s\S]*94e5eb09/)
+  assert.match(message, /不推、不開新 PR[\s\S]*同 chat 多 branch 或多 PR/)
+  assert.match(message, /git switch -c <下一版分支> origin\/main[\s\S]*git switch main && git pull --ff-only/)
+  assert.match(mergedBranchNewCommitsMessage({ ...base, pullRequest: pr }), /列不出 commit 清單[\s\S]*git log --oneline dddddddddddd\.\.HEAD/)
+
+  // runner 只消費判定:pr-checks 那一段在任何推分支 / 開 PR 之前先問 mergedBranchHeadVerdict,是 merged-new-commits 就丟錯(exit 1)
+  const prBlock = ORCHESTRATOR_SOURCE.slice(ORCHESTRATOR_SOURCE.indexOf("if (incomplete.id === 'pr-checks')"), ORCHESTRATOR_SOURCE.indexOf("if (incomplete.id === 'merge')"))
+  const guardAt = prBlock.indexOf("invariant(mergedBranchHeadVerdict(observation) !== 'merged-new-commits', mergedBranchNewCommitsMessage(observation))")
+  assert.ok(guardAt > 0, 'pr-checks 那一段要有 BL-530 那一道')
+  for (const mutation of ['buildBranchPushArgs(', 'buildPullRequestCreateArgs(']) {
+    assert.ok(guardAt < prBlock.indexOf(mutation), `BL-530 那一道要在第一個 ${mutation} 之前`)
+  }
+  const collect = ORCHESTRATOR_SOURCE.slice(ORCHESTRATOR_SOURCE.indexOf('export function collectLiveObservation('), ORCHESTRATOR_SOURCE.indexOf('export function productChangeSinceBaseline('))
+  assert.match(collect, /mergedBranchHeadVerdict\(\{ pullRequest, headSha, onProtectedMain, headContentOnMain \}\)/, '讀回用同一支判定列出多出來的 commit')
+  assert.match(collect, /commitsAfterMergedHead,/)
 })
 
 test('BL-281 同族:發布(release / tag / 發布 run)與發布後檢查的 run 清單讀不到 → unreadable,runner 不建 tag、不派工', () => {
