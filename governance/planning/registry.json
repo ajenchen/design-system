@@ -481,6 +481,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Hook latency follow-ups to BL-498. BL-520: stop_repository_text_checks.sh runs its two content checks through scripts/tools/skip-when-inputs-unchanged.mjs, which derives the set of files, directories and environment variables each check reads from the check itself and skips the run when none changed (single-hook replay p50 1,495 to 436 ms, Stop wait p50 2,314 to 1,252 ms; a changed input still reruns and still reports, CI test:content-quality stays the authority). BL-521: the three UserPromptSubmit hooks have no read/write dependency on each other and now run as three synchronous parallel groups (p50 657 to 565 ms with regenerated settings; the platform-locked legacy settings still reach all three exactly once through the BL-498 union, at +32 ms), and the release-consent receipt still lands before the hook and the entry return. Reference only; guards are hooks/tests/test_stop_repository_text_checks.sh and hooks/tests/test_record_release_consent.sh case 17."
+    },
+    {
+      "path": "governance/planning/2026-12-15-work-process-evidence-v17.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v17 (local checks no longer re-run browser steps, install verification and the whole-tree hook replay, which PR CI runs every round; dispatch checks hand-written file overlap between packages with scripts/gates/static/merge-point.mjs --overlap, and packages merge the latest integration head before handing in): local receipt logs versus the per-step times of full-suite run 49481062699, red counts over the last 100 ci.yml runs, a replay of 45 receipts with the delegated classes removed, a queue simulation for the paid concurrency options, and an overlap-versus-actual-conflict replay over the 0.1.0-beta.166 package branches. Reference only (BL-NEW-1 of the 0.1.0-beta.166 coordinator draft, BL-322); the rule lives in work-process.md."
     }
   ]
 }

@@ -60,7 +60,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
 import yaml from 'yaml'
-import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, buildUpstreams, CHANGE_DRIVEN, CI_JUDGED_JOBS, ciSteps, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, buildUpstreams, CHANGE_DRIVEN, CI_DELEGATED_JOBS, ciDelegated, ciSteps, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits, treeFingerprint } from '../../../gates/static/ci-steps-for-changes.mjs'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
@@ -196,23 +196,35 @@ check('runnerUnits:讀到只在 CI 那一步產物的後一步一起 skip,同 jo
   assert.deepEqual(chain.map((u) => Boolean(u.skip)), [true, true, false, false])
   assert.match(chain[1].skip, /讀 tmp\/ref-storybook,它由同一個 job 只在 CI 跑的前一步「建參考 Storybook」產出/)
 })
-// 本機範圍(BL-385(2) 括號、work-process.md:29 / :34):瀏覽器步驟只跑理由屬四種的;axe 只由 CI 判;非瀏覽器照跑(兩面)
-check('runnerUnits:瀏覽器步驟只因原始碼路徑列入 → SKIP 寫理由;腳本 / ci.yml 行 / job 環境 / 別名改到 → 照跑;非瀏覽器照跑', () => {
-  const b = (name, reasons, extra = {}) => step(name, ['node scripts/gate.mjs'], { job: 'browser-x', browser: true, reasons, ...extra })
+// 本機範圍(work-process.md v17「本機檢查」,BL-NEW-1):瀏覽器、安裝驗證、hook 全樹重播交 PR CI —— 不論列入理由(連腳本本身改了也是);
+// 其餘照跑(兩面:同一批理由放在非瀏覽器、不在點名 job 的步驟上 → 照跑)
+check('runnerUnits:瀏覽器 / 安裝驗證 / hook 全樹重播一律交 PR CI(連腳本改了也是);其餘步驟同樣理由照跑', () => {
+  const reasons = ['腳本本身或它 import 的 scripts/gate.mjs', 'ci.yml 裡這一行指令是新的 / 改了(或它用的 matrix 改了)', 'package.json 的別名改了:test:x']
+  const b = (name, extra) => step(name, ['node scripts/gate.mjs'], { reasons, ...extra })
   const u = runnerUnits([
-    b('只因原始碼路徑', ['原始碼寫到的路徑 packages', '這一行有對不出它讀什麼的指令(x),無法精確對應 —— 保守列出']),
-    b('腳本改了', ['腳本本身或它 import 的 scripts/gate.mjs', '原始碼寫到的路徑 packages']),
-    b('ci.yml 這一行改了', ['ci.yml 裡這一行指令是新的 / 改了(或它用的 matrix 改了)']),
-    b('job 環境改了', ['ci.yml 裡這個 job 的執行環境改了(env / runs-on / container / services)']),
-    b('別名改了', ['package.json 的別名改了:test:x']),
-    b('產品建置輸入', ['瀏覽器 job 的閘掃建置出來的 story / 原始碼;改到 3 個產品原始碼 / 建置設定檔(例 packages/a.tsx)']),
-    step('非瀏覽器只因原始碼路徑', ['true'], { reasons: ['原始碼寫到的路徑 packages'] }),
+    b('瀏覽器(腳本改了)', { job: 'verify-browser-x', browser: true }),
+    b('axe 全 story', { job: 'verify-browser-a11y', browser: true }),
+    b('hook 全樹重播', { job: 'hooks-ci-replay' }),
+    b('打包 → 全新消費端建置', { job: 'pack-release-candidate' }),
+    b('全新消費端安裝', { job: 'verify-fresh-consumer' }),
+    b('靜態(同樣理由)', { job: 'verify-static' }),
+    b('hook 測試(同樣理由)', { job: 'hooks-linux' }),
+    b('治理套件(同樣理由)', { job: 'governance-control-plane' }),
   ])
-  assert.deepEqual(u.map((x) => Boolean(x.skip)), [true, false, false, false, false, true, false])
-  assert.match(u[0].skip, /瀏覽器步驟只因「原始碼寫到的路徑 packages;這一行有對不出它讀什麼的指令\(x\),無法精確對應」列入;照 work-process\.md:29/)
-  assert.ok(Object.keys(CI_JUDGED_JOBS).every((j) => steps.some((s) => s.job === j)), '量具拿得到資料:CI_JUDGED_JOBS 的 job 真的在 ci.yml')
-  const axe = runnerUnits([step('axe 全 story', ['node scripts/a11y.mjs'], { job: 'verify-browser-a11y', browser: true, reasons: ['腳本本身或它 import 的 scripts/a11y.mjs'] })])[0]
-  assert.match(axe.skip, /^只由 CI 判:work-process\.md:34/, 'axe 連腳本改了也只由 CI 判')
+  assert.deepEqual(u.map((x) => Boolean(x.skip)), [true, true, true, true, true, false, false, false])
+  assert.match(u[0].skip, /^交 PR CI 判:瀏覽器步驟本機不跑\(work-process\.md「本機檢查」/)
+  assert.match(u[2].skip, /^交 PR CI 判:hook 全樹重播本機不跑/)
+  assert.match(u[3].skip, /^交 PR CI 判:安裝驗證/)
+  assert.equal(ciDelegated({ job: 'verify-static', browser: false }), null, '對照組:不在點名 job、非瀏覽器 → null(照跑)')
+  // 量具拿得到資料:點名的 job 真的在 ci.yml、而且 CI 不依改動略過它們(沒有 ci-scope 的條件 = 每輪照跑);瀏覽器步驟在真 ci.yml 上真的判到
+  const doc = yaml.parse(readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8'))
+  for (const job of Object.keys(CI_DELEGATED_JOBS)) {
+    assert.ok(steps.some((s) => s.job === job), `CI_DELEGATED_JOBS 的 ${job} 真的在 ci.yml`)
+    assert.ok(!selectableJobs(doc).includes(job), `${job} 不在依改動略過的名單(CI 每輪照跑)`)
+  }
+  const realBrowser = steps.filter((s) => s.browser)
+  assert.ok(realBrowser.length > 20 && realBrowser.every((s) => ciDelegated(s)), '真 ci.yml 的瀏覽器步驟全部判到交 PR CI')
+  assert.ok(steps.filter((s) => s.job === 'verify-static').every((s) => !ciDelegated(s)), '真 ci.yml 的 verify-static 一步都不交(本機照跑)')
 })
 // uses: 步驟簽出的資料夾(trusted / candidate)本機沒有 —— 讀它的步驟 SKIP;同 job 不讀它的照跑;真 ci.yml 解析得出來(兩面 + 量具)
 check('runnerUnits:讀 uses: 簽出資料夾的步驟 SKIP,不讀的照跑;env 是 needs / runner.temp 的步驟 SKIP', () => {
@@ -271,6 +283,24 @@ try {
     assert.ok(lines.some((l) => l.startsWith('  SKIP [4]')))
   })
   check('全部 OK / SKIP → exit code 0', () => assert.equal(runSummary(results.filter((r) => r.status !== 'FAIL')).exitCode, 0))
+  // 收據要驗同一份內容(BL-NEW-1;0.1.0-beta.166 install 第五趟收據跑在正在改檔的工作樹上、後段約 80 分鐘作廢):
+  // 跑到一半內容變了 → 剩下的步驟不跑(SKIP 寫理由)、changedMidRun 指名第幾步;內容沒變 → 每步照跑(兩面)
+  check('runUnits:跑的期間工作樹內容變了 → 剩下的步驟不跑、指名第幾步;沒變 → 照跑', () => {
+    const three = runnerUnits([step('一', ['true']), step('二', ['true']), step('三', ['true'])])
+    let calls = 0
+    const said = []
+    const moved = runUnits(three, { logDir: join(logDir, 'moved'), root: ROOT, print: (l) => said.push(l), fingerprint: () => (++calls <= 2 ? 'A' : 'B') })
+    assert.deepEqual(moved.map((r) => r.status), ['OK', 'OK', 'SKIP'])
+    assert.equal(moved.changedMidRun, 2)
+    assert.match(moved[2].skip, /工作樹在第 2 步跑完時跟開跑時不同/)
+    assert.ok(said.some((l) => l.startsWith('STOP 工作樹在第 2 步')), said.join('\n'))
+    assert.equal(runSummary(moved).exitCode, 1, '跑到一半內容變了 → 不算綠')
+    const still = runUnits(three, { logDir: join(logDir, 'still'), root: ROOT, print: () => {}, fingerprint: () => 'A' })
+    assert.deepEqual(still.map((r) => r.status), ['OK', 'OK', 'OK'], '對照組:內容沒變 → 每步照跑')
+    assert.equal(still.changedMidRun, null)
+    assert.equal(runSummary(still).exitCode, 0)
+    assert.match(treeFingerprint(ROOT), /^[0-9a-f]{40} [0-9a-f]{64}$/, '量具拿得到資料:真的讀到 HEAD 與未提交改動的雜湊')
+  })
   // BL-385(2):收據形狀 = 共用檔草稿 schema 的 $defs/localChecks(生產端與 merge-point 讀的是同一份形狀)
   check('收據:同一批結果 → fails / ok / skipped 與摘要一致,失敗與略過逐步列名;形狀過草稿 schema 的 localChecks', () => {
     const sha = 'a'.repeat(40)

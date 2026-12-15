@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿;交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。」 sha:b87c40aee625
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「派工前查各包手寫檔交集(有就串行派或併包)、交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。」 sha:fb5d9c4134fe
  * @implements-reviewed 2026-12-09: 「合回點」v14 把「CI 每個 PR 都跑全套」改成「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」(BL-340);本檔負責的共用檔草稿那一段沒變,判定不用改
  * @implements-reviewed 2026-12-11: 「合回點」v15 只在每版目標覆蓋核對那一段加「另逐塊比組成欄(`components`)與規劃原句,找掉了與沒手段的組成,最大的排第一」(BL-421);本檔負責的共用檔草稿那一段沒變,判定不改。
  * @gate-contract
@@ -40,6 +40,10 @@
 //   node scripts/gates/static/merge-point.mjs --resolutions auto | <base>..<head> | --staged
 //       (b) 解衝突檢查。auto = 這個 PR 的 merge commit(base 規則同 backlog-reconcile);--staged = 進行中的合併(MERGE_HEAD 對 index),
 //       解完衝突、git commit 之前跑。CI 跑 auto。
+//   node scripts/gates/static/merge-point.mjs --overlap <plan.json>  |  --overlap --base=<ref> <分支> <分支> …
+//       (BL-322;work-process.md「合回點」派工前查交集)各包預定改(plan = { "packages": [{ "pkg", "files": [路徑或以 / 結尾的資料夾] }] })
+//       或已經改到(--base:每條分支 <ref>...<分支> 的檔)的手寫檔兩兩取交集。不算:build graph 宣告的生成檔(governance:generate 重生)、
+//       共用檔(待辦正本、變更帳本、目標缺口表:只交草稿)。有交集 → 逐對印檔名、exit 1(串行派或併成一包);沒有 → exit 0。
 //   node scripts/gates/static/merge-point.mjs --selftest
 // 結束碼:0 綠 / 1 紅(訊息指名哪一包、哪一項、哪個 commit 的哪個檔)/ 2 用法錯或儀器失效(沒比到不是通過)。
 //
@@ -502,6 +506,64 @@ export function runFormatLedger({ repo = ROOT, base = 'HEAD', out = console.log,
   return 0
 }
 
+// ── 派工前查手寫檔交集(BL-322)────────────────────────────────────────────────
+// 錨:0.1.0-beta.161 相依的小包平行派,合回時撞手寫檔衝突退回 —— trig2c 5 檔、cost 7 檔(兩次)、lists、trace 各多一輪來回(BL-322 evidence[0])。
+// 生成檔(取一邊後 governance:generate 重生)與共用檔(各包只交草稿、合回時 --apply 套)不會讓合回退回,不算;其餘一律算(寧多勿少)。
+/** 只交草稿的共用檔(work-process.md「合回點」;--apply 套進去的那三份) */
+export const SHARED_DRAFT_FILES = Object.freeze([ITEMS_PATH, LEDGER_PATH, GOAL_COVERAGE_PATH])
+
+/**
+ * 純函式:各包的檔 → 兩兩的手寫檔交集。files 可寫資料夾(以 / 結尾 = 底下全部),兩邊任一邊是資料夾、另一邊在它底下就算交集(印較具體的那個)。
+ * @param {{ packages: { pkg: string, files: string[] }[], isGenerated: (path: string) => boolean, shared?: readonly string[] }} input
+ * @returns {{ pairs: { a: string, b: string, files: string[] }[], excluded: { path: string, why: string }[] }}
+ */
+export function handwrittenOverlap({ packages, isGenerated, shared = SHARED_DRAFT_FILES }) {
+  const excluded = new Map()
+  const keep = (path) => {
+    if (shared.includes(path)) { excluded.set(path, '共用檔:各包只交草稿,合回時 --apply 套'); return false }
+    if (!path.endsWith('/') && isGenerated(path)) { excluded.set(path, 'build graph 宣告的生成檔:取一邊後 governance:generate 重生'); return false }
+    return true
+  }
+  const lists = packages.map(({ pkg, files }) => ({ pkg, files: [...new Set(files)].filter(keep) }))
+  const meets = (x, y) => (x === y ? x : x.endsWith('/') && y.startsWith(x) ? y : y.endsWith('/') && x.startsWith(y) ? x : null)
+  const pairs = []
+  for (let i = 0; i < lists.length; i += 1) {
+    for (let j = i + 1; j < lists.length; j += 1) {
+      const files = new Set()
+      for (const x of lists[i].files) for (const y of lists[j].files) { const hit = meets(x, y); if (hit) files.add(hit) }
+      if (files.size) pairs.push({ a: lists[i].pkg, b: lists[j].pkg, files: [...files].sort() })
+    }
+  }
+  return { pairs, excluded: [...excluded].map(([path, why]) => ({ path, why })) }
+}
+
+/** --overlap:讀 plan.json(派工前)或各分支實際改到的檔(--base),印兩兩交集;有交集 exit 1 */
+export async function runOverlap({ repo = ROOT, planPath = null, base = null, branches = [], isGenerated = null, out = console.log, err = console.error }) {
+  let packages
+  if (planPath) {
+    let plan
+    try { plan = JSON.parse(readFileSync(planPath, 'utf8')) } catch (e) { err(`讀不到派工計畫 ${planPath}:${e.message}`); return 2 }
+    const ok = Array.isArray(plan?.packages) && plan.packages.length >= 2 && plan.packages.every((x) => typeof x?.pkg === 'string' && x.pkg && Array.isArray(x.files) && x.files.every((f) => typeof f === 'string' && f && !f.startsWith('/')))
+    if (!ok) { err('派工計畫形狀不對:要 { "packages": [{ "pkg": "<包名>", "files": ["<repo 相對路徑或以 / 結尾的資料夾>"] }, …] },至少兩包'); return 2 }
+    packages = plan.packages
+  } else {
+    if (!base || branches.length < 2) { err('用法:--overlap <plan.json>,或 --overlap --base=<ref> <分支> <分支> …(至少兩條)'); return 2 }
+    packages = []
+    for (const br of branches) {
+      const r = git(repo, ['diff', '--name-only', '-z', `${base}...${br}`])
+      if (!r.ok) { err(`讀不到 ${base}...${br} 的改動:${r.err.trim().slice(0, 160)}`); return 2 }
+      packages.push({ pkg: br, files: r.out.split('\0').filter(Boolean) })
+    }
+  }
+  const { pairs, excluded } = handwrittenOverlap({ packages, isGenerated: isGenerated ?? await generatedPredicate(repo) })
+  out(`手寫檔交集(BL-322):${packages.length} 包、各 ${packages.map((x) => `${x.pkg} ${x.files.length} 檔`).join(' / ')}`)
+  if (excluded.length) out(`  不算 ${excluded.length} 檔(例 ${excluded[0].path}:${excluded[0].why})`)
+  for (const pr of pairs) out(`  ✗ ${pr.a} × ${pr.b}:${pr.files.length} 檔 —— ${pr.files.join(', ')}`)
+  if (pairs.length) { out(`有交集 ${pairs.length} 對 → 串行派或併成一包(work-process.md「合回點」)`); return 1 }
+  out('沒有交集:可以平行派')
+  return 0
+}
+
 // ── (b) 解衝突:非生成檔整份取一邊 ────────────────────────────────────────────
 /**
  * 衝突標記檔(merge.conflictStyle=merge)每一塊都取同一邊,回傳文字。標記不成對 → 丟 InstrumentError。純函式。
@@ -808,6 +870,35 @@ async function selftest() {
   cr = checkWith({ ...good, localChecks: buildReceipt({ base: rootHead, head: rootHead, dirty: false, files: 1, results: okRun, exitCode: 0 }) })
   expect(cr.code === 0, `交件:收據 head = 這個工作樹的 HEAD、0 紅 → 收(實得 exit ${cr.code}:${cr.said.split('\n').filter((l) => l.includes('✗')).join(' | ')})`)
 
+  // ── 派工前手寫檔交集(BL-322):b161 cost 那一型(兩包都改 defense-health.mjs)→ 指名;只碰共用檔 / 生成檔 → 不算;資料夾對檔 → 算(兩面)
+  const genStub = (path) => path.startsWith('.claude/') || path === 'governance/generated/control-plane.json'
+  let ov = handwrittenOverlap({ isGenerated: genStub, packages: [
+    { pkg: 'cost', files: ['scripts/lib/defense-health.mjs', ITEMS_PATH, '.claude/rules/work-process.md'] },
+    { pkg: 'trig2c', files: ['scripts/lib/defense-health.mjs', 'scripts/tools/release-orchestrator.mjs', ITEMS_PATH] },
+    { pkg: 'lists', files: [ITEMS_PATH, LEDGER_PATH, '.claude/rules/work-process.md', 'governance/generated/control-plane.json'] },
+  ] })
+  expect(ov.pairs.length === 1 && ov.pairs[0].a === 'cost' && ov.pairs[0].b === 'trig2c' && ov.pairs[0].files.join() === 'scripts/lib/defense-health.mjs', `交集:兩包都改同一支手寫檔 → 只指名那一對那一檔(實得 ${JSON.stringify(ov.pairs)})`)
+  expect(ov.excluded.some((x) => x.path === ITEMS_PATH) && ov.excluded.some((x) => x.path === '.claude/rules/work-process.md'), '交集:共用檔與生成檔不算,並列出不算的理由')
+  ov = handwrittenOverlap({ isGenerated: () => false, packages: [{ pkg: 'a', files: ['packages/design-system/ds-canonical/rules/'] }, { pkg: 'b', files: ['packages/design-system/ds-canonical/rules/work-process.md'] }] })
+  expect(ov.pairs.length === 1 && ov.pairs[0].files[0] === 'packages/design-system/ds-canonical/rules/work-process.md', '交集:一包寫資料夾、另一包寫它底下的檔 → 算,印較具體的檔')
+  ov = handwrittenOverlap({ isGenerated: () => false, packages: [{ pkg: 'a', files: ['scripts/lib/a.mjs'] }, { pkg: 'b', files: ['scripts/lib/ab.mjs', 'scripts/lib/a.mjs.bak'] }] })
+  expect(ov.pairs.length === 0, '交集:只是路徑前綴相同的不同檔 → 不算(對照組)')
+  {
+    const said = []
+    const planFile = join(mkdtempSync(join(tmpdir(), 'merge-point-overlap-')), 'plan.json')
+    writeFileSync(planFile, JSON.stringify({ packages: [{ pkg: 'x', files: ['scripts/lib/defense-health.mjs'] }, { pkg: 'y', files: ['scripts/lib/defense-health.mjs'] }] }))
+    let oc = await runOverlap({ repo: ROOT, planPath: planFile, isGenerated: () => false, out: (m) => said.push(m), err: (m) => said.push(m) })
+    expect(oc === 1 && said.some((l) => l.includes('✗ x × y:1 檔')), `--overlap 端到端:有交集 → exit 1 並指名(實得 exit ${oc})`)
+    writeFileSync(planFile, JSON.stringify({ packages: [{ pkg: 'x', files: ['scripts/lib/a.mjs'] }, { pkg: 'y', files: ['scripts/lib/b.mjs'] }] }))
+    oc = await runOverlap({ repo: ROOT, planPath: planFile, isGenerated: () => false, out: () => {}, err: () => {} })
+    expect(oc === 0, `--overlap 端到端:沒有交集 → exit 0(實得 exit ${oc})`)
+    writeFileSync(planFile, JSON.stringify({ packages: [{ pkg: 'x', files: ['scripts/lib/a.mjs'] }] }))
+    oc = await runOverlap({ repo: ROOT, planPath: planFile, isGenerated: () => false, out: () => {}, err: () => {} })
+    expect(oc === 2, `--overlap:只有一包 / 形狀不對 → 用法錯 exit 2,不當成沒有交集(實得 exit ${oc})`)
+    const gen = await generatedPredicate(ROOT)
+    expect(gen('.claude/rules/work-process.md') && !gen('scripts/lib/defense-health.mjs'), '--overlap 量具拿得到資料:真 build graph 認得生成檔(.claude 規則檢視)、不把手寫檔當生成檔')
+  }
+
   console.log(fails.length ? `merge-point selftest FAIL:${fails.length} 組不如預期` : 'merge-point selftest PASS')
   return fails.length ? 1 : 0
 }
@@ -825,7 +916,8 @@ if (isMain) {
     else if (args.includes('--apply') && positional[0]) code = await runApply({ repo, manifestPath: resolve(positional[0]), dryRun: args.includes('--dry-run'), generate: !args.includes('--no-generate'), verifiedAt: flag('verified-at') ?? null, messageFile: flag('message') ?? null })
     else if (args.includes('--format-ledger')) code = runFormatLedger({ repo, base: flag('base') ?? 'HEAD' })
     else if (args.includes('--resolutions')) code = await runResolutions({ repo, spec: args.includes('--staged') ? '--staged' : positional[0] ?? 'auto' })
-    else console.error('用法:見 scripts/gates/static/merge-point.mjs 檔頭(--check-draft / --apply / --format-ledger / --resolutions / --selftest)')
+    else if (args.includes('--overlap')) code = await runOverlap({ repo, planPath: flag('base') ? null : (positional[0] ? resolve(positional[0]) : null), base: flag('base') ?? null, branches: flag('base') ? positional : [] })
+    else console.error('用法:見 scripts/gates/static/merge-point.mjs 檔頭(--check-draft / --apply / --format-ledger / --resolutions / --overlap / --selftest)')
   } catch (e) {
     if (e instanceof InstrumentError) { console.error(`merge-point 儀器失效:${e.message}`); code = 2 } else throw e
   }

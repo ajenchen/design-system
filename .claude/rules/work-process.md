@@ -1,5 +1,5 @@
 # 多包 / 多步工作流程
-> **v15(2026-12-11)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
+> **v17(2026-12-15)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
 
 ## 適用
 
@@ -26,12 +26,12 @@
 
 ## 本機檢查
 
-各角色都照這段:只跑改到的檔在 CI 對應的檢查(`ci-steps-for-changes.mjs` 列;非瀏覽器全跑、瀏覽器只跑腳本 / import / ci.yml 行 / 別名改了的;下列優先),每支在最後一個 commit 跑一次。
+各角色都照這段:只跑改到的檔在 CI 對應的檢查(`ci-steps-for-changes.mjs` 列;瀏覽器、安裝驗證、hook 全樹重播交 PR CI;下列優先),每支在最後一個 commit 跑一次。
 
 - **--selftest**:改到閘的腳本、MUTANTS 或突變所改的原始碼才跑;跑它時,印「現行原始碼(selftest 基準」的閘不另跑判定。
 - **hook 測試**:只跑改到的那幾支(`npm run hooks:test -- test_x.sh`;改到共用 lib 或 registrations.json 就跑引用它的),全套只在 CI。
 - **governance:generate**:改到治理輸入才跑;其餘與核對、合回只跑 governance:check,有漂移才 generate。
-- **story 清單與 a11y 基線**:最後一次新增 / 改名 story 後重生一次。axe 違規只由 CI 判(`verify-browser-a11y` 全掃、對照基線),本機不另跑 axe 檢查。
+- **story 清單與 a11y 基線**:最後一次新增 / 改名 story 後重生一次。
 - **Storybook**:閘需要才建(腳本寫「這支閘不需要 storybook」的不建);建好後沒改過任何檔(含丟掉的改動)就重用。
 
 ## 合回點
@@ -40,7 +40,7 @@
 
 發版說明的登記照 `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」。
 
-各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿;交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。
+各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿,交件前先合整合分支最新 HEAD;派工前查各包手寫檔交集(有就串行派或併包)、交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。
 
 每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果(怎麼記、住哪、誰讀、何時停:`scripts/tools/agent-token-readback.mjs` 檔頭)。這是「迭代」要附的證據來源。
 
@@ -83,3 +83,4 @@ v4:本機照 CI 跑一輪機器 294 分,CI 同一套 20 分 58 秒;9 條紅只�
 | v13 | 2026-12-08 | 合回點工具收進 repo;第 7 點例外 | `governance/planning/2026-12-08-work-process-evidence-v13.md` |
 | v14 | 2026-12-09 | 合回點:草稿 PR 依改動選 job;合併前全套 | `governance/planning/2026-12-09-work-process-evidence-v14.md` |
 | v15 | 2026-12-11 | 目標覆蓋核對逐塊比組成欄 | `governance/planning/2026-12-11-work-process-evidence-v15.md` |
+| v17 | 2026-12-15 | 瀏覽器、安裝驗證、hook 重播交 PR CI;派工前查手寫檔交集 | `governance/planning/2026-12-15-work-process-evidence-v17.md` |

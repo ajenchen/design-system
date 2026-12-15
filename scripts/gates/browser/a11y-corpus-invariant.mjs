@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「**story 清單與 a11y 基線**:最後一次新增 / 改名 story 後重生一次。」 sha:25a0be04ffc8
+// @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「**story 清單與 a11y 基線**:最後一次新增 / 改名 story 後重生一次。」 sha:f1135847fa22
+// @implements-reviewed 2026-12-15: 「本機檢查」v17 開頭一句改成瀏覽器、安裝驗證、hook 全樹重播交 PR CI,「story 清單與 a11y 基線」那一點只拿掉「axe 違規只由 CI 判(`verify-browser-a11y` 全掃、對照基線),本機不另跑 axe 檢查。」一句(開頭句已寫「瀏覽器、安裝驗證、hook 全樹重播交 PR CI」,含 axe);本檔守的「新增 / 改名 story 後重生清單」一字未改,判定不用改
 /**
  * @gate-contract
  *   保證: a11y 基線(infra/governance/baseline/a11y-baseline.json)的 story 清單 = 這次建置的 story 清單 ——
