@@ -2328,7 +2328,7 @@
   {
    "ref": "packages/design-system/ds-canonical/skills/governance-health/SKILL.md#Phase 0 — Log freshness check",
    "sha": "e354b9056421",
-   "reason": "技能執行步驟(AI 跑該技能時照做),沒有閘讀這段文字;路徑由 governance-runtime-evidence.mjs 解析(它守的是 resolver 自己的規則,不是這段步驟)"
+   "reason": "技能執行步驟(AI 跑該技能時照做),沒有閘讀這段文字;路徑由 scripts/lib/governance-runtime-evidence.mjs 解析(它守的是 resolver 自己的規則,不是這段步驟)"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/governance-health/SKILL.md#Phase 1 — Metric harvest",
@@ -2491,7 +2491,7 @@
    "ref": "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D1 — Duplicate across homes",
    "sha": "16e9df586d52",
    "rest": true,
-   "reason": "檢查重疊候選的讀法(判法住 defense-overlap.mjs,由 test-defense-overlap 守);其餘是 AI 判 Rule-of-3 的步驟"
+   "reason": "檢查重疊候選的讀法(判法住 scripts/lib/defense-overlap.mjs,由 test-defense-overlap 守);其餘是 AI 判 Rule-of-3 的步驟"
   },
   {
    "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M3",
@@ -2509,7 +2509,7 @@
    "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量",
    "sha": "79f035106f43",
    "rest": true,
-   "reason": "開頭說明、順序、依據與花費是說明;改到就要判 / 改到的句子要有著落 / 歸屬 / 每版進度由 implements-trace.mjs、implements-debt.mjs、defense-health.mjs 守(各自宣告的引文);每版進度那一條其餘的句子(單位怎麼數、參考配額、照這速度還要幾版)是 defense-health.mjs 印的讀數,只印不擋,不必另加檢查(2026-12-16 重判)"
+   "reason": "開頭說明、順序、依據與花費是說明;改到就要判 / 改到的句子要有著落 / 歸屬 / 每版進度由 scripts/lib/implements-trace.mjs、scripts/lib/implements-debt.mjs、scripts/lib/defense-health.mjs 守(各自宣告的引文);每版進度那一條其餘的句子(單位怎麼數、參考配額、照這速度還要幾版)是 scripts/lib/defense-health.mjs 印的讀數,只印不擋,不必另加檢查(2026-12-16 重判)"
   },
   {
    "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M10",

@@ -84,4 +84,4 @@ v4:本機照 CI 跑一輪機器 294 分,CI 同一套 20 分 58 秒;9 條紅只�
 | v14 | 2026-12-09 | 合回點:草稿 PR 依改動選 job;合併前全套 | `governance/planning/2026-12-09-work-process-evidence-v14.md` |
 | v15 | 2026-12-11 | 目標覆蓋核對逐塊比組成欄 | `governance/planning/2026-12-11-work-process-evidence-v15.md` |
 | v16 | 2026-12-15 | 非必修發現進草稿;版本計畫只住正本 | `governance/planning/2026-12-15-work-process-evidence-v16.md` |
-| v17 | 2026-12-15 | 合回點:合併前全套的判定只引 ci-full-suite.mjs(相對 main 依改動選 job) | `governance/planning/2026-12-15-work-process-evidence-v17.md` |
+| v17 | 2026-12-15 | 合回點:合併前全套的判定只引 scripts/lib/ci-full-suite.mjs(相對 main 依改動選 job) | `governance/planning/2026-12-15-work-process-evidence-v17.md` |
