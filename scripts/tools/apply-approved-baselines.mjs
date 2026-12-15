@@ -18,7 +18,8 @@
  *
  * @implements AGENTS.md#自主執行 canonical 「**Visual baseline**:user 對 exact image set／UI／UX 語意說「可以改」即拍板;Agent 自動 apply/generate/test/commit/PR/CI/merge,禁再核准或簽章。」 sha:ca7e5f2b251f
  * @implements-reviewed 2026-12-08: 這段這版把派工預算改成「代理數/花費/牆鐘/治理佔比」(加治理佔比,BL-338);本檔宣告實作的那一句沒變,判定不用改
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「已拍板決定造成、歸因只來自該決定 commit 的圖,AI 依決定自動套用,不放進審核頁」 sha:7245a4d4c3a8
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「已拍板決定造成、歸因只來自該決定 commit 的圖,AI 依決定自動套用,不放進審核頁」 sha:b73bdf882e3f
+ * @implements-reviewed 2026-12-16: 段落第 1 點把決策題目標版本的來源從待辦標題的「目標 版號」改成待辦那一項排程欄的「排 版號」(判定在 scripts/gates/static/user-review-page.mjs);本檔套用已拍板基準圖的判定不用改
  * @implements-reviewed 2026-12-15: 段落第 1 點改成「每一題標目標版本」「頁上可以有別版的題目」(BL-540 依 source[2] 撤回「別版的待決題不放」;判定在 scripts/gates/static/user-review-page.mjs);同日第 1 點再加一句「DS repo 專用」與使用端替代做法(出貨檔不指使用端沒有的產生器);本檔引的句子沒變,判定不用改
  * @implements-reviewed 2026-12-08: 段落加的是第 6 點「頁面要有手機版面」與「整頁的字」白話一句(檢視頁的呈現),本檔套用已拍板基準圖的判定不用改
  * 把核准過的重拍圖套進 curated 基準(2026-10-14,待辦總帳 R3;2026-12-07 BL-310 加「已拍板決定」那一路)。
