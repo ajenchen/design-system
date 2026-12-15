@@ -18,9 +18,11 @@
 //         對乾淨樣本放行,REPLACE 的 fork-quality hook 不 brick apps/**,全部不 crash;原本只在每週 packaging-canary 跑(BL-279 搬進 PR CI)
 //         出貨技能指到的 DS 文件(ds-canonical/…)裡，使用端沒有的 DS repo 路徑 / `npm run` 都在同一行標了「DS repo 專用」(0.1.0-beta.167 S1;
 //         判定在 build-fork-governance.mjs findConsumerUnrunnableLines,本檔跑它的兩面);出貨技能本身的行也照同一套判(BL-NEW-5;
-//         產生器的出處檔頭、技能自己資料夾裡的相對路徑不算)
+//         產生器的出處檔頭、技能自己資料夾裡的相對路徑不算);出貨面上 ./ ../ 的 .md 指標要指得到檔;待別包修的名單照技能身分比對,
+//         不綁 provider 的入口檔名(入口檔叫 WORKFLOW.md 的 provider 也認得)
 //   紅: 任一 hook 對違規樣本靜默 exit 0 無輸出(false-green)、對乾淨樣本擋、或 exit 127 / 語法錯 → 指名該 hook 並非 0 結束
-//       (違規 / 乾淨兩種樣本是本檔每支 hook 都跑的內建對照組);S1 判定對造出的違規沒紅、或加標記 / 改成範本指令後沒變綠;技能本身照做會壞的一行拿掉標記沒紅、或排除規則拿掉後沒紅
+//       (違規 / 乾淨兩種樣本是本檔每支 hook 都跑的內建對照組);S1 判定對造出的違規沒紅、或加標記 / 改成範本指令後沒變綠;技能本身照做會壞的一行拿掉標記沒紅、或排除規則拿掉後沒紅;
+//       技能互指指到出貨面上沒有的檔沒紅、或入口檔改名後名單認不得
 //   綠: 現況全部 hook 兩面都對 → exit 0(2026-12-06 本機 75 秒);夾具在 mkdtemp 臨時夾合成,重複跑結果相同
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, copyFileSync, readdirSync, lstatSync, readlinkSync, symlinkSync, cpSync, mkdtempSync, realpathSync, renameSync } from 'node:fs'
@@ -1114,7 +1116,7 @@ const consumerDocResults = []
 {
   const {
     DS_REPO_ONLY_MARK, PENDING_CONSUMER_POINTERS, checkShippedDsDocuments, findConsumerUnrunnableLines, localizeForkSkillPointers, packageFilesShip,
-    GENERATED_HEADER, skillRootOf,
+    GENERATED_HEADER, retargetSkillEntryPointers, skillFileOf, skillRootOf,
   } = await import('../generators/build-fork-governance.mjs')
   const { markdownRange } = await import('../lib/implements-trace.mjs')
   const record = (label, ok, detail = '') => {
@@ -1181,6 +1183,40 @@ const consumerDocResults = []
     skillRootOf('/t/.claude/skills', '/t/.claude/skills/x/references/y.md') === '/t/.claude/skills/x'
       && skillRootOf('/c/codex', '/c/codex/agents/skills/z/SKILL.md') === '/c/codex/agents/skills/z'
       && skillRootOf('/t/.claude/skills', '/t/.claude/skills/README.md') === null)
+  // 同族(M37:檔名 ≠ 身分):待別包修的名單與技能互指不綁 provider 的入口檔名(future provider 的入口檔叫 WORKFLOW.md)
+  record('技能身分 = <技能>/<技能內路徑>,provider 入口檔一律寫成 SKILL.md',
+    skillFileOf('/t/.future/skills/demo', '/t/.future/skills/demo/WORKFLOW.md', 'WORKFLOW.md') === 'demo/SKILL.md'
+      && skillFileOf('/t/.future/skills/demo', '/t/.future/skills/demo/references/a.md', 'WORKFLOW.md') === 'demo/references/a.md'
+      && skillFileOf(null, '/t/x.md') === null)
+  const runEntry = (surface) => findConsumerUnrunnableLines({
+    surfaces: [surface],
+    readTarget: (target) => (target === TARGET ? targetBody('跑 `npm run release:status` 看結果') : null),
+    dsRepoHas: (path) => path === 'scripts/lib/demo-evidence.mjs',
+    consumerHas: () => false,
+    templateScripts: new Set(['build']),
+    pending: [{ surface: 'demo/SKILL.md', target: TARGET, owner: '測試' }],
+    sectionRange: markdownRange,
+  })
+  const futureBody = `流程照 \`node_modules/@qijenchen/design-system/${TARGET}\`\n`
+  const futureHeld = runEntry({ rel: '.future-provider/skills/demo/WORKFLOW.md', body: futureBody, skillFile: 'demo/SKILL.md' })
+  const futureByName = runEntry({ rel: '.future-provider/skills/demo/WORKFLOW.md', body: futureBody })
+  record('待別包修的名單照技能身分比對:入口檔叫 WORKFLOW.md 也算同一支(只比路徑結尾的 SKILL.md → 紅,M37 對照組)',
+    futureHeld.length === 0 && futureByName.length > 0, `${futureHeld.join(' | ')} / ${futureByName.length}`)
+  const runLink = (line, exists) => findConsumerUnrunnableLines({
+    surfaces: [{ rel: '.future-provider/skills/demo/WORKFLOW.md', body: `${line}\n` }],
+    readTarget: () => null, dsRepoHas: () => false, consumerHas: () => false, templateScripts: new Set(),
+    sectionRange: markdownRange, relativeHas: (surface, link) => exists.includes(link),
+  })
+  const linkRed = runLink('效能層看 `../perf/SKILL.md`', ['../perf/WORKFLOW.md'])
+  const linkGreen = runLink('效能層看 `../perf/WORKFLOW.md`', ['../perf/WORKFLOW.md'])
+  record('出貨面上的 ./ ../ .md 指標指到沒有的檔 → 紅並指名;指得到 → 綠',
+    linkRed.length === 1 && linkRed[0].startsWith('.future-provider/skills/demo/WORKFLOW.md:1 ') && linkRed[0].includes('../perf/SKILL.md') && linkGreen.length === 0, `${linkRed.join(' | ')} / ${linkGreen.join(' | ')}`)
+  const projected = new Set(['perf', 'demo'])
+  record('provider 入口檔不叫 SKILL.md:技能互指改成它的入口檔;入口檔是 SKILL.md、或指到沒投影的技能 → 不動',
+    retargetSkillEntryPointers('看 `../perf/SKILL.md`', 'demo/WORKFLOW.md', 'WORKFLOW.md', projected) === '看 `../perf/WORKFLOW.md`'
+      && retargetSkillEntryPointers('看 `../../perf/SKILL.md`', 'demo/references/a.md', 'WORKFLOW.md', projected) === '看 `../../perf/WORKFLOW.md`'
+      && retargetSkillEntryPointers('看 `../perf/SKILL.md`', 'demo/SKILL.md', 'SKILL.md', projected) === '看 `../perf/SKILL.md`'
+      && retargetSkillEntryPointers('看 `../other/SKILL.md`', 'demo/WORKFLOW.md', 'WORKFLOW.md', projected) === '看 `../other/SKILL.md`')
   const localized = localizeForkSkillPointers(
     'a `node_modules/@qijenchen/design-system/ds-canonical/skills/ux-audit/SKILL.md` b `node node_modules/@qijenchen/design-system/ds-canonical/skills/ux-audit/scripts/t.mjs` c `node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/SKILL.md`',
     'skills/visual-audit/references/x.md', new Set(['ux-audit', 'visual-audit']))
@@ -1199,7 +1235,8 @@ const consumerDocResults = []
       if (entry.isFile() && entry.name.endsWith('.md')) {
         const path = join(entry.parentPath ?? entry.path, entry.name)
         const rel = label ? `${label}/${path.slice(dir.length + 1)}` : path.slice(templateDir.length + 1)
-        surfaces.push({ rel, body: readFileSync(path, 'utf8'), skillRoot: skillRootOf(dir, path) })
+        const skillRoot = skillRootOf(dir, path)
+        surfaces.push({ rel, body: readFileSync(path, 'utf8'), abs: path, skillRoot, skillFile: skillFileOf(skillRoot, path) })
       }
     }
   }
@@ -1231,6 +1268,19 @@ const consumerDocResults = []
     Boolean(film) && realOwnRed.length > 0 && realOwnRed.every((item) => item.startsWith(`${filmRel}:`) && item.includes('scripts/tests/')), realOwnRed.join(' | '))
   const headerCount = surfaces.reduce((sum, surface) => sum + surface.body.split('\n').filter((line) => GENERATED_HEADER.test(line) && /packages\/governance\//.test(line)).length, 0)
   record(`真實接線:產生器出處檔頭(${headerCount} 行寫了 packages/governance/…)不紅(已在上面的全綠裡)`, headerCount > 0 && realGreen.length === 0)
+  // 同族真實接線:技能互指寫成別的入口檔名 → 紅(出貨面上讀不到);performance-audit 換成入口檔叫 WORKFLOW.md 的 provider 路徑,名單照技能身分仍認得
+  const uxRel = '.claude/skills/ux-audit/SKILL.md'
+  const ux = surfaces.find((surface) => surface.rel === uxRel)
+  const realLinkRed = checkShippedDsDocuments(surfaces.map((surface) => (surface === ux ? { ...surface, body: surface.body.replace('../performance-audit/SKILL.md', '../performance-audit/WORKFLOW.md') } : surface)))
+  record('真實接線:技能互指改成出貨面上沒有的入口檔 → 紅並指名那一行',
+    Boolean(ux) && realLinkRed.length === 1 && realLinkRed[0].startsWith(`${uxRel}:`) && realLinkRed[0].includes('../performance-audit/WORKFLOW.md'), realLinkRed.join(' | '))
+  const perfRel = '.claude/skills/performance-audit/SKILL.md'
+  const perf = surfaces.find((surface) => surface.rel === perfRel)
+  const asFuture = (keepIdentity) => checkShippedDsDocuments(surfaces.map((surface) => (surface === perf ? { ...surface, rel: '.future-provider/skills/performance-audit/WORKFLOW.md', skillFile: keepIdentity ? surface.skillFile : undefined } : surface)))
+  const futureGreen = asFuture(true)
+  const futureRed = asFuture(false)
+  record(`真實接線:performance-audit 放在入口檔叫 WORKFLOW.md 的 provider 路徑,待別包修的名單照技能身分仍認得(只比路徑結尾 → ${futureRed.length} 行紅)`,
+    Boolean(perf) && futureGreen.length === 0 && futureRed.length > 0, futureGreen.slice(0, 3).join(' | '))
 }
 
 console.log('=== 假 fork 測試 harness 結果 ===')
