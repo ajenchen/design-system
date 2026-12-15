@@ -308,7 +308,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-neutral-defense-verdicts | `governance/defense-verdicts` | `sha256:1a062326c7b9d4cbef7014af67784bceacecfee2b3d6e1cc6c84dac31f7336f0` |
 | provider-neutral-memory | `governance/memory` | `sha256:c3d986d7f28175bd67e32182376ed75849b1bd43c9fb1db14fbd5c656c838f17` |
 | provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:dee7bed9bbb633808e2c95a63058eabd332408bb20ac5e82533ebc25edffa590` |
-| provider-neutral-planning-ledger | `governance/planning` | `sha256:6ac24effb576ef321a327b0e8761b442fe9ccc15bd4b98e4c37ee4835c9195aa` |
+| provider-neutral-planning-ledger | `governance/planning` | `sha256:66c8823fc6d843947f66262568526182aad3937016fc6e5275eed6ac810bbe87` |
 | provider-neutral-residue-guard | `scripts/gates/static/check-provider-neutral-ssot-residue.mjs` | `sha256:c92e59586dcc424f7f3fcee4c6b7191a0aa90b3bb24af757153f613fcdcbede7` |
 | provider-neutral-residue-guard-tests | `scripts/tests/gates/static/test-check-provider-neutral-ssot-residue.mjs` | `sha256:211a676a22251cbe677c4e1bb42e77305a1ec74caba274f41c9f1bb7f5b34406` |
 | provider-review-binding-library | `packages/governance/src/provider-review-binding.mjs` | `sha256:00fd8e1f7193dc0d76b8c3d586889c51b8f8ff47e991a4682e6105937f3a3514` |
@@ -349,7 +349,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:49184ccb285291eab7f18a75cee81c38018ec9f661d5228b5c75013be60da5ad` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:dd54f0ce2a0c15859055a87b6d4cac451a40440ced9bfb71f8479fcc07a367e7` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:d199b10c8c60f51db1f5c8eb70976f1961e4067c0b1d3da36353426ef0213c95` |
-| repository-automation-corpus | `scripts` | `sha256:f2792de6b350e8769efb1b2df119f6adc4a752c5d179aaf393f267e024d49171` |
+| repository-automation-corpus | `scripts` | `sha256:421754bc568a2a4c184b12b1f03168359b6703b0d86d288d7a93b102ec73ea47` |
 | repository-ignore-boundary | `.gitignore` | `sha256:5d4a413c4947c7d63058cce0c93fa1adfa8c83efb41006e5b3876fd2706d81f8` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

@@ -5,8 +5,8 @@
  * @implements-reviewed 2026-12-11: 「合回點」v15 只在每版目標覆蓋核對那一段加「另逐塊比組成欄(`components`)與規劃原句,找掉了與沒手段的組成,最大的排第一」(BL-421);本檔負責的共用檔草稿那一段沒變,判定不改。
  * @implements-reviewed 2026-12-16: 「合回點」共用檔那一句後面加「DS repo 專用;使用端沒有這支工具」與使用端改法(各包直接改待辦正本那一列、合回時逐塊解衝突再跑 governance:check;w3 §3,placement 規格核對必修 3);本檔引的句子一字未改,判定不用改
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「有 CI 交 CI 量,無 CI 明列給人看」 sha:70144a2a75b0
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「合回點一次合一包、那一輪 CI 讀完才推下一包時,紅的就是那一包,不另交收據」 sha:70144a2a75b0 sha:0
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「幾包同一輪 CI 時各包交收據」 sha:70144a2a75b0 sha:0
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「合回點一次合一包、那一輪 CI 讀完才推下一包時,紅的就是那一包,不另交收據」 sha:70144a2a75b0
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「幾包同一輪 CI 時各包交收據」 sha:70144a2a75b0
  * @implements-reviewed 2026-12-16: 「本機檢查」分工那一句的 DS repo 專用清單補「`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`」與「動到 ts 時 `npm run build:lib`」(協調者 12-15 22:55 做法;placement 規格核對必修 2);本檔同一個 PR 改判定:交件沒有收據不紅、印 NO_RECEIPT_NOTICE,合回照舊驗 localChecksWaiver(placement BL-NEW-3,selftest 兩面),新宣告「不另交收據」「幾包同一輪 CI 時各包交收據」兩句
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「報告標「記追蹤」的每條寫草稿裡的編號(`merge-point.mjs --check-draft --report` 逐行對)」 sha:85d467a0b909
  * @implements-reviewed 2026-12-15: 全盤稽核後第 6 點在本檔引的那句後面加「DS repo 專用;使用端記進待辦一列」(使用端沒有本工具);引的那句與 --report 的判定沒變,判定不用改

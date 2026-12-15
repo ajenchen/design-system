@@ -72,7 +72,7 @@ import { fileURLToPath } from 'node:url'
 import yaml from 'yaml'
 import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, buildUpstreams, CHANGE_DRIVEN, ciSteps, lineCross, runsOnPullRequest, SHARED_DRAFT_INPUTS, stepPrep, WHOLE_TREE_PREP, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits, treeFingerprint, acquireLock, HIGH_LOAD_FACTOR, HIGH_LOAD_TIMEOUT_LABEL, INSTRUMENT_TAIL, instrumentFailure, isHighLoad, timedOut } from '../../../gates/static/ci-steps-for-changes.mjs'
 import Ajv2020 from 'ajv/dist/2020.js'
-import { classifyStep, GITHUB, LEDGER_FIELD, ledgerCiRound, LOCAL, localSamples, localSecondsProblems, measurementsOf, PLACEMENT_LEDGER, placementCoverageProblems, placementFindings, receiptSeconds, stepKey } from '../../../lib/check-placement.mjs'
+import { classifyStep, GITHUB, LEDGER_FIELD, ledgerCiRound, LOCAL, localSamples, localSecondsProblems, measurementsOf, PLACEMENT_LEDGER, PLACEMENT_UNMEASURED_KEY, placementCoverageProblems, placementFindings, receiptSeconds, stepKey } from '../../../lib/check-placement.mjs'
 import { SHARED_DRAFT_FILES } from '../../../gates/static/merge-point.mjs'
 import { ciCostSnapshot, ciJobCost, MERGE_POINT_LEDGER } from '../../../lib/defense-health.mjs'
 import { codeLines, FOOTPRINT_REASON, HOOK_CLOSURE_REASON, HOOK_FULL_TO_CI, HOOK_RUNNER, HOOK_SELF_REASON, HOOK_SUITE_DIR, HOOK_SUITE_LINE, HOOK_TREE, hookClosureOf, hookReferences, hookSuiteInputs, referenceClosure, selectHookSuites } from '../../../gates/static/ci-steps-for-changes.mjs'
@@ -243,7 +243,11 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
     const rounds = [merge('a', {}, ci(1155, { attempt: 1 })), merge('b', {}, ci(1270)), merge('c', {}, ci(318, { attempt: 2 }))]
     assert.equal(measurementsOf(rounds, { window: 3 }).threshold.seconds, 1212.6)
     const onlyRerun = measurementsOf([merge('c', { [K]: [30] }, ci(318, { attempt: 2 }))])
-    assert.deepEqual([onlyRerun.ciReadable, onlyRerun.threshold, classifyStep({ key: K }, onlyRerun).place], [true, null, GITHUB], '有 CI 讀回但只有重跑紅的那一次 → 門檻量不到 → GitHub')
+    assert.deepEqual([onlyRerun.ciReadable, onlyRerun.threshold, onlyRerun.blind, classifyStep({ key: K }, onlyRerun).place], [true, null, ['threshold'], LOCAL], '有 CI 讀回但只有重跑紅的那一次 → 門檻量不到 → 秒數判不了 → 留本機(量不到不改判,M37 第八種形狀)')
+    assert.equal(classifyStep({ key: K, crossPackage: 'x' }, onlyRerun).place, GITHUB, '判不了只管看秒數的步驟:跨包照樣交 GitHub')
+    // 門檻的窗只算有合回後第一輪的合回點:後面接三個只有重跑那一輪的合回點,門檻仍是第一輪那一筆(不佔窗)
+    const rerunsAfter = measurementsOf([merge('a', { [K]: [30] }, ci(1155, { attempt: 1 })), merge('b', {}, ci(318, { attempt: 2 })), merge('c', {}, ci(318, { attempt: 2 })), merge('d', {}, ci(318, { attempt: 2 }))])
+    assert.deepEqual([rerunsAfter.threshold?.seconds, rerunsAfter.blind, classifyStep({ key: K }, rerunsAfter).place], [1155, [], LOCAL], '重跑那幾輪不把第一輪擠出門檻的窗')
   })
   check('check-placement 重判:實測變慢超過門檻 → 改判並列出;只慢一輪不翻;第一次有實測 → 從 GitHub 列成本機;沒有實測 → 沒有發現', () => {
     const steady = [merge('m1', { [K]: [100] }), merge('m2', { [K]: [110] }), merge('m3', { [K]: [2000] })]
@@ -255,14 +259,52 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
     assert.match(slowed.findings[0].detail, /本機 → GitHub\(本機 110 → 2000 秒;門檻 1200 → 1200 秒\)/)
     const K2 = stepKey('verify-static', '慢的那一步')
     const first = placementFindings([merge('m1', { [K]: [30], [K2]: [5000] })])
-    assert.deepEqual(first.changes.map((c) => [c.key, c.from, c.to]), [[K2, LOCAL, GITHUB]], '第一次有 CI 讀回:之前沒有 CI = 全部本機;快的留本機、慢的改 GitHub → 列出')
+    assert.deepEqual(first.changes.map((c) => [c.key, c.from, c.to]), [[K2, LOCAL, GITHUB], ['沒有本機實測的步驟(整類)', LOCAL, GITHUB], ['要瀏覽器 / 只在 CI / 跨包的步驟(整類)', LOCAL, GITHUB]], '第一次有 CI 讀回:之前沒有 CI = 全部本機;快的留本機、慢的改 GitHub,沒有單步秒數的兩類也整類列出(改判清單不只看有本機秒數的步驟)')
     const added = placementFindings([merge('m1', { [K]: [30] }), merge('m2', { [K]: [30], [K2]: [10] })])
     assert.deepEqual(added.changes.map((c) => [c.key, c.from, c.to]), [[K2, GITHUB, LOCAL]], '有 CI 時新步驟沒有數字在 GitHub,第一次量到快 → 列成本機')
     assert.deepEqual(placementFindings([]).findings, [])
     // CI 讀回停了三個合回點 → 全部回到本機(列出)
     const lost = placementFindings([merge('m1', { [K]: [5000] }), merge('m2', { [K]: [5000] }, null), merge('m3', { [K]: [5000] }, null), merge('m4', { [K]: [5000] }, null)])
-    assert.deepEqual(lost.changes.map((c) => [c.from, c.to]), [[GITHUB, LOCAL]])
+    assert.deepEqual(lost.changes.map((c) => [c.key, c.from, c.to]), [[K, GITHUB, LOCAL], ['沒有本機實測的步驟(整類)', GITHUB, LOCAL], ['要瀏覽器 / 只在 CI / 跨包的步驟(整類)', GITHUB, LOCAL]])
     assert.match(lost.findings[0].detail, /可讀回的 CI 有 → 沒有/)
+  })
+  check('check-placement 只記 CI 讀數的合回點(規格核對必修 5):本機那一半 0 樣本 → 只看秒數的步驟留本機並列量不到;本機樣本不被只有 CI 的合回點擠出窗、交 CI 的那一步沿用舊樣本;對照組照常判', () => {
+    // 協調者的做法:每個合回點都用 --ci-run 記、沒帶 --receipts(ciCost.local = null)。真帳本現有各筆(去掉 ciCost = 這一版之前的形狀)+ 一筆只有 CI 讀數
+    const real = JSON.parse(readFileSync(join(ROOT, PLACEMENT_LEDGER), 'utf8')).merges.map(({ [LEDGER_FIELD]: _cost, ...rest }) => rest)
+    assert.ok(real.length > 0, '量具拿得到資料:真帳本有合回點')
+    const ciOnly = merge('ci-only', {}, ci(1140))
+    const beforeRec = measurementsOf(real)
+    assert.deepEqual([beforeRec.ciReadable, classifyStep({ key: K }, beforeRec).place], [false, LOCAL], '記前:沒有可讀回的 CI → 本包快測本機')
+    const afterRec = measurementsOf([...real, ciOnly])
+    assert.deepEqual([afterRec.ciReadable, afterRec.threshold?.seconds, afterRec.local.size, afterRec.blind], [true, 1140, 0, ['local']], '記後:有 CI、門檻 1140、本機 0 樣本 → 秒數判不了')
+    const verdict = classifyStep({ key: K }, afterRec)
+    assert.equal(verdict.place, LOCAL, '本機那一半 0 樣本 → 同一步不改判 GitHub(不是「沒有本機實測秒數」)')
+    assert.match(verdict.why, /秒數判不了\(本機那一半沒有實測\)/)
+    assert.equal(classifyStep({ key: K, crossPackage: 'x' }, afterRec).place, GITHUB, '跨包不看秒數,照規則交 GitHub')
+    const found = placementFindings([...real, ciOnly])
+    assert.deepEqual(found.findings.map((f) => f.key), ['defense-health/check-placement/ci-only', PLACEMENT_UNMEASURED_KEY], '列得出來:整類換邊一項 + 量不到一項(不是 0 項)')
+    assert.match(found.findings[1].detail, /本機那一半沒有實測.*補法:任一個合回點記帳時帶 --receipts=/)
+    assert.deepEqual(found.changes.map((c) => [c.key, c.from, c.to]), [['要瀏覽器 / 只在 CI / 跨包的步驟(整類)', LOCAL, GITHUB]], '只看秒數的那一類沒換邊(仍本機),跨包那一類照規則換邊並列出')
+    // 繼續逐點記:之後每個合回點都只有 CI 讀數 → 仍留本機、仍列量不到(不會因為記多了就靜默)
+    const more = [...real, ciOnly, merge('ci-2', {}, ci(1200)), merge('ci-3', {}, ci(1180))]
+    assert.equal(classifyStep({ key: K }, measurementsOf(more)).place, LOCAL)
+    assert.deepEqual(placementFindings(more).findings.map((f) => f.key), [PLACEMENT_UNMEASURED_KEY])
+    // 有一張收據之後:本機樣本的窗只算有那一步實測的合回點 —— 後面再記三筆只有 CI 的,樣本還在、照秒數判
+    const K2 = stepKey('verify-static', '慢的那一步')
+    const withReceipt = [...real, merge('r1', { [K]: [30], [K2]: [5000] }, ci(1140)), merge('c1', {}, ci(1200)), merge('c2', {}, ci(1180)), merge('c3', {}, ci(1160))]
+    const healed = measurementsOf(withReceipt)
+    assert.deepEqual([healed.blind, healed.local.get(K)?.from], [[], ['r1']], '三筆只有 CI 的合回點沒有把 r1 的樣本擠出窗')
+    assert.equal(classifyStep({ key: K }, healed).place, LOCAL, '快的(30 秒 ≤ 門檻 1180)照秒數留本機')
+    // 交 CI 的那一步(--package SKIP、之後的收據沒有它)沿用舊樣本照秒數判,不變成「沒有本機實測秒數」
+    const slow = classifyStep({ key: K2 }, healed)
+    assert.equal(slow.place, GITHUB)
+    assert.match(slow.why, /^GitHub 先拿到裁決:本機 5000 秒\(1 個樣本中位數,合回點 r1\)/)
+    assert.deepEqual(placementFindings(withReceipt).findings, [], '補上讀數後最新一筆只有 CI:沒有換邊、沒有量不到')
+    // 對照組:同一串改成每個合回點都帶收據(本機有樣本)→ 照秒數判、沒有量不到
+    const control = [...real, merge('m1', { [K]: [30] }, ci(1140)), merge('m2', { [K]: [32] }, ci(1200))]
+    assert.deepEqual([measurementsOf(control).blind, classifyStep({ key: K }, measurementsOf(control)).place], [[], LOCAL])
+    assert.ok(!placementFindings(control).findings.some((f) => f.key === PLACEMENT_UNMEASURED_KEY), '對照:有本機樣本 → 不列量不到')
+    assert.equal(classifyStep({ key: K }, measurementsOf([...real, merge('m1', { [K]: [5000] }, ci(1140))])).place, GITHUB, '對照:同一步實測 5000 秒 > 門檻 1140 → GitHub(判定真的看秒數)')
   })
   check('check-placement 實測來源:收據唯一的逐步秒數欄 stepSeconds → 帳本 ciCost.local.seconds;CI 那一輪讀同一筆 ciCost.after(ciCostSnapshot 的真實形狀);讀不到 = null(不當 0)', () => {
     // 收據:真的 buildReceipt 寫出來的 stepSeconds(拆成本包 / 跨包兩筆、hook 全套、SKIP、沒量到)

@@ -231,7 +231,7 @@ try {
 // 還原 v5 的 axe 那一句),「合回點」一句加派工前查手寫檔交集與交件前先合最新 HEAD,版本紀錄一列(BL-322;先縮過一次 −113)。實量在出處檔第 8 節。
 // 2026-12-16 placement 包合進整合分支 70e9ccac(govdocs v16 +476)後實量 81,560;規格核對必修 2 / 3(work-process.md 分工清單補兩項、
 // 合回點與依據 v17 那一行標「DS repo 專用」,+429)後實量 81,989,釘回實量(出處檔第 8 節)。
-// @value-source: governance/planning/2026-12-15-work-process-evidence-v17.md:103 「**開場固定載入上限 = 81989 bytes**」
+// @value-source: governance/planning/2026-12-15-work-process-evidence-v17.md:104 「**開場固定載入上限 = 81989 bytes**」
 const OPENING_FILES_MAX_BYTES = 81_989
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)

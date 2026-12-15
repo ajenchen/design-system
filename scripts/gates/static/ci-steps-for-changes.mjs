@@ -5,9 +5,9 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的那幾支(`npm run hooks:test -- test_x.sh`;改到共用 lib 或 registrations.json 就跑引用它的),全套只在 CI」 sha:70144a2a75b0
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「不算過也不默默略過」 sha:70144a2a75b0
  * @implements-reviewed 2026-12-15: 「本機檢查」v17 第二版拿掉「每支在最後一個 commit 跑一次」與「非瀏覽器全跑、瀏覽器只跑腳本」,改成先判有無 CI、
- * @implements-reviewed 2026-12-16: 「本機檢查」分工那一句的 DS repo 專用清單補「`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`」與「動到 ts 時 `npm run build:lib`」(協調者 12-15 22:55 做法;placement 規格核對必修 2);本檔引的四句一字未改,判定不用改
  *   「有 CI → 交件前本機只跑便宜而且只碰本包的」(--package 照 lib/check-placement.mjs 從實測算)、「無 CI → 本機跑完整檢查」(不帶 --package),
  *   加「量不到 ≠ 通過」(本檔 instrumentFailure / UNMEASURED、AUTO_PREP)與「前置它自己跑」;hook 那一句一字未改(判定不用改)
+ * @implements-reviewed 2026-12-16: 「本機檢查」分工那一句的 DS repo 專用清單補「`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`」與「動到 ts 時 `npm run build:lib`」(協調者 12-15 22:55 做法;placement 規格核對必修 2);本檔引的四句一字未改,判定不用改
  * @gate-contract
  *   保證: --fan-in(必過檢查 Verify 的判定):綠 ⇔ ci-scope 成功、輸出讀得懂,而且每個上游 job 要嘛 success、要嘛正好是 ci-scope 點名
  *         「依改動略過」而且結果真的是 skipped(逐個印理由);--full-suite(必過檢查 Full suite 的判定,BL-340 選項 B):mode = full 那一輪
@@ -70,7 +70,8 @@
  *                                                               uses: 簽出的資料夾)SKIP;每個 SKIP 寫理由、進收據的 skippedSteps(沒驗 ≠ 過)。不帶 --package = 完整收據:其餘全部跑。
  *                                                               --package(0.1.0-beta.167):每一筆照 scripts/lib/check-placement.mjs 判本機 / GitHub —— 輸入是合回點帳本的實測(--ledger=<檔> 換一份預覽)、
  *                                                               要不要瀏覽器、會不會跨包(lineCross / plan 的整步理由 / hook 全套);判 GitHub 的記成 SKIP「交 PR CI(--package)」。帳本沒有
- *                                                               可讀回的 CI → 全部本機(= 完整檢查)。收據的 stepSeconds 逐步記秒數(唯一一欄;下一個合回點的本機實測)、placement 記分工依據
+ *                                                               可讀回的 CI → 全部本機(= 完整檢查);有 CI 但秒數判不了(本機那一半沒有樣本 / 門檻量不到)→ 只看秒數的那幾步本機、
+ *                                                               瀏覽器與跨包照樣交 CI(placement.blind)。收據的 stepSeconds 逐步記秒數(唯一一欄;下一個合回點的本機實測)、placement 記分工依據
  *                                                               環境前提(ENV_PREREQS;probeLocalEnvironment 探一次、envPrereqNeeds 逐支腳本判):這台機器缺某步需要的前提
  *                                                              (stderr 被系統憑證訊息污染 / node_modules 是捷徑 / 缺 lock 對得上的 Playwright headless shell)→ 沒量到(UNMEASURED;有 CI 由 CI 判);前提成立照跑
  *                                                               hook 測試(BL-527;work-process.md「本機檢查」;selectHookSuites):ci.yml 的 npm run hooks:test(全套)本機改成只跑引用改到的檔的那幾支
@@ -87,7 +88,7 @@ import { dirname, join, normalize, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib/ci-job-names.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
-import { classifyStep, GITHUB, LOCAL, measurementsOf, PLACEMENT_LEDGER, stepKey } from '../../lib/check-placement.mjs'
+import { classifyStep, GITHUB, LOCAL, measurementsOf, PLACEMENT_BLIND, PLACEMENT_LEDGER, stepKey } from '../../lib/check-placement.mjs'
 import { formatSummary, TRUST_SETTINGS_NOISE } from '../../lib/output-summary.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -1652,7 +1653,7 @@ export function buildReceipt({ base, head, dirty, files, results, exitCode, mode
     ...(high.length ? { highLoad: high.map((r) => ({ step: label(r), load: r.load, cores: r.cores })) } : {}),
     // 唯一的逐步秒數欄(0.1.0-beta.167;只記真的跑了的 OK / FAIL):job = ci.yml 的 job 鍵、step = ci.yml 原步驟名(拆成幾筆時同一個名字),
     // 跨包那幾行 part「cross」、hook 測試全套 part「full」。合回點由 agent-token-readback --record --receipts 記進那一筆的 ciCost.local:
-    // check-placement 取它判本機 / GitHub(stepSecondsMap),defense-health localVsCiSteps 拿它對 CI 同一步的秒數
+    // check-placement 取它判本機 / GitHub(receiptSeconds),defense-health localVsCiSteps 拿它對 CI 同一步的秒數
     stepSeconds: results.filter((r) => ['OK', 'FAIL'].includes(r.status) && Number.isFinite(r.seconds)).map((r) => ({ job: r.job, step: r.ciStep ?? r.step, ...(r.part ? { part: r.part } : {}), seconds: r.seconds, status: r.status })),
     // 分工依據(讀了哪份合回點帳本、有沒有可讀回的 CI、門檻);沒讀帳本(舊呼叫)沒有這一欄
     ...(placement ? { placement } : {}),
@@ -1818,7 +1819,7 @@ if (isDirectRun(import.meta.url)) {
     const dirty = git('status', '--porcelain', '--untracked-files=no').trim() !== ''
     console.log(`改到的檔 ${files.length} 個 → 本機實跑 ${units.length} 步(CI 會跑、跟這些檔有關的${jobs ? `,限 job ${jobs.join(', ')}` : ''});HEAD ${git('rev-parse', 'HEAD').trim()}${dirty ? '(工作樹有未提交的改動)' : ''};日誌 ${logDir}`)
     const prep = [...new Set(units.filter((u) => !u.skip).flatMap((u) => u.prep))]
-    if (PACKAGE_ONLY) console.log(`本機 / GitHub 分工(--package,scripts/lib/check-placement.mjs;帳本 ${relative(ROOT, resolve(ledgerPath))}):${measurements.ciReadable ? `門檻 ${measurements.threshold?.seconds ?? '量不到'} 秒(依合回點 ${measurements.basis.join('、')});交 PR CI ${units.filter((u) => u.skip?.startsWith('交 PR CI(--package)')).length} 筆` : '沒有可讀回的 CI → 全部本機(完整檢查)'}`)
+    if (PACKAGE_ONLY) console.log(`本機 / GitHub 分工(--package,scripts/lib/check-placement.mjs;帳本 ${relative(ROOT, resolve(ledgerPath))}):${measurements.ciReadable ? `門檻 ${measurements.threshold ? `${measurements.threshold.seconds} 秒(依合回點 ${measurements.threshold.runs.map((r) => r.id).join('、')})` : '量不到'}${measurements.blind.length ? `;秒數判不了(${measurements.blind.map((code) => PLACEMENT_BLIND[code]?.label ?? code).join('、')})→ 只看秒數的步驟留本機` : ''};交 PR CI ${units.filter((u) => u.skip?.startsWith('交 PR CI(--package)')).length} 筆` : '沒有可讀回的 CI → 全部本機(完整檢查)'}`)
     if (prep.length) console.log(`前置:${prep.join(' / ')}(${AUTO_PREP.join('、')} 由執行器在第一個要它的步驟前自己跑;其餘 —— 裝依賴、裝 Chromium —— 要先做過,缺了記「沒量到」)`)
     if (!units.length) console.log('  (0 步 —— 沒有東西可跑;確認 --files / --base / --job。0 步不代表 CI 不會跑任何東西)')
     // BL-NEW-7:重檢查排隊(work-process.md「本機檢查」)。帶 --lock-dir(或環境變數 CI_STEPS_LOCK_DIR)= 自己拿同一台機器共用的 receipt 鎖,
@@ -1836,7 +1837,7 @@ if (isDirectRun(import.meta.url)) {
     const receiptPath = argValue('--receipt')
     if (receiptPath) {
       const full = (ref) => git('rev-parse', '--verify', `${ref}^{commit}`).trim()
-      const receipt = buildReceipt({ base: full(argValue('--base')), head: full(head ?? 'HEAD'), dirty: (!head && dirty) || Boolean(results.changedMidRun), files: files.length, results, exitCode, mode: PACKAGE_ONLY ? 'package' : 'full', placement: { ledger: relative(ROOT, resolve(ledgerPath)), ciReadable: measurements.ciReadable, thresholdSeconds: measurements.threshold?.seconds ?? null, basis: measurements.basis } })
+      const receipt = buildReceipt({ base: full(argValue('--base')), head: full(head ?? 'HEAD'), dirty: (!head && dirty) || Boolean(results.changedMidRun), files: files.length, results, exitCode, mode: PACKAGE_ONLY ? 'package' : 'full', placement: { ledger: relative(ROOT, resolve(ledgerPath)), ciReadable: measurements.ciReadable, thresholdSeconds: measurements.threshold?.seconds ?? null, basis: measurements.basis, blind: measurements.blind } })
       writeFileSync(resolve(receiptPath), `${JSON.stringify(receipt, null, 2)}\n`)
       console.log(`本機檢查收據:${resolve(receiptPath)}(fails=${receipt.fails}、exitCode=${receipt.exitCode}${receipt.dirty ? (results.changedMidRun ? `、跑到第 ${results.changedMidRun} 步時工作樹改了` : '、工作樹有未提交改動') + ' —— 這張收據交件會被拒收' : ''})→ 原樣放進共用檔草稿的 localChecks`)
     }

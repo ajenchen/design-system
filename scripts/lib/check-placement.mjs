@@ -21,17 +21,28 @@
 //   (2) 跨包:裁決的輸入超出本包改動 —— 掃整個 repo、對不出讀什麼、共用設定或 job 環境改了(整步重跑)、hook 測試要全套、
 //       讀各包只交草稿的共用檔(待辦正本、變更帳本、目標缺口表;合回時才套)、讀 Storybook 建置(每一包的 story 編成一份)
 //       —— 別包合進整合分支後裁決才定,在本包工作副本上算出來的是另一個裁決(ci-steps-for-changes lineCross / runnerUnits 算);
-//   (3) 沒有實測:沒有本機秒數(新加的 CI 步驟、從沒在本機跑過的)—— 沒有數字不放本機,免得新步驟因為沒人分類兩邊都不跑
-//       (GitHub 每輪照跑依改動選到的 job;合併前 exact head 全套由 scripts/lib/ci-full-suite.mjs classifyFullSuite 機器擋)。
-// 門檻(秒)= 最近 PLACEMENT_WINDOW 個有實測的合回點裡,合回後第一次跑的那一輪 CI 的牆鐘中位數(第一個 job 建立到最後一個
-// job 結束,含排隊)= 一包合進整合分支後真的要等的那一輪;只重跑紅的那一次(attempt ≥ 2)不算。合回點帳本那一欄本來就只記合回點那一輪,
-// main 推送與合併前 exact head 全套那幾輪不在帳本,不必另外篩。
-// 本機秒數 = 同一批合回點裡,各張收據那一步的實跑秒數(收據 stepSeconds → 帳本 ciCost.local.seconds)的中位數;一輪負載高(0.1.0-beta.166 負載 40–150)的樣本
-// 不會單獨把一步翻邊,要連續兩個合回點都慢才翻 —— 窗取 3 的理由。
+//   (3) 沒有實測:本機那一半有實測、只是這一步沒有本機秒數(新加的 CI 步驟、從沒在本機跑過的)—— 沒有數字不放本機,免得新步驟
+//       因為沒人分類兩邊都不跑(GitHub 每輪照跑依改動選到的 job;合併前 exact head 全套由 scripts/lib/ci-full-suite.mjs classifyFullSuite 機器擋)。
+//   秒數判不了(有可讀回的 CI,但本機那一半一個樣本都沒有 —— 例:合回點都只記 CI 讀數、沒帶收據;或門檻量不到 —— 有 CI 讀回的合回點
+//   都只記到重跑那一輪)→ 只看秒數的步驟不改判,照現行在本機跑;(1)(2) 不看秒數,照上面交 GitHub。防線健康另列一項量不到
+//  (鍵 PLACEMENT_UNMEASURED_KEY;meta-patterns M37 第八種形狀:沒量到 ≠ 沒發生,不得當成「沒有實測 → GitHub」整批改判)。
+// 兩半各自取窗(0.1.0-beta.167 placement 規格核對必修 5:協調者每個合回點都記、多半只有 CI 讀數,不得把本機樣本擠出窗):
+// 門檻(秒)= 最近 PLACEMENT_WINDOW 個有「合回後第一次跑的那一輪 CI」讀回的合回點的牆鐘中位數(第一個 job 建立到最後一個
+// job 結束,含排隊)= 一包合進整合分支後真的要等的那一輪;只重跑紅的那一次(attempt ≥ 2)不算、也不佔窗。合回點帳本那一欄本來就只記
+// 合回點那一輪,main 推送與合併前 exact head 全套那幾輪不在帳本,不必另外篩。
+// 本機秒數 = 每一步各取最近 PLACEMENT_WINDOW 個「有這一步本機實測」的合回點,各張收據那一步的實跑秒數(收據 stepSeconds → 帳本
+// ciCost.local.seconds)的中位數。只有 CI 讀數的合回點不佔窗;--package 交 CI 的那一步收據不記秒數(SKIP),沿用它最後幾次的實測
+// (門檻每個合回點重算,它照新門檻判,不因為交了 CI 就變成「沒有實測」)。一輪負載高(0.1.0-beta.166 負載 40–150)的樣本
+// 不會單獨把一步翻邊,要連續兩個合回點都慢才翻 —— 窗取 3 的理由。從沒在本機跑過的步驟,新樣本只來自收據有它的合回點
+// (完整收據 = 不帶 --package 跑的那一張,能跑的都記;記合回點時 agent-token-readback --record --receipts 帶上)。
 // 準備(setup:dependencies、build:lib)不算進單步秒數:每個工作副本做一次、本機所有檢查共用(tsc 本身就要),不是哪一步的代價。
-// 重判:defense-health 拿「不含最新一筆」與「含最新一筆」各算一次,有實測的步驟本機 / GitHub 換邊就列出哪一步、從哪邊到哪邊、依據的數字。
+// 重判:defense-health 拿「不含最新一筆」與「含最新一筆」各算一次,有實測的步驟本機 / GitHub 換邊就列出哪一步、從哪邊到哪邊、依據的數字;
+// 不看單步秒數的兩類(沒有本機實測的步驟、要瀏覽器 / 跨包的步驟)整類換邊也列一列(改判清單不只看有本機秒數的步驟);秒數判不了另列量不到。
 
-/** 門檻與本機秒數取最近幾個有實測的合回點(中位數;1 個也算;0 個 = 沒有可讀回的 CI → 全部本機) */
+/**
+ * 窗的大小(中位數;1 個也算):有沒有可讀回的 CI 看最近幾個有實測的合回點(0 個有 CI 讀回 = 全部本機);門檻看最近幾個有合回後
+ * 第一輪 CI 讀回的合回點;每一步的本機秒數看最近幾個有那一步本機實測的合回點
+ */
 export const PLACEMENT_WINDOW = 3
 /** 合回點帳本(= scripts/lib/defense-health.mjs 的 MERGE_POINT_LEDGER;不 import 它,免得把防線健康整串拉進 ci-steps 的閉包 —— 測試比對同一字串) */
 export const PLACEMENT_LEDGER = 'governance/merge-points/ledger.json'
@@ -110,26 +121,50 @@ const localOf = (m) => {
   const seconds = m?.[LEDGER_FIELD]?.local?.seconds
   return seconds && !localSecondsProblems(seconds).length ? seconds : null
 }
+/** 合回後第一次跑的那一輪(門檻只取它 = 一包合進整合分支後真的要等的那一輪;只重跑紅的那一次 attempt ≥ 2 不是)*/
+const firstRound = (m) => {
+  const ci = ledgerCiRound(m)
+  return ci && (ci.attempt ?? 1) === 1 ? ci : null
+}
 /** 一筆合回點有沒有實測(本機那一半有秒數,或有 CI 那一輪的讀數) */
 const measured = (m) => Boolean((localOf(m) && Object.keys(localOf(m)).length) || ledgerCiRound(m))
 /**
- * 純函式:合回點帳本的 merges → 現行實測:門檻(最近 window 個有實測的合回點的 CI 牆鐘中位數)與每步本機秒數(同一批的中位數)。
- * 沒有任何一筆 → threshold null(量不到)、local 空、ciReadable false。
+ * 有可讀回的 CI、但秒數判不了的原因(measurementsOf 的 blind 記代號)。label = 給人看的短句;detail = 為什麼;fix = 補上讀數的做法。
+ * 判不了時只看秒數的步驟不改判、照現行在本機跑,placementFindings 列一項量不到(PLACEMENT_UNMEASURED_KEY)。
+ */
+export const PLACEMENT_BLIND = Object.freeze({
+  threshold: { label: '門檻量不到', detail: '帳本裡有 CI 讀回的合回點都只記到重跑紅的那一輪(attempt ≥ 2),沒有合回後第一次跑的那一輪', fix: '下一個合回點記到合回後第一次跑的那一輪(agent-token-readback --record --ci-run)' },
+  local: { label: '本機那一半沒有實測', detail: '合回點帳本沒有任何一筆 ciCost.local.seconds(記合回點都沒帶 --receipts,或帶的收據沒有 stepSeconds)', fix: '任一個合回點記帳時帶 --receipts=<ci-steps-for-changes --run --receipt 寫的收據>(有 stepSeconds 的;不帶 --package 的完整收據記得最全)' },
+})
+/**
+ * 純函式:合回點帳本的 merges → 現行實測。兩半各自取窗(本機樣本不被只有 CI 讀數的合回點擠出窗,反之亦然):
+ *   ciReadable  最近 window 個有實測的合回點裡至少一個有 CI 讀回(讀回停了 window 個合回點 → false → 全部本機)
+ *   threshold   最近 window 個有合回後第一輪 CI 讀回的合回點的牆鐘中位數(沒有 = null)
+ *   local       每一步各取最近 window 個有這一步本機實測的合回點的樣本中位數(Map 鍵 → { seconds, samples, from: [合回點代號] })
+ *   blind       有可讀回的 CI 但秒數判不了的原因代號(PLACEMENT_BLIND 的鍵;沒有可讀回的 CI 時恆為空 —— 那時全部本機,不靠秒數)
+ * 沒有任何一筆 → threshold null、local 空、ciReadable false、blind 空。
  */
 export function measurementsOf(merges, { window = PLACEMENT_WINDOW } = {}) {
-  const recent = (Array.isArray(merges) ? merges : []).filter(measured).slice(-window)
-  // 門檻只取合回後第一次跑的那一輪 = 一包合進整合分支後真的要等的那一輪(只重跑紅的那一次不是)
-  const rounds = recent.map((m) => ({ id: m.id, ci: ledgerCiRound(m) })).filter(({ ci }) => ci && (ci.attempt ?? 1) === 1)
-  const walls = rounds.map(({ ci }) => ci.wallSeconds)
-  const lists = new Map()
-  for (const m of recent) for (const [key, list] of Object.entries(localOf(m) ?? {})) lists.set(key, [...(lists.get(key) ?? []), ...list])
-  return {
-    basis: recent.map((m) => m.id),
-    ciReadable: recent.some((m) => ledgerCiRound(m) !== null),
-    threshold: walls.length ? { seconds: median(walls), runs: rounds.map(({ id, ci }) => ({ id, runId: ci.runId, wallSeconds: ci.wallSeconds })) } : null,
-    local: new Map([...lists].map(([key, list]) => [key, { seconds: median(list), samples: list.length }])),
-  }
+  const all = Array.isArray(merges) ? merges : []
+  const recent = all.filter(measured).slice(-window)
+  const ciReadable = recent.some((m) => ledgerCiRound(m) !== null)
+  const rounds = all.map((m) => ({ id: m.id, ci: firstRound(m) })).filter(({ ci }) => ci).slice(-window)
+  const perStep = new Map()
+  for (const m of all) for (const [key, list] of Object.entries(localOf(m) ?? {})) perStep.set(key, [...(perStep.get(key) ?? []), { id: m.id, list }])
+  const local = new Map([...perStep].map(([key, rows]) => {
+    const last = rows.slice(-window)
+    const samples = last.flatMap((row) => row.list)
+    return [key, { seconds: median(samples), samples: samples.length, from: last.map((row) => row.id) }]
+  }))
+  const threshold = rounds.length ? { seconds: median(rounds.map(({ ci }) => ci.wallSeconds)), runs: rounds.map(({ id, ci }) => ({ id, runId: ci.runId, wallSeconds: ci.wallSeconds })) } : null
+  const blind = ciReadable ? [...(threshold ? [] : ['threshold']), ...(local.size ? [] : ['local'])] : []
+  return { basis: recent.map((m) => m.id), ciReadable, threshold, local, blind }
 }
+const blindText = (blind) => blind.map((code) => PLACEMENT_BLIND[code]?.label ?? code).join('、')
+
+export const PLACEMENT_FINDING_PREFIX = 'defense-health/check-placement/'
+/** 秒數判不了那一項發現的鍵(固定一個,不帶合回點代號:補上讀數前每個合回點都是同一件事) */
+export const PLACEMENT_UNMEASURED_KEY = `${PLACEMENT_FINDING_PREFIX}unmeasured`
 
 /**
  * 純函式:判一步(或一步裡的幾行)放哪邊。input:
@@ -137,38 +172,47 @@ export function measurementsOf(merges, { window = PLACEMENT_WINDOW } = {}) {
  *   ciOnly         要瀏覽器 / 只在 CI 才有的行、環境或簽出的說明(沒有 = null)
  *   crossPackage   跨包的說明(沒有 = null)
  * measurements = measurementsOf 的結果(沒有 = 沒有可讀回的 CI)。
+ * 有可讀回的 CI 但秒數判不了(measurements.blind)→ 只看秒數的那一步留本機(量不到不改判);(1)(2) 不看秒數,照樣交 GitHub。
  * 回 { place, why }(why 寫明依據的數字)。
  */
 export function classifyStep({ key, ciOnly = null, crossPackage = null }, measurements) {
   if (!measurements?.ciReadable) return { place: LOCAL, why: '沒有可讀回的 CI(合回點帳本最近沒有整合分支 CI 的讀回)—— 照現行在本機跑完整檢查' }
   if (ciOnly) return { place: GITHUB, why: `要瀏覽器或只在 CI 才有:${ciOnly}` }
   if (crossPackage) return { place: GITHUB, why: `跨包(輸入超出本包改動):${crossPackage}` }
-  const local = measurements?.local?.get(key) ?? null
+  const threshold = measurements.threshold
+  const blind = [...(measurements.blind ?? []), ...(threshold && Number.isFinite(threshold.seconds) ? [] : ['threshold'])].filter((code, i, list) => list.indexOf(code) === i)
+  if (blind.length) return { place: LOCAL, why: `有可讀回的 CI,但秒數判不了(${blindText(blind)})—— 量不到不改判,照現行在本機跑;防線健康列 ${PLACEMENT_UNMEASURED_KEY}` }
+  const local = measurements.local?.get(key) ?? null
   if (!local || !Number.isFinite(local.seconds)) return { place: GITHUB, why: '沒有本機實測秒數(新步驟或從沒在本機跑過)—— 沒有數字不放本機' }
-  const threshold = measurements?.threshold
-  if (!threshold || !Number.isFinite(threshold.seconds)) return { place: GITHUB, why: '門檻量不到(有 CI 讀回,但最近沒有合回後第一次跑的一輪)—— 沒有數字不放本機' }
   const cost = local.seconds
-  const basis = `本機 ${cost} 秒(${local.samples} 個樣本中位數)、門檻 ${threshold.seconds} 秒(CI ${threshold.runs.map((r) => `run ${r.runId} ${r.wallSeconds} 秒`).join('、')} 的中位數)`
+  const basis = `本機 ${cost} 秒(${local.samples} 個樣本中位數${local.from?.length ? `,合回點 ${local.from.join('、')}` : ''})、門檻 ${threshold.seconds} 秒(CI ${threshold.runs.map((r) => `run ${r.runId} ${r.wallSeconds} 秒`).join('、')} 的中位數)`
   return cost <= threshold.seconds ? { place: LOCAL, why: `本機先拿到裁決:${basis}` } : { place: GITHUB, why: `GitHub 先拿到裁決:${basis}` }
 }
 
+/** 一份實測的狀態(重判前後各記一份;describe 用) */
+const stateOf = (measurements, seconds = null) => ({ seconds, threshold: measurements.threshold?.seconds ?? null, ciReadable: Boolean(measurements.ciReadable), blind: [...(measurements.blind ?? [])] })
+
 /**
- * 純函式:只看數字的判定(有本機秒數的步驟;靜態屬性 —— 瀏覽器、跨包 —— 不隨實測變,不在重判範圍)→ Map(鍵 → { place, seconds })。
+ * 純函式:只看數字的判定(有本機秒數的步驟)→ Map(鍵 → { place, seconds, threshold, ciReadable, blind })。判定就是 classifyStep(不另寫一份)。
  */
 export function timeVerdicts(measurements) {
   const out = new Map()
-  for (const [key, local] of measurements?.local ?? []) {
-    const t = measurements.threshold?.seconds
-    const place = !measurements.ciReadable || (Number.isFinite(t) && local.seconds <= t) ? LOCAL : GITHUB
-    out.set(key, { place, seconds: local.seconds, threshold: Number.isFinite(t) ? t : null, ciReadable: Boolean(measurements.ciReadable) })
-  }
+  for (const [key, local] of measurements?.local ?? []) out.set(key, { place: classifyStep({ key }, measurements).place, ...stateOf(measurements, local.seconds) })
   return out
 }
 
-export const PLACEMENT_FINDING_PREFIX = 'defense-health/check-placement/'
 /**
- * 純函式(defense-health 用):最新一筆有實測的合回點加進來之後,哪些步驟換邊 → 一項發現(鍵帶那個合回點代號)。
- * 前一次 = 不含最新那一筆的 measurementsOf;新出現實測的步驟算「GitHub(沒有實測)→ 本機 / GitHub」。沒有任何實測 → 沒有發現。
+ * 不看單步秒數的兩類,重判時整類列一列(規格核對必修 5:改判清單不只看有本機秒數的步驟)。probe = 丟給 classifyStep 的代表輸入
+ *(鍵用 Symbol,保證不在任何實測裡 = 沒有本機實測)。
+ */
+const STEP_CLASSES = Object.freeze([
+  { key: '沒有本機實測的步驟(整類)', probe: { key: Symbol('沒有本機實測') } },
+  { key: '要瀏覽器 / 只在 CI / 跨包的步驟(整類)', probe: { key: Symbol('不看秒數'), crossPackage: '跨包' } },
+])
+/**
+ * 純函式(defense-health 用):最新一筆有實測的合回點加進來之後,哪些步驟換邊 → 一項發現(鍵帶那個合回點代號);
+ * 有可讀回的 CI 但秒數判不了 → 另一項量不到(PLACEMENT_UNMEASURED_KEY)。
+ * 前一次 = 不含最新那一筆的 measurementsOf;新出現實測的步驟的前一次 = 那時「沒有本機實測的步驟」的判定。沒有任何實測 → 沒有發現。
  */
 export function placementFindings(merges, { window = PLACEMENT_WINDOW } = {}) {
   const withData = (Array.isArray(merges) ? merges : []).filter(measured)
@@ -180,12 +224,24 @@ export function placementFindings(merges, { window = PLACEMENT_WINDOW } = {}) {
   const after = timeVerdicts(now)
   const changes = []
   for (const [key, next] of after) {
-    // 前一次沒有這一步的實測:有可讀回的 CI 時它在 GitHub(沒有數字不放本機),沒有時全部本機
-    const prev = before.get(key) ?? { place: prior.ciReadable ? GITHUB : LOCAL, seconds: null, threshold: prior.threshold?.seconds ?? null, ciReadable: prior.ciReadable }
+    const prev = before.get(key) ?? { place: classifyStep(STEP_CLASSES[0].probe, prior).place, ...stateOf(prior) }
     if (prev.place !== next.place) changes.push({ key, from: prev.place, to: next.place, before: prev, after: next })
   }
-  const describe = (c) => `${c.key}:${PLACE_LABEL[c.from]} → ${PLACE_LABEL[c.to]}(本機 ${c.before.seconds ?? '沒有實測'} → ${c.after.seconds} 秒;門檻 ${c.before.threshold ?? '量不到'} → ${c.after.threshold ?? '量不到'} 秒${c.before.ciReadable === c.after.ciReadable ? '' : `;可讀回的 CI ${c.before.ciReadable ? '有' : '沒有'} → ${c.after.ciReadable ? '有' : '沒有'}`})`
-  const findings = changes.length ? [{ kind: 'check-placement', key: `${PLACEMENT_FINDING_PREFIX}${latest.id}`, detail: `本機 / GitHub 分工依合回點「${latest.id}」的實測改判 ${changes.length} 步(只列出,規則文字由下一版照實測落地):${changes.map(describe).join(';')}` }] : []
+  for (const { key, probe } of STEP_CLASSES) {
+    const from = classifyStep(probe, prior).place
+    const to = classifyStep(probe, now).place
+    if (from !== to) changes.push({ key, from, to, group: true, before: { place: from, ...stateOf(prior) }, after: { place: to, ...stateOf(now) } })
+  }
+  const state = (v) => `${v.ciReadable ? '有' : '沒有'}可讀回的 CI${v.blind.length ? `、秒數判不了(${blindText(v.blind)})` : ''}`
+  const ciChange = (c) => (c.before.ciReadable === c.after.ciReadable ? '' : `;可讀回的 CI ${c.before.ciReadable ? '有' : '沒有'} → ${c.after.ciReadable ? '有' : '沒有'}`)
+  const blindChange = (c) => (blindText(c.before.blind) === blindText(c.after.blind) ? '' : `;秒數判不了 ${blindText(c.before.blind) || '無'} → ${blindText(c.after.blind) || '無'}`)
+  const describe = (c) => (c.group
+    ? `${c.key}:${PLACE_LABEL[c.from]} → ${PLACE_LABEL[c.to]}(${state(c.before)} → ${state(c.after)})`
+    : `${c.key}:${PLACE_LABEL[c.from]} → ${PLACE_LABEL[c.to]}(本機 ${c.before.seconds ?? '沒有實測'} → ${c.after.seconds} 秒;門檻 ${c.before.threshold ?? '量不到'} → ${c.after.threshold ?? '量不到'} 秒${ciChange(c)}${blindChange(c)})`)
+  const findings = changes.length ? [{ kind: 'check-placement', key: `${PLACEMENT_FINDING_PREFIX}${latest.id}`, detail: `本機 / GitHub 分工依合回點「${latest.id}」的實測改判 ${changes.length} 項(只列出,規則文字由下一版照實測落地):${changes.map(describe).join(';')}` }] : []
+  if (now.blind.length) {
+    findings.push({ kind: 'unmeasured', key: PLACEMENT_UNMEASURED_KEY, detail: `本機 / GitHub 分工量不到(lib/check-placement.mjs;帳本到合回點「${latest.id}」):有可讀回的 CI,但${now.blind.map((code) => `${PLACEMENT_BLIND[code].label} —— ${PLACEMENT_BLIND[code].detail};補法:${PLACEMENT_BLIND[code].fix}`).join(';')}。判不了的這段時間只看秒數的步驟不改判、照現行在本機跑,要瀏覽器 / 跨包的照規則交 GitHub(沒量到 ≠ 沒發生,不當成「沒有實測 → GitHub」)` })
+  }
   return { changes, findings, latest: latest.id, now }
 }
 
