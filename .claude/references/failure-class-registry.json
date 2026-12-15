@@ -2663,6 +2663,10 @@
     "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
    }
   },
+  "scripts/lib/defense-health.mjs#FROZEN_LIST_EXEMPT": {
+    "kind": "record",
+    "why": "凍結名單判定的設定(哪一份凍結檔的哪個欄位不算只准縮),不是欠債名單:goal-coverage.json 的 goals 是 user 的長期目標句,會隨 user 說新的目標增加,管它的是 goalLimit 上限與取代不刪除(goalsHealth:超過上限 → /knowledge-prune 整理 goals 到期、拿掉一列或調高上限 → 要點名)"
+  },
   "scripts/lib/defense-health.mjs#FROZEN_LIST_FILES": {
    "kind": "record",
    "why": "防線健康拿來比 origin/main 是否變長的凍結名單檔清單(讀者設定),不是待清的欠債"

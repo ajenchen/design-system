@@ -34,6 +34,7 @@ export const quoteKey = (text) => String(text ?? '').replace(/⏎/g, '').replace
  * 理由:「照你建議」「可以」這種短句會是很多則訊息的子字串,拿子字串比會把「另一則長訊息裡剛好有這幾個字」當成對過;
  * 未登記清單若連「好」「繼續」都列,協調者要逐則判的量會被淹掉(BL-314 規格核對 2026-12-15 M1 / 順手項)。
  */
+// @value-source: governance/backlog/README.md:34 「拿掉空白後不到 8 字的與純確認詞不列」
 export const QUOTE_MIN_CHARS = 8
 const keyMatches = (promptKey, key) => (key.length >= QUOTE_MIN_CHARS ? promptKey.includes(key) : promptKey === key)
 
@@ -187,6 +188,37 @@ export function unjudgedPrompts(prompts, doc, policy = loadConsentPolicy()) {
     seen.add(key)
     if (registered.some((k) => mutual(key, k)) || nonTask.some((k) => mutual(key, k))) continue
     out.push({ at: prompt.at, text: prompt.text })
+  }
+  return out
+}
+
+// ── 每則也要判過是不是長期目標(2026-12-15 user「確保最佳實務且目標囊括我所有原話的目標，如果我原話合理的話」)─────────────
+// 登記了(unjudgedPrompts 不列)還不夠:對到的登記(source / userHold / nonTaskPrompts)至少一筆要寫 goal
+//("goal-<n>" = 收進 governance/backlog/goal-coverage.json goals 那一列;false = 不是長期目標;{ notTaken } = 是目標的話、但不收的理由)。
+// parts.userQuote 是舊項合併時帶進來的字串,不能寫 goal —— 只對到它的那則照樣列出(要另在 source / nonTaskPrompts 判)。
+
+/**
+ * 一批 user 訊息裡,登記了、但對到的登記都沒判是不是長期目標的那幾則。沒登記的不在這裡(unjudgedPrompts 列)。
+ * 回傳 [{ at, text, matches: ['BL-xxx source[n]' | 'BL-xxx userHold' | 'BL-xxx parts' | 'nonTaskPrompts'] }]。
+ */
+export function goalUnjudgedPrompts(prompts, doc, policy = loadConsentPolicy()) {
+  const registrations = []
+  for (const item of doc.items || []) {
+    ;(item.source || []).forEach((source, index) => registrations.push({ key: quoteKey(source.quote), judged: 'goal' in source, where: `${item.id} source[${index}]` }))
+    if (item.userHold) registrations.push({ key: quoteKey(item.userHold.quote), judged: 'goal' in item.userHold, where: `${item.id} userHold` })
+    for (const part of item.parts || []) if (part.userQuote) registrations.push({ key: quoteKey(part.userQuote), judged: false, where: `${item.id} parts` })
+  }
+  for (const mark of doc.nonTaskPrompts || []) registrations.push({ key: quoteKey(mark.quote), judged: 'goal' in mark, where: 'nonTaskPrompts' })
+  const seen = new Set()
+  const out = []
+  for (const prompt of prompts) {
+    if (prompt.kind !== 'user') continue
+    const key = quoteKey(prompt.text)
+    if (key.length < QUOTE_MIN_CHARS || seen.has(key) || isAcknowledgementOnly(prompt.text, policy)) continue
+    seen.add(key)
+    const matches = registrations.filter((entry) => entry.key && mutual(key, entry.key))
+    if (!matches.length || matches.some((entry) => entry.judged)) continue
+    out.push({ at: prompt.at, text: prompt.text, matches: [...new Set(matches.map((entry) => entry.where))] })
   }
   return out
 }

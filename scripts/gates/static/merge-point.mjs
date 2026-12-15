@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿;交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。」 sha:b87c40aee625
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿;交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。」 sha:ff9246263ef9
  * @implements-reviewed 2026-12-09: 「合回點」v14 把「CI 每個 PR 都跑全套」改成「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」(BL-340);本檔負責的共用檔草稿那一段沒變,判定不用改
  * @implements-reviewed 2026-12-11: 「合回點」v15 只在每版目標覆蓋核對那一段加「另逐塊比組成欄(`components`)與規劃原句,找掉了與沒手段的組成,最大的排第一」(BL-421);本檔負責的共用檔草稿那一段沒變,判定不改。
+ * @implements-reviewed 2026-12-15: 「合回點」v16 在共用檔那一段後加「本包搬動被引用段落時,同一個 commit 更新指向它的落地處」的例外,並加包 × 目標表;本檔同一個 PR 改了判定(itemsDirectEditProblems 分得出搬段落那一種、--apply-landing 只套搬過的、--apply 印並寫包 × 目標表)與配對測試(--selftest (g) 段兩面)
  * @gate-contract
  *   保證: (a) 各包的共用檔草稿只收 scripts/schemas/shared-drafts.schema.json 那一套形狀,不認得的欄位在實作者交件時(--check-draft)就拒收;
  *         套用前在記憶體裡套完、跑過與正式檢查同一套判定(待辦正本 schema 與規則、帳本形狀、帳本 backlog ↔ 正本、目標缺口表、逐句覆蓋),
@@ -20,15 +21,21 @@
  *         (不到 8 字與純確認詞除外)沒登記進正本任何 source / userHold、也沒標 nonTaskPrompts → 紅並列全句;紀錄不在本機寫 quotesUnverified 才收;
  *         草稿動到的覆蓋表列(整張取代時內容有變或新加的)reason(split 每一段)要有一段「…」逐字在對應的 source[n](coverageReasonProblems);
  *         (f) --apply-landing(BL-NEW-1):實作者只把草稿裡已落地列 / 段的 landed(at / anchor)套進工作樹的 items.json,其餘欄位不動;
- *         套完新的落地處要驗得過(同 backlog.mjs quoteCoverageProblems)才寫,驗不過一個字都不寫 —— 檢查本身不放寬
+ *         套完新的落地處要驗得過(同 backlog.mjs quoteCoverageProblems)才寫,驗不過一個字都不寫 —— 檢查本身不放寬;
+ *         只限本包搬動了被引用的段落(舊落地處的句子已不在原檔;work-process.md「合回點」共用檔例外),沒搬 → 不套、只交草稿
+ *         (g) 草稿三欄 goalAlignment / consumerImpact / basis、新項同族、正本直接改只認搬段落那一種、包 × 目標表(見下方「草稿規則」)
  *   紅: --selftest 對真實正本與合成草稿、臨時 git repo 逐一造出 b162 合回點實際踩到的形狀(askUser: false、帳本寫未結的編號、
  *       noVisibleChange 只剩 reason、不認得的欄位、整份 JSON.stringify 重寫帳本)與 b161 的整份取 :2(5555f083 那一型),每一種都必須紅並指名;
  *       合成的本機對話紀錄:原話改一個字 / 只在 AI 回覆裡 / 只在子代理派工單裡 / 轉述沒寫明 / 量不到又沒寫理由 / 短句只是長訊息的子字串 → 紅並指名那一項;
  *       user 的一則訊息沒登記也沒標非任務、非任務標記只寫短句、指名的 session 紀錄不在本機又沒理由、manifest 沒寫 sessions → 紅(或用法錯);
  *       真實正本一項的覆蓋表動到一列(split 一段)理由沒引原話、引的字多一個 → 紅並指名那一列 / 那一段;
- *       臨時 git repo:錨點搬到新檔、正本沒跟上 → 覆蓋表檢查紅;錨點真的被刪(新檔沒有那段字)、新檔沒 git add → --apply-landing 不寫、檢查照紅
+ *       臨時 git repo:錨點搬到新檔、正本沒跟上 → 覆蓋表檢查紅;錨點真的被刪(新檔沒有那段字)、新檔沒 git add → --apply-landing 不寫、檢查照紅;
+ *       (g) goalAlignment 缺列 / 多列 / 被取代的句 / 重複 / verdict 不在四種 / 部分沒 item / 錨點函式不在或驗不過;basis 沒寫 / a 不到 3 個網址 /
+ *       b 只有 檔:行 / c 沒寫 AI 推導或沒指到項;consumerImpact 碰到會發布的檔沒寫 / 少一種環境 / 列了沒改到的檔;新項跟未結項或別包新項碰到同一支檔
+ *       沒寫 familyOf / notFamily;正本直接改了落地處以外、或舊落地處的檔沒動;同一個目標兩包指到不同項;全大寫 _PLACEHOLDER → 紅並指名
  *   綠: 合格草稿套用後各檢查與套用前相同、重跑不再改動;目標缺口表的佔號跟著換;逐塊解衝突、生成檔整份取一邊、另一邊只改在衝突塊裡
- *       都必須綠;原話逐字在 user 親口那一則(換行寫成 ⏎ 也算)、轉述有寫明、量不到有理由 → 綠。判定只讀 repo 檔案、git 物件與
+ *       都必須綠;原話逐字在 user 親口那一則(換行寫成 ⏎ 也算)、轉述有寫明、量不到有理由 → 綠;familyOf 併進那一項不另開、
+ *       別包佔號取號後併進去、doneRef「這一版」換成版號、搬段落一起改的落地處不算違規 → 綠。判定只讀 repo 檔案、git 物件與
  *       (d) 指名的本機對話紀錄,不看時間與網路,重跑結果相同
  */
 // merge-point.mjs —— 多包工作「合回點」的工具(packages/design-system/ds-canonical/rules/work-process.md「合回點」;BL-321)。
@@ -76,7 +83,25 @@
 //   - 可重跑:evidence / source 已有的不重加;新項若正本已有同 rootCause 且同標題 → 視為已套過、沿用那個號;帳本整條相同不重加,
 //     同 id 內容不同 → 以草稿取代並印出。
 //   - 草稿裡還有 <填入 …> / <合回當下 …> / <CI run …> 這類待填字樣、或沒換掉的佔號 → 停。
-
+//   - 新登記的 user 原話(sourceAdd / newItems 的 source 與 userHold / nonTaskPrompts)每一則都要判是不是長期目標(goal):
+//     "G<n>"(進了 goal-coverage.json goals 那一列,那一列的 from / alsoFrom 要列這一則;一則含好幾句寫陣列)/ false(不是長期目標)/
+//     { notTaken: "<理由>" }(是目標的話、但不收進 goals 的理由);舊的原話要補判用 sourceGoal。沒判 → 停(goalJudgementProblem)。
+//   - 草稿三欄(work-process.md「每一包」第 1 點;形狀 scripts/schemas/shared-drafts.schema.json;交件與合回同一套 draftAlignmentProblems):
+//     goalAlignment = goals 裡合理 / 部分合理、沒被取代的每一句恰好一列 { goal, verdict: 滿足|部分|違反|不適用, ref, item };缺列、多列、重複 → 停;
+//       ref 寫了 檔 「逐字句」 就當錨點驗(cites 的 scripts/lib/anchored-ref.mjs;那支不在 = 量不到 → 停);部分 / 違反要 item 指到項。
+//     consumerImpact = 這一包改到的檔裡會隨套件發給使用端的(packages/design-system/package.json 的 files 欄,加 npm 一律打包的
+//       package.json / README / LICENSE)逐檔一列 { file, github, noGithub, npmOnly, verify };碰到卻沒寫 → 停並指名檔案,沒碰到 → 不要求
+//       (改到的檔 = localChecks 的 base..head)。
+//     basis = 主要設計決策 { decision, kind: a|b|c, ref }:a ≥ 3 個一手來源網址 / b DS 既有正本錨點 / c「AI 推導」+ 指到補來源的項。
+//   - 新項同族(holistic S3:比碰到的檔的交集,不比 rootCause 字串):跟未結項或別份草稿的新項碰到同一批檔 → familyOf(正本未結項 BL-###,
+//     或同族還沒有號碼時別包草稿的 <包名>:BL-NEW-<n>;合回時不另開,併成那一項的證據與原話)或 notFamily: "<理由>"(只留合回紀錄);沒寫 → 停。
+//   - 共用檔只交草稿的例外(work-process.md「合回點」):這一包的差異改了 items.json,只有「覆蓋表已落地那一列的 at / anchor 改了、
+//     舊落地處的檔這一包也動了(段落搬走)」算例外;其餘直接改正本 → 停(itemsDirectEditProblems)。
+//   - doneRef 可寫「這一版」,--apply 換成 manifest 的版號(holistic S14);待填字樣另含全大寫 _PLACEHOLDER 結尾的記號,
+//     這一包改到的 governance/planning/*.md 也掃(holistic S7)。
+//   - 目標缺口表手段的引用換成錨點只交草稿 meansRefReplace(cites 的 anchorFromLine 一次性遷移),合回點套。
+//   - --apply 另把各包的 goalAlignment 彙成包 × 目標表(alignmentTable):印出、寫進 governance/merge-points/ledger.json 的 alignments
+//     (一版一筆;防線健康讀 basis c 與使用端量不到);同一個目標兩包以上指到不同項 → 停(先收成一份)。
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
@@ -84,19 +109,31 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 import Ajv2020 from 'ajv/dist/2020.js'
-import { GOAL_COVERAGE_PATH, GOAL_COVERAGE_SCHEMA_PATH, ITEMS_PATH, SCHEMA_PATH, coverageReasonProblems, goalCoverageProblems, ledgerBacklogProblems, quoteCoverageProblems, validateBacklog } from '../../generators/backlog.mjs'
+import { minimatch } from 'minimatch'
+import { GOAL_COVERAGE_PATH, GOAL_COVERAGE_SCHEMA_PATH, ITEMS_PATH, SCHEMA_PATH, coverageReasonProblems, goalCoverageProblems, goalIsActive, ledgerBacklogProblems, quoteCoverageProblems, validateBacklog } from '../../generators/backlog.mjs'
 import { ledgerShapeProblems } from '../../../packages/design-system/tools/changes/ledger.mjs'
 import { LEDGER_PATH, formatLedgerText, lastReleaseLayoutProblems, replaceLastRelease } from '../../lib/ledger-layout.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
-import { QUOTE_MIN_CHARS, findSessionTranscripts, humanPromptsOfTranscript, quoteKey, transcriptRoots as defaultTranscriptRoots, unjudgedPrompts, verifyQuotesAgainstTranscripts } from '../../lib/user-prompt-quotes.mjs'
+import { QUOTE_MIN_CHARS, findSessionTranscripts, goalUnjudgedPrompts, humanPromptsOfTranscript, quoteKey, transcriptRoots as defaultTranscriptRoots, unjudgedPrompts, verifyQuotesAgainstTranscripts } from '../../lib/user-prompt-quotes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const DRAFT_SCHEMA_PATH = 'scripts/schemas/shared-drafts.schema.json'
 const OPEN = new Set(['open', 'in-progress', 'blocked'])
 const SECTIONS = ['changes', 'errata', 'added', 'updated', 'noVisibleChange']
 const SETTABLE = ['status', 'title', 'doneRef', 'suggestion', 'orderReason', 'valueGate', 'askUser', 'blockedReason', 'droppedReason', 'quoteCoverage', 'decisions']
-const PLACEHOLDER_RE = /<[^<>\n]*(?:填入|合回當下|CI run|job 編號)[^<>\n]*>/
+// 待填字樣:<…填入…> 這一型,以及全大寫 _PLACEHOLDER 結尾的記號(holistic S7:兩個漏網的實例都是後者)
+const PLACEHOLDER_RE = /<[^<>\n]*(?:填入|合回當下|CI run|job 編號)[^<>\n]*>|\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_PLACEHOLDER\b/
 const NEW_ID_RE = /^BL-NEW-\d+$/
+/** 隨 npm 套件發給使用端的那一包(consumerImpact 讀它 package.json 的 files 欄,不另抄清單)。 */
+export const PUBLISHED_PACKAGE_DIR = 'packages/design-system'
+// 合回點帳本(agent-token-readback --record 寫 merges;本工具 --apply 寫 alignments = 包 × 目標表,一版一筆)
+export const MERGE_POINT_LEDGER_PATH = 'governance/merge-points/ledger.json'
+// 草稿 doneRef 寫這個記號 = 這一版(--apply 換成 manifest.version;holistic S14:不用合回時手改)
+export const THIS_VERSION_TOKEN = '這一版'
+/** npm 不看 files 欄、一律打包的檔(套件根目錄;https://docs.npmjs.com/cli/v11/configuring-npm/package-json「Certain files are always included」)。 */
+const NPM_ALWAYS_INCLUDED = [/^package\.json$/, /^README(\.[^/]*)?$/i, /^LICEN[CS]E(\.[^/]*)?$/i]
+/** 三種使用環境(user 2026-12-15 BL-541:一般沒有限制的、只能經 http registry 裝套件又斷外網的;加上沒接 GitHub 的 fork / 範本使用端)。 */
+const CONSUMER_ENVIRONMENTS = [['github', '有 GitHub'], ['noGithub', '沒 GitHub'], ['npmOnly', '只連得到 npm']]
 const num = (id) => Number(/^BL-(\d{3,})$/.exec(id)?.[1] ?? NaN)
 
 class InstrumentError extends Error {}
@@ -207,6 +244,7 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
     for (const n of d.raw.newItems ?? []) {
       if (seen.has(n.id)) { problems.push(`${d.pkg} newItems:佔號 ${n.id} 重複`); continue }
       seen.add(n.id)
+      if (n.familyOf !== undefined) continue // 同族:不取號,下面併進那一項(別包佔號要等全部草稿取完號)
       const already = doc.items.find((it) => it.rootCause === n.rootCause && it.title === replaceIds(n.title, d.idMap))
       if (already) { d.idMap.set(n.id, already.id); idLog.push(`${d.pkg} ${n.id} → ${already.id}(正本已有同 rootCause 同標題,沿用)`); continue }
       const id = `BL-${String(next++).padStart(3, '0')}`
@@ -215,8 +253,19 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
     }
   }
 
+  // 同族(familyOf):佔號對到要併進的那一項(正本的 BL-###,或別包草稿佔號取到的號)
+  for (const d of drafts) for (const n of d.raw.newItems ?? []) {
+    if (n.familyOf === undefined) continue
+    const draftRef = FAMILY_DRAFT_RE.exec(String(n.familyOf))
+    const target = draftRef ? drafts.find((x) => x.pkg === draftRef[1])?.idMap.get(draftRef[2]) : n.familyOf
+    if (!target || (!draftRef && !(byId.has(target) && OPEN.has(byId.get(target).status)))) { problems.push(`${d.pkg} newItems ${n.id}:familyOf ${n.familyOf} 對不到未結項(別包佔號要在同一份 manifest、寫 <包名>:BL-NEW-<n>)`); continue }
+    d.idMap.set(n.id, target)
+    idLog.push(`${d.pkg} ${n.id} → 併進 ${target}(familyOf;不另開)`)
+  }
+
   // 套正本
   const snapshot = new Map(doc.items.map((it) => [it.id, JSON.stringify(it)]))
+  const familyMerges = []
   const touched = new Set()
   const touchedBy = new Map()
   const markTouch = (id, pkg) => { if (!touchedBy.has(id)) touchedBy.set(id, new Set()); touchedBy.get(id).add(pkg) }
@@ -224,8 +273,11 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
   const newQuotes = []
   const coverageTouched = []
   for (const d of drafts) {
-    const updates = replaceIds(d.raw.backlog ?? [], d.idMap)
-    const newItems = replaceIds(d.raw.newItems ?? [], d.idMap)
+    const thisVersion = (x) => (x?.doneRef === THIS_VERSION_TOKEN ? { ...x, doneRef: version } : x)
+    const updates = replaceIds(d.raw.backlog ?? [], d.idMap).map(thisVersion)
+    const familyIds = new Set((d.raw.newItems ?? []).filter((n) => n.familyOf !== undefined).map((n) => n.id))
+    ;(d.raw.newItems ?? []).forEach((n) => { if (familyIds.has(n.id) && d.idMap.has(n.id)) familyMerges.push({ d, placeholder: n.id, item: replaceIds(n, d.idMap) }) })
+    const newItems = replaceIds((d.raw.newItems ?? []).filter((n) => !familyIds.has(n.id)), d.idMap).map(thisVersion)
     const entries = replaceIds(d.raw.dsChanges ?? [], d.idMap)
     for (const u of updates) {
       const where = `${d.pkg} backlog ${u.id}`
@@ -245,8 +297,19 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
           it.source ??= []
           for (const s of v) {
             if (it.source.some((x) => isDeepStrictEqual(x, s))) continue
+            const judge = goalJudgementProblem(s)
+            if (judge) problems.push(`${where} sourceAdd「${String(s.quote).slice(0, 30)}…」:${judge}`)
             it.source.push(s)
             newQuotes.push({ pkg: d.pkg, label: `${d.pkg} ${u.id} source[${it.source.length - 1}]`, quote: s.quote, ref: s.ref })
+          }
+        }
+        else if (k === 'sourceGoal') {
+          // 已登記的原話補判是不是長期目標(manifest.sessions 逐則比對時,對到的登記都沒判 → 紅;見 sessionPromptProblems)
+          for (const { source, goal } of v) {
+            const target = source === 'userHold' ? it.userHold : it.source?.[source]
+            if (!target) { problems.push(`${where}:sourceGoal 指的 ${source === 'userHold' ? 'userHold' : `source[${source}]`} 不存在`); continue }
+            if (source === 'userHold') it.userHold = { ...it.userHold, goal }
+            else it.source[source] = { ...it.source[source], goal }
           }
         }
         else if (k === 'evidenceReplace' || k === 'sourceRefReplace') {
@@ -275,7 +338,10 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
         if (JSON.stringify(byId.get(n.id).rootCause) !== JSON.stringify(n.rootCause)) problems.push(`${where}:${n.id} 已存在而且不是同一項`)
         continue
       }
-      const { verifiedAt: _ignored, ...item } = n
+      const { verifiedAt: _ignored, notFamily, ...item } = n
+      if (notFamily) logs.push(`${where} 不是同族(只留合回紀錄、不寫進正本):${notFamily}`)
+      for (const [i, s] of (item.source ?? []).entries()) { const judge = goalJudgementProblem(s); if (judge) problems.push(`${where} source[${i}]:${judge}`) }
+      if (item.userHold) { const judge = goalJudgementProblem(item.userHold); if (judge) problems.push(`${where} userHold:${judge}`) }
       doc.items.push(item); byId.set(item.id, item); markTouch(item.id, d.pkg)
       ;(item.source ?? []).forEach((s, i) => newQuotes.push({ pkg: d.pkg, label: `${d.pkg} newItems ${item.id} source[${i}]`, quote: s.quote, ref: s.ref }))
       if (item.quoteCoverage) coverageTouched.push({ it: item, where, rows: item.quoteCoverage.map((_, index) => index) })
@@ -286,10 +352,30 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
       ledgerAdds.push({ pkg: d.pkg, index: i, section: x.section, entry: x.entry })
     })
     // 協調者判定不是任務的 user 訊息(BL-314 第 3 列;runApply 的未登記清單用);同 session 同原句不重加
-    for (const mark of d.raw.nonTaskPrompts ?? []) {
+    for (const [i, mark] of (d.raw.nonTaskPrompts ?? []).entries()) {
+      const judge = goalJudgementProblem(mark)
+      if (judge) problems.push(`${d.pkg} nonTaskPrompts[${i}]「${String(mark.quote).slice(0, 30)}…」:${judge}`)
       doc.nonTaskPrompts ??= []
       if (!doc.nonTaskPrompts.some((x) => x.session === mark.session && x.quote === mark.quote)) doc.nonTaskPrompts.push(mark)
     }
+  }
+  // 同族併進那一項:標題、建議、證據轉成那一項的證據,原話併進它的 source(不另開;holistic S3)
+  for (const { d, placeholder, item } of familyMerges) {
+    const where = `${d.pkg} newItems ${placeholder}(familyOf ${item.familyOf})`
+    scanStrings({ ...item, verifiedAt: undefined }, where, problems)
+    const target = byId.get(item.id)
+    if (!target) { problems.push(`${where}:併進的 ${item.id} 不在正本(取號失敗)`); continue }
+    target.evidence ??= []
+    for (const line of [`同族併入(${d.pkg} 原佔號 ${placeholder}):${item.title}`, ...(item.suggestion ? [`同族建議(${d.pkg}):${item.suggestion}`] : []), ...(item.evidence ?? [])]) if (!target.evidence.includes(line)) target.evidence.push(line)
+    for (const s of item.source ?? []) {
+      if ((target.source ?? []).some((x) => isDeepStrictEqual(x, s))) continue
+      const judge = goalJudgementProblem(s)
+      if (judge) problems.push(`${where} source:${judge}`)
+      target.source ??= []
+      target.source.push(s)
+      newQuotes.push({ pkg: d.pkg, label: `${where} → ${target.id} source[${target.source.length - 1}]`, quote: s.quote, ref: s.ref })
+    }
+    markTouch(target.id, d.pkg)
   }
   // 這次動到的覆蓋表列,理由要逐字引一段對應的原話(BL-314 規格核對 M2;正本那一半只管 2026-12-15 之後登記的原話,見 backlog.mjs coverageReasonProblems)
   for (const { it, where, rows } of coverageTouched) for (const p of coverageReasonProblems(it, rows, where)) problems.push(p)
@@ -358,6 +444,18 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
       if (!isDeepStrictEqual(JSON.parse(newCoverageText), replaceIds(coverage0, map))) problems.push(`${GOAL_COVERAGE_PATH}:換佔號後解析結果跟預期不同`)
       for (const [ph, id] of map) logs.push(`${GOAL_COVERAGE_PATH}:${ph} → ${id}`)
     }
+  }
+  // 目標缺口表手段的引用換成錨點(meansRefReplace;cites 的 anchorFromLine 一次性遷移):只換 means[].ref 恰好等於 from 的,
+  // to 要是同一個檔、帶「逐字句」;驗得過與否由套用後的 goalCoverageProblems 判(新冒出來的問題擋)
+  if (newCoverageText) for (const d of drafts) for (const [i, swap] of (d.raw.meansRefReplace ?? []).entries()) {
+    const where = `${d.pkg} meansRefReplace[${i}]`
+    const table = JSON.parse(newCoverageText)
+    const hits = table.blocks.flatMap((block) => block.components ?? []).flatMap((component) => component.means ?? []).filter((mean) => mean.ref === swap.from)
+    if (!hits.length) { if (table.blocks.some((block) => (block.components ?? []).some((component) => (component.means ?? []).some((mean) => mean.ref === swap.to)))) logs.push(`${where}:已套過`); else problems.push(`${where}:from「${swap.from}」不是任何手段的 ref —— 先讀正本再寫草稿`); continue }
+    if (!swap.to.startsWith(`${swap.from.split(':')[0]}`) || !/「[^」]+」\s*$/.test(swap.to)) { problems.push(`${where}:to 要是同一個檔加「逐字句」(檔[:行] 「…」)`); continue }
+    for (const mean of hits) mean.ref = swap.to
+    newCoverageText = newCoverageText.split(`"ref":${JSON.stringify(swap.from)}`).join(`"ref":${JSON.stringify(swap.to)}`).split(`"ref": ${JSON.stringify(swap.from)}`).join(`"ref": ${JSON.stringify(swap.to)}`)
+    if (!isDeepStrictEqual(JSON.parse(newCoverageText), table)) problems.push(`${where}:就地換字後解析結果跟預期不同(排版不是一列一個手段?)`)
   }
   const coverage = newCoverageText ? JSON.parse(newCoverageText) : null
 
@@ -519,6 +617,12 @@ export function sessionPromptProblems(sessions, doc, { transcripts = [], roots =
     }
     const unjudged = unjudgedPrompts(prompts, doc)
     logs.push(`session ${id}:user 訊息 ${prompts.filter((p) => p.kind === 'user').length} 則逐則比對正本(${files.map((f) => f.split('/').pop()).join('、')}),沒登記也沒標非任務 ${unjudged.length} 則`)
+    // 每一則也要判過是不是長期目標(2026-12-15 user「確保最佳實務且目標囊括我所有原話的目標，如果我原話合理的話」):
+    // 對到的登記(source / userHold / nonTaskPrompts)至少一筆寫了 goal;都沒寫 → 紅(不判不收)
+    for (const u of goalUnjudgedPrompts(prompts, doc)) {
+      const text = u.text.replace(/\s*\n\s*/g, '⏎')
+      problems.push(`session ${id} ${u.at}:user 說的這則登記了(${u.matches.join('、')})但沒判是不是長期目標 —— 「${text.length > 120 ? `${text.slice(0, 120)}…` : text}」;草稿寫 sourceGoal: [{ source: <n> | "userHold", goal: "goal-<n>" | false | { notTaken: "<理由>" } }](判成 goal-<n> 就把這一則掛進 ${GOAL_COVERAGE_PATH} 那一列的 alsoFrom,意思不同就另開一列寫 nearest)`)
+    }
     for (const u of unjudged) {
       const text = u.text.replace(/\s*\n\s*/g, '⏎')
       problems.push(`session ${id} ${u.at}:user 說的這則沒登記進任何一項、也沒標非任務 —— 「${text.length > 300 ? `${text.slice(0, 300)}…(共 ${text.length} 字)` : text}」;跟任務有關 → 草稿 sourceAdd / newItems 登記進該項的 source(ref 寫 session ${id});無關 → 草稿 nonTaskPrompts 寫 { session, quote(逐字,可取其中一段、至少 8 字), reason }`)
@@ -526,6 +630,308 @@ export function sessionPromptProblems(sessions, doc, { transcripts = [], roots =
   }
   return { problems, logs }
 }
+
+// ── (g) 每則原話判長期目標、草稿三欄(goalAlignment / consumerImpact / basis)、新項同族(2026-12-15)──────────────────────────
+// 依據(需求追溯的一手做法):NASA SWEHB SWE-052「Bidirectional Traceability」—— 每條需求往上追到來源、往下追到實作,
+// 「trace does not identify any elements that have no source」;SEBoK「Stakeholder Needs and Requirements」—— 需求記到利害關係人名下、附理由;
+// NASA SE Handbook 6.2 Requirements Management —— 「Maintain bidirectional traceability between requirements」、變更要附「rationale for and disposition」。
+// 這裡的對應:user 原話(來源)→ goals(目標句,判合理與否附理由)→ 每一包的 goalAlignment(往下追到實作);沒判、沒追 = 紅。
+// 三欄形狀的正本 = scripts/schemas/shared-drafts.schema.json;目標句的正本 = governance/backlog/goal-coverage.json goals[](不另抄)。
+
+const GOAL_ID_RE = /^G[1-9][0-9]*$/
+/** 一則登記的原話有沒有判是不是長期目標(純函式;null = 判過)。 */
+export function goalJudgementProblem(entry) {
+  if (!entry || !('goal' in entry)) return '沒判是不是長期目標(goal)—— 寫 "G<n>"(收進 goals 那一列;一則含好幾句寫陣列)、false(不是長期目標)或 { notTaken: "<理由>" }'
+  const goal = entry.goal
+  if (goal === false || (typeof goal === 'string' && GOAL_ID_RE.test(goal))) return null
+  if (Array.isArray(goal) && goal.length >= 2 && new Set(goal).size === goal.length && goal.every((id) => typeof id === 'string' && GOAL_ID_RE.test(id))) return null
+  if (goal && typeof goal === 'object' && !Array.isArray(goal) && typeof goal.notTaken === 'string' && goal.notTaken.trim().length >= 4) return null
+  return `goal「${JSON.stringify(goal)}」不合 —— 只收 "G<n>"、G 編號陣列、false 或 { notTaken: "<理由,至少 4 個字>" }`
+}
+
+const ALIGN_VERDICTS = ['滿足', '部分', '違反', '不適用']
+const ALIGN_NEEDS_ITEM = new Set(['部分', '違反'])
+const ITEM_REF_RE = /^BL-(?:\d{3,}|NEW-\d+)$/
+const ANCHOR_IN_TEXT_RE = /(?<![\w@.\-/])((?:[\w@.\-]+\/)*[\w@.\-]+\.[A-Za-z]\w*)(?::\d+(?:[–-]\d+)?)?\s*「([^」]+)」/g
+/**
+ * 引用字串裡的每一個錨點(cites 的寫法 `<檔>[:行] 「<逐字句>」`;前面可有 a: / b: / c: 前綴,後面可接說明,一列可寫好幾個):
+ * 回 [`<檔>[:行] 「<逐字句>」`…]。寫了檔 + 「…」就當錨點驗(不准把錨點寫成理由繞過驗證)。
+ */
+export const anchorsOf = (ref) => [...String(ref ?? '').matchAll(ANCHOR_IN_TEXT_RE)].map((m) => m[0])
+export const isAnchorRef = (ref) => anchorsOf(ref).length > 0
+const anchorsProblem = (ref, anchorProblem) => {
+  if (!anchorProblem) return '錨點驗不到:這條分支還沒有 cites 的 scripts/lib/anchored-ref.mjs —— 量不到不是驗過'
+  const bad = anchorsOf(ref).map((anchor) => anchorProblem(anchor)).filter(Boolean)
+  return bad.length ? bad.join(';') : null
+}
+
+/**
+ * 草稿 goalAlignment 的問題(純函式;空 = 符合)。coverage = goal-coverage.json(解析後):goals 裡合理 / 部分合理、沒被取代的每一句恰好一列,
+ * 缺列、多列(不存在或已被取代 / 判不合理的句子)、重複 → 紅;每列 verdict 滿足 / 部分 / 違反 / 不適用,ref 是錨點(檔 + 逐字句)或一句理由;
+ * 部分 / 違反要 item 指到正本的 BL 或這份草稿的新項。anchorProblem(ref) → null | 問題:錨點由 cites 的 verifyAnchoredRef 驗(呼叫端給)。
+ */
+export function goalAlignmentProblems(alignment, coverage, { itemIds = new Set(), newIds = new Set(), anchorProblem = null } = {}) {
+  const goals = Array.isArray(coverage?.goals) ? coverage.goals : []
+  const active = goals.filter(goalIsActive)
+  if (!active.length) return [`讀不到 ${GOAL_COVERAGE_PATH} 的現行目標句 —— 量不到,不是不用對齊`]
+  if (!Array.isArray(alignment)) return [`沒有 goalAlignment —— ${GOAL_COVERAGE_PATH} goals[] 裡現行的 ${active.length} 句(${active.map((goal) => goal.id).join('、')})每一句一列,判滿足 / 部分 / 違反 / 不適用`]
+  const problems = []
+  const seen = new Set()
+  alignment.forEach((row, i) => {
+    const where = `goalAlignment[${i}](${row?.goal})`
+    if (seen.has(row?.goal)) problems.push(`${where}:同一句寫了兩列`)
+    seen.add(row?.goal)
+    const goal = goals.find((entry) => entry.id === row?.goal)
+    if (!goal) problems.push(`${where}:不在 ${GOAL_COVERAGE_PATH} 的 goals —— 多寫的列拿掉`)
+    else if (!goalIsActive(goal)) problems.push(`${where}:這一句${goal.supersededBy ? `已被 ${goal.supersededBy.goal} 取代` : '判不合理'},不用寫 —— 拿掉這一列`)
+    if (!ALIGN_VERDICTS.includes(row?.verdict)) problems.push(`${where}:verdict「${row?.verdict}」只收 ${ALIGN_VERDICTS.join(' / ')}`)
+    const ref = typeof row?.ref === 'string' ? row.ref.trim() : ''
+    if (ref.length < 4) problems.push(`${where}:ref 空白或太短 —— 寫錨點(檔 「逐字句」)或一句理由${row?.verdict === '不適用' ? '(不適用要寫為什麼碰不到這一句)' : ''}`)
+    else if (isAnchorRef(ref)) { const problem = anchorsProblem(ref, anchorProblem); if (problem) problems.push(`${where}:${problem}`) }
+    if (ALIGN_NEEDS_ITEM.has(row?.verdict)) {
+      const item = typeof row?.item === 'string' ? row.item : ''
+      if (!ITEM_REF_RE.test(item)) problems.push(`${where}:判「${row.verdict}」要寫 item(BL-### 或這份草稿的 BL-NEW-n)—— 沒做到的那一塊由哪一項接`)
+      else if (item.startsWith('BL-NEW-') ? !newIds.has(item) : !itemIds.has(item)) problems.push(`${where}:item ${item} ${item.startsWith('BL-NEW-') ? '不是這份草稿 newItems 的佔號' : '不在待辦正本'}`)
+    }
+  })
+  for (const goal of active) {
+    if (!seen.has(goal.id)) problems.push(`goalAlignment 缺 ${goal.id}「${goal.text.length > 40 ? `${goal.text.slice(0, 40)}…` : goal.text}」(${goal.from})—— 判滿足 / 部分 / 違反 / 不適用並寫 ref;目標句住 ${GOAL_COVERAGE_PATH},不另抄`)
+  }
+  return problems
+}
+
+/**
+ * 這個 repo 路徑會不會隨套件發給使用端(純函式)。files = ${PUBLISHED_PACKAGE_DIR}/package.json 的 files 欄:列到的檔、資料夾(整個)、glob 收,
+ * ! 開頭的排除;另加 npm 一律打包的 package.json / README / LICENSE。不在套件資料夾裡 → false。
+ */
+export function isPublishedPath(repoPath, files) {
+  if (!repoPath.startsWith(`${PUBLISHED_PACKAGE_DIR}/`)) return false
+  const rel = repoPath.slice(PUBLISHED_PACKAGE_DIR.length + 1)
+  if (!rel.includes('/') && NPM_ALWAYS_INCLUDED.some((re) => re.test(rel))) return true
+  const hit = (pattern) => minimatch(rel, pattern, { dot: true }) || minimatch(rel, `${pattern.replace(/\/+$/, '')}/**`, { dot: true })
+  const list = Array.isArray(files) ? files : []
+  return list.filter((p) => !p.startsWith('!')).some(hit) && !list.filter((p) => p.startsWith('!')).some((p) => hit(p.slice(1)))
+}
+
+/**
+ * 草稿 consumerImpact 的問題(純函式;空 = 符合)。changed = 這一包改到的 repo 路徑;其中會發布的(isPublishedPath)每一檔一列,
+ * github / noGithub / npmOnly 各寫使用端在那種環境下行為有沒有變(會不會壞)、verify 寫怎麼驗證。列了沒改到或不會發布的檔 → 紅(內容不實)。沒碰到 → 不要求。
+ */
+export function consumerImpactProblems(impact, changed, files) {
+  const published = changed.filter((path) => isPublishedPath(path, files))
+  const rows = Array.isArray(impact) ? impact : []
+  const problems = []
+  const named = new Set()
+  rows.forEach((row, i) => {
+    const where = `consumerImpact[${i}](${row?.file})`
+    // 一列一檔;內容相同的鏡像檔可用「、」寫在同一列(每一個名字都要是改到、會發布的檔)
+    const fileNames = typeof row?.file === 'string' ? row.file.split('、').map((name) => name.trim()).filter(Boolean) : []
+    if (!fileNames.length) problems.push(`${where}:file 要寫 repo 路徑`)
+    for (const name of fileNames) {
+      if (named.has(name)) problems.push(`${where}:${name} 寫了兩列`)
+      named.add(name)
+      if (!published.includes(name)) problems.push(`${where}:${name} ${changed.includes(name) ? '不會隨套件發布' : '不是這一包改到的檔(file 只寫 repo 路徑,說明寫在各環境欄)'} —— 拿掉`)
+    }
+    for (const [key, label] of [...CONSUMER_ENVIRONMENTS, ['verify', '怎麼驗證']]) {
+      if (typeof row?.[key] !== 'string' || row[key].trim().length < 4) problems.push(`${where}:${key}(${label})空白或太短`)
+    }
+  })
+  for (const path of published) {
+    if (!named.has(path)) problems.push(`consumerImpact 沒寫 ${path}:它會隨套件發給使用端(${PUBLISHED_PACKAGE_DIR}/package.json 的 files 欄)—— 寫使用端在${CONSUMER_ENVIRONMENTS.map(([, label]) => label).join(' / ')}三種環境下行為有沒有變(會不會壞)、怎麼驗證`)
+  }
+  return problems
+}
+
+const URL_RE = /https:\/\/[^\s「」()(),,、]+/g
+/**
+ * 草稿 basis 的問題(純函式;空 = 符合)。主要設計決策的依據(holistic S9;M36(a)「AI 推導」要標):
+ * a = ref 帶至少 3 個不同的一手來源網址;b = DS 既有正本(錨點,檔 + 逐字句);c = ref 寫「AI 推導」並指到補來源的項(BL-### 或新項)。
+ */
+export function basisProblems(basis, { itemIds = new Set(), newIds = new Set(), anchorProblem = null } = {}) {
+  if (!Array.isArray(basis) || !basis.length) return ['沒有 basis —— 這一包主要設計決策各一列,依據判 a(≥ 3 個讀過的一手來源網址)/ b(DS 既有正本錨點)/ c(AI 推導 + 補來源的項)']
+  const problems = []
+  basis.forEach((row, i) => {
+    const where = `basis[${i}]「${String(row?.decision ?? '').slice(0, 30)}」`
+    if (typeof row?.decision !== 'string' || row.decision.trim().length < 4) problems.push(`${where}:decision 空白或太短`)
+    const ref = typeof row?.ref === 'string' ? row.ref : ''
+    if (row?.kind === 'a') {
+      const urls = new Set(ref.match(URL_RE) ?? [])
+      if (urls.size < 3) problems.push(`${where}:判 a 要至少 3 個不同的一手來源網址(實有 ${urls.size} 個)—— 讀不到 3 個就判 c`)
+    } else if (row?.kind === 'b') {
+      if (!isAnchorRef(ref)) problems.push(`${where}:判 b 要寫 DS 既有正本的錨點(檔 「逐字句」)—— 不寫新的「檔:行」`)
+      else { const problem = anchorsProblem(ref, anchorProblem); if (problem) problems.push(`${where}:${problem}`) }
+    } else if (row?.kind === 'c') {
+      if (!ref.includes('AI 推導')) problems.push(`${where}:判 c 要寫「AI 推導」(M36(a):推論不得寫成有依據)`)
+      const item = (ref.match(/BL-(?:\d{3,}|NEW-\d+)/g) ?? []).find((id) => (id.startsWith('BL-NEW-') ? newIds.has(id) : itemIds.has(id)))
+      if (!item) problems.push(`${where}:判 c 要指到補來源(或寫明為什麼不補)的項:正本的 BL-### 或這份草稿的 BL-NEW-n`)
+    } else problems.push(`${where}:kind 只收 a / b / c`)
+  })
+  return problems
+}
+
+// 同族(holistic S3):比的是「碰到哪些檔」的交集,不比 rootCause 字串(自由字串會讓同根因閘失效)。
+const PATH_TOKEN_RE = /[\w@.-]+(?:\/[\w@.-]+)+|[\w.-]+\.(?:mjs|cjs|js|ts|tsx|json|md|yml|yaml|sh|css)\b/g
+/** 一項碰到的 repo 檔(純函式):title / suggestion / evidence / parts / quoteCoverage 文字裡寫到、而且是 repo 追蹤的檔。 */
+export function itemPaths(item, tracked) {
+  const texts = [item?.title, item?.suggestion, ...(item?.evidence ?? []), ...(item?.parts ?? []).map((part) => part?.text), ...(item?.quoteCoverage ?? []).flatMap((row) => (row?.landed ?? []).map((landing) => landing?.at))]
+  const out = new Set()
+  for (const text of texts) for (const token of String(text ?? '').match(PATH_TOKEN_RE) ?? []) {
+    const path = token.replace(/:\d+(?:[–-]\d+)?$/, '').replace(/[.,;:]+$/, '')
+    if (tracked.has(path)) out.add(path)
+  }
+  return out
+}
+/**
+ * 新項的同族判定(純函式;空 = 符合)。newItems 每一項碰到的檔與未結項(以及 others = 別份草稿 [{ pkg, raw }] 的新項)有交集 → 要寫 familyOf(併進那一項)
+ * 或 notFamily(不是同族的理由)。familyOf 兩種寫法:正本的未結項 "BL-###";同族還沒有號碼、別包草稿裡有佔號 → "<包名>:BL-NEW-<n>"(合回取號後併進去)。
+ * 同族已被別包修掉、哪裡都沒有號碼:修掉的那一處涵蓋了這一處 → 不開這一項;沒涵蓋 → 這一項就是這一族唯一的未結項,寫 notFamily 並在證據引那次修正。回 { problems, logs }。
+ */
+export const FAMILY_DRAFT_RE = /^([\w-]+):(BL-NEW-\d+)$/
+export function familyProblems(newItems, { openItems = [], others = [], tracked }) {
+  const problems = []
+  const logs = []
+  const openById = new Map(openItems.map((item) => [item.id, item]))
+  const otherNew = others.flatMap(({ pkg, raw }) => (raw?.newItems ?? []).filter((item) => item.familyOf === undefined && (item.status === undefined || OPEN.has(item.status))).map((item) => ({ ...item, id: `${pkg}:${item.id}` })))
+  for (const item of newItems ?? []) {
+    const where = `newItems ${item.id}`
+    if (item.familyOf !== undefined) {
+      if (item.notFamily !== undefined) problems.push(`${where}:familyOf 與 notFamily 只能寫一個`)
+      const draftRef = FAMILY_DRAFT_RE.exec(String(item.familyOf))
+      if (draftRef) { if (!otherNew.some((other) => other.id === item.familyOf)) problems.push(`${where}:familyOf ${item.familyOf} 不是別包草稿裡的未結新項(交件時用 --others 帶那份草稿;合回時要在同一份 manifest)`) }
+      else if (!openById.has(item.familyOf)) problems.push(`${where}:familyOf ${item.familyOf} 不是未結項 —— 同族要併進還沒做完的那一項(別包草稿的佔號寫 <包名>:BL-NEW-<n>)`)
+      continue
+    }
+    const mine = itemPaths(item, tracked)
+    const overlaps = [...openItems, ...otherNew].map((other) => ({ id: other.id, shared: [...itemPaths(other, tracked)].filter((path) => mine.has(path)) })).filter((entry) => entry.shared.length)
+    if (typeof item.notFamily === 'string' && item.notFamily.trim().length >= 4) { if (overlaps.length) logs.push(`${where} 與 ${overlaps.map((entry) => entry.id).join('、')} 碰到同一批檔,寫了不是同族:${item.notFamily}`); continue }
+    if (overlaps.length) problems.push(`${where}:跟 ${overlaps.map((entry) => `${entry.id}(${entry.shared.slice(0, 3).join('、')}${entry.shared.length > 3 ? '…' : ''})`).join('、')} 碰到同一批檔 —— 同族寫 familyOf: "BL-###"(內容併成那一項的證據,不另開),不是寫 notFamily: "<理由>"`)
+    else if (item.notFamily === undefined) problems.push(`${where}:沒寫 familyOf / notFamily —— 開新項前先查同族:沒有交集也寫 notFamily: "<理由>"`)
+  }
+  return { problems, logs }
+}
+
+/**
+ * 包直接改了 items.json 的哪些地方不合「只交草稿」(純函式;C4)。例外只有一種:本包搬動了被引用的段落,同一個 commit 更新指向它的落地處 ——
+ * 已落地(landed)的列 / 段,落地處(at / anchor)改了,而且舊落地處的檔在這一包改到的檔裡(段落真的搬走了)。其餘任何差異 → 紅並指名。
+ * 新落地處驗不驗得過由 backlog.mjs quoteCoverageProblems 判(pre-commit 與 CI 同一支),這裡只判「改的是不是搬段落那一種」。
+ */
+export function itemsDirectEditProblems(baseDoc, headDoc, changed) {
+  const problems = []
+  const moved = []
+  const landedKey = (unit) => JSON.stringify(unit.landed ?? [])
+  const strip = (item) => ({ ...item, quoteCoverage: (item.quoteCoverage ?? []).map((row) => ({ ...row, ...(row.state === 'landed' ? { landed: '<landed>' } : {}), ...(row.parts ? { parts: row.parts.map((part) => (part.state === 'landed' ? { ...part, landed: '<landed>' } : part)) } : {}) })) })
+  const baseById = new Map(baseDoc.items.map((item) => [item.id, item]))
+  const headById = new Map(headDoc.items.map((item) => [item.id, item]))
+  const { items: _b, ...baseRest } = baseDoc
+  const { items: _h, ...headRest } = headDoc
+  if (!isDeepStrictEqual(baseRest, headRest)) problems.push(`${ITEMS_PATH} 頂層欄位(items 以外)改了 —— 只交草稿`)
+  for (const id of new Set([...baseById.keys(), ...headById.keys()])) {
+    const before = baseById.get(id)
+    const after = headById.get(id)
+    if (!before || !after) { problems.push(`${ITEMS_PATH} ${id} ${before ? '被拿掉' : '直接新增'}了 —— 新項寫草稿 newItems、狀態改動寫草稿 backlog`); continue }
+    if (!isDeepStrictEqual(strip(before), strip(after))) { problems.push(`${ITEMS_PATH} ${id} 直接改了落地處以外的欄位 —— 只交草稿(例外只限本包搬動被引用段落時更新指向它的落地處)`); continue }
+    ;(after.quoteCoverage ?? []).forEach((row, index) => {
+      const units = row.parts ? row.parts.map((part, k) => [part, before.quoteCoverage[index].parts[k], `列 ${index} 段 ${k}`]) : [[row, before.quoteCoverage[index], `列 ${index}`]]
+      for (const [unit, old, label] of units) {
+        if (unit.state !== 'landed' || landedKey(unit) === landedKey(old)) continue
+        const oldFiles = (old.landed ?? []).map((landing) => String(landing.at).split(':')[0])
+        const notMoved = oldFiles.filter((path) => !changed.includes(path))
+        if (notMoved.length) problems.push(`${ITEMS_PATH} ${id} ${label}:落地處改了,但舊落地處 ${notMoved.join('、')} 這一包沒有動 —— 不是搬段落,只交草稿`)
+        else moved.push(`${id} ${label}:${(old.landed ?? []).map((landing) => landing.at).join('、')} → ${(unit.landed ?? []).map((landing) => landing.at).join('、')}`)
+      }
+    })
+  }
+  return { problems, moved }
+}
+const readDocAt = (repo, rev, path) => { const r = git(repo, ['show', `${rev}:${path}`]); if (!r.ok) return null; try { return JSON.parse(r.out) } catch { return null } }
+
+/** 這一包改到的 repo 路徑:收據 localChecks 的 base..head(base 是 head 的祖先由 localChecksProblems 驗)。量不到回 { error }。 */
+function changedPathsOfReceipt(repo, lc) {
+  if (!/^[0-9a-f]{40}$/.test(lc?.base ?? '') || !/^[0-9a-f]{40}$/.test(lc?.head ?? '')) return { error: '沒有 localChecks 的 base / head,量不到這一包改到哪些檔 —— 量不到不是沒碰到' }
+  const r = git(repo, ['diff', '--name-only', lc.base, lc.head])
+  if (!r.ok) return { error: `git diff ${lc.base.slice(0, 8)} ${lc.head.slice(0, 8)} 失敗:${r.err.trim().slice(0, 120)}` }
+  return { paths: r.out.split('\n').filter(Boolean) }
+}
+/** 這一包改到的 governance/planning/*.md 裡的待填字樣(holistic S7)。 */
+function planningPlaceholderProblems(repo, changed, head) {
+  const out = []
+  for (const path of changed.filter((p) => /^governance\/planning\/[^/]+\.md$/.test(p))) {
+    const r = git(repo, ['show', `${head}:${path}`])
+    if (!r.ok) continue
+    r.out.split('\n').forEach((line, index) => { const m = PLACEHOLDER_RE.exec(line); if (m) out.push(`${path}:${index + 1}:還有待填字樣「${m[0]}」`) })
+  }
+  return out
+}
+
+let anchoredRefModule
+/** cites 的錨點驗證(scripts/lib/anchored-ref.mjs verifyAnchoredRef)。那支還不在這條分支 = null(呼叫處判量不到 → 紅)。 */
+async function loadAnchorChecker(repo) {
+  if (anchoredRefModule === undefined) {
+    anchoredRefModule = existsSync(join(ROOT, 'scripts/lib/anchored-ref.mjs')) ? await import(pathToFileURL(join(ROOT, 'scripts/lib/anchored-ref.mjs')).href) : null
+  }
+  if (!anchoredRefModule) return null
+  const files = trackedFileReaders(repo)
+  return (ref) => { const result = anchoredRefModule.verifyAnchoredRef(ref, (path) => (files.has(path) ? files.get(path)() : null)); return result.ok ? null : result.problem }
+}
+
+/** 一份草稿的三欄、新項同族與計畫檔待填字樣(交件與合回同一套)。回問題字串陣列(已帶包名)與紀錄。 */
+async function draftAlignmentProblems({ repo, pkg, raw, coverage, itemsDoc, others = [], waived = false }) {
+  if (!coverage) return { problems: [`${pkg} goalAlignment:讀不到 ${GOAL_COVERAGE_PATH} —— 量不到,不是不用對齊`], logs: [] }
+  const problems = []
+  const logs = []
+  const itemIds = new Set(itemsDoc.items.map((item) => item.id))
+  const newIds = new Set((raw.newItems ?? []).map((item) => item.id))
+  const anchorProblem = await loadAnchorChecker(repo)
+  problems.push(...goalAlignmentProblems(raw.goalAlignment, coverage, { itemIds, newIds, anchorProblem }).map((p) => `${pkg} ${p}`))
+  problems.push(...basisProblems(raw.basis, { itemIds, newIds, anchorProblem }).map((p) => `${pkg} ${p}`))
+  const tracked = new Set(trackedFileReaders(repo).keys())
+  const family = familyProblems(raw.newItems, { openItems: itemsDoc.items.filter((item) => OPEN.has(item.status)), others, tracked })
+  problems.push(...family.problems.map((p) => `${pkg} ${p}`))
+  logs.push(...family.logs.map((l) => `${pkg} ${l}`))
+  if (waived) { logs.push(`${pkg}:不驗本機檢查收據,consumerImpact 與計畫檔待填字樣量不到改到哪些檔(照 manifest 的理由)`); return { problems, logs } }
+  const changed = changedPathsOfReceipt(repo, raw.localChecks)
+  if (changed.error) { problems.push(`${pkg} consumerImpact:${changed.error}`); return { problems, logs } }
+  problems.push(...consumerImpactProblems(raw.consumerImpact, changed.paths, publishedFilesField(repo)).map((p) => `${pkg} ${p}`))
+  if (changed.paths.includes(ITEMS_PATH)) {
+    const baseDoc = readDocAt(repo, raw.localChecks.base, ITEMS_PATH)
+    const headDoc = readDocAt(repo, raw.localChecks.head, ITEMS_PATH)
+    if (!baseDoc || !headDoc) problems.push(`${pkg} ${ITEMS_PATH}:這一包改了正本,但讀不到 base / head 的內容 —— 量不到不是合規`)
+    else {
+      const direct = itemsDirectEditProblems(baseDoc, headDoc, changed.paths)
+      problems.push(...direct.problems.map((p) => `${pkg} ${p}`))
+      logs.push(...direct.moved.map((m) => `${pkg} 搬段落一起更新的落地處(work-process 例外,不算違規):${m}`))
+    }
+  }
+  problems.push(...planningPlaceholderProblems(repo, changed.paths, raw.localChecks.head).map((p) => `${pkg} ${p}`))
+  return { problems, logs }
+}
+const publishedFilesField = (repo) => JSON.parse(readText(repo, `${PUBLISHED_PACKAGE_DIR}/package.json`)).files
+
+/**
+ * 合回點的包 × 目標表(純函式;holistic §5「合回點」第 4 點)。drafts = [{ pkg, raw, waived }];回 { packages: [{ pkg, goals: { G1: verdict… }, items, basis: { a, b, c },
+ * consumerImpact: { files(寫了幾檔), unmeasured(收據豁免、量不到改到哪些檔) } }], conflicts: [同一個目標判部分 / 違反、指到不同項的包] }。
+ * 寫進 governance/merge-points/ledger.json 的 alignments(一版一筆;防線健康讀)。
+ */
+export function alignmentTable(drafts) {
+  const packages = drafts.map(({ pkg, raw, waived }) => ({
+    pkg,
+    goals: Object.fromEntries((raw.goalAlignment ?? []).map((row) => [row.goal, row.verdict])),
+    items: Object.fromEntries((raw.goalAlignment ?? []).filter((row) => row.item).map((row) => [row.goal, row.item])),
+    basis: { a: 0, b: 0, c: 0, ...Object.fromEntries(['a', 'b', 'c'].map((kind) => [kind, (raw.basis ?? []).filter((row) => row.kind === kind).length])) },
+    consumerImpact: { files: (raw.consumerImpact ?? []).length, unmeasured: Boolean(waived) },
+  }))
+  const byGoal = new Map()
+  for (const entry of packages) for (const [goal, item] of Object.entries(entry.items)) { if (!byGoal.has(goal)) byGoal.set(goal, []); byGoal.get(goal).push({ pkg: entry.pkg, item }) }
+  const conflicts = [...byGoal].filter(([, list]) => new Set(list.map((x) => x.item)).size > 1).map(([goal, list]) => ({ goal, packages: list }))
+  return { packages, conflicts }
+}
+const draftPkgOf = (path) => /drafts-([\w-]+)\.json$/.exec(path)?.[1] ?? path
+export const formatAlignmentTable = (table, goalIds) => [
+  `包 × 目標(${goalIds.length} 句;滿=滿足 部=部分 違=違反 —=不適用 ?=沒寫):`,
+  `  ${['包'.padEnd(10), ...goalIds.map((id) => id.padStart(3))].join(' ')}  basis a/b/c  使用端檔數`,
+  ...table.packages.map((entry) => `  ${[entry.pkg.padEnd(10), ...goalIds.map((id) => ({ 滿足: '滿', 部分: '部', 違反: '違', 不適用: '—' }[entry.goals[id]] ?? '?').padStart(3))].join(' ')}  ${entry.basis.a}/${entry.basis.b}/${entry.basis.c}  ${entry.consumerImpact.unmeasured ? '量不到' : entry.consumerImpact.files}`),
+  ...table.conflicts.map((conflict) => `  ⚠ ${conflict.goal}:${conflict.packages.map((x) => `${x.pkg}→${x.item}`).join('、')} —— 同一個目標兩包以上指到不同項,先收成一份再合回`),
+]
 
 // ── (f) 實作者搬動已落地的錨點(BL-NEW-1)────────────────────────────────────────────────────────────────
 // pre-commit 跑治理全圖(governance-build-graph.mjs precommit → checkAll),backlog 那一段讀工作樹的 items.json:
@@ -539,7 +945,7 @@ export function sessionPromptProblems(sessions, doc, { transcripts = [], roots =
  * 草稿 quoteCoverage 裡要搬的落地處(純函式)。逐項比正本同一列:同 source、同句,正本與草稿都是 landed → landed 換成草稿的;
  * 都是 split、段數相同 → 逐段同樣判。回 { doc(套好的副本), changes: [{ id, unit, from, to }], left: [{ id, unit, why }] }。
  */
-export function landingUpdates(itemsDoc, draftRaw) {
+export function landingUpdates(itemsDoc, draftRaw, { oldStillThere = null } = {}) {
   const doc = structuredClone(itemsDoc)
   const byId = new Map(doc.items.map((it) => [it.id, it]))
   const changes = []
@@ -548,6 +954,8 @@ export function landingUpdates(itemsDoc, draftRaw) {
   const consider = (id, unit, current, wanted) => {
     if (sameLanded(current.landed, wanted.landed)) return
     if (current.state !== 'landed' || wanted.state !== 'landed') { left.push({ id, unit, why: `狀態 ${current.state} → ${wanted.state}(不是搬已落地的錨點,只交草稿)` }); return }
+    // 例外只限「本包搬動了被引用的段落」(work-process「合回點」;C4):舊落地處的句子都還在原檔 = 沒搬,只交草稿
+    if (oldStillThere && (current.landed ?? []).length && current.landed.every(oldStillThere)) { left.push({ id, unit, why: '舊落地處的句子還在原檔 —— 不是搬段落(例外只限本包搬動被引用的段落),只交草稿' }); return }
     changes.push({ id, unit, from: current.landed, to: wanted.landed.map(({ at, anchor }) => ({ at, anchor })) })
     current.landed = wanted.landed.map(({ at, anchor }) => ({ at, anchor }))
   }
@@ -581,11 +989,13 @@ export function runApplyLanding({ repo = ROOT, file, generate = true, out = cons
   if (JSON.stringify(itemsDoc, null, 2) + '\n' !== itemsText) { err(`${ITEMS_PATH} 不是合回工具的排版(JSON 兩格縮排 + 結尾換行),不動它 —— 先查是誰手改了`); return 2 }
   const shape = draftShapeProblems(raw, file, { byId: new Map(itemsDoc.items.map((it) => [it.id, it])) })
   if (shape.length) { for (const p of shape) err(`  ✗ ${p}`); err('草稿形狀不合,沒有套'); return 1 }
-  const { doc, changes, left } = landingUpdates(itemsDoc, raw)
+  const files = trackedFileReaders(repo)
+  const squash = (text) => String(text ?? '').replace(/\s+/g, '')
+  const oldStillThere = (landing) => { const read = files.get(String(landing.at).split(':')[0]); return Boolean(read) && squash(read()).includes(squash(landing.anchor)) }
+  const { doc, changes, left } = landingUpdates(itemsDoc, raw, { oldStillThere })
   out(`=== 草稿裡搬過的落地處套進 ${ITEMS_PATH}(${file};只動 landed 的 at / anchor)===`)
   for (const l of left) out(`  · 不套 ${l.id} ${l.unit}:${l.why}`)
   if (!changes.length) { out('草稿沒有要搬的已落地錨點,沒有寫檔'); return 0 }
-  const files = trackedFileReaders(repo)
   const before = new Set(quoteCoverageProblems(itemsDoc, files))
   const changedIds = new Set(changes.map((c) => c.id))
   const newPaths = [...new Set(changes.flatMap((c) => c.to.map((l) => l.at.split(':')[0])))]
@@ -605,14 +1015,23 @@ export function runApplyLanding({ repo = ROOT, file, generate = true, out = cons
   return 0
 }
 
-export function runCheckDraft({ repo = ROOT, file, pkg, transcripts = [], transcriptRoots = undefined, out = console.log, err = console.error }) {
+export async function runCheckDraft({ repo = ROOT, file, pkg, others = [], transcripts = [], transcriptRoots = undefined, out = console.log, err = console.error }) {
   let raw
   try { raw = JSON.parse(readFileSync(resolve(file), 'utf8')) } catch (e) { err(`讀不到草稿 ${file}:${e.message}`); return 2 }
+  // 別包的草稿(--others):新項同族比對用;讀不到 → 用法錯(量不到不是沒有同族)
+  const otherDrafts = []
+  for (const path of others) {
+    try { const other = JSON.parse(readFileSync(resolve(path), 'utf8')); otherDrafts.push({ pkg: draftPkgOf(path), raw: other }) } catch (e) { err(`讀不到別包草稿 ${path}:${e.message}`); return 2 }
+  }
   const inputs = repoInputs(repo)
   const version = dsVersion(repo)
   const { sha } = defaultVerifiedAt(repo)
   const res = applyDrafts({ version, drafts: [{ pkg: pkg ?? file, raw }], ...inputs, verifiedAt: sha })
   for (const p of localChecksProblems(raw.localChecks, { repo, mode: 'check-draft' })) res.problems.push(`${pkg ?? file} localChecks:${p}`)
+  const aligned = await draftAlignmentProblems({ repo, pkg: pkg ?? file, raw, coverage: inputs.coverageText ? JSON.parse(inputs.coverageText) : null, itemsDoc: inputs.itemsDoc, others: otherDrafts })
+  res.problems.push(...aligned.problems)
+  res.logs.push(...aligned.logs)
+  if (!others.length) res.logs.push('沒帶 --others:新項同族只比了正本的未結項,沒比別包草稿的新項(合回時 --apply 會比全部草稿)')
   out(`=== 共用檔草稿交件檢查(${file};對 ${version} 試套,不寫檔)===`)
   printResult(res, { out, err })
   // 新登記的原話:實作者手上通常沒有 user 的對話紀錄,這裡只印對照結果、不擋;合回(--apply)時協調者那一關才擋(BL-314 (1))
@@ -659,7 +1078,11 @@ export async function runApply({ repo = ROOT, manifestPath, dryRun = false, gene
   const res = applyDrafts({ version: manifest.version, drafts, ...inputs, verifiedAt: va.sha })
   out(`=== 合回點套共用檔草稿(版本 ${manifest.version};verifiedAt = ${va.sha}(${va.ref});${drafts.length} 份)===`)
   for (const d of manifest.drafts.filter((x) => x.pending)) out(`待補 ${d.pkg}:${d.pending}(這一列沒有套)`)
+  const appliedCoverage = res.coverageText ? JSON.parse(res.coverageText) : null
   for (const d of drafts) {
+    const aligned = await draftAlignmentProblems({ repo, pkg: d.pkg, raw: d.raw, coverage: appliedCoverage, itemsDoc: inputs.itemsDoc, others: drafts.filter((x) => x !== d), waived: Boolean(d.waiver), apply: true })
+    res.problems.push(...aligned.problems)
+    res.logs.push(...aligned.logs)
     if (d.waiver) { out(`不驗本機檢查收據 ${d.pkg}:${d.waiver}`); continue }
     for (const p of localChecksProblems(d.raw.localChecks, { repo, mode: 'apply' })) res.problems.push(`${d.pkg} localChecks:${p}`)
     for (const p of reviewChecksProblems(d.review, d.raw.localChecks, { repo, baseDir })) res.problems.push(`${d.pkg} reviewChecks:${p}`)
@@ -678,6 +1101,11 @@ export async function runApply({ repo = ROOT, manifestPath, dryRun = false, gene
     res.logs.push(...s.logs)
     res.problems.push(...s.problems)
   }
+  // 包 × 目標表(holistic §5「合回點」):印出來,寫進合回點帳本的 alignments(防線健康讀)
+  const goalIds = (appliedCoverage?.goals ?? []).filter(goalIsActive).map((goal) => goal.id)
+  const table = alignmentTable(drafts.map((d) => ({ pkg: d.pkg, raw: d.raw, waived: Boolean(d.waiver) })))
+  for (const line of formatAlignmentTable(table, goalIds)) out(line)
+  for (const conflict of table.conflicts) res.problems.push(`包 × 目標:${conflict.goal} 判部分 / 違反的包指到不同項(${conflict.packages.map((x) => `${x.pkg}→${x.item}`).join('、')})—— 同一個目標的同一類缺口先收成一項(一包 familyOf 另一包)再合回`)
   printResult(res, { out, err })
   if (!res.problems.length && messageFile) {
     const { checkPendingMessage } = await import('./backlog-reconcile.mjs')
@@ -692,13 +1120,18 @@ export async function runApply({ repo = ROOT, manifestPath, dryRun = false, gene
   if (dryRun) { out('--dry-run:沒有寫檔'); return 0 }
   writeFileSync(join(repo, ITEMS_PATH), JSON.stringify(res.doc, null, 2) + '\n')
   writeFileSync(join(repo, LEDGER_PATH), res.ledgerText)
+  {
+    const mergeLedger = JSON.parse(readText(repo, MERGE_POINT_LEDGER_PATH))
+    mergeLedger.alignments = [...(mergeLedger.alignments ?? []).filter((entry) => entry.version !== manifest.version), { version: manifest.version, at: new Date().toISOString(), goals: goalIds, ...table }]
+    writeFileSync(join(repo, MERGE_POINT_LEDGER_PATH), `${JSON.stringify(mergeLedger, null, 2)}\n`)
+  }
   if (res.coverageText !== inputs.coverageText) writeFileSync(join(repo, GOAL_COVERAGE_PATH), res.coverageText)
   if (generate) {
     const r = spawnSync(process.execPath, ['scripts/generators/backlog.mjs', '--generate'], { cwd: repo, encoding: 'utf8' })
     out(r.stdout.trim()); if (r.stderr.trim()) err(r.stderr.trim())
     if (r.status !== 0) { err(`backlog.mjs --generate 結束碼 ${r.status}`); return 1 }
   }
-  out(`已寫入 ${ITEMS_PATH}、${LEDGER_PATH}${res.coverageText !== inputs.coverageText ? `、${GOAL_COVERAGE_PATH}` : ''}${generate ? '、user-view.md' : ''}`)
+  out(`已寫入 ${ITEMS_PATH}、${LEDGER_PATH}、${MERGE_POINT_LEDGER_PATH}(alignments)${res.coverageText !== inputs.coverageText ? `、${GOAL_COVERAGE_PATH}` : ''}${generate ? '、user-view.md' : ''}`)
   return 0
 }
 
@@ -882,8 +1315,14 @@ async function selftest() {
   expect(has(res, `stop dsChanges[0](noVisibleChange backlog ${engOpen.id}):backlog 寫了 ${engOpen.id},套用後正本是 ${engOpen.status}`) && has(res, '只剩 reason'), '帳本寫未結的編號 → 紅,指名 stop dsChanges[0] 與編號,並說拿掉後只剩 reason 會被擋')
   res = run({ dsChanges: [{ section: 'noVisibleChange', entry: { reason: '只改治理,產品畫面不變。' } }] }, 'rules')
   expect(has(res, 'rules dsChanges[0]') && has(res, '要寫 paths、exports 或 backlog'), 'noVisibleChange 只剩 reason → 紅,指名 rules dsChanges[0]')
+  // 草稿三欄(goalAlignment / consumerImpact / basis):合成草稿每一句目標都判「不適用」、依據判 c 指到 engOpen
+  const coverageNow = JSON.parse(inputs.coverageText)
+  const activeGoalIds = coverageNow.goals.filter(goalIsActive).map((goal) => goal.id)
+  const alignAll = activeGoalIds.map((goal) => ({ goal, verdict: '不適用', ref: 'selftest 合成草稿,不碰任何目標' }))
+  const basisOk = [{ decision: 'selftest 合成草稿的設計決策', kind: 'c', ref: `c:AI 推導(selftest),補來源由 ${engOpen.id} 接` }]
+  const withAlign = (draft) => ({ goalAlignment: alignAll, basis: basisOk, consumerImpact: [], ...draft })
   // 合格草稿:套完沒有新問題、帳本最後一節排版是共用寫回函式的輸出、重跑不再改動
-  const good = { backlog: [{ id: engOpen.id, evidenceAdd: ['selftest 證據一句(合格)'] }], dsChanges: [{ section: 'noVisibleChange', entry: { paths: ['scripts/gates/static/merge-point.mjs'], reason: '只改合回工具,產品畫面不變。' } }] }
+  const good = { goalAlignment: alignAll, basis: basisOk, consumerImpact: [], backlog: [{ id: engOpen.id, evidenceAdd: ['selftest 證據一句(合格)'] }], dsChanges: [{ section: 'noVisibleChange', entry: { paths: ['scripts/gates/static/merge-point.mjs'], reason: '只改合回工具,產品畫面不變。' } }] }
   res = run(good)
   expect(res.problems.length === 0 && lastReleaseLayoutProblems(res.ledgerText).length === 0, `合格草稿 → 綠、帳本排版合格(實得 ${res.problems.slice(0, 2).join(' | ')})`)
   const again = applyDrafts({ ...base, itemsDoc: res.doc, ledgerText: res.ledgerText, drafts: [{ pkg: 'syn', raw: structuredClone(good) }] })
@@ -1009,15 +1448,15 @@ async function selftest() {
   expect(ar.code === 2 && ar.said.includes('localChecksWaiver 要寫理由'), 'localChecksWaiver 沒寫理由 → 用法錯(exit 2)')
   // runCheckDraft 端到端(真正本):缺收據 → 1;收據 head = 這個工作樹的 HEAD → 0
   const rootHead = git(ROOT, ['rev-parse', 'HEAD']).out.trim()
-  const checkWith = (draft) => {
+  const checkWith = async (draft) => {
     writeFileSync(join(mdir, 'c.json'), JSON.stringify(draft))
     const said = []
-    const code = runCheckDraft({ repo: ROOT, file: join(mdir, 'c.json'), pkg: 'syn', out: (m) => said.push(m), err: (m) => said.push(m) })
+    const code = await runCheckDraft({ repo: ROOT, file: join(mdir, 'c.json'), pkg: 'syn', out: (m) => said.push(m), err: (m) => said.push(m) })
     return { code, said: said.join('\n') }
   }
-  let cr = checkWith(good)
+  let cr = await checkWith(good)
   expect(cr.code === 1 && cr.said.includes('syn localChecks:沒有 localChecks'), `交件:草稿沒有收據 → 拒收(實得 exit ${cr.code})`)
-  cr = checkWith({ ...good, localChecks: buildReceipt({ base: rootHead, head: rootHead, dirty: false, files: 1, results: okRun, exitCode: 0 }) })
+  cr = await checkWith({ ...good, localChecks: buildReceipt({ base: rootHead, head: rootHead, dirty: false, files: 1, results: okRun, exitCode: 0 }) })
   expect(cr.code === 0, `交件:收據 head = 這個工作樹的 HEAD、0 紅 → 收(實得 exit ${cr.code}:${cr.said.split('\n').filter((l) => l.includes('✗')).join(' | ')})`)
 
   // 新登記的原話對對話紀錄(BL-314 (1)):合成的本機對話紀錄(Claude Code 格式)—— user 親口一則、跨 session 轉述一則、AI 回覆一則、
@@ -1035,7 +1474,7 @@ async function selftest() {
     tline({ type: 'assistant', timestamp: '2026-12-15T06:01:00Z', message: { role: 'assistant', content: [{ type: 'text', text: 'AI 的整理:原話進正本機械面' }] } }),
     tline({ type: 'user', isSidechain: true, timestamp: '2026-12-15T06:02:00Z', message: { role: 'user', content: '派工單:原話進正本的派工摘要' } }),
   ].join('\n') + '\n')
-  const qd = (sources) => ({ backlog: [{ id: engOpen.id, sourceAdd: sources }] })
+  const qd = (sources) => withAlign({ backlog: [{ id: engOpen.id, sourceAdd: sources.map((s) => ({ goal: false, ...s })) }] })
   const qref = (extra = '') => `selftest 協調者 session abcdef12${extra}`
   const quoteApply = async (sources, entry = {}) => {
     writeFileSync(join(mdir, 'q.json'), JSON.stringify(qd(sources)))
@@ -1087,7 +1526,7 @@ async function selftest() {
   expect(qr.code === 1 && qr.said.includes('要整則訊息相等'), `原話:短句只是某則長訊息的子字串 → 紅(實得 exit ${qr.code})`)
   // user 說過的話沒進任何一項(BL-314 第 3 列;規格核對 2026-12-15 M1):manifest.sessions 指名的紀錄,逐則比對;沒登記也沒標非任務 → 紅並列全句
   const sessionApply = async (draft, sessions) => {
-    writeFileSync(join(mdir, 's.json'), JSON.stringify(draft))
+    writeFileSync(join(mdir, 's.json'), JSON.stringify(withAlign(draft)))
     writeFileSync(join(mdir, 'sm.json'), JSON.stringify({ version, ...(sessions ? { sessions } : {}), drafts: [{ pkg: 'st', path: 's.json', localChecksWaiver: 'selftest:只驗 user 訊息有沒有判過' }] }))
     const said = []
     const code = await runApply({ repo: ROOT, manifestPath: join(mdir, 'sm.json'), dryRun: true, generate: false, verifiedAt: '0000000', transcriptRoots: [troot], out: (m) => said.push(m), err: (m) => said.push(m) })
@@ -1096,11 +1535,11 @@ async function selftest() {
   let sr = await sessionApply({}, ['fedcba98'])
   expect(sr.code === 1 && sr.said.includes(`「${said2}」`) && sr.said.includes('沒登記也沒標非任務 1 則'), `未登記:user 說的一則沒進任何一項 → 紅並列全句(實得 exit ${sr.code})`)
   expect(!/好的好的|「繼續」|另一個 session 轉來|派工單:子代理|AI 的一段很長|壓縮摘要|side-sessions-event/.test(sr.said.split('\n').filter((l) => l.includes('沒登記進任何一項')).join('\n')), '未登記:純確認、短句、轉述、子代理派工單、AI 回覆、壓縮摘要、side-sessions-event 通知不列')
-  sr = await sessionApply({ nonTaskPrompts: [{ session: 'fedcba98', quote: '為何很慢', reason: '問本機效能,不是任務' }] }, ['fedcba98'])
+  sr = await sessionApply({ nonTaskPrompts: [{ session: 'fedcba98', quote: '為何很慢', reason: '問本機效能,不是任務', goal: false }] }, ['fedcba98'])
   expect(sr.code === 1 && sr.said.includes(`「${said2}」`), `未登記:非任務標記只寫短句(不到 ${QUOTE_MIN_CHARS} 字、不是整則)→ 仍紅(實得 exit ${sr.code})`)
-  sr = await sessionApply({ nonTaskPrompts: [{ session: 'fedcba98', quote: '為什麼要跑五小時才發現寫不進去', reason: '問本機效能,不是任務' }] }, ['fedcba98'])
+  sr = await sessionApply({ nonTaskPrompts: [{ session: 'fedcba98', quote: '為什麼要跑五小時才發現寫不進去', reason: '問本機效能,不是任務', goal: false }] }, ['fedcba98'])
   expect(sr.code === 0 && sr.said.includes('沒登記也沒標非任務 0 則'), `未登記:草稿 nonTaskPrompts 標非任務(逐字、至少 ${QUOTE_MIN_CHARS} 字)→ 收(實得 exit ${sr.code})`)
-  sr = await sessionApply({ backlog: [{ id: engOpen.id, sourceAdd: [{ date: '2026-12-15', quote: '為什麼要跑五小時才發現寫不進去？', ref: fref }] }] }, ['fedcba98'])
+  sr = await sessionApply({ backlog: [{ id: engOpen.id, sourceAdd: [{ date: '2026-12-15', quote: '為什麼要跑五小時才發現寫不進去？', ref: fref, goal: false }] }] }, ['fedcba98'])
   expect(sr.code === 0 && sr.said.includes('原話對過對話紀錄') && sr.said.includes('沒登記也沒標非任務 0 則'), `未登記:同一次合回登記進某一項的 source → 收(實得 exit ${sr.code})`)
   sr = await sessionApply({}, ['0badc0de'])
   expect(sr.code === 1 && sr.said.includes('本機找不到這個 session'), `未登記:manifest 指名的 session 紀錄不在本機、沒寫理由 → 紅(實得 exit ${sr.code})`)
@@ -1108,8 +1547,8 @@ async function selftest() {
   expect(sr.code === 0 && sr.said.includes('quotesUnverified:雲端 session'), `未登記:紀錄不在本機 + quotesUnverified 理由 → 收並照印(實得 exit ${sr.code})`)
   sr = await sessionApply({}, undefined)
   expect(sr.code === 2 && sr.said.includes('manifest.sessions'), `未登記:manifest 沒寫 sessions → 用法錯(沒比對不是都登記了;實得 exit ${sr.code})`)
-  const marked = run({ nonTaskPrompts: [{ session: 'fedcba98', quote: said2, reason: '問本機效能,不是任務' }] })
-  const markedAgain = applyDrafts({ ...base, itemsDoc: marked.doc, drafts: [{ pkg: 'syn', raw: { nonTaskPrompts: [{ session: 'fedcba98', quote: said2, reason: '問本機效能,不是任務' }] } }] })
+  const marked = run({ nonTaskPrompts: [{ session: 'fedcba98', quote: said2, reason: '問本機效能,不是任務', goal: false }] })
+  const markedAgain = applyDrafts({ ...base, itemsDoc: marked.doc, drafts: [{ pkg: 'syn', raw: { nonTaskPrompts: [{ session: 'fedcba98', quote: said2, reason: '問本機效能,不是任務', goal: false }] } }] })
   expect(marked.doc.nonTaskPrompts?.filter((x) => x.quote === said2).length === 1 && markedAgain.doc.nonTaskPrompts.filter((x) => x.quote === said2).length === 1 && !marked.problems.length, `非任務標記寫進正本 nonTaskPrompts、過 schema、重跑不重加(問題:${marked.problems.join(' | ')})`)
 
   // 覆蓋表理由逐字引原話(BL-314 規格核對 2026-12-15 M2):草稿動到的列(整張取代時內容有變或新加的),reason(split 每一段)要有一段「…」逐字在對應的 source[n];沒動到的舊列不追溯
@@ -1176,6 +1615,106 @@ async function selftest() {
     reset({ 'docs/rule.md': '第一行\n第三行\n', 'docs/moved.md': `標題\n\n規則:${anchorText}\n` })
     lr = landing({ backlog: [{ id: fakeId, quoteCoverage: [{ source: 0, sentence: '發版前要先給我看預覽', state: 'pending-merge', planned: ['docs/moved.md'] }] }] })
     expect(lr.code === 0 && lr.said.includes('不套') && readFileSync(join(ldir, ITEMS_PATH), 'utf8') === docText(item), '搬錨點:草稿把已落地改成待合回(改狀態)→ 不套、只交草稿')
+    // 共用檔例外只限搬段落(C4):舊落地處的句子還在原檔 = 沒搬 → 不套、只交草稿
+    reset({ 'docs/rule.md': `第一行\n規則:${anchorText}\n第三行\n`, 'docs/moved.md': `標題\n\n規則:${anchorText}\n` })
+    lr = landing(movedDraft)
+    expect(lr.code === 0 && lr.said.includes('不是搬段落') && readFileSync(join(ldir, ITEMS_PATH), 'utf8') === docText(item), `搬錨點:舊落地處的句子還在原檔(沒搬)→ 不套、只交草稿(實得 exit ${lr.code})`)
+  }
+
+  // (g) 每則原話判長期目標、草稿三欄、新項同族、包 × 目標表、這一版記號、待填字樣、正本直接改的分辨(2026-12-15;兩面)
+  {
+    const fid = (n) => ['BL', String(n)].join('-') // 合成編號用組字串拼(單一住處防線會把字面 BL 編號當成引用)
+    const gp = (entry) => goalJudgementProblem(entry)
+    expect(gp({ quote: 'x' }) && !gp({ goal: false }) && !gp({ goal: 'G3' }) && !gp({ goal: ['G1', 'G3'] }) && !gp({ goal: { notTaken: '一次性的指示' } }), '原話判目標:沒判 → 紅;false / G<n> / G 陣列 / notTaken 理由 → 收')
+    expect(gp({ goal: 'goal-3' }) && gp({ goal: ['G1'] }) && gp({ goal: ['G1', 'G1'] }) && gp({ goal: { notTaken: '略' } }), '原話判目標:舊編號、只有一個的陣列、重複、理由太短 → 紅')
+    const ga = (rows, extra = {}) => goalAlignmentProblems(rows, coverageNow, { itemIds: new Set(items.map((it) => it.id)), ...extra })
+    const first = activeGoalIds[0]
+    const superseded = coverageNow.goals.find((goal) => goal.supersededBy)
+    expect(ga(alignAll).length === 0, `goalAlignment:現行 ${activeGoalIds.length} 句各一列 → 綠`)
+    expect(ga(alignAll.slice(1)).some((p) => p.startsWith(`goalAlignment 缺 ${first}`)), `goalAlignment:少 ${first} 那一列 → 紅並指名`)
+    expect(ga(undefined).some((p) => p.includes('沒有 goalAlignment')), 'goalAlignment:整欄沒寫 → 紅')
+    expect(ga([...alignAll, { goal: 'G999', verdict: '不適用', ref: '多寫的一列理由' }]).some((p) => p.includes('(G999):不在')), 'goalAlignment:多一列不存在的句子 → 紅')
+    if (superseded) expect(ga([...alignAll, { goal: superseded.id, verdict: '不適用', ref: '被取代的那一句' }]).some((p) => p.includes(`已被 ${superseded.supersededBy.goal} 取代`)), `goalAlignment:寫了已被取代的 ${superseded.id} → 紅`)
+    expect(ga([...alignAll, alignAll[0]]).some((p) => p.includes('同一句寫了兩列')), 'goalAlignment:同一句兩列 → 紅')
+    const swap = (row) => [row, ...alignAll.slice(1)]
+    expect(ga(swap({ goal: first, verdict: '滿', ref: '只寫一個字的判定' })).some((p) => p.includes('verdict「滿」')), 'goalAlignment:verdict 寫「滿」(不在四種)→ 紅')
+    expect(ga(swap({ goal: first, verdict: '部分', ref: '還差一塊沒做到' })).some((p) => p.includes('要寫 item')), 'goalAlignment:部分沒寫 item → 紅')
+    expect(ga(swap({ goal: first, verdict: '部分', ref: '還差一塊沒做到', item: engOpen.id })).length === 0, 'goalAlignment:部分 + 正本未結項 → 綠')
+    expect(ga(swap({ goal: first, verdict: '違反', ref: '這一包違反了', item: 'BL-NEW-9' })).some((p) => p.includes('不是這份草稿 newItems 的佔號')) && ga(swap({ goal: first, verdict: '違反', ref: '這一包違反了', item: 'BL-NEW-9' }), { newIds: new Set(['BL-NEW-9']) }).length === 0, 'goalAlignment:違反指到這份草稿沒有的佔號 → 紅;有 → 綠')
+    expect(ga(swap({ goal: first, verdict: '不適用', ref: '' })).some((p) => p.includes('不適用要寫為什麼')), 'goalAlignment:不適用沒理由 → 紅')
+    const anchored = { goal: first, verdict: '滿足', ref: 'AGENTS.md 「品質是前提」:說明' }
+    expect(ga(swap(anchored)).some((p) => p.includes('量不到不是驗過')), 'goalAlignment:寫了錨點、驗證函式不在 → 紅(量不到不是驗過)')
+    expect(ga(swap(anchored), { anchorProblem: () => null }).length === 0 && ga(swap(anchored), { anchorProblem: (a) => (a === 'AGENTS.md 「品質是前提」' ? '句子不在 AGENTS.md 裡了' : null) }).some((p) => p.includes('句子不在')), 'goalAlignment:錨點驗得過 → 綠;驗不過 → 紅(交給錨點函式的是去掉說明的那一段)')
+    expect(anchorsOf('b:AGENTS.md 「甲」;scripts/x.mjs:3 「乙」 說明').join('|') === 'AGENTS.md 「甲」|scripts/x.mjs:3 「乙」', '錨點:a/b/c 前綴與說明拿掉、一列兩個錨點都驗')
+    // basis
+    const bp = (rows, extra = {}) => basisProblems(rows, { itemIds: new Set(items.map((it) => it.id)), ...extra })
+    expect(bp(undefined).length && bp([]).length && bp(basisOk).length === 0, 'basis:沒寫 / 空陣列 → 紅;c + AI 推導 + 未結項 → 綠')
+    expect(bp([{ decision: '用錨點定位', kind: 'a', ref: 'https://a.example/1 https://b.example/2' }]).some((p) => p.includes('實有 2 個')) && bp([{ decision: '用錨點定位', kind: 'a', ref: 'https://a.example/1 https://b.example/2 https://c.example/3' }]).length === 0, 'basis a:2 個網址 → 紅;3 個 → 綠')
+    expect(bp([{ decision: '沿用正本', kind: 'b', ref: 'b:AGENTS.md:102' }]).some((p) => p.includes('不寫新的「檔:行」')) && bp([{ decision: '沿用正本', kind: 'b', ref: 'b:AGENTS.md 「品質是前提」' }], { anchorProblem: () => null }).length === 0, 'basis b:只有 檔:行 → 紅;錨點驗得過 → 綠')
+    expect(bp([{ decision: '自己想的', kind: 'c', ref: `由 ${engOpen.id} 補` }]).some((p) => p.includes('AI 推導')) && bp([{ decision: '自己想的', kind: 'c', ref: 'AI 推導,之後再說' }]).some((p) => p.includes('補來源')), 'basis c:沒寫「AI 推導」→ 紅;沒指到項 → 紅')
+    // consumerImpact:讀 package.json 的 files 欄,不另抄清單
+    const filesField = publishedFilesField(ROOT)
+    const pub = (path) => isPublishedPath(path, filesField)
+    expect(Array.isArray(filesField) && filesField.includes('dist') && pub('packages/design-system/dist/index.js') && pub('packages/design-system/src/components/Button/button.tsx') && pub('packages/design-system/package.json') && pub('packages/design-system/README.md'), 'consumerImpact:files 欄列到的檔 / 資料夾 / glob、npm 一律打包的 package.json 與 README → 會發布')
+    expect(!pub('packages/design-system/src/components/Button/button.test.ts') && !pub('packages/design-system/ds-canonical/.claude/x.md') && !pub('scripts/gates/static/merge-point.mjs') && !pub('packages/design-system/scripts/build.mjs'), 'consumerImpact:! 排除的、套件資料夾外、files 沒列的 → 不發布')
+    const hookA = 'packages/design-system/ds-canonical/hooks/a.sh'
+    const hookB = 'packages/design-system/ds-canonical/fork/hooks/a.sh'
+    const row = (file, extra = {}) => ({ file, github: '有 GitHub 的使用端行為不變', noGithub: '沒 GitHub 的使用端行為不變', npmOnly: '只連 npm 的使用端行為不變', verify: '範本專案裝新版跑 governance:check', ...extra })
+    const ci = (rows, changed) => consumerImpactProblems(rows, changed, filesField)
+    expect(ci([], ['scripts/x.mjs']).length === 0, 'consumerImpact:沒碰到會發布的檔 → 不要求')
+    expect(ci([], ['scripts/x.mjs', hookA]).some((p) => p.includes(`沒寫 ${hookA}`)), 'consumerImpact:碰到卻沒寫 → 紅並指名檔案')
+    expect(ci([row(hookA)], [hookA]).length === 0 && ci([row(`${hookA}、${hookB}`)], [hookA, hookB]).length === 0, 'consumerImpact:逐檔寫(鏡像檔可同一列)→ 綠')
+    expect(ci([row(hookA, { npmOnly: '' })], [hookA]).some((p) => p.includes('npmOnly')) && ci([row(hookA), row('packages/design-system/dist/x.js')], [hookA]).some((p) => p.includes('不是這一包改到的檔')), 'consumerImpact:少寫一種環境 → 紅;列了沒改到的檔 → 紅')
+    // 新項同族(比路徑交集,不比 rootCause 字串)
+    const tracked = new Set(['scripts/a.mjs', 'scripts/b.mjs', 'docs/c.md'])
+    const openA = { id: fid(901), status: 'open', title: '修 scripts/a.mjs 的判定', evidence: [] }
+    const fresh = (extra = {}) => ({ id: 'BL-NEW-1', title: 'scripts/a.mjs 另一處同類問題', evidence: [], ...extra })
+    const fam = (item, others = []) => familyProblems([item], { openItems: [openA], others, tracked })
+    expect(fam(fresh()).problems.some((p) => p.includes(`${fid(901)}(scripts/a.mjs)`) && p.includes('familyOf')), '同族:碰到未結項同一支檔、沒寫 familyOf / notFamily → 紅並指名那一項與檔')
+    expect(fam(fresh({ familyOf: fid(901) })).problems.length === 0 && fam(fresh({ notFamily: '同一支檔但是不同的判定函式' })).problems.length === 0 && fam(fresh({ notFamily: '同一支檔但是不同的判定函式' })).logs.length === 1, '同族:familyOf 未結項 → 綠;notFamily 理由 → 綠並記一筆')
+    expect(fam(fresh({ familyOf: fid(999) })).problems.some((p) => p.includes('不是未結項')) && fam(fresh({ familyOf: fid(901), notFamily: '兩個都寫' })).problems.some((p) => p.includes('只能寫一個')), '同族:familyOf 指到不是未結項 → 紅;兩欄都寫 → 紅')
+    expect(fam(fresh({ title: '只碰 docs/c.md' })).problems.some((p) => p.includes('沒寫 familyOf / notFamily')), '同族:沒有交集也要寫 notFamily → 紅')
+    const otherDraft = [{ pkg: 'cites', raw: { newItems: [{ id: 'BL-NEW-1', title: '修 scripts/b.mjs', evidence: [] }] } }]
+    expect(fam(fresh({ title: '另一處 scripts/b.mjs' }), otherDraft).problems.some((p) => p.includes('cites:BL-NEW-1')) && fam(fresh({ title: '另一處 scripts/b.mjs', familyOf: 'cites:BL-NEW-1' }), otherDraft).problems.length === 0 && fam(fresh({ familyOf: 'cites:BL-NEW-1' })).problems.some((p) => p.includes('不是別包草稿裡')), '同族:跟別包草稿新項碰到同一支檔 → 紅;familyOf <包名>:BL-NEW-n → 綠;那份草稿不在 → 紅')
+    // familyOf 合回:不另開,併進那一項的證據;notFamily 不寫進正本;別包佔號取號後併進去
+    const nextNum = Math.max(...items.map((it) => num(it.id)).filter(Number.isFinite)) + 1
+    const newBase = { title: 'selftest 同族新項', kind: 'engineering', rootCause: 'selftest-family', status: 'open', evidence: ['selftest 證據'], suggestion: 'selftest 建議' }
+    let fr = run(withAlign({ newItems: [{ ...newBase, id: 'BL-NEW-1', familyOf: engOpen.id }] }))
+    expect(!fr.doc.items.some((it) => it.rootCause === 'selftest-family') && fr.doc.items.find((it) => it.id === engOpen.id).evidence.some((e) => e.includes('同族併入(syn 原佔號 BL-NEW-1)')), `同族合回:familyOf ${engOpen.id} → 不另開、標題併成它的證據`)
+    fr = run(withAlign({ newItems: [{ ...newBase, id: 'BL-NEW-1', notFamily: '不同的判定函式' }] }))
+    const opened = fr.doc.items.find((it) => it.rootCause === 'selftest-family')
+    expect(opened && !('notFamily' in opened) && fr.logs.some((l) => l.includes('不是同族')), '同族合回:notFamily → 照開新項、欄位不寫進正本、合回紀錄有一筆')
+    fr = applyDrafts({ ...base, drafts: [{ pkg: 'a', raw: { newItems: [{ ...newBase, id: 'BL-NEW-1', notFamily: '不同的判定函式' }] } }, { pkg: 'b', raw: { newItems: [{ ...newBase, id: 'BL-NEW-1', title: 'selftest 同族第二處', rootCause: 'selftest-family-2', familyOf: 'a:BL-NEW-1' }] } }] })
+    const head = fr.doc.items.find((it) => it.rootCause === 'selftest-family')
+    expect(head?.id === `BL-${String(nextNum).padStart(3, '0')}` && !fr.doc.items.some((it) => it.rootCause === 'selftest-family-2') && head.evidence.some((e) => e.includes('同族併入(b 原佔號 BL-NEW-1)')), `同族合回:b 的新項 familyOf a:BL-NEW-1 → 併進 a 取到的 ${head?.id}`)
+    // 這一版記號(S14)
+    const doneOne = run(withAlign({ newItems: [{ ...newBase, id: 'BL-NEW-1', notFamily: '不同的判定函式', status: 'done', doneRef: THIS_VERSION_TOKEN }] }))
+    expect(doneOne.doc.items.find((it) => it.rootCause === 'selftest-family')?.doneRef === version, `doneRef 寫「${THIS_VERSION_TOKEN}」→ 合回換成 ${version}`)
+    // 待填字樣(S7):全大寫 _PLACEHOLDER 那一型
+    const ph = run(withAlign({ backlog: [{ id: engOpen.id, evidenceAdd: ['commit EVIDENCE_COMMIT_PLACEHOLDER 之後補'] }] }))
+    const noPh = run(withAlign({ backlog: [{ id: engOpen.id, evidenceAdd: ['merge-point.mjs 的 PLACEHOLDER_RE 加了一型'] }] }))
+    expect(has(ph, '待填字樣「EVIDENCE_COMMIT_PLACEHOLDER」') && !has(noPh, '待填字樣'), '待填字樣:EVIDENCE_COMMIT_PLACEHOLDER → 紅;提到 PLACEHOLDER_RE 這個名字 → 不紅')
+    // 包 × 目標表
+    const tbl = alignmentTable([{ pkg: 'a', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(901) }], basis: basisOk, consumerImpact: [row(hookA)] } }, { pkg: 'b', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(902) }], basis: [] }, waived: true }])
+    const tblSame = alignmentTable([{ pkg: 'a', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(901) }] } }, { pkg: 'b', raw: { goalAlignment: [{ goal: 'G2', verdict: '違反', ref: '還差', item: fid(901) }] } }])
+    expect(tbl.conflicts.length === 1 && tbl.conflicts[0].goal === 'G2' && tblSame.conflicts.length === 0 && tbl.packages[0].basis.c === 1 && tbl.packages[0].consumerImpact.files === 1 && tbl.packages[1].consumerImpact.unmeasured, '包 × 目標:同一個目標兩包指到不同項 → 衝突;同一項 → 不衝突;basis / 使用端讀數照實')
+    expect(formatAlignmentTable(tbl, ['G2']).some((line) => line.includes('⚠ G2')), '包 × 目標:印出的表點名衝突')
+    // 正本直接改的分辨(C4):搬段落一起改落地處 → 不算違規;其餘 → 紅
+    const landedItem = { id: fid(950), title: 't', quoteCoverage: [{ source: 0, sentence: 's', state: 'landed', landed: [{ at: 'docs/old.md:2', anchor: '規則' }] }] }
+    const moveTo = (at) => ({ items: [{ ...landedItem, quoteCoverage: [{ ...landedItem.quoteCoverage[0], landed: [{ at, anchor: '規則' }] }] }] })
+    const baseD = { items: [landedItem] }
+    let de = itemsDirectEditProblems(baseD, moveTo('docs/new.md:3'), ['docs/old.md', 'docs/new.md', ITEMS_PATH])
+    expect(de.problems.length === 0 && de.moved.length === 1, '正本直接改:搬段落(舊落地處的檔這一包有動)一起改落地處 → 不算違規、記一筆')
+    de = itemsDirectEditProblems(baseD, moveTo('docs/new.md:3'), ['docs/new.md', ITEMS_PATH])
+    expect(de.problems.some((p) => p.includes('不是搬段落')), '正本直接改:舊落地處的檔沒動卻改落地處 → 紅')
+    de = itemsDirectEditProblems(baseD, { items: [{ ...landedItem, title: '改了標題' }] }, [ITEMS_PATH])
+    expect(de.problems.some((p) => p.includes('落地處以外的欄位')) && itemsDirectEditProblems(baseD, { items: [landedItem, { id: fid(951) }] }, [ITEMS_PATH]).problems.some((p) => p.includes('直接新增')), '正本直接改:改標題、直接新增項 → 紅')
+    // 目標缺口表手段引用遷移成錨點(meansRefReplace)
+    const firstMean = coverageNow.blocks.flatMap((block) => block.components ?? []).flatMap((component) => component.means ?? [])[0]
+    const meanPath = firstMean.ref.split(':')[0]
+    const mr = run(withAlign({ meansRefReplace: [{ from: firstMean.ref, to: `${firstMean.ref} 「selftest 句子」` }] }))
+    expect(mr.coverageText.includes(`"${firstMean.ref} 「selftest 句子」"`) && !mr.problems.some((p) => p.includes('meansRefReplace')), 'meansRefReplace:恰好相等的 ref 換成 檔 「句」')
+    expect(has(run(withAlign({ meansRefReplace: [{ from: 'nope.md:1', to: 'nope.md:1 「x」' }] })), '不是任何手段的 ref') && has(run(withAlign({ meansRefReplace: [{ from: firstMean.ref, to: `other/${meanPath} 「x」` }] })), '同一個檔'), 'meansRefReplace:from 不存在 → 紅;to 換了檔 → 紅')
   }
 
   console.log(fails.length ? `merge-point selftest FAIL:${fails.length} 組不如預期` : 'merge-point selftest PASS')
@@ -1192,7 +1731,7 @@ if (isMain) {
   let code = 2
   try {
     if (args.includes('--selftest')) code = await selftest()
-    else if (args.includes('--check-draft') && positional[0]) code = runCheckDraft({ repo, file: positional[0], pkg: flag('pkg'), transcripts })
+    else if (args.includes('--check-draft') && positional[0]) code = await runCheckDraft({ repo, file: positional[0], pkg: flag('pkg'), others: (flag('others') ?? '').split(',').filter(Boolean), transcripts })
     else if (args.includes('--apply') && positional[0]) code = await runApply({ repo, manifestPath: resolve(positional[0]), dryRun: args.includes('--dry-run'), generate: !args.includes('--no-generate'), verifiedAt: flag('verified-at') ?? null, messageFile: flag('message') ?? null, transcripts })
     else if (args.includes('--apply-landing') && positional[0]) code = runApplyLanding({ repo, file: positional[0], generate: !args.includes('--no-generate') })
     else if (args.includes('--format-ledger')) code = runFormatLedger({ repo, base: flag('base') ?? 'HEAD' })

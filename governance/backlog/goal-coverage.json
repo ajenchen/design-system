@@ -1,14 +1,34 @@
 {
   "$schema": "../../infra/governance/schemas/goal-coverage.schema.json",
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "_authority": "governance/backlog/README.md",
-  "goal": { "backlog": "BL-313", "source": 0, "frame": "確保做完會是一個" },
+  "goals": [
+    {"id":"G1","from":"BL-314 source[1]","text":"在以確保產出品質如期完美完整的前提下盡可能地加速且不浪費token且最有效率","frame":"在以","verdict":"合理","reason":"品質是前提(如期、完美、完整),其下才求快、省 token、最有效率;衝突時品質優先。AGENTS.md 已把這句寫成自主執行的第一條(品質是前提,省的只能是重工與等待),做得到也量得到(speed、worth-it、quality 三塊的組成:收據時間、花費帳、出過的錯每類有會紅的檢查)。","basis":["AGENTS.md:128","packages/design-system/ds-canonical/rules/work-process.md:20"],"alsoFrom":[{"from":"BL-111 source[2]","text":"在以確保產出品質如預期完美完整為前提之下，盡可能地加速且不要浪費資源且不要浪費時間且最有效率","same":"同一句:品質前提下求快、不浪費(這裡說資源與時間,token 是其中一種)"}]},
+    {"id":"G2","from":"BL-311 source[2]","text":"重點就是要確保我改過原則或工作規範等SSOT,相關的檢查應該也都應該要同步資訊不能用舊的去檢查吧","frame":"重點就是要確保","verdict":"合理","reason":"SSOT 要做到什麼程度:規則改了,守它的檢查跟著換,不能拿舊規則去檢查。做得到(檢查檔頭宣告守哪條規則的哪一段、改規則就紅),量得到(ssot 塊的組成);全部接上需要分批(BL-311,ssot311 包),但目標本身沒有不合理處。","basis":["packages/design-system/ds-canonical/rules/meta-patterns.md:39","BL-311 source[2]"],"nearest":{"goal":"G1","diff":"G1 講品質前提下的效率;這句講 SSOT:規則一改、守它的檢查同步,不准用舊規則查"},"alsoFrom":[{"from":"BL-311 source[3]","text":"那為何不全部 ssot 都要強制吻合","same":"同一件事:每一份 SSOT 都要機械強制吻合,不是只有一部分"},{"from":"BL-311 source[1]","text":"不管是過去還是未來都應該要確保SSOT","same":"同上:既有的與新加的都要"},{"from":"BL-311 source[0]","text":"當我調整了某些工作規範或原則等，是否所有該連動更新的地方都會自動更新","same":"同上:改規則,連動的地方跟著更新"},{"from":"BL-311 source[4]","text":"何時才會全部接上？會自動接上還是怎樣","same":"同上:規則與檢查全部接上"},{"from":"BL-111 source[0]","text":"確保所有該鏡像的東西依然有鏡像","same":"同上:同一份內容的每個鏡像跟著正本走"},{"from":"BL-355 source[0]","text":"確保這個閘要跟我們的原則 ssot吧","same":"同上:閘跟原則是同一份"}]},
+    {"id":"G3","from":"BL-314 source[1]","text":"如果我的原話合理，確保所有任務的目標都有涵括我的原話","verdict":"合理","reason":"本身附了「如果合理」的條件,所以要求的是:每一句原話先判合不合理,合理的每一段都要有任務接住。這是需求追溯的標準做法(每條利害關係人需求往下追到實作與驗證,找出沒人接的)。判合理要有人判 —— 這張表的 verdict 與每版覆蓋核對就是那個判。","basis":["https://swehb.nasa.gov/display/SWEHBVD/SWE-052+-+Bidirectional+Traceability","packages/design-system/ds-canonical/rules/work-process.md:47"],"nearest":{"goal":"G2","diff":"G2 管規則與檢查同一份;這句管目標從哪來:每個任務的目標都要含 user 合理的原話"},"alsoFrom":[{"from":"BL-011 source[8]","text":"如果我原話的所有目標都合理應該要確保你目前所作所為的目標應該都要包含我原話的所有目標","same":"同一句,講在表格升級上"},{"from":"BL-420 source[2]","text":"這明明就有在當初我的原話的目標之中吧","same":"同上:原話的目標要被任務接住"},{"from":"BL-421 source[0]","text":"可以確保任務是一直符合目標在進行的嗎","same":"同一件事:任務一路都對著目標走"},{"from":"BL-502 source[0]","text":"應該要確保都有謹記我當初的原話的目標，然後判斷到底要不要遵守","same":"同上,連「先判斷要不要遵守」的條件一起"},{"from":"BL-011 source[9]","text":"我的原話不是說如果我們的ssot是合理的話那就那樣做","same":"同一個條件:原話附了「合理的話」就照條件判"},{"from":"BL-458 source[2]","text":"發版閘改成我原話預期的樣子","same":"同上:做出來的要是原話預期的樣子"}]},
+    {"id":"G4","from":"BL-313 source[0]","text":"確保做完會是一個可以自動永續發展且確保SSOT的最佳實務，並確保所有都是以確保產出品質如期完美完整為前提之下盡可能地加速且最有效率且不浪費token且彷彿有腦袋一樣能夠自動自我迭代更新以確保永遠符合目標","frame":"確保做完會是一個","verdict":"合理","reason":"總目標那一句:做法要自動永續(東西變多會被提醒清掉、目標本身也自動整理)、單一真相、品質前提下求快省、像有腦袋一樣自己迭代,永遠對著目標。「彷彿有腦袋一樣」「永遠符合目標」不是要機器有意識,是要「沒人提醒也會發現方向漏了並補上」,可驗收的版本就是 sustainable、self-improve、no-miss 三塊的組成(缺口表只准縮、防線健康到期、每版覆蓋核對)。八塊最早就是從這一句拆出來的。","basis":["AGENTS.md:128","packages/design-system/ds-canonical/rules/work-process.md:47"],"alsoFrom":[{"from":"BL-279 source[1]","text":"你確保想出一個可以自動永續發展且確保SSOT的最佳實務，並確保所有都是以確保產出品質如期完美完整為前提之下盡可能地加速且最有效率且不浪費token且彷彿有腦袋一樣能夠自動自我迭代更新以確保永遠符合目標","same":"同一句,user 在 BL-279 那一大段問題的結尾先講過一次"},{"from":"BL-488 source[0]","text":"要如何確保 harness 等都能自動跟得上最佳實務同時確保產出品質如期完整完美又最有效率又不浪費token","same":"同一句的「自動…最佳實務」與「品質前提下有效率、不浪費 token」,套在 harness 上"},{"from":"BL-420 source[0]","text":"CI太多太雜亂也會有類似prune knowledge的東西自動檢查提醒要清除","same":"「自動永續發展」:東西變多會自動被提醒清掉(sustainable 塊 sus-prune)"},{"from":"BL-420 source[1]","text":"但其實目標跟 prune knowlegde應該要是異曲同工","same":"同上:目標本身也要像知識整理一樣自動整理"},{"from":"BL-420 source[2]","text":"目標就是彷彿可以自動 prune knowledge 一樣","same":"同一件事:目標要像知識整理一樣自動精煉"},{"from":"BL-526 source[0]","text":"會定期自動執行確保永遠精煉","same":"「自動永續發展」:定期自動精煉"}],"nearest":{"goal":"G1","diff":"G1 只講品質前提下求快、省 token、有效率;這句是總目標,另含自動永續、SSOT、自我迭代、永遠符合目標"}},
+    {"id":"G5","from":"BL-011 source[2]","text":"關於升級的部分我則要一次就到位的方案，請勿給我拆階段","frame":"關於升級的部分我則要","verdict":"合理","reason":"該做的一次做完,不拆成幾個階段往後排,也不開沒來由的新戰場、不翻已決議或叫先忽略的事。拆階段、往後排會讓同一件事重開好幾次、每次重新理解;翻冷飯浪費 user 的時間與 token。user 同一天補了更正(feedback_propose_discipline.md 同一行「更正 1」):新戰場不是完全不能開,要確認真的是問題、有條件地開 —— 照這個條件讀就合理。這一列的出處講在 DataTable 升級上;user 把它一般化到所有工作的那幾句(「不要一直把該做的東西往後面的版本排」)目前只在 session 紀錄,合回登記進正本後掛進 alsoFrom。","basis":["packages/design-system/ds-canonical/rules/work-process.md:22","governance/memory/feedback_propose_discipline.md:88","packages/design-system/ds-canonical/rules/meta-patterns.md:33"],"nearest":{"goal":"G1","diff":"G1 講品質前提下求快省;這句講該做的一次做完、不拆階段往後排,也不開沒來由的新戰場、不翻已決議的事"},"alsoFrom":[{"from":"governance/memory/feedback_propose_discipline.md:88","text":"請確保你沒有沒來由另開新戰場且也沒有把以前決議過或是明確要你先忽略的事情又重新拿出來冷飯熱炒浪費我的時間也浪費我的token,確保你他媽把所有token都用在真的要你做的任務上","same":"同一件事的另一半:不開沒來由的新戰場、不翻已決議或叫先忽略的事(該做的做、不該做的不做)"}]},
+    {"id":"G6","from":"BL-541 source[0]","text":"我只需要測試一般沒有限制的環境，以及只能透過終端機 registry http 網址安裝 npm package且此外完全沒有外網可連的環境\n就這兩個環境，ds也只需要確保這兩個環境即可","verdict":"合理","reason":"每次發版,下游在 user 真的有的兩種環境都要裝得起、建得起、跟 DS 自己的環境等價:一般沒有限制的,以及只能經終端機 http registry 裝套件又完全斷外網的。範圍明確、量得到(共用安裝驗證逐格實跑),比「所有環境」省而不失真。這句收窄了較早「每次發版都確保 npm package 可以如期建置等價環境」那一句(G18,出處留著)。產品端 owner 經交接文件轉述的要求(BL-544)不是這個 repo 的 user 原話,不收。","basis":["BL-541 source[0]","scripts/lib/registry-install-runner.mjs:2"],"nearest":{"goal":"G1","diff":"G1 是工作方式;這句是發版對下游的保證:每次發版兩種環境(一般、只能 http 裝套件又斷外網)都裝得起、建得起"},"alsoFrom":[{"from":"BL-514 source[1]","text":"這個環境每次在ds和workspace發版都會檢查是否能順利建置並運行確保極盡等價","same":"同一件事:受限那一種環境每次發版都驗"},{"from":"BL-511 source[1]","text":"而且每次發版也都要檢查是否用http也能順利運行","same":"同一件事:每次發版都驗只能用 http 裝的環境"},{"from":"BL-514 source[0]","text":"確保TT知道每次發版要確保http也能順利安裝並建置等價環境","same":"同上,連下游那邊也要知道"},{"from":"BL-516 source[2]","text":"升級這件事情，之後ds和tt那個package每次發版都會檢查是否可以順利運行","same":"同上:升級也算"},{"from":"BL-193 source[0]","text":"確保這次發版下游依然可以正常安裝","same":"同一件事:發版後下游照樣裝得起"}]},
+    {"id":"G7","from":"BL-213 source[5]","text":"然後確保所有該做的任務都有清楚整理到待辦,待辦是乾淨且最新且沒有遺漏的","frame":"然後","verdict":"合理","reason":"待辦只有一份正本,乾淨、最新、不漏,下一個工作階段才接得上;這是 repo 已有的單一待辦住處的要求本身。做得到:新發現要進正本、版本計畫跟實際版號要對得上(no-miss 塊 miss-handoff,缺口 G-32 有待辦接手)。","basis":["governance/backlog/README.md:1","BL-537 source[0]"],"nearest":{"goal":"G3","diff":"G3 管原話有沒有進任務;這句管待辦本身乾淨、最新、不漏,交接接得上"},"alsoFrom":[{"from":"BL-213 source[5]","text":"確保下一個 session 可以無縫接軌","same":"同一則訊息的下一句:待辦整理好,下一個工作階段才接得上"},{"from":"BL-537 source[0]","text":"確保待辦和版本內容整理乾淨","same":"同一件事:待辦與版本內容乾淨"},{"from":"BL-447 source[4]","text":"並確保所有待辦都有處理完","same":"同上:該做的都在待辦裡、都有處理"},{"from":"BL-376 source[1]","text":"有問題的都要列入待辦並仔細確認到底是否真的是問題","same":"同上:發現的問題要進待辦(先確認是真問題)"}]},
+    {"id":"G8","from":"BL-540 source[2]","text":"我的意思是我要你給我當版的內容你他媽就給我當版的內容不要給我其他版的","frame":"我的意思是","verdict":"合理","reason":"給 user 看、要 user 決定的東西只放這一版、而且是他需要看的;其他版或他不需要看的放進去只會浪費他的時間。檢視頁放什麼已由機器決定(takeover 塊 take-page),這句是它的目標。","basis":["governance/memory/feedback_propose_discipline.md:78","BL-312 source[0]"],"nearest":{"goal":"G4","diff":"G4 講不浪費;這句具體講給 user 看的東西只放當版、他需要看的"},"alsoFrom":[{"from":"governance/memory/feedback_propose_discipline.md:78","text":"然後不要給我看我不需要看的東西","same":"同一件事的另一面:不需要看的不給看"},{"from":"governance/memory/feedback_propose_discipline.md:78","text":"我只需要看元件或是範例本身或是 ssot 有動到的部分","same":"同上,寫明哪些是需要看的"},{"from":"BL-310 source[0]","text":"確認有按照工作規範確保不需要我看的就不要給我看","same":"同一件事:不需要 user 看的不給他看"},{"from":"BL-312 source[0]","text":"不該給我看的圖卻還要拿給我看","same":"同一件事:不該給 user 看的圖不給看"},{"from":"BL-458 source[0]","text":"最後成品頁只放我沒確認過的","same":"同上:只放還沒確認過的"}]},
+    {"id":"G9","from":"BL-213 source[5]","text":"確保符合我們一致的ds設計語言且不違背世界級的設計且最 SSOT 且避免漂移且避免衝突且判準一翻兩瞪眼","verdict":"合理","reason":"這是設計系統本身的品質目標:一致的設計語言、不違背世界級作法、規則單一真相、不漂移、不互相矛盾、判準二選一不含糊。AGENTS.md 每次任務前的第 1 條心態就是這個;給人看的產出要過程式與畫面兩層稽核。","basis":["AGENTS.md:12","AGENTS.md:48"],"nearest":{"goal":"G2","diff":"G2 管規則與檢查同一份;這句管設計本身:一致設計語言、不違背世界級、判準一翻兩瞪眼"},"alsoFrom":[{"from":"BL-449 source[2]","text":"確保符合我們ds一致設計語言且不違背世界級設計且不漂移且SSOT","same":"同一句,講在 item anatomy 上"},{"from":"BL-127 source[0]","text":"確保元件可以設計得ssot且符合我們一致的設計語言且不違背世界級的設計","same":"同上,講在元件上"},{"from":"BL-168 source[3]","text":"確保所有這次範疇的表格修正一氣呵成且ssot且在設計上合理有邏輯沒有衝突且沒有漂移","same":"同上,講在表格修正上"},{"from":"BL-411 source[1]","text":"表格列高的公式和對齊和排版都沒漂移且都能符合預期且沒有衝突且原則都搭得起來","same":"同上:不漂移、不衝突"},{"from":"BL-128 source[0]","text":"如此才能確保整個運算子的設計語言和語言是一致的","same":"同上:設計語言一致"}]},
+    {"id":"G10","from":"governance/memory/feedback_propose_discipline.md:13","text":"已經跟你說過任何要我決策的東西請講具體人話","frame":"已經跟你說過","verdict":"合理","reason":"user 看不懂英文術語,要他決定的事用具體中文講,問句要正面答;不這樣他就判斷不了、要來回追問,違反 G4 的不浪費。這是溝通方式的要求,做得到(要決策的回覆術語太多會被提醒)。","basis":["governance/memory/feedback_propose_discipline.md:12","governance/memory/feedback_propose_discipline.md:46"],"nearest":{"goal":"G8","diff":"G8 管給 user 看的內容挑哪些;這句管怎麼講:具體人話、問句正面回答"},"alsoFrom":[{"from":"governance/memory/feedback_propose_discipline.md:46","text":"我問你好不好、行不行,你難道就不能腳踏實地好好評估正面回覆嗎","same":"同一件事:問什麼就正面答什麼,user 才看得懂結論"}]},
+    {"id":"G11","from":"BL-279 source[2]","text":"你可以評估是否要讓fable 5.2超高算力在最需要他的地方加入，確保整個是有被聰明的模型驗證看過的","frame":"你可以評估是否要","verdict":"合理","reason":"原話自己限定「在最需要他的地方」:不是全程都用最強模型(那會跟 G4 的不浪費衝突),是規劃與驗證最關鍵的地方要有最聰明的模型看過。照這個限定讀就合理;每版覆蓋核對由指定模型跑(reviewerModel)就是它的一個落點。","basis":["governance/memory/feedback_codex_full_access_standing_auth.md:22","BL-341 source[0]"],"nearest":{"goal":"G4","diff":"G4 講品質前提下省 token;這句講關鍵處要用最聰明的模型驗證(只限最需要的地方)"},"alsoFrom":[{"from":"BL-341 source[0]","text":"而且我當初有叫你在最需要fable 5.2超高算力的地方適時請他加入，特別是需要最聰明的大腦規劃的地方吧","same":"同一句:最需要的地方(規劃)請最強模型加入"},{"from":"governance/memory/feedback_codex_full_access_standing_auth.md:22","text":"應強制使用 codex 最新最強的模型與算力","same":"同上:找 codex 做研究或審查那條路時用最強的(記憶檔寫明只限那條路)"}]},
+    {"id":"G12","from":"BL-328 source[0]","text":"請確保所有此類情況都要修正好","verdict":"合理","reason":"修一個問題時,同一類的也要一起找出來修好,不要等 user 一個一個指出。repo 已有這條(M10 同族全修)和它的機械面(分支上修正 commit 夠多卻沒做相似問題掃描就列到期),所以做得到、量得到。","basis":["packages/design-system/ds-canonical/rules/meta-patterns.md:33","scripts/lib/defense-health.mjs:53"],"nearest":{"goal":"G4","diff":"G4 說永遠符合目標;這句具體要求同一類的問題一次全修,不用 user 追問"},"alsoFrom":[{"from":"BL-011 source[11]","text":"有類似的問題應該也是同樣原則的處理方式吧","same":"同一件事:同類問題同樣處理"},{"from":"BL-279 source[0]","text":"還有多少是類似情況","same":"同一件事:一處出錯要問還有多少同類"},{"from":"BL-311 source[5]","text":"那是否有更多你他媽漏掉的東西","same":"同上:一處漏了要問還有哪些也漏了"},{"from":"BL-341 source[1]","text":"確保其他諸如此類的問題都會被追根究柢地解決","same":"同一件事:同類問題追到根因一起解決"},{"from":"BL-509 source[0]","text":"如果你本來就不會檢查的話，那是否還有其他地方也一樣忘記檢查","same":"同一件事:一處忘了檢查要找其他忘記的地方"},{"from":"BL-515 source[0]","text":"如何避免下次又耍笨再犯","same":"同上:找根因、防再犯"}]},
+    {"id":"G13","from":"infra/governance/release-workflow.json:196","text":"你要先把我們討論的東西部署到 netlify,等我確認後認為都沒問題,主動說要發版,你才會 push 到 GitHub main","verdict":"合理","reason":"合併發布前要 user 看過預覽、親口說「發版」,是 user 對產品的最後把關,而且只花他一句話。後來補的條件(沒有要確認的圖就可以直接發)是這道閘怎麼開,不是另一個目標。機器已擋:沒有同意收據就停在預覽。","basis":["infra/governance/release-workflow.json:196","AGENTS.md:102"],"nearest":{"goal":"G8","diff":"G8 管給 user 看什麼;這句管合併發布前一定要 user 看過、說了發版"},"alsoFrom":[{"from":"BL-458 source[3]","text":"我如果有明確說發版且確認沒有任何要待確認的圖要確認，那要可以直接發吧","same":"同一道閘:要 user 說發版;沒有待確認的圖時不必再等預覽,是閘的條件"},{"from":"BL-458 source[1]","text":"但我事先說好且最終也確認沒有任何要待我確認的圖，那要可以直接發吧","same":"同一道閘:事先說好、沒有待確認的圖就直接發"}]},
+    {"id":"G14","from":"BL-481 source[2]","text":"同時不改壞任何既有好的東西以及既有已經定義好的 UI/UX","frame":"同時","verdict":"合理","reason":"改東西時不弄壞已經好的、已經定義好的畫面與互動;user 另一句(BL-481 source[1])附了條件:定義得合情合理的才保,不合理的可以改。照這個條件讀就合理。審查必修第四種就是「改壞既有東西」,畫面有定期像素基準比對。","basis":["packages/design-system/ds-canonical/rules/work-process.md:20","BL-481 source[1]"],"nearest":{"goal":"G9","diff":"G9 管設計怎麼做才對;這句管改動不准弄壞已經好的、已定義的 UI/UX"},"alsoFrom":[{"from":"BL-481 source[1]","text":"如果我們定義的SSOT UI/UX合情合理就確保不要改壞","same":"同一件事,附了條件:定義合理的才保"},{"from":"BL-111 source[1]","text":"確保不會改壞既有好的東西","same":"同一件事:不改壞既有好的東西"},{"from":"BL-216 source[1]","text":"確保好的地方不會被改壞","same":"同上,講在影片技能上"},{"from":"BL-509 source[0]","text":"為何是否有改壞還要我耳提面命","same":"同上:有沒有改壞要自己查,不等 user 提醒"}]},
+    {"id":"G15","from":"BL-525 source[1]","text":"不用管那些舊版本能不能正常運作，確保新出的版本可以即可","verdict":"合理","reason":"還在 beta,只保證新出的版本能用、能從新版升到新版,不花力氣維護舊版;跟 repo 的相容政策「0.x 與預發布版不留舊名」同方向,也是 G4 不浪費的一種。跟 G6(每次發版兩種環境要驗)不衝突:驗的是新版。","basis":["packages/design-system/ds-canonical/references/props-naming.md:73","BL-525 source[2]"],"nearest":{"goal":"G6","diff":"G6 要新版在兩種環境都裝得起;這句說只保證新出的版本,舊版不用管"},"alsoFrom":[{"from":"BL-525 source[2]","text":"我們就是beta幹嘛去維護舊的","same":"同一件事"}]},
+    {"id":"G16","from":"BL-452 source[0]","text":"這個是妳自己推導的，不是我定義的吧？沒有明確需求不需要做這種客製化","verdict":"合理","reason":"沒有明確需求就不自己加功能或範例,也不把 AI 推導出來的東西說成 user 定的。這跟 M36(a)「禁把自己的推論寫成 user 的決定」同一個意思,做得到;目前機器只擋規格裡新寫的「user 定」句沒有原話,「沒需求不做客製」還沒有讀數。","basis":["packages/design-system/ds-canonical/rules/meta-patterns.md:53","BL-452 source[2]"],"nearest":{"goal":"G3","diff":"G3 要 user 合理的原話都被接住;這句反過來:沒有原話的不准當成需求做"}},
+    {"id":"G17","from":"BL-357 source[0]","text":"empty state下游在使用的時候，ai 很常常不顧原則，上下的間距看起來都跟我們 ssot不一樣","verdict":"部分合理","scope":"DS 做得到的那一半合理:規格、範本文件與檢查要寫到下游的 AI 照著用就對(例:空狀態的上下留白由元件自己帶,不靠下游記得)。下游 repo 裡的 AI 怎麼做不受這個 repo 控制,保證不了,只能給它照著做就對的東西與檢查工具。","reason":"user 要的是下游用 DS 時 AI 也照原則。DS 能控制的是自己給出去的規格、範本與檢查;下游 AI 的行為本身不在這個 repo 管得到的範圍,所以只有「讓照著做就對、做錯查得到」這一半合理。","basis":["governance/memory/project_goal.md:12","BL-357 source[1]"],"nearest":{"goal":"G9","diff":"G9 管 DS 自己的設計對;這句管下游的 AI 用 DS 時也照原則"},"alsoFrom":[{"from":"BL-392 source[0]","text":"empty state下游在使用的時候，ai 很常常不顧原則，上下的間距看起來都跟我們 ssot不一樣","same":"同一句記在兩項"},{"from":"BL-357 source[1]","text":"補充一下，我講得不是 workspace是其他地方","same":"同一句的範圍補充:不只 workspace,其他下游也算"}]},
+    {"id":"G18","from":"BL-220 source[1]","text":"每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋","verdict":"合理","reason":"下游拿到新版就要能裝、能建、跟 DS 自己的環境等價,這是發套件的基本責任。後來 user 把「哪些環境」收窄成兩種(G6),所以這句由 G6 取代,出處留著。","basis":["governance/memory/feedback_solo_dev_workflow.md:16","BL-220 source[1]"],"nearest":{"goal":"G6","diff":"同一件事的較早版本:所有環境;G6 收窄成兩種"},"alsoFrom":[{"from":"BL-220 source[0]","text":"要確保 npm package 也能正常建置等價環境","same":"同一句的前一天版本"}],"supersededBy":{"goal":"G6","date":"2026-12-15","how":"收窄"}}
+  ],
+  "goalLimit": 20,
   "reviewerModel": "claude-fable-5-2",
   "blocks": [
     {
       "id": "ssot",
       "rank": 1,
-      "quotes": ["確保SSOT的最佳實務"],
+      "quotes": [{"goal":"G4","text":"確保SSOT的最佳實務"}, {"goal":"G2","text":"我改過原則或工作規範等SSOT"}, {"goal":"G2","text":"相關的檢查應該也都應該要同步資訊不能用舊的去檢查吧"}, {"goal":"G9","text":"最 SSOT"}],
       "plain": "改一處,全部跟著改(SSOT)",
       "components": [
         {
@@ -44,9 +64,11 @@
     {
       "id": "worth-it",
       "rank": 2,
-      "quotes": ["不浪費token"],
+      "quotes": [{"goal":"G4","text":"不浪費token"}, {"goal":"G1","text":"不浪費token"}, {"goal":"G15","text":"不用管那些舊版本能不能正常運作"}, {"goal":"G15","text":"確保新出的版本可以即可"}],
       "plain": "每道檢查要划算(不浪費 token)",
       "components": [
+        {"id":"worth-scope","plain":"不開沒來由的新戰場、不翻已決議的事","quote":"沒來由另開新戰場","from":"governance/memory/feedback_propose_discipline.md:88","means":[{"what":"AI 自己發現的待辦必判價值閘(①②③ 或只記)","ref":"infra/governance/schemas/backlog.schema.json:224"},{"what":"開工只限①②③,其餘記一行進追蹤","ref":"AGENTS.md:130"}]},
+        {"id":"worth-newonly","plain":"只保證新出的版本,不維護舊版","quote":"確保新出的版本可以即可","from":"BL-525 source[1]","gaps":["G-35"]},
         {
           "id": "worth-cost",
           "plain": "每批花費與產品佔比",
@@ -109,9 +131,10 @@
     {
       "id": "speed",
       "rank": 3,
-      "quotes": ["盡可能地加速且最有效率", "如期"],
+      "quotes": [{"goal":"G4","text":"盡可能地加速且最有效率"}, {"goal":"G4","text":"如期"}, {"goal":"G1","text":"盡可能地加速"}, {"goal":"G1","text":"最有效率"}, {"goal":"G5","text":"一次就到位的方案"}, {"goal":"G5","text":"請勿給我拆階段"}],
       "plain": "快、如期",
       "components": [
+        {"id":"speed-defer","plain":"該做的一次做完、不拆到後面的版本","quote":"請勿給我拆階段","from":"BL-011 source[2]","means":[{"what":"回覆把該做的推到「下個 session」、而前一則 user 已說全部做完 → 下一回合提醒(M33)","ref":"packages/design-system/ds-canonical/hooks/stop_self_audit.sh:1691"}]},
         {
           "id": "speed-local",
           "plain": "本機只跑改到的檢查",
@@ -140,9 +163,14 @@
     {
       "id": "quality",
       "rank": 4,
-      "quotes": ["確保產出品質", "確保所有都是以", "為前提之下"],
+      "quotes": [{"goal":"G4","text":"確保產出品質"}, {"goal":"G4","text":"確保所有都是以"}, {"goal":"G4","text":"為前提之下"}, {"goal":"G1","text":"確保產出品質如期完美完整的前提下"}, {"goal":"G9","text":"確保符合我們一致的ds設計語言"}, {"goal":"G9","text":"不違背世界級的設計"}, {"goal":"G9","text":"避免漂移"}, {"goal":"G9","text":"避免衝突"}, {"goal":"G9","text":"判準一翻兩瞪眼"}, {"goal":"G14","text":"不改壞任何既有好的東西"}, {"goal":"G14","text":"以及既有已經定義好的 UI/UX"}, {"goal":"G16","text":"這個是妳自己推導的"}, {"goal":"G16","text":"不是我定義的吧"}, {"goal":"G16","text":"沒有明確需求不需要做這種客製化"}, {"goal":"G17","text":"empty state下游在使用的時候"}, {"goal":"G17","text":"ai 很常常不顧原則"}, {"goal":"G17","text":"上下的間距看起來都跟我們 ssot不一樣"}, {"goal":"G6","text":"我只需要測試一般沒有限制的環境"}, {"goal":"G6","text":"以及只能透過終端機 registry http 網址安裝 npm package"}, {"goal":"G6","text":"此外完全沒有外網可連的環境"}, {"goal":"G6","text":"就這兩個環境"}, {"goal":"G6","text":"ds也只需要確保這兩個環境即可"}],
       "plain": "做出來的東西是對的(品質本體;其餘都在它之下)",
       "components": [
+        {"id":"quality-install","plain":"每次發版兩種環境都裝得起、建得起","quote":"ds也只需要確保這兩個環境即可","from":"BL-541 source[0]","means":[{"what":"共用安裝驗證在一般網路與斷網逐格實跑","ref":"scripts/lib/registry-install-runner.mjs:2"}]},
+        {"id":"quality-design","plain":"設計一致、不違背世界級、判準一翻兩瞪眼","quote":"不違背世界級的設計","from":"BL-213 source[5]","means":[{"what":"給人看的產出必過程式與畫面兩層稽核","ref":"AGENTS.md:48"}]},
+        {"id":"quality-regress","plain":"不改壞既有好的東西與已定義的 UI/UX","quote":"同時不改壞任何既有好的東西以及既有已經定義好的 UI/UX","from":"BL-481 source[2]","means":[{"what":"定期像素基準比對","ref":".github/workflows/visual-regression.yml:5"},{"what":"審查必修第四種:改壞既有東西","ref":"packages/design-system/ds-canonical/rules/work-process.md:20"}]},
+        {"id":"quality-derive","plain":"沒明確需求不自己推導、不把推導當成 user 定的","quote":"沒有明確需求不需要做這種客製化","from":"BL-452 source[0]","gaps":["G-33"]},
+        {"id":"quality-downstream-ai","plain":"下游的 AI 用元件時也照原則","quote":"ai 很常常不顧原則","from":"BL-357 source[0]","gaps":["G-34"]},
         {
           "id": "quality-classes",
           "plain": "每類出過的錯有會紅的檢查",
@@ -173,7 +201,7 @@
     {
       "id": "sustainable",
       "rank": 5,
-      "quotes": ["可以自動永續發展"],
+      "quotes": [{"goal":"G4","text":"可以自動永續發展"}],
       "plain": "長久不變肥(自動永續)",
       "components": [
         {
@@ -251,7 +279,7 @@
     {
       "id": "self-improve",
       "rank": 6,
-      "quotes": ["彷彿有腦袋一樣能夠自動自我迭代更新"],
+      "quotes": [{"goal":"G4","text":"彷彿有腦袋一樣能夠自動自我迭代更新"}, {"goal":"G11","text":"讓fable 5.2超高算力在最需要他的地方加入"}, {"goal":"G11","text":"確保整個是有被聰明的模型驗證看過的"}],
       "plain": "自己會改進(有腦袋)",
       "components": [
         {
@@ -295,9 +323,10 @@
     {
       "id": "no-miss",
       "rank": 7,
-      "quotes": ["以確保永遠符合目標"],
+      "quotes": [{"goal":"G4","text":"以確保永遠符合目標"}, {"goal":"G3","text":"如果我的原話合理"}, {"goal":"G3","text":"確保所有任務的目標都有涵括我的原話"}, {"goal":"G7","text":"確保所有該做的任務都有清楚整理到待辦"}, {"goal":"G7","text":"待辦是乾淨"}, {"goal":"G7","text":"最新"}, {"goal":"G7","text":"沒有遺漏的"}, {"goal":"G12","text":"請確保所有此類情況都要修正好"}],
       "plain": "不用你追問:該想到的自己想到",
       "components": [
+        {"id":"miss-similar","plain":"同一類的問題一次全修","quote":"請確保所有此類情況都要修正好","from":"BL-328 source[0]","means":[{"what":"分支上修正 commit 夠多卻沒做相似問題掃描 → 防線健康列到期","ref":"scripts/lib/defense-health.mjs:53"}]},
         {
           "id": "miss-sentences",
           "plain": "原話逐句登記、逐句對",
@@ -328,9 +357,11 @@
     {
       "id": "takeover",
       "rank": 8,
-      "quotes": ["完美完整"],
+      "quotes": [{"goal":"G4","text":"完美完整"}, {"goal":"G8","text":"我要你給我當版的內容你他媽就給我當版的內容不要給我其他版的"}, {"goal":"G10","text":"任何要我決策的東西請講具體人話"}, {"goal":"G13","text":"你要先把我們討論的東西部署到 netlify"}, {"goal":"G13","text":"等我確認後認為都沒問題"}, {"goal":"G13","text":"主動說要發版"}, {"goal":"G13","text":"你才會 push 到 GitHub main"}],
       "plain": "機器接手後不能少做(給你看的東西)",
       "components": [
+        {"id":"take-plain","plain":"要你決定的回覆講具體人話、問句正面回答","quote":"已經跟你說過任何要我決策的東西請講具體人話","from":"governance/memory/feedback_propose_discipline.md:13","means":[{"what":"要 user 決策的回覆英文術語太多 → 結束前提醒","ref":"packages/design-system/ds-canonical/hooks/check_propose_discipline.sh:2"}]},
+        {"id":"take-consent","plain":"發版前你看過、說了發版才合併","quote":"你要先把我們討論的東西部署到 netlify,等我確認後認為都沒問題,主動說要發版,你才會 push 到 GitHub main","from":"AGENTS.md:102","means":[{"what":"沒有發版同意收據(或內容變了沒重看)就停在預覽,不合併","ref":"scripts/tools/release-orchestrator.mjs:64"}]},
         {
           "id": "take-page",
           "plain": "檢視頁放哪些由機器決定",
@@ -384,7 +415,10 @@
     { "id": "G-29", "block": "takeover", "plain": "接手檢查看不到三種接手:規則住在記憶檔或待辦 README;沒明寫「由某支程式產生」;明寫了、但那份規則檔不在檢查掃的名單裡(props-naming.md:202 寫 GitHub Release 說明由 release-github-release.mjs 產生,那支沒宣告接手也沒被抓到)", "backlog": ["BL-328"], "since": "0.1.0-beta.162" },
     { "id": "G-30", "block": "quality", "plain": "下游裝不起來 / 升不上去這一類錯,不在「出過的錯」那張表(22 類都是畫面用錯);163(BL-511)、164(BL-516、BL-517)、165(BL-532)、166(BL-544)連四版都有。165 那一型:164 出貨的資料,163 的升級程式讀不下,手上是 163 的產品升不上 164 —— 164 接上的八格防線(BL-514)量不到這一型,因為演練跑的是候選版自己的升級程式。0.1.0-beta.165 補上「上一版的升級程式實跑這一版的套件」一格,並把 164 拿出升級鏈(165 直接接 163;手上已經是 164 的只能走要你簽章的那條路)。166 那一型是防線自己誤擋下游:164 接上、出貨給產品的共用安裝驗證(BL-514)有兩條斷言把「被驗的是設計系統範本」當前提,產品(init 只複製檔案、鎖檔記官方網址)發版時兩格實質全過卻被擋,那兩支檔又被產品的受管鎖檔鎖住、產品端補不了。166 修了這兩條與同根一處,補了產品角色的回歸案例(鎖檔夾具兩面,只跑 ③ ④ 那一支);設計系統自己 CI 與發版的八格實跑仍只跑設計系統角色,產品角色整條路只有產品那邊跑得到 —— 這一版由產品拿候選版手動跑,發版流程還沒有這一步(BL-545)。趨勢看得到、但分版不準:BL-532、BL-544 都記成下游回報,164 與 165 同一天發、tag 只有日期,兩筆都印成 164 新收(165 發出後才回報的 BL-544 也是),165、166 的新收印 0;同一類的 BL-485(新專案安裝卡在簽章驗證)、BL-508(不指定版本會裝到落後 66 版的舊版)登記成對不到目標的任何一塊;剩分類(BL-518 寫的做法還沒含「防線自己誤擋下游」這一型)", "backlog": ["BL-518", "BL-545"], "since": "0.1.0-beta.163" },
     { "id": "G-31", "block": "worth-it", "plain": "合回點紀錄靠分支上的 merge commit 認「有合回」:0.1.0-beta.164 有 11 包用套補丁合回、分支上 0 個 merge commit,寫入的程式不寫、讀的程式當成「不拆包的版,沒有要記的」(事後只補了覆蓋核對那一包與協調者)。0.1.0-beta.165 同一型還在:hook 延遲那四個 commit(BL-520、BL-521)、94e5eb09、升級相容那一包(BL-532)都是直接帶入、沒有 merge commit,讀的程式看不到它們。165 事後補了一筆(165-mp1):涵蓋欄列了那 11 個合回 merge commit,記到的只有 5 包(hookperf、upcompat、mirrorfix、tooltip-focus 與覆蓋核對;mirrorfix 讀不到對話紀錄)加協調者 12-14 16:30Z 之後那一段 ——「有合回、沒有紀錄」的發現因此不再出現,但帳上必修合計只有 1 條(上次核對從 commit 訊息數到至少 18 條)、各包都沒有預算、花費與產品佔比整筆印量不到。0.1.0-beta.166 是直接 commit 的 2 個、沒有 merge commit,到核對時沒有紀錄;這次讀的程式有把治理佔比量不到列成發現(還沒有待辦點名),花費、擋下帳、模型要等協調者補記", "backlog": ["BL-313"], "since": "0.1.0-beta.164" },
-    { "id": "G-32", "block": "no-miss", "plain": "審查與核對報告說要記追蹤的發現只寫在報告裡、版本計畫只寫在交接檔或各項的排程文字,沒有東西對它們有沒有進待辦正本、跟實際版號對不對得上:0.1.0-beta.165 漏記 7 件、對你說錯版本內容 3 次(BL-537 的紀錄,是你說了才查出);0.1.0-beta.166 這個 hotfix 用掉版號之後,16 項未結待辦還寫著「排 0.1.0-beta.166(檢查的檢查整包;表格版改為 167)」,其中 3 項(BL-525、BL-526、BL-537)印在給你看的那份,原訂那一批其實順延成 167", "backlog": ["BL-537"], "since": "0.1.0-beta.166" }
+    { "id": "G-32", "block": "no-miss", "plain": "審查與核對報告說要記追蹤的發現只寫在報告裡、版本計畫只寫在交接檔或各項的排程文字,沒有東西對它們有沒有進待辦正本、跟實際版號對不對得上:0.1.0-beta.165 漏記 7 件、對你說錯版本內容 3 次(BL-537 的紀錄,是你說了才查出);0.1.0-beta.166 這個 hotfix 用掉版號之後,16 項未結待辦還寫著「排 0.1.0-beta.166(檢查的檢查整包;表格版改為 167)」,其中 3 項(BL-525、BL-526、BL-537)印在給你看的那份,原訂那一批其實順延成 167", "backlog": ["BL-537"], "since": "0.1.0-beta.166" },
+    {"id":"G-33","block":"quality","plain":"「沒明確需求不自己推導、不把 AI 推導當成 user 定的」(G16)沒有讀數:寫入當下的 hook 只擋規格裡新寫的「user 定」句沒有原話,範例或功能是不是沒需求就加了量不到","backlog":["BL-269"],"since":"0.1.0-beta.167"},
+    {"id":"G-34","block":"quality","plain":"下游的 AI 用元件時照不照原則(G17)沒有讀數:DS 給出去的規格、範本與檢查有沒有讓下游照著用就對,沒有東西量","backlog":["BL-523"],"since":"0.1.0-beta.167"},
+    {"id":"G-35","block":"worth-it","plain":"「只保證新出的版本」(G15)還沒有機械手段:升級與驗證只顧新版的那條規則由 BL-525 接手(install 包的 BL-NEW-3 合回後改成手段)","backlog":["BL-525"],"since":"0.1.0-beta.167"}
   ],
   "review": {
     "version": "0.1.0-beta.166",

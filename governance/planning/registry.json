@@ -429,6 +429,12 @@
       "reason": "Same-version comparison behind packages/design-system/ds-canonical/rules/work-process.md v15 (the per-version goal coverage review additionally compares, block by block, the components column of governance/backlog/goal-coverage.json with the planning sentences and lists dropped or means-less components, largest first): the first 0.1.0-beta.162 review compared the table with itself (gaps 17 to 16) and missed the total number of checks, while a read-only recheck against the planning sentences found 11 dropped components, 8 unlisted mechanisms and 1 wrong line; replaying the new verbatim-coverage judgement on the old table lists 4 uncovered goal segments. Reference only (BL-421); the rule lives in work-process.md."
     },
     {
+      "path": "governance/planning/2026-12-15-work-process-evidence-v16.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v16 (per-package draft fields goalAlignment / consumerImpact / basis, family check for new items, per-merge-point package x goal table, shared-file exception for moved landings): the 0.1.0-beta.167 holistic goal-alignment audit across 16 packages plus primary requirements-traceability sources."
+    },
+    {
       "path": "governance/planning/2026-12-12-scripts-placement-opening-bytes.md",
       "status": "reference",
       "executable": false,

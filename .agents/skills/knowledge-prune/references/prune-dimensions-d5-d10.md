@@ -98,6 +98,16 @@ Scan 全 audit / test infra:
 3. **規則已被某一道必過的 CI 閘完整涵蓋**(寫出閘名、在 `.github/workflows/` 的呼叫行號)。
 4. **事件、matcher、fork 分類、outputMode 與 SSOT 全部相同,可以合併**(合併後兩條規則與兩面測試都要保留)。
 
+#### 整理 goals(2026-12-15 加)
+
+觸發:`release:status`「防線健康」列出 `defense-health/skill-due/knowledge-prune/goals-<句數>`(`governance/backlog/goal-coverage.json` 現行目標句超過 `goalLimit`)。目標句是 user 的長期目標原話,**不刪**;整理只有三種動作(前兩種由 `scripts/generators/backlog.mjs` goalRowProblems 把關):
+
+1. **重複 → 併成一列**:兩列意思相同(一列的逐字片段包含另一列,或只差語氣詞)→ 留一列,另一列的出處掛進 `alsoFrom`(`same` 寫兩句為什麼是同一件事)。
+2. **推翻或收窄 → 取代**:新的一句推翻或收窄舊的一句 → 舊的那一列加 `supersededBy: { goal, date, how: 推翻 | 收窄 }`(date = 新那一句的原話日期),出處留著;還有塊引它就紅。
+3. **兩兩相容**:現行句逐對問「這兩句能同時為真嗎」,結果寫進 `review.answers.D`(不相容的一對 = 用第 2 條取代,或判部分合理寫 `scope`)。
+
+整理完仍超過上限才調高 `goalLimit`;調高與拿掉任何一列都會被防線健康點名(`goal-limit-raised` / `goal-removed`),要有未結項寫理由。
+
 #### 新模型上線:同任務對照(2026-12-14 加,BL-500)
 
 觸發:`/governance-health` §2e 讀到新模型上線(models overview / CHANGELOG)。目的:新模型遵循度變好時,某類 harness(例:結束前檢查、寫入當下的 hook、常駐規則全文)是否仍有抓到東西 —— 給上面的退場判準多一種證據,不是新工具。

@@ -25,11 +25,68 @@
       "type": "array",
       "items": { "$ref": "#/$defs/ledgerEntry" }
     },
+    "goalAlignment": {
+      "description": "這一包對全部目標的交代(holistic §5;work-process「每一包」第 1 點):governance/backlog/goal-coverage.json goals[] 裡合理 / 部分合理、沒被取代的每一句恰好一列。verdict 滿足 / 部分 / 違反 / 不適用;ref = 錨點(檔 「逐字句」,可接說明;scripts/lib/anchored-ref.mjs 驗)或一句理由(不適用要寫為什麼);部分 / 違反要 item 指到正本的 BL-### 或這份草稿的 BL-NEW-n。缺列、多列、重複 → merge-point --check-draft 紅",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["goal", "verdict", "ref"],
+        "properties": {
+          "goal": { "type": "string", "pattern": "^G[1-9][0-9]*$" },
+          "verdict": { "enum": ["滿足", "部分", "違反", "不適用"] },
+          "ref": { "type": "string", "minLength": 4 },
+          "item": { "type": "string", "pattern": "^BL-(?:\\d{3,}|NEW-\\d+)$" }
+        }
+      }
+    },
+    "consumerImpact": {
+      "description": "改到會發布給使用端的檔(packages/design-system/package.json 的 files 欄,加 npm 一律打包的 package.json / README / LICENSE)時逐檔一列:使用端在有 GitHub / 沒 GitHub / 只連得到 npm 三種環境下行為有沒有變(會不會壞)、怎麼驗證。內容相同的鏡像檔可用「、」寫在同一列。沒碰到 → 寫 [](不要求)。漏寫 / 列了沒改到或不會發布的檔 → merge-point --check-draft 紅並指名檔案",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "github", "noGithub", "npmOnly", "verify"],
+        "properties": {
+          "file": { "type": "string", "minLength": 3 },
+          "github": { "type": "string", "minLength": 4 },
+          "noGithub": { "type": "string", "minLength": 4 },
+          "npmOnly": { "type": "string", "minLength": 4 },
+          "verify": { "type": "string", "minLength": 4 }
+        }
+      }
+    },
+    "basis": {
+      "description": "主要設計決策的依據(holistic S9;M36(a)):kind a = ref 帶至少 3 個讀過的一手來源網址;b = DS 既有正本錨點(檔 「逐字句」,不寫新的 檔:行);c = ref 寫「AI 推導」並指到補來源(或寫明為什麼不補)的 BL-### / BL-NEW-n。ref 前可加 a: / b: / c:",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["decision", "kind", "ref"],
+        "properties": {
+          "decision": { "type": "string", "minLength": 4 },
+          "kind": { "enum": ["a", "b", "c"] },
+          "ref": { "type": "string", "minLength": 4 }
+        }
+      }
+    },
+    "meansRefReplace": {
+      "description": "目標缺口表手段的引用換成錨點(cites 的 anchorFromLine 一次性遷移;共用檔只交草稿,合回點套):from = 現在的 means[].ref(恰好相等的才換),to = 同一個檔加「逐字句」",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "to"],
+        "properties": { "from": { "type": "string", "minLength": 3 }, "to": { "type": "string", "minLength": 8 } }
+      }
+    },
     "nonTaskPrompts": {
       "description": "協調者判定不是任務的 user 訊息(BL-314 第 3 列):合回時加進 governance/backlog/items.json 的 nonTaskPrompts(同 session 同原句不重加)。每筆 session(8 碼起頭)、quote(user 訊息逐字,可只取其中一段)、reason;at 選填。merge-point --apply 對 manifest sessions 指名的紀錄,沒登記也沒標在這裡的 user 訊息 → 不收",
       "type": "array",
       "minItems": 1,
-      "items": { "type": "object", "additionalProperties": false, "required": ["session", "quote", "reason"], "properties": { "session": { "type": "string", "pattern": "^[0-9a-f]{8}" }, "at": { "type": "string", "minLength": 10 }, "quote": { "type": "string", "minLength": 2 }, "reason": { "type": "string", "minLength": 4 } } }
+      "items": { "type": "object", "additionalProperties": false, "required": ["session", "quote", "reason", "goal"], "properties": { "goal": { "$ref": "#/$defs/goalJudgement" }, "session": { "type": "string", "pattern": "^[0-9a-f]{8}" }, "at": { "type": "string", "minLength": 10 }, "quote": { "type": "string", "minLength": 2 }, "reason": { "type": "string", "minLength": 4 } } }
     }
   },
   "$defs": {
@@ -60,7 +117,7 @@
       "properties": {
         "id": { "type": "string", "pattern": "^BL-\\d{3}$" },
         "status": { "enum": ["open", "in-progress", "blocked", "done", "dropped"] },
-        "doneRef": { "type": "string", "description": "只有 status done 才寫(版號);不是 done 會被拿掉" },
+        "doneRef": { "type": "string", "description": "只有 status done 才寫:版號,或寫「這一版」(合回 --apply 換成 manifest 的版號,不用合回時手改;holistic S14);不是 done 會被拿掉" },
         "title": { "type": "string", "minLength": 1, "description": "整句取代。部分完成時改成「只剩什麼」" },
         "titleAppend": { "type": "string", "minLength": 1, "description": "接在標題後;已含同一段就不再接(可重跑)" },
         "suggestion": { "type": "string", "minLength": 1 },
@@ -77,8 +134,19 @@
           "minItems": 1,
           "items": {
             "type": "object",
-            "required": ["date", "quote", "ref"],
-            "properties": { "date": { "type": "string" }, "quote": { "type": "string" }, "ref": { "type": "string" } }
+            "required": ["date", "quote", "ref", "goal"],
+            "properties": { "date": { "type": "string" }, "quote": { "type": "string" }, "ref": { "type": "string" }, "goal": { "$ref": "#/$defs/goalJudgement" } }
+          }
+        },
+        "sourceGoal": {
+          "description": "已登記的原話補判是不是長期目標:source = 第幾則(從 0 起)或 \"userHold\"",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "goal"],
+            "properties": { "source": { "oneOf": [{ "type": "integer", "minimum": 0 }, { "const": "userHold" }] }, "goal": { "$ref": "#/$defs/goalJudgement" } }
           }
         },
         "evidenceReplace": { "$ref": "#/$defs/replaceList", "description": "改正既有證據裡的一段字:from 必須在某條證據裡找得到(找不到但 to 已在 = 已套過)" },
@@ -107,8 +175,20 @@
       "required": ["id", "title", "kind", "rootCause", "status"],
       "properties": {
         "id": { "type": "string", "pattern": "^BL-NEW-\\d+$" },
-        "askUser": { "const": true, "description": "AI 判定要問 user 才寫 true;不用問就不寫這欄" }
+        "askUser": { "const": true, "description": "AI 判定要問 user 才寫 true;不用問就不寫這欄" },
+        "doneRef": { "type": "string", "description": "同 update.doneRef:可寫「這一版」" },
+        "familyOf": { "type": "string", "pattern": "^(?:BL-\\d{3,}|[\\w-]+:BL-NEW-\\d+)$", "description": "同族(holistic S3:跟未結項或別包草稿新項碰到同一批檔):正本的未結項 BL-###,或同族還沒有號碼時別包草稿的佔號 <包名>:BL-NEW-<n>。合回時不另開,標題 / 建議 / 證據轉成那一項的證據、原話併進它的 source" },
+        "notFamily": { "type": "string", "minLength": 4, "description": "不併進任何已登記的項的理由(沒有交集也寫一句);只留在草稿與合回紀錄,不寫進正本" }
       }
+    },
+    "goalJudgement": {
+      "description": "這則原話是不是長期目標(merge-point.mjs goalJudgementProblem):\"G<n>\"(收進 goal-coverage.json goals 那一列;一則含好幾句寫陣列)、false(不是長期目標)或 { notTaken: \"<理由>\" }",
+      "oneOf": [
+        { "const": false },
+        { "type": "string", "pattern": "^G[1-9][0-9]*$" },
+        { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "type": "string", "pattern": "^G[1-9][0-9]*$" } },
+        { "type": "object", "additionalProperties": false, "required": ["notTaken"], "properties": { "notTaken": { "type": "string", "minLength": 4 } } }
+      ]
     },
     "ledgerEntry": {
       "type": "object",
