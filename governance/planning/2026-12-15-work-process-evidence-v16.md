@@ -18,7 +18,7 @@ v15 第 6 點只寫「寫進追蹤」,沒有說寫進哪裡;報告是散文,合�
 ## 3. 改了什麼
 
 - work-process.md「每一包」第 6 點:非必修發現以合回草稿交件;報告標「記追蹤」的每條寫草稿裡的編號。
-- work-process.md「適用」:版本計畫也只住待辦正本(`orderReason` / `evidence` 寫「排 <版號>」),交接檔只引編號。
+- work-process.md「適用」:版本計畫只住待辦項 `orderReason` 的「排 <版號>」,交接檔只引編號。初稿寫「`orderReason` / `evidence` 都可以」,0.1.0-beta.167 全盤稽核(協調者交接資料夾裡的稽核報告,P1)指出這讓版本計畫有兩個欄、跟只讀 `orderReason` 的那支讀法不一致,改成只認 `orderReason`。
 - `scripts/gates/static/merge-point.mjs --check-draft <草稿> --report=<報告>`(`reportTrackingProblems`):報告裡每一行標了「記追蹤」的,要寫一個這份草稿 `backlog[].id` 或 `newItems[].id` 裡有的編號(佔號 BL-NEW-<n> 也算);沒寫或寫的不在草稿 → 紅並指名行號。
 
 ## 4. 新檢查的兩面對照(`node scripts/gates/static/merge-point.mjs --selftest`)
@@ -27,9 +27,9 @@ v15 第 6 點只寫「寫進追蹤」,沒有說寫進哪裡;報告是散文,合�
 
 ## 5. 開場固定載入
 
-work-process.md 每個 session 都載入。v16 兩句加版本紀錄一列,開場固定載入 81,461 → 81,820 bytes(+359;`node scripts/gates/static/check-agents-bootstrap.mjs --check` 的 A6 實量)。縮短過一次:第 6 點不寫草稿欄位怎麼填(住 merge-point.mjs 檔頭),版本紀錄那列只寫兩件事。
+work-process.md 每個 session 都載入。v16 兩句加版本紀錄一列,開場固定載入 81,461 → 81,820 bytes(+359;`node scripts/gates/static/check-agents-bootstrap.mjs --check` 的 A6 實量)。縮短過一次:第 6 點不寫草稿欄位怎麼填(住 merge-point.mjs 檔頭),版本紀錄那列只寫兩件事。同一版全盤稽核後再改兩處(上一節「適用」只認 `orderReason`;兩句都標「DS repo 專用」並寫使用端做法,因為本檔隨套件出貨、使用端沒有待辦的 `orderReason` 與 merge-point)→ 81,937 bytes(+117,同一支 A6 實量;已縮短過一次)。
 
-**開場固定載入上限 = 81820 bytes**:v16 兩句與版本紀錄一列加上後實量,照 A6 慣例釘回實量、不留空位。
+**開場固定載入上限 = 81937 bytes**:v16 兩句、版本紀錄一列與全盤稽核後的兩處改句加上後實量,照 A6 慣例釘回實量、不留空位。
 
 ## 6. 不改的
 
