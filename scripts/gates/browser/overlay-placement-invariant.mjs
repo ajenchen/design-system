@@ -454,8 +454,18 @@ window.__tMount = (which, strict) => {
   document.body.appendChild(host)
   const Case = { style: StyleCase, 'style-late': StyleLateCase, focus: FocusOnMountCase, supp: SuppressedThenOpen }[which]
   const el = <TooltipProvider><EffectProbe id={id} /><Case id={id} /></TooltipProvider>
-  createRoot(host).render(strict ? <React.StrictMode>{el}</React.StrictMode> : el)
+  const root = createRoot(host)
+  root.render(strict ? <React.StrictMode>{el}</React.StrictMode> : el)
+  window.__tRoots[id] = { root, host }
   return id
+}
+window.__tRoots = {}
+window.__tUnmount = (id) => {
+  const r = window.__tRoots[id]
+  if (!r) return
+  r.root.unmount() // React 的 root.unmount() 是同步的:回來時樹與 portal 都已拿掉
+  r.host.remove()
+  delete window.__tRoots[id]
 }
 const ready = document.createElement('div')
 ready.id = 'trigger-ready'
@@ -500,12 +510,14 @@ async function runTriggerChecks(page, code) {
         errors: window.__tErrors.slice(n).map((e) => e.slice(0, 120)),
         effects: window.__tEffects[h] ?? 0,
       }), [id, errorsBefore])
-      // 收掉:把指標移開、焦點拿掉,等這一掛的提示關掉(下一掛同字時不會讀到這一掛的),讓下一掛從乾淨的狀態開始
+      // 收掉:把這一掛的 React 樹整棵卸掉(提示內容走 portal 掛在 body,一起拿掉),下一掛從乾淨的狀態開始。
+      // 不等「提示自己關」(2026-12-15):滑過打開的提示指標移開後不一定關、受控 open={true} 本來就不會關,
+      // 等它關會每掛空等 WAIT_CAP_MS(CI 49437876685 第 1/3 片因此一趟 68 秒、整片超過時限被取消),
+      // 而且等不到時留下的提示會被下一掛同字的「出現了」讀到 = 假綠。卸掉之後還讀得到 = 儀器失效。
       await page.mouse.move(5, 5)
-      await page.evaluate(() => document.activeElement?.blur?.())
-      await page.waitForFunction((t) => ![...document.querySelectorAll('[role="tooltip"]')].some((n) => n.textContent.includes(t)), want, { timeout: WAIT_CAP_MS }).catch(() => {})
-      await page.evaluate((h) => { const el = document.querySelector(`[data-t-host="${h}"]`); if (el) el.style.display = 'none' }, id)
-      await frames(3)
+      await page.evaluate((h) => window.__tUnmount(h), id)
+      const leftover = await page.evaluate((t) => [...document.querySelectorAll('[role="tooltip"]')].some((n) => n.textContent.includes(t)), want)
+      if (leftover) throw new InstrumentError(`${id}:卸掉這一掛之後提示「${want}」還在,下一掛會讀到舊的`)
       return { id, shown, ...m, ok: shown && m.triggerPresent && m.errors.length === 0 && (which !== 'focus' || m.focusOnTrigger) }
     }
     const styleRuns = [await runCase('style', false), await runCase('style', true), await runCase('style-late', false), await runCase('style-late', true)]
