@@ -37,7 +37,7 @@ export const FULL_SUITE_CHECK_NAME = 'Full suite(合併前 exact head 全套)'
  * 全套判定讀成「少了 job」、必過檢查與 release-self-audit 的 fresh-consumer 以名字找 check run 也找不到(0.1.0-beta.164 PR #197 實測,
  * 經過在 BL-514 evidence)。98、99 bytes 沒量到,取量得到的 97(保守)。
  */
-// @value-source: governance/backlog/items.json:19464 「GitHub 實測把 100 bytes 的 job 名截成 97 bytes 再接「...」」
+// @value-source: governance/backlog/items.json:19507 「GitHub 實測把 100 bytes 的 job 名截成 97 bytes 再接「...」」
 export const GITHUB_JOB_NAME_MAX_BYTES = 97
 /** 草稿依改動那一輪,同一個 job 的名字(不是必過的 context) */
 export const FULL_SUITE_SELECTIVE_NAME = 'Full suite(依改動那一輪,不是全套)'
