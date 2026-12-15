@@ -117,7 +117,7 @@ import { GOAL_COVERAGE_PATH, GOAL_COVERAGE_SCHEMA_PATH, ITEMS_PATH, SCHEMA_PATH,
 import { ledgerShapeProblems } from '../../../packages/design-system/tools/changes/ledger.mjs'
 import { LEDGER_PATH, formatLedgerText, lastReleaseLayoutProblems, replaceLastRelease } from '../../lib/ledger-layout.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
-import { verifyAnchoredRef } from '../../lib/anchored-ref.mjs'
+import { parseAnchoredRef, verifyAnchoredRef } from '../../lib/anchored-ref.mjs'
 import { QUOTE_MIN_CHARS, findSessionTranscripts, goalUnjudgedPrompts, humanPromptsOfTranscript, quoteKey, transcriptRoots as defaultTranscriptRoots, unjudgedPrompts, verifyQuotesAgainstTranscripts } from '../../lib/user-prompt-quotes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -456,7 +456,9 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
     const table = JSON.parse(newCoverageText)
     const hits = table.blocks.flatMap((block) => block.components ?? []).flatMap((component) => component.means ?? []).filter((mean) => mean.ref === swap.from)
     if (!hits.length) { if (table.blocks.some((block) => (block.components ?? []).some((component) => (component.means ?? []).some((mean) => mean.ref === swap.to)))) logs.push(`${where}:已套過`); else problems.push(`${where}:from「${swap.from}」不是任何手段的 ref —— 先讀正本再寫草稿`); continue }
-    if (!swap.to.startsWith(`${swap.from.split(':')[0]}`) || !/「[^」]+」\s*$/.test(swap.to)) { problems.push(`${where}:to 要是同一個檔加「逐字句」(檔[:行] 「…」)`); continue }
+    // 判讀走 anchored-ref 的 parseAnchoredRef(同一支定位法;句子裡可以有巢狀「」,路徑逐字相等、不是前綴)
+    const fromRef = parseAnchoredRef(swap.from), toRef = parseAnchoredRef(swap.to)
+    if (!fromRef || !toRef || toRef.path !== fromRef.path || !toRef.quote?.trim()) { problems.push(`${where}:to 要是同一個檔加「逐字句」(檔[:行] 「…」)`); continue }
     for (const mean of hits) mean.ref = swap.to
     newCoverageText = newCoverageText.split(`"ref":${JSON.stringify(swap.from)}`).join(`"ref":${JSON.stringify(swap.to)}`).split(`"ref": ${JSON.stringify(swap.from)}`).join(`"ref": ${JSON.stringify(swap.to)}`)
     if (!isDeepStrictEqual(JSON.parse(newCoverageText), table)) problems.push(`${where}:就地換字後解析結果跟預期不同(排版不是一列一個手段?)`)
@@ -1756,6 +1758,8 @@ async function selftest() {
     const mr = run(withAlign({ meansRefReplace: [{ from: firstMean.ref, to: `${firstMean.ref} 「selftest 句子」` }] }))
     expect(mr.coverageText.includes(`"${firstMean.ref} 「selftest 句子」"`) && !mr.problems.some((p) => p.includes('meansRefReplace')), 'meansRefReplace:恰好相等的 ref 換成 檔 「句」')
     expect(has(run(withAlign({ meansRefReplace: [{ from: 'nope.md:1', to: 'nope.md:1 「x」' }] })), '不是任何手段的 ref') && has(run(withAlign({ meansRefReplace: [{ from: firstMean.ref, to: `other/${meanPath} 「x」` }] })), '同一個檔'), 'meansRefReplace:from 不存在 → 紅;to 換了檔 → 紅')
+    const nested = run(withAlign({ meansRefReplace: [{ from: firstMean.ref, to: `${firstMean.ref} 「句子裡有「巢狀」引號」` }] }))
+    expect(nested.coverageText.includes('句子裡有「巢狀」引號') && !nested.problems.some((p) => p.includes('meansRefReplace')) && has(run(withAlign({ meansRefReplace: [{ from: firstMean.ref, to: `${meanPath}.bak 「x」` }] })), '同一個檔'), 'meansRefReplace:句子裡有巢狀「」照收(同 parseAnchoredRef);檔名只是前綴相同 → 紅')
   }
 
   console.log(fails.length ? `merge-point selftest FAIL:${fails.length} 組不如預期` : 'merge-point selftest PASS')
