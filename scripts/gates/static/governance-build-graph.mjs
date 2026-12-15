@@ -21,6 +21,7 @@ import Ajv2020 from 'ajv/dist/2020.js'
 import { assertNoSymlinkPath, canonicalRepositoryRoot } from '../../refresh-fork-launchers.mjs'
 import {
   loadAndValidateProtectedRootClassification,
+  matchablePath,
   pathMatches as protectedPathMatches,
 } from '../../lib/governance-protected-roots.mjs'
 import { resolvePluginAliasPlan } from '../../lib/plugin-alias-contract.mjs'
@@ -47,6 +48,8 @@ import {
   runAtomicAuthorityGenerationTransaction,
 } from '../../lib/canonical-sync-transaction.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { backlogContentScanned } from '../../generators/backlog.mjs'
+import { scopeLeftoverScanned } from '../../lib/governance-count-drift.mjs'
 
 const ROOT = canonicalRepositoryRoot(join(dirname(fileURLToPath(import.meta.url)), '../../..'))
 const GOVERNANCE_RUNTIME_PREFIX = 'infra/governance/runtime/'
@@ -311,7 +314,41 @@ function loadBuildGraphDocuments(root) {
   return { ...paths, graph, providers, providersSchema, manifest }
 }
 
+// 掃描輸入(stage.scanResolvers → stage.scanInputs,2026-12-15):掃全 repo 的檢查(backlog 的單一住處掃描、npm scope 佔位殘留掃描)
+// 讀哪些檔,由那支檢查自己的判定決定;這裡把同一個判定套在 git 沒忽略的檔上,宣告成該階段的掃描輸入。它們不是 sources:
+// sources 必須是 protected-root 分類的 canonical-source(validateGraphDeclarationClosure),而被掃的是產品原始碼、根設定檔、
+// 非權威的 .claude/logs 等 —— 被檢查的對象,不是治理正本。宣告的效果只有一個:暫存工作區照樣放進去
+// (materializeGraphWorkspace),該階段在工作區跑的檢查讀得到它們,與 live 同判定。它們不觸發 pre-commit 重產
+// (affectedStages 只看 sources 與 outputs;掃描輸入的改動交給 CI 的全套 --check)。產出不列:交易照 before-image 把每個產出播種進工作區。
+function scannedRepositoryInputs(root, scanned, outputDeclarations) {
+  const listed = runClosedGit(['ls-files', '--cached', '--others', '--exclude-standard', '-z'], {
+    cwd: root,
+    maxOutputBytes: 64 * 1024 * 1024,
+    timeoutMs: 30_000,
+  })
+  if (listed.error || listed.signal !== null || listed.status !== 0) {
+    throw new Error('governance build graph cannot list repository files for a scanned-input resolver')
+  }
+  return String(listed.stdout).split('\0').filter(Boolean)
+    .filter((path) => scanned(path) && !declarationsMatch(outputDeclarations, path))
+}
+
 function resolveGraphStages({ root, graph, providers, providersPath, manifest, manifestPath }) {
+  // 每個階段的產出宣告只解析一次(output resolver 可能很貴),階段本身與掃描輸入的產出排除共用。
+  let stageOutputDeclarations = null
+  const outputsOf = (index) => {
+    stageOutputDeclarations ??= graph.stages.map((stage) => [...stage.outputs, ...stage.outputResolvers.flatMap((name) => outputResolvers[name]())])
+    return stageOutputDeclarations[index]
+  }
+  let outputDeclarations = null
+  const allOutputDeclarations = () => {
+    outputDeclarations ??= [...new Set(graph.stages.flatMap((_, index) => outputsOf(index)))]
+    return outputDeclarations
+  }
+  const scanResolvers = {
+    'backlog-content-scan': () => scannedRepositoryInputs(root, backlogContentScanned, allOutputDeclarations()),
+    'scope-leftover-scan': () => scannedRepositoryInputs(root, scopeLeftoverScanned, allOutputDeclarations()),
+  }
   const sourceResolvers = {
     'provider-contract': () => ({ sources: providerContractSources(root, providersPath, providers), sourceExcludes: [] }),
     'governance-manifest': () => governanceManifestResolution(root, manifestPath, manifest),
@@ -334,10 +371,10 @@ function resolveGraphStages({ root, graph, providers, providersPath, manifest, m
     'product-provider-views': () => productProviderOutputs(providers),
     'plugin-alias-views': () => resolvePluginAliasPlan(root, { providersDocument: providers }).aliases,
   }
-  return graph.stages.map((stage) => {
+  return graph.stages.map((stage, stageIndex) => {
     const resolvedSources = stage.sourceResolvers.map((name) => sourceResolvers[name]())
     const sources = [...stage.sources, ...GLOBAL_INPUTS, ...resolvedSources.flatMap(resolution => resolution.sources)]
-    const outputs = [...stage.outputs, ...stage.outputResolvers.flatMap((name) => outputResolvers[name]())]
+    const outputs = outputsOf(stageIndex)
     const sourceExcludes = [...stage.sourceExcludes, ...resolvedSources.flatMap(resolution => resolution.sourceExcludes)]
     for (const [kind, paths] of [['source', sources], ['source exclusion', sourceExcludes], ['output', outputs]]) for (const path of paths) repositoryPath(path, `${stage.id} ${kind}`)
     const normalizedSources = [...new Set(sources)].sort()
@@ -346,7 +383,8 @@ function resolveGraphStages({ root, graph, providers, providersPath, manifest, m
         throw new Error(`${stage.id} source exclusion is not nested under a declared source tree:${exclusion}`)
       }
     }
-    return { ...stage, sources: normalizedSources, sourceExcludes: [...new Set(sourceExcludes)].sort(), outputs: [...new Set(outputs)].sort() }
+    const scanInputs = [...new Set((stage.scanResolvers || []).flatMap((name) => scanResolvers[name]()))].sort()
+    return { ...stage, sources: normalizedSources, sourceExcludes: [...new Set(sourceExcludes)].sort(), scanInputs, outputs: [...new Set(outputs)].sort() }
   })
 }
 
@@ -664,9 +702,36 @@ export function pathMatches(path, declaration) {
   return protectedPathMatches(path, declaration)
 }
 
+// 掃描型 resolver 讓一個階段帶上千條確切檔名宣告;逐條 pathMatches 會變成 路徑數 × 宣告數。確切檔名改查 Set,目錄宣告照舊逐條比,
+// 判定與 pathMatches 相同(pathMatches 先驗路徑字串,這裡也先驗)。快取掛在 sources 陣列上,載入後不再變動。
+const sourceDeclarationIndexes = new WeakMap()
+function sourceDeclarationIndex(declarations) {
+  let index = sourceDeclarationIndexes.get(declarations)
+  if (!index) {
+    const exact = new Set()
+    const trees = []
+    const ancestors = new Set()
+    for (const declaration of declarations) {
+      if (declaration.endsWith('/')) trees.push(declaration)
+      else exact.add(matchablePath(declaration, 'build-graph declaration'))
+      const trimmed = declaration.replace(/\/$/, '')
+      for (let cut = trimmed.lastIndexOf('/'); cut > 0; cut = trimmed.lastIndexOf('/', cut - 1)) ancestors.add(trimmed.slice(0, cut))
+    }
+    index = { exact, trees, ancestors }
+    sourceDeclarationIndexes.set(declarations, index)
+  }
+  return index
+}
+
+function declarationsMatch(declarations, path) {
+  const index = sourceDeclarationIndex(declarations)
+  if (index.exact.has(matchablePath(path, 'observed build-graph path'))) return true
+  return index.trees.some((declaration) => pathMatches(path, declaration))
+}
+
 export function stageSourceMatches(stage, path) {
-  return stage.sources.some((declaration) => pathMatches(path, declaration))
-    && !(stage.sourceExcludes || []).some((declaration) => pathMatches(path, declaration))
+  return declarationsMatch(stage.sources, path)
+    && !declarationsMatch(stage.sourceExcludes || [], path)
 }
 
 function stageSourceDeclarationOverlaps(stage, output) {
@@ -777,7 +842,7 @@ function changedOutputPaths(before, after) {
 function graphSourcePathRelevant(graph, path) {
   return graph.stages.some((stage) => (
     stageSourceMatches(stage, path)
-      || stage.sources.some((source) => source.replace(/\/$/, '').startsWith(`${path}/`))
+      || sourceDeclarationIndex(stage.sources).ancestors.has(path)
   ))
 }
 
@@ -946,14 +1011,18 @@ function materializeDetachedGitReadView(root, workspaceRoot) {
 // 暫存工作區只放 build graph 會讀的輸入(2026-12-15,0.1.0-beta.167):各階段宣告的 sources —— 與 authority
 // fingerprint 同一個判定 graphSourcePathOwned —— 而且只取 git 沒忽略的檔(已追蹤 + 未追蹤但沒被忽略),與 CI 的
 // checkout 同形;產出由交易照 before-image 播種。改前整份 repo(含 gitignore 的 tmp/ 等)都複製,之後交易的 fsync
-// 與清除也是整份。宣告外的讀取在工作區讀不到 → 該階段 generate / check 在發布前就紅,不會靜默。
+// 與清除也是整份。
+// 宣告外的讀取在工作區讀不到,但「讀不到」不會自己變紅:讀不到的檔若被當成空內容或根本沒列到,檢查就在工作區靜默放行、
+// 到發布後的 live 驗證才紅(再回滾;回滾不還原改走 git index 發布的內容)。所以每個階段實際會讀的檔都要宣告
+// —— 掃全 repo 的檢查用 scanResolvers 套它自己的判定(backlog-content-scan / scope-leftover-scan)—— 而且檢查本身
+// 遇到 git 列出卻讀不到的檔要丟錯(backlog.mjs repositorySnapshot、sync-governance-counters.mjs 的 npm scope 佔位殘留掃描)。
 // 工作區因此不是 live 的完整拓撲:protected-root 檔案系統驗證不在工作區做(見 generateWorkspace 的說明)。
 export function graphWorkspaceInputPaths(graph, listedPaths) {
   const outputTargets = graphOutputTargets(graph)
   return listedPaths.filter((path) => (
     !path.split('/').includes('node_modules')
       && !graphPathIsOutput(path, outputTargets)
-      && graphSourcePathOwned(graph, path)
+      && (graphSourcePathOwned(graph, path) || graph.stages.some((stage) => declarationsMatch(stage.scanInputs || [], path)))
   ))
 }
 

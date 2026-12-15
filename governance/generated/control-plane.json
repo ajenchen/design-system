@@ -1678,39 +1678,39 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:9ca1d5ea47f8c0944e3767ddc8222efebf84b69703434355feb5a7762347d196",
+      "hash": "sha256:5c7ca078fa6a7afb297df70adfaf7f0e13dedd3b386922571a884a9c9511b7b2",
       "id": "governance-build-graph-definition",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/data/governance-build-graph.json",
-      "size": 30546,
+      "size": 30675,
       "type": "file"
     },
     {
-      "hash": "sha256:4cf1a2c0c0fe0907000d8d210e2d6f7e0735c0f4de37c8c619aade6892a1c836",
+      "hash": "sha256:323932bd2f6f2ef5651c3eeda8352c68e98023ae6d9c2139a76a8aa0679abeed",
       "id": "governance-build-graph-runner",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/gates/static/governance-build-graph.mjs",
-      "size": 66358,
+      "size": 70742,
       "type": "file"
     },
     {
-      "hash": "sha256:ea1104ef5d4fb9a8741ef352b95c79703db33db7fe561453d41caa649c7fdc58",
+      "hash": "sha256:3c48bf6cdeaa28dbdebc1d1c9e85093f5263e863b9a83deb07d16f1d75136598",
       "id": "governance-build-graph-schema",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/schemas/governance-build-graph.schema.json",
-      "size": 2926,
+      "size": 3185,
       "type": "file"
     },
     {
-      "hash": "sha256:1b57a8f50713fabb86e5568901266019bc5044f98f657a06c7e3ba8c873c7780",
+      "hash": "sha256:c8d657cfd167f5c140ff66066f7a7e2caf27ec84aeed47b2693c21639299adcf",
       "id": "governance-build-graph-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/gates/static/test-governance-build-graph.mjs",
-      "size": 83121,
+      "size": 84475,
       "type": "file"
     },
     {
@@ -2523,12 +2523,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:3ec5a33636da48bbb7ef5f13605ad2839138c339abab889b2d6eccc336204f1f",
+      "hash": "sha256:f3132713f1a1b69efcd2b2205ecacdb918dbe5f34eebac6afcd16f5b2f707048",
       "id": "protected-root-classification-validator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/governance-protected-roots.mjs",
-      "size": 28030,
+      "size": 28037,
       "type": "file"
     },
     {
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 985,
-      "hash": "sha256:5bcf0c7fe2634926521820fed9f0eba218b43543e6ae5fd579bd21320437579f",
+      "hash": "sha256:c442e2ffedc9bcd369080ccf89ffadf2ed6962669794acb21ba89f1d2996d8de",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

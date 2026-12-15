@@ -44,7 +44,7 @@ function contained(root, repositoryRelativePath, label) {
 // 2026-12-15 實測佔 loadGovernanceBuildGraph 約 32 秒裡的 20 秒(一次 pre-commit 載入三次)。驗證只看
 // 字串本身,這裡只記住驗過且合格的字串與結果;不合格的不記,照舊每次丟同一個錯。
 const matchablePaths = new Map()
-function matchablePath(value, label) {
+export function matchablePath(value, label) {
   const known = typeof value === 'string' ? matchablePaths.get(value) : undefined
   if (known !== undefined) return known
   const trimmed = repositoryPath(value, label, { allowTrailingSlash: true })

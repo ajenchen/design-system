@@ -884,6 +884,20 @@ for (const unsafe of ['scripts/../generated.mjs', 'scripts/../generated.mjs']) {
   assert.equal(checkedSources >= graph.stages.length, true, `expected exact source files in the real graph, found ${checkedSources}`)
 }
 
+// 掃全 repo 的檢查讀的檔(scanResolvers → scanInputs,2026-12-15 規格核對必修):不是 sources,但要進暫存工作區。src/main.tsx 是 backlog 單一住處掃描會讀的程式檔、template/README.md 是 npm scope 佔位殘留掃描會讀的檔,
+// 兩者都不在任何階段的 sources 裡 —— 少了這組宣告,工作區讀不到它們(backlog.mjs / sync-governance-counters.mjs 會丟錯)。
+{
+  const backlogStage = graph.stages.find((stage) => stage.id === 'backlog')
+  const metadataStage = graph.stages.find((stage) => stage.id === 'governance-metadata')
+  for (const [stage, path] of [[backlogStage, 'src/main.tsx'], [metadataStage, 'template/README.md']]) {
+    assert.equal(graph.stages.some((candidate) => stageSourceMatches(candidate, path)), false, `${path} is expected to be a scan input, not a source`)
+    assert.equal(stage.scanInputs.includes(path), true, `${stage.id} must declare ${path} as a scan input`)
+    assert.deepEqual(graphWorkspaceInputPaths(graph, [path]), [path], `${path} must be copied into the staged workspace`)
+  }
+  assert.equal(backlogStage.scanInputs.some((path) => graph.stages.some((candidate) => candidate.outputs.some((output) => pathMatches(path, output)))), false)
+  assert.deepEqual(graphWorkspaceInputPaths(graph, ['src/main.tsx', 'docs/figma-make-setup.md']), ['src/main.tsx'])
+}
+
 const release = graph.stages[0]
 assert.deepEqual(release.outputs, [
   '.claude-plugin/marketplace.json',
