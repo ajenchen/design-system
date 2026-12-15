@@ -240,14 +240,24 @@ for (const [when, input] of BL539_REAL_ASKS) {
   // BL-539 必修那兩行(排除詞之後轉回請求 / 估計直接修飾請求):拿掉 = 退回第一版「子句 / 整句任何位置有就放行」
   const directLines = /^ {2}if \(.+\) return false {2}\/\/ BL-539 必修:.*\n/gm
   check('BL-539 突變:收窄那一行在正本裡剛好一次', () => assert.equal((source.match(new RegExp(narrowingLine.source, 'gm')) || []).length, 1))
-  check('BL-539 突變:必修那兩行(直接修飾)在正本裡剛好兩行', () => assert.equal((source.match(directLines) || []).length, 2))
+  // 2026-12-15(BL-NEW-2,0.1.0-beta.167):「排除詞緊貼請求」那一行搬到 hooks/lib/request-exclusion.mjs(M13 共用);兩份各一行,突變兩份一起拿。
+  const exclusionUrl = new URL('../../../packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs', import.meta.url)
+  const exclusionSource = readFileSync(exclusionUrl, 'utf8')
+  check('BL-539 突變:必修那兩行(直接修飾)在正本裡剛好兩行(release-self-audit.mjs 一行 + request-exclusion.mjs 一行)', () => {
+    assert.equal((source.match(directLines) || []).length, 1)
+    assert.equal((exclusionSource.match(directLines) || []).length, 1)
+  })
   const libUrl = new URL('../../lib/', import.meta.url).href
   const toolsUrl = new URL('../../tools/', import.meta.url).href
-  const relink = (text) => text.replaceAll("from '../lib/", `from '${libUrl}`).replaceAll("from './", `from '${toolsUrl}`)
+  const exclusionImport = "from '../../packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs'"
+  check('BL-539 突變:release-self-audit.mjs 從 hooks/lib 匯入共用判法', () => assert.equal(source.split(exclusionImport).length, 2))
+  const relink = (text, exclusionHref = exclusionUrl.href) => text.replaceAll(exclusionImport, `from '${exclusionHref}'`)
+    .replaceAll("from '../lib/", `from '${libUrl}`).replaceAll("from './", `from '${toolsUrl}`)
   const dir = mkdtempSync(join(tmpdir(), 'bl539-narrow-mutant-'))
   try {
     writeFileSync(join(dir, 'release-self-audit.mjs'), relink(source.replace(narrowingLine, '')))
-    writeFileSync(join(dir, 'release-self-audit-direct.mjs'), relink(source.replace(directLines, '')))
+    writeFileSync(join(dir, 'request-exclusion-direct.mjs'), exclusionSource.replace(directLines, ''))
+    writeFileSync(join(dir, 'release-self-audit-direct.mjs'), relink(source.replace(directLines, ''), new URL(`file://${join(dir, 'request-exclusion-direct.mjs')}`).href))
     const { detectConsentRequest: mutantDetect } = await import(new URL(`file://${join(dir, 'release-self-audit.mjs')}`).href)
     for (const [when, sentence] of BL539_MISFIRES) check(`BL-539 突變:拿掉收窄 → 誤擋原句又被判成在要(對照組):${when}`, () => assert.equal(mutantDetect({ reply: sentence }, policy).asking, true))
     for (const [when, input] of BL539_REAL_ASKS) check(`BL-539 突變:真請求兩邊都算:${when}`, () => assert.equal(mutantDetect(input, policy).asking, true))

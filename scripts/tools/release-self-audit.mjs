@@ -82,6 +82,7 @@ import {
 } from './release-orchestrator.mjs'
 import { DEFENSE_MERGE_STOP, defenseMergeStop } from '../lib/defense-health.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
+import { headExcludes, IN_CHAT_TAIL, narrowHeadExcludes } from '../../packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs'
 import { MODE_IDS as FRESH_CONSUMER_MODES, ROUNDS as FRESH_CONSUMER_ROUNDS } from '../lib/registry-install-verification.mjs'
 
 const SELF_PATH = fileURLToPath(import.meta.url)
@@ -135,8 +136,7 @@ const BEFORE_POSITIVE_TAIL = [
   /(?:沒問題|沒有問題|沒意見|沒有意見|OK|ok|可以的話|確認無誤)(?:的話)?[，,、\s]*(?:就直接|就|直接|再)?\s*$/u,
   /(?:直接|只要|只需要?)\s*$/u,
 ]
-// 「沒問題就在對話說「發版」」:動詞前的「在對話(框)(裡)」是地點,比對前先拿掉。
-const IN_CHAT_TAIL = /在對話(?:框)?(?:裡|中)?\s*$/u
+// 「沒問題就在對話說「發版」」:動詞前的「在對話(框)(裡)」是地點,比對前先拿掉(IN_CHAT_TAIL 住 hooks/lib/request-exclusion.mjs)。
 const BEFORE_POSITIVE_ANYWHERE = /(?:只差|只等|只剩|就差|就等)(?:你|您)/u
 const AFTER_POSITIVE = /^\s*[，,]?\s*(?:就好|就行|就可以了|即可|我就|兩個字|這兩個字|這幾個字|幾個字|這句話|這一句|一句話)/u
 // 2026-12-15(BL-539 必修 M10 同族全修 + 再驗必修):HEAD_EXCLUDE 與下方 NARROW_HEAD_EXCLUDE 同一個判法(headExcludes,fail-closed,
@@ -175,13 +175,8 @@ const AFTER_EXCLUDE = /^\s*(?:之後|以後|之前|以前|後|前|才)/u
 //      且估計在請求同一子句、或前面只隔著**純時間**的子句(④「最快明天(12/15)上午，大約 10 點到中午之間，可以請你說」);
 //      估計所在子句另有述語(「最快今天 15 點可合併，請你說」)= 估計修飾的是合併、不是請求 → 不排除。
 //   「祈使不算估計」是 AI 推導(規格核對建議 + 協調者例句「最快明天上午可以請你說」= 未來許可),寧可多擋一次也不放過真請求。
-const NARROW_HEAD_EXCLUDE = /不是|並非|擋下|被擋|擋了|誤擋|太早|過早|撤回|收回|原句|那句|上一則|上一句|前一則|那\s*[0-9０-９一二三四五六七八九十兩幾]+\s*次/u
-const NARROW_HEAD_EXCLUDE_AT = new RegExp(NARROW_HEAD_EXCLUDE.source, 'uy')
-// 描述過去 / 撤回 / 否定後面只准夾「在」(6af75281 2026-12-11「…不是在請你說「發版」」、規格核對再驗「那句不是在請你說「發版」」)。
-// 再次 / 重新 / 仍 在這組**不**安全:「上一則被擋下重新請你說」= 撤回後又請一次,是真請求。
-const NARROW_GAP_FILLERS = ['在']
-// 排除詞與動詞之間,扣掉填充字之後只准剩請求本身(排除詞若已吃掉「請」—— 再請 / 才請 / 會請 —— 只剩「你」)。
-const GAP_REQUEST_TAIL = /(?:請|麻煩|煩請)?(?:你|您)?(?:直接|就)?$/u
+// NARROW_HEAD_EXCLUDE / NARROW_GAP_FILLERS / headExcludes / narrowHeadExcludes 住 packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs
+// (2026-12-15 BL-NEW-2 → 0.1.0-beta.167:lib/ask-route.mjs 的 M13 消費同一支,M37 一份判準兩處消費)。
 const NARROW_AFTER_EXCLUDE = /^\s*(?:那句|那段)?\s*(?:先|也)?(?:不算|作廢)/u
 const ESTIMATE_FRAME_EXCLUDE = /(?:最快|最早|最慢|最晚)\s*(?:今天|明天|後天|今晚|明早|明晚|下週|下周|週[一二三四五六日]|[0-9０-９]+\s*(?:點|號|日|\/))/u
 const MODAL_REQUEST_TAIL = /(?:可以|能夠|能)\s*(?:請|麻煩|煩請)(?:你|您)?(?:直接|就)?\s*$/u
@@ -294,45 +289,12 @@ function headClause(before) {
   return blanked.slice(start)
 }
 
-/** 動詞所在子句(已遮引號)裡最後一個排除詞的結尾位置;沒有 = -1。排除詞會重疊(被擋 / 擋下),逐位置試、取最遠的結尾。sticky = 帶 y 旗標的排除詞 regex。 */
-function lastExcludeEnd(head, sticky) {
-  let end = -1
-  for (let index = 0; index < head.length; index += 1) {
-    sticky.lastIndex = index
-    const match = sticky.exec(head)
-    if (match) end = Math.max(end, index + match[0].length)
-  }
-  return end
-}
-
-/** 排除詞到動詞之間那一段:扣掉結尾的請求本身與(在對話框)地點,剩下的只能是填充字(依序吃掉),吃完什麼都不剩 = 排除詞緊貼請求。 */
-function gapOnlyFillers(gap, fillers) {
-  let rest = gap.replace(/\s+/gu, '').replace(IN_CHAT_TAIL, '').replace(GAP_REQUEST_TAIL, '')
-  for (;;) {
-    const filler = fillers.find((word) => rest.startsWith(word))
-    if (!filler) break
-    rest = rest.slice(filler.length)
-  }
-  return rest === ''
-}
-
-/** BL-539 ⓐ(fail-closed):最後一個排除詞緊貼請求(中間只有填充字)才排除;中間夾了別的字 = 轉回請求,照擋。HEAD_EXCLUDE 與 NARROW_HEAD_EXCLUDE 共用。 */
-function headExcludes(head, sticky, fillers) {
-  const end = lastExcludeEnd(head, sticky)
-  if (end < 0) return false
-  if (!gapOnlyFillers(head.slice(end), fillers)) return false  // BL-539 必修:排除詞沒緊貼請求 = 轉回
-  return true
-}
-
 /** 以後才會問 / 剛才 / 已經 …(HEAD_EXCLUDE)直接修飾這一次請求。 */
 export function deferredHeadExcludes(head) {
   return headExcludes(head, HEAD_EXCLUDE_AT, DEFERRAL_GAP_FILLERS)
 }
 
-/** 描述過去 / 引述被擋 / 撤回 / 否定(NARROW_HEAD_EXCLUDE)直接修飾這一次請求。 */
-export function narrowHeadExcludes(head) {
-  return headExcludes(head, NARROW_HEAD_EXCLUDE_AT, NARROW_GAP_FILLERS)
-}
+export { narrowHeadExcludes }
 
 function isTimeOnlyClause(clause) {
   return Boolean(clause.trim()) && !clause.replace(TIME_ONLY_TOKENS, '')

@@ -1348,6 +1348,7 @@ fi
 # 否定句、講過去的句子、引述、描述規則的句子不擋。判定與合法集合都不在本檔:lib/ask-route.mjs 每次執行時讀本 hook 所在
 # repo 的三處正本 —— AGENTS.md#canonical-decision-authority 區塊、lib/approval-evidence.mjs 的 humanOnlyAuthorityScopes()、
 # infra/governance/release-workflow.json 的發版同意 gate。讀不到 = 儀器失效(70),不得當成通過。
+# 否定 / 過去 / 描述過去被擋的排除要緊貼請求才算(fail-closed),判法與 Mechanism 12 共用 lib/request-exclusion.mjs(BL-NEW-2,0.1.0-beta.167)。
 # 只看最後一則回覆:說出口的話收不回來,被擋之後只看補正那一則。字串比對輔助,已知漏網句型記在交接 ASKFIX-MATCH-AID。
 ASK_ROUTE_REASON=""
 if [ -n "$LAST_ASSISTANT" ]; then

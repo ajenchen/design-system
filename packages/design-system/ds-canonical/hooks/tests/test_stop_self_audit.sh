@@ -2153,5 +2153,61 @@ if [ -n "$SENTENCE_MUT_HOOK" ]; then
 else
   echo "  FAIL  Test 166g: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
 fi
+
+# ── Test 167:BL-NEW-2(0.1.0-beta.167)M13「該不該問」誤擋與放過 ──
+# 誤擋原句逐字(session ad1ba21e 協調者回覆;時間 UTC):
+#   167a 2026-12-15T06:50:45Z 描述過去被擋(命中 請你 / 請你說)→ 改消費 M12 同一支 narrowHeadExcludes(lib/request-exclusion.mjs)
+#   167c 11:41:38Z 小標題「套回我們」命中「回我」→ 回我 不接「們」、前面不是 傳 / 套 / 寄 … 這類「X 回」動詞
+#   167d 12:13:26Z 條件句描述發版程式的行為(命中 要你看 / 要你決定)→ 名詞片語在條件子句、後一子句講它「會」怎樣
+#   167e 12:24:09Z 「算不算…要你看的內容」(命中 要你看)→ 名詞片語是分類問句的類別
+#   167e2 協調者派工轉述的第 6 例「結果我是等你問一件才補一件…」(命中 等你)→「等你」緊接 user 自己發起的動作(問 / 提醒 / 催 …)不算
+# 166d 原句(實作者 05:51:37Z)不收:那是真的請 user 到新帳號開 session 貼訊息(動手),沒有 scope id 就該擋(BL-NEW-2 規格 ②)。
+# 否定 / 過去式改成排除詞要緊貼命中處(與 M12 同一支 headExcludes,fail-closed):改前「6 字內就放行」放過 167h–167m 的真請求。
+# 填充字清單來自對話紀錄盤點(本機 665 份紀錄、15065 段不重複回覆,改前 / 改後逐句比):改後新放行 18 句全是描述 / 過去 / 撤回 / 條件句 / 等你問才補;
+# 新擋 9 句 = 2 句真請求(167m、「覺得沒問題再說「發版」」)、1 句兩可、6 句接受的誤擋(否定與請求之間夾了清單外的字,例「不在頁面上請你開口」)。
+ask_helper_case "Test 167a: 協調者 06:50 描述過去被擋「只有 2 次是真的太早請你說發版」→ 0" 0 '實作者逐字重讀對話紀錄後更正了先前的說法：之前 4 次擋下，只有 2 次是真的太早請你說發版，另外 2 次是誤擋(一次是回答你「何時可以發版」時估的時間，一次是撤回那句本身)。'
+ask_helper_case "Test 167b: 166d 原句「第一則訊息請你貼上這段」是真的請 user 動手 → 2(照擋)" 2 '在新帳號的工作階段，第一則訊息請你貼上這段：'
+ask_helper_case "Test 167c: 小標題「**套回我們的 DS**」→ 0" 0 '**套回我們的 DS**:第 1 到 3 點已經在做了。'
+ask_helper_case "Test 167d: 條件句描述程式行為「如果…要你看或要你決定的項目，它會停下來列給你」→ 0" 0 '如果差異裡冒出任何要你看或要你決定的項目，它會停下來列給你。'
+ask_helper_case "Test 167e: 「規格文字算不算發版前要你看的內容」→ 0" 0 '我先確認兩件事：規格文字算不算發版前要你看的內容，以及 beta 標籤那項哪一步非帳號擁有人不可。'
+ask_helper_case "Test 167e2: 第 6 例「結果我是等你問一件才補一件」→ 0" 0 '結果我是等你問一件才補一件，各包也各自長出類似的機制。'
+ask_helper_case "Test 167e3: 同形真請求「這兩題等你決定」→ 2" 2 '這兩題等你決定。'
+ask_helper_case "Test 167e4: 同形真請求「等你回覆後我再合併」→ 2" 2 '等你回覆後我再合併。'
+ask_helper_case "Test 167f: 同形真請求「你看一下預覽再回我」→ 2" 2 '你看一下預覽再回我。'
+ask_helper_case "Test 167g: 同形真請求「要你決定用哪個」→ 2" 2 '要你決定用哪個。'
+ask_helper_case "Test 167h: 「這不是催促而是請你決定」(改前 6 字內有否定就放行)→ 2" 2 '這不是催促而是請你決定。'
+ask_helper_case "Test 167i: 「撤回舊說法並請你決定」→ 2" 2 '撤回舊說法並請你決定。'
+ask_helper_case "Test 167j: 「不過請你決定 A 或 B」(改前放行)→ 2" 2 '不過請你決定 A 或 B。'
+ask_helper_case "Test 167k: 「發版之前請你看預覽」(在…以前,不是過去;改前放行)→ 2" 2 '發版之前請你看預覽。'
+ask_helper_case "Test 167l: 「之前跑過的測試請你決定要不要留」(改前放行)→ 2" 2 '之前跑過的測試請你決定要不要留。'
+ask_helper_case "Test 167m: 6af75281 真實回覆「不是的話跟我說」(改前放行)→ 2" 2 '不是的話跟我說。'
+ask_helper_case "Test 167n: 條件句後面沒講「會」怎樣「如果有要你決定的項目，就列在下面」→ 2" 2 '如果有要你決定的項目，就列在下面。'
+ask_helper_case "Test 167o: 分類問句同句另有「回我」→ 2" 2 '規格文字算不算要你看的內容，你看完回我。'
+ask_helper_case "Test 167p: 「這兩件是要你決定的事」(肯定的是)→ 2" 2 '這兩件是要你決定的事。'
+ask_helper_case "Test 167q: 「沒問題就請你決定」(問題 不是填充字)→ 2" 2 '沒問題就請你決定。'
+ask_helper_case "Test 167r: 「我之前請你決定的兩題已經結案」(之前 = 過去)→ 0" 0 '我之前請你決定的兩題已經結案。'
+ask_helper_case "Test 167s: b62759b0 真實回覆「目前沒有任何事要你現在處理」→ 0" 0 '目前沒有任何事要你現在處理。'
+ask_helper_case "Test 167t: ad410fb7 真實回覆「它的回覆不一定傳得回我這邊」→ 0" 0 'TT 是在雲端跑的 session，它的回覆不一定傳得回我這邊。'
+ask_helper_case "Test 167u: ad410fb7 真實回覆「沒有任何要你看或要你決定的東西」(並列共用否定)→ 0" 0 '之後只要 CI 全綠，而且沒有任何要你看或要你決定的東西，它就直接合併、發布、通知 TT，不會再回來問你。'
+ask_case "Test 167v: 協調者 06:50 原句走整支 hook → no block" 0 '實作者逐字重讀對話紀錄後更正了先前的說法：之前 4 次擋下，只有 2 次是真的太早請你說發版，另外 2 次是誤擋(一次是回答你「何時可以發版」時估的時間，一次是撤回那句本身)。'
+ask_case "Test 167w: 「這不是催促而是請你決定」走整支 hook → block" 1 '這不是催促而是請你決定。'
+# 對照組(M32:弄壞一次要紅):六個複本各拿掉一條新判定。
+bl_new2_helper() { local mut="$1"; shift; ASK_ROUTE="${mut%/stop_self_audit.sh}/lib/ask-route.mjs" ask_helper_case "$1" "$2" "$3" "${mut%/packages/design-system/ds-canonical/hooks/stop_self_audit.sh}"; }
+NARROW_MUT=$(bl330_mutant "$TMPDIR/blnew2-narrow" lib/ask-route.mjs 's/ || narrowHeadExcludes(pre)) continue  \/\/ BL-NEW-2$/) continue/' '|| narrowHeadExcludes(pre)) continue  // BL-NEW-2')
+GAP_MUT=$(bl330_mutant "$TMPDIR/blnew2-gap" lib/request-exclusion.mjs '/return false  \/\/ BL-539 必修:排除詞沒緊貼請求 = 轉回$/d' 'return false  // BL-539 必修:排除詞沒緊貼請求 = 轉回')
+COND_MUT=$(bl330_mutant "$TMPDIR/blnew2-cond" lib/ask-route.mjs '/return true  \/\/ BL-NEW-2 ④$/d' 'return true  // BL-NEW-2 ④')
+CLASS_MUT=$(bl330_mutant "$TMPDIR/blnew2-class" lib/ask-route.mjs '/return true  \/\/ BL-NEW-2 ⑤$/d' 'return true  // BL-NEW-2 ⑤')
+WAIT_MUT=$(bl330_mutant "$TMPDIR/blnew2-wait" lib/ask-route.mjs 's/等你(?!\\s\*(?:問|追問|提醒|催|糾正|抓到|抓|指出|發現))/等你/' '等你(?!\s*(?:問|追問|提醒|催|糾正|抓到|抓|指出|發現))')
+HOOK_ME_MUT=$(bl330_mutant "$TMPDIR/blnew2-huiwo" lib/ask-route.mjs 's/(?<!\[傳寄送帶拿套改退轉收找換放搬得\])回我(?!們)/回我/' '(?<![傳寄送帶拿套改退轉收找換放搬得])回我(?!們)')
+if [ -n "$NARROW_MUT" ] && [ -n "$GAP_MUT" ] && [ -n "$COND_MUT" ] && [ -n "$CLASS_MUT" ] && [ -n "$HOOK_ME_MUT" ] && [ -n "$WAIT_MUT" ]; then
+  bl_new2_helper "$NARROW_MUT" "Test 167x: 複本拿掉 narrowHeadExcludes → 167a 又擋(對照組)" 2 '實作者逐字重讀對話紀錄後更正了先前的說法：之前 4 次擋下，只有 2 次是真的太早請你說發版，另外 2 次是誤擋(一次是回答你「何時可以發版」時估的時間，一次是撤回那句本身)。'
+  bl_new2_helper "$GAP_MUT" "Test 167y: 複本拿掉「緊貼請求」那一行(request-exclusion.mjs)→ 167h 又放行(對照組)" 0 '這不是催促而是請你決定。'
+  bl_new2_helper "$COND_MUT" "Test 167z: 複本拿掉條件句判定 → 167d 又擋(對照組)" 2 '如果差異裡冒出任何要你看或要你決定的項目，它會停下來列給你。'
+  bl_new2_helper "$CLASS_MUT" "Test 167z': 複本拿掉分類問句判定 → 167e 又擋(對照組)" 2 '我先確認兩件事：規格文字算不算發版前要你看的內容，以及 beta 標籤那項哪一步非帳號擁有人不可。'
+  bl_new2_helper "$HOOK_ME_MUT" "Test 167z'': 複本拿掉「回我」的前後限制 → 167c 又擋(對照組)" 2 '**套回我們的 DS**:第 1 到 3 點已經在做了。'
+  bl_new2_helper "$WAIT_MUT" "Test 167z''': 複本拿掉「等你 + 問 / 提醒 …」的限制 → 167e2 又擋(對照組)" 2 '結果我是等你問一件才補一件，各包也各自長出類似的機制。'
+else
+  echo "  FAIL  Test 167x-167z''': 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
+fi
 echo "Results: $PASS PASS, $FAIL FAIL"
 [ "$FAIL" -eq 0 ] || exit 1
