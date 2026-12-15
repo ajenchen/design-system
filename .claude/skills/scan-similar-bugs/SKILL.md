@@ -28,7 +28,7 @@ description: Run at batch end when release:status lists it under 防線健康(�
 **強制(auto-chain)— batch-end only**(2026-05-12 重構,per independent review):
 - multi-issue session 結束後**一次**(不是每 fix 一次)
 - session 內 ≥ 2 fix commit 觸發批次 root-pattern scan
-- 機械觸發 = `npm run release:status`(release:auto 每輪都印)的「防線健康」:這條分支 ≥ 2 個修正 commit(標題任一處含「修」或 fix 這個字)、又沒有任何 commit 訊息有獨立一行 `Similar-Bugs-Scan: <範圍與結果>` → 列成到期(判定在 `scripts/lib/defense-health.mjs` 的 `isFixCommit` / `recordsSimilarBugsScan`,觸發層級 T5 見 `design-system-audit/references/rule-placement.md`「觸發層級」)。跑完在 commit 訊息加那一行,它就不再列;只在訊息裡提到技能名不算。(session_start 原本的 Check 6 結果只寫進從不輸出的提醒變數,2026-11-18 刪除)
+- 機械觸發(DS repo 專用;使用端沒有這個觸發:batch 結束時自己數這條分支標題含「修」或 fix 的 commit,≥ 2 個就跑一次,並在 commit 訊息加同一行)= `npm run release:status`(release:auto 每輪都印)的「防線健康」:這條分支 ≥ 2 個修正 commit(標題任一處含「修」或 fix 這個字)、又沒有任何 commit 訊息有獨立一行 `Similar-Bugs-Scan: <範圍與結果>` → 列成到期(判定在 `scripts/lib/defense-health.mjs` 的 `isFixCommit` / `recordsSimilarBugsScan`,觸發層級 T5 見 `design-system-audit/references/rule-placement.md`「觸發層級」)。跑完在 commit 訊息加那一行,它就不再列;只在訊息裡提到技能名不算。(session_start 原本的 Check 6 結果只寫進從不輸出的提醒變數,2026-11-18 刪除)
 
 **手動 invoke**:
 - user 明言「掃同類 bug / 看其他元件有沒有 / 全 DS scan」

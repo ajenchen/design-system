@@ -151,7 +151,7 @@ evidence gap 並交 canonical owner；若補值會創造產品／UI／UX SSOT �
 <absolute-git-dir>/governance-runtime/evidence/visual/manual-audit/{YYYYMMDD}-{component}-visual-audit.md
 ```
 
-寫入前必須以 `node scripts/lib/governance-runtime-evidence.mjs --repo-root "$PWD" --path "visual/manual-audit/{filename}" --prepare-file` 取得經驗證的 exact destination;不得自行推導 `.git` 路徑,不得寫 provider home。
+寫入前必須以 `node scripts/lib/governance-runtime-evidence.mjs --repo-root "$PWD" --path "visual/manual-audit/{filename}" --prepare-file`(DS repo 專用;使用端沒有這支,改用 `git rev-parse --absolute-git-dir` 取得 git 資料夾,在它底下建 `governance-runtime/evidence/visual/manual-audit/` 再寫入)取得經驗證的 exact destination;不得自行推導 `.git` 路徑,不得寫 provider home。
 
 **檔名規則**:同一天同元件多次跑 → 加 `-v2` / `-v3`。`{component}` 用 kebab-case(對齊專案慣例),例:`20260421-date-picker-visual-audit.md`。
 

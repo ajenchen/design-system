@@ -25,7 +25,7 @@ description: Batch-end-verify rhythm + parallel tool batch + user-listed N-rule 
 
 **手動 invoke**:user 明言「批 fix」「一次做完」「跑完再驗」「列規則」
 
-**多代理批次工作**(多包分給不同代理同時實作):流程照 `node_modules/@qijenchen/design-system/ds-canonical/rules/work-process.md`(DS repo 專用,裡面的待辦、合回與發版工具使用端沒有;使用端照下面這份原則,本機跑 `npm run governance:check` 與 `npm run build`);多代理同時動工才會撞到的原則與對照組做法見 [references/multi-agent-orchestration.md](references/multi-agent-orchestration.md)。
+**多代理批次工作**(多包分給不同代理同時實作):流程照 `node_modules/@qijenchen/design-system/ds-canonical/rules/work-process.md`(DS repo 專用,裡面的待辦、合回與發版工具使用端沒有;使用端照下面這份原則,本機跑範本 CI 跑的那五項 `npm run governance:check`、`npm run typecheck`、`npm run lint:imports`、`npm run build`、`npm run audit:a11y`);多代理同時動工才會撞到的原則與對照組做法見 [references/multi-agent-orchestration.md](references/multi-agent-orchestration.md)。
 
 **不 invoke**(對齊 current provider best practice 小修 skip):
 - 單一 surgical fix(無 numbered rule + 無 cross-component)— per-fix verify 即可

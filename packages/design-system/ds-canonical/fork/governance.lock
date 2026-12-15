@@ -23,7 +23,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/bug-fix-rhythm/SKILL.md",
-      "sha256": "eeb74b03066fc2fd78304c6c40e773ec9248663966e32adaede839c1d13c0c84",
+      "sha256": "9f1c59b7b166a692c422f927e8febdef429617ba48b11e4708c10fb073e56777",
       "source": "providers/codex/skills/bug-fix-rhythm",
       "classification": null,
       "destination": null
@@ -791,7 +791,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-ui-audit/SKILL.md",
-      "sha256": "0039628ed4b4c128f54939aa959552bef896f8b1688c351d26029964e605ed0d",
+      "sha256": "c5b717148f2f1b6f0b785f3a5c9f5172d75204531bd3f4791dc072e1116c624f",
       "source": "providers/codex/skills/product-ui-audit",
       "classification": null,
       "destination": null
@@ -887,7 +887,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "d717aeff537247989d7ed99a7eec23b5d9498ec9008b2680cd050881779fc940",
+      "sha256": "adf7bbe908e9c83535877af2b21dd48ec2e57855501c42693a5dffa18e38cda1",
       "source": "providers/codex/skills/scan-similar-bugs",
       "classification": null,
       "destination": null
@@ -903,7 +903,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/visual-audit/SKILL.md",
-      "sha256": "2becb924f93dd6507394fd7ebed093288cacece18ed0813aab05ba602a17bad5",
+      "sha256": "bae36ba92e391b30e3a6b4b131b04bd6a38b46ce1e9d76f4964281e3a6349105",
       "source": "providers/codex/skills/visual-audit",
       "classification": null,
       "destination": null
@@ -1847,7 +1847,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/bug-fix-rhythm/SKILL.md",
-      "sha256": "927627b3fccb6c7f3f4100694a8402f2599469dce398ddbb8ce0b20ab49b196b",
+      "sha256": "d7f0fc3bd7c5a93c199722e8a03cefa3bc07dde76b349030b4f0a851d1737d0d",
       "source": "skills/bug-fix-rhythm/SKILL.md",
       "classification": null,
       "destination": null
@@ -2615,7 +2615,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-ui-audit/SKILL.md",
-      "sha256": "a25c2fd734b0641e667521d155598d47e26f0c997a7a9b4f5eaa36d1f44f6456",
+      "sha256": "9829e03bb162e93913febb3f3378bcd4ca3d97ef23266ec4602a8275b7b56d45",
       "source": "skills/product-ui-audit/SKILL.md",
       "classification": null,
       "destination": null
@@ -2711,7 +2711,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "7efbb685b75208a37916ee992551846d5a00ee49b726850ef1efeb7c2c607de9",
+      "sha256": "7d08221e0fc2d22e52592f100396224ccbacbb554b08dde65508ca99ba8a3b15",
       "source": "skills/scan-similar-bugs/SKILL.md",
       "classification": null,
       "destination": null
@@ -2727,7 +2727,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/visual-audit/SKILL.md",
-      "sha256": "d6479643c7cf00845beb60945eb8cac466138fd1b96fc1686aeba67f38018f22",
+      "sha256": "2cd067920b67c4cf49d7eb474de9ea26ebde569bc4886f86630e8bdb5b8beede",
       "source": "skills/visual-audit/SKILL.md",
       "classification": null,
       "destination": null
@@ -2775,7 +2775,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/bug-fix-rhythm/SKILL.md",
-      "sha256": "eeb74b03066fc2fd78304c6c40e773ec9248663966e32adaede839c1d13c0c84",
+      "sha256": "9f1c59b7b166a692c422f927e8febdef429617ba48b11e4708c10fb073e56777",
       "source": "skills/bug-fix-rhythm/SKILL.md",
       "classification": null,
       "destination": null
@@ -3543,7 +3543,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-ui-audit/SKILL.md",
-      "sha256": "0039628ed4b4c128f54939aa959552bef896f8b1688c351d26029964e605ed0d",
+      "sha256": "c5b717148f2f1b6f0b785f3a5c9f5172d75204531bd3f4791dc072e1116c624f",
       "source": "skills/product-ui-audit/SKILL.md",
       "classification": null,
       "destination": null
@@ -3639,7 +3639,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "d717aeff537247989d7ed99a7eec23b5d9498ec9008b2680cd050881779fc940",
+      "sha256": "adf7bbe908e9c83535877af2b21dd48ec2e57855501c42693a5dffa18e38cda1",
       "source": "skills/scan-similar-bugs/SKILL.md",
       "classification": null,
       "destination": null
@@ -3655,7 +3655,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/visual-audit/SKILL.md",
-      "sha256": "2becb924f93dd6507394fd7ebed093288cacece18ed0813aab05ba602a17bad5",
+      "sha256": "bae36ba92e391b30e3a6b4b131b04bd6a38b46ce1e9d76f4964281e3a6349105",
       "source": "skills/visual-audit/SKILL.md",
       "classification": null,
       "destination": null
@@ -3751,7 +3751,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/bug-fix-rhythm/SKILL.md",
-      "sha256": "eb46fa065ebcdb4d55e4b693df450fcc91a9b5652b052df3bdb34d2ec4dbd94f",
+      "sha256": "0e9affe57769720fa8dbc368527f5eeb2528ad66ee4e1ee2f49b8a14e5ef19ae",
       "source": null,
       "classification": null,
       "destination": null
@@ -4519,7 +4519,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-ui-audit/SKILL.md",
-      "sha256": "6f8155332c628be820f7a092ffc36d74132d72e27e60bc470482fa4f9dd09068",
+      "sha256": "463d8b4ba90c11d34b39b17b03e5af89cafe4c6229f310d3c1dcae2da8b3c3fa",
       "source": null,
       "classification": null,
       "destination": null
@@ -4615,7 +4615,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/scan-similar-bugs/SKILL.md",
-      "sha256": "15e392b084ded6fb560b8dcf6706a7c9e36a53041e032b05bab1afbb93696db4",
+      "sha256": "6553df60b3efbb89766da8cfa39b9c6e0bbed3aa939834c64ce5e429fdd1e98c",
       "source": null,
       "classification": null,
       "destination": null
@@ -4631,7 +4631,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/visual-audit/SKILL.md",
-      "sha256": "64de694f402da3b091ea3462be65c7ed2125e886293b35c7d2bd6c16946e2eb2",
+      "sha256": "dc74d11aac8717d2e9e01be435eb7dd8c5f52f2d177129a06124792737dfaad9",
       "source": null,
       "classification": null,
       "destination": null

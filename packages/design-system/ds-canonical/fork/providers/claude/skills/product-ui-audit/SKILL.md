@@ -54,7 +54,7 @@ Purpose: design-system-audit audits the **DS itself**(spec / cva / SSOT 三方�
 ### Full-repository preflight(release / full or deep audit only)
 
 Feature-scoped UI audit 不擴張到無關檔案；但 release、full-repo 或 deep audit 必先依
-`node_modules/@qijenchen/design-system/ds-canonical/references/repository-hygiene.md` 完成一次(檔內點名的閘、分類檔與發版狀態指令是 DS repo 專用,使用端照下面的手動分類)
+`node_modules/@qijenchen/design-system/ds-canonical/references/repository-hygiene.md` 完成一次
 Git-index + nonignored worktree inventory。若 authority repo 的 portable gate 可用，執行
 `perform the equivalent check described in the common product instruction (repository-hygiene-invariant.mjs is DS-author-only)`；否則依同一
 canonical 手動分類。未掛載的 registered repo 是 unobserved，不可寫成 PASS。
