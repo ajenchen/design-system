@@ -128,7 +128,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | exact-governance-common-module | `packages/governance/src/common.mjs` | `sha256:dddcf904dc74865396c1bc3a3416c946fe609a72f2f37f27a16ce3b6170a3607` |
 | exact-governance-contract-module | `packages/governance/src/contract.mjs` | `sha256:f205264c875c499d6b94d3da9e33247040aaa3e21124e6a556fde27b70cd7ee4` |
 | exact-governance-dependency-bootstrap-library | `scripts/lib/governance-dependency-bootstrap.mjs` | `sha256:b77cf2e31639fe07d6d1dc4ea265f8546d7c2fe5457cc9196866434bc0cc8a64` |
-| exact-governance-hook-api-module | `packages/governance/src/hook-api.mjs` | `sha256:9615fa12096443667263bc52ab884f76453bd9c060734ca4227e6773e83f37ee` |
+| exact-governance-hook-api-module | `packages/governance/src/hook-api.mjs` | `sha256:792c39ed265d6195b84f03b28c53803b77d137d63761b552aa744431a2ab1a07` |
 | exact-governance-metadata-generator | `scripts/generators/generate-governance-metadata.mjs` | `sha256:0e6790ad858824a9293d431994834701a4aa9b699a8c4427b6d055538b9d7e64` |
 | exact-governance-package-entrypoint | `packages/governance/bin/governance.mjs` | `sha256:b42f7d158159e4e6c52f149ae24bb4080b362f281b6dbe333353157d738e9769` |
 | exact-governance-setup-cli | `scripts/setup-governance.mjs` | `sha256:c1dde7c26724a8dd5a481a88a449cea7878f5607042410f6d4afb8cd814f021e` |
@@ -228,8 +228,8 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-package-cli-corpus | `packages/governance/bin/` | `sha256:f8b353bf7bf71a9c3cf3ad13f1927fff908a459b1e2bb396fa37c46e12b8c0b0` |
 | governance-package-contract | `packages/governance/package.json` | `sha256:84d2512865ad1edf7bbcd7621d35d5cb9f73c8c90604b611e34eb3e9af79dac3` |
 | governance-package-readme | `packages/governance/README.md` | `sha256:fd2091ae09c309a074435010161f5eab859c2d0e42a4587c1995e8805413f4fb` |
-| governance-package-runtime-corpus | `packages/governance/src/` | `sha256:acdde4a57d996b361b891d9faaca3409e470f6a5d7f85f3fd54495ab277a71ae` |
-| governance-package-test-corpus | `packages/governance/test/` | `sha256:48303e911ba7450d208d9b443058315e05eeb174c9f2bc46dcdc69de3b5eaefb` |
+| governance-package-runtime-corpus | `packages/governance/src/` | `sha256:7308f4dce360f4e15b7725390fcf054514ae94191ce4a8cef3f506c95ec7b8bb` |
+| governance-package-test-corpus | `packages/governance/test/` | `sha256:ea4a8d0c8282ea1d497e0f8c827c7c4eb1c325d07e56619e1caac0128c1d0e3d` |
 | governance-playwright-runtime-library | `scripts/lib/playwright-runtime.mjs` | `sha256:09858db3043dcca2a729830130391ebd4cd0cb71b301f289a66d9ad975870602` |
 | governance-playwright-runtime-tests | `infra/governance/test/playwright-runtime.test.mjs` | `sha256:d6e2bbad5949ec75ee1ba2da8ba149f8101f90aa947c573ffd4d7663b57e8e96` |
 | governance-playwright-setup-cli | `scripts/gates/static/ensure-playwright-browsers.mjs` | `sha256:91a02a081d44c183eb025f6728b859fea521120c2a90355a4adb536e3aae6c2f` |

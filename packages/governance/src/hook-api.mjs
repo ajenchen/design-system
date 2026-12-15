@@ -66,6 +66,8 @@ export function normalizeProviderEvent(contract, providerId, input) {
   return canonicalize(normalizeProviderHookInput({ provider, input, repoRoot: contract.repoRoot }).normalized)
 }
 
+// diskOnlyContract 只給測試的對照組用(預設 false = 上面的「判套用這次寫入之後的合約」;CLI 與 runHookCli 都不傳,CLI 也解析不出這個鍵):
+// true = 舊判法「磁碟上的合約不合規就一律擋」,用來重現錨例、證明判定表真的靠寫入後判法(改用參數,不改壞原始碼再載入)。
 export async function evaluateHook({
   provider,
   input,
@@ -74,11 +76,13 @@ export async function evaluateHook({
   role,
   outputDirectory,
   lockFile,
+  diskOnlyContract = false,
 } = {}) {
   const options = { repoRoot, manifestPath, role, outputDirectory, lockFile }
   let inspected = await inspectContract({ ...options, verifySources: false })
   let diagnostics = [...inspected.diagnostics]
   if (!inspected.contract || failingDiagnostics(diagnostics).length) {
+    if (diskOnlyContract) return { result: result('hook', diagnostics), exitCode: 2, normalized: null }
     const after = await inspectAfterWrite({ inspected, provider, input, options })
     const afterFailing = after?.contract ? failingDiagnostics(after.diagnostics) : null
     if (!afterFailing || (afterFailing.length && !contractViolationsReduced(diagnostics, after.diagnostics))) {

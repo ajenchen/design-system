@@ -1071,12 +1071,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:9615fa12096443667263bc52ab884f76453bd9c060734ca4227e6773e83f37ee",
+      "hash": "sha256:792c39ed265d6195b84f03b28c53803b77d137d63761b552aa744431a2ab1a07",
       "id": "exact-governance-hook-api-module",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/governance/src/hook-api.mjs",
-      "size": 8587,
+      "size": 9065,
       "type": "file"
     },
     {
@@ -1992,7 +1992,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 12,
-      "hash": "sha256:acdde4a57d996b361b891d9faaca3409e470f6a5d7f85f3fd54495ab277a71ae",
+      "hash": "sha256:7308f4dce360f4e15b7725390fcf054514ae94191ce4a8cef3f506c95ec7b8bb",
       "id": "governance-package-runtime-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2003,7 +2003,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 18,
-      "hash": "sha256:48303e911ba7450d208d9b443058315e05eeb174c9f2bc46dcdc69de3b5eaefb",
+      "hash": "sha256:ea4a8d0c8282ea1d497e0f8c827c7c4eb1c325d07e56619e1caac0128c1d0e3d",
       "id": "governance-package-test-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
