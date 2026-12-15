@@ -452,6 +452,20 @@
    "retire": "治理狀態全部由 governance:check 輸出時退場"
   },
   {
+   "id": "skill:standard-release",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 60,
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/standard-release/SKILL.md",
+     "quote": "user 說「發版」時用"
+    }
+   },
+   "retire": "發版五步與發版同意改由別處常駐(例:回到共用 bootstrap)時退場"
+  },
+  {
    "id": "skill:independent-review",
    "trigger": "on-demand",
    "reason": "service",
@@ -910,8 +924,8 @@
    "costSeconds": 1800,
    "retire": "release-workflow.json 換掉這一步時跟著改",
    "implements": [
-    "@implements AGENTS.md#Git / release canonical 「編輯、生成、測試、commit、push、建立／更新唯一 PR(**draft**);自行修到 required CI green 且 conversations resolved」 sha:457a92f9222c",
-    "@implements-reviewed 2026-12-12: 這段改了 1.5 發版同意的覆蓋範圍 —— 「必須重新確認」改成「從同意那版起算的成品頁(含待決題)0 項才免重新確認」(BL-458,含同日規格核對改寫實;判定在 release-orchestrator.mjs consentReviewCoverage),另刪了退役清單那句重複的檔案指標;本處實作的那一句字沒變、意思沒變,判定不用改。",
+    "@implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「編輯、生成、測試、commit、push、建立／更新唯一 PR(**draft**);自行修到 required CI green 且 conversations resolved」 sha:17fffaa7e579",
+    "@implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改",
     "@implements infra/governance/release-workflow.json#steps.id=pr-checks.completion 「version-bumped-before-merge」 sha:ca325e8b8d74",
     "@implements-reviewed 2026-12-09: 完成條件加了「exact-head-full-ci-green」(BL-340:合併前 exact head 要有一次全套 CI 綠,判定在 scripts/lib/ci-full-suite.mjs,執行在 release-orchestrator.mjs);這一列防線仍是 release 那一步、觸發與代價不變,判定不用改"
    ]
@@ -923,9 +937,9 @@
    "costSeconds": 60,
    "retire": "release-workflow.json 換掉這一步時跟著改",
    "implements": [
-    "@implements AGENTS.md#Git / release canonical 「有 receipt 後以 exact-head CAS squash merge 進 protected `main`,立即讀回 main」 sha:457a92f9222c",
-    "@implements AGENTS.md#Git / release canonical 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布」 sha:457a92f9222c",
-    "@implements-reviewed 2026-12-12: 這段改了 1.5 發版同意的覆蓋範圍 —— 「必須重新確認」改成「從同意那版起算的成品頁(含待決題)0 項才免重新確認」(BL-458,含同日規格核對改寫實;判定在 release-orchestrator.mjs consentReviewCoverage),另刪了退役清單那句重複的檔案指標;本處實作的那一句字沒變、意思沒變,判定不用改。"
+    "@implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「有 receipt 後以 exact-head CAS squash merge 進 protected `main`,立即讀回 main」 sha:17fffaa7e579",
+    "@implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布」 sha:17fffaa7e579",
+    "@implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改"
    ]
   },
   {
@@ -935,8 +949,8 @@
    "costSeconds": 1800,
    "retire": "release-workflow.json 換掉這一步時跟著改",
    "implements": [
-    "@implements AGENTS.md#Git / release canonical 「從 protected main 自動發布 immutable exact version;禁 mutable dependency tag」 sha:457a92f9222c",
-    "@implements-reviewed 2026-12-12: 這段改了 1.5 發版同意的覆蓋範圍 —— 「必須重新確認」改成「從同意那版起算的成品頁(含待決題)0 項才免重新確認」(BL-458,含同日規格核對改寫實;判定在 release-orchestrator.mjs consentReviewCoverage),另刪了退役清單那句重複的檔案指標;本處實作的那一句字沒變、意思沒變,判定不用改。"
+    "@implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「從 protected main 自動發布 immutable exact version;禁 mutable dependency tag」 sha:17fffaa7e579",
+    "@implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改"
    ]
   },
   {
@@ -946,8 +960,8 @@
    "costSeconds": 1200,
    "retire": "release-workflow.json 換掉這一步時跟著改",
    "implements": [
-    "@implements AGENTS.md#Git / release canonical 「讀回 GitHub Release、npm 三包 exact 版及其全新專案建置;未過不算完成」 sha:457a92f9222c",
-    "@implements-reviewed 2026-12-12: 這段改了 1.5 發版同意的覆蓋範圍 —— 「必須重新確認」改成「從同意那版起算的成品頁(含待決題)0 項才免重新確認」(BL-458,含同日規格核對改寫實;判定在 release-orchestrator.mjs consentReviewCoverage),另刪了退役清單那句重複的檔案指標;本處實作的那一句字沒變、意思沒變,判定不用改。"
+    "@implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「讀回 GitHub Release、npm 三包 exact 版及其全新專案建置;未過不算完成」 sha:17fffaa7e579",
+    "@implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改"
    ]
   },
   {
@@ -957,8 +971,8 @@
    "costSeconds": 1800,
    "retire": "下游改成自己拉版本時退場",
    "implements": [
-    "@implements AGENTS.md#Git / release canonical 「自動建立、修復、合併 template exact-version PR,讀回 template protected main;workspace 只開 PR」 sha:457a92f9222c",
-    "@implements-reviewed 2026-12-12: 這段改了 1.5 發版同意的覆蓋範圍 —— 「必須重新確認」改成「從同意那版起算的成品頁(含待決題)0 項才免重新確認」(BL-458,含同日規格核對改寫實;判定在 release-orchestrator.mjs consentReviewCoverage),另刪了退役清單那句重複的檔案指標;本處實作的那一句字沒變、意思沒變,判定不用改。"
+    "@implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「自動建立、修復、合併 template exact-version PR,讀回 template protected main;workspace 只開 PR」 sha:17fffaa7e579",
+    "@implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改"
    ]
   },
   {
@@ -1286,7 +1300,7 @@
    "id": "hook:record_release_consent.sh",
    "trigger": "release",
    "reason": "T2",
-   "retire": "發版同意改由別的機制落地收據(release:consent 手動入口仍在)時退;它是 AGENTS.md「# Git / release canonical」1.5 的收據寫入者"
+   "retire": "發版同意改由別的機制落地收據(release:consent 手動入口仍在)時退;它是 skills/standard-release/SKILL.md 1.5 的收據寫入者"
   },
   {
    "id": "hook:session_start_governance_check.sh",

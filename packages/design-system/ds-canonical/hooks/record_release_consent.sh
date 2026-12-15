@@ -1,7 +1,7 @@
 #!/bin/bash
 # record_release_consent.sh — UserPromptSubmit:user 在對話說「發版」→ 落地發版同意 receipt
-# @implements AGENTS.md#Git / release canonical 「**user 看過預覽後在對話說「發版」** → hook `record_release_consent.sh` 落地 receipt」 sha:457a92f9222c
-# @implements AGENTS.md#Git / release canonical 「問句／否定不算同意」 sha:457a92f9222c
+# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「**user 看過預覽後在對話說「發版」** → hook `record_release_consent.sh` 落地 receipt」 sha:17fffaa7e579
+# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「問句／否定不算同意」 sha:17fffaa7e579
 #
 # Why(2026-09-02 user verbatim):「按照我們規定的工作流程應該是你要先把我們討論的東西部署到 netlify,
 # 等我確認後認為都沒問題,主動說要發版,你才會 push 到 GitHub main 同時更新 GitHub 上的 storybook 並發版到 NPM」
@@ -124,3 +124,4 @@ case "$KIND" in
     ;;
 esac
 exit 0
+# @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改

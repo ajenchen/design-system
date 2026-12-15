@@ -10,7 +10,7 @@
   "contractDigest": "sha256:5b73b489c7a3f24f83539f5ed5198b8a505ac0968b8b42f57bc2da6aa59f9d37",
   "files": [
     {
-      "hash": "sha256:5846a257471725f9ac39b19f52f4d2aeea89fca6f4067736f27a11cccb724cff",
+      "hash": "sha256:878652a0405e7930fad7e0ecbf6aebbfd3354f11772372a2518a42b9dde3ec26",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59910,
@@ -38,10 +38,10 @@
       "type": "file"
     },
     {
-      "hash": "sha256:165173c755ef34a778bdcf42f33742e9c1754911d6d772a12f44357dcb7fb93e",
+      "hash": "sha256:4ff6a40610b623987635e104851bf9a5173f01cc3a73a6e3d2498aa87e5ccf98",
       "mode": "0644",
       "path": "control-plane.json",
-      "size": 142638,
+      "size": 143488,
       "type": "file"
     },
     {
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:13e549ecc13cc677d89e0b5b65ebce97460f25e948c0910143388c6782c88318",
+  "inputDigest": "sha256:be809864320dcbd03cc682e26a9addd333ceaa24f9fc9958d4503b2b3326dfee",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -222,6 +222,12 @@
           "targetDigest": "sha256:0e50020411258db1ea893851968e8234f300f0771a0101430d49e21470a47615"
         },
         {
+          "expectedTargetDigest": "sha256:88c534e0af1042f278d41ade3bc5be3510391d129099be2d3c349eac54d7304e",
+          "name": "standard-release",
+          "sourceDigest": "sha256:9a58bd4fb4b6432a47c884572be39ec65b2fb9e3570c77a648623f4947bdf8c2",
+          "targetDigest": "sha256:88c534e0af1042f278d41ade3bc5be3510391d129099be2d3c349eac54d7304e"
+        },
+        {
           "expectedTargetDigest": "sha256:b3eb59eb126f567d110e05f32ca091d66612c95a86e319e20da5f21ae25f7f37",
           "name": "story-auto-compile-migrate",
           "sourceDigest": "sha256:adaedd1ea6eb138b5eef601651826aaca6f497db503fd16fa6e008e8ed7dc7eb",
@@ -272,6 +278,7 @@
         "propose-options",
         "prototype",
         "scan-similar-bugs",
+        "standard-release",
         "story-auto-compile-migrate",
         "story-writing",
         "ux-audit",
@@ -304,6 +311,7 @@
         "propose-options",
         "prototype",
         "scan-similar-bugs",
+        "standard-release",
         "story-auto-compile-migrate",
         "story-writing",
         "ux-audit",
@@ -461,6 +469,12 @@
           "targetDigest": "sha256:56b308c051318eab6e60c78908f32263852892814aa9e19db57bf981d1db4d74"
         },
         {
+          "expectedTargetDigest": "sha256:7524391808e13708f13384b3fd1ca6a2376d1f68d76607074b87ae21dd3bbff9",
+          "name": "standard-release",
+          "sourceDigest": "sha256:9a58bd4fb4b6432a47c884572be39ec65b2fb9e3570c77a648623f4947bdf8c2",
+          "targetDigest": "sha256:7524391808e13708f13384b3fd1ca6a2376d1f68d76607074b87ae21dd3bbff9"
+        },
+        {
           "expectedTargetDigest": "sha256:2c1a1bebbc52fa960791ebb925a64a25cc459e4ee55339bb8b5bc8f92dc23818",
           "name": "story-auto-compile-migrate",
           "sourceDigest": "sha256:adaedd1ea6eb138b5eef601651826aaca6f497db503fd16fa6e008e8ed7dc7eb",
@@ -511,6 +525,7 @@
         "propose-options",
         "prototype",
         "scan-similar-bugs",
+        "standard-release",
         "story-auto-compile-migrate",
         "story-writing",
         "ux-audit",
@@ -543,6 +558,7 @@
         "propose-options",
         "prototype",
         "scan-similar-bugs",
+        "standard-release",
         "story-auto-compile-migrate",
         "story-writing",
         "ux-audit",
@@ -550,15 +566,15 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:92bd01e74b74c0451231265d5b4fe45538543d5452250a981df788122558a31c",
+  "snapshotDigest": "sha256:a55b2aa370b452720219840e987ff7e8b7d164855eb6584c4e01f40445e2a155",
   "sources": [
     {
-      "hash": "sha256:5cfbf6d872b3de6782d8595b348cf11eeeab3cc4978f169c4128f07c51383cf6",
+      "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
       "id": "agent-bootstrap",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "AGENTS.md",
-      "size": 22637,
+      "size": 20119,
       "type": "file"
     },
     {
@@ -686,7 +702,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:2b4118f00c92e6b797f64d0962f1f4e188f5ea3dfff0ee21d97d27adaef26574",
+      "hash": "sha256:36b49e96728c73b4b958232507c0a882aca3d960e51a0a837e05733b45cae35c",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -708,7 +724,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:d6c0508b816b0dc25eaac5aeca2e118d0f893fa0ca7b5295e6580111f25a9640",
+      "hash": "sha256:7c654e8c09f5ac00acd3b32a81cde1348b6f2909da7ccc4829b9c63d5c3024da",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -729,8 +745,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 154,
-      "hash": "sha256:ef89d56916b4d3db5c67ffc8f279e9b13fe0ea0a78f4c601e9e51fe45720124c",
+      "files": 155,
+      "hash": "sha256:65bbf2a1aa2da219cd9e1c98506239555c4493da71885cdca278f0e14f90c744",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1507,12 +1523,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:b8c2119b1d6837491446f786f180f64433ceb8e6b9f15659e3b4dd99642b8ee2",
+      "hash": "sha256:41befcf9d1975be69aad47b30e9f1640536e937990419bde3da44938dcf9fa85",
       "id": "exact-fork-governance-classification",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/data/fork-governance-classification.json",
-      "size": 6051,
+      "size": 6083,
       "type": "file"
     },
     {
@@ -1714,12 +1730,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:004b8dd447b79cd5d3047168fef6d539163aaa8bafe674ac9f434b0fa32fbcf3",
+      "hash": "sha256:7d84ff7e70427efe0e1fbef61e52b62261838a83c86ad8dddb1cfa6cec46c101",
       "id": "exact-mirror-workflow",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": ".github/workflows/mirror-to-published-template.yml",
-      "size": 10689,
+      "size": 10587,
       "type": "file"
     },
     {
@@ -2176,7 +2192,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:281da3a7d2f5c8e515e3bc84f9cccbf86ac708f0a811580660992767216f4c7c",
+      "hash": "sha256:446afb8e1b8848ce5dc8d811d2e623d7c9547dd12d2fa2831409da04f05399fe",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2302,7 +2318,7 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:c02a9fc1c114c2573db826345a771bc51189f91f3ce850f93bd786b5d91af6f0",
+      "hash": "sha256:966adc8726635e5c7bd55c2cce03ddb6454b62017e1fb69e6bdd0c6793074df1",
       "id": "governance-counter-metadata",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3243,7 +3259,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 22,
-      "hash": "sha256:afd7089306721afd5d8e8b229e859fd3531c6ab3d76c736aaf9122bb7d85aeda",
+      "hash": "sha256:ad0f4e2f84ab838ba743e3066948249c7eb951f574119642eb4a17e7df6bc004",
       "id": "provider-neutral-memory",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3264,8 +3280,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 82,
-      "hash": "sha256:58090f1060366224035230673bdfd270a55ccc9bbd4785255623684a33269f52",
+      "files": 83,
+      "hash": "sha256:fbfb529bf5d9a30da3044ae20cfc7ee9d8ae2040c58bb0cd5382b5fda070bb54",
       "id": "provider-neutral-planning-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3372,12 +3388,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a117b81b50440260a95c5f0f66f3aa4bb80f4eeee4b84a4ccd2429d8ab4104a7",
+      "hash": "sha256:5fc3c3f82db9724f33a24f42f6770f11e70cecf209b3abc00777c44b3be1e87e",
       "id": "provider-skill-semantics",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/data/provider-skill-semantics.json",
-      "size": 18954,
+      "size": 19392,
       "type": "file"
     },
     {
@@ -3598,21 +3614,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:4234d186d86a984ed1f20f8269e948865e670d70b6ee12c774e5cd1c7442b47e",
+      "hash": "sha256:36949c1538cf80b8af1c5f57f22fd0618a866bcd7bce7b79d1e6d23cd58c474d",
       "id": "release-supply-chain-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/test-release-bom.mjs",
-      "size": 8045,
+      "size": 7943,
       "type": "file"
     },
     {
-      "hash": "sha256:751dd777898c548159533a529919b5d5dc7315159b4344521d71a2861834b248",
+      "hash": "sha256:755c8732b605a9210bf844a0c070a982b90a5c9709391534d607a55046fb1580",
       "id": "release-workflow",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": ".github/workflows/release.yml",
-      "size": 21318,
+      "size": 21216,
       "type": "file"
     },
     {
@@ -3640,7 +3656,7 @@
         "scripts/generated/"
       ],
       "files": 985,
-      "hash": "sha256:02274ac2ba53bf8b2b7d6ce3d6cae821f591db66e7a85c607ed04d2da072e9f0",
+      "hash": "sha256:01125c3a338dfc096553ddc913aabc492736ccaf4c1274face89b1ca9c5d24ad",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3721,12 +3737,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:1e449e11a25a95a10b66af3600594db7b5c3a6be454a5626cb53af00fec14863",
+      "hash": "sha256:2569c683b18623c9d8645c7790d4737c04579c666a966eb979f7da9f51ad68a6",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-orchestrator.mjs",
-      "size": 314151,
+      "size": 314480,
       "type": "file"
     },
     {
