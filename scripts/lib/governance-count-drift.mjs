@@ -13,6 +13,22 @@ import { globSync } from 'node:fs'
 
 export const CANONICAL = 'packages/design-system/ds-canonical'
 
+// npm scope 佔位殘留掃描(scripts/tools/sync-governance-counters.mjs)讀哪些檔:這幾個根目錄底下、glob `<root>/**/*.{json,md,ts,tsx,mjs,yml,yaml}`
+// 會列到的(glob 預設不進點開頭的目錄與檔名),扣掉下面幾類。build graph 的 governance-metadata 階段用同一個判定宣告輸入
+// (governance-build-graph.mjs 的 scope-leftover-scan),sync-governance-counters.mjs 也用它核對 git 列出的檔都掃到了(2026-12-15)。
+export const SCOPE_LEFTOVER_ROOTS = Object.freeze(['packages', 'template', '.claude-plugin', '.github', 'scripts'])
+const SCOPE_LEFTOVER_EXT_RE = /\.(?:json|md|ts|tsx|mjs|yml|yaml)$/
+export function scopeLeftoverScanned(path) {
+  const segments = path.split('/')
+  if (segments.length < 2 || !SCOPE_LEFTOVER_ROOTS.includes(segments[0])) return false
+  if (segments.slice(1).some((segment) => segment.startsWith('.'))) return false
+  if (!SCOPE_LEFTOVER_EXT_RE.test(path)) return false
+  if (path.includes('node_modules/') || path.includes('storybook-static/') || path.includes('/dist/') || path.includes('governance/planning/') || path.includes('.claude/scratch/') || path.includes('.claude/tmp/')) return false
+  if (path === 'scripts/tools/sync-governance-counters.mjs') return false // self-skip drift detector references
+  if (path.includes('.claude/logs/')) return false // self-skip log output (contains drift report text)
+  return true
+}
+
 // 固定要掃的單檔:根目錄與各層的 AGENTS.md / CLAUDE.md(原 hook 的 `*/AGENTS.md`、`*/CLAUDE.md` 範圍)、
 // plugin 清單、template 說明,以及 skills 目錄自己的 README(寫著現役 skill 總數)。
 const FIXED_FILES = [
