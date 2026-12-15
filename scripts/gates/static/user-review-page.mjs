@@ -17,16 +17,18 @@
  * 接手(meta-patterns M7 子規則「接手不取代」):這份頁原本由 AI 照下面那段規則手寫,改由本檔產生骨架後,那段每一句不是機器擋
  * (本檔 / review-page-guard.mjs 的 @implements 引文)就是 AI 仍要做(failure-class-registry.json textOnlyRules 帶 quote 的列)。
  * @takes-over packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目」 sha:56d3e3e5573d
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「只放這次因新規則或新決定而畫面改變、user 還沒看過成品的項目」 sha:56d3e3e5573d
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放」 sha:56d3e3e5573d
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「字型邊緣差異由 AI 逐張自查」 sha:56d3e3e5573d
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每張「之後」圖附量到的數字對規則」 sha:56d3e3e5573d
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「候選與分類由 `node scripts/gates/static/user-review-page.mjs` 從 PR 對上一個發布 tag 的差異機器算出,不給看的理由寫在帳本條目 `reviewPage` 欄、驗得過才不上頁(欄位 → `references/props-naming.md`「相容政策」發版說明登記規則第 6 條)。」 sha:56d3e3e5573d
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「查證頁 / 對照頁 / 研究頁同一條範圍」 sha:56d3e3e5573d
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「基準圖候選也由同一支 `scripts/gates/static/user-review-page.mjs` 算(上一個發布 tag 以來有變的每一張),不給看的理由同樣寫帳本 `reviewPage`。」 sha:56d3e3e5573d
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「禁止只丟代號」 sha:56d3e3e5573d
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「非寫不可的識別碼(檔名、編號、指令)緊跟中文解釋(memory 同檔 Sub-rule 1)。」 sha:56d3e3e5573d
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目」 sha:e7c10bc7d6b1
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「只放這次因新規則或新決定而畫面改變、user 還沒看過成品的項目」 sha:e7c10bc7d6b1
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放」 sha:e7c10bc7d6b1
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「字型邊緣差異由 AI 逐張自查」 sha:e7c10bc7d6b1
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每張「之後」圖附量到的數字對規則」 sha:e7c10bc7d6b1
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「候選與分類由 `node scripts/gates/static/user-review-page.mjs` 從 PR 對上一個發布 tag 的差異機器算出,不給看的理由寫在帳本條目 `reviewPage` 欄、驗得過才不上頁(欄位 → `references/props-naming.md`「相容政策」發版說明登記規則第 6 條)。」 sha:e7c10bc7d6b1
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「查證頁 / 對照頁 / 研究頁同一條範圍」 sha:e7c10bc7d6b1
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「基準圖候選也由同一支 `scripts/gates/static/user-review-page.mjs` 算(上一個發布 tag 以來有變的每一張),不給看的理由同樣寫帳本 `reviewPage`。」 sha:e7c10bc7d6b1
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「禁止只丟代號」 sha:e7c10bc7d6b1
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「非寫不可的識別碼(檔名、編號、指令)緊跟中文解釋(memory 同檔 Sub-rule 1)。」 sha:e7c10bc7d6b1
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「一個版本的檢視頁,「要你決定」只放這一版改動碰到的題目,別版的待決題不放。」 sha:e7c10bc7d6b1
+ * @implements-reviewed 2026-12-15: 段落第 1 點加了「要你決定只放這一版改動碰到的題目」(BL-540):判定改在 run() 的 releaseDecisions(selftest「BL-540」兩面);轉述範圍與「它改的規格」由 AI 做(textOnlyRules);其餘引文的判定不用改
  * @implements-reviewed 2026-12-08: 段落加了第 6 點「頁面要有手機版面」(骨架加 viewport 與長字換行、selftest 兩面)與「整頁的字(產生器寫死的字與 AI 填的說明都算)」(產生器寫死的字還不符,BL-328 待修);原有五條引文的判定不用改
  * 決策題只從待辦正本出(governance/backlog/README.md「決策頁只從正本出題」;那份不是 canonical 檔,不寫成 @implements)。
  *
@@ -75,7 +77,8 @@
  *   node scripts/gates/static/user-review-page.mjs [--base=<ref>] [--head=<ref>] [--ledger=<草稿>] [--same-machine=<目錄>] [--json]
  *                                                                               候選與分類(預設 base = 上一個發布 tag、head = HEAD)
  *                                                                               --json 另是發版閘的輸入:release-orchestrator.mjs reviewSinceConsent 以
- *                                                                               --base=<同意當下那一版> 跑這一支,「要你看 / 要你決定 / 已定案」都 0 才覆蓋(BL-458)
+ *                                                                               --base=<同意當下那一版> 跑這一支,「要你看 / 要你決定 / 已定案」都 0 才覆蓋(BL-458);
+ *                                                                               「要你決定」只收這一版改動碰到的決策題(releaseDecisions,BL-540),其他版的只在 otherDecisions 計數
  *   node scripts/gates/static/user-review-page.mjs --page --out=<html> --same-machine=<目錄> [--preview=<網址>]
  *                                                                               產生頁面骨架(只放給看的項目 + 正本的決策題)並寫 manifest;
  *                                                                               「要你看」每一項由產生器自己從同機量測放前後圖(pageFigures:
@@ -87,7 +90,7 @@
  *                                                                               同機量測目錄裡另有 <commit>-repeat(同一份建置再量一次)→ 重拍差超過門檻的圖判「量具不穩」,
  *                                                                               改前改後點到的名字不同的狀態圖判「點的不是同一個」,都不當成畫面改動(BL-446)
  *   node scripts/gates/static/user-review-page.mjs --page --decisions-only --out=<html> [--images=<json>]
- *                                                                               只出決策頁:正本的決策題(版本中途先問決策時),不放「要你看」與「已定案」,頁首寫要你看的另出一頁
+ *                                                                               只出決策頁:正本的決策題(版本中途先問決策時;不限版本,逐題標是不是這一版改動碰到的,BL-540),不放「要你看」與「已定案」,頁首寫要你看的另出一頁
  *   node scripts/gates/static/user-review-page.mjs --verify-page=<html>                      驗頁面:項目 ⊆ 給看集合、骨架沒被改、head 沒過期、要你看的前後圖或「沒有圖:理由」、
  *                                                                               圖檔都在頁面旁且內容雜湊 = 檔名、同一張圖只放一次
  *   node scripts/gates/static/user-review-page.mjs --check                                   CI:帳本 reviewPage 欄形狀 + 印分類結果
@@ -420,7 +423,7 @@ export function verifyReason(reviewPage, candidate, ctx) {
     const id = reviewPage.backlog
     const item = ctx.backlog.get(id)
     if (!item) return { ok: false, detail: `待辦正本沒有 ${id}` }
-    if (decisionCandidates({ items: [item] }).length) return { ok: true, detail: `改由決策題 ${id} 代表(頁面「要你決定」)` }
+    if (decisionCandidates({ items: [item] }).length) return { ok: true, asked: id, detail: `改由決策題 ${id} 代表(頁面「要你決定」)` }
     const answer = userAnswer(item)
     if (answer) return { ok: true, settled: id, detail: `${id} user 已答(${answer.date ?? '日期未寫'}「${answer.quote.slice(0, 30)}…」),下一版做(頁面「已定案、下一版做」)` }
     return { ok: false, detail: `${id} 不是決策題(open / in-progress、不是 userHold、user-decision 或 askUser),也不是 user 已答的未結 user 類待辦(source 要有一則不全是問句的原話)—— 沒有東西代表它就照常上頁` }
@@ -1434,7 +1437,23 @@ export function classify({ candidates, rows, ctx }) {
   }
   // 已定案、下一版做:asked 驗過、由 user 已答的待辦代表的(頁面一行一項)
   const settled = [...new Set(judged.flatMap((c) => c.checks.filter((k) => k.ok && k.settled).map((k) => k.settled)))]
-  return { candidates: judged, items: [...items.values()], settled }
+  // 這次差異裡由決策題代表的改動(asked 驗過、那一項還在問):「要你決定」只收這幾題(BL-540,releaseDecisions)
+  const asked = [...new Set(judged.flatMap((c) => c.checks.filter((k) => k.ok && k.asked).map((k) => k.asked)))]
+  return { candidates: judged, items: [...items.values()], settled, asked }
+}
+
+/**
+ * BL-540:「要你決定」只收**這一版改動碰到的**決策題(純函式;判定表在 --selftest「BL-540」)。
+ * user 2026-12-15:「我一開始明明就是問你165出檢視頁之後有哪些要我決策過目，結果你列167的東西出來是什麼意思？」
+ * 「你現在只要跟我確認165該確認的東西就好」。改前 = 整份待辦正本的決策題(decisionCandidates),165 的頁因此混進 167 的 BL-507。
+ *   candidates = 待辦正本的決策題(decisionCandidates 同一支);asked = 這次差異(base → head)裡帳本條目 reviewPage { skip: 'asked', backlog }
+ *   指到、驗得過的待辦編號(classify 的 asked)—— 也就是這一版哪條改動由那一題代表。
+ *   inRelease = 上頁、進發版閘(release-orchestrator.mjs reviewSinceConsent → consentReviewCoverage 讀 --json 的 decisions,同一支);
+ *   elsewhere = 不是這一版改動碰到的:不上這一版的頁、不擋這一版的發版,只計數(頁面出處段一行、CLI 一行;全部的題目看 backlog.mjs --decisions)。
+ */
+export function releaseDecisions(candidates = [], asked = []) {
+  const touched = new Set(asked)
+  return { inRelease: candidates.filter((d) => touched.has(d.id)), elsewhere: candidates.filter((d) => !touched.has(d.id)) }
 }
 
 // ── 頁面 ─────────────────────────────────────────────────────────────────────────
@@ -1779,7 +1798,7 @@ export function cardProblems(html, manifest) {
  * decisionsOnly = 只出決策題的決策頁(--decisions-only):不放「要你看」與「已定案」兩區,頁首照實寫「要你看的另出一頁」,
  * 免得版本中途先問決策時,頁上的「要你看:沒有」被讀成這一版沒有要看的(2026-12-12,0.1.0-beta.162 第一份決策頁)。
  */
-export function renderPage({ version, base, head, repo, items, decisions, settled = [], preview, images = {}, figures = null, sameMachine = null, decisionsOnly = false }) {
+export function renderPage({ version, base, head, repo, items, decisions, settled = [], preview, images = {}, figures = null, sameMachine = null, decisionsOnly = false, otherDecisionCount = 0 }) {
   if (decisionsOnly) { items = []; settled = [] }
   const ids = [...items.map((i) => i.id), ...decisions.map((d) => d.id)]
   // 圖只能經產生器放進骨架(ai-note 不准放圖):只收給看項目的 id,其餘一律拒絕
@@ -1815,12 +1834,16 @@ ${note(item.id, '請寫:改之前是什麼樣子、改之後是什麼樣子;有�
 ${sourceBlock(src)}
 </section>`
   }).join('\n')
+  // BL-540:檢視頁的 decisions 只有這一版改動碰到的(releaseDecisions);決策頁(--decisions-only)放正本全部,每題標是不是這一版的
+  //(inRelease 由 CLI 帶;沒帶 = 舊呼叫端,不標)。每題的出處段寫它代表的改動改的規格(specs,帳本條目 spec 欄)。
   const decide = decisions.map((d) => `<section ${'data-review-item'}="${esc(d.id)}">
 <h3>${esc(d.title)}</h3>
-<dl><dt>你說過的話</dt><dd>${(d.source ?? []).map((s) => `${esc(s.date)}「<span data-user-quote>${esc(s.quote)}</span>」`).join('<br>') || '(待辦裡沒有記到原話)'}</dd></dl>
+<dl><dt>你說過的話</dt><dd>${(d.source ?? []).map((s) => `${esc(s.date)}「<span data-user-quote>${esc(s.quote)}</span>」`).join('<br>') || '(待辦裡沒有記到原話)'}</dd>${decisionsOnly && typeof d.inRelease === 'boolean'
+    ? `<dt>屬於哪一版</dt><dd data-decision-release="${d.inRelease ? 'this' : 'other'}">${d.inRelease ? `${esc(version)} 這一版的改動碰到這一題` : `不是 ${esc(version)} 這一版的改動碰到的題目(這一版的檢視頁不放它)`}</dd>`
+    : ''}</dl>
 ${figs(d.id)}
 ${note(d.id, '請寫選項:每個選項做了會怎樣、推薦哪一個、為什麼(先確認這題真的需要你決定)')}
-${sourceBlock([`待辦編號:${d.id}(${d.kind}${d.askUser ? ',askUser' : ''})`])}
+${sourceBlock([`待辦編號:${d.id}(${d.kind}${d.askUser ? ',askUser' : ''})`, ...(d.specs?.length ? [`它改的規格:${d.specs.join('、')}`] : [])])}
 </section>`).join('\n')
   // 已定案、下一版做:每項一行 = 標題 + user 原話逐字 + 預定版(待辦標題裡的「目標 x.y.z」;沒寫照實寫);編號進出處
   const done = settled.map((d) => {
@@ -1841,8 +1864,8 @@ ${sourceBlock([`待辦編號:${d.id}(${d.kind}${d.askUser ? ',askUser' : ''})`])
 </head><body>
 <h1>${esc(version)} ${decisionsOnly ? '決策頁' : '檢視頁'}</h1>
 ${decisionsOnly
-    ? '<p>這一頁只放要你決定的題目(題目都出自待辦正本)。這一版要你用眼睛看的改動不在這一頁,會另外出一頁檢視頁給你。</p>'
-    : `<p>這一頁只放這一版(和上一版 ${esc(base)} 相比)需要你決定、或需要你用眼睛看一下的改動;不用給你看的,機器已經先濾掉。</p>`}
+    ? `<p>這一頁只放要你決定的題目(題目都出自待辦正本,不限哪一版;每題寫明是不是 ${esc(version)} 這一版的改動碰到的)。這一版要你用眼睛看的改動不在這一頁,會另外出一頁檢視頁給你。</p>`
+    : `<p>這一頁只放這一版(和上一版 ${esc(base)} 相比)需要你決定、或需要你用眼睛看一下的改動;要你決定的只收這一版改動碰到的題目。不用給你看的,機器已經先濾掉。</p>`}
 ${preview ? `<p><a href="${esc(preview)}">打開預覽站</a></p>` : ''}
 <h2>要你決定</h2>
 ${decide || '<p>沒有。</p>'}
@@ -1851,7 +1874,8 @@ ${done ? `<h2>已定案、下一版做</h2>\n<p>這一版的相關改動不再�
 ${empty && !decisionsOnly ? '<p>這一版沒有要你看或決定的項目;看過預覽站沒問題,說「發版」即可。</p>' : ''}
 ${sourceBlock(decisionsOnly
     ? [`程式版本:${head.slice(0, 12)}`, '題目來源:node scripts/generators/backlog.mjs --decisions(待辦正本裡還沒定的決策題)', '產生這一頁的程式:scripts/gates/static/user-review-page.mjs --decisions-only']
-    : [`比較範圍:${base} → ${head.slice(0, 12)}`, `預覽站:${preview || '(沒給)'}`, '產生這一頁的程式:scripts/gates/static/user-review-page.mjs(從差異算出,只放排除理由驗不過或沒寫的項目)'])}
+    : [`比較範圍:${base} → ${head.slice(0, 12)}`, `預覽站:${preview || '(沒給)'}`, '產生這一頁的程式:scripts/gates/static/user-review-page.mjs(從差異算出,只放排除理由驗不過或沒寫的項目)',
+      `要你決定:只收這一版改動碰到的題目(帳本條目 reviewPage asked 指到、還在問的待辦);其他版的待決題 ${otherDecisionCount} 項不在這一頁(node scripts/generators/backlog.mjs --decisions 看全部)`])}
 </body></html>
 `
   const digest = skeletonDigest(draft)
@@ -1946,9 +1970,11 @@ export function run({ base = null, head = 'HEAD', ledgerFile = null, sameMachine
   const ctx = buildContext({ base: baseRef, head: headSha, sameMachineDir })
   const candidates = computeCandidates({ changedFiles, readBase: ctx.readBase, readHead: ctx.readHead })
   const result = classify({ candidates, rows, ctx })
-  const decisions = decisionCandidates(ctx.backlogDoc)
+  // BL-540:「要你決定」只收這一版改動碰到的(releaseDecisions);allDecisions 只給 --decisions-only(待辦正本全部的待決題,不限版本)
+  const allDecisions = decisionCandidates(ctx.backlogDoc)
+  const { inRelease: decisions, elsewhere: otherDecisions } = releaseDecisions(allDecisions, result.asked)
   const settled = result.settled.map((id) => ctx.backlog.get(id)).filter(Boolean)
-  return { base: baseRef, head: headSha, version, ledger, section, rows, ...result, settled, decisions, ctx }
+  return { base: baseRef, head: headSha, version, ledger, section, rows, ...result, settled, decisions, otherDecisions, allDecisions, ctx }
 }
 
 function manifestFile() {
@@ -1962,7 +1988,15 @@ function printTable(r) {
     console.log(`${c.verdict === 'show' ? '給看' : '不給'}\t${c.id}`)
     for (const k of c.checks) console.log(`\t${k.ok ? '✔' : '✘'} ${k.row ?? '(沒有條目)'}:${k.detail}`)
   }
-  console.log(`候選 ${r.candidates.length} 個;給看 ${r.items.length} 項(${r.candidates.filter((c) => c.verdict === 'show').length} 個候選);決策題 ${r.decisions.length} 項(backlog.mjs --decisions);已定案、下一版做 ${r.settled.length} 項`)
+  // BL-540:每一題寫出它代表的改動改的規格(帳本條目 spec 欄,Sub-rule 7「每項先寫出它改的 UI/UX 規格」);轉述給 user 前照這一行過
+  for (const d of r.decisions) console.log(`決策題\t${d.id}\t它改的規格:${decisionSpecs(d.id, r).join('、') || '(寫不出 —— AI 自查,不轉述給 user)'}`)
+  console.log(`候選 ${r.candidates.length} 個;給看 ${r.items.length} 項(${r.candidates.filter((c) => c.verdict === 'show').length} 個候選);決策題 ${r.decisions.length} 項(這一版改動碰到的;其他版的 ${r.otherDecisions?.length ?? 0} 項不上這一頁、不擋這一版,全部看 backlog.mjs --decisions);已定案、下一版做 ${r.settled.length} 項`)
+}
+
+/** 這一題決策題代表的改動改的規格:這次差異裡 reviewPage { skip: 'asked', backlog: id } 驗得過的條目的 spec 欄(去重)。 */
+export function decisionSpecs(id, { candidates = [], rows = [] } = {}) {
+  const rowIds = new Set(candidates.flatMap((c) => (c.checks ?? []).filter((k) => k.ok && k.asked === id).map((k) => k.row)))
+  return [...new Set(rows.filter((row) => rowIds.has(row.id)).map((row) => row.entry?.spec).filter(Boolean))]
 }
 
 // ── selftest(兩面對照:每一種理由各成立一次、各被拿掉 / 改壞一次)──────────────────────
@@ -2174,6 +2208,40 @@ function selftest() {
     const full = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions: [backlog.get(B5)], preview: '' })
     eq([full.html.includes('<h2>要你看</h2>'), full.html.includes('另外出一頁檢視頁')].join('|'), 'true|false', '對照組:一般頁照舊有「要你看」')
     eq(reviewPageProblems({ skip: 'asked', backlog: B5, quote: 'x' }, 'r').length > 0, true, '多欄位')
+  })
+  t('BL-540:「要你決定」只收這一版改動碰到的決策題(165 的頁混進 167 的那一題);決策頁放全部、逐題標是不是這一版的', () => {
+    const B10 = `BL-${910}`
+    const other = { id: B10, status: 'open', kind: 'engineering', askUser: true, title: '下一版才碰到的表格題', source: [] }
+    const doc = { items: [...backlog.values(), other] }
+    const ids = (list) => list.map((d) => d.id)
+    // 判定表
+    const all = decisionCandidates(doc)
+    eq(ids(all), [B5, B10], '夾具:正本有兩題決策題')
+    eq(ids(releaseDecisions(all, [B5]).inRelease), [B5], '這一版的改動由 B5 代表 → 只收 B5')
+    eq(ids(releaseDecisions(all, [B5]).elsewhere), [B10], '沒有這一版改動碰到的那一題 → 不上這一版的頁(165 的 BL-507 那一格)')
+    eq(ids(releaseDecisions(all, []).inRelease), [], '這一版沒有改動由決策題代表 → 要你決定 0 項')
+    eq(ids(releaseDecisions(all, [B5, B7]).inRelease), [B5], 'asked 指到不是決策題的編號 → 不憑空生題')
+    eq(ids(releaseDecisions([], [B5]).inRelease), [], '正本沒有決策題 → 0 項')
+    // classify 收 asked → releaseDecisions(與 run() 同一條路):條目 asked B5 → 只收 B5;改成別的理由 → 0 項
+    const askedOf = (rp) => classify({ candidates: cands, rows: rowsWith(rp), ctx: ctx() }).asked
+    eq(askedOf({ skip: 'asked', backlog: B5 }), [B5], 'asked 驗過 → 記下那一題')
+    eq(ids(releaseDecisions(all, askedOf({ skip: 'asked', backlog: B5 })).inRelease), [B5], '整條:這一版的改動由 B5 代表')
+    eq(askedOf({ skip: 'asked', backlog: B8 }), [], 'user 已答的(已定案)不算決策題')
+    eq(ids(releaseDecisions(all, askedOf({ skip: 'text-only' })).inRelease), [], '整條:沒有改動由決策題代表 → 0 項')
+    // 每題寫出它代表的改動改的規格(帳本條目 spec 欄;Sub-rule 7)
+    const specRows = [{ id: '9.9.9/x', kind: 'updated', entry: { id: '9.9.9/x', paths: [SPEC_PATH, TSX, ANAT, PNG], spec: 'src/components/X/x.spec.md「列高」', reviewPage: { skip: 'asked', backlog: B5 } } }]
+    const judged = classify({ candidates: cands, rows: specRows, ctx: ctx() })
+    eq(decisionSpecs(B5, { candidates: judged.candidates, rows: specRows }), ['src/components/X/x.spec.md「列高」'], '它改的規格')
+    eq(decisionSpecs(B10, { candidates: judged.candidates, rows: specRows }), [], '別的題目不沾這一條')
+    // 頁面:檢視頁出處段寫其他版幾項;決策頁逐題標是不是這一版的
+    const full = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions: [{ ...backlog.get(B5), specs: ['src/components/X/x.spec.md「列高」'] }], preview: '', otherDecisionCount: 1 })
+    eq([full.ids.join(','), full.html.includes('其他版的待決題 1 項不在這一頁'), full.html.includes('它改的規格:src/components/X/x.spec.md「列高」')].join('|'), `${B5}|true|true`, '檢視頁')
+    const dOnly = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions: [{ ...backlog.get(B5), inRelease: true }, { ...other, inRelease: false }], preview: '', decisionsOnly: true })
+    eq([dOnly.ids.join(','), dOnly.html.includes('data-decision-release="this"'), dOnly.html.includes('data-decision-release="other"'), dOnly.html.includes('不是 9.9.9 這一版的改動碰到的題目')].join('|'), `${B5},${B10}|true|true|true`, '決策頁逐題標版')
+    // run() 真的消費判定(--json 是發版閘的輸入:release-orchestrator.mjs reviewSinceConsent):「要你決定」= releaseDecisions 的 inRelease
+    const src = readFileSync(fileURLToPath(import.meta.url), 'utf8')
+    const runBody = src.slice(src.indexOf('export function run('), src.indexOf('function manifestFile('))
+    eq(/releaseDecisions\(allDecisions, result\.asked\)/.test(runBody) && !/const decisions = decisionCandidates\(/.test(runBody), true, 'run() 用 releaseDecisions,不是整份正本')
   })
   t('(c) docs-only:說明頁只改字 → 不上頁;改到元件標籤 / 不是說明頁 → 上頁', () => {
     eq(verdicts({ skip: 'docs-only' }).tsx, 'show', 'x.tsx 不是說明頁')
@@ -2907,7 +2975,10 @@ if (isMain) {
       // --decisions-only:只出正本的決策題(版本中途先問決策;要你看的另出一頁),不量、不放「要你看」與「已定案」
       const decisionsOnly = args.includes('--decisions-only')
       const { figures, sameMachine } = pageFigures(decisionsOnly ? [] : r.items, r.ctx)
-      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: r.decisions, settled: r.settled, preview: opt('preview') ?? '', images: opt('images') ? JSON.parse(readFileSync(opt('images'), 'utf8')) : {}, figures, sameMachine, decisionsOnly })
+      // BL-540:檢視頁只放這一版改動碰到的決策題;決策頁放正本全部,逐題標是不是這一版的(inRelease)。每題帶它改的規格(decisionSpecs)
+      const inRelease = new Set(r.decisions.map((d) => d.id))
+      const pageDecisions = (decisionsOnly ? r.allDecisions : r.decisions).map((d) => ({ ...d, inRelease: inRelease.has(d.id), specs: decisionSpecs(d.id, r) }))
+      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: pageDecisions, settled: r.settled, preview: opt('preview') ?? '', images: opt('images') ? JSON.parse(readFileSync(opt('images'), 'utf8')) : {}, figures, sameMachine, decisionsOnly, otherDecisionCount: r.otherDecisions.length })
       writeFileSync(out, page.html)
       // 圖是頁面旁的獨立檔(BL-446):<頁面目錄>/img/<內容 sha256>.png;發布時頁面與 img/ 一起(publish_files)
       for (const [src, bytes] of page.assets) { const f = join(dirname(resolve(out)), src); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, bytes) }
@@ -2919,8 +2990,12 @@ if (isMain) {
       console.log(`頁面:${out}(${page.ids.length} 項,${Buffer.byteLength(page.html)} bytes);圖檔 ${page.assets.size} 個在 ${join(dirname(resolve(out)), REVIEW_IMAGE_DIR)}(發布時跟頁面一起);manifest:${file}`)
       process.exit(0)
     }
-    if (args.includes('--json')) { console.log(JSON.stringify({ base: r.base, head: r.head, version: r.version, candidates: r.candidates, items: r.items.map((i) => ({ id: i.id, reasons: i.reasons, candidates: i.candidates.map((c) => c.id) })), decisions: r.decisions.map((d) => d.id), settled: r.settled.map((d) => d.id), titles: Object.fromEntries([...r.decisions, ...r.settled].map((d) => [d.id, d.title])) }, null, 2)); process.exit(0) }
-    printTable(r)
+    if (args.includes('--json')) {
+      // 寫完才結束:macOS 上 stdout 接管線(release-orchestrator.mjs reviewSinceConsent 的 spawnSync)是非同步寫,
+      // console.log 之後立刻 process.exit(0) 會把大輸出截斷 → 發版閘讀到「不是 JSON」(165 的資料 ~40KB 實測截在第 105 行)
+      const text = `${JSON.stringify({ base: r.base, head: r.head, version: r.version, candidates: r.candidates, items: r.items.map((i) => ({ id: i.id, reasons: i.reasons, candidates: i.candidates.map((c) => c.id) })), decisions: r.decisions.map((d) => d.id), otherDecisions: r.otherDecisions.map((d) => d.id), settled: r.settled.map((d) => d.id), titles: Object.fromEntries([...r.decisions, ...r.settled].map((d) => [d.id, d.title])) }, null, 2)}\n`
+      process.stdout.write(text, () => process.exit(0))
+    } else printTable(r)
   } catch (e) {
     console.error(`INSTRUMENT-FAIL user-review-page:${e.message}`)
     process.exit(2)

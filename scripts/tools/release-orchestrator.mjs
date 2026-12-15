@@ -110,8 +110,10 @@ export function consentCoversHead({ receipt, branch, headSha, productFilesChange
  *   - 沒算 / 算不出(整支沒跑完、git 讀不到 commit、輸出壞了;沒有同機量測不在這格 —— 那只讓 imperceptible 那一項上頁)→ 不覆蓋
  *   - 「要你看」非 0 → 不覆蓋,逐項列名字
  *   - 「你答過、但還沒看過成品」(已定案、下一版做)非 0 → 不覆蓋:那一項 user 答過問題,但沒看過改動後的畫面
- *   - 「要你決定」非 0 → 不覆蓋。這一類算的是整份待辦正本的待決題(decisionCandidates),不限這次改動,
- *     比 user 原話(只講圖)嚴 —— **AI 推導**,不是 user 原話;理由:成品頁本來就把待決題一起放上去給 user 答。
+ *   - 「要你決定」非 0 → 不覆蓋。這一類只算**這一版改動碰到的**決策題(同意那一版 → 現在的差異裡,帳本條目 reviewPage asked
+ *     指到、還在問的待辦;user-review-page.mjs releaseDecisions,BL-540)。改前算的是整份待辦正本的待決題,165 的頁與這道閘因此
+ *     算進 167 的 BL-507 —— user 2026-12-15:「我一開始明明就是問你165出檢視頁之後有哪些要我決策過目，結果你列167的東西出來是什麼意思？」。
+ *     把決策題算進這道閘本身仍比 user 原話(只講圖)嚴 —— **AI 推導**,不是 user 原話;理由:成品頁本來就把這一版的待決題一起放上去給 user 答。
  *   - 三類都是 0 → 覆蓋
  * 「一份同意 = 一次 final release」不在這裡判,照舊由 readReleaseConsent 對線上實況算(覆蓋了也一樣擋)。
  */
