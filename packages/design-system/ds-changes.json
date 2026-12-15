@@ -1628,7 +1628,9 @@
         {"supersedes":"0.1.0-beta.165/DataTable.row-checkbox-space-on-release","backlog":["BL-503"]}
       ],
       "added": [],
-      "updated": [],
+      "updated": [
+        {"id":"0.1.0-beta.166/verify-registry-install.product-role","target":"產品 repo 的共用安裝驗證(node scripts/verify-registry-install.mjs)③ ④ 兩條斷言","note":"產品的 init 只把檔案複製出來、建出的 repo 沒宣告 init 套件時,③ 改看執行 init 的那一次 npm exec:測試 registry 要從本機送出你的 .tgz(發布後模式改看 npm exec 裝的那一份,integrity 要等於 npm 讀回的),不再要求 init 套件出現在建出 repo 的 package-lock.json;建出的 repo 宣告了它卻不在鎖檔,照樣紅。④ 鎖檔記 https://registry.npmjs.org/ 的網址時,照 npm 預設 replace-registry-host 換成設定的 registry 同一段路徑再逐筆比,每一筆仍要測試 registry 真的送過那個 tarball(修前一律判成「不經這個 registry」,workspace 發 @qijenchen/app-examples 0.3.3 因此被擋)。設計系統範本那一型的判定不變。","spec":"ds-canonical/templates/consumer-governance.md「Publishing npm packages」","paths":["scripts/lib/registry-install-runner.mjs","scripts/lib/registry-install-verification.mjs","template/ds-product-template/docs/04-ds-upgrade.md"],"backlog":["BL-544"]}
+      ],
       "noVisibleChange": []
     }
   }
