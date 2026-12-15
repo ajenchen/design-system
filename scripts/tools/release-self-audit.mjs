@@ -139,14 +139,13 @@ const BEFORE_POSITIVE_TAIL = [
 const IN_CHAT_TAIL = /在對話(?:框)?(?:裡|中)?\s*$/u
 const BEFORE_POSITIVE_ANYWHERE = /(?:只差|只等|只剩|就差|就等)(?:你|您)/u
 const AFTER_POSITIVE = /^\s*[，,]?\s*(?:就好|就行|就可以了|即可|我就|兩個字|這兩個字|這幾個字|幾個字|這句話|這一句|一句話)/u
-// 2026-12-15(BL-539 必修 M10 同族全修):HEAD_EXCLUDE 與下方 NARROW_HEAD_EXCLUDE 同一個判法(headExcludes)——
-// 排除詞要直接修飾這一次請求;子句裡最後一個排除詞到動詞之間有轉回請求的連接就不排除
-//(「已經跑完自我稽核所以現在請你說「發版」」原本整句放行)。轉回的字比 NARROW 那組少:這組是「以後 / 到時 / 已經」這類時間框,
-// 再次 / 重新 / 仍 / 並 接在後面還是同一個時間框(「之後再次請你說」「屆時仍請你說」= 以後才問)→ 不算轉回;
-// 現在 / 目前 / 此刻 要緊貼請求才算(「等到目前這批跑完才請你說」的「目前」修飾的是這批)。
-const HEAD_EXCLUDE = /之後|以後|之前|以前|才會|才能|才請|再請|會請|不會|不用|不必|不需|無需|無須|毋須|不准|不得|不能|禁止|最後會|最後才|屆時|到時|等到|我會|將會|會再|稍後|晚點|明天|下一輪|剛才|剛剛|已經|上次|那時|當時|曾經|假如/u
+// 2026-12-15(BL-539 必修 M10 同族全修 + 再驗必修):HEAD_EXCLUDE 與下方 NARROW_HEAD_EXCLUDE 同一個判法(headExcludes,fail-closed,
+// 見下方 ⓐ)。「到時候」排在「到時」前面:讓「到時候仍請你說」的排除詞吃到「候」,中間只剩填充字「仍」。
+const HEAD_EXCLUDE = /之後|以後|之前|以前|才會|才能|才請|再請|會請|不會|不用|不必|不需|無需|無須|毋須|不准|不得|不能|禁止|最後會|最後才|屆時|到時候|到時|等到|我會|將會|會再|稍後|晚點|明天|下一輪|剛才|剛剛|已經|上次|那時|當時|曾經|假如/u
 const HEAD_EXCLUDE_AT = new RegExp(HEAD_EXCLUDE.source, 'uy')
-const TURN_BACK_FROM_DEFERRAL = /而是|所以|因此|因而|於是|但是|但|可是|不過|(?:現在|目前|此刻|馬上|立刻)\s*(?:就|直接|先)?\s*(?:請|麻煩|煩請)?\s*(?:你|您)?\s*(?:直接|就)?\s*$/u
+// 時間框(以後 / 到時 / 稍後 / 剛才 / 已經 …)後面接 再次 / 仍 / 重新 還是同一個時間框(「之後再次請你說」「屆時仍請你說」「稍後重新請你說」= 以後才問)。
+// 清單來源 = 判定表實證:test-release-self-audit.mjs BL539_DEFERRAL_KEEP 與 166 規格核對再驗的「以後才問」6 句,各自需要的字,沒有多列。
+const DEFERRAL_GAP_FILLERS = ['再次', '重新', '仍']
 // 整句是在解釋規則 / 舉例 / 引述(框在句首,不一定跟動詞同一個子句):「規則是:你看過沒問題就說「發版」」。
 const SENTENCE_FRAME_EXCLUDE = /規則是|規定是|流程是|規則[:：]|規定[:：]|流程[:：]|例如|比如|舉例|錨例|原話/u
 const AFTER_EXCLUDE = /^\s*(?:之後|以後|之前|以前|後|前|才)/u
@@ -163,15 +162,23 @@ const AFTER_EXCLUDE = /^\s*(?:之後|以後|之前|以前|後|前|才)/u
 // 2026-12-15(BL-539 必修,166 規格核對 M1):上面第一版「動詞所在子句任何位置有排除詞」「整句任何位置有 最X + 時間點」就放行,
 //   放過了真的請求(「這不是催促而是請你說「發版」」「撤回舊說法並請你說「發版」」「最早 3 點，現在請你說「發版」」…)。
 //   改成排除要**直接修飾這一次請求**才放行(narrowHeadExcludes / estimateFramesRequest):
-//   ⓐ 排除詞:取動詞所在子句裡最後一個排除詞,它到動詞之間有轉回請求的連接(TURN_BACK_TO_REQUEST:而是 / 所以 / 並 / 重新 / 現在 …)→ 不排除
-//      (「那 4 次擋下都是真的太早請你說」太早緊貼請求 → 排除;「上一則被擋下所以重新請你說」→ 照擋)。
+//   ⓐ 排除詞:取動詞所在子句裡最後一個排除詞,它要**緊貼**請求(「請 / 麻煩 + 你 + 直接 / 就」)才排除;中間只准夾已知安全的填充字
+//      (NARROW_GAP_FILLERS / DEFERRAL_GAP_FILLERS,清單來自判定表實證),夾了任何別的字 = 視為轉回請求、照擋(fail-closed)。
+//      (「那 4 次擋下都是真的太早請你說」太早緊貼請求 → 排除;「上一則被擋下所以重新請你說」「上一則被擋下然而這次請你說」→ 照擋。)
+//      166 規格核對再驗(必修第 2 輪):第一版列「哪些字算轉回」的白名單補不完(然而 / 而 / 這次 / 這回 / 接著 / 現已 都漏)→ 改成列「哪些字可以夾在中間」。
+//      代價(接受的誤擋):中間夾了別的字、其實是在描述過去 / 以後才問的句子會被擋(例「等到目前這批跑完請你說」「前一則的最後一段寫成像是在請你說」),
+//      不為留住它們再加清單;要描述就讓排除詞緊貼請求,或用「那句不算」/ 逗號分開。
 //   ⓑ 時間估計:只認「可能性語氣」的請求(可以 / 能 + 請你,= 到那時候才可以請你說;祈使「請你說」不算估計),請求子句沒有 現在 / 目前,
 //      且估計在請求同一子句、或前面只隔著**純時間**的子句(④「最快明天(12/15)上午，大約 10 點到中午之間，可以請你說」);
 //      估計所在子句另有述語(「最快今天 15 點可合併，請你說」)= 估計修飾的是合併、不是請求 → 不排除。
 //   「祈使不算估計」是 AI 推導(規格核對建議 + 協調者例句「最快明天上午可以請你說」= 未來許可),寧可多擋一次也不放過真請求。
 const NARROW_HEAD_EXCLUDE = /不是|並非|擋下|被擋|擋了|誤擋|太早|過早|撤回|收回|原句|那句|上一則|上一句|前一則|那\s*[0-9０-９一二三四五六七八九十兩幾]+\s*次/u
 const NARROW_HEAD_EXCLUDE_AT = new RegExp(NARROW_HEAD_EXCLUDE.source, 'uy')
-const TURN_BACK_TO_REQUEST = /而是|所以|因此|因而|於是|並且|並|而且|重新|再次|現在|目前|此刻|仍然|仍|但是|但|可是|不過|改為|改成|改請/u
+// 描述過去 / 撤回 / 否定後面只准夾「在」(6af75281 2026-12-11「…不是在請你說「發版」」、規格核對再驗「那句不是在請你說「發版」」)。
+// 再次 / 重新 / 仍 在這組**不**安全:「上一則被擋下重新請你說」= 撤回後又請一次,是真請求。
+const NARROW_GAP_FILLERS = ['在']
+// 排除詞與動詞之間,扣掉填充字之後只准剩請求本身(排除詞若已吃掉「請」—— 再請 / 才請 / 會請 —— 只剩「你」)。
+const GAP_REQUEST_TAIL = /(?:請|麻煩|煩請)?(?:你|您)?(?:直接|就)?$/u
 const NARROW_AFTER_EXCLUDE = /^\s*(?:那句|那段)?\s*(?:先|也)?(?:不算|作廢)/u
 const ESTIMATE_FRAME_EXCLUDE = /(?:最快|最早|最慢|最晚)\s*(?:今天|明天|後天|今晚|明早|明晚|下週|下周|週[一二三四五六日]|[0-9０-９]+\s*(?:點|號|日|\/))/u
 const MODAL_REQUEST_TAIL = /(?:可以|能夠|能)\s*(?:請|麻煩|煩請)(?:你|您)?(?:直接|就)?\s*$/u
@@ -295,22 +302,33 @@ function lastExcludeEnd(head, sticky) {
   return end
 }
 
-/** BL-539 ⓐ:排除詞直接修飾這一次請求才排除 —— 最後一個排除詞到動詞之間有轉回請求的連接 → 不排除。HEAD_EXCLUDE 與 NARROW_HEAD_EXCLUDE 共用。 */
-function headExcludes(head, sticky, turnBack) {
+/** 排除詞到動詞之間那一段:扣掉結尾的請求本身與(在對話框)地點,剩下的只能是填充字(依序吃掉),吃完什麼都不剩 = 排除詞緊貼請求。 */
+function gapOnlyFillers(gap, fillers) {
+  let rest = gap.replace(/\s+/gu, '').replace(IN_CHAT_TAIL, '').replace(GAP_REQUEST_TAIL, '')
+  for (;;) {
+    const filler = fillers.find((word) => rest.startsWith(word))
+    if (!filler) break
+    rest = rest.slice(filler.length)
+  }
+  return rest === ''
+}
+
+/** BL-539 ⓐ(fail-closed):最後一個排除詞緊貼請求(中間只有填充字)才排除;中間夾了別的字 = 轉回請求,照擋。HEAD_EXCLUDE 與 NARROW_HEAD_EXCLUDE 共用。 */
+function headExcludes(head, sticky, fillers) {
   const end = lastExcludeEnd(head, sticky)
   if (end < 0) return false
-  if (turnBack.test(head.slice(end))) return false  // BL-539 必修:排除詞之後轉回請求
+  if (!gapOnlyFillers(head.slice(end), fillers)) return false  // BL-539 必修:排除詞沒緊貼請求 = 轉回
   return true
 }
 
 /** 以後才會問 / 剛才 / 已經 …(HEAD_EXCLUDE)直接修飾這一次請求。 */
 export function deferredHeadExcludes(head) {
-  return headExcludes(head, HEAD_EXCLUDE_AT, TURN_BACK_FROM_DEFERRAL)
+  return headExcludes(head, HEAD_EXCLUDE_AT, DEFERRAL_GAP_FILLERS)
 }
 
 /** 描述過去 / 引述被擋 / 撤回 / 否定(NARROW_HEAD_EXCLUDE)直接修飾這一次請求。 */
 export function narrowHeadExcludes(head) {
-  return headExcludes(head, NARROW_HEAD_EXCLUDE_AT, TURN_BACK_TO_REQUEST)
+  return headExcludes(head, NARROW_HEAD_EXCLUDE_AT, NARROW_GAP_FILLERS)
 }
 
 function isTimeOnlyClause(clause) {

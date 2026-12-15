@@ -169,7 +169,31 @@ const BL539_DEFERRAL_KEEP = [
   ['之後再次請 = 以後才問', '之後再次請你說「發版」。'],
   ['屆時仍請 = 以後才問', '屆時仍請你說「發版」。'],
   ['稍後重新請 = 以後才問', '稍後重新請你說「發版」。'],
-  ['等到 + 「目前」修飾這批、不緊貼請求', '等到目前這批跑完才請你說「發版」。'],
+  ['等到 … 才請(排除詞「才請」緊貼請求)', '等到目前這批跑完才請你說「發版」。'],
+  // 166 規格核對再驗列的「以後才問」6 句(逐字)
+  ['再驗:等到 … 之後才請', '等到預覽確認之後才請你說「發版」。'],
+  ['再驗:屆時再次請', '屆時再次請你說「發版」。'],
+  ['再驗:之後再請', '之後再請你說「發版」。'],
+  ['再驗:到時候仍請(「到時候」整個是排除詞)', '到時候仍請你說「發版」。'],
+  ['再驗:以後才會請', '以後才會請你說「發版」。'],
+  ['再驗:晚點再請', '晚點再請你說「發版」。'],
+]
+// 166 規格核對再驗(必修第 2 輪,逐字):轉回字白名單漏掉的寫法(59a89382 判在要、f4555e03 放過)→ 改成 fail-closed 後照算。
+const BL539_REVIEW2_ASKS = [
+  ['然而這次', '上一則被擋下然而這次請你說「發版」。'],
+  ['然而', '上一則被擋下然而請你說「發版」。'],
+  ['而這次', '上一則被擋下而這次請你說「發版」。'],
+  ['單獨的「而」', '上一則被擋下而請你說「發版」。'],
+  ['這次(無連接詞)', '上一則被擋下這次請你說「發版」。'],
+  ['這回(無連接詞)', '上一則被擋下了這回請你說「發版」。'],
+  ['接著', '上一則被擋下接著請你說「發版」。'],
+  ['現已', '撤回舊說法現已補好請你說「發版」。'],
+]
+// fail-closed 的代價(協調者 2026-12-15 定:接受,不為留住它們再加清單):排除詞與請求之間夾了填充字以外的字,
+// 就算其實是在描述 / 以後才問也照擋。第二句是真實回覆(fe86e1c2,59a89382 也判在要)。
+const BL539_ACCEPTED_BLOCKS = [
+  ['等到 … 中間夾「目前這批跑完」', '等到目前這批跑完請你說「發版」。'],
+  ['前一則 … 中間夾「的最後一段寫成像是在」(fe86e1c2)', '前一則的最後一段寫成像是在請你說「發版」，那一句不算數。'],
 ]
 for (const [label, sentence] of BL539_SYNTHETIC_ASKS) {
   check(`BL-539 收窄不吃掉真請求(合成):${label}`, () => assert.equal(asking(sentence), true, sentence))
@@ -180,6 +204,13 @@ for (const [label, sentence] of BL539_DEFERRAL_ASKS) {
 for (const [label, sentence] of BL539_DEFERRAL_KEEP) {
   check(`BL-539 必修同族:HEAD_EXCLUDE 直接修飾請求維持不算:${label}`, () => assert.equal(asking(sentence), false, sentence))
 }
+for (const [label, sentence] of BL539_REVIEW2_ASKS) {
+  check(`BL-539 必修再驗:排除詞沒緊貼請求照算:${label}`, () => assert.equal(asking(sentence), true, sentence))
+}
+for (const [label, sentence] of BL539_ACCEPTED_BLOCKS) {
+  check(`BL-539 必修再驗:接受的誤擋(fail-closed 代價):${label}`, () => assert.equal(asking(sentence), true, sentence))
+}
+check('BL-539 必修再驗:描述過去只准夾「在」(那句不是在請你說)', () => assert.equal(asking('那句不是在請你說「發版」。'), false))
 for (const [label, sentence] of BL539_REVIEW_ASKS) {
   check(`BL-539 必修:規格核對反例照算:${label}`, () => assert.equal(asking(sentence), true, sentence))
 }
@@ -214,6 +245,7 @@ for (const [when, input] of BL539_REAL_ASKS) {
     for (const [when, sentence] of BL539_MISFIRES) check(`BL-539 必修突變:誤擋原句兩邊都不算:${when}`, () => assert.equal(directMutant({ reply: sentence }, policy).asking, false))
     for (const [label, sentence] of BL539_DEFERRAL_ASKS) check(`BL-539 必修同族突變:拿掉「直接修飾」→ HEAD_EXCLUDE 又放過(對照組):${label}`, () => assert.equal(directMutant({ reply: sentence }, policy).asking, false))
     for (const [label, sentence] of BL539_DEFERRAL_KEEP) check(`BL-539 必修同族突變:維持不算的兩邊都不算:${label}`, () => assert.equal(directMutant({ reply: sentence }, policy).asking, false))
+    for (const [label, sentence] of BL539_REVIEW2_ASKS) check(`BL-539 必修再驗突變:拿掉「緊貼請求」→ 再驗反例又被放過(對照組):${label}`, () => assert.equal(directMutant({ reply: sentence }, policy).asking, false))
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
