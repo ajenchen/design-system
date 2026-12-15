@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:ebec1d428a299e5260c1631ca3e0b27ef9d74f928a771ee6874a2c0ef010ed7a",
+      "hash": "sha256:8a453675200502b8d5108862582a9806bcfcfec40f3712ddf9a6b04134123ac3",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -710,7 +710,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:a7cfd38c5e95c764c0e5850da0b041b038c7bbe0025de206b6e8c613aa6e8804",
+      "hash": "sha256:186d2884209080f858fd7def1e9d5cf48b2dd58b801ee0604c27f5bbda6a350c",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -855,21 +855,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:96259ff87afe7a9b88877d43a416a69201bdc73d04aa1423a9f91f9a34a891f0",
+      "hash": "sha256:61be15359e6a235547ff970f99b34feeb9ad601ae7016c36c057c1111077fbef",
       "id": "exact-codemod-cli",
       "mode": "0755",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/codemods/cli.mjs",
-      "size": 6772,
+      "size": 6894,
       "type": "file"
     },
     {
-      "hash": "sha256:e40197a7b86de0290c88a5cf285bc17f5ae29d511c1a3767518c3ece04958c57",
+      "hash": "sha256:abfc51dca12ac3b504d64d00ce14a3d9af6096ac83b59503ba32aff73c37a694",
       "id": "exact-codemod-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/codemods/index.mjs",
-      "size": 83177,
+      "size": 103938,
       "type": "file"
     },
     {
@@ -2919,12 +2919,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:634287fe0922f0365e2e481f2fb7dc8c161516c3e1225625fdfad1ff1cec8120",
+      "hash": "sha256:61f0107fbc2f9b6edbcc640321622b90b1114c375f16034795a1a32ec970a6a0",
       "id": "release-github-release-breaking-notes",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/changes/ledger.mjs",
-      "size": 47721,
+      "size": 49165,
       "type": "file"
     },
     {
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 988,
-      "hash": "sha256:cb3cea973315b9049c4c354495da557d7ac84e47ee42ab89f38c4c24021b8258",
+      "hash": "sha256:4e111ba8c599b2641024ae65600a8fe70b870326e4d81022476aa854c0c49281",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

@@ -10,7 +10,7 @@
   "contractDigest": "sha256:5b73b489c7a3f24f83539f5ed5198b8a505ac0968b8b42f57bc2da6aa59f9d37",
   "files": [
     {
-      "hash": "sha256:f7f235ec77337e4963bbf3e4c6e9afe14e7bbf5f9d9ff030dd4825187f1c5c2f",
+      "hash": "sha256:f50fc4464f341dd2d8647dbe2c42be55faf0c265ffaec0855ab0dbc0a8a33751",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59910,
@@ -38,10 +38,10 @@
       "type": "file"
     },
     {
-      "hash": "sha256:39cec2674f42451cc841cb7585cdda7c33f8c5f445ee7cff00717256c860a3f3",
+      "hash": "sha256:201af4ca4b589c96fc90a89b947150a0f03dea11a9981678a0e1283a02c58a41",
       "mode": "0644",
       "path": "control-plane.json",
-      "size": 143488,
+      "size": 143489,
       "type": "file"
     },
     {
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:c7cba376387d59063a7b23860ae108eaa2a305785bddc3df6d64f6dc18fb5c95",
+  "inputDigest": "sha256:8ab2af8c18b942110fb5eedb851add9da10e617f79205162924435260c5a4208",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -566,7 +566,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:9302cc507ec675207a85d57d8e92763150e18d667be889dd038dcd2e18ef3c3e",
+  "snapshotDigest": "sha256:25e872e00e99389606482c6ff4de32d74aea91e55fd32438019c54b62762882c",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -724,7 +724,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:ebec1d428a299e5260c1631ca3e0b27ef9d74f928a771ee6874a2c0ef010ed7a",
+      "hash": "sha256:8a453675200502b8d5108862582a9806bcfcfec40f3712ddf9a6b04134123ac3",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1270,7 +1270,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:a7cfd38c5e95c764c0e5850da0b041b038c7bbe0025de206b6e8c613aa6e8804",
+      "hash": "sha256:186d2884209080f858fd7def1e9d5cf48b2dd58b801ee0604c27f5bbda6a350c",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1415,21 +1415,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:96259ff87afe7a9b88877d43a416a69201bdc73d04aa1423a9f91f9a34a891f0",
+      "hash": "sha256:61be15359e6a235547ff970f99b34feeb9ad601ae7016c36c057c1111077fbef",
       "id": "exact-codemod-cli",
       "mode": "0755",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/codemods/cli.mjs",
-      "size": 6772,
+      "size": 6894,
       "type": "file"
     },
     {
-      "hash": "sha256:e40197a7b86de0290c88a5cf285bc17f5ae29d511c1a3767518c3ece04958c57",
+      "hash": "sha256:abfc51dca12ac3b504d64d00ce14a3d9af6096ac83b59503ba32aff73c37a694",
       "id": "exact-codemod-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/codemods/index.mjs",
-      "size": 83177,
+      "size": 103938,
       "type": "file"
     },
     {
@@ -3479,12 +3479,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:634287fe0922f0365e2e481f2fb7dc8c161516c3e1225625fdfad1ff1cec8120",
+      "hash": "sha256:61f0107fbc2f9b6edbcc640321622b90b1114c375f16034795a1a32ec970a6a0",
       "id": "release-github-release-breaking-notes",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/changes/ledger.mjs",
-      "size": 47721,
+      "size": 49165,
       "type": "file"
     },
     {
@@ -3656,7 +3656,7 @@
         "scripts/generated/"
       ],
       "files": 988,
-      "hash": "sha256:cb3cea973315b9049c4c354495da557d7ac84e47ee42ab89f38c4c24021b8258",
+      "hash": "sha256:4e111ba8c599b2641024ae65600a8fe70b870326e4d81022476aa854c0c49281",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
