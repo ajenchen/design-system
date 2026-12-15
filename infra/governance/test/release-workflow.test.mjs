@@ -62,6 +62,7 @@ import {
   consumerOwnedFollowUp,
   summarizeConsumerOwnedUpgrades,
   formatConsumerOwnedUpgradeLines,
+  consumerMergeMode,
   CONSUMER_OWNED_FOLLOW_UP_MS,
   consumerBlocksRelease,
   selectReleaseConsumers,
@@ -1463,6 +1464,36 @@ test('產品 canary 的下一步判定表:派工 → 等分支 → 開 PR → �
   assert.match(line, /ajenchen\/workspace/)
   assert.match(line, /https:\/\/github\.com\/ajenchen\/workspace\/pull\/9/)
   assert.match(line, /failed/)
+
+  // BL-533 C S5:手上是退出升級鏈的版本(upgradeBlocked)→ 現況 blocked,summary 帶出那筆登記,release:status 印 ⚠️(不是告知用的 ⓘ)
+  const entry = { version: '0.1.0-beta.164', previous: '0.1.0-beta.163', stopsWith: 'x', reason: 'y' }
+  assert.equal(consumerOwnedUpgradeState({ upgradeBlocked: entry }), 'blocked')
+  assert.equal(consumerOwnedUpgradeState({ exactVersion: true, upgradeBlocked: entry }), 'up-to-date', '已經是這一版就不算擋')
+  const blockedSummary = summarizeConsumerOwnedUpgrades({ version: '0.1.0-beta.166', consumers: [{ repository: 'ajenchen/workspace', merge: 'consumer-owned', upgradeVersion: '0.1.0-beta.165', upgradeBlocked: entry }] })
+  assert.deepEqual(blockedSummary, [{ repository: 'ajenchen/workspace', version: '0.1.0-beta.165', state: 'blocked', pullRequest: null, checks: null, blocked: entry }])
+  const [blockedLine] = formatConsumerOwnedUpgradeLines(blockedSummary)
+  assert.match(blockedLine, /^\s+⚠️ ajenchen\/workspace/, '接不上要用要處理的標記,不是 ⓘ')
+  assert.match(blockedLine, /0\.1\.0-beta\.164 was withdrawn from the upgrade chain/)
+  assert.match(blockedLine, /不派工、不開 PR、不擋發版/)
+})
+
+test('BL-533 C S1:orchestrator 自動合併的 consumer 只准是範本鏡像(release-published-pr);跑升級交易的只能 consumer-owned', () => {
+  // 現行設定過得了
+  assert.equal(validateReleaseWorkflow(workflow), workflow)
+  for (const target of workflow.automation.consumers) {
+    assert.ok(consumerMergeMode(target) !== 'automatic' || target.delivery === 'release-published-pr', `${target.repository}`)
+  }
+  // 兩面:把 workspace(repository-dispatch-pr)改成 automatic(拿掉 merge)→ 擋;範本鏡像改成 consumer-owned → 照過
+  const automaticUpgrade = structuredClone(workflow)
+  const workspace = automaticUpgrade.automation.consumers.find(target => target.delivery !== 'release-published-pr')
+  assert.ok(workspace, '夾具:現行設定要有一個跑升級交易的 consumer')
+  delete workspace.merge
+  assert.throws(() => validateReleaseWorkflow(automaticUpgrade), /merge automatic.*release-published-pr.*C S1/)
+  // 對照組:同一個 consumer 寫明 merge: consumer-owned(現行設定)→ 過;寫明 merge: automatic → 照樣擋(不是只看欄位在不在)
+  workspace.merge = 'consumer-owned'
+  assert.doesNotThrow(() => validateReleaseWorkflow(automaticUpgrade))
+  workspace.merge = 'automatic'
+  assert.throws(() => validateReleaseWorkflow(automaticUpgrade), /C S1/)
 })
 
 test('五步完成之後為產品 canary 多看幾圈:有期限、--no-wait 不等、失敗不重試,而且永遠不讓發版失敗', () => {

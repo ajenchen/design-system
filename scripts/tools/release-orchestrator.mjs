@@ -894,6 +894,13 @@ export function validateReleaseWorkflow(workflow) {
       && workflow.automation.publishedConsumerWorkflow.runNamePrefix.length > 0,
     'readback must require npm-exact-version-fresh-consumer with a declared publishedConsumerWorkflow',
   )
+  // BL-533 C S1:orchestrator 自動合併的 consumer(merge 省略 = automatic)只准是範本鏡像(delivery release-published-pr)。
+  // 跑升級交易的 consumer 手上若是退出升級鏈的版本,第 5 步會每一輪都停(withdrawnInstalledRelease 只放行鏡像)——
+  // 這種 consumer 只能是 merge: consumer-owned(只開 PR、不擋發版)。
+  for (const target of workflow.automation?.consumers ?? []) {
+    invariant(consumerMergeMode(target) !== 'automatic' || target.delivery === 'release-published-pr',
+      `consumer ${target.repository}:merge automatic(orchestrator 合併)只准用在 delivery release-published-pr(範本鏡像);跑升級交易的 consumer 要設 merge: consumer-owned(BL-533 C S1)`)
+  }
   // BL-542 第 1 點:readback 的完成條件含 session 專案資料夾已同步到發布的 commit(執行面是 sessionFolderSyncPlan + syncSessionFolder)
   invariant(
     workflow.steps.find(step => step.id === 'readback')?.completion?.includes('session-project-folder-synced'),
@@ -3359,6 +3366,8 @@ export function consumerOwnedStepAction({ exactVersion = false, hasPullRequest =
 export function consumerOwnedUpgradeState(item = {}) {
   if (item.readError || item.pullRequestReadState === 'unreadable') return 'unreadable'
   if (item.exactVersion) return 'up-to-date'
+  // BL-533 C S5:手上是退出升級鏈的版本 → 不派工、不開 PR(advanceConsumerOwnedUpgrades),release:status 要講出來
+  if (item.upgradeBlocked) return 'blocked'
   if (item.pullRequest?.state === 'MERGED') return 'merged'
   if (item.pullRequest) return 'pull-request-open'
   return 'awaiting-pull-request'
@@ -3391,6 +3400,7 @@ export function summarizeConsumerOwnedUpgrades(observation = {}) {
     pullRequest: target.pullRequest?.url ?? null,
     checks: target.pullRequest ? checkRollupStatus(target.pullRequest.requiredChecks ?? []) : null,
     ...(target.readError ? { readError: target.readError } : {}),
+    ...(target.upgradeBlocked ? { blocked: target.upgradeBlocked } : {}),
   }))
 }
 
@@ -3400,6 +3410,7 @@ const CONSUMER_OWNED_STATE_TEXT = Object.freeze({
   'pull-request-open': '升級 PR 已開出,合不合由它決定',
   'awaiting-pull-request': '升級 PR 還沒開出(它的接收 workflow 還沒把分支推上來;重跑 npm run release:auto 會接著開)',
   unreadable: '讀不到它的狀態',
+  blocked: '手上是退出升級鏈的版本,接不上下一版 —— 不派工、不開 PR、不擋發版',
 })
 
 export function formatConsumerOwnedUpgradeLines(upgrades = []) {
@@ -3408,6 +3419,8 @@ export function formatConsumerOwnedUpgradeLines(upgrades = []) {
     const link = item.pullRequest ? ` ${item.pullRequest}` : ''
     const checks = item.checks ? `;必過檢查 ${item.checks}` : ''
     const error = item.readError ? `(${item.readError})` : ''
+    // BL-533 C S5:接不上(手上是退出版本)用 ⚠️ 標成要處理的,不跟其他只是告知的 ⓘ 行同一個記號
+    if (item.state === 'blocked' && item.blocked) return `   ⚠️ ${item.repository}(合併由它自己決定,不算發版完成條件)${version}:${CONSUMER_OWNED_STATE_TEXT.blocked}。${withdrawnReleaseMessage(item.blocked, item.version)}`
     return `   ⓘ ${item.repository}(合併由它自己決定,不算發版完成條件)${version}:${CONSUMER_OWNED_STATE_TEXT[item.state] ?? item.state}${link}${checks}${error}`
   })
 }
@@ -4021,18 +4034,21 @@ export function buildFiveStepStatus(workflow, observation) {
 }
 
 /**
- * `merge: consumer-owned` 的 consumer 現在該收哪一版:它手上那一版在 tag 順序上的下一版(跳過退出升級鏈的版本;讀不到就退回目前這一版)。
- * 它手上正好是退出升級鏈的版本(consumer-control-plane-policy.mjs WITHDRAWN_RELEASES)→ 帶 blocked,呼叫端不派工。
- */
-/**
  * consumer 手上那一版擋不擋它的升級(純函式):手上是退出升級鏈的版本(WITHDRAWN_RELEASES)→ 回那筆登記,跑升級交易的 consumer
  * 接不上下一版(下一版綁的不是它)。範本鏡像(delivery release-published-pr)例外回 null:它不跑升級交易,鏡像 PR 是整份覆寫
  *(.github/workflows/mirror-to-published-template.yml 的 rsync --delete),手上是哪一版都接得上。
+ * 這條放行綁在兩個事實上(BL-533 C S3 / C S1;scripts/tests/test-skipped-release-upgrade.mjs 斷言):鏡像 workflow 真的是 rsync --delete
+ * 整份覆寫;而且 release-published-pr 是唯一能由 orchestrator 自動合併(merge 省略 = automatic)的 delivery(validateReleaseWorkflow 擋)——
+ * 否則跑升級交易的 automatic consumer 落在退出版本時,第 5 步每一輪都會停在這裡。
  */
 export function withdrawnInstalledRelease(installed, delivery) {
   return delivery === 'release-published-pr' ? null : withdrawnRelease(installed)
 }
 
+/**
+ * `merge: consumer-owned` 的 consumer 現在該收哪一版:它手上那一版在 tag 順序上的下一版(跳過退出升級鏈的版本;讀不到就退回目前這一版)。
+ * 它手上正好是退出升級鏈的版本(consumer-control-plane-policy.mjs WITHDRAWN_RELEASES)→ 帶 blocked,呼叫端不派工。
+ */
 function consumerOwnedUpgradeTarget(target, { repository, version, releaseCommitSha }) {
   const installed = installedConsumerVersion(target)
   const next = nextConsumerVersion(installed, listReleaseTags(), version)
