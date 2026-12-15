@@ -18,12 +18,15 @@
  *         不到 8 字的原話要整則訊息相等才算對到;
  *         (e) user 說過的話都判過(BL-314 第 3 列;sessionPromptProblems):manifest.sessions(必填)指名的 session,user 本人的每一則訊息
  *         (不到 8 字與純確認詞除外)沒登記進正本任何 source / userHold、也沒標 nonTaskPrompts → 紅並列全句;紀錄不在本機寫 quotesUnverified 才收;
- *         草稿動到的覆蓋表列(整張取代時內容有變或新加的)reason(split 每一段)要有一段「…」逐字在對應的 source[n](coverageReasonProblems)
+ *         草稿動到的覆蓋表列(整張取代時內容有變或新加的)reason(split 每一段)要有一段「…」逐字在對應的 source[n](coverageReasonProblems);
+ *         (f) --apply-landing(BL-NEW-1):實作者只把草稿裡已落地列 / 段的 landed(at / anchor)套進工作樹的 items.json,其餘欄位不動;
+ *         套完新的落地處要驗得過(同 backlog.mjs quoteCoverageProblems)才寫,驗不過一個字都不寫 —— 檢查本身不放寬
  *   紅: --selftest 對真實正本與合成草稿、臨時 git repo 逐一造出 b162 合回點實際踩到的形狀(askUser: false、帳本寫未結的編號、
  *       noVisibleChange 只剩 reason、不認得的欄位、整份 JSON.stringify 重寫帳本)與 b161 的整份取 :2(5555f083 那一型),每一種都必須紅並指名;
  *       合成的本機對話紀錄:原話改一個字 / 只在 AI 回覆裡 / 只在子代理派工單裡 / 轉述沒寫明 / 量不到又沒寫理由 / 短句只是長訊息的子字串 → 紅並指名那一項;
  *       user 的一則訊息沒登記也沒標非任務、非任務標記只寫短句、指名的 session 紀錄不在本機又沒理由、manifest 沒寫 sessions → 紅(或用法錯);
- *       真實正本一項的覆蓋表動到一列(split 一段)理由沒引原話、引的字多一個 → 紅並指名那一列 / 那一段
+ *       真實正本一項的覆蓋表動到一列(split 一段)理由沒引原話、引的字多一個 → 紅並指名那一列 / 那一段;
+ *       臨時 git repo:錨點搬到新檔、正本沒跟上 → 覆蓋表檢查紅;錨點真的被刪(新檔沒有那段字)、新檔沒 git add → --apply-landing 不寫、檢查照紅
  *   綠: 合格草稿套用後各檢查與套用前相同、重跑不再改動;目標缺口表的佔號跟著換;逐塊解衝突、生成檔整份取一邊、另一邊只改在衝突塊裡
  *       都必須綠;原話逐字在 user 親口那一則(換行寫成 ⏎ 也算)、轉述有寫明、量不到有理由 → 綠。判定只讀 repo 檔案、git 物件與
  *       (d) 指名的本機對話紀錄,不看時間與網路,重跑結果相同
@@ -51,6 +54,10 @@
 //       套進 governance/backlog/items.json、packages/design-system/ds-changes.json(releases["<version>"],只動最後一節)、
 //       governance/backlog/goal-coverage.json(佔號換正式號),再跑 scripts/generators/backlog.mjs --generate。
 //       --message:合回 commit 的說明先對套用後的正本跑 backlog-reconcile 的 R1 / R2(BL-321(c)),紅了不寫檔。
+//   node scripts/gates/static/merge-point.mjs --apply-landing <草稿.json> [--no-generate]
+//       實作者搬動 user 項已落地的錨點(BL-NEW-1):pre-commit 讀工作樹的 items.json,錨點對不到就擋,只交草稿過不了 commit。
+//       把草稿 quoteCoverage 裡「正本與草稿同一列(同一段)都是 landed」的 landed(只有 at / anchor)套進工作樹的 items.json,
+//       其餘欄位一律不動、仍只交草稿;套完新的落地處驗不過(錨點真的被刪、新檔沒 git add、行號錯)→ 不寫。寫完連同搬到的檔一起 commit。
 //   node scripts/gates/static/merge-point.mjs --format-ledger [--base=<rev>]
 //       人工改過帳本之後(例:用程式整份 JSON.stringify 寫回):最後一節以外的節取回 <rev>(預設 HEAD)的原文,最後一節照共用排版重寫。
 //   node scripts/gates/static/merge-point.mjs --resolutions auto | <base>..<head> | --staged
@@ -518,6 +525,84 @@ export function sessionPromptProblems(sessions, doc, { transcripts = [], roots =
     }
   }
   return { problems, logs }
+}
+
+// ── (f) 實作者搬動已落地的錨點(BL-NEW-1)────────────────────────────────────────────────────────────────
+// pre-commit 跑治理全圖(governance-build-graph.mjs precommit → checkAll),backlog 那一段讀工作樹的 items.json:
+// 實作者把 user 項已落地的錨點搬到別的檔(0.1.0-beta.166 BL-496:AGENTS.md 1.5 → standard-release/SKILL.md),只交草稿過不了 commit。
+// 兩條路擇判定不變弱的那條:不放寬檢查(錨點對不到照擋),而是讓實作者把自己草稿裡的落地處(landed:只有 at / anchor 兩欄)
+// 套進工作樹的 items.json —— 只套「正本與草稿同一列(同一段)都是 landed」的 landed 陣列,其餘欄位(狀態、理由、去處、核對判定…)
+// 一律不動、仍只交草稿,合回時整張取代結果相同。套之前先驗:套完後新的落地處要驗得過(檔在 repo 追蹤、行號在檔內、錨點在檔裡),
+// 驗不過(錨點真的被刪、新檔沒 git add、行號錯)→ 一個字都不寫。
+
+/**
+ * 草稿 quoteCoverage 裡要搬的落地處(純函式)。逐項比正本同一列:同 source、同句,正本與草稿都是 landed → landed 換成草稿的;
+ * 都是 split、段數相同 → 逐段同樣判。回 { doc(套好的副本), changes: [{ id, unit, from, to }], left: [{ id, unit, why }] }。
+ */
+export function landingUpdates(itemsDoc, draftRaw) {
+  const doc = structuredClone(itemsDoc)
+  const byId = new Map(doc.items.map((it) => [it.id, it]))
+  const changes = []
+  const left = []
+  const sameLanded = (a, b) => isDeepStrictEqual((a ?? []).map(({ at, anchor }) => ({ at, anchor })), (b ?? []).map(({ at, anchor }) => ({ at, anchor })))
+  const consider = (id, unit, current, wanted) => {
+    if (sameLanded(current.landed, wanted.landed)) return
+    if (current.state !== 'landed' || wanted.state !== 'landed') { left.push({ id, unit, why: `狀態 ${current.state} → ${wanted.state}(不是搬已落地的錨點,只交草稿)` }); return }
+    changes.push({ id, unit, from: current.landed, to: wanted.landed.map(({ at, anchor }) => ({ at, anchor })) })
+    current.landed = wanted.landed.map(({ at, anchor }) => ({ at, anchor }))
+  }
+  for (const update of draftRaw.backlog ?? []) {
+    if (!Array.isArray(update.quoteCoverage)) continue
+    const item = byId.get(update.id)
+    if (!item?.quoteCoverage) continue
+    update.quoteCoverage.forEach((wanted, index) => {
+      const current = item.quoteCoverage[index]
+      const unit = `第 ${index + 1} 列`
+      if (!current || current.source !== wanted.source || current.sentence !== wanted.sentence) { left.push({ id: item.id, unit, why: '正本沒有同一句的這一列(列數或句子不同,只交草稿)' }); return }
+      if (current.state === 'split' && wanted.state === 'split') {
+        if ((current.parts ?? []).length !== (wanted.parts ?? []).length) { left.push({ id: item.id, unit, why: '分段數不同(只交草稿)' }); return }
+        current.parts.forEach((part, partIndex) => {
+          const want = wanted.parts[partIndex]
+          if (part.text !== want.text) { left.push({ id: item.id, unit: `${unit}第 ${partIndex + 1} 段`, why: '分段文字不同(只交草稿)' }); return }
+          consider(item.id, `${unit}第 ${partIndex + 1} 段`, part, want)
+        })
+      } else consider(item.id, unit, current, wanted)
+    })
+  }
+  return { doc, changes, left }
+}
+
+/** --apply-landing <草稿>:把草稿裡搬過的落地處套進工作樹的 items.json(只動 landed 的 at / anchor);套完驗不過就不寫。 */
+export function runApplyLanding({ repo = ROOT, file, generate = true, out = console.log, err = console.error }) {
+  let raw
+  try { raw = JSON.parse(readFileSync(resolve(file), 'utf8')) } catch (e) { err(`讀不到草稿 ${file}:${e.message}`); return 2 }
+  const itemsText = readText(repo, ITEMS_PATH)
+  const itemsDoc = JSON.parse(itemsText)
+  if (JSON.stringify(itemsDoc, null, 2) + '\n' !== itemsText) { err(`${ITEMS_PATH} 不是合回工具的排版(JSON 兩格縮排 + 結尾換行),不動它 —— 先查是誰手改了`); return 2 }
+  const shape = draftShapeProblems(raw, file, { byId: new Map(itemsDoc.items.map((it) => [it.id, it])) })
+  if (shape.length) { for (const p of shape) err(`  ✗ ${p}`); err('草稿形狀不合,沒有套'); return 1 }
+  const { doc, changes, left } = landingUpdates(itemsDoc, raw)
+  out(`=== 草稿裡搬過的落地處套進 ${ITEMS_PATH}(${file};只動 landed 的 at / anchor)===`)
+  for (const l of left) out(`  · 不套 ${l.id} ${l.unit}:${l.why}`)
+  if (!changes.length) { out('草稿沒有要搬的已落地錨點,沒有寫檔'); return 0 }
+  const files = trackedFileReaders(repo)
+  const before = new Set(quoteCoverageProblems(itemsDoc, files))
+  const changedIds = new Set(changes.map((c) => c.id))
+  const newPaths = [...new Set(changes.flatMap((c) => c.to.map((l) => l.at.split(':')[0])))]
+  const bad = quoteCoverageProblems(doc, files).filter((p) => changedIds.has(p.split(':')[0]) && (!before.has(p) || newPaths.some((path) => p.includes(` ${path} `) || p.includes(` ${path}:`))))
+  for (const c of changes) out(`  ${c.id} ${c.unit}:${c.from.map((l) => l.at).join('、')} → ${c.to.map((l) => `${l.at}「${l.anchor}」`).join('、')}`)
+  if (bad.length) {
+    for (const p of bad) err(`  ✗ ${p}`)
+    err(`套完驗不過 ${bad.length} 項,沒有寫檔 —— 錨點真的被刪了就不是搬,照 README 第 11 條改狀態(交草稿、由協調者合回);新檔要先 git add(落地處只認 repo 追蹤的檔)`)
+    return 1
+  }
+  writeFileSync(join(repo, ITEMS_PATH), JSON.stringify(doc, null, 2) + '\n')
+  if (generate) {
+    const r = spawnSync(process.execPath, ['scripts/generators/backlog.mjs', '--generate'], { cwd: repo, encoding: 'utf8' })
+    if (r.status !== 0) { err(r.stdout.trim()); err(r.stderr.trim()); err(`backlog.mjs --generate 結束碼 ${r.status}`); return 1 }
+  }
+  out(`已寫入 ${ITEMS_PATH}(${changes.length} 處落地處)—— 連同搬到的檔一起 commit;草稿照交(合回時整張取代,結果相同)`)
+  return 0
 }
 
 export function runCheckDraft({ repo = ROOT, file, pkg, transcripts = [], transcriptRoots = undefined, out = console.log, err = console.error }) {
@@ -1047,6 +1132,52 @@ async function selftest() {
     expect(reasonProblems(withRow(splitAt, { ...sp, parts: quotedParts.map((part, i) => (i === 1 ? { ...part, reason: '這一段另案處理' } : part)) })).some((p) => p.includes(`第 ${splitAt + 1} 列第 2 段`)), `覆蓋表理由:${covItem.id} split 第 2 段理由沒引原話 → 紅並指名那一段`)
   }
 
+  // (f) 搬動已落地的錨點(BL-NEW-1):臨時 git repo 重現 0.1.0-beta.166 BL-496 那一型 —— 落地列指 docs/rule.md:2,把那段字搬到 docs/moved.md
+  {
+    const ldir = mkdtempSync(join(tmpdir(), 'merge-point-landing-'))
+    if (!ldir || !existsSync(ldir)) throw new Error('mktemp 失敗')
+    const lg = (...a) => { const r = git(ldir, a); if (!r.ok) throw new Error(`git ${a.join(' ')}:${r.err}`); return r.out.trim() }
+    const lwrite = (files) => { for (const [p, v] of Object.entries(files)) { mkdirSync(dirname(join(ldir, p)), { recursive: true }); writeFileSync(join(ldir, p), v) } }
+    lg('init', '-q', '-b', 'main')
+    const anchorText = '發版同意綁預覽內容'
+    const fakeId = ['BL', '930'].join('-')
+    const row = (at, extra = {}) => ({ source: 0, sentence: '發版前要先給我看預覽', state: 'landed', landed: [{ at, anchor: anchorText }], reason: '「發版前要先給我看預覽」:規則寫在落地處', ...extra })
+    const item = { id: fakeId, oldIds: [], title: '合成 user 項', kind: 'user-directed', rootCause: 'selftest-root-930', status: 'open', verifiedAt: 'abcdef1', evidence: ['合成夾具'], order: 930, orderReason: '合成夾具', source: [{ date: '2026-12-01', quote: '發版前要先給我看預覽', ref: 'selftest' }], quoteCoverage: [row('docs/rule.md:2')] }
+    const docText = (it) => JSON.stringify({ items: [it] }, null, 2) + '\n'
+    const reset = (files) => { lwrite({ [ITEMS_PATH]: docText(item), ...files }); lg('add', '-A') }
+    const checkRepo = () => { const d = JSON.parse(readFileSync(join(ldir, ITEMS_PATH), 'utf8')); return quoteCoverageProblems(d, trackedFileReaders(ldir)).filter((p) => p.startsWith(`${fakeId}:`)) }
+    const landing = (draft) => {
+      writeFileSync(join(ldir, 'draft.json'), JSON.stringify(draft))
+      const said = []
+      const code = runApplyLanding({ repo: ldir, file: join(ldir, 'draft.json'), generate: false, out: (m) => said.push(m), err: (m) => said.push(m) })
+      return { code, said: said.join('\n') }
+    }
+    const movedDraft = { backlog: [{ id: fakeId, quoteCoverage: [row('docs/moved.md:3')] }] }
+    reset({ 'docs/rule.md': `第一行\n規則:${anchorText}\n第三行\n` })
+    expect(checkRepo().length === 0, '搬錨點:原樣(錨點在 docs/rule.md:2)→ 覆蓋表檢查綠')
+    reset({ 'docs/rule.md': '第一行\n第三行\n', 'docs/moved.md': `標題\n\n規則:${anchorText}\n` })
+    const beforeMove = checkRepo()
+    expect(beforeMove.some((p) => p.includes('docs/rule.md')), `搬錨點:錨點搬到 docs/moved.md、正本沒跟上 → 檢查紅(改前;pre-commit 就是這樣擋下只交草稿的 commit)`)
+    let lr = landing(movedDraft)
+    expect(lr.code === 0 && checkRepo().length === 0 && JSON.parse(readFileSync(join(ldir, ITEMS_PATH), 'utf8')).items[0].quoteCoverage[0].landed[0].at === 'docs/moved.md:3', `搬錨點:--apply-landing 套草稿的落地處 → 寫入、檢查綠(改後;實得 exit ${lr.code})`)
+    lr = landing(movedDraft)
+    expect(lr.code === 0 && lr.said.includes('沒有要搬的'), '搬錨點:重跑 → 沒有要搬的,不寫檔')
+    reset({ 'docs/rule.md': '第一行\n第三行\n', 'docs/moved.md': '標題\n\n規則被刪掉了\n' })
+    lr = landing(movedDraft)
+    expect(lr.code === 1 && readFileSync(join(ldir, ITEMS_PATH), 'utf8') === docText(item) && checkRepo().length > 0, `搬錨點:錨點真的被刪(新檔沒有那段字)→ 不寫、檢查照紅(實得 exit ${lr.code})`)
+    reset({ 'docs/rule.md': '第一行\n第三行\n' })
+    lwrite({ 'docs/untracked.md': `標題\n\n規則:${anchorText}\n` })
+    lr = landing({ backlog: [{ id: fakeId, quoteCoverage: [row('docs/untracked.md:3')] }] })
+    expect(lr.code === 1 && lr.said.includes('不在 repo 追蹤的檔裡') && readFileSync(join(ldir, ITEMS_PATH), 'utf8') === docText(item), `搬錨點:新檔沒 git add → 不寫(實得 exit ${lr.code})`)
+    lg('add', '-A')
+    lr = landing({ backlog: [{ id: fakeId, quoteCoverage: [row('docs/untracked.md:3', { reason: '「發版前要先給我看預覽」:改過的理由只交草稿' })] }] })
+    const written = JSON.parse(readFileSync(join(ldir, ITEMS_PATH), 'utf8')).items[0].quoteCoverage[0]
+    expect(lr.code === 0 && written.landed[0].at === 'docs/untracked.md:3' && written.reason === item.quoteCoverage[0].reason && checkRepo().length === 0, `搬錨點:git add 之後、草稿同一列另改了理由 → 只套 at / anchor,理由不動(仍只交草稿;實得 exit ${lr.code})`)
+    reset({ 'docs/rule.md': '第一行\n第三行\n', 'docs/moved.md': `標題\n\n規則:${anchorText}\n` })
+    lr = landing({ backlog: [{ id: fakeId, quoteCoverage: [{ source: 0, sentence: '發版前要先給我看預覽', state: 'pending-merge', planned: ['docs/moved.md'] }] }] })
+    expect(lr.code === 0 && lr.said.includes('不套') && readFileSync(join(ldir, ITEMS_PATH), 'utf8') === docText(item), '搬錨點:草稿把已落地改成待合回(改狀態)→ 不套、只交草稿')
+  }
+
   console.log(fails.length ? `merge-point selftest FAIL:${fails.length} 組不如預期` : 'merge-point selftest PASS')
   return fails.length ? 1 : 0
 }
@@ -1063,9 +1194,10 @@ if (isMain) {
     if (args.includes('--selftest')) code = await selftest()
     else if (args.includes('--check-draft') && positional[0]) code = runCheckDraft({ repo, file: positional[0], pkg: flag('pkg'), transcripts })
     else if (args.includes('--apply') && positional[0]) code = await runApply({ repo, manifestPath: resolve(positional[0]), dryRun: args.includes('--dry-run'), generate: !args.includes('--no-generate'), verifiedAt: flag('verified-at') ?? null, messageFile: flag('message') ?? null, transcripts })
+    else if (args.includes('--apply-landing') && positional[0]) code = runApplyLanding({ repo, file: positional[0], generate: !args.includes('--no-generate') })
     else if (args.includes('--format-ledger')) code = runFormatLedger({ repo, base: flag('base') ?? 'HEAD' })
     else if (args.includes('--resolutions')) code = await runResolutions({ repo, spec: args.includes('--staged') ? '--staged' : positional[0] ?? 'auto' })
-    else console.error('用法:見 scripts/gates/static/merge-point.mjs 檔頭(--check-draft / --apply / --format-ledger / --resolutions / --selftest)')
+    else console.error('用法:見 scripts/gates/static/merge-point.mjs 檔頭(--check-draft / --apply / --apply-landing / --format-ledger / --resolutions / --selftest)')
   } catch (e) {
     if (e instanceof InstrumentError) { console.error(`merge-point 儀器失效:${e.message}`); code = 2 } else throw e
   }

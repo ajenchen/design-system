@@ -194,7 +194,7 @@ export function quoteCoverageProblems(doc, files) {
           if (text === null) { fail(errors, `${at} 落地處 ${path} 不在 repo 追蹤的檔裡(交接夾 tmp/ 不算落地處)`); continue }
           const lineCount = text.split('\n').length
           if (Number(last ?? first) > lineCount || Number(first) < 1) fail(errors, `${at} 落地處 ${landing.at} 超出檔案行數(${lineCount} 行)`)
-          if (!text.includes(landing.anchor)) fail(errors, `${at} 錨點「${landing.anchor}」不在 ${path} 裡 —— 落地的內容被改掉或刪掉了,重新對到落地處`)
+          if (!text.includes(landing.anchor)) fail(errors, `${at} 錨點「${landing.anchor}」不在 ${path} 裡 —— 落地的內容被改掉或刪掉了,重新對到落地處(實作者搬到別的檔:草稿寫新落地處後跑 node scripts/gates/static/merge-point.mjs --apply-landing <草稿>,只套 at / anchor)`)
         }
       } else if (unit.state === 'out-of-scope') {
         const target = items.get(unit.to)
