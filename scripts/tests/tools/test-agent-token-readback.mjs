@@ -11,7 +11,9 @@ import {
   buildMergeEntry, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, parseBudgetLine, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
   backlogIdsOf, capsProblems, mergeStops, summarizeStops,
   CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, summarizeContextCost,
+  ciCostProblems, formatMergePointCiCost, readMergePointCiCost,
 } from '../../tools/agent-token-readback.mjs'
+import { classifyMergePoints } from '../../lib/defense-health.mjs'
 
 const usageLine = (id, at, usage, extra = {}) => JSON.stringify({
   type: 'assistant', timestamp: at, message: { id, model: 'claude-opus-5-5', role: 'assistant', usage: { input_tokens: usage[0], output_tokens: usage[1], cache_read_input_tokens: usage[2], cache_creation_input_tokens: usage[3], service_tier: 'standard' } }, ...extra,
@@ -210,6 +212,61 @@ test('合回點一筆 + 形狀驗證:找不到對話紀錄的包 → token 量�
   assert.match(validateLedger({ schemaVersion: 1, merges: [badCi] }).join('\n'), /firstReadback/)
   assert.match(validateLedger({ schemaVersion: 1, merges: [entry, entry] }).join('\n'), /重複/)
   assert.deepEqual(validateLedger({ merges: [] }), ['不是 { schemaVersion: 1, merges: [] }'])
+})
+
+test('S5 合回點的 CI 成本:合回前 = 上一個合回點記的那一輪,沒有才用 main 中位數;收據 stepSeconds 對 CI 同一步;讀不到記 unmeasured、照樣寫;形狀錯不寫;趨勢印機器分鐘', () => {
+  const sha = 'a'.repeat(40)
+  const iso = (min) => new Date(Date.parse('2026-12-15T03:00:00Z') + min * 60_000).toISOString()
+  const doc = 'jobs:\n  lint:\n    name: Lint\n    steps:\n      - name: Run lint\n        run: npm run lint\n  unit:\n    name: Unit\n    steps:\n      - name: Test\n        run: npm test\n'
+  const job = (id, runId, name, from, to, steps = []) => ({ id, run_id: runId, name, status: 'completed', conclusion: 'success', created_at: iso(from), started_at: iso(from), completed_at: iso(to), steps })
+  const runs = {
+    9: { run: { id: 9, status: 'completed', head_sha: sha }, jobs: [job(1, 9, 'Lint', 0, 4, [{ name: 'Run lint', conclusion: 'success', started_at: iso(1), completed_at: iso(3) }]), job(2, 9, 'Unit', 0, 10)] },
+    5: { run: { id: 5, status: 'completed', head_sha: sha, conclusion: 'success', event: 'push', head_branch: 'main' }, jobs: [job(3, 5, 'Lint', 0, 3), job(4, 5, 'Unit', 0, 12)] },
+  }
+  const ok = (body) => ({ ok: true, code: 200, text: JSON.stringify(body) })
+  const requested = []
+  const githubBatch = (paths) => paths.map((path) => {
+    requested.push(path)
+    const run = /actions\/runs\/(\d+)(\/jobs)?/.exec(path)
+    if (run && runs[run[1]]) return run[2] ? ok({ total_count: runs[run[1]].jobs.length, jobs: runs[run[1]].jobs }) : ok(runs[run[1]].run)
+    if (path.includes('/workflows/ci.yml/runs?branch=main')) return ok({ workflow_runs: [runs[5].run] })
+    if (path.includes('/contents/.github/workflows/ci.yml')) return ok({ encoding: 'base64', content: Buffer.from(doc).toString('base64') })
+    return { ok: false, code: 404, text: '' }
+  })
+  const git = () => ({ ok: false, stdout: '' })
+  // 這一版第一個合回點:合回前 = main 最近綠的幾輪中位數
+  const first = readMergePointCiCost({ ledger: { merges: [] }, runId: '9', receipt: { head: sha, stepSeconds: [{ job: 'lint', step: 'Run lint', seconds: 90, status: 'OK' }] }, repository: 'o/r', githubBatch, git })
+  assert.deepEqual(first.unmeasured, [])
+  assert.deepEqual(first.after, { basis: 'merge-point-run', runIds: ['9'], wallMinutes: 10, machineMinutes: 14, jobs: { lint: 4, unit: 10 } })
+  assert.deepEqual([first.before.basis, first.before.jobs], ['main-median', { lint: 3, unit: 12 }])
+  assert.deepEqual(first.delta.jobs.map((row) => [row.key, row.delta]), [['unit', -2], ['lint', 1]])
+  assert.deepEqual([first.local.matched, first.local.localSeconds, first.local.ciSeconds, first.local.ratio], [1, 90, 120, 0.75])
+  assert.deepEqual(ciCostProblems(first), [])
+  // 第二個合回點:合回前 = 上一個合回點記的那一輪,不再讀 main
+  requested.length = 0
+  const second = readMergePointCiCost({ ledger: { merges: [{ id: 'r1', ciCost: first }] }, runId: '9', repository: 'o/r', githubBatch, git })
+  assert.deepEqual([second.before.basis, second.before.from, second.before.runIds], ['previous-merge-point', 'r1', ['9']])
+  assert.ok(!requested.some((path) => path.includes('branch=main')), '有上一個合回點就不讀 main')
+  assert.equal(second.local, null, '沒給收據 = 不比')
+  // 讀不到:run 不存在 → after null、照樣回(寫入者照記這一筆);舊收據沒有 stepSeconds → 量不到
+  const missing = readMergePointCiCost({ ledger: { merges: [] }, runId: '404', receipt: { head: sha }, repository: 'o/r', githubBatch, git })
+  assert.equal(missing.after, null)
+  assert.equal(missing.delta, null)
+  assert.ok(missing.unmeasured.some((reason) => /合回後\(run 404\)/.test(reason)), missing.unmeasured.join('\n'))
+  assert.ok(missing.unmeasured.some((reason) => /收據沒有 stepSeconds/.test(reason)), missing.unmeasured.join('\n'))
+  assert.deepEqual(ciCostProblems(missing), [])
+  assert.match(formatMergePointCiCost(first), /合回後 run 9 機器 14 分.*main 最近綠的幾輪中位數/)
+  // 形狀:寫入者與驗證同一份;壞形狀不寫
+  const groups = [{ name: 'cost', agents: ['a'], errors: [], tokens: { input: 1, output: 2, cacheRead: 3, cacheWrite: 4, total: 10, fresh: 7 }, wallMinutes: 30, budget: null, judgement: { over: [], unmeasured: [] } }]
+  const base = { id: 'r2', at: '2026-12-15T03:00:00Z', groups, packageNames: ['cost'], requiredFixes: { cost: 0 }, ciRunId: '9', ciFirst: 'success', head: 'e'.repeat(40), covers: ['b'.repeat(40)] }
+  const { entry } = buildMergeEntry({ ...base, ciCost: first })
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [entry] }), [])
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [buildMergeEntry(base).entry] }), [], '舊紀錄 / 沒讀 CI(ciCost null)仍收')
+  assert.match(validateLedger({ schemaVersion: 1, merges: [buildMergeEntry({ ...base, ciCost: { ...first, after: { ...first.after, basis: 'guess' } } }).entry] }).join('\n'), /ciCost\.after/)
+  assert.match(validateLedger({ schemaVersion: 1, merges: [buildMergeEntry({ ...base, ciCost: { ...first, unmeasured: 'x' } }).entry] }).join('\n'), /ciCost\.unmeasured/)
+  // 讀者:趨勢帶這一點的 CI 機器分鐘與同 job 的差
+  const trend = classifyMergePoints({ schemaVersion: 1, merges: [{ ...entry, packages: [{ ...entry.packages[0], tokens: { input: 1, output: 2, cacheRead: 3, cacheWrite: 4 } }] }] }, { branchMerges: [] }).trend[0]
+  assert.deepEqual([trend.ciMachine, trend.ciSameJobsDelta], [14, -1])
 })
 
 test('repo 裡真的合回點紀錄形狀對(寫入者與讀者共用這一份)', () => {

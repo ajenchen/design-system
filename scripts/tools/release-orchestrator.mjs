@@ -1055,47 +1055,94 @@ function curlGitHub(method, path, { headers = [], body = null, token = null } = 
  * 整批都是 0(斷網 / 代理拒絕 / curl 太舊不認 `--parallel`)時只拿第一個探一次:探得通就照常逐一重打,
  * 探不通就整批照實回 0 —— 不逐一重打每一個(12 個 × 每個約 6 秒重試 = 一條只講不擋的監看讓 status 多卡一分多鐘)。
  * `token` / `retry` 可注入,給測試用假伺服器驗「回傳順序 = paths 順序」。
- * 讀到暫時性的 HTTP 錯(retryableGitHubStatus:403 次級限流 / 429 / 5xx)的那幾個,整批等一次(`wait`,預設 3 秒)後各再讀一次
- *(0.1.0-beta.167:release:status 讀 run 清單、排程、contents 原本遇到 403 / 5xx 一次就定論成讀不到);再讀仍不行 → 回再讀那一次的
- * HTTP 碼(呼叫端照實記量不到、指名碼),不讀成綠。404 / 401 / 422 這類不會自己好的不再讀。
+ * 讀到 HTTP 錯時照 GitHub 官方做法再讀(0.1.0-beta.167;release:status 讀 run 清單、排程、contents 原本遇到 403 / 5xx 一次就定論成讀不到):
+ *   - 403 / 429 是限流才再讀(有 retry-after,或內文寫 rate limit;429 一律算限流);沒有這些訊號的 403 是權限,不再讀
+ *    (https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api「Exceeding the rate limit」;
+ *     https://github.com/octokit/plugin-retry.js 預設也不重試 403)。
+ *   - 有 retry-after → 等那麼多秒;沒有 → 至少等一分鐘;一直失敗 → 指數加長(retry-after 或 60 秒 × 2^已重試次數),最多再讀
+ *     GITHUB_RATE_LIMIT_RETRIES 次(https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api
+ *    「Handle rate limit errors appropriately」;https://github.com/octokit/plugin-throttling.js 沒有 retry-after 時預設也等 60 秒)。
+ *   - x-ratelimit-remaining 是 0(主要額度用完):官方要等到 x-ratelimit-reset(最長一小時)才能再送;讀狀態不等這麼久,照實回碼
+ *    (不再送就不違反官方)。
+ *   - 5xx 分開處理:照 octokit plugin-retry 的預設,最多再讀 GITHUB_SERVER_ERROR_RETRIES 次、第 n 次前等 n² 秒
+ *    (https://github.com/octokit/plugin-retry.js src/error-request.ts 的 retryAfter = (retryCount + 1)²)。
+ *   - 再讀一律一個一個送(官方:避開次級限流要「serially instead of concurrently」);第一批平行上限 12,遠低於官方寫的同時 100 個。
+ *   同一輪要再讀的幾個合起來等一次(取最長的那個等待,每個都不短於自己的下限)。再讀仍不行 → 回最後那一次的 HTTP 碼
+ *  (呼叫端照實記量不到、指名碼),不讀成綠。`wait(ms)` 可注入(測試記下每一輪等多久、不真的睡)。
  */
-export function retryableGitHubStatus(code) {
-  return code === 403 || code === 429 || (code >= 500 && code <= 599)
+export const GITHUB_RATE_LIMIT_RETRIES = 2
+export const GITHUB_SERVER_ERROR_RETRIES = 3
+/** 第 attempt 次再讀之前要等幾毫秒;null = 不再讀(純函式,判定表見 release-workflow.test.mjs)。 */
+export function gitHubRetryDelayMs({ code, retryAfter = null, remaining = null, text = '' }, attempt) {
+  if (code === 403 || code === 429) {
+    if (attempt >= GITHUB_RATE_LIMIT_RETRIES) return null
+    const after = /^\d+$/.test(String(retryAfter ?? '').trim()) ? Number(String(retryAfter).trim()) : null
+    if (after !== null) return after * 1000 * 2 ** attempt
+    if (String(remaining ?? '').trim() === '0') return null
+    if (code === 429 || /rate limit/i.test(String(text))) return 60_000 * 2 ** attempt
+    return null
+  }
+  if (code >= 500 && code <= 599) return attempt < GITHUB_SERVER_ERROR_RETRIES ? 1000 * (attempt + 1) ** 2 : null
+  return null
 }
-export function curlGitHubParallel(paths, { token = null, retry = path => curlGitHub('GET', path), wait = () => sleep(3000) } = {}) {
+export function curlGitHubParallel(paths, { token = null, retry = path => curlGitHub('GET', path), wait = ms => sleep(ms) } = {}) {
   if (!paths.length) return []
   let dir
   try { dir = mkdtempSync(join(tmpdir(), 'release-monitors-')) } catch { return paths.map(path => retry(path)) }
   try {
-    const args = ['-sS', '--parallel', '--parallel-max', '12', ...gitHubBaseHeaders(token ?? governanceGitHubToken()),
-      '-w', '%{urlnum} %{http_code}\n']
-    paths.forEach((path, index) => args.push('-o', join(dir, `${index}.json`), gitHubApiUrl(path)))
-    const result = spawnSync('curl', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
-    if (result.error) throw result.error
-    const codes = new Map()
-    for (const line of `${result.stdout}`.split('\n')) {
-      const match = /^(\d+) (\d{3})$/.exec(line.trim())
-      if (match) codes.set(Number(match[1]), Number(match[2]))
+    // 一批讀:回 Map<paths 的索引, { code, retryAfter, remaining }>(curl 印 -w 的順序是完成順序,以 %{urlnum} 對回)
+    const readBatch = (indexes, parallelMax) => {
+      const args = ['-sS', '--parallel', '--parallel-max', String(parallelMax), ...gitHubBaseHeaders(token ?? governanceGitHubToken()),
+        '-w', '%{urlnum} %{http_code} %header{retry-after}|%header{x-ratelimit-remaining}\n']
+      for (const index of indexes) args.push('-o', join(dir, `${index}.json`), gitHubApiUrl(paths[index]))
+      const result = spawnSync('curl', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
+      if (result.error) throw result.error
+      const meta = new Map()
+      for (const line of `${result.stdout}`.split('\n')) {
+        const match = /^(\d+) (\d{3})(?: ([^|]*)\|(.*))?$/.exec(line.trim())
+        if (match && indexes[Number(match[1])] !== undefined) meta.set(indexes[Number(match[1])], { code: Number(match[2]), retryAfter: match[3]?.trim() || null, remaining: match[4]?.trim() || null })
+      }
+      return meta
     }
+    const readBody = index => { try { return readFileSync(join(dir, `${index}.json`), 'utf8') } catch { return null } }
+    const first = readBatch(paths.map((_, index) => index), 12)
     const settled = new Map()
-    if (paths.every((_, index) => !codes.get(index))) {
+    if (paths.every((_, index) => !first.get(index)?.code)) {
       const probe = retry(paths[0])
       if (!probe?.code) return paths.map((_, index) => (index === 0 && probe ? probe : { code: 0, ok: false, text: '' }))
       settled.set(0, probe)
     }
+    const headers = new Map()
     const responses = paths.map((path, index) => {
       if (settled.has(index)) return settled.get(index)
-      const code = codes.get(index) || 0
+      const code = first.get(index)?.code || 0
       if (code === 0) return retry(path)
-      let text = ''
-      try { text = readFileSync(join(dir, `${index}.json`), 'utf8') } catch { return retry(path) }
+      const text = readBody(index)
+      if (text === null) return retry(path)
+      headers.set(index, first.get(index))
       return { code, ok: code >= 200 && code < 300, text }
     })
-    const transient = responses.map((response, index) => index).filter(index => retryableGitHubStatus(responses[index]?.code))
-    if (!transient.length) return responses
-    wait()
-    for (const index of transient) responses[index] = retry(paths[index])
-    return responses
+    const attempts = new Map()
+    for (;;) {
+      const due = []
+      responses.forEach((response, index) => {
+        if (!response || response.ok) return
+        const delay = gitHubRetryDelayMs({ code: response.code, ...(headers.get(index) ?? {}), text: response.text }, attempts.get(index) ?? 0)
+        if (delay !== null) due.push({ index, delay })
+      })
+      if (!due.length) return responses
+      wait(Math.max(...due.map(item => item.delay)))
+      const indexes = due.map(item => item.index)
+      for (const index of indexes) attempts.set(index, (attempts.get(index) ?? 0) + 1)
+      const again = readBatch(indexes, 1)
+      for (const index of indexes) {
+        const code = again.get(index)?.code || 0
+        const text = code ? readBody(index) : null
+        if (text === null) { responses[index] = retry(paths[index]); headers.delete(index); continue }
+        responses[index] = { code, ok: code >= 200 && code < 300, text }
+        headers.set(index, again.get(index))
+      }
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

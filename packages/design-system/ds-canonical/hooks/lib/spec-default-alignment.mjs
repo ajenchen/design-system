@@ -92,11 +92,28 @@ try {
 }
 if (!sources.length) process.exit(0)
 
-// 只認被管專案自己裝的 TypeScript(<專案>/node_modules/typescript),不沿專案上層往上找(同 tsx-governance-analysis.mjs;0.1.0-beta.167)
+// 被管專案的 TypeScript:從專案資料夾往上找 node_modules/typescript,只找到專案所在的 repository 根為止(最近一層有 .git 的資料夾,
+// 含專案自己;一路都沒有 .git 就只看專案自己)。monorepo 把 TypeScript 提升到 repo 根、在子資料夾開 session 的使用端照樣找得到;
+// repository 外面(暫存目錄上層、家目錄)剛好有的那一份不算 —— 那不是這個專案鎖的版本,而且會把「專案裡沒有 parser」(量具壞了 → 70)
+// 讀成照常放行(0.1.0-beta.167:hook 測試夾具在暫存目錄,上層有別人的 node_modules,「專案裡沒有 typescript → 70」本機紅)。
+// 同一段也在 tsx-governance-analysis.mjs(隨 fork 出貨)(兩支是各自獨立的腳本、出貨範圍不同,沒有共用模組可 import;改一支要改另一支,
+// test_check_item_list_gap.sh 與 test_check_canonical_propagation.sh 各有「沒有 → 70」「提升到 repo 根 → 找得到」兩面守著)。
+function projectTypescriptBase(start) {
+  let stop = start
+  for (let dir = start; ; dir = dirname(dir)) {
+    if (existsSync(join(dir, '.git'))) { stop = dir; break }
+    if (dirname(dir) === dir) break
+  }
+  for (let dir = start; ; dir = dirname(dir)) {
+    if (existsSync(join(dir, 'node_modules', 'typescript', 'package.json'))) return dir
+    if (dir === stop || dirname(dir) === dir) return null
+  }
+}
 let ts
 try {
-  if (!existsSync(resolve(process.cwd(), 'node_modules', 'typescript', 'package.json'))) process.exit(3)
-  ts = createRequire(resolve(process.cwd(), 'package.json'))('typescript')
+  const typescriptBase = projectTypescriptBase(process.cwd())
+  if (!typescriptBase) process.exit(3)
+  ts = createRequire(join(typescriptBase, 'package.json'))('typescript')
 } catch {
   process.exit(3)
 }

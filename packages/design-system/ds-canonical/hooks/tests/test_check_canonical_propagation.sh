@@ -261,6 +261,14 @@ expect_exit "E.3.9 tsx 解析失敗 → integrity 70" 70 "GOVERNANCE_INTEGRITY:"
 GOVERNANCE_PROJECT_DIR="$E3_DIR" run_hook "$E3_SPEC" '`size` 預設 `md`' Write
 expect_exit "E.3.10 專案裡沒有 typescript → integrity 70(不拿上層的 typescript)" 70 "GOVERNANCE_INTEGRITY:"
 
+# 19. 另一面(0.1.0-beta.167 S10):monorepo 把 TypeScript 提升到 repository 根(有 .git 的那一層),在子資料夾開 session → 照樣找得到、
+# 照常擋 2(找的範圍到 repository 根為止,所以 E.3.10 不受影響;只認 <專案>/node_modules 的那一版在這一格回 70)
+E3_MONO="$E3_DIR/mono"
+git init -q "$E3_MONO" && mkdir -p "$E3_MONO/node_modules" "$E3_MONO/apps/web" \
+  && ln -s "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)/node_modules/typescript" "$E3_MONO/node_modules/typescript"
+GOVERNANCE_PROJECT_DIR="$E3_MONO/apps/web" run_hook "$E3_SPEC" '`size` 預設 `md`' Write
+expect_exit "E.3.11 TypeScript 提升到 repository 根(monorepo 子資料夾)→ 找得到,照常擋" 2 "\`size\`:spec 寫預設 \`md\`,tsx 的預設是 \`sm\`"
+
 echo ""
 echo "=== Output contract ==="
 

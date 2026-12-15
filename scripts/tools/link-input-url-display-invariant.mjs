@@ -53,7 +53,7 @@ import { writeFileSync, existsSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../lib/direct-run.mjs'
-import { repoScratchDir } from '../lib/repo-scratch.mjs'
+import { foreignModulesInMetafile, repoScratchDir } from '../lib/repo-scratch.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const ESBUILD = path.join(ROOT, 'node_modules', '.bin', 'esbuild')
@@ -346,10 +346,14 @@ export function measure() {
   try {
     const src = path.join(dir, 'probe.tsx')
     const bundle = path.join(dir, 'probe.cjs')
+    const meta = path.join(dir, 'meta.json')
     writeFileSync(src, PROBE)
     const env = { ...process.env, NODE_PATH: path.join(ROOT, 'node_modules'), NODE_ENV: 'development' }
-    const build = spawnSync(ESBUILD, [src, '--bundle', '--platform=node', '--format=cjs', '--jsx=automatic', `--tsconfig=${path.join(ROOT, 'tsconfig.app.json')}`, '--loader:.css=empty', '--log-level=warning', '--define:process.env.NODE_ENV="development"', `--outfile=${bundle}`], { cwd: ROOT, encoding: 'utf8', env })
+    const build = spawnSync(ESBUILD, [src, '--bundle', '--platform=node', '--format=cjs', '--jsx=automatic', `--tsconfig=${path.join(ROOT, 'tsconfig.app.json')}`, '--loader:.css=empty', '--log-level=warning', '--define:process.env.NODE_ENV="development"', `--metafile=${meta}`, `--outfile=${bundle}`], { cwd: ROOT, encoding: 'utf8', env })
     if (build.status !== 0) throw new Error(`esbuild 打包失敗:\n${build.stderr}`)
+    // 前提檢查(共用的那一份;scripts/lib/repo-scratch.mjs):打包進去的 node_modules 檔都要是 repo 那一份,借到 repo 上層的 = 儀器失效
+    const foreign = foreignModulesInMetafile(meta, { cwd: ROOT })
+    if (foreign.length) throw new Error(`前提不成立(儀器失效):探針打包進 repo 以外的 node_modules 檔 ${foreign.length} 個(例 ${foreign.slice(0, 3).join('、')})—— 不是 repo 那一份依賴`)
     const run = spawnSync(process.execPath, [bundle], { cwd: ROOT, encoding: 'utf8', env, maxBuffer: 16 * 1024 * 1024 })
     if (run.status !== 0) throw new Error(`探針執行失敗:\n${run.stderr}`)
     const json = run.stdout.trim()

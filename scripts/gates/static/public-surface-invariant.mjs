@@ -22,7 +22,8 @@
  *         規格散文不比(每版 47–96 份 spec 有改,逐份歸類會變蓋章)。
  *   已知限制(量不到,作者必須自己寫 behavior / rule 條目):執行期行為與語意(同一個值意思變了);依賴型別升級造成的透傳縮窄
  *         (前提:新舊兩邊都從同一份 node_modules —— repo 的 —— 解析 Radix / TanStack / React 型別;由 lib/public-surface.mjs createProgram
- *         驗,裸模組解到 repo 的 node_modules 以外 = 儀器失效;--selftest 在舊樹旁放一份別的 TanStack 證明讀不到它,BL-534);DS 物件型別只換了另一個 DS 物件(兩邊都印 {DS},
+ *         驗,載入了 repo 以外的 node_modules 檔 = 儀器失效 —— 判斷是共用的 scripts/lib/repo-scratch.mjs foreignModuleFiles;--selftest 在舊樹旁
+ *         放一份別的 TanStack 證明讀不到它、repo 沒有只有上層有的套件證明會儀器失效,BL-534);DS 物件型別只換了另一個 DS 物件(兩邊都印 {DS},
  *         成員差異仍在各自的住處報);二擇一聯集收窄成更嚴的組合(成員依名字合併);後備值經 hook / 函式間接決定
  *         (例 Dialog 寬由 `tierPx ?? DIALOG_WIDTH_TIERS.md` 算);@custom-variant、CSS 選擇器與 keyframes;出口常數的內容;
  *         CSS 的串接只模型化「情境自己 → base」一層(`[data-ui-size]` 這種只看屬性存在的情境不會被當成 `[data-ui-size="lg"]` 的上層,
@@ -42,7 +43,7 @@
  *       登記齊全必綠;帳本的十種紅各一面;發版端說明(新增 / 行為與畫面變更 / 破壞性變更三段)少一行只指名那一條;真實資料:146→147 的 CalendarOwnProps.onCreateEvent、
  *       147→148 的 AppShellProps.mainMinWidth 與 FileUpload.buttonLabel、148→149 的 InputProps.height 與
  *       DataTableFilterPanelLabels.clearAll —— 拿掉帳本那一條就只指名它。
- *   儀器失效(exit 2,印 INSTRUMENT-FAIL): 找不到上一個發布 tag(CI 要 fetch-depth: 0 帶 tag)、git archive 失敗、裸模組解到 repo 的 node_modules 以外、
+ *   儀器失效(exit 2,印 INSTRUMENT-FAIL): 找不到上一個發布 tag(CI 要 fetch-depth: 0 帶 tag)、git archive 失敗、前提「新舊兩邊用同一份 node_modules(repo 的)」不成立(載入了 repo 以外的 node_modules 檔)、
  *       任一邊量到 0 個子路徑或 0 個出口、讀不到帳本或不是合法 JSON、版本號不是 semver —— 不讀成通過。
  *
  * 取代(2026-11-16):root-exports-invariant.mjs(只量 root 出口)與 compat-policy-invariant.mjs 的 NC3 / NC4(只量 *Props / *Labels
@@ -59,7 +60,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { bareModuleOutsideRepo, diffSurfaces, measureSurface, SurfaceInstrumentError, surfaceHas } from '../../lib/public-surface.mjs'
+import { diffSurfaces, measureSurface, SurfaceInstrumentError, surfaceHas } from '../../lib/public-surface.mjs'
 import { repoScratchDir } from '../../lib/repo-scratch.mjs'
 import {
   compareVersions, entriesBetween, LEDGER_DETECTED_CHANGES, LEDGER_FIX_OPS, LEDGER_REPO_PATH, LedgerError, ledgerSections, ledgerShapeProblems, parseSpecRef,
@@ -409,12 +410,37 @@ function selftest() {
       put('index.d.ts', 'export type RowData = unknown | object | any[]\nexport interface ColumnMeta<TData extends RowData, TValue> {}\n')
       const d = diffSurfaces(measureSurface(shadowed, PS_ROOT), measureSurface(mkTree(sorted), PS_ROOT))
       expect(d.length === 0, `前提:舊樹旁另一份依賴不得被讀到(兩邊同一份 node_modules),實得 ${JSON.stringify(d.map((x) => [x.target, x.change, x.detail]))}`)
-      const outside = [
-        ['react', '/r/node_modules/react/index.d.ts', false], ['react', '/tmp/x/node_modules/react/index.d.ts', true],
-        ['@tanstack/react-table', '/r/node_modules-old/@tanstack/react-table/index.d.ts', true], ['react', undefined, false],
-        ['./button', '/tmp/x/node_modules/a.ts', false], ['@/design-system/lib/x', '/tmp/x/node_modules/a.ts', false], ['react', '/r/packages/design-system/src/react.ts', false],
-      ].filter(([name, file, want]) => bareModuleOutsideRepo(name, file, '/r/node_modules') !== want)
-      expect(outside.length === 0, `前提判定表(裸模組解到 repo 的 node_modules 以外 = 儀器失效)不符:${JSON.stringify(outside)}`)
+    }
+    {
+      // 前提由程式驗的那一面(BL-534,沿用 govdocs d9988963 的對照):合成一個 repo(base/repo),它沒有 st-iso-dep,只有它上層
+      // (base/node_modules)有一份 → 解析逃出 repo → 共用前提檢查(foreignModuleFiles)丟儀器失效並指名那個檔(不當通過、也不當差異)。
+      // 同一棵樹、repo 也裝了 st-iso-dep → 型別取自 repo 那一份('single' | 'range'),不是上層那一份。
+      const base = repoScratchDir('public-surface-iso-', { root: PS_ROOT })
+      dirs.push(base)
+      const put = (rel, text) => { const abs = join(base, rel); mkdirSync(dirname(abs), { recursive: true }); writeFileSync(abs, text) }
+      const pkgJson = JSON.stringify({ name: 'st-iso-dep', version: '1.0.0', types: './index.d.ts' })
+      put('node_modules/st-iso-dep/package.json', pkgJson)
+      put('node_modules/st-iso-dep/index.d.ts', "export type IsoMode = 'stale-parent-copy'\n")
+      // jsx: react-jsx 讓 TypeScript 對每個模組檔隱含匯入 react/jsx-runtime;合成的 repo 也要有,否則它會往上找到 repo 以外那一份
+      put('repo/node_modules/react/package.json', JSON.stringify({ name: 'react', version: '0.0.0-st' }))
+      put('repo/node_modules/react/jsx-runtime.d.ts', 'export {}\n')
+      put(join('tree', PS_PKG, 'package.json'), JSON.stringify({ name: 'st', version: '9.9.9', exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } } }))
+      // 外部具名型別只印名字(見閘頭);多併一個字面值成新的聯集(沒有別名),才印得出取的是哪一份
+      put(join('tree', PS_PKG, 'src/index.ts'), "import type { IsoMode } from 'st-iso-dep'\nexport interface IsoProps { mode?: IsoMode | 'none' }\n")
+      let escaped = null
+      try {
+        measureSurface(join(base, 'tree'), join(base, 'repo'))
+        escaped = '沒有丟錯'
+      } catch (e) { escaped = e instanceof SurfaceInstrumentError ? e.message : `例外:${e.message}` }
+      expect(/前提不成立/.test(escaped) && escaped.includes('st-iso-dep'), `對照(BL-534):repo 沒有、只有上層有 → 前提檢查丟儀器失效並指名那個檔,實得 ${String(escaped).slice(0, 200)}`)
+      put('repo/node_modules/st-iso-dep/package.json', pkgJson)
+      put('repo/node_modules/st-iso-dep/index.d.ts', "export type IsoMode = 'single' | 'range'\n")
+      let shape = null
+      try {
+        shape = JSON.stringify(measureSurface(join(base, 'tree'), join(base, 'repo')).members.get('IsoProps.mode') ?? null)
+      } catch (e) { shape = `${e instanceof SurfaceInstrumentError ? '儀器失效' : '例外'}:${String(e.message).split('\n')[0]}` }
+      expect(/single/.test(shape) && /range/.test(shape) && !/stale-parent-copy/.test(shape),
+        `對照(BL-534):上層有另一份同名套件、repo 也有 → 型別取自 repo 那一份('single' | 'range'),實得 ${shape}`)
     }
     {
       // 對照:同一組覆寫從一條選擇器清單拆成兩條、加上 :not() 讓位限定 —— 每個情境生效的值都沒變 → 0 個差異

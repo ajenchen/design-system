@@ -32,7 +32,7 @@ import {
   classifyScheduledMonitor,
   cronAddedOnDefaultBranch,
   curlGitHubParallel,
-  retryableGitHubStatus,
+  gitHubRetryDelayMs,
   describeAge,
   formatScheduledMonitorLines,
   listScheduledWorkflows,
@@ -2317,7 +2317,7 @@ test('排程監看只講不擋:讀取丟錯變成一行量具失效;同一行程
   assert.doesNotMatch(runnerBlock, /invariant\([^\n]*(visualMonitor|ScheduledMonitor|scheduledMonitor|monitors)/, 'runner 不得因監看結論丟錯')
 })
 
-test('curlGitHubParallel:回傳與 paths 同序(完成順序與送出順序不同也一樣)、狀態碼對得上;連線層失敗逐一重打、暫時性 HTTP 錯(403 / 429 / 5xx)等一次再讀一次,整批失敗只探一次', async () => {
+test('curlGitHubParallel:回傳與 paths 同序(完成順序與送出順序不同也一樣)、狀態碼對得上;連線層失敗逐一重打、HTTP 錯照 GitHub 官方做法再讀(限流看 retry-after 或至少一分鐘、5xx 分開退避),整批失敗只探一次', async () => {
   // 假伺服器必須在另一個行程(spawnSync 跑 curl 時本行程的事件迴圈整個停住);以字面路徑啟動(harness 來源政策)。
   // NO_PROXY:curl 直連 127.0.0.1,不經開發機上的代理
   const server = spawn(process.execPath, ['infra/governance/test/fixtures/fake-github-parallel-server.mjs'], { cwd: ROOT, stdio: ['pipe', 'pipe', 'inherit'] })
@@ -2339,38 +2339,39 @@ test('curlGitHubParallel:回傳與 paths 同序(完成順序與送出順序不�
     const retry = path => { retried.push(path); return { code: 203, ok: true, text: JSON.stringify({ path: 'retried' }) } }
     const paths = [`${base}/slow/600/first`, `${base}/runs?event=schedule&per_page=5`, `${base}/status/500/third`,
       `${base}/drop/fourth`, `${base}/status/404/fifth`, `${base}/sixth`]
-    let waits = 0
-    const out = curlGitHubParallel(paths, { token: 'fixture-token', retry, wait: () => { waits += 1 } })
+    let waits = []
+    const out = curlGitHubParallel(paths, { token: 'fixture-token', retry, wait: ms => { waits.push(ms) } })
     assert.equal(out.length, paths.length)
     assert.deepEqual(out.map(response => JSON.parse(response.text).path),
-      ['/slow/600/first', '/runs?event=schedule&per_page=5', 'retried', 'retried', '/status/404/fifth', '/sixth'],
+      ['/slow/600/first', '/runs?event=schedule&per_page=5', '/status/500/third', 'retried', '/status/404/fifth', '/sixth'],
       '第 i 個回應必須是第 i 個路徑的(最慢的那個送第一、回最後)')
-    assert.deepEqual(out.map(response => response.code), [200, 200, 203, 203, 404, 200], '狀態碼逐一對上;404 這類不會自己好的照實回,不重打')
-    assert.deepEqual(out.map(response => response.ok), [true, true, true, true, false, true])
-    assert.deepEqual(retried, [`${base}/drop/fourth`, `${base}/status/500/third`], '連線層失敗(HTTP 0)逐一重打;5xx 等一次後再讀一次')
-    assert.equal(waits, 1, '暫時性 HTTP 錯整批只等一次')
+    assert.deepEqual(out.map(response => response.code), [200, 200, 500, 203, 404, 200], '狀態碼逐一對上;404 這類不會自己好的照實回,不重打;一直 500 再讀 3 次仍 500 → 照實回')
+    assert.deepEqual(out.map(response => response.ok), [true, true, false, true, false, true])
+    assert.deepEqual(retried, [`${base}/drop/fourth`], '連線層失敗(HTTP 0)逐一重打;5xx 由本函式自己再讀,不走 retry')
+    assert.deepEqual(waits, [1000, 4000, 9000], '5xx 照 octokit plugin-retry:再讀 3 次,第 n 次前等 n² 秒')
     assert.equal(JSON.parse(out[0].text).authorization, 'Bearer fixture-token')
 
-    // 0.1.0-beta.167:暫時性 HTTP 錯真的再打一次假伺服器(/flaky 第一次 403、之後 200)→ 讀到;一直 403 → 仍讀不到、回 403(指名碼);
-    // 404 不再讀。對照組:改前(只重試 HTTP 0)第一格回 403 —— 這一段紅。
-    const refetched = []
-    const refetch = path => {
-      refetched.push(path)
-      const run = spawnSync('curl', ['-sS', '-H', 'Authorization: Bearer x', '-w', '\n%{http_code}', path], { encoding: 'utf8' })
-      const at = run.stdout.lastIndexOf('\n')
-      const code = Number(run.stdout.slice(at + 1))
-      return { code, ok: code >= 200 && code < 300, text: run.stdout.slice(0, at) }
-    }
-    waits = 0
-    const transient = curlGitHubParallel([`${base}/flaky/403/runs`, `${base}/status/403/schedules`, `${base}/flaky/502/contents`, `${base}/status/404/gone`],
-      { token: 'x', retry: refetch, wait: () => { waits += 1 } })
-    assert.deepEqual(transient.map(response => [response.code, response.ok]), [[200, true], [403, false], [200, true], [404, false]],
-      '暫時性 403 / 502 再讀一次就讀到;一直 403 照實回 403;404 照實回')
-    assert.deepEqual(transient.map(response => JSON.parse(response.text).path), ['/flaky/403/runs', '/status/403/schedules', '/flaky/502/contents', '/status/404/gone'])
-    assert.deepEqual(refetched, [`${base}/flaky/403/runs`, `${base}/status/403/schedules`, `${base}/flaky/502/contents`], '只有 403 / 5xx 那幾個再讀,每個一次')
-    assert.equal(waits, 1)
-    // 判定表:哪些 HTTP 碼值得再讀一次
-    assert.deepEqual([0, 200, 304, 401, 403, 404, 409, 422, 429, 500, 502, 503, 599, 600].filter(retryableGitHubStatus), [403, 429, 500, 502, 503, 599])
+    // 0.1.0-beta.167(S11):HTTP 錯真的再打假伺服器,照 GitHub 官方做法:次級限流有 retry-after 照它等、沒有至少等一分鐘、
+    // 沒有限流訊號的 403(權限)與主要額度用完(remaining 0,要等到整點重置)不再送;5xx 1 / 4 / 9 秒退避、最多 3 次。
+    // 對照組:改前(遇 403 / 429 / 5xx 一律等 3 秒再讀一次)這一段紅 —— 權限 403 被再讀、等待時間不對。
+    waits = []
+    retried.length = 0
+    const transient = curlGitHubParallel([`${base}/limited/7/runs`, `${base}/limited/none/schedules`, `${base}/flaky/403/denied`, `${base}/flaky/502/contents`,
+      `${base}/primary/core`, `${base}/status/404/gone`, `${base}/status/503/down`], { token: 'x', retry, wait: ms => { waits.push(ms) } })
+    assert.deepEqual(transient.map(response => [response.code, response.ok]), [[200, true], [200, true], [403, false], [200, true], [403, false], [404, false], [503, false]],
+      '次級限流(有 / 沒有 retry-after)與暫時性 502 再讀就讀到;權限 403、主要額度用完、404 照實回;一直 503 再讀 3 次仍照實回')
+    assert.deepEqual(transient.map(response => JSON.parse(response.text).path), ['/limited/7/runs', '/limited/none/schedules', '/flaky/403/denied', '/flaky/502/contents', '/primary/core', '/status/404/gone', '/status/503/down'])
+    assert.deepEqual(retried, [], 'HTTP 有回碼的再讀走本函式自己的 curl(帶標頭),不走 retry')
+    assert.deepEqual(waits, [60000, 4000, 9000], '第一輪等最長的那個(沒有 retry-after 的限流 ≥ 一分鐘;retry-after 7 秒、502 1 秒都被涵蓋),之後只剩 503 照 4 / 9 秒')
+    // 判定表(純函式):第 attempt 次再讀前等幾毫秒,null = 不再讀
+    const table = [
+      [{ code: 403, retryAfter: '30' }, 0, 30000], [{ code: 403, retryAfter: '30' }, 1, 60000], [{ code: 403, retryAfter: '30' }, 2, null],
+      [{ code: 403 }, 0, null], [{ code: 403, text: 'You have exceeded a secondary rate limit' }, 0, 60000], [{ code: 403, text: 'secondary rate limit' }, 1, 120000],
+      [{ code: 429 }, 0, 60000], [{ code: 403, remaining: '0' }, 0, null], [{ code: 429, remaining: '0', retryAfter: '5' }, 0, 5000], [{ code: 403, retryAfter: 'soon' }, 0, null],
+      [{ code: 500 }, 0, 1000], [{ code: 502 }, 1, 4000], [{ code: 503 }, 2, 9000], [{ code: 599 }, 3, null],
+      [{ code: 0 }, 0, null], [{ code: 200 }, 0, null], [{ code: 304 }, 0, null], [{ code: 401 }, 0, null], [{ code: 404 }, 0, null], [{ code: 422 }, 0, null], [{ code: 600 }, 0, null],
+    ].filter(([input, attempt, want]) => gitHubRetryDelayMs(input, attempt) !== want)
+    assert.deepEqual(table, [], '判定表不符')
 
     // 整批都在連線層失敗(斷網 / 代理拒絕):只探第一個一次,探不通就整批照實回 0 —— 不逐一重打(每個約 6 秒,N 個就是一分多鐘)
     retried.length = 0

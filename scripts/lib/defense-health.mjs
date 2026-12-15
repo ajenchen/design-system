@@ -35,6 +35,7 @@
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「佔比超過 `ledger.json` `caps` 的上限」 sha:0b1dea415155
 
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -288,6 +289,9 @@ export function classifyMergePoints(ledger, { streak = DEFENSE_ESCALATE_NON_GREE
     total: sumOf(merge, (pkg) => (pkg.tokens ? pkg.tokens.input + pkg.tokens.output + pkg.tokens.cacheRead + pkg.tokens.cacheWrite : NaN)),
     requiredFixes: sumOf(merge, (pkg) => (Number.isInteger(pkg.requiredFixes) ? pkg.requiredFixes : NaN)),
     ciFirst: merge.ci?.firstReadback ?? null, runId: merge.ci?.runId ?? null, ciRounds: Number.isInteger(merge.ci?.rounds) ? merge.ci.rounds : null,
+    // 0.1.0-beta.167(S5):合回後那一輪 CI 的機器分鐘與兩邊都跑的 job 的差(agent-token-readback readMergePointCiCost;舊紀錄沒有 = null)
+    ciMachine: Number.isFinite(merge.ciCost?.after?.machineMinutes) ? merge.ciCost.after.machineMinutes : null,
+    ciSameJobsDelta: Number.isFinite(merge.ciCost?.delta?.sameJobsDelta) ? merge.ciCost.delta.sameJobsDelta : null,
     // 4.2「浪費的分類」:新處理的 token 裡產品類(寫過預覽看得見的檔)的比例 —— 只是讀數,沒有目標值,不是發現
     productShare: (() => { const split = sumOf(merge, (pkg) => (pkg.split ? pkg.split.product : NaN)); const all = sumOf(merge, (pkg) => (pkg.split ? pkg.split.product + pkg.split.tool + pkg.split.readOnly : NaN)); return Number.isFinite(split) && all > 0 ? Math.round((split / all) * 1000) / 10 : null })(),
   }))
@@ -992,12 +996,12 @@ export function formatDefenseHealthLines(health) {
   else {
     const fmt = (value) => (Number.isFinite(value) ? value.toLocaleString('en-US') : '量不到')
     lines.push(`   ⓘ 合回點趨勢(${MERGE_POINT_LEDGER},最近 ${merges.trend.length} 個;token = 新處理的 / 四項合計):` +
-      merges.trend.map((point) => `${point.id} ${fmt(point.fresh)} / ${fmt(point.total)}、產品類 ${point.productShare === null ? '量不到' : `${point.productShare}%`}、必修 ${fmt(point.requiredFixes)}、CI 首讀 ${point.ciFirst ?? '量不到'}${point.ciRounds === null ? '' : `(到綠 ${point.ciRounds} 輪)`}`).join(' → '))
+      merges.trend.map((point) => `${point.id} ${fmt(point.fresh)} / ${fmt(point.total)}、產品類 ${point.productShare === null ? '量不到' : `${point.productShare}%`}、必修 ${fmt(point.requiredFixes)}、CI 首讀 ${point.ciFirst ?? '量不到'}${point.ciRounds === null ? '' : `(到綠 ${point.ciRounds} 輪)`}${point.ciMachine === null ? '' : `、CI 機器 ${point.ciMachine} 分${point.ciSameJobsDelta === null ? '' : `(同 job 比合回前 ${point.ciSameJobsDelta >= 0 ? '+' : ''}${point.ciSameJobsDelta})`}`}`).join(' → '))
   }
   lines.push(...formatCheckLedgerLines(health?.checkLedger, health))
   lines.push(...formatAdapterFailureLines(health?.adapterFailures), ...formatConsumerReportLines(health?.consumerReports), ...formatUserFollowupLines(health?.userFollowups))
   lines.push(...formatContextCostLines(health?.contextCost), ...formatMainFolderLagLines(health?.mainFolderLag))
-  lines.push(...formatCiCostLines(health?.ciCost), ...formatHookLatencyLines(health?.hookLatency), ...formatCiRedUnreadLines(health?.ciRedUnread))
+  lines.push(...formatCiCostLines(health?.ciCost), ...formatVerdictLines(health?.verdicts), ...formatHookLatencyLines(health?.hookLatency), ...formatCiRedUnreadLines(health?.ciRedUnread))
   const findings = Array.isArray(health?.findings) ? health.findings : null
   if (!findings) lines.push('   🚫 發現清單:沒有讀回 —— release:auto 不合併(證明不了每一項發現都有人點名)')
   else {
@@ -1043,8 +1047,8 @@ const perPageOf = (path) => Number(/[?&]per_page=(\d+)/.exec(path)?.[1]) || JOBS
  * 原樣回第一頁,呼叫端照 total_count 判不完整(讀不到 ≠ 讀全了)。合併依 job id 去重。回與 paths 同序的 { ok, code, text }。
  * BL-531:讀完之後仍讀不到(HTTP 不是 2xx)或不完整的那幾筆,整筆(含翻頁)再讀一次 —— 0.1.0-beta.164 #198 那一輪的
  * defense-health/unmeasured/overlap 是當下某幾筆讀取失敗(隔天以同一窗、同一批 run 重讀全部讀全:不是翻頁、不是第 2 次嘗試、
- * 也不是還在跑),當時 curlGitHubParallel 只重試連線層失敗(HTTP 0),HTTP 403 / 5xx 一次就定論(0.1.0-beta.167 起它對 403 / 429 / 5xx
- * 會等一次、同一個網址再讀一次)。這裡的再讀另外改用小一點的頁(JOBS_API_RETRY_PAGE:實測有 run 的 per_page=100 固定回 5xx、
+ * 也不是還在跑),當時 curlGitHubParallel 只重試連線層失敗(HTTP 0),HTTP 403 / 5xx 一次就定論(0.1.0-beta.167 起它照 GitHub 官方做法:
+ * 限流的 403 / 429 照 retry-after 或至少等一分鐘、5xx 1 / 4 / 9 秒退避,同一個網址再讀;權限 403 不再讀)。這裡的再讀另外改用小一點的頁(JOBS_API_RETRY_PAGE:實測有 run 的 per_page=100 固定回 5xx、
  * per_page=50 讀得到 —— 同一個網址再讀不會好),也接「讀到了但不完整」。再讀仍不行 → 照實回,由 jobListProblem 指名。
  */
 export function readJobPages(paths, githubBatch, { retries = 1 } = {}) {
@@ -1141,7 +1145,7 @@ function readOverlap({ historyError, history, scheduleFiles, ciWorkflowFile, rea
  * readBacklog() → items 陣列或 null;deepAuditLastAt() → Date 或 null;workflowRunFiles = on: workflow_run 的 workflow 檔名。
  * 篩選寫在網址上 ≠ 回來的就是那種東西(GitHub 對不認得的參數靜默忽略):每一筆都拿自己的欄位對一次篩選,對不上 = 量不到。
  */
-export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readAdapterFailures, readMainFolder = null, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, readCiDocsAt = null, readHookLatencyReading = null, componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), now = new Date() }) {
+export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readAdapterFailures, readMainFolder = null, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, readCiDocsAt = null, readHookLatencyReading = null, readVerdicts = () => JSON.parse(readFileSync(join(REPO_ROOT, DEFENSE_VERDICTS_FILE), 'utf8')), componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), now = new Date() }) {
   const backlogItems = (() => { try { return readBacklog() } catch { return null } })()
   const health = { schedules: monitors ? escalateScheduledMonitors({ monitors, backlogItems }) : null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
   const base = `repos/${repository}/actions/workflows`
@@ -1317,6 +1321,15 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   health.checkTotal = readCheckTotal({ git, tags: tagDates, ciWorkflowFile })
   // BL-526 ①:CI 各檢查的成本(main 最近幾輪跑完的 CI;擋下次數 = 上面零捕獲那一份,同一次讀回)
   try { health.ciCost = readCiCost({ repository, ciWorkflowFile, githubBatch, git, catches: health.zeroCatch, readCiDocsAt }) } catch (error) { health.ciCost = { ok: false, reason: error instanceof Error ? error.message : String(error) } }
+  // S4(BL-490 (1)):/knowledge-prune 判過「留」、被判的那一段定義也沒變的候選不再列(零捕獲 / 檢查重疊 / CI 貴又零捕獲;判定紀錄 DEFENSE_VERDICTS_FILE)
+  {
+    let record = null
+    let recordError = null
+    try { record = readVerdicts() } catch (error) { recordError = error instanceof Error ? error.message : String(error) }
+    let headDoc = null
+    try { headDoc = readWorkflowDoc(ciWorkflowFile) ?? null } catch { headDoc = null }
+    Object.assign(health, applyDefenseVerdicts({ zeroCatch: health.zeroCatch, overlap: health.overlap, ciCost: health.ciCost }, { record, recordError, doc: headDoc }))
+  }
   // BL-526 ②:hook 延遲(本機對話紀錄;注入才讀 —— release-orchestrator 注入,單元測試不碰本機紀錄)
   if (readHookLatencyReading) { try { health.hookLatency = readHookLatencyReading() } catch (error) { health.hookLatency = { ok: false, reason: error instanceof Error ? error.message : String(error) } } }
   // BL-538:這條分支最新一次推送的 CI 有沒有人讀到終局
@@ -1860,6 +1873,258 @@ export function readCiCost({ repository, ciWorkflowFile = 'ci.yml', githubBatch,
 }
 
 /**
+ * 合回點的 CI 成本(0.1.0-beta.167 S5;work-process.md「合回點」每個合回點記一次實測 —— 寫入者 scripts/tools/agent-token-readback.mjs --record,
+ * 讀者 classifyMergePoints 的趨勢與各包規劃):這個合回點讀回的那一輪 CI(--ci-run)每個 job 的機器分鐘。跟 readCiCost 同一支 ciJobCost 算
+ *(job 鍵、matrix 各格合成一個、略過 skipped 與彙整 job 都同一套),只是那一輪是這條分支的 PR CI、不是 main;擋下次數不讀(catches null)。
+ * I/O(githubBatch / git 注入)。回 { ok: true, cost(ciJobCost 的結果), headSha, jobs(GitHub jobs[],本機對 CI 秒數用), doc } 或 { ok: false, reason }。
+ */
+export function readRunJobCost({ repository, runId, githubBatch, git, ciWorkflowFile = 'ci.yml', readCiDocsAt = null }) {
+  if (!/^\d+$/.test(String(runId ?? ''))) return { ok: false, reason: `run id「${runId ?? ''}」不是數字` }
+  const runResponse = githubBatch([`repos/${repository}/actions/runs/${runId}`])[0]
+  const run = runResponse?.ok ? parseJson(runResponse) : null
+  if (!run || String(run.id) !== String(runId)) return { ok: false, reason: `讀不到 run ${runId}(HTTP ${runResponse?.code ?? '?'})` }
+  if (lower(run.status) !== 'completed') return { ok: false, reason: `run ${runId} 還沒跑完(${run.status ?? '?'})—— 跑完才有每個 job 的起訖時間` }
+  const page = readJobPages([`repos/${repository}/actions/runs/${runId}/jobs?filter=latest&per_page=100`], githubBatch)[0]
+  const problem = jobListProblem(page, runId)
+  if (problem) return { ok: false, reason: describeUnreadJobLists([{ runId, problem }], ' 合回點 CI ') }
+  const jobs = parseJson(page).jobs
+  const sha = String(run.head_sha ?? '')
+  let docs
+  try { docs = readCiDocsAt ? readCiDocsAt([sha]) : readCiDocsAtSha({ shas: [sha], git, githubBatch, repository, file: ciWorkflowFile }) } catch { docs = new Map() }
+  const doc = docs.get(sha)
+  if (!doc?.jobs) return { ok: false, reason: `run ${runId} 那一版(${sha.slice(0, 12) || '?'})的 ${ciWorkflowFile} 讀不到,job 鍵還原不了` }
+  const cost = ciJobCost({ runs: [{ id: run.id, headSha: sha, jobs, doc }], catches: null })
+  return cost.ok ? { ok: true, cost, headSha: sha, jobs, doc } : { ok: false, reason: cost.reason }
+}
+
+const roundMinutes = (value) => (Number.isFinite(value) ? Math.round(value * 100) / 100 : null)
+
+/**
+ * ciJobCost 的結果 → 合回點紀錄裡的一份讀數(純函式):各 job 鍵的機器分鐘(rows,不含彙整與路由 job)、整輪牆鐘與機器分鐘(含彙整 job;
+ * 幾輪 = 各取中位數,同 ciJobCost)。basis = 'merge-point-run'(這個合回點讀回的那一輪)/ 'main-median'(main 最近綠的幾輪中位數)。量不到 → null。
+ */
+export function ciCostSnapshot(cost, { basis, runIds = [] } = {}) {
+  if (!cost?.ok || !Array.isArray(cost.rows)) return null
+  const ids = runIds.length ? runIds : (cost.runs || []).map((run) => run.id)
+  return {
+    basis, runIds: ids.map(String), wallMinutes: roundMinutes(cost.wallMinutes), machineMinutes: roundMinutes(cost.machineMinutes),
+    jobs: Object.fromEntries([...cost.rows].sort((a, b) => a.key.localeCompare(b.key)).map((row) => [row.key, roundMinutes(row.machineMinutes)])),
+  }
+}
+
+/**
+ * 合回前後每個 job 的機器分鐘(純函式)。before / after = ciCostSnapshot 的形狀。一邊沒跑的 job(草稿 PR 依改動選 job,合回前後跑的那一組
+ * 不一定相同)delta 記 null、另計 onlyBefore / onlyAfter —— 這時整輪合計的差混了「跑了哪些 job」,只看兩邊都跑的 job 那幾列(sameJobs*)。
+ * 排序 = |delta| 大到小,null 在後。任一邊 null → null(量不到,不當成沒變)。
+ */
+export function ciCostDelta(before, after) {
+  if (!before?.jobs || !after?.jobs) return null
+  const keys = [...new Set([...Object.keys(before.jobs), ...Object.keys(after.jobs)])]
+  const jobs = keys.map((key) => {
+    const from = Number.isFinite(before.jobs[key]) ? before.jobs[key] : null
+    const to = Number.isFinite(after.jobs[key]) ? after.jobs[key] : null
+    return { key, before: from, after: to, delta: from === null || to === null ? null : roundMinutes(to - from) }
+  }).sort((a, b) => (a.delta === null) - (b.delta === null) || Math.abs(b.delta ?? 0) - Math.abs(a.delta ?? 0) || a.key.localeCompare(b.key))
+  const both = jobs.filter((row) => row.delta !== null)
+  const sum = (pick) => roundMinutes(both.reduce((total, row) => total + pick(row), 0))
+  return {
+    sameJobs: both.length, sameJobsBefore: sum((row) => row.before), sameJobsAfter: sum((row) => row.after), sameJobsDelta: sum((row) => row.delta),
+    onlyBefore: jobs.filter((row) => row.after === null).map((row) => row.key), onlyAfter: jobs.filter((row) => row.before === null).map((row) => row.key),
+    wallMinutes: Number.isFinite(before.wallMinutes) && Number.isFinite(after.wallMinutes) ? roundMinutes(after.wallMinutes - before.wallMinutes) : null,
+    jobs,
+  }
+}
+
+/**
+ * 本機與 CI 同一步的秒數(純函式;0.1.0-beta.167 S5「本機和 CI 的牆鐘比較」)。stepSeconds = 本機檢查收據的 stepSeconds
+ *(ci-steps-for-changes --run;SKIP 不列);jobs = 那一輪 CI 的 GitHub jobs[](帶 steps[]);doc = 那一版 ci.yml。配對鍵 = job 鍵 + 步驟名。
+ * CI 那一步 matrix 各格相加、記格數:分片的 job 本機一次跑全部(對的是相加);不是分片的 matrix 相加會高估 CI,看 cells。
+ * CI 那一步 skipped 或沒有起訖時間不算。只比兩邊都有的步;一邊才有的只記數量。ratio = 本機秒數 ÷ CI 秒數(兩邊都有的那幾步合計)。
+ */
+export function localVsCiSteps({ stepSeconds, jobs, doc, top = 10 }) {
+  if (!Array.isArray(stepSeconds)) return null
+  const keyOf = ciJobKeys(doc)
+  if (!keyOf || !Array.isArray(jobs)) return null
+  const pair = (job, step) => `${job}${STEP_SEPARATOR}${step}`
+  const ci = new Map()
+  for (const job of jobs) {
+    const key = keyOf(job.name)
+    if (!key) continue
+    for (const step of job.steps || []) {
+      const started = Date.parse(step.started_at || '')
+      const completed = Date.parse(step.completed_at || '')
+      if (lower(step.conclusion) === 'skipped' || !Number.isFinite(started) || !Number.isFinite(completed) || completed < started) continue
+      const id = pair(key, step.name)
+      const tally = ci.get(id) ?? { seconds: 0, cells: 0 }
+      tally.seconds += (completed - started) / 1000
+      tally.cells += 1
+      ci.set(id, tally)
+    }
+  }
+  const local = new Map()
+  for (const row of stepSeconds) if (Number.isFinite(row?.seconds)) local.set(pair(row.job, row.step), (local.get(pair(row.job, row.step)) ?? 0) + row.seconds)
+  const steps = [...local].filter(([id]) => ci.has(id)).map(([id, seconds]) => {
+    const at = id.indexOf(STEP_SEPARATOR)
+    return { job: id.slice(0, at), step: id.slice(at + STEP_SEPARATOR.length), local: Math.round(seconds * 10) / 10, ci: Math.round(ci.get(id).seconds * 10) / 10, cells: ci.get(id).cells }
+  }).sort((a, b) => b.ci - a.ci || a.job.localeCompare(b.job) || a.step.localeCompare(b.step))
+  const localSeconds = Math.round(steps.reduce((sum, row) => sum + row.local, 0) * 10) / 10
+  const ciSeconds = Math.round(steps.reduce((sum, row) => sum + row.ci, 0) * 10) / 10
+  return {
+    matched: steps.length, localSeconds, ciSeconds, ratio: ciSeconds > 0 ? Math.round((localSeconds / ciSeconds) * 100) / 100 : null,
+    onlyLocal: [...local.keys()].filter((id) => !ci.has(id)).length, onlyCi: [...ci.keys()].filter((id) => !local.has(id)).length,
+    localTotalSeconds: Math.round(stepSeconds.reduce((sum, row) => sum + (Number.isFinite(row?.seconds) ? row.seconds : 0), 0) * 10) / 10,
+    steps: steps.slice(0, top),
+  }
+}
+
+/**
+ * 判定紀錄(S4;BL-490 (1)):/knowledge-prune 判完一個候選記一列,防線健康只把**沒判過**、或**判過之後被判的那一段定義變了**的
+ * 列成發現(仿 skillLastRun:判完有地方記,判定一直有效到被判的東西變了)。三種候選,鍵與發現的鍵同一個字串:
+ *   ci-cost   —— 貴又零捕獲的 CI job(ciJobCost due;鍵 = ci.yml 的 job 鍵;定義 = 那個 job 整段:名字、matrix、每一步);
+ *   zero-catch —— 零捕獲退場候選的步驟(zeroCatchSteps candidates;鍵 = job 鍵 › 步驟名;定義 = 那一步整段:run / uses / with / env / if);
+ *   overlap   —— 檢查重疊候選的 A 步驟(overlapVerdict candidates 的 a;鍵 = job 顯示名去後綴 › 步驟名,同 defense-health/overlap/<鍵>;定義同上)。
+ * 一列 = { kind, key, verdict: keep / merge / retire, reason, window: { prs, runs }(判定時的窗), commit(判定時 HEAD,40 碼),
+ *   fingerprint(判定時那一段定義的雜湊前 16 碼,verdictFingerprint), at }。
+ * 寫入者只有 `node scripts/lib/defense-health.mjs --record-verdict=<ci-cost|zero-catch|overlap> --key=<鍵> --verdict=<keep|merge|retire> --reason=<理由> --prs=<n> --runs=<n>`
+ *(commit 與 fingerprint 由程式算,不手填;定義在現在的 ci.yml 找不到 → 不寫)。同一個鍵多列 → 最後一列算。只有 keep 會讓候選不再列:
+ * merge / retire 判了要做,那一段還在且沒變 = 還沒做,照列。紀錄讀不到或形狀錯、現在的 ci.yml 讀不到 → 一列都不拿掉(讀不到 ≠ 都判過)。
+ */
+export const DEFENSE_VERDICTS_FILE = 'governance/defense-verdicts/verdicts.json'
+export const DEFENSE_VERDICT_KINDS = ['ci-cost', 'zero-catch', 'overlap']
+export const DEFENSE_VERDICT_VALUES = ['keep', 'merge', 'retire']
+
+const canonicalJson = (value) => (Array.isArray(value) ? `[${value.map(canonicalJson).join(',')}]`
+  : value && typeof value === 'object' ? `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(',')}}`
+    : JSON.stringify(value ?? null))
+const shortHash = (value) => createHash('sha256').update(canonicalJson(value)).digest('hex').slice(0, 16)
+
+/** 一個 CI job 在 ci.yml(已 parse)的整段定義 → 雜湊前 16 碼(純函式;鍵順序不影響)。job 不在 → null。 */
+export function ciJobFingerprint(doc, key) {
+  const job = doc?.jobs?.[key]
+  return job && typeof job === 'object' ? shortHash(job) : null
+}
+
+/** 步驟鍵(job 鍵或 job 顯示名去後綴 › 步驟名)→ 現在 ci.yml 裡那一步(純函式)。對不到 → null。 */
+function stepOfKey(doc, key) {
+  const jobs = doc?.jobs && typeof doc.jobs === 'object' ? doc.jobs : null
+  if (!jobs) return null
+  const keyOf = ciJobKeys(doc)
+  for (let at = key.indexOf(STEP_SEPARATOR); at >= 0; at = key.indexOf(STEP_SEPARATOR, at + 1)) {
+    const jobPart = key.slice(0, at)
+    const stepName = key.slice(at + STEP_SEPARATOR.length)
+    const jobKey = Object.hasOwn(jobs, jobPart) ? jobPart : keyOf?.(jobPart)
+    const step = jobKey && Array.isArray(jobs[jobKey]?.steps) ? jobs[jobKey].steps.find((item) => item?.name === stepName) : null
+    if (step) return { jobKey, step }
+  }
+  return null
+}
+
+/** 判定那一段定義的雜湊(純函式):ci-cost = 整個 job;zero-catch / overlap = 那一步(連同它屬於哪個 job 鍵)。對不到 → null。 */
+export function verdictFingerprint(kind, doc, key) {
+  if (kind === 'ci-cost') return ciJobFingerprint(doc, key)
+  const found = stepOfKey(doc, String(key ?? ''))
+  return found ? shortHash({ job: found.jobKey, step: found.step }) : null
+}
+
+/** 判定紀錄的形狀問題(純函式;寫入前與讀者共用)。空陣列 = 對。 */
+export function verdictRecordProblems(record) {
+  if (!record || typeof record !== 'object' || record.schemaVersion !== 1 || !Array.isArray(record.verdicts)) return ['不是 { schemaVersion: 1, verdicts: [] }']
+  const errors = []
+  record.verdicts.forEach((row, index) => {
+    const where = `verdicts[${index}]`
+    if (!DEFENSE_VERDICT_KINDS.includes(row?.kind)) errors.push(`${where}.kind 要是 ${DEFENSE_VERDICT_KINDS.join(' / ')}`)
+    if (typeof row?.key !== 'string' || !row.key) errors.push(`${where}.key 要是非空字串(與發現的鍵同一個字串)`)
+    if (!DEFENSE_VERDICT_VALUES.includes(row?.verdict)) errors.push(`${where}.verdict 要是 ${DEFENSE_VERDICT_VALUES.join(' / ')}`)
+    if (typeof row?.reason !== 'string' || !row.reason.trim()) errors.push(`${where}.reason 要寫理由`)
+    if (!(Number.isInteger(row?.window?.prs) && row.window.prs >= 0 && Number.isInteger(row?.window?.runs) && row.window.runs >= 0)) errors.push(`${where}.window 要是 { prs, runs }(判定時的窗)`)
+    if (!/^[0-9a-f]{40}$/.test(String(row?.commit ?? ''))) errors.push(`${where}.commit 要是 40 碼(判定時 HEAD)`)
+    if (!/^[0-9a-f]{16}$/.test(String(row?.fingerprint ?? ''))) errors.push(`${where}.fingerprint 要是 16 碼(verdictFingerprint)`)
+    if (Number.isNaN(Date.parse(row?.at))) errors.push(`${where}.at 不是時間`)
+  })
+  return errors
+}
+
+/**
+ * 一批候選鍵 × 判定紀錄(純函式):due = 還要列的(沒判過 / 判過但定義變了 / 判 merge、retire 還沒做);judged = 判 keep 且定義沒變的
+ *(帶那一列);stale = 判過但還要列的那幾個為什麼。紀錄或 ci.yml 讀不到 → ok: false、全部照列。
+ */
+export function judgeByVerdicts(keys, { kind, record, recordError = null, doc }) {
+  const all = [...keys]
+  const problems = recordError ? [recordError] : verdictRecordProblems(record)
+  if (problems.length) return { ok: false, reason: `${DEFENSE_VERDICTS_FILE} 讀不到或形狀錯:${problems.slice(0, 3).join(';')}`, due: all, judged: [], stale: {} }
+  if (!doc?.jobs) return { ok: false, reason: '現在的 ci.yml 讀不到,判不了被判的定義有沒有變', due: all, judged: [], stale: {} }
+  const latest = new Map()
+  for (const row of record.verdicts) if (row.kind === kind) latest.set(row.key, row)
+  const due = []
+  const judged = []
+  const stale = {}
+  for (const key of all) {
+    const verdict = latest.get(key)
+    if (!verdict) { due.push(key); continue }
+    const now = verdictFingerprint(kind, doc, key)
+    if (verdict.verdict === 'keep' && now === verdict.fingerprint) { judged.push({ key, verdict }); continue }
+    due.push(key)
+    stale[key] = verdict.verdict !== 'keep' ? `判了 ${verdict.verdict},還在${now === verdict.fingerprint ? '、定義沒變(還沒做)' : ''}` : '定義在判定之後變了'
+  }
+  return { ok: true, due, judged, stale }
+}
+
+/**
+ * 三種候選套判定紀錄(純函式;readDefenseHealth 在算發現之前呼叫)。回 { zeroCatch, overlap, ciCost, verdicts }:
+ * 判過 keep 且定義沒變的從 candidates / due 拿掉、記進 verdicts.judged[kind];其餘原樣(ciCost.due 的列帶 staleVerdict 說明)。
+ * 量不到的那一份(ok: false / 不是 measured)不動。
+ */
+export function applyDefenseVerdicts({ zeroCatch, overlap, ciCost }, { record, recordError = null, doc }) {
+  const verdicts = { ok: true, reason: null, judged: {}, stale: {} }
+  const take = (kind, keys) => {
+    const result = judgeByVerdicts(keys, { kind, record, recordError, doc })
+    if (!result.ok) { verdicts.ok = false; verdicts.reason = result.reason }
+    if (result.judged.length) verdicts.judged[kind] = result.judged
+    if (Object.keys(result.stale).length) verdicts.stale[kind] = result.stale
+    return result
+  }
+  const out = { zeroCatch, overlap, ciCost, verdicts }
+  if (zeroCatch?.ok && Array.isArray(zeroCatch.candidates)) out.zeroCatch = { ...zeroCatch, candidates: take('zero-catch', zeroCatch.candidates).due }
+  if (overlap?.state === 'measured' && Array.isArray(overlap.candidates)) {
+    const keep = new Set(take('overlap', [...new Set(overlap.candidates.map((pair) => pair.a))]).due)
+    out.overlap = { ...overlap, candidates: overlap.candidates.filter((pair) => keep.has(pair.a)) }
+  }
+  if (ciCost?.ok && Array.isArray(ciCost.due)) {
+    const result = take('ci-cost', ciCost.due.map((row) => row.key))
+    const keep = new Set(result.due)
+    out.ciCost = { ...ciCost, due: ciCost.due.filter((row) => keep.has(row.key)).map((row) => (result.stale[row.key] ? { ...row, staleVerdict: result.stale[row.key] } : row)) }
+  }
+  return out
+}
+
+/** 判定紀錄那一行(release:status 防線健康;純函式)。 */
+export function formatVerdictLines(verdicts) {
+  if (!verdicts) return []
+  if (!verdicts.ok) return [`   ⚠️ 判定紀錄(BL-490 (1)):量不到(${verdicts.reason})—— 零捕獲 / 檢查重疊 / CI 貴又零捕獲的候選照全部列`]
+  const label = { 'ci-cost': 'CI 貴又零捕獲', 'zero-catch': '零捕獲', overlap: '檢查重疊' }
+  const judged = Object.entries(verdicts.judged).map(([kind, rows]) => `${label[kind]} ${rows.length} 個(${rows.slice(0, 3).map((row) => row.key).join('、')}${rows.length > 3 ? ' …' : ''})`)
+  const stale = Object.entries(verdicts.stale).map(([kind, rows]) => `${label[kind]} ${Object.keys(rows).length} 個(${Object.entries(rows).slice(0, 3).map(([key, why]) => `${key}:${why}`).join('、')})`)
+  return [`   ⓘ 判定紀錄(BL-490 (1),${DEFENSE_VERDICTS_FILE}):判過留下、定義沒變而不再列 —— ${judged.length ? judged.join(';') : '0 個'}${stale.length ? `;判過但照列 —— ${stale.join(';')}` : ''};判完記一列:node scripts/lib/defense-health.mjs --record-verdict=<ci-cost|zero-catch|overlap> --key=<鍵> --verdict=<keep|merge|retire> --reason=<理由> --prs=<n> --runs=<n>(DS repo 專用)`]
+}
+
+/** 記一列判定(CLI --record-verdict 用;I/O)。回寫入的那一列。 */
+export function recordDefenseVerdict({ repoRoot, kind, key, verdict, reason, prs, runs, git, readDoc, now = new Date() }) {
+  if (!DEFENSE_VERDICT_KINDS.includes(kind)) throw new Error(`--record-verdict 要是 ${DEFENSE_VERDICT_KINDS.join(' / ')}`)
+  const head = git(['rev-parse', 'HEAD'])
+  const commit = head?.ok ? head.stdout.trim() : ''
+  const fingerprint = verdictFingerprint(kind, readDoc(), key)
+  if (!fingerprint) throw new Error(`現在的 ci.yml 找不到「${key}」(${kind === 'ci-cost' ? 'job 鍵' : 'job › 步驟'})—— 判定要記在現在還在的那一段上`)
+  const file = join(repoRoot, DEFENSE_VERDICTS_FILE)
+  const record = JSON.parse(readFileSync(file, 'utf8'))
+  const row = { kind, key, verdict, reason: String(reason ?? '').trim(), window: { prs: Number(prs), runs: Number(runs) }, commit, fingerprint, at: now.toISOString() }
+  const next = { ...record, verdicts: [...(record.verdicts || []), row] }
+  const errors = verdictRecordProblems(next)
+  if (errors.length) throw new Error(`判定紀錄不寫:${errors.join(';')}`)
+  writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`)
+  return row
+}
+
+/**
  * 三個讀數 → 防線健康的發現(純函式;defenseFindings 收,沒有未結待辦點名 → 合併前停)。欄位沒有(沒讀)= 不出發現;讀了量不到 = unmeasured。
  *   ci-cost:貴又零捕獲(ciJobCost due;一個鍵、明細列 job,同 zero-catch —— 判「留」之後怎麼記是 BL-490 的結構缺口,不另開鍵);hook-latency/<群組>:比基準慢 regressionRatio 倍以上;hook-latency 樣本不足的群組 = unmeasured/hook-latency/<群組>;
  *   ci-red-unread/<run id>:這條分支最新一次推送的 CI 紅了沒人讀(ciRedUnread)。鍵不帶讀數(BL-348:帶數字的鍵每次讀數一變就要重登記)。
@@ -1910,7 +2175,7 @@ export function formatCiCostLines(cost) {
     (cost.catchesUnmeasured ? `擋下次數量不到(${cost.catchesUnmeasured}),貴又零捕獲判不了` : `貴又零捕獲(機器分鐘在中位數 ${m(cost.medianMachineMinutes)} 分以上、擋下 0 次、跑完至少 ${cost.minOpportunities} 次)${cost.due.length} 個 job`) +
     (cost.due.length ? ' —— 交 /knowledge-prune D6 判:退場、合併,或改每晚跑(只限判定不必擋合併的,漏網代價:最晚隔天才知道);判定必要的只准加速、不准降級(D6)' : '')]
   lines.push('      依牆鐘影響排序(離最長路徑近 → 排隊久 → 機器分鐘多):' + cost.rows.slice(0, 8).map((row) => `${row.key}${row.cells > 1 ? `(${row.cells} 格)` : ''} 機器 ${m(row.machineMinutes)} / 排隊 ${m(row.queueMinutes)} / 離最長路徑 ${m(row.slackMinutes)} 分${row.criticalRuns ? `(${row.criticalRuns} 輪是最長)` : ''} / 擋下 ${row.caught ?? '量不到'}${row.due ? ' 到期' : ''}`).join(';'))
-  for (const row of cost.due.slice(0, 8)) lines.push(`      🔴 ${row.key}:機器 ${m(row.machineMinutes)} 分 / 排隊 ${m(row.queueMinutes)} 分 / 離最長路徑 ${m(row.slackMinutes)} 分;最近 ${ZERO_CATCH_WINDOW_PRS} 個 PR 跑完 ${row.opportunities} 次、擋下 0 次`)
+  for (const row of cost.due.slice(0, 8)) lines.push(`      🔴 ${row.key}${row.staleVerdict ? `(判過:${row.staleVerdict})` : ''}:機器 ${m(row.machineMinutes)} 分 / 排隊 ${m(row.queueMinutes)} 分 / 離最長路徑 ${m(row.slackMinutes)} 分;最近 ${ZERO_CATCH_WINDOW_PRS} 個 PR 跑完 ${row.opportunities} 次、擋下 0 次`)
   return lines
 }
 
@@ -2118,8 +2383,21 @@ const invokedDirectly = (() => {
   try { return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)) } catch { return false }
 })()
 if (invokedDirectly) {
-  const flag = process.argv.slice(2).find((arg) => arg.startsWith('--record-run='))
-  if (!flag) { console.error('用法:node scripts/lib/defense-health.mjs --record-run=<技能名>(例:governance-health)'); process.exit(2) }
+  const argv = process.argv.slice(2)
+  const value = (name) => argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3)
+  if (value('record-verdict') !== undefined) {
+    try {
+      const row = recordDefenseVerdict({
+        repoRoot: process.cwd(), kind: value('record-verdict'), key: value('key'), verdict: value('verdict'), reason: value('reason'), prs: value('prs'), runs: value('runs'),
+        git: (args) => { const result = spawnSync('git', args, { encoding: 'utf8' }); return { ok: result.status === 0, stdout: result.stdout || '' } },
+        readDoc: () => readWorkflowYaml('ci.yml'),
+      })
+      console.log(`✓ 已記判定:${row.kind} ${row.key} = ${row.verdict}(定義雜湊 ${row.fingerprint},判定時 HEAD ${row.commit.slice(0, 8)})→ ${DEFENSE_VERDICTS_FILE}`)
+      process.exit(0)
+    } catch (error) { console.error(`✗ ${error.message}`); process.exit(1) }
+  }
+  const flag = argv.find((arg) => arg.startsWith('--record-run='))
+  if (!flag) { console.error('用法:node scripts/lib/defense-health.mjs --record-run=<技能名>(例:governance-health)|--record-verdict=<ci-cost|zero-catch|overlap> --key=<鍵> --verdict=<keep|merge|retire> --reason=<理由> --prs=<n> --runs=<n>'); process.exit(2) }
   recordSkillRun({ repoRoot: process.cwd(), skill: flag.slice('--record-run='.length) })
     .then((file) => console.log(`✓ 已記錄執行:${file}`))
     .catch((error) => { console.error(`✗ 記錄失敗:${error.message}`); process.exit(1) })
