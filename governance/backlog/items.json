@@ -20381,6 +20381,59 @@
         "2026-12-15 0.1.0-beta.165 發版前 release:status(pkg/b163 d2ff2220 工作樹,合回點 165-mp1 記帳後)發現:結束前檢查 [M12] 連續 2 版有出手、零真擋(0.1.0-beta.164 擋 3 次;0.1.0-beta.165 擋 1 次,只改說法 1、補了東西 0、別的工具 0、沒回覆 0;花費 2,348;樣本不足 10 次,只改說法過半那條不判)。M12 在 failure-class-registry.json stopChecks 標 judges: deliverable。價值閘 ②:沒有未結待辦點名 → release:auto 合併前停(scripts/lib/defense-health.mjs checkLedger)。排 0.1.0-beta.166(檢查的檢查整包;表格版改為 167)。"
       ],
       "verifiedAt": "17543fe99"
+    },
+    {
+      "id": "BL-544",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "in-progress",
+      "valueGate": "③",
+      "rootCause": "shared-install-verification-assumes-design-system-template-role",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-consumer"
+      },
+      "title": "共用安裝驗證(BL-514)對產品角色兩條誤判:③ 要 init 套件出現在建出 repo 的鎖檔(產品的 init 只複製檔案,建出的 repo 不依賴它)、④ 只比鎖檔字面網址(產品鎖檔記 registry.npmjs.org,npm 預設 replace-registry-host 改向設定的 registry 下載);workspace 發 @qijenchen/app-examples 0.3.3 兩格實質全過卻被擋(run 49469803608)",
+      "suggestion": "以 0.1.0-beta.165 的 main 開 hotfix 0.1.0-beta.166,只修這兩條與同根的斷言:④ 先照 npm replace-registry-host 預設換算實際下載網址(用安裝鏈同一支 replaceRegistryHost),再照舊逐筆要本格鏡像 200 GET;③ 只放寬「產品角色、init 套件、建出 repo 的 package.json 沒宣告它」一種,改看 npm exec 那一次(發布前鏡像從本機送出候選、發布後 _npx 裡那一份的 integrity = npm 讀回)。產品角色的回歸案例進 DS 自己的 CI(兩面)。發布前把 PR CI 打包出的候選給 TT 跑兩種環境,過了才發(擁有者要求 (a))。",
+      "source": [
+        {
+          "date": "2026-12-15",
+          "quote": "TT 那個 session 有 hotfix要你做，因為你上一次發版太白痴了",
+          "ref": "user,0.1.0-beta.166 協調者 session ad1ba21e(經 hotfix 任務說明 tmp/wip-2026-11-25-backup/notes/HOTFIX-0.1.0-beta.166-BRIEF.md 逐字轉錄)"
+        },
+        {
+          "date": "2026-12-15",
+          "quote": "**擁有者要求,這次起都照做**:很多設計系統的版本就是為了產品發的,這次卻是設計系統的版本本身有問題,到產品發版最後一步才發現,只好設計系統再發一次。所以:⏎(a) 這個 hotfix 發布前,先把候選版(artifact + sha512)給我;我用它對真的 app-examples 0.3.3 打包檔跑兩種環境的共用安裝驗證(約 25 分鐘),過了再發布。⏎(c) 在這個 hotfix 一起加產品角色的回歸案例(init 只複製檔案、建出的 repo 不依賴 init 套件;鎖檔寫 registry.npmjs.org),之後改共用安裝驗證時,設計系統自己的 CI 就會抓到。",
+          "ref": "TT(workspace 產品 session)交接文件 ajenchen/workspace PR #125 分支 claude/handover-0.3.3-blocked-1797314015 docs/platform/briefs/2026-12-15-round19-handover.md「要跟設計系統說的」第 1 點(轉述擁有者 2026-12-15 的要求)"
+        }
+      ],
+      "evidence": [
+        "回報:workspace 發版 run 49469803608(@qijenchen/app-examples 0.3.3)兩格 https-auth / http-closed 的 init、setup:all、治理檢查、typecheck、lint、build、Storybook(https-auth 另有 audit:a11y)全過,只紅在 ③「鎖檔沒有 node_modules/@qijenchen/app-examples」與 ④「鎖檔有 431 筆 resolved 不在鏡像網址底下」;兩支檔被產品 governance/lock.json 鎖住、發版閘 GOV-NPM-PUBLISH-001 不能繞,產品端補不了。TT 在 workspace PR #125 留言(2026-12-15T06:07:01Z):同一個 0.3.3 打包檔套上修法後兩格 exit 0。",
+        "查證(v0.1.0-beta.165 = 375164f8):scripts/lib/registry-install-verification.mjs:463 `if (!entry.resolved.startsWith(registry))` 比字面網址;scripts/lib/registry-install-runner.mjs:704 `if (!entry) { if (item.required) cell.fail(…鎖檔沒有 node_modules/…)`,產品的 required = init 套件(:1137);:714 設計系統 tarball 路徑也從字面網址切出。",
+        "根因(M12 三問 / M37):要保證的是「候選經這個 registry 送出」「每一筆都經這個 registry 下載」;判斷式拿的是「init 套件在建出 repo 的鎖檔」「鎖檔字面網址在鏡像底下」—— 被驗的是設計系統範本時兩者剛好一起成立(範本依賴 init 套件、鎖檔在鏡像後面新建),產品(init 只複製檔案、附在官方網路建的鎖檔)就分開。npm 行為以原始碼與實跑確認:npm 11 @npmcli/arborist reify.js #registryResolved(replace-registry-host 預設 npmjs → registry.npmjs.org);libnpmexec 把 npm exec 的套件裝在 <快取>/_npx/<雜湊>/ 並寫 package-lock.json;2026-12-15 本機 npm 11.9.0 對 fake-npm-mirror 實跑兩項都成立。",
+        "修法與回歸案例:pkg/hotfix-166 —— registryDownloadPath / candidateLockRole / npxInstalledEntry(純函式 + 判定表)、assertLockThroughRegistry 匯出給 scripts/tests/lib/test-registry-install-verification.mjs 以設計系統與產品兩種角色的夾具兩面跑(ci.yml 已跑這支)。改前對照:0.1.0-beta.165 的 scripts/lib 只加 export 跑同一批產品角色案例 → 3 題紅、訊息與 run 49469803608 相同,設計系統角色綠;改後 19/19 綠。"
+      ],
+      "verifiedAt": "375164f8",
+      "verifyCmd": "node --test scripts/tests/lib/test-registry-install-verification.mjs"
+    },
+    {
+      "id": "BL-545",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "ds-release-awaited-by-product-not-verified-by-product-before-publish",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-consumer"
+      },
+      "title": "產品在等的設計系統版本:發布前先把候選版給產品,產品照它要用的方式跑過發版那一步(發版要跑的檢查),過了才發(擁有者要求 (b);0.1.0-beta.166 這一版手動照做,發版流程還沒有這一步)",
+      "suggestion": "先把「這一版有沒有產品在等」接上機器讀得到的來源(例:帳本這一節的 backlog 對到 consumer-report 項),有的話 release:status 的 pr-checks 列出「產品候選驗證」要附的證據(候選 run id、artifact、sha512、產品回報的兩格結果),release:auto 合併前缺就停。AGENTS.md「# Git / release canonical」寫明 preview-canary 只在明確要求時才是附加驗證、不得進標準五步的 blocking graph —— 這裡是擁有者明確要求、而且只在有產品在等的版本才生效,要寫清這個分界再改 infra/governance/release-workflow.json。產品端怎麼跑(兩種環境、把候選版的三支檔蓋進產品 scripts/)寫在 TT 交接文件「之後怎麼防」第 1 點,DS 這邊只負責給候選與等結果。",
+      "evidence": [
+        "原話(TT 轉述擁有者,TT(workspace 產品 session)交接文件 ajenchen/workspace PR #125 分支 claude/handover-0.3.3-blocked-1797314015 docs/platform/briefs/2026-12-15-round19-handover.md「要跟設計系統說的」第 1 點(轉述擁有者 2026-12-15 的要求)):「**擁有者要求,這次起都照做**:很多設計系統的版本就是為了產品發的,這次卻是設計系統的版本本身有問題,到產品發版最後一步才發現,只好設計系統再發一次。所以:⏎(b) 之後凡是產品在等的設計系統版本,都一樣:發布前先給候選版,產品照它要用的方式跑過最後那一步(發版要跑的檢查),過了才發。」",
+        "現況:infra/governance/release-workflow.json 的五步沒有「產品先驗候選」這一步;0.1.0-beta.166(BL-544)由 hotfix session 手動照做 —— PR CI 打包出的候選(run id / artifact / sha512 / 三支檔在候選裡的位置)以 SendMessage 給 TT,等兩格結果再進發版。"
+      ],
+      "verifiedAt": "375164f8"
     }
   ]
 }
