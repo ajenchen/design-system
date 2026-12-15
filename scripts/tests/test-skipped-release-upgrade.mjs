@@ -61,7 +61,7 @@ test('message names the exact next release when known, and never guesses when it
 
 // 退出升級鏈的版本(0.1.0-beta.164:163 的升級程式讀不下 164 出貨的 hook 設定;兩版都已發布,永遠修不好):
 // 下一版直接綁 163(帳本與檢查:test-sync-version-safety.mjs),「下一版」的計算跳過 164 —— 163 的 repo 直接升 165,
-// 不再被叫去先升 164;手上正好是 164 的 repo 沒有一般升級可走,DS 發版第 5 步不派工,訊息指向 reviewed control-plane update。
+// 不再被叫去先升 164;手上正好是 164 的 repo 沒有一般升級可走,DS 發版第 5 步不派工,訊息照實說不能自動升級、兩條可能的路都沒有實證。
 test('withdrawn release: a 163 repo goes straight to the release after 164; 164 is never offered as the next step', () => {
   const tags = ['v0.1.0-beta.165', 'v0.1.0-beta.164', 'v0.1.0-beta.163', 'v0.1.0-beta.162']
   assert.equal(nextConsumerVersion('0.1.0-beta.163', tags, null), '0.1.0-beta.165', '163 的下一版跳過退出的 164')
@@ -77,11 +77,15 @@ test('withdrawn release: a 163 repo goes straight to the release after 164; 164 
   assert.doesNotMatch(ordinary, /withdrawn|control-plane update/)
 })
 
-test('withdrawn release: a repository on 164 is pointed at the reviewed control-plane update, never told to retry', () => {
+test('withdrawn release: a repository on 164 is told it cannot upgrade automatically and given both unverified routes, never told to retry', () => {
   const message = skippedReleaseUpgradeMessage({ target: '0.1.0-beta.165', installed: '0.1.0-beta.164', boundPrevious: '0.1.0-beta.163', next: '0.1.0-beta.165' })
   assert.match(message, /^0\.1\.0-beta\.165 can only be applied on top of 0\.1\.0-beta\.163, but this repository is on 0\.1\.0-beta\.164\./)
   assert.match(message, /0\.1\.0-beta\.164 was withdrawn from the upgrade chain/)
-  assert.match(message, /reviewed control-plane update that the design-system owner prepares and signs/)
+  assert.match(message, /this repository cannot be upgraded automatically/)
+  assert.match(message, /two possible routes, neither verified yet/)
+  assert.match(message, /reviewed control-plane update \(only for a repository that has never had one and whose profile is in the entry or established list; a legacy profile cannot take it\)/)
+  assert.match(message, /create a new repository from 0\.1\.0-beta\.165 and move your product content into it/)
+  assert.doesNotMatch(message, /moves forward only|prepares and signs/, '不宣稱只能走、走得通(沒有實證)')
   assert.match(message, /docs\/04-ds-upgrade\.md, "Withdrawn releases"/)
   assert.doesNotMatch(message, /Upgrade to .* first/, '不叫人先升哪一版(沒有那一版)')
   // 登記只收「已發布、卻沒有任何 repo 接得上」的版本:每筆要有它綁回的前一版、停在哪一句與理由,不得重複
