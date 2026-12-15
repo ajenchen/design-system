@@ -225,12 +225,44 @@
 - 數字依據:300 列修正後 52–58ms(CPU 1 倍);1000 列 CPU 4 倍 0.5 秒、3000 列 1.4–1.5 秒;裸底層 3000 列 CPU 4 倍也要 0.46–0.69 秒。
 - 若要虛擬化,Home / End 要接虛擬清單、每列要補 `aria-setsize` / `aria-posinset`,頁內搜尋找不到沒畫出來的列是無法補的取捨。
 
+### 合回點 CI 讀回:鍵盤焦點的提示是空的(2026-12-15 修)
+
+0.1.0-beta.165 合回點 CI(PR #195 head 26897a96,run 49411655405)唯一的紅:`scripts/gates/browser/action-bar-toolbar-invariant.mjs` F2 —— 工具列第 0 顆「匯出」450px 握著鍵盤焦點、縮到 449px 收成只剩圖示,焦點還在它身上,提示卻是空的(應念「匯出」)。main 17543fe9 同一格綠。
+
+| M12 三問 | 答 |
+|---|---|
+| 要守的(root invariant) | 提示活著的觸發點,從它出現在 DOM 的那一個 commit 起,身上就要帶著 Radix 的事件 handler —— 任何送到它身上的事件(含那一個 commit 裡同步送來的焦點)都要到得了 Radix。 |
+| 症狀在哪一層 | 看到的是工具列(F2),成因在 Tooltip 觸發點的轉接層。0b7e37f6 讓**所有**觸發點都經 `TriggerBridge` 轉接:Radix 的 props 在 TriggerBridge 的 layout effect 才交回、下一次重繪才接到 span 上;span 掛上的那一個 commit 裡,span 身上只有「壓住時」那一組 handler、沒有 Radix 的 `onFocus`。收成只剩圖示時 Button 換成包 Tooltip 的新元素,`hooks/use-overflow-items.ts` 在新元素的 ref 掛上當下 `el.focus()`(ref 在 layout 階段接上,早於排在它後面的 TriggerBridge 的 layout effect)→ 這一次 focus 送到 span 時 Radix 收不到,`context.onOpen()` 沒被呼叫。不是「只有指標會觸發掛載」:Button 的提示沒有壓住、Radix 觸發點有掛,只是 handler 晚一次重繪才到;滑過是在轉接收斂之後才發生,所以照常開。 |
+| 修在哪一層 | 根層:改「轉接什麼時候用」。掛上時提示就活著(沒壓住,或壓住後放開過)的觸發點,照修前由 Radix 以 asChild 直接包在 span 外面,第一個 commit 就帶著 handler(`mountedLive`,掛上時決定一次、整個生命週期不換,換了 span 會重掛);轉接只留給掛上時壓住的觸發點 —— 長清單的截斷提示就是這一種,減重照舊。不在 use-overflow-items 延後聚焦、也不在 Button 補 handler(那是表面)。 |
+
+- 兩面證據(都是同一個工作樹、只差 `tooltip.tsx`):
+  - `npm run test:action-bar-toolbar-scan`:83af2bcb 版 exit 1(F2 紅,合回點 CI 與本機各一次,記在 BL-481 evidence)→ 本次修後 exit 0(F2「第 0 顆『匯出』:450px 握焦點 → 449px 焦點在 0(字「」、Tooltip「匯出」)」)。
+  - `scripts/gates/browser/overlay-placement-invariant.mjs` 新增 **T-focus-on-mount**(擴既有閘的 T 列,不另開閘):照 use-overflow-items 的時點,舊元素卸下時握著焦點、新元素的 ref 掛上當下還焦點,一般模式與 StrictMode 各一掛;程式聚焦不是 `:focus-visible` 算儀器失效。`--root=` 指到 83af2bcb 的樹 → 只有 T-focus-on-mount 紅(兩掛都是「焦點在觸發點上、提示沒開、沒有例外」,與 F2 同一個症狀),其餘 30 列綠;修後全綠。
+  - T-trigger-style 另加「掛上時壓住、放開後才掛 Radix」那一型(修後掛上時就活著的觸發點不走轉接,63770f61 的 style 比對只在這一型跑得到);`--selftest` 加突變 `tooltip-live-at-mount-relayed`(把 `mountedLive` 釘成 false = 83af2bcb 的寫法)→ 只紅 T-focus-on-mount。`--selftest` 全跑 exit 0:16 個突變各自剛好紅該紅的列、契約 29 條全被覆蓋、對照列全程綠;63770f61 的兩個突變照樣紅 —— `tooltip-relay-style-identity` 紅在「壓住後放開」那一型(一般模式與 StrictMode 都「Maximum update depth exceeded」、觸發點消失),`tooltip-relay-updater-replay` 紅在 T-suppressed-open 的 StrictMode 那一掛。原始輸出:交接資料夾 `component-perf/out/overlay-placement-T-focus-83af2bcb.txt`、`overlay-placement-selftest-165fix.txt`、`action-bar-toolbar-scan-165fix.txt`。
+- 已知剩下的(AI 推導、未另量):掛上時壓住的觸發點**放開的那一個 commit** 裡,span 身上仍是壓住時那一組 handler;那一刻同步送到 span 的事件 Radix 收不到。截斷提示放開是量到字被截斷之後的另一次更新,span 早已掛著、那一個 commit 不會有新的聚焦,所以沒有看得到的情境;要是之後出現,同一個 T 列加一型即可抓到。
+
+#### 修後重量(同量法:長清單 harness + `interleave.mjs`,15 輪交錯,CPU 1 倍,2026-12-15 負載 1.1–2.4)
+
+四個建置每一輪輪流各跑一次,只差 `tooltip.tsx`(其餘原始碼都是本次工作樹):**main** = main 17543fe9 的 tooltip.tsx(BL-481 之前)、**83af2bcb** = 合回點那一版(轉接給所有觸發點)、**本次** = 修鍵盤焦點之後、**消融** = 本次再拿掉 item-anatomy 標題那一層提示。這一輪機器同樣整批忽快忽慢約 18–20ms(四個建置都一樣),照上一節 † 的取法,每個建置只取離自己最低值 10ms 以內的輪次(6–9 輪)取中位數;15 輪整體中位數一併列出。原始逐輪數字:交接資料夾 `component-perf/out/interleave-165fix-15.txt`。
+
+| 300 列點擊處理 | main | 83af2bcb | **本次** | 消融 | 本次 − 消融 | 提示層剩下的成本(本次 − 消融)÷(main − 消融) |
+|---|---|---|---|---|---|---|
+| DropdownMenu(安靜那一群) | 70.6ms | 50.6ms | **51.6ms** | 45.5ms | +6.1ms | 24%(83af2bcb 20%) |
+| DropdownMenu(15 輪整體) | 89.1ms | 67.4ms | 55.3ms | 46.3ms | — | — |
+| Select(安靜那一群) | 68.7ms | 52.0ms | **52.4ms** | 45.7ms | +6.7ms | 29%(83af2bcb 27%) |
+| Select(15 輪整體) | 85.8ms | 68.7ms | 63.7ms | 62.4ms | — | — |
+
+- 長清單的改善還在:對 main,DropdownMenu 70.6 → 51.6ms、Select 68.7 → 52.4ms;本次與 83af2bcb 相差 1.0 / 0.4ms,在這台機器的輪間差之內。程式面也是這樣:長清單打開時沒截斷的列都是掛上時壓住的,走的仍是轉接那一條,本次沒改到它;改的只有「掛上時就活著」的觸發點(回到 main 的寫法)。
+- 對照組:main 那一份量到 70.6 / 68.7ms,與上一節修前(70.4–76.0ms)同一水準;消融 45.5 / 45.7ms,與上一節(45.7–47.7ms)同一水準 —— 量具這一輪分得開。
+- 篩選「高」與 Esc 關閉(整體中位數):Select 篩選 main 28.3 / 83af2bcb 23.8 / 本次 23.6ms,DropdownMenu Esc 67.9 / 61.5 / 60.6ms,本次與 83af2bcb 相同水準。
+
 ---
 
 ## 修或不修
 
 - **修**:長清單打開的截斷提示層(`components/Tooltip/tooltip.tsx`),畫面不變、DOM 與讀屏樹不變。DropdownMenu 落在目標邊上,Select 沒有達標,剩的差距與唯一的下一步見「修正」一節。
 - **修**(第二輪規格核對必修 1、2):7f4219c2 轉接停不下來的兩種情況,見「第二輪規格核對必修 1、2」。
+- **修**(0.1.0-beta.165 合回點 CI 讀回):掛上那一刻收到鍵盤焦點的觸發點提示是空的(action-bar-toolbar F2),見「合回點 CI 讀回:鍵盤焦點的提示是空的」。
 - **不修**(第二輪規格核對非必修 2):全部截斷時 Select 的 Esc 關閉稍慢。必修 1、2 修好後同一輪重量 10 輪:修前 59.0 → 修後 62.5ms(+3.5ms;DropdownMenu 50.3 → 51.7ms),核對者 5 輪量到的 +12ms 沒有重現;全部截斷時每一列的提示都變成活的、關閉時多卸 Radix Trigger 與內容,這是修正的預期代價,在 10ms 以下 → 依 skill Non-goals 不修。
 - **不修**:其餘項目都在 10ms 以下或沒有量到代價(含 Tabs 行內動作捲動,量到最多 1.13ms / 事件),依 skill Non-goals 不修。
 - **交 user 決定**:長清單虛擬化(見上一節)。

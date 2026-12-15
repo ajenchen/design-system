@@ -26,6 +26,10 @@
  *            onOpenChange)直接變 `open={true}`(tooltip.spec.md「受控開關」的受控用法)→ 沒有例外、觸發點還在、提示打開。
  *            對照列 C-trigger-strict-dev:StrictMode 那一掛的掛載 layout effect 跑 2 次、一般模式 1 次 —— 證明 harness 真的是開發版、
  *            StrictMode 真的有重跑(否則 T-suppressed-open 的綠燈是零證據,M37)。
+ *            2026-12-15(0.1.0-beta.165 合回點 CI 讀回:action-bar-toolbar F2 收成只剩圖示、鍵盤焦點在它身上時提示是空的):
+ *            T-focus-on-mount = 觸發點掛上那一個 commit 裡收到焦點(同 hooks/use-overflow-items.ts 在新元素的 ref 掛上當下還焦點)→ 焦點在它身上、
+ *            提示打開念原本的字;程式聚焦不是 :focus-visible = 儀器失效。修法讓「掛上時就活著」的觸發點照修前直接包、不走轉接,
+ *            所以 T-trigger-style 另加「掛上時壓住、放開後才掛 Radix」那一型(轉接比 style 只在這一型跑得到),兩型 × 一般 / StrictMode。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *       契約列每一條都要被某個突變弄紅過;對照列(C:撐滿右欄的 Select —— 選單與欄位等寬,start / end 都對齊;首選側放得下的 Popover 照 Radix
  *       開在右側隔 8)在現行原始碼與每個突變上都綠。
@@ -33,6 +37,7 @@
  *       F-md、V / P(DropdownMenu / 子選單 / HoverCard / Tooltip / 右鍵選單)、E 兩列紅;Popover 的 V / P、W、C 綠(Popover 本體 BL-351 已做)。
  *       T 列兩面對照(2026-12-13,BL-481):`--root=` 指到 pkg/b163-perf 7f4219c2 的樹(修這兩條之前)→ T-trigger-style、T-suppressed-open 紅
  *       (一般模式與 StrictMode 各自紅在哪一掛,印在實得);現行原始碼綠;e39736fe(BL-481 之前)的樹 T 列也綠(修前本來就正常)。
+ *       T-focus-on-mount 兩面對照(2026-12-15):`--root=` 指到 pkg/b163 83af2bcb 的樹(修這一格之前)→ 紅;main 17543fe9 的樹與現行原始碼綠。
  *   綠: 現行原始碼每列都量到且符合。harness 載不起來 / 浮層打不開 / 位置等不到靜止 / 前提不成立(例:該寬的選單不比欄位寬)= 儀器失效
  *       (INSTRUMENT-FAIL,exit 1),不得讀成通過。
  *   註: 不需要 storybook(DS 原始碼打包進空白頁,`scripts/lib/ds-source-harness.mjs`;樣式用同一棵樹編出來的 DS CSS)。認 `--root=`,
@@ -177,6 +182,14 @@ const MUTANTS = [
     expectRed: ['T-suppressed-open'],
     apply: (src) => replaceOnce(src, /      const prev = lastRelayed\.current\n      if \(prev && sameRelayed\(prev, attrs, handlerKeys\)\) return\n      const changed = \{ attrs, handlerKeys \}\n      lastRelayed\.current = changed\n      setRelayed\(changed\)\n/,
       '      setRelayed((prev) => (prev && sameRelayed(prev, attrs, handlerKeys) ? prev : { attrs, handlerKeys }))\n'),
+  },
+  {
+    id: 'tooltip-live-at-mount-relayed',
+    what: 'Tooltip 掛上時就活著的觸發點也走轉接(0.1.0-beta.165 合回點 83af2bcb 的寫法):span 掛上那一個 commit 身上沒有 Radix 的 handler,'
+      + '那一刻收到的焦點開不了提示',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-focus-on-mount'],
+    apply: (src) => replaceOnce(src, /  const \[mountedLive\] = React\.useState\(live\)\n/, '  const [mountedLive] = React.useState(false)\n'),
   },
   {
     id: 'hovercard-padding-12',
@@ -373,6 +386,8 @@ window.__tErrors = []
 window.addEventListener('error', (e) => window.__tErrors.push(String(e.message || e.error)))
 window.__tEffects = {}
 window.__tOpen = {}
+window.__tRelease = {}
+window.__tCollapse = {}
 function EffectProbe({ id }) {
   React.useLayoutEffect(() => { window.__tEffects[id] = (window.__tEffects[id] ?? 0) + 1 }, [])
   return null
@@ -384,6 +399,42 @@ function StyleCase() {
       <TooltipContent>單檔上限 25 MB</TooltipContent>
     </Tooltip>
   )
+}
+/** 同上,但走轉接:掛上時壓住(截斷提示那一型)、放開後才掛 Radix 觸發點 —— 轉接比 style 的那一段只在這一型跑得到 */
+function StyleLateCase({ id }) {
+  const [live, setLive] = React.useState(false)
+  window.__tRelease[id] = () => setLive(true)
+  return (
+    <Tooltip open={live ? undefined : false}>
+      <TooltipTrigger data-t="" style={{ display: 'inline-block', padding: 4 }}>合約附件</TooltipTrigger>
+      <TooltipContent>合約附件上限 50 MB</TooltipContent>
+    </Tooltip>
+  )
+}
+/**
+ * 掛上那一個 commit 裡就收到焦點(2026-12-15):工具列收成只剩圖示時 Button 換成包 Tooltip 的新元素,
+ * hooks/use-overflow-items.ts 在舊元素卸下時記下握著焦點、新元素的 ref 掛上當下把焦點還給它 —— 這裡照同一個時點做
+ */
+function FocusOnMountCase({ id }) {
+  const [iconOnly, setIconOnly] = React.useState(false)
+  window.__tCollapse[id] = () => setIconOnly(true)
+  const node = React.useRef(null)
+  const moveFocus = React.useRef(false)
+  const ref = React.useCallback((el) => {
+    if (el) {
+      node.current = el
+      if (moveFocus.current) { moveFocus.current = false; el.focus({ preventScroll: true }) }
+    } else if (node.current) {
+      if (node.current.contains(document.activeElement)) moveFocus.current = true
+      node.current = null
+    }
+  }, [])
+  return iconOnly ? (
+    <Tooltip>
+      <TooltipTrigger asChild><button ref={ref} data-t="" aria-label="匯出">⤓</button></TooltipTrigger>
+      <TooltipContent>匯出</TooltipContent>
+    </Tooltip>
+  ) : <button ref={ref} data-t="">匯出</button>
 }
 function SuppressedThenOpen({ id }) {
   const [open, setOpen] = React.useState(false)
@@ -401,7 +452,8 @@ window.__tMount = (which, strict) => {
   host.setAttribute('data-t-host', id)
   host.style.cssText = 'position:fixed;left:200px;top:' + (40 + Object.keys(window.__tEffects).length * 60) + 'px'
   document.body.appendChild(host)
-  const el = <TooltipProvider><EffectProbe id={id} />{which === 'style' ? <StyleCase /> : <SuppressedThenOpen id={id} />}</TooltipProvider>
+  const Case = { style: StyleCase, 'style-late': StyleLateCase, focus: FocusOnMountCase, supp: SuppressedThenOpen }[which]
+  const el = <TooltipProvider><EffectProbe id={id} /><Case id={id} /></TooltipProvider>
   createRoot(host).render(strict ? <React.StrictMode>{el}</React.StrictMode> : el)
   return id
 }
@@ -421,10 +473,20 @@ async function runTriggerChecks(page, code) {
       const errorsBefore = await page.evaluate(() => window.__tErrors.length)
       const id = await page.evaluate(([w, s]) => window.__tMount(w, s), [which, strict])
       await frames(6)
-      const want = which === 'style' ? '單檔上限 25 MB' : '已複製'
-      if (which === 'style') {
+      const want = { style: '單檔上限 25 MB', 'style-late': '合約附件上限 50 MB', focus: '匯出', supp: '已複製' }[which]
+      let focusVisible = null
+      if (which === 'style' || which === 'style-late') {
+        if (which === 'style-late') {
+          await page.evaluate((h) => window.__tRelease[h]?.(), id)
+          await frames(6)
+        }
         const trigger = await page.$(`[data-t-host="${id}"] [data-t]`)
         if (trigger) await trigger.hover().catch(() => {})
+      } else if (which === 'focus') {
+        // 有字時握著焦點(同 action-bar-toolbar F2 的程式聚焦)→ 收成只剩圖示;先確認這一下是 :focus-visible(DS 只在看得見的焦點開提示)
+        focusVisible = await page.evaluate((h) => { const b = document.querySelector(`[data-t-host="${h}"] [data-t]`); b?.focus(); return !!b && b.matches(':focus-visible') }, id)
+        if (!focusVisible) throw new InstrumentError(`${id}:程式聚焦不是 :focus-visible,量不到「鍵盤焦點出提示」`)
+        await page.evaluate((h) => window.__tCollapse[h]?.(), id)
       } else {
         await page.evaluate((h) => window.__tOpen[h]?.(), id)
       }
@@ -434,22 +496,28 @@ async function runTriggerChecks(page, code) {
       await frames(6)
       const m = await page.evaluate(([h, n]) => ({
         triggerPresent: !!document.querySelector(`[data-t-host="${h}"] [data-t]`),
+        focusOnTrigger: document.activeElement === document.querySelector(`[data-t-host="${h}"] [data-t]`),
         errors: window.__tErrors.slice(n).map((e) => e.slice(0, 120)),
         effects: window.__tEffects[h] ?? 0,
       }), [id, errorsBefore])
-      // 收掉:把指標移開、讓下一掛從乾淨的狀態開始(提示有開著的就關)
+      // 收掉:把指標移開、焦點拿掉,等這一掛的提示關掉(下一掛同字時不會讀到這一掛的),讓下一掛從乾淨的狀態開始
       await page.mouse.move(5, 5)
+      await page.evaluate(() => document.activeElement?.blur?.())
+      await page.waitForFunction((t) => ![...document.querySelectorAll('[role="tooltip"]')].some((n) => n.textContent.includes(t)), want, { timeout: WAIT_CAP_MS }).catch(() => {})
       await page.evaluate((h) => { const el = document.querySelector(`[data-t-host="${h}"]`); if (el) el.style.display = 'none' }, id)
       await frames(3)
-      return { id, shown, ...m, ok: shown && m.triggerPresent && m.errors.length === 0 }
+      return { id, shown, ...m, ok: shown && m.triggerPresent && m.errors.length === 0 && (which !== 'focus' || m.focusOnTrigger) }
     }
-    const styleRuns = [await runCase('style', false), await runCase('style', true)]
-    check('T-trigger-style', 'contract', 'TooltipTrigger 傳 style(一般模式與 StrictMode):沒有例外、觸發點還在、滑過打開提示(BL-481 必修 1)',
+    const styleRuns = [await runCase('style', false), await runCase('style', true), await runCase('style-late', false), await runCase('style-late', true)]
+    check('T-trigger-style', 'contract', 'TooltipTrigger 傳 style(掛上時就活著 / 掛上時壓住後放開 × 一般模式與 StrictMode):沒有例外、觸發點還在、滑過打開提示(BL-481 必修 1)',
       styleRuns.every((r) => r.ok), styleRuns.map(({ id, shown, triggerPresent, errors }) => ({ id, shown, triggerPresent, errors })))
     const suppRuns = [await runCase('supp', false), await runCase('supp', true)]
     check('T-suppressed-open', 'contract', '從壓住(open={false}、沒有 onOpenChange)直接變 open={true}(一般模式與 StrictMode):沒有例外、觸發點還在、提示打開(BL-481 必修 2)',
       suppRuns.every((r) => r.ok), suppRuns.map(({ id, shown, triggerPresent, errors }) => ({ id, shown, triggerPresent, errors })))
-    const effects = Object.fromEntries([...styleRuns, ...suppRuns].map((r) => [r.id, r.effects]))
+    const focusRuns = [await runCase('focus', false), await runCase('focus', true)]
+    check('T-focus-on-mount', 'contract', '觸發點掛上那一個 commit 裡收到鍵盤焦點(工具列收成只剩圖示、焦點還給新元素;一般模式與 StrictMode):焦點在它身上、提示打開念原本的字(0.1.0-beta.165 action-bar-toolbar F2)',
+      focusRuns.every((r) => r.ok), focusRuns.map(({ id, shown, triggerPresent, focusOnTrigger, errors }) => ({ id, shown, triggerPresent, focusOnTrigger, errors })))
+    const effects = Object.fromEntries([...styleRuns, ...suppRuns, ...focusRuns].map((r) => [r.id, r.effects]))
     check('C-trigger-strict-dev', 'control', 'harness 是 React 開發版、StrictMode 真的重跑:StrictMode 那幾掛的掛載 layout effect 跑 2 次、一般模式 1 次',
       Object.entries(effects).every(([id, n]) => n === (id.endsWith('-strict') ? 2 : 1)), effects)
     // pageerror 與頁內 error 事件是同一批(轉接停不下來時 React 丟的錯),已記在 T 列的實得;這裡不另判儀器失效
