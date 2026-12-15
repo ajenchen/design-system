@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布」 sha:17fffaa7e579
 // @implements infra/governance/release-workflow.json#steps.id=readback.completion 「session-project-folder-synced」 sha:f76eff0b071b
+// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「與發版同意」 sha:2624d9dc474a
+// @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:「合回點」第一句「合併前 exact head 要過」合併前全套「與發版同意」的發版同意,由本檔合併前檢查發版同意收據擋(缺收據停在 AWAITING_USER_RELEASE_CONSENT,不合併),補宣告;判定沒改
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
