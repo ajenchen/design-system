@@ -1,0 +1,114 @@
+// schedule-deferral.mjs —— 「不把該做的往後排」的判定(純函式;BL-NEW-1,目標缺口 G5)。
+//
+// @gate-contract
+//   保證: 待辦正本(governance/backlog/items.json)裡某一項「預定版本」往後移、或從這一版拿掉(改成未排)時,
+//         套用後的 orderReason 必須帶一條「延後理由」,而且理由是三種合格的之一:
+//           (a) user 原話:逐字、附出處,逐字出現在套用前的正本 source / governance/memory/*.md / 本 session 逐字稿(DEFER_TRANSCRIPT_FILES);
+//           (b) 依賴:指名另一項尚未完成(不是 done / dropped)、不是自己的 BL 編號;
+//           (c) human-only 邊界的 scope id(AGENTS.md#canonical-decision-authority 那一段的集合,見 HUMAN_ONLY_SCOPES)。
+//         理由必須是這一次新寫的(跟套用前 orderReason 裡那一條逐字相同 = 舊理由,不算)。「AI 覺得之後再做」沒有對應格式,等於沒有理由。
+//   判對象: 待辦正本的差異(交付物)。不讀回覆文字(M37 第十三種形狀)。
+//   紅:   --selftest 造出無理由往後移、理由是假原話、理由指到已完成的項、不在集合的 scope、沿用舊理由 —— 都必須紅並指名哪一項;
+//         合格的三種理由與「往前移 / 沒動 / 新項」必須綠。判定只讀傳進來的兩份正本,不看時間與網路。
+//   預定版本 = orderReason 第一個「排 0.1.0-beta.<N>」(沿用既有欄位與既有寫法,不加欄位;沒有 = 未排)。
+// 近親:G-32 / BL-537 管「版本計畫與實際版號對不對得上」(登記);本檔管「該不該排到後面」(理由)。
+// 業界對照(2026-12-15 WebFetch 實讀):
+//   - Wikipedia Change control https://en.wikipedia.org/wiki/Change_control :「a review and approval process is typically required」
+//   - Wikipedia Scope creep https://en.wikipedia.org/wiki/Scope_creep :基礎文件要定義「the methods for changing the scope」,變更要被質疑理由才核可
+//   - Scrum.org What is a Product Backlog https://www.scrum.org/resources/what-is-a-product-backlog :「The Product Owner may influence the Developers by helping them understand and select trade-offs.」(順序由有權者依取捨調整,不是執行者單方決定)
+//   PMI(403)、Atlassian(404 / 無本文)沒讀到,不引。
+
+export const HUMAN_ONLY_SCOPES = Object.freeze([
+  'product-ui-ux-decision', // 產品／UI／UX SSOT 真取捨(user 拍板)
+  'human-login-mfa-oauth', // login / MFA / OAuth / owner
+  'human-billing', // billing / plan 外付費
+  'human-credential-reference', // 缺 credential reference
+  'human-legal-account-org-commercial', // 法律／帳號／組織權限／商業承諾
+])
+
+const SCHEDULE_RE = /排\s*(?:在\s*)?(?:DS\s*)?0\.1\.0-beta\.(\d+)/
+const MARK_RE = /延後理由[(（]([^)）]+)[)）][::]\s*([^\n]+)/
+
+export function scheduledVersion(item) {
+  const m = SCHEDULE_RE.exec(item?.orderReason ?? '')
+  return m ? Number(m[1]) : null
+}
+export function versionNumber(version) {
+  const m = /beta\.(\d+)/.exec(version ?? '')
+  return m ? Number(m[1]) : null
+}
+const isOpen = (it) => it && it.status !== 'done' && it.status !== 'dropped'
+const squash = (s) => String(s).replace(/\s+/g, '').replace(/⏎/g, '')
+
+export function reasonOf(item) {
+  const m = MARK_RE.exec(item?.orderReason ?? '')
+  return m ? { kind: m[1].trim(), body: m[2].trim(), text: m[0] } : null
+}
+
+/** 套用前後兩份正本 → 每一項往後移的(含合格與否)。corpusTexts = 額外的逐字稿 / 記憶檔文字。 */
+export function deferrals({ before, after, corpusTexts = [] }) {
+  const beforeById = new Map(before.items.map((i) => [i.id, i]))
+  const afterById = new Map(after.items.map((i) => [i.id, i]))
+  const corpus = squash([...before.items.flatMap((i) => (i.source ?? []).map((s) => s.quote)), ...corpusTexts].join('\n'))
+  const out = []
+  for (const a of after.items) {
+    const b = beforeById.get(a.id)
+    if (!b || !isOpen(a) || !isOpen(b)) continue
+    const from = scheduledVersion(b)
+    const to = scheduledVersion(a)
+    if (from === null) continue
+    if (!(to === null || to > from)) continue
+    const row = { id: a.id, from, to, title: a.title, problems: [] }
+    const reason = reasonOf(a)
+    const old = reasonOf(b)
+    if (!reason) row.problems.push('沒有「延後理由(…):…」—— 只准 user 原話 / 依賴另一項 / human-only scope 三種,「之後再做」不算')
+    else if (old && old.text === reason.text) row.problems.push('延後理由跟套用前一字不差(舊理由不能替這一次的移動背書)')
+    else if (/^user ?原話$/.test(reason.kind)) {
+      const m = /「([^」]{6,})」\s*[(（]出處[::]\s*([^)）]{2,})[)）]/.exec(reason.body)
+      if (!m) row.problems.push('user 原話格式應為「…」(出處:…)(原話至少 6 字、出處不可空)')
+      else if (!corpus.includes(squash(m[1]))) row.problems.push(`原話「${m[1].slice(0, 30)}」不在套用前的正本 source / 記憶檔 / 本 session 逐字稿裡(假原話)`)
+    } else if (reason.kind === '依賴') {
+      const ids = reason.body.match(/BL-\d{3,}/g) ?? []
+      if (!ids.length) row.problems.push('依賴要指名是哪一項(BL-###)')
+      for (const id of ids) {
+        const dep = afterById.get(id)
+        if (id === a.id) row.problems.push('依賴不能指自己')
+        else if (!dep) row.problems.push(`依賴 ${id} 不存在於正本`)
+        else if (!isOpen(dep)) row.problems.push(`依賴 ${id} 已經是 ${dep.status},不能當作還沒完成的依賴`)
+      }
+    } else if (/^human-?only$/i.test(reason.kind)) {
+      const id = reason.body.split(/[\s,,、;;(（]/)[0]
+      if (!HUMAN_ONLY_SCOPES.includes(id)) row.problems.push(`scope「${id}」不在 human-only 集合(${HUMAN_ONLY_SCOPES.join('、')})`)
+    } else row.problems.push(`延後理由種類「${reason.kind}」不認得(user 原話 / 依賴 / human-only)`)
+    out.push(row)
+  }
+  return out
+}
+
+/** 只回紅的:每條指名哪一項。 */
+export function deferralProblems({ before, after, version = null, corpusTexts = [] }) {
+  const target = versionNumber(version)
+  return deferrals({ before, after, corpusTexts })
+    .filter((r) => r.problems.length)
+    .map((r) => `${r.id} 預定版本 ${r.from} → ${r.to ?? '未排'}${target !== null && r.from === target ? '(從這一版拿掉)' : ''}:${r.problems.join(';')}(排程不得往後移,除非帶合格的延後理由;scripts/lib/schedule-deferral.mjs)`)
+}
+
+/** release:status 用:相對 base 往後移的每一項(含理由是否合格)。 */
+export function deferralStatusLines({ before, after, corpusTexts = [] }) {
+  const rows = deferrals({ before, after, corpusTexts })
+  if (!rows.length) return ['   ⓘ 排程往後移:相對 origin/main 沒有任何一項往後移或被拿掉']
+  const bad = rows.filter((r) => r.problems.length)
+  const lines = [`   ${bad.length ? '🔴' : 'ⓘ'} 排程往後移:相對 origin/main 有 ${rows.length} 項(理由不合格 ${bad.length};合格 = user 原話 / 依賴未完成項 / human-only scope)`]
+  for (const r of rows) lines.push(`      ${r.problems.length ? '🔴' : '·'} ${r.id} ${r.from} → ${r.to ?? '未排'}:${r.problems.length ? r.problems.join(';') : `理由 ${reasonOf(after.items.find((i) => i.id === r.id)).kind}`}`)
+  return lines
+}
+
+/** 額外的逐字原話來源:governance/memory/*.md(files = merge-point 的 tracked 檔 Map,path → 讀取函式)與環境變數 DEFER_TRANSCRIPT_FILES(逗號分隔的逐字稿檔)。 */
+export function corpusTextsFrom({ files = null, readFile = null, env = process.env } = {}) {
+  const texts = []
+  if (files) for (const [p, read] of files) if (/^governance\/memory\/.+\.md$/.test(p)) texts.push(read())
+  for (const f of String(env.DEFER_TRANSCRIPT_FILES ?? '').split(',').map((s) => s.trim()).filter(Boolean)) {
+    try { texts.push(readFile(f)) } catch { /* 讀不到 = 不當作證據,假原話會因此紅 */ }
+  }
+  return texts
+}

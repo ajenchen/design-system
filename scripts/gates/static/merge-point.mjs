@@ -65,6 +65,7 @@ import { GOAL_COVERAGE_PATH, GOAL_COVERAGE_SCHEMA_PATH, ITEMS_PATH, SCHEMA_PATH,
 import { ledgerShapeProblems } from '../../../packages/design-system/tools/changes/ledger.mjs'
 import { LEDGER_PATH, formatLedgerText, lastReleaseLayoutProblems, replaceLastRelease } from '../../lib/ledger-layout.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { corpusTextsFrom, deferralProblems } from '../../lib/schedule-deferral.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const DRAFT_SCHEMA_PATH = 'scripts/schemas/shared-drafts.schema.json'
@@ -328,6 +329,8 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
     if (m && m[1] === version) { const pkg = origin.get(ledger.releases[version][m[2]]?.[Number(m[3])]); if (pkg) who.add(pkg) }
     problems.push(`套用後才有的問題:${p}${who.size ? `(動到它的草稿:${[...who].join('、')})` : ''}`)
   }
+  // 排程不得往後移,除非帶合格的延後理由(G5;scripts/lib/schedule-deferral.mjs)
+  for (const p of deferralProblems({ before: itemsDoc, after: doc, version, corpusTexts: corpusTextsFrom({ files, readFile: (f) => readFileSync(f, 'utf8') }) })) problems.push(`排程往後移:${p}`)
   const carriedOver = after.filter((p) => before.has(p))
   const summary = `帳本 releases["${version}"]:${Object.entries(ordered).map(([s, l]) => `${s} ${l.length}`).join('、')}`
   return { problems: [...new Set(problems)], logs, idLog, touched, doc, ledgerText: newLedgerText, coverageText: newCoverageText, summary, carriedOver }
@@ -343,7 +346,7 @@ function trackedFileReaders(repo) {
     return cache.get(p)
   }]))
 }
-function repoInputs(repo) {
+export function repoInputs(repo) {
   return {
     itemsDoc: JSON.parse(readText(repo, ITEMS_PATH)),
     itemsText: readText(repo, ITEMS_PATH),
@@ -361,7 +364,7 @@ function defaultVerifiedAt(repo) {
   }
   throw new InstrumentError('找不到 origin/main 也找不到 HEAD')
 }
-const dsVersion = (repo) => JSON.parse(readText(repo, 'packages/design-system/package.json')).version
+export const dsVersion = (repo) => JSON.parse(readText(repo, 'packages/design-system/package.json')).version
 
 function printResult(res, { out, err }) {
   if (res.idLog?.length) { out('取號:'); for (const l of res.idLog) out(`  ${l}`) }
