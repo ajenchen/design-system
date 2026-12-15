@@ -965,7 +965,7 @@ export function selectForGroups({ groups, doc, selfOf = () => ({}), full = [], p
       if (sel.run.includes(job)) {
         out.run.add(job)
         out.reasons[job] = sel.mode === 'full' ? sel.fullReasons.map((r) => `全套理由:${r}`) : sel.reasons[job]
-      } else out.skip[job] = `跟${g.basis}比,${sel.skip[job]}`
+      } else out.skip[job] = `跟${g.basis}比,${!files.length && versionOnly.length ? `只改了版號同步的欄位(${versionOnly.length} 個檔,例 ${versionOnly[0]}),不算任何 job 的輸入` : sel.skip[job]}`
     }
   }
   const run = selectable.filter((j) => out.run.has(j))

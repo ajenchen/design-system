@@ -930,6 +930,7 @@ for (const [list, bad] of [
       const withRead = (paths, over) => selectForGroups({ doc: ciDoc, premerge: true, readFile: readFile(over), groups: [{ jobs: null, files: paths, oldRefs: ['BASE'], basis: 'main 最新' }] })
       const onlyVersion = withRead(Object.keys(files))
       assert.deepEqual([onlyVersion.mode, onlyVersion.run, onlyVersion.versionOnly], ['pre-merge', [], ['package-lock.json', 'packages/ds/package.json']], '只升版號 → 瀏覽器 job 一個都不要求')
+      assert.match(Object.values(onlyVersion.skip)[0], /跟main 最新比,只改了版號同步的欄位\(2 個檔,例 package-lock\.json\),不算任何 job 的輸入/, '略過理由講真話(不是「跟上次驗過的狀態相比沒有改到任何檔」)')
       const depChange = withRead(Object.keys(files), { 'package-lock.json': [lockOld, bump(lockOld, '1.0.0-beta.2', (j) => { j.packages['node_modules/yaml'].version = '2.8.2' })] })
       assert.deepEqual([depChange.mode, depChange.run.length], ['full', selectable.length], '升版號 + 改一個依賴版本 → 全套')
       assert.ok(depChange.fullReasons.some((r) => /package-lock\.json/.test(r)), depChange.fullReasons.join(' / '))
