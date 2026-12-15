@@ -65,7 +65,13 @@ export const SKIPPED_RELEASE_RULE = 'GOV-UPGRADE-SKIPPED-RELEASE'
 //     版號檢查改以「最近一個沒退出的已發布 tag」為準(同檔 --check),所以手上是前一版的 repo 走一般升級就能直接升到下一版;
 //   · 「下一版」的計算跳過它(本檔 nextConsumerVersion:DS 發版第 5 步派工與 sync-all 的跳版訊息同一支);
 //   · 手上正好是那一版的 repo 沒有一般升級可走(下一版綁的不是它),DS 發版第 5 步不派工(release-orchestrator.mjs 讀 withdrawnRelease),
-//     只能走 design-system owner 準備並簽署的 reviewed control-plane update(infra/governance/lib/consumer-bootstrap.mjs validateFirstBaselineReceipt)。
+//     不能自動升級。可能的路有兩條,都沒有實證(AI 推導:沒有「從退出版本走這兩條」的測試或收據):
+//     (a) 由 design-system owner 評估 reviewed control-plane update(入口 consumerctl plan-control-plane-update)。前提:這個 repo
+//         第一次做 control-plane update(infra/governance/lib/consumer-bootstrap.mjs 只在 binding.priorControlPlaneUpdate === null 時
+//         呼叫 validateFirstBaselineReceipt;做過的要接上前一筆被接受的 incoming 快照,接不上就 GOV-UPGRADE-LINEAGE-001),而且
+//         profile 在 reviewedControlPlaneUpdate 的 entryProfiles 或 establishedProfiles(同檔 loadControlPlaneUpdateBindings);
+//         legacy profile 走不到(本檔上方 REVIEWED_CONTROL_PLANE_UPDATE_ROUTE 的說明)。那支驗證本身不看版本。
+//     (b) 用下一版重新安裝一個 repo,再把產品內容搬過去。
 // 消費端文件:docs/04-ds-upgrade.md「Withdrawn releases」。判定表在 scripts/tests/test-skipped-release-upgrade.mjs(帳本與檢查:test-sync-version-safety.mjs)。
 // 注意:已發布的舊版印的是它自己那份訊息(升級只執行 protected main 上的程式),這份登記改不了舊版印的字。
 export const WITHDRAWN_RELEASES = Object.freeze([
@@ -89,8 +95,11 @@ export function withdrawnReleaseMessage(entry, target = null) {
   return `${entry.version} was withdrawn from the upgrade chain: ${entry.reason} (they stop with "${entry.stopsWith}"),`
     + ` and both releases are published, so it will not be fixed. The release after it is built directly on ${entry.previous},`
     + ` so no ordinary upgrade starts from ${entry.version}${target ? ` (including the one to ${target})` : ''}.`
-    + ' Do not retry and do not edit the managed scripts. This repository moves forward only through a reviewed control-plane update'
-    + ' that the design-system owner prepares and signs. See docs/04-ds-upgrade.md, "Withdrawn releases".'
+    + ' Do not retry and do not edit the managed scripts: this repository cannot be upgraded automatically.'
+    + ' There are two possible routes, neither verified yet: ask the design-system owner to assess a reviewed control-plane update'
+    + ' (only for a repository that has never had one and whose profile is in the entry or established list; a legacy profile cannot take it),'
+    + ` or create a new repository from ${target ?? 'a later release'} and move your product content into it.`
+    + ' See docs/04-ds-upgrade.md, "Withdrawn releases".'
 }
 
 /**
