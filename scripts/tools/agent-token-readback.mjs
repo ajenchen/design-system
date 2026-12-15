@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // 代理花費讀回(BL-313;work-process.md「合回點」每個合回點記一次實測的寫入者)。
-// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果」 sha:1a80a75170dd
+// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果」 sha:2624d9dc474a
 // @implements-reviewed 2026-12-08: 「合回點」v13 加了「各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿」一段(BL-321,判定在 merge-point.mjs);本檔負責的「每個合回點記一次實測」那一句沒變,判定不用改
 // @implements-reviewed 2026-12-09: 「合回點」v14 把「CI 每個 PR 都跑全套」改成「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」(BL-340);本檔負責的「每個合回點記一次實測」那一句沒變,判定不用改
 // @implements-reviewed 2026-12-11: 「合回點」v15 只在每版目標覆蓋核對那一段加「另逐塊比組成欄(`components`)與規劃原句,找掉了與沒手段的組成,最大的排第一」(BL-421);本檔負責的「每個合回點記一次實測」那一句沒變,判定不改。
 // @implements-reviewed 2026-12-15: 「合回點」v17 只在共用檔草稿那一句加「交件前先合整合分支最新 HEAD」與「派工前查各包手寫檔交集」(BL-322,判定在 merge-point.mjs --overlap);本檔負責的「每個合回點記一次實測」那一句沒變,判定不用改
 // @implements-reviewed 2026-12-16: 「合回點」共用檔那一句後面加「DS repo 專用;使用端沒有這支工具」與使用端改法(各包直接改待辦正本那一列、合回時逐塊解衝突再跑 governance:check;w3 §3,placement 規格核對必修 3);本檔引的「每個合回點記一次實測」一字未改,判定不用改
+// @implements-reviewed 2026-12-15: 「合回點」v17 把「合併前 exact head 要有一次全套綠」改成「合併前 exact head 依它相對 main 的全部改動選 job、選到的都要綠、略過的在比較基準 main 那一輪要綠」(0.1.0-beta.167 包 relflow;「略過的…要綠」「必過的 Full suite 與 release:auto 各把關一次」是規格核對必修 1 補的;全盤稽核 167 P7 再改成只引判定的住處「合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)」,同段標「本段 DS repo 專用」並給使用端替代做法);本檔負責的「每個合回點記一次實測」那一句沒變。同一版本檔加 --ci-head(CI 那一輪跑在 PR head、tree 與合回點 head 逐字相同才記),是寫入面的形狀,不是規則改動
+// @implements-reviewed 2026-12-16: 合回 relflow(v17)進 placement(改號 v18):「合回點」第一段換成 relflow 的「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」並加「本段 DS repo 專用;使用端合併前跑範本 `.github/workflows/audit.yml` 那五項(沒接 GitHub 就本機跑)」;本檔引的「每個合回點記一次實測」一字未改。relflow 的 --ci-head(ciHeadVerdict)與本包的 --receipts 並存,單張 --receipt 改成 --receipts 的單張寫法(receiptFilesOf),判定不用改
 // 檢查的帳(BL-338):
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「由 `scripts/tools/agent-token-readback.mjs --record` 與 `scripts/lib/defense-health.mjs` 算,不由人填;讀不到 = 量不到,不當成 0」 sha:0b1dea415155
 //
@@ -53,6 +55,7 @@
 //     --packages=<包,包> --required-fixes=<包:數,包:數> --ci-run=<run id> --ci-first=<success|failure|…> [--ci-rounds=<到綠的 CI 輪數>]
 //     [--head=<這個合回點推到 PR、CI 讀回的 commit;省略 = HEAD>] [--assign=<代理 id 前綴>:<包名|coordinator>,…] [--since=<ISO>]
 //     [--receipts=<本機檢查收據或草稿 JSON,一張或幾張逗號分隔(ci-steps-for-changes --run --receipt 寫的;讀收據的 stepSeconds)>]
+//     [--receipt=<一張收據;等於只給一張的 --receipts,兩個擇一>]
 //   CI 成本(0.1.0-beta.167 S5;readMergePointCiCost):--ci-run 那一輪每個 job 的機器分鐘(合回後)、上一個合回點記的那一輪(合回前;
 //   這一版第一個合回點 = main 最近綠的幾輪中位數)、兩者每個 job 的差,與 lib/defense-health.mjs readCiCost 同一支 ciJobCost 算;
 //   合回後那一輪另記第幾次跑(attempt;只重跑紅的那一次 ≥ 2)。給了 --receipts 另記本機那一半 ciCost.local(帳本裡本機秒數只住這裡):
@@ -64,6 +67,10 @@
 //   有 CI 讀數、但帳本裡一筆 ciCost.local 都沒有(每個合回點都沒帶 --receipts)→ 只看秒數的步驟留本機、列 defense-health/check-placement/unmeasured,
 //   任一個合回點帶一張有 stepSeconds 的收據就補上(本機樣本每一步各取最近幾個有它的合回點,只記 CI 的合回點不擠掉它);
 //   補上的那一點是初次量測(判不了 → 判得了),讀數照印、不列 defense-health/check-placement/<合回點代號>。
+//     [--ci-head=<--ci-run 那一輪跑的 commit;省略 = head>]
+//   --ci-head(BL-NEW-4,0.1.0-beta.167):CI 讀回的那一輪跑在 PR head、而合回點的 head(合回 merge commit 之後)的 tree 與它**逐字相同**
+//   (兩個 40 碼 tree 相等 = 逐位元同一份內容)時,記 PR head 那一輪即可,不必為了記帳把 merge commit 再推一次、再等一輪 CI
+//   (0.1.0-beta.166 hotfix 單包實測:多推一輪只為了拿一個輪號)。tree 不同 / 讀不到 → 不寫(ciHeadVerdict)。
 //   一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次,記一筆(可合回好幾包;CI 紅修正再推仍是同一筆,輪數用 --ci-rounds)。
 //   一筆帶 head 與 covers(上一筆之後到 head 為止這條分支上合回別的分支的 merge commit,從 git 算,lib/defense-health.mjs
 //   mergePointCovers);covers 是空的 = 這個 head 沒有帶進新的合回、不是新的合回點,不寫。M37 三問見 lib/defense-health.mjs 檔頭。
@@ -621,6 +628,7 @@ export function validateLedger(ledger) {
     errors.push(...ciCostProblems(merge?.ciCost, `${where}.ciCost`))
     if (!CI_CONCLUSIONS.has(merge?.ci?.firstReadback)) errors.push(`${where}.ci.firstReadback 要是 GitHub 的 run 結論(${[...CI_CONCLUSIONS].join(' / ')})`)
     if (!/^\d+$/.test(String(merge?.ci?.runId ?? ''))) errors.push(`${where}.ci.runId 要是數字`)
+    if (merge?.ci?.head !== undefined && !/^[0-9a-f]{40}$/.test(String(merge.ci.head))) errors.push(`${where}.ci.head 要是 CI 那一輪跑的 40 碼 commit(tree 與 head 相同;沒有就不寫這一欄)`)
   })
   return errors
 }
@@ -772,8 +780,21 @@ export function capsProblems(caps) {
   return errors
 }
 
-/** 合回點一筆(純函式):packages = groupByPackage 的結果裡被點名的那幾包;requiredFixes = { 包: 數 }。 */
-export function buildMergeEntry({ id, at, version, head = null, covers = [], groups, packageNames, requiredFixes, ciRunId, ciFirst, ciRounds = null, coordinator, coordinatorAgents = [], skills = [], contextCost = null, ciCost = null }) {
+/**
+ * BL-NEW-4:CI 讀回那一輪跑的 commit(ciHead)跟合回點的 head 不是同一個時,只有兩者的 tree 逐字相同才准記(純函式)。
+ * 回 { ok, ciHead, detail };ciHead 沒給 / 等於 head → { ok: true, ciHead: null }(照舊:那一輪就是跑在 head)。
+ */
+export function ciHeadVerdict({ head, ciHead = null, headTree = null, ciHeadTree = null }) {
+  if (!ciHead || ciHead === head) return { ok: true, ciHead: null, detail: null }
+  const oid = /^[0-9a-f]{40}$/
+  if (!oid.test(String(ciHead))) return { ok: false, ciHead: null, detail: `--ci-head 要是 40 碼 commit(${ciHead})` }
+  if (!oid.test(String(headTree ?? '')) || !oid.test(String(ciHeadTree ?? ''))) return { ok: false, ciHead: null, detail: `讀不到 head 或 --ci-head 的 tree(${String(headTree ?? '讀不到').slice(0, 12)} / ${String(ciHeadTree ?? '讀不到').slice(0, 12)})` }
+  if (headTree !== ciHeadTree) return { ok: false, ciHead: null, detail: `head 的 tree ${headTree.slice(0, 12)} 與 --ci-head ${ciHead.slice(0, 12)} 的 tree ${ciHeadTree.slice(0, 12)} 不同 —— 那一輪測的不是這份內容,要推 head 讀它自己那一輪` }
+  return { ok: true, ciHead, detail: `CI 那一輪跑在 ${ciHead.slice(0, 12)},tree 與 head 逐字相同(${headTree.slice(0, 12)})` }
+}
+
+/** 合回點一筆(純函式):packages = groupByPackage 的結果裡被點名的那幾包;requiredFixes = { 包: 數 }。ciHead = ciHeadVerdict 通過的 commit(沒有 = null)。 */
+export function buildMergeEntry({ id, at, version, head = null, covers = [], groups, packageNames, requiredFixes, ciRunId, ciFirst, ciRounds = null, ciHead = null, coordinator, coordinatorAgents = [], skills = [], contextCost = null, ciCost = null }) {
   const missing = packageNames.filter((name) => !groups.some((group) => group.name === name))
   const packages = packageNames.map((name) => {
     const group = groups.find((item) => item.name === name)
@@ -795,7 +816,7 @@ export function buildMergeEntry({ id, at, version, head = null, covers = [], gro
       requiredFixes: Number.isInteger(fixes) ? fixes : null,
     }
   })
-  return { entry: { id, at, version: version ?? null, head: head ?? null, covers: [...covers], packages, coordinator: coordinator ?? null, coordinatorAgents, skills, contextCost: contextCost ?? null, ciCost: ciCost ?? null, ci: { runId: ciRunId === null ? null : String(ciRunId), firstReadback: ciFirst, rounds: Number.isInteger(ciRounds) ? ciRounds : null } }, missing }
+  return { entry: { id, at, version: version ?? null, head: head ?? null, covers: [...covers], packages, coordinator: coordinator ?? null, coordinatorAgents, skills, contextCost: contextCost ?? null, ciCost: ciCost ?? null, ci: { runId: ciRunId === null ? null : String(ciRunId), firstReadback: ciFirst, rounds: Number.isInteger(ciRounds) ? ciRounds : null, ...(ciHead ? { head: ciHead } : {}) } }, missing }
 }
 
 const fmt = (value) => (value === null || value === undefined ? '量不到' : Number(value).toLocaleString('en-US'))
@@ -839,6 +860,16 @@ function formatStops(stops) {
   const rows = Object.entries(stops || {})
   if (!rows.length) return ';擋下 0 次'
   return `;擋下 ${rows.map(([id, row]) => `[${id}] ${row.blocks} 次(只改說法 ${row.rewordOnly}、補了東西 ${row.amended}、別的工具 ${row.acted}、沒回覆 ${row.noReply};花費 ${fmt(row.fresh)})`).join('、')}`
+}
+
+/** --record 讀哪幾張收據(純函式):--receipts=<a,b> 一張或幾張;--receipt=<檔> 是單張的寫法(0.1.0-beta.167 之前與 relflow 包的用法)。
+ *  兩個一起給 = 錯(同一張可能被算兩次)、只寫旗標沒給檔名 = 錯。回 { files, problem }。 */
+export function receiptFilesOf(args = {}) {
+  if (args.receipt === true || args.receipts === true) return { files: [], problem: '--receipt / --receipts 要用 = 接檔名' }
+  const many = String(args.receipts ?? '').split(',').map((item) => item.trim()).filter(Boolean)
+  const one = String(args.receipt ?? '').trim()
+  if (one && many.length) return { files: [], problem: '--receipt 與 --receipts 擇一(單張用 --receipt=<檔>,幾張用 --receipts=<a,b>)' }
+  return { files: one ? [one] : many, problem: null }
 }
 
 function parseArgs(argv) {
@@ -928,10 +959,17 @@ async function main() {
     const covers = mergePointCovers(ledger, branchMergeCommits(git, ledger.trackFrom ?? null, headSha))
     if (covers === null) { console.error('✗ 合回點紀錄不寫:讀不到 origin/main..head 的 merge commit(要有 origin/main)'); process.exit(1) }
     if (!covers.length) { console.error(`✗ 合回點紀錄不寫:${headSha.slice(0, 8)} 之前沒有還沒記的合回 merge commit —— 不是新的合回點(同一個合回點只記一筆;CI 紅修正再推用 --ci-rounds)`); process.exit(1) }
-    // CI 成本(S5)與本機那一半(--receipts):讀不到照樣記這一筆,讀不到的那一段在 ciCost.unmeasured
+    // --ci-head:CI 那一輪跑在別的 commit(PR head)時,tree 要與 head 逐字相同才記(不必為記帳再推一輪)
+    const treeOf = (ref) => { const out = git(['rev-parse', '--verify', `${ref}^{tree}`]); return out.ok ? out.stdout.trim() : null }
+    const ciHeadSha = args['ci-head'] ? (git(['rev-parse', '--verify', `${args['ci-head']}^{commit}`]).stdout || '').trim() || String(args['ci-head']) : null
+    const ciHeadCheck = ciHeadVerdict({ head: headSha, ciHead: ciHeadSha, headTree: treeOf(headSha), ciHeadTree: ciHeadSha ? treeOf(ciHeadSha) : null })
+    if (!ciHeadCheck.ok) { console.error(`✗ 合回點紀錄不寫:${ciHeadCheck.detail}`); process.exit(1) }
+    // CI 成本(S5)與本機那一半(--receipts;單張也可寫 --receipt):讀不到照樣記這一筆,讀不到的那一段在 ciCost.unmeasured
+    const receiptArgs = receiptFilesOf(args)
+    if (receiptArgs.problem) { console.error(`✗ 合回點紀錄不寫:${receiptArgs.problem}`); process.exit(1) }
     const receipts = []
-    for (const file of String(args.receipts || '').split(',').map((item) => item.trim()).filter(Boolean)) {
-      try { receipts.push(JSON.parse(readFileSync(resolve(file), 'utf8'))) } catch (error) { console.error(`✗ 合回點紀錄不寫:--receipts 的 ${file} 讀不到(${error.message})`); process.exit(1) }
+    for (const file of receiptArgs.files) {
+      try { receipts.push(JSON.parse(readFileSync(resolve(file), 'utf8'))) } catch (error) { console.error(`✗ 合回點紀錄不寫:收據 ${file} 讀不到(${error.message})`); process.exit(1) }
     }
     let ciCost = null
     if (/^\d+$/.test(String(args['ci-run'] ?? ''))) {
@@ -941,7 +979,7 @@ async function main() {
     }
     const { entry, missing } = buildMergeEntry({
       id: String(args.record), at: new Date().toISOString(), version: args.version || null, head: headSha, covers, groups, packageNames, requiredFixes,
-      ciRunId: args['ci-run'] ?? null, ciFirst: args['ci-first'] ?? null, ciRounds: args['ci-rounds'] === undefined ? null : Number(args['ci-rounds']),
+      ciRunId: args['ci-run'] ?? null, ciFirst: args['ci-first'] ?? null, ciRounds: args['ci-rounds'] === undefined ? null : Number(args['ci-rounds']), ciHead: ciHeadCheck.ciHead,
       coordinator: coordinator ? { tokens: coordinator.tokens, since: window.since, until: window.until, models: coordinator.models, stops: coordinator.stops } : null, coordinatorAgents,
       skills: executions.map((item) => ({ skill: item.skill, at: item.firstAt, fresh: item.fresh, total: item.total, seconds: item.seconds })),
       contextCost, ciCost,

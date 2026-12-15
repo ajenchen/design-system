@@ -108,7 +108,7 @@
  * @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
  * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「兩者皆無 → 紅」 sha:202847d1006e
  * @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「寫不出出處的既有門檻在 `scripts/data/gate-reachability-baseline.json` 的 `unsourcedThresholds` 只准縮」 sha:202847d1006e
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「門檻出處:閘的門檻 / 數值讀該領域 spec / token,或在常數旁(同一行或上 3 行)寫 `@value-source: <檔> 「<該句逐字>」`(行號可省;出處是待辦正本這類會長的檔時**必須省**,錨點是「檔 + 那一句恰好一次」;gate-reachability 讀得到的檔裡,owner-claims C6 不掃該行,範圍外的檔 C6 照舊判行號,範圍住 `scripts/lib/value-source-scope.mjs`)(連那一句一起記:機器驗那一句逐字(去空白比)在檔裡恰好一次、句子裡有這個值 —— 規格改了那一句就紅並指名常數,照新那一句改閘或更新出處;行號就算寫了也只供人定位、不比;句子的意思仍由審查讀;名字不像門檻、但寫了出處的常數也照樣驗);範圍 = 名字像閘的 `scripts/*.mjs` + `scripts/lib` 每一支;出處宣告不得借上一個常數那一行的;寫不出出處的既有門檻在 `scripts/data/gate-reachability-baseline.json` 的 `unsourcedThresholds` 只准縮,每筆記「id=值」(值改了就不是凍結的那一筆,照樣紅)—— 寫不出真出處就不編(M36)」 sha:202847d1006e
  * @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
  *
  * 用法:
@@ -135,7 +135,7 @@ import { VALUE_ROLE_KINDS } from '../../lib/defense-health.mjs'
 import { GATE_LIKE, GATE_SCRIPT_LIKE } from '../../lib/value-source-scope.mjs'
 import { FROZEN_LIST_DUE_KEY, FROZEN_LIST_SOURCES_KEY, GENERIC_READER, frozenListFiles, frozenListUnits, adjacentConstUnits, judgeFrozenLists, locateList, mentionsShrinkOnly, phraseScanFiles, readerCallsFrozenListDue, siblingUnits, splitListId } from '../../lib/frozen-list-due.mjs'
 import { HUMAN_DUE_CHAIN_PARENT_TRIGGERS, defenseRowOwnFile, isCompatible, judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from '../../lib/defense-trigger-model.mjs'
-import { IMPLEMENTS_DUE_HORIZON_DAYS, RULE_FILES, debtIdsOf, quoteHasValue, discoverRuleFiles, declarationHome, declarationsAt, generatorTripwires, hashSection, judgeQuoteChanges, kindOf, markdownSection, parseImplements, parseTakesOver, quoteInSection, ruleCoverage, judgeDue, ownSection, sectionOf, takeOverCoverage, verifyDeclarations } from '../../lib/implements-trace.mjs'
+import { IMPLEMENTS_DUE_HORIZON_DAYS, RULE_FILES, changedRuleUnits, debtIdsOf, judgeChangedRules, markdownRange, pendingUnitCounts, reviewedFragments, ruleUnits, textOnlyFragments, textOnlyRest, unguardedSentences, quoteHasValue, discoverRuleFiles, declarationHome, declarationsAt, generatorTripwires, hashSection, judgeQuoteChanges, kindOf, markdownSection, parseImplements, parseTakesOver, quoteInSection, ruleCoverage, judgeDue, ownSection, sectionOf, takeOverCoverage, verifyDeclarations } from '../../lib/implements-trace.mjs'
 import { spawnSync } from 'node:child_process'
 import { createGitPathReader } from '../../lib/git-path-at-rev.mjs'
 
@@ -1053,7 +1053,7 @@ const addProgram = (program, parsed, text = '') => { if (!traceSeen.has(program)
 const sourceOf = (f) => (f === SELF ? read(join(ROOT, pathOf(SELF))) : source[f] ?? '')
 const traceRowText = new Map()  // 清單列 id → 宣告原文(selftest 也走這裡)
 const TRACE_RULES = 'packages/design-system/ds-canonical/rules/synthetic-trace.md'
-const TRACE_RULES_TEXT = '# 合成規則\n\n## 第一條(確定性檢查)\n\n確定性檢查一律進 PR 必過,不得只住在技能裡。連續 2 次排程沒綠就升級。照 T3 升級的另一句。\n\n## 第二條\n\n引文對不上目前的規則就紅,並列出同一段的所有實作。\n' +
+const TRACE_RULES_TEXT = '# 合成規則\n\n## 第一條(確定性檢查)\n\n確定性檢查一律進 PR 必過,不得只住在技能裡。連續 2 次排程沒綠就升級。照 T3 升級的另一句。\n\n### 第一條之細則\n\n上層有宣告,這段是說明。\n\n## 第二條\n\n引文對不上目前的規則就紅,並列出同一段的所有實作。\n' +
   '\n## 第三條\n\n沒有人實作、也沒列只有文字的一條規則。\n\n## 第四條\n\n只有文字的一條規則,後來改了一個字。\n\n## 第五條\n\n只有文字、也照實列了只有文字的一條規則。\n\n### 第五條之一\n\n上層列了只有文字,底下新增的這一段沒有任何一種。\n'
 // 接手不取代(@takes-over)的合成規則檔:第一段三句(一句有引文、一句列 AI 仍要做、一句兩者皆無)、第二段一句兩個要求只引後半、
 // 第三段明寫由合成產生器產生(有宣告 → 絆線不紅)、第四段明寫由另一支沒宣告的腳本產生(絆線紅)
@@ -1158,6 +1158,10 @@ if (SELFTEST) {
   textOnlyRules.push({ ref: `${TRACE_RULES}#第五條`, sha: hashSection(ownSection(traceCanonicalOverride.get(TRACE_RULES), TRACE_RULES, '第五條')), reason: '合成對照組:只有文字、沒有機械面的一條' })
   textOnlyRules.push({ ref: `${TRACE_RULES}#第二條`, sha: hashSection(ownSection(traceCanonicalOverride.get(TRACE_RULES), TRACE_RULES, '第二條')), reason: '合成對照組:明明有實作卻列成只有文字' })
   textOnlyRules.push({ ref: `${TRACE_RULES}#第四條`, sha: '000000000000', reason: '合成對照組:列的時候的雜湊已經舊了' })
+  // rest(有宣告的段、引文以外只有文字):第一條有實作 → 合法;第五條沒有宣告 → 紅;rest 帶 quote → 紅
+  textOnlyRules.push({ ref: `${TRACE_RULES}#第一條`, sha: hashSection(ownSection(traceCanonicalOverride.get(TRACE_RULES), TRACE_RULES, '第一條')), rest: true, reason: '合成對照組:引文以外整段只有文字' })
+  textOnlyRules.push({ ref: `${TRACE_RULES}#第三條`, sha: hashSection(ownSection(traceCanonicalOverride.get(TRACE_RULES), TRACE_RULES, '第三條')), rest: true, reason: '合成對照組:沒有宣告卻寫 rest' })
+  textOnlyRules.push({ ref: `${TRACE_RULES}#第一條之細則`, sha: hashSection(ownSection(traceCanonicalOverride.get(TRACE_RULES), TRACE_RULES, '第一條之細則')), rest: true, reason: '合成對照組:上層第一條有宣告,這段列 rest 合法' })
   // 接手不取代:同一段有 @implements 也有 AI 仍要做的一句(帶 quote)→ 不算自相矛盾;quote 不在段裡 → 紅
   textOnlyRules.push({ ref: `${TAKE_RULES}#產出的寫法`, sha: hashSection(ownSection(TAKE_RULES_TEXT, TAKE_RULES, '產出的寫法')), quote: '產出要用白話寫。', reason: '合成對照組:AI 仍要做,在產出的說明區塊寫白話' })
   textOnlyRules.push({ ref: `${TAKE_RULES}#兩個要求一句`, sha: hashSection(ownSection(TAKE_RULES_TEXT, TAKE_RULES, '兩個要求一句')), quote: '每一項都要附影片', reason: '合成對照組:quote 不在這一段裡' })
@@ -1171,7 +1175,14 @@ for (const entry of textOnlyRules) {
   if (section === null) { textOnlyErrors.push(`textOnlyRules ${ref}:找不到這一段`); continue }
   if (typeof entry.reason !== 'string' || entry.reason.trim().length < 10) textOnlyErrors.push(`textOnlyRules ${ref}:reason 要寫出為什麼這段只有文字、沒有機械面`)
   // 帶 quote = 被接手的段裡「AI 仍要做」的那一句(M7 子規則「接手不取代」):quote 要逐字在段裡;同段有宣告實作是常態(機器擋其他句),不算矛盾
-  if ('quote' in entry) {
+  const implementersOf = () => [...traceJudgement.byRef].filter(([declRef]) => declRef.startsWith(`${file}#`) && sectionOf(readCanonical(file), file, declRef.slice(file.length + 1)) === section).flatMap(([, programs]) => programs)
+  // rest 那一段被上層的宣告蓋到也算有實作(ruleUnits 的 by 同一個判法:上層宣告的段,底下每一段都是 implements)
+  const enclosedByDecl = () => { const text = readCanonical(file); const me = markdownRange(text, ref.slice(cut + 1)); return Boolean(me) && me.kind !== 'row' && [...traceJudgement.byRef.keys()].some((declRef) => { if (!declRef.startsWith(`${file}#`)) return false; const range = markdownRange(text, declRef.slice(file.length + 1)); return Boolean(range) && range.kind !== 'row' && range.start <= me.start && me.end <= range.end }) }
+  if ('rest' in entry) {
+    // rest: true = 有宣告實作的這一段,引文以外的句子判過、不必另加檢查(rule-placement.md「規則出處的存量」);同段要真的有宣告,否則用一般的整段 textOnly
+    if (entry.rest !== true || 'quote' in entry) textOnlyErrors.push(`textOnlyRules ${ref}:rest 只能寫 true,而且不和 quote 同一筆`)
+    else if (!implementersOf().length && !enclosedByDecl()) textOnlyErrors.push(`textOnlyRules ${ref}:rest 是「有宣告實作的段、引文以外判過」,這段沒有任何宣告 —— 整段只有文字就拿掉 rest`)
+  } else if ('quote' in entry) {
     if (typeof entry.quote !== 'string' || !quoteInSection(section, entry.quote)) textOnlyErrors.push(`textOnlyRules ${ref}:quote「${String(entry.quote ?? '')}」不在這一段裡 —— AI 仍要做的那一句要逐字`)
   } else {
   // 同一段(段落文字相同,不論定位怎麼寫)已有宣告實作 → 自相矛盾
@@ -1200,7 +1211,16 @@ const takeOver = takeOverCoverage(takers, tracePrograms, textOnlyRules, readCano
 const takeOverTripwires = generatorTripwires(ruleFiles, readCanonical, new Map(takers.map(({ program, takes }) => [program, takes])))
 const takeOverTargets = new Set(takeOver.targets.map((t) => t.ref))
 // 反方向的「只有文字」:帶 quote 的(一句的 AI 仍要做)只在被接手的段算數 —— 那裡每一句另有逐句覆蓋;別的段不能拿一句替整段作保
-const coverageAll = ruleCoverage(ruleFiles, readCanonical, new Set(traceJudgement.byRef.keys()), new Set(textOnlyRules.filter((entry) => !('quote' in (entry ?? {})) || takeOverTargets.has(String(entry?.ref ?? ''))).map((entry) => String(entry?.ref ?? ''))))
+// 單位與著落只算一次(lib ruleUnits):反方向 (h)、改到就要判 (k)(l)、半守句數與待判段數都讀這一份
+const unitsJudged = ruleUnits(ruleFiles, readCanonical, new Set(traceJudgement.byRef.keys()), new Set(textOnlyRules.filter((entry) => (!('quote' in (entry ?? {})) && entry?.rest !== true) || takeOverTargets.has(String(entry?.ref ?? ''))).map((entry) => String(entry?.ref ?? ''))))
+const coverageAll = { units: unitsJudged.units.map(({ ref, file, kind }) => ({ ref, file, kind })), uncovered: [...unitsJudged.missing, ...unitsJudged.units.filter((u) => !u.by).map((u) => u.ref)] }
+const allDecls = tracePrograms.flatMap((p) => p.decls)
+// 被接手的段(與它底下)由 (i) 逐句判全段,(k)(l) 與半守句數不重複算
+const takeOverRanges = takeOver.targets.map((target) => ({ file: target.file, range: markdownRange(readCanonical(target.file) ?? '', target.anchor) })).filter((x) => x.range)
+const inTakeOver = (unit) => takeOverRanges.some(({ file, range }) => file === unit.file && range.start <= unit.start && unit.ownEnd <= range.end)
+// 句子的著落三種來源(守 / 只有文字 / 看過):形狀都是 { file, anchor, quote }
+const sentenceFragments = { decls: allDecls, textOnly: textOnlyFragments(textOnlyRules), reviewed: reviewedFragments(tracePrograms), rest: textOnlyRest(textOnlyRules) }
+const unguarded = unguardedSentences({ units: unitsJudged.units, fragments: sentenceFragments, read: readCanonical, skip: inTakeOver })
 const traceBaselineJson = existsSync(BASELINE) ? JSON.parse(read(BASELINE)) : {}
 const ruleCoveragePendingListed = new Set([...(traceBaselineJson.ruleCoveragePending ?? []), ...(SELFTEST ? [SYNTHETIC_PENDING_RULE_FILE, TAKE_RULES] : [])])
 const fileOfRef = (ref) => ref.slice(0, ref.indexOf('#'))
@@ -1209,9 +1229,11 @@ const coverage = { units: [...new Set(coverageAll.units)], uncovered: uncoveredA
 // 目前仍有沒著落段落的檔(--update-baseline 寫回;只會留下還沒判完的)
 const ruleCoveragePending = [...new Set(uncoveredAll.map(fileOfRef))].filter((file) => !file.includes('/synthetic-')).sort()
 const ruleCoverageNowClean = [...ruleCoveragePendingListed].filter((file) => !ruleCoveragePending.includes(file) && !file.includes('/Synthetic/'))
+// G-10:名單上每份檔還沒著落的段數(--update-baseline 寫進 implementsDue[coverage:<檔>].units;release:status 的每版配額讀它算進度)
+const pendingUnits = pendingUnitCounts(unitsJudged.units, ruleCoveragePendingListed)
 // (d)PR 裡宣告變了卻沒動判定 / 測試 / reviewed:跟合併基底比(story-layer-drift-invariant.mjs 的 resolveBase,同一條規則不另寫)。
 // CI 找不到 base = 量具失效(沒比到不是通過);本機找不到只印「量不到」,判定交給 CI。
-const traceDiff = { status: 'skipped', quoteErrors: [] }
+const traceDiff = { status: 'skipped', quoteErrors: [], changedRuleErrors: [], changedUnits: 0 }
 if (!SELFTEST && !UPDATE) {
   const git = (args) => { const r = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return { ok: r.status === 0, out: r.stdout ?? '', err: r.stderr ?? '' } }
   let mergeBase = null
@@ -1269,6 +1291,10 @@ if (!SELFTEST && !UPDATE) {
       }
     }
     traceDiff.quoteErrors = judgeQuoteChanges(changed).map((entry) => entry.message)
+    // (k)(l)改到的規則單位(lib changedRuleUnits / judgeChangedRules;規則 = rule-placement.md「規則出處的存量」)
+    const changedUnits = changedRuleUnits(unitsJudged.units, (path) => atBase(path), changedFiles)
+    traceDiff.changedUnits = changedUnits.length
+    traceDiff.changedRuleErrors = judgeChangedRules({ changed: changedUnits, pendingFiles: ruleCoveragePendingListed, fragments: sentenceFragments, read: readCanonical, skip: inTakeOver }).errors
     traceDiff.status = `合併基底 ${mergeBase.slice(0, 9)};改到 ${changedFiles.size} 個檔`
   }
 }
@@ -1322,7 +1348,9 @@ if (UPDATE) {
     copiedValuesCount: (previousBaseline.copiedValues ?? []).length,
     copiedValues: previousBaseline.copiedValues ?? [],
     // 上面各份名單每一筆的到期日與清不掉的理由(過期 / 沒寫 → 紅;重記時只留仍在名單上的)
-    implementsDue: Object.fromEntries(Object.entries(previousBaseline.implementsDue ?? {}).filter(([id]) => debtIdsOf({ implementsMissing, gatesWithoutImplements, ruleCoveragePending: ruleCoveragePending.filter((file) => ruleCoveragePendingListed.has(file)), copiedValues: previousBaseline.copiedValues ?? [] }).includes(id))),
+    //(BL-311 167:每筆另寫 owner = 負責收它的未結待辦;coverage:<檔> 另記 units = 那份檔還沒著落的段數,由本程式算、不手填 —— release:status 每版配額讀它)
+    implementsDue: Object.fromEntries(Object.entries(previousBaseline.implementsDue ?? {}).filter(([id]) => debtIdsOf({ implementsMissing, gatesWithoutImplements, ruleCoveragePending: ruleCoveragePending.filter((file) => ruleCoveragePendingListed.has(file)), copiedValues: previousBaseline.copiedValues ?? [] }).includes(id))
+      .map(([id, entry]) => [id, id.startsWith('coverage:') ? { ...entry, units: pendingUnits[id.slice('coverage:'.length)] ?? 0 } : entry])),
     // N3:標了 @value-role(不是判準)的常數「檔:常數=類別」—— 跟著原始碼重記,PR diff 看得到新增的標記;數量印在防線健康
     valueRolesCount: valueRoles.length,
     valueRoles,
@@ -1437,15 +1465,43 @@ console.log(`  反方向:規則檔 ${ruleFiles.length} 份、${coverage.units.le
 //   於是 2262 段沒判過的也被印成「有實作」(M37:沒判 ≠ 有覆蓋)。改成兩個數分開印;判紅綠的邏輯沒變。
 if (ruleCoverageNowClean.length) console.log(`↓ 反方向已判完、可移出 ruleCoveragePending 的規則檔 ${ruleCoverageNowClean.length} 份:${ruleCoverageNowClean.slice(0, 6).join(', ')}${ruleCoverageNowClean.length > 6 ? ' …' : ''} → 跑 --update-baseline`)
 console.log(`  反方向名單:既有規則檔還沒逐段判完 ${[...ruleCoveragePendingListed].filter((f) => !f.includes('/Synthetic/')).length} 份(帶到期日,id = coverage:<檔>);名單外的檔(含新增)照常判`)
+// (k)(l)改到就要判 + 存量讀數(G-10 還沒判的段、G-11 半守的句子、G-12 技能);規則 = rule-placement.md「規則出處的存量」
+console.log(`  改到就要判:PR 改到的規則單位 ${traceDiff.changedUnits} 個(合併基底那一份找不到的句子才算改到);沒著落 / 改到的句子沒著落 ${traceDiff.changedRuleErrors.length} 筆${traceDiff.status === 'skipped' ? '(這次沒有和合併基底比)' : ''}`)
+for (const error of traceDiff.changedRuleErrors) console.log(`  ✗ ${error}`)
+const debtDue = baseline.implementsDue ?? {}
+const pendingUnitErrors = SELFTEST ? [] : [...ruleCoveragePendingListed].sort().flatMap((file) => {
+  const recorded = debtDue[`coverage:${file}`]?.units
+  const now = pendingUnits[file] ?? 0
+  if (!Number.isInteger(recorded)) return [`coverage:${file}:baseline 沒記還沒著落的段數(implementsDue units)—— 跑 --update-baseline`]
+  if (now > recorded) return [`coverage:${file}:還沒著落的段 ${recorded} → ${now}(變多;名單上的檔只准變少 —— 拿掉了誰的宣告或 textOnlyRules?補回,或判完那幾段)`]
+  if (now < recorded) return [`coverage:${file}:還沒著落的段 ${recorded} → ${now}(變少)—— 跑 --update-baseline 記下來,每版配額才算得到`]
+  return []
+})
+const skillRuleFiles = new Set(ruleFiles.map((entry) => entry.file).filter((file) => /\/skills\/[^/]+\/SKILL\.md$/.test(file)))
+const skillUnits = unitsJudged.units.filter((unit) => skillRuleFiles.has(unit.file))
+const skillsDeclaring = Object.keys(skillTexts).filter((name) => parseImplements(skillTexts[name], 'md').decls.length).length
+const pendingUnitTotal = Object.values(pendingUnits).reduce((a, b) => a + b, 0)
+console.log(`  存量讀數:還沒著落的段 ${pendingUnitTotal}(名單 ${ruleCoveragePendingListed.size} 份,逐份記在 implementsDue 的 units);` +
+  `有實作宣告的段 ${unguarded.units} 段 ${unguarded.sentences} 句:引文守住 ${unguarded.guarded}、列只有文字 ${unguarded.textOnly}、reviewed 看過沒守 ${unguarded.reviewed}、沒人判過(半守看不出的那一塊)${unguarded.unjudged} 句、分在 ${unguarded.unjudgedUnits} 段;` +
+  `技能 ${Object.keys(skillTexts).length} 支:宣告實作規則的 ${skillsDeclaring} 支、SKILL.md ${skillUnits.length} 段有著落 ${skillUnits.filter((u) => u.by).length} 段(${skillUnits.length ? Math.round(skillUnits.filter((u) => u.by).length / skillUnits.length * 100) : 0}%)`)
+for (const error of pendingUnitErrors) console.log(`  ✗ ${error}`)
 for (const ref of coverage.uncovered) console.log(`  ✗ 規則段落沒有任何實作、也沒列「只有文字、沒有機械面」:${ref} —— 寫實作並宣告 @implements,或在 failure-class-registry.json textOnlyRules 加 { ref, sha, reason }`)
 console.log(`  接手不取代(@takes-over;meta-patterns M7 子規則):接手者 ${takers.length} 支、被接手的段 ${takeOver.targets.length} 段(${takeOver.targets.map((t) => t.ref.split('/').pop()).join('、') || '無'});沒有機器擋也沒列 AI 仍要做 ${takeOver.errors.length} 處;絆線(規則明寫由腳本產生、腳本沒宣告接手)${takeOverTripwires.length} 處`)
 for (const error of [...takeOver.errors, ...takeOverTripwires]) console.log(`  ✗ ${error}`)
 // 兩份名單的每一筆都要有到期日(baseline implementsDue;照 exemption-expiry-invariant.mjs 的「例外要有鐘」),過期或沒寫 → 紅
-const implementsDue = { ...(baseline.implementsDue ?? {}), ...(SELFTEST ? { [SYNTHETIC]: { expires: '2099-01-01', why: '合成對照組:到期日離今天太遠' }, 'check:deep-audit/synthetic-args-differ': { expires: '2000-01-01', why: '合成對照組:到期日已過' } } : {}) }
+const implementsDue = { ...(baseline.implementsDue ?? {}), ...(SELFTEST ? { [SYNTHETIC]: { expires: '2099-01-01', why: '合成對照組:到期日離今天太遠', owner: 'BL-311' }, 'check:deep-audit/synthetic-args-differ': { expires: '2000-01-01', why: '合成對照組:到期日已過', owner: 'BL-311' } } : {}) }
 const todayIso = new Date().toISOString().slice(0, 10)
-const due = judgeDue({ ids: debtIdsOf({ implementsMissing, gatesWithoutImplements, ruleCoveragePending: [...ruleCoveragePendingListed], copiedValues: baseline.copiedValues ?? [] }), due: implementsDue, today: todayIso })
+// 歸屬(BL-311 167):每筆的 owner 要是待辦正本裡未結的那一項 —— 負責收它的項結了、欠債還在 = 沒人收(rule-placement.md「規則出處的存量」)
+const BACKLOG_ITEMS = join(ROOT, 'governance/backlog/items.json')
+const openBacklogIds = (() => {
+  if (!existsSync(BACKLOG_ITEMS)) return instrumentFail('讀不到 governance/backlog/items.json —— 證明不了欠債的 owner 是未結待辦')
+  const parsed = JSON.parse(read(BACKLOG_ITEMS))
+  return new Set((Array.isArray(parsed) ? parsed : parsed.items ?? []).filter((item) => ['open', 'in-progress', 'blocked'].includes(item?.status)).map((item) => item.id))
+})()
+const due = judgeDue({ ids: debtIdsOf({ implementsMissing, gatesWithoutImplements, ruleCoveragePending: [...ruleCoveragePendingListed], copiedValues: baseline.copiedValues ?? [] }), due: implementsDue, today: todayIso, requireOwner: true, openOwners: openBacklogIds })
 const dueErrors = [
-  ...due.missing.map((id) => `${id}:沒有規則出處,也沒有到期日與清不掉的理由(baseline implementsDue)`),
+  ...due.missing.map((id) => `${id}:沒有規則出處,也沒有到期日、清不掉的理由與 owner(負責收它的未結待辦 BL-<數字>;baseline implementsDue)`),
+  ...due.orphaned.map(({ id, owner }) => `${id}:owner ${owner} 不是待辦正本裡未結的項 —— 負責收它的那一項結了,欠債就沒人收;改指另一項未結待辦,或先把它收掉`),
   ...due.beyond.map(({ id, expires, limit }) => `${id}:到期日 ${expires} 超過 ${IMPLEMENTS_DUE_HORIZON_DAYS} 天(最晚 ${limit})—— 名單是要清的,不是停車場`),
 ]
 if (due.expired.length) console.log(`  ⓘ 規則出處欠債已過到期日 ${due.expired.length} 筆(PR CI 不因日曆變紅;排程 packaging-canary.yml 的 node scripts/lib/implements-trace.mjs --due 會紅):${due.expired.map(({ id }) => id).join('、')}`)
@@ -1453,7 +1509,7 @@ for (const error of dueErrors) console.log(`  ✗ ${error}`)
 for (const id of implementsDiff.added) console.log(`  ✗ 新增沒有規則出處的防線:${id} —— 在它的宣告處寫 @implements <canonical 檔>#<段> 「逐字引文」(寫不出規則依據 = 照 T6 退場或併入既有)`)
 for (const f of gateImplementsDiff.added) console.log(`  ✗ 新增沒有規則出處的閘:scripts/${f} —— 檔頭寫 @implements <canonical 檔>#<段> 「逐字引文」`)
 if (implementsDiff.fixed.length || gateImplementsDiff.fixed.length) console.log(`↓ 已補規則出處(或已移除)${implementsDiff.fixed.length + gateImplementsDiff.fixed.length} 筆:${[...implementsDiff.fixed, ...gateImplementsDiff.fixed].slice(0, 8).join(', ')}${implementsDiff.fixed.length + gateImplementsDiff.fixed.length > 8 ? ' …' : ''}\n   → 跑 --update-baseline`)
-const traceRed = traceErrors.length + traceDiff.quoteErrors.length + textOnlyErrors.length + coverage.uncovered.length + takeOver.errors.length + takeOverTripwires.length + dueErrors.length + implementsDiff.added.length + implementsDiff.fixed.length + gateImplementsDiff.added.length + gateImplementsDiff.fixed.length
+const traceRed = traceErrors.length + traceDiff.quoteErrors.length + traceDiff.changedRuleErrors.length + pendingUnitErrors.length + textOnlyErrors.length + coverage.uncovered.length + takeOver.errors.length + takeOverTripwires.length + dueErrors.length + implementsDiff.added.length + implementsDiff.fixed.length + gateImplementsDiff.added.length + gateImplementsDiff.fixed.length
 const defenseRed = traceRed + defenseErrors.length + deviationDiff.added.length + hookCopyDiff.added.length + deviationDiff.fixed.length + hookCopyDiff.fixed.length +
   thresholdErrors.length + thresholdDiff.changed.length + thresholdDiff.added.length + thresholdDiff.fixed.length + valueRoleDiff.added.length + valueRoleDiff.removed.length + humanDueErrors.length + humanDueDiff.added.length + humanDueDiff.fixed.length
 
@@ -1733,7 +1789,7 @@ if (SELFTEST) {
   // 反方向:第三條沒人實作也沒列只有文字 → 紅;第一條(有實作)/ 第二條(textOnly)不紅;第四條 textOnly 的 sha 舊了 → 紅
   const coveragePass = coverage.uncovered.includes(`${TRACE_RULES}#第三條`) && coverage.uncovered.includes(`${TRACE_RULES}#第五條之一`) && !coverage.uncovered.some((ref) => /#第[一二四五]條$/.test(ref) && ref.startsWith(TRACE_RULES)) &&
     textOnlyErrors.some((e) => e.includes('#第四條') && e.includes('改過了')) && textOnlyErrors.some((e) => e.includes('#第二條') && e.includes('不是「只有文字」')) &&
-    !textOnlyErrors.some((e) => e.includes('#第五條'))
+    !textOnlyErrors.some((e) => e.includes('#第五條')) && !textOnlyErrors.some((e) => e.includes('#第一條')) && textOnlyErrors.some((e) => e.includes('#第三條') && e.includes('沒有任何宣告'))
   if (!coveragePass) ok = false
   console.log(`  ${coveragePass ? '✓' : '✗'} selftest 反方向:沒實作也沒列只有文字的段 → 紅;有實作 / 照實列了的不紅;只有文字的段改過 → 紅;有實作卻列只有文字 → 紅;上層列了只有文字、底下新增一段 → 紅`)
   // 接手不取代(M7 子規則,BL-328):合成產生器接手 TAKE_RULES 三段;TAKE_RULES 也在 ruleCoveragePending 名單上(被接手的段不吃豁免)
@@ -1774,9 +1830,53 @@ if (SELFTEST) {
   const dueProbe = judgeDue({ ids: ['far', 'past', 'none', 'soon'], due: { far: { expires: '2099-01-01', why: '合成:離今天太遠的到期日' }, past: { expires: '2000-01-01', why: '合成:已經過期的到期日' }, soon: { expires: soon, why: '合成:三十天後才到期的一筆' } }, today: todayIso })
   const duePass = dueErrors.some((e) => e.startsWith(`${SYNTHETIC}:`) && e.includes('超過')) && !dueErrors.some((e) => e.startsWith('check:deep-audit/synthetic-args-differ:')) &&
     due.expired.some(({ id }) => id === 'check:deep-audit/synthetic-args-differ') && dueErrors.some((e) => e.startsWith('hook:synthetic-decision-hook.sh:') && e.includes('沒有到期日')) &&
-    JSON.stringify(dueProbe) === JSON.stringify({ missing: ['none'], beyond: [{ id: 'far', expires: '2099-01-01', limit: dueProbe.beyond[0]?.limit }], expired: [{ id: 'past', expires: '2000-01-01' }] })
+    JSON.stringify(dueProbe) === JSON.stringify({ missing: ['none'], beyond: [{ id: 'far', expires: '2099-01-01', limit: dueProbe.beyond[0]?.limit }], expired: [{ id: 'past', expires: '2000-01-01' }], orphaned: [] }) &&
+    // 歸屬兩面:沒寫 owner → missing;owner 是已結的項 → orphaned;owner 是未結的項 → 都不是
+    JSON.stringify(judgeDue({ ids: ['no-owner', 'closed-owner', 'open-owner'], due: { 'no-owner': { expires: soon, why: '合成:沒寫 owner 的一筆' }, 'closed-owner': { expires: soon, why: '合成:owner 已結的一筆', owner: 'BL-001' }, 'open-owner': { expires: soon, why: '合成:owner 未結的一筆', owner: 'BL-311' } }, today: todayIso, requireOwner: true, openOwners: new Set(['BL-311']) })) ===
+      JSON.stringify({ missing: ['no-owner'], beyond: [], expired: [], orphaned: [{ id: 'closed-owner', owner: 'BL-001' }] })
   if (!duePass) ok = false
-  console.log(`  ${duePass ? '✓' : '✗'} selftest 名單到期日:太遠 / 沒寫 → PR CI 紅;過期 → 只有排程 --due 紅;三十天後 → 不紅`)
+  console.log(`  ${duePass ? '✓' : '✗'} selftest 名單到期日:太遠 / 沒寫 → PR CI 紅;過期 → 只有排程 --due 紅;三十天後 → 不紅;owner 沒寫 → 紅、已結 → 紅、未結 → 不紅`)
+  // (k)(l)改到就要判 / 改到的句子要有著落(lib changedRuleUnits + judgeChangedRules;期望值由合成情境寫死,兩面)
+  const KL = 'packages/design-system/ds-canonical/rules/synthetic-kl.md'
+  const klBase = '# 合成規則\n\n## 有實作的一段\n\n第一句有檢查在守。第二句只是說明。\n\n## 還沒判的一段\n\n原本的一句。\n\n## 沒改的一段\n\n沒改的一句。\n'
+  const klDecl = { file: KL, anchor: '有實作的一段', quote: '第一句有檢查在守', ref: `${KL}#有實作的一段` }
+  const klJudge = ({ head, decls = [klDecl], textOnly = [], reviewed = [], pending = [KL] }) => {
+    const read = (path) => (path === KL ? head : null)
+    const { units } = ruleUnits([{ file: KL }], read, new Set(decls.map((d) => d.ref)), new Set(textOnly.filter((e) => !('quote' in e) && e.rest !== true).map((e) => e.ref)))
+    const changedUnits = changedRuleUnits(units, () => klBase, new Set([KL]))
+    return { changed: changedUnits.map(({ unit }) => unit.ref.split('#')[1]), errors: judgeChangedRules({ changed: changedUnits, pendingFiles: new Set(pending), fragments: { decls, textOnly: textOnlyFragments(textOnly), reviewed: reviewedFragments([{ decls, reviewed }]), rest: textOnlyRest(textOnly) }, read }).errors }
+  }
+  const addThird = klBase.replace('第二句只是說明。', '第二句只是說明。第三句是新規定。')
+  const addPending = klBase.replace('原本的一句。', '原本的一句。新加的一句。')
+  const klCases = [
+    ['只改空白', { head: klBase.replace('第一句有檢查在守。', '第一句有檢查 在守。') }, [], 0],
+    ['只搬句子的位置', { head: klBase.replace('第一句有檢查在守。第二句只是說明。', '第二句只是說明。第一句有檢查在守。') }, [], 0],
+    ['有實作的段加一句、沒有引文也沒列只有文字(l)', { head: addThird }, ['有實作的一段'], 1],
+    ['同上、守它的檢查加一條引這句的宣告', { head: addThird, decls: [klDecl, { ...klDecl, quote: '第三句是新規定' }] }, ['有實作的一段'], 0],
+    ['同上、列 textOnlyRules quote', { head: addThird, textOnly: [{ ref: `${KL}#有實作的一段`, quote: '第三句是新規定。' }] }, ['有實作的一段'], 0],
+    ['同上、引文只蓋半句', { head: addThird, decls: [klDecl, { ...klDecl, quote: '第三句' }] }, ['有實作的一段'], 1],
+    ['同上、宣告這段的程式 reviewed 理由引出整句', { head: addThird, reviewed: ['2026-12-15: 「第三句是新規定」不歸這支判'] }, ['有實作的一段'], 0],
+    ['同上、reviewed 理由沒有引文', { head: addThird, reviewed: ['2026-12-15: 看過了,不用改'] }, ['有實作的一段'], 1],
+    ['同上、這段列 rest(引文以外整段只有文字)', { head: addThird, textOnly: [{ ref: `${KL}#有實作的一段`, rest: true }] }, ['有實作的一段'], 0],
+    ['同上、rest 列在別段', { head: addThird, textOnly: [{ ref: `${KL}#沒改的一段`, rest: true }] }, ['有實作的一段'], 1],
+    ['同上、rest 列在上層段(rest 只蓋那一段自己)', { head: addThird, textOnly: [{ ref: `${KL}#合成規則`, rest: true }] }, ['有實作的一段'], 1],
+    ['名單上的檔、沒判的段改了(k)', { head: addPending }, ['還沒判的一段'], 1],
+    ['同上、那段列只有文字', { head: addPending, textOnly: [{ ref: `${KL}#還沒判的一段` }] }, ['還沒判的一段'], 0],
+    ['名單外的檔、沒判的段改了(交給 (h),這裡不重複報)', { head: addPending, pending: [] }, ['還沒判的一段'], 0],
+    ['名單上的檔、新增一段', { head: `${klBase}\n## 新的一段\n\n新的規定。\n` }, ['新的一段'], 1],
+  ]
+  let klPass = true
+  for (const [label, input, wantChanged, wantErrors] of klCases) {
+    const got = klJudge(input)
+    const pass = JSON.stringify(got.changed) === JSON.stringify(wantChanged) && got.errors.length === wantErrors
+    if (!pass) { klPass = false; console.log(`    ✗ 「${label}」:改到 ${JSON.stringify(got.changed)}、紅 ${got.errors.length} 筆(應 ${JSON.stringify(wantChanged)}、${wantErrors} 筆)${got.errors.length ? `:${got.errors.join(' | ')}` : ''}`) }
+  }
+  // 半守的句子數(G-11)與還沒著落的段數(G-10):有實作的段兩句、引文蓋一句 → 1;第二句列 textOnly quote → 0;名單上的檔還沒判的段 2(還沒判、沒改)
+  const klUnits = ruleUnits([{ file: KL }], () => klBase, new Set([klDecl.ref]), new Set()).units
+  const g11 = (textOnly, reviewed = []) => { const r = unguardedSentences({ units: klUnits, fragments: { decls: [klDecl], textOnly: textOnlyFragments(textOnly), reviewed: reviewedFragments([{ decls: [klDecl], reviewed }]), rest: textOnlyRest(textOnly) }, read: () => klBase }); return `${r.guarded}/${r.textOnly}/${r.reviewed}/${r.unjudged}` }
+  if (g11([]) !== '1/0/0/1' || g11([{ ref: klDecl.ref, quote: '第二句只是說明。' }]) !== '1/1/0/0' || g11([], ['2026-12-15: 「第二句只是說明」']) !== '1/0/1/0' || g11([{ ref: klDecl.ref, rest: true }]) !== '1/1/0/0' || JSON.stringify(pendingUnitCounts(klUnits, new Set([KL]))) !== JSON.stringify({ [KL]: 2 })) { klPass = false; console.log(`    ✗ 半守(守 / 只有文字 / 看過 / 沒判)/ 待判段數:${g11([])}、${g11([{ ref: klDecl.ref, quote: '第二句只是說明。' }])}、${g11([], ['2026-12-15: 「第二句只是說明」'])}、${JSON.stringify(pendingUnitCounts(klUnits, new Set([KL])))}`) }
+  if (!klPass) ok = false
+  console.log(`  ${klPass ? '✓' : '✗'} selftest 改到就要判:只改空白 / 搬句子 → 不算改到;有實作的段新寫一句沒引文也沒列只有文字 → 紅、引文蓋到、列 quote 或 reviewed 理由引出整句 → 綠、只蓋半句或 reviewed 沒引文 → 紅;名單上的檔改了沒判的段 / 新增一段 → 紅、列只有文字 → 綠;半守四類(守 / 只有文字 / 看過 / 沒判)與待判段數算得對`)
   // PR 裡宣告動了(d):判定 / 配對測試要有**實質**改動,或 reviewed 理由引得出那段改了什麼(期望值寫死;必修 1 的繞法逐格列)
   const before = `${traceDecl('第一條', '確定性檢查一律進 PR 必過')}\n${traceDecl('第二條', '引文對不上目前的規則就紅')}\nconst LIMIT = 1\n`
   const quoteOnly = before.replace('一律進 PR 必過」', '一律進 PR 必過,不得只住在技能裡」')

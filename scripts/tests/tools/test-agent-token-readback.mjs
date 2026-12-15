@@ -8,10 +8,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import {
-  buildMergeEntry, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, parseBudgetLine, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
+  buildMergeEntry, ciHeadVerdict, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, parseBudgetLine, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
   backlogIdsOf, capsProblems, mergeStops, summarizeStops,
   CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, summarizeContextCost,
-  ciCostProblems, formatMergePointCiCost, readMergePointCiCost,
+  ciCostProblems, formatMergePointCiCost, readMergePointCiCost, receiptFilesOf,
 } from '../../tools/agent-token-readback.mjs'
 import { classifyMergePoints } from '../../lib/defense-health.mjs'
 import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, stepKey } from '../../lib/check-placement.mjs'
@@ -295,6 +295,38 @@ test('S5 合回點的 CI 成本:合回前 = 上一個合回點記的那一輪,�
   // 讀者:趨勢帶這一點的 CI 機器分鐘與同 job 的差
   const trend = classifyMergePoints({ schemaVersion: 1, merges: [{ ...entry, packages: [{ ...entry.packages[0], tokens: { input: 1, output: 2, cacheRead: 3, cacheWrite: 4 } }] }] }, { branchMerges: [] }).trend[0]
   assert.deepEqual([trend.ciMachine, trend.ciSameJobsDelta], [14, -1])
+})
+
+test('--record 讀收據:--receipts 一張或幾張、--receipt 是單張的寫法(relflow 合回後兩種都收);兩個一起給、只寫旗標 → 不寫', () => {
+  assert.deepEqual(receiptFilesOf({}), { files: [], problem: null }, '沒給 = 不讀收據(本機那一半照舊記量不到)')
+  assert.deepEqual(receiptFilesOf({ receipts: 'a.json, b.json' }), { files: ['a.json', 'b.json'], problem: null })
+  assert.deepEqual(receiptFilesOf({ receipt: 'a.json' }), { files: ['a.json'], problem: null }, '單張寫法 = 只給一張的 --receipts')
+  assert.deepEqual(receiptFilesOf({ receipt: 'a.json' }), receiptFilesOf({ receipts: 'a.json' }))
+  assert.match(receiptFilesOf({ receipt: 'a.json', receipts: 'b.json' }).problem, /擇一/, '兩個一起給:同一張可能被算兩次')
+  assert.deepEqual(receiptFilesOf({ receipt: 'a.json', receipts: 'b.json' }).files, [])
+  assert.match(receiptFilesOf({ receipt: true }).problem, /要用 = 接檔名/)
+  assert.match(receiptFilesOf({ receipts: true }).problem, /要用 = 接檔名/)
+})
+
+test('BL-NEW-4 --ci-head:CI 那一輪跑在 PR head、tree 與合回點 head 逐字相同 → 記那一輪(不必為記帳再推一輪);tree 差一個字元 / 讀不到 → 不寫', () => {
+  const head = 'e'.repeat(40)
+  const pr = 'a'.repeat(40)
+  const tree = 'f'.repeat(40)
+  assert.deepEqual(ciHeadVerdict({ head }), { ok: true, ciHead: null, detail: null }, '沒給 = 照舊(那一輪跑在 head)')
+  assert.deepEqual(ciHeadVerdict({ head, ciHead: head }), { ok: true, ciHead: null, detail: null })
+  const same = ciHeadVerdict({ head, ciHead: pr, headTree: tree, ciHeadTree: tree })
+  assert.equal(same.ok, true)
+  assert.equal(same.ciHead, pr)
+  // 兩面:tree 差一個字元 / 讀不到 / 不是 40 碼 → 不寫
+  assert.match(ciHeadVerdict({ head, ciHead: pr, headTree: tree, ciHeadTree: `${'f'.repeat(39)}0` }).detail, /不同 —— 那一輪測的不是這份內容/)
+  assert.equal(ciHeadVerdict({ head, ciHead: pr, headTree: tree, ciHeadTree: null }).ok, false)
+  assert.equal(ciHeadVerdict({ head, ciHead: 'abc', headTree: tree, ciHeadTree: tree }).ok, false)
+  const groups = groupByPackage([], {})
+  const entry = buildMergeEntry({ id: 'h166', at: '2026-12-15T09:00:00Z', groups, packageNames: ['solo'], requiredFixes: { solo: 0 }, ciRunId: '49494370757', ciFirst: 'success', head, covers: ['b'.repeat(40)], ciHead: same.ciHead }).entry
+  assert.equal(entry.ci.head, pr)
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [entry] }), [])
+  assert.equal(buildMergeEntry({ id: 'x', at: '2026-12-15T09:00:00Z', groups, packageNames: ['solo'], requiredFixes: { solo: 0 }, ciRunId: '1', ciFirst: 'success', head, covers: ['b'.repeat(40)] }).entry.ci.head, undefined, '沒給就不寫這一欄(舊紀錄形狀不變)')
+  assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, ci: { ...entry.ci, head: 'short' } }] }).join('\n'), /ci\.head 要是 CI 那一輪跑的 40 碼 commit/)
 })
 
 test('repo 裡真的合回點紀錄形狀對(寫入者與讀者共用這一份)', () => {

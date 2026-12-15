@@ -66,7 +66,7 @@ jobs:
           echo "commit=$tag_commit" >> "$GITHUB_OUTPUT"
           echo "tree=$(/usr/bin/git rev-parse "$tag_commit^{tree}")" >> "$GITHUB_OUTPUT"
 
-  # 0.1.0-beta.164 hotfix(BL-514 規格核對必修):打包 → 共用安裝驗證(八格 matrix)→ 發布,拆成三個 job。
+  # 0.1.0-beta.164 hotfix(BL-514 規格核對必修):打包 → 共用安裝驗證(matrix;0.1.0-beta.166 起四格)→ 發布,拆成三個 job。
   # 原本三件事在同一個有 id-token 的 job 依序跑:沒給 --mode / --round 時驗證是 4 模式 × 2 回合 = 8 格一格接一格,照每格估值約 72–120 分,
   # 超過那個 job 的 90 分上限。做法照 repo 既定的「拆平行,不調高 timeout-minutes」(scripts/tools/release-orchestrator.mjs「CI 時間餘裕」)。
   # 保住的性質:
@@ -210,15 +210,15 @@ jobs:
     name: Verify the packed release installs through a registry
     needs: [resolve-release-request, pack-release]
     runs-on: ubuntu-24.04
-    # 每格估值(估計,未量;出處 ci.yml verify-fresh-consumer 檔頭「每格估值」,本檔寫成時在 ci.yml:4153-4155):
-    # 準備約 2 分 + 全新 8–14 分 / 升級 10–16 分 → 一格最多約 18 分;上限與 ci.yml 那一關相同取 25 分。第一次發版後照實測分鐘數改寫這段。
+    # 實測(0.1.0-beta.165 發版 run 49456885230,八格):每格 1.9–4.1 分;0.1.0-beta.166 起兩種環境 × 兩回合 = 四格(BL-541)。
+    # 上限與 ci.yml 那一關相同取 25 分。
     timeout-minutes: 25
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        mode: [https-auth, http-closed, official-direct, official-proxy]
+        mode: [https-open, http-closed]
         round: [fresh, upgrade]
     steps:
       - name: Checkout exact protected release commit
@@ -236,7 +236,7 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
 
-      # 每格第一步:只建命名空間、跑探針、拆掉 —— 隔離不成立就在一分鐘內儀器失效,不花後面的時間。
+      # 每格第一步:只建命名空間、跑探針(含反面)、拆掉 —— 隔離不成立就在一分鐘內儀器失效,不花後面的時間。
       - name: Isolation self-check
         env:
           MODE: ${{ matrix.mode }}
@@ -267,7 +267,7 @@ jobs:
 
   publish-npm:
     name: Publish the verified npm packages with provenance
-    # needs 含 verify-release-install:八格任一格失敗(或被取消),本 job 不跑。
+    # needs 含 verify-release-install:任一格失敗(或被取消),本 job 不跑。
     needs: [resolve-release-request, pack-release, verify-release-install]
     runs-on: ubuntu-24.04
     # 沿用原 build-and-publish-npm 在加驗證之前的 45 分(那時含建置;發布與讀回的步驟逐字未變)。

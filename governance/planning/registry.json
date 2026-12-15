@@ -435,6 +435,12 @@
       "reason": "Measurement behind packages/design-system/ds-canonical/rules/work-process.md v16 (per-package point 6: non-blocking findings are handed in through the merge-point draft and every report line marked for tracking must name a backlog id from that draft, checked line by line by scripts/gates/static/merge-point.mjs --check-draft --report; scope: version plans live only in the backlog, handoff files cite ids): 0.1.0-beta.165 review reports left 7 findings only in prose and the version plan lived only in a handoff file (11 open items still targeted shipped versions). Records the opening-load cap 81820 bytes. Reference only (BL-537); the rule lives in work-process.md."
     },
     {
+      "path": "governance/planning/2026-12-15-work-process-evidence-v17.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Measured cost behind packages/design-system/ds-canonical/rules/work-process.md v17 (the pre-merge exact-head round selects jobs by the change relative to main; CI config changed, unclassified paths or an unreadable selection fall back to the full suite): the full pre-merge run 49481062699 took 101 jobs, 33.2 wall minutes and 890 machine minutes, of which 73 browser jobs took 804 machine minutes although a governance-only change leaves all their inputs unchanged; replay of the new selection and two-sided tests. Reference only (BL-NEW-4 addition, 0.1.0-beta.167); the rule lives in work-process.md."
+    },
+    {
       "path": "governance/planning/2026-12-12-scripts-placement-opening-bytes.md",
       "status": "reference",
       "executable": false,
@@ -495,10 +501,10 @@
       "reason": "Byte, character and token measurement behind the A6 opening-load cap in scripts/gates/static/check-agents-bootstrap.mjs after BL-496 moved the release five-step table, release consent row, public entry points and prohibitions from AGENTS.md into packages/design-system/ds-canonical/skills/standard-release/SKILL.md (AGENTS.md 22,637 to 20,119 bytes, the four always-loaded files 81,458 to 78,940 bytes), the section-by-section keep judgement for the rest of AGENTS.md and the MEMORY index, plus the A/B designs and cost estimates for BL-493 (subagent hand-off cap; not run, with the transcript readings that bound its benefit at 3.5%), BL-494 part 2 (meta-patterns index; run after re-login: Opus arm passed, Sonnet arm failed, so meta-patterns.md stays full text), and section 4 for the main-session long-context item (per-session context curves, platform autocompact near 400k since 2026-12-03, what the calls above 300k were doing, replay of merge-point and usage-based hand-off, decision not to change work-process.md, and the hook/provider-setting levers reported but not changed). Reference only."
     },
     {
-      "path": "governance/planning/2026-12-15-work-process-evidence-v17.md",
+      "path": "governance/planning/2026-12-15-work-process-evidence-v18.md",
       "status": "reference",
       "executable": false,
-      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v17: the local-checks section (environment condition for having CI, local versus GitHub placement computed from measurements by scripts/lib/check-placement.mjs, unmeasured is not a pass, the five consumer checks, and one package per merge point replacing receipts), dispatch-time hand-written file overlap (scripts/gates/static/merge-point.mjs --overlap) and the A6 opening-load cap; local receipt logs versus GitHub job times, red counts over ci.yml runs, receipt replays, instrument-failure classification of real receipt reds, and the integration-branch write-back range."
+      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v18: the local-checks section (environment condition for having CI, local versus GitHub placement computed from measurements by scripts/lib/check-placement.mjs, unmeasured is not a pass, the five consumer checks, and one package per merge point replacing receipts), dispatch-time hand-written file overlap (scripts/gates/static/merge-point.mjs --overlap) and the A6 opening-load cap; local receipt logs versus GitHub job times, red counts over ci.yml runs, receipt replays, instrument-failure classification of real receipt reds, and the integration-branch write-back range."
     }
   ]
 }

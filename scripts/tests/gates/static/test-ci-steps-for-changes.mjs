@@ -70,13 +70,13 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
 import yaml from 'yaml'
-import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, receiptPlacement, buildUpstreams, CHANGE_DRIVEN, ciSteps, lineCross, runsOnPullRequest, SHARED_DRAFT_INPUTS, stepPrep, WHOLE_TREE_PREP, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits, treeFingerprint, acquireLock, HIGH_LOAD_FACTOR, HIGH_LOAD_TIMEOUT_LABEL, INSTRUMENT_TAIL, instrumentFailure, isHighLoad, timedOut } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, receiptPlacement, buildUpstreams, CHANGE_DRIVEN, ciSteps, lineCross, runsOnPullRequest, SHARED_DRAFT_INPUTS, stepPrep, WHOLE_TREE_PREP, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits, treeFingerprint, acquireLock, HIGH_LOAD_FACTOR, HIGH_LOAD_TIMEOUT_LABEL, INSTRUMENT_TAIL, instrumentFailure, isHighLoad, timedOut, FOREIGN_TREE_PROGRAM, readsOfLine } from '../../../gates/static/ci-steps-for-changes.mjs'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { classifyStep, GITHUB, LEDGER_FIELD, ledgerCiRound, LOCAL, localSamples, localSecondsProblems, measurementsOf, PLACEMENT_BLIND, PLACEMENT_LEDGER, PLACEMENT_UNMEASURED_KEY, placementCoverageProblems, placementFindings, receiptSeconds, stepKey } from '../../../lib/check-placement.mjs'
 import { draftShapeProblems, SHARED_DRAFT_FILES } from '../../../gates/static/merge-point.mjs'
 import { ciCostSnapshot, ciJobCost, MERGE_POINT_LEDGER } from '../../../lib/defense-health.mjs'
 import { codeLines, FOOTPRINT_REASON, HOOK_CLOSURE_REASON, HOOK_FULL_TO_CI, HOOK_RUNNER, HOOK_SELF_REASON, HOOK_SUITE_DIR, HOOK_SUITE_LINE, HOOK_TREE, hookClosureOf, hookReferences, hookSuiteInputs, referenceClosure, selectHookSuites } from '../../../gates/static/ci-steps-for-changes.mjs'
-import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, selfChanges, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, selfChanges, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges, premergeBaseProblems, PRODUCT_TEMPLATE_SNAPSHOT, scopeReport, settleBaseEvidence, snapshotRegeneratedInWorktree, versionOnlyChange } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
 import { COVERAGE_BASELINE, expandedCiCommandText, INVENTORY, NIGHTLY_ONLY, nightlyHarnessCandidates, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
@@ -210,7 +210,7 @@ check('runnerUnits:讀到只在 CI 那一步產物的後一步一起 skip,同 jo
   assert.deepEqual(chain.map((u) => Boolean(u.skip)), [true, true, false, false])
   assert.match(chain[1].skip, /讀 tmp\/ref-storybook,它由同一個 job 只在 CI 跑的前一步「建參考 Storybook」產出/)
 })
-// 本機 / GitHub 分工(0.1.0-beta.167;判準住 scripts/lib/check-placement.mjs,取代 v17 寫死的交 CI 名單):判定表 + 對照組
+// 本機 / GitHub 分工(0.1.0-beta.167;判準住 scripts/lib/check-placement.mjs,取代 v18 第一版寫死的交 CI 名單):判定表 + 對照組
 // (協調者 2026-12-15 指定的五格 + 無 CI 一格;每格的對照組 = 只改一個輸入就翻邊)
 const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') } catch { return null } }
 {
@@ -350,7 +350,7 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
     assert.deepEqual([...SHARED_DRAFT_INPUTS].sort(), [...SHARED_DRAFT_FILES].sort())
     assert.deepEqual([...WHOLE_TREE_PREP], ['npm run build-storybook'])
   })
-  // runnerUnits:--package 照判定表;完整收據(不帶 --package)= 能跑的全部跑(v17 寫死的交 CI 名單拿掉)
+  // runnerUnits:--package 照判定表;完整收據(不帶 --package)= 能跑的全部跑(v18 第一版寫死的交 CI 名單拿掉)
   check('runnerUnits --package:快且只碰本包的跑、慢的 / 沒實測 / 瀏覽器 / 整步跨包交 PR CI;沒有可讀回的 CI → 全部跑;完整收據全部跑', () => {
     const own = 'node scripts/gates/static/hover-instant-invariant.mjs --selftest'
     const shared = 'node scripts/gates/static/backlog-reconcile.mjs auto'
@@ -930,6 +930,28 @@ for (const [list, bad] of [
       assert.match(Object.values(r.skip)[0], /都不在這個 job 讀的範圍/)
     }
   })
+  // BL-NEW-1(0.1.0-beta.167):瀏覽器閘的輸入縮到它真的讀的 —— 治理文件(ds-canonical、變更帳本、provider-lifecycle 帳本、範本 package.json)
+  // 修前選到 2–8 個瀏覽器 job,全是閘原文裡過寬的路徑字面(整個 packages / DS 套件 / template)或別棵樹的程式被算成候選的
+  check('BL-NEW-1:只改 ds-canonical 文件 / 變更帳本 / provider-lifecycle 帳本 / 範本 package.json → 瀏覽器 job 一個都不選;對照組:閘真的讀的檔照選、指名該選的 job', () => {
+    for (const file of ['packages/design-system/ds-canonical/rules/work-process.md', 'packages/design-system/ds-canonical/references/ssot-index.md', 'packages/design-system/ds-canonical/fork/consumer/lock.json',
+      'packages/design-system/ds-changes.json', 'packages/governance/canonical/provider-lifecycle.json', 'template/ds-product-template/package.json', 'template/ds-product-template/README.md']) {
+      const r = sel([file])
+      assert.equal(r.mode, 'selective', `${file}:${r.fullReasons.join(' / ')}`)
+      assert.deepEqual(r.run, [], `${file} 選到了 ${r.run.join(', ')}:${JSON.stringify(r.reasons).slice(0, 300)}`)
+    }
+    const picks = (file) => sel([file]).run
+    // 搬出來的分類表查法:import 它的兩支瀏覽器腳本所在的 job(token-twin-invariant 經 tag-field-vertical-inset、密度子樹對照)
+    for (const job of ['verify-browser-field-dialog-steps', 'verify-browser-layout']) assert.ok(picks('scripts/lib/token-registry-lookup.mjs').includes(job), job)
+    // form-gap-token-invariant 掃四個根底下的 .tsx(寫成 glob):範本裡的 .tsx 照選 verify-browser-overlay
+    assert.deepEqual(picks('template/ds-product-template/src/app/page.tsx'), ['verify-browser-overlay'])
+    // 會逐支讀 scripts 底下程式內容的三支(overlay 契約找 DialogContent 帶已移除的高度屬性、range-latest 的 lane 歸類、openStory 找寫基準圖的程式):改任一支 .mjs 照選
+    assert.deepEqual(picks('scripts/tools/release-orchestrator.mjs').sort(), ['verify-browser-control-groups', 'verify-browser-field-dialog-steps', 'verify-browser-range-latest'])
+    // DataTable 的閘本身(跑它的三個 job)與參考建置用的候選程式(--root 那一行的 import 閉包,DataTable 三個 job)
+    for (const job of ['verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-dpr2']) assert.ok(picks('scripts/gates/browser/data-table-fast-scroll.mjs').includes(job), job)
+    for (const job of ['verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-baseline']) {
+      assert.ok(sel(['infra/governance/lib/harness-registry.mjs']).reasons[job]?.some((w) => /腳本本身或它 import 的 infra\/governance\/lib\/harness-registry\.mjs/.test(w)), `${job}:--root 那一行的程式閉包照算`)
+    }
+  })
   check('對照組:修前的量法(一行找不到腳本 = 保守)對參考建置 / film 的 shell 行判成對不出;逐指令判讀(lineFacts)判得出', () => {
     const lines = ['verify-browser-datatable-dpr2', 'verify-browser-film', 'verify-browser-datatable'].flatMap((job) => ciDoc.jobs[job].steps.flatMap((step) => commandLines(step.run).map((line) => ({ job, line, functions: new Set([...String(step.run ?? '').matchAll(/(?:^|[\s;{(])([A-Za-z_][\w-]*)\s*\(\)\s*\{/gm)].map((m) => m[1])) }))))
       .filter(({ line }) => !PREP.some((re) => re.test(line)))
@@ -1015,6 +1037,10 @@ for (const [list, bad] of [
     const aliasOnly = scopeSelf(['package.json'], ['old'], { doc: ciDoc, yaml: fake, read: readPkg({ ...pkgOld, scripts: { a: '1', b: '3' } }) })
     assert.deepEqual([[...aliasOnly.changedAliases], aliasOnly.pkgGlobal], [['b'], false])
     assert.equal(scopeSelf(['package.json'], ['old'], { doc: ciDoc, yaml: fake, read: readPkg({ ...pkgOld, devDependencies: { x: '2' } }) }).pkgGlobal, true)
+    // 規格核對必修 2:根 package.json 的 version 不算 scripts 以外的改動(版號同步改的欄位);同時改依賴照舊算
+    const bumpAndAlias = scopeSelf(['package.json'], ['old'], { doc: ciDoc, yaml: fake, read: (ref, path) => (path === 'package.json' ? JSON.stringify(ref === null ? { ...pkgOld, version: '2', scripts: { a: '1', b: '3' } } : { ...pkgOld, version: '1' }) : null) })
+    assert.deepEqual([[...bumpAndAlias.changedAliases], bumpAndAlias.pkgGlobal], [['b'], false], '升版號 + 改一個 alias → 只算那個 alias')
+    assert.equal(scopeSelf(['package.json'], ['old'], { doc: ciDoc, yaml: fake, read: (ref, path) => (path === 'package.json' ? JSON.stringify(ref === null ? { ...pkgOld, version: '2', devDependencies: { x: '2' } } : { ...pkgOld, version: '1' }) : null) }).pkgGlobal, true, '升版號 + 改依賴 → 照舊')
   })
   check('分類不到的路徑 / 選 job 的程式本身 / lock → 全套(寧多勿少)', () => {
     const unknown = sel(['zzz-unclassified/new.txt'])
@@ -1069,7 +1095,8 @@ for (const [list, bad] of [
     assert.equal(def.mode, 'selective')
     for (const key of consumers) assert.ok(def.reasons[key]?.includes(`ci.yml 裡它等的 job ${BUILD_JOB} 的定義改了`), key)
     // 對照組:同一份 ci.yml,只把瀏覽器 job 的 needs 改回只等 ci-scope(= 修前的量法看不到上游)→ 大半的 job 對建置腳本的改動選不到
-    //(還選得到的是自己另有理由的:DataTable 三個 job 的參考建置那一步在 tmp/ref-src 裡跑 build:lib / build-storybook、或閘腳本原文寫到 scripts/)
+    //(還選得到的是自己另有理由的:閘腳本原文寫到 scripts/、會逐支讀 scripts 底下的程式。DataTable 三個 job 參考建置那一步在 tmp/ref-src 裡跑的是 main 的建置腳本,
+    // BL-NEW-1 起不再算成這個 job 讀候選的 gen-build-info.mjs)
     const detached = structuredClone(ciDoc)
     for (const key of consumers) detached.jobs[key].needs = SCOPE_JOB
     const blind = selectJobs({ files: [script], doc: detached, self: {} })
@@ -1135,7 +1162,7 @@ for (const [list, bad] of [
     red(needs({ [FAN_IN_JOB]: { result: 'failure' } }), new RegExp(`${FAN_IN_JOB} 的結果是 failure`))
     red(needs({ b: { result: 'skipped' } }), /b 的結果是 skipped\(全套每一個都要 success;skipped = 這一輪沒跑它,不是全套\)/)
     red(needs({ b: { result: 'cancelled' } }), /b 的結果是 cancelled/)
-    red(needs({}, { mode: '' }), /mode 是「」\(要 full\)/)
+    red(needs({}, { mode: '' }), /mode 是「」\(要 full 或 pre-merge\)/)
     red(needs({}, {}, 'failure'), /ci-scope 的結果是 failure/)
     red(needs({}, { skip: 'not json' }), /skip 讀不懂/)
     const { [FAN_IN_JOB]: _verify, ...withoutVerify } = needs()
@@ -1154,7 +1181,56 @@ for (const [list, bad] of [
     const cli = (value) => spawnSync(process.execPath, ['--', 'scripts/gates/static/ci-steps-for-changes.mjs', '--full-suite'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, CI_NEEDS: value, GITHUB_STEP_SUMMARY: '' } })
     const green = cli(JSON.stringify(needs()))
     assert.equal(green.status, 0, green.stdout + green.stderr)
-    assert.match(green.stdout, /✓ Full suite:全套 4 個上游都 success/)
+    assert.match(green.stdout, /✓ Full suite:全套綠:4 個上游都 success/)
+    // BL-NEW-4 附加(0.1.0-beta.167):合併前那一輪相對 main 依改動(mode = pre-merge)—— 名字是必過的,判:點名略過的正好 skipped、其餘(含 verify)success,
+    // 而且略過的每個 job 在比較基準 main(verified-base)那一輪 push CI 都 success(規格核對必修 1:這個 job 自己讀,與 release:auto 同一支 baseEvidenceVerdict)
+    const BASE = 'a1'.repeat(20)
+    const pre = (over = {}, scope = {}) => needs(over, { mode: 'pre-merge', run: '["b"]', skip: '{"c":"改到的 1 個檔都不在這個 job 讀的範圍"}', 'verified-base': BASE, 'skip-names': '{"c":["C job (x)","C job (y)"]}', ...scope })
+    const job = (name, conclusion = 'success', status = 'completed') => ({ name, status, conclusion })
+    const base = (jobs = [job('C job (x)'), job('C job (y)'), job('B job')], over = {}) => ({ status: 'read', sha: BASE, runId: 7, jobs, detail: null, ...over })
+    const preRed = (n, b, re) => { const v = fullSuiteVerdict(n, { base: b }); assert.equal(v.ok, false, `該紅:${re}`); assert.match(v.problems.join(' / '), re) }
+    const preOk = fullSuiteVerdict(pre({ c: { result: 'skipped' } }), { base: base() })
+    assert.deepEqual([preOk.mode, preOk.ok, preOk.problems], ['pre-merge', true, []])
+    assert.ok(preOk.lines.some((l) => /^c=skipped\(相對 main 依改動略過:/.test(l)))
+    assert.ok(preOk.lines.some((l) => /依改動略過的 1 個 job\(GitHub 上 2 個名字\)在 main a1a1a1a1a1a1 那一輪 push CI\(run 7\)都 success/.test(l)), preOk.lines.join(' / '))
+    preRed(pre({ c: { result: 'success' } }), base(), /c 在依改動略過的清單,結果卻是 success\(應該是 skipped\)/)
+    preRed(pre({ c: { result: 'skipped' }, b: { result: 'skipped' } }), base(), /b 的結果是 skipped\(相對 main 的改動要它跑,要 success\)/)
+    preRed(pre({ c: { result: 'skipped' }, [FAN_IN_JOB]: { result: 'failure' } }), base(), new RegExp(`${FAN_IN_JOB} 的結果是 failure`))
+    preRed(pre({ c: { result: 'skipped' } }, { skip: 'not json' }), base(), /skip 讀不懂/)
+    preRed(pre({ c: { result: 'skipped' } }, { skip: '{"c":"x","zzz":"y"}' }), base(), /略過清單點名 zzz,但它不是可略過的上游/)
+    preRed(pre({ c: { result: 'skipped' } }, { skip: `{"c":"x","${FAN_IN_JOB}":"y"}` }), base(), new RegExp(`略過清單點名 ${FAN_IN_JOB}`))
+    // 必修 1 兩面:等價證據缺任何一塊 → 紅(fail closed);上面 preOk 是同一份輸入只差 base
+    preRed(pre({ c: { result: 'skipped' } }), null, /讀到的 main CI 是 \(沒讀\)/)
+    preRed(pre({ c: { result: 'skipped' } }), base(null, { status: 'unreadable', detail: 'HTTP 403' }), /讀不到比較基準 main a1a1a1a1a1a1 那一輪 CI\(HTTP 403\)/)
+    preRed(pre({ c: { result: 'skipped' } }), base(null, { status: 'running' }), /還在跑/)
+    preRed(pre({ c: { result: 'skipped' } }), base([job('C job (x)'), job('C job (y)', 'failure')]), /依改動略過的「C job \(y\)」在比較基準 main a1a1a1a1a1a1 那一輪\(run 7\)是 completed\/failure/)
+    preRed(pre({ c: { result: 'skipped' } }), base([job('C job (x)'), job('C job (y)', 'cancelled')]), /completed\/cancelled/)
+    preRed(pre({ c: { result: 'skipped' } }), base([job('C job (x)')]), /「C job \(y\)」.*缺席/)
+    preRed(pre({ c: { result: 'skipped' } }), base(undefined, { sha: 'b2'.repeat(20) }), /讀到的 main CI 是 b2b2b2b2b2b2,不是選法比的 main a1a1a1a1a1a1/)
+    preRed(pre({ c: { result: 'skipped' } }, { 'verified-base': '' }), base(), /沒有輸出比較基準\(verified-base「」\)/)
+    preRed(pre({ c: { result: 'skipped' } }, { 'skip-names': '{}' }), base(), /skip-names 沒有「c」在 GitHub 上的名字/)
+    preRed(pre({ c: { result: 'skipped' } }, { 'skip-names': '{"c":[]}' }), base(), /skip-names 沒有「c」/)
+    preRed(pre({ c: { result: 'skipped' } }, { 'skip-names': 'not json' }), base(), /skip-names 沒有「c」/)
+    assert.deepEqual(premergeBaseProblems({}, [], null), { problems: [], lines: [] }, '沒有略過的 → 不需要證據')
+    const noSkip = fullSuiteVerdict(pre({ c: { result: 'success' } }, { skip: '{}', run: '["b","c"]' }))
+    assert.equal(noSkip.ok, true, `合併前那一輪沒有略過任何 job → 不讀 main(${noSkip.problems.join(' / ')})`)
+    // CLI:這個 job 沒有 GITHUB_TOKEN → 讀不到 → 紅(exit 1);讀得到的那一面在 CI 上量(GITHUB_TOKEN + actions: read),本機以真 API 兩面重放見證據檔 v17
+    const preCli = spawnSync(process.execPath, ['--', 'scripts/gates/static/ci-steps-for-changes.mjs', '--full-suite'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, CI_NEEDS: JSON.stringify(pre({ c: { result: 'skipped' } })), GITHUB_STEP_SUMMARY: '', GITHUB_TOKEN: '' } })
+    assert.equal(preCli.status, 1, preCli.stdout + preCli.stderr)
+    assert.match(preCli.stdout, /::error title=Full suite::讀不到比較基準 main a1a1a1a1a1a1 那一輪 CI\(這個 job 沒有 GITHUB_TOKEN/)
+    assert.equal(cli(JSON.stringify(pre({ c: { result: 'success' } }))).status, 1, '合併前那一輪:點名略過的卻跑了 = 紅(exit 1)')
+    // 還在跑 → 重讀到期限;到期仍在跑照 running 回(判紅),跑完了回讀到的那一次
+    {
+      let t = 0
+      const reads = [{ status: 'running', sha: BASE, runId: 7 }, { status: 'running', sha: BASE, runId: 7 }, base()]
+      const settled = settleBaseEvidence(() => reads.shift(), { waitMs: 120_000, pollMs: 30_000, now: () => t, sleep: (ms) => { t += ms }, log: () => {} })
+      assert.equal(settled.status, 'read', '跑完了 → 回讀到的那一次')
+      assert.equal(t, 60_000, '重讀兩次')
+      t = 0
+      const stuck = settleBaseEvidence(() => ({ status: 'running', sha: BASE, runId: 7 }), { waitMs: 120_000, pollMs: 30_000, now: () => t, sleep: (ms) => { t += ms }, log: () => {} })
+      assert.deepEqual([stuck.status, t], ['running', 120_000], '到期仍在跑 → running(最後一次重讀落在期限上,不睡過期限)')
+      assert.equal(settleBaseEvidence(() => ({ status: 'unreadable' }), { waitMs: 0 }).status, 'unreadable', '讀不到不重讀(不是「還沒有裁決」)')
+    }
     const sel = cli(JSON.stringify(needs({ c: { result: 'skipped' } }, { mode: 'selective', skip: '{"c":"x"}' })))
     assert.equal(sel.status, 0, sel.stdout + sel.stderr)
     assert.match(sel.stdout, /::notice title=依改動那一輪,不是全套::/)
@@ -1163,7 +1239,7 @@ for (const [list, bad] of [
     assert.match(bad.stdout, /::error title=Full suite::b 的結果是 skipped/)
     assert.equal(cli('not json').status, 1, 'CI_NEEDS 讀不懂 = 紅')
   })
-  check('CI 輸入:非 PR / 正式 PR → 全套;草稿的每個 job 跟它自己上次 success 的狀態比(三份 diff 的聯集);沒有 / commit 不在 / 共同祖先不只一個 → 跟 main 比', () => {
+  check('CI 輸入:非 PR → 全套;正式 PR → 合併前那一輪只跟 main 比;草稿的每個 job 跟它自己上次 success 的狀態比(三份 diff 的聯集);沒有 / commit 不在 / 共同祖先不只一個 → 跟 main 比', () => {
     const H = (c) => c.repeat(40)
     const fakeGit = ({ parents = [H('m'), H('b'), H('h')], mergeBase = {}, missing = new Set() } = {}) => (...args) => {
       if (args[0] === 'rev-list') return parents.join(' ')
@@ -1175,8 +1251,11 @@ for (const [list, bad] of [
     const two = marker({ x: { head: H('1'), base: H('2'), run: 9 }, y: { head: H('1'), base: H('2'), run: 9 }, z: { head: H('7'), base: H('2'), run: 8 } })
     assert.match(ciScopeInputs({ event: 'push', draft: '', gitRun: fakeGit() }).full[0], /事件 push 一律跑全套/)
     const ready = ciScopeInputs({ event: 'pull_request', draft: 'false', markerText: two, gitRun: fakeGit() })
-    assert.match(ready.full[0], /正式 PR/)
-    assert.deepEqual([ready.verified, Object.keys(ready.prior)], [{ head: H('h'), base: H('b') }, ['x', 'y', 'z']], '正式 PR 也帶前一份標記(全套那一輪接著記)')
+    // BL-NEW-4 附加(0.1.0-beta.167):正式 PR = 合併前那一輪,只跟 main 比(不看標記,即使標記裡有 job 的上次狀態)
+    assert.deepEqual([ready.full, ready.premerge], [[], true])
+    assert.deepEqual(ready.groups, [{ jobs: null, files: [`${H('b')}..HEAD.txt`], oldRefs: [H('b')], basis: `main 最新 ${H('b').slice(0, 8)}(合併前:這個 PR 在 main 上的全部改動)` }], '正式 PR:只有跟 main 比的那一組')
+    assert.deepEqual([ready.verified, Object.keys(ready.prior)], [{ head: H('h'), base: H('b') }, ['x', 'y', 'z']], '正式 PR 也帶前一份標記(合併前那一輪接著記)')
+    assert.match(ciScopeInputs({ event: 'pull_request', draft: 'false', gitRun: fakeGit({ parents: [H('m'), H('b')] }) }).full[0], /不是 PR 的合併 commit/, '正式 PR 判不出改了什麼 → 全套(fail closed)')
     assert.match(ciScopeInputs({ event: 'pull_request', draft: 'true', gitRun: fakeGit({ parents: [H('m'), H('b')] }) }).full[0], /不是 PR 的合併 commit/)
     const noMarker = ciScopeInputs({ event: 'pull_request', draft: 'true', gitRun: fakeGit() })
     assert.deepEqual(noMarker.groups, [{ jobs: null, files: [`${H('b')}..HEAD.txt`], oldRefs: [H('b')], basis: `main 最新 ${H('b').slice(0, 8)}(這個 PR 在 main 上的全部改動)` }])
@@ -1214,6 +1293,94 @@ for (const [list, bad] of [
     assert.match(unknownInOne.fullReasons[0], /^跟S比:分類不到的路徑/)
     assert.equal(selectForGroups({ doc: ciDoc, groups: [], full: ['正式 PR'] }).mode, 'full')
   })
+  check('合併前那一輪(premerge,BL-NEW-4 附加):只改治理文件 / 待辦 → 不要求瀏覽器 job;改 .tsx → 要求;改 CI 設定 → 全套;分類不到 → 全套;同一份改動草稿照舊 selective', () => {
+    const pre = (files) => selectForGroups({ doc: ciDoc, premerge: true, groups: [{ jobs: null, files, oldRefs: [], basis: 'main 最新' }] })
+    const docsOnly = pre(['governance/backlog/items.json', 'AGENTS.md', 'governance/memory/feedback_solo_dev_workflow.md'])
+    assert.deepEqual([docsOnly.mode, docsOnly.run, Object.keys(docsOnly.skip).length], ['pre-merge', [], selectable.length], '只改治理文件 / 待辦:瀏覽器 job 一個都不要求')
+    const tsx = pre(['packages/design-system/src/components/Button/button.tsx'])
+    assert.deepEqual([tsx.mode, tsx.run.length], ['full', selectable.length], '改一支 .tsx:吃產品建置的瀏覽器 job 全要求')
+    const gate = pre(['scripts/gates/browser/data-table-invariants.mjs'])
+    assert.equal(gate.mode, 'pre-merge')
+    assert.ok(gate.run.includes('verify-browser-datatable') && gate.run.length < selectable.length, `改一支 DataTable 瀏覽器閘:要求讀它的 job、不要求其餘(${gate.run.join(', ')})`)
+    for (const wf of ['.github/workflows/ci.yml', '.github/workflows/verify-published-consumer.yml']) {
+      const r = pre([wf])
+      assert.equal(r.mode, 'full', `改 ${wf} → 全套`)
+      assert.ok(r.fullReasons.some((x) => /CI 設定改了/.test(x)), r.fullReasons.join(' / '))
+    }
+    assert.equal(pre(['zzz-unclassified/new.txt']).mode, 'full', '分類不到 → 全套(選法讀不出 = fail closed)')
+    // 規格核對必修 2:只升版號(版號同步那幾個欄位)不算任何 job 的輸入 —— 結構化比(兩邊解析、拿掉版號欄再比),其餘差異照舊
+    {
+      const lockOld = JSON.stringify({ name: 'r', version: '1.0.0-beta.1', lockfileVersion: 3, packages: { '': { name: 'r', version: '1.0.0-beta.1', workspaces: ['packages/*'] }, 'packages/ds': { name: '@x/ds', version: '1.0.0-beta.1' }, 'node_modules/@x/ds': { resolved: 'packages/ds', link: true }, 'node_modules/yaml': { version: '2.8.1', integrity: 'sha512-a' } } }, null, 2)
+      const bump = (text, v, mutate = () => {}) => { const j = JSON.parse(text); j.version = v; for (const [k, e] of Object.entries(j.packages ?? {})) if (!k.includes('node_modules/') && e.version) e.version = v; mutate(j); return `${JSON.stringify(j, null, 2)}\n` }
+      const lockNew = bump(lockOld, '1.0.0-beta.2')
+      const pkgOld = JSON.stringify({ name: '@x/ds', version: '1.0.0-beta.1', dependencies: { yaml: '2.8.1' } }, null, 2)
+      const pkgNew = bump(pkgOld, '1.0.0-beta.2')
+      assert.equal(versionOnlyChange('package-lock.json', lockOld, lockNew), true, '鎖檔只升 root / workspace 版號')
+      assert.equal(versionOnlyChange('packages/ds/package.json', pkgOld, pkgNew), true, 'package.json 只升 version')
+      assert.equal(versionOnlyChange('.claude-plugin/marketplace.json', '{"metadata":{"version":"1"},"plugins":[{"name":"p","version":"1"}]}', '{"metadata":{"version":"2"},"plugins":[{"name":"p","version":"2"}]}'), true, '外掛清單每一層的 version')
+      assert.equal(versionOnlyChange('package-lock.json', lockOld, bump(lockOld, '1.0.0-beta.2', (j) => { j.packages['node_modules/yaml'].version = '2.8.2' })), false, '升版號 + 改一個依賴版本 → 不是只改版號')
+      assert.equal(versionOnlyChange('package-lock.json', lockOld, bump(lockOld, '1.0.0-beta.2', (j) => { j.packages['node_modules/yaml'].integrity = 'sha512-b' })), false, '依賴條目任何欄位變 → 不是只改版號')
+      assert.equal(versionOnlyChange('packages/ds/package.json', pkgOld, bump(pkgOld, '1.0.0-beta.2', (j) => { j.dependencies.yaml = '2.8.2' })), false, 'package.json 升版號 + 改依賴 → 不是')
+      assert.equal(versionOnlyChange('package-lock.json', lockOld, '{ not json'), false, '鎖檔解析失敗 → 照改到算')
+      assert.equal(versionOnlyChange('package-lock.json', null, lockNew), false, '舊版讀不到 → 照改到算')
+      assert.equal(versionOnlyChange('package-lock.json', lockOld, lockOld), false, '沒改不算(不在改動清單)')
+      assert.equal(versionOnlyChange('scripts/x.json', '{"version":"1"}', '{"version":"2"}'), false, '版號同步以外的檔不認')
+      const files = { 'package-lock.json': [lockOld, lockNew], 'packages/ds/package.json': [pkgOld, pkgNew] }
+      const readFile = (over = {}) => (ref, path) => { const pair = over[path] ?? files[path]; return pair ? pair[ref === null ? 1 : 0] : null }
+      const withRead = (paths, over) => selectForGroups({ doc: ciDoc, premerge: true, readFile: readFile(over), groups: [{ jobs: null, files: paths, oldRefs: ['BASE'], basis: 'main 最新' }] })
+      const onlyVersion = withRead(Object.keys(files))
+      assert.deepEqual([onlyVersion.mode, onlyVersion.run, onlyVersion.versionOnly], ['pre-merge', [], ['package-lock.json', 'packages/ds/package.json']], '只升版號 → 瀏覽器 job 一個都不要求')
+      assert.match(Object.values(onlyVersion.skip)[0], /跟main 最新比,只改了版號同步的欄位\(2 個檔,例 package-lock\.json\),不算任何 job 的輸入/, '略過理由講真話(不是「跟上次驗過的狀態相比沒有改到任何檔」)')
+      const depChange = withRead(Object.keys(files), { 'package-lock.json': [lockOld, bump(lockOld, '1.0.0-beta.2', (j) => { j.packages['node_modules/yaml'].version = '2.8.2' })] })
+      assert.deepEqual([depChange.mode, depChange.run.length], ['full', selectable.length], '升版號 + 改一個依賴版本 → 全套')
+      assert.ok(depChange.fullReasons.some((r) => /package-lock\.json/.test(r)), depChange.fullReasons.join(' / '))
+      const broken = withRead(Object.keys(files), { 'package-lock.json': [lockOld, '{ not json'] })
+      assert.deepEqual([broken.mode, broken.run.length], ['full', selectable.length], '鎖檔解析失敗 → 全套')
+      const noOld = selectForGroups({ doc: ciDoc, premerge: true, readFile: readFile(), groups: [{ jobs: null, files: ['package-lock.json'], oldRefs: [], basis: '本機 --files' }] })
+      assert.equal(noOld.mode, 'full', '沒有舊版可比 → 照改到算(全套)')
+      const draft = selectForGroups({ doc: ciDoc, readFile: readFile(), groups: [{ jobs: null, files: Object.keys(files), oldRefs: ['BASE'], basis: 'main' }] })
+      assert.deepEqual([draft.mode, draft.run], ['selective', []], '草稿那一輪同一條規則')
+    }
+    // BL-NEW-3(協調者升 ③):產品範本快照只是照這一版的來源重生(產生器 --check 一致)→ 不算任何 job 的輸入;有任何不是重生造成的差異 → 照舊(產品建置輸入 → 全套)
+    {
+      const snap = ['packages/design-system/product-template/manifest.json', `packages/design-system/product-template/blobs/${'ab'.repeat(32)}.blob`]
+      assert.ok(snap.every((f) => PRODUCT_TEMPLATE_SNAPSHOT.test(f)) && !PRODUCT_TEMPLATE_SNAPSHOT.test('packages/design-system/product-template-x/a') && !PRODUCT_TEMPLATE_SNAPSHOT.test('template/ds-product-template/package.json'))
+      let measured = 0
+      const withSnap = (verdict, extra = []) => selectForGroups({ doc: ciDoc, premerge: true, readFile: () => null, snapshotRegenerated: () => { measured += 1; return verdict }, groups: [{ jobs: null, files: [...snap, ...extra], oldRefs: ['BASE'], basis: 'main 最新' }, { jobs: [selectable[0]], files: snap, oldRefs: ['BASE2'], basis: '另一組' }] })
+      const regen = withSnap({ ok: true, why: null })
+      assert.deepEqual([regen.mode, regen.run, regen.regenerated, regen.snapshotWhy], ['pre-merge', [], [...snap].sort(), null], '只重生快照 → 瀏覽器 job 一個都不要求')
+      assert.equal(measured, 1, '快照只量一次(量的是這一版,跟哪一組比都一樣)')
+      assert.match(Object.values(regen.skip).at(-1), /只重生了產品範本快照\(2 個檔\),不算任何 job 的輸入/)
+      const edited = withSnap({ ok: false, why: '產生器 --check 沒說一致(exit 1):不同(內容):package.json' })
+      assert.deepEqual([edited.mode, edited.run.length, edited.regenerated], ['full', selectable.length, []], '快照有不是重生造成的差異(手改一個檔)→ 全套')
+      assert.match(edited.snapshotWhy, /不同\(內容\):package\.json/)
+      assert.ok(scopeReport(edited).some((l) => /產品範本快照照算改到:產生器 --check 沒說一致/.test(l)))
+      const unmeasured = selectForGroups({ doc: ciDoc, premerge: true, groups: [{ jobs: null, files: snap, oldRefs: ['BASE'], basis: 'main' }] })
+      assert.equal(unmeasured.mode, 'full', '沒有量(預設)→ 照舊算改到')
+      const tsx = selectForGroups({ doc: ciDoc, premerge: true, readFile: () => null, snapshotRegenerated: () => ({ ok: true, why: null }), groups: [{ jobs: null, files: [...snap, 'packages/design-system/src/components/Button/button.tsx'], oldRefs: ['BASE'], basis: 'main' }] })
+      assert.deepEqual([tsx.mode, tsx.run.length], ['full', selectable.length], '快照只重生,但同一版改了 .tsx → 照 .tsx 選(全套)')
+      // 量法本身:同一支產生器 --check;exit 0 而且有「一致」那一行才算;工作樹不是 --head → 不算
+      const fake = (results) => (cmd, args) => results.shift() ?? { status: 99, stdout: '', stderr: `沒料到 ${cmd} ${args.join(' ')}` }
+      assert.deepEqual(snapshotRegeneratedInWorktree({ run: fake([{ status: 0, stdout: '✓ product-template payload 與 buildPublishedTemplateMirror 輸出一致:346 檔 / 243 blob\n' }]) }), { ok: true, why: null })
+      const drifted = snapshotRegeneratedInWorktree({ run: fake([{ status: 1, stdout: '', stderr: 'ERROR: failed to copy trust settings of system certificate-25291\n❌ product-template payload 與 buildPublishedTemplateMirror 的輸出不一致(1 項):\n  - 不同(內容):package.json' }]) })
+      assert.equal(drifted.ok, false, '有漂移 → 不算')
+      assert.match(drifted.why, /^產生器 --check 沒說一致\(exit 1\):❌ product-template payload 與 buildPublishedTemplateMirror 的輸出不一致\(1 項\): \/ - 不同\(內容\):package\.json$/, '理由講漂移本身,沙箱的憑證雜訊不算')
+      assert.equal(snapshotRegeneratedInWorktree({ run: fake([{ status: 0, stdout: '' }]) }).ok, false, 'exit 0 但沒有「一致」那一行 → 不算(不拿 exit code 當代理)')
+      assert.match(snapshotRegeneratedInWorktree({ nowRef: 'a'.repeat(40), run: fake([{ status: 1 }]) }).why, /工作樹不是 aaaaaaaaaaaa/)
+      assert.equal(snapshotRegeneratedInWorktree({ nowRef: 'a'.repeat(40), run: fake([{ status: 0 }, { status: 0, stdout: '✓ product-template payload 與 buildPublishedTemplateMirror 輸出一致\n' }]) }).ok, true, '工作樹就是 --head → 照量')
+    }
+    // 對照組:同一份「只改 CI 設定以外的 workflow」草稿(premerge = false)照舊依改動 —— 全套是合併前那一輪才有的規則
+    const draftWf = selectForGroups({ doc: ciDoc, groups: [{ jobs: null, files: ['.github/workflows/verify-published-consumer.yml'], oldRefs: [], basis: 'main 最新' }] })
+    assert.notEqual(draftWf.mode, 'full', '草稿那一輪不套合併前的 CI 設定全套規則')
+    assert.equal(selectForGroups({ doc: ciDoc, groups: [{ jobs: null, files: ['governance/backlog/items.json'], oldRefs: [], basis: 'main' }] }).mode, 'selective', '草稿依改動照舊叫 selective(非必過名字)')
+    // CLI:--pre-merge 只跟 --scope、不跟 --ci
+    const run = (...a) => spawnSync(process.execPath, ['--', 'scripts/gates/static/ci-steps-for-changes.mjs', ...a], { cwd: ROOT, encoding: 'utf8' })
+    const cliPre = run('--scope', '--pre-merge', '--files=governance/backlog/items.json', '--json')
+    assert.equal(cliPre.status, 0, cliPre.stderr)
+    assert.equal(JSON.parse(cliPre.stdout).mode, 'pre-merge')
+    assert.equal(run('--pre-merge', '--files=a').status, 2, '--pre-merge 只能跟 --scope')
+    assert.equal(run('--scope', '--ci', '--pre-merge').status, 2, '--scope --ci 不收 --pre-merge')
+  })
   check('逐指令判讀表(lineFacts):搬資料的指令不算對不出;跑程式的收檔;判不出的一律對不出', () => {
     const unknown = (line, opts) => lineFacts(line, opts).unknown.length > 0
     for (const line of ['mkdir -p tmp/x', '[ -L tmp/ref-src/node_modules ] && rm tmp/ref-src/node_modules', "trap 'rm -rf \"$tmp\"' EXIT", 'echo "x=$(date +%s)" >> "$GITHUB_OUTPUT"', "node -e 'process.exit(0)'", "python3 -c 'print(1)'", 'git worktree add tmp/ref-src HEAD^1', 'git diff --exit-code -- packages/design-system/ds-story-manifest.json', 'cd tmp/ref-src && npm run build-storybook', 'npx --no-install playwright install chromium']) {
@@ -1229,11 +1396,47 @@ for (const [list, bad] of [
     assert.deepEqual([...lineFacts('cd tmp/ref-src && node "$GITHUB_WORKSPACE/scripts/gates/static/ci-steps-for-changes.mjs"').files], ['scripts/gates/static/ci-steps-for-changes.mjs'], 'cd 到 repo 外之後跑候選的腳本 = 還是候選的檔')
     assert.equal(lineFacts('cd tmp/ref-src && node scripts/gates/static/ci-steps-for-changes.mjs').files.size, 0, 'cd 到 repo 外之後的相對路徑讀的是另一棵樹')
     assert.ok(lineFacts('npm run build-storybook').aliases.has('build-storybook'))
+    // 子殼層 / 群組裡的 cd 只到右括號為止;cd 回 $GITHUB_WORKSPACE = 回到 repo;cd - 回上一個位置(BL-NEW-1)
+    assert.deepEqual([...lineFacts('(cd tmp/ref-src && node scripts/a.mjs) && node scripts/b.mjs').files], ['scripts/b.mjs'], '右括號之後回到 repo')
+    assert.deepEqual([...lineFacts('(cd tmp/ref-src && node scripts/a.mjs) && node scripts/b.mjs').awayScripts], ['scripts/a.mjs'])
+    assert.deepEqual([...lineFacts('f() { cd /tmp; }; node scripts/b.mjs').files], ['scripts/b.mjs'], '函式本體定義時不執行')
+    assert.deepEqual([...lineFacts('cd tmp/ref-src && node scripts/a.mjs; cd "$GITHUB_WORKSPACE"; node scripts/b.mjs').files], ['scripts/b.mjs'])
+    assert.deepEqual([...lineFacts('cd tmp/ref-src && node scripts/a.mjs; cd -; node scripts/b.mjs').files], ['scripts/b.mjs'])
+    assert.deepEqual([...lineFacts('cd tmp/ref-src && npm run build:lib').awayAliases], ['build:lib'])
     assert.equal(interpreterRoot('packages/design-system/ds-canonical/skills/product-film/scripts/x.sh'), 'packages/design-system/ds-canonical/skills/product-film')
     assert.equal(interpreterRoot('scripts/lib/x.py'), 'scripts')
     assert.ok(lineFacts('bash packages/design-system/ds-canonical/skills/product-film/scripts/x.sh').paths.has('packages/design-system/ds-canonical/skills/product-film'))
     assert.deepEqual(wholeRepoScan("git ls-files '*.css'"), { all: false, patterns: ['*.css'] }, "'*.css' 只是整個 repo 的 .css,不是每一個檔")
     assert.equal(wholeRepoScan("spawnSync('git', ['ls-files', '-z'])").all, true)
+  })
+  check('另一棵樹(BL-NEW-1):cd 到 repo 外之後跑的別名 / 腳本不從 legacy 收回;--root=tmp/… 裝別棵樹那一行只算程式閉包、不算它寫的路徑;createElement 的標籤名不是路徑', () => {
+    const gen = 'scripts/gates/static/gen-llms-txt.mjs'
+    // 修前 readsOfLine 併 legacy(scriptsOfCommand,不懂 cd)→ DataTable 參考建置那一行收進候選的建置腳本與它寫的 DS 套件根字面
+    assert.ok(scriptsOfCommand('(cd tmp/ref-src && npm run build-storybook)').files.includes(gen), '對照組:legacy 自己照舊展開(拿掉的是合併,不是別名展開壞了)')
+    const ref = readsOfLine('(cd tmp/ref-src && npm run build:lib && GITHUB_SHA="$REF_SHA" npm run build-storybook)')
+    assert.deepEqual([ref.files, ref.aliases, ref.fp.paths], [[], [], []], '參考建置跑的是 main 的建置腳本')
+    assert.ok(readsOfLine('npm run build-storybook').files.includes(gen), '對照組:在 repo 裡跑同一個別名照收')
+    assert.ok(readsOfLine('(cd tmp/ref-src && npm run build-storybook) && npm run build-storybook').files.includes(gen), '同一行在 repo 裡也跑同名 → 照收')
+    assert.ok(!readsOfLine(`cd tmp/ref-src && node ${gen}`).files.includes(gen), 'cd 出去之後的相對路徑腳本')
+    assert.ok(readsOfLine(`cd tmp/ref-src && node "$GITHUB_WORKSPACE/${gen}"`).files.includes(gen), '對照組:cd 出去之後跑 $GITHUB_WORKSPACE 的 = 候選的檔')
+    // 用候選的程式裝別棵樹(DataTable 參考建置、候選改了 lock 時):程式閉包照算,閉包寫的路徑(fork 鎖檔、範本鎖檔、整個 packages/governance)讀的是 --root 那棵樹
+    const foreignLines = Object.values(ciDoc.jobs).flatMap((job) => (job.steps ?? []).flatMap((step) => commandLines(step.run))).filter((line) => FOREIGN_TREE_PROGRAM.test(line.trim()))
+    assert.equal(foreignLines.length, 3, `真 ci.yml 逐字是這個形狀的行 = DataTable 三個 job 各一行;實得 ${foreignLines.length}(形狀改了 → 這條紅,不是靜默變回全算)`)
+    const foreign = readsOfLine(foreignLines[0])
+    const own = readsOfLine('node scripts/gates/static/setup-authority-governance.mjs --dependencies-only')
+    assert.ok(footprintHit('scripts/lib/npm-registry-mirror.mjs', foreign.fp) && footprintHit('infra/governance/lib/harness-registry.mjs', foreign.fp), '程式閉包照算')
+    for (const file of ['packages/governance/canonical/provider-lifecycle.json', 'packages/design-system/ds-canonical/fork/consumer/lock.json', 'template/ds-product-template/governance/lock.json']) {
+      assert.equal(footprintHit(file, foreign.fp), null, `${file}:--root 那一行不讀候選的`)
+      assert.ok(footprintHit(file, own.fp), `對照組:同一支程式裝自己這棵樹(沒有 --root)→ ${file} 照算`)
+    }
+    assert.ok(!FOREIGN_TREE_PROGRAM.test('node "$GITHUB_WORKSPACE/scripts/gates/static/setup-authority-governance.mjs" --dependencies-only --root=packages/x'), '--root 指 repo 裡的路徑不算別棵樹')
+    assert.ok(!FOREIGN_TREE_PROGRAM.test('node "$GITHUB_WORKSPACE/scripts/lib/ds-source-harness.mjs" --root=tmp/ref-src'), '別支程式的 --root 照一般規則')
+    // createElement('template') 是 HTML 標籤名:agent-panel-reopen-state.mjs 原文仍有這一句(拿掉 → 這條紅,要換一個證據),footprint 不收 'template'
+    const panel = 'scripts/gates/browser/agent-panel-reopen-state.mjs'
+    assert.match(readFileSync(join(ROOT, panel), 'utf8'), /createElement\('template'\)/)
+    const panelFp = footprint(new Set([panel]))
+    assert.ok(!panelFp.paths.includes('template'), `${panel} 的 footprint 不該有 template`)
+    assert.ok(panelFp.paths.includes('packages/design-system/src/components/AgentPanel/agent-panel.tsx'), '對照組:同檔真的路徑字面照收')
   })
   check('參數:--fan-in 不收別的;--scope 不跟 --run;--ci 只跟 --scope、不收 --files / --base / --head', () => {
     assert.equal(argProblems(['--scope', '--files=a']), null)

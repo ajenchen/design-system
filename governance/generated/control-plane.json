@@ -27,12 +27,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:756d9c17fc2be97c9a446124d40ba1cf87aa5020b1a69a283974c568cdb8a93a",
+      "hash": "sha256:eefe1b2f28f004b2d5adafde67d4523064d1073f903aec9bc0a45a4a4c475740",
       "id": "audit-rubric",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md",
-      "size": 90946,
+      "size": 91565,
       "type": "file"
     },
     {
@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:5feba66b9cfb15145dfd45bda61c7bcffd416a93b804808963b931216a1b4692",
+      "hash": "sha256:e4fafc2dca1c247733e7965ebab7b090b791e58cc4a741efc5e76b8c328ea19d",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -153,7 +153,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 13,
-      "hash": "sha256:4ffa921509f1c4072ef4b6b409f11206d15ecc7967c4bb92731a29de4736dc3a",
+      "hash": "sha256:bba6c7f81cec7a2f3a7007f375785f3eefe63720bd69a059eaf366a01f46c705",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:2469a7824ace042f6d4904541277d55bec7eb228e9c6ea7d291ee2fdabd089dd",
+      "hash": "sha256:0e73e7d1803cc74ebc09c8ad5f59a628db4280d435034747e1e9ceeafe2d6139",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -175,7 +175,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:356d32bb682a70ab2fa7d154197ca755b23310a7041514fbeb0d05d2004cef68",
+      "hash": "sha256:197c244563745a535ae36be9de4ef57c1305beb352187b5149f6a9e52658f954",
       "id": "canonical-rules",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -186,7 +186,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 155,
-      "hash": "sha256:08679de19afe2ff662d0e5b5e7040dc7a8b63e74c9f9c4b03da4fa0b2314e9a5",
+      "hash": "sha256:44fa3439fae3015a02bb51aa6918e2d71de5b010e19bb97e0a2a4d052733a731",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -710,7 +710,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:186d2884209080f858fd7def1e9d5cf48b2dd58b801ee0604c27f5bbda6a350c",
+      "hash": "sha256:849c05b03d6ca5f46c3d06be385efb9a810d2137e2e8548d63ab64513ac3fe65",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -864,12 +864,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:abfc51dca12ac3b504d64d00ce14a3d9af6096ac83b59503ba32aff73c37a694",
+      "hash": "sha256:b9492df27cccd8f69eac240e2eb21bac490857052898c2d41309a2d2f1179ab8",
       "id": "exact-codemod-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/codemods/index.mjs",
-      "size": 103938,
+      "size": 103931,
       "type": "file"
     },
     {
@@ -954,12 +954,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:30125d39959e7d7503fb70125bb2520718f56c28f83e28c3e137ad74452fc6f4",
+      "hash": "sha256:2f6813c689d7fa967a4f610f2672bdb1a6a1eead1019618a60787f4cd72b3fe5",
       "id": "exact-fork-governance-builder",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/generators/build-fork-governance.mjs",
-      "size": 131865,
+      "size": 142574,
       "type": "file"
     },
     {
@@ -972,12 +972,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:6d64993bf0a50ae9ea48dc74367f1fe3dcc444c62a0a6aa0e4da830242952889",
+      "hash": "sha256:1a85f2d14ded036df6f9b1f719234feb91fa5866a883c477154b0d547ddb8128",
       "id": "exact-fork-launcher-refresher",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/refresh-fork-launchers.mjs",
-      "size": 159393,
+      "size": 157277,
       "type": "file"
     },
     {
@@ -1062,12 +1062,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0d428b89885968984f47976c5cec0a4ab9b72736012388f56b266d9eed51069d",
+      "hash": "sha256:b77cf2e31639fe07d6d1dc4ea265f8546d7c2fe5457cc9196866434bc0cc8a64",
       "id": "exact-governance-dependency-bootstrap-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "size": 147105,
+      "size": 147165,
       "type": "file"
     },
     {
@@ -1098,12 +1098,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a382df4176e6dea81310e0745f4d7fc9b769e67a1ab83cd757ae08c6dff040e4",
+      "hash": "sha256:c1dde7c26724a8dd5a481a88a449cea7878f5607042410f6d4afb8cd814f021e",
       "id": "exact-governance-setup-cli",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/setup-governance.mjs",
-      "size": 29325,
+      "size": 29861,
       "type": "file"
     },
     {
@@ -1467,12 +1467,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:5d8e05f53702a293d51419beee8e982a93171ca742e3ceee5c7d9c6c3c07de15",
+      "hash": "sha256:235bf89bf57e431c995abfaac50c7218a385373bf3cdccc9118d68ebc38c55e3",
       "id": "exact-upgrade-evidence-verifier",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/verify-upgrade-evidence.mjs",
-      "size": 75657,
+      "size": 75679,
       "type": "file"
     },
     {
@@ -1632,7 +1632,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:339e88dd5e55e65ba4f2a0b9b83c194052932f2d5e763a519c9a4c9f50b9f8f4",
+      "hash": "sha256:e63a586aa82b07dc5a68c002cb5548b74a45557a894164cd057d1de6c81356c7",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1739,7 +1739,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 58,
-      "hash": "sha256:f4172f82ef4f8bc00ddbf0e025ba38aa1151c0c8813913c71822d56f1e1f8bc9",
+      "hash": "sha256:38410081ba5b8bdd0cc4ca1c691e3c94a49251701a50a91a476b1378563a85c1",
       "id": "governance-control-plane-schemas",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1750,7 +1750,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:d304fe8d8683ecd70e421195a411f25c240776363c763997a75995611490105c",
+      "hash": "sha256:d9b884ed220654a3669b6be51057dbec9c5b12db4bcdbe629b32e62bb842f01c",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1825,7 +1825,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:f711ee6b4814167355b6ba0bb5be25692e754374ebea0f6a43d65c3bf5951788",
+      "hash": "sha256:fc92e6452edb059b5a0d161456dca4a54a1b67ae84c43456596698252650ee43",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -1888,12 +1888,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:fc32d3f26505ecef1cce705ddb1c142f0b32a211991f9c63a4702bf5f1d8ce6d",
+      "hash": "sha256:ddbc67e85cd0aa00be9b72c96586db3bed45a0a936de9b4874b76872a11397aa",
       "id": "governance-harness-source-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/providers/harness-source-inventory.json",
-      "size": 53991,
+      "size": 54152,
       "type": "file"
     },
     {
@@ -2443,7 +2443,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 5,
-      "hash": "sha256:86e204ab8274cf01bd98d8c2be65d48ec396680f212a0151b3725d7140a29e90",
+      "hash": "sha256:10223bb5fd669936a09e74f5333300f220e1a8c7d17c3be57ea14ba6efaa0ed6",
       "id": "product-template-documentation",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2487,12 +2487,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:8563303d6757827bf5623fe15e79f55216073c958ccdc079e0916fc34f3c686a",
+      "hash": "sha256:ff7a14d9d03b6d91c62e41069a5e78908c80f305ee7f7ec66f6ecf0178d79b56",
       "id": "product-template-readme",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "template/ds-product-template/README.md",
-      "size": 37565,
+      "size": 37371,
       "type": "file"
     },
     {
@@ -2577,7 +2577,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2532809928650221d386123ec5c1ad8f9cd92680431fc6aa91a00b2839bb7456",
+      "hash": "sha256:71415b23f7d29148332eb737113370949e557fd1a3275712fdb9cdab57960668",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2710,7 +2710,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 22,
-      "hash": "sha256:c3d986d7f28175bd67e32182376ed75849b1bd43c9fb1db14fbd5c656c838f17",
+      "hash": "sha256:47f9d6074e842228de51828bb7dda3218598ab342b0322b9668b32223fac23fe",
       "id": "provider-neutral-memory",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2731,8 +2731,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 85,
-      "hash": "sha256:1d441a99ac39a19c399141c7d91997018d2c1054b3775c77e2ab4d05ae5bb106",
+      "files": 86,
+      "hash": "sha256:e2b9a15535026a88773cedd7539e54f43c2b3463011c4b5e9979acb87addb53f",
       "id": "provider-neutral-planning-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3065,39 +3065,39 @@
       "type": "file"
     },
     {
-      "hash": "sha256:3be0d561ce227cdead0a65055c7bb089e00b10f494be9f59321c47ac5fa17d22",
+      "hash": "sha256:296cdf2f5821210918eec13b9a2c2dd57a901ac65e143c857e05fdbef6fd805b",
       "id": "release-supply-chain-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/test-release-bom.mjs",
-      "size": 27541,
+      "size": 27559,
       "type": "file"
     },
     {
-      "hash": "sha256:49184ccb285291eab7f18a75cee81c38018ec9f661d5228b5c75013be60da5ad",
+      "hash": "sha256:3e7815d1d778540d9ac5837cbccc24721466010e960946ae8d593dfd0b51088a",
       "id": "release-workflow",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": ".github/workflows/release.yml",
-      "size": 21314,
+      "size": 21181,
       "type": "file"
     },
     {
-      "hash": "sha256:dd54f0ce2a0c15859055a87b6d4cac451a40440ced9bfb71f8479fcc07a367e7",
+      "hash": "sha256:560719d9b955ebe7ea8b6862a34f2d2afb12cbe7067f7436a88fece1b1157005",
       "id": "release-workflow-security-auditor",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/gates/static/audit-workflow-security.mjs",
-      "size": 47849,
+      "size": 47868,
       "type": "file"
     },
     {
-      "hash": "sha256:d199b10c8c60f51db1f5c8eb70976f1961e4067c0b1d3da36353426ef0213c95",
+      "hash": "sha256:38d9d2d4b24d60f6ffa69d968f24b5a7afb0fe2f96221464bff3adaa932bc421",
       "id": "release-workflow-security-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/test-workflow-security.mjs",
-      "size": 79235,
+      "size": 79183,
       "type": "file"
     },
     {
@@ -3106,8 +3106,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 993,
-      "hash": "sha256:c656af2779c7db8730f8d78a17623afa3a5e4acee3f857278936906e505ed032",
+      "files": 996,
+      "hash": "sha256:ce6f3c234a79f413a604a20c7965070c99131738575b0c3f3001a564f79e8261",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3188,12 +3188,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:f2f69502bd9f40d97badfcad06c5af6d35de8dda766e9a9517ef5c1c6895bc44",
+      "hash": "sha256:927a457cddf50ae8d3d95383b20fed5cfc4d41d08c5e528914ab1ecfa89ad1cb",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-orchestrator.mjs",
-      "size": 351153,
+      "size": 366475,
       "type": "file"
     },
     {
@@ -3215,12 +3215,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:409349de50f7be47c01e35c667f3c5dce504d1857f4e9aab1c7f2566b41661b3",
+      "hash": "sha256:72c379ba2fdf9a8b1a0ddb8927fc4ac4a86d76f16fee0c832f8970a0e1087e33",
       "id": "standard-release-workflow-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/release-workflow.test.mjs",
-      "size": 331776,
+      "size": 346954,
       "type": "file"
     },
     {
@@ -3433,10 +3433,10 @@
       "requiredTargetExtras": [],
       "sharedDigests": [
         {
-          "expectedTargetDigest": "sha256:8baa517f15903b25d3ef904d3717f007abef8e42ea86e73b5a992cff7b0521d0",
+          "expectedTargetDigest": "sha256:11662514e589d931fcd4aea5e3fbb91f7b4dfc08d3cc26fe8f86920f078c4ef1",
           "name": "bug-fix-rhythm",
-          "sourceDigest": "sha256:b4968e8cb743a0a6aba21026fc00c67d2d9b514a8330439c77ae16f481ac1492",
-          "targetDigest": "sha256:8baa517f15903b25d3ef904d3717f007abef8e42ea86e73b5a992cff7b0521d0"
+          "sourceDigest": "sha256:6281737e2f3dfc8e5de1c674df6beac15b2c38795eb1c2887e8c8b73c0de8d82",
+          "targetDigest": "sha256:11662514e589d931fcd4aea5e3fbb91f7b4dfc08d3cc26fe8f86920f078c4ef1"
         },
         {
           "expectedTargetDigest": "sha256:c0c4aceb434122a4f869105988f50bbaff5e2d763d6c76dae7f44ac6ac8f02e3",
@@ -3493,10 +3493,10 @@
           "targetDigest": "sha256:92af6c67d4743c158e007236e66517e2402ba6833b910de3cdce8de9392cd851"
         },
         {
-          "expectedTargetDigest": "sha256:5fff833e7fff0f9af46d2e613e1b12828e26439068e83ae529125b17c5e17fca",
+          "expectedTargetDigest": "sha256:71821b71f55b8e651adcdf1a5a1e145c76064ca0170ef1c6a5ed909faccbee0c",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:240f2b71bd83796026194f41f3510a16a6b85f34d861690b1793fff539515c08",
-          "targetDigest": "sha256:5fff833e7fff0f9af46d2e613e1b12828e26439068e83ae529125b17c5e17fca"
+          "sourceDigest": "sha256:1546ea4532ba6599806d9a94128bf6d2bf9de949828b29f9350fc2ca9b06fb9c",
+          "targetDigest": "sha256:71821b71f55b8e651adcdf1a5a1e145c76064ca0170ef1c6a5ed909faccbee0c"
         },
         {
           "expectedTargetDigest": "sha256:7c7d485bc8dd6add6861b6e61284560af96f49b67e64f16ca29f52e0a058c06e",
@@ -3517,10 +3517,10 @@
           "targetDigest": "sha256:3ea44162c0e5bdeb05a3f0d0c22d7cd4d38fe6ff407c123067243882eb201fda"
         },
         {
-          "expectedTargetDigest": "sha256:cff997410a7a503ee594cc8feab06990112c0c2de160e7c6eeecf04180d673a5",
+          "expectedTargetDigest": "sha256:1ff8fd793fa24a465a63bb6d596d1d47f9c44f04911e47374397973214c6cbce",
           "name": "independent-review",
-          "sourceDigest": "sha256:1926218f6feac35616c4bb25f14fbe4073798740775250266ebab68acda0b362",
-          "targetDigest": "sha256:cff997410a7a503ee594cc8feab06990112c0c2de160e7c6eeecf04180d673a5"
+          "sourceDigest": "sha256:ea83808e2cd05b8dc5242c55195c848d383b027e0e71f6ef7d505e11a4413816",
+          "targetDigest": "sha256:1ff8fd793fa24a465a63bb6d596d1d47f9c44f04911e47374397973214c6cbce"
         },
         {
           "expectedTargetDigest": "sha256:e0f493f8266f37da160317c90fd0ad37cb58a60022c2f4837e52e128e06a7005",
@@ -3541,10 +3541,10 @@
           "targetDigest": "sha256:1105e8d2e486933acdc5170e0406f72783e1bdb25fca20fe803d021e8a8facb8"
         },
         {
-          "expectedTargetDigest": "sha256:cd848dbcf68f1213adec755d4409e9fec9fe1198726603898ad1d19fc4471f26",
+          "expectedTargetDigest": "sha256:665ad78c552eebaf5b32c98881e5e41e93ee74b8111393a728f9a70f1896100b",
           "name": "product-story-film",
-          "sourceDigest": "sha256:876e6f946d1dae1ba0e9f0e62bcf30668a548332314814711e9ec6512851fbc6",
-          "targetDigest": "sha256:cd848dbcf68f1213adec755d4409e9fec9fe1198726603898ad1d19fc4471f26"
+          "sourceDigest": "sha256:60a997ad9e10cffbd701cf14f31861be80b0f463dc6bfb0ef048f36edce4d526",
+          "targetDigest": "sha256:665ad78c552eebaf5b32c98881e5e41e93ee74b8111393a728f9a70f1896100b"
         },
         {
           "expectedTargetDigest": "sha256:d23401a5ed4164428b0365663c771c4a2167d0705fe70d5b27576a8f5edcc351",
@@ -3565,16 +3565,16 @@
           "targetDigest": "sha256:ca1e79f7f981c5b6830bdcb025221e750a02aa57fb415d38355325d856423cea"
         },
         {
-          "expectedTargetDigest": "sha256:1b1c18c840aa8375d200c1b78289822a72d1e90ef1d92b403608b211bbe35d39",
+          "expectedTargetDigest": "sha256:2233d61fe4ac65da440400801d965b6d8a4d3d3633d221e59e3ff0d26ceeff67",
           "name": "scan-similar-bugs",
-          "sourceDigest": "sha256:0bee37c677cef33c21904db4b51115eeb25c4434d491da4be7c2ebf2e85e9663",
-          "targetDigest": "sha256:1b1c18c840aa8375d200c1b78289822a72d1e90ef1d92b403608b211bbe35d39"
+          "sourceDigest": "sha256:64efd11d15eeeea75bbf4f946b928e068dd01e4a363b83aa6f1b91eba06360a4",
+          "targetDigest": "sha256:2233d61fe4ac65da440400801d965b6d8a4d3d3633d221e59e3ff0d26ceeff67"
         },
         {
-          "expectedTargetDigest": "sha256:7b4075065894d330f5fcf668cd0b57dfb71b2110aacde23bf51f38b0733ff701",
+          "expectedTargetDigest": "sha256:8e87ed5dfd1646ff9ceab0c9ceb81d8f106b0076c144a3919cca8ec74c160a57",
           "name": "standard-release",
-          "sourceDigest": "sha256:2940fcc64bf2dd875d24ccfe05bb97caada4ba53d7637f616522d6e9bff0c66a",
-          "targetDigest": "sha256:7b4075065894d330f5fcf668cd0b57dfb71b2110aacde23bf51f38b0733ff701"
+          "sourceDigest": "sha256:36ba2cdfe50abdacad516a57dbf90e1cce888e57238f7bac4076206edf5bd608",
+          "targetDigest": "sha256:8e87ed5dfd1646ff9ceab0c9ceb81d8f106b0076c144a3919cca8ec74c160a57"
         },
         {
           "expectedTargetDigest": "sha256:b3eb59eb126f567d110e05f32ca091d66612c95a86e319e20da5f21ae25f7f37",
@@ -3583,22 +3583,22 @@
           "targetDigest": "sha256:b3eb59eb126f567d110e05f32ca091d66612c95a86e319e20da5f21ae25f7f37"
         },
         {
-          "expectedTargetDigest": "sha256:e33eca0c4159971d43cb0a4014593d4606ef3a920fc4ab7f83d160f055b75a50",
+          "expectedTargetDigest": "sha256:06c08744bee35e7e7ce6f1cabea38614d1ff36d6525b90ab5d104276aa9e32c3",
           "name": "story-writing",
-          "sourceDigest": "sha256:4f3e6a5bf5aa451d79ec0acde0f249e8380d2394c72e564029e39556e79afe7c",
-          "targetDigest": "sha256:e33eca0c4159971d43cb0a4014593d4606ef3a920fc4ab7f83d160f055b75a50"
+          "sourceDigest": "sha256:265cb09534877db0becb4650d5336e9c9065f799ee16e3169596d0235c0611f3",
+          "targetDigest": "sha256:06c08744bee35e7e7ce6f1cabea38614d1ff36d6525b90ab5d104276aa9e32c3"
         },
         {
-          "expectedTargetDigest": "sha256:b8cebe56b91d186f1e2e9c7ff6a66974922bc4be02aa9c072b5cc2c569c30f0b",
+          "expectedTargetDigest": "sha256:fc8cffb1bfb706e11b3149a9ab8ba7e1dd3a6510d4f166a3d7b4435facfdd3f6",
           "name": "ux-audit",
-          "sourceDigest": "sha256:d63f7cef104a3026710698adad2a52af7d579c933584dc9574d756576614efec",
-          "targetDigest": "sha256:b8cebe56b91d186f1e2e9c7ff6a66974922bc4be02aa9c072b5cc2c569c30f0b"
+          "sourceDigest": "sha256:49e8d9b989152c6f1f8b4fc64d6dff287d2098e77f7d85ab777c512dc740aca5",
+          "targetDigest": "sha256:fc8cffb1bfb706e11b3149a9ab8ba7e1dd3a6510d4f166a3d7b4435facfdd3f6"
         },
         {
-          "expectedTargetDigest": "sha256:777058c4535b066b6dffa0d18c41fc720996101b5f8aba2675ac9c4947063c46",
+          "expectedTargetDigest": "sha256:ee29a8191e23eecf4653c65811178e367c05d3e4788cc2fe6c7cb84d3c36960e",
           "name": "visual-audit",
-          "sourceDigest": "sha256:1e95dc1c03ab685542d8730ad7c38aa184634c9e32741af3a310863462123b52",
-          "targetDigest": "sha256:777058c4535b066b6dffa0d18c41fc720996101b5f8aba2675ac9c4947063c46"
+          "sourceDigest": "sha256:81bf1d6bed69d0675092390b4780c36b95f0e642d89124fcb9ba8ab8f5468a64",
+          "targetDigest": "sha256:ee29a8191e23eecf4653c65811178e367c05d3e4788cc2fe6c7cb84d3c36960e"
         }
       ],
       "sourceDirectory": "packages/design-system/ds-canonical/skills",
@@ -3680,10 +3680,10 @@
       "requiredTargetExtras": [],
       "sharedDigests": [
         {
-          "expectedTargetDigest": "sha256:5fcc879e8f751a7224655678617168584e6e809b9a7ee20d4395c3104b020d55",
+          "expectedTargetDigest": "sha256:292b817a144ccce8b33576a646f15ee154d4c6fb386fd8f15938673b26972bd3",
           "name": "bug-fix-rhythm",
-          "sourceDigest": "sha256:b4968e8cb743a0a6aba21026fc00c67d2d9b514a8330439c77ae16f481ac1492",
-          "targetDigest": "sha256:5fcc879e8f751a7224655678617168584e6e809b9a7ee20d4395c3104b020d55"
+          "sourceDigest": "sha256:6281737e2f3dfc8e5de1c674df6beac15b2c38795eb1c2887e8c8b73c0de8d82",
+          "targetDigest": "sha256:292b817a144ccce8b33576a646f15ee154d4c6fb386fd8f15938673b26972bd3"
         },
         {
           "expectedTargetDigest": "sha256:6ed60ede74075ed063af338305b68dee9bddc6918e49a03863bb328af664d87f",
@@ -3740,10 +3740,10 @@
           "targetDigest": "sha256:04c0bbfec8ac41936a2f3bacc50b0b681e7035d566800899b9462d6a926a8c90"
         },
         {
-          "expectedTargetDigest": "sha256:3c1e935e93a787959211da9a6654f0ac19c0ebef8fbaae25f235242973dcba23",
+          "expectedTargetDigest": "sha256:0a2b4aedae6eaed6fb7fc3d4179f01f3123137726a9ec377cd64fe875023dfb4",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:240f2b71bd83796026194f41f3510a16a6b85f34d861690b1793fff539515c08",
-          "targetDigest": "sha256:3c1e935e93a787959211da9a6654f0ac19c0ebef8fbaae25f235242973dcba23"
+          "sourceDigest": "sha256:1546ea4532ba6599806d9a94128bf6d2bf9de949828b29f9350fc2ca9b06fb9c",
+          "targetDigest": "sha256:0a2b4aedae6eaed6fb7fc3d4179f01f3123137726a9ec377cd64fe875023dfb4"
         },
         {
           "expectedTargetDigest": "sha256:04efb18c16b0124e3db3d649d4a11d7329ee4f275103a8149b39085ae758d902",
@@ -3764,10 +3764,10 @@
           "targetDigest": "sha256:7c0a158ce8e84ee1d6f9e6f049b3b3762e7c2943a2d8ef29354a247ef278ea27"
         },
         {
-          "expectedTargetDigest": "sha256:ebcc66ff2033661218394af56e950908e9fd300e2a7be4492c662c6d1e93364c",
+          "expectedTargetDigest": "sha256:142437c998de0f281ba65d5b61f798e5c00f5bb0d9952a0babb54f16255c3483",
           "name": "independent-review",
-          "sourceDigest": "sha256:1926218f6feac35616c4bb25f14fbe4073798740775250266ebab68acda0b362",
-          "targetDigest": "sha256:ebcc66ff2033661218394af56e950908e9fd300e2a7be4492c662c6d1e93364c"
+          "sourceDigest": "sha256:ea83808e2cd05b8dc5242c55195c848d383b027e0e71f6ef7d505e11a4413816",
+          "targetDigest": "sha256:142437c998de0f281ba65d5b61f798e5c00f5bb0d9952a0babb54f16255c3483"
         },
         {
           "expectedTargetDigest": "sha256:60c812b9ef8223b58f6d78131145979223a2908c0858b5142910522d2e2d0c5f",
@@ -3788,10 +3788,10 @@
           "targetDigest": "sha256:fc0947b6d88d88facb34d5897d7520d4647d727bf03bb0b3935e12605fb5dfd3"
         },
         {
-          "expectedTargetDigest": "sha256:9cb448be7818cda88c216b288ae5fb5931258d66256941399fa3704e6f1938e0",
+          "expectedTargetDigest": "sha256:bde5f68c5edd8ecbf1493baab8f6314a933fd7d648620b54bc0087414041b56a",
           "name": "product-story-film",
-          "sourceDigest": "sha256:876e6f946d1dae1ba0e9f0e62bcf30668a548332314814711e9ec6512851fbc6",
-          "targetDigest": "sha256:9cb448be7818cda88c216b288ae5fb5931258d66256941399fa3704e6f1938e0"
+          "sourceDigest": "sha256:60a997ad9e10cffbd701cf14f31861be80b0f463dc6bfb0ef048f36edce4d526",
+          "targetDigest": "sha256:bde5f68c5edd8ecbf1493baab8f6314a933fd7d648620b54bc0087414041b56a"
         },
         {
           "expectedTargetDigest": "sha256:24a05d1df9e0564d0de1239c842860fd9567aab5472a857faaf52a28ba4f623f",
@@ -3812,16 +3812,16 @@
           "targetDigest": "sha256:7a571c8b4d936a6fadacfc63028df9086799afe06179d9001c039b5f0111633b"
         },
         {
-          "expectedTargetDigest": "sha256:228e1b8e5586adca7a979ef01b44928261f22abe9117986c8320fa6533e01482",
+          "expectedTargetDigest": "sha256:8986eaf524516b863386ab07253e3828d88a3e3fed57a3f6dfe036e3ea08997b",
           "name": "scan-similar-bugs",
-          "sourceDigest": "sha256:0bee37c677cef33c21904db4b51115eeb25c4434d491da4be7c2ebf2e85e9663",
-          "targetDigest": "sha256:228e1b8e5586adca7a979ef01b44928261f22abe9117986c8320fa6533e01482"
+          "sourceDigest": "sha256:64efd11d15eeeea75bbf4f946b928e068dd01e4a363b83aa6f1b91eba06360a4",
+          "targetDigest": "sha256:8986eaf524516b863386ab07253e3828d88a3e3fed57a3f6dfe036e3ea08997b"
         },
         {
-          "expectedTargetDigest": "sha256:9e3ad9ff8e8e2c0714c5d4aff78436b037f5abc5ecd6a5e818e03f828df68bfe",
+          "expectedTargetDigest": "sha256:834d80f2c8e55ccc81e8c10846d3c491388361527b8657b9564157737ac8abf8",
           "name": "standard-release",
-          "sourceDigest": "sha256:2940fcc64bf2dd875d24ccfe05bb97caada4ba53d7637f616522d6e9bff0c66a",
-          "targetDigest": "sha256:9e3ad9ff8e8e2c0714c5d4aff78436b037f5abc5ecd6a5e818e03f828df68bfe"
+          "sourceDigest": "sha256:36ba2cdfe50abdacad516a57dbf90e1cce888e57238f7bac4076206edf5bd608",
+          "targetDigest": "sha256:834d80f2c8e55ccc81e8c10846d3c491388361527b8657b9564157737ac8abf8"
         },
         {
           "expectedTargetDigest": "sha256:2c1a1bebbc52fa960791ebb925a64a25cc459e4ee55339bb8b5bc8f92dc23818",
@@ -3830,22 +3830,22 @@
           "targetDigest": "sha256:2c1a1bebbc52fa960791ebb925a64a25cc459e4ee55339bb8b5bc8f92dc23818"
         },
         {
-          "expectedTargetDigest": "sha256:096bbb8abfc64c6d4c53c9da09b52be3b196dc12c76db32d6fc1ea534d36712e",
+          "expectedTargetDigest": "sha256:5513896201bcf5bf5301a03aeff32ac16d97ff7df614a61ca03a6822857d3255",
           "name": "story-writing",
-          "sourceDigest": "sha256:4f3e6a5bf5aa451d79ec0acde0f249e8380d2394c72e564029e39556e79afe7c",
-          "targetDigest": "sha256:096bbb8abfc64c6d4c53c9da09b52be3b196dc12c76db32d6fc1ea534d36712e"
+          "sourceDigest": "sha256:265cb09534877db0becb4650d5336e9c9065f799ee16e3169596d0235c0611f3",
+          "targetDigest": "sha256:5513896201bcf5bf5301a03aeff32ac16d97ff7df614a61ca03a6822857d3255"
         },
         {
-          "expectedTargetDigest": "sha256:8960e66efcd4ee0d58030b6742ab16f0827f2de870bea4bcce4faf8a69defa44",
+          "expectedTargetDigest": "sha256:7e4e9952c6a4a9e3ed40a6ef73116b753eb47c894cf4be45f843d1c16b7273a9",
           "name": "ux-audit",
-          "sourceDigest": "sha256:d63f7cef104a3026710698adad2a52af7d579c933584dc9574d756576614efec",
-          "targetDigest": "sha256:8960e66efcd4ee0d58030b6742ab16f0827f2de870bea4bcce4faf8a69defa44"
+          "sourceDigest": "sha256:49e8d9b989152c6f1f8b4fc64d6dff287d2098e77f7d85ab777c512dc740aca5",
+          "targetDigest": "sha256:7e4e9952c6a4a9e3ed40a6ef73116b753eb47c894cf4be45f843d1c16b7273a9"
         },
         {
-          "expectedTargetDigest": "sha256:60c00e7d3b9d8002a3cc99f6258409023204f164f8946c25195c17b05cebe7bc",
+          "expectedTargetDigest": "sha256:741a8db9c30d6c5a1dd1aef36c481afe21112ae09e9f3e4590552b886eb5e1f0",
           "name": "visual-audit",
-          "sourceDigest": "sha256:1e95dc1c03ab685542d8730ad7c38aa184634c9e32741af3a310863462123b52",
-          "targetDigest": "sha256:60c00e7d3b9d8002a3cc99f6258409023204f164f8946c25195c17b05cebe7bc"
+          "sourceDigest": "sha256:81bf1d6bed69d0675092390b4780c36b95f0e642d89124fcb9ba8ab8f5468a64",
+          "targetDigest": "sha256:741a8db9c30d6c5a1dd1aef36c481afe21112ae09e9f3e4590552b886eb5e1f0"
         }
       ],
       "sourceDirectory": "packages/design-system/ds-canonical/skills",

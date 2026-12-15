@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「消費端升版讀已裝套件裡的帳本、跑 `npx qijenchen-ds-codemod upgrade`(自動改帶 `fix` 的條目」 sha:3ce53075d610
+// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「消費端升版讀已裝套件裡的帳本、跑 `npx qijenchen-ds-codemod upgrade`(自動改帶 `fix` 的條目」 sha:e9379175a524
+// @implements-reviewed 2026-12-15: 相容政策段這版(0.1.0-beta.166,BL-525)加了「**`fix` 的修法**」一行(7 種,與 LEDGER_FIX_OPS 相同,閘 NC3 比對)、規則 3 改成「外部套件(Radix / TanStack)自己改的名字不是 DS 的舊名」、新增「4. **升級路徑**」(其中「**這一版自帶的升級程式之後能把它建的專案升到下一版**」由共用安裝驗證全新回合的前進實作);codemod 本來就認這 7 種、升版讀帳本的做法沒變,判定不用改
 // @implements-reviewed 2026-12-15: 相容政策段這版加的是規則 1 的「外部套件換大版的宣告」一條(「`externalMajors`」「有沒有 `fix` 都要寫」);本檔同一個 commit 加了只認 externalMajors 的對照組(第三波),引文那一句沒變
 // 消費端升版指令(packages/design-system/tools/codemods)的對照組。
 // 每種 fix op(rename-prop / rename-export / rename-token / add-column-meta / replace-import / add-type-argument / remove-option-keys)一組:合成「已裝的 DS 套件」(型別 + 帳本)與用舊寫法的消費端,
@@ -8,6 +9,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { chmodSync, cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { transformSync } from 'esbuild'
 import { dirname, join, relative, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -843,7 +845,8 @@ test('解析不了的檔:沒有規則碰得到 → 略過列進報告;提到 DS 
     'src/scripts/token.mjs': `export const radius = 'var(--radius-xs)'\n${TS_PARSE_QUIRK}`,
   }
   assert.ok(ts.createSourceFile('x.mjs', TS_PARSE_QUIRK, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS).parseDiagnostics.length > 0, '對照組前提:這段 TypeScript 解析不了')
-  execFileSync(process.execPath, ['--check', '--input-type=module'], { input: TS_PARSE_QUIRK })
+  // 照 ECMAScript 模組規則解析得了(esbuild 只解析不執行;語法錯會丟例外)。不用 node --check 讀標準輸入、也不用 node:vm —— harness 來源清單兩種都不收
+  transformSync(TS_PARSE_QUIRK, { loader: 'js', format: 'esm' })
   const root = fixture(files)
   const { proposal, report } = run(root)
   assert.deepEqual(proposal.skipped.map((r) => r.path), ['src/scripts/plain.mjs'])

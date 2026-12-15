@@ -179,7 +179,7 @@ export const BROWSER_CLOSE_CAP_MS = 5_000
  * 規矩:只在判定與輸出都完成後呼叫(放在最外層 finally);呼叫端的 catch 要把非預期例外印出來並設 exitCode = 1,
  * 不能往外丟 —— 這裡的 process.exit 會吞掉 finally 正在傳遞的例外(exit 0 = 假綠)。
  * 全部在時限內關掉 → 回傳 'closed'、不呼叫 exit(行程照以前自然結束)。
- * 兩面(DS repo 專用):scripts/tests/lib/test-close-browsers-at-exit.mjs。使用端沒有這支測試:自己的閘同時開多個瀏覽器時同樣放在最外層 finally 呼叫,
+ * 兩面(DS repo 專用):scripts/tests/test-close-browsers-at-exit.mjs。使用端沒有這支測試:自己的閘同時開多個瀏覽器時同樣放在最外層 finally 呼叫,
  * 關不掉時會印「· 收尾:N 個瀏覽器 … 秒內沒有全部關掉」,行程以原 exitCode 結束。
  * @param {Array<{ close: () => Promise<unknown> } | null | undefined>} browsers
  * @param {{ capMs?: number, exit?: (code: number | undefined) => void, log?: (line: string) => void }} [options]

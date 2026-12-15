@@ -5,11 +5,11 @@
 // 共用前提檢查(foreignModuleFiles / foreignModulesInMeta)的判定表,與真的打包一次:暫存目錄上層那一份 react 被打包進去 → 指名它。
 // 另守同族:哪些閘要守由原始碼算(凡是開暫存資料夾、又在同一支檔裡打包或解析的閘,見 probeGates),不寫死;每一支要嘛用 repoScratchDir
 // 開暫存、閉包裡有前提檢查,要嘛列在 TMPDIR_OK 並寫理由。新寫的閘用 os.tmpdir() 開探針 → 紅;理由過期(那支已改好或已不打包)→ 也紅。不連網,約 2 秒。
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」 sha:22d15cc2b50a
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { build } from 'esbuild'
@@ -24,7 +24,13 @@ function poisonedTmp() {
   mkdirSync(join(poison, 't'))
   return poison
 }
-const reactFrom = (dir) => createRequire(join(dir, 'probe.cjs')).resolve('react')
+// 解析在另開的 node 行程裡做(腳本名寫死、cwd 指到被測的資料夾):harness 來源清單不收測試檔自己用 createRequire 載模組
+const reactFrom = (dir) => {
+  writeFileSync(join(dir, 'resolve-react.cjs'), "process.stdout.write(require.resolve('react'))\n")
+  const r = spawnSync(process.execPath, ['--', 'resolve-react.cjs'], { cwd: dir, encoding: 'utf8', timeout: 30_000 })
+  assert.equal(r.status, 0, `解析探針結束碼 ${r.status}:${r.stderr}`)
+  return r.stdout
+}
 
 test('暫存目錄上層有別的 react:os.tmpdir() 底下解析到它(改前),repoScratchDir 底下解析到 repo 的(改後)', () => {
   const poison = poisonedTmp()
@@ -38,7 +44,7 @@ test('暫存目錄上層有別的 react:os.tmpdir() 底下解析到它(改前),r
     // 改後:同一個 TMPDIR 下,repoScratchDir 開在 repo 的 tmp/gate-scratch/ → 解析到 repo 自己的 react
     scratch = repoScratchDir('probe-')
     assert.ok(scratch.startsWith(join(REPO_ROOT, REPO_SCRATCH_DIR) + sep), `暫存資料夾應在 repo 的 ${REPO_SCRATCH_DIR}/ 底下,實得 ${scratch}`)
-    assert.equal(reactFrom(scratch), createRequire(join(REPO_ROOT, 'package.json')).resolve('react'))
+    assert.equal(reactFrom(scratch), realpathSync(join(REPO_ROOT, 'node_modules', 'react', 'index.js')))
     assert.ok(!reactFrom(scratch).startsWith(poison), '不得解析到暫存目錄上層的那一份')
   } finally {
     if (savedTmp === undefined) delete process.env.TMPDIR

@@ -19562,15 +19562,15 @@
           "source": 1,
           "sentence": "這個環境每次在ds和workspace發版都會檢查是否能順利建置並運行確保極盡等價？",
           "state": "landed",
-          "reason": "DS 側(真斷網、只准官方、跑 repo 自己 CI 同一組步驟)由 0.1.0-beta.164 BL-516 做;workspace 側每次發版跑同一支由本項 suggestion 1、3 保證",
+          "reason": "DS 側(真斷網、只准官方、跑 repo 自己 CI 同一組步驟)由 0.1.0-beta.164 BL-516 做;workspace 側每次發版跑同一支由本項 suggestion 1、3 保證;0.1.0-beta.166(BL-541)起 DS 側照 repo 擁有者原話縮成兩種環境(一般網路 https-open;只能經 http registry 網址安裝、此外完全斷網 http-closed),落地處重新對到兩格的 matrix",
           "landed": [
             {
-              "at": ".github/workflows/release.yml:220",
-              "anchor": "mode: [https-auth, http-closed, official-direct, official-proxy]"
+              "at": ".github/workflows/release.yml:221",
+              "anchor": "mode: [https-open, http-closed]"
             },
             {
-              "at": ".github/workflows/ci.yml:4165",
-              "anchor": "mode: [https-auth, http-closed, official-direct, official-proxy]"
+              "at": ".github/workflows/ci.yml:4374",
+              "anchor": "mode: [https-open, http-closed]"
             },
             {
               "at": "scripts/governance-check.mjs:158",
@@ -19757,15 +19757,15 @@
               "anchor": "(1) api.github.com / github.com(不可變 GitHub Release 的 release BOM、tag → commit → tree)"
             },
             {
-              "at": "scripts/lib/registry-install-verification.mjs:57",
-              "anchor": "id: 'official-direct', index: 3"
+              "at": "scripts/lib/registry-install-verification.mjs:60",
+              "anchor": "id: 'http-closed', index: 2, label: '明文 http 鏡像、要登入、真斷網(只連得到鏡像)、宣告 closedNetwork'"
             },
             {
               "at": "template/ds-product-template/docs/04-ds-upgrade.md:175",
               "anchor": "First upgrade from 0.1.0-beta.163 or earlier."
             }
           ],
-          "reason": "這種環境經公司鏡像或直連官方都能宣告(官方網址只在 https + closedNetwork、不帶 auth 時收);每個外連保證什麼、拿掉後由什麼補上寫在 npm-registry-mirror.mjs 檔頭;經公司鏡像的安裝在 163 已跑得完;直連官方(163 不收官方網址 + closedNetwork)在 164 起可宣告 —— 本機只放行 registry.npmjs.org:443 的代理後實跑(本項 evidence「必修 M2 實跑」):升級交易綠、setup 的兩個封閉網路呼叫端綠,整條 setup:all 要 164 發布後才跑得到 exit 0(npm 上還沒有 164,與網路無關);升級與全新安裝在真斷網的證明由 DS CI 只開 npm 那幾輪(沒宣告的對照組必紅)。第 1 步兩面實跑的結果記在本項 evidence",
+          "reason": "這種環境經公司鏡像或直連官方都能宣告(官方網址只在 https + closedNetwork、不帶 auth 時收);每個外連保證什麼、拿掉後由什麼補上寫在 npm-registry-mirror.mjs 檔頭;經公司鏡像的安裝在 163 已跑得完;直連官方(163 不收官方網址 + closedNetwork)在 164 起可宣告 —— 本機只放行 registry.npmjs.org:443 的代理後實跑(本項 evidence「必修 M2 實跑」):升級交易綠、setup 的兩個封閉網路呼叫端綠,整條 setup:all 要 164 發布後才跑得到 exit 0(npm 上還沒有 164,與網路無關);升級與全新安裝在真斷網的證明由 DS CI 只開 npm 那幾輪(沒宣告的對照組必紅)。第 1 步兩面實跑的結果記在本項 evidence;0.1.0-beta.166(BL-541)起 DS 驗這種環境的格 = http-closed(repo 擁有者 2026-12-15 經 TT 轉述:這種環境是「只能透過終端機 registry http 網址安裝 npm package」),直連官方的 official-direct / official-proxy 退場;官方網址 + closedNetwork 的宣告仍收,DS 不再驗",
           "review": {
             "verdict": "做到",
             "by": "規格核對者(work-process 第 2 點;未參與實作;wt-review516 讀 241c007b,必修 M1–M4);修後由 Sonnet 5.5 於 02ff86cc 重驗 M1(a)、M4(1)、M4(3) 與第 7–9 點全做到(wt-rv514),2026-12-14"
@@ -19789,7 +19789,7 @@
                   "anchor": "node scripts/lib/registry-install-runner.mjs --candidate=\"$candidates\" --mode=\"$MODE\" --round=\"$ROUND\""
                 }
               ],
-              "reason": "DS 每次發版前的 CI(verify-fresh-consumer 八格 = 四種 registry 形狀 × 全新 / 升級,真斷網):上一版建的專案在只開 npm 的網路(只准連官方的直連與經代理兩種、只有鏡像一種)宣告 closedNetwork 後升到候選版、setup:all 與 build 通過;沒宣告的對照組 (j) 必紅"
+              "reason": "DS 每次發版前的 CI(verify-fresh-consumer 八格 = 四種 registry 形狀 × 全新 / 升級,真斷網):上一版建的專案在只開 npm 的網路(只准連官方的直連與經代理兩種、只有鏡像一種)宣告 closedNetwork 後升到候選版、setup:all 與 build 通過;沒宣告的對照組 (j) 必紅;0.1.0-beta.166(BL-541)起改為兩種環境 × 全新 / 升級四格,封閉網路的升級回合在 http-closed"
             },
             {
               "text": "和tt那個package每次發版都會檢查是否可以順利運行？",
