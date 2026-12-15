@@ -316,7 +316,8 @@
       "cross-session-message",
       "agent-message",
       "teammate-message",
-      "system-reminder"
+      "system-reminder",
+      "side-sessions-event"
     ],
     "nonUserPreambles": [
       "[SYSTEM NOTIFICATION",

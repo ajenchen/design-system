@@ -24,6 +24,12 @@
       "description": "變更帳本這一版那一節要加的條目。entry 的欄位照 packages/design-system/tools/changes/ledger.mjs(條目形狀)與 props-naming.md「相容政策」;backlog 只寫套用後是 done 的編號。",
       "type": "array",
       "items": { "$ref": "#/$defs/ledgerEntry" }
+    },
+    "nonTaskPrompts": {
+      "description": "協調者判定不是任務的 user 訊息(BL-314 第 3 列):合回時加進 governance/backlog/items.json 的 nonTaskPrompts(同 session 同原句不重加)。每筆 session(8 碼起頭)、quote(user 訊息逐字,可只取其中一段)、reason;at 選填。merge-point --apply 對 manifest sessions 指名的紀錄,沒登記也沒標在這裡的 user 訊息 → 不收",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object", "additionalProperties": false, "required": ["session", "quote", "reason"], "properties": { "session": { "type": "string", "pattern": "^[0-9a-f]{8}" }, "at": { "type": "string", "minLength": 10 }, "quote": { "type": "string", "minLength": 2 }, "reason": { "type": "string", "minLength": 4 } } }
     }
   },
   "$defs": {

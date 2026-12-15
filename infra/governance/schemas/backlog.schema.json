@@ -9,9 +9,24 @@
     "$schema": { "const": "../../infra/governance/schemas/backlog.schema.json" },
     "schemaVersion": { "const": 1 },
     "_authority": { "const": "governance/backlog/README.md" },
-    "items": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/item" } }
+    "items": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/item" } },
+    "nonTaskPrompts": {
+      "description": "user 本人在某個 session 說過、協調者判定不是任務的訊息(BL-314 第 3 列;README 第 11 條):scripts/gates/static/merge-point.mjs --apply 對 manifest 指名的 session 紀錄,沒登記進任何一項 source、也沒標在這裡的 user 訊息 → 不收",
+      "type": "array", "items": { "$ref": "#/$defs/nonTaskPrompt" }
+    }
   },
   "$defs": {
+    "nonTaskPrompt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["session", "quote", "reason"],
+      "properties": {
+        "session": { "type": "string", "pattern": "^[0-9a-f]{8}" },
+        "at": { "type": "string", "minLength": 10 },
+        "quote": { "type": "string", "minLength": 2 },
+        "reason": { "type": "string", "minLength": 4 }
+      }
+    },
     "quote": {
       "type": "object",
       "additionalProperties": false,

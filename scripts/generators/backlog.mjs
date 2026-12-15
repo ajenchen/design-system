@@ -7,10 +7,11 @@
  *         待辦只住這裡(單一住處)、做完的對到變更帳本、給 user 的視圖是最新的;user 類待辦的原話每一句逐字、照順序列在逐句覆蓋表,
  *         已落地的列錨點真的在 repo 追蹤的檔裡、去處接得住,做完的項每一句都落地或有去處而且有核對判定「做到」(README 第 8 / 10 / 11 條);
  *         目標缺口表(goal-coverage.json)塊的原話片段逐字出自目標原話、每個缺口指向存在且未結的待辦、現有手段的 檔:行 在(README「四個檔」);
- *         user 類項上的判定(decisions)每筆點名該項每一則原話、相關 / 衝突的片段逐字、衝突交到還沒拍板的 user 題,evidence 的判定字樣指到判定紀錄(README 第 12 條)
+ *         user 類項上的判定(decisions)每筆點名該項每一則原話、相關 / 衝突的片段逐字、衝突交到還沒拍板的 user 題,evidence 的判定字樣指到判定紀錄(README 第 12 條);
+ *         正本裡宣稱是原話的字逐字在 source,2026-12-15 之後登記的原話那幾列覆蓋表理由逐字引一段原話(README 第 11 條「原話進正本」;BL-314)
  *   紅: --selftest 對真實正本與合成正本每一種壞法各弄壞一次(拿掉原話 / doneRef / 證據、id 重複、同句兩項、少一句、併句、換字、
  *       落地檔不在或在 tmp/、錨點不在、做完卻有未落地 / 待合回 / 缺判定、分段漏字、去處不存在或 dropped、帳本漏登、
- *       判定少點一則 / 重複 / 片段換字 / 衝突去處已拍板、evidence 判定字樣沒指到紀錄…),每一種都必須紅並指名該項;
+ *       判定少點一則 / 重複 / 片段換字 / 衝突去處已拍板、evidence 判定字樣沒指到紀錄、宣稱的原話換字、新登記原話那列理由沒引或引錯原話…),每一種都必須紅並指名該項;
  *       真實正本拿掉某項覆蓋表最後一列、拿掉做完項一列的判定,必須指名該項;BL-011 的判定只點 source[7](錨例)必須紅並點名 source[6]
  *   綠: 真實正本原樣、合成的合格樣本(含進行中的待合回 / 未落地、分段每段都有去處、歷史項沒有表)必須綠;判定只讀 repo 檔案與 git ls-files,
  *       不看時間與網路,重跑結果相同
@@ -178,6 +179,10 @@ export function quoteCoverageProblems(doc, files) {
       break
     }
     if (!sentencesMatch) continue
+    // 覆蓋表理由逐字引原話(BL-314 規格核對 2026-12-15 M2):原話登記日在 QUOTE_CLAIM_AFTER 之後的列 —— 舊列不追溯;
+    // 合回工具另對「這次草稿動到的列」跑同一支(merge-point.mjs)
+    const freshRows = rows.map((_, index) => index).filter(index => (item.source?.[rows[index].source]?.date ?? '') > QUOTE_CLAIM_AFTER)
+    for (const message of coverageReasonProblems(item, freshRows)) fail(errors, message)
     // 一個單位 = 一列,或 split 列裡的一段:已落地要驗得過、去處要接得住;做完的項不准有待合回 / 未落地
     const checkUnit = (unit, at) => {
       if (unit.state === 'landed') {
@@ -320,6 +325,27 @@ export function fragmentInQuotes(fragment, texts) {
   })
 }
 const quotesOfItem = (item) => [...(item.source || []).map(source => source.quote), ...(item.userHold ? [item.userHold.quote] : []), ...(item.parts || []).filter(part => part.userQuote).map(part => part.userQuote)]
+
+/**
+ * 覆蓋表理由逐字引原話(README 第 11 條;BL-314 evidence「至少:覆蓋表每列理由逐字引一段原話,規格核對逐列對原話判,不對摘要判」)。
+ * 指定的列(與 split 的每一段)要有 reason,而且 reason 裡至少一段「…」是那一列 source[n] 原話的逐字子字串(拿掉空白後比,不收刪節號)。
+ * 機器只擋「理由沒有錨在原話上」;理由跟原話意思相反判不了(BL-540 那一型),靠規格核對逐列對原話判。純函式,回傳訊息清單。
+ */
+export function coverageReasonProblems(item, rowIndexes, where = item.id) {
+  const errors = []
+  for (const index of rowIndexes) {
+    const row = item.quoteCoverage?.[index]
+    if (!row) continue
+    const quote = item.source?.[row.source]?.quote ?? ''
+    const units = row.state === 'split' ? (row.parts || []).map((part, partIndex) => ({ unit: part, label: `第 ${index + 1} 列第 ${partIndex + 1} 段` })) : [{ unit: row, label: `第 ${index + 1} 列` }]
+    for (const { unit, label } of units) {
+      const fragments = [...String(unit.reason ?? '').matchAll(QUOTE_FRAGMENT_RE)].map(match => match[1])
+      if (fragments.some(fragment => squash(quote).includes(squash(fragment)))) continue
+      fail(errors, `${where}: quoteCoverage ${label}的 reason ${unit.reason ? '沒有任何一段「…」是' : '沒寫(要引一段'} source[${row.source}] 原話的逐字片段${unit.reason ? '' : ')'} —— 理由先引這一列對到的那段原話(「…」逐字、不刪節),再寫怎麼做到;核對逐列對原話判,不對摘要判(README 第 11 條;BL-314)`)
+    }
+  }
+  return errors
+}
 
 /** 正本裡宣稱是原話的字(上面 (a)(b))的問題清單(純函式;空 = 符合)。 */
 export function quoteClaimProblems(doc, { after = QUOTE_CLAIM_AFTER } = {}) {
@@ -1123,6 +1149,18 @@ function selftest(root = ROOT) {
     expect('弄壞:做完的項有一段「待合回」', covered(userItem({ quoteCoverage: splitRow([landedPart('第二句'), { text: '也要做', state: 'pending-merge', planned: ['scripts/x.mjs'] }]) })), true)
     expect('對照:進行中的項有一段「待合回」', covered(userItem({ status: 'in-progress', doneRef: undefined, quoteCoverage: splitRow([landedPart('第二句'), { text: '也要做', state: 'pending-merge', planned: ['scripts/x.mjs'] }]) })), false)
     expect('弄壞:schema — 分段的列又寫了整句的落地處', validateBacklog({ ...doc, items: [...doc.items, userItem({ quoteCoverage: splitRow([landedPart('第二句'), awayPart('也要做')], { landed: [{ at: 'docs/rule.md:2', anchor: '每一句都要有落地處' }] }) })] }, schema), true)
+    // 覆蓋表理由逐字引原話(BL-314 規格核對 M2):2026-12-15 之後登記的原話,那幾列的 reason(split 每一段)要有一段「…」逐字在 source[n];舊列不追溯
+    const fragOf = (sentence) => /[^「」\s]{2,}/.exec(sentence)[0]
+    const quoted = landedRows.map(row => ({ ...row, reason: `照「${fragOf(row.sentence)}」做到` }))
+    const fresh = (over) => userItem({ source: [{ date: '2026-12-16', quote, ref: 'selftest' }], ...over })
+    expect('對照:12-15 之後登記的原話,每列理由引一段逐字原話', covered(fresh({ quoteCoverage: quoted })), false)
+    expect('弄壞:12-15 之後登記的原話,列沒寫理由', covered(fresh({})), true)
+    expect('弄壞:理由引的「」換一個字', covered(fresh({ quoteCoverage: quoted.map((row, i) => (i === 1 ? { ...row, reason: '照「第二句都要做」做到' } : row)) })), true)
+    expect('弄壞:理由只引 AI 的摘要', covered(fresh({ quoteCoverage: quoted.map((row, i) => (i === 0 ? { ...row, reason: '照「每一句都落地」做到' } : row)) })), true)
+    expect('對照:12-15 當天(含)以前登記的原話,列沒寫理由不追溯', covered(userItem({ source: [{ date: '2026-12-15', quote, ref: 'selftest' }] })), false)
+    const freshSplit = (parts) => fresh({ quoteCoverage: quoted.map((row, i) => (i === 1 ? { source: row.source, sentence: row.sentence, state: 'split', parts, review: reviewed } : row)) })
+    expect('對照:split 每一段的理由都引逐字原話', covered(freshSplit([{ ...landedPart('第二句'), reason: '「第二句」已落地' }, { ...awayPart('也要做'), reason: '「也要做」屬另一個根因' }])), false)
+    expect('弄壞:split 有一段的理由沒引原話', covered(freshSplit([{ ...landedPart('第二句'), reason: '「第二句」已落地' }, { ...awayPart('也要做'), reason: '屬另一個根因' }])), true)
     // 真實正本:拿掉某一項的最後一列 → 紅且點名它;做完的項把一列的核對判定拿掉 → 紅
     const repoFiles = fileReaders(snapshot.files)
     const realBase = quoteCoverageProblems(doc, repoFiles)

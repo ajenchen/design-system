@@ -10,11 +10,12 @@
 //     呼叫端(merge-point --apply)要協調者寫理由才放行,照印出來(M37 第八種形狀:沒看到 ≠ 沒發生)。
 //   - 對話紀錄裡有這段字、但出現在 AI 的回覆、工具輸出、子代理派工單、hook 回饋或背景通知 → 不算(那些不是 user 打的字);
 //     出現在別的 session / 代理轉進來的訊息 → 「轉述」(relayed):跟轉述一字不差,但不證明 user 這樣說過,登記時 ref 要寫明是轉述。
-//     user 訊息只認:type user、不是 isMeta、不是 isSidechain(子代理紀錄裡的「user」是協調者的派工單)、內容是文字(不是 tool_result)、
+//     user 訊息只認:type user、不是 isMeta、不是 isSidechain(子代理紀錄裡的「user」是協調者的派工單)、不是 isCompactSummary(壓縮摘要)、內容是文字(不是 tool_result)、
 //     有 origin 時 origin.kind = human;再經 release-consent-language.mjs 的 userVoiceOfPrompt 剝掉通知 / 跨 session 訊息框
 //    (框的清單住 infra/governance/release-workflow.json nonUserFrames / nonUserPreambles,與發版同意同一份)。
 //   - 逐字 = 拿掉空白之後子字串相同(⏎ 是正本寫換行的記號,也當空白)。標點、全半形、語氣詞都要一樣;刪節號不當萬用字元
-//    (原話不准刪節,刪節過的就不是逐字)。
+//    (原話不准刪節,刪節過的就不是逐字)。不到 QUOTE_MIN_CHARS 字的原話要整則訊息相等(短句會是很多則長訊息的子字串)。
+// 另一半(unjudgedPrompts,檔尾):user 說過、卻沒登記進任何一項也沒標非任務的訊息,逐則列出 —— 見檔尾說明。
 //
 // 找對話紀錄:呼叫端給的檔(--transcript=),加上 ref 裡寫的 session 編號(8 碼十六進位起頭)在本機對話紀錄資料夾找得到的那一份
 //(Claude Code:~/.claude/projects/<專案>/<session>.jsonl,只看最上層、不看 subagents/)。其他 provider 的紀錄格式不同,
@@ -28,6 +29,13 @@ import { loadConsentPolicy, userVoiceOfPrompt } from './release-consent-language
 
 /** 比對用:⏎ 與所有空白拿掉。 */
 export const quoteKey = (text) => String(text ?? '').replace(/⏎/g, '').replace(/\s+/gu, '')
+/**
+ * 短於這個字數(拿掉空白後)的原話,要整則訊息相等才算對到;未登記清單也只列不短於這個字數的 user 訊息。
+ * 理由:「照你建議」「可以」這種短句會是很多則訊息的子字串,拿子字串比會把「另一則長訊息裡剛好有這幾個字」當成對過;
+ * 未登記清單若連「好」「繼續」都列,協調者要逐則判的量會被淹掉(BL-314 規格核對 2026-12-15 M1 / 順手項)。
+ */
+export const QUOTE_MIN_CHARS = 8
+const keyMatches = (promptKey, key) => (key.length >= QUOTE_MIN_CHARS ? promptKey.includes(key) : promptKey === key)
 
 /** ref 裡的 session 編號(8 碼十六進位起頭,後面可接完整 UUID)。commit 短碼也長這樣 —— 只有本機真的找得到那份紀錄才算數。 */
 export function sessionIdsOfRef(ref) {
@@ -73,7 +81,8 @@ export function humanPromptsOfTranscript(text, policy = loadConsentPolicy()) {
     if (!line.startsWith('{')) continue
     let entry
     try { entry = JSON.parse(line) } catch { continue }
-    if (entry.type !== 'user' || entry.isSidechain) continue
+    // isCompactSummary:對話壓縮後的摘要以 user 身分寫進紀錄,是 AI 寫的、只給紀錄看 —— 不是 user 打的字,也不是轉述(摘要裡重述的原話不算對過)
+    if (entry.type !== 'user' || entry.isSidechain || entry.isCompactSummary) continue
     const content = entry.message?.content
     const raw = typeof content === 'string' ? content
       : Array.isArray(content) && content.every((block) => block?.type === 'text') ? content.map((block) => block.text).join('\n') : null
@@ -116,7 +125,7 @@ export function verifyQuotesAgainstTranscripts(quotes, { transcripts = [], roots
     const files = [...new Set([...named, ...transcripts])].filter((file) => existsSync(file))
     const hitOf = (kind) => {
       for (const file of files) {
-        const prompt = key && promptsOf(file)?.find((p) => p.kind === kind && p.key.includes(key))
+        const prompt = key && promptsOf(file)?.find((p) => p.kind === kind && keyMatches(p.key, key))
         if (prompt) return { file, at: prompt.at }
       }
       return null
@@ -131,4 +140,53 @@ export function verifyQuotesAgainstTranscripts(quotes, { transcripts = [], roots
     else result.unmeasured.push({ label, why: readable.length ? `給的對話紀錄(${readable.length} 份)裡沒有,ref 也沒寫本機找得到的 session 編號` : 'ref 沒寫本機找得到的 session 編號,也沒給 --transcript' })
   }
   return result
+}
+
+// ── 沒登記的 user 訊息(BL-314 第 3 列「確保所有任務的目標都有涵括我的原話」;規格核對 2026-12-15 M1)──────────────────
+// 只驗「已登記的要逐字」擋不到「user 說過、跟任務有關的話根本沒進任何一項」。這一支把 user 本人送出的每一則訊息,
+// 對正本全部 source / userHold / parts.userQuote 與「非任務」標記(items.json 的 nonTaskPrompts:session、原句、理由):
+//   登記過 = 訊息與某一則原話互相包含(原話不短於 QUOTE_MIN_CHARS 才拿子字串比,更短的要整則相等);
+//   標過非任務 = 訊息與某一筆標記的原句互相包含(同一條規則);
+//   兩者都不是、拿掉空白後不短於 QUOTE_MIN_CHARS、也不是純確認詞(release-workflow.json courtesyTails 與標點組成)→ 未判。
+// 判「跟任務有沒有關」是協調者的事:未判的一律列出,登記進某一項的 source,或標非任務並寫理由,不判不收(merge-point --apply)。
+// 只看 kind 'user'(轉進來的訊息不是 user 在這個 session 說的,由登記那一關的「轉述」規則管)。
+
+/** 正本裡已登記的原話(source / userHold / parts.userQuote)與非任務標記的比對鍵。 */
+export function judgedPromptKeys(doc) {
+  const registered = []
+  for (const item of doc.items || []) {
+    for (const source of item.source || []) registered.push(quoteKey(source.quote))
+    if (item.userHold) registered.push(quoteKey(item.userHold.quote))
+    for (const part of item.parts || []) if (part.userQuote) registered.push(quoteKey(part.userQuote))
+  }
+  const nonTask = (doc.nonTaskPrompts || []).map((mark) => quoteKey(mark.quote))
+  return { registered: registered.filter(Boolean), nonTask: nonTask.filter(Boolean) }
+}
+
+const mutual = (promptKey, key) => keyMatches(promptKey, key) || (promptKey.length >= QUOTE_MIN_CHARS && key.includes(promptKey))
+
+/** 純確認詞:拿掉 courtesyTails 裡的詞、標點與空白之後什麼都不剩。 */
+export function isAcknowledgementOnly(text, policy = loadConsentPolicy()) {
+  let rest = String(text ?? '').toLowerCase()
+  for (const word of [...policy.courtesyTails].sort((a, b) => b.length - a.length)) rest = rest.split(word.toLowerCase()).join('')
+  return rest.replace(/[\s\p{P}\p{S}]/gu, '') === ''
+}
+
+/**
+ * 一批 user 訊息(humanPromptsOfTranscript 的結果)裡,沒登記、也沒標非任務的那幾則。
+ * 回傳 [{ at, text }](照訊息順序;同一則字重複送兩次只列一次)。
+ */
+export function unjudgedPrompts(prompts, doc, policy = loadConsentPolicy()) {
+  const { registered, nonTask } = judgedPromptKeys(doc)
+  const seen = new Set()
+  const out = []
+  for (const prompt of prompts) {
+    if (prompt.kind !== 'user') continue
+    const key = quoteKey(prompt.text)
+    if (key.length < QUOTE_MIN_CHARS || seen.has(key) || isAcknowledgementOnly(prompt.text, policy)) continue
+    seen.add(key)
+    if (registered.some((k) => mutual(key, k)) || nonTask.some((k) => mutual(key, k))) continue
+    out.push({ at: prompt.at, text: prompt.text })
+  }
+  return out
 }
