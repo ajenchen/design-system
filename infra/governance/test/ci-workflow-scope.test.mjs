@@ -2457,66 +2457,31 @@ test('簽出深度:淺簽出的 job 跑的程式不讀 git 歷史;完整歷史�
   assert.ok(named(checkoutDepthProblems(doc), 'verify-browser-layout-edges'), '讀歷史的 job 改淺簽出必須紅')
 })
 
-// ── Playwright 瀏覽器快取(0.1.0-beta.167 ciaccel,BL-NEW-1 的 (b)「每格重複準備」)──
-// 35 處 `npx --no-install playwright install chromium` 每格各自下載瀏覽器(main run 49452203349:單獨一步的 40 格 p50 11 秒,含字型)。
-// 加速只省下載:install 照跑(命中時瀏覽器已在、它不重下載;沒命中照常下載),不准用 cache-hit 跳過安裝 —— 安裝是驗版本的那一步。
-// key 綁映像(job 的 runs-on)/ 架構、playwright-core 的 package.json(版本)與 browsers.json(它要裝的瀏覽器 revision):
-// 升版 = 新 key;沒有 restore-keys(前綴退回會拿到別版的瀏覽器,省不到還佔空間)。
-const PLAYWRIGHT_CACHE_STEP = 'Restore Playwright browsers cache'
-const PLAYWRIGHT_CACHE_HASHED = ['node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json']
-const playwrightCacheKey = (runsOn) => `playwright-browsers-\${{ runner.os }}-\${{ runner.arch }}-${runsOn}-\${{ hashFiles(${PLAYWRIGHT_CACHE_HASHED.map((f) => `'${f}'`).join(', ')}) }}`
-function playwrightCacheProblems(doc, source) {
+// ── Playwright 瀏覽器不快取(0.1.0-beta.167 ciaccel,全盤稽核 S11)──
+// Playwright 官方 CI 文件(https://playwright.dev/docs/ci「Caching browsers」)寫明不建議快取瀏覽器執行檔:還原快取的時間跟下載差不多,
+// Linux 的系統依賴也快取不了;官方範例(https://playwright.dev/docs/ci-intro)只有 playwright install、沒有快取步驟。
+// 實測上限:main run 49452203349 / PR run 49481062699 每輪約 40 格「Install Chromium(+ 字型)」p50 11–12 秒(含字型),
+// 快取最多省這一段,還要付還原與存檔,並佔 repo 10 GB 快取額度(GitHub 依最後存取時間淘汰,https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching)。
+// 判「不值得」:每一格照官方做法直接 playwright install,不准對 ms-playwright 加 actions/cache。
+function playwrightCacheProblems(doc) {
   const problems = []
-  const cacheRestore = Object.values(doc.jobs).flatMap((j) => j.steps ?? []).find((s) => String(s.uses ?? '').startsWith('actions/cache/restore@'))?.uses
-  const pinned = cacheRestore ? `actions/cache@${cacheRestore.split('@')[1]}` : null
-  if (/cache-hit/.test(source)) problems.push('ci.yml 出現 cache-hit:安裝不得依快取命中跳過')
   for (const [id, job] of Object.entries(doc.jobs)) {
-    const steps = job.steps ?? []
-    const install = steps.findIndex((s) => /playwright install chromium/.test(s.run ?? ''))
-    const caches = steps.flatMap((s, i) => (s.name === PLAYWRIGHT_CACHE_STEP || /ms-playwright/.test(JSON.stringify(s.with ?? {})) ? [i] : []))
-    if (install < 0) { if (caches.length) problems.push(`${id}:沒裝 Chromium 卻還原 Playwright 快取`); continue }
-    if (caches.length !== 1) { problems.push(`${id}:裝 Chromium 前要恰好一步「${PLAYWRIGHT_CACHE_STEP}」(現在 ${caches.length} 步)`); continue }
-    const at = caches[0], step = steps[at]
-    const setup = steps.findIndex((s) => /npm run --silent setup:dependencies/.test(s.run ?? ''))
-    if (!(setup >= 0 && setup < at && at < install)) problems.push(`${id}:快取那一步要在安裝依賴之後(hashFiles 讀 node_modules)、裝 Chromium 之前`)
-    if (step.uses !== pinned) problems.push(`${id}:快取要用與 actions/cache/restore 同一個釘死的 commit(${pinned})`)
-    if ((step.if ?? null) !== (steps[install].if ?? null)) problems.push(`${id}:快取那一步的 if 要與裝 Chromium 那一步相同`)
-    const expected = { path: '~/.cache/ms-playwright', key: playwrightCacheKey(job['runs-on']) }
-    if (JSON.stringify(step.with) !== JSON.stringify(expected)) problems.push(`${id}:快取的 with 要恰好是 ${JSON.stringify(expected)}(沒有 restore-keys / lookup-only;映像 = runs-on)`)
-    if (/cache/.test(String(steps[install].if ?? ''))) problems.push(`${id}:裝 Chromium 那一步不得依快取跳過`)
+    for (const step of job.steps ?? []) {
+      if (!/^actions\/cache(\/restore|\/save)?@/.test(String(step.uses ?? ''))) continue
+      if (/ms-playwright|PLAYWRIGHT_BROWSERS_PATH/.test(JSON.stringify(step.with ?? {}))) problems.push(`${id}:「${step.name ?? step.uses}」快取了 Playwright 瀏覽器(官方不建議,見本段)`)
+    }
   }
   return problems
 }
 
-test('Playwright 瀏覽器快取:每一處裝 Chromium 之前還原同一份快取,key 綁映像 / 架構 / playwright-core 版本與瀏覽器版本表,install 照跑(兩面)', () => {
-  const source = readWorkflow('ci.yml')
-  const raw = loadYaml(source)
-  assert.deepEqual(playwrightCacheProblems(raw, source), [])
-  // 被 hash 的檔就是 playwright CLI 用的那一份:lock 裡 playwright-core 只有頂層一份、playwright 依賴的版本就是它
-  const lock = JSON.parse(readFileSync(resolve(ROOT, 'package-lock.json'), 'utf8')).packages
-  const cores = Object.keys(lock).filter((k) => /(^|\/)node_modules\/playwright-core$/.test(k))
-  assert.deepEqual(cores, ['node_modules/playwright-core'], 'playwright-core 在 lock 裡只能有頂層一份(否則 hash 的不是 CLI 用的那份)')
-  assert.equal(lock['node_modules/playwright'].dependencies['playwright-core'], lock['node_modules/playwright-core'].version)
-  if (existsSync(resolve(ROOT, 'node_modules/playwright-core'))) for (const f of PLAYWRIGHT_CACHE_HASHED) assert.ok(existsSync(resolve(ROOT, f)), `${f} 不在(hashFiles 會回空字串,key 不再綁版本)`)
-  const clone = () => JSON.parse(JSON.stringify(raw))
-  const named = (problems, id) => problems.some((p) => p.startsWith(`${id}:`))
-  // 弄壞 1:拿掉一個 job 的快取 → 指名紅
-  let doc = clone(); doc.jobs['verify-browser-a11y'].steps = doc.jobs['verify-browser-a11y'].steps.filter((s) => s.name !== PLAYWRIGHT_CACHE_STEP)
-  assert.ok(named(playwrightCacheProblems(doc, source), 'verify-browser-a11y'))
-  // 弄壞 2:key 不綁版本(拿掉 hashFiles)→ 紅
-  doc = clone(); doc.jobs['verify-browser-overlay'].steps.find((s) => s.name === PLAYWRIGHT_CACHE_STEP).with.key = 'playwright-browsers-${{ runner.os }}'
-  assert.ok(named(playwrightCacheProblems(doc, source), 'verify-browser-overlay'))
-  // 弄壞 3:加 restore-keys → 紅
-  doc = clone(); doc.jobs['verify-browser-film'].steps.find((s) => s.name === PLAYWRIGHT_CACHE_STEP).with['restore-keys'] = 'playwright-browsers-'
-  assert.ok(named(playwrightCacheProblems(doc, source), 'verify-browser-film'))
-  // 弄壞 4:裝 Chromium 依快取命中跳過 → 紅(整份與該 job 都指名)
-  doc = clone(); doc.jobs['verify-browser-sweeps'].steps.find((s) => /playwright install chromium/.test(s.run ?? '')).if = "steps.pw.outputs.cache-hit != 'true'"
-  assert.ok(named(playwrightCacheProblems(doc, `${source}\n# cache-hit`), 'verify-browser-sweeps'))
-  assert.ok(playwrightCacheProblems(doc, `${source}\n# cache-hit`).some((p) => p.startsWith('ci.yml 出現 cache-hit')))
-  // 弄壞 5:快取排在安裝依賴之前(hashFiles 讀不到 node_modules)→ 紅
-  doc = clone(); { const s = doc.jobs['verify-browser-agent'].steps; const i = s.findIndex((x) => x.name === PLAYWRIGHT_CACHE_STEP); s.splice(1, 0, ...s.splice(i, 1)) }
-  assert.ok(named(playwrightCacheProblems(doc, source), 'verify-browser-agent'))
-  // 弄壞 6:映像換了 key 沒跟著換 → 紅
-  doc = clone(); doc.jobs['verify-browser-cursor']['runs-on'] = 'ubuntu-22.04'
-  assert.ok(named(playwrightCacheProblems(doc, source), 'verify-browser-cursor'))
+test('Playwright 瀏覽器不快取:任何 job 都不得對 ms-playwright 用 actions/cache(兩面)', () => {
+  const raw = loadYaml(readWorkflow('ci.yml'))
+  assert.deepEqual(playwrightCacheProblems(raw), [])
+  const installs = Object.values(raw.jobs).filter((j) => (j.steps ?? []).some((s) => /playwright install chromium/.test(s.run ?? ''))).length
+  assert.ok(installs >= 30, `量具拿得到資料:裝 Chromium 的 job 只有 ${installs} 個`)
+  // 弄壞:在一個裝 Chromium 的 job 加回快取 → 指名紅
+  const doc = JSON.parse(JSON.stringify(raw))
+  const steps = doc.jobs['verify-browser-a11y'].steps
+  steps.splice(steps.findIndex((s) => /playwright install chromium/.test(s.run ?? '')), 0, { name: 'Restore Playwright browsers cache', uses: 'actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830', with: { path: '~/.cache/ms-playwright', key: 'k' } })
+  assert.ok(playwrightCacheProblems(doc).some((p) => p.startsWith('verify-browser-a11y:')))
 })

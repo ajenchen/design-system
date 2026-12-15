@@ -967,13 +967,6 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
-
       - name: Install Chromium + pinned CJK font
         run: |
           npx --no-install playwright install chromium
@@ -1225,13 +1218,6 @@ jobs:
           [ -L tmp/ref-src/node_modules ] && rm tmp/ref-src/node_modules
           git worktree remove --force tmp/ref-src
 
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
-
       - name: DataTable pinned wheel ratio gate (browser)
         run: |
           npx --no-install playwright install chromium
@@ -1365,13 +1351,6 @@ jobs:
           [ -L tmp/ref-src/node_modules ] && rm tmp/ref-src/node_modules
           git worktree remove --force tmp/ref-src
 
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
-
       - name: DataTable pixel baseline gate (browser)
         env:
           SHARD: ${{ matrix.shard }}
@@ -1435,13 +1414,6 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: DataTable perception + handle gates (browser)
         run: |
@@ -1557,13 +1529,6 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
-
       - name: Install Chromium + pinned CJK font
         run: |
           npx --no-install playwright install chromium
@@ -1659,13 +1624,6 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font for the browser gates
         run: |
@@ -1802,13 +1760,6 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
-
       - name: DataTable dpr2 perception gates (browser)
         # dpr2 送幀缺口門檻 130ms(2026-09-11):dpr2 每張 PNG 是 dpr1 的四倍畫素,慢 runner 上編碼一慢就整排踩線 ——
         # 50ee1d3b 五次重跑的最長送幀缺口是 114 / 110 / 116 / 103 / 109ms(預設門檻 100),而同一輪 CI 裡
@@ -1917,13 +1868,6 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
-
       - name: Install Chromium + pinned CJK font
         run: |
           npx --no-install playwright install chromium
@@ -2009,13 +1953,6 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
-
       - name: Searchable menu keeps focus in its search box (browser)
         run: |
           npx --no-install playwright install chromium
@@ -2087,13 +2024,6 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -2203,13 +2133,6 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font for the browser gates
         run: |
@@ -2325,13 +2248,6 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
-
       - name: Nested overlay dismiss + spreadsheet click-outside (browser)
         run: |
           npx --no-install playwright install chromium
@@ -2412,13 +2328,6 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
-
       - name: Source-harness gates on range-latest dependencies (browser)
         run: |
           npx --no-install playwright install chromium
@@ -2489,13 +2398,6 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -2605,13 +2507,6 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font for the browser gates
         run: |
@@ -2758,13 +2653,6 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
-
       - name: Install Chromium + pinned CJK font for the browser gates
         run: |
           npx --no-install playwright install chromium
@@ -2884,13 +2772,6 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font for the browser gates
         run: |
@@ -3022,13 +2903,6 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
-
       - name: Horizontal overflow reveal-selected invariant (browser)
         run: |
           npx --no-install playwright install chromium
@@ -3084,13 +2958,6 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: DatePicker range active-end underline (browser)
         run: |
@@ -3156,13 +3023,6 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Calendar month skeleton invariant (browser)
         run: |
@@ -3287,13 +3147,6 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
-
       - name: Sidebar menu keyboard (browser)
         run: |
           npx --no-install playwright install chromium
@@ -3368,13 +3221,6 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -3453,13 +3299,6 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Docs race, virtual cursor and Devmode gates (browser)
         run: |
@@ -3547,13 +3386,6 @@ jobs:
           done
           mkdir -p "$T/test_story_engine"
           node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs "$T/test_story_engine"
-
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       # 真 Chromium 實拍(capture.md 第 4 節):self_clocked/index.html 的游標、CSS 與 SMIL 轉圈、rAF、平滑捲動、影片、iframe、
       # closed shadow root、產品自己 reverse / 改速度 / 暫停的動畫,3 倍解析度逐格量:
@@ -3703,13 +3535,6 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
-
       - name: Install Chromium + pinned CJK font for the browser gates
         run: |
           npx --no-install playwright install chromium
@@ -3776,13 +3601,6 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -3861,13 +3679,6 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
-
       - name: Layout body edges sweep —— 每個容器的「最後一個東西 → 容器底」照規則 4(browser,全 story + 點開浮層)
         run: |
           npx --no-install playwright install chromium
@@ -3926,13 +3737,6 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
-
       - name: Overlay option rows leading edge (browser)
         run: |
           npx --no-install playwright install chromium
@@ -3989,13 +3793,6 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Overlay option rows leading edge control group (browser)
         run: |
@@ -4054,13 +3851,6 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Multi-select footer label/state (browser)
         run: |
@@ -4137,13 +3927,6 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
-
       - name: Escape and focus contract — control group (browser)
         run: |
           npx --no-install playwright install chromium
@@ -4215,13 +3998,6 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -4334,13 +4110,6 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
-
       - name: Install Chromium + pinned CJK font
         run: |
           npx --no-install playwright install chromium
@@ -4422,13 +4191,6 @@ jobs:
 
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium + pinned CJK font
         run: |
@@ -4865,13 +4627,6 @@ jobs:
 
       - name: Build publishable libraries and declarations
         run: npm run build:lib
-
-      # Playwright 瀏覽器快取:只省下載,下一個 playwright install 照跑(命中不重下載、沒命中照裝);key 與規則見 ci-workflow-scope.test.mjs「Playwright 瀏覽器快取」
-      - name: Restore Playwright browsers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
 
       - name: Install Chromium
         run: |

@@ -607,14 +607,15 @@ for (const [list, bad] of [
     for (const job of direct) assert.ok(libRun.includes(job), `${job} 跑的腳本 import ${lib},卻沒被選`)
     assert.ok(libRun.length < selectable.length, '共用 lib 不是全套(只選受影響的)')
   })
-  check('改 ci.yml 只動 uses: 步驟(簽出深度 / 瀏覽器快取):CI 選到那個 job;本機計畫不因此列整個 job(兩面)', () => {
+  check('改 ci.yml 只動 uses: 步驟(簽出深度 / 下載產物路徑):CI 選到那個 job;本機計畫不因此列整個 job(兩面)', () => {
     const job = 'verify-browser-a11y'
     const mutated = structuredClone(ciDoc)
     const steps = mutated.jobs[job].steps
     const checkout = steps.find((s) => /^actions\/checkout@/.test(s.uses ?? ''))
-    assert.ok(checkout && steps.some((s) => s.name === 'Restore Playwright browsers cache'), '量具拿得到資料:那個 job 有簽出與瀏覽器快取兩步')
+    const download = steps.find((s) => /^actions\/download-artifact@/.test(s.uses ?? ''))
+    assert.ok(checkout && download, '量具拿得到資料:那個 job 有簽出與下載產物兩步')
     checkout.with = { ...checkout.with, 'fetch-depth': 0 }
-    mutated.jobs[job].steps = steps.filter((s) => s.name !== 'Restore Playwright browsers cache')
+    download.with = { ...download.with, path: '${{ runner.temp }}/probe-path' }
     // CI:整個 job 定義比 → 選到
     const changes = workflowChanges(ciDoc, mutated)
     assert.deepEqual([...changes.jobs], [job])
