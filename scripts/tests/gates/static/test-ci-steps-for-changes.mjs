@@ -62,7 +62,7 @@ import { fileURLToPath } from 'node:url'
 import yaml from 'yaml'
 import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, buildUpstreams, CHANGE_DRIVEN, CI_JUDGED_JOBS, ciSteps, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits } from '../../../gates/static/ci-steps-for-changes.mjs'
 import Ajv2020 from 'ajv/dist/2020.js'
-import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, premergeBaseProblems, PRODUCT_INPUTS, scopeCondition, scopeSelf, settleBaseEvidence, versionOnlyChange, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, premergeBaseProblems, PRODUCT_INPUTS, PRODUCT_TEMPLATE_SNAPSHOT, scopeCondition, scopeReport, snapshotRegeneratedInWorktree, scopeSelf, settleBaseEvidence, versionOnlyChange, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
 import { COVERAGE_BASELINE, expandedCiCommandText, INVENTORY, NIGHTLY_ONLY, nightlyHarnessCandidates, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
@@ -940,6 +940,32 @@ for (const [list, bad] of [
       assert.equal(noOld.mode, 'full', '沒有舊版可比 → 照改到算(全套)')
       const draft = selectForGroups({ doc: ciDoc, readFile: readFile(), groups: [{ jobs: null, files: Object.keys(files), oldRefs: ['BASE'], basis: 'main' }] })
       assert.deepEqual([draft.mode, draft.run], ['selective', []], '草稿那一輪同一條規則')
+    }
+    // BL-NEW-3(協調者升 ③):產品範本快照只是照這一版的來源重生(產生器 --check 一致)→ 不算任何 job 的輸入;有任何不是重生造成的差異 → 照舊(產品建置輸入 → 全套)
+    {
+      const snap = ['packages/design-system/product-template/manifest.json', `packages/design-system/product-template/blobs/${'ab'.repeat(32)}.blob`]
+      assert.ok(snap.every((f) => PRODUCT_TEMPLATE_SNAPSHOT.test(f)) && !PRODUCT_TEMPLATE_SNAPSHOT.test('packages/design-system/product-template-x/a') && !PRODUCT_TEMPLATE_SNAPSHOT.test('template/ds-product-template/package.json'))
+      let measured = 0
+      const withSnap = (verdict, extra = []) => selectForGroups({ doc: ciDoc, premerge: true, readFile: () => null, snapshotRegenerated: () => { measured += 1; return verdict }, groups: [{ jobs: null, files: [...snap, ...extra], oldRefs: ['BASE'], basis: 'main 最新' }, { jobs: [selectable[0]], files: snap, oldRefs: ['BASE2'], basis: '另一組' }] })
+      const regen = withSnap({ ok: true, why: null })
+      assert.deepEqual([regen.mode, regen.run, regen.regenerated, regen.snapshotWhy], ['pre-merge', [], [...snap].sort(), null], '只重生快照 → 瀏覽器 job 一個都不要求')
+      assert.equal(measured, 1, '快照只量一次(量的是這一版,跟哪一組比都一樣)')
+      assert.match(Object.values(regen.skip).at(-1), /只重生了產品範本快照\(2 個檔\),不算任何 job 的輸入/)
+      const edited = withSnap({ ok: false, why: '產生器 --check 沒說一致(exit 1):不同(內容):package.json' })
+      assert.deepEqual([edited.mode, edited.run.length, edited.regenerated], ['full', selectable.length, []], '快照有不是重生造成的差異(手改一個檔)→ 全套')
+      assert.match(edited.snapshotWhy, /不同\(內容\):package\.json/)
+      assert.ok(scopeReport(edited).some((l) => /產品範本快照照算改到:產生器 --check 沒說一致/.test(l)))
+      const unmeasured = selectForGroups({ doc: ciDoc, premerge: true, groups: [{ jobs: null, files: snap, oldRefs: ['BASE'], basis: 'main' }] })
+      assert.equal(unmeasured.mode, 'full', '沒有量(預設)→ 照舊算改到')
+      const tsx = selectForGroups({ doc: ciDoc, premerge: true, readFile: () => null, snapshotRegenerated: () => ({ ok: true, why: null }), groups: [{ jobs: null, files: [...snap, 'packages/design-system/src/components/Button/button.tsx'], oldRefs: ['BASE'], basis: 'main' }] })
+      assert.deepEqual([tsx.mode, tsx.run.length], ['full', selectable.length], '快照只重生,但同一版改了 .tsx → 照 .tsx 選(全套)')
+      // 量法本身:同一支產生器 --check;exit 0 而且有「一致」那一行才算;工作樹不是 --head → 不算
+      const fake = (results) => (cmd, args) => results.shift() ?? { status: 99, stdout: '', stderr: `沒料到 ${cmd} ${args.join(' ')}` }
+      assert.deepEqual(snapshotRegeneratedInWorktree({ run: fake([{ status: 0, stdout: '✓ product-template payload 與 buildPublishedTemplateMirror 輸出一致:346 檔 / 243 blob\n' }]) }), { ok: true, why: null })
+      assert.equal(snapshotRegeneratedInWorktree({ run: fake([{ status: 1, stdout: '', stderr: '❌ product-template payload 與 buildPublishedTemplateMirror 的輸出不一致(1 項):\n  - 不同(內容):package.json' }]) }).ok, false, '有漂移 → 不算')
+      assert.equal(snapshotRegeneratedInWorktree({ run: fake([{ status: 0, stdout: '' }]) }).ok, false, 'exit 0 但沒有「一致」那一行 → 不算(不拿 exit code 當代理)')
+      assert.match(snapshotRegeneratedInWorktree({ nowRef: 'a'.repeat(40), run: fake([{ status: 1 }]) }).why, /工作樹不是 aaaaaaaaaaaa/)
+      assert.equal(snapshotRegeneratedInWorktree({ nowRef: 'a'.repeat(40), run: fake([{ status: 0 }, { status: 0, stdout: '✓ product-template payload 與 buildPublishedTemplateMirror 輸出一致\n' }]) }).ok, true, '工作樹就是 --head → 照量')
     }
     // 對照組:同一份「只改 CI 設定以外的 workflow」草稿(premerge = false)照舊依改動 —— 全套是合併前那一輪才有的規則
     const draftWf = selectForGroups({ doc: ciDoc, groups: [{ jobs: null, files: ['.github/workflows/verify-published-consumer.yml'], oldRefs: [], basis: 'main 最新' }] })

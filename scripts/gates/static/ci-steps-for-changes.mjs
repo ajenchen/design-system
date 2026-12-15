@@ -943,18 +943,25 @@ export function ciScopeInputs({ event, draft, markerText = null, gitRun = git })
  * selfOf(oldRefs, files) = 那一組的 ci.yml / package.json 自身改動(scopeSelf)。full 有理由(非草稿、非 PR)= 全套。
  * 回的形狀同 selectJobs;skip 的理由寫明跟哪個狀態比。
  */
-export function selectForGroups({ groups, doc, selfOf = () => ({}), full = [], premerge = false, readFile = readAt }) {
+export function selectForGroups({ groups, doc, selfOf = () => ({}), full = [], premerge = false, readFile = readAt, snapshotRegenerated = () => ({ ok: false, why: '沒有量快照是不是只重生' }) }) {
   const selectable = selectableJobs(doc)
   if (full.length || !groups.length) return selectJobs({ files: [], doc, self: {}, full: full.length ? full : ['沒有可比的改動'] })
   const owned = new Set(groups.flatMap((g) => g.jobs ?? []).filter((j) => selectable.includes(j)))
-  const out = { fullReasons: [], run: new Set(), skip: {}, reasons: {}, unclassified: new Set(), files: new Set(), versionOnly: new Set() }
+  const out = { fullReasons: [], run: new Set(), skip: {}, reasons: {}, unclassified: new Set(), files: new Set(), versionOnly: new Set(), regenerated: new Set(), snapshotWhy: null }
+  let snapshot = null // 這一版的快照是不是只重生:跟哪一組比都一樣(量的是現在這一版),只量一次
   for (const g of groups) {
     const members = (g.jobs ?? selectable.filter((j) => !owned.has(j))).filter((j) => selectable.includes(j))
     if (!members.length) continue
     // 只有版號同步改到的檔(versionOnlyChange)不算任何 job 的輸入:每個發版 PR 都升版號,不拿掉的話鎖檔一變就全套(規格核對必修 2)
     const versionOnly = g.files.filter((f) => versionOnlyAgainst(f, g.oldRefs ?? [], readFile))
     versionOnly.forEach((f) => out.versionOnly.add(f))
-    const files = g.files.filter((f) => !versionOnly.includes(f))
+    // 產品範本快照只是照來源重生(snapshotRegenerated;BL-NEW-3)→ 不算任何 job 的輸入,它的來源各自在改動清單裡照自己的規則選
+    const snapshotFiles = g.files.filter((f) => PRODUCT_TEMPLATE_SNAPSHOT.test(f) && !versionOnly.includes(f))
+    if (snapshotFiles.length) snapshot ??= snapshotRegenerated() ?? { ok: false, why: '量不到' }
+    const regenerated = snapshot?.ok ? snapshotFiles : []
+    regenerated.forEach((f) => out.regenerated.add(f))
+    if (snapshotFiles.length && !snapshot?.ok) out.snapshotWhy = snapshot?.why ?? '量不到'
+    const files = g.files.filter((f) => !versionOnly.includes(f) && !regenerated.includes(f))
     // 合併前(premerge):CI 設定(.github/workflows/)改了一律全套 —— 新設定要在合併前驗一次(user 2026-12-15 的範圍:「CI 設定改了就全套」由協調者轉述)
     const workflowFiles = premerge ? files.filter((f) => PREMERGE_FULL.test(f)) : []
     const sel = selectJobs({ files, doc, self: selfOf(g.oldRefs, files), full: workflowFiles.length ? [`CI 設定改了(${workflowFiles.slice(0, 3).join(', ')}${workflowFiles.length > 3 ? ` 等 ${workflowFiles.length} 個` : ''})—— 合併前一律全套`] : [] })
@@ -965,11 +972,11 @@ export function selectForGroups({ groups, doc, selfOf = () => ({}), full = [], p
       if (sel.run.includes(job)) {
         out.run.add(job)
         out.reasons[job] = sel.mode === 'full' ? sel.fullReasons.map((r) => `全套理由:${r}`) : sel.reasons[job]
-      } else out.skip[job] = `跟${g.basis}比,${!files.length && versionOnly.length ? `只改了版號同步的欄位(${versionOnly.length} 個檔,例 ${versionOnly[0]}),不算任何 job 的輸入` : sel.skip[job]}`
+      } else out.skip[job] = `跟${g.basis}比,${!files.length && (versionOnly.length || regenerated.length) ? `${[versionOnly.length ? `只改了版號同步的欄位(${versionOnly.length} 個檔,例 ${versionOnly[0]})` : '', regenerated.length ? `只重生了產品範本快照(${regenerated.length} 個檔)` : ''].filter(Boolean).join('、')},不算任何 job 的輸入` : sel.skip[job]}`
     }
   }
   const run = selectable.filter((j) => out.run.has(j))
-  return { mode: Object.keys(out.skip).length ? (premerge ? 'pre-merge' : 'selective') : 'full', fullReasons: out.fullReasons, run, skip: out.skip, reasons: out.reasons, unclassified: [...out.unclassified], files: [...out.files].sort(), versionOnly: [...out.versionOnly].sort() }
+  return { mode: Object.keys(out.skip).length ? (premerge ? 'pre-merge' : 'selective') : 'full', fullReasons: out.fullReasons, run, skip: out.skip, reasons: out.reasons, unclassified: [...out.unclassified], files: [...out.files].sort(), versionOnly: [...out.versionOnly].sort(), regenerated: [...out.regenerated].sort(), snapshotWhy: out.snapshotWhy }
 }
 
 /**
@@ -1006,6 +1013,34 @@ export function versionOnlyChange(path, oldText, newText) {
   surface.strip(a)
   surface.strip(b)
   return JSON.stringify(a) === JSON.stringify(b)
+}
+
+/**
+ * 產品範本快照(BL-NEW-3,0.1.0-beta.167;協調者升 ③,依 user 2026-12-15「然後167沒有要改任何畫面，除非bug，所以應該檢查非常快」):
+ * packages/design-system/product-template/ 是 scripts/generators/build-product-template-payload.mjs 從 mirror 來源(apps/template、scripts、
+ * template/ds-product-template,與 packages/design-system/package.json 的版號)機械產生的 payload,隨 npm 出貨給 qijenchen-ds-init;
+ * 每次發版範本 package.json 的 exact 版號一變,它就重生。沒有瀏覽器 job 讀它(逐 job 的程式閉包與建置設定,證據檔
+ * governance/planning/2026-12-15-work-process-evidence-v17.md「產品範本快照」),所以「只是照這一版的來源重生」時不算任何 job 的輸入 ——
+ * 來源本身的改動各自在改動清單裡,照自己的規則選。
+ */
+export const PRODUCT_TEMPLATE_SNAPSHOT = /^packages\/design-system\/product-template\//
+const SNAPSHOT_EXACT = /^✓ product-template payload 與 buildPublishedTemplateMirror 輸出一致/m
+
+/**
+ * 這一版的快照是不是剛好等於產生器照這一版的來源重生的結果(回 { ok, why })。判法不另寫:跑同一支產生器的 --check
+ *(重新產生到暫存資料夾,逐項比 manifest 每一列的內容雜湊與權限、每個 blob 的內容雜湊、多出 / 缺少的檔;payloadDrift)。
+ * 量的是工作樹:nowRef(本機 --head)跟工作樹的追蹤檔不同 → 量不到這一版,不算。手改快照任何一個檔、產生器跑不起來、
+ * 輸出沒有那一行「一致」→ 不算(照舊算改到:產品建置輸入 → 全套)。run 給測試注入(spawnSync 的形狀)。
+ */
+export function snapshotRegeneratedInWorktree({ nowRef = null, root = ROOT, run = spawnSync } = {}) {
+  if (nowRef) {
+    const same = run('git', ['diff', '--quiet', nowRef, '--'], { cwd: root, encoding: 'utf8' })
+    if (same.status !== 0) return { ok: false, why: `工作樹不是 ${String(nowRef).slice(0, 12)}(快照只能在那一版的工作樹上重生比對)` }
+  }
+  const r = run(process.execPath, ['scripts/generators/build-product-template-payload.mjs', '--check'], { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
+  if (r.status === 0 && SNAPSHOT_EXACT.test(`${r.stdout ?? ''}`)) return { ok: true, why: null }
+  const said = `${r.stderr ?? ''}${r.stdout ?? ''}`.trim().split('\n').slice(0, 3).join(' / ').slice(0, 300)
+  return { ok: false, why: `產生器 --check 沒說一致(exit ${r.status}):${said || '(沒有輸出)'}` }
 }
 
 /** 跟每一個舊版比都只改了版號才算(寧多勿少:沒有舊版可比 / 任一版讀不到 → 不算)。read(ref, path):ref = null 讀現在這一版。 */
@@ -1455,6 +1490,8 @@ export function scopeReport(sel, basis = null) {
   out.push(`CI 依改動選 job(BL-340):${sel.mode === 'full' ? '全套' : sel.mode === 'pre-merge' ? '合併前,相對 main 依改動' : '依改動'};可略過的瀏覽器 job ${sel.run.length + Object.keys(sel.skip).length} 個 → 跑 ${sel.run.length} / 依改動略過 ${Object.keys(sel.skip).length}`)
   if (basis) out.push(`比較基準:${basis}`)
   if (sel.versionOnly?.length) out.push(`  只改了版號同步的欄位(不算任何 job 的輸入):${sel.versionOnly.join(', ')}`)
+  if (sel.regenerated?.length) out.push(`  只重生了產品範本快照(產生器 --check 一致,不算任何 job 的輸入):${sel.regenerated.length} 個檔`)
+  if (sel.snapshotWhy) out.push(`  產品範本快照照算改到:${sel.snapshotWhy}`)
   for (const r of sel.fullReasons) out.push(`  全套理由:${r}`)
   for (const [job, why] of Object.entries(sel.reasons)) out.push(`  跑 ${job}:${why.slice(0, 3).join(' / ')}${why.length > 3 ? ` …(共 ${why.length} 條)` : ''}`)
   for (const [job, why] of Object.entries(sel.skip)) out.push(`  依改動略過 ${job}:${why}`)
@@ -1516,7 +1553,7 @@ if (isDirectRun(import.meta.url)) {
     }
     // 「現在這一版」:CI 是簽出的合併 commit(工作樹);本機帶 --head 時讀那個 commit,不讀工作樹
     const nowRef = args.includes('--ci') ? null : (argValue('--head') ?? null)
-    let sel = selectForGroups({ groups: input.groups, doc, full: input.full, premerge: input.premerge === true, readFile: (ref, path) => readAt(ref ?? nowRef, path), selfOf: (oldRefs, files) => scopeSelf(files, oldRefs, { doc, yaml, read: (ref, path) => readAt(ref ?? nowRef, path) }) })
+    let sel = selectForGroups({ groups: input.groups, doc, full: input.full, premerge: input.premerge === true, readFile: (ref, path) => readAt(ref ?? nowRef, path), snapshotRegenerated: () => snapshotRegeneratedInWorktree({ nowRef }), selfOf: (oldRefs, files) => scopeSelf(files, oldRefs, { doc, yaml, read: (ref, path) => readAt(ref ?? nowRef, path) }) })
     // 合併前那一輪略過的 job 在 GitHub 上叫什麼(full-suite job 拿去對 main 那一輪;它不裝依賴、不 parse yaml):展不開 → 全套(不略過就不需要證據)
     let skipNames = {}
     if (sel.mode === 'pre-merge') {
