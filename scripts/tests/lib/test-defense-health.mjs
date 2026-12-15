@@ -20,7 +20,7 @@ import {
   lastSkillRun, lastSkillRunAcross, newestDeepAuditEvidenceAcross, newestSkillRun, remoteRepositoryKey, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, windowByPrs,
   readThresholdLedger,
   formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings, implementsDueQuota, frozenListDueFindings,
-  FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth,
+  FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth, goalsHealth, alignmentReadings,
   checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS, GOAL_REVIEW_PACKAGE,
   CHECK_TOTAL_GROWTH_MIN, checkTotalGrowth, countCiJobs, countScriptsMjs, formatCheckTotalLines, readCheckTotal,
   contextCostTrend, formatContextCostLines, formatMainFolderLagLines, mainFolderLag, readMainFolderLag, adapterFailureGitDir, mainFolderGitDir,
@@ -948,6 +948,7 @@ test('目標缺口表(BL-341 G2):缺口 18 → 19 沒點名 → 停、點名 →
   assert.ok(FROZEN_LIST_FILES.includes(GOAL_COVERAGE_FILE), '目標缺口表在只准縮的名單檔裡')
   const table = (gaps, reviewVersion = '0.1.0-beta.162') => ({
     reviewerModel: 'claude-fable-5-2',
+    goals: [{ id: 'G1', verdict: '合理' }], goalLimit: 20,
     blocks: [{ id: 'speed', rank: 4, plain: '快、如期' }, { id: 'no-miss', rank: 1, plain: '不用你追問' }],
     gaps: Array.from({ length: gaps }, (_, index) => ({ id: `G-${String(index + 1).padStart(2, '0')}`, block: index < 3 ? 'no-miss' : 'speed' })),
     review: { version: reviewVersion, model: 'claude-fable-5-2' },
@@ -973,6 +974,39 @@ test('目標缺口表(BL-341 G2):缺口 18 → 19 沒點名 → 停、點名 →
   assert.match(line(goalCoverageHealth({ head: table(18), baseState: 'absent', version: '0.1.0-beta.162' })), /目標缺口:18 個\(origin\/main 還沒有這張表,算 0 個\)/)
   assert.match(line(goalCoverageHealth({ head: table(18), base: table(18), version: '0.1.0-beta.163' })), /🔴 .*這一版 0\.1\.0-beta\.163 還沒做/)
   assert.match(line(goalCoverageHealth({ head: null })), /⚠️ 目標缺口:量不到/)
+})
+
+test('目標句自己整理(2026-12-15):goals 不算凍結名單;超過 goalLimit → /knowledge-prune 到期;拿掉一列、調高上限 → 要點名;讀數那一行', () => {
+  const goal = (id, extra = {}) => ({ id, verdict: '合理', ...extra })
+  const sheet = (goals, goalLimit = 3, extra = {}) => ({ reviewerModel: 'm', blocks: [], gaps: [], review: { version: '0.1.0-beta.167' }, goals, goalLimit, ...extra })
+  const three = [goal('G1'), goal('G2'), goal('G3')]
+  // goals 變長不是凍結名單的發現(由 goalLimit 管);gaps 照舊
+  assert.deepEqual(frozenListGrowth({ file: GOAL_COVERAGE_FILE, base: sheet(three.slice(0, 1)), head: sheet(three) }).grew, [], 'goals 1 → 3:不算變長')
+  assert.deepEqual(frozenListGrowth({ file: 'other.json', base: { goals: [1] }, head: { goals: [1, 2] } }).grew.map((item) => item.list), ['goals'], '別的檔的 goals 照算(豁免只給目標缺口表)')
+  const keysOf = (head, base = head, baseState = 'read') => defenseFindings(fullHealth({ goalCoverage: goalCoverageHealth({ head, base, baseState, version: '0.1.0-beta.167' }) }), items).map((item) => item.key)
+  assert.deepEqual(keysOf(sheet(three)), [], '對照組:3 句、上限 3')
+  assert.deepEqual(keysOf(sheet([...three, goal('G4')])), ['defense-health/skill-due/knowledge-prune/goals-4'], '4 句 > 上限 3 → /knowledge-prune 到期')
+  assert.deepEqual(keysOf(sheet([...three, goal('G4', { supersededBy: { goal: 'G3', date: '2026-12-15', how: '收窄' } }), goal('G5', { verdict: '不合理' })])), [], '被取代、判不合理的不算現行句')
+  assert.deepEqual(keysOf(sheet(three.slice(0, 2)), sheet(three)), ['defense-health/goal-removed/G3'], '拿掉 G3 → 要點名(該用 supersededBy)')
+  assert.deepEqual(keysOf(sheet(three, 5), sheet(three, 3)), ['defense-health/goal-limit-raised/5'], '上限 3 → 5 → 要點名')
+  assert.deepEqual(keysOf(sheet(three, 3), sheet(three, 5)), [], '上限調低不是發現')
+  assert.deepEqual(keysOf(sheet(three), null, 'unreadable'), [], 'origin/main 讀不到 → 不另出發現(同一個檔的凍結名單那一道已出 unmeasured/frozen-lists),那一行印量不到')
+  assert.match(formatDefenseHealthLines({ schedules: null, goalCoverage: goalCoverageHealth({ head: sheet(three), base: null, baseState: 'unreadable', version: '0.1.0-beta.167' }) }).join('\n'), /目標句:現行 3 句.*origin\/main 讀不到,判不了有沒有拿掉/)
+  assert.deepEqual(keysOf(sheet(three), null, 'absent'), [], 'origin/main 還沒有這張表 → 從 0 算')
+  assert.deepEqual(keysOf(sheet(three), { gaps: [], goal: { text: '舊形狀' } }), [], 'origin/main 是舊形狀(單一 goal)→ 沒有列可拿掉')
+  assert.equal(goalsHealth({ head: { gaps: [] } }).ok, false, '沒有 goals 陣列 → 量不到')
+  assert.match(formatDefenseHealthLines({ schedules: null, goalCoverage: goalCoverageHealth({ head: sheet([...three, goal('G4')]), base: sheet(three), version: '0.1.0-beta.167' }) }).join('\n'), /🔴 目標句:現行 4 句 \/ 上限 3.*整理 goals/)
+  // 讀數:goalLink none 比例與理由、這一版包 × 目標表的 basis c 與使用端量不到
+  const backlog = [{ id: 'BL-1', goalLink: { none: '集合項' } }, { id: 'BL-2', goalLink: { none: '集合項' } }, { id: 'BL-3', goalLink: { block: 'speed', component: 'x' } }, { id: 'BL-4' }]
+  const ledger = { merges: [{ version: '0.1.0-beta.167' }], alignments: [{ version: '0.1.0-beta.167', packages: [{ pkg: 'a', basis: { a: 0, b: 1, c: 2 }, consumerImpact: { files: 0, unmeasured: false } }, { pkg: 'b', basis: { a: 1, b: 0, c: 1 }, consumerImpact: { files: 0, unmeasured: true } }], conflicts: [] }] }
+  const r = alignmentReadings({ ledger, version: '0.1.0-beta.167', backlogItems: backlog })
+  assert.deepEqual([r.goalLink.none, r.goalLink.total, r.goalLink.topReasons[0][0], r.table.basisC, r.table.consumerUnmeasured.join()], [2, 3, '集合項', 3, 'b'])
+  const alignKeys = (alignment) => defenseFindings(fullHealth({ alignment }), items).map((item) => item.key)
+  assert.deepEqual(alignKeys(r), ['defense-health/consumer-impact-unmeasured/0.1.0-beta.167'], '有包的使用端欄量不到 → 要點名')
+  assert.deepEqual(alignKeys(alignmentReadings({ ledger: { merges: [{ version: '0.1.0-beta.167' }] }, version: '0.1.0-beta.167', backlogItems: backlog })), ['defense-health/unmeasured/alignments/0.1.0-beta.167'], '這一版有合回點卻沒有表 → 量不到')
+  assert.deepEqual(alignKeys(alignmentReadings({ ledger: { merges: [] }, version: '0.1.0-beta.167', backlogItems: backlog })), [], '這一版還沒有合回點 → 沒有要記的')
+  assert.deepEqual(alignKeys(alignmentReadings({ ledger: null, version: '0.1.0-beta.167', backlogItems: backlog })), ['defense-health/unmeasured/alignments/0.1.0-beta.167'], '帳本讀不到 → 量不到')
+  assert.match(formatDefenseHealthLines({ schedules: null, alignment: r }).join('\n'), /goalLink 判 none 2\/3\(最常見:「集合項」×2\).*basis 判 c 3 個、使用端欄量不到 1 包/)
 })
 
 test('凍結名單那一行印檔名(修「凍結名單 undefined」);origin/main 還沒有這個檔 → 從 0 算;origin/main 讀不到 → 量不到(BL-341 G2)', () => {
@@ -1122,7 +1156,7 @@ test('檢查的帳:治理佔比 —— 計畫 60%、實際 80% → 發現;55% �
 
 test('核對模型比對(BL-341 規劃 2.0 第 4 列):goal-review 那一包的模型不符 → 發現;相符 → 無;這一版沒有那一包 → 量不到;review 版號不符時只出版號那一項', () => {
   const ver = '0.1.0-beta.162'
-  const table = { reviewerModel: 'claude-fable-5-2', blocks: [], gaps: [], review: { version: ver, model: 'claude-fable-5-2' } }
+  const table = { reviewerModel: 'claude-fable-5-2', blocks: [], gaps: [], goals: [{ id: 'G1', verdict: '合理' }], goalLimit: 20, review: { version: ver, model: 'claude-fable-5-2' } }
   const withReview = (models) => ({ schemaVersion: 1, merges: [ledgerMerge('m1', ver, [ledgerPkg('goal-review', { models })])] })
   const keys = (ledger, version = ver) => defenseFindings(fullHealth({ goalCoverage: goalCoverageHealth({ head: table, base: table, version, ledger }) }), items).map((item) => item.key)
   assert.deepEqual(keys(withReview(['claude-fable-5-2'])), [], '相符 → 無')

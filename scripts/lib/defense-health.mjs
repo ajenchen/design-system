@@ -255,6 +255,11 @@ export const GOAL_COVERAGE_FILE = 'governance/backlog/goal-coverage.json'
  * 目標缺口表(缺口數只准縮、新增要點名 → 鍵 defense-health/list-growth/gaps/<數>;它的每個頂層欄位都會被數,新增一塊 blocks 也算變長)。
  */
 export const FROZEN_LIST_FILES = ['scripts/data/gate-reachability-baseline.json', GOAL_COVERAGE_FILE]
+/**
+ * 凍結名單裡不算「只准縮」的欄位:goal-coverage.json 的 goals(user 的長期目標句會增加;管它的是 goalLimit 上限 + 取代不刪除,
+ * 見 goalsHealth —— 超過上限 → /knowledge-prune 整理 goals 到期、拿掉一列 / 調高上限 → 要點名)。
+ */
+export const FROZEN_LIST_EXEMPT = { [GOAL_COVERAGE_FILE]: ['goals'] }
 
 /**
  * 合回點趨勢(純函式;BL-313)。ledger = governance/merge-points/ledger.json 解析後的物件,讀不到 = null。
@@ -358,6 +363,7 @@ export function frozenListGrowth({ file, base, head, baseAbsent = false }) {
   const size = (value) => (Array.isArray(value) ? value.length : value && typeof value === 'object' ? Object.keys(value).length : null)
   const grew = []
   for (const [name, value] of Object.entries(head)) {
+    if ((FROZEN_LIST_EXEMPT[file] ?? []).includes(name)) continue
     const now = size(value)
     if (now === null) continue
     const before = size(base[name]) ?? 0
@@ -374,6 +380,7 @@ export function frozenListGrowth({ file, base, head, baseAbsent = false }) {
  */
 export function goalCoverageHealth({ head, base = null, baseState = 'read', version = null, ledger = undefined }) {
   if (!head || typeof head !== 'object' || !Array.isArray(head.gaps)) return { ok: false, reason: `讀不到 ${GOAL_COVERAGE_FILE}(或沒有 gaps 陣列)—— 不當成沒有缺口` }
+  const goals = goalsHealth({ head, base, baseState })
   const blocks = Array.isArray(head.blocks) ? head.blocks : []
   const top = [...blocks].filter((block) => Number.isInteger(block?.rank)).sort((a, b) => a.rank - b.rank)[0] ?? null
   const baseGaps = baseState === 'absent' ? 0 : Array.isArray(base?.gaps) ? base.gaps.length : null
@@ -386,6 +393,50 @@ export function goalCoverageHealth({ head, base = null, baseState = 'read', vers
     version, reviewDue: version ? reviewVersion !== version : null,
     // 核對的模型不是自己填的(規劃 2.0「檢查」第 4 列):合回點紀錄裡這一版包名 goal-review 那一包,從對話紀錄讀出的模型要等於 reviewerModel
     reviewerRun: ledger === undefined ? undefined : goalReviewRun(ledger, version),
+    goals,
+  }
+}
+
+/**
+ * 目標句(goals[])自己整理的讀數(純函式;2026-12-15)。合理 / 部分合理、沒被取代的句數超過 goalLimit → /knowledge-prune「整理 goals」到期;
+ * 跟 origin/main 比:拿掉了一列(該用 supersededBy 取代,不刪)→ goal-removed;上限調高 → goal-limit-raised(要點名理由)。base 讀不到 = 這兩項量不到。
+ */
+export function goalsHealth({ head, base = null, baseState = 'read' }) {
+  if (!Array.isArray(head?.goals)) return { ok: false, reason: `${GOAL_COVERAGE_FILE} 沒有 goals 陣列` }
+  const isActive = (goal) => goal && goal.verdict !== '不合理' && !goal.supersededBy
+  const active = head.goals.filter(isActive).length
+  const limit = Number.isInteger(head.goalLimit) ? head.goalLimit : null
+  const baseGoals = baseState === 'absent' ? [] : Array.isArray(base?.goals) ? base.goals : base && typeof base === 'object' ? [] : null
+  const headIds = new Set(head.goals.map((goal) => goal?.id))
+  return {
+    ok: true, active, total: head.goals.length, limit, over: limit === null ? null : active > limit,
+    removed: baseGoals === null ? null : baseGoals.map((goal) => goal?.id).filter((id) => id && !headIds.has(id)),
+    limitRaised: baseGoals === null || !Number.isInteger(base?.goalLimit) || limit === null || limit <= base.goalLimit ? null : { before: base.goalLimit, now: limit },
+  }
+}
+
+/**
+ * 每版目標覆蓋核對(C)題的讀數(純函式;holistic §5「防線健康」):goalLink 判 none 的比例與最常見的理由(待辦正本)、
+ * 這一版合回點的包 × 目標表(合回點紀錄 alignments,merge-point --apply 寫)裡 basis 判 c 的數量、consumerImpact 量不到的包。
+ * backlogItems 讀不到 = goalLink 量不到;ledger 讀不到 / 這一版沒有表 = 表量不到(版上有合回點才算缺)。
+ */
+export function alignmentReadings({ ledger, version, backlogItems }) {
+  const linked = Array.isArray(backlogItems) ? backlogItems.filter((item) => item?.goalLink !== undefined) : null
+  const none = linked ? linked.filter((item) => item.goalLink && typeof item.goalLink.none === 'string') : null
+  const reasons = new Map()
+  for (const item of none ?? []) reasons.set(item.goalLink.none, (reasons.get(item.goalLink.none) ?? 0) + 1)
+  const table = Array.isArray(ledger?.alignments) ? ledger.alignments.filter((entry) => entry?.version === version).at(-1) ?? null : null
+  const mergedThisVersion = Array.isArray(ledger?.merges) ? ledger.merges.some((merge) => merge?.version === version) : null
+  return {
+    version,
+    goalLink: linked ? { total: linked.length, none: none.length, topReasons: [...reasons].sort((a, b) => b[1] - a[1]).slice(0, 3) } : null,
+    table: table ? {
+      packages: table.packages?.length ?? 0,
+      basisC: (table.packages ?? []).reduce((sum, pkg) => sum + (pkg?.basis?.c ?? 0), 0),
+      consumerUnmeasured: (table.packages ?? []).filter((pkg) => pkg?.consumerImpact?.unmeasured).map((pkg) => pkg.pkg),
+      conflicts: table.conflicts?.length ?? 0,
+    } : null,
+    tableMissing: !table && (ledger === null || ledger === undefined ? null : mergedThisVersion),
   }
 }
 
@@ -620,6 +671,24 @@ export function defenseFindings(health, backlogItems) {
         else if (!run.found) push('unmeasured', U(`goal-review-model/${goal.version}`), `每版覆蓋核對的模型:${MERGE_POINT_LEDGER} 這一版沒有包名 ${GOAL_REVIEW_PACKAGE} 的一包(核對跑完照合回點記一筆,--packages 帶 ${GOAL_REVIEW_PACKAGE})—— review 欄是自己填的,證明不了是 ${goal.reviewerModel} 跑的`)
         else if (!run.measured || run.models.length !== 1 || run.models[0] !== goal.reviewerModel) push('goal-review', `${FINDING_KEY_PREFIX}goal-review/model-${goal.version}`, `每版覆蓋核對的模型:對話紀錄讀出 ${run.models.join('、') || '量不到'},應為 reviewerModel ${goal.reviewerModel}`)
       }
+    }
+    // 目標句自己整理(2026-12-15):超過上限 → /knowledge-prune 整理 goals 到期;拿掉一列 / 調高上限 → 要點名
+    const goals = goal?.ok ? goal.goals : undefined
+    if (goals !== undefined) {
+      if (!goals?.ok) push('unmeasured', U('goals'), `目標句:${goals?.reason || '沒有讀回'}`)
+      else {
+        if (goals.over) push('skill-due', `${FINDING_KEY_PREFIX}skill-due/knowledge-prune/goals-${goals.active}`, `/knowledge-prune 該跑(整理 goals):現行 ${goals.active} 句超過上限 ${goals.limit}(重複的併、推翻或收窄的標 supersededBy,兩兩相容寫進 review.answers.D)`)
+        for (const id of goals.removed ?? []) push('goal-removed', `${FINDING_KEY_PREFIX}goal-removed/${id}`, `目標句 ${id} 從 goals 拿掉了 —— 不刪,被新的一句推翻或收窄就標 supersededBy`)
+        if (goals.limitRaised) push('goal-limit-raised', `${FINDING_KEY_PREFIX}goal-limit-raised/${goals.limitRaised.now}`, `goalLimit 從 ${goals.limitRaised.before} 調高到 ${goals.limitRaised.now} —— 先整理 goals(/knowledge-prune),真的要調高要點名理由`)
+      }
+    }
+    // 每版目標覆蓋核對(C)題的讀數(holistic §5):包 × 目標表這一版有合回點卻沒有 → 量不到;有包的使用端欄量不到 → 點名
+    const align = health.alignment
+    if (align !== undefined) {
+      const version = align.version
+      if (align.tableMissing === null) push('unmeasured', U(`alignments/${version ?? 'unknown'}`), `包 × 目標表:讀不到 ${MERGE_POINT_LEDGER}`)
+      else if (align.tableMissing) push('unmeasured', U(`alignments/${version}`), `包 × 目標表:這一版有合回點,${MERGE_POINT_LEDGER} 卻沒有 alignments(merge-point --apply 寫)`)
+      if (align.table?.consumerUnmeasured?.length) push('consumer-impact-unmeasured', `${FINDING_KEY_PREFIX}consumer-impact-unmeasured/${version}`, `使用端欄量不到 ${align.table.consumerUnmeasured.length} 包(${align.table.consumerUnmeasured.join('、')};收據豁免,改到哪些檔量不到)`)
     }
     // 檢查的帳(BL-338;C2):三種發現 + 量不到
     if (health.checkLedger !== undefined) for (const item of health.checkLedger?.findings || [{ kind: 'unmeasured', key: U('check-ledger'), detail: '檢查的帳沒有讀回' }]) push(item.kind, item.key, item.detail)
@@ -1054,6 +1123,14 @@ export function formatDefenseHealthLines(health) {
         `每版覆蓋核對:${goal.reviewVersion ?? '沒有紀錄'}${goal.reviewModel ? `(${goal.reviewModel})` : ''}${goal.reviewDue ? ` —— 這一版 ${goal.version} 還沒做` : goal.reviewDue === null ? ' —— 版號讀不到,判不了' : ''}${grew ? ' —— 缺口變多,要點名(只准縮)' : ''}`)
     }
   }
+  const goals = goal?.ok ? goal.goals : undefined
+  if (goals?.ok) lines.push(`   ${goals.over || goals.removed?.length || goals.limitRaised ? '🔴' : 'ⓘ'} 目標句:現行 ${goals.active} 句 / 上限 ${goals.limit ?? '沒寫'}(共 ${goals.total} 列,含被取代與判不合理)${goals.over ? ' —— 超過上限,/knowledge-prune 整理 goals' : ''}${goals.removed?.length ? ` —— 拿掉了 ${goals.removed.join('、')}(要用 supersededBy)` : ''}${goals.limitRaised ? ` —— 上限 ${goals.limitRaised.before} → ${goals.limitRaised.now}` : ''}${goals.removed === null ? ' —— origin/main 讀不到,判不了有沒有拿掉一列(凍結名單那一道已點名量不到)' : ''}`)
+  const align = health?.alignment
+  if (align) {
+    const link = align.goalLink ? `goalLink 判 none ${align.goalLink.none}/${align.goalLink.total}${align.goalLink.topReasons.length ? `(最常見:${align.goalLink.topReasons.map(([reason, count]) => `「${reason.slice(0, 24)}」×${count}`).join('、')})` : ''}` : 'goalLink 量不到'
+    const tbl = align.table ? `包 × 目標表 ${align.table.packages} 包:basis 判 c ${align.table.basisC} 個、使用端欄量不到 ${align.table.consumerUnmeasured.length} 包、同目標不同項 ${align.table.conflicts} 個` : align.tableMissing ? '包 × 目標表:這一版有合回點卻沒有' : align.tableMissing === null ? '包 × 目標表量不到' : '包 × 目標表:這一版還沒有合回點'
+    lines.push(`   ${align.tableMissing !== false || align.table?.consumerUnmeasured?.length ? '⚠️' : 'ⓘ'} 每版目標覆蓋核對(C)讀數:${link};${tbl}`)
+  }
   const merges = health?.mergePoints
   if (!merges?.ok) lines.push(`   ⚠️ 合回點趨勢:量不到(${merges?.reason || '沒有讀回'})`)
   else {
@@ -1383,6 +1460,7 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   // BL-500:context 成本(合回點紀錄的 contextCost;這一版最後一筆對上一版最後一筆;只印不擋)
   health.contextCost = contextCostTrend(ledger, version)
   { const { base, head, baseState } = listPair(GOAL_COVERAGE_FILE); health.goalCoverage = goalCoverageHealth({ head, base, baseState, version, ledger }) }
+  health.alignment = alignmentReadings({ ledger, version, backlogItems })
   const headSha = git(['rev-parse', 'HEAD'])
   health.mergePoints = classifyMergePoints(ledger, { version, branchMerges: branchMergeCommits(git, ledger?.trackFrom ?? null), head: headSha?.ok ? headSha.stdout.trim() || null : null })
   if (ciHeadroom !== undefined) health.ciHeadroom = ciHeadroom
@@ -2066,7 +2144,7 @@ export function localVsCiSteps({ stepSeconds, jobs, doc, top = 10 }) {
  * 列成發現(仿 skillLastRun:判完有地方記,判定一直有效到被判的東西變了)。三種候選,鍵與發現的鍵同一個字串:
  *   ci-cost   —— 貴又零捕獲的 CI job(ciJobCost due;鍵 = ci.yml 的 job 鍵;定義 = 那個 job 整段:名字、matrix、每一步);
  *   zero-catch —— 零捕獲退場候選的步驟(zeroCatchSteps candidates;鍵 = job 鍵 › 步驟名;定義 = 那一步整段:run / uses / with / env / if);
- *   overlap   —— 檢查重疊候選的 A 步驟(overlapVerdict candidates 的 a;鍵 = job 顯示名去後綴 › 步驟名,同 defense-health/overlap/<鍵>;定義同上)。
+ *   overlap   —— 檢查重疊的候選 A 步驟(overlapVerdict candidates 的 a;鍵 = job 顯示名去後綴 › 步驟名,同 defense-health/overlap/<鍵>;定義同上)。
  * 一列 = { kind, key, verdict: keep / merge / retire, reason, window: { prs, runs }(判定時的窗), commit(判定時 HEAD,40 碼),
  *   fingerprint(判定時那一段定義的雜湊前 16 碼,verdictFingerprint), at }。
  * 寫入者只有 `node scripts/lib/defense-health.mjs --record-verdict=<ci-cost|zero-catch|overlap> --key=<鍵> --verdict=<keep|merge|retire> --reason=<理由> --prs=<n> --runs=<n>`

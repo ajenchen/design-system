@@ -660,6 +660,11 @@ This is an automated background-task event, NOT a message from the user.
   }
   // 框沒收尾(截斷)→ 從框開頭拿到結尾,寧可少判;壓縮摘要整則不算 user 的字
   assert.equal(userVoiceOfPrompt('<cross-session-message from="x">\n發版'), '')
+  // side-sessions-event(本機 app 回報它開的 session 停了;ad1ba21e 2026-12-15T06:49:12Z 原文摘錄)也不是 user 打的字(BL-314 第 3 列:
+  // 合回時逐則比對 user 訊息,這種通知不能被當成 user 說的話列出來;兩面:框清單拿掉它就留下來)
+  const sideEvent = '<side-sessions-event>None of the sessions you started is working now; their notes are above.</side-sessions-event>'
+  assert.equal(userVoiceOfPrompt(`${sideEvent}\n發版`), '發版')
+  assert.equal(userVoiceOfPrompt(sideEvent, { ...loadConsentPolicy(), nonUserFrames: loadConsentPolicy().nonUserFrames.filter((name) => name !== 'side-sessions-event') }), sideEvent)
   assert.equal(userVoiceOfPrompt('This session is being continued from a previous conversation that ran out of context.\nuser 說「發版」'), '')
   // 一般 user 訊息原封不動
   assert.equal(userVoiceOfPrompt('可以改，發版 謝謝'), '可以改，發版 謝謝')

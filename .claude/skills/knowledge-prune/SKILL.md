@@ -38,6 +38,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 - `npm run release:status`「防線健康」列出檢查重疊候選時(鍵 `defense-health/overlap/<步驟>`;兩道檢查在驗同一件事,判合併或退場照 D1「檢查版」),或檢查的總量比上一個發布點多時(scripts 下 `.mjs` 支數、`ci.yml` 頂層 job 數;多 1 個就列,與 session_start Check 7 的 hook 數同一種「比上次多就響」;鍵 `defense-health/check-total/<對象>/<現在的數>`;判新加的檢查有沒有既有的可併或該退場,同照 D1「檢查版」)
 - `npm run release:status`「防線健康」列出 CI 貴又零捕獲的 job 時(鍵 `defense-health/ci-cost`;機器分鐘在所有 job 的中位數以上、而且是上一條的零捕獲;依牆鐘影響排序,BL-526;判法照 D6「CI 檢查的成本」)
 - 上面三種(零捕獲、檢查重疊、CI 貴又零捕獲)判完每一支都記一列判定:`node scripts/lib/defense-health.mjs --record-verdict=<zero-catch|overlap|ci-cost> --key=<鍵> --verdict=<keep|merge|retire> --reason=<理由> --prs=<窗的 PR 數> --runs=<窗的 run 數>`(寫進 `governance/defense-verdicts/verdicts.json`,commit 與指令指紋由程式算、不手填;BL-490 (1));判 keep 而指令沒變的,防線健康下次不再列。DS repo 專用:使用端不裝這支技能、也沒有防線健康,不適用
+- `npm run release:status`「防線健康」列出 `/knowledge-prune` 整理 goals 到期時(`governance/backlog/goal-coverage.json` 合理 / 部分合理、沒被取代的目標句超過 `goalLimit`;鍵 `defense-health/skill-due/knowledge-prune/goals-<句數>`),照 references/prune-dimensions-d5-d10.md「整理 goals」
 - `/design-system-audit --deep` Phase 4.5 自動 chain
 - 單一 spec.md 超過 `check_file_size_budget.sh` case 表的上限(寫入當下判:超過預算只警告;寫完超過過渡上限而且這次變長才擋)
 

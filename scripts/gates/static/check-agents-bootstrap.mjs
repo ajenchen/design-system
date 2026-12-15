@@ -233,8 +233,9 @@ try {
 // 2026-12-16 placement 包合進整合分支 70e9ccac(govdocs v16 +476)後實量 81,560;規格核對必修 2 / 3(work-process.md 分工清單補兩項、
 // 合回點與依據 v18 那一行標「DS repo 專用」,+429)後實量 81,989,釘回實量(出處檔第 8 節)。
 // 2026-12-16 placement 包(v18)合進已含 relflow(v17)的整合分支 f8c8f66c 後實量 82,385(+396 = relflow 的 work-process.md 增量),釘回實量(出處檔第 8 節最後一段)。
-// @value-source: governance/planning/2026-12-15-work-process-evidence-v18.md 「**合回點(0.1.0-beta.167 pkg/b166,placement v18 合進已含 relflow v17 的整合分支 f8c8f66c 後)開場固定載入上限 = 82385 bytes**」
-const OPENING_FILES_MAX_BYTES = 82_385
+// 2026-12-16 quotes 包(v19)合進已含 relflow(v17)、placement(v18)的整合分支 bf9a3878 後實量 83,396(+1,011 = 本包 work-process.md 第 1、2、6 點與合回點、版本紀錄一列),釘回實量。
+// @value-source: governance/planning/2026-12-15-work-process-evidence-v19.md 「**合回點(0.1.0-beta.167 pkg/b166,quotes v19 合進已含 relflow v17、placement v18 的整合分支 bf9a3878 後)開場固定載入上限 = 83396 bytes**」
+const OPENING_FILES_MAX_BYTES = 83_396
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
   ? fs.readdirSync(RULES_DIR).filter((name) => name.endsWith('.md')).sort().filter((name) => {
