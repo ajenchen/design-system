@@ -31,7 +31,7 @@
       "description": "BL-385(2) 本機檢查收據:在這一包最後一個 commit、乾淨的工作樹跑 node scripts/gates/static/ci-steps-for-changes.mjs --base=<包基底> --run --receipt=<檔>,把寫出的 JSON 原樣放進來(scripts/gates/static/ci-steps-for-changes.mjs buildReceipt)。scripts/gates/static/merge-point.mjs 交件(--check-draft)時要 head = 這個工作樹的 HEAD;合回(--apply)時要 head 已合進來;兩邊都要 dirty false、fails 0、exitCode 0,缺這一段就拒收(協調者自己的草稿在 manifest 寫 localChecksWaiver)。",
       "type": "object",
       "additionalProperties": false,
-      "required": ["tool", "base", "head", "dirty", "files", "steps", "ok", "fails", "skipped", "exitCode", "failed", "skippedSteps"],
+      "required": ["tool", "base", "head", "dirty", "files", "steps", "ok", "fails", "skipped", "exitCode", "failed", "skippedSteps", "hookSuites"],
       "properties": {
         "tool": { "const": "ci-steps-for-changes --run" },
         "base": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
@@ -44,7 +44,35 @@
         "skipped": { "type": "integer", "minimum": 0 },
         "exitCode": { "type": "integer" },
         "failed": { "type": "array", "items": { "type": "string" } },
-        "skippedSteps": { "type": "array", "items": { "type": "string" } }
+        "skippedSteps": { "type": "array", "items": { "type": "string" } },
+        "hookSuites": {
+          "description": "BL-527:hook 測試那一步(ci.yml hooks-linux「Run the canonical hook test suite」)本機跑了哪幾支、各因改到哪個檔(work-process.md:32 只跑改到的那幾支);沒跑的列在 notRun,同一步的其餘部分另記一筆 SKIP 進 skippedSteps。沒有那一步 = 空陣列。",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["step", "mode", "reason", "ran", "notRun", "total"],
+            "properties": {
+              "step": { "type": "string" },
+              "mode": { "enum": ["full", "subset", "none"] },
+              "reason": { "type": ["string", "null"] },
+              "ran": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["suite", "because"],
+                  "properties": {
+                    "suite": { "type": "string", "pattern": "^test_[^/]+\\.sh$" },
+                    "because": { "type": "array", "items": { "type": "string" } }
+                  }
+                }
+              },
+              "notRun": { "type": "array", "items": { "type": "string", "pattern": "^test_[^/]+\\.sh$" } },
+              "total": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
       }
     },
     "update": {
