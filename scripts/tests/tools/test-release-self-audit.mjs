@@ -153,8 +153,32 @@ const BL539_BOUNDARY = [
   ['同一句先引述太早的、逗號後重新請 → 照算', '上一則太早請你說「發版」，現在重新請你說「發版」。', true],
   ['撤回在前一子句、逗號後現在請 → 照算', '撤回上一句，現在請你說「發版」。', true],
 ]
+// BL-539 必修 M10 同族全修(協調者 2026-12-15:「照 meta-patterns M10「同族全修」這一輪一起修」):舊 HEAD_EXCLUDE(以後 / 剛才 / 已經 …)
+// 同樣只在直接修飾這一次請求時放行。第一句是同族掃描實跑找到的(59a89382 與 d87a9800 都放過),其餘 AI 自造。
+const BL539_DEFERRAL_ASKS = [
+  ['已經 … 所以現在請(同族掃描找到的句子)', '已經跑完自我稽核所以現在請你說「發版」。'],
+  ['剛才被擋 … 所以現在請(兩組排除詞都要被轉回)', '剛才被擋所以現在請你說「發版」。'],
+  ['之前 … 所以現在請', '之前的問題修好了所以現在請你說「發版」。'],
+  ['已經 … 現在緊貼請求', '已經跑完自我稽核現在請你說「發版」。'],
+  ['不會 … 但請', '我不會催你但請你說「發版」。'],
+]
+// HEAD_EXCLUDE 正確放行的(以後才會問 / 講過去),修後維持不算;後四句驗「再次 / 仍 / 重新 / 目前 不是時間框的轉回」。
+const BL539_DEFERRAL_KEEP = [
+  ['之後 + 我會再請', '之後我會再請你說「發版」。'],
+  ['剛才已經請過', '剛才已經請你說「發版」了。'],
+  ['之後再次請 = 以後才問', '之後再次請你說「發版」。'],
+  ['屆時仍請 = 以後才問', '屆時仍請你說「發版」。'],
+  ['稍後重新請 = 以後才問', '稍後重新請你說「發版」。'],
+  ['等到 + 「目前」修飾這批、不緊貼請求', '等到目前這批跑完才請你說「發版」。'],
+]
 for (const [label, sentence] of BL539_SYNTHETIC_ASKS) {
   check(`BL-539 收窄不吃掉真請求(合成):${label}`, () => assert.equal(asking(sentence), true, sentence))
+}
+for (const [label, sentence] of BL539_DEFERRAL_ASKS) {
+  check(`BL-539 必修同族:HEAD_EXCLUDE 轉回請求照算:${label}`, () => assert.equal(asking(sentence), true, sentence))
+}
+for (const [label, sentence] of BL539_DEFERRAL_KEEP) {
+  check(`BL-539 必修同族:HEAD_EXCLUDE 直接修飾請求維持不算:${label}`, () => assert.equal(asking(sentence), false, sentence))
 }
 for (const [label, sentence] of BL539_REVIEW_ASKS) {
   check(`BL-539 必修:規格核對反例照算:${label}`, () => assert.equal(asking(sentence), true, sentence))
@@ -188,6 +212,8 @@ for (const [when, input] of BL539_REAL_ASKS) {
     const { detectConsentRequest: directMutant } = await import(new URL(`file://${join(dir, 'release-self-audit-direct.mjs')}`).href)
     for (const [label, sentence] of BL539_REVIEW_ASKS) check(`BL-539 必修突變:拿掉「直接修飾」→ 規格核對反例又被放過(對照組):${label}`, () => assert.equal(directMutant({ reply: sentence }, policy).asking, false))
     for (const [when, sentence] of BL539_MISFIRES) check(`BL-539 必修突變:誤擋原句兩邊都不算:${when}`, () => assert.equal(directMutant({ reply: sentence }, policy).asking, false))
+    for (const [label, sentence] of BL539_DEFERRAL_ASKS) check(`BL-539 必修同族突變:拿掉「直接修飾」→ HEAD_EXCLUDE 又放過(對照組):${label}`, () => assert.equal(directMutant({ reply: sentence }, policy).asking, false))
+    for (const [label, sentence] of BL539_DEFERRAL_KEEP) check(`BL-539 必修同族突變:維持不算的兩邊都不算:${label}`, () => assert.equal(directMutant({ reply: sentence }, policy).asking, false))
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

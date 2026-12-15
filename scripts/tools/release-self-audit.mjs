@@ -139,7 +139,14 @@ const BEFORE_POSITIVE_TAIL = [
 const IN_CHAT_TAIL = /在對話(?:框)?(?:裡|中)?\s*$/u
 const BEFORE_POSITIVE_ANYWHERE = /(?:只差|只等|只剩|就差|就等)(?:你|您)/u
 const AFTER_POSITIVE = /^\s*[，,]?\s*(?:就好|就行|就可以了|即可|我就|兩個字|這兩個字|這幾個字|幾個字|這句話|這一句|一句話)/u
+// 2026-12-15(BL-539 必修 M10 同族全修):HEAD_EXCLUDE 與下方 NARROW_HEAD_EXCLUDE 同一個判法(headExcludes)——
+// 排除詞要直接修飾這一次請求;子句裡最後一個排除詞到動詞之間有轉回請求的連接就不排除
+//(「已經跑完自我稽核所以現在請你說「發版」」原本整句放行)。轉回的字比 NARROW 那組少:這組是「以後 / 到時 / 已經」這類時間框,
+// 再次 / 重新 / 仍 / 並 接在後面還是同一個時間框(「之後再次請你說」「屆時仍請你說」= 以後才問)→ 不算轉回;
+// 現在 / 目前 / 此刻 要緊貼請求才算(「等到目前這批跑完才請你說」的「目前」修飾的是這批)。
 const HEAD_EXCLUDE = /之後|以後|之前|以前|才會|才能|才請|再請|會請|不會|不用|不必|不需|無需|無須|毋須|不准|不得|不能|禁止|最後會|最後才|屆時|到時|等到|我會|將會|會再|稍後|晚點|明天|下一輪|剛才|剛剛|已經|上次|那時|當時|曾經|假如/u
+const HEAD_EXCLUDE_AT = new RegExp(HEAD_EXCLUDE.source, 'uy')
+const TURN_BACK_FROM_DEFERRAL = /而是|所以|因此|因而|於是|但是|但|可是|不過|(?:現在|目前|此刻|馬上|立刻)\s*(?:就|直接|先)?\s*(?:請|麻煩|煩請)?\s*(?:你|您)?\s*(?:直接|就)?\s*$/u
 // 整句是在解釋規則 / 舉例 / 引述(框在句首,不一定跟動詞同一個子句):「規則是:你看過沒問題就說「發版」」。
 const SENTENCE_FRAME_EXCLUDE = /規則是|規定是|流程是|規則[:：]|規定[:：]|流程[:：]|例如|比如|舉例|錨例|原話/u
 const AFTER_EXCLUDE = /^\s*(?:之後|以後|之前|以前|後|前|才)/u
@@ -277,23 +284,33 @@ function headClause(before) {
   return blanked.slice(start)
 }
 
-/** 動詞所在子句(已遮引號)裡最後一個排除詞的結尾位置;沒有 = -1。排除詞會重疊(被擋 / 擋下),逐位置試、取最遠的結尾。 */
-function lastNarrowExcludeEnd(head) {
+/** 動詞所在子句(已遮引號)裡最後一個排除詞的結尾位置;沒有 = -1。排除詞會重疊(被擋 / 擋下),逐位置試、取最遠的結尾。sticky = 帶 y 旗標的排除詞 regex。 */
+function lastExcludeEnd(head, sticky) {
   let end = -1
   for (let index = 0; index < head.length; index += 1) {
-    NARROW_HEAD_EXCLUDE_AT.lastIndex = index
-    const match = NARROW_HEAD_EXCLUDE_AT.exec(head)
+    sticky.lastIndex = index
+    const match = sticky.exec(head)
     if (match) end = Math.max(end, index + match[0].length)
   }
   return end
 }
 
-/** BL-539 ⓐ:排除詞直接修飾這一次請求才排除 —— 最後一個排除詞到動詞之間有轉回請求的連接 → 不排除。 */
-export function narrowHeadExcludes(head) {
-  const end = lastNarrowExcludeEnd(head)
+/** BL-539 ⓐ:排除詞直接修飾這一次請求才排除 —— 最後一個排除詞到動詞之間有轉回請求的連接 → 不排除。HEAD_EXCLUDE 與 NARROW_HEAD_EXCLUDE 共用。 */
+function headExcludes(head, sticky, turnBack) {
+  const end = lastExcludeEnd(head, sticky)
   if (end < 0) return false
-  if (TURN_BACK_TO_REQUEST.test(head.slice(end))) return false  // BL-539 必修:排除詞之後轉回請求
+  if (turnBack.test(head.slice(end))) return false  // BL-539 必修:排除詞之後轉回請求
   return true
+}
+
+/** 以後才會問 / 剛才 / 已經 …(HEAD_EXCLUDE)直接修飾這一次請求。 */
+export function deferredHeadExcludes(head) {
+  return headExcludes(head, HEAD_EXCLUDE_AT, TURN_BACK_FROM_DEFERRAL)
+}
+
+/** 描述過去 / 引述被擋 / 撤回 / 否定(NARROW_HEAD_EXCLUDE)直接修飾這一次請求。 */
+export function narrowHeadExcludes(head) {
+  return headExcludes(head, NARROW_HEAD_EXCLUDE_AT, TURN_BACK_TO_REQUEST)
 }
 
 function isTimeOnlyClause(clause) {
@@ -336,7 +353,7 @@ export function consentRequestInSentence(sentence, policy = loadConsentPolicy())
       || BEFORE_POSITIVE_ANYWHERE.test(blankedBefore)
       || AFTER_POSITIVE.test(after)
     if (!positive) continue
-    if (HEAD_EXCLUDE.test(headClause(before)) || SENTENCE_FRAME_EXCLUDE.test(blankedBefore) || AFTER_EXCLUDE.test(after)) continue
+    if (deferredHeadExcludes(headClause(before)) || SENTENCE_FRAME_EXCLUDE.test(blankedBefore) || AFTER_EXCLUDE.test(after)) continue
     if (narrowHeadExcludes(headClause(before)) || estimateFramesRequest(blankedBefore) || NARROW_AFTER_EXCLUDE.test(after)) continue  // BL-539 A narrowing
     return { sentence: sentence.trim(), phrase: consentPhrase }
   }
