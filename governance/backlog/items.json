@@ -9677,17 +9677,23 @@
           "date": "2026-12-07",
           "quote": "其實這次的任務我本身就有要求要SSOT，我甚至忘記我5/27有提過類似要求，我是昨天的時候跟 AI 講了以下原話，接著AI把他整理進去了待辦，所以可能是AI沒有強調到SSOT?",
           "ref": "DS 0.1.0-beta.161 session(session_01HSRtrFCvnDrjWDHYajaCp8)對話"
+        },
+        {
+          "date": "2026-12-15",
+          "quote": "確保按照工作規範，在以確保產出品質如期完美完整的前提下盡可能地加速且不浪費token且最有效率\n\n此外，如果我的原話合理，確保所有任務的目標都有涵括我的原話",
+          "ref": "DS 0.1.0-beta.166 協調者 session ad1ba21e(2026-12-15 13:40 台灣時間,user 訊息逐字;兩段之間原訊息空一行)"
         }
       ],
       "order": 52,
-      "orderReason": "你 2026-12-07 指出 BL-279 的原話被 AI 整理縮窄;這是其他缺口漏出來的源頭,0.1.0-beta.161 已落地,剩下的未排版本(標題「只剩」(1):user 原話逐字進 source 的機械面)",
+      "orderReason": "你 2026-12-07 指出 BL-279 的原話被 AI 整理縮窄;0.1.0-beta.161 已落地大半;剩下的 (1) 原話進正本的機械面排 0.1.0-beta.166:你 2026-12-15 說「此外，如果我的原話合理，確保所有任務的目標都有涵括我的原話」",
       "suggestion": "user 類待辦加「原話逐句覆蓋」欄:source 每一句逐字對到落地處(檔:行)或寫明不在範圍的理由,機器驗每一句都有對到、對到的路徑存在;規格核對以 source 與這張表為基準(work-process 第 2 點)。",
       "evidence": [
         "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G2 與 4.4 第 5 點",
         "tmp/wip-2026-11-25-backup/notes/b161/trigger-model-draft.md:40–42 把「同一項領域的檢查等內容是否都要確保有足夠SSOT?這樣所有檢查等才能最新？」縮成「門檻數字讀 spec / token」;reports/trig-review-table.md:169 覆蓋表拿 AI 的對照當基準",
         "src 包(wp/src):scripts/backlog.mjs quoteCoverageProblems / splitSentences / --scaffold / --brief(任何一類都印得出)+ split 分段 + selftest;infra/governance/schemas/backlog.schema.json quoteCoverage / coveragePart;governance/backlog/README.md 第 11 條;packages/design-system/ds-canonical/rules/work-process.md v10 第 1、2 點;governance/planning/2026-12-07-work-process-evidence-v10.md;ensure-canonical SKILL Phase 0 原話為準",
         "tmp/wip-2026-11-25-backup/notes/b161/reports/src-review.md(Fable 規格核對)必修 2:覆蓋表 5 列只蓋到一句的一部分、剩下的沒有去處(BL-313 #1 掉的正是「確保SSOT」);必修 4:「原話進正本」這一站沒有機械面",
-        "0.1.0-beta.162 bl341fix 291fa712:逐句表落地處行號對正 3 處(README.md:28 → :29、scripts/backlog.mjs:175 → :146、ensure-canonical/SKILL.md:46 → :47;規格核對 review-bl341 N17);缺口 G-03(逐句表合回後沒翻)由 BL-341 bl341fix 翻列補上、已從 goal-coverage.json 刪除"
+        "0.1.0-beta.162 bl341fix 291fa712:逐句表落地處行號對正 3 處(README.md:28 → :29、scripts/backlog.mjs:175 → :146、ensure-canonical/SKILL.md:46 → :47;規格核對 review-bl341 N17);缺口 G-03(逐句表合回後沒翻)由 BL-341 bl341fix 翻列補上、已從 goal-coverage.json 刪除",
+        "2026-12-15 166 協調者逐則查 B166-SESSION-BRIEF.md「user 原話(逐字，持續有效)」五則在正本的位置:「確保待辦和版本內容整理乾淨」在 BL-537 source、「我只需要測試一般沒有限制的環境…」在 BL-541 source、「167的問題在167那邊研究查證…」在 BL-507 evidence(engineering 不收 source)、「我們就是beta幹嘛去維護舊的？…」在 BL-525 source;「你現在只要跟我確認165該確認的東西就好…」0 筆 → 補登 BL-540 source[1](對話紀錄 ad410fb7 2026-12-15T01:29:56Z 逐字取得);「確保在產出品質如期完整完美為前提之下…且最有效率」與目標原句(BL-313 source[0])同一件事,不另登"
       ],
       "verifiedAt": "375164f8",
       "quoteCoverage": [
@@ -9740,6 +9746,28 @@
             "verdict": "漏做",
             "by": "規格核對者(work-process 第 2、4 點再驗;沒參與 bl341fix 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch4):逐列對原話讀落地處原文、161 / 162 核對報告與實跑數字,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch4.md 第 1 段"
           }
+        },
+        {
+          "source": 1,
+          "sentence": "確保按照工作規範，在以確保產出品質如期完美完整的前提下盡可能地加速且不浪費token且最有效率",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "AGENTS.md:128",
+              "anchor": "**品質是前提,其下才求快求省**"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/rules/work-process.md:3",
+              "anchor": "本檔是多包 / 多步工作流程的唯一住處"
+            }
+          ],
+          "reason": "持續有效的工作準則:品質是前提、其下求快求省(AGENTS.md「# 自主執行 canonical」);多包工作照 work-process.md;目標覆蓋表的目標原句(goal-coverage.json goal = BL-313 source[0])同一件事"
+        },
+        {
+          "source": 1,
+          "sentence": "此外，如果我的原話合理，確保所有任務的目標都有涵括我的原話",
+          "state": "open",
+          "reason": "本項剩下的 (1)(原話進正本的機械面),排 0.1.0-beta.166;2026-12-15 協調者已手動補登 BL-540 source[1]、BL-314 source[1],並在 166 派工守則列出持續有效的原話"
         }
       ],
       "parts": [
@@ -20415,12 +20443,18 @@
           "date": "2026-12-15",
           "quote": "追根究底的問題不是說現在不能拿167要決策的問題來問我，重點是我一開始明明就是問你165出檢視頁之後有哪些要我決策過目，結果你列167的東西出來是什麼意思？",
           "ref": "DS 0.1.0-beta.165 協調者 session ad410fb7(2026-12-15,協調者轉述 user 原話逐字)"
+        },
+        {
+          "date": "2026-12-15",
+          "quote": "你現在只要跟我確認165該確認的東西就好，你是白痴不知道當務之急嗎",
+          "ref": "DS 0.1.0-beta.165 協調者 session ad410fb7(2026-12-15 09:29 台灣時間;同一則訊息另三行是 165 表格問句與 BL-507 那句「167的問題在167那邊研究查證並最佳化到極致再來問我」)"
         }
       ],
       "evidence": [
         "2026-12-15 scripts/tools/release-orchestrator.mjs:114 consentReviewCoverage 的註解自己寫明「比 user 原話(只講圖)嚴 —— AI 推導,不是 user 原話;理由:成品頁本來就把待決題一起放上去給 user 答」;判定本體在 :118;待決題範圍是整份待辦正本(askUser / user-decision),不限這一版改到的項目",
         "2026-12-15 協調者回報:165 的成品頁「要你決定」混進 167 的 BL-507(表格第 2 步選 A 還是 B),協調者照搬給 user,沒先篩,也沒照 governance/memory/feedback_propose_discipline.md:71 Sub-rule 7(規則本體 propose-options/SKILL.md:165)逐項寫出它改了 165 哪一條 UI/UX 規格 檔:行",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "2026-12-15 166 協調者從對話紀錄(ad410fb7 2026-12-15T01:29:56Z)補登 source[1]:這一句原本只寫在交接檔 B166-SESSION-BRIEF.md,正本 0 筆"
       ],
       "quoteCoverage": [
         {
@@ -20428,6 +20462,12 @@
           "sentence": "追根究底的問題不是說現在不能拿167要決策的問題來問我，重點是我一開始明明就是問你165出檢視頁之後有哪些要我決策過目，結果你列167的東西出來是什麼意思？",
           "state": "open",
           "reason": "本項 suggestion 1、2、3"
+        },
+        {
+          "source": 1,
+          "sentence": "你現在只要跟我確認165該確認的東西就好，你是白痴不知道當務之急嗎",
+          "state": "open",
+          "reason": "本項 suggestion 1(「要你決定」只收這一版改動碰到的項目)、2(轉述前逐項篩)"
         }
       ],
       "verifiedAt": "375164f8"
