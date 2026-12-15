@@ -1734,6 +1734,13 @@ export const MAIN_CI_FULL_SUITE_STEP = 'Every job of the full suite must have su
 const MAIN_CI_FAN_IN_STEPS = new Set([MAIN_CI_FAN_IN_STEP, MAIN_CI_FULL_SUITE_STEP])
 const REQUESTED_MAIN_CI_RERUNS = new Set()
 
+/** 讀一輪 CI 的現況(run_attempt / status / conclusion);讀不到或不是 JSON → null(呼叫端照「沒讀到」處理,不當成可按)。 */
+function readMainCiRun(curl, repository, runId) {
+  const response = curl('GET', `repos/${repository}/actions/runs/${runId}`)
+  if (!response?.ok) return null
+  try { return JSON.parse(response.text) } catch { return null }
+}
+
 export function readActionsRerunToken({ path = ACTIONS_RERUN_TOKEN_PATH, readFile = readFileSync } = {}) {
   let raw
   try { raw = readFile(path, 'utf8') } catch { return null }
@@ -1781,16 +1788,63 @@ export function decideMainCiRerun({ runAttempt = 1, jobs = [], tokenAvailable = 
 }
 
 /**
- * 讀 protected main 那一輪 CI 的 jobs、照 decideMainCiRerun 決定,要重跑就用專用憑證送 rerun-failed-jobs。
- * 回 `{ rerun: boolean, note: string|null }`;note 給呼叫端在照舊停下之前印出來。curl / readToken 可注入(測試用)。
+ * BL-528(2026-12-15):release:auto 與 .github/workflows/ci-instrument-rerun.yml 對齊 —— 同一輪只按一次重跑,誰先按都算,
+ * 另一邊讀到已重跑就等結果。那支 workflow 收 main push 那一輪的 INSTRUMENT-FAIL(判定在它自己的「判」那一步,這裡不另寫一份);
+ * 這裡只決定 release:auto 該不該先等:
+ *   mainCiRerunPressable(run)      按之前再讀一次:只有「第 1 次、已完成」才准按(兩邊同一條;workflow 那邊是 "1 completed")
+ *   mainCiRerunInFlight(runs)      有一輪已被重跑、還沒跑完(第 2 次以後、未完成)→ 等結果(誰按的都算)
+ *   instrumentRerunPending(…)      第 1 次、結論 failure、已完成的那一輪,ci-instrument-rerun 對它的判定還沒下完 → 先等,
+ *                                  不搶先照紅停(它可能是儀器失效、那支 workflow 正要按)。判定表:
+ *     不是「第 1 次、failure、已完成」                         → 不等(not-applicable;那支 workflow 不收)
+ *     讀不到那支 workflow 的執行紀錄(null)                  → 不等(unreadable;照舊停,note 寫讀不到)
+ *     那一輪完成後已過 INSTRUMENT_RERUN_MAX_WAIT_MS           → 不等(timed-out;decide 10 分 + rerun 5 分的逾時加排隊)
+ *     完成之後(含 INSTRUMENT_RERUN_SKEW_MS 時鐘差)有那支的執行還沒完成 → 等(deciding)
+ *     完成之後還沒有任何一次那支的執行,且未滿 INSTRUMENT_RERUN_GRACE_MS → 等(not-started;workflow_run 事件還沒送到)
+ *     其餘                                                      → 不等(decided;它判完了,沒按就是有裁決的紅)
+ * 時間一律從那一輪的 updated_at(完成時刻)起算;nowMs 由呼叫端給(測試注入),不在函式裡讀時鐘。
  */
-export function planProtectedMainCiRerun(workflow, repository, sha, { curl = curlGitHub, readToken = readActionsRerunToken, requested = REQUESTED_MAIN_CI_RERUNS } = {}) {
+export const CI_INSTRUMENT_RERUN_WORKFLOW_FILE = 'ci-instrument-rerun.yml'
+export const INSTRUMENT_RERUN_GRACE_MS = 2 * 60_000
+export const INSTRUMENT_RERUN_MAX_WAIT_MS = 20 * 60_000
+export const INSTRUMENT_RERUN_SKEW_MS = 60_000
+
+export function mainCiRerunPressable(run) {
+  return Number(run?.run_attempt) === 1 && `${run?.status || ''}` === 'completed'
+}
+
+export function mainCiRerunInFlight(runs = []) {
+  return runs.find(run => Number(run?.run_attempt) > 1 && `${run?.status || ''}` !== 'completed') ?? null
+}
+
+export function instrumentRerunPending({ ciRun, instrumentRuns, nowMs } = {}) {
+  if (!mainCiRerunPressable(ciRun) || `${ciRun?.conclusion || ''}`.toLowerCase() !== 'failure') return { wait: false, reason: 'not-applicable' }
+  if (!Array.isArray(instrumentRuns)) return { wait: false, reason: 'unreadable' }
+  const completedAt = Date.parse(ciRun.updated_at)
+  if (!Number.isFinite(completedAt) || !Number.isFinite(nowMs)) return { wait: false, reason: 'unreadable' }
+  if (nowMs - completedAt >= INSTRUMENT_RERUN_MAX_WAIT_MS) return { wait: false, reason: 'timed-out' }
+  const after = instrumentRuns.filter(run => Date.parse(run?.created_at) >= completedAt - INSTRUMENT_RERUN_SKEW_MS)
+  if (after.some(run => `${run?.status || ''}` !== 'completed')) return { wait: true, reason: 'deciding' }
+  if (after.length === 0 && nowMs - completedAt < INSTRUMENT_RERUN_GRACE_MS) return { wait: true, reason: 'not-started' }
+  return { wait: false, reason: 'decided' }
+}
+
+/**
+ * 讀 protected main 那一輪 CI 的 jobs、照 decideMainCiRerun 決定,要重跑就用專用憑證送 rerun-failed-jobs。
+ * 回 `{ rerun: boolean, wait?: boolean, note: string|null }`;rerun 或 wait 為真 = 呼叫端等一下回頭重讀,
+ * 否則 note 給呼叫端在照舊停下之前印出來。curl / readToken / now 可注入(測試用)。
+ * BL-528:讀到已被重跑(不論誰按的)→ wait;有裁決的紅先等 ci-instrument-rerun 判完(instrumentRerunPending);按之前再讀一次 run。
+ */
+export function planProtectedMainCiRerun(workflow, repository, sha, { curl = curlGitHub, readToken = readActionsRerunToken, requested = REQUESTED_MAIN_CI_RERUNS, now = Date.now } = {}) {
   const short = String(sha).slice(0, 12)
   const runsResponse = curl('GET', `repos/${repository}/actions/runs?head_sha=${sha}&per_page=50`)
   if (!runsResponse.ok) return { rerun: false, note: `讀不到 protected main(${short})的 CI 執行紀錄,不自動重跑` }
   let runs
   try { runs = JSON.parse(runsResponse.text).workflow_runs || [] } catch { return { rerun: false, note: `protected main(${short})的 CI 執行紀錄不是 JSON,不自動重跑` } }
-  const red = guardingCiRuns(runs, workflow.automation.ciWorkflow.file)
+  const guarding = guardingCiRuns(runs, workflow.automation.ciWorkflow.file)
+  // BL-528:已經被重跑、還在跑(不論是這裡還是 ci-instrument-rerun 按的)→ 等結果,不再按、也不照紅停
+  const inFlight = mainCiRerunInFlight(guarding)
+  if (inFlight) return { rerun: false, wait: true, note: `CI 執行 ${inFlight.id} 已被重跑(第 ${inFlight.run_attempt} 次,誰按的都算),等結果` }
+  const red = guarding
     .filter(run => ['failure', 'cancelled', 'timed_out'].includes(`${run.conclusion || ''}`.toLowerCase()))
   if (red.length !== 1) return { rerun: false, note: `protected main(${short})紅的 CI 執行有 ${red.length} 輪,認不出唯一的一輪,不自動重跑` }
   const [run] = red
@@ -1808,7 +1862,26 @@ export function planProtectedMainCiRerun(workflow, repository, sha, { curl = cur
   if (decision.reason === 'already-rerun') {
     return { rerun: false, note: `這一輪已經重跑過(第 ${run.run_attempt} 次)仍沒有裁決(${names}),不再自動重跑` }
   }
+  // BL-528:有裁決的紅 —— ci-instrument-rerun 可能判它是儀器失效、正要按(main push 那一輪它也收)。它判完之前不照紅停;
+  // 它判完了再讀一次這一輪:已經不是「第 1 次、已完成」= 它按了 → 等結果
+  if (decision.reason === 'has-verdict') {
+    const instrument = curl('GET', `repos/${repository}/actions/workflows/${CI_INSTRUMENT_RERUN_WORKFLOW_FILE}/runs?event=workflow_run&per_page=30`)
+    let instrumentRuns = null
+    if (instrument.ok) { try { instrumentRuns = JSON.parse(instrument.text).workflow_runs ?? null } catch { instrumentRuns = null } }
+    const pending = instrumentRerunPending({ ciRun: run, instrumentRuns, nowMs: now() })
+    if (pending.wait) return { rerun: false, wait: true, note: `CI 執行 ${run.id} 有裁決的紅(${names}),先等 ${CI_INSTRUMENT_RERUN_WORKFLOW_FILE} 對這一輪下判定(${pending.reason === 'deciding' ? '它還在判' : '它還沒開始'};是儀器失效它會重跑一次)` }
+    if (pending.reason === 'decided') {
+      // 它判完了:按了的話這一輪已是第 2 次 → 等結果;讀不到就照紅停(不因為讀不到而一直等)
+      const after = readMainCiRun(curl, repository, run.id)
+      if (after && Number(after.run_attempt) > 1) return { rerun: false, wait: true, note: `CI 執行 ${run.id} 已被 ${CI_INSTRUMENT_RERUN_WORKFLOW_FILE} 重跑(第 ${after.run_attempt} 次),等結果` }
+    }
+    if (pending.reason === 'unreadable') return { rerun: false, note: `讀不到 ${CI_INSTRUMENT_RERUN_WORKFLOW_FILE} 的執行紀錄,不知道它會不會重跑這一輪 —— 照紅停` }
+  }
   if (!decision.rerun) return { rerun: false, note: null }
+  // 按之前再讀一次(與 ci-instrument-rerun 的 rerun job 同一條):已經不是「第 1 次、已完成」= 另一邊按了 → 不按,等結果
+  const latest = readMainCiRun(curl, repository, run.id)
+  if (!latest) return { rerun: false, note: `按重跑之前再讀一次 CI 執行 ${run.id} 讀不到,不自動重跑` }
+  if (!mainCiRerunPressable(latest)) return { rerun: false, wait: true, note: `CI 執行 ${run.id} 已被另一邊重跑(現在第 ${latest.run_attempt} 次、${latest.status}),不再按,等結果` }
   let response
   try {
     response = curl('POST', `repos/${repository}/actions/runs/${run.id}/rerun-failed-jobs`, { token })
@@ -4506,8 +4579,9 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
         // BL-121:沒有裁決(安裝階段失敗 / 被取消 / 逾時)且有專用重跑憑證 → 重跑失敗的 job 一次、回頭等 CI;
         // 其餘照下面兩道停下(note 先講清楚為什麼沒重跑)。
         const rerunPlan = planProtectedMainCiRerun(workflow, observation.repository, observation.protectedMainSha)
-        if (rerunPlan.note) console.log(`   ${rerunPlan.rerun ? '🔁' : 'ℹ️ '} ${rerunPlan.note}`)
-        if (rerunPlan.rerun) {
+        if (rerunPlan.note) console.log(`   ${rerunPlan.rerun ? '🔁' : rerunPlan.wait ? '⏳' : 'ℹ️ '} ${rerunPlan.note}`)
+        // BL-528:wait = 另一邊(ci-instrument-rerun)已重跑或還在判這一輪 → 等結果,不照紅停
+        if (rerunPlan.rerun || rerunPlan.wait) {
           if (noWait) return report
           sleep(15_000)
           continue

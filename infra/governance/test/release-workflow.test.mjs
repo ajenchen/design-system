@@ -89,6 +89,13 @@ import {
   decideMainCiRerun,
   mainCiJobLacksVerdict,
   planProtectedMainCiRerun,
+  CI_INSTRUMENT_RERUN_WORKFLOW_FILE,
+  INSTRUMENT_RERUN_GRACE_MS,
+  INSTRUMENT_RERUN_MAX_WAIT_MS,
+  INSTRUMENT_RERUN_SKEW_MS,
+  instrumentRerunPending,
+  mainCiRerunInFlight,
+  mainCiRerunPressable,
   readRunJobs,
   shimCheckRows,
   readActionsRerunToken,
@@ -2690,13 +2697,19 @@ test('BL-121 main CI rerun: only no-verdict runs, once, only with the dedicated 
 
   // 規劃端(假 GitHub):有憑證 → 只送一次 rerun-failed-jobs、帶的是重跑憑證;沒有憑證 → 不送、note 指名那個檔
   const workflow = { automation: { ciWorkflow: { file: 'ci.yml' } } }
-  const fake = (jobs, runAttempt = 1) => {
+  // 照真實 API 的形狀:run 帶 status / updated_at;GET runs/77 回單一 run;ci-instrument-rerun 的執行紀錄(BL-528)預設「完成後它已判完、沒按」
+  const CI_DONE_AT = '2026-12-15T04:10:00Z'
+  const ciRun77 = (runAttempt = 1) => ({ id: 77, path: '.github/workflows/ci.yml', status: 'completed', conclusion: 'failure', run_attempt: runAttempt, updated_at: CI_DONE_AT })
+  const instrumentDecided = [{ id: 501, status: 'completed', conclusion: 'success', created_at: '2026-12-15T04:10:05Z' }]
+  const fake = (jobs, runAttempt = 1, { instrumentRuns = instrumentDecided, latest = () => ciRun77(runAttempt) } = {}) => {
     const calls = []
     const curl = (method, path, options = {}) => {
       calls.push({ method, path, token: options.token ?? null })
       if (path.includes('/jobs')) return { ok: true, code: 200, text: JSON.stringify({ jobs }) }
       if (method === 'POST') return { ok: true, code: 201, text: '' }
-      return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: [{ id: 77, path: '.github/workflows/ci.yml', conclusion: 'failure', run_attempt: runAttempt }, { id: 78, path: '.github/workflows/release.yml', conclusion: 'failure', run_attempt: 1 }] }) }
+      if (path.includes('/workflows/ci-instrument-rerun.yml/runs')) return instrumentRuns === null ? { ok: false, code: 502, text: '' } : { ok: true, code: 200, text: JSON.stringify({ workflow_runs: instrumentRuns }) }
+      if (/\/actions\/runs\/77$/.test(path)) { const run = latest(); return run ? { ok: true, code: 200, text: JSON.stringify(run) } : { ok: false, code: 502, text: '' } }
+      return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: [ciRun77(runAttempt), { id: 78, path: '.github/workflows/release.yml', status: 'completed', conclusion: 'failure', run_attempt: 1 }] }) }
     }
     return { curl, calls }
   }
@@ -2725,7 +2738,7 @@ test('BL-121 main CI rerun: only no-verdict runs, once, only with the dedicated 
       if (path.includes('/jobs') && path.endsWith('&page=2')) return { ok: false, code: 502, text: '' }
       if (path.includes('/jobs')) return { ok: true, code: 200, text: JSON.stringify({ total_count: 101, jobs: [installDied, fanIn] }) }
       if (method === 'POST') return { ok: true, code: 201, text: '' }
-      return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: [{ id: 77, path: '.github/workflows/ci.yml', conclusion: 'failure', run_attempt: 1 }] }) }
+      return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: [ciRun77()] }) }
     }
     return { curl, calls }
   })()
@@ -2856,6 +2869,100 @@ function shimContractGaps(jsonFields = GH_SHIM_JSON_FIELDS) {
   }
   return gaps
 }
+
+test('BL-528:main CI 的重跑與 ci-instrument-rerun 對齊 —— 同一輪只按一次、誰先按都算,另一邊讀到已重跑就等結果', () => {
+  // 那支 workflow 真的存在、收 CI 的 workflow_run、而且收 main push 那一輪(release:auto 才有東西可等)
+  const instrumentSource = readFileSync(resolve(ROOT, `.github/workflows/${CI_INSTRUMENT_RERUN_WORKFLOW_FILE}`), 'utf8')
+  assert.match(instrumentSource, /workflow_run:\s*\n\s*workflows: \[CI\]/)
+  assert.ok(instrumentSource.includes("github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'"), 'ci-instrument-rerun 要收 main push 那一輪')
+
+  // ① 按之前再讀一次:只有「第 1 次、已完成」才准按(與 workflow 的 "1 completed" 同一條)
+  for (const [run, expected] of [
+    [{ run_attempt: 1, status: 'completed' }, true],
+    [{ run_attempt: 2, status: 'queued' }, false],
+    [{ run_attempt: 2, status: 'completed' }, false],
+    [{ run_attempt: 1, status: 'in_progress' }, false],
+    [null, false],
+  ]) assert.equal(mainCiRerunPressable(run), expected, `pressable ${JSON.stringify(run)}`)
+  // ② 已被重跑、還沒跑完 → 等(誰按的都算)
+  assert.equal(mainCiRerunInFlight([{ id: 1, run_attempt: 1, status: 'completed' }]), null)
+  assert.equal(mainCiRerunInFlight([{ id: 1, run_attempt: 2, status: 'in_progress' }])?.id, 1)
+  assert.equal(mainCiRerunInFlight([{ id: 1, run_attempt: 2, status: 'completed' }]), null, '第 2 次跑完了 = 有結果,不再等')
+
+  // ③ instrumentRerunPending 判定表(時間從那一輪完成起算;nowMs 注入)
+  const doneAt = Date.parse('2026-12-15T04:10:00Z')
+  const ciRun = (over = {}) => ({ id: 77, run_attempt: 1, status: 'completed', conclusion: 'failure', updated_at: '2026-12-15T04:10:00Z', ...over })
+  const inst = (createdOffsetMs, status) => ({ id: 500 + createdOffsetMs, status, created_at: new Date(doneAt + createdOffsetMs).toISOString() })
+  for (const [label, input, expected] of [
+    ['它還在判', { ciRun: ciRun(), instrumentRuns: [inst(5_000, 'in_progress')], nowMs: doneAt + 30_000 }, { wait: true, reason: 'deciding' }],
+    ['它還在排隊', { ciRun: ciRun(), instrumentRuns: [inst(5_000, 'queued')], nowMs: doneAt + 30_000 }, { wait: true, reason: 'deciding' }],
+    ['它還沒開始(寬限內)', { ciRun: ciRun(), instrumentRuns: [], nowMs: doneAt + INSTRUMENT_RERUN_GRACE_MS - 1 }, { wait: true, reason: 'not-started' }],
+    ['它還沒開始(過了寬限)', { ciRun: ciRun(), instrumentRuns: [], nowMs: doneAt + INSTRUMENT_RERUN_GRACE_MS }, { wait: false, reason: 'decided' }],
+    ['它判完了', { ciRun: ciRun(), instrumentRuns: [inst(5_000, 'completed')], nowMs: doneAt + 60_000 }, { wait: false, reason: 'decided' }],
+    ['完成之前的舊執行不算', { ciRun: ciRun(), instrumentRuns: [inst(-INSTRUMENT_RERUN_SKEW_MS - 1, 'in_progress')], nowMs: doneAt + INSTRUMENT_RERUN_GRACE_MS }, { wait: false, reason: 'decided' }],
+    ['時鐘差內的算', { ciRun: ciRun(), instrumentRuns: [inst(-INSTRUMENT_RERUN_SKEW_MS + 1, 'in_progress')], nowMs: doneAt + 30_000 }, { wait: true, reason: 'deciding' }],
+    ['卡住超過上限', { ciRun: ciRun(), instrumentRuns: [inst(5_000, 'queued')], nowMs: doneAt + INSTRUMENT_RERUN_MAX_WAIT_MS }, { wait: false, reason: 'timed-out' }],
+    ['讀不到它的執行紀錄', { ciRun: ciRun(), instrumentRuns: null, nowMs: doneAt + 30_000 }, { wait: false, reason: 'unreadable' }],
+    ['第 2 次嘗試(它不收)', { ciRun: ciRun({ run_attempt: 2 }), instrumentRuns: [inst(5_000, 'in_progress')], nowMs: doneAt + 30_000 }, { wait: false, reason: 'not-applicable' }],
+    ['被取消(它不收)', { ciRun: ciRun({ conclusion: 'cancelled' }), instrumentRuns: [inst(5_000, 'in_progress')], nowMs: doneAt + 30_000 }, { wait: false, reason: 'not-applicable' }],
+  ]) assert.deepEqual(instrumentRerunPending(input), expected, label)
+
+  // ④ 規劃端整條(假 GitHub,照真實 API 形狀):每一種「另一邊按了 / 還在判」都 wait、0 次 POST;判完沒按 → 照紅停
+  const workflow = { automation: { ciWorkflow: { file: 'ci.yml' } } }
+  const step = (name, conclusion = 'success') => ({ name, conclusion })
+  const setup = [step('Set up job'), step('Run actions/checkout@v4'), step('Run actions/setup-node@v4')]
+  const instrumentRed = { name: 'Verify registry install(http-closed, fresh)', conclusion: 'failure', steps: [...setup, step(MAIN_CI_INSTALL_STEP), step('Shared install verification (http-closed, fresh)', 'failure')] }
+  const installDied = { name: 'Verify browser (agent) (a)', conclusion: 'failure', steps: [...setup, step(MAIN_CI_INSTALL_STEP, 'failure')] }
+  const fanIn = { name: 'Verify(tsc + tests + compile + build)', conclusion: 'failure', steps: [step('Set up job'), step(MAIN_CI_FAN_IN_STEP, 'failure')] }
+  const github = ({ listed = ciRun(), jobs = [instrumentRed, fanIn], instrumentRuns = [inst(5_000, 'completed')], latest = ciRun() } = {}) => {
+    const calls = []
+    const curl = (method, path, options = {}) => {
+      calls.push({ method, path })
+      if (method === 'POST') return { ok: true, code: 201, text: '' }
+      if (path.includes('/jobs')) return { ok: true, code: 200, text: JSON.stringify({ jobs }) }
+      if (path.includes(`/workflows/${CI_INSTRUMENT_RERUN_WORKFLOW_FILE}/runs`)) return instrumentRuns === null ? { ok: false, code: 502, text: '' } : { ok: true, code: 200, text: JSON.stringify({ workflow_runs: instrumentRuns }) }
+      if (/\/actions\/runs\/77$/.test(path)) return latest ? { ok: true, code: 200, text: JSON.stringify(latest) } : { ok: false, code: 502, text: '' }
+      return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: [{ ...listed, path: '.github/workflows/ci.yml' }] }) }
+    }
+    return { curl, calls }
+  }
+  const plan = (g, { token = 'github_pat_abc', nowMs = doneAt + 60_000 } = {}) => planProtectedMainCiRerun(workflow, 'o/r', 'a'.repeat(40), { curl: g.curl, readToken: () => token, requested: new Set(), now: () => nowMs })
+  const posts = (g) => g.calls.filter(call => call.method === 'POST').length
+  for (const [label, g, opts, expectWait] of [
+    ['workflow 先按了(列表上已是第 2 次、還在跑)', github({ listed: ciRun({ run_attempt: 2, status: 'in_progress', conclusion: null }) }), {}, true],
+    ['有裁決的紅、ci-instrument-rerun 還在判', github({ instrumentRuns: [inst(5_000, 'in_progress')] }), {}, true],
+    ['有裁決的紅、ci-instrument-rerun 還沒開始', github({ instrumentRuns: [] }), { nowMs: doneAt + 30_000 }, true],
+    ['有裁決的紅、它判完而且按了(再讀一次已是第 2 次)', github({ latest: ciRun({ run_attempt: 2, status: 'queued', conclusion: null }) }), {}, true],
+    ['沒有裁決、按之前另一邊剛按了', github({ jobs: [installDied, fanIn], latest: ciRun({ run_attempt: 2, status: 'queued', conclusion: null }) }), {}, true],
+    ['有裁決的紅、它判完沒按 → 照紅停', github(), {}, false],
+    ['有裁決的紅、它卡住超過上限 → 照紅停', github({ instrumentRuns: [inst(5_000, 'queued')] }), { nowMs: doneAt + INSTRUMENT_RERUN_MAX_WAIT_MS }, false],
+  ]) {
+    const result = plan(g, opts)
+    assert.equal(Boolean(result.wait), expectWait, `${label}:wait 應為 ${expectWait}(${result.note})`)
+    assert.equal(result.rerun, false, `${label}:這裡不按`)
+    assert.equal(posts(g), 0, `${label}:不送 rerun-failed-jobs`)
+  }
+  // 讀不到那支 workflow 的紀錄 → 照紅停,note 講讀不到;按之前再讀一次讀不到 → 不按
+  const unreadable = plan(github({ instrumentRuns: null }))
+  assert.equal(Boolean(unreadable.wait), false)
+  assert.match(unreadable.note, /讀不到 ci-instrument-rerun\.yml 的執行紀錄/)
+  const noReread = github({ jobs: [installDied, fanIn], latest: null })
+  const noRereadPlan = plan(noReread)
+  assert.equal(noRereadPlan.rerun, false)
+  assert.match(noRereadPlan.note, /再讀一次 CI 執行 77 讀不到/)
+  assert.equal(posts(noReread), 0, '按之前讀不到現況 = 不按(與 workflow 的 set -e 同一條)')
+  // 沒有裁決、沒人按過 → 這裡按一次(行為不變)
+  const pressHere = github({ jobs: [installDied, fanIn] })
+  assert.equal(plan(pressHere).rerun, true)
+  assert.equal(posts(pressHere), 1)
+
+  // ⑤ runner 消費 wait:讀到 wait 就等一下回頭重讀,不往下走到「CI 是紅的」那道 invariant
+  const source = readFileSync(resolve(ROOT, 'scripts/tools/release-orchestrator.mjs'), 'utf8')
+  const at = source.indexOf('const rerunPlan = planProtectedMainCiRerun(workflow, observation.repository, observation.protectedMainSha)')
+  assert.ok(at > 0, '找不到 runner 呼叫 planProtectedMainCiRerun 的那一行')
+  const after = source.slice(at, at + 600)
+  assert.match(after, /if \(rerunPlan\.rerun \|\| rerunPlan\.wait\) \{\s*\n\s*if \(noWait\) return report\s*\n\s*sleep\(15_000\)\s*\n\s*continue/, 'runner 讀到 wait 要等一下、回頭重讀')
+})
 
 test('BL-281 (b) gh-shim 契約:原始碼裡每個 --json 呼叫點要的每一欄,shim 都回得出來(缺一欄就紅)', () => {
   // 呼叫點從原始碼機械列出,不手寫清單 —— 新增呼叫點自動進來;認不出形狀或欄位就紅(不靜默跳過)
