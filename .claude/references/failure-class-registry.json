@@ -2495,9 +2495,9 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量",
-   "sha": "35cc25812371",
+   "sha": "79f035106f43",
    "rest": true,
-   "reason": "開頭說明、順序、依據與花費是說明;改到就要判 / 改到的句子要有著落 / 歸屬 / 配額由 implements-trace.mjs、implements-debt.mjs、defense-health.mjs 守(各自宣告的引文)"
+   "reason": "開頭說明、順序、依據與花費是說明;改到就要判 / 改到的句子要有著落 / 歸屬 / 每版進度由 implements-trace.mjs、implements-debt.mjs、defense-health.mjs 守(各自宣告的引文);每版進度那一條其餘的句子(單位怎麼數、參考配額、照這速度還要幾版)是 defense-health.mjs 印的讀數,只印不擋,不必另加檢查(2026-12-16 重判)"
   },
   {
    "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M10",

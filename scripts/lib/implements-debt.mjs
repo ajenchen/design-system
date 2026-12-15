@@ -10,9 +10,10 @@
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「每筆在 `implementsDue` 帶 90 天內的到期日與清不掉的理由」 sha:202847d1006e
 // @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
 // @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);那條的到期日直接沿用本檔 judgeDue 與 90 天上限(lib/frozen-list-due.mjs 匯入),本檔判定不用改
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量 「沒寫,或那一項已經結了、欠債還在 → PR CI 紅」 sha:35cc25812371
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量 「配額 = 合併基底那一份每一筆照自己的到期日線性攤到今天」 sha:35cc25812371
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量 「抄值名單少一行、那支程式這一版卻沒改過 → 不算清掉」 sha:35cc25812371
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量 「沒寫,或那一項已經結了、欠債還在 → PR CI 紅」 sha:79f035106f43
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量 「配額 = 合併基底那一份每一筆照自己的到期日線性攤到今天」 sha:79f035106f43
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量 「抄值名單少一行、那支程式這一版卻沒改過 → 不算清掉」 sha:79f035106f43
+// @implements-reviewed 2026-12-16: 存量這一節把「每版配額」改成「每版進度」(只印、不擋;拿掉「這一版清掉的少於配額 → `release:status`」一項發現那句,擋合併的只剩到期日);本檔算配額與清掉幾個的判法(引文那兩句字沒變)不用改,擋不擋由 defense-health.mjs 決定
 /** 到期日最晚離今天幾天。 */
 // @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:170 「每筆在 `implementsDue` 帶 90 天內的到期日與清不掉的理由」
 export const IMPLEMENTS_DUE_HORIZON_DAYS = 90
@@ -68,7 +69,7 @@ export function debtUnits(baseline) {
 }
 
 /**
- * 每版配額(純函式):這一版(origin/main → HEAD)該清掉多少單位、實際清了多少。
+ * 每版配額(純函式):這一版(origin/main → HEAD)該清掉多少單位、實際清了多少。只是讀數:defense-health.mjs 印成每版進度,不進發現、不擋合併(期限只有到期日)。
  * 配額 = 合併基底那一份每一筆照自己的到期日線性攤到今天:Σ 單位 × min(1, 上一版發布起過了幾天 / 上一版發布到該筆到期日幾天)——
  *   到期日已經寫在 implementsDue(≤ 90 天),配額只是把「到那天要清完」攤成每一版的份量,讓欠債不會在到期那天一次全紅。
  * 清掉 = 基底有、HEAD 沒有(或 coverage 的 units 變少)的單位;只算兩邊都量得到的那一部分(基底沒記 units 的 coverage 這一版不列入,印出來)。

@@ -34,9 +34,10 @@
  *   (k) 改到就要判、(l) 改到的句子要有著落(rule-placement.md「規則出處的存量」;judgeChangedRules):PR 改到的規則單位在
  *       ruleCoveragePending 名單上的檔也要有著落;有宣告的單位裡改到的每一句要被引文 / textOnlyRules quote / reviewed 引文蓋到,或該段列 rest。
  *       半守的句子分四類印成讀數(unguardedSentences),既有、沒改到的不擋。
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量 「在 `ruleCoveragePending` 名單上的檔也不豁免」 sha:35cc25812371
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量 「四種都沒有 → 紅並指名那一句」 sha:35cc25812371
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量 「段數由 `--update-baseline` 算進 `units`,不手填」 sha:35cc25812371
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量 「在 `ruleCoveragePending` 名單上的檔也不豁免」 sha:79f035106f43
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量 「四種都沒有 → 紅並指名那一句」 sha:79f035106f43
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量 「段數由 `--update-baseline` 算進 `units`,不手填」 sha:79f035106f43
+ * @implements-reviewed 2026-12-16: 存量這一節只把「每版配額」改成「每版進度」(只印、不擋合併,期限只有到期日);本檔守的改到就要判、改到的句子要有著落、段數不手填三句字沒變,判定不用改
  *
  * 指令:
  *   node scripts/lib/implements-trace.mjs --who=<canonical 檔>[#<段>]     誰實作這條規則
@@ -443,7 +444,10 @@ const squashInv = (text) => squash(scriptPathInvariant(text))
 
 /**
  * PR 改到的規則單位:改到的規則檔(changedFiles)裡,每個單位這次新寫 / 改寫的句子 = 在合併基底那一份整檔找不到的句子
- * (只改空白、搬位置、腳本搬子資料夾都不算;刪掉的句子不算 —— 刪句由 (a) 的整段雜湊管)。readBase(檔) = null → 新檔,整份都算改到。
+ * (只改空白、搬位置、腳本搬子資料夾都不算)。readBase(檔) = null → 新檔,整份都算改到。
+ * 刪句這裡看不到(只找新寫的句子),只有兩種段看得到:有宣告實作的段(@implements,(a) 的整段雜湊)與列了 textOnlyRules 的段(它的 sha)。
+ * ruleCoveragePending 名單檔裡還沒判的段(沒宣告、也沒列 textOnlyRules),刪掉整句、或刪掉條件子句(剩下的字仍在基底那一句裡),
+ * (k) 目前都看不到 —— 盲點記在 BL-311 evidence(167 ssot311 修正)。
  * @param {{ ref, file, kind, start, ownEnd, own, by }[]} units  ruleUnits 的結果
  * @returns {{ unit, sentences: string[] }[]}
  */
