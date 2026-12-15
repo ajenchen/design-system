@@ -606,7 +606,7 @@ for (const [list, bad] of [
     for (const job of ['verify-browser-field-dialog-steps', 'verify-browser-layout']) assert.ok(picks('scripts/lib/token-registry-lookup.mjs').includes(job), job)
     // form-gap-token-invariant 掃四個根底下的 .tsx(寫成 glob):範本裡的 .tsx 照選 verify-browser-overlay
     assert.deepEqual(picks('template/ds-product-template/src/app/page.tsx'), ['verify-browser-overlay'])
-    // 會逐支讀 scripts 底下程式內容的三支(overlay 契約找 <DialogContent autoHeight>、range-latest 的 lane 歸類、openStory 找寫基準圖的程式):改任一支 .mjs 照選
+    // 會逐支讀 scripts 底下程式內容的三支(overlay 契約找 DialogContent 帶已移除的高度屬性、range-latest 的 lane 歸類、openStory 找寫基準圖的程式):改任一支 .mjs 照選
     assert.deepEqual(picks('scripts/tools/release-orchestrator.mjs').sort(), ['verify-browser-control-groups', 'verify-browser-field-dialog-steps', 'verify-browser-range-latest'])
     // DataTable 的閘本身(跑它的三個 job)與參考建置用的候選程式(--root 那一行的 import 閉包,DataTable 三個 job)
     for (const job of ['verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-dpr2']) assert.ok(picks('scripts/gates/browser/data-table-fast-scroll.mjs').includes(job), job)
