@@ -11,6 +11,8 @@
 //   紅:   --selftest 造出無理由往後移、理由是假原話、理由指到已完成的項、不在集合的 scope、沿用舊理由 —— 都必須紅並指名哪一項;
 //         合格的三種理由與「往前移 / 沒動 / 新項」必須綠。判定只讀傳進來的兩份正本,不看時間與網路。
 //   預定版本 = orderReason 第一個「排 0.1.0-beta.<N>」(沿用既有欄位與既有寫法,不加欄位;沒有 = 未排)。
+// 不改 merge-point.mjs:判定是這裡可 import 的純函式 deferralProblems,由 quotes 包在 merge-point --check-draft / --apply 接上(傳 version、corpusTexts 或 verifyQuote)。
+// 預定版本的唯一讀法 = scheduledVersion(user-review-page.mjs 的 plannedVersion 改 import 它,等 release 包合進來後由 release 包改)。
 // 近親:G-32 / BL-537 管「版本計畫與實際版號對不對得上」(登記);本檔管「該不該排到後面」(理由)。
 // 業界對照(2026-12-15 WebFetch 實讀):
 //   - Wikipedia Change control https://en.wikipedia.org/wiki/Change_control :「a review and approval process is typically required」
@@ -45,28 +47,37 @@ export function reasonOf(item) {
   return m ? { kind: m[1].trim(), body: m[2].trim(), text: m[0] } : null
 }
 
-/** 套用前後兩份正本 → 每一項往後移的(含合格與否)。corpusTexts = 額外的逐字稿 / 記憶檔文字。 */
-export function deferrals({ before, after, corpusTexts = [] }) {
+/**
+ * 套用前後兩份正本 → 每一項「往後移」或「新項沒排版」的(含合格與否)。corpusTexts = 額外的逐字稿 / 記憶檔文字。
+ * verifyQuote(quote) → boolean:有給就用它判原話是不是真的(quotes 包的 verifyQuotesAgainstTranscripts 接這裡,P6);沒給用本檔的子字串比對(不再擴充)。
+ * 判兩種:(1) 套用前有預定版本、套用後變大或變未排;(2) 套用前沒有這一項(新的未結項)、套用後沒有「排 0.1.0-beta.<N>」(S2)。
+ * 套用前就沒排的舊項不判(180 項裡 167 項歷史上沒排,逐項補不是本閘的事)。
+ */
+export function deferrals({ before, after, corpusTexts = [], verifyQuote = null }) {
   const beforeById = new Map(before.items.map((i) => [i.id, i]))
   const afterById = new Map(after.items.map((i) => [i.id, i]))
   const corpus = squash([...before.items.flatMap((i) => (i.source ?? []).map((s) => s.quote)), ...corpusTexts].join('\n'))
+  const quoteIsReal = verifyQuote ?? ((q) => corpus.includes(squash(q)))
   const out = []
   for (const a of after.items) {
     const b = beforeById.get(a.id)
-    if (!b || !isOpen(a) || !isOpen(b)) continue
-    const from = scheduledVersion(b)
+    if (!isOpen(a) || (b && !isOpen(b))) continue
     const to = scheduledVersion(a)
-    if (from === null) continue
-    if (!(to === null || to > from)) continue
-    const row = { id: a.id, from, to, title: a.title, problems: [] }
+    let from = null
+    if (b) {
+      from = scheduledVersion(b)
+      if (from === null) continue
+      if (!(to === null || to > from)) continue
+    } else if (to !== null) continue
+    const row = { id: a.id, from, to, isNew: !b, title: a.title, problems: [] }
     const reason = reasonOf(a)
     const old = reasonOf(b)
-    if (!reason) row.problems.push('沒有「延後理由(…):…」—— 只准 user 原話 / 依賴另一項 / human-only scope 三種,「之後再做」不算')
+    if (!reason) row.problems.push(b ? '沒有「延後理由(…):…」—— 只准 user 原話 / 依賴另一項 / human-only scope 三種,「之後再做」不算' : '新的未結項 orderReason 沒有「排 0.1.0-beta.<N>」,也沒有延後理由(user 原話 / 依賴另一項 / human-only scope)—— 不排版 = 沒人管')
     else if (old && old.text === reason.text) row.problems.push('延後理由跟套用前一字不差(舊理由不能替這一次的移動背書)')
     else if (/^user ?原話$/.test(reason.kind)) {
       const m = /「([^」]{6,})」\s*[(（]出處[::]\s*([^)）]{2,})[)）]/.exec(reason.body)
       if (!m) row.problems.push('user 原話格式應為「…」(出處:…)(原話至少 6 字、出處不可空)')
-      else if (!corpus.includes(squash(m[1]))) row.problems.push(`原話「${m[1].slice(0, 30)}」不在套用前的正本 source / 記憶檔 / 本 session 逐字稿裡(假原話)`)
+      else if (!quoteIsReal(m[1])) row.problems.push(`原話「${m[1].slice(0, 30)}」不在套用前的正本 source / 記憶檔 / 本 session 逐字稿裡(假原話)`)
     } else if (reason.kind === '依賴') {
       const ids = reason.body.match(/BL-\d{3,}/g) ?? []
       if (!ids.length) row.problems.push('依賴要指名是哪一項(BL-###)')
@@ -86,20 +97,20 @@ export function deferrals({ before, after, corpusTexts = [] }) {
 }
 
 /** 只回紅的:每條指名哪一項。 */
-export function deferralProblems({ before, after, version = null, corpusTexts = [] }) {
+export function deferralProblems({ before, after, version = null, corpusTexts = [], verifyQuote = null }) {
   const target = versionNumber(version)
-  return deferrals({ before, after, corpusTexts })
+  return deferrals({ before, after, corpusTexts, verifyQuote })
     .filter((r) => r.problems.length)
-    .map((r) => `${r.id} 預定版本 ${r.from} → ${r.to ?? '未排'}${target !== null && r.from === target ? '(從這一版拿掉)' : ''}:${r.problems.join(';')}(排程不得往後移,除非帶合格的延後理由;scripts/lib/schedule-deferral.mjs)`)
+    .map((r) => `${r.id} ${r.isNew ? '新項' : `預定版本 ${r.from} → ${r.to ?? '未排'}`}${target !== null && r.from === target ? '(從這一版拿掉)' : ''}:${r.problems.join(';')}(排程不得往後移,除非帶合格的延後理由;scripts/lib/schedule-deferral.mjs)`)
 }
 
 /** release:status 用:相對 base 往後移的每一項(含理由是否合格)。 */
-export function deferralStatusLines({ before, after, corpusTexts = [] }) {
-  const rows = deferrals({ before, after, corpusTexts })
+export function deferralStatusLines({ before, after, corpusTexts = [], verifyQuote = null }) {
+  const rows = deferrals({ before, after, corpusTexts, verifyQuote })
   if (!rows.length) return ['   ⓘ 排程往後移:相對 origin/main 沒有任何一項往後移或被拿掉']
   const bad = rows.filter((r) => r.problems.length)
   const lines = [`   ${bad.length ? '🔴' : 'ⓘ'} 排程往後移:相對 origin/main 有 ${rows.length} 項(理由不合格 ${bad.length};合格 = user 原話 / 依賴未完成項 / human-only scope)`]
-  for (const r of rows) lines.push(`      ${r.problems.length ? '🔴' : '·'} ${r.id} ${r.from} → ${r.to ?? '未排'}:${r.problems.length ? r.problems.join(';') : `理由 ${reasonOf(after.items.find((i) => i.id === r.id)).kind}`}`)
+  for (const r of rows) lines.push(`      ${r.problems.length ? '🔴' : '·'} ${r.id} ${r.isNew ? '新項未排' : `${r.from} → ${r.to ?? '未排'}`}:${r.problems.length ? r.problems.join(';') : `理由 ${reasonOf(after.items.find((i) => i.id === r.id)).kind}`}`)
   return lines
 }
 

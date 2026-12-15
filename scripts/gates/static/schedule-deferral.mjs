@@ -4,11 +4,11 @@
  *   保證: 待辦正本相對 --base(預設 origin/main)沒有任何一項「預定版本往後移 / 從這一版拿掉」而沒有合格延後理由
  *         (user 原話逐字附出處 / 依賴另一項未完成 / human-only scope);判的是正本的差異,不是回覆文字
  *   紅:   --selftest 對合成正本與真實正本各造一次:無理由往後移、假原話、依賴已完成項、不在集合的 scope、沿用舊理由、
- *         走 merge-point applyDrafts 的整合路徑(草稿把真實項往後移 → 紅並指名)—— 每一種都必須紅;三種合格理由、往前移、沒動必須綠
+ *         新的未結項沒排版(S2)、verifyQuote 判假 —— 每一種都必須紅;三種合格理由、往前移、沒動必須綠
  *   綠:   沒有往後移,或每一項都帶合格理由
  * 用法: node scripts/gates/static/schedule-deferral.mjs [--base=<rev>] [--status] | --selftest
  *   --status 只印(給 release:status 用的同一組行),不擋。結束碼 0 綠 / 1 紅 / 2 用法錯或讀不到。
- * 判定與規則 = scripts/lib/schedule-deferral.mjs(檔頭有業界出處)。合回點(merge-point.mjs applyDrafts)套草稿時也跑同一支判定。
+ * 判定與規則 = scripts/lib/schedule-deferral.mjs(檔頭有業界出處)。合回點由 quotes 包在 merge-point --check-draft / --apply 呼叫同一支 deferralProblems(本檔不改 merge-point.mjs)。
  */
 import { readFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
@@ -66,7 +66,7 @@ async function selftest() {
   ] })
   const move = (id, orderReason, status) => { const d = base(); const it = d.items.find((i) => i.id === fx(id)); it.orderReason = fx(orderReason); if (status) it.status = status; return d }
   const probs = (after, corpusTexts = []) => deferralProblems({ before: base(), after, version: '0.1.0-beta.167', corpusTexts })
-  const red = (after, label, needle, texts) => { const p = probs(after, texts); expect(p.length === 1 && p[0].startsWith(fx('BL~9')) && (!needle || p[0].includes(needle)), `紅並指名:${label}(實得 ${p[0]?.slice(0, 90) ?? '無'})`) }
+  const red = (after, label, needle, texts) => { const p = probs(after, texts); return expect(p.length === 1 && p[0].startsWith(fx('BL~9')) && (!needle || p[0].includes(needle)), `紅並指名:${label}(實得 ${p[0]?.slice(0, 90) ?? '無'})`) }
   const green = (after, label, texts) => { const p = probs(after, texts); expect(p.length === 0, `綠:${label}(實得 ${p[0]?.slice(0, 90) ?? '無'})`) }
 
   red(move('BL~900', '排 0.1.0-beta.168(之後再做)'), '無理由往後移一版', '沒有「延後理由')
@@ -90,7 +90,16 @@ async function selftest() {
   green(move('BL~900', '排 0.1.0-beta.167(改字)'), '版本沒動')
   green(move('BL~900', '排 0.1.0-beta.168', 'done'), '做完(done)不算往後排')
   green(move('BL~904', '排 0.1.0-beta.170'), '原本未排的不算往後移')
-  const added = base(); added.items.push(mk('BL~905', '排 0.1.0-beta.170')); green(added, '新項不算')
+  const added = (order, extra) => { const d = base(); d.items.push(mk('BL~905', order, extra)); return d }
+  green(added('排 0.1.0-beta.170'), '新的未結項有「排 版號」')
+  green(added('不排', { status: 'done' }), '新項已做完不用排')
+  red(added('發現,不排版'), '新的未結項沒排版也沒理由(S2)', '新的未結項')
+  green(added('不排。延後理由(依賴):BL~901'), '新的未結項沒排版但帶合格依賴')
+  green(added('不排。延後理由(human-only):product-ui-ux-decision'), '新的未結項沒排版但帶 human-only scope')
+  // verifyQuote 可由 quotes 包接進來(P6):它說不是真的 → 即使子字串比對會過也紅
+  const realQuote = move('BL~900', `排 0.1.0-beta.168。延後理由(user 原話):「${Q}」(出處:session x)`)
+  expect(deferralProblems({ before: base(), after: realQuote, verifyQuote: () => false }).length === 1, '紅:verifyQuote 判不是真的(quotes 包的判準優先)')
+  expect(deferralProblems({ before: base(), after: realQuote, verifyQuote: () => true }).length === 0, '綠:verifyQuote 判是真的')
   // 真實正本:拿一項排在 N 的未結項往後移
   const pair = readPair({ base: 'HEAD' })
   if (pair.ok) {
@@ -100,17 +109,11 @@ async function selftest() {
     const p = deferralProblems({ before: pair.before, after })
     expect(p.length === 1 && p[0].startsWith(it.id), `紅:真實正本把 ${it.id} 往後移一格,點名該項`)
     expect(deferrals({ before: pair.before, after: pair.before }).length === 0, '綠:真實正本對自己 = 0 項')
-    // 整合路徑:merge-point applyDrafts
-    const { applyDrafts, repoInputs, dsVersion } = await import('./merge-point.mjs')
-    const inputs = repoInputs(ROOT)
-    const ver = dsVersion(ROOT)
-    const target = inputs.itemsDoc.items.find((i) => i.status !== 'done' && i.status !== 'dropped' && /排\s*0\.1\.0-beta\.\d+/.test(i.orderReason ?? ''))
-    const draft = (orderReason) => ({ backlog: [{ id: target.id, orderReason }] })
-    const apply = (raw) => applyDrafts({ version: ver, ...inputs, verifiedAt: '0000000', drafts: [{ pkg: 'syn', raw }] })
-    const moved = apply(draft(target.orderReason.replace(/(排\s*(?:在\s*)?(?:DS\s*)?0\.1\.0-beta\.)\d+/, '$1999')))
-    expect(moved.problems.some((q) => q.includes('排程往後移') && q.includes(target.id)), `紅:merge-point 套草稿把 ${target.id} 往後移(整合路徑有接上)`)
-    const okq = target.orderReason.replace(/(排\s*(?:在\s*)?(?:DS\s*)?0\.1\.0-beta\.)\d+/, '$1999') + '。延後理由(user 原話):「我不是說過了嗎但這句是假的」(出處:session 假的)'
-    expect(apply(draft(okq)).problems.some((q) => q.includes('假原話')), '紅:merge-point 路徑上假原話也紅')
+    // 真實正本加一個新的未結項(S2):沒排版 → 紅並點名;有「排 版號」→ 綠。合回點接線由 quotes 包做(本檔不改 merge-point.mjs)
+    const withNew = (orderReason) => { const d = structuredClone(pair.before); d.items.push({ id: ['BL', '998'].join('-'), title: '合成新項', status: 'open', orderReason }); return d }
+    const pn = deferralProblems({ before: pair.before, after: withNew('發現,不排版') })
+    expect(pn.length === 1 && pn[0].startsWith(['BL', '998'].join('-')), '紅:真實正本加一個沒排版的新項,點名該項')
+    expect(deferralProblems({ before: pair.before, after: withNew('排 0.1.0-beta.168') }).length === 0, '綠:真實正本加一個有排版的新項')
   } else expect(false, `真實正本讀不到:${pair.reason}`)
   if (fails.length) { console.error(`selftest FAIL:${fails.length} 項`); return 1 }
   console.log('selftest PASS')
