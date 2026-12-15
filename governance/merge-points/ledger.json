@@ -5896,6 +5896,155 @@
         "firstReadback": "failure",
         "rounds": null
       }
+    },
+    {
+      "id": "166-mp1",
+      "at": "2026-12-15T07:31:06.217Z",
+      "version": "0.1.0-beta.166",
+      "head": "fbe92b957441406e02fd4b6a04c1e35ece5b7aee",
+      "covers": [
+        "fbe92b957441406e02fd4b6a04c1e35ece5b7aee"
+      ],
+      "packages": [
+        {
+          "name": "goal-review",
+          "agents": [
+            "a51e40ef384c1b3da"
+          ],
+          "tokens": {
+            "input": 162,
+            "output": 127474,
+            "cacheRead": 22340355,
+            "cacheWrite": 397773,
+            "total": 22865764,
+            "fresh": 525409
+          },
+          "wallMinutes": 31.07,
+          "roles": {
+            "implement": 1,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 525409,
+              "total": 22865764
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 525409,
+            "readOnly": 0
+          },
+          "backlog": [],
+          "models": [
+            "claude-fable-5-2"
+          ],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "budget"
+          ],
+          "requiredFixes": 0
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 476,
+          "output": 169744,
+          "cacheRead": 100198342,
+          "cacheWrite": 592256,
+          "total": 100960818,
+          "fresh": 762476
+        },
+        "since": null,
+        "until": null,
+        "models": [
+          "claude-opus-5-5"
+        ],
+        "stops": {
+          "untagged": {
+            "blocks": 4,
+            "amended": 0,
+            "acted": 1,
+            "rewordOnly": 1,
+            "noReply": 2,
+            "fresh": 1564
+          },
+          "M13": {
+            "blocks": 1,
+            "amended": 0,
+            "acted": 0,
+            "rewordOnly": 1,
+            "noReply": 0,
+            "fresh": 2725
+          },
+          "M6": {
+            "blocks": 7,
+            "amended": 0,
+            "acted": 7,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 24683
+          }
+        }
+      },
+      "coordinatorAgents": [
+        "aca3079c7dc2e453e"
+      ],
+      "skills": [],
+      "contextCost": {
+        "calls": 325,
+        "toolCalls": 348,
+        "contextTokens": 124833666,
+        "over300kTokens": 36094490,
+        "subagentContextTokens": 24042592,
+        "fixedLoad": {
+          "at": "2026-12-15T06:43:39.925Z",
+          "files": [
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/CLAUDE.md",
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/AGENTS.md",
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/.claude/rules/work-process.md",
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/.claude/rules/meta-patterns.md",
+            "~/.claude/projects/-Users-chenqiren-Library-CloudStorage-GoogleDrive-qijenchen-gmail-com--------my-project/memory/MEMORY.md"
+          ],
+          "instructionsChars": 60833,
+          "instructionsCjk": 13669,
+          "skillListingChars": 29672,
+          "skillListingCjk": 484,
+          "estTokens": 55876
+        },
+        "hookContext": {
+          "count": 30,
+          "chars": 11230
+        },
+        "hookLatency": {
+          "calls": 9,
+          "p50Ms": 1824,
+          "p90Ms": 7660,
+          "byEvent": {
+            "PreToolUse": {
+              "calls": 8,
+              "p50Ms": 1385,
+              "p90Ms": 5536
+            },
+            "SessionStart": {
+              "calls": 1,
+              "p50Ms": 7660,
+              "p90Ms": 7660
+            }
+          }
+        }
+      },
+      "ci": {
+        "runId": "49486621687",
+        "firstReadback": "failure",
+        "rounds": null
+      }
     }
   ]
 }

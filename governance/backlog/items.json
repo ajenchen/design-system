@@ -10040,9 +10040,11 @@
         "價值閘由只記改 ③(協調者 2026-12-11):suggestion 寫「162 開工第一批」與只記自相矛盾;它填的是目標「做出來的東西是對的」Q2(靠 AI 稽核的 5 類沒有執行證據)與「自己會改進」I1,兩個組成目前零手段(tmp/wip-2026-11-25-backup/notes/b162/reports/goal-measures-audit.md §3.1)。目標原話見 BL-341 evidence(user 2026-12-06)。本版由協調者做,收尾前",
         "2026-12-13 協調者:/scan-similar-bugs 這條分支已有 Similar-Bugs-Scan 紀錄(release:status ⓘ);/governance-health 跑完(遙測沒開 → 觸發次數與趨勢量不到、不提名退場 / 升級;死引用 0、技能死連結 0;判準化佔比 PURE-JUDGMENT 25 / 89;外部參考 5 份抓到 4 份)並記執行紀錄;/canonical-reviewer 跑完並記執行紀錄 —— 同一家 provider 審同一家 provider 寫的,結論標 REVIEW-BLOCKED、不算獨立審查;它抓到的 governance:check 產物過時(會讓 CI 紅)與帳本 do 拿掉變數名兩條已在本版修,另兩條既有問題記 BL-466 / BL-467。剩 /design-system-audit 量不到(深度稽核證據不跟 clone 走)",
         "2026-12-13 協調者:第 (4) 點照技能判 —— design-system-audit SKILL.md「機械觸發」寫「最後一次 deep audit 證據超過 90 天;讀不到證據標量不到」,證據住 <git 目錄>/governance-runtime/evidence/deep-audit、不跟 clone 走,這台機器沒有 → 量不到、算不出是否到期(scripts/lib/defense-health.mjs dueAiSkills);deep audit 屬 Tier 3、不是 user 看得到的錯 / CI 紅 / user 要求,本版不開,鍵 defense-health/unmeasured/design-system-audit 留本項點名。(1) 掃描已有紀錄,鍵 defense-health/skill-due/scan-similar-bugs 照 suggestion 移掉;/canonical-reviewer 在 173a2b158 的兩個治理檔(只換雜湊)後再跑一次並記執行紀錄",
-        "2026-12-13 協調者:/canonical-reviewer 改由不同 provider(Codex,唯讀、獨立 context,工作樹指紋前後相同)審 28120206c 與 173a2b158 —— 第一輪 REVIEW-BLOCKED(本機 shell 起不來、28120206c 還沒推);推上 57f54eb09 後第二輪 FINDINGS 1 項:28120206c 當下 governance/control-plane.lock.json:2217 的基線目錄摘要沒跟著更新,已由後續 6150ee6c2(governance:generate)修正、HEAD 一致;另判手改單一鍵與 --baseline-write 全掃等價(audit-a11y.mjs:79、:339;frozenListDue 量鍵數 795 → 795 不違反只准縮)、3 個新節點屬 color.spec.md:103 已定案的同一種對比債;173a2b158 兩個雜湊重算相符。審查原文:scratchpad cxreview/reply.md、cxreview2/reply.md(不跟 repo 走)。重記執行紀錄於 57f54eb09 之後"
+        "2026-12-13 協調者:/canonical-reviewer 改由不同 provider(Codex,唯讀、獨立 context,工作樹指紋前後相同)審 28120206c 與 173a2b158 —— 第一輪 REVIEW-BLOCKED(本機 shell 起不來、28120206c 還沒推);推上 57f54eb09 後第二輪 FINDINGS 1 項:28120206c 當下 governance/control-plane.lock.json:2217 的基線目錄摘要沒跟著更新,已由後續 6150ee6c2(governance:generate)修正、HEAD 一致;另判手改單一鍵與 --baseline-write 全掃等價(audit-a11y.mjs:79、:339;frozenListDue 量鍵數 795 → 795 不違反只准縮)、3 個新節點屬 color.spec.md:103 已定案的同一種對比債;173a2b158 兩個雜湊重算相符。審查原文:scratchpad cxreview/reply.md、cxreview2/reply.md(不跟 repo 走)。重記執行紀錄於 57f54eb09 之後",
+        "2026-12-15(0.1.0-beta.166 hotfix,分支 pkg/hotfix-166):release:status 在全新 clone 列 /governance-health 到期「本機沒有任何一次執行紀錄」;同一天 00:51:58Z 已在 0.1.0-beta.166 協調者的副本跑過(/private/tmp/claude-501/ds163/.git/governance-runtime/evidence/skill-runs/governance-health.json:{\"skill\":\"governance-health\",\"at\":\"2026-12-15T00:51:58.660Z\"})—— 執行紀錄只住各份 clone 的 git 目錄、換一份就讀不到,就是本項要解的那一半;不搬紀錄、不在 30 天內重跑。",
+        "defense-health/skill-due/governance-health"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "375164f8"
     },
     {
       "id": "BL-328",
@@ -10319,9 +10321,11 @@
         "defense-health/governance-share/0.1.0-beta.164",
         "2026-12-15 0.1.0-beta.165 發版前 release:status(d2ff2220):治理佔比量不到 —— 這一版 governance/merge-points/ledger.json 還沒有任何合回點紀錄(分支上 0.1.0-beta.163 那批 11 個合回 merge commit 沒記、165 的 hookperf 與 94e5eb09 以 cherry-pick 帶入沒有 merge commit,同 G-31)。紀錄只能由 scripts/tools/agent-token-readback.mjs --record 從協調者主 session 的對話紀錄寫,不補寫;本項照舊管治理佔比與上限,下一條是這一版的鍵。",
         "defense-health/unmeasured/governance-share/0.1.0-beta.165",
-        "2026-12-15 0.1.0-beta.165 合回點 165-mp1 記帳後重讀:鍵 defense-health/unmeasured/governance-share/0.1.0-beta.165 仍在(本項已點名):治理佔比量不到,因為 mirrorfix 一包的花費分類讀不到;ledger caps 0.1.0-beta.165 兩個值都是 null(協調者照實寫「開工時沒寫計畫值」),版預算總量與其餘佔比都量不到。下一版開工前先寫 caps 計畫值。"
+        "2026-12-15 0.1.0-beta.165 合回點 165-mp1 記帳後重讀:鍵 defense-health/unmeasured/governance-share/0.1.0-beta.165 仍在(本項已點名):治理佔比量不到,因為 mirrorfix 一包的花費分類讀不到;ledger caps 0.1.0-beta.165 兩個值都是 null(協調者照實寫「開工時沒寫計畫值」),版預算總量與其餘佔比都量不到。下一版開工前先寫 caps 計畫值。",
+        "2026-12-15 0.1.0-beta.166(hotfix,BL-544)合回點 166-mp1 記帳後:鍵 defense-health/governance-share/0.1.0-beta.166 —— 「不是 user 點名的治理」讀成 100%,超過計畫 16.4%。實況:這一版唯一的合回點包是每版一次的目標覆蓋核對(goal-review,派工不帶 BL 編號,一律算「其餘」);BL-544 本身(user 交代的 hotfix)由協調這一版的 session 自己實作,協調者的花費照 checkLedger 規則也算「其餘」,讀數分不出這一份 —— 與 163 / 164 兩個 hotfix 同一型(本項已點名 0.1.0-beta.163 / 164 的鍵)。",
+        "defense-health/governance-share/0.1.0-beta.166"
       ],
-      "verifiedAt": "17543fe99",
+      "verifiedAt": "375164f8",
       "parts": [
         {
           "oldId": "BL-338-1",
@@ -20318,7 +20322,8 @@
       "status": "open",
       "rootCause": "review-nonblocking-findings-and-version-plan-outside-backlog",
       "goalLink": {
-        "none": "審查報告非必修發現與版本計畫沒有進待辦正本的流程缺口;目標缺口表 no-miss 塊管的是 user 原話逐句,不管審查報告的發現與版本計畫,對不到現有組成(這一版的目標覆蓋核對同時在改缺口表,由它判要不要加組成)"
+        "block": "no-miss",
+        "component": "miss-handoff"
       },
       "order": 90,
       "orderReason": "排 0.1.0-beta.166(檢查的檢查整包;表格版改為 167)。原因:你 2026-12-15 說「確保待辦和版本內容整理乾淨」:這一版審查報告的非必修發現有 7 件只寫在散文、版本計畫只寫在交接檔",
@@ -20333,7 +20338,8 @@
       ],
       "evidence": [
         "2026-12-15 協調者自查:0.1.0-beta.165 審查與核對報告裡說要記追蹤的 7 件沒有進待辦正本(本次補記:public-surface 本機假紅、M10 rg -uu、主資料夾設定被鎖、BL-526 的 BL-499 補量、165 非必修追蹤項的 upcompat 兩條、BL-508 排 166);版本計畫(166 檢查的檢查、167 表格版)只寫在交接檔 NEXT-SESSION-165.md,這次才寫進各項 orderReason / evidence。",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "2026-12-15 0.1.0-beta.166 每版目標覆蓋核對(claude-fable-5-2,commit 9687ef80,合回 fbe92b95)接手本項的判斷:goal-coverage.json 在 no-miss 加組成 miss-handoff(引文取自本項 source[0])與缺口 G-32(接手本項),goalLink 改指 no-miss / miss-handoff。G-32 的讀數另記一件同類的事:hotfix 佔用 0.1.0-beta.166 之後,16 項未結待辦仍寫「排 0.1.0-beta.166」(其中本項、BL-525、BL-526 印在 user-view.md);改排程文字由 166 批次協調者在合回 main 時一起做(notes/b163/hotfix-goalcov-handoff-to-167.md),本項其餘不變。"
       ],
       "quoteCoverage": [
         {
@@ -20343,7 +20349,7 @@
           "reason": "本項 suggestion 1、2;這一版已先把 166 / 167 版本計畫寫進各項 orderReason / evidence、補記 7 件"
         }
       ],
-      "verifiedAt": "17543fe99"
+      "verifiedAt": "375164f8"
     },
     {
       "id": "BL-538",
@@ -20412,7 +20418,8 @@
         "回報:workspace 發版 run 49469803608(@qijenchen/app-examples 0.3.3)兩格 https-auth / http-closed 的 init、setup:all、治理檢查、typecheck、lint、build、Storybook(https-auth 另有 audit:a11y)全過,只紅在 ③「鎖檔沒有 node_modules/@qijenchen/app-examples」與 ④「鎖檔有 431 筆 resolved 不在鏡像網址底下」;兩支檔被產品 governance/lock.json 鎖住、發版閘 GOV-NPM-PUBLISH-001 不能繞,產品端補不了。TT 在 workspace PR #125 留言(2026-12-15T06:07:01Z):同一個 0.3.3 打包檔套上修法後兩格 exit 0。",
         "查證(v0.1.0-beta.165 = 375164f8):scripts/lib/registry-install-verification.mjs:463 `if (!entry.resolved.startsWith(registry))` 比字面網址;scripts/lib/registry-install-runner.mjs:704 `if (!entry) { if (item.required) cell.fail(…鎖檔沒有 node_modules/…)`,產品的 required = init 套件(:1137);:714 設計系統 tarball 路徑也從字面網址切出。",
         "根因(M12 三問 / M37):要保證的是「候選經這個 registry 送出」「每一筆都經這個 registry 下載」;判斷式拿的是「init 套件在建出 repo 的鎖檔」「鎖檔字面網址在鏡像底下」—— 被驗的是設計系統範本時兩者剛好一起成立(範本依賴 init 套件、鎖檔在鏡像後面新建),產品(init 只複製檔案、附在官方網路建的鎖檔)就分開。npm 行為以原始碼與實跑確認:npm 11 @npmcli/arborist reify.js #registryResolved(replace-registry-host 預設 npmjs → registry.npmjs.org);libnpmexec 把 npm exec 的套件裝在 <快取>/_npx/<雜湊>/ 並寫 package-lock.json;2026-12-15 本機 npm 11.9.0 對 fake-npm-mirror 實跑兩項都成立。",
-        "修法與回歸案例:pkg/hotfix-166 —— registryDownloadPath / candidateLockRole / npxInstalledEntry(純函式 + 判定表)、assertLockThroughRegistry 匯出給 scripts/tests/lib/test-registry-install-verification.mjs 以設計系統與產品兩種角色的夾具兩面跑(ci.yml 已跑這支)。改前對照:0.1.0-beta.165 的 scripts/lib 只加 export 跑同一批產品角色案例 → 3 題紅、訊息與 run 49469803608 相同,設計系統角色綠;改後 19/19 綠。"
+        "修法與回歸案例:pkg/hotfix-166 —— registryDownloadPath / candidateLockRole / npxInstalledEntry(純函式 + 判定表)、assertLockThroughRegistry 匯出給 scripts/tests/lib/test-registry-install-verification.mjs 以設計系統與產品兩種角色的夾具兩面跑(ci.yml 已跑這支)。改前對照:0.1.0-beta.165 的 scripts/lib 只加 export 跑同一批產品角色案例 → 3 題紅、訊息與 run 49469803608 相同,設計系統角色綠;改後 19/19 綠。",
+        "擁有者要求 (a) 的候選驗證(2026-12-15,TT 回報):PR #200 CI run 49481062699 的 release-candidate(artifact 16851642919,zip sha256 6c88bcb0…e1e4f;design-system tgz sha512 ceb1c378…abe99,三支 scripts 的 sha256 648ac5cc… / de509c52… / 4adfbf35… 由 TT 逐一核對相符)蓋進 workspace scripts/ 副本,對 app-examples 0.3.3 打包檔(sha512-MZ9RDHI6…ISCzCiA==,run 49469803608 那份)跑 --round=fresh 兩格:http-closed 結束碼 0(green,20 項 0 失敗,封閉項目 1 / 2 / 3 / 5 過;④ 431 筆逐筆:315 筆經這個 registry 下載、431 筆鎖檔記官方網址由 npm 改向、116 筆是沒裝的 optional;③ app-examples 只用來建 repo、候選由鏡像從本機送出),https-auth 結束碼 0(green,13 項 0 失敗,audit:a11y exit 0,對照組 anonymous-401 / h1 / h2 / h3 / c / a / d 照預期紅;③ ④ 同上)。"
       ],
       "verifiedAt": "375164f8",
       "verifyCmd": "node --test scripts/tests/lib/test-registry-install-verification.mjs"
