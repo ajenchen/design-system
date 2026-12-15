@@ -92,6 +92,30 @@
         "properties": { "from": { "type": "string", "minLength": 3 }, "to": { "type": "string", "minLength": 8 } }
       }
     },
+    "goalRowReplace": {
+      "description": "目標句整列取代(goal-coverage.json goals 裡既有的列,以 id 對;只用在出處 / 也出自要指到這份草稿才登記的原話時 —— 分支上指不到還沒登記的 source)。合回點就地換那一行,再跑 goalCoverageProblems 同一套判定(逐字、塊接、原話判了 G 就要列在那一列);形狀照 infra/governance/schemas/goal-coverage.schema.json 的 goal",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "from", "text", "verdict", "reason", "basis"],
+        "properties": { "id": { "type": "string", "pattern": "^G[1-9][0-9]*$" } }
+      }
+    },
+    "blockQuotesReplace": {
+      "description": "塊引文整組取代(goal-coverage.json blocks[].quotes,以 block id 對):目標句整列取代後,引那一句的塊要跟著換成新句子的逐字片段時用",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["block", "quotes"],
+        "properties": {
+          "block": { "type": "string", "minLength": 2 },
+          "quotes": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["goal", "text"], "properties": { "goal": { "type": "string", "pattern": "^G[1-9][0-9]*$" }, "text": { "type": "string", "minLength": 2 } } } }
+        }
+      }
+    },
     "nonTaskPrompts": {
       "description": "協調者判定不是任務的 user 訊息(BL-314 第 3 列):合回時加進 governance/backlog/items.json 的 nonTaskPrompts(同 session 同原句不重加)。每筆 session(8 碼起頭)、quote(user 訊息逐字,可只取其中一段)、reason;at 選填。merge-point --apply 對 manifest sessions 指名的紀錄,沒登記也沒標在這裡的 user 訊息 → 不收",
       "type": "array",

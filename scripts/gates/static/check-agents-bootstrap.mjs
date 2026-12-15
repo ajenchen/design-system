@@ -226,8 +226,9 @@ try {
 // 五步表、1.5 發版同意(含 user 原話)、公開入口、禁止清單逐字搬到 skills/standard-release/SKILL.md(用到才讀;合併前缺同意收據由 release:auto 機械擋)。
 // A1 鏈 32,699 → 30,181 / 32,768。實量表與其餘段落「先量再判」在出處檔。
 // 2026-12-15 合回點:tokens(BL-496 −2,527)、govdocs(v16 +470)、relflow(v17 +384)都合進 pkg/b166 後實量 79,803,釘回實量。
-// @value-source: governance/planning/2026-12-15-work-process-evidence-v17.md 「**合回點(0.1.0-beta.167 pkg/b166,relflow 合進已含 tokens、govdocs 的整合分支後)開場固定載入上限 = 79803 bytes**:本包 v17 的增量疊在 79,419(tokens BL-496 搬段 + govdocs v16)之上後 A6 實量;照 A6 慣例釘回實量、不留空位。之後再合進改到開場檔的包(placement、quotes)要再量。」
-const OPENING_FILES_MAX_BYTES = 79_803
+// 2026-12-15 quotes 包(0.1.0-beta.167 v18)合進 9cc61f02 後實量 79,803 → 80,814(+1,011;work-process.md 第 1、2、6 點與合回點,細節改指向 schema 與 merge-point 檔頭),釘回實量。
+// @value-source: governance/planning/2026-12-15-work-process-evidence-v18.md 「**quotes 包合進 pkg/b166 9cc61f02 後開場固定載入上限 = 80814 bytes**」
+const OPENING_FILES_MAX_BYTES = 80_814
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
   ? fs.readdirSync(RULES_DIR).filter((name) => name.endsWith('.md')).sort().filter((name) => {

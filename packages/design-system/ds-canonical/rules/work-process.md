@@ -11,7 +11,7 @@
 
 ## 每一包
 
-1. **實作**:一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)與 repo 規則實作,依 `rules/self-verify.md` 自驗後 commit;檢查照「本機檢查」,回報附每支的 commit、指令、結束碼。規則落地若改變 user 已定過的畫面(決策紀錄 / 規格出處有 user 原話),停下回報,不得自行接受;user 沒要求的不動。交件草稿另填三欄(形狀 `scripts/schemas/shared-drafts.schema.json`,`merge-point.mjs --check-draft` 驗):`goalAlignment` —— `governance/backlog/goal-coverage.json` goals[] 現行每一句一列,判滿足 / 部分 / 違反 / 不適用,附錨點(檔 + 逐字句)或一句理由,判部分或違反的列指到一個新項或既有 BL;`consumerImpact` —— 改到會發布給使用端的檔(`packages/design-system/package.json` 的 files 欄)時逐檔寫有 GitHub / 沒 GitHub / 只連得到 npm 的使用端行為有沒有變(會不會壞)、怎麼驗證;`basis` —— 主要設計決策的依據 a(≥ 3 個一手來源)/ b(DS 既有正本錨點)/ c(AI 推導,指到補來源的項)。
+1. **實作**:一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)與 repo 規則實作,依 `rules/self-verify.md` 自驗後 commit;檢查照「本機檢查」,回報附每支的 commit、指令、結束碼。規則落地若改變 user 已定過的畫面(決策紀錄 / 規格出處有 user 原話),停下回報,不得自行接受;user 沒要求的不動。交件草稿另填三欄 `goalAlignment` / `consumerImpact` / `basis`(各欄怎麼填只寫在 `scripts/schemas/shared-drafts.schema.json`,`merge-point.mjs --check-draft` 驗)。
 2. **審查(規格核對)**:一位沒參與實作的審查者只做兩件事 ——
    - 規格逐項判「做到 / 漏做 / 做錯 / 做多」,每項附 檔:行;基準同第 1 點,user 類的報告第一張表 = 逐句覆蓋表逐列判定,協調者寫回 `review`(`governance/backlog/README.md` 第 11 條);同時逐列判草稿的 `goalAlignment` / `consumerImpact` / `basis`(同意 / 不同意 + 檔:行)。
    - 跑改到的檔在 CI 對應的檢查,附指令與結果;實作者同一個 commit 有紀錄的引用、不重跑,只跑缺紀錄、commit 不符、與自己判「做錯」有關的。
@@ -20,7 +20,7 @@
 3. **必修只限四種**:規格必做項漏做或做錯 / 會讓 CI 紅 / 內容不實 / 改壞既有東西。
 4. **有必修**:修一次 → 再驗一次(只看修正、只跑修正改到的檢查)。之後只有價值閘才再修:user 看得到的錯、CI 紅、user 要求。
 5. **規格內列的項目一律要做**。第 3 點的必修限制只管審查新冒出的發現,不是刪減規格的理由。
-6. **非必修發現**以合回草稿交件,並標明價值閘判定(修或不修、依據哪一條);報告標「記追蹤」的每條寫草稿裡的編號(`merge-point.mjs --check-draft --report` 逐行對)。DS repo 專用;使用端記進待辦一列。這是價值閘的判定結果,不是把該做的事往後推;必修不得延後。新項要寫排程(`orderReason`「排 <版號>」或合格的延後理由),並先查同族:與未結項或其他草稿新項碰到同一批檔的,寫 `familyOf`(同族還沒有號碼時寫別包草稿的 `<包名>:BL-NEW-<n>`)或 `notFamily: 理由`。
+6. **非必修發現**以合回草稿交件,並標明價值閘判定(修或不修、依據哪一條);報告標「記追蹤」的每條寫草稿裡的編號(`merge-point.mjs --check-draft --report` 逐行對)。DS repo 專用;使用端記進待辦一列。這是價值閘的判定結果,不是把該做的事往後推;必修不得延後。新項要寫排程,並先查同族(`orderReason` / `familyOf` / `notFamily`,判法見 `merge-point.mjs` 檔頭)。
 7. 不另建流程工具(`scripts/gates/static/ci-steps-for-changes.mjs`、`scripts/gates/static/merge-point.mjs` 除外)、不另加審查輪數。
 8. 改到範例(`*.stories.tsx`)時,第 1 點實作與第 2 點規格核對都照 `rules/story-rules.md`「範例最高準則」與「Technical probe visibility」核對:只服務自動量測的 story 標 `test-only`,不做成給讀者看的範例。
 
@@ -40,11 +40,11 @@
 
 發版說明的登記照 `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」。
 
-各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿;交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。例外只有一種:本包搬動了被引用的段落,同一個 commit 一併更新待辦正本裡指向它的落地處(覆蓋表已落地那一列的 at / anchor;`merge-point.mjs --apply-landing` 只套這一種),其餘欄位照舊只交草稿 —— 交件與合回比對這一包的差異,分得出這一種,其餘直接改正本 → 紅。
+各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿;交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。例外只有一種:本包搬動被引用的段落時,同一個 commit 更新正本裡指向它的落地處(只限覆蓋表已落地列的 at / anchor,`--apply-landing`);其餘直接改正本 → 紅。
 
 每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果(怎麼記、住哪、誰讀、何時停:`scripts/tools/agent-token-readback.mjs` 檔頭)。這是「迭代」要附的證據來源。
 
-每個合回點把各包草稿的 `goalAlignment` 彙成一張包 × 目標表(`merge-point.mjs --apply` 印出並寫進 `governance/merge-points/ledger.json` 的 alignments);同一個目標兩包以上指到不同項的,先收成一份再合回。
+每個合回點把各包草稿的 `goalAlignment` 彙成一張包 × 目標表(`--apply` 印出並寫進合回點帳本);同一個目標兩包以上指到不同項的,先收成一份再合回。
 
 每版推最後一輪前做一次目標覆蓋核對:由沒參與這一版規劃的模型(現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`),從同檔 goals[] 的全部目標句往下重拆(包 × 目標表是輸入之一,不取代重拆),固定回答三題 ——(A)這一版有沒有機制接手了原本由 AI 或人寫的產出,那份產出的規則逐句點過了沒;(B)哪幾支檢查還在判回覆用字、誤擋多少;(C)哪幾道檢查連續沒抓到真問題或誤擋過半、治理佔了多少。另逐塊比組成欄(`components`)與規劃原句,找掉了與沒手段的組成,最大的排第一。結果寫回同檔的 `review` 與 `gaps`。沒有這一版的紀錄 → `release:auto` 合併前停(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)。這是每版一次的核對,不是第 7 點說的每包審查輪數。
 
@@ -87,4 +87,4 @@ v4:本機照 CI 跑一輪機器 294 分,CI 同一套 20 分 58 秒;9 條紅只�
 | v15 | 2026-12-11 | 目標覆蓋核對逐塊比組成欄 | `governance/planning/2026-12-11-work-process-evidence-v15.md` |
 | v16 | 2026-12-15 | 非必修發現進草稿;版本計畫只住正本 | `governance/planning/2026-12-15-work-process-evidence-v16.md` |
 | v17 | 2026-12-15 | 合回點:合併前全套的判定只引 ci-full-suite.mjs(相對 main 依改動選 job) | `governance/planning/2026-12-15-work-process-evidence-v17.md` |
-| v18 | 2026-12-15 | 每一包:草稿三欄、核對逐列判、新項排程與同族;合回點:包 × 目標表、搬段落的落地處例外 | `governance/planning/2026-12-15-work-process-evidence-v18.md` |
+| v18 | 2026-12-15 | 草稿三欄、新項排程與同族;包 × 目標表、搬段落例外 | `governance/planning/2026-12-15-work-process-evidence-v18.md` |

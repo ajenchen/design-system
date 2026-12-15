@@ -10,8 +10,10 @@
 //     呼叫端(merge-point --apply)要協調者寫理由才放行,照印出來(M37 第八種形狀:沒看到 ≠ 沒發生)。
 //   - 對話紀錄裡有這段字、但出現在 AI 的回覆、工具輸出、子代理派工單、hook 回饋或背景通知 → 不算(那些不是 user 打的字);
 //     出現在別的 session / 代理轉進來的訊息 → 「轉述」(relayed):跟轉述一字不差,但不證明 user 這樣說過,登記時 ref 要寫明是轉述。
-//     user 訊息只認:type user、不是 isMeta、不是 isSidechain(子代理紀錄裡的「user」是協調者的派工單)、不是 isCompactSummary(壓縮摘要)、內容是文字(不是 tool_result)、
-//     有 origin 時 origin.kind = human;再經 release-consent-language.mjs 的 userVoiceOfPrompt 剝掉通知 / 跨 session 訊息框
+//     user 訊息只認 approval-evidence.mjs 的 userVoiceText(發版同意與核准閘同一支,M17):role=user 的文字訊息(不是 isMeta、不是工具結果),
+//     加上 AI 忙時 user 送來、記成 type attachment / queued_command(commandMode prompt、origin.kind human)的那一則(BL-274(4);
+//     0.1.0-beta.167 ad1ba21e 有 5 則,原本整則讀不到);另外不是 isSidechain(子代理紀錄裡的「user」是協調者的派工單)、不是 isCompactSummary(壓縮摘要)、
+//     整則是文字(不是 tool_result)、有 origin 時 origin.kind = human;再經 release-consent-language.mjs 的 userVoiceOfPrompt 剝掉通知 / 跨 session 訊息框
 //    (框的清單住 infra/governance/release-workflow.json nonUserFrames / nonUserPreambles,與發版同意同一份)。
 //   - 逐字 = 拿掉空白之後子字串相同(⏎ 是正本寫換行的記號,也當空白)。標點、全半形、語氣詞都要一樣;刪節號不當萬用字元
 //    (原話不准刪節,刪節過的就不是逐字)。不到 QUOTE_MIN_CHARS 字的原話要整則訊息相等(短句會是很多則長訊息的子字串)。
@@ -26,6 +28,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { loadConsentPolicy, userVoiceOfPrompt } from './release-consent-language.mjs'
+import { userVoiceText } from '../../packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs'
 
 /** 比對用:⏎ 與所有空白拿掉。 */
 export const quoteKey = (text) => String(text ?? '').replace(/⏎/g, '').replace(/\s+/gu, '')
@@ -78,22 +81,30 @@ export function findSessionTranscripts(sessionIds, roots = transcriptRoots()) {
  */
 export function humanPromptsOfTranscript(text, policy = loadConsentPolicy()) {
   const prompts = []
+  // 整則都是文字才收(tool_result 混在裡面的不是 user 打的字);字串 = 一則文字
+  const plainText = (content) => (typeof content === 'string' ? content
+    : Array.isArray(content) && content.length && content.every((block) => block?.type === 'text') ? content.map((block) => block.text).join('\n') : null)
   for (const line of String(text).split('\n')) {
     if (!line.startsWith('{')) continue
     let entry
     try { entry = JSON.parse(line) } catch { continue }
     // isCompactSummary:對話壓縮後的摘要以 user 身分寫進紀錄,是 AI 寫的、只給紀錄看 —— 不是 user 打的字,也不是轉述(摘要裡重述的原話不算對過)
-    if (entry.type !== 'user' || entry.isSidechain || entry.isCompactSummary) continue
-    const content = entry.message?.content
-    const raw = typeof content === 'string' ? content
-      : Array.isArray(content) && content.every((block) => block?.type === 'text') ? content.map((block) => block.text).join('\n') : null
-    if (raw === null) continue
+    if (entry.isSidechain || entry.isCompactSummary) continue
+    // AI 忙時送進來的訊息記成 attachment / queued_command(判定住 userVoiceText;這裡只分出轉述)
+    const queued = entry.type === 'attachment' && entry.attachment?.type === 'queued_command' && entry.attachment.commandMode === 'prompt' ? entry.attachment : null
+    if (entry.type !== 'user' && !queued) continue
     const at = entry.timestamp ?? ''
-    if (entry.origin?.kind === 'peer') { prompts.push({ at, kind: 'relayed', text: raw }); continue }
-    if (entry.isMeta || (entry.origin && entry.origin.kind !== 'human')) continue
-    const voice = userVoiceOfPrompt(raw, policy)
+    const origin = queued ? queued.origin : entry.origin
+    const raw = plainText(queued ? queued.prompt : entry.message?.content)
+    if (raw === null) continue
+    // 別的 session / 代理轉進來的(origin peer):不論是 role=user 還是排隊進來的,都只算轉述
+    if (origin?.kind === 'peer') { prompts.push({ at, kind: 'relayed', text: raw }); continue }
+    if (entry.type === 'user' && entry.origin && entry.origin.kind !== 'human') continue
+    const said = userVoiceText(entry)
+    if (!said) continue
+    const voice = userVoiceOfPrompt(said, policy)
     if (voice) prompts.push({ at, kind: 'user', text: voice })
-    if (voice !== raw.trim()) prompts.push({ at, kind: 'relayed', text: raw })
+    if (voice !== said.trim()) prompts.push({ at, kind: 'relayed', text: said })
   }
   return prompts
 }
