@@ -8,7 +8,7 @@ import { classifyConsentPrompt, userVoiceOfPrompt } from '../lib/release-consent
 import { nextConsumerVersion, withdrawnRelease, withdrawnReleaseMessage } from '../lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from '../lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
-import { classifyFullSuite, expectedCiJobNames, runIsFullSuiteGreen } from '../lib/ci-full-suite.mjs'
+import { classifyFullSuite, expectedCiJobNames, readBaseCiEvidence as readBaseCiEvidenceVia, runIsFullSuiteGreen, skippableJobs } from '../lib/ci-full-suite.mjs'
 import { fullOutputRequested, summarizeReleaseReport, writeFullOutput } from '../lib/output-summary.mjs'
 import { DEFENSE_MERGE_STOP, adapterFailureGitDir, defenseMergeStop, mainFolderGitDir, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readLocalHookLatency, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage, readJobPages } from '../lib/defense-health.mjs'
 import { createRequire } from 'node:module'
@@ -911,10 +911,10 @@ export function validateReleaseWorkflow(workflow) {
     workflow.steps.find(step => step.id === 'readback')?.completion?.includes('session-project-folder-synced'),
     'readback must require session-project-folder-synced(the session project folder is synced to the published commit)',
   )
-  // BL-340:pr-checks 的完成條件含 exact head 全套綠(PR CI 依改動選 job 之後,「必過的 Verify 綠」不再等於全套);執行面是 fullSuiteStepStatus
+  // BL-340:pr-checks 的完成條件含 exact head 過「合併前全套」(怎樣算過只住 scripts/lib/ci-full-suite.mjs,本檔不重述;PR CI 依改動選 job 之後,「必過的 Verify 綠」不再等於全套);執行面是 fullSuiteStepStatus
   invariant(
     workflow.steps.find(step => step.id === 'pr-checks')?.completion?.includes('exact-head-full-ci-green'),
-    'pr-checks must require exact-head-full-ci-green(merge needs one full-suite CI run green on the exact PR head)',
+    'pr-checks must require exact-head-full-ci-green(merge needs the exact PR head to pass the pre-merge full suite as judged by scripts/lib/ci-full-suite.mjs)',
   )
   invariant(workflow.legacyMechanisms.every(item => item.standardRelease === 'non-blocking' || item.standardRelease === 'retired'), 'legacy mechanisms must not block standard release')
   // BL-486:release-source/ 是 Release 發版當下建的自動化分支(Recover 補建 Release 靠它);沒登記 = 清理流程與 PR 守衛都看不到它
@@ -1603,7 +1603,8 @@ export function ghShim(args, { allowFailure = false, input = null, transport = c
     }
     return { ok: true, stdout: JSON.parse(response.text).html_url, stderr: '' }
   }
-  // BL-340:合併前 exact head 沒有全套綠時,release:auto 用「草稿 → 正式」觸發 ci.yml 的 ready_for_review(正式 PR 一律全套)。
+  // BL-340:合併前 exact head 沒有合併前那一輪綠時,release:auto 用「草稿 → 正式」觸發 ci.yml 的 ready_for_review(正式 PR = 合併前那一輪:
+  // 0.1.0-beta.167 起相對 main 依改動選 job,CI 設定改了 / 分類不到 → 全套;scripts/gates/static/ci-steps-for-changes.mjs ciScopeInputs)。
   // `gh pr ready <n> [--undo]`:已經是目標狀態就不動(冪等);轉完讀回 isDraft 對不上 = 失敗。
   if (args[0] === 'pr' && args[1] === 'ready') {
     const repository = flagValue(args, '--repo')
@@ -1731,6 +1732,10 @@ export function guardingCiRuns(runs, ciWorkflowFile) {
  * 讀不到任何一樣 = unreadable(不當成綠、也不當成沒有)。transport / readCiWorkflow 只給測試注入。
  */
 export function readFullSuiteState(repository, headSha, ciWorkflowFile, {
+  // BL-NEW-4 附加(0.1.0-beta.167):給了 mainSha 才照「相對 main 的改動」判(合併前那一輪);沒給 = 照舊要全套(最嚴)
+  mainSha = null,
+  selectPreMerge = (head, main) => readPreMergeSelection(head, main),
+  readBase = (sha) => readBaseCiEvidence(repository, sha, ciWorkflowFile, { transport }),
   transport = curlGitHub,
   // release-workflow.json 的 automation.ciWorkflow.file 只寫檔名(ci.yml),本機讀要接 .github/workflows/(同檔 `cronAddedOnDefaultBranch` 的寫法)。
   // 2026-12-10(0.1.0-beta.162 合回點 2):原本 git show <sha>:ci.yml 永遠讀不到,release:status 的 pr-checks 一直停在 full-suite-unreadable
@@ -1743,6 +1748,19 @@ export function readFullSuiteState(repository, headSha, ciWorkflowFile, {
   let expected
   try { expected = expectedCiJobNames(parseYaml(source.stdout)) } catch (error) { return unreadable(`${ciWorkflowFile} 解析失敗:${error.message}`) }
   if (!expected.names) return unreadable(`展不開 ${ciWorkflowFile} 的 job 名:${expected.why}`)
+  // 合併前那一輪可以不跑哪些 job:同一份選法(ci-steps-for-changes.mjs --scope --pre-merge)對「這個 head 相對 main 的改動」重算一次,
+  // 不信那一輪自己報的(M37:判定直接比「改到的檔 → 需要的 job」集合,不拿 job 名字或數量當全套的代理)。讀不出 → unreadable(不猜)
+  let skippable = null
+  let base = null
+  if (mainSha) {
+    const selection = selectPreMerge(headSha, mainSha)
+    if (!selection?.ok) return unreadable(`判不出這個 head 相對 main 要跑哪些 job(${selection?.detail ?? '沒有結果'})`)
+    if (selection.mode === 'pre-merge') {
+      skippable = skippableJobs(expected, Object.keys(selection.skip ?? {}))
+      if (!skippable) return unreadable(`選法點名略過的 job 在 ${ciWorkflowFile} 對不上名字(${Object.keys(selection.skip ?? {}).slice(0, 3).join(', ')})`)
+      base = readBase(selection.baseSha)
+    } else if (selection.mode !== 'full') return unreadable(`選法回的 mode「${selection.mode}」不是 full / pre-merge`)
+  }
   const response = transport('GET', `repos/${repository}/actions/runs?head_sha=${headSha}&event=pull_request&per_page=100`)
   if (!response.ok) return unreadable(`讀不到這個 head 的 run 清單(HTTP ${response.code})`)
   let runs
@@ -1765,9 +1783,38 @@ export function readFullSuiteState(repository, headSha, ciWorkflowFile, {
       if (jobs.length >= (body.total_count ?? 0) || !body.jobs.length) break
     }
     jobsByRun[candidate.id] = readable ? jobs : null
-    if (readable && runIsFullSuiteGreen({ run: candidate, jobs, headSha, expectedNames: expected.names, gatingNames: expected.gating }).full) break
+    if (readable && runIsFullSuiteGreen({ run: candidate, jobs, headSha, expectedNames: expected.names, gatingNames: expected.gating, skippable }).full) break
   }
-  return classifyFullSuite({ headSha, runs, jobsByRun, expectedNames: expected.names, gatingNames: expected.gating, ciWorkflowFile })
+  return classifyFullSuite({ headSha, runs, jobsByRun, expectedNames: expected.names, gatingNames: expected.gating, ciWorkflowFile, skippable, base })
+}
+
+/**
+ * BL-NEW-4 附加:這個 head 相對 main 的改動,合併前那一輪要跑哪些 job(選法只有一份:ci-steps-for-changes.mjs --scope --pre-merge;
+ * 不 import —— 那支載入時讀 package.json,發版自我稽核的假專案沒有,見 scripts/lib/ci-job-names.mjs 檔頭)。
+ * 比較基準 = git merge-base <main> <head>(本機;這個 PR 在 main 上的全部改動,同 CI 正式 PR 那一輪的 diff(main, 合併 commit))。
+ * 選法讀工作樹的 ci.yml 與腳本:本機 HEAD 不是這個 head、或追蹤中的檔有未提交改動 → 讀不出(不拿別份內容判)。
+ * 回 { ok, mode, skip, baseSha, detail }。
+ */
+export function readPreMergeSelection(headSha, mainSha, { git = (args) => run('git', args, { allowFailure: true }), scope = (args) => run(process.execPath, ['scripts/gates/static/ci-steps-for-changes.mjs', ...args], { allowFailure: true }) } = {}) {
+  const fail = (detail) => ({ ok: false, mode: null, skip: null, baseSha: null, detail })
+  const head = git(['rev-parse', 'HEAD^{commit}'])
+  if (!head.ok || head.stdout !== headSha) return fail(`本機 HEAD(${head.stdout.slice(0, 12) || '讀不到'})不是 ${String(headSha).slice(0, 12)} —— 選法讀工作樹,換到那個 head 再跑`)
+  if (!git(['diff', '--quiet', 'HEAD']).ok) return fail('追蹤中的檔有未提交的改動 —— 選法讀工作樹,提交或收起後再跑')
+  const mergeBase = git(['merge-base', String(mainSha), headSha])
+  if (!mergeBase.ok || !/^[0-9a-f]{40}$/.test(mergeBase.stdout)) return fail(`本機算不出 main ${String(mainSha).slice(0, 12)} 與 head 的共同祖先(git fetch origin 之後重跑):${mergeBase.stderr.slice(0, 160)}`)
+  const out = scope(['--scope', '--pre-merge', `--base=${mergeBase.stdout}`, `--head=${headSha}`, '--json'])
+  let parsed = null
+  try { parsed = out.ok ? JSON.parse(out.stdout) : null } catch { parsed = null }
+  if (!parsed || typeof parsed.mode !== 'string' || !parsed.skip || typeof parsed.skip !== 'object' || Array.isArray(parsed.skip)) return fail(`ci-steps-for-changes --scope --pre-merge 讀不出結果:${(out.stderr || out.stdout).slice(0, 200)}`)
+  return { ok: true, mode: parsed.mode, skip: parsed.skip, baseSha: mergeBase.stdout, detail: null }
+}
+
+/**
+ * BL-NEW-4 附加:比較基準那個 main commit 上守護 main 的那一輪 CI —— 讀法只有一份(scripts/lib/ci-full-suite.mjs readBaseCiEvidence,
+ * CI 的 full-suite job 也呼叫它;規格核對必修 1),這裡只補 release:auto 的傳輸(curlGitHub)。
+ */
+export function readBaseCiEvidence(repository, sha, ciWorkflowFile, { transport = curlGitHub } = {}) {
+  return readBaseCiEvidenceVia(repository, sha, ciWorkflowFile, { transport })
 }
 
 function protectedMainCiRows(workflow, repository, sha) {
@@ -3092,6 +3139,25 @@ export function rollupRowIsRed(item = {}) {
     || ['failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure'].includes(conclusion)
 }
 
+/**
+ * 發布後讀回 main 那一輪是紅的、而且不重跑也不等(planProtectedMainCiRerun 兩者皆否)時怎麼辦(純函式;BL-NEW-4 規格核對必修 3)。
+ * rows = protectedMainCiRows 的結果(null = 讀不到)。分法與發布前那一段相同(rollupRowIsRed / rollupRowIsAborted):
+ *   讀不到 → unreadable(停,沒有通過的證據不等於通過);紅的每一列都是被取消 / 逾時 → no-verdict(那一輪沒有裁決,main 沒有壞,
+ *   不開 incident:印原因、重讀 —— ci.yml 的 cancel-in-progress 讓 main 前進一個 commit 就會取消發布那一輪);
+ *   其餘(有任何一列真的失敗)→ incident(發布前沒等它,紅在這裡代表兩邊的結果不一致)。
+ */
+export function releaseMainCiRedVerdict(rows, { tag = '(版號)', sha = '' } = {}) {
+  const at = `已發布的 ${tag}(${String(sha).slice(0, 12)})`
+  if (!Array.isArray(rows)) return { kind: 'unreadable', message: `讀不到${at}在 protected main 那一輪 CI 的 job 清單 —— 沒有通過的證據不等於通過;GitHub API 恢復後重跑 release:auto` }
+  const red = rows.filter(rollupRowIsRed)
+  const names = red.map(row => row.name).filter(Boolean).join(' / ') || '(讀不出名稱)'
+  if (red.length > 0 && red.every(rollupRowIsAborted)) {
+    return { kind: 'no-verdict', message: `${at}在 protected main 那一輪 CI **沒有裁決**(被取消或逾時,不是失敗):${names}。不是 incident —— 要的是讓它重新取得裁決(重跑那一輪,需要 actions:write);重讀中` }
+  }
+  return { kind: 'incident', message: `${at}在 protected main 那一輪 CI 是紅的(${names})—— 發布前沒等它,因為同一棵樹已在 PR head 驗過;` +
+    `紅在這裡代表兩邊的結果不一致,照 incident 處理:先查清紅的原因(儀器 / 環境 / 真的壞),真的壞就修好發下一版(帶 incident 證據,GOVERNANCE_RELEASE_INCIDENT)` }
+}
+
 /** 這一列是「被取消 / 逾時」而不是「真的失敗」—— 前者代表**沒有裁決**,不是被測物壞了。 */
 export function rollupRowIsAborted(item = {}) {
   const bucket = `${item.bucket || ''}`.toLowerCase()
@@ -3257,7 +3323,7 @@ export function readLatestRun(repository, workflowFile, protectedMainSha, { read
 }
 
 export function buildPullRequestLookupArgs(repository, branch) {
-  // isDraft(BL-340):合併前 exact head 沒有全套綠時,草稿直接轉正式、正式的先轉回草稿再轉正式(都觸發 ready_for_review 的全套)
+  // isDraft(BL-340):合併前 exact head 沒有全套綠(或等價證據)時,草稿直接轉正式、正式的先轉回草稿再轉正式(都觸發 ready_for_review 的合併前那一輪)
   const fields = 'number,state,mergeStateStatus,mergeable,headRefOid,baseRefOid,url,isDraft'
   return {
     view: ['pr', 'view', '--repo', repository, branch, '--json', fields],
@@ -3796,7 +3862,7 @@ function npmPackageReadback(name, version) {
 }
 
 /**
- * pr-checks 疊上「exact head 全套綠」(BL-340;完成條件 exact-head-full-ci-green)。純函式,判定表在 release-workflow.test.mjs。
+ * pr-checks 疊上「exact head 過合併前全套」(BL-340;完成條件 exact-head-full-ci-green;怎樣算過只住 scripts/lib/ci-full-suite.mjs,fullSuite = 它的 classifyFullSuite 讀回)。純函式,判定表在 release-workflow.test.mjs。
  *   rollup 不是 complete / pending(紅、衝突…)→ 照 rollup;fullSuite 缺(舊 fixture)或 not-needed / green → 照 rollup。
  *   missing,或草稿 PR 上的 running(草稿的 run 依改動選,等它沒用)→ full-suite-missing:runner 轉正式觸發全套。
  *   running(正式 PR)→ rollup complete 時 full-suite-running(必過項可能是先前那次依改動的綠,不能拿來合併);pending 照等。
@@ -4018,7 +4084,7 @@ export function buildFiveStepStatus(workflow, observation) {
   // 「還沒有結果」與「結構上不會有結果」必須是兩種狀態。
   const conflicting = observation.pullRequest?.mergeable === 'CONFLICTING'
   const prChecksConflict = prChecks === 'pending' && conflicting ? 'conflicting' : prChecks
-  // BL-340:「必過的 Verify 綠」≠「全套綠」(草稿 PR 的 CI 依改動略過瀏覽器 job,Verify 照樣綠)。合併前 exact head 要有一次全套綠。
+  // BL-340:「必過的 Verify 綠」≠「全套綠」(草稿 PR 的 CI 依改動略過瀏覽器 job,Verify 照樣綠)。合併前 exact head 要過合併前全套(怎樣算過只住 scripts/lib/ci-full-suite.mjs)。
   const prChecksRollup = pullRequestCoversHead && !contentOnMain
     ? fullSuiteStepStatus(prChecksConflict, observation.fullSuite, { isDraft: observation.pullRequest?.isDraft === true })
     : prChecksConflict
@@ -4204,9 +4270,9 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
   const commitsAfterMergedHead = mergedBranchHeadVerdict({ pullRequest, headSha, onProtectedMain, headContentOnMain }) === 'merged-new-commits'
     ? run('git', ['log', '--format=%h %s', `${pullRequest.headRefOid}..${headSha}`], { allowFailure: true }).stdout.split('\n').map(line => line.trim()).filter(Boolean)
     : []
-  // BL-340:合併前 exact head 要有一次全套綠。只有「開著、講的正是這個 head、內容還不在 main 上」的 PR 才讀;其餘寫 not-needed(欄位一律寫,缺 = 舊 fixture)
+  // BL-340:合併前 exact head 要有一次合併前那一輪綠(0.1.0-beta.167 起給 mainSha = 相對 main 依改動判)。只有「開著、講的正是這個 head、內容還不在 main 上」的 PR 才讀;其餘寫 not-needed(欄位一律寫,缺 = 舊 fixture)
   const fullSuite = pullRequest && pullRequest.state === 'OPEN' && pullRequest.headRefOid === headSha && !onProtectedMain && !headContentOnMain
-    ? readFullSuiteState(repository, headSha, workflow.automation.ciWorkflow.file)
+    ? readFullSuiteState(repository, headSha, workflow.automation.ciWorkflow.file, { mainSha: main?.sha ?? null })
     : { status: 'not-needed', runId: null, detail: null }
   // 合併前判版號有沒有升(R100;合併後 —— 在 protected main 上、內容已是 main 的內容,或這個 head 的 PR 已 MERGED —— 由 publish 的 stale-version 管,這裡不重讀)
   const versionBump = onProtectedMain || headContentOnMain || prHeadMerged({ pullRequest, headSha })
@@ -4227,6 +4293,9 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
   const release = releaseRead.state === 'found' ? releaseRead.release : null
   const publishRunRead = readLatestRun(repository, publishWorkflow.file, releaseCommitSha)
   const publishedConsumerRead = release ? readPublishedConsumerRun(workflow, version) : null
+  // BL-NEW-4:發布不再一律等 main 那一輪 CI(見 publish 那一段 mainCiWaitVerdict),那一輪改在發布之後讀回 —— 已發布就讀發布那個 commit 的(complete / pending / failed / unreadable)
+  const releaseMainCiRows = release && releaseCommitSha ? protectedMainCiRows(workflow, repository, releaseCommitSha) : undefined
+  const releaseMainCi = releaseMainCiRows === undefined ? null : releaseMainCiRows === null ? 'unreadable' : checkRollupStatus(releaseMainCiRows)
   // 只讀回這一輪要升級的 consumer:`upgrade: on-request` 的沒被要求就不讀、不派工、不算完成條件
   const releaseConsumers = selectReleaseConsumers(consumers, requestedConsumersFromEnv())
   const consumerObservations = releaseConsumers.map(target => {
@@ -4268,6 +4337,10 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
     branch,
     headSha,
     protectedMainSha: main?.sha || null,
+    // BL-NEW-4:main 的 tree 與第一個 parent(合併前的 main)—— 判「main 的內容 = 某個 PR head 已驗過的內容」用
+    protectedMainTree: typeof mainTree === 'string' && /^[a-f0-9]{40}$/.test(mainTree) ? mainTree : null,
+    protectedMainParentSha: typeof main?.parents?.[0]?.sha === 'string' ? main.parents[0].sha : null,
+    releaseMainCi,
     onProtectedMain,
     version,
     tag,
@@ -4505,6 +4578,10 @@ function printReport(workflow, observation, json, { summarize = false } = {}) {
         ? `session 專案資料夾 ${folderState.folder || ''} 停在 ${String(folderState.head || '').slice(0, 12)},還沒同步到發布的 ${String(folderState.publishedSha || '').slice(0, 12)} —— npm run release:auto 會用兩樹更新同步(BL-542)`
         : sessionFolderSyncMessage({ ...folderState, reason: folderState.plan?.reason, locked: folderState.plan?.locked })}`)
     }
+    // BL-NEW-4:已發布那個 commit 上 main 那一輪 CI 的發布後讀回(綠不印)
+    if (observation.releaseMainCi && observation.releaseMainCi !== 'complete') {
+      print(`   ${observation.releaseMainCi === 'pending' ? '⏳' : '🔴'} 已發布的 ${observation.tag} 那個 commit 上 protected main 那一輪 CI:${observation.releaseMainCi}(發布後讀回;release:auto 等到綠才算這次發版完成,紅照 incident 處理)`)
+    }
     if (report.productChange === 'none') {
       print(`   ⓘ 這一版**不會改變任何畫面**(預覽看得見的檔案與 ${baselineRef} 完全相同);變的是治理與腳本。`)
     } else if (report.productChange === 'changed') {
@@ -4716,6 +4793,54 @@ function advanceConsumerOwnedUpgrades(observation, { dispatchedConsumers, opened
   })
 }
 
+/**
+ * BL-NEW-4(0.1.0-beta.167;2026-12-15 hotfix 166 實測:main d944c7ad 的 tree ae046c0a = PR #200 head a56957c1 的 tree,
+ * 那個 head 的全套 run 49494370757 已綠,release:auto 仍等 main run 49500806794 約 35–40 分 —— 同一棵樹再驗一次,沒有新資訊):
+ * 合併後要不要等 protected main 那一輪 CI 跑完才發布(純函式;判定表在 release-workflow.test.mjs「BL-NEW-4」)。
+ *
+ * 不等只有一種情形,四項全成立(M37:比的是「main 這棵樹已被驗過」這個性質本身,不是名字、MERGED 或時間):
+ *   1. main 的 tree 與 PR head 的 tree 都是 40 碼,而且逐字相等(同一棵樹 = 逐位元同一份內容);
+ *   2. PR head 含合併前的 main(main 的第一個 parent)—— 那一輪 pull_request CI 測的是「head 併進當時的 main」那個合併 commit,
+ *      當時的 main 是合併前 main 的祖先、又被 head 含著,合併 commit 的樹才等於 head 的樹(不靠「分支要跟上 main」那條設定成立);
+ *   3. 那個 head 的合併前那一輪是 green(readFullSuiteState,同 pr-checks 合併前的判定:全套,或相對 main 依改動 + 略過的 job 在 main 上綠)。
+ * 其餘(讀不到、樹差一個位元組、不含、不是 green、紅、還在跑)→ 照舊等(fail closed 到現行做法)。
+ * 不等的時候 main 那一輪照跑,發布之後讀回(executeAutomaticRelease 五步完成後那一道):紅了照現行規則(沒有裁決的重跑一次,其餘停下當 incident)。
+ */
+export function mainCiWaitVerdict({ mainSha, mainTree, mainParentSha, headSha, headTree, headContainsMainParent, preMerge }) {
+  const oid = /^[0-9a-f]{40}$/
+  const short = (value) => String(value ?? '').slice(0, 12)
+  if (!oid.test(mainTree ?? '') || !oid.test(headTree ?? '')) return { wait: true, reason: `讀不到 main(${short(mainSha)})或 head(${short(headSha)})的 tree` }
+  if (mainTree !== headTree) return { wait: true, reason: `main ${short(mainSha)} 的 tree ${mainTree} 與 head ${short(headSha)} 的 tree ${headTree} 不同(tree 印全碼:差一個字元也看得到)` }
+  if (!oid.test(mainParentSha ?? '') || headContainsMainParent !== true) return { wait: true, reason: `head ${short(headSha)} 不含合併前的 main ${short(mainParentSha) || '(讀不到)'}(那一輪 PR CI 測的合併 commit 不一定是這棵樹)` }
+  if (preMerge?.status !== 'green') return { wait: true, reason: `head ${short(headSha)} 沒有合併前那一輪綠(${preMerge?.status ?? '沒讀'}:${preMerge?.detail ?? ''})` }
+  return { wait: false, reason: `main ${short(mainSha)} 的 tree 逐位元等於 PR head ${short(headSha)} 的 tree(${short(mainTree)}),那個 head 的合併前那一輪已綠(${preMerge.detail})` }
+}
+
+/** mainCiWaitVerdict 的讀回:本機算 head 的 tree、head 含不含合併前的 main;tree 相同而且含才讀合併前那一輪(省 API)。cache 每個 (main, head) 一次 */
+const MAIN_CI_WAIT_CACHE = new Map()
+function readMainCiWait(workflow, observation) {
+  const key = `${observation.protectedMainSha}:${observation.headSha}`
+  if (!MAIN_CI_WAIT_CACHE.has(key)) {
+    const headTree = run('git', ['rev-parse', `${observation.headSha}^{tree}`], { allowFailure: true })
+    const parent = observation.protectedMainParentSha
+    const contains = /^[0-9a-f]{40}$/.test(parent ?? '') && run('git', ['merge-base', '--is-ancestor', parent, observation.headSha], { allowFailure: true }).ok
+    const treeOk = headTree.ok && headTree.stdout === observation.protectedMainTree
+    const preMerge = treeOk && contains
+      ? readFullSuiteState(observation.repository, observation.headSha, workflow.automation.ciWorkflow.file, { mainSha: parent })
+      : null
+    MAIN_CI_WAIT_CACHE.set(key, mainCiWaitVerdict({
+      mainSha: observation.protectedMainSha,
+      mainTree: observation.protectedMainTree,
+      mainParentSha: parent,
+      headSha: observation.headSha,
+      headTree: headTree.ok ? headTree.stdout : null,
+      headContainsMainParent: contains,
+      preMerge,
+    }))
+  }
+  return MAIN_CI_WAIT_CACHE.get(key)
+}
+
 export function executeAutomaticRelease({ json = false, noWait = false, maxWaitMs = 45 * 60 * 1000 } = {}) {
   const workflow = loadReleaseWorkflow()
   const deadline = Date.now() + maxWaitMs
@@ -4732,6 +4857,34 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
     const report = printReport(workflow, observation, json)
     const incomplete = report.steps.find(step => step.status !== 'complete')
     if (!incomplete) {
+      // BL-NEW-4:發布那個 commit 上 main 那一輪 CI 在發布之後讀回(發布前若因「同一棵樹已在 PR head 驗過」沒等它)。
+      // 綠 → 往下;還在跑 → 等(與發布、讀回、consumer 並行,不再排在發布前面);紅 → 沒有裁決的重跑一次(BL-121 / BL-528 同一套),其餘停下當 incident;讀不到 → 停。
+      const releaseMainCi = observation.releaseMainCi
+      if (releaseMainCi && releaseMainCi !== 'complete') {
+        const sha = String(observation.tagCommitSha || observation.releaseCommitSha)
+        invariant(releaseMainCi !== 'unreadable', `讀不到已發布的 ${observation.tag} 那個 commit(${sha.slice(0, 12)})上 protected main 那一輪 CI —— 沒有通過的證據不等於通過;GitHub API 恢復後重跑 release:auto`)
+        if (releaseMainCi === 'failed') {
+          const rerunPlan = planProtectedMainCiRerun(workflow, observation.repository, sha)
+          if (rerunPlan.note) console.log(`   ${rerunPlan.rerun ? '🔁' : rerunPlan.wait ? '⏳' : 'ℹ️ '} ${rerunPlan.note}`)
+          if (rerunPlan.rerun || rerunPlan.wait) {
+            if (noWait) return report
+            sleep(15_000)
+            continue
+          }
+          // 規格核對必修 3:被取消 / 逾時 = 那一輪沒有裁決(發布前那一段同一個分法,rollupRowIsAborted),不是 incident —— 等它重新取得裁決、重讀
+          const verdict = releaseMainCiRedVerdict(protectedMainCiRows(workflow, observation.repository, sha), { tag: observation.tag, sha })
+          invariant(verdict.kind !== 'unreadable', verdict.message)
+          if (verdict.kind === 'incident') throw new Error(verdict.message)
+          console.log(`   ⏸ ${verdict.message}`)
+          if (noWait) return report
+          sleep(15_000)
+          continue
+        }
+        if (noWait) return report
+        console.log(`   發布後讀回 protected main 的 CI(${sha.slice(0, 12)}):還在跑,等它`)
+        sleep(15_000)
+        continue
+      }
       // 五步完成 = 設計系統這次發版完成。`merge: consumer-owned` 的 consumer 不在完成條件裡;它的升級 PR 在這裡
       // 開出、讀回。分支還沒被它的接收 workflow 推上來時,在期限內多看幾圈;期限到就照實回報,仍以完成結束。
       consumerOwnedFollowUpDeadline ??= Math.min(Date.now() + CONSUMER_OWNED_FOLLOW_UP_MS, deadline)
@@ -4779,9 +4932,9 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
         continue
       }
       invariant(incomplete.status !== 'failed', `PR #${observation.pullRequest.number} has failed checks; remediate the same PR and rerun release:auto`)
-      // BL-340:合併前 exact head 一定要有一次全套綠(不是約定)。紅 / 讀不到 → 停;沒有 → 轉正式觸發全套(每個 head 每次 release:auto 一次)並等。
-      invariant(incomplete.status !== 'full-suite-red', `PR #${observation.pullRequest.number} 的 head ${observation.headSha} 全套 CI 紅了(${observation.fullSuite?.detail ?? ''})—— 不合併;修好推上去再跑 release:auto`)
-      invariant(incomplete.status !== 'full-suite-unreadable', `讀不到 PR #${observation.pullRequest.number} 的 head ${observation.headSha} 有沒有全套 CI 綠(${observation.fullSuite?.detail ?? ''})—— 讀不到 ≠ 綠,不合併;GitHub API 恢復後重跑 release:auto`)
+      // BL-340:合併前 exact head 一定要過合併前全套(不是約定;怎樣算過只住 scripts/lib/ci-full-suite.mjs,這裡只照它的判定停或等)。紅 / 讀不到 → 停;沒有 → 轉正式觸發合併前那一輪(每個 head 每次 release:auto 一次)並等。
+      invariant(incomplete.status !== 'full-suite-red', `PR #${observation.pullRequest.number} 的 head ${observation.headSha} 沒過合併前全套(判定 scripts/lib/ci-full-suite.mjs:${observation.fullSuite?.detail ?? ''})—— 不合併;照 detail 修好(紅在 head 就推上去,紅在 main 的等價證據就讓 main 那一輪重新取得裁決)再跑 release:auto`)
+      invariant(incomplete.status !== 'full-suite-unreadable', `讀不到 PR #${observation.pullRequest.number} 的 head ${observation.headSha} 有沒有過合併前全套(判定 scripts/lib/ci-full-suite.mjs:${observation.fullSuite?.detail ?? ''})—— 讀不到 ≠ 綠,不合併;GitHub API 恢復後重跑 release:auto`)
       if (incomplete.status === 'full-suite-missing' && !fullSuiteTriggered.has(observation.headSha)) {
         fullSuiteTriggered.add(observation.headSha)
         const number = `${observation.pullRequest.number}`
@@ -4908,9 +5061,13 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
       invariant(mainRollup !== 'failed',
         `protected main(${String(observation.protectedMainSha).slice(0, 12)})的 CI 是紅的,不得發布 —— ` +
         `合併之後那一輪才是真正要出貨的那份程式碼。先修 main 再發。(紅的項目:${names})`)
-      if (mainRollup === 'pending') {
+      // BL-NEW-4:main 的樹 = 某個 PR head 已驗過的樹 → 不等(main 那一輪照跑,發布後讀回);其餘照舊等
+      const mainCiWait = mainRollup === 'pending' ? readMainCiWait(workflow, observation) : null
+      if (mainCiWait && !mainCiWait.wait) {
+        console.log(`   不等 protected main 的 CI(${String(observation.protectedMainSha).slice(0, 12)}):${mainCiWait.reason};main 那一輪照跑,發布後讀回`)
+      } else if (mainRollup === 'pending') {
         if (noWait) return report
-        console.log(`   等 protected main 的 CI 跑完(${String(observation.protectedMainSha).slice(0, 12)})`)
+        console.log(`   等 protected main 的 CI 跑完(${String(observation.protectedMainSha).slice(0, 12)})${mainCiWait ? `;不能跳過:${mainCiWait.reason}` : ''}`)
         // BL-288:以前這裡是沒帶 PR 編號的 `gh pr checks --watch` —— shim 把 --repo 當 PR 編號、立刻失敗被 allowFailure 吞掉,
         // 等於沒等、馬上回圈頂重讀(空轉打 API)。回圈頂的 protectedMainCiRows 重讀 main 的 CI 執行紀錄
         // (actions/runs?head_sha;刻意不用 check-runs —— 上方 2026-09-21 那段:main 的 check-runs 會掛著發布流程自己失敗的那一輪),
@@ -4924,7 +5081,7 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
       invariant(incomplete.status !== 'stale-version',
         `${observation.tag} 早就發布過(tag 指向 ${String(observation.tagCommitSha).slice(0, 12)}),` +
         `而 protected main 已經走到 ${String(observation.protectedMainSha).slice(0, 12)} —— ` +
-        `版號沒 bump,沒有東西可發(main 那一輪 CI 已讀回:綠)。先在內容 PR 裡 bump 版號` +
+        `版號沒 bump,沒有東西可發(main 那一輪 CI ${mainRollup === 'complete' ? '已讀回:綠' : '還在跑(同一棵樹已在 PR head 驗過)'})。先在內容 PR 裡 bump 版號` +
         `(改 packages/design-system/package.json 後跑 node scripts/generators/sync-version-to-all-manifests.mjs),` +
         `合併進 main,再跑 npm run release:auto。`)
       // 一份授權 = 一次 final release。第二次必須有 incident 證據,否則停下來要求批次做完再發。

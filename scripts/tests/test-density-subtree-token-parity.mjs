@@ -36,7 +36,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowserOrSkip } from '../lib/launch-browser.mjs'
-import { DS_ROOT, REGISTRY_PATH } from '../gates/static/token-creation-invariant.mjs'
+import { DS_ROOT, REGISTRY_PATH } from '../lib/token-registry-lookup.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../..')

@@ -24,7 +24,7 @@
  *
  * CSS 住處從分類表讀(2026-11-11 審查補):原本四組全寫死 `tokens/uiSize/uiSize.css`,而分類表裡標籤高與頭像重疊量的
  * `target` 已指向別的檔 —— 第 2、3 批搬家時這支必以 INSTRUMENT-FAIL 紅、要另改一處。現在住處 = 分類表
- * `tokens/token-registry.json` 該名字最長吻合那一列的 `home`(查法用 token-creation-invariant 的 lookup,
+ * `tokens/token-registry.json` 該名字最長吻合那一列的 `home`(查法用 lib/token-registry-lookup 的 lookup —— token-creation-invariant 同一份,
  * 與 `ds-canonical/hooks/lib/_tab_lg_chrome_header_equal.sh` 同一個來源),搬家只改分類表一列。
  * (2026-11-11 第 2、3 批 —— 標籤高 → components/Tag/tag.css、頭像重疊量 → components/Avatar/avatar.css —— 搬完,
  * 只改了分類表兩列,這支一行沒動。)
@@ -41,7 +41,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { lookup, DS_ROOT, REGISTRY_PATH } from '../gates/static/token-creation-invariant.mjs'
+import { lookup, DS_ROOT, REGISTRY_PATH } from '../lib/token-registry-lookup.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
 
 // 用 fileURLToPath,不用 URL.pathname:repo 路徑含中文,pathname 是百分號編碼,直接拿去 resolve 會指到不存在的目錄

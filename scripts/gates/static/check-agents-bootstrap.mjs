@@ -225,9 +225,9 @@ try {
 // 2026-12-15 BL-496(0.1.0-beta.166)釘回實量 81,467 → 78,940(−2,527;改前實量 81,458):AGENTS.md「# Git / release canonical」只留第一句與一句指向,
 // 五步表、1.5 發版同意(含 user 原話)、公開入口、禁止清單逐字搬到 skills/standard-release/SKILL.md(用到才讀;合併前缺同意收據由 release:auto 機械擋)。
 // A1 鏈 32,699 → 30,181 / 32,768。實量表與其餘段落「先量再判」在出處檔。
-// 2026-12-15 合回點:govdocs(v16 +470)與 tokens(BL-496 −2,527)都合進 pkg/b166 後實量 79,419,釘回實量。
-// @value-source: governance/planning/2026-12-15-work-process-evidence-v16.md 「**合回點(0.1.0-beta.167 pkg/b166,govdocs 與 tokens 都合進後)開場固定載入上限 = 79419 bytes**:tokens 的 BL-496 把 AGENTS.md「# Git / release canonical」逐字搬到 standard-release/SKILL.md(81,467 → 78,940),本包 v16 的增量(+470)疊上去後 A6 實量;照 A6 慣例釘回實量、不留空位。之後再合進改到開場檔的包(relflow、placement、quotes)要再量。」
-const OPENING_FILES_MAX_BYTES = 79_419
+// 2026-12-15 合回點:tokens(BL-496 −2,527)、govdocs(v16 +470)、relflow(v17 +384)都合進 pkg/b166 後實量 79,803,釘回實量。
+// @value-source: governance/planning/2026-12-15-work-process-evidence-v17.md 「**合回點(0.1.0-beta.167 pkg/b166,relflow 合進已含 tokens、govdocs 的整合分支後)開場固定載入上限 = 79803 bytes**:本包 v17 的增量疊在 79,419(tokens BL-496 搬段 + govdocs v16)之上後 A6 實量;照 A6 慣例釘回實量、不留空位。之後再合進改到開場檔的包(placement、quotes)要再量。」
+const OPENING_FILES_MAX_BYTES = 79_803
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
   ? fs.readdirSync(RULES_DIR).filter((name) => name.endsWith('.md')).sort().filter((name) => {
