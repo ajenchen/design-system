@@ -109,7 +109,7 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      # --published 只跑一般網路那一格(registry-install-verification.mjs PUBLISHED_MODE_IDS),不另寫 --mode
+      # --published 只跑一般網路那一格(scripts/lib/registry-install-verification.mjs PUBLISHED_MODE_IDS),不另寫 --mode
       - name: Fresh consumer from the published npm version(shared install verification)
         shell: bash
         env:
