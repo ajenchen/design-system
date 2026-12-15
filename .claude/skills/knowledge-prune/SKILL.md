@@ -33,7 +33,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 - Bootstrap instructions(`AGENTS.md` + provider import shell) 超過 800 行(由 `session_start_governance_check.sh` Check 1 判,超過 800 才出 BLOCKER context)
 - memory 索引條數超過 `governance/memory/contract.json` 的 `maxIndexEntries`(由 `scripts/tools/validate-memory-contract.mjs` 判,CI 會紅)
 - 上次 prune 超過 180 天(`session_start_governance_check.sh` Check 2 出 BLOCKER;原寫「季度健檢」沒有任何機械觸發,2026-12-06 BL-279 改成實話)
-- `npm run release:status`「防線健康」列出零捕獲退場候選時(CI 步驟在最近 3 個 PR 的 CI 裡一次都沒擋過、而且在失敗或被取代的 run 裡至少跑完 3 次 —— 跑完不到的標量不到、不列候選,沒觀察到 ≠ 沒擋過;3 個 PR 與 3 次是 AI 推導的初值,BL-482;判是否退場照 D6,觸發層級見 `design-system-audit/references/rule-placement.md`「觸發層級」)
+- `npm run release:status`「防線健康」列出零捕獲退場候選時(CI 步驟在最近 3 個 PR 的 CI 裡一次都沒擋過、而且在失敗或被取代的 run 裡至少跑完 3 次 —— 跑完不到的標量不到、不列候選,沒觀察到 ≠ 沒擋過;3 個 PR 與 3 次是 AI 推導的初值,BL-482;本句是 `scripts/lib/defense-health.mjs` 這兩個常數的 `@value-source` 出處,數字只住這裡,常數由 gate-reachability-invariant 逐字綁定;判是否退場照 D6,觸發層級見 `design-system-audit/references/rule-placement.md`「觸發層級」)
 - `npm run release:status`「防線健康」列出檢查重疊候選時(鍵 `defense-health/overlap/<步驟>`;兩道檢查在驗同一件事,判合併或退場照 D1「檢查版」),或檢查的總量比上一個發布點多時(scripts 下 `.mjs` 支數、`ci.yml` 頂層 job 數;多 1 個就列,與 session_start Check 7 的 hook 數同一種「比上次多就響」;鍵 `defense-health/check-total/<對象>/<現在的數>`;判新加的檢查有沒有既有的可併或該退場,同照 D1「檢查版」)
 - `npm run release:status`「防線健康」列出 CI 貴又零捕獲的 job 時(鍵 `defense-health/ci-cost`;機器分鐘在所有 job 的中位數以上、而且是上一條的零捕獲;依牆鐘影響排序,BL-526;判法照 D6「CI 檢查的成本」)
 - `/design-system-audit --deep` Phase 4.5 自動 chain
