@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「消費端升版讀已裝套件裡的帳本、跑 `npx qijenchen-ds-codemod upgrade`(自動改帶 `fix` 的條目」 sha:a761ff48edd8
-// @implements-reviewed 2026-12-07: 相容政策段這版改的是第 6 條檢視頁理由(「六選一」、加 asked),消費端升版與 codemod 不讀 reviewPage,判定不用改
+// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「消費端升版讀已裝套件裡的帳本、跑 `npx qijenchen-ds-codemod upgrade`(自動改帶 `fix` 的條目」 sha:8f44ad642f40
+// @implements-reviewed 2026-12-15: 相容政策段這版加的是登記規則的「消費端照 DS 底下的外部套件寫的程式用 replace-import / add-type-argument / remove-option-keys」與「externalMajors」(「有沒有 `fix` 都要寫」);本檔同一個 commit 加了只認 externalMajors 的對照組(第三波),引文那一句沒變
 // 消費端升版指令(packages/design-system/tools/codemods)的對照組。
 // 每種 fix op(rename-prop / rename-export / rename-token / add-column-meta / replace-import / add-type-argument / remove-option-keys)一組:合成「已裝的 DS 套件」(型別 + 帳本)與用舊寫法的消費端,
 // 改寫前 typecheck 必紅、改寫後必綠;歧義一組:擋下的檔逐位元不動、其他檔照改;讀不到帳本 / 版本 = 儀器失效。
@@ -325,8 +325,10 @@ const tanstackPackage = (sections) => ({
   'node_modules/@tanstack/react-table/package.json': JSON.stringify({ name: '@tanstack/react-table', version: '9.3.1', types: 'index.d.ts' }),
   'node_modules/@tanstack/react-table/index.d.ts': TANSTACK_V9_DTS,
 })
+// 第一條宣告 DS 換了 @tanstack/react-table 的大版(跟真帳本一樣只宣告在一條上;升版指令只認這個宣告)
 const tanstackSections = () => ({ '9.9.2': { changes: TANSTACK_FIXES.map((fix, i) => entry('9.9.2', `tanstack-v9-${i}`, {
   surface: 'type', target: ['DataTableColumnDef', 'DataTableColumnDef', 'DataTableProps.tableOptions'][i], change: 'narrowed', fix,
+  ...(i === 0 ? { externalMajors: ['@tanstack/react-table'] } : {}),
 })) } })
 
 test('replace-import / add-type-argument / remove-option-keys:TanStack v8 寫法 typecheck 紅 → upgrade 換 DS 出口、補功能集合參數、拿掉已刪的列模型 → 綠,第二次跑零改動', () => {
@@ -787,6 +789,72 @@ test('外部套件換大版:--source 指到子資料夾時,範圍上層各資料
   const range = (path) => JSON.parse(readFileSync(join(root, path), 'utf8')).dependencies['@tanstack/react-table']
   assert.deepEqual(['package.json', 'src/package.json', 'src/app/package.json', 'other/package.json'].map(range), ['^9.3.1', '^9.3.1', '^9.3.1', '^8.21.3'])
   assert.deepEqual(proposal.files.map((f) => f.path), ['package.json', 'src/app/package.json', 'src/package.json'])
+})
+
+// 換大版不一定帶機械修法(0.1.0-beta.165 的 react-day-picker 9 → 10 只有規則條目)—— 升版指令只認條目的 externalMajors 宣告。
+// 兩面:有宣告 → 消費端直接相依的 9 升到 DS 鎖的 ^10.0.2、列進報告;同一份帳本拿掉宣告 → 不動;只有外部套件修法(fix.module)沒有宣告 → 不動(不從 fix 推測)。
+const DAY_PICKER_RULE = (o = {}) => entry('9.9.2', 'DateGrid.react-day-picker-10', {
+  surface: 'rule', target: 'DateGrid 透傳的 react-day-picker 參數', change: 'rule', ...o,
+})
+const dayPickerConsumer = (sections, dsDeps = { 'react-day-picker': '^10.0.2' }) => ({
+  ...installedPackage('export declare const DateGrid: unknown\n', sections),
+  [`${DS_DIR}/package.json`]: JSON.stringify({ name: '@qijenchen/design-system', version: '9.9.2', types: 'index.d.ts', dependencies: dsDeps }),
+  'package.json': `${JSON.stringify({ dependencies: { '@qijenchen/design-system': '9.9.0', 'react-day-picker': '^9.14.0', 'legacy-icons': '^1.4.0' } }, null, 2)}\n`,
+  'src/view.ts': "export const view = 1\n",
+})
+
+test('外部套件換大版只認帳本宣告(第三波):react-day-picker 9 → 10 沒有機械修法也對齊並列出;拿掉宣告就不動;只有 fix.module 沒宣告不推測', () => {
+  const declared = fixture(dayPickerConsumer({ '9.9.2': { changes: [DAY_PICKER_RULE({ externalMajors: ['react-day-picker'] })] } }))
+  const { proposal, report } = run(declared, { sourceRoots: ['.'] })
+  assert.equal(JSON.parse(readFileSync(join(declared, 'package.json'), 'utf8')).dependencies['react-day-picker'], '^10.0.2')
+  assert.deepEqual(proposal.files.map((f) => [f.path, f.edits.map((e) => e.rule)]), [['package.json', ['dependency:9.9.2/DateGrid.react-day-picker-10']]])
+  assert.match(report, /- `package\.json:\d+` dependency:9\.9\.2\/DateGrid\.react-day-picker-10:`"\^9\.14\.0"` → `"\^10\.0\.2"`/)
+  assert.match(report, /`package\.json` 的相依範圍改了:先跑 npm install/)
+
+  const undeclared = fixture(dayPickerConsumer({ '9.9.2': { changes: [DAY_PICKER_RULE()] } }))
+  const before = readFileSync(join(undeclared, 'package.json'), 'utf8')
+  assert.equal(run(undeclared, { sourceRoots: ['.'] }).proposal.files.length, 0, '同一份帳本拿掉 externalMajors → 不動(對齊靠的是宣告)')
+  assert.equal(readFileSync(join(undeclared, 'package.json'), 'utf8'), before)
+
+  // 外部套件修法指的模組(legacy-icons;DS 鎖 ^2、消費端 ^1)沒有宣告換大版 → 不改它的範圍
+  const fixOnly = fixture({
+    ...dayPickerConsumer({ '9.9.2': { changes: [entry('9.9.2', 'legacy-icon-helper', {
+      surface: 'export', target: 'IconHelper', change: 'removed', fix: { op: 'replace-import', module: 'legacy-icons', from: 'IconHelper', to: 'DsIconHelper' },
+    })] } }, { 'legacy-icons': '^2.0.0' }),
+  })
+  const fixOnlyRun = run(fixOnly, { sourceRoots: ['.'] })
+  assert.equal(JSON.parse(readFileSync(join(fixOnly, 'package.json'), 'utf8')).dependencies['legacy-icons'], '^1.4.0', 'fix.module 不是「換了大版」的宣告')
+  assert.deepEqual(fixOnlyRun.proposal.files, [])
+})
+
+// node 跑得動、TypeScript 解析不了的檔(換行後的 `{` 被當成箭頭函式的參數)—— 沒有任何規則碰得到的略過不擋、列在報告;
+// 碰得到的(提到 DS、提到換了大版的外部套件、有 token 要改)照擋,整檔不動。
+const TS_PARSE_QUIRK = 'const ok = {}\nconst variant = (patch) => ({ ...ok, ...patch })\n{ const a = 1 }\n'
+
+test('解析不了的檔:沒有規則碰得到 → 略過列進報告;提到 DS / 換了大版的外部套件 / 有 token 要改 → 照擋不動', () => {
+  const files = {
+    ...installedPackage('export declare const Button: unknown\n', { '9.9.2': { changes: [
+      entry('9.9.2', 'radius-xs', { surface: 'token', target: '--radius-xs', change: 'renamed', to: '--radius-sm', fix: { op: 'rename-token', from: '--radius-xs', to: '--radius-sm' } }),
+      DAY_PICKER_RULE({ externalMajors: ['react-day-picker'] }),
+    ] } }),
+    'src/scripts/plain.mjs': TS_PARSE_QUIRK,
+    'src/scripts/uses-ds.mjs': `import { Button } from '@qijenchen/design-system'\n${TS_PARSE_QUIRK}export { Button }\n`,
+    'src/scripts/uses-picker.mjs': `export const lib = 'react-day-picker'\n${TS_PARSE_QUIRK}`,
+    'src/scripts/token.mjs': `export const radius = 'var(--radius-xs)'\n${TS_PARSE_QUIRK}`,
+  }
+  assert.ok(ts.createSourceFile('x.mjs', TS_PARSE_QUIRK, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS).parseDiagnostics.length > 0, '對照組前提:這段 TypeScript 解析不了')
+  execFileSync(process.execPath, ['--check', '--input-type=module'], { input: TS_PARSE_QUIRK })
+  const root = fixture(files)
+  const { proposal, report } = run(root)
+  assert.deepEqual(proposal.skipped.map((r) => r.path), ['src/scripts/plain.mjs'])
+  assert.equal(proposal.skipped[0].line, 3)
+  assert.deepEqual([...new Set(proposal.blockers.map((b) => `${b.path}|${b.rule}`))].sort(), [
+    'src/scripts/token.mjs|syntax-error', 'src/scripts/uses-ds.mjs|syntax-error', 'src/scripts/uses-picker.mjs|syntax-error',
+  ], '可能要改的檔照擋')
+  assert.equal(proposal.files.length, 0, '擋下的檔整個不動(token 那一行也不改)')
+  for (const [path, body] of Object.entries(files)) if (path.startsWith('src/scripts/')) assert.equal(readFileSync(join(root, path), 'utf8'), body)
+  assert.match(report, /## 解析不了、略過\(1 個檔;[^\n]*\)\n\n- `src\/scripts\/plain\.mjs:3` /)
+  assert.doesNotMatch(report, /擋下沒改[^\n]*\n\n(?:- [^\n]*\n)*- `src\/scripts\/plain\.mjs/, '略過的檔不列在擋下')
 })
 
 test('沒跨過外部套件換版的升級:package.json 不改、不列宣告合併與型別參數', () => {

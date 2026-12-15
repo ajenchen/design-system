@@ -6,9 +6,11 @@
 // add-column-meta(2026-12-04 BL-168 (2)):在「某個參數是某個字面值」的元件(例:rowHeight="hug" 的 DataTable)的欄定義裡,
 // 某幾種 meta.type 的欄補上一個 meta 鍵(例:wrap: true)。欄定義追得到才改(同檔、字面陣列 / 物件、useMemo、陣列展開);
 // 追不到的(別的檔、參數、動態組出來的、同一份欄也給不符合條件的表用)逐筆列成「要人工處理」,不改、不擋同檔的其他改寫。
-// 外部套件換大版(2026-12-15 BL-543 ③):範圍裡有 replace-import / add-type-argument / remove-option-keys 的套件(例 @tanstack/react-table),
+// 外部套件換大版(2026-12-15 BL-543 ③;同日第三波起只認帳本宣告):範圍裡條目的 externalMajors 宣告的套件(例 @tanstack/react-table、react-day-picker),
 // 掃描範圍內與上層資料夾的 package.json 直接相依它、大版跟已裝 DS 宣告的不同 → 範圍改成 DS 宣告的;
 // 對它做的 declare module、沒約束的型別參數傳給新版有約束的位置 → 逐筆列成要手改(見 externalSwaps 那一段)。
+// 解析不了的程式檔(2026-12-15 第三波):全文沒有 DS 套件名、範圍裡規則提到的外部套件名,也沒有 token / class 要改 → 沒有任何規則碰得到,
+// 略過不擋、列在報告「解析不了、略過」;其餘照擋(syntax-error,整檔不動)。
 // 讀不到帳本或版本 = 儀器失效,不當成「沒有要改的」。
 //
 // 改寫一律走 TypeScript AST(JSX 屬性、import 綁定;改 import 只動被拿掉 / 加上的名字,換行照原樣)與整個名字邊界的比對(CSS 變數、class);
@@ -39,9 +41,10 @@ import {
 } from '../shared/safe-filesystem.mjs'
 import { compareVersions, entriesBetween, LEDGER_PACKAGE_PATH, ledgerShapeProblems, parseSpecRef, parseVersion } from '../changes/ledger.mjs'
 
-export const CODEMOD_TOOL_VERSION = '2.1.0'
+export const CODEMOD_TOOL_VERSION = '2.2.0'
 export const DS_PACKAGE_NAME = '@qijenchen/design-system'
 const PROPOSAL_KIND = 'qijenchen-design-system-upgrade-proposal'
+const PROPOSAL_SCHEMA_VERSION = 3
 const PACKAGE_ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const SCRIPT_EXTENSIONS = new Set(['.js', '.jsx', '.ts', '.tsx', '.mjs', '.mts', '.cjs', '.cts'])
 const SOURCE_EXTENSIONS = new Set([...SCRIPT_EXTENSIONS, '.css'])
@@ -865,18 +868,17 @@ function externalPackageEdits({ sourceFile, source, absolute, rules, componentOf
 }
 
 // ── 外部套件換大版:消費端自己的相依範圍、宣告合併、型別參數約束(BL-543 ③)──────────────────────────
-// DS 換掉底下的外部套件(TanStack Table 8 → 9)時,消費端自己 package.json 直接相依同一個套件的舊大版 → 兩份大版並存、型別對不上;
-// 對它做的 declare module 宣告合併型別參數要跟新版一樣;自己的泛型把沒約束的型別參數傳給新版有約束的型別 → TS2344。
-// 「DS 換掉的外部套件」= 範圍裡帶外部套件換版修法(replace-import / add-type-argument / remove-option-keys)的條目的 fix.module
-// (這三種修法的定義就是「DS 換掉底下的外部套件」,見 ../changes/ledger.mjs);每個套件掛在範圍裡第一條提到它的條目下(帳本順序),
+// DS 換掉底下的外部套件的大版(TanStack Table 8 → 9、react-day-picker 9 → 10)時,消費端自己 package.json 直接相依同一個套件的舊大版
+// → 兩份大版並存、型別對不上;對它做的 declare module 宣告合併型別參數要跟新版一樣;自己的泛型把沒約束的型別參數傳給新版有約束的型別 → TS2344。
+// 「DS 換了大版的外部套件」只認範圍裡條目(套完勘誤)的 externalMajors(2026-12-15 第三波):換大版不一定帶機械修法(react-day-picker 10 只有規則條目),
+// 帶外部套件修法(replace-import 等)也不代表換了大版 —— 不從 fix.module 推測。每個套件掛在範圍裡第一條宣告它的條目下(帳本順序),
 // 報告在那一條底下列出做法與規格。DS 鎖的範圍讀已裝 DS 自己的 package.json(不寫在帳本,免得兩處漂移)。
-const EXTERNAL_FIX_OPS = new Set(['replace-import', 'add-type-argument', 'remove-option-keys'])
 const DEPENDENCY_SECTIONS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']
 
 function externalSwaps(selected, packageRoot) {
   const swaps = new Map() // module → { module, id, range }
   for (const { entry } of selected) {
-    if (entry.fix && EXTERNAL_FIX_OPS.has(entry.fix.op) && !swaps.has(entry.fix.module)) swaps.set(entry.fix.module, { module: entry.fix.module, id: entry.id, range: null })
+    for (const module of entry.externalMajors ?? []) if (!swaps.has(module)) swaps.set(module, { module, id: entry.id, range: null })
   }
   if (!swaps.size) return swaps
   let manifest = null
@@ -1022,12 +1024,21 @@ function externalSwapSites({ sourceFile, absolute, swaps, constraintCache, addSi
   }
 }
 
-function analyzeFile({ root, path, read, rules, watch, swaps = new Map(), constraintCache = new Map() }) {
+/**
+ * 範圍裡的規則碰得到的模組名(2026-12-15 第三波,解析不了的檔要不要擋):DS 自己(含子路徑)、條目宣告換了大版的外部套件、外部套件修法(replace-import / add-type-argument /
+ * remove-option-keys)指的模組。程式檔裡的 AST 規則全部從「從這些模組 import / declare module 這些模組」出發,全文沒有任何一個名字的檔
+ * 沒有 AST 規則碰得到。
+ */
+export function ruleModuleNames(rules, swaps) {
+  return new Set([DS_PACKAGE_NAME, ...swaps.keys(), ...[...rules.imports, ...rules.typeArguments, ...rules.optionKeys].map((r) => r.module).filter(Boolean)])
+}
+
+function analyzeFile({ root, path, read, rules, watch, swaps = new Map(), constraintCache = new Map(), ruleModules = ruleModuleNames(rules, swaps) }) {
   let source
   try {
     source = fatalUtf8.decode(read.bytes)
   } catch (error) {
-    return { edits: [], blockers: [{ path, line: 1, column: 1, rule: 'utf8-source-required', message: error.message }], sites: [] }
+    return { edits: [], blockers: [{ path, line: 1, column: 1, rule: 'utf8-source-required', message: error.message }], sites: [], skipped: [] }
   }
   const edits = []
   const blockers = []
@@ -1066,8 +1077,14 @@ function analyzeFile({ root, path, read, rules, watch, swaps = new Map(), constr
     const absolute = resolve(root, path)
     const sourceFile = ts.createSourceFile(absolute, source, ts.ScriptTarget.Latest, true, scriptKind(path))
     if (sourceFile.parseDiagnostics.length) {
+      // 解析不了(TypeScript 認不得、node 跑得動的也有,例:換行後的 `{` 被當成箭頭函式的參數)
+      // 沒有 token / class 要改、沒有使用處要列、全文也沒有任何規則碰得到的模組名 → 沒有規則會改它,略過不擋、報告列出;其餘整檔擋下
+      if (!edits.length && !sites.length && ![...ruleModules].some((name) => source.includes(name))) {
+        const first = sourceFile.parseDiagnostics[0]
+        return { edits: [], blockers: [], sites: [], skipped: [{ path, ...lineColumn(source, first.start ?? 0), message: ts.flattenDiagnosticMessageText(first.messageText, ' ') }] }
+      }
       for (const diagnostic of sourceFile.parseDiagnostics) addBlocker(diagnostic.start ?? 0, 'syntax-error', ts.flattenDiagnosticMessageText(diagnostic.messageText, ' '))
-      return { edits: [], blockers, sites }
+      return { edits: [], blockers, sites, skipped: [] }
     }
     const directBindings = new Map() // local → imported
     const namespaces = new Set()
@@ -1289,6 +1306,7 @@ export function planCodemod({ repoRoot = process.cwd(), sourceRoots = ['.'], fro
   const rules = buildRules(selected)
   const watch = watchList(selected.filter(({ entry }) => !entry.fix || entry.change === 'behavior' || entry.surface === 'default'))
   const swaps = externalSwaps(selected, pkg.packageRoot)
+  const ruleModules = ruleModuleNames(rules, swaps)
   const constraintCache = new Map()
   const roots = [...new Set(sourceRoots.map((item) => item === '.' ? '.' : portablePath(item, 'codemod source root', fail)))]
     .sort(compareUtf8Bytes)
@@ -1297,18 +1315,20 @@ export function planCodemod({ repoRoot = process.cwd(), sourceRoots = ['.'], fro
   const files = []
   const blockers = []
   const sites = []
+  const skipped = []
   for (const path of paths) {
     const read = readStableFile(root, path, `codemod source ${path}`, fail)
     inventory.push({ path, sha256: read.sha256, bytes: read.size, mode: read.mode })
     let result
     try {
-      result = analyzeFile({ root, path, read, rules, watch, swaps, constraintCache })
+      result = analyzeFile({ root, path, read, rules, watch, swaps, constraintCache, ruleModules })
     } catch (error) {
       // 最後一道:分析這個檔時任何沒接住的錯 → 這個檔擋下不改,其餘檔照常、照常出報告
       result = { edits: [], sites: [], blockers: [{ path, line: 1, column: 1, rule: 'codemod-internal-error', message: `分析這個檔時出錯(${error?.message ?? error}),這個檔沒改;請照帳本手動處理並回報 DS` }] }
     }
     blockers.push(...result.blockers)
     sites.push(...result.sites)
+    skipped.push(...(result.skipped ?? []))
     if (!result.edits.length) continue
     const source = fatalUtf8.decode(read.bytes)
     const output = applyTextEdits(source, result.edits, path)
@@ -1323,7 +1343,7 @@ export function planCodemod({ repoRoot = process.cwd(), sourceRoots = ['.'], fro
     fix: entry.fix ? entry.fix.op : null, do: entry.do, spec: entry.spec, corrected: entry.corrected ?? [],
   }))
   const proposal = {
-    schemaVersion: 2,
+    schemaVersion: PROPOSAL_SCHEMA_VERSION,
     kind: PROPOSAL_KIND,
     toolVersion: CODEMOD_TOOL_VERSION,
     typescriptVersion: ts.version,
@@ -1336,6 +1356,7 @@ export function planCodemod({ repoRoot = process.cwd(), sourceRoots = ['.'], fro
     files,
     blockers: blockers.sort(compareRows),
     sites: sites.sort(compareRows),
+    skipped: skipped.sort(compareRows),
     proposalDigest: '',
   }
   proposal.proposalDigest = codemodProposalDigest(proposal)
@@ -1344,14 +1365,14 @@ export function planCodemod({ repoRoot = process.cwd(), sourceRoots = ['.'], fro
 }
 
 export function validateCodemodProposal(proposal) {
-  exactKeys(proposal, ['schemaVersion', 'kind', 'toolVersion', 'typescriptVersion', 'from', 'to', 'ledgerSha256', 'sourceRoots', 'entries', 'inventory', 'files', 'blockers', 'sites', 'proposalDigest'], 'codemod proposal', fail)
-  if (proposal.schemaVersion !== 2 || proposal.kind !== PROPOSAL_KIND || proposal.toolVersion !== CODEMOD_TOOL_VERSION
+  exactKeys(proposal, ['schemaVersion', 'kind', 'toolVersion', 'typescriptVersion', 'from', 'to', 'ledgerSha256', 'sourceRoots', 'entries', 'inventory', 'files', 'blockers', 'sites', 'skipped', 'proposalDigest'], 'codemod proposal', fail)
+  if (proposal.schemaVersion !== PROPOSAL_SCHEMA_VERSION || proposal.kind !== PROPOSAL_KIND || proposal.toolVersion !== CODEMOD_TOOL_VERSION
     || proposal.typescriptVersion !== ts.version || !SHA256_PATTERN.test(proposal.ledgerSha256 ?? '') || !SHA256_PATTERN.test(proposal.proposalDigest)
     || proposal.proposalDigest !== codemodProposalDigest(proposal)) fail('codemod proposal identity or digest is invalid')
   if (!Array.isArray(proposal.sourceRoots) || !proposal.sourceRoots.length
     || stableStringify(proposal.sourceRoots) !== stableStringify([...new Set(proposal.sourceRoots)].sort(compareUtf8Bytes))) fail('codemod sourceRoots are not a sorted closed set')
   proposal.sourceRoots.forEach((path) => { if (path !== '.') portablePath(path, 'codemod sourceRoot', fail) })
-  for (const key of ['entries', 'inventory', 'files', 'blockers', 'sites']) if (!Array.isArray(proposal[key])) fail(`codemod proposal ${key} is missing`)
+  for (const key of ['entries', 'inventory', 'files', 'blockers', 'sites', 'skipped']) if (!Array.isArray(proposal[key])) fail(`codemod proposal ${key} is missing`)
   const inventoryPaths = []
   for (const row of proposal.inventory) {
     exactKeys(row, ['path', 'sha256', 'bytes', 'mode'], 'codemod inventory row', fail)
@@ -1389,6 +1410,12 @@ export function validateCodemodProposal(proposal) {
   }
   if (stableStringify(proposal.blockers) !== stableStringify([...proposal.blockers].sort(compareRows))) fail('codemod blockers are not canonically sorted')
   for (const site of proposal.sites) exactKeys(site, ['id', 'path', 'line', 'column', 'note'], 'codemod site', fail)
+  for (const row of proposal.skipped) {
+    exactKeys(row, ['path', 'line', 'column', 'message'], 'codemod skipped file', fail)
+    portablePath(row.path, 'codemod skipped path', fail)
+    if (!inventoryPaths.includes(row.path) || plannedPaths.includes(row.path) || proposal.blockers.some((b) => b.path === row.path)) fail(`codemod skipped file is also planned, blocked, or outside the inventory:${row.path}`)
+  }
+  if (stableStringify(proposal.skipped) !== stableStringify([...proposal.skipped].sort(compareRows))) fail('codemod skipped files are not canonically sorted')
   return true
 }
 
@@ -1513,6 +1540,13 @@ export function renderUpgradeReport(proposal, { applied = false } = {}) {
     '',
     ...(proposal.blockers.length ? proposal.blockers.map((b) => `- \`${b.path}:${b.line}\` ${b.rule}:${b.message}`) : ['(沒有)']),
     '',
+    // 解析不了、但沒有任何規則碰得到的檔 —— 沒改也沒擋,照實列出(解析不了的原因留給消費端自己判斷要不要處理)
+    ...(proposal.skipped.length ? [
+      `## 解析不了、略過(${proposal.skipped.length} 個檔;TypeScript 解析不了,全文也沒有任何規則碰得到的套件名或 token / class,沒動)`,
+      '',
+      ...proposal.skipped.map((r) => `- \`${r.path}:${r.line}\` ${r.message}`),
+      '',
+    ] : []),
     '## 要人工處理 / 確認的(逐條:做法、規格、使用處)',
     '',
   ]
