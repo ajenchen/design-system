@@ -1,7 +1,7 @@
 // 消費端升版改寫器 —— 讀變更帳本(../../ds-changes.json,隨 npm 出貨),不寫死任何規則。
 //
 // `qijenchen-ds-codemod upgrade [--from <版>]`:選出 from(不含)到已裝版(含)之間的帳本節,套用所有帶 fix 的條目
-// (rename-prop〔可帶值對照〕/ rename-export / rename-token / add-column-meta),再列出剩下的條目在消費端的使用處(檔:行、do、spec),
+// (rename-prop〔可帶值對照〕/ rename-export / rename-token / add-column-meta / replace-import / add-type-argument / remove-option-keys),再列出剩下的條目在消費端的使用處(檔:行、do、spec),
 // 以及每條 behavior / default 影響到的使用處。有歧義的地方擋下不改(那個檔整個不動,列在報告裡)。
 // add-column-meta(2026-12-04 BL-168 (2)):在「某個參數是某個字面值」的元件(例:rowHeight="hug" 的 DataTable)的欄定義裡,
 // 某幾種 meta.type 的欄補上一個 meta 鍵(例:wrap: true)。欄定義追得到才改(同檔、字面陣列 / 物件、useMemo、陣列展開);
@@ -204,6 +204,10 @@ export function buildRules(selected) {
   const tokens = new Map()
   const classes = new Map()
   const columnMeta = [] // add-column-meta:{ component, columnsProp, when, types, key, value, ids }(不串接;同 key 的兩條值不同 = 帳本衝突)
+  // 外部套件換版(2026-12-13 BL-011):不串接;同一個外部名字換成兩個不同的 DS 出口 = 帳本衝突
+  const imports = [] // replace-import:{ module, from, to, ids }
+  const typeArguments = [] // add-type-argument:{ module, type, argument, counts, ids }
+  const optionKeys = [] // remove-option-keys:{ component, prop, keys, module, ids }
   const byVersion = new Map()
   for (const { version, entry } of selected) {
     if (!entry.fix) continue
@@ -245,6 +249,18 @@ export function buildRules(selected) {
           if (prior && stableStringify(prior.value) !== stableStringify(fix.value)) fail(`ledger add-column-meta conflict for ${component} meta.${fix.key}`)
           columnMeta.push({ component, columnsProp: fix.columnsProp, when: fix.when, types: fix.types, key: fix.key, value: fix.value, ids: [entry.id] })
         }
+      } else if (fix.op === 'replace-import') {
+        const prior = imports.find((r) => r.module === fix.module && r.from === fix.from)
+        if (prior && prior.to !== fix.to) fail(`ledger replace-import conflict for ${fix.module} ${fix.from}: ${prior.to} vs ${fix.to}`)
+        if (prior) prior.ids.push(entry.id)
+        else imports.push({ module: fix.module, from: fix.from, to: fix.to, ids: [entry.id] })
+      } else if (fix.op === 'add-type-argument') {
+        const prior = typeArguments.find((r) => r.module === fix.module && r.type === fix.type)
+        if (prior && (prior.argument !== fix.argument || stableStringify(prior.counts) !== stableStringify(fix.counts))) fail(`ledger add-type-argument conflict for ${fix.module} ${fix.type}`)
+        if (prior) prior.ids.push(entry.id)
+        else typeArguments.push({ module: fix.module, type: fix.type, argument: fix.argument, counts: [...fix.counts], ids: [entry.id] })
+      } else if (fix.op === 'remove-option-keys') {
+        for (const component of fix.components) optionKeys.push({ component, prop: fix.prop, keys: [...fix.keys], module: fix.module, ids: [entry.id] })
       }
     }
     for (const [key, rule] of propAdds) {
@@ -266,7 +282,7 @@ export function buildRules(selected) {
     chainSimple(tokens, tokenAdds)
     chainSimple(classes, classAdds)
   }
-  return { props, exports, tokens, classes, columnMeta }
+  return { props, exports, tokens, classes, columnMeta, imports, typeArguments, optionKeys }
 }
 
 /** 名字邊界比對的正則(CSS 變數 / class;長的先比,避免前綴吃掉) */
@@ -572,6 +588,197 @@ function columnMetaEdits({ sourceFile, rule, componentOf, literalOf, addEdit, ad
 }
 
 // ── 單檔分析 ────────────────────────────────────────────────────────────────────────
+// ── 外部套件換版:replace-import / add-type-argument / remove-option-keys(2026-12-13 BL-011)─────────────────
+/**
+ * DS 換掉底下的外部套件(TanStack Table 8 → 9)時,消費端照外部套件舊寫法寫的那幾行:
+ * - replace-import:`import { from } from module` → 從 DS 根出口 import `to`,沒別名的連同檔內引用一起改名;
+ * - add-type-argument:從 module import 的型別 `type<…>`,型別參數個數在 counts 裡、第一個還不是 argument 的,最前面補 argument(並從 DS import);
+ * - remove-option-keys:`<元件 prop={{ … }}>` 字面物件裡拿掉 keys;拿掉後檔內沒人用、從 module import 的名字一起拿掉。
+ * import 的增刪最後一次寫(同一行 import 被幾條規則動到時不會互相重疊);本檔已有同名的別的東西 = 歧義,擋下整個檔。
+ * 不是字面物件的參數值(變數、函式回傳)與物件展開:逐筆列成「要人工確認」,不改。
+ */
+function externalPackageEdits({ sourceFile, source, absolute, rules, componentOf, addEdit, addBlocker, addSite }) {
+  if (!rules.imports.length && !rules.typeArguments.length && !rules.optionKeys.length) return
+  const importDecls = sourceFile.statements.filter((st) => ts.isImportDeclaration(st) && ts.isStringLiteral(st.moduleSpecifier))
+  const named = (decl) => (decl.importClause?.namedBindings && ts.isNamedImports(decl.importClause.namedBindings) ? [...decl.importClause.namedBindings.elements] : [])
+  const inside = (node, decl) => node.getStart(sourceFile) >= decl.getStart(sourceFile) && node.getEnd() <= decl.getEnd()
+  const dsBound = new Map() // DS 出口名 → 本檔名字(任何 DS 路徑的具名 import)
+  for (const decl of importDecls) if (dsModule(decl.moduleSpecifier.text)) for (const e of named(decl)) dsBound.set((e.propertyName ?? e.name).text, e.name.text)
+  const identifiersNamed = (name) => { const out = []; const walk = (n) => { if (ts.isIdentifier(n) && n.text === name) out.push(n); ts.forEachChild(n, walk) }; walk(sourceFile); return out }
+  const outsideDsImports = (name) => identifiersNamed(name).filter((id) => !importDecls.some((d) => dsModule(d.moduleSpecifier.text) && inside(id, d)))
+  const removals = new Map() // ImportDeclaration → Set<ImportSpecifier>
+  const additions = [] // { name, alias, typeOnly }
+  const tags = new Set()
+  const markRemoval = (decl, element, tag) => { if (!removals.has(decl)) removals.set(decl, new Set()); removals.get(decl).add(element); tags.add(tag) }
+  const requestDs = (name, alias, typeOnly, tag) => {
+    tags.add(tag)
+    const local = alias ?? name
+    if (dsBound.get(name) === local) return
+    const prior = additions.find((a) => a.name === name && (a.alias ?? a.name) === local)
+    if (prior) prior.typeOnly = prior.typeOnly && typeOnly
+    else additions.push({ name, alias, typeOnly })
+  }
+
+  for (const rule of rules.imports) {
+    const tag = `import:${rule.ids.join('+')}`
+    for (const decl of importDecls) {
+      if (decl.moduleSpecifier.text !== rule.module || decl.importClause?.isTypeOnly) continue
+      for (const element of named(decl)) {
+        if ((element.propertyName ?? element.name).text !== rule.from || element.isTypeOnly) continue
+        const local = element.name.text
+        if (element.propertyName) { markRemoval(decl, element, tag); requestDs(rule.to, local === rule.to ? null : local, false, tag); continue }
+        if (dsBound.get(rule.to) !== rule.to && outsideDsImports(rule.to).length) { addBlocker(element.getStart(sourceFile), tag, `${rule.to} already exists in this file; replace ${rule.module} ${rule.from} with ${rule.to} manually`); continue }
+        const locations = renameLocations(absolute, source, element.name.getStart(sourceFile)).filter((row) => row.fileName === absolute)
+        if (!locations.length) { addBlocker(element.getStart(sourceFile), tag, `TypeScript could not prove the ${local} binding closure`); continue }
+        markRemoval(decl, element, tag)
+        requestDs(rule.to, null, false, tag)
+        for (const row of locations) {
+          const { start, length } = row.textSpan
+          if (start >= decl.getStart(sourceFile) && start < decl.getEnd()) continue // import 本身最後整段重寫
+          if (source.slice(start, start + length) !== local) { addBlocker(start, tag, `non-exact rename token for ${local}`); continue }
+          addEdit(start, start + length, rule.to, tag)
+        }
+      }
+    }
+  }
+
+  for (const rule of rules.typeArguments) {
+    const tag = `type-argument:${rule.ids.join('+')}`
+    const locals = new Set()
+    const namespaces = new Set()
+    for (const decl of importDecls) {
+      if (decl.moduleSpecifier.text !== rule.module) continue
+      const bindings = decl.importClause?.namedBindings
+      if (bindings && ts.isNamespaceImport(bindings)) namespaces.add(bindings.name.text)
+      for (const e of named(decl)) if ((e.propertyName ?? e.name).text === rule.type) locals.add(e.name.text)
+    }
+    if (!locals.size && !namespaces.size) continue
+    const argument = dsBound.get(rule.argument) ?? rule.argument
+    let first = null
+    const visitType = (node) => {
+      if (ts.isTypeReferenceNode(node) && node.typeArguments?.length) {
+        const n = node.typeName
+        const hit = (ts.isIdentifier(n) && locals.has(n.text)) || (ts.isQualifiedName(n) && ts.isIdentifier(n.left) && namespaces.has(n.left.text) && n.right.text === rule.type)
+        if (hit && rule.counts.includes(node.typeArguments.length) && node.typeArguments[0].getText(sourceFile) !== argument) {
+          // proposal 不收零長度的插入:把第一個型別參數連同前面補的一起換掉
+          const arg = node.typeArguments[0]
+          addEdit(arg.getStart(sourceFile), arg.getEnd(), `${argument}, ${arg.getText(sourceFile)}`, tag)
+          first ??= arg.getStart(sourceFile)
+        }
+      }
+      ts.forEachChild(node, visitType)
+    }
+    visitType(sourceFile)
+    if (first === null || dsBound.has(rule.argument)) continue
+    if (outsideDsImports(rule.argument).length) { addBlocker(first, tag, `${rule.argument} already exists in this file; add the ${rule.type}<${rule.argument}, …> argument manually`); continue }
+    requestDs(rule.argument, null, true, tag)
+  }
+
+  if (rules.optionKeys.length) {
+    const removedRanges = []
+    const candidates = new Map() // 被拿掉的值引用到的名字 → 規則
+    const visitJsx = (node) => {
+      if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+        const component = componentOf(node.tagName)
+        for (const rule of rules.optionKeys) {
+          if (!component || rule.component !== component) continue
+          const tag = `option-keys:${rule.ids.join('+')}`
+          const attribute = node.attributes.properties.find((a) => ts.isJsxAttribute(a) && a.name.getText(sourceFile) === rule.prop)
+          if (!attribute) continue
+          let expression = attribute.initializer && ts.isJsxExpression(attribute.initializer) ? attribute.initializer.expression : null
+          while (expression && (ts.isParenthesizedExpression(expression) || ts.isAsExpression(expression) || ts.isSatisfiesExpression(expression))) expression = expression.expression
+          if (!expression || !ts.isObjectLiteralExpression(expression)) {
+            addSite(attribute.getStart(sourceFile), rule.ids[0], `<${component} ${rule.prop}={…}> 不是字面物件:確認裡面沒有 ${rule.keys.join(' / ')}`)
+            continue
+          }
+          const props = [...expression.properties]
+          if (props.some((p) => ts.isSpreadAssignment(p))) addSite(expression.getStart(sourceFile), rule.ids[0], `<${component} ${rule.prop}={{ ...展開 }}>:確認展開的物件裡沒有 ${rule.keys.join(' / ')}`)
+          const removed = props.map((p) => !ts.isSpreadAssignment(p) && rule.keys.includes(propertyName(p)))
+          if (!removed.some(Boolean)) continue
+          tags.add(tag)
+          if (removed.every(Boolean)) {
+            addEdit(expression.getStart(sourceFile), expression.getEnd(), '{}', tag)
+            removedRanges.push([expression.getStart(sourceFile), expression.getEnd()])
+          } else {
+            for (let i = 0; i < props.length;) {
+              if (!removed[i]) { i += 1; continue }
+              let j = i
+              while (j + 1 < props.length && removed[j + 1]) j += 1
+              if (j + 1 < props.length) addEdit(props[i].getStart(sourceFile), props[j + 1].getStart(sourceFile), '', tag)
+              else addEdit(props[i - 1].getEnd(), props[j].getEnd(), '', tag)
+              removedRanges.push([props[i].getStart(sourceFile), props[j].getEnd()])
+              i = j + 1
+            }
+          }
+          props.forEach((p, i) => {
+            if (!removed[i]) return
+            const walk = (n) => { if (ts.isIdentifier(n)) candidates.set(n.text, { rule, tag }); ts.forEachChild(n, walk) }
+            if (ts.isShorthandPropertyAssignment(p)) candidates.set(p.name.text, { rule, tag })
+            else if (ts.isPropertyAssignment(p)) walk(p.initializer)
+            else walk(p)
+          })
+        }
+      }
+      ts.forEachChild(node, visitJsx)
+    }
+    visitJsx(sourceFile)
+    const inRemoved = (id) => removedRanges.some(([a, b]) => id.getStart(sourceFile) >= a && id.getEnd() <= b)
+    for (const decl of importDecls) {
+      for (const e of named(decl)) {
+        const hit = candidates.get(e.name.text)
+        if (!hit || decl.moduleSpecifier.text !== hit.rule.module) continue
+        const still = identifiersNamed(e.name.text).filter((id) => !importDecls.some((d) => inside(id, d)) && !inRemoved(id))
+        if (!still.length) markRemoval(decl, e, hit.tag)
+      }
+    }
+  }
+
+  // import 的增刪:每一行 import 只寫一次
+  const tag = [...tags].sort().join('|') || 'import'
+  const fullRemoval = new Map() // decl → edit 範圍(整行拿掉)
+  for (const [decl, gone] of removals) {
+    const bindings = decl.importClause.namedBindings
+    const kept = bindings.elements.filter((e) => !gone.has(e))
+    if (kept.length) addEdit(bindings.getStart(sourceFile), bindings.getEnd(), `{ ${kept.map((e) => e.getText(sourceFile)).join(', ')} }`, tag)
+    else if (decl.importClause.name) addEdit(decl.importClause.name.getEnd(), bindings.getEnd(), '', tag)
+    else {
+      let end = decl.getEnd()
+      if (source.startsWith('\r\n', end)) end += 2
+      else if (source[end] === '\n') end += 1
+      fullRemoval.set(decl, [decl.getStart(sourceFile), end])
+    }
+  }
+  const dsRoot = importDecls.find((d) => d.moduleSpecifier.text === DS_PACKAGE_NAME && !d.importClause?.isTypeOnly && !removals.has(d)
+    && d.importClause?.namedBindings && ts.isNamedImports(d.importClause.namedBindings))
+  let insertion = null
+  if (additions.length) {
+    if (dsRoot) {
+      const bindings = dsRoot.importClause.namedBindings
+      const added = additions.map((a) => `${a.typeOnly ? 'type ' : ''}${a.name}${a.alias ? ` as ${a.alias}` : ''}`)
+      addEdit(bindings.getStart(sourceFile), bindings.getEnd(), `{ ${[...bindings.elements.map((e) => e.getText(sourceFile)), ...added].join(', ')} }`, tag)
+    } else {
+      const anchor = importDecls.at(-1) ?? null
+      const quote = anchor ? source[anchor.moduleSpecifier.getStart(sourceFile)] : "'"
+      const semi = anchor && source.slice(anchor.getStart(sourceFile), anchor.getEnd()).trimEnd().endsWith(';') ? ';' : ''
+      const allType = additions.every((a) => a.typeOnly)
+      const list = additions.map((a) => `${a.typeOnly && !allType ? 'type ' : ''}${a.name}${a.alias ? ` as ${a.alias}` : ''}`)
+      insertion = { anchor, text: `import ${allType ? 'type ' : ''}{ ${list.join(', ')} } from ${quote}${DS_PACKAGE_NAME}${quote}${semi}` }
+    }
+  }
+  for (const [decl, [start, end]] of fullRemoval) {
+    // 新的 DS import 要接在這一行後面而這一行整行拿掉:直接換成新的那一行(插入點與拿掉的範圍重疊會被判成不能安全套用)
+    if (insertion && insertion.anchor === decl) { addEdit(start, end, `${insertion.text}${source.slice(decl.getEnd(), end)}`, tag); insertion = null; continue }
+    addEdit(start, end, '', tag)
+  }
+  if (insertion) {
+    // 接在最後一行 import 後面:proposal 不收零長度的插入,把那一行的模組名到行尾連同新的一行一起換掉(前面的具名清單另有改寫也不重疊)
+    const anchor = insertion.anchor
+    if (!anchor) { addBlocker(0, tag, `no import statement to anchor ${insertion.text}; add it manually`); return }
+    const start = anchor.moduleSpecifier.getStart(sourceFile)
+    addEdit(start, anchor.getEnd(), `${source.slice(start, anchor.getEnd())}\n${insertion.text}`, tag)
+  }
+}
+
 function analyzeFile({ root, path, read, rules, watch }) {
   let source
   try {
@@ -768,6 +975,7 @@ function analyzeFile({ root, path, read, rules, watch }) {
     for (const rule of rules.columnMeta) {
       guarded(0, `規則 ${rule.ids.join('+')}`, () => columnMetaEdits({ sourceFile, rule, componentOf, literalOf, addEdit, addSite }))
     }
+    guarded(0, '外部套件換版規則', () => externalPackageEdits({ sourceFile, source, absolute, rules, componentOf, addEdit, addBlocker, addSite }))
   }
 
   const unique =[...new Map(edits.map((edit) => [`${edit.start}:${edit.end}:${edit.to}`, edit])).values()]

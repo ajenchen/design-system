@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**怎麼收尾 —— 關閉後的樣子由 CSS 保持**」 sha:05159a469b0e
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**何時播 —— 只在 `motion-safe:` 底下宣告動畫**」 sha:05159a469b0e
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**怎麼收尾 —— 關閉後的樣子由 CSS 保持**」 sha:eb49fb3862dc
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**何時播 —— 只在 `motion-safe:` 底下宣告動畫**」 sha:eb49fb3862dc
+ * @implements-reviewed 2026-12-13: 開合動畫段只在「工具類 `animate-overlay-enter` / `animate-overlay-exit`」後面補「在 `motion.css` 以 `@utility` 宣告、不開整頁的 `--animate-*` 變數」(token-creation C9:只有主人讀的值不開全系統名字);規則句沒動,判定不用改
+ * @implements-reviewed 2026-12-13: motion.spec.md「開合動畫」這版在「時長 —— 綁 token」後加了一段「進出場只動不透明度與位移,不動 filter」(BL-481:DS 播 motion.css 自己那份「`overlay-enter` / `overlay-exit`」,外掛的 enter / exit「不動、不同名覆寫」);本處實作的「何時播」「怎麼收尾」兩句字沒變、意思沒變。浮層播的 keyframe 換了名字,本閘同一個 PR 改了認動畫的名字(FAMILY / ENTER / EXIT、換寬 W3、selftest 注入的 keyframe 名一律 overlay-enter / overlay-exit),量的終態與觸發不變
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#展開箭頭跟它打開的東西同步 「**規則**:會跟著開合狀態旋轉的箭頭,旋轉的**時長與曲線**跟它打開的那個東西相同,兩者一起開始、一起停。」 sha:360fef18adf1
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:開著的浮層換尺寸 「外框在 `--motion-duration-surface` 250ms 內從舊寬滑到新寬,曲線 `--motion-easing-standard`(兩頭緩:開始慢、中間快、結束慢),中心不動、左右同時長 / 收。只宣告在 `motion-safe:` 底下」 sha:9cb50cb863e6
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:開著的浮層換尺寸 「寬度不另外過渡(打開時不會從 0 寬長出來)」 sha:9cb50cb863e6
@@ -47,16 +49,16 @@
  * 修後:0 格。**這不是量幀時間**(headless 的 rAF 固定 16.7ms,M32 (g)):量的是每一格的狀態與「動畫結束當下」的計算樣式。
  *
  * 量什麼(每個成員):
- *   E0 前提:收起動畫(exit / collapsible-up / accordion-up)在目標元素上開始並結束,之後目標被卸載或隱藏(收尾真的跑過)
+ *   E0 前提:收起動畫(overlay-exit / collapsible-up / accordion-up)在目標元素上開始並結束,之後目標被卸載或隱藏(收尾真的跑過)
  *   E1 動畫結束的當下(capture 階段、任何收尾之前)目標已經看不見:可見面積(與視窗交集)× 累積不透明度 = 0
  *   E2 從動畫結束到目標被卸載 / 隱藏,每一個 rAF 取樣都看不見(且至少取到一格,否則儀器失效)
  *   R0 前提:matchMedia('(prefers-reduced-motion: reduce)') 為真;開與關都完成(目標出現、之後被卸載或隱藏)
- *   R1 整個開 → 關的過程,目標元素上沒有任何開合動畫(enter / exit / collapsible-* / accordion-*)開始
+ *   R1 整個開 → 關的過程,目標元素上沒有任何開合動畫(overlay-enter / overlay-exit / collapsible-* / accordion-*)開始
  *   R2 (有箭頭的成員)開與關之間箭頭的角度確實換了(前提),而且箭頭上沒有任何旋轉過渡開始(transitionrun)
  *   E0 關閉後目標被卸載 / 隱藏之前,每個目標都播了收起動畫(收起動畫數 ≥ 成員宣告的 exits);沒播就卸載 = 紅(產品裁決)
  *   N0 前提:目標打開了,而且(有指定時)打開狀態就是要量的那一種(例 Tooltip `delayed-open`);一次都沒開過 = 儀器失效。
  *      產品裁決:打開之後(動畫停下時)目標仍開著 —— 開過又被關掉(含在輪詢看到之前就關掉,由 MutationObserver 的帳認)= 紅,不是儀器失效
- *   N1 打開時目標上播了進場動畫(enter / collapsible-down / accordion-down),每一個的第一格(把動畫撥到 0)與停下來之後的樣子
+ *   N1 打開時目標上播了進場動畫(overlay-enter / collapsible-down / accordion-down),每一個的第一格(把動畫撥到 0)與停下來之後的樣子
  *      (不透明度 / transform / 高度)不同 —— 只看「有沒有跑」會被「跑了但起點變數沒設」騙過
  *   C1 / C2 (有箭頭的成員)收起 / 打開動畫開始的那一刻,箭頭旋轉過渡的時長與曲線 = 目標動畫的時長與曲線
  *
@@ -208,9 +210,10 @@ const MEMBERS = [
 
 // ── 頁面內的量具(init script:每次導覽重新掛;在任何頁面程式之前執行) ─────────────────────────────
 const INSTRUMENT = () => {
-  const FAMILY = /^(enter|exit|collapsible-(up|down)|accordion-(up|down))$/
-  const EXIT = /^(exit|collapsible-up|accordion-up)$/
-  const ENTER = /^(enter|collapsible-down|accordion-down)$/
+  // 浮層播的是 motion.css 的 overlay-enter / overlay-exit(不是外掛帶 filter 的 enter / exit;motion.spec.md「進出場只動不透明度與位移」)
+  const FAMILY = /^(overlay-enter|overlay-exit|collapsible-(up|down)|accordion-(up|down))$/
+  const EXIT = /^(overlay-exit|collapsible-up|accordion-up)$/
+  const ENTER = /^(overlay-enter|collapsible-down|accordion-down)$/
   // 計算樣式的清單值(animation-* / transition-*)依索引對齊(清單短的循環取)
   const pick = (list, i) => { const xs = String(list).split(/,(?![^(]*\))/).map((x) => x.trim()); return xs[i % xs.length] }
   const animTiming = (el, name) => {
@@ -353,7 +356,7 @@ const INSTRUMENT = () => {
     resize.runs.push({ property: e.propertyName, t: +performance.now().toFixed(1), duration: pick(cs.transitionDuration, Math.max(0, i)), easing: pick(cs.transitionTimingFunction, Math.max(0, i)) })
   }, true)
   orig.call(window, 'animationstart', (e) => {
-    if (!resize.armed || e.animationName !== 'enter' || !(e.target instanceof Element) || !e.target.matches(RESIZE_TARGET)) return
+    if (!resize.armed || e.animationName !== 'overlay-enter' || !(e.target instanceof Element) || !e.target.matches(RESIZE_TARGET)) return
     resize.enterWidths.push(e.target.offsetWidth) // 版面寬(不含進場的 scale),第一格
   }, true)
   const resizeTick = () => {
@@ -408,15 +411,15 @@ const BREAK = ({ target }) => {
     const style = document.createElement('style')
     style.id = '__selftest_motion'
     style.textContent = `[data-state="closed"]{animation-fill-mode:none !important}
-@keyframes enter{from{}to{}}
+@keyframes overlay-enter{from{}to{}}
 @keyframes collapsible-down{from{}to{}}
 @keyframes accordion-down{from{}to{}}
 @media (prefers-reduced-motion: no-preference){
   [data-motion-probe-chevron]{transition-duration:.5s !important}
 }
 @media (prefers-reduced-motion: reduce){
-  :is(${target})[data-state="closed"]{animation-name:exit !important;animation-duration:.2s !important;animation-fill-mode:none !important}
-  :is(${target}):not([data-state="closed"]){animation-name:enter !important;animation-duration:.2s !important}
+  :is(${target})[data-state="closed"]{animation-name:overlay-exit !important;animation-duration:.2s !important;animation-fill-mode:none !important}
+  :is(${target}):not([data-state="closed"]){animation-name:overlay-enter !important;animation-duration:.2s !important}
   [data-motion-probe-chevron]{transition:rotate .2s linear !important}
 }`
     host.appendChild(style)
@@ -501,13 +504,13 @@ async function runMember(m, mode) {
       const outcome = await page.waitForFunction((n) => {
         const r = window.__motionProbe
         if (r.ends.length >= n && r.ends.every((e) => e.goneAt != null)) return 'ended'
-        const exitStarts = r.starts.filter((x) => /^(exit|collapsible-up|accordion-up)$/.test(x.name)).length
+        const exitStarts = r.starts.filter((x) => /^(overlay-exit|collapsible-up|accordion-up)$/.test(x.name)).length
         if (window.__motionProbeReport().targetsShown === 0 && exitStarts < n && r.ends.every((e) => e.goneAt != null)) return 'unmounted'
         return false
       }, m.exits, { timeout: 8_000, polling: 'raf' }).then((h) => h.jsonValue(), () => null)
       if (outcome === 'unmounted') await waitQuiet(page)
       const rep = await page.evaluate(() => window.__motionProbeReport())
-      const exitStarts = rep.starts.filter((x) => /^(exit|collapsible-up|accordion-up)$/.test(x.name))
+      const exitStarts = rep.starts.filter((x) => /^(overlay-exit|collapsible-up|accordion-up)$/.test(x.name))
       if (outcome === 'unmounted') {
         ck(`E0${tag} 關閉時收起動畫有播(播完才卸載,不是關閉當下整個消失)`, false, `收起動畫 ${exitStarts.length}/${m.exits} 個就已卸載 / 隱藏`)
         return

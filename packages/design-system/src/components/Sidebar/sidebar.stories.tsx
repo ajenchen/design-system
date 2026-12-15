@@ -263,7 +263,7 @@ const FOLDER_FILES: Record<string, FileRow[]> = {
  * = loose(規則 2)、左右 loose(規則 1)、表格 → 底 loose(規則 4 第 2 列)—— 四邊同為 loose;上下都由容器自判(頂 2026-12-04 BL-082 起,修前這裡手寫 pt)。閘 `scripts/gates/browser/header-first-gap-invariant.mjs`。
  * 2026-11-11 前 Dashboard(現名 Due soon)/ 專案兩處是 TableSection(區段標題 + 說明 + 表格,頂部 tight);資料夾 / 檔案兩處早就是表格直接接標頭。
  */
-function MainTable<T>({ label, columns, data }: { label: string; columns: DataTableProps<T>['columns']; data: T[] }) {
+function MainTable<T extends object>({ label, columns, data }: { label: string; columns: DataTableProps<T>['columns']; data: T[] }) {
   return (
     <div data-layout-body="fill" className="px-[var(--layout-space-loose)]">
       <DataTable columns={columns} data={data} maxHeight="none" aria-label={label} />

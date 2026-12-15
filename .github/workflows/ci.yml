@@ -175,6 +175,7 @@ jobs:
       # build-production-app 宣稱 PR CI,PR 卻只跑 apps/template 底下的 build(規格核對再驗 3.5)。只隨 commit 變的確定性檢查(rule-placement.md
       # 「觸發層級」T4),本機 8 秒(上一步 tsc -b 已建好增量,這裡實際多的是 vite build);指令與 scripts/data/deep-audit-deterministic-plan.json 的
       # build-production-app 逐字相同,深度稽核 --from-ci 讀這一步的結果、不在本機重跑。
+      # 同一格尾端曾另有一步跑同一條(161 兩包各補一次);0.1.0-beta.163 /knowledge-prune 併成這一步(BL-482)。
       - name: Root production app build
         if: matrix.part == 'a'
         run: npm run --silent build
@@ -892,6 +893,10 @@ jobs:
           # 比 consumer lock 的 .github/workflows/ 受管檔,改了才出段、讀回驗收看得到被拿掉、讀不到一律丟錯;真 tag 157–159 不出段。
           # 本 job 是 fetch-depth: 0(讀得到 tag)。純本機,約 1 秒。
           node scripts/tests/tools/test-release-github-release.mjs
+          # 升級路徑相容(0.1.0-beta.164 事故:workspace 163 → 164 兩次 exit 1,163 的程式對 fork manifest hookViews 做封閉比對):
+          # 上一個已發布版本(provider-lifecycle immutableHead)的升級程式,依交易順序實跑這一版的套件;對照組 = 163 的程式 × 已發布 164,
+          # 必須停在 hookViews 那一句。讀 tag(本 job fetch-depth: 0),不連網,本機約 30 秒。
+          node scripts/gates/static/previous-release-upgrade-compat.mjs --selftest
 
       - name: Build React 19 consumer template
         if: matrix.part == 'a'
@@ -899,13 +904,6 @@ jobs:
         # 步驟的工作目錄是 apps/template,註解 shell 的路徑往上退兩層回 repo 根(檔頭 defaults 註解)
         shell: node ../../scripts/gates/static/ci-tail-keep-annotations.mjs --shell {0}
         run: npm run build
-
-      # 根目錄的正式建置(tsc -b && vite build;deep audit 確定性計畫 build-production-app,cwd .)。清單 failure-class-registry.json
-      # 宣告它 pr-ci(T4:確定性、防壞東西進 main),但 2026-12-07 之前 PR 只跑上面 apps/template 底下同名的 build,根目錄這一份只在排程
-      # a11y-and-size.yml 跑 —— 宣告不實(BL-279 (8),規格核對再驗 3.5)。照決策表補 PR 端;tsc -b 上一步已跑過,這裡是增量。
-      - name: Build the root production app (deep audit build-production-app)
-        if: matrix.part == 'a'
-        run: npm run --silent build
 
   # The governance hooks are shell, and until now nothing ever executed them on Linux — they were
   # only ever run on the maintainer's macOS. That is how BSD-only `stat -c` / `date -d` fallbacks
@@ -1242,6 +1240,17 @@ jobs:
             --ref=main --builds=main=tmp/ref-storybook,branch=storybook-static \
             --assert-max-blank-ms=600 --assert-max-long-task-ms=300 --assert-max-frame-gap-ms=600 \
             --json=tmp/datatable-fast-scroll/pinned.json --trace=tmp/datatable-fast-scroll/trace-pinned
+
+      - name: DataTable pinned alignment gate (browser)
+        run: |
+          # **釘選欄與中央區錯位幀數**(2026-12-13,BL-011 第 2 步 (a);閘的量法與 M32 四問寫在腳本檔頭):
+          # 收合成器送出的每一幀,數「左釘選欄的列與中央區同一列上下錯開」的幀。弄壞會紅 = 每份建置第一趟的正 / 負對照組(對照不成立 = 儀器失效紅)。
+          # **目前只量不判**(--assert-zero= 空):三容器 + JS 同步 scrollTop 的結構下 main 與分支本來就會錯位(2026-12-13 main 0aceb220
+          # 合成捲動手勢 65 幀裡 60 幀錯位),單一捲動盒落地的那一包把這裡改成 --assert-zero=branch。
+          # 成本:2 份建置 × 2 種手勢 × 1 趟(本機每趟約 20–40 秒);--tick-ms=64 與上一步同理(CI 截圖串流慢,取樣窗要夠長)。
+          node scripts/gates/browser/data-table-pinned-alignment.mjs --builds=branch=storybook-static,main=tmp/ref-storybook \
+            --modes=wheel-center,gesture --runs=1 --tick-ms=64 --assert-zero= \
+            --json=tmp/datatable-fast-scroll/pinned-alignment.json
 
       - name: Preserve DataTable pinned fast-scroll evidence
         if: always()

@@ -742,7 +742,7 @@ export const CalendarTokens = {
     const [deadline, setDeadline] = useState<string>('2026-05-15') // 專案截止日
     return (
       <ExampleStack>
-        <ExampleSection title="Calendar Popup — 本 DS 自建" description={<>DatePicker 展開的 DateGrid 使用 react-day-picker v9 + 本 DS token 覆寫預設視覺。
+        <ExampleSection title="Calendar Popup — 本 DS 自建" description={<>DatePicker 展開的 DateGrid 使用 react-day-picker + 本 DS token 覆寫預設視覺。
 所有視覺 token 由 semantic token 驅動,切 dark mode 自動聯動,不需元件內重寫。</>} />
 
         {/* Live preview */}
@@ -902,7 +902,7 @@ export const Accessibility = {
         <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
           <li>Trigger 開 popover(<kbd>Space</kbd> / <kbd>Enter</kbd>):單一 DatePicker 的 <code>{`<div role="combobox">`}</code> 無 native Enter/Space→click,由元件<strong>自建 <code>onKeyDown</code></strong> 補開(Radix PopoverTrigger 只 compose onClick)。Range 雙 trigger 為 native <code>{`<button>`}</code> onClick 開啟(同非 Radix Popover 內建)</li>
           <li>Popover 開啟 <kbd>Esc</kbd> 關閉 + 回焦:單一 DatePicker 用 PopoverTrigger → Radix <strong>內建</strong> <code>triggerRef.focus()</code> 回焦;Range 只有 PopoverAnchor(triggerRef 恆 null,內建回焦為 no-op),改由元件<strong>自建 <code>onCloseAutoFocus</code></strong> 手動回焦 active 端 button(守 WCAG 2.4.3)</li>
-          <li>DateGrid(react-day-picker v9 內建):<kbd>←</kbd> <kbd>→</kbd> 切日 / <kbd>PgUp</kbd> <kbd>PgDn</kbd> 切月 / <kbd>Home</kbd> <kbd>End</kbd> 行首尾</li>
+          <li>DateGrid(react-day-picker 內建):<kbd>←</kbd> <kbd>→</kbd> 切日 / <kbd>PgUp</kbd> <kbd>PgDn</kbd> 切月 / <kbd>Home</kbd> <kbd>End</kbd> 行首尾</li>
           <li>showTime:<kbd>Tab</kbd> 從 calendar 跳到右側 time panel,各 column <kbd>↑</kbd> <kbd>↓</kbd> 切 option</li>
         </ul>
       </ExampleSection>

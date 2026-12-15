@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「快取的正確性完全取決於 `epochDeps` / `headerEpochDeps` 有沒有列全:漏一個 = 舊列拿到過期資料」 sha:0f458a57effe
- * @implements-reviewed 2026-12-11: 六之三這版(BL-263)段首補「列殼機制已停用,任何機器、任何速度都不出殼」、門檻 120 改 60、補 2026-12-11 重量;epochDeps 列全這句沒變,判定不用改
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「快取的正確性完全取決於 `epochDeps` / `headerEpochDeps` 有沒有列全:漏一個 = 舊列拿到過期資料」 sha:be199dfb6b3d
+ * @implements-reviewed 2026-12-13: 六之三這版(BL-011 第 1 步)只把「元素快取」那一條的 v8 寫法改成 v9(新字「`table.store.state`(v8 `table.getState()`)」);門檻、量法與零空白目的地都沒變,本檔判定不用改
  * DataTable 列 / 表頭元素快取的依賴完整性閘(2026-09-08;Codex R7 校正後 v2)。
  *
  * 列元素快取(`data-table.tsx` 的 `rowElCacheRef` + `rowRenderEpoch`)與表頭快取(`headerElCacheRef` + `headerRenderEpoch`)
@@ -47,7 +47,7 @@ const ALLOW_ROW = {
   setRangeFocus: 'useState setter,身分恆定',
   setSelectedCellId: 'useState setter,身分恆定',
   sharedRowHeights: '每列只讀 `.get(idx)` / `.has(idx)`;Map<number, number> 下 get 為 undefined ⇔ !has,已在 rowEl 的 per-row deps(`sharedRowHeights.get(idx)`)',
-  table: 'useReactTable 實例身分恆定,但它的 state / options 會變:state 經 tableStateForEpoch.* 個別列入、options 經 tableOptions 與各 enable* prop 列入;自訂 header / cell renderer 若讀 table 其他狀態不在本閘保證內',
+  table: 'TanStack v9 useTable 第一次回傳的包裝物件(data-table.tsx 以 useRef 固定)身分恆定,但它的 state / options 會變:state 經 tableStateForEpoch.* 個別列入、options 經 tableOptions 與各 enable* prop 列入;自訂 header / cell renderer 若讀 table 其他狀態不在本閘保證內',
   cols: 'renderBodyRows 的 per-region 參數,已在 rowEl 的 per-row deps',
   radioTabStopId: '每列只讀「自己是不是單選的 Tab 停點」(`rowId === radioTabStopId`),已在 rowEl 的 per-row deps(`row.id === radioTabStopId`;BL-366,虛擬捲動換範圍時只重畫變的兩列)',
   tableRef: 'useRef;只在列節點的 ref callback 解開當下讀 .current(BL-062 列被移除後的焦點接力,data-table-removal-focus.ts),不是 render 輸入',

@@ -39,6 +39,10 @@
 // 其他 provider 要接,寫一支把它的紀錄轉成同樣的 { id, at, usage } 的讀法(parseTranscriptLine),其餘彙總、預算比對、
 // 合回點紀錄都共用。讀不到某一份紀錄 = 那一包量不到,不當成 0(M37 第八種形狀)。
 //
+// context 成本(BL-500;定義見 summarizeContextCost):同一批紀錄另算固定載入 token、超過 30 萬的 context 佔比、子代理佔比、
+// hook 注入字元、hook 延遲 p50 / p90,印在表尾、--record 記進這一筆的 contextCost;讀者 = lib/defense-health.mjs contextCostTrend
+//(release:status 防線健康,只印不擋)與 /governance-health 月度(比上一版、候選交 /knowledge-prune)。
+//
 // 用法:
 //   node scripts/tools/agent-token-readback.mjs --session=<主 session .jsonl> [--since=<ISO>] [--until=<ISO>] [--json]
 //   node scripts/tools/agent-token-readback.mjs --transcript=<檔> [--transcript=<檔> …] [--json]
@@ -95,6 +99,7 @@ export function parseTranscriptLine(line) {
     const tools = (Array.isArray(message.content) ? message.content : []).filter((block) => block?.type === 'tool_use' && typeof block.name === 'string').map((block) => block.name)
     return {
       kind: 'usage', id: message.id, at, model: typeof message.model === 'string' ? message.model : null, touched, tools,
+      toolUseIds: (Array.isArray(message.content) ? message.content : []).filter((block) => block?.type === 'tool_use' && typeof block.id === 'string').map((block) => block.id),
       skill: typeof record.attributionSkill === 'string' && record.attributionSkill ? record.attributionSkill : null,
       usage: { input: num(u.input_tokens), output: num(u.output_tokens), cacheRead: num(u.cache_read_input_tokens), cacheWrite: num(u.cache_creation_input_tokens) },
     }
@@ -110,7 +115,117 @@ export function parseTranscriptLine(line) {
     }
     if (text !== null && !record.isMeta) return { kind: 'prompt', at, text }
   }
+  // context 成本(BL-500):開場固定載入的指示檔與技能清單、hook 注入的文字、hook 每次跑的毫秒數。其餘 attachment 照舊只算時間
+  const attachment = at && record.attachment && typeof record.attachment === 'object' ? record.attachment : null
+  if (attachment) {
+    const uuid = typeof record.uuid === 'string' ? record.uuid : null
+    if (attachment.type === 'instructions' && Array.isArray(attachment.files)) {
+      return { kind: 'fixed-load', part: 'instructions', at, uuid, ...countChars(attachment.files.map((file) => String(file?.content ?? '')).join('')), files: attachment.files.map((file) => String(file?.path ?? '')).filter(Boolean) }
+    }
+    if (attachment.type === 'skill_listing' && typeof attachment.content === 'string') return { kind: 'fixed-load', part: 'skills', at, uuid, ...countChars(attachment.content) }
+    if (typeof attachment.hookEvent === 'string') {
+      const injectedText = attachment.type === 'hook_additional_context' ? (Array.isArray(attachment.content) ? attachment.content.join('\n') : String(attachment.content ?? ''))
+        : attachment.type === 'hook_blocking_error' ? String(attachment.blockingError?.blockingError ?? attachment.blockingError ?? '') : null
+      const ms = Number.isFinite(attachment.durationMs) ? attachment.durationMs : null
+      if (injectedText !== null || ms !== null) {
+        return { kind: 'hook', at, uuid, event: attachment.hookEvent, name: typeof attachment.hookName === 'string' ? attachment.hookName : attachment.hookEvent, call: typeof attachment.toolUseID === 'string' ? attachment.toolUseID : uuid, ms, injected: injectedText === null ? null : injectedText.length }
+      }
+    }
+  }
   return at ? { kind: 'time', at } : null
+}
+
+/** 字元數與其中中日韓字元數(固定載入的 token 估法分兩種字元)。純函式。 */
+export function countChars(text) {
+  const value = String(text ?? '')
+  return { chars: value.length, cjk: (value.match(/[　-鿿＀-￯]/g) || []).length }
+}
+
+/**
+ * context 成本讀數(BL-500;純函式)。parts = 每份紀錄的 { contextParts(createUsageAccumulator().result() 那一欄), isSubagent }。
+ * 定義照 BL-488 研究報告第二版(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md)第 2a 節與第 5 節第 3 點:
+ *   每次呼叫的 context = input + 快取讀取 + 快取寫入(不含 output);超過 CONTEXT_EXCESS_FROM 的部分 = 每次呼叫 max(0, context − 30 萬) 相加;
+ *   子代理佔比 = 子代理紀錄的 context 相加 / 全部;固定載入 = 時間窗內最新一份 instructions(CLAUDE.md、AGENTS.md、常駐規則、MEMORY)
+ *   與技能清單的字元數,token 用第 2a 節的迴歸係數估(非中日韓 0.461、中日韓 1.461 token/字;估計值,不是計費數);
+ *   hook 注入 = hook_additional_context 與 hook_blocking_error 的字元數;hook 延遲 = 同一次工具呼叫、同一個事件的平行 hook 取最大值,
+ *   再取全部呼叫的 p50 / p90(依事件另列)。讀不到 = null(量不到,不當成 0)。
+ * hook 延遲的母體只有紀錄裡帶 durationMs 的那幾次:實測 Claude Code 只在 hook 有輸出時記 hook_success(2026-12-13 主 session,窗尾 21:38:30Z:
+ * 主資料夾 19:07:27 +0800(= 11:07:27Z)更新前工具呼叫 1,044 次、PreToolUse hook_success 1,924 筆;更新後入口不再出警告,工具呼叫 490 次、hook_success 7 筆)——
+ * 所以一併記工具呼叫數 toolCalls,讀者看得到樣本佔多少(沒觀察到 ≠ 沒花時間,M37 第八種形狀);每次呼叫都量的寫入端歸 BL-498。
+ */
+export const CONTEXT_EXCESS_FROM = 300_000
+const TOKENS_PER_CJK_CHAR = 1.461
+const TOKENS_PER_OTHER_CHAR = 0.461
+const percentile = (sorted, p) => (sorted.length ? sorted[Math.max(0, Math.ceil(p * sorted.length) - 1)] : null)
+const latencyOf = (values) => { const sorted = [...values].sort((a, b) => a - b); return { calls: sorted.length, p50Ms: percentile(sorted, 0.5), p90Ms: percentile(sorted, 0.9) } }
+/**
+ * 寫進追蹤檔(ledger.json)的路徑不帶本機家目錄:家目錄那一段換成 ~(公開 repo 的追蹤檔不准寫家目錄絕對路徑 ——
+ * packages/design-system/ds-canonical/references/repository-hygiene-policy.json developerHomePaths,R10)。
+ * 錨:0.1.0-beta.165 合回點 165-mp1 的 contextCost.fixedLoad.files 照對話紀錄原樣寫了 5 條 /Users/<帳號>/… → R10 紅。
+ */
+export function homeAgnosticPath(file) {
+  return String(file).replace(/^(?:\/(?:Users|home)\/[^/]+|[A-Za-z]:[\\/]+Users[\\/]+[^\\/]+)(?=[\\/]|$)/, '~')
+}
+
+export function summarizeContextCost(parts) {
+  const rows = (parts || []).filter((part) => part?.contextParts)
+  if (!rows.length) return null
+  let calls = 0
+  let contextTokens = 0
+  let over = 0
+  let subagent = 0
+  let toolCalls = 0
+  const latest = { instructions: null, skills: null }
+  const groups = new Map()
+  let hookCount = 0
+  let hookChars = 0
+  for (const { contextParts, isSubagent } of rows) {
+    toolCalls += Number.isInteger(contextParts.toolCalls) ? contextParts.toolCalls : 0
+    for (const context of contextParts.contexts || []) {
+      calls += 1
+      contextTokens += context
+      if (context > CONTEXT_EXCESS_FROM) over += context - CONTEXT_EXCESS_FROM
+      if (isSubagent) subagent += context
+    }
+    for (const slot of ['instructions', 'skills']) {
+      const value = contextParts.fixedLoad?.[slot]
+      if (value && (!latest[slot] || value.at > latest[slot].at)) latest[slot] = value
+    }
+    for (const hook of contextParts.hooks || []) {
+      if (hook.injected !== null && hook.injected !== undefined) { hookCount += 1; hookChars += hook.injected }
+      if (!Number.isFinite(hook.ms)) continue
+      const key = `${hook.event}|${hook.call}`
+      const group = groups.get(key)
+      if (!group) groups.set(key, { event: hook.event, ms: hook.ms })
+      else group.ms = Math.max(group.ms, hook.ms)
+    }
+  }
+  // 窗內一次模型呼叫都沒看到 = 量不到(窗或紀錄錯了),不是 context 成本 0
+  if (!calls) return null
+  const estimate = (value) => (value ? (value.chars - value.cjk) * TOKENS_PER_OTHER_CHAR + value.cjk * TOKENS_PER_CJK_CHAR : 0)
+  const fixedLoad = latest.instructions ? {
+    at: latest.instructions.at, files: (latest.instructions.files ?? []).map(homeAgnosticPath),
+    instructionsChars: latest.instructions.chars, instructionsCjk: latest.instructions.cjk,
+    skillListingChars: latest.skills?.chars ?? null, skillListingCjk: latest.skills?.cjk ?? null,
+    estTokens: Math.round(estimate(latest.instructions) + estimate(latest.skills)),
+  } : null
+  const byEvent = {}
+  for (const event of [...new Set([...groups.values()].map((group) => group.event))].sort()) byEvent[event] = latencyOf([...groups.values()].filter((group) => group.event === event).map((group) => group.ms))
+  return {
+    calls, toolCalls, contextTokens, over300kTokens: over, subagentContextTokens: subagent, fixedLoad,
+    hookContext: { count: hookCount, chars: hookChars },
+    hookLatency: groups.size ? { ...latencyOf([...groups.values()].map((group) => group.ms)), byEvent } : null,
+  }
+}
+
+/** context 成本印成一行(純函式;null = 量不到)。 */
+export function formatContextCost(cost) {
+  if (!cost) return '  context 成本:量不到(時間窗內沒有讀得到的紀錄)'
+  const n = (value) => (value === null || value === undefined ? '量不到' : Number(value).toLocaleString('en-US'))
+  const pct = (part) => (cost.contextTokens ? `${Math.round((part / cost.contextTokens) * 1000) / 10}%` : '量不到')
+  const fixed = cost.fixedLoad ? `固定載入約 ${n(cost.fixedLoad.estTokens)} token(指示檔 ${n(cost.fixedLoad.instructionsChars)} 字、技能清單 ${n(cost.fixedLoad.skillListingChars)} 字;估計值)` : '固定載入量不到(窗內沒有 instructions 紀錄)'
+  const latency = cost.hookLatency ? `hook 延遲 p50 ${n(cost.hookLatency.p50Ms)} ms、p90 ${n(cost.hookLatency.p90Ms)} ms(有紀錄的 ${n(cost.hookLatency.calls)} 次 / 工具呼叫 ${n(cost.toolCalls)} 次,只含有輸出的 hook;${Object.entries(cost.hookLatency.byEvent).map(([event, row]) => `${event} p90 ${n(row.p90Ms)}`).join('、')})` : `hook 延遲量不到(窗內沒有帶 durationMs 的 hook 紀錄;工具呼叫 ${n(cost.toolCalls)} 次 —— 沒有輸出的 hook 不留紀錄)`
+  return `  context 成本(BL-500):${n(cost.calls)} 次呼叫、context 合計 ${n(cost.contextTokens)};超過 30 萬的部分 ${pct(cost.over300kTokens)}、子代理佔 ${pct(cost.subagentContextTokens)};${fixed};hook 注入 ${n(cost.hookContext.count)} 次 ${n(cost.hookContext.chars)} 字;${latency}`
 }
 
 const unitScale = { '': 1, k: 1e3, K: 1e3, m: 1e6, M: 1e6, 萬: 1e4 }
@@ -210,6 +325,11 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
   const stops = []
   const stopUuids = new Set()
   let openStop = null
+  // context 成本(BL-500):固定載入取時間窗內最新的一份;hook 依 uuid 去重(fork 抄來的父代理歷史不重算)
+  const fixedLoad = { instructions: null, skills: null }
+  const hookUuids = new Set()
+  const hooks = []
+  const toolCalls = new Set()
   const sinceMs = since ? Date.parse(since) : null
   const untilMs = until ? Date.parse(until) : null
   const inWindow = (at) => !at || ((sinceMs === null || Date.parse(at) >= sinceMs) && (untilMs === null || Date.parse(at) <= untilMs))
@@ -231,6 +351,16 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
       if (entry.kind === 'prompt') openStop = null
       if (firstAt === null || entry.at < firstAt) firstAt = entry.at
       if (lastAt === null || entry.at > lastAt) lastAt = entry.at
+      if (entry.kind === 'fixed-load') {
+        const slot = entry.part === 'instructions' ? 'instructions' : 'skills'
+        if (!fixedLoad[slot] || entry.at >= fixedLoad[slot].at) fixedLoad[slot] = { at: entry.at, chars: entry.chars, cjk: entry.cjk, ...(entry.files ? { files: entry.files } : {}) }
+      }
+      if (entry.kind === 'hook') {
+        const key = entry.uuid ?? `${entry.at}|${entry.call}|${entry.ms}|${entry.injected}`
+        if (hookUuids.has(key) || (entry.uuid && claimed?.has(`hook:${entry.uuid}`))) return
+        hookUuids.add(key)
+        hooks.push({ event: entry.event, name: entry.name, call: entry.call, ms: entry.ms, injected: entry.injected })
+      }
       if (entry.kind === 'usage') {
         // 別份紀錄(先讀的主 session / 父代理)已經算過的回覆:跳過,不算花費、不算時間(fork 抄來的歷史)
         if (claimed?.has(entry.id) && !byId.has(entry.id)) { if (!inheritedIds.has(entry.id)) { inheritedIds.add(entry.id); inherited += 1 } return }
@@ -242,11 +372,12 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
           if (entry.tools?.length) openStop.tooled = true
         }
         for (const path of entry.touched || []) touched.add(path)
+        for (const toolUseId of entry.toolUseIds || []) toolCalls.add(toolUseId)
         if (ownFirstAt === null || entry.at < ownFirstAt) ownFirstAt = entry.at
         if (ownLastAt === null || entry.at > ownLastAt) ownLastAt = entry.at
       }
     },
-    ids() { return [...byId.keys(), ...[...stopUuids].map((uuid) => `stop:${uuid}`)] },
+    ids() { return [...byId.keys(), ...[...stopUuids].map((uuid) => `stop:${uuid}`), ...[...hookUuids].map((uuid) => `hook:${uuid}`)] },
     result() {
       const tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
       const models = new Set()
@@ -272,7 +403,9 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
         outcome: !stop.replies.size ? 'noReply' : stop.wrote ? 'amended' : stop.tooled ? 'acted' : 'rewordOnly',
         fresh: [...stop.replies].reduce((sum, id) => { const usage = byId.get(id)?.usage; return usage ? sum + usage.input + usage.output + usage.cacheWrite : sum }, 0),
       }))
-      return { replies: byId.size, inherited, outside, tokens, models: [...models].sort(), firstAt: from, lastAt: to, wallMinutes, prompt, touched: [...touched].sort(), skillRuns: skillRuns.map(({ closed, ...run }) => finishTokens(run)), stops: summarizeStops(stopEvents) }
+      // 每次呼叫的 context(input + 快取讀取 + 快取寫入;不含 output),給 context 成本讀數用
+      const contexts = [...byId.values()].map((entry) => entry.usage.input + entry.usage.cacheRead + entry.usage.cacheWrite)
+      return { replies: byId.size, inherited, outside, tokens, models: [...models].sort(), firstAt: from, lastAt: to, wallMinutes, prompt, touched: [...touched].sort(), skillRuns: skillRuns.map(({ closed, ...run }) => finishTokens(run)), stops: summarizeStops(stopEvents), contextParts: { contexts, fixedLoad: { ...fixedLoad }, hooks, toolCalls: toolCalls.size } }
     },
   }
 }
@@ -375,6 +508,8 @@ export async function readAgent(file, window = {}, productPatterns = [], { claim
     tokens: summary.tokens, models: summary.models, category: categoryOf(summary.touched, productPatterns),
     firstAt: summary.firstAt, lastAt: summary.lastAt, wallMinutes: summary.wallMinutes,
   }
+  // context 成本的原料(每次呼叫的 context 陣列等;--json 不印,只交 summarizeContextCost)
+  Object.defineProperty(agent, 'contextParts', { value: summary.contextParts, enumerable: false })
   agent.judgement = judgeBudget(agent)
   // 時間窗外才有回覆 = 不屬於這一段(不列);整份都沒有回覆帶 usage = 讀不到花費(量不到,不當成 0)
   if (!summary.replies && summary.outside) agent.outsideWindow = true
@@ -465,9 +600,24 @@ export function validateLedger(ledger) {
       errors.push(...stopsProblems(pkg?.stops, `${at}.stops`))
     }
     errors.push(...stopsProblems(merge?.coordinator?.stops, `${where}.coordinator.stops`))
+    errors.push(...contextCostProblems(merge?.contextCost, `${where}.contextCost`))
     if (!CI_CONCLUSIONS.has(merge?.ci?.firstReadback)) errors.push(`${where}.ci.firstReadback 要是 GitHub 的 run 結論(${[...CI_CONCLUSIONS].join(' / ')})`)
     if (!/^\d+$/.test(String(merge?.ci?.runId ?? ''))) errors.push(`${where}.ci.runId 要是數字`)
   })
+  return errors
+}
+
+/** context 成本的形狀(BL-500;undefined / null = 舊紀錄沒有或讀不到,量不到;有就要是 summarizeContextCost 的形狀)。 */
+export function contextCostProblems(cost, where = 'contextCost') {
+  if (cost === undefined || cost === null) return []
+  if (typeof cost !== 'object' || Array.isArray(cost)) return [`${where} 要是 summarizeContextCost 的結果或 null`]
+  const errors = []
+  const count = (value) => Number.isInteger(value) && value >= 0
+  for (const field of ['calls', 'toolCalls', 'contextTokens', 'over300kTokens', 'subagentContextTokens']) if (!count(cost[field])) errors.push(`${where}.${field} 要是 ≥ 0 的整數`)
+  if (count(cost.contextTokens) && (cost.over300kTokens > cost.contextTokens || cost.subagentContextTokens > cost.contextTokens)) errors.push(`${where}:超過 30 萬的部分與子代理的部分都不能大於 contextTokens`)
+  if (cost.fixedLoad !== null && !(cost.fixedLoad && count(cost.fixedLoad.instructionsChars) && count(cost.fixedLoad.estTokens) && !Number.isNaN(Date.parse(cost.fixedLoad.at)))) errors.push(`${where}.fixedLoad 要是 { at, instructionsChars, estTokens, … } 或 null(量不到)`)
+  if (!(cost.hookContext && count(cost.hookContext.count) && count(cost.hookContext.chars))) errors.push(`${where}.hookContext 要是 { count, chars }`)
+  if (cost.hookLatency !== null && !(cost.hookLatency && count(cost.hookLatency.calls) && Number.isFinite(cost.hookLatency.p90Ms))) errors.push(`${where}.hookLatency 要是 { calls, p50Ms, p90Ms, byEvent } 或 null(量不到)`)
   return errors
 }
 
@@ -507,7 +657,7 @@ export function capsProblems(caps) {
 }
 
 /** 合回點一筆(純函式):packages = groupByPackage 的結果裡被點名的那幾包;requiredFixes = { 包: 數 }。 */
-export function buildMergeEntry({ id, at, version, head = null, covers = [], groups, packageNames, requiredFixes, ciRunId, ciFirst, ciRounds = null, coordinator, coordinatorAgents = [], skills = [] }) {
+export function buildMergeEntry({ id, at, version, head = null, covers = [], groups, packageNames, requiredFixes, ciRunId, ciFirst, ciRounds = null, coordinator, coordinatorAgents = [], skills = [], contextCost = null }) {
   const missing = packageNames.filter((name) => !groups.some((group) => group.name === name))
   const packages = packageNames.map((name) => {
     const group = groups.find((item) => item.name === name)
@@ -529,7 +679,7 @@ export function buildMergeEntry({ id, at, version, head = null, covers = [], gro
       requiredFixes: Number.isInteger(fixes) ? fixes : null,
     }
   })
-  return { entry: { id, at, version: version ?? null, head: head ?? null, covers: [...covers], packages, coordinator: coordinator ?? null, coordinatorAgents, skills, ci: { runId: ciRunId === null ? null : String(ciRunId), firstReadback: ciFirst, rounds: Number.isInteger(ciRounds) ? ciRounds : null } }, missing }
+  return { entry: { id, at, version: version ?? null, head: head ?? null, covers: [...covers], packages, coordinator: coordinator ?? null, coordinatorAgents, skills, contextCost: contextCost ?? null, ci: { runId: ciRunId === null ? null : String(ciRunId), firstReadback: ciFirst, rounds: Number.isInteger(ciRounds) ? ciRounds : null } }, missing }
 }
 
 const fmt = (value) => (value === null || value === undefined ? '量不到' : Number(value).toLocaleString('en-US'))
@@ -601,6 +751,7 @@ async function main() {
   if (args.session) {
     const summary = await readTranscript(resolve(args.session), window, claimed)
     coordinator = { replies: summary.replies, tokens: summary.tokens, models: summary.models, stops: summary.stops, firstAt: summary.firstAt, lastAt: summary.lastAt, skillRuns: summary.skillRuns, window: window.since || window.until ? `${window.since ?? '…'} – ${window.until ?? '…'}` : null }
+    Object.defineProperty(coordinator, 'contextParts', { value: summary.contextParts, enumerable: false })
   }
   const files = [...(args.session ? subagentFiles(resolve(args.session)) : []), ...args.transcripts.map((file) => resolve(file))]
   const { PRODUCT_VISIBLE } = await import('./release-orchestrator.mjs')
@@ -623,6 +774,8 @@ async function main() {
   const groups = groupByPackage(agents.filter((agent) => agent.packageSource !== 'coordinator'))
   const runs = [...(coordinator?.skillRuns || []).map((run) => ({ ...run, agent: 'main', isMain: true })), ...agents.flatMap((agent) => (agent.skillRuns || []).map((run) => ({ ...run, agent: agent.id?.slice(0, 8), isMain: false })))]
   const executions = skillExecutions(runs, skillEstimates())
+  // context 成本(BL-500):時間窗內這個 session 的全部紀錄(主 session + 每支子代理,含派給協調者的)一起算;--transcript 給的檔都算子代理
+  const contextCost = summarizeContextCost([...(coordinator ? [{ contextParts: coordinator.contextParts, isSubagent: false }] : []), ...agents.filter((agent) => !agent.error).map((agent) => ({ contextParts: agent.contextParts, isSubagent: true }))])
   if (args.record) {
     const packageNames = String(args.packages || '').split(',').map((name) => name.trim()).filter(Boolean)
     const requiredFixes = Object.fromEntries(String(args['required-fixes'] || '').split(',').filter(Boolean).map((pair) => { const [name, count] = pair.split(':'); return [name.trim(), Number(count)] }))
@@ -649,6 +802,7 @@ async function main() {
       ciRunId: args['ci-run'] ?? null, ciFirst: args['ci-first'] ?? null, ciRounds: args['ci-rounds'] === undefined ? null : Number(args['ci-rounds']),
       coordinator: coordinator ? { tokens: coordinator.tokens, since: window.since, until: window.until, models: coordinator.models, stops: coordinator.stops } : null, coordinatorAgents,
       skills: executions.map((item) => ({ skill: item.skill, at: item.firstAt, fresh: item.fresh, total: item.total, seconds: item.seconds })),
+      contextCost,
     })
     const next = { ...ledger, merges: [...ledger.merges, entry] }
     const errors = validateLedger(next)
@@ -656,8 +810,8 @@ async function main() {
     writeFileSync(ledgerFile, `${JSON.stringify(next, null, 2)}\n`)
     console.log(`✓ 已記一筆合回點「${entry.id}」(head ${headSha.slice(0, 8)},涵蓋 ${covers.length} 個合回 merge commit)到 ${ledgerFile}${missing.length ? `(⚠️ 找不到這幾包的對話紀錄,token 記成量不到:${missing.join('、')})` : ''}`)
   }
-  if (args.json) console.log(JSON.stringify({ agents, packages: groups, coordinator, skills: executions }, null, 2))
-  else { printTable(agents, groups, coordinator); if (args.skills) printSkills(executions) }
+  if (args.json) console.log(JSON.stringify({ agents, packages: groups, coordinator, skills: executions, contextCost }, null, 2))
+  else { printTable(agents, groups, coordinator); console.log(formatContextCost(contextCost)); if (args.skills) printSkills(executions) }
 }
 
 const invokedDirectly = (() => {

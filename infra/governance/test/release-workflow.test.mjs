@@ -43,6 +43,8 @@ import {
   buildPullRequestCreateArgs,
   matchesConsumerPullRequest,
   selectPublishRun,
+  automationBranchNamespace,
+  RELEASE_SOURCE_PREFIX,
   dispatchBaselineRunId,
   isRunDispatchedAfter,
   readLatestRun,
@@ -99,6 +101,7 @@ import {
   classifyTagRefRead,
   ghShim,
   GITHUB_SQUASH_DEFAULT_COMMIT_CAP,
+  localCommitMessages,
   requiredWatchVerdict,
   lookupBranchPullRequest,
   publishInputsUnreadableMessage,
@@ -497,6 +500,11 @@ test('BL-197:發布前的下游升級實證裝的是本 commit 打包的候選(-
   assert.equal(verifier.previousPublishedVersion(JSON.stringify(['0.1.0-beta.160']), '0.1.0-beta.160'), null, '沒有更舊的 = 沒有 base(呼叫端以儀器失效報)')
   assert.equal(verifier.previousPublishedVersion('"0.1.0-beta.1"', '0.1.0-beta.2'), '0.1.0-beta.1', 'npm view 只有一版時輸出字串')
   assert.equal(verifier.previousPublishedVersion('not json', '0.1.0-beta.2'), null)
+  // 退出升級鏈的 0.1.0-beta.164(WITHDRAWN_RELEASES):165 的升級回合 base 是它綁的 163,不是 npm 上較新的 164;對照組 164 自己的 base 照舊是 163
+  const withdrawnChain = JSON.stringify(['0.1.0-beta.162', '0.1.0-beta.163', '0.1.0-beta.164', '0.1.0-beta.165'])
+  assert.equal(verifier.previousPublishedVersion(withdrawnChain, '0.1.0-beta.165'), '0.1.0-beta.163', '跳過退出的 164')
+  assert.equal(verifier.previousPublishedVersion(withdrawnChain, '0.1.0-beta.164'), '0.1.0-beta.163')
+  assert.equal(verifier.previousPublishedVersion(withdrawnChain, '0.1.0-beta.166'), '0.1.0-beta.165')
   // 結論必須證明裝進去的是本 commit 打包的位元組:integrity 是 npm 上同版號那一份(或任何別的位元組)= 不算數
   const packed = [
     { name: '@qijenchen/design-system', version: '0.1.0-beta.160', integrity: 'sha512-packedDS' },
@@ -1001,6 +1009,53 @@ test('BL-487:派送前記下同 workflow、同 sha 最新那一輪,只認比它�
   assert.ok(baselineAt > 0 && dispatchAt > baselineAt, '基準必須在派送前讀')
   assert.match(publishBlock, /readLatestRun\(observation\.repository, publishPlan\.watchWorkflowFile, publishPlan\.watchSha\)/, '基準讀的是要等的那支 workflow、那個 sha')
   assert.match(publishBlock, /waitForRun\(observation\.repository, publishPlan\.watchWorkflowFile, publishPlan\.watchSha, baselineRunId\)/)
+})
+
+test('BL-486:release-source/ 是自動化分支 —— 登記在機器正本、ruleset 與 release.yml 對得上、不推不開 PR、分支清理排除', () => {
+  const entry = automationBranchNamespace(workflow, `${RELEASE_SOURCE_PREFIX}v1.2.3`)
+  assert.ok(entry, 'release-workflow.json 要登記 release-source/')
+  assert.equal(entry.chatWorkingBranch, false)
+  assert.equal(entry.cleanup, 'excluded')
+  assert.equal(entry.createdBy, `.github/workflows/${workflow.automation.publishWorkflow.file}`)
+  assert.match(entry.reason, /1 chat = 1 working branch \+ 1 PR/, '說明要寫明它不算進 1 chat = 1 branch')
+  assert.equal(automationBranchNamespace(workflow, 'pkg/b163-eng1'), null)
+  assert.equal(automationBranchNamespace(workflow, 'feature/release-source/x'), null, '只認開頭')
+  // 機器正本 ↔ desired ruleset ↔ release.yml 三處對得上
+  const desired = JSON.parse(readFileSync(resolve(ROOT, 'infra/governance/desired/github.json'), 'utf8'))
+  const ruleset = desired.profiles['design-system-authority'].rulesets.find(item => item.name === entry.ruleset)
+  assert.ok(ruleset, `desired/github.json 要有 ${entry.ruleset}`)
+  assert.equal(ruleset.target, 'branch')
+  assert.deepEqual(ruleset.conditions.ref_name.include, [`refs/heads/${entry.prefix}*`])
+  assert.deepEqual(ruleset.rules.map(rule => rule.type).sort(), ['deletion', 'non_fast_forward'], '禁刪、禁強推')
+  const release = readFileSync(resolve(ROOT, entry.createdBy), 'utf8')
+  assert.match(release, new RegExp(`ref="heads/${entry.prefix.replace('/', '\\/')}\\$RELEASE_TAG"`), 'release.yml 建的分支名要在登記的命名空間裡')
+  // 驗證層:沒登記 → validateReleaseWorkflow 擋
+  const unregistered = structuredClone(workflow)
+  unregistered.automation.automationBranchNamespaces = []
+  assert.throws(() => validateReleaseWorkflow(unregistered), /must register release-source\//)
+  // 不推、不開 PR(合併的 --delete-branch 只刪 PR head,PR 開不出來就刪不到它)
+  assert.throws(() => buildBranchPushArgs(workflow, 'release-source/v1.2.3'), /automation branch/)
+  assert.throws(() => buildPullRequestCreateArgs(workflow, 'release-source/v1.2.3'), /automation branch/)
+  // 分支清理(scripts/tools/branch-cleanup.mjs):release-source 指向 tag commit、必為 main 祖先,照「已合併」判準會被刪 —— 必須跳過,且不需要憑證
+  const repo = mkdtempSync(join(tmpdir(), 'branch-cleanup-'))
+  const home = mkdtempSync(join(tmpdir(), 'branch-cleanup-home-'))
+  try {
+    const env = { ...process.env, HOME: home, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null',
+      GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.invalid' }
+    const git = args => assert.equal(spawnSync('git', args, { cwd: repo, env }).status, 0, `git ${args.join(' ')}`)
+    git(['init', '-q', '-b', 'main'])
+    git(['commit', '-q', '--allow-empty', '-m', 'tag commit'])
+    git(['branch', 'release-source/v1.2.3'])
+    git(['update-ref', 'refs/remotes/origin/main', 'HEAD'])
+    // 以字面路徑啟動(harness 來源政策:node 的腳本參數必須是字面字串,infra/governance/lib/harness-source-inventory.mjs nodePreScriptArgvState)
+    const cleanup = spawnSync(process.execPath, ['scripts/tools/branch-cleanup.mjs', 'ajenchen/design-system', repo, 'release-source/v1.2.3'], { cwd: ROOT, env, encoding: 'utf8' })
+    assert.equal(cleanup.status, 0, cleanup.stdout + cleanup.stderr)
+    assert.match(cleanup.stdout, /skip\(自動化分支 release-source\/\*/)
+    assert.equal(spawnSync('git', ['rev-parse', '--verify', 'refs/heads/release-source/v1.2.3'], { cwd: repo, env }).status, 0, '分支還在')
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+    rmSync(home, { recursive: true, force: true })
+  }
 })
 
 test('orchestrator creates a missing branch PR automatically', () => {
@@ -3239,11 +3294,12 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.throws(() => ghShim(['pr', 'ready', '5', '--repo', 'o/r'], { transport: stuck.t }), /mark draft PR ready failed/)
   // (6b) BL-471:gh-shim pr merge —— commit 數超過 GitHub squash 預設說明的上限(250)才明寫說明;串不齊就不合併(不送 PUT)
   const headSha = 'a'.repeat(40)
-  const mergeFor = (commits) => {
+  const mergeFor = (commits, draft = false) => {
     const sent = []
     const t = (method, path, opts = {}) => {
       sent.push({ method, path, body: opts.body ? JSON.parse(opts.body) : null })
-      if (method === 'GET') return { ok: true, code: 200, text: JSON.stringify({ number: 5, title: '0.1.0-beta.999', draft: false, commits, base: { sha: 'b'.repeat(40) }, head: { sha: headSha, ref: 'pkg/x' } }) }
+      if (method === 'GET') return { ok: true, code: 200, text: JSON.stringify({ number: 5, title: '0.1.0-beta.999', draft, node_id: 'PR_x', commits, base: { sha: 'b'.repeat(40) }, head: { sha: headSha, ref: 'pkg/x' } }) }
+      if (path === 'graphql') return { ok: true, code: 200, text: JSON.stringify({ data: { markPullRequestReadyForReview: { pullRequest: { isDraft: false } } } }) }
       return { ok: true, code: 200, text: '{}' }
     }
     return { sent, t }
@@ -3257,7 +3313,7 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   const big = mergeFor(total)
   let readWith = null
   assert.equal(ghShim(mergeArgs, { transport: big.t, readCommitMessages: (range) => { readWith = range; return { ok: true, messages } } }).ok, true)
-  assert.deepEqual(readWith, { baseSha: 'b'.repeat(40), headSha }, '讀的是 PR base..合併的那個 head')
+  assert.deepEqual(readWith, { baseSha: 'b'.repeat(40), headSha, repository: 'o/r' }, '讀的是 PR base..合併的那個 head,並帶 PR 所在的 repo')
   assert.equal(big.sent[1].body.commit_title, '0.1.0-beta.999 (#5)')
   assert.equal(big.sent[1].body.commit_message, messages.map((message) => `* ${message}`).join('\n\n'), '每個 commit 都在、由舊到新、格式同 GitHub')
   assert.match(big.sent[1].body.commit_message, /^\* 第 1 個 commit\n\n夾具 BL-90\n\n\* 第 2 個/, '最舊的那個(GitHub 預設會丟掉的)在最前面')
@@ -3270,6 +3326,38 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   const noCount = mergeFor(undefined)
   assert.throws(() => ghShim(mergeArgs, { transport: noCount.t }), /讀不到 PR 的 commit 數/)
   assert.equal(noCount.sent.length, 1, '讀不到 commit 數:不送合併')
+  // PR 192 規格核對非必修 ⑤:串不齊時 PR 原封不動 —— 草稿 PR 不先轉正式(squash 說明檢查排在任何改動之前)
+  const draftShort = mergeFor(total, true)
+  assert.throws(() => ghShim(mergeArgs, { transport: draftShort.t, readCommitMessages: () => ({ ok: true, messages: messages.slice(1) }) }), /對不上 —— 不合併/)
+  assert.deepEqual(draftShort.sent.map((call) => call.method), ['GET'], '串不齊的草稿 PR:只讀、不轉正式、不合併')
+  const draftOk = mergeFor(total, true)
+  assert.equal(ghShim(mergeArgs, { transport: draftOk.t, readCommitMessages: () => ({ ok: true, messages }) }).ok, true)
+  assert.deepEqual(draftOk.sent.map((call) => `${call.method} ${call.path}`), ['GET repos/o/r/pulls/5', 'POST graphql', 'PUT repos/o/r/pulls/5/merge'], '串得齊的草稿 PR:先讀、再轉正式、最後合併')
+  // PR 192 規格核對非必修 ③ ⑥:localCommitMessages 用真的 git 跑 —— 範圍(不含 base)、多行說明不被切開、由舊到新;別的 repo 不叫人 fetch
+  {
+    const repo = mkdtempSync(join(tmpdir(), 'squash-messages-'))
+    try {
+      const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.invalid', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' } }).trim()
+      git('init', '-q', '-b', 'main')
+      const commit = (message) => { git('commit', '-q', '--allow-empty', '-m', message); return git('rev-parse', 'HEAD') }
+      // 合成編號用組字串拼(寫死會被待辦正本的單一住處防線當成「指向不存在的待辦」)
+      const fixtureId = ['BL', '901'].join('-')
+      const base = commit('base:不在範圍裡')
+      commit(`第一個\n\n第二段 ${fixtureId}`)
+      commit('第二個')
+      const head = commit('第三個\n\n多行\n說明')
+      const read = localCommitMessages({ baseSha: base, headSha: head, repository: 'o/r', cwd: repo, localRepository: 'o/r' })
+      assert.deepEqual(read, { ok: true, messages: [`第一個\n\n第二段 ${fixtureId}`, '第二個', '第三個\n\n多行\n說明'] }, '只收 base 之後的、由舊到新、多行說明整則保留')
+      const missing = localCommitMessages({ baseSha: 'c'.repeat(40), headSha: head, cwd: repo, localRepository: 'o/r' })
+      assert.equal(missing.ok, false)
+      assert.match(missing.reason, /先 git fetch 再重跑/, '同一個 repo 缺 commit:叫人 fetch')
+      const other = localCommitMessages({ baseSha: base, headSha: head, repository: 'o/template', cwd: repo, localRepository: 'o/r' })
+      assert.equal(other.ok, false)
+      assert.match(other.reason, /這個 PR 在 o\/template,本機這份 git 是 o\/r 的 clone/)
+      assert.doesNotMatch(other.reason, /先 git fetch/, '別的 repo:fetch 補不到,不叫人 fetch')
+      assert.deepEqual(localCommitMessages({ baseSha: 'short', headSha: head, cwd: repo }), { ok: false, reason: `base / head 不是 40 碼 commit(short / ${head})` })
+    } finally { rmSync(repo, { recursive: true, force: true }) }
+  }
   // (7) BL-340 選項 B(M37:缺席 ≠ 通過):gh-shim pr checks --required —— ruleset 要的 context 在這個 head 上沒有 check-run → 補一列 expected / pending
   const checksFor = (checkRuns, contexts = ['Verify(tsc + tests + compile + build)', FULL_SUITE_CHECK_NAME]) => fakeGitHubRest([
     [/\/pulls\/190$/, { number: 190, head: { sha: head }, base: { ref: 'main' } }],

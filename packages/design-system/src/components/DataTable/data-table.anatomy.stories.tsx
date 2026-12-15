@@ -9,7 +9,7 @@
 //     selected / disabled)+ Features「排序」段。Row 互動是 row-level
 //     而非元件 level,集中於 Row 色彩展示更直觀。
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { createColumnHelper } from '@tanstack/react-table'
+import { createDataTableColumnHelper } from './data-table'
 import { DataTable } from './data-table'
 import type { SelectOption } from '@/design-system/components/Select/select'
 import './column-types'
@@ -49,7 +49,7 @@ const CATEGORY_OPTIONS = [
 export const Overview: Story = {
   name: '元件總覽',
   render: () => {
-    const col = createColumnHelper<Product>()
+    const col = createDataTableColumnHelper<Product>()
     const columns = [
       col.accessor('name', { header: 'Product', meta: { type: 'string', width: 200 } }),
       col.accessor('category', { header: 'Category', meta: { type: 'select', options: CATEGORY_OPTIONS, width: 140 } }),
@@ -134,7 +134,7 @@ export const Inspector: Story = {
   },
   render: (args) => {
     const { size, bordered, pinnedLeft, pinnedRight, inlineEdit, maxHeight } = args as InspectorArgs
-    const col = createColumnHelper<Product>()
+    const col = createDataTableColumnHelper<Product>()
     const columns = [
       col.accessor('name', { header: 'Product', meta: { type: 'string', width: 200 } }),
       col.accessor('category', { header: 'Category', meta: { type: 'select', options: CATEGORY_OPTIONS, width: 140 } }),
@@ -161,7 +161,7 @@ export const Inspector: Story = {
 export const ColumnTypes: Story = {
   name: '欄類型自動渲染',
   render: () => {
-    const col = createColumnHelper<Product>()
+    const col = createDataTableColumnHelper<Product>()
     const columns = [
       col.accessor('name', { header: 'text', meta: { type: 'string', width: 200 } }),
       col.accessor('price', { header: 'currency', meta: { type: 'currency', prefix: '$', width: 120 } }),
@@ -207,7 +207,7 @@ export const ColumnTypes: Story = {
 export const RowHeightMatrix: Story = {
   name: '列高階梯（閱讀 vs 掃描模式）',
   render: () => {
-    const col = createColumnHelper<Product>()
+    const col = createDataTableColumnHelper<Product>()
     const columns = [
       col.accessor('name', { header: 'Product', meta: { type: 'string', width: 200 } }),
       col.accessor('category', { header: 'Category', meta: { type: 'select', options: CATEGORY_OPTIONS, width: 140 } }),
@@ -245,7 +245,7 @@ export const RowHeightMatrix: Story = {
 export const AlignmentRule: Story = {
   name: '對齊規則（跨產業共識）',
   render: () => {
-    const col = createColumnHelper<Product>()
+    const col = createDataTableColumnHelper<Product>()
     const columns = [
       col.accessor('name', { header: 'Product(text)', meta: { type: 'string', width: 200 } }),
       col.accessor('price', { header: 'Price(currency)', meta: { type: 'currency', prefix: '$', width: 120 } }),
@@ -283,7 +283,7 @@ export const AlignmentRule: Story = {
 export const Features: Story = {
   name: '功能特性（排序 / 虛擬捲動）',
   render: () => {
-    const col = createColumnHelper<Product>()
+    const col = createDataTableColumnHelper<Product>()
     const columns = [
       col.accessor('name', { header: 'Product', meta: { type: 'string', width: 200 }, enableSorting: true }),
       col.accessor('category', { header: 'Category', meta: { type: 'select', options: CATEGORY_OPTIONS, width: 140 } }),
@@ -449,7 +449,7 @@ export const ColorMatrix: Story = {
 export const EmptyState: Story = {
   name: '空狀態',
   render: () => {
-    const col = createColumnHelper<Product>()
+    const col = createDataTableColumnHelper<Product>()
     const columns = [
       col.accessor('name', { header: 'Product', meta: { type: 'string', width: 200 } }),
       col.accessor('category', { header: 'Category', meta: { type: 'select', options: CATEGORY_OPTIONS, width: 140 } }),
@@ -468,7 +468,7 @@ export const EmptyState: Story = {
 export const BorderedProp: Story = {
   name: 'bordered 屬性（預設 true）',
   render: () => {
-    const col = createColumnHelper<Product>()
+    const col = createDataTableColumnHelper<Product>()
     const columns = [
       col.accessor('name', { header: 'Product', meta: { type: 'string', width: 200 } }),
       col.accessor('category', { header: 'Category', meta: { type: 'select', options: CATEGORY_OPTIONS, width: 140 } }),

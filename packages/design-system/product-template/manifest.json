@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "designSystemVersion": "0.1.0-beta.164",
+  "designSystemVersion": "0.1.0-beta.165",
   "generatedBy": "scripts/generators/build-product-template-payload.mjs",
   "files": [
     {
@@ -55,7 +55,7 @@
     },
     {
       "path": ".agents/skills/performance-audit/SKILL.md",
-      "sha256": "83405e4afbe59e2f5c4ff8bb4b593e6ea7dba5cb6b99f057379c5decda0e61c1",
+      "sha256": "f8576310ca0cc9b2098e2ee673c66856c8e7767c31d9bba8dc2106428c39402a",
       "mode": "644"
     },
     {
@@ -505,7 +505,7 @@
     },
     {
       "path": ".agents/skills/propose-options/SKILL.md",
-      "sha256": "8fd28e18cf4c38c0fbc67fb00c70d4e4f7a13feffdf6d14cc55648388b1dee1e",
+      "sha256": "48b0ef2266caa9814b1b1abf3b2ffa4d1fb1a93875f75c81b81188195631d200",
       "mode": "644"
     },
     {
@@ -635,7 +635,7 @@
     },
     {
       "path": ".claude/skills/performance-audit/SKILL.md",
-      "sha256": "1c51871287e79364ae19d84c960388a3ab367b27a49342539f437fd51c076e7c",
+      "sha256": "24f3593472774f9bd106cdc077dc123fb92dc37f1d63eb43c2d01f4f2b0ea9a9",
       "mode": "644"
     },
     {
@@ -1085,7 +1085,7 @@
     },
     {
       "path": ".claude/skills/propose-options/SKILL.md",
-      "sha256": "83137ce0ee49288ecc51d1fca50a5be6c5a7bdfd6deac064e1cd905c962c4d55",
+      "sha256": "52c4c4f3fa5329f35f3f42a774bce495183621ad29ecda01ac096227664f7d83",
       "mode": "644"
     },
     {
@@ -1260,7 +1260,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "f258d245cdff24a1f67f131a83031087e9abde4fa5276713cc59b085f3b4d841",
+      "sha256": "8563303d6757827bf5623fe15e79f55216073c958ccdc079e0916fc34f3c686a",
       "mode": "644"
     },
     {
@@ -1270,7 +1270,7 @@
     },
     {
       "path": "apps/template/package.json",
-      "sha256": "1dee36925465625857b0cd212ab8b68ee5374a66c25e91e679e5602a0da5ed24",
+      "sha256": "4cde81f5473bece922bdc09621a7641e67c508e677fce23d286cd1a2c5144d86",
       "mode": "644"
     },
     {
@@ -1330,7 +1330,7 @@
     },
     {
       "path": "docs/04-ds-upgrade.md",
-      "sha256": "3663a75a7708ca84991b0345dcfa84b6bda9799c481d67f30ca412fce9616695",
+      "sha256": "c65426ae43446f2fd7609e802c854897eabb108daab7b1a56450af2a421f3ce6",
       "mode": "644"
     },
     {
@@ -1405,12 +1405,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "aacf5dfeddedd3599a15174c99318a4f7ade8f7deac7188a0d2436cc89a4c71c",
+      "sha256": "93e225cf03d4ea3d353a83fb46f9d3103ada08c82a7cca09b436e5621aea25c3",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "f4957a7c42ef86ee842a80d9d16ac52dd534758f33c0b136b7ab27688ea4576e",
+      "sha256": "53ec201115af226300f1f0e339ce8faaf077dae01565c24ec1762d8d9c09b0ab",
       "mode": "644"
     },
     {
@@ -1465,7 +1465,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "f3aac440f91289f408fc4f5dee293b8e424a11317af9550d0db14c1957100f0d",
+      "sha256": "8719c45e6683b7c014943bdd9e0e0502f005c6d3df03eff220fc409f72f3b06b",
       "mode": "644"
     },
     {
@@ -1535,7 +1535,7 @@
     },
     {
       "path": "scripts/lib/consumer-control-plane-policy.mjs",
-      "sha256": "909050998ef5ecaf06b14da32907207316455b04be82b00d57d0709cf86bea6a",
+      "sha256": "41ad03d32fef6be3af27ab9bcadd4e169f35a5b2873388cc1e2377895bb21159",
       "mode": "644"
     },
     {
@@ -1550,7 +1550,7 @@
     },
     {
       "path": "scripts/lib/fake-npm-mirror.mjs",
-      "sha256": "bf392f0d14877f34a47fbffe1ee9ce5c7b8194f91c5ee782d201cf61f9f3de87",
+      "sha256": "063c9a0358dfdcd4f8f2af58222ad616f7c349cdb8aa92582548aed910fd9cdb",
       "mode": "644"
     },
     {
@@ -1595,7 +1595,7 @@
     },
     {
       "path": "scripts/lib/registry-install-verification.mjs",
-      "sha256": "c8bfc5f79dbb91516daf300ac934cdc54af42c5d5a2054c63c474c0e3785d238",
+      "sha256": "f5b8cbe6fe236b6b50554d6b704219cdd98749294b135bbb44fddd19b2a607ee",
       "mode": "644"
     },
     {
@@ -1650,7 +1650,7 @@
     },
     {
       "path": "scripts/refresh-fork-launchers.mjs",
-      "sha256": "f90c976077ee1a89049fd108a0ef44cb9eeabf24660f4d787edb6c9cb7a88811",
+      "sha256": "bb256e7ecb6be57b54d0e432072e79e42025aebba5d8b1eca14cdadccfc45f72",
       "mode": "644"
     },
     {

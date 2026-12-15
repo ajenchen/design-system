@@ -58,6 +58,26 @@ if [ -n "$IGNORED_TARGET" ] && [ "$IGNORED_TARGET" != "." ] \
   exit 0
 fi
 
+# 寫回 main 已提交的內容放行(2026-12-14,BL-492):只限 Write(整份內容已知)、目標是 HEAD 上已追蹤的檔、
+# 寫入內容與 HEAD 那一份逐位元組相同 —— 這一寫不會讓 main 多出任何沒經過 PR 的東西,等於把工作樹還原成已提交版。
+# 錨例:主資料夾的 .claude/settings.json 標了 skip-worktree、受平台保護,停在舊版;要還原成 main 已提交的現行版時,
+# 本閘分不出「還原」與「在 main 上改」而先擋,平台的權限提示根本跳不出來(M36(b) 自家的鎖)。
+# Edit / MultiEdit 不算(局部替換,結果要套完才知道)。HEAD 沒有這個檔、內容差一個位元組、沒有 python3、git 讀不到 = 照擋。
+if [ "${TOOL:-}" = "Write" ] && [ -n "$IGNORED_TARGET" ] && [ "$IGNORED_TARGET" != "." ] \
+  && printf '%s' "$INPUT" | python3 -c '
+import json, subprocess, sys
+payload = json.load(sys.stdin)
+content = (payload.get("tool_input") or {}).get("content")
+if not isinstance(content, str):
+    sys.exit(1)
+committed = subprocess.run(["git", "-C", sys.argv[1], "cat-file", "blob", "HEAD:" + sys.argv[2]], capture_output=True)
+if committed.returncode != 0:
+    sys.exit(1)
+sys.exit(0 if committed.stdout == content.encode("utf-8") else 1)
+' "$PROJECT_DIR" "$IGNORED_TARGET" 2>/dev/null; then
+  exit 0
+fi
+
 cat >&2 <<EOF
 🚨 PROTECTED-MAIN WORKBENCH BLOCKER(M28)
   target: ${FILE_PATH}

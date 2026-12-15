@@ -3,7 +3,7 @@
 // @story-baseline: components/DataTable/data-table.stories.tsx#FilterPanelStates —「進階篩選」直接消費 DataTableFilterPanel(放在 PopoverContent width="hug" p-0,同 DataTable 展示工具列的篩選鈕);components/Popover/popover.stories.tsx#OpenSnapshot —「依狀態篩選」就是展示那一份(stories-helpers/scene/status-filter-popover.tsx),「欄位顯示」的選項用同一種 Command 勾選清單(gutter="surface"、主體只撤左右內距)
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { createColumnHelper } from '@tanstack/react-table'
+import { createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
 import { Copy, Edit, Trash2, ChevronDown } from 'lucide-react'
 import {
   Popover,
@@ -59,7 +59,7 @@ const TutorialRule = createTutorialRule({ examples: true, layout: 'wrap' })
  * 2026-11-27 留白改版時被當成一般元素 + footer、底被改成 48(user 2026-11-28:「進階篩選,欄位顯示早就定好了…」)。
  */
 type TaskRow = { status: string; assignee: string; dueDate: string }
-const taskCol = createColumnHelper<TaskRow>()
+const taskCol = createDataTableColumnHelper<TaskRow>()
 const ADVANCED_FILTER_COLUMNS = [
   taskCol.accessor('status', { header: '狀態', meta: { type: 'select', filterable: true, options: [
     { value: 'todo', label: '待處理' }, { value: 'doing', label: '進行中' }, { value: 'done', label: '已完成' },

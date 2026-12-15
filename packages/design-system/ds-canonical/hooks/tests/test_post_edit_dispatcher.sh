@@ -140,9 +140,17 @@ run_real_hook() {
   local payload="$1"
   set +e
   printf '%s' "$payload" \
-    | GOVERNANCE_TELEMETRY_OPT_IN=0 bash "$SOURCE" >"$FIXTURE/stdout" 2>"$FIXTURE/stderr"
+    | GOVERNANCE_TELEMETRY_OPT_IN=0 GOVERNANCE_STATIC_REPLAY="${REPLAY:-0}" bash "$SOURCE" >"$FIXTURE/stdout" 2>"$FIXTURE/stderr"
   EXIT=$?
   set -e
+}
+# 既有違規(2026-12-14,BL-497)兩面:寫入當下整支 dispatcher 不出聲;同一筆輸入在 CI 靜態重播(GOVERNANCE_STATIC_REPLAY=1)才列清單。
+# 用法:run_existing_two_sided <payload>;寫入當下不安靜 → LIVE_SILENT=0(呼叫端判 fail),之後 stdout / stderr / EXIT 是重播那一次的。
+run_existing_two_sided() {
+  run_real_hook "$1"
+  LIVE_SILENT=0
+  [ "$EXIT" -eq 0 ] && [ ! -s "$FIXTURE/stdout" ] && [ ! -s "$FIXTURE/stderr" ] && LIVE_SILENT=1
+  REPLAY=1 run_real_hook "$1"
 }
 
 pass() {
@@ -368,8 +376,8 @@ EDIT_PAYLOAD=$(jq -nc --arg path "$REAL_COMPONENT" '{
   hook_event_name: "PostToolUse", tool_name: "Edit",
   tool_input: { file_path: $path, old_string: "import x from \"y\";", new_string: "import { cva } from \"class-variance-authority\";" }
 }')
-run_real_hook "$EDIT_PAYLOAD"
-if [ "$EXIT" -eq 0 ] && [ ! -s "$FIXTURE/stderr" ] \
+run_existing_two_sided "$EDIT_PAYLOAD"
+if [ "$LIVE_SILENT" = 1 ] && [ "$EXIT" -eq 0 ] && [ ! -s "$FIXTURE/stderr" ] \
   && jq -e '
     .governanceContext.hookEventName == "PostToolUse"
     and (.governanceContext.message
@@ -387,8 +395,8 @@ REPLAY_PAYLOAD=$(jq -Rs --arg path "$REAL_COMPONENT" '{
   hook_event_name: "PostToolUse", tool_name: "Edit",
   tool_input: { file_path: $path, old_string: ., new_string: ., content: ., edits: [{ old_string: ., new_string: . }] }
 }' <"$REAL_COMPONENT")
-run_real_hook "$REPLAY_PAYLOAD"
-if [ "$EXIT" -eq 0 ] && [ ! -s "$FIXTURE/stderr" ] \
+run_existing_two_sided "$REPLAY_PAYLOAD"
+if [ "$LIVE_SILENT" = 1 ] && [ "$EXIT" -eq 0 ] && [ ! -s "$FIXTURE/stderr" ] \
   && jq -e '.governanceContext.message | contains("Token hygiene 既有違規")' "$FIXTURE/stdout" >/dev/null 2>&1; then
   pass 'full-file evidence replay reports existing violations as context instead of blocking'
 else
@@ -428,8 +436,8 @@ else
   fail "runner-shape MultiEdit block (got exit $EXIT)"
 fi
 # 另一面:同一個檔,runner 形狀的 Edit 改的是別行 → 既有違規只列不擋(寬判不能把別行算成新增)
-run_real_hook "$(runner_shape_payload Edit 'RunnerShape0 =' 'RunnerShape =')"
-if [ "$EXIT" -eq 0 ] && [ ! -s "$FIXTURE/stderr" ] \
+run_existing_two_sided "$(runner_shape_payload Edit 'RunnerShape0 =' 'RunnerShape =')"
+if [ "$LIVE_SILENT" = 1 ] && [ "$EXIT" -eq 0 ] && [ ! -s "$FIXTURE/stderr" ] \
   && jq -e '.governanceContext.message | contains("Token hygiene 既有違規") and contains("shadow-md")' "$FIXTURE/stdout" >/dev/null 2>&1; then
   pass 'runner-shape Edit on another line leaves the existing violation as context instead of blocking'
 else

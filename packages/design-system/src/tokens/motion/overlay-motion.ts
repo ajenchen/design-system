@@ -11,7 +11,11 @@
  *   - 邊緣抽屜(Sheet):slide-edge(100%),正當地無 zoom;Sheet 的遮罩與 Dialog / FileViewer 的遮罩同樣吃 surfaceMotion
  * 本 module 統一「何時播 + 時長 + 曲線 + 收尾 + reduced-motion」,不管幾何原型(對齊世界級 tier 分層)。
  * 消費端**只寫幾何**(`data-[state=closed]:fade-out-0` 這類設定 `--tw-enter-*` / `--tw-exit-*` 變數的 class),
- * 不得自己寫 `data-[state=…]:animate-in / animate-out` —— 閘 `scripts/tools/motion-ssot-invariant.mjs`。
+ * 不得自己寫 `data-[state=…]:animate-*` —— 閘 `scripts/tools/motion-ssot-invariant.mjs`。
+ *
+ * **播哪一個 keyframe(2026-12-13,BL-481)**:`animate-overlay-enter` / `animate-overlay-exit`(motion.css),不是 tw-animate-css 的
+ * `animate-in` / `animate-out`。外掛那份 keyframe 帶 `filter: blur(…)`,Chromium 因此不把動畫交給合成器;DS 這份逐字相同、只少 filter,
+ * 時長 / 曲線 / 幾何變數照讀同一組 `--tw-*`,畫面不變。外掛那份不動(消費端的 `blur-in` 還靠它)。規則:motion.spec.md「進出場只動不透明度與位移」。
  *
  * Easing:進場減速(--motion-easing-enter)/ 出場加速(--motion-easing-exit),由 data-state gate。
  *
@@ -44,7 +48,8 @@ import { holdClosedEndState } from './closed-end-state'
 const EASING =
   'not-data-[state=closed]:[--tw-ease:var(--motion-easing-enter)] data-[state=closed]:[--tw-ease:var(--motion-easing-exit)]'
 // 何時播:只在沒有要求減少動態時宣告進出場動畫(見檔頭「何時播」);打開的判準同上
-const ENTER_EXIT = 'motion-safe:not-data-[state=closed]:animate-in motion-safe:data-[state=closed]:animate-out'
+// 播的是 DS 自己那份只動 opacity / transform 的 keyframe(見檔頭「播哪一個 keyframe」)
+const ENTER_EXIT = 'motion-safe:not-data-[state=closed]:animate-overlay-enter motion-safe:data-[state=closed]:animate-overlay-exit'
 
 /** 輕量浮層(Tooltip / Popover / HoverCard / DropdownMenu)— 150ms */
 export const overlayMotion = `[--tw-duration:var(--motion-duration-overlay)] ${EASING} ${ENTER_EXIT} ${holdClosedEndState}`

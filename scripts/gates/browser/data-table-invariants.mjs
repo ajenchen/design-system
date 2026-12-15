@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「(1) cell width = column width(跟 padding/state/mode 無關)(2) view↔edit cell width 0 delta (3) view↔edit cell height 0 delta(textarea `field-sizing:content`)(4) Field 填滿 cell 高度(1px 容差於 cell.border-r)(5) No-resize column ≥ meta.width。」 sha:291cc320bad6
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「(1) cell width = column width(跟 padding/state/mode 無關)(2) view↔edit cell width 0 delta (3) view↔edit cell height 0 delta(textarea `field-sizing:content`)(4) Field 填滿 cell 高度(1px 容差於 cell.border-r)(5) No-resize column ≥ meta.width。」 sha:7513414b980f
+// @implements-reviewed 2026-12-13: 六之二段只把指向 AG Grid 升級文件的行號引用改成可點的 release-36.0.0 升級文件網址(owner-claims C6);規則句與寬度表沒動,判定不用改
+// @implements-reviewed 2026-12-13: 六之二這版(2dd56573,BL-011)只改段內「對照基準的版本政策」(新句「2026-12-13 起標竿改成 37.0.0」):v33.3.2 那幾條改成指向本檔「標竿:AG Grid Community 37.0.0」、刪去重複的升級文件引文;欄寬的判定句(一欄寬只算一次、header 與 body 同一個整數、誤差由下一欄吸收)一字未動,本檔判定不用改
 // DataTable invariants test — 守 spec.md L4「不變條件」5 條:
 //   (1) cell width = column width(跟 padding/state/mode 無關)
 //   (2) display↔edit cell width 0 delta
@@ -5181,6 +5183,66 @@ for (const [label, r, c, kind] of [
     const afterData = await checked()
     record('I34', '對照:點旁邊的資料格 → 不切換(不是點哪裡都選)', ok && afterData === 'false', `aria-checked ${afterBox} → ${afterData}`)
     await page.mouse.move(0, 0)
+  }
+}
+
+/* ── I60:列勾選框的 Space 放開才切換(2026-12-13,BL-483)──────────────────────────────────────
+ * 要保證的性質(逐字):焦點在列勾選框上,Space 按住不放(含連發)不切換、放開才切換;Shift+Space 同一個時機(放開時從錨點列擴選到這一列);
+ *   按下後焦點離開、在別處放開不切換。對齊 DS 自己的 Checkbox / Switch(Radix 按鈕,瀏覽器原生放開才補 click)。
+ * SSOT:data-table.spec.md「L2 Selection」八、a11y 預設 鍵盤那一條;「與標竿的差異」鍵盤選取列。
+ * 儀器對照:每一條先讀「之前」的值,讀不到 / 起始不是未勾 = 儀器失效;放開那一條必須真的翻面(證明按鍵送得進去、狀態讀得到),
+ *   「按住不切換」才有意義。對照組 = 「按住不放時不切換」本身:修前(按下就切換)的建置必紅 —— 2026-12-13 以 main 0aceb220 的建置實跑過
+ *   (BL-483 回報);test-data-table-invariants.mjs 在建置複本注入「Space 按下就在列勾選框上補一次 click」(= 修前的形狀)→ 必紅(㉛)。
+ *   第 3 條的對照組另有 ㉜:注入「沒收到按下、只收到放開的那一顆列勾選框也補 click」(= 拿掉 armed 判斷)→ 第 3 條必紅。 */
+{
+  const SEL_STORY = `${BASE}/iframe.html?id=design-system-components-datatable-展示--selection-keyboard-and-shift&viewMode=story`
+  const box = (i) => `[role="row"][data-row-index="${i}"] [data-column-id="__select__"] [role="checkbox"]`
+  await loadStory(SEL_STORY, box(5))
+  const checkedOf = (i) => page.evaluate((sel) => document.querySelector(sel)?.getAttribute('aria-checked') ?? null, box(i))
+  const states = async () => [await checkedOf(1), await checkedOf(2), await checkedOf(3), await checkedOf(5)]
+  const before = await states()
+  if (before.some((v) => v !== 'false')) {
+    record('I60', '儀器', false, `INSTRUMENT-FAIL 列 1 / 2 / 3 / 5 的勾選框讀不到或起始不是未勾(${JSON.stringify(before)})`)
+  } else {
+    // (1) 單獨 Space:按下(第一下)→ 連發兩下 → 放開
+    await page.focus(box(1))
+    await page.keyboard.down('Space'); let ok = await settled()
+    const heldFirst = await checkedOf(1)
+    await page.keyboard.down('Space'); await page.keyboard.down('Space'); ok = (await settled()) && ok // 第二、三下 = 按住不放的連發(repeat)
+    const heldRepeat = await checkedOf(1)
+    await page.keyboard.up('Space'); ok = (await settled()) && ok
+    const released = await checkedOf(1)
+    record('I60', '對照:按住 Space 不放(含連發)不切換', ok && heldFirst === 'false' && heldRepeat === 'false', `按下後 ${heldFirst}、連發後 ${heldRepeat}(應都是 false)`)
+    record('I60', '放開 Space → 這一列勾起來', ok && released === 'true', `aria-checked false → ${released}`)
+    // (2) Shift+Space:錨點 = 列 1(上一步),焦點到列 3,按住時列 2 / 3 不變,放開後 1–3 全勾
+    await page.focus(box(3))
+    await page.keyboard.down('Shift'); await page.keyboard.down('Space'); ok = (await settled()) && ok
+    const heldShift = [await checkedOf(2), await checkedOf(3)]
+    await page.keyboard.up('Space'); ok = (await settled()) && ok
+    await page.keyboard.up('Shift')
+    const afterShift = [await checkedOf(1), await checkedOf(2), await checkedOf(3)]
+    record('I60', 'Shift+Space 按住時不擴選(列 2 / 3 不變)', ok && heldShift.every((v) => v === 'false'), `列 2 / 3:${JSON.stringify(heldShift)}`)
+    record('I60', 'Shift+Space 放開 → 從錨點列 1 擴選到列 3', ok && afterShift.every((v) => v === 'true'), `列 1 / 2 / 3:${JSON.stringify(afterShift)}`)
+    // (3) 按下後焦點離開(Tab),在別處放開 → 原本那一列不切換,**接到焦點的那一格也不切換**(同原生按鈕:沒收到按下的那一顆,只收到放開也不補 click)。
+    //   2026-12-13 規格核對必修 3:原本只看第 5 列,可是放開那一下落在 Tab 之後的焦點上(這則 story 是第 6 列的勾選框),
+    //   拿掉 armed 判斷 = 第 6 列被勾、第 5 列不動 → 原判定全綠。所以改成:焦點必須真的落在另一顆列勾選框上(否則這條是空話 = 儀器失效),
+    //   而且放開前後**全部**列勾選框的狀態一模一樣。對照組 = test-data-table-invariants.mjs ㉜(注入「只收到放開的那一顆也補 click」)→ 必紅。
+    const allBoxes = () => page.evaluate(() => [...document.querySelectorAll('[role="row"][data-row-index] [data-column-id="__select__"] [role="checkbox"]')]
+      .map((el) => `${el.closest('[data-row-index]').getAttribute('data-row-index')}:${el.getAttribute('aria-checked')}`).join(' '))
+    await page.focus(box(5))
+    await page.keyboard.down('Space'); await page.keyboard.press('Tab'); ok = (await settled()) && ok
+    const landed = await page.evaluate((sel) => {
+      const a = document.activeElement
+      const onRowBox = !!a?.matches?.('[role="row"][data-row-index] [data-column-id="__select__"] [role="checkbox"]')
+      return { movedAway: a !== document.querySelector(sel), onRowBox, row: onRowBox ? a.closest('[data-row-index]').getAttribute('data-row-index') : null }
+    }, box(5))
+    const beforeUp = await allBoxes()
+    await page.keyboard.up('Space'); ok = (await settled()) && ok
+    const afterUp = await allBoxes()
+    // 分兩條記:㉛(按下就 click)會讓第 5 列在按下時就勾起來、紅在「原本那一列」;「接到焦點的那一格」只比放開前後,㉛ 不會讓它紅 → ㉜ 的紅才算數。
+    record('I60', '按下 Space 後焦點離開、在別處放開 → 原本那一列不切換', ok && landed.movedAway && /(^| )5:false( |$)/.test(afterUp), `焦點離開 ${landed.movedAway};放開後 ${afterUp}`)
+    if (!landed.onRowBox) record('I60', '按下 Space 後焦點離開、在別處放開 → 接到焦點的那一格(與其他列)不切換', false, `INSTRUMENT-FAIL Tab 之後焦點沒落在另一顆列勾選框上(${JSON.stringify(landed)}),這條量不到`)
+    else record('I60', '按下 Space 後焦點離開、在別處放開 → 接到焦點的那一格(與其他列)不切換', ok && beforeUp === afterUp, `焦點落在第 ${landed.row} 列;放開前 ${beforeUp} / 放開後 ${afterUp}`)
   }
 }
 

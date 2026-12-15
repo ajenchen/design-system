@@ -328,6 +328,33 @@ jobs:
       actions: read
       contents: write
     steps:
+      # BL-486:發版當下(bind 步已證 tag == protected main head,tag 上每支 workflow 都在 main 上)建
+      # refs/heads/release-source/<tag> 指向 tag commit。main 之後改了 workflow 檔,Release Recover 仍建得了 GitHub Release ——
+      # 不然 tag 上的舊 workflow 檔不在任何分支,建 Release 要 workflow 權限,GITHUB_TOKEN 拿不到(131 / 162 的 403)。
+      # 自動化分支,不是 chat 的工作分支:infra/governance/release-workflow.json automation.automationBranchNamespaces;
+      # 禁刪禁強推:infra/governance/desired/github.json fleet/release-source-integrity。已存在 → 必須指向同一個 commit,否則停。
+      - name: Pin release-source branch to the exact release commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.resolve-release-request.outputs.tag }}
+          RELEASE_COMMIT: ${{ needs.resolve-release-request.outputs.release_commit }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref="heads/release-source/$RELEASE_TAG"
+          if existing="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/$ref" --jq .object.sha 2>"$RUNNER_TEMP/release-source.err")"; then
+            test "$existing" = "$RELEASE_COMMIT" || {
+              echo "release-source/$RELEASE_TAG already points to $existing, not the release commit $RELEASE_COMMIT"
+              exit 1
+            }
+          else
+            grep -q 'HTTP 404' "$RUNNER_TEMP/release-source.err" || { cat "$RUNNER_TEMP/release-source.err" >&2; exit 1; }
+            jq -n --arg ref "refs/$ref" --arg sha "$RELEASE_COMMIT" '{ref:$ref,sha:$sha}' |
+              gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" --input - > /dev/null
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/$ref" --jq .object.sha)" = "$RELEASE_COMMIT"
+          echo "release-source/$RELEASE_TAG -> $RELEASE_COMMIT"
+
       - name: Checkout exact release commit without stored credentials
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
         with:

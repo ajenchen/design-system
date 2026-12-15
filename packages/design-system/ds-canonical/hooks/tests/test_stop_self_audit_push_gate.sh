@@ -43,6 +43,23 @@ cases = {"a": [user, call, final], "b": [user, final], "c": [user, schema, final
          # e/f:**環境變數不存在**時的能力判定(2026-09-11 補;舊測試永遠帶著變數跑,從沒覆蓋到這個洞)
          "e": [user, call, final, user2, final2],   # 同一份 transcript 稍早真的呼叫過 = 能力被觀察證明
          "f": [user, final]}                        # 整份 transcript 從沒呼叫過 = 不能假設有這個 tool
+# g–k(2026-12-14,BL-338 evidence[14]):能力看「這一個 agent」的工具清單(deferred_tools_delta),不是 provider 宣告。
+# 紀錄形狀照 2026-12-13 協調者 / 子代理對話紀錄的 attachment(addedNames 只留幾個名字,其餘是合成的)。
+def surface(names, sidechain=False, agent=None):
+    record = {"type": "attachment", "isSidechain": sidechain,
+              "attachment": {"type": "deferred_tools_delta", "addedNames": names, "removedNames": []},
+              "timestamp": "2026-09-10T11:59:59.000Z"}
+    if agent:
+        record["agentId"] = agent
+    return json.dumps(record, ensure_ascii=False, separators=(",", ":"))
+with_push = surface(["Monitor", "PushNotification", "SendMessage"])
+without_push = surface(["Monitor", "SendMessage", "WebFetch"], sidechain=True, agent="a1b2c3")
+cases.update({"g": [with_push, user, final],      # 協調者:清單有 PushNotification、沒呼叫 → 照舊擋
+              "h": [without_push, user, final],   # 清單沒有 PushNotification(子代理 / headless)→ 就算 provider 宣告有也不擋
+              "i": [with_push, user, final]})     # 主紀錄有;hook 輸入帶 agent_id → 看子代理自己的紀錄(i/subagents/agent-a1b2c3.jsonl)
+os.makedirs(os.path.join(work, "i", "subagents"), exist_ok=True)
+with open(os.path.join(work, "i", "subagents", "agent-a1b2c3.jsonl"), "w", encoding="utf-8") as fh:
+    fh.write("\n".join([without_push, user, final]) + "\n")
 for name, lines in cases.items():
     with open(os.path.join(work, name + ".jsonl"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
@@ -76,6 +93,22 @@ run_case_no_env() {  # 不設 GOVERNANCE_PUSH_NOTIFICATION_AVAILABLE —— 真�
     | grep -c "PUSH-NOTIFICATION BLOCKER"
 }
 check_no_env() { local got; got=$(run_case_no_env "$1"); if [ "$got" = "$2" ]; then echo "  ✓ $3(BLOCKER $got)"; else echo "  ✗ $3:期望 $2、實得 $got"; FAIL=$((FAIL+1)); fi; }
+run_case_agent() {  # $1 = case 名、$2 = agent_id(空 = 協調者)
+  GOVERNANCE_PUSH_NOTIFICATION_AVAILABLE=1 \
+  GOVERNANCE_SELF_PROVIDER=claude \
+  GOVERNANCE_STATE_DIR="$WORK/state-agent-$1-$2" \
+  CLAUDE_PROJECT_DIR="$(cd "$SCRIPT_DIR/../../../../.." && pwd)" \
+  bash "$HOOK" <<< "{\"transcript_path\":\"$WORK/$1.jsonl\",\"hook_event_name\":\"Stop\",\"agent_id\":\"$2\"}" 2>&1 \
+    | grep -c "PushNotification"
+}
+check_agent() { local got; got=$(run_case_agent "$1" "$2"); if [ "$got" = "$3" ]; then echo "  ✓ $4(提到 PushNotification $got 次)"; else echo "  ✗ $4:期望 $3、實得 $got"; FAIL=$((FAIL+1)); fi; }
+echo "▶ M6 能力看這一個 agent 的工具清單(BL-338 evidence[14]:沒有該工具的子代理不收警告)"
+check g 1 "協調者:工具清單有 PushNotification、本 turn 沒呼叫 → 照舊擋"
+check h 0 "工具清單沒有 PushNotification(provider 宣告有)→ 不擋"
+check_agent h "" 0 "同上,輸出裡連警告字樣都沒有"
+check_agent i "a1b2c3" 0 "帶 agent_id:主紀錄有、子代理自己的紀錄沒有 → 不擋也不警告"
+check_agent i "" 1 "同一份主紀錄、不帶 agent_id(協調者)→ 照舊擋(兩面對照)"
+check_agent b "zz9" 0 "帶 agent_id 但子代理紀錄讀不到 → 能力不可證,不擋"
 echo "▶ M6 能力判定:環境變數不存在時,用「這份 transcript 真的呼叫過」當證據"
 check_no_env e 1 "沒有環境變數、但稍早真的呼叫過 → 能力已證明,本 turn 沒叫就要擋(舊寫法全程靜音)"
 check_no_env f 0 "沒有環境變數、整份 transcript 從沒呼叫過 → 不假設有這個 tool,維持安靜"
@@ -106,6 +139,14 @@ else
   check_e2e() { local got; got=$(run_e2e "$1"); if [ "$got" = "$2" ]; then echo "  ✓ $3(BLOCKER $got)"; else echo "  ✗ $3:期望 $2、實得 $got"; FAIL=$((FAIL+1)); fi; }
   check_e2e b 1 "沒呼叫過 → 真實入口必須擋(這一條紅過整整一個月沒人知道)"
   check_e2e a 0 "本 turn 真的呼叫過 → 真實入口安靜"
+  check_e2e h 0 "工具清單沒有 PushNotification → 真實入口也不擋"
+  run_e2e_agent() {  # 真實入口要把 agent_id 轉交給 hook(scripts/run-provider-hook.mjs);沒轉交 → hook 看主紀錄 → 擋
+    ( cd "$REPO_ROOT" && CLAUDE_PLUGIN_ROOT="$REPO_ROOT" node "$RUNNER" \
+        --provider claude --event Stop --group 0 --target-role ds-author \
+        <<< "{\"transcript_path\":\"$WORK/$1.jsonl\",\"hook_event_name\":\"Stop\",\"agent_id\":\"$2\"}" 2>&1 ) \
+      | grep -c "PUSH-NOTIFICATION BLOCKER"
+  }
+  got=$(run_e2e_agent i a1b2c3); if [ "$got" = 0 ]; then echo "  ✓ 真實入口轉交 agent_id → 子代理不擋(BLOCKER 0)"; else echo "  ✗ 真實入口帶 agent_id 仍擋:BLOCKER $got"; FAIL=$((FAIL+1)); fi
 fi
 
-[ "$FAIL" -eq 0 ] && echo "✅ test_stop_self_audit_push_gate: 8/8" || { echo "❌ test_stop_self_audit_push_gate: $FAIL 項未過"; exit 1; }
+[ "$FAIL" -eq 0 ] && echo "✅ test_stop_self_audit_push_gate: 16/16" || { echo "❌ test_stop_self_audit_push_gate: $FAIL 項未過"; exit 1; }

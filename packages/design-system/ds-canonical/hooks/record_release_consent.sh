@@ -42,6 +42,13 @@
 # ── 代理訊息 / 背景通知不算 user 說的(BL-014)──────────────────────────────────
 # 判準 CLI 先剝掉 release-workflow.json nonUserFrames / nonUserPreambles 列的框(task-notification、跨 session 訊息、
 # 代理訊息…),整則都是框 → `not-user`:不落地、不撤回;全文判成同意或撤回時說一聲,其餘安靜。
+#
+# ── UserPromptSubmit 自成一組、同步(BL-521,2026-12-15)─────────────────────────
+# 原本跟 inject_pending_self_audit、check_propose_without_benchmark 同一組依序跑,每則訊息等三支合計。三支互不讀對方
+# 寫的檔(本支只經 release-orchestrator.mjs 寫 release-consent/ 下的 current.json / pending.json,另兩支都不讀),
+# 所以各自一組並行。harness 等所有組跑完才把訊息交給模型,收據照樣在回合開始前落地;**不得改 async**(訊息先送出、
+# 收據晚到)。守門:tests/test_record_release_consent.sh 第 17 格;量測與依賴證明:
+# governance/planning/2026-12-15-bl520-bl521-hook-latency.md。
 set -u
 emit() { jq -cn --arg msg "$1" '{governanceContext:{hookEventName:"UserPromptSubmit",message:$msg}}'; }
 INPUT=$(cat 2>/dev/null || echo '{}')

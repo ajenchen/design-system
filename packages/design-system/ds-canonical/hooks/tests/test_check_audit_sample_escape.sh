@@ -201,6 +201,64 @@ else
   echo "  FAIL  B7c. READ_ONLY=1 仍寫入(${BUDGET_LINES_BEFORE:-?} → ${BUDGET_LINES_AFTER:-?})"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - B7c"
 fi
 
+# ── 派工單只准引 --brief 全文(2026-12-14,BL-502;README 第 11 條)──
+# 錨例原句(tbl2-f2-brief.md:14)→ 擋;同一句補「全文」→ 放行(兩面);寫在 prompt 指到的 tmp/ 交接檔裡(絕對 / 相對路徑)一樣擋
+ANCHOR_LINE='2. 規格基準：在 ds163 跑 `node scripts/generators/backlog.mjs --brief BL-011`,範圍是第 20–21 列加上 evidence 最後一條。'
+run_hook "Agent" "$ANCHOR_LINE"
+expect_block "BR1. prompt 指定 --brief 第 20–21 列(錨例原句)→ block" "派工單只准引 --brief 全文"
+run_hook "Agent" "2. 規格基準：在 ds163 跑 \`node scripts/generators/backlog.mjs --brief BL-011\` 的全文;這包負責第 20–21 列。"
+expect_pass_silent "BR2. 同一行寫「全文」、另標負責第幾列 → 放行"
+run_hook "Agent" "規格 = 在副本跑 \`node scripts/generators/backlog.mjs --brief BL-502\` 的全文。"
+expect_pass_silent "BR3. 只寫 --brief 全文 → 放行"
+run_hook "Agent" "規格 = \`node scripts/generators/backlog.mjs --brief BL-011\`。
+這包負責第 20–21 列。"
+expect_pass_silent "BR4. 列號寫在別一行(沒有 --brief)→ 放行(逐行判;README 第 11 條「靠人」那一段照實寫)"
+mkdir -p "$BUDGET_TMP/tmp/notes"
+printf '# 派工單\n\n%s\n' "$ANCHOR_LINE" >"$BUDGET_TMP/tmp/notes/x-brief.md"
+run_hook "Agent" "讀 $BUDGET_TMP/tmp/notes/x-brief.md 照做,回報用中文。"
+expect_block "BR5. prompt 指到的 tmp/ 交接檔(絕對路徑)裡指定第幾列 → block" "派工單只准引 --brief 全文"
+BR_PAYLOAD=$(jq -n --arg cwd "$BUDGET_TMP" '{hook_event_name:"PreToolUse", cwd:$cwd, tool_name:"Agent", tool_input:{prompt:"先讀「tmp/notes/x-brief.md」再開工"}}')
+set +e
+BR_STDERR=$(printf '%s' "$BR_PAYLOAD" | GOVERNANCE_READ_ONLY=1 bash "$HOOK" 2>&1 >/dev/null)
+EXIT=$?
+set -e
+STDERR_TEXT="$BR_STDERR"
+expect_block "BR6. 相對路徑(照 payload 的 cwd)指到的交接檔 → block" "派工單只准引 --brief 全文"
+printf '# 派工單\n\n2. 規格基準：在 ds163 跑 `node scripts/generators/backlog.mjs --brief BL-011` 的全文;這包負責第 20–21 列。\n' >"$BUDGET_TMP/tmp/notes/x-brief.md"
+run_hook "Agent" "讀 $BUDGET_TMP/tmp/notes/x-brief.md 照做,回報用中文。"
+expect_pass_silent "BR7. 同一份交接檔改成「全文」→ 放行(BR5 的另一面)"
+BR_POST=$(jq -n --arg p "$ANCHOR_LINE" '{hook_event_name:"PostToolUse", tool_name:"Agent", tool_input:{prompt:$p}, tool_response:{content:"done"}}')
+set +e
+printf '%s' "$BR_POST" | GOVERNANCE_READ_ONLY=1 bash "$HOOK" >/dev/null 2>"$BUDGET_TMP/br-post-err"
+EXIT=$?
+set -e
+STDERR_TEXT=$(cat "$BUDGET_TMP/br-post-err")
+expect_pass_silent "BR8. PostToolUse(子代理輸出)不判派工單"
+
+# 兩份交接檔路徑用「、」「,」相連(派工單常見寫法;2026-12-14 規格核對實測:「、」沒當分隔時整串被當成一條不存在的路徑 → 漏擋)
+# s1.md 是無害的交接檔,r6.md 是錨例那一行;每一種相連法都要兩面:r6 有錨例 → 擋,r6 改成「全文」→ 放行
+br_cwd_hook() {
+  local payload
+  payload=$(jq -n --arg cwd "$BUDGET_TMP" --arg p "$1" '{hook_event_name:"PreToolUse", cwd:$cwd, tool_name:"Agent", tool_input:{prompt:$p}}')
+  set +e
+  STDERR_TEXT=$(printf '%s' "$payload" | GOVERNANCE_READ_ONLY=1 bash "$HOOK" 2>&1 >/dev/null)
+  EXIT=$?
+  set -e
+}
+printf '# 交接\n\n回報用白話中文。\n' >"$BUDGET_TMP/tmp/notes/s1.md"
+printf '# 派工單\n\n%s\n' "$ANCHOR_LINE" >"$BUDGET_TMP/tmp/notes/r6.md"
+br_cwd_hook "讀 tmp/notes/s1.md、tmp/notes/r6.md 照做"
+expect_block "BR9. 兩份路徑以「、」相連、第二份是錨例 → block" "派工單只准引 --brief 全文"
+br_cwd_hook "讀 tmp/notes/s1.md,tmp/notes/r6.md 照做"
+expect_block "BR10. 兩份路徑以「,」相連、第二份是錨例 → block" "派工單只准引 --brief 全文"
+br_cwd_hook "先讀tmp/notes/r6.md再開工"
+expect_block "BR11. 路徑前面緊貼別的字(「先讀tmp/…」)→ 退一步從 tmp/ 起算、讀得到 → block" "派工單只准引 --brief 全文"
+printf '# 派工單\n\n2. 規格基準：在 ds163 跑 `node scripts/generators/backlog.mjs --brief BL-011` 的全文;這包負責第 20–21 列。\n' >"$BUDGET_TMP/tmp/notes/r6.md"
+br_cwd_hook "讀 tmp/notes/s1.md、tmp/notes/r6.md 照做"
+expect_pass_silent "BR12. 同一串「、」相連、r6 改成「全文」→ 放行(BR9 的另一面)"
+br_cwd_hook "讀 tmp/notes/s1.md,tmp/notes/r6.md 照做"
+expect_pass_silent "BR13. 同一串「,」相連、r6 改成「全文」→ 放行(BR10 的另一面)"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

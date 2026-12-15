@@ -1,6 +1,6 @@
 // @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#AlignmentRule
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { createColumnHelper } from '@tanstack/react-table'
+import { createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
 import React from 'react'
 import { ScrollArea, ScrollBar } from './scroll-area'
 import {
@@ -58,7 +58,7 @@ const ISSUE_STATUS_OPTIONS: SelectOption[] = [
 ]
 
 type Issue = (typeof LINEAR_ISSUES)[number]
-const issueCol = createColumnHelper<Issue>()
+const issueCol = createDataTableColumnHelper<Issue>()
 
 const ISSUE_COLUMNS = [
   issueCol.accessor('id', { header: '議題', meta: { type: 'string', width: 100 } }),
@@ -122,7 +122,7 @@ const CHECK_OPTIONS: SelectOption[] = [
   { value: 'pending', label: '執行中', tagVariant: 'yellow' },
 ]
 
-const prCol = createColumnHelper<PullRequest>()
+const prCol = createDataTableColumnHelper<PullRequest>()
 
 const PR_COLUMNS = [
   prCol.accessor('id', { header: '#', meta: { type: 'string', width: 90 } }),

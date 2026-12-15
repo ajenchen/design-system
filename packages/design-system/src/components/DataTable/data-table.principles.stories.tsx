@@ -1,6 +1,6 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { createColumnHelper } from '@tanstack/react-table'
+import { createDataTableColumnHelper } from './data-table'
 import { DataTable } from './data-table'
 import type { SelectOption } from '@/design-system/components/Select/select'
 import { Empty } from '@/design-system/components/Empty/empty'
@@ -110,7 +110,7 @@ export const UsageGuidance: Story = {
 export const ColumnTypeRule: Story = {
   name: '用欄類型自動渲染,不手寫儲存格',
   render: () => {
-    const col = createColumnHelper<Product>()
+    const col = createDataTableColumnHelper<Product>()
     const columns = [
       col.accessor('name', { header: 'Product', meta: { type: 'string', width: 180 } }),
       col.accessor('category', { header: 'Category', meta: { type: 'select', options: CATEGORY_OPTIONS, width: 140 } }),
@@ -153,7 +153,7 @@ export const ColumnTypeRule: Story = {
 export const VirtualScrollRule: Story = {
   name: '虛擬捲動時機',
   render: () => {
-    const col = createColumnHelper<Product>()
+    const col = createDataTableColumnHelper<Product>()
     const columns = [
       col.accessor('name', { header: 'Product', meta: { type: 'string', width: 200 } }),
       col.accessor('category', { header: 'Category', meta: { type: 'select', options: CATEGORY_OPTIONS, width: 140 } }),
@@ -203,7 +203,7 @@ export const VirtualScrollRule: Story = {
 export const EmptyStateRule: Story = {
   name: '空 / 錯誤 / 載入中的對應元件',
   render: () => {
-    const col = createColumnHelper<Product>()
+    const col = createDataTableColumnHelper<Product>()
     const columns = [
       col.accessor('name', { header: 'Product', meta: { type: 'string', width: 200 } }),
       col.accessor('price', { header: 'Price', meta: { type: 'currency', prefix: '$', width: 120 } }),

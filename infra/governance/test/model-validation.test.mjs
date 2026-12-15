@@ -944,6 +944,23 @@ test('canonical GitHub profile minima reject required-check, environment, releas
   expectInventoryPoison(value => {
     value.ownershipPolicies.attacker = { defaultMode: 'consumer-owned', rules: [] }
   }, /ownershipPolicies must exactly cover/)
+
+  // BL-486:發版 repo 的 release-source/<tag>(Recover 補建 Release 靠它)禁刪、禁強推;只在 design-system-authority,其餘 profile 不准多一條
+  const releaseSourcePoison = (mutate, pattern) => {
+    const poisoned = structuredClone(liveDesired)
+    mutate(poisoned)
+    assert.throws(() => validateDesiredGithub(liveInventory, poisoned), pattern)
+  }
+  const releaseSource = value => value.profiles['design-system-authority'].rulesets.find(ruleset => ruleset.name === 'fleet/release-source-integrity')
+  assert.ok(releaseSource(liveDesired), 'design-system-authority 要有 fleet/release-source-integrity')
+  releaseSourcePoison(value => {
+    value.profiles['design-system-authority'].rulesets = value.profiles['design-system-authority'].rulesets.filter(ruleset => ruleset !== releaseSource(value))
+  }, /design-system-authority must contain exactly the canonical rulesets/)
+  releaseSourcePoison(value => { releaseSource(value).rules = [{ type: 'deletion' }] }, /release-source-integrity must contain the exact required rule types/)
+  releaseSourcePoison(value => { releaseSource(value).conditions.ref_name.include = ['refs/heads/release/*'] }, /release-source-integrity has a weakened target, rollout, or ref condition/)
+  releaseSourcePoison(value => {
+    value.profiles['product-consumer'].rulesets.push(structuredClone(releaseSource(value)))
+  }, /product-consumer must contain exactly the canonical rulesets/)
 })
 
 test('managed release-tag rulesets cannot restore offline-signature gates', () => {

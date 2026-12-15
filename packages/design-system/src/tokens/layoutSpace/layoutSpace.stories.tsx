@@ -1,6 +1,6 @@
 // @story-baseline: packages/design-system/src/components/DataTable/data-table.stories.tsx#WithBulkActions — 標題塊量測(test-only):表格上方的搜尋列照工具列用 Input sm(同 stories-helpers/scene/data-toolbar.tsx)
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { createColumnHelper } from '@tanstack/react-table'
+import { createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
 import { Plus, Search } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
@@ -63,7 +63,7 @@ function SpaceRow({ utility, mdValue, lgValue, usage }: {
 // 情境:任務類型設定頁的三塊。data-tb-gap = 上面那一列(text = 字列、control = 有框控件列),data-tb-gap-to = 它下面那一列;
 // data-tb-block = 一整塊(塊與塊之間 loose)。標題字級用內文 14 / 21 + font-medium【AI 推導 2026-11-27:規格算法「14px 字、行高 21」】。
 type TaskType = { name: string; category: string }
-const typeCol = createColumnHelper<TaskType>()
+const typeCol = createDataTableColumnHelper<TaskType>()
 const typeColumns = [
   typeCol.accessor('name', { header: '名稱', meta: { type: 'string', width: 240 } }),
   typeCol.accessor('category', { header: '分類', meta: { type: 'string', width: 160 } }),
@@ -247,7 +247,7 @@ export const ContainerEdgeThroughTabsProbe: Story = {
 // 容器後面接 footer → 分頁列下方 = tight(與上方工具列對稱;分頁列標 data-layout-region="control-row")。
 // 擋住頁面的對話框(fill)與貼內容的浮層(hug)各一則;`scripts/gates/browser/layout-body-edges-invariant.mjs` 全 story 掃描量到,--selftest φ 另做對照組。
 type ImportRun = { file: string; rows: string; status: string }
-const importCol = createColumnHelper<ImportRun>()
+const importCol = createDataTableColumnHelper<ImportRun>()
 const importColumns = [
   importCol.accessor('file', { header: '檔案', meta: { type: 'string', width: 200 } }),
   importCol.accessor('rows', { header: '筆數', meta: { type: 'string', width: 80 } }),

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「虛擬捲動每一步**只准新掛載的列與它自己的副作用執行**,步前就存在的列與表頭不得有任何元件 render。」 sha:0f458a57effe
-// @implements-reviewed 2026-12-11: 六之三這版(BL-263)段首補「列殼機制已停用,任何機器、任何速度都不出殼」、門檻 120 改 60、補 2026-12-11 重量;只准新掛載的列與它自己的副作用執行這句沒變,判定不用改
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「虛擬捲動每一步**只准新掛載的列與它自己的副作用執行**,步前就存在的列與表頭不得有任何元件 render。」 sha:be199dfb6b3d
+// @implements-reviewed 2026-12-13: 六之三這版(BL-011 第 1 步)只把「元素快取」那一條的 v8 寫法改成 v9(新字「`table.store.state`(v8 `table.getState()`)」);門檻、量法與零空白目的地都沒變,本檔判定不用改
 /**
  * @gate-contract
  *   保證: DataTable 捲動時只建拆換進換出的列;舊列與表頭零重繪;1px 步進不做強制版面讀取

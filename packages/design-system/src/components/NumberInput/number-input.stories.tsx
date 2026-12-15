@@ -2,7 +2,7 @@
 // (per .claude/references/story-baseline-registry.json#DataTable)
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { createColumnHelper } from '@tanstack/react-table'
+import { createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
 import { NumberInput } from './number-input'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/field'
@@ -108,7 +108,7 @@ export const InDataTable: Story = {
       { name: 'USB-C Hub', price: 1290, stock: 0, discount: 20 },
     ]
 
-    const col = createColumnHelper<Product>()
+    const col = createDataTableColumnHelper<Product>()
 
     const columns = [
       col.accessor('name', { header: 'Product', meta: { type: 'string', width: 200 } }),

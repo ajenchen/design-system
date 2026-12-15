@@ -86,6 +86,14 @@ try {
     // 第十一個違規(2026-11-27,I44 選取欄):點選取欄的勾選框之後,順手點同一列的「客戶」格 = 試算表的選取欄把格游標搬走
     //   (只有訂閱範例有 customer 欄,其他範例不受影響;選取欄畫在釘選面板的同一列,用 data-row-index 配對,不靠同一個列元素)
     + 'document.addEventListener("click",function(e){var t=e.target;var k=t&&t.closest&&t.closest("[data-column-id=\\"__select__\\"] [role=\\"checkbox\\"]");if(!k)return;var r=k.closest("[data-row-index]");var c=r&&document.querySelector("[data-row-index=\\""+r.getAttribute("data-row-index")+"\\"] [data-column-id=\\"customer\\"]");if(c)setTimeout(function(){c.dispatchEvent(new MouseEvent("click",{bubbles:true}))},0)},true);'
+    // ㉜(2026-12-13,I60 第 3 條;BL-483 規格核對必修 3):沒收到按下、只收到放開的那一顆列勾選框也補一次 click
+    //   = 拿掉 data-table.tsx 的 armed 判斷(spaceArmedCheckboxes)的形狀 → I60「接到焦點的那一格(與其他列)不切換」必紅。
+    //   按下時記下焦點那一顆,放開時焦點換了才補 —— 同一顆按下放開(I60 第 1、2 條)不受影響。
+    + '(function(){var d=null;var S="[data-row-index] [data-column-id=\\"__select__\\"] [role=\\"checkbox\\"]";document.addEventListener("keydown",function(e){if(e.key===" "&&!e.repeat)d=document.activeElement},true);document.addEventListener("keyup",function(e){if(e.key!==" ")return;var t=document.activeElement;if(t&&t!==d&&t.matches&&t.matches(S))t.click();d=null},true)})();'
+    // ㉛(2026-12-13,I60;BL-483):列勾選框上 Space 按下(第一下,非連發)就補一次 click = 修前「按下就切換」的形狀
+    //   (修前 onKeyDown 直接 toggleRow;放開那一下修後還會再切一次,所以按住時是勾、放開後變回未勾)→ I60「按住 Space 不放不切換」必紅。
+    //   只打表身列的勾選框(表頭全選框不在 [data-row-index] 裡;I44 的開關格與試算表選取欄不經 Space)。
+    + 'document.addEventListener("keydown",function(e){if(e.key!==" "||e.repeat)return;var t=e.target;if(t&&t.closest&&t.closest("[data-row-index] [data-column-id=\\"__select__\\"] [role=\\"checkbox\\"]"))t.click()},true);'
     + 'new MutationObserver(function(){'
     + 'document.querySelectorAll("[cmdk-root]").forEach(function(root){var opts=[].slice.call(root.querySelectorAll("[role=\\"option\\"]"));if(!opts.length)return;var t=opts.map(function(o){return o.textContent.trim()});'
     + 'if(t.indexOf("完成")>=0&&t.indexOf("未開始")<0&&t.indexOf("取消")<0&&!root.querySelector("[data-i40-injected]")){var c=opts[0].cloneNode(false);c.setAttribute("data-i40-injected","");c.textContent="未開始";opts[0].parentNode.appendChild(c)}'
@@ -345,6 +353,8 @@ try {
   else if (!/✗ I44 \| 試算表 選取欄:點空白處一下就勾選這一列/.test(text)) { console.error('✗ 選取格容器吞點擊後 I44「試算表 選取欄 點空白處」那條沒有紅\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I44 \| 試算表 選取欄:點勾選框後格游標不動/.test(text)) { console.error('✗ 點選取欄勾選框後格游標被搬走,I44「格游標不動」那條沒有紅\n' + text.slice(-1500)); ok = false }
   else if (/✗ I44 \| 試算表 點勾選框本身/.test(text)) { console.error('✗ 只動延伸區的注入卻讓 I44「試算表 點勾選框本身」也紅 —— 注入打到控件本身,對照組不成立\n' + text.slice(-1500)); ok = false }
+  else if (!/✗ I60 \| 按下 Space 後焦點離開、在別處放開 → 接到焦點的那一格\(與其他列\)不切換/.test(text) || /✗ I60 \| 按下 Space 後焦點離開、在別處放開 → 接到焦點的那一格[^\n]*INSTRUMENT-FAIL/.test(text)) { console.error('✗ 只收到放開的那一顆也補 click(拿掉 armed 判斷)後 I60「接到焦點的那一格不切換」那條沒有紅、或紅在儀器失效 —— 不能證明 armed 判斷被拿掉會被抓(㉜)\n' + text.slice(-1500)); ok = false }
+  else if (!/✗ I60 \| 對照:按住 Space 不放/.test(text)) { console.error('✗ 列勾選框 Space 按下就切換後 I60「按住 Space 不放不切換」那條沒有紅 —— 不能證明 Space 時機會被抓(㉛)\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I45 \| 試算表:格游標 = PRD-0420:price/.test(text)) { console.error('✗ 焦點被搬回輸入框後 I45「格游標 + 焦點在表格裡」那條沒有紅 —— 不能證明 focusCell 沒放焦點會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I45 \| 試算表:之後按 ↓ 從那一格走/.test(text)) { console.error('✗ 焦點被搬回輸入框後 I45「之後按 ↓ 從那一格走」那條沒有紅 —— 不能證明方向鍵接不上會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I45 \| 一般模式:捲進畫面、焦點落在那一格/.test(text)) { console.error('✗ 表格程式捲動被吞後 I45「一般模式:捲進畫面」那條沒有紅 —— 不能證明 focusCell 沒捲過去會被抓\n' + text.slice(-1500)); ok = false }
@@ -368,7 +378,7 @@ try {
   else if (/✗ I51 \| 同一張表明寫 top/.test(text)) { console.error('✗ 只打 middle 組合的注入卻讓 I51 對照組也紅 —— 注入打到別的東西,對照組不成立\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I52 \| 有可編輯欄 \+ verticalAlign="middle":退回第一行規則/.test(text)) { console.error('✗ 該擋下的表整格置中後 I52「退回第一行規則」那條沒有紅 —— 不能證明沒擋下會被抓\n' + text.slice(-1500)); ok = false }
   else if (/✗ I45 \| 試算表:找不到的 SKU/.test(text) || /✗ I45 \| 試算表:不進編輯/.test(text)) { console.error('✗ 只動焦點的注入卻讓 I45「找不到的 SKU」或「不進編輯」對照列也紅 —— 注入打到別的東西,對照組不成立\n' + text.slice(-1500)); ok = false }
-  else console.log('✓ 注入違規被抓(I6 @lg 字級崩 + I34 勾選格空白處點不到 + I35 Shift+方向鍵被吞 + I36 編輯中 F2 被吞 + I40 選單多一項不允許的值 / 觸發欄位只剩原始值 / 篩選值少一項 + I44 開關不接點擊 + I33 / I44 布林格延伸區拿掉 / 試算表第一下就切換 / 選取欄搬走格游標 + I45 focusCell 沒放焦點 / 沒捲過去 + I50 標準列高沒生效 / 估計值沒跟上 / 格子裡的表格吃到外層 x / 拖曳影子不跟 x(連列的行內 min-height)+ I51 置中沒生效 / 置中改了列高(只有自訂文字格)/ 預設改回靠上 + I52 該擋下的表沒退回 / 不寫時被擋卻置中 + I53 清快取不量回掛著的列 / 拖曳中不量新列 + I15 切密度沒重量,exit ' + code + ')')
+  else console.log('✓ 注入違規被抓(I6 @lg 字級崩 + I34 勾選格空白處點不到 + I35 Shift+方向鍵被吞 + I36 編輯中 F2 被吞 + I40 選單多一項不允許的值 / 觸發欄位只剩原始值 / 篩選值少一項 + I44 開關不接點擊 + I33 / I44 布林格延伸區拿掉 / 試算表第一下就切換 / 選取欄搬走格游標 + I45 focusCell 沒放焦點 / 沒捲過去 + I50 標準列高沒生效 / 估計值沒跟上 / 格子裡的表格吃到外層 x / 拖曳影子不跟 x(連列的行內 min-height)+ I51 置中沒生效 / 置中改了列高(只有自訂文字格)/ 預設改回靠上 + I52 該擋下的表沒退回 / 不寫時被擋卻置中 + I53 清快取不量回掛著的列 / 拖曳中不量新列 + I15 切密度沒重量 + I60 列勾選框 Space 按下就切換 + I60 焦點移走後只收到放開的那一顆也補 click(㉜),exit ' + code + ')')
   // ㉕ 的判定(獨立一段:上面那串只要有一條沒抓到就停在那裡,這段不受它影響、各自判)
   {
     const miss = []

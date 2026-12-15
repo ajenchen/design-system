@@ -8,8 +8,9 @@
  *
  *   node scripts/tests/lib/test-fast-scroll-gate-policy.mjs
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#比值閘的 A/A 修正子與雜訊底 「分支對 `ref~aa` 也跑同一個 `refRatioDecision`:**兩份參考都判 fail → fail**」 sha:30293ad48954
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「(2) 長幀裡的 script 來源是我們建置裡的檔嗎?」 sha:de9c1127e68b
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「(2) 長幀裡的 script 來源是我們建置裡的檔嗎?」 sha:22d15cc2b50a
  * @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
+ * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改
  */
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -704,13 +705,13 @@ const CB = {
       // 不指控分支(11-06 那種「原生 vs 轉發」比較不再發生),也不默默印 ↷ 放行
       ['參考轉發(指標在釘選欄)、受測原生,1.6× 完全分開 → G-P 沒套上 = 儀器失效,紅;不指控分支',
         [...[290, 300, 310].map((v) => pinRun('branch', v, true)), ...[180, 186, 190].map((v) => pinRun(NOGIT_REF, v, false))],
-        (r) => r.status === 1 && /\*\*儀器失效\*\*:參考「main 對照\(不是 git ref\)」的釘選欄滾輪實際是元件轉發/.test(r.out) && /規則 G-P 應該把參考的指標移到中央欄/.test(r.out) && !/分支確實比較慢/.test(r.out) && !/秩檢定分得開/.test(r.out)],
+        (r) => r.status === 1 && /\*\*儀器失效\*\*:參考「main 對照\(不是 git ref\)」的釘選欄滾輪實際是元件轉發.*\(INSTRUMENT-FAIL\)/.test(r.out) && /規則 G-P 應該把參考的指標移到中央欄/.test(r.out) && !/分支確實比較慢/.test(r.out) && !/秩檢定分得開/.test(r.out)],
       ['參考原生、受測轉發(退回 Q2b 的 PR)→ 這一側沒有同機制路徑,印 mechanism-differs、綠',
         [...[290, 300, 310].map((v) => pinRun('branch', v, false)), ...[180, 186, 190].map((v) => pinRun(NOGIT_REF, v, true))],
         (r) => r.status === 0 && /機制不同不比\(規則 G-P:參考原生、受測轉發/.test(r.out) && !/儀器失效/.test(r.out)],
       ['機制讀不到(setup 缺)→ 儀器失效,紅',
         [...[290, 300, 310].map((v) => ({ ...pinRun('branch', v, true), setup: null })), ...[180, 186, 190].map((v) => pinRun(NOGIT_REF, v, false, 'center'))],
-        (r) => r.status === 1 && /\*\*儀器失效\*\*/.test(r.out) && /機制讀不到 \/ 同一份建置各趟不一致/.test(r.out)],
+        (r) => r.status === 1 && /\*\*儀器失效\*\*/.test(r.out) && /機制讀不到 \/ 同一份建置各趟不一致.*\(INSTRUMENT-FAIL\)/.test(r.out)],
       ['G-P 已把參考指標移到中央欄(兩邊都原生),1.6× 完全分開 → 紅(換分母不是放寬)',
         [...[290, 300, 310].map((v) => pinRun('branch', v, true)), ...[180, 186, 190].map((v) => pinRun(NOGIT_REF, v, false, 'center'))],
         (r) => r.status === 1 && /branch\/pinned:畫面推進的幀距平均中位數/.test(r.out) && /秩檢定分得開/.test(r.out)],
@@ -755,7 +756,7 @@ const CB = {
       ['覆核二 SF-R2|參考 0 / 分支一張白幀停在最長那一格(237 / 248 / 226ms,平均幀距 88 / 85 / 84)→ 綠', zrRuns([[237, 1, 88.3], [248, 1, 84.7], [226, 1, 84.0]], Z0), ZR_ARGS,
         (r) => r.status === 0 && /分支 1 張、參考 0 張,多 1 張,沒超過 2 張/.test(r.out)],
       ['參考 0 / 分支有空白卻沒有白幀序列 → 以儀器失效紅(不當通過)', zrRuns([[150, null], [160, null], [170, null]], Z0), ZR_ARGS,
-        (r) => r.status === 1 && /\*\*儀器失效\*\*\(判不了/.test(r.out)],
+        (r) => r.status === 1 && /\*\*儀器失效\*\*\(判不了.*\(INSTRUMENT-FAIL\)/.test(r.out)],
       ['參考 0 / 分支 4000–6000ms、每趟只有 1 張白幀(畫面停在白幀上)→ 地板過,絕對門檻 600ms 紅', zrRuns([[4000, 1], [5000, 1], [6000, 1]], Z0), ZR_ARGS,
         (r) => r.status === 1 && /沒超過 2 張/.test(r.out) && /中央區最長連續空白\(絕對門檻\)中位數 5000ms > 600ms/.test(r.out)],
       ['參考 0 / 分支 4000–6000ms、30 張白幀(審查 inj-mouse 那組)→ 紅,地板與絕對門檻 600ms 都紅', zrRuns([[4000, 30], [5000, 30], [6000, 30]], Z0), ZR_ARGS,
@@ -814,6 +815,9 @@ const CB = {
         (r) => r.status === 1 && /✗ main\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:參考「main」0 趟追蹤一趟可用的都沒有\(這一跑沒有任何追蹤資料/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
       ['受測那份的追蹤全部沒量到(追蹤摘要拿不到)→ 儀器失效,紅', { results: q2bResults, traceTrips: [...tr('branch', [NaN, NaN, NaN], true, 'pinned', { error: '儀器拿不到:trace 是空的' }), ...tr('main', q2bRef, false, 'center'), ...tr('main~aa', q2bAA, false, 'center')] }, TR_ARGS,
         (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:受測「branch」3 趟追蹤一趟可用的都沒有/.test(r.out) && /追蹤 #1 沒量到\(儀器拿不到:trace 是空的\)/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
+      // 2026-12-13 PR 192 規格核對非必修 ②:「沒有受測建置」那一行原本沒有任何一格走到,拿掉標記測試仍綠
+      ['只有參考與 A/A 的量測與追蹤、沒有受測建置 → 儀器失效,紅(帶 INSTRUMENT-FAIL)', { results: q2bResults.filter((r) => r.build !== 'branch'), traceTrips: [...tr('main', q2bRef, false, 'center'), ...tr('main~aa', q2bAA, false, 'center')] }, TR_ARGS,
+        (r) => r.status === 1 && /✗ \*\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:沒有受測建置的量測或追蹤,判不了\(INSTRUMENT-FAIL\)/.test(r.out)],
       ['追蹤趟的機制與 G-P 不符(參考那份還在釘選欄轉發、受測原生)→ 儀器失效,紅', { results: q2bResults, traceTrips: [...tr('branch', q2bMine, true), ...tr('main', q2bRef, false, 'pinned'), ...tr('main~aa', q2bAA, false, 'center')] }, TR_ARGS,
         (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:追蹤趟的釘選欄滾輪/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
     ]

@@ -231,6 +231,16 @@ run "發版" >/dev/null; check "16f. 前置:main 上「發版」→ 待綁定(�
 run "先不要發版" >/dev/null; check "16f. main 上「先不要發版」→ 撤回待綁定" no "$PENDING"
 git switch -q claude/another-branch
 
+# 17(BL-521,2026-12-15):UserPromptSubmit 三支拆成各自一組並行;本支自成一組,而且登記表與生成的 Claude 設定都不准 async。
+#     並行組由 harness 全部等完才把訊息交給模型,收據照樣在回合開始前落地;改成 async = 訊息先送出、收據晚到,
+#     release:auto 在同一回合讀不到這次的「發版」(與 BL-498 test_stop_passive_logging.sh 第 19 格同一道理)。
+C_REG="$(dirname "$HOOK")/registrations.json"
+C_SETTINGS="$REPO_ROOT/.claude/settings.json"
+C_GROUPS="$(jq -c '[.hooks.UserPromptSubmit[] | select(any(.hooks[]; .hook == "record_release_consent.sh")) | {hooks: [.hooks[].hook], async: (.async // false)}]' "$C_REG" 2>/dev/null)"
+C_ASYNC="$(jq -r '[.hooks.UserPromptSubmit[]?.hooks[]? | select(.async == true or .asyncRewake == true)] | length' "$C_SETTINGS" 2>/dev/null)"
+[ "$C_GROUPS" = '[{"hooks":["record_release_consent.sh"],"async":false}]' ] && [ "$C_ASYNC" = "0" ]
+assert "17. 本支在 UserPromptSubmit 自成一組、同步(groups=${C_GROUPS:-<unreadable>} asyncPromptHandlers=${C_ASYNC:-<unreadable>})" $?
+
 # 12. **隔離對照**:整支測試跑完,真 repo 的同意收據必須完全沒被動過
 REAL_AFTER=$(real_fingerprint)
 [ "$REAL_BEFORE" = "$REAL_AFTER" ]; assert "12. 測試全程沒有動到真 repo 的同意收據" $?

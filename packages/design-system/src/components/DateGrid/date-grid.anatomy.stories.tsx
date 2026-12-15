@@ -140,7 +140,7 @@ export const Overview = {
             </thead>
             <tbody>
               {[
-                ['mode', "'single' | 'multiple' | 'range'", '—', '選擇模式(react-day-picker v9;無預設,未傳時 grid 為非互動純展示)'],
+                ['mode', "'single' | 'multiple' | 'range'", '—', '選擇模式(react-day-picker;無預設,未傳時 grid 為非互動純展示)'],
                 ['selected', 'Date | Date[] | { from; to? }', '—', '受控值,型別依 mode 決定'],
                 ['onSelect', '(value) => void', '—', '值變動回呼,參數型別依 mode'],
                 ['defaultMonth', 'Date', 'new Date()', '初始可見月份'],
@@ -499,7 +499,7 @@ export const StateBehavior = {
               />
             </div>
             <p className="text-caption text-fg-muted max-w-[260px]">
-              點擊設定唯一選擇。再次點已選日 = 清除選取(react-day-picker v9 single mode 預設 toggle-off,未傳 required);點新日取代舊選。DatePicker 使用此 mode。
+              點擊設定唯一選擇。再次點已選日 = 清除選取(react-day-picker single mode 預設 toggle-off,未傳 required);點新日取代舊選。DatePicker 使用此 mode。
             </p>
           </div>
 
@@ -545,7 +545,7 @@ export const StateBehavior = {
         <div>
           <H3>三種 selection mode</H3>
           <Desc>
-            react-day-picker v9 三種內建模式,對應不同選擇需求。選完 mode 後元件內部會提供對應的鍵盤 / 滑鼠互動,
+            react-day-picker 三種內建模式,對應不同選擇需求。選完 mode 後元件內部會提供對應的鍵盤 / 滑鼠互動,
             消費端只需提供 selected + onSelect。
           </Desc>
         </div>
@@ -556,7 +556,7 @@ export const StateBehavior = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   6. Accessibility — react-day-picker v9 內建 grid pattern
+   6. Accessibility — react-day-picker 內建 grid pattern
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const Accessibility = {
@@ -564,7 +564,7 @@ export const Accessibility = {
   render: () => (
     <ExampleStack className="max-w-3xl text-body">
       <section>
-        <H3 paragraph>ARIA roles(react-day-picker v9 內建,本 DS 不重寫)</H3>
+        <H3 paragraph>ARIA roles(react-day-picker 內建,本 DS 不重寫)</H3>
         <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
           <li><code>role="grid"</code> on day grid root</li>
           <li><code>role="gridcell"</code> + <code>aria-selected</code> on each day cell（<code>&lt;td&gt;</code>，非內層 button）</li>
@@ -578,8 +578,8 @@ export const Accessibility = {
         <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
           <li><kbd>←</kbd> <kbd>→</kbd> 切日(focus-only,不觸發 select)</li>
           <li><kbd>↑</kbd> <kbd>↓</kbd> 切週</li>
-          <li><kbd>Shift+←</kbd> <kbd>Shift+→</kbd> 切月(react-day-picker v9 內建)</li>
-          <li><kbd>Shift+↑</kbd> <kbd>Shift+↓</kbd> 切年(react-day-picker v9 內建)</li>
+          <li><kbd>Shift+←</kbd> <kbd>Shift+→</kbd> 切月(react-day-picker 內建)</li>
+          <li><kbd>Shift+↑</kbd> <kbd>Shift+↓</kbd> 切年(react-day-picker 內建)</li>
           <li><kbd>PgUp</kbd> <kbd>PgDn</kbd> 切月</li>
           <li><kbd>Shift+PgUp</kbd> <kbd>Shift+PgDn</kbd> 切年</li>
           <li><kbd>Home</kbd> <kbd>End</kbd> 行首 / 行尾</li>

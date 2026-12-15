@@ -17,6 +17,10 @@
  */
 
 import type { ColumnDef, ColumnMeta, RowData } from '@tanstack/react-table'
+import type { DataTableFeatures } from './table-features'
+
+/** DataTable 的一欄定義(v9 起型別第一個參數是功能集合,這裡綁好 DataTable 的那一份) */
+type AnyColumnDef<T extends RowData> = ColumnDef<DataTableFeatures, T, unknown>
 
 /**
  * 取 column 的 stable identifier。
@@ -28,7 +32,7 @@ import type { ColumnDef, ColumnMeta, RowData } from '@tanstack/react-table'
  * 都無 → return undefined(display column 無 accessorKey 且未設 id)。
  */
 export function getColumnId<T extends RowData>(
-  col: ColumnDef<T, unknown>,
+  col: AnyColumnDef<T>,
 ): string | undefined {
   if ('id' in col && typeof col.id === 'string' && col.id) return col.id
   if (
@@ -47,8 +51,8 @@ export function getColumnId<T extends RowData>(
  * 自行 narrow + call,或用 TanStack `flexRender` API。
  */
 export function getColumnHeader<T extends RowData>(
-  col: ColumnDef<T, unknown>,
-): ColumnDef<T, unknown>['header'] {
+  col: AnyColumnDef<T>,
+): AnyColumnDef<T>['header'] {
   return 'header' in col ? col.header : undefined
 }
 
@@ -56,8 +60,8 @@ export function getColumnHeader<T extends RowData>(
  * 取 column 的 meta(本 DS 的 ColumnMeta 已 extend 加上 type / align / wrap 等)。
  */
 export function getColumnMeta<T extends RowData>(
-  col: ColumnDef<T, unknown>,
-): ColumnMeta<T, unknown> | undefined {
+  col: AnyColumnDef<T>,
+): ColumnMeta<DataTableFeatures, T, unknown> | undefined {
   return col.meta
 }
 
@@ -77,7 +81,7 @@ export function resolveColumnName(header: unknown, meta: unknown, fallbackId: st
  * 欄的名字(filter / sort UI 顯示用)= `resolveColumnName`:`meta.headerName` → 字串 header → fallback id。
  */
 export function getColumnLabel<T extends RowData>(
-  col: ColumnDef<T, unknown>,
+  col: AnyColumnDef<T>,
   fallbackId?: string,
 ): string {
   return resolveColumnName(getColumnHeader(col), getColumnMeta(col), fallbackId ?? getColumnId(col) ?? '')

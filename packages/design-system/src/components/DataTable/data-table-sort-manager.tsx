@@ -2,7 +2,8 @@
 // same-row-mixed-allow: header chrome corner buttons(refresh/close)跟 row inline actions(drag/trash)不在同 row
 import * as React from 'react'
 import { Plus, Trash2, X as XIcon, RotateCcw, GripVertical } from 'lucide-react'
-import type { ColumnDef, SortingState } from '@tanstack/react-table'
+import type { ColumnDef, RowData, SortingState } from '@tanstack/react-table'
+import type { DataTableFeatures } from './lib/table-features'
 import { cn } from '@/lib/utils'
 import { dragHandleCursorClass } from '@/design-system/lib/drag-visual'
 import { useSortableListItem } from '@/design-system/lib/drag-sortable-list'
@@ -34,7 +35,7 @@ export type { DataTableSortManagerLabels }
  *   「恢復預設」與「清除全部」是兩件事(user 2026-11-11):前者回到產品存的那一份排序(`defaultSorting`,與目前不同才出現),
  *   後者清掉全部排序(`clearable`,有排序才出現)。規格:data-table.spec.md L4「Header 恢復預設 / 清除全部」。
  *
- * Source-of-truth: TanStack `SortingState`(同 `useReactTable.state.sorting`)。
+ * Source-of-truth: TanStack `SortingState`(同 `table.store.state.sorting`;v8 `useReactTable` 的 `state.sorting`)。
  * 跟 cell click sort 共享 state — single source-of-truth across cell + panel。
  *
  * Reorder:DnD(useSortable + GripVertical handle,見下方 SortRow)——原 MVP ↑/↓ button 已退役。
@@ -55,9 +56,9 @@ interface SortColumn {
 
 // `Omit<…, 'onReset'>` 刻意保留:2026-11-11 拿掉的 `onReset` 若還有人傳,型別層直接報錯 ——
 // 不 Omit 的話它會被當成 HTML 的表單 reset 事件收下、默默灑到 div 上,永遠不會觸發(M23(f):讓型別把每個 consumer 逼出來改)。
-export interface DataTableSortManagerProps<TData> extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onReset'>, DataTablePanelWidthProps {
+export interface DataTableSortManagerProps<TData extends RowData> extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onReset'>, DataTablePanelWidthProps {
   /** 可排序欄位來源(讀 columnDef.header / id);會自動排除 enableSorting=false */
-  columns: ColumnDef<TData, any>[]
+  columns: ColumnDef<DataTableFeatures, TData, any>[]
   /** 當前排序 state(TanStack SortingState) */
   sorting: SortingState
   /** 排序變更 callback */
@@ -92,7 +93,7 @@ function isSortingEqual(a: SortingState, b: SortingState): boolean {
   return a.length === b.length && a.every((s, i) => s.id === b[i].id && Boolean(s.desc) === Boolean(b[i].desc))
 }
 
-function extractColumns<TData>(columns: ColumnDef<TData, any>[]): SortColumn[] {
+function extractColumns<TData extends RowData>(columns: ColumnDef<DataTableFeatures, TData, any>[]): SortColumn[] {
   const out: SortColumn[] = []
   for (const col of columns) {
     const id = getColumnId(col)
@@ -103,7 +104,7 @@ function extractColumns<TData>(columns: ColumnDef<TData, any>[]): SortColumn[] {
   return out
 }
 
-function DataTableSortManagerInner<TData>({
+function DataTableSortManagerInner<TData extends RowData>({
   columns,
   sorting,
   onSortingChange,
@@ -263,7 +264,7 @@ function DataTableSortManagerInner<TData>({
   )
 }
 
-export const DataTableSortManager = React.forwardRef(DataTableSortManagerInner) as <TData>(
+export const DataTableSortManager = React.forwardRef(DataTableSortManagerInner) as <TData extends RowData>(
   props: DataTableSortManagerProps<TData> & { ref?: React.ForwardedRef<HTMLDivElement> }
 ) => React.ReactElement
 ;(DataTableSortManager as { displayName?: string }).displayName = 'DataTableSortManager'

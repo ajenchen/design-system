@@ -229,9 +229,11 @@ echo "Test 23: 既有違規(這次 Edit 只新增乾淨的行)→ exit 0 + 既�
 setup
 mkdir -p "$TMP/apps/demo/src"
 printf '%s\n' 'const title = 1' '<div className="px-[var(--layout-space-loose)] border-b border-divider">x</div>' > "$TMP/apps/demo/src/Rail.tsx"
-STDOUT=$(jq -nc --arg p "$TMP/apps/demo/src/Rail.tsx" '{tool_name:"Edit",tool_input:{file_path:$p,old_string:"const title = 0",new_string:"const title = 1"}}' | bash "$HOOK" 2>&1)
+# 2026-12-14(BL-497)兩面:寫入當下不出聲;同一筆輸入在 CI 靜態重播才列既有清單
+LIVE_OUT=$(jq -nc --arg p "$TMP/apps/demo/src/Rail.tsx" '{tool_name:"Edit",tool_input:{file_path:$p,old_string:"const title = 0",new_string:"const title = 1"}}' | bash "$HOOK" 2>&1); LIVE_EXIT=$?
+STDOUT=$(jq -nc --arg p "$TMP/apps/demo/src/Rail.tsx" '{tool_name:"Edit",tool_input:{file_path:$p,old_string:"const title = 0",new_string:"const title = 1"}}' | GOVERNANCE_STATIC_REPLAY=1 bash "$HOOK" 2>&1)
 EXIT=$?
-if [ "$EXIT" = 0 ] && printf '%s' "$STDOUT" | jq -e '.governanceContext.message | contains("既有違規") and contains("自刻 overlay chrome")' >/dev/null 2>&1; then
+if [ "$LIVE_EXIT" = 0 ] && [ -z "$LIVE_OUT" ] && [ "$EXIT" = 0 ] && printf '%s' "$STDOUT" | jq -e '.governanceContext.message | contains("既有違規") and contains("自刻 overlay chrome")' >/dev/null 2>&1; then
   echo "  PASS"; PASS=$((PASS+1))
 else
   echo "  FAIL: existing chrome should be context, got exit $EXIT: $STDOUT"; FAIL=$((FAIL+1))
@@ -262,9 +264,11 @@ echo "Test 26: 正式入口形狀、改的是別行 → 既有 chrome 只列不�
 setup
 mkdir -p "$TMP/apps/demo/src"
 printf '%s\n' 'const title = 1' '<div className="px-[var(--layout-space-loose)] py-2 border-b border-divider">x</div>' > "$TMP/apps/demo/src/Rail.tsx"
-STDOUT=$(jq -nc --arg p "$TMP/apps/demo/src/Rail.tsx" '{tool_name:"Edit",tool_input:{file_path:$p,path:$p,old_string:"title = 0",content:"title = 1"}}' | bash "$HOOK" 2>&1)
+# 2026-12-14(BL-497)兩面:寫入當下不出聲;同一筆輸入在 CI 靜態重播才列既有清單
+LIVE_OUT=$(jq -nc --arg p "$TMP/apps/demo/src/Rail.tsx" '{tool_name:"Edit",tool_input:{file_path:$p,path:$p,old_string:"title = 0",content:"title = 1"}}' | bash "$HOOK" 2>&1); LIVE_EXIT=$?
+STDOUT=$(jq -nc --arg p "$TMP/apps/demo/src/Rail.tsx" '{tool_name:"Edit",tool_input:{file_path:$p,path:$p,old_string:"title = 0",content:"title = 1"}}' | GOVERNANCE_STATIC_REPLAY=1 bash "$HOOK" 2>&1)
 EXIT=$?
-if [ "$EXIT" = 0 ] && printf '%s' "$STDOUT" | jq -e '.governanceContext.message | contains("既有違規") and contains("自刻 overlay chrome")' >/dev/null 2>&1; then
+if [ "$LIVE_EXIT" = 0 ] && [ -z "$LIVE_OUT" ] && [ "$EXIT" = 0 ] && printf '%s' "$STDOUT" | jq -e '.governanceContext.message | contains("既有違規") and contains("自刻 overlay chrome")' >/dev/null 2>&1; then
   echo "  PASS"; PASS=$((PASS+1))
 else
   echo "  FAIL: runner-shape edit on another line should leave chrome as existing, got exit $EXIT: $STDOUT"; FAIL=$((FAIL+1))

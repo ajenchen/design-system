@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/tokens/density/density.spec.md#浮層跟觸發點 「**小浮層跟觸發它的那一區;蓋住整頁的浮層跟整頁。**」 sha:64a6080a8376
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M3 「**禁用 `data-density` master switch 鎖浮層**」 sha:4f147c0eb99b
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M3 「**禁用 `data-density` master switch 鎖浮層**」 sha:016c5756fbb0
+ * @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M3 「機械 = `scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs`」 sha:6c55b6325003
+ * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
  * @gate-contract
  *   保證: 從「密度和整頁不同的區塊」打開的小浮層,用觸發點那一區的密度。
  *        (user 2026-11-11 決策頁「浮層密度」答「跟按鈕」—— 記在 tokens/density/density.spec.md:55;「哪幾種浮層、各自鎖不鎖」是同檔 :66-71 那張表。

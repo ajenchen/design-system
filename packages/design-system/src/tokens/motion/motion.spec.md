@@ -130,7 +130,7 @@ Overlay(Tooltip/Popover/HoverCard/DropdownMenu/Dialog/Sheet/FileViewer)的 fade/
 
 **`disclosure` 命名**(三重 test):(1)DS 既有詞 —— `patterns/element-anatomy/item-anatomy.spec.md` 的「Tree disclosure」箭頭;(2)世界級 —— W3C APG「Disclosure (Show/Hide) Pattern」:「A disclosure is a widget that enables content to be either collapsed (hidden) or expanded (visible).」(<https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/>,2026-10-07 開頁核對)、Apple HIG「Disclosure controls」(<https://developer.apple.com/design/human-interface-guidelines/disclosure-controls>,同日核對頁名);(3)DS 內沒有別的 `disclosure` token / prop。tier 依「什麼在動」命名,與 `overlay` / `surface` 同一套(不綁元件名)。
 
-不在此族:Sidebar 可收合群組(Collapsible 但沒有動畫,收起當下就隱藏)、Steps 內容與 DataTable 巢狀列(條件渲染)、AgentPanel 面板 / 訊息的進場(只有進場、沒有 data-state,`animate-in … motion-reduce:animate-none` 權重相同、後寫者勝,減少動態有效)、Skeleton 脈動、CircularProgress 旋轉(各自規格另有減少動態規則)。
+不在此族:Sidebar 可收合群組(Collapsible 但沒有動畫,收起當下就隱藏)、Steps 內容與 DataTable 巢狀列(條件渲染)、AgentPanel 面板 / 訊息的進場(只有進場、沒有 data-state,`animate-overlay-enter … motion-reduce:animate-none` 權重相同、後寫者勝,減少動態有效;播的是下面「進出場只動不透明度與位移」那份)、Skeleton 脈動、CircularProgress 旋轉(各自規格另有減少動態規則)。
 
 **何時播 —— 只在 `motion-safe:` 底下宣告動畫**。不再用「無條件宣告動畫 + `motion-reduce:animate-none` 守衛」:守衛與被守的東西分住兩處、還要靠權重比輸贏,而 `data-[state=…]` 變體天生多一級權重,守衛必輸(上方 2026-10-07 更正)。改成動畫只在使用者沒有要求減少動態時存在,就沒有輸贏可比;reduce 下 Radix Presence 讀到 `animation-name: none`,關閉當下就卸載,開與關照常完成。
 
@@ -141,6 +141,8 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 **修前實測**(2026-10-07,68d7860d 建置;`scripts/tools/open-close-motion-invariant.mjs` 讓 JS 收尾晚到 200ms):9 個有收起動畫的成員,動畫結束的當下全部看得見(TreeView 子項回到 224px 高、Accordion 58px、思考塊 54px、Dialog / Sheet / FileViewer / Tooltip / HoverCard / DropdownMenu 回到不透明),之後 12–13 格每一格都看得見;修後 0 格。本機 Chromium 在**不**延後收尾時 Radix 補丁撐得住,所以這個閃只在 JS 落後的環境出現 —— 量的是「終態是不是 CSS 狀態」這個性質,不是本機有沒有閃。
 
 **時長 —— 綁 token,不吃外掛預設**。三份 SSOT 都以 `[--tw-duration:var(--motion-duration-*)]` 綁 motion.css。DS 自己的 CSS 不得重宣告 tw-animate-css 已有的同名 keyframe / `animate-*` 工具類(同名會與外掛工具類併成同一條規則、後寫者勝;2026-10-07 刪掉舊 `styles/base.css` 那份的經過(待辦總帳 T8)→ `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
+
+**進出場只動不透明度與位移,不動 filter(2026-12-13,BL-481)**。tw-animate-css 1.4.0 的 `animate-in` / `animate-out` 播的 `enter` / `exit` keyframe,除了 opacity、transform 還帶 `filter: blur(var(--tw-enter-blur,0))`([來源](https://github.com/Wombosvideo/tw-animate-css/blob/1fc30d2b5ad6ab18baf7897828e44ab20a0a62ed/src/tw-animate.css#L170-L188));keyframe 裡只要有 filter,Chromium 就不把動畫交給合成器(效能 trace 的 `compositeFailed` = 4096,原始碼 `kFilterRelatedPropertyMayMovePixels`,[來源](https://chromium.googlesource.com/chromium/src/+/refs/tags/147.0.7727.15/third_party/blink/renderer/core/animation/compositor_animations.h#100)),七個浮層與 AgentPanel 的進出場就都在主執行緒跑。所以 DS 播 `motion.css` 自己那份 `overlay-enter` / `overlay-exit`(工具類 `animate-overlay-enter` / `animate-overlay-exit`,在 `motion.css` 以 `@utility` 宣告、不開整頁的 `--animate-*` 變數):與外掛那份逐字相同、只少 filter 那一行,時長、曲線、延遲、填充讀的變數也與外掛相同,fade / zoom / slide 幾何 class 照舊,畫面不變;`overlayMotion` / `surfaceMotion` 與 AgentPanel 的進場都播這份。**外掛的 `enter` / `exit` 不動、不同名覆寫**:消費端自己寫的 `animate-in blur-in` 靠的就是那行 filter(2026-12-13 第一版同名覆寫了,規格核對抓到,同日改成現在的寫法)。閘 `scripts/tools/motion-ssot-invariant.mjs`:M3 不准重宣告外掛同名 keyframe(沒有例外);M3b 量 DS 那份不含 filter、與外掛去掉 filter 後逐字相同(外掛改了值就紅)、時長變數同外掛、對外彙總檔有匯入,且 DS 原始碼(story 除外)不再播外掛的 `animate-in` / `animate-out`。實測(2026-12-13,2000 列背景頁開 Dialog,同一建置兩面對照):修前 `compositeFailed` 四個動畫都是 4096,修後都是 0。量法與出處見 `governance/planning/2026-12-13-bl481-dialog-open-close-performance.md`。
 
 **同族另見(2026-10-07 回報;2026-10-13 三項都已收掉)**:
 

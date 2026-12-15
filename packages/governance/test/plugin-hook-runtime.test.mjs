@@ -553,12 +553,21 @@ function directGroupRun(data, { event, group, groupId = null, payload, env = {},
   })
 }
 
+// 這幾格驗的是入口「同一組裡一支壞掉只降級它自己」—— 跟哪個 event 無關,需要的是一組裡有好幾支。
+// BL-521(2026-12-15)起登記表把 UserPromptSubmit 三支拆成各自一組並行,所以前提由 fixture 自己造:
+// 外掛副本的登記表把 UserPromptSubmit 各組併回一組(照登記表順序),真實登記表不動。
 async function userPromptGroupFixture(t, hooks) {
   const data = await fixture(t)
-  const group = registrations.hooks.UserPromptSubmit.findIndex((item) =>
-    item.hooks.some((descriptor) => descriptor.hook === 'check_propose_without_benchmark.sh'))
-  assert.ok(group >= 0, 'UserPromptSubmit group must exist in canonical registrations')
-  const names = registrations.hooks.UserPromptSubmit[group].hooks.map((descriptor) => descriptor.hook)
+  const pluginRegistrations = resolve(data.plugin, 'packages/design-system/ds-canonical/hooks/registrations.json')
+  const merged = JSON.parse(await readFile(pluginRegistrations, 'utf8'))
+  merged.hooks.UserPromptSubmit = [{
+    matcher: '',
+    hooks: merged.hooks.UserPromptSubmit.flatMap((item) => item.hooks),
+  }]
+  await writeFile(pluginRegistrations, `${JSON.stringify(merged, null, 2)}\n`)
+  const group = 0
+  const names = merged.hooks.UserPromptSubmit[group].hooks.map((descriptor) => descriptor.hook)
+  assert.ok(names.includes('check_propose_without_benchmark.sh'), 'the merged group carries the real UserPromptSubmit hooks')
   assert.ok(names.length >= 3, 'the group must hold several hooks for an isolation test to mean anything')
   for (const [name, body] of Object.entries(hooks(names))) {
     await writeFile(resolve(data.plugin, 'packages/design-system/ds-canonical/hooks', name), `#!/bin/bash\n${body}\n`)

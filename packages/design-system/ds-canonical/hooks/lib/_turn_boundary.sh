@@ -13,7 +13,9 @@
 #     wake      不是 user 說的話,但會在沒人看著的情況下叫醒 AI 回一則:背景工作通知(origin.kind = task-notification
 #               或內文有 <task-notification> / [SYSTEM NOTIFICATION)、別的代理傳來的訊息(origin.kind = peer)。
 #     feedback  Stop hook 回饋(內文以「Stop hook feedback」開頭):hook 擋下 turn 之後塞回來的理由,一律不算新回合。
-#     meta      其餘注入:isMeta、掛在工具上的(sourceToolUseID)、system-reminder、`!` 指令的輸入輸出、斜線指令、
+#     meta      其餘注入:isMeta、對話接續摘要(isCompactSummary;2026-12-14 BL-497 補 —— 摘要開頭若先有
+#               `<artifact-content-authored-by-others/>` 通知,舊判法的「This session is being continued」字首比不到,
+#               每次壓縮後的摘要都被當成 user 本人的新回合:2026-12-13 一晚 14 筆)、掛在工具上的(sourceToolUseID)、system-reminder、`!` 指令的輸入輸出、斜線指令、
 #               本機指令輸出、對話接續摘要、中斷標記、空字串,以及 origin.kind 不是 human 的其他來源。
 #   type 不是 user 的紀錄(例:api-request-blob,API 請求的重放副本,會夾帶更早的訊息)不印。
 #   判斷順序:wake(看 origin 與通知字樣)→ feedback → meta → human;沒有 origin 欄位的舊紀錄照內文判。
@@ -47,7 +49,7 @@ governance_turn_marks() {
       | (if $origin == "task-notification" or $origin == "peer"
             or ($t | test("<task-notification>")) or ($t | test("^\\s*\\[SYSTEM NOTIFICATION\\b")) then "wake"
          elif ($t | test("^\\s*Stop hook feedback")) then "feedback"
-         elif $r.isMeta == true or ($r.sourceToolUseID? | type) == "string" then "meta"
+         elif $r.isMeta == true or $r.isCompactSummary == true or ($r.sourceToolUseID? | type) == "string" then "meta"
          elif $origin != null and $origin != "human" then "meta"
          elif ($t | test("^\\s*(<system-reminder>|<bash-(input|stdout|stderr)>|<local-command-|<command-(name|message|args)>|This session is being continued|\\[Request interrupted)")) then "meta"
          elif ($t | test("^\\s*$")) then "meta"

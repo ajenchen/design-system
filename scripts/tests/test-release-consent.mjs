@@ -28,6 +28,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { decisionCandidates } from '../generators/backlog.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const REAL_DIR = resolve(ROOT, '.git/governance-runtime/release-consent')
@@ -1029,7 +1030,13 @@ export const PaidStampProbe: Story = {
       // 合成編號用組字串拼(寫死會被待辦的單一住處防線當成「指向不存在的待辦」,同 backlog.mjs 的寫法)
       const FIX_ID = `${'BL-'}${'999'}`
       const ledgerAtHead = JSON.parse(git(['show', `HEAD:${LEDGER}`]))
-      const itemsAtHead = JSON.parse(git(['show', `HEAD:${ITEMS}`]))
+      // 夾具不吃 repo 當下的待決題:「要你決定」算的是整份待辦(release-orchestrator.mjs consentReviewCoverage),
+      // repo 有一題真的待決(2026-12-13 BL-483 askUser)就會讓下面「逐項看過 → 覆蓋」那格變紅 —— 測試顏色取決於當下待辦 = M37 第九種形狀。
+      // 待決題那一格由上面的判定表(「要你決定 1 項」)守;這裡拿掉,再用 decidePending 那格證明真的有待決題時不覆蓋。
+      const itemsLive = JSON.parse(git(['show', `HEAD:${ITEMS}`]))
+      const pendingIds = new Set(decisionCandidates(itemsLive).map((item) => item.id))
+      const itemsAtHead = { ...itemsLive, items: itemsLive.items.filter((item) => !pendingIds.has(item.id)) }
+      const PENDING_ITEM = { id: `${'BL-'}9458`, kind: 'engineering', status: 'open', askUser: true, title: 'BL-458 夾具:要 user 拍板的一題', valueGate: '③', suggestion: '夾具', evidence: ['夾具'], rootCause: 'bl458-fixture-pending' }
       const { version } = reviewPageRun({ base: consentAt, head: consentAt })
       // 剛發完一版(tag 已打在 HEAD、版號還沒升)時下一版那一節還不存在:夾具在合成帳本裡建空的一節,
       // 不改真帳本(它是出貨檔,BL-474:改了 main 的出貨內容就與 tag 不同)。版號本身仍要讀得到。
@@ -1069,6 +1076,8 @@ export const PaidStampProbe: Story = {
         unregistered: commitWith({ [FIX]: FIX_TEXT }),
         unmeasured: commitWith({ [FIX]: FIX_TEXT, [LEDGER]: withEntry({ skip: 'imperceptible' }) }),
         seenTooEarly: decided('2025-12-31'),
+        decidePending: commitWith({ [FIX]: FIX_TEXT, [LEDGER]: withEntry({ skip: 'decided', backlog: FIX_ID, quote: SAID, seen: SEEN }),
+          [ITEMS]: `${JSON.stringify({ ...JSON.parse(withItem('2026-01-02')), items: [...JSON.parse(withItem('2026-01-02')).items, PENDING_ITEM] }, null, 2)}\n` }),
       }
       assert.notEqual(productContentDigest(CASES.confirmed), productContentDigest(consentAt), 'BL-458 夾具:同意之後預覽看得見的內容真的變了(不是空跑)')
 
@@ -1083,6 +1092,11 @@ export const PaidStampProbe: Story = {
       assert.match(ok.receipt.coverage, /每一處改動/, 'BL-458:覆蓋的理由寫明每一處改動都有排除理由')
       // 對照組:不算檢視頁判定(= 改前「指紋一變就失效」)同一格不覆蓋 —— 覆蓋是新判定給的,不是別的路徑
       assert.equal(read(CASES.confirmed, { reviewLookup: () => null }).receipt, null, 'BL-458 對照:不算檢視頁判定 → 不覆蓋')
+
+      // 對照組:同一份改動,待辦多一題待決 → 不覆蓋並點名(「要你決定」算整份待辦,不是只算這次改動)
+      const pending = read(CASES.decidePending)
+      assert.equal(pending.receipt, null, `BL-458 對照:有一題待決 → 不覆蓋;實得:${pending.gaps}`)
+      assert.ok(pending.gaps.includes(`${'BL-'}9458`), `BL-458 對照:停下時點名那一題;實得:${pending.gaps}`)
 
       const missing = read(CASES.unregistered)
       assert.equal(missing.receipt, null, 'BL-458:有一項沒確認(帳本沒登記、沒有排除理由)→ 停')

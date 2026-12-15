@@ -435,6 +435,36 @@
       "reason": "Byte measurement behind the A6 opening-load cap in scripts/gates/static/check-agents-bootstrap.mjs after BL-315 moved scripts into charter subfolders: the four always-loaded files grew from 82,594 to 82,784 bytes (+190) only because full script paths in them became longer; no rule sentence changed. Reference only (BL-315); the cap lives in check-agents-bootstrap.mjs."
     },
     {
+      "path": "governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Primary-source research behind the single-benchmark decision for DataTable (BL-011): latest versions read from the npm registry (ag-grid-community 37.0.0, @tanstack/react-table 9.3.1, @tanstack/react-virtual 3.14.34), the 30 table requirements mapped to AG Grid 37 docs and TanStack v9, the 36.0.0 architecture break proven from source, and the three layers (structure, scheduling, per-cell cost) a parameter depends on before it can be ported. Reference only; the benchmark rule lives in packages/design-system/src/components/DataTable/data-table.spec.md and the parameter table in data-table-scroll-performance.spec.md."
+    },
+    {
+      "path": "governance/planning/2026-12-13-bl481-dialog-open-close-performance.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "First-round open/close performance audit of Dialog (BL-481) against Radix, React Aria, MUI and Fluent sources: one extra full-page style recalculation on open caused by layout reads in TruncatedText and ScrollArea, Radix built-in full-page invalidations, and overlay enter/exit animations kept off the compositor by filter in tw-animate-css keyframes. Headless trace numbers only; the real-browser INP round is tracked in BL-481. Reference only; rules live in dialog.spec.md and motion.spec.md."
+    },
+    {
+      "path": "governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "BL-488 research (0.1.0-beta.163): what in the whole repo and harness can be removed, merged or loaded differently without lowering output quality, measured from 618 transcripts (token cost by fixed load, task reads and hook output) and CI minutes, compared against first-party Claude Code docs; plus how the harness keeps up with best practice by wiring existing governance-health, benchmarks fetch and defense-health. No direct deletions proposed; follow-up work items T1-T14 are tracked in the backlog. Reference only."
+    },
+    {
+      "path": "governance/planning/2026-12-13-bl481-component-performance.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Second-round performance audit (BL-481) of every component except DataTable and Dialog: a no-sample idle sweep of 1154 Storybook stories, a static scan of listeners, observers and transitions, and a long-list harness (300 options) for Select and DropdownMenu with an ablation that isolates the per-row truncation tooltip, benchmarked against Ant Design, MUI, React Aria and cmdk sources. The fix in components/Tooltip/tooltip.tsx (suppressed tooltips skip the Radix trigger and content) is measured before and after with DOM, accessibility-tree and pixel parity, plus a Tabs inline-action scroll measurement and long-list virtualization research. Headless trace numbers only. Reference only; rules live in truncated-text.spec.md and tooltip.spec.md."
+    },
+    {
+      "path": "governance/planning/2026-12-14-bl494-meta-patterns-enforcement-move.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Byte and character measurement behind the A6 opening-load cap in scripts/gates/static/check-agents-bootstrap.mjs after BL-494 part 1 moved the 12 sentences of packages/design-system/ds-canonical/rules/meta-patterns.md that name which hook or gate blocks a rule into references/meta-patterns-enforcement.md (loaded on demand), leaving a pointer in place: meta-patterns.md 47,391 to 46,074 bytes, the four always-loaded files 82,784 to 81,467 bytes, meta-patterns share of the fixed load 51.8% to 50.9%; lists what was deliberately not moved and why. Reference only (BL-494); the cap lives in check-agents-bootstrap.mjs."
+    },
+    {
       "path": "governance/planning/2026-12-14-bl495-quiet-output-evidence.md",
       "status": "reference",
       "executable": false,
@@ -445,6 +475,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Hook latency measurement behind BL-498: transcript durationMs by hook group (only hooks that printed output or failed are recorded; 90.9% of the PreToolUse:Bash records are adapter fail-open, so the research p90 measured adapter start-up, not hook logic), a per-hook replay through scripts/run-provider-hook.mjs, and the decisions: stop_passive_logging.sh moved to its own synchronous Stop group (Stop wait mean 7,068 to 6,008 ms, next-turn inject still reads its record; async rejected because a queued prompt then misses the record), log_governance_fires.sh made async through a new registrations group field allowed only for telemetry-opt-in groups and emitted only where the provider materializer declares asyncHandlerField (Skill calls no longer wait p50 104 / p90 416 ms), and no if filter on the five Bash guards (no wall-time gain; wrapper forms such as timeout git push are still blocked by the hooks but skipped by the filter). Reference only (BL-498); the guard is hooks/tests/test_stop_passive_logging.sh case 19."
+    },
+    {
+      "path": "governance/planning/2026-12-15-bl520-bl521-hook-latency.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Hook latency follow-ups to BL-498. BL-520: stop_repository_text_checks.sh runs its two content checks through scripts/tools/skip-when-inputs-unchanged.mjs, which derives the set of files, directories and environment variables each check reads from the check itself and skips the run when none changed (single-hook replay p50 1,495 to 436 ms, Stop wait p50 2,314 to 1,252 ms; a changed input still reruns and still reports, CI test:content-quality stays the authority). BL-521: the three UserPromptSubmit hooks have no read/write dependency on each other and now run as three synchronous parallel groups (p50 657 to 565 ms with regenerated settings; the platform-locked legacy settings still reach all three exactly once through the BL-498 union, at +32 ms), and the release-consent receipt still lands before the hook and the entry return. Reference only; guards are hooks/tests/test_stop_repository_text_checks.sh and hooks/tests/test_record_release_consent.sh case 17."
     }
   ]
 }

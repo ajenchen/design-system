@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#Nav button canonical 「年月標題**靠左**(左緣 = 第一欄日期格左緣);‹ › **兩顆相鄰一起靠右**(右緣 = 最後一欄日期格右緣),兩顆之間 `gap-2`(8)。Tab 順序 = 看到的順序(標題 → ‹ → ›)。」 sha:4cbe72d93889
+ * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#Nav button canonical 「年月標題**靠左**(左緣 = 第一欄日期格左緣);‹ › **兩顆相鄰一起靠右**(右緣 = 最後一欄日期格右緣),兩顆之間 `gap-2`(8)。Tab 順序 = 看到的順序(標題 → ‹ → ›)。」 sha:5c1f2e2f2ab9
+ * @implements-reviewed 2026-12-13: Nav button canonical 段只把「透過 RDP v9 `components.PreviousMonthButton / NextMonthButton` override」的版本號拿掉(react-day-picker 升 10 版,版本以 package.json 為準;10 版 Nav.js 仍渲染 components.PreviousMonthButton / NextMonthButton);標頭排法表與規則句沒動,DH1–DH4 判定不用改
  * @gate-contract
  *   保證: DateGrid 月曆標頭的排法(2026-12-04 D16;date-grid.spec.md「Nav button canonical」標頭排法表),兩種密度(md / lg)都量:
  *         單月(「單日 — 生日 / 到期日」)——

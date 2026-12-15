@@ -2457,6 +2457,12 @@ if (input.session_id !== undefined && input.session_id !== null) {
 }
 if (event === 'UserPromptSubmit') copyOptionalString(normalizedBase, 'prompt', input.prompt)
 if (event === 'Stop') copyOptionalString(normalizedBase, 'last_assistant_message', input.last_assistant_message)
+// BL-497 / BL-338(2026-12-14):hook 要分得出「協調者」與「子代理」、「開場」與「壓縮後重跑」。
+// agent_id = Claude Code 在子代理裡觸發 hook 時帶的共用欄位(code.claude.com/docs/en/hooks.md「agent_id and agent_type」);
+// source = SessionStart 的 startup / resume / clear / compact / fork。兩個都只是「少說話」的提示:形狀不對就不轉交
+// (hook 視為協調者、開場,與改前相同),不擋整批。
+if (typeof input.agent_id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(input.agent_id)) normalizedBase.agent_id = input.agent_id
+if (event === 'SessionStart' && typeof input.source === 'string' && /^[a-z]{1,32}$/.test(input.source)) normalizedBase.source = input.source
 // N47 ①(2026-10-07 複核):Bash 指令在 provider 延續的工作目錄裡執行,相對路徑要依它解析。原本這裡沒有轉交
 // cwd,hook 只能退回專案根目錄 —— 於是在 packages/design-system 底下下 `sed -i … src/x.tsx` 經正式入口放行、
 // 直接呼叫 hook 才擋(測試繞過入口 = 假綠)。只轉交「絕對路徑、無 NUL、有長度上限」的字串;其餘一律不轉交

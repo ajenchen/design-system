@@ -1,6 +1,7 @@
 // scripts/lib/output-summary.mjs 的判定表與對照組(BL-495)。不連網、不起瀏覽器,約 1 秒。
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#Meta-Pattern 預警 「截斷是假陰性」 sha:aec673810151
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#Meta-Pattern 預警 「截斷是假陰性」 sha:4f58dc361eda
 //   摘要不得截掉失敗行:20 筆已知紅的夾具形狀逐筆驗失敗行全保住,對照組「最後 5 行」看不到原因必紅。
+// @implements-reviewed 2026-12-15: 這段在 0.1.0-beta.165 合回 main 時因本分支 BL-494 甲(12 句寫明由哪支擋的句子搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向)而變;M10「截斷是假陰性」那句沒動,本檔判定不用改
 // 20 筆真實紅輸出的逐筆量測在 governance/planning/2026-12-14-bl495-quiet-output-evidence.md;這裡是夾具版,守住同一組形狀。
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, rmSync } from 'node:fs'

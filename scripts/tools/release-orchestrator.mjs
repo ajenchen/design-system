@@ -4,12 +4,12 @@ import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { classifyConsentPrompt, userVoiceOfPrompt } from '../lib/release-consent-language.mjs'
-import { nextConsumerVersion } from '../lib/consumer-control-plane-policy.mjs'
+import { nextConsumerVersion, withdrawnRelease, withdrawnReleaseMessage } from '../lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from '../lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
 import { classifyFullSuite, expectedCiJobNames, runIsFullSuiteGreen } from '../lib/ci-full-suite.mjs'
 import { fullOutputRequested, summarizeReleaseReport, writeFullOutput } from '../lib/output-summary.mjs'
-import { DEFENSE_MERGE_STOP, defenseMergeStop, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage, readJobPages } from '../lib/defense-health.mjs'
+import { DEFENSE_MERGE_STOP, adapterFailureGitDir, defenseMergeStop, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage, readJobPages } from '../lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, resolve, join } from 'node:path'
@@ -897,6 +897,12 @@ export function validateReleaseWorkflow(workflow) {
     'pr-checks must require exact-head-full-ci-green(merge needs one full-suite CI run green on the exact PR head)',
   )
   invariant(workflow.legacyMechanisms.every(item => item.standardRelease === 'non-blocking' || item.standardRelease === 'retired'), 'legacy mechanisms must not block standard release')
+  // BL-486:release-source/ 是 Release 發版當下建的自動化分支(Recover 補建 Release 靠它);沒登記 = 清理流程與 PR 守衛都看不到它
+  invariant(
+    (workflow.automation?.automationBranchNamespaces ?? []).some(item => item.prefix === RELEASE_SOURCE_PREFIX
+      && item.createdBy === `.github/workflows/${workflow.automation.publishWorkflow?.file}` && item.chatWorkingBranch === false && item.cleanup === 'excluded'),
+    `automation.automationBranchNamespaces must register ${RELEASE_SOURCE_PREFIX} as a non-chat branch created by the publish workflow and excluded from cleanup`,
+  )
   for (const target of workflow.automation?.consumers ?? []) {
     const check = target.requiredCheck
     invariant(check?.context === 'Verify consumer', `consumer ${target.repository} must require Verify consumer`)
@@ -1321,10 +1327,6 @@ function flagValue(args, flag) {
   return index >= 0 ? args[index + 1] : null
 }
 /**
- * gh → GitHub REST 的翻譯層(只涵蓋 orchestrator 用到的形狀;其餘回 null 交給真 gh)。
- * `transport` / `jsonFields` / `wait` 只給測試注入(假 GitHub 回應、拿掉欄位的對照組、不真的睡);正式路徑一律 curlGitHub + GH_SHIM_JSON_FIELDS。
- */
-/**
  * BL-471:GitHub 的 squash 預設說明(COMMIT_MESSAGES)只收最新的 250 個 commit。
  * 錨:0.1.0-beta.162(PR 190,824 個 commit)合併後,squash 說明從第 575 個 commit 才開始收,
  * 勘誤行指名的 746e135f 是第 470 個 → scripts/gates/static/backlog-reconcile.mjs 的 squash 型勘誤在 main 上判 E2,
@@ -1334,12 +1336,12 @@ function flagValue(args, flag) {
  */
 export const GITHUB_SQUASH_DEFAULT_COMMIT_CAP = 250
 
-export function squashMessageFor(pull, headSha, readCommitMessages) {
+export function squashMessageFor(pull, headSha, readCommitMessages, repository = null) {
   const total = Number(pull?.commits)
   if (!Number.isInteger(total) || total < 0) return { ok: false, reason: `讀不到 PR 的 commit 數(pull.commits = ${pull?.commits}),不知道 GitHub 的 squash 說明收不收得齊 —— 不合併` }
   if (total <= GITHUB_SQUASH_DEFAULT_COMMIT_CAP) return { ok: true, fields: {} }
-  const read = readCommitMessages({ baseSha: pull?.base?.sha, headSha })
-  if (!read.ok) return { ok: false, reason: `PR 有 ${total} 個 commit,超過 GitHub squash 說明的 ${GITHUB_SQUASH_DEFAULT_COMMIT_CAP} 個上限,要用本機 git 串出完整說明,但讀不到:${read.reason}(先 git fetch 再重跑)—— 不合併` }
+  const read = readCommitMessages({ baseSha: pull?.base?.sha, headSha, repository })
+  if (!read.ok) return { ok: false, reason: `PR 有 ${total} 個 commit,超過 GitHub squash 說明的 ${GITHUB_SQUASH_DEFAULT_COMMIT_CAP} 個上限,要用本機 git 串出完整說明,但讀不到:${read.reason} —— 不合併` }
   if (read.messages.length !== total) return { ok: false, reason: `本機串出 ${read.messages.length} 則 commit 說明,PR 有 ${total} 個 commit,對不上 —— 不合併` }
   return { ok: true, fields: {
     commit_title: `${pull.title} (#${pull.number})`,
@@ -1347,14 +1349,27 @@ export function squashMessageFor(pull, headSha, readCommitMessages) {
   } }
 }
 
-/** 本機 git 讀 base..head 每個 commit 的完整說明,由舊到新。 */
-export function localCommitMessages({ baseSha, headSha, cwd = ROOT }) {
+/**
+ * 本機 git 讀 base..head 每個 commit 的完整說明,由舊到新。
+ * repository = PR 所在的 repo:本機這份 git 只有 canonical 目標 repo(releaseRepository)的 commit ——
+ * 下游範本 / workspace 的鏈式 PR 也走 gh-shim pr merge,它們的 commit 本機 git 讀不到,git fetch 也補不到,
+ * 所以先比 repo、直接說清楚,不叫人去 fetch(2026-12-13 PR 192 規格核對非必修 ⑥)。
+ */
+export function localCommitMessages({ baseSha, headSha, repository = null, cwd = ROOT, localRepository = releaseRepository() }) {
   if (!/^[0-9a-f]{40}$/.test(String(baseSha)) || !/^[0-9a-f]{40}$/.test(String(headSha))) return { ok: false, reason: `base / head 不是 40 碼 commit(${baseSha} / ${headSha})` }
+  if (repository && localRepository && repository.toLowerCase() !== localRepository.toLowerCase()) {
+    return { ok: false, reason: `這個 PR 在 ${repository},本機這份 git 是 ${localRepository} 的 clone,讀不到別的 repo 的 commit(git fetch 也補不到);要在 ${repository} 的 clone 裡串說明,或把 PR 拆到 ${GITHUB_SQUASH_DEFAULT_COMMIT_CAP} 個 commit 以下` }
+  }
   const result = spawnSync('git', ['log', '--reverse', '--format=%B%x00', `${baseSha}..${headSha}`], { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
-  if (result.status !== 0) return { ok: false, reason: (result.stderr || `git log 結束碼 ${result.status}`).trim().split('\n')[0] }
+  if (result.status !== 0) return { ok: false, reason: `${(result.stderr || `git log 結束碼 ${result.status}`).trim().split('\n')[0]}(本機缺這段 commit:先 git fetch 再重跑)` }
   return { ok: true, messages: result.stdout.split('\0').map((message) => message.trim()).filter(Boolean) }
 }
 
+/**
+ * gh → GitHub REST 的翻譯層(只涵蓋 orchestrator 用到的形狀;其餘回 null 交給真 gh)。
+ * `transport` / `jsonFields` / `readCommitMessages` / `wait` 只給測試注入(假 GitHub 回應、拿掉欄位的對照組、假的本機 commit 說明、不真的睡);
+ * 正式路徑一律 curlGitHub + GH_SHIM_JSON_FIELDS + localCommitMessages(pr merge 超過 GitHub squash 說明上限時用,見上方 BL-471 段)。
+ */
 export function ghShim(args, { allowFailure = false, input = null, transport = curlGitHub, jsonFields = GH_SHIM_JSON_FIELDS, readCommitMessages = localCommitMessages, wait = sleep } = {}) {
   const label = `gh-shim ${args.join(' ')}`.slice(0, 120)
   if (args[0] === 'api') {
@@ -1528,6 +1543,10 @@ export function ghShim(args, { allowFailure = false, input = null, transport = c
     const prResponse = transport('GET', `repos/${repository}/pulls/${args[2]}`)
     if (!prResponse.ok) return shimDone(prResponse, { allowFailure, label })
     const pull = JSON.parse(prResponse.text)
+    // BL-471:超過 GitHub 預設 squash 說明收得下的 commit 數 → 用本機 git 串出每一個 commit 的說明明寫;串不齊就不合併。
+    // 排在任何改動 PR 的動作(草稿轉正式)之前:串不齊時 PR 原封不動(2026-12-13 PR 192 規格核對非必修 ⑤)。
+    const squash = squashMessageFor(pull, matchHead || pull.head?.sha, readCommitMessages, repository)
+    if (!squash.ok) throw new Error(`${label}: ${squash.reason}`)
     // 草稿 PR 是 pr-checks 步驟的常態(canonical:建立／更新唯一 PR **draft**,user 看過預覽說「發版」才合併),
     // 所以合併前先轉正式。REST 沒有這個端點,只有 GraphQL mutation(gh pr ready 走的也是它)。
     // 2026-09-16 錨:user 說「發版」、receipt 已落地,merge 卻被 HTTP 405「Pull Request is still a draft」擋住。
@@ -1535,9 +1554,6 @@ export function ghShim(args, { allowFailure = false, input = null, transport = c
       const ready = setPullRequestDraft(transport, pull, false)
       if (!ready.ok) return shimDone(ready, { allowFailure, label })
     }
-    // BL-471:超過 GitHub 預設 squash 說明收得下的 commit 數 → 用本機 git 串出每一個 commit 的說明明寫;串不齊就不合併。
-    const squash = squashMessageFor(pull, matchHead || pull.head?.sha, readCommitMessages)
-    if (!squash.ok) throw new Error(`${label}: ${squash.reason}`)
     const merge = transport('PUT', `repos/${repository}/pulls/${args[2]}/merge`,
       { body: JSON.stringify({ merge_method: 'squash', ...(matchHead ? { sha: matchHead } : {}), ...squash.fields }) })
     if (!merge.ok) return shimDone(merge, { allowFailure, label })
@@ -1868,6 +1884,13 @@ export function mainReleaseContentVersusTag({ tagDigest = null, mainDigest = nul
 // Release Recover(.github/workflows/release-recover.yml)的派工事件與檔名:tag 已存在、main 已走過它、出貨內容相同,
 // Release workflow 的 bind 步會拒絕(tag 必須等於 main head),只能由 Recover 從 protected main 補建 GitHub Release。
 export const RECOVER_WORKFLOW_FILE = 'release-recover.yml'
+/** BL-486:Release 發版當下建的 refs/heads/release-source/<tag>(指向 tag commit);登記在 release-workflow.json automation.automationBranchNamespaces。 */
+export const RELEASE_SOURCE_PREFIX = 'release-source/'
+
+/** 分支名屬於哪個自動化分支命名空間(純函式;不屬於 → null)。自動化分支不是 chat 開的工作分支:不推、不開 PR、不清理。 */
+export function automationBranchNamespace(workflow, branch) {
+  return (workflow?.automation?.automationBranchNamespaces ?? []).find(item => `${branch}`.startsWith(item.prefix)) ?? null
+}
 export const RECOVER_DISPATCH_EVENT = 'recover-published-release'
 
 /**
@@ -3724,12 +3747,27 @@ export function buildFiveStepStatus(workflow, observation) {
   ]
 }
 
-/** `merge: consumer-owned` 的 consumer 現在該收哪一版:它手上那一版在 tag 順序上的下一版(讀不到就退回目前這一版)。 */
+/**
+ * `merge: consumer-owned` 的 consumer 現在該收哪一版:它手上那一版在 tag 順序上的下一版(跳過退出升級鏈的版本;讀不到就退回目前這一版)。
+ * 它手上正好是退出升級鏈的版本(consumer-control-plane-policy.mjs WITHDRAWN_RELEASES)→ 帶 blocked,呼叫端不派工。
+ */
+/**
+ * consumer 手上那一版擋不擋它的升級(純函式):手上是退出升級鏈的版本(WITHDRAWN_RELEASES)→ 回那筆登記,跑升級交易的 consumer
+ * 接不上下一版(下一版綁的不是它)。範本鏡像(delivery release-published-pr)例外回 null:它不跑升級交易,鏡像 PR 是整份覆寫
+ *(.github/workflows/mirror-to-published-template.yml 的 rsync --delete),手上是哪一版都接得上。
+ */
+export function withdrawnInstalledRelease(installed, delivery) {
+  return delivery === 'release-published-pr' ? null : withdrawnRelease(installed)
+}
+
 function consumerOwnedUpgradeTarget(target, { repository, version, releaseCommitSha }) {
-  const next = nextConsumerVersion(installedConsumerVersion(target), listReleaseTags(), version)
-  return next === version
+  const installed = installedConsumerVersion(target)
+  const next = nextConsumerVersion(installed, listReleaseTags(), version)
+  const blocked = withdrawnInstalledRelease(installed, target.delivery)
+  const upgrade = next === version
     ? { version, commit: releaseCommitSha }
     : { version: next, commit: releaseCommitForTag(repository, `v${next}`) }
+  return blocked ? { ...upgrade, blocked } : upgrade
 }
 
 export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
@@ -3799,7 +3837,7 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
         pullRequestReadState: targetLookup?.state ?? null,
         pullRequestReadDetail: targetLookup?.state === 'unreadable' ? consumerReadUnreadableMessage(target, '升級 PR', targetLookup) : null,
         checkReadback: release ? consumerCheckReadback(target, targetPullRequest, desired) : { trusted: false, reason: 'release is unavailable' },
-        ...(consumerBlocksRelease(target) ? {} : { upgradeVersion: upgrade.version, upgradeCommit: upgrade.commit }),
+        ...(consumerBlocksRelease(target) ? {} : { upgradeVersion: upgrade.version, upgradeCommit: upgrade.commit, upgradeBlocked: upgrade.blocked ?? null }),
       }
     } catch (error) {
       // `merge: consumer-owned` 的 consumer 不是完成條件:讀不到它(權限、它那邊的設定)只能照實記成讀不到,
@@ -3994,7 +4032,7 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
       // BL-337:hook 入口一般模式放行的紀錄(寫入端 run-provider-hook.mjs recordAdapterFailure 寫在共用 git 目錄;只印不擋)
       readAdapterFailures: () => {
         const common = spawnSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: ROOT, encoding: 'utf8' })
-        return readAdapterFailureLog(common.status === 0 ? common.stdout.trim() : null)
+        return readAdapterFailureLog(adapterFailureGitDir(common.status === 0 ? common.stdout.trim() : null)) // BL-500:副本跑時讀主資料夾那一份
       },
     })
     const complete = readout.falseReds?.ok && readout.zeroCatch?.ok && readout.shouldFire.every(item => item.verdict !== 'unmeasured')
@@ -4128,6 +4166,7 @@ function dispatchConsumer(target, release) {
 
 export function buildPullRequestCreateArgs(workflow, branch) {
   invariant(branch && branch !== workflow.automation.defaultBranch, 'a working branch is required to create a release PR')
+  invariant(!automationBranchNamespace(workflow, branch), `${branch} is an automation branch (release-workflow.json automationBranchNamespaces), not a chat working branch`)
   return [
     'pr', 'create', '--repo', workflow.automation.repository,
     // BL-340:開成草稿 —— 草稿 PR 的 CI 依改動選 job;合併前 release:auto 轉正式觸發全套(exact-head-full-ci-green)
@@ -4137,6 +4176,7 @@ export function buildPullRequestCreateArgs(workflow, branch) {
 
 export function buildBranchPushArgs(workflow, branch) {
   invariant(branch && branch !== workflow.automation.defaultBranch, 'a working branch is required to push a release PR')
+  invariant(!automationBranchNamespace(workflow, branch), `${branch} is an automation branch (release-workflow.json automationBranchNamespaces), not a chat working branch`)
   invariant(/^(?![-/])(?!.*(?:\.\.|\/\/|@\{|\.lock(?:\/|$)))[A-Za-z0-9._/-]+(?<![/.])$/.test(branch), `invalid release branch:${branch}`)
   return ['push', '--set-upstream', 'origin', `HEAD:refs/heads/${branch}`]
 }
@@ -4204,6 +4244,11 @@ function advanceConsumerOwnedUpgrades(observation, { dispatchedConsumers, opened
   return observation.consumers.filter(target => !consumerBlocksRelease(target)).map(target => {
     try {
       if (target.readError) return 'failed'
+      // 手上是退出升級鏈的版本:下一版綁的不是它,派了也只會在 consumer 那邊紅在跳版(WITHDRAWN_RELEASES)→ 不派、不開 PR,照實說路在哪
+      if (target.upgradeBlocked) {
+        console.log(`   ⚠️ ${target.repository}:${withdrawnReleaseMessage(target.upgradeBlocked, observation.version)}(不派工、不擋發版)`)
+        return 'failed'
+      }
       const version = target.upgradeVersion ?? observation.version
       const commit = target.upgradeCommit ?? observation.releaseCommitSha
       const key = `${target.repository}@${version}`
@@ -4548,6 +4593,10 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
       continue
     }
 
+    // 退出升級鏈的版本(WITHDRAWN_RELEASES)不再送到任何 consumer:不鏡像到範本、不派工。範本若已退回它的前一版,
+    // 也不會在下一版發布前被重新鏡像回退出的那一版(下一版發布時,鏈直接從前一版走到下一版)。
+    const withdrawnCurrent = withdrawnRelease(observation.version)
+    invariant(!withdrawnCurrent, `${observation.version} 已退出升級鏈(${withdrawnCurrent?.reason}),第 5 步不再把它送到任何 consumer;下一版發布時直接送下一版`)
     const desired = readJson(GITHUB_DESIRED_PATH)
     const releaseTags = listReleaseTags()
     // `merge: consumer-owned` 的 consumer 先派工 / 開 PR:排在前面,不被下面 template 的檢查監看卡住,
@@ -4562,6 +4611,9 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
       // 該版 PR 合併、lock 讀回之後下一輪自然走到目前這一版。判斷在 nextConsumerVersion(純函式)。
       const installed = installedConsumerVersion(target)
       const chainVersion = nextConsumerVersion(installed, releaseTags, observation.version)
+      // 手上是退出升級鏈的版本:跑升級交易的 consumer 接不上下一版 → 停下說明(範本鏡像例外,見 withdrawnInstalledRelease)
+      const withdrawnInstalled = withdrawnInstalledRelease(installed, target.delivery)
+      invariant(!withdrawnInstalled, `consumer ${target.repository}:${withdrawnInstalled ? withdrawnReleaseMessage(withdrawnInstalled, observation.version) : ''}`)
       const chainIsCurrent = chainVersion === observation.version
       const chainCommit = chainIsCurrent ? observation.releaseCommitSha : releaseCommitForTag(observation.repository, `v${chainVersion}`)
       // BL-288:升級 PR 讀不到 ≠ 沒有 —— fail closed(不開 PR、不派工)

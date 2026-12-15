@@ -1,4 +1,4 @@
-import { createColumnHelper } from '@tanstack/react-table'
+import { createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
 import '@/design-system/components/DataTable/column-types' // ColumnMeta declaration merging(meta.type / align / width)
 import type { SelectOption } from '@/design-system/components/Select/select'
 
@@ -31,7 +31,7 @@ export const PRODUCT_STATUS_OPTIONS: SelectOption[] = [
   { value: 'Pre-order', label: '預購', tagVariant: 'blue' },
 ]
 
-const productCol = createColumnHelper<StripeProduct>()
+const productCol = createDataTableColumnHelper<StripeProduct>()
 
 export const PRODUCT_COLUMNS = [
   productCol.accessor('sku', { header: 'SKU', meta: { type: 'string', width: 100 } }),

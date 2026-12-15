@@ -8,6 +8,7 @@
 // - Overflow 圖示:MoreVertical(ui-development.md「Icon canonical」)
 import { useState, type RefObject } from 'react'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
+import type { DataTableFeatures } from '@/design-system/components/DataTable/data-table'
 import { ArrowUpDown, CircleX, Download, Filter as FilterIcon, Layers, MoreVertical, Pencil, Search, Trash2 } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
@@ -59,7 +60,7 @@ function FilterPanel({
 }) {
   const [open, setOpen] = useState(false)
   const people = members.map(toPersonValue)
-  const filterColumns: Array<ColumnDef<WorkItem>> = [
+  const filterColumns: Array<ColumnDef<DataTableFeatures, WorkItem>> = [
     { id: 'title', header: 'Title', meta: { type: 'string' } },
     { id: 'type', header: 'Work item type', meta: { type: 'select', options: types.map((type) => ({ value: type.id, label: type.name })) } },
     { id: 'status', header: 'Status', meta: { type: 'select', options: statuses.map((status) => ({ value: status.id, label: status.name })) } },

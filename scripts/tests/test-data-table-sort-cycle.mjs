@@ -418,7 +418,7 @@ fail += checkColumnMenu(realColumnMenuView)
 const srcArg = process.argv.find((a) => a.startsWith('--src='))?.slice('--src='.length)
 const src = readFileSync(srcArg ?? join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
 const must = [
-  ['「之前」= 表格此刻的排序,交給 nextSorting 與播報的是同一個值', /const previous = table\.getState\(\)\.sorting \?\? \[\]\s*\n\s*const next = nextSorting\(previous, columnId, action\)\s*\n\s*table\.setSorting\(next\)\s*\n\s*setSortAnnouncement\(sortChangeAnnouncement\(previous, next, columnId,/],
+  ['「之前」= 表格此刻的排序(TanStack v9 `table.store.state`,v8 名 `getState()`),交給 nextSorting 與播報的是同一個值', /const previous = table\.(?:getState\(\)|store\.state)\.sorting \?\? \[\]\s*\n\s*const next = nextSorting\(previous, columnId, action\)\s*\n\s*table\.setSorting\(next\)\s*\n\s*setSortAnnouncement\(sortChangeAnnouncement\(previous, next, columnId,/],
   ['additive 由 Shift + 表允許 + 欄允許多重排序算出,表頭點擊 / 鍵盤經 nextSorting', /const additive = shiftKey && enableMultiSort && header\.column\.getCanMultiSort\(\)\s*\n\s*applyHeaderSorting\(header\.column\.id, \{ kind: 'activate', additive \}\)/],
   ['點擊帶 Shift', /onClick=\{canSort \? \(e\) => activateSort\(e\.shiftKey\)/],
   ['Enter / Space 帶 Shift(與點擊同一支)', /if \(e\.key === 'Enter' \|\| e\.key === ' '\) \{ e\.preventDefault\(\); activateSort\(e\.shiftKey\) \}/],

@@ -14,7 +14,7 @@
 #   - 改動 tokens/**/*.ts(2026-07-08 起 barrel 收 tokens JS mirror;2026-10-07 起其 @internal 標記也決定 root 出不出口)
 #
 # Action:silent fire `node scripts/gates/static/gen-component-indexes.mjs` + `node scripts/gates/static/gen-design-system-barrel.mjs`
-# 不 BLOCKER — auto fix-up,不打斷 workflow。emit message 告訴 AI「已 auto regen barrel」
+# 不 BLOCKER — auto fix-up,不打斷 workflow。真的改了檔才 emit message 告訴 AI「已 auto regen barrel」(BL-497,見下方判法)
 # 對齊 sync-version-to-all-manifests.mjs pattern(post-action auto fix-up)
 
 HOOK_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P)" || {
@@ -62,6 +62,13 @@ summarize_generator_failure() {
   printf '%s' "$1" | tr '\r\n' '  ' | cut -c1-500
 }
 
+# 只在「真的改了檔」時出聲(BL-497,2026-12-14):原本只要產生器跑成功就印一段(12 天 2,084 次、805K 字元,
+# governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 4 節 C5),絕大多數是「已同步、沒改任何檔」。
+# 判法:root barrel 先後內容不同,或 per-component 產生器回報寫了 ≥ 1 個 index.ts。產物與來源是否同步另由
+# CI 擋(.github/workflows/ci.yml 跑兩支產生器後比對 git diff,不同步就紅 —— CI 那一份)。
+BARREL_FILE="packages/design-system/src/index.ts"
+BARREL_BEFORE=""
+[ -f "$BARREL_FILE" ] && BARREL_BEFORE=$(cksum < "$BARREL_FILE")
 INDEX_OUT=$(node scripts/gates/static/gen-component-indexes.mjs 2>&1)
 INDEX_RC=$?
 if [ "$INDEX_RC" -ne 0 ]; then
@@ -76,9 +83,16 @@ if [ "$BARREL_RC" -ne 0 ]; then
     "design-system barrel generator failed(exit=$BARREL_RC):$(summarize_generator_failure "$BARREL_OUT")"
 fi
 
-# Only emit governance context if barrel content changed(detected by checking if grep finds count delta)
-# Simple proxy:grep "generated" in output means script ran successfully
-if grep -qE 'generated|with [0-9]+ components' <<<"$BARREL_OUT"; then
+BARREL_AFTER=""
+[ -f "$BARREL_FILE" ] && BARREL_AFTER=$(cksum < "$BARREL_FILE")
+INDEX_WRITES=$(sed -n 's/^Generated\/updated \([0-9][0-9]*\) index\.ts.*/\1/p' <<<"$INDEX_OUT" | head -n 1)
+case "$INDEX_WRITES" in
+  ''|*[!0-9]*)
+    governance_hook_integrity_fail \
+      "component-index generator output did not report a write count:$(summarize_generator_failure "$INDEX_OUT")"
+    ;;
+esac
+if [ "$BARREL_BEFORE" != "$BARREL_AFTER" ] || [ "$INDEX_WRITES" -gt 0 ]; then
   MESSAGE="🔄 auto-regen DS barrel(SSOT auto-sync per 2026-05-23 user directive)— $FILE_PATH 改動觸發 \`gen-component-indexes.mjs\` + \`gen-design-system-barrel.mjs\` re-run。Barrel src/index.ts + per-component index.ts 已對齊。若 commit 此 turn 改動,記得 stage barrel 變化。"
   CONTEXT=$(jq -nc --arg message "$MESSAGE" '{
     governanceContext: {

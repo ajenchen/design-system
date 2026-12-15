@@ -6,7 +6,11 @@
  *   - 它取 `flatRows.slice(10)` —— **跳過**前 10 列、看第 11 列以後(不是「前 10 列」),所以 ≤ 10 列的表一律落到 `basic`,
  *     > 10 列才看得到字串 → 同一欄的比法隨列數變(字串欄 ≤ 10 列分大小寫、> 10 列不分);
  *   - 值是物件 / 陣列就落到 `basic`(`a === b ? 0 : a > b ? 1 : -1`):兩個不同的人員物件恆回 -1,人員 / 多人欄排出來是亂的。
- * 本檔讓每個有 `meta.type` 的欄都有明確的比法,不再經過自動判斷;consumer 自己寫了 `sortingFn` 的欄照 consumer 的(data-table.tsx 前處理)。
+ * 本檔讓每個有 `meta.type` 的欄都有明確的比法,不再經過自動判斷;consumer 自己寫了 `sortFn`(v8 名 `sortingFn`)的欄照 consumer 的(data-table.tsx 前處理)。
+ * (TanStack v9.3.1 的自動判斷改看**前** 10 列(`column_getAutoSortFn`,`@tanstack/table-core/dist/features/row-sorting/rowSortingFeature.utils.js`):
+ *  字串欄不再隨列數變 —— 沒寫 `meta.type` 的字串欄在 ≤ 10 列的表也改成不分大小寫(v8 落到 `basic`、分大小寫),與本檔 string 的比法相同;
+ *  判定表的對照組(`--selftest`,欄不掛 sortFn = `'auto'`)實測 string 兩列與「L string」不再被抓到。物件值(人員 / 多人)仍落到 `basic`、
+ *  選項欄仍照程式值、數字空值仍夾在中間,所以有 `meta.type` 的欄照舊由本檔給比法,理由不變。)
  *
  * **各型照什麼排**(規範句住 data-table.spec.md「七、Column Type」排序表;判定表 `scripts/tests/test-data-table-column-sorting.mjs`):
  *   - string / url / time:TanStack 內建 `alphanumeric`(不分大小寫、數字段照數值比:「第 2 版」< 「第 10 版」、9:30 < 10:00)——
@@ -33,23 +37,27 @@
  *
  * 純函式:無 DOM、無時鐘、無隨機;判定表直接 import 本檔。
  */
-import { sortingFns, type Row, type RowData, type SortingFn } from '@tanstack/react-table'
+import { sortFn_alphanumeric, sortFn_basic, type Row, type RowData, type SortFn } from '@tanstack/react-table'
 import type { ColumnType } from '../column-types'
+import type { DataTableFeatures } from './table-features'
 
 /**
- * 把一個值包成 TanStack SortingFn 吃的 row(內建比較只呼叫 `getValue`)。`as unknown as` 的理由(2026-11-21 複查):table-core 8.21.3 的
- * alphanumeric / basic 只讀 `rowA.getValue(columnId)`、`rowB.getValue(columnId)`(https://github.com/TanStack/table/blob/f4dc742b7b8bf01bb7dd10ee7d2f238400befcc0/packages/table-core/src/sortingFns.ts#L5-L10、#L47-L49),只帶 getValue 的假 row 就夠。
+ * 把一個值包成 TanStack SortFn 吃的 row(內建比較只呼叫 `getValue`)。`as unknown as` 的理由(2026-12-03 升 v9 複查):table-core 9.3.1 的
+ * 內建排序都由 `constructSortFn` 產生,只讀 `rowA.getValue(columnId)`、`rowB.getValue(columnId)` 再交給比較式
+ * (`node_modules/@tanstack/table-core/dist/features/row-sorting/sortFns.js` `constructSortFn`;v8 時代同一件事見
+ * https://github.com/TanStack/table/blob/f4dc742b7b8bf01bb7dd10ee7d2f238400befcc0/packages/table-core/src/sortingFns.ts#L5-L10),只帶 getValue 的假 row 就夠。
+ * 名字 v8 `sortingFns.alphanumeric` / `.basic` → v9 `sortFn_alphanumeric` / `sortFn_basic`(v9 升級指南「Rename sorting APIs」)。
  */
-const valueRow = (value: unknown) => ({ getValue: () => value }) as unknown as Row<RowData>
+const valueRow = (value: unknown) => ({ getValue: () => value }) as unknown as Row<DataTableFeatures, RowData>
 
 /** TanStack 內建 alphanumeric:`toString` → 轉小寫 → 數字段照數值、其餘照字元比 */
 function compareAlphanumeric(a: unknown, b: unknown): number {
-  return sortingFns.alphanumeric(valueRow(a), valueRow(b), '')
+  return sortFn_alphanumeric(valueRow(a), valueRow(b), '')
 }
 
 /** TanStack 內建 basic:`a === b ? 0 : a > b ? 1 : -1` */
 function compareBasic(a: unknown, b: unknown): number {
-  return sortingFns.basic(valueRow(a), valueRow(b), '')
+  return sortFn_basic(valueRow(a), valueRow(b), '')
 }
 
 /**
@@ -160,8 +168,8 @@ export function compareColumnValues(type: ColumnType, a: unknown, b: unknown, op
   }
 }
 
-/** 給 data-table.tsx 前處理用:某欄型的 TanStack `sortingFn`(select / multiSelect 帶該欄 `meta.options`) */
-export function sortingFnForColumnType<TData extends RowData>(type: ColumnType, options?: ReadonlyArray<{ value: unknown }>): SortingFn<TData> {
-  return (rowA: Row<TData>, rowB: Row<TData>, columnId: string) =>
+/** 給 data-table.tsx 前處理用:某欄型的 TanStack `sortFn`(v8 叫 `sortingFn`;select / multiSelect 帶該欄 `meta.options`) */
+export function sortFnForColumnType<TData extends RowData>(type: ColumnType, options?: ReadonlyArray<{ value: unknown }>): SortFn<DataTableFeatures, TData> {
+  return (rowA: Row<DataTableFeatures, TData>, rowB: Row<DataTableFeatures, TData>, columnId: string) =>
     compareColumnValues(type, rowA.getValue(columnId), rowB.getValue(columnId), options)
 }

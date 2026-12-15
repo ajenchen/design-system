@@ -307,6 +307,19 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
 
 ---
 
+## 效能(2026-12-13,BL-481)
+
+量測與對標住 `governance/planning/2026-12-13-bl481-dialog-open-close-performance.md`(headless trace 的事件處理時間與整頁重算次數;**不是**每幀時間)。以下數字都是背景頁 2000 列(約 2.2 萬個元素)、同一份量測頁:
+
+- **開啟時不在掛載當下讀版面。** 開啟那一下,Radix 自己會讓整頁失效兩批(捲動鎖寫在 body 上會繼承的 CSS 變數、外層的 `pointer-events`);子元件若在這兩批之間同步讀 `scrollWidth` / `scrollHeight`,整頁樣式重算就從 1 次拆成 2 次(每次約 48ms)。所以 `DialogTitle` 的截斷量測(`../../hooks/use-truncated.ts` 預設時機)與 `DialogBody` 的溢位量測(`../ScrollArea/scroll-area.tsx` `useViewportOverflows`)都把首次量測交給 ResizeObserver 的首次回呼。修前 → 修後:點擊處理中位數 114.8 → 70.5ms(裸 Radix 63.0ms,N=5);程式強制的整頁重算 3 → 2 次(裸 Radix 1 次);CPU 降速 4 倍時修後 287ms 對裸 Radix 255ms(N=3)。之後新放進對話框內容的元件也照這條:要量版面就等 ResizeObserver 或下一幀,不在掛載時同步讀。Sheet、FileViewer 走同一條路(同一支截斷量測與 ScrollArea),一起受惠。
+- **關閉時多的那一次是刻意的。** 剩下比裸 Radix 多的那一次強制重算,是按下 Esc 那一刻就把焦點還給開啟者(`../../lib/overlay-focus-return.ts`;規則住 `../../../ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」):裸 Radix 等收起動畫播完才還,那次重算只是挪到之後的影格,關閉的樣式總量兩邊相同(97.7 對 98.3ms)。不為了這一次改回「動畫播完才還焦點」。
+- **open state 放在離對話框最近的那一層。** 放在頁面層,開和關都會讓整頁背景跟著重渲:2000 列時開 +29ms、關 +47ms。
+- **進出場動畫在合成器跑。** 只動不透明度與位移,規則與量測住 `../../tokens/motion/motion.spec.md`「進出場只動不透明度與位移,不動 filter」。
+- **量過、不要做的事:** 背景改用 `inert` 鎖住,比現在的 `aria-hidden` 慢(微量測 43ms 對 0ms)。
+- **還沒量:** 看得見的瀏覽器裡的每幀時間與 INP、Windows 傳統捲軸的幾何、對話框內捲動時 react-remove-scroll 的 wheel 監聽(BL-481)。
+
+---
+
 ## 常見誤解
 
 | 誤解 | 正解 |

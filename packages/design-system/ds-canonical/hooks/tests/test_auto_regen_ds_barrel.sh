@@ -11,7 +11,8 @@
 #       (a) file_path 空
 #       (b) file_path 不在 scope(components|patterns|hooks|lib,或 tokens 的 .ts)
 #       (c) file_path 是 .stories/.spec/.test/.spec.md
-#       (d) barrel 腳本沒印 'generated' 關鍵字
+#       (d) 產生器都跑成功、但沒有改任何檔(root barrel 內容沒變、per-component 寫了 0 個 index.ts)
+#           —— BL-497(2026-12-14):原本只看 barrel 有沒有印 'generated',而它每次成功都印,12 天 2,084 次絕大多數是沒改檔。
 #
 # Determinism:GOVERNANCE_PROJECT_DIR 指向 TMP_DIR,內含 **stub** gen scripts,
 #   控制 barrel 是否印 'generated' + 不污染 real repo barrel 檔案。Hook 在 line 38-39
@@ -36,20 +37,32 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 # --- Build isolated project dir with stub gen scripts ----------------------
 # index 腳本只需成功 run;barrel 腳本控制是否印 'generated'(emission gate)。
 mkdir -p "$TMP_DIR/scripts/gates/static" "$TMP_DIR/.claude/logs"
+mkdir -p "$TMP_DIR/packages/design-system/src"
+printf 'export {}\n' > "$TMP_DIR/packages/design-system/src/index.ts"
+# per-component 產生器的輸出格式照真檔(scripts/gates/static/gen-component-indexes.mjs:168)
 cat > "$TMP_DIR/scripts/gates/static/gen-component-indexes.mjs" <<'EOF'
-console.log("component indexes regenerated");
+console.log("Generated/updated 0 index.ts (of 12 target dirs).");
+console.log("Skipped 12 already in sync.");
 EOF
 
-# Default barrel stub = 印 'generated'(讓 in-scope case 會 emit)
+# Default barrel stub = 真的改了 root barrel(內容每次不同)→ 出聲
 write_barrel_with_generated() {
   cat > "$TMP_DIR/scripts/gates/static/gen-design-system-barrel.mjs" <<'EOF'
-console.log("barrel src/index.ts generated with 12 components");
+import { writeFileSync } from 'node:fs'
+writeFileSync('packages/design-system/src/index.ts', `export {} // ${process.hrtime.bigint()}\n`)
+console.log("✓ generated packages/design-system/src/index.ts with 12 components");
 EOF
 }
-# Alt barrel stub = 不印 'generated'(模擬 no-op,emission 應被抑制)
+# Alt barrel stub = 照樣印 'generated'(真檔每次成功都印),但沒改內容 → 不出聲(BL-497 的主要噪音)
 write_barrel_without_generated() {
   cat > "$TMP_DIR/scripts/gates/static/gen-design-system-barrel.mjs" <<'EOF'
-console.log("nothing changed; up to date");
+console.log("✓ generated packages/design-system/src/index.ts with 12 components");
+EOF
+}
+write_index_writes() {
+  cat > "$TMP_DIR/scripts/gates/static/gen-component-indexes.mjs" <<'EOF'
+console.log("Generated/updated 2 index.ts (of 12 target dirs).");
+console.log("Skipped 10 already in sync.");
 EOF
 }
 write_index_failure() {
@@ -59,6 +72,12 @@ process.exit(9);
 EOF
 }
 write_index_success() {
+  cat > "$TMP_DIR/scripts/gates/static/gen-component-indexes.mjs" <<'EOF'
+console.log("Generated/updated 0 index.ts (of 12 target dirs).");
+console.log("Skipped 12 already in sync.");
+EOF
+}
+write_index_unknown_output() {
   cat > "$TMP_DIR/scripts/gates/static/gen-component-indexes.mjs" <<'EOF'
 console.log("component indexes regenerated");
 EOF
@@ -202,11 +221,21 @@ expect_silent "13. badge.spec.ts → silent (excluded)"
 run_hook "packages/design-system/src/components/Badge/badge.test.tsx"
 expect_silent "14. badge.test.tsx → silent (excluded)"
 
-# 15. Emission gate:in-scope tsx BUT barrel 沒印 'generated' → silent(no additionalContext)
-#     即使 scripts run 成功,grep 'generated|with N components' 沒命中 → 不 emit。
+# 15. Emission gate(BL-497 兩面對照):產生器都成功、印了 'generated',但 root barrel 內容沒變、per-component 寫了 0 個 → silent
+#     (與 1–6 只差「有沒有真的改檔」:1–6 的 stub 會改 root barrel → 出聲)
 write_barrel_without_generated
 run_hook "packages/design-system/src/components/Badge/badge.tsx"
-expect_silent "15. in-scope tsx, barrel no 'generated' output → silent (emission gate)"
+expect_silent "15. in-scope tsx, generators succeed but nothing changed → silent (BL-497)"
+# 15b. root barrel 沒變、per-component 寫了 2 個 index.ts → 出聲(要提醒 stage)
+write_index_writes
+run_hook "packages/design-system/src/components/Badge/badge.tsx"
+expect_fire "15b. root barrel unchanged but 2 per-component index.ts written → FIRE"
+write_index_success
+# 15c. per-component 產生器輸出讀不到寫了幾個 → 量具失效,不讀成「沒改」
+write_index_unknown_output
+run_hook "packages/design-system/src/components/Badge/badge.tsx"
+expect_integrity "15c. index generator output without write count → integrity 70" "did not report a write count"
+write_index_success
 write_barrel_with_generated  # restore for any later cases
 
 # 16. Component-index generator failure is infrastructure failure,not fake success.

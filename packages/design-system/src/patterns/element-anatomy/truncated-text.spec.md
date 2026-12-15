@@ -53,7 +53,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 | `measure` | `scrollWidth > clientWidth`(觀察元素自身)| Tag 傳 Canvas `measureText`(observe root、量測內層 span);item-anatomy(`ItemLabel` / `ItemContent`)傳單行截斷量法 `measureSingleLineClipped`(scrollWidth 溢出 ∨「可視高度 ≈ 1 行」+ scrollHeight 溢出)把 `line-clamp-1` 納入單行 scope、≥2 行 clamp 機械排除;回 `undefined` = 保留前狀態 |
 | `deps` | `[]`(mount-once)| Tag 傳 `[children]`(children 變重量)|
 | `recheckAfterPaint` | `true`(rAF + `setTimeout(100)` 二次量,抓字型 async 假陰性)| Tag 傳 `false`(原無二次量)|
-| `timing` | `'effect'` | Tag 傳 `'layoutEffect'`(避免 paint flash)|
+| `timing` | `'effect'`(首次量測 = 共用 ResizeObserver 的首次回呼與 paint 後的 rAF,**不在掛載當下同步讀版面**:浮層開啟時同步讀會把一次整頁樣式重算拆成兩次,2000 列背景頁開 Dialog 點擊處理 114.8 → 70.5ms;`../../components/Dialog/dialog.spec.md`「效能」,2026-12-13 BL-481)| Tag 傳 `'layoutEffect'`(掛載當下同步量,paint 前定案、避免 paint flash)|
 
 `<TruncatedText>` props:`children` / `className`(align passthrough)/ `tooltip`(預設 = children;Breadcrumb 傳 `fullText`)/ `display`（`'inline'` 預設保 baseline;`'block'` Breadcrumb 用)。
 

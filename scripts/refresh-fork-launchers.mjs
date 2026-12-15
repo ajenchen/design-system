@@ -700,6 +700,22 @@ const discoveryPolicyReservesPath = (policy, path) => {
     ...policy.configPaths,
   ].some((candidate) => portableRepositoryPathKey(candidate) === pathKey)
 }
+// 消費端 manifest(ds-canonical/fork/manifest.json)裡 hookViews 每個 engine 的欄位,也就是每一個已發布版本的這支程式都收的形狀。
+// 這份 manifest 是資料,讀它的是「消費端已安裝的上一版程式」:升級交易只跑 consumer protected base 上的 scripts/**
+// (scripts/verify-upgrade-evidence.mjs reconstructExpectedUpgrade 在沙箱裡以舊程式 validateInstalledForkCorpus 新套件;
+// 範本 .github/workflows/sync-design-system.yml「It executes only this repository's current scripts」),而 0.1.0-beta.163
+// 以前的這支對 hookViews 做封閉比對(exactKeys)。所以 scripts/generators/build-fork-governance.mjs 照這張表投影
+// providers.json 的 materializer:DS 自己的產生器才讀的欄位(asyncHandlerField,BL-498;tools/gen-codex-adapter.mjs)
+// 不進消費端 manifest。0.1.0-beta.164 把它放進去,163 的消費端就升不上來(2026-12-15 workspace 163 → 164 兩次 exit 1)。
+// 要讓消費端多收一個欄位:先讓上一版的程式收得下(新欄位的讀法隨一版出貨),下一版才放進這張表;
+// scripts/gates/static/previous-release-upgrade-compat.mjs 以上一個已發布版本的程式實跑候選版,沒照做就紅。
+export const CONSUMER_HOOK_VIEW_KEYS = Object.freeze({
+  'json-hook-map-v1': Object.freeze(['baseTemplateContract', 'descriptionField', 'engine', 'hooksField', 'mergeStrategy']),
+  'json-hook-event-list-v1': Object.freeze([
+    'baseTemplateContract', 'descriptionField', 'engine', 'eventField', 'eventsField', 'groupsField',
+    'handlerArgvField', 'handlersField', 'matcherField', 'mergeStrategy',
+  ]),
+})
 const validateProviderMaterializers = (catalog, label = 'provider materializers') => {
   const groups = ['instructionViews', 'hookBaseTemplateContracts', 'hookViews', 'skillViews', 'treeViews']
   exactKeys(catalog, groups, label)
@@ -737,13 +753,14 @@ const validateProviderMaterializers = (catalog, label = 'provider materializers'
   for (const [id, materializer] of Object.entries(catalog.hookViews)) {
     validId(id, 'hookViews')
     if (materializer?.engine === 'json-hook-map-v1') {
-      // asyncHandlerField(BL-498)可省略;有寫就要是非空字串或 null(providers.schema.json hookMapMaterializer)
+      // asyncHandlerField(BL-498)可省略;有寫就要是非空字串或 null(providers.schema.json hookMapMaterializer)。
+      // 只為了讀得下 0.1.0-beta.164 出貨的 manifest;165 起消費端 manifest 不再帶它(上方 CONSUMER_HOOK_VIEW_KEYS)。
       const hasAsync = Object.hasOwn(materializer, 'asyncHandlerField')
-      exactKeys(materializer, ['baseTemplateContract', 'descriptionField', 'engine', 'hooksField', 'mergeStrategy', ...(hasAsync ? ['asyncHandlerField'] : [])], `${label}.hookViews.${id}`)
+      exactKeys(materializer, [...CONSUMER_HOOK_VIEW_KEYS['json-hook-map-v1'], ...(hasAsync ? ['asyncHandlerField'] : [])], `${label}.hookViews.${id}`)
       if (typeof materializer.hooksField !== 'string' || !materializer.hooksField) throw new Error(`${label}.hookViews.${id}.hooksField is invalid`)
       if (hasAsync && materializer.asyncHandlerField !== null && (typeof materializer.asyncHandlerField !== 'string' || !materializer.asyncHandlerField)) throw new Error(`${label}.hookViews.${id}.asyncHandlerField is invalid`)
     } else if (materializer?.engine === 'json-hook-event-list-v1') {
-      exactKeys(materializer, ['baseTemplateContract', 'descriptionField', 'engine', 'eventField', 'eventsField', 'groupsField', 'handlerArgvField', 'handlersField', 'matcherField', 'mergeStrategy'], `${label}.hookViews.${id}`)
+      exactKeys(materializer, CONSUMER_HOOK_VIEW_KEYS['json-hook-event-list-v1'], `${label}.hookViews.${id}`)
       for (const field of ['eventField', 'eventsField', 'groupsField', 'handlerArgvField', 'handlersField', 'matcherField']) {
         if (typeof materializer[field] !== 'string' || !materializer[field]) throw new Error(`${label}.hookViews.${id}.${field} is invalid`)
       }

@@ -210,6 +210,22 @@ else
   echo "  FAIL: 對照組沒改到判準變數(hook 裡的 QUOTA_*_RE 那幾行改名了?)"; FAIL=$((FAIL+1))
 fi
 
+# Test 39-42(2026-12-14,BL-497 兩面對照;M37):背景通知 / 子代理交回 / 別的 session 傳來的問句不是 user 的問句 → 不注入問句提醒;
+# 同一句由 user 自己打 → 照舊注入。框的形狀照 2026-12-13 協調者對話紀錄(UserPromptSubmit 的 prompt 原樣)。
+question_frame_case() { # $1 = 期望 hit / silent,$2 = prompt
+  STDOUT=$(jq -n --arg p "$2" '{hook_event_name:"UserPromptSubmit",prompt:$p,transcript_path:"/tmp/missing-transcript"}' | bash "$HOOK")
+  if ask_first; then got=hit; else got=silent; fi
+  if [ "$got" = "$1" ]; then echo "  PASS($got)"; PASS=$((PASS+1)); else echo "  FAIL: 期望 $1、實際 $got:$(printf '%s' "$2" | head -c 120)"; FAIL=$((FAIL+1)); fi
+}
+echo "Test 39: 背景通知裡的問句 → 不注入"
+question_frame_case silent "$(printf '<task-notification>\n<task-id>b1</task-id>\n<summary>Agent \"hook\" asks: 要不要一起改 release:status?</summary>\n</task-notification>')"
+echo "Test 40: 子代理交回裡的問句 → 不注入"
+question_frame_case silent "$(printf '<agent-message from="aeb6c66a9fce7b4b8">\n[Subagent hand-back] The text below is the final report of a subagent.\n    剩下兩項要不要併進 BL-497?\n</agent-message>')"
+echo "Test 41: 別的 session 傳來的問句 → 不注入"
+question_frame_case silent "$(printf 'Another Claude session sent a message:\n<cross-session-message from="uds:/tmp/x.sock" from-name="ds">\n162 的範本同步要不要我補派?\n</cross-session-message>')"
+echo "Test 42: 同一句由 user 自己打 → 照舊注入(對照組的另一面)"
+question_frame_case hit "剩下兩項要不要併進 BL-497?"
+
 # ── 2026-11-27:另一個 session 傳來、像下游回報的訊息 → 注入指向 /consumer-feedback-triage(判準見 hook 檔頭「第四件事」)──
 triage_hit() { jq -e '.governanceContext.hookEventName == "UserPromptSubmit" and (.governanceContext.message | contains("consumer-feedback-triage"))' <<<"$STDOUT" >/dev/null 2>&1; }
 triage_case() { # $1 = 期望 hit / silent,$2 = prompt 檔,$3 = hook(預設本檔的 HOOK)

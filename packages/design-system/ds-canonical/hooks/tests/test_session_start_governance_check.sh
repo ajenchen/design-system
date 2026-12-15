@@ -855,6 +855,48 @@ else
   FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 21"
 fi
 
+# Test 22(2026-12-14,BL-497 兩面對照):開場輸出只給協調者 session。
+#   子代理(輸入帶 agent_id)→ 三條通道都不輸出;壓縮後重跑(source = compact)→ 只留 BLOCKERS。
+#   同一個專案狀態(AGENTS.md 801 行 = BLOCKER、peer CLI 不在 = env-smoke 進 PRUNE_TRIGGERS),只差 hook 輸入。
+run_hook_input() {  # $1 = hook 輸入 JSON
+  STDOUT=$(mktemp)
+  set +e
+  printf '%s' "$1" | GOVERNANCE_PROJECT_DIR="$TMP_PROJ" \
+    GOVERNANCE_RUNTIME_ROOT="$GOVERNANCE_TEST_STATE" \
+    GOVERNANCE_STATE_DIR="$GOVERNANCE_TEST_STATE" \
+    GOVERNANCE_CANONICAL_HOOK_ROOT=".governance-hooks" \
+    GOVERNANCE_TELEMETRY_OPT_IN=0 \
+    GOVERNANCE_PEER_CLI=definitely-missing-peer-cli GOVERNANCE_PEER_LOCAL_EXECUTABLE=/nonexistent/peer \
+    bash "$HOOK" > "$STDOUT" 2>&1
+  EXIT=$?
+  set -e
+  STDOUT_TEXT=$(cat "$STDOUT"); rm -f "$STDOUT"
+}
+CHECK_22=""
+setup_proj
+yes '.' | head -801 > "$TMP_PROJ/AGENTS.md"
+run_hook_input '{"hook_event_name":"SessionStart","source":"startup"}'
+printf '%s' "$STDOUT_TEXT" | grep -qF 'total 801 lines' || CHECK_22="${CHECK_22} startup-no-blocker"
+printf '%s' "$STDOUT_TEXT" | grep -qF 'definitely-missing-peer-cli' || CHECK_22="${CHECK_22} startup-no-prune-trigger"
+run_hook_input '{"hook_event_name":"SessionStart","source":"startup","agent_id":"a1b2c3d4"}'
+{ [ "$EXIT" = "0" ] && [ -z "$STDOUT_TEXT" ]; } || CHECK_22="${CHECK_22} subagent-not-silent"
+run_hook_input '{"hook_event_name":"SessionStart","source":"compact"}'
+printf '%s' "$STDOUT_TEXT" | grep -qF 'total 801 lines' || CHECK_22="${CHECK_22} compact-dropped-blocker"
+printf '%s' "$STDOUT_TEXT" | grep -qF 'definitely-missing-peer-cli' && CHECK_22="${CHECK_22} compact-repeated-prune-trigger"
+printf '\n' > "$TMP_PROJ/AGENTS.md"
+run_hook_input '{"hook_event_name":"SessionStart","source":"compact"}'
+{ [ "$EXIT" = "0" ] && [ -z "$STDOUT_TEXT" ]; } || CHECK_22="${CHECK_22} compact-without-blocker-not-silent"
+run_hook_input '{"hook_event_name":"SessionStart","source":"resume"}'
+printf '%s' "$STDOUT_TEXT" | grep -qF 'AUTO-RUN /knowledge-prune' || CHECK_22="${CHECK_22} resume-lost-prune-directive"
+teardown_proj
+echo "Test 22: SessionStart output only for the coordinator(subagent silent / compact keeps only BLOCKERS)"
+if [ -z "$CHECK_22" ]; then
+  echo "  PASS  Test 22 coordinator startup speaks; subagent silent; compact keeps BLOCKERS only; resume unchanged"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 22 failing cells:${CHECK_22}"
+  FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 22"
+fi
+
 echo ""
 echo "════ Results: $PASS PASS, $FAIL FAIL ════"
 [ "$FAIL" -gt 0 ] && { printf "Failed:%b\n" "$FAILED"; exit 1; }

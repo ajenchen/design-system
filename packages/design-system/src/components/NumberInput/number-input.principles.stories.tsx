@@ -2,7 +2,7 @@
 // @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#AlignmentRule
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { createColumnHelper } from '@tanstack/react-table'
+import { createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
 import { NumberInput } from './number-input'
 import { Input } from '@/design-system/components/Input/input'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
@@ -97,7 +97,7 @@ export const AlignmentRule: Story = {
       { product: 'Green Tea', price: 35, stock: 120 },
       { product: 'USB Hub', price: 1290, stock: 0 },
     ]
-    const col = createColumnHelper<Row>()
+    const col = createDataTableColumnHelper<Row>()
     const columns = [
       col.accessor('product', { header: 'Product', meta: { type: 'string', width: 160 } }),
       col.accessor('price', { header: 'Price', meta: { type: 'currency', prefix: '$', width: 120 } }),

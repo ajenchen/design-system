@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「**Column type 是資料行為的預設合約。** 指定 type 自動獲得對齊 / 渲染 / 排序 / 篩選行為」 sha:c7a4f4e908b5
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「| select / multiSelect | **選項順序**(欄的 `meta.options` 陣列順序 = 下拉選單裡的順序」 sha:c7a4f4e908b5
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「**Column type 是資料行為的預設合約。** 指定 type 自動獲得對齊 / 渲染 / 排序 / 篩選行為」 sha:fd679d6da342
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「| select / multiSelect | **選項順序**(欄的 `meta.options` 陣列順序 = 下拉選單裡的順序」 sha:fd679d6da342
+// @implements-reviewed 2026-12-13: 七段在 v8 自動判斷的說明後補「升到 TanStack v9.3.1 後自動判斷改取」前 10 列那一句(沒寫 meta.type 的字串欄不再隨列數變);排序表與規則句沒動,判定不用改 —— 判定表對照組在 9 版 'auto' 下仍 17 格不符(需 ≥ 6)
+// @implements-reviewed 2026-12-13: 七這版(BL-011 第 1 步)只把 TanStack v8 的 `sortingFn` 改寫成 v9 名(新句「沒自帶 `sortFn`(TanStack v8 名 `sortingFn`)的欄掛上」);各欄型照什麼排、空值放哪的規則一字未動,本檔判定不用改
 /**
  * @gate-contract
  *   保證: DataTable 頁面上**真的**照欄型排序(components/DataTable/lib/column-sorting.ts;data-table.spec.md「七、Column Type」排序表)——

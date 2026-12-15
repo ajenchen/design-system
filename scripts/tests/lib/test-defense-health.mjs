@@ -14,12 +14,13 @@ import { join } from 'node:path'
 import test from 'node:test'
 import {
   classifyMergePoints, classifyShouldFire, defenseFindings, defenseMergeStop, dueAiSkills, frozenListGrowth, dueHumanReviews, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
-  lastSkillRun, lastSkillRunAcross, newestDeepAuditEvidenceAcross, newestSkillRun, remoteRepositoryKey, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, zeroCatchCandidates,
+  lastSkillRun, lastSkillRunAcross, newestDeepAuditEvidenceAcross, newestSkillRun, remoteRepositoryKey, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, windowByPrs,
   readThresholdLedger,
   formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings, frozenListDueFindings,
   FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth,
   checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS, GOAL_REVIEW_PACKAGE,
   CHECK_TOTAL_GROWTH_MIN, checkTotalGrowth, countCiJobs, countScriptsMjs, formatCheckTotalLines, readCheckTotal,
+  contextCostTrend, formatContextCostLines, formatMainFolderLagLines, mainFolderLag, readMainFolderLag, adapterFailureGitDir, mainFolderGitDir,
 } from '../../lib/defense-health.mjs'
 import { ensureRuntimeEvidenceDirectory, resolveRuntimeEvidencePath } from '../../lib/governance-runtime-evidence.mjs'
 import { skillRunGitDirectories } from '../../tools/release-orchestrator.mjs'
@@ -349,8 +350,32 @@ test('假紅歸族:同一個 job 名歸一族;matrix 的 (i/n) 後綴不影響�
   ])
 })
 
-test('零捕獲候選:失敗過的 job 不列,沒失敗過的列;只是候選', () => {
-  assert.deepEqual(zeroCatchCandidates({ universe: ['A', 'B', 'C'], failedRuns: [{ failedJobs: ['B'] }] }), ['A', 'C'])
+// 修前量法(a1ed7755 scripts/lib/defense-health.mjs zeroCatchCandidates 逐字):最近一次綠的 job 顯示名 vs 失敗 run 的 job 顯示名逐字比。
+// 留在測試裡當兩面對照的「修前」那一面(BL-482:拿它跑判定表前兩格要紅 —— 拆格與分片造出假候選);程式裡已換成 zeroCatchSteps。
+const legacyZeroCatch = ({ universe, failedRuns }) => {
+  const caught = new Set((failedRuns || []).flatMap((run) => run.failedJobs || []))
+  return [...new Set(universe || [])].filter((job) => !caught.has(job)).sort()
+}
+
+test('零捕獲兩面對照(BL-482):修前量法在「拆格前舊名失敗」「分片 0/6 擋」兩格造出假候選;修後同一份歷史不列', async () => {
+  const { zeroCatchSteps } = await import('../../lib/defense-overlap.mjs')
+  const oldDoc = { jobs: { 'verify-static': { name: 'Verify static(tsc + tests + build)', steps: [{ name: 'Lint', run: 'npm run lint' }] }, hooks: { name: 'Hook CI replay(${{ matrix.shard }})', steps: [{ name: 'Replay', run: 'node replay.mjs' }] } } }
+  const newDoc = { jobs: { 'verify-static': { name: 'Verify static(tsc + tests + build)', strategy: { matrix: { part: ['a', 'b'] } }, steps: [{ name: 'Lint', run: 'npm run lint' }] }, hooks: { name: 'Hook CI replay(${{ matrix.shard }})', steps: [{ name: 'Replay', run: 'node replay.mjs' }] } } }
+  const failedJobs = [{ name: 'Verify static(tsc + tests + build)', conclusion: 'failure', steps: [{ name: 'Lint', conclusion: 'failure' }] }, { name: 'Hook CI replay(0/6)', conclusion: 'failure', steps: [{ name: 'Replay', conclusion: 'failure' }] }]
+  const greenNames = ['Verify static(tsc + tests + build) (a)', 'Verify static(tsc + tests + build) (b)', 'Hook CI replay(0/6)', 'Hook CI replay(1/6)']
+  // 修前:拆格後的 (a)/(b) 與分片 1/6 沒有一個名字逐字對得上失敗清單 → 3 個假候選(紅)
+  assert.deepEqual(legacyZeroCatch({ universe: greenNames, failedRuns: [{ failedJobs: failedJobs.map((job) => job.name) }] }), ['Hook CI replay(1/6)', 'Verify static(tsc + tests + build) (a)', 'Verify static(tsc + tests + build) (b)'])
+  // 修後:依 head_sha 那一版還原 job 鍵、以步驟為單位 → 兩步都擋過,0 個候選(綠)
+  const result = zeroCatchSteps({ runs: [{ id: 1, head_sha: 'old' }], jobsByRun: new Map([['1', failedJobs]]), docsBySha: new Map([['old', oldDoc]]), currentDoc: newDoc, minOpportunities: 1 })
+  assert.equal(result.ok, true, JSON.stringify(result))
+  assert.deepEqual(result.candidates, [])
+  assert.equal(result.caught, 2)
+})
+
+test('windowByPrs:最近 N 個 PR(head_branch 第一次出現的順序)的全部 run;不夠 N 個就照實回幾個', () => {
+  const runs = [{ id: 6, head_branch: 'c' }, { id: 5, head_branch: 'b' }, { id: 4, head_branch: 'c' }, { id: 3, head_branch: 'a' }, { id: 2, head_branch: 'z' }, { id: 1, head_branch: 'b' }]
+  assert.deepEqual(windowByPrs(runs, 3), { runs: runs.filter((run) => run.id !== 2), prs: 3 })
+  assert.deepEqual(windowByPrs(runs.slice(0, 2), 3).prs, 2)
 })
 
 test('到期的 T5 技能:2 個修正 commit 沒掃 → /scan-similar-bugs 到期;記了掃描 → 不到期;讀不到 → 量不到', () => {
@@ -660,20 +685,37 @@ test('readDefenseHealth:PR CI 回 0 筆 → 量不到(證明不了查詢拿得�
 
 test('readDefenseHealth:重跑才綠的前一次失敗 job 歸族;job 清單不完整 → 量不到', () => {
   const runs = { workflow_runs: [
-    { id: 1, event: 'pull_request', status: 'completed', conclusion: 'success', run_attempt: 2 },
-    { id: 2, event: 'pull_request', status: 'completed', conclusion: 'failure', run_attempt: 1 },
+    { id: 1, event: 'pull_request', status: 'completed', conclusion: 'success', run_attempt: 2, head_branch: 'feature/a', head_sha: 'b'.repeat(40) },
+    { id: 2, event: 'pull_request', status: 'completed', conclusion: 'failure', run_attempt: 1, head_branch: 'feature/a', head_sha: 'a'.repeat(40) },
+  ] }
+  const CURRENT_CI = { jobs: {
+    static: { name: 'Verify static', steps: [{ name: 'Unit tests', run: 'npm test' }] },
+    lint: { name: 'Lint', steps: [{ name: 'ESLint', run: 'npm run lint' }] },
+    docs: { name: 'Docs', steps: [{ name: 'Build docs', run: 'npm run docs' }] },
+  } }
+  const attemptJobs = { total_count: 2, jobs: [{ run_id: 1, name: 'Verify static', conclusion: 'failure' }, { run_id: 1, name: 'Lint', conclusion: 'success' }] }
+  const failedJobs = { total_count: 3, jobs: [
+    { run_id: 2, name: 'Lint', conclusion: 'failure', steps: [{ name: 'ESLint', conclusion: 'failure' }] },
+    { run_id: 2, name: 'Verify static', conclusion: 'success', steps: [{ name: 'Unit tests', conclusion: 'success' }] },
+    { run_id: 2, name: 'Docs', conclusion: 'success', steps: [{ name: 'Build docs', conclusion: 'success' }] },
   ] }
   const ok = readDefenseHealth({
-    ...base, workflowRunFiles: [],
-    githubBatch: fakeBatch([
-      [/ci\.yml\/runs/, runs],
-      [/runs\/1\/attempts\/1\/jobs/, { total_count: 2, jobs: [{ run_id: 1, name: 'Verify static', conclusion: 'failure' }, { run_id: 1, name: 'Lint', conclusion: 'success' }] }],
-      [/runs\/2\/jobs/, { total_count: 2, jobs: [{ run_id: 2, name: 'Lint', conclusion: 'failure' }, { run_id: 2, name: 'Verify static', conclusion: 'success' }] }],
-      [/runs\/1\/jobs/, { total_count: 3, jobs: [{ run_id: 1, name: 'Verify static', conclusion: 'success' }, { run_id: 1, name: 'Lint', conclusion: 'success' }, { run_id: 1, name: 'Docs', conclusion: 'success' }] }],
-    ]),
+    ...base, workflowRunFiles: [], readWorkflowDoc: () => CURRENT_CI,
+    readCiDocsAt: (shas) => new Map(shas.map((sha) => [sha, sha === 'a'.repeat(40) ? CURRENT_CI : null])),
+    githubBatch: fakeBatch([[/ci\.yml\/runs/, runs], [/runs\/1\/attempts\/1\/jobs/, attemptJobs], [/runs\/2\/jobs/, failedJobs]]),
   })
   assert.deepEqual(ok.falseReds.families.map((family) => family.job), ['Verify static'])
-  assert.deepEqual(ok.zeroCatch.candidates, ['Docs', 'Verify static'])
+  // 零捕獲:母體 = 現行 ci.yml 的步驟;失敗那一次依 head_sha 讀那一版 ci.yml(這裡注入)還原 job 鍵 —— Lint 擋過,Docs / Verify static 跑完 1 次 < 門檻 → 量不到
+  assert.equal(ok.zeroCatch.ok, true, JSON.stringify(ok.zeroCatch))
+  assert.deepEqual(ok.zeroCatch.candidates, [])
+  assert.deepEqual(ok.zeroCatch.unmeasured.map((row) => row.key), ['docs › Build docs', 'static › Unit tests'])
+  assert.equal(ok.zeroCatch.caught, 1)
+  assert.equal(ok.zeroCatch.prs, 1)
+  assert.match(formatDefenseHealthLines(ok).join('\n'), /零捕獲量不到\(跑完不到 3 次/)
+  // 那一版 ci.yml 讀不到(git 與 contents API 都沒有)→ 量不到,不讀成零捕獲
+  const blind = readDefenseHealth({ ...base, workflowRunFiles: [], readWorkflowDoc: () => CURRENT_CI, githubBatch: fakeBatch([[/ci\.yml\/runs/, runs], [/runs\/1\/attempts\/1\/jobs/, attemptJobs], [/runs\/2\/jobs/, failedJobs]]) })
+  assert.equal(blind.zeroCatch.ok, false)
+  assert.match(blind.zeroCatch.reason, /ci\.yml 讀不到/)
   const partial = readDefenseHealth({
     ...base, workflowRunFiles: [],
     githubBatch: fakeBatch([
@@ -687,22 +729,33 @@ test('readDefenseHealth:重跑才綠的前一次失敗 job 歸族;job 清單不�
 })
 
 test('readDefenseHealth:CI 一輪超過 100 個 job → 補讀第 2 頁讀全(BL-499 之後 101 個);第 2 頁讀不到或回成第 1 頁 → 照舊量不到', () => {
+  // 0.1.0-beta.165 合回 main 時改寫:原題(main d74b0a35)對的是 main 那一版零捕獲(以 job 名算候選);本分支 BL-482 把零捕獲改成依 head_sha
+  // 讀那一版 ci.yml、以步驟算,所以 fixture 補上 head_branch / head_sha / 那一版 ci.yml。要保證的性質不變:第 2 頁補讀到 → 讀全、第 2 頁失敗的 job 有算進去;
+  // 第 2 頁讀不到或回成第 1 頁 → 不完整、量不到。
   const runs = { workflow_runs: [
-    { id: 1, event: 'pull_request', status: 'completed', conclusion: 'success', run_attempt: 1 },
-    { id: 2, event: 'pull_request', status: 'completed', conclusion: 'failure', run_attempt: 1 },
+    { id: 1, event: 'pull_request', status: 'completed', conclusion: 'success', run_attempt: 1, head_branch: 'feature/a', head_sha: 'b'.repeat(40) },
+    { id: 2, event: 'pull_request', status: 'completed', conclusion: 'failure', run_attempt: 1, head_branch: 'feature/a', head_sha: 'a'.repeat(40) },
   ] }
+  const CURRENT_CI = { jobs: {
+    lint: { name: 'Lint', steps: [{ name: 'ESLint', run: 'npm run lint' }] },
+    docs: { name: 'Docs', steps: [{ name: 'Build docs', run: 'npm run docs' }] },
+  } }
   const page1 = { total_count: 101, jobs: Array.from({ length: 100 }, (_, i) => ({ id: 2000 + i, run_id: 2, name: `Job ${i}`, conclusion: 'success' })) }
   const green = [/runs\/1\/jobs/, { total_count: 2, jobs: [{ id: 1, run_id: 1, name: 'Docs', conclusion: 'success' }, { id: 2, run_id: 1, name: 'Lint', conclusion: 'success' }] }]
-  const read = (routes) => readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: fakeBatch([[/ci\.yml\/runs/, runs], ...routes, green]) })
+  const read = (routes) => readDefenseHealth({
+    ...base, workflowRunFiles: [], readWorkflowDoc: () => CURRENT_CI,
+    readCiDocsAt: (shas) => new Map(shas.map((sha) => [sha, sha === 'a'.repeat(40) ? CURRENT_CI : null])),
+    githubBatch: fakeBatch([[/ci\.yml\/runs/, runs], ...routes, green]),
+  })
   const full = read([
-    [/runs\/2\/jobs\?filter=latest&per_page=100&page=2$/, { total_count: 101, jobs: [{ id: 2100, run_id: 2, name: 'Docs', conclusion: 'failure' }] }],
+    [/runs\/2\/jobs\?filter=latest&per_page=100&page=2$/, { total_count: 101, jobs: [{ id: 2100, run_id: 2, name: 'Docs', conclusion: 'failure', steps: [{ name: 'Build docs', conclusion: 'failure' }] }] }],
     [/runs\/2\/jobs\?filter=latest&per_page=100$/, page1],
   ])
-  assert.equal(full.zeroCatch.ok, true, '第 2 頁補讀到 → 讀全,不是量不到')
-  assert.deepEqual(full.zeroCatch.candidates, ['Lint'], '第 2 頁那個失敗的 job(Docs)有算進去')
+  assert.equal(full.zeroCatch.ok, true, `第 2 頁補讀到 → 讀全,不是量不到:${JSON.stringify(full.zeroCatch)}`)
+  assert.equal(full.zeroCatch.caught, 1, '第 2 頁那個失敗的 job(Docs › Build docs)有算進去')
   const missing = read([[/runs\/2\/jobs\?filter=latest&per_page=100$/, page1]])
   assert.equal(missing.zeroCatch.ok, false, '第 2 頁讀不到(404)→ 不完整、量不到')
-  assert.match(missing.zeroCatch.reason, /1 次失敗的 job 清單讀不到或不完整/)
+  assert.match(missing.zeroCatch.reason, /1 次失敗或被取代的 job 清單讀不到或不完整/)
   const repeated = read([[/runs\/2\/jobs/, page1]])
   assert.equal(repeated.zeroCatch.ok, false, '第 2 頁回成第 1 頁 → 依 id 去重後仍 100 < 101,不當成讀全')
 })
@@ -1163,4 +1216,109 @@ test('BL-440 檢查的總量:數法同 sus-checks 的 measure(兩邊都讀 git �
   const health = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: (paths) => paths.map(() => ({ ok: false, code: 0, text: '' })), git })
   assert.ok(health.findings.some((f) => f.key === 'defense-health/check-total/scripts-mjs/11'), 'findings 有總量那一項')
   assert.match(formatDefenseHealthLines(health).join('\n'), /檢查的總量\(比上一個發布點 v0\.1\.0-beta\.161/)
+})
+
+// ── BL-500:context 成本趨勢、主資料夾落後 origin/main(只印不擋)────────────────────────────────────
+const cost = (over = {}) => ({ calls: 10, toolCalls: 20, contextTokens: 1_000_000, over300kTokens: 100_000, subagentContextTokens: 800_000, fixedLoad: { at: '2026-12-14T00:00:00Z', instructionsChars: 62_000, instructionsCjk: 7_000, estTokens: 40_000 }, hookContext: { count: 5, chars: 5_000 }, hookLatency: { calls: 4, p50Ms: 300, p90Ms: 2_000, byEvent: {} }, ...over })
+const mergeWith = (id, version, contextCost) => ({ id, version, ...(contextCost === undefined ? {} : { contextCost }) })
+
+test('BL-500 context 成本趨勢:這一版最後一筆對上一版最後一筆;沒有 contextCost 的筆略過(量不到,不當成 0)', () => {
+  const ledger = { merges: [
+    mergeWith('m1', '0.1.0-beta.162', cost({ contextTokens: 1_000_000, over300kTokens: 50_000 })),
+    mergeWith('m2', '0.1.0-beta.162', cost({ fixedLoad: { at: '2026-12-10T00:00:00Z', instructionsChars: 60_000, instructionsCjk: 7_000, estTokens: 50_000 } })),
+    mergeWith('m3', '0.1.0-beta.163', cost()),
+    mergeWith('m4', '0.1.0-beta.163'),
+  ] }
+  const trend = contextCostTrend(ledger, '0.1.0-beta.163')
+  assert.equal(trend.ok, true)
+  assert.equal(trend.current.id, 'm3', 'm4 沒有 contextCost → 略過,不當成 0')
+  assert.equal(trend.previous.id, 'm2', '上一版取最後一筆')
+  assert.equal(trend.current.over300kPercent, 10)
+  assert.equal(trend.current.subagentPercent, 80)
+  const text = formatContextCostLines(trend).join('\n')
+  assert.match(text, /固定載入約 40,000 token\(上一版 50,000,-20%\)/, '比上一版的變化照實印')
+  assert.match(text, /樣本 4 次 \/ 工具呼叫 20 次/, 'hook 延遲印樣本數(沒有輸出的 hook 不留紀錄)')
+  // 對照組:這一版沒有任何一筆記 contextCost → 量不到(不是 0、不是沿用上一版)
+  const none = contextCostTrend({ merges: [mergeWith('m1', '0.1.0-beta.162', cost()), mergeWith('m3', '0.1.0-beta.163')] }, '0.1.0-beta.163')
+  assert.equal(none.current, null)
+  assert.match(formatContextCostLines(none).join('\n'), /量不到 —— 0\.1\.0-beta\.163 還沒有記了 contextCost/)
+  assert.equal(contextCostTrend(null, '0.1.0-beta.163').ok, false, 'ledger 讀不到 → 量不到')
+  assert.match(formatContextCostLines(contextCostTrend({ merges: [mergeWith('m3', '0.1.0-beta.163', cost())] }, '0.1.0-beta.163')).join('\n'), /上一版沒有記 contextCost,比不了/)
+  assert.deepEqual(formatContextCostLines(undefined), [], '沒讀 = 不印')
+})
+
+test('BL-500 主資料夾落後:HEAD 已含 origin/main → 0 天;缺 commit → 最舊那一個到現在幾天;讀不到 → 量不到', () => {
+  const now = new Date('2026-12-14T00:00:00Z')
+  assert.deepEqual(mainFolderLag({ folder: '/m', head: 'a'.repeat(40), missing: [], originMain: 'a'.repeat(40), now }).days, 0)
+  const lag = mainFolderLag({ folder: '/m', head: 'a'.repeat(40), missing: [{ sha: 'b', at: '2026-12-07T00:00:00Z' }, { sha: 'c', at: '2026-12-13T00:00:00Z' }], originMain: 'c'.repeat(40), now })
+  assert.equal(lag.behind, 2)
+  assert.equal(lag.days, 7, '最舊那一個(12-07)到現在 7 天,不是最新那一個')
+  assert.match(formatMainFolderLagLines(lag).join('\n'), /落後 origin\/main:2 個 commit,最舊一個 7 天前/)
+  assert.equal(mainFolderLag({ folder: '/m', now }).state, 'unreadable', 'HEAD 讀不到 → 量不到')
+  assert.equal(mainFolderLag({ folder: '/m', head: 'a'.repeat(40), missing: null, now }).state, 'unreadable', 'log 讀不到 → 量不到,不當成 0 天')
+  assert.match(formatMainFolderLagLines(mainFolderLag({ folder: '/m', head: 'a'.repeat(40), missing: null, now })).join('\n'), /量不到/)
+})
+
+test('BL-500 readMainFolderLag:主資料夾 = GOVERNANCE_RELEASE_CONSENT_DIR 往上兩層的 git 目錄;HEAD 物件不在這份 → 改用主資料夾自己的 origin/main', () => {
+  const now = new Date('2026-12-14T00:00:00Z')
+  const calls = []
+  const head = 'a'.repeat(40)
+  const fake = ({ hereHasHead }) => (args) => {
+    calls.push(args)
+    const inMain = args[0] === '--git-dir'
+    const rest = inMain ? args.slice(2) : args
+    if (rest[0] === 'rev-parse' && rest[1] === 'HEAD') return inMain ? { ok: true, stdout: `${head}\n` } : { ok: true, stdout: `${'f'.repeat(40)}\n` }
+    if (rest[0] === 'cat-file') return { ok: hereHasHead, stdout: '' }
+    if (rest[0] === 'rev-parse' && rest[1] === 'origin/main') return { ok: true, stdout: `${inMain ? 'd' : 'c'}${'0'.repeat(39)}\n` }
+    if (rest[0] === 'log') return { ok: true, stdout: `${'c'.repeat(40)}\t2026-12-12T00:00:00Z\n` }
+    return { ok: false, stdout: '' }
+  }
+  const env = { GOVERNANCE_RELEASE_CONSENT_DIR: '/main/.git/governance-runtime/release-consent' }
+  const here = readMainFolderLag({ env, git: fake({ hereHasHead: true }), now })
+  assert.equal(here.folder, '/main')
+  assert.equal(here.head, head, 'HEAD 讀主資料夾那一份,不是這一份')
+  assert.equal(here.via, 'this-checkout')
+  assert.equal(here.days, 2)
+  assert.ok(calls.some((args) => args[0] === '--git-dir' && args[1] === '/main/.git'), '經 --git-dir 讀主資料夾')
+  const there = readMainFolderLag({ env, git: fake({ hereHasHead: false }), now })
+  assert.equal(there.via, 'main-folder-origin', '這一份沒有那個 HEAD 物件 → 改用主資料夾自己的 origin/main,並記下來')
+  assert.match(formatMainFolderLagLines(there).join('\n'), /主資料夾自己的 origin\/main,可能沒 fetch/)
+  const self = readMainFolderLag({ env: {}, git: fake({ hereHasHead: true }), now })
+  assert.equal(self.head, 'f'.repeat(40), '沒設 GOVERNANCE_RELEASE_CONSENT_DIR → 這一份就是主資料夾')
+})
+
+test('BL-500 兩個讀數接進 readDefenseHealth / 印出,但不進 findings(只印不擋)', () => {
+  const batch = (paths) => paths.map(() => ({ ok: false, code: 0, text: '' }))
+  const ledger = { schemaVersion: 1, merges: [mergeWith('m3', '0.1.0-beta.163', cost())] }
+  const health = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, readMergeLedger: () => ledger, version: '0.1.0-beta.163', readMainFolder: () => mainFolderLag({ folder: '/m', head: 'a'.repeat(40), missing: [], originMain: 'a'.repeat(40) }) })
+  assert.equal(health.contextCost.current.id, 'm3')
+  assert.equal(health.mainFolderLag.behind, 0)
+  const text = formatDefenseHealthLines(health).join('\n')
+  assert.match(text, /context 成本\(合回點 m3/)
+  assert.match(text, /主資料夾落後 origin\/main:0 天/)
+  assert.ok(!(health.findings || []).some((item) => /context|main-folder|mainFolder/.test(item.key)), '只印不擋:不得產生發現鍵')
+  const broken = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, readMergeLedger: () => ledger, version: '0.1.0-beta.163', readMainFolder: () => { throw new Error('git 壞了') } })
+  assert.equal(broken.mainFolderLag.state, 'unreadable', '讀法丟錯 → 量不到,不讓整段失敗')
+})
+
+test('BL-500 hook 入口出錯的紀錄:副本跑(設了 GOVERNANCE_RELEASE_CONSENT_DIR)讀主資料夾那一份;沒設讀這一份', () => {
+  const env = { GOVERNANCE_RELEASE_CONSENT_DIR: '/main/.git/governance-runtime/release-consent' }
+  assert.equal(adapterFailureGitDir('/copy/.git', env), '/main/.git', '寫入端寫在 hook 跑的那一份(主資料夾)')
+  assert.equal(adapterFailureGitDir('/copy/.git', {}), '/copy/.git', '對照組:沒設 → 這一份就是主資料夾')
+  assert.equal(adapterFailureGitDir(null, {}), null, 'git 目錄讀不到 → null(讀者記量不到)')
+  assert.equal(mainFolderGitDir(env), '/main/.git')
+  // 真的讀得到:主資料夾那一份有紀錄、副本沒有 → 改前(直接讀副本)是 absent,改後讀到 1 次
+  const root = mkdtempSync(join(tmpdir(), 'bl500-adapter-'))
+  try {
+    const main = join(root, 'main', '.git')
+    const copy = join(root, 'copy', '.git')
+    mkdirSync(join(main, 'governance-runtime', 'adapter-failures'), { recursive: true })
+    mkdirSync(copy, { recursive: true })
+    writeFileSync(join(main, 'governance-runtime', 'adapter-failures', '2026-12-13.jsonl'), `${JSON.stringify({ at: '2026-12-13T01:00:00.000Z', kind: 'entry-error', cause: 'x', reason: 'x' })}\n`)
+    const mainEnv = { GOVERNANCE_RELEASE_CONSENT_DIR: join(main, 'governance-runtime', 'release-consent') }
+    assert.equal(readAdapterFailureLog(copy).state, 'absent', '改前讀法:副本沒有紀錄')
+    assert.equal(readAdapterFailureLog(adapterFailureGitDir(copy, mainEnv)).total, 1, '改後讀法:讀到主資料夾那 1 次')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })

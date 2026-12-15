@@ -17,6 +17,7 @@ import {
   providerInventorySha256,
   validateProviderLifecycleLedger,
 } from '../lib/provider-lifecycle.mjs'
+import { WITHDRAWN_RELEASES, withdrawnRelease } from '../lib/consumer-control-plane-policy.mjs'
 
 const ROOT = canonicalRepositoryRoot(process.cwd())
 const manifestPaths = [
@@ -128,6 +129,24 @@ if (lastPublishedFlagIndex >= 0) {
     console.log(`↺ 丟棄未發布的尾端快照:${dropped.join(' / ')}(線上最新已發布 = ${lastPublished});immutableHead 還原為 ${restoredHead.releaseVersion}`)
   }
 }
+// 退出升級鏈的版本(consumer-control-plane-policy.mjs WITHDRAWN_RELEASES,0.1.0-beta.164 起):要 bump 到別的版號時,
+// 尾端那一版的快照不留,下一版直接接它的前一版 —— 留著的話 immutableHead(硬性等於倒數第二筆)會綁在一個沒有 repo 接得上的版本。
+// 與 --last-published 不同:那條丟的是「沒發成」的殘留,要操作者傳事實進來;這條丟的是登記過、已發布卻退出鏈的版本,登記就是事實。
+if (newVersion !== providerLifecycle.snapshots.at(-1)?.releaseVersion) {
+  const withdrawnTail = []
+  while (providerLifecycle.snapshots.length > 1 && withdrawnRelease(providerLifecycle.snapshots.at(-1).releaseVersion)) {
+    withdrawnTail.unshift(providerLifecycle.snapshots.pop().releaseVersion)
+  }
+  if (withdrawnTail.length) {
+    const restoredHead = providerLifecycle.snapshots.at(-2) ?? providerLifecycle.snapshots.at(-1)
+    providerLifecycle.immutableHead = {
+      providerInventorySha256: providerInventorySha256(restoredHead.providers),
+      releaseVersion: restoredHead.releaseVersion,
+      snapshotSha256: lifecycleSnapshotSha256(restoredHead),
+    }
+    console.log(`↺ 丟棄退出升級鏈的尾端快照:${withdrawnTail.join(' / ')};${newVersion} 直接接 ${providerLifecycle.snapshots.at(-1).releaseVersion}`)
+  }
+}
 const currentProviderSnapshot = providerLifecycle.snapshots.at(-1)
 assertRecord(currentProviderSnapshot, `${providerLifecyclePath} current snapshot`)
 assertVersion(currentProviderSnapshot.releaseVersion, `${providerLifecyclePath} current snapshot.releaseVersion`)
@@ -157,8 +176,17 @@ validateProviderLifecycleLedger({
 // 下一版的鏈才接得上 consumer。讀不到 tag(不是 git repo、沒有 tag、tag 不是版號)一律紅 —— 沒量到不是通過;
 // CI 的 checkout 是 fetch-depth: 0(帶 tag);governance:check 在暫存工作區跑本階段,tag 由 governance-build-graph.mjs 的
 // materializeDetachedGitReadView 帶進去(只帶 refs/tags/v*)。對照組:scripts/tests/test-sync-version-safety.mjs 最後一段。
+// 退出升級鏈的版本(WITHDRAWN_RELEASES)不算「consumer 裝得到的最新一版」:git describe 排除它們的 tag,改找它們之前最近的那一個;
+// 而且 immutableHead 不得綁在退出的版本上(下一版要直接接它的前一版)。對照組同在 scripts/tests/test-sync-version-safety.mjs 最後一段。
 if (CHECK_ONLY) {
-  const described = spawnSync('git', ['describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', 'HEAD'], { cwd: ROOT, encoding: 'utf8' })
+  const withdrawnHead = withdrawnRelease(providerLifecycle.immutableHead?.releaseVersion)
+  if (withdrawnHead) {
+    console.error(`✗ provider lifecycle:immutableHead 綁在退出升級鏈的 ${withdrawnHead.version} —— 手上是 ${withdrawnHead.previous} 的 repo 接不上這一版。`)
+    console.error(`  修法:重跑 node scripts/generators/sync-version-to-all-manifests.mjs(bump 時自動丟掉退出版本的快照),最後 npm run governance:generate。`)
+    process.exit(1)
+  }
+  const excludeWithdrawn = WITHDRAWN_RELEASES.flatMap((entry) => ['--exclude', `v${entry.version}`])
+  const described = spawnSync('git', ['describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', ...excludeWithdrawn, 'HEAD'], { cwd: ROOT, encoding: 'utf8' })
   const releaseTag = described.status === 0 ? described.stdout.trim() : ''
   const publishedVersion = releaseTag.replace(/^v/, '')
   if (!releaseTag || !RELEASE_VERSION.test(publishedVersion)) {

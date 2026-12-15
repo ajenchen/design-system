@@ -227,15 +227,14 @@ function prepareCondition(c: FilterCondition): PreparedCondition {
 
 /**
  * 整棵 FilterTree 對 row 求 boolean。
- * 配合 useReactTable `globalFilterFn`:
+ * 配合 DataTable 的 `tableOptions.globalFilterFn`(TanStack v9;篩選列模型已註冊在 `./lib/table-features.ts`,不再傳 `getFilteredRowModel`):
  *
  *   const tree = useState<FilterTree>(createEmptyFilterTree('flat'))
- *   useReactTable({
+ *   <DataTable tableOptions={{
  *     state: { globalFilter: tree },
  *     onGlobalFilterChange: setTree,
  *     globalFilterFn: (row, _, t: FilterTree) => evaluateTree(t, row.original),
- *     getFilteredRowModel: getFilteredRowModel(),
- *   })
+ *   }} />
  */
 // any-allow: row-generic — TanStack row.original 是 generic,filter eval 跨 type 必走 any
 export function evaluateTree(tree: FilterTree, row: any): boolean {

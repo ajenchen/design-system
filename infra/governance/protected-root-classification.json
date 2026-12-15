@@ -1349,7 +1349,7 @@
         "path": "governance/benchmarks",
         "kind": "directory",
         "category": "governance",
-        "accepts": "世界級對照的抓取腳本與說明",
+        "accepts": "世界級對照的抓取腳本與說明、Claude Code CHANGELOG 已讀游標(changelog-cursor.txt)",
         "rejects": "抓下來的第三方原始碼"
       },
       {

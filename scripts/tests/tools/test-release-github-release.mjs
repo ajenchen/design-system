@@ -16,7 +16,8 @@
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -24,6 +25,7 @@ import {
   managedWorkflowChanges, releaseNotesMissing, renderManagedWorkflowNotes, withManagedWorkflowNotes,
   ARGV_SINGLE_ARG_LIMIT_BYTES, ghFailureMessage, releaseCreateArgs, releaseLedgerNotes, releaseNotesInputArgs,
 } from '../../tools/release-github-release.mjs'
+import { formatCoverageVerdict, missingWorkflowFiles, parseWorkflowTree } from '../../tools/release-source-coverage.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 let passed = 0
@@ -190,4 +192,92 @@ check('Release Recover 的寫入器跑主分支那一份(tag 樹那份可能帶�
   })
 }
 
-console.log(`✓ release-github-release 受管 workflow 檔段:${passed} 格全過(偵測 5、讀不到丟錯 6、說明與讀回 5、接線 1、真 tag 3、BL-474 argv 5;Recover 那格另驗刪掉之後不引用)`)
+// (六) BL-486:Recover 建 Release 之前先比「tag 上的 workflow 檔」與「遠端每一條分支」;缺的時候具名失敗、指名需要 release-source/<tag>。
+// 錨:162 只有 release-recover.yml 不在任何分支(run 49088835108 403)、推 release-source/v0.1.0-beta.162 後重派(run 49089485210)成功。
+const BLOB = name => name.repeat(40).slice(0, 40)
+check('判定:同路徑同內容在某條分支上才算;同路徑不同內容、同內容不同路徑都不算', () => {
+  const tag = new Map([['.github/workflows/a.yml', BLOB('1')], ['.github/workflows/b.yml', BLOB('2')], ['.github/workflows/c.yml', BLOB('3')]])
+  const branches = [
+    { name: 'main', files: new Map([['.github/workflows/a.yml', BLOB('9')], ['.github/workflows/b.yml', BLOB('2')]]) },
+    { name: 'other', files: new Map([['.github/workflows/renamed.yml', BLOB('3')]]) },
+  ]
+  assert.deepEqual(missingWorkflowFiles(tag, branches).map(item => item.path), ['.github/workflows/a.yml', '.github/workflows/c.yml'])
+  assert.deepEqual(missingWorkflowFiles(tag, [...branches, { name: 'release-source/v1.2.3', files: new Map(tag) }]), [])
+  assert.deepEqual(missingWorkflowFiles(new Map(), branches), [], 'tag 上沒有 workflow 檔 → 沒有缺')
+  const tree = parseWorkflowTree(`100644 blob ${BLOB('1')}\t.github/workflows/a.yml\n040000 tree ${BLOB('4')}\t.github/workflows/sub\n100644 blob ${BLOB('5')}\tREADME.md\n`)
+  assert.deepEqual([...tree], [['.github/workflows/a.yml', BLOB('1')]], '只收 .github/workflows/ 底下的 blob')
+  const red = formatCoverageVerdict({ tag: 'v1.2.3', commit: BLOB('a'), tagFileCount: 3, branchCount: 2, missing: [{ path: '.github/workflows/a.yml', blob: BLOB('1') }] })
+  assert.match(red, /不在任何分支/)
+  assert.match(red, /\.github\/workflows\/a\.yml/)
+  assert.match(red, /refs\/heads\/release-source\/v1\.2\.3 指向 a{40}/)
+})
+{
+  // 真 git 兩面對照:bare origin、main 在 tag 之後改了 a.yml → 紅且指名 a.yml(不提 b.yml);推 release-source/<tag> → 綠;遠端不存在 → 量不到(2)
+  const root = mkdtempSync(join(tmpdir(), 'release-source-coverage-'))
+  const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.invalid' }
+  const run = (args, cwd) => {
+    const result = spawnSync('git', args, { cwd, env, encoding: 'utf8' })
+    assert.equal(result.status, 0, `git ${args.join(' ')}:${result.stderr}`)
+    return result.stdout.trim()
+  }
+  // 以字面路徑啟動(harness 來源政策:node 的腳本參數必須是字面字串);--repo 指定受測 repo,cwd 只決定腳本路徑怎麼解析
+  const coverage = (work, tagCommit, remote = 'origin') => spawnSync(process.execPath, [
+    'scripts/tools/release-source-coverage.mjs', '--repo', work, '--remote', remote, '--tag', 'v1.2.3', '--commit', tagCommit,
+  ], { cwd: ROOT, env, encoding: 'utf8' })
+  try {
+    const origin = join(root, 'origin.git')
+    const work = join(root, 'work')
+    run(['init', '-q', '--bare', '-b', 'main', origin], root)
+    run(['init', '-q', '-b', 'main', work], root)
+    mkdirSync(join(work, '.github/workflows'), { recursive: true })
+    writeFileSync(join(work, '.github/workflows/a.yml'), 'name: a\n')
+    writeFileSync(join(work, '.github/workflows/b.yml'), 'name: b\n')
+    run(['add', '.'], work)
+    run(['commit', '-q', '-m', 'release'], work)
+    const tagCommit = run(['rev-parse', 'HEAD'], work)
+    writeFileSync(join(work, '.github/workflows/a.yml'), 'name: a\non: push\n')
+    run(['commit', '-q', '-am', 'main moves past the tag and changes a.yml'], work)
+    run(['remote', 'add', 'origin', origin], work)
+    run(['push', '-q', 'origin', 'main'], work)
+    const missing = coverage(work, tagCommit)
+    check('缺分支 → 紅(結束碼 1)、指名 a.yml 與 release-source/v1.2.3,不提 b.yml', () => {
+      assert.equal(missing.status, 1, missing.stdout + missing.stderr)
+      assert.match(missing.stderr, /\.github\/workflows\/a\.yml/)
+      assert.doesNotMatch(missing.stderr, /\.github\/workflows\/b\.yml/)
+      assert.match(missing.stderr, new RegExp(`refs/heads/release-source/v1\\.2\\.3 指向 ${tagCommit}`))
+    })
+    run(['push', '-q', 'origin', `${tagCommit}:refs/heads/release-source/v1.2.3`], work)
+    const covered = coverage(work, tagCommit)
+    check('推 release-source/<tag> 之後 → 綠(結束碼 0),比到 2 條分支', () => {
+      assert.equal(covered.status, 0, covered.stdout + covered.stderr)
+      assert.match(covered.stdout, /2 支 workflow 檔都在某條分支上\(比了 2 條遠端分支\)/)
+    })
+    const unreachable = coverage(work, tagCommit, 'nowhere')
+    check('遠端讀不到 → 量不到(結束碼 2),不是通過', () => {
+      assert.equal(unreachable.status, 2, unreachable.stdout + unreachable.stderr)
+      assert.match(unreachable.stderr, /量不到/)
+    })
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+}
+check('接線:Recover 的 bind job 在建 Release 的 job 之前跑這支;Release 在建 Release 之前先釘 release-source/<tag>', () => {
+  const recover = readFileSync(join(ROOT, '.github/workflows/release-recover.yml'), 'utf8')
+  const bindJob = recover.slice(recover.indexOf('  resolve-recovery-request:'), recover.indexOf('  recover-release-assets:'))
+  assert.match(bindJob, /node scripts\/tools\/release-source-coverage\.mjs\s+--tag "\$RECOVERY_TAG"\s+--commit "\$RELEASE_COMMIT"/)
+  assert.match(bindJob, /RELEASE_COMMIT: \$\{\{ steps\.identity\.outputs\.commit \}\}/)
+  assert.match(bindJob, /RECOVERY_TAG: \$\{\{ steps\.identity\.outputs\.tag \}\}/)
+  assert.ok(bindJob.indexOf('release-source-coverage.mjs') > bindJob.indexOf('id: identity'), '要在 bind 出 tag commit 之後')
+  const release = readFileSync(join(ROOT, '.github/workflows/release.yml'), 'utf8')
+  const githubJob = release.slice(release.indexOf('  publish-github-release:'))
+  const pinAt = githubJob.indexOf('- name: Pin release-source branch to the exact release commit')
+  assert.ok(pinAt > 0 && pinAt < githubJob.indexOf('- name: Create, publish, and verify exact release assets'), '釘分支要在建 Release 之前')
+  const pin = githubJob.slice(pinAt, githubJob.indexOf('- name:', pinAt + 10))
+  assert.match(pin, /ref="heads\/release-source\/\$RELEASE_TAG"/)
+  assert.match(pin, /RELEASE_COMMIT: \$\{\{ needs\.resolve-release-request\.outputs\.release_commit \}\}/)
+  assert.match(pin, /test "\$existing" = "\$RELEASE_COMMIT"/, '已存在的分支必須指向同一個 commit')
+  assert.match(pin, /grep -q 'HTTP 404'/, '只有確定不存在(404)才建;其他讀取錯誤照停')
+  assert.match(pin, /test "\$\(gh api "repos\/\$GITHUB_REPOSITORY\/git\/ref\/\$ref" --jq \.object\.sha\)" = "\$RELEASE_COMMIT"/, '建完讀回')
+})
+
+console.log(`✓ release-github-release 受管 workflow 檔段:${passed} 格全過(偵測 5、讀不到丟錯 6、說明與讀回 5、接線 1、真 tag 3、BL-474 argv 5、BL-486 release-source 5;Recover 那格另驗刪掉之後不引用)`)

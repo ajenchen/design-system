@@ -81,11 +81,11 @@ const Popover = ({ children, open: openProp, defaultOpen, onOpenChange, ...props
 Popover.displayName = "Popover"
 
 /**
- * 點外面關閉:補回新版 Radix 弄丟的那一下(2026-12-05,BL-261;閘 `scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs` 的 A-rename / A-delete,
- * 拿掉本段的突變 `popover-dropped-press-unguarded` 只在「延到 click 才判點外」的樹上紅)。
+ * 點外面關閉:補回新版 Radix 弄丟的那一下(2026-12-05,BL-261;閘 `scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs` 的 A-delete;
+ * 拿掉本段的突變 `popover-dropped-press-unguarded` 只在「延到 click 才判點外」的樹上紅。A-rename 自 2026-12-13 起沒有這個洞,原因見該閘檔頭)。
  *
  * 為什麼:Radix popover 1.3 起點外關閉延到 click 才判(`deferPointerDownOutside: true`,@radix-ui/react-dismissable-layer 1.2 的
- * `handleClickRef`)。同一下點擊在 click 冒泡到 document 之前就同步掛上一個蓋全頁的層(例:AgentPanel 歷史列的改名鈕開改名對話框),
+ * `handleClickRef`)。同一下點擊在 click 冒泡到 document 之前就同步掛上一個蓋全頁的層(例:AgentPanel 歷史列的刪除鈕開刪除對話框),
  * 這一層「接不接受外面的指標事件」(`isPointerEventsEnabled`)由是變否;dismissable-layer 1.2.2 監聽點外的 effect 依賴它而重跑,
  * 清理時把等著 click 的那一筆丟掉 → 這一層永遠不關。實證:在 1.2.2 dist 插記錄點,click 捕獲之後、冒泡之前 effect 清理時那一筆仍在。
  * 鎖檔的 1.1.11 那個 effect 不依賴這個值,而且在按下那一刻就判完,沒有這個洞。

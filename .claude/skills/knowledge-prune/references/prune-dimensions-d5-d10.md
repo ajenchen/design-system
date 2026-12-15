@@ -63,8 +63,9 @@ Scan repository authority `governance/memory/*.md`(禁止以 `~/.claude/**` 或 
 **Output**:stale / orphan / broken pointer 3-class list
 
 #### D9 — Benchmark / citation debt(2026-05-17 加,對應 M22)
-<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M22 「寫 spec / tsx 含「Ant / Material / Polaris / Atlassian / Carbon / shadcn / Radix」等 world-class DS claim,必同段附」 sha:4469b00436be -->
-<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M22 「**Component specs 是 zero evidence-debt scope**」 sha:4469b00436be -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M22 「寫 spec / tsx 含「Ant / Material / Polaris / Atlassian / Carbon / shadcn / Radix」等 world-class DS claim,必同段附」 sha:0648b2699f77 -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M22 「**Component specs 是 zero evidence-debt scope**」 sha:0648b2699f77 -->
+<!-- @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改 -->
 
 Scan 全 repo:
 - `@benchmark-unverified-blanket` marker(per file retraction;codify 後該 backfill cite 變 verified)
@@ -75,9 +76,10 @@ Scan 全 repo:
 **Output**:per (file, claim) cite debt entry + 建議 WebFetch 補 source
 
 #### D10 — Verification artifact rot(2026-05-17 加,對應 M32)
-<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「Audit 必驗 `rect.top / .left / .height` numeric pixel,**不**可只驗 `getAttribute('data-state')` / `class.includes(...)` = false-positive trap(DOM-pass ≠ visual-pass)」 sha:de9c1127e68b -->
-<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」 sha:de9c1127e68b -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「Audit 必驗 `rect.top / .left / .height` numeric pixel,**不**可只驗 `getAttribute('data-state')` / `class.includes(...)` = false-positive trap(DOM-pass ≠ visual-pass)」 sha:22d15cc2b50a -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」 sha:22d15cc2b50a -->
 <!-- @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改 -->
+<!-- @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改 -->
 
 Scan 全 audit / test infra:
 - audit script 只驗 `getAttribute(...)` / `class.includes(...)` 不驗 `getBoundingClientRect()` numeric(pixel-quantified 缺)
@@ -95,3 +97,12 @@ Scan 全 audit / test infra:
 2. **輸出到不了模型,CI 也沒有重跑它**(diagnostic 只寫 stderr 再 exit 0,且 consumer CI 不把它當 BLOCKER)。
 3. **規則已被某一道必過的 CI 閘完整涵蓋**(寫出閘名、在 `.github/workflows/` 的呼叫行號)。
 4. **事件、matcher、fork 分類、outputMode 與 SSOT 全部相同,可以合併**(合併後兩條規則與兩面測試都要保留)。
+
+#### 新模型上線:同任務對照(2026-12-14 加,BL-500)
+
+觸發:`/governance-health` §2e 讀到新模型上線(models overview / CHANGELOG)。目的:新模型遵循度變好時,某類 harness(例:結束前檢查、寫入當下的 hook、常駐規則全文)是否仍有抓到東西 —— 給上面的退場判準多一種證據,不是新工具。
+
+1. 由 `governance/backlog/goal-coverage.json` 的 `reviewerModel` 抽 2 包已合回的包(規格與起點 commit 照舊),同一個新模型各跑兩次:一次照現行設定、一次拿掉要驗的那一類 harness。
+2. 比必修數(規格核對照 `rules/work-process.md` 第 2 點)與 CI 第一次讀回;花費用 `scripts/tools/agent-token-readback.mjs` 讀(含 context 成本)。
+3. 拿掉的那一組必修數或 CI 第一次讀回變差 → 那一類留;沒變差 → 只是候選,照上面四條寫「退場後誰擋」才提名。源自 user 原話的規則一律問 user。
+4. 實測記進 `governance/planning/` 新檔並登記 registry;不自動刪任何東西。

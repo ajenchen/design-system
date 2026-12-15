@@ -2,7 +2,8 @@
 // same-row-mixed-allow: header chrome corner buttons(close)跟 row inline actions(trash)不在同 row
 import * as React from 'react'
 import { Plus, X as XIcon, RotateCcw } from 'lucide-react'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef, RowData } from '@tanstack/react-table'
+import type { DataTableFeatures } from './lib/table-features'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import type { SelectOption } from '@/design-system/components/Select/select'
@@ -78,7 +79,7 @@ const newId = () => `f${++_idSeed}-${Date.now().toString(36)}`
 // ── Helpers — column extraction + condition factories ──────────────────
 // (FilterColumn type + operator helpers 住 ./data-table-filter-group.tsx)
 
-function extractColumns<TData>(columns: ColumnDef<TData, any>[]): FilterColumn[] {
+function extractColumns<TData extends RowData>(columns: ColumnDef<DataTableFeatures, TData, any>[]): FilterColumn[] {
   const out: FilterColumn[] = []
   for (const col of columns) {
     const id = getColumnId(col)
@@ -163,12 +164,12 @@ const FILTER_PANEL_FLOOR_NESTED: PanelWidthFloor = { rem: 35, px: FILTER_NESTED_
 
 // ── Component Props ─────────────────────────────────────────────────────
 
-export interface DataTableFilterPanelProps<TData> extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'>, DataTablePanelWidthProps {
+export interface DataTableFilterPanelProps<TData extends RowData> extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'>, DataTablePanelWidthProps {
   // 2026-07-18 決策17:移除獨立 `mode` prop(單一真相源 = `value.mode` discriminant)——
   //   舊設計 mode + value.mode 兩來源型別允許矛盾(mode='nested' 配 flat value → CTA 錯文案 + 死操作);
   //   無外部消費者傳 mode(grep 0),全由 value.mode 推導。對齊 MUI X GridFilterModel / AG Grid 單一 model。
   /** 可被 filter 的 columns */
-  columns: ColumnDef<TData, any>[]
+  columns: ColumnDef<DataTableFeatures, TData, any>[]
   /** 當前 FilterTree(controlled) */
   value: FilterTree
   /** state 變更 callback */
@@ -200,7 +201,7 @@ export interface DataTableFilterPanelProps<TData> extends Omit<React.HTMLAttribu
 // ── Main Component ──────────────────────────────────────────────────────
 
 // 內部 fn — generic + ref 轉發。export 走 cast(對齊 DataTable 同 pattern)
-function DataTableFilterPanelInner<TData>({
+function DataTableFilterPanelInner<TData extends RowData>({
   columns,
   value,
   onChange,
@@ -490,7 +491,7 @@ function DataTableFilterPanelInner<TData>({
 
 // Generic + ref forward 套 cast 的 idiom — 對齊 DataTable(同檔家)。
 // React.forwardRef 對 generic component 會丟掉 type param,改 cast 成 generic-preserving signature。
-export const DataTableFilterPanel = React.forwardRef(DataTableFilterPanelInner) as <TData>(
+export const DataTableFilterPanel = React.forwardRef(DataTableFilterPanelInner) as <TData extends RowData>(
   props: DataTableFilterPanelProps<TData> & { ref?: React.ForwardedRef<HTMLDivElement> }
 ) => React.ReactElement
 ;(DataTableFilterPanel as { displayName?: string }).displayName = 'DataTableFilterPanel'

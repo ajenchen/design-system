@@ -37,11 +37,11 @@
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { debtIdsOf, judgeDue } from './implements-debt.mjs'
-import { candidateMutantSources, formatOverlapLines, measureOverlap, scheduledRunsToRead } from './defense-overlap.mjs'
+import { candidateMutantSources, formatOverlapLines, jobFamily, measureOverlap, scheduledRunsToRead, zeroCatchSteps } from './defense-overlap.mjs'
 import { failureClassFindings, formatFailureClassCoverageLines, readFailureClassCoverage as readFailureClassCoverageAt } from './failure-class-coverage.mjs'
 import { FROZEN_LIST_DUE_KEY, locateList, splitListId } from './frozen-list-due.mjs'
 import { createGitPathReader } from './git-path-at-rev.mjs'
@@ -68,8 +68,50 @@ export const STOP_REWORD_SAMPLE_MIN = 10
 /** 有出手、連續幾版零真擋就點名(結束前檢查每一支;規格核對整體)。 */
 // @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:179 「有出手、連續 2 版零真擋」(那一節:檢查的帳)
 export const ZERO_TRUE_BLOCK_VERSIONS = 2
-/** 零捕獲與假紅看最近幾次 PR CI。AI 推導的觀察窗,不是門檻:退不退場交給 /knowledge-prune 判;有候選而沒有未結待辦點名它的鍵 → 合併前停(defenseFindings,BL-313)。 */
+/** 排程 workflow 看最近幾次排程 run(檢查重疊的排程那一份)。 */
 export const CI_HISTORY_WINDOW = 50
+/**
+ * 零捕獲、假紅與檢查重疊看的 PR CI 窗 = 最近幾個 PR(head_branch)的全部 run(BL-482 (4):原本 50 次 run = 1 個 PR 43 小時)。
+ * 退不退場交給 /knowledge-prune 判;有候選而沒有未結待辦點名它的鍵 → 合併前停(defenseFindings,BL-313)。
+ */
+// @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:25 「最近 3 個 PR 的 CI 裡一次都沒擋過」
+export const ZERO_CATCH_WINDOW_PRS = 3
+/** 零捕獲:一步在窗內失敗或被取代的 run 裡至少跑完幾次才判得了;不到 = 量不到、不列候選(沒觀察到 ≠ 沒發生,M37 第八種形狀)。 */
+// @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:25 「至少跑完 3 次」
+export const ZERO_CATCH_MIN_OPPORTUNITIES = 3
+/** PR CI 清單最多讀幾頁(每頁 100 次 run;讀滿還湊不到 ZERO_CATCH_WINDOW_PRS 個 PR 就用讀到的那幾個,窗照實印)。 */
+export const CI_HISTORY_PAGES = 3
+
+/**
+ * 每個 head_sha 那一版的 workflow(BL-482 (1)):先本機 git show,沒有再 contents API(一次一批);讀不懂 / 讀不到 → 那個 sha 記 null。
+ * git(args) → { ok, stdout };githubBatch 同 readDefenseHealth。
+ */
+export function readCiDocsAtSha({ shas, git, githubBatch, repository, file }) {
+  const load = (text) => { try { const doc = createRequire(join(REPO_ROOT, 'package.json'))('js-yaml').load(String(text ?? '')); return doc?.jobs ? doc : null } catch { return null } }
+  const docs = new Map()
+  const missing = []
+  for (const sha of shas) {
+    const shown = /^[0-9a-f]{40}$/.test(sha) ? git(['show', `${sha}:.github/workflows/${file}`]) : null
+    const doc = shown?.ok ? load(shown.stdout) : null
+    if (doc) docs.set(sha, doc)
+    else missing.push(sha)
+  }
+  if (missing.length) {
+    const responses = githubBatch(missing.map((sha) => `repos/${repository}/contents/.github/workflows/${encodeURIComponent(file)}?ref=${sha}`))
+    missing.forEach((sha, index) => {
+      const body = responses[index]?.ok ? parseJson(responses[index]) : null
+      docs.set(sha, body?.encoding === 'base64' && typeof body.content === 'string' ? load(Buffer.from(body.content, 'base64').toString('utf8')) : null)
+    })
+  }
+  return docs
+}
+
+/** PR CI 清單(新到舊)→ 最近 prs 個 PR(head_branch 第一次出現的順序)的全部 run。純函式。 */
+export function windowByPrs(runs, prs) {
+  const branches = []
+  for (const run of runs || []) if (!branches.includes(run.head_branch) && branches.length < prs) branches.push(run.head_branch)
+  return { runs: (runs || []).filter((run) => branches.includes(run.head_branch)), prs: branches.length }
+}
 
 const OPEN_STATUSES = new Set(['open', 'in-progress', 'blocked'])
 const UNMEASURED_MONITOR_KINDS = new Set(['query-failed', 'unproven-empty', 'meta-unreadable', 'due-unknown'])
@@ -452,8 +494,9 @@ export function governanceShare({ merges, backlogItems }) {
 /**
  * 防線健康的每一項發現 → { kind, key, detail, trackedBy }(純函式;BL-313 閉合)。trackedBy = 未結待辦的 evidence 裡有一條整條等於鍵的
  * id 陣列(openItemsNaming;舊的「提到檔名 / job 名就算」已撤,2026-12-07);待辦讀不到 = null。defenseMergeStop 依它判停。
- * 鍵的寫法:defense-health/<種類>/<對象>。一整批的發現鍵帶讀數(零捕獲 /<候選數>、CI 時間餘裕 /<job 數>、凍結名單 /<名單>/<長度>、合回點缺紀錄 /<classifyMergePoints 的 reading>):
- * 讀數一變,舊的點名就對不上、再停一次 —— 這就是點名的到期(沒有讀數的鍵點一次就永遠不停,2026-12-07 規格核對非必修 1)。
+ * 鍵的寫法:defense-health/<種類>/<對象>。零捕獲與 CI 時間餘裕的鍵不帶數字(會隨 CI 讀數漂,放 detail;BL-348,見本檔 IMPLEMENTS_DUE_KEY_PREFIX 上方「鍵的寫法」);
+ * 凍結名單 /<名單>/<長度>、合回點缺紀錄 /<classifyMergePoints 的 reading> 的讀數留在鍵裡:讀數一變,舊的點名就對不上、再停一次 ——
+ * 這就是點名的到期(2026-12-07 規格核對非必修 1)。
  */
 export function defenseFindings(health, backlogItems) {
   const findings = []
@@ -473,9 +516,9 @@ export function defenseFindings(health, backlogItems) {
       else if (item.verdict === 'unmeasured') push('unmeasured', U(item.file), `${item.file} 該出手 vs 成功:${item.reason || '讀不到'}`)
     }
     if (!health.falseReds?.ok) push('unmeasured', U('false-reds'), `假紅:${health.falseReds?.reason || '沒有讀回'}`)
-    else for (const family of health.falseReds.families || []) push('false-red', `${FINDING_KEY_PREFIX}false-red/${family.job.replace(/\s*\(\d+\/\d+\)$/, '')}`, `假紅 ${family.job}:${family.count} 次`, family.job.replace(/\s*\(\d+\/\d+\)$/, ''))
+    else for (const family of health.falseReds.families || []) push('false-red', `${FINDING_KEY_PREFIX}false-red/${jobFamily(family.job)}`, `假紅 ${family.job}:${family.count} 次`, jobFamily(family.job))
     if (!health.zeroCatch?.ok) push('unmeasured', U('zero-catch'), `零捕獲:${health.zeroCatch?.reason || '沒有讀回'}`)
-    else if (health.zeroCatch.candidates?.length) push('zero-catch', `${FINDING_KEY_PREFIX}zero-catch`, `零捕獲退場候選 ${health.zeroCatch.candidates.length} 個(交 /knowledge-prune 判)`)
+    else if (health.zeroCatch.candidates?.length) push('zero-catch', `${FINDING_KEY_PREFIX}zero-catch`, `零捕獲退場候選 ${health.zeroCatch.candidates.length} 步(交 /knowledge-prune 判)`)
     // 檢查重疊(BL-420):候選一個 A 一項(鍵 = A 的步驟鍵,讀數放 detail,同 BL-348);量不到同樣要點名;排程有幾支讀不到另一項量不到
     const overlap = health.overlap
     if (overlap !== undefined) {
@@ -597,17 +640,8 @@ export function groupFalseReds({ attempts, backlogItems }) {
     }
   }
   return [...families.values()]
-    .map((family) => ({ ...family, trackedBy: backlogItems ? openItemsMentioning(backlogItems, family.job.replace(/\s*\(\d+\/\d+\)$/, '')) : null }))
+    .map((family) => ({ ...family, trackedBy: backlogItems ? openItemsMentioning(backlogItems, jobFamily(family.job)) : null }))
     .sort((a, b) => b.count - a.count || a.job.localeCompare(b.job))
-}
-
-/**
- * 零捕獲的退場候選:最近 CI_HISTORY_WINDOW 次 PR CI 裡,最後結論仍是失敗的那幾次(真的擋下過東西)一次都沒失敗過的 job。
- * universe = 最近一次跑完的 job 名;failedRuns = [{ runId, failedJobs }]。只是候選 —— 退不退場交給 /knowledge-prune 判;沒有未結待辦點名就合併前停(defenseFindings)。
- */
-export function zeroCatchCandidates({ universe, failedRuns }) {
-  const caught = new Set((failedRuns || []).flatMap((run) => run.failedJobs || []))
-  return [...new Set(universe || [])].filter((job) => !caught.has(job)).sort()
 }
 
 /**
@@ -845,7 +879,7 @@ export function formatCheckLedgerLines(account, health = {}) {
   if (reviews) lines.push(`      規格核對:核對 ${reviews.reviewed} 包、必修合計 ${n(reviews.requiredFixes)}、核對花費 ${n(reviews.fresh)} 新處理 token`)
   const zero = health?.zeroCatch
   const falseReds = health?.falseReds
-  lines.push(`      PR CI 的 job:${zero?.ok ? `最近 ${zero.window} 次 PR CI 有 ${zero.failedRuns} 次失敗、零捕獲候選 ${zero.candidates.length} 個` : '真擋量不到'};${falseReds?.ok ? `重跑才綠 ${falseReds.families.length} 族` : '誤擋量不到'};機器分鐘見 CI 時間餘裕`)
+  lines.push(`      PR CI 的步驟:${zero?.ok ? `最近 ${zero.prs} 個 PR 的 ${zero.window} 次 PR CI 有 ${zero.failedRuns} 次失敗、${zero.cancelledRuns} 次被取代,擋過 ${zero.caught} 步、零捕獲候選 ${zero.candidates.length} 步、量不到 ${zero.unmeasured?.length ?? 0} 步` : '真擋量不到'};${falseReds?.ok ? `重跑才綠 ${falseReds.families.length} 族` : '誤擋量不到'};機器分鐘見 CI 時間餘裕`)
   lines.push(`      AI 跑的技能:${account.skills ? `這一版 ${account.skills.runs} 次執行、花費 ${n(account.skills.fresh)}` : '花費量不到'};真擋量不到(發現數沒有機器讀得到的格式)`)
   const share = account.share
   const plan = account.plan
@@ -891,8 +925,9 @@ export function formatDefenseHealthLines(health) {
   const zero = health?.zeroCatch
   if (!zero?.ok) lines.push(`   ⚠️ 零捕獲退場候選:量不到(${zero?.reason || '沒有讀回'})`)
   else {
-    lines.push(`   ⓘ 零捕獲退場候選(最近 ${zero.window} 次 PR CI 有 ${zero.failedRuns} 次失敗,下列 job 一次都沒擋過;退不退場交 /knowledge-prune 判,有候選而沒有未結待辦點名 → 合併前停):${zero.candidates.length} 個` +
+    lines.push(`   ⓘ 零捕獲退場候選(最近 ${zero.prs} 個 PR 的 ${zero.window} 次 PR CI 有 ${zero.failedRuns} 次失敗、${zero.cancelledRuns} 次被取代;下列步驟在這些 run 裡跑完至少 ${zero.minOpportunities} 次、一次都沒擋過;退不退場交 /knowledge-prune 判,有候選而沒有未結待辦點名 → 合併前停):${zero.candidates.length} 步` +
       (zero.candidates.length ? `,例 ${zero.candidates.slice(0, 6).join('、')}${zero.candidates.length > 6 ? ' …' : ''}` : ''))
+    if (zero.unmeasured?.length) lines.push(`   ⚠️ 零捕獲量不到(跑完不到 ${zero.minOpportunities} 次,沒觀察到 ≠ 沒擋過,不列候選):${zero.unmeasured.length} 步,例 ${zero.unmeasured.slice(0, 4).map((row) => `${row.key}(${row.opportunities} 次)`).join('、')}${zero.unmeasured.length > 4 ? ' …' : ''}`)
   }
   if (health?.overlap !== undefined) {
     const [head, ...rest] = formatOverlapLines(health.overlap)
@@ -957,6 +992,7 @@ export function formatDefenseHealthLines(health) {
   }
   lines.push(...formatCheckLedgerLines(health?.checkLedger, health))
   lines.push(...formatAdapterFailureLines(health?.adapterFailures), ...formatConsumerReportLines(health?.consumerReports), ...formatUserFollowupLines(health?.userFollowups))
+  lines.push(...formatContextCostLines(health?.contextCost), ...formatMainFolderLagLines(health?.mainFolderLag))
   const findings = Array.isArray(health?.findings) ? health.findings : null
   if (!findings) lines.push('   🚫 發現清單:沒有讀回 —— release:auto 不合併(證明不了每一項發現都有人點名)')
   else {
@@ -1023,8 +1059,8 @@ const readWorkflowYaml = (file) => createRequire(join(REPO_ROOT, 'package.json')
  * 由 measureOverlap 回量不到);PR CI 的 workflow 讀不懂 = 量不到;排程那一支清單或 workflow 讀不到 → 那一支不算,記在 scheduledUnread
  *(defenseFindings 另出一項量不到)。候選附突變確認的第一步(stepMutantSource 靜態判;交叉跑本身不在 release:status 裡跑)。
  */
-function readOverlap({ zeroCatch, history, scheduleFiles, ciWorkflowFile, readWorkflowDoc, measure, readRepoText }) {
-  if (!zeroCatch?.ok || !history) return measure({ history: { ok: false, reason: `零捕獲那一份讀法量不到:${zeroCatch?.reason || '沒有讀回'}` }, doc: null })
+function readOverlap({ historyError, history, scheduleFiles, ciWorkflowFile, readWorkflowDoc, measure, readRepoText }) {
+  if (!history) return measure({ history: { ok: false, reason: `零捕獲那一份讀法量不到:${historyError || '沒有讀回'}` }, doc: null })
   const docOf = (file) => { try { return readWorkflowDoc(file) ?? null } catch { return null } }
   const ciDoc = docOf(ciWorkflowFile)
   if (!ciDoc?.jobs) return { state: 'unmeasured', reason: `讀不懂 .github/workflows/${ciWorkflowFile}(js-yaml 沒裝或檔案讀不到),分不出彙整與環境準備`, candidates: [] }
@@ -1051,7 +1087,7 @@ function readOverlap({ zeroCatch, history, scheduleFiles, ciWorkflowFile, readWo
  * readBacklog() → items 陣列或 null;deepAuditLastAt() → Date 或 null;workflowRunFiles = on: workflow_run 的 workflow 檔名。
  * 篩選寫在網址上 ≠ 回來的就是那種東西(GitHub 對不認得的參數靜默忽略):每一筆都拿自己的欄位對一次篩選,對不上 = 量不到。
  */
-export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readAdapterFailures, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), now = new Date() }) {
+export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readAdapterFailures, readMainFolder = null, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, readCiDocsAt = null, componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), now = new Date() }) {
   const backlogItems = (() => { try { return readBacklog() } catch { return null } })()
   const health = { schedules: monitors ? escalateScheduledMonitors({ monitors, backlogItems }) : null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
   const base = `repos/${repository}/actions/workflows`
@@ -1059,7 +1095,7 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   const scheduleFiles = monitors ? [...new Set(Object.values(monitors).map((monitor) => monitor?.file).filter(Boolean))].sort() : null
   const first = githubBatch([
     ...workflowRunFiles.map((file) => `${base}/${encodeURIComponent(file)}/runs?event=workflow_run&status=completed&per_page=100`),
-    `${base}/${encodeURIComponent(ciWorkflowFile)}/runs?event=pull_request&status=completed&per_page=${CI_HISTORY_WINDOW}`,
+    `${base}/${encodeURIComponent(ciWorkflowFile)}/runs?event=pull_request&status=completed&per_page=100&page=1`,
     ...(scheduleFiles || []).map((file) => `${base}/${encodeURIComponent(file)}/runs?event=schedule&status=completed&per_page=${CI_HISTORY_WINDOW}`),
   ])
   // 0 筆 ≠ 沒跑過(同 PR CI):排程清單 0 筆或篩選沒生效 = 那一支讀不到
@@ -1070,6 +1106,7 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
     return { file, picked: runs ? scheduledRunsToRead(runs) : null }
   })
   let overlapHistory = null
+  let overlapHistoryError = null
   workflowRunFiles.forEach((file, index) => {
     const body = first[index]?.ok ? parseJson(first[index]) : null
     const runs = Array.isArray(body?.workflow_runs) && body.workflow_runs.every((run) => run.event === 'workflow_run' && lower(run.status) === 'completed') ? body.workflow_runs : null
@@ -1077,25 +1114,36 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
     const trackedBy = verdict.verdict === 'never-succeeded' ? (backlogItems ? openItemsMentioning(backlogItems, file) : null) : undefined
     health.shouldFire.push({ ...verdict, trackedBy, reason: runs ? verdict.reason : `HTTP ${first[index]?.code ?? '?'} 或篩選沒生效` })
   })
+  const pageRuns = (response) => {
+    const body = response?.ok ? parseJson(response) : null
+    return Array.isArray(body?.workflow_runs) && body.workflow_runs.every((run) => run.event === 'pull_request' && lower(run.status) === 'completed') ? body.workflow_runs : null
+  }
   const ciResponse = first[workflowRunFiles.length]
-  const ciBody = ciResponse?.ok ? parseJson(ciResponse) : null
-  const ciRuns = Array.isArray(ciBody?.workflow_runs) && ciBody.workflow_runs.every((run) => run.event === 'pull_request' && lower(run.status) === 'completed') ? ciBody.workflow_runs : null
+  let listed = pageRuns(ciResponse)
+  // 窗以 PR 數定(BL-482 (4)):這一頁滿了、還湊不到 ZERO_CATCH_WINDOW_PRS 個 PR → 讀下一頁(最多 CI_HISTORY_PAGES 頁);下一頁讀不到 = 整份量不到
+  for (let page = 2; listed && listed.length === (page - 1) * 100 && windowByPrs(listed, ZERO_CATCH_WINDOW_PRS + 1).prs <= ZERO_CATCH_WINDOW_PRS && page <= CI_HISTORY_PAGES; page += 1) {
+    const more = pageRuns(githubBatch([`${base}/${encodeURIComponent(ciWorkflowFile)}/runs?event=pull_request&status=completed&per_page=100&page=${page}`])[0])
+    listed = more ? [...listed, ...more] : null
+  }
+  const windowed = listed ? windowByPrs(listed, ZERO_CATCH_WINDOW_PRS) : null
+  const ciRuns = windowed ? windowed.runs : null
   if (!ciRuns) {
     const reason = `讀不到最近的 PR CI(HTTP ${ciResponse?.code ?? '?'} 或篩選沒生效)`
     health.falseReds = { ok: false, reason }
     health.zeroCatch = { ok: false, reason }
+    overlapHistoryError = reason
   } else if (!ciRuns.length) {
     const reason = 'PR CI 查詢回 0 筆 —— 證明不了查詢拿得到資料,不讀成「沒有假紅 / 沒有失敗」'
     health.falseReds = { ok: false, reason }
     health.zeroCatch = { ok: false, reason }
+    overlapHistoryError = reason
   } else {
     const rerunGreen = ciRuns.filter((run) => lower(run.conclusion) === 'success' && Number(run.run_attempt) >= 2)
-    const failed = ciRuns.filter((run) => lower(run.conclusion) === 'failure')
-    const newestGreen = ciRuns.find((run) => lower(run.conclusion) === 'success')
+    // 失敗 + 被取代(取消)的 run 都讀 job 清單(BL-482 (5):取消的 run 裡 job 自己跑完才紅的也是真擋;連帶紅由 stepOutcomes 排除)
+    const failed = ciRuns.filter((run) => ['failure', 'cancelled'].includes(lower(run.conclusion)))
     const paths = [
       ...rerunGreen.map((run) => `repos/${repository}/actions/runs/${run.id}/attempts/${Number(run.run_attempt) - 1}/jobs?per_page=100`),
       ...failed.map((run) => `repos/${repository}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`),
-      ...(newestGreen ? [`repos/${repository}/actions/runs/${newestGreen.id}/jobs?filter=latest&per_page=100`] : []),
       ...scheduleLists.flatMap((entry) => entry.picked?.fetch || []).map((run) => `repos/${repository}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`),
     ]
     const second = readJobPages(paths, githubBatch)
@@ -1118,7 +1166,6 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
     health.falseReds = unreadable
       ? { ok: false, reason: `${unreadable} 次重跑的前一次 job 清單讀不到或不完整` }
       : { ok: true, window: greens, families: groupFalseReds({ attempts, backlogItems }) }
-    const failedRuns = []
     let failedUnreadable = 0
     // 檢查重疊(BL-420)讀同一份 job 清單(job 物件帶 steps),不另寫讀法
     const jobsByRun = new Map()
@@ -1126,21 +1173,30 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
       const jobs = jobsOf(rerunGreen.length + offset, run.id)
       if (!jobs) { failedUnreadable += 1; return }
       jobsByRun.set(String(run.id), jobs)
-      failedRuns.push({ runId: run.id, failedJobs: failedNames(jobs) })
     })
-    const universeJobs = newestGreen ? jobsOf(rerunGreen.length + failed.length, newestGreen.id) : null
-    health.zeroCatch = failedUnreadable || !universeJobs
-      ? { ok: false, reason: failedUnreadable ? `${failedUnreadable} 次失敗的 job 清單讀不到或不完整` : '讀不到最近一次綠的 PR CI 的 job 清單(或最近幾次沒有綠的)' }
-      : { ok: true, window: ciRuns.length, failedRuns: failed.length, candidates: zeroCatchCandidates({ universe: universeJobs.filter((job) => lower(job.conclusion) !== 'skipped').map((job) => job.name), failedRuns }) }
-    let offset = rerunGreen.length + failed.length + (newestGreen ? 1 : 0)
+    const zeroWindow = { window: ciRuns.length, prs: windowed.prs, failedRuns: failed.filter((run) => lower(run.conclusion) === 'failure').length, cancelledRuns: failed.filter((run) => lower(run.conclusion) === 'cancelled').length }
+    if (failedUnreadable) health.zeroCatch = { ok: false, reason: `${failedUnreadable} 次失敗或被取代的 job 清單讀不到或不完整` }
+    else {
+      // 每次 run 依它的 head_sha 讀那一版 ci.yml(BL-482 (1)):先本機 git,沒有再 contents API;讀不到 = 量不到(zeroCatchSteps 回 ok: false)
+      let currentDoc = null
+      try { currentDoc = readWorkflowDoc(ciWorkflowFile) ?? null } catch { currentDoc = null }
+      const shas = [...new Set(failed.map((run) => String(run.head_sha)))]
+      let docsBySha
+      try { docsBySha = readCiDocsAt ? readCiDocsAt(shas) : readCiDocsAtSha({ shas, git, githubBatch, repository, file: ciWorkflowFile }) } catch { docsBySha = new Map() }
+      const verdict = zeroCatchSteps({ runs: failed, jobsByRun, docsBySha, currentDoc, minOpportunities: ZERO_CATCH_MIN_OPPORTUNITIES })
+      health.zeroCatch = verdict.ok ? { ...verdict, ...zeroWindow, minOpportunities: ZERO_CATCH_MIN_OPPORTUNITIES } : { ok: false, reason: verdict.reason }
+    }
+    let offset = rerunGreen.length + failed.length
     const scheduled = scheduleLists.map(({ file, picked }) => {
       if (!picked) return { file, runs: null }
       for (const run of picked.fetch) { const jobs = jobsOf(offset, run.id); offset += 1; if (jobs) jobsByRun.set(String(run.id), jobs) }
       return { file, runs: picked.keep }
     })
-    overlapHistory = { ciRuns, jobsByRun, scheduled }
+    // 重疊讀同一窗(被取代的 run 裡 job 自己跑完才紅的也算一次抓到,判法同 stepOutcomes)
+    if (failedUnreadable) overlapHistoryError = `${failedUnreadable} 次失敗或被取代的 job 清單讀不到或不完整`
+    else overlapHistory = { ciRuns, jobsByRun, scheduled }
   }
-  health.overlap = readOverlap({ zeroCatch: health.zeroCatch, history: overlapHistory, scheduleFiles, ciWorkflowFile, readWorkflowDoc, measure: measureStepOverlap, readRepoText })
+  health.overlap = readOverlap({ historyError: overlapHistoryError, history: overlapHistory, scheduleFiles, ciWorkflowFile, readWorkflowDoc, measure: measureStepOverlap, readRepoText })
   let branchCommits = null
   const log = git(['log', '--format=%s%x1f%b%x1e', 'origin/main..HEAD'])
   if (log?.ok) branchCommits = String(log.stdout).split('\x1e').map((chunk) => chunk.trim()).filter(Boolean).map((chunk) => { const [subject, body] = chunk.split('\x1f'); return { subject, body } })
@@ -1155,6 +1211,8 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   try { health.thresholds = thresholdLedger() } catch (error) { health.thresholds = { state: 'unreadable', reason: error.message } }
   // 只印不擋的三個讀數(BL-337 / BL-350 / BL-341 G-13;不進 findings,見 summarizeAdapterFailures 上方說明)
   if (readAdapterFailures) { try { health.adapterFailures = readAdapterFailures() } catch (error) { health.adapterFailures = { state: 'unreadable', reason: error.message } } }
+  // BL-500:主資料夾落後 origin/main(沒注入 = 用同一個 git 讀,主資料夾 = GOVERNANCE_RELEASE_CONSENT_DIR 指的那份或這一份;只印不擋)
+  try { health.mainFolderLag = readMainFolder ? readMainFolder() : readMainFolderLag({ git, now }) } catch (error) { health.mainFolderLag = { state: 'unreadable', reason: error.message } }
   const tagList = git(['for-each-ref', '--format=%(refname:short)%09%(creatordate:short)', 'refs/tags/v*'])
   const tagDates = tagList?.ok ? parseReleaseTagDates(tagList.stdout) : null
   let components = []
@@ -1184,6 +1242,8 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   health.frozenLists = FROZEN_LIST_FILES.map((file) => { const { base, head, baseState } = listPair(file); return frozenListGrowth({ file, base, head, baseAbsent: baseState === 'absent' }) })
   let ledger = null
   try { ledger = readMergeLedger() } catch { ledger = null }
+  // BL-500:context 成本(合回點紀錄的 contextCost;這一版最後一筆對上一版最後一筆;只印不擋)
+  health.contextCost = contextCostTrend(ledger, version)
   { const { base, head, baseState } = listPair(GOAL_COVERAGE_FILE); health.goalCoverage = goalCoverageHealth({ head, base, baseState, version, ledger }) }
   const headSha = git(['rev-parse', 'HEAD'])
   health.mergePoints = classifyMergePoints(ledger, { version, branchMerges: branchMergeCommits(git, ledger?.trackFrom ?? null), head: headSha?.ok ? headSha.stdout.trim() || null : null })
@@ -1204,7 +1264,7 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   const trackedOf = (key) => health.findings.find((item) => item.key === key)?.trackedBy ?? (Array.isArray(backlogItems) ? [] : null)
   for (const item of health.schedules?.escalated || []) item.trackedBy = trackedOf(`${FINDING_KEY_PREFIX}schedule/${item.file}`)
   for (const item of health.shouldFire || []) if (item.verdict === 'never-succeeded') item.trackedBy = trackedOf(`${FINDING_KEY_PREFIX}never-succeeded/${item.file}`)
-  for (const family of health.falseReds?.families || []) family.trackedBy = trackedOf(`${FINDING_KEY_PREFIX}false-red/${family.job.replace(/\s*\(\d+\/\d+\)$/, '')}`)
+  for (const family of health.falseReds?.families || []) family.trackedBy = trackedOf(`${FINDING_KEY_PREFIX}false-red/${jobFamily(family.job)}`)
   try { health.repositoryIa = readRepositoryIa() } catch (error) { health.repositoryIa = { error: error instanceof Error ? error.message : String(error) } }
   return health
 }
@@ -1318,6 +1378,108 @@ export function formatAdapterFailureLines(log) {
 /** 版號 → 可比的數字陣列(0.1.0-beta.161 → [0,1,0,161])。 */
 const versionKey = (version) => String(version).replace(/^v/, '').split(/[.-]/).map((part) => (/^\d+$/.test(part) ? Number(part) : part)).filter((part) => typeof part === 'number')
 const compareVersions = (a, b) => { const x = versionKey(a); const y = versionKey(b); for (let i = 0; i < Math.max(x.length, y.length); i += 1) { const d = (x[i] ?? -1) - (y[i] ?? -1); if (d) return d } return 0 }
+
+// ── 只印不擋的讀數(續):context 成本、主資料夾落後 origin/main(BL-500)──────────────────────────────────
+// 同上一段:先量、不進 findings(不進合併前停點);讀不到 = 量不到。比上一版漲多少才列候選、候選交誰,判定住
+// packages/design-system/ds-canonical/skills/governance-health/SKILL.md Phase 2「2e」,本檔只算數字。
+
+/** 合回點一筆的 contextCost(寫入者 scripts/tools/agent-token-readback.mjs --record;定義見該檔 summarizeContextCost)→ 印用的讀數。純函式。 */
+function contextReadings(merge) {
+  const cost = merge.contextCost
+  const percent = (part) => (cost.contextTokens ? Math.round((part / cost.contextTokens) * 1000) / 10 : null)
+  return {
+    id: merge.id, version: merge.version, calls: cost.calls,
+    fixedLoadTokens: cost.fixedLoad?.estTokens ?? null, over300kPercent: percent(cost.over300kTokens), subagentPercent: percent(cost.subagentContextTokens),
+    hookChars: cost.hookContext?.chars ?? null, hookP90Ms: cost.hookLatency?.p90Ms ?? null, hookSampled: cost.hookLatency?.calls ?? 0, toolCalls: cost.toolCalls ?? null,
+  }
+}
+
+/**
+ * context 成本趨勢(純函式):這一版(version;沒給 = ledger 裡最新的版)最後一筆有 contextCost 的合回點,對上一版(版號比它小的最新一版)最後一筆。
+ * 沒有 contextCost 的筆略過 —— 0.1.0-beta.163 之前的合回點都沒有這一欄,記成量不到、不當成 0。
+ */
+export function contextCostTrend(ledger, version = null) {
+  if (!ledger || !Array.isArray(ledger.merges)) return { ok: false, reason: `讀不到 ${MERGE_POINT_LEDGER}` }
+  const rows = ledger.merges.filter((merge) => merge?.contextCost && typeof merge.version === 'string')
+  const target = version ?? rows.map((merge) => merge.version).sort(compareVersions).at(-1) ?? null
+  const current = rows.filter((merge) => merge.version === target).at(-1) ?? null
+  const earlier = rows.filter((merge) => target && compareVersions(merge.version, target) < 0)
+  const previousVersion = earlier.map((merge) => merge.version).sort(compareVersions).at(-1) ?? null
+  const previous = earlier.filter((merge) => merge.version === previousVersion).at(-1) ?? null
+  return { ok: true, version: target, current: current ? contextReadings(current) : null, previous: previous ? contextReadings(previous) : null }
+}
+
+export function formatContextCostLines(trend) {
+  if (trend === undefined) return []
+  if (!trend?.ok) return [`   ⚠️ context 成本:量不到(${trend?.reason || '沒有讀回'})`]
+  if (!trend.current) return [`   ⚠️ context 成本:量不到 —— ${trend.version ?? '這一版'} 還沒有記了 contextCost 的合回點(寫入者 agent-token-readback.mjs --record;0.1.0-beta.163 前的紀錄沒有這一欄)`]
+  const { current, previous } = trend
+  const n = (value) => (value === null || value === undefined ? '量不到' : Number(value).toLocaleString('en-US'))
+  const change = (field, unit = '') => {
+    if (!previous || previous[field] === null || current[field] === null) return ''
+    const delta = previous[field] ? Math.round(((current[field] - previous[field]) / previous[field]) * 100) : null
+    return `(上一版 ${n(previous[field])}${unit}${delta === null ? '' : `,${delta >= 0 ? '+' : ''}${delta}%`})`
+  }
+  return [
+    `   ⓘ context 成本(合回點 ${current.id},${current.version};${previous ? `對上一版 ${previous.version} 的 ${previous.id}` : '上一版沒有記 contextCost,比不了'};比上一版漲多少列候選由 /governance-health 判):`,
+    `      固定載入約 ${n(current.fixedLoadTokens)} token${change('fixedLoadTokens')}、超過 30 萬的 context ${n(current.over300kPercent)}%${change('over300kPercent', '%')}、子代理佔 ${n(current.subagentPercent)}%${change('subagentPercent', '%')}、` +
+      `hook 注入 ${n(current.hookChars)} 字${change('hookChars')}、hook 延遲 p90 ${n(current.hookP90Ms)} ms${change('hookP90Ms')}(樣本 ${n(current.hookSampled)} 次 / 工具呼叫 ${n(current.toolCalls)} 次:沒有輸出的 hook 不留紀錄)`,
+  ]
+}
+
+/**
+ * 主資料夾落後 origin/main(純函式)。主資料夾 = session 開在的那一份 checkout(它的 hook 跑的是它自己檢出的程式;2026-12-07–13 舊版入口洪水的根因)。
+ * missing = origin/main 有、主資料夾 HEAD 沒有的 commit(由舊到新,{ sha, at });落後天數 = 最舊那一個到現在幾天。null = 量不到。
+ */
+export function mainFolderLag({ folder = null, head = null, missing = null, originMain = null, via = null, now = new Date() } = {}) {
+  if (!head) return { state: 'unreadable', folder, reason: '讀不到主資料夾 HEAD' }
+  if (!Array.isArray(missing)) return { state: 'unreadable', folder, head, reason: `讀不到 ${head.slice(0, 9)}..origin/main` }
+  if (!missing.length) return { state: 'read', folder, head, originMain, via, behind: 0, days: 0 }
+  const oldestAt = missing[0].at
+  const days = Math.floor(((now.getTime() - Date.parse(oldestAt)) / 86_400_000) * 10) / 10
+  return { state: 'read', folder, head, originMain, via, behind: missing.length, days: Number.isFinite(days) ? days : null, oldestAt }
+}
+
+/**
+ * 從 git 讀主資料夾落後(注入 git 與 env;git(args, cwd?) → { ok, stdout })。主資料夾 = GOVERNANCE_RELEASE_CONSENT_DIR 指向的那一份
+ *(發版同意收據目錄往上兩層是它的 git 目錄,同 release-orchestrator.mjs skillRunGitDirectories);沒設 = 這一份就是主資料夾。
+ * 比的是這一份的 origin/main(release:status 剛讀過的那一份);主資料夾的 HEAD 這裡沒有這個物件時,改用主資料夾自己的 origin/main(via 記下來)。
+ */
+/** session 專案那一份(主資料夾)的 git 目錄:GOVERNANCE_RELEASE_CONSENT_DIR 往上兩層(同 release-orchestrator skillRunGitDirectories);沒設 = null(這一份就是主資料夾)。 */
+export function mainFolderGitDir(env = process.env) {
+  return env.GOVERNANCE_RELEASE_CONSENT_DIR ? resolve(env.GOVERNANCE_RELEASE_CONSENT_DIR, '..', '..') : null
+}
+
+/**
+ * hook 入口出錯 / 降級的紀錄要讀哪一份 git 目錄(BL-500):寫入端 run-provider-hook.mjs recordAdapterFailure 寫在 hook 跑的那一份
+ *(session 專案 = 主資料夾)。release:status 在副本跑時(設了 GOVERNANCE_RELEASE_CONSENT_DIR)讀主資料夾,否則讀這一份 —— 改前副本永遠讀到「沒有紀錄」。
+ */
+export function adapterFailureGitDir(gitCommonDir, env = process.env) {
+  return mainFolderGitDir(env) ?? gitCommonDir
+}
+
+export function readMainFolderLag({ env = process.env, git, now = new Date() }) {
+  const gitDir = mainFolderGitDir(env)
+  const folder = gitDir ? dirname(gitDir) : REPO_ROOT.replace(/\/$/, '')
+  const inMain = (args) => git(gitDir ? ['--git-dir', gitDir, ...args] : args)
+  const headRead = inMain(['rev-parse', 'HEAD'])
+  const head = headRead?.ok ? headRead.stdout.trim() || null : null
+  if (!head) return mainFolderLag({ folder, now })
+  const here = git(['cat-file', '-e', `${head}^{commit}`])?.ok
+  const run = here ? git : inMain
+  const originRead = run(['rev-parse', 'origin/main'])
+  const log = run(['log', '--reverse', '--format=%H%x09%cI', `${head}..origin/main`])
+  const missing = log?.ok ? log.stdout.split('\n').filter(Boolean).map((line) => { const [sha, at] = line.split('\t'); return { sha, at } }) : null
+  return mainFolderLag({ folder, head, missing, originMain: originRead?.ok ? originRead.stdout.trim() : null, via: here ? 'this-checkout' : 'main-folder-origin', now })
+}
+
+export function formatMainFolderLagLines(lag) {
+  if (lag === undefined) return []
+  if (!lag || lag.state !== 'read') return [`   ⚠️ 主資料夾落後 origin/main:量不到(${lag?.reason || '沒有讀回'}${lag?.folder ? `;${lag.folder}` : ''})`]
+  const where = `HEAD ${lag.head.slice(0, 9)}、origin/main ${lag.originMain ? lag.originMain.slice(0, 9) : '量不到'}${lag.via === 'main-folder-origin' ? '(主資料夾自己的 origin/main,可能沒 fetch)' : ''};${lag.folder}`
+  if (!lag.behind) return [`   ⓘ 主資料夾落後 origin/main:0 天(${where})`]
+  return [`   ⚠️ 主資料夾落後 origin/main:${lag.behind} 個 commit,最舊一個 ${lag.days ?? '量不到'} 天前(${lag.oldestAt})—— session 的 hook 跑的是主資料夾檢出的舊程式(${where})`]
+}
 
 /** `git for-each-ref --format=%(refname:short)%09%(creatordate:short) refs/tags/v*` 的輸出 → [{ version, date }](依版號排序)。 */
 export function parseReleaseTagDates(stdout) {
