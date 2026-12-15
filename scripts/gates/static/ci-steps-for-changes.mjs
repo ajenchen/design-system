@@ -1240,10 +1240,23 @@ export function runUnits(units, { logDir, root = ROOT, baseEnv = process.env, pr
   results.changedMidRun = changedMidRun
   return results
 }
-/** 這次驗的內容(HEAD + 追蹤檔未提交改動的全文雜湊);runUnits 的 fingerprint 預設 */
-export function treeFingerprint(root = ROOT) {
+/**
+ * 這次驗的內容:HEAD + 追蹤檔未提交改動 + 沒被忽略的未追蹤檔(路徑與內容)的雜湊;runUnits 的 fingerprint 預設。
+ * 未追蹤檔也算(0.1.0-beta.167 placement 規格核對 N2):收據跑的期間新建 / 改 / 刪一個沒進 git 的檔,驗的也不是同一份內容;
+ * .gitignore 忽略的(tmp/、node_modules、storybook-static…)不算 —— 檢查自己的產物住那裡。exclude = 不算的資料夾(--log-dir 在工作樹裡時)。
+ * 檢查在工作樹留下沒被忽略的檔本身就是污染(同 hook 測試的 fixture 污染偵測),停下來指名正是要的。
+ */
+export function treeFingerprint(root = ROOT, { exclude = [] } = {}) {
   const run = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 30 })
-  return `${run(['rev-parse', 'HEAD']).trim()} ${createHash('sha256').update(run(['diff', 'HEAD', '--binary'])).digest('hex')}`
+  const hash = createHash('sha256').update(run(['diff', 'HEAD', '--binary']))
+  const skip = exclude.map((d) => `${relative(root, resolve(root, d)).replace(/\/+$/, '')}/`).filter((d) => !d.startsWith('..'))
+  for (const f of run(['ls-files', '--others', '--exclude-standard', '-z']).split('\0').filter(Boolean).sort()) {
+    if (skip.some((d) => f.startsWith(d))) continue
+    let body = ''
+    try { body = createHash('sha256').update(readFileSync(join(root, f))).digest('hex') } catch { body = 'unreadable' }
+    hash.update(`\0untracked ${f} ${body}`)
+  }
+  return `${run(['rev-parse', 'HEAD']).trim()} ${hash.digest('hex')}`
 }
 
 /** 本機檢查收據的工具名(scripts/schemas/shared-drafts.schema.json $defs/localChecks 的 tool 欄 const;兩邊同一字串) */
@@ -1405,10 +1418,10 @@ if (isDirectRun(import.meta.url)) {
     const prep = [...new Set(units.filter((u) => !u.skip).flatMap((u) => u.prep))]
     if (prep.length) console.log(`前置(這個執行器不跑,要先做過、而且做完之後沒再改檔):${prep.join(' / ')}`)
     if (!units.length) console.log('  (0 步 —— 沒有東西可跑;確認 --files / --base / --job。0 步不代表 CI 不會跑任何東西)')
-    const results = runUnits(units, { logDir, fingerprint: () => treeFingerprint(ROOT) })
+    const results = runUnits(units, { logDir, fingerprint: () => treeFingerprint(ROOT, { exclude: [logDir] }) })
     const { lines, exitCode } = runSummary(results)
     for (const line of lines) console.log(line)
-    if (results.changedMidRun) console.log(`  現在的 HEAD ${git('rev-parse', 'HEAD').trim()};追蹤檔未提交改動:${git('status', '--porcelain', '--untracked-files=no').trim().split('\n').filter(Boolean).join('、') || '(無 —— 換了 commit)'}`)
+    if (results.changedMidRun) console.log(`  現在的 HEAD ${git('rev-parse', 'HEAD').trim()};未提交改動與沒被忽略的未追蹤檔:${git('status', '--porcelain').trim().split('\n').filter(Boolean).join('、') || '(無 —— 換了 commit)'}`)
     const receiptPath = argValue('--receipt')
     if (receiptPath) {
       const full = (ref) => git('rev-parse', '--verify', `${ref}^{commit}`).trim()

@@ -301,6 +301,30 @@ try {
     assert.equal(runSummary(still).exitCode, 0)
     assert.match(treeFingerprint(ROOT), /^[0-9a-f]{40} [0-9a-f]{64}$/, '量具拿得到資料:真的讀到 HEAD 與未提交改動的雜湊')
   })
+  // 規格核對 N2(0.1.0-beta.167):沒被忽略的未追蹤檔也算內容;.gitignore 忽略的、--log-dir 在工作樹裡的不算(兩面,在暫存 repo 裡造)
+  check('treeFingerprint:新建 / 改 / 刪沒被忽略的未追蹤檔 → 變;忽略的檔、--log-dir 底下 → 不變', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'fp-'))
+    try {
+      const g = (...a) => { const r = spawnSync('git', a, { cwd: repo, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout }
+      g('init', '-q'); g('config', 'user.email', 'probe@example.invalid'); g('config', 'user.name', 'probe')
+      writeFileSync(join(repo, '.gitignore'), 'ignored/\n'); writeFileSync(join(repo, 'a.txt'), 'a\n')
+      g('add', '.'); g('commit', '-qm', 'base')
+      const base = treeFingerprint(repo)
+      writeFileSync(join(repo, 'new.mjs'), 'x\n')
+      const withNew = treeFingerprint(repo)
+      assert.notEqual(withNew, base, '新建沒被忽略的未追蹤檔 → 變')
+      writeFileSync(join(repo, 'new.mjs'), 'y\n')
+      assert.notEqual(treeFingerprint(repo), withNew, '改未追蹤檔的內容 → 變')
+      rmSync(join(repo, 'new.mjs'))
+      assert.equal(treeFingerprint(repo), base, '刪掉 → 回到原值')
+      spawnSync('mkdir', ['-p', join(repo, 'ignored'), join(repo, 'logs')])
+      writeFileSync(join(repo, 'ignored', 'out.json'), '{}\n')
+      assert.equal(treeFingerprint(repo), base, '.gitignore 忽略的 → 不變')
+      writeFileSync(join(repo, 'logs', '001.log'), 'OK\n')
+      assert.equal(treeFingerprint(repo, { exclude: [join(repo, 'logs')] }), base, '--log-dir 在工作樹裡 → 不變')
+      assert.notEqual(treeFingerprint(repo), base, '對照組:不排除 logs/ → 變(排除真的有作用)')
+    } finally { rmSync(repo, { recursive: true, force: true }) }
+  })
   // BL-385(2):收據形狀 = 共用檔草稿 schema 的 $defs/localChecks(生產端與 merge-point 讀的是同一份形狀)
   check('收據:同一批結果 → fails / ok / skipped 與摘要一致,失敗與略過逐步列名;形狀過草稿 schema 的 localChecks', () => {
     const sha = 'a'.repeat(40)
