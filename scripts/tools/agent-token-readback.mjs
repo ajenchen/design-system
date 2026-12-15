@@ -158,6 +158,15 @@ const TOKENS_PER_CJK_CHAR = 1.461
 const TOKENS_PER_OTHER_CHAR = 0.461
 const percentile = (sorted, p) => (sorted.length ? sorted[Math.max(0, Math.ceil(p * sorted.length) - 1)] : null)
 const latencyOf = (values) => { const sorted = [...values].sort((a, b) => a - b); return { calls: sorted.length, p50Ms: percentile(sorted, 0.5), p90Ms: percentile(sorted, 0.9) } }
+/**
+ * 寫進追蹤檔(ledger.json)的路徑不帶本機家目錄:家目錄那一段換成 ~(公開 repo 的追蹤檔不准寫家目錄絕對路徑 ——
+ * packages/design-system/ds-canonical/references/repository-hygiene-policy.json developerHomePaths,R10)。
+ * 錨:0.1.0-beta.165 合回點 165-mp1 的 contextCost.fixedLoad.files 照對話紀錄原樣寫了 5 條 /Users/<帳號>/… → R10 紅。
+ */
+export function homeAgnosticPath(file) {
+  return String(file).replace(/^(?:\/(?:Users|home)\/[^/]+|[A-Za-z]:[\\/]+Users[\\/]+[^\\/]+)(?=[\\/]|$)/, '~')
+}
+
 export function summarizeContextCost(parts) {
   const rows = (parts || []).filter((part) => part?.contextParts)
   if (!rows.length) return null
@@ -195,7 +204,7 @@ export function summarizeContextCost(parts) {
   if (!calls) return null
   const estimate = (value) => (value ? (value.chars - value.cjk) * TOKENS_PER_OTHER_CHAR + value.cjk * TOKENS_PER_CJK_CHAR : 0)
   const fixedLoad = latest.instructions ? {
-    at: latest.instructions.at, files: latest.instructions.files ?? [],
+    at: latest.instructions.at, files: (latest.instructions.files ?? []).map(homeAgnosticPath),
     instructionsChars: latest.instructions.chars, instructionsCjk: latest.instructions.cjk,
     skillListingChars: latest.skills?.chars ?? null, skillListingCjk: latest.skills?.cjk ?? null,
     estTokens: Math.round(estimate(latest.instructions) + estimate(latest.skills)),

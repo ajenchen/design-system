@@ -10,7 +10,7 @@ import test from 'node:test'
 import {
   buildMergeEntry, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, parseBudgetLine, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
   backlogIdsOf, capsProblems, mergeStops, summarizeStops,
-  CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, summarizeContextCost,
+  CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, summarizeContextCost,
 } from '../../tools/agent-token-readback.mjs'
 
 const usageLine = (id, at, usage, extra = {}) => JSON.stringify({
@@ -378,4 +378,19 @@ test('BL-500 fork 去重:父代理已算過的 hook 紀錄(同一個 uuid)不重
   const fork = createUsageAccumulator({ claimed })
   for (const line of [...lines, att({ type: 'hook_additional_context', hookEvent: 'PreToolUse', toolUseID: 'toolu_b', content: ['de'] }, '2026-12-14T01:01:00.000Z', 'own')]) fork.add(parseTranscriptLine(line))
   assert.deepEqual(fork.result().contextParts.hooks.map((hook) => hook.injected), [2], '抄來的那筆跳過,只算自己的')
+})
+
+test('homeAgnosticPath:寫進 ledger 的固定載入檔案路徑不帶家目錄(R10);repo 相對路徑與 ~ 開頭原樣', () => {
+  assert.equal(homeAgnosticPath('/Users/alice/proj/AGENTS.md'), '~/proj/AGENTS.md')
+  assert.equal(homeAgnosticPath('/home/alice/.claude/projects/x/memory/MEMORY.md'), '~/.claude/projects/x/memory/MEMORY.md')
+  assert.equal(homeAgnosticPath('C:\\Users\\alice\\proj\\CLAUDE.md'), '~\\proj\\CLAUDE.md')
+  assert.equal(homeAgnosticPath('AGENTS.md'), 'AGENTS.md')
+  assert.equal(homeAgnosticPath('~/x/CLAUDE.md'), '~/x/CLAUDE.md')
+  const main = createUsageAccumulator()
+  for (const line of [
+    att({ type: 'instructions', files: [{ path: '/Users/alice/p/CLAUDE.md', content: 'x'.repeat(10) }] }, '2026-12-15T00:00:00.000Z', 'i1'),
+    toolUse('m1', '2026-12-15T00:01:00.000Z', [0, 1, 100, 0], ['toolu_a']),
+  ]) main.add(parseTranscriptLine(line))
+  const cost = summarizeContextCost([{ contextParts: main.result().contextParts, isSubagent: false }])
+  assert.deepEqual(cost?.fixedLoad?.files, ['~/p/CLAUDE.md'], 'summarizeContextCost 寫出的檔案清單已換掉家目錄')
 })
