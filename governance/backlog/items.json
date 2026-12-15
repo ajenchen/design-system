@@ -9693,7 +9693,8 @@
         "src 包(wp/src):scripts/backlog.mjs quoteCoverageProblems / splitSentences / --scaffold / --brief(任何一類都印得出)+ split 分段 + selftest;infra/governance/schemas/backlog.schema.json quoteCoverage / coveragePart;governance/backlog/README.md 第 11 條;packages/design-system/ds-canonical/rules/work-process.md v10 第 1、2 點;governance/planning/2026-12-07-work-process-evidence-v10.md;ensure-canonical SKILL Phase 0 原話為準",
         "tmp/wip-2026-11-25-backup/notes/b161/reports/src-review.md(Fable 規格核對)必修 2:覆蓋表 5 列只蓋到一句的一部分、剩下的沒有去處(BL-313 #1 掉的正是「確保SSOT」);必修 4:「原話進正本」這一站沒有機械面",
         "0.1.0-beta.162 bl341fix 291fa712:逐句表落地處行號對正 3 處(README.md:28 → :29、scripts/backlog.mjs:175 → :146、ensure-canonical/SKILL.md:46 → :47;規格核對 review-bl341 N17);缺口 G-03(逐句表合回後沒翻)由 BL-341 bl341fix 翻列補上、已從 goal-coverage.json 刪除",
-        "2026-12-15 166 協調者逐則查 B166-SESSION-BRIEF.md「user 原話(逐字，持續有效)」五則在正本的位置:「確保待辦和版本內容整理乾淨」在 BL-537 source、「我只需要測試一般沒有限制的環境…」在 BL-541 source、「167的問題在167那邊研究查證…」在 BL-507 evidence(engineering 不收 source)、「我們就是beta幹嘛去維護舊的？…」在 BL-525 source;「你現在只要跟我確認165該確認的東西就好…」0 筆 → 補登 BL-540 source[1](對話紀錄 ad410fb7 2026-12-15T01:29:56Z 逐字取得);「確保在產出品質如期完整完美為前提之下…且最有效率」與目標原句(BL-313 source[0])同一件事,不另登"
+        "2026-12-15 166 協調者逐則查 B166-SESSION-BRIEF.md「user 原話(逐字，持續有效)」五則在正本的位置:「確保待辦和版本內容整理乾淨」在 BL-537 source、「我只需要測試一般沒有限制的環境…」在 BL-541 source、「167的問題在167那邊研究查證…」在 BL-507 evidence(engineering 不收 source)、「我們就是beta幹嘛去維護舊的？…」在 BL-525 source;「你現在只要跟我確認165該確認的東西就好…」0 筆 → 補登 BL-540 source[1](對話紀錄 ad410fb7 2026-12-15T01:29:56Z 逐字取得);「確保在產出品質如期完整完美為前提之下…且最有效率」與目標原句(BL-313 source[0])同一件事,不另登",
+        "2026-12-15 同族再犯(AI 轉述原話失真,這次在標題 / 建議 / 覆蓋表理由,不在 source):BL-540 舊標題與 suggestion 1 把 user 原話改寫成「成品頁只列當版」,與該項 source[0] 第一句直接矛盾,user 糾正見 BL-540 source[2]。本項剩下的 (1) 原話進正本機械面,範圍要含「AI 寫的標題 / 建議 / 覆蓋表理由與它引的原話不得相反」這一面(至少:覆蓋表每列理由逐字引一段原話,規格核對逐列對原話判,不對摘要判)。"
       ],
       "verifiedAt": "375164f8",
       "quoteCoverage": [
@@ -20436,8 +20437,8 @@
       },
       "order": 83,
       "orderReason": "排 0.1.0-beta.166(檢查的檢查整包;表格版改為 167)。原因:你 2026-12-15 問「我一開始明明就是問你165出檢視頁之後有哪些要我決策過目，結果你列167的東西出來是什麼意思？」:165 的成品頁把 167 的 BL-507 混進「要你決定」",
-      "title": "發版前成品頁的「要你決定」算的是整份待辦正本的待決題、不限這一版的改動:165 的頁因此混進 167 的 BL-507;consentReviewCoverage 註解自己寫明這是「AI 推導」、比 user 原話嚴;協調者照搬給 user 時沒先篩,也沒照 feedback_propose_discipline.md Sub-rule 7 逐項寫出它改了 165 哪一條 UI/UX 規格的 檔:行",
-      "suggestion": "1. 「要你決定」只收這一版改動碰到的項目,或把每個題目標上目標版本、這一版的頁只列本版的(scripts/tools/release-orchestrator.mjs consentReviewCoverage 與檢視頁同一支算法一起改)。2. 協調者轉述成品頁給 user 之前,逐項過 Sub-rule 7 的篩選(packages/design-system/ds-canonical/skills/propose-options/SKILL.md「給 user 的決策頁:開新頁,只放「要你決定」與「要你看」」):每項先寫出它改的 UI/UX 規格 檔:行,寫不出就 AI 自查、不放上頁。3. 對照組:拿 165 的資料(base 17543fe9、head cfa51434)重跑一次,改前要算出 BL-507(紅),改後不能再出現(綠);兩面都要實跑。",
+      "title": "user 問「這一版有哪些要我決策過目」,回答卻列了別版的題目:165 出檢視頁後 user 問 165 有哪些要決策過目,協調者把成品頁「要你決定」裡 167 的 BL-507 一起照搬給 user —— 答非所問(user 原話:root cause 是聽不懂人話);成品頁的題目沒有標目標版本,協調者轉述前也沒先篩、沒照 feedback_propose_discipline.md Sub-rule 7 逐項寫出它改了 165 哪一條 UI/UX 規格的 檔:行",
+      "suggestion": "1. 回答 user「X 版有哪些要我確認 / 決策」時只答 X 版的題目,不夾其他版的(user 2026-12-15:「我要你給我當版的內容你他媽就給我當版的內容不要給我其他版的」);為此成品頁 / 檢視頁的每一題標上目標版本,協調者轉述時照版本篩。user 沒有規定成品頁只能放當版的內容(同日原話:「我他媽沒有說成品頁只能放當版的內容」)—— 不得把這項做成「成品頁只列本版」。2. 協調者轉述成品頁給 user 之前,逐項過 Sub-rule 7 的篩選(packages/design-system/ds-canonical/skills/propose-options/SKILL.md「給 user 的決策頁:開新頁,只放「要你決定」與「要你看」」):每項先寫出它改的 UI/UX 規格 檔:行,寫不出就 AI 自查、不放上頁。3. scripts/tools/release-orchestrator.mjs consentReviewCoverage 的待決題範圍是整份待辦正本(evidence[0]:註解自己寫明是 AI 推導、比 user 原話嚴):另一版的待決題會不會讓這一版的同意失效,屬發版閘工程判斷 —— 依「同意綁 user 看過的產品內容」(AGENTS.md「# Git / release canonical」1.5)與 BL-507 那句「167的問題在167那邊研究查證並最佳化到極致再來問我」自行定案並寫理由,不得寫成 user 要求。4. 對照組:拿 165 的資料(base 17543fe9、head cfa51434)重跑,改前 165 的「要你決定」答案裡有 167 的 BL-507(紅),改後 165 的答案不含它、BL-507 標成 167(綠);兩面都要實跑。",
       "source": [
         {
           "date": "2026-12-15",
@@ -20448,26 +20449,62 @@
           "date": "2026-12-15",
           "quote": "你現在只要跟我確認165該確認的東西就好，你是白痴不知道當務之急嗎",
           "ref": "DS 0.1.0-beta.165 協調者 session ad410fb7(2026-12-15 09:29 台灣時間;同一則訊息另三行是 165 表格問句與 BL-507 那句「167的問題在167那邊研究查證並最佳化到極致再來問我」)"
+        },
+        {
+          "date": "2026-12-15",
+          "quote": "我覺得你他媽又曲解我的原話了，又去脈絡了\n我他媽沒有說成品頁只能放當版的內容\n\n我的意思是我要你給我當版的內容你他媽就給我當版的內容不要給我其他版的\nroot cause 是你聽不懂人話，你有懂嗎？\n\n你是不是邏輯不好？",
+          "ref": "DS 0.1.0-beta.166 協調者 session ad1ba21e(2026-12-15T06:35:41.767Z,user 訊息逐字;糾正協調者把 source[1] 寫成「成品頁只列當版的題目」)"
         }
       ],
       "evidence": [
         "2026-12-15 scripts/tools/release-orchestrator.mjs:114 consentReviewCoverage 的註解自己寫明「比 user 原話(只講圖)嚴 —— AI 推導,不是 user 原話;理由:成品頁本來就把待決題一起放上去給 user 答」;判定本體在 :118;待決題範圍是整份待辦正本(askUser / user-decision),不限這一版改到的項目",
         "2026-12-15 協調者回報:165 的成品頁「要你決定」混進 167 的 BL-507(表格第 2 步選 A 還是 B),協調者照搬給 user,沒先篩,也沒照 governance/memory/feedback_propose_discipline.md:71 Sub-rule 7(規則本體 propose-options/SKILL.md:165)逐項寫出它改了 165 哪一條 UI/UX 規格 檔:行",
         "found-by/user-followup",
-        "2026-12-15 166 協調者從對話紀錄(ad410fb7 2026-12-15T01:29:56Z)補登 source[1]:這一句原本只寫在交接檔 B166-SESSION-BRIEF.md,正本 0 筆"
+        "2026-12-15 166 協調者從對話紀錄(ad410fb7 2026-12-15T01:29:56Z)補登 source[1]:這一句原本只寫在交接檔 B166-SESSION-BRIEF.md,正本 0 筆",
+        "2026-12-15 撤回:本項舊標題「…算的是整份待辦正本的待決題、不限這一版的改動」與舊 suggestion 1「「要你決定」只收這一版改動碰到的項目,或…這一版的頁只列本版的」把 user 原話改寫成「成品頁只列當版」,與 source[0] 第一句「不是說現在不能拿167要決策的問題來問我」直接矛盾;166 協調者同日又照這個曲解把 source[1] 對到 suggestion 1(覆蓋表理由「「要你決定」只收這一版改動碰到的項目」),並在回覆寫「成品頁只列當版的題目」。user 糾正原話見 source[2]。違反 propose-options SKILL「引原話或規格行當依據前,先比原題與所在段落」與 M36(a)。"
       ],
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "追根究底的問題不是說現在不能拿167要決策的問題來問我，重點是我一開始明明就是問你165出檢視頁之後有哪些要我決策過目，結果你列167的東西出來是什麼意思？",
           "state": "open",
-          "reason": "本項 suggestion 1、2、3"
+          "reason": "本項 suggestion 1(問哪一版答哪一版、題目標版本、轉述照版本篩)、2(轉述前逐項篩)、4(對照組);原話第一句「不是說現在不能拿167要決策的問題來問我」→ 不得做成禁止放別版的題目"
         },
         {
           "source": 1,
           "sentence": "你現在只要跟我確認165該確認的東西就好，你是白痴不知道當務之急嗎",
           "state": "open",
-          "reason": "本項 suggestion 1(「要你決定」只收這一版改動碰到的項目)、2(轉述前逐項篩)"
+          "reason": "本項 suggestion 1、2:問的是 165 就只確認 165 的"
+        },
+        {
+          "source": 2,
+          "sentence": "我覺得你他媽又曲解我的原話了，又去脈絡了",
+          "state": "open",
+          "reason": "本項 evidenceAdd 2026-12-15 撤回紀錄;同族根因(AI 轉述原話失真)在 BL-314"
+        },
+        {
+          "source": 2,
+          "sentence": "我他媽沒有說成品頁只能放當版的內容",
+          "state": "open",
+          "reason": "本項 suggestion 1 末句(不得做成「成品頁只列本版」);舊標題與舊 suggestion 1 已撤回"
+        },
+        {
+          "source": 2,
+          "sentence": "我的意思是我要你給我當版的內容你他媽就給我當版的內容不要給我其他版的",
+          "state": "open",
+          "reason": "本項 suggestion 1"
+        },
+        {
+          "source": 2,
+          "sentence": "root cause 是你聽不懂人話，你有懂嗎？",
+          "state": "open",
+          "reason": "本項標題(答非所問);suggestion 1、2"
+        },
+        {
+          "source": 2,
+          "sentence": "你是不是邏輯不好？",
+          "state": "open",
+          "reason": "問句,協調者當場回答(摘要與 source[0] 第一句直接矛盾、沒拿摘要回頭對原話);同族根因在 BL-314"
         }
       ],
       "verifiedAt": "375164f8"
