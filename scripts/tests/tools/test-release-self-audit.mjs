@@ -114,7 +114,7 @@ for (const [label, sentence, expected] of SYNTHETIC) {
 }
 
 // BL-539 A(2026-12-15,收窄):四次誤擋的原句(逐字,取自各 session 對話紀錄 M12 擋下前那一段)→ 不算在要;
-// 同期兩次真請求(逐字)→ 照算;合成反例(單獨「最快」、撤回後又重新請)→ 照算。突變複本拿掉收窄那一行 → 誤擋原句全部改判成在要。
+// 同期兩次真請求(逐字)→ 照算;合成反例(單獨「最快」、撤回後又重新請)→ 照算。對照組(規則開關 narrowing: false)拿掉收窄那一行 → 誤擋原句全部改判成在要。
 const BL539_MISFIRES = [
   ['ad1ba21e 2026-12-15T06:21:59Z 協調者描述歷史被擋', '查出來，那 4 次擋下都是真的太早請你說「發版」，正確的修法是撤回那句話，量具卻把撤回記成「只改說法」，所以是量具算錯。'],
   ['9a278495 2026-12-14T05:56:15Z 撤回前一則被擋', '停點紀錄要求先跑過發版前的自我稽核、零未解，才能請你說「發版」。所以上一則請你回「發版」先不算。'],
@@ -235,41 +235,22 @@ for (const [when, input] of BL539_REAL_ASKS) {
   check(`BL-539 真請求照算:${when}`, () => assert.equal(detectConsentRequest(input, policy).asking, true, JSON.stringify(input)))
 }
 {
+  // 對照組(M32:弄壞一次要紅)改傳 detectConsentRequest 的規則開關取得「拿掉那條規則」的行為,不再改壞原始碼複本再動態載入(harness 來源清單禁止)。
+  // narrowing: false = 拿掉收窄那一行;directModifier: false = BL-539 必修「直接修飾」兩條一起拿掉(本檔的估計直接修飾請求 +
+  // hooks/lib/request-exclusion.mjs 的排除詞緊貼請求),退回第一版「子句 / 整句任何位置有就放行」。
+  // 2026-12-15(BL-NEW-2,0.1.0-beta.167):「排除詞緊貼請求」那一行搬到 hooks/lib/request-exclusion.mjs(M13 共用);同一個開關兩份一起關。
   const source = readFileSync(new URL('../../tools/release-self-audit.mjs', import.meta.url), 'utf8')
-  const narrowingLine = /^ {4}if \(narrowHeadExcludes\(headClause\(before\)\) \|\| estimateFramesRequest\(blankedBefore\) \|\| NARROW_AFTER_EXCLUDE\.test\(after\)\) continue {2}\/\/ BL-539 A narrowing\n/m
-  // BL-539 必修那兩行(排除詞之後轉回請求 / 估計直接修飾請求):拿掉 = 退回第一版「子句 / 整句任何位置有就放行」
-  const directLines = /^ {2}if \(.+\) return false {2}\/\/ BL-539 必修:.*\n/gm
-  check('BL-539 突變:收窄那一行在正本裡剛好一次', () => assert.equal((source.match(new RegExp(narrowingLine.source, 'gm')) || []).length, 1))
-  // 2026-12-15(BL-NEW-2,0.1.0-beta.167):「排除詞緊貼請求」那一行搬到 hooks/lib/request-exclusion.mjs(M13 共用);兩份各一行,突變兩份一起拿。
-  const exclusionUrl = new URL('../../../packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs', import.meta.url)
-  const exclusionSource = readFileSync(exclusionUrl, 'utf8')
-  check('BL-539 突變:必修那兩行(直接修飾)在正本裡剛好兩行(release-self-audit.mjs 一行 + request-exclusion.mjs 一行)', () => {
-    assert.equal((source.match(directLines) || []).length, 1)
-    assert.equal((exclusionSource.match(directLines) || []).length, 1)
-  })
-  const libUrl = new URL('../../lib/', import.meta.url).href
-  const toolsUrl = new URL('../../tools/', import.meta.url).href
   const exclusionImport = "from '../../packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs'"
   check('BL-539 突變:release-self-audit.mjs 從 hooks/lib 匯入共用判法', () => assert.equal(source.split(exclusionImport).length, 2))
-  const relink = (text, exclusionHref = exclusionUrl.href) => text.replaceAll(exclusionImport, `from '${exclusionHref}'`)
-    .replaceAll("from '../lib/", `from '${libUrl}`).replaceAll("from './", `from '${toolsUrl}`)
-  const dir = mkdtempSync(join(tmpdir(), 'bl539-narrow-mutant-'))
-  try {
-    writeFileSync(join(dir, 'release-self-audit.mjs'), relink(source.replace(narrowingLine, '')))
-    writeFileSync(join(dir, 'request-exclusion-direct.mjs'), exclusionSource.replace(directLines, ''))
-    writeFileSync(join(dir, 'release-self-audit-direct.mjs'), relink(source.replace(directLines, ''), new URL(`file://${join(dir, 'request-exclusion-direct.mjs')}`).href))
-    const { detectConsentRequest: mutantDetect } = await import(new URL(`file://${join(dir, 'release-self-audit.mjs')}`).href)
-    for (const [when, sentence] of BL539_MISFIRES) check(`BL-539 突變:拿掉收窄 → 誤擋原句又被判成在要(對照組):${when}`, () => assert.equal(mutantDetect({ reply: sentence }, policy).asking, true))
-    for (const [when, input] of BL539_REAL_ASKS) check(`BL-539 突變:真請求兩邊都算:${when}`, () => assert.equal(mutantDetect(input, policy).asking, true))
-    const { detectConsentRequest: directMutant } = await import(new URL(`file://${join(dir, 'release-self-audit-direct.mjs')}`).href)
-    for (const [label, sentence] of BL539_REVIEW_ASKS) check(`BL-539 必修突變:拿掉「直接修飾」→ 規格核對反例又被放過(對照組):${label}`, () => assert.equal(directMutant({ reply: sentence }, policy).asking, false))
-    for (const [when, sentence] of BL539_MISFIRES) check(`BL-539 必修突變:誤擋原句兩邊都不算:${when}`, () => assert.equal(directMutant({ reply: sentence }, policy).asking, false))
-    for (const [label, sentence] of BL539_DEFERRAL_ASKS) check(`BL-539 必修同族突變:拿掉「直接修飾」→ HEAD_EXCLUDE 又放過(對照組):${label}`, () => assert.equal(directMutant({ reply: sentence }, policy).asking, false))
-    for (const [label, sentence] of BL539_DEFERRAL_KEEP) check(`BL-539 必修同族突變:維持不算的兩邊都不算:${label}`, () => assert.equal(directMutant({ reply: sentence }, policy).asking, false))
-    for (const [label, sentence] of BL539_REVIEW2_ASKS) check(`BL-539 必修再驗突變:拿掉「緊貼請求」→ 再驗反例又被放過(對照組):${label}`, () => assert.equal(directMutant({ reply: sentence }, policy).asking, false))
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
+  const mutantDetect = (input) => detectConsentRequest(input, policy, { narrowing: false })
+  for (const [when, sentence] of BL539_MISFIRES) check(`BL-539 突變:拿掉收窄 → 誤擋原句又被判成在要(對照組):${when}`, () => assert.equal(mutantDetect({ reply: sentence }).asking, true))
+  for (const [when, input] of BL539_REAL_ASKS) check(`BL-539 突變:真請求兩邊都算:${when}`, () => assert.equal(mutantDetect(input).asking, true))
+  const directMutant = (input) => detectConsentRequest(input, policy, { directModifier: false })
+  for (const [label, sentence] of BL539_REVIEW_ASKS) check(`BL-539 必修突變:拿掉「直接修飾」→ 規格核對反例又被放過(對照組):${label}`, () => assert.equal(directMutant({ reply: sentence }).asking, false))
+  for (const [when, sentence] of BL539_MISFIRES) check(`BL-539 必修突變:誤擋原句兩邊都不算:${when}`, () => assert.equal(directMutant({ reply: sentence }).asking, false))
+  for (const [label, sentence] of BL539_DEFERRAL_ASKS) check(`BL-539 必修同族突變:拿掉「直接修飾」→ HEAD_EXCLUDE 又放過(對照組):${label}`, () => assert.equal(directMutant({ reply: sentence }).asking, false))
+  for (const [label, sentence] of BL539_DEFERRAL_KEEP) check(`BL-539 必修同族突變:維持不算的兩邊都不算:${label}`, () => assert.equal(directMutant({ reply: sentence }).asking, false))
+  for (const [label, sentence] of BL539_REVIEW2_ASKS) check(`BL-539 必修再驗突變:拿掉「緊貼請求」→ 再驗反例又被放過(對照組):${label}`, () => assert.equal(directMutant({ reply: sentence }).asking, false))
 }
 
 // 送到 user 面前的其他管道:推播、AskUserQuestion 題目、選項 label。

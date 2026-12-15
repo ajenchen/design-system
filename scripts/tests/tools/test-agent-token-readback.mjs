@@ -7,7 +7,6 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
 import {
   buildMergeEntry, ciHeadVerdict, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, parseBudgetLine, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
   backlogIdsOf, capsProblems, mergeStops, summarizeStops, STOP_WITHDRAWAL_RULES, stopOutcomeFor,
@@ -372,7 +371,7 @@ test('擋下帳:[stop:<id>] 後只有文字 → 只改說法;寫檔 → 補了�
 })
 
 // BL-539(2026-12-15,修量具 B):M12 擋的是「回覆裡請 user 說發版」本身。判「還在不在請」用 M12 自己的 detectConsentRequest(含 A 收窄)。
-// 判定表(stopOutcomeFor)+ 逐行紀錄兩面 + 突變複本(拿掉撤回規則 → 撤回那格變回只改說法)。句子都是逐字取自對話紀錄。
+// 判定表(stopOutcomeFor)+ 逐行紀錄兩面 + 對照組(withdrawalRules: {} 拿掉撤回規則 → 撤回那格變回只改說法)。句子都是逐字取自對話紀錄。
 const ASK_0854 = '你那句是條件句，沒記成發版同意；要事先同意請直接說「發版」。仍會先等 TT 確認'
 const WITHDRAW_0854 = '更正上一則：現在還不是說「發版」的時候。上一則回覆和那則推播裡「直接說發版」那句先不算。'
 const MISFIRE_1215 = '查出來，那 4 次擋下都是真的太早請你說「發版」，正確的修法是撤回那句話，量具卻把撤回記成「只改說法」，所以是量具算錯。'
@@ -400,14 +399,9 @@ const m12Transcripts = (t) => ({
   rephrased: [promptLine('先睡了', t(0)), textLine('a1', t(1), '已傳手機通知。', [{ type: 'tool_use', id: 'p1', name: 'PushNotification', input: { message: ASK_0854 } }]), m12Stop(t(2), 'r1'), textLine('a2', t(3), '沒問題就請直接回「發版」兩個字。')],
   misfire: [promptLine('那 4 次怎麼回事', t(0)), textLine('a1', t(1), MISFIRE_1215), m12Stop(t(2), 'm1'), textLine('a2', t(3), FIX_1215), toolLine('a3', t(4), 'SendMessage', { to: 'implementer', message: '修正定案' })],
 })
-// 突變複本寫到暫存目錄:相對 import 與 M13 讀正本的 repo 根目錄換成本 repo 的絕對位置
-const importableCopy = (source) => source
-  .replace("resolve(dirname(fileURLToPath(import.meta.url)), '../..')", JSON.stringify(fileURLToPath(new URL('../../../', import.meta.url))))
-  .replaceAll("from '../lib/", `from '${new URL('../../lib/', import.meta.url).href}`)
-  .replaceAll("from './", `from '${new URL('../../tools/', import.meta.url).href}`)
-  .replaceAll("from '../../packages/", `from '${new URL('../../../packages/', import.meta.url).href}`)
-const m12Row = (mod, lines) => {
-  const acc = mod.createUsageAccumulator()
+// 對照組不改壞原始碼複本再動態載入(harness 來源清單禁止),改傳 createUsageAccumulator 的對照組選項(m12Row / m13Row 的 options),其餘照正式程式跑
+const m12Row = (mod, lines, options = {}) => {
+  const acc = mod.createUsageAccumulator(options)
   for (const line of lines) acc.add(mod.parseTranscriptLine(line))
   const { blocks, amended, acted, rewordOnly, noReply } = acc.result().stops.M12
   return { blocks, amended, acted, rewordOnly, noReply }
@@ -425,20 +419,11 @@ test('擋下帳 BL-539 兩面:擋下 → 撤回 → 補了東西;擋下 → 換�
   assert.deepEqual(m12Row(mod, recorded), { blocks: 1, amended: 0, acted: 1, rewordOnly: 0, noReply: 0 })
 })
 
-test('擋下帳 BL-539 突變複本:拿掉撤回規則 → 撤回那格變回只改說法(對照組)', async () => {
-  const source = readFileSync(new URL('../../tools/agent-token-readback.mjs', import.meta.url), 'utf8')
-  const ruleLine = "  return answered && !stillAsking(followUp, stop.currentUser ?? '') ? 'amended' : base\n"
-  assert.equal(source.split(ruleLine).length, 2, '撤回規則那一行在正本裡剛好一次')
-  const mutant = importableCopy(source.replace(ruleLine, '  return base\n'))
-  const dir = mkdtempSync(join(tmpdir(), 'bl539-instrument-mutant-'))
-  try {
-    writeFileSync(join(dir, 'agent-token-readback.mjs'), mutant)
-    const mod = await import(new URL(`file://${join(dir, 'agent-token-readback.mjs')}`).href)
-    const t = (minute) => `2026-12-15T06:${String(minute).padStart(2, '0')}:00.000Z`
-    assert.deepEqual(m12Row(mod, m12Transcripts(t).withdrawn), { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0 })
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
+test('擋下帳 BL-539 對照組:拿掉撤回規則 → 撤回那格變回只改說法', () => {
+  // withdrawalRules: {} = 拿掉整張撤回規則表;對這個夾具與舊突變(只拿掉「撤回了 → 補了東西」那一行)結果相同:都是只改說法 1
+  const t = (minute) => `2026-12-15T06:${String(minute).padStart(2, '0')}:00.000Z`
+  const mod = { createUsageAccumulator, parseTranscriptLine }
+  assert.deepEqual(m12Row(mod, m12Transcripts(t).withdrawn, { withdrawalRules: {} }), { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0 })
 })
 
 // 規格核對 2026-12-16 必修 2:M13(該不該問)照 M12 同一套判法 —— 擋下後補上 scope id 與出處、或把問句改成已做的決定 = 補了東西。
@@ -470,8 +455,8 @@ test('擋下帳 M13 判定表:補 scope id 與出處 / 改成已做的決定 →
 const m13Stop = (at, uuid) => stopLine('[stop:M13] 🚨 ASK-ROUTE BLOCKER(該不該問,AGENTS.md#canonical-decision-authority)', at, uuid)
 // 166 06:42 的原形:同一次 Stop 先記「回覆語言閘」(沒有標籤)、再記 [stop:M13],兩則判的都是同一則回覆
 const m13SameRun = (t) => [promptLine('進度如何', t(0)), textLine('a1', t(1), ASK_166_0642), stopLine('回覆語言閘:這一輪有一段不是中文', t(2), 'g1'), m13Stop(t(3), 'm1'), textLine('a2', t(4), SCOPED_166_0642)]
-const m13Row = (mod, lines) => {
-  const acc = mod.createUsageAccumulator()
+const m13Row = (mod, lines, options = {}) => {
+  const acc = mod.createUsageAccumulator(options)
   for (const line of lines) acc.add(mod.parseTranscriptLine(line))
   const { blocks, amended, acted, rewordOnly, noReply } = acc.result().stops.M13
   return { blocks, amended, acted, rewordOnly, noReply }
@@ -491,19 +476,11 @@ test('擋下帳 M13 兩面:補 scope id → 補了東西;換句話 → 只改說
   assert.deepEqual(m12Row(mod, both), { blocks: 1, amended: 1, acted: 0, rewordOnly: 0, noReply: 0 })
 })
 
-test('擋下帳 M13 突變複本:擋下後立刻清空這一則回覆 → 同一次 Stop 第二則回饋的擋下前那一段是空的、記成只改說法(對照組)', async () => {
-  const source = readFileSync(new URL('../../tools/agent-token-readback.mjs', import.meta.url), 'utf8')
-  const lazyLine = '        replyStale = true\n'
-  assert.equal(source.split(lazyLine).length, 2, '延後清空那一行在正本裡剛好一次')
-  const dir = mkdtempSync(join(tmpdir(), 'm13-instrument-mutant-'))
-  try {
-    writeFileSync(join(dir, 'agent-token-readback.mjs'), importableCopy(source.replace(lazyLine, '        replySay = emptySay()\n')))
-    const mod = await import(new URL(`file://${join(dir, 'agent-token-readback.mjs')}`).href)
-    const t = (minute) => `2026-12-15T06:${String(minute).padStart(2, '0')}:00.000Z`
-    assert.deepEqual(m13Row(mod, m13SameRun(t)), { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0 })
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
+test('擋下帳 M13 對照組:擋下後立刻清空這一則回覆 → 同一次 Stop 第二則回饋的擋下前那一段是空的、記成只改說法', () => {
+  // clearReplyOnStop: true = 舊做法(擋下就立刻清空);正式行為是延後到下一則回覆開始才清
+  const t = (minute) => `2026-12-15T06:${String(minute).padStart(2, '0')}:00.000Z`
+  const mod = { createUsageAccumulator, parseTranscriptLine }
+  assert.deepEqual(m13Row(mod, m13SameRun(t), { clearReplyOnStop: true }), { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0 })
 })
 
 test('擋下帳跨檔去重:fork 抄來的父代理歷史裡的擋下不重記', () => {

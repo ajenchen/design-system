@@ -161,7 +161,7 @@ const AFTER_EXCLUDE = /^\s*(?:之後|以後|之前|以前|後|前|才)/u
 //      —— 最快 / 最早 / 最慢 / 最晚 + 時間點(本段檔頭「回答什麼時候會問你」不算,同 到時候 / 之後);時間點在前一個子句(中間只隔純時間子句,見下方 ⓑ)。
 //      只認「最X + 時間點」,不認單獨的「最快」(「最快的做法是直接說「發版」」仍是在要)。
 //   真的請求照擋(03705210 2026-12-14T08:54Z 推播「要事先同意請直接說「發版」」、ad410fb7 2026-12-14T23:13Z「…你看過預覽，如果沒問題就說「發版」」),
-//   兩面與突變複本在 scripts/tests/tools/test-release-self-audit.mjs「BL-539」那幾格。
+//   兩面與對照組(consentRequestInSentence 的規則開關)在 scripts/tests/tools/test-release-self-audit.mjs「BL-539」那幾格。
 // 2026-12-15(BL-539 必修,166 規格核對 M1):上面第一版「動詞所在子句任何位置有排除詞」「整句任何位置有 最X + 時間點」就放行,
 //   放過了真的請求(「這不是催促而是請你說「發版」」「撤回舊說法並請你說「發版」」「最早 3 點，現在請你說「發版」」…)。
 //   改成排除要**直接修飾這一次請求**才放行(narrowHeadExcludes / estimateFramesRequest):
@@ -289,9 +289,9 @@ function headClause(before) {
   return blanked.slice(start)
 }
 
-/** 以後才會問 / 剛才 / 已經 …(HEAD_EXCLUDE)直接修飾這一次請求。 */
-export function deferredHeadExcludes(head) {
-  return headExcludes(head, HEAD_EXCLUDE_AT, DEFERRAL_GAP_FILLERS)
+/** 以後才會問 / 剛才 / 已經 …(HEAD_EXCLUDE)直接修飾這一次請求。rules = 規則開關(見 consentRequestInSentence;對照組用)。 */
+export function deferredHeadExcludes(head, { directModifier = true } = {}) {
+  return headExcludes(head, HEAD_EXCLUDE_AT, DEFERRAL_GAP_FILLERS, { directModifier })
 }
 
 export { narrowHeadExcludes }
@@ -317,14 +317,22 @@ function estimateModifiesRequest(blankedBefore) {
   return false
 }
 
-export function estimateFramesRequest(blankedBefore) {
+export function estimateFramesRequest(blankedBefore, { directModifier = true } = {}) {
   if (!ESTIMATE_FRAME_EXCLUDE.test(blankedBefore)) return false
-  if (!estimateModifiesRequest(blankedBefore)) return false  // BL-539 必修:估計直接修飾請求
+  if (directModifier && !estimateModifiesRequest(blankedBefore)) return false  // BL-539 必修:估計直接修飾請求
   return true
 }
 
-/** 單句判定(抽出來讓判定表可以逐句驗)。回 null = 不是在要同意。 */
-export function consentRequestInSentence(sentence, policy = loadConsentPolicy()) {
+/**
+ * 單句判定(抽出來讓判定表可以逐句驗)。回 null = 不是在要同意。
+ * rules = 規則開關,只給測試的對照組用(預設兩條都開 = 正式行為;hook 與其他呼叫端一律不傳),證明判定表真的靠這兩條
+ * (改用參數,不改壞原始碼再載入):
+ *   narrowing:false = 拿掉 BL-539 A 收窄那一行(描述過去被擋 / 撤回 / 否定 / 回答「何時」的估計 都不再放行)。
+ *   directModifier:false = 拿掉 BL-539 必修「排除要直接修飾這一次請求」,退回第一版「子句 / 整句任何位置有就放行」——
+ *     本檔的「估計直接修飾請求」與 hooks/lib/request-exclusion.mjs 的「排除詞緊貼請求」一起關(兩份同一個開關)。
+ */
+export function consentRequestInSentence(sentence, policy = loadConsentPolicy(), { narrowing = true, directModifier = true } = {}) {
+  const exclusionRules = { directModifier }
   for (const request of findSayRequests(sentence)) {
     const consentPhrase = request.phrases.find((phrase) => isReleaseRequestPhrase(phrase, policy))
     if (!consentPhrase) continue
@@ -336,8 +344,8 @@ export function consentRequestInSentence(sentence, policy = loadConsentPolicy())
       || BEFORE_POSITIVE_ANYWHERE.test(blankedBefore)
       || AFTER_POSITIVE.test(after)
     if (!positive) continue
-    if (deferredHeadExcludes(headClause(before)) || SENTENCE_FRAME_EXCLUDE.test(blankedBefore) || AFTER_EXCLUDE.test(after)) continue
-    if (narrowHeadExcludes(headClause(before)) || estimateFramesRequest(blankedBefore) || NARROW_AFTER_EXCLUDE.test(after)) continue  // BL-539 A narrowing
+    if (deferredHeadExcludes(headClause(before), exclusionRules) || SENTENCE_FRAME_EXCLUDE.test(blankedBefore) || AFTER_EXCLUDE.test(after)) continue
+    if (narrowing && (narrowHeadExcludes(headClause(before), exclusionRules) || estimateFramesRequest(blankedBefore, exclusionRules) || NARROW_AFTER_EXCLUDE.test(after))) continue  // BL-539 A narrowing
     return { sentence: sentence.trim(), phrase: consentPhrase }
   }
   return null
@@ -345,9 +353,10 @@ export function consentRequestInSentence(sentence, policy = loadConsentPolicy())
 
 /**
  * @param {{reply?: string, delivered?: string[], options?: string[], currentUser?: string}} input
+ * @param {{narrowing?: boolean, directModifier?: boolean}} [rules] 規則開關,只給對照組用(見 consentRequestInSentence);正式呼叫不傳
  * @returns {{asking: boolean, acknowledged?: boolean, matches: Array<{channel: string, sentence: string, phrase: string}>}}
  */
-export function detectConsentRequest({ reply = '', delivered = [], options = [], currentUser = '' } = {}, policy = loadConsentPolicy()) {
+export function detectConsentRequest({ reply = '', delivered = [], options = [], currentUser = '' } = {}, policy = loadConsentPolicy(), { narrowing = true, directModifier = true } = {}) {
   // 受理排除只看 user 自己打的字(BL-014 同族):本輪「user 訊息」其實是背景通知 / 跨 session / 代理訊息時,裡面的「發版」
   // 不是 user 剛說的同意,AI 回覆若在要同意照樣要看紀錄。
   if (typeof currentUser === 'string' && currentUser.trim()
@@ -357,7 +366,7 @@ export function detectConsentRequest({ reply = '', delivered = [], options = [],
   const matches = []
   const scan = (channel, text) => {
     for (const sentence of splitSentences(proseOnly(text))) {
-      const hit = consentRequestInSentence(sentence, policy)
+      const hit = consentRequestInSentence(sentence, policy, { narrowing, directModifier })
       if (hit) matches.push({ channel, ...hit })
     }
   }

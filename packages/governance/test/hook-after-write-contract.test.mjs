@@ -4,18 +4,14 @@
 // 兩面:修正那份正本的寫入 → 放行;寫別的檔、讓不合規變多(任一組 ruleId / kind / 檔的條數變多,或多出新的一組)或沒變少 → 照擋;
 // 寫生成檔照擋。分組只到 ruleId / kind / 檔(hook-api.mjs violationWeights):同一組裡修掉兩條、換進一條別的錯,該組條數沒變多、
 // 總數變少 → 放行(本檔不另判組內換了哪一種錯)。
-// 對照組:把 hook-api.mjs 換回只看磁碟的判法(GOVERNANCE_TEST_HOOK_API 指到舊版)→ 修正的寫入也被擋 = 錨例重現。
+// 對照組:evaluateHook 傳 diskOnlyContract: true(只看磁碟的舊判法)→ 三筆修正的寫入也被擋 = 錨例重現。
+// (改用參數,不再用環境變數指到舊版 hook-api.mjs 再動態載入 —— harness 來源清單禁動態載入。)
 import assert from 'node:assert/strict'
 import { cp, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import test from 'node:test'
+import { evaluateHook } from '../src/hook-api.mjs'
 import { cleanup, makeRepository } from './helpers.mjs'
-
-const hookApi = await import(process.env.GOVERNANCE_TEST_HOOK_API
-  ? pathToFileURL(resolve(process.env.GOVERNANCE_TEST_HOOK_API)).href
-  : '../src/hook-api.mjs')
-const { evaluateHook } = hookApi
 
 const BAD_FIELD = 'effortLabelsDraft'
 
@@ -51,33 +47,55 @@ test('錨例前提:磁碟上的 providers.json 多一個 schema 不認得的欄�
   assert.ok(kinds(unrelated).includes('schema-validation-failed'), JSON.stringify(kinds(unrelated)))
 })
 
+// 三筆「修正那份合約」的寫入:正常格放行,對照組(diskOnlyContract)照擋 —— 兩邊用同一份夾具與輸入。
+const FIXING_WRITES = {
+  revertProviders: { badFields: [BAD_FIELD], input: async (fixture) => write(fixture.providersPath, fixture.clean) },
+  patchSchema: {
+    badFields: [BAD_FIELD],
+    input: async (fixture) => {
+      const schema = await readFile(fixture.schemaPath, 'utf8')
+      const anchor = '"effortLabels": {'
+      assert.equal(schema.split(anchor).length, 2, 'schema 裡 effortLabels 恰好一處(錨點)')
+      return edit(fixture.schemaPath, anchor, `"${BAD_FIELD}": { "type": "object" },\n        ${anchor}`)
+    },
+  },
+  dropOneOfTwo: {
+    badFields: [BAD_FIELD, `${BAD_FIELD}2`],
+    input: async (fixture) => {
+      const registry = JSON.parse(fixture.broken)
+      delete registry.providers.find((provider) => provider.id === 'claude').runtime[`${BAD_FIELD}2`]
+      return write(fixture.providersPath, `${JSON.stringify(registry, null, 2)}\n`)
+    },
+  },
+}
+async function evaluateFixingWrite(t, name, extra = {}) {
+  const { badFields, input } = FIXING_WRITES[name]
+  const fixture = await brokenRepository(t, { badFields })
+  return evaluateHook({ provider: 'claude', repoRoot: fixture.repoRoot, manifestPath: fixture.manifestPath, input: await input(fixture), ...extra })
+}
+
 test('修正那份正本:改回 providers.json(拿掉多的欄位)→ 放行', async (t) => {
-  const fixture = await brokenRepository(t)
-  const evaluated = await evaluateHook({ provider: 'claude', repoRoot: fixture.repoRoot, manifestPath: fixture.manifestPath, input: write(fixture.providersPath, fixture.clean) })
+  const evaluated = await evaluateFixingWrite(t, 'revertProviders')
   assert.equal(evaluated.exitCode, 0, JSON.stringify(failing(evaluated)))
 })
 
 test('修正那份 schema:providers.schema.json 補上那個欄位(Edit)→ 放行', async (t) => {
-  const fixture = await brokenRepository(t)
-  const schema = await readFile(fixture.schemaPath, 'utf8')
-  const anchor = '"effortLabels": {'
-  assert.equal(schema.split(anchor).length, 2, 'schema 裡 effortLabels 恰好一處(錨點)')
-  const evaluated = await evaluateHook({
-    provider: 'claude',
-    repoRoot: fixture.repoRoot,
-    manifestPath: fixture.manifestPath,
-    input: edit(fixture.schemaPath, anchor, `"${BAD_FIELD}": { "type": "object" },\n        ${anchor}`),
-  })
+  const evaluated = await evaluateFixingWrite(t, 'patchSchema')
   assert.equal(evaluated.exitCode, 0, JSON.stringify(failing(evaluated)))
 })
 
 test('不合規只減不增:兩個多的欄位拿掉一個 → 放行,剩下的照實附上(info,不擋)', async (t) => {
-  const fixture = await brokenRepository(t, { badFields: [BAD_FIELD, `${BAD_FIELD}2`] })
-  const registry = JSON.parse(fixture.broken)
-  delete registry.providers.find((provider) => provider.id === 'claude').runtime[`${BAD_FIELD}2`]
-  const evaluated = await evaluateHook({ provider: 'claude', repoRoot: fixture.repoRoot, manifestPath: fixture.manifestPath, input: write(fixture.providersPath, `${JSON.stringify(registry, null, 2)}\n`) })
+  const evaluated = await evaluateFixingWrite(t, 'dropOneOfTwo')
   assert.equal(evaluated.exitCode, 0, JSON.stringify(failing(evaluated)))
   assert.ok(evaluated.result.diagnostics.some((item) => item.outcome === 'PASS' && /Still failing after this write/.test(item.message) && item.evidence.kind === 'schema-validation-failed'))
+})
+
+test('對照組:只看磁碟的舊判法(diskOnlyContract)→ 上面三筆修正的寫入全被擋 = 錨例重現', async (t) => {
+  for (const name of Object.keys(FIXING_WRITES)) {
+    const evaluated = await evaluateFixingWrite(t, name, { diskOnlyContract: true })
+    assert.equal(evaluated.exitCode, 2, name)
+    assert.ok(kinds(evaluated).includes('schema-validation-failed'), `${name}:${JSON.stringify(kinds(evaluated))}`)
+  }
 })
 
 test('對照:寫入讓不合規變多(再多加一個欄位)→ 照擋;不合規沒變(改同檔別處)→ 照擋', async (t) => {
