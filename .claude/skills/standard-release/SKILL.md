@@ -6,6 +6,7 @@ description: 標準發版五步(pr-checks → merge → publish → readback →
 <!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/standard-release/SKILL.md; provider: claude; do not edit this adapter view. -->
 <!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**user 主動叫的服務**(`on-demand`,理由寫 `service`):做原型、拍片、交付包、指定的獨立審查……是 user 要的產出,不是防線,可以 user 叫才跑;但說明不得宣稱定期 / 自動」 sha:202847d1006e -->
 <!-- @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改 -->
+<!-- @implements-reviewed 2026-12-15: 觸發層級這版只改了門檻出處那一條(加「行號可省」與範圍住 value-source-scope.mjs),本處引文「user 主動叫的服務」那一句字沒變、意思沒變,本技能不用改 -->
 
 # Standard release(五步 + 發版同意)
 

@@ -82,6 +82,7 @@ End: `N components checked, M mismatches.` Under 400 words. Don't fix.
 **Type**: Absolute
 **Canonical source**: `packages/design-system/ds-canonical/rules/spec-rules.md` SSOT anchors list; every pointer must resolve to an actual `##`/`###` heading OR actual filesystem path
 **Rationale home**: N/A — dead link is never acceptable
+**另外兩種指標(2026-12-15 補進本段,原本只住閘檔頭)**:同一行裡反引號包住的檔名(`.ts` / `.tsx` / `.mjs`)緊接反引號包住的識別字 = 程式符號指標,那個符號必須真的定義在那支檔裡,只在註解提到不算(閘 `scripts/gates/static/code-pointer-liveness-invariant.mjs`)。治理文件提到的 hook 檔名必須真的存在於 canonical hook 樹,不在就要在那幾行明講它是舊名 / 已併入別支 / 已退役 / 未實作(閘 `scripts/gates/static/hook-citation-liveness-invariant.mjs`)。兩支閘都是 DS repo 專用,消費端照 Part B 的手動查法。
 
 ```
 Your job: verify all SSOT pointers in .spec.md / .tsx files resolve (1) to real headings AND (2) to real filesystem paths.

@@ -19,7 +19,7 @@ import {
   classifyMergePoints, classifyShouldFire, defenseFindings, defenseMergeStop, dueAiSkills, frozenListGrowth, dueHumanReviews, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
   lastSkillRun, lastSkillRunAcross, newestDeepAuditEvidenceAcross, newestSkillRun, remoteRepositoryKey, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, windowByPrs,
   readThresholdLedger,
-  formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings, frozenListDueFindings,
+  formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings, implementsDueQuota, frozenListDueFindings,
   FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth,
   checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS, GOAL_REVIEW_PACKAGE,
   CHECK_TOTAL_GROWTH_MIN, checkTotalGrowth, countCiJobs, countScriptsMjs, formatCheckTotalLines, readCheckTotal,
@@ -1686,4 +1686,46 @@ test('BL-526 readHookLatency:讀注入的資料夾;找不到對話紀錄資料�
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+// BL-311(167):規則出處欠債的每版進度 —— 到期日沿用 implementsDue,參考配額 = 每筆照自己的到期日線性攤到今天(lib/implements-debt.mjs debtQuota)。
+// 只印、不擋(167 規格核對判「接合併前停點」做多後降級;rule-placement.md「規則出處的存量」「每版進度」):清不夠 → 印「落後」、不進 findings、不停;
+// 名單少一行但程式沒改 → 不算清掉;讀不到 → 印量不到(不當 0),同樣不進 findings。期限只有到期日(上面「規則出處欠債過期」那支測試)。
+test('規則出處欠債每版進度:沒達到 → 只印「落後」、不進發現、不停;達到 → 照印;抄值名單少一行、程式沒改不算;讀不到 → 印量不到、不擋', () => {
+  const due = (expires, extra = {}) => ({ expires, why: '合成:清不掉的理由寫在這', owner: 'BL-311', ...extra })
+  const base = {
+    implementsMissing: ['hook:a.sh', 'hook:b.sh'], gatesWithoutImplements: ['g1.mjs', 'g2.mjs'], ruleCoveragePending: ['x.spec.md'], copiedValues: ['scripts/p.mjs'],
+    implementsDue: { 'hook:a.sh': due('2027-01-10'), 'hook:b.sh': due('2027-01-10'), 'g1.mjs': due('2027-01-10'), 'g2.mjs': due('2027-01-10'), 'coverage:x.spec.md': due('2027-01-10', { units: 20 }), 'copied:scripts/p.mjs': due('2027-01-10') },
+  }
+  // 上一版發布 2026-12-11、今天 2026-12-16(5 天),每筆到期 30 天後 → 配額 = ceil(25 × 5 / 30) = 5
+  const at = { today: '2026-12-16', since: '2026-12-11', version: '0.1.0-beta.167' }
+  const short = implementsDueQuota({ ...at, base, head: { ...base, implementsMissing: ['hook:b.sh'], implementsDue: { ...base.implementsDue, 'coverage:x.spec.md': due('2027-01-10', { units: 18 }) } }, changedFiles: new Set() })
+  assert.deepEqual([short.quota, short.cleared, short.met, short.remaining], [5, 3, false, 22], '清 3(hook 1 + 規則段 2)< 配額 5')
+  assert.deepEqual(defenseFindings(fullHealth({ implementsDueQuota: short }), items), [], '沒達到 → 不是發現(只印)')
+  assert.equal(stopOf(fullHealth({ implementsDueQuota: short }), []).stop, false, '沒達到、也沒有任何待辦點名 → 照樣不停')
+  const progressLine = (quota) => formatDefenseHealthLines({ implementsDueQuota: quota, findings: [] }).find((line) => line.includes('規則出處欠債每版進度')) ?? ''
+  assert.match(progressLine(short), /^ {3}ⓘ 規則出處欠債每版進度\(只印不擋;期限是各筆到期日\):剩 22 個單位.*清掉 3、參考配額 5\(落後\).*照這一版的速度還要約 8 版$/)
+  assert.doesNotMatch(progressLine(short), /🚫|🔴|release:auto 不合併/, '印的那一行不得講會擋')
+  const enough = implementsDueQuota({ ...at, base, head: { ...base, implementsMissing: ['hook:b.sh'], gatesWithoutImplements: [], implementsDue: { ...base.implementsDue, 'coverage:x.spec.md': due('2027-01-10', { units: 18 }) } }, changedFiles: new Set() })
+  assert.deepEqual([enough.quota, enough.cleared, enough.met], [5, 5, true], '再清兩支閘 → 5 = 配額')
+  assert.equal(stopOf(fullHealth({ implementsDueQuota: enough })).stop, false, '達到 → 不停')
+  assert.deepEqual(defenseFindings(fullHealth({ implementsDueQuota: enough }), items), [])
+  assert.match(progressLine(enough), /^ {3}ⓘ 規則出處欠債每版進度.*清掉 5、參考配額 5;/, '達到 → 照印、不標落後')
+  // 抄值:名單少了一行,程式這一版沒改 → 不算(M37:名單少一行 ≠ 改讀正本);程式改了 → 算
+  const headNoCopy = { ...base, copiedValues: [], gatesWithoutImplements: [], implementsMissing: ['hook:b.sh'], implementsDue: { ...base.implementsDue, 'coverage:x.spec.md': due('2027-01-10', { units: 19 }) } }
+  const fake = implementsDueQuota({ ...at, base, head: headNoCopy, changedFiles: new Set(['scripts/other.mjs']) })
+  assert.deepEqual([fake.cleared, fake.met, fake.uncredited], [4, false, ['copied:scripts/p.mjs']])
+  assert.equal(implementsDueQuota({ ...at, base, head: headNoCopy, changedFiles: new Set(['scripts/p.mjs']) }).met, true)
+  assert.equal(implementsDueQuota({ ...at, base, head: headNoCopy, changedFiles: null }).met, false, '改到的檔讀不到 → 抄值一律不算')
+  // 已過期的那筆整筆算進配額;合併基底沒記段數的規則檔這一版不列入(印出來)
+  const late = implementsDueQuota({ ...at, base: { ...base, implementsDue: { ...base.implementsDue, 'g1.mjs': due('2026-12-01'), 'g2.mjs': due('2026-12-01') } }, head: base, changedFiles: new Set() })
+  assert.equal(late.quota, 6, '過期兩筆整筆算 2 + 其餘 23 × 5/30 ≈ 3.83 → ceil(5.83) = 6(都沒過期是 5)')
+  const unknown = implementsDueQuota({ ...at, base: { ...base, implementsDue: { ...base.implementsDue, 'coverage:x.spec.md': due('2027-01-10') } }, head: base, changedFiles: new Set() })
+  assert.deepEqual([unknown.quota, unknown.baseUnknown], [1, ['coverage:x.spec.md']])
+  // 讀不到 → null → 印量不到(不當 0),同樣不進發現、不停
+  assert.equal(implementsDueQuota({ ...at, base: null, head: base }), null)
+  assert.equal(implementsDueQuota({ ...at, since: null, base, head: base }), null)
+  assert.deepEqual(defenseFindings(fullHealth({ implementsDueQuota: null }), items), [], '讀不到 → 不是發現')
+  assert.equal(stopOf(fullHealth({ implementsDueQuota: null }), []).stop, false, '讀不到 → 不停')
+  assert.match(progressLine(null), /^ {3}⚠️ 規則出處欠債每版進度:量不到\([^)]*只印不擋\)$/)
 })

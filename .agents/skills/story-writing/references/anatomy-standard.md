@@ -185,6 +185,7 @@ See also:
 - **藍圖完整性**:render 函式中**每一層**的 padding / margin / gap 都必須在藍圖中呈現——包括子元素的間距(如 label span 的 `px-1`),不可遺漏
 - **範例驗證**:每個範例必須用 spec.md 的所有規則逐條驗證(如 badge 不應出現在 loading / disabled 狀態)
 - **色塊即時渲染**:使用 `var()` 內聯樣式,確保切換 dark mode / density 時自動更新
+- **同一列不同色名 = 畫面上不同顏色**:結構圖同一列裡用了不同的色名(或色相)標零件,淺色與深色展開到底都必須是不同的顏色;兩個色名指到同一個色值(例:`primary` 與 `info` 都是藍 6)就換一個真的不同色的名字,同一個色名重複是刻意同色、不算。機械閘 `scripts/gates/static/anatomy-chip-palette-invariant.mjs`(DS repo 專用;消費端寫結構圖時對照 token 檔確認兩個色名展開後不同)
 - **資料正確性**:TOKEN_MAP / SIZE_SPECS 等資料必須與元件 `.tsx` 的 `cva()` 定義交叉比對,確認完全一致
 - **值溯源完整性**:設計規格中出現的每個行為描述,必須追到 code 中的具體值。不可只描述行為模式而省略數值——包括 Provider 層級設定(如 `delayDuration`)、全域設定檔(`main.tsx`、`preview.tsx`)、CSS 變數定義檔。規則:**如果 code 裡有具體數字,設計規格就必須標出來**
 

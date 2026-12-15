@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#範例小工具只有一個住所 「story 檔之間不准有逐字相同(空白不計)、6 行以上的頂層宣告 —— 範例小工具元件、範例資料、資料產生器、型別都算;要共用就放進 `packages/design-system/src/stories-helpers/`、各檔 import,不再抄一份到別的檔(既有的抄本鎖在基準 `scripts/data/story-helper-duplication-baseline.json`,只准減少)。」 sha:eb0ba8257792
  * @gate-contract
  *   保證: DS 的 story 檔(packages/design-system/src、apps/template/src 的 *.stories.tsx)之間,逐字相同(空白正規化後)的頂層宣告
  *         —— 範例小工具元件、範例資料表、資料產生器、型別,6 行以上 —— 只准減少:同一個用途只有一個住所(要共用就放進

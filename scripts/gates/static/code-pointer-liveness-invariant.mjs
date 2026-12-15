@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md#2. SSOT dead link 「程式符號指標,那個符號必須真的定義在那支檔裡,只在註解提到不算」 sha:cf139b639191
  * DS 文件裡「`某檔.ts(x)` `某符號`」這種指標,那個符號必須真的定義在那個檔裡。
  *
  * 為什麼要這支(2026-10-21,r1b fields F4):「+N」量測的 `useOverflowCount` 2026-10-13 從 `combobox.tsx` 搬到

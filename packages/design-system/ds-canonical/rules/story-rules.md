@@ -104,6 +104,12 @@ reader-facing 的 scenario 不得標 `test-only`。機械 gate=`scripts/gates/st
 - **哪種形狀不算**:`const X = () => { ...useState... }` 且**外層 render 沒有 state**、只渲染一次(Rating / DateGrid / Dialog 共 7 處)。外層不會重跑就不會重掛。判準是「外層 render 有沒有 state」,不是「有沒有寫在裡面」。
 - 對齊 React 官方文件「Do not define a component during rendering」(<https://react.dev/reference/rules/components-and-hooks-must-be-pure#do-not-define-a-component-during-rendering>)。
 
+## 範例小工具只有一個住所(2026-10-20)
+
+- **規則**:story 檔之間不准有逐字相同(空白不計)、6 行以上的頂層宣告 —— 範例小工具元件、範例資料、資料產生器、型別都算;要共用就放進 `packages/design-system/src/stories-helpers/`、各檔 import,不再抄一份到別的檔(既有的抄本鎖在基準 `scripts/data/story-helper-duplication-baseline.json`,只准減少)。`stories-helpers/` 與基準檔是 DS repo 專用的路徑;使用端同理,同一用途的範例小工具在自己的 repo 也只放一處、各檔 import。
+- **為什麼**:2026-10-20 DataTable 虛擬捲動範例的資料產生器被逐字抄進設計原則頁與設計規格頁兩個檔,展示頁早就有一支 —— 同一個用途三份實作、兩種命名;建閘當時全 DS 還有 20 組這樣的抄本。
+- **閘**:`scripts/gates/static/story-helper-duplication-invariant.mjs`(DS repo 專用)。
+
 ## 按鈕 variant:單獨的按鈕一律 tertiary(2026-09-18)
 
 - **規則的主人是 `components/Button/button.spec.md`「Variant 控制視覺強調等級」表**,本節只是 story 層的落地與閘:

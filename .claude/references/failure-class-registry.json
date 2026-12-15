@@ -2319,7 +2319,360 @@
    "ref": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列尾移除:要不要先確認",
    "sha": "20daa6e94a29",
    "reason": "AI 仍要做:「什麼時候生效」決定要不要先跳確認框是產品流程的判斷,機器分不出畫面上有沒有「儲存」;AI 在寫列尾移除(範例與產品頁)時照這張表選做法。確認框的後果句綁成說明由 scripts/gates/browser/overlay-story-contract-invariant.mjs R7 量(成員名單的移除確認框那一格)"
-  }
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/governance-health/SKILL.md#2e. 外部最佳實務",
+   "sha": "0793455d1c0e",
+   "reason": "技能執行步驟(AI 跑該技能時照做),沒有閘讀這段文字;候選怎麼產、10% 門檻是 AI 判讀報告時用的,defense-health 只印 context 成本讀數、不判這段"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/governance-health/SKILL.md#Phase 0 — Log freshness check",
+   "sha": "e354b9056421",
+   "reason": "技能執行步驟(AI 跑該技能時照做),沒有閘讀這段文字;路徑由 governance-runtime-evidence.mjs 解析(它守的是 resolver 自己的規則,不是這段步驟)"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/governance-health/SKILL.md#Phase 1 — Metric harvest",
+   "sha": "cc54e2f477fb",
+   "reason": "技能執行步驟(AI 跑該技能時照做),沒有閘讀這段文字;表裡的讀數來源與判斷由 AI 照表收,沒有閘比對表格"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/governance-health/SKILL.md#Phase 2 — Analysis",
+   "sha": "326bd9f48664",
+   "reason": "技能執行步驟(AI 跑該技能時照做),沒有閘讀這段文字;五類 auto-propose 的分類是 AI 判讀"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/governance-health/SKILL.md#Phase 3 — Health report",
+   "sha": "7b9112569149",
+   "reason": "技能執行步驟(AI 跑該技能時照做),沒有閘讀這段文字;報告格式範本,沒有閘驗報告長相"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/governance-health/SKILL.md#Phase 4 — Authority routing",
+   "sha": "928fc791852a",
+   "reason": "技能執行步驟(AI 跑該技能時照做),沒有閘讀這段文字;分權照 AGENTS.md 自主執行 canonical,由 AI 判"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/governance-health/SKILL.md#Phase 5 — Self-improvement capture",
+   "sha": "e88f0da54c62",
+   "reason": "技能執行步驟(AI 跑該技能時照做),沒有閘讀這段文字;執行紀錄那一句的下游讀數是 defense-health dueAiSkills(只判多久沒跑,不判這段怎麼寫)"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/governance-health/SKILL.md#References",
+   "sha": "00572dd95da4",
+   "reason": "技能的參考清單(路徑指標),不是要求"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Phase 0.5 — 讀 external signal",
+   "sha": "97ad92e8a84f",
+   "reason": "技能執行步驟(AI 跑該技能時照做),沒有閘讀這段文字;讀哪些 signal 是 AI 照清單讀"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#When to run",
+   "sha": "3a890bcceaad",
+   "reason": "何時跑的條件各由所指的檢查判(session_start Check 1 / 2、validate-memory-contract、防線健康零捕獲候選),這段只是把它們列在一處的指標,本身沒有另外的機械面(合回點 2026-12-16 重判:這版多列的「CI 貴又零捕獲」與 `--record-verdict` 判定紀錄也都是防線健康自己的鍵與指令,仍是指標)"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/performance-audit/SKILL.md#改善的界線",
+   "sha": "d96a90f02046",
+   "reason": "user 原話與 AI 推導的落地做法;「不改壞」由改到的檔在 CI 對應的檢查加修前後量測證明(段內已寫),這段本身沒有閘讀"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#照搬 AG Grid 參數的前提",
+   "sha": "24eb5b24f043",
+   "reason": "【AI 推導】三層對齊的分析與出處,判斷能不能照搬參數的說明;沒有閘量「層有沒有對齊」"
+  },
+  {
+   "ref": "packages/design-system/src/components/DateGrid/date-grid.spec.md#A11y 預設",
+   "sha": "1a329596cbe3",
+   "reason": "鍵盤 / ARIA 由 react-day-picker 處理的說明與版本出處;焦點那句指向 field-interaction.spec.md(那邊的閘守那邊);這段本身沒有閘"
+  },
+  {
+   "ref": "packages/design-system/src/components/DateGrid/date-grid.spec.md#mode(react-day-picker API)",
+   "sha": "665e6fa6b008",
+   "reason": "mode 的對照表與 range / multiple 分界是寫範例時 AI 判讀的說明;沒有閘"
+  },
+  {
+   "ref": "packages/design-system/src/components/DateGrid/date-grid.spec.md#shadcn passthrough 例外說明",
+   "sha": "45ca38c51f0e",
+   "reason": "包裝方式與 ref 處理的例外說明(實作出處),沒有閘"
+  },
+  {
+   "ref": "packages/design-system/src/components/DateGrid/date-grid.spec.md#實作機制:classNames 鏡射 modifier keys",
+   "sha": "7a6c25812172",
+   "reason": "react-day-picker 的 DOM attribute 事實與 classNames 鏡射的實作說明(M2 錨例);區間樣式本身由 datepicker-range-preview 量的是「區間預覽框」段,不讀這段"
+  },
+  {
+   "ref": "packages/design-system/src/components/Dialog/dialog.spec.md#效能",
+   "sha": "7ce6f5a3fedb",
+   "reason": "量測數字與做法的出處(planning 檔);沒有閘量 Dialog 開關的重算次數"
+  },
+  {
+   "ref": "packages/design-system/src/components/Pagination/pagination.spec.md#近親分界",
+   "sha": "490e24214f63",
+   "reason": "近親元件的選用分界,寫範例 / 選元件時 AI 判讀;沒有閘"
+  },
+  {
+   "ref": "packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#消費者變異點",
+   "sha": "65e8d5374051",
+   "reason": "hook options 的預設值與用途表(API 說明);overlay-story-contract-invariant 讀的是別段,這段沒有閘"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#標竿:AG Grid Community 37.0.0",
+   "sha": "5068b24d210c",
+   "rest": true,
+   "reason": "只認一家標竿的理由、版本與原始碼出處;data-table-pinned-alignment 守引文那句,其餘是對照說明;2026-12-15 重判:第 4 條 BL-543 加的「消費端跟著改的型別」(產品直接相依 react-table 要同一大版、codemod upgrade 會改範圍)由 scripts/tests/test-design-system-codemod.mjs 量,其餘仍是說明"
+  },
+  {
+   "ref": "packages/design-system/src/tokens/motion/motion.spec.md#開合動畫",
+   "sha": "eb49fb3862dc",
+   "rest": true,
+   "reason": "這次改的是「不在此族」等範圍說明;motion-ssot-invariant / open-close-motion-invariant 守引文那幾句的時長與收尾"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API",
+   "sha": "7513414b980f",
+   "rest": true,
+   "reason": "對照基準的版本政策與 AG Grid 出處(說明);欄寬判定句由 data-table-invariants 等守,判定沒動"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical",
+   "sha": "be199dfb6b3d",
+   "rest": true,
+   "reason": "lexical free variables 的證明範圍與 AG Grid 37 原始碼的更正說明;預算數字由 hover-latency / virtual-scroll-stress 等守"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 7",
+   "sha": "912a98c4ac9c",
+   "rest": true,
+   "reason": "傳輸步驟與出處;stop_self_audit.sh Mechanism 10 守「沒依序試過兩條就請 user 轉傳」;「寫明兩條各自的錯誤」那半句段內已寫明它不判、AI 照做"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type",
+   "sha": "fd679d6da342",
+   "rest": true,
+   "reason": "各欄型排序的實作出處說明;排序行為由 data-table-column-sorting-invariant 一併量"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構",
+   "sha": "40bb37b207a8",
+   "rest": true,
+   "reason": "字型載入另聽事件的實作說明;釘選 / 寬度由 data-table-pinned-resize-invariant 守"
+  },
+  {
+   "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設",
+   "sha": "e23bd65d7a99",
+   "rest": true,
+   "reason": "延後判那一下不准弄丟的說明(BL-261 出處);外點關閉的行為由 calendar-outside-dismiss / overlay-nested-dismiss / inner-click-outside-dismiss 等閘一併量"
+  },
+  {
+   "ref": "packages/design-system/src/components/DateGrid/date-grid.spec.md#Nav button canonical",
+   "sha": "5c1f2e2f2ab9",
+   "rest": true,
+   "reason": "透過 RDP components 注入按鈕的實作說明;位置與對齊由 date-grid-header-invariant 守"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#十一之一、Cell 垂直對齊",
+   "sha": "d18a94d04eca",
+   "rest": true,
+   "reason": "自訂格回傳元素的處理說明;列高與對齊由 reading-context-invariant 守"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式",
+   "sha": "db845743e536",
+   "rest": true,
+   "reason": "【AI 推導】原因說明與驗證出處;列高估計由 data-table-row-estimate-density-invariant 守"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#L5:分頁",
+   "sha": "1fc59b6caef9",
+   "rest": true,
+   "reason": "共用模式的出處說明(user 拍板的分工);標籤覆寫由 i18n-labels-override-invariant 守"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D1 — Duplicate across homes",
+   "sha": "16e9df586d52",
+   "rest": true,
+   "reason": "檢查重疊候選的讀法(判法住 defense-overlap.mjs,由 test-defense-overlap 守);其餘是 AI 判 Rule-of-3 的步驟"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M3",
+   "sha": "016c5756fbb0",
+   "rest": true,
+   "reason": "Portal 不繼承 subtree、theme 經 CSS 繼承是說明;density 那幾句(小浮層跟觸發區、不准用 master switch 鎖)由 overlay-density-follows-trigger-invariant 一併量"
+  },
+  {
+   "ref": "AGENTS.md#失敗記憶索引",
+   "sha": "acac421518c5",
+   "rest": true,
+   "reason": "陷阱索引表:各陷阱的閘各自宣告了它那一小段(rsync-checksum、hook-test-fixture-guard、check_bash_command_shape、gen-figma-make-artifacts);rg -r、mktemp、git commit -- 路徑、<(…) 是 AI 照做的寫法提醒,沒有閘"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量",
+   "sha": "79f035106f43",
+   "rest": true,
+   "reason": "開頭說明、順序、依據與花費是說明;改到就要判 / 改到的句子要有著落 / 歸屬 / 每版進度由 implements-trace.mjs、implements-debt.mjs、defense-health.mjs 守(各自宣告的引文);每版進度那一條其餘的句子(單位怎麼數、參考配額、照這速度還要幾版)是 defense-health.mjs 印的讀數,只印不擋,不必另加檢查(2026-12-16 重判)"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M10",
+   "sha": "4b340ec1b3f7",
+   "quote": "**+ Sub-rule 掃描不得截斷(2026-08-07)**:盤「誰在讀 / 誰呼叫」時 grep **禁接 `head -N` / `-m`**、rg 必加 `-uu`(`.ignore` 略過的生成輸出與隱藏目錄也是讀者,BL-495)—— 截斷是假陰性,會把還有人讀的東西誤判成死狀態而刪掉。",
+   "reason": "只有文字:沒有閘判 grep / rg 的寫法(G-11 的錨例);AI 盤讀者時照做"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M10",
+   "sha": "4b340ec1b3f7",
+   "quote": "收斂輸出用 `-l`(只列檔)或 `\\| wc -l` 先看總數再全看。",
+   "reason": "只有文字:寫法提醒,沒有閘;AI 盤讀者時照做"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M10",
+   "sha": "4b340ec1b3f7",
+   "quote": "`cmd \\| head` 的 exit code 屬於 head,`&&` 會報反,成敗看 `PIPESTATUS`。",
+   "reason": "只有文字:寫法提醒,沒有閘;AI 寫管線時照做"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M10",
+   "sha": "4b340ec1b3f7",
+   "quote": "**刪除／歸零任何欄位前必先列完整 reader 清單**,只查到一個入口就下結論 = 違反。",
+   "reason": "只有文字:「列完整 reader 清單」由 AI 在刪欄位前做,沒有閘"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M7",
+   "sha": "96bfbbbe7815",
+   "quote": "機械面 → meta-patterns-enforcement.md「M7」;錨例 → historical-bugs.md「M7」。",
+   "reason": "只有文字:指向機械面住處的指標句(機械面本身各自宣告),不是要求"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M18",
+   "sha": "aa7a00c0bbfa",
+   "quote": "機械面 → meta-patterns-enforcement.md「M18」①。",
+   "reason": "只有文字:指向機械面住處的指標句(機械面本身各自宣告),不是要求"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M18",
+   "sha": "aa7a00c0bbfa",
+   "quote": "機械面 → meta-patterns-enforcement.md「M18」②。",
+   "reason": "只有文字:指向機械面住處的指標句(機械面本身各自宣告),不是要求"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M22",
+   "sha": "0648b2699f77",
+   "quote": "機械面 → meta-patterns-enforcement.md「M22」。",
+   "reason": "只有文字:指向機械面住處的指標句(機械面本身各自宣告),不是要求"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M23",
+   "sha": "2392c7369504",
+   "quote": "機械面 → meta-patterns-enforcement.md「M23」①;錨例 → historical-bugs.md「核心規則與記憶搬出的經過原文」。",
+   "reason": "只有文字:指向機械面住處的指標句(機械面本身各自宣告),不是要求"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M23",
+   "sha": "2392c7369504",
+   "quote": "機械面 → meta-patterns-enforcement.md「M23」②。",
+   "reason": "只有文字:指向機械面住處的指標句(機械面本身各自宣告),不是要求"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M24",
+   "sha": "28608ced332a",
+   "quote": "機械面 → meta-patterns-enforcement.md「M24」。",
+   "reason": "只有文字:指向機械面住處的指標句(機械面本身各自宣告),不是要求"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M25",
+   "sha": "33f47755dae5",
+   "quote": "機械面 → meta-patterns-enforcement.md「M25」。",
+   "reason": "只有文字:指向機械面住處的指標句(機械面本身各自宣告),不是要求"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M29",
+   "sha": "de8eddb42b44",
+   "quote": "機械面 → meta-patterns-enforcement.md「M29」。",
+   "reason": "只有文字:指向機械面住處的指標句(機械面本身各自宣告),不是要求"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M30",
+   "sha": "213a3522d699",
+   "quote": "機械面 → meta-patterns-enforcement.md「M30」。",
+   "reason": "只有文字:指向機械面住處的指標句(機械面本身各自宣告),不是要求"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M32",
+   "sha": "22d15cc2b50a",
+   "quote": "機械面 → meta-patterns-enforcement.md「M32」。",
+   "reason": "只有文字:指向機械面住處的指標句(機械面本身各自宣告),不是要求"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#八、a11y 預設",
+   "sha": "daf63ca81e73",
+   "rest": true,
+   "reason": "引文以外是對齊理由與 AG Grid 出處;Cmd/Ctrl+A 收不收由 data-table-invariants I59 量、Esc 清除是說明;讀屏名由 axe 全掃判違規"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則",
+   "sha": "eaec1e5c177b",
+   "rest": true,
+   "reason": "引文以外是回傳 JSX 時的三種自組做法(使用端選)與 internal 匯入的說明;回傳 JSX 不替它截斷是「bypass」那一節的行為,由同一支閘的 I60 一併量"
+  },
+  {
+   "ref": "packages/design-system/src/components/DatePicker/date-picker.spec.md#A11y 預設",
+   "sha": "c1d36a85cfca",
+   "rest": true,
+   "reason": "DateGrid 方向鍵 / 翻頁鍵由 react-day-picker 內建;Range 焦點預覽由 datepicker-range-preview 量(「區間預覽」段);其餘是 Trigger / role 的說明"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/story-rules.md#範例小工具只有一個住所",
+   "sha": "eb0ba8257792",
+   "rest": true,
+   "reason": "「為什麼」是事故出處、「閘」是指向閘的指標;規則句由 story-helper-duplication-invariant 宣告實作"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/ui-development.md#消費端 CSS 入口三片段",
+   "sha": "c2ce949fd53f",
+   "rest": true,
+   "reason": "「為什麼」是三種事故的出處、「閘」是指向閘的指標;規則句由 verify-consumer-css-entry.mjs 宣告實作"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/ui-development.md#i18n:出貨元件畫面上的中文",
+   "sha": "da77dee4de90",
+   "rest": true,
+   "reason": "「為什麼」是事故出處與指向 README 換字順序的指標、「閘」是指向閘的指標;規則句由 i18n-hardcoded-cjk-invariant.mjs 宣告實作"
+  },
+ {
+  "ref": "packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release",
+  "sha": "a3767c942549",
+  "rest": true,
+  "reason": "本技能 2026-12-15 由 AGENTS.md「# Git / release canonical」逐字搬來(BL-496,語意未改)。開頭兩句是機器正本與指向(五步正本 infra/governance/release-workflow.json、合併前停在預覽由 release-orchestrator.mjs 守,它宣告本段),不必另加檢查"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/skills/standard-release/SKILL.md#When to run",
+  "sha": "7ec7a3496dc5",
+  "rest": true,
+  "reason": "本技能 2026-12-15 由 AGENTS.md「# Git / release canonical」逐字搬來(BL-496,語意未改)。「何時讀這份技能」的導覽句,沒有可機械判的條件"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Workflow",
+  "sha": "2811b1e2f54f",
+  "rest": true,
+  "reason": "本技能 2026-12-15 由 AGENTS.md「# Git / release canonical」逐字搬來(BL-496,語意未改)。五步表、公開入口與禁止清單的引文以外部分由宣告本技能的 release-orchestrator.mjs(五步續跑與停點)、test-standard-five-step-ci-evidence.mjs(consumer 步)、test-release-consent.mjs 與 record_release_consent.sh(同意收據)、check_solo_workflow.sh(禁止清單)、branch-cleanup.mjs(收尾清分支)一併量;user 原話與錨例是出處"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/skills/standard-release/SKILL.md#References",
+  "sha": "30d7524e7a64",
+  "rest": true,
+  "reason": "本技能 2026-12-15 由 AGENTS.md「# Git / release canonical」逐字搬來(BL-496,語意未改)。兩條出處指向,沒有可機械判的條件"
+ },
+ {
+  "ref": "AGENTS.md#Git / release canonical(machine SSOT → `infra/governance/release-workflow.json`)",
+  "sha": "c1bed065ce5e",
+  "quote": "發版五步 `pr-checks` → `merge` → `publish` → `readback` → `consumer` 由 `npm run release:auto` 續跑;合併前沒有 user 說「發版」的同意收據,它停在預覽、不合併不發布。",
+  "reason": "開場摘要句(BL-496 把發版段搬到 standard-release 技能後留下的一句);同一條規則的正本在 standard-release/SKILL.md,由宣告那邊的 release-orchestrator.mjs 與 test-release-consent.mjs 守,本處不另加檢查"
+ },
+ {
+  "ref": "AGENTS.md#Git / release canonical(machine SSOT → `infra/governance/release-workflow.json`)",
+  "sha": "c1bed065ce5e",
+  "quote": "五步完成條件、發版同意細則與 user 原話、公開入口、禁止清單 → `packages/design-system/ds-canonical/skills/standard-release/SKILL.md`(開 PR／推送／合併／發版／清分支前讀)。",
+  "reason": "指向句;指到的檔在不在由 hook-citation / 連結檢查管,句子本身沒有可判的條件"
+ }
  ],
  "frozenListDue": {
   "infra/governance/baseline/a11y-baseline.json#fingerprints": {
