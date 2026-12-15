@@ -801,7 +801,11 @@ function assertInstalledCandidate(cell, ctx, dir, label) {
   const hiddenLock = join(dir, 'node_modules', '.package-lock.json')
   if (!existsSync(hiddenLock)) instrument(`[${cell.label}](${label})沒有 node_modules/.package-lock.json —— 讀不到 npm ci 實際裝了什麼`)
   const installed = JSON.parse(readFileSync(hiddenLock, 'utf8')).packages
-  const problems = installedCandidateProblems({ installed, expected: ctx.expected })
+  const lock = JSON.parse(readFileSync(join(dir, 'package-lock.json'), 'utf8'))
+  let manifest = null
+  try { manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) } catch { /* 只有產品的 init 套件沒裝時才要它;那時 candidateLockRole 判儀器失效 */ }
+  // 產品的 init 套件('init-only',BL-544)不在 node_modules:與 assertLockThroughRegistry 同一支 candidateLockRole 判,位元組由 npm exec 那一次判
+  const problems = installedCandidateProblems({ installed, expected: ctx.expected, kind: ctx.plan.kind, initPackage: ctx.plan.init.package, lock, manifest })
   for (const problem of problems) cell.fail(`③(${label})${problem}`)
   if (!problems.length) cell.note(`③(${label})npm ci 實際裝進 node_modules 的 ${ctx.expected.filter((item) => installed[`node_modules/${item.name}`]).map((item) => `${item.name}@${item.version}`).join('、')} = ${ctx.expected[0]?.source ?? '基準'}(各形狀裝出的是同一份位元組)`)
 }

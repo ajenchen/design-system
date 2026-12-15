@@ -319,6 +319,20 @@ test('各形狀裝出的套件內容一致(BL-525 第 3 點):npm ci 實際裝的
   assert.match(installedCandidateProblems({ installed: { 'node_modules/@qijenchen/design-system': { version: '0.1.0-beta.165', integrity: 'sha512-AAA' } }, expected }).join(), /是 0\.1\.0-beta\.165/)
   assert.match(installedCandidateProblems({ installed: {}, expected }).join(), /實際沒有裝 @qijenchen\/design-system/)
   for (const bad of [undefined, null, [], 'x']) assert.throws(() => installedCandidateProblems({ installed: bad, expected }), InstrumentFailure)
+  // BL-544 合回(規格核對 M-B):產品的 init 套件只複製檔案、建出的 repo 沒宣告它('init-only')→ 本來就不在 node_modules,不報;
+  // 設計系統角色漏裝照紅;產品宣告了 init 套件卻沒裝照紅;讀不到 package.json 判不了 = 儀器失效(與 ③ 同一支 candidateLockRole)
+  const APP = '@qijenchen/app-examples'
+  const product = {
+    installed: { 'node_modules/@qijenchen/design-system': { version: '0.1.0-beta.166', integrity: 'sha512-AAA' } },
+    expected: [{ name: APP, version: '0.3.4', integrity: 'sha512-APP', source: '候選的位元組', required: true }],
+    kind: 'product', initPackage: APP, lock: { packages: {} },
+    manifest: { name: 'my-product', dependencies: { '@qijenchen/design-system': '0.1.0-beta.166' } },
+  }
+  assert.deepEqual(installedCandidateProblems(product), [], '產品 init-only(@qijenchen/app-examples 0.3.3 那一型,workspace run 49469803608)不報「沒有裝」')
+  assert.match(installedCandidateProblems({ ...product, manifest: { dependencies: { [APP]: '0.3.4' } } }).join(), /實際沒有裝 @qijenchen\/app-examples/, '產品宣告了 init 套件卻沒裝 → 照紅')
+  assert.match(installedCandidateProblems({ ...product, kind: 'design-system', initPackage: '@qijenchen/design-system', installed: {}, expected }).join(), /實際沒有裝 @qijenchen\/design-system/, '設計系統角色漏裝照紅,不因為沒宣告就放行')
+  assert.match(installedCandidateProblems({ ...product, initPackage: 'other-init' }).join(), /實際沒有裝 @qijenchen\/app-examples/, '不是 init 套件的候選沒裝 → 照紅')
+  assert.throws(() => installedCandidateProblems({ ...product, manifest: null }), InstrumentFailure, '讀不到 package.json 判不了它有沒有宣告 → 儀器失效')
 })
 
 test('前進(BL-525 suggestion 1 括號「用候選版升到模擬的下一版驗」):模擬版號、候選彼此的相依一起改;只在一般網路發布前的全新回合跑;結束碼 / 鏡像沒送 / 裝進去的不是模擬版 → 指名', () => {

@@ -776,13 +776,21 @@ export const OFFLINE_FAILURE = /\b(?:ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ENETUNREAC
  * 共同基準 = 候選的位元組(發布前)/ npm 讀回的 integrity(發布後):每一格各自比 npm ci 實際裝的(node_modules/.package-lock.json)與基準,
  * 每格都等於同一個基準 = 各格彼此一致,不必把兩格的結果搬到同一個 job 比。
  * installed = 隱藏鎖檔的 packages;expected = [{ name, version, integrity, required }]。回 [問題字串]。
+ * 沒裝的 required 照紅,唯一例外與 ③ 同一支判法(candidateLockRole 'init-only',BL-544):產品的 init 套件只複製檔案、建出的 repo
+ * 沒宣告它,本來就不在 node_modules —— 它的位元組由 npm exec 那一次判(registry-install-runner.mjs assertLockThroughRegistry)。
+ * kind / initPackage = planCandidates 的角色與 init 套件;lock = 建出 repo 的 package-lock.json;manifest = 它的 package.json。
  */
-export function installedCandidateProblems({ installed, expected }) {
+export function installedCandidateProblems({ installed, expected, kind = null, initPackage = null, lock = null, manifest = null }) {
   if (!installed || typeof installed !== 'object' || Array.isArray(installed)) instrument('讀不到 node_modules/.package-lock.json 的 packages(npm ci 實際裝了什麼)')
   const problems = []
   for (const item of expected || []) {
     const entry = installed[`node_modules/${item.name}`]
-    if (!entry) { if (item.required) problems.push(`npm ci 實際沒有裝 ${item.name}`); continue }
+    if (!entry) {
+      if (!item.required) continue
+      if (candidateLockRole({ kind, initPackage, item, entry: lock?.packages?.[`node_modules/${item.name}`], manifest }) === 'init-only') continue
+      problems.push(`npm ci 實際沒有裝 ${item.name}`)
+      continue
+    }
     if (entry.version !== item.version) problems.push(`npm ci 裝的 ${item.name} 是 ${entry.version},不是 ${item.version}`)
     else if (item.integrity && entry.integrity !== item.integrity) problems.push(`npm ci 裝的 ${item.name}@${item.version} integrity ≠ ${item.source ?? '基準'}(這一格裝進去的不是同一份位元組)`)
   }
