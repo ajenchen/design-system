@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "designSystemVersion": "0.1.0-beta.165",
+  "designSystemVersion": "0.1.0-beta.166",
   "generatedBy": "scripts/generators/build-product-template-payload.mjs",
   "files": [
     {
@@ -1270,7 +1270,7 @@
     },
     {
       "path": "apps/template/package.json",
-      "sha256": "4cde81f5473bece922bdc09621a7641e67c508e677fce23d286cd1a2c5144d86",
+      "sha256": "57dc2ce493bbfd50caeafbfc1ad21ef4b2d46b3fe1944e92b5b60f7aff248bbd",
       "mode": "644"
     },
     {
@@ -1330,7 +1330,7 @@
     },
     {
       "path": "docs/04-ds-upgrade.md",
-      "sha256": "c65426ae43446f2fd7609e802c854897eabb108daab7b1a56450af2a421f3ce6",
+      "sha256": "0b38130bd153c984a5e1d8416efb17a62fd7cef45a8f8e8f2875a81e77867529",
       "mode": "644"
     },
     {
@@ -1410,7 +1410,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "53ec201115af226300f1f0e339ce8faaf077dae01565c24ec1762d8d9c09b0ab",
+      "sha256": "bb00161b84388673d97000fd4c603bf58014f95090a48b58319d921a2ec7ea83",
       "mode": "644"
     },
     {
@@ -1465,7 +1465,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "8719c45e6683b7c014943bdd9e0e0502f005c6d3df03eff220fc409f72f3b06b",
+      "sha256": "c605017f7a47f40ee119a032d8ad92c40d05de2a13f78f785b97a11227638a8f",
       "mode": "644"
     },
     {
@@ -1590,12 +1590,12 @@
     },
     {
       "path": "scripts/lib/registry-install-runner.mjs",
-      "sha256": "1dba2d9cfa282a1c7c6220198c2bb5ddabc6728b91691995c636775ef9ed970c",
+      "sha256": "de509c52fda87814602e502883024c2efda6a540996222409a55cf5321a085da",
       "mode": "644"
     },
     {
       "path": "scripts/lib/registry-install-verification.mjs",
-      "sha256": "f5b8cbe6fe236b6b50554d6b704219cdd98749294b135bbb44fddd19b2a607ee",
+      "sha256": "4adfbf353f23f8d87de3e853019a2bbbe56be73faddf4bd1d34384ff6d928a6d",
       "mode": "644"
     },
     {
