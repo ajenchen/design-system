@@ -23,7 +23,7 @@
 3. Commit and push that branch; create or update its single PR.
 4. If release-affecting SSOT changed, complete the exact version bump and generated projections on the same branch; no retired preflight attestation or extra approval ceremony is required.
 5. Run `npm run release:auto`; it stops at `AWAITING_USER_RELEASE_CONSENT` and prints the PR + Netlify deploy-preview URLs. Report the preview to the user and wait.
-5b. After the user says「發版」, rerun `npm run release:auto`(同意怎麼綁、之後的五步 → AGENTS.md「# Git / release canonical」;產品 canary 見上方 invariant).
+5b. After the user says「發版」, rerun `npm run release:auto`(同意怎麼綁、之後的五步 → `skills/standard-release/SKILL.md`;產品 canary 見上方 invariant).
 6. If the user requests changes before merge, continue on the same branch and PR.
 7. If a human-only boundary (`infra/governance/release-workflow.json` `decisionAuthority.humanOnly`) pauses one action, complete that human action and rerun `release:auto`; it resumes from the first incomplete machine step.
 8. Confirm completion with `npm run release:status -- --json`; optional preview/canary/soak may continue asynchronously but cannot block standard completion.

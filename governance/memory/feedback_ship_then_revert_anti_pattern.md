@@ -50,7 +50,7 @@ Cycle waste:edit → ship → BLOCKER → revert → re-propose。每多一次 =
 
 ## AGENTS.md「Decision／Engineering Authority」細則(2026-09-21 搬家;2026-12-05 只留 AGENTS 沒有的兩條)
 
-本體只住 `AGENTS.md#canonical-decision-authority` 與「# Git / release canonical」(含 1.5 合併前的發版同意),本檔不重述。2026-09-21 搬來的逐字副本寫的是當時「merge 自動、無同意閘」的版本,與 1.5 衝突,2026-12-05 刪除(原文見 main 上 git `f7f55380:governance/memory/feedback_ship_then_revert_anti_pattern.md`)。AGENTS 那段沒寫、仍有效的兩條:
+本體只住 `AGENTS.md#canonical-decision-authority` 與 `packages/design-system/ds-canonical/skills/standard-release/SKILL.md`(五步與 1.5 合併前的發版同意;2026-12-15 BL-496 由 AGENTS.md「# Git / release canonical」逐字搬去,原處留一句指向),本檔不重述。2026-09-21 搬來的逐字副本寫的是當時「merge 自動、無同意閘」的版本,與 1.5 衝突,2026-12-05 刪除(原文見 main 上 git `f7f55380:governance/memory/feedback_ship_then_revert_anti_pattern.md`)。發版那段(現住 standard-release/SKILL.md)沒寫、仍有效的兩條:
 
 - operation digest 為可選佐證——有引且相符可加強、有引但不符 fail-closed、未引不阻擋(強制引 digest 屬已拆除的 per-PR 簽章同族儀式,835b519e 先例)。
 - 額外 release 的 incident 證據:只有另有 evidence ref 綁定 incident ID、failure class、published version 的 post-publish blocker 或 security incident 才可額外 release。

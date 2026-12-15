@@ -10,7 +10,7 @@
   "contractDigest": "sha256:5b73b489c7a3f24f83539f5ed5198b8a505ac0968b8b42f57bc2da6aa59f9d37",
   "files": [
     {
-      "hash": "sha256:5c61e56e4dc9d60d01447ddbebad515b6bc1168f65c9ac243b6f67344bd40b19",
+      "hash": "sha256:9772a0d28b38885ee729bc0f7a09392b56fbfa454f4ed77835d2d83a1485aab5",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59910,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:4fc679cc91d9179e5ce4c206e5b83a916050181bafbbd0798ad175cc322153cc",
+      "hash": "sha256:bd99f60ac81357f66638609a6acfafcb95fae32d6e1e826aaf53780d58e332be",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 143488,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:150f32af6be689c9cfc1e24e5cb3215c00e073fcead74e2c8c70d6987d17cb37",
+  "inputDigest": "sha256:4a24055c45907b1699597d5e613eecd65d5012c82e95c89beff2c1355e2304f2",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -566,7 +566,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:f570a29dac5338c193c706bba0472448b9a5d950973a2dbf128c32242bc91f01",
+  "snapshotDigest": "sha256:4011481589181fac7bb3d5781b5ede959fb71aa4f474a7accd842d2afe460812",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -724,7 +724,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:7c654e8c09f5ac00acd3b32a81cde1348b6f2909da7ccc4829b9c63d5c3024da",
+      "hash": "sha256:d9ecb13512b20554caa353228a48d1b562755c7d73e31c9d98432fba111aa920",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3259,7 +3259,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 22,
-      "hash": "sha256:ad0f4e2f84ab838ba743e3066948249c7eb951f574119642eb4a17e7df6bc004",
+      "hash": "sha256:4c42d8db5dd03c16ff540196b01236087117c5b6d8f6e62220b05a7c81aadc80",
       "id": "provider-neutral-memory",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3656,7 +3656,7 @@
         "scripts/generated/"
       ],
       "files": 985,
-      "hash": "sha256:e8aabe315708cc8683c16a9fbdcd30b74e3a6f6b0f6953f4f9970cd429f010c5",
+      "hash": "sha256:3cf3fdd318f519c05573e51a7cd664a31831aa3990a18d515ba11dc049e6f862",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
