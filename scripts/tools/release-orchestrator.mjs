@@ -910,10 +910,10 @@ export function validateReleaseWorkflow(workflow) {
     workflow.steps.find(step => step.id === 'readback')?.completion?.includes('session-project-folder-synced'),
     'readback must require session-project-folder-synced(the session project folder is synced to the published commit)',
   )
-  // BL-340:pr-checks 的完成條件含 exact head 全套綠或等價證據(合併前那一輪略過的 job 在比較基準 main 那一輪 success;PR CI 依改動選 job 之後,「必過的 Verify 綠」不再等於全套);執行面是 fullSuiteStepStatus
+  // BL-340:pr-checks 的完成條件含 exact head 過「合併前全套」(怎樣算過只住 scripts/lib/ci-full-suite.mjs,本檔不重述;PR CI 依改動選 job 之後,「必過的 Verify 綠」不再等於全套);執行面是 fullSuiteStepStatus
   invariant(
     workflow.steps.find(step => step.id === 'pr-checks')?.completion?.includes('exact-head-full-ci-green'),
-    'pr-checks must require exact-head-full-ci-green(merge needs one CI run on the exact PR head that is the full suite green, or a pre-merge run whose skipped jobs are green on the compared main commit)',
+    'pr-checks must require exact-head-full-ci-green(merge needs the exact PR head to pass the pre-merge full suite as judged by scripts/lib/ci-full-suite.mjs)',
   )
   invariant(workflow.legacyMechanisms.every(item => item.standardRelease === 'non-blocking' || item.standardRelease === 'retired'), 'legacy mechanisms must not block standard release')
   // BL-486:release-source/ 是 Release 發版當下建的自動化分支(Recover 補建 Release 靠它);沒登記 = 清理流程與 PR 守衛都看不到它
@@ -3749,7 +3749,7 @@ function npmPackageReadback(name, version) {
 }
 
 /**
- * pr-checks 疊上「exact head 全套綠或等價證據」(BL-340;完成條件 exact-head-full-ci-green;略過的 job 在比較基準 main 那一輪 success)。純函式,判定表在 release-workflow.test.mjs。
+ * pr-checks 疊上「exact head 過合併前全套」(BL-340;完成條件 exact-head-full-ci-green;怎樣算過只住 scripts/lib/ci-full-suite.mjs,fullSuite = 它的 classifyFullSuite 讀回)。純函式,判定表在 release-workflow.test.mjs。
  *   rollup 不是 complete / pending(紅、衝突…)→ 照 rollup;fullSuite 缺(舊 fixture)或 not-needed / green → 照 rollup。
  *   missing,或草稿 PR 上的 running(草稿的 run 依改動選,等它沒用)→ full-suite-missing:runner 轉正式觸發全套。
  *   running(正式 PR)→ rollup complete 時 full-suite-running(必過項可能是先前那次依改動的綠,不能拿來合併);pending 照等。
@@ -3971,7 +3971,7 @@ export function buildFiveStepStatus(workflow, observation) {
   // 「還沒有結果」與「結構上不會有結果」必須是兩種狀態。
   const conflicting = observation.pullRequest?.mergeable === 'CONFLICTING'
   const prChecksConflict = prChecks === 'pending' && conflicting ? 'conflicting' : prChecks
-  // BL-340:「必過的 Verify 綠」≠「全套綠」(草稿 PR 的 CI 依改動略過瀏覽器 job,Verify 照樣綠)。合併前 exact head 要有一次合併前那一輪綠(全套,或相對 main 依改動選、略過的在 main 上綠;scripts/lib/ci-full-suite.mjs 檔頭)。
+  // BL-340:「必過的 Verify 綠」≠「全套綠」(草稿 PR 的 CI 依改動略過瀏覽器 job,Verify 照樣綠)。合併前 exact head 要過合併前全套(怎樣算過只住 scripts/lib/ci-full-suite.mjs)。
   const prChecksRollup = pullRequestCoversHead && !contentOnMain
     ? fullSuiteStepStatus(prChecksConflict, observation.fullSuite, { isDraft: observation.pullRequest?.isDraft === true })
     : prChecksConflict
@@ -4814,9 +4814,9 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
         continue
       }
       invariant(incomplete.status !== 'failed', `PR #${observation.pullRequest.number} has failed checks; remediate the same PR and rerun release:auto`)
-      // BL-340:合併前 exact head 一定要有一次全套綠或等價證據(不是約定;略過的 job 在比較基準 main 那一輪 success)。紅 / 讀不到 → 停;沒有 → 轉正式觸發合併前那一輪(每個 head 每次 release:auto 一次)並等。
-      invariant(incomplete.status !== 'full-suite-red', `PR #${observation.pullRequest.number} 的 head ${observation.headSha} 合併前那一輪(全套,或相對 main 依改動)沒過(${observation.fullSuite?.detail ?? ''})—— 不合併;照 detail 修好(紅在 head 就推上去,紅在 main 的等價證據就讓 main 那一輪重新取得裁決)再跑 release:auto`)
-      invariant(incomplete.status !== 'full-suite-unreadable', `讀不到 PR #${observation.pullRequest.number} 的 head ${observation.headSha} 有沒有合併前那一輪綠(${observation.fullSuite?.detail ?? ''})—— 讀不到 ≠ 綠,不合併;GitHub API 恢復後重跑 release:auto`)
+      // BL-340:合併前 exact head 一定要過合併前全套(不是約定;怎樣算過只住 scripts/lib/ci-full-suite.mjs,這裡只照它的判定停或等)。紅 / 讀不到 → 停;沒有 → 轉正式觸發合併前那一輪(每個 head 每次 release:auto 一次)並等。
+      invariant(incomplete.status !== 'full-suite-red', `PR #${observation.pullRequest.number} 的 head ${observation.headSha} 沒過合併前全套(判定 scripts/lib/ci-full-suite.mjs:${observation.fullSuite?.detail ?? ''})—— 不合併;照 detail 修好(紅在 head 就推上去,紅在 main 的等價證據就讓 main 那一輪重新取得裁決)再跑 release:auto`)
+      invariant(incomplete.status !== 'full-suite-unreadable', `讀不到 PR #${observation.pullRequest.number} 的 head ${observation.headSha} 有沒有過合併前全套(判定 scripts/lib/ci-full-suite.mjs:${observation.fullSuite?.detail ?? ''})—— 讀不到 ≠ 綠,不合併;GitHub API 恢復後重跑 release:auto`)
       if (incomplete.status === 'full-suite-missing' && !fullSuiteTriggered.has(observation.headSha)) {
         fullSuiteTriggered.add(observation.headSha)
         const number = `${observation.pullRequest.number}`

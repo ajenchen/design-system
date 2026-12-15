@@ -162,3 +162,29 @@ datatable 那三個的閉包裡就寫著 fork/consumer/lock.json 與 managed-fil
   - packages/governance/canonical/providers.json → range-latest、field-dialog-steps(28.8 分;5 / 99):script-placement.mjs:51 的常數給放置判定用,那兩支只用 managedScriptPathsOnDisk / scriptPathsByName;可比照 token-registry-lookup 拆出只列清單的 lib,但 510f3c09 那種改動照樣選到它們(見 (4)),不做。scripts 底下的 .md(角色來源、夾具、.gate-bundles 的 README)→ 同三個 job,原因同 (4)。
   - .changeset/README.md、.changeset/config.json → 分類不到、全套(3 / 99):沒有任何 job 的程式寫到它,是「分類不到一律全套」的 fail closed;要不全套得先證明沒有 job 讀它、再加分類,不在本項。
 
+## 6. 合併前全套只有一個定義(全盤稽核 167 P7 / C3)
+
+### (1) 改什麼
+
+- 稽核發現(協調者全盤稽核 2026-12-15):「合併前全套」三處各寫一份 —— work-process.md「合回點」把判法寫成一句長句、release:auto 的停點註解與訊息各自改寫一次、BL-340 要設成必過的檢查名另在 ciaccel 草稿提。誰先改,另外兩處的說明就變錯。
+- 唯一定義 = `scripts/lib/ci-full-suite.mjs`:檔頭定義「全套」;略過的 job 的等價證據只由 `baseEvidenceVerdict` 判,必過的 Full suite(ci-steps-for-changes `fullSuiteVerdict`)與 release:auto(`classifyFullSuite`)兩層都呼叫它;必過檢查名 = `FULL_SUITE_CHECK_NAME`(infra/governance/desired/github.json 的 context 由 ci-workflow-scope 測試斷言逐字相同)。檔頭加一句「怎樣算過只住本檔」,並以 `@implements …work-process.md#合回點` 綁住規則句(規則句一改,它跟著紅)。
+- 規則句改成只引它、不重述判法;release:auto 的停點(pr-checks 完成條件的訊息、fullSuiteStepStatus 說明、合併前停下的兩則訊息)與 ci-steps-for-changes 的兩則 CI 提示改成引它。判定、名字、停點行為都沒變。
+- 出貨面(全盤稽核共同規則 §3):work-process.md 隨 ds-canonical 出貨,合回點那段只在 DS repo 成立 → 同一行標「本段 DS repo 專用」,使用端替代做法 = 範本 `.github/workflows/audit.yml` 那五項(governance:check、typecheck、lint:imports、build、audit:a11y;沒接 GitHub 就本機跑)。
+- 「依據」段 v17 那一行刪掉:v5–v15 都沒有依據行,量測數字只住本檔(版本紀錄那一列已指向本檔);work-process.md 每個 session 開場都載入,數字寫兩處既重複、又讓每個 session 多讀。
+
+### (2) 開場固定載入
+
+改前實量 81458 bytes(上限 81467):AGENTS.md 22637、CLAUDE.md 3191、meta-patterns.md 46065、work-process.md 9565。本包改後 work-process.md 9949(+384:合回點標 DS repo 專用與使用端替代做法、版本紀錄一列;依據行刪掉抵掉其餘)。
+
+**開場固定載入上限 = 81842 bytes**:照 A6 慣例釘回實量、不留空位。placement、govdocs 也改了上限,合回點重量一次。
+
+### (3) 一手來源(兩個原本只有 AI 推導的決定)
+
+「合併後 main 的 tree = PR head 的 tree 就不等 main CI 再發布」與「依改動略過的 job 拿比較基準 main 那一輪的結果當證據」,同一個前提:輸入沒變、上次是綠的結果可以沿用。讀過的一手來源:
+
+- Bazel user manual `--cache_test_results`(https://bazel.build/docs/user-manual):預設 auto 只在測試或它的依賴改了、測試標 external、要求 `--runs_per_test`、上次失敗這四種情況重跑 —— 輸入沒變而且上次通過就沿用。
+- LUCI lucicfg `luci.cq_tryjob_verifier`(https://chromium.googlesource.com/infra/luci/luci-go/+/HEAD/lucicfg/doc/README.md):`disable_reuse` 預設關,CQ 可以沿用這次嘗試開始之前就已成功的 build;`location_filters` 讓 CQ 看 CL 改到的檔決定略過某個 verifier。
+- GitHub merge queue(https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue):必過檢查跑在「最新的目標分支 + PR」的暫存分支上,過了就是那一個暫存分支併進目標分支,用來保證目標分支不被不相容的改動弄壞。
+- Turborepo caching(https://turborepo.dev/docs/crafting-your-repository/caching):輸入指紋已在快取就沿用結果與日誌;前提是任務是決定性的(同樣輸入同樣輸出)。
+
+依來源核對的兩個前提:(a) Bazel 的 external 測試一律重跑、Turborepo 假設任務是決定性的 —— 可略過的 34 個鍵全是 Storybook 瀏覽器閘(ci.yml 帶 ci-scope 條件的 job 逐一列過),不連 registry / GitHub,連網的安裝驗證類 job 不在可略過那一組;有沒有隨日期變的瀏覽器閘沒逐支證明,由合併後 main 那一輪(push 一律全套)照跑與發布後讀回承接。(b) Bazel 只沿用通過的結果 —— baseEvidenceVerdict 要每個略過的 job 在比較基準那一輪 completed / success,不是就紅。兩條都與來源一致,做法不用改。

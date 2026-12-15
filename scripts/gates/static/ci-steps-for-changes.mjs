@@ -27,7 +27,7 @@
  *   --full-suite ci.yml 的 full-suite job 呼叫(必過檢查「Full suite(合併前 exact head 全套)」;名字依 mode 分流,見 scripts/lib/ci-full-suite.mjs):
  *             全套那一輪每個上游都要 success;合併前那一輪(pre-merge)略過的每個 job 要在比較基準 main 那一輪 push CI success
  *             (這個 job 用 GITHUB_TOKEN 讀,readBaseCiEvidence + baseEvidenceVerdict;fullSuiteVerdict);草稿依改動那一輪名字不是必過的,印說明、不判。
- *   合併前 exact head 一定要有一次全套綠或等價證據(不是約定;略過的 job 在比較基準 main 那一輪 success):scripts/lib/ci-full-suite.mjs 的 classifyFullSuite(release:auto 的 pr-checks 完成條件
+ *   合併前 exact head 一定要過合併前全套(不是約定;怎樣算過只住 scripts/lib/ci-full-suite.mjs,release:auto 用它的 classifyFullSuite —— pr-checks 完成條件
  *   exact-head-full-ci-green,infra/governance/release-workflow.json)。
  *
  * 為什麼:work-process.md「本機檢查」要各角色「只跑改到的檔在 CI 對應的檢查」,但「對應」一直由人憑直覺判 ——
@@ -1551,7 +1551,7 @@ if (isDirectRun(import.meta.url)) {
     try { needs = JSON.parse(process.env.CI_NEEDS ?? '') } catch { needs = null }
     const v = fanInVerdict(needs)
     for (const line of v.lines) console.log(line)
-    for (const job of v.skipped) console.log(`::notice title=依改動略過::${job} 這次依改動略過(理由見上;合併前 exact head 仍要有一次全套綠或等價證據 —— 略過的在比較基準 main 那一輪 success,必過的 Full suite 與 release:auto 把關)`)
+    for (const job of v.skipped) console.log(`::notice title=依改動略過::${job} 這次依改動略過(理由見上;合併前 exact head 仍要過合併前全套 —— 判定 scripts/lib/ci-full-suite.mjs,必過的 Full suite 與 release:auto 把關)`)
     for (const p of v.problems) console.log(`::error title=Verify fan-in::${p}`)
     const summary = process.env.GITHUB_STEP_SUMMARY
     if (summary) writeFileSync(summary, `### Verify fan-in\n\n${v.ok ? '通過' : '不通過'}:${v.lines.length} 個上游,依改動略過 ${v.skipped.length} 個\n\n${[...v.problems.map((p) => `- ✗ ${p}`), ...v.lines.filter((l) => l.includes('依改動略過')).map((l) => `- ${l}`)].join('\n')}\n`, { flag: 'a' })
@@ -1573,7 +1573,7 @@ if (isDirectRun(import.meta.url)) {
     try { needs = JSON.parse(process.env.CI_NEEDS ?? '') } catch { needs = null }
     const v = fullSuiteVerdict(needs, { base: readPremergeBase(needs) })
     for (const line of v.lines) console.log(line)
-    if (v.mode === 'selective') console.log('::notice title=依改動那一輪,不是全套::這個 job 的名字不是必過檢查;合併前 exact head 仍要有一次全套綠或等價證據(release:auto 把 PR 轉正式觸發合併前那一輪)')
+    if (v.mode === 'selective') console.log('::notice title=依改動那一輪,不是全套::這個 job 的名字不是必過檢查;合併前 exact head 仍要過合併前全套(判定 scripts/lib/ci-full-suite.mjs;release:auto 把 PR 轉正式觸發合併前那一輪)')
     for (const p of v.problems) console.log(`::error title=Full suite::${p}`)
     const summary = process.env.GITHUB_STEP_SUMMARY
     const upstream = Object.keys(needs ?? {}).filter((job) => job !== SCOPE_JOB).length

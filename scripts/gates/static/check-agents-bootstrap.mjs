@@ -222,8 +222,11 @@ try {
 // 改回舊路徑會讓懸空引用閘紅,縮回去只能刪規則句(不在搬檔範圍)。實量表在出處檔。
 // 2026-12-14 BL-494 甲(0.1.0-beta.163)釘回實量 82,784 → 81,467(−1,317):meta-patterns.md 12 句「由哪支 hook / 閘擋」的實作細節句
 // 逐字搬到 references/meta-patterns-enforcement.md(用到才讀),原處留指向;條文的要求一字未改。實量表與沒搬的句子在出處檔。
-// @value-source: governance/planning/2026-12-14-bl494-meta-patterns-enforcement-move.md:28 「**開場固定載入上限 = 81467 bytes**:BL-494 甲搬句後實量,照 A6 慣例釘回實量、不留空位。」
-const OPENING_FILES_MAX_BYTES = 81_467
+// 2026-12-15 全盤稽核 167 P7(包 relflow,0.1.0-beta.167)明改 81,467 → 81,842(+375;改前實量 81,458):work-process.md v17「合回點」把合併前全套的判法
+// 改成只引 scripts/lib/ci-full-suite.mjs、同段標「本段 DS repo 專用」並給使用端替代做法(work-process.md 隨 ds-canonical 出貨)、版本紀錄一列;
+// 「依據」v17 那一行刪掉(數字只住證據檔)抵掉其餘,work-process.md 9,565 → 9,949。placement、govdocs 也改這個上限,合回點重量一次。
+// @value-source: governance/planning/2026-12-15-work-process-evidence-v17.md:179 「**開場固定載入上限 = 81842 bytes**:照 A6 慣例釘回實量、不留空位。」
+const OPENING_FILES_MAX_BYTES = 81_842
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
   ? fs.readdirSync(RULES_DIR).filter((name) => name.endsWith('.md')).sort().filter((name) => {

@@ -1,8 +1,13 @@
 /**
  * @implements infra/governance/release-workflow.json#steps.id=pr-checks.completion 「exact-head-full-ci-green」 sha:ca325e8b8d74
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」 sha:051f0b2d6194
+ * @implements-reviewed 2026-12-15: 「合回點」v17 把合併前全套的判法從規則句拿掉、改成只引本檔(全盤稽核 167 P7 / C3);本檔本來就是判定,判法不用改。
  * 合併前 exact head 一定要有一次「全套」CI 綠(BL-340,2026-12-09;0.1.0-beta.167 起「全套」= 全部跑過,或合併前那一輪略過的 job
  *   在比較基準 main 那一輪 push CI 都 success 的等價證據,見下「合併前那一輪」)—— release:auto 的 pr-checks 完成條件 exact-head-full-ci-green
  *(infra/governance/release-workflow.json)。
+ * 「合併前全套」怎樣算過只住本檔(全盤稽核 167 P7):rules/work-process.md「合回點」、release:auto 的合併前停點(release-orchestrator 的
+ * fullSuiteStepStatus 與合併前停下的訊息)、必過檢查名(FULL_SUITE_CHECK_NAME;infra/governance/desired/github.json 的 context 由
+ * ci-workflow-scope 測試斷言逐字相同)都只引這裡,不另寫判法。
  *
  * 為什麼要這一條:PR CI 依改動選 job 之後(scripts/gates/static/ci-steps-for-changes.mjs --scope;草稿 PR 跟上次驗過的狀態選,
  * 正式 PR 跟 main 選 —— 0.1.0-beta.167 起,見下「合併前那一輪」),
