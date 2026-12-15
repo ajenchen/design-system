@@ -1544,7 +1544,8 @@ export function ghShim(args, { allowFailure = false, input = null, transport = c
     }
     return { ok: true, stdout: JSON.parse(response.text).html_url, stderr: '' }
   }
-  // BL-340:合併前 exact head 沒有全套綠時,release:auto 用「草稿 → 正式」觸發 ci.yml 的 ready_for_review(正式 PR 一律全套)。
+  // BL-340:合併前 exact head 沒有合併前那一輪綠時,release:auto 用「草稿 → 正式」觸發 ci.yml 的 ready_for_review(正式 PR = 合併前那一輪:
+  // 0.1.0-beta.167 起相對 main 依改動選 job,CI 設定改了 / 分類不到 → 全套;scripts/gates/static/ci-steps-for-changes.mjs ciScopeInputs)。
   // `gh pr ready <n> [--undo]`:已經是目標狀態就不動(冪等);轉完讀回 isDraft 對不上 = 失敗。
   if (args[0] === 'pr' && args[1] === 'ready') {
     const repository = flagValue(args, '--repo')
@@ -3972,7 +3973,7 @@ export function buildFiveStepStatus(workflow, observation) {
   // 「還沒有結果」與「結構上不會有結果」必須是兩種狀態。
   const conflicting = observation.pullRequest?.mergeable === 'CONFLICTING'
   const prChecksConflict = prChecks === 'pending' && conflicting ? 'conflicting' : prChecks
-  // BL-340:「必過的 Verify 綠」≠「全套綠」(草稿 PR 的 CI 依改動略過瀏覽器 job,Verify 照樣綠)。合併前 exact head 要有一次全套綠。
+  // BL-340:「必過的 Verify 綠」≠「全套綠」(草稿 PR 的 CI 依改動略過瀏覽器 job,Verify 照樣綠)。合併前 exact head 要有一次合併前那一輪綠(全套,或相對 main 依改動選、略過的在 main 上綠;scripts/lib/ci-full-suite.mjs 檔頭)。
   const prChecksRollup = pullRequestCoversHead && !contentOnMain
     ? fullSuiteStepStatus(prChecksConflict, observation.fullSuite, { isDraft: observation.pullRequest?.isDraft === true })
     : prChecksConflict
@@ -4158,7 +4159,7 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
   const commitsAfterMergedHead = mergedBranchHeadVerdict({ pullRequest, headSha, onProtectedMain, headContentOnMain }) === 'merged-new-commits'
     ? run('git', ['log', '--format=%h %s', `${pullRequest.headRefOid}..${headSha}`], { allowFailure: true }).stdout.split('\n').map(line => line.trim()).filter(Boolean)
     : []
-  // BL-340:合併前 exact head 要有一次全套綠。只有「開著、講的正是這個 head、內容還不在 main 上」的 PR 才讀;其餘寫 not-needed(欄位一律寫,缺 = 舊 fixture)
+  // BL-340:合併前 exact head 要有一次合併前那一輪綠(0.1.0-beta.167 起給 mainSha = 相對 main 依改動判)。只有「開著、講的正是這個 head、內容還不在 main 上」的 PR 才讀;其餘寫 not-needed(欄位一律寫,缺 = 舊 fixture)
   const fullSuite = pullRequest && pullRequest.state === 'OPEN' && pullRequest.headRefOid === headSha && !onProtectedMain && !headContentOnMain
     ? readFullSuiteState(repository, headSha, workflow.automation.ciWorkflow.file, { mainSha: main?.sha ?? null })
     : { status: 'not-needed', runId: null, detail: null }

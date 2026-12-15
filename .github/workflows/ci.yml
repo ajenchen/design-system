@@ -9,8 +9,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-    # BL-340(2026-12-09):草稿轉正式(ready_for_review)也要跑 —— 草稿 PR 依改動選 job,轉正式那一次一律全套(ci-scope job);
-    # release:auto 合併前要 exact head 有一次全套綠,沒有就把 PR 轉正式觸發它(scripts/lib/ci-full-suite.mjs)。前三個是預設值,照列。
+    # BL-340(2026-12-09):草稿轉正式(ready_for_review)也要跑 —— 草稿 PR 依改動選 job,轉正式那一次是合併前那一輪(ci-scope job;
+    # 0.1.0-beta.167 起相對 main 依改動選,CI 設定改了 / 分類不到 → 全套);release:auto 合併前要 exact head 有那一輪綠,沒有就把 PR 轉正式
+    # 觸發它(scripts/lib/ci-full-suite.mjs)。前三個是預設值,照列。
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
@@ -34,8 +35,10 @@ jobs:
   # BL-340(2026-12-09):依改動選 job。PR 每推一次原本都跑全部 87 個 check(產品類瀏覽器約 76 個 / 約 871 機器分鐘),
   # 只改待辦 JSON 也整套重跑。這個 job 用本機已在用的同一份對照(scripts/gates/static/ci-steps-for-changes.mjs --scope;不另寫第二份)
   # 算出這次要跑哪些瀏覽器 job(needs: ci-scope + if: contains(...run, '<自己>'));治理類 job 照舊每次都跑。
-  # 全套:push 到 main、手動、正式(非草稿)PR、草稿轉正式,以及改到分類不到的路徑 / 共用設定 / 選 job 的程式本身 / ci.yml 的 jobs 以外。
+  # 全套:push 到 main、手動,以及改到分類不到的路徑 / 共用設定 / 選 job 的程式本身 / ci.yml 的 jobs 以外(正式 PR 另加:CI 設定 .github/workflows/** 改了)。
   # 草稿 PR 的每個瀏覽器 job 跟「它自己上一次 success 的狀態」比(cache,verify job 每次都存);沒有可比的就跟 main 最新比。
+  # 正式(非草稿)PR、草稿轉正式 = 合併前那一輪(mode pre-merge,BL-NEW-4 附加 0.1.0-beta.167):跟 main 最新比這個 PR 的全部改動,
+  # 選到的照跑、其餘略過;release:auto 合併前用同一份選法重算,並要略過的 job 在 main 那一輪綠(scripts/lib/ci-full-suite.mjs)。
   # 必過的 Verify 逐個判:略過的必須正好是這裡點名的、結果是 skipped(印「依改動略過:理由」),其餘必須 success。
   ci-scope:
     name: CI scope(依改動選 job)
@@ -4284,7 +4287,7 @@ jobs:
     # 轉正式後重跑草稿時期的舊 run(沿用原事件 payload,draft = true)也會造出新的依改動綠。這兩個空窗由這個 job 關:
     #   名字依 ci-scope 的 mode 分流(運算式與兩個名字只住 scripts/lib/ci-full-suite.mjs;ci-workflow-scope 測試逐字斷言):
     #   selective(草稿依改動那一輪)→「依改動那一輪,不是全套」,必過的 context 在那一輪根本不存在(GitHub 顯示 Expected;草稿本來就不能合併);
-    #   其餘(full,或 ci-scope 紅、mode 是空字串)→ 必過的名字。
+    #   其餘(full、pre-merge(合併前那一輪,相對 main 依改動),或 ci-scope 紅、mode 是空字串)→ 必過的名字。
     # `if: always()`(不能讓它 skipped:GitHub 把 skipped 的必過檢查當通過);needs = verify 的全部上游 + verify,判定直接看每一個上游真的
     # success(scripts/gates/static/ci-steps-for-changes.mjs --full-suite,fullSuiteVerdict),不只信 verify 的結論。依改動那一輪 exit 0、只印說明 ——
     # 紅了會在每個草稿留紅 X,release:auto 的 rollup 也會看到紅而停。

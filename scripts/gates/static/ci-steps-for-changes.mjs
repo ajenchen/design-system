@@ -5,8 +5,9 @@
  *   保證: --fan-in(必過檢查 Verify 的判定):綠 ⇔ ci-scope 成功、輸出讀得懂,而且每個上游 job 要嘛 success、要嘛正好是 ci-scope 點名
  *         「依改動略過」而且結果真的是 skipped(逐個印理由);--full-suite(必過檢查 Full suite 的判定,BL-340 選項 B):mode = full 那一輪
  *         綠 ⇔ ci-scope success、skip 是空物件、verify 與其餘每個上游都 success(一個 skipped 都不准);mode = selective 那一輪名字不是必過的,
- *         不判(exit 0);--scope:只有草稿 PR 依改動選,分類不到的路徑 / 共用設定 / ci.yml 的 jobs 以外與 ci-scope / verify / full-suite /
- *         選 job 的程式本身改了 → 全套
+ *         不判(exit 0);mode = pre-merge(正式 PR,相對 main 依改動)那一輪:skip 點名的要 skipped、其餘每個上游 success;
+ *         --scope:草稿 PR 跟上次驗過的狀態選、正式 PR 跟 main 選(pre-merge;CI 設定 .github/workflows/** 改了 → 全套),
+ *         分類不到的路徑 / 共用設定 / ci.yml 的 jobs 以外與 ci-scope / verify / full-suite / 選 job 的程式本身改了 → 全套
  *   紅: scripts/tests/gates/static/test-ci-steps-for-changes.mjs(七)逐格弄壞:沒被點名卻 skipped、點名了卻不是 skipped、ci-scope 紅 / 輸出讀不懂、上游 failure
  *       → fanInVerdict 指名那個 job 而 --fan-in exit 1;(七之二)full 那一輪有 skipped / skip 非空 / verify 紅 / ci-scope 紅 → fullSuiteVerdict
  *       指名而 --full-suite exit 1;只改待辦卻選了瀏覽器 job、分類不到 / lock / 選 job 的程式改了卻沒全套 → 該格指名紅
@@ -884,7 +885,10 @@ export function nextScopeMarker({ prior = {}, needs = {}, verified, runId = null
 
 /**
  * CI(ci-scope job)這次要拿哪些改動去選:回 { full: [理由], verified: { head, base } | null, prior: 標記, groups: [{ jobs, files, oldRefs, basis }] }。
- *   不是 pull_request(push 到 main、手動)→ 全套;PR 不是草稿 → 全套(合併前 exact head 要有一次全套綠,release:auto 把 PR 轉正式就是在觸發它)。
+ *   不是 pull_request(push 到 main、手動)→ 全套。
+ *   PR 不是草稿(BL-NEW-4 附加,0.1.0-beta.167)→ 合併前那一輪:跟 main 最新(HEAD^1)比,改到的檔 = 這個 PR 在 main 上的全部改動(premerge: true;
+ *   selectForGroups 再把 CI 設定改了的升成全套)。release:auto 判綠時用同一份選法重算、並要略過的 job 在 main 那一輪綠(scripts/lib/ci-full-suite.mjs)。
+ *   合併 commit 的 parent 不是兩個 → 全套(不猜)。
  *   草稿 PR:簽出的是合併 commit(HEAD^1 = main 端、HEAD^2 = PR head)。每個可略過的 job 跟**它自己上一次 success 的狀態**比(標記;同一個狀態的併成一組):
  *   改到的檔 = 三份 diff 的聯集 —— PR 端(那時的 head → 這次 head)、main 端(那時的 base → 這次 base)、共同祖先(那時 → 這次);
  *   合併結果的每個檔只由這三個版本決定,三者都沒變的檔合併結果一定沒變,所以略過的 job 沿用它上一次 success 的結果。

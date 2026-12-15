@@ -2178,7 +2178,7 @@ test('沒裝套件的 job 只跑不需要套件的腳本:node 叫的 .mjs 順著
 
 test('BL-340 依改動選 job 的接線:ci-scope 用同一份對照、草稿才選、全套事件不漏、fan-in 每次存逐 job 的驗過狀態', () => {
   const raw = loadYaml(readWorkflow('ci.yml'))
-  // 草稿轉正式要觸發(正式 PR 一律全套);預設三種照列;PR 觸發不得有 paths 過濾(必過 context 不得缺席,reconcile-github workflowPreflight)
+  // 草稿轉正式要觸發(正式 PR = 合併前那一輪,0.1.0-beta.167 起相對 main 依改動選 job);預設三種照列;PR 觸發不得有 paths 過濾(必過 context 不得缺席,reconcile-github workflowPreflight)
   assert.deepEqual(raw.on.pull_request, { branches: ['main'], types: ['opened', 'synchronize', 'reopened', 'ready_for_review'] })
   const scope = raw.jobs[SCOPE_JOB]
   assert.equal(scope.name, 'CI scope(依改動選 job)')

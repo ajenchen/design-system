@@ -1,5 +1,5 @@
 # 多包 / 多步工作流程
-> **v15(2026-12-11)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
+> **v17(2026-12-15)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
 
 ## 適用
 
@@ -36,7 +36,7 @@
 
 ## 合回點
 
-本機只跑合回新產生的變動(衝突解法、兩包都改到的檔)在 CI 對應的檢查 → 推送 → 讀回 CI。全套只在 CI 跑:草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)與發版同意,本機全套抓得到的 CI 都抓得到(見「依據」)。CI 紅:先找根因 → 修 → 再驗 → 再推。推最後一輪前先清空 `npm run release:status` 的 pr-checks(含升版號)。
+本機只跑合回新產生的變動(衝突解法、兩包都改到的檔)在 CI 對應的檢查 → 推送 → 讀回 CI。全套只在 CI 跑:草稿 PR 依改動選 job,合併前 exact head 依它相對 main 的全部改動選 job、選到的都要綠(CI 設定改了或分類不到就全套;release:auto 把關)與發版同意,本機全套抓得到的 CI 都抓得到(見「依據」)。CI 紅:先找根因 → 修 → 再驗 → 再推。推最後一輪前先清空 `npm run release:status` 的 pr-checks(含升版號)。
 
 發版說明的登記照 `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」。
 
@@ -57,6 +57,8 @@ v1(輕做法 = 實作者照規格實作並自驗、沒有審查,本檔再加第 
 - 回溯:代理花費 72.6% 用在流程工具。出處:`governance/planning/2026-11-20-work-process-evidence.md`
 
 v4:本機照 CI 跑一輪機器 294 分,CI 同一套 20 分 58 秒;9 條紅只有 2 條真紅,CI 同一個 job 也跑。出處:`governance/planning/2026-11-26-work-process-evidence-v4.md`
+
+v17:合併前全套那一輪 101 個 job、牆鐘 33.2 分、機器 890 分,其中 73 個瀏覽器 job 佔 804 分;只改治理文件 / 待辦時它們的輸入沒動,依改動選就不跑。出處:`governance/planning/2026-12-15-work-process-evidence-v17.md`
 
 ## 迭代
 
@@ -83,3 +85,4 @@ v4:本機照 CI 跑一輪機器 294 分,CI 同一套 20 分 58 秒;9 條紅只�
 | v13 | 2026-12-08 | 合回點工具收進 repo;第 7 點例外 | `governance/planning/2026-12-08-work-process-evidence-v13.md` |
 | v14 | 2026-12-09 | 合回點:草稿 PR 依改動選 job;合併前全套 | `governance/planning/2026-12-09-work-process-evidence-v14.md` |
 | v15 | 2026-12-11 | 目標覆蓋核對逐塊比組成欄 | `governance/planning/2026-12-11-work-process-evidence-v15.md` |
+| v17 | 2026-12-15 | 合回點:合併前 exact head 依相對 main 的改動選 job | `governance/planning/2026-12-15-work-process-evidence-v17.md` |

@@ -3,7 +3,8 @@
  * 合併前 exact head 一定要有一次「全套」CI 綠(BL-340,2026-12-09)—— release:auto 的 pr-checks 完成條件 exact-head-full-ci-green
  *(infra/governance/release-workflow.json)。
  *
- * 為什麼要這一條:PR CI 依改動選 job 之後(scripts/gates/static/ci-steps-for-changes.mjs --scope;草稿 PR 才選、正式 PR 一律全套),
+ * 為什麼要這一條:PR CI 依改動選 job 之後(scripts/gates/static/ci-steps-for-changes.mjs --scope;草稿 PR 跟上次驗過的狀態選,
+ * 正式 PR 跟 main 選 —— 0.1.0-beta.167 起,見下「合併前那一輪」),
  * 必過的 Verify 在「依改動略過」時也是綠的 —— 「Verify 綠」不再等於「全套綠」。合併前那一個 commit 跑全套,
  * 必須是機器擋的,不是約定。
  *
@@ -17,6 +18,12 @@
  *   有一個就 green;沒有而有 run 還在跑 = running;最新那一個完成、沒被取消的 run 裡必過那一組有紅 = red;
  *   其餘(沒有 run、只有依改動略過的綠、被取消、只有提示性 job 紅)= missing → release:auto 觸發全套(草稿轉正式)並等;讀不到 / 展不開 = unreadable。
  *
+ * 合併前那一輪(BL-NEW-4 附加,0.1.0-beta.167;user 2026-12-15:「然後167沒有要改任何畫面，除非bug，所以應該檢查非常快」):
+ *   正式 PR 的 ci-scope 以「這個 PR 在 main 上的全部改動」選 job(mode pre-merge;CI 設定改了 / 分類不到 / 讀不出 → 全套)。
+ *   上面「一個 skipped 都不准」因此多一個例外,只准 skippable(skippableJobs)點名的 job 略過 —— 點名的來源是呼叫端**自己重算**的選法
+ *  (release-orchestrator readFullSuiteState → ci-steps-for-changes --scope --pre-merge,不信那一輪自己報的;M37:直接比「改到的檔 →
+ *   要的 job」集合,不拿名字或數量當全套的代理),而且略過的每個 job 在比較基準 main 那一輪 push CI 必須 completed / success
+ *  (baseEvidenceVerdict:等價證據要量;讀不到 = unreadable、還在跑 = running、不是綠 = red)。沒給 skippable = 照舊全套(最嚴)。
  * 選項 B(user 2026-12-09 授權:「可以」—— 協調者問「我就照 B 改 GitHub 的合併保護設定，改完讀回確認」):GitHub 的必過檢查再加一個
  *   「Full suite(合併前 exact head 全套)」,只有全套那一輪才會出現這個名字而且綠。名字依 ci-scope 的 mode 分流(fullSuiteNameExpression):
  *   草稿依改動那一輪 job 叫另一個名字 → 必過的 context 在那一輪根本不存在(GitHub 顯示 Expected,草稿本來就不能合併);

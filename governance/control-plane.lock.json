@@ -10,7 +10,7 @@
   "contractDigest": "sha256:5b73b489c7a3f24f83539f5ed5198b8a505ac0968b8b42f57bc2da6aa59f9d37",
   "files": [
     {
-      "hash": "sha256:3c1c5dc7437391b21ae6aea14fca3f1dd6b150a020e4aa0fc9d2a98be3379a19",
+      "hash": "sha256:27bed419c96a692679fe431cfe6fc1801ec437c945c582ae8cc629568b9d3903",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59910,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:cd6f83b7306b0538c02a06923dad3a835009e77a1764ad72bf363da04725b3be",
+      "hash": "sha256:a762dbf49a104b7378a7f761e971e5f04b4ec53cf31f5193b0613cc68c6b5a33",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 142638,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:544475230a87615634bc33a79b3e00ddc498c91d5e27b462463816ef35870940",
+  "inputDigest": "sha256:7e420c6152eeb01059f977e0cd4f8a4e73d10c43d10b3743da5f909b28af0b1c",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:83a635574b211716dff1831b6e1cf3736684ecdc5c65a791678329a2c375508f",
+  "snapshotDigest": "sha256:44669b39aee81c7dfa773d823df1a77e3c203af73284e32459090e71b338639c",
   "sources": [
     {
       "hash": "sha256:5cfbf6d872b3de6782d8595b348cf11eeeab3cc4978f169c4128f07c51383cf6",
@@ -719,7 +719,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:a38c70b46256e17e09ccec302b9dbb8404d3806820098752b46857ee3fcabb10",
+      "hash": "sha256:6f6116755636c62664a9d2aef1d48601ddd0b08da58edc03586f8edfd207896d",
       "id": "canonical-rules",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2176,7 +2176,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:b77cabd479e5095fdd4ff29d7373e5b3bac0f05f9f0d31dae67d5111df0ad8b4",
+      "hash": "sha256:63bb8b30868f38659cc6c4e1b0ea77a84946758098189ebf222dafec4e1d3f7c",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2294,7 +2294,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:8115adc9d0f2f215fe4b6f957b94c1a549d64d3df7a0e518bf723a6e32751b6a",
+      "hash": "sha256:b363fb57530f5c5cfa3027f88706ee49dda1e347e8288118784f9615ac1549dc",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3243,7 +3243,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 22,
-      "hash": "sha256:cc4018de449d1682045108db619a1efe1015663f287bc8be900e130853337e45",
+      "hash": "sha256:2ddb81fd8bd2937c06697b3ae18e9fb3c73db13e20f3e45787b0c7b89bfee725",
       "id": "provider-neutral-memory",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3264,8 +3264,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 82,
-      "hash": "sha256:58090f1060366224035230673bdfd270a55ccc9bbd4785255623684a33269f52",
+      "files": 83,
+      "hash": "sha256:fa7d5f9841ef671dd18ea6e054c8079993a32674b5113ff4f13fbb0b07088a9e",
       "id": "provider-neutral-planning-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3640,7 +3640,7 @@
         "scripts/generated/"
       ],
       "files": 985,
-      "hash": "sha256:ced2463c565ccc37389f35d7bfed1669d970bd6fc0d677e4c1710555c8670d0f",
+      "hash": "sha256:5a091d328b2b97641380431c909c805bfd6f22ad106bc9f57297dd2d2bbf9080",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3721,12 +3721,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:980f6bbf6efa1b2f53350f19f17f2b6362f4fb8f7e6ce9b77a6846c2b2d08301",
+      "hash": "sha256:d2c9b56b42e6c28df7f9a675aecd90a500925de04923a05ee3447542cc27b242",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-orchestrator.mjs",
-      "size": 356143,
+      "size": 356500,
       "type": "file"
     },
     {
