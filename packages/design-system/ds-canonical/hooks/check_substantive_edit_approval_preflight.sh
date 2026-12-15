@@ -85,7 +85,7 @@ EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""' 2>/dev/null) \
 
 # 命令字串裡有沒有「會寫檔」的動作。回 0 = 有。
 bash_cmd_writes() {
-  local c="$1" rest re_verb re_inplace_sed re_sort_out re_uniq_out re_inplace_perl re_redirect re_open re_git_tree re_fixer re_prettier_w re_sed_w lead
+  local c="$1" rest re_verb re_inplace_sed re_sort_out re_uniq_out re_xargs_uniq re_inplace_perl re_redirect re_open re_git_tree re_fixer re_prettier_w re_sed_w lead
   # 動詞前面的分隔也認引號:`bash -c "sed -i …"`、`sh -c 'cp …'` 的動詞緊接在引號後面(BL-274 兩面對照組抓到的漏擋;
   # 只會多叫一次 approval-evidence.mjs 判目標,不會多擋 —— 例如 `echo "cp 是動詞"` 由那裡判成不寫)。
   lead='(^|[[:space:];|&(`"'"'"'])'
@@ -105,6 +105,10 @@ bash_cmd_writes() {
   [[ "$c" =~ $re_sort_out ]] && return 0
   re_uniq_out="${lead}"'uniq([[:space:]]+-[^[:space:];|&]+)*[[:space:]]+[^-[:space:];|&<>][^[:space:];|&<>]*[[:space:]]+[^-[:space:];|&<>]'
   [[ "$c" =~ $re_uniq_out ]] && return 0
+  # xargs 把檔名接在 uniq 後面:第二個檔名成了輸出檔,上一條看不到那些參數(規格核對 2026-12-16 必修 1:
+  # `git ls-files src | xargs -n2 uniq` 沒有重導,改前改後都沒叫 helper)
+  re_xargs_uniq="${lead}"'xargs[[:space:]]([^|;&]*[[:space:]])?uniq([[:space:]]|$)'
+  [[ "$c" =~ $re_xargs_uniq ]] && return 0
   re_inplace_perl="${lead}"'(perl|ruby)([[:space:]]+[^[:space:];|&]+)*[[:space:]]+-[0-9]*[a-hj-ln-zA-HJ-LN-Z]*i'
   [[ "$c" =~ $re_inplace_perl ]] && return 0
   # git 把版本庫內容寫回工作目錄:`git checkout <rev> -- <路徑>`、`git restore <路徑>`(N47 ① 複核)

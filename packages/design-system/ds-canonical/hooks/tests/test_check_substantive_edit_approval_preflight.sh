@@ -2110,6 +2110,8 @@ done
 #   錨例 = 2026-12-15 tokens 包的唯讀指令(grep -l … | xargs -n1 basename;另一段 grep 樣式裡的 `<command-name>` 讓前置篩以為有重導,
 #   樣式裡的 `.` 又因整條指令出現 xargs 被當成目錄參數)→ 判成寫 apps/__bulk_target__.tsx。改前紅面:lib 換回改前版本,18x1–18x4 全擋。
 #   對照組 = 同一形狀、接手的指令會寫(sed -i / 重導到迴圈變數 / sudo 包一層)→ 照擋;`while IFS= read` 不在這次放寬(照舊判)。
+#   18x12–18x17(2026-12-16 規格核對必修 1):迴圈變數帶修飾(${f%…} / ${f#…} / ${f:-…})也算用到變數;xargs 接 uniq 一律算寫
+#   (xargs 接上的第二個檔名是輸出檔),沒有重導時前置篩也要認;for 迴圈同一個變數判法。核對者在假 repo 實跑過 A1 / A3,受管 .tsx 被改掉。
 for case_line in \
   "18x1. 錨例:grep -l … 接 xargs -n1 basename;另一段 grep 樣式含 <…> 與 .|$S_ROOT|emulate sh; P=\"$TMP_DIR/x-proj\"; grep -l -i '/autocompact' \$P/*.jsonl | xargs -n1 basename 2>/dev/null | cut -c1-8; grep -h -o -i '<command-name>/autocompact</command-name>.\\{0,200\\}' \$P/*.jsonl | head -3" \
   "18x2. git ls-files 受管目錄 接 xargs -n 1 wc -l(選項值分開寫)> 暫存檔|$S_ROOT|git ls-files packages/design-system/src | xargs -n 1 wc -l > $TMP_DIR/x-wc.txt" \
@@ -2126,7 +2128,13 @@ for case_line in \
   "18x8. 對照:while read 本體 sed -i 迴圈變數|$S_ROOT|git ls-files packages/design-system/src | while read f; do sed -i '' 's/a/b/' \"\$f\"; done" \
   "18x9. 對照:while read 本體重導到迴圈變數|$S_ROOT|find packages/design-system/src -name '*.tsx' | while read f; do printf x > \"\$f\"; done" \
   "18x10. 對照:唯讀 xargs 與會寫的 xargs 同一條指令|$S_ROOT|find packages/design-system/src | xargs grep -l a > $TMP_DIR/x-a.txt; find packages/design-system/src | xargs sed -i '' 's/a/b/'" \
-  "18x11. 對照:while IFS= read(這次沒放寬的形狀)本體 sed -i|$S_ROOT|find packages/design-system/src -name '*.tsx' | while IFS= read -r f; do sed -i '' 's/a/b/' \"\$f\"; done"; do
+  "18x11. 對照:while IFS= read(這次沒放寬的形狀)本體 sed -i|$S_ROOT|find packages/design-system/src -name '*.tsx' | while IFS= read -r f; do sed -i '' 's/a/b/' \"\$f\"; done" \
+  "18x12. 對照(規格核對必修 1 A1):while read 本體重導到 \${f%.tsx}.tsx|$S_ROOT|git ls-files packages/design-system/src | while read f; do echo x > \"\${f%.tsx}.tsx\"; done" \
+  "18x13. 對照(A2):while read 本體重導到 \${f#./}|$S_ROOT|find packages/design-system/src -name '*.tsx' | while read f; do cat $TMP_DIR/x > \"\${f#./}\"; done" \
+  "18x14. 對照(A3):xargs -n2 uniq(第二個檔名是輸出檔)> 暫存檔|$S_ROOT|git ls-files packages/design-system/src | xargs -n2 uniq > $TMP_DIR/x-log.txt" \
+  "18x15. 對照(A5):while read 本體重導到 \${f:-none}|$S_ROOT|git ls-files packages/design-system/src | while read f; do echo x > \"\${f:-none}\"; done" \
+  "18x16. 同族:for 迴圈本體重導到 \${f%.tsx}.tsx(改前就漏)|$S_ROOT|for f in $Q_F packages/design-system/src/x.tsx; do echo x > \"\${f%.tsx}.tsx\"; done" \
+  "18x17. 同族:xargs -n2 uniq 沒有重導(前置篩原本看不到寫入動詞)|$S_ROOT|git ls-files packages/design-system/src | xargs -n2 uniq"; do
   IFS='|' read -r -d '' case_name case_cwd case_cmd <<< "$case_line" || true; case_cmd="${case_cmd%$'\n'}"
   run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
   expect_block "$case_name → BLOCK" "BLOCKER"

@@ -70,6 +70,7 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { branchMergeCommits, mergePointCovers } from '../lib/defense-health.mjs'
 import { detectConsentRequest } from './release-self-audit.mjs'
+import { draftProblems, readAskRouteSsot } from '../../packages/design-system/ds-canonical/hooks/lib/ask-route.mjs'
 
 export const LEDGER_PATH = 'governance/merge-points/ledger.json'
 export const TOKEN_FIELDS = ['input', 'output', 'cacheRead', 'cacheWrite']
@@ -93,9 +94,23 @@ export const STOP_OUTCOMES = ['amended', 'acted', 'rewordOnly', 'noReply']
  * 已知下限:擋下前那一段若落在時間窗(since)之外而讀不到,會被當成沒在請(誤擋)—— 只會少算真擋,不會多算。
  * 「在不在請」用 M12 自己的同一支判斷式(release-self-audit.mjs detectConsentRequest,含 BL-539 A 的收窄),不另寫平行比對(M37)。
  * 規則表:id → (say, currentUser) => 還在請嗎。say = { text, delivered, options }(回覆可見文字、推播 / 提問題目、提問選項)。
+ * M13(該不該問;規格核對 2026-12-16 必修 2,同一套判法):擋的是「請 user 決定 / 看的句子沒寫合法 scope id 與出處」本身;
+ * 擋下後照規定補上 scope id 與出處、或把問句改成已做的決定(只有文字)= 補了東西,換句話仍沒寫 = 只改說法。
+ * 「還在請」= Mechanism 13 自己的判斷式(hooks/lib/ask-route.mjs draftProblems 有問題),不另寫平行比對;
+ * 它只看「這一則回覆」(stop_self_audit.sh REPLY_START_LINE:上一則 user 訊息或上一次任何一支擋下之後)、只看回覆文字、
+ * 不看推播 / 提問 —— 所以規則帶 scope 'reply',擋下前那一段取 preReply(任何擋下都重算),不取 M12 的整回合 preBlock。
+ * 已知上限:擋下前那句若是 Mechanism 13 自己判錯(例 2026-12-14T16:05 回覆原樣貼了另一支 hook 的擋下說明,命中說明裡的
+ * 「要 user 決定」),量具跟著判成在請,之後的更正記成補了東西 —— 只會多算真擋;逐句核對記在 BL-338 evidence。
  */
+let askRouteSsot = null
+const askRouteSsotOnce = () => (askRouteSsot ??= readAskRouteSsot(resolve(dirname(fileURLToPath(import.meta.url)), '../..')))
+const askRouteStillAsking = Object.assign(
+  (say, currentUser) => draftProblems(say.text, askRouteSsotOnce(), { userText: currentUser }).length > 0,
+  { scope: 'reply' },
+)
 export const STOP_WITHDRAWAL_RULES = Object.freeze({
   M12: (say, currentUser) => detectConsentRequest({ reply: say.text, delivered: say.delivered, options: say.options, currentUser }).asking,
+  M13: askRouteStillAsking,
 })
 
 /** 擋下事件裡一支檢查的結果(純函式;判定表在 scripts/tests/tools/test-agent-token-readback.mjs「BL-539」)。 */
@@ -105,7 +120,8 @@ export function stopOutcomeFor(id, stop, rules = STOP_WITHDRAWAL_RULES) {
   if (base === 'noReply' || typeof stillAsking !== 'function') return base
   // 擋下前本來就沒在請 = 這一次擋錯了(誤擋):不論之後做了什麼(例:協調者 2026-12-15 06:21Z 被擋後補一則更正、同一輪另外派工),
   // 都不是這一支的真擋 —— 「別的工具」對這一支是代理(M37),直接量的是「擋下的那句請求存不存在」。
-  if (!stillAsking(stop.preBlock ?? emptySay(), stop.currentUser ?? '')) return 'rewordOnly'
+  const preBlock = stillAsking.scope === 'reply' ? stop.preReply : stop.preBlock
+  if (!stillAsking(preBlock ?? emptySay(), stop.currentUser ?? '')) return 'rewordOnly'
   if (base !== 'rewordOnly') return base
   const followUp = stop.followUp ?? emptySay()
   const answered = Boolean(followUp.text.trim() || followUp.delivered.length || followUp.options.length)
@@ -375,9 +391,14 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
   const stops = []
   const stopUuids = new Set()
   let openStop = null
-  // BL-539:本回合送到 user 面前的文字(自上一則 user 訊息起;擋下帳有撤回規則的那一支擋下後,從那一次擋下之後重算 ——
+  // BL-539:本回合送到 user 面前的文字(自上一則 user 訊息起;擋下帳有撤回規則、範圍是整回合的那一支(M12)擋下後,從那一次擋下之後重算 ——
   // 與 stop_self_audit.sh Mechanism 12 的範圍相同),以及最後一則 user 訊息(判「受理 user 剛說的發版」用)
   let turnSay = emptySay()
+  // 「這一則回覆」(M13 的範圍):上一則 user 訊息或上一次任何一支擋下之後。擋下後不立刻清空、等下一則回覆開始才清:
+  // 同一次 Stop 有好幾支 hook 一起擋時,紀錄裡是連續好幾則 hook 回饋(例 2026-12-15T06:42 先「回覆語言閘」、再 [stop:M13]),
+  // 它們判的都是同一則回覆(實測:立刻清空 → 後面那支的擋下前那一段是空的、被誤記成誤擋)
+  let replySay = emptySay()
+  let replyStale = false
   let lastPrompt = ''
   // context 成本(BL-500):固定載入取時間窗內最新的一份;hook 依 uuid 去重(fork 抄來的父代理歷史不重算)
   const fixedLoad = { instructions: null, skills: null }
@@ -399,12 +420,14 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
         if (stopUuids.has(entry.uuid)) return
         stopUuids.add(entry.uuid)
         openStop = { ids: entry.ids.length ? entry.ids : [UNTAGGED_STOP], at: entry.at, replies: new Set(), wrote: false, tooled: false,
-          preBlock: { ...turnSay, delivered: [...turnSay.delivered], options: [...turnSay.options] }, followUp: emptySay(), currentUser: lastPrompt }
+          preBlock: { ...turnSay, delivered: [...turnSay.delivered], options: [...turnSay.options] },
+          preReply: { ...replySay, delivered: [...replySay.delivered], options: [...replySay.options] }, followUp: emptySay(), currentUser: lastPrompt }
         stops.push(openStop)
-        if (openStop.ids.some((id) => STOP_WITHDRAWAL_RULES[id])) turnSay = emptySay()
+        if (openStop.ids.some((id) => STOP_WITHDRAWAL_RULES[id] && STOP_WITHDRAWAL_RULES[id].scope !== 'reply')) turnSay = emptySay()
+        replyStale = true
         return
       }
-      if (entry.kind === 'prompt') { openStop = null; turnSay = emptySay(); lastPrompt = entry.text }
+      if (entry.kind === 'prompt') { openStop = null; turnSay = emptySay(); replySay = emptySay(); replyStale = false; lastPrompt = entry.text }
       if (firstAt === null || entry.at < firstAt) firstAt = entry.at
       if (lastAt === null || entry.at > lastAt) lastAt = entry.at
       if (entry.kind === 'fixed-load') {
@@ -429,6 +452,8 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
           addSay(openStop.followUp, entry.say)
         }
         addSay(turnSay, entry.say)
+        if (replyStale) { replySay = emptySay(); replyStale = false }
+        addSay(replySay, entry.say)
         for (const path of entry.touched || []) touched.add(path)
         for (const toolUseId of entry.toolUseIds || []) toolCalls.add(toolUseId)
         if (ownFirstAt === null || entry.at < ownFirstAt) ownFirstAt = entry.at

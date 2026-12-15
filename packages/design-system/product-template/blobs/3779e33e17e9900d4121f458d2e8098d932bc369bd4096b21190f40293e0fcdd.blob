@@ -2456,10 +2456,16 @@ function xargsCommand(text) {
 }
 
 // 這一段(原字串)是 xargs、而且它跑的指令不寫 → true。不是 xargs 開頭(`grep -n xargs 檔`、指令替換裡的 xargs)→ false。
+// xargs 把讀到的檔名接在指令後面,判「不寫」時看不到那些參數:參數個數會改變意思的指令(uniq 的第二個檔名是輸出檔)
+// 一律算會寫(規格核對 2026-12-16 必修 1:`git ls-files src | xargs -n2 uniq` 把每兩個受管檔的第二個覆寫掉)。
+const XARGS_OPERAND_COUNT_WRITES = new Set(['uniq'])
 function xargsRunsNonWriting(raw) {
   const command = xargsCommand(unwrapShellSegment(raw, SHELL_WRAPPER_PATTERNS_KEEP_XARGS))
   if (command === null) return false
-  return command === '' || nonWritingSegment(unwrapShellSegment(command))
+  if (command === '') return true
+  const inner = unwrapShellSegment(command)
+  if (XARGS_OPERAND_COUNT_WRITES.has(inner.split(/\s/u, 1)[0])) return false
+  return nonWritingSegment(inner)
 }
 
 // find 不帶執行 / 刪除 / 寫檔動作(-exec / -execdir / -ok / -okdir / -delete / -fprint* / -fls)時只列檔,也算「不寫」
@@ -3728,7 +3734,9 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
     }
     return false
   }
-  const loopVariable = (names) => new RegExp(`\\$(?:${names.map((name) => `${name}\\b|\\{${name}\\}`).join('|')})`, 'u')
+  // 迴圈變數的每一種用法都算:`$f`、`${f}`,以及帶修飾的 `${f%.tsx}` / `${f#./}` / `${f:-x}` / `${f/a/b}`、`${#f}` / `${!f}`
+  //(規格核對 2026-12-16 必修 1:原本只認 `$f` / `${f}`,`echo x > "${f%.tsx}.tsx"` 被當成沒用到變數、清單裡的受管檔被改掉)。
+  const loopVariable = (names) => new RegExp(`\\$(?:${names.map((name) => `${name}(?![A-Za-z0-9_])|\\{[#!]?${name}(?![A-Za-z0-9_])`).join('|')})`, 'u')
   // while read 迴圈(`… | while read f; do …; done`、`while read -r f; do …; done < 清單`)的讀入變數;不是 → null。
   // 只認 `while read` 開頭,與下面的觸發字同一形狀:`while IFS= read` 原本就不算餵給別的指令(漏擋方向,不在本項擴;
   // 擴了會讓語料 18 條本體多半唯讀、卻判不出的迴圈多出目標,數字見 BL-274 2026-12-15 evidence)。

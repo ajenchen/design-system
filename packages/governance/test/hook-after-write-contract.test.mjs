@@ -1,7 +1,9 @@
 // BL-NEW-4(0.1.0-beta.167):控制面寫入 hook 在合約不合規時不再自鎖 —— 判「套用這次寫入之後」的合約。
 // 錨例(2026-12-15,hooks 包):providers.json 先加了 schema 還不認得的 runtime.effortLabels,之後改 schema 補欄位、
 // 改回 providers.json 的 Edit 全被 GOV-CONTRACT-001 擋(磁碟上那份合約不合規 → 什麼寫入都擋),只能 git stash 解。
-// 兩面:修正那份正本的寫入 → 放行;寫別的檔、讓不合規變多或換一種 → 照擋;寫生成檔照擋。
+// 兩面:修正那份正本的寫入 → 放行;寫別的檔、讓不合規變多(任一組 ruleId / kind / 檔的條數變多,或多出新的一組)或沒變少 → 照擋;
+// 寫生成檔照擋。分組只到 ruleId / kind / 檔(hook-api.mjs violationWeights):同一組裡修掉兩條、換進一條別的錯,該組條數沒變多、
+// 總數變少 → 放行(本檔不另判組內換了哪一種錯)。
 // 對照組:把 hook-api.mjs 換回只看磁碟的判法(GOVERNANCE_TEST_HOOK_API 指到舊版)→ 修正的寫入也被擋 = 錨例重現。
 import assert from 'node:assert/strict'
 import { cp, readFile, writeFile } from 'node:fs/promises'
