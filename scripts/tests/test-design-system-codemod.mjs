@@ -8,6 +8,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { chmodSync, cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { transformSync } from 'esbuild'
 import { dirname, join, relative, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -843,7 +844,8 @@ test('解析不了的檔:沒有規則碰得到 → 略過列進報告;提到 DS 
     'src/scripts/token.mjs': `export const radius = 'var(--radius-xs)'\n${TS_PARSE_QUIRK}`,
   }
   assert.ok(ts.createSourceFile('x.mjs', TS_PARSE_QUIRK, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS).parseDiagnostics.length > 0, '對照組前提:這段 TypeScript 解析不了')
-  execFileSync(process.execPath, ['--check', '--input-type=module'], { input: TS_PARSE_QUIRK })
+  // 照 ECMAScript 模組規則解析得了(esbuild 只解析不執行;語法錯會丟例外)。不用 node --check 讀標準輸入、也不用 node:vm —— harness 來源清單兩種都不收
+  transformSync(TS_PARSE_QUIRK, { loader: 'js', format: 'esm' })
   const root = fixture(files)
   const { proposal, report } = run(root)
   assert.deepEqual(proposal.skipped.map((r) => r.path), ['src/scripts/plain.mjs'])

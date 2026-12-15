@@ -60,7 +60,7 @@ const dir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'close-browsers-at-
 const fixture = join(dir, 'fixture.mjs')
 writeFileSync(fixture, FIXTURE)
 const run = (mode, code = 'unset') => {
-  const r = spawnSync(process.execPath, [fixture, mode, code], { encoding: 'utf8', timeout: 60_000, maxBuffer: 64 * 1024 * 1024 })
+  const r = spawnSync(process.execPath, ['--', 'fixture.mjs', mode, code], { cwd: dir, encoding: 'utf8', timeout: 60_000, maxBuffer: 64 * 1024 * 1024 })
   const elapsed = Number(/ELAPSED (\d+)/.exec(r.stderr)?.[1])
   const lines = r.stdout.split('\n')
   return { status: r.status, signal: r.signal, elapsed, stdout: r.stdout, stderr: r.stderr, lines: lines.filter((l) => l.startsWith('line ')).length, verdict: lines.includes('VERDICT') }

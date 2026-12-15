@@ -1825,7 +1825,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:f711ee6b4814167355b6ba0bb5be25692e754374ebea0f6a43d65c3bf5951788",
+      "hash": "sha256:6bfc8c64c4e22ce668ebf6c146bb7d816baed3c9fa45671c762a7db594b116b2",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -1888,12 +1888,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:fc32d3f26505ecef1cce705ddb1c142f0b32a211991f9c63a4702bf5f1d8ce6d",
+      "hash": "sha256:7620d790bd58e3007ead542059f2af01f61fb989af1fe994ae0f48775529da30",
       "id": "governance-harness-source-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/providers/harness-source-inventory.json",
-      "size": 53991,
+      "size": 54160,
       "type": "file"
     },
     {
@@ -2577,7 +2577,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2532809928650221d386123ec5c1ad8f9cd92680431fc6aa91a00b2839bb7456",
+      "hash": "sha256:8cd73417f18929c6b638d294273ee0c0493278df398bdea04f9fe6b9f96bece7",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 992,
-      "hash": "sha256:79e503dba75e480f5f145d080027d9a3b0c2894b7b6b165d90bb4597deb80e54",
+      "hash": "sha256:681bef3572c6cd0c3328153a7831c0c0551e4672a9bb0ab6ab302c2c6c412dc8",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
