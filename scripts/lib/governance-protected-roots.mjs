@@ -41,7 +41,7 @@ function contained(root, repositoryRelativePath, label) {
 }
 
 // pathMatches 每載入一次 build graph 會被叫上百萬次(受保護路徑 × 階段 × 每條宣告),同一批字串一再重驗:
-// 2026-12-15 實測佔 loadGovernanceBuildGraph 約 32 秒裡的 20 秒(BL-NEW-5;一次 pre-commit 載入三次)。驗證只看
+// 2026-12-15 實測佔 loadGovernanceBuildGraph 約 32 秒裡的 20 秒(一次 pre-commit 載入三次)。驗證只看
 // 字串本身,這裡只記住驗過且合格的字串與結果;不合格的不記,照舊每次丟同一個錯。
 const matchablePaths = new Map()
 function matchablePath(value, label) {

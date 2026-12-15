@@ -679,7 +679,7 @@ export function affectedStages(graph, paths) {
   return graph.stages.filter((stage) => paths.some((path) => stageSourceMatches(stage, path) || stage.outputs.some((declaration) => pathMatches(path, declaration))))
 }
 
-// ── pre-commit 只重產「這次改動影響得到」的階段(2026-12-15,BL-NEW-5)──
+// ── pre-commit 只重產「這次改動影響得到」的階段(2026-12-15,0.1.0-beta.167)──
 // 改前:只要碰到任一階段,pre-commit 就十個階段全產、再全驗兩次(暫存工作區一次、發布後一次),一次 commit 4–8 分鐘。
 // 性質:一個階段的產出只由它宣告的輸入決定(輸入封閉由 runtime closure 與 protected-root 驗證守);這次沒改到輸入、
 // 上游產出也沒變的階段,上一個 commit 的產出與驗證就是等價證據,不必重做(前提是上一個 commit 過了 pre-commit 或
@@ -726,7 +726,7 @@ export function graphSeedTargets(graph) {
   // repository. A full run (--generate) reruns every producer and the complete
   // staged check must pass before publication, so seeded bytes can never
   // substitute for a fresh generated after-image; stale outputs remain subject
-  // to deletion. A change-scoped run (--precommit, BL-NEW-5) keeps the seeded
+  // to deletion. A change-scoped run (--precommit, stageRunReason) keeps the seeded
   // before-image only for stages whose declared inputs and upstream outputs are
   // byte-identical to the previous commit (its producer and check already ran
   // on those bytes); precommit() also counts unstaged/untracked output paths as
@@ -739,7 +739,7 @@ function underGraphTarget(path, target) {
 }
 
 // 一組產出宣告底下逐項的指紋(檔:mode + sha256;符號連結:目標;目錄:mode;不跟隨連結),
-// 用來判斷某階段重產後哪些產出真的變了(BL-NEW-5;mode 遮罩與交易的 authorityEntrySnapshot 相同)。
+// 用來判斷某階段重產後哪些產出真的變了(判法見 stageRunReason 上方;mode 遮罩與交易的 authorityEntrySnapshot 相同)。
 function outputTreeDigests(root, declarations) {
   const digests = new Map()
   const visit = (absolute, path) => {
@@ -1079,7 +1079,7 @@ function checkAll(graph, { repoRoot = ROOT, stageIds = null } = {}) {
 export function generateGovernanceBuildGraphAtomically(graph, {
   repoRoot = ROOT,
   failureInjector = null,
-  // null = 全產全驗(--generate);路徑陣列 = 只跑這些路徑影響得到的階段、只驗跑過的(--precommit,BL-NEW-5)
+  // null = 全產全驗(--generate);路徑陣列 = 只跑這些路徑影響得到的階段、只驗跑過的(--precommit;判法見 stageRunReason 上方)
   changedPaths = null,
 } = {}) {
   if (changedPaths !== null && !Array.isArray(changedPaths)) throw new Error('governance build graph changedPaths must be null or a path array')
@@ -1177,7 +1177,7 @@ function stageOutputs(graph, stageIds = null) {
 }
 
 function precommit(graph) {
-  // --no-renames:改名要同時列出離開的舊路徑與進來的新路徑,舊路徑所屬的階段才知道少了一個輸入(BL-NEW-5)
+  // --no-renames:改名要同時列出離開的舊路徑與進來的新路徑,舊路徑所屬的階段才知道少了一個輸入
   const staged = gitPaths(['diff', '--cached', '--name-only', '--no-renames', '-z'])
   const affected = affectedStages(graph, staged)
   if (!affected.length) {
@@ -1199,7 +1199,7 @@ function precommit(graph) {
   if (unsafe.length) throw new Error(`provider-neutral source files are unstaged/untracked:\n${unsafe.map((path) => `  - ${path}`).join('\n')}`)
   // 工作目錄跟 index 不一致的生成檔(沙箱寫不到、只發布進 index 的那幾份,或手改、沒加進來的生成檔)會被
   // 原樣複製進暫存工作區,成為下游階段的輸入。全產時它的生產者每次都重產蓋掉;只跑受影響的階段時,把這些路徑
-  // 也算成這次改到的,它的生產者就照樣重產,下游不會讀到不會被提交的內容(BL-NEW-5)。
+  // 也算成這次改到的,它的生產者就照樣重產,下游不會讀到不會被提交的內容。
   const dirtyOutputs = unstaged.filter((path) => outputTargets.some((output) => underGraphTarget(path, output)))
   const changedPaths = [...new Set([...staged, ...dirtyOutputs])].sort(compareUtf8Bytes)
   console.log(`→ governance graph affected:${affectedStages(graph, changedPaths).map((stage) => stage.id).join(', ')}`)

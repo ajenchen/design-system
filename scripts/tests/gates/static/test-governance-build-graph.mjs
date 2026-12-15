@@ -793,7 +793,7 @@ for (const unsafe of ['scripts/../generated.mjs', 'scripts/../generated.mjs']) {
 }
 
 
-// pre-commit 只重產這次改動影響得到的階段(2026-12-15,BL-NEW-5;governance-build-graph.mjs#runChangeScopedStages)。
+// pre-commit 只重產這次改動影響得到的階段(2026-12-15;governance-build-graph.mjs#runChangeScopedStages)。
 // 用真實 graph 與假的 runStage(回報「重產後哪些產出變了」)驗判定;兩面:上游產出沒變 → 下游不跑,變了 → 下游照跑。
 {
   const ranIds = (decisions) => decisions.filter((decision) => decision.reason !== 'skip').map((decision) => decision.id)
