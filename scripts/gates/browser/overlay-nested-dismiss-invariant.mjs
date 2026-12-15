@@ -80,6 +80,7 @@
  */
 import {
   INSTRUMENT_FAIL_MARKER,
+  closeBrowsersAtExit,
   launchBrowserOrSkip,
   ownSurfacePosition,
   parkPointer,
@@ -1135,9 +1136,12 @@ try {
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     process.exitCode = 1
   } else {
-    throw error
+    // 非預期例外:印出來並判紅,不往外丟 —— finally 的 closeBrowsersAtExit 可能結束行程,往外丟的例外會被吞掉(exit 0 = 假綠)
+    console.error(error)
+    process.exitCode = 1
   }
 } finally {
-  for (const b of laneBrowsers) await b.close().catch(() => {})
-  await browser?.close()
+  // 同時關、最多等 BROWSER_CLOSE_CAP_MS;關不掉就結束行程(--single-process 的 Chromium 常不理 Browser.close,
+  // Playwright 每個瀏覽器等 30 秒才強制關 —— 以前依序關,收尾固定多等 60 / 90 秒;lib/launch-browser.mjs closeBrowsersAtExit)
+  await closeBrowsersAtExit([...laneBrowsers, browser])
 }

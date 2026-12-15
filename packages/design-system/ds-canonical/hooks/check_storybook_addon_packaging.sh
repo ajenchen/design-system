@@ -27,6 +27,12 @@ if ! printf '%s' "$INPUT" | jq -e 'type == "object"' >/dev/null 2>&1; then
   exit 70
 fi
 
+# 預篩(0.1.0-beta.167)= 兩條規則 scope 的聯集:r1 addons/<名>/*.ts|tsx、r2 addons/<名>/preset.ts|js|mjs|cjs。
+# 其餘路徑兩條本來都安靜退出,在這裡先退;CI 重播(governance-check)照同一行預篩,不為它們起子行程(同 chrome_header_dispatcher,BL-506)。
+FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""')
+# @replay-path-suffixes: .ts .tsx .js .mjs .cjs
+case "$FILE_PATH" in *.ts|*.tsx|*.js|*.mjs|*.cjs) ;; *) exit 0 ;; esac
+
 r1_addon_subdir_ship() {
 set -uo pipefail
 

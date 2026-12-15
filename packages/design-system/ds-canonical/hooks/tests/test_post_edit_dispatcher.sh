@@ -223,6 +223,18 @@ else
   fail "helper block propagation (got exit $EXIT)"
 fi
 
+# 預篩(0.1.0-beta.167,@replay-path-suffixes: .ts .tsx .md .sh):宣告外的路徑派工前就退出 —— helper 會擋也安靜;宣告內照擋
+reset_helpers
+write_helper "_token_hygiene.sh" block-one
+run_hook '{"hook_event_name":"PostToolUse","tool_name":"Write","tool_input":{"file_path":"governance/backlog/items.json","content":"{}"}}'
+expect_clean 'prefilter: out-of-scope path (backlog .json) exits before dispatch, silent even when a helper would block'
+run_hook '{"hook_event_name":"PostToolUse","tool_name":"Write","tool_input":{"file_path":"packages/design-system/src/components/Foo/foo.spec.md","content":"x"}}'
+if [ "$EXIT" -eq 2 ] && grep -qF 'block one' "$FIXTURE/stderr"; then
+  pass 'prefilter: in-scope path (.spec.md) still dispatches and blocks'
+else
+  fail "prefilter: in-scope .spec.md should still block (got exit $EXIT)"
+fi
+
 # 擋的 helper 排在後面也一樣:不得因為前面有人出聲就漏掉後面的擋
 reset_helpers
 write_helper "_token_hygiene.sh" context-one

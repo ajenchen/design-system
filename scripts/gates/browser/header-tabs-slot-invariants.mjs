@@ -235,7 +235,7 @@ requireStorybookBuild(join(STATIC, 'iframe.html'))
 }
 
 // 供檔:從本次獨佔的建置快照(lib/a11y-static-server.mjs,2026-09-25 起;全部瀏覽器閘同一支)。
-// 原本是 sandboxed-verify-browser 的 serveStaticDir:讀**活的** storybook-static、固定 7501 埠 ——
+// 原本是 sandboxed-verify-browser(0.1.0-beta.167 已沒有任何 import、整支退場)的 serveStaticDir:讀**活的** storybook-static、固定 7501 埠 ——
 // 別人同時 build-storybook 清空目錄就全部 404(2026-09-24 data-table 閘踩過),而且沒有 404 帳本可以印。
 //
 // 啟動:lib/launch-browser.mjs 的 launchBrowserOrSkip(2026-09-25 收斂,M17)。原本這支自己走另一條路 ——

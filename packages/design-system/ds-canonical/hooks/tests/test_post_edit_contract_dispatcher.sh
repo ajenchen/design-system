@@ -172,6 +172,11 @@ reset_stubs; run_stub; expect_clean "D-1. 四支 helper 都安靜 → dispatcher
 
 reset_stubs; stub_helper _field_controls_contracts.sh block-field
 run_stub; expect_block "D-2. 一支擋(rc2 stderr-only)→ 原因照印、rc2" "block-field"
+# 預篩(0.1.0-beta.167,@replay-path-suffixes: .ts .tsx .js .jsx .mjs):宣告外的路徑派工前就退出 —— helper 會擋也安靜;宣告內照擋
+run_stub "$(write_payload "$FIX/governance/backlog/items.json" '{}')"
+expect_clean "D-2p. 預篩:宣告外(待辦正本 .json)→ 不派工、安靜 rc0(那支 helper 會擋也一樣)"
+run_stub "$(write_payload "$FIX/scripts/visual-audit-probe.mjs" 'x')"
+expect_block "D-2q. 預篩:宣告內(.mjs)→ 照派工、照擋" "block-field"
 
 reset_stubs; stub_helper _peoplepicker_ssot_drift.sh block-people; stub_helper _select_all_canonical.sh block-select
 run_stub; expect_block "D-3. 第一支與最後一支都擋 → 兩則原因都印(擋了之後其餘照樣跑)" "block-people" "block-select"

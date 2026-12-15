@@ -162,6 +162,43 @@ export async function launchBrowserOrSkip(options = {}, onFailure = {}) {
   }
 }
 
+/** closeBrowsersAtExit 等瀏覽器自己關掉的上限(毫秒)。正常關閉不到 1 秒;這只是收尾上限,不是判定條件。 */
+export const BROWSER_CLOSE_CAP_MS = 5_000
+
+/**
+ * 閘的最後一步:同時關掉這幾個瀏覽器,最多等 capMs;等不到就結束行程(0.1.0-beta.167,prune 草稿 BL-NEW-1 第 1 點「收尾空等」)。
+ *
+ * 為什麼:Playwright 的 browser.close() = 送 Browser.close、跟 30 秒(DEFAULT_PLAYWRIGHT_TIMEOUT)賽跑,逾時才 SIGKILL
+ *(playwright-core lib/server/browserType.js closeOrKill)。SANDBOX_ARGS 的 --single-process Chromium 收到 Browser.close 不一定結束,
+ * 每個關不掉的瀏覽器就讓行程多等 30 秒;那個計時器沒有 unref,不 await 它行程也照樣撐著。escape-and-focus 每格三條 lane 加主瀏覽器
+ * 依序關,印完最後一行到行程結束固定多等 60 / 90 秒(= 2 / 3 個 × 30 秒;ci.yml verify-browser-escape-focus-control 檔頭的日誌時間戳)。
+ * Playwright 在行程 exit 時對它起的每個瀏覽器 SIGKILL 整個行程群組並清暫存資料夾(lib/server/utils/processLauncher.js 的 exitHandler),
+ * 所以判定印完後直接結束是安全的。
+ *
+ * 規矩:只在判定與輸出都完成後呼叫(放在最外層 finally);呼叫端的 catch 要把非預期例外印出來並設 exitCode = 1,
+ * 不能往外丟 —— 這裡的 process.exit 會吞掉 finally 正在傳遞的例外(exit 0 = 假綠)。
+ * 全部在時限內關掉 → 回傳 'closed'、不呼叫 exit(行程照以前自然結束)。
+ * 兩面:scripts/tests/lib/test-close-browsers-at-exit.mjs
+ * @param {Array<{ close: () => Promise<unknown> } | null | undefined>} browsers
+ * @param {{ capMs?: number, exit?: (code: number | undefined) => void, log?: (line: string) => void }} [options]
+ * @returns {Promise<'closed' | 'exited'>}
+ */
+export async function closeBrowsersAtExit(browsers, { capMs = BROWSER_CLOSE_CAP_MS, exit = (code) => process.exit(code), log = (line) => console.log(line) } = {}) {
+  const list = browsers.filter(Boolean)
+  let timer
+  const outcome = await Promise.race([
+    Promise.allSettled(list.map((browser) => browser.close())).then(() => 'closed'),
+    new Promise((resolveCap) => { timer = setTimeout(() => resolveCap('cap'), capMs) }),
+  ])
+  clearTimeout(timer)
+  if (outcome === 'closed') return 'closed'
+  log(`· 收尾:${list.length} 個瀏覽器 ${capMs / 1000} 秒內沒有全部關掉 —— 判定已印完,直接結束行程(Playwright 結束時強制關掉並清暫存,不再等每個 30 秒的關閉上限)`)
+  // 管線輸出在部分平台是非同步寫:先等 stdout / stderr 寫完再結束,免得截掉判定行
+  await Promise.all([process.stdout, process.stderr].map((stream) => new Promise((flushed) => stream.write('', () => flushed()))))
+  exit(process.exitCode)
+  return 'exited'
+}
+
 /**
  * 沒有 storybook 建置 → 印 MISSING-BUILD、exit 2(缺前置,不是產品裁決)。有的話什麼都不做。
  * gate-meta lane 在拋棄式快照裡跑,那裡本來就沒有 storybook-static;meta-test 只在看到這個標記時才准略過

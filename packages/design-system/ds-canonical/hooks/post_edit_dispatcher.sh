@@ -65,6 +65,13 @@ if ! printf '%s' "$INPUT" | jq -e '
   exit 70
 fi
 
+# 預篩(0.1.0-beta.167)= 5 支 helper 各自 scope-filter 的聯集:_token_hygiene / _overlay_handcraft(.tsx)、_code_quality(src 的 .ts/.tsx)、
+# _story_compile_drift(元件資料夾的 .spec.md 與帶 Meta 的 .tsx)、_governance_coverage_check(meta-patterns.md / spec.md / check_*.sh /
+# SKILL.md / rules/*.md / AGENTS.md / CLAUDE.md)。其餘路徑 5 支本來都安靜退出,在這裡先退;CI 重播照同一行預篩(同 chrome_header_dispatcher,BL-506)。
+FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path')
+# @replay-path-suffixes: .ts .tsx .md .sh
+case "$FILE_PATH" in *.ts|*.tsx|*.md|*.sh) ;; *) exit 0 ;; esac
+
 CAPTURE_DIR=$(mktemp -d "${TMPDIR:-/tmp}/post-edit-dispatcher.XXXXXX") || {
   printf '🚨 GOVERNANCE_INTEGRITY: POST-EDIT DISPATCH FAILURE: 無法建立 helper output capture\n' >&2
   exit 70

@@ -213,6 +213,10 @@ expect_pass_silent "15. tool=Read → skip"
 run_hook "Write" "$PRESET" "content" ""
 expect_pass_silent "16. empty content → silent"
 
+# 預篩(0.1.0-beta.167,@replay-path-suffixes: .ts .tsx .js .mjs .cjs):宣告外的副檔名不進規則、安靜放行
+run_hook "Write" "/repo/packages/storybook-config/addons/theme-toolbar/preset.json" "content" 'module.exports = {}'
+expect_pass_silent "P1. 預篩:宣告外(addons 底下的 .json)→ 安靜放行"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"
