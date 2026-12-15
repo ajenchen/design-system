@@ -742,6 +742,13 @@ for (const [list, bad] of [
   [['--run', '--receipt=/tmp/r.json'], true],
   [['--base=abc', '--receipt=/tmp/r.json'], true],
   [['--base=abc', '--run', '--job=verify-static', '--receipt=/tmp/r.json'], true],
+  // relflow 合回後 FLAGS 兩邊都收:--package(只跟 --run)、--ledger(只跟 --package)、--pre-merge(只跟 --scope);拿掉任一個這幾格就紅
+  [['--run', '--package'], false],
+  [['--package'], true],
+  [['--run', '--package', '--ledger=/tmp/l.json'], false],
+  [['--run', '--ledger=/tmp/l.json'], true],
+  [['--scope', '--pre-merge'], false],
+  [['--pre-merge'], true],
 ]) check(`參數 ${list.join(' ')} → ${bad ? '報錯' : '可用'}`, () => assert.equal(argProblems(list) !== null, bad, String(argProblems(list))))
 
 // (五)BL-291:夜間才跑的 harness 測試依改動進 PR
