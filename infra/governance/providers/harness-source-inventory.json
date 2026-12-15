@@ -395,6 +395,7 @@
         "scripts/tests/test-calendar-layout.mjs",
         "scripts/tests/test-check-codex-freshness-authorization.mjs",
         "scripts/tests/test-cloud-portability-invariants.mjs",
+        "scripts/tests/test-consumer-materializer-projection.mjs",
         "scripts/tests/test-consumer-pr-merge-evidence.mjs",
         "scripts/tests/test-data-table-column-sorting.mjs",
         "scripts/tests/test-data-table-editing-rows.mjs",

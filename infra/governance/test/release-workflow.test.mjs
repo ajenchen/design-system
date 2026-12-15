@@ -1092,7 +1092,7 @@ test('BL-486:release-source/ 是自動化分支 —— 登記在機器正本、r
   assert.ok(ruleset, `desired/github.json 要有 ${entry.ruleset}`)
   assert.equal(ruleset.target, 'branch')
   assert.deepEqual(ruleset.conditions.ref_name.include, [`refs/heads/${entry.prefix}*`])
-  assert.deepEqual(ruleset.rules.map(rule => rule.type).sort(), ['deletion', 'non_fast_forward'], '禁刪、禁強推')
+  assert.deepEqual(ruleset.rules.map(rule => rule.type).sort(), ['deletion', 'non_fast_forward', 'update'], '禁刪、禁強推、禁一般前進;不擋新建(BL-533 B#2)')
   const release = readFileSync(resolve(ROOT, entry.createdBy), 'utf8')
   assert.match(release, new RegExp(`ref="heads/${entry.prefix.replace('/', '\\/')}\\$RELEASE_TAG"`), 'release.yml 建的分支名要在登記的命名空間裡')
   // 驗證層:沒登記 → validateReleaseWorkflow 擋

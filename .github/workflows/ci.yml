@@ -279,9 +279,10 @@ jobs:
           node scripts/gates/static/validate-knowledge-prune-run.mjs --commits-only auto
           # 待辦回寫(2026-12-01,governance/backlog/README.md 第 7 條):這個 PR 的 commit 提到的未結 BL 編號,同一個 PR 必須回寫正本;
           # 改過的未結項 verifiedAt 必須在 main 上。錨:0.1.0-beta.154 發版訊息寫了 BL-004,正本沒回寫,下個 session 把做完的當沒做。
-          # 同一條 resolveBase、本 job 已 fetch-depth: 0;--selftest 在臨時 git repo 端到端跑 23 組(每種壞法都要紅、並指名;含 BL-321(c) 的 --message 待提交說明對工作樹正本與
+          # 同一條 resolveBase、本 job 已 fetch-depth: 0;--selftest 在臨時 git repo 端到端跑 29 組(每種壞法都要紅、並指名;含 BL-321(c) 的 --message 待提交說明對工作樹正本與
           # 已推 commit 訊息勘誤 Backlog-Id-Errata 兩面,含 squash 合進 main 後 push 區間只剩一個 commit 的那一型 —— 錨 e6a0df68 訊息寫了兩個
-          # 測試夾具的合成編號,已推不改歷史),約 2 秒。
+          # 測試夾具的合成編號,已推不改歷史;BL-529 加五組:同一條分支 squash 進 main 後再開 PR,CI 合併 commit 的區間含已併進的舊 commit
+          # → 只判新 commit,沒合併過的分支 / 空 commit / 淨零 / 部分還原(規格核對必修 M1)照判),約 2 秒。
           node scripts/gates/static/backlog-reconcile.mjs --selftest
           node scripts/gates/static/backlog-reconcile.mjs auto
           # 合回點工具(2026-12-08,BL-321;work-process.md「合回點」):共用檔草稿形狀與套用前檢查、帳本共用排版、合回解衝突。
@@ -903,6 +904,9 @@ jobs:
           # 上一個已發布版本(provider-lifecycle immutableHead)的升級程式,依交易順序實跑這一版的套件;對照組 = 163 的程式 × 已發布 164,
           # 必須停在 hookViews 那一句。讀 tag(本 job fetch-depth: 0),不連網,本機約 30 秒。
           node scripts/gates/static/previous-release-upgrade-compat.mjs --selftest
+          # 消費端 manifest 的 materializers 五組都只放每一版升級程式收得下的欄位(BL-533 upcompat 非必修;前身 BL-532 只投影 hookViews):
+          # 每一項加一個 DS 自己才讀的欄位 → 投影後拿掉、消費端驗證收得下;不投影 → 驗證紅;表與封閉比對逐組逐 engine 一致。純本機,不到 1 秒。
+          node --test scripts/tests/test-consumer-materializer-projection.mjs
 
       - name: Build React 19 consumer template
         if: matrix.part == 'a'

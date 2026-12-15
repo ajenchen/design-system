@@ -263,7 +263,7 @@ export const GENERATED_OUTPUT_IGNORE_PATH = '.ignore'
 /**
  * BL-495:repo 根 `.ignore` 的唯一內容(純函式)= 推導後(含 provider 生成視圖)分類為 generated-output 的每一條路徑,讓 rg 預設略過。
  * 為什麼安全:生成輸出與正本一致由 governance-build-graph --check 擋(validateGraphDeclarationClosure:每條 generated-output 都是某個 stage 的輸出),
- * grep 略過它們不會藏掉正本裡的讀者;M10「誰在讀」盤點一律加 --no-ignore(meta-patterns M10 子規則)。
+ * grep 略過它們不會藏掉正本裡的讀者;M10「誰在讀」盤點一律 rg -uu(不讀 .ignore、也讀 .claude 等隱藏目錄;meta-patterns M10 子規則,BL-535)。
  * fail closed:生成樹底下排除的子路徑若不是生成輸出(= 正本住在生成樹裡),.ignore 的父層略過會連正本一起藏 —— 丟錯,要人決定。
  * 讀者:scripts/gates/static/repository-hygiene-invariant.mjs R11(內容不等就紅;--print-ignore 印出應有內容)。
  */
@@ -280,7 +280,7 @@ export function renderGeneratedOutputIgnore(derivedDocument) {
     '# 生成輸出(infra/governance/protected-root-classification.json 推導後的 generated-output,含 provider 生成視圖):rg 預設略過(BL-495)。',
     '# 不手改:內容 = scripts/lib/governance-protected-roots.mjs renderGeneratedOutputIgnore,',
     '# 不等就由 scripts/gates/static/repository-hygiene-invariant.mjs R11 擋;重產 node scripts/gates/static/repository-hygiene-invariant.mjs --print-ignore > .ignore',
-    '# 盤「誰在讀」(meta-patterns M10)一律 rg --no-ignore 或 git grep(它不讀本檔):生成輸出也是讀者。',
+    '# 盤「誰在讀」(meta-patterns M10)一律 rg -uu 或 git grep(兩者都不讀本檔、都讀隱藏目錄):生成輸出也是讀者。',
     ...lines,
     '',
   ].join('\n')

@@ -716,7 +716,40 @@ export const CONSUMER_HOOK_VIEW_KEYS = Object.freeze({
     'handlerArgvField', 'handlersField', 'matcherField', 'mergeStrategy',
   ]),
 })
-const validateProviderMaterializers = (catalog, label = 'provider materializers') => {
+// 其餘四組同一個道理(BL-533 upcompat 非必修,0.1.0-beta.166):消費端 manifest 的 materializers 每一組、每個 engine 只放這張表列的欄位
+// (= 下面 validateProviderMaterializers 對該組的封閉比對,0.1.0-beta.165 以前每一版都這樣比);DS 自己的產生器才讀的欄位寫進
+// providers.json 也不進消費端。表與封閉比對一致由 scripts/tests/test-consumer-materializer-projection.mjs 兩面守(多一個欄位就紅、少登記就紅)。
+export const CONSUMER_MATERIALIZER_KEYS = Object.freeze({
+  instructionViews: Object.freeze({
+    'shared-instruction-v1': Object.freeze(['engine', 'ownershipPolicy', 'supplementPolicy']),
+    'markdown-relative-at-import-v1': Object.freeze(['engine', 'ownershipPolicy', 'supplementPolicy']),
+  }),
+  hookBaseTemplateContracts: Object.freeze({
+    'claude-permission-policy-v1': Object.freeze(['engine', 'schema', 'source']),
+    'static-json-object-v1': Object.freeze(['engine']),
+  }),
+  hookViews: CONSUMER_HOOK_VIEW_KEYS,
+  skillViews: Object.freeze({ 'skill-directory-v1': Object.freeze(['engine', 'entryFile']) }),
+  treeViews: Object.freeze({ 'closed-tree-copy-v1': Object.freeze(['engine', 'transformPolicies']) }),
+})
+// providers.json canonical.materializers → 消費端 manifest 的 materializers(純函式;scripts/generators/build-fork-governance.mjs 呼叫)。
+// 組的順序與每一項的欄位順序照來源;表上沒有的組或 engine → 丟錯指名(消費端讀不懂的不默默放行,也不默默拿掉)。
+export function projectConsumerMaterializers(catalog, label = 'providers.json canonical.materializers') {
+  if (!catalog || typeof catalog !== 'object' || Array.isArray(catalog)) throw new Error(`${label} must be an object`)
+  const projected = {}
+  for (const [group, items] of Object.entries(catalog)) {
+    const engines = CONSUMER_MATERIALIZER_KEYS[group]
+    if (!engines) throw new Error(`${label}.${group}: group has no consumer manifest projection (refresh-fork-launchers.mjs CONSUMER_MATERIALIZER_KEYS)`)
+    projected[group] = {}
+    for (const [id, materializer] of Object.entries(items || {})) {
+      const keys = engines[materializer?.engine]
+      if (!keys) throw new Error(`${label}.${group}.${id}: engine ${materializer?.engine} has no consumer manifest projection (refresh-fork-launchers.mjs CONSUMER_MATERIALIZER_KEYS)`)
+      projected[group][id] = Object.fromEntries(Object.entries(structuredClone(materializer)).filter(([key]) => keys.includes(key)))
+    }
+  }
+  return projected
+}
+export const validateProviderMaterializers = (catalog, label = 'provider materializers') => {
   const groups = ['instructionViews', 'hookBaseTemplateContracts', 'hookViews', 'skillViews', 'treeViews']
   exactKeys(catalog, groups, label)
   for (const group of groups) {

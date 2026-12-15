@@ -4,8 +4,6 @@ description: Performance audit for design-system components and product UI. Chec
 ---
 
 <!-- _generated: canonical provider skill projection; source: skills/performance-audit/SKILL.md; provider: codex; do not edit this adapter view. -->
-
-> **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
 <!-- @implements AGENTS.md#稽核 canonical 「D1 設計語言 / D2 程式語言 / D3 效能 / D4 UX / D5 視覺 / D6 原則自檢」 sha:899ed713ee1e -->
 <!-- @implements node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**user 主動叫的服務**(`on-demand`,理由寫 `service`):做原型、拍片、交付包、指定的獨立審查……是 user 要的產出,不是防線,可以 user 叫才跑;但說明不得宣稱定期 / 自動」 sha:202847d1006e -->
 <!-- @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改 -->
@@ -27,7 +25,8 @@ description: Performance audit for design-system components and product UI. Chec
 - **user 原話**(2026-12-13,同一天說了兩次。第一次,出處 BL-481 `source[2]`:「同時不改壞任何既有好的東西以及既有已經定義好的 UI/UX ，對吧？」。第二次,出處 `governance/backlog/items.json` BL-481 `source[1]`;「同一個原則」指 BL-011 `source[7]`「如果我們定義的SSOT UI/UX合情合理就確保不要改壞但框架效能技術等可以對標標竿？」):「元件效能的對標與改善應該也是遵循同一個原則？如果我們定義的SSOT UI/UX合情合理就確保不要改壞」
 - **怎麼做**(AI 推導的落地做法,不是 user 原話):不改壞的範圍不只看得見的樣子,也包括既有行為、無障礙與其他元件的效能,由改到的檔在 CI 對應的檢查加修前後量測證明。效能做法(渲染方式、排程、圖層、記憶化)可以照世界級設計系統對標,但看得見的 UI/UX(版面、互動時機、視覺、動畫的樣子)以 DS 規格為準(meta-patterns M23)。每個修正都要附三樣:修前後同一套量測數字、拿掉修正就回到修前的對照組、看得見的樣子沒變的量化證明(例:逐幀像素差,錨例 `motion.spec.md`「進出場只動不透明度與位移,不動 filter」)。
 - **「合情合理」這個前提要先判,不能跳過**(效能與框架改動都適用,例:表格捲動結構改版;出處 BL-011 `source[9]`,user 原話:「這個有前提吧？我的原話不是說如果我們的ssot是合理的話那就那樣做，那這個部分你有確認過了嗎」):改動碰到的行為先分兩種 —— 規格有寫的照規格;規格沒寫、只是舊結構順帶出來的舊行為(例:勾選框與捲動區的 Tab 先後),先拿一手來源(WCAG、W3C APG、世界級元件原始碼)判它合不合理再定。合理 → 保留,不必問 user;判出不合理,或兩種都說得通而改了使用者會感覺到 → 列 P2H 交 user。沒判就說「照原則保留」或「照原則改」都不行(AI 推導的做法;2026-12-13 錨例:協調者沒判前提就說「照原則改回、不需要你決定」,被 user 追問後才查 APG 鍵盤介面頁「create a tab sequence that moves focus left to right」確認舊順序合理)。
-- **看得見的 UI/UX 一樣時,結構照標竿、效能盡量做**(出處 BL-011 `source[10]`,user 原話:「2.看得見的部分一樣不就代表 ssot的 UI/UX 一樣？那如此的話是否應該對齊標竿同時盡可能地最佳化效能？」;類似問題同樣處理,出處 BL-011 `source[11]`:「有類似的問題應該也是同樣原則的處理方式吧？」):兩種做法(結構、框架、渲染方式)看得見的 UI/UX 一樣,就是框架選擇 —— 照標竿的做法,不列成要 user 二選一的取捨。標竿做法帶來的效能副作用(例:極快速捲動時短暫露白)是效能結果、不是 UI/UX 定義:在標竿做法上盡量最佳化(先用標竿自己的手法,再加不改標竿結構的手法,每一招附加 / 不加兩面量測,沒效的拿掉),不得拿它當偏離標竿的理由;最佳化做完仍過不了既有的「不改壞」效能閘(例 `node_modules/@qijenchen/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:336`),才帶數字列 P2H 交 user(AI 推導的做法;2026-12-14 錨例:協調者把表格捲動結構列成「A 自組 / B 照 AG Grid 37」二選一交 user,user 指出兩者看得見的部分一樣、應對齊標竿並盡量最佳化效能)。
+- **看得見的 UI/UX 一樣時,結構照標竿、效能盡量做**(AI 推導的落地做法,依據是 user 的兩句問句 —— 問句不是規則,範圍取原題那一型:兩種結構靜止畫面一樣、只差在效能表現的二選一。出處 BL-011 `source[10]`,user 原話:「2.看得見的部分一樣不就代表 ssot的 UI/UX 一樣？那如此的話是否應該對齊標竿同時盡可能地最佳化效能？」;類似問題,出處 BL-011 `source[11]`:「有類似的問題應該也是同樣原則的處理方式吧？」):兩種做法(結構、框架、渲染方式)量得出看得見的 UI/UX 一樣(靜止畫面與互動都一樣),就是框架選擇 —— 照標竿的做法,不列成要 user 二選一的取捨,並在標竿做法上盡量最佳化(先用標竿自己的手法,再加不改標竿結構的手法,每一招附加 / 不加兩面量測,沒效的拿掉)。兩者有任何看得見的差別(例:極快速捲動時短暫露白)就不是「一樣」:差別落在既有規格已定量的範圍、而且過得了既有的「不改壞」閘 → 照規格,在標竿做法上最佳化;過不了閘,或差別是既有規格沒管到的 → 是 user 看得見的取捨,最佳化做盡後帶兩面數字列 P2H 交 user,不得自行歸成「只是效能結果」而不問。
+  - **原題與錨例(DS repo 專用)**:原題 = DS 表格捲動結構「A 自組 / B 照 AG Grid 37」二選一,差在快速捲動露白(BL-011 `decisions`、BL-507);「不改壞」閘例 `node_modules/@qijenchen/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:336`。2026-12-14 錨例:協調者把它列成二選一交 user,user 以上面兩句反問;B 照標竿最佳化做盡後,釘選欄上快速滾輪的露白仍是 main 的 3.7–6.0 倍、超過閘上限 1.5 倍,照本段列 P2H(BL-507)。使用端沒有這些待辦與量測:「既有規格」是自己產品的規格加已裝 DS 元件的 `*.spec.md`,「不改壞」閘是自己 repo 的 `npm run governance:check`、`npm run typecheck`、`npm run lint:imports`、`npm run build`、`npm run audit:a11y` 加改前改後同一套量測。
 - **一定會改到看得見的樣子的改善**:不自己做,列成 P2H(產品／UI／UX SSOT 取捨,見下方「Authority classification」)交 user 決定。
 
 ## 觸發時機(對齊 shared governance 稽核 canonical)
@@ -82,7 +81,7 @@ description: Performance audit for design-system components and product UI. Chec
 
 **工具**:
 - `npx vite build --report`(vite bundle visualizer)
-- **bundle-size gate(已落地 2026-07-07)**:`npm run build`(budget SSOT = the product build/bundle budget configuration,total + top-8 entry 各 +10% headroom;同一份檔的 `sizeLimit` 段是排程 size-limit 量的含相依 gzip 上限,`--init` 一次重設兩段、`--section=raw|size-limit` 只重設其一;CI `verify-static` job 直呼 `run the product-specific --silent check only when package.json defines it`(`.github/workflows/ci.yml`,2026-09-21 接進;舊句「governance check and protected product CI 內建必跑」的 `perform the equivalent check described in the common product instruction (governance check and protected product CI.mjs is DS-author-only)` 已於 2026-08-04 退役,檔案已不存在);蓄意增大 → `--init` 更新 budget + commit 說明)
+- **bundle-size gate(DS repo 專用,已落地 2026-07-07)**:DS 的 `check:bundle-size`(CI `verify-static` job 跑),上限住 DS 套件的 `bundle-budget.json`(total + top-8 entry 各 +10% headroom;同一份檔的 `sizeLimit` 段是排程 size-limit 量的含相依 gzip 上限);蓄意增大 → `--init` 一次重設兩段(`--section=raw|size-limit` 只重設其一)+ commit 說明。使用端沒有這支閘與上限檔:改前改後各跑一次 `npm run build`,比對建置印出的各 chunk 大小,蓄意增大寫進 PR 說明。
 
 ### Phase F — Report and route
 
