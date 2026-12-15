@@ -40,11 +40,15 @@ export function gapOnlyFillers(gap, fillers) {
   return rest === ''
 }
 
-/** fail-closed:最後一個排除詞緊貼請求(中間只有填充字)才排除;中間夾了別的字 = 轉回請求,照擋。 */
-export function headExcludes(head, sticky, fillers) {
+/**
+ * fail-closed:最後一個排除詞緊貼請求(中間只有填充字)才排除;中間夾了別的字 = 轉回請求,照擋。
+ * directModifier 只給測試的對照組用(預設 true = 上面這條規則;hook 一律不傳):false = 退回第一版「排除詞在子句任何位置就放行」,
+ * 證明判定表真的靠「緊貼請求」這一條(改用參數,不改壞原始碼再載入)。
+ */
+export function headExcludes(head, sticky, fillers, { directModifier = true } = {}) {
   const end = lastExcludeEnd(head, sticky)
   if (end < 0) return false
-  if (!gapOnlyFillers(head.slice(end), fillers)) return false  // BL-539 必修:排除詞沒緊貼請求 = 轉回
+  if (directModifier && !gapOnlyFillers(head.slice(end), fillers)) return false  // BL-539 必修:排除詞沒緊貼請求 = 轉回
   return true
 }
 
@@ -55,7 +59,7 @@ const NARROW_HEAD_EXCLUDE_AT = new RegExp(NARROW_HEAD_EXCLUDE.source, 'uy')
 // 再次 / 重新 / 仍 在這組**不**安全:「上一則被擋下重新請你說」= 撤回後又請一次,是真請求。
 export const NARROW_GAP_FILLERS = Object.freeze(['在'])
 
-/** 描述過去被擋 / 引述被擋 / 撤回 / 否定(NARROW_HEAD_EXCLUDE)直接修飾這一次請求。head = 請求前同一子句(已遮引號)。 */
-export function narrowHeadExcludes(head) {
-  return headExcludes(head, NARROW_HEAD_EXCLUDE_AT, NARROW_GAP_FILLERS)
+/** 描述過去被擋 / 引述被擋 / 撤回 / 否定(NARROW_HEAD_EXCLUDE)直接修飾這一次請求。head = 請求前同一子句(已遮引號)。rules 同 headExcludes(對照組用)。 */
+export function narrowHeadExcludes(head, rules = {}) {
+  return headExcludes(head, NARROW_HEAD_EXCLUDE_AT, NARROW_GAP_FILLERS, rules)
 }

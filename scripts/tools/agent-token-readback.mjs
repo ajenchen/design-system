@@ -397,8 +397,13 @@ export function categoryOf(touched, productPatterns) {
   return touched.some((path) => suffixes(path).some((rel) => productPatterns.some((re) => re.test(rel)))) ? 'product' : 'tool'
 }
 
-/** 逐行累加(同一則回覆以 id 去重、取最後一行)。since / until 只篩回覆的時間(ISO,含端點)。 */
-export function createUsageAccumulator({ since = null, until = null, claimed = null } = {}) {
+/**
+ * 逐行累加(同一則回覆以 id 去重、取最後一行)。since / until 只篩回覆的時間(ISO,含端點)。
+ * 下面兩個選項只給測試的對照組用(證明判定表真的靠那條規則;改用參數,不改壞原始碼再載入),正式呼叫一律不傳:
+ *   withdrawalRules:擋下帳的撤回規則表,預設 STOP_WITHDRAWAL_RULES。傳 {} = 拿掉撤回規則(判「撤回了請求」與「擋下後重算整回合」兩處都讀這一份)。
+ *   clearReplyOnStop:舊做法「擋下就立刻清空這一則回覆」,預設 false = 延後到下一則回覆開始才清(理由見下方 replySay)。
+ */
+export function createUsageAccumulator({ since = null, until = null, claimed = null, withdrawalRules = STOP_WITHDRAWAL_RULES, clearReplyOnStop = false } = {}) {
   const byId = new Map()
   const order = []
   let inherited = 0
@@ -446,8 +451,9 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
           preBlock: { ...turnSay, delivered: [...turnSay.delivered], options: [...turnSay.options] },
           preReply: { ...replySay, delivered: [...replySay.delivered], options: [...replySay.options] }, followUp: emptySay(), currentUser: lastPrompt }
         stops.push(openStop)
-        if (openStop.ids.some((id) => STOP_WITHDRAWAL_RULES[id] && STOP_WITHDRAWAL_RULES[id].scope !== 'reply')) turnSay = emptySay()
-        replyStale = true
+        if (openStop.ids.some((id) => withdrawalRules[id] && withdrawalRules[id].scope !== 'reply')) turnSay = emptySay()
+        if (clearReplyOnStop) replySay = emptySay()
+        else replyStale = true
         return
       }
       if (entry.kind === 'prompt') { openStop = null; turnSay = emptySay(); replySay = emptySay(); replyStale = false; lastPrompt = entry.text }
@@ -507,7 +513,7 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
       const stopEvents = stops.map((stop) => ({
         ids: stop.ids, at: stop.at,
         outcome: !stop.replies.size ? 'noReply' : stop.wrote ? 'amended' : stop.tooled ? 'acted' : 'rewordOnly',
-        outcomes: Object.fromEntries(stop.ids.map((id) => [id, stopOutcomeFor(id, { ...stop, replies: stop.replies.size })])),
+        outcomes: Object.fromEntries(stop.ids.map((id) => [id, stopOutcomeFor(id, { ...stop, replies: stop.replies.size }, withdrawalRules)])),
         fresh: [...stop.replies].reduce((sum, id) => { const usage = byId.get(id)?.usage; return usage ? sum + usage.input + usage.output + usage.cacheWrite : sum }, 0),
       }))
       // 每次呼叫的 context(input + 快取讀取 + 快取寫入;不含 output),給 context 成本讀數用

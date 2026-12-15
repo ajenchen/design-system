@@ -66,7 +66,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs",
-        "sha256": "2c1886a582bc33228de9a18b558077f63a60e95c8dc1877c10858aa63b47448c",
+        "sha256": "e8c38ff4ec72bb0085abdebf9d469d60274cbaabe10cd2bee74ce7b78190fcf0",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh"
