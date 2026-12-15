@@ -10,7 +10,7 @@ user 2026-12-15 問本機的檢查全部搬到 GitHub 會不會更有效率、�
 
 ## 2. 改前讀數:同一類檢查本機 vs CI
 
-本機 = 收據日誌(`ci-steps-for-changes.mjs --run` 每步寫 `<序號>.sh` 再寫 `<序號>.log`,步驟牆鐘 = 兩檔修改時間差;日誌行的秒數同源)。CI = 全套 run 49481062699(pkg/hotfix-166,success,100 個 job,`GET actions/runs/49481062699/jobs` 的 started_at / completed_at)。本機機器負載 25–127(同時 8 包以上在跑)。
+本機 = 收據日誌(`ci-steps-for-changes.mjs --run` 每步寫 `<序號>.sh` 再寫 `<序號>.log`,步驟牆鐘 = 兩檔修改時間差;日誌行的秒數同源)。CI = 全套 run 49481062699(pkg/hotfix-166,success,101 個 job,`GET actions/runs/49481062699/jobs` 的 started_at / completed_at)。本機機器負載 25–127(同時 8 包以上在跑)。
 
 | 類 | 步驟 | 本機 | CI |
 |---|---|---|---|
@@ -32,9 +32,9 @@ user 2026-12-15 問本機的檢查全部搬到 GitHub 會不會更有效率、�
 ## 3. 紅在哪裡、對不對得回是哪一包
 
 - 本機的重類紅:本批兩次 hook 全樹重播 FAIL(cost、disttag 收據)都是 `chrome_header_dispatcher.sh / PreToolUse / governance/backlog/items.json:子行程 ETIMEDOUT` —— 負載造成的儀器失效,不是被測物的錯;CI 同一步 155 秒 × 6 片綠。
-- CI 近 100 次 ci.yml run(2026-12-12 18:27 到 12-15 08:47 UTC,`GET actions/workflows/ci.yml/runs?per_page=100`;紅的 27 次逐一 `GET runs/<id>/jobs?filter=latest`):hooks-linux 紅 0 次、hooks-ci-replay 紅 0 次、pack-release-candidate 紅 0 次、verify-fresh-consumer 紅 2 次(pkg/hotfix-164 開發 mirror 安裝本身,那幾行本機本來就只在 CI)、瀏覽器 job 紅 12 次(本機本來就幾乎不跑)、verify-static 紅 8 次、verify-authority-candidate 紅 11 次、governance-control-plane 紅 2 次、夜間 harness 紅 1 次。
-- 交給 CI 的三類,失敗訊息都指名到檔:重播印「hook / 事件 / 檔」;安裝驗證印 npm / vite / tsc 的錯誤檔與步驟;瀏覽器閘印閘名與 story。協調者照那個檔在整合分支上是哪一包的 commit 改的對回(`git log -- <檔>`);hook 測試全套的紅印 suite 名,對回用 BL-527 的引用閉包(selectHookSuites)。
-- 靜態類留本機:CI 紅最多的就是它(8 次),而且多是這一包自己的判定(待辦回寫 R1 / R2、owner-claims、出處行號)——在包裡修只要一輪,到合回點才紅要多一輪 CI(全套 33.0 分)加退回。
+- CI 近 100 次 ci.yml run(2026-12-12 18:27 到 12-15 08:47 UTC,`GET actions/workflows/ci.yml/runs?per_page=100`;紅的 28 次逐一 `GET runs/<id>/jobs?filter=latest`,以 run 計):hooks-linux 紅 0 次、hooks-ci-replay 紅 0 次、pack-release-candidate 紅 0 次、verify-fresh-consumer 紅 2 次(pkg/hotfix-164 開發 mirror 安裝本身,那幾行本機本來就只在 CI)、瀏覽器 job 紅 13 次(本機本來就幾乎不跑)、verify-static 紅 9 次、verify-authority-candidate 紅 12 次、governance-control-plane 紅 2 次、夜間 harness 紅 1 次。
+- 交給 CI 的類別紅了怎麼對回哪一包:job / 步驟名說出是哪一類;日誌裡指名的 hook / 檔(重播閘的格式「hook / 事件 / 檔」,本批兩次本機紅即是)在整合分支上是哪一包的 commit 改的,用 `git log -- <檔>` 對回;hook 測試全套的紅印 suite 名,對回用 BL-527 的引用閉包(selectHookSuites)。瀏覽器 job 的 annotation 只有輸出尾段(例 run 49500594951),要開日誌才看得到閘名與 story。
+- 靜態類留本機:CI 紅次數僅次於瀏覽器與 verify-authority-candidate(9 次);它判的是這一包改到的檔,在包裡修一輪就好,拖到合回點才紅要多一輪 CI 全套(33.3 分)再退回。
 
 ## 4. 判定
 
@@ -62,7 +62,7 @@ user 2026-12-15 問本機的檢查全部搬到 GitHub 會不會更有效率、�
 
 repo 公開、帳號是個人 Pro,標準機器不收費。同時上限(docs.github.com/en/actions/reference/limits,總同時 job 數):Free 20、Pro 40、Team 60、Enterprise 500。價格(github.com/pricing):Team 每人每月 4 美元、Enterprise 每人每月 21 美元,都要把 repo 搬到組織。
 
-以 run 49481062699 的 101 個 job 實際長度與建立時間模擬排隊(上游做完才建立,收尾的 fan-in 最後跑):上限 40 模擬 29.4 分(實際 33.3 分,模型少算 3.9 分,是開機器與等 artifact 的時間)、60 模擬 24.5 分、500 模擬 20.8 分、20 模擬 50.6 分。也就是全套一輪:Team 約快 4.9 分、Enterprise 約快 8.6 分;每月 4 美元 / 21 美元(一人)。更大的機器(larger runners)只有 Team / Enterprise、公開 repo 也計費,沒有估。
+以 run 49481062699 的 101 個 job 實際長度與建立時間模擬排隊(上游做完才建立,收尾的 fan-in 最後跑):上限 40 模擬 29.4 分(實際 33.3 分,模型少算 3.9 分;模型只排 job 的執行長度,不含開機器與排隊以外的等待)、60 模擬 24.5 分、500 模擬 20.8 分、20 模擬 50.6 分。也就是全套一輪:Team 約快 4.9 分、Enterprise 約快 8.6 分;每月 4 美元 / 21 美元(一人)。更大的機器(larger runners)只有 Team / Enterprise、公開 repo 也計費,沒有估。
 
 ## 7. 派工前查手寫檔交集(BL-322)
 

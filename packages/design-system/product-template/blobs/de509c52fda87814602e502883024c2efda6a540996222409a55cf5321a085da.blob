@@ -81,7 +81,10 @@
  * ── TT 的六項(triage-tt-2026-12-14 第 24 行)在哪裡斷言 ──
  *   ① registry 要登入、② 匿名 401:anonymous-401 + h1/h3(https-auth 與 http-closed 各一輪)。
  *   ③ 候選與設計系統的 tarball 都經這個 registry:assertLockThroughRegistry(鏡像紀錄有候選的本機 200 GET;鎖檔裡的設計系統 tarball 也在紀錄)。
+ *      候選要在建出 repo 的鎖檔裡,唯一例外(candidateLockRole 'init-only'):產品的 init 套件、建出的 repo 沒宣告它 —— 產品的 init 只複製檔案,
+ *      改看 npm exec 那一次(發布前 = 鏡像從本機送出候選;發布後 = _npx 裡那一份的 integrity = npm 讀回)。0.1.0-beta.166 起(BL-544)。
  *   ④ 鎖檔每一筆 resolved 都經這個 registry 下載:lockDownloadReport(逐筆對本格鏡像紀錄的 200 GET,不抽樣;optional 而且 npm ci 實際沒裝的另列)。
+ *      實際下載網址照 npm replace-registry-host 預設換算(registryDownloadPath):鎖檔記官方網址的照樣逐筆要鏡像 200 GET,不比字面網址(BL-544)。
  *   ⑤ init(npm exec)與 setup:all 都經這個 registry:buildRepo(init 那段時間的紀錄有 init 套件的 tarball)、runRepoCi(setup:all 那段時間有 tarball 下載)。
  *   ⑥ 建出的 repo 建得起來:runRepoCi(那個 repo 自己的 CI 步驟,含 npm run build,全過,且有 dist/index.html)。
  *   發布後模式沒有鏡像紀錄:③④⑤ 改看 resolved 全在 registry.npmjs.org、鎖檔 integrity = npm 讀回、出口紀錄只有 registry.npmjs.org(隔離保證別處連不到)。
@@ -163,7 +166,9 @@ import {
   A11Y_NOT_RUN_LINE,
   BLOCKED_HOSTS,
   CLOSED_NETWORK_ITEMS,
+  candidateLockRole,
   extraBuildScripts,
+  npxInstalledEntry,
   officialRedirectCommand,
   parseVerifyArgs,
   pickCiWorkflow,
@@ -172,6 +177,7 @@ import {
   planPublished,
   previousPublishedVersion,
   readCiWorkflowSteps,
+  registryDownloadPath,
   requiredNodeVersion,
   selectAdvisoryControlRows,
   upgradeDryRunProblems,
@@ -685,8 +691,43 @@ function assertInstallNotices(cell, setup, label) {
   }
 }
 
-/** ③ ④:鎖檔逐筆對本格鏡像紀錄;候選與設計系統的 tarball 經這個 registry。發布後模式沒有鏡像:resolved 全在官方 + integrity = npm 讀回。 */
-function assertLockThroughRegistry(cell, ctx, dir, { registry, mirror, label }) {
+const servedLocally = (mirror, file) => mirror.requests().some((record) => record.method === 'GET' && record.status === 200 && record.local === true && decodePath(record.path) === file)
+
+/** 各個 npm exec 安裝資料夾(<npm 快取>/_npx/<雜湊>/package-lock.json)的內容;讀不懂的略過(找不到 = 呼叫端判儀器失效)。 */
+function readNpxLocks(npmCache) {
+  const root = join(npmCache, '_npx')
+  return listDirs(root).flatMap((name) => {
+    try { return [JSON.parse(readFileSync(join(root, name, 'package-lock.json'), 'utf8'))] } catch { return [] }
+  })
+}
+
+/**
+ * ③ 的 'init-only'(candidateLockRole):產品的 init 套件、建出的 repo 沒宣告它 → 改看 npm exec 那一次拿到的是不是候選。
+ * 發布前:鏡像紀錄必須有候選 tarball 的本機 200 GET(鏡像送的就是候選檔的位元組)。發布後(沒有鏡像紀錄):npm exec 裝進 _npx 的那一份
+ * 版號相同、來自這個 registry、integrity = npm 讀回;找不到那一份 = 儀器失效(量不到 init 拿到哪一份,不冒充紅綠)。
+ */
+function assertInitOnlyCandidate(cell, item, { mirror, registry, label, npmCache }) {
+  const why = `${item.name} 只用來建 repo(npm exec),建出的 repo 沒有宣告它、不在鎖檔`
+  if (mirror) {
+    const file = tarballPath(item.name, item.version)
+    if (!servedLocally(mirror, file)) cell.fail(`③(${label})${why};鏡像紀錄卻沒有從本機送出 ${file} —— npm exec 拿到的不是這次的候選`)
+    else cell.note(`③(${label})${why};候選由鏡像從本機送出 ${file}`)
+    return
+  }
+  if (!npmCache) instrument(`[${cell.label}](${label})發布後模式判 ${item.name} 要 npm exec 用的 npm 快取位置`)
+  const installed = npxInstalledEntry(readNpxLocks(npmCache), item)
+  if (!installed) instrument(`[${cell.label}](${label})${why};npm exec 的安裝資料夾 ${join(npmCache, '_npx')} 也找不到 ${item.name}@${item.version} —— 量不到 init 拿到的是哪一份`)
+  if (typeof installed.resolved !== 'string' || registryDownloadPath(installed.resolved, registry).path === null) cell.fail(`③(${label})npm exec 裝的 ${item.name}@${item.version} 來自 ${installed.resolved},不在 ${registry} 底下`)
+  else if (item.integrity && installed.integrity !== item.integrity) cell.fail(`③(${label})npm exec 裝的 ${item.name}@${item.version} integrity ≠ ${item.source}(拿到的不是這次的套件)`)
+  else cell.note(`③(${label})${why};npm exec 裝進 _npx 的 ${item.name}@${item.version} 來自 ${registry}、integrity = ${item.source}`)
+}
+
+/**
+ * ③ ④:鎖檔逐筆對本格鏡像紀錄;候選與設計系統的 tarball 經這個 registry。發布後模式沒有鏡像:resolved 全在官方 + integrity = npm 讀回。
+ * npmCache = 消費端的 npm 快取(npm_config_cache;發布後的 'init-only' 要讀 npm exec 的 _npx)。
+ * 匯出給 scripts/tests/lib/test-registry-install-verification.mjs 以設計系統與產品兩種角色的鎖檔兩面對照(BL-544)。
+ */
+export function assertLockThroughRegistry(cell, ctx, dir, { registry, mirror, label, npmCache = null }) {
   const lock = JSON.parse(readFileSync(join(dir, 'package-lock.json'), 'utf8'))
   // npm ci 實際裝了什麼(npm 寫出的隱藏鎖檔):optional 而且沒裝的才不算漏
   const hiddenLock = join(dir, 'node_modules', '.package-lock.json')
@@ -694,25 +735,32 @@ function assertLockThroughRegistry(cell, ctx, dir, { registry, mirror, label }) 
   const installed = JSON.parse(readFileSync(hiddenLock, 'utf8')).packages
   const report = lockDownloadReport({ lock, registry, requests: mirror ? mirror.requests() : [], installed })
   if (report.checked < 50) instrument(`[${cell.label}](${label})鎖檔只有 ${report.checked} 筆 resolved(全新專案應有數百筆)—— 不是真的安裝結果`)
-  if (report.outside.length) cell.fail(`④(${label})鎖檔有 ${report.outside.length} 筆 resolved 不在 ${registry} 底下:\n  ${report.outside.join('\n  ')}`)
+  if (report.outside.length) cell.fail(`④(${label})鎖檔有 ${report.outside.length} 筆的實際下載網址不在 ${registry} 底下:\n  ${report.outside.join('\n  ')}`)
   if (mirror) {
+    const replaced = report.replaced ? `(其中 ${report.replaced} 筆鎖檔記 ${CANONICAL_NPM_REGISTRY} 的網址,npm 預設 replace-registry-host 改向這個 registry 同一段路徑)` : ''
     if (report.missing.length) cell.fail(`④(${label})鎖檔有 ${report.missing.length} 筆在本格鏡像紀錄裡沒有 200 下載:\n  ${report.missing.join('\n  ')}`)
-    else cell.note(`④(${label})鎖檔 ${report.checked} 筆 resolved 逐筆比對:${report.downloaded} 筆經這個 registry 下載、${report.optionalSkipped.length} 筆是 optional、npm ci 實際沒裝的 optional`)
+    else cell.note(`④(${label})鎖檔 ${report.checked} 筆 resolved 逐筆比對:${report.downloaded} 筆經這個 registry 下載${replaced}、${report.optionalSkipped.length} 筆是 optional、npm ci 實際沒裝的 optional`)
   } else if (!report.outside.length) cell.note(`④(${label})鎖檔 ${report.checked} 筆 resolved 全在 ${registry} 底下(發布後模式沒有鏡像紀錄;別處連不到由隔離對照組保證)`)
+  let manifest = null
+  try { manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) } catch { /* 只有產品的 init 套件不在鎖檔時才要它;那時 candidateLockRole 判儀器失效 */ }
   for (const item of ctx.expected) {
     const entry = lock.packages?.[`node_modules/${item.name}`]
-    if (!entry) { if (item.required) cell.fail(`③(${label})鎖檔沒有 node_modules/${item.name}`); continue }
+    const role = candidateLockRole({ kind: ctx.plan.kind, initPackage: ctx.plan.init.package, item, entry, manifest })
+    if (role === 'absent') continue
+    if (role === 'missing') { cell.fail(`③(${label})鎖檔沒有 node_modules/${item.name}`); continue }
+    if (role === 'init-only') { assertInitOnlyCandidate(cell, item, { mirror, registry, label, npmCache }); continue }
     if (entry.version !== item.version) cell.fail(`③(${label})鎖檔 ${item.name} 版號 ${entry.version} ≠ ${item.version}`)
     if (item.integrity && entry.integrity !== item.integrity) cell.fail(`③(${label})鎖檔 ${item.name} integrity ≠ ${item.source}(裝到的不是這次的套件)`)
     if (mirror && item.local) {
       const file = tarballPath(item.name, item.version)
-      if (!mirror.requests().some((record) => record.method === 'GET' && record.status === 200 && record.local === true && decodePath(record.path) === file)) cell.fail(`③(${label})鏡像沒有從本機送出 ${file}`)
+      if (!servedLocally(mirror, file)) cell.fail(`③(${label})鏡像沒有從本機送出 ${file}`)
     }
   }
   const designSystem = lock.packages?.[`node_modules/${DESIGN_SYSTEM_PACKAGE}`]
   if (designSystem?.resolved && mirror) {
-    const file = decodePath(`/${new URL(designSystem.resolved).pathname.slice(new URL(registry).pathname.length)}`)
-    if (!mirror.requests().some((record) => record.method === 'GET' && record.status === 200 && decodePath(record.path) === file)) cell.fail(`③(${label})鏡像紀錄沒有設計系統的 tarball ${file}`)
+    // 與 ④ 同一支換算:產品鎖檔記官方網址時,npm 向這個 registry 同一段路徑取設計系統的 tarball
+    const { path: file } = registryDownloadPath(designSystem.resolved, registry)
+    if (file === null || !mirror.requests().some((record) => record.method === 'GET' && record.status === 200 && decodePath(record.path) === file)) cell.fail(`③(${label})鏡像紀錄沒有設計系統的 tarball ${file ?? designSystem.resolved}`)
     else cell.note(`③(${label})候選與設計系統(${designSystem.version})的 tarball 都經這個 registry`)
   }
 }
@@ -828,7 +876,7 @@ async function freshRound(cell, ctx, state) {
   if (!ci) return
   assertInstallNotices(cell, ci.setup, 'fresh')
   if (state.mirror) assertAuditRoutes(cell, state.mirror, 'fresh')
-  assertLockThroughRegistry(cell, ctx, repo.dir, { registry: state.registry, mirror: state.mirror, label: 'fresh' })
+  assertLockThroughRegistry(cell, ctx, repo.dir, { registry: state.registry, mirror: state.mirror, label: 'fresh', npmCache: envs.base.npm_config_cache })
   assertCleanWorktree(cell, repo.dir, 'CI 步驟')
   if (cell.failures.length) return
   await freshControls(cell, ctx, envs, repo, state)
@@ -868,7 +916,7 @@ async function upgradeRound(cell, ctx, state) {
   const ci = runRepoCi(cell, ctx, envs, base.dir, { mirror: state.mirror, label: 'upgrade' })
   if (!ci) return
   assertInstallNotices(cell, ci.setup, 'upgrade')
-  assertLockThroughRegistry(cell, ctx, base.dir, { registry: state.registry, mirror: state.mirror, label: 'upgrade' })
+  assertLockThroughRegistry(cell, ctx, base.dir, { registry: state.registry, mirror: state.mirror, label: 'upgrade', npmCache: envs.base.npm_config_cache })
   assertCleanWorktree(cell, base.dir, '升級後的 CI 步驟')
 }
 
