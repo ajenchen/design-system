@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「派工前查各包手寫檔交集(有就串行派或併包)、交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。」 sha:63865901f89a
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「派工前查各包手寫檔交集(有就串行派或併包)、交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。」 sha:1d2e871d959a
  * @implements-reviewed 2026-12-09: 「合回點」v14 把「CI 每個 PR 都跑全套」改成「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」(BL-340);本檔負責的共用檔草稿那一段沒變,判定不用改
  * @implements-reviewed 2026-12-11: 「合回點」v15 只在每版目標覆蓋核對那一段加「另逐塊比組成欄(`components`)與規劃原句,找掉了與沒手段的組成,最大的排第一」(BL-421);本檔負責的共用檔草稿那一段沒變,判定不改。
  * @implements-reviewed 2026-12-16: 「合回點」共用檔那一句後面加「DS repo 專用;使用端沒有這支工具」與使用端改法(各包直接改待辦正本那一列、合回時逐塊解衝突再跑 governance:check;w3 §3,placement 規格核對必修 3);本檔引的句子一字未改,判定不用改
@@ -21,10 +21,11 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「交件草稿另填三欄 `goalAlignment` / `consumerImpact` / `basis`」 sha:4d65f8e43b2e
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「`merge-point.mjs --check-draft` 驗」 sha:4d65f8e43b2e
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「新項要寫排程,並先查同族(`orderReason` / `familyOf` / `notFamily`,判法見 `merge-point.mjs` 檔頭)」 sha:4d65f8e43b2e
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「例外只有一種:本包搬動被引用的段落時」 sha:63865901f89a
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「更新正本裡指向它的落地處(只限覆蓋表已落地列的 at / anchor,`--apply-landing`);其餘直接改正本 → 紅」 sha:63865901f89a
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點把各包草稿的 `goalAlignment` 彙成一張包 × 目標表(`--apply` 印出並寫進合回點帳本);同一個目標兩包以上指到不同項的,先收成一份再合回」 sha:63865901f89a
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「例外只有一種:本包搬動被引用的段落時」 sha:1d2e871d959a
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「更新正本裡指向它的落地處(只限覆蓋表已落地列的 at / anchor,`--apply-landing`);其餘直接改正本 → 紅」 sha:1d2e871d959a
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點把各包草稿的 `goalAlignment` 彙成包 × 目標表(`--apply` 印出並寫進合回點帳本),同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」 sha:1d2e871d959a
  * @implements-reviewed 2026-12-16: 合回 quotes(v19)後 gate-reachability「改到的句子要有著落」逐句交代,本檔真的在量的補宣告:三欄 = draftAlignmentProblems(goalAlignmentProblems 缺 goalAlignment 就紅、basisProblems 缺 basis 就紅、consumerImpactProblems 碰到會發布的檔沒寫就紅),--check-draft 與 --apply 同一套;新項排程 = scheduleProblems 交 deferralProblems(新的未結項沒排又沒合格理由 → 紅),同族 = familyProblems(沒寫 familyOf / notFamily → 紅);搬段落例外 = itemsDirectEditProblems 逐處過 landingMoveProblems(落地處以外的欄位、新增落地處、舊句還在原檔 → 紅),--apply-landing 只套 at / anchor;包 × 目標表 = --apply 的 alignmentTable 印出並寫進合回點帳本 alignments,alignmentConflicts(同一個目標兩包指到不同項)→ 一個檔都不寫。沒宣告的兩處:「各欄怎麼填只寫在」是指向句、「同一個 commit」本檔只按這一包的改動區間判不分 commit,兩處登 textOnlyRules
+ * @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(G1–G18 是大目標,底下本來就有多個不同缺口;0.1.0-beta.167 合回點 8 個目標 8/8 誤擋)。本檔同一個 PR 改了判定:alignmentConflicts 只在表上標 ⚠、照舊寫進合回點帳本,不再進 problems、不再擋 --apply;新判定 alignmentOpenItemProblems(判部分 / 違反的列指到的項套上草稿後是 done / dropped,佔號取號後也一樣 → 紅),--check-draft 與 --apply 同一套;上一行「alignmentConflicts(同一個目標兩包指到不同項)→ 一個檔都不寫」自本行起不成立。配對測試 --selftest (g) 段兩面
  * @gate-contract
  *   保證: (a) 各包的共用檔草稿只收 scripts/schemas/shared-drafts.schema.json 那一套形狀,不認得的欄位在實作者交件時(--check-draft)就拒收;
  *         套用前在記憶體裡套完、跑過與正式檢查同一套判定(待辦正本 schema 與規則、帳本形狀、帳本 backlog ↔ 正本、目標缺口表、逐句覆蓋),
@@ -60,10 +61,10 @@
  *       臨時 git repo:錨點搬到新檔、正本沒跟上 → 覆蓋表檢查紅;錨點真的被刪(新檔沒有那段字)、新檔沒 git add → --apply-landing 不寫、檢查照紅;
  *       (g) goalAlignment 缺列 / 多列 / 被取代的句 / 重複 / verdict 不在四種 / 部分沒 item / 錨點函式不在或驗不過;basis 沒寫 / a 不到 3 個網址 /
  *       b 只有 檔:行 / c 沒寫 AI 推導或沒指到項;consumerImpact 碰到會發布的檔沒寫 / 少一種環境 / 列了沒改到的檔;新項跟未結項或別包新項碰到同一支檔
- *       沒寫 familyOf / notFamily;正本直接改了落地處以外、或舊落地處的檔沒動;同一個目標兩包指到不同項;全大寫 _PLACEHOLDER → 紅並指名
+ *       沒寫 familyOf / notFamily;正本直接改了落地處以外、或舊落地處的檔沒動;判部分 / 違反的列指到套上草稿後已 done / dropped 的項(佔號取號後也算);全大寫 _PLACEHOLDER → 紅並指名
  *   綠: 合格草稿套用後各檢查與套用前相同、重跑不再改動;目標缺口表的佔號跟著換;逐塊解衝突、生成檔整份取一邊、另一邊只改在衝突塊裡
  *       都必須綠;原話逐字在 user 親口那一則(換行寫成 ⏎ 也算)、轉述有寫明、量不到有理由 → 綠;familyOf 併進那一項不另開、
- *       別包佔號取號後併進去、doneRef「這一版」換成版號、搬段落一起改的落地處不算違規 → 綠。判定只讀 repo 檔案、git 物件與
+ *       別包佔號取號後併進去、doneRef「這一版」換成版號、搬段落一起改的落地處不算違規、同一個目標兩包指到不同的未結項(表上標 ⚠)→ 綠。判定只讀 repo 檔案、git 物件與
  *       (d) 指名的本機對話紀錄,不看時間與網路,重跑結果相同
  */
 // merge-point.mjs —— 多包工作「合回點」的工具(packages/design-system/ds-canonical/rules/work-process.md「合回點」;BL-321)。
@@ -154,7 +155,9 @@
 //   - 排程(work-process「每一包」第 6 點):--check-draft / --apply 把套用前後兩份正本交 scripts/lib/schedule-deferral.mjs 的 deferralProblems
 //     (與 CI 的 schedule-deferral-gate.mjs 同一支;新項沒排、往後移沒合格理由 → 停),原話理由另對本機對話紀錄(scheduleProblems)。
 //   - --apply 另把各包的 goalAlignment 彙成包 × 目標表(alignmentTable):印出、寫進 governance/merge-points/ledger.json 的 alignments
-//     (一版一筆;防線健康讀 basis c 與使用端量不到);同一個目標兩包以上指到不同項 → 停(先收成一份)。
+//     (一版一筆;防線健康讀 basis c 與使用端量不到);同一個目標兩包以上指到不同項 → 表上標 ⚠、不停(目標很大,底下本來就有多個不同缺口;
+//     同一個缺口開兩項由上面的新項同族擋)。判部分 / 違反的列指到的項,套上草稿後是 done / dropped(佔號取號後也一樣)→ 停
+//     (缺口要由未結項承接;alignmentOpenItemProblems,--check-draft 與 --apply 同一套)。
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
@@ -562,7 +565,7 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
   }
   const carriedOver = after.filter((p) => before.has(p))
   const summary = `帳本 releases["${version}"]:${Object.entries(ordered).map(([s, l]) => `${s} ${l.length}`).join('、')}`
-  return { problems: [...new Set(problems)], logs, idLog, touched, doc, ledgerText: newLedgerText, coverageText: newCoverageText, summary, carriedOver, newQuotes, nonTaskChanged: !isDeepStrictEqual(doc.nonTaskPrompts ?? [], itemsDoc.nonTaskPrompts ?? []) }
+  return { problems: [...new Set(problems)], logs, idLog, touched, doc, idMaps: new Map(drafts.map((d) => [d.pkg, d.idMap ?? new Map()])), ledgerText: newLedgerText, coverageText: newCoverageText, summary, carriedOver, newQuotes, nonTaskChanged: !isDeepStrictEqual(doc.nonTaskPrompts ?? [], itemsDoc.nonTaskPrompts ?? []) }
 }
 
 // ── 讀 repo ───────────────────────────────────────────────────────────────────
@@ -1184,7 +1187,7 @@ const publishedFilesField = (repo) => JSON.parse(readText(repo, `${PUBLISHED_PAC
 
 /**
  * 合回點的包 × 目標表(純函式;holistic §5「合回點」第 4 點)。drafts = [{ pkg, raw, waived }];回 { packages: [{ pkg, goals: { G1: verdict… }, items, basis: { a, b, c },
- * consumerImpact: { files(寫了幾檔), unmeasured(收據豁免、量不到改到哪些檔) } }], conflicts: [同一個目標判部分 / 違反、指到不同項的包] }。
+ * consumerImpact: { files(寫了幾檔), unmeasured(收據豁免、量不到改到哪些檔) } }], conflicts: [同一個目標判部分 / 違反、指到不同項的包;只在表上標出、不擋] }。
  * 寫進 governance/merge-points/ledger.json 的 alignments(一版一筆;防線健康讀)。
  */
 export function alignmentTable(drafts) {
@@ -1197,7 +1200,10 @@ export function alignmentTable(drafts) {
   }))
   return { packages, conflicts: alignmentConflicts(packages) }
 }
-/** 同一個目標判部分 / 違反、兩包以上指到不同項(純函式;alignmentTable 與 withPriorAlignment 共用)。 */
+/**
+ * 同一個目標判部分 / 違反、兩包以上指到不同項(純函式;alignmentTable 與 withPriorAlignment 共用)。只標出、不擋(work-process.md v20「合回點」):
+ * G1… 是很大的目標,底下本來就有多個不同缺口;同一個缺口開兩項由新項同族判定(familyProblems)擋 —— 拿「同一個目標」代替「同一個缺口」是代理(M37)。
+ */
 export function alignmentConflicts(packages) {
   const byGoal = new Map()
   for (const entry of packages) for (const [goal, item] of Object.entries(entry.items ?? {})) { if (!byGoal.has(goal)) byGoal.set(goal, []); byGoal.get(goal).push({ pkg: entry.pkg, item }) }
@@ -1213,12 +1219,30 @@ export function withPriorAlignment(table, prior) {
   const packages = [...(prior.packages ?? []).filter((entry) => !fresh.has(entry.pkg)), ...table.packages]
   return { packages, conflicts: alignmentConflicts(packages) }
 }
+/**
+ * 判部分 / 違反的列要指到未結項(純函式;空 = 符合;work-process.md v20「合回點」)。packages = [{ pkg, raw }];doc = 套上草稿之後的正本;
+ * idMaps = Map(包名 → Map(佔號 → 取到的號);applyDrafts 回傳)。指到的項套上草稿後是 done / dropped(佔號取號後也一樣,含同族併進去的那一項)→ 紅:
+ * 沒做到的那一塊要由還沒結的項承接。指不到的(不在正本、不是這份草稿的佔號)由 goalAlignmentProblems 擋,這裡不重報。
+ */
+export function alignmentOpenItemProblems(packages, doc, idMaps = new Map()) {
+  const byId = new Map((doc?.items ?? []).map((item) => [item.id, item]))
+  const problems = []
+  for (const { pkg, raw } of packages) {
+    (raw?.goalAlignment ?? []).forEach((row, i) => {
+      if (!ALIGN_NEEDS_ITEM.has(row?.verdict) || typeof row?.item !== 'string') return
+      const id = row.item.startsWith('BL-NEW-') ? idMaps.get(pkg)?.get(row.item) : row.item
+      const status = byId.get(id)?.status
+      if (status !== undefined && !OPEN.has(status)) problems.push(`${pkg} goalAlignment[${i}](${row.goal}):判「${row.verdict}」指到 ${row.item}${id !== row.item ? `(取號 ${id})` : ''},套上草稿後是 ${status} —— 沒做到的那一塊要由未結項承接:改指還沒結的項,或另開一項`)
+    })
+  }
+  return problems
+}
 const draftPkgOf = (path) => /drafts-([\w-]+)\.json$/.exec(path)?.[1] ?? path
 export const formatAlignmentTable = (table, goalIds) => [
   `包 × 目標(${goalIds.length} 句;滿=滿足 部=部分 違=違反 —=不適用 ?=沒寫):`,
   `  ${['包'.padEnd(10), ...goalIds.map((id) => id.padStart(3))].join(' ')}  basis a/b/c  使用端檔數`,
   ...table.packages.map((entry) => `  ${[entry.pkg.padEnd(10), ...goalIds.map((id) => ({ 滿足: '滿', 部分: '部', 違反: '違', 不適用: '—' }[entry.goals[id]] ?? '?').padStart(3))].join(' ')}  ${entry.basis.a}/${entry.basis.b}/${entry.basis.c}  ${entry.consumerImpact.unmeasured ? '量不到' : entry.consumerImpact.files}`),
-  ...table.conflicts.map((conflict) => `  ⚠ ${conflict.goal}:${conflict.packages.map((x) => `${x.pkg}→${x.item}`).join('、')} —— 同一個目標兩包以上指到不同項,先收成一份再合回`),
+  ...table.conflicts.map((conflict) => `  ⚠ ${conflict.goal}:${conflict.packages.map((x) => `${x.pkg}→${x.item}`).join('、')} —— 同一個目標指到不同項(只標出、不擋;同一個缺口開兩項由新項同族判定擋)`),
 ]
 
 // ── (f) 實作者搬動已落地的錨點(BL-NEW-1)────────────────────────────────────────────────────────────────
@@ -1378,6 +1402,7 @@ export async function runCheckDraft({ repo = ROOT, file, pkg, base: baseRef = nu
   const coverageText = res.coverageText ?? inputs.coverageText
   const aligned = await draftAlignmentProblems({ repo, pkg: pkg ?? file, raw, coverage: coverageText ? JSON.parse(coverageText) : null, itemsDoc: inputs.itemsDoc, others: otherDrafts })
   res.problems.push(...aligned.problems)
+  if (res.doc) res.problems.push(...alignmentOpenItemProblems([{ pkg: pkg ?? file, raw }], res.doc, res.idMaps))
   res.logs.push(...aligned.logs)
   if (!others.length) res.logs.push('沒帶 --others:新項同族只比了正本的未結項,沒比別包草稿的新項(合回時 --apply 會比全部草稿)')
   for (const p of hookProblems(repo)) res.problems.push(`${pkg ?? file} 工作樹:${p}`)
@@ -1464,7 +1489,8 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
   const table = withPriorAlignment(alignmentTable(drafts.map((d) => ({ pkg: d.pkg, raw: d.raw, waived: Boolean(d.waiver) }))), priorAlignment)
   if (priorAlignment) out(`包 × 目標表:--only 一次合一包,同一版帳本已有 ${priorAlignment.packages?.length ?? 0} 包的列(${(priorAlignment.packages ?? []).map((x) => x.pkg).join('、') || '無'}),留著一起判`)
   for (const line of formatAlignmentTable(table, goalIds)) out(line)
-  for (const conflict of table.conflicts) res.problems.push(`包 × 目標:${conflict.goal} 判部分 / 違反的包指到不同項(${conflict.packages.map((x) => `${x.pkg}→${x.item}`).join('、')})—— 同一個目標的同一類缺口先收成一項(一包 familyOf 另一包)再合回`)
+  // 同一個目標指到不同項只在表上標 ⚠、不擋(work-process.md v20);判部分 / 違反的列要指到未結項(套上草稿之後的正本、佔號取號後)
+  if (res.doc) res.problems.push(...alignmentOpenItemProblems(drafts.map((d) => ({ pkg: d.pkg, raw: d.raw })), res.doc, res.idMaps))
   printResult(res, { out, err })
   if (!res.problems.length && messageFile) {
     const { checkPendingMessage } = await import('./backlog-reconcile.mjs')
@@ -2268,8 +2294,8 @@ async function selftest() {
     // 包 × 目標表
     const tbl = alignmentTable([{ pkg: 'a', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(901) }], basis: basisOk, consumerImpact: [row(hookA)] } }, { pkg: 'b', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(902) }], basis: [] }, waived: true }])
     const tblSame = alignmentTable([{ pkg: 'a', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(901) }] } }, { pkg: 'b', raw: { goalAlignment: [{ goal: 'G2', verdict: '違反', ref: '還差', item: fid(901) }] } }])
-    expect(tbl.conflicts.length === 1 && tbl.conflicts[0].goal === 'G2' && tblSame.conflicts.length === 0 && tbl.packages[0].basis.c === 1 && tbl.packages[0].consumerImpact.files === 1 && tbl.packages[1].consumerImpact.unmeasured, '包 × 目標:同一個目標兩包指到不同項 → 衝突;同一項 → 不衝突;basis / 使用端讀數照實')
-    expect(formatAlignmentTable(tbl, ['G2']).some((line) => line.includes('⚠ G2')), '包 × 目標:印出的表點名衝突')
+    expect(tbl.conflicts.length === 1 && tbl.conflicts[0].goal === 'G2' && tblSame.conflicts.length === 0 && tbl.packages[0].basis.c === 1 && tbl.packages[0].consumerImpact.files === 1 && tbl.packages[1].consumerImpact.unmeasured, '包 × 目標:同一個目標兩包指到不同項 → 標出;同一項 → 不標;basis / 使用端讀數照實')
+    expect(formatAlignmentTable(tbl, ['G2']).some((line) => line.includes('⚠ G2') && line.includes('只標出、不擋')), '包 × 目標:印出的表點名同目標不同項,寫明只標出、不擋(work-process.md v20)')
     // --apply --only 一次合一包:同一版帳本已有先合進來的包那幾列 → 留著、一起判衝突;沒有 prior → 原樣(只看這一包會把前面的列整筆蓋掉、也看不到跨包衝突)
     const onlyB = alignmentTable([{ pkg: 'b', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(902) }] } }])
     const priorA = { version: '0.0.0-selftest', packages: alignmentTable([{ pkg: 'a', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(901) }] } }]).packages }
@@ -2278,6 +2304,40 @@ async function selftest() {
     expect(onlyB.conflicts.length === 0 && withPriorAlignment(onlyB, null) === onlyB, '對照:不看帳本裡先合進來的列 → 看不到 G2 衝突;沒有 prior → 原樣')
     const again = withPriorAlignment(alignmentTable([{ pkg: 'a', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(902) }] } }]), { packages: joined.packages })
     expect(again.packages.filter((entry) => entry.pkg === 'a').length === 1 && again.conflicts.length === 0, '包 × 目標 --only:同一包再套一次 → 換掉它自己那一列、不重複(改指同一項後衝突消失)')
+    // 判部分 / 違反的列要指到未結項(work-process.md v20「合回點」;alignmentOpenItemProblems)。同目標不同項只標出、不擋:
+    // G1… 是大目標,底下本來就有多個不同缺口(0.1.0-beta.167 合回點 8 個目標 8/8 誤擋,逐條比過都是不同缺口);同一個缺口開兩項由新項同族擋
+    const doneItem = items.find((it) => it.status === 'done')
+    const droppedItem = items.find((it) => it.status === 'dropped')
+    const otherOpen = items.find((it) => it.kind === 'engineering' && OPEN.has(it.status) && it.id !== engOpen.id)
+    const partialTo = (item, verdict = '部分') => swap({ goal: first, verdict, ref: '還差一塊沒做到', item })
+    const aop = (rows, doc = inputs.itemsDoc, idMaps = new Map()) => alignmentOpenItemProblems([{ pkg: 'syn', raw: { goalAlignment: rows } }], doc, idMaps)
+    expect(aop(partialTo(doneItem.id)).some((p) => p.includes(`指到 ${doneItem.id},套上草稿後是 done`)) && aop(partialTo(droppedItem.id, '違反')).some((p) => p.includes(`指到 ${droppedItem.id},套上草稿後是 dropped`)), `指到未結項:部分指到 done 項 ${doneItem.id}、違反指到 dropped 項 ${droppedItem.id} → 紅並指名`)
+    expect(aop(partialTo(engOpen.id)).length === 0 && aop(swap({ goal: first, verdict: '滿足', ref: '本包照做', item: doneItem.id })).length === 0, `指到未結項(對照):部分指到未結項 ${engOpen.id} → 綠;判滿足的列不管 item`)
+    // 佔號取號後(applyDrafts 回傳的 idMaps):新項 done → 紅;同一個佔號新項 open → 綠;familyOf 併進未結項 → 綠
+    const phDraft = (extra) => withAlign({ goalAlignment: partialTo('BL-NEW-1'), newItems: [{ ...newBase, id: 'BL-NEW-1', ...extra }] })
+    const phCase = (extra) => { const draft = phDraft(extra); const r = run(draft); return { id: r.idMaps?.get('syn')?.get('BL-NEW-1'), problems: alignmentOpenItemProblems([{ pkg: 'syn', raw: draft }], r.doc, r.idMaps) } }
+    const phDone = phCase({ notFamily: '不同的判定函式', status: 'done', doneRef: THIS_VERSION_TOKEN })
+    const phOpen = phCase({ notFamily: '不同的判定函式' })
+    const phFamily = phCase({ familyOf: engOpen.id })
+    expect(phDone.id && phDone.problems.some((p) => p.includes(`BL-NEW-1(取號 ${phDone.id}),套上草稿後是 done`)) && phOpen.problems.length === 0 && phFamily.id === engOpen.id && phFamily.problems.length === 0, `指到未結項:佔號 BL-NEW-1 取號 ${phDone.id} 後是 done → 紅;新項 open → 綠;familyOf 併進 ${engOpen.id}(未結)→ 綠`)
+    // 端到端(真正本、--dry-run;改前 v20 證據檔的對照組:不同項 exit 1、指到 done / dropped exit 0)
+    const applyPkgs = async (pkgs) => {
+      pkgs.forEach((entry, i) => writeFileSync(join(mdir, `ga${i}.json`), JSON.stringify(entry.raw)))
+      writeFileSync(join(mdir, 'gam.json'), JSON.stringify({ version, sessions: [{ session: 'ffffffff', quotesUnverified: 'selftest:這一段只驗包 × 目標表' }], drafts: pkgs.map((entry, i) => ({ pkg: entry.pkg, path: `ga${i}.json`, localChecksWaiver: 'selftest:只驗包 × 目標表' })) }))
+      const said = []
+      const code = await runApply({ repo: ROOT, manifestPath: join(mdir, 'gam.json'), dryRun: true, generate: false, verifiedAt: '0000000', transcriptRoots: [], out: (m) => said.push(m), err: (m) => said.push(m) })
+      return { code, said: said.join('\n') }
+    }
+    let gr = await applyPkgs([{ pkg: 'syn', raw: withAlign({ goalAlignment: partialTo(engOpen.id) }) }, { pkg: 'syn2', raw: withAlign({ goalAlignment: partialTo(otherOpen.id) }) }])
+    expect(gr.code === 0 && gr.said.includes(`⚠ ${first}:syn→${engOpen.id}、syn2→${otherOpen.id}`) && gr.said.includes('只標出、不擋'), `合回:兩包同一個目標 ${first} 指到不同的未結項 → 表上標 ⚠、不擋(改前 exit 1;實得 exit ${gr.code})`)
+    gr = await applyPkgs([{ pkg: 'syn', raw: withAlign({ goalAlignment: partialTo(doneItem.id) }) }])
+    expect(gr.code === 1 && gr.said.includes(`指到 ${doneItem.id},套上草稿後是 done`), `合回:部分指到 done 項 → 拒收並指名(改前 exit 0;實得 exit ${gr.code})`)
+    gr = await applyPkgs([{ pkg: 'syn', raw: withAlign({ goalAlignment: partialTo(droppedItem.id, '違反') }) }])
+    expect(gr.code === 1 && gr.said.includes(`指到 ${droppedItem.id},套上草稿後是 dropped`), `合回:違反指到 dropped 項 → 拒收並指名(改前 exit 0;實得 exit ${gr.code})`)
+    gr = await applyPkgs([{ pkg: 'syn', raw: withAlign({ goalAlignment: partialTo(engOpen.id) }) }])
+    expect(gr.code === 0, `合回對照:部分指到未結項 → 收(實得 exit ${gr.code})`)
+    const cd = await checkWith({ ...noReceipt, goalAlignment: partialTo(doneItem.id) })
+    expect(cd.code === 1 && cd.said.includes(`指到 ${doneItem.id},套上草稿後是 done`), `交件:部分指到 done 項 → 紅(--check-draft 與 --apply 同一套;實得 exit ${cd.code})`)
     // 正本直接改的分辨(C4):搬段落一起改落地處 → 不算違規;其餘 → 紅
     const landedItem = { id: fid(950), title: 't', quoteCoverage: [{ source: 0, sentence: 's', state: 'landed', landed: [{ at: 'docs/old.md:2', anchor: '規則' }] }] }
     const moveTo = (at) => ({ items: [{ ...landedItem, quoteCoverage: [{ ...landedItem.quoteCoverage[0], landed: [{ at, anchor: '規則' }] }] }] })

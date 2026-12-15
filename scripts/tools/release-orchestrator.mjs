@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布」 sha:17fffaa7e579
 // @implements infra/governance/release-workflow.json#steps.id=readback.completion 「session-project-folder-synced」 sha:f76eff0b071b
-// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「與發版同意」 sha:63865901f89a
+// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「與發版同意」 sha:1d2e871d959a
 // @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:「合回點」第一句「合併前 exact head 要過」合併前全套「與發版同意」的發版同意,由本檔合併前檢查發版同意收據擋(缺收據停在 AWAITING_USER_RELEASE_CONSENT,不合併),補宣告;判定沒改。同日再合回 quotes(v19):「合回點」加搬段落例外「例外只有一種」、包 × 目標表「每個合回點把各包草稿的 `goalAlignment` 彙成一張包 × 目標表」,覆蓋核對改成「從同檔 goals[] 的全部目標句往下重拆」,都不碰發版同意;本檔引的那一句一字未改、發版同意收據的判定不用改
+// @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(判定在 merge-point.mjs:alignmentConflicts 只標 ⚠ 不擋、alignmentOpenItemProblems 擋指到已結項);本檔引的「與發版同意」那句沒變,判定不用改
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
