@@ -186,7 +186,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 155,
-      "hash": "sha256:72e825eaf340fd01451b6a7a21c7db67b7c61080c6cf188dfaa694c6bffd0e34",
+      "hash": "sha256:f352aa2e26d49bbe6ce9d5a7f6a9eb988850b41c06eaa07f2ee93ad110bd8057",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 988,
-      "hash": "sha256:d6e94b1032ac76860bf92ce6b98377fde121bb63b5e6d340f854a77065855dd5",
+      "hash": "sha256:760fb5f1c7a493c0f621882eff27d06447d0330e07845b0649d72a3acd5002f4",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3560,10 +3560,10 @@
           "targetDigest": "sha256:0e50020411258db1ea893851968e8234f300f0771a0101430d49e21470a47615"
         },
         {
-          "expectedTargetDigest": "sha256:88c534e0af1042f278d41ade3bc5be3510391d129099be2d3c349eac54d7304e",
+          "expectedTargetDigest": "sha256:7b4075065894d330f5fcf668cd0b57dfb71b2110aacde23bf51f38b0733ff701",
           "name": "standard-release",
-          "sourceDigest": "sha256:9a58bd4fb4b6432a47c884572be39ec65b2fb9e3570c77a648623f4947bdf8c2",
-          "targetDigest": "sha256:88c534e0af1042f278d41ade3bc5be3510391d129099be2d3c349eac54d7304e"
+          "sourceDigest": "sha256:2940fcc64bf2dd875d24ccfe05bb97caada4ba53d7637f616522d6e9bff0c66a",
+          "targetDigest": "sha256:7b4075065894d330f5fcf668cd0b57dfb71b2110aacde23bf51f38b0733ff701"
         },
         {
           "expectedTargetDigest": "sha256:b3eb59eb126f567d110e05f32ca091d66612c95a86e319e20da5f21ae25f7f37",
@@ -3807,10 +3807,10 @@
           "targetDigest": "sha256:56b308c051318eab6e60c78908f32263852892814aa9e19db57bf981d1db4d74"
         },
         {
-          "expectedTargetDigest": "sha256:7524391808e13708f13384b3fd1ca6a2376d1f68d76607074b87ae21dd3bbff9",
+          "expectedTargetDigest": "sha256:9e3ad9ff8e8e2c0714c5d4aff78436b037f5abc5ecd6a5e818e03f828df68bfe",
           "name": "standard-release",
-          "sourceDigest": "sha256:9a58bd4fb4b6432a47c884572be39ec65b2fb9e3570c77a648623f4947bdf8c2",
-          "targetDigest": "sha256:7524391808e13708f13384b3fd1ca6a2376d1f68d76607074b87ae21dd3bbff9"
+          "sourceDigest": "sha256:2940fcc64bf2dd875d24ccfe05bb97caada4ba53d7637f616522d6e9bff0c66a",
+          "targetDigest": "sha256:9e3ad9ff8e8e2c0714c5d4aff78436b037f5abc5ecd6a5e818e03f828df68bfe"
         },
         {
           "expectedTargetDigest": "sha256:2c1a1bebbc52fa960791ebb925a64a25cc459e4ee55339bb8b5bc8f92dc23818",

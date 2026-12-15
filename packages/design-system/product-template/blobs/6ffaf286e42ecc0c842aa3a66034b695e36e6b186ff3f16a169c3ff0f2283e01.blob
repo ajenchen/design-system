@@ -163,6 +163,7 @@ export async function launchBrowserOrSkip(options = {}, onFailure = {}) {
 }
 
 /** closeBrowsersAtExit 等瀏覽器自己關掉的上限(毫秒)。正常關閉不到 1 秒;這只是收尾上限,不是判定條件。 */
+// @value-role: output-cap — 收尾時等瀏覽器自己關掉的上限,等不到就照原 exitCode 結束行程;不是通過與否的判準(判定的 exitCode 在閘的 try 裡設)
 export const BROWSER_CLOSE_CAP_MS = 5_000
 
 /**
