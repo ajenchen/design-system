@@ -2,12 +2,15 @@
 // @implements infra/governance/release-workflow.json#steps.id=readback 「npm-exact-version-fresh-consumer」 sha:adbe21f60090
 //
 // 不連網、不需要 sudo:參數、兩種模式、候選角色、這個 repo 自己的 CI 步驟讀法(真的範本 audit.yml)與每種形狀跑哪幾步、Node 版本檔、
-// 封閉格補跑的建置、隔離探針的判定(三台必須連不到)與它的反面、governance:check 不重跑的判定(真的 git 工作樹)、npm ci 實際裝的位元組。
-// 真斷網的端到端在 CI 的 verify-fresh-consumer 四格(scripts/lib/registry-install-runner.mjs)。每一題都有綠面與弄壞必紅的那一面。
+// 封閉格補跑的建置、隔離探針的判定(三台必須連不到)與它的反面、governance:check 不重跑的判定(真的 git 工作樹)、npm ci 實際裝的位元組、
+// 前進(候選自帶的升級程式升到模擬的下一版)。真斷網的端到端在 CI 的 verify-fresh-consumer 四格(scripts/lib/registry-install-runner.mjs)。
+// 每一題都有綠面與弄壞必紅的那一面。
+// ③ ④ 另以設計系統與產品兩種角色的鎖檔夾具直接跑執行面的 assertLockThroughRegistry(0.1.0-beta.166,BL-544):產品的 init 只複製檔案、
+// 建出的 repo 不依賴 init 套件,鎖檔記 registry.npmjs.org —— DS 自己的格只建設計系統範本,量不到這個角色。
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import * as net from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -28,6 +31,7 @@ import {
   MODE_IDS,
   MUST_FAIL_PROBE_LABELS,
   OFFLINE_FAILURE,
+  candidateLockRole,
   PLAYWRIGHT_BROWSER_NOTICE_CODE,
   PUBLISHED_MODE_IDS,
   RETIRED_MODE_IDS,
@@ -45,17 +49,21 @@ import {
   lockDownloadReport,
   modeById,
   nodeVersionMatches,
+  npxInstalledEntry,
   parseVerifyArgs,
   pickCiWorkflow,
   planCandidates,
   planCiSteps,
   planPublished,
   readCiWorkflowSteps,
+  registryDownloadPath,
   requiredNodeVersion,
   simulateNextManifests,
   simulatedNextVersion,
   unnamedInReverseIsolation,
 } from '../../lib/registry-install-verification.mjs'
+import { assertLockThroughRegistry } from '../../lib/registry-install-runner.mjs'
+import { CANONICAL_NPM_REGISTRY } from '../../lib/npm-registry-mirror.mjs'
 import { captureGitVisibleWorktree } from '../../lib/worktree-fingerprint.mjs'
 import { sha512sumsText } from '../../gates/static/verify-fresh-consumer-from-packed-release.mjs'
 
@@ -403,9 +411,9 @@ test('④ 鎖檔逐筆:optional 而且 npm ci 實際沒裝 → 跳過;非 option
   // 弄壞:optional 卻真的裝了、鏡像沒送過 → 紅(裝進來的東西沒經這個 registry)
   const installedButNotServed = lockDownloadReport({ lock, registry, requests: served(['/react/-/react-19.0.0.tgz']), installed: { ...installed, 'node_modules/@emnapi/core': {} } })
   assert.deepEqual(installedButNotServed.missing, ['node_modules/@emnapi/core(/@emnapi/core/-/core-1.9.2.tgz)'])
-  // resolved 不在這個 registry 底下 → outside
-  const outside = lockDownloadReport({ lock: { packages: { 'node_modules/x': { resolved: 'https://registry.npmjs.org/x/-/x-1.0.0.tgz' } } }, registry, requests: [], installed })
-  assert.deepEqual(outside.outside, ['node_modules/x → https://registry.npmjs.org/x/-/x-1.0.0.tgz'])
+  // 實際下載網址不在這個 registry 底下(別家 registry,npm 不會改向)→ outside。官方網址不算 outside(npm 改向這個 registry,見 BL-544 那一題)
+  const outside = lockDownloadReport({ lock: { packages: { 'node_modules/x': { resolved: 'https://npm.pkg.github.com/x/-/x-1.0.0.tgz' } } }, registry, requests: [], installed })
+  assert.deepEqual(outside.outside, ['node_modules/x → https://npm.pkg.github.com/x/-/x-1.0.0.tgz'])
   // 讀不到實際裝了什麼 = 儀器失效(不是當成全都沒裝)
   for (const bad of [undefined, null, [], 'x']) assert.throws(() => lockDownloadReport({ lock, registry, requests: [], installed: bad }), InstrumentFailure)
 })
@@ -437,4 +445,201 @@ test('SHA512SUMS:sha512sum 的格式、照檔名排序、內容一動就不同',
   const text = sha512sumsText(files)
   assert.equal(text, `${createHash('sha512').update('a').digest('hex')}  a.tgz\n${createHash('sha512').update('b').digest('hex')}  b.tgz\n`)
   assert.notEqual(sha512sumsText([{ name: 'a.tgz', bytes: Buffer.from('A') }, files[0]]), text)
+})
+test('④ 實際下載網址照 npm replace-registry-host 預設換算:官方網址接到設定的 registry 同一段路徑;別家 registry 不換;registry 是官方就不換', () => {
+  const mirror = 'http://10.231.2.1:4873/'
+  const prefixed = 'https://mirror.example/artifactory/api/npm/npm-remote/'
+  const official = CANONICAL_NPM_REGISTRY
+  const table = [
+    // [resolved, registry, url, path]
+    [`${official}react/-/react-19.0.0.tgz`, mirror, `${mirror}react/-/react-19.0.0.tgz`, '/react/-/react-19.0.0.tgz'],
+    [`${mirror}react/-/react-19.0.0.tgz`, mirror, `${mirror}react/-/react-19.0.0.tgz`, '/react/-/react-19.0.0.tgz'],
+    [`${official}@qijenchen/design-system/-/design-system-0.1.0-beta.165.tgz`, mirror, `${mirror}@qijenchen/design-system/-/design-system-0.1.0-beta.165.tgz`, '/@qijenchen/design-system/-/design-system-0.1.0-beta.165.tgz'],
+    // 鏡像帶路徑前綴(Artifactory):npm 把官方那段路徑接在前綴後面(arborist #registryResolved「prepend registry path」)
+    [`${official}react/-/react-19.0.0.tgz`, prefixed, `${prefixed}react/-/react-19.0.0.tgz`, '/react/-/react-19.0.0.tgz'],
+    // 別家 registry:npm 不換(replace-registry-host 只認 registry.npmjs.org)→ 不在這個 registry 底下
+    ['https://npm.pkg.github.com/x/-/x-1.0.0.tgz', mirror, 'https://npm.pkg.github.com/x/-/x-1.0.0.tgz', null],
+    // 只准連官方那兩格:registry 就是官方,不換
+    [`${official}react/-/react-19.0.0.tgz`, official, `${official}react/-/react-19.0.0.tgz`, '/react/-/react-19.0.0.tgz'],
+    [`${mirror}react/-/react-19.0.0.tgz`, official, `${mirror}react/-/react-19.0.0.tgz`, null],
+  ]
+  for (const [resolved, registry, url, path] of table) assert.deepEqual({ ...registryDownloadPath(resolved, registry) }, { url, path }, `${resolved} @ ${registry}`)
+})
+
+test('④ 鎖檔記 registry.npmjs.org(產品 init 附的鎖檔):逐筆照樣要本格鏡像 200 GET;沒下載的照紅、計數分開列', () => {
+  const registry = 'http://10.231.2.1:4873/'
+  const lock = { packages: {
+    '': { name: 'made-by-init' },
+    'node_modules/react': { version: '19.0.0', resolved: `${CANONICAL_NPM_REGISTRY}react/-/react-19.0.0.tgz` },
+    'node_modules/@qijenchen/design-system': { version: '0.1.0-beta.165', resolved: `${CANONICAL_NPM_REGISTRY}@qijenchen/design-system/-/design-system-0.1.0-beta.165.tgz` },
+    'node_modules/@emnapi/core': { version: '1.9.2', resolved: `${CANONICAL_NPM_REGISTRY}@emnapi/core/-/core-1.9.2.tgz`, optional: true },
+  } }
+  const installed = { 'node_modules/react': {}, 'node_modules/@qijenchen/design-system': {} }
+  const served = ['/react/-/react-19.0.0.tgz', '/@qijenchen/design-system/-/design-system-0.1.0-beta.165.tgz'].map((path) => ({ method: 'GET', status: 200, path }))
+  const green = lockDownloadReport({ lock, registry, requests: served, installed })
+  assert.deepEqual([green.checked, green.downloaded, green.replaced, green.outside, green.missing, green.optionalSkipped], [3, 2, 3, [], [], ['node_modules/@emnapi/core']])
+  // 弄壞:改向之後鏡像沒有那個 200 GET → 照紅、指名(不是因為網址改向就放行)
+  const notServed = lockDownloadReport({ lock, registry, requests: served.slice(1), installed })
+  assert.deepEqual(notServed.missing, ['node_modules/react(/react/-/react-19.0.0.tgz)'])
+  // 弄壞:只有 401 / 404 的請求不算下載
+  const rejected = lockDownloadReport({ lock, registry, requests: served.map((record) => ({ ...record, status: 401 })), installed })
+  assert.equal(rejected.missing.length, 2)
+})
+
+test('③ 候選在建出 repo 的判法:只放寬「產品、init 套件、建出的 repo 沒宣告它」一種;其餘不在鎖檔照紅', () => {
+  const app = { name: '@qijenchen/app-examples', version: '0.3.3', required: true }
+  const product = { kind: 'product', initPackage: app.name }
+  const entry = { version: '0.3.3', integrity: 'sha512-x' }
+  const table = [
+    // [說明, 參數, 預期]
+    ['產品 init 套件在鎖檔', { ...product, item: app, entry, manifest: {} }, 'locked'],
+    ['產品 init 只複製檔案、建出的 repo 沒宣告它', { ...product, item: app, entry: undefined, manifest: { dependencies: { '@qijenchen/design-system': '0.1.0-beta.165' } } }, 'init-only'],
+    ['產品宣告在 dependencies 卻不在鎖檔', { ...product, item: app, entry: undefined, manifest: { dependencies: { [app.name]: '0.3.3' } } }, 'missing'],
+    ['產品宣告在 devDependencies 卻不在鎖檔', { ...product, item: app, entry: undefined, manifest: { devDependencies: { [app.name]: '0.3.3' } } }, 'missing'],
+    ['產品宣告在 optionalDependencies 卻不在鎖檔', { ...product, item: app, entry: undefined, manifest: { optionalDependencies: { [app.name]: '0.3.3' } } }, 'missing'],
+    ['產品宣告在 peerDependencies 卻不在鎖檔', { ...product, item: app, entry: undefined, manifest: { peerDependencies: { [app.name]: '0.3.3' } } }, 'missing'],
+    ['產品裡 required 卻不是 init 套件', { ...product, item: { ...app, name: '@qijenchen/other' }, entry: undefined, manifest: {} }, 'missing'],
+    ['設計系統的套件不在鎖檔(範本一定依賴它)', { kind: 'design-system', initPackage: '@qijenchen/design-system', item: { name: '@qijenchen/design-system', version: '0.1.0-beta.166', required: true }, entry: undefined, manifest: {} }, 'missing'],
+    ['設計系統的 storybook-config 不在鎖檔', { kind: 'design-system', initPackage: '@qijenchen/design-system', item: { name: '@qijenchen/storybook-config', version: '0.1.0-beta.166', required: true }, entry: undefined, manifest: {} }, 'missing'],
+    ['不是 required 也不在鎖檔', { ...product, item: { name: 'extra', version: '1.0.0', required: false }, entry: undefined, manifest: {} }, 'absent'],
+  ]
+  for (const [label, input, expected] of table) assert.equal(candidateLockRole(input), expected, label)
+  // 讀不到 package.json 又要靠它判 → 儀器失效(不知道有沒有宣告,就不能說它本來就不依賴);在鎖檔裡的不需要它
+  for (const bad of [null, undefined, [], 'x']) assert.throws(() => candidateLockRole({ ...product, item: app, entry: undefined, manifest: bad }), InstrumentFailure)
+  assert.equal(candidateLockRole({ ...product, item: app, entry, manifest: null }), 'locked')
+})
+
+test('③ 發布後的 init-only 證據:npm exec 裝進 _npx 的那一份(版號相同才算)', () => {
+  const lock = (version) => ({ packages: { '': {}, 'node_modules/@qijenchen/app-examples': { version, integrity: `sha512-${version}` } } })
+  assert.deepEqual(npxInstalledEntry([lock('0.3.2'), lock('0.3.3')], { name: '@qijenchen/app-examples', version: '0.3.3' }), { version: '0.3.3', integrity: 'sha512-0.3.3' })
+  assert.equal(npxInstalledEntry([lock('0.3.2')], { name: '@qijenchen/app-examples', version: '0.3.3' }), null)
+  assert.equal(npxInstalledEntry([], { name: '@qijenchen/app-examples', version: '0.3.3' }), null)
+  assert.equal(npxInstalledEntry(undefined, { name: '@qijenchen/app-examples', version: '0.3.3' }), null)
+})
+
+// 執行面 assertLockThroughRegistry 的夾具:建出的 repo(package.json、鎖檔、npm ci 寫的隱藏鎖檔)+ 假的一格(收 fail / note)+ 假鏡像紀錄
+function lockFixture(t, { manifest, packages, installed = null, npx = [] }) {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ri-lock-')))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const repo = join(dir, 'repo')
+  mkdirSync(join(repo, 'node_modules'), { recursive: true })
+  writeFileSync(join(repo, 'package.json'), JSON.stringify(manifest))
+  writeFileSync(join(repo, 'package-lock.json'), JSON.stringify({ lockfileVersion: 3, packages }))
+  const hidden = Object.fromEntries(Object.entries(packages).filter(([key, entry]) => key && !(entry.optional && !(installed ?? []).includes(key))))
+  writeFileSync(join(repo, 'node_modules', '.package-lock.json'), JSON.stringify({ lockfileVersion: 3, packages: hidden }))
+  const npmCache = join(dir, 'npm-cache')
+  npx.forEach((lock, index) => {
+    mkdirSync(join(npmCache, '_npx', `hash${index}`), { recursive: true })
+    writeFileSync(join(npmCache, '_npx', `hash${index}`, 'package-lock.json'), JSON.stringify(lock))
+  })
+  return { repo, npmCache }
+}
+const fakeCell = () => ({ label: 'fixture/fresh', failures: [], notes: [], fail(message) { this.failures.push(message) }, note(message) { this.notes.push(message) } })
+const fakeMirror = (records) => ({ requests: () => records })
+const get200 = (path, local = false) => ({ method: 'GET', status: 200, path, ...(local ? { local: true } : {}) })
+const DEPENDENCIES = Array.from({ length: 60 }, (_, index) => `dep-${index}`)
+
+/** 產品(app-examples 0.3.3 的形狀):init 只複製檔案,建出的 repo 依賴設計系統、不依賴 app-examples;鎖檔記 registry.npmjs.org。 */
+function productShape(registry, { lockBase = CANONICAL_NPM_REGISTRY } = {}) {
+  const ds = { version: '0.1.0-beta.165', resolved: `${lockBase}@qijenchen/design-system/-/design-system-0.1.0-beta.165.tgz`, integrity: 'sha512-ds165' }
+  const packages = {
+    '': { name: 'made-by-app-examples', dependencies: { '@qijenchen/design-system': '0.1.0-beta.165' } },
+    'node_modules/@qijenchen/design-system': ds,
+    ...Object.fromEntries(DEPENDENCIES.map((name) => [`node_modules/${name}`, { version: '1.0.0', resolved: `${lockBase}${name}/-/${name}-1.0.0.tgz`, integrity: `sha512-${name}` }])),
+    'node_modules/@emnapi/core': { version: '1.9.2', resolved: `${lockBase}@emnapi/core/-/core-1.9.2.tgz`, optional: true },
+  }
+  const candidate = { name: '@qijenchen/app-examples', version: '0.3.3', integrity: 'sha512-app033', source: '候選的位元組', local: true, required: true }
+  const records = [
+    get200('/@qijenchen/app-examples/-/app-examples-0.3.3.tgz', true),
+    get200('/@qijenchen/design-system/-/design-system-0.1.0-beta.165.tgz'),
+    ...DEPENDENCIES.map((name) => get200(`/${name}/-/${name}-1.0.0.tgz`)),
+  ]
+  return {
+    manifest: { name: 'made-by-app-examples', private: true, dependencies: { '@qijenchen/design-system': '0.1.0-beta.165' } },
+    packages,
+    records,
+    ctx: { plan: { kind: 'product', init: { package: candidate.name } }, expected: [candidate] },
+    options: { registry, label: 'fresh' },
+  }
+}
+
+test('③ ④ 產品角色(init 只複製檔案、鎖檔記 registry.npmjs.org)經鏡像:綠;弄壞任一證據照紅、指名', (t) => {
+  const registry = 'http://10.231.2.1:4873/'
+  const run = (shape, { manifest = shape.manifest, packages = shape.packages, records = shape.records } = {}) => {
+    const { repo } = lockFixture(t, { manifest, packages })
+    const cell = fakeCell()
+    assertLockThroughRegistry(cell, shape.ctx, repo, { ...shape.options, mirror: fakeMirror(records) })
+    return cell
+  }
+  const shape = productShape(registry)
+  const green = run(shape)
+  assert.deepEqual(green.failures, [], '產品角色(app-examples 0.3.3 的形狀)應該綠')
+  assert.ok(green.notes.some((note) => note.includes('只用來建 repo(npm exec)') && note.includes('候選由鏡像從本機送出 /@qijenchen/app-examples/-/app-examples-0.3.3.tgz')), green.notes.join('\n'))
+  assert.ok(green.notes.some((note) => note.includes('61 筆經這個 registry 下載') && note.includes(`其中 62 筆鎖檔記 ${CANONICAL_NPM_REGISTRY}`)), green.notes.join('\n'))
+  assert.ok(green.notes.some((note) => note.includes('候選與設計系統(0.1.0-beta.165)的 tarball 都經這個 registry')))
+  // 弄壞 ④:一筆相依鏡像沒送過 → 紅、指名那一筆
+  const missingDep = run(shape, { records: shape.records.filter((record) => record.path !== '/dep-7/-/dep-7-1.0.0.tgz') })
+  assert.ok(missingDep.failures.some((failure) => failure.startsWith('④(fresh)鎖檔有 1 筆在本格鏡像紀錄裡沒有 200 下載') && failure.includes('node_modules/dep-7')), missingDep.failures.join('\n'))
+  // 弄壞 ④:一筆來自別家 registry(npm 不會改向)→ 紅、指名
+  const foreign = run(shape, { packages: { ...shape.packages, 'node_modules/dep-3': { version: '1.0.0', resolved: 'https://npm.pkg.github.com/dep-3/-/dep-3-1.0.0.tgz' } } })
+  assert.ok(foreign.failures.some((failure) => failure.includes('實際下載網址不在') && failure.includes('npm.pkg.github.com/dep-3')), foreign.failures.join('\n'))
+  // 弄壞 ③:鏡像沒有從本機送出候選(只從上游轉送、或根本沒送)→ 紅
+  const notLocal = run(shape, { records: shape.records.map((record) => (record.local ? { ...record, local: undefined } : record)) })
+  assert.ok(notLocal.failures.some((failure) => failure.includes('鏡像紀錄卻沒有從本機送出 /@qijenchen/app-examples/-/app-examples-0.3.3.tgz')), notLocal.failures.join('\n'))
+  // 弄壞 ③:建出的 repo 宣告了 init 套件卻不在鎖檔 → 照紅(只放寬「沒宣告」那一種)
+  const declared = run(shape, { manifest: { ...shape.manifest, devDependencies: { '@qijenchen/app-examples': '0.3.3' } } })
+  assert.ok(declared.failures.includes('③(fresh)鎖檔沒有 node_modules/@qijenchen/app-examples'), declared.failures.join('\n'))
+  // 弄壞 ③:設計系統的 tarball 沒經這個 registry → 紅
+  const noDs = run(shape, { records: shape.records.filter((record) => !record.path.startsWith('/@qijenchen/design-system/')) })
+  assert.ok(noDs.failures.some((failure) => failure.includes('鏡像紀錄沒有設計系統的 tarball /@qijenchen/design-system/-/design-system-0.1.0-beta.165.tgz')), noDs.failures.join('\n'))
+  // 同一份產品鎖檔改成在鏡像後面新建(記鏡像網址):一樣綠 —— 兩種鎖檔都是經這個 registry
+  const mirrorLock = productShape(registry, { lockBase: registry })
+  const mirrorGreen = run(mirrorLock)
+  assert.deepEqual(mirrorGreen.failures, [])
+  assert.ok(mirrorGreen.notes.some((note) => note.includes('61 筆經這個 registry 下載') && !note.includes('鎖檔記')), mirrorGreen.notes.join('\n'))
+})
+
+test('③ 產品角色發布後(沒有鏡像紀錄):init 套件看 npm exec 裝進 _npx 的那一份;integrity 不符照紅、找不到 = 儀器失效', (t) => {
+  const registry = CANONICAL_NPM_REGISTRY
+  const shape = productShape(registry)
+  shape.ctx.expected = [{ name: '@qijenchen/app-examples', version: '0.3.3', integrity: 'sha512-app033', source: 'npm 讀回的 integrity', required: true }]
+  const npxLock = (integrity, resolved = `${CANONICAL_NPM_REGISTRY}@qijenchen/app-examples/-/app-examples-0.3.3.tgz`) => ({ packages: { '': {}, 'node_modules/@qijenchen/app-examples': { version: '0.3.3', resolved, integrity } } })
+  const run = (npx) => {
+    const { repo, npmCache } = lockFixture(t, { manifest: shape.manifest, packages: shape.packages, npx })
+    const cell = fakeCell()
+    assertLockThroughRegistry(cell, shape.ctx, repo, { ...shape.options, mirror: null, npmCache })
+    return cell
+  }
+  const green = run([npxLock('sha512-app033')])
+  assert.deepEqual(green.failures, [])
+  assert.ok(green.notes.some((note) => note.includes('npm exec 裝進 _npx 的 @qijenchen/app-examples@0.3.3') && note.includes('integrity = npm 讀回的 integrity')), green.notes.join('\n'))
+  const tampered = run([npxLock('sha512-other')])
+  assert.ok(tampered.failures.some((failure) => failure.includes('integrity ≠ npm 讀回的 integrity')), tampered.failures.join('\n'))
+  const elsewhere = run([npxLock('sha512-app033', 'https://npm.pkg.github.com/@qijenchen/app-examples/-/app-examples-0.3.3.tgz')])
+  assert.ok(elsewhere.failures.some((failure) => failure.includes('不在 https://registry.npmjs.org/ 底下')), elsewhere.failures.join('\n'))
+  assert.throws(() => run([]), (error) => error instanceof InstrumentFailure && error.message.includes('找不到 @qijenchen/app-examples@0.3.3'))
+})
+
+test('③ 設計系統角色(範本依賴 init 套件、鎖檔記鏡像網址):綠;設計系統套件不在鎖檔照紅,不因為沒宣告就放行', (t) => {
+  const registry = 'http://10.231.2.1:4873/'
+  const candidates = ['@qijenchen/design-system', '@qijenchen/storybook-config'].map((name) => ({ name, version: '0.1.0-beta.166', integrity: `sha512-${name}`, source: '候選的位元組', local: true, required: true }))
+  const fileOf = (name) => `/${name}/-/${name.split('/').at(-1)}-0.1.0-beta.166.tgz`
+  const packages = {
+    '': { name: 'made-by-ds-init' },
+    ...Object.fromEntries(candidates.map((item) => [`node_modules/${item.name}`, { version: item.version, resolved: `${registry}${fileOf(item.name).slice(1)}`, integrity: item.integrity }])),
+    ...Object.fromEntries(DEPENDENCIES.map((name) => [`node_modules/${name}`, { version: '1.0.0', resolved: `${registry}${name}/-/${name}-1.0.0.tgz` }])),
+  }
+  const records = [...candidates.map((item) => get200(fileOf(item.name), true)), ...DEPENDENCIES.map((name) => get200(`/${name}/-/${name}-1.0.0.tgz`))]
+  const ctx = { plan: { kind: 'design-system', init: { package: '@qijenchen/design-system' } }, expected: candidates }
+  const run = (lockPackages, manifest = { name: 'made-by-ds-init', dependencies: { '@qijenchen/design-system': '0.1.0-beta.166' } }) => {
+    const { repo } = lockFixture(t, { manifest, packages: lockPackages })
+    const cell = fakeCell()
+    assertLockThroughRegistry(cell, ctx, repo, { registry, label: 'fresh', mirror: fakeMirror(records) })
+    return cell
+  }
+  const green = run(packages)
+  assert.deepEqual(green.failures, [])
+  const withoutDs = Object.fromEntries(Object.entries(packages).filter(([key]) => key !== 'node_modules/@qijenchen/design-system'))
+  const red = run(withoutDs, { name: 'made-by-ds-init' })
+  assert.ok(red.failures.includes('③(fresh)鎖檔沒有 node_modules/@qijenchen/design-system'), red.failures.join('\n'))
 })

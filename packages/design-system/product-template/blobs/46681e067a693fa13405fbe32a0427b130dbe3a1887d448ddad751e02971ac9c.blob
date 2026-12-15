@@ -8,11 +8,13 @@
 //   · 從**被測的那個 repo 自己**的 CI workflow 讀出步驟(pickCiWorkflow → readCiWorkflowSteps)、對到本回合要跑的指令(planCiSteps,
 //     依模式的 ciScope 決定哪幾步在這一格跑)
 //   · governance:check 那一步要不要重跑(governanceCheckAlreadyVerified:setup:all 已用同一支 checker 驗過、之後工作樹沒變 → 不重跑)
-//   · 鎖檔每一筆 resolved 與鏡像請求紀錄逐筆比(lockDownloadReport,不抽樣)
+//   · 鎖檔每一筆 resolved 與鏡像請求紀錄逐筆比(lockDownloadReport,不抽樣;實際下載網址照 npm replace-registry-host 換算 = registryDownloadPath)
+//   · 候選套件在建出的 repo 裡怎麼判(candidateLockRole:鎖檔裡 / 產品 init 只複製檔案、建出的 repo 不依賴它 / 漏了)
+//   · 前進:候選自帶的升級程式升到模擬的下一版(advanceRuns / simulatedNextVersion / simulateNextManifests / advanceProblems)
 //   · 網路命名空間的建立 / 拆除 / 在裡面以原使用者身分執行的指令(isolationPlan 等),與隔離對照組探針的判定(judgeIsolationProbes)
 // 出貨給產品 repo(與 verify-registry-install.mjs 同批受管);只 import 也出貨給產品的模組。
 
-import { CANONICAL_NPM_REGISTRY } from './npm-registry-mirror.mjs'
+import { CANONICAL_NPM_REGISTRY, replaceRegistryHost } from './npm-registry-mirror.mjs'
 import { compareReleaseVersions, withdrawnRelease } from './consumer-control-plane-policy.mjs'
 
 // BL-021(另一包)會在 scripts/lib/playwright-runtime.mjs 匯出同名常數;整合時改成 import,這裡不另定義第二份。
@@ -528,27 +530,80 @@ export function governanceCheckAlreadyVerified({ setupStatus, setupOutput, packa
 const decodePath = (value) => { try { return decodeURIComponent(value) } catch { return value } }
 
 /**
- * 鎖檔每一筆有 resolved 的套件 → (1) resolved 必須在 registry 底下;(2) 這一回合的鏡像紀錄必須有那個 tarball 的 200 GET。
+ * 鎖檔一筆 resolved,npm 實際向哪裡下載(④ 與 ③ 的設計系統 tarball 共用這一支,不各自比字面網址)。
+ * npm 預設 replace-registry-host = npmjs:鎖檔記官方 https://registry.npmjs.org/ 底下的網址、設定的 registry 在別處時,npm 把同一段路徑
+ * 接到設定的 registry 底下下載,鎖檔不改寫(npm 11 @npmcli/arborist lib/arborist/reify.js #registryResolved、pacote lib/remote.js;
+ * 2026-12-15 以 npm 11.9.0 對本機假鏡像實跑:鎖檔記官方網址、`npm ci --registry=<鏡像>` → 鏡像收到同一段路徑的 GET 200,鎖檔照舊)。
+ * 兩種鎖檔都是「經這個 registry 下載」:設計系統範本在鏡像後面新建鎖檔、記鏡像網址;產品的 init 附自己的鎖檔、記官方網址
+ * (在連得到官方的機器建,npm-registry-mirror.mjs 檔頭「限制 (2)」建議的作法;@qijenchen/app-examples 0.3.3,workspace run 49469803608)。
+ * 換算用安裝鏈下載 npm 本身的同一支 replaceRegistryHost(npm-registry-mirror.mjs),不另寫第二份;registry 是官方 = 不換。
+ * 回 { url, path }:url = 實際下載網址;path = 相對 registry 的 tarball 路徑(/ 開頭,與鏡像紀錄的 path 同寫法);不在 registry 底下 → path null。
+ */
+export function registryDownloadPath(resolved, registry) {
+  const url = replaceRegistryHost({ mirror: registry !== CANONICAL_NPM_REGISTRY, registry }, resolved)
+  if (!url.startsWith(registry)) return Object.freeze({ url, path: null })
+  return Object.freeze({ url, path: decodePath(`/${new URL(url).pathname.slice(new URL(registry).pathname.length)}`) })
+}
+
+/**
+ * 鎖檔每一筆有 resolved 的套件 → (1) 實際下載網址(registryDownloadPath)必須在 registry 底下;(2) 這一回合的鏡像紀錄必須有那個 tarball 的 200 GET。
+ * 「經這個 registry 下載」量的是鏡像紀錄,不是鎖檔字面網址:鎖檔記官方網址、npm 改向這個 registry 下載的照樣逐筆要 200 GET(replaced 計數)。
  * 唯一的例外:鎖檔標 optional、而且 npm ci 實際沒裝(installed = npm 寫出的 node_modules/.package-lock.json 的 packages,
  * 只列真的放進 node_modules 的)→ 列在 optionalSkipped,不算漏。不從 os / cpu / libc 自己推:只被 wasm32 binding 依賴、
  * 本身沒標平台的 optional 子套件(@emnapi/core、@napi-rs/wasm-runtime …)平台判定是「裝」,實際上 npm 不裝(PR #197 CI 讀回 6 格誤紅)。
  * 非 optional 卻沒下載、或 optional 卻裝了沒下載 → 照紅。inBundle(包在上層 tarball 裡的)與 link(workspace)不是獨立下載,不比。
- * installed 讀不到(不是物件)= 儀器失效(不知道裝了什麼就不能判「沒裝」)。回 { checked, downloaded, outside, missing, optionalSkipped }。
+ * installed 讀不到(不是物件)= 儀器失效(不知道裝了什麼就不能判「沒裝」)。回 { checked, downloaded, replaced, outside, missing, optionalSkipped }。
  */
 export function lockDownloadReport({ lock, registry, requests, installed }) {
   if (!installed || typeof installed !== 'object' || Array.isArray(installed)) instrument('讀不到 node_modules/.package-lock.json 的 packages(npm ci 實際裝了什麼)')
   const served = new Set((requests || []).filter((record) => record?.method === 'GET' && record?.status === 200).map((record) => decodePath(String(record.path))))
-  const report = { checked: 0, downloaded: 0, outside: [], missing: [], optionalSkipped: [] }
+  const report = { checked: 0, downloaded: 0, replaced: 0, outside: [], missing: [], optionalSkipped: [] }
   for (const [key, entry] of Object.entries(lock?.packages || {})) {
     if (!key || entry?.link === true || entry?.inBundle === true || typeof entry?.resolved !== 'string') continue
     report.checked += 1
-    if (!entry.resolved.startsWith(registry)) { report.outside.push(`${key} → ${entry.resolved}`); continue }
-    const path = decodePath(`/${new URL(entry.resolved).pathname.slice(new URL(registry).pathname.length)}`)
+    const { url, path } = registryDownloadPath(entry.resolved, registry)
+    if (path === null) { report.outside.push(`${key} → ${entry.resolved}`); continue }
+    if (url !== entry.resolved) report.replaced += 1
     if (served.has(path)) { report.downloaded += 1; continue }
     if (entry.optional === true && !Object.hasOwn(installed, key)) { report.optionalSkipped.push(key); continue }
     report.missing.push(`${key}(${path})`)
   }
   return report
+}
+
+const DEPENDENCY_FIELDS = Object.freeze(['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'])
+
+/**
+ * ③ 候選套件(ctx.expected 一項)在建出的 repo 裡怎麼判。entry = 建出 repo 鎖檔的 node_modules/<name>(沒有 = undefined);
+ * manifest = 建出 repo 的 package.json;kind / initPackage = planCandidates 的角色與 init 套件。
+ *   'locked'    鎖檔有它:照比版號、integrity、鏡像從本機送出。
+ *   'init-only' 產品角色、它就是 init 套件、鎖檔沒有、package.json 四個相依欄位(DEPENDENCY_FIELDS)都沒宣告它 —— 產品的 init 只把檔案
+ *               複製出來(像模具,做完就收走),建出的 repo 本來就不依賴它(@qijenchen/app-examples 0.3.3,workspace run 49469803608)。
+ *               改看 npm exec 那一次:發布前 = 鏡像紀錄有候選的本機 200 GET;發布後 = npm exec 裝進 _npx 的那一份(npxInstalledEntry)。
+ *   'missing'   其餘 required 卻不在鎖檔 → 紅:設計系統的兩個套件、產品宣告了 init 套件卻沒進鎖檔,都在這裡(只放寬上面那一種)。
+ *   'absent'    不是 required、也不在鎖檔:不判。
+ * manifest 讀不到而又要靠它判(產品的 init 套件不在鎖檔)= 儀器失效:不知道有沒有宣告,就不能說它本來就不依賴。
+ */
+export function candidateLockRole({ kind, initPackage, item, entry, manifest }) {
+  if (entry) return 'locked'
+  if (!item?.required) return 'absent'
+  if (kind !== 'product' || item.name !== initPackage) return 'missing'
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) instrument(`讀不到建出 repo 的 package.json:判不了它有沒有宣告 init 套件 ${item.name}`)
+  return DEPENDENCY_FIELDS.some((field) => Object.hasOwn(Object(manifest[field]), item.name)) ? 'missing' : 'init-only'
+}
+
+/**
+ * 發布後模式(沒有鏡像紀錄)'init-only' 的證據:npm exec 把 init 套件裝在 npm 快取的 _npx/<雜湊>/,並寫出那裡的 package-lock.json
+ * (npm 11 libnpmexec lib/index.js:reify({ save: true }),npxCache = <npm 快取>/_npx;2026-12-15 以 npm 11.9.0 對本機假鏡像實跑:
+ * 那份鎖檔有 node_modules/<套件> 的 version / resolved / integrity,建出的 repo 裡沒有它)。
+ * locks = 各個 _npx/<雜湊>/package-lock.json 的內容;回版號相同的那一筆,沒有 = null(呼叫端判儀器失效:沒量到不等於沒裝)。
+ */
+export function npxInstalledEntry(locks, { name, version }) {
+  for (const lock of Array.isArray(locks) ? locks : []) {
+    const entry = lock?.packages?.[`node_modules/${name}`]
+    if (entry && entry.version === version) return entry
+  }
+  return null
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
