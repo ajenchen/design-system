@@ -94,7 +94,9 @@ const NEW_CI = { jobs: {
   sweeps: { name: 'Verify browser(sweeps)', strategy: { matrix: { part: ['a', 'c'] } }, steps: [{ name: 'Sweep A', if: "matrix.part == 'a'", run: 'node sweep-a.mjs' }, { name: 'Sweep C', if: "matrix.part == 'c'", run: 'node sweep-c.mjs' }, { name: 'Gate X (moved)', run: 'node gate-x.mjs' }] },
   verify: { name: 'Verify(tsc + tests + compile + build)', steps: [{ name: 'Every verify job must have succeeded', run: 'node fan-in.mjs' }] },
 } }
-const ZDOCS = new Map([['old', OLD_CI], ['new', NEW_CI]])
+// 舊版三個 job 各自跑同一條指令(BL-499 之前每個瀏覽器 job 各建一次 Storybook 的形狀)→ 都對回現行唯一那一步 sweeps › Gate X (moved)
+const OLD3_CI = { jobs: Object.fromEntries([1, 2, 3].map((n) => [`legacy${n}`, { name: `Legacy gates ${n}`, steps: [{ name: 'Gate X', run: 'node gate-x.mjs' }] }])) }
+const ZDOCS = new Map([['old', OLD_CI], ['new', NEW_CI], ['old3', OLD3_CI]])
 const zjob = (name, conclusion, steps) => ({ name, conclusion, steps: [{ name: 'Set up job', conclusion: 'success' }, ...steps.map(([stepName, stepConclusion]) => ({ name: stepName, conclusion: stepConclusion }))] })
 const zrun = (id, sha, jobs, conclusion = 'failure') => ({ run: { id, head_sha: sha, conclusion }, jobs })
 /** n 次失敗的 run(紅的只有 Replay 以外不相干的東西):每一步都跑完綠 —— 給每一步 n 次機會 */
@@ -318,6 +320,12 @@ const ROWS = [
     const r = zc(m, [zrun(1, 'old', [zjob('Legacy gates', 'failure', [['Gate X', 'failure']])]), ...passes('new', 3)])
     return (r.ok && !r.candidates.includes('sweeps › Gate X (moved)')) || JSON.stringify(r)
   }],
+  ['零捕獲:同一次 run 好幾個舊 job 對回現行同一步 → 只算一次機會,其中一個擋下 = 這一次擋下(0.1.0-beta.167)', (m) => {
+    const legacy = (id, conclusions) => zrun(id, 'old3', conclusions.map((conclusion, i) => zjob(`Legacy gates ${i + 1}`, conclusion, [['Gate X', conclusion]])))
+    const r = zc(m, [legacy(1, ['success', 'success', 'success']), legacy(2, ['failure', 'success', 'success'])])
+    const row = r.rows?.find((x) => x.key === 'sweeps › Gate X (moved)')
+    return (r.ok && row?.opportunities === 2 && row?.caught === 1) || JSON.stringify(row ?? r)
+  }],
   ['零捕獲:head_sha 的 ci.yml 讀不到 / 紅過的 job 顯示名認不出 → 量不到(不讀成零捕獲)', (m) => {
     const unreadable = zc(m, [zrun(1, 'missing', [zjob('Verify static(tsc + tests + build) (a)', 'failure', [['Lint', 'failure']])]), ...passes('new', 3)])
     const unknown = zc(m, [zrun(1, 'new', [zjob('Mystery job', 'failure', [['Lint', 'failure']])]), ...passes('new', 3)])
@@ -358,6 +366,7 @@ const MUTANTS = [
   ['零捕獲:機會不足也列候選', (src) => src.replace('row.caught === 0 && row.opportunities >= minOpportunities', 'row.caught === 0')],
   ['零捕獲:步驟搬家不對回', (src) => src.replace('current = moved.length === 1 ? moved[0] : null', 'current = null')],
   ['零捕獲:紅過的 job 認不出照樣判', (src) => src.replace("if (unresolvedFailed.size) return { ok: false", "if (false) return { ok: false")],
+  ['零捕獲:同一次 run 對回同一步的每個舊 job 各算一次機會', (src) => src.replace("thisRun.set(current, thisRun.get(current) === 'caught' ? 'caught' : outcome)", "thisRun.set(`${current}\\u0000${key}`, outcome)").replace('const row = tally.get(current)\n      row.opportunities', "const row = tally.get(current.split('\\u0000')[0])\n      row.opportunities")],
 ]
 
 // 改壞版在自己的子行程裡載入:治理 harness 只准字面字串的 import()(infra/governance/lib/harness-source-inventory.mjs

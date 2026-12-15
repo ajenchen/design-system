@@ -66,7 +66,8 @@
         "github-release-readback",
         "github-release-immutable",
         "npm-exact-version-readback",
-        "npm-exact-version-fresh-consumer"
+        "npm-exact-version-fresh-consumer",
+        "session-project-folder-synced"
       ]
     },
     {
@@ -132,7 +133,7 @@
         "ruleset": "fleet/release-source-integrity",
         "chatWorkingBranch": false,
         "cleanup": "excluded",
-        "reason": "BL-486:Release 發版當下(tag == protected main head,tag 上每支 workflow 都在 main 上,GITHUB_TOKEN 建得了)建 refs/heads/release-source/<tag> 指向 tag commit。GitHub 建 Release 時,tag commit 裡若有 workflow 檔(同路徑同內容)不在任何一條分支上,要 workflow 權限,GITHUB_TOKEN 拿不到(HTTP 403 Resource not accessible by integration,0.1.0-beta.131 與 162 的 Release Recover 都撞過);有這條分支,main 走過 tag 之後 Recover 仍建得了 Release。它不是 chat 開的工作分支:不算進「1 chat = 1 working branch + 1 PR」、不開 PR、不合併,分支清理流程(scripts/tools/branch-cleanup.mjs、release:auto 開 PR / 推分支)一律排除;ruleset fleet/release-source-integrity 禁刪、禁強推(infra/governance/desired/github.json)。"
+        "reason": "BL-486:Release 發版當下(tag == protected main head,tag 上每支 workflow 都在 main 上,GITHUB_TOKEN 建得了)建 refs/heads/release-source/<tag> 指向 tag commit。GitHub 建 Release 時,tag commit 裡若有 workflow 檔(同路徑同內容)不在任何一條分支上,要 workflow 權限,GITHUB_TOKEN 拿不到(HTTP 403 Resource not accessible by integration,0.1.0-beta.131 與 162 的 Release Recover 都撞過);有這條分支,main 走過 tag 之後 Recover 仍建得了 Release。它不是 chat 開的工作分支:不算進「1 chat = 1 working branch + 1 PR」、不開 PR、不合併,分支清理流程(scripts/tools/branch-cleanup.mjs、release:auto 開 PR / 推分支)一律排除;ruleset fleet/release-source-integrity 禁刪、禁強推、禁一般前進(infra/governance/desired/github.json;BL-533 B#2),不擋新建 —— managed ruleset 不准 bypass_actors,擋新建會連 release.yml 自己建也擋掉;先被建成指錯的,release.yml「Pin release-source branch」讀到已存在、不是發版 commit 就停。"
       }
     ],
     "packages": [

@@ -7,6 +7,7 @@
 //   · 下一版用 DS 發版第 5 步同一支 nextConsumerVersion(release-orchestrator.mjs 只轉出口,不另算一份)。
 //   · compareReleaseVersions 的 SemVer 先後(sync-all 把 GitHub 已發布清單排成由新到舊再交給 nextConsumerVersion)。
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
@@ -109,6 +110,88 @@ test('release step 5: a consumer on a withdrawn release is not dispatched; the t
   // 退出的版本本身不送到任何 consumer(第 5 步一開頭就停):否則 main 還在 164 時重跑 release:auto,會把退回 163 的範本再鏡像回 164
   assert.ok(withdrawnRelease('0.1.0-beta.164'), '164 是登記的退出版本')
   assert.match(source, /const withdrawnCurrent = withdrawnRelease\(observation\.version\)\n\s+invariant\(!withdrawnCurrent,[^\n]+\n\s+const desired = readJson\(GITHUB_DESIRED_PATH\)/, '第 5 步開頭先問這一版是不是退出的版本')
+})
+
+// ── BL-533 C S2:登記的 previous 對實際發布的 tag 清單 ──
+// 純函式:entry = WITHDRAWN_RELEASES 一筆;versionsAsc = 已發布版本由舊到新;headAt(v) = v 那個 tag 的 provider lifecycle immutableHead
+// 綁的版本(讀不到 → null)。回問題清單(空 = 過):退出版本真的發布過、previous 是緊接在它前面那一個已發布版本、
+// 它之後第一個已發布版本(丟掉退出版本的快照之後)immutableHead 綁回 previous。之後還沒有發布 → 這裡不判
+//(那一段由 sync-version-to-all-manifests.mjs --check 的「immutableHead 綁在退出升級鏈」守)。
+export function withdrawnChainProblems(entry, versionsAsc, headAt) {
+  const index = versionsAsc.indexOf(entry.version)
+  if (index < 0) return [`${entry.version} 不在已發布的 tag 裡`]
+  const problems = []
+  const before = versionsAsc[index - 1] ?? null
+  if (before !== entry.previous) problems.push(`${entry.version} 前一個已發布版本是 ${before ?? '(沒有)'},登記寫 ${entry.previous}`)
+  const after = versionsAsc[index + 1]
+  if (after) {
+    const head = headAt(after)
+    if (head === null) problems.push(`讀不到 ${after} 的 immutableHead —— 讀不到不是通過`)
+    else if (head !== entry.previous) problems.push(`${after} 的 immutableHead 綁 ${head},不是 ${entry.previous}`)
+  }
+  return problems
+}
+
+const RELEASE_TAG = /^v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)$/
+const LIFECYCLE_PATH = 'packages/governance/canonical/provider-lifecycle.json'
+const gitIn = (args) => spawnSync('git', args, { cwd: new URL('../..', import.meta.url), encoding: 'utf8', maxBuffer: 64 << 20 })
+
+test('BL-533 C S2: withdrawnChainProblems decision table', () => {
+  const entry = { version: '1.0.5', previous: '1.0.4' }
+  const heads = { '1.0.6': '1.0.4' }
+  const headAt = (v) => heads[v] ?? null
+  assert.deepEqual(withdrawnChainProblems(entry, ['1.0.3', '1.0.4', '1.0.5', '1.0.6'], headAt), [], '前一個是 previous、下一版綁回 previous → 過')
+  assert.deepEqual(withdrawnChainProblems(entry, ['1.0.3', '1.0.4', '1.0.5'], headAt), [], '之後還沒發布 → 這裡不判')
+  assert.match(withdrawnChainProblems(entry, ['1.0.3', '1.0.4', '1.0.4-hotfix.1', '1.0.5'], headAt).join(';'), /前一個已發布版本是 1\.0\.4-hotfix\.1/, '中間還有一個已發布版本 → 紅')
+  assert.match(withdrawnChainProblems({ ...entry, previous: '1.0.3' }, ['1.0.3', '1.0.4', '1.0.5', '1.0.6'], (v) => (v === '1.0.6' ? '1.0.3' : null)).join(';'), /前一個已發布版本是 1\.0\.4/, 'previous 不是緊接的那一個 → 紅')
+  assert.match(withdrawnChainProblems(entry, ['1.0.4', '1.0.5', '1.0.6'], () => '1.0.5').join(';'), /1\.0\.6 的 immutableHead 綁 1\.0\.5/, '下一版還綁在退出版本 → 紅')
+  assert.match(withdrawnChainProblems(entry, ['1.0.4', '1.0.5', '1.0.6'], () => null).join(';'), /讀不到 1\.0\.6/, '讀不到 → 紅')
+  assert.match(withdrawnChainProblems(entry, ['1.0.4', '1.0.6'], headAt).join(';'), /不在已發布的 tag 裡/, '登記的版本沒發布過 → 紅')
+})
+
+test('BL-533 C S2: every registered withdrawn release matches the published tags and the lifecycle of the release after it', () => {
+  const listed = gitIn(['tag', '--list', 'v[0-9]*'])
+  assert.equal(listed.status, 0, `git tag 跑不起來:${listed.stderr}`)
+  const versionsAsc = listed.stdout.split('\n').map((tag) => RELEASE_TAG.exec(tag.trim())?.[1]).filter(Boolean).sort(compareReleaseVersions)
+  // 讀不到 tag 不是通過(CI 的 checkout 要 fetch-depth: 0;夜間 meta-test 快照是 git clone --local,帶 tag)
+  assert.ok(versionsAsc.length && WITHDRAWN_RELEASES.every((entry) => versionsAsc.includes(entry.previous)), `讀不到發布 tag(${versionsAsc.length} 個)—— 量不到不當成過`)
+  const headAt = (version) => {
+    const shown = gitIn(['show', `v${version}:${LIFECYCLE_PATH}`])
+    if (shown.status !== 0) return null
+    try { return JSON.parse(shown.stdout).immutableHead?.releaseVersion ?? null } catch { return null }
+  }
+  for (const entry of WITHDRAWN_RELEASES) assert.deepEqual(withdrawnChainProblems(entry, versionsAsc, headAt), [], `${entry.version}`)
+})
+
+// ── BL-533 C S3:範本鏡像不受退出版本擋,綁在「鏡像 PR 是整份覆寫」這個事實上(M37:不是綁在 delivery 名字上)──
+// 純函式:鏡像 workflow 裡把 $MIRROR 複製到範本 checkout 的那一行是 rsync --delete,而且只排除 .git/ —— 範本手上是哪一版都會被整份蓋掉。
+export function mirrorOverwritesWholeTree(workflowText) {
+  const line = String(workflowText).split('\n').find((text) => /^\s*rsync\b.*"\$MIRROR\/"\s+"\$target\/"\s*$/.test(text))
+  if (!line || !/\s--delete(\s|$)/.test(line)) return false
+  const excludes = [...line.matchAll(/--exclude=(\S+)/g)].map((match) => match[1])
+  return excludes.every((value) => value === '.git/')
+}
+
+test('BL-533 C S3: the template-mirror exemption holds only while the mirror overwrites the whole template (rsync --delete)', () => {
+  const mirror = readFileSync(new URL('../../.github/workflows/mirror-to-published-template.yml', import.meta.url), 'utf8')
+  assert.equal(mirrorOverwritesWholeTree(mirror), true, '現行鏡像 workflow:rsync --delete 整份覆寫')
+  const line = mirror.split('\n').find((text) => /^\s*rsync\b/.test(text))
+  // 兩面:拿掉 --delete / 多排除一個目錄 / 不是同一行 → 不成立
+  assert.equal(mirrorOverwritesWholeTree(mirror.replace(line, line.replace(' --delete', ''))), false, '沒有 --delete:範本留著舊檔 → 不是整份覆寫')
+  assert.equal(mirrorOverwritesWholeTree(mirror.replace(line, line.replace('--exclude=.git/', '--exclude=.git/ --exclude=scripts/'))), false, '多排除一個目錄 → 不是整份覆寫')
+  assert.equal(mirrorOverwritesWholeTree(''), false, '讀不到那一行 → 不成立')
+  // 放行的 delivery 就是那支 workflow 鏡像的 repository(release-workflow.json 的範本 consumer = workflow clone 的 repo)
+  const workflow = JSON.parse(readFileSync(new URL('../../infra/governance/release-workflow.json', import.meta.url), 'utf8'))
+  const mirrored = workflow.automation.consumers.filter((target) => target.delivery === 'release-published-pr').map((target) => target.repository)
+  assert.equal(mirrored.length, 1, '只有一個範本鏡像 consumer')
+  assert.ok(mirror.includes(`https://github.com/${mirrored[0]}.git`), `鏡像 workflow clone 的是 ${mirrored[0]}`)
+  const source = readFileSync(new URL('../tools/release-orchestrator.mjs', import.meta.url), 'utf8')
+  assert.match(source, /export function withdrawnInstalledRelease\(installed, delivery\) \{\n\s+return delivery === 'release-published-pr' \? null : withdrawnRelease\(installed\)\n\}/, '放行條件只有 release-published-pr')
+  // C S6:這支函式上方只有一段說明(不再疊著「consumer-owned 該收哪一版」那段)
+  const head = source.slice(0, source.indexOf('export function withdrawnInstalledRelease('))
+  const doc = head.slice(head.lastIndexOf('/**'))
+  assert.ok(!/\*\/\s*$/.test(head.slice(0, head.lastIndexOf('/**'))), 'withdrawnInstalledRelease 上方不得疊兩段說明(C S6)')
+  assert.match(doc, /consumer 手上那一版擋不擋它的升級/)
 })
 
 test('next version is the one the release step-5 dispatcher would send (same function)', () => {

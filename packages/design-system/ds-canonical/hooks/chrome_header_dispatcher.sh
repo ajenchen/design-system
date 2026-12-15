@@ -43,6 +43,13 @@ if ! printf '%s' "$INPUT" | jq -e '
   exit 70
 fi
 
+# 預篩(BL-506)= 4 支 helper 各自 scope-filter 的聯集:.tsx(primary-header / tabsSlot / handcraft 三支)、
+# .css 與 token-registry.json(tab-lg = chrome-header 那一支,另含舊入口 src/globals.css)。其餘路徑 4 支本來都安靜退出,
+# 在這裡先退;CI 重播(governance-check)照同一行預篩,不為它們起子行程(2.36MB 的待辦正本那一格曾在機器忙時逾時)。
+FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path')
+# @replay-path-suffixes: .tsx .css token-registry.json
+case "$FILE_PATH" in *.tsx|*.css|*token-registry.json) ;; *) exit 0 ;; esac
+
 LIB_DIR="$(dirname "$0")/lib"
 
 WORST=0

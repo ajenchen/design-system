@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { load as loadYaml } from 'js-yaml'
@@ -12,7 +12,7 @@ import { REBAKE_REQUEST_PATH, parseRebakeRequest } from '../../../scripts/gates/
 import { APPROVALS_PATH } from '../../../scripts/gates/static/visual-approved-baselines.mjs'
 import { PINNED as CJK_FONT, decide as cjkFontDecide, fcListHasFamily, verifyDeb } from '../../../scripts/gates/static/ci-install-cjk-font.mjs'
 import { CJK_EM_RANGE, expectedCjkFamily, judgeCjkFont } from '../../../scripts/lib/cjk-font-probe.mjs'
-import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, browserJobsToScope, scopeCondition, selectableJobs } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
+import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, browserJobsToScope, commandLines, scopeCondition, scriptsOfCommand, selectableJobs } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
 import { managedScriptPathsOnDisk } from '../../../scripts/lib/script-placement.mjs'
 import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, expectedCiJobNames, fullSuiteNameExpression } from '../../../scripts/lib/ci-full-suite.mjs'
 import { MODE_IDS as REGISTRY_INSTALL_MODES, ROUNDS as REGISTRY_INSTALL_ROUNDS } from '../../../scripts/lib/registry-install-verification.mjs'
@@ -650,13 +650,16 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 2026-11-14 起也收「新增的同等級 job」:配對對象是同一種工作量的既有 job(verify-browser-doc-headings ↔ verify-browser-sweeps,都是全 story 掃描),
   // 準備步驟與上限跟它一樣。
   // 2026-12-14(BL-499):準備步驟的終點從 build-storybook 改成「還原共用建置」那一步(簽出 / Node / 安裝 / 下載 / 還原;建置改在 build-browser-artifact 做一次)。
+  // 2026-12-15(0.1.0-beta.167 ciaccel):簽出深度依「這個 job 跑的程式讀不讀 git 歷史」逐 job 定(下方「簽出深度」測試判),
+  // 拆出來的 job 與原 job 可以不同 —— 比對前拿掉 fetch-depth 那一行與註解行(註解不是環境),其餘照舊逐字比。
+  const withoutCheckoutDepth = (text) => text.split('\n').filter((line) => !/^\s*#/.test(line) && !/^\s*fetch-depth:/.test(line)).join('\n')
   const setupSteps = (id) => {
     const block = jobBlock(id)
     const from = block.indexOf('    steps:\n')
     const marker = `        run: ${BROWSER_BUILD_RESTORE_RUN}\n`
     const to = block.indexOf(marker, from)
     assert.ok(from >= 0 && to > from, `${id} 找不到準備步驟`)
-    return block.slice(from, to + marker.length)
+    return withoutCheckoutDepth(block.slice(from, to + marker.length))
   }
   for (const [child, parent] of [
     ['verify-browser-control-groups', 'verify-browser-datatable-perception'],
@@ -692,7 +695,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     const marker = '        run: npm run --silent setup:dependencies\n'
     const to = block.indexOf(marker, from)
     assert.ok(from >= 0 && to > from, `${id} 找不到安裝步驟`)
-    return block.slice(from, to + marker.length)
+    return withoutCheckoutDepth(block.slice(from, to + marker.length))
   }
   for (const [child, parent] of SOURCE_HARNESS_JOBS) {
     const commands = jobBlock(child).split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
@@ -1055,7 +1058,7 @@ test('Pages deployment binds and reads back the exact Storybook source', () => {
 // (4) BL-280(2026-12-06):「讀 → 判」整條接在**照真實工具行為做的**假 gh / 假 curl 上跑(那個值是誰算的一起測,M37)。
 //     舊的假 gh 不管輸出裡有沒有 ESC 都照吐,所以舊寫法 `gh api …/logs` 在這裡一直綠、在 CI 上從 2026-11-30 起 54 次全紅。
 //     現在的假 gh 照 run 47617050129 的原話拒絕輸出含 ESC 的內容;對照組:舊寫法在同一個假 gh 下紅、訊息逐字相同。
-test('CI instrument-fail rerun:只在 PR 的第 1 次嘗試、每個失敗步驟都印 INSTRUMENT-FAIL 時重跑一次,權限封閉、不跑 PR 的程式', () => {
+test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每個失敗步驟都印 INSTRUMENT-FAIL 時重跑一次,權限封閉、不跑 PR 的程式', () => {
   const source = readWorkflow('ci-instrument-rerun.yml')
   const workflow = parseWorkflowSemantics(source)
   const raw = loadYaml(source)
@@ -1071,6 +1074,7 @@ test('CI instrument-fail rerun:只在 PR 的第 1 次嘗試、每個失敗步驟
   assert.equal(rerun.if, "needs.decide.outputs.rerun == 'true'")
   for (const condition of [
     "github.event.workflow_run.event == 'pull_request'",
+    "(github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')",
     "github.event.workflow_run.conclusion == 'failure'",
     'github.event.workflow_run.run_attempt == 1',
     "github.event.workflow_run.path == '.github/workflows/ci.yml'",
@@ -1078,7 +1082,12 @@ test('CI instrument-fail rerun:只在 PR 的第 1 次嘗試、每個失敗步驟
   for (const [id, job] of Object.entries(workflow.jobs)) {
     assert.ok(job.steps.every(step => step.uses === null), `${id}:不得用任何 action(包含 checkout)—— 不碰 PR 的程式`)
   }
-  assert.doesNotMatch(source, /\bsecrets\.|actions\/checkout|head_sha|head_branch|pull_requests/, '不讀 secret、不簽出、不把 PR 控制的欄位帶進來')
+  // BL-528:head_branch 只准出現在 decide 的 if、跟字面 'main' 比一次(main push 那一輪;GitHub 運算式求值,不進 shell);註解行不算
+  const codeLines = source.split('\n').filter(line => !/^\s*#/.test(line)).join('\n')
+  const mainBranchClause = "github.event.workflow_run.head_branch == 'main'"
+  assert.equal(codeLines.split(mainBranchClause).length - 1, 1, 'head_branch 只准在 decide 的 if 跟字面 main 比一次')
+  assert.ok(decide.if.includes(mainBranchClause), 'head_branch 那一次要在 decide 的 if 裡')
+  assert.doesNotMatch(codeLines.replace(mainBranchClause, ''), /\bsecrets\.|actions\/checkout|head_sha|head_branch|pull_requests/, '不讀 secret、不簽出、不把 PR 控制的欄位帶進來')
   // fan-in 名稱 = ci.yml `verify` 的 name = required check context(三處同一個字串);decide 只在 job 層宣告一次,「讀」「判」共用
   const ci = parseWorkflowSemantics(readWorkflow('ci.yml'))
   const desired = JSON.parse(readFileSync(resolve(ROOT, 'infra/governance/desired/github.json'), 'utf8'))
@@ -1277,6 +1286,38 @@ test('CI instrument-fail rerun:只在 PR 的第 1 次嘗試、每個失敗步驟
     assert.notEqual(noList.status, 0)
     assert.match(noList.stderr, /沒有 job 清單/)
 
+    // ── (3b) BL-528:protected main 的 push 那一輪也收 —— 觸發條件(decide 的 if,照 GitHub 語意求值)× 同一個「判」──
+    // 錨:0.1.0-beta.164 合併後 main CI 一格「共用安裝驗證(http-closed, fresh)」儀器失效擋住發布,要人手重跑(run 49376821584)。
+    // 造幾輪:main push 只有儀器失效的紅 → 重跑;有真紅 → 不重跑;第 2 次嘗試 → decide 不跑。PR 照舊;別的分支 push、別的事件、別的 workflow 不收
+    const decideRuns = (ifText, workflowRun) => Boolean(evaluateExpression(`\${{ ${ifText} }}`, { github: { event: { workflow_run: workflowRun } } }))
+    const ciRunOf = (over = {}) => ({ event: 'push', head_branch: 'main', path: '.github/workflows/ci.yml', conclusion: 'failure', run_attempt: 1, ...over })
+    const registryGate = 'node scripts/gates/static/registry-install-verification.mjs --mode=http-closed --round=fresh'
+    const mainJobs = [ok(1, 'Verify static(tsc + tests + build)'), job(2, 'failure', 'Verify registry install(http-closed, fresh)'), fanInFail]
+    const mainInstrumentLogs = { 2: logOf(step(registryGate, ['✗ INSTRUMENT-FAIL anonymous-401 的鏡像紀錄沒有那個 401 —— 這次沒量到,不是產品裁決'], 2)) }
+    const mainRealRedLogs = { 2: logOf(step(registryGate, ['✗ http-closed / fresh:裝到的是 0.1.0-beta.163,應為 0.1.0-beta.164'], 1)) }
+    const mainRerun = (ifText, workflowRun, logs) => decideRuns(ifText, workflowRun) && verdict(judge(mainJobs, logs)) === 'rerun=true'
+    for (const [label, workflowRun, logs, expected] of [
+      ['main push、只有儀器失效的紅', ciRunOf(), mainInstrumentLogs, true],
+      ['main push、有真紅', ciRunOf(), mainRealRedLogs, false],
+      ['main push、第 2 次嘗試', ciRunOf({ run_attempt: 2 }), mainInstrumentLogs, false],
+      ['main push、path 帶 @ref', ciRunOf({ path: '.github/workflows/ci.yml@refs/heads/main' }), mainInstrumentLogs, true],
+      ['PR、只有儀器失效的紅(照舊)', ciRunOf({ event: 'pull_request', head_branch: 'feature/x' }), mainInstrumentLogs, true],
+      ['PR、第 2 次嘗試(照舊)', ciRunOf({ event: 'pull_request', head_branch: 'feature/x', run_attempt: 2 }), mainInstrumentLogs, false],
+      ['別的分支 push', ciRunOf({ head_branch: 'release/x' }), mainInstrumentLogs, false],
+      ['workflow_dispatch', ciRunOf({ event: 'workflow_dispatch' }), mainInstrumentLogs, false],
+      ['main push、綠', ciRunOf({ conclusion: 'success' }), mainInstrumentLogs, false],
+      ['main push、被取消', ciRunOf({ conclusion: 'cancelled' }), mainInstrumentLogs, false],
+      ['main push、別的 workflow', ciRunOf({ path: '.github/workflows/release.yml' }), mainInstrumentLogs, false],
+    ]) assert.equal(mainRerun(decide.if, workflowRun, logs), expected, `BL-528 ${label}:應${expected ? '' : '不'}重跑`)
+    // 對照組:拿掉 main push 那一段(BL-528 修前),main 那一輪只有儀器失效的紅也不收 —— 證明是那一段在起作用
+    const pushClause = " || (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')"
+    assert.ok(decide.if.includes(pushClause), '對照組失效:decide 的 if 裡找不到 main push 那一段(改寫了?這條要跟著改)')
+    assert.equal(mainRerun(decide.if.replace(pushClause, ''), ciRunOf(), mainInstrumentLogs), false, '對照組:沒有 main push 那一段時,main 的儀器失效不會自動重跑')
+    // 對照組:拿掉「第 1 次嘗試」那一段,第 2 次嘗試也會被收 —— 證明防無限重跑靠的是它
+    const attemptClause = ' && github.event.workflow_run.run_attempt == 1'
+    assert.ok(decide.if.includes(attemptClause), '對照組失效:decide 的 if 裡找不到 run_attempt == 1')
+    assert.equal(mainRerun(decide.if.replace(attemptClause, ''), ciRunOf({ run_attempt: 2 }), mainInstrumentLogs), true, '對照組:沒有 run_attempt == 1 時第 2 次嘗試也會再重跑')
+
     // ── (4) 「讀 → 判」整條,接在照真實行為做的假 gh / 假 curl 上(M37:那個值是誰算的一起測)──
     // 假工具本身的對照組:假 gh 對帶色碼的日誌照 runner 的 gh 拒絕(訊息與 run 47617050129 逐字相同),帶旗標才吐;
     // 舊寫法(BL-280 的那一行)在這個假 gh 下紅 —— 舊的假 gh 不會,所以舊測試一直綠
@@ -1366,8 +1407,8 @@ function stepBlock(source, name) {
 }
 
 /**
- * GitHub Actions 運算式的最小求值器(只收這支 workflow 用到的子集:字串字面、context 路徑、== / !=、&& / ||、!、括號、
- * format()、cancelled())。&& / || 回傳運算元本身(GitHub 語意),不是布林。用來驗「運算式在各種事件下算出什麼」這個性質,
+ * GitHub Actions 運算式的最小求值器(只收這支 workflow 用到的子集:字串與整數字面、context 路徑、== / !=、&& / ||、!、括號、
+ * format()、cancelled()、startsWith())。&& / || 回傳運算元本身(GitHub 語意),不是布林。用來驗「運算式在各種事件下算出什麼」這個性質,
  * 而不是只比字串 —— 2026-10-14 的教訓:字串照抄進測試,錯的性質(dispatch 全擠一組)也跟著被斷言成對的。
  */
 function evaluateExpression(text, context) {
@@ -1378,7 +1419,7 @@ function evaluateExpression(text, context) {
   }
   const body = trimmed.replace(/^\$\{\{\s*/, '').replace(/\s*\}\}$/, '')
   const tokens = []
-  const lexer = /\s*(?:('(?:[^']|'')*')|(\|\||&&|==|!=|[(),!])|([A-Za-z_][A-Za-z0-9_-]*(?:\.[A-Za-z_][A-Za-z0-9_-]*)*))/y
+  const lexer = /\s*(?:('(?:[^']|'')*')|(\|\||&&|==|!=|[(),!])|([A-Za-z_][A-Za-z0-9_-]*(?:\.[A-Za-z_][A-Za-z0-9_-]*)*)|(\d+))/y
   let at = 0
   while (at < body.length) {
     lexer.lastIndex = at
@@ -1388,6 +1429,7 @@ function evaluateExpression(text, context) {
     if (match[1]) tokens.push({ type: 'str', value: match[1].slice(1, -1).replace(/''/g, "'") })
     else if (match[2]) tokens.push({ type: 'op', value: match[2] })
     else if (match[3]) tokens.push({ type: 'id', value: match[3] })
+    else if (match[4]) tokens.push({ type: 'num', value: Number(match[4]) })
     if (/^\s*$/.test(body.slice(at))) break
   }
   let index = 0
@@ -1397,7 +1439,7 @@ function evaluateExpression(text, context) {
   const lookup = (path) => path.split('.').reduce((value, key) => (value == null ? undefined : value[key]), context)
   const primary = () => {
     const token = take()
-    if (token.type === 'str') return token.value
+    if (token.type === 'str' || token.type === 'num') return token.value
     if (token.value === '!') return !truthy(primary())
     if (token.value === '(') { const value = or(); take(')'); return value }
     if (token.type === 'id' && peek()?.value === '(') {
@@ -1407,6 +1449,8 @@ function evaluateExpression(text, context) {
       take(')')
       if (token.value === 'format') return args[0].replace(/\{(\d+)\}/g, (_, n) => String(args[Number(n) + 1] ?? ''))
       if (token.value === 'cancelled') return Boolean(context.cancelled)
+      // GitHub 的 startsWith 不分大小寫(BL-528 求值 ci-instrument-rerun 的 decide.if)
+      if (token.value === 'startsWith') return String(args[0] ?? '').toLowerCase().startsWith(String(args[1] ?? '').toLowerCase())
       throw new Error(`未支援的函式 ${token.value}`)
     }
     if (token.type === 'id') return lookup(token.value) ?? ''
@@ -2302,4 +2346,183 @@ test('BL-340 選項 B:Full suite 必過檢查 —— 名字依 mode 分流、alw
   }
   assert.deepEqual(tooLong, [], `job 名超過 ${GITHUB_JOB_NAME_MAX_BYTES} bytes`)
   assert.deepEqual(notExpanded, [], '展不開的 job 名(名字有 matrix 以外的運算式)要另想辦法量長度')
+})
+
+// ── 簽出深度(0.1.0-beta.167 ciaccel,BL-NEW-1 的 (b)「每格重複準備」:只准加速、不准降級)──
+// 完整歷史的簽出每格 p50 17 秒、淺簽出 5 秒(main run 49452203349 / PR 全套 run 49481062699 的 jobs API)。
+// 判準是「這個 job 跑的程式讀不讀 git 歷史」,不是 job 名字:job 的每一行指令(含準備步驟)→ 執行到的腳本 → 相對 import 與
+// spawn / exec 寫出的 scripts/ 路徑(靜態走訪)→ 原始碼裡呼叫 git 且帶歷史子指令 / 歷史 ref 的行;加上這個 job 自己的指令行與
+// 步驟 env 讀 PR base / 前一個 head 的。淺簽出的 job 偵測到 = 紅(除非列在 SHALLOW_UNREACHED 且條件機械驗過);
+// 完整歷史的 job 偵測不到也寫不出理由 = 紅(多拿的歷史就是每格多花的 12 秒)。
+// 這支測試把「淺簽出的 job 跑到讀歷史的程式」擋在合併前(不必等那支閘在 CI 才發現拿不到歷史),也擋住反方向的浪費。
+const HISTORY_GIT_CALL = /spawnSync\(\s*['"]git['"]|execFileSync\(\s*['"]git['"]|spawn\(\s*['"]git['"]|execSync\(\s*[`'"]git\s|\bgit\s*\(\s*[[`'"]|\bgitRun\(|\brunGit\(|\brun\(\s*['"]git['"]|(?:^|[\s;&|(`$"])git\s+(?:-C\s+\S+\s+)?[a-z]/
+const HISTORY_GIT_ARG = /['"`\s](?:log|merge-base|rev-list|describe|blame|shortlog|for-each-ref|archive|fetch|merge-tree)['"`\s]|--tags\b|--is-ancestor|refs\/tags|refs\/remotes|origin\/|HEAD~|HEAD\^(?!\{)|\.\.\.?HEAD\b|worktree['"`,\s]+add/
+const HISTORY_REF_LITERAL = /['"`]origin\/main['"`]/
+const HISTORY_EVENT_BASE = /github\.event\.pull_request\.base\.sha|github\.event\.before/
+const historyText = new Map()
+const repoText = (file) => {
+  if (!historyText.has(file)) {
+    const abs = join(ROOT, file)
+    historyText.set(file, existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs, 'utf8') : null)
+  }
+  return historyText.get(file)
+}
+function programClosure(file, seen) {
+  if (seen.has(file)) return seen
+  const text = repoText(file)
+  if (text === null) return seen
+  seen.add(file)
+  if (!/\.(?:mjs|cjs|js|sh)$/.test(file)) return seen
+  for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)) programClosure(relative(ROOT, resolve(dirname(join(ROOT, file)), m[1])), seen)
+  for (const line of text.split('\n')) {
+    if (/^\s*(?:\/\/|\*|#)/.test(line) || !/spawn|exec|fork|\bnode\b|\bbash\b|process\.execPath/.test(line)) continue
+    for (const m of line.matchAll(/['"`]((?:\.\/)?scripts\/[\w./-]+\.(?:mjs|cjs|js|sh))['"`]/g)) programClosure(m[1].replace(/^\.\//, ''), seen)
+  }
+  return seen
+}
+const historyHitsCache = new Map()
+const historyHitsOf = (file) => {
+  if (!historyHitsCache.has(file)) {
+    const text = /\.(?:mjs|cjs|js|sh)$/.test(file) ? repoText(file) : null
+    historyHitsCache.set(file, (text ?? '').split('\n').flatMap((line, i) => (!/^\s*(?:\/\/|\*|#)/.test(line)
+      && ((HISTORY_GIT_CALL.test(line) && HISTORY_GIT_ARG.test(` ${line} `)) || HISTORY_REF_LITERAL.test(line)) ? [`${file}:${i + 1}`] : [])))
+  }
+  return historyHitsCache.get(file)
+}
+const lineClosureCache = new Map()
+/** 一個 job 讀 git 歷史的證據:[{ file | null, where }](file = null 是 ci.yml 這個 job 自己的指令行 / env) */
+function historyReadsOfJob(job) {
+  const out = []
+  for (const step of job?.steps ?? []) {
+    for (const line of commandLines(step.run)) {
+      if ((/(?:^|[\s;&|(`$"])git\s/.test(line) && HISTORY_GIT_ARG.test(` ${line} `)) || /origin\/main/.test(line)) out.push({ file: null, where: `指令行 ${line.split('\n')[0].slice(0, 80)}` })
+      if (!lineClosureCache.has(line)) {
+        const seen = new Set()
+        for (const f of scriptsOfCommand(line).files) programClosure(f, seen)
+        lineClosureCache.set(line, [...seen])
+      }
+      for (const f of lineClosureCache.get(line)) for (const where of historyHitsOf(f)) out.push({ file: f, where })
+    }
+    for (const [key, value] of Object.entries(step.env ?? {})) if (HISTORY_EVENT_BASE.test(String(value))) out.push({ file: null, where: `步驟「${step.name}」env ${key} 讀 PR base / 前一個 head` })
+  }
+  return out
+}
+/** 只看簽預設那棵樹的 job(簽別的 ref / repo / 子目錄的,深度是它自己的事);回 'full' | 'shallow' | null */
+const checkoutDepthOf = (job) => {
+  const checkouts = (job?.steps ?? []).filter((s) => /^actions\/checkout@/.test(String(s.uses ?? '')))
+  if (!checkouts.length || checkouts.some((s) => s.with?.ref || s.with?.repository || s.with?.path)) return null
+  const depths = checkouts.map((s) => s.with?.['fetch-depth'] ?? 1)
+  return depths.every((d) => d === 0) ? 'full' : depths.every((d) => d === 1) ? 'shallow' : 'mixed'
+}
+// 淺簽出的 job 裡偵測到、但那條路這個 job 走不到的 —— 每一筆都有機械條件(condition(job) 回 null = 成立,否則回理由),條件不成立就照紅
+const SHALLOW_UNREACHED = {
+  'verify-browser-datatable-dpr2': {
+    'scripts/gates/browser/data-table-fast-scroll.mjs': (job) => (job.steps ?? []).flatMap((s) => commandLines(s.run)).some((l) => /data-table-fast-scroll\.mjs/.test(l) && /--ref\b/.test(l))
+      ? '這個 job 有一行 data-table-fast-scroll 帶 --ref(比值模式會 git diff origin/main...HEAD)' : null,
+  },
+  'verify-browser-layout': {
+    'scripts/gates/static/token-creation-invariant.mjs': () => {
+      const importers = ['scripts/tests/test-density-subtree-token-parity.mjs']
+      const bad = importers.filter((f) => !/^import \{ DS_ROOT, REGISTRY_PATH \} from '\.\.\/gates\/static\/token-creation-invariant\.mjs'$/m.test(repoText(f) ?? ''))
+      return bad.length ? `${bad.join(', ')} 不再只 import token-creation-invariant 的常數(讀 main 的主程式在 isDirectRun 之後)` : null
+    },
+  },
+  verify: { 'scripts/gates/static/ci-steps-for-changes.mjs': (job) => (job.steps ?? []).flatMap((s) => commandLines(s.run)).some((l) => /ci-steps-for-changes\.mjs/.test(l) && !/ --fan-in$/.test(l)) ? 'ci-steps-for-changes 不只跑 --fan-in(判定只讀 toJSON(needs))' : null },
+  'full-suite': { 'scripts/gates/static/ci-steps-for-changes.mjs': (job) => (job.steps ?? []).flatMap((s) => commandLines(s.run)).some((l) => /ci-steps-for-changes\.mjs/.test(l) && !/ --full-suite$/.test(l)) ? 'ci-steps-for-changes 不只跑 --full-suite(判定只讀 toJSON(needs))' : null },
+}
+// 完整歷史、但靜態走訪看不到讀歷史的那一行的 job:寫理由,並機械驗理由裡點名的檔真的讀歷史
+const FULL_HISTORY_UNSEEN = {
+  'hooks-linux': {
+    reason: 'npm run hooks:test 經 run-all.sh 以 $SCRIPT_DIR 拼路徑跑每支 hook,靜態走訪走不到;hook 讀 git log / origin/main',
+    files: ['packages/design-system/ds-canonical/hooks/session_start_governance_check.sh', 'packages/design-system/ds-canonical/hooks/stop_passive_logging.sh'],
+  },
+}
+function checkoutDepthProblems(doc) {
+  const problems = []
+  for (const [id, job] of Object.entries(doc?.jobs ?? {})) {
+    const depth = checkoutDepthOf(job)
+    if (depth === null) continue
+    if (depth === 'mixed') { problems.push(`${id}:同一個 job 的簽出深度不一致`); continue }
+    const reads = historyReadsOfJob(job)
+    if (depth === 'shallow') {
+      const allow = SHALLOW_UNREACHED[id] ?? {}
+      const blocking = reads.filter((r) => !(r.file && Object.hasOwn(allow, r.file)))
+      if (blocking.length) problems.push(`${id}:淺簽出,但跑的程式讀 git 歷史(${blocking.slice(0, 3).map((r) => r.where).join(';')})—— 要嘛改回 fetch-depth: 0 並寫理由,要嘛證明那條路走不到`)
+      for (const [file, condition] of Object.entries(allow)) {
+        if (!reads.some((r) => r.file === file)) { problems.push(`${id}:SHALLOW_UNREACHED 列了 ${file},但這個 job 已偵測不到它讀歷史 —— 刪掉這筆(過期的豁免會讓下一次真的讀歷史靜默通過)`); continue }
+        const broken = condition(job)
+        if (broken) problems.push(`${id}:${file} 列為走不到,但 ${broken}`)
+      }
+    } else if (!reads.length) {
+      const unseen = FULL_HISTORY_UNSEEN[id]
+      if (!unseen) problems.push(`${id}:fetch-depth: 0,但跑的程式偵測不到讀 git 歷史、也沒寫理由 —— 改淺簽出(每格省約 12 秒)或在 FULL_HISTORY_UNSEEN 寫理由`)
+      else for (const f of unseen.files) if (!/git[^\n]{0,40}\blog\b|origin\/main/.test(repoText(f) ?? '')) problems.push(`${id}:理由點名的 ${f} 不(再)讀 git 歷史`)
+    }
+  }
+  return problems
+}
+
+test('簽出深度:淺簽出的 job 跑的程式不讀 git 歷史;完整歷史的 job 寫得出要它的理由(兩面)', () => {
+  const raw = loadYaml(readWorkflow('ci.yml'))
+  assert.deepEqual(checkoutDepthProblems(raw), [])
+  // 現況的量:淺簽出的瀏覽器 job 至少 25 個(這一版改的 28 個 + build-browser-artifact);完整歷史的每一個都偵測得到或寫了理由
+  const shallow = Object.keys(raw.jobs).filter((id) => checkoutDepthOf(raw.jobs[id]) === 'shallow')
+  assert.ok(shallow.includes(BROWSER_BUILD_JOB) && shallow.filter((id) => raw.jobs[id].env?.GOVERNANCE_BROWSER_REQUIRED === '1').length >= 25, `淺簽出的瀏覽器 job 只有 ${shallow.length} 個`)
+  for (const id of ['ci-scope', 'verify-static', 'verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-baseline', 'verify-browser-field-dialog-steps', 'verify-browser-film', 'verify-browser-layout-edges', 'hooks-ci-replay', 'governance-control-plane', 'verify-nightly-harness-for-changes', 'container-closed-git']) {
+    assert.equal(checkoutDepthOf(raw.jobs[id]), 'full', `${id} 要完整歷史`)
+    assert.ok(historyReadsOfJob(raw.jobs[id]).length > 0, `${id}:偵測器要看得到它讀歷史的那一行(對照組)`)
+  }
+  const clone = () => JSON.parse(JSON.stringify(raw))
+  const steps = (doc, id) => doc.jobs[id].steps
+  const named = (problems, id) => problems.some((p) => p.startsWith(`${id}:`))
+  // 弄壞 1:淺簽出的 job 加一支讀歷史的閘(layout-body-edges 算 HEAD 與 origin/main 的分岔點)→ 指名紅
+  let doc = clone(); steps(doc, 'verify-browser-sweeps').push({ name: 'x', run: 'node scripts/gates/browser/layout-body-edges-invariant.mjs' })
+  assert.ok(named(checkoutDepthProblems(doc), 'verify-browser-sweeps'), '淺簽出的 job 跑讀歷史的閘必須紅')
+  // 弄壞 2:淺簽出的 job 指令行自己讀歷史 → 紅
+  doc = clone(); steps(doc, 'verify-browser-a11y').push({ name: 'x', run: 'git merge-base HEAD origin/main' })
+  assert.ok(named(checkoutDepthProblems(doc), 'verify-browser-a11y'), '淺簽出的 job 指令行讀歷史必須紅')
+  // 弄壞 3:淺簽出的 job 步驟 env 讀 PR base → 紅
+  doc = clone(); steps(doc, 'verify-browser-overlay').push({ name: 'x', run: 'echo', env: { BASE: '${{ github.event.pull_request.base.sha || github.event.before }}' } })
+  assert.ok(named(checkoutDepthProblems(doc), 'verify-browser-overlay'), '淺簽出的 job 讀 PR base 必須紅')
+  // 弄壞 4:不讀歷史的 job 改回完整歷史 → 紅(反方向的浪費)
+  doc = clone(); steps(doc, 'verify-browser-cursor').find((s) => /^actions\/checkout@/.test(s.uses ?? '')).with['fetch-depth'] = 0
+  assert.ok(named(checkoutDepthProblems(doc), 'verify-browser-cursor'), '不讀歷史卻 fetch-depth: 0 必須紅')
+  // 弄壞 5:列為走不到的條件不再成立(dpr2 加一行 --ref 比值)→ 紅
+  doc = clone(); steps(doc, 'verify-browser-datatable-dpr2').push({ name: 'x', run: 'node scripts/gates/browser/data-table-fast-scroll.mjs --mode=gesture --ref=main --ref-storybook=tmp/ref' })
+  assert.ok(named(checkoutDepthProblems(doc), 'verify-browser-datatable-dpr2'), '走不到的條件不成立必須紅')
+  // 弄壞 7:豁免過期(dpr2 不再跑 data-table-fast-scroll)→ 紅
+  doc = clone(); doc.jobs['verify-browser-datatable-dpr2'].steps = steps(doc, 'verify-browser-datatable-dpr2').filter((s) => !/data-table-fast-scroll/.test(s.run ?? ''))
+  assert.ok(checkoutDepthProblems(doc).some((p) => p.startsWith('verify-browser-datatable-dpr2:SHALLOW_UNREACHED')), '過期的豁免必須紅')
+  // 弄壞 6:讀歷史的 job 改淺簽出 → 紅
+  doc = clone(); steps(doc, 'verify-browser-layout-edges').find((s) => /^actions\/checkout@/.test(s.uses ?? '')).with['fetch-depth'] = 1
+  assert.ok(named(checkoutDepthProblems(doc), 'verify-browser-layout-edges'), '讀歷史的 job 改淺簽出必須紅')
+})
+
+// ── Playwright 瀏覽器不快取(0.1.0-beta.167 ciaccel,全盤稽核 S11)──
+// Playwright 官方 CI 文件(https://playwright.dev/docs/ci「Caching browsers」)寫明不建議快取瀏覽器執行檔:還原快取的時間跟下載差不多,
+// Linux 的系統依賴也快取不了;官方範例(https://playwright.dev/docs/ci-intro)只有 playwright install、沒有快取步驟。
+// 實測上限:main run 49452203349 / PR run 49481062699 每輪約 40 格「Install Chromium(+ 字型)」p50 11–12 秒(含字型),
+// 快取最多省這一段,還要付還原與存檔,並佔 repo 10 GB 快取額度(GitHub 依最後存取時間淘汰,https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching)。
+// 判「不值得」:每一格照官方做法直接 playwright install,不准對 ms-playwright 加 actions/cache。
+function playwrightCacheProblems(doc) {
+  const problems = []
+  for (const [id, job] of Object.entries(doc.jobs)) {
+    for (const step of job.steps ?? []) {
+      if (!/^actions\/cache(\/restore|\/save)?@/.test(String(step.uses ?? ''))) continue
+      if (/ms-playwright|PLAYWRIGHT_BROWSERS_PATH/.test(JSON.stringify(step.with ?? {}))) problems.push(`${id}:「${step.name ?? step.uses}」快取了 Playwright 瀏覽器(官方不建議,見本段)`)
+    }
+  }
+  return problems
+}
+
+test('Playwright 瀏覽器不快取:任何 job 都不得對 ms-playwright 用 actions/cache(兩面)', () => {
+  const raw = loadYaml(readWorkflow('ci.yml'))
+  assert.deepEqual(playwrightCacheProblems(raw), [])
+  const installs = Object.values(raw.jobs).filter((j) => (j.steps ?? []).some((s) => /playwright install chromium/.test(s.run ?? ''))).length
+  assert.ok(installs >= 30, `量具拿得到資料:裝 Chromium 的 job 只有 ${installs} 個`)
+  // 弄壞:在一個裝 Chromium 的 job 加回快取 → 指名紅
+  const doc = JSON.parse(JSON.stringify(raw))
+  const steps = doc.jobs['verify-browser-a11y'].steps
+  steps.splice(steps.findIndex((s) => /playwright install chromium/.test(s.run ?? '')), 0, { name: 'Restore Playwright browsers cache', uses: 'actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830', with: { path: '~/.cache/ms-playwright', key: 'k' } })
+  assert.ok(playwrightCacheProblems(doc).some((p) => p.startsWith('verify-browser-a11y:')))
 })

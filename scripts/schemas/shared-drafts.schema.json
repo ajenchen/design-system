@@ -95,18 +95,19 @@
             }
           }
         },
-        "timings": {
-          "description": "0.1.0-beta.167:逐步實跑秒數(只記真的跑了的;key = <job 名> › <步驟名>,同一步拆成幾筆時本包的那筆用這一步的鍵)。合回點由 agent-token-readback --record --receipts 記進合回點帳本,是 check-placement 的本機實測來源。舊收據沒有這一欄。",
+        "stepSeconds": {
+          "description": "0.1.0-beta.167 起的收據才有:每一步本機實跑幾秒(只記 OK / FAIL;SKIP 與沒量到不列)。job = ci.yml 的 job 鍵、step = ci.yml 的步驟名;同一步拆成幾筆時,跨包那幾行記 part「cross」、hook 測試全套記 part「full」,其餘(整步、本包那幾行、只跑幾支 hook 測試)不帶 part。唯一的逐步秒數欄:合回點紀錄(scripts/tools/agent-token-readback.mjs --record --receipts)記進那一筆的 ciCost.local,check-placement 取它判本機 / GitHub、localVsCiSteps 拿它對 CI 同一步。舊收據沒有這一欄 = 本機秒數量不到。",
           "type": "array",
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["step", "key", "status", "seconds"],
+            "required": ["job", "step", "seconds", "status"],
             "properties": {
+              "job": { "type": "string", "minLength": 1 },
               "step": { "type": "string", "minLength": 1 },
-              "key": { "type": "string", "minLength": 1 },
-              "status": { "enum": ["OK", "FAIL"] },
-              "seconds": { "type": "number", "minimum": 0 }
+              "part": { "enum": ["cross", "full"] },
+              "seconds": { "type": "number", "minimum": 0 },
+              "status": { "enum": ["OK", "FAIL"] }
             }
           }
         },
@@ -142,6 +143,7 @@
         "droppedReason": { "type": "string", "minLength": 1 },
         "quoteCoverage": { "type": "array", "minItems": 1, "description": "整張取代(句子用 node scripts/generators/backlog.mjs --scaffold 取逐字)" },
         "decisions": { "type": "array", "minItems": 1, "description": "判定紀錄整張取代(governance/backlog/README.md 第 12 條:每筆點名該項每一則 source;形狀照 infra/governance/schemas/backlog.schema.json 的 decision)" },
+        "goalLink": { "type": "object", "minProperties": 1, "description": "整個取代(BL-533:重判 none);形狀照 infra/governance/schemas/backlog.schema.json 的 goalLink —— { block, component } 對到 governance/backlog/goal-coverage.json,或 { none: <理由> },套用後由正本同一套判定驗" },
         "evidenceAdd": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
         "sourceAdd": {
           "type": "array",

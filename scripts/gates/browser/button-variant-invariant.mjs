@@ -78,6 +78,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { foreignModulesInMetafile, repoScratchDir } from '../../lib/repo-scratch.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const ROOT = join(REPO, 'packages/design-system/src')
@@ -260,12 +261,12 @@ function linkPlacementFindings(mod, label) {
   return out
 }
 async function linkPlacementMutantProblems() {
-  const { mkdtempSync, writeFileSync, rmSync, existsSync } = await import('node:fs')
-  const { tmpdir } = await import('node:os')
+  const { writeFileSync, rmSync, existsSync } = await import('node:fs')
   const { pathToFileURL } = await import('node:url')
   const source = readFileSync(LINK_PLACEMENT_PATH, 'utf8')
   const problems = []
-  const dir = mkdtempSync(join(tmpdir(), 'button-variant-r6-'))
+  // 暫存放 repo 的 tmp/ 底下(scripts/lib/repo-scratch.mjs;放 os.tmpdir() 會讀到暫存目錄上層剛好有的 node_modules)
+  const dir = repoScratchDir('button-variant-r6-', { root: REPO })
   if (!dir || !existsSync(dir)) return ['R6 暫存資料夾建立失敗']
   try {
     for (const [index, [name, find, replace]] of LINK_PLACEMENT_MUTANTS.entries()) {
@@ -353,20 +354,24 @@ function judgeTextLinkRender(out) {
 }
 async function renderTextLinks() {
   const { spawnSync } = await import('node:child_process')
-  const { mkdtempSync, writeFileSync, rmSync, existsSync } = await import('node:fs')
-  const { tmpdir } = await import('node:os')
+  const { writeFileSync, rmSync, existsSync } = await import('node:fs')
   const ESBUILD = join(REPO, 'node_modules', '.bin', 'esbuild')
   if (!existsSync(ESBUILD)) throw new Error(`R7 找不到 esbuild:${ESBUILD}(先 npm install)`)
-  const dir = mkdtempSync(join(tmpdir(), 'button-text-link-'))
+  const dir = repoScratchDir('button-text-link-', { root: REPO })
   if (!dir || !existsSync(dir)) throw new Error('R7 mkdtemp 失敗(回空)')
   try {
     const src = join(dir, 'probe.tsx')
     const bundle = join(dir, 'probe.cjs')
+    const meta = join(dir, 'meta.json')
     writeFileSync(src, RENDER_PROBE)
-    // 探針檔在暫存目錄(repo 外),裸模組要靠 NODE_PATH 指回 repo 的 node_modules(同 rating-field-size-invariant.mjs)
+    // 探針放在 repo 的 tmp/ 底下:esbuild 從探針所在資料夾往上找裸模組,放 os.tmpdir() 會先讀到暫存目錄上層剛好有的 node_modules
+    //(0.1.0-beta.167 實例:上層一份別的 react → 兩份 React、Invalid hook call;scripts/lib/repo-scratch.mjs)
     const env = { ...process.env, NODE_PATH: join(REPO, 'node_modules'), NODE_ENV: 'development' }
-    const build = spawnSync(ESBUILD, [src, '--bundle', '--platform=node', '--format=cjs', '--jsx=automatic', `--tsconfig=${join(REPO, 'tsconfig.app.json')}`, '--loader:.css=empty', '--log-level=warning', '--define:process.env.NODE_ENV="development"', `--outfile=${bundle}`], { cwd: REPO, encoding: 'utf8', env })
+    const build = spawnSync(ESBUILD, [src, '--bundle', '--platform=node', '--format=cjs', '--jsx=automatic', `--tsconfig=${join(REPO, 'tsconfig.app.json')}`, '--loader:.css=empty', '--log-level=warning', '--define:process.env.NODE_ENV="development"', `--metafile=${meta}`, `--outfile=${bundle}`], { cwd: REPO, encoding: 'utf8', env })
     if (build.status !== 0) throw new Error(`R7 esbuild 打包失敗:\n${build.stderr}`)
+    // 前提檢查(共用的那一份;scripts/lib/repo-scratch.mjs):打包進去的 node_modules 檔都要是 repo 那一份,借到 repo 上層的 = 儀器失效
+    const foreign = foreignModulesInMetafile(meta, { cwd: REPO, root: REPO })
+    if (foreign.length) throw new Error(`R7 前提不成立(儀器失效):探針打包進 repo 以外的 node_modules 檔 ${foreign.length} 個(例 ${foreign.slice(0, 3).join('、')})—— 不是 repo 那一份依賴`)
     const run = spawnSync(process.execPath, [bundle], { cwd: REPO, encoding: 'utf8', env })
     if (run.status !== 0) throw new Error(`R7 探針執行失敗:\n${run.stderr}`)
     const json = run.stdout.trim()
@@ -562,20 +567,23 @@ function linkPlacementDevSelftest() {
 /** esbuild 把夾具打包成瀏覽器格式(mode = development / production);回 JS 字串 */
 async function buildLinkPlacementFixture(mode) {
   const { spawnSync } = await import('node:child_process')
-  const { mkdtempSync, writeFileSync, readFileSync: readFile, rmSync, existsSync } = await import('node:fs')
-  const { tmpdir } = await import('node:os')
+  const { writeFileSync, readFileSync: readFile, rmSync, existsSync } = await import('node:fs')
   const ESBUILD = join(REPO, 'node_modules', '.bin', 'esbuild')
   if (!existsSync(ESBUILD)) throw new Error(`R9 找不到 esbuild:${ESBUILD}(先 npm install)`)
-  const dir = mkdtempSync(join(tmpdir(), 'button-link-placement-'))
+  const dir = repoScratchDir('button-link-placement-', { root: REPO })
   if (!dir || !existsSync(dir)) throw new Error('R9 mkdtemp 失敗(回空)')
   try {
     const src = join(dir, 'fixture.tsx')
     const out = join(dir, 'fixture.js')
+    const meta = join(dir, 'meta.json')
     writeFileSync(src, LINK_PLACEMENT_FIXTURE)
-    // 夾具在暫存目錄(repo 外),裸模組靠 NODE_PATH 指回 repo 的 node_modules(同 R7);--charset=utf8:esbuild 預設把中文跳脫成 \uXXXX,不加就找不到提醒字句(2026-12-11 實測,開發那一份也是 0)
+    // 夾具在 repo 的 tmp/ 底下(同 R7);--charset=utf8:esbuild 預設把中文跳脫成 \uXXXX,不加就找不到提醒字句(2026-12-11 實測,開發那一份也是 0)
     const env = { ...process.env, NODE_PATH: join(REPO, 'node_modules') }
-    const build = spawnSync(ESBUILD, [src, '--bundle', '--platform=browser', '--format=iife', '--jsx=automatic', `--tsconfig=${join(REPO, 'tsconfig.app.json')}`, '--loader:.css=empty', '--log-level=warning', '--charset=utf8', `--define:process.env.NODE_ENV="${mode}"`, `--define:R9_MODE="${mode}"`, `--outfile=${out}`], { cwd: REPO, encoding: 'utf8', env })
+    const build = spawnSync(ESBUILD, [src, '--bundle', '--platform=browser', '--format=iife', '--jsx=automatic', `--tsconfig=${join(REPO, 'tsconfig.app.json')}`, '--loader:.css=empty', '--log-level=warning', '--charset=utf8', `--define:process.env.NODE_ENV="${mode}"`, `--define:R9_MODE="${mode}"`, `--metafile=${meta}`, `--outfile=${out}`], { cwd: REPO, encoding: 'utf8', env })
     if (build.status !== 0) throw new Error(`R9 esbuild 打包(${mode})失敗:\n${build.stderr}`)
+    // 前提檢查(共用的那一份;scripts/lib/repo-scratch.mjs):打包進去的 node_modules 檔都要是 repo 那一份,借到 repo 上層的 = 儀器失效
+    const foreign = foreignModulesInMetafile(meta, { cwd: REPO, root: REPO })
+    if (foreign.length) throw new Error(`R9 前提不成立(儀器失效):探針打包進 repo 以外的 node_modules 檔 ${foreign.length} 個(例 ${foreign.slice(0, 3).join('、')})—— 不是 repo 那一份依賴`)
     const js = readFile(out, 'utf8')
     if (!js) throw new Error(`R9 打包(${mode})是空的(儀器失效)`)
     return js

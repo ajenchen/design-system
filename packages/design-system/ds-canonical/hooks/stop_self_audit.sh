@@ -5,9 +5,10 @@
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「**git / npm / node / sh 指令一律不交給 user 跑**」 sha:85332b8248b2
 # @implements AGENTS.md#每次任務前的 6 條 mindset 「**不得用問 user 代替工程判斷**」 sha:bf5d58ccf74c
 # @implements packages/design-system/ds-canonical/rules/self-verify.md#4 階段強制 「Claim-verify table:每「已修」「已驗」對應具體 command」 sha:14c45b3ed998
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「**Proactive exhaustive scan**:canonical migration 完成前禁止只改「直覺相關」元件」 sha:98bf2a1b195f
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「**Proactive exhaustive scan**:canonical migration 完成前禁止只改「直覺相關」元件」 sha:4b340ec1b3f7
 # @implements-reviewed 2026-12-08: M10 這版在第 3 維後加了「每版做一次並留紀錄」一句(每版一次目標覆蓋核對,機械面是防線健康的目標缺口行,由 BL-341 G2 落地);本檔宣告實作的那一句沒變,判定不用改
 # @implements-reviewed 2026-12-14: M10「掃描不得截斷」這版加「rg 必加 `--no-ignore`」並把同一子規則的說法縮短(意思不變,開場固定載入不變大;BL-495);本檔宣告實作的那一句沒變,判定不用改
+# @implements-reviewed 2026-12-15: M10「掃描不得截斷」那一句把「rg 必加 `--no-ignore`」改成「rg 必加 `-uu`」(rg 預設也不讀 .claude / .agents / .codex 等隱藏目錄,盤讀者會漏;BL-535),只換旗標、要求沒變;本檔宣告實作的那一句沒變,判定不用改
 # @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板」 sha:899ed713ee1e
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M13 「當 user 就同一視覺 / 行為主題第 2 次問 / 糾正,AI 必 invoke 截圖 verify」 sha:0bdeb2e485e5
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M31 「(2)兩方各自驗證 deterministic gates + applicable runtime/visual evidence，不可只一方 verify」 sha:93d0c754eb00

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements infra/governance/release-workflow.json#steps.id=readback 「npm-exact-version-fresh-consumer」 sha:adbe21f60090
+ * @implements infra/governance/release-workflow.json#steps.id=readback 「npm-exact-version-fresh-consumer」 sha:df23858d45ae
+ * @implements-reviewed 2026-12-15: readback 的完成條件加了「session-project-folder-synced」(BL-542 第 1 點;執行面 release-orchestrator.mjs sessionFolderSyncPlan / syncSessionFolder);本檔實作的那一條沒變,判定不用改
  * scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs — 設計系統這一側的全新消費端檢查:打包候選、發布後讀回(BL-220 → 0.1.0-beta.164 BL-514 / BL-516)
  *
  * 0.1.0-beta.164 起,「經各種 registry 形狀建全新專案、跑它自己的 CI 步驟、升級」全部住在共用安裝驗證(產品與設計系統同一支):
@@ -225,8 +226,9 @@ export function classifyNpmFetchFailure(output, targets = []) {
 
 /**
  * `npm view <pkg> dist-tags --json` 的輸出 → 最新發布的那一版:發布通道 latest / beta 兩個 tag 裡版號較新的那個
- *(scripts/tools/release-npm-lib.mjs planReleaseChannelPromotion 只准這兩個通道;預發布版走 beta,所以 latest 可能停在很舊的版號 ——
- * 2026-12-04 實測 latest=0.1.0-beta.96、beta=0.1.0-beta.159)。只接受 exact 版號;兩個都沒有 = null。
+ *(發布只准這兩個通道,哪一版掛哪個由 scripts/tools/release-npm-lib.mjs releaseNpmDistTag 決定。兩個都看、取較新的:
+ * 0.1.0-beta.167 之前試用版只掛 beta,latest 停在很舊的版號(2026-12-04 實測 latest=0.1.0-beta.96、beta=0.1.0-beta.159);
+ * BL-508 起沒有正式版之前試用版改掛 latest,beta 由發布後另移、可能沒跟上)。只接受 exact 版號;兩個都沒有 = null。
  */
 export function newestFromDistTags(json) {
   let tags

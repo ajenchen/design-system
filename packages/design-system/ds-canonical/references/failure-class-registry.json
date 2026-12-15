@@ -707,7 +707,7 @@
     "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:202847d1006e",
     "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改",
-    "@implements-reviewed 2026-12-13: AGENTS.md「失敗記憶索引」工具靜默陷阱那一格這版加了 zsh 第四種形狀「變數名 `path` 蓋掉 PATH」(0.1.0-beta.163,user 交代;詳情住 historical-bugs.md,格子裡只留形狀、不另寫解法,開場檔字數上限);本處引文那一句字沒變、意思沒變,判定不用改"
+    "@implements-reviewed 2026-12-13: AGENTS.md「失敗記憶索引」工具靜默陷阱那一格這版加了 zsh 第四種形狀「變數名 `path` 蓋掉 PATH」(0.1.0-beta.162 收尾實測、0.1.0-beta.163 開工時寫進 AGENTS.md(5cbf2f25),user 交代;詳情住 historical-bugs.md,格子裡只留形狀、不另寫解法,開場檔字數上限);本處引文那一句字沒變、意思沒變,判定不用改"
    ]
   },
   {
@@ -720,7 +720,7 @@
     "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:202847d1006e",
     "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改",
-    "@implements-reviewed 2026-12-13: AGENTS.md「失敗記憶索引」工具靜默陷阱那一格這版加了 zsh 第四種形狀「變數名 `path` 蓋掉 PATH」(0.1.0-beta.163,user 交代;詳情住 historical-bugs.md,格子裡只留形狀、不另寫解法,開場檔字數上限);本處引文那一句字沒變、意思沒變,判定不用改"
+    "@implements-reviewed 2026-12-13: AGENTS.md「失敗記憶索引」工具靜默陷阱那一格這版加了 zsh 第四種形狀「變數名 `path` 蓋掉 PATH」(0.1.0-beta.162 收尾實測、0.1.0-beta.163 開工時寫進 AGENTS.md(5cbf2f25),user 交代;詳情住 historical-bugs.md,格子裡只留形狀、不另寫解法,開場檔字數上限);本處引文那一句字沒變、意思沒變,判定不用改"
    ]
   },
   {
@@ -2205,91 +2205,103 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "56d3e3e5573d",
+   "sha": "7245a4d4c3a8",
    "quote": "批次收尾要 user 拍板 / 檢視時,做一份全新 artifact(新路徑 = 新網址),不在舊確認頁或總覽頁追加。",
    "reason": "AI 仍要做:發布時開新的 artifact(新網址);產生器只寫本機檔,發布路的 hook 不判是不是新網址"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "56d3e3e5573d",
+   "sha": "7245a4d4c3a8",
    "quote": "真的需要 user 決策的題目(附原話、選項、前後圖;先過 memory 同檔 Sub-rule 6 四道篩)",
    "reason": "AI 仍要做:決策題由待辦正本出、產生器放原話;選項、前後圖、四道篩由 AI 在決策題的說明區塊(ai-note)寫"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "56d3e3e5573d",
+   "sha": "7245a4d4c3a8",
    "quote": "user 的判讀照四類分(選定 / 有條件同意 / 提問要回答 / 未回應),只有「提問要回答」「未回應」與新產生的真取捨進新頁。",
    "reason": "AI 仍要做:把 user 的回覆登記進待辦正本時分類(決策頁只從正本出題);產生器不判 user 的回覆屬哪一類"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "56d3e3e5573d",
+   "sha": "7245a4d4c3a8",
+   "quote": "user 問「某一版有哪些要確認 / 決策」時只轉述目標是那一版的題目,別版的、沒標版本的不列;每題先寫出它改的規格(產生器印的「它改的規格」),寫不出的 AI 自查、不轉述。依據:user 2026-12-15「我要你給我當版的內容你他媽就給我當版的內容不要給我其他版的」「我他媽沒有說成品頁只能放當版的內容」(待辦正本 BL-540 source[2])。",
+   "reason": "AI 仍要做:在對話裡回答 user「某一版有哪些要確認」時(不經產生器)照目標版本篩;產生器只管頁面與 CLI 輸出(決策題逐題印目標版本與「它改的規格」,寫不出的印「AI 自查」),回覆文字沒有寫入前的掛點"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "7245a4d4c3a8",
+   "quote": "DS repo 專用:逐題的目標版本與「它改的規格」由產生器 user-review-page.mjs 印出,「目標 版號」是 DS 待辦正本的標題寫法;使用端(產品 repo)沒有這支產生器,由 AI 逐題標目標版本(`governance/backlog/items.json` 那一列寫了哪一版就標哪一版,沒寫 = 沒標目標版本)、自己寫出它改的規格(規格的 檔:行,或範例畫面的變化),轉述時同樣只列目標是那一版的題目。",
+   "reason": "AI 仍要做(使用端):產品 repo 沒有 user-review-page.mjs,決策頁每一題的目標版本與「它改的規格」由使用端 AI 在每一題那一區寫、轉述時照版本篩;DS repo 這一側由 user-review-page.mjs 印(decisionVersion / printTable),本句的使用端那一半沒有機器擋"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "7245a4d4c3a8",
    "quote": "純文字改動、說明頁(非範例)版寬 / 間距小調整:不截圖、不產對照圖,只做規格一致性檢查(描述跟規格與其他頁沒有矛盾);文字的意思變了 → 改列決策題。",
    "reason": "AI 仍要做:在帳本 reviewPage 寫 docs-only / text-only(機器驗得過才不上頁);規格一致性檢查與「意思變了改列決策題」由 AI 做"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "56d3e3e5573d",
+   "sha": "7245a4d4c3a8",
    "quote": "每一項帶脈絡(在哪一頁、為什麼改、改前改後各是什麼)",
    "reason": "AI 仍要做:產生器放「在哪 / 為什麼改」欄(帳本字),改前改後與脈絡是否完整由 AI 在每一項的說明區塊(ai-note)寫"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "56d3e3e5573d",
+   "sha": "7245a4d4c3a8",
    "quote": "(【AI 推導】,查無 user 原話,出處見 memory 同條;例「間距量到 12 = 規則 tight 12」)",
    "reason": "出處註記與例子:AI 在說明區塊(ai-note)寫量到的數字對規則時照這個例子寫"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "56d3e3e5573d",
+   "sha": "7245a4d4c3a8",
    "quote": "(完整清單留在交接資料夾或前一份頁)",
    "reason": "AI 仍要做:沒放進頁的完整清單由 AI 留在交接資料夾或前一份頁,產生器不寫"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "56d3e3e5573d",
+   "sha": "7245a4d4c3a8",
    "quote": "基準圖審核頁:只放這次 PR 裡元件、範例或規格有變的那幾張,裁出變了的那一塊並附依據(哪次決策 / 哪條規格);",
    "reason": "AI 仍要做:基準圖審核頁的裁切與依據由 AI 在審核頁說明區塊寫;產生器只算候選(見同段基準圖候選那句)"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "56d3e3e5573d",
+   "sha": "7245a4d4c3a8",
    "quote": "(證不出只來自該決定的照舊放進來);「這次改了什麼」用同一台機器拍 main 與 PR 頭比對,不用審核包的舊基準圖。",
    "reason": "AI 仍要做:同機拍 main 與 PR 頭比對由 AI 照做;本句沒有程式宣告實作"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "56d3e3e5573d",
+   "sha": "7245a4d4c3a8",
    "quote": "Storybook 說明文字、規格頁間距、舊基準圖落後、",
    "reason": "AI 仍要做:這幾類差異由 AI 逐張自查(與同句「字型邊緣差異」同一件事)"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "56d3e3e5573d",
+   "sha": "7245a4d4c3a8",
    "quote": "頁上寫明「回『可以改』時一起換」,同一句「可以改」涵蓋整批。",
    "reason": "AI 仍要做:在頁上的說明區塊(ai-note)寫明「回『可以改』時一起換」"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "56d3e3e5573d",
+   "sha": "7245a4d4c3a8",
    "quote": "這些圖本機同機比對、不等 CI:合回點建置完就拍、就給 user,CI 同時在背景跑;修 CI 動到畫面才補那幾張重看。",
    "reason": "AI 仍要做:協調者的工作順序(何時拍、何時給 user),產生器不管時機"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "56d3e3e5573d",
+   "sha": "7245a4d4c3a8",
    "quote": "依據:user 2026-12-07「而且檢視頁還沒有RWD,然後有按照ds規範言簡意賅具體中文且沒有術語的人話確保人類可以容易理解看得懂嗎？」(待辦正本 BL-328 evidence[0])。",
    "reason": "出處註記(user 原話),本句沒有另外的要求;AI 改本段時照原話核對"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "56d3e3e5573d",
+   "sha": "7245a4d4c3a8",
    "quote": "照 DS 規範寫言簡意賅、具體的中文人話",
    "reason": "AI 仍要做:機器只擋術語與識別碼(packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs jargonProblems),寫得精簡、具體由 AI 在說明區塊(ai-note)做;產生器寫死的字改的時候照這句改"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "56d3e3e5573d",
+   "sha": "7245a4d4c3a8",
    "quote": "讓人一看就懂",
    "reason": "AI 仍要做:看不看得懂機器判不出,AI 在說明區塊(ai-note)寫完自己讀一遍"
   },
@@ -2657,6 +2669,10 @@
   "scripts/data/hook-ci-replay-baseline.json#texts": {
    "kind": "record",
    "why": "cells 每格的原文(檔頭寫明只給人讀),跟著 cells 增減"
+  },
+  "scripts/data/hook-latency-baseline.json#groups": {
+   "kind": "record",
+   "why": "BL-526:hook 延遲的比較基準(各群組 p50 / p90 與 BL-498 量測出處),是一次量測的紀錄,不是只准縮的名單;重切基準時整組換成新量測的數字並附新出處(讀者 scripts/lib/defense-health.mjs hookLatencyReading)"
   },
   "scripts/data/hover-own-pair-baseline.json#entries": {
    "kind": "shrink-only",

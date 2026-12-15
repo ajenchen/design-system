@@ -5,7 +5,7 @@
 
 一次工作拆成兩包(或兩步)以上、分給不同代理實作,或要合回同一條分支時。單一小改動照 `rules/self-verify.md` 自驗即可。
 
-流程與工具都住在 repo;某一批工作的交接資料夾只放那一批的狀態與指向本檔,不另寫流程規則、不另放流程工具、不另列待辦(只住 `governance/backlog/`)。
+流程與工具都住在 repo;某一批工作的交接資料夾只放那一批的狀態與指向本檔,不另寫流程規則、不另放流程工具、不另列待辦(只住 `governance/backlog/`);版本計畫只住待辦項 `orderReason` 的「排 <版號>」(DS repo 專用;使用端照 `../templates/consumer-governance.md`「Backlog and handoff」),交接檔只引編號。
 
 選做法前先問:會不會新增讀憑證的程式、改安全掃描放行清單或權限設定?會 → 先找不跨監督邊界的做法,真沒有才走,動手前一次講清要 user 授權的範圍。
 
@@ -20,7 +20,7 @@
 3. **必修只限四種**:規格必做項漏做或做錯 / 會讓 CI 紅 / 內容不實 / 改壞既有東西。
 4. **有必修**:修一次 → 再驗一次(只看修正、只跑修正改到的檢查)。之後只有價值閘才再修:user 看得到的錯、CI 紅、user 要求。
 5. **規格內列的項目一律要做**。第 3 點的必修限制只管審查新冒出的發現,不是刪減規格的理由。
-6. **非必修發現**寫進追蹤,並標明價值閘判定(修或不修、依據哪一條)。這是價值閘的判定結果,不是把該做的事往後推;必修不得延後。
+6. **非必修發現**以合回草稿交件,並標明價值閘判定(修或不修、依據哪一條);報告標「記追蹤」的每條寫草稿裡的編號(`merge-point.mjs --check-draft --report` 逐行對)。DS repo 專用;使用端記進待辦一列。這是價值閘的判定結果,不是把該做的事往後推;必修不得延後。
 7. 不另建流程工具(`scripts/gates/static/ci-steps-for-changes.mjs`、`scripts/gates/static/merge-point.mjs` 除外)、不另加審查輪數。
 8. 改到範例(`*.stories.tsx`)時,第 1 點實作與第 2 點規格核對都照 `rules/story-rules.md`「範例最高準則」與「Technical probe visibility」核對:只服務自動量測的 story 標 `test-only`,不做成給讀者看的範例。
 
@@ -90,4 +90,5 @@ v17:本機一包完整收據 4525.1 秒,依改動選 job 的 CI 一輪 19.2 分;
 | v13 | 2026-12-08 | 合回點工具收進 repo;第 7 點例外 | `governance/planning/2026-12-08-work-process-evidence-v13.md` |
 | v14 | 2026-12-09 | 合回點:草稿 PR 依改動選 job;合併前全套 | `governance/planning/2026-12-09-work-process-evidence-v14.md` |
 | v15 | 2026-12-11 | 目標覆蓋核對逐塊比組成欄 | `governance/planning/2026-12-11-work-process-evidence-v15.md` |
+| v16 | 2026-12-15 | 非必修發現進草稿;版本計畫只住正本 | `governance/planning/2026-12-15-work-process-evidence-v16.md` |
 | v17 | 2026-12-15 | 本機檢查先判有無 CI、照實測分工、量不到列沒量到、使用端 5 項;派工前查手寫檔交集 | `governance/planning/2026-12-15-work-process-evidence-v17.md` |

@@ -83,7 +83,7 @@ repo 公開、帳號是個人 Pro,標準機器不收費。同時上限(docs.gith
 
 work-process.md 每個 session 開場都載入(`scripts/gates/static/check-agents-bootstrap.mjs` A6)。v17 第一版開場 81,458 → 81,595 bytes(+137)。第二版「本機檢查」整段改寫:先判有無 CI、分工照實測、量不到列沒量到、使用端 5 項、DS repo 專用標記(全段 7 處)、還原 v5 的 axe 那一句(第一版刪掉,全盤稽核判 G2 違);收據那一條留著「只跑改到的檔在 CI 對應的檢查(`ci-steps-for-changes.mjs` 列)」—— cisteps 包草稿與 ci-steps-for-changes.mjs 的引文錨在這一句;「分工」一條另寫一次合一包時不另交收據(第 12 節);work-process.md 9,702 → 11,706 bytes,開場 81,595 → 83,599 bytes(+2,004);合進整合分支(BL-496 先把 AGENTS.md 發版段搬走,開場 78,940)後實量 81,081 bytes(+2,141 = work-process.md 對 main 的 9,565 → 11,706)。先縮過一次(拿掉收據那一條「每個合回點重判」的重述、依據那一行只留兩個數字,−113)。
 
-**開場固定載入上限 = 81081 bytes**:v17 第二版本機檢查整段與版本紀錄一列加上、合進 BL-496 之後實量,照 A6 慣例釘回實量、不留空位。
+**開場固定載入上限 = 81560 bytes**:v17 第二版本機檢查整段與版本紀錄一列加上、合進 BL-496 之後實量 81,081;再合進整合分支 70e9ccac(govdocs v16 +476 bytes:work-process.md 11,706 → 12,182;meta-patterns.md +3)後實量 81,560,照 A6 慣例釘回實量、不留空位。
 
 ## 9. 量不到 ≠ 紅(全盤稽核 C2)
 

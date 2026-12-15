@@ -13,6 +13,7 @@
 //   紅: 任一支出貨 hook 拿掉宣告 / 宣告少一個或多一個副檔名(條件不動)/ 兩行宣告 / 縮排 / python 沒用常數 → 解析器丟錯,本測試指名該檔紅;
 //       manifest 的 pathSuffixes 與原始碼不同 → 紅;任一支 hook 對宣告外的副檔名 exit 非 0 或有輸出 → 指名該 hook 紅;
 //       量具對照組:宣告前就輸出的假 hook 必須被量具判紅,否則本測試紅
+//   紅(續): 出貨檢查器的 replayPathSuffixPattern 與 lib 的 SUFFIX_PATTERN 字串或旗標不同 → 指名該檔紅
 //   綠: 現行 16 支出貨重播 hook 全過;對照組拿掉那一行輸出後量具轉綠(量具不是一律紅);純本機子行程、只寫隔離暫存目錄,重複跑結果相同
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
@@ -20,6 +21,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  SUFFIX_PATTERN,
   bashReplayPathGate,
   parseReplayPathScope,
   pythonReplayPathConstant,
@@ -46,6 +48,24 @@ const throws = (fn) => {
 // ── 1a. 判定表(合成原始碼)──────────────────────────────────────────────
 const bash = (lines) => ['#!/bin/bash', 'FILE=$(jq -r .x)', ...lines, 'echo body'].join('\n')
 const python = (lines) => ['#!/usr/bin/env python3', ...lines, 'def f(p):', '    return p.endswith(REPLAY_PATH_SUFFIXES)'].join('\n')
+// 0. 路徑結尾規則只有一條:出貨的檢查器(獨立、不 import repo 腳本)手抄的 replayPathSuffixPattern 必須與 lib 的 SUFFIX_PATTERN 字串、旗標相等
+//    (全盤稽核 P8 / S16)。量具兩面:抄錯一個字元的副本要被判不同。
+const copiedSuffixPattern = (text) => text.match(/^const replayPathSuffixPattern = \/(.+)\/([a-z]*)$/m)
+const suffixPatternDrift = (text, label) => {
+  const m = copiedSuffixPattern(text)
+  if (!m) return `${label}:找不到 const replayPathSuffixPattern = /…/`
+  return m[1] === SUFFIX_PATTERN.source && m[2] === SUFFIX_PATTERN.flags ? null : `${label}:/${m[1]}/${m[2]} ≠ lib /${SUFFIX_PATTERN.source}/${SUFFIX_PATTERN.flags}`
+}
+for (const rel of ['scripts/governance-check.mjs', 'packages/design-system/ds-canonical/fork/consumer/governance-check.mjs']) {
+  const drift = suffixPatternDrift(readFileSync(join(ROOT, rel), 'utf8'), rel)
+  expect(drift === null, drift ?? rel)
+}
+{
+  const text = readFileSync(join(ROOT, 'scripts/governance-check.mjs'), 'utf8')
+  expect(suffixPatternDrift(text.replace('const replayPathSuffixPattern = /^[A-Za-z0-9_-]*', 'const replayPathSuffixPattern = /^[A-Za-z0-9_]*'), 'mutant') !== null, '量具:副本少一個字元要判不同')
+  expect(suffixPatternDrift(text.replace(/^const replayPathSuffixPattern = .*$/m, ''), 'mutant') !== null, '量具:副本不見了要判不同')
+}
+
 expect(bashReplayPathGate('FILE', ['.ts', '.tsx']) === 'case "$FILE" in *.ts|*.tsx) ;; *) exit 0 ;; esac', 'bash gate text')
 expect(pythonReplayPathConstant(['.ts', '.tsx']) === 'REPLAY_PATH_SUFFIXES = (".ts", ".tsx")', 'python constant text')
 expect(pythonReplayPathConstant(['.ts']) === 'REPLAY_PATH_SUFFIXES = (".ts",)', 'python one-element tuple keeps the comma')
@@ -53,6 +73,9 @@ const okBash = parseReplayPathScope(bash(['# @replay-path-suffixes: .ts .tsx', '
 expect(JSON.stringify(okBash) === JSON.stringify({ suffixes: ['.ts', '.tsx'], variable: 'FILE' }), 'bash happy path')
 const okPython = parseReplayPathScope(python(['# @replay-path-suffixes: .ts .tsx', 'REPLAY_PATH_SUFFIXES = (".ts", ".tsx")']), { file: 'ok.py', kind: 'python' })
 expect(JSON.stringify(okPython.suffixes) === '[".ts",".tsx"]', 'python happy path')
+// 檔名結尾 + 副檔名(BL-506:hook 只看某一個 .json 檔,寫 .json 會把每個 .json 都拉進來)
+const okStem = parseReplayPathScope(bash(['# @replay-path-suffixes: .tsx token-registry.json', 'case "$FILE" in *.tsx|*token-registry.json) ;; *) exit 0 ;; esac']), { file: 'stem.sh', kind: 'bash' })
+expect(JSON.stringify(okStem.suffixes) === '[".tsx","token-registry.json"]', 'bash happy path:檔名結尾 + 副檔名')
 const mustThrow = [
   ['沒有宣告', bash(['case "$FILE" in *.ts) ;; *) exit 0 ;; esac']), 'bash'],
   ['兩行宣告', bash(['# @replay-path-suffixes: .ts', 'case "$FILE" in *.ts) ;; *) exit 0 ;; esac', '# @replay-path-suffixes: .ts', 'case "$FILE" in *.ts) ;; *) exit 0 ;; esac']), 'bash'],
@@ -63,6 +86,8 @@ const mustThrow = [
   ['條件不是 exit 0', bash(['# @replay-path-suffixes: .ts', 'case "$FILE" in *.ts) ;; *) exit 2 ;; esac']), 'bash'],
   ['宣告縮排(不在頂層)', bash(['  # @replay-path-suffixes: .ts', 'case "$FILE" in *.ts) ;; *) exit 0 ;; esac']), 'bash'],
   ['副檔名不帶點', bash(['# @replay-path-suffixes: tsx', 'case "$FILE" in *tsx) ;; *) exit 0 ;; esac']), 'bash'],
+  ['檔名結尾沒有副檔名', bash(['# @replay-path-suffixes: token-registry', 'case "$FILE" in *token-registry) ;; *) exit 0 ;; esac']), 'bash'],
+  ['帶資料夾(不是路徑結尾)', bash(['# @replay-path-suffixes: tokens/token-registry.json', 'case "$FILE" in *tokens/token-registry.json) ;; *) exit 0 ;; esac']), 'bash'],
   ['萬用字元', bash(['# @replay-path-suffixes: .*', 'case "$FILE" in *.*) ;; *) exit 0 ;; esac']), 'bash'],
   ['重複', bash(['# @replay-path-suffixes: .ts .ts', 'case "$FILE" in *.ts|*.ts) ;; *) exit 0 ;; esac']), 'bash'],
   ['空宣告', bash(['# @replay-path-suffixes:', 'case "$FILE" in ) ;; *) exit 0 ;; esac']), 'bash'],
@@ -78,6 +103,8 @@ expect(replayPathInScope('apps/a/src/A.stories.tsx', ['.stories.tsx']), 'in scop
 expect(!replayPathInScope('apps/a/src/A.tsx', ['.stories.tsx']), 'out of scope: plain tsx vs stories')
 expect(!replayPathInScope('apps/a/src/a.ts', ['.tsx']), 'out of scope: ts vs tsx')
 expect(replayPathInScope('docs/a.spec.md', ['.md']), 'in scope: spec.md by .md')
+expect(replayPathInScope('packages/design-system/src/tokens/token-registry.json', ['token-registry.json']), 'in scope: 檔名結尾')
+expect(!replayPathInScope('governance/backlog/items.json', ['.tsx', '.css', 'token-registry.json']), 'out of scope: 別的 .json(BL-506)')
 
 // ── 1b + 2. 每一支真的出貨重播 hook:manifest 一致 + 突變表 ──────────────────
 const manifest = JSON.parse(readFileSync(join(FORK, 'manifest.json'), 'utf8'))

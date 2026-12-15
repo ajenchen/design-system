@@ -69,7 +69,7 @@
  *                                                               uses: 簽出的資料夾)SKIP;每個 SKIP 寫理由、進收據的 skippedSteps(沒驗 ≠ 過)。不帶 --package = 完整收據:其餘全部跑。
  *                                                               --package(0.1.0-beta.167):每一筆照 scripts/lib/check-placement.mjs 判本機 / GitHub —— 輸入是合回點帳本的實測(--ledger=<檔> 換一份預覽)、
  *                                                               要不要瀏覽器、會不會跨包(lineCross / plan 的整步理由 / hook 全套);判 GitHub 的記成 SKIP「交 PR CI(--package)」。帳本沒有
- *                                                               可讀回的 CI → 全部本機(= 完整檢查)。收據的 timings 逐步記秒數(下一個合回點的本機實測)、placement 記分工依據
+ *                                                               可讀回的 CI → 全部本機(= 完整檢查)。收據的 stepSeconds 逐步記秒數(唯一一欄;下一個合回點的本機實測)、placement 記分工依據
  *                                                               環境前提(ENV_PREREQS;probeLocalEnvironment 探一次、envPrereqNeeds 逐支腳本判):這台機器缺某步需要的前提
  *                                                              (stderr 被系統憑證訊息污染 / node_modules 是捷徑 / 缺 lock 對得上的 Playwright headless shell)→ 沒量到(UNMEASURED;有 CI 由 CI 判);前提成立照跑
  *                                                               hook 測試(BL-527;work-process.md「本機檢查」;selectHookSuites):ci.yml 的 npm run hooks:test(全套)本機改成只跑引用改到的檔的那幾支
@@ -297,12 +297,14 @@ function readAt(ref, path) {
  * ci.yml / package.json 本身改了什麼(比 base 與 head 兩版):回 { changedLines:Set<job\0指令>, changedJobs:Set<job>, changedAliases:Set, pkgGlobal:bool }
  * ci.yml 逐行指令比:那個 job 舊版任何一步都沒有的指令行 = 新的 / 改了(只搬到別一步、拆格加 if 的不算);job 的執行環境(env / runs-on / container / services)
  * 改了 = 整個 job;matrix 改了 = 那個 job 裡帶 matrix 變數的指令行($SHARD / ${{ matrix.* }} / 步驟 env 引 matrix 的)。
+ * uses: 步驟(簽出深度、瀏覽器快取、setup-node 等)只改了 with 的,本機計畫不列 —— 本機副本永遠是完整歷史、瀏覽器照本機的裝,
+ * 重跑量不到 CI 那邊的差別;CI 那邊由 workflowChanges(整個 job 定義比)選到那個 job 去跑(兩面:test-ci-steps-for-changes「只動 uses: 步驟」)。
  */
-export function selfChanges(files, { from, to, yaml }) {
+export function selfChanges(files, { from, to, yaml, read = readAt }) {
   const out = { changedLines: new Set(), changedJobs: new Set(), changedAliases: new Set(), pkgGlobal: false }
   if (files.includes(CI_WORKFLOW)) {
     const parse = (s) => { try { return s ? yaml.parse(s) : null } catch { return null } }
-    const a = parse(readAt(from, CI_WORKFLOW))?.jobs ?? {}, b = parse(readAt(to, CI_WORKFLOW))?.jobs ?? {}
+    const a = parse(read(from, CI_WORKFLOW))?.jobs ?? {}, b = parse(read(to, CI_WORKFLOW))?.jobs ?? {}
     const linesOf = (job) => (job?.steps ?? []).flatMap((s) => commandLines(s.run))
     const envOf = (job) => JSON.stringify([job?.env, job?.['runs-on'], job?.container, job?.services])
     for (const [key, job] of Object.entries(b)) {
@@ -320,7 +322,7 @@ export function selfChanges(files, { from, to, yaml }) {
   }
   if (files.includes('package.json')) {
     const parse = (s) => { try { return s ? JSON.parse(s) : {} } catch { return {} } }
-    const a = parse(readAt(from, 'package.json')), b = parse(readAt(to, 'package.json'))
+    const a = parse(read(from, 'package.json')), b = parse(read(to, 'package.json'))
     const { scripts: sa = {}, ...ra } = a, { scripts: sb = {}, ...rb } = b
     if (JSON.stringify(ra) !== JSON.stringify(rb)) out.pkgGlobal = true
     for (const k of new Set([...Object.keys(sa), ...Object.keys(sb)])) if (sa[k] !== sb[k]) out.changedAliases.add(k)
@@ -1401,7 +1403,7 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
       if (!skippedOutputs.has(s.job)) skippedOutputs.set(s.job, new Map())
       for (const p of tmpPathsOf(s.commands)) if (!skippedOutputs.get(s.job).has(p)) skippedOutputs.get(s.job).set(p, s.step)
     }
-    const key = stepKey(s.jobName, s.step)
+    const key = stepKey(s.job, s.step)
     // --package:每一筆照 check-placement 判本機 / GitHub(本機跑不了的照舊 SKIP;沒有可讀回的 CI → 全部本機 = 完整檢查)
     const place = (input) => classifyStep({ key, ...input }, measurements)
     const toCi = (why) => `交 PR CI(--package):${why}`
@@ -1409,7 +1411,7 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
       job: s.job,
       jobName: s.jobName,
       step: s.step,
-      key,
+      ciStep: s.step,
       cwd: s.workingDirectory ?? null,
       env: { CI: 'true', GITHUB_BASE_REF: 'main', ...literalEnv(s.jobEnv), ...literalEnv(s.env) },
       prep: stepPrep(s, { closureOf, readText }),
@@ -1425,7 +1427,7 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
     // BL-527:hook 測試那一行只跑改到的檔引用的那幾支;其餘記成同一步的另一筆 SKIP(沒驗 ≠ 過)
     if (hookSelection && s.commands.includes(HOOK_SUITE_LINE)) return hookUnits(s, unit, { hookSelection, packageOnly, place, toCi })
     // 一行一行判跨包(lineCross);行彼此獨立(沒有 shell 結構行、沒有行間 tmp/ 交接)才拆成「本包的」與「跨包的」兩筆,否則整步一起判。
-    // 兩種模式都拆,收據的逐步秒數才對得上同一個鍵(本包的那筆 = 這一步的鍵;跨包的那筆另一個鍵,--package 不看它的秒數)
+    // 兩種模式都拆,收據的逐步秒數才對得上同一個鍵(本包的那筆 = 這一步的鍵;跨包的那筆記 part「cross」= 另一個鍵,--package 不看它的秒數)
     const cross = new Map(s.commands.map((line) => [line, lineCross(line, s, { closureOf, readText })]))
     const stepCross = s.wholeReasons?.length ? `整步要跑:${s.wholeReasons[0]}` : null
     const together = s.commands.some(SHELL_LINE) || tmpPathsOf(s.commands).size > 0
@@ -1437,12 +1439,12 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
       return [verdict.place === LOCAL ? unit : { ...unit, skip: toCi(verdict.why) }]
     }
     const own = s.commands.filter((line) => !cross.get(line))
-    const part = (commands, extra) => ({ ...unit, ...extra, prep: stepPrep(s, { closureOf, readText, commands }), script: `${commands.map(localCommand).join('\n')}\n` })
+    const piece = (commands, extra) => ({ ...unit, ...extra, prep: stepPrep(s, { closureOf, readText, commands }), script: `${commands.map(localCommand).join('\n')}\n` })
     const ownVerdict = packageOnly ? place({}) : { place: LOCAL }
     const crossVerdict = packageOnly ? place({ crossPackage: cross.get(crossLines[0]) }) : { place: LOCAL }
     return [
-      part(own, { step: `${s.step}(本包的 ${own.length} 行)`, ...(ownVerdict.place === LOCAL ? {} : { skip: toCi(ownVerdict.why) }) }),
-      part(crossLines, { step: `${s.step}(跨包的 ${crossLines.length} 行)`, key: stepKey(s.jobName, `${s.step}(跨包)`), ...(crossVerdict.place === LOCAL ? {} : { skip: toCi(crossVerdict.why) }) }),
+      piece(own, { step: `${s.step}(本包的 ${own.length} 行)`, ...(ownVerdict.place === LOCAL ? {} : { skip: toCi(ownVerdict.why) }) }),
+      piece(crossLines, { step: `${s.step}(跨包的 ${crossLines.length} 行)`, part: 'cross', ...(crossVerdict.place === LOCAL ? {} : { skip: toCi(crossVerdict.why) }) }),
     ]
   }).map((u, i) => ({ index: i + 1, ...u }))
 }
@@ -1454,7 +1456,7 @@ function hookUnits(s, unit, { hookSelection, packageOnly, place, toCi }) {
   const withSuites = (list) => `${s.commands.map((c) => (c === HOOK_SUITE_LINE ? `${HOOK_SUITE_LINE} -- ${list.join(' ')}` : c)).map(localCommand).join('\n')}\n`
   const rest = `本機沒跑:改到的檔沒有引用這 ${sel.notRun.length} 支 hook 測試;照 work-process.md「本機檢查」本機只跑改到的那幾支、全套只在 CI(名單在收據 hookSuites.notRun)`
   if (sel.mode === 'full') {
-    const full = { ...unit, step: `${s.step}(全套 ${sel.total} 支)`, key: stepKey(s.jobName, `${s.step}(全套)`), hookSuites }
+    const full = { ...unit, step: `${s.step}(全套 ${sel.total} 支)`, part: 'full', hookSuites }
     const verdict = packageOnly ? place({ crossPackage: `${sel.reason} —— 要全套` }) : { place: LOCAL }
     return [verdict.place === LOCAL ? full : { ...full, skip: `${sel.reason} —— 要全套;${HOOK_FULL_TO_CI}(${verdict.why})` }]
   }
@@ -1647,8 +1649,10 @@ export function buildReceipt({ base, head, dirty, files, results, exitCode, mode
     hookSuites: results.filter((r) => r.hookSuites).map((r) => ({ step: label(r), ...r.hookSuites })),
     // BL-NEW-7:負載超過核心數 HIGH_LOAD_FACTOR 倍的那幾步(開始→結束的 1 分鐘平均負載);沒有就不寫這一欄
     ...(high.length ? { highLoad: high.map((r) => ({ step: label(r), load: r.load, cores: r.cores })) } : {}),
-    // 逐步實跑秒數(check-placement 的本機實測來源;合回點由 agent-token-readback --record --receipts 記進合回點帳本)。只記真的跑了的
-    timings: results.filter((r) => ['OK', 'FAIL'].includes(r.status) && r.key && Number.isFinite(r.seconds)).map((r) => ({ step: label(r), key: r.key, status: r.status, seconds: r.seconds })),
+    // 唯一的逐步秒數欄(0.1.0-beta.167;只記真的跑了的 OK / FAIL):job = ci.yml 的 job 鍵、step = ci.yml 原步驟名(拆成幾筆時同一個名字),
+    // 跨包那幾行 part「cross」、hook 測試全套 part「full」。合回點由 agent-token-readback --record --receipts 記進那一筆的 ciCost.local:
+    // check-placement 取它判本機 / GitHub(stepSecondsMap),defense-health localVsCiSteps 拿它對 CI 同一步的秒數
+    stepSeconds: results.filter((r) => ['OK', 'FAIL'].includes(r.status) && Number.isFinite(r.seconds)).map((r) => ({ job: r.job, step: r.ciStep ?? r.step, ...(r.part ? { part: r.part } : {}), seconds: r.seconds, status: r.status })),
     // 分工依據(讀了哪份合回點帳本、有沒有可讀回的 CI、門檻);沒讀帳本(舊呼叫)沒有這一欄
     ...(placement ? { placement } : {}),
   }

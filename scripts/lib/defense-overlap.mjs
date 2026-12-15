@@ -45,14 +45,20 @@ const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url))
  * 兩次以上、而且 A 從沒單獨紅過,才值得拿突變確認。候選不是判決 —— 列錯的由突變確認(多半「量不到」)與 /knowledge-prune 收,
  * 漏列的沒有人會再看到,所以取能排除單次巧合的最小值。觀察窗 = 零捕獲那一份讀法的窗(defense-health.mjs CI_HISTORY_WINDOW,同一次讀回)。
  */
-// @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:84 「一起新紅至少 2 次、A 從沒單獨紅過」
+// @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:85 「一起新紅至少 2 次、A 從沒單獨紅過」
 export const OVERLAP_MIN_TOGETHER = 2
 /** 步驟鍵:`<job 名(去掉分片後綴)> › <step 名>`。 */
 export const STEP_SEPARATOR = ' › '
 /** 分片後綴 ` (2/6)` / `(0/3)`:同一個 job 切成幾片跑同一組步驟,合成一步看(與 defense-health.mjs 假紅歸族去後綴同一個樣式)。 */
 const SHARD_SUFFIX = /\s*\(\d+\/\d+\)$/
-/** GitHub 給 matrix job 顯示名加的格名後綴 ` (a)` / ` (a, chromium)`(前面有空格;BL-482 (3):verify-static 拆 (a)/(b) 後同一步被分成兩個鍵)。 */
-const MATRIX_SUFFIX = / \([^()]*\)$/
+/**
+ * GitHub 給 matrix job 顯示名加的格名後綴 ` (a)` / ` (a, chromium)`(前面有空格;BL-482 (3):verify-static 拆 (a)/(b) 後同一步被分成兩個鍵)。
+ * 顯示名超過 100 字時 GitHub 從尾巴截掉、補 `...`,格名後綴就沒有右括號(實測 run 49331633863:
+ * `Verify fresh consumer(packed release → mirror install → setup:all → build) (http-closed, up...`)—— 截掉的也是同一個後綴,
+ * 不認的話整格對不回 job 鍵,零捕獲連兩版量不到(BL-526 讀數裡「最近幾個 PR 擋下幾次」跟著量不到)。
+ */
+const MATRIX_SUFFIX_SOURCE = ' \\([^()]*(?:\\)|\\.\\.\\.)'
+const MATRIX_SUFFIX = new RegExp(`${MATRIX_SUFFIX_SOURCE}$`)
 /** job 顯示名 → 同一個 job 的各格合成一個(去分片、去格名後綴)。重疊與假紅的鍵都用它;零捕獲另用 ci.yml 的 job 鍵(ciJobKeys)。純函式。 */
 export const jobFamily = (jobName) => String(jobName).replace(SHARD_SUFFIX, '').replace(MATRIX_SUFFIX, '')
 /** GitHub 自己加的步驟(不是 ci.yml 寫的檢查)。 */
@@ -85,7 +91,7 @@ export function ciJobKeys(doc) {
       literal += Math.min(...choices.map((choice) => choice.length))
       return `(?:${choices.map(escapeRegExp).join('|')})`
     }).join('')
-    return { key, pattern: new RegExp(`^${source}(?: \\([^()]*\\))?$`), literal }
+    return { key, pattern: new RegExp(`^${source}(?:${MATRIX_SUFFIX_SOURCE})?$`), literal }
   })
   return (displayName) => {
     const hits = matchers.filter((matcher) => matcher.pattern.test(String(displayName ?? '')))
@@ -214,6 +220,9 @@ export function zeroCatchSteps({ runs, jobsByRun, docsBySha, currentDoc, minOppo
     const unresolved = new Set()
     const outcomes = stepOutcomes(jobs, { skipJobs: roles.skipJobs, skipJobKeys: roles.skipJobKeys, setupSteps: roles.setupSteps, jobKeyOf, unresolved })
     for (const name of unresolved) if (jobs.some((job) => job?.name === name && lower(job.conclusion) === 'failure')) unresolvedFailed.add(name)
+    // 一次 run 裡對回現行同一步的(舊版好幾個 job 各跑同一條指令,BL-499 收成一個 job 之前的瀏覽器建置)只算一次機會;
+    // 其中任一個擋下 = 這一次擋下(0.1.0-beta.167:否則 build-browser-artifact 那一步的跑完次數是 497,其他步驟最多 52)
+    const thisRun = new Map()
     for (const [key, outcome] of outcomes) {
       let current = tally.has(key) ? key : null
       if (!current) {
@@ -222,6 +231,9 @@ export function zeroCatchSteps({ runs, jobsByRun, docsBySha, currentDoc, minOppo
         current = moved.length === 1 ? moved[0] : null
       }
       if (!current || outcome === 'unobserved') continue
+      thisRun.set(current, thisRun.get(current) === 'caught' ? 'caught' : outcome)
+    }
+    for (const [current, outcome] of thisRun) {
       const row = tally.get(current)
       row.opportunities += 1
       if (outcome === 'caught') row.caught += 1
@@ -236,6 +248,8 @@ export function zeroCatchSteps({ runs, jobsByRun, docsBySha, currentDoc, minOppo
     candidates: rows.filter((row) => row.caught === 0 && row.opportunities >= minOpportunities).map((row) => row.key).sort(),
     unmeasured: rows.filter((row) => row.caught === 0 && row.opportunities < minOpportunities).map((row) => ({ key: row.key, opportunities: row.opportunities })).sort((a, b) => a.key.localeCompare(b.key)),
     universe: rows.length,
+    // 每一步的擋下 / 跑完次數(BL-526:CI 各檢查的成本以 job 鍵加總,defense-health.mjs ciJobCost 讀)
+    rows: rows.map((row) => ({ ...row })).sort((a, b) => a.key.localeCompare(b.key)),
   }
 }
 
