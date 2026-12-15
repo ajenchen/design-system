@@ -20249,7 +20249,8 @@
         "C S6:scripts/tools/release-orchestrator.mjs:3748-3757 函式說明疊在一起。",
         "upcompat N1(notes/b163/spec-check-upcompat.md):接線測試只比原始碼字串。",
         "upcompat 非必修(同檔):其餘四組 materializer 沒有投影(目前沒有消費端讀到)。",
-        "2026-12-15 0.1.0-beta.165 目標覆蓋核對(goal-review,基準 d2ff2220)發現:goalLink 的「對不到任何一塊」(none)用得太寬 —— 438 號之後 85 項裡有 41 項是 none(核對者讀數);本工作樹(加了 BL-533–537 等之後)重算:438 號之後 98 項,none 42、有 block + component 48、沒有 goalLink 8(較早的項)。排 0.1.0-beta.166:逐項重判 none 是否真的對不到,對得到的補上 block / component;none 的理由寫不出對不到哪幾塊的,不准用 none。"
+        "2026-12-15 0.1.0-beta.165 目標覆蓋核對(goal-review,基準 d2ff2220)發現:goalLink 的「對不到任何一塊」(none)用得太寬 —— 438 號之後 85 項裡有 41 項是 none(核對者讀數);本工作樹(加了 BL-533–537 等之後)重算:438 號之後 98 項,none 42、有 block + component 48、沒有 goalLink 8(較早的項)。排 0.1.0-beta.166:逐項重判 none 是否真的對不到,對得到的補上 block / component;none 的理由寫不出對不到哪幾塊的,不准用 none。",
+        "2026-12-15 0.1.0-beta.165 成品頁(協調者轉述讀數,本項只記事實、不補排除理由、不另跑量測):從 main 算起共 28 項,其中 26 項是因為帳本條目沒有填 reviewPage 排除理由,或者漏登記(Pagination「近親分界」、overlay-surface「A11y 預設」這兩段)才被預設放上頁;真正能看出差別的只有兩件 —— 日期選單換月時焦點的位置,以及 10 列以內的表、沒填型別的字串欄怎麼排序。user 會改成看 165 的預覽後再說「發版」,屆時從最後那一版起算。"
       ],
       "verifiedAt": "17543fe99"
     },
