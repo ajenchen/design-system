@@ -23,6 +23,11 @@
         "freshTokens": null,
         "otherSharePercent": null,
         "reason": "0.1.0-beta.165 開工時協調者沒有寫計畫值(疏漏);事後補數字會冒充計畫,照 capsProblems 檔頭寫 null = 量不到,由防線健康列成發現(點名 BL-338)。實際花費見 merges 的 165-mp1。"
+      },
+      "0.1.0-beta.166": {
+        "freshTokens": 85283310,
+        "otherSharePercent": 16.4,
+        "reason": "hotfix(BL-544,事故 DS-2026-1215-product-install-verification-misjudged):範圍只有共用安裝驗證對產品角色的兩條斷言(加同根一處)與回歸案例;沿用 0.1.0-beta.164 的總量與「其餘」佔比上限(0.1.0-beta.165 沒寫計畫值),不比上一版多。這一版沒有另訂預算的依據(派工:hotfix session 自己實作與自驗、一次目標覆蓋核對;產品端兩格由 TT 在 workspace 用候選版跑)。"
       }
     },
     "default": null
@@ -5888,6 +5893,155 @@
       },
       "ci": {
         "runId": "49411655405",
+        "firstReadback": "failure",
+        "rounds": null
+      }
+    },
+    {
+      "id": "166-mp1",
+      "at": "2026-12-15T07:31:06.217Z",
+      "version": "0.1.0-beta.166",
+      "head": "fbe92b957441406e02fd4b6a04c1e35ece5b7aee",
+      "covers": [
+        "fbe92b957441406e02fd4b6a04c1e35ece5b7aee"
+      ],
+      "packages": [
+        {
+          "name": "goal-review",
+          "agents": [
+            "a51e40ef384c1b3da"
+          ],
+          "tokens": {
+            "input": 162,
+            "output": 127474,
+            "cacheRead": 22340355,
+            "cacheWrite": 397773,
+            "total": 22865764,
+            "fresh": 525409
+          },
+          "wallMinutes": 31.07,
+          "roles": {
+            "implement": 1,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 525409,
+              "total": 22865764
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 525409,
+            "readOnly": 0
+          },
+          "backlog": [],
+          "models": [
+            "claude-fable-5-2"
+          ],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "budget"
+          ],
+          "requiredFixes": 0
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 476,
+          "output": 169744,
+          "cacheRead": 100198342,
+          "cacheWrite": 592256,
+          "total": 100960818,
+          "fresh": 762476
+        },
+        "since": null,
+        "until": null,
+        "models": [
+          "claude-opus-5-5"
+        ],
+        "stops": {
+          "untagged": {
+            "blocks": 4,
+            "amended": 0,
+            "acted": 1,
+            "rewordOnly": 1,
+            "noReply": 2,
+            "fresh": 1564
+          },
+          "M13": {
+            "blocks": 1,
+            "amended": 0,
+            "acted": 0,
+            "rewordOnly": 1,
+            "noReply": 0,
+            "fresh": 2725
+          },
+          "M6": {
+            "blocks": 7,
+            "amended": 0,
+            "acted": 7,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 24683
+          }
+        }
+      },
+      "coordinatorAgents": [
+        "aca3079c7dc2e453e"
+      ],
+      "skills": [],
+      "contextCost": {
+        "calls": 325,
+        "toolCalls": 348,
+        "contextTokens": 124833666,
+        "over300kTokens": 36094490,
+        "subagentContextTokens": 24042592,
+        "fixedLoad": {
+          "at": "2026-12-15T06:43:39.925Z",
+          "files": [
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/CLAUDE.md",
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/AGENTS.md",
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/.claude/rules/work-process.md",
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/.claude/rules/meta-patterns.md",
+            "~/.claude/projects/-Users-chenqiren-Library-CloudStorage-GoogleDrive-qijenchen-gmail-com--------my-project/memory/MEMORY.md"
+          ],
+          "instructionsChars": 60833,
+          "instructionsCjk": 13669,
+          "skillListingChars": 29672,
+          "skillListingCjk": 484,
+          "estTokens": 55876
+        },
+        "hookContext": {
+          "count": 30,
+          "chars": 11230
+        },
+        "hookLatency": {
+          "calls": 9,
+          "p50Ms": 1824,
+          "p90Ms": 7660,
+          "byEvent": {
+            "PreToolUse": {
+              "calls": 8,
+              "p50Ms": 1385,
+              "p90Ms": 5536
+            },
+            "SessionStart": {
+              "calls": 1,
+              "p50Ms": 7660,
+              "p90Ms": 7660
+            }
+          }
+        }
+      },
+      "ci": {
+        "runId": "49486621687",
         "firstReadback": "failure",
         "rounds": null
       }

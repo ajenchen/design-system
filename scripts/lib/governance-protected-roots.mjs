@@ -40,9 +40,21 @@ function contained(root, repositoryRelativePath, label) {
   return { path, absolute }
 }
 
+// pathMatches 每載入一次 build graph 會被叫上百萬次(受保護路徑 × 階段 × 每條宣告),同一批字串一再重驗:
+// 2026-12-15 實測佔 loadGovernanceBuildGraph 約 32 秒裡的 20 秒(一次 pre-commit 載入三次)。驗證只看
+// 字串本身,這裡只記住驗過且合格的字串與結果;不合格的不記,照舊每次丟同一個錯。
+const matchablePaths = new Map()
+export function matchablePath(value, label) {
+  const known = typeof value === 'string' ? matchablePaths.get(value) : undefined
+  if (known !== undefined) return known
+  const trimmed = repositoryPath(value, label, { allowTrailingSlash: true })
+  matchablePaths.set(value, trimmed)
+  return trimmed
+}
+
 export function pathMatches(path, declaration) {
-  const candidate = repositoryPath(path, 'observed build-graph path', { allowTrailingSlash: true })
-  const declared = repositoryPath(declaration, 'build-graph declaration', { allowTrailingSlash: true })
+  const candidate = matchablePath(path, 'observed build-graph path')
+  const declared = matchablePath(declaration, 'build-graph declaration')
   return declaration.endsWith('/') ? candidate === declared || candidate.startsWith(`${declared}/`) : candidate === declared
 }
 
@@ -123,6 +135,13 @@ function gitTrackedEntries(root) {
   })
 }
 
+// git check-ignore 預設模式不回報 index 裡的路徑(git-check-ignore(1):「By default, tracked files are not shown at all since they
+// are not subject to exclude rules」),所以只把不在 index 的葉子送去問;答案與整批送去相同。2026-12-15 量:6,570 個葉子全在 index,
+// 整批送 check-ignore 一次 0.5–0.9 秒(負載 9–11)、回 0 筆,每次載入 build graph 都付一次(pre-commit 載入兩次 live)。
+export function untrackedIgnoredPaths(root, leafPaths, trackedPaths) {
+  return gitIgnoredPaths(root, leafPaths.filter((path) => !trackedPaths.has(path)))
+}
+
 function gitIgnoredPaths(root, paths) {
   if (!paths.length) return []
   assertClosedGitLocalConfiguration(root)
@@ -136,8 +155,15 @@ function gitIgnoredPaths(root, paths) {
   return result.stdout.split('\0').filter(Boolean).map(path => repositoryPath(path, 'ignored protected-root path'))
 }
 
+// 同一份 schema 文字只編譯一次(一次 pre-commit 驗兩次 live);每次仍對當下讀到的分類文件跑驗證。
+const compiledShapeValidators = new Map()
 function validateDocumentShape(document, schema) {
-  const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema)
+  const schemaText = JSON.stringify(schema)
+  let validate = compiledShapeValidators.get(schemaText)
+  if (!validate) {
+    validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema)
+    compiledShapeValidators.set(schemaText, validate)
+  }
   invariant(validate(document), `protected-root classification schema failure:${(validate.errors || []).map(error => `${error.instancePath || '/'} ${error.message}`).join('; ')}`)
 }
 
@@ -390,7 +416,7 @@ export function validateProtectedRootClassification({
       .filter(path => !generatedSymlinkTransitions.some(parent => path !== parent && under(path, parent))),
     ...observed,
   ])].sort()
-  const ignored = new Set((ignoredPaths ?? gitIgnoredPaths(root, filesystem.map(entry => entry.path))).map((path, index) => repositoryPath(path, `ignoredPaths[${index}]`)))
+  const ignored = new Set((ignoredPaths ?? untrackedIgnoredPaths(root, filesystem.map(entry => entry.path), trackedModes)).map((path, index) => repositoryPath(path, `ignoredPaths[${index}]`)))
   const matchedByEntry = new Map(document.entries.map(entry => [entry.id, []]))
   const records = []
   for (const path of leaves) {

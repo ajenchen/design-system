@@ -1735,7 +1735,7 @@
     },
     "verify-preview-head.mjs": {
       "expires": "2027-02-28",
-      "why": "BL-377 名稱篩選補 verify- 才進名單:交預覽連結前手動跑的查核工具(要連 Netlify);「預覽不是這個 commit 就不要叫 user 去看」只住 governance/memory/reference_deploy_targets.md,不在規則檔 —— 寫進 AGENTS.md「# Git / release canonical」第 1 步或改名再宣告"
+      "why": "BL-377 名稱篩選補 verify- 才進名單:交預覽連結前手動跑的查核工具(要連 Netlify);「預覽不是這個 commit 就不要叫 user 去看」只住 governance/memory/reference_deploy_targets.md,不在規則檔 —— 寫進 skills/standard-release/SKILL.md 第 1 步或改名再宣告"
     }
   },
   "valueRolesCount": 23,

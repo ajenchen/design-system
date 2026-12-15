@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「待辦正本 `done` 且 `doneRef` 是版號的項,帳本那一版要有條目」 sha:a761ff48edd8
- * @implements-reviewed 2026-12-07: 相容政策段這版改的是第 6 條檢視頁理由(「六選一」、加 asked),只給作者端檢視頁用;本程式守「done 的待辦要有帳本條目」,判定不用改
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「待辦正本 `done` 且 `doneRef` 是版號的項,帳本那一版要有條目」 sha:3ce53075d610
+ * @implements-reviewed 2026-12-15: 相容政策段這版加的是規則 1 的「外部套件換大版的宣告」一條(「`externalMajors`」「有沒有 `fix` 都要寫」),是條目上給升版指令讀的欄位;本程式守「done 的待辦要有帳本條目」,判定不用改
  * @gate-contract
  *   保證: 待辦正本 governance/backlog/items.json 欄位合 schema、同一根因 / 同一句原話只有一項、user 的時機保留寫成 userHold、
  *         待辦只住這裡(單一住處)、做完的對到變更帳本、給 user 的視圖是最新的;user 類待辦的原話每一句逐字、照順序列在逐句覆蓋表,
@@ -694,6 +694,13 @@ function trackedFiles(root) {
   return result.stdout.split('\0').filter(Boolean)
 }
 
+// 單一住處掃描會讀內容的檔:規格(.spec.md)與程式檔(CODE_EXT_RE),node_modules 除外。build graph 的 backlog 階段用同一個
+// 判定宣告它的輸入(governance-build-graph.mjs 的 backlog-content-scan),暫存工作區才放得到這些檔(2026-12-15)。
+export function backlogContentScanned(path) {
+  if (path.startsWith('node_modules/') || path.includes('/node_modules/')) return false
+  return path.endsWith('.spec.md') || CODE_EXT_RE.test(path)
+}
+
 // files:[{ path, text }],text 只在需要內容的檔才讀(呼叫端用 getter 延遲讀)。
 export function scanSingleHome({ files, registry, knownIds }) {
   const errors = []
@@ -704,9 +711,9 @@ export function scanSingleHome({ files, registry, knownIds }) {
       && !ALLOWED_LIST_FILES.has(file.path)) {
       fail(errors, `${file.path}: 檔名像待辦清單 —— 待辦只住 ${ITEMS_PATH}(歷史 reference 才進 scripts/generators/backlog.mjs 的允許清單)`)
     }
+    if (!backlogContentScanned(file.path)) continue
     const isSpec = file.path.endsWith('.spec.md')
-    const isCode = CODE_EXT_RE.test(file.path) && !file.path.includes('/node_modules/')
-    if (!isSpec && !isCode) continue
+    const isCode = !isSpec
     const lines = file.text.split('\n')
     lines.forEach((line, index) => {
       const at = `${file.path}:${index + 1}`
@@ -743,7 +750,12 @@ function repositorySnapshot(root) {
     .map(path => ({
       path,
       get text() {
-        try { return readFileSync(resolve(root, path), 'utf8') } catch { return '' }
+        // git 列出的檔讀不到 ≠ 裡面沒有待辦標記(M37):以前讀成空字串,暫存工作區少放一個檔就靜默放行(2026-12-15 規格核對必修)。
+        try {
+          return readFileSync(resolve(root, path), 'utf8')
+        } catch (error) {
+          throw new Error(`${path}: git 列出這個檔,卻讀不到(${error?.code ?? error?.message}) —— 刪掉的檔請連同刪除一起暫存;在治理重產的暫存工作區裡讀不到,代表 build graph 的 backlog 宣告漏了它`)
+        }
       },
     }))
   const registryDoc = readJson(root, 'governance/planning/registry.json')
