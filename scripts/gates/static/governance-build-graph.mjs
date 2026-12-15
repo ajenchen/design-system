@@ -314,41 +314,23 @@ function loadBuildGraphDocuments(root) {
   return { ...paths, graph, providers, providersSchema, manifest }
 }
 
-// 掃描輸入(stage.scanResolvers → stage.scanInputs,2026-12-15):掃全 repo 的檢查(backlog 的單一住處掃描、npm scope 佔位殘留掃描)
-// 讀哪些檔,由那支檢查自己的判定決定;這裡把同一個判定套在 git 沒忽略的檔上,宣告成該階段的掃描輸入。它們不是 sources:
-// sources 必須是 protected-root 分類的 canonical-source(validateGraphDeclarationClosure),而被掃的是產品原始碼、根設定檔、
-// 非權威的 .claude/logs 等 —— 被檢查的對象,不是治理正本。宣告的效果只有一個:暫存工作區照樣放進去
-// (materializeGraphWorkspace),該階段在工作區跑的檢查讀得到它們,與 live 同判定。它們不觸發 pre-commit 重產
+// 掃描輸入(stage.scanResolvers,2026-12-15):掃全 repo 的檢查(backlog 的單一住處掃描、npm scope 佔位殘留掃描)讀哪些檔,
+// 由那支檢查自己的判定決定;階段用 scanResolvers 指名該判定。它們不是 sources:sources 必須是 protected-root 分類的
+// canonical-source(validateGraphDeclarationClosure),而被掃的是產品原始碼、根設定檔、非權威的 .claude/logs 等 ——
+// 被檢查的對象,不是治理正本。宣告的效果只有一個:materializeGraphWorkspace 把判定命中的檔(git 沒忽略、不是產出)放進暫存
+// 工作區,該階段在工作區跑的檢查讀得到它們,與 live 同判定。判定只在建工作區時套用在它已經列出的檔上,不在每次載入 graph 時
+// 重列 repo(載入時解析曾讓 build-graph 測試每次載入多跑兩次 git ls-files,968 次共 58 秒)。它們不觸發 pre-commit 重產
 // (affectedStages 只看 sources 與 outputs;掃描輸入的改動交給 CI 的全套 --check)。產出不列:交易照 before-image 把每個產出播種進工作區。
-function scannedRepositoryInputs(root, scanned, outputDeclarations) {
-  const listed = runClosedGit(['ls-files', '--cached', '--others', '--exclude-standard', '-z'], {
-    cwd: root,
-    maxOutputBytes: 64 * 1024 * 1024,
-    timeoutMs: 30_000,
-  })
-  if (listed.error || listed.signal !== null || listed.status !== 0) {
-    throw new Error('governance build graph cannot list repository files for a scanned-input resolver')
-  }
-  return String(listed.stdout).split('\0').filter(Boolean)
-    .filter((path) => scanned(path) && !declarationsMatch(outputDeclarations, path))
+export const GRAPH_SCAN_PREDICATES = Object.freeze({
+  'backlog-content-scan': backlogContentScanned,
+  'scope-leftover-scan': scopeLeftoverScanned,
+})
+
+export function stageScanMatches(stage, path) {
+  return (stage.scanResolvers || []).some((name) => GRAPH_SCAN_PREDICATES[name](path))
 }
 
 function resolveGraphStages({ root, graph, providers, providersPath, manifest, manifestPath }) {
-  // 每個階段的產出宣告只解析一次(output resolver 可能很貴),階段本身與掃描輸入的產出排除共用。
-  let stageOutputDeclarations = null
-  const outputsOf = (index) => {
-    stageOutputDeclarations ??= graph.stages.map((stage) => [...stage.outputs, ...stage.outputResolvers.flatMap((name) => outputResolvers[name]())])
-    return stageOutputDeclarations[index]
-  }
-  let outputDeclarations = null
-  const allOutputDeclarations = () => {
-    outputDeclarations ??= [...new Set(graph.stages.flatMap((_, index) => outputsOf(index)))]
-    return outputDeclarations
-  }
-  const scanResolvers = {
-    'backlog-content-scan': () => scannedRepositoryInputs(root, backlogContentScanned, allOutputDeclarations()),
-    'scope-leftover-scan': () => scannedRepositoryInputs(root, scopeLeftoverScanned, allOutputDeclarations()),
-  }
   const sourceResolvers = {
     'provider-contract': () => ({ sources: providerContractSources(root, providersPath, providers), sourceExcludes: [] }),
     'governance-manifest': () => governanceManifestResolution(root, manifestPath, manifest),
@@ -371,10 +353,10 @@ function resolveGraphStages({ root, graph, providers, providersPath, manifest, m
     'product-provider-views': () => productProviderOutputs(providers),
     'plugin-alias-views': () => resolvePluginAliasPlan(root, { providersDocument: providers }).aliases,
   }
-  return graph.stages.map((stage, stageIndex) => {
+  return graph.stages.map((stage) => {
     const resolvedSources = stage.sourceResolvers.map((name) => sourceResolvers[name]())
     const sources = [...stage.sources, ...GLOBAL_INPUTS, ...resolvedSources.flatMap(resolution => resolution.sources)]
-    const outputs = outputsOf(stageIndex)
+    const outputs = [...stage.outputs, ...stage.outputResolvers.flatMap((name) => outputResolvers[name]())]
     const sourceExcludes = [...stage.sourceExcludes, ...resolvedSources.flatMap(resolution => resolution.sourceExcludes)]
     for (const [kind, paths] of [['source', sources], ['source exclusion', sourceExcludes], ['output', outputs]]) for (const path of paths) repositoryPath(path, `${stage.id} ${kind}`)
     const normalizedSources = [...new Set(sources)].sort()
@@ -383,8 +365,7 @@ function resolveGraphStages({ root, graph, providers, providersPath, manifest, m
         throw new Error(`${stage.id} source exclusion is not nested under a declared source tree:${exclusion}`)
       }
     }
-    const scanInputs = [...new Set((stage.scanResolvers || []).flatMap((name) => scanResolvers[name]()))].sort()
-    return { ...stage, sources: normalizedSources, sourceExcludes: [...new Set(sourceExcludes)].sort(), scanInputs, outputs: [...new Set(outputs)].sort() }
+    return { ...stage, sources: normalizedSources, sourceExcludes: [...new Set(sourceExcludes)].sort(), outputs: [...new Set(outputs)].sort() }
   })
 }
 
@@ -1022,7 +1003,7 @@ export function graphWorkspaceInputPaths(graph, listedPaths) {
   return listedPaths.filter((path) => (
     !path.split('/').includes('node_modules')
       && !graphPathIsOutput(path, outputTargets)
-      && (graphSourcePathOwned(graph, path) || graph.stages.some((stage) => declarationsMatch(stage.scanInputs || [], path)))
+      && (graphSourcePathOwned(graph, path) || graph.stages.some((stage) => stageScanMatches(stage, path)))
   ))
 }
 
