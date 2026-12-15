@@ -34,7 +34,7 @@ export const quoteKey = (text) => String(text ?? '').replace(/⏎/g, '').replace
  * 理由:「照你建議」「可以」這種短句會是很多則訊息的子字串,拿子字串比會把「另一則長訊息裡剛好有這幾個字」當成對過;
  * 未登記清單若連「好」「繼續」都列,協調者要逐則判的量會被淹掉(BL-314 規格核對 2026-12-15 M1 / 順手項)。
  */
-// @value-source: governance/backlog/README.md:34 「拿掉空白後不到 8 字的與純確認詞不列」
+// @value-source: governance/backlog/README.md 「拿掉空白後不到 8 字的與純確認詞不列」
 export const QUOTE_MIN_CHARS = 8
 const keyMatches = (promptKey, key) => (key.length >= QUOTE_MIN_CHARS ? promptKey.includes(key) : promptKey === key)
 

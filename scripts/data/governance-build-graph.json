@@ -508,7 +508,8 @@
         "scripts/lib/closed-tool-execution.mjs",
         "scripts/lib/sentence-segments.mjs",
         "scripts/lib/direct-run.mjs",
-        "scripts/lib/browser-gate-markers.mjs"
+        "scripts/lib/browser-gate-markers.mjs",
+        "scripts/lib/anchored-ref.mjs"
       ],
       "sourceResolvers": [],
       "sourceExcludes": [

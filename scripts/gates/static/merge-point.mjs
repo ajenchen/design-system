@@ -114,6 +114,7 @@ import { GOAL_COVERAGE_PATH, GOAL_COVERAGE_SCHEMA_PATH, ITEMS_PATH, SCHEMA_PATH,
 import { ledgerShapeProblems } from '../../../packages/design-system/tools/changes/ledger.mjs'
 import { LEDGER_PATH, formatLedgerText, lastReleaseLayoutProblems, replaceLastRelease } from '../../lib/ledger-layout.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { verifyAnchoredRef } from '../../lib/anchored-ref.mjs'
 import { QUOTE_MIN_CHARS, findSessionTranscripts, goalUnjudgedPrompts, humanPromptsOfTranscript, quoteKey, transcriptRoots as defaultTranscriptRoots, unjudgedPrompts, verifyQuotesAgainstTranscripts } from '../../lib/user-prompt-quotes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -660,7 +661,7 @@ const ANCHOR_IN_TEXT_RE = /(?<![\w@.\-/])((?:[\w@.\-]+\/)*[\w@.\-]+\.[A-Za-z]\w*
 export const anchorsOf = (ref) => [...String(ref ?? '').matchAll(ANCHOR_IN_TEXT_RE)].map((m) => m[0])
 export const isAnchorRef = (ref) => anchorsOf(ref).length > 0
 const anchorsProblem = (ref, anchorProblem) => {
-  if (!anchorProblem) return '錨點驗不到:這條分支還沒有 cites 的 scripts/lib/anchored-ref.mjs —— 量不到不是驗過'
+  if (!anchorProblem) return '錨點驗不到:沒有給錨點驗證函式(scripts/lib/anchored-ref.mjs)—— 量不到不是驗過'
   const bad = anchorsOf(ref).map((anchor) => anchorProblem(anchor)).filter(Boolean)
   return bad.length ? bad.join(';') : null
 }
@@ -863,15 +864,10 @@ function planningPlaceholderProblems(repo, changed, head) {
   return out
 }
 
-let anchoredRefModule
-/** cites 的錨點驗證(scripts/lib/anchored-ref.mjs verifyAnchoredRef)。那支還不在這條分支 = null(呼叫處判量不到 → 紅)。 */
-async function loadAnchorChecker(repo) {
-  if (anchoredRefModule === undefined) {
-    anchoredRefModule = existsSync(join(ROOT, 'scripts/lib/anchored-ref.mjs')) ? await import(pathToFileURL(join(ROOT, 'scripts/lib/anchored-ref.mjs')).href) : null
-  }
-  if (!anchoredRefModule) return null
+/** 錨點驗證 = cites 的 scripts/lib/anchored-ref.mjs verifyAnchoredRef(唯一定位法;檔 + 逐字句恰好一次),對這個 repo 追蹤的檔。 */
+function anchorChecker(repo) {
   const files = trackedFileReaders(repo)
-  return (ref) => { const result = anchoredRefModule.verifyAnchoredRef(ref, (path) => (files.has(path) ? files.get(path)() : null)); return result.ok ? null : result.problem }
+  return (ref) => { const result = verifyAnchoredRef(ref, (path) => (files.has(path) ? files.get(path)() : null)); return result.ok ? null : result.problem }
 }
 
 /** 一份草稿的三欄、新項同族與計畫檔待填字樣(交件與合回同一套)。回問題字串陣列(已帶包名)與紀錄。 */
@@ -881,7 +877,7 @@ async function draftAlignmentProblems({ repo, pkg, raw, coverage, itemsDoc, othe
   const logs = []
   const itemIds = new Set(itemsDoc.items.map((item) => item.id))
   const newIds = new Set((raw.newItems ?? []).map((item) => item.id))
-  const anchorProblem = await loadAnchorChecker(repo)
+  const anchorProblem = anchorChecker(repo)
   problems.push(...goalAlignmentProblems(raw.goalAlignment, coverage, { itemIds, newIds, anchorProblem }).map((p) => `${pkg} ${p}`))
   problems.push(...basisProblems(raw.basis, { itemIds, newIds, anchorProblem }).map((p) => `${pkg} ${p}`))
   const tracked = new Set(trackedFileReaders(repo).keys())
@@ -1458,6 +1454,12 @@ async function selftest() {
   expect(cr.code === 1 && cr.said.includes('syn localChecks:沒有 localChecks'), `交件:草稿沒有收據 → 拒收(實得 exit ${cr.code})`)
   cr = await checkWith({ ...good, localChecks: buildReceipt({ base: rootHead, head: rootHead, dirty: false, files: 1, results: okRun, exitCode: 0 }) })
   expect(cr.code === 0, `交件:收據 head = 這個工作樹的 HEAD、0 紅 → 收(實得 exit ${cr.code}:${cr.said.split('\n').filter((l) => l.includes('✗')).join(' | ')})`)
+  // 錨點走 cites 的 scripts/lib/anchored-ref.mjs(真實檔,不注入):句子在 → 收;改一個字 → 拒收並指名
+  const anchoredDraft = (ref) => ({ ...good, localChecks: buildReceipt({ base: rootHead, head: rootHead, dirty: false, files: 1, results: okRun, exitCode: 0 }), goalAlignment: [{ goal: alignAll[0].goal, verdict: '滿足', ref }, ...alignAll.slice(1)] })
+  cr = await checkWith(anchoredDraft('AGENTS.md 「品質是前提,其下才求快求省」:本包照這句做'))
+  expect(cr.code === 0, `交件:goalAlignment 錨點句子在(真實 anchored-ref.mjs)→ 收(實得 exit ${cr.code}:${cr.said.split('\n').filter((l) => l.includes('✗')).join(' | ')})`)
+  cr = await checkWith(anchoredDraft('AGENTS.md 「品質是前提,其下才求快求省囗」:本包照這句做'))
+  expect(cr.code === 1 && cr.said.includes('句子不在 AGENTS.md'), `交件:goalAlignment 錨點句子改一個字 → 拒收並指名(實得 exit ${cr.code})`)
 
   // 新登記的原話對對話紀錄(BL-314 (1)):合成的本機對話紀錄(Claude Code 格式)—— user 親口一則、跨 session 轉述一則、AI 回覆一則、
   // 子代理派工單一則(isSidechain);同一句原話改一個字 / 只在 AI 回覆裡 / 只在派工單裡 → 紅;轉述沒寫明 → 紅、寫明 → 收;

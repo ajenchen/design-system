@@ -1678,12 +1678,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:9ca1d5ea47f8c0944e3767ddc8222efebf84b69703434355feb5a7762347d196",
+      "hash": "sha256:138cbc6b9e55eb6a9d7ba03d702da1a9dfb827e9606457a135ee0a07be7e0553",
       "id": "governance-build-graph-definition",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/data/governance-build-graph.json",
-      "size": 30546,
+      "size": 30586,
       "type": "file"
     },
     {
@@ -1739,7 +1739,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 58,
-      "hash": "sha256:829495e49267f95a9855e840c511545327ab0b6c50046f692cf803e3162c5a9a",
+      "hash": "sha256:429d33fca7c981d673807980f4b06c979cea5a6552599f4b3aad836b33815a01",
       "id": "governance-control-plane-schemas",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 988,
-      "hash": "sha256:f5174441e7e4fa61fa86352445ad4811cb161e6ead0f222534ecdb598fcd58dc",
+      "hash": "sha256:4f26095a09ee16b3a93b7444446d79ccc6c0ed80e03d016e6088c152ad6f3b6a",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
