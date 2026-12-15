@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「**story 清單與 a11y 基線**:最後一次新增 / 改名 story 後重生一次。」 sha:bcc9fc0953f3
+// @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「**story 清單與 a11y 基線**:最後一次新增 / 改名 story 後重生一次。」 sha:70144a2a75b0
 // @implements-reviewed 2026-12-15: 「本機檢查」v17 第二版整段改寫(先判有無 CI、量不到列「沒量到」、使用端 5 項、DS repo 專用標記),本檔引的
 // 「**story 清單與 a11y 基線**:最後一次新增 / 改名 story 後重生一次。」一字未改;同一條另加回 v5 的「axe 違規只由 CI 判」—— 本檔判的是基線清單,判定不用改
-// @implements-reviewed 2026-12-15: 「本機檢查」v17 開頭一句改成瀏覽器、安裝驗證、hook 全樹重播交 PR CI,「story 清單與 a11y 基線」那一點只拿掉「axe 違規只由 CI 判(`verify-browser-a11y` 全掃、對照基線),本機不另跑 axe 檢查。」一句(開頭句已寫「瀏覽器、安裝驗證、hook 全樹重播交 PR CI」,含 axe);本檔守的「新增 / 改名 story 後重生清單」一字未改,判定不用改
+// @implements-reviewed 2026-12-16: 「本機檢查」分工那一句的 DS repo 專用清單補「`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`」與「動到 ts 時 `npm run build:lib`」(協調者 12-15 22:55 做法;placement 規格核對必修 2);本檔引的「**story 清單與 a11y 基線**」那一句一字未改,判定不用改
 /**
  * @gate-contract
  *   保證: a11y 基線(infra/governance/baseline/a11y-baseline.json)的 story 清單 = 這次建置的 story 清單 ——

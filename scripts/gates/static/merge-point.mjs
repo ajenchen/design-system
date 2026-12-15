@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「派工前查各包手寫檔交集(有就串行派或併包)、交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。」 sha:fb5d9c4134fe
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「派工前查各包手寫檔交集(有就串行派或併包)、交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。」 sha:1a80a75170dd
  * @implements-reviewed 2026-12-09: 「合回點」v14 把「CI 每個 PR 都跑全套」改成「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」(BL-340);本檔負責的共用檔草稿那一段沒變,判定不用改
  * @implements-reviewed 2026-12-11: 「合回點」v15 只在每版目標覆蓋核對那一段加「另逐塊比組成欄(`components`)與規劃原句,找掉了與沒手段的組成,最大的排第一」(BL-421);本檔負責的共用檔草稿那一段沒變,判定不改。
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「有 CI 交 CI 量,無 CI 明列給人看」 sha:bcc9fc0953f3
+ * @implements-reviewed 2026-12-16: 「合回點」共用檔那一句後面加「DS repo 專用;使用端沒有這支工具」與使用端改法(各包直接改待辦正本那一列、合回時逐塊解衝突再跑 governance:check;w3 §3,placement 規格核對必修 3);本檔引的句子一字未改,判定不用改
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「有 CI 交 CI 量,無 CI 明列給人看」 sha:70144a2a75b0
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「合回點一次合一包、那一輪 CI 讀完才推下一包時,紅的就是那一包,不另交收據」 sha:70144a2a75b0 sha:0
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「幾包同一輪 CI 時各包交收據」 sha:70144a2a75b0 sha:0
+ * @implements-reviewed 2026-12-16: 「本機檢查」分工那一句的 DS repo 專用清單補「`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`」與「動到 ts 時 `npm run build:lib`」(協調者 12-15 22:55 做法;placement 規格核對必修 2);本檔同一個 PR 改判定:交件沒有收據不紅、印 NO_RECEIPT_NOTICE,合回照舊驗 localChecksWaiver(placement BL-NEW-3,selftest 兩面),新宣告「不另交收據」「幾包同一輪 CI 時各包交收據」兩句
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「報告標「記追蹤」的每條寫草稿裡的編號(`merge-point.mjs --check-draft --report` 逐行對)」 sha:85d467a0b909
  * @implements-reviewed 2026-12-15: 全盤稽核後第 6 點在本檔引的那句後面加「DS repo 專用;使用端記進待辦一列」(使用端沒有本工具);引的那句與 --report 的判定沒變,判定不用改
  * @gate-contract
@@ -13,7 +17,9 @@
  *         (b) 這個 PR 的 merge commit 裡有衝突的檔,若整份等於某一邊(git show :2 / :3 整份取用)而把另一邊沒衝突、git 自動併進來的改動
  *         一起蓋掉 → 紅;只有 build graph 宣告的生成檔(governance:generate 會重生)可以整份取一邊;
  *         (a') 交件帶 --report 時,報告裡每一行標了「記追蹤」的都要寫一個這份草稿裡有的待辦編號(BL-537),沒有 → 紅並指名行號;
- *         (c) 本機檢查收據(BL-385(2)):草稿的 localChecks 缺、fails / exitCode 不是 0、dirty、base 不是 head 的祖先 → 紅;沒量到的步驟(儀器失效,
+ *         (c) 本機檢查收據(BL-385(2)):草稿的 localChecks fails / exitCode 不是 0、dirty、base 不是 head 的祖先 → 紅;缺:交件(--check-draft)
+ *         不紅、印 NO_RECEIPT_NOTICE(work-process.md「本機檢查」一次合一包時不另交收據;0.1.0-beta.167 BL-NEW-3),合回(--apply)
+ *         沒寫 localChecksWaiver 才紅(幾包同一輪 CI 時照舊要收據);沒量到的步驟(儀器失效,
  *         0.1.0-beta.167 C2)只在收據記著有可讀回的 CI(placement.ciReadable)時收(交 PR CI 量、照印),否則紅(沒有人會量它);
  *         交件時 head 不是工作樹的 HEAD、合回時 head 還沒合進來 → 紅(manifest 的 localChecksWaiver 寫理由才略過,照印);
  *         核對者那一半(reviewChecksProblems):manifest 沒寫 reviewChecks、引用實作者收據卻不是同一個 commit、自己的收據有紅 / 早於實作者收據 → 紅;
@@ -30,7 +36,8 @@
 // 用法:
 //   node scripts/gates/static/merge-point.mjs --check-draft <草稿.json> [--pkg=<包名>] [--base=<包基底>] [--report=<報告.md>]
 //       實作者交件前:形狀照 scripts/schemas/shared-drafts.schema.json,再對這個工作樹在記憶體裡試套(不寫檔)。紅了照訊息改草稿。
-//       另驗本機檢查收據 localChecks(BL-385(2);localChecksProblems):缺 / 有紅 / dirty / 不是這個工作樹的 HEAD → 紅;
+//       另驗本機檢查收據 localChecks(BL-385(2);localChecksProblems):有紅 / dirty / 不是這個工作樹的 HEAD → 紅;沒有收據 → 不紅,
+//       印 NO_RECEIPT_NOTICE(一次合一包時收據由那一輪 PR CI 取代;合回時 manifest 這一包寫 localChecksWaiver 記 run id,--apply 驗);
 //       沒量到的步驟:收據有可讀回的 CI → 照印、交 PR CI 量;沒有 → 紅(work-process.md「本機檢查」「量不到 ≠ 通過」)。
 //       另驗回寫(0.1.0-beta.167 item 3):這一包 <收據 base>..HEAD 的 commit 提到的未結項,草稿套上去之後要有回寫(backlog-reconcile R1 同一套判定)——
 //       整合分支的 CI 對 main..HEAD 跑 R1,包合進去時草稿沒套就紅(677f4612 的 R1 BL-527);交件時先在本機抓到。
@@ -42,7 +49,7 @@
 //   node scripts/gates/static/merge-point.mjs --apply <manifest.json> [--only=<包>] [--dry-run] [--no-generate] [--verified-at=<sha>] [--message=<commit 說明檔>]
 //       --only:只套 manifest 裡這一包(各包合進整合分支時,在那一包的合併 commit 裡套它自己的草稿;CI 的 R1 讀得到回寫)。
 //       合回點:manifest = { version, drafts: [{ pkg, path, pending?, localChecksWaiver? }] }(path 相對 manifest 所在資料夾;pending = "<理由>" 只印待補;
-//       localChecksWaiver = "<理由>" 這一份不驗本機檢查收據(協調者自己的草稿、BL-385 之前派工的包),照印出來)。
+//       localChecksWaiver = "<理由>" 這一份不驗本機檢查收據(合回點一次合一包、收據由那一輪 PR CI 取代 —— 理由寫那一輪的 run id;協調者自己的草稿;BL-385 之前派工的包),照印出來)。
 //       其餘每一份草稿的 localChecks 要 fails 0、dirty false,head 已合進來(BL-385(2));沒量到的照上一段。
 //       reviewChecks = 核對者的收據(BL-385(2)「核對者的報告必附」;reviewChecksProblems),兩種寫法:
 //         { "reviewedHead": "<核對者看的 commit>" } —— 同一個 commit 引用實作者收據、不重跑(work-process.md:17),reviewedHead 要等於草稿 localChecks.head;
@@ -543,6 +550,12 @@ export function reportTrackingProblems(reportText, raw, label = 'report') {
   return problems
 }
 
+/**
+ * 交件沒有收據時印的那一句(0.1.0-beta.167 BL-NEW-3;work-process.md「本機檢查」「合回點一次合一包、那一輪 CI 讀完才推下一包時,紅的就是那一包,不另交收據」)。
+ * 交件不因缺收據紅;合回點(runApply)照舊:沒有 localChecks 又沒寫 localChecksWaiver → 紅(幾包同一輪 CI 時各包仍交收據)。
+ */
+export const NO_RECEIPT_NOTICE = '本機收據不交,合回點由 PR CI 取代(manifest 的 localChecksWaiver 記 run id)'
+
 export async function runCheckDraft({ repo = ROOT, file, pkg, base: baseRef = null, report = null, out = console.log, err = console.error, hookProblems = hookBindingProblems }) {
   let raw
   try { raw = JSON.parse(readFileSync(resolve(file), 'utf8')) } catch (e) { err(`讀不到草稿 ${file}:${e.message}`); return 2 }
@@ -552,7 +565,9 @@ export async function runCheckDraft({ repo = ROOT, file, pkg, base: baseRef = nu
   const version = dsVersion(repo)
   const { sha } = defaultVerifiedAt(repo)
   const res = applyDrafts({ version, drafts: [{ pkg: pkg ?? file, raw }], ...inputs, verifiedAt: sha })
-  for (const p of localChecksProblems(raw.localChecks, { repo, mode: 'check-draft' })) res.problems.push(`${pkg ?? file} localChecks:${p}`)
+  // 收據:有就照驗;沒有 = 一次合一包、收據由那一輪 PR CI 取代(BL-NEW-3)—— 交件不紅,印清楚;合回點(--apply)驗 manifest 的 localChecksWaiver
+  if (raw.localChecks == null) out(`  ⓘ ${pkg ?? file}:${NO_RECEIPT_NOTICE}。幾包同一輪 CI 時合回點照舊要收據(${RECEIPT_COMMAND})`)
+  else for (const p of localChecksProblems(raw.localChecks, { repo, mode: 'check-draft' })) res.problems.push(`${pkg ?? file} localChecks:${p}`)
   // 回寫(item 3):這一包自己的 commit(收據 base..HEAD)提到的未結項,套上草稿之後要有回寫 —— 同 backlog-reconcile R1,整合分支的 CI 也這樣判
   // 區間起點 = 收據的 base;一次合一包、收據由 PR CI 取代(work-process.md「本機檢查」)時沒有收據,交件帶 --base=<包基底>
   let base = raw.localChecks?.base
@@ -991,7 +1006,7 @@ async function selftest() {
   const hasP = (ps, needle) => ps.some((p) => p.includes(needle))
   expect(g('rev-parse', 'HEAD') === mainHead, '對照組前提:臨時 repo 的 HEAD = mainHead(交件那一格的「最後一個 commit」)')
   expect(lcp(receipt(), 'check-draft').length === 0 && lcp(receipt(), 'apply').length === 0, `收據合格(最後一個 commit、0 紅、乾淨)→ 交件與合回都收(實得 ${[...lcp(receipt(), 'check-draft'), ...lcp(receipt(), 'apply')].join(' | ')})`)
-  expect(hasP(lcp(undefined, 'check-draft'), '沒有 localChecks') && hasP(lcp(undefined, 'apply'), RECEIPT_COMMAND), '沒有收據 → 交件與合回都紅,訊息給出要跑的指令')
+  expect(hasP(lcp(undefined, 'apply'), '沒有 localChecks') && hasP(lcp(undefined, 'apply'), RECEIPT_COMMAND), '合回:沒有收據 → 紅,訊息給出要跑的指令(交件不呼叫這一支判缺收據,見下面 runCheckDraft 端到端)')
   const redRun = [...okRun, { index: 3, jobName: 'Verify browser(DataTable pixel baseline gate)', step: 'Pixel baseline', status: 'FAIL' }]
   expect(hasP(lcp(receipt({}, redRun), 'apply'), 'fails=1') && hasP(lcp(receipt({}, redRun), 'apply'), 'DataTable pixel baseline gate'), '收據有紅(PR #190 那一型:列了沒跑 / 跑了是紅)→ 紅,指名哪一步')
   expect(hasP(lcp(receipt({ dirty: true }), 'check-draft'), 'dirty: true'), '工作樹有未提交改動時跑的收據 → 紅')
@@ -1044,11 +1059,16 @@ async function selftest() {
     return { code, said: said.join('\n') }
   }
   let cr = await checkWith(good)
-  expect(cr.code === 1 && cr.said.includes('syn localChecks:沒有 localChecks'), `交件:草稿沒有收據 → 拒收(實得 exit ${cr.code})`)
+  // BL-NEW-3(0.1.0-beta.167):一次合一包時不另交收據 —— 交件沒有收據不紅、印清楚;合回點沒寫 localChecksWaiver 照紅(上面 applyWith({}) 那一格)
+  expect(cr.code === 0 && cr.said.includes(`syn:${NO_RECEIPT_NOTICE}`) && !cr.said.includes('syn localChecks:沒有 localChecks'), `交件:草稿沒有收據 → 不紅、印「${NO_RECEIPT_NOTICE}」(實得 exit ${cr.code}:${cr.said.split('\n').filter((l) => l.includes('✗')).join(' | ')})`)
+  {
+    const badReceipt = await checkWith({ ...good, localChecks: buildReceipt({ base: rootHead, head: rootHead, dirty: true, files: 1, results: okRun, exitCode: 0 }) })
+    expect(badReceipt.code === 1 && !badReceipt.said.includes(NO_RECEIPT_NOTICE), `對照:交了收據就照驗 —— 收據有問題仍紅、不印「不交」那一句(實得 exit ${badReceipt.code})`)
+  }
   // 一次合一包、收據由 PR CI 取代時沒有收據:回寫區間改由 --base 給(三面:不帶 → 明列沒跑;帶 → 跑、不再列;解不出 → exit 2)
   expect(cr.said.includes('回寫檢查沒跑'), `交件:沒收據也沒帶 --base → 明列「回寫檢查沒跑」,不默默當過(實得 ${cr.said})`)
   cr = await checkWith(good, () => [], rootHead)
-  expect(!cr.said.includes('回寫檢查沒跑') && cr.said.includes('syn localChecks:沒有 localChecks'), `交件:沒收據、帶 --base → 回寫照跑(收據缺仍照列,放行與否由協調者的 manifest 定;實得 ${cr.said})`)
+  expect(!cr.said.includes('回寫檢查沒跑') && cr.said.includes(NO_RECEIPT_NOTICE), `交件:沒收據、帶 --base → 回寫照跑(收據不交照印,放行與否由協調者的 manifest 定;實得 ${cr.said})`)
   cr = await checkWith(good, () => [], 'no-such-ref-placement')
   expect(cr.code === 2 && cr.said.includes('解不出 commit'), `交件:--base 解不出 → exit 2(量不到,不是紅也不是過;實得 exit ${cr.code})`)
   cr = await checkWith({ ...good, localChecks: buildReceipt({ base: rootHead, head: rootHead, dirty: false, files: 1, results: okRun, exitCode: 0 }) })

@@ -7,7 +7,8 @@
 //    (holistic-review-167 P5;placement 規格核對必修 1:欄位名只在 LEDGER_FIELD 一處對齊);
 //   scripts/lib/defense-health.mjs classifyMergePoints —— 每個合回點用最新實測重算,分類變了列進 release:status「防線健康」(到期機制:
 //     沒有未結待辦點名就停在合併前);只列出,不改規則文字 —— 下一版照實測落地。
-// @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「本機 / GitHub 怎麼分由 `scripts/lib/check-placement.mjs` 從實測算」 sha:bcc9fc0953f3
+// @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「本機 / GitHub 怎麼分由 `scripts/lib/check-placement.mjs` 從實測算」 sha:70144a2a75b0
+// @implements-reviewed 2026-12-16: 「本機檢查」分工那一句的 DS repo 專用清單補「`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`」與「動到 ts 時 `npm run build:lib`」(協調者 12-15 22:55 做法;placement 規格核對必修 2);本檔引的句子一字未改,判定不用改
 //
 // 判準(量測報告 (c)「同一個裁決在哪裡先拿到就放哪裡」,協調者 2026-12-15 轉 user 原話「會自動合理判準何時該放入 GitHub 何時本機？未來也會自動？」):
 //   一步的裁決在本機要等「本機秒數」;交 GitHub 要等整合分支推送後那一輪 CI(依改動選 job)的牆鐘,含排隊。
@@ -21,7 +22,7 @@
 //       讀各包只交草稿的共用檔(待辦正本、變更帳本、目標缺口表;合回時才套)、讀 Storybook 建置(每一包的 story 編成一份)
 //       —— 別包合進整合分支後裁決才定,在本包工作副本上算出來的是另一個裁決(ci-steps-for-changes lineCross / runnerUnits 算);
 //   (3) 沒有實測:沒有本機秒數(新加的 CI 步驟、從沒在本機跑過的)—— 沒有數字不放本機,免得新步驟因為沒人分類兩邊都不跑
-//       (GitHub 每輪照跑依改動選到的 job,合併前 exact head 全套)。
+//       (GitHub 每輪照跑依改動選到的 job;合併前 exact head 全套由 scripts/lib/ci-full-suite.mjs classifyFullSuite 機器擋)。
 // 門檻(秒)= 最近 PLACEMENT_WINDOW 個有實測的合回點裡,合回後第一次跑的那一輪 CI 的牆鐘中位數(第一個 job 建立到最後一個
 // job 結束,含排隊)= 一包合進整合分支後真的要等的那一輪;只重跑紅的那一次(attempt ≥ 2)不算。合回點帳本那一欄本來就只記合回點那一輪,
 // main 推送與合併前 exact head 全套那幾輪不在帳本,不必另外篩。

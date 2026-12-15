@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的檔在 CI 對應的檢查(`ci-steps-for-changes.mjs` 列」 sha:bcc9fc0953f3
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「有 CI → 交件前本機只跑便宜而且只碰本包的」 sha:bcc9fc0953f3
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的那幾支(`npm run hooks:test -- test_x.sh`;改到共用 lib 或 registrations.json 就跑引用它的),全套只在 CI」 sha:bcc9fc0953f3
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「不算過也不默默略過」 sha:bcc9fc0953f3
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的檔在 CI 對應的檢查(`ci-steps-for-changes.mjs` 列」 sha:70144a2a75b0
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「有 CI → 交件前本機只跑便宜而且只碰本包的」 sha:70144a2a75b0
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的那幾支(`npm run hooks:test -- test_x.sh`;改到共用 lib 或 registrations.json 就跑引用它的),全套只在 CI」 sha:70144a2a75b0
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「不算過也不默默略過」 sha:70144a2a75b0
  * @implements-reviewed 2026-12-15: 「本機檢查」v17 第二版拿掉「每支在最後一個 commit 跑一次」與「非瀏覽器全跑、瀏覽器只跑腳本」,改成先判有無 CI、
+ * @implements-reviewed 2026-12-16: 「本機檢查」分工那一句的 DS repo 專用清單補「`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`」與「動到 ts 時 `npm run build:lib`」(協調者 12-15 22:55 做法;placement 規格核對必修 2);本檔引的四句一字未改,判定不用改
  *   「有 CI → 交件前本機只跑便宜而且只碰本包的」(--package 照 lib/check-placement.mjs 從實測算)、「無 CI → 本機跑完整檢查」(不帶 --package),
  *   加「量不到 ≠ 通過」(本檔 instrumentFailure / UNMEASURED、AUTO_PREP)與「前置它自己跑」;hook 那一句一字未改(判定不用改)
  * @gate-contract
@@ -1102,7 +1103,7 @@ export function lineCross(line, s, { closureOf = null, readText = null } = {}) {
 }
 /**
  * 純函式(分工的閘用):這一步在 PR 上會不會跑 —— workflow 有 pull_request 觸發,job / 步驟的 if 沒有限定成別的事件或 ref。
- * 依改動選 job 的條件(ci-scope)算會跑:改到它的時候跑,合併前 exact head 全套。分到 GitHub 的步驟這裡回 false = 兩邊都沒有。
+ * 依改動選 job 的條件(ci-scope)算會跑:改到它的時候跑;合併前 exact head 全套由 scripts/lib/ci-full-suite.mjs classifyFullSuite 機器擋。分到 GitHub 的步驟這裡回 false = 兩邊都沒有。
  */
 export function runsOnPullRequest(doc, s) {
   const on = doc?.on

@@ -6,7 +6,7 @@
 
 ## 1. 問的是什麼
 
-user 2026-12-15 問本機的檢查全部搬到 GitHub 會不會更有效率、同時確保品質如期完整,以及怎樣才能永遠自動保持最有效率(原話逐字在協調者草稿 `cisplit-166-drafts.json` BL-NEW-1 的 source,合回時進正本)。判準(BL-NEW-1 建議第 2 點):同一個裁決在哪裡先拿到就放哪裡 —— 寫的當下能判的留 hook;只跟這一包有關、幾分鐘有結果的留本機;跨包、慢、要瀏覽器的交 GitHub;合併前 exact head 全套只在 GitHub 跑一次不變。限制:1 chat = 1 branch + 1 PR(AGENTS.md「# Git / release canonical」),各包分支不能各自上 GitHub,所以本機收據是唯一分得清「哪一包紅」的地方 —— 交給 CI 的類別必須在 CI 紅了之後仍對得回是哪一包。
+user 2026-12-15 問本機的檢查全部搬到 GitHub 會不會更有效率、同時確保品質如期完整,以及怎樣才能永遠自動保持最有效率(原話逐字在協調者草稿 `cisplit-166-drafts.json` BL-NEW-1 的 source,合回時進正本)。判準(BL-NEW-1 建議第 2 點):同一個裁決在哪裡先拿到就放哪裡 —— 寫的當下能判的留 hook;只跟這一包有關、幾分鐘有結果的留本機;跨包、慢、要瀏覽器的交 GitHub;合併前 exact head 全套只在 GitHub 跑一次不變(機器擋:`scripts/lib/ci-full-suite.mjs` 的 classifyFullSuite,release:auto 的 pr-checks 完成條件 exact-head-full-ci-green)。限制:1 chat = 1 branch + 1 PR(AGENTS.md「# Git / release canonical」),各包分支不能各自上 GitHub,所以本機收據是唯一分得清「哪一包紅」的地方 —— 交給 CI 的類別必須在 CI 紅了之後仍對得回是哪一包。
 
 ## 2. 改前讀數:同一類檢查本機 vs CI
 
@@ -51,15 +51,32 @@ user 2026-12-15 問本機的檢查全部搬到 GitHub 會不會更有效率、�
 
 **門檻怎麼從實測來**:一包合進整合分支後要等的是合回後第一次跑的那一輪 CI(草稿 PR 依改動選 job),含排隊。合回點那幾輪實測(`GET actions/runs/<id>/jobs`,第一個 job 建立到最後一個 job 結束):49488141664 = 1155 秒(43/70 job、最長排隊 136 秒)、49481302703 = 1270 秒(28/62 job、排隊 338 秒)、49500594951 第 2 次跑 = 318 秒(只重跑紅的,不是一輪,不算);main 推送與合併前的全套幾輪(101 個 job)不是合回點那一輪,不算。門檻 = 兩輪中位數 (1155 + 1270) / 2 = **1212.5 秒**(= 量測報告的 19.2 分、21.2 分)。之後每個合回點用最近 3 個有實測的合回點重算(1 輪偏慢不翻邊,連 2 輪才翻 —— 窗取 3 的理由)。一手來源(https://abseil.io/resources/swe-book/html/ch23.html、https://martinfowler.com/articles/continuousIntegration.html、https://chromium.googlesource.com/chromium/src/+/HEAD/docs/infra/cq.md)三家都給方向不給數字,數字取法是 AI 推導(本包另開待辦回看)。
 
-**讀數只有一份**:CI 那一輪的牆鐘讀合回點帳本同一筆裡 cost 包以 defense-health `ciJobCost` 寫的讀數(check-placement `ledgerCiRound`,欄位 `ciCost.after` = ciJobCost 一輪摘要原樣,可另帶 attempt;沒有這一欄 = 那個合回點沒有 CI 讀回,最近 3 個都沒有 → 無 CI、全部本機);本機秒數讀各包收據新增的 `timings`(agent-token-readback `--record --receipts`)。換邊由 `defense-health` 每個合回點列進 release:status「防線健康」(鍵 `defense-health/check-placement/<合回點代號>`,沿用到期機制),規則文字不自動改。
+**讀數只有一份**:合回點帳本一個合回點一筆,本機與 CI 兩半都住同一欄 `ciCost`(cost 包 agent-token-readback `readMergePointCiCost` 寫)。CI 那一半 = `ciCost.after`,形狀就是 defense-health `ciCostSnapshot` 的輸出 `{ basis: 'merge-point-run', runIds: [<run id>], wallMinutes, machineMinutes, jobs }`,另帶 `attempt`(`readRunJobCost` 讀 run 的 run_attempt);check-placement `ledgerCiRound` 照這個形狀讀 —— basis 不是 merge-point-run、runIds 不是恰好一個、牆鐘不是正數都當沒有讀數,牆鐘秒數 = wallMinutes × 60(快照取到 0.01 分,1270 秒讀回 1270.2 秒),門檻只取第一次嘗試。本機那一半 = `ciCost.local = { receipts, heads, seconds, vsCi }`:`seconds` 由各收據唯一的逐步秒數欄 `stepSeconds`(每格 `{ job, step, part?, seconds, status }`,job 是 ci.yml 的 job 鍵,只收 OK / FAIL;跨包那幾行 part = cross、hook 全套 part = full,各成一鍵、不混進同一個中位數)照步驟收成秒數陣列,`vsCi` = cost 包 `localVsCiSteps` 的本機對 CI 同一步。沒有 stepSeconds 的收據記進 `ciCost.unmeasured`(量不到);舊收據的執行器輸出不再讀(它照 job 顯示名對步驟,對不上 job 鍵)。帳本出現 `merge.placement` = 錯誤(`validateLedger`)。沒有 `ciCost.after` = 那個合回點沒有 CI 讀回,最近 3 個都沒有 → 無 CI、全部本機。兩面:測試夾具一律用 `ciCostSnapshot(ciJobCost(…))` 真的跑出來的輸出,把 `ledgerCiRound` 改回舊讀法(`after.runId ?? after.id`)或把收據讀回舊欄 `timings`,test-ci-steps-for-changes / test-defense-health / test-agent-token-readback 都紅。換邊由 `defense-health` 每個合回點列進 release:status「防線健康」(鍵 `defense-health/check-placement/<合回點代號>`,沿用到期機制),規則文字不自動改。
 
 **閘**:`test-ci-steps-for-changes.mjs` 把真 ci.yml 每一步(--package、全部列入)跑一次分類,每一步都要落在本機或 GitHub 其中一邊:分到 GitHub 的那一步的 job 要在 pull_request 上跑(`runsOnPullRequest`),分到本機的本機要跑得了;兩邊都沒有 → 紅(合成反例三格都紅)。合併前 exact head 那一輪照 relflow 包的 `scripts/lib/ci-full-suite.mjs`,本包不另寫定義。
 
-**種子實測**(舊收據三份的執行器輸出 + 上面三輪;`$TMPDIR/placement/seed-ledger.json`,未寫進正式帳本 —— 正式帳本由協調者在合回點以 `--record --receipts` 記):純看秒數,Select jobs 15 秒、TypeScript project check 194.1 秒、Focus and drag invariants 1108.1 秒、Registered test scripts 183.9 秒、hook 全套 1092.3 秒判本機;Hook CI replay 1671.9 秒、夜間 harness 1785.2 秒判 GitHub。在 677f4612 上照 --package 實排:45 筆執行單位,本機 5 筆(Focus 本包 3 行、Registered tests 2 行、Static nightly 2 行、Focused governance 2 行、control-plane deterministic),其餘交 CI。
+**種子實測**(舊收據三份的執行器輸出 + 上面三輪;`$TMPDIR/placement/seed-ledger.json`,未寫進正式帳本 —— 種子是當時一次性讀的;正式帳本由協調者在合回點以 `--record --receipts` 記,只讀收據的 `stepSeconds`,舊收據沒有這一欄記量不到):純看秒數,Select jobs 15 秒、TypeScript project check 194.1 秒、Focus and drag invariants 1108.1 秒、Registered test scripts 183.9 秒、hook 全套 1092.3 秒判本機;Hook CI replay 1671.9 秒、夜間 harness 1785.2 秒判 GitHub。在 677f4612 上照 --package 實排:45 筆執行單位,本機 5 筆(Focus 本包 3 行、Registered tests 2 行、Static nightly 2 行、Focused governance 2 行、control-plane deterministic),其餘交 CI。
 
 ## 5. 改後讀數與還沒做準的地方
 
 協調者量測報告(2026-12-15,一包完整收據對 GitHub):本機 cisteps run6 4525.1 秒(hook 全套 1092.3、全樹重播 1169.7、夜間 harness 1785.2)、run5 12547.6 秒(負載 40–122)、cost #3 4237.7 秒、disttag 4986.4 秒、build-storybook 約 407 秒;CI 依改動選 job 一輪 49488141664 19.2 分(43/70 job、最長排隊 2.3 分)、49481302703 21.2 分,全套 33.2–36.2 分(排隊 14.5–19.0 分),只重跑紅的 49500594951 第 2 次 5.3 分。本批本機收據的紅沒有一筆是 CI 抓不到的(677f4612 的靜態紅是 CI 與本機的回寫區間不同,見第 11 節)。
+
+逐筆對照:本批 7 張收據的 20 筆紅落在 9 個「job › 步驟」。2026-12-16 以 `selectableJobs`(`scripts/gates/static/ci-steps-for-changes.mjs`)對真的 `.github/workflows/ci.yml` 重查:9 個 job 都沒有 job 層 `if:`,也不在 ci-scope 可略過的 34 個 job 裡(回的全是 `verify-browser-*`);步驟層的 `if` 只有 verify-static 的 `matrix.part`(a / b 兩格每輪都跑,ci.yml 第 145 行);ci.yml 第 11 行有 `pull_request` 觸發。所以每一筆紅,草稿 PR 依改動選 job 的那一輪也會跑到。
+
+| job › 步驟(ci.yml 行:job / 步驟) | 紅 | 收據(包 head [收據序號]) |
+|---|---|---|
+| verify-static › Verify the shipped Storybook manifest(133 / 183,part a) | 2 | cites d5c3a959 [4]、disttag 45051e95 [4] |
+| verify-static › Focus and drag invariants (static)(133 / 220,part b) | 2 | install 02bc89e5 [5]、disttag 45051e95 [5] |
+| verify-static › Registered test scripts nothing was running(133 / 488,part a) | 2 | cites d5c3a959 [6]、prune eadac85a [6] |
+| verify-static › Focused governance and release SSOT checks(133 / 826,part a) | 2 | cost ddcc31d3 [9]、prune eadac85a [9] |
+| verify-static › Build React 19 consumer template(133 / 911,part a) | 2 | cites d5c3a959 [12]、prune eadac85a [10] |
+| pack-release-candidate › Dogfood prepublish(4302 / 4331) | 2 | cites d5c3a959 [92]、prune eadac85a [23] |
+| verify-nightly-harness-for-changes › Nightly-only harness tests whose import closure this change touches(4597 / 4646) | 2 | cisteps 677f4612 [30]、cites d5c3a959 [100] |
+| hooks-ci-replay › Replay blocking hooks over the DS tree(4439 / 4479) | 5 | cost ddcc31d3 [27]、install 02bc89e5 [95]、codemod c4ddc867 [94]、prune eadac85a [27]、disttag 45051e95 [89] |
+| governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(4497 / 4551) | 1 | install 02bc89e5 [98] |
+| 合計 | 20 | 7 張 |
+
+收據檔(協調者機器的暫存區,行號與內容以 2026-12-16 讀到的為準):cost `/private/tmp/claude-501/ds166-work/cost/tmp/receipt-cost.json`、install `/private/tmp/claude-501/ds166-work/install/tmp/receipt-install.json`、codemod `/private/tmp/claude-501/s/067976180406/scratchpad/drafts-codemod.before-wave3.json`、cisteps `/private/tmp/claude-501/ds166-work/cisteps/tmp/receipt-cisteps-run6-677f4612.json`、cites `/private/tmp/claude/quotes167/others/drafts-cites.json`、prune `/private/tmp/claude/prune166/receipt-prune-eadac85a.json`、disttag `/private/tmp/claude-501/drafts-core.json`(各檔 `localChecks.failed` 原樣)。
 
 回放:同一批收據拿掉交 CI 的三類(重播、安裝驗證、瀏覽器;hook 全套那一欄另算)。45 張合計 1718 分 → 983 分,中位數 34.0 分 → 16.3 分;本批 12 張 506 分 → 387 分。cisteps 第五趟(selector 自己改了、hook 全套 55.5 分)74.2 分 → 18.5 分。
 
@@ -83,7 +100,7 @@ repo 公開、帳號是個人 Pro,標準機器不收費。同時上限(docs.gith
 
 work-process.md 每個 session 開場都載入(`scripts/gates/static/check-agents-bootstrap.mjs` A6)。v17 第一版開場 81,458 → 81,595 bytes(+137)。第二版「本機檢查」整段改寫:先判有無 CI、分工照實測、量不到列沒量到、使用端 5 項、DS repo 專用標記(全段 7 處)、還原 v5 的 axe 那一句(第一版刪掉,全盤稽核判 G2 違);收據那一條留著「只跑改到的檔在 CI 對應的檢查(`ci-steps-for-changes.mjs` 列)」—— cisteps 包草稿與 ci-steps-for-changes.mjs 的引文錨在這一句;「分工」一條另寫一次合一包時不另交收據(第 12 節);work-process.md 9,702 → 11,706 bytes,開場 81,595 → 83,599 bytes(+2,004);合進整合分支(BL-496 先把 AGENTS.md 發版段搬走,開場 78,940)後實量 81,081 bytes(+2,141 = work-process.md 對 main 的 9,565 → 11,706)。先縮過一次(拿掉收據那一條「每個合回點重判」的重述、依據那一行只留兩個數字,−113)。
 
-**開場固定載入上限 = 81560 bytes**:v17 第二版本機檢查整段與版本紀錄一列加上、合進 BL-496 之後實量 81,081;再合進整合分支 70e9ccac(govdocs v16 +476 bytes:work-process.md 11,706 → 12,182;meta-patterns.md +3)後實量 81,560,照 A6 慣例釘回實量、不留空位。
+**開場固定載入上限 = 81989 bytes**:v17 第二版本機檢查整段與版本紀錄一列加上、合進 BL-496 之後實量 81,081;合進整合分支 70e9ccac(govdocs v16 +476 bytes:work-process.md 11,706 → 12,182;meta-patterns.md +3)後實量 81,560;規格核對必修 2 / 3(分工清單補 implements-trace --check-files 與動到 ts 時 build:lib、合回點與依據 v17 那一行標「DS repo 專用」並寫使用端怎麼做,+429 bytes:work-process.md 12,182 → 12,611)後實量 81,989,照 A6 慣例釘回實量、不留空位。
 
 ## 9. 量不到 ≠ 紅(全盤稽核 C2)
 
@@ -115,8 +132,19 @@ pkg/b166 上 6 輪 CI 的 Focus 那一步:16d8ef7e 紅(C6)、b3667ecd 紅(C6)、
 協調者 2026-12-15 22:55 改成一包一包合進 pkg/b166、推、讀 CI,各包不排收據號。條件與本機跑到哪裡為止,照下面的量測定:
 
 - 兩邊都是一次一個:一台機器同時只跑一張收據(排號);ci.yml `concurrency: group: ci-${{ github.ref }}`、`cancel-in-progress: true`,同一條分支新推送會取消上一輪,所以要等上一輪讀完才推下一包。
-- 一包的裁決要等多久:本機完整收據 4525.1 秒(cisteps)、4237.7 秒(cost)、4986.4 秒(disttag);合回後 CI 一輪 1155 秒、1270 秒。9 包都交:本機 9 × 4525.1 秒 ≈ 11.3 小時,CI 9 × 1212.5 秒 ≈ 3.0 小時。
-- 收據原本的理由是分得出哪一包紅(第 1 節);一次合一包時那一輪 CI 只含一包的改動,紅的就是那一包,這個理由不在了。本機收據的紅沒有一筆是 CI 抓不到的(第 5 節)。
+- 一包的裁決要等多久:本機完整收據 4525.1 秒(cisteps)、4237.7 秒(cost)、4986.4 秒(disttag);合回後 CI 一輪 1155 秒、1270 秒。9 包都交:本機 9 × 4525.1 秒 ≈ 11.3 小時,CI 9 × 1212.5 秒 ≈ 3.0 小時。3.0 小時是下限:改到選 job 的程式(`scripts/gates/static/ci-steps-for-changes.mjs` 與它 import 的檔)或 ci.yml 的 jobs 以外 / ci-scope / fan-in / full-suite 那幾段,那一輪跑全套(同檔 `plan` 的 fullReasons;一輪 33–36 分);全部以 36 分算,9 包約 5.4 小時,仍小於本機的 11.3 小時。
+- 收據原本的理由是分得出哪一包紅(第 1 節);一次合一包時那一輪 CI 只含一包的改動,紅的就是那一包,這個理由不在了。本機收據的紅沒有一筆是 CI 抓不到的(第 5 節逐筆對照)。照收據看,每一包的紅都落在每輪都跑的 job:
+
+| 包 | 收據 head | 紅 | 落在哪些 job(第 5 節表) |
+|---|---|---|---|
+| cost | ddcc31d3 | 2 | verify-static、hooks-ci-replay |
+| install | 02bc89e5 | 3 | verify-static、hooks-ci-replay、governance-control-plane |
+| codemod | c4ddc867 | 1 | hooks-ci-replay |
+| cisteps | 677f4612 | 1 | verify-nightly-harness-for-changes |
+| cites | d5c3a959 | 5 | verify-static ×3、pack-release-candidate、verify-nightly-harness-for-changes |
+| prune | eadac85a | 5 | verify-static ×3、pack-release-candidate、hooks-ci-replay |
+| disttag | 45051e95 | 3 | verify-static ×2、hooks-ci-replay |
+
 - 所以條件 = 有 CI(本機檢查段的兩個條件)+ 合回點一次合一包、那一輪讀完才推下一包;兩者都成立就不另交收據。幾包同一輪 CI(一個合回點合好幾包)時,一輪紅分不出是哪一包,各包仍交 `--package` 收據。
 - 本機跑到哪裡為止:只跑本包改到的檔自己的測試與 `--selftest`、改到的 hook 測試、`governance:check` —— 實測各在 1 分內(本包:test-ci-steps-for-changes 47–55 秒、merge-point --selftest 16–26 秒、governance:check 25 秒、implements-trace --check-files 不到 1 秒;cisteps 包改一支 hook 只跑 1 / 83 支 19.6 秒),每包各自跑、不排隊,紅了在包裡修,不佔一輪要排隊的 CI(一輪紅 = 後面每一包多等一輪)。其餘(建 Storybook 407 秒、hook 全套、瀏覽器、安裝驗證)交 CI。
-- 協調者目前以 localChecksWaiver 讓 merge-point 收沒有收據的草稿;一次合一包時這是常態,不是例外 —— 記成待辦(merge-point 改成在合回點層級登記「收據由 PR CI 取代」一次,不逐包寫 waiver)。
+- 協調者原本以 localChecksWaiver 讓 merge-point 收沒有收據的草稿;一次合一包時這是常態,不是例外。本版改了(placement 草稿 BL-NEW-3):`merge-point --check-draft` 遇到沒有 localChecks 的草稿不紅,印「本機收據不交,合回點由 PR CI 取代(manifest 的 localChecksWaiver 記 run id)」;合回點 `--apply` 照舊驗 manifest —— 沒有收據又沒寫 localChecksWaiver 仍紅(幾包同一輪 CI 時各包要交收據)。兩面在 `merge-point.mjs --selftest`:交件缺收據 → 0 並印那一句;交了收據就照驗(dirty 仍紅);把交件改回照舊判缺收據、或合回改成缺收據也放行,selftest 都紅。
