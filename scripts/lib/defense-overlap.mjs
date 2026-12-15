@@ -45,7 +45,7 @@ const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url))
  * 兩次以上、而且 A 從沒單獨紅過,才值得拿突變確認。候選不是判決 —— 列錯的由突變確認(多半「量不到」)與 /knowledge-prune 收,
  * 漏列的沒有人會再看到,所以取能排除單次巧合的最小值。觀察窗 = 零捕獲那一份讀法的窗(defense-health.mjs CI_HISTORY_WINDOW,同一次讀回)。
  */
-// @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:84 「一起新紅至少 2 次、A 從沒單獨紅過」
+// @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:85 「一起新紅至少 2 次、A 從沒單獨紅過」
 export const OVERLAP_MIN_TOGETHER = 2
 /** 步驟鍵:`<job 名(去掉分片後綴)> › <step 名>`。 */
 export const STEP_SEPARATOR = ' › '

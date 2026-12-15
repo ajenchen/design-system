@@ -1557,7 +1557,7 @@ test('BL-526 hookLatencySamplesFromText:有一組沒記 durationMs 的 Stop 不�
   assert.deepEqual(read.samples.filter((sample) => sample.group === 'Stop').map((sample) => sample.ms), [2000])
   assert.deepEqual(read.samples.filter((sample) => sample.biased).map((sample) => [sample.group, sample.ms]), [['PreToolUse:Bash command hook 4', 700]], 'Stop 的附件不重收(summary 已記)')
   assert.deepEqual(read.samples.filter((sample) => sample.group === 'Stop command hook 2').map((sample) => sample.ms), [2000])
-  assert.equal(claudeProjectTranscriptDir('/Users/a/我的雲端硬碟/my-project/', '/h'), '/h/.claude/projects/-Users-a--------my-project')
+  assert.equal(claudeProjectTranscriptDir('/Users/alice/我的雲端硬碟/my-project/', '/h'), '/h/.claude/projects/-Users-alice--------my-project')
 })
 
 test('BL-526 readHookLatency:讀注入的資料夾;找不到對話紀錄資料夾 → 儀器量不到', () => {
