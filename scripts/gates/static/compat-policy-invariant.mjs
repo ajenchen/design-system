@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**規則**(哪一種政策由 `packages/design-system/package.json` 的 `version` 決定;機器判斷只住 `scripts/lib/compat-policy.mjs`,閘都讀它)」 sha:a761ff48edd8
-// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「1. **0.x 或帶預發布標籤**(例:`0.1.0-beta.148`)= **不做向後相容**」 sha:a761ff48edd8
-// @implements-reviewed 2026-12-07: 相容政策段這版改的是第 6 條檢視頁理由(「六選一」、加 asked);相容政策由版號決定那兩句沒變,判定不用改
+// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**規則**(哪一種政策由 `packages/design-system/package.json` 的 `version` 決定;機器判斷只住 `scripts/lib/compat-policy.mjs`,閘都讀它)」 sha:6b27a77e6aee
+// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「1. **0.x 或帶預發布標籤**(例:`0.1.0-beta.148`)= **不做向後相容**」 sha:6b27a77e6aee
+// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「這一行逐項相同,閘 NC3 比對」 sha:6b27a77e6aee
 /**
  * @gate-contract
  *   保證: 相容政策(`packages/design-system/ds-canonical/references/props-naming.md`「相容政策」;版本判斷的唯一實作
@@ -18,15 +18,18 @@
  *           避免 breaking change」(2026-11-16 補後半;比對字的唯一清單 = COMPAT_RATIONALE,判定表在 --selftest 每字一紅一綠)
  *           (「…」引文除外 —— 那是別人的原話,逐字;同一行指回「相容政策」的除外 —— 那是在講政策本身;
  *           政策 = alias-one-release(1.0 以後的正式版)時,標了 @deprecated 的那一行除外 —— 那是留一版的正規寫法)。
+ *       NC3(2026-12-15,BL-525):相容政策規則 1「`fix` 的修法」那一行列的修法 ≠ 升版改寫器認得的(packages/design-system/tools/changes/ledger.mjs
+ *           LEDGER_FIX_OPS)—— 少寫、多寫都指名(0.1.0-beta.165 改寫器已有 7 種,政策只列 4 種,兩處各寫各的才會漂)。
  *       (原 NC3 / NC4「跟上一次發布比,拿掉的成員要登記、發布說明要寫」2026-11-16 併進 scripts/gates/static/public-surface-invariant.mjs —— 單一一支比整個
- *       公開介面,登記處是變更帳本 packages/design-system/ds-changes.json;本閘只留「原始碼不留舊名、不拿相容當理由」兩條)
+ *       公開介面,登記處是變更帳本 packages/design-system/ds-changes.json;本閘留「原始碼不留舊名、不拿相容當理由」兩條,與政策列的修法 = 改寫器的修法)
  *       → 指名 file:line,exit 1。
- *   綠: NC1 / NC2 都 0 筆。純靜態讀檔,沒有時序或抽樣,同一棵樹重跑結果相同;
+ *   綠: NC1 / NC2 / NC3 都 0 筆。純靜態讀檔,沒有時序或抽樣,同一棵樹重跑結果相同;
  *       不是抽籤的證明 = selftest 對同一份判定邏輯各破一次都會紅,且拿改動前 35508c15 的真實原始碼量得到 NC1 14 筆、NC2 77 行(2026-11-15 本機實跑;NC2 比對字 11-16 又擴充過)。
- *   儀器失效(exit 2,印 INSTRUMENT-FAIL): 讀不到相容政策、掃到 0 個原始碼檔 —— 不讀成通過。
+ *   儀器失效(exit 2,印 INSTRUMENT-FAIL): 讀不到相容政策、掃到 0 個原始碼檔、相容政策段裡「`fix` 的修法」那一行不是恰好一行 —— 不讀成通過。
  *   `--selftest`: 政策判定表;NC1 / NC2 合成正反例(每一格明確傳入固定政策 compatPolicyFor('0.1.0-beta.148') / ('1.0.0'),
  *       不讀 repo 現在的版本 —— 版號改成 1.0.0 照樣全綠;讀 repo 那條路只有「量具」一格,不斷言是哪一版);外加真實資料兩格:v0.1.0-beta.148 那一版的原始碼 NC1 必紅並指名 BulkActionBar 的
  *       toolbarAriaLabel(它當時是 @deprecated 轉接),而且同一份原始碼在 1.0 正式版政策下 NC1 不判(政策真的被讀)。
+ *       NC3:現行政策段綠;那一行換回 0.1.0-beta.165 的寫法(只列 4 種)必紅並指名少的 3 種;多寫一種假修法紅;那一行不見 = 儀器失效。
  *   純讀檔(selftest 的真實資料格用 git cat-file 讀 tag),不開瀏覽器、不量時間,機器快慢不影響結果。
  *
  * 用法:node scripts/gates/static/compat-policy-invariant.mjs [--selftest]
@@ -38,7 +41,7 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { COMPAT_POLICY_TABLE, CompatPolicyError, compatPolicyFor, POLICY_DOC, readCompatPolicy } from '../../lib/compat-policy.mjs'
-import { LEDGER_REPO_PATH } from '../../../packages/design-system/tools/changes/ledger.mjs'
+import { LEDGER_FIX_OPS, LEDGER_REPO_PATH } from '../../../packages/design-system/tools/changes/ledger.mjs'
 
 export class InstrumentError extends Error {}
 
@@ -50,6 +53,30 @@ export const SRC = 'packages/design-system/src'
  * 目前 0 筆 —— DS 原始碼沒有任何必須保留的 @deprecated。
  */
 export const NC1_EXCEPTIONS = new Map()
+
+// ── NC3:政策列的修法 = 改寫器認得的 ───────────────────────────────────────────────
+export const POLICY_DOC_PATH = 'packages/design-system/ds-canonical/references/props-naming.md'
+export const FIX_OPS_LINE_MARKER = '**`fix` 的修法**'
+/** 相容政策段(從「## 相容政策」到下一個「## 」)裡「`fix` 的修法」那一行列的修法(反引號包住的 kebab-case 字,照出現順序、去重)。 */
+export function policyFixOps(docText) {
+  const start = docText.indexOf('\n## 相容政策')
+  if (start < 0) throw new InstrumentError(`${POLICY_DOC_PATH} 找不到「## 相容政策」段`)
+  const rest = docText.slice(start + 1)
+  const next = rest.indexOf('\n## ')
+  const section = next < 0 ? rest : rest.slice(0, next)
+  const lines = section.split('\n').map((text, index) => ({ text, line: docText.slice(0, start + 1).split('\n').length + index })).filter((item) => item.text.includes(FIX_OPS_LINE_MARKER))
+  if (lines.length !== 1) throw new InstrumentError(`相容政策段裡「${FIX_OPS_LINE_MARKER}」那一行要恰好一行,實得 ${lines.length} 行`)
+  return { line: lines[0].line, ops: [...new Set([...lines[0].text.matchAll(/`([a-z]+(?:-[a-z]+)+)`/g)].map((match) => match[1]))] }
+}
+export function checkNc3(docText, fixOps = LEDGER_FIX_OPS) {
+  const { line, ops } = policyFixOps(docText)
+  const missing = fixOps.filter((op) => !ops.includes(op))
+  const extra = ops.filter((op) => !fixOps.includes(op))
+  return [
+    ...missing.map((op) => `NC3 ${POLICY_DOC_PATH}:${line} 相容政策「\`fix\` 的修法」沒列 ${op} —— 升版改寫器認得它(${LEDGER_REPO_PATH.replace('ds-changes.json', 'tools/changes/ledger.mjs')} LEDGER_FIX_OPS),政策要照列`),
+    ...extra.map((op) => `NC3 ${POLICY_DOC_PATH}:${line} 相容政策「\`fix\` 的修法」列了 ${op},升版改寫器不認得(LEDGER_FIX_OPS 沒有)`),
+  ]
+}
 
 // ── 共用:檔案收集 ───────────────────────────────────────────────────────────────
 const SKIP_DIR = new Set(['node_modules', 'dist', 'storybook-static', '__selftest__'])
@@ -150,8 +177,10 @@ export function check() {
   const policy = readCompatPolicy(ROOT)
   const srcFiles = readWorking([SRC], (p) => /\.(ts|tsx|md)$/.test(p))
   if (srcFiles.size === 0) throw new InstrumentError(`${SRC} 掃到 0 個檔 —— 掃描範圍壞了(請在 repo 根目錄執行)`)
-  const problems = [...checkNc1(srcFiles, policy), ...checkNc2(srcFiles, policy)]
-  return { policy, problems, srcCount: srcFiles.size }
+  let docText
+  try { docText = readFileSync(join(ROOT, POLICY_DOC_PATH), 'utf8') } catch (error) { throw new InstrumentError(`讀不到 ${POLICY_DOC_PATH}:${error.message}`) }
+  const problems = [...checkNc1(srcFiles, policy), ...checkNc2(srcFiles, policy), ...checkNc3(docText)]
+  return { policy, problems, srcCount: srcFiles.size, fixOps: LEDGER_FIX_OPS.length }
 }
 
 // ── selftest ─────────────────────────────────────────────────────────────────────
@@ -242,6 +271,21 @@ function selftest() {
   } catch (e) {
     fails.push(`${e instanceof InstrumentError ? '儀器失效' : '例外'}:真實資料那一段跑不完(${ANCHOR};簽出要 fetch-depth: 0 帶 tag)—— ${String(e.message).split('\n')[0]}`)
   }
+  // NC3:現行政策段綠;換回 0.1.0-beta.165 的那一行(只列 4 種)紅並指名少的 3 種;多一種假修法紅;那一行不見 = 儀器失效
+  {
+    const doc = readFileSync(join(ROOT, POLICY_DOC_PATH), 'utf8')
+    expect(checkNc3(doc).length === 0, `NC3:現行相容政策段應綠,實得 ${JSON.stringify(checkNc3(doc))}`)
+    const marker = doc.split('\n').find((text) => text.includes(FIX_OPS_LINE_MARKER))
+    const old165 = doc.replace(marker, `   - ${FIX_OPS_LINE_MARKER}:rename-prop / rename-export / rename-token / add-column-meta 寫成 \`rename-prop\` / \`rename-export\` / \`rename-token\` / \`add-column-meta\``)
+    const red = checkNc3(old165)
+    expect(red.length === 3 && ['replace-import', 'add-type-argument', 'remove-option-keys'].every((op) => red.some((h) => h.includes(`沒列 ${op}`))), `NC3:只列 4 種(0.1.0-beta.165 的寫法)要紅並指名少的 3 種,實得 ${JSON.stringify(red)}`)
+    const extra = checkNc3(doc.replace(marker, `${marker}、\`rename-prop-alias\``))
+    expect(extra.length === 1 && extra[0].includes('列了 rename-prop-alias'), `NC3:多寫一種改寫器不認得的修法要紅,實得 ${JSON.stringify(extra)}`)
+    let threw = false
+    try { checkNc3(doc.replace(marker, '')) } catch (error) { threw = error instanceof InstrumentError }
+    expect(threw, 'NC3:那一行不見 = 儀器失效(不讀成 0 種修法就綠)')
+    expect(checkNc3(doc, [...LEDGER_FIX_OPS, 'future-op']).some((h) => h.includes('沒列 future-op')), 'NC3:改寫器多一種、政策沒跟上 → 紅(比對的是 LEDGER_FIX_OPS 這一份)')
+  }
   return fails
 }
 
@@ -250,14 +294,14 @@ function main() {
   if (args.includes('--selftest')) {
     const fails = selftest()
     if (fails.length) { console.error(`✗ compat-policy selftest:\n  ${fails.join('\n  ')}`); process.exit(1) }
-    console.log('✓ compat-policy selftest:政策判定表(0.x / 預發布 = no-compat、1.0 以後 = 留一版、不是 semver 丟例外);NC1 JSDoc 與註解行各紅、字串不算、正式版不判;NC2 理由句紅、引文 / 指回政策不紅、每個比對字一紅一綠、1.0 政策下 @deprecated 那一行放行而 0.x 照判;量具一格讀 repo 版本但不斷言是哪一版;beta.148 真實原始碼 NC1 必紅且正式版政策下不判')
+    console.log('✓ compat-policy selftest:政策判定表(0.x / 預發布 = no-compat、1.0 以後 = 留一版、不是 semver 丟例外);NC1 JSDoc 與註解行各紅、字串不算、正式版不判;NC2 理由句紅、引文 / 指回政策不紅、每個比對字一紅一綠、1.0 政策下 @deprecated 那一行放行而 0.x 照判;量具一格讀 repo 版本但不斷言是哪一版;beta.148 真實原始碼 NC1 必紅且正式版政策下不判;NC3 現行綠、165 的 4 種寫法紅且指名少的 3 種、多寫紅、那一行不見儀器失效')
     return
   }
   try {
     const r = check()
     for (const p of r.problems) console.error(`✗ ${p}`)
     if (r.problems.length) { console.error(`\n✗ compat-policy:${r.problems.length} 筆(相容政策 ${r.policy.mode} / ${r.policy.version})\n  規則:${POLICY_DOC}`); process.exit(1) }
-    console.log(`✓ compat-policy:相容政策 ${r.policy.mode}(${r.policy.version});NC1 / NC2 掃 ${r.srcCount} 個檔 0 筆(公開介面的破壞性變更登記由 scripts/gates/static/public-surface-invariant.mjs 把關)`)
+    console.log(`✓ compat-policy:相容政策 ${r.policy.mode}(${r.policy.version});NC1 / NC2 掃 ${r.srcCount} 個檔 0 筆;NC3 政策列的修法 = 改寫器的 ${r.fixOps} 種(公開介面的破壞性變更登記由 scripts/gates/static/public-surface-invariant.mjs 把關)`)
   } catch (e) {
     if (e instanceof InstrumentError || e instanceof CompatPolicyError) { console.error(`INSTRUMENT-FAIL compat-policy:${e.message}`); process.exit(2) }
     throw e
