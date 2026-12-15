@@ -710,7 +710,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:a7cfd38c5e95c764c0e5850da0b041b038c7bbe0025de206b6e8c613aa6e8804",
+      "hash": "sha256:66e1d3920c5fb4f722fb574aea7fde78665a05142ea17d1b8b27565d32b02367",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -855,21 +855,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:96259ff87afe7a9b88877d43a416a69201bdc73d04aa1423a9f91f9a34a891f0",
+      "hash": "sha256:61be15359e6a235547ff970f99b34feeb9ad601ae7016c36c057c1111077fbef",
       "id": "exact-codemod-cli",
       "mode": "0755",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/codemods/cli.mjs",
-      "size": 6772,
+      "size": 6894,
       "type": "file"
     },
     {
-      "hash": "sha256:e40197a7b86de0290c88a5cf285bc17f5ae29d511c1a3767518c3ece04958c57",
+      "hash": "sha256:657b3d221ca2024c8e358271bb93f0d27bc3b62133861aa03c33fd113d9f554c",
       "id": "exact-codemod-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/codemods/index.mjs",
-      "size": 83177,
+      "size": 100999,
       "type": "file"
     },
     {
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 985,
-      "hash": "sha256:1db70a5b0c1307b3e424d48f4d0109ec1bd53fa5975718699138d7e3b4958295",
+      "hash": "sha256:a79566d449fe09dc9222e39ce8e07d95c3660286643021d2fbab69cdf5500c49",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

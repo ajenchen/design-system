@@ -496,7 +496,7 @@ test('CLI:upgrade 印 markdown 報告、讀不到帳本 exit 2(儀器失效)', (
   assert.match(readFileSync(join(root, 'src/a.tsx'), 'utf8'), /<Input width="hug" \/>/)
 })
 
-test('同一次執行所有改名一次對照(xs→sm 與 sm→md 不連鎖);未 commit 就拒跑,跑兩次 = 跑一次;commit 後 HEAD 已是新版 → 零改動,硬給舊 --from 也擋', () => {
+test('同一次執行所有改名一次對照(xs→sm 與 sm→md 不連鎖);未 commit 就拒跑,跑兩次 = 跑一次;commit 後 HEAD 已是新版 → 零改動,硬給舊 --from 由戳記擋', () => {
   const radius = { prefixes: ['rounded'] }
   const root = fixture({
     ...installedPackage('export {}\n', {
@@ -528,7 +528,7 @@ test('同一次執行所有改名一次對照(xs→sm 與 sm→md 不連鎖);未
   const after = upgrade()
   assert.equal(after.proposal.entries.length, 0, 'commit 後 HEAD 已宣告 9.9.2 → 沒有要改的')
   assert.equal(after.proposal.files.length, 0)
-  assert.throws(() => upgrade({ from: '9.9.0' }), /already declares/, '硬給舊 --from 會重套已 commit 的改名 → 擋')
+  assert.throws(() => upgrade({ from: '9.9.0' }), /already ran over src/, '硬給舊 --from 會重套已 commit 的改名 → 擋(擋它的是 .git 的戳記,不是 HEAD 宣告的版本)')
   assert.deepEqual({ css: readFileSync(join(root, 'src/app.css'), 'utf8'), tsx: readFileSync(join(root, 'src/app.tsx'), 'utf8') }, once)
 })
 
@@ -582,6 +582,208 @@ test('重跑三種順序:只跑一次照常跑;跑完只 commit src(版號還沒
   const loose = run(c)
   assert.equal(loose.stamped, false)
   assert.match(loose.report, /沒有留下重跑戳記/)
+})
+
+// BL-543 ①(2026-12-15 workspace#121):升級交易先 commit 版號(HEAD 已宣告新版)、再跑 upgrade --from <舊版>。
+// 「這一組 from → to 已經套過」只認 .git 的戳記:沒戳記、沒有未 commit 的檔 → 照跑;跑過一次留了戳記 → 擋。
+test('升級交易先 commit 版號:還沒跑過 → --from 照跑(不靠 --force);跑過一次留了戳記 → 擋;沒給 --from 時報告寫明要明給', () => {
+  const radius = { prefixes: ['rounded'] }
+  const root = fixture({
+    ...installedPackage('export {}\n', {
+      '9.9.2': { changes: [
+        entry('9.9.2', 'radius-xs', { surface: 'token', target: '--radius-xs', change: 'renamed', to: '--radius-sm', fix: { op: 'rename-token', from: '--radius-xs', to: '--radius-sm', classes: { ...radius, from: 'xs', to: 'sm' } } }),
+        entry('9.9.2', 'radius-sm', { surface: 'token', target: '--radius-sm', change: 'default', fix: { op: 'rename-token', from: '--radius-sm', to: '--radius-md', classes: { ...radius, from: 'sm', to: 'md' } } }),
+      ] },
+    }),
+    'package.json': JSON.stringify({ dependencies: { '@qijenchen/design-system': '9.9.0' } }),
+    'src/app.css': '.chip { border-radius: var(--radius-xs); }\n.card { border-radius: var(--radius-sm); }\n',
+  })
+  writeFileSync(join(root, '.gitignore'), 'node_modules\n')
+  git(root, 'init', '--quiet'); git(root, 'add', '-A'); git(root, 'commit', '--quiet', '-m', 'consumer at 9.9.0')
+  // 升級交易的第一個 commit:只改版號
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ dependencies: { '@qijenchen/design-system': '9.9.2' } }))
+  git(root, 'add', '-A'); git(root, 'commit', '--quiet', '-m', 'chore(ds): sync v9.9.2')
+  const upgrade = (extra = {}) => upgradeConsumer({ repoRoot: root, sourceRoots: ['src'], installed: installedAt(root), ...extra })
+  const css = () => readFileSync(join(root, 'src/app.css'), 'utf8')
+  const untouched = css()
+  // 沒給 --from:HEAD 已宣告 9.9.2,讀不出起點 → 零改動,報告指名要明給 --from(不默默當成沒事)
+  const silent = upgrade()
+  assert.equal(silent.proposal.entries.length, 0)
+  assert.equal(css(), untouched)
+  assert.match(silent.report, /HEAD 已宣告 @qijenchen\/design-system@9\.9\.2.*--from/)
+  // 對照組一:版號已 commit、還沒跑過 → 照跑
+  const first = upgrade({ from: '9.9.0' })
+  assert.equal(first.applied, true, '版號先 commit 的升級交易:沒有戳記、沒有未 commit 的檔 → 照跑')
+  assert.equal(first.stamped, true)
+  const once = '.chip { border-radius: var(--radius-sm); }\n.card { border-radius: var(--radius-md); }\n'
+  assert.equal(css(), once)
+  // 對照組二:跑過一次留了戳記 → 擋(src commit 了、工作樹乾淨,只有戳記擋得住)
+  git(root, 'add', '-A'); git(root, 'commit', '--quiet', '-m', 'codemod')
+  assert.throws(() => upgrade({ from: '9.9.0' }), /already ran over src/)
+  assert.equal(css(), once, '被擋 = sm 沒有再變 md')
+})
+
+// BL-543 ②:改寫既有 import 的具名清單只動被拿掉 / 加上的名字;原本多行就一個名字一行、照原縮排,原本一行才寫一行
+test('import 換行照原樣:多行的 import(有 / 沒有結尾逗號、註解)拿掉與加上名字後仍是一個名字一行;一行的仍是一行', () => {
+  const root = fixture({
+    ...tanstackPackage(tanstackSections()),
+    'src/multi.tsx': `import {
+  DataTable,
+  type DataTableFeatures as Features,
+} from '@qijenchen/design-system'
+import {
+  createColumnHelper, // v8 的欄 helper
+  type ColumnDef,
+  type SortingState,
+} from '@tanstack/react-table'
+type Row = { id: string; title: string }
+const col = createColumnHelper<Row>()
+export const columns = [col.accessor('title', { header: '標題' })]
+export const extra: ColumnDef<Features, Row>[] = []
+export const sorted: SortingState = []
+export const View = ({ rows }: { rows: Row[] }) => <DataTable data={rows} columns={columns} />
+`,
+    'src/multi-no-trailing.tsx': `import {
+    DataTable
+} from '@qijenchen/design-system'
+import {
+    type SortingState,
+    createColumnHelper
+} from '@tanstack/react-table'
+type Row = { id: string }
+export const h = createColumnHelper<Row>()
+export const sorted: SortingState = []
+export const View = ({ rows }: { rows: Row[] }) => <DataTable data={rows} columns={[]} />
+`,
+    'src/single.tsx': `import { DataTable } from '@qijenchen/design-system'
+import { createColumnHelper, type SortingState } from '@tanstack/react-table'
+type Row = { id: string }
+export const h = createColumnHelper<Row>()
+export const sorted: SortingState = []
+export const View = ({ rows }: { rows: Row[] }) => <DataTable data={rows} columns={[]} />
+`,
+  })
+  const { proposal } = run(root)
+  assert.deepEqual(proposal.blockers, [])
+  assert.equal(readFileSync(join(root, 'src/multi.tsx'), 'utf8').split('\nconst col')[0], `import {
+  DataTable,
+  type DataTableFeatures as Features,
+  createDataTableColumnHelper,
+} from '@qijenchen/design-system'
+import {
+  type ColumnDef,
+  type SortingState,
+} from '@tanstack/react-table'
+type Row = { id: string; title: string }`, '多行、有結尾逗號:加上的名字自成一行照原縮排;拿掉的那一行連同它的註解一起拿掉')
+  assert.equal(readFileSync(join(root, 'src/multi-no-trailing.tsx'), 'utf8').split('\ntype Row')[0], `import {
+    DataTable,
+    createDataTableColumnHelper
+} from '@qijenchen/design-system'
+import {
+    type SortingState
+} from '@tanstack/react-table'`, '多行、沒有結尾逗號、4 格縮排:照原樣')
+  assert.equal(readFileSync(join(root, 'src/single.tsx'), 'utf8').split('\ntype Row')[0], `import { DataTable, createDataTableColumnHelper } from '@qijenchen/design-system'
+import { type SortingState } from '@tanstack/react-table'`, '原本一行就一行')
+  assert.deepEqual(typecheck(root), [], '改寫後必綠')
+})
+
+// BL-543 ③:DS 換掉底下的外部套件(TanStack Table 8 → 9)時,消費端自己 package.json 直接相依舊大版 → 範圍升到 DS 鎖的同一個大版並列進報告;
+// 對它做的 declare module 宣告合併、沒約束的型別參數傳給新版有約束的位置 → 列成要手改(附條目的做法與規格)。
+// 對照:改寫後 typecheck 剩下的錯誤,檔:行逐項對得上報告列的手改處。
+const TANSTACK_V9_ROWDATA_DTS = `export type RowData = Record<string, any> | Array<any>
+export interface TableFeatures { readonly __features?: true }
+export interface ColumnMeta<TFeatures extends TableFeatures, TData extends RowData, TValue = unknown> { readonly __m?: [TFeatures, TData, TValue] }
+export interface ColumnDef<TFeatures extends TableFeatures, TData extends RowData, TValue = unknown> { readonly __f?: TFeatures; readonly __d?: TData; readonly __v?: TValue; header?: string; meta?: ColumnMeta<TFeatures, TData, TValue> }
+export declare function createColumnHelper<TFeatures extends TableFeatures, TData extends RowData>(): unknown
+`
+const DS_V9_ROWDATA_DTS = `import type { ColumnDef, RowData, TableFeatures } from '@tanstack/react-table'
+export type DataTableFeatures = TableFeatures & { readonly __ds?: true }
+export type DataTableColumnDef<TData extends RowData, TValue = unknown> = ColumnDef<DataTableFeatures, TData, TValue>
+export declare function createDataTableColumnHelper<TData extends RowData>(): unknown
+export declare function DataTable<TData extends RowData>(props: { data: TData[]; columns: Array<DataTableColumnDef<TData, any>> }): JSX.Element
+`
+function typecheckSites(root) {
+  const files = []
+  const walk = (dir) => { for (const name of readdirSync(join(root, dir))) { const rel = `${dir}/${name}`; if (lstatSync(join(root, rel)).isDirectory()) walk(rel); else if (/\.tsx?$/.test(name)) files.push(join(root, rel)) } }
+  walk('src')
+  const program = ts.createProgram(files, {
+    strict: true, noEmit: true, jsx: ts.JsxEmit.Preserve, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
+    target: ts.ScriptTarget.ES2022, types: [], skipLibCheck: true, baseUrl: root,
+  })
+  return ts.getPreEmitDiagnostics(program).filter((d) => d.file).map((d) => ({ path: relative(root, d.file.fileName), line: d.file.getLineAndCharacterOfPosition(d.start).line + 1, code: d.code }))
+}
+
+test('外部套件換大版:自己直接相依的舊大版升到 DS 鎖的範圍(列進報告、提醒 npm install);declare module 與沒約束的型別參數列成要手改,typecheck 剩下的錯誤逐項對得上', () => {
+  const files = {
+    ...tanstackPackage(tanstackSections()),
+    [`${DS_DIR}/package.json`]: JSON.stringify({ name: '@qijenchen/design-system', version: '9.9.2', types: 'index.d.ts', dependencies: { '@tanstack/react-table': '^9.3.1' } }),
+    [`${DS_DIR}/index.d.ts`]: DS_V9_ROWDATA_DTS,
+    'node_modules/@tanstack/react-table/index.d.ts': TANSTACK_V9_ROWDATA_DTS,
+    'package.json': `${JSON.stringify({ dependencies: { '@qijenchen/design-system': '9.9.0', '@tanstack/react-table': '^8.21.3' } }, null, 2)}\n`,
+    'src/apps/exact/package.json': `${JSON.stringify({ devDependencies: { '@tanstack/react-table': '8.21.3' } }, null, 2)}\n`,
+    'src/apps/current/package.json': `${JSON.stringify({ dependencies: { '@tanstack/react-table': '^9.0.0' } }, null, 2)}\n`,
+    'src/apps/linked/package.json': `${JSON.stringify({ dependencies: { '@tanstack/react-table': 'workspace:*' } }, null, 2)}\n`,
+    'src/meta.ts': `import type { DataTableColumnDef, DataTableFeatures } from '@qijenchen/design-system'
+import type { ColumnDef, RowData } from '@tanstack/react-table'
+export type Meta<Row> = NonNullable<DataTableColumnDef<Row>['meta']>
+export type Raw<Row> = ColumnDef<DataTableFeatures, Row>
+export type Ok<Row extends RowData> = DataTableColumnDef<Row>
+export type Value<V> = DataTableColumnDef<{ id: string }, V>
+`,
+    'src/augment.ts': `import type { RowData } from '@tanstack/react-table'
+declare module '@tanstack/react-table' {
+  interface ColumnMeta<TData extends RowData, TValue> {
+    label?: string
+  }
+}
+export {}
+`,
+  }
+  const root = fixture(files)
+  const { proposal, report } = run(root, { sourceRoots: ['.'] })
+  assert.deepEqual(proposal.blockers, [])
+  const anchor = '9.9.2/tanstack-v9-0'
+  // 相依範圍:舊大版(^8 / 精確的 8)→ DS 鎖的 ^9.3.1;已是 9 的不動;看不出來的列出
+  assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).dependencies['@tanstack/react-table'], '^9.3.1')
+  assert.equal(JSON.parse(readFileSync(join(root, 'src/apps/exact/package.json'), 'utf8')).devDependencies['@tanstack/react-table'], '^9.3.1')
+  assert.equal(readFileSync(join(root, 'src/apps/current/package.json'), 'utf8'), files['src/apps/current/package.json'], '已是 DS 鎖的同一個大版 → 不動')
+  assert.equal(readFileSync(join(root, 'src/apps/linked/package.json'), 'utf8'), files['src/apps/linked/package.json'])
+  assert.equal(readFileSync(join(root, 'package.json'), 'utf8'), files['package.json'].replace('"^8.21.3"', '"^9.3.1"'), '只換範圍字串,排版照原樣')
+  assert.deepEqual(proposal.files.flatMap((f) => f.edits.filter((e) => e.rule === `dependency:${anchor}`).map(() => f.path)), ['package.json', 'src/apps/exact/package.json'])
+  assert.match(report, /- `package\.json:\d+` dependency:9\.9\.2\/tanstack-v9-0:`"\^8\.21\.3"` → `"\^9\.3\.1"`/)
+  assert.match(report, /`package\.json`、`src\/apps\/exact\/package\.json` 的相依範圍改了:先跑 npm install/)
+  const sites = proposal.sites.filter((s) => s.id === anchor)
+  const at = (path) => sites.filter((s) => s.path === path).map((s) => `${s.line}|${s.note}`)
+  assert.ok(at('src/apps/linked/package.json').some((n) => /workspace:\*.*看不出/.test(n)), at('src/apps/linked/package.json').join('\n'))
+  assert.ok(at('src/augment.ts').some((n) => n.startsWith('2|') && /declare module '@tanstack\/react-table'.*TS2428/.test(n)), at('src/augment.ts').join('\n'))
+  assert.deepEqual(at('src/meta.ts').map((n) => n.split('|')[0]), ['3', '4'], `只有沒約束、而且新版那個位置有約束的兩處:\n${at('src/meta.ts').join('\n')}`)
+  assert.match(at('src/meta.ts')[0], /型別參數 Row 沒有約束、傳給 DataTableColumnDef<…> 的第 1 個型別參數,新版宣告是 `TData extends RowData`.*Row extends RowData/)
+  assert.match(report, /### `9\.9\.2\/tanstack-v9-0`[\s\S]*src\/meta\.ts`:3, 4/)
+  // typecheck 剩下的錯誤 = 報告列的手改處(同一個檔;型別參數逐行對上,宣告合併在 declare module 那一段裡)
+  const errors = typecheckSites(root)
+  assert.ok(errors.length >= 3, `改寫後還有手改項 → 必紅:${JSON.stringify(errors)}`)
+  for (const error of errors) {
+    const listed = sites.filter((s) => s.path === error.path)
+    assert.ok(listed.length, `typecheck 錯誤 ${error.path}:${error.line} TS${error.code} 沒有列在報告裡`)
+    if (error.code === 2344) assert.ok(listed.some((s) => s.line === error.line), `TS2344 ${error.path}:${error.line} 要逐行對上`)
+  }
+  for (const site of sites.filter((s) => /TS2344/.test(s.note))) assert.ok(errors.some((e) => e.path === site.path && e.line === site.line && e.code === 2344), `報告列的 ${site.path}:${site.line} 要真的是 TS2344(不列不存在的問題)`)
+  const second = run(root, { sourceRoots: ['.'] })
+  assert.equal(second.proposal.files.length, 0, '第二次跑零改動(範圍已是同一個大版)')
+})
+
+test('沒跨過外部套件換版的升級:package.json 不改、不列宣告合併與型別參數', () => {
+  const root = fixture({
+    ...installedPackage(DS_V9_ROWDATA_DTS, { '9.9.2': { changes: [entry('9.9.2', 'fullWidth', { surface: 'prop', target: 'ButtonProps.fullWidth', change: 'removed' })] } }),
+    'node_modules/@tanstack/react-table/package.json': JSON.stringify({ name: '@tanstack/react-table', version: '9.3.1', types: 'index.d.ts' }),
+    'node_modules/@tanstack/react-table/index.d.ts': TANSTACK_V9_ROWDATA_DTS,
+    'package.json': JSON.stringify({ dependencies: { '@tanstack/react-table': '^8.21.3' } }),
+    'src/meta.ts': "import type { DataTableColumnDef } from '@qijenchen/design-system'\nexport type Meta<Row> = DataTableColumnDef<Row>\n",
+  })
+  const { proposal } = run(root, { sourceRoots: ['.'] })
+  assert.equal(proposal.files.length, 0)
+  assert.deepEqual(proposal.sites, [])
+  assert.ok(proposal.inventory.some((row) => row.path === 'package.json'), 'package.json 仍在 inventory(規劃後被動過照樣擋)')
 })
 
 test('帳本裡同一個參數被兩條以上規則碰到的每一組(改名的舊名 / 新名、沒有 fix 的條目)× 每種寫法:不當機、沒有內部錯誤、報告照出', () => {
