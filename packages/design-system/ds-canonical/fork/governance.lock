@@ -103,7 +103,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/performance-audit/SKILL.md",
-      "sha256": "ccd9126e440e07f64a5fadefde19887a35f5e88c6f424214ef276c46595cdfb1",
+      "sha256": "6892aec011850863de5b4ce842f6489477cbaa011667e5d8efb31008ef3f85d1",
       "source": "providers/codex/skills/performance-audit",
       "classification": null,
       "destination": null
@@ -823,7 +823,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/propose-options/SKILL.md",
-      "sha256": "48b0ef2266caa9814b1b1abf3b2ffa4d1fb1a93875f75c81b81188195631d200",
+      "sha256": "1370110536f566b13f1c7ec419e1d3a757aee5ac8cf5e3de59d26bc1b87fc4d5",
       "source": "providers/codex/skills/propose-options",
       "classification": null,
       "destination": null
@@ -887,7 +887,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "2842239dd63226bfd564143db5e3063054d7075494b3f3636fb55dd454759807",
+      "sha256": "e92a4eb67d8b79408d4829d480047efcbb12e71c22a97cecbe57620d3a7c38b1",
       "source": "providers/codex/skills/scan-similar-bugs",
       "classification": null,
       "destination": null
@@ -967,7 +967,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "0614c67a098529a98fbf3c3aeb0bf5e809e9a9c9c270217371cb90ce6f95323a",
+      "sha256": "ebef31e8a1843f88d664a4ef55b9a4b7b583df2515495b2dc08e8461551531fc",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -1151,7 +1151,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/5af0a46760af338d51fd0f7950675f8e97f7d2f09386b8818fcd7a58e6654e75.blob",
-      "sha256": "ba704e6ffc5e99d8adda23cd5a9ecd90d28952385f34f1d3005a98da9ffb091a",
+      "sha256": "6ffaf286e42ecc0c842aa3a66034b695e36e6b186ff3f16a169c3ff0f2283e01",
       "source": "scripts/lib/launch-browser.mjs",
       "classification": null,
       "destination": "scripts/lib/launch-browser.mjs"
@@ -1167,7 +1167,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/63061e05969667005020166ea2ae7df3c96663f7a928e7dd3eebc1471022df56.blob",
-      "sha256": "bb256e7ecb6be57b54d0e432072e79e42025aebba5d8b1eca14cdadccfc45f72",
+      "sha256": "6d64993bf0a50ae9ea48dc74367f1fe3dcc444c62a0a6aa0e4da830242952889",
       "source": "scripts/refresh-fork-launchers.mjs",
       "classification": null,
       "destination": "scripts/refresh-fork-launchers.mjs"
@@ -1479,7 +1479,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/f364c56131ea060a6e5630c502f5ddcef8eb064f3ad5712ca63c98b55ff70eff.blob",
-      "sha256": "648ac5cc340c070be241e2b2cb34071cad9d6192b04ea4c311a992615d1cfb85",
+      "sha256": "44166d6dbc23318dde110048bc2a9567440c0ef6928eb1cf4d456c8998996627",
       "source": "scripts/verify-registry-install.mjs",
       "classification": null,
       "destination": "scripts/verify-registry-install.mjs"
@@ -1671,7 +1671,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/inject_deploy_url_after_push.sh",
-      "sha256": "880ac4758a03af4e4b4e00aa0a57fcd9462f1dfcc073a813124db639955d53ae",
+      "sha256": "96fd3e9ee951ca1661575b1fc57215ec6fcadb444b553a6a1a0d1301192f5295",
       "source": "inject_deploy_url_after_push.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1719,7 +1719,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/tsx-governance-analysis.mjs",
-      "sha256": "4193e8f96343ceda5d2f709d4db60125756ea115f79db964fb84d614fe7a4170",
+      "sha256": "3a39a0dac168d766ee1a5c3c08785783247d10d8657f10620b5e258de0be0ec3",
       "source": "lib/tsx-governance-analysis.mjs",
       "classification": "HELPER",
       "destination": null
@@ -1927,7 +1927,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/performance-audit/SKILL.md",
-      "sha256": "01a48e3d3c86dfaa24e5fb16a424ff0653b64d5d0226d0a274beb6ffa91b7865",
+      "sha256": "9f65a4e930e974270a2e58eceed00294a9fb9fd1242d51dcfd1c54a66e95d194",
       "source": "skills/performance-audit/SKILL.md",
       "classification": null,
       "destination": null
@@ -2647,7 +2647,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/propose-options/SKILL.md",
-      "sha256": "52c4c4f3fa5329f35f3f42a774bce495183621ad29ecda01ac096227664f7d83",
+      "sha256": "3939416992a1ac8352cd82b985335ad68a0ec09991bc90e913b22e19de6f09a8",
       "source": "skills/propose-options/SKILL.md",
       "classification": null,
       "destination": null
@@ -2711,7 +2711,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "95b2f0b465aa062f118036e35e5a11fd095226efbf6ded6e087fca017ea32a10",
+      "sha256": "ac49d96ec954fdfca87db52c9456d67c911e392ff1eaecd4d9f87eec7fb2b0a9",
       "source": "skills/scan-similar-bugs/SKILL.md",
       "classification": null,
       "destination": null
@@ -2855,7 +2855,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/performance-audit/SKILL.md",
-      "sha256": "ccd9126e440e07f64a5fadefde19887a35f5e88c6f424214ef276c46595cdfb1",
+      "sha256": "6892aec011850863de5b4ce842f6489477cbaa011667e5d8efb31008ef3f85d1",
       "source": "skills/performance-audit/SKILL.md",
       "classification": null,
       "destination": null
@@ -3575,7 +3575,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/propose-options/SKILL.md",
-      "sha256": "48b0ef2266caa9814b1b1abf3b2ffa4d1fb1a93875f75c81b81188195631d200",
+      "sha256": "1370110536f566b13f1c7ec419e1d3a757aee5ac8cf5e3de59d26bc1b87fc4d5",
       "source": "skills/propose-options/SKILL.md",
       "classification": null,
       "destination": null
@@ -3639,7 +3639,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "2842239dd63226bfd564143db5e3063054d7075494b3f3636fb55dd454759807",
+      "sha256": "e92a4eb67d8b79408d4829d480047efcbb12e71c22a97cecbe57620d3a7c38b1",
       "source": "skills/scan-similar-bugs/SKILL.md",
       "classification": null,
       "destination": null
@@ -3831,7 +3831,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/performance-audit/SKILL.md",
-      "sha256": "d88547ca2014f71a33417af054143900c2e4b594bba8adec03b52dc1ee85bca9",
+      "sha256": "0c956d70a62fbd1e8a33fd336eca0530f26b17cd290c554d9907445e0aebe5c0",
       "source": null,
       "classification": null,
       "destination": null
@@ -4551,7 +4551,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/propose-options/SKILL.md",
-      "sha256": "70f3df6aedc212c426a00f731e00acabcb621d0ec4c3f44bd6eda52436b431bc",
+      "sha256": "a55129c5d5c8cebe39959a74f65c4f398b5e2a03a56bda451d589ae2c331fd8e",
       "source": null,
       "classification": null,
       "destination": null
@@ -4615,7 +4615,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/scan-similar-bugs/SKILL.md",
-      "sha256": "c4071260d1fc9d5aae59820b11b06005402e30e2cb707b3555f6831ff6496a8d",
+      "sha256": "e2be90cd13b8e195c038f8a0ddde81efc75d39c5417570fc3d3ca65e5ee3ccde",
       "source": null,
       "classification": null,
       "destination": null

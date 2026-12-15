@@ -16,7 +16,9 @@ awk '
   $0 == "r1_addon_subdir_ship() {" { print "return 1" }
 ' "$DIR/../check_storybook_addon_packaging.sh" >"$FAULT_DIR/check_storybook_addon_packaging.sh"
 set +e
-printf '%s' '{}' | bash "$FAULT_DIR/check_storybook_addon_packaging.sh" \
+# 路徑要在 @replay-path-suffixes 宣告內(0.1.0-beta.167 起空路徑 / 宣告外在預篩就退出、不進規則),這一題量的是規則派工的 fail closed
+printf '%s' '{"tool_name":"Write","tool_input":{"file_path":"/tmp/.storybook/addons/demo/panel.ts","content":"export {}"}}' \
+  | bash "$FAULT_DIR/check_storybook_addon_packaging.sh" \
   >"$FAULT_DIR/stdout" 2>"$FAULT_DIR/stderr"
 rc=$?
 set -e

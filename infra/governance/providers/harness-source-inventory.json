@@ -66,7 +66,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs",
-        "sha256": "85ff670edb409d21783f289a65cae8ff750594fd28e2e953f8121831cf75998d",
+        "sha256": "b09eee4f69f4427a46db93b1cc3bbe625b6da809ec3b5d6e2015b95cb10a18e0",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh"
@@ -74,7 +74,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/spec-default-alignment.mjs",
-        "sha256": "bfc3672bcc07a820aff5d41a57e64b943109457988afde9bd4dcf3051c630d2a",
+        "sha256": "b638bbf74f273d0dfd71d15c27c87fd52659b770e2d2bd159d3ea387532c221e",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_canonical_propagation.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_canonical_propagation.sh"
@@ -82,7 +82,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs",
-        "sha256": "4193e8f96343ceda5d2f709d4db60125756ea115f79db964fb84d614fe7a4170",
+        "sha256": "3a39a0dac168d766ee1a5c3c08785783247d10d8657f10620b5e258de0be0ec3",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_consumer_code_quality.sh",
           "packages/design-system/ds-canonical/hooks/check_item_list_gap.sh",
@@ -360,6 +360,7 @@
         "scripts/tests/lib/test-canonical-path-containment.mjs",
         "scripts/tests/lib/test-cdp-trace-summary.mjs",
         "scripts/tests/lib/test-claude-permission-policy.mjs",
+        "scripts/tests/lib/test-close-browsers-at-exit.mjs",
         "scripts/tests/lib/test-data-table-range-hover.mjs",
         "scripts/tests/lib/test-deep-audit-ci-attestation.mjs",
         "scripts/tests/lib/test-defense-health.mjs",
@@ -380,6 +381,8 @@
         "scripts/tests/lib/test-provider-lifecycle.mjs",
         "scripts/tests/lib/test-registry-install-verification.mjs",
         "scripts/tests/lib/test-replay-path-scope.mjs",
+        "scripts/tests/lib/test-repo-scratch.mjs",
+        "scripts/tests/lib/test-server-close-drain.mjs",
         "scripts/tests/lib/test-static-route-registry.mjs",
         "scripts/tests/lib/test-storybook-static-snapshot.mjs",
         "scripts/tests/lib/test-verified-exact-npm-runtime.mjs",
@@ -395,6 +398,7 @@
         "scripts/tests/test-calendar-layout.mjs",
         "scripts/tests/test-check-codex-freshness-authorization.mjs",
         "scripts/tests/test-cloud-portability-invariants.mjs",
+        "scripts/tests/test-consumer-materializer-projection.mjs",
         "scripts/tests/test-consumer-pr-merge-evidence.mjs",
         "scripts/tests/test-data-table-column-sorting.mjs",
         "scripts/tests/test-data-table-editing-rows.mjs",

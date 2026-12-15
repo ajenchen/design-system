@@ -226,4 +226,45 @@ if (process.argv[2] === '--prejournal-crash-probe') {
   }
 }
 
+// 寫 journal 前只 fsync 之後還會被讀的東西:owner marker、備份、要發布的 after-image(2026-12-15,
+// canonical-sync-transaction.mjs)。這裡證明它的前提 —— journal 之後,工作區裡從 live 複製來的輸入沒有人讀:
+// 在 after-journal 把輸入副本刪掉,發布與 post-check 照常通過。對照組:刪掉一個要發布的 after-image,交易必紅,
+// live 逐位元還原成交易前。
+{
+  const workspaceOf = (outer) => {
+    const roots = fs.readdirSync(outer).filter(name => name.startsWith('.governance-build-graph-'))
+    assert.equal(roots.length, 1, `expected one live transaction root, found ${roots.join(', ')}`)
+    return join(outer, roots[0], 'workspace')
+  }
+  const fx = fixture('governance-graph-transaction-unread-inputs-')
+  try {
+    runAtomicAuthorityGenerationTransaction({
+      ...options(fx.root),
+      failureInjector: ({ phase }) => {
+        if (phase !== 'after-journal') return
+        const input = join(workspaceOf(fx.outer), 'authority')
+        assert.equal(fs.existsSync(join(input, 'source.txt')), true)
+        fs.rmSync(input, { recursive: true, force: true })
+      },
+    })
+    verify(fx.root)
+  } finally {
+    fs.rmSync(fx.outer, { recursive: true, force: true })
+  }
+  const control = fixture('governance-graph-transaction-unread-control-')
+  try {
+    const before = inventory(control.root)
+    assert.throws(() => runAtomicAuthorityGenerationTransaction({
+      ...options(control.root),
+      failureInjector: ({ phase }) => {
+        if (phase === 'after-journal') fs.rmSync(join(workspaceOf(control.outer), 'out/created.txt'))
+      },
+    }))
+    assert.equal(inventory(control.root), before)
+    assert.equal(fs.existsSync(join(control.root, AUTHORITY_GENERATION_JOURNAL)), false)
+  } finally {
+    fs.rmSync(control.outer, { recursive: true, force: true })
+  }
+}
+
 console.log('✓ graph-wide authority transaction preserves dirty outputs and handles stale/create/delete, late failure, journal/pre-journal crash recovery, and idempotence')

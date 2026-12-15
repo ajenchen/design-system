@@ -82,6 +82,16 @@
               ]
             }
           },
+          "scanResolvers": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "backlog-content-scan",
+                "scope-leftover-scan"
+              ]
+            }
+          },
           "sourceExcludes": {
             "$ref": "#/$defs/paths"
           },

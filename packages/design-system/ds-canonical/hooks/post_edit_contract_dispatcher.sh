@@ -52,6 +52,13 @@ if ! printf '%s' "$INPUT" | jq -e '
   exit 70
 fi
 
+# 預篩(0.1.0-beta.167)= 4 支 helper 各自 scope-filter 的聯集:_peoplepicker_ssot_drift / _field_controls_contracts(.tsx)、
+# _pixel_quantified_audit(scripts/visual-audit*.mjs|.js)、_select_all_canonical(DS src 的 .ts/.tsx/.js/.jsx/.mjs)。
+# 其餘路徑 4 支本來都安靜退出,在這裡先退;CI 重播(governance-check)照同一行預篩,不為它們起子行程(同 chrome_header_dispatcher,BL-506)。
+FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path')
+# @replay-path-suffixes: .ts .tsx .js .jsx .mjs
+case "$FILE_PATH" in *.ts|*.tsx|*.js|*.jsx|*.mjs) ;; *) exit 0 ;; esac
+
 LIB_DIR="$(dirname "$0")/lib"
 CAPTURE_DIR=$(mktemp -d "${TMPDIR:-/tmp}/post-edit-contract-dispatch.XXXXXX") || CAPTURE_DIR=""
 if [ -z "$CAPTURE_DIR" ] || [ ! -d "$CAPTURE_DIR" ]; then

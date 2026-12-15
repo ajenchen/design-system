@@ -1,0 +1,146 @@
+#!/usr/bin/env node
+// scripts/tests/lib/test-close-browsers-at-exit.mjs — 瀏覽器閘收尾不等關不掉的瀏覽器(0.1.0-beta.167;CI「Verify static」)
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」 sha:22d15cc2b50a
+//
+// Playwright 的 browser.close() 跟 30 秒賽跑才強制關(playwright-core lib/server/browserType.js closeOrKill),那個計時器沒有 unref:
+// --single-process 的 Chromium 不理 Browser.close 時,每個瀏覽器讓行程多撐 30 秒。escape-and-focus 每格依序關 4 個,
+// 印完最後一行到行程結束固定多等 60 / 90 秒。lib/launch-browser.mjs closeBrowsersAtExit:同時關、最多等 capMs,等不到就結束行程
+//(Playwright 的 exit handler 會 SIGKILL 它起的瀏覽器並清暫存)。本機沙箱起不了 Chromium,所以用「close() 撐著一個沒 unref 的計時器」
+// 的假瀏覽器 —— 與 closeOrKill 讓行程撐著的方式相同 —— 在子行程裡量,時間從子行程自己量(開始關 → exit 事件),不受機器負載影響。
+// @gate-contract
+//   保證: closeBrowsersAtExit 在瀏覽器關不掉時於 capMs 附近結束行程,判定行與全部輸出都送達、exitCode 原樣;全部關得掉時不強制結束;
+//         呼叫它的閘最外層 catch 不往外丟例外(否則 process.exit 吞掉例外 = exit 0 假綠)
+//   紅: 改回依序 await close() → 收尾 ≈ 個數 × 卡住時間(對照組);結束前沒等 stdout 寫完 → 結束前一刻寫出的 20MB 少行、判定行不見;exit(0) 寫死 → exitCode 1 變 0;
+//       閘的最外層 catch 又寫回 `throw error` → 靜態掃描指名該檔
+//   綠: 現行實作在時限內結束、3000 行 + 判定行全到、exitCode 1 / 未設各自原樣;對照組(依序 close)≥ 3 × 卡住時間;
+//       對照組(catch 往外丟 + 收尾結束行程)exit 0 —— 證明量具看得到「吞例外」
+//       純子行程、不連網、不寫 repo(fixture 寫在暫存資料夾),重複跑結果相同
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, relative, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
+const LIB = pathToFileURL(join(ROOT, 'scripts/lib/launch-browser.mjs')).href
+const HANG_MS = 1500
+const CAP_MS = 300
+const LINES = 3000
+const BURST = 20_000
+
+const FIXTURE = `
+import { closeBrowsersAtExit } from ${JSON.stringify(LIB)}
+const [mode, code] = process.argv.slice(2)
+// 假瀏覽器:close() 撐著一個沒 unref 的計時器(同 Playwright closeOrKill 的 30 秒賽跑)
+const fake = (ms) => ({ close: () => new Promise((done) => setTimeout(done, ms)) })
+const hanging = [fake(${HANG_MS}), fake(${HANG_MS}), fake(${HANG_MS})]
+let t0
+process.on('exit', (c) => process.stderr.write('ELAPSED ' + (Date.now() - t0) + ' CODE ' + c + '\\n'))
+for (let i = 0; i < ${LINES}; i += 1) console.log('line ' + i + ' ' + 'x'.repeat(60))
+console.log('VERDICT')
+if (code !== 'unset') process.exitCode = Number(code)
+t0 = Date.now()
+if (mode === 'helper-hang') await closeBrowsersAtExit(hanging, { capMs: ${CAP_MS} })
+else if (mode === 'sequential-hang') { for (const b of hanging) await b.close().catch(() => {}) }
+else if (mode === 'helper-burst') {
+  // 結束前一刻才大量寫出(20MB、時限 1ms):事件迴圈來不及在等待時把管線寫完,只有收尾自己等 stdout 寫完才送得到
+  for (let i = 0; i < ${BURST}; i += 1) process.stdout.write('burst ' + i + ' ' + 'z'.repeat(1000) + '\\n')
+  console.log('BURST-VERDICT')
+  await closeBrowsersAtExit(hanging, { capMs: 1 })
+} else if (mode === 'helper-fast') console.log('RESULT ' + await closeBrowsersAtExit([fake(20), fake(20)], { capMs: ${CAP_MS} }))
+else if (mode === 'catch-print') {
+  try { throw new Error('boom-unexpected') } catch (error) { console.error(error); process.exitCode = 1 } finally { await closeBrowsersAtExit(hanging, { capMs: ${CAP_MS} }) }
+} else if (mode === 'catch-rethrow') {
+  try { throw new Error('boom-unexpected') } catch (error) { throw error } finally { await closeBrowsersAtExit(hanging, { capMs: ${CAP_MS} }) }
+} else throw new Error('unknown mode ' + mode)
+`
+
+const dir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'close-browsers-at-exit-'))
+const fixture = join(dir, 'fixture.mjs')
+writeFileSync(fixture, FIXTURE)
+const run = (mode, code = 'unset') => {
+  const r = spawnSync(process.execPath, ['--', 'fixture.mjs', mode, code], { cwd: dir, encoding: 'utf8', timeout: 60_000, maxBuffer: 64 * 1024 * 1024 })
+  const elapsed = Number(/ELAPSED (\d+)/.exec(r.stderr)?.[1])
+  const lines = r.stdout.split('\n')
+  return { status: r.status, signal: r.signal, elapsed, stdout: r.stdout, stderr: r.stderr, lines: lines.filter((l) => l.startsWith('line ')).length, verdict: lines.includes('VERDICT') }
+}
+
+let failures = 0
+const check = (label, fn) => {
+  try { fn(); console.log(`✓ ${label}`) } catch (error) { failures += 1; console.error(`✗ ${label}\n  ${error.message}`) }
+}
+
+try {
+  const helper = run('helper-hang', '1')
+  check(`現行:3 個關不掉的瀏覽器,收尾在時限內結束(實得 ${helper.elapsed}ms,卡住時間 ${HANG_MS}ms)`, () => {
+    assert.ok(Number.isFinite(helper.elapsed), `量具拿得到資料:子行程要印 ELAPSED(stderr:${helper.stderr.slice(0, 300)})`)
+    assert.ok(helper.elapsed < HANG_MS, `收尾 ${helper.elapsed}ms ≥ 一個瀏覽器的卡住時間 ${HANG_MS}ms —— 還在等關不掉的瀏覽器`)
+    assert.match(helper.stdout, /收尾:3 個瀏覽器/, '等不到時要印一行說明(CI 日誌看得到這一步發生過)')
+  })
+  check('現行:結束前輸出全部送達、exitCode 1 原樣', () => {
+    assert.equal(helper.lines, LINES, `stdout 只收到 ${helper.lines} / ${LINES} 行 —— 結束前沒等輸出寫完`)
+    assert.ok(helper.verdict, '判定行沒送達')
+    assert.equal(helper.status, 1, `exit ${helper.status},應為 1`)
+  })
+  const helperZero = run('helper-hang', 'unset')
+  const burst = run('helper-burst', 'unset')
+  check(`現行:結束前一刻寫出的 ${BURST} 行(約 20MB)與判定行全部送達(收尾先等 stdout 寫完)`, () => {
+    const got = burst.stdout.split('\n').filter((l) => l.startsWith('burst ')).length
+    assert.equal(got, BURST, `stdout 只收到 ${got} / ${BURST} 行 —— 結束前沒等輸出寫完(本機實測拿掉那一步只剩幾十到幾百行)`)
+    assert.ok(burst.stdout.includes('\nBURST-VERDICT\n'), '判定行沒送達')
+  })
+  check('現行:exitCode 沒設 → exit 0(不把綠的判紅、也不寫死)', () => assert.equal(helperZero.status, 0, `exit ${helperZero.status}`))
+
+  const sequential = run('sequential-hang', '1')
+  check(`對照組(改前的依序 close):收尾 ≥ 3 × 卡住時間(實得 ${sequential.elapsed}ms)—— 量具看得到「每個瀏覽器各等一次」`, () => {
+    assert.ok(sequential.elapsed >= 3 * HANG_MS * 0.9, `依序 close 只花 ${sequential.elapsed}ms,假瀏覽器沒有撐住行程 —— 量具失效`)
+    assert.equal(sequential.status, 1)
+  })
+
+  const fast = run('helper-fast', 'unset')
+  check('現行:全部在時限內關掉 → 回傳 closed、不印收尾說明、照常自然結束', () => {
+    assert.match(fast.stdout, /RESULT closed/)
+    assert.doesNotMatch(fast.stdout, /收尾:/)
+    assert.equal(fast.status, 0)
+  })
+
+  const printed = run('catch-print', 'unset')
+  check('閘的寫法(catch 印出例外、設 exitCode = 1):收尾結束行程後仍是 exit 1、例外有印出來', () => {
+    assert.equal(printed.status, 1, `exit ${printed.status}`)
+    assert.match(printed.stderr, /boom-unexpected/)
+  })
+  const rethrown = run('catch-rethrow', 'unset')
+  check('對照組(catch 往外丟 + 收尾結束行程):例外被吞、exit 0 —— 所以呼叫端不得往外丟', () => {
+    assert.equal(rethrown.status, 0, `exit ${rethrown.status}:若這裡不是 0,代表 exit 沒有吞例外,閘的 catch 規矩可放寬 —— 先查清楚再改`)
+  })
+
+  // 呼叫 closeBrowsersAtExit 的每支閘:最外層(行首)catch 到 finally 之間不得有 `throw error`
+  const callers = []
+  const walk = (d) => {
+    for (const entry of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, entry.name)
+      if (entry.isDirectory()) { if (entry.name !== 'node_modules') walk(p) } else if (entry.name.endsWith('.mjs')) callers.push(p)
+    }
+  }
+  walk(join(ROOT, 'scripts'))
+  const users = callers.filter((p) => !p.endsWith('launch-browser.mjs') && !p.endsWith('test-close-browsers-at-exit.mjs') && /closeBrowsersAtExit\(/.test(readFileSync(p, 'utf8')))
+  check(`呼叫 closeBrowsersAtExit 的 ${users.length} 支閘:最外層 catch 不往外丟例外`, () => {
+    assert.ok(users.length >= 3, `量具拿得到資料:至少要找到 escape-and-focus / form-validation / overlay-nested-dismiss 三支(實得 ${users.length})`)
+    const bad = users.filter((p) => {
+      const src = readFileSync(p, 'utf8')
+      const start = src.lastIndexOf('\n} catch (')
+      const end = src.indexOf('\n} finally {', start)
+      return start < 0 || end < 0 || /\bthrow\b/.test(src.slice(start, end))
+    }).map((p) => relative(ROOT, p))
+    assert.deepEqual(bad, [], `這些檔的最外層 catch 往外丟(或找不到 catch / finally):${bad.join(', ')}`)
+  })
+} finally {
+  rmSync(dir, { recursive: true, force: true })
+}
+
+if (failures) {
+  console.error(`\n✗ close-browsers-at-exit:${failures} 項不符`)
+  process.exit(1)
+}
+console.log('\n✓ close-browsers-at-exit:收尾不等關不掉的瀏覽器、輸出與 exitCode 原樣、閘不吞例外(含兩個對照組)')

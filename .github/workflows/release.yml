@@ -1,5 +1,5 @@
-# @implements AGENTS.md#Git / release canonical 「從 protected main 自動發布 immutable exact version;禁 mutable dependency tag」 sha:457a92f9222c
-# @implements-reviewed 2026-12-12: 這段改了 1.5 發版同意的覆蓋範圍 —— 「必須重新確認」改成「從同意那版起算的成品頁(含待決題)0 項才免重新確認」(BL-458,含同日規格核對改寫實;判定在 release-orchestrator.mjs consentReviewCoverage),另刪了退役清單那句重複的檔案指標;本處實作的那一句字沒變、意思沒變,判定不用改。
+# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「從 protected main 自動發布 immutable exact version;禁 mutable dependency tag」 sha:17fffaa7e579
+# @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改
 # @implements infra/governance/release-workflow.json#steps.id=publish.completion 「npm-publish-success」 sha:364bb24ce196
 name: Release
 
@@ -332,7 +332,8 @@ jobs:
       # refs/heads/release-source/<tag> 指向 tag commit。main 之後改了 workflow 檔,Release Recover 仍建得了 GitHub Release ——
       # 不然 tag 上的舊 workflow 檔不在任何分支,建 Release 要 workflow 權限,GITHUB_TOKEN 拿不到(131 / 162 的 403)。
       # 自動化分支,不是 chat 的工作分支:infra/governance/release-workflow.json automation.automationBranchNamespaces;
-      # 禁刪禁強推:infra/governance/desired/github.json fleet/release-source-integrity。已存在 → 必須指向同一個 commit,否則停。
+      # 禁刪、禁強推、禁一般前進(不擋新建,本步要建):infra/governance/desired/github.json fleet/release-source-integrity。
+      # 已存在 → 必須指向同一個 commit,否則停(先被建成指錯的也在這裡擋下)。
       - name: Pin release-source branch to the exact release commit
         env:
           GH_TOKEN: ${{ github.token }}

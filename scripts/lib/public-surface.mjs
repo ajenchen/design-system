@@ -12,12 +12,15 @@
 //   (e) 預設值:cva defaultVariants、出口元件參數解構的預設、components / patterns 裡的具名常數 → defaults Map<鍵, {value}>
 //
 // 量法:TypeScript checker(版本鎖在 package.json 的 typescript 5.9.3)。git archive 出來的舊樹沒有 node_modules,
-// 裸模組名(react / @radix-ui / @tanstack …)一律改從 repo 的 node_modules 解析(同一份依賴),路徑別名照 DS tsconfig。
+// 裸模組名(react / @radix-ui / @tanstack …)一律改從 repo 的 node_modules 解析(同一份依賴;載入了 repo 以外的 node_modules 檔 = 儀器失效,
+// 判斷是共用的前提檢查 scripts/lib/repo-scratch.mjs foreignModuleFiles,見 createProgram),
+// 路徑別名照 DS tsconfig。
 // 本檔不判對錯、不讀帳本;比對與帳本對照在 public-surface-invariant.mjs。
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { extname, join, relative, sep } from 'node:path'
+import { dirname, extname, join, relative, sep } from 'node:path'
 import ts from 'typescript'
+import { foreignModuleFiles } from './repo-scratch.mjs'
 
 export class SurfaceInstrumentError extends Error {}
 
@@ -79,7 +82,13 @@ export function enumerateSubpaths(pkgDir) {
   return out
 }
 
-// ── TypeScript program(舊樹的裸模組名從 repo 的 node_modules 解析)──────────────────────
+// ── TypeScript program(兩棵樹的裸模組名都從 repo 的 node_modules 解析)──────────────────────
+// 前提:新舊兩邊的第三方型別(React / Radix / TanStack …)讀同一份,差異才只來自 DS 自己。所以 DS 原始碼(兩棵樹)的裸模組名
+// 一律從工作樹的套件入口(anchor)解析,不從舊樹檔案所在的資料夾往上找 —— 舊樹曾解在系統暫存目錄,往上找會先碰到暫存目錄上層剛好有的
+// node_modules(0.1.0-beta.165 / 167,BL-534 實例:/tmp 上層一份 0.1.0-beta.164 的依賴,react-day-picker 9 / TanStack 8,本機 24–29 筆假「漏寫」)。
+// node_modules 裡的套件照一般解析(它自己巢狀的依賴),找不到才退回 anchor。
+// 建完 program 再驗前提(共用的那一份判斷:scripts/lib/repo-scratch.mjs foreignModuleFiles):載入的 node_modules 檔都要在 repo
+//(或 TypeScript 自己的 lib)裡;repo 缺某個套件、往 repo 上層借到別人的 = 前提不成立 → 儀器失效,不比。
 function createProgram(pkgDir, roots, repoRoot) {
   const options = {
     allowJs: true, checkJs: false, noEmit: true, strict: true, skipLibCheck: true, types: [],
@@ -91,11 +100,18 @@ function createProgram(pkgDir, roots, repoRoot) {
   const anchor = join(repoRoot, PKG_REL, 'src', 'index.ts')
   host.resolveModuleNameLiterals = (literals, containingFile) => literals.map((lit) => {
     const name = lit.text
-    let r = ts.resolveModuleName(name, containingFile, options, host)
-    if (!r.resolvedModule && !name.startsWith('.') && !name.startsWith('@/')) r = ts.resolveModuleName(name, anchor, options, host)
-    return r
+    const bare = !name.startsWith('.') && !name.startsWith('@/') && !name.startsWith('/')
+    if (bare && !/[\\/]node_modules[\\/]/.test(containingFile)) return ts.resolveModuleName(name, anchor, options, host)
+    const r = ts.resolveModuleName(name, containingFile, options, host)
+    return !r.resolvedModule && bare ? ts.resolveModuleName(name, anchor, options, host) : r
   })
-  return ts.createProgram({ rootNames: roots, options, host })
+  const program = ts.createProgram({ rootNames: roots, options, host })
+  const foreign = foreignModuleFiles(program.getSourceFiles().map((sf) => sf.fileName), { root: repoRoot, allow: [dirname(ts.getDefaultLibFilePath(options))] })
+  if (foreign.length) {
+    throw new SurfaceInstrumentError(`前提不成立:量 ${pkgDir} 時載入了 repo(${repoRoot})以外的 node_modules 檔 ${foreign.length} 個(例 ${foreign.slice(0, 3).join('、')})` +
+      ' —— 新舊兩邊不是同一份依賴,比不出 DS 自己的差異(scripts/lib/repo-scratch.mjs foreignModuleFiles)')
+  }
+  return program
 }
 
 /** 正規化型別文字的頂層聯集拆開(括號 / 角括號 / 方括號 / 大括號裡的 ` | ` 不拆) */

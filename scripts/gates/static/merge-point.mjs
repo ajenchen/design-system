@@ -1,15 +1,20 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿;交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。」 sha:ff9246263ef9
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿;交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。」 sha:4090fbd37618
  * @implements-reviewed 2026-12-09: 「合回點」v14 把「CI 每個 PR 都跑全套」改成「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」(BL-340);本檔負責的共用檔草稿那一段沒變,判定不用改
  * @implements-reviewed 2026-12-11: 「合回點」v15 只在每版目標覆蓋核對那一段加「另逐塊比組成欄(`components`)與規劃原句,找掉了與沒手段的組成,最大的排第一」(BL-421);本檔負責的共用檔草稿那一段沒變,判定不改。
- * @implements-reviewed 2026-12-15: 「合回點」v16 在共用檔那一段後加「本包搬動被引用段落時,同一個 commit 更新指向它的落地處」的例外,並加包 × 目標表;本檔同一個 PR 改了判定(itemsDirectEditProblems 分得出搬段落那一種、--apply-landing 只套搬過的、--apply 印並寫包 × 目標表)與配對測試(--selftest (g) 段兩面)
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「報告標「記追蹤」的每條寫草稿裡的編號(`merge-point.mjs --check-draft --report` 逐行對)」 sha:793c39a7722a
+ * @implements-reviewed 2026-12-15: 全盤稽核後第 6 點在本檔引的那句後面加「DS repo 專用;使用端記進待辦一列」(使用端沒有本工具);引的那句與 --report 的判定沒變,判定不用改
+ * @implements-reviewed 2026-12-15: 「每一包」v18 第 1 點加「交件草稿另填三欄」、第 6 點加「新項要寫排程」與同族(familyOf / notFamily);本檔同一個 PR 改了判定(draftAlignmentProblems、新項同族)與配對測試,引的「記追蹤」那句與 --report 的判定沒變
+ * @implements-reviewed 2026-12-15: 「合回點」v17 把「合併前 exact head 要有一次全套綠」改成「合併前 exact head 依它相對 main 的全部改動選 job、選到的都要綠、略過的在比較基準 main 那一輪要綠(CI 設定改了或分類不到就全套;必過的 Full suite 與 release:auto 各把關一次)」(BL-340 / 0.1.0-beta.167 包 relflow,後半是規格核對必修 1 補的);全盤稽核 167 P7 再改成只引判定的住處「合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)」,同段標「本段 DS repo 專用」並給使用端替代做法;本檔負責的共用檔草稿那一段沒變,判定不用改
+ * @implements-reviewed 2026-12-15: 「合回點」v18 在共用檔那一段後加「本包搬動被引用段落時,同一個 commit 更新指向它的落地處」的例外,並加包 × 目標表;本檔同一個 PR 改了判定(itemsDirectEditProblems 分得出搬段落那一種、--apply-landing 只套搬過的、--apply 印並寫包 × 目標表)與配對測試(--selftest (g) 段兩面)
  * @gate-contract
  *   保證: (a) 各包的共用檔草稿只收 scripts/schemas/shared-drafts.schema.json 那一套形狀,不認得的欄位在實作者交件時(--check-draft)就拒收;
  *         套用前在記憶體裡套完、跑過與正式檢查同一套判定(待辦正本 schema 與規則、帳本形狀、帳本 backlog ↔ 正本、目標缺口表、逐句覆蓋),
  *         有任何「套用前沒有、套用後才有」的問題就一個檔都不寫,並指名哪一包、哪一條;帳本只經共用寫回函式(scripts/lib/ledger-layout.mjs)寫;
  *         (b) 這個 PR 的 merge commit 裡有衝突的檔,若整份等於某一邊(git show :2 / :3 整份取用)而把另一邊沒衝突、git 自動併進來的改動
  *         一起蓋掉 → 紅;只有 build graph 宣告的生成檔(governance:generate 會重生)可以整份取一邊;
+ *         (a') 交件帶 --report 時,報告裡每一行標了「記追蹤」的都要寫一個這份草稿裡有的待辦編號(BL-537),沒有 → 紅並指名行號;
  *         (c) 本機檢查收據(BL-385(2)):草稿的 localChecks 缺、fails / exitCode 不是 0、dirty、base 不是 head 的祖先 → 紅;
  *         交件時 head 不是工作樹的 HEAD、合回時 head 還沒合進來 → 紅(manifest 的 localChecksWaiver 寫理由才略過,照印);
  *         核對者那一半(reviewChecksProblems):manifest 沒寫 reviewChecks、引用實作者收據卻不是同一個 commit、自己的收據有紅 / 早於實作者收據 → 紅;
@@ -24,6 +29,8 @@
  *         套完新的落地處要驗得過(同 backlog.mjs quoteCoverageProblems)才寫,驗不過一個字都不寫 —— 檢查本身不放寬;
  *         只限本包搬動了被引用的段落(舊落地處的句子已不在原檔;work-process.md「合回點」共用檔例外),沒搬 → 不套、只交草稿
  *         (g) 草稿三欄 goalAlignment / consumerImpact / basis、新項同族、正本直接改只認搬段落那一種、包 × 目標表(見下方「草稿規則」)
+ *         (h) 交件時(--check-draft)工作樹沒接上 commit 前檢查(core.hooksPath 不是 .husky,BL-NEW-3)→ 紅,給 setup-governance-hooks 指令;
+ *         開副本(--open-copy)在副本跑完 setup 後讀回同一個判定,沒接上 → 紅
  *   紅: --selftest 對真實正本與合成草稿、臨時 git repo 逐一造出 b162 合回點實際踩到的形狀(askUser: false、帳本寫未結的編號、
  *       noVisibleChange 只剩 reason、不認得的欄位、整份 JSON.stringify 重寫帳本)與 b161 的整份取 :2(5555f083 那一型),每一種都必須紅並指名;
  *       合成的本機對話紀錄:原話改一個字 / 只在 AI 回覆裡 / 只在子代理派工單裡 / 轉述沒寫明 / 量不到又沒寫理由 / 短句只是長訊息的子字串 → 紅並指名那一項;
@@ -42,9 +49,14 @@
 // 0.1.0-beta.162 由交接夾的 notes/b161/reports/share-apply.mjs 收進 repo(work-process「適用」:流程工具住 repo)。
 //
 // 用法:
-//   node scripts/gates/static/merge-point.mjs --check-draft <草稿.json> [--pkg=<包名>] [--others=<別包草稿.json>,…](同族比對用)
+//   node scripts/gates/static/merge-point.mjs --check-draft <草稿.json> [--pkg=<包名>] [--others=<別包草稿.json>,…](同族比對用) [--report=<報告.md>]
 //       實作者交件前:形狀照 scripts/schemas/shared-drafts.schema.json,再對這個工作樹在記憶體裡試套(不寫檔)。紅了照訊息改草稿。
 //       另驗本機檢查收據 localChecks(BL-385(2);localChecksProblems):缺 / 有紅 / dirty / 不是這個工作樹的 HEAD → 紅。
+//       另驗這個工作樹接上了 commit 前檢查(hookBindingProblems:core.hooksPath = .husky;git clone 開的副本沒有)→ 沒接上 = 紅。
+//       --report(BL-537;work-process.md「每一包」第 6 點「非必修發現以合回草稿交件」):報告裡每一行標了「記追蹤」的,
+//       都要寫一個這份草稿裡有的待辦編號(backlog[].id 或 newItems[].id,佔號 BL-NEW-<n> 也算);沒寫或寫的不在草稿 → 紅並指名行號
+//       (reportTrackingProblems)。錨:0.1.0-beta.165 審查與核對報告寫「記追蹤」的 7 件只在散文,沒進待辦正本。
+//       「記追蹤」是保留字:報告裡只在那一條發現的那一行寫;說明文字不要寫這三個字。核對者的報告對協調者的草稿跑同一條。
 //   node scripts/gates/static/merge-point.mjs --apply <manifest.json> [--dry-run] [--no-generate] [--verified-at=<sha>] [--message=<commit 說明檔>] [--transcript=<對話紀錄.jsonl> …]
 //       合回點:manifest = { version, sessions, drafts: [{ pkg, path, pending?, localChecksWaiver? }] }(path 相對 manifest 所在資料夾;pending = "<理由>" 只印待補;
 //       localChecksWaiver = "<理由>" 這一份不驗本機檢查收據(協調者自己的草稿、BL-385 之前派工的包),照印出來)。
@@ -70,6 +82,9 @@
 //   node scripts/gates/static/merge-point.mjs --resolutions auto | <base>..<head> | --staged
 //       (b) 解衝突檢查。auto = 這個 PR 的 merge commit(base 規則同 backlog-reconcile);--staged = 進行中的合併(MERGE_HEAD 對 index),
 //       解完衝突、git commit 之前跑。CI 跑 auto。
+//   node scripts/gates/static/merge-point.mjs --open-copy <副本資料夾> --from=<來源 repo> --branch=<新分支> --base=<基底 ref> [--node-modules-from=<既有副本>]
+//       派工開副本(BL-NEW-3):clone → 開分支 → 照搬 node_modules → 在副本跑 setup-governance-hooks → 讀回 core.hooksPath = .husky,沒接上 = 紅。
+//       多包派工的副本一律由這裡開;交件檢查的 hookBindingProblems 是不是由這裡開的副本的兜底。
 //   node scripts/gates/static/merge-point.mjs --selftest
 // 結束碼:0 綠 / 1 紅(訊息指名哪一包、哪一項、哪個 commit 的哪個檔)/ 2 用法錯或儀器失效(沒比到不是通過)。
 //
@@ -105,7 +120,7 @@
 //   - 目標缺口表手段的引用換成錨點只交草稿 meansRefReplace(cites 的 anchorFromLine 一次性遷移),合回點套。
 //   - --apply 另把各包的 goalAlignment 彙成包 × 目標表(alignmentTable):印出、寫進 governance/merge-points/ledger.json 的 alignments
 //     (一版一筆;防線健康讀 basis c 與使用端量不到);同一個目標兩包以上指到不同項 → 停(先收成一份)。
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -124,7 +139,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const DRAFT_SCHEMA_PATH = 'scripts/schemas/shared-drafts.schema.json'
 const OPEN = new Set(['open', 'in-progress', 'blocked'])
 const SECTIONS = ['changes', 'errata', 'added', 'updated', 'noVisibleChange']
-const SETTABLE = ['status', 'title', 'doneRef', 'suggestion', 'orderReason', 'valueGate', 'askUser', 'blockedReason', 'droppedReason', 'quoteCoverage', 'decisions']
+const SETTABLE = ['status', 'title', 'doneRef', 'suggestion', 'orderReason', 'valueGate', 'askUser', 'blockedReason', 'droppedReason', 'quoteCoverage', 'decisions', 'goalLink']
 // 待填字樣:<…填入…> 這一型,以及全大寫 _PLACEHOLDER 結尾的記號(holistic S7:兩個漏網的實例都是後者)
 const PLACEHOLDER_RE = /<[^<>\n]*(?:填入|合回當下|CI run|job 編號)[^<>\n]*>|\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_PLACEHOLDER\b/
 const NEW_ID_RE = /^BL-NEW-\d+$/
@@ -775,6 +790,88 @@ export function basisProblems(basis, { itemIds = new Set(), newIds = new Set(), 
   return problems
 }
 
+// 工作樹的 commit 前檢查(2026-12-15,BL-NEW-3):派工開的副本是 git clone 出來的,不帶 core.hooksPath —— 包內每個 commit 都沒跑
+// .husky/pre-commit(治理重產),漏重產的生成檔要到收據或合回點的 governance:check 才露出來,多一輪重產與 commit。開副本的程式該在
+// checkout 後跑 setup-governance-hooks(governance/memory/reference_auto_mode_sandbox_boundaries.md 第五節早就寫了,副本照樣漏設);
+// 交件檢查是每一包都會跑的程式,在沒接上的工作樹直接紅並給指令,不靠開副本的人記得。
+export const HOOK_SETUP_COMMAND = 'node scripts/tools/setup-governance-hooks.mjs'
+
+/** @returns {string[]} 這個工作樹沒接上 .husky 的 commit 前檢查 → 一則問題(含要跑的指令);接上了 → 空 */
+export function hookBindingProblems(repo) {
+  const top = git(repo, ['rev-parse', '--show-toplevel'])
+  if (!top.ok) throw new InstrumentError(`讀不到 ${repo} 的 git 工作樹根目錄:${top.err.trim()}`)
+  const root = top.out.trim()
+  const configured = git(repo, ['config', '--local', '--get-all', 'core.hooksPath'])
+  if (!configured.ok && configured.status !== 1) throw new InstrumentError(`讀不到 ${root} 的 core.hooksPath:${configured.err.trim()}`)
+  const values = configured.ok ? configured.out.split('\n').filter(Boolean) : []
+  if (values.length === 1 && resolve(root, values[0]) === join(root, '.husky') && existsSync(join(root, '.husky', 'pre-commit'))) return []
+  return [`這個工作樹沒接上 commit 前檢查(core.hooksPath ${values.length ? `= ${values.join('、')}` : '沒設'},應為 .husky,commit 時不會跑 .husky/pre-commit 的治理重產)—— 在工作樹根目錄跑 ${HOOK_SETUP_COMMAND};之前的 commit 沒經它,跑 npm run governance:generate,有生成檔變動就 commit 補上(之後開副本用 ${OPEN_COPY_COMMAND})`]
+}
+
+// ── 開副本(2026-12-15 全盤稽核 S6:166 的 6 個副本、167 的 defer / ssot311 都沒接 commit 前檢查)──────────────
+// 副本一律由這裡開,setup-governance-hooks 是開副本的一步、不是派工單上的提醒;跑完用交件檢查同一個 hookBindingProblems 讀回。
+// setup 用副本自己的 scripts/tools/setup-governance-hooks.mjs(驗的是副本那份 .husky/pre-commit)。node_modules 照搬既有副本
+// (派工副本不重裝;darwin 用 cp -c 寫時複製),只搬副本裡已有上層資料夾的那幾份。
+export const OPEN_COPY_COMMAND = 'node scripts/gates/static/merge-point.mjs --open-copy <副本資料夾> --from=<來源 repo> --branch=<新分支> --base=<基底 ref> --node-modules-from=<既有副本>'
+
+function nodeModulesDirs(root, depth = 4, rel = '') {
+  const found = []
+  for (const entry of readdirSync(rel ? join(root, rel) : root, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name === '.git') continue
+    const path = rel ? `${rel}/${entry.name}` : entry.name
+    if (entry.name === 'node_modules') found.push(path)
+    else if (depth > 1) found.push(...nodeModulesDirs(root, depth - 1, path))
+  }
+  return found
+}
+
+function setupHooksWithCopyScript(target) {
+  const r = spawnSync(process.execPath, [join(target, 'scripts/tools/setup-governance-hooks.mjs')], { cwd: target, encoding: 'utf8' })
+  if (r.status !== 0) throw new InstrumentError(`副本的 setup-governance-hooks 結束碼 ${r.status}:${String(r.stderr || r.stdout).trim().slice(-400)}`)
+}
+
+export function runOpenCopy({ dir, from, branch, base, nodeModulesFrom = null, setupHooks = setupHooksWithCopyScript, out = console.log, err = console.error }) {
+  if (!dir || !from || !branch || !base) { err(`用法:${OPEN_COPY_COMMAND}(--node-modules-from 可省)`); return 2 }
+  const target = resolve(dir)
+  if (existsSync(target)) { err(`${target} 已存在 —— 不覆蓋既有副本`); return 2 }
+  mkdirSync(dirname(target), { recursive: true })
+  const cloned = git(dirname(target), ['clone', '-q', resolve(from), target])
+  if (!cloned.ok) throw new InstrumentError(`git clone ${from} 失敗:${cloned.err.trim()}`)
+  const switched = git(target, ['switch', '-q', '-c', branch, base])
+  if (!switched.ok) { err(`副本 ${target} 開分支 ${branch}(基底 ${base})失敗:${switched.err.trim()}`); return 1 }
+  const copied = []
+  if (nodeModulesFrom) {
+    const source = resolve(nodeModulesFrom)
+    for (const path of nodeModulesDirs(source)) {
+      if (existsSync(join(target, path)) || !existsSync(dirname(join(target, path)))) continue
+      const r = spawnSync('cp', [process.platform === 'darwin' ? '-cR' : '-R', join(source, path), join(target, path)], { encoding: 'utf8' })
+      if (r.status !== 0) throw new InstrumentError(`照搬 ${path} 失敗:${String(r.stderr).trim()}`)
+      copied.push(path)
+    }
+  }
+  setupHooks(target)
+  const problems = hookBindingProblems(target)
+  if (problems.length) { for (const p of problems) err(`  ✗ ${p}`); err(`副本 ${target} 開好了,commit 前檢查卻沒接上`); return 1 }
+  out(`副本 ${target}:分支 ${branch}(基底 ${base}),core.hooksPath = .husky${copied.length ? `;照搬 node_modules ${copied.length} 份` : ''}`)
+  return 0
+}
+
+
+export const TRACKING_MARK = '記追蹤'
+
+/** 報告裡標了「記追蹤」的行,每一行要寫一個草稿裡有的待辦編號(BL-537)。回傳問題清單(空 = 都對到)。純函式。 */
+export function reportTrackingProblems(reportText, raw, label = 'report') {
+  const ids = new Set([...(raw?.backlog ?? []).map((u) => u.id), ...(raw?.newItems ?? []).map((n) => n.id)])
+  const problems = []
+  String(reportText).split('\n').forEach((line, i) => {
+    if (!line.includes(TRACKING_MARK)) return
+    const refs = [...new Set(line.match(/\bBL-(?:\d{3}|NEW-\d+)\b/g) ?? [])]
+    if (refs.some((r) => ids.has(r))) return
+    problems.push(`${label}:${i + 1} 標了「${TRACKING_MARK}」,${refs.length ? `提到的 ${refs.join('、')} 都不在草稿裡` : '沒寫待辦編號'} —— 非必修發現以草稿交件(併進既有未結項寫 evidenceAdd,否則 newItems 佔號 BL-NEW-<n>),這一行寫上那個編號(work-process.md「每一包」第 6 點)`)
+  })
+  return problems
+}
+
 // 同族(holistic S3):比的是「碰到哪些檔」的交集,不比 rootCause 字串(自由字串會讓同根因閘失效)。
 const PATH_TOKEN_RE = /[\w@.-]+(?:\/[\w@.-]+)+|[\w.-]+\.(?:mjs|cjs|js|ts|tsx|json|md|yml|yaml|sh|css)\b/g
 /** 一項碰到的 repo 檔(純函式):title / suggestion / evidence / parts / quoteCoverage 文字裡寫到、而且是 repo 追蹤的檔。 */
@@ -1031,9 +1128,11 @@ export function runApplyLanding({ repo = ROOT, file, generate = true, out = cons
   return 0
 }
 
-export async function runCheckDraft({ repo = ROOT, file, pkg, others = [], transcripts = [], transcriptRoots = undefined, out = console.log, err = console.error }) {
+export async function runCheckDraft({ repo = ROOT, file, pkg, others = [], transcripts = [], transcriptRoots = undefined, report = null, out = console.log, err = console.error, hookProblems = hookBindingProblems }) {
   let raw
   try { raw = JSON.parse(readFileSync(resolve(file), 'utf8')) } catch (e) { err(`讀不到草稿 ${file}:${e.message}`); return 2 }
+  let reportText = null
+  if (report) { try { reportText = readFileSync(resolve(report), 'utf8') } catch (e) { err(`讀不到報告 ${report}:${e.message}`); return 2 } }
   // 別包的草稿(--others):新項同族比對用;讀不到 → 用法錯(量不到不是沒有同族)
   const otherDrafts = []
   for (const path of others) {
@@ -1048,7 +1147,9 @@ export async function runCheckDraft({ repo = ROOT, file, pkg, others = [], trans
   res.problems.push(...aligned.problems)
   res.logs.push(...aligned.logs)
   if (!others.length) res.logs.push('沒帶 --others:新項同族只比了正本的未結項,沒比別包草稿的新項(合回時 --apply 會比全部草稿)')
-  out(`=== 共用檔草稿交件檢查(${file};對 ${version} 試套,不寫檔)===`)
+  for (const p of hookProblems(repo)) res.problems.push(`${pkg ?? file} 工作樹:${p}`)
+  if (reportText !== null) for (const p of reportTrackingProblems(reportText, raw, report)) res.problems.push(`${pkg ?? file} ${p}`)
+  out(`=== 共用檔草稿交件檢查(${file};對 ${version} 試套,不寫檔${reportText !== null ? `;報告 ${report} 的「${TRACKING_MARK}」逐行對草稿` : ''})===`)
   printResult(res, { out, err })
   // 新登記的原話:實作者手上通常沒有 user 的對話紀錄,這裡只印對照結果、不擋;合回(--apply)時協調者那一關才擋(BL-314 (1))
   if (res.newQuotes?.length) {
@@ -1358,6 +1459,42 @@ async function selftest() {
   expect(res.problems.length === 0 && assigned && res.coverageText.includes(`"${assigned}"`) && !res.coverageText.includes('BL-NEW-1'), `目標缺口表的 BL-NEW-1 → ${assigned}(跟著取號換;實得 ${res.problems.slice(0, 2).join(' | ')})`)
   res = applyDrafts({ ...base, coverageText: covText, drafts: [{ pkg: 'a', raw: { newItems: [newItem] } }, { pkg: 'b', raw: { newItems: [{ ...newItem, rootCause: 'selftest-merge-point-new-item-2', title: 'selftest 新項二' }] } }] })
   expect(has(res, '佔號 BL-NEW-1 在 a、b 都有'), '兩份草稿都定義目標缺口表用到的佔號 → 紅(分不出是哪一項)')
+  // BL-533:goalLink 可由草稿整個取代(重判 none)。對照組:舊形狀(草稿 schema 沒有 goalLink)→ 拒收;新形狀 → 套上去、正本判定綠;
+  // 對到不存在的組成 → 正本同一套判定紅並指名該項
+  const noneItem = items.find((it) => Number(it.id.slice(3)) > 438 && it.goalLink?.none && (it.kind === 'engineering' || it.kind === 'consumer-report'))
+  const withMeans = cov.blocks.flatMap((block) => (block.components || []).filter((component) => (component.means || []).length).map((component) => ({ block: block.id, component: component.id })))[0]
+  expect(Boolean(noneItem && withMeans), `對照組前提:正本有 438 號之後寫 none 的項(${noneItem?.id})、缺口表有有手段的組成(${withMeans?.block}/${withMeans?.component})`)
+  const oldDraftSchema = JSON.parse(readText(ROOT, DRAFT_SCHEMA_PATH))
+  delete oldDraftSchema.$defs.update.properties.goalLink
+  const relink = { backlog: [{ id: noneItem.id, goalLink: withMeans }] }
+  res = applyDrafts({ ...base, draftSchema: oldDraftSchema, drafts: [{ pkg: 'govdocs', raw: structuredClone(relink) }] })
+  expect(has(res, `govdocs backlog[0](${noneItem.id}):不認得的欄位「goalLink」`), '舊形狀(草稿 schema 沒有 goalLink)→ 拒收並指名(改前)')
+  res = run(relink, 'govdocs')
+  expect(res.problems.length === 0 && isDeepStrictEqual(res.doc.items.find((it) => it.id === noneItem.id).goalLink, withMeans), `goalLink 由 none 改對到 ${withMeans.block}/${withMeans.component} → 套上去、正本判定綠(實得 ${res.problems.slice(0, 2).join(' | ')})`)
+  res = run({ backlog: [{ id: noneItem.id, goalLink: { block: withMeans.block, component: 'selftest-no-such-component' } }] }, 'govdocs')
+  expect(res.problems.some((p) => p.includes(noneItem.id) && p.includes('selftest-no-such-component')), `goalLink 對到不存在的組成 → 紅並指名 ${noneItem.id}(實得 ${res.problems.slice(0, 2).join(' | ')})`)
+  // BL-537:報告裡標「記追蹤」的每一行都要寫一個草稿裡有的編號
+  const trackDraft = { backlog: [{ id: engOpen.id, evidenceAdd: ['x'] }], newItems: [{ id: 'BL-NEW-2' }] }
+  const trackReport = [
+    '# 報告',
+    `| N1 | 閘頭少一句 | 記追蹤 → ${engOpen.id} evidenceAdd |`,
+    '| N2 | 新的問題 | 記追蹤 → BL-NEW-2 |',
+    '| N3 | 只寫在散文 | 記追蹤 |',
+    `| N4 | 寫了別的編號 | 記追蹤 → BL-${'888'} |`,
+    '| N5 | 必修 | 已修 |',
+  ].join('\n')
+  const trackProblems = reportTrackingProblems(trackReport, trackDraft, 'r.md')
+  expect(trackProblems.length === 2 && trackProblems[0].startsWith('r.md:4 ') && trackProblems[0].includes('沒寫待辦編號') && trackProblems[1].startsWith('r.md:5 ') && trackProblems[1].includes(`BL-${'888'} 都不在草稿裡`),
+    `報告「記追蹤」逐行對草稿:對到既有項 / 佔號的兩行綠,沒寫編號與編號不在草稿的兩行紅並指名行號(實得 ${trackProblems.join(' | ')})`)
+  expect(reportTrackingProblems(trackReport.replace(/記追蹤/g, '已修'), {}, 'r.md').length === 0, '沒有標「記追蹤」的報告 → 不要求草稿')
+  {
+    const tdir = mkdtempSync(join(tmpdir(), 'merge-point-report-'))
+    writeFileSync(join(tdir, 'd.json'), JSON.stringify(trackDraft))
+    writeFileSync(join(tdir, 'r.md'), trackReport)
+    const said = []
+    await runCheckDraft({ repo: ROOT, file: join(tdir, 'd.json'), report: join(tdir, 'r.md'), out: () => {}, err: (m) => said.push(m) })
+    expect(said.some((m) => m.includes('r.md:4 標了「記追蹤」')), '接線:--check-draft --report 把報告的「記追蹤」問題印出來(r.md:4)')
+  }
   // 形狀 3:整份 JSON.stringify 重寫帳本 → 排版紅;--format-ledger 的修法取回前段原文
   const blown = JSON.stringify(JSON.parse(inputs.ledgerText), null, 2) + '\n'
   expect(lastReleaseLayoutProblems(blown).length === 1 && lastReleaseLayoutProblems(inputs.ledgerText).length === 0, `整份 JSON.stringify 重寫(${blown.split('\n').length} 行)→ 排版紅;現行帳本 → 綠`)
@@ -1464,10 +1601,11 @@ async function selftest() {
   expect(ar.code === 2 && ar.said.includes('localChecksWaiver 要寫理由'), 'localChecksWaiver 沒寫理由 → 用法錯(exit 2)')
   // runCheckDraft 端到端(真正本):缺收據 → 1;收據 head = 這個工作樹的 HEAD → 0
   const rootHead = git(ROOT, ['rev-parse', 'HEAD']).out.trim()
-  const checkWith = async (draft) => {
+  // 工作樹有沒有接上 commit 前檢查由下一段在臨時 repo 兩面驗;這裡的端到端不看跑 selftest 的那份 checkout(CI 的 checkout 本來就沒設 hooksPath)
+  const checkWith = async (draft, hookProblems = () => []) => {
     writeFileSync(join(mdir, 'c.json'), JSON.stringify(draft))
     const said = []
-    const code = await runCheckDraft({ repo: ROOT, file: join(mdir, 'c.json'), pkg: 'syn', out: (m) => said.push(m), err: (m) => said.push(m) })
+    const code = await runCheckDraft({ repo: ROOT, file: join(mdir, 'c.json'), pkg: 'syn', out: (m) => said.push(m), err: (m) => said.push(m), hookProblems })
     return { code, said: said.join('\n') }
   }
   let cr = await checkWith(good)
@@ -1761,6 +1899,35 @@ async function selftest() {
     const nested = run(withAlign({ meansRefReplace: [{ from: firstMean.ref, to: `${firstMean.ref} 「句子裡有「巢狀」引號」` }] }))
     expect(nested.coverageText.includes('句子裡有「巢狀」引號') && !nested.problems.some((p) => p.includes('meansRefReplace')) && has(run(withAlign({ meansRefReplace: [{ from: firstMean.ref, to: `${meanPath}.bak 「x」` }] })), '同一個檔'), 'meansRefReplace:句子裡有巢狀「」照收(同 parseAnchoredRef);檔名只是前綴相同 → 紅')
   }
+  cr = await checkWith({ ...good, localChecks: buildReceipt({ base: rootHead, head: rootHead, dirty: false, files: 1, results: okRun, exitCode: 0 }) }, hookBindingProblems.bind(null, dir))
+  expect(cr.code === 1 && cr.said.includes(`syn 工作樹:`) && cr.said.includes(HOOK_SETUP_COMMAND), `交件:同一份合格草稿,工作樹沒接上 commit 前檢查 → 拒收並給指令(實得 exit ${cr.code})`)
+  // 工作樹的 commit 前檢查(BL-NEW-3):臨時 repo 是 git init 出來的,跟 git clone 開的副本一樣沒有 core.hooksPath
+  const hooked = () => hookBindingProblems(dir)
+  expect(hooked().length === 1 && hooked()[0].includes('沒設') && hooked()[0].includes(HOOK_SETUP_COMMAND), `沒設 core.hooksPath(git clone 開的副本)→ 紅,給 setup 指令(實得 ${hooked().join(' | ')})`)
+  write({ '.husky/pre-commit': '#!/usr/bin/env sh\nexit 0\n' })
+  g('config', 'core.hooksPath', '/dev/null')
+  expect(hooked().length === 1 && hooked()[0].includes('/dev/null'), `core.hooksPath 指到別處(/dev/null)→ 紅並印出現值(實得 ${hooked().join(' | ')})`)
+  g('config', 'core.hooksPath', '.husky')
+  expect(hooked().length === 0, `core.hooksPath = .husky、.husky/pre-commit 在 → 收(實得 ${hooked().join(' | ')})`)
+  g('config', '--unset', 'core.hooksPath')
+  expect(hooked().length === 1, '對照:拿掉設定 → 回到紅')
+  // 開副本(S6):從臨時 repo clone,setup 一步換成替身(真的 setup 驗的是 repo 自己那份 .husky/pre-commit;它的兩面在 test-setup-governance-hooks.mjs),
+  // 讀回用同一個 hookBindingProblems
+  g('commit', '-q', '-m', 'husky')
+  const huskyBranch = g('rev-parse', '--abbrev-ref', 'HEAD')
+  const nmSource = mkdtempSync(join(tmpdir(), 'merge-point-nm-'))
+  mkdirSync(join(nmSource, 'node_modules', 'pkg'), { recursive: true }); writeFileSync(join(nmSource, 'node_modules', 'pkg', 'index.js'), 'x')
+  mkdirSync(join(nmSource, 'scripts', 'data', 'node_modules'), { recursive: true })
+  mkdirSync(join(nmSource, 'nowhere', 'node_modules'), { recursive: true })
+  const copyRoot = mkdtempSync(join(tmpdir(), 'merge-point-copies-'))
+  const open = (name, setupHooks) => { const said = []; const code = runOpenCopy({ dir: join(copyRoot, name), from: dir, branch: `pkg/t-${name}`, base: `origin/${huskyBranch}`, nodeModulesFrom: nmSource, setupHooks, out: (m) => said.push(m), err: (m) => said.push(m) }); return { code, said: said.join('\n'), target: join(copyRoot, name) } }
+  let oc = open('ok', (target) => { git(target, ['config', 'core.hooksPath', '.husky']) })
+  expect(oc.code === 0 && hookBindingProblems(oc.target).length === 0 && git(oc.target, ['branch', '--show-current']).out.trim() === 'pkg/t-ok', `開副本:setup 接上 → exit 0、分支開好、讀回收(實得 exit ${oc.code}:${oc.said})`)
+  expect(existsSync(join(oc.target, 'node_modules', 'pkg', 'index.js')) && existsSync(join(oc.target, 'scripts', 'data', 'node_modules')) && !existsSync(join(oc.target, 'nowhere')), '開副本:照搬 node_modules(副本沒有上層資料夾的那份不搬)')
+  oc = open('nohook', () => {})
+  expect(oc.code === 1 && oc.said.includes('沒接上') && oc.said.includes(HOOK_SETUP_COMMAND), `開副本:setup 那一步沒接上 → 讀回紅(exit 1)並給指令(實得 exit ${oc.code})`)
+  oc = open('ok', () => {})
+  expect(oc.code === 2 && oc.said.includes('已存在'), '開副本:資料夾已存在 → 不覆蓋(exit 2)')
 
   console.log(fails.length ? `merge-point selftest FAIL:${fails.length} 組不如預期` : 'merge-point selftest PASS')
   return fails.length ? 1 : 0
@@ -1776,12 +1943,13 @@ if (isMain) {
   let code = 2
   try {
     if (args.includes('--selftest')) code = await selftest()
-    else if (args.includes('--check-draft') && positional[0]) code = await runCheckDraft({ repo, file: positional[0], pkg: flag('pkg'), others: (flag('others') ?? '').split(',').filter(Boolean), transcripts })
+    else if (args.includes('--check-draft') && positional[0]) code = await runCheckDraft({ repo, file: positional[0], pkg: flag('pkg'), others: (flag('others') ?? '').split(',').filter(Boolean), transcripts, report: flag('report') ?? null })
     else if (args.includes('--apply') && positional[0]) code = await runApply({ repo, manifestPath: resolve(positional[0]), dryRun: args.includes('--dry-run'), generate: !args.includes('--no-generate'), verifiedAt: flag('verified-at') ?? null, messageFile: flag('message') ?? null, transcripts })
     else if (args.includes('--apply-landing') && positional[0]) code = runApplyLanding({ repo, file: positional[0], generate: !args.includes('--no-generate') })
     else if (args.includes('--format-ledger')) code = runFormatLedger({ repo, base: flag('base') ?? 'HEAD' })
     else if (args.includes('--resolutions')) code = await runResolutions({ repo, spec: args.includes('--staged') ? '--staged' : positional[0] ?? 'auto' })
-    else console.error('用法:見 scripts/gates/static/merge-point.mjs 檔頭(--check-draft / --apply / --apply-landing / --format-ledger / --resolutions / --selftest)')
+    else if (args.includes('--open-copy')) code = runOpenCopy({ dir: positional[0], from: flag('from'), branch: flag('branch'), base: flag('base'), nodeModulesFrom: flag('node-modules-from') ?? null })
+    else console.error('用法:見 scripts/gates/static/merge-point.mjs 檔頭(--check-draft / --apply / --apply-landing / --format-ledger / --resolutions / --open-copy / --selftest)')
   } catch (e) {
     if (e instanceof InstrumentError) { console.error(`merge-point 儀器失效:${e.message}`); code = 2 } else throw e
   }

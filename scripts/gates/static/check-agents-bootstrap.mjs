@@ -222,8 +222,12 @@ try {
 // 改回舊路徑會讓懸空引用閘紅,縮回去只能刪規則句(不在搬檔範圍)。實量表在出處檔。
 // 2026-12-14 BL-494 甲(0.1.0-beta.163)釘回實量 82,784 → 81,467(−1,317):meta-patterns.md 12 句「由哪支 hook / 閘擋」的實作細節句
 // 逐字搬到 references/meta-patterns-enforcement.md(用到才讀),原處留指向;條文的要求一字未改。實量表與沒搬的句子在出處檔。
-// @value-source: governance/planning/2026-12-14-bl494-meta-patterns-enforcement-move.md:28 「**開場固定載入上限 = 81467 bytes**:BL-494 甲搬句後實量,照 A6 慣例釘回實量、不留空位。」
-const OPENING_FILES_MAX_BYTES = 81_467
+// 2026-12-15 BL-496(0.1.0-beta.166)釘回實量 81,467 → 78,940(−2,527;改前實量 81,458):AGENTS.md「# Git / release canonical」只留第一句與一句指向,
+// 五步表、1.5 發版同意(含 user 原話)、公開入口、禁止清單逐字搬到 skills/standard-release/SKILL.md(用到才讀;合併前缺同意收據由 release:auto 機械擋)。
+// A1 鏈 32,699 → 30,181 / 32,768。實量表與其餘段落「先量再判」在出處檔。
+// 2026-12-15 合回點:tokens(BL-496 −2,527)、govdocs(v16 +470)、relflow(v17 +384)都合進 pkg/b166 後實量 79,803,釘回實量。
+// @value-source: governance/planning/2026-12-15-work-process-evidence-v17.md 「**合回點(0.1.0-beta.167 pkg/b166,relflow 合進已含 tokens、govdocs 的整合分支後)開場固定載入上限 = 79803 bytes**:本包 v17 的增量疊在 79,419(tokens BL-496 搬段 + govdocs v16)之上後 A6 實量;照 A6 慣例釘回實量、不留空位。之後再合進改到開場檔的包(placement、quotes)要再量。」
+const OPENING_FILES_MAX_BYTES = 79_803
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
   ? fs.readdirSync(RULES_DIR).filter((name) => name.endsWith('.md')).sort().filter((name) => {

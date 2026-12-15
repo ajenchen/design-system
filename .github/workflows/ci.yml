@@ -1,5 +1,5 @@
-# @implements AGENTS.md#Git / release canonical 「protected `main` + required CI 不可繞過」 sha:457a92f9222c
-# @implements-reviewed 2026-12-12: 這段改了 1.5 發版同意的覆蓋範圍 —— 「必須重新確認」改成「從同意那版起算的成品頁(含待決題)0 項才免重新確認」(BL-458,含同日規格核對改寫實;判定在 release-orchestrator.mjs consentReviewCoverage),另刪了退役清單那句重複的檔案指標;本處實作的那一句字沒變、意思沒變,判定不用改。
+# @implements AGENTS.md#Git / release canonical 「protected `main` + required CI 不可繞過」 sha:c1bed065ce5e
+# @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496);本宣告引的那一句仍留在 AGENTS.md、一字未改,判定不用改
 # @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR CI 必過(`pr-ci`;必過的只有 `release-workflow.json` 的 `ciWorkflow` 那支 —— 其他 workflow 在 PR 上跑的那份不擋合併,不算)」 sha:202847d1006e
 # @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
 # @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);PR 判定就在本檔已跑的 test:gate-reachability,本檔宣告的 PR CI 必過那一層沒變,判定不用改
@@ -10,8 +10,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-    # BL-340(2026-12-09):草稿轉正式(ready_for_review)也要跑 —— 草稿 PR 依改動選 job,轉正式那一次一律全套(ci-scope job);
-    # release:auto 合併前要 exact head 有一次全套綠,沒有就把 PR 轉正式觸發它(scripts/lib/ci-full-suite.mjs)。前三個是預設值,照列。
+    # BL-340(2026-12-09):草稿轉正式(ready_for_review)也要跑 —— 草稿 PR 依改動選 job,轉正式那一次是合併前那一輪(ci-scope job;
+    # 0.1.0-beta.167 起相對 main 依改動選,CI 設定改了 / 分類不到 → 全套);release:auto 合併前要 exact head 有那一輪綠,沒有就把 PR 轉正式
+    # 觸發它(scripts/lib/ci-full-suite.mjs)。前三個是預設值,照列。
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
@@ -35,8 +36,10 @@ jobs:
   # BL-340(2026-12-09):依改動選 job。PR 每推一次原本都跑全部 87 個 check(產品類瀏覽器約 76 個 / 約 871 機器分鐘),
   # 只改待辦 JSON 也整套重跑。這個 job 用本機已在用的同一份對照(scripts/gates/static/ci-steps-for-changes.mjs --scope;不另寫第二份)
   # 算出這次要跑哪些瀏覽器 job(needs: ci-scope + if: contains(...run, '<自己>'));治理類 job 照舊每次都跑。
-  # 全套:push 到 main、手動、正式(非草稿)PR、草稿轉正式,以及改到分類不到的路徑 / 共用設定 / 選 job 的程式本身 / ci.yml 的 jobs 以外。
+  # 全套:push 到 main、手動,以及改到分類不到的路徑 / 共用設定 / 選 job 的程式本身 / ci.yml 的 jobs 以外(正式 PR 另加:CI 設定 .github/workflows/** 改了)。
   # 草稿 PR 的每個瀏覽器 job 跟「它自己上一次 success 的狀態」比(cache,verify job 每次都存);沒有可比的就跟 main 最新比。
+  # 正式(非草稿)PR、草稿轉正式 = 合併前那一輪(mode pre-merge,BL-NEW-4 附加 0.1.0-beta.167):跟 main 最新比這個 PR 的全部改動,
+  # 選到的照跑、其餘略過;release:auto 合併前用同一份選法重算,並要略過的 job 在 main 那一輪綠(scripts/lib/ci-full-suite.mjs)。
   # 必過的 Verify 逐個判:略過的必須正好是這裡點名的、結果是 skipped(印「依改動略過:理由」),其餘必須 success。
   ci-scope:
     name: CI scope(依改動選 job)
@@ -49,6 +52,7 @@ jobs:
       verified-head: ${{ steps.select.outputs.verified-head }}
       verified-base: ${{ steps.select.outputs.verified-base }}
       prior: ${{ steps.select.outputs.prior }}
+      skip-names: ${{ steps.select.outputs.skip-names }}
     steps:
       - name: Checkout reviewed source
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -101,8 +105,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # 與瀏覽器 job 同一個簽出(完整歷史):建置環境跟以前每格自己建時一樣
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -280,9 +283,10 @@ jobs:
           node scripts/gates/static/validate-knowledge-prune-run.mjs --commits-only auto
           # 待辦回寫(2026-12-01,governance/backlog/README.md 第 7 條):這個 PR 的 commit 提到的未結 BL 編號,同一個 PR 必須回寫正本;
           # 改過的未結項 verifiedAt 必須在 main 上。錨:0.1.0-beta.154 發版訊息寫了 BL-004,正本沒回寫,下個 session 把做完的當沒做。
-          # 同一條 resolveBase、本 job 已 fetch-depth: 0;--selftest 在臨時 git repo 端到端跑 23 組(每種壞法都要紅、並指名;含 BL-321(c) 的 --message 待提交說明對工作樹正本與
+          # 同一條 resolveBase、本 job 已 fetch-depth: 0;--selftest 在臨時 git repo 端到端跑 29 組(每種壞法都要紅、並指名;含 BL-321(c) 的 --message 待提交說明對工作樹正本與
           # 已推 commit 訊息勘誤 Backlog-Id-Errata 兩面,含 squash 合進 main 後 push 區間只剩一個 commit 的那一型 —— 錨 e6a0df68 訊息寫了兩個
-          # 測試夾具的合成編號,已推不改歷史),約 2 秒。
+          # 測試夾具的合成編號,已推不改歷史;BL-529 加五組:同一條分支 squash 進 main 後再開 PR,CI 合併 commit 的區間含已併進的舊 commit
+          # → 只判新 commit,沒合併過的分支 / 空 commit / 淨零 / 部分還原(規格核對必修 M1)照判),約 2 秒。
           node scripts/gates/static/backlog-reconcile.mjs --selftest
           node scripts/gates/static/backlog-reconcile.mjs auto
           # 合回點工具(2026-12-08,BL-321;work-process.md「合回點」):共用檔草稿形狀與套用前檢查、帳本共用排版、合回解衝突。
@@ -292,6 +296,11 @@ jobs:
           # 蓋掉另一邊沒衝突的改動 → 紅並指名 commit 與檔。同一條 resolveBase,本 job 已 fetch-depth: 0。約 5 秒。
           node scripts/gates/static/merge-point.mjs --selftest
           node scripts/gates/static/merge-point.mjs --resolutions auto
+          # 排程不得往後移(2026-12-15,目標缺口 G5;scripts/lib/schedule-deferral.mjs):待辦正本相對 origin/main,某一項預定版本往後移或從這一版拿掉,
+          # orderReason 必須帶「延後理由(user 原話|依賴|human-only):…」且是真的(原話逐字在正本 source / 記憶檔 / 逐字稿,依賴未完成,scope 在集合)。
+          # --selftest:無理由 / 假原話 / 依賴已完成 / 不在集合的 scope / 沿用舊理由各一格必紅 + 三種合格理由必綠 + engineering 項能寫排程的 schema 兩面 + 真實正本加新項。約 2 秒。merge-point --check-draft / --apply 的接線由 quotes 包做(本步驟只判正本差異,CI 與 release:status 跑)。
+          node scripts/gates/static/schedule-deferral-gate.mjs --selftest
+          node scripts/gates/static/schedule-deferral-gate.mjs --base=origin/main
           # 待辦正本自己的對照組(2026-12-07,BL-314;第 8 / 10 / 11 條的判定表):--check 早在 governance:check 跑,--selftest 之前沒有任何執行面呼叫它。
           # 第 11 條「原話逐句覆蓋」:切句判定表 + 合成正本每種壞法各一格必紅(少句 / 併句 / 換字 / 落地檔不在 / 錨點對不上 / 做完卻有未落地或缺核對判定 / 去處不存在)
           # + 真實正本拿掉一列必紅並點名該項。純靜態,約 2 秒。
@@ -520,6 +529,12 @@ jobs:
           # 共用安裝驗證的純函式(2026-12-14,0.1.0-beta.164 BL-514 / BL-516):參數、四種模式、CI 步驟讀法、隔離探針判定、出口代理的放行 / 拒絕
           #(本機起一個攔截式代理兩面量),不連網、不需要 sudo;真斷網的端到端在 verify-fresh-consumer 的八格。
           node --test scripts/tests/lib/test-registry-install-verification.mjs
+          # 測試用靜態伺服器收尾不等連線排空(0.1.0-beta.167 BL-519):sandboxed-verify-browser 的 close() 在還有 preconnect /
+          # 送到一半的連線時時限內回來,只呼叫 server.close() 的對照組逾時。本機 127.0.0.1、不連網,約 4 秒。
+          node scripts/tests/lib/test-server-close-drain.mjs
+          # 瀏覽器閘收尾不等關不掉的瀏覽器(0.1.0-beta.167;prune 草稿 BL-NEW-1 第 1 點「收尾空等」):lib/launch-browser.mjs closeBrowsersAtExit
+          # 同時關、最多等 5 秒就結束行程(以前依序關,--single-process 的 Chromium 不理 Browser.close 時每個多等 30 秒)。假瀏覽器子行程,約 10 秒。
+          node scripts/tests/lib/test-close-browsers-at-exit.mjs
           # 參考樹安裝(2026-12-04,PR #187):兩支 DataTable job 的參考建置與 visual-regression.yml 重拍都用 HEAD 的程式
           # `setup-authority-governance.mjs --dependencies-only --root=<舊樹>`;那條路只有候選改了 lock 才會走到,BL-217 新加的程式檔
           # 讓它對 main 樹 ENOENT、0 分鐘紅。這支的「舊樹裝得起來 / 安裝改到參考樹輸入或程式檔必紅」兩面,以前只在夜間 harness。
@@ -898,6 +913,9 @@ jobs:
           # 上一個已發布版本(provider-lifecycle immutableHead)的升級程式,依交易順序實跑這一版的套件;對照組 = 163 的程式 × 已發布 164,
           # 必須停在 hookViews 那一句。讀 tag(本 job fetch-depth: 0),不連網,本機約 30 秒。
           node scripts/gates/static/previous-release-upgrade-compat.mjs --selftest
+          # 消費端 manifest 的 materializers 五組都只放每一版升級程式收得下的欄位(BL-533 upcompat 非必修;前身 BL-532 只投影 hookViews):
+          # 每一項加一個 DS 自己才讀的欄位 → 投影後拿掉、消費端驗證收得下;不投影 → 驗證紅;表與封閉比對逐組逐 engine 一致。純本機,不到 1 秒。
+          node --test scripts/tests/test-consumer-materializer-projection.mjs
 
       - name: Build React 19 consumer template
         if: matrix.part == 'a'
@@ -940,7 +958,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
+          # 參考建置(main)要 git rev-parse origin/main + git worktree add;快速捲動閘 --ref 的「兩邊有沒有執行期差異」也讀 git(origin/main...HEAD)
           fetch-depth: 0
 
       - name: Setup Node
@@ -1157,7 +1175,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # 參考建置要 `git rev-parse origin/main`;閘的「兩邊有沒有執行期差異」也讀 git
+          # 參考建置(main)要 git rev-parse origin/main + git worktree add;快速捲動閘 --ref 的「兩邊有沒有執行期差異」也讀 git(origin/main...HEAD)
           fetch-depth: 0
 
       - name: Setup Node
@@ -1290,7 +1308,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # 參考建置要 `git rev-parse origin/main`;閘的「兩邊有沒有執行期差異」也讀 git
+          # 參考建置(main)與逐像素基準(合併基底 git merge-base HEAD origin/main)要完整歷史
           fetch-depth: 0
 
       - name: Setup Node
@@ -1389,8 +1407,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -1504,8 +1521,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -1601,8 +1617,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -1737,8 +1752,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -1846,8 +1860,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -1932,8 +1945,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -2005,8 +2017,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -2115,7 +2126,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -2240,7 +2251,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -2320,7 +2331,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -2380,8 +2391,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -2490,8 +2500,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -2635,7 +2644,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
+          # visual-audit --scope=changed 比 <PR base / 前一個 head>...HEAD(要 base commit 與分岔點)要完整歷史
           fetch-depth: 0
 
       - name: Setup Node
@@ -2756,8 +2765,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -2887,8 +2895,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -2944,8 +2951,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3010,8 +3016,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3134,8 +3139,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3210,8 +3214,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3289,8 +3292,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3359,7 +3361,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
+          # golden_check.sh 用 git archive 取基準 commit(f7f55380a)的剪輯引擎,要完整歷史
           fetch-depth: 0
 
       - name: Setup Node
@@ -3525,8 +3527,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3593,8 +3594,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3670,7 +3670,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
+          # layout-body-edges-invariant 算 HEAD 與 origin/main 的分岔點、git-path-at-rev 逐 commit 找改名(git log),要完整歷史
           fetch-depth: 0
 
       - name: Setup Node
@@ -3729,8 +3729,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3787,8 +3786,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3846,8 +3844,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3918,6 +3915,8 @@ jobs:
     # 與其前六輪 PR(47613937827 / 47609331194 / 47604498908 / 47598076819 / 47590089160 / 47574204583)第 0 格 92–96%(整個 job 23.5–24.0 分;
     # 那一步 22.6–23.1 分;之後 PR #189 47627429168 24.6 分 = 98%),第 1–3 格 75–84%(那一步 18.0–19.6 分,每格 18 個突變 ≈ 每個突變 1 分)。兩格差 ≈ 4 分 = 基準那一趟。
     # 另:最後一行印完到行程結束固定空等 60 / 90 秒(日誌時間戳 05:42:07 → 05:43:07、05:50:51 → 05:52:21),六格照樣付,估值已算進去。
+    # 0.1.0-beta.167:那段空等 = Playwright browser.close() 每個關不掉的 --single-process 瀏覽器等滿 30 秒才強制關(2 / 3 個 × 30 秒),
+    # 收尾改 lib/launch-browser.mjs closeBrowsersAtExit(同時關、最多等 5 秒就結束行程;兩面 scripts/tests/lib/test-close-browsers-at-exit.mjs)。
     # 估:每格 12 個突變(71 ÷ 6)≈ 12 分 + 收尾 1 分 + 準備約 1 分 ≈ 14 分(56%);第 0 格再加基準約 4 分 ≈ 18 分(74%)。
     strategy:
       fail-fast: false
@@ -3931,8 +3930,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -3993,8 +3991,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -4105,8 +4102,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -4188,8 +4184,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # governance-build-graph --check verifies history-bound transitions.
-          fetch-depth: 0
+          # 淺簽出(預設深度 1):這個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」)
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -4280,21 +4275,29 @@ jobs:
 
   full-suite:
     # BL-340 選項 B(2026-12-09;user 授權「可以」—— 協調者問「我就照 B 改 GitHub 的合併保護設定，改完讀回確認」):第二個必過檢查,
-    # 只有全套那一輪才會出現必過的名字而且綠。為什麼要它:草稿 PR 依改動選 job 之後,Verify 綠 ≠ 全套綠;轉正式後全套那一輪的必過 job
+    # 只有全套、或合併前那一輪略過的 job 在 main 上有綠的等價證據時,才會出現必過的名字而且綠。為什麼要它:草稿 PR 依改動選 job 之後,Verify 綠 ≠ 全套綠;轉正式後全套那一輪的必過 job
     # 要等約 35–40 分鐘才建立(run 48017343495 實測),這段時間 exact head 上最新的 Verify 是上一輪依改動的綠 —— 網頁手動合併會被放行;
     # 轉正式後重跑草稿時期的舊 run(沿用原事件 payload,draft = true)也會造出新的依改動綠。這兩個空窗由這個 job 關:
     #   名字依 ci-scope 的 mode 分流(運算式與兩個名字只住 scripts/lib/ci-full-suite.mjs;ci-workflow-scope 測試逐字斷言):
     #   selective(草稿依改動那一輪)→「依改動那一輪,不是全套」,必過的 context 在那一輪根本不存在(GitHub 顯示 Expected;草稿本來就不能合併);
-    #   其餘(full,或 ci-scope 紅、mode 是空字串)→ 必過的名字。
+    #   其餘(full、pre-merge(合併前那一輪,相對 main 依改動),或 ci-scope 紅、mode 是空字串)→ 必過的名字。
     # `if: always()`(不能讓它 skipped:GitHub 把 skipped 的必過檢查當通過);needs = verify 的全部上游 + verify,判定直接看每一個上游真的
     # success(scripts/gates/static/ci-steps-for-changes.mjs --full-suite,fullSuiteVerdict),不只信 verify 的結論。依改動那一輪 exit 0、只印說明 ——
     # 紅了會在每個草稿留紅 X,release:auto 的 rollup 也會看到紅而停。
+    # 合併前那一輪(pre-merge,0.1.0-beta.167 規格核對必修 1):這一輪沒跑全套,名字裡的「全套」靠等價證據成立 —— 略過的每個 job 在比較基準
+    # main commit(ci-scope 的 verified-base = 合併 commit 的 HEAD^1)上 push 那一輪都要 success,這個 job 自己用 GITHUB_TOKEN 讀
+    # (scripts/lib/ci-full-suite.mjs readBaseCiEvidence + baseEvidenceVerdict,與 release:auto 同一支);讀不到 / 不是綠 → 紅;
+    # 還在跑 → 每 30 秒重讀,最多 20 分(FULL_SUITE_BASE_WAIT_MS;每個 job 上限 25 分,ci-workflow-scope 測試),所以 timeout-minutes 給 25。
+    # 權限只多 actions: read(讀 run 與 job)。
     # 必過 context 由 infra/governance/desired/github.json(design-system-authority requiredChecks)經 reconcile 寫進 ruleset fleet/verified-main;
-    # release:auto 合併前 exact head 全套綠仍由 scripts/lib/ci-full-suite.mjs classifyFullSuite 判(兩層各自擋)。步驟名被 release-orchestrator 的
+    # release:auto 合併前另由 scripts/lib/ci-full-suite.mjs classifyFullSuite 自己重算選法、自己讀 main 那一輪再判一次(兩層各自擋)。步驟名被 release-orchestrator 的
     # MAIN_CI_FULL_SUITE_STEP 與 ci-instrument-rerun.yml 的 FULL_SUITE_JOB 釘住。
     name: ${{ needs.ci-scope.outputs.mode == 'selective' && 'Full suite(依改動那一輪,不是全套)' || 'Full suite(合併前 exact head 全套)' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
     needs: [verify, ci-scope, build-browser-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
     if: always()
     steps:
@@ -4311,6 +4314,7 @@ jobs:
       - name: Every job of the full suite must have succeeded
         env:
           CI_NEEDS: ${{ toJSON(needs) }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/gates/static/ci-steps-for-changes.mjs --full-suite
 
   pack-release-candidate:
@@ -4427,6 +4431,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
+          # hook 測試跑的 hook 會讀 git log / origin/main(session_start_governance_check、stop_passive_logging),要完整歷史
           fetch-depth: 0
 
       - name: Setup Node
@@ -4522,6 +4527,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
+          # 控制面測試讀 origin/main..HEAD 與 v* tag(defense-health、release-orchestrator 等),要完整歷史與 tag
           fetch-depth: 0
 
       - name: Setup Node
@@ -4581,6 +4587,9 @@ jobs:
           # 「現在的路徑在某個 commit 時叫什麼」(scripts/lib/git-path-at-rev.mjs;0.1.0-beta.162):搬過的檔讀到舊路徑那一份、真的新加的 = null、
           # 讀不到 = 丟錯;另重現 DataTable 逐像素閘「宣告清單搬過檔 → 兩筆舊宣告同時生效」並證明跟著改名讀就不會。暫存 git repo,不連網,約 2 秒。
           node --test scripts/tests/lib/test-git-path-at-rev.mjs
+          # 閘的暫存資料夾開在 repo 的 tmp/(scripts/lib/repo-scratch.mjs;0.1.0-beta.167):暫存目錄上層放一份別的 react → os.tmpdir() 底下
+          # 解析到它、repo 暫存底下解析到 repo 的;另守同族的閘不再用 os.tmpdir() 開探針 / 解 tag 的資料夾。不連網,約 1 秒。
+          node --test scripts/tests/lib/test-repo-scratch.mjs
           # 合回點實測的寫入者(BL-313;work-process.md「合回點」):讀本機對話紀錄的 usage(同一則回覆去重)、派工預算行、預算對實際、
           # ledger 形狀。CI 沒有對話紀錄,這裡只跑夾具判定表 + 真 ledger 檔的形狀。約 1 秒。
           node --test scripts/tests/tools/test-agent-token-readback.mjs
@@ -4630,6 +4639,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
+          # run-nightly-harness-for-changes 依 git merge-base HEAD origin/main 挑要跑的測試,要完整歷史
           fetch-depth: 0
 
       - name: Setup Node

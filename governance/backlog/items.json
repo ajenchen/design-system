@@ -17494,7 +17494,7 @@
           "reason": "「有圖給我看就先給我」:協調者流程,有前後圖即 SendUserFile(BL-452 已照做,記在 BL-446);「最後成品頁只放我沒確認過的」:既有 user-review-page.mjs 排除機制(decided + seen),合回時已確認條目寫 decided;「都沒有圖要確認就直接發版」:本項 suggestion (1)–(3)",
           "landed": [
             {
-              "at": "AGENTS.md:107",
+              "at": "packages/design-system/ds-canonical/skills/standard-release/SKILL.md:24",
               "anchor": "從同意那版起算的成品頁(含待決題)0 項才免重新確認"
             },
             {
@@ -17522,7 +17522,7 @@
           "reason": "問句,作期待;由 source 2 的指示落地",
           "landed": [
             {
-              "at": "AGENTS.md:107",
+              "at": "packages/design-system/ds-canonical/skills/standard-release/SKILL.md:24",
               "anchor": "從同意那版起算的成品頁(含待決題)0 項才免重新確認"
             },
             {
@@ -17550,7 +17550,7 @@
           "reason": "本項 suggestion (1)–(3),派 gov 包接在 BL-455 / 450 / 457 之後(同檔單一寫入者)",
           "landed": [
             {
-              "at": "AGENTS.md:107",
+              "at": "packages/design-system/ds-canonical/skills/standard-release/SKILL.md:24",
               "anchor": "從同意那版起算的成品頁(含待決題)0 項才免重新確認"
             },
             {
@@ -17577,7 +17577,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "AGENTS.md:107",
+              "at": "packages/design-system/ds-canonical/skills/standard-release/SKILL.md:24",
               "anchor": "從同意那版起算的成品頁(含待決題)0 項才免重新確認"
             },
             {

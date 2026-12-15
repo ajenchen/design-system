@@ -1,17 +1,17 @@
 # 多包 / 多步工作流程
-> **v16(2026-12-15)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
+> **v18(2026-12-15)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
 
 ## 適用
 
 一次工作拆成兩包(或兩步)以上、分給不同代理實作,或要合回同一條分支時。單一小改動照 `rules/self-verify.md` 自驗即可。
 
-流程與工具都住在 repo;某一批工作的交接資料夾只放那一批的狀態與指向本檔,不另寫流程規則、不另放流程工具、不另列待辦(只住 `governance/backlog/`)。
+流程與工具都住在 repo;某一批工作的交接資料夾只放那一批的狀態與指向本檔,不另寫流程規則、不另放流程工具、不另列待辦(只住 `governance/backlog/`);版本計畫只住待辦項 `orderReason` 的「排 <版號>」(DS repo 專用;使用端照 `../templates/consumer-governance.md`「Backlog and handoff」),交接檔只引編號。
 
 選做法前先問:會不會新增讀憑證的程式、改安全掃描放行清單或權限設定?會 → 先找不跨監督邊界的做法,真沒有才走,動手前一次講清要 user 授權的範圍。
 
 ## 每一包
 
-1. **實作**:一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)與 repo 規則實作,依 `rules/self-verify.md` 自驗後 commit;檢查照「本機檢查」,回報附每支的 commit、指令、結束碼。規則落地若改變 user 已定過的畫面(決策紀錄 / 規格出處有 user 原話),停下回報,不得自行接受;user 沒要求的不動。 交件草稿另填三欄(形狀 `scripts/schemas/shared-drafts.schema.json`,`merge-point.mjs --check-draft` 驗):`goalAlignment` —— `governance/backlog/goal-coverage.json` goals[] 現行每一句一列,判滿足 / 部分 / 違反 / 不適用,附錨點(檔 + 逐字句)或一句理由,判部分或違反的列指到一個新項或既有 BL;`consumerImpact` —— 改到會發布給使用端的檔(`packages/design-system/package.json` 的 files 欄)時逐檔寫有 GitHub / 沒 GitHub / 只連得到 npm 的使用端行為有沒有變(會不會壞)、怎麼驗證;`basis` —— 主要設計決策的依據 a(≥ 3 個一手來源)/ b(DS 既有正本錨點)/ c(AI 推導,指到補來源的項)。
+1. **實作**:一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)與 repo 規則實作,依 `rules/self-verify.md` 自驗後 commit;檢查照「本機檢查」,回報附每支的 commit、指令、結束碼。規則落地若改變 user 已定過的畫面(決策紀錄 / 規格出處有 user 原話),停下回報,不得自行接受;user 沒要求的不動。交件草稿另填三欄(形狀 `scripts/schemas/shared-drafts.schema.json`,`merge-point.mjs --check-draft` 驗):`goalAlignment` —— `governance/backlog/goal-coverage.json` goals[] 現行每一句一列,判滿足 / 部分 / 違反 / 不適用,附錨點(檔 + 逐字句)或一句理由,判部分或違反的列指到一個新項或既有 BL;`consumerImpact` —— 改到會發布給使用端的檔(`packages/design-system/package.json` 的 files 欄)時逐檔寫有 GitHub / 沒 GitHub / 只連得到 npm 的使用端行為有沒有變(會不會壞)、怎麼驗證;`basis` —— 主要設計決策的依據 a(≥ 3 個一手來源)/ b(DS 既有正本錨點)/ c(AI 推導,指到補來源的項)。
 2. **審查(規格核對)**:一位沒參與實作的審查者只做兩件事 ——
    - 規格逐項判「做到 / 漏做 / 做錯 / 做多」,每項附 檔:行;基準同第 1 點,user 類的報告第一張表 = 逐句覆蓋表逐列判定,協調者寫回 `review`(`governance/backlog/README.md` 第 11 條);同時逐列判草稿的 `goalAlignment` / `consumerImpact` / `basis`(同意 / 不同意 + 檔:行)。
    - 跑改到的檔在 CI 對應的檢查,附指令與結果;實作者同一個 commit 有紀錄的引用、不重跑,只跑缺紀錄、commit 不符、與自己判「做錯」有關的。
@@ -20,7 +20,7 @@
 3. **必修只限四種**:規格必做項漏做或做錯 / 會讓 CI 紅 / 內容不實 / 改壞既有東西。
 4. **有必修**:修一次 → 再驗一次(只看修正、只跑修正改到的檢查)。之後只有價值閘才再修:user 看得到的錯、CI 紅、user 要求。
 5. **規格內列的項目一律要做**。第 3 點的必修限制只管審查新冒出的發現,不是刪減規格的理由。
-6. **非必修發現**寫進追蹤,並標明價值閘判定(修或不修、依據哪一條)。這是價值閘的判定結果,不是把該做的事往後推;必修不得延後。 新項要寫排程(`orderReason`「排 <版號>」或合格的延後理由),並先查同族:與未結項或其他草稿新項碰到同一批檔的,寫 `familyOf`(同族還沒有號碼時寫別包草稿的 `<包名>:BL-NEW-<n>`)或 `notFamily: 理由`。
+6. **非必修發現**以合回草稿交件,並標明價值閘判定(修或不修、依據哪一條);報告標「記追蹤」的每條寫草稿裡的編號(`merge-point.mjs --check-draft --report` 逐行對)。DS repo 專用;使用端記進待辦一列。這是價值閘的判定結果,不是把該做的事往後推;必修不得延後。新項要寫排程(`orderReason`「排 <版號>」或合格的延後理由),並先查同族:與未結項或其他草稿新項碰到同一批檔的,寫 `familyOf`(同族還沒有號碼時寫別包草稿的 `<包名>:BL-NEW-<n>`)或 `notFamily: 理由`。
 7. 不另建流程工具(`scripts/gates/static/ci-steps-for-changes.mjs`、`scripts/gates/static/merge-point.mjs` 除外)、不另加審查輪數。
 8. 改到範例(`*.stories.tsx`)時,第 1 點實作與第 2 點規格核對都照 `rules/story-rules.md`「範例最高準則」與「Technical probe visibility」核對:只服務自動量測的 story 標 `test-only`,不做成給讀者看的範例。
 
@@ -36,7 +36,7 @@
 
 ## 合回點
 
-本機只跑合回新產生的變動(衝突解法、兩包都改到的檔)在 CI 對應的檢查 → 推送 → 讀回 CI。全套只在 CI 跑:草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)與發版同意,本機全套抓得到的 CI 都抓得到(見「依據」)。CI 紅:先找根因 → 修 → 再驗 → 再推。推最後一輪前先清空 `npm run release:status` 的 pr-checks(含升版號)。
+本機只跑合回新產生的變動(衝突解法、兩包都改到的檔)在 CI 對應的檢查 → 推送 → 讀回 CI。全套只在 CI 跑:草稿 PR 依改動選 job,合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)與發版同意,本機全套抓得到的 CI 都抓得到(見「依據」)。CI 紅:先找根因 → 修 → 再驗 → 再推。推最後一輪前先清空 `npm run release:status` 的 pr-checks(含升版號)。本段 DS repo 專用;使用端合併前跑範本 `.github/workflows/audit.yml` 那五項(沒接 GitHub 就本機跑)。
 
 發版說明的登記照 `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」。
 
@@ -85,4 +85,6 @@ v4:本機照 CI 跑一輪機器 294 分,CI 同一套 20 分 58 秒;9 條紅只�
 | v13 | 2026-12-08 | 合回點工具收進 repo;第 7 點例外 | `governance/planning/2026-12-08-work-process-evidence-v13.md` |
 | v14 | 2026-12-09 | 合回點:草稿 PR 依改動選 job;合併前全套 | `governance/planning/2026-12-09-work-process-evidence-v14.md` |
 | v15 | 2026-12-11 | 目標覆蓋核對逐塊比組成欄 | `governance/planning/2026-12-11-work-process-evidence-v15.md` |
-| v16 | 2026-12-15 | 每一包:草稿三欄、核對逐列判、新項排程與同族;合回點:包 × 目標表、搬段落的落地處例外 | `governance/planning/2026-12-15-work-process-evidence-v16.md` |
+| v16 | 2026-12-15 | 非必修發現進草稿;版本計畫只住正本 | `governance/planning/2026-12-15-work-process-evidence-v16.md` |
+| v17 | 2026-12-15 | 合回點:合併前全套的判定只引 ci-full-suite.mjs(相對 main 依改動選 job) | `governance/planning/2026-12-15-work-process-evidence-v17.md` |
+| v18 | 2026-12-15 | 每一包:草稿三欄、核對逐列判、新項排程與同族;合回點:包 × 目標表、搬段落的落地處例外 | `governance/planning/2026-12-15-work-process-evidence-v18.md` |
