@@ -11,11 +11,16 @@
  *         一起蓋掉 → 紅;只有 build graph 宣告的生成檔(governance:generate 會重生)可以整份取一邊;
  *         (c) 本機檢查收據(BL-385(2)):草稿的 localChecks 缺、fails / exitCode 不是 0、dirty、base 不是 head 的祖先 → 紅;
  *         交件時 head 不是工作樹的 HEAD、合回時 head 還沒合進來 → 紅(manifest 的 localChecksWaiver 寫理由才略過,照印);
- *         核對者那一半(reviewChecksProblems):manifest 沒寫 reviewChecks、引用實作者收據卻不是同一個 commit、自己的收據有紅 / 早於實作者收據 → 紅
+ *         核對者那一半(reviewChecksProblems):manifest 沒寫 reviewChecks、引用實作者收據卻不是同一個 commit、自己的收據有紅 / 早於實作者收據 → 紅;
+ *         (d) 新登記的 user 原話(草稿 sourceAdd、newItems 的 source / userHold;BL-314 (1),README 第 11 條)合回時對本機對話紀錄
+ *         (scripts/lib/user-prompt-quotes.mjs;quoteProvenanceProblems):ref 指名的 session 裡沒有逐字 → 紅;只在轉述訊息裡 → ref 沒寫「轉述」就紅;
+ *         量不到(紀錄不在本機)→ manifest 那份草稿寫 quotesUnverified 理由才收、照印。交件(--check-draft)只印、不擋(實作者手上沒有 user 的紀錄)
  *   紅: --selftest 對真實正本與合成草稿、臨時 git repo 逐一造出 b162 合回點實際踩到的形狀(askUser: false、帳本寫未結的編號、
- *       noVisibleChange 只剩 reason、不認得的欄位、整份 JSON.stringify 重寫帳本)與 b161 的整份取 :2(5555f083 那一型),每一種都必須紅並指名
+ *       noVisibleChange 只剩 reason、不認得的欄位、整份 JSON.stringify 重寫帳本)與 b161 的整份取 :2(5555f083 那一型),每一種都必須紅並指名;
+ *       合成的本機對話紀錄:原話改一個字 / 只在 AI 回覆裡 / 只在子代理派工單裡 / 轉述沒寫明 / 量不到又沒寫理由 → 紅並指名那一項
  *   綠: 合格草稿套用後各檢查與套用前相同、重跑不再改動;目標缺口表的佔號跟著換;逐塊解衝突、生成檔整份取一邊、另一邊只改在衝突塊裡
- *       都必須綠。判定只讀 repo 檔案與 git 物件,不看時間與網路,重跑結果相同
+ *       都必須綠;原話逐字在 user 親口那一則(換行寫成 ⏎ 也算)、轉述有寫明、量不到有理由 → 綠。判定只讀 repo 檔案、git 物件與
+ *       (d) 指名的本機對話紀錄,不看時間與網路,重跑結果相同
  */
 // merge-point.mjs —— 多包工作「合回點」的工具(packages/design-system/ds-canonical/rules/work-process.md「合回點」;BL-321)。
 // 0.1.0-beta.162 由交接夾的 notes/b161/reports/share-apply.mjs 收進 repo(work-process「適用」:流程工具住 repo)。
@@ -24,7 +29,7 @@
 //   node scripts/gates/static/merge-point.mjs --check-draft <草稿.json> [--pkg=<包名>]
 //       實作者交件前:形狀照 scripts/schemas/shared-drafts.schema.json,再對這個工作樹在記憶體裡試套(不寫檔)。紅了照訊息改草稿。
 //       另驗本機檢查收據 localChecks(BL-385(2);localChecksProblems):缺 / 有紅 / dirty / 不是這個工作樹的 HEAD → 紅。
-//   node scripts/gates/static/merge-point.mjs --apply <manifest.json> [--dry-run] [--no-generate] [--verified-at=<sha>] [--message=<commit 說明檔>]
+//   node scripts/gates/static/merge-point.mjs --apply <manifest.json> [--dry-run] [--no-generate] [--verified-at=<sha>] [--message=<commit 說明檔>] [--transcript=<對話紀錄.jsonl> …]
 //       合回點:manifest = { version, drafts: [{ pkg, path, pending?, localChecksWaiver? }] }(path 相對 manifest 所在資料夾;pending = "<理由>" 只印待補;
 //       localChecksWaiver = "<理由>" 這一份不驗本機檢查收據(協調者自己的草稿、BL-385 之前派工的包),照印出來)。
 //       其餘每一份草稿的 localChecks 要 fails 0、exitCode 0、dirty false,head 已合進來(BL-385(2))。
@@ -32,6 +37,8 @@
 //         { "reviewedHead": "<核對者看的 commit>" } —— 同一個 commit 引用實作者收據、不重跑(work-process.md:17),reviewedHead 要等於草稿 localChecks.head;
 //         { "reviewedHead": "<sha>", "receipt": "<核對者自己跑的收據檔,相對 manifest>" } —— 收據同一套驗法、head = reviewedHead,且等於實作者收據的 head 或在它之後。
 //       localChecksWaiver 同時略過兩半。
+//       新登記的 user 原話(sourceAdd、newItems 的 source / userHold)逐則對本機對話紀錄(BL-314 (1)):ref 寫了 session 編號(8 碼起頭)就到
+//       本機對話紀錄資料夾找那一份,--transcript= 可另給;quotesUnverified = "<理由>"(manifest 那份草稿)只豁免「紀錄不在本機、量不到」,照印。
 //       套進 governance/backlog/items.json、packages/design-system/ds-changes.json(releases["<version>"],只動最後一節)、
 //       governance/backlog/goal-coverage.json(佔號換正式號),再跑 scripts/generators/backlog.mjs --generate。
 //       --message:合回 commit 的說明先對套用後的正本跑 backlog-reconcile 的 R1 / R2(BL-321(c)),紅了不寫檔。
@@ -65,6 +72,7 @@ import { GOAL_COVERAGE_PATH, GOAL_COVERAGE_SCHEMA_PATH, ITEMS_PATH, SCHEMA_PATH,
 import { ledgerShapeProblems } from '../../../packages/design-system/tools/changes/ledger.mjs'
 import { LEDGER_PATH, formatLedgerText, lastReleaseLayoutProblems, replaceLastRelease } from '../../lib/ledger-layout.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { verifyQuotesAgainstTranscripts } from '../../lib/user-prompt-quotes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const DRAFT_SCHEMA_PATH = 'scripts/schemas/shared-drafts.schema.json'
@@ -197,6 +205,7 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
   const touchedBy = new Map()
   const markTouch = (id, pkg) => { if (!touchedBy.has(id)) touchedBy.set(id, new Set()); touchedBy.get(id).add(pkg) }
   const ledgerAdds = []
+  const newQuotes = []
   for (const d of drafts) {
     const updates = replaceIds(d.raw.backlog ?? [], d.idMap)
     const newItems = replaceIds(d.raw.newItems ?? [], d.idMap)
@@ -213,7 +222,14 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
         else if (k === 'titleAppend') { if (!it.title.includes(v)) it.title += v }
         else if (k === 'unset') for (const f of v) delete it[f]
         else if (k === 'evidenceAdd') { it.evidence ??= []; for (const e of v) if (!it.evidence.includes(e)) it.evidence.push(e) }
-        else if (k === 'sourceAdd') { it.source ??= []; for (const s of v) if (!it.source.some((x) => isDeepStrictEqual(x, s))) it.source.push(s) }
+        else if (k === 'sourceAdd') {
+          it.source ??= []
+          for (const s of v) {
+            if (it.source.some((x) => isDeepStrictEqual(x, s))) continue
+            it.source.push(s)
+            newQuotes.push({ pkg: d.pkg, label: `${d.pkg} ${u.id} source[${it.source.length - 1}]`, quote: s.quote, ref: s.ref })
+          }
+        }
         else if (k === 'evidenceReplace' || k === 'sourceRefReplace') {
           const isEvidence = k === 'evidenceReplace'
           for (const { from, to } of v) {
@@ -242,6 +258,8 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
       }
       const { verifiedAt: _ignored, ...item } = n
       doc.items.push(item); byId.set(item.id, item); markTouch(item.id, d.pkg)
+      ;(item.source ?? []).forEach((s, i) => newQuotes.push({ pkg: d.pkg, label: `${d.pkg} newItems ${item.id} source[${i}]`, quote: s.quote, ref: s.ref }))
+      if (item.userHold) newQuotes.push({ pkg: d.pkg, label: `${d.pkg} newItems ${item.id} userHold`, quote: item.userHold.quote, ref: item.userHold.ref })
     }
     entries.forEach((x, i) => {
       scanStrings(x, `${d.pkg} dsChanges[${i}]`, problems)
@@ -330,7 +348,7 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
   }
   const carriedOver = after.filter((p) => before.has(p))
   const summary = `帳本 releases["${version}"]:${Object.entries(ordered).map(([s, l]) => `${s} ${l.length}`).join('、')}`
-  return { problems: [...new Set(problems)], logs, idLog, touched, doc, ledgerText: newLedgerText, coverageText: newCoverageText, summary, carriedOver }
+  return { problems: [...new Set(problems)], logs, idLog, touched, doc, ledgerText: newLedgerText, coverageText: newCoverageText, summary, carriedOver, newQuotes }
 }
 
 // ── 讀 repo ───────────────────────────────────────────────────────────────────
@@ -421,7 +439,36 @@ export function localChecksProblems(lc, { repo, mode }) {
   return problems
 }
 
-export function runCheckDraft({ repo = ROOT, file, pkg, out = console.log, err = console.error }) {
+/**
+ * 新登記的原話對本機對話紀錄(BL-314 (1)「原話進正本」;README 第 11 條;對法 = scripts/lib/user-prompt-quotes.mjs)。
+ * 純函式,吃 verifyQuotesAgainstTranscripts 的結果;waivers = Map<包名, 理由>(manifest drafts[].quotesUnverified)。
+ *   對到 user 本人送出的訊息 → 過(印出對到哪一份、哪個時間);
+ *   只在轉述訊息(跨 session / 代理)裡逐字對到 → ref 要寫明「轉述」才過(登記成 user 親口說的 = 升格,M36(a));
+ *   ref 指名的 session 紀錄讀得到、裡面沒有逐字 → 紅,不准豁免(原話被改過字、刪節,或根本不是 user 說的);
+ *   量不到(紀錄不在本機)→ 那份草稿在 manifest 寫 quotesUnverified 理由才放行、照印,否則紅(沒對過不是對過)。
+ */
+export function quoteProvenanceProblems(newQuotes, verification, { waivers = new Map() } = {}) {
+  const problems = []
+  const logs = []
+  const pkgOf = new Map(newQuotes.map((q) => [q.label, q.pkg]))
+  const refOf = new Map(newQuotes.map((q) => [q.label, q.ref ?? '']))
+  const short = (file) => String(file).split('/').pop()
+  for (const v of verification.verified) logs.push(`原話對過對話紀錄:${v.label} ✓ ${short(v.file)} ${v.at}`)
+  for (const v of verification.relayed) {
+    if (/轉述/.test(refOf.get(v.label))) logs.push(`原話對過轉述訊息:${v.label} ✓ ${short(v.file)} ${v.at}(ref 已寫明轉述)`)
+    else problems.push(`${v.label}:這段字在對話紀錄裡只出現在轉進來的訊息(跨 session / 代理,${short(v.file)} ${v.at}),不是 user 在這個 session 親口打的 —— ref 寫明「轉述」與轉述來源,不得登記成 user 親口說的(M36(a))`)
+  }
+  for (const v of verification.missing) problems.push(`${v.label}:ref 指名的對話紀錄(${v.files.map(short).join('、')})裡沒有任何一則訊息逐字含這段字 —— 原話要從 user 的訊息逐字複製(不改字、不刪節、不加註),不是摘要(README 第 11 條;BL-314)`)
+  for (const v of verification.unmeasured) {
+    const pkg = pkgOf.get(v.label)
+    if (waivers.has(pkg)) logs.push(`原話沒對過對話紀錄:${v.label}(${v.why});${pkg} quotesUnverified:${waivers.get(pkg)}`)
+    else problems.push(`${v.label}:原話沒對過對話紀錄(${v.why})—— ref 寫上 user 說這句話的 session 編號、或 --transcript=<對話紀錄.jsonl> 給那一份;紀錄不在本機(雲端 / 別台 / 下游轉述)就在 manifest 這份草稿寫 quotesUnverified: "<理由>"(照印)`)
+  }
+  for (const u of verification.unreadable) problems.push(`對話紀錄 ${u.file} 讀不到:${u.error}(儀器失效,不是通過)`)
+  return { problems, logs }
+}
+
+export function runCheckDraft({ repo = ROOT, file, pkg, transcripts = [], transcriptRoots = undefined, out = console.log, err = console.error }) {
   let raw
   try { raw = JSON.parse(readFileSync(resolve(file), 'utf8')) } catch (e) { err(`讀不到草稿 ${file}:${e.message}`); return 2 }
   const inputs = repoInputs(repo)
@@ -431,12 +478,18 @@ export function runCheckDraft({ repo = ROOT, file, pkg, out = console.log, err =
   for (const p of localChecksProblems(raw.localChecks, { repo, mode: 'check-draft' })) res.problems.push(`${pkg ?? file} localChecks:${p}`)
   out(`=== 共用檔草稿交件檢查(${file};對 ${version} 試套,不寫檔)===`)
   printResult(res, { out, err })
+  // 新登記的原話:實作者手上通常沒有 user 的對話紀錄,這裡只印對照結果、不擋;合回(--apply)時協調者那一關才擋(BL-314 (1))
+  if (res.newQuotes?.length) {
+    const v = verifyQuotesAgainstTranscripts(res.newQuotes, { transcripts, ...(transcriptRoots ? { roots: transcriptRoots } : {}) })
+    const q = quoteProvenanceProblems(res.newQuotes, v)
+    for (const line of [...q.logs, ...q.problems]) out(`  ℹ 原話(合回時擋):${line}`)
+  }
   if (res.problems.length) { err(`草稿 FAIL:${res.problems.length} 項(形狀:${DRAFT_SCHEMA_PATH})`); return 1 }
   out('草稿 PASS')
   return 0
 }
 
-export async function runApply({ repo = ROOT, manifestPath, dryRun = false, generate = true, verifiedAt = null, messageFile = null, out = console.log, err = console.error }) {
+export async function runApply({ repo = ROOT, manifestPath, dryRun = false, generate = true, verifiedAt = null, messageFile = null, transcripts = [], transcriptRoots = undefined, out = console.log, err = console.error }) {
   let manifest
   try { manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) } catch (e) { err(`讀不到 manifest ${manifestPath}:${e.message}`); return 2 }
   const mProblems = []
@@ -444,8 +497,9 @@ export async function runApply({ repo = ROOT, manifestPath, dryRun = false, gene
   if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(manifest.version || '')) mProblems.push('manifest.version 不是版號')
   if (!Array.isArray(manifest.drafts)) mProblems.push('manifest.drafts 要是陣列')
   for (const [i, d] of (manifest.drafts ?? []).entries()) {
-    for (const k of Object.keys(d)) if (!['pkg', 'path', 'pending', 'localChecksWaiver', 'reviewChecks'].includes(k)) mProblems.push(`manifest.drafts[${i}]:不認得的欄位「${k}」(只有 pkg、path、pending、localChecksWaiver、reviewChecks)`)
+    for (const k of Object.keys(d)) if (!['pkg', 'path', 'pending', 'localChecksWaiver', 'reviewChecks', 'quotesUnverified'].includes(k)) mProblems.push(`manifest.drafts[${i}]:不認得的欄位「${k}」(只有 pkg、path、pending、localChecksWaiver、reviewChecks、quotesUnverified)`)
     if ('localChecksWaiver' in d && (typeof d.localChecksWaiver !== 'string' || d.localChecksWaiver.trim().length < 6)) mProblems.push(`manifest.drafts[${i}](${d.pkg}):localChecksWaiver 要寫理由(至少 6 個字)`)
+    if ('quotesUnverified' in d && (typeof d.quotesUnverified !== 'string' || d.quotesUnverified.trim().length < 6)) mProblems.push(`manifest.drafts[${i}](${d.pkg}):quotesUnverified 要寫理由(至少 6 個字;為什麼對話紀錄不在本機)`)
     if (typeof d.pkg !== 'string' || !d.pkg) mProblems.push(`manifest.drafts[${i}]:沒有 pkg`)
     if (!d.pending && typeof d.path !== 'string') mProblems.push(`manifest.drafts[${i}](${d.pkg}):沒有 path`)
   }
@@ -465,6 +519,14 @@ export async function runApply({ repo = ROOT, manifestPath, dryRun = false, gene
     if (d.waiver) { out(`不驗本機檢查收據 ${d.pkg}:${d.waiver}`); continue }
     for (const p of localChecksProblems(d.raw.localChecks, { repo, mode: 'apply' })) res.problems.push(`${d.pkg} localChecks:${p}`)
     for (const p of reviewChecksProblems(d.review, d.raw.localChecks, { repo, baseDir })) res.problems.push(`${d.pkg} reviewChecks:${p}`)
+  }
+  // 新登記的原話對本機對話紀錄(BL-314 (1)):協調者手上有 user 的對話紀錄,這一關擋;quotesUnverified 只豁免「量不到」
+  if (res.newQuotes?.length) {
+    const waivers = new Map(manifest.drafts.filter((x) => x.quotesUnverified).map((x) => [x.pkg, x.quotesUnverified]))
+    const v = verifyQuotesAgainstTranscripts(res.newQuotes, { transcripts, ...(transcriptRoots ? { roots: transcriptRoots } : {}) })
+    const q = quoteProvenanceProblems(res.newQuotes, v, { waivers })
+    res.logs.push(...q.logs)
+    res.problems.push(...q.problems)
   }
   printResult(res, { out, err })
   if (!res.problems.length && messageFile) {
@@ -808,6 +870,53 @@ async function selftest() {
   cr = checkWith({ ...good, localChecks: buildReceipt({ base: rootHead, head: rootHead, dirty: false, files: 1, results: okRun, exitCode: 0 }) })
   expect(cr.code === 0, `交件:收據 head = 這個工作樹的 HEAD、0 紅 → 收(實得 exit ${cr.code}:${cr.said.split('\n').filter((l) => l.includes('✗')).join(' | ')})`)
 
+  // 新登記的原話對對話紀錄(BL-314 (1)):合成的本機對話紀錄(Claude Code 格式)—— user 親口一則、跨 session 轉述一則、AI 回覆一則、
+  // 子代理派工單一則(isSidechain);同一句原話改一個字 / 只在 AI 回覆裡 / 只在派工單裡 → 紅;轉述沒寫明 → 紅、寫明 → 收;
+  // ref 沒寫 session、也沒給紀錄 → 量不到:沒寫 quotesUnverified → 紅,寫了 → 收並照印(兩面)
+  const troot = mkdtempSync(join(tmpdir(), 'merge-point-transcripts-'))
+  if (!troot || !existsSync(troot)) throw new Error('mktemp 失敗')
+  mkdirSync(join(troot, 'proj'), { recursive: true })
+  const said1 = '確保按照工作規範，在以確保產出品質如期完美完整的前提下盡可能地加速且不浪費token且最有效率\n\n此外，如果我的原話合理，確保所有任務的目標都有涵括我的原話'
+  const relayText = '<cross-session-message from="tt">擁有者原話:我只需要測試一般沒有限制的環境</cross-session-message>'
+  const tline = (o) => JSON.stringify(o)
+  writeFileSync(join(troot, 'proj', 'abcdef12-0000-4000-8000-000000000000.jsonl'), [
+    tline({ type: 'user', origin: { kind: 'human' }, timestamp: '2026-12-15T05:40:37Z', message: { role: 'user', content: [{ type: 'text', text: said1 }] } }),
+    tline({ type: 'user', isMeta: true, origin: { kind: 'peer' }, timestamp: '2026-12-15T06:00:00Z', message: { role: 'user', content: relayText } }),
+    tline({ type: 'assistant', timestamp: '2026-12-15T06:01:00Z', message: { role: 'assistant', content: [{ type: 'text', text: 'AI 的整理:原話進正本機械面' }] } }),
+    tline({ type: 'user', isSidechain: true, timestamp: '2026-12-15T06:02:00Z', message: { role: 'user', content: '派工單:原話進正本的派工摘要' } }),
+  ].join('\n') + '\n')
+  const qd = (sources) => ({ backlog: [{ id: engOpen.id, sourceAdd: sources }] })
+  const qref = (extra = '') => `selftest 協調者 session abcdef12${extra}`
+  const quoteApply = async (sources, entry = {}) => {
+    writeFileSync(join(mdir, 'q.json'), JSON.stringify(qd(sources)))
+    writeFileSync(join(mdir, 'qm.json'), JSON.stringify({ version, drafts: [{ pkg: 'qt', path: 'q.json', localChecksWaiver: 'selftest:只驗原話這一關', ...entry }] }))
+    const said = []
+    const code = await runApply({ repo: ROOT, manifestPath: join(mdir, 'qm.json'), dryRun: true, generate: false, verifiedAt: '0000000', transcriptRoots: [troot], out: (m) => said.push(m), err: (m) => said.push(m) })
+    return { code, said: said.join('\n') }
+  }
+  let qr = await quoteApply([{ date: '2026-12-15', quote: '此外，如果我的原話合理，確保所有任務的目標都有涵括我的原話', ref: qref() }])
+  expect(qr.code === 0 && qr.said.includes('原話對過對話紀錄') && qr.said.includes('abcdef12-0000'), `原話:逐字在 ref 指名 session 的 user 訊息裡 → 收並印出對到哪一份(實得 exit ${qr.code})`)
+  qr = await quoteApply([{ date: '2026-12-15', quote: said1.replace(/\n/g, '⏎'), ref: qref() }])
+  expect(qr.code === 0, `原話:換行寫成 ⏎ → 仍算逐字(實得 exit ${qr.code})`)
+  qr = await quoteApply([{ date: '2026-12-15', quote: '此外，如果我的原話合理，確保所有任務的目標都有包含我的原話', ref: qref() }])
+  expect(qr.code === 1 && qr.said.includes(`${engOpen.id} source[`) && qr.said.includes('沒有任何一則訊息逐字含這段字'), `原話:改一個字(涵括 → 包含)→ 紅,指名 ${engOpen.id}(實得 exit ${qr.code})`)
+  qr = await quoteApply([{ date: '2026-12-15', quote: '原話進正本機械面', ref: qref() }])
+  expect(qr.code === 1 && qr.said.includes('沒有任何一則訊息逐字含這段字'), `原話:只出現在 AI 的回覆 → 紅(實得 exit ${qr.code})`)
+  qr = await quoteApply([{ date: '2026-12-15', quote: '原話進正本的派工摘要', ref: qref() }])
+  expect(qr.code === 1 && qr.said.includes('沒有任何一則訊息逐字含這段字'), `原話:只出現在子代理派工單(isSidechain)→ 紅(實得 exit ${qr.code})`)
+  qr = await quoteApply([{ date: '2026-12-15', quote: '我只需要測試一般沒有限制的環境', ref: qref() }])
+  expect(qr.code === 1 && qr.said.includes('只出現在轉進來的訊息'), `原話:只在跨 session 轉述裡、ref 沒寫轉述 → 紅(實得 exit ${qr.code})`)
+  qr = await quoteApply([{ date: '2026-12-15', quote: '我只需要測試一般沒有限制的環境', ref: qref(',tt session 轉述擁有者原話') }])
+  expect(qr.code === 0 && qr.said.includes('原話對過轉述訊息'), `原話:只在跨 session 轉述裡、ref 寫明轉述 → 收(實得 exit ${qr.code})`)
+  qr = await quoteApply([{ date: '2026-12-07', quote: '雲端 session 說的一句話', ref: 'DS 0.1.0-beta.161 雲端 session 對話' }])
+  expect(qr.code === 1 && qr.said.includes('原話沒對過對話紀錄') && qr.said.includes('quotesUnverified'), `原話:ref 沒有本機找得到的 session、manifest 沒寫 quotesUnverified → 紅(沒對過不是對過;實得 exit ${qr.code})`)
+  qr = await quoteApply([{ date: '2026-12-07', quote: '雲端 session 說的一句話', ref: 'DS 0.1.0-beta.161 雲端 session 對話' }], { quotesUnverified: '雲端 session,對話紀錄不在本機' })
+  expect(qr.code === 0 && qr.said.includes('quotesUnverified:雲端 session'), `原話:量不到 + manifest 寫 quotesUnverified 理由 → 收並照印(實得 exit ${qr.code})`)
+  qr = await quoteApply([{ date: '2026-12-15', quote: '此外，如果我的原話合理，確保所有任務的目標都有包含我的原話', ref: qref() }], { quotesUnverified: '想豁免改過字的原話' })
+  expect(qr.code === 1 && qr.said.includes('沒有任何一則訊息逐字含這段字'), `原話:quotesUnverified 只豁免量不到,改過字的照紅(實得 exit ${qr.code})`)
+  qr = await quoteApply([{ date: '2026-12-15', quote: '此外，如果我的原話合理，確保所有任務的目標都有涵括我的原話', ref: qref() }], { quotesUnverified: '略' })
+  expect(qr.code === 2 && qr.said.includes('quotesUnverified 要寫理由'), 'quotesUnverified 沒寫理由 → 用法錯(exit 2)')
+
   console.log(fails.length ? `merge-point selftest FAIL:${fails.length} 組不如預期` : 'merge-point selftest PASS')
   return fails.length ? 1 : 0
 }
@@ -817,12 +926,13 @@ if (isMain) {
   const args = process.argv.slice(2)
   const flag = (name) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
   const positional = args.filter((a) => !a.startsWith('--'))
+  const transcripts = args.filter((a) => a.startsWith('--transcript=')).map((a) => resolve(a.slice('--transcript='.length)))
   const repo = flag('repo') ? resolve(flag('repo')) : ROOT
   let code = 2
   try {
     if (args.includes('--selftest')) code = await selftest()
-    else if (args.includes('--check-draft') && positional[0]) code = runCheckDraft({ repo, file: positional[0], pkg: flag('pkg') })
-    else if (args.includes('--apply') && positional[0]) code = await runApply({ repo, manifestPath: resolve(positional[0]), dryRun: args.includes('--dry-run'), generate: !args.includes('--no-generate'), verifiedAt: flag('verified-at') ?? null, messageFile: flag('message') ?? null })
+    else if (args.includes('--check-draft') && positional[0]) code = runCheckDraft({ repo, file: positional[0], pkg: flag('pkg'), transcripts })
+    else if (args.includes('--apply') && positional[0]) code = await runApply({ repo, manifestPath: resolve(positional[0]), dryRun: args.includes('--dry-run'), generate: !args.includes('--no-generate'), verifiedAt: flag('verified-at') ?? null, messageFile: flag('message') ?? null, transcripts })
     else if (args.includes('--format-ledger')) code = runFormatLedger({ repo, base: flag('base') ?? 'HEAD' })
     else if (args.includes('--resolutions')) code = await runResolutions({ repo, spec: args.includes('--staged') ? '--staged' : positional[0] ?? 'auto' })
     else console.error('用法:見 scripts/gates/static/merge-point.mjs 檔頭(--check-draft / --apply / --format-ledger / --resolutions / --selftest)')
