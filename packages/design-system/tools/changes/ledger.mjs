@@ -4,6 +4,8 @@
 // 每節的鍵 = **含這些變更的那個版本號**(下一次發布的版本);節只加不刪,已發布的節逐位元不再改,寫錯用新節的 errata 更正。
 // 一節 = { changes(破壞性變更), errata?, added?(新增), updated?(行為與畫面變更), noVisibleChange?(改到預覽看得見的檔、消費端看不到差異的豁免) };
 // 每個條目(含 noVisibleChange)可帶 backlog: ["BL-###"] = 它解掉的 DS 待辦編號;已發布節的條目由新節的 errata { supersedes, backlog } 補登。
+// changes 條目可帶 externalMajors: ["<npm 套件名>"] = 這一條來自 DS 把底下這個外部套件換了大版(消費端自己直接相依它的要跟上同一個大版);
+// 升版指令只認這個欄位對齊消費端的相依範圍(不從 fix 推測),已發布節的條目由新節的 errata 補宣告。
 // 哪些改動算哪一類、誰在什麼時候登記:ds-canonical/references/props-naming.md「相容政策」(唯一住處)。
 // 呼叫端:
 //   - scripts/gates/static/public-surface-invariant.mjs —— 公開介面比對閘(帳本形狀、與偵測到的破壞性差異逐條對應)
@@ -31,8 +33,11 @@ export const LEDGER_DETECTED_CHANGES = Object.freeze(['removed', 'renamed', 'req
 // replace-import / add-type-argument / remove-option-keys(2026-12-13 BL-011):DS 換掉底下的外部套件(TanStack Table 8 → 9)時,
 // 消費端照外部套件舊寫法寫的那幾行 —— 從外部套件 import 的名字換成 DS 出口、外部型別補一個型別參數、DS 元件參數物件裡外部套件已刪的鍵 —— 機械改寫。
 export const LEDGER_FIX_OPS = Object.freeze(['rename-prop', 'rename-export', 'rename-token', 'add-column-meta', 'replace-import', 'add-type-argument', 'remove-option-keys'])
-const ENTRY_KEYS = new Set(['id', 'surface', 'target', 'change', 'to', 'fix', 'do', 'spec', 'paths', 'backlog', 'reviewPage'])
-const ERRATUM_KEYS = new Set(['supersedes', 'surface', 'target', 'change', 'to', 'fix', 'do', 'spec', 'backlog'])
+const ENTRY_KEYS = new Set(['id', 'surface', 'target', 'change', 'to', 'fix', 'do', 'spec', 'paths', 'backlog', 'reviewPage', 'externalMajors'])
+const ERRATUM_KEYS = new Set(['supersedes', 'surface', 'target', 'change', 'to', 'fix', 'do', 'spec', 'backlog', 'externalMajors'])
+/** externalMajors 的一項:npm 套件名(可帶 scope);DS 自己不算外部套件 */
+const NPM_PACKAGE_NAME = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/
+const DS_SELF_PACKAGE = '@qijenchen/design-system'
 /** 發版說明的「新增」「行為與畫面變更」兩類(鍵 → 段名);破壞性變更仍是 changes。renderer 依序產生 新增 / 行為與畫面變更 / 破壞性變更 */
 export const LEDGER_NOTE_KINDS = Object.freeze({ added: '新增', updated: '行為與畫面變更' })
 export const RELEASE_NOTE_HEADINGS = Object.freeze([LEDGER_NOTE_KINDS.added, LEDGER_NOTE_KINDS.updated, '破壞性變更'])
@@ -189,6 +194,18 @@ function backlogFieldProblems(list, where) {
   return problems
 }
 
+/** externalMajors 欄的形狀(回 problems):非空、不重複的 npm 套件名陣列,不含 DS 自己 */
+function externalMajorsProblems(list, where) {
+  if (!Array.isArray(list) || !list.length) return [`${where}:externalMajors 要是非空陣列(DS 這一版換了大版的外部套件名,例 ["react-day-picker"])`]
+  const problems = []
+  for (const name of list) {
+    if (typeof name !== 'string' || !NPM_PACKAGE_NAME.test(name)) problems.push(`${where}:externalMajors 的「${name}」不是 npm 套件名`)
+    else if (name === DS_SELF_PACKAGE) problems.push(`${where}:externalMajors 只寫外部套件,不寫 ${DS_SELF_PACKAGE} 自己`)
+  }
+  if (new Set(list).size !== list.length) problems.push(`${where}:externalMajors 有重複`)
+  return problems
+}
+
 /** reviewPage 欄的形狀(回 problems)。 */
 export function reviewPageProblems(rp, where) {
   if (!rp || typeof rp !== 'object' || Array.isArray(rp)) return [`${where}:reviewPage 要是 { skip: ${REVIEW_PAGE_SKIPS.join(' | ')}, … }`]
@@ -214,6 +231,7 @@ function entryShapeProblems(e, where, { erratum = false } = {}) {
   const allowed = erratum ? ERRATUM_KEYS : ENTRY_KEYS
   for (const k of Object.keys(e)) if (!allowed.has(k)) problems.push(`${where}:不認得欄位「${k}」`)
   if (e.backlog !== undefined) problems.push(...backlogFieldProblems(e.backlog, where))
+  if (e.externalMajors !== undefined) problems.push(...externalMajorsProblems(e.externalMajors, where))
   const has = (k) => typeof e[k] === 'string' && e[k].trim()
   if (!erratum) {
     for (const k of ['id', 'surface', 'target', 'change', 'do', 'spec']) if (!has(k)) problems.push(`${where}:${k} 空白`)
