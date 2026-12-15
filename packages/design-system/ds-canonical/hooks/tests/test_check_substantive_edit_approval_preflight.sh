@@ -2106,6 +2106,32 @@ EOF"; do
   expect_block "$case_name → BLOCK" "BLOCKER"
 done
 
+# 18x. BL-274(2026-12-15):列檔結果餵給「不寫」的指令(xargs 跑唯讀指令、while read 本體全唯讀)不是整批寫入。
+#   錨例 = 2026-12-15 tokens 包的唯讀指令(grep -l … | xargs -n1 basename;另一段 grep 樣式裡的 `<command-name>` 讓前置篩以為有重導,
+#   樣式裡的 `.` 又因整條指令出現 xargs 被當成目錄參數)→ 判成寫 apps/__bulk_target__.tsx。改前紅面:lib 換回改前版本,18x1–18x4 全擋。
+#   對照組 = 同一形狀、接手的指令會寫(sed -i / 重導到迴圈變數 / sudo 包一層)→ 照擋;`while IFS= read` 不在這次放寬(照舊判)。
+for case_line in \
+  "18x1. 錨例:grep -l … 接 xargs -n1 basename;另一段 grep 樣式含 <…> 與 .|$S_ROOT|emulate sh; P=\"$TMP_DIR/x-proj\"; grep -l -i '/autocompact' \$P/*.jsonl | xargs -n1 basename 2>/dev/null | cut -c1-8; grep -h -o -i '<command-name>/autocompact</command-name>.\\{0,200\\}' \$P/*.jsonl | head -3" \
+  "18x2. git ls-files 受管目錄 接 xargs -n 1 wc -l(選項值分開寫)> 暫存檔|$S_ROOT|git ls-files packages/design-system/src | xargs -n 1 wc -l > $TMP_DIR/x-wc.txt" \
+  "18x3. find 受管目錄 接 xargs grep -l > 暫存檔|$S_ROOT|find packages/design-system/src -name '*.tsx' | xargs grep -l Button > $TMP_DIR/x-g.txt" \
+  "18x4. find 受管目錄 接 while read f; do grep -c …; done > 暫存檔|$S_ROOT|find packages/design-system/src -name '*.tsx' | while read f; do grep -c Button \"\$f\"; done > $TMP_DIR/x-loop.txt"; do
+  IFS='|' read -r -d '' case_name case_cwd case_cmd <<< "$case_line" || true; case_cmd="${case_cmd%$'\n'}"
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
+  expect_pass_silent "$case_name → 放行"
+done
+for case_line in \
+  "18x5. 對照:find 受管目錄 接 xargs sed -i|$S_ROOT|find packages/design-system/src -name '*.tsx' | xargs sed -i '' 's/a/b/'" \
+  "18x6. 對照:xargs -n 1 sed -i(選項值分開寫,不得把 1 當成指令)|$S_ROOT|find packages/design-system/src -name '*.tsx' | xargs -n 1 sed -i '' 's/a/b/'" \
+  "18x7. 對照:sudo 包一層 xargs sed -i|$S_ROOT|find packages/design-system/src -name '*.tsx' | sudo xargs sed -i '' 's/a/b/'" \
+  "18x8. 對照:while read 本體 sed -i 迴圈變數|$S_ROOT|git ls-files packages/design-system/src | while read f; do sed -i '' 's/a/b/' \"\$f\"; done" \
+  "18x9. 對照:while read 本體重導到迴圈變數|$S_ROOT|find packages/design-system/src -name '*.tsx' | while read f; do printf x > \"\$f\"; done" \
+  "18x10. 對照:唯讀 xargs 與會寫的 xargs 同一條指令|$S_ROOT|find packages/design-system/src | xargs grep -l a > $TMP_DIR/x-a.txt; find packages/design-system/src | xargs sed -i '' 's/a/b/'" \
+  "18x11. 對照:while IFS= read(這次沒放寬的形狀)本體 sed -i|$S_ROOT|find packages/design-system/src -name '*.tsx' | while IFS= read -r f; do sed -i '' 's/a/b/' \"\$f\"; done"; do
+  IFS='|' read -r -d '' case_name case_cwd case_cmd <<< "$case_line" || true; case_cmd="${case_cmd%$'\n'}"
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
+  expect_block "$case_name → BLOCK" "BLOCKER"
+done
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

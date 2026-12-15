@@ -14,6 +14,7 @@
 # 有沒有登記不在執行時查(擋下那一刻不多讀檔,也不讓 hook 複本因為缺登記檔而失效),
 # 由 hooks/tests/test_stop_self_audit.sh「stopChecks 登記」那一段靜態比對:每一支 Stop hook 呼叫本函式的 <id>
 # 都要在 stopChecks、stopChecks 每一筆都要有人用、Stop hook 不得自己印擋下(繞過本出口);沒登記的合成檢查 → 紅。
+# 記了 retiredIn 的(降成只提醒或移除,例 M13 從 0.1.0-beta.167 起)反過來:不得再有人用本函式擋下(retired-used → 紅)。
 governance_stop_block() {
   local id="${1:-}" reason="${2:-}"
   case "$id" in

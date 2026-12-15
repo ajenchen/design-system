@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { execFileSync } from 'node:child_process'
 import { lstat, readFile, readdir } from 'node:fs/promises'
 import { dirname, relative, resolve } from 'node:path'
@@ -16,7 +17,6 @@ import {
   exists,
   inventoryTree,
   modeString,
-  readJson,
   relativePath,
   resolveWithin,
   stableJson,
@@ -32,6 +32,21 @@ import {
 
 const PROVIDER_HOOK_OUTPUT_TRANSPORT = 'scripts/lib/provider-hook-output-transport.mjs'
 
+// BL-NEW-4(0.1.0-beta.167):控制面寫入 hook(hook-api.mjs evaluateHook)要能驗「套用這次寫入之後」的合約。
+// 呼叫端給 sourceOverlay(絕對路徑 → 寫入後的全文),本檔讀正本 JSON / 文字時先看覆蓋、沒有才讀磁碟;只覆蓋讀成資料的檔,
+// 會被 import 執行的模組(provider hook output transport、skill projection)與只算位元組雜湊的讀法照讀磁碟。不寫任何檔。
+const sourceOverlayStore = new AsyncLocalStorage()
+
+async function readSourceText(path) {
+  const overlay = sourceOverlayStore.getStore()
+  if (overlay?.has(path)) return overlay.get(path)
+  return readFile(path, 'utf8')
+}
+
+async function readSourceJson(path) {
+  return JSON.parse(await readSourceText(path))
+}
+
 const contractRule = (kind, path, message, severity = 'critical', expected, actual) => diagnostic({
   ruleId: 'GOV-CONTRACT-001',
   severity,
@@ -46,7 +61,7 @@ async function readRegistry(manifestDirectory, value, name, diagnostics) {
   try {
     const registryPath = resolve(manifestDirectory, relativePath(value, `registries.${name}`))
     await assertRegularFileWithin(manifestDirectory, registryPath, `registries.${name}`)
-    const body = await readJson(registryPath)
+    const body = await readSourceJson(registryPath)
     return { path: registryPath, body, hash: digest(stableJson(body)) }
   } catch (error) {
     diagnostics.push(contractRule('registry-read-error', value || name, `Cannot read ${name} registry: ${error.message}`))
@@ -191,7 +206,7 @@ async function loadHookRegistrationsForGroupIds(repoRoot, providerRegistry) {
   if (typeof pointer !== 'string' || !pointer) throw new Error('hook group id requires canonical.hookRegistrations')
   const path = resolveWithin(repoRoot, pointer, 'hook registrations')
   await assertRegularFileWithin(repoRoot, path, 'hook registrations')
-  return JSON.parse(await readFile(path, 'utf8'))
+  return JSON.parse(await readSourceText(path))
 }
 
 function expectedProviderHookInvocation(invocation, provider, transport, registrations) {
@@ -243,7 +258,7 @@ async function expectedInstructionProjection({ repoRoot, provider, materializer 
   if (provider.adapter.repositoryInstructionSource !== null) {
     const source = resolveWithin(repoRoot, provider.adapter.repositoryInstructionSource, `${provider.id} repositoryInstructionSource`)
     await assertRegularFileWithin(repoRoot, source, `${provider.id} repositoryInstructionSource`)
-    supplement = await readFile(source, 'utf8')
+    supplement = await readSourceText(source)
     if (/^\s*@[A-Za-z0-9_./@-]+\.md\s*$/mu.test(supplement)) throw new Error('instruction supplement embeds an import directive')
   } else if (materializer.supplementPolicy === 'required') {
     throw new Error('instruction materializer requires a supplement')
@@ -275,7 +290,7 @@ async function validateProviderWiring({ repoRoot, role, providers, providerRegis
       await assertRegularFileWithin(repoRoot, shared, `${provider.id} sharedInstructionEntry`)
       const expected = await expectedInstructionProjection({ repoRoot, provider, materializer: instructionMaterializer })
       if (expected !== null) {
-        const actual = await readFile(instruction, 'utf8')
+        const actual = await readSourceText(instruction)
         if (actual !== expected) diagnostics.push(contractRule('provider-instruction-projection-drift', provider.instructionEntry, `${provider.id} instruction view differs from its registered materializer projection.`, 'critical', expected, actual))
       }
     } catch (error) {
@@ -309,7 +324,7 @@ async function validateProviderWiring({ repoRoot, role, providers, providerRegis
       const entrypointInfo = await lstat(hookEntrypoint)
       if ((entrypointInfo.mode & 0o111) === 0) throw new Error('shared hook entrypoint is not executable')
       const materializer = resolveRegisteredMaterializer(providerRegistry, 'hookViews', provider.adapter.hookView.materializerId)
-      const config = JSON.parse(await readFile(hookConfig, 'utf8'))
+      const config = JSON.parse(await readSourceText(hookConfig))
       const { invocations, malformed } = providerHookInvocations(config, materializer)
       const transport = await loadProviderHookGroupLaunchBuilder(repoRoot)
       const registrations = invocations.some((invocation) => invocationGroupId(invocation) !== null
@@ -366,7 +381,7 @@ async function schemaPointerDigest(registry, label, diagnostics) {
   try {
     const schemaPath = resolve(dirname(registry.path), relativePath(pointer, `${label} schema`))
     await assertRegularFileWithin(dirname(registry.path), schemaPath, `${label} schema`)
-    const schema = await readJson(schemaPath)
+    const schema = await readSourceJson(schemaPath)
     return digest(stableJson(schema))
   } catch (error) {
     diagnostics.push(contractRule('schema-read-error', pointer, `Cannot read ${label} schema: ${error.message}`))
@@ -380,7 +395,7 @@ async function validateDocumentSchema(body, documentPath, label, diagnostics) {
   try {
     const schemaPath = resolve(dirname(documentPath), relativePath(pointer, `${label} schema`))
     await assertRegularFileWithin(dirname(documentPath), schemaPath, `${label} schema`)
-    const schema = await readJson(schemaPath)
+    const schema = await readSourceJson(schemaPath)
     const ajv = new Ajv2020({ allErrors: true, strict: true, allowUnionTypes: true })
     addFormats(ajv)
     const validate = ajv.compile(schema)
@@ -409,7 +424,7 @@ async function artifactSchemaDigests(manifestDirectory, manifest, diagnostics) {
     try {
       const path = resolve(manifestDirectory, relativePath(pointer, `artifactSchemas.${name}`))
       await assertRegularFileWithin(manifestDirectory, path, `artifactSchemas.${name}`)
-      const schema = await readJson(path)
+      const schema = await readSourceJson(path)
       const ajv = new Ajv2020({ allErrors: true, strict: true, allowUnionTypes: false })
       addFormats(ajv)
       ajv.compile(schema)
@@ -427,7 +442,7 @@ export async function assertArtifactSchema(contract, name, value) {
   if (typeof pointer !== 'string' || pointer.length === 0) throw new Error(`Artifact schema is not registered: ${name}`)
   const path = resolve(manifestDirectory, relativePath(pointer, `artifactSchemas.${name}`))
   await assertRegularFileWithin(manifestDirectory, path, `artifactSchemas.${name}`)
-  const schema = await readJson(path)
+  const schema = await readSourceJson(path)
   const ajv = new Ajv2020({ allErrors: true, strict: true, allowUnionTypes: false })
   addFormats(ajv)
   const validate = ajv.compile(schema)
@@ -473,7 +488,17 @@ function resolveSkillParityTargets(item, providerRegistry) {
   return { ...item, targets }
 }
 
-export async function inspectContract({
+/**
+ * sourceOverlay(可省):Map 或 { 絕對路徑: 全文 } —— 只在這一次檢查裡把那幾個檔當成寫入後的內容讀(BL-NEW-4);
+ * 不給 = 照磁碟讀,與改前相同。
+ */
+export async function inspectContract({ sourceOverlay = null, ...options } = {}) {
+  if (!sourceOverlay) return inspectContractSources(options)
+  const overlay = sourceOverlay instanceof Map ? new Map(sourceOverlay) : new Map(Object.entries(sourceOverlay))
+  return sourceOverlayStore.run(overlay, () => inspectContractSources(options))
+}
+
+async function inspectContractSources({
   repoRoot = process.cwd(),
   manifestPath = DEFAULT_MANIFEST,
   role: roleOverride,
@@ -486,7 +511,7 @@ export async function inspectContract({
   const absoluteManifest = resolve(manifestPath)
   try {
     await assertRegularFileWithin(dirname(absoluteManifest), absoluteManifest, 'manifest')
-    manifest = await readJson(absoluteManifest)
+    manifest = await readSourceJson(absoluteManifest)
   } catch (error) {
     diagnostics.push(contractRule('manifest-read-error', absoluteManifest, `Cannot read canonical manifest: ${error.message}`))
     return { contract: null, diagnostics }
@@ -789,7 +814,7 @@ async function projectedInventory(contract, item, target, skillName, sourceDirec
     }
     const sourceRel = `${item.sourceDirectory}/${skillName}/${entry.path}`
     try {
-      const content = await readFile(resolve(sourceDirectory, skillName, entry.path), 'utf8')
+      const content = await readSourceText(resolve(sourceDirectory, skillName, entry.path))
       const output = await projection.projector(content, sourceRel, target.provider)
       if (typeof output !== 'string' && !Buffer.isBuffer(output)) throw new TypeError('projection must return a string or Buffer')
       const body = Buffer.isBuffer(output) ? output : Buffer.from(output)

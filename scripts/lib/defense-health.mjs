@@ -30,9 +30,9 @@
 // @implements-reviewed 2026-12-08: M10 這版在第 3 維後加了「每版做一次並留紀錄」一句(每版一次目標覆蓋核對,機械面是防線健康的目標缺口行,由 BL-341 G2 落地);本檔宣告實作的那一句沒變,判定不用改
 // @implements-reviewed 2026-12-14: M10「掃描不得截斷」這版加「rg 必加 `--no-ignore`」並把同一子規則的說法縮短(意思不變,開場固定載入不變大;BL-495);本檔宣告實作的那一句沒變,判定不用改
 // 檢查的帳(BL-338;規劃 2.C;BL-341 步驟 C2):
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「判回覆文字的檢查只改說法的比例過半(樣本至少 10 次)」 sha:0b1dea415155
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「有出手、連續 2 版零真擋」 sha:0b1dea415155
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「佔比超過 `ledger.json` `caps` 的上限」 sha:0b1dea415155
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「判回覆文字的檢查只改說法的比例過半(樣本至少 10 次;這一版不滿 10 次就往前逐版加總到滿 10 次再判,讀數照實印在防線健康)」 sha:510710efeb16
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「有出手、連續 2 版零真擋」 sha:510710efeb16
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「佔比超過 `ledger.json` `caps` 的上限」 sha:510710efeb16
 
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
@@ -63,7 +63,7 @@ export const SKILL_RUN_RELATIVE_DIR = 'skill-runs'
 /** workflow_run 類防線「該出手 ≥ 這個次數、成功 0 次」就紅(BL-280:儀器失效重跑近 100 次 0 成功,沒人看見)。與排程升級同一個 2。 */
 export const SHOULD_FIRE_MIN = DEFENSE_ESCALATE_NON_GREEN_STREAK
 /** 判回覆文字的結束前檢查:樣本至少幾次才判「只改說法過半」(未滿 = 樣本不足,只印不判)。 */
-// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:179 「只改說法的比例過半(樣本至少 10 次)」(那一節:檢查的帳)
+// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:179 「只改說法的比例過半(樣本至少 10 次;」(那一節:檢查的帳)
 export const STOP_REWORD_SAMPLE_MIN = 10
 /** 有出手、連續幾版零真擋就點名(結束前檢查每一支;規格核對整體)。 */
 // @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:179 「有出手、連續 2 版零真擋」(那一節:檢查的帳)
@@ -410,13 +410,16 @@ export function checkLedger({ ledger, version, backlogItems = null, stopChecks =
   const current = version && versions.includes(version) ? version : null
   const stops = current ? stopsOf(current) : null
   const judgesOf = (id) => stopChecks?.[id]?.judges ?? null
+  // 已退場(stopChecks[id].retiredIn = 從哪一版起不再擋下,例:降成提醒)→ 舊版的擋下帳不再點名它;沒登記的照判回覆文字算(fail-closed)
+  const retiredIn = (id) => (typeof stopChecks?.[id]?.retiredIn === 'string' ? stopChecks[id].retiredIn : null)
   const untagged = stops?.untagged?.blocks ?? 0
   if (untagged) findings.push({ kind: 'unmeasured', key: `${FINDING_KEY_PREFIX}unmeasured/stop-untagged`, detail: `這一版結束前檢查擋下 ${untagged} 次沒有 [stop:<id>] 標籤 —— 量不到是哪一支(規劃 2.B 第 1 點:每次擋下帶標籤)` })
-  for (const [id, row] of Object.entries(stops || {})) {
-    if (id === 'untagged' || judgesOf(id) === 'deliverable') continue
+  const pooled = pooledStopReadings({ versions: current ? versions.slice(0, versions.indexOf(current) + 1) : versions, stopsOf, judgesOf, retiredIn })
+  for (const reading of pooled) {
+    if (reading.retiredIn || !reading.enough) continue
     // 過半 = 只改說法的次數 × 2 > 擋下次數(剛好一半不算)
-    if (row.blocks >= STOP_REWORD_SAMPLE_MIN && row.rewordOnly * 2 > row.blocks) {
-      findings.push({ kind: 'stop-reword', key: `${FINDING_KEY_PREFIX}stop-reword/${id}`, detail: `結束前檢查 [${id}](${judgesOf(id) ?? '沒有登記 judges'})這一版擋 ${row.blocks} 次、只改說法 ${row.rewordOnly} 次(過半)—— 三選一:改成查交付物、放寬、移除` })
+    if (reading.rewordOnly * 2 > reading.blocks) {
+      findings.push({ kind: 'stop-reword', key: `${FINDING_KEY_PREFIX}stop-reword/${reading.id}`, detail: `結束前檢查 [${reading.id}](${judgesOf(reading.id) ?? '沒有登記 judges'})${reading.span} 擋 ${reading.blocks} 次、只改說法 ${reading.rewordOnly} 次(${reading.percent}%,過半)—— 三選一:改成查交付物、放寬、移除` })
     }
   }
   // 連續 N 版零真擋:取到這一版為止最後 N 版;每一版都要讀得到、都有出手、真擋都是 0
@@ -425,7 +428,7 @@ export function checkLedger({ ledger, version, backlogItems = null, stopChecks =
     const tables = window.map(stopsOf)
     if (tables.every(Boolean)) {
       for (const id of Object.keys(tables[tables.length - 1])) {
-        if (id === 'untagged') continue
+        if (id === 'untagged' || retiredIn(id)) continue
         if (tables.every((table) => table[id]?.blocks > 0 && table[id].amended + table[id].acted === 0)) {
           findings.push({ kind: 'zero-true-block', key: `${FINDING_KEY_PREFIX}zero-true-block/${id}`, detail: `結束前檢查 [${id}] 連續 ${ZERO_TRUE_BLOCK_VERSIONS} 版有出手、零真擋(${window.map((v, index) => `${v} 擋 ${tables[index][id].blocks} 次`).join(';')})` })
         }
@@ -449,11 +452,39 @@ export function checkLedger({ ledger, version, backlogItems = null, stopChecks =
   else if (!limit) findings.push({ kind: 'unmeasured', key: shareUnmeasured, detail: `治理佔比 ${share.otherPercent}%,但 ${MERGE_POINT_LEDGER} caps 沒有這一版的計畫值、也沒有預設上限 —— 量不到,不當成沒超${plan?.reason ? `(計畫寫:${plan.reason})` : ''}` })
   else if (share.otherPercent > limit.percent) findings.push({ kind: 'governance-share', key: shareKey, detail: `這一版「不是 user 點名的治理」佔 ${share.otherPercent}%,超過 ${limit.from} 的 ${limit.percent}%` })
   return {
-    ok: true, version: current, versions, stops, untagged, stopChecksRead: Boolean(stopChecks),
+    ok: true, version: current, versions, stops, pooled, untagged, stopChecksRead: Boolean(stopChecks),
     reviews: current ? reviewsOf(current) : null,
     skills: current ? byVersion(current).flatMap((merge) => merge.skills || []).reduce((sum, run) => ({ runs: sum.runs + 1, fresh: sum.fresh + (Number.isFinite(run?.fresh) ? run.fresh : 0) }), { runs: 0, fresh: 0 }) : null,
     share, limit, plan, findings,
   }
+}
+
+/**
+ * 判回覆文字的結束前檢查的讀數(純函式;rule-placement.md「檢查的帳」;BL-338,0.1.0-beta.167 holistic-review-167 S13)。versions = 由舊到新、到這一版為止
+ *(這一版還沒有合回點紀錄 → 紀錄裡全部);從最新一版往前逐版加總,加到擋下 ≥ STOP_REWORD_SAMPLE_MIN 次為止 —— 單版樣本常年不滿 10 次,
+ * 只看這一版的話這條規則永遠「樣本不足不判」(0.1.0-beta.162–165 的 M13 每版 2–7 次,連四版沒判;holistic-review-167 S13)。
+ * 判交付物的不算;沒有擋下帳的版(C1 之前)跳過、不當成 0。回傳每支 { id, versions, span, blocks, rewordOnly, percent, enough, retiredIn }。
+ */
+export function pooledStopReadings({ versions, stopsOf, judgesOf = () => null, retiredIn = () => null }) {
+  const tables = [...versions].reverse().map((v) => [v, stopsOf(v)]).filter(([, table]) => table && typeof table === 'object')
+  const ids = [...new Set(tables.flatMap(([, table]) => Object.keys(table)))].filter((id) => id !== 'untagged' && judgesOf(id) !== 'deliverable').sort()
+  return ids.map((id) => {
+    const used = []
+    let blocks = 0
+    let rewordOnly = 0
+    for (const [v, table] of tables) {
+      if (blocks >= STOP_REWORD_SAMPLE_MIN) break
+      const row = table[id]
+      if (!row) continue
+      used.push(v)
+      blocks += Number.isFinite(row.blocks) ? row.blocks : 0
+      rewordOnly += Number.isFinite(row.rewordOnly) ? row.rewordOnly : 0
+    }
+    const short = (v) => String(v).replace(/^0\.1\.0-beta\./u, '')
+    const oldest = used[used.length - 1]
+    const span = !used.length ? '紀錄裡沒有' : used.length === 1 ? `${used[0]} 這一版` : `${oldest} 到 ${short(used[0])} 共 ${used.length} 版合計`
+    return { id, versions: used.reverse(), span, blocks, rewordOnly, percent: blocks ? Math.round((rewordOnly / blocks) * 100) : null, enough: blocks >= STOP_REWORD_SAMPLE_MIN, retiredIn: retiredIn(id) }
+  })
 }
 
 /**
@@ -873,7 +904,15 @@ export function formatCheckLedgerLines(account, health = {}) {
   if (!stops) lines.push('      結束前檢查:量不到(這一版的合回點紀錄沒有擋下帳 —— C1 之前的紀錄,或還沒記)')
   else {
     const rows = Object.entries(stops).filter(([id]) => id !== 'untagged').sort((a, b) => b[1].blocks - a[1].blocks)
-    lines.push(`      結束前檢查:${rows.length ? rows.map(([id, row]) => `[${id}] 擋 ${row.blocks} 次(只改說法 ${row.rewordOnly}、補了東西 ${row.amended}、別的工具 ${row.acted}、沒回覆 ${row.noReply};花費 ${n(row.fresh)}${row.blocks < STOP_REWORD_SAMPLE_MIN ? `;樣本不足 ${STOP_REWORD_SAMPLE_MIN} 次不判` : ''})`).join('、') : '這一版沒有擋下'}${account.untagged ? `;沒有標籤 ${account.untagged} 次(量不到是哪一支)` : ''}${account.stopChecksRead ? '' : ';stopChecks 讀不到(誰判回覆文字量不到,一律照判回覆文字算)'}`)
+    lines.push(`      結束前檢查:${rows.length ? rows.map(([id, row]) => `[${id}] 擋 ${row.blocks} 次(只改說法 ${row.rewordOnly}、補了東西 ${row.amended}、別的工具 ${row.acted}、沒回覆 ${row.noReply};花費 ${n(row.fresh)})`).join('、') : '這一版沒有擋下'}${account.untagged ? `;沒有標籤 ${account.untagged} 次(量不到是哪一支)` : ''}${account.stopChecksRead ? '' : ';stopChecks 讀不到(誰判回覆文字量不到,一律照判回覆文字算)'}`)
+  }
+  // 判回覆文字的那幾支:這一版不滿 10 次就往前逐版加總到滿(pooledStopReadings);這行就是「只改說法過半就點名」實際拿來判的讀數
+  const pooled = Array.isArray(account.pooled) ? account.pooled : []
+  if (pooled.length) {
+    const verdict = (reading) => (reading.retiredIn ? `已在 ${reading.retiredIn} 退場(不再擋下),不判`
+      : !reading.enough ? `紀錄全加起來仍不滿 ${STOP_REWORD_SAMPLE_MIN} 次,不判`
+        : reading.rewordOnly * 2 > reading.blocks ? '過半 → 點名' : '沒過半')
+    lines.push(`      判回覆文字的檢查只改說法的比例(樣本不滿 ${STOP_REWORD_SAMPLE_MIN} 次往前逐版加):${pooled.map((reading) => `[${reading.id}] ${reading.span} 擋 ${reading.blocks}、只改說法 ${reading.rewordOnly}${reading.percent === null ? '' : `(${reading.percent}%)`}—— ${verdict(reading)}`).join(';')}`)
   }
   const reviews = account.reviews
   if (reviews) lines.push(`      規格核對:核對 ${reviews.reviewed} 包、必修合計 ${n(reviews.requiredFixes)}、核對花費 ${n(reviews.fresh)} 新處理 token`)

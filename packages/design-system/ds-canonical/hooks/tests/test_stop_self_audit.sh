@@ -1227,19 +1227,36 @@ rm -f "$PROJECT_DIR/$CAP_SPEC_REL"
 # lib/ask-route.mjs 每次讀 AGENTS.md 決策區塊、approval-evidence.mjs 的 humanOnlyAuthorityScopes()、release-workflow.json。
 unset GOVERNANCE_CORPUS_ROOT
 SCOPE_CITE='(product-ui-ux-decision;出處 AGENTS.md#canonical-decision-authority)'
-ask_case() {
-  # $1 名稱;$2 1 該擋 / 0 不該;$3 回覆;$4(可省)hook 路徑,預設本 repo 的 hook
-  local name="$1" want="$2" reply="$3" hook="${4:-$HOOK}" transcript="$TMPDIR/ask-$((PASS + FAIL)).jsonl" out rc got=0
-  printf '%s\n' "$(rec_user '這兩個做法哪個好')" "$(rec_text "$reply")" > "$transcript"
-  # 上面的 run_test 留下 set -e:結束碼一律用「|| rc=$?」接,不讓非 0 中斷整支測試
-  rc=0
-  out=$(jq -nc --arg path "$transcript" '{transcript_path:$path,session_id:"ask",last_assistant_message:""}' | bash "$hook" 2>/dev/null) || rc=$?
-  [ "$rc" = "0" ] && printf '%s' "$out" | grep -q '"governanceDecision":"block"' && printf '%s' "$out" | grep -qF 'ASK-ROUTE BLOCKER' && got=1
-  if [ "$rc" = "0" ] && [ "$got" = "$want" ] && { [ "$want" = 1 ] || ! printf '%s' "$out" | grep -q '"governanceDecision":"block"'; }; then
-    echo "  PASS  $name"; PASS=$((PASS+1))
+# 0.1.0-beta.167 起 Mechanism 13 只提醒、不擋(BL-NEW-2,failure-class-registry.json stopChecks.M13 retiredIn):
+# 「1」= 這一格自己的功能狀態 self-audit-warnings.jsonl 記到「該不該問」(下一回合由 inject_pending_self_audit.sh 注入);
+# 「0」= 沒記到。兩種都不得出現 ASK-ROUTE 擋下;「0」另外不得有任何擋下(與舊判法同)。每格一個狀態目錄,不吃 5 次去重。
+ask_observe() {
+  # $1 回覆的 transcript;$2 hook;回傳 ASK_OUT / ASK_RC / ASK_WARNED
+  local n=$((PASS + FAIL)) state
+  state="$GIT_DIR/governance-runtime/ask-$n"
+  mkdir -p "$state"
+  ASK_RC=0
+  ASK_OUT=$(jq -nc --arg path "$1" '{transcript_path:$path,session_id:"ask",last_assistant_message:""}' \
+    | GOVERNANCE_READ_ONLY=0 GOVERNANCE_RUNTIME_ROOT="$GIT_DIR/governance-runtime" GOVERNANCE_STATE_DIR="$state" bash "$2" 2>/dev/null) || ASK_RC=$?
+  ASK_WARNED=0
+  grep -qF '該不該問' "$state/self-audit-warnings.jsonl" 2>/dev/null && ASK_WARNED=1
+  ASK_WARNINGS=$(cat "$state/self-audit-warnings.jsonl" 2>/dev/null || true)
+}
+ask_verdict() {
+  # $1 名稱;$2 1 該提醒 / 0 不該
+  if [ "$ASK_RC" = "0" ] && [ "$ASK_WARNED" = "$2" ] && ! printf '%s' "$ASK_OUT" | grep -qF 'ASK-ROUTE' \
+    && { [ "$2" = 1 ] || ! printf '%s' "$ASK_OUT" | grep -q '"governanceDecision":"block"'; }; then
+    echo "  PASS  $1"; PASS=$((PASS+1))
   else
-    echo "  FAIL  $name (rc=$rc ASK-ROUTE block=$got want=$want out=${out:0:160})"; FAIL=$((FAIL+1))
+    echo "  FAIL  $1 (rc=$ASK_RC 提醒=$ASK_WARNED want=$2 out=${ASK_OUT:0:160})"; FAIL=$((FAIL+1))
   fi
+}
+ask_case() {
+  # $1 名稱;$2 1 該提醒 / 0 不該;$3 回覆;$4(可省)hook 路徑,預設本 repo 的 hook
+  local transcript="$TMPDIR/ask-$((PASS + FAIL)).jsonl"
+  printf '%s\n' "$(rec_user '這兩個做法哪個好')" "$(rec_text "$3")" > "$transcript"
+  ask_observe "$transcript" "${4:-$HOOK}"
+  ask_verdict "$1" "$2"
 }
 ask_case "Test 113: 「要你決定」沒有 scope id 與出處 → block" 1 '這兩種做法要你決定。'
 ask_case "Test 114: 同一句寫出 scope id 與出處 → no block" 0 "這兩種做法要你決定${SCOPE_CITE}。"
@@ -1247,9 +1264,9 @@ ask_case "Test 115: 否定句(目前沒有需要你決定的事)→ no block" 0 
 ask_case "Test 116: 講過去(當時請你點頭的兩條)→ no block" 0 '當時請你點頭的兩條已經結案。'
 ask_case "Test 117: scope id 不在集合(engineering-execution 是 AUTO)→ block" 1 '這兩種做法要你決定(engineering-execution;出處 AGENTS.md#canonical-decision-authority)。'
 ask_case "Test 117b: 問句交給 user(要我直接刪掉嗎?)→ block" 1 '那個暫存目錄要我直接刪掉嗎？'
-# 防死鎖:同一回合已被本機制擋過兩次 → 第三次只留提醒;擋過一次 → 照擋(對照)。
+# 降成提醒之後沒有防死鎖可言:同一回合之前被舊版擋過幾次,這一則照樣只提醒、不擋(118 / 118b 原本釘的是「第三次起不擋」)。
 ask_prior_case() {
-  local name="$1" want="$2" prior="$3" transcript="$TMPDIR/ask-prior-$((PASS + FAIL)).jsonl" out got=0 i
+  local name="$1" prior="$2" transcript="$TMPDIR/ask-prior-$((PASS + FAIL)).jsonl" i
   {
     rec_user '這兩個做法哪個好'
     for i in $(seq 1 "$prior"); do
@@ -1258,12 +1275,18 @@ ask_prior_case() {
     done
     rec_text '這兩種做法要你決定。'
   } > "$transcript"
-  out=$(jq -nc --arg path "$transcript" '{transcript_path:$path,session_id:"ask",last_assistant_message:""}' | bash "$HOOK" 2>/dev/null) || true
-  if printf '%s' "$out" | grep -qF 'ASK-ROUTE BLOCKER'; then got=1; fi
-  if [ "$got" = "$want" ]; then echo "  PASS  $name"; PASS=$((PASS+1)); else echo "  FAIL  $name (block=$got want=$want)"; FAIL=$((FAIL+1)); fi
+  ask_observe "$transcript" "$HOOK"
+  ask_verdict "$name" 1
 }
-ask_prior_case "Test 118: 本回合已被擋 1 次、補正回覆仍沒寫 → block" 1 1
-ask_prior_case "Test 118b: 本回合已被擋 2 次 → 第三次只留提醒,不再擋(防死鎖)" 0 2
+ask_prior_case "Test 118: 本回合已被舊版擋 1 次、補正回覆仍沒寫 → 只提醒、不擋" 1
+ask_prior_case "Test 118b: 本回合已被舊版擋 2 次 → 只提醒、不擋" 2
+# 提醒帶原句與處理方式(下一回合注入的就是這段):原句含反斜線也不被當成跳脫字截斷
+ask_case "Test 118c: 提醒寫出原句(含反斜線)與處理方式" 1 '這兩種做法要你決定(路徑 C:\code\new)。'
+if printf '%s' "$ASK_WARNINGS" | grep -qF 'C:\\code\\new' && printf '%s' "$ASK_WARNINGS" | grep -qF '下一則回覆把它改成已做的決定'; then
+  echo "  PASS  Test 118d: 提醒內容含原句(反斜線原樣)與處理方式"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 118d: 提醒內容缺原句或處理方式(${ASK_WARNINGS:0:300})"; FAIL=$((FAIL+1))
+fi
 
 # 發版同意走 release-workflow.json 的 gate(helper 直接測:hook 那層另有 Mechanism 12 會一起判,這裡只看本判定)。
 ASK_ROUTE="$SCRIPT_DIR/../lib/ask-route.mjs"
@@ -1380,8 +1403,10 @@ sealed_case() {
   if [ "$ok" = "1" ]; then echo "  PASS  $name"; PASS=$((PASS+1)); else echo "  FAIL  $name (rc=$rc out=${out:0:200})"; FAIL=$((FAIL+1)); fi
 }
 sealed_case "Test 124: 密封語料模式 + 普通回覆 → stop_self_audit 不降級、不擋" '做完了,三支測試都跑過。' quiet
-sealed_case "Test 124b: 密封語料模式 + 請 user 決定沒寫 scope id → Mechanism 13 照擋(讀得到發版同意的正本)" \
-  '這兩種做法要你決定。' 'ASK-ROUTE BLOCKER'
+# 124b:Mechanism 13 在 0.1.0-beta.167 降成提醒(READ_ONLY=1 不寫提醒),這一格仍證明密封模式讀得到三處正本:
+# 這句會走 ask-route 的「2」分支,正本讀不到 → 70 → 儀器失效 → GOVERNANCE_WARNING → sealed_case 判紅。
+sealed_case "Test 124b: 密封語料模式 + 請 user 決定沒寫 scope id → 讀得到正本、不降級、不擋(只提醒)" \
+  '這兩種做法要你決定。' quiet
 
 # Tests 125-129b(2026-11-21,工作包 PROC-H 第 3 步子項):Mechanism 14 —— 平台 silent_turn_reminder 之後下一筆先跑工具
 # → 記一筆、下一回合注入;先回文字 → 不記。樣本 = 從 2026-11-18 舊 session 抽的去敏摘錄(fixtures/silent-turn/excerpt.jsonl,原樣):
@@ -1706,23 +1731,20 @@ ask_case "Test 148e: 「收回那一題，改請你決定 A 還是 B」(撤回�
 
 # ── Test 149:BL-330 把 user 的問句重述成小標題 ≠ 請 user 決定(查本回合 user 原話)──
 ask_user_case() {
-  # $1 名稱;$2 1 該擋 / 0 不該;$3 user 原話;$4 回覆
-  local transcript="$TMPDIR/ask-user-$((PASS + FAIL)).jsonl" out rc=0 got=0
+  # $1 名稱;$2 1 該提醒 / 0 不該;$3 user 原話;$4 回覆(觀察面同 ask_case)
+  local transcript="$TMPDIR/ask-user-$((PASS + FAIL)).jsonl"
   printf '%s\n' "$(rec_user "$3")" "$(rec_text "$4")" > "$transcript"
-  out=$(jq -nc --arg path "$transcript" '{transcript_path:$path,session_id:"ask",last_assistant_message:""}' | bash "$HOOK" 2>/dev/null) || rc=$?
-  [ "$rc" = "0" ] && printf '%s' "$out" | grep -qF 'ASK-ROUTE BLOCKER' && got=1
-  if [ "$rc" = "0" ] && [ "$got" = "$2" ]; then
-    echo "  PASS  $1"; PASS=$((PASS+1))
-  else
-    echo "  FAIL  $1 (rc=$rc ASK-ROUTE block=$got want=$2 out=${out:0:160})"; FAIL=$((FAIL+1))
-  fi
+  ask_observe "$transcript" "$HOOK"
+  ask_verdict "$1" "$2"
 }
 BL330_USER_Q='為何又要我問才發現有不合理的地方？難道我一開始原話說明的目標不夠清楚嗎？'
 ask_user_case "Test 149a: 161 錨例小標題「**為什麼總要等你問才發現**」複述 user 的問題 → no block" 0 "$BL330_USER_Q" "$(printf '%s\n\n%s' '**為什麼總要等你問才發現**' '因為檢查只比對字面，這一版改成查交付物。')"
 ask_user_case "Test 149b: 161 錨例「- **有變的都會直接給你圖嗎？**」複述 user 的問題 → no block" 0 '有變的都會直接給我圖嗎？' "$(printf '%s\n%s' '- **有變的都會直接給你圖嗎？**' '- 會，產生器自動放前後圖。')"
 ask_user_case "Test 149c: 問句小標題不是 user 問過的(要不要我把舊檔刪掉？)→ block" 1 "$BL330_USER_Q" "$(printf '%s\n\n%s' '**要不要我把舊檔刪掉？**' '舊檔有三個。')"
 ask_user_case "Test 149d: 小標題含請求字、不是 user 的題目(為什麼要等你決定？)→ block" 1 "$BL330_USER_Q" '**為什麼要等你決定？**'
-ask_user_case "Test 149e: 同 149a 的小標題,但 user 沒問過這題 → block(放行只來自 user 原話)" 1 '這兩個做法哪個好' "$(printf '%s\n\n%s' '**為什麼總要等你問才發現**' '因為檢查只比對字面。')"
+# 149e 的對照用 149b 的小標題:149a 那句「等你問」自 BL-NEW-2(Test 167「等你」後接 問 / 提醒 … 不算請求)起本身就不是請求,
+# 拿它當對照組不論 user 問沒問過都不擋 = 證明不了「放行只來自 user 原話」。
+ask_user_case "Test 149e: 同 149b 的小標題,但 user 沒問過這題 → block(放行只來自 user 原話)" 1 '這兩個做法哪個好' "$(printf '%s\n%s' '- **有變的都會直接給你圖嗎？**' '- 會，產生器自動放前後圖。')"
 
 # ── Test 150:stopChecks 登記(BL-330;規劃 2.B 做法 1)──
 # 每一支 Stop hook 的擋下都走 lib/_stop_block.sh 的 governance_stop_block <字面 id>;id 要登記在
@@ -1748,8 +1770,12 @@ stop_check_problems() {
       and (.judges == "deliverable" or (.judges == "reply-text" and ((.whyNotDeliverable // "") | length > 0)))' \
       "$registry" >/dev/null 2>&1 || echo "unregistered:$id"
   done
-  for id in $(jq -r '.stopChecks // {} | keys[]' "$registry"); do
+  for id in $(jq -r '.stopChecks // {} | to_entries[] | select(.value.retiredIn | type != "string") | .key' "$registry"); do
     printf '%s\n' "$used" | grep -qxF "$id" || echo "orphan:$id"
+  done
+  # 退場(retiredIn,例:降成提醒)的不得再有人用 governance_stop_block 擋下(rule-placement.md「檢查的帳」)
+  for id in $(jq -r '.stopChecks // {} | to_entries[] | select(.value.retiredIn | type == "string") | .key' "$registry"); do
+    printf '%s\n' "$used" | grep -qxF "$id" && echo "retired-used:$id"
   done
   grep -lE 'governanceDecision' "$@" | sed 's/^/bypass:/'
 }
@@ -1794,14 +1820,22 @@ if [ "${#STOP_HOOKS[@]}" -ge 2 ]; then
 else
   echo "  FAIL  Test 150: registrations.json 讀不到 Stop hook(${#STOP_HOOKS[@]} 支)"; FAIL=$((FAIL+1))
 fi
-# 真的機制擋下也帶標籤(Mechanism 13)
+# 真的機制擋下也帶標籤(Mechanism 10;原本用 Mechanism 13,它在 0.1.0-beta.167 降成提醒)
 STOP_TAG_T="$TMPDIR/stop-tag.jsonl"
-printf '%s\n' "$(rec_user '這兩個做法哪個好')" "$(rec_text '這兩種做法要你決定。')" > "$STOP_TAG_T"
+printf '%s\n' "$(rec_user '收尾')" "$(rec_text '請你手動跑 git pull。')" > "$STOP_TAG_T"
 STOP_TAG_OUT=$(jq -nc --arg path "$STOP_TAG_T" '{transcript_path:$path,session_id:"tag",last_assistant_message:""}' | bash "$HOOK" 2>/dev/null) || true
-if printf '%s' "$STOP_TAG_OUT" | jq -e '.reason | startswith("[stop:M13] 🚨 ASK-ROUTE BLOCKER")' >/dev/null 2>&1; then
-  echo "  PASS  Test 150i: Mechanism 13 擋下的 reason 以 [stop:M13] 開頭"; PASS=$((PASS+1))
+if printf '%s' "$STOP_TAG_OUT" | jq -e '.reason | startswith("[stop:M10] 🚨 SELF-LOCK HANDOFF BLOCKER")' >/dev/null 2>&1; then
+  echo "  PASS  Test 150i: Mechanism 10 擋下的 reason 以 [stop:M10] 開頭"; PASS=$((PASS+1))
 else
-  echo "  FAIL  Test 150i: Mechanism 13 擋下沒帶 [stop:M13](${STOP_TAG_OUT:0:160})"; FAIL=$((FAIL+1))
+  echo "  FAIL  Test 150i: Mechanism 10 擋下沒帶 [stop:M10](${STOP_TAG_OUT:0:160})"; FAIL=$((FAIL+1))
+fi
+# 退場的檢查又被擋下 → 紅(retired-used);用正本登記檔 + 一支合成 hook(對 M13 呼叫 governance_stop_block)
+mkdir -p "$TMPDIR/stop-synth"
+printf '%s\n' '#!/bin/bash' 'governance_stop_block M13 "x"' > "$TMPDIR/stop-synth/retired-used.sh"
+if stop_check_problems "$STOP_REGISTRY" "$TMPDIR/stop-synth/retired-used.sh" | grep -qxF 'retired-used:M13'; then
+  echo "  PASS  Test 150j: 退場(retiredIn)的 M13 又被 governance_stop_block 擋下 → 紅"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 150j: 退場的檢查又被擋下沒被抓到"; FAIL=$((FAIL+1))
 fi
 
 # Tests 151-158(2026-12-09,BL-331):兩條提醒不再把 AI 推向「沒查證先下結論、查完再補一段」,並記下「答完之後原地等背景工作」。
