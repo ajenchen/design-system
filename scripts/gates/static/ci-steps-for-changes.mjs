@@ -113,6 +113,8 @@ export const CHANGE_DRIVEN = [/^node scripts\/gates\/static\/run-nightly-harness
  *   DS 套件除了 ds-canonical(規則 / 技能 / 參考文件)、變更帳本、自動產出的 llms*.txt、根目錄說明 .md 以外全部(vite / tsconfig / package.json / tokens…);
  *   apps 整個(Storybook 收 `../apps/**\/*.stories.*`,.storybook/main.ts);根目錄的 Storybook / vite 設定(builder-vite 讀根目錄 vite.config)、tsconfig、index.html、src。
  * 不在這份清單、也沒有任何步驟寫到的檔 = 分類不到 → 全套(selectJobs)。
+ * 產品範本快照(packages/design-system/product-template/)仍在這份清單裡:只有「照這一版的來源重生、產生器 --check 一致」那一種改動
+ * 由 selectForGroups 先拿掉(PRODUCT_TEMPLATE_SNAPSHOT / snapshotRegeneratedInWorktree,BL-NEW-3);手改或量不到照舊算產品建置輸入。
  */
 export const PRODUCT_INPUTS = [
   /^packages\/design-system\/(?!ds-canonical\/|ds-changes\.json$|llms(?:-full)?\.txt$|[^/]+\.md$)/,
@@ -1039,7 +1041,7 @@ export function snapshotRegeneratedInWorktree({ nowRef = null, root = ROOT, run 
   }
   const r = run(process.execPath, ['scripts/generators/build-product-template-payload.mjs', '--check'], { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
   if (r.status === 0 && SNAPSHOT_EXACT.test(`${r.stdout ?? ''}`)) return { ok: true, why: null }
-  const said = `${r.stderr ?? ''}${r.stdout ?? ''}`.trim().split('\n').slice(0, 3).join(' / ').slice(0, 300)
+  const said = `${r.stderr ?? ''}\n${r.stdout ?? ''}`.split('\n').map((l) => l.trim()).filter((l) => l && !TRUST_SETTINGS_NOISE.test(l)).slice(0, 3).join(' / ').slice(0, 300)
   return { ok: false, why: `產生器 --check 沒說一致(exit ${r.status}):${said || '(沒有輸出)'}` }
 }
 

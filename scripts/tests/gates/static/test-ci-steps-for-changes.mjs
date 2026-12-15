@@ -962,7 +962,9 @@ for (const [list, bad] of [
       // 量法本身:同一支產生器 --check;exit 0 而且有「一致」那一行才算;工作樹不是 --head → 不算
       const fake = (results) => (cmd, args) => results.shift() ?? { status: 99, stdout: '', stderr: `沒料到 ${cmd} ${args.join(' ')}` }
       assert.deepEqual(snapshotRegeneratedInWorktree({ run: fake([{ status: 0, stdout: '✓ product-template payload 與 buildPublishedTemplateMirror 輸出一致:346 檔 / 243 blob\n' }]) }), { ok: true, why: null })
-      assert.equal(snapshotRegeneratedInWorktree({ run: fake([{ status: 1, stdout: '', stderr: '❌ product-template payload 與 buildPublishedTemplateMirror 的輸出不一致(1 項):\n  - 不同(內容):package.json' }]) }).ok, false, '有漂移 → 不算')
+      const drifted = snapshotRegeneratedInWorktree({ run: fake([{ status: 1, stdout: '', stderr: 'ERROR: failed to copy trust settings of system certificate-25291\n❌ product-template payload 與 buildPublishedTemplateMirror 的輸出不一致(1 項):\n  - 不同(內容):package.json' }]) })
+      assert.equal(drifted.ok, false, '有漂移 → 不算')
+      assert.match(drifted.why, /^產生器 --check 沒說一致\(exit 1\):❌ product-template payload 與 buildPublishedTemplateMirror 的輸出不一致\(1 項\): \/ - 不同\(內容\):package\.json$/, '理由講漂移本身,沙箱的憑證雜訊不算')
       assert.equal(snapshotRegeneratedInWorktree({ run: fake([{ status: 0, stdout: '' }]) }).ok, false, 'exit 0 但沒有「一致」那一行 → 不算(不拿 exit code 當代理)')
       assert.match(snapshotRegeneratedInWorktree({ nowRef: 'a'.repeat(40), run: fake([{ status: 1 }]) }).why, /工作樹不是 aaaaaaaaaaaa/)
       assert.equal(snapshotRegeneratedInWorktree({ nowRef: 'a'.repeat(40), run: fake([{ status: 0 }, { status: 0, stdout: '✓ product-template payload 與 buildPublishedTemplateMirror 輸出一致\n' }]) }).ok, true, '工作樹就是 --head → 照量')
