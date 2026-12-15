@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:acce7851cbdc350e255d73291a38b1aa2e3b32cd843f9b500ba20c1d88c66979",
+      "hash": "sha256:7e22fffcf1f1d3f9d0e63c095beed9f751891700cb3a4b9f6245c41ce399f128",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -175,7 +175,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:6c1091ce81fe9ad44e87ae5acfc5f22d40bd776c57a283446f9c12dda86c98b4",
+      "hash": "sha256:a24f5b999ebce779960bc1604d29620d9e61b091ace872340b9dc3d99e10aad0",
       "id": "canonical-rules",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2731,8 +2731,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 87,
-      "hash": "sha256:6f74f46188c2d6ebd6c9e4111c6660febb393be90e66620b989edfdc363f81a2",
+      "files": 88,
+      "hash": "sha256:78b0f57024ec4a422625080f10e15f6ba7e947065470eebc4fad8fc19e76ac45",
       "id": "provider-neutral-planning-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 997,
-      "hash": "sha256:124f8649ba2101d64288707f3899404bb4c03fefca8bb2e37321106298664bbe",
+      "hash": "sha256:29926213ddde178864a526a45fb5b35120341e36c77bd8ecd0828704ba87e3bf",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3188,12 +3188,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:ee5b89526d88cc8247dcf5b6534d3dc3a104eaf26eeddb882de3804647eae8a6",
+      "hash": "sha256:c8709fee32ddf8551940f66f3afed95d49cbe341a56bb67cc11ca10bdc4d1e3e",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-orchestrator.mjs",
-      "size": 367300,
+      "size": 367762,
       "type": "file"
     },
     {
