@@ -11,6 +11,7 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「報告標「記追蹤」的每條寫草稿裡的編號(`merge-point.mjs --check-draft --report` 逐行對)」 sha:4d65f8e43b2e
  * @implements-reviewed 2026-12-15: 全盤稽核後第 6 點在本檔引的那句後面加「DS repo 專用;使用端記進待辦一列」(使用端沒有本工具);引的那句與 --report 的判定沒變,判定不用改
  * @implements-reviewed 2026-12-15: 「每一包」v19 第 1 點加「交件草稿另填三欄」、第 6 點加「新項要寫排程,並先查同族」(orderReason / familyOf / notFamily,判法指向本檔頭;排程判定接 schedule-deferral.mjs 的 deferralProblems,規格核對 M7);本檔同一個 PR 改了判定(draftAlignmentProblems、新項同族)與配對測試,引的「記追蹤」那句與 --report 的判定沒變
+ * @implements-reviewed 2026-12-16: 第 6 點本檔引的那句(報告逐行對草稿)一字未改;--report 只在有人記得帶時才跑(govdocs 草稿 G4 判部分),本檔同一個 PR 補合回點強制點:--apply 的 manifest 每份要套的草稿 report(規格核對報告,可多份)/ noReport(理由)二擇一,都沒寫 → 紅並指名那份,有報告逐份跑同一支 reportTrackingProblems(manifestReportProblems,--apply 與 selftest 同一支;交件時核對報告還不存在,不在 --check-draft 強制)。配對測試 --selftest 兩面
  * @implements-reviewed 2026-12-15: 「合回點」v17 把「合併前 exact head 要有一次全套綠」改成「合併前 exact head 依它相對 main 的全部改動選 job、選到的都要綠、略過的在比較基準 main 那一輪要綠(CI 設定改了或分類不到就全套;必過的 Full suite 與 release:auto 各把關一次)」(BL-340 / 0.1.0-beta.167 包 relflow,後半是規格核對必修 1 補的);全盤稽核 167 P7 再改成只引判定的住處「合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)」,同段標「本段 DS repo 專用」並給使用端替代做法;本檔負責的共用檔草稿那一段沒變,判定不用改
  * @implements-reviewed 2026-12-16: 合回 relflow(v17)進 placement(改號 v18):「合回點」第一段換成 relflow 的「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」並加「本段 DS repo 專用;使用端合併前跑範本 `.github/workflows/audit.yml` 那五項(沒接 GitHub 就本機跑)」;本檔引的共用檔那一句(含「派工前查各包手寫檔交集(有就串行派或併包)」)一字未改,判定不用改
  * @implements-reviewed 2026-12-16: 合回 quotes(v19)進已含 placement(v18)的整合分支:「合回點」共用檔那一句兩包的話並存 —— quotes 的搬段落例外接在本檔引的「…(形狀與用法見檔頭)。」之後、placement 的「DS repo 專用」與使用端做法留在句尾;本檔引的那句一字未改,判定不用改
@@ -33,6 +34,7 @@
  *         (b) 這個 PR 的 merge commit 裡有衝突的檔,若整份等於某一邊(git show :2 / :3 整份取用)而把另一邊沒衝突、git 自動併進來的改動
  *         一起蓋掉 → 紅;只有 build graph 宣告的生成檔(governance:generate 會重生)可以整份取一邊;
  *         (a') 交件帶 --report 時,報告裡每一行標了「記追蹤」的都要寫一個這份草稿裡有的待辦編號(BL-537),沒有 → 紅並指名行號;
+ *         合回(--apply)強制:manifest 每份要套的草稿要嘛寫 report(規格核對報告,可多份,逐份跑同一條)、要嘛寫 noReport 理由,都沒有 → 紅並指名那份;
  *         (c) 本機檢查收據(BL-385(2)):草稿的 localChecks fails / exitCode 不是 0、dirty、base 不是 head 的祖先 → 紅;缺:交件(--check-draft)
  *         不紅、印 NO_RECEIPT_NOTICE(work-process.md「本機檢查」一次合一包時不另交收據;0.1.0-beta.167 BL-NEW-3),合回(--apply)
  *         沒寫 localChecksWaiver 才紅(幾包同一輪 CI 時照舊要收據);沒量到的步驟(儀器失效,
@@ -61,10 +63,12 @@
  *       臨時 git repo:錨點搬到新檔、正本沒跟上 → 覆蓋表檢查紅;錨點真的被刪(新檔沒有那段字)、新檔沒 git add → --apply-landing 不寫、檢查照紅;
  *       (g) goalAlignment 缺列 / 多列 / 被取代的句 / 重複 / verdict 不在四種 / 部分沒 item / 錨點函式不在或驗不過;basis 沒寫 / a 不到 3 個網址 /
  *       b 只有 檔:行 / c 沒寫 AI 推導或沒指到項;consumerImpact 碰到會發布的檔沒寫 / 少一種環境 / 列了沒改到的檔;新項跟未結項或別包新項碰到同一支檔
- *       沒寫 familyOf / notFamily;正本直接改了落地處以外、或舊落地處的檔沒動;判部分 / 違反的列指到套上草稿後已 done / dropped 的項(佔號取號後也算);全大寫 _PLACEHOLDER → 紅並指名
+ *       沒寫 familyOf / notFamily;正本直接改了落地處以外、或舊落地處的檔沒動;判部分 / 違反的列指到套上草稿後已 done / dropped 的項(佔號取號後也算);全大寫 _PLACEHOLDER → 紅並指名;
+ *       合回 manifest 一份草稿 report / noReport 都沒寫、report 裡「記追蹤」那行沒寫這份草稿的編號 → 紅並指名那份(行號)
  *   綠: 合格草稿套用後各檢查與套用前相同、重跑不再改動;目標缺口表的佔號跟著換;逐塊解衝突、生成檔整份取一邊、另一邊只改在衝突塊裡
  *       都必須綠;原話逐字在 user 親口那一則(換行寫成 ⏎ 也算)、轉述有寫明、量不到有理由 → 綠;familyOf 併進那一項不另開、
- *       別包佔號取號後併進去、doneRef「這一版」換成版號、搬段落一起改的落地處不算違規、同一個目標兩包指到不同的未結項(表上標 ⚠)→ 綠。判定只讀 repo 檔案、git 物件與
+ *       別包佔號取號後併進去、doneRef「這一版」換成版號、搬段落一起改的落地處不算違規、同一個目標兩包指到不同的未結項(表上標 ⚠)、
+ *       合回 report 的「記追蹤」行寫了這份草稿的編號、noReport 寫了理由(照印)→ 綠。判定只讀 repo 檔案、git 物件與
  *       (d) 指名的本機對話紀錄,不看時間與網路,重跑結果相同
  */
 // merge-point.mjs —— 多包工作「合回點」的工具(packages/design-system/ds-canonical/rules/work-process.md「合回點」;BL-321)。
@@ -85,13 +89,17 @@
 //       「記追蹤」是保留字:報告裡只在那一條發現的那一行寫;說明文字不要寫這三個字。核對者的報告對協調者的草稿跑同一條。
 //   node scripts/gates/static/merge-point.mjs --apply <manifest.json> [--only=<包>] [--dry-run] [--no-generate] [--verified-at=<sha>] [--message=<commit 說明檔>] [--transcript=<對話紀錄.jsonl> …]
 //       --only:只套 manifest 裡這一包(各包合進整合分支時,在那一包的合併 commit 裡套它自己的草稿;CI 的 R1 讀得到回寫)。
-//       合回點:manifest = { version, sessions, drafts: [{ pkg, path, pending?, localChecksWaiver? }] }(path 相對 manifest 所在資料夾;pending = "<理由>" 只印待補;
+//       合回點:manifest = { version, sessions, drafts: [{ pkg, path, pending?, localChecksWaiver?, report? | noReport? }] }(path 相對 manifest 所在資料夾;pending = "<理由>" 只印待補;
 //       localChecksWaiver = "<理由>" 這一份不驗本機檢查收據(合回點一次合一包、收據由那一輪 PR CI 取代 —— 理由寫那一輪的 run id;協調者自己的草稿;BL-385 之前派工的包),照印出來)。
 //       其餘每一份草稿的 localChecks 要 fails 0、dirty false,head 已合進來(BL-385(2));沒量到的照上一段。
 //       reviewChecks = 核對者的收據(BL-385(2)「核對者的報告必附」;reviewChecksProblems),兩種寫法:
 //         { "reviewedHead": "<核對者看的 commit>" } —— 同一個 commit 引用實作者收據、不重跑(work-process.md:17),reviewedHead 要等於草稿 localChecks.head;
 //         { "reviewedHead": "<sha>", "receipt": "<核對者自己跑的收據檔,相對 manifest>" } —— 收據同一套驗法、head = reviewedHead,且等於實作者收據的 head 或在它之後。
 //       localChecksWaiver 同時略過兩半。
+//       report / noReport(每份要套的草稿二擇一,都沒寫 → 紅並指名那份;manifestReportProblems):report = 該包規格核對報告的路徑
+//       (字串或陣列,可多份,相對 manifest 所在資料夾)—— 逐份對這份草稿跑 reportTrackingProblems,同 --check-draft --report;
+//       noReport = "<理由>"(至少 6 個字,照印;例:沒有規格核對、核對報告掛在記它發現的那份草稿)。兩個都寫、報告讀不到 → exit 2。
+//       --report 只在有人記得帶時才跑,這裡是強制點;只在合回強制(實作者交件時核對報告還不存在)。
 //       新登記的 user 原話(sourceAdd、newItems 的 source / userHold)逐則對本機對話紀錄(BL-314 (1)):ref 寫了 session 編號(8 碼起頭)就到
 //       本機對話紀錄資料夾找那一份,--transcript= 可另給;quotesUnverified = "<理由>"(manifest 那份草稿)只豁免「紀錄不在本機、量不到」,照印。
 //       manifest.sessions(必填)= 這一版 user 說過話的 session:["<編號 8 碼起頭>" | { "session": "<編號>", "quotesUnverified": "<理由>" }]。
@@ -1000,6 +1008,17 @@ export function reportTrackingProblems(reportText, raw, label = 'report') {
   return problems
 }
 
+/**
+ * 合回點(--apply)的報告關:--check-draft --report 只在有人記得帶時才跑,這裡是強制點(交件時規格核對報告還不存在,所以只在合回強制)。
+ * manifest 每份要套的草稿二擇一:report(該包規格核對報告的路徑,可多份)或 noReport(理由)。都沒寫 → 紅並指名那份草稿;
+ * 有報告 → 逐份對這份草稿跑同一支 reportTrackingProblems(紅照舊指名行號)。純函式:報告內容由呼叫端讀好傳進來。回 { problems, logs }。
+ */
+export function manifestReportProblems({ pkg, raw, noReport = null, reports = [] }) {
+  if (reports.length) return { problems: reports.flatMap(({ label, text }) => reportTrackingProblems(text, raw, label).map((p) => `${pkg} 報告 ${p}`)), logs: [] }
+  if (typeof noReport === 'string' && noReport.trim()) return { problems: [], logs: [`不對報告 ${pkg}:${noReport}`] }
+  return { problems: [`${pkg}:manifest 這一份沒寫 report(規格核對報告的路徑,可多份)也沒寫 noReport(理由)—— 報告標「${TRACKING_MARK}」的每條要寫草稿裡的編號,合回點逐行對(work-process.md「每一包」第 6 點)`], logs: [] }
+}
+
 // 同族(holistic S3):比的是「碰到哪些檔」的交集,不比 rootCause 字串(自由字串會讓同根因閘失效)。
 const PATH_TOKEN_RE = /[\w@.-]+(?:\/[\w@.-]+)+|[\w.-]+\.(?:mjs|cjs|js|ts|tsx|json|md|yml|yaml|sh|css)\b/g
 /** 一項碰到的 repo 檔(純函式):title / suggestion / evidence / parts / quoteCoverage 文字裡寫到、而且是 repo 追蹤的檔。 */
@@ -1435,8 +1454,11 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
   if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(manifest.version || '')) mProblems.push('manifest.version 不是版號')
   if (!Array.isArray(manifest.drafts)) mProblems.push('manifest.drafts 要是陣列')
   for (const [i, d] of (manifest.drafts ?? []).entries()) {
-    for (const k of Object.keys(d)) if (!['pkg', 'path', 'pending', 'localChecksWaiver', 'reviewChecks', 'quotesUnverified'].includes(k)) mProblems.push(`manifest.drafts[${i}]:不認得的欄位「${k}」(只有 pkg、path、pending、localChecksWaiver、reviewChecks、quotesUnverified)`)
+    for (const k of Object.keys(d)) if (!['pkg', 'path', 'pending', 'localChecksWaiver', 'reviewChecks', 'quotesUnverified', 'report', 'noReport'].includes(k)) mProblems.push(`manifest.drafts[${i}]:不認得的欄位「${k}」(只有 pkg、path、pending、localChecksWaiver、reviewChecks、quotesUnverified、report、noReport)`)
     if ('localChecksWaiver' in d && (typeof d.localChecksWaiver !== 'string' || d.localChecksWaiver.trim().length < 6)) mProblems.push(`manifest.drafts[${i}](${d.pkg}):localChecksWaiver 要寫理由(至少 6 個字)`)
+    if ('report' in d && !(typeof d.report === 'string' ? d.report.trim() : Array.isArray(d.report) && d.report.length && d.report.every((p) => typeof p === 'string' && p.trim()))) mProblems.push(`manifest.drafts[${i}](${d.pkg}):report 要是報告路徑或路徑陣列(至少一份,相對 manifest 所在資料夾)`)
+    if ('noReport' in d && (typeof d.noReport !== 'string' || d.noReport.trim().length < 6)) mProblems.push(`manifest.drafts[${i}](${d.pkg}):noReport 要寫理由(至少 6 個字;為什麼這一包沒有規格核對報告)`)
+    if ('report' in d && 'noReport' in d) mProblems.push(`manifest.drafts[${i}](${d.pkg}):report 與 noReport 只能寫一個`)
     if ('quotesUnverified' in d && (typeof d.quotesUnverified !== 'string' || d.quotesUnverified.trim().length < 6)) mProblems.push(`manifest.drafts[${i}](${d.pkg}):quotesUnverified 要寫理由(至少 6 個字;為什麼對話紀錄不在本機)`)
     if (typeof d.pkg !== 'string' || !d.pkg) mProblems.push(`manifest.drafts[${i}]:沒有 pkg`)
     if (!d.pending && typeof d.path !== 'string') mProblems.push(`manifest.drafts[${i}](${d.pkg}):沒有 path`)
@@ -1446,7 +1468,10 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
   const baseDir = dirname(manifestPath)
   const drafts = []
   for (const d of manifest.drafts.filter((x) => !x.pending && (!only || x.pkg === only))) {
-    try { drafts.push({ pkg: d.pkg, raw: JSON.parse(readFileSync(resolve(baseDir, d.path), 'utf8')), waiver: d.localChecksWaiver ?? null, review: d.reviewChecks }) } catch (e) { err(`  ✗ ${d.pkg}:讀不到草稿 ${d.path}:${e.message}`); return 2 }
+    try { drafts.push({ pkg: d.pkg, raw: JSON.parse(readFileSync(resolve(baseDir, d.path), 'utf8')), waiver: d.localChecksWaiver ?? null, review: d.reviewChecks, noReport: d.noReport ?? null, reports: [] }) } catch (e) { err(`  ✗ ${d.pkg}:讀不到草稿 ${d.path}:${e.message}`); return 2 }
+    for (const path of [d.report ?? []].flat()) {
+      try { drafts.at(-1).reports.push({ label: path, text: readFileSync(resolve(baseDir, path), 'utf8') }) } catch (e) { err(`  ✗ ${d.pkg}:讀不到報告 ${path}:${e.message}(沒讀到不是通過)`); return 2 }
+    }
   }
   const inputs = repoInputs(repo)
   const va = verifiedAt ? { sha: verifiedAt, ref: '--verified-at' } : defaultVerifiedAt(repo)
@@ -1460,6 +1485,10 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
     const aligned = await draftAlignmentProblems({ repo, pkg: d.pkg, raw: d.raw, coverage: appliedCoverage, itemsDoc: inputs.itemsDoc, others: drafts.filter((x) => x !== d), waived: Boolean(d.waiver), apply: true })
     res.problems.push(...aligned.problems)
     res.logs.push(...aligned.logs)
+    // 報告「記追蹤」逐行對草稿的強制點(work-process.md「每一包」第 6 點;交件時核對報告還不存在)
+    const reported = manifestReportProblems(d)
+    res.problems.push(...reported.problems)
+    res.logs.push(...reported.logs)
     if (d.waiver) { out(`不驗本機檢查收據 ${d.pkg}:${d.waiver}`); continue }
     for (const p of localChecksProblems(d.raw.localChecks, { repo, mode: 'apply' })) res.problems.push(`${d.pkg} localChecks:${p}`)
     for (const p of reviewChecksProblems(d.review, d.raw.localChecks, { repo, baseDir })) res.problems.push(`${d.pkg} reviewChecks:${p}`)
@@ -1832,6 +1861,22 @@ async function selftest() {
   expect(trackProblems.length === 2 && trackProblems[0].startsWith('r.md:4 ') && trackProblems[0].includes('沒寫待辦編號') && trackProblems[1].startsWith('r.md:5 ') && trackProblems[1].includes(`BL-${'888'} 都不在草稿裡`),
     `報告「記追蹤」逐行對草稿:對到既有項 / 佔號的兩行綠,沒寫編號與編號不在草稿的兩行紅並指名行號(實得 ${trackProblems.join(' | ')})`)
   expect(reportTrackingProblems(trackReport.replace(/記追蹤/g, '已修'), {}, 'r.md').length === 0, '沒有標「記追蹤」的報告 → 不要求草稿')
+  // 合回點的報告關(manifestReportProblems;--apply 與這裡同一支):report / noReport 二擇一,有報告逐份跑 reportTrackingProblems(兩面)
+  {
+    const mrp = (entry) => manifestReportProblems({ pkg: 'p', raw: trackDraft, ...entry })
+    let m = mrp({})
+    expect(m.problems.length === 1 && m.problems[0].startsWith('p:manifest 這一份沒寫 report'), `合回報告關:report / noReport 都沒寫 → 紅並指名那份草稿(實得 ${m.problems.join(' | ')})`)
+    m = mrp({ noReport: '這一包沒有規格核對' })
+    expect(m.problems.length === 0 && m.logs.some((l) => l === '不對報告 p:這一包沒有規格核對'), '合回報告關:noReport 寫了理由 → 綠、照印理由')
+    m = mrp({ reports: [{ label: 'r.md', text: trackReport }] })
+    expect(m.problems.length === 2 && m.problems[0].startsWith('p 報告 r.md:4 ') && m.problems[1].startsWith('p 報告 r.md:5 '), `合回報告關:報告的「記追蹤」行沒寫草稿編號 → 紅並指名行號,與 --check-draft --report 同一支(實得 ${m.problems.join(' | ')})`)
+    m = mrp({ reports: [{ label: 'ok.md', text: trackReport.split('\n').slice(0, 3).join('\n') }] })
+    expect(m.problems.length === 0, `合回報告關:「記追蹤」行都寫了草稿裡的編號 → 綠(實得 ${m.problems.join(' | ')})`)
+    m = mrp({ reports: [{ label: 'ok.md', text: trackReport.split('\n').slice(0, 3).join('\n') }, { label: 'b.md', text: '| N3 | 只寫在散文 | 記追蹤 |' }] })
+    expect(m.problems.length === 1 && m.problems[0].startsWith('p 報告 b.md:1 '), `合回報告關:多份報告逐份對,只指名有問題的那份(實得 ${m.problems.join(' | ')})`)
+    m = mrp({ noReport: '有理由也不放過報告', reports: [{ label: 'b.md', text: '| N3 | 只寫在散文 | 記追蹤 |' }] })
+    expect(m.problems.length === 1, '合回報告關:有報告就照對,noReport 不會把報告的紅吃掉')
+  }
   {
     const tdir = mkdtempSync(join(tmpdir(), 'merge-point-report-'))
     writeFileSync(join(tdir, 'd.json'), JSON.stringify(trackDraft))
@@ -1940,7 +1985,7 @@ async function selftest() {
   expect(hasP(rcp({ reviewedHead: mainHead, extra: 1 }), '形狀不對'), '核對者:不認得的欄位 → 紅')
   writeFileSync(join(mdir, 'syn.json'), JSON.stringify(good))
   const applyWith = async (entry) => {
-    writeFileSync(join(mdir, 'm.json'), JSON.stringify({ version, sessions: [{ session: 'ffffffff', quotesUnverified: 'selftest:這一段只驗本機檢查收據' }], drafts: [{ pkg: 'syn', path: 'syn.json', ...entry }] }))
+    writeFileSync(join(mdir, 'm.json'), JSON.stringify({ version, sessions: [{ session: 'ffffffff', quotesUnverified: 'selftest:這一段只驗本機檢查收據' }], drafts: [{ pkg: 'syn', path: 'syn.json', noReport: 'selftest:這一段只驗本機檢查收據', ...entry }] }))
     const said = []
     const code = await runApply({ repo: ROOT, manifestPath: join(mdir, 'm.json'), dryRun: true, generate: false, verifiedAt: '0000000', transcriptRoots: [], out: (m) => said.push(m), err: (m) => said.push(m) })
     return { code, said: said.join('\n') }
@@ -1951,6 +1996,26 @@ async function selftest() {
   expect(ar.code === 0 && ar.said.includes('不驗本機檢查收據 syn:協調者自己的草稿'), `合回:manifest 寫 localChecksWaiver(有理由)→ 收並照印(實得 exit ${ar.code})`)
   ar = await applyWith({ localChecksWaiver: '略' })
   expect(ar.code === 2 && ar.said.includes('localChecksWaiver 要寫理由'), 'localChecksWaiver 沒寫理由 → 用法錯(exit 2)')
+  // 合回點的報告關端到端(真正本、--dry-run;work-process.md「每一包」第 6 點的強制點):沒寫 → 紅、報告漏編號 → 紅、寫了 → 綠、noReport 有理由 → 綠
+  {
+    const waived = { localChecksWaiver: 'selftest:只驗報告關', noReport: undefined }
+    writeFileSync(join(mdir, 'rep-bad.md'), ['# 規格核對', '| N1 | 閘頭少一句 | 記追蹤 |'].join('\n'))
+    writeFileSync(join(mdir, 'rep-ok.md'), ['# 規格核對', `| N1 | 閘頭少一句 | 記追蹤 → ${engOpen.id} evidenceAdd |`].join('\n'))
+    ar = await applyWith(waived)
+    expect(ar.code === 1 && ar.said.includes('syn:manifest 這一份沒寫 report'), `合回:manifest 沒寫 report 也沒寫 noReport → 紅並指名那份(localChecksWaiver 不略過這一關;實得 exit ${ar.code})`)
+    ar = await applyWith({ ...waived, report: 'rep-bad.md' })
+    expect(ar.code === 1 && ar.said.includes('syn 報告 rep-bad.md:2 標了「記追蹤」'), `合回:report 的「記追蹤」行沒寫草稿編號 → 紅並指名行號(實得 exit ${ar.code})`)
+    ar = await applyWith({ ...waived, report: ['rep-ok.md'] })
+    expect(ar.code === 0, `合回:report 的「記追蹤」行寫了草稿裡的 ${engOpen.id} → 綠(實得 exit ${ar.code}:${ar.said.split('\n').filter((l) => l.includes('✗')).join(' | ')})`)
+    ar = await applyWith({ ...waived, noReport: 'selftest:這一包沒有規格核對' })
+    expect(ar.code === 0 && ar.said.includes('不對報告 syn:selftest:這一包沒有規格核對'), `合回:noReport 寫了理由 → 綠並照印(實得 exit ${ar.code})`)
+    ar = await applyWith({ ...waived, noReport: '略' })
+    expect(ar.code === 2 && ar.said.includes('noReport 要寫理由'), 'noReport 沒寫理由 → 用法錯(exit 2)')
+    ar = await applyWith({ ...waived, noReport: 'selftest:兩個都寫', report: 'rep-ok.md' })
+    expect(ar.code === 2 && ar.said.includes('report 與 noReport 只能寫一個'), 'report 與 noReport 都寫 → 用法錯(exit 2)')
+    ar = await applyWith({ ...waived, report: 'rep-none.md' })
+    expect(ar.code === 2 && ar.said.includes('讀不到報告 rep-none.md'), '報告讀不到 → exit 2(沒讀到不是通過)')
+  }
   // runCheckDraft 端到端(真正本):缺收據 → 1;收據 head = 這個工作樹的 HEAD → 0
   const rootHead = git(ROOT, ['rev-parse', 'HEAD']).out.trim()
   // 工作樹有沒有接上 commit 前檢查由下一段在臨時 repo 兩面驗;這裡的端到端不看跑 selftest 的那份 checkout(CI 的 checkout 本來就沒設 hooksPath)
@@ -2005,7 +2070,7 @@ async function selftest() {
   const qref = (extra = '') => `selftest 協調者 session abcdef12${extra}`
   const quoteApply = async (sources, entry = {}) => {
     writeFileSync(join(mdir, 'q.json'), JSON.stringify(qd(sources)))
-    writeFileSync(join(mdir, 'qm.json'), JSON.stringify({ version, sessions: [{ session: 'ffffffff', quotesUnverified: 'selftest:這一段只驗原話登記' }], drafts: [{ pkg: 'qt', path: 'q.json', localChecksWaiver: 'selftest:只驗原話這一關', ...entry }] }))
+    writeFileSync(join(mdir, 'qm.json'), JSON.stringify({ version, sessions: [{ session: 'ffffffff', quotesUnverified: 'selftest:這一段只驗原話登記' }], drafts: [{ pkg: 'qt', path: 'q.json', localChecksWaiver: 'selftest:只驗原話這一關', noReport: 'selftest:只驗原話這一關', ...entry }] }))
     const said = []
     const code = await runApply({ repo: ROOT, manifestPath: join(mdir, 'qm.json'), dryRun: true, generate: false, verifiedAt: '0000000', transcriptRoots: [troot], out: (m) => said.push(m), err: (m) => said.push(m) })
     return { code, said: said.join('\n') }
@@ -2084,7 +2149,7 @@ async function selftest() {
   // user 說過的話沒進任何一項(BL-314 第 3 列;規格核對 2026-12-15 M1):manifest.sessions 指名的紀錄,逐則比對;沒登記也沒標非任務 → 紅並列全句
   const sessionApply = async (draft, sessions) => {
     writeFileSync(join(mdir, 's.json'), JSON.stringify(withAlign(draft)))
-    writeFileSync(join(mdir, 'sm.json'), JSON.stringify({ version, ...(sessions ? { sessions } : {}), drafts: [{ pkg: 'st', path: 's.json', localChecksWaiver: 'selftest:只驗 user 訊息有沒有判過' }] }))
+    writeFileSync(join(mdir, 'sm.json'), JSON.stringify({ version, ...(sessions ? { sessions } : {}), drafts: [{ pkg: 'st', path: 's.json', localChecksWaiver: 'selftest:只驗 user 訊息有沒有判過', noReport: 'selftest:只驗 user 訊息有沒有判過' }] }))
     const said = []
     const code = await runApply({ repo: ROOT, manifestPath: join(mdir, 'sm.json'), dryRun: true, generate: false, verifiedAt: '0000000', transcriptRoots: [troot], out: (m) => said.push(m), err: (m) => said.push(m) })
     return { code, said: said.join('\n') }
@@ -2323,7 +2388,7 @@ async function selftest() {
     // 端到端(真正本、--dry-run;改前 v20 證據檔的對照組:不同項 exit 1、指到 done / dropped exit 0)
     const applyPkgs = async (pkgs) => {
       pkgs.forEach((entry, i) => writeFileSync(join(mdir, `ga${i}.json`), JSON.stringify(entry.raw)))
-      writeFileSync(join(mdir, 'gam.json'), JSON.stringify({ version, sessions: [{ session: 'ffffffff', quotesUnverified: 'selftest:這一段只驗包 × 目標表' }], drafts: pkgs.map((entry, i) => ({ pkg: entry.pkg, path: `ga${i}.json`, localChecksWaiver: 'selftest:只驗包 × 目標表' })) }))
+      writeFileSync(join(mdir, 'gam.json'), JSON.stringify({ version, sessions: [{ session: 'ffffffff', quotesUnverified: 'selftest:這一段只驗包 × 目標表' }], drafts: pkgs.map((entry, i) => ({ pkg: entry.pkg, path: `ga${i}.json`, localChecksWaiver: 'selftest:只驗包 × 目標表', noReport: 'selftest:只驗包 × 目標表' })) }))
       const said = []
       const code = await runApply({ repo: ROOT, manifestPath: join(mdir, 'gam.json'), dryRun: true, generate: false, verifiedAt: '0000000', transcriptRoots: [], out: (m) => said.push(m), err: (m) => said.push(m) })
       return { code, said: said.join('\n') }
