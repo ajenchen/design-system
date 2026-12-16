@@ -1,4 +1,4 @@
-// @principles-rationale: 單一 `UsageGuidance`(何時用 / 何時不用 / 和相近元件怎麼選)。WidthContainer 只有一個決策維度
+// @principles-rationale:(依據 width-container.spec.md)單一 `UsageGuidance`(何時用 / 何時不用 / 和相近元件怎麼選)。WidthContainer 只有一個決策維度
 // (這塊內容要不要最大寬、掛在哪一層),寬窄的版面關係住設計規格頁「寬窄對照」,不另開原則 story。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'

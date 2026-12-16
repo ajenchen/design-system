@@ -1,4 +1,4 @@
-// @anatomy-rationale:
+// @anatomy-rationale:(依據 width-container.spec.md)
 //   ColorMatrix N/A — WidthContainer 本身不畫任何東西(沒有底色、邊框),沒有 color token。
 //   SizeMatrix N/A — 唯一的尺寸是使用端給的 maxWidth 數字,loose 跟密度走;不是元件檔位。
 //     版面關係由元件特有的 WidthStates(寬於 / 等於 / 窄於門檻 + 沒有最大寬)涵蓋。
