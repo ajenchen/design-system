@@ -3635,6 +3635,13 @@
       "replacement": "animate-out",
       "change": "0.1.0-beta.163 BL-481 浮層出場交給合成器",
       "reason": "BL-481(a1ed7755 起,a451b14f 改以 @utility 宣告):進出場改播 DS 自己的 `animate-overlay-exit`(tokens/motion/motion.css),不再播 tw-animate-css 的 `animate-out`。兩份 keyframe 讀同一組 --tw-enter-* / --tw-exit-* 變數、時長與曲線逐字相同,只少一行值為 0 的 filter: blur(…);overlay-motion.ts ENTER_EXIT 與 agent-panel.tsx / _board-toolbar.tsx 手寫的進場 class 同步換名(motion.spec.md「開合動畫」)。截圖時動畫已播完,靜止畫面不變。實量:PR 195 第一輪 CI(e2739488,第 0 / 1 / 4 片)沒宣告卻有變 34 則,逐元素全部幾何 0 / style 0 / 像素 0、只有 class;下載的比對檔(第 1 片 changed.json / result.jsonl)每一筆 class 差都落在這個名字(AI 面板送出 / 停止鈕的 className 結尾、浮層 Popover / Dialog / Sheet 的 ENTER_EXIT)"
+    },
+    {
+      "attr": "class",
+      "pattern": "^inline-flex items-start min-w-0 align-top$",
+      "replacement": "inline-flex items-start min-w-0",
+      "change": "0.1.0-beta.168 BL-598 頭像疊放進文字行時靠行頂",
+      "reason": "MultiPersonDisplay 根元素加 align-top(person-display.tsx):放進一段文字的行框裡時不再以盒底坐在字的基線上、多出字母下伸那一截(DescriptionList 工單詳情「關注者」列原本比純文字列高 6.5px)。表格儲存格裡它的父層是 flex,vertical-align 不起作用,靜止畫面不變;比 class 前把候選的新寫法換回基準的寫法(正規式頭尾錨定,只換這個元件根元素的整串 class)。"
     }
   ]
 }

@@ -174,6 +174,8 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 | open + inline-search、**已選**(length≥2)| **avatar stack + 圓形 +N + input cursor 在 +N 的右側**(空的搜尋框只佔一個插入點寬,stack 跟 +N 不動;打的字放不下時頭像收進 +N 讓出打字的位置 —— 頭像數公式先扣搜尋框的量尺寬,`../Combobox/combobox.spec.md`「欄位內搜尋框的寬度」,2026-09-30;cursor 接在 +N 後;empty search 不顯 placeholder,純 cursor。Combobox 欄位內搜尋框恆為 Tag 區最後一格,見 `../Combobox/combobox.spec.md`「邊界案例」Empty)|
 | open + panel-search、已選 | avatar stack + 圓形 +N(searchbox 在 panel 內,trigger 視覺不變)|
 
+`MultiPersonDisplay`(頭像疊)放在 PeoplePicker 以外、直接放進一段文字的行框裡時(例:水平 DescriptionList 的值),整個頭像疊靠行頂、佔滿第一行、不撐高那一行(`person-display.tsx` 根元素 `align-top`;規則與修前實量見 `../DescriptionList/description-list.spec.md`「標籤與值的對齊」做法第 2 點)。
+
 #### E. 共享 SSOT(單人 ↔ 多人 length=1 必對齊)
 
 | 共享項 | SSOT owner |
