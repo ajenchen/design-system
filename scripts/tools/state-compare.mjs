@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * (WIP 2026-12-16:work-process.md 那一句與 merge-point --check-draft 的缺收據判定還沒寫;寫好後這裡改成 @implements 引那一句)
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「`scripts/tools/state-compare.mjs` 在起點與修後兩份建置上各拍一次(靜止 / 滑過 / 點擊或進編輯 / 鍵盤焦點 × 淺深色,逐像素 + 讀屏樹 + 焦點落點),每處差異寫原因」 sha:4bf51300b546
  * @gate-contract
  *   保證: 同一套動作在「起點」與「修後」兩份 Storybook 建置上各做一次(靜止 / 逐格滑過 / 逐格點擊或進編輯後 Esc / 從頁首按 Tab 的焦點落點;
  *         淺色與深色),每一格記整頁截圖、讀屏樹(Playwright ariaSnapshot)與焦點落點;--diff 逐格比三種(逐像素 / 讀屏樹文字 / 焦點落點),
@@ -87,6 +87,9 @@ export function receiptProblems(receipt) {
     if (receipt[side]?.dirty?.length) problems.push(`${side === 'base' ? '起點' : '修後'}建置時工作樹有未提交的改動(${receipt[side].dirty.slice(0, 3).join('、')})—— 拍的不是任何一個 commit`)
   }
   for (const t of ['light', 'dark']) if (!(receipt.themes ?? []).includes(t)) problems.push(`沒拍${t === 'light' ? '淺色' : '深色'}`)
+  const stories = receipt.stories ?? []
+  if (!stories.length) problems.push('收據沒有任何範例')
+  else if (stories.some((id) => !receipt.storyFiles?.[id])) problems.push('收據沒記每則範例出自哪一支 story 檔(storyFiles;舊版工具拍的 —— 重拍)')
   for (const k of STATE_KINDS) if (!(receipt.counts?.byKind?.[k] > 0)) problems.push(`沒有任何「${k}」格(靜止 / 滑過 / 點擊 / 鍵盤焦點四種都要)`)
   if (receipt.unexplained) problems.push(`${receipt.unexplained} 處差異沒寫原因(--explain;例:${receipt.diffs.filter((d) => !d.reason).slice(0, 3).map((d) => `${d.key} ${d.detail}`).join(';')})`)
   if (receipt.missing?.length) problems.push(`${receipt.missing.length} 格兩邊沒有都拍到(例:${receipt.missing.slice(0, 3).map((m) => `${m.key} ${m.why}`).join(';')})—— 拍不到不是相同`)
@@ -101,7 +104,10 @@ export async function shoot({ storybook, out, filter = [], themes = ['light', 'd
   const { startA11yStaticServer } = await import('../lib/a11y-static-server.mjs')
   mkdirSync(out, { recursive: true })
   const idx = JSON.parse(readFileSync(join(storybook, 'index.json'), 'utf8')).entries
-  const stories = Object.values(idx).filter((e) => e.type === 'story' && (!filter.length || filter.some((f) => e.id.includes(f)))).map((e) => e.id).sort()
+  const picked = Object.values(idx).filter((e) => e.type === 'story' && (!filter.length || filter.some((f) => e.id.includes(f))))
+  const stories = picked.map((e) => e.id).sort()
+  // 每則範例出自哪一支 story 檔(merge-point --check-draft 用它判收據有沒有涵蓋改到的元件資料夾)
+  const storyFiles = Object.fromEntries(picked.map((e) => [e.id, String(e.importPath ?? '').replace(/^\.\//, '')]))
   let info = {}
   try { info = JSON.parse(readFileSync(join(storybook, 'build-info.json'), 'utf8')) } catch {}
   const server = await startA11yStaticServer({ rootDirectory: storybook, defaultFile: 'iframe.html' })
@@ -168,7 +174,7 @@ export async function shoot({ storybook, out, filter = [], themes = ['light', 'd
     }
     log(`  ${id}(${themes.join('/')})`)
   }
-  writeFileSync(join(out, 'states.json'), JSON.stringify({ storybook: resolve(storybook), commit: info.commit ?? null, dirty: info.dirty ?? [], themes, stories, states }, null, 1))
+  writeFileSync(join(out, 'states.json'), JSON.stringify({ storybook: resolve(storybook), commit: info.commit ?? null, dirty: info.dirty ?? [], themes, stories, storyFiles, states }, null, 1))
   await browser.close()
   await server.stop?.()
   return { stories: stories.length, shots: Object.keys(states).length }
@@ -191,11 +197,12 @@ export function diffDirs({ base, head, explain = {} }) {
   const b = JSON.parse(readFileSync(join(head, 'states.json'), 'utf8'))
   const res = compareShoots(a.states, b.states, { pixelDiff: pngPixelDiff(base, head), explain })
   const themes = a.themes.filter((t) => b.themes.includes(t))
+  const stories = a.stories.filter((s) => b.stories.includes(s))
   return {
     tool: RECEIPT_TOOL, version: RECEIPT_VERSION,
     base: { shoot: resolve(base), storybook: a.storybook, commit: a.commit, dirty: a.dirty },
     head: { shoot: resolve(head), storybook: b.storybook, commit: b.commit, dirty: b.dirty },
-    themes, stories: a.stories.filter((s) => b.stories.includes(s)), ...res,
+    themes, stories, storyFiles: Object.fromEntries(stories.map((s) => [s, b.storyFiles?.[s] ?? a.storyFiles?.[s] ?? ''])), ...res,
   }
 }
 
@@ -225,17 +232,18 @@ async function selftest() {
   expect(r.diffs.length === 1 && /aria$/.test(r.diffs[0].key) && /存檔.*儲存/.test(r.diffs[0].detail), '讀屏樹改一個字 → 報讀屏樹、指出那一行')
   r = compareShoots(st(), st({ 's|light|tab-1': { shot: 'd', aria: 'x', focus: 'body' } }), { pixelDiff: same })
   expect(r.diffs.length === 1 && /focus$/.test(r.diffs[0].key), '焦點落點不同 → 報焦點')
-  r = compareShoots(st(), st({ 's|light|tab-1': { shot: 'd', aria: 'x', focus: 'body' } }), { pixelDiff: same, explain: { 's|light|tab*': '預期:停點順序改了(BL-000)' } })
+  r = compareShoots(st(), st({ 's|light|tab-1': { shot: 'd', aria: 'x', focus: 'body' } }), { pixelDiff: same, explain: { 's|light|tab*': '預期:停點順序改了(合成說明)' } })
   expect(r.unexplained === 0 && r.diffs[0].reason, '前綴說明涵蓋 → 0 處沒寫原因')
   const lack = st(); delete lack['s|light|tab-1']
   r = compareShoots(st(), lack, { pixelDiff: same })
   expect(r.missing.length === 1 && r.counts.shots === 3, '修後少一格 → missing,不算相同')
-  const rc = (over = {}) => ({ tool: RECEIPT_TOOL, version: RECEIPT_VERSION, base: { commit: 'a'.repeat(40), dirty: [] }, head: { commit: 'b'.repeat(40), dirty: [] }, themes: ['light', 'dark'], counts: { byKind: { static: 1, hover: 1, click: 1, tab: 1 } }, diffs: [], missing: [], unexplained: 0, ...over })
+  const rc = (over = {}) => ({ tool: RECEIPT_TOOL, version: RECEIPT_VERSION, base: { commit: 'a'.repeat(40), dirty: [] }, head: { commit: 'b'.repeat(40), dirty: [] }, themes: ['light', 'dark'], stories: ['s'], storyFiles: { s: 'packages/design-system/src/components/S/s.stories.tsx' }, counts: { byKind: { static: 1, hover: 1, click: 1, tab: 1 } }, diffs: [], missing: [], unexplained: 0, ...over })
   expect(receiptProblems(rc()).length === 0, '合格收據 → 0 問題')
   expect(receiptProblems(rc({ themes: ['light'] })).some((p) => p.includes('深色')), '只拍淺色 → 紅')
   expect(receiptProblems(rc({ counts: { byKind: { static: 1, hover: 0, click: 1, tab: 1 } } })).some((p) => p.includes('hover')), '沒有滑過格 → 紅')
   expect(receiptProblems(rc({ unexplained: 1, diffs: [{ key: 'k', detail: 'd', reason: null }] })).some((p) => p.includes('沒寫原因')), '有沒寫原因的差異 → 紅')
   expect(receiptProblems(rc({ head: { commit: 'b'.repeat(40), dirty: ['x.tsx'] } })).some((p) => p.includes('未提交')), '修後建置 dirty → 紅')
+  expect(receiptProblems(rc({ storyFiles: {} })).some((p) => p.includes('storyFiles')), '沒記範例出自哪一支 story 檔 → 紅')
   // (2) 瀏覽器:同一份建置拍兩次 + 注入三種改動
   const sb = arg('storybook', '')
   if (!sb) { console.log('  ⚠ 沒給 --storybook:瀏覽器那一半沒量到(不是通過)') }

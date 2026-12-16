@@ -519,6 +519,12 @@
       "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v20 (merge-point package x goal table: several packages pointing one goal at different items is only flagged, not blocked; one gap opened twice stays blocked by the per-package family check; rows judged partial / violated must point at an open item): the 0.1.0-beta.167 merge-point dry-run where the old rule blocked 8 goals and every pair checked was a different gap (8/8 false blocks, a proxy of goal for gap), the v19 NASA 6.2 citation that only supports pointing each row at an item, the before/after control cases for scripts/gates/static/merge-point.mjs, and the A6 opening-load cap. Reference only; the rule lives in work-process.md."
     },
     {
+      "path": "governance/planning/2026-12-16-work-process-evidence-v21.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v21 (a package that changes preview-visible component source attaches a per-state comparison receipt from scripts/tools/state-compare.mjs — static / hover / click or edit / keyboard focus x light and dark, pixel + accessibility tree + focus target — and scripts/gates/static/merge-point.mjs --check-draft is red when it is missing or has unexplained differences): the 0.1.0-beta.163 cases where every existing gate was green but the per-state comparison found the B-10 / B-11 focus defects, the BL-481 tooltip regression, the local cost readings, and the two-sided control cases. Reference only; the rule lives in work-process.md."
+    },
+    {
       "path": "governance/planning/2026-12-16-semver-advisory-evidence.md",
       "status": "reference",
       "executable": false,

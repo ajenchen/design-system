@@ -2686,7 +2686,7 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
-  "sha": "4d65f8e43b2e",
+  "sha": "4bf51300b546",
   "quote": "**非必修發現**以合回草稿交件",
   "reason": "AI 仍要做:實作者 / 審查者交件時把非必修發現寫進合回草稿(newItems / backlog)。merge-point --check-draft 只驗草稿裡寫了的項目(形狀、valueGate),看不到報告裡哪條發現沒進草稿;報告標「記追蹤」的那幾條由 --report 逐行對(merge-point.mjs 另有宣告)"
  },
@@ -2788,7 +2788,7 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#版本紀錄",
-  "sha": "13dc40fc8f13",
+  "sha": "4d1da27819d1",
   "rest": true,
   "reason": "版本紀錄每列是改版紀錄(版本 / 日期 / 改了什麼 / 證據檔),不是要求;形式由 work-process-ssot-invariant.mjs W1 量(檔頭版本 = 最後一列、各欄不空、證據欄指到存在的 governance/planning 檔)"
  },
@@ -2857,21 +2857,33 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
-  "sha": "4d65f8e43b2e",
+  "sha": "4bf51300b546",
   "quote": "各欄怎麼填只寫在 `scripts/schemas/shared-drafts.schema.json`",
   "reason": "指向句:三欄怎麼填的住處。scripts/gates/static/merge-point.mjs --check-draft 照這份 schema 驗形狀、另以 draftAlignmentProblems 判內容(另有宣告);「只寫在」這個住處限制本身沒有閘量,句子沒有另外可判的條件"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
-  "sha": "4d65f8e43b2e",
+  "sha": "4bf51300b546",
   "quote": "規格逐項判「做到 / 漏做 / 做錯 / 做多」,每項附 檔:行;基準同第 1 點,user 類的報告第一張表 = 逐句覆蓋表逐列判定",
   "reason": "AI 仍要做:規格核對者在核對報告逐項判定、附 檔:行,user 類的報告第一張表照逐句覆蓋表逐列判。沒有閘讀核對報告;判定寫回正本後,已結 user 項每列要有 review「做到」由 scripts/generators/backlog.mjs 量(同一句後半另有宣告)"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
-  "sha": "4d65f8e43b2e",
+  "sha": "4bf51300b546",
   "quote": "同時逐列判草稿的 `goalAlignment` / `consumerImpact` / `basis`(同意 / 不同意 + 檔:行)",
   "reason": "AI 仍要做:規格核對者在核對報告逐列寫同意 / 不同意與 檔:行。scripts/gates/static/merge-point.mjs 只驗實作者交的三欄本身(形狀、錨點、該寫的列),草稿與合回紀錄都沒有核對者判定的欄位,沒有閘量"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
+  "sha": "4bf51300b546",
+  "quote": "有逐狀態對照收據的,逐處差異判原因跟規格對不對得上,對不上 = 做錯",
+  "reason": "AI 仍要做:規格核對者讀收據的差異清單(state-compare.mjs --diff 印的每一處與原因),逐處對規格判原因成不成立,寫進核對報告。scripts/gates/static/merge-point.mjs 的 stateCompareProblems 只驗每處差異有寫原因(另有宣告),原因對不對得上規格要讀規格判,沒有閘量"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
+  "sha": "4bf51300b546",
+  "quote": "不另建流程工具(`scripts/gates/static/ci-steps-for-changes.mjs`、`scripts/gates/static/merge-point.mjs`、`scripts/tools/state-compare.mjs` 除外)、不另加審查輪數",
+  "reason": "AI 仍要做:協調者與實作者不在交接夾或暫存區另寫流程工具、不另加審查輪數(派工與交件時照做)。哪一支程式算「流程工具」要人判,審查輪數寫在派工單與報告裡,沒有閘量;例外的三支都在 repo、由各自的 --selftest 守"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
