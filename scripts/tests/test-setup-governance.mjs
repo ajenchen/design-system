@@ -51,8 +51,10 @@ import {
 import {
   compareGovernedVersions,
   evaluateVerifiedHighVulnerabilityAudit,
+  judgeSemverAdvisory,
   judgeTarAdvisory,
   metavulnerabilityRangeCovers,
+  SEMVER_ADVISORY_DISPOSITIONS,
   TAR_ADVISORY_DISPOSITIONS,
   TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS,
   tarAdvisoryDispositionsFor,
@@ -1210,15 +1212,18 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
   // accepted-risk 那幾則在正式常數裡 user 原話是空的(待 user 決定)。夾具的預設 = 暫填測試原話、到期日相對「現在」+7 天(不寫死日期);
   // 正式常數本身另有一格證明「現在照實擋在待 user 決定」。
   const dayOffset = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
-  const decidedDispositions = (overrides = {}) => TAR_ADVISORY_DISPOSITIONS.map((entry) => (entry.disposition === 'accepted-risk'
+  const decidedDispositions = (overrides = {}, rows = TAR_ADVISORY_DISPOSITIONS) => rows.map((entry) => (entry.disposition === 'accepted-risk'
     ? { ...entry, userQuote: 'fixture: user quote placeholder (test only)', expiresOn: dayOffset(7), ...overrides }
     : entry))
+  // semver(2026-12-16)同一種暫填:正式常數 SEMVER_ADVISORY_DISPOSITIONS 的 user 原話空著(待 user 決定),夾具預設暫填、到期 +7 天。
+  const decidedSemverDispositions = (overrides = {}) => decidedDispositions(overrides, SEMVER_ADVISORY_DISPOSITIONS)
   const evaluate = (value = report, options = {}) => evaluateVerifiedHighVulnerabilityAudit({
     stdout: typeof value === 'string' ? value : JSON.stringify(value),
     exitStatus: options.exitStatus ?? 1,
     npmRuntime: options.npmRuntime ?? npmRuntime,
     installedOverlayReceipt: options.installedOverlayReceipt ?? installedOverlayReceipt,
     tarAdvisoryDispositions: options.tarAdvisoryDispositions ?? decidedDispositions(),
+    semverAdvisoryDispositions: options.semverAdvisoryDispositions ?? decidedSemverDispositions(),
     ...(options.tarHistoricalAdvisoryDispositions ? { tarHistoricalAdvisoryDispositions: options.tarHistoricalAdvisoryDispositions } : {}),
     ...(options.now ? { now: options.now } : {}),
   })
@@ -1710,6 +1715,86 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     }
     assert.throws(() => evaluate(lockedOverlayTarWith25mm(false, (v) => { v.npm.severity = 'moderate'; v.npm.via = npmVia.filter((entry) => entry !== 'tar') })),
       /npm metavulnerability differs/, '報告裡有 25mm 的 tar、npm 卻是 (C) = 自相矛盾,必紅((C) 條件不放寬)')
+
+    // 2026-12-16 semver(GHSA-rfgr-cjwv-66j6;DS PR #199 run 49678596793 的 19 個 job 停在 npm 那筆):以治理版 npm 11.19.0、全新可寫快取、正式 argv
+    // (`audit --audit-level=high --json --package-lock-only --registry=https://registry.npmjs.org/`)對 2cdac9d0 鎖檔實跑的真實形狀(25 筆;
+    // governance/planning/2026-12-16-semver-advisory-evidence.md「CI 形狀」):上面 12-05 那份 + semver 那筆、npm 的 via 多 semver,
+    // 沒有 http-cache-semantics(上游已不供應那一筆)。semver 那筆與 npm 的 via 逐字取自那份報告。
+    const semverAdvisory = { source: 1253088, name: 'semver', dependency: 'semver', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-rfgr-cjwv-66j6', severity: 'moderate', cwe: ['CWE-400', 'CWE-770'], cvss: { score: 6.2, vectorString: 'CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H' }, range: '>=7.0.0 <7.8.6' }
+    const npmViaDec16 = ['@npmcli/arborist', '@npmcli/config', '@npmcli/map-workspaces', '@npmcli/metavuln-calculator', '@sigstore/tuf', 'glob',
+      'libnpmdiff', 'libnpmexec', 'libnpmfund', 'libnpmpack', 'libnpmpublish', 'minimatch', 'pacote', 'semver', 'tar']
+    const dec16 = mutate((v) => {
+      delete v['http-cache-semantics']
+      v.semver = {
+        name: 'semver', severity: 'moderate', isDirect: false, via: [structuredClone(semverAdvisory)], effects: ['npm'], range: '7.0.0 - 7.8.5',
+        nodes: ['node_modules/npm/node_modules/semver'], fixAvailable: { name: 'npm', version: '11.21.3', isSemVerMajor: false },
+      }
+      v.npm.via = [...npmViaDec16]
+    })
+    const semverMutate = (fn) => { const value = structuredClone(dec16); fn(value.vulnerabilities); return recount(value) }
+    assert.deepEqual(dec16.metadata.vulnerabilities, { info: 0, low: 0, moderate: 20, high: 5, critical: 0, total: 25 }, '夾具筆數 = 12-16 實跑報告的 20 moderate / 5 high')
+    const dec16Names = evaluate(dec16).remediatedFindings
+    assert.ok(dec16Names.includes('semver') && dec16Names.includes('npm') && dec16Names.length === 25, '12-16 真實形狀(user 原話暫填)必須放行')
+    // 正式常數:user 原話空著 → 照設計擋在待 user 決定;協調者回填原話之後,同一格改驗「到期日當天放行、隔天擋」(由常數自己推,不寫死)。
+    for (const entry of SEMVER_ADVISORY_DISPOSITIONS) {
+      assert.ok(['exposure-0', 'accepted-risk'].includes(entry.disposition) && entry.evidence && entry.mechanism, `${entry.url} semver 白名單列欄位不全`)
+      if (entry.disposition !== 'accepted-risk') continue
+      assert.match(entry.expiresOn, /^\d{4}-\d{2}-\d{2}$/, `${entry.url} accepted-risk 必須有到期日`)
+      if (!entry.userQuote.trim()) {
+        assert.throws(() => evaluate(dec16, { semverAdvisoryDispositions: SEMVER_ADVISORY_DISPOSITIONS }),
+          new RegExp(`npm audit semver finding has advisories that are not verified:awaiting-user-decision:${entry.url.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}`), '正式常數 user 原話空著必擋在待 user 決定(AI 不得代填)')
+      } else {
+        assert.ok(entry.quoteSource, `${entry.url} accepted-risk 有原話就要有出處`)
+        assert.ok(evaluate(dec16, { semverAdvisoryDispositions: SEMVER_ADVISORY_DISPOSITIONS, now: new Date(`${entry.expiresOn}T23:00:00Z`) }).remediatedFindings.includes('semver'), '正式常數到期日當天必須放行')
+        assert.throws(() => evaluate(dec16, { semverAdvisoryDispositions: SEMVER_ADVISORY_DISPOSITIONS, now: new Date(new Date(`${entry.expiresOn}T00:00:00Z`).getTime() + 86_400_000 + 1_000) }), /accepted-risk-expired:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6/, '正式常數過期隔天必擋')
+      }
+    }
+    // accepted-risk 兩面:原話空白擋、暫填原話放行、到期(昨天)擋、到期日當天放行
+    assert.throws(() => evaluate(dec16, { semverAdvisoryDispositions: decidedSemverDispositions({ userQuote: ' ' }) }), /awaiting-user-decision:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6/, 'semver accepted-risk 原話空白必擋')
+    assert.throws(() => evaluate(dec16, { semverAdvisoryDispositions: decidedSemverDispositions({ expiresOn: dayOffset(-1) }) }), /accepted-risk-expired:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6\(expiresOn=/, 'semver accepted-risk 到期必擋')
+    assert.ok(evaluate(dec16, { semverAdvisoryDispositions: decidedSemverDispositions({ expiresOn: dayOffset(0) }) }).remediatedFindings.includes('semver'), 'semver 到期日當天仍放行')
+    // 拿掉 semver 那一列 → 擋並指名(對照組:這一列是放行的唯一理由)
+    assert.throws(() => evaluate(dec16, { semverAdvisoryDispositions: [] }), (error) => error.message.includes('npm audit semver finding has advisories that are not verified:not-in-allowlist:https://github.com/advisories/GHSA-rfgr-cjwv-66j6(moderate >=7.0.0 <7.8.6)'), '拿掉 semver 那列必擋並指名')
+    // 嚴重度改 high:通報本身(與白名單不符 → drifted)/ 只有發現那層(與通報不符)
+    assert.throws(() => evaluate(semverMutate((v) => { v.semver.via[0].severity = 'high'; v.semver.severity = 'high' })), /drifted:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6\(source=1253088 severity=high\)/, 'semver 通報嚴重度改 high 必擋')
+    assert.throws(() => evaluate(semverMutate((v) => { v.semver.severity = 'high' })), /npm audit semver finding severity differs from its advisories/, 'semver 發現嚴重度與通報不符必擋')
+    assert.throws(() => evaluate(semverMutate((v) => { v.semver.via[0].source = 1259997 })), /drifted:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6\(source=1259997/, 'semver 通報換號必擋')
+    assert.throws(() => evaluate(semverMutate((v) => { v.semver.via.push({ ...semverAdvisory, source: 1259996, url: 'https://github.com/advisories/GHSA-wwww-wwww-wwww' }) })), /not-in-allowlist:https:\/\/github\.com\/advisories\/GHSA-wwww-wwww-wwww/, 'semver 多一則沒見過的通報必擋')
+    // 根樹的 semver 帶這則 = 專案自己的相依受影響,只能真升版
+    const semverNotOnNode = /npm audit semver finding is not on the npm-bundled semver node\(/
+    assert.throws(() => evaluate(semverMutate((v) => { v.semver.nodes = ['node_modules/npm/node_modules/semver', 'node_modules/semver'] })), semverNotOnNode, '根樹 node_modules/semver 帶這則必擋')
+    assert.throws(() => evaluate(semverMutate((v) => { v.semver.nodes = ['node_modules/semver']; v.semver.effects = [] })), semverNotOnNode, '只有根樹 node_modules/semver 也必擋')
+    assert.throws(() => evaluate(semverMutate((v) => { v.semver.isDirect = true })), semverNotOnNode, 'semver isDirect 改必擋')
+    assert.throws(() => evaluate(semverMutate((v) => { v.semver.effects = ['npm', 'eslint'] })), semverNotOnNode, 'semver 影響範圍離開 npm 內建樹必擋')
+    assert.throws(() => evaluate(semverMutate((v) => { v.semver.range = '' })), semverNotOnNode, 'semver 發現 range 空字串(npm 沒拿到 packument)必擋')
+    // via 是字串(間接)/ 套件名不是 semver
+    assert.throws(() => evaluate(semverMutate((v) => { v.semver.via.push('minimatch') })), /indirect-via:minimatch/, 'semver 的 via 出現字串必擋')
+    assert.throws(() => evaluate(semverMutate((v) => { v.semver.via[0].name = 'semver-fork' })), /malformed:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6/, 'semver via 的套件名不是 semver 必擋')
+    assert.equal(judgeSemverAdvisory(semverAdvisory, { today: dayOffset(0), dispositions: decidedSemverDispositions() }), null, '純函式:暫填原話的 semver 列放行')
+    // npm 那筆:via 少 semver(報告裡有 semver 那筆)/ 多一條 / 12-15 之前的 14 個名字但報告有 semver → 紅
+    assert.throws(() => evaluate(semverMutate((v) => { v.npm.via = v.npm.via.filter((entry) => entry !== 'semver') })), /npm metavulnerability differs/, 'npm via 少 semver(報告有 semver 那筆)必紅')
+    assert.throws(() => evaluate(semverMutate((v) => { v.npm.via = [...v.npm.via, 'ssri'] })), /npm metavulnerability differs/, 'npm via 多一條必紅')
+    // 報告沒有 semver 那筆(上游 12-15T21:16Z 之前 / 換成內建 semver ≥ 7.8.6 的 npm 之後):14 個名字照舊放行、via 帶 semver 必紅
+    assert.ok(evaluate(semverMutate((v) => { delete v.semver; v.npm.via = v.npm.via.filter((entry) => entry !== 'semver') })).remediatedFindings.includes('npm'), '報告沒有 semver 那筆:14 個名字放行')
+    assert.throws(() => evaluate(semverMutate((v) => { delete v.semver })), /npm metavulnerability differs/, '報告沒有 semver 那筆、npm via 卻有 semver 必紅')
+    // range:CI 的 closed 安裝回 `*`(放行,上面那格);本機快取不可寫時 npm 拿不到 packument,每一筆的 range 都是空字串 → 量具失效,照舊擋
+    assert.throws(() => evaluate(semverMutate((v) => { v.npm.range = '' })), /npm audit range must be a non-empty string/, 'npm 那筆 range 空字串(本機快取不可寫的形狀)必擋')
+    // 快取不可寫時 npm 把每個相依 semver 的內建套件都算成受影響(via 32 個名字,協調者 12-16 報告與本機複現同形狀):npm via 那 18 個多出的名字必紅
+    const unwritableCacheExtra = ['@npmcli/fs', '@npmcli/package-json', '@npmcli/run-script', 'cacache', 'init-package-json', 'libnpmaccess', 'libnpmorg',
+      'libnpmsearch', 'libnpmteam', 'libnpmversion', 'make-fetch-happen', 'node-gyp', 'npm-install-checks', 'npm-package-arg', 'npm-pick-manifest',
+      'npm-profile', 'npm-registry-fetch']
+    assert.equal(new Set([...npmViaDec16, ...unwritableCacheExtra]).size, 32, '快取不可寫形狀的 npm via 是 32 個名字')
+    assert.throws(() => evaluate(semverMutate((v) => { v.npm.via = [...v.npm.via, ...unwritableCacheExtra] })), /npm metavulnerability differs/, '快取不可寫的 32 個名字 via 必紅')
+    assert.throws(() => evaluate(semverMutate((v) => {
+      v['@npmcli/fs'] = { name: '@npmcli/fs', severity: 'moderate', isDirect: false, via: ['semver'], effects: ['@npmcli/arborist', 'cacache', 'npm'], range: '', nodes: ['node_modules/npm/node_modules/@npmcli/fs'] }
+    })), /unremediated high\/moderate finding:@npmcli\/fs\(/, '快取不可寫才會出現的內建套件(@npmcli/fs 經 semver)必紅')
+    // 形狀 (C)(鎖檔記修好的 tar)+ semver:via = (B) 拿掉 tar,仍含 semver
+    const lockedFixedTarWithSemver = lockedFixedTar(false, (v) => {
+      v.semver = structuredClone(dec16.vulnerabilities.semver)
+      v.npm.via = npmViaDec16.filter((entry) => entry !== 'tar')
+    })
+    assert.ok(evaluate(lockedFixedTarWithSemver).remediatedFindings.includes('semver'), '形狀 (C) + semver 必須放行')
+    assert.throws(() => evaluate(lockedFixedTar(false, (v) => { v.semver = structuredClone(dec16.vulnerabilities.semver) })), /npm metavulnerability differs/, '形狀 (C) 報告有 semver、via 卻沒有必紅')
   }
   // 2026-10-06 對照組(M32):http-cache-semantics / postcss-selector-parser 的認列是 exact shape,不是名字白名單。
   // (a) 認列之前的判定 = 這兩筆一律是未處理 finding:把 evaluator 換回「沒有這兩段」等價於把它們改名 —— 必紅且指名。
