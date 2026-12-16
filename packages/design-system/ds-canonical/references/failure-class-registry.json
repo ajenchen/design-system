@@ -2619,6 +2619,12 @@
    "reason": "引文以外是回傳 JSX 時的三種自組做法(使用端選)與 internal 匯入的說明;回傳 JSX 不替它截斷是「bypass」那一節的行為,由同一支閘的 I60 一併量"
   },
   {
+   "ref": "packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設",
+   "sha": "f7185d80b96f",
+   "quote": "內距請放在內容上、不放在 ScrollArea 本身:本身有內距時框圖層畫在外框內緣,與 Viewport 的框分成兩圈",
+   "reason": "寫給使用端的用法建議(內距放哪)。框畫不畫得出來由 scroll-area-tab-stop-invariant (C) 量;使用端把內距放在 ScrollArea 本身時只是多一圈,沒有閘擋(2026-12-16 BL-510 判;DS 內唯一這樣寫的反例範例已改成內距放在內容上)"
+  },
+  {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
    "sha": "9205035fc51c",
    "quote": "聚焦後方向鍵 / PageUp/Down / Home/End / 空白鍵捲動表身、不改選取,步距同瀏覽器原生的量級(2026-12-14 起停點不是捲動盒本身,這幾個鍵由元件代為捲動盒,← / → 經 `applyScrollX`,見「三、三區域架構」Body viewport「鍵盤」)。",

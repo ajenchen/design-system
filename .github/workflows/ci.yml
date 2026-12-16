@@ -2578,6 +2578,7 @@ jobs:
         run: |
           # ScrollArea 捲動區只有放不下時才是 Tab 停點(BL-042;scroll-area.spec.md「鍵盤捲動」):對話框 / 側邊面板 / AgentPanel 新對話 / FileViewer
           # 不支援的檔案在一般尺寸不多一站、長內容對話框主體仍是停點;--selftest 判定表(修前形狀必紅)。
+          # 2026-12-16(BL-510)同一支加(C):捲動區(ScrollArea、AppShell 主內容區)鍵盤聚焦後焦點框四邊每一點都畫在畫面上(lib/ring-edge-probe.mjs 洋紅逐點量)。
           npm run test:scroll-area-tab-stop
           # InlineEdit 傳了 renderRead 時空值照樣顯示 placeholder(BL-105;inline-edit.spec.md「空值」);--selftest 判定表(修前形狀必紅)
           npm run test:inline-edit-empty-delegated
