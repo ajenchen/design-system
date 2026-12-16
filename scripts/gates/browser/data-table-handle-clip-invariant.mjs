@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**捲動即藏、真實移動才顯**:任何捲動(body、釘選面板、頁面、resize)一發生,正在畫的把手(hover 中或淡出中)**立即**隱藏」 sha:9ab60f7a0c34
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「24px 把手置中於列中心,上下任一邊超出可視帶就不顯示(部分露出的列沒有把手,捲進一點就有);把手永遠不出現在 body 可視帶之外。」 sha:9ab60f7a0c34
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**捲動即藏、真實移動才顯**:任何捲動(body、釘選面板、頁面、resize)一發生,正在畫的把手(hover 中或淡出中)**立即**隱藏」 sha:c81c98b87f41
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「24px 把手置中於列中心,上下任一邊超出可視帶就不顯示(部分露出的列沒有把手,捲進一點就有);把手永遠不出現在 body 可視帶之外。」 sha:c81c98b87f41
  * @implements-reviewed 2026-12-11: Row drag 段這版(BL-296)在「樹狀搬移」(b) 補了「而且只念最新一趟」與 T12 / T15 閘清單;本閘量的是捲動即藏與把手可視帶,兩句沒變,判定不用改
+ * @implements-reviewed 2026-12-14: BL-011 結構照 37.0.0,Row drag 段把「可視帶」改成「表身捲動盒的 client box 扣掉盒裡黏頂的表頭」(把手也不得疊在表頭上);引的兩句沒變,
+ *   本閘的量法跟著改:可視帶上緣 = 盒內黏頂表頭下緣、列取每列中間 lane 的 row(geometry);判定式不變
  * DataTable 列拖曳把手「可視帶 + 捲動閂鎖」閘(2026-09-10 取代 2026-09-09 的 clip-path 閘;檔名沿用,CI 已接)
  *
  * user 2026-09-09:「drag button 出現在 table body 的垂直可視範圍之外是合理的嗎?」→ 把手不得出現在 body 可視帶之外。
@@ -82,12 +84,22 @@ try {
   const scrollBy = async (px) => { await page.evaluate((d) => { document.querySelector('[data-datatable-hscroll]').scrollTop += d }, px); await page.waitForTimeout(250) }
   /** 所屬 body 面板(primary = center)的可視帶(client box)與所有列的中心。 */
   const geometry = () => page.evaluate(() => {
-    const panel = document.querySelector('[data-datatable-panel="center"]')
+    // 2026-12-13 BL-011 第 2 步:可視帶 = 表身唯一捲動盒的 client box;列仍取 primary(center)面板裡的
+    // 2026-12-14 單盒結構(照 AG Grid 37.0.0):表頭黏在同一個捲動盒裡 → 可視帶上緣 = 盒內黏頂表頭的下緣(spec「捲動與可視帶」:
+    // client box 扣掉盒裡黏頂的表頭);每列一個列元素、中間 lane 各裝一條 row → 列取所有中間 lane 裡的 row(兩容器時代只有一個中間面板,同一條選擇器)
+    const panel = document.querySelector('[data-datatable-hscroll]')
     const pr = panel.getBoundingClientRect()
-    const bandTop = pr.top + panel.clientTop, bandBottom = bandTop + panel.clientHeight
+    const header = panel.querySelector('.dtHeaderRowGroup')
+    const bandTop = Math.max(pr.top + panel.clientTop, header ? header.getBoundingClientRect().bottom : -Infinity)
+    const bandBottom = pr.top + panel.clientTop + panel.clientHeight
     // 只取有把手錨點的列(depth 0;巢狀子列不可拖、沒有把手 —— roadmap story 有 4 列子任務)
-    const rows = [...panel.querySelectorAll('[role="row"][data-row-index]')].filter((r) => r.querySelector(':scope > span[aria-hidden][style*="width: 0"]')).map((r) => { const b = r.getBoundingClientRect(); return { idx: r.getAttribute('data-row-index'), top: b.top, bottom: b.bottom, cy: (b.top + b.bottom) / 2, h: b.height, x: b.left + 60 } })
-    return { bandTop, bandBottom, offsetBottom: pr.bottom, scrollbar: Math.round(pr.height - panel.clientHeight), rows }
+    const rows = [...panel.querySelectorAll('[data-datatable-panel="center"] [role="row"][data-row-index]')].filter((r) => r.querySelector(':scope > span[aria-hidden][style*="width: 0"]')).map((r) => { const b = r.getBoundingClientRect(); return { idx: r.getAttribute('data-row-index'), top: b.top, bottom: b.bottom, cy: (b.top + b.bottom) / 2, h: b.height, x: b.left + 60 } })
+    // 水平捲軌:BL-011 第 2 步起是捲動盒正下方的代理捲軸(佔版面、不是 overlay 時),緊貼盒底 = 越過 client 底就坐在捲軌上;
+    // 沒有代理(或 overlay)時退回盒子自己佔掉的捲軸高(舊結構的量法)
+    const proxy = document.querySelector('[data-datatable-hscroll-proxy]')
+    const pb = proxy && getComputedStyle(proxy).position !== 'absolute' ? proxy.getBoundingClientRect() : null
+    const scrollbar = pb && Math.abs(pb.top - pr.bottom) <= 0.5 ? Math.round(pb.height) : Math.round(pr.height - panel.clientHeight)
+    return { bandTop, bandBottom, offsetBottom: pb ? pb.bottom : pr.bottom, scrollbar, rows }
   })
   /** 正在畫的把手(computed opacity > 0)。 */
   const painted = () => page.evaluate((sel) => {
