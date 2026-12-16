@@ -144,7 +144,7 @@ Family 4 的 Input / Select 視覺對齊 Family 1 的 menu-item(高度、字體�
 
 | 家族 | 錨線 | 住處 |
 |---|---|---|
-| 清單列(Family 1 / 2)的前綴、列尾、名字後面 / 行尾 | 一行字(`1lh`);大前綴 + 有說明見例外 1 | `item-anatomy.spec.md`「Prefix 垂直對齊」「24px 閾值對齊規則」、`row-suffix.spec.md`「列後面的東西:三個位置」 |
+| 清單列(Family 1 / 2)的前綴、列尾、名字後面 / 行尾 | 一行字(`1lh`);前綴或列尾比 24px 高、又有說明見例外 1 | `item-anatomy.spec.md`「Prefix 垂直對齊」「24px 閾值對齊規則」、`row-suffix.spec.md`「列後面的東西:三個位置」 |
 | 欄位(Family 4):標籤 ↔ 控件、Switch 開關、欄位內 Tag | 控件高 `--field-height-*` / 標籤第一行 | `../../components/Field/field.spec.md`「A. Inline control」「B. Block control」、`../../components/Switch/switch.spec.md`、`../../components/Field/field-controls.spec.md` |
 | 表格 | 第一行盒 `--table-first-line`(一行字 + 上下框寬);內容高度可預期的表見例外 2 | `../../components/DataTable/data-table.spec.md`「四、行高模式」 |
 | 浮層標題列的 × / 返回 / 操作區 | 標題一行 `--surface-chrome-slot-h` | `../overlay-surface/overlay-surface.spec.md`「SurfaceHeader」 |
@@ -153,8 +153,8 @@ Family 4 的 Input / Select 視覺對齊 Family 1 的 menu-item(高度、字體�
 | Calendar 左欄第一列 ↔ 右邊工具列 | 工具列那一列 | `../../components/Calendar/calendar-parts.spec.md`「頂部對齊」 |
 
 **例外只有兩個**:
-1. **清單列有說明、前綴是大頭像(> 24px)**:前綴(與同一列的列尾、選項列的控件)對「名字 + 間距 + 說明」整塊的中線 —— `item-anatomy.spec.md`「24px 閾值對齊規則」(公式與「Avatar 尺寸選擇」)。
-2. **表格內容高度可以預期**(全部單行、沒有可編輯欄與換行欄):整列置中 —— `data-table.spec.md`「垂直對齊 `verticalAlign`」;單行時兩者逐像素相同(閘 I51)。
+1. **清單列有說明、而且前綴或列尾裝的東西比 24px 高**(大頭像、縮圖、欄位高的下拉、28 的角色鈕):前綴(與同一列的列尾、選項列的控件)對「名字 + 間距 + 說明」整塊的中線 —— `item-anatomy.spec.md`「24px 閾值對齊規則」(公式與「Avatar 尺寸選擇」)。
+2. **表格內容高度可以預期**(不寫 `verticalAlign`:沒有可編輯欄、也沒有換行欄;寫 `"middle"`:產品宣告列高不因內容而變,可編輯的表除外):整列置中 —— `data-table.spec.md`「垂直對齊 `verticalAlign`」;單行時兩者逐像素相同(閘 I51)。
 
 **程式寫法兩層**:
 

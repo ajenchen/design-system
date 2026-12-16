@@ -3114,9 +3114,29 @@
  },
  {
   "ref": "packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#第一行中線",
-  "sha": "9cfa9ef5ff37",
+  "sha": "70a18de10d79",
   "rest": true,
   "reason": "引文以外的句子判過、不必另加檢查:原則與錨線表各列的中線由各家族自己的閘量,各自宣告在元件規格的段(row-suffix-first-line-invariant、data-table-invariants I14、overlay-header-title-area-invariant / overlay-header-actions-invariant、description-item-first-line-invariant、tag-field-vertical-inset、steps-connector-geometry-invariant);例外兩條指向 item-anatomy.spec.md「24px 閾值對齊規則」與 data-table.spec.md「垂直對齊 verticalAlign」,各有自己的閘;上層具名預設表與呼叫處清單是住處清單;底層兩份的展開值由 scripts/tests/test-line-anchor-utilities.mjs 守(本段的 @implements 引文)(0.1.0-beta.168 BL-599 新寫本段時判)"
+ },
+ {
+  "ref": "packages/design-system/src/components/FileItem/file-item.spec.md#Actions（suffix,row dedicated region canonical）",
+  "sha": "4e300f8b6dfe",
+  "reason": "列尾動作區的版式(rich / compact 各用哪種鈕、尺寸、放在列尾一行高格子置中溢出、不撐高列);目前沒有程式宣告實作這一段(列尾對齊由 row-suffix-first-line-invariant 依「Suffix 24px 閾值」量;0.1.0-beta.168 BL-599 規格核對必修把 compact 那列的舊負外距寫法更正時判)"
+ },
+ {
+  "ref": "packages/design-system/src/components/FileItem/file-item.spec.md#Status ↔ Action hover-swap",
+  "sha": "b6f30698cb0b",
+  "reason": "狀態圖示與動作鈕滑過互換的版式與各 mode 的尺寸;目前沒有程式宣告實作這一段(0.1.0-beta.168 BL-599 規格核對必修把 compact 那條的舊負外距寫法更正時判)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Real case 表",
+  "sha": "9ce869409a64",
+  "reason": "DS 內行內動作用法的一覽表(哪個元件、放哪一格、用哪種鈕、出處),是清單、不是可判的條件;目前沒有程式宣告實作這一段(0.1.0-beta.168 BL-599 規格核對必修把 FileItem compact 那列的舊寫法更正時判)"
+ },
+ {
+  "ref": "packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Chrome dismiss size canonical",
+  "sha": "6360896ba576",
+  "reason": "浮層標題列關閉鈕尺寸的決策與實作摘錄(程式框只抄現行常數,完整字串以 overlay-surface.tsx 為準);整份檔目前沒有程式宣告實作(標題列 × 與操作區的位置由 overlay-header-title-area-invariant / overlay-header-actions-invariant 依 overlay-surface.spec.md「SurfaceHeader」量;0.1.0-beta.168 BL-599 規格核對必修把舊公式程式框更正時判)"
  }
  ],
  "frozenListDue": {
