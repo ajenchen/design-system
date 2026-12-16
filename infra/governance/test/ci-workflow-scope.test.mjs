@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import test from 'node:test'
@@ -1020,6 +1020,257 @@ test('Visual Regression「Resolve reference ref」:git 讀不到簽出目錄 = �
     const empty = run({ cwd: untagged, workspace: untagged })
     assert.notEqual(empty.status, 0)
     assert.match(empty.stderr, /INSTRUMENT-FAIL:git 讀得到 origin\/main,但上面 0 個 v\* tag/)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+// BL-587(2026-12-16):三支 apt 步驟(ci.yml verify-browser-film、container-closed-git,visual-regression.yml 補直譯器)只刷新、只從
+// Ubuntu 自己的簽章套件庫裝。錨:v0.1.0-beta.167 發版後 main run 49742779283 —— runner 內建、我們用不到的 packages.microsoft.com 回 403,
+// `apt-get update` 整步 exit 100,影片 job 紅、Verify 與 Full suite 跟著紅;rerun 49747795163 判「不是每個失敗步驟都印 INSTRUMENT-FAIL」不重跑。
+// macOS 跑不了 apt:步驟原文逐字跑在假工具上。假 apt-get 讀來源照 apt 2.7.14 apt-pkg/sourcelist.cc 的 ReadMainList / ReadSourceDir
+// (Dir::Etc::sourcelist 是一般檔才讀;Dir::Etc::sourceparts 讀資料夾裡的 *.list 與 *.sources;2026-12-16 讀),逐一「抓」來源,
+// 主機被設成 403 就照 49742779283 的原話印、exit 100。真 apt 的行為在 CI 那三步讀回。PATH 只放假工具與借來的幾支系統工具 ——
+// 開發機裝了 ffmpeg / jq 也不會讓「apt 沒裝也找得到」矇混過去。
+// 兩面:修前原文在 403 來源上紅、rerun 的「判」不接(重現 49747795163);修後綠,update 與 install 都只讀 Ubuntu 的來源;拿掉 -o 就紅;
+// Ubuntu 套件庫連不到 → 印 INSTRUMENT-FAIL、rerun 的「判」接手;沒有 Ubuntu 簽章來源 → 紅、不印 INSTRUMENT-FAIL、apt 一次都沒叫。
+test('BL-587 apt 步驟只讀 Ubuntu 套件庫金鑰簽章的來源:假 403 來源上修前紅、修後綠;apt 失敗印 INSTRUMENT-FAIL、rerun 的「判」接得住', () => {
+  const ciSource = readWorkflow('ci.yml')
+  const runOf = (source, jobId, name) => loadYaml(source).jobs[jobId]?.steps?.find((step) => step.name === name)?.run
+  const film = runOf(ciSource, 'verify-browser-film', "Provide ffmpeg, numpy and Pillow from Ubuntu's signed archive")
+  const container = runOf(ciSource, 'container-closed-git', 'Provide the closed tool profile interpreters the image lacks')
+  const visual = runOf(readWorkflow('visual-regression.yml'), 'visual-regression', 'Provide the closed tool profile interpreters the image lacks')
+  assert.ok(film && container && visual, '三支 apt 步驟都要找得到(改名了?這條要跟著改)')
+  assert.equal(visual, container, '兩支容器 job 的補直譯器那一步逐字相同(下面只實跑一份)')
+  // 選來源那一段(第一次叫 apt-get 之前)三支逐字相同:同一個判準只有一種寫法
+  const selection = (run) => { const lines = run.split('\n'); return lines.slice(0, lines.findIndex((line) => /\bapt-get\b/.test(line))).join('\n') }
+  assert.match(selection(film), /ubuntu-archive-keyring\.gpg/, '對照組失效:影片那一步找不到選來源那一段')
+  assert.equal(selection(container), selection(film), '選來源那一段三支逐字相同')
+  // 修前原文(51e274003 那一版逐字):apt-get 直接讀系統全部來源。尾巴(逐一斷言)沒改,必須與現行步驟逐字相同,否則這兩份不是真的修前
+  const FILM_BEFORE = [
+    'sudo apt-get update -qq',
+    'sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ffmpeg python3-numpy python3-pil',
+    'for tool in ffmpeg ffprobe python3; do',
+    '  command -v "$tool" >/dev/null || { echo "missing film tool: $tool" >&2; exit 1; }',
+    'done',
+    `python3 -I -c 'import numpy, PIL; print("numpy", numpy.__version__, "Pillow", PIL.__version__)'`,
+    'ffmpeg -hide_banner -encoders | grep libvpx >/dev/null || { echo "ffmpeg without libvpx: the self_clocked video cannot be made" >&2; exit 1; }',
+    '',
+  ].join('\n')
+  const CONTAINER_BEFORE = [
+    'apt-get update -qq',
+    'DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends jq perl python3',
+    'for tool in bash git jq node perl python3; do',
+    '  command -v "$tool" >/dev/null || { echo "missing closed-profile interpreter: $tool" >&2; exit 1; }',
+    'done',
+    '',
+  ].join('\n')
+  const tail = (run) => run.slice(run.indexOf('for tool in'))
+  assert.equal(tail(FILM_BEFORE), tail(film), '影片那一步的逐一斷言應原封不動')
+  assert.equal(tail(CONTAINER_BEFORE), tail(container), '補直譯器那一步的逐一斷言應原封不動')
+
+  // 來源夾具。ubuntu.sources = livecd-rootfs(ubuntu/noble)live-build/functions configure_universe 寫的形狀:兩段、每段 Signed-By Ubuntu 套件庫金鑰
+  const UBUNTU_KEY = '/usr/share/keyrings/ubuntu-archive-keyring.gpg'
+  const ubuntuSources = (main, security) => [
+    '## Ubuntu distribution repository', '##', '## See the sources.list(5) manual page for further settings.',
+    'Types: deb', `URIs: ${main}`, 'Suites: noble noble-updates noble-backports', 'Components: main universe restricted multiverse', `Signed-By: ${UBUNTU_KEY}`, '',
+    '## Ubuntu security updates. Aside from URIs and Suites,', '## this should mirror your choices in the previous section.',
+    'Types: deb', `URIs: ${security}`, 'Suites: noble-security', 'Components: main universe restricted multiverse', `Signed-By: ${UBUNTU_KEY}`, '',
+  ].join('\n')
+  const SOURCES_LIST = '# Ubuntu sources have moved to the /etc/apt/sources.list.d/ubuntu.sources\n'
+  const MIRRORS = 'mirror+file:/etc/apt/apt-mirrors.txt'
+  const MICROSOFT_LIST = 'deb [arch=amd64,arm64,armhf signed-by=/usr/share/keyrings/microsoft-prod.gpg] https://packages.microsoft.com/ubuntu/24.04/prod noble main\n'
+  // ubuntu-24.04 runner:actions/runner-images configure-apt-sources.sh 把 Ubuntu 網址換成 mirror+file;install-ms-repos.sh 留下 microsoft-prod.list
+  const RUNNER = { 'sources.list': SOURCES_LIST, 'sources.list.d/ubuntu.sources': ubuntuSources(MIRRORS, MIRRORS), 'sources.list.d/microsoft-prod.list': MICROSOFT_LIST }
+  // Playwright noble 容器:microsoft/playwright v1.59.1 utils/docker/Dockerfile.noble = ubuntu:noble + nodesource.list
+  const UBUNTU_ARCHIVE = 'http://archive.ubuntu.com/ubuntu/'
+  const UBUNTU_SECURITY = 'http://security.ubuntu.com/ubuntu/'
+  const CONTAINER = {
+    'sources.list': SOURCES_LIST,
+    'sources.list.d/ubuntu.sources': ubuntuSources(UBUNTU_ARCHIVE, UBUNTU_SECURITY),
+    'sources.list.d/nodesource.list': 'deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_24.x nodistro main\n',
+  }
+
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'apt-ubuntu-only-')))
+  try {
+    const write = (dir, name, lines) => { writeFileSync(join(dir, name), `${lines.join('\n')}\n`); chmodSync(join(dir, name), 0o755) }
+    const shared = join(base, 'shared')
+    const pool = join(base, 'pool')
+    const filmBin = join(base, 'film-bin')
+    const containerBin = join(base, 'container-bin')
+    for (const dir of [shared, pool, filmBin, containerBin]) mkdirSync(dir)
+    // 借來的系統工具只有步驟與假工具用得到的這幾支(找 /usr/bin、/bin —— macOS 與 Ubuntu 都在這兩處)
+    for (const tool of ['bash', 'awk', 'cat', 'chmod', 'cp', 'env', 'grep', 'mkdir']) {
+      const real = ['/usr/bin', '/bin'].map((dir) => join(dir, tool)).find((path) => existsSync(path))
+      assert.ok(real, `對照組失效:這台機器的 /usr/bin、/bin 找不到 ${tool}`)
+      symlinkSync(real, join(shared, tool))
+    }
+    write(shared, 'sudo', ['#!/bin/bash', 'exec env "$@"'])
+    // 假 apt-get:沒給 -o 時讀系統預設($FAKE_APT_ETC);每次呼叫把讀到的來源網址記進 calls。
+    // update:主機在 $FAKE_APT_403 → 印 49742779283 的原話、exit 100;$FAKE_APT_DOWN=update → 每個來源都連不到。install:$FAKE_APT_DOWN=install → 下載失敗
+    write(shared, 'apt-get', [
+      '#!/bin/bash',
+      'list="$FAKE_APT_ETC/sources.list"; parts="$FAKE_APT_ETC/sources.list.d/"; cmd=""; pkgs=""',
+      'while [ $# -gt 0 ]; do',
+      '  case "$1" in',
+      '    -o) shift; case "$1" in Dir::Etc::sourcelist=*) list="${1#*=}" ;; Dir::Etc::sourceparts=*) parts="${1#*=}" ;; *) echo "fake apt-get: unexpected -o $1" >&2; exit 64 ;; esac ;;',
+      '    -*) ;;',
+      '    update|install) cmd="$1" ;;',
+      '    *) pkgs="$pkgs $1" ;;',
+      '  esac',
+      '  shift',
+      'done',
+      'files=""',
+      'if [ -f "$list" ]; then files="$list"; fi',
+      'if [ -d "$parts" ]; then for f in "$parts"/*.list "$parts"/*.sources; do if [ -f "$f" ]; then files="$files $f"; fi; done; fi',
+      'uris="$(awk \'/^#/ { next } $1 == "URIs:" { for (i = 2; i <= NF; i++) print $i } $1 == "deb" { i = 2; if ($2 ~ /^\\[/) { while (i < NF && $i !~ /\\]$/) i++; i++ } print $i }\' $files </dev/null)"',
+      'line="$cmd"; for uri in $uris; do line="$line $uri"; done',
+      'echo "$line" >> "$FAKE_APT_ROOT/calls"',
+      'case "$cmd" in',
+      '  update)',
+      '    fail=0',
+      '    for uri in $uris; do',
+      '      host="${uri#*://}"; host="${host%%/*}"',
+      '      if [ "$FAKE_APT_DOWN" = update ]; then echo "E: Failed to fetch $uri/dists/noble/InRelease  Temporary failure resolving \'$host\'" >&2; fail=1; continue; fi',
+      '      case " $FAKE_APT_403 " in *" $host "*) echo "E: Failed to fetch $uri/dists/noble/InRelease  403  Forbidden [IP: 13.107.246.40 443]" >&2; echo "E: The repository \'$uri noble InRelease\' is no longer signed." >&2; fail=1 ;; esac',
+      '    done',
+      '    [ "$fail" = 0 ] || exit 100 ;;',
+      '  install)',
+      '    if [ "$FAKE_APT_DOWN" = install ]; then echo "E: Failed to fetch http://archive.ubuntu.com/ubuntu/pool/main/x.deb  Connection timed out" >&2; exit 100; fi',
+      '    mkdir -p "$FAKE_APT_ROOT/bin" "$FAKE_APT_ROOT/py"',
+      '    for p in $pkgs; do',
+      '      case "$p" in',
+      '        ffmpeg) cp "$FAKE_APT_POOL/ffmpeg" "$FAKE_APT_POOL/ffprobe" "$FAKE_APT_ROOT/bin/" ;;',
+      '        python3-numpy) cat /dev/null > "$FAKE_APT_ROOT/py/numpy" ;;',
+      '        python3-pil) cat /dev/null > "$FAKE_APT_ROOT/py/PIL" ;;',
+      '        jq|perl|python3) cp "$FAKE_APT_POOL/$p" "$FAKE_APT_ROOT/bin/" ;;',
+      '        *) echo "E: Unable to locate package $p" >&2; exit 100 ;;',
+      '      esac',
+      '    done ;;',
+      '  *) echo "fake apt-get: unexpected command $cmd" >&2; exit 64 ;;',
+      'esac',
+    ])
+    // apt 裝得出來的東西(裝之前不在 PATH 上)
+    write(pool, 'ffmpeg', ['#!/bin/sh', 'for a in "$@"; do [ "$a" = -encoders ] && echo " V....D libvpx               libvpx VP8 (codec vp8)"; done', 'exit 0'])
+    for (const tool of ['ffprobe', 'jq', 'perl', 'python3']) write(pool, tool, ['#!/bin/sh', 'exit 0'])
+    // runner 本來就有 python3(numpy / Pillow 要 apt 裝);容器本來就有 git / node / perl(jq、python3 要 apt 裝)
+    write(filmBin, 'python3', [
+      '#!/bin/bash',
+      '[ -f "$FAKE_APT_ROOT/py/numpy" ] || { echo "ModuleNotFoundError: No module named \'numpy\'" >&2; exit 1; }',
+      '[ -f "$FAKE_APT_ROOT/py/PIL" ] || { echo "ModuleNotFoundError: No module named \'PIL\'" >&2; exit 1; }',
+      'echo "numpy 1.26.4 Pillow 10.2.0"',
+    ])
+    for (const tool of ['git', 'node', 'perl']) write(containerBin, tool, ['#!/bin/sh', 'exit 0'])
+
+    // 步驟寫的系統來源資料夾是 apt 預設的字面;夾具換成這一格自己的(每支修後步驟恰好一處,修前原文沒有、靠假 apt-get 的預設)
+    const SYSTEM_PARTS = 'parts=/etc/apt/sources.list.d\n'
+    for (const run of [film, container]) assert.equal(run.split(SYSTEM_PARTS).length - 1, 1, '對照組失效:步驟裡找不到系統來源資料夾那一行(改寫了?這條要跟著改)')
+    let n = 0
+    const run = ({ script, etc, bin, forbidden = '', down = '' }) => {
+      const dir = join(base, `case-${n++}`)
+      const etcDir = join(dir, 'etc')
+      const root = join(dir, 'root')
+      const runnerTemp = join(dir, 'runner-temp')
+      for (const [file, text] of Object.entries(etc)) {
+        mkdirSync(dirname(join(etcDir, file)), { recursive: true })
+        writeFileSync(join(etcDir, file), text)
+      }
+      mkdirSync(join(etcDir, 'sources.list.d'), { recursive: true })
+      mkdirSync(join(root, 'bin'), { recursive: true })
+      mkdirSync(runnerTemp)
+      const stepFile = join(dir, 'step.sh')
+      writeFileSync(stepFile, script.split(SYSTEM_PARTS).join(`parts=${join(etcDir, 'sources.list.d')}\n`))
+      // 同 workflow 預設 shell 的旗標(ci-tail-keep-annotations --shell = bash -eo pipefail);`--` 之後只會是腳本路徑(harness 來源政策)
+      const r = spawnSync('bash', ['-eo', 'pipefail', '--', stepFile], {
+        cwd: dir,
+        encoding: 'utf8',
+        env: { PATH: `${bin}:${shared}:${join(root, 'bin')}`, LC_ALL: 'C', RUNNER_TEMP: runnerTemp, FAKE_APT_ETC: etcDir, FAKE_APT_ROOT: root, FAKE_APT_POOL: pool, FAKE_APT_403: forbidden, FAKE_APT_DOWN: down },
+      })
+      const callsFile = join(root, 'calls')
+      return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '', calls: existsSync(callsFile) ? readFileSync(callsFile, 'utf8').trim().split('\n') : [] }
+    }
+    // rerun 的「判」原文(ci-instrument-rerun.yml decide 的 judge 那一步)吃一個 job 的日誌:GitHub 回顯區塊 + 步驟自己的輸出 + exit code 行
+    const rerunDecide = loadYaml(readWorkflow('ci-instrument-rerun.yml')).jobs.decide
+    const judgeRun = rerunDecide.steps.find((step) => step.id === 'judge')?.run
+    assert.ok(judgeRun, '對照組失效:ci-instrument-rerun.yml 找不到「判」那一步')
+    const filmJobName = loadYaml(ciSource).jobs['verify-browser-film'].name
+    const judge = (script, result) => {
+      const dir = join(base, `judge-${n++}`)
+      const work = join(dir, 'ci-instrument-rerun')
+      mkdirSync(join(work, 'logs'), { recursive: true })
+      const T = '2026-12-16T09:12:34.5678901Z '
+      const log = [
+        `${T}##[group]Run ${script.split('\n')[0]}`, ...script.split('\n').map((line) => `${T}\u001b[36;1m${line}\u001b[0m`), `${T}##[endgroup]`,
+        ...`${result.stdout}${result.stderr}`.split('\n').filter(Boolean).map((line) => `${T}${line}`),
+        `${T}##[error]Process completed with exit code ${result.status}.`,
+      ]
+      writeFileSync(join(work, 'logs', '1.log'), `﻿${log.join('\n')}\n`)
+      writeFileSync(join(work, 'jobs.tsv'), `1\tfailure\t${filmJobName}\n2\tfailure\t${rerunDecide.env.FAN_IN_JOB}\n`)
+      writeFileSync(join(dir, 'out'), '')
+      writeFileSync(join(dir, 'judge.sh'), judgeRun)
+      const r = spawnSync('bash', ['--', join(dir, 'judge.sh')], { encoding: 'utf8', env: { ...process.env, ...rerunDecide.env, RUNNER_TEMP: dir, GITHUB_OUTPUT: join(dir, 'out') } })
+      assert.equal(r.status, 0, r.stderr)
+      return readFileSync(join(dir, 'out'), 'utf8').trim()
+    }
+
+    // ── 修前:runner 的 packages.microsoft.com 回 403 → update exit 100、工具沒裝;rerun 的「判」不接(= 49742779283 / 49747795163)──
+    const filmBefore = run({ script: FILM_BEFORE, etc: RUNNER, bin: filmBin, forbidden: 'packages.microsoft.com' })
+    assert.equal(filmBefore.status, 100, `修前應紅在 apt-get update(exit 100):${filmBefore.stderr}`)
+    assert.match(filmBefore.stderr, /https:\/\/packages\.microsoft\.com\/ubuntu\/24\.04\/prod\/dists\/noble\/InRelease {2}403 {2}Forbidden/)
+    assert.match(filmBefore.stderr, /is no longer signed/)
+    assert.equal(judge(FILM_BEFORE, filmBefore), 'rerun=false', '修前的紅沒有 INSTRUMENT-FAIL,rerun 不接(重現 49747795163)')
+    // ── 修後:同一個 403 環境 → 綠;update 與 install 都只讀 Ubuntu 的來源(microsoft-prod.list 不在裡面)──
+    const filmAfter = run({ script: film, etc: RUNNER, bin: filmBin, forbidden: 'packages.microsoft.com' })
+    assert.equal(filmAfter.status, 0, `修後應綠:${filmAfter.stderr}`)
+    assert.deepEqual(filmAfter.calls, [`update ${MIRRORS} ${MIRRORS}`, `install ${MIRRORS} ${MIRRORS}`], 'update 與 install 都只讀 Ubuntu 的來源')
+    assert.match(filmAfter.stdout, /apt 只讀這些來源.*: ubuntu\.sources$/m)
+    assert.match(filmAfter.stdout, /^numpy 1\.26\.4 Pillow 10\.2\.0$/m)
+    // 對照組:拿掉只讀選出來源的兩處 -o,同一個 403 環境就紅 —— 證明是它在起作用
+    const restrict = ' -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts="$only"'
+    assert.equal(film.split(restrict).length - 1, 2, '對照組失效:影片那一步找不到兩處 -o(改寫了?這條要跟著改)')
+    const unrestricted = run({ script: film.split(restrict).join(''), etc: RUNNER, bin: filmBin, forbidden: 'packages.microsoft.com' })
+    assert.notEqual(unrestricted.status, 0, '對照組:拿掉 -o 應紅')
+    assert.match(unrestricted.stderr, /packages\.microsoft\.com.*403 {2}Forbidden/)
+
+    // ── 容器同一類:映像自帶、我們用不到的 deb.nodesource.com 壞掉時修前紅、修後綠,只讀 archive / security 兩個 Ubuntu 來源 ──
+    const containerBefore = run({ script: CONTAINER_BEFORE, etc: CONTAINER, bin: containerBin, forbidden: 'deb.nodesource.com' })
+    assert.equal(containerBefore.status, 100, `修前應紅在 apt-get update:${containerBefore.stderr}`)
+    assert.match(containerBefore.stderr, /deb\.nodesource\.com.*403 {2}Forbidden/)
+    const containerAfter = run({ script: container, etc: CONTAINER, bin: containerBin, forbidden: 'deb.nodesource.com' })
+    assert.equal(containerAfter.status, 0, `修後應綠:${containerAfter.stderr}`)
+    assert.deepEqual(containerAfter.calls, [`update ${UBUNTU_ARCHIVE} ${UBUNTU_SECURITY}`, `install ${UBUNTU_ARCHIVE} ${UBUNTU_SECURITY}`])
+    // 對照組:apt 沒裝(拿掉 install 那一行)就找不到 jq —— 證明 PATH 上沒有借來的 jq 讓斷言矇混過去
+    const installLine = container.split('\n').findIndex((line) => /apt-get .* install /.test(line))
+    const noInstall = run({ script: container.split('\n').filter((_, i) => i !== installLine && i !== installLine + 1).join('\n'), etc: CONTAINER, bin: containerBin })
+    assert.equal(noInstall.status, 1)
+    assert.match(noInstall.stderr, /missing closed-profile interpreter: jq/)
+
+    // ── Ubuntu 套件庫本身連不到(update / install 各一)→ 紅、印 INSTRUMENT-FAIL;rerun 的「判」對這份輸出判重跑 ──
+    for (const down of ['update', 'install']) {
+      const filmDown = run({ script: film, etc: RUNNER, bin: filmBin, down })
+      assert.equal(filmDown.status, 1, `${down}:${filmDown.stderr}`)
+      assert.match(filmDown.stderr, new RegExp(`^✗ INSTRUMENT-FAIL:apt-get ${down} `, 'm'))
+      assert.equal(judge(film, filmDown), 'rerun=true', `apt-get ${down} 失敗 → rerun 接手重跑一次:${filmDown.stderr}`)
+      const containerDown = run({ script: container, etc: CONTAINER, bin: containerBin, down })
+      assert.equal(containerDown.status, 1, `${down}:${containerDown.stderr}`)
+      assert.match(containerDown.stderr, new RegExp(`^✗ INSTRUMENT-FAIL:apt-get ${down} `, 'm'))
+    }
+
+    // ── 沒有「每一段都由 Ubuntu 金鑰簽章」的 .sources:檔裡混了別家金鑰的段 / 沒寫 Signed-By / 只有 .list
+    //    → 紅、不印 INSTRUMENT-FAIL(映像設定的問題重跑也一樣)、apt 一次都沒叫(不退回讀全部來源)──
+    const mixedSources = `${ubuntuSources(MIRRORS, MIRRORS)}\nTypes: deb\nURIs: https://packages.microsoft.com/ubuntu/24.04/prod\nSuites: noble\nComponents: main\nSigned-By: /usr/share/keyrings/microsoft-prod.gpg\n`
+    const unsignedSources = ubuntuSources(MIRRORS, MIRRORS).split(`Signed-By: ${UBUNTU_KEY}\n`).join('')
+    for (const [label, etc] of [
+      ['混了別家金鑰的段', { ...RUNNER, 'sources.list.d/ubuntu.sources': mixedSources }],
+      ['沒寫 Signed-By', { ...RUNNER, 'sources.list.d/ubuntu.sources': unsignedSources }],
+      ['只有 .list', { 'sources.list.d/microsoft-prod.list': MICROSOFT_LIST }],
+    ]) {
+      const r = run({ script: film, etc, bin: filmBin })
+      assert.equal(r.status, 1, `${label}:${r.stderr}`)
+      assert.match(r.stderr, /沒有每一段都由 Ubuntu 套件庫金鑰簽章的 \.sources 檔/, label)
+      assert.doesNotMatch(r.stderr, /INSTRUMENT-FAIL/, `${label}:映像設定的問題重跑也一樣,不是 INSTRUMENT-FAIL`)
+      assert.deepEqual(r.calls, [], `${label}:apt-get 一次都沒叫`)
+    }
   } finally {
     rmSync(base, { recursive: true, force: true })
   }
