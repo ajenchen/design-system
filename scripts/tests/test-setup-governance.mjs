@@ -39,6 +39,7 @@ import {
   unverifiedPushNotice,
 } from '../lib/verify-consumer-gate.mjs'
 import { buildCorpus } from '../generators/build-fork-governance.mjs'
+import { selectAdvisoryControlRows } from '../lib/registry-install-verification.mjs'
 import { PLAYWRIGHT_BROWSER_NOTICE_CODE, playwrightExecutableRelativePaths } from '../lib/playwright-runtime.mjs'
 import { mergeRequiredPackageScripts } from '../refresh-fork-launchers.mjs'
 
@@ -1863,7 +1864,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     const runtimeReceipt = { ...installedOverlayReceipt, package: 'brace-expansion', version: '5.0.12', target: 'node_modules/brace-expansion', secondaryPackage: 'tar', secondaryTarget: 'node_modules/tar' }
     const consumerEvaluate = (value, mode, options = {}) => evaluateVerifiedHighVulnerabilityAudit({
       stdout: JSON.stringify(value), exitStatus: 1, npmRuntime, installedOverlayReceipt: options.installedOverlayReceipt ?? runtimeReceipt,
-      tarAdvisoryDispositions: decidedDispositions(), semverAdvisoryDispositions: options.semverAdvisoryDispositions ?? [], untriagedRuntimeAdvisories: mode,
+      tarAdvisoryDispositions: options.tarAdvisoryDispositions ?? decidedDispositions(), semverAdvisoryDispositions: options.semverAdvisoryDispositions ?? [], untriagedRuntimeAdvisories: mode,
       ...(options.now ? { now: options.now } : {}),
     })
     const untriagedNotInAllowlist = /npm audit semver finding has advisories that are not verified:not-in-allowlist:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6/
@@ -1897,6 +1898,18 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       v.semver.via.push({ source: 1299004, name: 'semver', dependency: 'semver', title: 'fixture', url: 'https://github.com/advisories/GHSA-new0-0000-0004', severity: 'moderate', range: '<7.9.0' })
     })
     assert.throws(() => consumerEvaluate(newPlusChanged, 'report', decided), /npm audit semver finding/, '同一筆裡有新一則、也有已認列的被改了 → 照擋')
+    // 2026-12-16(整合分支 2b55fa96b 的 Verify fresh consumer https-open 對照組 (a) 紅):放行的那一筆有很多則沒認列時,提醒要逐則指名每一則
+    // 「為什麼沒過」(not-in-allowlist:<網址>)。原本理由截在 400 字,拿掉 22 列 tar 豁免時只印得出前 4 則,使用端看不到其餘沒認列的、對照組也指名不到。
+    // 選列與 Verify fresh consumer 對照組 (a) 同一支(registry-install-verification.mjs selectAdvisoryControlRows):拿掉現在放行的豁免列 →
+    // 收據的 reason 照原樣、提醒逐列印出 not-in-allowlist:<網址>(對照組 (a) 判的就是這一句)。
+    const allowingRows = selectAdvisoryControlRows(decidedDispositions(), dayOffset(0))
+    assert.ok(allowingRows.length > 4, `現在放行的豁免列要超過 4 列才量得到截斷(實有 ${allowingRows.length})`)
+    const allowingUrls = new Set(allowingRows.map((row) => row.url))
+    const withoutAllowing = consumerEvaluate(dec16, 'report', { ...decided, tarAdvisoryDispositions: decidedDispositions().filter((row) => !allowingUrls.has(row.url)) })
+    assert.ok(withoutAllowing.untriagedRuntimeFindings.some((item) => item.name === 'tar'), '消費端:拿掉放行的豁免列 → tar 那筆列進提醒')
+    const tarNotice = consumerReleaseAdvisoryNotice(withoutAllowing).join('\n')
+    const tarUnnamed = allowingRows.filter((row) => !tarNotice.includes(`not-in-allowlist:${row.url}`)).map((row) => row.url)
+    assert.deepEqual(tarUnnamed, [], `提醒要逐列指名 not-in-allowlist(${allowingRows.length} 列;漏 ${tarUnnamed.length} 列)`)
     const triagedRows = releaseTriagedAdvisoryRows(decided)
     const rfgr = dec16.vulnerabilities.semver.via[0]
     assert.equal(classifyAdvisoryAgainstRelease(rfgr, triagedRows), 'known')

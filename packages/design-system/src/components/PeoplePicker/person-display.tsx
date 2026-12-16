@@ -333,8 +333,12 @@ function MultiPersonDisplay({
   // 鎖 first-line baseline(整 stack 是 prefix slot,h-[1lh] 對齊 first line)。
   // 項目總數含 +N(它是最後一項、在最下層)。
   const stackCount = visible.length + (overflow > 0 ? 1 : 0)
+  // `align-top`:放進一段文字的行框裡(例:DescriptionList 的值)時,沒有字的行內盒以盒底當基線、坐在字的基線上,
+  // 那一行會多出字母下伸的那一截(工單詳情「關注者」列比純文字列高 6.5px,BL-598);靠行頂後一行高的頭像疊剛好佔滿第一行、不撐高
+  // (比錨線高的東西置中、不撐高那一列,description-list.spec.md「標籤與值的對齊」;寫法同 LinkInput 連結的 `align-top`)。
+  // 父層是 flex / grid 時 vertical-align 不起作用,其他呼叫處不變。
   return (
-    <span ref={containerRef} className="inline-flex items-start min-w-0">
+    <span ref={containerRef} className="inline-flex items-start min-w-0 align-top">
       <ItemPrefix className="!justify-start"><span className={cn('inline-flex items-center min-w-0', AVATAR_STACK_CLASS)}>
       {visible.map((person, i) => {
         // **2026-05-07 v15.11 Bug D 升級 SSOT**:visible avatar 也支援 inline dismiss

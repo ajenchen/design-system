@@ -1,25 +1,29 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「標籤第一行與值第一行內容的中線在同一條錨線上 —— 錨線 = 文字一行(1lh)的中線,值以什麼開頭都一樣」 sha:ba29b3868160
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「值以頭像 / Tag 開頭時,頭像 / Tag 置中在值的第一行,不把標籤往下拉,也不撐高那一行」 sha:ba29b3868160
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「第一排中線落在那一行的中線上、其後往下長;只有一排時結果就是置中、列高等於純文字列」 sha:ba29b3868160
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「換行的一組 Tag 排距與 4px 差 ≤ 0.5px,最後一排下緣不超過自己這一列的下緣」 sha:ba29b3868160
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「標籤第一行與值第一行內容的中線在同一條錨線上 —— 錨線 = 文字一行(1lh)的中線,值以什麼開頭都一樣」 sha:311fa107ac40
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「值以頭像 / Tag 開頭時,頭像 / Tag 置中在值的第一行,不把標籤往下拉,也不撐高那一行」 sha:311fa107ac40
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「第一排中線落在那一行的中線上、其後往下長;只有一排時結果就是置中、列高等於純文字列」 sha:311fa107ac40
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「換行的一組 Tag 排距與 4px 差 ≤ 0.5px,最後一排下緣不超過自己這一列的下緣」 sha:311fa107ac40
  * @gate-contract
  *   保證: DescriptionList horizontal 的每一列,標籤第一行的字與值第一行的字在同一條基線上(差 ≤ 0.5px);值以頭像開頭時,
- *         頭像中線對標籤第一行中線(差 ≤ 0.5px);只有一排 Tag 的列(帶圖示 / 不帶圖示 / 同一排兩個)列高 = 純文字列(差 ≤ 0.5px);
+ *         頭像中線對標籤第一行中線(差 ≤ 0.5px);值以頭像開頭的列(人員兩格、多人頭像疊)與只有一排 Tag 的列(帶圖示 / 不帶圖示 / 同一排兩個)
+ *         列高 = 純文字列(差 ≤ 0.5px);
  *         換成多排的一組 Tag 排距 = 4px(差 ≤ 0.5px)、最後一排下緣不超過這一列的底線(divided 開)或下一列的頂(divided 關)。
  *         量展示頁「工單詳情」九格,divided 開與關各一次。
- *   紅: 任一格超過上面的差 → 指名哪一面(divided 開 / 關)、哪一格、量了什麼、差幾 px,exit 1。--selftest 跑四組對照:
- *       ① 列打回修前 `items-baseline` → 人員兩格與多人頭像疊必紅(修前實測約 6.5px,下游回報「約 6px」),字的兩格必不紅;
+ *   紅: 任一格超過上面的差 → 指名哪一面(divided 開 / 關)、哪一格、量了什麼、差幾 px,exit 1。--selftest 跑五組對照:
+ *       ① 列打回修前 `items-baseline` → 人員兩格必紅(修前實測約 6.5px,下游回報「約 6px」),字的兩格必不紅
+ *          (多人頭像疊靠行頂之後,值那一行的基線跟純文字行一樣,列打回基線對齊也不歪,改由 ⑤ 量);
  *       ② 拿掉 Tag 的收法(一個與一組)→ 四格 Tag 必紅(列被撐高 / 第一排低 1.5px),字與人員格必不紅;
  *       ③ 一個 Tag 不靠行頂、照基線放 → 帶圖示 Tag 必紅(以圖示合成基線,列被撐高 2.5px),字、不帶圖示 Tag、同一排兩個必不紅;
- *       ④ 一組 Tag 改收在每個 Tag 身上 → 多排那一格必紅(排距只剩 1px),字、同一排兩個、單一 Tag 必不紅 —— 四組都成立才 exit 0。
+ *       ④ 一組 Tag 改收在每個 Tag 身上 → 多排那一格必紅(排距只剩 1px),字、同一排兩個、單一 Tag 必不紅;
+ *       ⑤ 值底下直接放的行內盒照基線放(拿掉頭像疊的 `align-top`)→ 多人頭像疊必紅(沒有字的行內盒以盒底坐在字的基線上,列被撐高 6.5px),
+ *          字、人員兩格、不帶圖示 Tag、同一排兩個必不紅 —— 五組都成立才 exit 0。
  *   綠: 每一格都在差之內。只量像素(插一個 0×0 的行內探針取基線、取盒子的中線與上下緣),不看 class;等那一列本身出現、版面靜止才量,
  *       跟機器快慢無關;同一份建置重複跑結果相同。
  *   儀器失效(exit 1,不是產品裁決): story 開不起來、九格少了任一格、兩行描述沒有真的換成兩行、多排那一格沒有真的換成 ≥ 2 排、
  *         同一排那一格不是一排、找不到值的字或頭像、頭像沒載到圖片、中文字型前提不成立。
  *
- * 由來(2026-12-16,0.1.0-beta.168 dl 包):下游 workspace 回報值以非文字元素開頭的 DescriptionItem(水平)基線歪約 6px。
+ * 由來(2026-12-16,0.1.0-beta.168 dl 包;多人頭像疊的列高同日 dl2 包補,BL-598):下游 workspace 回報值以非文字元素開頭的 DescriptionItem(水平)基線歪約 6px。
  * 根因:列用 `items-baseline`,PersonDisplay 的第一個子項是頭像(沒有字),flex 容器的基線以頭像盒底合成,標籤被拉到頭像底。
  * 修在列(description-list.tsx 改 `items-start`,錨線 = 文字一行;Field「Control area」核心原則),不在 PersonDisplay 補;
  * 值裡的 Tag(一個或一組)照 Field 第一排錨點規則、錨高換成文字一行:靠行頂、上下各收 (1lh − 24)/2,排距照 tag.spec gap-1。
@@ -58,13 +62,13 @@ const FACES = [
   { face: 'divided 開', query: '' },
   { face: 'divided 關', query: '&args=divided:!false' },
 ]
-// 每一格量什麼:text = 字的基線;avatar = 頭像中線;oneRow = 只有一排 Tag、列高 = 純文字列;rows = 多排 Tag 的排距與下緣;lines = 值要排成幾行
+// 每一格量什麼:text = 字的基線;avatar = 頭像中線;oneRow = 只有一行(頭像或一排 Tag)、列高 = 純文字列;rows = 多排 Tag 的排距與下緣;lines = 值要排成幾行
 const CELLS = {
   text: { label: '純文字', text: true },
   'two-line': { label: '兩行描述', text: true, lines: 2 },
-  person: { label: '人員(負責人)', text: true, avatar: true },
-  creator: { label: '人員(建立者)', text: true, avatar: true },
-  'avatar-stack': { label: '多人頭像疊', avatar: true },
+  person: { label: '人員(負責人)', text: true, avatar: true, oneRow: true },
+  creator: { label: '人員(建立者)', text: true, avatar: true, oneRow: true },
+  'avatar-stack': { label: '多人頭像疊', avatar: true, oneRow: true },
   'tag-icon': { label: '帶圖示 Tag', text: true, oneRow: true },
   'tag-plain': { label: '不帶圖示 Tag', text: true, oneRow: true },
   'tag-row': { label: '同一排兩個 Tag', text: true, oneRow: true },
@@ -72,10 +76,11 @@ const CELLS = {
 }
 // 對照組(--selftest):把修法拿掉一塊,該紅的格要紅、不該紅的格不紅
 const SABOTAGES = [
-  { name: '① 列打回修前 items-baseline', css: '[data-alignment-cell]{align-items:baseline!important}', mustRed: ['person', 'creator', 'avatar-stack'], mustStay: ['text', 'two-line'] },
+  { name: '① 列打回修前 items-baseline', css: '[data-alignment-cell]{align-items:baseline!important}', mustRed: ['person', 'creator'], mustStay: ['text', 'two-line'] },
   { name: '② 拿掉 Tag 的收法(一個與一組)', css: '[data-alignment-cell]>dd>*{margin-block:0!important}', mustRed: ['tag-icon', 'tag-plain', 'tag-row', 'tag-wrap'], mustStay: ['text', 'two-line', 'person'] },
   { name: '③ 一個 Tag 不靠行頂(照基線放)', css: '[data-alignment-cell]>dd>[data-tag-root]{vertical-align:baseline!important}', mustRed: ['tag-icon'], mustStay: ['text', 'tag-plain', 'tag-row'] },
   { name: '④ 一組 Tag 改收在每個 Tag 身上', css: '[data-alignment-cell]>dd>:has(>[data-tag-root]){margin-block:0!important}[data-alignment-cell]>dd>*>[data-tag-root]{margin-block:-1.5px!important}', mustRed: ['tag-wrap'], mustStay: ['text', 'tag-row', 'tag-plain', 'tag-icon'] },
+  { name: '⑤ 值底下直接放的行內盒照基線放', css: '[data-alignment-cell]>dd>*{vertical-align:baseline!important}', mustRed: ['avatar-stack'], mustStay: ['text', 'person', 'creator', 'tag-plain', 'tag-row'] },
 ]
 
 const PROBE = (cellKeys) => {
@@ -190,7 +195,8 @@ async function measureFaces(sabotageCss) {
       if (spec.avatar && m.centerDiff == null) instrument.push(`${face} ${spec.label}:找不到值的頭像,量不到中線`)
       if (spec.avatar && m.avatarImage === false) instrument.push(`${face} ${spec.label}:頭像沒載到圖片(縮寫字的頭像量不到修前的偏差)`)
       if (spec.lines && m.lines < spec.lines) instrument.push(`${face} ${spec.label}:值只排成 ${m.lines} 行(要 ≥ ${spec.lines} 行才量得到「對第一行」)`)
-      if (spec.oneRow && m.tagRowCount !== 1) instrument.push(`${face} ${spec.label}:Tag 排成 ${m.tagRowCount} 排(這一格要只有一排)`)
+      // 「只有一排」的前提只對 Tag 格(頭像格沒有 Tag,一行高的頭像本來就只有一行)
+      if (spec.oneRow && !spec.avatar && m.tagRowCount !== 1) instrument.push(`${face} ${spec.label}:Tag 排成 ${m.tagRowCount} 排(這一格要只有一排)`)
       if (spec.rows && m.tagRowCount < 2) instrument.push(`${face} ${spec.label}:Tag 只排成 ${m.tagRowCount} 排(要 ≥ 2 排才量得到排距)`)
     }
     results.push({ face, font: describeCjkFont(font), measured })
@@ -258,5 +264,5 @@ for (const sabotage of SABOTAGES) {
 }
 await browser.close()
 await server.stop()
-console.log(allOk ? '✓ selftest:四組對照該紅的都紅、不該紅的都不紅,量具兩面都成立' : '✗ selftest:對照組不成立')
+console.log(allOk ? '✓ selftest:五組對照該紅的都紅、不該紅的都不紅,量具兩面都成立' : '✗ selftest:對照組不成立')
 process.exit(allOk ? 0 : 1)

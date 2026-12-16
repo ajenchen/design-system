@@ -3533,28 +3533,28 @@
     },
     {
       "key": "stories|apps-template-appshell-dashboard--default",
-      "change": "0.1.0-beta.168 BL-584 範本側欄包主導覽地標",
-      "reason": "【BL-584】e38aab7b0:apps/template/src/App.tsx 的 AppSidebar 在 SidebarContent 裡、導覽群組外包一層 <nav aria-label=\"主要導覽\">(app-shell.spec.md「A11y landmark」sidebar 列:AppShell / Sidebar 都不自帶導覽地標、由產品包;與同一版新增的 PrimaryHeaderApp.tsx、DS 範例 AcmeSidebar 同一寫法)。nav 沒有樣式,畫面不變;閘逐序號比元素,多一個元素後從側欄那一段起的序號整段往後挪一格,第一處差異因此顯示成 #117 DIV → NAV,不代表那些元素位置有變。實量:整合分支 d9a553ead 的 CI「Verify browser(DataTable pixel baseline gate)(0/6)」沒宣告卻有變的就是這一則,第一處差異 #117 DIV → NAV、像素 0(協調者讀 check-run 153405613086 annotation:元素 428 → 429、幾何 303、class 276、style 127、像素 0)"
+      "change": "0.1.0-beta.168 BL-584 範本側欄包主導覽地標 + BL-011 B 單盒結構",
+      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【BL-584】e38aab7b0:apps/template/src/App.tsx 的 AppSidebar 在 SidebarContent 裡、導覽群組外包一層 <nav aria-label=\"主要導覽\">(app-shell.spec.md「A11y landmark」sidebar 列:AppShell / Sidebar 都不自帶導覽地標、由產品包;與同一版新增的 PrimaryHeaderApp.tsx、DS 範例 AcmeSidebar 同一寫法)。nav 沒有樣式,畫面不變;閘逐序號比元素,多一個元素後從側欄那一段起的序號整段往後挪一格,第一處差異因此顯示成 #117 DIV → NAV,不代表那些元素位置有變。實量:整合分支 d9a553ead 的 CI「Verify browser(DataTable pixel baseline gate)(0/6)」沒宣告卻有變的就是這一則,第一處差異 #117 DIV → NAV、像素 0(協調者讀 check-run 153405613086 annotation:元素 428 → 429、幾何 303、class 276、style 127、像素 0)。(二)【B 單盒結構,看起來一樣】差 1–2 共 1291 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 428 → 441、幾何 240、class 222、style 113、像素 1297、最大差 7。兩件的實量是各自分開量的、參考建置不同;兩件疊在一起對 main 的合計數由 tbl 包重跑像素基線後補在這一筆(BL-011)。"
     },
     {
       "key": "stories|design-system-components-appshell-設計規格--overview",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 893 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 418 → 429、幾何 225、class 209、style 107、像素 899、最大差 7"
+      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + BL-597 / BL-598 DescriptionList 水平列對第一行",
+      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【B 單盒結構,看起來一樣】差 1–2 共 893 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 418 → 429、幾何 225、class 209、style 107、像素 899、最大差 7。(二)【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 418、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)。兩件的實量是各自分開量的、參考建置不同;兩件疊在一起對 main 的合計數由 tbl 包重跑像素基線後補在這一筆(BL-011)。"
     },
     {
       "key": "stories|design-system-components-appshell-展示--aside-header-tabs",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 2263 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 73 點 40 塊、每塊 ≤ 5 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 536 → 557、幾何 324、class 289、style 183、像素 2336、最大差 6"
+      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + BL-597 / BL-598 DescriptionList 水平列對第一行",
+      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【B 單盒結構,看起來一樣】差 1–2 共 2263 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 73 點 40 塊、每塊 ≤ 5 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 536 → 557、幾何 324、class 289、style 183、像素 2336、最大差 6。(二)【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 566、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)。兩件的實量是各自分開量的、參考建置不同;兩件疊在一起對 main 的合計數由 tbl 包重跑像素基線後補在這一筆(BL-011)。"
     },
     {
       "key": "stories|design-system-components-appshell-展示--primary-header",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 > 2 只在頭像 / 圖示 / 字形邊緣:73 點 40 塊、每塊 ≤ 5 點、邊長 ≤ 5px(列與釘選 lane 成合成圖層後的光柵化取樣),位置大小不變;差 1–2 共 2261 點(實底抖色)。實量(對 ff73b1e2):元素 504 → 525、幾何 293、class 261、style 172、像素 2334、最大差 26"
+      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + BL-597 / BL-598 DescriptionList 水平列對第一行",
+      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【B 單盒結構,看起來一樣】差 > 2 只在頭像 / 圖示 / 字形邊緣:73 點 40 塊、每塊 ≤ 5 點、邊長 ≤ 5px(列與釘選 lane 成合成圖層後的光柵化取樣),位置大小不變;差 1–2 共 2261 點(實底抖色)。實量(對 ff73b1e2):元素 504 → 525、幾何 293、class 261、style 172、像素 2334、最大差 26。(二)【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 534、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)。兩件的實量是各自分開量的、參考建置不同;兩件疊在一起對 main 的合計數由 tbl 包重跑像素基線後補在這一筆(BL-011)。"
     },
     {
       "key": "stories|design-system-components-appshell-展示--agent-overlay",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 > 2 只在頭像 / 圖示 / 字形邊緣:20 點 8 塊、每塊 ≤ 9 點、邊長 ≤ 5px(列與釘選 lane 成合成圖層後的光柵化取樣),位置大小不變;差 1–2 共 1011 點(實底抖色)。實量(對 ff73b1e2):元素 594 → 615、幾何 367、class 315、style 186、像素 1031、最大差 10"
+      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + BL-597 / BL-598 DescriptionList 水平列對第一行",
+      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【B 單盒結構,看起來一樣】差 > 2 只在頭像 / 圖示 / 字形邊緣:20 點 8 塊、每塊 ≤ 9 點、邊長 ≤ 5px(列與釘選 lane 成合成圖層後的光柵化取樣),位置大小不變;差 1–2 共 1011 點(實底抖色)。實量(對 ff73b1e2):元素 594 → 615、幾何 367、class 315、style 186、像素 1031、最大差 10。(二)【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 624、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)。兩件的實量是各自分開量的、參考建置不同;兩件疊在一起對 main 的合計數由 tbl 包重跑像素基線後補在這一筆(BL-011)。"
     },
     {
       "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open",
@@ -3918,23 +3918,23 @@
     },
     {
       "key": "stories|design-system-components-appshell-展示--primary-sidebar",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 2263 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 73 點 40 塊、每塊 ≤ 5 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 505 → 526、幾何 293、class 261、style 172、像素 2336、最大差 6"
+      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + BL-597 / BL-598 DescriptionList 水平列對第一行",
+      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【B 單盒結構,看起來一樣】差 1–2 共 2263 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 73 點 40 塊、每塊 ≤ 5 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 505 → 526、幾何 293、class 261、style 172、像素 2336、最大差 6。(二)【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 535、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)。兩件的實量是各自分開量的、參考建置不同;兩件疊在一起對 main 的合計數由 tbl 包重跑像素基線後補在這一筆(BL-011)。"
     },
     {
       "key": "stories|design-system-components-appshell-展示--primary-sidebar-with-tabs",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 2263 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 73 點 40 塊、每塊 ≤ 5 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 520 → 541、幾何 295、class 262、style 172、像素 2336、最大差 6"
+      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + BL-597 / BL-598 DescriptionList 水平列對第一行",
+      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【B 單盒結構,看起來一樣】差 1–2 共 2263 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 73 點 40 塊、每塊 ≤ 5 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 520 → 541、幾何 295、class 262、style 172、像素 2336、最大差 6。(二)【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 550、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)。兩件的實量是各自分開量的、參考建置不同;兩件疊在一起對 main 的合計數由 tbl 包重跑像素基線後補在這一筆(BL-011)。"
     },
     {
       "key": "stories|design-system-components-appshell-展示--menu-overlay",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 > 2 只在頭像 / 圖示 / 字形邊緣:65 點 35 塊、每塊 ≤ 9 點、邊長 ≤ 5px(列與釘選 lane 成合成圖層後的光柵化取樣),位置大小不變;差 1–2 共 880 點(實底抖色)。實量(對 ff73b1e2):元素 602 → 623、幾何 374、class 337、style 205、像素 945、最大差 10"
+      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + BL-597 / BL-598 DescriptionList 水平列對第一行",
+      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【B 單盒結構,看起來一樣】差 > 2 只在頭像 / 圖示 / 字形邊緣:65 點 35 塊、每塊 ≤ 9 點、邊長 ≤ 5px(列與釘選 lane 成合成圖層後的光柵化取樣),位置大小不變;差 1–2 共 880 點(實底抖色)。實量(對 ff73b1e2):元素 602 → 623、幾何 374、class 337、style 205、像素 945、最大差 10。(二)【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 632、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)。兩件的實量是各自分開量的、參考建置不同;兩件疊在一起對 main 的合計數由 tbl 包重跑像素基線後補在這一筆(BL-011)。"
     },
     {
       "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-overlay",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 23 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265)。實量(對 ff73b1e2):元素 682 → 703、幾何 374、class 324、style 194、像素 23、最大差 2"
+      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + BL-597 / BL-598 DescriptionList 水平列對第一行",
+      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【B 單盒結構,看起來一樣】差 1–2 共 23 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265)。實量(對 ff73b1e2):元素 682 → 703、幾何 374、class 324、style 194、像素 23、最大差 2。(二)【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 712、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)。兩件的實量是各自分開量的、參考建置不同;兩件疊在一起對 main 的合計數由 tbl 包重跑像素基線後補在這一筆(BL-011)。"
     },
     {
       "key": "stories|design-system-components-combobox-設計原則--wrap-rule",
@@ -4437,11 +4437,6 @@
       "reason": "【B 單盒結構,看起來一樣】差 1–2 共 2659 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 18 點 6 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 328 → 345、幾何 213、class 204、style 102、像素 2677、最大差 7"
     },
     {
-      "key": "stories|apps-template-appshell-dashboard--default",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 1291 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 428 → 441、幾何 240、class 222、style 113、像素 1297、最大差 7"
-    },
-    {
       "key": "stories-lg|design-system-components-datatable-設計規格--inspector",
       "change": "0.1.0-beta.168 BL-011 B 單盒結構",
       "reason": "【B 單盒結構,看起來一樣】差 1–2 共 3329 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 9 點 3 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 319 → 333、幾何 222、class 204、style 112、像素 3338、最大差 8"
@@ -4683,13 +4678,13 @@
     },
     {
       "key": "stories|design-system-components-appshell-展示--aside-footer-composer",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 2263 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 73 點 40 塊、每塊 ≤ 5 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 516 → 537、幾何 304、class 271、style 175、像素 2336、最大差 6"
+      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + BL-597 / BL-598 DescriptionList 水平列對第一行",
+      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【B 單盒結構,看起來一樣】差 1–2 共 2263 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 73 點 40 塊、每塊 ≤ 5 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 516 → 537、幾何 304、class 271、style 175、像素 2336、最大差 6。(二)【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 546、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)。兩件的實量是各自分開量的、參考建置不同;兩件疊在一起對 main 的合計數由 tbl 包重跑像素基線後補在這一筆(BL-011)。"
     },
     {
       "key": "stories|design-system-components-appshell-展示--four-regions",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 1803 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 61 點 40 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 573 → 594、幾何 363、class 312、style 184、像素 1864、最大差 5"
+      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + BL-597 / BL-598 DescriptionList 水平列對第一行",
+      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【B 單盒結構,看起來一樣】差 1–2 共 1803 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 61 點 40 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 573 → 594、幾何 363、class 312、style 184、像素 1864、最大差 5。(二)【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 603、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)。兩件的實量是各自分開量的、參考建置不同;兩件疊在一起對 main 的合計數由 tbl 包重跑像素基線後補在這一筆(BL-011)。"
     },
     {
       "key": "stories|design-system-components-appshell-展示--coexisting-dialog-agent-overlay",
@@ -5135,6 +5130,13 @@
       "replacement": "animate-out",
       "change": "0.1.0-beta.163 BL-481 浮層出場交給合成器",
       "reason": "BL-481(a1ed7755 起,a451b14f 改以 @utility 宣告):進出場改播 DS 自己的 `animate-overlay-exit`(tokens/motion/motion.css),不再播 tw-animate-css 的 `animate-out`。兩份 keyframe 讀同一組 --tw-enter-* / --tw-exit-* 變數、時長與曲線逐字相同,只少一行值為 0 的 filter: blur(…);overlay-motion.ts ENTER_EXIT 與 agent-panel.tsx / _board-toolbar.tsx 手寫的進場 class 同步換名(motion.spec.md「開合動畫」)。截圖時動畫已播完,靜止畫面不變。實量:PR 195 第一輪 CI(e2739488,第 0 / 1 / 4 片)沒宣告卻有變 34 則,逐元素全部幾何 0 / style 0 / 像素 0、只有 class;下載的比對檔(第 1 片 changed.json / result.jsonl)每一筆 class 差都落在這個名字(AI 面板送出 / 停止鈕的 className 結尾、浮層 Popover / Dialog / Sheet 的 ENTER_EXIT)"
+    },
+    {
+      "attr": "class",
+      "pattern": "^inline-flex items-start min-w-0 align-top$",
+      "replacement": "inline-flex items-start min-w-0",
+      "change": "0.1.0-beta.168 BL-598 頭像疊放進文字行時靠行頂",
+      "reason": "MultiPersonDisplay 根元素加 align-top(person-display.tsx):放進一段文字的行框裡時不再以盒底坐在字的基線上、多出字母下伸那一截(DescriptionList 工單詳情「關注者」列原本比純文字列高 6.5px)。表格儲存格裡它的父層是 flex,vertical-align 不起作用,靜止畫面不變;比 class 前把候選的新寫法換回基準的寫法(正規式頭尾錨定,只換這個元件根元素的整串 class)。"
     }
   ]
 }

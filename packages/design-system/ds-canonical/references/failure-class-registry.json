@@ -1781,6 +1781,7 @@
      "test-datepicker-range-active-underline-invariant.mjs",
      "test-deep-audit-evidence-schema-parity.mjs",
      "test-demo-people-roster-invariant.mjs",
+     "test-description-item-first-line-invariant.mjs",
      "test-design-system-codemod.mjs",
      "test-dialog-coexist-scroll-lock-invariant.mjs",
      "test-dialog-coexistence-invariant.mjs",
@@ -2443,7 +2444,7 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0",
-   "sha": "55f8499de3d6",
+   "sha": "46f8e34062c7",
    "rest": true,
    "reason": "Q0 其餘句是 propose 前的自查步驟與判準(grep、讀 spec、讀消費端、反問),AI 照做;2026-12-16(0.1.0-beta.168,BL-NEW-6)加的 Pass criteria 最後一條:「問 user 的 product-ui-ux-decision 題,同段寫「DS 查過:<spec 檔>:<行>」,列出查過、確認沒有答案的 owner spec」由 hooks/lib/ask-route.mjs 的 dsCheckProblem 擋(stop_self_audit.sh Mechanism 13;只驗列了、檔與行指得到),「查到答案就照它做,不問」與那幾行是不是真的沒答案要讀懂規格,AI 仍要做;機械面與錨例那兩句是說明"
   },
@@ -3033,9 +3034,9 @@
  },
  {
   "ref": "packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊",
-  "sha": "ba29b3868160",
+  "sha": "311fa107ac40",
   "rest": true,
-  "reason": "引文以外是依據(Field 第一排錨點規則、item-anatomy 一行高盒子、PersonDisplay 的 ItemPrefix)、做法(列 items-start;值裡的 Tag 一個或一組靠行頂、上下各收 (1lh − Tag 高)/2)、不用 items-baseline 的理由、三家世界級對照、M5 疊加表、邊界與量測方法:規則由 description-item-first-line-invariant.mjs 量像素(divided 開關兩面、九格:字 / 兩行 / 人員兩格 / 頭像疊 / 帶與不帶圖示 Tag / 同一排兩個 / 多排一組,含列高與排距),做法由同一支的 --selftest 四組對照守(打回 items-baseline、拿掉 Tag 的收法、一個 Tag 不靠行頂、一組改收在每個 Tag 身上 各自指名紅);依據、對照表與邊界是 AI 寫規格時要逐句引得出原文的部分,機器量不到引文對不對。"
+  "reason": "引文以外是依據(Field 第一排錨點規則、item-anatomy 一行高盒子、PersonDisplay 的 ItemPrefix)、做法(列 items-start;MultiPersonDisplay 根元素靠行頂;值裡的 Tag 一個或一組靠行頂、上下各收 (1lh − Tag 高)/2)、不用 items-baseline 的理由、三家世界級對照、M5 疊加表、邊界與量測方法:規則由 description-item-first-line-invariant.mjs 量像素(divided 開關兩面、九格:字 / 兩行 / 人員兩格 / 頭像疊 / 帶與不帶圖示 Tag / 同一排兩個 / 多排一組,含頭像列與單排 Tag 列的列高、多排的排距),做法由同一支的 --selftest 五組對照守(打回 items-baseline、拿掉 Tag 的收法、一個 Tag 不靠行頂、一組改收在每個 Tag 身上、值底下的行內盒照基線放 各自指名紅);依據、對照表與邊界是 AI 寫規格時要逐句引得出原文的部分,機器量不到引文對不對。"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#定位",
