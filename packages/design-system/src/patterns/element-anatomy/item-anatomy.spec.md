@@ -302,7 +302,7 @@ user 2026-09-24 原始提問:「所以所有可以被點擊且其中提供按鈕
 - ❌ 用 `items-center` 取代 `items-start`——看似單行簡化,但多行時 prefix 會飄移,且**會讓你之後踩坑**時想不起「為什麼當初沒 follow pattern」
 - ❌ 用 `items-start` 但不包 `h-[1lh]` wrapper——prefix 會對齊 label top 而非第一行 baseline,當 prefix 高度 ≠ 文字 line-height 時(例如 Avatar 24 vs text 18)視覺歪斜
 
-**asChild 的 consumer 也必須遵守**:用 asChild 讓 SidebarMenuButton / TreeItem 接受自訂 children(例如塞 Avatar 而非 LucideIcon)時,consumer 必須**自己**把 prefix 包進 `h-[1lh] shrink-0 flex items-center` 容器,不能省略。
+**asChild 的 consumer 也必須遵守**:用 asChild 讓 SidebarMenuButton / TreeItem 接受自訂 children(例如塞 Avatar 而非 LucideIcon)時,consumer 的 prefix 一樣要在一行高格子裡,不能省略 —— 用 `<ItemAvatar>` / `<ItemIcon>`(內部已包,見下方「asChild pattern 的責任——用 helper 元件免除全部負擔」)或 `<ItemPrefix>`,不手刻 wrapper(2026-12-17 前本句要 consumer 自己包 `h-[1lh] shrink-0 flex items-center`,與下方禁止事項矛盾,BL-599 收成同一句)。
 
 ### 單行截斷 → tooltip(截斷才顯;2026-07-28)
 
@@ -746,7 +746,7 @@ List-as-region 用 `Command` 的 **`gutter="surface"`**(= 在 Command 根寫 `--
 - ❌ asChild consumer 裡出現 `<Avatar size={N} />`(用 `<ItemAvatar>`)
 - ❌ asChild consumer 裡出現 `<Icon size={N} />`(用 `<ItemIcon>`)
 - ❌ asChild consumer 裡出現 `import { AVATAR_SIZE, ICON_SIZE }` 手動查表(helper 已封裝)
-- ❌ asChild consumer 裡手刻 `h-[1lh] shrink-0 flex items-center` wrapper(helper 內部已包)
+- ❌ asChild consumer 裡手刻 `h-[1lh] shrink-0 flex items-center` 或 `line-slot shrink-0` wrapper(helper 內部已包)
 
 Avatar 元件自身的規格(icon 模式、fallback、內部 icon 尺寸)見 `Avatar/avatar.spec.md`。
 

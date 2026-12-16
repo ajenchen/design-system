@@ -1569,7 +1569,7 @@ const sidebarMenuButtonVariants = cva(
     // items-start(跟 TreeItem / MenuItem 一致的 item-layout 規則):
     // 多行 label 時 prefix 留在第一行不飄移。
     // 單行 label 時(我們的預設情境,truncate = line-clamp-1),效果跟 items-center 完全相同,
-    // 因為 prefix 被包在 `h-[1lh] flex items-center` 容器,強制對齊第一行文字中線。
+    // 因為 prefix 被包在一行高格子(ItemPrefix 的 `line-slot`)裡,強制對齊第一行文字中線。
     "flex w-full items-start gap-2 text-left overflow-hidden",
     "px-[var(--layout-space-loose)]",
     "font-medium text-fg-secondary",

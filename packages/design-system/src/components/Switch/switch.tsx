@@ -370,7 +370,7 @@ const Switch = React.forwardRef<
 
     // 有 label → 包 <label> + codified 樣式 = 一列設定列(item anatomy:[content: 標題 + 說明] [suffix: 開關])
     // Switch 慣例：label 在左、switch 在列尾（對齊 iOS / Polaris / Material 標準;2026-10-21 S1 甲)
-    // label 行第一行對齊 switch 中線：容器用 items-start + switch 包 h-[1lh] flex-center
+    // label 行第一行對齊 switch 中線：容器用 items-start + switch 包一行高格子(line-slot,styles/base.css)
     // 整列 `flex`(不是 inline-flex):撐滿父層 → 開關在列尾、點列上任何地方都切換(S1 甲「整列可點」),
     // 父層若是 items-start 的 flex 欄,要讓這一列撐開(switch.spec.md「label / description 整合」)。
     // 單行列高 = 欄位高(2026-10-27 Q6 甲):上下內距 = fieldRowPaddingY,與 SelectionItem(Checkbox / Radio 選項列)同一個公式。

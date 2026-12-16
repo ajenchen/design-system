@@ -138,7 +138,7 @@ indicator 圓形 flex items-center 居中
 → indicator 位置完全不受 description 有無影響
 ```
 
-實作:indicator 容器(垂直 / 水平)一律消費 `patterns/element-anatomy` 的 `<ItemPrefix>` primitive(`h-[1lh] shrink-0 flex items-center` 的 SSOT),不手刻 wrapper(M17)。
+實作:indicator 容器(垂直 / 水平)一律消費 `patterns/element-anatomy` 的 `<ItemPrefix>` primitive(一行高格子 `line-slot shrink-0` 的 SSOT),不手刻 wrapper(M17)。
 
 ---
 

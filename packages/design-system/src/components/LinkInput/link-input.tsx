@@ -151,7 +151,7 @@ function LinkAnchor({ value, label, stretch, coverBorder, icon }: { value: strin
 interface LinkValueIcon { Icon: LucideIcon; size: number }
 
 /**
- * 值的前綴圖示那一格(連結 / 一般文字 / 停用三處同一支):ItemPrefix(`h-[1lh] shrink-0` —— 跟第一行字置中、截斷時不縮)+ 圖示。
+ * 值的前綴圖示那一格(連結 / 一般文字 / 停用三處同一支):ItemPrefix(一行高格子 `line-slot shrink-0` —— 跟第一行字置中、截斷時不縮)+ 圖示。
  * 顏色不寫:吃外層(連結色 / 一般文字色 / 停用色),跟字永遠同一個顏色。讀屏略過(aria-hidden),連結的名字仍是顯示的字。
  * `data-link-value-icon`:閘用(data-table-link-cell-invariant L11 / link-input-url-display-invariant)。
  */
