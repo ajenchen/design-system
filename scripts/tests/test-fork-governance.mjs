@@ -1116,7 +1116,7 @@ const consumerDocResults = []
 {
   const {
     DS_REPO_ONLY_MARK, PENDING_CONSUMER_POINTERS, checkShippedDsDocuments, findConsumerUnrunnableLines, localizeForkSkillPointers, packageFilesShip,
-    GENERATED_HEADER, retargetSkillEntryPointers, skillFileOf, skillRootOf,
+    GENERATED_HEADER, retargetSkillEntryPointers, skillFileOf, skillRootOf, markedSpans, pathGlobRegExp, managedMarkdownSurfaces,
   } = await import('../generators/build-fork-governance.mjs')
   const { markdownRange } = await import('../lib/implements-trace.mjs')
   const record = (label, ok, detail = '') => {
@@ -1179,6 +1179,50 @@ const consumerDocResults = []
   const ownGreen = runSelf('| `scripts/tests/` | 工具自測', { own: true })
   const ownRed = runSelf('| `scripts/tests/` | 工具自測')
   record('技能自己資料夾裡有的相對路徑不算;同一個路徑技能資料夾沒有 → 紅', ownGreen.length === 0 && ownRed.length === 1 && ownRed[0].includes('scripts/tests/'), `${ownGreen.join(' | ')} / ${ownRed.join(' | ')}`)
+  // BL-564(0.1.0-beta.168):「DS repo 專用」只放過它所在的那一段指令(markedSpans);認得 ./、generated/ 等頂層資料夾、
+  // 萬用字元整串比對、不帶 node_modules 的套件指標、.cjs / .py 指標、npm run-script。改前(整行 includes / 舊正規式)下面標「改前綠」的格都不紅。
+  const runSeg = (line, extra = {}) => findConsumerUnrunnableLines({
+    surfaces: [{ rel: '.claude/skills/demo/SKILL.md', body: `# demo\n${line}\n` }],
+    readTarget: () => null,
+    dsRepoHas: (path) => ['scripts/lib/demo-evidence.mjs', 'scripts/lib', 'generated/governance', 'apps/template'].includes(path),
+    consumerHas: () => false,
+    templateScripts: new Set(['build', 'governance:check']),
+    sectionRange: markdownRange,
+    ...extra,
+  })
+  const segRed = runSeg(`跑 \`npm run release:status\`(${DS_REPO_ONLY_MARK})再跑 \`npm run hooks:test\``)
+  record('一行兩個指令、記號只標在前一個 → 後一個紅並指名(改前整行放過)', segRed.length === 1 && segRed[0].includes('npm run hooks:test') && !segRed[0].includes('release:status'), segRed.join(' | '))
+  const segBefore = runSeg(`跑 \`npm run hooks:test\` 再跑 \`npm run release:status\`(${DS_REPO_ONLY_MARK})`)
+  record('記號標在後一個 → 只放過最近的那一個,前一個紅(改前整行放過)', segBefore.length === 1 && segBefore[0].includes('npm run hooks:test'), segBefore.join(' | '))
+  const segAlt = runSeg(`跑 \`npm run release:status\`(${DS_REPO_ONLY_MARK};使用端跑 \`npm run hooks:test\`)`)
+  record('括號裡分號後給使用端的替代做法照判(替代做法使用端也沒有 → 紅)', segAlt.length === 1 && segAlt[0].includes('npm run hooks:test'), segAlt.join(' | '))
+  const segLabel = runSeg(`The surviving surfaces (${DS_REPO_ONLY_MARK}) are \`scripts/lib/demo-evidence.mjs\` and \`npm run release:status\`. Product reviewers never run them.`)
+  const segBack = runSeg(`版本判斷 \`scripts/lib/demo-evidence.mjs\`、\`npm run release:status\`。這些閘是 ${DS_REPO_ONLY_MARK};使用端跑 \`npm run governance:check\`。`)
+  const segInner = runSeg(`\`apps/**\`(create-app 產物;${DS_REPO_ONLY_MARK}:DS repo 自家的 \`apps/template\` 也算)`)
+  record('標在主詞上(後面整句)、回指(「這些閘是 DS repo 專用」)、記號後同一段的 DS 說明 → 綠', segLabel.length === 0 && segBack.length === 0 && segInner.length === 0, [...segLabel, ...segBack, ...segInner].join(' | '))
+  record('markedSpans:記號在括號裡、前面有指令 → 從那個指令到括號收起',
+    JSON.stringify(markedSpans('跑 `a`(DS repo 專用)再跑 `b`', [2])) === JSON.stringify([[2, 17]]))
+  const dotSlash = runSeg('跑 `node ./scripts/lib/demo-evidence.mjs`')
+  const generatedDir = runSeg('計數住 `generated/governance`')
+  const runScript = runSeg('跑 `npm run-script release:status`')
+  record('認得 ./scripts、generated/ 頂層資料夾、npm run-script(改前三格都綠)',
+    dotSlash.length === 1 && dotSlash[0].includes('scripts/lib/demo-evidence.mjs') && generatedDir.length === 1 && runScript.length === 1 && runScript[0].includes('release:status'),
+    [...dotSlash, ...generatedDir, ...runScript].join(' | '))
+  const globRed = runSeg('跑 `scripts/**/demo-*.mjs`', { dsRepoMatches: (glob) => pathGlobRegExp(glob).test('scripts/lib/demo-evidence.mjs'), consumerMatches: () => false })
+  const globGreen = runSeg('跑 `scripts/**/demo-*.mjs`', { dsRepoMatches: () => true, consumerMatches: (glob) => pathGlobRegExp(glob).test('scripts/demo-x.mjs') })
+  const layout = runSeg('放在 `apps/**` 或 `scripts/`', { dsRepoMatches: () => true, consumerMatches: () => false })
+  record('萬用字元整串比對:DS 有符合、使用端沒有 → 紅(改前只看萬用字元前一段 scripts、不判);使用端有符合 → 綠;只寫資料夾(apps/**、scripts/)= 版面描述不判',
+    globRed.length === 1 && globRed[0].includes('scripts/**/demo-*.mjs') && globGreen.length === 0 && layout.length === 0, [...globRed, ...globGreen, ...layout].join(' | '))
+  record('pathGlobRegExp:** 跨資料夾、* 不跨、{a,b} 擇一',
+    pathGlobRegExp('scripts/**/test-*.mjs').test('scripts/tests/gates/test-x.mjs') && !pathGlobRegExp('scripts/*.mjs').test('scripts/lib/x.mjs')
+      && pathGlobRegExp('infra/{a,b}/*.png').test('infra/b/x.png') && !pathGlobRegExp('infra/{a,b}/*.png').test('infra/c/x.png'))
+  const bare = findConsumerUnrunnableLines({
+    surfaces: [{ rel: '.claude/skills/demo/SKILL.md', body: `照 \`@qijenchen/design-system/${TARGET}\`「段甲」做;腳本 \`node_modules/@qijenchen/design-system/ds-canonical/skills/demo/scripts/run.py\`\n` }],
+    readTarget: (target) => (target === TARGET ? targetBody('跑 `npm run release:status` 看結果') : null),
+    dsRepoHas: () => false, consumerHas: () => false, templateScripts: new Set(['build']), sectionRange: markdownRange,
+  })
+  record('不帶 node_modules 的套件指標照跟(段甲的 release:status 紅);.py 指標指到套件裡沒有的檔 → 紅(改前兩格都不認)',
+    bare.some((item) => item.startsWith(`packages/design-system/${TARGET}:2 `) && item.includes('release:status')) && bare.some((item) => item.includes('scripts/run.py') && item.includes('套件裡沒有這個檔')), bare.join(' | '))
   record('技能資料夾 = base 底下第一個 skills/<名>(fork codex 是 agents/skills/<名>)',
     skillRootOf('/t/.claude/skills', '/t/.claude/skills/x/references/y.md') === '/t/.claude/skills/x'
       && skillRootOf('/c/codex', '/c/codex/agents/skills/z/SKILL.md') === '/c/codex/agents/skills/z'
@@ -1244,6 +1288,10 @@ const consumerDocResults = []
   collect(join(templateDir, '.agents/skills'))
   collect(join(ROOT, 'packages/design-system/ds-canonical/fork/skills'), 'packages/design-system/ds-canonical/fork/skills')
   collect(join(ROOT, 'packages/design-system/ds-canonical/fork/codex'), 'packages/design-system/ds-canonical/fork/codex')
+  // 受管的 .md(鏡像到產品 repo,例 governance/consumer-governance.md)也是出貨面(BL-564;assertConsumerRoleSurface 同一支)
+  const managed = managedMarkdownSurfaces()
+  record('受管的 .md 進出貨面(至少有 governance/consumer-governance.md)', managed.some((surface) => surface.rel === 'governance/consumer-governance.md'), managed.map((surface) => surface.rel).join('、'))
+  surfaces.push(...managed)
   const realGreen = checkShippedDsDocuments(surfaces)
   record(`真實出貨面(${surfaces.length} 個 .md,pending ${PENDING_CONSUMER_POINTERS.length} 筆)→ 綠`, surfaces.length > 0 && realGreen.length === 0, realGreen.slice(0, 5).join(' | '))
   const seeded = { rel: '.claude/skills/seeded/SKILL.md', body: '流程照 `node_modules/@qijenchen/design-system/ds-canonical/rules/work-process.md`\n' }
@@ -1277,6 +1325,11 @@ const consumerDocResults = []
   const perfRel = '.claude/skills/performance-audit/SKILL.md'
   const perf = surfaces.find((surface) => surface.rel === perfRel)
   const asFuture = (keepIdentity) => checkShippedDsDocuments(surfaces.map((surface) => (surface === perf ? { ...surface, rel: '.future-provider/skills/performance-audit/WORKFLOW.md', skillFile: keepIdentity ? surface.skillFile : undefined } : surface)))
+  // 受管檔真實接線兩面:consumer-governance.md 加一行 DS 專用腳本 → 紅並指名產品 repo 裡的路徑;`apps/*/package.json`(使用端 create-app 建的)不紅(在全綠裡)
+  const consumerDoc = surfaces.find((surface) => surface.rel === 'governance/consumer-governance.md')
+  const managedRed = checkShippedDsDocuments(surfaces.map((surface) => (surface === consumerDoc ? { ...surface, body: `${surface.body}\n跑 \`node scripts/gates/static/merge-point.mjs\`\n` } : surface)))
+  record('真實接線:受管檔(governance/consumer-governance.md)寫了使用端沒有的 DS 腳本 → 紅並指名;它的 `apps/*/package.json` 是使用端 create-app 的版面 → 不紅',
+    Boolean(consumerDoc) && consumerDoc.body.includes('apps/*/package.json') && managedRed.length === 1 && managedRed[0].startsWith('governance/consumer-governance.md:') && managedRed[0].includes('merge-point.mjs'), managedRed.join(' | '))
   const futureGreen = asFuture(true)
   const futureRed = asFuture(false)
   record(`真實接線:performance-audit 放在入口檔叫 WORKFLOW.md 的 provider 路徑,待別包修的名單照技能身分仍認得(只比路徑結尾 → ${futureRed.length} 行紅)`,

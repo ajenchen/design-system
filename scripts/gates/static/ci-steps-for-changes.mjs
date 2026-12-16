@@ -1748,8 +1748,14 @@ export const timedOut = (exit, log) => /^signal:SIG(?:TERM|KILL)$/.test(String(e
 // 其餘儀器失效記成「沒量到」(UNMEASURED)—— 不算過、不算紅;有可讀回的 CI → 交 CI 量,沒有 → exit 2 明列給人看(M37 第八種形狀)。
 /** 執行器自己跑的前置(建置產出;單步需要時跑一次、整張收據共用)。裝依賴 / 裝 Chromium 不在內:那是改環境,缺了是環境前提(ENV_PREREQS) */
 export const AUTO_PREP = Object.freeze(['npm run build:lib', 'npm run build-storybook'])
-/** 失敗日誌最後 INSTRUMENT_TAIL 行(不含 ✓ 開頭的通過行)出現這些 = 儀器量不到(本 repo 閘的 INSTRUMENT-FAIL / MISSING-BUILD、缺建置、連不出去、瀏覽器起不來、npm 快取寫不進) */
-export const INSTRUMENT_SIGNATURE = /INSTRUMENT-FAIL|MISSING-BUILD|先跑 `?npm run (?:build:lib|build-storybook)|getaddrinfo (?:ENOTFOUND|EAI_AGAIN)|CONNECT tunnel failed|npm error code E(?:NOTFOUND|AI_AGAIN|CONNREFUSED|CONNRESET)|browserType\.launch|Executable doesn't exist at|Failed to launch the browser process|\.npm\/_cacache/
+/**
+ * 失敗日誌最後 INSTRUMENT_TAIL 行(不含 ✓ 開頭的通過行)出現這些 = 儀器量不到(本 repo 閘的 INSTRUMENT-FAIL / MISSING-BUILD、缺建置、連不出去、瀏覽器起不來、npm 快取寫不進、
+ * hook 測試的暫存區建不出來)。最後一型(BL-583):packages/design-system/ds-canonical/hooks/tests/run-all.sh 開跑前先試 `mktemp -d`(TMPDIR_PROBE)、
+ * 摘要模式再建一次日誌資料夾(SUITE_LOG_DIR),建不出來就印「mktemp -d is unusable」整輪不跑 —— 一支 suite 都沒跑,不是 hook 的裁決。
+ * 錨:沙箱裡 macOS 的 /usr/bin/mktemp 不帶 template 時先用 confstr(_CS_DARWIN_USER_TEMP_DIR)(/var/folders/…,沙箱不准寫),
+ * TMPDIR 只是它的退路(man mktemp「-t prefix」那段),所以帶 TMPDIR=<可寫的資料夾> 也一樣失敗;0.1.0-beta.168 包 semver 收據因此 fails=1。
+ */
+export const INSTRUMENT_SIGNATURE = /INSTRUMENT-FAIL|MISSING-BUILD|先跑 `?npm run (?:build:lib|build-storybook)|getaddrinfo (?:ENOTFOUND|EAI_AGAIN)|CONNECT tunnel failed|npm error code E(?:NOTFOUND|AI_AGAIN|CONNREFUSED|CONNRESET)|browserType\.launch|Executable doesn't exist at|Failed to launch the browser process|\.npm\/_cacache|mktemp -d is unusable/
 export const INSTRUMENT_TAIL = 30
 /** 純函式:一步失敗是不是儀器量不到(回理由;不是 = null)。highLoad = 跑的期間負載超過核心數 HIGH_LOAD_FACTOR 倍 */
 export function instrumentFailure(exit, log, { highLoad = false } = {}) {

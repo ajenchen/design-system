@@ -10,7 +10,6 @@ import { compareUtf8Bytes } from '../../lib/provider-lifecycle.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import {
   MODE_IDS as INSTALL_MODE_IDS,
-  PREVIOUS_MODE_IDS as PREVIOUS_INSTALL_MODE_IDS,
   RETIRED_MODE_IDS as RETIRED_INSTALL_MODE_IDS,
   ROUNDS as INSTALL_ROUNDS,
 } from '../../lib/registry-install-verification.mjs'
@@ -231,8 +230,9 @@ export function auditWorkflowSources(sources, {
   rootNpmrc = '',
   releaseNpmPublisher = '',
   releaseGithubPublisher = '',
-  // 共用安裝驗證的模式表(測試注入;預設讀 registry-install-verification.mjs —— 受保護基底那一份跑時就是基底自己的表)
-  installModes = { current: INSTALL_MODE_IDS, previous: PREVIOUS_INSTALL_MODE_IDS, retired: RETIRED_INSTALL_MODE_IDS },
+  // 共用安裝驗證的模式表(測試注入;預設讀 registry-install-verification.mjs —— 受保護基底那一份跑時就是基底自己的表)。
+  // previous = 退場第一階段放上一版模式表的地方;沒有退場在進行時等於現行表(0.1.0-beta.168 BL-565 第二階段做完)
+  installModes = { current: INSTALL_MODE_IDS, previous: INSTALL_MODE_IDS, retired: RETIRED_INSTALL_MODE_IDS },
 } = {}) {
   const findings = []
   const add = (file, rule, message) => findings.push({ file, rule, message })
@@ -449,9 +449,10 @@ export function auditWorkflowSources(sources, {
     || !/actions:\s*read/.test(directGithub) || !/contents:\s*write/.test(directGithub)
     || /id-token:\s*write|attestations:\s*write/.test(directGithub)
   ) add(releaseFile, 'WF-RELEASE-PRIVILEGE', 'npm OIDC must live only in publish-npm, apart from the credential-free pack and install-verification jobs and the GitHub contents job')
-  // 模式退場分兩階段(registry-install-verification.mjs PREVIOUS_MODE_IDS 檔頭;免得受保護基底自鎖):matrix.mode 收兩種形狀 ——
-  // 現行模式表,或上一版的模式表;上一版有、現行沒有的每一種都要列在 RETIRED_MODE_IDS 並指到現行的接手模式(沒列 = 默默拿掉一格 → 紅);
-  // matrix 還寫著退場代號時,兩個指令都要帶 --retired-mode-alias(那幾格才跑得動),已是現行形狀就不准再帶(第二階段要拿掉)。
+  // 模式退場分兩階段(registry-install-verification.mjs RETIRED_MODE_IDS 檔頭;免得受保護基底自鎖):matrix.mode 收兩種形狀 ——
+  // 現行模式表,或上一版的模式表(installModes.previous;沒有退場在進行時等於現行表);上一版有、現行沒有的每一種都要列在
+  // RETIRED_MODE_IDS 並指到現行的接手模式(沒列 = 默默拿掉一格 → 紅)。0.1.0-beta.167 第一階段用過的 --retired-mode-alias
+  // 已在 0.1.0-beta.168 第二階段(BL-565)隨上一版模式表退場,共用驗證不再認得它 —— 還帶著 = 發版那一格才以用法錯誤停下,這裡先紅。
   // 發布前的共用安裝驗證:matrix = 共用驗證的模式 × 回合(唯一住處 registry-install-verification.mjs),每格先隔離自檢、
   // 下載 pack-release 那一份並以它的 digest 重驗,再以該格的 mode / round 跑。publish-npm 的 needs 必須含本 job
   // (少了它 GOV-NPM-PUBLISH-001 也會紅;這裡多指名 job,訊息直接說是哪一條 needs 掉了)。
@@ -466,7 +467,6 @@ export function auditWorkflowSources(sources, {
     const previousModes = [...(installModes.previous || currentModes)]
     const retiredModes = installModes.retired || {}
     const matrixModes = matrixList('mode')
-    const listsRetired = matrixModes.some(id => Object.hasOwn(retiredModes, id))
     const aliasLines = [
       /registry-install-runner\.mjs --isolation-self-check --mode="\$MODE"[^\n]*--retired-mode-alias/,
       /node scripts\/verify-registry-install\.mjs --candidate="\$candidates" --mode="\$MODE" --round="\$ROUND"[^\n]*--retired-mode-alias/,
@@ -476,10 +476,8 @@ export function auditWorkflowSources(sources, {
         .map(id => `mode ${id} was dropped from [${currentModes.join(', ')}] without a RETIRED_MODE_IDS entry naming its successor`),
       matrixModes.join() !== currentModes.join() && matrixModes.join() !== previousModes.join()
         && `matrix.mode must be exactly [${currentModes.join(', ')}]${previousModes.join() !== currentModes.join() ? ` (or, while protected main still expects it, the previous [${previousModes.join(', ')}])` : ''}`,
-      listsRetired && !aliasLines.every(Boolean)
-        && `matrix.mode still lists retired modes (${matrixModes.filter(id => Object.hasOwn(retiredModes, id)).join(', ')}): the isolation self-check and the verification must both pass --retired-mode-alias so those cells run their successor`,
-      !listsRetired && aliasLines.some(Boolean) && previousModes.join() !== currentModes.join()
-        && 'matrix.mode is the current shape: drop --retired-mode-alias',
+      aliasLines.some(Boolean)
+        && '--retired-mode-alias was retired in 0.1.0-beta.168 (the shared install verification rejects it): drop it from the isolation self-check and the verification',
       matrixList('round').join() !== INSTALL_ROUNDS.join() && `matrix.round must be exactly [${INSTALL_ROUNDS.join(', ')}]`,
       /^\s{4}(?:if|continue-on-error):/m.test(directVerify) && 'the job may not carry if: or continue-on-error:',
       !(selfCheckAt >= 0 && selfCheckAt < stepAt(directVerify, /npm run --silent setup:dependencies/) && selfCheckAt < stepAt(directVerify, packArtifact))

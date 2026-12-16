@@ -13,14 +13,20 @@
 //      同處 questionMarkers / aNotAQuestions / consentPhrases 用來判問句與「講發版閘本身」的句子。
 // 可以送到 user 面前的 = ② ∪ ③ 的 gate 名。讀不到任何一處 = 儀器失效:命令列結束碼 66,呼叫端擋下,不得當成通過。
 //
+// 產品取捨的 scope(productScopes)另要「DS 查過:<spec 檔>:<行>」(0.1.0-beta.168,BL-NEW-6):同句同段列出查過、確認沒有答案的
+// owner spec,每一筆都要是 repo 裡真的 *.spec.md、行號在檔內(dsCheckProblem);沒寫或指不到 = 沒先查 DS 既有正本就丟給 user
+//(M23 / propose-options Q0)。錨例:0.1.0-beta.168 協調者兩次把 dialog.spec.md「並存模式」遮罩那句、toast.spec.md 早有答案的題目
+// 丟給 user 拍板,user 2026-12-16 原話「真的超級不懂你一直問我這個蠢問題的root cause是什麼，而且這是 bug 吧？」。
+// 只驗「列了、指得到」,不驗那幾行是不是真的沒答案(那要讀懂規格,AI 仍要做)。
+//
 // 判定照交接參考實作 askroute.py 的 draft-check(2026-11-20,含兩面對照與 46 則真實回覆盤點)逐條移植;已知漏網句型
 // 記在交接 ASKFIX-MATCH-AID。這是字串比對輔助,不是語意判斷。
 //
 // 用法:node ask-route.mjs --root <repo>            回覆從 stdin;印一行 JSON。0 通過 / 2 有問題 / 66 量不到 / 64 用法錯
 //       node ask-route.mjs --root <repo> --ssot     印讀到的集合與出處
 //       --user-text-env <變數名>(可省)= 本回合 user 原話(從該環境變數讀),只給「小標題在複述 user 的問題」那條判定用(BL-330)
-import { readFileSync, realpathSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { humanOnlyAuthorityScopes } from './approval-evidence.mjs'
 import { headExcludes, narrowHeadExcludes } from './request-exclusion.mjs'
@@ -149,6 +155,68 @@ function markerRanges(text) {
 function citesSsot(text, ssot) {
   if (SSOT_REF_RE.test(text || '')) return true
   return [...(text || '').matchAll(/AGENTS\.md:(\d+)/g)].some((match) => ssot.refLines.has(Number(match[1])))
+}
+
+// ───────────── 產品取捨題要先查 DS 既有正本 ─────────────
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0 「問 user 的 product-ui-ux-decision 題,同段寫「DS 查過:<spec 檔>:<行>」,列出查過、確認沒有答案的 owner spec」 sha:55f8499de3d6
+const DS_CHECK_RE = /DS\s*查過\s*[:：]([^\n]*)/g
+const SPEC_REF_RE = /([\w./@-]*?[\w-]+\.spec\.md)\s*(?:[:：]\s*L?|\s+L)(\d+)/g
+const SPEC_SEARCH_ROOTS = ['packages/design-system/src', 'packages/design-system/ds-canonical']
+const specIndexCache = new Map()
+
+function specIndex(root) {
+  if (specIndexCache.has(root)) return specIndexCache.get(root)
+  const byName = new Map()
+  const walk = (dir) => {
+    let entries
+    try {
+      entries = readdirSync(dir, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) walk(full)
+      else if (entry.name.endsWith('.spec.md')) byName.set(entry.name, [...(byName.get(entry.name) ?? []), full])
+    }
+  }
+  for (const rel of SPEC_SEARCH_ROOTS) walk(join(root, rel))
+  specIndexCache.set(root, byName)
+  return byName
+}
+
+function resolveSpec(root, ref) {
+  for (const candidate of [join(root, ref), ...SPEC_SEARCH_ROOTS.map((rel) => join(root, rel, ref))]) {
+    try {
+      if (existsSync(candidate) && statSync(candidate).isFile()) return candidate
+    } catch {
+      // 讀不到當成指不到
+    }
+  }
+  const hits = (specIndex(root).get(basename(ref)) ?? []).filter((full) => full.endsWith(ref.replace(/^\.?\//, '')))
+  return hits.length === 1 ? hits[0] : null
+}
+
+/** 這段文字的「DS 查過:」交代是否成立;成立回 null,不成立回原因(給 why)。純讀檔,不判那幾行的意思。 */
+export function dsCheckProblem(text, root) {
+  const refs = [...(text || '').matchAll(DS_CHECK_RE)].flatMap((match) => [...match[1].matchAll(SPEC_REF_RE)])
+  if (!refs.length) {
+    return '屬產品取捨(product-ui-ux-decision)的題目,同句同段沒寫「DS 查過:<spec 檔>:<行>」—— 問 user 之前先 grep DS 既有正本'
+      + '(M23「DS 內既有 canonical 優先」/ propose-options 技能 Q0);查到答案就照它做、不問,查過真的沒有才列出查過的 owner spec 再問'
+  }
+  const bad = []
+  for (const [, ref, lineText] of refs) {
+    const file = resolveSpec(root, ref)
+    const lineNo = Number(lineText)
+    if (!file) {
+      bad.push(`${ref} 找不到(或同名不只一個,要寫 repo 路徑)`)
+      continue
+    }
+    const total = readFileSync(file, 'utf8').split('\n').length
+    if (!(lineNo >= 1 && lineNo <= total)) bad.push(`${ref}:${lineNo} 超出檔案(共 ${total} 行)`)
+  }
+  return bad.length ? `「DS 查過:」列的規格指不到:${bad.join(';')}` : null
 }
 
 // ───────────── 寬判定:這段文字是不是把事送到 user 面前 ─────────────
@@ -444,6 +512,7 @@ export function draftProblems(draft, ssot, options = {}) {
       const marks = markers(sentence)
       if (!spans.length && !marks.length) continue
       let ok = false
+      let dsWhy = null
       const why = []
       for (const unit of [sentence, paragraph]) {
         const { good, bad } = scopeTokens(unit, ssot)
@@ -455,10 +524,15 @@ export function draftProblems(draft, ssot, options = {}) {
           ssot.releaseGates.some((gate) => unit.includes(gate)) || unit.includes('release-workflow.json')
           || [...unit.matchAll(/AGENTS\.md:(\d+)/g)].some((match) => ssot.refLines.has(Number(match[1]))))
         if ((good.length || releaseOk) && citesSsot(unit, ssot)) {
+          if (ssot.root && good.some((scope) => ssot.productScopes.includes(scope))) {
+            dsWhy = dsCheckProblem(unit, ssot.root)
+            if (dsWhy) continue
+          }
           ok = true
           break
         }
       }
+      if (!ok && dsWhy && !why.length) why.push(dsWhy)
       if (marks.length && !ok && !why.length) {
         why.push(`有 [交user:…] 標記,但同句同段沒有出處(要指到 ${POLICY_ANCHOR} / approval-evidence.mjs / release-workflow.json)`)
       }

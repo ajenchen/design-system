@@ -505,7 +505,7 @@
     },
     {
       "path": ".agents/skills/propose-options/SKILL.md",
-      "sha256": "a8f7326810b5f2b1e962eb254d362e9e961b5d2732db5f8d8d659748a1f987a1",
+      "sha256": "ddde33736c804ee0c98a458e111c8ff36fce5204fb8f2f2c3518ff4979f0f653",
       "mode": "644"
     },
     {
@@ -1085,7 +1085,7 @@
     },
     {
       "path": ".claude/skills/propose-options/SKILL.md",
-      "sha256": "071f56ad21e1f5adb2f7c884e8b64212b4495dbe5bbfdeb184d119889e8fd2df",
+      "sha256": "fdf7639233b60259063c4e5932eaaf24bf88385005154e60c1806e26b08f1c3a",
       "mode": "644"
     },
     {
@@ -1425,7 +1425,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "9ca66edbc775f6a7eb60582509f72e8263f08a576d4a0f195d1d6139f51b0f10",
+      "sha256": "12eb5c7549c22724f98a319a95100f1f74a7036fbd22152621d9f1d179132c97",
       "mode": "644"
     },
     {
@@ -1605,12 +1605,12 @@
     },
     {
       "path": "scripts/lib/registry-install-runner.mjs",
-      "sha256": "4a85c999f6ad30cc41fb3787f5513bcfe186a0e9ef82534e0b62b54dc2f3d4e7",
+      "sha256": "4317b22e6ea30d03e1b200efca338382226598509caffff97825d104d806e36b",
       "mode": "644"
     },
     {
       "path": "scripts/lib/registry-install-verification.mjs",
-      "sha256": "a9d87978b02450c16f41f5a28c62d39ff83d1db9496522c2292fb6d4481756ba",
+      "sha256": "a265b5b4956a9ea0c37490bb9ccdccb2e42e9d50d717d8d674a35e1816439297",
       "mode": "644"
     },
     {
