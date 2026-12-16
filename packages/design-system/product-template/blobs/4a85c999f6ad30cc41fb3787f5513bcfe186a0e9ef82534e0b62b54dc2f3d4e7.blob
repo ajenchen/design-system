@@ -997,27 +997,33 @@ function authLine(cell, envs, registry) {
 }
 
 /**
- * BL-576 第 4 點(兩面,斷網格全新回合):上面那個 repo 的 CI 步驟全綠(= 修好的那一面)之後,放一個故意違規的產品檔
- * (從 DS 內部路徑 import:lint:imports 擋、typecheck 也對不上),照文件那一行 npm run verify:consumer 跑 → 必須非 0 而且輸出指名那個檔;
+ * BL-576 第 4 點(兩面,斷網格全新回合):上面那個 repo 的 CI 步驟全綠(= 修好的那一面)之後,放一個故意違規的產品檔,
+ * 照文件那一行 npm run verify:consumer 跑 → 必須非 0、輸出指名那個檔,而且紅在 typecheck(tsc 的 TS2322)——
+ * 這一格宣告了 closedNetwork,同時是協調者 2026-12-16 要的「宣告受限 + typecheck 錯 → 紅」那一面(user:「應該不會硬擋天生有環境限制的消費者？」
+ * 只放寬天生做不到的瀏覽器量測,環境做得到的照擋)。違規內容只有型別錯(數字型別給布林值),不碰字串與 import,
+ * 免得前面的 governance:check 先因別的規則紅、量不到 typecheck(M37:要證的是 typecheck 擋,不是「有東西紅」)。
  * 跑完一定刪掉並確認工作樹回到乾淨。package.json 沒有 verify:consumer(產品自己的範本沒有)→ 記一行不跑。
  */
-function controlVerifyConsumerViolation(cell, envs, dir) {
+export function controlVerifyConsumerViolation(cell, envs, dir) {
   let scripts = {}
   try { scripts = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).scripts ?? {} } catch { scripts = {} }
   if (typeof scripts['verify:consumer'] !== 'string') { cell.note('(fresh)package.json 沒有 verify:consumer:不跑違規對照組'); return }
   const app = listDirs(join(dir, 'apps')).find((name) => existsSync(join(dir, 'apps', name, 'src')))
   if (!app) { cell.fail('(fresh)verify:consumer 違規對照組找不到 apps/<名稱>/src 放違規檔'); return }
   const relativePath = `apps/${app}/src/verify-consumer-control.ts`
-  writeFileSync(join(dir, relativePath), "export { Button } from '@qijenchen/design-system/src/components/Button'\n")
+  writeFileSync(join(dir, relativePath), 'export const verifyConsumerControl: number = true\n')
   let result
   try {
     result = cell.consumer('fresh npm run verify:consumer(違規對照組)', ['npm', 'run', 'verify:consumer'], { cwd: dir, env: envs.setup, timeoutMs: 20 * MINUTE })
   } finally {
     rmSync(join(dir, relativePath), { force: true })
   }
-  const named = String(result?.output ?? '').includes(`verify-consumer-control.ts`)
-  if (result?.status !== 0 && named) cell.note(`(fresh)違規對照組:放了 ${relativePath} → npm run verify:consumer 結束碼 ${result.status} 並指名該檔;拿掉後(上面 CI 步驟)全綠`)
-  else cell.fail(`(fresh)違規對照組:放了 ${relativePath},npm run verify:consumer 結束碼 ${result?.status}${named ? '' : '、輸出沒有指名該檔'}(必須紅並指名):\n${tail(result?.output ?? '')}`)
+  const output = String(result?.output ?? '')
+  const named = output.includes('verify-consumer-control.ts')
+  // tsc 兩種輸出格式:非終端機「檔(行,欄): error TS…」、--pretty「檔:行:欄 - error TS…」
+  const typecheck = /verify-consumer-control\.ts(?:\(\d+,\d+\):|:\d+:\d+ -) error TS2322/.test(output)
+  if (result?.status !== 0 && named && typecheck) cell.note(`(fresh)違規對照組:放了 ${relativePath}(型別錯)→ npm run verify:consumer 結束碼 ${result.status},紅在 typecheck(TS2322)並指名該檔;拿掉後(上面 CI 步驟)全綠`)
+  else cell.fail(`(fresh)違規對照組:放了 ${relativePath}(型別錯),npm run verify:consumer 結束碼 ${result?.status}${named ? '' : '、輸出沒有指名該檔'}${typecheck ? '' : '、不是紅在 typecheck(找不到 TS2322)'}(必須紅在 typecheck 並指名):\n${tail(output)}`)
   assertCleanWorktree(cell, dir, 'verify:consumer 違規對照組')
 }
 

@@ -70,7 +70,7 @@ import {
   unnamedInReverseIsolation,
   verifyChecksOf,
 } from '../../lib/registry-install-verification.mjs'
-import { CONTROL_E_REGISTRY, assertLockThroughRegistry } from '../../lib/registry-install-runner.mjs'
+import { CONTROL_E_REGISTRY, assertLockThroughRegistry, controlVerifyConsumerViolation } from '../../lib/registry-install-runner.mjs'
 import { CANONICAL_NPM_REGISTRY } from '../../lib/npm-registry-mirror.mjs'
 import { captureGitVisibleWorktree } from '../../lib/worktree-fingerprint.mjs'
 import { sha512sumsText } from '../../gates/static/verify-fresh-consumer-from-packed-release.mjs'
@@ -320,6 +320,53 @@ test('探針:連得上 ok、連不上回錯誤碼(本機兩面);子行程跑的�
 test('對照組 (offline) 認得的是連線錯誤:npm 斷網時的錯誤碼都中;其他失敗不算', () => {
   for (const code of ['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'ENETUNREACH', 'EHOSTUNREACH', 'ETIMEDOUT']) assert.match(`npm error code ${code}\nnpm error syscall connect`, OFFLINE_FAILURE, code)
   for (const other of ['npm error code E404', 'npm error code E401', 'npm error code EINTEGRITY', 'ECONNREFUSEDX']) assert.doesNotMatch(other, OFFLINE_FAILURE, other)
+})
+
+test('BL-576 違規對照組(宣告受限 + typecheck 錯 → 紅):放型別錯的產品檔跑 verify:consumer,要紅在 typecheck 並指名;紅在別處、綠、沒指名都不算;跑完檔拿掉(真的 git)', (t) => {
+  const dir = realpathSync(mkdtempSync(join(realpathSync(tmpdir()), 'verify-consumer-control-')))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const git = (...args) => { const result = spawnSync('git', args, { cwd: dir, encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr) }
+  git('init', '-q')
+  writeFileSync(join(dir, 'package.json'), `${JSON.stringify({ name: 'acme-workspace', scripts: { 'verify:consumer': 'npm run governance:check && npm run typecheck' } }, null, 2)}\n`)
+  mkdirSync(join(dir, 'apps', 'web', 'src'), { recursive: true })
+  writeFileSync(join(dir, 'apps', 'web', 'src', 'main.ts'), 'export {}\n')
+  git('add', '-A')
+  git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'init')
+  const controlFile = join(dir, 'apps', 'web', 'src', 'verify-consumer-control.ts')
+  const runWith = (answer) => {
+    const notes = []
+    const fails = []
+    const seen = []
+    const cell = {
+      label: 'http-closed',
+      note: (line) => notes.push(line),
+      fail: (line) => fails.push(line),
+      consumer: (label, argv) => { seen.push({ argv, content: readFileSync(controlFile, 'utf8') }); return answer },
+    }
+    controlVerifyConsumerViolation(cell, { setup: {} }, dir)
+    return { notes, fails, seen }
+  }
+  // 紅在 typecheck、指名該檔(tsc 兩種格式)→ 記一行、不紅;違規檔是型別錯、跑完拿掉
+  for (const output of [
+    'apps/web/src/verify-consumer-control.ts(1,14): error TS2322: Type \'boolean\' is not assignable to type \'number\'.\n',
+    'apps/web/src/verify-consumer-control.ts:1:14 - error TS2322: Type \'boolean\' is not assignable to type \'number\'.\n',
+  ]) {
+    const green = runWith({ status: 2, output })
+    assert.deepEqual(green.fails, [], output)
+    assert.match(green.notes.join('\n'), /紅在 typecheck\(TS2322\)並指名該檔/)
+    assert.deepEqual(green.seen.map((x) => x.argv), [['npm', 'run', 'verify:consumer']])
+    assert.match(green.seen[0].content, /: number = true/, '違規內容只有型別錯')
+    assert.doesNotMatch(green.seen[0].content, /import|['"]/, '不碰 import 與字串(免得 governance:check 先因別的規則紅)')
+  }
+  // 對照組:紅在 governance:check(有指名、沒有 TS2322)/ 綠 / 紅但沒指名 → 都紅並說出缺哪一樣
+  const governanceRed = runWith({ status: 1, output: 'GOV-X apps/web/src/verify-consumer-control.ts: something\n' })
+  assert.match(governanceRed.fails.join('\n'), /不是紅在 typecheck/)
+  const passed = runWith({ status: 0, output: '' })
+  assert.match(passed.fails.join('\n'), /結束碼 0/)
+  const unnamed = runWith({ status: 2, output: 'error TS2322 somewhere\n' })
+  assert.match(unnamed.fails.join('\n'), /輸出沒有指名該檔/)
+  // 每一次都把違規檔拿掉、工作樹回到乾淨
+  assert.equal(spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: dir, encoding: 'utf8' }).stdout, '')
 })
 
 test('governance:check 不重跑(BL-541 第 6 點):setup:all 的收據指的那棵樹 = 現在的樹才不跑;中間改到工作樹就照跑(真的 git)', (t) => {

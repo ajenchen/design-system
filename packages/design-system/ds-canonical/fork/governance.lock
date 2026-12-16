@@ -1527,7 +1527,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/fd421afcc55cead7ffd70bd214db278a2c6cbd2609f67887925e656be09d31af.blob",
-      "sha256": "07161e77da1669b0e97ac3f1928faea892507b643800c54399e09594b4dc3958",
+      "sha256": "4a85c999f6ad30cc41fb3787f5513bcfe186a0e9ef82534e0b62b54dc2f3d4e7",
       "source": "scripts/lib/registry-install-runner.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-runner.mjs"
