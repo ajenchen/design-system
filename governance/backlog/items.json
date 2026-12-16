@@ -23373,6 +23373,105 @@
         "2026-12-16 PR #199 run 49703544070 紅 2(http-closed 隔離自檢儀器失效、Verify static (b) 逾時):協調者用 ~/.config/qijenchen-governance/github-token 打 rerun-failed-jobs 回 403「Resource not accessible by personal access token」,沒先查 canonical credential reference(meta-patterns M36(b′) 第 1 問),就請 user 去 GitHub 改 token;user 列出既有 token 名稱後才查到 ds-actions-rerun(release-orchestrator.mjs ACTIONS_RERUN_TOKEN_PATH)早就在,唯讀測試 HTTP 200。重跑憑證只接在 planProtectedMainCiRerun(合併後 main);PR 階段 release-orchestrator.mjs 的 invariant「has failed checks; remediate the same PR and rerun release:auto」不重跑也不提憑證。"
       ],
       "verifiedAt": "d944c7adb"
+    },
+    {
+      "id": "BL-586",
+      "oldIds": [],
+      "kind": "user-decision",
+      "status": "open",
+      "scope": "product-ui-ux-decision",
+      "rootCause": "form-content-max-width-alignment-unspecified",
+      "order": 97,
+      "orderReason": "排 0.1.0-beta.168(元件與版面那一版;user 2026-12-16「可以列入待辦」)。167 只修 bug、不改畫面",
+      "title": "表單內容放在 body(浮層 body、側板、主區)時:要不要有最大寬度、有的話在 body 裡水平置中並保證左右至少 loose、最大寬度由消費端決定 —— 現在規格沒寫,範例寬度各寫各的且全靠左 (user 傾向:設了最大寬度就置中、左右至少 loose,最大寬度由消費端定;原話是問句,未拍板)—— 目標 0.1.0-beta.168",
+      "suggestion": "168 決策頁:(1) 先 WebFetch ≥ 3 家世界級(表單 / 頁面內容寬度與對齊)一手來源;(2) DS 內先例 = Dialog「最大寬 + 四邊至少 48、窄了往內縮」(dialog.spec.md:163)與 Sheet / Dialog 的 width 數字 prop(消費端給、DS 有預設);(3) 待 user 拍板:置中 + 左右至少 loose 是否定案、最大寬度只由消費端給還是 DS 另給預設與檔位、放在哪個元件或排版容器(FieldGroup / 新容器 / body 屬性);(4) 定案後改規格與範例(把各寫各的 max-w 收成同一個做法),補量測閘",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "source": [
+        {
+          "date": "2026-12-16",
+          "quote": "好奇問一下，根據 ai 自己產的東西來看，如果body的內容是表單內容，該表單內容會有最大寬度嗎？以及若有最大寬度，其水平對齊是與body水平置中同時確保內容與左右邊距至少loose嗎？查證一下",
+          "ref": "session ad1ba21e 2026-12-16 user 訊息逐字(DS 0.1.0-beta.167 協調者 session;問句)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-16",
+          "quote": "我覺得表單內容若有設定最大寬度應該要置中但要確保距離左右兩邊邊距至少loose？\n至於最大寬度則是消費者可以自行決定？\n\n可以列入待辦",
+          "ref": "session ad1ba21e 2026-12-16 user 訊息逐字(DS 0.1.0-beta.167 協調者 session;前兩句是問句 = 傾向,不是拍板;第三句同意列入待辦)",
+          "goal": false
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "好奇問一下，根據 ai 自己產的東西來看，如果body的內容是表單內容，該表單內容會有最大寬度嗎？",
+          "state": "open",
+          "reason": "「好奇問一下，根據 ai 自己產的東西來看，如果body的內容是表單內容，該表單內容會有最大寬度嗎？」:已在對話答:規格沒有;範例各寫各的(evidence[0])"
+        },
+        {
+          "source": 0,
+          "sentence": "以及若有最大寬度，其水平對齊是與body水平置中同時確保內容與左右邊距至少loose嗎？",
+          "state": "open",
+          "reason": "「以及若有最大寬度，其水平對齊是與body水平置中同時確保內容與左右邊距至少loose嗎？」:已在對話答:沒有;範例全部靠左、沒有 mx-auto(evidence[0])"
+        },
+        {
+          "source": 0,
+          "sentence": "查證一下",
+          "state": "open",
+          "reason": "「查證一下」:協調者讀規格與程式查證,出處在 evidence[0];沒查到的三處也寫明"
+        },
+        {
+          "source": 1,
+          "sentence": "我覺得表單內容若有設定最大寬度應該要置中但要確保距離左右兩邊邊距至少loose？",
+          "state": "open",
+          "reason": "「我覺得表單內容若有設定最大寬度應該要置中但要確保距離左右兩邊邊距至少loose？」:user 傾向(問句,未拍板);168 決策頁附世界級對照與 Dialog 先例後定案"
+        },
+        {
+          "source": 1,
+          "sentence": "至於最大寬度則是消費者可以自行決定？",
+          "state": "open",
+          "reason": "「至於最大寬度則是消費者可以自行決定？」:user 傾向(問句,未拍板);168 決策頁一併定 DS 要不要另給預設 / 檔位"
+        },
+        {
+          "source": 1,
+          "sentence": "可以列入待辦",
+          "state": "open",
+          "reason": "「可以列入待辦」:本項即是"
+        }
+      ],
+      "evidence": [
+        "2026-12-16 協調者查證(0.1.0-beta.167 發版中,ds163 HEAD f7410ddd8):規格沒有「表單內容最大寬度」—— 浮層 body(SurfaceBody)只定左右 loose(patterns/overlay-surface/overlay-surface.spec.md:52),表單寬由外框決定(Dialog 檔位 md 480「多欄位表單」dialog.spec.md:7、最大寬 = min(檔位, 區塊寬 − 2×48) dialog.spec.md:163;Sheet 預設 w-3/4 sm:max-w-md sheet.spec.md:129);AppShell Main 只有最小寬、填滿(app-shell.spec.md:226);Aside body 不帶留白(app-shell.spec.md:77);field-group.spec.md:46 只定 label 欄固定寬。程式:範例包表單的外層寬度各寫各的(field.principles.stories.tsx / field.anatomy.stories.tsx 十幾處 max-w-sm / md / xl / 2xl、field-control-group.principles.stories.tsx:28 max-w-[640px]),全部靠左、沒有 mx-auto(全 DS 只有 file-viewer.tsx:652 縮圖列用 mx-auto)。沒查到:Sheet / Dialog 範例裡的表單、產品範本頁面(查詢被寫入前檢查誤判擋下,未繞過)"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-587",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "ci-apt-update-refreshes-unused-runner-sources",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168。協調者理由:167 已合併發布,改 ci.yml 要下一版的 PR;這次讓發版後 main 那一輪紅、讀回延後(價值閘 ② CI 紅)",
+      "title": "ci.yml「Provide ffmpeg, numpy and Pillow」一步的 apt-get update 會刷新 GitHub 執行機內建、我們用不到的 packages.microsoft.com 來源;那個來源回 403 就整步 exit 100、影片技能那一關紅,連帶 Verify 與 Full suite 紅,而且自動重跑(INSTRUMENT-FAIL 判準)不接",
+      "suggestion": "(1) 這一步只刷新 Ubuntu 自己的來源(例:update 前移除 /etc/apt/sources.list.d 裡指向 packages.microsoft.com 的檔,或 -o Dir::Etc::sourceparts 指到只含 Ubuntu 來源的資料夾),套件仍從 Ubuntu 簽章套件庫裝、逐一斷言存在照舊;(2) 兩面對照:造一個回 403 的假來源,改前紅、改後綠;(3) 同族:ci.yml:4701 與 visual-regression.yml:183 跑在 Playwright noble 容器裡,確認容器沒有那個來源(有就一起改,兩支須逐字相同,infra/governance/test/ci-workflow-scope.test.mjs);(4) 想清楚網路類安裝失敗要不要印 INSTRUMENT-FAIL 讓 CI instrument-fail rerun 接手(BL-528 判準)",
+      "goalLink": {
+        "block": "self-improve",
+        "component": "self-defense"
+      },
+      "source": [
+        {
+          "date": "2026-12-16",
+          "quote": "來源為何403紅?",
+          "ref": "session ad1ba21e 2026-12-16 user 訊息逐字(DS 0.1.0-beta.167 協調者 session;協調者回報發版後 main CI 因微軟套件來源 403 紅之後的問句)",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-16 v0.1.0-beta.167 發版後 protected main CI run 49742779283(head 2f991b84,tree 等於 PR head f7410ddd8,PR 那一輪 49737395438 同一步 06:5x 是綠的):job 153235732233「Verify browser(product film skill real capture + media self-tests)」的「Provide ffmpeg, numpy and Pillow from Ubuntu's signed archive」(ci.yml:3378-3380 sudo apt-get update -qq)annotation:E: Failed to fetch https://packages.microsoft.com/ubuntu/24.04/prod/dists/noble/InRelease 403 Forbidden / The repository ... is no longer signed,結束碼 100;下一步 make_synthetic_takes.py ModuleNotFoundError PIL。job 153251226088 Verify 與 Full suite 只因它紅。CI instrument-fail rerun run 49747795163 判「不是每個失敗步驟都印 INSTRUMENT-FAIL」→ 不重跑。公開資料:多個專案自 2026-11-27 起回報同一症狀(例 github.com/dotnet/orleans/issues/11028),沒有微軟官方說明,常見解法是 update 前移除用不到的微軟來源"
+      ],
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [
@@ -23786,6 +23885,18 @@
       "quote": "發包合併等過程呢？",
       "reason": "追問(發包、合併、升級 PR 流程的效率),當場比對 166 / 167 產品範本 manifest 的 55 個檔回答;未另開工作",
       "goal": false
+    },
+    {
+      "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
+      "quote": "到時候你這邊會把環境更新到最新版？",
+      "reason": "問 168 開工時工作環境會不會以最新 main 為基底的問句,已在對話答(副本基底 2f991b84、主資料夾由 167 協調者快轉);不是新任務",
+      "goal": false
+    },
+    {
+      "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
+      "quote": "這是設計系統(npm 套件 @qijenchen/design-system,repo ajenchen/design-system)的版本工作",
+      "goal": false,
+      "reason": "開 session 的派工訊息,由 167 協調者 session(local_32c893df)送出、不是 user 本人打的字;派工內容是 168 任務說明檔(notes/B168-SESSION-BRIEF.md),其中的 user 原話已各自登記在原出處的待辦"
     }
   ]
 }
