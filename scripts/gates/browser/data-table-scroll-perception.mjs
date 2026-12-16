@@ -256,18 +256,12 @@ try {
       cb.scrollTop = 0;
       // 2026-11-05(待辦總帳 Q2b):捲動盒同時裝著黏頂表頭與兩側釘選面板 —— 列只取中央面板裡的(修前捲動盒就是中央面板),
       // 量測框 = 看得見的列帶 ∩ 中央區(band,lib/data-table-visible-band.mjs;兩代結構同一個答案)。
-      // 2026-12-14(BL-011 照 AG 37):中央區不再是**一個**面板 —— 每列一個列元素、各自一條中央 lane(`[data-datatable-panel="center"]`
-      // 每列一個,第一個還可能是沒有列的骨架帶)。列一律逐列判「所屬面板是中央」:最近的 [data-datatable-panel] 是 center,
-      // 或沒有任何面板(修前捲動盒自己就是中央面板)。三代結構同一個答案。
-      const centerRows = () => [...cb.querySelectorAll("[data-row-index]")].filter((r) => {
-        const p = r.closest("[data-datatable-panel]");
-        return !p || p.getAttribute("data-datatable-panel") === "center";
-      });
+      const rowsHost = cb.matches('[data-datatable-panel="center"]') ? cb : (cb.querySelector('[data-datatable-panel="center"]') ?? cb);
       const cbRect = cb.getBoundingClientRect();
       const rect = band
         ? { x: band.centerLeft, y: band.top, width: band.centerRight - band.centerLeft, height: band.bottom - band.top }
         : { x: cbRect.x, y: cbRect.y, width: cb.clientWidth, height: cb.clientHeight },
-        rw = centerRows()[0].getBoundingClientRect();
+        rw = rowsHost.querySelector("[data-row-index]").getBoundingClientRect();
       S.cb = cb;
       S.on = true;
       S.started = performance.now();
@@ -282,7 +276,7 @@ try {
       const markerX = rect.x + rect.width - 48 - rw.left;
       const mark = () => {
         if (!markers) return;
-        for (const row of centerRows()) {
+        for (const row of rowsHost.querySelectorAll("[data-row-index]")) {
           const code =
             (+row.dataset.rowIndex + 1) * 2 +
             (row.hasAttribute("data-row-shell") ? 1 : 0);
@@ -331,7 +325,7 @@ try {
       mark();
       if (sabotage !== "off") {
         new MutationObserver(() => {
-          for (const row of centerRows())
+          for (const row of rowsHost.querySelectorAll("[data-row-index]"))
             if (!row.hasAttribute("data-r17-sab")) {
               row.dataset.r17Sab = "";
               if (sabotage === "on") row.dataset.rowShell = "";
@@ -365,7 +359,7 @@ try {
           epoch: performance.timeOrigin + t,
           y: cb.scrollTop,
           commits: S.commits,
-          rows: centerRows().map((e) => {
+          rows: [...rowsHost.querySelectorAll("[data-row-index]")].map((e) => {
             const b = e.getBoundingClientRect();
             return {
               index: +e.dataset.rowIndex,

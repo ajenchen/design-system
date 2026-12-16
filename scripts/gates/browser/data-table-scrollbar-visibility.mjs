@@ -1,9 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「捲動區完整在裁切框內、捲軸外側一半的像素真的是捲軸、slot 縮 1–3px 後不溢出」 sha:3b54fcc5e346
- * @implements-reviewed 2026-12-13: 捲軸段第一段改寫成 BL-011 第 2 步的單一直向捲動盒 + 原生代理水平捲軸;本檔引的「捲動區完整在裁切框內…」一句沒動,判定仍適用於表身捲動盒與代理捲軸
- * @implements-reviewed 2026-12-14: 捲軸段改成照 AG Grid 37.0.0 的單盒結構(盒子自己的捲軸藏起來、直 / 橫兩條原生代理);引的一句沒動、三項斷言不變,
- *   量法跟著改:直向代理也量,盒子那一軸在同一張表裡有代理時不量那一軸的厚度 / 遮蓋 / 像素(不歸它畫),裁切照量(AXES)
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「捲動區完整在裁切框內、捲軸外側一半的像素真的是捲軸、slot 縮 1–3px 後不溢出」 sha:07c7d4203cb2
  * @gate-contract
  *   保證: 每支 DataTable story 裡每個有溢出的捲動區,在 Windows 傳統捲軸幾何下完整落在每層裁切祖先內、捲軸沒被蓋住、外側半條像素是捲軸色;
  *         而且每則 story 量到的捲動區不少於覆蓋清單 scripts/data/data-table-scrollbar-visibility-inventory.json(由本閘從建置量出來寫入)
@@ -157,33 +154,18 @@ async function openPage(dpr) {
   throw last
 }
 
-// 2026-12-13 BL-011 第 2 步:表身捲動盒只直捲(overflow-x: hidden),水平捲軸在表身下方的原生代理
-// [data-datatable-hscroll-proxy] 上 —— 兩者都是使用者看得到的捲軸,一起量;各軸只在 overflow 是 auto / scroll 時算「有捲軸」。
-// 2026-12-14 單盒結構(照 AG Grid 37.0.0):表頭與表身同一個捲動盒,盒子自己的捲軸藏起來(同 AG `.ag-grid-viewport`),
-// 使用者看得到的兩條捲軸是原生代理 [data-datatable-hscroll-proxy](橫)與 [data-datatable-vscroll-proxy](直)—— 三者都量;
-// 盒子的某一軸在同一張表裡有代理時,那一軸的捲軸不歸盒子畫(AXES 的 proxied),不量厚度 / 遮蓋 / 像素,只量裁切。
-const SCROLLER_SEL = '[data-datatable-hscroll], [data-datatable-hscroll-proxy], [data-datatable-vscroll-proxy]'
-/** 頁內共用:某捲動區兩軸「有使用者看得到、歸它畫的捲軸」嗎(同一張表裡那一軸有代理 → 盒子那一軸不算)。 */
-const AXES = `((el) => {
-  const oc = getComputedStyle(el), outer = el.closest('[data-data-table-outer]')
-  const own = (sel) => !!outer && el.matches('[data-datatable-hscroll]') && [...outer.querySelectorAll(sel)].some((p) => p.closest('[data-data-table-outer]') === outer)
-  return { hasV: /auto|scroll/.test(oc.overflowY) && el.scrollHeight > el.clientHeight + 1 && !own('[data-datatable-vscroll-proxy]'),
-    hasH: /auto|scroll/.test(oc.overflowX) && el.scrollWidth > el.clientWidth + 1 && !own('[data-datatable-hscroll-proxy]') }
-})`
 /** 在頁面裡量一個捲動位置下的所有捲動區(B / C + 像素長條的座標)。 */
 const INSPECT = `(() => {
-  const SCROLLERS = ${JSON.stringify(SCROLLER_SEL)}
-  const axes = ${AXES}
   const out = []
   const box = (e) => e.getBoundingClientRect()
-  const scrollers = [...document.querySelectorAll(SCROLLERS)].filter((e) => {
+  const scrollers = [...document.querySelectorAll('[data-datatable-hscroll]')].filter((e) => {
     const c = getComputedStyle(e)
     return /auto|scroll/.test(c.overflowY + c.overflowX) && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)
   })
   for (const el of scrollers) {
     el.scrollIntoView({ block: 'center', inline: 'nearest' }) // elementFromPoint / 截圖只認視窗內
     const sbV = el.offsetWidth - el.clientWidth, sbH = el.offsetHeight - el.clientHeight
-    const { hasV, hasH } = axes(el)
+    const hasV = el.scrollHeight > el.clientHeight + 1, hasH = el.scrollWidth > el.clientWidth + 1
     const r = box(el)
     // Playwright 非全頁截圖的 clip 是**視窗**座標(它自己加 scroll 位移),跟 getBoundingClientRect 同座標系
     const item = { index: scrollers.indexOf(el), sbV, sbH, hasV, hasH, rect: [r.left, r.top, r.right, r.bottom].map((n) => +n.toFixed(1)), clips: [], cover: {}, strips: {}, scroll: [scrollX, scrollY],
@@ -216,7 +198,7 @@ const INSPECT = `(() => {
 })()`
 
 /** 頁面上每個沒被量的 `[data-datatable-hscroll]` 與原因(與 INSPECT 同一個篩選條件,反過來列) */
-const SKIPS = `(() => [...document.querySelectorAll(${JSON.stringify(SCROLLER_SEL)})].map((e, i) => {
+const SKIPS = `(() => [...document.querySelectorAll('[data-datatable-hscroll]')].map((e, i) => {
   const c = getComputedStyle(e)
   const scrollable = /auto|scroll/.test(c.overflowY + c.overflowX)
   const overflowing = e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1
@@ -226,15 +208,14 @@ const SKIPS = `(() => [...document.querySelectorAll(${JSON.stringify(SCROLLER_SE
 
 /** 截圖前一刻:把第 i 個捲動區捲進視窗,回傳它此刻的視窗座標長條(同頁多表時不能沿用 INSPECT 的舊座標)。 */
 const STRIPS_NOW = `((i) => {
-  const SCROLLERS = ${JSON.stringify(SCROLLER_SEL)}
-  const scrollers = [...document.querySelectorAll(SCROLLERS)].filter((e) => {
+  const scrollers = [...document.querySelectorAll('[data-datatable-hscroll]')].filter((e) => {
     const c = getComputedStyle(e)
     return /auto|scroll/.test(c.overflowY + c.overflowX) && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)
   })
   const el = scrollers[i]; if (!el) return {}
   el.scrollIntoView({ block: 'center', inline: 'nearest' })
   const r = el.getBoundingClientRect(), sbV = el.offsetWidth - el.clientWidth, sbH = el.offsetHeight - el.clientHeight
-  const { hasV, hasH } = (${AXES})(el)
+  const hasV = el.scrollHeight > el.clientHeight + 1, hasH = el.scrollWidth > el.clientWidth + 1
   const strips = {}
   if (hasV && sbV > 0) { const x = r.right - sbV / 2, y0 = Math.max(0, r.top + 8), y1 = Math.min(innerHeight, r.bottom - (hasH ? sbH : 0) - 8); if (y1 - y0 >= 20) strips.v = { x, y: y0, width: sbV / 2 - 1, height: y1 - y0 } }
   if (hasH && sbH > 0) { const y = r.bottom - sbH / 2, x0 = Math.max(0, r.left + 8), x1 = Math.min(innerWidth, r.right - (hasV ? sbV : 0) - 8); if (x1 - x0 >= 20 && y < innerHeight) strips.h = { x: x0, y, width: x1 - x0, height: sbH / 2 - 1 } }
@@ -281,13 +262,13 @@ for (const geo of MATRIX) {
     }
     const positions = QUICK ? ['mid'] : ['top', 'mid', 'end']
     for (const pos of positions) {
-      await page.evaluate(([pos, sel]) => {
-        for (const el of document.querySelectorAll(sel)) {
+      await page.evaluate((pos) => {
+        for (const el of document.querySelectorAll('[data-datatable-hscroll]')) {
           const f = pos === 'top' ? 0 : pos === 'mid' ? 0.5 : 1
           el.scrollTop = (el.scrollHeight - el.clientHeight) * f
           el.scrollLeft = (el.scrollWidth - el.clientWidth) * f
         }
-      }, [pos, SCROLLER_SEL])
+      }, pos)
       // 元素早已在畫面上;給捲動觸發的虛擬列重畫 / sticky 重排一小段時間再量
       await page.waitForTimeout(150)
       const report = await page.evaluate(INSPECT)
@@ -329,16 +310,7 @@ for (const geo of MATRIX) {
     }
     if (SELFTEST) {
       // (i) 加高 2px → B 必紅
-      // 2026-12-14 兩處跟著結構改(在 7dd88502 與單盒結構兩份建置實測,原寫法裁切紅 = false,對照組失效):
-      //  - 高度 = 盒頂到表格外框內緣 + 2px:捲動盒下面還有水平代理捲軸,只加高 2px 被推出框的是代理、不是盒子;
-      //  - min-height 也釘:盒子的 max-height 由元件的 ResizeObserver 依填滿高度重算,只改 max-height / height 下一幀就被改回去。
-      await page.evaluate((sel) => {
-        const el = [...document.querySelectorAll(sel)].find((e) => e.scrollHeight > e.clientHeight + 1); if (!el) return
-        const r = el.getBoundingClientRect(), o = el.closest('[data-data-table-outer]')
-        const frameBottom = o ? o.getBoundingClientRect().bottom - parseFloat(getComputedStyle(o).borderBottomWidth) : r.bottom
-        const h = Math.max(r.height, frameBottom - r.top) + 2
-        el.style.maxHeight = `${h}px`; el.style.height = `${h}px`; el.style.minHeight = `${h}px`; el.style.flex = 'none'
-      }, SCROLLER_SEL)
+      await page.evaluate(() => { const el = [...document.querySelectorAll('[data-datatable-hscroll]')].find((e) => e.scrollHeight > e.clientHeight + 1); if (el) { const h = el.getBoundingClientRect().height + 2; el.style.maxHeight = `${h}px`; el.style.height = `${h}px`; el.style.flex = 'none' } })
       selftest.clipRed = (await page.evaluate(INSPECT)).some((it) => it.clips.length)
       // 重新開一次(同一套等待:渲染完成 → 注入捲軸 CSS → 靜止),取代舊的 reload + 固定睡 900ms
       try { await open(page, id, geo) } catch (error) {
@@ -347,15 +319,14 @@ for (const geo of MATRIX) {
         continue
       }
       // (ii) pointer-events:none 遮蓋垂直捲軸外側一半 → C 仍綠、D 必紅
-      // 遮的是「真的畫出來的」直捲軸:單盒結構的捲動盒自己的捲軸藏起來(厚度 0),要遮的是直向代理
-      await page.evaluate((sel) => {
-        const el = [...document.querySelectorAll(sel)].find((e) => e.scrollHeight > e.clientHeight + 1 && e.offsetWidth - e.clientWidth > 0); if (!el) return
+      await page.evaluate(() => {
+        const el = [...document.querySelectorAll('[data-datatable-hscroll]')].find((e) => e.scrollHeight > e.clientHeight + 1); if (!el) return
         el.scrollIntoView({ block: 'center' })
         const r = el.getBoundingClientRect(), sbV = el.offsetWidth - el.clientWidth
         const d = document.createElement('div'); d.id = 'selftest-overlay'
         Object.assign(d.style, { position: 'fixed', left: `${r.right - sbV / 2}px`, top: `${r.top}px`, width: `${sbV / 2}px`, height: `${r.height}px`, background: '#fff', pointerEvents: 'none', zIndex: 2147483647 })
         document.body.appendChild(d)
-      }, SCROLLER_SEL)
+      })
       const rep = await page.evaluate(INSPECT)
       selftest.coverStillGreen = rep.every((it) => Object.values(it.cover).every((v) => v === 'self'))
       selftest.pixelRed = false
@@ -367,13 +338,13 @@ for (const geo of MATRIX) {
         instrumentFailures.push({ tag: `${tag} selftest (iii) 重開`, error })
         continue
       }
-      await page.evaluate(([pos, sel]) => { for (const el of document.querySelectorAll(sel)) { el.scrollTop = (el.scrollHeight - el.clientHeight) * pos; el.scrollLeft = (el.scrollWidth - el.clientWidth) * pos } }, [0.5, SCROLLER_SEL])
+      await page.evaluate((pos) => { for (const el of document.querySelectorAll('[data-datatable-hscroll]')) { el.scrollTop = (el.scrollHeight - el.clientHeight) * pos; el.scrollLeft = (el.scrollWidth - el.clientWidth) * pos } }, 0.5)
       await page.waitForTimeout(150)
       const before = (await page.evaluate(INSPECT)).length
-      await page.evaluate((sel) => {
-        const el = [...document.querySelectorAll(sel)].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY + getComputedStyle(e).overflowX) && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1))
+      await page.evaluate(() => {
+        const el = [...document.querySelectorAll('[data-datatable-hscroll]')].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY + getComputedStyle(e).overflowX) && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1))
         if (el) el.style.overflow = 'visible'
-      }, SCROLLER_SEL)
+      })
       const after = (await page.evaluate(INSPECT)).length
       const { fewer } = compareInventory(new Map([[id, { now: after, skips: await page.evaluate(SKIPS) }]]), recorded)
       const named = fewer.find((f) => f.id === id)
