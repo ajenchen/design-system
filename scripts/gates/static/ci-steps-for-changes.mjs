@@ -1992,7 +1992,9 @@ export function scopeReport(sel, basis = null) {
   return out
 }
 
-if (isDirectRun(import.meta.url)) {
+// 標籤 cli:--scope 印完 JSON 用 break cli 結束,不呼叫 process.exit(stdout 是管線時大輸出會在 exit 前來不及寫完;
+// 2026-12-16 release:auto 讀 --scope --pre-merge 82 KB 只拿到 58 KB → full-suite-unreadable,同 2026-12-02 --json 那條的截斷)
+cli: if (isDirectRun(import.meta.url)) {
   const bad = argProblems(args)
   if (bad) { console.error(`✗ ci-steps-for-changes:${bad}`); process.exit(2) }
   if (FAN_IN) {
@@ -2064,7 +2066,8 @@ if (isDirectRun(import.meta.url)) {
     }
     if (JSON_OUT) process.stdout.write(`${JSON.stringify({ ...sel, skipNames, groups: input.groups.map(({ jobs, files, basis }) => ({ jobs, files: files.length, basis })), verified: input.verified }, null, 1)}\n`)
     else for (const line of report) console.log(line)
-    process.exit(0)
+    process.exitCode = 0
+    break cli
   }
   const head = argValue('--head')
   // 回放(--head):用那個 commit 的 ci.yml 與 package.json 別名;腳本內容(import 閉包 / 路徑字面)讀工作樹 —— 近似,量測檔寫明
