@@ -10,6 +10,7 @@ import { Field, FieldGroup, FieldLabel } from '@/design-system/components/Field/
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import { Input } from '@/design-system/components/Input/input'
 import { Select } from '@/design-system/components/Select/select'
+import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
 
 const meta: Meta<typeof Accordion> = {
   title: 'Design System/Components/Accordion/展示',
@@ -164,7 +165,8 @@ const NOTIFY_OPTIONS = [
 export const AdvancedOptions: Story = {
   name: '進階選項可隱藏',
   render: () => (
-    <div className="max-w-[640px] flex flex-col gap-[var(--layout-space-loose)]">
+    // 表單限寬 = WidthContainer(width-container.spec.md「範例怎麼寫」):區塊夠寬時置中、窄了兩側固定 loose
+    <WidthContainer maxWidth={640} className="flex flex-col gap-[var(--layout-space-loose)]">
       <Field>
         <FieldLabel>專案名稱</FieldLabel>
         <Input defaultValue="Q2 發布計畫" />
@@ -203,6 +205,6 @@ export const AdvancedOptions: Story = {
           </AccordionContent>
         </AccordionItem>
       </Accordion>
-    </div>
+    </WidthContainer>
   ),
 }

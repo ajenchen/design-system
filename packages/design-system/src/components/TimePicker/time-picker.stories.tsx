@@ -7,6 +7,7 @@ import { TimePicker } from './time-picker'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { Field, FieldLabel, FieldError, FieldGroup } from '@/design-system/components/Field/field'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
 
 const meta: Meta<typeof TimePicker> = {
   title: 'Design System/Components/TimePicker/展示',
@@ -71,16 +72,19 @@ export const MeetingSlot: Story = {
     const [start, setStart] = React.useState<string>('09:00')
     const [end, setEnd] = React.useState<string>('10:00')
     return (
-      <FieldGroup className="w-80">
-        <Field>
-          <FieldLabel>會議開始</FieldLabel>
-          <TimePicker value={start} onChange={setStart} minuteStep={15} />
-        </Field>
-        <Field>
-          <FieldLabel>會議結束</FieldLabel>
-          <TimePicker value={end} onChange={setEnd} minuteStep={15} />
-        </Field>
-      </FieldGroup>
+      // 表單限寬 = WidthContainer(width-container.spec.md「範例怎麼寫」;不寫在 FieldGroup 上)
+      <WidthContainer maxWidth={320}>
+        <FieldGroup>
+          <Field>
+            <FieldLabel>會議開始</FieldLabel>
+            <TimePicker value={start} onChange={setStart} minuteStep={15} />
+          </Field>
+          <Field>
+            <FieldLabel>會議結束</FieldLabel>
+            <TimePicker value={end} onChange={setEnd} minuteStep={15} />
+          </Field>
+        </FieldGroup>
+      </WidthContainer>
     )
   },
 }

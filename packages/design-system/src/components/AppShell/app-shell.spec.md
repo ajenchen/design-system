@@ -385,6 +385,12 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 
 ---
 
+## 內容最大寬(表單、設定頁;BL-586)
+
+主區與 Right panel body 都不帶左右內距(上方「Main slot」與 API skeleton「Aside body padding」),所以「這一塊內容要不要最大寬」也不歸 AppShell 管:內容要最大寬時,由內容那一層包 `WidthContainer`(`../WidthContainer/width-container.spec.md`)—— 內容寬 = min(最大寬, 區塊寬 − 2 × `--layout-space-loose`),區塊夠寬時水平置中,窄了兩側固定 loose;最大寬只由產品給數字,不包 = 現況填滿。WidthContainer 就是左右內距那一層,主區 / 面板裡不再另寫 `px-[var(--layout-space-loose)]`。為什麼不做成 AppShell 的屬性、主區與面板的四種組合(有 / 沒有最大寬 × 寬於 / 窄於門檻)→ 該檔「版面規則」與「狀態疊加」。
+
+---
+
 ## Dialog / Sheet / Popover 互動(per user Q7 — 不是 AppShell scope)
 
 - 所有 modal overlay(Dialog / Sheet / Popover / HoverCard)消費既有 `overlay-surface.spec.md` SSOT
@@ -513,3 +519,4 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 - `resize-handle.spec.md`
 - `sheet.spec.md`
 - `sidebar.spec.md`
+- `width-container.spec.md`

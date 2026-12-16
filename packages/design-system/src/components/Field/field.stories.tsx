@@ -18,6 +18,7 @@ import { Select } from '@/design-system/components/Select/select'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Rating } from '@/design-system/components/Rating/rating'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
+import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { InlineSearchYieldWidthProbe, ViewAlignmentProbe } from './_field-contract-probes'
 import { ReadingContextDemo, ReadingContextFixture } from './_demo-reading-context'
@@ -40,7 +41,8 @@ type Story = StoryObj
 export const Vertical: Story = {
   name: '垂直',
   render: () => (
-    <div className="max-w-sm">
+    // 表單限寬 = WidthContainer(width-container.spec.md「範例怎麼寫」):區塊夠寬時置中、窄了兩側固定 loose
+    <WidthContainer maxWidth={384}>
       <FieldGroup>
         <Field required>
           <FieldLabel>姓名</FieldLabel>
@@ -65,7 +67,7 @@ export const Vertical: Story = {
           <FieldDescription>其他專案相關說明</FieldDescription>
         </Field>
       </FieldGroup>
-    </div>
+    </WidthContainer>
   ),
 }
 
@@ -76,7 +78,7 @@ export const Vertical: Story = {
 export const LabelInfo: Story = {
   name: '標籤旁的說明圖示',
   render: () => (
-    <div className="max-w-sm">
+    <WidthContainer maxWidth={384}>
       <FieldGroup>
         <Field>
           <FieldLabel info="開立公司發票才需要填寫;個人發票可以留空">統一編號</FieldLabel>
@@ -88,7 +90,7 @@ export const LabelInfo: Story = {
           <Input placeholder="billing@example.com" />
         </Field>
       </FieldGroup>
-    </div>
+    </WidthContainer>
   ),
   // 點擊範圍(2026-11-26 C8 (b) 把 ⓘ 移出 <label> 之後):標籤列上 ⓘ 以外的地方 —— 文字右邊的空白、文字與 ⓘ 之間的 4px、文字本身 —— 點了都聚焦輸入框
   //(同修前整列都是 <label>);點 ⓘ 是看說明,不聚焦。而且一下只交給控件一次:label 交給控件 = 對控件派一次 click,
@@ -142,7 +144,7 @@ function TaskFormWithLabelActions() {
   const [description, setDescription] = React.useState('')
   const [reminder, setReminder] = React.useState('1w')
   return (
-    <div className="max-w-sm">
+    <WidthContainer maxWidth={384}>
       <FieldGroup>
         <Field>
           <FieldLabel>描述</FieldLabel>
@@ -156,7 +158,7 @@ function TaskFormWithLabelActions() {
           <FieldDescription>預設截止前 1 天寄通知給負責人</FieldDescription>
         </Field>
       </FieldGroup>
-    </div>
+    </WidthContainer>
   )
 }
 
@@ -293,7 +295,7 @@ export const StateCascade: Story = {
 export const Horizontal: Story = {
   name: '水平',
   render: () => (
-    <div className="max-w-2xl">
+    <WidthContainer maxWidth={672}>
       <FieldGroup labelWidth={120}>
         <Field orientation="horizontal" required>
           <FieldLabel>姓名</FieldLabel>
@@ -312,7 +314,7 @@ export const Horizontal: Story = {
           <FieldError>請輸入密碼</FieldError>
         </Field>
       </FieldGroup>
-    </div>
+    </WidthContainer>
   ),
 }
 
@@ -679,7 +681,7 @@ export const WithSlider: Story = {
     const [volume, setVolume] = React.useState([60])
     const [priceRange, setPriceRange] = React.useState([2000, 8000])
     return (
-      <div className="max-w-sm">
+      <WidthContainer maxWidth={384}>
         <FieldGroup>
           <Field>
             <FieldLabel>音量</FieldLabel>
@@ -708,7 +710,7 @@ export const WithSlider: Story = {
             <FieldDescription>由系統管理員設定,無法自行調整</FieldDescription>
           </Field>
         </FieldGroup>
-      </div>
+      </WidthContainer>
     )
   },
 }

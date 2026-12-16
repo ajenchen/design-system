@@ -9,6 +9,7 @@ import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogBody, DialogF
 import { Button } from '@/design-system/components/Button/button'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
 
 const meta: Meta<typeof Textarea> = {
   title: 'Design System/Components/Textarea/展示',
@@ -43,41 +44,44 @@ export const Default: Story = {
 export const InField: Story = {
   name: '在 Field 內',
   render: () => (
-    <FieldGroup className="max-w-md">
-      {/* 字數計數(field-controls.spec.md「字數計數」):有說明時計數在說明那一行的右端;摘要欄最多 200 字,打到上限就擋住 */}
-      <Field required>
-        <FieldLabel>專案說明</FieldLabel>
-        <Textarea placeholder="描述這個專案的目的、時程、關鍵議題..." rows={5} maxLength={200} showCount />
-        <FieldDescription>會顯示在專案列表的摘要欄</FieldDescription>
-      </Field>
+    // 表單限寬 = WidthContainer(width-container.spec.md「範例怎麼寫」;不寫在 FieldGroup 上)
+    <WidthContainer maxWidth={448}>
+      <FieldGroup>
+        {/* 字數計數(field-controls.spec.md「字數計數」):有說明時計數在說明那一行的右端;摘要欄最多 200 字,打到上限就擋住 */}
+        <Field required>
+          <FieldLabel>專案說明</FieldLabel>
+          <Textarea placeholder="描述這個專案的目的、時程、關鍵議題..." rows={5} maxLength={200} showCount />
+          <FieldDescription>會顯示在專案列表的摘要欄</FieldDescription>
+        </Field>
 
-      {/* 錯誤的值與錯誤訊息對得上(稽核 L074):退件原因只寫了 4 個字,規則是至少 10 字 */}
-      <Field invalid>
-        <FieldLabel>退件原因</FieldLabel>
-        <Textarea defaultValue="資料不全" rows={3} />
-        <FieldError>退件原因至少 10 字</FieldError>
-      </Field>
+        {/* 錯誤的值與錯誤訊息對得上(稽核 L074):退件原因只寫了 4 個字,規則是至少 10 字 */}
+        <Field invalid>
+          <FieldLabel>退件原因</FieldLabel>
+          <Textarea defaultValue="資料不全" rows={3} />
+          <FieldError>退件原因至少 10 字</FieldError>
+        </Field>
 
-      {/* 沒有說明時那一行只有計數(右端)。同一組欄位同一種方向(field-group.spec.md;2026-11-27 前這一列是水平排、沒有理由,改成跟前兩列一樣) */}
-      <Field>
-        <FieldLabel>補充說明</FieldLabel>
-        <Textarea placeholder="例:需要法務審核的條款" rows={4} maxLength={500} showCount />
-      </Field>
+        {/* 沒有說明時那一行只有計數(右端)。同一組欄位同一種方向(field-group.spec.md;2026-11-27 前這一列是水平排、沒有理由,改成跟前兩列一樣) */}
+        <Field>
+          <FieldLabel>補充說明</FieldLabel>
+          <Textarea placeholder="例:需要法務審核的條款" rows={4} maxLength={500} showCount />
+        </Field>
 
-      {/* 先貼再刪(allowOverLimit;field-controls.spec.md「字數計數」超過上限,2026-12-01 BL-139 乙):從企劃書整段貼進來的活動介紹比分享卡片的 60 字長,
-          整段照樣進得來、計數當下變紅;離開欄位時才出現紅框與「超過上限 16 字」,刪到 60 字以內就消失 */}
-      <Field>
-        <FieldLabel>分享摘要</FieldLabel>
-        <Textarea
-          defaultValue="2026 年度使用者大會將於 3 月 14 日在南港展覽館舉行,現場有產品路線圖發表、八場實作工作坊與客戶案例分享,名額有限,請於 2 月底前完成報名。"
-          rows={3}
-          maxLength={60}
-          showCount
-          allowOverLimit
-        />
-        <FieldDescription>會顯示在報名頁的分享卡片;可以先整段貼上再刪短</FieldDescription>
-      </Field>
-    </FieldGroup>
+        {/* 先貼再刪(allowOverLimit;field-controls.spec.md「字數計數」超過上限,2026-12-01 BL-139 乙):從企劃書整段貼進來的活動介紹比分享卡片的 60 字長,
+            整段照樣進得來、計數當下變紅;離開欄位時才出現紅框與「超過上限 16 字」,刪到 60 字以內就消失 */}
+        <Field>
+          <FieldLabel>分享摘要</FieldLabel>
+          <Textarea
+            defaultValue="2026 年度使用者大會將於 3 月 14 日在南港展覽館舉行,現場有產品路線圖發表、八場實作工作坊與客戶案例分享,名額有限,請於 2 月底前完成報名。"
+            rows={3}
+            maxLength={60}
+            showCount
+            allowOverLimit
+          />
+          <FieldDescription>會顯示在報名頁的分享卡片;可以先整段貼上再刪短</FieldDescription>
+        </Field>
+      </FieldGroup>
+    </WidthContainer>
   ),
 }
 
