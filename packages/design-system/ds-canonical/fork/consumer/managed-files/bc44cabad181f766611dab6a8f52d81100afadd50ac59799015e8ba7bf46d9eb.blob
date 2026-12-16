@@ -31,6 +31,7 @@ import {
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  CONSUMER_RELEASE_VULNERABILITY_POLICY,
   GOVERNANCE_CLOSED_PROJECT_NPM_CONFIG_LINES,
   GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS,
   GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION,
@@ -571,6 +572,9 @@ async function runGovernanceDependencyBootstrap({
     authorityPaths: SETUP_AUTHORITY_PATHS,
     expectedNpmrcLines: GOVERNANCE_CLOSED_PROJECT_NPM_CONFIG_LINES,
     errorPrefix: 'GOV-SETUP-001',
+    // 消費端跑的是已發布、不可變的那一版:發版後才登記、只打在治理用 npm 樹裡的通報印提醒並指向升級,不鎖死(說明在
+    // governance-dependency-bootstrap.mjs CONSUMER_RELEASE_VULNERABILITY_POLICY 上方)
+    vulnerabilityPolicy: CONSUMER_RELEASE_VULNERABILITY_POLICY,
     validateRoleRepository: assertCommittedSetupSnapshot,
     afterStage({ index }) {
       assertGitVisibleWorktreeUnchanged(root, callerWorktree, { label: `consumer dependency stage ${index + 1}` })

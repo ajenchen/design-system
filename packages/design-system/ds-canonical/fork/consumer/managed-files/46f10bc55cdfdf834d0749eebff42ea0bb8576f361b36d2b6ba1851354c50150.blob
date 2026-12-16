@@ -81,7 +81,21 @@ const REPORT_ONLY_VULNERABILITY_POLICIES = Object.freeze({
     why: 'protected main 的相依樹只供驗證程式執行,候選新增的弱點另由 GOV-CANDIDATE-DEPS-002 差集擋',
   }),
 })
-export const GOVERNANCE_VULNERABILITY_POLICIES = Object.freeze(['enforce', ...Object.keys(REPORT_ONLY_VULNERABILITY_POLICIES)])
+// 2026-12-16(rec 包;workspace 回報 0.1.0-beta.162 / 163 / 166 全新 clone 的 setup:all 全紅在 npm 那筆 metavulnerability):
+// 消費端 setup 跑的是**已發布、不可變**那一版的腳本,它只認得發版當時逐則認列過的通報。上游 2026-12-15T21:16:58Z 對 npm 內建的
+// semver 7.8.5 發 GHSA-rfgr-cjwv-66j6(166 發布於 12-15T09:46Z、167 於 12-16T07:45Z),之後 162–166 的 setup:all 永遠起不來,
+// setup 失敗又把 node_modules 還原掉,sync-all 讀不到已安裝的上一版(GOV-UPGRADE-008)—— 升級這條唯一的修法也一起被鎖住。
+// 要保證的性質是「專案自己改得到的樹沒有未處理的弱點、治理工具的樹沒被換掉」,不是「今天的通報資料庫剛好等於發版當時認列的形狀」
+//(M37:後者只在發版那一刻成立)。同族先例:2026-09-29 anchor 改差集(本檔「差集式弱點稽核」)、升級交易的差集(verify-upgrade-evidence.mjs)。
+// 消費端政策 enforce-consumer-release:判法與 enforce 逐字相同,只差一種情形 —— 沒過認列的那一筆**整筆關在治理工具 npm 的樹裡**
+//(governanceNpmRuntimeConfinedFindings:節點只在 npm 內建樹或已驗的修補層別名、影響與經由都不出這個集合),
+// 而且不是「user 同意過、已到期」的那幾則 → 不擋,印 GOV-CONSUMER-RELEASE-ADVISORY 並指向升級(那一版改不了,只有設計系統的新版能修)。
+// 照舊紅:專案自己的樹(根節點)、critical、已到期的 accepted-risk(user 2026-12-16「到期前沒換好，檢查會自動擋」)、
+// 收據對不上、筆數 / 結束碼不符、形狀出界。設計系統自己(setup-authority-governance.mjs)與發版前的消費端驗證格
+//(registry-install-runner.mjs 看到這個代號就判失敗)仍照 enforce,新的一則照舊在發版前擋下、逐則認列。
+export const CONSUMER_RELEASE_VULNERABILITY_POLICY = 'enforce-consumer-release'
+export const CONSUMER_RELEASE_ADVISORY_CODE = 'GOV-CONSUMER-RELEASE-ADVISORY'
+export const GOVERNANCE_VULNERABILITY_POLICIES = Object.freeze(['enforce', CONSUMER_RELEASE_VULNERABILITY_POLICY, ...Object.keys(REPORT_ONLY_VULNERABILITY_POLICIES)])
 
 export function runVulnerabilityAuditUnderPolicy(policy, run, {
   errorPrefix = 'GOV-DEPENDENCY-BOOTSTRAP-001',
@@ -89,7 +103,7 @@ export function runVulnerabilityAuditUnderPolicy(policy, run, {
 } = {}) {
   invariant(GOVERNANCE_VULNERABILITY_POLICIES.includes(policy), `unsupported vulnerability policy:${String(policy)}`, errorPrefix)
   invariant(typeof run === 'function', 'vulnerability audit runner must be callable', errorPrefix)
-  if (policy === 'enforce') return run()
+  if (policy === 'enforce' || policy === CONSUMER_RELEASE_VULNERABILITY_POLICY) return run()
   const reportOnly = REPORT_ONLY_VULNERABILITY_POLICIES[policy]
   try {
     return run()
@@ -104,6 +118,17 @@ export function runVulnerabilityAuditUnderPolicy(policy, run, {
       reason,
     })
   }
+}
+
+/** 純函式:消費端政策放行的那幾筆印成看得見的提醒(沒有就回空陣列)。代號 CONSUMER_RELEASE_ADVISORY_CODE 也是發版前驗證格判失敗的依據。 */
+export function consumerReleaseAdvisoryNotice(receipt) {
+  const items = Array.isArray(receipt?.untriagedRuntimeFindings) ? receipt.untriagedRuntimeFindings : []
+  if (!items.length) return []
+  return [
+    `⚠️  ${CONSUMER_RELEASE_ADVISORY_CODE}:這一版的設計系統發布之後,上游對治理用的 npm(只在 setup、治理檢查、升級時執行,不進產品)內建的套件新登記了弱點通報,這一版沒有逐則認列過;只有設計系統的新版改得到,所以這次不擋、照常完成:`,
+    ...items.map((item) => `   · ${item.name} ${item.severity} ← ${item.advisories.join(', ') || '(經由其他套件)'}(${item.reason})`),
+    '   請升級到下一版(npm run sync-all -- --apply --to <下一版>,一次一版;docs/04-ds-upgrade.md「Releases that setup no longer accepts」)。專案自己的相依、critical、到期的接受風險照舊擋。',
+  ]
 }
 
 const CREDENTIAL_NAME = /(?:^|_)(?:TOKEN|SECRET|PASSWORD|PRIVATE_KEY|CLIENT_SECRET|API_KEY|ACCESS_KEY(?:_ID)?|AUTH_TOKEN)$/i
@@ -1143,12 +1168,48 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
   invariant(false, `npm audit contains an unremediated high/moderate finding:${name}(${shape})`)
 }
 
+const NPM_RUNTIME_ROOT_NODE = 'node_modules/npm'
+
+/**
+ * 純函式(2026-12-16,說明在 CONSUMER_RELEASE_VULNERABILITY_POLICY 上方):回傳整筆關在治理工具 npm 的樹裡的發現名稱。
+ * 一筆算在裡面 = 節點全部是 npm 內建樹(node_modules/npm/node_modules/…)或 aliasNodes(已驗的修補層別名,由呼叫端從安裝 receipt 推導);
+ * npm 本身那筆只准剛好 node_modules/npm、直接相依、effects 為空;其餘非直接相依(節點含修補層別名的除外,別名本身是直接 devDependency)。via 的通報物件必須是這個套件自己的,
+ * effects 與經由的名字都必須同樣在裡面(反覆剔除到穩定;一個出界,牽連到的全部出界)。形狀不完整的一律不算(fail closed)。
+ */
+export function governanceNpmRuntimeConfinedFindings(findings, { aliasNodes = [] } = {}) {
+  const runtimeNode = (node) => typeof node === 'string' && (node.startsWith(`${NPM_RUNTIME_ROOT_NODE}/node_modules/`) || aliasNodes.includes(node))
+  const confined = new Set()
+  for (const [name, finding] of Object.entries(findings && typeof findings === 'object' ? findings : {})) {
+    if (!finding || typeof finding !== 'object' || finding.name !== name
+      || !Array.isArray(finding.nodes) || finding.nodes.length === 0 || !Array.isArray(finding.effects) || !Array.isArray(finding.via) || finding.via.length === 0) continue
+    if (!finding.via.every((via) => typeof via === 'string' || (via && typeof via === 'object' && via.name === name))) continue
+    const shaped = name === 'npm'
+      ? exactArray(finding.nodes, [NPM_RUNTIME_ROOT_NODE]) && finding.isDirect === true && finding.effects.length === 0
+      // 修補層別名(node_modules/npm-runtime-*-patch)是範本管的直接 devDependency,只有它在節點裡時才准 isDirect
+      : finding.nodes.every(runtimeNode) && (finding.isDirect === false || (finding.isDirect === true && finding.nodes.some((node) => aliasNodes.includes(node))))
+    if (shaped) confined.add(name)
+  }
+  for (let changed = true; changed;) {
+    changed = false
+    for (const name of [...confined]) {
+      const finding = findings[name]
+      const edges = [...finding.effects, ...finding.via.filter((via) => typeof via === 'string')]
+      if (edges.every((edge) => typeof edge === 'string' && confined.has(edge))) continue
+      confined.delete(name)
+      changed = true
+    }
+  }
+  return confined
+}
+
 export function evaluateVerifiedHighVulnerabilityAudit({
   stdout,
   exitStatus,
   npmRuntime,
   installedOverlayReceipt,
   now = new Date(),
+  // 'fail'(預設,enforce)/ 'report'(消費端政策 enforce-consumer-release):沒過認列、整筆關在治理工具 npm 樹裡的發現改列進收據、不擋
+  untriagedRuntimeAdvisories = 'fail',
   // 只給測試注入(例:暫填 user 原話、到期日相對於 now);正式呼叫端一律用預設的 TAR_ADVISORY_DISPOSITIONS、
   // TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS 與 SEMVER_ADVISORY_DISPOSITIONS。
   tarAdvisoryDispositions = TAR_ADVISORY_DISPOSITIONS,
@@ -1209,9 +1270,24 @@ export function evaluateVerifiedHighVulnerabilityAudit({
       && typeof report.metadata.vulnerabilities === 'object',
     'npm audit JSON schema is unsupported',
   )
+  invariant(['fail', 'report'].includes(untriagedRuntimeAdvisories), `unsupported untriaged runtime advisory mode:${String(untriagedRuntimeAdvisories)}`)
   const entries = Object.entries(report.vulnerabilities)
+  // 消費端政策(說明在 CONSUMER_RELEASE_VULNERABILITY_POLICY 上方):只在裝上的 npm 是認證版時才分流;修補層別名節點由已驗的安裝 receipt 推導
+  //(推不出來 = 只認 npm 內建樹,範圍只會更窄)。
+  let confinedToRuntime = new Set()
+  if (untriagedRuntimeAdvisories === 'report' && npmVersion) {
+    let aliasNodes = []
+    try { aliasNodes = npmBundledSecurityOverlaySlots(installedOverlayReceipt).map((slot) => slot.aliasNode).filter(Boolean) } catch { aliasNodes = [] }
+    confinedToRuntime = governanceNpmRuntimeConfinedFindings(report.vulnerabilities, { aliasNodes })
+  }
+  const acceptedRiskRows = [...tarAdvisoryDispositions, ...Object.values(tarHistoricalAdvisoryDispositions || {}).flat(), ...semverAdvisoryDispositions]
+    .filter((entry) => entry?.disposition === 'accepted-risk')
+  // user 同意過、已到期的那幾則照擋(user 2026-12-16「到期前沒換好，檢查會自動擋」):消費端政策也不改這一條。
+  const carriesExpiredAcceptance = (finding) => finding.via.some((via) => via && typeof via === 'object'
+    && acceptedRiskRows.some((entry) => entry.url === via.url && /^\d{4}-\d{2}-\d{2}$/.test(entry.expiresOn || '') && today > entry.expiresOn))
   const counted = { critical: 0, high: 0, moderate: 0 }
   const remediated = []
+  const untriaged = []
   for (const [name, finding] of entries) {
     if (finding?.severity === 'critical') {
       counted.critical += 1
@@ -1220,8 +1296,18 @@ export function evaluateVerifiedHighVulnerabilityAudit({
     if (finding?.severity === 'high') counted.high += 1
     else if (finding?.severity === 'moderate') counted.moderate += 1
     else continue
-    assertRemediatedFinding(name, finding, report.vulnerabilities, { today, tarAdvisoryDispositions, tarHistoricalAdvisoryDispositions, tarOverlayVersion, tarReplacedVersion, npmVersion, semverAdvisoryDispositions })
-    remediated.push(name)
+    try {
+      assertRemediatedFinding(name, finding, report.vulnerabilities, { today, tarAdvisoryDispositions, tarHistoricalAdvisoryDispositions, tarOverlayVersion, tarReplacedVersion, npmVersion, semverAdvisoryDispositions })
+      remediated.push(name)
+    } catch (error) {
+      if (!confinedToRuntime.has(name) || carriesExpiredAcceptance(finding)) throw error
+      untriaged.push(Object.freeze({
+        name,
+        severity: finding.severity,
+        advisories: Object.freeze(finding.via.filter((via) => via && typeof via === 'object').map((via) => String(via.url || `source:${via.source}`))),
+        reason: String(error?.message || error).replace(/^GOV-DEPENDENCY-BOOTSTRAP-001:/, '').slice(0, 400),
+      }))
+    }
   }
   invariant(
     report.metadata.vulnerabilities.critical === counted.critical
@@ -1237,7 +1323,8 @@ export function evaluateVerifiedHighVulnerabilityAudit({
   return Object.freeze({
     schemaVersion: 1,
     kind: 'verified-high-vulnerability-audit-receipt',
-    status: 'passed',
+    status: untriaged.length ? 'passed-with-untriaged-runtime-advisories' : 'passed',
+    untriagedRuntimeFindings: Object.freeze(untriaged.sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0))),
     rawAuditSha256: createHash('sha256').update(rawBytes).digest('hex'),
     runtimeOverlayIdentity: npmRuntime.securityOverlay.identityDigest,
     runtimeOverlayTreeDigest: npmRuntime.securityOverlay.treeDigest,
@@ -1245,8 +1332,8 @@ export function evaluateVerifiedHighVulnerabilityAudit({
     installedAuditClosureDigest: installedOverlayReceipt.auditClosureDigest,
     remediatedFindings: Object.freeze(remediated.sort()),
     effectiveCritical: 0,
-    effectiveHigh: 0,
-    effectiveModerate: 0,
+    effectiveHigh: untriaged.filter((item) => item.severity === 'high').length,
+    effectiveModerate: untriaged.filter((item) => item.severity === 'moderate').length,
   })
 }
 
@@ -1323,6 +1410,7 @@ export function runVerifiedHighVulnerabilityAudit(command, args, {
   sleep = sleepSync,
   report = (line) => console.error(line),
   registry = GOVERNANCE_DEPENDENCY_REGISTRY,
+  untriagedRuntimeAdvisories = 'fail',
 } = {}) {
   const trustArgs = verifiedNodeTrustArgs()
   const trustArgCount = trustArgs.length
@@ -1353,6 +1441,7 @@ export function runVerifiedHighVulnerabilityAudit(command, args, {
         exitStatus: result.status,
         npmRuntime,
         installedOverlayReceipt,
+        untriagedRuntimeAdvisories,
       })
     } catch (error) {
       if (!isTransientAdvisoryEndpointFailure(error)) throw error
@@ -1966,9 +2055,11 @@ export async function runVerifiedGovernanceDependencyBootstrap({
             installedOverlayReceipt,
             errorPrefix,
             registry,
+            untriagedRuntimeAdvisories: vulnerabilityPolicy === CONSUMER_RELEASE_VULNERABILITY_POLICY ? 'report' : 'fail',
           }),
         }), { errorPrefix })
         skippedChecks.push(...(auditReceipt?.skipped ?? []))
+        for (const line of consumerReleaseAdvisoryNotice(auditReceipt)) report(line)
       } else if (index === 1 && (registryPolicy.mirror || registryPolicy.closedNetwork)) {
         // 直連官方的封閉網路宣告(BL-516)也走這條:runPolicyRegistrySignatureAudit 封閉網路分支(不跑要 Sigstore 的 npm audit signatures)
         signatureReceipt = await runPolicyRegistrySignatureAudit({

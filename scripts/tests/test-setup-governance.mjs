@@ -51,7 +51,11 @@ import {
 } from '../lib/consumer-control-plane-policy.mjs'
 import {
   compareGovernedVersions,
+  CONSUMER_RELEASE_ADVISORY_CODE,
+  CONSUMER_RELEASE_VULNERABILITY_POLICY,
+  consumerReleaseAdvisoryNotice,
   evaluateVerifiedHighVulnerabilityAudit,
+  governanceNpmRuntimeConfinedFindings,
   judgeSemverAdvisory,
   judgeTarAdvisory,
   metavulnerabilityRangeCovers,
@@ -1840,6 +1844,56 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.equal(judgeTarAdvisory(onlyBundled213, { today: dayOffset(0), dispositions: [] }), null, '預設 replacedVersion = 現行 npm(11.21.3)內建的 7.5.22')
     const r292 = report.vulnerabilities.tar.via.find((entry) => entry.url === 'https://github.com/advisories/GHSA-r292-9mhp-454m')
     assert.match(judgeTarAdvisory(r292, { today: dayOffset(0), dispositions: [] }), /^not-our-version:/, 'r292 打不到 11.21.3 內建的 7.5.22 與修補層 7.5.24')
+
+    // 2026-12-16 rec(workspace 回報 0.1.0-beta.162 / 163 / 166 全新 clone 的 setup:all 全紅):消費端政策 enforce-consumer-release 的兩面對照組。
+    // dec16 = 上游 12-15T21:16:58Z 發 GHSA-rfgr 之後的真實形狀;semverAdvisoryDispositions = [] 重現「發版時還沒有這一則」的舊版(166 以前)。
+    // 收據帶修補層欄位(正式安裝的 receipt 形狀),修補層別名節點才推得出來。
+    const runtimeReceipt = { ...installedOverlayReceipt, package: 'brace-expansion', version: '5.0.12', target: 'node_modules/brace-expansion', secondaryPackage: 'tar', secondaryTarget: 'node_modules/tar' }
+    const consumerEvaluate = (value, mode, options = {}) => evaluateVerifiedHighVulnerabilityAudit({
+      stdout: JSON.stringify(value), exitStatus: 1, npmRuntime, installedOverlayReceipt: options.installedOverlayReceipt ?? runtimeReceipt,
+      tarAdvisoryDispositions: decidedDispositions(), semverAdvisoryDispositions: options.semverAdvisoryDispositions ?? [], untriagedRuntimeAdvisories: mode,
+      ...(options.now ? { now: options.now } : {}),
+    })
+    const untriagedNotInAllowlist = /npm audit semver finding has advisories that are not verified:not-in-allowlist:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6/
+    // 綠面:發版後才登記、只打在治理用 npm 樹 → 設計系統自己(fail)照擋;消費端(report)放行、列進收據、印提醒
+    assert.throws(() => consumerEvaluate(dec16, 'fail'), untriagedNotInAllowlist, '設計系統自己:沒認列的新一則照擋')
+    const consumerReceipt = consumerEvaluate(dec16, 'report')
+    assert.equal(consumerReceipt.status, 'passed-with-untriaged-runtime-advisories')
+    assert.deepEqual(consumerReceipt.untriagedRuntimeFindings.map((item) => item.name), ['semver'], '消費端:只放行打在治理用 npm 樹的那一筆')
+    assert.deepEqual(consumerReceipt.untriagedRuntimeFindings[0].advisories, ['https://github.com/advisories/GHSA-rfgr-cjwv-66j6'])
+    assert.equal(consumerReceipt.effectiveModerate, 1, '收據的有效筆數照實記 1 筆 moderate')
+    const notice = consumerReleaseAdvisoryNotice(consumerReceipt)
+    assert.ok(notice[0].includes(CONSUMER_RELEASE_ADVISORY_CODE) && notice.some((line) => line.includes('GHSA-rfgr-cjwv-66j6')) && notice.some((line) => line.includes('sync-all -- --apply')), '提醒帶代號、通報網址、升級指令')
+    assert.deepEqual(consumerReleaseAdvisoryNotice(consumerEvaluate(dec16, 'report', { semverAdvisoryDispositions: decidedSemverDispositions() })), [], '全部認列過 → 沒有提醒')
+    assert.equal(consumerEvaluate(dec16, 'report', { semverAdvisoryDispositions: decidedSemverDispositions() }).status, 'passed')
+    // 166 那種形狀:npm 內建樹多一個新受影響的套件(ssri)→ npm 那筆的 via 也對不上;兩筆都關在治理用 npm 樹 → 消費端放行、設計系統擋
+    const newBundled = semverMutate((v) => {
+      v.ssri = { name: 'ssri', severity: 'moderate', isDirect: false, via: [{ source: 1299001, name: 'ssri', dependency: 'ssri', title: 'fixture', url: 'https://github.com/advisories/GHSA-ssri-0000-0001', severity: 'moderate', range: '<14.0.0' }],
+        effects: ['npm'], range: '<14.0.0', nodes: ['node_modules/npm/node_modules/ssri'], fixAvailable: false }
+      v.npm.via = [...v.npm.via, 'ssri']
+    })
+    assert.throws(() => consumerEvaluate(newBundled, 'fail', { semverAdvisoryDispositions: decidedSemverDispositions() }), /npm metavulnerability differs|unremediated high\/moderate finding:ssri/, '設計系統自己:npm 內建樹的新一則照擋')
+    assert.deepEqual(consumerEvaluate(newBundled, 'report', { semverAdvisoryDispositions: decidedSemverDispositions() }).untriagedRuntimeFindings.map((item) => item.name), ['npm', 'ssri'], '消費端:npm 與新受影響的內建套件都放行、都列出')
+    // 紅面(形狀出界 / 竄改 / user 同意過的到期):消費端照擋,每格只動一個條件
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.semver.nodes.push('node_modules/semver') }), 'report'), /npm-bundled semver node/, '專案自己的 semver 也受影響 → 照擋')
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.semver.effects.push('eslint') }), 'report'), /npm-bundled semver node/, '影響範圍出了治理用 npm 樹 → 照擋')
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.npm.nodes = ['node_modules/npm', 'node_modules/foo/node_modules/npm'] }), 'report'), /npm metavulnerability differs/, 'npm 節點被換 → 照擋')
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.npm.via = [...v.npm.via, 'left-pad'] }), 'report'), /npm metavulnerability differs/, 'npm 經由報告裡沒有的套件 → 照擋')
+    assert.throws(() => consumerEvaluate(newBundled, 'report', { semverAdvisoryDispositions: decidedSemverDispositions(), installedOverlayReceipt: { ...runtimeReceipt, npmVersion: '11.20.0' } }), /cannot be judged without the certified/, '裝上的 npm 不是認證版 → 不分流、照擋')
+    assert.throws(() => consumerEvaluate(dec16, 'report', { installedOverlayReceipt: { ...runtimeReceipt, treeDigest: 'd'.repeat(64) } }), /without matching runtime and installed-tree receipts/, '治理用 npm 的樹與收據對不上 → 照擋')
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.semver.severity = 'critical'; v.semver.via[0].severity = 'critical' }), 'report'), /unremediated critical finding:semver/, 'critical 照擋')
+    assert.throws(() => consumerEvaluate(dec16, 'report', { semverAdvisoryDispositions: decidedSemverDispositions({ expiresOn: dayOffset(-1) }) }), /accepted-risk-expired:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6/, 'user 同意過、已到期的接受風險照擋')
+    // 根樹的新一則(專案自己改得到)→ 消費端照擋
+    const rootFinding = semverMutate((v) => {
+      v['left-pad'] = { name: 'left-pad', severity: 'moderate', isDirect: true, via: [{ source: 1299002, name: 'left-pad', dependency: 'left-pad', title: 'fixture', url: 'https://github.com/advisories/GHSA-left-0000-0002', severity: 'moderate', range: '<2.0.0' }],
+        effects: [], range: '<2.0.0', nodes: ['node_modules/left-pad'], fixAvailable: true }
+    })
+    assert.throws(() => consumerEvaluate(rootFinding, 'report', { semverAdvisoryDispositions: decidedSemverDispositions() }), /unremediated high\/moderate finding:left-pad/, '專案自己的相依 → 照擋')
+    // 純函式:修補層別名推不出來(收據不完整)= 只認 npm 內建樹,tar(含別名節點)不算,牽連 npm、semver 一起出界
+    assert.deepEqual([...governanceNpmRuntimeConfinedFindings(dec16.vulnerabilities, { aliasNodes: [] })].filter((name) => ['tar', 'npm', 'semver'].includes(name)), [], '別名推不出來 → tar / npm / semver 都不算在裡面')
+    assert.ok(governanceNpmRuntimeConfinedFindings(dec16.vulnerabilities, { aliasNodes: ['node_modules/npm-runtime-tar-patch', 'node_modules/npm-runtime-brace-expansion-patch'] }).has('semver'), '別名已驗 → semver 在裡面')
+    assert.ok(GOVERNANCE_VULNERABILITY_POLICIES.includes(CONSUMER_RELEASE_VULNERABILITY_POLICY) && runVulnerabilityAuditUnderPolicy(CONSUMER_RELEASE_VULNERABILITY_POLICY, () => 'ran') === 'ran', '消費端政策照 enforce 直接跑,錯誤不吞')
+    assert.throws(() => runVulnerabilityAuditUnderPolicy(CONSUMER_RELEASE_VULNERABILITY_POLICY, () => { throw new Error('GOV-X:boom') }), /GOV-X:boom/)
   }
   // 2026-10-06 對照組(M32):http-cache-semantics / postcss-selector-parser 的認列是 exact shape,不是名字白名單。
   // (a) 認列之前的判定 = 這兩筆一律是未處理 finding:把 evaluator 換回「沒有這兩段」等價於把它們改名 —— 必紅且指名。
@@ -2840,7 +2894,7 @@ test('vulnerability policy:enforce 照舊丟錯,render-only 只報告並留 rece
   assert.equal(lines.length, 2)
   assert.match(lines[1], /GOV-PROTECTED-BASE-VERIFIER.*GOV-CANDIDATE-DEPS-002.*baseline-browser-mapping/)
   assert.doesNotMatch(lines[1], /渲染容器|RENDER-ONLY/, 'anchor 的 receipt 不得借用渲染容器的理由')
-  assert.deepEqual([...GOVERNANCE_VULNERABILITY_POLICIES], ['enforce', 'report-render-only-reference', 'report-protected-base-verifier'])
+  assert.deepEqual([...GOVERNANCE_VULNERABILITY_POLICIES], ['enforce', 'enforce-consumer-release', 'report-render-only-reference', 'report-protected-base-verifier'])
   assert.throws(() => runVulnerabilityAuditUnderPolicy('ignore', passing, { report }), /unsupported vulnerability policy:ignore/)
   assert.throws(() => runVulnerabilityAuditUnderPolicy(undefined, passing, { report }), /unsupported vulnerability policy:undefined/)
   assert.throws(() => runVulnerabilityAuditUnderPolicy('enforce', 'not-a-function', { report }), /must be callable/)
@@ -2938,7 +2992,7 @@ test('npm audit 對 advisory 端點的暫時性網路錯誤重試 3 次後仍 fa
 
 // 2026-09-30:只有渲染用參考樹可用歷史認證修補層;判定表逐一走過每個政策(新增政策時這格必須被刻意補上)。
 test('only the render-only reference policy may install a historically certified npm overlay', () => {
-  const table = { enforce: false, 'report-render-only-reference': true, 'report-protected-base-verifier': false }
+  const table = { enforce: false, 'enforce-consumer-release': false, 'report-render-only-reference': true, 'report-protected-base-verifier': false }
   assert.deepEqual(Object.keys(table).sort(), [...GOVERNANCE_VULNERABILITY_POLICIES].sort(), 'every vulnerability policy needs an explicit row')
   for (const [policy, expected] of Object.entries(table)) assert.equal(acceptsHistoricalNpmOverlay(policy), expected, policy)
   assert.equal(acceptsHistoricalNpmOverlay(undefined), false)

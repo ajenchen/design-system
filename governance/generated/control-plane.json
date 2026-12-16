@@ -1062,12 +1062,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:03722cf7e1ef856a82412fbb507322f5c444773e377797bdd379b844b61f6f3b",
+      "hash": "sha256:6409a0b13005d11db7e6aefe444bdff09b222b19217286eea3b7e0ac4a2fe3fa",
       "id": "exact-governance-dependency-bootstrap-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "size": 158956,
+      "size": 167276,
       "type": "file"
     },
     {
@@ -1098,12 +1098,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c4cf9db91e48b72654c622cbebd4d49b32bf4f6ca0927732619dbf91de48da2a",
+      "hash": "sha256:13393c3e3022c5c2d616091000b02f64a494509ca0e6ac5cf1a70f04486db278",
       "id": "exact-governance-setup-cli",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/setup-governance.mjs",
-      "size": 30282,
+      "size": 30639,
       "type": "file"
     },
     {
@@ -2443,7 +2443,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 5,
-      "hash": "sha256:e945112b41da9492a1eaeada3612bfd93734a6b97c0011719f7d8567352b9647",
+      "hash": "sha256:d05cfcf4cc17bcb1c7b854fe1b314fa6ac34f5dc82b3b7f19f65cf088b316229",
       "id": "product-template-documentation",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2487,12 +2487,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:ff7a14d9d03b6d91c62e41069a5e78908c80f305ee7f7ec66f6ecf0178d79b56",
+      "hash": "sha256:18b7ed8752c56e224d2faa7fccb4c7cac85dd2bc431f8b28bf4bc213f03c53d3",
       "id": "product-template-readme",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "template/ds-product-template/README.md",
-      "size": 37371,
+      "size": 37968,
       "type": "file"
     },
     {
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 998,
-      "hash": "sha256:0d0128a7c681d67c6effd5fb187b28d3594bbe1692281c081572c937ed24a36f",
+      "hash": "sha256:abb4b39c4d9b9b8d00323cfd973a440a4b011eeefbda19a2b9fb8d0968d7761a",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

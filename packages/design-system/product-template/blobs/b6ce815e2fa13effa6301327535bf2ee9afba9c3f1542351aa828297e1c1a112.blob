@@ -159,6 +159,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { readPackageJsonFromTarball, spawnFakeNpmMirror } from './fake-npm-mirror.mjs'
 import { CANONICAL_NPM_REGISTRY } from './npm-registry-mirror.mjs'
+import { CONSUMER_RELEASE_ADVISORY_CODE } from './governance-dependency-bootstrap.mjs'
 import { captureGitVisibleWorktree } from './worktree-fingerprint.mjs'
 import {
   ADVANCE_MODULE,
@@ -682,6 +683,9 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
       }
       if (!cell.requireSuccess(result, `(${label})${step.label}(CI 的「${step.source}」;鎖定安裝 + 簽章 + 弱點 + 治理檢查)`)) return null
       if (!result.output.includes('scope=local-bootstrap')) cell.fail(`(${label})setup:all 結束碼 0 卻沒有印出 scope=local-bootstrap 的完成行`)
+      // 消費端政策(governance-dependency-bootstrap.mjs CONSUMER_RELEASE_VULNERABILITY_POLICY):已發布的舊版遇到發版後的新通報只印提醒;
+      // 這裡驗的是**還沒發布**的候選版,發版前每一則都要逐則認列,所以看到這個代號就判失敗(發版閘照舊擋新的一則)
+      if (result.output.includes(CONSUMER_RELEASE_ADVISORY_CODE)) cell.fail(`(${label})setup:all 印出 ${CONSUMER_RELEASE_ADVISORY_CODE}:候選版對治理用 npm 樹有沒逐則認列的弱點通報,發版前要先認列:\n${tail(result.output, 12)}`)
       if (mirror) {
         if (!mirror.requests().slice(before).some((record) => record.method === 'GET' && record.status === 200 && /\/-\/[^/]+\.tgz$/.test(decodePath(record.path)))) {
           cell.fail(`⑤(${label})setup:all 那段時間鏡像沒有送出任何 tarball —— 鎖定安裝沒有經這個 registry`)
@@ -924,7 +928,10 @@ async function freshControls(cell, ctx, envs, repo, state) {
   assertCleanWorktree(cell, dir, '對照組還原')
 }
 
-/** 對照組 (a):拿掉消費端副本裡現在放行的弱點豁免列 → 依賴檢查擋下、逐列指名。 */
+/**
+ * 對照組 (a):拿掉消費端副本裡現在放行的弱點豁免列 → 逐列指名。消費端政策下,這幾列打的若整筆關在治理用 npm 樹(修補層別名已驗),
+ * 結果是「結束碼 0 + CONSUMER_RELEASE_ADVISORY_CODE 提醒逐列指名」(上面 setup:all 那一步看到這個代號就判失敗,發版閘一樣擋);否則照舊紅。兩種都要逐列指名。
+ */
 async function controlAdvisoryRows(cell, dir, env) {
   const bootstrapPath = join(dir, BOOTSTRAP_LIB)
   const bytes = readFileSync(bootstrapPath)
@@ -933,7 +940,13 @@ async function controlAdvisoryRows(cell, dir, env) {
   if (!rows.length) instrument(`[${cell.label}] 對照組 (a) 做不出來:消費端副本沒有現在放行的豁免列`)
   writeFileSync(bootstrapPath, withoutDispositionRows(bytes.toString('utf8'), rows, '(a)'))
   try {
-    expectRed(cell, dependenciesOnly(cell, dir, env, 'control-a'), `(a) 拿掉 ${rows.length} 列現在放行的弱點豁免`, { needles: rows.map((row) => `not-in-allowlist:${row.url}`) })
+    const step = dependenciesOnly(cell, dir, env, 'control-a')
+    const needles = rows.map((row) => `not-in-allowlist:${row.url}`)
+    if (step.status === 0) {
+      const missing = [CONSUMER_RELEASE_ADVISORY_CODE, ...needles].filter((needle) => !step.output.includes(needle))
+      if (missing.length) cell.fail(`對照組 (a) 拿掉 ${rows.length} 列現在放行的弱點豁免:結束碼 0,但沒有指名 ${missing.join(' / ')}:\n${tail(step.output, 30)}`)
+      else cell.note(`對照組 (a) 拿掉 ${rows.length} 列現在放行的弱點豁免:照預期印 ${CONSUMER_RELEASE_ADVISORY_CODE} 並逐列指名`)
+    } else expectRed(cell, step, `(a) 拿掉 ${rows.length} 列現在放行的弱點豁免`, { needles })
   } finally {
     writeFileSync(bootstrapPath, bytes)
   }
