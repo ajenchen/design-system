@@ -2434,6 +2434,12 @@
    "reason": "只認一家標竿的理由、版本與原始碼出處;data-table-pinned-alignment 守引文那句,其餘是對照說明;2026-12-15 重判:第 4 條 BL-543 加的「消費端跟著改的型別」(產品直接相依 react-table 要同一大版、codemod upgrade 會改範圍)由 scripts/tests/test-design-system-codemod.mjs 量,其餘仍是說明"
   },
   {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次",
+   "sha": "d8fa0c06c776",
+   "rest": true,
+   "reason": "第 4 點(0.1.0-beta.168):開頭「被結束前檢查擋下時,只送改過的那幾句,開頭標明是更正」由 stop_self_audit.sh Mechanism 16 守(整行重複 ≥ 3 行或過半才擋;換句話說的重述機器看不到,AI 寫的當下自查),「被要求推播時只呼叫推播,推播之後不再接一段重述」由 hooks/lib/_stop_block.sh 的處理補充帶到每一則擋下、推播之後的重述同一支 M16 判;其餘(「沒有要更正的,只寫「同上一則。」」、日期標記、機械面那一段)是說明,AI 照做"
+  },
+  {
    "ref": "packages/design-system/src/tokens/motion/motion.spec.md#開合動畫",
    "sha": "eb49fb3862dc",
    "rest": true,
