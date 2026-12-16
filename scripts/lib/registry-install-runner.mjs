@@ -1105,10 +1105,14 @@ async function designSystemDryRun(cell, ctx, state, envs, base) {
   if (manifest.dependencies?.[UPGRADE_CONTROL_DEPENDENCY.name] !== undefined) instrument(`對照組 (g) 做不出來:候選已經直接依賴 ${UPGRADE_CONTROL_DEPENDENCY.name}`)
   manifest.dependencies = { ...(manifest.dependencies || {}), [UPGRADE_CONTROL_DEPENDENCY.name]: UPGRADE_CONTROL_DEPENDENCY.version }
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
-  const pack = run('pack control-g', [which('npm'), 'pack', join(controlDir, 'package'), '--pack-destination', controlPack, '--json', '--ignore-scripts'], { cwd: cell.dir, env: envs.base })
+  // 重打用自己的快取(npm pack 會把打出來的位元組寫進它用的快取;同前進,0.1.0-beta.167 TT 回報)
+  const pack = run('pack control-g', [which('npm'), 'pack', join(controlDir, 'package'), '--pack-destination', controlPack, '--json', '--ignore-scripts'], { cwd: cell.dir, env: { ...envs.base, npm_config_cache: join(cell.dir, 'control-g-pack-cache') } })
   const packed = readdirSync(controlPack).filter((name) => name.endsWith('.tgz'))
   if (pack.status !== 0 || packed.length !== 1) instrument(`對照組 (g) 重新打包失敗:\n${tail(pack.output, 20)}`)
-  if (sha512(readFileSync(join(controlPack, packed[0]))) === designSystem.integrity) instrument('對照組 (g) 重打的位元組與候選相同 —— 沒有造出差異')
+  const controlIntegrity = sha512(readFileSync(join(controlPack, packed[0])))
+  if (controlIntegrity === designSystem.integrity) instrument('對照組 (g) 重打的位元組與候選相同 —— 沒有造出差異')
+  // 同前進(packSimulatedNext):重打用自己的快取,受測專案的快取不得先有這份位元組,否則升級讀快取、下面「鏡像送出」那條驗不到
+  if (npmCacheHoldsIntegrity(envs.base.npm_config_cache, controlIntegrity, { exists: existsSync }) !== false) instrument(`[${cell.label}] 對照組 (g) 重打的位元組已在受測專案的 npm 快取裡(或判不出)—— 升級會直接讀快取、鏡像收不到 tarball`)
   await state.mirror.stop()
   state.mirror = await startMirror(cell, { ...state.mirrorOptions, localTarballs: [join(controlPack, packed[0]), ...ctx.candidates.filter((item) => item.name !== DESIGN_SYSTEM_PACKAGE).map((item) => item.path)] })
   const control = runUpgradeTransaction(cell, 'control-g', { dir: base.dir, baseSha: base.sha, candidate, env: envs.setup })
