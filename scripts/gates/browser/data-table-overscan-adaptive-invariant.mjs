@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「要求它留在 **Long Tasks API 的 50ms 界線**內」 sha:a39e9aac5546
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「overscan = clamp(⌊(50 − fixedCost − 視窗列數 × costPerRow) ÷ (2 × costPerRow)⌋, consumer overscan, 10)」 sha:a39e9aac5546
- * @implements-reviewed 2026-12-11: 預掛緩衝段這版(BL-263)把「由列殼機制接手」改成「落回下限 5」並註明列殼已停用;50ms 界線與 overscan 公式兩句沒變,判定不用改
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「緩衝改成固定 AG `rowBuffer` 10」 sha:9d682024d9e8
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「不低於 consumer 的 overscan」 sha:9d682024d9e8
+ * @implements-reviewed 2026-12-14: 預掛緩衝段加「現況」:結構照 AG 37 後緩衝改固定 10、不低於 consumer;A4 與重算公式的 A5 退場,A5 改驗 max(consumer, 10)
  * 預掛緩衝必須隨機器能力自適應(2026-09-12)
  *
  * ## 背景
@@ -17,9 +17,9 @@
  * (ag-grid.com/javascript-data-grid/dom-virtualisation)。連它都不宣稱能消除空白,
  * 而是用兩倍於我們的緩衝壓到看不見。
  *
- * 我們比 AG Grid 多一樣東西:**實測的每列成本**。所以緩衝按機器付得起的量給 ——
- * 快機器加到 10(實測 1× 的空白從 30 幀 / 67ms 變成 0–2 幀 / 0–17ms),
- * 慢機器縮回下限讓列殼機制接手(固定 10 在 4× 反而把最長空白從 451ms 惡化到 566ms)。
+ * 2026-09-12 起緩衝按實測的每列成本給(快機器加到 10、慢機器縮回下限);2026-12-14 結構照 AG Grid 37.0.0 之後,
+ * 那條公式在新結構上兩面量測反而較差(中央區最長連續空白 269 / 固定 10 的 35ms),改成固定 max(consumer overscan, 10)
+ * (spec「預掛緩衝」現況;4× 節流沒有在新結構上重量,列為未驗)。檔名保留,既有呼叫點不動。
  *
  * ## 這支閘驗什麼(刻意做成**機器無關**)
  *
@@ -30,12 +30,9 @@
  *   A1 緩衝永遠不低於 consumer 指定的 overscan(下限不被吃掉)
  *   A2 緩衝永遠不超過 AG Grid 的 10(不自己發明更大的數字)
  *   A3 能力越強、緩衝不得更小(不節流 ≥ 4× 節流)—— 這條抓「公式方向反了」
- *   A4 **有餘裕時機制必須真的動**:若不節流那台預測得出「一次全量 commit < 50ms」的餘裕,
- *      緩衝必須大於下限。沒餘裕的機器(CI)這條會明白標成不適用,不會假裝驗過。
- *   A5 **公式一致性(任何機器上都有鑑別力)**:用實測到的 `costPerRow` / `fixedCost` / 視窗列數
- *      重算一次公式,元件輸出必須等於它。A1–A3 在「緩衝停在下限」的機器上是恆真式
- *      (5≥5 / 5≤10 / 5≥5),A4 又會標不適用 —— 那種機器上整支閘會變成零鑑別力。
- *      A5 不依賴機器有沒有餘裕:公式寫錯、常數被改、clamp 方向反了,它都會紅。
+ *   A4 退場(2026-12-14,公式退場後沒有「有餘裕才動」這件事)。
+ *   A5 **緩衝 = max(consumer overscan, 10)**,快慢兩台都驗(任何機器上都有鑑別力:常數被改、
+ *      被改回公式、consumer 下限被吃掉,它都會紅)。A1–A3 照舊。
  *
  * 對照組(`--selftest`):**在頁面裡竄改 `data-shell-state` 的 overscan 欄位**(快的那次改成 0、慢的那次改成 99),
  * 讓閘走**完整的讀取路徑**拿到壞值 → A1(低於下限)/ A2(高於 AG Grid 值)/ A3(能力越強反而更小)三條都必須紅。
@@ -123,10 +120,7 @@ const sample = async (cpu, forcedOverscan = null) => {
   }
   const kv = Object.fromEntries(out.state.split(' ').filter(Boolean).map((s) => s.split('=')))
   const visibleRowCount = Math.max(1, Math.ceil(out.viewportHeight / Math.max(1, out.rowHeight)))
-  // **用「算這個緩衝當下的那組輸入」(oc*),不是現在的 costPerRow / fixed。**
-  // 緩衝閒置時凍住(data-table.tsx 自適應緩衝那段的 `if (scrolling || …)`,那是刻意的),
-  // 而 costPerRow / fixedCost 在捲動停止後仍會繼續收斂 —— 拿現在的輸入重算公式去比凍住的緩衝,
-  // 就會時對時錯(2026-09-14 實測三跑二綠一紅)。這不是產品壞掉,是閘比較了兩個不同時刻的量。
+  // costPerRow / fixed 只印在報告行(2026-12-14 起緩衝不再由它們算;oc* 欄位隨公式退場,`??` 留著讀舊建置)。
   return {
     overscan: Number(kv.overscan),
     costPerRow: Number(kv.ocCostPerRow ?? kv.costPerRow),
@@ -135,7 +129,7 @@ const sample = async (cpu, forcedOverscan = null) => {
   }
 }
 
-// 跟元件同一條公式:一次全量 commit(視窗列 + 上下各 overscan)要留在 50ms 長工界線內
+// 報告用:一次全量 commit(視窗列 + 上下各 overscan)離 50ms 長工界線還有多少(不參與判定)
 const predictedHeadroom = (s) => LONG_TASK_MS - s.fixed - s.visibleRowCount * s.costPerRow
 
 try {
@@ -153,24 +147,12 @@ try {
   ck(`A1 緩衝不低於 consumer 的 overscan(${MIN_OVERSCAN})`, observed.every((n) => n >= MIN_OVERSCAN), `得 ${observed.join(' / ')}`)
   ck(`A2 緩衝不超過 AG Grid 的 ${AG_GRID_ROW_BUFFER}`, observed.every((n) => n <= AG_GRID_ROW_BUFFER), `得 ${observed.join(' / ')}`)
   ck('A3 能力越強、緩衝不得更小(不節流 ≥ 4× 節流)', fast.overscan >= slow.overscan, `不節流 ${fast.overscan} / ${SELFTEST ? '對照' : '4×'} ${slow.overscan}`)
-  // A5:用實測輸入重算公式(跟 data-table.tsx 同一條),元件輸出必須相符。
-  const expected = (s) => Math.max(MIN_OVERSCAN, Math.min(AG_GRID_ROW_BUFFER,
-    Math.max(0, Math.floor(predictedHeadroom(s) / Math.max(0.5, 2 * s.costPerRow)))))
+  // A5(2026-12-14 起,結構照 AG Grid 37.0.0):緩衝 = max(consumer overscan, AG 的 10),快慢兩台都一樣 ——
+  // 自適應公式退場(spec「預掛緩衝」現況),A4(有餘裕時機制要動)跟著退場。對照組的 0 / 99 在這條也必紅。
+  const expected = Math.max(MIN_OVERSCAN, AG_GRID_ROW_BUFFER)
   for (const [label, smp] of [['不節流', fast], [SELFTEST ? '對照' : '4×', slow]]) {
-    ck(`A5 ${label}:緩衝 = 公式算出的值`, smp.overscan === expected(smp),
-       `實際 ${smp.overscan} / 公式 ${expected(smp)}(costPerRow ${smp.costPerRow} fixed ${smp.fixed} 視窗列 ${smp.visibleRowCount})`)
-  }
-  if (!SELFTEST) {
-    // A4 的前提必須跟元件的公式一致:光有餘裕不夠,要餘裕**算得起超過下限的列數**才會看到效果。
-    // 2026-09-12 修:原本只要求「餘裕 ≥ 一列的雙側成本」,於是機器忙碌時(餘裕 8.5ms、算得起 2 列 < 下限 5)
-    // 會誤紅 —— 元件回下限才是正確行為。
-    const headroom = predictedHeadroom(fast)
-    const affordable = Math.floor(headroom / Math.max(0.5, 2 * fast.costPerRow))
-    if (affordable > MIN_OVERSCAN) {
-      ck('A4 有餘裕時機制真的動了(緩衝 > 下限)', fast.overscan > MIN_OVERSCAN, `餘裕 ${headroom.toFixed(1)}ms → 算得起 ${affordable} 列 / 實際緩衝 ${fast.overscan}`)
-    } else {
-      console.log(`—  A4 不適用:這台機器的餘裕 ${headroom.toFixed(1)}ms 只算得起 ${affordable} 列(≤ 下限 ${MIN_OVERSCAN}),緩衝留在下限 ${fast.overscan} 才是正確行為`)
-    }
+    ck(`A5 ${label}:緩衝 = max(consumer overscan ${MIN_OVERSCAN}, AG ${AG_GRID_ROW_BUFFER})`, smp.overscan === expected,
+       `實際 ${smp.overscan} / 應 ${expected}(costPerRow ${smp.costPerRow} fixed ${smp.fixed} 視窗列 ${smp.visibleRowCount})`)
   }
 } catch (error) {
   if (!(error instanceof StoryRenderInstrumentError)) throw error

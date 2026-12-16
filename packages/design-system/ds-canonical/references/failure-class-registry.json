@@ -2396,8 +2396,8 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#照搬 AG Grid 參數的前提",
-   "sha": "24eb5b24f043",
-   "reason": "【AI 推導】三層對齊的分析與出處,判斷能不能照搬參數的說明;沒有閘量「層有沒有對齊」"
+   "sha": "39f115ffea79",
+   "reason": "【AI 推導】三層對齊的分析與出處,判斷能不能照搬參數的說明;沒有閘量「層有沒有對齊」;2026-12-16 重判(BL-011 結構對齊後):結構列改「已對齊」、排程列記捲動事件不提交(採用)與 deferRender(不採用)的兩面量測,數字是量測紀錄;「層有沒有對齊」仍沒有閘量,快捲 checkerboard 倍數由 data-table-scroll-perception / data-table-fast-scroll 量,其餘仍是說明"
   },
   {
    "ref": "packages/design-system/src/components/DateGrid/date-grid.spec.md#A11y 預設",
@@ -2437,9 +2437,9 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#標竿:AG Grid Community 37.0.0",
-   "sha": "5068b24d210c",
+   "sha": "4cd3976738ef",
    "rest": true,
-   "reason": "只認一家標竿的理由、版本與原始碼出處;data-table-pinned-alignment 守引文那句,其餘是對照說明;2026-12-15 重判:第 4 條 BL-543 加的「消費端跟著改的型別」(產品直接相依 react-table 要同一大版、codemod upgrade 會改範圍)由 scripts/tests/test-design-system-codemod.mjs 量,其餘仍是說明"
+   "reason": "只認一家標竿的理由、版本與原始碼出處;data-table-pinned-alignment 守引文那句,其餘是對照說明;2026-12-15 重判:第 4 條 BL-543 加的「消費端跟著改的型別」(產品直接相依 react-table 要同一大版、codemod upgrade 會改範圍)由 scripts/tests/test-design-system-codemod.mjs 量,其餘仍是說明;2026-12-16 重判:BL-011 改寫現況段與差異表「捲動機制」列(結構相同、兩招效能手法與試過拿掉的兩面量測、量到的數字與圖層);結構錯位由 data-table-pinned-alignment 守、快捲 checkerboard 由 data-table-scroll-perception 量,其餘是出處與量測紀錄"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0",
@@ -2485,9 +2485,9 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構",
-   "sha": "40bb37b207a8",
+   "sha": "42ddcfe576ac",
    "rest": true,
-   "reason": "字型載入另聽事件的實作說明;釘選 / 寬度由 data-table-pinned-resize-invariant 守"
+   "reason": "字型載入另聽事件的實作說明;釘選 / 寬度由 data-table-pinned-resize-invariant 守;2026-12-16 重判(BL-011 單盒結構改寫):表頭與表身同一盒、每欄左緣零錯位由 data-table-header-scroll-sync 量,釘選欄錯位幀數由 data-table-pinned-alignment 量,把手可視帶由 data-table-handle-clip-invariant 量;表頭上直向滾輪捲表身是待 user 拍板的 A / B 題(BL-011);其餘是 AG 37 出處、底色疊層與代理捲軸的實作說明"
   },
   {
    "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設",
@@ -2677,6 +2677,52 @@
    "sha": "eaec1e5c177b",
    "rest": true,
    "reason": "引文以外是回傳 JSX 時的三種自組做法(使用端選)與 internal 匯入的說明;回傳 JSX 不替它截斷是「bypass」那一節的行為,由同一支閘的 I60 一併量"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
+   "sha": "9205035fc51c",
+   "quote": "聚焦後方向鍵 / PageUp/Down / Home/End / 空白鍵捲動表身、不改選取,步距同瀏覽器原生的量級(2026-12-14 起停點不是捲動盒本身,這幾個鍵由元件代為捲動盒,← / → 經 `applyScrollX`,見「三、三區域架構」Body viewport「鍵盤」)。",
+   "reason": "data-table-header-scroll-sync A5 只量「從各站按 → / ↓ 捲得到最右欄與最後一列」,會改選取的站只記不判;PageUp/Down / Home/End / 空白鍵與步距沒有閘量(2026-12-16 BL-011 判)"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
+   "sha": "9205035fc51c",
+   "quote": "2026-12-14 起(照 AG 37 結構)捲動區的 Tab 停點是捲動盒裡、表頭與所有列之後的一個停點(`[data-datatable-scroll-stop]`;捲動盒本身不是停點),三類的先後同 main:表頭控件 → 列勾選框 → 捲動區;勾選欄在 sticky 左 lane,聚焦它只會直向捲、不會橫向捲,所以勾選模式照樣給停點。",
+   "reason": "A5 量「勾選 / 單選表的捲動區是停點、根節點與捲動區不成連續兩站」;停點在 DOM 的位置與三類的先後沒有閘逐站量(2026-12-16 BL-011 判)"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
+   "sha": "9205035fc51c",
+   "quote": "**格內控件的 Tab 順序同 main**:每列一個列元素裝三條 lane,DOM 是逐列穿插(列 5 勾選框 → 列 5 頭像 → 列 6 勾選框),停點又在所有列之後;捲動盒裡按 Tab / Shift+Tab 時元件改照 main 的順序找下一站 —— 表頭控件 → 左 lane 各列 → 捲動區停點 → 中 lane 各列 → 右 lane 各列,到頭由瀏覽器從捲動盒 DOM 的同一頭往外走(`data-table.tsx` `onBodyTabKey`;閘 I60「按下 Space 後焦點離開」那條的前提就是從列勾選框按 Tab 落在另一顆列勾選框,不是就判儀器失效)。",
+   "reason": "lane 之間的 Tab 先後(onBodyTabKey)沒有閘逐站量;I60 只把「從列勾選框按 Tab 落在另一顆列勾選框」當前提(2026-12-16 BL-011 判)"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
+   "sha": "9205035fc51c",
+   "quote": "讀屏的瀏覽順序照 DOM(逐列),同 AG 37。",
+   "reason": "說明讀屏順序就是 DOM 順序,沒有另外的行為可判"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#捲軸(pinned header / column + scroll canonical)",
+   "sha": "3b54fcc5e346",
+   "rest": true,
+   "reason": "單盒結構整句裡「header 與表身在同一個捲動盒裡,scrollLeft 只有一個」由 data-table-header-scroll-sync 引文守;lane 與兩條代理捲軸的位置是 AG 37 出處與實作說明,「不用 ScrollArea 的理由」是選型說明(2026-12-16 BL-011 判)"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應(2026-09-12)",
+   "sha": "9d682024d9e8",
+   "rest": true,
+   "reason": "現況句可判的兩件(固定 AG rowBuffer 10、不低於 consumer)由 data-table-overscan-adaptive-invariant 引文守;上下對稱與試過的反例是量測紀錄;本段以下是兩容器時代的自適應公式與被推翻的版本(本段明寫是紀錄),4× 節流在新結構列為未驗(2026-12-16 BL-011 判)"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table-known-defects.spec.md#六之二之一、兩容器架構的已知缺陷清單(2026-09-03 對抗式稽核)",
+   "sha": "fcf0dae64bf2",
+   "reason": "兩容器架構的缺陷清單是稽核紀錄,每一列的閘寫在該列(例 I58);BL-011 只補單盒結構後的現況註記(角落仍交給瀏覽器、凹槽與讓位邊框退場),沒有新的可判條件"
+  },
+  {
+   "ref": "packages/design-system/src/components/ScrollArea/scroll-area.spec.md#何時用",
+   "sha": "9549c36b16ee",
+   "reason": "什麼時候用 ScrollArea 的選用說明,與 DataTable 表身不用它的例外指路(理由住 data-table.spec.md「捲軸」);都是選型判斷,沒有可機械判的條件(2026-12-16 BL-011 判)"
   },
   {
    "ref": "packages/design-system/src/components/DatePicker/date-picker.spec.md#A11y 預設",

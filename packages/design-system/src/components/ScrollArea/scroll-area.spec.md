@@ -37,7 +37,7 @@ ScrollArea 用 Radix 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、
 
 ## 何時用
 
-- **寬內容橫向捲動**——內容寬於容器的一般場景(寬表格類 demo、程式碼區塊等)。**例外:DataTable 中央捲動區不用 ScrollArea**——走 native `overflow-x-auto` + JS scrollLeft 同步(pinned column 結構需求,理由與 post-v1 重構計畫見 `data-table.spec.md`「捲軸(pinned header / column + scroll canonical)」節;2026-06-12 收斂跨 spec 張力,以已實作且有 rationale 的 DataTable 側為準)。分頁列不捲動、不用 ScrollArea(`pagination.spec.md`「為什麼不捲」;2026-09-10 撤銷的「例外二」原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
+- **寬內容橫向捲動**——內容寬於容器的一般場景(寬表格類 demo、程式碼區塊等)。**例外:DataTable 表身捲動盒不用 ScrollArea**——走 native `overflow: auto` 單一捲動盒(表頭與每列三條 lane 都在盒裡)+ 兩條原生代理捲軸(2026-12-14 BL-011 起照 AG Grid 37.0.0;2026-12-13 第 2 步是單一直向捲動盒 + 原生代理水平捲軸,更早是 native `overflow-x-auto` + JS scrollLeft 同步)(pinned column 結構需求,理由與 post-v1 重構計畫見 `data-table.spec.md`「捲軸(pinned header / column + scroll canonical)」節;2026-06-12 收斂跨 spec 張力,以已實作且有 rationale 的 DataTable 側為準)。分頁列不捲動、不用 ScrollArea(`pagination.spec.md`「為什麼不捲」;2026-09-10 撤銷的「例外二」原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 - **Sheet / Dialog body 垂直捲動**——內容可能超出容器高度
 - **Sidebar nav 長列表**——導覽項目多於可見高度
 - **任何「內容可能溢出容器」且「跨 OS 視覺必須一致」的 sub-region**
