@@ -2952,6 +2952,12 @@
   "ref": "packages/design-system/ds-canonical/skills/visual-audit/SKILL.md#Baseline 更新鐵律",
   "sha": "21840be3b96c",
   "reason": "AI 仍要做:覆蓋截圖基準前 Read 新舊兩張圖、寫出觀察到的具體差異。scripts/tools/apply-approved-baselines.mjs 只保證寫進去的圖與核准清單的 sha256 相同(誰核准),量不到模型有沒有看圖、寫了什麼差異。這次加的「DS repo 專用」標記由 scripts/generators/build-fork-governance.mjs 的出貨面逐行檢查量,是共用的標記規則"
+ },
+ {
+  "ref": "packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊",
+  "sha": "d16af9e9ffa2",
+  "rest": true,
+  "reason": "引文以外是做法(列 items-start、值自己把頭像包成一行高的盒子)、不用 items-baseline 的理由、三家世界級對照、M5 疊加表、已知邊界的來由與量測方法:規則與已知邊界由 description-item-first-line-invariant.mjs 量像素(divided 開關兩面、六格),做法由同一支的 --selftest 守(列打回 items-baseline → 人員兩格與頭像疊必紅);其餘是出處與說明,沒有另外可判的行為"
  }
  ],
  "frozenListDue": {
