@@ -21,7 +21,9 @@
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄」 sha:10b802102ea9
 # @implements AGENTS.md#canonical-decision-authority 「Agent 先完成唯一方案與 preflight,只問**一個 exact action**」 sha:36610fbebfe3
 # @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#問句必正面回答 「第一句先給「是 / 不是 / 有條件的是(條件是什麼)」,再展開理由與代價」 sha:15d68388f81b
-# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「答完就結束這一輪,不再重述已答過的內容。」 sha:b5976f5ce0b8
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「答完就結束這一輪,不再重述已答過的內容。」 sha:d8fa0c06c776
+# @implements-reviewed 2026-12-16: 「一題只答一次」加第 4 點(被擋下只送改過的那幾句、推播後不接重述;0.1.0-beta.168),機械面那一段補 Mechanism 16 與擋下出口的處理補充;本檔宣告實作的前三點字句沒變
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「被結束前檢查擋下時,只送改過的那幾句,開頭標明是更正」 sha:d8fa0c06c776
 # @implements packages/design-system/ds-canonical/rules/self-verify.md#Mechanical enforcement 「**觸發器 = 「宣告完成」本身,非等 user 問第二次**」 sha:f20e8f8df795
 # @implements packages/design-system/ds-canonical/rules/self-verify.md#Anti-pattern 「❌ 宣告「全做完 / 全部完成」前沒自己跑 M10「改一處看三處」全庫 stale-ref 掃描」 sha:0299224ed4c7
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「判的對象先是交付物(檔案差異、工具呼叫紀錄、待辦正本、頁面清單)」 sha:9b2e8a1a6b26
@@ -654,8 +656,12 @@ ANSWERED_TEXT_JQ='def sentence_count: [splits("[。！？!?\n]+") | select(test(
 #   而它正是 BL-331 要消除的形狀(0.1.0-beta.162 規格核對必修 1);有條件 3 → (b) 不成立 → (a) 警告,
 #   警告裡帶「查證之前先寫了什麼」。
 #   (b) 只多一條放行的路,不新增警告:(a) 有表態照舊放行。兩面對照在 tests/test_stop_self_audit.sh Tests 151–153、159–162。
+# 被擋下之後的補正那一則不判(2026-12-16,0.1.0-beta.168):補正只送改過的那幾句(「一題只答一次」第 4 點),表態留在被擋那一則;
+#   那一則在第一次 Stop 已經判過(提醒那時就記了)。再拿補正那一則判「開頭沒表態」,等於把 AI 推回整則重送(Test 169k)。
+M9_AFTER_BLOCK=""
+[ "${LAST_USER_LINE:-0}" -gt 0 ] && M9_AFTER_BLOCK=$(governance_turn_lines "$TURN_MARKS" feedback | awk -v from="$LAST_USER_LINE" '$1 > from + 0' | tail -n 1)
 if [ -n "$LAST_ASSISTANT" ] && [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ] \
-  && [ "${LAST_USER_LINE:-0}" -gt 0 ]; then
+  && [ "${LAST_USER_LINE:-0}" -gt 0 ] && [ -z "$M9_AFTER_BLOCK" ]; then
   USER_TEXT=$(sed -n "${LAST_USER_LINE}p" "$TRANSCRIPT_PATH" 2>/dev/null | \
     jq -r '.message.content as $c | if ($c|type)=="string" then $c else ($c[]?.text // empty) end' 2>/dev/null)
   # 2026-11-21(E2-SIB):三個比對都改成 LC_ALL=C、方括號裡不放中文。原本 [?？] 在 C 語系下是「? 或 EF / BC / 9F 其中一個位元組」,
@@ -1525,6 +1531,63 @@ if [ -n "$WAIT_AFTER_ANSWER_HITS" ]; then
   fi
 fi
 
+# ── Mechanism 16: 被擋下或推播之後重送同一段內容(2026-12-16,0.1.0-beta.168)──
+# 規則正本 = packages/design-system/ds-canonical/skills/propose-options/SKILL.md「一題只答一次」第 4 點:被結束前檢查擋下時只送改過的那幾句、
+#   標明是更正,不重送整則;被要求推播時只呼叫推播,不接重述。
+# 錨例(0.1.0-beta.168 協調者對話,2026-12-16):回覆被 M13 / r2 / M10 / M6 擋下後把整則重送,推播之後又接一段重述,同一則內容給了 user 2–3 次;
+#   user「為何同樣的內容要重複傳給我那麼多次？工作規範有允許這樣嗎？？？」。擋下訊息本身不逼重送(M13 / M10 看這一則、r2 看整回合、M6 只要推播),
+#   是補正那一則自己整則重寫 —— 所以每一則擋下訊息都帶「只補改的那幾句」(唯一出口 lib/_stop_block.sh 加在尾端),本段抓真的重送了的。
+# 判的是交付物:送到 user 面前的回覆文字本身就是交付物(被擋那則與重送那則都已顯示),比的是兩段的行,不是回覆裡的用字。
+#   - 範圍 = 本回合(LAST_USER_LINE 之後;lib/_turn_boundary.sh)。分界 = 本回合的 Stop hook 回饋(種類 feedback,同一份分類)與推播工具呼叫
+#     (NOTIFY_TOOL_RE)。只看最後一個分界之後的文字(「這一則」)與它之前本回合全部的文字(user 已經看過的)。
+#   - 實質行 = 一段文字逐行、去掉行首的清單 / 標題 / 引言 / 編號記號、空白併成一格之後,扣掉空白、標點與符號還有 RESEND_MIN_CHARS 字以上的行
+#     (「同上一則。」「## 結果」「|---|」不算;一句完整的中文說明約 10 字以上)。
+#   - 重送 = 這一則的實質行有幾行與之前某一行完全相同:≥ RESEND_MIN_DUP_LINES 行,或過半(只有一行實質內容而且就是原句照抄也算)。
+#   - 不算:只改一句的短更正(改過的句子與原句不同;「更正上一則:」這類引導行不到門檻)、推播之後完全不寫字、分界之後寫的是新內容。
+#   - 防死鎖:同一回合已被本機制擋過 2 次 → 第三次起只留提醒(同 Mechanism 13)。
+# 已知看不到:改寫過字句的重述(換一個說法再講一次)—— 比對逐行原字;等完回來的重述是 Mechanism 15 記的另一個形狀(只記、不擋)。
+# 兩面對照在 tests/test_stop_self_audit.sh Tests 169a–169n。
+RESEND_MIN_CHARS=10
+RESEND_MIN_DUP_LINES=3
+RESEND_HIT=""
+if [ -n "${TRANSCRIPT_PATH:-}" ] && [ -f "${TRANSCRIPT_PATH:-}" ] && [ "${LAST_USER_LINE:-0}" -gt 0 ]; then
+  RESEND_FEEDBACK_LINES=$(governance_turn_lines "$TURN_MARKS" feedback | awk -v from="$LAST_USER_LINE" '$1 > from + 0 { printf " %d", $1 - from }')
+  RESEND_HIT=$(tail -n +$((LAST_USER_LINE + 1)) "$TRANSCRIPT_PATH" 2>/dev/null | jq -R -r -n \
+    --arg fb "${RESEND_FEEDBACK_LINES} " --arg notify "$NOTIFY_TOOL_RE" \
+    --argjson minchars "$RESEND_MIN_CHARS" --argjson mindup "$RESEND_MIN_DUP_LINES" '
+    def norm: gsub("\\s+"; " ") | gsub("^ +| +$"; "") | gsub("^([>#*+-]+ ?|[0-9]+[.)] ?)+"; "") | gsub("^ +| +$"; "");
+    def substantive: (gsub("[\\s\\p{P}\\p{S}]"; "") | length) >= $minchars;
+    def lines_of: [.[] | select(.k == "t") | .t | split("\n")[] | norm | select(substantive)];
+    [[inputs] | to_entries[] | (.key + 1) as $n | (.value | fromjson?) as $r
+      | if ($fb | contains(" \($n) ")) then {k: "b", why: "被結束前檢查擋下"}
+        elif ($r | type) == "object" and ($r.type == null or $r.type == "assistant")
+          and (($r.message | type) == "object") and $r.message.role == "assistant" then
+          ($r.message.content
+            | if type == "string" then {k: "t", t: .}
+              elif type == "array" then (.[] | select(type == "object")
+                | if .type == "text" and ((.text | type) == "string") then {k: "t", t: .text}
+                  elif .type == "tool_use" and ((.name // "") | tostring | test($notify)) then {k: "b", why: "推播"}
+                  else empty end)
+              else empty end)
+        else empty end] as $e
+    | ([range(0; $e | length) | select($e[.].k == "b")] | last) as $last
+    | if $last == null then empty
+      else
+        ($e[0:$last] | lines_of | map({key: ., value: true}) | from_entries) as $seen
+        | ($e[($last + 1):] | lines_of) as $after
+        | [$after[] | select($seen[.] == true)] as $dup
+        | if ($dup | length) >= $mindup or (($dup | length) > 0 and ($dup | length) * 2 > ($after | length))
+          then "\($e[$last].why)|\($dup | length)|\($after | length)|\($dup[0] | .[0:60])"
+          else empty end
+      end' 2>/dev/null)
+fi
+RESEND_REASON=""
+if [ -n "$RESEND_HIT" ]; then
+  IFS='|' read -r RESEND_WHY RESEND_DUP RESEND_TOTAL RESEND_SAMPLE <<< "$RESEND_HIT"
+  RESEND_REASON="${RESEND_WHY}之後,這一則又寫了 ${RESEND_DUP} 行這一回合已經給過 user 的內容(這一則共 ${RESEND_TOTAL} 行實質內容;第一行:「${RESEND_SAMPLE}」)。同一個內容 user 會看到兩次。"
+  WARNINGS="${WARNINGS}\n  • 重送同一段內容(propose-options/SKILL.md「一題只答一次」第 4 點):${RESEND_REASON}"
+fi
+
 # ── Mechanism 6: capability-bound PushNotification gap ────────────────────
 # Provider-neutral runtime 不可假設 exact tool 存在。只有 adapter/registry 明確宣告
 # `push-notification` capability 時才檢查；缺宣告 = UNOBSERVED/nonblocking。
@@ -2097,6 +2160,21 @@ if [ "${CRITICAL_DEEPAUDIT_COVERAGE:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; th
       "🚨 DEEP-AUDIT-COVERAGE BLOCKER(M7c,2026-07-12 user-authorized「不抽樣不偷懶…現在和未來可以確保嗎」):你宣告 deep audit 完成,但 neutral evidence verifier 未通過 — ${GAPLINE:-immutable run 的 91 dim / component 證據未閉合}。禁宣稱 done。跑 node scripts/tools/verify-deep-audit-coverage.mjs --self-provider ${SELF_PROVIDER} 看缺哪些；provider set 與本次 second-opinion disposition 只由 active immutable manifest 決定。填完 Git-owned governance-runtime/evidence/deep-audit 內的 judgment / deterministic / hook-residue / ci-enforced / component-a1b 證據才可宣稱；OR 明寫『核心做完,dim 覆蓋待補』。否則 turn 不結束。" \
       "本機制起因:本 session AI 漏跑 91 dim 裡 deterministic 24 + judgment 26 + hook 39 + CI 2 四層,只做 claim-vs-code + 反應式補,user 憤怒。觸發器 = 宣告 deep audit 完成本身。")
     governance_stop_block M7c "$REASON"
+  fi
+fi
+
+
+# ── BLOCKER for Mechanism 16 重送同一段內容(2026-12-16)── 放最後:別的機制要擋的先擋(它們的處理寫在自己的訊息裡)。
+# 防死鎖不靠遙測狀態檔:本回合的 hook 回饋裡已經有 2 則 RESEND BLOCKER → 第三次起只留提醒(上面的 WARNINGS 下一回合注入)。
+if [ -n "${RESEND_REASON:-}" ]; then
+  RESEND_PRIOR=0
+  if [ -n "${RESEND_FEEDBACK_LINES:-}" ]; then
+    RESEND_PRIOR=$(tail -n +$((LAST_USER_LINE + 1)) "$TRANSCRIPT_PATH" 2>/dev/null | LC_ALL=C awk \
+      -v want="${RESEND_FEEDBACK_LINES} " 'index(want, " " NR " ") && index($0, "RESEND BLOCKER") { n++ } END { print n + 0 }')
+    case "$RESEND_PRIOR" in (''|*[!0-9]*) RESEND_PRIOR=0 ;; esac
+  fi
+  if [ "$RESEND_PRIOR" -lt 2 ]; then
+    governance_stop_block M16 "🚨 RESEND BLOCKER(propose-options 技能「一題只答一次」第 4 點):${RESEND_REASON}處理:下一則不要再寫一次;有要更正的,只送改過的那幾句、開頭標明「更正」;沒有要更正的,只寫「同上一則。」。"
   fi
 fi
 

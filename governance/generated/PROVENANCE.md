@@ -26,11 +26,11 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-provider-marker-regex-helper | `packages/design-system/ds-canonical/hooks/lib/provider-marker-regex.mjs` | `sha256:7395275574a3d3c1b65b6e6fc58aedbbd95caf157e0cd5cf07d0107a4531bd65` |
 | canonical-hook-registration-output-contract-helper | `packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs` | `sha256:96c5a30cf956ecd9471b106396e0b80823c9e8e1c29c5b21f052b3bcd68d7fa0` |
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:3a39a0dac168d766ee1a5c3c08785783247d10d8657f10620b5e258de0be0ec3` |
-| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:3e156cac3d7772a97f89f1daf8f49e9ea3001e647360b9e52d5b503926a9e600` |
+| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:3553071bb6c73a6661543a3d0284385f75779c79cfe49062f69b7d5a20037861` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:d21aa23152b8df6fa80b0941298bc54927982fb9c8ed3080105e9c8452829d87` |
-| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:7078b1e212e657be63ab15136116ee2952c80034f6584360d3bcb9e56c16926b` |
+| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:032cfc049fb0e25ffe53c0c0e712dba5c3f9a2fe87b3e36cb43c0218a0b6c0f5` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:a24f5b999ebce779960bc1604d29620d9e61b091ace872340b9dc3d99e10aad0` |
-| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:17096c34a37e1ce44ef9f9d3b7d9d5ec8d78358fb66f3514093bd4218829a07b` |
+| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:7618feac8b8a0ae7c4e3d4e8a0b30dce26a8aed22a28b4e1e551b39149e03f53` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
 | claude-instruction-adapter | `packages/design-system/ds-canonical/adapters/claude-root-instructions.md` | `sha256:1d60beacaade0a4f02930306e458cb4e04897744ee6daae8c9fb4298a61e30ba` |
 | claude-managed-plugin-manifest | `.claude-plugin/plugin.json` | `sha256:eb676342b6c049ae51d3647581fb41145aaed7437568a7b0d2763f4a690ba067` |
@@ -306,9 +306,9 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-lifecycle-validator | `scripts/lib/provider-lifecycle.mjs` | `sha256:9aabb2c98efc454b8555308a34830e6590b034b10a63f76f788fbd4cf37ce7e7` |
 | provider-neutral-benchmark-policy | `governance/benchmarks` | `sha256:ef89814193e42ffa6033cc38f2f8542b30f4426f0b3fb819463c194293dd818e` |
 | provider-neutral-defense-verdicts | `governance/defense-verdicts` | `sha256:7e0444dba1561db617710cea5236d313410035a2e40fd11eb1efab144acc5261` |
-| provider-neutral-memory | `governance/memory` | `sha256:3d68a33cbfeeda733bc6131c5d366e2a8efe6b55fbbd8a7ebcdc3404fd1990fb` |
+| provider-neutral-memory | `governance/memory` | `sha256:f2b8056b074f3975268a077131ccccc3f46444fdab15f3c6702e78f1470cc812` |
 | provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:5f59bcd5b8b2288139489ed148d74c9b05a2035cdf3b664be876b56795ecafec` |
-| provider-neutral-planning-ledger | `governance/planning` | `sha256:1b9ceaf8d06e2c8691c93404dc7239d51ab6c7c06cd42c992cc1d4a84d2cfc21` |
+| provider-neutral-planning-ledger | `governance/planning` | `sha256:7b011fb935fa227e30a8b0e3d741c7ec10ccfe28414226fd07881bdceafdd352` |
 | provider-neutral-residue-guard | `scripts/gates/static/check-provider-neutral-ssot-residue.mjs` | `sha256:c92e59586dcc424f7f3fcee4c6b7191a0aa90b3bb24af757153f613fcdcbede7` |
 | provider-neutral-residue-guard-tests | `scripts/tests/gates/static/test-check-provider-neutral-ssot-residue.mjs` | `sha256:211a676a22251cbe677c4e1bb42e77305a1ec74caba274f41c9f1bb7f5b34406` |
 | provider-review-binding-library | `packages/governance/src/provider-review-binding.mjs` | `sha256:00fd8e1f7193dc0d76b8c3d586889c51b8f8ff47e991a4682e6105937f3a3514` |

@@ -2017,6 +2017,13 @@
    "reads": "最後一則回覆的句子(lib/ask-route.mjs);小標題是否在複述 user 的問題另讀本回合 user 的原話",
    "whyNotDeliverable": "要判的是「有沒有把不該交給 user 的事丟給 user」,這件事只發生在回覆文字;交付物裡沒有「請 user 決定」的紀錄可查(哪些事該由 user 決定的正本:AGENTS.md#canonical-decision-authority)"
   },
+  "M16": {
+   "hook": "stop_self_audit.sh",
+   "what": "被結束前檢查擋下或推播之後,這一則又把這一回合已經給過 user 的內容重送一次(逐行相同的實質行 3 行以上或過半)",
+   "judges": "reply-text",
+   "reads": "本回合的 Stop hook 回饋與推播呼叫當分界;最後一個分界之後的回覆文字,與它之前本回合全部回覆文字逐行比對",
+   "whyNotDeliverable": "要保證的是 user 不會收到兩次同樣的內容;重複只存在送到 user 面前的回覆文字(被擋那一則與重送那一則都已顯示),沒有檔或紀錄可查。比的是兩段文字的行是否相同,不是回覆裡用了哪些字"
+  },
   "r1-mid": {
    "hook": "check_propose_discipline.sh",
    "what": "這一則回覆做事中途寫出以英文為主的文字",

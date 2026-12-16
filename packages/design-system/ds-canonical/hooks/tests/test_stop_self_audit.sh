@@ -2251,5 +2251,97 @@ if [ -n "$NEG_MUT" ] && [ -n "$DONE_MUT" ]; then
 else
   echo "  FAIL  Test 168x-168y: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
 fi
+
+# ── Tests 169a-169n:Mechanism 16「被擋下或推播之後重送同一段內容」+ 擋下出口的「處理補充」(2026-12-16,0.1.0-beta.168)──
+# 規則正本 = packages/design-system/ds-canonical/skills/propose-options/SKILL.md「一題只答一次」第 4 點;
+# user 2026-12-16「為何同樣的內容要重複傳給我那麼多次？工作規範有允許這樣嗎？？？」(協調者被 M13 / r2 / M10 / M6 擋下後整則重送、推播後再接重述)。
+# 文字是合成的,紀錄形狀照 rec_* 與 Test 93(推播 → 擋下 → 補正)。舊版 hook 沒有 Mechanism 16:169a / 169c / 169g / 169h 不擋(紅)。
+RS_USER="$(rec_user '表格 B 的捲動改好了沒')"
+RS_L1='結論：表格 B 的捲動盒已經換成單一捲動，列高維持 40。'
+RS_L2='依據：data-table.css 第 120 行改成 overflow:auto，舊的兩層捲動拿掉。'
+RS_L3='影響：產品端不用改程式，畫面上只差在捲軸的位置。'
+RS_L4='還沒量到：Safari 的捲動慣性要等 CI 的瀏覽器那一關。'
+RS_ANSWER="$(printf '%s\n%s\n%s\n%s' "$RS_L1" "$RS_L2" "$RS_L3" "$RS_L4")"
+RS_FEEDBACK="$(rec_stop_feedback '[stop:M13] 🚨 ASK-ROUTE BLOCKER(該不該問,AGENTS.md#canonical-decision-authority):這則回覆請 user 決定')"
+RS_PUSH_RESULT='Terminal notification sent. Mobile push requested.'
+T169A=$(printf '%s\n' "$RS_USER" "$(rec_text "$RS_ANSWER")" "$RS_FEEDBACK" "$(rec_text "$RS_ANSWER")")
+run_test "Test 169a: 被擋下後整則重送(4 行全同)→ block" 1 "$T169A" "" "RESEND BLOCKER"
+T169B=$(printf '%s\n' "$RS_USER" "$(rec_text "$RS_ANSWER")" "$RS_FEEDBACK" \
+  "$(rec_text '更正上一則第 2 點：依據在 data-table.css 第 128 行，不是第 120 行。')")
+run_test "Test 169b: 被擋下後只送改過的那一句(短更正)→ no block" 0 "$T169B"
+T169C=$(printf '%s\n' "$RS_USER" "$(rec_text "$RS_ANSWER")" "$(rec_push '表格 B 的捲動改好了')" "$(rec_result "$RS_PUSH_RESULT")" \
+  "$(rec_text "$(printf '%s\n%s\n%s' "$RS_L1" "$RS_L2" "$RS_L3")")")
+run_test "Test 169c: 推播之後又接一段重述(3 行相同)→ block,原因寫「推播」" 1 "$T169C" "" "推播之後,這一則又寫了 3 行"
+T169D=$(printf '%s\n' "$RS_USER" "$(rec_text "$RS_ANSWER")" "$(rec_push '表格 B 的捲動改好了')" "$(rec_result "$RS_PUSH_RESULT")")
+run_test "Test 169d: 推播之後不再寫字 → no block" 0 "$T169D"
+T169E=$(printf '%s\n' "$RS_USER" "$(rec_text "$RS_ANSWER")" "$(rec_push '表格 B 的捲動改好了')" "$(rec_result "$RS_PUSH_RESULT")" \
+  "$(rec_text "$(printf '%s\n%s' '背景的瀏覽器檢查剛跑回來：Safari 的捲動慣性沒有差異。' '這一項從「還沒量到」移到已量到，數字記在交接檔。')")")
+run_test "Test 169e: 推播之後寫的是新內容 → no block" 0 "$T169E"
+T169F=$(printf '%s\n' "$RS_USER" "$(rec_text "$RS_ANSWER")" "$RS_FEEDBACK" \
+  "$(rec_text "$(printf '%s\n%s' "$RS_L2" '更正：上面這一句的行號在 data-table.css 是第 128 行。')")")
+run_test "Test 169f: 補正兩行、一行照抄一行新(沒過半、不到 3 行)→ no block" 0 "$T169F"
+T169G=$(printf '%s\n' "$RS_USER" "$(rec_text "$RS_ANSWER")" "$RS_FEEDBACK" "$(rec_text "$RS_L1")")
+run_test "Test 169g: 補正只有一行、而且就是原句照抄(過半)→ block" 1 "$T169G" "" "RESEND BLOCKER"
+RS_NEW_LINES="$(printf '%s\n' '新增一：表頭固定改由同一個捲動盒處理，不再另包一層。' '新增二：橫向捲動時第一欄仍固定在左側，寬度 240。' \
+  '新增三：列的快取鍵加上欄寬，拖曳欄寬後不會沿用舊高度。' '新增四：鍵盤上下鍵移動焦點時，捲動盒會把焦點列捲進可視範圍。' \
+  '新增五：空狀態的提示文字移進捲動盒，不再蓋住表頭。' '新增六：載入中的骨架列高度與實際列高相同，不會跳動。' \
+  '新增七：右側捲軸只在內容超出時出現，Windows 下寬度 17。' '新增八：上面這幾項都有瀏覽器閘量到，數字在交接檔。')"
+T169H=$(printf '%s\n' "$RS_USER" "$(rec_text "$RS_ANSWER")" "$RS_FEEDBACK" \
+  "$(rec_text "$(printf '%s\n%s\n%s\n%s' "$RS_NEW_LINES" "$RS_L1" "$RS_L2" "$RS_L3")")")
+run_test "Test 169h: 新內容 8 行裡夾了 3 行照抄(沒過半,但達 3 行)→ block" 1 "$T169H" "" "這一則又寫了 3 行"
+T169I=$(printf '%s\n' "$RS_USER" "$(rec_text "$(printf '%s\n%s\n%s' '## 結果' "$RS_ANSWER" '同上一則。')")" "$RS_FEEDBACK" \
+  "$(rec_text "$(printf '%s\n%s\n%s' '## 結果' '同上一則。' '- 同上一則。')")")
+run_test "Test 169i: 重複的只有標題與不到門檻的短句(「## 結果」「同上一則。」)→ no block" 0 "$T169I"
+# 169j:防死鎖 —— 本回合已被本機制擋過 2 次,第三次照抄 → 不再擋,只留提醒(同 Mechanism 13)。對照:擋過 1 次 → 照擋。
+RS_OWN_FEEDBACK="$(rec_stop_feedback '[stop:M16] 🚨 RESEND BLOCKER(propose-options 技能「一題只答一次」第 4 點):被結束前檢查擋下之後,這一則又寫了 4 行')"
+T169J=$(printf '%s\n' "$RS_USER" "$(rec_text "$RS_ANSWER")" "$RS_OWN_FEEDBACK" "$(rec_text "$RS_ANSWER")" "$RS_OWN_FEEDBACK" "$(rec_text "$RS_ANSWER")")
+run_test "Test 169j: 本回合已被本機制擋過 2 次 → 第三次不擋(防死鎖)" 0 "$T169J"
+run_warning_case "Test 169j2: 同 169j → 改留提醒,下一回合注入" 1 "$T169J" '重送同一段內容'
+T169J3=$(printf '%s\n' "$RS_USER" "$(rec_text "$RS_ANSWER")" "$RS_OWN_FEEDBACK" "$(rec_text "$RS_ANSWER")")
+run_test "Test 169j3: 擋過 1 次、補正仍照抄 → 照擋(對照)" 1 "$T169J3" "" "RESEND BLOCKER"
+# 169k:Mechanism 9 不拿被擋下之後的補正那一則判「開頭沒表態」(表態在被擋那一則的開頭)。對照 169k2:沒被擋、回覆開頭沒表態 → 照舊提醒。
+T169K=$(printf '%s\n' "$(rec_user "$M9_ASK")" "$(rec_text '對，這次發版會檢查用 npm 安裝的消費者能不能建置，三層任一層沒過都不算發完。')" "$RS_FEEDBACK" \
+  "$(rec_text '更正上一則：第三層是產品範本自動開升級 PR，不是手動開。')")
+run_warning_case "Test 169k: 問句 → 開頭表態的答覆被擋 → 只送更正(沒表態)→ 不提醒「問句未正面回答」" 0 "$T169K" '問句未正面回答'
+T169K2=$(printf '%s\n' "$(rec_user "$M9_ASK")" "$(rec_text '更正上一則：第三層是產品範本自動開升級 PR，不是手動開。')")
+run_warning_case "Test 169k2: 沒被擋、回覆開頭沒表態 → 照舊提醒(對照)" 1 "$T169K2" '問句未正面回答'
+# 169l:擋下的唯一出口在每一則擋下訊息尾端帶「處理補充」(兩種交法都帶);169m:整支 hook 的 M13 擋下也帶(M13 / r2 / M10 / M6 都走這個出口,Test 150 守)。
+RS_NOTE='只補改的那幾句並開頭標明「更正」,不重送整則;要你推播就只呼叫推播,不接一段重述'
+RS_DECISION=$(bash -c 'source "$1"; GOVERNANCE_STOP_BLOCK_TRANSPORT=decision governance_stop_block M13 "測試理由"' _ "$SCRIPT_DIR/../lib/_stop_block.sh" 2>/dev/null) || true
+RS_STDERR_RC=0
+RS_STDERR=$(bash -c 'source "$1"; GOVERNANCE_STOP_BLOCK_TRANSPORT=stderr governance_stop_block r2 "測試理由"' _ "$SCRIPT_DIR/../lib/_stop_block.sh" 2>&1 >/dev/null) || RS_STDERR_RC=$?
+if printf '%s' "$RS_DECISION" | jq -r '.reason' 2>/dev/null | grep -qF "$RS_NOTE" && [ "$RS_STDERR_RC" = "2" ] \
+  && printf '%s' "$RS_STDERR" | grep -qF "[stop:r2] 測試理由" && printf '%s' "$RS_STDERR" | grep -qF "$RS_NOTE"; then
+  echo "  PASS  Test 169l: 擋下出口兩種交法(decision / stderr)都帶「只補改的那幾句」"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 169l: 擋下出口沒帶「處理補充」(decision=${RS_DECISION:0:160} stderr rc=$RS_STDERR_RC ${RS_STDERR:0:160})"; FAIL=$((FAIL+1))
+fi
+RS_M13_T="$TMPDIR/resend-m13.jsonl"
+printf '%s\n' "$(rec_user '這兩個做法哪個好')" "$(rec_text '這兩種做法要你決定。')" > "$RS_M13_T"
+RS_M13_OUT=$(jq -nc --arg path "$RS_M13_T" '{transcript_path:$path,session_id:"ask",last_assistant_message:""}' | bash "$HOOK" 2>/dev/null) || true
+if printf '%s' "$RS_M13_OUT" | jq -r '.reason' 2>/dev/null | grep -qF 'ASK-ROUTE BLOCKER' && printf '%s' "$RS_M13_OUT" | jq -r '.reason' 2>/dev/null | grep -qF "$RS_NOTE"; then
+  echo "  PASS  Test 169m: M13 擋下訊息尾端帶「只補改的那幾句」"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 169m: M13 擋下訊息沒帶「處理補充」(out=${RS_M13_OUT:0:200})"; FAIL=$((FAIL+1))
+fi
+# 169n:對照組(弄壞會紅)—— 複本把 3 行門檻拉到 99 → 169h 不擋;拿掉「過半」→ 169g 不擋;拿掉 M9 的「被擋之後不判」→ 169k 提醒;
+#      拿掉出口的「處理補充」→ 169m 的字不見。
+RS_MIN_MUT=$(bl330_mutant "$TMPDIR/resend-min" stop_self_audit.sh 's/^RESEND_MIN_DUP_LINES=3$/RESEND_MIN_DUP_LINES=99/' 'RESEND_MIN_DUP_LINES=3')
+RS_HALF_MUT=$(bl330_mutant "$TMPDIR/resend-half" stop_self_audit.sh 's/ or (($dup | length) > 0 and ($dup | length) \* 2 > ($after | length))//' 'or (($dup | length) > 0 and ($dup | length) * 2 > ($after | length))')
+RS_M9_MUT=$(bl330_mutant "$TMPDIR/resend-m9" stop_self_audit.sh 's/ \&\& \[ -z "$M9_AFTER_BLOCK" \]; then$/; then/' '&& [ -z "$M9_AFTER_BLOCK" ]; then')
+RS_NOTE_MUT=$(bl330_mutant "$TMPDIR/resend-note" lib/_stop_block.sh 's/^GOVERNANCE_STOP_BLOCK_RESEND_NOTE=.*$/GOVERNANCE_STOP_BLOCK_RESEND_NOTE=/' "GOVERNANCE_STOP_BLOCK_RESEND_NOTE='")
+if [ -n "$RS_MIN_MUT" ] && [ -n "$RS_HALF_MUT" ] && [ -n "$RS_M9_MUT" ] && [ -n "$RS_NOTE_MUT" ]; then
+  HOOK="$RS_MIN_MUT" run_test "Test 169n: 複本把 3 行門檻拉到 99 → 169h 不再擋(對照組)" 0 "$T169H"
+  HOOK="$RS_HALF_MUT" run_test "Test 169n2: 複本拿掉「過半」→ 169g 不再擋(對照組)" 0 "$T169G"
+  HOOK="$RS_M9_MUT" run_warning_case "Test 169n3: 複本拿掉 M9「被擋之後不判」→ 169k 又提醒(對照組)" 1 "$T169K" '問句未正面回答'
+  RS_NOTE_OUT=$(jq -nc --arg path "$RS_M13_T" '{transcript_path:$path,session_id:"ask",last_assistant_message:""}' | bash "$RS_NOTE_MUT" 2>/dev/null) || true
+  if printf '%s' "$RS_NOTE_OUT" | grep -qF 'ASK-ROUTE BLOCKER' && ! printf '%s' "$RS_NOTE_OUT" | grep -qF "$RS_NOTE"; then
+    echo "  PASS  Test 169n4: 複本拿掉出口的「處理補充」→ 169m 的字不見(對照組)"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  Test 169n4: 複本拿掉「處理補充」後仍看得到那句,或 M13 沒擋(out=${RS_NOTE_OUT:0:160})"; FAIL=$((FAIL+1))
+  fi
+else
+  echo "  FAIL  Test 169n-169n4: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
+fi
 echo "Results: $PASS PASS, $FAIL FAIL"
 [ "$FAIL" -eq 0 ] || exit 1
