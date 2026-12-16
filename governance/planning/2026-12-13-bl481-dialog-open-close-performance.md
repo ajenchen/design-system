@@ -383,9 +383,27 @@ Dialog / Sheet × 捲軸藏起來 / 17px × 5 個狀態(捲到中段還沒開、
 
 - 捲動鎖這條省的是退場動畫播完、卸載那一刻的整頁重算,不在 Esc 那次互動裡;INP 的改前改後差在雜訊範圍內。
 - 開啟:DS 對裸 Radix 在 1 倍 +12ms、4 倍 −45ms,方向不一致,判雜訊範圍。
-- 關閉:1 倍兩者相同(73.2 對 74.7);4 倍 DS 多約 57ms,落在 Esc 的事件處理(DS 259.0、裸 Radix 8.7ms)—— 就是 dialog.spec.md「效能」寫的「按下 Esc 那一刻就把焦點還給開啟者」那一次強制重算:裸 Radix 的同一份樣式工作落在處理完之後、commit 之前,1 倍時兩邊總量相同,4 倍時 DS 這邊多一次。還焦點的時機住 `ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」,這一輪不改,數字記在 BL-481。
+- 關閉:1 倍兩者相同(73.2 對 74.7);4 倍 DS 多約 57ms,落在 Esc 的事件處理(DS 259.0、裸 Radix 8.7ms)—— 就是 dialog.spec.md「效能」寫的「按下 Esc 那一刻就把焦點還給開啟者」那一次強制重算:裸 Radix 的同一份樣式工作落在處理完之後、commit 之前,1 倍時兩邊總量相同。(更正 2026-12-16:原寫「4 倍時 DS 這邊多一次」,下方「Esc 還焦點那段的歸因」切開量過,兩邊是同一份整頁重算、元素數相同,多出的是強制那次稍慢 + DS 腳本 + 繪製,不是多一次。)還焦點的時機住 `ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」,這一輪不改,數字記在 BL-481。
 - 還沒量:每幀時間與 GPU 呈現那一段,要看得見的瀏覽器(BL-481)。
 
 ### 閘
 
 `scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs` 加一項:一般 modal 鎖上時 body 與根元素的 `--removed-body-scroll-bar-size` 相同(捲軸佔寬時判不出 = 儀器失效,不放行也不指控)。`--selftest` 判定表加 3 題,真對照組在一般 modal 打開前把根元素的值蓋成沒宣告,必紅在「捲動鎖變數」。這支閘要 Storybook 建置,交 CI。
+
+### Esc 還焦點那段的歸因(2026-12-16,協調者追問「那 57ms 是什麼、時機有沒有明文」)
+
+時機有明文:`packages/design-system/ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」的「**什麼時候還:關閉的那一刻,不等收起動畫**(2026-10-21,r1b fields N1)」,理由原文「修前等動畫播完才還,Esc 後馬上按 Tab 會被吃掉」;同檔「既有偏差與修法」寫 Dialog / Sheet / FileViewer 走 modal 路徑。出處是 AI 稽核的發現(待辦總帳 `2026-09-25-interaction-and-hover-remediation.md` R1b-FN1b 列,標工程 AUTO),沒找到 user 對時機的原話;規則管的是看得見的鍵盤行為,本輪不改,選項與世界級對照交協調者(`tmp/wip-2026-11-25-backup/notes/b168/comp-perf/esc-focus-decision.md`)。
+
+量法同上方 INP,另把 Esc 那次互動切成「事件處理」與「處理完 → commit」兩段,各自加總主執行緒的樣式重算(元素數)、繪製、腳本(包在腳本事件裡的樣式重算 = 強制)。CPU 4 倍、背景 2000 列、N=5 中位數、三個變體輪流;**跑的期間機器負載從 5 升到 21**(別的工作),絕對值偏高,同批輪流的相對比較可用。腳本與原始輸出:`tmp/wip-2026-11-25-backup/notes/b168/comp-perf/round4/esc-focus/`(`attrib.mjs`、`attrib-a4.json`)。
+
+| 變體 | 輸入 → commit | Esc 處理 | 處理裡的強制樣式重算 | 處理完 → commit | 那一幀的例行樣式重算 | 繪製 |
+|---|---|---|---|---|---|---|
+| DS | 439.1 | 347.4 | 318.2ms,26107 個元素(3 次) | 88.4 | 0 | 84.0 |
+| 裸 Radix | 404.9 | 20.1 | 3.9ms,16 個 | 384.5 | 307.7ms,26027 個 | 73.9 |
+| DS + keydown 忙等 50ms(對照組) | 495.7 | 404.2 | 325.4 | 90.0 | 0 | 87.9 |
+
+- 對照組多量到 56.6 / 56.8ms(輸入 → commit / 處理),量具看得到注入。
+- 兩邊做同一份整頁樣式重算(約 2.6 萬個元素);DS 在 Esc 處理裡還焦點,`focus()` 把它提早強制做掉,裸 Radix 等卸載才還、這份重算落在下一幀。這一輪 DS 多 34ms(上一輪 57ms)= 強制那次比例行那次慢約 10ms + DS 腳本多約 11ms + 繪製多約 10ms。
+- 整頁重算的觸發者:Radix modal Dialog `disableOutsidePointerEvents: context.open`(`node_modules/@radix-ui/react-dialog/dist/index.mjs:193`)→ 一關就由 DismissableLayer 還原 `body.style.pointerEvents`(`node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs:115-126`),`pointer-events` 會繼承。單獨量(`micro-pe.mjs`):body 的 `pointer-events` 切一次 = 26021 個元素;對照組 `outline-color`(不繼承)= 2 個、`color`(會繼承)= 26019 個。這是關閉的大頭,DS 與裸 Radix 都付,跟還焦點時機無關;要拿掉得改 Radix modal 對「對話框外點不到」的做法,屬看得見的行為,記在 BL-481。
+- 使用者面旁證(`tabprobe.mjs`,Esc 與 Tab 背靠背,CPU 4 倍與 1 倍各 N=3):DS 6/6 落點與「開啟鈕直接 Tab」相同,裸 Radix 6/6 停在對話框裡的輸入框。量測頁開啟鈕後面沒有可聚焦元素(基準 = 離開文件),權威檢查仍是 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` 的 N-esc-tab-modal。
+- 沒量到:改成下一幀 / 第一幀之後才還的變體 —— 建置量測副本時寫入前 hook(`check_substantive_edit_approval_preflight`)擋下對副本 `packages/design-system/src` 路徑的修改,照派工單停下;兩者的 INP 只有推導(寫在上面的決策材料)。
