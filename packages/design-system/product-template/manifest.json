@@ -1265,7 +1265,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "4f89c08359a22cfdfe0920dbbb0b3957822c526bdf42894531940a3d9f470690",
+      "sha256": "cbd6ef7cc2dff34835d0c9fe7f8dbb9a2d54730bc3d8e52841fdbd38a478f0b9",
       "mode": "644"
     },
     {
@@ -1345,7 +1345,7 @@
     },
     {
       "path": "docs/04-ds-upgrade.md",
-      "sha256": "8d4a6ac8a17a6324ce70b98fc2e4ba41b7f8ca344966aab8366efe7a9a78ff77",
+      "sha256": "5755aab2a01a011b1703400e93b163a30907f41f4f372c5458125127962e2b3c",
       "mode": "644"
     },
     {
@@ -1425,7 +1425,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "527cdef4da12f7ed5c570b16a84b55606439f3e7857c59883d90e3b214a49553",
+      "sha256": "643d7cdaae8ef8b87a744311d460f484de67cfb66beef1f169fa2d042694970e",
       "mode": "644"
     },
     {
@@ -1570,7 +1570,7 @@
     },
     {
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "sha256": "9436ffb2286b847b264ea066215d05f4d5b641bbd4c79b1a114f51d597120296",
+      "sha256": "21cde04e78b36760eccf59460a53f42ff7c362bcd8fb3d7e4a2ae8ef547c8b9a",
       "mode": "644"
     },
     {
@@ -1605,7 +1605,7 @@
     },
     {
       "path": "scripts/lib/registry-install-runner.mjs",
-      "sha256": "1ac3fa4dd794d93c1ba1b5d5a6781541f2e97661eaa276ac546f2f68db247d87",
+      "sha256": "3629650f5c440fb9c5fce1e47257019112568f3c664bad56d665a1556206c80a",
       "mode": "644"
     },
     {
@@ -1695,7 +1695,7 @@
     },
     {
       "path": "scripts/setup-governance.mjs",
-      "sha256": "ed217d53d43bbb10e87603b2b607e0f3545fbe766cde079bf025db09138f5f8a",
+      "sha256": "ba54f6d42dc1f16d958db24c143a71c7130a8ded23dd4c128ca0be36bec62e34",
       "mode": "644"
     },
     {
