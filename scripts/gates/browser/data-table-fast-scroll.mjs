@@ -459,6 +459,18 @@ const ANALYZE_FRAMES = async ({ list, band }) => {
   const cb0 = cb.getBoundingClientRect(), lr0 = left ? left.getBoundingClientRect() : null
   const r = band ? { left: band.centerLeft, top: band.top, width: band.centerRight - band.centerLeft, height: band.bottom - band.top, bottom: band.bottom } : cb0
   const lr = lr0 && band ? { left: Math.max(lr0.left, band.left), top: band.top, width: Math.min(lr0.right, band.right) - Math.max(lr0.left, band.left), height: band.bottom - band.top } : lr0
+  // 釘選區看得見的那一塊(2026-12-16,BL-011):單一捲動盒的釘選欄是每列一個黏住層,缺圖時白的是釘選區 —— 只看中央區看不到它。
+  // 面板在捲動盒裡(單一捲動盒 / 單一面板)→ 列帶扣掉中央區剩下的兩側;面板在盒外(兩容器)→ 面板自己的盒。寬不到 16px 當作沒有這一區。
+  const table = cb.closest('[role="table"], [role="grid"]') ?? cb.parentElement
+  const pinX = (side) => {
+    const el = (table ?? document).querySelector('[data-datatable-panel="' + side + '"]')
+    if (!el) return null
+    let x0, x1
+    if (band && cb.contains(el)) { x0 = side === 'left' ? band.left : band.centerRight; x1 = side === 'left' ? band.centerLeft : band.right }
+    else { const q = el.getBoundingClientRect(); x0 = q.left; x1 = q.right }
+    return x1 - x0 >= 16 ? { left: x0, width: x1 - x0 } : null
+  }
+  const pinL = pinX('left'), pinR = pinX('right')
   const out = []
   for (const f of list) {
     const img = new Image(); img.src = 'data:image/png;base64,' + f.data
@@ -475,12 +487,12 @@ const ANALYZE_FRAMES = async ({ list, band }) => {
     // 帶內「有內容」= 至少 1 個「內容像素列」:該列(每 2px 取一列、每 8px 取一點)有 ≥ 3 個墨跡點、且墨跡點不到 90% 寬 ——
     // 滿寬的那種列是列分隔線(1px,neutral-4),不算內容(Codex R9 指出固定帶會被捲進來的分隔線騙過);
     // 墨跡門檻 < 250(PNG 幀白底 = 255),讓 DS 骨架色(≈ 240)與文字、頭像都算墨跡。假設淺色主題(story 是淺色)。
-    const contentRows = (bx, by, bw, bh) => {
+    const contentRows = (bx, by, bw, bh, step = 8) => {
       const x0 = Math.round(bx * k), y0 = Math.round(by * k), w = Math.max(1, Math.round(bw * k)), h = Math.max(1, Math.round(bh * k))
       const d = ctx.getImageData(x0, y0, w, h).data; let rows = 0
       for (let yy = 0; yy < h; yy += 2) {
         let pts = 0, tot = 0
-        for (let xx = 0; xx < w; xx += 8) { tot++; const i = (yy * w + xx) * 4; if (d[i] < 250 || d[i + 1] < 250 || d[i + 2] < 250) pts++ }
+        for (let xx = 0; xx < w; xx += step) { tot++; const i = (yy * w + xx) * 4; if (d[i] < 250 || d[i + 1] < 250 || d[i + 2] < 250) pts++ }
         if (pts >= 3 && pts < tot * 0.9) rows++
       }
       return rows
@@ -500,7 +512,28 @@ const ANALYZE_FRAMES = async ({ list, band }) => {
     }
     const bands = []
     for (let y = r.top; y + 40 <= r.bottom; y += 40) bands.push(contentRows(r.left, y + 4, r.width, 32))
-    out.push({ ts: f.ts, bands: bands.length, blank: bands.filter((v) => v < 1).length, centerInk: +ink(r.left, r.top, r.width, r.height).toFixed(4), leftInk: lr ? +ink(lr.left, lr.top, lr.width, lr.height).toFixed(4) : null, scrollSig: sig(r.left + 8, r.top, Math.max(1, Math.min(120, r.width - 8)), r.height) })
+    // 釘選區一帶是不是露白(2026-12-16,BL-011):整帶 40px、逐點取(1px 的列分隔線、3px 的圖示點每 2px 取一點會漏)。判準與中央區不同,理由是釘選區的骨架可能沒有色條
+    // (只有操作鈕的欄,骨架只剩列分隔線)—— 照中央區「滿寬的列不算內容」會把「骨架」算成「沒畫」(實測:同一份建置右釘選區 63 幀、左釘選區 40 幀,
+    // 差的 23 幀全是骨架)。所以這裡:
+    //   · 整帶過半是墨跡(滑過 / 選取的列底色)→ 有畫;
+    //   · 否則先拿掉「直線」(同一個 x 在這一帶九成以上的取樣列都是墨跡 = 欄間線 / 面板邊線;缺圖時它們由別的層畫、照樣在),
+    //     剩下只要有一列 ≥ 3 個墨跡點(字、勾選框、骨架色條、**列分隔線**)→ 有畫;一列都沒有 → 露白。
+    // 代價照實:上一列的分隔線落進下一帶時,那一帶就算整片白也不計(每一段連續露白最多少算 1 帶)。
+    const pinBandBlank = (bx, by, bw, bh) => {
+      const x0 = Math.round(bx * k), y0 = Math.round(by * k), w = Math.max(1, Math.round(bw * k)), h = Math.max(1, Math.round(bh * k))
+      const d = ctx.getImageData(x0, y0, w, h).data
+      const inkAt = (xx, yy) => { const i = (yy * w + xx) * 4; return d[i] < 250 || d[i + 1] < 250 || d[i + 2] < 250 }
+      const xs = []; for (let xx = 0; xx < w; xx++) xs.push(xx)
+      const ys = []; for (let yy = 0; yy < h; yy++) ys.push(yy)
+      const col = xs.map((xx) => { let n = 0; for (const yy of ys) if (inkAt(xx, yy)) n++; return n })
+      if (col.reduce((a, n) => a + n, 0) >= xs.length * ys.length * 0.5) return false
+      const rule = col.map((n) => n >= ys.length * 0.9)
+      for (const yy of ys) { let pts = 0; for (let j = 0; j < xs.length; j++) if (!rule[j] && inkAt(xs[j], yy)) pts++; if (pts >= 3) return false }
+      return true
+    }
+    // null = 這一份建置沒有這一區
+    const pinBlank = (pin) => { if (!pin) return null; let n = 0; for (let y = r.top; y + 40 <= r.bottom; y += 40) if (pinBandBlank(pin.left, y, pin.width, 40)) n++; return n }
+    out.push({ ts: f.ts, bands: bands.length, blank: bands.filter((v) => v < 1).length, leftBlank: pinBlank(pinL), rightBlank: pinBlank(pinR), widths: [pinL ? Math.round(pinL.width) : 0, Math.round(r.width), pinR ? Math.round(pinR.width) : 0], centerInk: +ink(r.left, r.top, r.width, r.height).toFixed(4), leftInk: lr ? +ink(lr.left, lr.top, lr.width, lr.height).toFixed(4) : null, scrollSig: sig(r.left + 8, r.top, Math.max(1, Math.min(120, r.width - 8)), r.height) })
   }
   return out
 }
@@ -515,6 +548,20 @@ const analyzeGesture = (shots, frames, gestureEndFallback, windowEndTs = null) =
   for (let i = 0; i < shots.length; i++) {
     if (shots[i].blank > 0) { cur += hold[i]; longestMs = Math.max(longestMs, cur); areaMs += blankArr[i] * hold[i] }
     else cur = 0
+  }
+  // 整個表身看得見的露白(2026-12-16,BL-011):中央區 + 兩側釘選區,照各區的寬度加權成「表身面積的幾成是白的」,再乘上這一張停留的時間。
+  // 釘選區在第一張幀(還沒開始捲)就有空白帶 = 那一區本來就不是每一列都有內容(例:右釘選欄只在滑過時才有按鈕)→ 這一區量不到,不算進來
+  // (bodyUsable 照實記;不當成 0 白,也不當成全白)。舊資料沒有 leftBlank / rightBlank 欄 → 兩側都量不到,數字退回只有中央區。
+  const side = (key) => shots.length > 0 && shots[0][key] === 0 && shots.every((s) => Number.isFinite(s[key]))
+  const useL = side('leftBlank'), useR = side('rightBlank')
+  const W = shots[0]?.widths ?? [0, 1, 0]
+  const bodyW = (useL ? W[0] : 0) + W[1] + (useR ? W[2] : 0)
+  const bodyArr = shots.map((s) => (s.bands && bodyW > 0 ? ((useL ? s.leftBlank * W[0] : 0) + s.blank * W[1] + (useR ? s.rightBlank * W[2] : 0)) / (s.bands * bodyW) : 0))
+  const pinnedArr = shots.map((s) => (useL ? s.leftBlank : 0) + (useR ? s.rightBlank : 0))
+  let bodyLongestMs = 0, bodyCur = 0, bodyAreaMs = 0, pinnedAreaMs = 0
+  for (let i = 0; i < shots.length; i++) {
+    if (bodyArr[i] > 0) { bodyCur += hold[i]; bodyLongestMs = Math.max(bodyLongestMs, bodyCur); bodyAreaMs += bodyArr[i] * hold[i] } else bodyCur = 0
+    if (pinnedArr[i] > 0 && shots[i].bands) pinnedAreaMs += (pinnedArr[i] / (shots[i].bands * ((useL ? 1 : 0) + (useR ? 1 : 0)))) * hold[i]
   }
   const dts = shots.slice(1).map((s, i) => (s.ts - shots[i].ts) * 1000)
   // 手勢結束 = DOM 取樣裡最後一次 scrollTop 變動的那一幀(不用 evaluate 回來的時間:主執行緒忙時它會往後飄)
@@ -531,9 +578,13 @@ const analyzeGesture = (shots, frames, gestureEndFallback, windowEndTs = null) =
     presented: shots.length, presentedGapMax: dts.length ? Math.max(...dts) : 0, presentedGapMean: dts.length ? dts.reduce((a, b) => a + b, 0) / dts.length : 0,
     blankFrames: shots.filter((s) => s.blank > 0).length, blankMaxBands: shots.reduce((m, s) => Math.max(m, s.blank), 0), bandsPerFrame: shots[0]?.bands ?? 0,
     blankLongestMs: longestMs, blankAreaMs: areaMs, blankSeries: blankArr,
+    // 整個表身(含釘選區)看得見的露白;bodyUsable = 哪幾區有量到
+    bodyBlankFrames: bodyArr.filter((v) => v > 0).length, bodyBlankLongestMs: bodyLongestMs, bodyBlankAreaMs: bodyAreaMs,
+    pinnedBlankFrames: pinnedArr.filter((v) => v > 0).length, pinnedBlankAreaMs: pinnedAreaMs,
+    bodyUsable: { left: useL, right: useR, widths: W },
     shellFrames: shellFrames.length, shellMax, fillMs, gestureEnd,
     centerInkMin: shots.reduce((m, s) => Math.min(m, s.centerInk), Infinity),
-    shots: shots.map((s) => ({ ts: s.ts, blank: s.blank, bands: s.bands, centerInk: s.centerInk, leftInk: s.leftInk, scrollSig: s.scrollSig })),
+    shots: shots.map((s) => ({ ts: s.ts, blank: s.blank, bands: s.bands, leftBlank: s.leftBlank ?? null, rightBlank: s.rightBlank ?? null, centerInk: s.centerInk, leftInk: s.leftInk, scrollSig: s.scrollSig })),
     windowEndTs,
     // 畫面推進的幀(捲動欄像素有變):advanced 張、平均 / 最大間隔 —— 幀距判準(理由見 lib `advanceGapStats`)
     ...advanceGapStats(shots, windowEndTs),
@@ -821,6 +872,7 @@ const line = (r, i) => {
   if (r.g) return `${tag} 呈現 ${r.g.presented} 幀(幀距 max ${r.g.presentedGapMax.toFixed(0)}ms 平均 ${r.g.presentedGapMean.toFixed(1)}ms);` +
     (Number.isFinite(r.g.advanceGapMean) ? `畫面推進 ${r.g.advanced} 幀(幀距 max ${r.g.advanceGapMax.toFixed(0)}ms 平均 ${r.g.advanceGapMean.toFixed(1)}ms);` : '') +
     `中央空白:${r.g.blankFrames} 幀、最多 ${r.g.blankMaxBands}/${r.g.bandsPerFrame} 帶、最長連續 ${r.g.blankLongestMs.toFixed(0)}ms、面積×時間 ${r.g.blankAreaMs.toFixed(0)}ms;` +
+    (r.g.bodyUsable ? `整個表身(${[r.g.bodyUsable.left ? '左釘選' : null, '中央', r.g.bodyUsable.right ? '右釘選' : null].filter(Boolean).join('+')})露白:${r.g.bodyBlankFrames} 幀、最長連續 ${r.g.bodyBlankLongestMs.toFixed(0)}ms、面積×時間 ${r.g.bodyBlankAreaMs.toFixed(0)}ms;釘選區露白 ${r.g.pinnedBlankFrames} 幀;` : '') +
     `列殼:${r.g.shellFrames} 幀(最多 ${r.g.shellMax} 列)、停捲後 ${Number.isFinite(r.g.fillMs) ? r.g.fillMs.toFixed(0) + 'ms 補齊' : '沒補完(窗尾仍有殼)'};手勢 ${r.g.gestureWallMs}ms 捲 ${r.scrolled}px;` +
     `long task ${r.longCount}(最長 ${r.longMax.toFixed(0)}ms 合計 ${r.longSum.toFixed(0)}ms);script ${(r.perf.ScriptDuration * 1000).toFixed(0)}ms layout ${(r.perf.LayoutDuration * 1000).toFixed(0)}ms(${r.perf.LayoutCount} 次);` +
     `靜止後 DOM 列缺 ${r.frames[r.frames.length - 1]?.missing ?? '-'} 格空 ${r.frames[r.frames.length - 1]?.empty ?? '-'}` +
@@ -862,7 +914,7 @@ if (INJECT_RUNS) {
   }
   // 計分的追蹤趟(`--json` 寫出的 traceTrips 原樣吃回;沒有這個欄位 = 沒有追蹤資料,判定段依 `traceJudged` 以儀器失效紅,不當 0)
   for (const t of Array.isArray(injected) ? [] : (injected.traceTrips ?? [])) {
-    traceTrips.push({ build: t.build ?? 'inject', mode: t.mode ?? 'pinned', i: t.i ?? null, checkerboard: t.checkerboard ?? NaN, drawFrame: t.drawFrame ?? NaN, scrolled: t.scrolled ?? 0, pinnedPointer: t.pinnedPointer ?? null, setup: t.setup ?? null, error: t.error ?? null })
+    traceTrips.push({ build: t.build ?? 'inject', mode: t.mode ?? 'pinned', i: t.i ?? null, checkerboard: t.checkerboard ?? NaN, checkerboardFrames: t.checkerboardFrames ?? NaN, checkerboardLayersMax: t.checkerboardLayersMax ?? NaN, drawFrame: t.drawFrame ?? NaN, scrolled: t.scrolled ?? 0, pinnedPointer: t.pinnedPointer ?? null, setup: t.setup ?? null, error: t.error ?? null })
   }
   console.log(`⚑ 注入模式:${results.length} 趟合成資料${traceTrips.length ? `、${traceTrips.length} 趟追蹤` : ''},不開瀏覽器(僅供 meta-test 驗判定段的行為)`)
 }
@@ -896,14 +948,17 @@ const RATIO_CHECKS = {
   // 持續的白只算 1 張。這一項改用 CDP 追蹤的 checkerboard 次數(合成器每畫一幀、每個缺圖塊的層記一次,不靠截圖節奏)。
   // `source: 'trace'` = 值取自另跑的追蹤趟(traceTrips),不取自量測趟;只在 pinned + --ref + --trace 時判(`traceJudged`),不進灰區加量。
   // 不放寬(capNeedsNoiseSupport: false):與空白同理 —— 使用者看得到的白,R1d 放寬的證據不適用。needsRuntimeDiff: false 同空白。
-  checkerboard: { key: 'checkerboard', source: 'trace', name: () => '持續空白(追蹤 checkerboard 次數)', rawLimit: '', needsRuntimeDiff: false, capNeedsNoiseSupport: false, pick: (t) => t.checkerboard },
+  // **單位 = 有缺圖的合成幀數**(2026-12-16,BL-011;lib/cdp-trace-summary.mjs `checkerboardFrames`):cc 的 checkerboard 事件是每張合成幀、每個缺圖的層各一筆,
+  // 單一捲動盒每列左右各一個黏住層,同一張幀十幾層一起缺就是十幾筆 —— 事件數量到的是層數,不是白了多久。事件數(舊單位)照舊記在 traceTrips.checkerboard、並排印。
+  checkerboard: { key: 'checkerboard', source: 'trace', name: () => '持續空白(追蹤裡有缺圖的合成幀數)', rawLimit: '', needsRuntimeDiff: false, capNeedsNoiseSupport: false, pick: (t) => t.checkerboardFrames },
 }
 // 一趟 pinned 的實際捲動機制:釘選面板在共用捲動盒裡,或 G-P 把指標移到中央欄 → 原生;讀不到 → null(不當成任何一邊)
 const effectiveNative = (r) => (r.pinnedPointer === 'center' ? true : typeof r.setup?.pinnedInScroller === 'boolean' ? r.setup.pinnedInScroller : null)
 // 灰區加量的初判只看量測趟的那幾項(追蹤趟那一項在量測趟之後才量、不加量)
 const activeRatioChecks = () => (REF_LABEL ? Object.values(RATIO_CHECKS).filter((c) => c.source !== 'trace' && (!c.needsRuntimeDiff || runtimeDiffers())) : [])
 // 計分追蹤趟的可用與否:有 checkerboard 次數(追蹤摘要拿到了)而且這一趟真的捲了;其餘照實記為沒量到(不當 0)
-const traceUsable = (t) => Number.isFinite(t.checkerboard) && t.scrolled > 0
+// (只有舊單位 checkerboard、沒有 checkerboardFrames 的舊資料 = 沒量到:事件數換算不回張數)
+const traceUsable = (t) => Number.isFinite(t.checkerboardFrames) && t.scrolled > 0
 // pick 可能取不到(例:wheel 沒有截圖幾何 `r.g`),取值本身也可能丟例外 —— 一律當 NaN
 const valsOf = (rs, pick) => rs.map((r) => { try { return pick(r) } catch { return NaN } })
 /**
@@ -1198,7 +1253,7 @@ try {
           const sum = r.trace?.summary ? { ...r.trace.summary, byName: Object.fromEntries(Object.entries(r.trace.summary.byName).sort((x, y) => y[1] - x[1]).slice(0, 40)), mainTasks: undefined } : null
           const why = r.trace ? r.trace.error ?? null : (r.instrumentFail?.message ?? (r.crashed ? '開始取樣時找不到捲動區' : r.noOverflow ? '沒有垂直溢出' : r.noTarget ? '找不到 dispatch 目標' : '沒有 trace'))
           if (scored) {
-            traceTrips.push({ build: build.label, mode, i, checkerboard: sum ? sum.counts.checkerboard : NaN, drawFrame: sum ? sum.counts.drawFrame : NaN, scrolled: r.scrolled ?? 0,
+            traceTrips.push({ build: build.label, mode, i, checkerboard: sum ? sum.counts.checkerboard : NaN, checkerboardFrames: sum ? sum.counts.checkerboardFrames : NaN, checkerboardLayersMax: sum ? sum.counts.checkerboardLayersMax : NaN, checkerboardBasis: sum?.checkerboardBasis ?? null, drawFrame: sum ? sum.counts.drawFrame : NaN, scrolled: r.scrolled ?? 0,
               pinnedPointer: r.pinnedPointer ?? null, setup: { pinnedInScroller: r.setup?.pinnedInScroller ?? null }, error: sum ? null : why })
           }
           if (!r.trace) { console.log(`   [追蹤 ${build.label}/${mode}${scored ? ` #${i}` : ''}] 這一趟沒跑起來(${why})${scored ? ' —— 記為沒量到(不當 0)' : ' —— 只是診斷,不影響判定'}`); continue }
@@ -1207,7 +1262,7 @@ try {
           if (sum) (groups[build.label] ??= []).push(r.trace.summary)
           else console.log(`   [追蹤 ${build.label}/${mode}] ${r.trace.error}(0 筆不當成「沒有成本」)`)
           const L = r.trace.layers
-          console.log(`   [追蹤 ${build.label}/${mode}${scored ? ` #${i}` : ''}] 捲 ${r.scrolled}px;checkerboard ${sum ? sum.counts.checkerboard : '-'} 次、合成幀 ${sum ? sum.counts.drawFrame : '-'}${L ? `;合成層 ${L.layers ?? '-'}(有內容 ${L.drawsContent ?? '-'}、黏住 ${L.sticky ?? '-'})${L.error ? `;LayerTree ${L.error}` : ''}` : ''} → ${stem}${i === 1 ? '' : `-${i}`}.summary.json`)
+          console.log(`   [追蹤 ${build.label}/${mode}${scored ? ` #${i}` : ''}] 捲 ${r.scrolled}px;有缺圖的合成幀 ${sum ? sum.counts.checkerboardFrames : '-'} 張(舊單位:每層每幀一筆 ${sum ? sum.counts.checkerboard : '-'} 筆、單一張幀最多 ${sum ? sum.counts.checkerboardLayersMax : '-'} 層同時缺;算法 ${sum?.checkerboardBasis ?? '-'})、合成幀 ${sum ? sum.counts.drawFrame : '-'}${L ? `;合成層 ${L.layers ?? '-'}(有內容 ${L.drawsContent ?? '-'}、黏住 ${L.sticky ?? '-'})${L.error ? `;LayerTree ${L.error}` : ''}` : ''} → ${stem}${i === 1 ? '' : `-${i}`}.summary.json`)
         }
         if (Object.keys(groups).length) console.log(`\n   追蹤並排表(${mode};${scored ? '各趟中位數,checkerboard 計分(判定在下方)' : '不計分,單趟'};每條執行緒忙碌 = 區間聯集)\n${traceTable(groups)}`)
       }
@@ -1294,7 +1349,7 @@ if (!SELFTEST) {
     console.log(`   ${build.label}/${mode} 預估paint ${spark(w.paint)}\n   ${build.label}/${mode} DOM     ${spark(w.dom)}\n   ${build.label}/${mode} 幀間隔ms ${w.frames.slice(1).map((f) => Math.round(f.dt)).join(' ')}`)
   }
   console.log('\n對照表(每格 = 中位數 / 最大值,跨 runs)')
-  const gcols = [['空白幀', (r) => r.g?.blankFrames ?? 0, String], ['最長連續空白ms', (r) => r.g?.blankLongestMs ?? 0, (v) => v.toFixed(0)], ['空白面積×ms', (r) => r.g?.blankAreaMs ?? 0, (v) => v.toFixed(0)], ['殼幀', (r) => r.g?.shellFrames ?? 0, String], ['停捲後補齊ms', (r) => r.g?.fillMs ?? 0, (v) => (Number.isFinite(v) ? v.toFixed(0) : '沒補完')], ['呈現幀距max', (r) => r.g?.presentedGapMax ?? NaN, (v) => v.toFixed(0)], ['呈現幀距平均', (r) => r.g?.presentedGapMean ?? NaN, (v) => v.toFixed(1)], ['推進幀距平均', (r) => r.g?.advanceGapMean ?? NaN, (v) => (Number.isFinite(v) ? v.toFixed(1) : '-')], ['long task max', (r) => r.longMax, (v) => v.toFixed(0)], ['long task 合計ms', (r) => r.longSum, (v) => v.toFixed(0)], ['script ms', (r) => r.perf.ScriptDuration * 1000, (v) => v.toFixed(0)]]
+  const gcols = [['空白幀', (r) => r.g?.blankFrames ?? 0, String], ['最長連續空白ms', (r) => r.g?.blankLongestMs ?? 0, (v) => v.toFixed(0)], ['空白面積×ms', (r) => r.g?.blankAreaMs ?? 0, (v) => v.toFixed(0)], ['表身露白幀', (r) => r.g?.bodyBlankFrames ?? NaN, (v) => (Number.isFinite(v) ? String(v) : '-')], ['表身露白面積×ms', (r) => r.g?.bodyBlankAreaMs ?? NaN, (v) => (Number.isFinite(v) ? v.toFixed(0) : '-')], ['釘選區露白幀', (r) => r.g?.pinnedBlankFrames ?? NaN, (v) => (Number.isFinite(v) ? String(v) : '-')], ['殼幀', (r) => r.g?.shellFrames ?? 0, String], ['停捲後補齊ms', (r) => r.g?.fillMs ?? 0, (v) => (Number.isFinite(v) ? v.toFixed(0) : '沒補完')], ['呈現幀距max', (r) => r.g?.presentedGapMax ?? NaN, (v) => v.toFixed(0)], ['呈現幀距平均', (r) => r.g?.presentedGapMean ?? NaN, (v) => v.toFixed(1)], ['推進幀距平均', (r) => r.g?.advanceGapMean ?? NaN, (v) => (Number.isFinite(v) ? v.toFixed(1) : '-')], ['long task max', (r) => r.longMax, (v) => v.toFixed(0)], ['long task 合計ms', (r) => r.longSum, (v) => v.toFixed(0)], ['script ms', (r) => r.perf.ScriptDuration * 1000, (v) => v.toFixed(0)]]
   const cols = [['預估paint空白 max', (r) => r.paintMax, pct], ['paint 連續幀', (r) => r.paintStreak.frames, String], ['paint 連續 ms', (r) => r.paintStreak.ms, (v) => v.toFixed(0)], ['DOM空白 max', (r) => r.domMax, pct], ['主幀間隔 max ms', (r) => r.dtMax, (v) => v.toFixed(0)], ['long task 數', (r) => r.longCount, String], ['long task 最長 ms', (r) => r.longMax, (v) => v.toFixed(0)], ['long task 合計 ms', (r) => r.longSum, (v) => v.toFixed(0)], ['script ms', (r) => r.perf.ScriptDuration * 1000, (v) => v.toFixed(0)], ['commits', (r) => r.commits, String]]
   for (const build of BUILDS) for (const mode of MODES) {
     const rs = results.filter((r) => r.build === build.label && r.mode === mode); if (!rs.length) continue
@@ -1575,7 +1630,7 @@ if (ASSERTING) {
     }
   }
   // 持續空白(RATIO_CHECKS.checkerboard)的判定與訊息。判定式走 `ratioDecision`(→ lib checkerboardDecision,與空白同一條式子);
-  // 這裡只管「追蹤資料夠不夠」與印法(單位是次,不是 ms)。
+  // 這裡只管「追蹤資料夠不夠」與印法(單位是有缺圖的合成幀張數,不是 ms;舊單位「每層每幀一筆」並排印,不進判定)。
   const traceGate = () => {
     const check = RATIO_CHECKS.checkerboard
     const fr = (v) => (Number.isFinite(v) ? (Number.isInteger(v) ? String(v) : v.toFixed(1)) : v === Infinity ? '∞' : '-')
@@ -1598,18 +1653,19 @@ if (ASSERTING) {
         if (d.verdict === 'mechanism-differs') { console.log(`↷ ${k}:${name}——參考「${REF_LABEL}」的釘選欄滾輪是${mt(d.ref)}、受測是${mt(d.mine)},機制不同不比(規則 G-P;不當通過也不當失敗)`); continue }
         if (d.verdict === 'mechanism-unmeasured' || !d.floor) { console.log(`✗ ${k}:${name}——**儀器失效**:${d.verdict === 'mechanism-unmeasured' ? `追蹤趟的釘選欄滾輪參考是${mt(d.ref)}、受測是${mt(d.mine)},同機制那條路沒量到` : `判不了(${d.verdict})`} —— 不是這個 build 變慢,也不當通過(${INSTRUMENT_FAIL_MARKER})`); failed++; continue }
         const fl = d.floor
-        const runs = `${label} ${d.mineVals.map(fr).join(' / ')};${REF_LABEL} ${d.refVals.map(fr).join(' / ')}${fl.aaRuns.length ? `;${AA_LABEL} ${fl.aaRuns.map(fr).join(' / ')}` : ''}`
-        const floorText = `中位 分支 ${fr(fl.mineRun)} 次、參考 ${fr(fl.refRun)} 次${Number.isFinite(fl.aaRun) ? `、${AA_LABEL} ${fr(fl.aaRun)} 次(取兩份較多的 ${fr(fl.baseRun)})` : ''},多 ${fr(fl.excess)} 次`
+        const oldOf = (b) => usableT.filter((t) => t.build === b && t.mode === mode).map((t) => fr(t.checkerboard)).join(' / ')
+        const runs = `${label} ${d.mineVals.map(fr).join(' / ')};${REF_LABEL} ${d.refVals.map(fr).join(' / ')}${fl.aaRuns.length ? `;${AA_LABEL} ${fl.aaRuns.map(fr).join(' / ')}` : ''};舊單位(每層每幀一筆,不進判定)${label} ${oldOf(label)}、${REF_LABEL} ${oldOf(REF_LABEL)}`
+        const floorText = `中位 分支 ${fr(fl.mineRun)} 張、參考 ${fr(fl.refRun)} 張${Number.isFinite(fl.aaRun) ? `、${AA_LABEL} ${fr(fl.aaRun)} 張(取兩份較多的 ${fr(fl.baseRun)})` : ''},多 ${fr(fl.excess)} 張`
         const aaText = d.aa ? (d.aa.available ? `;A/A(${AA_LABEL} ÷ ${REF_LABEL})${d.aa.ratio.toFixed(2)}×、${d.aa.clean ? '乾淨' : `不乾淨(${d.aa.why})`}` : `;A/A 量不到(${d.aa.why})—— 地板只看 ${REF_LABEL}`) : ''
-        const ratioText = d.refMedian > 0 ? `${d.ratio.toFixed(2)}×` : '參考 0 次,比值無限大'
-        const head = `${k}:${name}中位數 ${fr(d.mineMedian)} 次,參考「${REF_LABEL}/${mode}」${fr(d.refMedian)} 次`
+        const ratioText = d.refMedian > 0 ? `${d.ratio.toFixed(2)}×` : '參考 0 張,比值無限大'
+        const head = `${k}:${name}中位數 ${fr(d.mineMedian)} 張,參考「${REF_LABEL}/${mode}」${fr(d.refMedian)} 張`
         if (d.verdict === 'pass') console.log(`✓ ${head} —— 比值 ${Number.isFinite(d.ratio) ? `${d.ratio.toFixed(2)}×` : '-'} ≤ ${BLANK_RATIO_LIMIT}×(${runs}${aaText})`)
-        else if (d.verdict === 'within-floor') console.log(`✓ ${head} —— 比值規則判 ${d.ratioVerdict}(${ratioText}),但${floorText},沒超過 ${CHECKERBOARD_FLOOR} 次 —— 在同碼的跑間散布內,不指控(checkerboard 次數地板,lib checkerboardDecision;${runs}${aaText})`)
+        else if (d.verdict === 'within-floor') console.log(`✓ ${head} —— 比值規則判 ${d.ratioVerdict}(${ratioText}),但${floorText},沒超過 ${CHECKERBOARD_FLOOR} 張 —— 在同碼的跑間散布內,不指控(缺圖幀數地板,lib checkerboardDecision;${runs}${aaText})`)
         else if (d.verdict === 'aa-noisy') console.log(`✓ ${head} —— 對 ${REF_LABEL} 判 ${d.r1dVerdict}(${ratioText}),但這一跑 A/A 不乾淨而且分支對 ${AA_LABEL} 判 ${d.vsAA?.verdict},**不指控**(${runs}${aaText})`)
         else if (d.verdict === 'within-noise' || d.verdict === 'needs-more') console.log(`✓ ${head} —— 比值 ${ratioText} 落在灰區但分不開(單側 Mann–Whitney p = ${Number.isFinite(d.p) ? d.p.toFixed(3) : '-'}),不指控(${runs}${aaText})`)
         else if (d.verdict.startsWith('fail')) {
-          const basis = d.verdict === 'fail-zero-ref' ? '參考這一跑沒有 checkerboard' : d.verdict === 'fail-cap' ? `超過硬上限 ${RATIO_HARD_CAP}×(使用者看得到的白,不看分布)` : `落在灰區而且分得開(單側 Mann–Whitney p = ${d.p.toFixed(3)} ≤ ${RATIO_ALPHA})`
-          console.log(`✗ ${head} —— ${ratioText},${basis};${floorText} > ${CHECKERBOARD_FLOOR} 次(checkerboard 次數地板)—— 合成器畫到還沒光柵好的圖塊(白)比同一份參考程式碼的兩次量測都多,超出同碼散布(${runs}${aaText})`)
+          const basis = d.verdict === 'fail-zero-ref' ? '參考這一跑沒有缺圖的合成幀' : d.verdict === 'fail-cap' ? `超過硬上限 ${RATIO_HARD_CAP}×(使用者看得到的白,不看分布)` : `落在灰區而且分得開(單側 Mann–Whitney p = ${d.p.toFixed(3)} ≤ ${RATIO_ALPHA})`
+          console.log(`✗ ${head} —— ${ratioText},${basis};${floorText} > ${CHECKERBOARD_FLOOR} 張(缺圖幀數地板)—— 畫面上有還沒畫好的圖塊(白)的合成幀,比同一份參考程式碼的兩次量測都多,超出同碼散布(${runs}${aaText})`)
           failed++
         } else { console.log(`✗ ${k}:${name}——**儀器失效**:判定結果不明(${d.verdict}),不當通過`); failed++ }
       }

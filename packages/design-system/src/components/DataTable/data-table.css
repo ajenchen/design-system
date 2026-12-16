@@ -270,8 +270,10 @@
 }
 [data-datatable-header-panel].dtStickyLane,
 [data-datatable-vscroll-start] {
+  /* 表頭面板的 `bg-muted` 那一層(color.spec.md「Static Subtle Background」登記的就是這個自訂屬性;值與原本直接寫在 background-image 裡的同一條漸層,畫面不變) */
+  --dt-header-panel-tint: linear-gradient(var(--muted), var(--muted));
   background-color: var(--dt-underlay, var(--canvas));
-  background-image: linear-gradient(var(--muted), var(--muted)), linear-gradient(var(--surface), var(--surface)), var(--dt-underlay-tint, none);
+  background-image: var(--dt-header-panel-tint), linear-gradient(var(--surface), var(--surface)), var(--dt-underlay-tint, none);
 }
 /* 表格根節點的焦點框(試算表模式沒有格游標時由根節點畫 `focus-ring-inset`,data-table.spec.md「試算表模式」)要四邊完整 2px。
    單盒結構(2026-12-14,BL-011)下黏頂表頭(z 2)與釘選 lane(z 3)是有層級的定位元素,畫在根節點的 outline 上面,
