@@ -321,20 +321,27 @@ const START_SAMPLER = ({ sabotage, startPx, band }) => {
   // 列只取中央面板裡的(修前捲動盒就是中央面板,兩代結構同一個答案)。
   if (!cb) return { crashed: true }
   const centerRows = cb.matches('[data-datatable-panel="center"]') ? cb : (cb.querySelector('[data-datatable-panel="center"]') ?? cb)
+  // 列查詢涵蓋三代結構(2026-12-14 BL-011 單盒結構):中央 / 左區可能是一個面板(main、F2),也可能是每列一條 lane(單盒結構,照 AG 37)——
+  // 一律查「所有該區 lane / 面板底下的列」。修前只查第一個面板,在 lane 結構下只會看到一列。
+  const centerQ = (sel) => (cb.matches('[data-datatable-panel="center"]') ? cb.querySelectorAll(sel) : cb.querySelectorAll(`[data-datatable-panel="center"] ${sel}, [data-datatable-panel="center"]${sel}`))
+  const centerRowList = (suffix = '') => centerQ(`[data-row-index]${suffix}`)
+  const leftRowList = () => (left ? document.querySelectorAll('[data-datatable-panel="left"] [data-row-index], [data-datatable-panel="left"][data-row-index]') : cb.querySelectorAll('[data-row-index]'))
   if (cb.scrollHeight <= cb.clientHeight + 1) return { noOverflow: true }
   cb.scrollTop = startPx
   const cbRect0 = cb.getBoundingClientRect()
   if (sabotage) {
     // 對照組 (a):假列用 position:fixed 釘在面板的螢幕座標上,不論怎麼捲都「在視窗內」;React 只動自己的節點,多一個外來子節點不會壞。
     const leftRect = (left ?? cb).getBoundingClientRect()
+    // 釘在看得見的列帶裡(band);lane 結構下第一個左 lane 可能是可視範圍外的骨架帶,不能拿它的 top
+    const fakeLeft = band ? band.left : leftRect.left, fakeTop = band ? band.top : leftRect.top
     const mk = (idx, k, withCell) => {
       const d = document.createElement('div'); d.setAttribute('data-row-index', String(idx)); d.setAttribute('data-fs-fake', '')
-      d.style.cssText = `position:fixed;left:${leftRect.left}px;top:${leftRect.top + 60 + k * 40}px;width:40px;height:40px;pointer-events:none`
+      d.style.cssText = `position:fixed;left:${fakeLeft}px;top:${fakeTop + 60 + k * 40}px;width:40px;height:40px;pointer-events:none`
       if (withCell) { const c = document.createElement('div'); c.setAttribute('role', 'cell'); d.appendChild(c) }
       return d
     }
     for (let k = 0; k < 5; k++) (left ?? cb).appendChild(mk(9990 + k, k, true))   // 左有、中間沒有 → 列缺
-    ;(left ?? cb).appendChild(mk(9995, 5, true)); cb.appendChild(mk(9995, 5, true)) // 兩邊都有、中間格子空 → 格空
+    ;(left ?? cb).appendChild(mk(9995, 5, true)); centerRows.appendChild(mk(9995, 5, true)) // 兩邊都有、中間格子空 → 格空
   }
   S.frames = []; S.on = true; S.t0 = performance.now()
   let lastCommits = S.commits, lastScroll = S.scrollEvents, lastT = performance.now()
@@ -344,12 +351,12 @@ const START_SAMPLER = ({ sabotage, startPx, band }) => {
     const bandTop = band ? band.top : cbRect.top, bandBottom = band ? band.bottom : cbRect.bottom
     const H = bandBottom - bandTop
     const map = new Map()
-    for (const r of centerRows.querySelectorAll('[data-row-index]')) map.set(r.getAttribute('data-row-index'), r)
-    const real = centerRows.querySelectorAll('[data-row-index]:not([data-fs-fake])')
+    for (const r of centerRowList()) map.set(r.getAttribute('data-row-index'), r)
+    const real = centerRowList(':not([data-fs-fake])')
     let rTop = 0, rBot = 0
     if (real.length) { const a = real[0].getBoundingClientRect(), b = real[real.length - 1].getBoundingClientRect(); rTop = Math.min(a.top, b.top) - bandTop; rBot = Math.max(a.bottom, b.bottom) - bandTop }
     let visible = 0, missing = 0, empty = 0
-    for (const r of (left ?? cb).querySelectorAll('[data-row-index]')) {
+    for (const r of leftRowList()) {
       const rr = r.getBoundingClientRect()
       if (rr.bottom <= bandTop || rr.top >= bandBottom) continue
       visible++
@@ -359,8 +366,9 @@ const START_SAMPLER = ({ sabotage, startPx, band }) => {
       for (const cell of c.querySelectorAll('[role="cell"],[role="gridcell"]')) { if (cell.firstElementChild || cell.textContent.trim() !== '') { has = true; break } }
       if (!has) empty++
     }
-    // 左面板落後量:修前它是自己的捲動盒(JS 同步 scrollTop);修後它在捲動盒裡,結構上不可能落後(記成同一個值)
-    S.frames.push({ t, dt: t - lastT, shells: centerRows.querySelectorAll('[data-row-shell]').length, st: cb.scrollTop, lst: left ? (cb.contains(left) ? cb.scrollTop : left.scrollTop) : null, H, visible, missing, empty, rTop, rBot, rows: real.length, commits: S.commits - lastCommits, scrolls: S.scrollEvents - lastScroll })
+    // 左面板落後量:修前它是自己的捲動盒(JS 同步 scrollTop);修後它在捲動盒裡(F2 的左面板、單盒結構 每列的左 lane 都是),結構上不可能落後(記成同一個值)。
+    // 殼列數同樣查所有中央 lane / 面板(centerQ),不是只查第一個
+    S.frames.push({ t, dt: t - lastT, shells: centerQ('[data-row-shell]').length, st: cb.scrollTop, lst: left ? (cb.contains(left) ? cb.scrollTop : left.scrollTop) : null, H, visible, missing, empty, rTop, rBot, rows: real.length, commits: S.commits - lastCommits, scrolls: S.scrollEvents - lastScroll })
     lastT = t; lastCommits = S.commits; lastScroll = S.scrollEvents
   }
   const loop = () => { if (!S.on) return; sample(); requestAnimationFrame(loop) }
@@ -368,7 +376,7 @@ const START_SAMPLER = ({ sabotage, startPx, band }) => {
   const leftR = left ? left.getBoundingClientRect() : null
   const leftPt = leftR && band ? { x: Math.max(leftR.left, band.left) + Math.min(40, (Math.min(leftR.right, band.right) - Math.max(leftR.left, band.left)) / 2), y: band.cy } : null
   // 釘選面板在不在共用捲動盒裡 = 釘選欄上的滾輪是原生捲動(2026-11-05 Q2b 起)還是元件轉發(修前)
-  return { ok: true, hasLeft: !!left, pinnedInScroller: !!left && cb.contains(left), px: leftPt?.x ?? null, py: leftPt?.y ?? null, rows: centerRows.querySelectorAll('[data-row-index]:not([data-fs-fake])').length, H: band ? band.bottom - band.top : cb.clientHeight, scrollHeight: cb.scrollHeight, cx: band ? band.cx : cbRect0.left + cbRect0.width / 2, cy: band ? band.cy : cbRect0.top + cbRect0.height / 2, hookOk: window.__REACT_DEVTOOLS_GLOBAL_HOOK__.renderers.size > 0, longtaskErr: S.longtaskErr || null }
+  return { ok: true, hasLeft: !!left, pinnedInScroller: !!left && cb.contains(left), px: leftPt?.x ?? null, py: leftPt?.y ?? null, rows: centerRowList(':not([data-fs-fake])').length, H: band ? band.bottom - band.top : cb.clientHeight, scrollHeight: cb.scrollHeight, cx: band ? band.cx : cbRect0.left + cbRect0.width / 2, cy: band ? band.cy : cbRect0.top + cbRect0.height / 2, hookOk: window.__REACT_DEVTOOLS_GLOBAL_HOOK__.renderers.size > 0, longtaskErr: S.longtaskErr || null }
 }
 
 // ── 頁內:合成滾輪事件(wheel / pinned 模式)。逾時的刻度一次補齊,模擬主執行緒卡住時輸入事件排隊再一起送到。──
