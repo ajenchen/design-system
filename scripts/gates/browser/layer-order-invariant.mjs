@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「全 DS **唯一一張**層級表(SSOT):`packages/design-system/src/` 裡每一處 `z-*` utility、`zIndex`、`z-index` 都登記在這裡」 sha:6f909bfc3d2c
- * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「局部列的**數字**值 ≤ 20(變數值見下兩條);全域列逐列遞增、每列一個值。」 sha:6f909bfc3d2c
- * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「局部列用**變數**(值由項目數決定、沒有上限)時,那一列必須自成疊放脈絡(`isolate`)把它圈住」 sha:6f909bfc3d2c
- * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「與 Toast 重疊時,提示在上、整塊看得到」 sha:bbada863d381
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「全 DS **唯一一張**層級表(SSOT):`packages/design-system/src/` 裡每一處 `z-*` utility、`zIndex`、`z-index` 都登記在這裡」 sha:e4f556ebb64c
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「局部列的**數字**值 ≤ 20(變數值見下兩條);全域列逐列遞增、每列一個值。」 sha:e4f556ebb64c
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「局部列用**變數**(值由項目數決定、沒有上限)時,那一列必須自成疊放脈絡(`isolate`)把它圈住」 sha:e4f556ebb64c
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「與 Toast 重疊時,提示在上、整塊看得到」 sha:a1df0ef8908b
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「畫在遮罩上面的就能操作,遮罩底下的不能」 sha:e4f556ebb64c
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「modal(Dialog、Sheet、FileViewer)開著時 Toast 照常可點(action、右上 ×)、指標滑過暫停倒數,點它不算點外面、不關 modal」 sha:a1df0ef8908b
  * @implements-reviewed 2026-12-08: 規格只在第 2、3、4 列的成員加「components/AppShell/_mask-paint-probe.tsx」,第 2、3 列說明各補「遮罩挖洞探針裡的入口鈕複製品」「遮罩挖洞探針裡舞台那段遮罩的複製品」,第 4 列說明末補「逐字重現這一組的 DOM 與層級」與拿掉時機(test-only 探針,BL-215);值、順序、規則一字未改,本閘判定不用改(新列成員的對照 = 本閘現況:登記前 S1 未登記 4 處紅、登記後綠)
  * @implements-reviewed 2026-12-09: 規格拿掉第 2、3、4 列的成員「components/AppShell/_mask-paint-probe.tsx」與 2026-12-08 為它補的三句說明(BL-215 定修法、探針拿掉),三列回到加探針之前的原文;值、順序、規則一字未改,本閘判定不用改
+ * @implements-reviewed 2026-12-16: 疊放順序段加一段「畫在遮罩上面的就能操作,遮罩底下的不能」、Toast「層級」加「畫在上面就操作得到」(BL-481,user 2026-12-16 指出 Toast 畫在最上層卻點不到是漂移);本檔同一個 PR 加 C3 量「打不打得到」(不注入樣式),層級表的值與順序一字未改,A–E 判定不用改
  * @gate-contract
  *   保證: 全 DS 只有一張疊放順序表(tokens/elevation/elevation.spec.md「疊放順序」),而且程式與它一致、真的照它疊:
  *        S(靜態)packages/design-system/src 每一處 z 值都登記在表上(值 + 成員檔)—— `z-*` utility、`zIndex` 物件鍵 / 簡寫 / JSX 屬性、
@@ -18,14 +21,18 @@
  *          D 每一顆用變數疊放的頭像 / Tag(值 = 項目數 + 1,沒有上限),所在那一列(最近的有盒子的祖先)自成疊放脈絡 ——
  *            Combobox 四模式(編輯 / 檢視 / 唯讀 / 停用)、Combobox 在 DataTable 裡、DataTable「專案排程全功能整合」、AgentPanel 附件列、
  *            PeoplePicker 頭像堆疊(寬度貼合內容 × 多人);CONTAINED_LOCAL 標 D 的每個變數都必須真的量到過;
- *          E 並存 modal 的本體(Dialog、FileViewer 傳 persistentElements)z-index = 40,一般 FileViewer = 50。
+ *          E 並存 modal 的本體(Dialog、FileViewer 傳 persistentElements)z-index = 40,一般 FileViewer = 50;
+ *          C3 畫在遮罩上面的就能操作、遮罩底下的不能(2026-12-16,BL-481;elevation.spec.md「疊放順序」「畫在遮罩上面的就能操作」):
+ *            一般 Dialog 開著時,不注入任何樣式 —— Toast 正中央打到 Toast 本身、真指標滑過 Toast 讓 sonner 暫停倒數(data-expanded)、
+ *            真的點 Toast 落在 Toast 上而且對話框還開著、遮罩底下的觸發鈕「建立專案」那一點打到遮罩。
  *   紅: 任一條不符 → exit 1。`--selftest` 每個對照組都必須紅在它該紅的地方,少一個 = 量具沒在量它宣稱的東西 → exit 1:
  *       S:在原始碼注入未登記的值 / 在未登記的檔用已登記的值 / 拿掉一個成員 / 把 Toast 的值改到 Tooltip 之上 / 局部列塞 35 / 程式不再用某個登記值 /
  *         拖曳影像壓到 Tooltip 之下;同一個未登記值換六種非 utility 寫法注入(JSX 屬性、setProperty、cssText、樣板 CSS、簡寫、style['z-index'])、
  *         未登記的檔放一個沒寫 zIndex 的 <DragOverlay>,掃描器每一種都必須看得到;反向:`{ zIndex: '70' }` 必須正規化成已登記的 70;
  *         局部列塞一個沒量過的變數 `var(--chip-stack-z)`(S4);
  *       R:把 Toast 清單釘回 sonner 內建的 999999999(A、B 必紅)、壓到 44(C 必紅);在頁面上拿掉每一列的 isolation(D 每一則都必紅);
- *         把並存本體改成 50、一般本體改成 40(E 每一則都必紅)。
+ *         把並存本體改成 50、一般本體改成 40(E 每一則都必紅);拿掉遮罩的 data-modal-mask(= 拿掉修正,body 回到 Radix 的 pointer-events:none;
+ *         C3 必紅)、遮罩不吃指標(C3b,只在 --selftest 跑;遮罩底下那一格必紅)。
  *       story 開不起來、30 秒內等不到該步的元素 / 版面不靜止、提示與 Toast 根本沒重疊 = 儀器失效(INSTRUMENT-FAIL,不是產品裁決,也不算通過);
  *       訊息點名是哪一步(A1…、B1…、C1.1…、C2.1…)、那一步等了多久,並附上那一刻的 Dialog / Toast / 浮層 / 焦點 / 代理面板狀態。
  *   綠: 沒改壞時全部綠;每一步都等**元素本身**(Toast 出現、提示出現、Dialog 卸載、面板換成浮層、sonner 的暫停旗標),再等版面連續
@@ -37,8 +44,9 @@
  * AI 2026-10-13 建議「所有提示都蓋在 Toast 上面,並把 Toast 和提示補進 DS 的層級表」,user 同日採納(原話:「確保符合世界級的設計
  * 且符合我們一致的設計語言與規範就照你建議做並自行驗證到完美無瑕」)。
  *
- * 命中測試的量法:問的是「誰畫在上面」。modal Dialog 開著時 Radix 把 body 設成 pointer-events:none,Toast 跟著不吃指標 ——
- * elementFromPoint 會穿過它,量不到疊放順序。所以**量的那一刻**注入只改 pointer-events 的樣式(不碰 z-index / 位置),量完立刻拿掉。
+ * 命中測試的量法:A、B、C1、C2 問的是「誰畫在上面」,跟「指標打不打得到」是兩件事 —— 2026-12-16 前 modal Dialog 開著時 Radix 把 body 設成
+ * pointer-events:none,Toast 跟著不吃指標,elementFromPoint 會穿過它、量不到疊放順序;對照組也會改到可不可點。所以**量的那一刻**注入只改
+ * pointer-events 的樣式(不碰 z-index / 位置),量完立刻拿掉。「打不打得到」由 C3 量,C3 不注入任何樣式。
  * A、B 與 C1 的第二次量測把 Toast 清單以 CSS `translate` 平移到要比的東西上(只動位置、不動 z-index;平移後重讀 z-index 確認沒變),
  * 讓「重疊」成為確定的前提,而不是看版面運氣(單則 Toast 在視窗預設角落時,入口鈕的提示剛好在它上緣之上 12px,不重疊)。
  * A 的提示用鍵盤聚焦打開:Toast 依 toast.spec.md「落點」甲不避讓,疊在入口鈕上(入口鈕的盒子 90% 在 Toast 底下),指標點不到;
@@ -375,6 +383,9 @@ requireFreshStorybookBuild(root, [
   // E:並存 modal 的本體
   'packages/design-system/src/components/FileViewer/file-viewer.tsx',
   'packages/design-system/src/components/FileViewer/file-viewer.stories.tsx',
+  // C3:遮罩標記與 body 保持可點的那條樣式
+  'packages/design-system/src/lib/overlay-modal-mask.ts',
+  'packages/design-system/src/styles/base.css',
 ])
 const server = await startA11yStaticServer({ rootDirectory: root, defaultFile: 'iframe.html' })
 const index = JSON.parse(fs.readFileSync(path.join(server.snapshot?.dir ?? root, 'index.json'), 'utf8'))
@@ -396,7 +407,7 @@ const FAB = 'button[aria-label*="開啟智慧代理"]'
  *(cascade 對 important 反轉 layer 順序)—— 注入 `<style>` 改不動它,對照組就會假裝有在量(第一版就是這樣,全綠)。
  */
 const CONTROL_Z = { old: '999999999', low: '44' }
-/** 只在量的那一刻:讓 Toast 與提示吃指標(modal 開著時 body 是 pointer-events:none),不碰 z-index / 位置 */
+/** 只在量 A、B、C1、C2 的那一刻:讓 Toast 與提示吃指標(只量誰畫在上面,不受可不可點影響;可不可點由 C3 量),不碰 z-index / 位置 */
 const HIT_CSS = '[data-sonner-toaster],[data-sonner-toaster] *,[data-radix-popper-content-wrapper],[data-radix-popper-content-wrapper] *{pointer-events:auto!important}'
 /**
  * 每一個等待的天花板(= openStory 每段等待的預設,只讀 lib/launch-browser.mjs 的 STORY_WAIT_CAP_MS 那一份)。成功與否一律由**元素本身**決定(Toast 出現、提示出現、Dialog 卸載、
@@ -487,7 +498,7 @@ const waitTooltip = (label, text) => step(`${label} 等提示「${text}」打開
  * 而 B 從 Toast 出現到 C1 量完要走「Dialog 收起 → 再打開 → 指標移到關閉鈕 → 提示 500ms 延遲 → 平移 → 量 → 再平移 → 量」,
  * 每一段都等版面靜止 —— 本機已經吃掉大半個 4 秒,慢的機器超過就變成「找不到 Toast」(儀器失效 = 閘因為機器慢而紅)。
  * 做法 = sonner 自己的暫停條件:指標在清單上(`onMouseMove → setExpanded(true)`,expanded 時計時器暫停)。只送一個合成的
- * mousemove 給清單,真指標不動(它要留在觸發點上;modal 開著時 body 是 pointer-events:none,真指標本來也移不進清單)。
+ * mousemove 給清單,真指標不動(它要留在觸發點上)。真指標滑過暫停是 C3 自己量的一項,不靠這支。
  * 只有一則 Toast 時 expanded 不改它的位置(最前面那一則位移 0、高度不變)。等的是 sonner 自己的 `data-expanded="true"`
  *(= 計時器已暫停),不是睡;量的時候 hitTest 再用文字找一次 Toast,不在 = 儀器失效。
  */
@@ -731,6 +742,90 @@ await scenario('C2', DEMO, PANEL, async () => {
   if (SELFTEST) await setControl(null)
 })
 
+// ── C3 畫在遮罩上面的就能操作、遮罩底下的不能(2026-12-16,BL-481;elevation.spec.md「疊放順序」「畫在遮罩上面的就能操作」)──────────
+// user 2026-12-16:「那 toast 不是應該要可以正常被點擊嗎？？」—— 改動前 A–C 全綠,因為它們只量誰畫在上面(還注入 HIT_CSS 讓 Toast 吃指標)。
+// 這裡量的是「指標打不打得到」本身,所以**不注入任何樣式**;Toast 用 B 同一則(送出表單 → Toast → 再開一次對話框)。
+// 對照組(--selftest):C3 拿掉遮罩的 data-modal-mask(= 拿掉修正:base.css 不再讓 body 保持可點,Radix 的 pointer-events:none 生效;
+// 判定「按在遮罩上面」也認不出)→ Toast 三項必紅;C3b 遮罩不吃指標(行內 important)→ 遮罩底下那一格必紅(擋外部指標的責任在遮罩)。
+const MASK = '[data-modal-mask]'
+/** 頁面端(序列化傳入):這一點最上面、吃得到指標的元素是誰 —— 'toast' / 'mask' / 'trigger' / 其他的標籤 */
+function whoAt({ x, y, MASK }) {
+  const el = document.elementFromPoint(x, y)
+  if (!el) return 'null'
+  if (el.closest('[data-sonner-toast]')) return 'toast'
+  // 遮罩:帶標記的,或(拿掉標記的對照組)DS 遮罩的外觀 class —— 「打到遮罩」這件事不隨對照組改名
+  if (el.closest(MASK) || el.closest('.fixed.inset-0.bg-overlay')) return 'mask'
+  if (el.closest('button')?.textContent?.trim() === '建立專案') return 'trigger'
+  return `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)}`
+}
+const toastCenter = (label, text) => step(`${label} 量 Toast「${text}」的中心`, async () => {
+  const c = await page.evaluate((text) => {
+    const t = [...document.querySelectorAll('[data-sonner-toast][data-mounted="true"]')].find((el) => (el.textContent ?? '').includes(text))
+    if (!t) return null
+    const r = t.getBoundingClientRect()
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+  }, text)
+  if (!c) throw new Error(`找不到 Toast「${text}」`)
+  return c
+})
+const toastExpanded = (text) => page.evaluate((text) => [...document.querySelectorAll('[data-sonner-toast]')].some((el) => (el.textContent ?? '').includes(text) && el.getAttribute('data-expanded') === 'true'), text)
+async function scenarioC3(name, control) {
+  await scenario(name, DIALOG_FORM, 'button', async () => {
+    const p = `${name}.`
+    await step(`${p}1 點「建立專案」`, () => page.getByRole('button', { name: '建立專案', exact: true }).click({ timeout: WAIT_MS }))
+    await step(`${p}2 等 Dialog 出現`, () => page.waitForSelector('[role="dialog"]', { timeout: WAIT_MS }))
+    await settle(`${p}3`)
+    await step(`${p}4 填專案名稱`, () => page.locator('[role="dialog"] input').first().fill('Q4 設計系統升級', { timeout: WAIT_MS }))
+    await step(`${p}5 點「建立」`, () => page.getByRole('button', { name: '建立', exact: true }).click({ timeout: WAIT_MS }))
+    await waitToast(`${p}6`, '專案已建立')
+    const since = await holdToast(`${p}7`, '專案已建立')
+    await step(`${p}8 等送出後的 Dialog 卸載`, () => page.waitForFunction(() => !document.querySelector('[role="dialog"]'), null, { timeout: WAIT_MS, polling: 'raf' }))
+    const trigger = await boxOf(`${p}9 量觸發鈕「建立專案」`, page.getByRole('button', { name: '建立專案', exact: true }))
+    await step(`${p}10 再點「建立專案」`, () => page.mouse.click(trigger.x + trigger.width / 2, trigger.y + trigger.height / 2))
+    await step(`${p}11 等 Dialog 出現`, () => page.waitForSelector('[role="dialog"]', { timeout: WAIT_MS }))
+    await settle(`${p}12`)
+    if (control) {
+      await step(`${p}13 對照組:${control === 'strip' ? '拿掉遮罩的 data-modal-mask' : '遮罩不吃指標'}`, async () => {
+        const n = await page.evaluate(({ MASK, control }) => {
+          const masks = [...document.querySelectorAll(MASK)]
+          for (const m of masks) control === 'strip' ? m.removeAttribute('data-modal-mask') : m.style.setProperty('pointer-events', 'none', 'important')
+          return masks.length
+        }, { MASK, control })
+        if (n < 1) throw new Error('找不到遮罩 —— 對照組沒套上')
+      })
+      await settle(`${p}14`)
+    }
+    // (1) 遮罩底下的觸發鈕:那一點打到遮罩(指標進不去、沒有 hover)
+    const under = await step(`${p}15 命中測試(觸發鈕那一點)`, () => page.evaluate(whoAt, { x: trigger.x + trigger.width / 2, y: trigger.y + trigger.height / 2, MASK }))
+    rec(under === 'mask', '一般 Dialog 開著時,遮罩底下的觸發鈕「建立專案」那一點打到遮罩(點不到、滑過沒反應)', `打到 ${under}`)
+    // (2) Toast 正中央:打到 Toast 本身
+    const c = await toastCenter(`${p}16`, '專案已建立')
+    const atToast = await step(`${p}17 命中測試(Toast 正中央)`, () => page.evaluate(whoAt, { x: c.x, y: c.y, MASK }))
+    rec(atToast === 'toast', '一般 Dialog 開著時,Toast 正中央打到 Toast 本身(畫在遮罩上面就吃得到指標)', `打到 ${atToast}`)
+    // (3) 真指標滑過暫停:先放開 holdToast 的合成暫停(React 的 onMouseLeave 由 mouseout 合成),再把真指標移上去
+    await step(`${p}18 放開合成的暫停`, async () => {
+      await page.evaluate(() => document.querySelectorAll('[data-sonner-toaster]').forEach((ol) => ol.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, cancelable: true, view: window, relatedTarget: document.body }))))
+      await page.waitForFunction(() => ![...document.querySelectorAll('[data-sonner-toast]')].some((el) => el.getAttribute('data-expanded') === 'true'), null, { timeout: WAIT_MS, polling: 'raf' })
+    })
+    await step(`${p}19 真指標移到 Toast 上`, () => page.mouse.move(c.x, c.y, { steps: 4 }))
+    await settle(`${p}20`)
+    const held = await toastExpanded('專案已建立')
+    rec(held, '一般 Dialog 開著時,真指標滑過 Toast 就暫停倒數(sonner 的 data-expanded = true)', held ? '' : 'data-expanded 不是 true —— 指標沒進到 Toast')
+    // (4) 真的點 Toast:點擊落在 Toast 上,而且不算點外面、對話框還開著
+    await step(`${p}21 記下點擊落在哪`, () => page.evaluate(() => {
+      window.__c3Click = null
+      document.addEventListener('click', (e) => { window.__c3Click = e.target instanceof Element && e.target.closest('[data-sonner-toast]') ? 'toast' : String(e.target?.nodeName) }, { capture: true, once: true })
+    }))
+    await step(`${p}22 點 Toast`, () => page.mouse.click(c.x, c.y))
+    await settle(`${p}23`)
+    const after = await page.evaluate(() => ({ click: window.__c3Click, dialogs: document.querySelectorAll('[role="dialog"][data-state="open"]').length }))
+    rec(after.click === 'toast' && after.dialogs === 1, '一般 Dialog 開著時點 Toast:點擊落在 Toast 上、對話框還開著(按在畫在遮罩上面的東西不算點外面)', `點擊落在 ${after.click ?? '(沒有 click)'};開著的對話框 ${after.dialogs} 個`)
+    reportHeld('專案已建立', since)
+  })
+}
+await scenarioC3('C3', SELFTEST ? 'strip' : null)
+if (SELFTEST) await scenarioC3('C3b', 'maskNone')
+
 // ── D 用變數疊放的頭像 / Tag:所在那一列自成疊放脈絡(表第 1 列「由那一列圈住」)─────────────────────────────
 // 值 = 項目數 − 索引、聚焦時 = 項目數 + 1,沒有上限;只要那一列(最近的有盒子的祖先;OverflowTagList 的列表本身是 display:contents)
 // 自成疊放脈絡,這些值就只在列裡比。量的是「那一列是否自成疊放脈絡」這個性質本身(computed style),不是「有沒有寫 isolate 這個字」。
@@ -862,17 +957,17 @@ function finish() {
   if (SELFTEST) {
     // S-ctl 每一條都是「必須紅才算綠」的斷言 → 不得有任何一條紅;S 本身(現況)也必須綠
     const staticOk = !redBy['S-ctl'] && !redBy.S
-    const MUST = STATIC_ONLY ? [] : ['A', 'B', 'C1', 'C2', ...D_STORIES.map(([n]) => n), ...E_STORIES.map(([n]) => n)]
+    const MUST = STATIC_ONLY ? [] : ['A', 'B', 'C1', 'C2', 'C3', 'C3b', ...D_STORIES.map(([n]) => n), ...E_STORIES.map(([n]) => n)]
     const caught = MUST.filter((s) => (redBy[s] ?? 0) > 0)
     const ok = staticOk && caught.length === MUST.length && instrumentFails.length === 0
     console.log(ok
-      ? `✓ selftest:靜態對照組各自紅在該紅的檢查${MUST.length ? `、Toast 釘回 999999999 時 A / B 紅、壓到 44 時 C1 / C2 紅、拿掉列的 isolation 時 D1–D5 紅、本體 z 互換時 E1–E3 紅` : ''} —— 量具有效`
+      ? `✓ selftest:靜態對照組各自紅在該紅的檢查${MUST.length ? `、Toast 釘回 999999999 時 A / B 紅、壓到 44 時 C1 / C2 紅、拿掉遮罩標記時 C3 紅、遮罩不吃指標時 C3b 紅、拿掉列的 isolation 時 D1–D5 紅、本體 z 互換時 E1–E3 紅` : ''} —— 量具有效`
       : `✗ selftest:對照組沒被抓到(靜態 ${staticOk ? '有效' : '無效'};紅的情境 ${caught.join(' / ') || '無'},該紅 ${MUST.join(' / ') || '—'})`)
     process.exit(ok ? 0 : 1)
   }
   const red = failed > 0 || instrumentFails.length > 0
   console.log(red
     ? `✗ layer-order ${failed} 條失敗、${instrumentFails.length} 個情境沒量到`
-    : `✅ layer-order PASS(全 DS z 值都在層級表上、表不過期且順序成立${STATIC_ONLY ? '' : ';提示蓋在 Toast 上、Toast 蓋在 Dialog 與 AI agent 浮層上、用變數疊放的頭像 / Tag 都被那一列圈住、並存 modal 本體 z-40'})`)
+    : `✅ layer-order PASS(全 DS z 值都在層級表上、表不過期且順序成立${STATIC_ONLY ? '' : ';提示蓋在 Toast 上、Toast 蓋在 Dialog 與 AI agent 浮層上、modal 開著時畫在遮罩上面的 Toast 可點可滑過而遮罩底下點不到、用變數疊放的頭像 / Tag 都被那一列圈住、並存 modal 本體 z-40'})`)
   process.exit(red ? 1 : 0)
 }

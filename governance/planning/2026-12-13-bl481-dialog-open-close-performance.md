@@ -324,7 +324,7 @@ cd /private/tmp/claude-501/ds163-work/dialog-perf && node micro.mjs 2000 && node
 
 - **H8 成立,但不是缺口**:17px 捲軸時,關閉後那一幀多一次整頁 Layout 約 57–60ms,DS 與裸 Radix 相同;開啟不變。微量測(`micro2.mjs`)單獨撤一次各家的捲動鎖:Radix 那套(拿掉繼承變數後)57.7、React Aria 59.1、Fluent 2 65.0、MUI 59.2ms —— 撤鎖時捲軸回來就整頁重排,四家同一級。不改。
 - **H6:處理成本不成立,阻塞那一半沒量到**:document 上確實是 `wheel:passive=false`、`touchmove:passive=false`(CDP `DOMDebugger.getEventListeners`);每次 wheel 的主執行緒處理 DS 中位數 0.18ms(最長 1.6)、裸 Radix 0.13ms、沒掛監聽的對照組 0.24ms。主執行緒每 100ms 忙 80ms 時,trace `EventLatency` 的捲動延遲 DS 59ms、對照組 81ms(各 1 輪、4–5 筆)—— 對照組也一樣慢,headless 分不出「捲動要等主執行緒」,儀器失效,不判。
-- **H2 反向現象沒有重現**:上一輪 regprop 關閉多 29ms,這一輪 regprop 讓關閉樣式總量 102 → 56ms(少一次整頁重算)、開啟只少 4–6ms(跟 body `pointer-events` 那批併在同一次重算)。三家對標都不寫會繼承的變數(React Aria / Fluent 2 只動根元素、MUI 補 padding)。**判定:DS 不在全域登記** `@property --removed-body-scroll-bar-size { inherits: false }` —— react-remove-scroll-bar 把這個變數匯出給使用端讀(`constants.js` 的 `removedBarSizeVariable`,註解寫「might be undefined ! use will fallback!」),使用端若在 body 以下的元素讀它補捲軸寬,登記之後讀不到,Windows 上開對話框時那些元素會跳 17px;DS 無從得知誰在讀,屬於改壞使用端(BL-481 source[2]「同時不改壞任何既有好的東西」)。要拿到這 49ms 只能整個換掉 Radix 遮罩內建的捲動鎖(照三家只動根元素),那會動到捲動鎖本身的行為(滾輪不外溢、捏合縮放、並存時的常駐區),規模超出本包,記在 BL-481。
+- **H2 反向現象沒有重現**:上一輪 regprop 關閉多 29ms,這一輪 regprop 讓關閉樣式總量 102 → 56ms(少一次整頁重算)、開啟只少 4–6ms(跟 body `pointer-events` 那批併在同一次重算)。三家對標都不寫會繼承的變數(React Aria / Fluent 2 只動根元素、MUI 對容器(預設 body)補 padding-right 並設 overflow hidden)。**判定:DS 不在全域登記** `@property --removed-body-scroll-bar-size { inherits: false }` —— react-remove-scroll-bar 把這個變數匯出給使用端讀(`constants.js` 的 `removedBarSizeVariable`,註解寫「might be undefined ! use will fallback!」),使用端若在 body 以下的元素讀它補捲軸寬,登記之後讀不到,Windows 上開對話框時那些元素會跳 17px;DS 無從得知誰在讀,屬於改壞使用端(BL-481 source[2]「同時不改壞任何既有好的東西」)。要拿到這 49ms 只能整個換掉 Radix 遮罩內建的捲動鎖(照三家只動根元素),那會動到捲動鎖本身的行為(滾輪不外溢、捏合縮放、並存時的常駐區),規模超出本包,記在 BL-481。
 - **真瀏覽器(第 3 項)仍是儀器失效**:內建瀏覽器分頁這次同樣是 hidden(rAF 16.7ms、`hasFocus=false`),Event Timing 的畫面呈現 464–1560ms、第二次點擊處理 0.2ms(沒被處理);改開有視窗的 Chromium(`launchBrowser({ headless: false })`)在沙箱裡建不了 ProcessSingleton,起不來。要在 user 看著的視窗量。
 
 ---
@@ -335,7 +335,7 @@ cd /private/tmp/claude-501/ds163-work/dialog-perf && node micro.mjs 2000 && node
 
 ### 做法:不換掉 Radix 的鎖,把變數的平常值宣告在根元素
 
-第三輪記下的做法是「照 React Aria / Fluent 2 / MUI 自己鎖、只動根元素」。動手前逐項查 Radix 遮罩內建的鎖做了什麼(`@radix-ui/react-dialog` 1.3.4 `dist/index.mjs` `DialogOverlayImpl`):
+第三輪記下的做法是「照 React Aria / Fluent 2 / MUI 自己鎖、只動根元素」(MUI 實為容器,預設 body;2026-12-16 規格核對更正)。動手前逐項查 Radix 遮罩內建的鎖做了什麼(`@radix-ui/react-dialog` 1.3.4 `dist/index.mjs` `DialogOverlayImpl`):
 
 1. `RemoveScroll` 的 shards 除了內容,還有 `context.branchNodes` —— 對話框裡打開的 Popover / 選單 / 提示經 `@radix-ui/react-focus-scope` 的 `useFocusScopeBranch` 登記進來,滾輪才捲得動它們(Radix issue #3423)。這份清單在 Dialog 的私有 context,沒有出口。
 2. 遮罩經 `useDismissableLayerSurface` 登記成「點了就關的表面」(`@radix-ui/react-dismissable-layer` 1.2.4:按下外面之後的 click 若落在不是表面的地方,就當成被攔下、不關)。
@@ -363,7 +363,7 @@ cd /private/tmp/claude-501/ds163-work/dialog-perf && node micro.mjs 2000 && node
 
 ### 看得見的不變(`parity.mjs`)
 
-Dialog / Sheet × 捲軸藏起來 / 17px × 5 個狀態(捲到中段還沒開、捲回觸發鈕、開著動畫播完、按 Esc 後退場動畫暫停在 100ms、關掉卸載後)= 20 個狀態,改前與改後:整頁截圖逐像素差 0(pixelmatch threshold 0)、全部 2.2 萬個元素的版面矩形差 0、取樣元素(html、body、對話框整棵、背景前 40 列、所有固定定位元素,442–481 個)全部 computed style 差 0(自訂屬性另列:只有 `--removed-body-scroll-bar-size` 平常從沒宣告變 0px)。body 的 margin-right、data-scroll-locked、捲軸寬三者逐狀態相同。量具對照組:同一頁「背景右移 1px」報像素差 30144、版面矩形差 22016 / 22025(`parity-ctrl.mjs`);另跑一次改前對改前,退場動畫中那一格 17px 捲軸時有 5399 像素差(動畫暫停時刻的截圖本身會抖),其餘 0 —— 改前對改後在那一格是 0。
+Dialog / Sheet × 捲軸藏起來 / 17px × 5 個狀態(捲到中段還沒開、捲回觸發鈕、開著動畫播完、按 Esc 後退場動畫暫停在 100ms、關掉卸載後)= 20 個狀態,改前與改後:視窗截圖逐像素差 0(pixelmatch threshold 0)、全部 2.2 萬個元素的版面矩形差 0、取樣元素(html、body、對話框整棵、背景前 40 列、所有固定定位元素,442–481 個)全部 computed style 差 0(自訂屬性另列:只有 `--removed-body-scroll-bar-size` 平常從沒宣告變 0px)。body 的 margin-right、data-scroll-locked、捲軸寬三者逐狀態相同。量具對照組:同一頁「背景右移 1px」報像素差 30144、版面矩形差 22016 / 22025(`parity-ctrl.mjs`);另跑一次改前對改前,退場動畫中那一格 17px 捲軸時有 5399 像素差(動畫暫停時刻的截圖本身會抖),其餘 0 —— 改前對改後在那一格是 0。
 
 ### INP 的主執行緒那一段(`inp.mjs`)
 
@@ -408,9 +408,9 @@ Dialog / Sheet × 捲軸藏起來 / 17px × 5 個狀態(捲到中段還沒開、
 - 使用者面旁證(`tabprobe.mjs`,Esc 與 Tab 背靠背,CPU 4 倍與 1 倍各 N=3):DS 6/6 落點與「開啟鈕直接 Tab」相同,裸 Radix 6/6 停在對話框裡的輸入框。量測頁開啟鈕後面沒有可聚焦元素(基準 = 離開文件),權威檢查仍是 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` 的 N-esc-tab-modal。
 - 沒量到:改成下一幀 / 第一幀之後才還的變體 —— 建置量測副本時寫入前 hook(`check_substantive_edit_approval_preflight`)擋下對副本 `packages/design-system/src` 路徑的修改,照派工單停下;兩者的 INP 只有推導(寫在上面的決策材料)。
 
-### 關閉 / 開啟那一刻 body `pointer-events` 的整頁重算:原型量過,停下不改(2026-12-16)
+### 關閉 / 開啟那一刻 body `pointer-events` 的整頁重算:改判修錯、已拿掉(2026-12-16)
 
-協調者要求在本包拿掉這份重算,條件是「看得見與可操作的行為完全不變」。**證不出,停下不改**;卡在哪如下。
+**先記停下時的紀錄**(下面六點,當時的判斷原樣保留):協調者要求在本包拿掉這份重算,條件是「看得見與可操作的行為完全不變」。證不出,停下,並把「modal 開著時疊在遮罩上面的東西能不能點」列成待 user 決定的題目。**這一題是誤列**:user 2026-12-16 原話「對話框開著的時候又再出現 toast,那 toast 不是應該算是疊在對話框上面嗎？那 toast 不是應該要可以正常被點擊嗎？？到底你問我這個問題是哪裡有毛病？？？我們ds有漂移還是我有誤會你的意思？？？？」(BL-481 source[3])—— `toast.spec.md`「層級」早寫 Toast 在所有 modal 與浮層之上,畫在最上層卻點不到是程式與規格不一致(漂移),層級閘只量誰畫在上面、沒量能不能點。修正與改前改後見本節末「修正」。
 
 - **DS 關不掉 Radix 的寫法**:`DialogContentModal` 先展開 props、再寫 `disableOutsidePointerEvents: context.open`(`node_modules/@radix-ui/react-dialog/dist/index.mjs:189-193`),DismissableLayer 拿它直接寫 `body.style.pointerEvents`(`node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs:113-127`)。`pointer-events` 會繼承,body 一變整頁每個元素重算。並存(`persistentElements`)走非 modal(同檔 `:224` `disableOutsidePointerEvents: false`),不經這條。
 - **唯一省法**:頁面內容的 `pointer-events` 一直是 auto,外部點擊只靠遮罩擋(MUI 那一型)。原型只寫在量測頁的樣式(不進 DS):遮罩掛著時 body 固定 auto(D1);D1 再加「遮罩 open 期間 Toast 清單 `pointer-events: none`」(D2)。
@@ -421,3 +421,17 @@ Dialog / Sheet × 捲軸藏起來 / 17px × 5 個狀態(捲到中段還沒開、
 - **省下的量**(CPU 1 倍、背景 2000 列、N=5 中位數,整段開 / 關的樣式重算加總):捲軸藏起來 —— 現行開 26138 個元素 / 124.7ms、關 26154 / 119.8ms(裸 Radix 26124 / 112.9、26098 / 115.1),D2 開 117 / 20.0、關 129 / 13.0;17px 捲軸 —— 現行關 52174 / 221.1,D2 關 26157 / 121.9(剩捲動鎖那一份,照第四輪的理由不省)。
 - **世界級**:HTML `<dialog>` 開成 modal 時文件其餘部分一律 inert(<https://html.spec.whatwg.org/multipage/interaction.html#blocked-by-a-modal-dialog>),Radix 用 body 的 `pointer-events` 達到同樣的「外面全部點不到」;React Aria 把外面設成 inert 但留下 `[data-live-announcer], [data-react-aria-top-layer]`(通知)可操作(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/overlays/ariaHideOutside.ts#L95-L100>、`useModalOverlay.ts#L71-L75`);MUI 只靠遮罩、snackbar 層級 1400 在 modal 1300 之上(<https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/styles/zIndex.js#L3-L11>)。所以這是「modal 開著時,疊在遮罩上面的東西能不能點」的 UX 合約,由 user 決定;選 D2 時還要決定使用端高層級元素的合約怎麼寫。
 - 量測程式與原始輸出:`tmp/wip-2026-11-25-backup/notes/b168/comp-perf/round4/esc-focus/`(`pe-proto.mjs`、`patch-pe.cjs`、`pe-probe-p1.json`、`pe-probe-p2.json`、`pe-perf-f1.json`)。
+
+#### 修正(2026-12-16,照上面原型的 D1 做;協調者訊息稱「D2 方向」,指的是同一件事:遮罩擋外部點擊、body 不再被設成點不到)
+
+- **規則**:畫在遮罩上面的就能操作,遮罩底下的不能 —— `packages/design-system/src/tokens/elevation/elevation.spec.md`「疊放順序」,Toast(`toast.spec.md`「層級」)、Dialog(`dialog.spec.md`「A11y 預設」)、點外面關閉(`overlay-surface.spec.md`「A11y 預設」)各指回去。
+- **實作**(`packages/design-system/src/lib/overlay-modal-mask.ts`,Dialog / Sheet / FileViewer 一般 modal 接上):遮罩帶 `data-modal-mask`;`styles/base.css` 的 `body:has(> [data-modal-mask]) { pointer-events: auto !important }` 蓋過 Radix 寫在 body 的行內 `none`(Radix 那行沒有 important);Radix 的「點外面」本來會把點 Toast 當成點外面而關掉對話框,所以 modal 內容的 `onPointerDownOutside` 包一層:按下那一點 `elementsFromPoint` 裡遮罩在目標底下 = 目標畫在遮罩上面,不算點外面(直接量疊放順序,不以「是不是 Toast」代替)。並存(`persistentElements`)不是 modal、沒有遮罩,不經這裡。
+- **限制【AI 推導】**:遮罩傳到 `portalContainer` 舞台時不是 body 的直接子元素,`:has` 不命中,照舊整頁點不到(含 Toast)—— 舞台外既不在遮罩上、也不在遮罩下,沒有規格說它該不該可操作,不擴大。不支援 `:has` 的瀏覽器退回改前的行為。
+- **逐狀態對照**(量測頁同上,改前 = 本包合回點 5e756ae4f 的 DS 原始碼、改後 = 工作樹;Dialog / Sheet / FileViewer × 捲軸藏 / 17px,另加並存;`elementFromPoint` 打到誰 + `:hover`):
+  - 改變(都是本修正要的):modal 開著時 Toast 那一點 遮罩 / 對話框 → Toast 自己,滑過 hover 否 → 是;使用端 `z-[100]` 固定按鈕 遮罩 / 對話框 → 自己;body `pointer-events` none → auto;真指標滑過 Toast 暫停倒數 否 → 是(短 Toast 滑著時還在 否 → 是);點 Toast 的「復原」 沒執行、Dialog 與 FileViewer 被關 → 執行一次、對話框還開著(Sheet 改前點到側板本身、沒關也沒執行)。
+  - 不變:對話框底下的外部按鈕(打到遮罩或 FileViewer 本體、hover 否)、對話框裡的輸入框、對話框裡 Portal 出去的選單項、Esc 先關選單再關對話框、焦點回選單觸發點且 `:focus-visible`、退場動畫中與卸載後;並存模式 38 格改前改後逐格相同。逐格計數(捲軸藏與 17px 兩份結果相同):Dialog 38 格變 10、Sheet 38 格變 9、FileViewer 29 格變 9,變的全是上一點列的那些。
+  - 對照組(改後 + 遮罩不吃指標):Dialog / Sheet 外部按鈕那格 遮罩 → 自己、hover 否 → 是(探針會紅);FileViewer 外部按鈕本來就被本體蓋住,改由退場動畫那格 遮罩 → 自己紅。
+- **重算前後**:同一量測頁、CPU 1 倍、背景 2000 列、N=5 中位數,整段開 / 關的樣式重算觸及元素 / 樣式總量(`pe-d2.mjs perf`)。捲軸藏起來 —— Dialog 開 26134 / 74.5ms → 129 / 16.5ms、關 26150 / 65.8 → 133 / 11.2;Sheet 開 26146 / 96.1 → 125 / 14.6、關 26154 / 89.8 → 129 / 10.0;FileViewer 開 26203 / 95.0 → 188 / 17.1、關 26153 / 93.0 → 130 / 12.2。17px 捲軸 —— 關閉 Dialog 52174 / 171.7 → 26153 / 68.3、Sheet 52174 / 171.4 → 26153 / 89.4、FileViewer 52177 / 166.5 → 26150 / 89.6(剩捲動鎖那一份,照第四輪的理由不省);開啟三者都不變(約 26205 個元素,捲動鎖寫上 17px 那一份)。
+- **閘**:`scripts/gates/browser/layer-order-invariant.mjs` C3(不注入任何樣式:遮罩底下的觸發鈕打到遮罩、Toast 正中央打到 Toast、真指標滑過暫停、真的點 Toast 落在 Toast 上且對話框還開著);`--selftest` C3 拿掉遮罩標記、C3b 遮罩不吃指標,各自必紅。本機沒建 Storybook,閘本身與對照組交 CI 量。
+- **同族另記(不在本包做)**:DropdownMenu / ContextMenu 使用端明寫 `modal` 時仍由 Radix 把 body 設成點不到(DS 預設 `modal=false`);React Aria 對 top layer 另做的「不 aria-hidden 通知」「焦點可進通知」DS 沒做(焦點仍被 FocusScope 留在對話框裡,點 Toast 後焦點彈回對話框)。
+- 量測程式與原始輸出:`tmp/wip-2026-11-25-backup/notes/b168/comp-perf/round4/esc-focus/d2/`。

@@ -47,6 +47,17 @@
     --removed-body-scroll-bar-size: 0px;
   }
 
+  /* modal 開著時擋外部指標的是遮罩本身,不是整頁(2026-12-16,BL-481;規則 `tokens/elevation/elevation.spec.md`「疊放順序」
+     「畫在遮罩上面的就能操作」,實作與世界級出處 `lib/overlay-modal-mask.ts`)。Radix modal 開著時把 body 設成 `pointer-events: none`
+     (行內、沒有 important;DS 傳參數關不掉),這個屬性會繼承:畫在遮罩上面的 Toast 與使用端疊在遮罩上的元素跟著點不到、滑過不暫停倒數,
+     開、關還各讓整頁每個元素重算一次樣式。DS 的 modal 遮罩(Dialog / Sheet / FileViewer,帶 `data-modal-mask`)蓋滿視窗、自己吃指標,
+     直接掛在 body 底下時把 body 固定成 auto:遮罩底下的照舊點不到、沒有 hover,畫在遮罩上面的照常可操作。
+     遮罩傳到別的容器(`portalContainer` 舞台)時不套 —— 遮罩只蓋舞台,舞台外照舊整頁點不到。不支援 `:has()` 的瀏覽器退回 Radix 原本的整頁點不到。
+     閘:`scripts/gates/browser/layer-order-invariant.mjs` C3(--selftest 拿掉遮罩標記必紅)。 */
+  body:has(> [data-modal-mask]) {
+    pointer-events: auto !important;
+  }
+
   /* 整頁預設字級 = text-body(字級 token 與行高跟 typography.css 的 `@utility text-body` 同一份)。
      唯一住處就是這條規則;規格 `tokens/typography/typography.spec.md`「整頁預設字級」。
      沒自己設字級的文字(浮層內文、範例裡沒帶 class 的段落)都從這裡繼承 —— 浮層經 Portal 掛在 body 底下,

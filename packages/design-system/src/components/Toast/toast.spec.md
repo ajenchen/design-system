@@ -204,6 +204,8 @@ Toast 在所有 modal 與浮層(Dialog、Sheet、FileViewer、Popover、Dropdown
 
 層級只管「誰畫在上面」,不動落點:入口鈕在家時 Toast 照上方「落點」疊在入口鈕上(不避讓);入口鈕的提示「問我或推走我」(鍵盤聚焦入口鈕,或指標指到入口鈕露在 Toast 外的那一小塊時打開)與 Toast 重疊時,提示在上、整塊看得到。閘:`scripts/gates/browser/layer-order-invariant.mjs`(A 入口鈕的提示、B Dialog 裡的提示蓋在 Toast 上;C Toast 蓋在一般 Dialog 與 AI agent 浮層上)。
 
+**畫在上面就操作得到**(2026-12-16 修正,BL-481):modal(Dialog、Sheet、FileViewer)開著時 Toast 照常可點(action、右上 ×)、指標滑過暫停倒數,點它不算點外面、不關 modal;遮罩底下的照舊點不到。改動前 Radix 把整頁設成點不到,Toast 畫在最上層卻跟著點不到、點它還穿到遮罩把 modal 關掉 = 程式與本節「Toast 在所有 modal 與浮層之上」的意思不一致。出處 user 2026-12-16 原話「那 toast 不是應該要可以正常被點擊嗎？？」;規則、世界級與 `portalContainer` 舞台的例外 → `../../tokens/elevation/elevation.spec.md`「疊放順序」的「畫在遮罩上面的就能操作」。閘:`scripts/gates/browser/layer-order-invariant.mjs` C3。
+
 ## 寬度（元件級常數）
 
 Toast 使用單一元件級寬度，以維持穩定的訊息行長與頁面遮蔽上限；canonical 數值與 utility 由 `toast.tsx` 擁有，調整時連同對應 story baseline 驗證。
