@@ -10,7 +10,7 @@
   "contractDigest": "sha256:cfd7177287aca3c76ab897f0f0221fea1a21541d0599e4a1ec1a9141729cd15f",
   "files": [
     {
-      "hash": "sha256:155d8180c2b79c4870a1114b7a372b6de16ff6d6945205914dab02c74e4a7778",
+      "hash": "sha256:a82527116a79760e932f2ffd50564643ff9efe8fcb3018925f889e6bc1e3e174",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60056,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:6ba1383dd1e7e4dbeb1aaf10575e446d72eba5c30a996422b3606ef2c79ea7bf",
+      "hash": "sha256:e8e2746f906a259f6780060c6d32423563e545af9662c229f7ff5f91034e0239",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 143844,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:b3dfbc4226309a80b31b04fdb7b1f364f892585666e307e9cbd09f6298663a22",
+  "inputDigest": "sha256:3b95e60502f4ce76aebe9a252344faa1e3f885c17714f8c7f33f9df0ce7c1f38",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -566,7 +566,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:c15211e26fd199803e8e9c1937aa2431dd582d3ca0e401a58fee63fd86abb741",
+  "snapshotDigest": "sha256:c9053153b707aa6deaf0278dcb0486fab04518435fd82971c8ef461c58712b8e",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -702,7 +702,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 228,
-      "hash": "sha256:0eb207d17a4fe19db8bd5c6d877b2cb75316a72bd3b7d1e516618f300acdd3bd",
+      "hash": "sha256:985eed12d02b31b72e0d06e51fc44f5a8aa6bcc7090d12e32af5d8e2d33e2821",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -724,7 +724,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:d3d81fa3cdcd2435fa7ec60638831613b07f7d449694069a724ae10e498c4dd4",
+      "hash": "sha256:62e4dbe90dedf2af840ef42366c25820a9f9d60421d1f7857ab0a6f355c020d2",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1622,12 +1622,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:21cde04e78b36760eccf59460a53f42ff7c362bcd8fb3d7e4a2ae8ef547c8b9a",
+      "hash": "sha256:dbdec04f07b12bf32f9d166b465c8a05278dc0f11aea46c8b5084caba32bd5e0",
       "id": "exact-governance-dependency-bootstrap-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "size": 172762,
+      "size": 173066,
       "type": "file"
     },
     {
@@ -2385,7 +2385,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:b3cac3b67aa115ec819dd60f54f2a385afaddde6321c9ca3f045ad678adb0983",
+      "hash": "sha256:4748aa4f8244cdaf189c865b782de3fd40a7441fff6a0d98a499bb9ef6f17c47",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2448,7 +2448,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:52dd7ea6cef56a26c58b40b2194da8feb3ad91a2b265bcf32cd0d38a0bf24b8f",
+      "hash": "sha256:85b360676d3fe2e427442de74de1e35a958de79fec8425afb17f0abe35d22448",
       "id": "governance-harness-source-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3137,7 +3137,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:084a24ca5c62dcab125153a603877f6ab5c3530943b2c18e4e67a070e665c808",
+      "hash": "sha256:25b5b1ce88722b94146bfe6a04146c883449f522de2e270d4782dc0d5c8c7316",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3270,7 +3270,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 22,
-      "hash": "sha256:f2b8056b074f3975268a077131ccccc3f46444fdab15f3c6702e78f1470cc812",
+      "hash": "sha256:bf6390e26141146276ad3de4d77a0f8e3578a675313f6c419d19694aa00047a5",
       "id": "provider-neutral-memory",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3667,7 +3667,7 @@
         "scripts/generated/"
       ],
       "files": 1000,
-      "hash": "sha256:2d4e3cb7da807913367b5db09e60b73ad73be098eb6e7351113ce7295769ba61",
+      "hash": "sha256:e6853e381c2d6b6374c910cb94c175ecd05ffb493828075e57456aae6f34bca3",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
