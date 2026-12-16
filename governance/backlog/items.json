@@ -24375,7 +24375,7 @@
       "id": "BL-598",
       "oldIds": [],
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "done",
       "valueGate": "①",
       "rootCause": "tag-md-lg-inline-box-taller-than-text-line-grows-line-box",
       "orderReason": "排 0.1.0-beta.168。原列 askUser 甲 / 乙二選一;user 追問後協調者照既有正本裁定(Field 第一排錨點規則,錨高換成文字一行),不必問 user,本版做完",
@@ -24393,7 +24393,12 @@
         "實作:description-list.tsx VALUE_TAG_LINE(只在 horizontal 的 dd);description-list.spec.md「標籤與值的對齊」依據加 Field 第一排錨點規則、做法第 3 點與邊界改寫;閘加不帶圖示 / 同一排兩個 / 多排一組三格與四組對照。截圖:/private/tmp/claude-501/s/813328406226/scratchpad/shots/5-修前-文字行錨.png、5-修後-文字行錨.png。",
         "2026-12-16 規格核對(核對者 a583c31e,範圍 5eb1f4462..d13b68763)必修 2 條未修,user 再次要求停手、收尾整理待辦交接(本 session 協調者登記),留給 12-22 後的 session:(1)CI 會紅 —— audit-gate-meta-test-coverage.mjs --check「新 checker gate 無 meta-test:description-item-first-line-invariant.mjs」,照 scripts/tests/gates/browser/test-row-suffix-first-line-invariant.mjs 配對補並登記 harness-source-inventory.json;(2)內容不實 —— description-list.spec.md:129「多包一層、或 Tag 夾在一段文字裡…被 Tag 撐高」,核對者實量:直接放 dd 0/0、區塊 div 包 0/0、行內 span 包一層 +3px / 中線 1.5px、包兩層同,要改寫成「用行內元素包住才撐高」。另非必修照做:tag.spec.md:204 --tag-height-* 讀者清單補 DescriptionList;不修:閘沒單獨量換行 Tag 的下緣收回(價值閘:非 user 看得到、CI 不紅、user 沒要求)。程式本身照規格做到(核對者判做到:description-list.tsx:113 VALUE_TAG_LINE 一處公式、只認 data-tag-root、無寫死值;既有使用者淨差 0)。",
         "2026-12-16 0.1.0-beta.168 包 1 ci(a3beafe85):整合分支 2b55fa96b DataTable 像素基線閘沒宣告卻有變的 10 則 AppShell(設計規格 overview、展示 primary-sidebar / aside-footer-composer / aside-header-tabs / primary-sidebar-with-tabs / primary-header / four-regions / agent-overlay / menu-overlay / coexisting-dialog-open-overlay),歸因到 dl 包 7b464845f、9bd437d1c 把水平 DescriptionList 的列改 items-start、dd 加 VALUE_TAG_LINE(IssueDetail 兩列值是純文字);本機實量(基準 2f991b84 乾淨建置、候選 41635a43a 乾淨建置)逐則幾何 0 / class 4 / style 0 / 像素 0,登記進 scripts/data/data-table-baseline-declared.json 後 --only=appshell exit 0(登記前 exit 1 指名同 10 則)。全範圍四組六片沒在本機跑,交 PR CI",
-        "2026-12-16 協調者(0.1.0-beta.168,session 4bd070fa)實量 ds168-dl storybook-static(d13b68763 建置)「工單詳情」:avatar-stack 列 52.5px / dd 27.5px(上空 10.5、下空 17),其餘單行列 46px / dd 21px(上下各 10.5;文字 14 / 14);Tag 換兩排上下各 10.5px。根因:MultiPersonDisplay 外層 inline-flex、vertical-align baseline,沒有字的行內盒以盒底坐在文字基線,dd 行框多出下伸部;既有閘只量中線沒量列高。修法與閘交包 dl2(派工訊息同日)。"
+        "2026-12-16 協調者(0.1.0-beta.168,session 4bd070fa)實量 ds168-dl storybook-static(d13b68763 建置)「工單詳情」:avatar-stack 列 52.5px / dd 27.5px(上空 10.5、下空 17),其餘單行列 46px / dd 21px(上下各 10.5;文字 14 / 14);Tag 換兩排上下各 10.5px。根因:MultiPersonDisplay 外層 inline-flex、vertical-align baseline,沒有字的行內盒以盒底坐在文字基線,dd 行框多出下伸部;既有閘只量中線沒量列高。修法與閘交包 dl2(派工訊息同日)。",
+        "2026-12-16 0.1.0-beta.168 包 2 dl2(71694f7f3):必修 A —— DescriptionList 工單詳情「關注者」列(MultiPersonDisplay 頭像疊)比純文字列高 6.5px(divided 關 27.5 / 21、開 52.5 / 46)。M12 三問:根因 = 沒有字的行內盒(inline-flex)放進文字行框時以盒底當基線、坐在字的基線上,行框多出字母下伸那一截;症狀在 dd 的行框;修在元件根(person-display.tsx MultiPersonDisplay 根元素加 align-top,同 link-input.tsx 連結 inline-block 的 align-top 寫法),不改 DescriptionList(dd 底下別的行內內容仍照字的基線)、不改成 block flex(保留行內流與 text-align)。呼叫處盤點:people-picker.tsx 359 / 381 / 409、_board-card.tsx 51、people-picker.stories.tsx 314 的父層都是 flex(vertical-align 不起作用),只有 description-list.stories.tsx 150 在文字行內。第 131 行「本元件不改它的列高」來自 dl 包 AI commit 9bd437d1c,原話裡沒有不改列高,照修。",
+        "2026-12-16 閘 description-item-first-line-invariant.mjs:人員兩格與頭像疊加「列高 = 純文字列」(差 ≤ 0.5px;「Tag 只有一排」的儀器前提只對 Tag 格);--selftest 第五組「值底下直接放的行內盒照基線放」必紅頭像疊、不紅字 / 人員兩格 / 不帶圖示 Tag / 同一排兩個(實跑紅頭像疊與帶圖示 Tag,後者同第三組原理)。第一組必紅格拿掉頭像疊:靠行頂後值那一行的基線與純文字行相同,列打回基線對齊也不歪,改由第五組量。兩面:修前建置(41635a43a)主跑 exit 1 只紅 2 處(divided 開 / 關頭像疊列高各差 6.5px);修後(71694f7f3 建置)主跑 exit 0、--selftest exit 0(五組)、配對測試 exit 0。",
+        "2026-12-16 必修 (1):補 scripts/tests/gates/browser/test-description-item-first-line-invariant.mjs(runGateSelftestMeta),登記 harness-source-inventory.json pairedMeta lane browser-3 與 failure-class-registry.json nightlyTests harness;audit-gate-meta-test-coverage --check exit 0。必修 (2):description-list.spec.md 邊界句照實量改寫 —— 收的只有 Tag 是 dd 直接子項(夾在字裡也算)或 dd 底下直接裝 Tag 的區塊容器;實量(同一頁複製一列改 DOM)直接放 / 夾在字裡 / div 包一層 列高差 0、中線差 0,span 包一層、span 或 div 包兩層 +3px / 1.5px。另照做:tag.spec.md --tag-height-* 讀者清單補 DescriptionList VALUE_TAG_LINE;people-picker.spec.md D 段補頭像疊放進文字行的一句;M5 表與量測段補頭像列高。",
+        "2026-12-16 M10 同族掃描(全部 1278 則 story,41635a43a 建置;探針逐元素消融:沒有字、vertical-align baseline、父層是一般文字流的 inline-flex / inline-block / inline-grid,暫改 align-top 看外層是否變矮 > 0.5px;單則對照先抓到工單詳情頭像疊 6.5px、其他格 0,0 則開不起來):共 12 處 —— (a) MultiPersonDisplay 在 DescriptionList 值 1 處 = 本包修;(b) Avatar 根在 avatar 設計規格 size-matrix / state-behavior 表格格子與 HoverCard 展示 trigger-showcase 3 處(5 / 3.59 / 5px);(c) Rating 根在 rating 設計規格 color-matrix / size-matrix 表格格子 8 處(1.5–3.59px)。(b)(c) 是規格矩陣的展示格子,沒有第一行對齊的規則,登記 BL-609 只記。Checkbox / Switch / CircularProgress / 圖示 0 處。量不到:只看預設 args、1280 寬,沒開過的浮層與其他狀態。",
+        "2026-12-16 畫面不變的證據:表格像素基線閘(基準 41635a43a 建置、候選 71694f7f3 建置、--declared-base af2d56f33):夾具 matrix + edit 115 組全相同(寫法替換套到 76 次);DataTable 範例標準 + 寬鬆 144 則全相同、10 則沒畫出表格(替換套到 38 次);選人範例 23 則都沒有表格、不在這支閘的範圍(閘印 INSTRUMENT-FAIL 一則都沒比到),改用探針比兩份建置:59 則範例(選人 / DescriptionList / 看板 / apps)裡 7 則有頭像疊、10 個根元素,只有工單詳情那一列 dd 27.5 → 21,其餘位置大小完全相同。全範圍四組六片本機沒跑,交 PR CI"
       ],
       "source": [
         {
@@ -24455,9 +24460,16 @@
           "quote": "換成兩行之後該value的上邊距會維持，然後下邊距會等於上邊距，對嗎",
           "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-16T15:38:52.277Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session「ds-168 協調者」;問句;協調者實量:Tag 一排 / 兩排上下各 10.5px、文字 14 / 14,頭像疊下 17px(同上 bug))",
           "goal": false
+        },
+        {
+          "date": "2026-12-16",
+          "quote": "好奇為何按鈕會自動變高但其他不會，因為沒處理的型態就不會住進某個高度裡？",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-16T15:49:32.554Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session「ds-168 協調者」;問句;協調者答:對,只有 Tag(上下收回)與頭像(一行高盒子)有不撐高處理;> 24px 照 item-anatomy.spec.md:601 本來就佔位;DS 內 177 個 DescriptionItem 值裡放按鈕 / 連結 / 開關 0 處(對照組找得到 Tag / 頭像))",
+          "goal": false
         }
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-599",
@@ -24759,17 +24771,90 @@
         "component": "quality-design"
       },
       "title": "卡片標頭用 item anatomy 排(大圖示 + 名字 + 說明 + 列尾按鈕)時,列尾按鈕佔滿兩行高度,說明行被截成一個字母(「W...」「I...」)、名字被截成「Messa...」:user 截圖的 App store 卡片",
-      "suggestion": "(1)查截圖頁面出處(DS 範例或下游 app-examples)與它用的 DS 元件;(2)判斷 DS row-suffix.spec.md「這樣東西放哪」對卡片標頭的整列操作是否該建議放「第一行行尾」讓說明行用滿寬度,或補「說明行最小可讀寬度」;依 M8 跨類別外推(列表 → 卡片標頭)重新 benchmark;(3)若要改 DS 規則 = product-ui-ux-decision,附前後對照圖給 user;只是下游用法問題就走 consumer-feedback-triage 回覆組法。",
+      "suggestion": "(1)先修 check_substantive_edit_approval_preflight 把唯讀下載當成改 DS 產品碼的誤擋(改判交付物:只有實際寫入 repo 內 packages/design-system/src 的工具呼叫才算,API 路徑字串、寫到 $TMPDIR 的不算;兩面對照組:本筆唯讀下載放行、真改 packages/design-system/src/**/*.tsx 仍擋),再讀 workspace apps/app-store/src/AppCard.tsx確認卡片標頭用了哪些 DS 元件、量說明行實際寬度;(2)題目:大前綴 + 說明、單獨一列當區塊標頭(卡片、留言)、右邊只有操作時,判斷表建議的位置要不要從「列尾,對兩行中間」改成「第一行行尾」(說明行用滿寬度);若改,有字的主要按鈕(Open、Pin)縮 xs 或改純圖示。依 M8 跨類別外推重新 benchmark,附前後對照圖,交 user 拍板(product-ui-ux-decision);(3)範圍名稱避開既有「card header 模式」(那是依大小的分類,見改名新項);(4)DS 定案後通知 TT 照新建議改 App Store。",
       "source": [
         {
           "date": "2026-12-16",
           "quote": "圖一，我們之前定義的 item anatomy 的列尾垂直置中於item在 item list 裡面看起來很合理，但是當他放在卡片作為 header的時候如畫面中所示，你認為是否違背世界級的設計",
           "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-16T15:34:58.928Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session「ds-168 協調者」;附 App store 卡片截圖;協調者答:垂直置中不違背世界級,截字是另一個問題)",
           "goal": false
+        },
+        {
+          "date": "2026-12-16",
+          "quote": "如果圖一的按鈕是xs,按照我們ds的規則，是可以直接對齊第一行的嗎？",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-16T15:49:32.554Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session「ds-168 協調者」;問句;協調者答:不行,大前綴 + 說明的列尾對兩行中間,不看列尾大小(row-suffix.spec.md:34-35、49))",
+          "goal": false
+        },
+        {
+          "date": "2026-12-16",
+          "quote": "為何要有上下比較的東西？脈絡是什麼？",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-16T15:57:32.768Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session「ds-168 協調者」;問句;協調者答:限制是同一列右邊不出現兩種高度(row-suffix.spec.md:40-42),比較的東西是造成衝突的一方;12-09 原話答「合法」(row-suffix.spec.md:106)但判斷表只在有比較的東西時建議第一行行尾)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-16",
+          "quote": "這樣會跟mui類似？\n且是否更精確的說法是 'item 若作為區塊（卡片, comment...）的標頭是否允許xs按鈕放在第一行行尾？'？",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-16T16:08:00.078Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session「ds-168 協調者」;問句;協調者答:位置像 MUI,但 MUI 的按鈕是並排一格、第二行仍被佔寬;問法要改成「建議」與「≤ 24px 的東西」)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-16",
+          "quote": "然後我們目前討論的區塊標頭的發生地在 tt session 處理的 workspace 的 App Store 裡面的卡片",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-16T16:13:23.071Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session「ds-168 協調者」;出處說明)",
+          "goal": false
         }
       ],
       "evidence": [
-        "2026-12-16 協調者一手原始碼比對(子代理 WebFetch raw.githubusercontent.com):MUI CardHeader action alignSelf flex-start + marginTop -4(CardHeader.js L56–57,列表 ListItemSecondaryAction 置中 L32–33)= 卡片標頭貼頂;Fluent UI v9 CardHeader action gridRowStart span 2 + alignItems center(useCardHeaderStyles.styles.ts L28 / L63 / L78)= 整塊置中;Ant Design Card 標頭只一行標題,Card.Meta 的操作放底部 actions;Material 3 ListItem 一到兩行置中、三行以上貼頂(ListItem.kt L1220–1224)。結論:垂直對齊無多數,DS 現行(列尾對前綴線,row-suffix.spec.md「列尾對哪裡」)同 Fluent 與 M3,不改;截圖可見的問題是說明行被列尾擠到只剩一個字母。"
+        "2026-12-16 協調者一手原始碼比對(子代理 WebFetch raw.githubusercontent.com):MUI CardHeader action alignSelf flex-start + marginTop -4(CardHeader.js L56–57,列表 ListItemSecondaryAction 置中 L32–33)= 卡片標頭貼頂;Fluent UI v9 CardHeader action gridRowStart span 2 + alignItems center(useCardHeaderStyles.styles.ts L28 / L63 / L78)= 整塊置中;Ant Design Card 標頭只一行標題,Card.Meta 的操作放底部 actions;Material 3 ListItem 一到兩行置中、三行以上貼頂(ListItem.kt L1220–1224)。結論:垂直對齊無多數,DS 現行(列尾對前綴線,row-suffix.spec.md「列尾對哪裡」)同 Fluent 與 M3,不改;截圖可見的問題是說明行被列尾擠到只剩一個字母。",
+        "2026-12-16 協調者:出處 = 下游 workspace(TT session 負責)的 App Store 卡片;GitHub code search repo:ajenchen/workspace \"Includes a bot\" 命中 4 檔,含 apps/app-store/src/AppCard.tsx。協調者讀檔內容時被 check_substantive_edit_approval_preflight 擋下(唯讀 GET 被當成改 DS 產品碼),照規定停下不換路,寫法尚未讀到。",
+        "2026-12-16 協調者收斂問法(依 user 16:08 問句):要問的是判斷表的「建議」不是「允許」(12-09 已答合法,row-suffix.spec.md:106);量的是畫出來的高度 ≤ 24px 不看元件(row-suffix.spec.md:37);有字的 Open / Pin 是 28px,行尾放不進(button.spec.md:126 有字的小按鈕建議 sm)。結構對照:MUI CardHeader 的 action 是與文字欄並排的一格(alignSelf flex-start,CardHeader.js L56–57),第二行不會伸到按鈕下方;本 DS 第一行行尾在名字那一行裡,第二行可用滿寬度。",
+        "2026-12-16 協調者(session 4bd070fa)Bash 一筆:rg 列 DS 引用 + node gh.mjs GET /repos/ajenchen/workspace/contents/apps/app-store/src/AppCard.tsx 寫進 $TMPDIR/b168/AppCard.tsx;PreToolUse hook 8 回 BLOCKER「Pre-action gate(check_substantive_edit_approval_preflight)目標 /repos/ajenchen/workspace/contents/apps/app-store/src/AppCard.tsx;範圍 packages/design-system/src production code;domain=unknown, reason=UNKNOWN_POTENTIAL_UI_UX_DECISION」,整筆沒執行(同一筆裡的 rg 也沒跑,另跑一次才拿到)。照規定停下、不換路。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-608",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "card-header-mode-named-by-usage-defined-by-size",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-16 指出;BL-607 決策頁要用「區塊標頭」這個詞,先把既有詞改準才不會撞名)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "title": "item-anatomy「Card header 大 prefix 對齊」名稱照用途取(card header)、定義卻是看大小(前綴遠大於文字塊),「遠大於」也量不到:已有兩處照名字誤讀成「卡片的標頭」—— HoverCard 範例 40px 圖示配兩行字照它排(hover-card.stories.tsx:220,40px 與兩行字約 41px 接近等高,照定義該走 24px 閾值)、overlay-chrome-sizing.spec.md:77「卡片內容自己的標頭照 card header」",
+      "suggestion": "改成「條件 + 行為」的名稱(候選:「前綴比兩行字高:字對前綴置中」,過 naming-conventions.md 三重 test),「遠大於」改成量得到的條件(前綴高 > 名字一行 + 間距 + 說明一行);同步 item-anatomy.spec.md:15 / :312-336、ProfileCard / FileItem 註解、hover-card.stories.tsx:220-222、overlay-chrome-sizing.spec.md:77;HoverCard 範例照新條件判一次。預期畫面 0 差,像素基線量;有任何看得到的變化就停下回報(product-ui-ux-decision)。",
+      "source": [
+        {
+          "date": "2026-12-16",
+          "quote": "「card header 模式」反而是這個詞用得感覺不夠精確吧",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-16T16:13:23.071Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session「ds-168 協調者」;回應協調者指出既有「card header 模式」是依大小的分類)",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-16 協調者 rg -uu -i \"card[ -]header\" packages/design-system/src + ds-canonical:7 處;定義在 item-anatomy.spec.md:312-336(「當 prefix 遠大於 text block 時(如 64px profile avatar 搭配 1-2 行文字),改用 card header 模式」,適用 ProfileCard / FileItem rich);照名字誤讀 2 處:hover-card.stories.tsx:220(「40px 圖示方塊 > 24px 閾值 → item-anatomy「Card header 大 prefix 對齊」」)、overlay-chrome-sizing.spec.md:77(「卡片內容自己的標頭照 … card header」)。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-609",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "textless-inline-primitive-sits-on-text-baseline",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:DS 內只出現在規格矩陣的表格格子與一則展示的觸發點,沒有第一行對齊規則管它,不是 user 看得到的對齊錯、CI 不紅、user 沒要求;dl2 包 M10 同族掃描發現)",
+      "title": "Avatar、Rating 的根是沒有字的行內盒(inline-flex):直接放進一段文字的行框裡(例:水平 DescriptionList 的值、一般段落)時以盒底坐在字的基線上,那一行多出字母下伸那一截(實量 Avatar 3.59–5px、Rating 1.5–3.59px)",
+      "suggestion": "(1) 先確認兩者的規格有沒有「直接放進文字行」的用法:Avatar 在列裡用 ItemAvatar / ItemPrefix;Rating 規格「元件只有內容高,列高交給所在的列」只寫了 Field 與 flex 列;(2) 要支援就照 MultiPersonDisplay 的 align-top(person-display.tsx),或等 BL-599 一行高格子收成一份後改用它;比一行高的(Avatar 24、Rating md 24)放進 21px 的行要置中溢出、不撐高(description-list.spec.md「標籤與值的對齊」);(3) 會改規格矩陣表格格子的畫面(變矮),要宣告;掃描探針做法見 BL-598 evidence",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "evidence": [
+        "2026-12-16 dl2 包 M10 掃描(1278 則 story,41635a43a 建置,逐元素改 align-top 消融):avatar 設計規格 size-matrix 5px、state-behavior 3.59px、HoverCard 展示 trigger-showcase 5px;rating 設計規格 color-matrix 3.59px ×5、size-matrix 1.5 / 2 / 3.59px。父層都是表格格子或一般 div"
       ],
       "verifiedAt": "2f991b841"
     }
@@ -25391,6 +25476,13 @@
       "at": "2026-12-16T14:45:01.791Z",
       "quote": "我是現在要給100%的帳號看的不是要給12/22的session",
       "reason": "澄清交接貼文的讀者(現在額度滿的新帳號),上一個協調者據此改寫交接貼文;不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-16T16:21:02.105Z",
+      "quote": "所以有什麼要我決策的？",
+      "reason": "問句(現況);協調者查待辦正本後答:目前沒有,之後 BL-507、BL-607 與發版同意三件",
       "goal": false
     }
   ]
