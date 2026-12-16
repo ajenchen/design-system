@@ -135,7 +135,8 @@ benchmark:
 
 ### Vertical orientation
 
-- **label → value**(同 item 內):`--item-gap-label-desc-reading` token(2px)——極小間距,視覺上 label 與 value 緊密配對。2px 量到值第一行畫出來的東西的頂:字是行框的頂,頭像 / Tag 是它自己的盒頂
+- **label → value**(同 item 內):`--item-gap-label-desc-reading` token(2px)——極小間距,視覺上 label 與 value 緊密配對
+  - 2px 量到值第一行畫出來的東西的頂:字是行框的頂,頭像 / Tag 是它自己的盒頂。
 - **值以比一行高的頭像開頭**:`PersonDisplay` / `MultiPersonDisplay` 把頭像包在一行高的格子裡(`ItemPrefix`),md / lg 頭像 24px 比一行字(21px)高,在格子裡上下各溢出 1.5px(`../../patterns/element-anatomy/element-anatomy.spec.md`「第一行中線」)。上面那一截不得吃掉標籤 → 值的 2px:值的第一個子項以這種格子開頭時,那一項往下推上溢出量 (24px − 1lh)/2(`description-list.tsx` `VALUE_PREFIX_TOP`)—— 頭像頂到標籤行框仍是 2px,值那一行仍是一行字高、不撐高,下面那一截落在 item 之間的間距裡。
   - Tag(一個或一組)、直接放進 dd 的頭像是行框裡的行內盒,本來就把那一行撐到自己的高、頂在 2px,不另外處理(vertical 不套 `VALUE_TAG_LINE`)。
   - 只認值的第一個子項,而且它的第一個子項就是一行高格子、格子裡是 24px 頭像;sm 頭像 20px 比一行矮、不溢出。外面再包一層的照一般排法(頭像頂離標籤行框只剩 0.5px)。

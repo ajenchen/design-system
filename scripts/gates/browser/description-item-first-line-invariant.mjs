@@ -4,9 +4,9 @@
  * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「值以頭像 / Tag 開頭時,頭像 / Tag 置中在值的第一行,不把標籤往下拉,也不撐高那一行」 sha:287ac319436b
  * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「第一排中線落在那一行的中線上、其後往下長;只有一排時結果就是置中、列高等於純文字列」 sha:287ac319436b
  * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「換行的一組 Tag 排距與 4px 差 ≤ 0.5px,最後一排下緣不超過自己這一列的下緣」 sha:287ac319436b
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「2px 量到值第一行畫出來的東西的頂:字是行框的頂,頭像 / Tag 是它自己的盒頂」 sha:b09dfd554e7f
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「頭像頂到標籤行框仍是 2px,值那一行仍是一行字高、不撐高」 sha:b09dfd554e7f
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「標籤行框底到值第一行的頂與 2px 差 ≤ 0.5px;值以頭像開頭的格,值的高與一行字差 ≤ 0.5px」 sha:b09dfd554e7f
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「2px 量到值第一行畫出來的東西的頂:字是行框的頂,頭像 / Tag 是它自己的盒頂」 sha:b4c3998b6852
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「頭像頂到標籤行框仍是 2px,值那一行仍是一行字高、不撐高」 sha:b4c3998b6852
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「標籤行框底到值第一行的頂與 2px 差 ≤ 0.5px;值以頭像開頭的格,值的高與一行字差 ≤ 0.5px」 sha:b4c3998b6852
  * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 把「第一行中線」原則收成 element-anatomy.spec.md「第一行中線」一份正本,本段只多一句指向正本與本元件的錨線值;本檔宣告實作的句子一字未改,判定不用改;另把做法第 2 點「以盒底坐在字的基線上」改成「頭像的底坐在字的基線上」並寫出 6.5 = 字母下伸 5 + 頭像溢出格子 1.5(dl2 規格核對非必修①),量的性質與門檻不變
  * @gate-contract
  *   保證: DescriptionList horizontal 的每一列,標籤第一行的字與值第一行的字在同一條基線上(差 ≤ 0.5px);值以頭像開頭時,
@@ -14,7 +14,7 @@
  *         列高 = 純文字列(差 ≤ 0.5px);
  *         換成多排的一組 Tag 排距 = 4px(差 ≤ 0.5px)、最後一排下緣不超過這一列的底線(divided 開)或下一列的頂(divided 關)。
  *         量展示頁「工單詳情」九格,divided 開與關各一次。
- *         直式(BL-610):展示頁「費用申請單」六格(人員、多人頭像疊、帶圖示 / 不帶圖示 Tag、純文字、兩行描述),標籤行框底到值第一行的頂
+ *         直式(0.1.0-beta.168 起):展示頁「費用申請單」六格(人員、多人頭像疊、帶圖示 / 不帶圖示 Tag、純文字、兩行描述),標籤行框底到值第一行的頂
  *         (字 = 行框頂、頭像 / Tag = 盒頂)與 2px 差 ≤ 0.5px;值以頭像開頭的兩格,值的高與一行字差 ≤ 0.5px(不撐高)。
  *   紅: 任一格超過上面的差 → 指名哪一面(divided 開 / 關)、哪一格、量了什麼、差幾 px,exit 1。--selftest 跑五組對照:
  *       ① 列打回修前 `items-baseline` → 人員兩格必紅(修前實測約 6.5px,下游回報「約 6px」),字的兩格必不紅
@@ -47,7 +47,7 @@
  *
  * 中文字型:量字的基線與行高,前提是中文由真的中文字型畫(scripts/lib/cjk-font-probe.mjs probeCjkFont);前提不成立 = 儀器失效。
  *
- * 直式那一面的由來(2026-12-17,0.1.0-beta.168 BL-610):user 拿 workspace 簽核畫面問直式頭像與標籤的距離;2026-05-17 起 PersonDisplay 把頭像
+ * 直式那一面的由來(2026-12-17,0.1.0-beta.168):user 拿 workspace 簽核畫面問直式頭像與標籤的距離;2026-05-17 起 PersonDisplay 把頭像
  * 包進一行高格子(上下各溢出 1.5px),上溢出吃掉標籤 → 值的 2px、只剩 0.5px(之前 2px)。修在 dd(description-list.tsx VALUE_PREFIX_TOP 往下推上溢出量)。
  *
  * 用法:node scripts/gates/browser/description-item-first-line-invariant.mjs [--static=<dir>] [--selftest]
