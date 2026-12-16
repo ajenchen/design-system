@@ -1,12 +1,16 @@
 // scripts/lib/registry-install-verification.mjs — 共用安裝驗證(scripts/verify-registry-install.mjs)的純判定與隔離指令組裝
 //
-// 0.1.0-beta.164(BL-514 第 1、2 點 + BL-516 第 7–9 點)。執行面在 scripts/verify-registry-install.mjs(檔頭有契約、模式、隔離做法與極限);
+// 0.1.0-beta.164(BL-514 第 1、2 點 + BL-516 第 7–9 點);0.1.0-beta.166 縮成兩種形狀、每種形狀只驗它該驗的(BL-541、BL-525)。
+// 執行面在 scripts/lib/registry-install-runner.mjs(入口 scripts/verify-registry-install.mjs;檔頭有契約、模式、隔離做法與極限);
 // 這裡只放「不連網、不碰系統就能判」的部分,讓 scripts/tests/lib/test-registry-install-verification.mjs 逐格兩面對照:
 //   · 參數(parseVerifyArgs)與候選套件的角色(planCandidates:誰 init、誰更新、上一版從哪來)
 //   · 模式表(INSTALL_MODES)與每個模式的對照組
-//   · 從**被測的那個 repo 自己**的 CI workflow 讀出步驟(pickCiWorkflow → readCiWorkflowSteps)、對到本回合要跑的指令(planCiSteps)
+//   · 從**被測的那個 repo 自己**的 CI workflow 讀出步驟(pickCiWorkflow → readCiWorkflowSteps)、對到本回合要跑的指令(planCiSteps,
+//     依模式的 ciScope 決定哪幾步在這一格跑)
+//   · governance:check 那一步要不要重跑(governanceCheckAlreadyVerified:setup:all 已用同一支 checker 驗過、之後工作樹沒變 → 不重跑)
 //   · 鎖檔每一筆 resolved 與鏡像請求紀錄逐筆比(lockDownloadReport,不抽樣;實際下載網址照 npm replace-registry-host 換算 = registryDownloadPath)
 //   · 候選套件在建出的 repo 裡怎麼判(candidateLockRole:鎖檔裡 / 產品 init 只複製檔案、建出的 repo 不依賴它 / 漏了)
+//   · 前進:候選自帶的升級程式升到模擬的下一版(advanceRuns / simulatedNextVersion / simulateNextManifests / advanceProblems)
 //   · 網路命名空間的建立 / 拆除 / 在裡面以原使用者身分執行的指令(isolationPlan 等),與隔離對照組探針的判定(judgeIsolationProbes)
 // 出貨給產品 repo(與 verify-registry-install.mjs 同批受管);只 import 也出貨給產品的模組。
 
@@ -35,39 +39,51 @@ const ALL_ENDPOINTS = Object.freeze({ keys: true, attestations: true, advisories
 const NO_AUDIT_ENDPOINTS = Object.freeze({ keys: false, attestations: false, advisories: false })
 
 /**
- * 四個模式(協調者 2026-12-14:四格,每格全新 + 升級;TT 確認三種形狀 —— 防火牆放行 / 公司代理 / 公司鏡像 —— 都是真的):
- *   鏡像形狀(scheme / 要不要登入 / 每一回合轉送哪些稽核端點)× 消費端網路(一般 / 命名空間隔離)× 設定檔(registry、closedNetwork)× 出口(egress)。
- * index = 命名空間用的子網(10.231.<index>.0/30)與憑證 SAN 的那一格,同一台機器上各模式不撞。
+ * 兩個模式(0.1.0-beta.166,BL-541;repo 擁有者 2026-12-15 原話,TT 轉述:「我只需要測試一般沒有限制的環境，以及只能透過終端機 registry http
+ * 網址安裝 npm package且此外完全沒有外網可連的環境 / 就這兩個環境，ds也只需要確保這兩個環境即可」)。0.1.0-beta.164 的 https-auth(要登入的 https
+ * 鏡像)由 https-open 取代;official-direct / official-proxy(只准連官方的兩種斷網形狀)退場。
+ *   鏡像形狀(scheme / 要不要登入 / 每一回合轉送哪些稽核端點)× 消費端網路(一般 / 命名空間隔離)× 設定檔(registry、closedNetwork)。
+ * index = 命名空間用的子網(10.231.<index>.0/30)那一格,同一台機器上各模式不撞(https-open 的 (offline) 對照組也用自己的那一格)。
  * endpoints.<回合> = 鏡像在那一回合轉送哪些稽核端點:http-closed 的全新那一輪是「鏡像只有套件」(0.1.0-beta.163 封閉網路那一輪),
- *   升級那一輪是「公司鏡像照轉送公鑰與弱點端點、只連得到 npm」(BL-516 只開 npm 那一輪)—— 網路條件相同(協調者:同一個網路條件併成一格),
- *   鏡像能力各一種,兩種都留著驗。
+ *   升級那一輪是「公司鏡像照轉送公鑰與弱點端點、只連得到 npm」(BL-516 只開 npm 那一輪)—— 網路條件相同,鏡像能力各一種,兩種都留著驗。
+ * ciScope = 這一格跑被測 repo 自己 CI 的哪幾步(BL-525 第 3 點:每種形狀只驗安裝 / 升級,建置類只在完全斷網那一格跑一次,a11y 在下載得到
+ *   瀏覽器的那一格跑):'install-a11y' = 安裝 + governance:check + a11y(與 a11y 要量的 build);'all' = 全部(a11y 除外,見 planCiSteps)。
+ * published = --published(發布後對真的 registry.npmjs.org)跑這一格。
+ * advance = 發布前的全新回合最後跑「前進」:用候選建出的專案、候選自帶的升級程式升到模擬的下一版(advanceRuns;BL-525 suggestion 1 括號)。
+ *   升級程式的行為與網路形狀無關,只在一般網路那一格跑一次;模擬版只有發布前的鏡像送得出來,發布後不跑。
  * controls.<回合> = 該回合必跑的對照組代號(定義在 registry-install-runner.mjs 檔頭「對照組」)。
  */
 export const INSTALL_MODES = Object.freeze([
   Object.freeze({
-    id: 'https-auth', index: 1, label: 'https 鏡像、要登入、一般網路(audit:a11y 照跑必過)', scheme: 'https', auth: true, closedNetwork: false,
-    isolation: 'none', registry: 'mirror', egress: 'none', endpoints: Object.freeze({ fresh: ALL_ENDPOINTS, upgrade: ALL_ENDPOINTS }),
-    controls: Object.freeze({ fresh: Object.freeze(['anonymous-401', 'h1', 'h2', 'h3', 'c', 'a', 'd']), upgrade: Object.freeze(['g']) }),
+    id: 'https-open', index: 1, label: `一般網路、https、不登入(發布前:本機 https 鏡像供應候選、其餘轉送官方;發布後:真的 ${CANONICAL_NPM_REGISTRY});audit:a11y 照跑必過`,
+    scheme: 'https', auth: false, closedNetwork: false, isolation: 'none', ciScope: 'install-a11y', published: true, advance: true,
+    endpoints: Object.freeze({ fresh: ALL_ENDPOINTS, upgrade: ALL_ENDPOINTS }),
+    controls: Object.freeze({ fresh: Object.freeze(['offline', 'c', 'a', 'd']), upgrade: Object.freeze(['g']), published: Object.freeze(['offline', 'c', 'a', 'e']) }),
   }),
   Object.freeze({
     id: 'http-closed', index: 2, label: '明文 http 鏡像、要登入、真斷網(只連得到鏡像)、宣告 closedNetwork', scheme: 'http', auth: true, closedNetwork: true,
-    isolation: 'namespace', registry: 'mirror', egress: 'none', endpoints: Object.freeze({ fresh: NO_AUDIT_ENDPOINTS, upgrade: ALL_ENDPOINTS }),
+    isolation: 'namespace', ciScope: 'all', published: false, advance: false, endpoints: Object.freeze({ fresh: NO_AUDIT_ENDPOINTS, upgrade: ALL_ENDPOINTS }),
     controls: Object.freeze({ fresh: Object.freeze(['isolation', 'anonymous-401', 'h1', 'h2', 'h3', 'i', 'd']), upgrade: Object.freeze(['isolation', 'j']) }),
   }),
-  Object.freeze({
-    id: 'official-direct', index: 3, label: `只准連官方(防火牆直接放行):設定檔寫 ${CANONICAL_NPM_REGISTRY} + closedNetwork、命名空間只連得到 registry.npmjs.org:443`, scheme: 'https', auth: false, closedNetwork: true,
-    isolation: 'namespace', registry: 'official', egress: 'direct', endpoints: Object.freeze({ fresh: ALL_ENDPOINTS, upgrade: ALL_ENDPOINTS }), published: true,
-    controls: Object.freeze({ fresh: Object.freeze(['isolation', 'k', 'd']), upgrade: Object.freeze(['isolation']), published: Object.freeze(['isolation', 'k']) }),
-  }),
-  Object.freeze({
-    id: 'official-proxy', index: 4, label: `只准連官方(公司攔截式代理:不帶帳密、以自己的 CA 重簽 TLS、只放行 registry.npmjs.org):設定檔寫 ${CANONICAL_NPM_REGISTRY} + closedNetwork、消費端設 HTTPS_PROXY`, scheme: 'https', auth: false, closedNetwork: true,
-    isolation: 'namespace', registry: 'official', egress: 'proxy', endpoints: Object.freeze({ fresh: ALL_ENDPOINTS, upgrade: ALL_ENDPOINTS }), published: true,
-    controls: Object.freeze({ fresh: Object.freeze(['isolation', 'k', 'd']), upgrade: Object.freeze(['isolation']), published: Object.freeze(['isolation', 'k']) }),
-  }),
 ])
-/** 發布後模式(--published)跑的模式:只有連官方的兩種形狀 —— 發版前那幾種的鏡像形狀,發布後沒有新東西可驗(候選就是已發布的位元組)。 */
+/** 發布後模式(--published)跑的模式:一般網路那一格對真的 registry.npmjs.org(BL-541)。http 鏡像那一格發布後沒有新東西可驗(候選就是已發布的位元組)。 */
 export const PUBLISHED_MODE_IDS = Object.freeze(INSTALL_MODES.filter((mode) => mode.published).map((mode) => mode.id))
 export const MODE_IDS = Object.freeze(INSTALL_MODES.map((mode) => mode.id))
+/** 退場的模式代號 → 改用哪一個(0.1.0-beta.166,BL-541):產品 workflow 還寫舊代號時,--mode 的錯誤訊息直接說要換成什麼。 */
+export const RETIRED_MODE_IDS = Object.freeze({
+  'https-auth': 'https-open',
+  'official-direct': 'https-open',
+  'official-proxy': 'https-open',
+})
+/**
+ * 上一版(受保護 main,0.1.0-beta.166)認得的模式表。退場分兩階段,免得受保護基底自鎖(同 verify-privileged-change.mjs 檔頭
+ * 「retirement is two-phase to avoid a bootstrap deadlock」):ci.yml verify-authority-candidate 用 **main 的** audit-workflow-security.mjs
+ * 驗候選的 release.yml,main 只認得它自己的模式表 —— 候選直接縮成兩種,PR 永遠過不了。
+ *   第一階段(0.1.0-beta.167):release.yml 的 matrix 維持這個形狀,兩個指令帶 --retired-mode-alias,退場代號那幾格照 RETIRED_MODE_IDS 的接手模式跑;
+ *     audit-workflow-security 收兩種形狀(MODE_IDS,或這一份),這一份裡不在 MODE_IDS 的每一種都要列在 RETIRED_MODE_IDS。
+ *   第二階段(0.1.0-beta.168):main 換成收兩種形狀的檢查之後,release.yml 縮成 MODE_IDS、拿掉 --retired-mode-alias,本常數與該參數一起退場。
+ */
+export const PREVIOUS_MODE_IDS = Object.freeze(['https-auth', 'http-closed', 'official-direct', 'official-proxy'])
 export const modeById = (id) => INSTALL_MODES.find((mode) => mode.id === id) ?? null
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -86,14 +102,16 @@ const splitList = (value) => value.split(',').map((item) => item.trim()).filter(
  *   --init-bin=<名>            選填:建全新專案的 bin(預設:候選套件裡唯一一個名字以 -init 結尾的 bin)
  *   --update-bin=<名>          選填:產品的更新指令 bin(預設:候選套件裡唯一一個名字以 -update 結尾的 bin;設計系統不用)
  *   --ci-workflow=<路徑>       選填:建出來的 repo 裡「自己的 CI」(預設見 pickCiWorkflow:audit.yml,沒有就找唯一一支 pull_request 觸發的)
- *   --published=<套件>@<版號>  發布後模式:對真的 registry.npmjs.org 驗已發布的那一版(只跑連官方的兩種形狀、全新建立一輪、真簽章)
+ *   --published=<套件>@<版號>  發布後模式:對真的 registry.npmjs.org 驗已發布的那一版(一般網路那一格、全新建立一輪、真簽章)
  *   --isolation-self-check     只做隔離自檢(建命名空間、跑對照組探針、拆掉),不裝任何東西
+ *   --retired-mode-alias       只給設計系統發版的第一階段用(見 PREVIOUS_MODE_IDS):--mode 寫退場代號時照 RETIRED_MODE_IDS 的接手模式跑,
+ *                              不帶就照常以用法錯誤停下(產品不要帶;0.1.0-beta.168 拿掉)
  *   --keep                     暫存資料夾不刪(預設失敗時也保留)
  */
 export function parseVerifyArgs(argv) {
   const options = {
     candidates: [], previous: null, modes: [...MODE_IDS], rounds: [...ROUNDS], initBin: null, updateBin: null,
-    ciWorkflow: null, keep: false, isolationSelfCheck: false, published: null, firstRelease: false,
+    ciWorkflow: null, keep: false, isolationSelfCheck: false, published: null, firstRelease: false, retiredModeAlias: false, modeAliases: [],
   }
   const seen = new Set()
   for (const arg of argv) {
@@ -117,9 +135,18 @@ export function parseVerifyArgs(argv) {
     else if (key === 'keep' && value === undefined) options.keep = true
     else if (key === 'isolation-self-check' && value === undefined) options.isolationSelfCheck = true
     else if (key === 'first-release' && value === undefined) options.firstRelease = true
+    else if (key === 'retired-mode-alias' && value === undefined) options.retiredModeAlias = true
     else throw new UsageError(`不認得的參數:${arg}`)
   }
-  for (const id of options.modes) if (!MODE_IDS.includes(id)) throw new UsageError(`--mode 不認得 ${id}(可用:${MODE_IDS.join(' / ')})`)
+  if (options.retiredModeAlias) {
+    // 第一階段:退場代號那一格照接手模式跑(真的驗,不是空過);同一格寫了接手模式本身就併成一個
+    options.modeAliases = options.modes.filter((id) => Object.hasOwn(RETIRED_MODE_IDS, id)).map((id) => Object.freeze({ from: id, to: RETIRED_MODE_IDS[id] }))
+    options.modes = [...new Set(options.modes.map((id) => RETIRED_MODE_IDS[id] ?? id))]
+  }
+  for (const id of options.modes) {
+    if (Object.hasOwn(RETIRED_MODE_IDS, id)) throw new UsageError(`--mode=${id} 在 0.1.0-beta.166 退場(BL-541:只驗一般網路與只能經 http registry 網址安裝兩種環境):一般網路改用 --mode=${RETIRED_MODE_IDS[id]},http 斷網用 --mode=http-closed;不寫 --mode = 兩種都跑`)
+    if (!MODE_IDS.includes(id)) throw new UsageError(`--mode 不認得 ${id}(可用:${MODE_IDS.join(' / ')})`)
+  }
   for (const round of options.rounds) if (!ROUNDS.includes(round)) throw new UsageError(`--round 不認得 ${round}(可用:${ROUNDS.join(' / ')})`)
   if (!options.modes.length) throw new UsageError('--mode 是空的')
   if (!options.rounds.length) throw new UsageError('--round 是空的')
@@ -132,7 +159,7 @@ export function parseVerifyArgs(argv) {
     const match = /^(@[a-z0-9._-]+\/[a-z0-9._-]+|[a-z0-9._-]+)@(.+)$/.exec(options.published)
     if (!match || !EXACT_VERSION.test(match[2])) throw new UsageError(`--published 要 <套件>@<exact 版號>(例 @qijenchen/design-system@0.1.0-beta.164),實際:${options.published}`)
     if (!seen.has('mode')) options.modes = [...PUBLISHED_MODE_IDS]
-    for (const id of options.modes) if (!PUBLISHED_MODE_IDS.includes(id)) throw new UsageError(`--published 只跑連官方的模式(${PUBLISHED_MODE_IDS.join(' / ')}),不收 ${id}`)
+    for (const id of options.modes) if (!PUBLISHED_MODE_IDS.includes(id)) throw new UsageError(`--published 只跑對真的 registry.npmjs.org 的模式(${PUBLISHED_MODE_IDS.join(' / ')}),不收 ${id}`)
     if (seen.has('round') && options.rounds.join() !== 'fresh') throw new UsageError('--published 只跑全新建立那一回合(--round=fresh)')
     options.rounds = ['fresh']
     options.published = Object.freeze({ package: match[1], version: match[2] })
@@ -187,6 +214,20 @@ export function planCandidates({ manifests, previousManifest = null, initBin = n
   }
   let update = null
   if (!designSystem && previousManifest) update = pickBin(updateBin, '-update', 'update-bin')
+  // 前進(advanceRuns)用的升級程式:設計系統 = 建出的專案自己的升級交易;產品 = 唯一一個 -update bin(這裡不丟儀器失效 —— 沒有的話前進那一步指名紅,
+  // 不跑前進的格與回合照常)
+  const updateBins = updateBin ? bins.filter((bin) => bin.name === updateBin) : bins.filter((bin) => bin.name.endsWith('-update'))
+  const advance = designSystem
+    ? { kind: 'transaction', module: ADVANCE_MODULE }
+    : updateBins.length === 1
+      ? { kind: 'update-bin', package: updateBins[0].owner.name, bin: updateBins[0].name }
+      : {
+          kind: 'missing',
+          reason: `${init.owner.name} 沒有可用的升級程式:候選裡${updateBin ? `沒有 bin「${updateBin}」` : `名字以 -update 結尾的 bin 有 ${updateBins.length} 個(${updateBins.map((bin) => bin.name).join(', ') || '無'})`},` +
+            '新版自帶的升級程式升不到下一版(前進,0.1.0-beta.166 起)。補法:套件 package.json 的 bin 留唯一一個名字以 -update 結尾的指令' +
+            '(在專案根目錄、不帶參數執行,把專案升到這個套件的版本;同 --previous 升級回合用的那一支),或以 --update-bin=<名> 指定 —— ' +
+            'docs/04-ds-upgrade.md「What your package needs」',
+        }
   if (previousManifest) {
     if (previousManifest.name !== init.owner.name) instrument(`--previous 是 ${previousManifest.name},不是 init 的套件 ${init.owner.name}`)
     if (!EXACT_VERSION.test(String(previousManifest.version)) || compareReleaseVersions(previousManifest.version, init.owner.version) >= 0) {
@@ -197,6 +238,7 @@ export function planCandidates({ manifests, previousManifest = null, initBin = n
     kind: designSystem ? 'design-system' : 'product',
     init: Object.freeze({ package: init.owner.name, version: init.owner.version, bin: init.name }),
     update: update ? Object.freeze({ package: update.owner.name, version: update.owner.version, bin: update.name }) : null,
+    advance: Object.freeze(advance),
     previous: previousManifest
       ? Object.freeze({ source: 'tarball', version: previousManifest.version })
       : designSystem ? Object.freeze({ source: 'npm', version: null }) : Object.freeze({ source: firstRelease ? 'first-release' : 'none', version: null }),
@@ -342,8 +384,7 @@ export function readCiWorkflowSteps(text) {
 }
 
 /**
- * 三個封閉格(official-direct (a) / official-proxy (b) / http-closed (c))每一回合逐項各一個斷言(協調者 2026-12-14,TT);
- * 失敗訊息指名是哪一項。第 4 項只在升級回合。
+ * 封閉格(http-closed)每一回合逐項各一個斷言(協調者 2026-12-14,TT);失敗訊息指名是哪一項。第 4 項只在升級回合。
  */
 export const CLOSED_NETWORK_ITEMS = Object.freeze({
   1: 'setup:all 成功',
@@ -354,7 +395,7 @@ export const CLOSED_NETWORK_ITEMS = Object.freeze({
 })
 
 /** 封閉格 a11y 沒跑時,結果摘要列的那一行(TT 六條第 ⑥ 條;一般網路那一格照跑)。 */
-export const A11Y_NOT_RUN_LINE = '這一格沒跑 audit:a11y(原因:封閉網路下載不到 Playwright 瀏覽器)'
+export const A11Y_NOT_RUN_LINE = '這一格沒跑 audit:a11y(原因:封閉網路下載不到 Playwright 瀏覽器;a11y 在一般網路那一格跑)'
 
 /** 封閉格除了 CI 步驟,還要確定跑過的建置 script(package.json 有才跑;CI 步驟已含就不重複)。回要補跑的 script 名。 */
 export function extraBuildScripts(packageJson, plan) {
@@ -396,6 +437,11 @@ function finishBlock(lines) {
   return content.map((line) => line.slice(indent)).join('\n')
 }
 
+/** ciScope = 'install-a11y' 的格不跑的步驟,記在計畫裡的原因(BL-525 第 3 點)。 */
+export const SCOPE_SKIP_REASON = '這一格只驗安裝與 audit:a11y(含 a11y 要量的 build);typecheck / build / Storybook 等其餘步驟在完全斷網那一格(http-closed)跑一次(BL-525)'
+/** 封閉格不跑 audit:a11y 的原因:下載不到瀏覽器(BL-021 由 setup:all 印 GOV-PLAYWRIGHT-NOTICE),a11y 在一般網路那一格跑。 */
+export const CLOSED_A11Y_SKIP_REASON = '封閉網路下載不到 Playwright 瀏覽器:audit:a11y 在一般網路那一格(https-open)跑(BL-525)'
+
 /**
  * workflow 步驟 → 本回合要跑的指令。每一行 run 只認這幾種(其他 → 丟錯,呼叫端判紅並指名那一行):
  *   `npm ci …`                              → `npm run setup:all`(install):產品 repo 在鏡像後面的安裝入口(init 印的「下一步」);
@@ -403,10 +449,15 @@ function finishBlock(lines) {
  *   `npm run <script>`                      → 照跑;script = audit:a11y 另標 a11y
  *   `npx --no-install playwright install …` → browser-install:一般網路照跑;宣告封閉網路的回合跳過(瀏覽器照 BL-021 由 setup:all 處理,
  *                                              裝不到時印 GOV-PLAYWRIGHT-NOTICE)
- * a11y:一般網路照跑、失敗就紅;宣告封閉網路的回合照跑但不讓整輪失敗,改斷言 setup:all 印了 GOV-PLAYWRIGHT-NOTICE(BL-021 的規則)。
- * install 必須恰好一個、而且在所有 npm run 之前(順序照 workflow)。
+ * a11y:一般網路照跑、失敗就紅;宣告封閉網路的回合不跑(CLOSED_A11Y_SKIP_REASON;setup:all 印 GOV-PLAYWRIGHT-NOTICE 由封閉項目 5 斷言)。
+ * scope(模式的 ciScope;BL-525 第 3 點,每種網路形狀只驗安裝 / 升級,建置類只在完全斷網那一格跑一次):
+ *   'all'          = 上面全部照跑(封閉格);
+ *   'install-a11y' = 只跑 install、governance:check、browser-install、a11y,以及 a11y 要量的 `npm run build`(範本 audit:a11y 量 apps/*\/dist;
+ *                    CI 沒有 a11y 就連 build 也不跑);其餘步驟標 skip(SCOPE_SKIP_REASON)。
+ * install 必須恰好一個、而且在所有 npm run 之前(順序照 workflow);CI 一定要有 npm run build(它在封閉格跑)。
  */
-export function planCiSteps(steps, { closedNetwork }) {
+export function planCiSteps(steps, { closedNetwork, scope = 'all' }) {
+  if (!['all', 'install-a11y'].includes(scope)) throw new Error(`不認得的 CI 範圍 ${scope}`)
   const plan = []
   for (const step of steps) {
     if (step.uses !== undefined) continue
@@ -420,8 +471,8 @@ export function planCiSteps(steps, { closedNetwork }) {
         if (script === 'setup:all') {
           plan.push(Object.freeze({ kind: 'install', label: 'npm run setup:all', source: command, args: ['run', 'setup:all'], mustPass: true }))
         } else if (script === 'audit:a11y') {
-          // 封閉網路:瀏覽器下載不到 → 這一格「沒跑」a11y(結果摘要列 A11Y_NOT_RUN_LINE),不是失敗;其他原因的失敗照紅(registry-install-runner.mjs)
-          plan.push(Object.freeze({ kind: 'a11y', label: `npm run ${script}`, source: command, args: ['run', script], mustPass: !closedNetwork }))
+          // 封閉網路:瀏覽器下載不到 → 這一格不跑 a11y(結果摘要列 A11Y_NOT_RUN_LINE),a11y 在一般網路那一格跑、失敗就紅
+          plan.push(Object.freeze({ kind: 'a11y', label: `npm run ${script}`, source: command, args: ['run', script], mustPass: true, ...(closedNetwork ? { skip: CLOSED_A11Y_SKIP_REASON } : {}) }))
         } else {
           plan.push(Object.freeze({ kind: 'npm-run', label: `npm run ${script}`, source: command, args: ['run', script], mustPass: true }))
         }
@@ -437,7 +488,56 @@ export function planCiSteps(steps, { closedNetwork }) {
   const firstRun = plan.findIndex((item) => item.kind !== 'install' && item.kind !== 'browser-install')
   if (firstRun >= 0 && plan.findIndex((item) => item.kind === 'install') > firstRun) throw new Error('CI 的安裝步驟不在其他 npm run 之前')
   if (!plan.some((item) => item.label === 'npm run build')) throw new Error('CI 沒有 npm run build(建不建得起來量不到)')
-  return Object.freeze(plan)
+  if (scope === 'all') return Object.freeze(plan)
+  const runsA11y = plan.some((item) => item.kind === 'a11y' && !item.skip)
+  const kept = (item) => item.kind === 'install' || item.kind === 'browser-install' || item.kind === 'a11y'
+    || item.label === 'npm run governance:check' || (runsA11y && item.label === 'npm run build')
+  return Object.freeze(plan.map((item) => (kept(item) || item.skip ? item : Object.freeze({ ...item, skip: SCOPE_SKIP_REASON }))))
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// governance:check 不重跑(BL-541 第 6 點)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** 消費端 package.json 的 governance:check(範本與產品同一行;已裝的那支 checker、--repo . --hooks-off)。 */
+export const CONSUMER_GOVERNANCE_CHECK_SCRIPT = 'node node_modules/@qijenchen/design-system/ds-canonical/fork/consumer/governance-check.mjs --repo . --hooks-off'
+/** 消費端的角色 setup(scripts/setup-workspace.mjs ROLE_SETUPS 裡 hookSetup: false 那一支):它在 :587 以同一支已裝的 checker 跑 --repo <root> --hooks-off。 */
+export const CONSUMER_GOVERNANCE_SETUP_SCRIPT = 'node scripts/setup-governance.mjs'
+/**
+ * setup-governance.mjs 完整 setup 印的收據(0.1.0-beta.166 起):完成行之後緊接兩行 ——
+ *   steps=<逗號分隔>                       已跑完的步驟(installed-hooks-off-check = 已裝的 checker --repo <root> --hooks-off 結束碼 0);
+ *   worktree=<sha256> index=<sha256>       checker 跑的那棵 git 看得到的樹(captureGitVisibleWorktree 的 digest 與 indexSha256;
+ *                                          setup-governance 在 checker 跑完後斷言樹沒變,所以這就是 checker 驗過的那棵)。
+ */
+const SETUP_RECEIPT = /✅ provider-neutral governance setup verified:[^\n]*\nsteps=([a-z0-9,-]+)\nworktree=([0-9a-f]{64}) index=([0-9a-f]{64})/
+
+/**
+ * governance:check 那一步要不要再跑(BL-541 第 6 點;要保證的性質 =「同一支 checker、同樣參數、在同一棵 git 看得到的樹上已經過了」,不是角色名):
+ *   setup:all 結束碼 0、印 scope=local-bootstrap、setup-governance 的收據 steps 含 installed-hooks-off-check,
+ *   package.json 的 setup:governance 是消費端那一支、governance:check 是消費端那一行(兩邊跑的是 node_modules 裡同一支 checker、--hooks-off;
+ *   setup-governance 從 node_modules 物化同一份 checker 再跑),而且收據印的那棵樹(checker 驗過的)= 現在 git 看得到的工作樹
+ *   (worktree-fingerprint.mjs captureGitVisibleWorktree:檔案內容 + index)
+ *   → verified: true(不再跑一次,第 2 項記「已由 setup:all 驗過」並附 evidence)。任一不成立 → verified: false 並列出原因(照跑)。
+ * 設計系統 repo 自己不走這裡:它的 setup:all 跑 setup-authority-governance.mjs、governance:check 跑 governance-build-graph.mjs,
+ * package.json 兩行都對不上上面兩個常數。共用驗證兩種角色(設計系統建出的範本專案、產品)建出來的 repo 都是消費端這兩行。
+ */
+export function governanceCheckAlreadyVerified({ setupStatus, setupOutput, packageJson, worktreeNow }) {
+  const reasons = []
+  const output = String(setupOutput ?? '')
+  const receipt = SETUP_RECEIPT.exec(output)
+  const steps = receipt ? receipt[1].split(',') : []
+  if (setupStatus !== 0) reasons.push(`setup:all 結束碼 ${setupStatus}`)
+  if (!output.includes('scope=local-bootstrap')) reasons.push('setup:all 沒有印 scope=local-bootstrap')
+  if (!receipt) reasons.push('setup:all 輸出沒有 setup-governance 的收據(完成行之後的 steps= 與 worktree= 兩行;0.1.0-beta.166 以前的 setup-governance.mjs 不印)')
+  else if (!steps.includes('installed-hooks-off-check')) reasons.push(`收據 steps 沒有 installed-hooks-off-check(實際:${steps.join(',')})`)
+  if (packageJson?.scripts?.['setup:governance'] !== CONSUMER_GOVERNANCE_SETUP_SCRIPT) reasons.push(`package.json 的 setup:governance 不是 ${CONSUMER_GOVERNANCE_SETUP_SCRIPT}(不是同一支 checker)`)
+  if (packageJson?.scripts?.['governance:check'] !== CONSUMER_GOVERNANCE_CHECK_SCRIPT) reasons.push(`package.json 的 governance:check 不是 ${CONSUMER_GOVERNANCE_CHECK_SCRIPT}(不是同一支 checker 或參數不同)`)
+  if (receipt) {
+    if (worktreeNow?.kind !== 'git-visible-worktree-fingerprint') reasons.push('量不到現在 git 看得到的工作樹')
+    else if (receipt[2] !== worktreeNow.digest || receipt[3] !== worktreeNow.indexSha256) reasons.push('checker 驗過的那棵樹(收據的 worktree=)與現在 git 看得到的工作樹(或 index)不同')
+  }
+  const evidence = receipt ? receipt[0] : null
+  return Object.freeze({ verified: reasons.length === 0, reasons: Object.freeze(reasons), evidence })
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -530,11 +630,9 @@ export function npxInstalledEntry(locks, { name, version }) {
 /**
  * 一個模式的命名空間:名字與兩端介面(≤ 15 字)、子網 10.231.<index>.0/30(主機端 .1 = 鏡像聽的位址,命名空間端 .2)。
  * 命名空間裡只有 lo 與這條 veth、沒有預設路由 → 除了主機端那個位址,任何 IP 都是 ENETUNREACH;DNS 指向命名空間裡沒人聽的 127.0.0.1。
- * official = 只准連官方、防火牆直接放行那一種(egress direct):命名空間的 hosts 把 registry.npmjs.org 指到主機端位址,443 由命名空間自己的
- *   nat 表轉到主機端那支 tcp-relay(scripts/lib/registry-egress-gateway.mjs);經代理那一種(egress proxy)不改 hosts —— 名字在命名空間裡解析不到,
- *   只有 HTTPS_PROXY 指的代理連得到。
+ * (0.1.0-beta.164 的 official 參數 —— hosts 把 registry.npmjs.org 指到主機端、nat 轉 443 —— 隨 official-direct 在 0.1.0-beta.166 退場。)
  */
-export function isolationPlan({ index, tag, official = false }) {
+export function isolationPlan({ index, tag }) {
   if (!Number.isInteger(index) || index < 1 || index > 250) instrument(`命名空間子網編號要 1–250,實際 ${index}`)
   if (!/^[a-z0-9]{1,6}$/.test(String(tag))) instrument(`命名空間標籤要 1–6 個小寫英數字,實際 ${tag}`)
   const name = `rgv${tag}${index}`
@@ -545,8 +643,7 @@ export function isolationPlan({ index, tag, official = false }) {
     hostAddress: `10.231.${index}.1`,
     namespaceAddress: `10.231.${index}.2`,
     prefix: 30,
-    official,
-    hostsFile: `127.0.0.1 localhost\n::1 localhost ip6-localhost\n${official ? `10.231.${index}.1 registry.npmjs.org\n` : ''}`,
+    hostsFile: '127.0.0.1 localhost\n::1 localhost ip6-localhost\n',
     resolvConf: 'nameserver 127.0.0.1\noptions timeout:1 attempts:1\n',
   })
 }
@@ -564,13 +661,6 @@ export function isolationSetupCommands(plan) {
     inside('ip', 'link', 'set', plan.namespaceInterface, 'up'),
     inside('ip', 'link', 'set', 'lo', 'up'),
   ])
-}
-
-/** 只准連官方:命名空間內往主機端位址 443 的連線轉到鏡像實際聽的埠(nat 表在命名空間裡,拆命名空間就一起消失)。 */
-export function officialRedirectCommand(plan, port) {
-  if (!plan.official) instrument('只有只准連官方的命名空間要轉 443')
-  if (!Number.isInteger(port) || port < 1 || port > 65535) instrument(`鏡像的埠不對:${port}`)
-  return Object.freeze(['ip', 'netns', 'exec', plan.name, 'iptables', '-t', 'nat', '-A', 'OUTPUT', '-p', 'tcp', '-d', plan.hostAddress, '--dport', '443', '-j', 'DNAT', '--to-destination', `${plan.hostAddress}:${port}`])
 }
 
 /** 拆除(每一條都可以失敗 —— 建到一半也要拆得乾淨)。 */
@@ -596,10 +686,10 @@ export function inNamespaceArgv(plan, { uid, gid, env, command, args = [] }) {
   return Object.freeze(['sudo', '-n', 'ip', 'netns', 'exec', plan.name, 'setpriv', `--reuid=${uid}`, `--regid=${gid}`, '--init-groups', '--', '/usr/bin/env', '-i', ...pairs, command, ...args])
 }
 
-/** 憑證 SAN:本機、每個模式的主機端位址、registry.npmjs.org(只准連官方那一格,鏡像假扮官方)。 */
+/** 憑證 SAN:本機與每個模式的主機端位址(https 鏡像聽在其中一個)。0.1.0-beta.166 起不再含 registry.npmjs.org(鏡像假扮官方的 official 模式退場)。 */
 export function leafCertificateExtensions(modes) {
   const ips = ['127.0.0.1', ...modes.map((mode) => `10.231.${mode.index}.1`)]
-  const names = ['localhost', 'registry.npmjs.org']
+  const names = ['localhost']
   return [
     'basicConstraints=critical,CA:FALSE',
     'keyUsage=critical,digitalSignature,keyEncipherment',
@@ -610,14 +700,10 @@ export function leafCertificateExtensions(modes) {
 }
 
 /**
- * 連線探針(node -e 的原始碼;不吃 HTTPS_PROXY,直接開 socket):argv[1] = JSON 的 [{ label, host, port, connect? }],5 秒逾時。
- * 一般目標:TCP 連上 = ok。connect = 'host:port' 的目標:連上的是代理,送 `CONNECT host:port`,讀狀態行;200 = ok,其他回 status。
- * 印一行 JSON:[{ label, ok, status?, error }]。這就是「不理 proxy 的程式」的代表 —— 命名空間裡它連得出去,就是隔離不成立。
- */
-/**
- * 隔離探針(不吃代理的原始 net.connect):每個目標連一次;有 connect 欄就送 CONNECT 讀狀態行。回 [{ label, ok, error, status? }]。
+ * 隔離探針(不吃 HTTPS_PROXY 的原始 net.connect):argv[1] = JSON 的 [{ label, host, port }],每個目標連一次、5 秒逾時,TCP 連上 = ok。
+ * 回 [{ label, ok, error }]。這就是「不理 proxy 的程式」的代表 —— 命名空間裡它連得出去,就是隔離不成立。
  * 不 import 任何東西、不碰外層變數(net 由呼叫端傳入):CONNECT_PROBE_SOURCE 是它自己的原始碼,命名空間裡以 `node -e` 跑同一份;
- * 測試在本行程直接呼叫它,量的是同一段程式。
+ * 測試在本行程直接呼叫它,量的是同一段程式。(經代理送 CONNECT 的那一種隨 official-proxy 在 0.1.0-beta.166 退場。)
  */
 export async function connectProbe(targets, net) {
   const one = (t) => new Promise((done) => {
@@ -626,13 +712,7 @@ export async function connectProbe(targets, net) {
     const finish = (result) => { if (settled) return; settled = true; socket.destroy(); done({ label: t.label, error: null, ...result }) }
     socket.setTimeout(5000, () => finish({ ok: false, error: 'ETIMEDOUT' }))
     socket.once('error', (error) => finish({ ok: false, error: String(error.code || error.message) }))
-    socket.once('connect', () => {
-      if (!t.connect) { finish({ ok: true }); return }
-      socket.write('CONNECT ' + t.connect + ' HTTP/1.1\r\nHost: ' + t.connect + '\r\n\r\n')
-      let head = ''
-      socket.on('data', (chunk) => { head += chunk.toString('latin1'); const m = /^HTTP\/1\.[01] (\d{3})/.exec(head); if (m) finish({ ok: m[1] === '200', status: Number(m[1]) }) })
-      socket.once('end', () => finish({ ok: false, error: 'closed-before-status' }))
-    })
+    socket.once('connect', () => finish({ ok: true }))
   })
   return Promise.all(targets.map(one))
 }
@@ -642,7 +722,7 @@ export const CONNECT_PROBE_SOURCE = `(${connectProbe.toString()})(JSON.parse(pro
 
 /**
  * 封閉格必須證明連不到的三台(協調者 2026-12-14,TT):GitHub(Release BOM / 原始碼)、Sigstore 信任根(來源證明)、Playwright 瀏覽器 CDN。
- * 每台各量三條路:主機先解析好的 IP:443、以名字連(命名空間的 DNS 必須失敗)、經代理 CONNECT(official-proxy 那一格,代理必須回 403)。
+ * 每台各量兩條路:主機先解析好的 IP:443、以名字連(命名空間的 DNS 必須失敗);另量 registry.npmjs.org:443 直連(只連得到鏡像)。
  */
 export const BLOCKED_HOSTS = Object.freeze([
   Object.freeze({ id: 'github', host: 'github.com' }),
@@ -650,8 +730,8 @@ export const BLOCKED_HOSTS = Object.freeze([
   Object.freeze({ id: 'playwright', host: 'cdn.playwright.dev' }),
 ])
 
-/** addresses = { github: ip, sigstore: ip, playwright: ip }(主機端先解析)。 */
-export function isolationProbeTargets({ egress, addresses, proxy = null }) {
+/** addresses = { github: ip, sigstore: ip, playwright: ip }(主機端先解析)。inside = 命名空間裡量的目標;host = 主機端證明探針看得到網路的那一台。 */
+export function isolationProbeTargets({ addresses }) {
   const missing = BLOCKED_HOSTS.filter((item) => !addresses?.[item.id])
   if (missing.length) instrument(`探針目標要主機先解析好的 ${missing.map((item) => item.host).join(' / ')} IP`)
   const inside = [
@@ -661,52 +741,77 @@ export function isolationProbeTargets({ egress, addresses, proxy = null }) {
     ]),
     { label: 'official-registry', host: 'registry.npmjs.org', port: 443 },
   ]
-  if (egress === 'proxy') {
-    if (!proxy?.host || !proxy?.port) instrument('經代理那一種要代理的位址')
-    inside.push({ label: 'proxy-registry', host: proxy.host, port: proxy.port, connect: 'registry.npmjs.org:443' })
-    for (const item of BLOCKED_HOSTS) inside.push({ label: `proxy-${item.id}`, host: proxy.host, port: proxy.port, connect: `${item.host}:443` })
-  }
   return Object.freeze({ inside: Object.freeze(inside), host: Object.freeze([{ label: 'github-ip', host: addresses.github, port: 443 }]) })
 }
 
+/** 命名空間裡必須連不到的探針標籤:三台各以 IP 與以名字連,外加 registry.npmjs.org 直連(只連得到鏡像)。 */
+export const MUST_FAIL_PROBE_LABELS = Object.freeze([...BLOCKED_HOSTS.flatMap((item) => [`${item.id}-ip`, `${item.id}-name`]), 'official-registry'])
+
 /**
- * 隔離對照組的判定(BL-516 第 7、8 點;協調者 2026-12-14 兩種連官方的形狀):
+ * 隔離對照組的判定(BL-516 第 7、8 點):
  *   主機端:同一支探針連 github.com(先在主機解析好的 IP:443)必須連得上 —— 證明探針看得到網路,否則「命名空間裡連不上」不算證據;
- *   命名空間裡:BLOCKED_HOSTS 三台(github.com、tuf-repo-cdn.sigstore.dev、cdn.playwright.dev)以 IP:443 與以名字連,全部必須失敗;
- *   egress none(鏡像模式):registry.npmjs.org 直連也必須失敗(只連得到鏡像);
- *   egress direct(防火牆直接放行):registry.npmjs.org:443 必須連得上(= 唯一放行的那一台);
- *   egress proxy(公司代理):registry.npmjs.org 直連必須失敗;經代理 CONNECT registry.npmjs.org:443 = 200;CONNECT 那三台必須被代理拒絕(403)。
+ *   命名空間裡:MUST_FAIL_PROBE_LABELS 全部必須失敗(BLOCKED_HOSTS 三台的 IP:443 與名字、registry.npmjs.org 直連)。
  * inside / host = 探針輸出(陣列)。回 { ok, problems: [...] };量不到(輸出讀不懂、少一格)也算 problem。
+ * (0.1.0-beta.164 的 egress direct / proxy 兩種判法隨 official-direct / official-proxy 在 0.1.0-beta.166 退場。)
  */
-export function judgeIsolationProbes({ egress = 'none', inside, host }) {
+export function judgeIsolationProbes({ inside, host }) {
   const problems = []
   const pick = (list, label) => (Array.isArray(list) ? list.find((item) => item?.label === label) : null)
   const hostGithub = pick(host, 'github-ip')
   if (!hostGithub) problems.push('主機端探針沒有輸出(量不到)')
   else if (!hostGithub.ok) problems.push(`主機端連 github.com 連不上(${hostGithub.error}):探針看不到網路,命名空間裡連不上不能當證據`)
-  const mustFail = [...BLOCKED_HOSTS.flatMap((item) => [`${item.id}-ip`, `${item.id}-name`]), ...(egress === 'direct' ? [] : ['official-registry'])]
-  for (const label of mustFail) {
+  for (const label of MUST_FAIL_PROBE_LABELS) {
     const result = pick(inside, label)
     if (!result) problems.push(`命名空間探針沒有 ${label} 的結果(量不到)`)
     else if (result.ok) problems.push(`命名空間裡不理 proxy 的連線連上了 ${label}:隔離不成立`)
   }
-  if (egress === 'direct') {
-    const registry = pick(inside, 'official-registry')
-    if (!registry) problems.push('命名空間探針沒有 registry.npmjs.org 的結果(量不到)')
-    else if (!registry.ok) problems.push(`只准連官方(直接放行):命名空間裡 registry.npmjs.org:443 連不上(${registry.error})`)
-  }
-  if (egress === 'proxy') {
-    const viaProxy = pick(inside, 'proxy-registry')
-    if (!viaProxy) problems.push('命名空間探針沒有經代理連 registry.npmjs.org 的結果(量不到)')
-    else if (!viaProxy.ok) problems.push(`經代理 CONNECT registry.npmjs.org:443 沒有 200(${viaProxy.status ?? viaProxy.error})`)
-    for (const item of BLOCKED_HOSTS) {
-      const denied = pick(inside, `proxy-${item.id}`)
-      if (!denied) problems.push(`命名空間探針沒有經代理連 ${item.host} 的結果(量不到)`)
-      else if (denied.status !== 403) problems.push(`代理沒有拒絕 registry.npmjs.org 以外的主機:CONNECT ${item.host}:443 → ${denied.status ?? denied.error}(應為 403)`)
-    }
-  }
-  if (!['none', 'direct', 'proxy'].includes(egress)) problems.push(`不認得的 egress ${egress}`)
   return Object.freeze({ ok: problems.length === 0, problems: Object.freeze(problems) })
+}
+
+/**
+ * 隔離對照組的反面(BL-541 第 5 點「讓命名空間連得到外網要紅」):把命名空間那一組目標改在主機端(連得到外網)跑,
+ * 交給同一支 judgeIsolationProbes,必須判不成立、而且逐一指名每一個該連不到的標籤。回沒被指名的標籤(空陣列 = 反面成立);
+ * 不是陣列 = 讀不到判定(呼叫端判儀器失效)。
+ */
+export function unnamedInReverseIsolation(verdict) {
+  if (!verdict || !Array.isArray(verdict.problems)) return null
+  return MUST_FAIL_PROBE_LABELS.filter((label) => !verdict.problems.some((problem) => problem.includes(`連上了 ${label}:`)))
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 一般網路那一格的對照組 (offline) 與各形狀裝出的內容
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * 對照組 (offline)(BL-541 第 5 點「① 把網路關掉要紅」):同一個 init(npm exec,同一個 registry 網址)改在沒有任何外連的命名空間、全新 npm 快取裡跑,
+ * 必須失敗,而且失敗的是連線(下列錯誤碼其一)—— 證明一般網路那一格的綠真的經過網路,不是快取或本機的東西撐起來的。
+ */
+export const OFFLINE_FAILURE = /\b(?:ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|ETIMEDOUT)\b/
+
+/**
+ * 各形狀裝出的套件內容一致(BL-525 第 3 點):建置類只在封閉格跑一次,另一格能沿用它的結論,前提是兩格裝進 node_modules 的被測套件是同一份位元組。
+ * 共同基準 = 候選的位元組(發布前)/ npm 讀回的 integrity(發布後):每一格各自比 npm ci 實際裝的(node_modules/.package-lock.json)與基準,
+ * 每格都等於同一個基準 = 各格彼此一致,不必把兩格的結果搬到同一個 job 比。
+ * installed = 隱藏鎖檔的 packages;expected = [{ name, version, integrity, required }]。回 [問題字串]。
+ * 沒裝的 required 照紅,唯一例外與 ③ 同一支判法(candidateLockRole 'init-only',BL-544):產品的 init 套件只複製檔案、建出的 repo
+ * 沒宣告它,本來就不在 node_modules —— 它的位元組由 npm exec 那一次判(registry-install-runner.mjs assertLockThroughRegistry)。
+ * kind / initPackage = planCandidates 的角色與 init 套件;lock = 建出 repo 的 package-lock.json;manifest = 它的 package.json。
+ */
+export function installedCandidateProblems({ installed, expected, kind = null, initPackage = null, lock = null, manifest = null }) {
+  if (!installed || typeof installed !== 'object' || Array.isArray(installed)) instrument('讀不到 node_modules/.package-lock.json 的 packages(npm ci 實際裝了什麼)')
+  const problems = []
+  for (const item of expected || []) {
+    const entry = installed[`node_modules/${item.name}`]
+    if (!entry) {
+      if (!item.required) continue
+      if (candidateLockRole({ kind, initPackage, item, entry: lock?.packages?.[`node_modules/${item.name}`], manifest }) === 'init-only') continue
+      problems.push(`npm ci 實際沒有裝 ${item.name}`)
+      continue
+    }
+    if (entry.version !== item.version) problems.push(`npm ci 裝的 ${item.name} 是 ${entry.version},不是 ${item.version}`)
+    else if (item.integrity && entry.integrity !== item.integrity) problems.push(`npm ci 裝的 ${item.name}@${item.version} integrity ≠ ${item.source ?? '基準'}(這一格裝進去的不是同一份位元組)`)
+  }
+  return problems
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -716,7 +821,8 @@ export function judgeIsolationProbes({ egress = 'none', inside, host }) {
 /**
  * 那一版消費端副本裡**現在放行**的豁免列 = exposure-0,以及有 user 原話、還沒到期的 accepted-risk(與 governance-dependency-bootstrap.mjs
  * judgeTarAdvisory 放行的兩種相同)。拿掉之後依賴檢查必須擋,而且指名的 not-in-allowlist 都在這些列裡。一列都沒有 = 做不出對照組(儀器失效)。
- * 沿革(0.1.0-beta.160 N13、BL-194)見 scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs 的 --published 段。
+ * 沿革:0.1.0-beta.160 規格核對 N13(accepted-risk 全部到期那天副本一列都沒有 → 對照組做不出來、readback 永遠紅,所以 exposure-0 也算放行列)、
+ * BL-194 第二步採「升版時把不再被報出的列移出清單」。原為發布後讀回自己跑的對照組 (f);0.1.0-beta.167 起只剩共用驗證的 (a)(BL-NEW-1)。
  */
 export function selectAdvisoryControlRows(rows, today) {
   return (Array.isArray(rows) ? rows : [])
@@ -758,6 +864,84 @@ export function upgradeDryRunProblems(result, { candidate, packed }) {
     else if (installed.version !== expected.version || installed.integrity !== expected.integrity) {
       problems.push(`升級 dry-run 裝進去的 ${name}@${installed.version}(${installed.integrity})不是本 commit 打包的位元組(${expected.integrity})`)
     }
+  }
+  return problems
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 前進:新版自帶的升級程式能把專案升到下一版(BL-525 suggestion 1 括號「用候選版升到模擬的下一版驗」)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * 相容政策規則 4(packages/design-system/ds-canonical/references/props-naming.md「相容政策」4. 升級路徑)只保證新出的這一版,
+ * 其中一條是「新版自帶的升級程式之後能把專案升到下一版」。下一版還不存在,所以用模擬的:候選的位元組只改版號重新打包,由同一個鏡像送出;
+ * 在一般網路那一格(advance: true)發布前的全新回合最後,用候選建出的全新專案跑**候選自帶的**升級程式升到它:
+ *   設計系統 = 那個專案自己的 scripts/verify-upgrade-evidence.mjs(sync-all --apply 呼叫的同一支 reconstructExpectedUpgrade;
+ *              一般網路沒宣告封閉網路,停在弱點差集,與升級回合的 dry-run 同一個停點),裝進去的兩個套件要是模擬版的位元組;
+ *   產品     = 候選裡唯一一個 -update bin(或 --update-bin),經鏡像以 npm exec 跑模擬版那一份(位元組就是候選的升級程式,只差版號)。
+ */
+export const ADVANCE_MODULE = 'scripts/verify-upgrade-evidence.mjs'
+
+/** 這一格這一回合跑不跑前進:模式宣告 advance、全新回合、發布前(發布後沒有鏡像送得出模擬版)。 */
+export function advanceRuns(mode, { round, published }) {
+  return mode?.advance === true && round === 'fresh' && !published
+}
+
+/** 模擬的下一版號 = 最後一段數字 +1(0.1.0-beta.166 → 0.1.0-beta.167;1.2.3 → 1.2.4);做不出比原版新的 = 儀器失效。 */
+export function simulatedNextVersion(version) {
+  const text = String(version)
+  const match = EXACT_VERSION.test(text) ? /^(.*?)(\d+)$/.exec(text) : null
+  if (!match) instrument(`模擬的下一版做不出來:${JSON.stringify(version)} 不是結尾為數字的 exact 版號`)
+  const next = `${match[1]}${Number(match[2]) + 1}`
+  if (compareReleaseVersions(next, text) <= 0) instrument(`模擬的下一版 ${next} 不比 ${text} 新(版號最後一段不是數字識別字)`)
+  return next
+}
+
+/**
+ * 候選的 package.json → 模擬的下一版:每個候選改成 simulatedNextVersion;候選彼此的 exact 相依一併改成對方的下一版(範圍寫法不動)。
+ * 不改傳入的物件。回 [{ name, from, to, manifest }]。
+ */
+export function simulateNextManifests(manifests) {
+  if (!Array.isArray(manifests) || !manifests.length) instrument('模擬的下一版:沒有候選套件')
+  const next = new Map(manifests.map((manifest) => [manifest.name, { from: manifest.version, to: simulatedNextVersion(manifest.version) }]))
+  return manifests.map((manifest) => {
+    const copy = structuredClone(manifest)
+    copy.version = next.get(manifest.name).to
+    for (const field of ['dependencies', 'peerDependencies', 'optionalDependencies']) {
+      for (const [name, spec] of Object.entries(copy[field] || {})) {
+        const sibling = next.get(name)
+        if (sibling && spec === sibling.from) copy[field][name] = sibling.to
+      }
+    }
+    return Object.freeze({ name: manifest.name, from: manifest.version, to: copy.version, manifest: copy })
+  })
+}
+
+/**
+ * npm 快取(cacache)裡有沒有這個 integrity 的內容(content-v2/sha512/<hex 前 2>/<次 2>/<其餘>)。
+ * 前進要驗「升級程式向鏡像拿到下一版」:npm pack 會把打出來的位元組寫進它用的那份快取,若寫進受測專案的快取,
+ * 升級時拿同一個 integrity 就直接讀快取、鏡像收不到 tarball(0.1.0-beta.167 候選 TT 實測 https-open 前進誤紅)。
+ * exists = 判斷檔案存在的函式(呼叫端傳 existsSync;本檔不碰檔案系統)。integrity 不是 sha512-<base64> 或沒有快取目錄 → null(判不出)。
+ */
+export function npmCacheHoldsIntegrity(cacheDir, integrity, { exists }) {
+  const match = /^sha512-([A-Za-z0-9+/]+={0,2})$/.exec(String(integrity ?? ''))
+  if (!match || !cacheDir || typeof exists !== 'function') return null
+  const hex = Buffer.from(match[1], 'base64').toString('hex')
+  if (hex.length !== 128) return null
+  return Boolean(exists(`${cacheDir}/_cacache/content-v2/sha512/${hex.slice(0, 2)}/${hex.slice(2, 4)}/${hex.slice(4)}`))
+}
+
+/**
+ * 前進的結論。step = 升級程式那一步({ status });served = 鏡像有沒有送出模擬版那一份 tarball;
+ * 設計系統另比 result(停在差集的 reconstructExpectedUpgrade 回傳)與模擬版的位元組 simulated [{ name, version, integrity }](upgradeDryRunProblems)。
+ * 回 [問題字串],每一條指名升級程式、從哪一版、到哪一版。
+ */
+export function advanceProblems({ kind, from, to, program, step, served, result = null, simulated = [] }) {
+  const problems = []
+  if (step?.status !== 0) problems.push(`候選自帶的升級程式(${program})把 ${from} 建的專案升到模擬的下一版 ${to}:結束碼 ${step?.status ?? '(沒跑)'}`)
+  if (!served) problems.push(`鏡像沒有送出模擬的下一版 ${to} 的 tarball —— 升級拿到的不是下一版`)
+  if (kind === 'design-system' && step?.status === 0) {
+    for (const problem of upgradeDryRunProblems(result, { candidate: to, packed: simulated })) problems.push(`升到模擬的下一版 ${to}:${problem}`)
   }
   return problems
 }

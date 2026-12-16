@@ -49,7 +49,7 @@
       ],
       "gate": "user-release-consent",
       "stops": [
-        "defense-escalation-untracked"
+        "defense-escalation-untracked", "product-verification-missing"
       ]
     },
     {
@@ -66,7 +66,8 @@
         "github-release-readback",
         "github-release-immutable",
         "npm-exact-version-readback",
-        "npm-exact-version-fresh-consumer"
+        "npm-exact-version-fresh-consumer",
+        "session-project-folder-synced"
       ]
     },
     {
@@ -132,7 +133,7 @@
         "ruleset": "fleet/release-source-integrity",
         "chatWorkingBranch": false,
         "cleanup": "excluded",
-        "reason": "BL-486:Release 發版當下(tag == protected main head,tag 上每支 workflow 都在 main 上,GITHUB_TOKEN 建得了)建 refs/heads/release-source/<tag> 指向 tag commit。GitHub 建 Release 時,tag commit 裡若有 workflow 檔(同路徑同內容)不在任何一條分支上,要 workflow 權限,GITHUB_TOKEN 拿不到(HTTP 403 Resource not accessible by integration,0.1.0-beta.131 與 162 的 Release Recover 都撞過);有這條分支,main 走過 tag 之後 Recover 仍建得了 Release。它不是 chat 開的工作分支:不算進「1 chat = 1 working branch + 1 PR」、不開 PR、不合併,分支清理流程(scripts/tools/branch-cleanup.mjs、release:auto 開 PR / 推分支)一律排除;ruleset fleet/release-source-integrity 禁刪、禁強推(infra/governance/desired/github.json)。"
+        "reason": "BL-486:Release 發版當下(tag == protected main head,tag 上每支 workflow 都在 main 上,GITHUB_TOKEN 建得了)建 refs/heads/release-source/<tag> 指向 tag commit。GitHub 建 Release 時,tag commit 裡若有 workflow 檔(同路徑同內容)不在任何一條分支上,要 workflow 權限,GITHUB_TOKEN 拿不到(HTTP 403 Resource not accessible by integration,0.1.0-beta.131 與 162 的 Release Recover 都撞過);有這條分支,main 走過 tag 之後 Recover 仍建得了 Release。它不是 chat 開的工作分支:不算進「1 chat = 1 working branch + 1 PR」、不開 PR、不合併,分支清理流程(scripts/tools/branch-cleanup.mjs、release:auto 開 PR / 推分支)一律排除;ruleset fleet/release-source-integrity 禁刪、禁強推、禁一般前進(infra/governance/desired/github.json;BL-533 B#2),不擋新建 —— managed ruleset 不准 bypass_actors,擋新建會連 release.yml 自己建也擋掉;先被建成指錯的,release.yml「Pin release-source branch」讀到已存在、不是發版 commit 就停。"
       }
     ],
     "packages": [
@@ -316,11 +317,30 @@
       "cross-session-message",
       "agent-message",
       "teammate-message",
-      "system-reminder"
+      "system-reminder",
+      "side-sessions-event"
     ],
     "nonUserPreambles": [
       "[SYSTEM NOTIFICATION",
       "This session is being continued from a previous conversation"
     ]
+  },
+  "productCandidateVerification": {
+    "activation": "ledger-product-awaiting",
+    "gateBefore": "merge",
+    "mergeStop": "product-verification-missing",
+    "awaitingSource": "packages/design-system/ds-changes.json releases[<這一版>].productAwaiting",
+    "undeclaredTrigger": "consumer-report",
+    "receiptDir": ".git/governance-runtime/product-candidate",
+    "binding": "candidate-release-content-digest",
+    "candidateEvent": "pull_request",
+    "candidateArtifact": "release-candidate",
+    "resultModes": "scripts/lib/registry-install-verification.mjs#MODE_IDS",
+    "ownerRequest": {
+      "quote": "**擁有者要求,這次起都照做**:很多設計系統的版本就是為了產品發的,這次卻是設計系統的版本本身有問題,到產品發版最後一步才發現,只好設計系統再發一次。所以:⏎(b) 之後凡是產品在等的設計系統版本,都一樣:發布前先給候選版,產品照它要用的方式跑過最後那一步(發版要跑的檢查),過了才發。",
+      "ref": "TT(workspace 產品 session)轉述擁有者 2026-12-15 的要求,交接文件 ajenchen/workspace PR #125 docs/platform/briefs/2026-12-15-round19-handover.md「要跟設計系統說的」第 1 點;登記在 governance/backlog/items.json BL-545 evidence[0]"
+    },
+    "boundary": "AGENTS.md「Decision／Engineering Authority」:Certification/rollout/preview-canary/independent review 都是明確要求時的附加 assurance,不得進入標準五步的 blocking graph。產品候選驗證是擁有者明確要求的附加驗證(ownerRequest),而且只在「有產品在等這一版」時生效:帳本這一版的節寫了 productAwaiting 的有在等條目(誰在等、依據)→ 合併前要有那個產品對候選版的驗證收據;寫了 [{ none: 理由 }],或沒寫而且這一節的條目沒有登記產品回報(待辦 kind = consumer-report)的編號 → 不要求,五步照舊;這一節登記了產品回報的編號卻沒寫 productAwaiting → 停下要人寫明(有在等,或 none 加理由)—— 沒寫不等於沒有產品在等(M37 第八種形狀),產品回報只是逼人寫明的觸發,不當成「有產品在等」本身。它只是合併那一步的一個停點(steps 的 merge.stops),不新增步驟、不改五步的完成條件;沒有產品在等的版本它不擋任何事。它也不是已退役的 candidate-freeze(凍結候選位元組的儀式):這裡不凍結任何東西,候選之後改了會出貨的檔就要把新候選再給產品驗。產品端怎麼跑(兩種環境、把候選版的三支檔蓋進產品 scripts/)由產品決定,DS 只給候選、記結果。",
+    "bindingRationale": "綁候選那個 commit 的出貨內容指紋(scripts/tools/release-orchestrator.mjs releaseContentDigest,npm-files-or-preview-v1:三包 package.json files 選中的檔 ∪ 預覽看得見的檔,取自 git 樹),不綁 tarball sha512。實測(2026-12-16):0.1.0-beta.166 的候選(PR #200 CI run 49481062699,head 510f3c09)design-system tgz sha512 ceb1c378…abe99,npm 上發布的是 07a9195c…1600b —— 候選之後 PR 又進了 4 個 commit,其中 packages/design-system/product-template 的 manifest 與 blob 隨 npm 出貨,也就是產品驗過的不是發出去的那一份(這正是綁定要擋的那一格);而 tarball 位元組另取決於 build:lib 的建置輸出,要發的那一份由 release.yml 在合併之後才從 main 打包,合併前算不出它的 sha512。出貨內容指紋在合併前就算得出、不看建置機器:必過檢查是 strict(PR 要先含 main)→ squash 合併出來的樹 = PR head 的樹,所以「PR head 的指紋 = 候選 commit 的指紋」⇒ 會出貨的檔逐一相同。pull_request 的 CI 打的是 refs/pull/<n>/merge(PR head 併上當時的 main):候選 head 落後 main 而 main 改過出貨檔時,兩邊指紋不同 → 判不覆蓋、要重驗(錯也只錯在安全那一邊)。sha512 照記(證明產品裝的是哪一份位元組),不當綁定鍵;結果每一格(resultModes 的每一種)都要 pass。"
   }
 }

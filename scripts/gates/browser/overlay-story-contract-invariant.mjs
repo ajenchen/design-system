@@ -187,7 +187,7 @@ function runStatic(files, { quiet = false } = {}) {
   const add = (id, msg) => { (red[id] ??= []).push(msg) }
   const constValues = new Map()
   for (const [rel, src] of files) {
-    if (!/\.tsx?$/.test(rel) || !rel.startsWith('packages/')) continue
+    if (!/\.tsx?$/.test(rel) || !rel.startsWith('packages/design-system/src/')) continue // = readSources 收 .ts / .tsx 的唯一來源(DS)
     for (const m of src.matchAll(/(?:export\s+)?const\s+([A-Z_][A-Z0-9_]*)\s*=\s*(['"`])([^'"`]*)\2/g)) constValues.set(m[1], m[3])
   }
   const classNameHasTextColor = (a) => {

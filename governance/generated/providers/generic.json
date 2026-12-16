@@ -1,9 +1,9 @@
 {
   "_provenance": {
-    "contractDigest": "sha256:5b73b489c7a3f24f83539f5ed5198b8a505ac0968b8b42f57bc2da6aa59f9d37",
+    "contractDigest": "sha256:cfd7177287aca3c76ab897f0f0221fea1a21541d0599e4a1ec1a9141729cd15f",
     "generated": true,
     "generator": "@qijenchen/governance",
-    "generatorVersion": "0.1.0-beta.166",
+    "generatorVersion": "0.1.0-beta.167",
     "manifestId": "qijenchen-provider-neutral-governance",
     "role": "ds-author"
   },

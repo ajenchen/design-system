@@ -25,6 +25,7 @@ import {
 } from '../lib/provider-lifecycle.mjs'
 import { buildProviderHookLaunchArgv } from '../lib/provider-hook-output-transport.mjs'
 import { installProductThemeToolchain } from '../lib/shipped-token-files.mjs'
+import { GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS, GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION } from '../lib/governance-dependency-bootstrap.mjs'
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), 'future-provider-fork-')))
 const output = join(root, 'fork')
@@ -933,9 +934,16 @@ try {
   const authorityNpmLock = JSON.parse(readFileSync(new URL('../../package-lock.json', import.meta.url), 'utf8'))?.packages?.['node_modules/npm']
   assert.equal(templatePackage.engines?.node, `>=${executionRuntime.minimumNodeVersion}`, 'template Node range must derive from the authenticated corpus runtime')
   assert.equal(templatePackage.devDependencies?.npm, executionRuntime.exactNpmVersion, 'template npm pin must derive from the authenticated corpus runtime')
-  assert.equal(authorityNpmLock?.version, executionRuntime.exactNpmVersion, 'authority npm lock must match the authenticated corpus runtime')
-  assert.equal(authorityNpmLock?.resolved, `https://registry.npmjs.org/npm/-/npm-${executionRuntime.exactNpmVersion}.tgz`)
+  // BL-582(0.1.0-beta.167):DS 自己(authority)鎖治理版 npm 現行版,消費端契約可以仍是歷史認證版(本版 11.19.0,理由見
+  // verified-exact-npm-runtime.mjs NPM_RUNTIME_CERTIFIED_NPM_VERSIONS 上方);兩者都必須是認證清單之一。
+  assert.equal(authorityNpmLock?.version, GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION, 'authority npm lock must be the governed npm')
+  assert.equal(authorityNpmLock?.resolved, `https://registry.npmjs.org/npm/-/npm-${GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION}.tgz`)
   assert.match(authorityNpmLock?.integrity || '', /^sha512-[A-Za-z0-9+/]+={0,2}$/)
+  assert.ok(GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS.includes(executionRuntime.exactNpmVersion), 'the consumer execution runtime must pin a certified npm')
+  // 消費端鎖檔的 npm 條目照消費端契約寫;validateInstalledForkCorpus 只比版本、網址與 sha512 格式(下載時才比位元組)。
+  const consumerNpmLock = executionRuntime.exactNpmVersion === authorityNpmLock.version
+    ? authorityNpmLock
+    : { version: executionRuntime.exactNpmVersion, resolved: `https://registry.npmjs.org/npm/-/npm-${executionRuntime.exactNpmVersion}.tgz`, integrity: `sha512-${Buffer.alloc(64).toString('base64')}` }
   writeFileSync(join(consumer, 'package.json'), JSON.stringify(templatePackage, null, 2) + '\n')
   writeFileSync(join(dsRoot, 'package.json'), installedDsPackageJson(bom.release.designSystem))
   writeFileSync(join(sbRoot, 'package.json'), JSON.stringify({ name: '@qijenchen/storybook-config', version: bom.release.storybookConfig }) + '\n')
@@ -948,9 +956,9 @@ try {
       engines: templatePackage.engines,
     },
     'node_modules/npm': {
-      version: authorityNpmLock.version,
-      resolved: authorityNpmLock.resolved,
-      integrity: authorityNpmLock.integrity,
+      version: consumerNpmLock.version,
+      resolved: consumerNpmLock.resolved,
+      integrity: consumerNpmLock.integrity,
       dev: true,
       bin: { npm: 'bin/npm-cli.js' },
     },

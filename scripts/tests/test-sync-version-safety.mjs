@@ -369,10 +369,10 @@ for (const corrupt of [
 // 四面:登記了 → bump 時自動丟 95、96 直接接 94、--check 綠(最近一個沒退出的 tag 是 94);沒登記(對照組)→ 96 接 95;
 // immutableHead 綁在退出版本上 → --check 紅;沒登記卻丟了已發布的 95 → 照舊紅(這條放寬只給登記過的版本)。
 {
-  const withdraw = (root) => {
+  const withdraw = (root, version = '0.1.0-beta.95', previous = '0.1.0-beta.94') => {
     const policyPath = join(root, 'scripts/lib/consumer-control-plane-policy.mjs')
     const policy = readFileSync(policyPath, 'utf8')
-    const patched = policy.replace(/version: '0\.1\.0-beta\.164',\n(\s+)previous: '0\.1\.0-beta\.163',/, "version: '0.1.0-beta.95',\n$1previous: '0.1.0-beta.94',")
+    const patched = policy.replace(/version: '0\.1\.0-beta\.164',\n(\s+)previous: '0\.1\.0-beta\.163',/, `version: '${version}',\n$1previous: '${previous}',`)
     assert.notEqual(patched, policy, 'fixture: 登記的形狀變了,這裡要跟著改')
     writeFileSync(policyPath, patched)
   }
@@ -418,6 +418,27 @@ for (const corrupt of [
   const unregistered = run(ordinary.root, '--check')
   assert.notEqual(unregistered.status, 0)
   assert.match(unregistered.stderr, /帳本沒有最近一個已發布版本 0\.1\.0-beta\.95/)
+
+  // 面 5(BL-533 C S4):丟掉之後帳本還剩兩筆以上 —— 走 restoredHead = snapshots.at(-2) 那一條主路徑(面 1 只剩一筆,只走到 ?? at(-1)):
+  // 94 → 95 → 96 都已發布、96 退出(綁回 95)→ bump 到 97:丟 96,97 直接接 95;bump 前的驗證要求 immutableHead = 倒數第二筆 = 94
+  const deep = fixture()
+  withdraw(deep, '0.1.0-beta.96', '0.1.0-beta.95')
+  assert.equal(run(deep).status, 0) // 94 → 95
+  publishTag(deep, 'v0.1.0-beta.95')
+  writeJson(deep, 'packages/design-system/package.json', { name: '@qijenchen/design-system', version: '0.1.0-beta.96' })
+  assert.equal(run(deep).status, 0) // 95 → 96
+  publishTag(deep, 'v0.1.0-beta.96')
+  assert.deepEqual(JSON.parse(readFileSync(join(deep, lifecyclePath), 'utf8')).snapshots.map((item) => item.releaseVersion), ['0.1.0-beta.94', '0.1.0-beta.95', '0.1.0-beta.96'], '夾具:丟之前三筆')
+  writeJson(deep, 'packages/design-system/package.json', { name: '@qijenchen/design-system', version: '0.1.0-beta.97' })
+  const deepBumped = run(deep)
+  assert.equal(deepBumped.status, 0, deepBumped.stderr)
+  assert.match(deepBumped.stdout, /丟棄退出升級鏈的尾端快照:0\.1\.0-beta\.96;0\.1\.0-beta\.97 直接接 0\.1\.0-beta\.95/)
+  const deepLedger = JSON.parse(readFileSync(join(deep, lifecyclePath), 'utf8'))
+  assert.deepEqual(deepLedger.snapshots.map((item) => item.releaseVersion), ['0.1.0-beta.94', '0.1.0-beta.95', '0.1.0-beta.97'])
+  assert.equal(deepLedger.immutableHead.releaseVersion, '0.1.0-beta.95')
+  assert.equal(deepLedger.snapshots[2].previousSnapshotSha256, deepLedger.immutableHead.snapshotSha256)
+  const deepGreen = run(deep, '--check')
+  assert.equal(deepGreen.status, 0, deepGreen.stderr)
 }
 
 console.log('✓ version SSOT sync atomically advances an unchanged provider lifecycle, is idempotent, checks without writes, blocks topology drift/symlinks, preserves mode, rolls back mid-transaction, --last-published truncates only unreleased tail snapshots, --check requires the latest published release tag in the lifecycle ledger, and a registered withdrawn release is dropped on bump and skipped by --check')

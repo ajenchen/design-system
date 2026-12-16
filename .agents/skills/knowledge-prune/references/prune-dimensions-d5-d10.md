@@ -25,7 +25,8 @@ Example:
 **Output**:per (spec, code) drift entry + 對應 commit hash 追溯 last alignment 時點
 
 #### D6 — Hook-fire health(log-driven)— 2026-05-17 加
-<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:f8f952edefa6 -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:202847d1006e -->
+<!-- @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改 -->
 <!-- @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);到期日的 90 天上限說成與季檢同節奏是 AI 推導,清名單不靠本技能,本技能宣告的觸發那一層沒變,判定不用改 -->
 <!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:9b2e8a1a6b26 -->
 <!-- @implements-reviewed 2026-12-08: M37 這版加了「第十三種形狀」(結束前檢查拿回覆用字代替交付物;stopChecks 標記與誤擋帳由 BL-330 / BL-338 落地);本檔宣告實作的那一句沒變,判定不用改 -->
@@ -37,8 +38,15 @@ Example:
 
 **Output**:dead retire list + hot tune list + toggle re-design list
 
+**CI 檢查的成本(BL-526)**:`npm run release:status`「防線健康」的「CI 各檢查的成本」那一行(鍵 `defense-health/ci-cost`)列出貴又零捕獲的 job(「貴」與「零捕獲」的定義與門檻只住 SKILL.md「When to run」那兩條,本處不重述),依牆鐘影響排序:離最長路徑近的在前,再看排隊久的,機器分鐘只是輔助(repo 是公開的,雲端機器分鐘不收費,真正的成本是 user 與代理等 CI 的牆鐘)。逐個判三選一:退場、合併、或從每個 PR 改到每晚跑;改到每晚跑要寫明漏網代價:最晚隔天才知道。
+- 判之前先問它這段時間有沒有機會抓到東西(meta-patterns M37 第八種形狀:沒觀察到 ≠ 沒發生):窗內有沒有改到它守的元件原始碼、它自己的閘腳本或共用量測庫。有改而零捕獲 = 這段時間沒有回歸漏進 CI,不是沒用;沒改 = 量不到,不據以退場。退場、合併或改觸發條件之前,先用它的突變組證明同一類問題另有檢查會紅(把被驗的東西弄壞一次、看哪一支紅並指名該處、再還原);證明不了就不拿掉,登記成加速候選。
+- **判定為必要但貴的檢查:只准加速、不准降級**。不得移出合併前 exact head 全套(`rules/work-process.md`「合回點」),也不得改成每晚跑 —— 那等於允許有問題的版本先發出去,違治理核心「# 自主執行 canonical」的「品質是前提」。改每晚跑只給判定「不必擋合併」的檢查。
+- 加速手段依序:(a) 拆成更多並行格,縮短最長單項 —— 只在一輪全套沒頂到同時 job 上限時有效;頂到上限時機器分鐘 ≈ 牆鐘,每多一格多付一份準備(簽出、裝依賴、裝瀏覽器,2026-12-15 實測每格約 55 秒)又多排一次隊,改先做 (b);(b) 去掉檢查內的空等(固定睡眠改等元素,meta-patterns M32 第四題)與重複準備;(c) 草稿推送只在它守的檔有改時才跑(CI scope 與 `ci-steps-for-changes.mjs` 已是這樣);(d) 不讓別的 job 等它(移出關鍵路徑)。
+- 每一種加速都要附對照組:加速前後抓到的東西一樣 —— 用它自己的突變組,加速版同樣全紅。
+
 #### D7 — Skill-invoke health(log-driven)— 2026-05-17 加
-<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:f8f952edefa6 -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:202847d1006e -->
+<!-- @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改 -->
 <!-- @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);到期日的 90 天上限說成與季檢同節奏是 AI 推導,清名單不靠本技能,本技能宣告的觸發那一層沒變,判定不用改 -->
 <!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:9b2e8a1a6b26 -->
 <!-- @implements-reviewed 2026-12-08: M37 這版加了「第十三種形狀」(結束前檢查拿回覆用字代替交付物;stopChecks 標記與誤擋帳由 BL-330 / BL-338 落地);本檔宣告實作的那一句沒變,判定不用改 -->
@@ -97,6 +105,16 @@ Scan 全 audit / test infra:
 2. **輸出到不了模型,CI 也沒有重跑它**(diagnostic 只寫 stderr 再 exit 0,且 consumer CI 不把它當 BLOCKER)。
 3. **規則已被某一道必過的 CI 閘完整涵蓋**(寫出閘名、在 `.github/workflows/` 的呼叫行號)。
 4. **事件、matcher、fork 分類、outputMode 與 SSOT 全部相同,可以合併**(合併後兩條規則與兩面測試都要保留)。
+
+#### 整理 goals(2026-12-15 加)
+
+觸發:`release:status`「防線健康」列出 `defense-health/skill-due/knowledge-prune/goals-<句數>`(`governance/backlog/goal-coverage.json` 現行目標句超過 `goalLimit`)。目標句是 user 的長期目標原話,**不刪**;整理只有三種動作(前兩種由 `scripts/generators/backlog.mjs` goalRowProblems 把關):
+
+1. **重複 → 併成一列**:兩列意思相同(一列的逐字片段包含另一列,或只差語氣詞)→ 留一列,另一列的出處掛進 `alsoFrom`(`same` 寫兩句為什麼是同一件事)。
+2. **推翻或收窄 → 取代**:新的一句推翻或收窄舊的一句 → 舊的那一列加 `supersededBy: { goal, date, how: 推翻 | 收窄 }`(date = 新那一句的原話日期),出處留著;還有塊引它就紅。
+3. **兩兩相容**:現行句逐對問「這兩句能同時為真嗎」,結果寫進 `review.answers.D`(不相容的一對 = 用第 2 條取代,或判部分合理寫 `scope`)。
+
+整理完仍超過上限才調高 `goalLimit`;調高與拿掉任何一列都會被防線健康點名(`goal-limit-raised` / `goal-removed`),要有未結項寫理由。
 
 #### 新模型上線:同任務對照(2026-12-14 加,BL-500)
 

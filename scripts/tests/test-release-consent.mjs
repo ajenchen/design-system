@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements AGENTS.md#Git / release canonical 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布;問句／否定不算同意」 sha:457a92f9222c
- * @implements AGENTS.md#Git / release canonical 「內容沒變 → 換幾個 commit、幾條分支都算數;**預覽看得見的內容變了 → 從同意那版起算的成品頁(含待決題)0 項才免重新確認**」 sha:457a92f9222c
+ * @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布;問句／否定不算同意」 sha:1ffdd375ce9c
+ * @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「內容沒變 → 換幾個 commit、幾條分支都算數;**預覽看得見的內容變了 → 從同意那版起算的成品頁(含待決題)0 項才免重新確認**」 sha:1ffdd375ce9c
+ * @implements-reviewed 2026-12-16: standard-release 五步表加了 1.6 產品候選驗證(配對測試在 infra/governance/test/release-workflow.test.mjs「BL-545」)、merge 那一列句尾加「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列加「發布後 session 專案資料夾以兩樹更新同步到發布的 commit」、公開入口改成「公開入口只有四支」;本檔引的發版同意兩句一字未改,同意的判定不用改
  * @gate-contract
  *   保證: 發版同意閘真的會擋 —— 沒有有效同意時 merge 停在 awaiting-consent;而**有**同意時
  *         不會因為換了 commit 或換了分支就失效(那正是 user 被迫重講「發版」的原因)
@@ -29,6 +30,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { decisionCandidates } from '../generators/backlog.mjs'
+import { scheduledVersionLabel, versionNumber } from '../lib/schedule-deferral.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const REAL_DIR = resolve(ROOT, '.git/governance-runtime/release-consent')
@@ -660,6 +662,11 @@ This is an automated background-task event, NOT a message from the user.
   }
   // 框沒收尾(截斷)→ 從框開頭拿到結尾,寧可少判;壓縮摘要整則不算 user 的字
   assert.equal(userVoiceOfPrompt('<cross-session-message from="x">\n發版'), '')
+  // side-sessions-event(本機 app 回報它開的 session 停了;ad1ba21e 2026-12-15T06:49:12Z 原文摘錄)也不是 user 打的字(BL-314 第 3 列:
+  // 合回時逐則比對 user 訊息,這種通知不能被當成 user 說的話列出來;兩面:框清單拿掉它就留下來)
+  const sideEvent = '<side-sessions-event>None of the sessions you started is working now; their notes are above.</side-sessions-event>'
+  assert.equal(userVoiceOfPrompt(`${sideEvent}\n發版`), '發版')
+  assert.equal(userVoiceOfPrompt(sideEvent, { ...loadConsentPolicy(), nonUserFrames: loadConsentPolicy().nonUserFrames.filter((name) => name !== 'side-sessions-event') }), sideEvent)
   assert.equal(userVoiceOfPrompt('This session is being continued from a previous conversation that ran out of context.\nuser 說「發版」'), '')
   // 一般 user 訊息原封不動
   assert.equal(userVoiceOfPrompt('可以改，發版 謝謝'), '可以改，發版 謝謝')
@@ -1030,17 +1037,25 @@ export const PaidStampProbe: Story = {
       // 合成編號用組字串拼(寫死會被待辦的單一住處防線當成「指向不存在的待辦」,同 backlog.mjs 的寫法)
       const FIX_ID = `${'BL-'}${'999'}`
       const ledgerAtHead = JSON.parse(git(['show', `HEAD:${LEDGER}`]))
-      // 夾具不吃 repo 當下的待決題:「要你決定」算的是整份待辦(release-orchestrator.mjs consentReviewCoverage),
-      // repo 有一題真的待決(2026-12-13 BL-483 askUser)就會讓下面「逐項看過 → 覆蓋」那格變紅 —— 測試顏色取決於當下待辦 = M37 第九種形狀。
-      // 待決題那一格由上面的判定表(「要你決定 1 項」)守;這裡拿掉,再用 decidePending 那格證明真的有待決題時不覆蓋。
+      // 夾具不吃 repo 當下的待決題(測試顏色不取決於當下待辦 = M37 第九種形狀)。BL-540 第 3 點(發版閘工程判斷):「要你決定」
+      // 算目標是這一版的 + 沒標目標版本的,別版的不算(user-review-page.mjs decisionsByVersion;理由在 release-orchestrator.mjs
+      // consentReviewCoverage)。這裡拿掉當下的待決題,再用四格證明範圍:decideOther(排程欄「排 別版」→ 覆蓋)/ decidePending(沒標 →
+      // 不覆蓋)/ decideThis(排程欄「排 這一版」、差異沒碰到 → 不覆蓋)/ decideAsked(這一版的改動由它代表 → 不覆蓋)。
+      // 目標版本只讀排程欄(scripts/lib/schedule-deferral.mjs scheduledVersionLabel),待辦標題寫的版號不算。
       const itemsLive = JSON.parse(git(['show', `HEAD:${ITEMS}`]))
       const pendingIds = new Set(decisionCandidates(itemsLive).map((item) => item.id))
       const itemsAtHead = { ...itemsLive, items: itemsLive.items.filter((item) => !pendingIds.has(item.id)) }
-      const PENDING_ITEM = { id: `${'BL-'}9458`, kind: 'engineering', status: 'open', askUser: true, title: 'BL-458 夾具:要 user 拍板的一題', valueGate: '③', suggestion: '夾具', evidence: ['夾具'], rootCause: 'bl458-fixture-pending' }
+      const PENDING_ITEM = { id: `${'BL-'}${'998'}`, kind: 'engineering', status: 'open', askUser: true, title: 'BL-458 夾具:要 user 拍板的一題', valueGate: '③', suggestion: '夾具', evidence: ['夾具'], rootCause: 'bl458-fixture-pending' }
       const { version } = reviewPageRun({ base: consentAt, head: consentAt })
       // 剛發完一版(tag 已打在 HEAD、版號還沒升)時下一版那一節還不存在:夾具在合成帳本裡建空的一節,
       // 不改真帳本(它是出貨檔,BL-474:改了 main 的出貨內容就與 tag 不同)。版號本身仍要讀得到。
       assert.match(String(version ?? ''), /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/, `BL-458 夾具:讀得到下一版的版號(實得 ${version})`)
+      // 排程欄寫這一版 / 別版各一條,先證明讀得回來(讀不回來 = 下面兩格會因為「沒標」而不是因為版本過或不過,M37)
+      const THIS_SCHEDULE = `排 ${version}`
+      const OTHER_SCHEDULE = `排 0.1.0-beta.${versionNumber(version) + 1}`
+      assert.equal(scheduledVersionLabel({ orderReason: THIS_SCHEDULE }), version, `BL-540 夾具:排程欄「${THIS_SCHEDULE}」讀回這一版`)
+      const otherVersion540 = scheduledVersionLabel({ orderReason: OTHER_SCHEDULE })
+      assert.ok(otherVersion540 !== null && otherVersion540 !== version, `BL-540 夾具:排程欄「${OTHER_SCHEDULE}」讀回別版(實得 ${otherVersion540})`)
       ledgerAtHead.releases[version] ??= { changes: [], errata: [], added: [], updated: [], noVisibleChange: [] }
       const SAID = '付款鈕改成先確認再送出'
       const SEEN = '預覽上的付款鈕我看過了可以'
@@ -1078,6 +1093,13 @@ export const PaidStampProbe: Story = {
         seenTooEarly: decided('2025-12-31'),
         decidePending: commitWith({ [FIX]: FIX_TEXT, [LEDGER]: withEntry({ skip: 'decided', backlog: FIX_ID, quote: SAID, seen: SEEN }),
           [ITEMS]: `${JSON.stringify({ ...JSON.parse(withItem('2026-01-02')), items: [...JSON.parse(withItem('2026-01-02')).items, PENDING_ITEM] }, null, 2)}\n` }),
+        decideOther: commitWith({ [FIX]: FIX_TEXT, [LEDGER]: withEntry({ skip: 'decided', backlog: FIX_ID, quote: SAID, seen: SEEN }),
+          [ITEMS]: `${JSON.stringify({ ...JSON.parse(withItem('2026-01-02')), items: [...JSON.parse(withItem('2026-01-02')).items, { ...PENDING_ITEM, orderReason: OTHER_SCHEDULE }] }, null, 2)}\n` }),
+        decideThis: commitWith({ [FIX]: FIX_TEXT, [LEDGER]: withEntry({ skip: 'decided', backlog: FIX_ID, quote: SAID, seen: SEEN }),
+          [ITEMS]: `${JSON.stringify({ ...JSON.parse(withItem('2026-01-02')), items: [...JSON.parse(withItem('2026-01-02')).items, { ...PENDING_ITEM, orderReason: THIS_SCHEDULE }] }, null, 2)}\n` }),
+        // BL-540:同一題待決,但這一版的改動由它代表(帳本 reviewPage asked 指到它)= 這一版該問的題
+        decideAsked: commitWith({ [FIX]: FIX_TEXT, [LEDGER]: withEntry({ skip: 'asked', backlog: PENDING_ITEM.id }),
+          [ITEMS]: `${JSON.stringify({ ...JSON.parse(withItem('2026-01-02')), items: [...JSON.parse(withItem('2026-01-02')).items, PENDING_ITEM] }, null, 2)}\n` }),
       }
       assert.notEqual(productContentDigest(CASES.confirmed), productContentDigest(consentAt), 'BL-458 夾具:同意之後預覽看得見的內容真的變了(不是空跑)')
 
@@ -1093,10 +1115,19 @@ export const PaidStampProbe: Story = {
       // 對照組:不算檢視頁判定(= 改前「指紋一變就失效」)同一格不覆蓋 —— 覆蓋是新判定給的,不是別的路徑
       assert.equal(read(CASES.confirmed, { reviewLookup: () => null }).receipt, null, 'BL-458 對照:不算檢視頁判定 → 不覆蓋')
 
-      // 對照組:同一份改動,待辦多一題待決 → 不覆蓋並點名(「要你決定」算整份待辦,不是只算這次改動)
+      // BL-540 第 3 點(發版閘工程判斷):待辦多一題待決、排程欄寫「排 別版」→ 不算這一版的「要你決定」→ 照樣覆蓋
+      const otherVersion = read(CASES.decideOther)
+      assert.ok(otherVersion.receipt, `BL-540:目標是別版的待決題不擋這一版 → 覆蓋;實得:${otherVersion.gaps}`)
+      // 對照組:同一題沒標目標版本 → 不知道屬哪一版,不當成別版 → 不覆蓋並點名(M37:量不到不是放行)
       const pending = read(CASES.decidePending)
-      assert.equal(pending.receipt, null, `BL-458 對照:有一題待決 → 不覆蓋;實得:${pending.gaps}`)
-      assert.ok(pending.gaps.includes(`${'BL-'}9458`), `BL-458 對照:停下時點名那一題;實得:${pending.gaps}`)
+      assert.equal(pending.receipt, null, `BL-540 對照:沒標目標版本的待決題 → 不覆蓋;實得:${pending.gaps}`)
+      assert.ok(pending.gaps.includes(PENDING_ITEM.id), `BL-540 對照:停下時點名那一題;實得:${pending.gaps}`)
+      // 對照組:排程欄寫「排 這一版」、差異沒碰到 → 仍是這一版的題 → 不覆蓋
+      assert.equal(read(CASES.decideThis).receipt, null, 'BL-540 對照:目標是這一版的待決題 → 不覆蓋')
+      // 對照組:同一題、這一版的改動由它代表(reviewPage asked)→ 不覆蓋並點名
+      const asked540 = read(CASES.decideAsked)
+      assert.equal(asked540.receipt, null, `BL-540 對照:這一版改動碰到的待決題 → 不覆蓋;實得:${asked540.gaps}`)
+      assert.ok(asked540.gaps.includes(PENDING_ITEM.id), `BL-540 對照:停下時點名那一題;實得:${asked540.gaps}`)
 
       const missing = read(CASES.unregistered)
       assert.equal(missing.receipt, null, 'BL-458:有一項沒確認(帳本沒登記、沒有排除理由)→ 停')
@@ -1164,3 +1195,4 @@ export const PaidStampProbe: Story = {
   // 對照組:本測試跑完,真實收據必須一個位元都沒動。
   assert.equal(snapshotReal(), realBefore, '本測試不得動到真實的發版同意收據')
 }
+// @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改

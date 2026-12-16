@@ -124,7 +124,7 @@ function npmEntries({
   packageName = 'npm',
   packageVersion = version,
   bin = 'bin/npm-cli.js',
-  cli = `if (process.argv[2] === '--version') console.log('${version}')\n`,
+  cli = `if (process.argv[2] === '--version') console.log('${packageVersion}')\n`,
   cliMode = 0o755,
   includeCli = true,
 } = {}) {
@@ -137,12 +137,13 @@ function npmEntries({
   return entries
 }
 
-function npmEntriesWithSecurityOverlayPreimage() {
+// 預設 = 歷史認證版 npm 11.19.0 的形狀(內建 brace-expansion 5.0.7、tar 7.5.19);BL-582 現行版 11.21.3 內建 5.0.12 / 7.5.22。
+function npmEntriesWithSecurityOverlayPreimage({ npmVersion = version, braceVersion = '5.0.7', tarVersion = '7.5.19' } = {}) {
   return [
-    ...npmEntries(),
+    ...npmEntries({ packageVersion: npmVersion }),
     {
       path: 'package/node_modules/brace-expansion/package.json',
-      body: `${JSON.stringify({ name: 'brace-expansion', version: '5.0.7' })}\n`,
+      body: `${JSON.stringify({ name: 'brace-expansion', version: braceVersion })}\n`,
     },
     {
       path: 'package/node_modules/brace-expansion/index.js',
@@ -163,7 +164,7 @@ function npmEntriesWithSecurityOverlayPreimage() {
     },
     {
       path: 'package/node_modules/tar/package.json',
-      body: `${JSON.stringify({ name: 'tar', version: '7.5.19' })}\n`,
+      body: `${JSON.stringify({ name: 'tar', version: tarVersion })}\n`,
     },
   ]
 }
@@ -203,9 +204,9 @@ function artifact(bytes, artifactVersion = version) {
   })
 }
 
-function repositoryFixture(bytes, { overlayBytes, secondaryOverlayBytes, overlayVersion = '5.0.12', secondaryOverlayVersion = '7.5.24' } = {}) {
+function repositoryFixture(bytes, { overlayBytes, secondaryOverlayBytes, overlayVersion = '5.0.12', secondaryOverlayVersion = '7.5.24', npmVersion = version } = {}) {
   const root = join(temporaryDirectory(), 'consumer')
-  const npmArtifact = artifact(bytes)
+  const npmArtifact = artifact(bytes, npmVersion)
   const overlayArtifact = overlayBytes
     ? {
         name: 'brace-expansion',
@@ -223,7 +224,7 @@ function repositoryFixture(bytes, { overlayBytes, secondaryOverlayBytes, overlay
       }
     : null
   const devDependencies = {
-    npm: version,
+    npm: npmVersion,
     ...(overlayArtifact ? { 'npm-runtime-brace-expansion-patch': `npm:brace-expansion@${overlayVersion}` } : {}),
     ...(secondaryOverlayArtifact ? { 'npm-runtime-tar-patch': `npm:tar@${secondaryOverlayVersion}` } : {}),
   }
@@ -235,7 +236,7 @@ function repositoryFixture(bytes, { overlayBytes, secondaryOverlayBytes, overlay
     packages: {
       '': { name: 'consumer', version: '0.0.0', devDependencies },
       'node_modules/npm': {
-        version,
+        version: npmVersion,
         resolved: npmArtifact.resolved,
         integrity: npmArtifact.integrity,
         bin: { npm: 'bin/npm-cli.js' },
@@ -331,6 +332,43 @@ test('runtime contract fails closed when either content-addressed security overl
     () => resolveExactNpmRuntimeContract(repository.root),
     /must pin the exact dev-only npm security overlay aliases/,
   )
+})
+
+// BL-582 規格核對必修 1:根鎖檔鎖 11.21.3 時,替宣告 11.19.0 的範本產鎖檔要真的跑 11.19.0。那一版不在根鎖檔裡,
+// tarball SHA-512 綁本程式提交的值:下載網址是 11.19.0 的、位元組不是那一份就在解開前擋;不認證、或認證但沒有提交 SHA-512 的版本都擋。
+test('BL-582: an off-lock certified npm is downloaded from its own URL and bound to the committed SHA-512', async () => {
+  const bytes = tarball(npmEntriesWithSecurityOverlayPreimage({ npmVersion: '11.21.3', braceVersion: '5.0.12', tarVersion: '7.5.22' }))
+  const overlayBytes = securityOverlayArchive()
+  const secondaryOverlayBytes = secondarySecurityOverlayArchive()
+  const repository = repositoryFixture(bytes, { overlayBytes, secondaryOverlayBytes, npmVersion: '11.21.3' })
+  const locked = resolveExactNpmRuntimeContract(repository.root)
+  assert.equal(locked.version, '11.21.3')
+  assert.equal(resolveExactNpmRuntimeContract(repository.root, { npmVersion: '11.21.3' }).integrity, locked.integrity, 'asking for the locked npm is the locked artifact')
+  const offLock = resolveExactNpmRuntimeContract(repository.root, { npmVersion: '11.19.0' })
+  assert.deepEqual(
+    [offLock.version, offLock.resolved, offLock.integrity],
+    ['11.19.0', 'https://registry.npmjs.org/npm/-/npm-11.19.0.tgz', 'sha512-SDd/hHg3KqHE5Ht2NHWxNYNtqCQ2pXAPLl6OtQhPyED5PHsRfrOtO199MZTIG2cQoQ1ZRI9t28shrD+2cr3AAw=='],
+  )
+  assert.deepEqual(
+    [offLock.securityOverlay.npmVersion, offLock.securityOverlay.replacedVersion, offLock.securityOverlay.secondaryReplacedVersion],
+    ['11.19.0', '5.0.7', '7.5.19'],
+    'the overlay preimages follow the npm that runs',
+  )
+  assert.notEqual(offLock.securityOverlay.identityDigest, locked.securityOverlay.identityDigest)
+  assert.equal(offLock.securityOverlay.integrity, locked.securityOverlay.integrity, 'the overlay artifacts still come from the root lock')
+  assert.throws(() => resolveExactNpmRuntimeContract(repository.root, { npmVersion: '12.2.3' }), /npm 12\.2\.3 is not a certified runtime with a committed artifact digest/)
+  const urls = []
+  await assert.rejects(
+    prepareVerifiedExactNpmRuntime({
+      repositoryRoot: repository.root,
+      parentDirectory: temporaryDirectory(),
+      npmVersion: '11.19.0',
+      download: async (url) => { urls.push(url); return bytes },
+      downloadSecurityOverlay: async (url) => (url === repository.overlayArtifact.resolved ? overlayBytes : secondaryOverlayBytes),
+    }),
+    /npm tarball SHA-512 differs from the committed lock/,
+  )
+  assert.deepEqual(urls, ['https://registry.npmjs.org/npm/-/npm-11.19.0.tgz'])
 })
 
 test('wrong compressed SHA-512 fails before extraction', () => {
@@ -515,9 +553,9 @@ test('tar overlay: the historical pin 7.5.22 is accepted by the default contract
 })
 
 // 已安裝的樹(升級交易的 sandbox 形狀):fixture repo + node_modules 裡原裝的 npm(修補前)與兩個修補層別名。
-function installedTreeFixture(bytes, { overlayBytes, secondaryOverlayBytes, secondaryOverlayVersion }) {
-  const repository = repositoryFixture(bytes, { overlayBytes, secondaryOverlayBytes, secondaryOverlayVersion })
-  for (const entry of npmEntriesWithSecurityOverlayPreimage()) {
+function installedTreeFixture(bytes, { overlayBytes, secondaryOverlayBytes, secondaryOverlayVersion, npmVersion = version, preimage = {} }) {
+  const repository = repositoryFixture(bytes, { overlayBytes, secondaryOverlayBytes, secondaryOverlayVersion, npmVersion })
+  for (const entry of npmEntriesWithSecurityOverlayPreimage({ npmVersion, ...preimage })) {
     write(join(repository.root, 'node_modules/npm', entry.path.replace(/^package\//, '')), entry.body, entry.mode ?? 0o644)
   }
   write(join(repository.root, 'node_modules/npm-runtime-brace-expansion-patch/package.json'), `${JSON.stringify({ name: 'brace-expansion', version: '5.0.12' })}\n`)
@@ -571,10 +609,46 @@ test('BL-194: after a pin migration the overlay is applied with a runtime verifi
     const impostor = { cli: baseRuntime.cli, artifact: baseRuntime.artifact, toolchain: baseRuntime.toolchain, securityOverlay: baseRuntime.securityOverlay, cleanup() { cleaned = true } }
     await assert.rejects(() => verifiedRuntimeForInstalledTree({ treeRoot: migratedTree().root, runtime: baseRuntime, createRuntime: async () => impostor }), /security overlay is missing, stale, or substituted/)
     assert.ok(cleaned, '驗不過的另建 runtime 要清掉')
-    // fail closed:樹連 npm 本體都換了 → 擋(釘版遷移只准動修補層)
-    const otherNpmBytes = tarball([...npmEntriesWithSecurityOverlayPreimage(), { path: 'package/README.md', body: 'other npm bytes\n' }])
-    const otherNpm = repositoryFixture(otherNpmBytes, { overlayBytes, secondaryOverlayBytes: tar24, secondaryOverlayVersion: '7.5.24' })
-    await assert.rejects(() => verifiedRuntimeForInstalledTree({ treeRoot: otherNpm.root, runtime: baseRuntime, createRuntime: () => assert.fail('npm 本體不同不得另建') }), /pins a different npm than the verified runtime/)
+    // BL-582(0.1.0-beta.167):釘版遷移連 npm 本體一起換(下游 11.19.0 → 範本 11.21.3)。
+    // D 面:base 的 11.19.0 runtime 套到 11.21.3 的樹 → 套用前的身分比對擋(npm 本體不是它的契約);
+    // E 面:依遷移後的樹另建 → 修補層原裝版本照 11.21.3 的那一份(brace-expansion 5.0.12、tar 7.5.22)比對、套得上,receipt 帶 npmVersion 11.21.3。
+    const npm213Bytes = tarball(npmEntriesWithSecurityOverlayPreimage({ npmVersion: '11.21.3', braceVersion: '5.0.12', tarVersion: '7.5.22' }))
+    const npm213Tree = () => installedTreeFixture(npm213Bytes, { overlayBytes, secondaryOverlayBytes: tar24, secondaryOverlayVersion: '7.5.24', npmVersion: '11.21.3', preimage: { braceVersion: '5.0.12', tarVersion: '7.5.22' } })
+    const prepare213 = (repository) => prepareVerifiedExactNpmRuntime({
+      repositoryRoot: repository.root,
+      parentDirectory: temporaryDirectory(),
+      download: async () => npm213Bytes,
+      downloadSecurityOverlay: async (url) => (url === repository.overlayArtifact.resolved ? overlayBytes : tar24),
+    })
+    const treeD = npm213Tree()
+    assert.throws(() => baseRuntime.applyInstalledSecurityOverlay(treeD.root), /GOV-NPM-RUNTIME-001:installed npm package identity differs from the verified runtime/)
+    const treeE = npm213Tree()
+    const migratedNpm = await verifiedRuntimeForInstalledTree({
+      treeRoot: treeE.root,
+      runtime: baseRuntime,
+      createRuntime: async () => { const runtime = await prepare213(treeE); created.push(runtime); return runtime },
+    })
+    assert.ok(migratedNpm.created && migratedNpm.runtime !== baseRuntime, 'npm 本體不同 → 另建')
+    assert.equal(migratedNpm.runtime.artifact.version, '11.21.3')
+    assert.equal(migratedNpm.runtime.artifact.securityOverlay.replacedVersion, '5.0.12')
+    assert.equal(migratedNpm.runtime.artifact.securityOverlay.secondaryReplacedVersion, '7.5.22')
+    const receiptE = migratedNpm.runtime.applyInstalledSecurityOverlay(treeE.root)
+    assert.equal(receiptE.status, 'verified')
+    assert.equal(receiptE.npmVersion, '11.21.3')
+    // fail closed:另建的 runtime 拿 base 那份(11.19.0)冒充 → 能力不等於樹的契約,擋
+    await assert.rejects(() => verifiedRuntimeForInstalledTree({ treeRoot: npm213Tree().root, runtime: baseRuntime, createRuntime: async () => ({ ...impostor, cleanup() {} }) }), /GOV-NPM-RUNTIME-001:verified exact npm runtime capability differs from the committed artifact/)
+    // fail closed:樹換成不認證的 npm(11.20.0)→ 讀樹的契約就擋,不另建
+    const uncertifiedNpm = repositoryFixture(tarball(npmEntriesWithSecurityOverlayPreimage({ npmVersion: '11.20.0' })), { overlayBytes, secondaryOverlayBytes: tar24, secondaryOverlayVersion: '7.5.24', npmVersion: '11.20.0' })
+    await assert.rejects(() => verifiedRuntimeForInstalledTree({ treeRoot: uncertifiedNpm.root, runtime: baseRuntime, createRuntime: () => assert.fail('不認證的 npm 不得另建') }), /not certified for this exact npm version/)
+    // fail closed:11.21.3 的樹、磁碟上的內建 tar 卻是 11.19.0 那份(7.5.19)→ 原裝版本跟著 npm 本體走,套用前擋
+    const wrongPreimageBytes = tarball(npmEntriesWithSecurityOverlayPreimage({ npmVersion: '11.21.3', braceVersion: '5.0.12', tarVersion: '7.5.19' }))
+    const wrongPreimage = repositoryFixture(wrongPreimageBytes, { overlayBytes, secondaryOverlayBytes: tar24, secondaryOverlayVersion: '7.5.24', npmVersion: '11.21.3' })
+    await assert.rejects(() => prepareVerifiedExactNpmRuntime({
+      repositoryRoot: wrongPreimage.root,
+      parentDirectory: temporaryDirectory(),
+      download: async () => wrongPreimageBytes,
+      downloadSecurityOverlay: async (url) => (url === wrongPreimage.overlayArtifact.resolved ? overlayBytes : tar24),
+    }), /npm security overlay tar replaced package identity differs from the certified contract/)
   } finally {
     baseRuntime.cleanup()
     for (const runtime of created) runtime.cleanup()
@@ -687,8 +761,8 @@ test('canonical downloads hand the bundled+system anchors to Node HTTPS', async 
 
 test('every verified-npm spawn and the Playwright browser download in the setup, sync and candidate chain carry the shared trust flag', () => {
   // 同族全修(M10):鎖定 npm 的每個呼叫點。只剩 probeCli 的 `--version`(不連網)直接帶 cli。
-  // 不在此列(交 release.yml 在 GitHub-hosted runner 跑、直接以 shebang 執行 npm):release-npm-publish /
-  // release-npm-readback / release-npm-finalize-verify。
+  // 不在此列(交 release.yml 在 GitHub-hosted runner 跑、直接以 shebang 執行 npm):release-npm-publish(含它發布後
+  // 補 beta 標籤用的 dist-tag npm,release-npm-lib.mjs followReleaseChannelTags)/ release-npm-readback / release-npm-finalize-verify。
   const callers = [
     'scripts/lib/governance-dependency-bootstrap.mjs',
     'scripts/setup-provider-cli-toolchain.mjs',
@@ -1272,12 +1346,13 @@ test('npm reads the forwarded proxy only from the environment, including the TUF
 })
 
 test('npm_config_* is stripped case-insensitively, exactly as the bundled @npmcli/config reads it (BL-225)', async () => {
-  // 對照組直接用 npm 11.19.0 內建的 @npmcli/config 讀「環境變數那一層」:先證明混寫大小寫的名字 npm 真的會讀(威脅是真的),
+  // 對照組直接用治理版 npm(BL-582 起 11.21.3)內建的 @npmcli/config 讀「環境變數那一層」:先證明混寫大小寫的名字 npm 真的會讀(威脅是真的),
   // 再證明剝除之後 npm 一個設定都讀不到;也證明剝除沒有多吃 npm 不讀的名字。
   // 載入用靜態路徑的 import():harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName),
   // 而 npm 內建的 @npmcli/config 沒有被提升到根 node_modules,只能直接指到 npm 自己的 node_modules。
   const npmConfigRoot = join(REPOSITORY_ROOT, 'node_modules/npm/node_modules/@npmcli/config')
-  assert.equal(JSON.parse(readFileSync(join(npmConfigRoot, 'package.json'), 'utf8')).version, '10.12.0', '@npmcli/config moved — re-read lib/index.js loadEnv before trusting this mirror')
+  // 10.14.1 = npm 11.21.3 內建(BL-582,2026-12-16 重讀 lib/index.js loadEnv:仍是 `/^npm_config_/i.test(envKey)`,與 10.12.0 相同)
+  assert.equal(JSON.parse(readFileSync(join(npmConfigRoot, 'package.json'), 'utf8')).version, '10.14.1', '@npmcli/config moved — re-read lib/index.js loadEnv before trusting this mirror')
   const { default: NpmConfig } = await import('../../../node_modules/npm/node_modules/@npmcli/config/lib/index.js')
   const { default: { definitions, shorthands, flatten } } = await import('../../../node_modules/npm/node_modules/@npmcli/config/lib/definitions/index.js')
   const npmEnvironmentLayer = (env) => {

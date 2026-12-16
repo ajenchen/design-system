@@ -1,7 +1,7 @@
 # 生成輸出(infra/governance/protected-root-classification.json 推導後的 generated-output,含 provider 生成視圖):rg 預設略過(BL-495)。
 # 不手改:內容 = scripts/lib/governance-protected-roots.mjs renderGeneratedOutputIgnore,
 # 不等就由 scripts/gates/static/repository-hygiene-invariant.mjs R11 擋;重產 node scripts/gates/static/repository-hygiene-invariant.mjs --print-ignore > .ignore
-# 盤「誰在讀」(meta-patterns M10)一律 rg --no-ignore 或 git grep(它不讀本檔):生成輸出也是讀者。
+# 盤「誰在讀」(meta-patterns M10)一律 rg -uu 或 git grep(兩者都不讀本檔、都讀隱藏目錄):生成輸出也是讀者。
 /.agents/skills
 /.claude/agents
 /.claude/commands

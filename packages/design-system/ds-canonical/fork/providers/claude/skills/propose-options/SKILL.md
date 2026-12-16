@@ -162,7 +162,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 ---
 
-## 回覆與決策頁紀律(固定子規則;user 原話與錨例住 governance/memory/feedback_propose_discipline.md 同名 Sub-rule)
+## 回覆與決策頁紀律(固定子規則;user 原話與錨例住 governance/memory/feedback_propose_discipline.md 同名 Sub-rule,DS repo 專用;使用端照本段做即可)
 
 ### 問句必正面回答,禁虛構矛盾(原 Sub-rule 3)
 **規則**:user 訊息以「好不好 / 行不行 / 可以嗎 / 對吧 / 是不是 / 不是更 X 嗎」結尾 = 要一個裁決,不是要一段分析。第一句先給「是 / 不是 / 有條件的是(條件是什麼)」,再展開理由與代價;鋪陳分析卻不表態、或反問回去 = 違反。要查證才答得出的,這一句放在查完那一次答覆的開頭,查證前只說怎麼查(下一節第 2 點)。禁自己虛構一個矛盾再自己否掉(「這看起來衝突…其實不衝突」):有疑問直接問,沒疑問就別提。
@@ -178,7 +178,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 ### 給 user 的決策頁:開新頁,只放「要你決定」與「要你看」(原 Sub-rule 7)
 **規則**:批次收尾要 user 拍板 / 檢視時,做一份全新 artifact(新路徑 = 新網址),不在舊確認頁或總覽頁追加。內容只有兩類:真的需要 user 決策的題目(附原話、選項、前後圖;先過 memory 同檔 Sub-rule 6 四道篩)、需要 user 用眼睛判斷的東西(前後圖、要說「可以改」的基準圖、預覽站)。已定案、只知會、過程紀錄一律不放。
 **做法**:
-1. user 的判讀照四類分(選定 / 有條件同意 / 提問要回答 / 未回應),只有「提問要回答」「未回應」與新產生的真取捨進新頁。
+1. user 的判讀照四類分(選定 / 有條件同意 / 提問要回答 / 未回應),只有「提問要回答」「未回應」與新產生的真取捨進新頁。檢視頁與決策頁的「要你決定」每一題標目標版本(這一版的改動由它代表 = 這一版;其餘照待辦那一項排程欄的「排 版號」;都沒有 = 沒標目標版本),頁上可以有別版的題目。user 問「某一版有哪些要確認 / 決策」時只轉述目標是那一版的題目,別版的、沒標版本的不列;每題先寫出它改的規格(產生器印的「它改的規格」),寫不出的 AI 自查、不轉述。依據:user 2026-12-15「我要你給我當版的內容你他媽就給我當版的內容不要給我其他版的」「我他媽沒有說成品頁只能放當版的內容」(待辦正本 BL-540 source[2])。DS repo 專用:逐題的目標版本與「它改的規格」由產生器 user-review-page.mjs 印出,「排 版號」是 DS 待辦正本排程欄(`orderReason`)的寫法;使用端(產品 repo)沒有這支產生器,由 AI 逐題標目標版本(`governance/backlog/items.json` 那一列寫了哪一版就標哪一版,沒寫 = 沒標目標版本)、自己寫出它改的規格(規格的 檔:行,或範例畫面的變化),轉述時同樣只列目標是那一版的題目。
 2. 「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目。純文字改動、說明頁(非範例)版寬 / 間距小調整:不截圖、不產對照圖,只做規格一致性檢查(描述跟規格與其他頁沒有矛盾);文字的意思變了 → 改列決策題。候選與分類由 `perform the equivalent check described in the common product instruction (user-review-page.mjs is DS-author-only)` 從 PR 對上一個發布 tag 的差異機器算出,不給看的理由寫在帳本條目 `reviewPage` 欄、驗得過才不上頁(欄位 → `references/props-naming.md`「相容政策」發版說明登記規則第 6 條)。
 3. 每一項帶脈絡(在哪一頁、為什麼改、改前改後各是什麼),禁止只丟代號;每張「之後」圖附量到的數字對規則(【AI 推導】,查無 user 原話,出處見 memory 同條;例「間距量到 12 = 規則 tight 12」)。
 4. 查證頁 / 對照頁 / 研究頁同一條範圍:只放這次因新規則或新決定而畫面改變、user 還沒看過成品的項目;畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放(完整清單留在交接資料夾或前一份頁)。這幾種頁與檢視頁同樣由 `perform the equivalent check described in the common product instruction (user-review-page.mjs is DS-author-only)` 產生骨架、AI 只填說明區塊;手寫的頁發布時被 hook the installed immutable governance checker 擋。

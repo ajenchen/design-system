@@ -4,6 +4,11 @@
 // 每節的鍵 = **含這些變更的那個版本號**(下一次發布的版本);節只加不刪,已發布的節逐位元不再改,寫錯用新節的 errata 更正。
 // 一節 = { changes(破壞性變更), errata?, added?(新增), updated?(行為與畫面變更), noVisibleChange?(改到預覽看得見的檔、消費端看不到差異的豁免) };
 // 每個條目(含 noVisibleChange)可帶 backlog: ["BL-###"] = 它解掉的 DS 待辦編號;已發布節的條目由新節的 errata { supersedes, backlog } 補登。
+// changes 條目可帶 externalMajors: ["<npm 套件名>"] = 這一條來自 DS 把底下這個外部套件換了大版(消費端自己直接相依它的要跟上同一個大版);
+// 升版指令只認這個欄位對齊消費端的相依範圍(不從 fix 推測),已發布節的條目由新節的 errata 補宣告。
+// productAwaiting?(DS 作者端用,消費端升版不讀)= 有產品在等這一版:[{ repository: "<owner/repo>", ref: "<依據:原話出處 / 回報出處>", waitsFor?: ["BL-###"] }],
+// 或明寫沒有:[{ none: "<理由>" }](只准這一條)。有登記 → 發版前先把候選版給那個產品驗、過了才合併(scripts/tools/release-orchestrator.mjs
+// productAwaitingForVersion / productCandidateCoverage;機器正本 infra/governance/release-workflow.json productCandidateVerification)。
 // 哪些改動算哪一類、誰在什麼時候登記:ds-canonical/references/props-naming.md「相容政策」(唯一住處)。
 // 呼叫端:
 //   - scripts/gates/static/public-surface-invariant.mjs —— 公開介面比對閘(帳本形狀、與偵測到的破壞性差異逐條對應)
@@ -31,8 +36,11 @@ export const LEDGER_DETECTED_CHANGES = Object.freeze(['removed', 'renamed', 'req
 // replace-import / add-type-argument / remove-option-keys(2026-12-13 BL-011):DS 換掉底下的外部套件(TanStack Table 8 → 9)時,
 // 消費端照外部套件舊寫法寫的那幾行 —— 從外部套件 import 的名字換成 DS 出口、外部型別補一個型別參數、DS 元件參數物件裡外部套件已刪的鍵 —— 機械改寫。
 export const LEDGER_FIX_OPS = Object.freeze(['rename-prop', 'rename-export', 'rename-token', 'add-column-meta', 'replace-import', 'add-type-argument', 'remove-option-keys'])
-const ENTRY_KEYS = new Set(['id', 'surface', 'target', 'change', 'to', 'fix', 'do', 'spec', 'paths', 'backlog', 'reviewPage'])
-const ERRATUM_KEYS = new Set(['supersedes', 'surface', 'target', 'change', 'to', 'fix', 'do', 'spec', 'backlog'])
+const ENTRY_KEYS = new Set(['id', 'surface', 'target', 'change', 'to', 'fix', 'do', 'spec', 'paths', 'backlog', 'reviewPage', 'externalMajors'])
+const ERRATUM_KEYS = new Set(['supersedes', 'surface', 'target', 'change', 'to', 'fix', 'do', 'spec', 'backlog', 'externalMajors'])
+/** externalMajors 的一項:npm 套件名(可帶 scope);DS 自己不算外部套件 */
+const NPM_PACKAGE_NAME = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/
+const DS_SELF_PACKAGE = '@qijenchen/design-system'
 /** 發版說明的「新增」「行為與畫面變更」兩類(鍵 → 段名);破壞性變更仍是 changes。renderer 依序產生 新增 / 行為與畫面變更 / 破壞性變更 */
 export const LEDGER_NOTE_KINDS = Object.freeze({ added: '新增', updated: '行為與畫面變更' })
 export const RELEASE_NOTE_HEADINGS = Object.freeze([LEDGER_NOTE_KINDS.added, LEDGER_NOTE_KINDS.updated, '破壞性變更'])
@@ -60,7 +68,38 @@ const REVIEW_PAGE_KEYS = Object.freeze({
 })
 /** DS 待辦正本(governance/backlog/items.json)的編號形狀;帳本的 backlog 只收這種 */
 export const BACKLOG_ID = /^BL-\d{3}$/
-const SECTION_KEYS = new Set(['changes', 'errata', ...Object.keys(LEDGER_NOTE_KINDS), 'noVisibleChange'])
+const SECTION_KEYS = new Set(['changes', 'errata', ...Object.keys(LEDGER_NOTE_KINDS), 'noVisibleChange', 'productAwaiting'])
+/** productAwaiting 一條的欄位:有產品在等(repository / ref / waitsFor),或明寫沒有(none) */
+const AWAITING_KEYS = new Set(['repository', 'ref', 'waitsFor'])
+const REPOSITORY_SLUG = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
+
+/**
+ * 一節的 productAwaiting(有產品在等這一版;DS 作者端用,消費端升版不讀)的形狀。回 problems(字串陣列;空 = 合格)。
+ * 寫法:[{ repository: "<owner/repo>", ref: "<依據>", waitsFor?: ["BL-###"] }, …](同一個 repository 只一條),
+ * 或 [{ none: "<理由>" }](明寫沒有產品在等;只准這一條,不與有在等的混寫)。
+ */
+export function productAwaitingProblems(list, where) {
+  if (!Array.isArray(list) || !list.length) return [`${where} 要是非空陣列(有產品在等:[{ repository, ref, waitsFor? }];明寫沒有:[{ none: "<理由>" }])`]
+  const problems = []
+  const seen = new Set()
+  list.forEach((e, i) => {
+    const at = `${where}[${i}]`
+    if (!e || typeof e !== 'object' || Array.isArray(e)) { problems.push(`${at}:不是物件`); return }
+    if (Object.hasOwn(e, 'none')) {
+      if (Object.keys(e).length !== 1) problems.push(`${at}:明寫沒有產品在等的那一條只有 none 一個欄位`)
+      if (typeof e.none !== 'string' || !e.none.trim()) problems.push(`${at}:none 空白 —— 寫為什麼這一版沒有產品在等`)
+      if (list.length !== 1) problems.push(`${at}:none 只准單獨一條(不與有產品在等的條目混寫)`)
+      return
+    }
+    for (const k of Object.keys(e)) if (!AWAITING_KEYS.has(k)) problems.push(`${at}:不認得欄位「${k}」(productAwaiting 只有 repository / ref / waitsFor,或單獨一條 none)`)
+    if (typeof e.repository !== 'string' || !REPOSITORY_SLUG.test(e.repository)) problems.push(`${at}:repository 要寫成「<owner>/<repo>」(在等這一版的產品 repo)`)
+    else if (seen.has(e.repository)) problems.push(`${at}:repository「${e.repository}」重複`)
+    else seen.add(e.repository)
+    if (typeof e.ref !== 'string' || !e.ref.trim()) problems.push(`${at}:ref 空白 —— 寫依據(產品的回報 / 原話出處)`)
+    if (e.waitsFor !== undefined) problems.push(...backlogFieldProblems(e.waitsFor, at).map((p) => p.replace(':backlog ', ':waitsFor ')))
+  })
+  return problems
+}
 const ID_SLUG = /^[A-Za-z0-9._:-]+$/
 
 export class LedgerError extends Error {}
@@ -189,6 +228,18 @@ function backlogFieldProblems(list, where) {
   return problems
 }
 
+/** externalMajors 欄的形狀(回 problems):非空、不重複的 npm 套件名陣列,不含 DS 自己 */
+function externalMajorsProblems(list, where) {
+  if (!Array.isArray(list) || !list.length) return [`${where}:externalMajors 要是非空陣列(DS 這一版換了大版的外部套件名,例 ["react-day-picker"])`]
+  const problems = []
+  for (const name of list) {
+    if (typeof name !== 'string' || !NPM_PACKAGE_NAME.test(name)) problems.push(`${where}:externalMajors 的「${name}」不是 npm 套件名`)
+    else if (name === DS_SELF_PACKAGE) problems.push(`${where}:externalMajors 只寫外部套件,不寫 ${DS_SELF_PACKAGE} 自己`)
+  }
+  if (new Set(list).size !== list.length) problems.push(`${where}:externalMajors 有重複`)
+  return problems
+}
+
 /** reviewPage 欄的形狀(回 problems)。 */
 export function reviewPageProblems(rp, where) {
   if (!rp || typeof rp !== 'object' || Array.isArray(rp)) return [`${where}:reviewPage 要是 { skip: ${REVIEW_PAGE_SKIPS.join(' | ')}, … }`]
@@ -214,6 +265,7 @@ function entryShapeProblems(e, where, { erratum = false } = {}) {
   const allowed = erratum ? ERRATUM_KEYS : ENTRY_KEYS
   for (const k of Object.keys(e)) if (!allowed.has(k)) problems.push(`${where}:不認得欄位「${k}」`)
   if (e.backlog !== undefined) problems.push(...backlogFieldProblems(e.backlog, where))
+  if (e.externalMajors !== undefined) problems.push(...externalMajorsProblems(e.externalMajors, where))
   const has = (k) => typeof e[k] === 'string' && e[k].trim()
   if (!erratum) {
     for (const k of ['id', 'surface', 'target', 'change', 'do', 'spec']) if (!has(k)) problems.push(`${where}:${k} 空白`)
@@ -346,6 +398,7 @@ export function ledgerShapeProblems(ledger) {
       if (!Array.isArray(section.noVisibleChange)) problems.push(`${at}.noVisibleChange 要是陣列`)
       else section.noVisibleChange.forEach((e, i) => problems.push(...exemptionShapeProblems(e, `${at}.noVisibleChange[${i}]`)))
     }
+    if (section.productAwaiting !== undefined) problems.push(...productAwaitingProblems(section.productAwaiting, `${at}.productAwaiting`))
     if (section.errata !== undefined) {
       if (!Array.isArray(section.errata)) { problems.push(`${at}.errata 要是陣列`); continue }
       section.errata.forEach((e, i) => {

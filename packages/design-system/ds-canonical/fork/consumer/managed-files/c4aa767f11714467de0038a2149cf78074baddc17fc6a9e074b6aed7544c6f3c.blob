@@ -17,6 +17,7 @@
 //   入口所在資料夾底下任何程式 import 了 `@qijenchen/design-system` 的 JS(`/styles/` 以外)就紅;登記的入口找不到檔也紅(例外不得腐爛)。
 // 用法:node scripts/verify-consumer-css-entry.mjs(CI:ci.yml verify-static;手動)。fork repo 同 script 自驗。
 //
+// @implements packages/design-system/ds-canonical/rules/ui-development.md#消費端 CSS 入口三片段 「每個 Tailwind 入口 CSS(有 `@import 'tailwindcss'` 的檔)都要同時有三片段:`@import 'tailwindcss'`、`@import '@qijenchen/design-system/styles/tokens'`、指向 DS 元件原始碼的 `@source`;只用 token、不渲染 DS 元件的入口可免第三片段,但它的資料夾不得 import DS 的 JS(`/styles/` 以外)。」 sha:c2ce949fd53f(DS repo 專用;使用端同一條規則在 node_modules/@qijenchen/design-system/ds-canonical/rules/ui-development.md)
 // @gate-contract
 //   保證: apps/ .storybook/ template/ src/ 底下每個 Tailwind 入口(DS-internal 開發入口除外)都有三片段 —— tailwind、tokens、
 //        掃 DS 原始碼的 @source;登記在 TOKENS_ONLY_ENTRIES 的入口免第三片段,但前兩片段照樣要、它的資料夾不得 import DS 的 JS

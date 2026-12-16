@@ -1,5 +1,6 @@
-# @implements AGENTS.md#Git / release canonical 「從 protected main 自動發布 immutable exact version;禁 mutable dependency tag」 sha:457a92f9222c
-# @implements-reviewed 2026-12-12: 這段改了 1.5 發版同意的覆蓋範圍 —— 「必須重新確認」改成「從同意那版起算的成品頁(含待決題)0 項才免重新確認」(BL-458,含同日規格核對改寫實;判定在 release-orchestrator.mjs consentReviewCoverage),另刪了退役清單那句重複的檔案指標;本處實作的那一句字沒變、意思沒變,判定不用改。
+# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「從 protected main 自動發布 immutable exact version;禁 mutable dependency tag」 sha:1ffdd375ce9c
+# @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改
+# @implements-reviewed 2026-12-16: standard-release 五步表加了 1.6 產品候選驗證、merge 那一列句尾加「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列加「發布後 session 專案資料夾以兩樹更新同步到發布的 commit」(機器正本早有的 session-project-folder-synced)、公開入口改成「公開入口只有四支」(加 release:candidate);本檔引的那一句一字未改,本檔的判定不用改(候選驗證的判定在 release-orchestrator.mjs productCandidateCoverage)
 # @implements infra/governance/release-workflow.json#steps.id=publish.completion 「npm-publish-success」 sha:364bb24ce196
 name: Release
 
@@ -66,7 +67,7 @@ jobs:
           echo "commit=$tag_commit" >> "$GITHUB_OUTPUT"
           echo "tree=$(/usr/bin/git rev-parse "$tag_commit^{tree}")" >> "$GITHUB_OUTPUT"
 
-  # 0.1.0-beta.164 hotfix(BL-514 規格核對必修):打包 → 共用安裝驗證(八格 matrix)→ 發布,拆成三個 job。
+  # 0.1.0-beta.164 hotfix(BL-514 規格核對必修):打包 → 共用安裝驗證(matrix;0.1.0-beta.166 起四格)→ 發布,拆成三個 job。
   # 原本三件事在同一個有 id-token 的 job 依序跑:沒給 --mode / --round 時驗證是 4 模式 × 2 回合 = 8 格一格接一格,照每格估值約 72–120 分,
   # 超過那個 job 的 90 分上限。做法照 repo 既定的「拆平行,不調高 timeout-minutes」(scripts/tools/release-orchestrator.mjs「CI 時間餘裕」)。
   # 保住的性質:
@@ -210,8 +211,10 @@ jobs:
     name: Verify the packed release installs through a registry
     needs: [resolve-release-request, pack-release]
     runs-on: ubuntu-24.04
-    # 每格估值(估計,未量;出處 ci.yml verify-fresh-consumer 檔頭「每格估值」,本檔寫成時在 ci.yml:4153-4155):
-    # 準備約 2 分 + 全新 8–14 分 / 升級 10–16 分 → 一格最多約 18 分;上限與 ci.yml 那一關相同取 25 分。第一次發版後照實測分鐘數改寫這段。
+    # 實測(0.1.0-beta.165 發版 run 49456885230,八格):每格 1.9–4.1 分。上限與 ci.yml 那一關相同取 25 分。
+    # 模式退場分兩階段(scripts/lib/registry-install-verification.mjs PREVIOUS_MODE_IDS):ci.yml verify-authority-candidate 用受保護 main 的
+    # audit-workflow-security.mjs 驗本檔,main 只認得四種代號 —— 0.1.0-beta.167 matrix 維持四種,兩個指令帶 --retired-mode-alias,
+    # 退場的三種代號照接手模式(https-open)跑,每格都真的驗;0.1.0-beta.168 main 換成收兩種形狀的檢查後縮成 [https-open, http-closed]、拿掉該參數。
     timeout-minutes: 25
     permissions:
       contents: read
@@ -236,11 +239,11 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
 
-      # 每格第一步:只建命名空間、跑探針、拆掉 —— 隔離不成立就在一分鐘內儀器失效,不花後面的時間。
+      # 每格第一步:只建命名空間、跑探針(含反面)、拆掉 —— 隔離不成立就在一分鐘內儀器失效,不花後面的時間。
       - name: Isolation self-check
         env:
           MODE: ${{ matrix.mode }}
-        run: node scripts/lib/registry-install-runner.mjs --isolation-self-check --mode="$MODE"
+        run: node scripts/lib/registry-install-runner.mjs --isolation-self-check --mode="$MODE" --retired-mode-alias
 
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
@@ -263,11 +266,11 @@ jobs:
           artifacts="$RUNNER_TEMP/release-artifacts"
           node scripts/tools/release-set.mjs --artifacts "$artifacts" --expected "$RELEASE_SET_SHA256"
           candidates="$(jq -r --arg dir "$artifacts" '[.packages[].file | "\($dir)/\(.)"] | join(",")' "$artifacts/release-bom.json")"
-          node scripts/verify-registry-install.mjs --candidate="$candidates" --mode="$MODE" --round="$ROUND"
+          node scripts/verify-registry-install.mjs --candidate="$candidates" --mode="$MODE" --round="$ROUND" --retired-mode-alias
 
   publish-npm:
     name: Publish the verified npm packages with provenance
-    # needs 含 verify-release-install:八格任一格失敗(或被取消),本 job 不跑。
+    # needs 含 verify-release-install:任一格失敗(或被取消),本 job 不跑。
     needs: [resolve-release-request, pack-release, verify-release-install]
     runs-on: ubuntu-24.04
     # 沿用原 build-and-publish-npm 在加驗證之前的 45 分(那時含建置;發布與讀回的步驟逐字未變)。
@@ -332,7 +335,8 @@ jobs:
       # refs/heads/release-source/<tag> 指向 tag commit。main 之後改了 workflow 檔,Release Recover 仍建得了 GitHub Release ——
       # 不然 tag 上的舊 workflow 檔不在任何分支,建 Release 要 workflow 權限,GITHUB_TOKEN 拿不到(131 / 162 的 403)。
       # 自動化分支,不是 chat 的工作分支:infra/governance/release-workflow.json automation.automationBranchNamespaces;
-      # 禁刪禁強推:infra/governance/desired/github.json fleet/release-source-integrity。已存在 → 必須指向同一個 commit,否則停。
+      # 禁刪、禁強推、禁一般前進(不擋新建,本步要建):infra/governance/desired/github.json fleet/release-source-integrity。
+      # 已存在 → 必須指向同一個 commit,否則停(先被建成指錯的也在這裡擋下)。
       - name: Pin release-source branch to the exact release commit
         env:
           GH_TOKEN: ${{ github.token }}

@@ -25,7 +25,7 @@
     "entries": [
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-        "sha256": "b294223327a4d5f030dea543ea9a66f74358b6a519ace1ac5b70fa9b34e5a32b",
+        "sha256": "a7a85f63d09a34c0363b249496dc39872117838d73ce76e3306c09c19dd12350",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh",
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
@@ -35,7 +35,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/ask-route.mjs",
-        "sha256": "096a915bd5fb2bf78ab725e13ba00a82fcd5a1d928a9d32a6618d282bc1f021a",
+        "sha256": "e08715c3a0a2a72ca4ce5056db7bb0ff8e877921ec8154e9e2462c9e2cafcd9b",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh"
@@ -65,8 +65,16 @@
         ]
       },
       {
+        "path": "packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs",
+        "sha256": "e8c38ff4ec72bb0085abdebf9d469d60274cbaabe10cd2bee74ce7b78190fcf0",
+        "consumers": [
+          "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
+          "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh"
+        ]
+      },
+      {
         "path": "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs",
-        "sha256": "85ff670edb409d21783f289a65cae8ff750594fd28e2e953f8121831cf75998d",
+        "sha256": "116d1fd37df2560eb47902ca346ddc7ddadcd659ad48bca88e770eff065f215b",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh"
@@ -74,7 +82,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/spec-default-alignment.mjs",
-        "sha256": "bfc3672bcc07a820aff5d41a57e64b943109457988afde9bd4dcf3051c630d2a",
+        "sha256": "b638bbf74f273d0dfd71d15c27c87fd52659b770e2d2bd159d3ea387532c221e",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_canonical_propagation.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_canonical_propagation.sh"
@@ -82,7 +90,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs",
-        "sha256": "4193e8f96343ceda5d2f709d4db60125756ea115f79db964fb84d614fe7a4170",
+        "sha256": "3a39a0dac168d766ee1a5c3c08785783247d10d8657f10620b5e258de0be0ec3",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_consumer_code_quality.sh",
           "packages/design-system/ds-canonical/hooks/check_item_list_gap.sh",
@@ -336,6 +344,7 @@
       },
       "members": [
         "packages/governance/test/closed-tool-execution.test.mjs",
+        "packages/governance/test/hook-after-write-contract.test.mjs",
         "packages/governance/test/inventory-nested-git.test.mjs",
         "packages/governance/test/plugin-hook-runtime.test.mjs",
         "packages/governance/test/product-launcher-runtime.test.mjs",
@@ -380,6 +389,7 @@
         "scripts/tests/lib/test-provider-lifecycle.mjs",
         "scripts/tests/lib/test-registry-install-verification.mjs",
         "scripts/tests/lib/test-replay-path-scope.mjs",
+        "scripts/tests/lib/test-repo-scratch.mjs",
         "scripts/tests/lib/test-static-route-registry.mjs",
         "scripts/tests/lib/test-storybook-static-snapshot.mjs",
         "scripts/tests/lib/test-verified-exact-npm-runtime.mjs",
@@ -394,7 +404,9 @@
         "scripts/tests/test-build-fork-filesystem-safety.mjs",
         "scripts/tests/test-calendar-layout.mjs",
         "scripts/tests/test-check-codex-freshness-authorization.mjs",
+        "scripts/tests/test-close-browsers-at-exit.mjs",
         "scripts/tests/test-cloud-portability-invariants.mjs",
+        "scripts/tests/test-consumer-materializer-projection.mjs",
         "scripts/tests/test-consumer-pr-merge-evidence.mjs",
         "scripts/tests/test-data-table-column-sorting.mjs",
         "scripts/tests/test-data-table-editing-rows.mjs",
@@ -426,6 +438,7 @@
         "scripts/tests/test-rewrite-declaration-path-aliases.mjs",
         "scripts/tests/test-roving-list-keyboard.mjs",
         "scripts/tests/test-run-gate-meta-tests-isolation.mjs",
+        "scripts/tests/test-server-close-drain.mjs",
         "scripts/tests/test-skipped-release-upgrade.mjs",
         "scripts/tests/test-standard-five-step-ci-evidence.mjs",
         "scripts/tests/test-storybook-test-only-semantics.mjs",

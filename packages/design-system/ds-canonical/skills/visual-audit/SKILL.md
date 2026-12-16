@@ -56,7 +56,7 @@ description: Pixel-level visual audit for design-system components based on user
 
 ## Baseline 更新鐵律(2026-07-07 軌道 5 codify)
 
-**覆蓋任何 `infra/governance/baseline/visual/{curated,targeted}/*.png` 前,模型必 Read 新舊兩張圖並寫出「觀察到的具體差異」**。所有 provider-specific baseline compatibility path 都僅是 deterministic generated delivery/discovery projection,not authority,do not edit,禁止當 reverse SSOT 寫入。
+**覆蓋任何 `infra/governance/baseline/visual/{curated,targeted}/*.png`(DS repo 專用的基準圖資料夾;使用端覆蓋自己的截圖基準時照同一句做)前,模型必 Read 新舊兩張圖並寫出「觀察到的具體差異」**。所有 provider-specific baseline compatibility path 都僅是 deterministic generated delivery/discovery projection,not authority,do not edit,禁止當 reverse SSOT 寫入。
 (diff 百分比是訊號、圖才是真相)。禁只看 pct 就 cp。錨例:2026-07-07 VR 換日 bug——釘日期後
 pct 一模一樣,只有看圖才發現 today 圈仍在真實日期(元件內部時間);FileViewer 40.3% 只有看圖
 才知道是 zoom 94→100(fit 被凍壞)非渲染炸裂。配套:roadmap 方向 7 accept-baseline workflow
@@ -108,7 +108,7 @@ evidence gap 並交 canonical owner；若補值會創造產品／UI／UX SSOT �
 
 ### Phase 0 — Setup + evidence gate
 
-1. 讀 `AGENTS.md` 與 `packages/design-system/ds-canonical/rules/ui-development.md`(最新 token / 最新 layout primitive 規則);provider view 只用於 discovery,不能反向當 authority
+1. 讀 `AGENTS.md` 與 `packages/design-system/ds-canonical/rules/ui-development.md`「建立 UI 前必讀」(最新 token / 最新 layout primitive 規則);provider view 只用於 discovery,不能反向當 authority
 2. 依 Evidence preflight 從 frozen scope／changed paths、Layer-A report 與 registry 定 target。
 3. 取得或自行 capture screenshot，並綁定同一份 viewport／density／theme／size manifest；
    缺 evidence 時依上節 fail closed，不把工程查找工作轉交 user。
@@ -141,7 +141,7 @@ evidence gap 並交 canonical owner；若補值會創造產品／UI／UX SSOT �
 <absolute-git-dir>/governance-runtime/evidence/visual/manual-audit/{YYYYMMDD}-{component}-visual-audit.md
 ```
 
-寫入前必須以 `node scripts/lib/governance-runtime-evidence.mjs --repo-root "$PWD" --path "visual/manual-audit/{filename}" --prepare-file` 取得經驗證的 exact destination;不得自行推導 `.git` 路徑,不得寫 provider home。
+寫入前必須以 `node scripts/lib/governance-runtime-evidence.mjs --repo-root "$PWD" --path "visual/manual-audit/{filename}" --prepare-file`(DS repo 專用;使用端沒有這支,改用 `git rev-parse --absolute-git-dir` 取得 git 資料夾,在它底下建 `governance-runtime/evidence/visual/manual-audit/` 再寫入)取得經驗證的 exact destination;不得自行推導 `.git` 路徑,不得寫 provider home。
 
 **檔名規則**:同一天同元件多次跑 → 加 `-v2` / `-v3`。`{component}` 用 kebab-case(對齊專案慣例),例:`20260421-date-picker-visual-audit.md`。
 
@@ -241,8 +241,8 @@ FAIL 項摘要:
 
 ## 相關
 
-- `packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md` — 全 dim code/spec audit(per design-system-audit SSOT);本 skill 是其 pixel-level 補位
+- `packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md` — 全 dim code/spec audit(per design-system-audit SSOT);本 skill 是其 pixel-level 補位(DS repo 專用;使用端的全面稽核用 `/product-ui-audit`)
 - `packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md` — consumer UI 對 DS 消費 audit(code 層),不處理視覺
-- `packages/design-system/ds-canonical/skills/component-quality-gate/SKILL.md` — 元件合入 DS 前的 35 項 checklist;Ship phase 可 chain 本 skill
+- `packages/design-system/ds-canonical/skills/component-quality-gate/SKILL.md` — 元件合入 DS 前的 35 項 checklist;Ship phase 可 chain 本 skill(DS repo 專用;使用端的元件用 `/product-ui-audit` 稽核)
 - `packages/design-system/ds-canonical/references/ui-dev-rules.md` `# 同 flex 列的互動 slot 幾何鐵律` — 本 skill checklist #3 的主要 canonical 來源
 - `packages/design-system/ds-canonical/rules/ui-development.md`「建立 UI 前必讀」 → layout primitive / token spec 清單 — 本 skill「合格標準」的對照錨

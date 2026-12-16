@@ -4,8 +4,8 @@
 # SSOT: AGENTS.md # Git / release canonical + governance/memory/feedback_solo_dev_workflow.md
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements AGENTS.md#Git / release canonical 「**1 chat = 1 working branch + 1 PR**;protected `main` + required CI 不可繞過」 sha:457a92f9222c
-# @implements-reviewed 2026-12-12: 這段改了 1.5 發版同意的覆蓋範圍 —— 「必須重新確認」改成「從同意那版起算的成品頁(含待決題)0 項才免重新確認」(BL-458,含同日規格核對改寫實;判定在 release-orchestrator.mjs consentReviewCoverage),另刪了退役清單那句重複的檔案指標;本處實作的那一句字沒變、意思沒變,判定不用改。
+# @implements AGENTS.md#Git / release canonical 「**1 chat = 1 working branch + 1 PR**;protected `main` + required CI 不可繞過」 sha:c1bed065ce5e
+# @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496);本宣告引的那一句仍留在 AGENTS.md、一字未改,判定不用改
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 set -uo pipefail
@@ -58,8 +58,12 @@ if [ -n "$IGNORED_TARGET" ] && [ "$IGNORED_TARGET" != "." ] \
   exit 0
 fi
 
-# 寫回 main 已提交的內容放行(2026-12-14,BL-492):只限 Write(整份內容已知)、目標是 HEAD 上已追蹤的檔、
-# 寫入內容與 HEAD 那一份逐位元組相同 —— 這一寫不會讓 main 多出任何沒經過 PR 的東西,等於把工作樹還原成已提交版。
+# 寫回 main 已提交的內容放行(2026-12-14,BL-492):只限 Write(整份內容已知)、目標是本機 HEAD 上已追蹤的檔、
+# 寫入內容與本機 HEAD 那一份逐位元組相同 —— 這一寫不讓工作樹比本機 HEAD 多出任何差異,等於把工作樹還原成本機已提交版。
+# 精確範圍(2026-12-15,BL-533 A#5):比的是**本機** HEAD,不是遠端受保護的 main。本機 main 若有還沒推的 commit,
+# HEAD 那一份本身就可能沒經過 PR —— 那些 commit 推不上受保護的 main(遠端 ruleset 擋 direct push),不歸本閘判;
+# 本閘只保證「這一寫」不在本機 HEAD 之外再加東西。比對的路徑是解開連結之後的實體位置(上面的 IGNORED_TARGET):
+# 經符號連結寫入時,比的是連結指到的那個檔在 HEAD 的內容,不是連結本身的 blob(連結文字)。
 # 錨例:主資料夾的 .claude/settings.json 標了 skip-worktree、受平台保護,停在舊版;要還原成 main 已提交的現行版時,
 # 本閘分不出「還原」與「在 main 上改」而先擋,平台的權限提示根本跳不出來(M36(b) 自家的鎖)。
 # Edit / MultiEdit 不算(局部替換,結果要套完才知道)。HEAD 沒有這個檔、內容差一個位元組、沒有 python3、git 讀不到 = 照擋。

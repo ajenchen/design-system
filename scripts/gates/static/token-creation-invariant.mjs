@@ -99,14 +99,15 @@ import { execFileSync } from 'node:child_process'
 import ts from 'typescript'
 import { compatPolicyFor, readCompatPolicy, POLICY_DOC } from '../../lib/compat-policy.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { DS_ROOT, REGISTRY_PATH, isPrefixRow, lookup } from '../../lib/token-registry-lookup.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 /** C10 的相容政策(唯一判斷住 scripts/lib/compat-policy.mjs);讀不到回 error,由 C10 判紅 */
 function loadCompatPolicy() {
   try { return { compatPolicy: readCompatPolicy(REPO), compatPolicyError: null } } catch (e) { return { compatPolicy: null, compatPolicyError: String(e.message) } }
 }
-export const DS_ROOT = 'packages/design-system/src'
-export const REGISTRY_PATH = `${DS_ROOT}/tokens/token-registry.json`
+// 分類表的位置與查法住 scripts/lib/token-registry-lookup.mjs(只查名字的腳本不必 import 整支閘;BL-NEW-1),這裡照舊匯出
+export { DS_ROOT, REGISTRY_PATH, isPrefixRow, lookup }
 const AGGREGATOR = 'styles/tokens.css'
 /** 主人規格的點名句開頭(C7 丙;寫法定義住 token-system.spec.md「誰可以讀」) */
 export const NAMED = '主人規格點名・產品可讀'
@@ -402,15 +403,6 @@ export function buildModel(files) {
 const CLASSES = ['raw', 'shared', 'component', 'ignore']
 // 產品不寫任何 token(2026-11-16,主題甲;範圍讀成「任何」是 AI 推導 ①,見 token-system.spec.md「誰可以讀」)→ 沒有「可讀也可覆寫」這個值
 const PRODUCT = ['no', 'read']
-export const isPrefixRow = (r) => r.match.endsWith('-') || r.match.endsWith('_')
-export function lookup(rows, name) {
-  let best = [], len = -1
-  for (const r of rows) {
-    if (!(isPrefixRow(r) ? name.startsWith(r.match) : name === r.match)) continue
-    if (r.match.length > len) { best = [r]; len = r.match.length } else if (r.match.length === len) best.push(r)
-  }
-  return best
-}
 const homesOf = (r) => (r.home == null ? [] : Array.isArray(r.home) ? r.home : [r.home]).map((h) => `${DS_ROOT}/${h}`)
 const targetsOf = (r) => (r.target == null ? [] : Array.isArray(r.target) ? r.target : [r.target]).map((h) => `${DS_ROOT}/${h}`)
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

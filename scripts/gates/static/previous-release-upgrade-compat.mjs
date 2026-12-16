@@ -23,12 +23,20 @@
  *   1. P 的範本(product-template manifest + blobs)實體化兩份:一份當「消費端 repo」(node_modules 放 P 的套件,git commit 當 protected base),
  *      一份當「上一版的程式」(只 import 它的 scripts/,不讓 refresh 改寫到正在執行的程式)。
  *   2. 以 P 的程式:validateInstalledForkCorpus(base)—— 驗不過 = 夾具不對,儀器失效。
- *   3. 換成 N 的套件(= 交易裡 npm install 目標版那一步的結果:相依版號、範本管的安全釘版照 P 的 alignTemplateSecurityPins 對齊、npm 執行環境照 N 的宣告),
- *      再以 P 的程式依交易順序跑:validateInstalledForkCorpus → validateInstalledProviderTransition → authorizeDisposableProviderRefreshTransaction
+ *   3. 換成 N 的套件(= 交易裡 npm install 目標版那一步的結果:相依版號、範本管的安全釘版照 P 的 alignTemplateSecurityPins 對齊、鎖檔依對齊後的 package.json
+ *      重算;npm 執行環境不照 N 的宣告改,交易不改它),
+ *      再以 P 的程式依交易順序跑:validateProductTemplateScaffoldLock(N 的程式產的 scaffold lock,見下)→ validateInstalledForkCorpus
+ *      → validateInstalledProviderTransition → authorizeDisposableProviderRefreshTransaction
  *      → refreshLaunchers → git add → stagedUpgradeOperations / stagedWorkspaceDependencyManifests → validateUpgradeOperations
  *      → collectProviderMutationPaths。第一個丟錯的步驟就是紅,指名步驟與原訊息。
- *   沒跑的(寫明,不冒充):npm ci / install / audit 與簽章、GitHub Release BOM 與 npm provenance(發版前不存在;只看 tarball 身分與簽章,
- *   不讀治理資料的形狀),以及 sync-all 套回本體的 journal。發布後的真實升級由 workspace 的升級 PR 讀回。
+ *   出處驗證裡讀治理資料形狀的那一步也跑(BL-582 規格核對必修 1,2026-12-16):舊程式的 verifyUpgradeProvenance 用**自己的**
+ *   validateProductTemplateScaffoldLock 驗目標版 GitHub Release 上的 product-template-scaffold.lock.json(v0.1.0-beta.166:
+ *   scripts/verify-upgrade-provenance.mjs:593,由 verify-upgrade-evidence.mjs:976 在 alignTemplateSecurityPins 之後、
+ *   validateInstalledForkCorpus(incoming) 之前呼叫)。這份鎖檔發版時才由 release.yml 以**候選版自己的** buildProductTemplateScaffoldLock 產,
+ *   本支照做一次(候選範本裡出貨的那支、root = 候選範本),交給舊程式驗。167 第一版把產生器字串寫成 DS 的治理版 npm,166 的這一步
+ *   逐字比 `npm@11.19.0 …` → SCAFFOLD-LOCK-003;原本的 7 步不含這一步,所以量成綠。
+ *   沒跑的(寫明,不冒充):npm ci / install / audit 與簽章、GitHub Release BOM 與 npm provenance 的其餘部分(發版前不存在;只看 tarball
+ *   身分與簽章),以及 sync-all 套回本體的 journal。發布後的真實升級由 workspace 的升級 PR 讀回。
  *
  * 用法:
  *   node scripts/gates/static/previous-release-upgrade-compat.mjs                # P = immutableHead,N = 工作樹
@@ -39,6 +47,8 @@
  *   保證: 上一個已發布版本(這一版的 immutableHead)的升級程式,讀得下這一版出貨的套件,而且把交易裡讀治理資料的每一步跑完不丟錯。
  *   紅: 任一步丟錯 → exit 1,指名步驟與原訊息(例:validateInstalledForkCorpus(incoming): installed manifest.materializers.hookViews.… has an open or incomplete shape)。
  *       --selftest 的對照組(163 的程式 × 已發布 0.1.0-beta.164 的套件,兩個 tag 都不再變動)沒有在那一步、以那一句紅 → exit 1。
+ *       --selftest 的第二個對照組(166 的程式 × 166 自己的範本產的鎖檔、產生器改寫成 `npm@11.21.3 …` = 167 第一版的形狀)沒有在
+ *       validateProductTemplateScaffoldLock 那一步以 SCAFFOLD-LOCK-003 紅 → exit 1。
  *   綠: 每一步都過 → exit 0。--selftest:對照組照預期紅、本格綠才 exit 0。
  *   儀器失效 exit 2:讀不到 tag / tarball、上一版套件在上一版程式下自己就驗不過(夾具不對)、參數錯。對照組量不到結果也是 2,不冒充綠。
  */
@@ -60,6 +70,16 @@ export const CONTROL = Object.freeze({
   step: 'validateInstalledForkCorpus(incoming)',
   message: /installed manifest\.materializers\.hookViews\.claude-settings-json-v1 has an open or incomplete shape/,
 })
+// 第二個對照組(BL-582 規格核對必修 1):166 的程式驗 scaffold lock 的產生器字串逐字等於 `npm@11.19.0 …`。夾具 = 166 自己的範本產的鎖檔,
+// 只把產生器的 npm 改成 DS 的治理版 11.21.3(167 第一版產出的形狀;那一版沒發布,所以沒有不變的 tag 可拿)。
+export const SCAFFOLD_CONTROL = Object.freeze({
+  previous: '0.1.0-beta.166',
+  candidateRef: 'v0.1.0-beta.166',
+  generatorNpm: '11.21.3',
+  step: 'validateProductTemplateScaffoldLock(release asset)',
+  message: /SCAFFOLD-LOCK-003: generated path\/generator contract differs from the closed release contract/,
+})
+const SCAFFOLD_STEP = SCAFFOLD_CONTROL.step
 
 class InstrumentError extends Error {}
 
@@ -127,12 +147,19 @@ function materializeTemplate(packageRoot, dest) {
 
 const forkManifest = (packageRoot) => readJson(join(packageRoot, 'ds-canonical/fork/manifest.json'))
 
-/** 消費端的 npm 鎖檔:只寫 validateInstalledForkCorpus 讀的那幾筆(根與 npm 執行環境;同 scripts/tests/test-fork-governance.mjs 夾具)。 */
-function writeConsumerLock(repo, executionRuntime) {
+/**
+ * 消費端的 npm 鎖檔:只寫 validateInstalledForkCorpus 讀的那幾筆(根與 npm 執行環境;同 scripts/tests/test-fork-governance.mjs 夾具)。
+ * executionRuntime 有給 → 先把 package.json 的 npm / engines.node 設成它(= 用那一版範本建出來的消費端);沒給 → package.json 不動,
+ * 鎖檔照 package.json 重算(= 交易裡 npm install 依 package.json 重算鎖檔)。
+ */
+function writeConsumerLock(repo, executionRuntime = null) {
   const pkg = readJson(join(repo, 'package.json'))
-  pkg.devDependencies = { ...(pkg.devDependencies || {}), npm: executionRuntime.exactNpmVersion }
-  pkg.engines = { ...(pkg.engines || {}), node: `>=${executionRuntime.minimumNodeVersion}` }
-  writeJson(join(repo, 'package.json'), pkg)
+  if (executionRuntime) {
+    pkg.devDependencies = { ...(pkg.devDependencies || {}), npm: executionRuntime.exactNpmVersion }
+    pkg.engines = { ...(pkg.engines || {}), node: `>=${executionRuntime.minimumNodeVersion}` }
+    writeJson(join(repo, 'package.json'), pkg)
+  }
+  const npmVersion = pkg.devDependencies?.npm
   writeJson(join(repo, 'package-lock.json'), {
     name: pkg.name,
     version: pkg.version,
@@ -141,8 +168,8 @@ function writeConsumerLock(repo, executionRuntime) {
     packages: {
       '': { name: pkg.name, version: pkg.version, dependencies: pkg.dependencies, devDependencies: pkg.devDependencies, engines: pkg.engines },
       'node_modules/npm': {
-        version: executionRuntime.exactNpmVersion,
-        resolved: `https://registry.npmjs.org/npm/-/npm-${executionRuntime.exactNpmVersion}.tgz`,
+        version: npmVersion,
+        resolved: `https://registry.npmjs.org/npm/-/npm-${npmVersion}.tgz`,
         integrity: 'sha512-A3eSBeF7eSqCa3kuXymOstWCI9uLMcNxZY7glJosUTnvLJMsV9w6V8Ikirx08w6ch5bYT6BbUsQmJMyEkCfdDA==',
         dev: true,
         bin: { npm: 'bin/npm-cli.js' },
@@ -172,22 +199,36 @@ function setDesignSystemVersion(repo, version) {
  * 以 previousRoot 的程式升到 candidateRoot 的套件。回傳 { ok, step?, message?, previousVersion, candidateVersion, steps }。
  * 夾具與 import 失敗丟 InstrumentError;程式在某一步丟錯 = ok: false(紅)。
  */
-export async function runPreviousProgramOnCandidate({ previousRoot, candidateRoot }) {
+export async function runPreviousProgramOnCandidate({ previousRoot, candidateRoot, rewriteScaffoldLock = null }) {
   const previousVersion = readJson(join(previousRoot, 'package.json')).version
   const candidateVersion = readJson(join(candidateRoot, 'package.json')).version
   const work = freshDir('consumer')
   const program = join(work, 'program')
   const repo = join(work, 'repo')
+  const candidateTemplate = join(work, 'candidate-template')
   materializeTemplate(previousRoot, program)
   materializeTemplate(previousRoot, repo)
+  materializeTemplate(candidateRoot, candidateTemplate)
   const old = {
     ...(await import(pathToFileURL(join(program, 'scripts/refresh-fork-launchers.mjs')).href)),
     ...(await import(pathToFileURL(join(program, 'scripts/verify-upgrade-evidence.mjs')).href)),
+    ...(await import(pathToFileURL(join(program, 'scripts/product-template-scaffold-lock.mjs')).href)),
   }
   for (const name of ['validateInstalledForkCorpus', 'validateInstalledProviderTransition', 'authorizeDisposableProviderRefreshTransaction', 'refreshLaunchers',
-    'collectProviderMutationPaths', 'readInstalledTemplatePackageManifest', 'alignTemplateSecurityPins', 'stagedUpgradeOperations', 'stagedWorkspaceDependencyManifests', 'validateUpgradeOperations']) {
+    'collectProviderMutationPaths', 'readInstalledTemplatePackageManifest', 'alignTemplateSecurityPins', 'stagedUpgradeOperations', 'stagedWorkspaceDependencyManifests', 'validateUpgradeOperations',
+    'validateProductTemplateScaffoldLock']) {
     if (typeof old[name] !== 'function') throw new InstrumentError(`${previousVersion} 的程式沒有 ${name}(這支閘要照該版交易的形狀改)`)
   }
+  // 目標版 GitHub Release 上的 scaffold lock:release.yml「Build product-template scaffold lock」以候選版自己的程式產;這裡用候選範本裡出貨的同一支。
+  const { buildProductTemplateScaffoldLock } = await import(pathToFileURL(join(candidateTemplate, 'scripts/product-template-scaffold-lock.mjs')).href)
+  if (typeof buildProductTemplateScaffoldLock !== 'function') throw new InstrumentError(`${candidateVersion} 的範本沒有 buildProductTemplateScaffoldLock`)
+  let candidateScaffoldLock
+  try {
+    candidateScaffoldLock = buildProductTemplateScaffoldLock({ root: candidateTemplate, releaseVersion: candidateVersion })
+  } catch (error) {
+    throw new InstrumentError(`${candidateVersion} 的程式產不出自己的 scaffold lock —— 不是上一版的問題:${error.message}`)
+  }
+  if (rewriteScaffoldLock) candidateScaffoldLock = rewriteScaffoldLock(structuredClone(candidateScaffoldLock))
 
   // protected base:上一版建的 repo(範本 + 上一版套件 + 鎖檔),commit。
   writeConsumerLock(repo, forkManifest(previousRoot).consumer.executionRuntime)
@@ -207,7 +248,10 @@ export async function runPreviousProgramOnCandidate({ previousRoot, candidateRoo
     throw new InstrumentError(`${previousVersion} 的套件在 ${previousVersion} 自己的程式下就驗不過 —— 夾具不對,不是候選版的問題:${error.message}`)
   }
 
-  // 交易的 npm install 目標版:換套件、相依版號、範本管的安全釘版照舊程式對齊、npm 執行環境照目標宣告(npm install 重算鎖檔)。
+  // 交易的 npm install 目標版:換套件、相依版號、範本管的安全釘版照舊程式對齊,再依對齊後的 package.json 重算鎖檔。
+  // npm 執行環境(devDependencies.npm、engines.node)**不**照目標宣告寫(BL-582,2026-12-16):真實交易的 `npm install <DS>@<版>` 不動這兩欄,
+  // 只有舊程式的 alignTemplateSecurityPins 會改(0.1.0-beta.167 起才管 devDependencies.npm)。原本這裡照候選的宣告寫,
+  // 等於替舊程式做了它沒做的事 —— 目標版換了消費端 npm、舊程式不跟,真實升級擋在 validateInstalledForkCorpus,本支卻量成綠。
   installPackage(repo, candidateRoot)
   setDesignSystemVersion(repo, candidateVersion)
   const steps = []
@@ -226,8 +270,11 @@ export async function runPreviousProgramOnCandidate({ previousRoot, candidateRoo
     const consumer = readJson(join(repo, 'package.json'))
     const pins = old.alignTemplateSecurityPins({ consumer, baseTemplate, candidateTemplate: old.readInstalledTemplatePackageManifest(repo) })
     writeJson(join(repo, 'package.json'), pins.manifest)
-    writeConsumerLock(repo, forkManifest(candidateRoot).consumer.executionRuntime)
+    writeConsumerLock(repo)
   })
+  if (r.failed) return finish(r.failed)
+  // 舊程式的出處驗證讀 scaffold lock 的那一步(順序照 v0.1.0-beta.166:scripts/verify-upgrade-evidence.mjs:870 → :976 → :990)。
+  r = await step(SCAFFOLD_STEP, () => old.validateProductTemplateScaffoldLock(JSON.parse(JSON.stringify(candidateScaffoldLock))))
   if (r.failed) return finish(r.failed)
   r = await step('validateInstalledForkCorpus(incoming)', () => {
     const corpus = old.validateInstalledForkCorpus(repo)
@@ -305,6 +352,21 @@ async function main(argv) {
       return 1
     }
     results.push({ control: true, ...control })
+    // 第二個對照組:產生器寫成治理版 npm 的鎖檔,166 的程式必須在 scaffold lock 那一步以 SCAFFOLD-LOCK-003 紅。
+    const scaffoldControl = await runPreviousProgramOnCandidate({
+      previousRoot: packageRootFrom({ ref: `v${SCAFFOLD_CONTROL.previous}` }, 'scaffold-control-previous'),
+      candidateRoot: packageRootFrom({ ref: SCAFFOLD_CONTROL.candidateRef }, 'scaffold-control-candidate'),
+      rewriteScaffoldLock: (lock) => {
+        lock.generatedEntries = lock.generatedEntries.map((entry) => ({ ...entry, generator: entry.generator.replace(/^npm@\S+ /, `npm@${SCAFFOLD_CONTROL.generatorNpm} `) }))
+        return lock
+      },
+    })
+    console.log(`對照組 ${describe(scaffoldControl)}`)
+    if (scaffoldControl.ok || scaffoldControl.step !== SCAFFOLD_CONTROL.step || !SCAFFOLD_CONTROL.message.test(scaffoldControl.message)) {
+      console.error(`❌ 第二個對照組沒有照預期紅(預期停在 ${SCAFFOLD_CONTROL.step}、訊息符合 ${SCAFFOLD_CONTROL.message})—— 這支閘量不到 scaffold lock 那一步`)
+      return 1
+    }
+    results.push({ control: true, ...scaffoldControl })
   }
   const previousVersion = opts.previous || boundPreviousRelease()
   const previousRoot = packageRootFrom(opts['previous-package'] ? { tarball: opts['previous-package'] } : { ref: `v${previousVersion}` }, 'previous')
@@ -329,7 +391,7 @@ async function main(argv) {
     console.error(`   ${result.previousVersion} 不是這一版綁的上一版(provider-lifecycle immutableHead = ${boundPreviousRelease()});升級只能一版一版走,這不是資料形狀的問題。`)
   } else if (!result.ok) {
     console.error('   這一版出貨的資料,上一版的程式讀不下 —— 消費端從上一版升上來會停在同一步。')
-    console.error('   改法:新欄位先讓上一版的程式收得下(讀法隨一版出貨),下一版才放進出貨的資料;fork manifest 的 hookViews 照 refresh-fork-launchers.mjs CONSUMER_HOOK_VIEW_KEYS 投影。')
+    console.error('   改法:新欄位先讓上一版的程式收得下(讀法隨一版出貨),下一版才放進出貨的資料;fork manifest 的 materializers 五組照 refresh-fork-launchers.mjs CONSUMER_MATERIALIZER_KEYS 投影(projectConsumerMaterializers)。')
   }
   return result.ok ? 0 : 1
 }

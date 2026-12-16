@@ -2045,7 +2045,12 @@ if (singleHookMode
 // PROVIDER_HOOK_GROUP_ID_IN_VIEWS = true),可達性閘同時要求每條都帶,所以 DS repo 的 session 都照 id 派工。
 // 經過(F3-fix-anchor,2026-11-26):PR #174 的 governance-anchor 用 protected main 那份 contract.mjs 驗候選樹,當時那份
 // 不認得 `--group-id`,所以 0.1.0-beta.151 先讓入口(這裡)與驗證器認得 id、產出不帶;main 認得之後才打開輸出。
-const { providerHookGroupId, resolveLegacyProviderHookGroup } = batchMode
+const {
+  providerHookGroupId,
+  resolveLegacyProviderHookGroup,
+  resolveLegacyProviderHookDispatch,
+  legacyUnreachableProviderHookGroups,
+} = batchMode
   ? await import('./lib/provider-hook-output-transport.mjs')
   : {}
 function readLegacyViewHooks() {
@@ -2068,6 +2073,12 @@ const resolveLegacyGroupFor = (event, groupIndex) => resolveLegacyProviderHookGr
   matcherAliases: provider?.adapter?.hookView?.matcherAliases || {},
 })
 const legacyGroupResolution = legacyViewHooks ? resolveLegacyGroupFor(requestedEvent, Number(requestedGroupText)) : null
+// BL-536(2026-12-15):舊設定檔(沒帶 --group-id、讀得到設定檔)改在工具已知之後照登記表派工(transport 的
+// resolveLegacyProviderHookDispatch):這個入口跑自己認領的組,命中這個工具的入口裡位置最前面的那一個再代跑沒人認領的組。
+// 主資料夾被平台鎖住的舊設定因此不必跟著登記表改組號 —— 登記表在某個 matcher 多加一組,改前那個 matcher 的每個入口都「沒登記」、
+// 那幾組全部不跑;改後照跑。「沒登記」的紅因此延到工具已知之後才判(下面 legacyDispatch 那段)。
+const legacyDispatchMode = batchMode && requestedGroupId === null && legacyViewHooks !== null
+let legacyDispatch = null
 const requestedGroupIndex = !batchMode
   ? null
   : requestedGroupId === null
@@ -2087,7 +2098,7 @@ const requestedGroup = batchMode && requestedGroupIndex !== null
 const requestedGroupIndices = new Set(requestedGroupId === null && legacyGroupResolution?.index !== null && legacyGroupResolution?.indices
   ? legacyGroupResolution.indices
   : (requestedGroupIndex === null ? [] : [requestedGroupIndex]))
-if (batchMode && !requestedGroup) {
+function failNotRegistered() {
   // 2026-11-26(gate-census C 組判定 B2):改前這裡發生在 failureNoticeEvent 設定之前,一般模式只寫 stderr,
   // exit 0 時模型看不到 —— 11-23 到 11-25 用 shell 寫產品檔的那條批准閘路徑整整兩天沒跑,代理不知道。
   // 現在送模型看得到的通知並附修法;同一 session、同一 event/群組只送一次(連續上千次呼叫不灌爆 context)。
@@ -2099,19 +2110,24 @@ if (batchMode && !requestedGroup) {
     + '(session 載入的 hook 設定與工作樹的 registrations.json 版本不一致:把工作樹更新到與設定同一版,或重開 session;'
     + '這一群在本 session 都不會執行,同一 session 只通知一次)')
 }
+if (batchMode && !requestedGroup && !legacyDispatchMode) failNotRegistered()
 // BL-349:舊設定檔對得上、但跟登記表不同步(插過組 / 有組沒入口)→ 大聲說,同一 session 只說一次(下面派工前送出);
 // 沒入口的群組逐 event 列(每個 event 各算一次,同一支純函式)。
-const legacyUncovered = legacyGroupResolution && legacyGroupResolution.index !== null
-  ? Object.keys(registrations.hooks || {}).flatMap((event) => resolveLegacyGroupFor(event, -1).uncovered
-    .map((item) => `${event} 第 ${item.index} 組「${item.matcher || '(全部)'}」`))
+// BL-536:只列真的不會跑的組 —— 設定檔裡沒有任何入口會對它的工具觸發(其餘沒入口的組由 legacyDispatch 代跑)。
+const legacyUncovered = legacyDispatchMode
+  ? Object.keys(registrations.hooks || {}).flatMap((event) => legacyUnreachableProviderHookGroups({
+    viewGroups: legacyViewHooks?.[event] || [],
+    registrationGroups: registrations.hooks?.[event] || [],
+  }).map((item) => `${event} 第 ${item.index} 組「${item.matcher || '(全部)'}」`))
   : []
-const legacyViewOutOfSync = legacyGroupResolution && legacyGroupResolution.index !== null
-  && (!legacyGroupResolution.inSync || legacyUncovered.length > 0)
+const legacyViewOutOfSync = legacyDispatchMode
+  && (!legacyGroupResolution?.inSync || legacyUncovered.length > 0)
 // 送出那一刻才記「本 session 已通知」(中途早退的呼叫不吃掉這一次)。
 const takeLegacyViewNotice = () => (legacyViewOutOfSync && firstAdapterNotice(`legacy-view\0${provider?.id || ''}`)
   ? `硬碟上的 ${provider?.hookConfig || 'provider 設定檔'} 比工作樹的登記表(registrations.json)舊:派工命令沒帶 --group-id,`
-    + `已照登記身分對應(例:${requestedEvent} 第 ${requestedGroupText} 組 → 登記表第 ${legacyGroupResolution.indices.join('、')} 組`
-    + `${legacyGroupResolution.union ? ',登記表拆成幾組的,這個入口依序全跑、不並行' : ''}),檢查照跑。`
+    + `已在執行時照登記表派工(例:${requestedEvent} 第 ${requestedGroupText} 組 → 登記表第 ${(legacyDispatch?.indices ?? legacyGroupResolution?.indices ?? []).join('、') || '(本次由同工具的其他入口代跑)'} 組`
+    + `${legacyDispatch?.adopted?.length ? `,其中第 ${legacyDispatch.adopted.join('、')} 組沒有對得上的入口,由這個入口代跑` : ''}`
+    + `${legacyGroupResolution?.union ? ',登記表拆成幾組的,這個入口依序全跑、不並行' : ''}),檢查照跑。`
     + (legacyUncovered.length
       ? `登記表有、這份設定檔沒有入口、本 session 不會跑的群組:${legacyUncovered.join('、')}。`
       : '')
@@ -2328,7 +2344,25 @@ if (singleHookMode) {
     fail(`provider hook adapter blocked:${hookName}:event/tool registration mismatch:${event || '<missing>'}:${tool || '<missing>'}`)
   }
 } else {
-  if (event !== requestedEvent || !matcherMatches(requestedGroup.matcher)) {
+  if (legacyDispatchMode && event === requestedEvent) {
+    legacyDispatch = resolveLegacyProviderHookDispatch({
+      event: requestedEvent,
+      groupIndex: Number(requestedGroupText),
+      tool,
+      viewGroups: legacyViewHooks?.[requestedEvent] || [],
+      registrationGroups: registrations.hooks?.[requestedEvent] || [],
+      matcherAliases: provider?.adapter?.hookView?.matcherAliases || {},
+    })
+    // 沒有要跑的組:不是最前面的入口而且自己的組對不上 → 那幾組由最前面的入口代跑,這個入口安靜結束;
+    // 最前面的入口也沒有任何組 = 這個工具在登記表真的沒有組 → 照舊「沒登記」紅。
+    if (!legacyDispatch.indices.length) {
+      if (legacyDispatch.owner || legacyGroupResolution?.index !== null) failNotRegistered()
+      process.exit(0)
+    }
+    requestedGroupIndices.clear()
+    for (const index of legacyDispatch.indices) requestedGroupIndices.add(index)
+  } else if (event !== requestedEvent || !matcherMatches(requestedGroup?.matcher)) {
+    if (legacyDispatchMode && !requestedGroup) failNotRegistered()
     fail(`provider hook adapter blocked:event/group payload mismatch:${requestedEvent}:${requestedGroupText}:${event || '<missing>'}:${tool || '<missing>'}`)
   }
   selectedRegistrations = registeredDescriptors

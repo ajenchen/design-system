@@ -58,8 +58,8 @@ import {
   resolveNpmRegistryCredential,
 } from './lib/npm-registry-mirror.mjs'
 import {
-  NPM_RUNTIME_CERTIFIED_OVERLAY_PINS,
-  NPM_RUNTIME_HISTORICAL_OVERLAY_PINS,
+  NPM_RUNTIME_CERTIFIED_PINS,
+  NPM_RUNTIME_HISTORICAL_PINS,
   assertVerifiedExactNpmRuntimeCapability,
   prepareVerifiedExactNpmRuntime,
   reportGovernanceProxyNoticesOnce,
@@ -154,8 +154,15 @@ const exactKeys = (value, keys, label) => {
 // 改了任何一項就用候選同一條 install 指令重算鎖檔,之後才套修補層、跑簽章與差集稽核 —— 稽核的是遷移後真正會合進去的那棵樹;
 // 套修補層的 runtime 也依遷移後的樹建(verifiedRuntimeForInstalledTree;BL-194 規格核對必修 1:原本沿用 base 的 runtime,
 // 下游 7.5.22 遷到 7.5.24 那一步會擋在 GOV-NPM-RUNTIME-001,161 → 162 根本跟不上)。
+// npm 本體(devDependencies.npm)同一條規則(BL-582,0.1.0-beta.167 的程式起):消費端的 npm 由目標版契約定
+//(fork manifest consumer.executionRuntime.exactNpmVersion;交易後段以本程式的 validateInstalledForkCorpus 逐字比 package.json 的 npm),
+// 範本換 npm 而交易不跟,那一次升級必定擋在那一步。166 以前的程式不管這一鍵,所以範本(消費端契約)最早在 168 才換 npm,
+// 由 167 的這一段在 167 → 168 那次跟上;目標 npm 必須是本程式認證的現行版(NPM_RUNTIME_CERTIFIED_PINS.npm),
+// 下游停在以前範本給過的版本(NPM_RUNTIME_HISTORICAL_PINS.npm,11.19.0)算範本給的值。npm 一換,套修補層的 runtime 依遷移後的樹另建
+//(verifiedRuntimeForInstalledTree),兩邊的稽核照舊用 base 的 verified npm。
 const PRODUCT_TEMPLATE_PAYLOAD = join('node_modules', '@qijenchen', 'design-system', 'product-template')
 const NPM_RUNTIME_PIN = /^npm-runtime-[a-z0-9-]+-patch$/
+const isRuntimePinKey = (key) => key === 'npm' || NPM_RUNTIME_PIN.test(key)
 const sameManifestValue = (left, right) => JSON.stringify(left) === JSON.stringify(right)
 
 export function readInstalledTemplatePackageManifest(root) {
@@ -178,19 +185,19 @@ export function alignTemplateSecurityPins({
   consumer,
   baseTemplate = null,
   candidateTemplate,
-  certifiedRuntimePins = NPM_RUNTIME_CERTIFIED_OVERLAY_PINS,
-  historicalRuntimePins = NPM_RUNTIME_HISTORICAL_OVERLAY_PINS,
+  certifiedRuntimePins = NPM_RUNTIME_CERTIFIED_PINS,
+  historicalRuntimePins = NPM_RUNTIME_HISTORICAL_PINS,
 }) {
   const manifest = structuredClone(consumer)
   const changes = []
   const notes = []
   if (!candidateTemplate) {
-    notes.push('security pins: the target release ships no product-template payload; package.json overrides / npm-runtime pins left as they are')
+    notes.push('security pins: the target release ships no product-template payload; package.json overrides / npm-runtime pins / npm left as they are')
     return Object.freeze({ manifest, changes, notes })
   }
   const fields = [
     ['overrides', () => true, false],
-    ['devDependencies', (key) => NPM_RUNTIME_PIN.test(key), true],
+    ['devDependencies', isRuntimePinKey, true],
   ]
   for (const [field, managed, runtimePin] of fields) {
     const candidateValues = candidateTemplate[field] || {}
@@ -864,7 +871,7 @@ export async function reconstructExpectedUpgrade({
       '--save-exact', '--legacy-peer-deps', '--ignore-scripts', '--no-audit', '--no-fund',
       `--registry=${registry}`,
     ]), { cwd: sandbox, env: npmEnv, label: 'protected-base exact npm install in disposable reconstruction' })
-    // BL-194:範本管的安全釘版(overrides、npm-runtime-*-patch)三方對照後對齊目標版範本,改了就以同一條 install 指令重算鎖檔。
+    // BL-194:範本管的安全釘版(overrides、npm-runtime-*-patch;BL-582 起含 devDependencies.npm)三方對照後對齊目標版範本,改了就以同一條 install 指令重算鎖檔。
     const sandboxManifestPath = regularFile(join(sandbox, 'package.json'), 'reconstructed package manifest')
     const sandboxManifestText = readFileSync(sandboxManifestPath, 'utf8')
     const securityPins = alignTemplateSecurityPins({
@@ -896,7 +903,7 @@ export async function reconstructExpectedUpgrade({
       }),
     })
     migratedNpmRuntime = overlay.created
-    if (migratedNpmRuntime) console.error(`INFO: security pins: the npm security overlay is applied with a runtime verified against the migrated tree (secondary ${migratedNpmRuntime.artifact.securityOverlay.secondaryVersion})`)
+    if (migratedNpmRuntime) console.error(`INFO: security pins: the npm security overlay is applied with a runtime verified against the migrated tree (npm ${migratedNpmRuntime.artifact.version}, secondary ${migratedNpmRuntime.artifact.securityOverlay.secondaryVersion})`)
     const installedOverlayReceipt = overlay.runtime.applyInstalledSecurityOverlay(sandbox)
     // 鏡像沒轉送公鑰端點時改以官方公鑰驗 registry 簽章與 attestation(兩件都驗,與 npm audit signatures 相同;
     // governance-dependency-bootstrap.mjs「鏡像的唯讀端點」),結果同一個形狀。
@@ -950,7 +957,7 @@ export async function reconstructExpectedUpgrade({
       })
     }
     const packages = exactInstalledUpgradePackages(sandbox, expectedVersion, trustPolicy, registryPolicy)
-    // BL-197 發版前的升級 dry-run(0.1.0-beta.164 起:scripts/lib/registry-install-runner.mjs --mode=https-auth --round=upgrade)停在這裡:
+    // BL-197 發版前的升級 dry-run(0.1.0-beta.164 起;0.1.0-beta.166 起是 scripts/lib/registry-install-runner.mjs --mode=https-open --round=upgrade)停在這裡:
     // 差集已裁決(introduced 一律在上一行之前擋下)、候選是鎖檔精確安裝的那一份(packages 帶 integrity,呼叫端比對本 commit 打包的位元組)。
     // 之後的出處驗證要已發布的 GitHub Release 與 npm attestation,發版前不可能有,所以 dry-run 不往下走、也不產生任何可套用的證據。
     if (stopAfterDependencyAudit) {

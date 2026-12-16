@@ -9,9 +9,34 @@
     "$schema": { "const": "../../infra/governance/schemas/backlog.schema.json" },
     "schemaVersion": { "const": 1 },
     "_authority": { "const": "governance/backlog/README.md" },
-    "items": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/item" } }
+    "items": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/item" } },
+    "nonTaskPrompts": {
+      "description": "user 本人在某個 session 說過、協調者判定不是任務的訊息(BL-314 第 3 列;README 第 11 條):scripts/gates/static/merge-point.mjs --apply 對 manifest 指名的 session 紀錄,沒登記進任何一項 source、也沒標在這裡的 user 訊息 → 不收",
+      "type": "array", "items": { "$ref": "#/$defs/nonTaskPrompt" }
+    }
   },
   "$defs": {
+    "nonTaskPrompt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["session", "quote", "reason"],
+      "properties": {
+        "session": { "type": "string", "pattern": "^[0-9a-f]{8}" },
+        "at": { "type": "string", "minLength": 10 },
+        "quote": { "type": "string", "minLength": 2 },
+        "reason": { "type": "string", "minLength": 4 },
+        "goal": { "$ref": "#/$defs/goalJudgement" }
+      }
+    },
+    "goalJudgement": {
+      "description": "這則 user 原話是不是長期目標(2026-12-15 user「確保最佳實務且目標囊括我所有原話的目標，如果我原話合理的話」):\"G<n>\"(一則含好幾句目標時寫陣列)= 收進 governance/backlog/goal-coverage.json goals 那一列(那一列的 from / alsoFrom 要列這一則,scripts/generators/backlog.mjs 驗);false = 不是長期目標(只對這一件事);{ notTaken } = 是目標的話、但不收進 goals 的理由。2026-12-15 起新登記的每一則都要判(scripts/gates/static/merge-point.mjs);舊的不追溯,合回時 manifest.sessions 對到的那幾則才要補判(sourceGoal)",
+      "oneOf": [
+        { "const": false },
+        { "type": "string", "pattern": "^G[1-9][0-9]*$" },
+        { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "type": "string", "pattern": "^G[1-9][0-9]*$" } },
+        { "type": "object", "additionalProperties": false, "required": ["notTaken"], "properties": { "notTaken": { "type": "string", "minLength": 4 } } }
+      ]
+    },
     "quote": {
       "type": "object",
       "additionalProperties": false,
@@ -19,7 +44,8 @@
       "properties": {
         "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
         "quote": { "type": "string", "minLength": 2 },
-        "ref": { "type": "string", "minLength": 4 }
+        "ref": { "type": "string", "minLength": 4 },
+        "goal": { "$ref": "#/$defs/goalJudgement" }
       }
     },
     "part": {
@@ -206,7 +232,11 @@
         },
         {
           "if": { "properties": { "kind": { "enum": ["engineering", "consumer-report"] } } },
-          "then": { "required": ["valueGate", "suggestion"], "not": { "anyOf": [{ "required": ["order"] }, { "required": ["orderReason"] }, { "required": ["decisions"] }] } }
+          "then": {
+            "required": ["valueGate", "suggestion"],
+            "not": { "anyOf": [{ "required": ["order"] }, { "required": ["decisions"] }] },
+            "properties": { "orderReason": { "type": "string", "description": "engineering / consumer-report 不准有 order(那是 user 視圖的排序,有 order 才像 user 交代的),但要能寫排程:orderReason 必須以「排 0.1.0-beta.<N>」或「延後理由(<種類>):…」開頭(scripts/lib/schedule-deferral.mjs;README 第 13 條)", "pattern": "^(排\\s*(?:在\\s*)?(?:DS\\s*)?0\\.1\\.0-beta\\.\\d+|延後理由[(（][^)）]+[)）][::]\\s*\\S)" } }
+          }
         },
         {
           "if": { "properties": { "status": { "enum": ["open", "in-progress", "blocked"] } } },

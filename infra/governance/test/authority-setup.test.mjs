@@ -125,7 +125,7 @@ function successfulRunnerResult(args) {
       return successfulRunnerResult(args)
     },
   })
-  assert.equal(result.toolchain.npm, '11.19.0')
+  assert.equal(result.toolchain.npm, '11.21.3', 'DS 自己(authority)鎖的治理版 npm(BL-582,0.1.0-beta.167 起)')
   // Ordinary setup ends at the deterministic governance check; the complete All-Harness
   // is release-time (or explicit opt-in via withAllHarnesses / DS_SETUP_ALL_HARNESS=1).
   assert.deepEqual(result.steps, [
@@ -327,6 +327,50 @@ await assert.rejects(
       assert.deepEqual(result.steps, ['verified-exact-npm-runtime', 'locked-install', 'signature-audit', 'vulnerability-audit'])
       assert.equal(calls.filter((call) => isLockedInstall(call.args)).length, 1)
       assert.equal(calls.find((call) => isLockedInstall(call.args)).cwd, tree, 'the locked install must run inside the reference tree')
+    }
+    // BL-582(0.1.0-beta.167):本程式起 DS 鎖 npm 11.21.3,參考樹(main / 上一個已發布版)仍鎖 11.19.0。參考樹只要求 npm 是認證清單之一、
+    // packageManager / 鎖檔根 / npm 本體三處一致;不認證的版本(11.20.0)或三處不一致 → 紅。
+    const pinReferenceNpm = (tree, { version, integrity, packageManager = `npm@${version}` }) => {
+      const manifest = JSON.parse(readFileSync(join(tree, 'package.json'), 'utf8'))
+      manifest.packageManager = packageManager
+      manifest.devDependencies.npm = version
+      writeFileSync(join(tree, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`)
+      const lock = JSON.parse(readFileSync(join(tree, 'package-lock.json'), 'utf8'))
+      lock.packages[''].devDependencies.npm = version
+      Object.assign(lock.packages['node_modules/npm'], { version, resolved: `https://registry.npmjs.org/npm/-/npm-${version}.tgz`, integrity })
+      writeFileSync(join(tree, 'package-lock.json'), `${JSON.stringify(lock, null, 2)}\n`)
+      return tree
+    }
+    const NPM_11_19_0_INTEGRITY = 'sha512-SDd/hHg3KqHE5Ht2NHWxNYNtqCQ2pXAPLl6OtQhPyED5PHsRfrOtO199MZTIG2cQoQ1ZRI9t28shrD+2cr3AAw=='
+    {
+      const tree = pinReferenceNpm(referenceTree(), { version: '11.19.0', integrity: NPM_11_19_0_INTEGRITY })
+      const result = await runAuthorityDependencySetup({
+        root: tree,
+        platform: 'linux',
+        nodeVersion: AUTHORITY_MINIMUM_NODE_VERSION,
+        vulnerabilityPolicy: 'report-render-only-reference',
+        runtimeFactory: runtimeFactory(tree),
+        runner: (_command, args) => successfulRunnerResult(args),
+      })
+      assert.equal(result.toolchain.npm, '11.19.0', 'a reference tree still locked to the historical certified npm installs with its own npm')
+    }
+    for (const [label, pin, pattern] of [
+      ['an uncertified npm', { version: '11.20.0', integrity: NPM_11_19_0_INTEGRITY }, /GOV-AUTHORITY-SETUP-001:reference tree npm runtime is not certified\(11\.20\.0\)/],
+      ['packageManager disagreeing with the lock', { version: '11.19.0', integrity: NPM_11_19_0_INTEGRITY, packageManager: 'npm@11.21.3' }, /GOV-AUTHORITY-SETUP-001:authority runtime declaration drifted/],
+    ]) {
+      const tree = pinReferenceNpm(referenceTree(), pin)
+      await assert.rejects(
+        () => runAuthorityDependencySetup({
+          root: tree,
+          platform: 'linux',
+          nodeVersion: AUTHORITY_MINIMUM_NODE_VERSION,
+          vulnerabilityPolicy: 'report-render-only-reference',
+          runtimeFactory: async () => assert.fail('a rejected reference tree must not build a runtime'),
+          runner: (_command, args) => successfulRunnerResult(args),
+        }),
+        pattern,
+        `a reference tree pinning ${label} must fail closed`,
+      )
     }
     // 對照組:入口指到的檔沒有宣告自己是這一行(例:消費端的 setup 程式)、或入口檔不在那棵樹裡 → 仍然紅(守的是「它是 authority 樹」,沒有變少)。
     for (const [label, shape] of [

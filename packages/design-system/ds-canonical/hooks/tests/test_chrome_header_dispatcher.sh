@@ -42,8 +42,10 @@ write_helpers() {
   done
 }
 
+DEFAULT_PAYLOAD='{"tool_name":"Write","tool_input":{"file_path":"apps/demo/src/App.tsx"}}'
 run_dispatcher() {
-  local payload="${1:-{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"apps/demo/src/App.tsx\"}}}"
+  # 預設值放變數:`${1:-{…}}` 的預設值裡有 `}`,第一個 `}` 就收掉展開,傳進來的 payload 會被多接一個 `}`(BL-506 補測時發現)
+  local payload="${1:-$DEFAULT_PAYLOAD}"
   set +e
   printf '%s' "$payload" \
     | GOVERNANCE_PROJECT_DIR="$FIXTURE" bash "$FIXTURE/chrome_header_dispatcher.sh" \
@@ -120,6 +122,21 @@ expect_result "12. symlink helper is non-policy integrity" 70 "required helper �
 
 write_helpers
 expect_result "13. invalid JSON input is non-policy integrity" 70 "hook input 不是有效" "{not-json"
+
+
+# BL-506 預篩(@replay-path-suffixes: .tsx .css token-registry.json = 4 支 helper scope-filter 的聯集)兩面:
+# 宣告外的路徑(2.36MB 待辦正本那一類)連 helper 都不叫 → 就算 helper 會擋也安靜 rc0;宣告內的 .css / token-registry.json 照樣擋。
+rm -f "$FIXTURE/lib/_chrome_header_handcraft.sh"   # 第 12 題留下的 symlink(write_helpers 會寫穿它)
+write_helpers "_tab_lg_chrome_header_equal.sh" 2 "" "policy blocker"
+expect_clean "14. out-of-scope path(governance/backlog/items.json)is prefiltered before any helper runs" \
+  '{"tool_name":"Write","tool_input":{"file_path":"governance/backlog/items.json"}}'
+expect_result "15. in-scope .css still reaches helpers and blocks" 2 "policy blocker" \
+  '{"tool_name":"Edit","tool_input":{"file_path":"packages/design-system/src/components/Tabs/tabs.css"}}'
+expect_result "16. in-scope token-registry.json still reaches helpers and blocks" 2 "policy blocker" \
+  '{"tool_name":"Edit","tool_input":{"file_path":"packages/design-system/src/tokens/token-registry.json"}}'
+write_helpers "_chrome_header_handcraft.sh" 2 "" "policy blocker"
+expect_clean "17. out-of-scope .ts(no helper reads .ts)is prefiltered" \
+  '{"tool_name":"Write","tool_input":{"file_path":"packages/design-system/src/components/Tabs/tabs.ts"}}'
 
 echo
 echo "Passed: $PASS / $((PASS + FAIL))"

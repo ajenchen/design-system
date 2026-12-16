@@ -222,8 +222,22 @@ try {
 // 改回舊路徑會讓懸空引用閘紅,縮回去只能刪規則句(不在搬檔範圍)。實量表在出處檔。
 // 2026-12-14 BL-494 甲(0.1.0-beta.163)釘回實量 82,784 → 81,467(−1,317):meta-patterns.md 12 句「由哪支 hook / 閘擋」的實作細節句
 // 逐字搬到 references/meta-patterns-enforcement.md(用到才讀),原處留指向;條文的要求一字未改。實量表與沒搬的句子在出處檔。
-// @value-source: governance/planning/2026-12-14-bl494-meta-patterns-enforcement-move.md:28 「**開場固定載入上限 = 81467 bytes**:BL-494 甲搬句後實量,照 A6 慣例釘回實量、不留空位。」
-const OPENING_FILES_MAX_BYTES = 81_467
+// 2026-12-15 BL-496(0.1.0-beta.166)釘回實量 81,467 → 78,940(−2,527;改前實量 81,458):AGENTS.md「# Git / release canonical」只留第一句與一句指向,
+// 五步表、1.5 發版同意(含 user 原話)、公開入口、禁止清單逐字搬到 skills/standard-release/SKILL.md(用到才讀;合併前缺同意收據由 release:auto 機械擋)。
+// A1 鏈 32,699 → 30,181 / 32,768。實量表與其餘段落「先量再判」在出處檔。
+// 2026-12-15 合回點:govdocs(v16 +470)與 tokens(BL-496 −2,527)都合進 pkg/b166 後實量 79,419,釘回實量。
+// 2026-12-15 合回點:tokens(BL-496 −2,527)、govdocs(v16 +470)、relflow(v17 +384)都合進 pkg/b166 後實量 79,803,釘回實量。
+// 2026-12-15 0.1.0-beta.167 placement 包明改 78,940 → 81,081(+2,141 = work-process.md 9,565 → 11,706):v18「本機檢查」整段改寫(全盤稽核 C2 / S1:
+// 只有一種說法、先判有無 CI、照實測分本機 / GitHub、量不到列沒量到、使用端 5 項、一次合一包時不另交收據、DS 專用句同一行標「DS repo 專用」、
+// 還原 v5 的 axe 那一句),「合回點」一句加派工前查手寫檔交集與交件前先合最新 HEAD,版本紀錄一列(BL-322;先縮過一次 −113)。實量在出處檔第 8 節。
+// 2026-12-16 placement 包合進整合分支 70e9ccac(govdocs v16 +476)後實量 81,560;規格核對必修 2 / 3(work-process.md 分工清單補兩項、
+// 合回點與依據 v18 那一行標「DS repo 專用」,+429)後實量 81,989,釘回實量(出處檔第 8 節)。
+// 2026-12-16 placement 包(v18)合進已含 relflow(v17)的整合分支 f8c8f66c 後實量 82,385(+396 = relflow 的 work-process.md 增量),釘回實量(出處檔第 8 節最後一段)。
+// 2026-12-16 quotes 包(v19)合進已含 relflow(v17)、placement(v18)的整合分支 bf9a3878 後實量 83,396(+1,011 = 本包 work-process.md 第 1、2、6 點與合回點、版本紀錄一列),釘回實量。
+// 2026-12-16 align 包(v20)明改 83,396 → 83,595(+199 = work-process.md「合回點」包 × 目標表那一句 +41、版本紀錄一列 +158):同目標不同項改成只標出、
+// 判部分 / 違反的列要指到未結項(0.1.0-beta.167 合回點這條 8 個目標 8/8 誤擋;那一句已拿掉「一張」「兩包以上」「先收成一份再合回」抵掉一部分,版本紀錄一列 W1 必有)。
+// @value-source: governance/planning/2026-12-16-work-process-evidence-v20.md 「**合回點(0.1.0-beta.167 pkg/b166,align 包 v20 改後)開場固定載入上限 = 83595 bytes**」
+const OPENING_FILES_MAX_BYTES = 83_595
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
   ? fs.readdirSync(RULES_DIR).filter((name) => name.endsWith('.md')).sort().filter((name) => {

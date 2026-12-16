@@ -429,6 +429,24 @@
       "reason": "Same-version comparison behind packages/design-system/ds-canonical/rules/work-process.md v15 (the per-version goal coverage review additionally compares, block by block, the components column of governance/backlog/goal-coverage.json with the planning sentences and lists dropped or means-less components, largest first): the first 0.1.0-beta.162 review compared the table with itself (gaps 17 to 16) and missed the total number of checks, while a read-only recheck against the planning sentences found 11 dropped components, 8 unlisted mechanisms and 1 wrong line; replaying the new verbatim-coverage judgement on the old table lists 4 uncovered goal segments. Reference only (BL-421); the rule lives in work-process.md."
     },
     {
+      "path": "governance/planning/2026-12-15-work-process-evidence-v16.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Measurement behind packages/design-system/ds-canonical/rules/work-process.md v16 (per-package point 6: non-blocking findings are handed in through the merge-point draft and every report line marked for tracking must name a backlog id from that draft, checked line by line by scripts/gates/static/merge-point.mjs --check-draft --report; scope: version plans live only in the backlog, handoff files cite ids): 0.1.0-beta.165 review reports left 7 findings only in prose and the version plan lived only in a handoff file (11 open items still targeted shipped versions). Records the opening-load cap 81820 bytes. Reference only (BL-537); the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-15-work-process-evidence-v17.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Measured cost behind packages/design-system/ds-canonical/rules/work-process.md v17 (the pre-merge exact-head round selects jobs by the change relative to main; CI config changed, unclassified paths or an unreadable selection fall back to the full suite): the full pre-merge run 49481062699 took 101 jobs, 33.2 wall minutes and 890 machine minutes, of which 73 browser jobs took 804 machine minutes although a governance-only change leaves all their inputs unchanged; replay of the new selection and two-sided tests. Reference only (BL-NEW-4 addition, 0.1.0-beta.167); the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-15-work-process-evidence-v19.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v19 (per-package draft fields goalAlignment / consumerImpact / basis, family check for new items, per-merge-point package x goal table, shared-file exception for moved landings): the 0.1.0-beta.167 holistic goal-alignment audit across 16 packages plus primary requirements-traceability sources."
+    },
+    {
       "path": "governance/planning/2026-12-12-scripts-placement-opening-bytes.md",
       "status": "reference",
       "executable": false,
@@ -481,6 +499,30 @@
       "status": "reference",
       "executable": false,
       "reason": "Hook latency follow-ups to BL-498. BL-520: stop_repository_text_checks.sh runs its two content checks through scripts/tools/skip-when-inputs-unchanged.mjs, which derives the set of files, directories and environment variables each check reads from the check itself and skips the run when none changed (single-hook replay p50 1,495 to 436 ms, Stop wait p50 2,314 to 1,252 ms; a changed input still reruns and still reports, CI test:content-quality stays the authority). BL-521: the three UserPromptSubmit hooks have no read/write dependency on each other and now run as three synchronous parallel groups (p50 657 to 565 ms with regenerated settings; the platform-locked legacy settings still reach all three exactly once through the BL-498 union, at +32 ms), and the release-consent receipt still lands before the hook and the entry return. Reference only; guards are hooks/tests/test_stop_repository_text_checks.sh and hooks/tests/test_record_release_consent.sh case 17."
+    },
+    {
+      "path": "governance/planning/2026-12-15-bl496-release-section-and-ab-designs.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Byte, character and token measurement behind the A6 opening-load cap in scripts/gates/static/check-agents-bootstrap.mjs after BL-496 moved the release five-step table, release consent row, public entry points and prohibitions from AGENTS.md into packages/design-system/ds-canonical/skills/standard-release/SKILL.md (AGENTS.md 22,637 to 20,119 bytes, the four always-loaded files 81,458 to 78,940 bytes), the section-by-section keep judgement for the rest of AGENTS.md and the MEMORY index, plus the A/B designs and cost estimates for BL-493 (subagent hand-off cap; not run, with the transcript readings that bound its benefit at 3.5%), BL-494 part 2 (meta-patterns index; run after re-login: Opus arm passed, Sonnet arm failed, so meta-patterns.md stays full text), and section 4 for the main-session long-context item (per-session context curves, platform autocompact near 400k since 2026-12-03, what the calls above 300k were doing, replay of merge-point and usage-based hand-off, decision not to change work-process.md, and the hook/provider-setting levers reported but not changed). Reference only."
+    },
+    {
+      "path": "governance/planning/2026-12-15-work-process-evidence-v18.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v18: the local-checks section (environment condition for having CI, local versus GitHub placement computed from measurements by scripts/lib/check-placement.mjs, unmeasured is not a pass, the five consumer checks, and one package per merge point replacing receipts), dispatch-time hand-written file overlap (scripts/gates/static/merge-point.mjs --overlap) and the A6 opening-load cap; local receipt logs versus GitHub job times, red counts over ci.yml runs, receipt replays, instrument-failure classification of real receipt reds, and the integration-branch write-back range."
+    },
+    {
+      "path": "governance/planning/2026-12-16-work-process-evidence-v20.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v20 (merge-point package x goal table: several packages pointing one goal at different items is only flagged, not blocked; one gap opened twice stays blocked by the per-package family check; rows judged partial / violated must point at an open item): the 0.1.0-beta.167 merge-point dry-run where the old rule blocked 8 goals and every pair checked was a different gap (8/8 false blocks, a proxy of goal for gap), the v19 NASA 6.2 citation that only supports pointing each row at an item, the before/after control cases for scripts/gates/static/merge-point.mjs, and the A6 opening-load cap. Reference only; the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-16-semver-advisory-evidence.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence home for SEMVER_ADVISORY_DISPOSITIONS and the semver root of the npm metavulnerability (DS PR #199, 0.1.0-beta.167): GHSA-rfgr-cjwv-66j6 per-advisory runs against the governed npm 11.19.0 (local file: tarballs and a loopback mock registry, no exploit generators in the repo), why the 32-name report was an unwritable-cache instrument failure and the CI shape is 14 names + semver, the accepted-risk verdict awaiting the user's quote, why the shared install verification control group (a) stays tar-only, and (BL-582) the npm 11.21.3 switch: why 11.21.3 over 12.2.3 (engines), why the consumer contract stays 11.19.0 for one release (the 166 upgrade program does not align devDependencies.npm), the measured 20-finding shape without semver, and its control cases."
     }
   ]
 }

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements infra/governance/release-workflow.json#steps.id=readback 「github-release-readback」 sha:adbe21f60090
+// @implements infra/governance/release-workflow.json#steps.id=readback 「github-release-readback」 sha:df23858d45ae
+// @implements-reviewed 2026-12-15: readback 的完成條件加了「session-project-folder-synced」(BL-542 第 1 點;執行面 release-orchestrator.mjs sessionFolderSyncPlan / syncSessionFolder);本檔實作的那一條沒變,判定不用改
 // Create or resume the exact GitHub Release, then require published asset readback.
 
 import { join, resolve } from 'node:path'

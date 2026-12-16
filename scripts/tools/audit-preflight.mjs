@@ -201,4 +201,5 @@ if (!CHECK_ONLY) {
 
 if (JSON_OUT) process.stdout.write(`${JSON.stringify(report)}\n`)
 
-process.exit(gaps.length > 0 ? 1 : 0)
+// 不用 process.exit:stdout 是管線時大輸出會在 exit 前來不及寫完(同族:ci-steps-for-changes --scope,2026-12-16)
+process.exitCode = gaps.length > 0 ? 1 : 0

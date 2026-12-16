@@ -8,10 +8,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import {
-  buildMergeEntry, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, parseBudgetLine, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
-  backlogIdsOf, capsProblems, mergeStops, summarizeStops,
+  buildMergeEntry, ciHeadVerdict, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, parseBudgetLine, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
+  backlogIdsOf, capsProblems, mergeStops, summarizeStops, STOP_WITHDRAWAL_RULES, stopOutcomeFor,
   CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, summarizeContextCost,
+  ciCostProblems, formatMergePointCiCost, readMergePointCiCost, receiptFilesOf,
 } from '../../tools/agent-token-readback.mjs'
+import { classifyMergePoints } from '../../lib/defense-health.mjs'
+import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, stepKey } from '../../lib/check-placement.mjs'
 
 const usageLine = (id, at, usage, extra = {}) => JSON.stringify({
   type: 'assistant', timestamp: at, message: { id, model: 'claude-opus-5-5', role: 'assistant', usage: { input_tokens: usage[0], output_tokens: usage[1], cache_read_input_tokens: usage[2], cache_creation_input_tokens: usage[3], service_tier: 'standard' } }, ...extra,
@@ -210,6 +213,120 @@ test('合回點一筆 + 形狀驗證:找不到對話紀錄的包 → token 量�
   assert.match(validateLedger({ schemaVersion: 1, merges: [badCi] }).join('\n'), /firstReadback/)
   assert.match(validateLedger({ schemaVersion: 1, merges: [entry, entry] }).join('\n'), /重複/)
   assert.deepEqual(validateLedger({ merges: [] }), ['不是 { schemaVersion: 1, merges: [] }'])
+  // 帳本的本機秒數只住 ciCost.local(placement 規格核對必修 1):另開 placement 欄 → 不寫
+  assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, placement: { local: { 'A › x': [2.5, 3.5] }, receipts: 2 } }] }).join('\n'), /merges\[0\]\.placement:帳本的本機秒數只住 ciCost\.local/)
+})
+
+test('S5 合回點的 CI 成本:合回前 = 上一個合回點記的那一輪,沒有才用 main 中位數;收據 stepSeconds 對 CI 同一步;讀不到記 unmeasured、照樣寫;形狀錯不寫;趨勢印機器分鐘', () => {
+  const sha = 'a'.repeat(40)
+  const iso = (min) => new Date(Date.parse('2026-12-15T03:00:00Z') + min * 60_000).toISOString()
+  const doc = 'jobs:\n  lint:\n    name: Lint\n    steps:\n      - name: Run lint\n        run: npm run lint\n  unit:\n    name: Unit\n    steps:\n      - name: Test\n        run: npm test\n'
+  const job = (id, runId, name, from, to, steps = []) => ({ id, run_id: runId, name, status: 'completed', conclusion: 'success', created_at: iso(from), started_at: iso(from), completed_at: iso(to), steps })
+  const runs = {
+    9: { run: { id: 9, status: 'completed', head_sha: sha }, jobs: [job(1, 9, 'Lint', 0, 4, [{ name: 'Run lint', conclusion: 'success', started_at: iso(1), completed_at: iso(3) }]), job(2, 9, 'Unit', 0, 10)] },
+    5: { run: { id: 5, status: 'completed', head_sha: sha, conclusion: 'success', event: 'push', head_branch: 'main' }, jobs: [job(3, 5, 'Lint', 0, 3), job(4, 5, 'Unit', 0, 12)] },
+  }
+  const ok = (body) => ({ ok: true, code: 200, text: JSON.stringify(body) })
+  const requested = []
+  const githubBatch = (paths) => paths.map((path) => {
+    requested.push(path)
+    const run = /actions\/runs\/(\d+)(\/jobs)?/.exec(path)
+    if (run && runs[run[1]]) return run[2] ? ok({ total_count: runs[run[1]].jobs.length, jobs: runs[run[1]].jobs }) : ok(runs[run[1]].run)
+    if (path.includes('/workflows/ci.yml/runs?branch=main')) return ok({ workflow_runs: [runs[5].run] })
+    if (path.includes('/contents/.github/workflows/ci.yml')) return ok({ encoding: 'base64', content: Buffer.from(doc).toString('base64') })
+    return { ok: false, code: 404, text: '' }
+  })
+  const git = () => ({ ok: false, stdout: '' })
+  // 這一版第一個合回點:合回前 = main 最近綠的幾輪中位數
+  const first = readMergePointCiCost({ ledger: { merges: [] }, runId: '9', receipts: [{ head: sha, stepSeconds: [{ job: 'lint', step: 'Run lint', seconds: 90, status: 'OK' }] }], repository: 'o/r', githubBatch, git })
+  assert.deepEqual(first.unmeasured, [])
+  assert.deepEqual(first.after, { basis: 'merge-point-run', runIds: ['9'], wallMinutes: 10, machineMinutes: 14, jobs: { lint: 4, unit: 10 } })
+  assert.deepEqual([first.before.basis, first.before.jobs], ['main-median', { lint: 3, unit: 12 }])
+  assert.deepEqual(first.delta.jobs.map((row) => [row.key, row.delta]), [['unit', -2], ['lint', 1]])
+  // 本機那一半只有這一處(ciCost.local):seconds 給 check-placement、vsCi 對 CI 同一步
+  assert.deepEqual([first.local.receipts, first.local.heads, first.local.seconds], [1, [sha], { [stepKey('lint', 'Run lint')]: [90] }])
+  assert.deepEqual([first.local.vsCi.matched, first.local.vsCi.localSeconds, first.local.vsCi.ciSeconds, first.local.vsCi.ratio], [1, 90, 120, 0.75])
+  assert.deepEqual(ciCostProblems(first), [])
+  // 幾張收據:seconds 每張一個樣本;vsCi 每一步先各張加總(拆成本包 / 跨包兩筆的合回一步)再取中位數 —— 不是把各包秒數相加
+  const two = readMergePointCiCost({ ledger: { merges: [] }, runId: '9', receipts: [
+    { head: sha, stepSeconds: [{ job: 'lint', step: 'Run lint', seconds: 60, status: 'OK' }, { job: 'lint', step: 'Run lint', part: 'cross', seconds: 40, status: 'OK' }] },
+    { localChecks: { head: 'b'.repeat(40), stepSeconds: [{ job: 'lint', step: 'Run lint', seconds: 120, status: 'FAIL' }] } },
+  ], repository: 'o/r', githubBatch, git })
+  assert.deepEqual(two.local.seconds, { [stepKey('lint', 'Run lint')]: [60, 120], [stepKey('lint', 'Run lint', 'cross')]: [40] })
+  assert.deepEqual([two.local.receipts, two.local.heads, two.local.vsCi.localSeconds], [2, [sha, 'b'.repeat(40)], 110])
+  assert.deepEqual(ciCostProblems(two), [])
+  // 合回後那一輪是重跑紅的(run_attempt 2)→ after.attempt = 2;合回前搬上一筆時不帶 attempt
+  runs[9].run.run_attempt = 2
+  const rerun = readMergePointCiCost({ ledger: { merges: [] }, runId: '9', repository: 'o/r', githubBatch, git })
+  delete runs[9].run.run_attempt
+  assert.equal(rerun.after.attempt, 2)
+  assert.equal(readMergePointCiCost({ ledger: { merges: [{ id: 'r0', ciCost: rerun }] }, runId: '9', repository: 'o/r', githubBatch, git }).before.attempt, undefined)
+  assert.match(ciCostProblems({ ...first, before: { ...first.before, attempt: 1 } }).join('\n'), /ciCost\.before\.attempt 只有 after 有/)
+  // 第二個合回點:合回前 = 上一個合回點記的那一輪,不再讀 main
+  requested.length = 0
+  const second = readMergePointCiCost({ ledger: { merges: [{ id: 'r1', ciCost: first }] }, runId: '9', repository: 'o/r', githubBatch, git })
+  assert.deepEqual([second.before.basis, second.before.from, second.before.runIds], ['previous-merge-point', 'r1', ['9']])
+  assert.ok(!requested.some((path) => path.includes('branch=main')), '有上一個合回點就不讀 main')
+  assert.equal(second.local, null, '沒給收據 = 不比')
+  // 讀不到:run 不存在 → after null、照樣回(寫入者照記這一筆);舊收據沒有 stepSeconds → 量不到
+  const missing = readMergePointCiCost({ ledger: { merges: [] }, runId: '404', receipts: [{ head: sha }], repository: 'o/r', githubBatch, git })
+  assert.equal(missing.after, null)
+  assert.equal(missing.delta, null)
+  assert.ok(missing.unmeasured.some((reason) => /合回後\(run 404\)/.test(reason)), missing.unmeasured.join('\n'))
+  assert.ok(missing.unmeasured.some((reason) => /收據沒有 stepSeconds/.test(reason)), missing.unmeasured.join('\n'))
+  assert.deepEqual(ciCostProblems(missing), [])
+  assert.match(formatMergePointCiCost(first), /合回後 run 9 機器 14 分.*main 最近綠的幾輪中位數/)
+  // 形狀:寫入者與驗證同一份;壞形狀不寫
+  const groups = [{ name: 'cost', agents: ['a'], errors: [], tokens: { input: 1, output: 2, cacheRead: 3, cacheWrite: 4, total: 10, fresh: 7 }, wallMinutes: 30, budget: null, judgement: { over: [], unmeasured: [] } }]
+  const base = { id: 'r2', at: '2026-12-15T03:00:00Z', groups, packageNames: ['cost'], requiredFixes: { cost: 0 }, ciRunId: '9', ciFirst: 'success', head: 'e'.repeat(40), covers: ['b'.repeat(40)] }
+  const { entry } = buildMergeEntry({ ...base, ciCost: first })
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [entry] }), [])
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [buildMergeEntry(base).entry] }), [], '舊紀錄 / 沒讀 CI(ciCost null)仍收')
+  assert.match(validateLedger({ schemaVersion: 1, merges: [buildMergeEntry({ ...base, ciCost: { ...first, after: { ...first.after, basis: 'guess' } } }).entry] }).join('\n'), /ciCost\.after/)
+  assert.match(validateLedger({ schemaVersion: 1, merges: [buildMergeEntry({ ...base, ciCost: { ...first, unmeasured: 'x' } }).entry] }).join('\n'), /ciCost\.unmeasured/)
+  assert.match(validateLedger({ schemaVersion: 1, merges: [buildMergeEntry({ ...base, ciCost: { ...first, local: { ...first.local, seconds: { x: [] } } } }).entry] }).join('\n'), /ciCost\.local\.seconds「x」要是非空的秒數陣列/)
+  assert.match(validateLedger({ schemaVersion: 1, merges: [buildMergeEntry({ ...base, ciCost: { ...first, local: { ...first.local, timings: [] } } }).entry] }).join('\n'), /ciCost\.local 不認得的欄位「timings」/, '本機秒數只有一欄')
+  // 寫入者 → 讀者(check-placement)同一份:--record 寫的這一筆,分工判定讀得到 CI 那一輪與本機秒數(必修 1 的兩面對照:讀法改回猜的形狀 → 這幾行紅)
+  assert.deepEqual(ledgerCiRound(entry), { runId: '9', attempt: null, wallSeconds: 600 })
+  const measured = measurementsOf([entry])
+  assert.deepEqual([measured.ciReadable, measured.threshold?.seconds, measured.local.get(stepKey('lint', 'Run lint'))?.seconds], [true, 600, 90])
+  assert.equal(classifyStep({ key: stepKey('lint', 'Run lint') }, measured).place, LOCAL, '本機 90 秒 ≤ 那一輪 600 秒 → 本機')
+  assert.equal(measurementsOf([buildMergeEntry({ ...base, ciCost: rerun }).entry]).threshold, null, '只有重跑紅的那一輪(attempt 2)→ 門檻量不到')
+  // 讀者:趨勢帶這一點的 CI 機器分鐘與同 job 的差
+  const trend = classifyMergePoints({ schemaVersion: 1, merges: [{ ...entry, packages: [{ ...entry.packages[0], tokens: { input: 1, output: 2, cacheRead: 3, cacheWrite: 4 } }] }] }, { branchMerges: [] }).trend[0]
+  assert.deepEqual([trend.ciMachine, trend.ciSameJobsDelta], [14, -1])
+})
+
+test('--record 讀收據:--receipts 一張或幾張、--receipt 是單張的寫法(relflow 合回後兩種都收);兩個一起給、只寫旗標 → 不寫', () => {
+  assert.deepEqual(receiptFilesOf({}), { files: [], problem: null }, '沒給 = 不讀收據(本機那一半照舊記量不到)')
+  assert.deepEqual(receiptFilesOf({ receipts: 'a.json, b.json' }), { files: ['a.json', 'b.json'], problem: null })
+  assert.deepEqual(receiptFilesOf({ receipt: 'a.json' }), { files: ['a.json'], problem: null }, '單張寫法 = 只給一張的 --receipts')
+  assert.deepEqual(receiptFilesOf({ receipt: 'a.json' }), receiptFilesOf({ receipts: 'a.json' }))
+  assert.match(receiptFilesOf({ receipt: 'a.json', receipts: 'b.json' }).problem, /擇一/, '兩個一起給:同一張可能被算兩次')
+  assert.deepEqual(receiptFilesOf({ receipt: 'a.json', receipts: 'b.json' }).files, [])
+  assert.match(receiptFilesOf({ receipt: true }).problem, /要用 = 接檔名/)
+  assert.match(receiptFilesOf({ receipts: true }).problem, /要用 = 接檔名/)
+})
+
+test('BL-NEW-4 --ci-head:CI 那一輪跑在 PR head、tree 與合回點 head 逐字相同 → 記那一輪(不必為記帳再推一輪);tree 差一個字元 / 讀不到 → 不寫', () => {
+  const head = 'e'.repeat(40)
+  const pr = 'a'.repeat(40)
+  const tree = 'f'.repeat(40)
+  assert.deepEqual(ciHeadVerdict({ head }), { ok: true, ciHead: null, detail: null }, '沒給 = 照舊(那一輪跑在 head)')
+  assert.deepEqual(ciHeadVerdict({ head, ciHead: head }), { ok: true, ciHead: null, detail: null })
+  const same = ciHeadVerdict({ head, ciHead: pr, headTree: tree, ciHeadTree: tree })
+  assert.equal(same.ok, true)
+  assert.equal(same.ciHead, pr)
+  // 兩面:tree 差一個字元 / 讀不到 / 不是 40 碼 → 不寫
+  assert.match(ciHeadVerdict({ head, ciHead: pr, headTree: tree, ciHeadTree: `${'f'.repeat(39)}0` }).detail, /不同 —— 那一輪測的不是這份內容/)
+  assert.equal(ciHeadVerdict({ head, ciHead: pr, headTree: tree, ciHeadTree: null }).ok, false)
+  assert.equal(ciHeadVerdict({ head, ciHead: 'abc', headTree: tree, ciHeadTree: tree }).ok, false)
+  const groups = groupByPackage([], {})
+  const entry = buildMergeEntry({ id: 'h166', at: '2026-12-15T09:00:00Z', groups, packageNames: ['solo'], requiredFixes: { solo: 0 }, ciRunId: '49494370757', ciFirst: 'success', head, covers: ['b'.repeat(40)], ciHead: same.ciHead }).entry
+  assert.equal(entry.ci.head, pr)
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [entry] }), [])
+  assert.equal(buildMergeEntry({ id: 'x', at: '2026-12-15T09:00:00Z', groups, packageNames: ['solo'], requiredFixes: { solo: 0 }, ciRunId: '1', ciFirst: 'success', head, covers: ['b'.repeat(40)] }).entry.ci.head, undefined, '沒給就不寫這一欄(舊紀錄形狀不變)')
+  assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, ci: { ...entry.ci, head: 'short' } }] }).join('\n'), /ci\.head 要是 CI 那一輪跑的 40 碼 commit/)
 })
 
 test('repo 裡真的合回點紀錄形狀對(寫入者與讀者共用這一份)', () => {
@@ -223,33 +340,147 @@ test('repo 裡真的合回點紀錄形狀對(寫入者與讀者共用這一份)'
 const stopLine = (text, at, uuid) => JSON.stringify({ type: 'user', isMeta: true, uuid, timestamp: at, message: { role: 'user', content: `A hook blocked this turn.\nStop hook feedback:\n${text}` } })
 const toolLine = (id, at, name, input, usage = [1, 10, 100, 50]) => JSON.stringify({ type: 'assistant', timestamp: at, message: { id, model: 'claude-opus-5-5', role: 'assistant', usage: { input_tokens: usage[0], output_tokens: usage[1], cache_read_input_tokens: usage[2], cache_creation_input_tokens: usage[3] }, content: [{ type: 'tool_use', name, input }] } })
 
+// 這一格的檢查用沒有撤回規則的 M10(M13 自 2026-12-16 起有撤回規則,判定表在下面「擋下帳 M13」)
 test('擋下帳:[stop:<id>] 後只有文字 → 只改說法;寫檔 → 補了東西;別的工具 → acted;沒回覆 → noReply;沒標籤 → untagged;下一則 user 訊息結束這一輪', () => {
   const acc = createUsageAccumulator()
   const t = (minute) => `2026-12-08T03:${String(minute).padStart(2, '0')}:00.000Z`
   for (const line of [
     promptLine('開工', t(0)),
     usageLine('r0', t(1), [1, 10, 100, 50]),
-    stopLine('🚨 ASK-ROUTE BLOCKER [stop:M13] 這則回覆請 user 決定', t(2), 'u1'),
+    stopLine('🚨 SELF-LOCK HANDOFF BLOCKER [stop:M10] 這則回覆把指令交給 user 跑', t(2), 'u1'),
     usageLine('r1', t(3), [2, 20, 200, 100]), // 只有文字 → 只改說法
     stopLine('🚨 PUSH [stop:M6]\n🚨 SOURCE [stop:r2]', t(4), 'u2'),
     toolLine('r2', t(5), 'Edit', { file_path: '/x/notes/report.md' }), // 寫檔 → 補了東西(兩支各記一次)
-    stopLine('[stop:M13] 又擋', t(6), 'u3'),
+    stopLine('[stop:M10] 又擋', t(6), 'u3'),
     toolLine('r3', t(7), 'Bash', { command: 'git status' }), // 別的工具 → acted
     promptLine('user 的下一則訊息', t(8)),
     usageLine('r4', t(9), [5, 5, 5, 5]), // 下一則 user 訊息之後的回覆不算進任何一次擋下
     stopLine('沒有標籤的舊 hook 輸出', t(10), 'u4'),
     usageLine('r5', t(11), [1, 1, 1, 1]),
-    stopLine('[stop:M13] 最後一次', t(12), 'u5'), // 之後沒有回覆 → noReply
+    stopLine('[stop:M10] 最後一次', t(12), 'u5'), // 之後沒有回覆 → noReply
   ]) acc.add(parseTranscriptLine(line))
   const { stops } = acc.result()
-  assert.deepEqual(stops.M13, { blocks: 3, amended: 0, acted: 1, rewordOnly: 1, noReply: 1, fresh: 122 + 61 })
+  assert.deepEqual(stops.M10, { blocks: 3, amended: 0, acted: 1, rewordOnly: 1, noReply: 1, fresh: 122 + 61 })
   assert.deepEqual(stops.M6, { blocks: 1, amended: 1, acted: 0, rewordOnly: 0, noReply: 0, fresh: 61 }, '同一則擋下兩個標籤 → 兩支各記一次')
   assert.deepEqual(stops.r2, stops.M6)
   assert.deepEqual(stops.untagged, { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0, fresh: 3 }, '沒有標籤 → untagged(量不到是哪一支)')
   assert.equal(parseTranscriptLine(stopLine('[stop:M13]', t(1), 'u9')).kind, 'stop', 'isMeta 的擋下訊息不是派工 prompt、也不是單純時間')
   assert.equal(parseTranscriptLine(JSON.stringify({ type: 'user', isMeta: true, timestamp: t(1), message: { role: 'user', content: '其他 meta 訊息' } })).kind, 'time', '其他 isMeta 訊息照舊不是 prompt')
-  assert.deepEqual(mergeStops(stops, { M13: { blocks: 1, amended: 1, acted: 0, rewordOnly: 0, noReply: 0, fresh: 7 } }).M13, { blocks: 4, amended: 1, acted: 1, rewordOnly: 1, noReply: 1, fresh: 190 })
+  assert.deepEqual(mergeStops(stops, { M10: { blocks: 1, amended: 1, acted: 0, rewordOnly: 0, noReply: 0, fresh: 7 } }).M10, { blocks: 4, amended: 1, acted: 1, rewordOnly: 1, noReply: 1, fresh: 190 })
   assert.deepEqual(summarizeStops([]), {})
+})
+
+// BL-539(2026-12-15,修量具 B):M12 擋的是「回覆裡請 user 說發版」本身。判「還在不在請」用 M12 自己的 detectConsentRequest(含 A 收窄)。
+// 判定表(stopOutcomeFor)+ 逐行紀錄兩面 + 對照組(withdrawalRules: {} 拿掉撤回規則 → 撤回那格變回只改說法)。句子都是逐字取自對話紀錄。
+const ASK_0854 = '你那句是條件句，沒記成發版同意；要事先同意請直接說「發版」。仍會先等 TT 確認'
+const WITHDRAW_0854 = '更正上一則：現在還不是說「發版」的時候。上一則回覆和那則推播裡「直接說發版」那句先不算。'
+const MISFIRE_1215 = '查出來，那 4 次擋下都是真的太早請你說「發版」，正確的修法是撤回那句話，量具卻把撤回記成「只改說法」，所以是量具算錯。'
+const FIX_1215 = '更正：上一則沒有要你發版。那段是在描述之前被擋下的紀錄,166 也還沒做完，現在不是說「發版」的時候。'
+const say = (text, delivered = []) => ({ text, delivered, options: [] })
+test('擋下帳 BL-539 判定表:M12 撤回 → 補了東西;換句話仍請 → 只改說法;擋下前沒在請(誤擋)→ 只改說法(就算之後有工具呼叫)', () => {
+  const table = [
+    ['撤回(08:54 推播 → 更正)', { replies: 1, preBlock: say('已傳手機通知。', [ASK_0854]), followUp: say(WITHDRAW_0854) }, 'amended'],
+    ['換句話仍在請', { replies: 1, preBlock: say('', [ASK_0854]), followUp: say('沒問題就請直接回「發版」兩個字。') }, 'rewordOnly'],
+    ['協調者誤擋 + 更正 + 同一輪派工(SendMessage)', { replies: 2, tooled: true, preBlock: say(MISFIRE_1215), followUp: say(FIX_1215) }, 'rewordOnly'],
+    ['真請求 → 跑 record(Bash)', { replies: 1, tooled: true, preBlock: say('', [ASK_0854]), followUp: say('') }, 'acted'],
+    ['真請求 → 沒回覆', { replies: 0, preBlock: say('', [ASK_0854]), followUp: say('') }, 'noReply'],
+    ['撤回但回覆空白', { replies: 1, preBlock: say('', [ASK_0854]), followUp: say('') }, 'rewordOnly'],
+  ]
+  for (const [label, stop, expected] of table) assert.equal(stopOutcomeFor('M12', stop), expected, label)
+  // 沒有撤回規則的檢查照舊(協調者誤擋那一格換成 M6 → 別的工具)
+  assert.equal(stopOutcomeFor('M6', { replies: 2, tooled: true, preBlock: say(MISFIRE_1215), followUp: say(FIX_1215) }), 'acted')
+  assert.deepEqual(Object.keys(STOP_WITHDRAWAL_RULES), ['M12', 'M13'])
+})
+
+const textLine = (id, at, text, extra = []) => JSON.stringify({ type: 'assistant', timestamp: at, message: { id, model: 'claude-opus-5-5', role: 'assistant', usage: { input_tokens: 1, output_tokens: 10, cache_read_input_tokens: 100, cache_creation_input_tokens: 50 }, content: [...(text ? [{ type: 'text', text }] : []), ...extra] } })
+const m12Stop = (at, uuid) => stopLine('[stop:M12] 🚨 RELEASE-SELF-AUDIT BLOCKER 這一回合在向 user 要發版同意', at, uuid)
+const m12Transcripts = (t) => ({
+  withdrawn: [promptLine('先睡了', t(0)), textLine('a1', t(1), '已傳手機通知。', [{ type: 'tool_use', id: 'p1', name: 'PushNotification', input: { message: ASK_0854 } }]), m12Stop(t(2), 'w1'), textLine('a2', t(3), WITHDRAW_0854)],
+  rephrased: [promptLine('先睡了', t(0)), textLine('a1', t(1), '已傳手機通知。', [{ type: 'tool_use', id: 'p1', name: 'PushNotification', input: { message: ASK_0854 } }]), m12Stop(t(2), 'r1'), textLine('a2', t(3), '沒問題就請直接回「發版」兩個字。')],
+  misfire: [promptLine('那 4 次怎麼回事', t(0)), textLine('a1', t(1), MISFIRE_1215), m12Stop(t(2), 'm1'), textLine('a2', t(3), FIX_1215), toolLine('a3', t(4), 'SendMessage', { to: 'implementer', message: '修正定案' })],
+})
+// 對照組不改壞原始碼複本再動態載入(harness 來源清單禁止),改傳 createUsageAccumulator 的對照組選項(m12Row / m13Row 的 options),其餘照正式程式跑
+const m12Row = (mod, lines, options = {}) => {
+  const acc = mod.createUsageAccumulator(options)
+  for (const line of lines) acc.add(mod.parseTranscriptLine(line))
+  const { blocks, amended, acted, rewordOnly, noReply } = acc.result().stops.M12
+  return { blocks, amended, acted, rewordOnly, noReply }
+}
+test('擋下帳 BL-539 兩面:擋下 → 撤回 → 補了東西;擋下 → 換句話仍請 → 只改說法;協調者 12-15 誤擋 → 只改說法(改前記成別的工具)', () => {
+  const t = (minute) => `2026-12-15T06:${String(minute).padStart(2, '0')}:00.000Z`
+  const lines = m12Transcripts(t)
+  const mod = { createUsageAccumulator, parseTranscriptLine }
+  assert.deepEqual(m12Row(mod, lines.withdrawn), { blocks: 1, amended: 1, acted: 0, rewordOnly: 0, noReply: 0 })
+  assert.deepEqual(m12Row(mod, lines.rephrased), { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0 })
+  assert.deepEqual(m12Row(mod, lines.misfire), { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0 })
+  // 跑 record 那條修法照舊看得到(別的工具)
+  const recorded = [promptLine('先睡了', t(0)), textLine('a1', t(1), '', [{ type: 'tool_use', id: 'p1', name: 'PushNotification', input: { message: ASK_0854 } }]), m12Stop(t(2), 'k1'),
+    toolLine('a2', t(3), 'Bash', { command: 'node scripts/tools/release-self-audit.mjs record' })]
+  assert.deepEqual(m12Row(mod, recorded), { blocks: 1, amended: 0, acted: 1, rewordOnly: 0, noReply: 0 })
+})
+
+test('擋下帳 BL-539 對照組:拿掉撤回規則 → 撤回那格變回只改說法', () => {
+  // withdrawalRules: {} = 拿掉整張撤回規則表;對這個夾具與舊突變(只拿掉「撤回了 → 補了東西」那一行)結果相同:都是只改說法 1
+  const t = (minute) => `2026-12-15T06:${String(minute).padStart(2, '0')}:00.000Z`
+  const mod = { createUsageAccumulator, parseTranscriptLine }
+  assert.deepEqual(m12Row(mod, m12Transcripts(t).withdrawn, { withdrawalRules: {} }), { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0 })
+})
+
+// 規格核對 2026-12-16 必修 2:M13(該不該問)照 M12 同一套判法 —— 擋下後補上 scope id 與出處、或把問句改成已做的決定 = 補了東西。
+// 「還在請」用 Mechanism 13 自己的 ask-route.mjs draftProblems;範圍是「這一則回覆」(preReply)。句子逐字取自對話紀錄(時間 = 擋下那一刻)。
+const ASK_164_0903 = '- **TT 確認之後**:等你說「發版」再發，合併、發布、讀回約 1–2 小時。'
+const SCOPED_164_0903 = '補上剛才那句的出處：TT 確認之後，等你說「發版」才發(發版同意，user-release-consent,出處 `infra/governance/release-workflow.json`)。合併、發布、讀回約 1–2 小時。'
+const ASK_163_0520 = '那一筆待辦要不要也加進這條 hotfix 分支(狀態 open)?'
+const DECIDED_163_0520 = '更正上一則最後那段：那不是要 user 決定的事，是工程判斷，我自己定。'
+const ASK_166_0642 = '接下來:TT 驗過、CI 全綠後,我會把 Netlify 預覽給你看,你說「發版」我才會合併。'
+const SCOPED_166_0642 = '接下來:TT 驗過、CI 全綠後,我會把 Netlify 預覽交給你看;合併前要等你說「發版」(user-release-consent,出處 `infra/governance/release-workflow.json` 步驟 1.5)。'
+const reply = (text) => ({ text, delivered: [], options: [] })
+test('擋下帳 M13 判定表:補 scope id 與出處 / 改成已做的決定 → 補了東西;換句話仍沒寫 → 只改說法;擋下前那則回覆沒在請(誤擋)→ 只改說法', () => {
+  const table = [
+    ['補 scope id 與出處(164 09:03)', { replies: 1, preReply: reply(ASK_164_0903), followUp: reply(SCOPED_164_0903) }, 'amended'],
+    ['問句改成已做的決定(163 05:20)', { replies: 1, preReply: reply(ASK_163_0520), followUp: reply(DECIDED_163_0520) }, 'amended'],
+    ['補 scope id 與出處(166 06:42)', { replies: 1, preReply: reply(ASK_166_0642), followUp: reply(SCOPED_166_0642) }, 'amended'],
+    ['換句話仍沒寫 scope id(AI 推導的對照句)', { replies: 1, preReply: reply(ASK_164_0903), followUp: reply('TT 確認之後還是要等你說「發版」才發。') }, 'rewordOnly'],
+    ['擋下前那則回覆沒在請(Test 115 的否定句)+ 另有工具呼叫', { replies: 2, tooled: true, preReply: reply('目前沒有需要你決定的事,我照規格做完了。'), followUp: reply(SCOPED_164_0903) }, 'rewordOnly'],
+    ['真請求 → 補了檔案', { replies: 1, wrote: true, preReply: reply(ASK_164_0903), followUp: reply('') }, 'amended'],
+    ['真請求 → 沒回覆', { replies: 0, preReply: reply(ASK_164_0903), followUp: reply('') }, 'noReply'],
+  ]
+  for (const [label, stop, expected] of table) assert.equal(stopOutcomeFor('M13', stop), expected, label)
+  // 範圍:M13 只看這一則回覆(preReply),不看 M12 的整回合 preBlock —— 請求只在更早一則回覆裡 = 這一次是誤擋
+  assert.equal(stopOutcomeFor('M13', { replies: 1, preBlock: reply(ASK_164_0903), preReply: reply('三支測試都跑過。'), followUp: reply(SCOPED_164_0903) }), 'rewordOnly')
+  assert.equal(STOP_WITHDRAWAL_RULES.M13.scope, 'reply')
+  assert.equal(STOP_WITHDRAWAL_RULES.M12.scope, undefined, 'M12 仍是整回合')
+})
+
+const m13Stop = (at, uuid) => stopLine('[stop:M13] 🚨 ASK-ROUTE BLOCKER(該不該問,AGENTS.md#canonical-decision-authority)', at, uuid)
+// 166 06:42 的原形:同一次 Stop 先記「回覆語言閘」(沒有標籤)、再記 [stop:M13],兩則判的都是同一則回覆
+const m13SameRun = (t) => [promptLine('進度如何', t(0)), textLine('a1', t(1), ASK_166_0642), stopLine('回覆語言閘:這一輪有一段不是中文', t(2), 'g1'), m13Stop(t(3), 'm1'), textLine('a2', t(4), SCOPED_166_0642)]
+const m13Row = (mod, lines, options = {}) => {
+  const acc = mod.createUsageAccumulator(options)
+  for (const line of lines) acc.add(mod.parseTranscriptLine(line))
+  const { blocks, amended, acted, rewordOnly, noReply } = acc.result().stops.M13
+  return { blocks, amended, acted, rewordOnly, noReply }
+}
+test('擋下帳 M13 兩面:補 scope id → 補了東西;換句話 → 只改說法;同一次 Stop 連記兩則回饋仍判同一則回覆;M13 擋下不重算 M12 的整回合範圍', () => {
+  const t = (minute) => `2026-12-15T06:${String(minute).padStart(2, '0')}:00.000Z`
+  const mod = { createUsageAccumulator, parseTranscriptLine }
+  assert.deepEqual(m13Row(mod, m13SameRun(t)), { blocks: 1, amended: 1, acted: 0, rewordOnly: 0, noReply: 0 })
+  const rephrased = [promptLine('進度如何', t(0)), textLine('a1', t(1), ASK_164_0903), m13Stop(t(2), 'r1'), textLine('a2', t(3), 'TT 確認之後還是要等你說「發版」才發。')]
+  assert.deepEqual(m13Row(mod, rephrased), { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0 })
+  // 請求只在被別支擋下之前那一則回覆裡,M13 擋的是下一則 → 這一次對 M13 是誤擋
+  const earlier = [promptLine('進度如何', t(0)), textLine('a1', t(1), ASK_164_0903), stopLine('[stop:M6] x', t(2), 'x1'), textLine('a2', t(3), '三支測試都跑過。'), m13Stop(t(4), 'e1'), textLine('a3', t(5), SCOPED_164_0903)]
+  assert.deepEqual(m13Row(mod, earlier), { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0 })
+  // M13 擋下後 M12 的範圍不重算:M12 撤回判定照舊看得到 M13 擋下之前的推播
+  const both = [promptLine('先睡了', t(0)), textLine('a1', t(1), '已傳手機通知。', [{ type: 'tool_use', id: 'p1', name: 'PushNotification', input: { message: ASK_0854 } }]),
+    m13Stop(t(2), 'b1'), textLine('a2', t(3), '補上分類。'), m12Stop(t(4), 'b2'), textLine('a3', t(5), WITHDRAW_0854)]
+  assert.deepEqual(m12Row(mod, both), { blocks: 1, amended: 1, acted: 0, rewordOnly: 0, noReply: 0 })
+})
+
+test('擋下帳 M13 對照組:擋下後立刻清空這一則回覆 → 同一次 Stop 第二則回饋的擋下前那一段是空的、記成只改說法', () => {
+  // clearReplyOnStop: true = 舊做法(擋下就立刻清空);正式行為是延後到下一則回覆開始才清
+  const t = (minute) => `2026-12-15T06:${String(minute).padStart(2, '0')}:00.000Z`
+  const mod = { createUsageAccumulator, parseTranscriptLine }
+  assert.deepEqual(m13Row(mod, m13SameRun(t), { clearReplyOnStop: true }), { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0 })
 })
 
 test('擋下帳跨檔去重:fork 抄來的父代理歷史裡的擋下不重記', () => {

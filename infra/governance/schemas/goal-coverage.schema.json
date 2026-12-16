@@ -1,26 +1,22 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://qijenchen.dev/schemas/goal-coverage-v2.json",
-  "title": "Goal coverage gaps (user's goal broken down top-down; gaps only shrink)",
-  "description": "governance/backlog/goal-coverage.json 的欄位規格。規則與驗法:governance/backlog/README.md「目標缺口表」與 scripts/generators/backlog.mjs goalCoverageProblems(組成、原話覆蓋、新待辦 goalLink:BL-421);缺口數只准縮(scripts/lib/defense-health.mjs FROZEN_LIST_FILES)。",
+  "$id": "https://qijenchen.dev/schemas/goal-coverage-v3.json",
+  "title": "Goal coverage gaps (user's long-term goals broken down top-down; gaps only shrink)",
+  "description": "governance/backlog/goal-coverage.json 的欄位規格。規則與驗法:governance/backlog/README.md「目標缺口表」與 scripts/generators/backlog.mjs goalCoverageProblems(目標逐句、組成、原話覆蓋、新待辦 goalLink:BL-421);缺口數只准縮(scripts/lib/defense-health.mjs FROZEN_LIST_FILES);目標句數有上限 goalLimit、刪掉目標句與調高上限都要點名(defense-health.mjs goalCoverageHealth)。",
   "type": "object",
   "additionalProperties": false,
-  "required": ["$schema", "schemaVersion", "_authority", "goal", "reviewerModel", "blocks", "gaps", "review"],
+  "required": ["$schema", "schemaVersion", "_authority", "goals", "goalLimit", "reviewerModel", "blocks", "gaps", "review"],
   "properties": {
     "$schema": { "const": "../../infra/governance/schemas/goal-coverage.schema.json" },
-    "schemaVersion": { "const": 2 },
+    "schemaVersion": { "const": 3 },
     "_authority": { "const": "governance/backlog/README.md" },
-    "goal": {
-      "description": "目標原話的出處:待辦正本某一項的 source[序號](原話逐字住那裡,這裡不抄)。",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["backlog", "source"],
-      "properties": {
-        "backlog": { "$ref": "#/$defs/backlogId" },
-        "source": { "type": "integer", "minimum": 0 },
-        "frame": { "type": "string", "minLength": 2, "description": "整句的主幹(例「確保做完會是一個」):八塊都掛在它下面,不是另外要量的一樣;只准是目標原話開頭到第一段塊引文之前那一段(去掉尾端標點與連接詞;scripts/generators/backlog.mjs goalFrameProblem 驗),符合才在原話覆蓋時算已接" }
-      }
+    "goals": {
+      "description": "user 的長期目標原話,一句一列(原話逐字住 from 指的地方,這裡的 text 是它的逐字片段)。合理與部分合理、沒被取代的每一句,每一段都要有塊接;不合理的留著寫理由,不准刪;被新原話推翻或收窄的標 supersededBy,出處留著、不再要求塊接。第一列以外每一列都寫最接近的既有句與差在哪(nearest);意思相同就併進那一列的 alsoFrom,不另開。",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/goal" }
     },
+    "goalLimit": { "type": "integer", "minimum": 1, "description": "合理與部分合理、沒被取代的目標句數上限;超過 → release:status 防線健康列 /knowledge-prune 到期(整理 goals:併同義、標取代),scripts/lib/defense-health.mjs dueAiSkills。調高要點名(goal-limit-raised)。" },
     "reviewerModel": { "description": "每版覆蓋核對由哪個模型跑(換模型只改這一欄);合回點紀錄 goal-review 那一包讀出的模型要等於它。", "type": "string", "pattern": "^[a-z][a-z0-9.-]+$" },
     "blocks": { "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/block"} },
     "gaps": { "type": "array", "items": {"$ref": "#/$defs/gap"} },
@@ -29,6 +25,51 @@
   "$defs": {
     "backlogId": { "type": "string", "pattern": "^BL-(?:\\d{3,}|NEW-\\d+)$" },
     "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.]+)?$" },
+    "goalId": { "type": "string", "pattern": "^G[1-9][0-9]*$" },
+    "quoteFrom": { "type": "string", "pattern": "^(?:[^\\s:]+:\\d+|BL-\\d{3,} source\\[\\d+\\])$", "description": "出處:BL-xxx source[n](待辦正本裡的 user 原話)或 檔:行(記憶等檔裡逐字記下的 user 原話)" },
+    "goal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "from", "text", "verdict", "reason", "basis"],
+      "properties": {
+        "id": { "$ref": "#/$defs/goalId" },
+        "from": { "$ref": "#/$defs/quoteFrom" },
+        "text": { "type": "string", "minLength": 2, "description": "逐字取自 from 的那一句目標(一則訊息可以拆成幾句目標;覆蓋只量這一段)" },
+        "frame": { "type": "string", "minLength": 2, "description": "整句的主幹(例「確保做完會是一個」):只准是 text 開頭到第一段塊引文之前那一段(去掉尾端標點與連接詞;scripts/generators/backlog.mjs goalFrameProblem 驗),符合才在原話覆蓋時算已接" },
+        "verdict": { "enum": ["合理", "部分合理", "不合理"] },
+        "scope": { "type": "string", "minLength": 4, "description": "部分合理:合理的範圍(必寫)" },
+        "excluded": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["text", "reason"],
+            "properties": { "text": {"type": "string", "minLength": 2, "description": "text 裡不量的那一段(逐字)"}, "reason": {"type": "string", "minLength": 4} }
+          },
+          "description": "部分合理:不合理、不量的片段與理由(只准部分合理寫)"
+        },
+        "reason": { "type": "string", "minLength": 4, "description": "合不合理的理由(每一句獨立寫,不抄別處的類別說明)" },
+        "basis": { "type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^(?:[^\\s:「]+(?::\\d+(?:[–-]\\d+)?)?(?:\\s*「.+」)?|BL-\\d{3,} source\\[\\d+\\]|https://\\S+)$"}, "description": "依據:錨點 檔 「逐字句」(只寫 檔:行 → backlog.mjs 紅)、BL-xxx source[n] 或一手來源網址" },
+        "nearest": {
+          "type": "object", "additionalProperties": false, "required": ["goal", "diff"],
+          "properties": { "goal": {"$ref": "#/$defs/goalId"}, "diff": {"type": "string", "minLength": 4, "description": "跟那一句差在哪(意思相同就不該另開,併進那一列的 alsoFrom)"} },
+          "description": "最接近的既有句(排在這一列前面的某一列);第一列以外必寫"
+        },
+        "alsoFrom": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["from", "text", "same"],
+            "properties": { "from": {"$ref": "#/$defs/quoteFrom"}, "text": {"type": "string", "minLength": 2, "description": "逐字取自 from"}, "same": {"type": "string", "minLength": 4, "description": "為什麼跟這一列意思相同"} }
+          },
+          "description": "意思相同的其他原話(併成一列、多掛出處)"
+        },
+        "supersededBy": {
+          "type": "object", "additionalProperties": false, "required": ["goal", "date", "how"],
+          "properties": { "goal": {"$ref": "#/$defs/goalId"}, "date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "取代它的那句原話的日期"}, "how": {"enum": ["推翻", "收窄"]} },
+          "description": "被新原話推翻或收窄:出處留著,不再要求塊接,也不准再有塊引它"
+        }
+      }
+    },
     "block": {
       "type": "object",
       "additionalProperties": false,
@@ -40,8 +81,11 @@
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "type": "string", "minLength": 2 },
-          "description": "目標原話的逐字片段(一塊可以接不相連的幾段;八塊合起來要蓋滿原話,BL-421 (6))"
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["goal", "text"],
+            "properties": { "goal": {"$ref": "#/$defs/goalId"}, "text": {"type": "string", "minLength": 2} }
+          },
+          "description": "目標原話的逐字片段,寫明出自哪一句(goal);一塊可以接不相連的幾段、也可以接好幾句;所有塊合起來要把每一句合理、沒被取代的目標蓋滿(BL-421 (6))"
         },
         "plain": { "type": "string", "minLength": 2, "description": "給 user 看的一句白話" },
         "components": { "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/component"}, "description": "這一塊要量的每一樣(BL-421 (1));每一樣要嘛有現有手段、要嘛有缺口列" }
@@ -74,7 +118,7 @@
           "type": "object",
           "additionalProperties": false,
           "required": ["A", "B", "C"],
-          "properties": { "A": {"type": "string", "minLength": 2}, "B": {"type": "string", "minLength": 2}, "C": {"type": "string", "minLength": 2} }
+          "properties": { "A": {"type": "string", "minLength": 2}, "B": {"type": "string", "minLength": 2}, "C": {"type": "string", "minLength": 2}, "D": {"type": "string", "minLength": 2, "description": "goals 裡合理、沒被取代的目標兩兩能不能同時成立;不能的怎麼處理(新的取代舊的標 supersededBy,或寫進待辦)。reviewer 判,不另寫閘(packages/design-system/ds-canonical/rules/work-process.md「合回點」)"} }
         }
       }
     },
@@ -82,7 +126,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["what", "ref"],
-      "properties": { "what": {"type": "string", "minLength": 2}, "ref": {"type": "string", "pattern": "^[^\\s:]+:\\d+$", "description": "檔:行(檔要在 repo 追蹤、行號在檔內)"} }
+      "properties": { "what": {"type": "string", "minLength": 2}, "ref": {"type": "string", "pattern": "^[^\\s:「]+(?::\\d+(?:[–-]\\d+)?)?(?:\\s*「.+」)?$", "description": "錨點:檔 「逐字句」(行號提示可省;scripts/lib/anchored-ref.mjs,句子恰好一次)。過渡:整張表還沒有任何錨點時,舊的 檔:行 照收(backlog.mjs meansProblem)"} }
     },
     "component": {
       "type": "object",

@@ -1,14 +1,17 @@
 // scripts/lib/defense-health.mjs 的判定表(BL-279 第 5 點「防線健康」)。每一格都是兩面:該紅 / 該列的要指名,該綠的不得出現;
 // 讀不到的一律是「量不到」,不得被讀成 0 或綠(M37 第八種形狀)。readDefenseHealth 用假的 githubBatch / git 驗
 // 「篩選寫在網址上 ≠ 回來的就是那種東西」與「0 筆 ≠ 沒有」。CI:ci.yml governance-control-plane 的 BL-279 那一步。
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」 sha:f8f952edefa6
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 sha:f8f952edefa6
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 sha:98bf2a1b195f
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」 sha:202847d1006e
+// @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 sha:202847d1006e
+// @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 sha:4b340ec1b3f7
 // @implements-reviewed 2026-12-08: M10 這版在第 3 維後加了「每版做一次並留紀錄」一句(每版一次目標覆蓋核對,機械面是防線健康的目標缺口行,由 BL-341 G2 落地);本檔宣告實作的那一句沒變,判定不用改
 // @implements-reviewed 2026-12-14: M10「掃描不得截斷」這版加「rg 必加 `--no-ignore`」並把同一子規則的說法縮短(意思不變,開場固定載入不變大;BL-495);本檔宣告實作的那一句沒變,判定不用改
+// @implements-reviewed 2026-12-15: M10「掃描不得截斷」那一句把「rg 必加 `--no-ignore`」改成「rg 必加 `-uu`」(rg 預設也不讀 .claude / .agents / .codex 等隱藏目錄,盤讀者會漏;BL-535),只換旗標、要求沒變;本檔宣告實作的那一句沒變,判定不用改
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -16,11 +19,17 @@ import {
   classifyMergePoints, classifyShouldFire, defenseFindings, defenseMergeStop, dueAiSkills, frozenListGrowth, dueHumanReviews, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
   lastSkillRun, lastSkillRunAcross, newestDeepAuditEvidenceAcross, newestSkillRun, remoteRepositoryKey, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, windowByPrs,
   readThresholdLedger,
-  formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings, frozenListDueFindings,
-  FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth,
+  formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings, implementsDueQuota, frozenListDueFindings,
+  FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth, goalsHealth, alignmentReadings,
   checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS, GOAL_REVIEW_PACKAGE,
   CHECK_TOTAL_GROWTH_MIN, checkTotalGrowth, countCiJobs, countScriptsMjs, formatCheckTotalLines, readCheckTotal,
   contextCostTrend, formatContextCostLines, formatMainFolderLagLines, mainFolderLag, readMainFolderLag, adapterFailureGitDir, mainFolderGitDir,
+} from '../../lib/defense-health.mjs'
+import {
+  ciJobCost, ciRedUnread, claudeProjectTranscriptDir, describeUnreadJobLists, formatCiCostLines, formatCiRedUnreadLines, formatHookLatencyLines, governanceCostFindings, governanceTimeText,
+  hookLatencyReading, hookLatencySamplesFromText, jobListProblem, onlyAdvisoryRed, readCiRedUnread, readHookLatency, readJobPages,
+  ciCostDelta, ciCostSnapshot, localVsCiSteps, readRunJobCost,
+  applyDefenseVerdicts, ciJobFingerprint, DEFENSE_VERDICTS_FILE, formatVerdictLines, judgeByVerdicts, recordDefenseVerdict, verdictFingerprint, verdictRecordProblems,
 } from '../../lib/defense-health.mjs'
 import { ensureRuntimeEvidenceDirectory, resolveRuntimeEvidencePath } from '../../lib/governance-runtime-evidence.mjs'
 import { skillRunGitDirectories } from '../../tools/release-orchestrator.mjs'
@@ -217,6 +226,52 @@ test('合回點趨勢(classifyMergePoints):0 筆 / 讀不到 → 量不到;最�
   assert.deepEqual([trend.fresh, trend.total, trend.requiredFixes], [12, 212, 0], '新處理的 = input + output + 快取寫入;四項合計含快取讀取')
 })
 
+test('本機 / GitHub 分工(classifyMergePoints 接 check-placement):帳本一筆的 ciCost 兩半 —— after = ciCostSnapshot 真的跑出來的輸出、local.seconds = 收據秒數 → 換邊列一項、印出門檻;無 CI 讀回 → 全部本機', () => {
+  const K = 'verify-static › Focus and drag invariants (static)'
+  const pkg = { name: 'a', tokens: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1 }, over: [], unmeasured: [], requiredFixes: 0 }
+  // CI 那一半不手寫形狀:ciJobCost 一輪 → ciCostSnapshot(cost 包 readMergePointCiCost 寫進帳本的就是這一份;placement 規格核對必修 1)
+  const T0 = Date.parse('2026-12-15T03:00:00Z')
+  const at = (minutes) => new Date(T0 + minutes * 60_000).toISOString()
+  const doc = { jobs: { 'verify-static': { name: 'Verify static', steps: [{ name: 'Focus and drag invariants (static)', run: 'true' }] } } }
+  const after = (wallMinutes) => ciCostSnapshot(ciJobCost({ runs: [{ id: 49488141664, headSha: 'a'.repeat(40), doc, jobs: [{ name: 'Verify static', created_at: at(0), started_at: at(1), completed_at: at(wallMinutes), conclusion: 'success' }] }], catches: null }), { basis: 'merge-point-run', runIds: ['49488141664'] })
+  assert.deepEqual(Object.keys(after(19.25)).sort(), ['basis', 'jobs', 'machineMinutes', 'runIds', 'wallMinutes'], '量具:夾具就是 ciCostSnapshot 的真實形狀')
+  const merge = (id, seconds, wallMinutes) => ({ id, at: '2026-12-15T00:00:00Z', covers: [`merge-of-${id}`], packages: [pkg], ci: { runId: '1', firstReadback: 'success' },
+    ciCost: { after: wallMinutes ? after(wallMinutes) : null, before: null, delta: null, local: { receipts: 1, heads: [null], seconds: { [K]: [seconds] }, vsCi: null }, unmeasured: [] } })
+  const run = (merges) => classifyMergePoints({ schemaVersion: 1, merges }, { branchMerges: [] })
+  // 兩個合回點都慢(2000 秒 > 門檻 19.25 分 = 1155 秒)→ 本機 → GitHub 列一項,鍵帶最新那個合回點
+  const slow = run([merge('m1', 100, 19.25), merge('m2', 2000, 19.25), merge('m3', 2100, 19.25)])
+  assert.deepEqual(slow.findings.map((item) => item.key), ['defense-health/check-placement/m3'])
+  assert.deepEqual([slow.placement.ciReadable, slow.placement.threshold, slow.placement.changes.length], [true, 1155, 1])
+  assert.match(formatDefenseHealthLines({ mergePoints: slow }).join('\n'), /🔴 本機 \/ GitHub 分工\(lib\/check-placement\.mjs\):門檻 1155 秒、有本機實測的 1 步;合回點「m3」改判 1 項/)
+  assert.deepEqual(defenseMergeStop({ ...fullHealth({ mergePoints: slow }), findings: defenseFindings(fullHealth({ mergePoints: slow }), items) }).findings.map((item) => item.key), ['defense-health/check-placement/m3'], '換邊沒有待辦點名 → 合併前停(同其他防線健康發現)')
+  // 對照組:只慢一輪不翻 → 沒有發現
+  assert.deepEqual(run([merge('m1', 100, 19.25), merge('m2', 110, 19.25), merge('m3', 2000, 19.25)]).findings, [])
+  // 無 CI 讀回(cost 那一欄都沒有)→ 全部本機、沒有換邊、印「全部本機」
+  const none = run([merge('m1', 5000, null)])
+  assert.deepEqual([none.findings, none.placement.ciReadable], [[], false])
+  assert.match(formatDefenseHealthLines({ mergePoints: none }).join('\n'), /帳本沒有可讀回的 CI → 全部本機/)
+  // 規格核對必修 5:協調者每個合回點都只記 CI 讀數(沒帶 --receipts → ciCost.local = null)→ 本機那一半 0 樣本:列一項量不到、印出來、
+  // 沒有待辦點名就合併前停(不是靜默整批改判 GitHub、0 項發現)
+  const ciOnly = (id) => ({ ...merge(id, 0, 19), ciCost: { ...merge(id, 0, 19).ciCost, local: null } })
+  const blind = run([ciOnly('c1'), ciOnly('c2')])
+  assert.deepEqual([blind.placement.ciReadable, blind.placement.threshold, blind.placement.local, blind.placement.blind], [true, 1140, 0, ['本機那一半沒有實測']])
+  assert.deepEqual(blind.findings.map((item) => item.key), ['defense-health/check-placement/unmeasured'])
+  assert.match(formatDefenseHealthLines({ mergePoints: blind }).join('\n'), /🔴 本機 \/ GitHub 分工\(lib\/check-placement\.mjs\):門檻 1140 秒、有本機實測的 0 步;秒數判不了\(本機那一半沒有實測\)→ 只看秒數的步驟留本機、列一項量不到/)
+  assert.deepEqual(defenseMergeStop({ ...fullHealth({ mergePoints: blind }), findings: defenseFindings(fullHealth({ mergePoints: blind }), items) }).findings.map((item) => item.key), ['defense-health/check-placement/unmeasured'], '量不到沒有待辦點名 → 合併前停')
+  // 對照組:前面有一筆帶收據的合回點 → 後面兩筆只有 CI 讀數也照秒數判(樣本不被擠出窗)、沒有量不到
+  const healed = run([merge('m1', 100, 19.25), ciOnly('c1'), ciOnly('c2'), ciOnly('c3')])
+  assert.deepEqual([healed.findings, healed.placement.local, healed.placement.blind], [[], 1, []])
+  assert.match(formatDefenseHealthLines({ mergePoints: healed }).join('\n'), /ⓘ 本機 \/ GitHub 分工\(lib\/check-placement\.mjs\):門檻 1140 秒、有本機實測的 1 步$/m)
+  // 初次量測(協調者 2026-12-16 定):判不了之後第一筆帶收據的合回點 —— 慢的那一步與沒有實測那一類第一次量到 → 只印不列,不停
+  const first = run([ciOnly('c1'), merge('m1', 2000, 19)])
+  assert.deepEqual([first.findings, first.placement.changes.length, first.placement.firstMeasured.length, first.placement.blind], [[], 0, 2, []])
+  assert.match(formatDefenseHealthLines({ mergePoints: first }).join('\n'), /ⓘ 本機 \/ GitHub 分工\(lib\/check-placement\.mjs\):門檻 1140 秒、有本機實測的 1 步;合回點「m1」初次量測 2 項\(秒數判不了 → 判得了,不是換邊、不列發現\)/)
+  assert.deepEqual(defenseMergeStop({ ...fullHealth({ mergePoints: first }), findings: defenseFindings(fullHealth({ mergePoints: first }), items) }).findings, [], '初次量測不讓合併前停')
+  // 對照:有樣本之後再換邊照列、照停
+  const later = run([ciOnly('c1'), merge('m1', 100, 19), merge('m2', 2000, 19), merge('m3', 2100, 19)])
+  assert.deepEqual([later.findings.map((item) => item.key), later.placement.firstMeasured], [['defense-health/check-placement/m3'], []])
+})
+
 test('每個合回點都要有一筆(classifyMergePoints;一筆 = 一個合回點,不是一個 merge commit):多包一次合回不假停、真缺紀錄仍停、鍵帶讀數', () => {
   const sha = (c) => c.repeat(40)
   const pkg = (name, requiredFixes = 0) => ({ name, tokens: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1 }, over: [], unmeasured: [], requiredFixes })
@@ -330,7 +385,8 @@ test('readDefenseHealth(BL-313 接線):合回點紀錄、凍結名單(git show o
 
 test('合併前停點的停點登記在機器正本:release-workflow.json 合併那一步 stops 有它、release-orchestrator 呼叫 defenseMergeStop', () => {
   const workflow = JSON.parse(readFileSync(new URL('../../../infra/governance/release-workflow.json', import.meta.url), 'utf8'))
-  assert.deepEqual(workflow.steps.find((step) => step.id === 'merge').stops, ['defense-escalation-untracked'])
+  // 0.1.0-beta.167(BL-545):合併那一步另登記產品候選驗證的停點(判定在 release-orchestrator.mjs productCandidateCoverage);防線健康這一個照舊要在
+  assert.deepEqual(workflow.steps.find((step) => step.id === 'merge').stops, ['defense-escalation-untracked', 'product-verification-missing'])
   assert.equal(workflow.steps.filter((step) => step.stops).length, 1, '只有合併那一步有停點')
   const orchestrator = readFileSync(new URL('../../tools/release-orchestrator.mjs', import.meta.url), 'utf8')
   assert.match(orchestrator, /defenseMergeStop\(report\.defenseHealth\)/)
@@ -370,6 +426,24 @@ test('零捕獲兩面對照(BL-482):修前量法在「拆格前舊名失敗」�
   assert.equal(result.ok, true, JSON.stringify(result))
   assert.deepEqual(result.candidates, [])
   assert.equal(result.caught, 2)
+})
+
+test('零捕獲兩面對照(BL-526 讀數前提):GitHub 把超過 100 字的 matrix job 顯示名截成「… (http-closed, up...」→ 改前對不回 job 鍵、整份量不到;改後認得', async () => {
+  const { zeroCatchSteps, ciJobKeys, jobFamily } = await import('../../lib/defense-overlap.mjs')
+  // 實測 run 49331633863(pkg/hotfix-164 a91c2746)的顯示名與那一版 ci.yml 的 name 範本
+  const template = 'Verify fresh consumer(packed release → mirror install → setup:all → build)'
+  const doc = { jobs: { 'verify-fresh-consumer': { name: template, strategy: { matrix: { mode: ['http-closed'], round: ['upgrade'] } }, steps: [{ name: 'Install', run: 'node consumer.mjs' }] } } }
+  const truncated = `${template} (http-closed, up...`
+  const jobs = [{ name: truncated, conclusion: 'failure', steps: [{ name: 'Install', conclusion: 'failure' }] }]
+  // 改前的格名後綴樣式(要右括號)= 認不出 → zeroCatchSteps 回 ok: false(紅)
+  assert.equal(new RegExp(`^${template.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?: \\([^()]*\\))?$`).test(truncated), false, '對照組:舊樣式真的認不出截斷的名字')
+  assert.equal(ciJobKeys(doc)(truncated), 'verify-fresh-consumer')
+  assert.equal(ciJobKeys(doc)(`${template} (http-closed, up`), null, '沒有 ... 的半截後綴不是 GitHub 的截斷,不認')
+  assert.equal(jobFamily(truncated), template, '假紅 / 重疊歸族也去掉截斷的後綴')
+  const result = zeroCatchSteps({ runs: [{ id: 1, head_sha: 's' }], jobsByRun: new Map([['1', jobs]]), docsBySha: new Map([['s', doc]]), currentDoc: doc, minOpportunities: 1 })
+  assert.equal(result.ok, true, JSON.stringify(result))
+  assert.equal(result.caught, 1)
+  assert.deepEqual(result.rows, [{ key: 'verify-fresh-consumer › Install', caught: 1, opportunities: 1 }], 'rows = 每一步的擋下 / 跑完次數(ciJobCost 讀)')
 })
 
 test('windowByPrs:最近 N 個 PR(head_branch 第一次出現的順序)的全部 run;不夠 N 個就照實回幾個', () => {
@@ -875,6 +949,7 @@ test('目標缺口表(BL-341 G2):缺口 18 → 19 沒點名 → 停、點名 →
   assert.ok(FROZEN_LIST_FILES.includes(GOAL_COVERAGE_FILE), '目標缺口表在只准縮的名單檔裡')
   const table = (gaps, reviewVersion = '0.1.0-beta.162') => ({
     reviewerModel: 'claude-fable-5-2',
+    goals: [{ id: 'G1', verdict: '合理' }], goalLimit: 20,
     blocks: [{ id: 'speed', rank: 4, plain: '快、如期' }, { id: 'no-miss', rank: 1, plain: '不用你追問' }],
     gaps: Array.from({ length: gaps }, (_, index) => ({ id: `G-${String(index + 1).padStart(2, '0')}`, block: index < 3 ? 'no-miss' : 'speed' })),
     review: { version: reviewVersion, model: 'claude-fable-5-2' },
@@ -900,6 +975,39 @@ test('目標缺口表(BL-341 G2):缺口 18 → 19 沒點名 → 停、點名 →
   assert.match(line(goalCoverageHealth({ head: table(18), baseState: 'absent', version: '0.1.0-beta.162' })), /目標缺口:18 個\(origin\/main 還沒有這張表,算 0 個\)/)
   assert.match(line(goalCoverageHealth({ head: table(18), base: table(18), version: '0.1.0-beta.163' })), /🔴 .*這一版 0\.1\.0-beta\.163 還沒做/)
   assert.match(line(goalCoverageHealth({ head: null })), /⚠️ 目標缺口:量不到/)
+})
+
+test('目標句自己整理(2026-12-15):goals 不算凍結名單;超過 goalLimit → /knowledge-prune 到期;拿掉一列、調高上限 → 要點名;讀數那一行', () => {
+  const goal = (id, extra = {}) => ({ id, verdict: '合理', ...extra })
+  const sheet = (goals, goalLimit = 3, extra = {}) => ({ reviewerModel: 'm', blocks: [], gaps: [], review: { version: '0.1.0-beta.167' }, goals, goalLimit, ...extra })
+  const three = [goal('G1'), goal('G2'), goal('G3')]
+  // goals 變長不是凍結名單的發現(由 goalLimit 管);gaps 照舊
+  assert.deepEqual(frozenListGrowth({ file: GOAL_COVERAGE_FILE, base: sheet(three.slice(0, 1)), head: sheet(three) }).grew, [], 'goals 1 → 3:不算變長')
+  assert.deepEqual(frozenListGrowth({ file: 'other.json', base: { goals: [1] }, head: { goals: [1, 2] } }).grew.map((item) => item.list), ['goals'], '別的檔的 goals 照算(豁免只給目標缺口表)')
+  const keysOf = (head, base = head, baseState = 'read') => defenseFindings(fullHealth({ goalCoverage: goalCoverageHealth({ head, base, baseState, version: '0.1.0-beta.167' }) }), items).map((item) => item.key)
+  assert.deepEqual(keysOf(sheet(three)), [], '對照組:3 句、上限 3')
+  assert.deepEqual(keysOf(sheet([...three, goal('G4')])), ['defense-health/skill-due/knowledge-prune/goals-4'], '4 句 > 上限 3 → /knowledge-prune 到期')
+  assert.deepEqual(keysOf(sheet([...three, goal('G4', { supersededBy: { goal: 'G3', date: '2026-12-15', how: '收窄' } }), goal('G5', { verdict: '不合理' })])), [], '被取代、判不合理的不算現行句')
+  assert.deepEqual(keysOf(sheet(three.slice(0, 2)), sheet(three)), ['defense-health/goal-removed/G3'], '拿掉 G3 → 要點名(該用 supersededBy)')
+  assert.deepEqual(keysOf(sheet(three, 5), sheet(three, 3)), ['defense-health/goal-limit-raised/5'], '上限 3 → 5 → 要點名')
+  assert.deepEqual(keysOf(sheet(three, 3), sheet(three, 5)), [], '上限調低不是發現')
+  assert.deepEqual(keysOf(sheet(three), null, 'unreadable'), [], 'origin/main 讀不到 → 不另出發現(同一個檔的凍結名單那一道已出 unmeasured/frozen-lists),那一行印量不到')
+  assert.match(formatDefenseHealthLines({ schedules: null, goalCoverage: goalCoverageHealth({ head: sheet(three), base: null, baseState: 'unreadable', version: '0.1.0-beta.167' }) }).join('\n'), /目標句:現行 3 句.*origin\/main 讀不到,判不了有沒有拿掉/)
+  assert.deepEqual(keysOf(sheet(three), null, 'absent'), [], 'origin/main 還沒有這張表 → 從 0 算')
+  assert.deepEqual(keysOf(sheet(three), { gaps: [], goal: { text: '舊形狀' } }), [], 'origin/main 是舊形狀(單一 goal)→ 沒有列可拿掉')
+  assert.equal(goalsHealth({ head: { gaps: [] } }).ok, false, '沒有 goals 陣列 → 量不到')
+  assert.match(formatDefenseHealthLines({ schedules: null, goalCoverage: goalCoverageHealth({ head: sheet([...three, goal('G4')]), base: sheet(three), version: '0.1.0-beta.167' }) }).join('\n'), /🔴 目標句:現行 4 句 \/ 上限 3.*整理 goals/)
+  // 讀數:goalLink none 比例與理由、這一版包 × 目標表的 basis c 與使用端量不到
+  const backlog = [{ id: 'BL-1', goalLink: { none: '集合項' } }, { id: 'BL-2', goalLink: { none: '集合項' } }, { id: 'BL-3', goalLink: { block: 'speed', component: 'x' } }, { id: 'BL-4' }]
+  const ledger = { merges: [{ version: '0.1.0-beta.167' }], alignments: [{ version: '0.1.0-beta.167', packages: [{ pkg: 'a', basis: { a: 0, b: 1, c: 2 }, consumerImpact: { files: 0, unmeasured: false } }, { pkg: 'b', basis: { a: 1, b: 0, c: 1 }, consumerImpact: { files: 0, unmeasured: true } }], conflicts: [] }] }
+  const r = alignmentReadings({ ledger, version: '0.1.0-beta.167', backlogItems: backlog })
+  assert.deepEqual([r.goalLink.none, r.goalLink.total, r.goalLink.topReasons[0][0], r.table.basisC, r.table.consumerUnmeasured.join()], [2, 3, '集合項', 3, 'b'])
+  const alignKeys = (alignment) => defenseFindings(fullHealth({ alignment }), items).map((item) => item.key)
+  assert.deepEqual(alignKeys(r), ['defense-health/consumer-impact-unmeasured/0.1.0-beta.167'], '有包的使用端欄量不到 → 要點名')
+  assert.deepEqual(alignKeys(alignmentReadings({ ledger: { merges: [{ version: '0.1.0-beta.167' }] }, version: '0.1.0-beta.167', backlogItems: backlog })), ['defense-health/unmeasured/alignments/0.1.0-beta.167'], '這一版有合回點卻沒有表 → 量不到')
+  assert.deepEqual(alignKeys(alignmentReadings({ ledger: { merges: [] }, version: '0.1.0-beta.167', backlogItems: backlog })), [], '這一版還沒有合回點 → 沒有要記的')
+  assert.deepEqual(alignKeys(alignmentReadings({ ledger: null, version: '0.1.0-beta.167', backlogItems: backlog })), ['defense-health/unmeasured/alignments/0.1.0-beta.167'], '帳本讀不到 → 量不到')
+  assert.match(formatDefenseHealthLines({ schedules: null, alignment: r }).join('\n'), /goalLink 判 none 2\/3\(最常見:「集合項」×2\).*basis 判 c 3 個、使用端欄量不到 1 包/)
 })
 
 test('凍結名單那一行印檔名(修「凍結名單 undefined」);origin/main 還沒有這個檔 → 從 0 算;origin/main 讀不到 → 量不到(BL-341 G2)', () => {
@@ -950,8 +1058,8 @@ test('檢查的帳:判回覆文字的檢查擋 12 次、只改說法 8 次 → �
   assert.deepEqual(keysOfLedger({ ledger: with162({ M13: stopRow(12, 8) }), version: ver }), ['defense-health/stop-reword/M13'])
   assert.deepEqual(keysOfLedger({ ledger: with162({ M13: stopRow(12, 3, 9) }), version: ver }), [], '只改說法 3 次 → 無')
   assert.deepEqual(keysOfLedger({ ledger: with162({ M13: stopRow(12, 6, 6) }), version: ver }), [], '剛好一半不算過半')
-  assert.deepEqual(keysOfLedger({ ledger: with162({ M13: stopRow(4, 4) }), version: ver }), [], '樣本 4 次 → 不判')
-  assert.match(formatCheckLedgerLines(checkLedger({ ledger: with162({ M13: stopRow(4, 4) }), version: ver, backlogItems: backlogFor })).join('\n'), /\[M13\] 擋 4 次.*樣本不足 10 次不判/)
+  assert.deepEqual(keysOfLedger({ ledger: with162({ M13: stopRow(4, 4) }), version: ver }), [], '樣本 4 次、紀錄只有這一版 → 不判')
+  assert.match(formatCheckLedgerLines(checkLedger({ ledger: with162({ M13: stopRow(4, 4) }), version: ver, backlogItems: backlogFor })).join('\n'), /\[M13\] 0\.1\.0-beta\.162 這一版 擋 4、只改說法 4\(100%\)—— 紀錄全加起來仍不滿 10 次,不判/)
   assert.deepEqual(keysOfLedger({ ledger: with162({ M6: stopRow(12, 12) }), version: ver }), [], '判交付物的(stopChecks judges deliverable)不受這條管')
   assert.deepEqual(keysOfLedger({ ledger: with162({ X9: stopRow(12, 8) }), version: ver }), ['defense-health/stop-reword/X9'], '沒登記的不當成判交付物')
   // 協調者那一份的擋下也算進來;沒有標籤 → 量不到是哪一支
@@ -960,6 +1068,40 @@ test('檢查的帳:判回覆文字的檢查擋 12 次、只改說法 8 次 → �
   const health = fullHealth({ checkLedger: checkLedger({ ledger: with162({ M13: stopRow(12, 8) }), version: ver, backlogItems: backlogFor, stopChecks: {} }) })
   assert.deepEqual(stopOf(health).findings.map((item) => item.key), ['defense-health/stop-reword/M13'], '進合併前停點')
   assert.equal(stopOf(health, [...items, { id: 'BL-330', status: 'open', evidence: ['defense-health/stop-reword/M13'] }]).stop, false, '點名 → 過')
+})
+
+// BL-338(0.1.0-beta.167,holistic-review-167 S13):單版樣本常年不滿 10 次 → 往前逐版加總到滿 10 次再判。
+// 讀數取 0.1.0-beta.162–165 合回點紀錄裡 M13 在改量具之前的實況(擋 4/2/7/2、只改說法 3/2/4/1):只看單版 = 四版都「樣本不足不判」。
+// 2026-12-16(規格核對必修 2)M13 照 M12 的撤回判法重算後,163–166 只改說法都是 0 —— 本格最後用重算後的讀數對照。
+test('檢查的帳:判回覆文字的檢查往前逐版加總 —— 163–165 合計擋 11、只改說法 7 → 點名;只看單版不判;剛滿一半不點名;退場的不點名;判交付物的不加', () => {
+  const real = { '0.1.0-beta.162': stopRow(4, 3, 0, 1), '0.1.0-beta.163': stopRow(2, 2), '0.1.0-beta.164': stopRow(7, 4, 1, 2), '0.1.0-beta.165': stopRow(2, 1, 1) }
+  const ledgerOf = (rows, extra = {}) => ({ schemaVersion: 1, caps: {}, merges: Object.entries(rows).map(([v, row], index) => ledgerMerge(`m${index}`, v, [ledgerPkg('a', { stops: { M13: row, ...(extra[v] || {}) } })])) })
+  const reply = { M13: { judges: 'reply-text' }, M12: { judges: 'deliverable' } }
+  const account = checkLedger({ ledger: ledgerOf(real), version: '0.1.0-beta.165', backlogItems: backlogFor, stopChecks: reply })
+  const m13 = account.pooled.find((reading) => reading.id === 'M13')
+  assert.deepEqual([m13.versions, m13.blocks, m13.rewordOnly, m13.percent, m13.enough], [['0.1.0-beta.163', '0.1.0-beta.164', '0.1.0-beta.165'], 11, 7, 64, true], '從 165 往前加到 163 才滿 10 次,不再往前')
+  assert.ok(account.findings.some((item) => item.key === 'defense-health/stop-reword/M13'), '64% 過半 → 點名')
+  assert.match(formatCheckLedgerLines(account).join('\n'), /\[M13\] 0\.1\.0-beta\.163 到 165 共 3 版合計 擋 11、只改說法 7\(64%\)—— 過半 → 點名/, '讀數照實印')
+  // 對照組:只看這一版(舊判法)= 165 擋 2 次,樣本不足不判 —— 用只有 165 一版的紀錄重現
+  assert.ok(!checkLedger({ ledger: ledgerOf({ '0.1.0-beta.165': real['0.1.0-beta.165'] }), version: '0.1.0-beta.165', backlogItems: backlogFor, stopChecks: reply }).findings.some((item) => item.key.startsWith('defense-health/stop-reword/')), '只有單版 → 不判')
+  // 這一版還沒有合回點紀錄(版號不在紀錄裡)→ 從紀錄最後一版往前加
+  assert.ok(checkLedger({ ledger: ledgerOf(real), version: '0.1.0-beta.167', backlogItems: backlogFor, stopChecks: reply }).findings.some((item) => item.key === 'defense-health/stop-reword/M13'), '167 還沒記 → 照 165 往前的讀數')
+  // 剛好一半:加到滿 10 次時 10 次只改說法 5 次 → 不點名
+  assert.ok(!checkLedger({ ledger: ledgerOf({ '0.1.0-beta.164': stopRow(6, 3, 3), '0.1.0-beta.165': stopRow(4, 2, 2) }), version: '0.1.0-beta.165', backlogItems: backlogFor, stopChecks: reply }).findings.some((item) => item.key === 'defense-health/stop-reword/M13'), '10 次只改說法 5 次 = 剛好一半 → 不點名')
+  // 重算後的實況(governance/merge-points/ledger.json mp13 / mp14 / 165-mp1 / 166-mp1,agent-token-readback.mjs STOP_WITHDRAWAL_RULES.M13):
+  // 從 166 往前加到 164 滿 10 次、只改說法 0 → 不點名;同一份紀錄換回舊讀數(上面)→ 點名(兩面)
+  const recounted = { '0.1.0-beta.163': stopRow(2, 0, 2), '0.1.0-beta.164': stopRow(7, 0, 5, 2), '0.1.0-beta.165': stopRow(2, 0, 2), '0.1.0-beta.166': stopRow(1, 0, 1) }
+  const now = checkLedger({ ledger: ledgerOf(recounted), version: '0.1.0-beta.167', backlogItems: backlogFor, stopChecks: reply })
+  const m13Now = now.pooled.find((reading) => reading.id === 'M13')
+  assert.deepEqual([m13Now.versions, m13Now.blocks, m13Now.rewordOnly, m13Now.enough], [['0.1.0-beta.164', '0.1.0-beta.165', '0.1.0-beta.166'], 10, 0, true])
+  assert.ok(!now.findings.some((item) => item.key.includes('/M13')), '重算後 → 不點名、也不是零真擋')
+  // 退場(stopChecks 記 retiredIn;合成,M13 沒有退場)→ 印讀數、不點名;把 retiredIn 拿掉 → 照點名(兩面)
+  const retired = checkLedger({ ledger: ledgerOf(real), version: '0.1.0-beta.167', backlogItems: backlogFor, stopChecks: { ...reply, M13: { judges: 'reply-text', retiredIn: '0.1.0-beta.167' } } })
+  assert.ok(!retired.findings.some((item) => item.key.includes('/M13')), '退場 → 不點名(連續零真擋也不點)')
+  assert.match(formatCheckLedgerLines(retired).join('\n'), /\[M13\] 0\.1\.0-beta\.163 到 165 共 3 版合計 擋 11、只改說法 7\(64%\)—— 已在 0\.1\.0-beta\.167 退場/)
+  // 判交付物的不加(M12 每版都只改說法,也不點名)
+  const withM12 = checkLedger({ ledger: ledgerOf(real, Object.fromEntries(Object.keys(real).map((v) => [v, { M12: stopRow(5, 5) }]))), version: '0.1.0-beta.165', backlogItems: backlogFor, stopChecks: reply })
+  assert.ok(!withM12.pooled.some((reading) => reading.id === 'M12') && !withM12.findings.some((item) => item.key === 'defense-health/stop-reword/M12'))
 })
 
 test('檢查的帳:兩版都有出手、真擋都是 0 → 發現;第二版真擋 1 → 無;規格核對兩版必修都 0 → 發現;只有一版 / 前一版量不到 → 不判', () => {
@@ -1015,7 +1157,7 @@ test('檢查的帳:治理佔比 —— 計畫 60%、實際 80% → 發現;55% �
 
 test('核對模型比對(BL-341 規劃 2.0 第 4 列):goal-review 那一包的模型不符 → 發現;相符 → 無;這一版沒有那一包 → 量不到;review 版號不符時只出版號那一項', () => {
   const ver = '0.1.0-beta.162'
-  const table = { reviewerModel: 'claude-fable-5-2', blocks: [], gaps: [], review: { version: ver, model: 'claude-fable-5-2' } }
+  const table = { reviewerModel: 'claude-fable-5-2', blocks: [], gaps: [], goals: [{ id: 'G1', verdict: '合理' }], goalLimit: 20, review: { version: ver, model: 'claude-fable-5-2' } }
   const withReview = (models) => ({ schemaVersion: 1, merges: [ledgerMerge('m1', ver, [ledgerPkg('goal-review', { models })])] })
   const keys = (ledger, version = ver) => defenseFindings(fullHealth({ goalCoverage: goalCoverageHealth({ head: table, base: table, version, ledger }) }), items).map((item) => item.key)
   assert.deepEqual(keys(withReview(['claude-fable-5-2'])), [], '相符 → 無')
@@ -1321,4 +1463,419 @@ test('BL-500 hook 入口出錯的紀錄:副本跑(設了 GOVERNANCE_RELEASE_CONS
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+// ── BL-531:job 清單讀不到 / 不完整 → 再讀一次;仍不行就指名哪一輪、缺什麼(同一輪下次讀全就自動消掉)──────────────────────
+const jobsBody = (runId, n, total = n, status = 'completed') => ({ total_count: total, jobs: Array.from({ length: n }, (_, i) => ({ id: runId * 1000 + i, run_id: runId, name: `J${i}`, status, conclusion: 'success', steps: [] })) })
+const ok = (body) => ({ ok: true, code: 200, text: JSON.stringify(body) })
+
+test('BL-531 jobListProblem 判定表:讀全 = null;HTTP 幾 / 不是清單 / run_id 對不上 / 缺幾個 / 幾個還沒跑完 各自指名', () => {
+  assert.equal(jobListProblem(ok(jobsBody(7, 3)), 7), null)
+  assert.equal(jobListProblem({ ok: false, code: 403, text: '' }, 7), 'HTTP 403')
+  assert.equal(jobListProblem(ok({ message: 'x' }), 7), '回應不是 job 清單')
+  assert.equal(jobListProblem(ok(jobsBody(8, 2)), 7), 'job 的 run_id 對不上')
+  assert.equal(jobListProblem(ok(jobsBody(7, 100, 101)), 7), '讀到 100 / 101(缺 1 個 job)')
+  assert.equal(jobListProblem(ok(jobsBody(7, 2, 2, 'in_progress')), 7), '2 個 job 還沒跑完')
+  assert.match(describeUnreadJobLists([{ runId: 7, problem: 'HTTP 403' }, { runId: 9, problem: '讀到 100 / 101(缺 1 個 job)' }], '失敗或被取代'), /^2 次失敗或被取代的 job 清單讀不到或不完整:run 7 HTTP 403、run 9 讀到 100 \/ 101\(缺 1 個 job\)/)
+})
+
+test('BL-531 readJobPages 兩面:第一次 403、第二次讀全 → 改後讀全;不重讀(改前)= 讀不到;一直 403 → 照實回 403', () => {
+  const flaky = () => { let calls = 0; return (paths) => paths.map(() => { calls += 1; return calls === 1 ? { ok: false, code: 403, text: '{"message":"secondary rate limit"}' } : ok(jobsBody(7, 2)) }) }
+  assert.equal(jobListProblem(readJobPages(['runs/7/jobs'], flaky(), { retries: 0 })[0], 7), 'HTTP 403', '對照組(改前 = 不重讀):一次失敗就定論')
+  assert.equal(jobListProblem(readJobPages(['runs/7/jobs'], flaky())[0], 7), null, '改後:同一輪再讀一次就讀全')
+  assert.equal(jobListProblem(readJobPages(['runs/7/jobs'], (paths) => paths.map(() => ({ ok: false, code: 403, text: '' })))[0], 7), 'HTTP 403', '一直讀不到 → 照實回,不當成讀全')
+  // 第 2 頁第一次讀不到、再讀一次讀到 → 合成 101 個
+  let pageTwo = 0
+  const paged = (paths) => paths.map((path) => (/page=2/.test(path) ? ((pageTwo += 1) === 1 ? { ok: false, code: 502, text: '' } : ok({ total_count: 101, jobs: [{ id: 99_999, run_id: 7 }] })) : ok(jobsBody(7, 100, 101))))
+  assert.equal(jobListProblem(readJobPages(['runs/7/jobs?per_page=100'], paged)[0], 7), null)
+  // 實測 run 49376821584:per_page=100 固定 5xx、per_page=50 讀得到 → 再讀那一次改小頁、翻到第 3 頁讀全
+  const bigPageFails = (paths) => paths.map((path) => {
+    if (/per_page=100/.test(path)) return { ok: false, code: 500, text: '{"message":"Server Error"}' }
+    const page = Number(/[?&]page=(\d+)/.exec(path)?.[1] || 1)
+    return ok({ total_count: 101, jobs: Array.from({ length: page < 3 ? 50 : 1 }, (_, i) => ({ id: page * 1000 + i, run_id: 7, status: 'completed' })) })
+  })
+  assert.equal(jobListProblem(readJobPages(['runs/7/jobs?filter=latest&per_page=100'], bigPageFails, { retries: 0 })[0], 7), 'HTTP 500', '對照組:同一個網址重讀幾次都一樣')
+  const reread = readJobPages(['runs/7/jobs?filter=latest&per_page=100'], bigPageFails)[0]
+  assert.equal(jobListProblem(reread, 7), null)
+  assert.equal(JSON.parse(reread.text).jobs.length, 101)
+})
+
+test('BL-531 readDefenseHealth:一輪失敗 run 的 job 清單一直 403 → 零捕獲與重疊的量不到理由指名 run 與 HTTP 碼;再讀讀到 → 沒有 unmeasured/overlap', () => {
+  const run = { id: 5, event: 'pull_request', status: 'completed', conclusion: 'failure', head_sha: 'a'.repeat(40), head_branch: 'feat', run_attempt: 1 }
+  const runs = [run, { ...run, id: 6, conclusion: 'success' }]
+  const health = (jobsResponse) => readDefenseHealth({
+    ...base,
+    githubBatch: (paths) => paths.map((path) => (/rerun\.yml\/runs/.test(path) ? ok({ workflow_runs: [] }) : /ci\.yml\/runs/.test(path) ? ok({ workflow_runs: runs }) : /runs\/5\/jobs/.test(path) ? jobsResponse() : { ok: false, code: 404, text: '' })),
+    readCiDocsAt: () => new Map([[run.head_sha, { jobs: { lint: { name: 'Lint', steps: [{ name: 'Lint', run: 'npm run lint' }] } } }]]),
+    readWorkflowDoc: () => ({ jobs: { lint: { name: 'Lint', steps: [{ name: 'Lint', run: 'npm run lint' }] } } }),
+  })
+  const forbidden = health(() => ({ ok: false, code: 403, text: '' }))
+  assert.equal(forbidden.zeroCatch.ok, false)
+  assert.match(forbidden.zeroCatch.reason, /run 5 HTTP 403/, '指名哪一輪、讀不到的原因')
+  assert.ok(forbidden.findings.some((item) => item.key === 'defense-health/unmeasured/overlap' && /run 5 HTTP 403/.test(item.detail)))
+  let calls = 0
+  const recovered = health(() => ((calls += 1) === 1 ? { ok: false, code: 403, text: '' } : ok({ total_count: 1, jobs: [{ id: 1, run_id: 5, name: 'Lint', status: 'completed', conclusion: 'failure', steps: [{ name: 'Lint', conclusion: 'failure' }] }] })))
+  assert.equal(recovered.zeroCatch.ok, true, JSON.stringify(recovered.zeroCatch))
+  assert.ok(!recovered.findings.some((item) => /unmeasured\/(?:overlap|zero-catch)$/.test(item.key) && /讀不到或不完整/.test(item.detail)), '再讀讀到 → 不留讀不到的發現')
+})
+
+// ── BL-538:推送後的 CI 讀到終局 ─────────────────────────────────────────────────────────────────────────────
+// 兩次實際事故(0.1.0-beta.165,pkg/b163):① run 49207885909(ab1512e9)03:55Z 紅、約 19 小時後才讀到;② BL-497 合回後 run 49186749923(83c0c975)01:01Z 紅、約兩小時後才被撞到
+const incidentRun = (id, sha, conclusion = 'failure', status = 'completed', at = '2026-12-14T03:55:44Z') => ({ id, head_sha: sha, head_branch: 'pkg/b163', event: 'pull_request', status, conclusion, run_attempt: 1, created_at: at, updated_at: at, html_url: `https://github.com/o/r/actions/runs/${id}` })
+const INCIDENT_1 = incidentRun(49207885909, 'ab1512e9c0ffee00000000000000000000000000')
+const INCIDENT_2 = incidentRun(49186749923, '83c0c97500000000000000000000000000000000', 'failure', 'completed', '2026-12-14T01:01:00Z')
+
+test('BL-538 ciRedUnread 判定表:最新一輪紅、沒再推、合回點紀錄沒讀回 → 列;還在跑 / 綠 / 取消 / 已讀回 / 又推了新的 → 不列', () => {
+  const ledger = { merges: [{ ci: { runId: '49411655405', firstReadback: 'failure' } }] }
+  const red1 = ciRedUnread({ runs: [INCIDENT_1], headSha: INCIDENT_1.head_sha, ledger })
+  assert.equal(red1.state, 'red-unread')
+  assert.equal(red1.key, 'defense-health/ci-red-unread/49207885909')
+  assert.equal(red1.localAhead, false)
+  assert.equal(ciRedUnread({ runs: [INCIDENT_2], headSha: 'f'.repeat(40), ledger }).state, 'red-unread', '本機 HEAD 往前走(接著合回別包、還沒推)不算讀過')
+  assert.equal(ciRedUnread({ runs: [INCIDENT_2], headSha: 'f'.repeat(40), ledger }).localAhead, true)
+  assert.equal(ciRedUnread({ runs: [{ ...INCIDENT_1, conclusion: 'timed_out' }], ledger }).state, 'red-unread')
+  assert.equal(ciRedUnread({ runs: [incidentRun(1, 'x', null, 'in_progress')] }).state, 'running')
+  assert.equal(ciRedUnread({ runs: [incidentRun(1, 'x', 'success')] }).state, 'green')
+  assert.equal(ciRedUnread({ runs: [incidentRun(1, 'x', 'cancelled')] }).state, 'cancelled')
+  assert.equal(ciRedUnread({ runs: [incidentRun(49411655405, 'x')], ledger }).state, 'read-back', '合回點紀錄記了那一輪 = 讀回')
+  assert.equal(ciRedUnread({ runs: [incidentRun(2, 'new', 'success'), INCIDENT_1] }).state, 'green', '又推了新的(最新一輪換成它的)→ 舊的紅被取代')
+  assert.equal(ciRedUnread({ runs: [] }).state, 'none')
+})
+
+test('BL-538 兩次事故重播:改前(沒有這個讀數)findings 列不出;改後列出並指名紅的 job,沒點名 → 合併前停', () => {
+  const failed = { 49207885909: ['Verify browser(agent demo + toolbar + detached anchor) (b)'], 49186749923: ['Governance control plane(套件測試 + provider-neutral 殘留)', 'Verify browser(DataTable pixel gates) (b)', 'Verify browser(agent demo + toolbar + detached anchor) (b)'] }
+  for (const run of [INCIDENT_1, INCIDENT_2]) {
+    const gh = (paths) => paths.map((path) => (/runs\?branch=pkg%2Fb163/.test(path) ? ok({ workflow_runs: [run] })
+      : new RegExp(`runs/${run.id}/jobs`).test(path) ? ok({ total_count: 2 + failed[run.id].length, jobs: [...failed[run.id].map((name, i) => ({ id: i, run_id: run.id, name, status: 'completed', conclusion: 'failure' })), { id: 98, run_id: run.id, name: 'Lint', status: 'completed', conclusion: 'success' }, { id: 99, run_id: run.id, name: 'Verify', status: 'completed', conclusion: 'failure' }] }) : { ok: false, code: 404, text: '' }))
+    const git = (args) => (args.join(' ') === 'rev-parse --abbrev-ref HEAD' ? { ok: true, stdout: 'pkg/b163\n' } : args.join(' ') === 'rev-parse HEAD' ? { ok: true, stdout: `${run.head_sha}\n` } : { ok: false, stdout: '' })
+    const readout = readCiRedUnread({ repository: 'o/r', githubBatch: gh, git, ledger: { merges: [] } })
+    assert.equal(readout.state, 'red-unread')
+    assert.deepEqual(readout.failedJobs, [...failed[run.id], 'Verify'])
+    const before = defenseFindings({ ...fullHealth() }, items).map((item) => item.key)
+    assert.ok(!before.some((key) => key.includes('ci-red-unread')), '改前:沒有這一格,列不出')
+    const after = defenseFindings({ ...fullHealth(), ciRedUnread: readout }, items)
+    const finding = after.find((item) => item.key === `defense-health/ci-red-unread/${run.id}`)
+    assert.ok(finding, '改後列出')
+    assert.match(finding.detail, new RegExp(failed[run.id][0].replace(/[()+]/g, '\\$&')))
+    assert.equal(defenseMergeStop({ findings: after }).stop, true, '沒有未結待辦點名 → 合併前停')
+    assert.match(formatCiRedUnreadLines(readout).join('\n'), /🔴 推送後的 CI 讀到終局/)
+  }
+})
+
+test('BL-538 readCiRedUnread:不在分支上 → skipped(不出發現);查詢回別條分支的 run → 量不到;沒有 run → none(不出發現)', () => {
+  const gitOn = (branch) => (args) => (args.join(' ') === 'rev-parse --abbrev-ref HEAD' ? { ok: true, stdout: `${branch}\n` } : { ok: true, stdout: 'a'.repeat(40) })
+  assert.equal(readCiRedUnread({ repository: 'o/r', githubBatch: () => [], git: gitOn('HEAD') }).state, 'skipped')
+  const other = readCiRedUnread({ repository: 'o/r', githubBatch: (paths) => paths.map(() => ok({ workflow_runs: [{ ...INCIDENT_1, head_branch: 'main' }] })), git: gitOn('pkg/b163') })
+  assert.equal(other.state, 'unreadable')
+  assert.deepEqual(governanceCostFindings({ ciRedUnread: other }).map((item) => item.key), ['defense-health/unmeasured/ci-red-unread'])
+  const none = readCiRedUnread({ repository: 'o/r', githubBatch: (paths) => paths.map(() => ok({ workflow_runs: [] })), git: gitOn('pkg/b166-cost') })
+  assert.equal(none.state, 'none')
+  assert.deepEqual(governanceCostFindings({ ciRedUnread: none }), [])
+})
+
+// 0.1.0-beta.167 合回點實際事故:pkg/b166 run 49730870440(d2e5f391)97 個 job 只有提示性的 verify-authority-candidate 紅
+// (ci-full-suite.mjs:必過那一組以外,結論不擋)。改前照 red-unread 點名 → 記讀回要推新 commit → 新一輪同一支又紅、換 run id → 自鎖
+test('0.1.0-beta.167 readCiRedUnread:紅的只有必過那一組以外的提示性 job → advisory-red 不點名;名單讀不到 / 必過的紅 / 本機往前走 → 照舊點名', () => {
+  const ADVISORY = 'Verify authority candidate without credentials'
+  const GATING = ['CI scope', 'Verify static(tsc + tests + build) (b)', 'Verify', 'Full suite(合併前 exact head 全套)']
+  assert.equal(onlyAdvisoryRed([ADVISORY], GATING), true)
+  assert.equal(onlyAdvisoryRed([ADVISORY, 'Verify'], GATING), false, '必過那一組有一個紅 → 照舊')
+  assert.equal(onlyAdvisoryRed([ADVISORY], null), false, '名單讀不到 → 從嚴')
+  assert.equal(onlyAdvisoryRed([ADVISORY], []), false, '名單空的 → 從嚴')
+  assert.equal(onlyAdvisoryRed([], GATING), false, '紅的清單空的 → 從嚴')
+  assert.equal(onlyAdvisoryRed(null, GATING), false, '紅的清單讀不到 → 從嚴')
+  const run = { ...incidentRun(49730870440, 'd2e5f391d96a4634462daf02ce60d8f755976868'), head_branch: 'pkg/b166' }
+  const jobsOf = (failed) => ({ total_count: GATING.length + 1, jobs: [ADVISORY, ...GATING].map((name, i) => ({ id: i, run_id: run.id, name, status: 'completed', conclusion: failed.includes(name) ? 'failure' : 'success' })) })
+  const ghFor = (failed) => (paths) => paths.map((path) => (/runs\?branch=pkg%2Fb166/.test(path) ? ok({ workflow_runs: [run] }) : /runs\/49730870440\/jobs/.test(path) ? ok(jobsOf(failed)) : { ok: false, code: 404, text: '' }))
+  const gitAt = (sha) => (args) => (args.join(' ') === 'rev-parse --abbrev-ref HEAD' ? { ok: true, stdout: 'pkg/b166\n' } : args.join(' ') === 'rev-parse HEAD' ? { ok: true, stdout: `${sha}\n` } : { ok: false, stdout: '' })
+  const read = (failed, gatingNames, sha = run.head_sha) => readCiRedUnread({ repository: 'o/r', githubBatch: ghFor(failed), git: gitAt(sha), ledger: { merges: [] }, gatingNames })
+  const keyOf = (readout) => defenseFindings({ ...fullHealth(), ciRedUnread: readout }, items).filter((item) => item.key.includes('ci-red-unread')).map((item) => item.key)
+  // 改前(沒有必過名單)= 這一次實際停下的那一格
+  const before = read([ADVISORY], null)
+  assert.equal(before.state, 'red-unread')
+  assert.deepEqual(keyOf(before), ['defense-health/ci-red-unread/49730870440'])
+  // 改後:只有提示性 job 紅 → 不點名,讀數照列
+  const after = read([ADVISORY], GATING)
+  assert.equal(after.state, 'advisory-red')
+  assert.deepEqual(after.failedJobs, [ADVISORY])
+  assert.deepEqual(keyOf(after), [], '提示性 job 紅不點名')
+  assert.match(formatCiRedUnreadLines(after).join('\n'), /ⓘ 推送後的 CI 讀到終局.*提示性 job.*Verify authority candidate/)
+  // 對照組:必過那一組也紅 → 照舊點名;本機 HEAD 往前走(名單可能不是那一輪的)→ 照舊點名
+  assert.equal(read([ADVISORY, 'Verify'], GATING).state, 'red-unread')
+  assert.deepEqual(keyOf(read([ADVISORY, 'Verify'], GATING)), ['defense-health/ci-red-unread/49730870440'])
+  const ahead = read([ADVISORY], GATING, 'f'.repeat(40))
+  assert.equal(ahead.state, 'red-unread')
+  assert.equal(ahead.localAhead, true)
+})
+
+// ── BL-526:CI 各檢查的成本 ────────────────────────────────────────────────────────────────────────────────
+const COST_DOC = { jobs: {
+  'ci-scope': { name: 'CI scope', steps: [] },
+  verify: { name: 'Verify', steps: [] },
+  slow: { name: 'Slow browser', strategy: { matrix: { part: ['a', 'b'] } }, steps: [{ name: 'Gate', run: 'node slow.mjs' }] },
+  cheap: { name: 'Cheap lint', steps: [{ name: 'Lint', run: 'npm run lint' }] },
+  catcher: { name: 'Catcher', steps: [{ name: 'Test', run: 'npm test' }] },
+  fresh: { name: 'Fresh gate', steps: [{ name: 'New', run: 'node new.mjs' }] },
+} }
+const t0 = Date.parse('2026-12-15T03:00:00Z')
+const cell = (name, startMin, endMin, queueMin = 0) => ({ name, created_at: new Date(t0 + (startMin - queueMin) * 60_000).toISOString(), started_at: new Date(t0 + startMin * 60_000).toISOString(), completed_at: new Date(t0 + endMin * 60_000).toISOString(), conclusion: 'success', status: 'completed' })
+const costRun = (id) => ({ id, headSha: 's', doc: COST_DOC, jobs: [
+  cell('CI scope', 0, 1), cell('Slow browser (a)', 1, 31, 0.5), cell('Slow browser (b)', 1, 30, 2), cell('Cheap lint', 1, 3), cell('Catcher', 1, 20), cell('Fresh gate', 1, 25), cell('Verify', 31, 32),
+] })
+const catchRows = (slowCaught) => ({ ok: true, rows: [
+  { key: 'slow › Gate', caught: slowCaught, opportunities: 5 }, { key: 'cheap › Lint', caught: 0, opportunities: 5 },
+  { key: 'catcher › Test', caught: 2, opportunities: 5 }, { key: 'fresh › New', caught: 0, opportunities: 1 },
+] })
+
+test('BL-526 ciJobCost 判定表:貴又零捕獲 → 到期;便宜的零捕獲、有擋過的、跑完不夠次數的 → 不列;排序以離最長路徑為主', () => {
+  const cost = ciJobCost({ runs: [costRun(1), costRun(2)], catches: catchRows(0), minOpportunities: 3 })
+  assert.equal(cost.ok, true, JSON.stringify(cost))
+  const byKey = Object.fromEntries(cost.rows.map((row) => [row.key, row]))
+  assert.deepEqual(Object.keys(byKey).sort(), ['catcher', 'cheap', 'fresh', 'slow'], '彙整(verify)與路由(ci-scope)不列')
+  assert.equal(byKey.slow.machineMinutes, 59, 'matrix 兩格相加(30 + 29)')
+  assert.equal(byKey.slow.cells, 2)
+  assert.equal(byKey.slow.queueMinutes, 2, '排隊取最晚開始那一格')
+  assert.equal(byKey.slow.slackMinutes, 0, '最晚結束的檢查 job = 最長路徑')
+  assert.equal(byKey.slow.criticalRuns, 2)
+  assert.equal(byKey.fresh.slackMinutes, 6)
+  assert.deepEqual(cost.rows.map((row) => row.key), ['slow', 'fresh', 'catcher', 'cheap'], '依牆鐘影響(離最長路徑近的在前)')
+  assert.deepEqual(cost.due.map((row) => row.key), ['slow'], '貴(中位數以上)又零捕獲 → 只有 slow')
+  assert.equal(byKey.cheap.state, 'zero-catch')
+  assert.equal(byKey.cheap.due, false, '便宜的零捕獲不列')
+  assert.equal(byKey.catcher.due, false, '有擋過的不列')
+  assert.equal(byKey.catcher.minutesPerCatch, 9.5)
+  assert.equal(byKey.fresh.state, 'unmeasured', '跑完不到 3 次 = 量不到,不當零捕獲')
+  assert.equal(byKey.fresh.due, false)
+  assert.equal(cost.wallMinutes, 33, '牆鐘從最早建立的那一格算(slow (b) 排隊 2 分)到最後結束')
+  assert.equal(cost.machineMinutes, 1 + 30 + 29 + 2 + 19 + 24 + 1)
+  // 兩面:同一份成本,slow 擋過一次 → 不列
+  assert.deepEqual(ciJobCost({ runs: [costRun(1)], catches: catchRows(1), minOpportunities: 3 }).due, [])
+  // 發現:一個鍵、不帶讀數(同 zero-catch),明細指名 job;沒點名 → 合併前停
+  const findings = governanceCostFindings({ ciCost: cost })
+  assert.deepEqual(findings.map((item) => item.key), ['defense-health/ci-cost'])
+  assert.match(findings[0].detail, /貴又零捕獲 1 個 job.*slow 機器 59\.0 分/)
+  assert.equal(defenseMergeStop({ findings: defenseFindings({ ...fullHealth(), ciCost: cost }, items) }).stop, true)
+  assert.match(formatCiCostLines(cost).join('\n'), /🔴 slow:機器 59\.0 分/)
+})
+
+test('BL-526 ciJobCost:擋下次數量不到 → 成本照算、不列到期(量不到已由 zero-catch 點名);main CI 讀不到 → ok: false → unmeasured/ci-cost', () => {
+  const cost = ciJobCost({ runs: [costRun(1)], catches: { ok: false, reason: '紅過的 job 顯示名對不回' } })
+  assert.equal(cost.ok, true)
+  assert.equal(cost.catchesUnmeasured, '紅過的 job 顯示名對不回')
+  assert.deepEqual(cost.due, [])
+  assert.ok(cost.rows.every((row) => row.state === 'unmeasured'))
+  assert.deepEqual(governanceCostFindings({ ciCost: cost }), [])
+  assert.match(governanceTimeText({ ciCost: cost }), /一輪 CI 牆鐘 33\.0 分、機器 106\.0 分.*貴又零捕獲 量不到/)
+  const none = ciJobCost({ runs: [], catches: catchRows(0) })
+  assert.equal(none.ok, false)
+  assert.deepEqual(governanceCostFindings({ ciCost: none }).map((item) => item.key), ['defense-health/unmeasured/ci-cost'])
+  assert.deepEqual(governanceCostFindings({}), [], '沒讀(欄位沒有)= 不出發現')
+})
+
+// ── 0.1.0-beta.167 S4:判定紀錄(BL-490 (1):零捕獲 / 檢查重疊 / CI 貴又零捕獲)──
+test('S4 判定紀錄:判過 keep 且被判的定義沒變 → 不再列、發現消失;定義變了 / 判 retire 還在 / 沒判過 → 照列;紀錄讀不到 → 全列(讀不到 ≠ 都判過)', () => {
+  const cost = ciJobCost({ runs: [costRun(1), costRun(2)], catches: catchRows(0), minOpportunities: 3 })
+  assert.deepEqual(cost.due.map((row) => row.key), ['slow'])
+  const fp = ciJobFingerprint(COST_DOC, 'slow')
+  assert.match(fp, /^[0-9a-f]{16}$/)
+  assert.equal(ciJobFingerprint({ jobs: { slow: { steps: COST_DOC.jobs.slow.steps, strategy: COST_DOC.jobs.slow.strategy, name: COST_DOC.jobs.slow.name } } }, 'slow'), fp, '鍵順序不影響')
+  assert.equal(ciJobFingerprint(COST_DOC, 'nope'), null)
+  // 步驟鍵:零捕獲用 job 鍵、重疊用 job 顯示名去後綴 —— 同一步同一個雜湊
+  const stepFp = verdictFingerprint('zero-catch', COST_DOC, 'slow › Gate')
+  assert.match(stepFp, /^[0-9a-f]{16}$/)
+  assert.equal(verdictFingerprint('overlap', COST_DOC, 'Slow browser › Gate'), stepFp, '顯示名對回 job 鍵')
+  assert.equal(verdictFingerprint('zero-catch', COST_DOC, 'slow › Nope'), null)
+  assert.notEqual(verdictFingerprint('zero-catch', COST_DOC, 'cheap › Lint'), stepFp)
+  const row = (overrides = {}) => ({ kind: 'ci-cost', key: 'slow', verdict: 'keep', reason: '唯一擋 Windows 捲軸幾何的閘', window: { prs: 3, runs: 48 }, commit: 'c'.repeat(40), fingerprint: fp, at: '2026-12-15T05:00:00Z', ...overrides })
+  const record = (...rows) => ({ schemaVersion: 1, verdicts: rows })
+  const zeroCatch = { ok: true, candidates: ['cheap › Lint', 'slow › Gate'] }
+  const overlap = { state: 'measured', candidates: [{ a: 'Slow browser › Gate', b: 'Catcher › Test', together: 3, onlyA: 0, onlyB: 0, blind: 0 }, { a: 'Cheap lint › Lint', b: 'Catcher › Test', together: 3, onlyA: 0, onlyB: 1, blind: 0 }] }
+  const all = record(row(), row({ kind: 'zero-catch', key: 'slow › Gate', fingerprint: stepFp }), row({ kind: 'overlap', key: 'Slow browser › Gate', fingerprint: stepFp }))
+  const applied = applyDefenseVerdicts({ zeroCatch, overlap, ciCost: cost }, { record: all, doc: COST_DOC })
+  assert.deepEqual(applied.ciCost.due, [])
+  assert.deepEqual(applied.zeroCatch.candidates, ['cheap › Lint'], '判過的那一步拿掉,沒判過的照列')
+  assert.deepEqual(applied.overlap.candidates.map((pair) => pair.a), ['Cheap lint › Lint'])
+  assert.deepEqual(Object.fromEntries(Object.entries(applied.verdicts.judged).map(([kind, rows]) => [kind, rows.map((item) => item.key)])), { 'zero-catch': ['slow › Gate'], overlap: ['Slow browser › Gate'], 'ci-cost': ['slow'] })
+  assert.deepEqual(governanceCostFindings({ ciCost: applied.ciCost }), [], '判過留下 → CI 貴不再是發現')
+  const keys = (health) => defenseFindings({ ...fullHealth(), ...health }, items).map((item) => item.key)
+  assert.ok(keys({ zeroCatch: { ...zeroCatch, candidates: ['slow › Gate'] } }).includes('defense-health/zero-catch'), '對照組:沒套判定 → 零捕獲是發現')
+  assert.ok(!keys({ zeroCatch: applyDefenseVerdicts({ zeroCatch: { ok: true, candidates: ['slow › Gate'] } }, { record: all, doc: COST_DOC }).zeroCatch }).includes('defense-health/zero-catch'), '全判過 → 零捕獲不再是發現')
+  assert.ok(!keys({ overlap: applied.overlap }).includes('defense-health/overlap/Slow browser › Gate'))
+  assert.ok(keys({ overlap: applied.overlap }).includes('defense-health/overlap/Cheap lint › Lint'))
+  assert.match(formatVerdictLines(applied.verdicts).join('\n'), /判過留下、定義沒變而不再列 —— 零捕獲 1 個\(slow › Gate\);檢查重疊 1 個/)
+  // 對照組:同一列,job 的指令改了 → 照列、說明判定過期
+  const changedDoc = { jobs: { ...COST_DOC.jobs, slow: { ...COST_DOC.jobs.slow, steps: [{ name: 'Gate', run: 'node slow.mjs --all' }] } } }
+  const changed = applyDefenseVerdicts({ zeroCatch, ciCost: cost }, { record: all, doc: changedDoc })
+  assert.deepEqual(changed.ciCost.due.map((item) => [item.key, item.staleVerdict]), [['slow', '定義在判定之後變了']])
+  assert.deepEqual(changed.zeroCatch.candidates, ['cheap › Lint', 'slow › Gate'], '那一步的指令變了 → 照列')
+  assert.deepEqual(governanceCostFindings({ ciCost: changed.ciCost }).map((item) => item.key), ['defense-health/ci-cost'])
+  assert.match(formatCiCostLines(changed.ciCost).join('\n'), /🔴 slow\(判過:定義在判定之後變了\)/)
+  assert.match(judgeByVerdicts(['slow'], { kind: 'ci-cost', record: record(row({ verdict: 'retire' })), doc: COST_DOC }).stale.slow, /判了 retire,還在、定義沒變/)
+  assert.deepEqual(judgeByVerdicts(['slow'], { kind: 'ci-cost', record: record(row(), row({ verdict: 'merge' })), doc: COST_DOC }).due, ['slow'], '同一個鍵最後一列算')
+  assert.deepEqual(judgeByVerdicts(['slow'], { kind: 'zero-catch', record: record(row()), doc: COST_DOC }).due, ['slow'], '種類不同不算')
+  const unread = applyDefenseVerdicts({ zeroCatch, ciCost: cost }, { record: null, recordError: 'ENOENT', doc: COST_DOC })
+  assert.deepEqual([unread.ciCost.due.map((item) => item.key), unread.zeroCatch.candidates.length, unread.verdicts.ok], [['slow'], 2, false])
+  assert.match(formatVerdictLines(unread.verdicts).join('\n'), /量不到.*照全部列/)
+  assert.equal(judgeByVerdicts(['slow'], { kind: 'ci-cost', record: record(row({ fingerprint: 'x' })), doc: COST_DOC }).ok, false, '形狀錯 = 量不到')
+  assert.deepEqual(judgeByVerdicts(['slow'], { kind: 'ci-cost', record: record(row()), doc: null }).due, ['slow'], '現在的 ci.yml 讀不到 → 不拿掉')
+  assert.deepEqual(applyDefenseVerdicts({ zeroCatch: { ok: false, reason: 'x' } }, { record: all, doc: COST_DOC }).zeroCatch, { ok: false, reason: 'x' }, '量不到的那一份不動')
+  // 形狀
+  assert.match(verdictRecordProblems(record(row({ kind: 'false-red' }))).join('\n'), /kind 要是 ci-cost \/ zero-catch \/ overlap/)
+  assert.deepEqual(verdictRecordProblems(JSON.parse(readFileSync(join(process.cwd(), DEFENSE_VERDICTS_FILE), 'utf8'))), [], 'repo 裡那一份形狀對')
+  // 寫入者:commit 與 fingerprint 由程式算;找不到被判的那一段不寫
+  const dir = mkdtempSync(join(tmpdir(), 'verdicts-'))
+  try {
+    mkdirSync(join(dir, 'governance/defense-verdicts'), { recursive: true })
+    writeFileSync(join(dir, DEFENSE_VERDICTS_FILE), '{"schemaVersion":1,"verdicts":[]}\n')
+    const git = () => ({ ok: true, stdout: `${'d'.repeat(40)}\n` })
+    const written = recordDefenseVerdict({ repoRoot: dir, kind: 'ci-cost', key: 'slow', verdict: 'keep', reason: ' 唯一擋 Windows 捲軸幾何 ', prs: '3', runs: '48', git, readDoc: () => COST_DOC, now: new Date('2026-12-15T06:00:00Z') })
+    assert.deepEqual(written, { kind: 'ci-cost', key: 'slow', verdict: 'keep', reason: '唯一擋 Windows 捲軸幾何', window: { prs: 3, runs: 48 }, commit: 'd'.repeat(40), fingerprint: fp, at: '2026-12-15T06:00:00.000Z' })
+    assert.equal(recordDefenseVerdict({ repoRoot: dir, kind: 'overlap', key: 'Slow browser › Gate', verdict: 'keep', reason: 'B 不涵蓋 A 的捲軸量測', prs: 3, runs: 48, git, readDoc: () => COST_DOC }).fingerprint, stepFp)
+    const saved = JSON.parse(readFileSync(join(dir, DEFENSE_VERDICTS_FILE), 'utf8'))
+    assert.deepEqual(verdictRecordProblems(saved), [])
+    assert.deepEqual(applyDefenseVerdicts({ ciCost: cost, overlap }, { record: saved, doc: COST_DOC }).ciCost.due, [])
+    assert.throws(() => recordDefenseVerdict({ repoRoot: dir, kind: 'ci-cost', key: 'gone', verdict: 'keep', reason: 'x', prs: 3, runs: 1, git, readDoc: () => COST_DOC }), /找不到「gone」/)
+    assert.throws(() => recordDefenseVerdict({ repoRoot: dir, kind: 'ci-cost', key: 'slow', verdict: 'maybe', reason: 'x', prs: 3, runs: 1, git, readDoc: () => COST_DOC }), /verdict 要是/)
+    assert.throws(() => recordDefenseVerdict({ repoRoot: dir, kind: 'false-red', key: 'slow', verdict: 'keep', reason: 'x', prs: 3, runs: 1, git, readDoc: () => COST_DOC }), /--record-verdict 要是/)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+// ── 0.1.0-beta.167 S5:合回點的 CI 成本(合回前後每個 job 的機器分鐘、本機對 CI 同一步)──
+test('S5 合回點的 CI 成本:readRunJobCost 與 ciJobCost 同一支算;合回前後每個 job 的差(一邊沒跑記 null);本機對 CI 同一步;讀不到 → 量不到', () => {
+  const sha = 'a'.repeat(40)
+  const step = (name, startMin, endMin, conclusion = 'success') => ({ name, conclusion, started_at: new Date(t0 + startMin * 60_000).toISOString(), completed_at: new Date(t0 + endMin * 60_000).toISOString() })
+  const stepsOf = { 'Slow browser (a)': [step('Gate', 1, 31)], 'Slow browser (b)': [step('Gate', 1, 30)], 'Cheap lint': [step('Lint', 1, 3), step('Skipped', 3, 3, 'skipped')], Catcher: [step('Test', 1, 20)] }
+  const jobs = costRun(7).jobs.map((job, index) => ({ ...job, id: index + 1, run_id: 7, status: 'completed', conclusion: 'success', steps: stepsOf[job.name] || [] }))
+  const batchFor = (run) => (paths) => paths.map((path) => (path === 'repos/o/r/actions/runs/7' ? ok(run) : path.startsWith('repos/o/r/actions/runs/7/jobs') ? ok({ total_count: jobs.length, jobs }) : { ok: false, code: 404, text: '' }))
+  const docs = () => new Map([[sha, COST_DOC]])
+  const read = readRunJobCost({ repository: 'o/r', runId: '7', githubBatch: batchFor({ id: 7, status: 'completed', head_sha: sha }), git: () => ({ ok: false }), readCiDocsAt: docs })
+  assert.equal(read.ok, true, JSON.stringify(read))
+  assert.deepEqual(read.cost.rows, ciJobCost({ runs: [{ id: 7, headSha: sha, jobs, doc: COST_DOC }], catches: null }).rows, '與 ciJobCost 同一支算(job 鍵、matrix 合併、略過彙整 job)')
+  const after = ciCostSnapshot(read.cost, { basis: 'merge-point-run', runIds: ['7'] })
+  assert.deepEqual(after, { basis: 'merge-point-run', runIds: ['7'], wallMinutes: 33, machineMinutes: 106, jobs: { catcher: 19, cheap: 2, fresh: 24, slow: 59 } })
+  const before = { basis: 'main-median', runIds: ['1', '2'], wallMinutes: 30, machineMinutes: 100, jobs: { slow: 50, cheap: 2, gone: 3 } }
+  const delta = ciCostDelta(before, after)
+  assert.deepEqual(delta.jobs.map((row) => [row.key, row.delta]), [['slow', 9], ['cheap', 0], ['catcher', null], ['fresh', null], ['gone', null]], '|差| 大到小,一邊沒跑的 null 在後')
+  assert.deepEqual([delta.sameJobs, delta.sameJobsBefore, delta.sameJobsAfter, delta.sameJobsDelta, delta.wallMinutes], [2, 52, 61, 9, 3])
+  assert.deepEqual([delta.onlyBefore, delta.onlyAfter], [['gone'], ['catcher', 'fresh']])
+  assert.equal(ciCostDelta(null, after), null, '合回前量不到 → 差也量不到,不當成沒變')
+  assert.equal(ciCostSnapshot({ ok: false, reason: 'x' }, { basis: 'main-median' }), null)
+  // 本機對 CI:slow 的 Gate 兩格相加(1800 + 1740 秒);skipped 那一步不算;一邊才有的只記數量
+  const local = localVsCiSteps({ jobs: read.jobs, doc: read.doc, stepSeconds: [
+    { job: 'slow', step: 'Gate', seconds: 3000, status: 'OK' }, { job: 'cheap', step: 'Lint', seconds: 60, status: 'OK' }, { job: 'cheap', step: 'Skipped', seconds: 4, status: 'OK' }, { job: 'local-only', step: 'X', seconds: 5, status: 'FAIL' },
+  ] })
+  assert.deepEqual(local.steps, [{ job: 'slow', step: 'Gate', local: 3000, ci: 3540, cells: 2 }, { job: 'cheap', step: 'Lint', local: 60, ci: 120, cells: 1 }])
+  assert.deepEqual([local.matched, local.localSeconds, local.ciSeconds, local.ratio, local.onlyLocal, local.onlyCi, local.localTotalSeconds], [2, 3060, 3660, 0.84, 2, 1, 3069])
+  assert.equal(localVsCiSteps({ jobs: read.jobs, doc: read.doc, stepSeconds: undefined }), null, '收據沒有 stepSeconds = 量不到')
+  // 讀不到的幾種:還沒跑完 / 不是數字 / run 讀不到 / ci.yml 讀不到
+  assert.match(readRunJobCost({ repository: 'o/r', runId: '7', githubBatch: batchFor({ id: 7, status: 'in_progress', head_sha: sha }), git: () => ({ ok: false }), readCiDocsAt: docs }).reason, /還沒跑完/)
+  assert.match(readRunJobCost({ repository: 'o/r', runId: 'abc', githubBatch: () => { throw new Error('不該讀') } }).reason, /不是數字/)
+  assert.match(readRunJobCost({ repository: 'o/r', runId: '8', githubBatch: batchFor({}), git: () => ({ ok: false }), readCiDocsAt: docs }).reason, /讀不到 run 8/)
+  assert.match(readRunJobCost({ repository: 'o/r', runId: '7', githubBatch: batchFor({ id: 7, status: 'completed', head_sha: sha }), git: () => ({ ok: false }), readCiDocsAt: () => new Map() }).reason, /ci\.yml 讀不到/)
+})
+
+// ── BL-526:hook 延遲 ───────────────────────────────────────────────────────────────────────────────────────
+const stopLine = (at, ms) => JSON.stringify({ type: 'system', subtype: 'stop_hook_summary', timestamp: at, hookInfos: [{ command: 'command hook 1', durationMs: 90 }, { command: 'command hook 2', durationMs: ms }, { command: 'callback' }] })
+const transcript = (count, ms, from = '2026-12-15T06:00:00Z') => Array.from({ length: count }, (_, i) => stopLine(new Date(Date.parse(from) + i * 60_000).toISOString(), ms)).join('\n')
+const BASELINE = { regressionRatio: 2, minSamples: 30, groups: { Stop: { p50Ms: 4900, p90Ms: 18100 } } }
+
+test('BL-526 hook 延遲兩面:造一組變慢的對話紀錄 → 列到期;正常的不列;樣本不足 / 沒有紀錄 / 基準讀不到 → 儀器量不到', () => {
+  const slow = hookLatencySamplesFromText(transcript(40, 40_000))
+  const normal = hookLatencySamplesFromText(transcript(40, 3_000))
+  const slowReading = hookLatencyReading({ baseline: BASELINE, ...slow })
+  assert.deepEqual(slowReading.regressed.map((row) => row.group), ['Stop'], '變慢(p50 40 秒 > 4.9 秒 × 2)→ 到期')
+  assert.deepEqual(governanceCostFindings({ hookLatency: slowReading }).map((item) => item.key), ['defense-health/hook-latency/Stop'])
+  const normalReading = hookLatencyReading({ baseline: BASELINE, ...normal })
+  assert.deepEqual(normalReading.regressed, [])
+  assert.deepEqual(governanceCostFindings({ hookLatency: normalReading }), [], '正常的不列')
+  assert.equal(normalReading.rows[0].p50, 3000, 'Stop 等待 = 各組並行取最慢(callback 不算)')
+  const few = hookLatencyReading({ baseline: BASELINE, ...hookLatencySamplesFromText(transcript(5, 40_000)) })
+  assert.deepEqual(few.regressed, [], '樣本不足不判變慢')
+  assert.deepEqual(governanceCostFindings({ hookLatency: few }).map((item) => item.key), ['defense-health/unmeasured/hook-latency/Stop'], '也不當成沒變慢')
+  assert.equal(hookLatencyReading({ baseline: BASELINE, samples: [] }).ok, false)
+  assert.deepEqual(governanceCostFindings({ hookLatency: hookLatencyReading({ baseline: BASELINE, samples: [] }) }).map((item) => item.key), ['defense-health/unmeasured/hook-latency'])
+  assert.equal(hookLatencyReading({ baseline: null, samples: slow.samples }).ok, false, '基準讀不到 = 量不到')
+  assert.match(formatHookLatencyLines(slowReading).join('\n'), /🔴 hook 延遲.*Stop p50 40,000 \/ p90 40,000 ms.*變慢/)
+  assert.match(governanceTimeText({ hookLatency: normalReading }), /每次 Stop 等 hook p50 3,000 \/ p90 3,000 ms\(40 次\)/)
+})
+
+test('BL-526 hookLatencySamplesFromText:有一組沒記 durationMs 的 Stop 不當成短(另計);附件只記有出聲的(biased);入口 fail-open 不算;窗外不算', () => {
+  const text = [
+    stopLine('2026-12-15T06:00:00Z', 2000),
+    JSON.stringify({ type: 'system', subtype: 'stop_hook_summary', timestamp: '2026-12-15T06:01:00Z', hookInfos: [{ command: 'command hook 1', durationMs: 90 }, { command: 'command hook 2' }] }),
+    JSON.stringify({ type: 'attachment', timestamp: '2026-12-15T06:02:00Z', attachment: { type: 'hook_success', hookName: 'PreToolUse:Bash', hookEvent: 'PreToolUse', command: 'command hook 4', durationMs: 700, stdout: 'ok' } }),
+    JSON.stringify({ type: 'attachment', timestamp: '2026-12-15T06:03:00Z', attachment: { type: 'hook_success', hookName: 'PreToolUse:Bash', hookEvent: 'PreToolUse', command: 'command hook 4', durationMs: 9000, stderr: 'run-provider-hook fail-open: x' } }),
+    JSON.stringify({ type: 'attachment', timestamp: '2026-12-15T06:00:00Z', attachment: { type: 'hook_blocking_error', hookName: 'Stop', hookEvent: 'Stop', command: 'command hook 2', durationMs: 2000, stderr: 'x' } }),
+    stopLine('2026-12-01T00:00:00Z', 99_000),
+    'not json "durationMs"',
+  ].join('\n')
+  const read = hookLatencySamplesFromText(text, { from: Date.parse('2026-12-14T00:00:00Z') })
+  assert.equal(read.incompleteStops, 1)
+  assert.deepEqual(read.samples.filter((sample) => sample.group === 'Stop').map((sample) => sample.ms), [2000])
+  assert.deepEqual(read.samples.filter((sample) => sample.biased).map((sample) => [sample.group, sample.ms]), [['PreToolUse:Bash command hook 4', 700]], 'Stop 的附件不重收(summary 已記)')
+  assert.deepEqual(read.samples.filter((sample) => sample.group === 'Stop command hook 2').map((sample) => sample.ms), [2000])
+  assert.equal(claudeProjectTranscriptDir('/Users/alice/我的雲端硬碟/my-project/', '/h'), '/h/.claude/projects/-Users-alice--------my-project')
+})
+
+test('BL-526 readHookLatency:讀注入的資料夾;找不到對話紀錄資料夾 → 儀器量不到', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hook-latency-'))
+  try {
+    const folder = '/fake/project'
+    const projects = join(dir, '.claude', 'projects', '-fake-project')
+    mkdirSync(join(projects, 'sub'), { recursive: true })
+    writeFileSync(join(projects, 'a.jsonl'), transcript(20, 40_000))
+    writeFileSync(join(projects, 'sub', 'b.jsonl'), transcript(20, 40_000, '2026-12-15T08:00:00Z'))
+    const realFs = { existsSync, readdirSync, readFileSync, statSync }
+    const reading = readHookLatency({ folders: [folder], readBaseline: () => ({ ...BASELINE, measuredFrom: '2026-12-14T00:00:00Z', windowDays: 7 }), now: new Date('2026-12-15T12:00:00Z'), fs: realFs, home: dir })
+    assert.equal(reading.ok, true, JSON.stringify(reading))
+    assert.equal(reading.rows[0].n, 40, '子資料夾(子代理)的紀錄也讀')
+    assert.deepEqual(reading.regressed.map((row) => row.group), ['Stop'])
+    const missing = readHookLatency({ folders: ['/no/such'], readBaseline: () => BASELINE, now: new Date('2026-12-15T12:00:00Z'), fs: realFs, home: dir })
+    assert.equal(missing.ok, false)
+    assert.match(missing.reason, /儀器量不到/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+// BL-311(167):規則出處欠債的每版進度 —— 到期日沿用 implementsDue,參考配額 = 每筆照自己的到期日線性攤到今天(lib/implements-debt.mjs debtQuota)。
+// 只印、不擋(167 規格核對判「接合併前停點」做多後降級;rule-placement.md「規則出處的存量」「每版進度」):清不夠 → 印「落後」、不進 findings、不停;
+// 名單少一行但程式沒改 → 不算清掉;讀不到 → 印量不到(不當 0),同樣不進 findings。期限只有到期日(上面「規則出處欠債過期」那支測試)。
+test('規則出處欠債每版進度:沒達到 → 只印「落後」、不進發現、不停;達到 → 照印;抄值名單少一行、程式沒改不算;讀不到 → 印量不到、不擋', () => {
+  const due = (expires, extra = {}) => ({ expires, why: '合成:清不掉的理由寫在這', owner: 'BL-311', ...extra })
+  const base = {
+    implementsMissing: ['hook:a.sh', 'hook:b.sh'], gatesWithoutImplements: ['g1.mjs', 'g2.mjs'], ruleCoveragePending: ['x.spec.md'], copiedValues: ['scripts/p.mjs'],
+    implementsDue: { 'hook:a.sh': due('2027-01-10'), 'hook:b.sh': due('2027-01-10'), 'g1.mjs': due('2027-01-10'), 'g2.mjs': due('2027-01-10'), 'coverage:x.spec.md': due('2027-01-10', { units: 20 }), 'copied:scripts/p.mjs': due('2027-01-10') },
+  }
+  // 上一版發布 2026-12-11、今天 2026-12-16(5 天),每筆到期 30 天後 → 配額 = ceil(25 × 5 / 30) = 5
+  const at = { today: '2026-12-16', since: '2026-12-11', version: '0.1.0-beta.167' }
+  const short = implementsDueQuota({ ...at, base, head: { ...base, implementsMissing: ['hook:b.sh'], implementsDue: { ...base.implementsDue, 'coverage:x.spec.md': due('2027-01-10', { units: 18 }) } }, changedFiles: new Set() })
+  assert.deepEqual([short.quota, short.cleared, short.met, short.remaining], [5, 3, false, 22], '清 3(hook 1 + 規則段 2)< 配額 5')
+  assert.deepEqual(defenseFindings(fullHealth({ implementsDueQuota: short }), items), [], '沒達到 → 不是發現(只印)')
+  assert.equal(stopOf(fullHealth({ implementsDueQuota: short }), []).stop, false, '沒達到、也沒有任何待辦點名 → 照樣不停')
+  const progressLine = (quota) => formatDefenseHealthLines({ implementsDueQuota: quota, findings: [] }).find((line) => line.includes('規則出處欠債每版進度')) ?? ''
+  assert.match(progressLine(short), /^ {3}ⓘ 規則出處欠債每版進度\(只印不擋;期限是各筆到期日\):剩 22 個單位.*清掉 3、參考配額 5\(落後\).*照這一版的速度還要約 8 版$/)
+  assert.doesNotMatch(progressLine(short), /🚫|🔴|release:auto 不合併/, '印的那一行不得講會擋')
+  const enough = implementsDueQuota({ ...at, base, head: { ...base, implementsMissing: ['hook:b.sh'], gatesWithoutImplements: [], implementsDue: { ...base.implementsDue, 'coverage:x.spec.md': due('2027-01-10', { units: 18 }) } }, changedFiles: new Set() })
+  assert.deepEqual([enough.quota, enough.cleared, enough.met], [5, 5, true], '再清兩支閘 → 5 = 配額')
+  assert.equal(stopOf(fullHealth({ implementsDueQuota: enough })).stop, false, '達到 → 不停')
+  assert.deepEqual(defenseFindings(fullHealth({ implementsDueQuota: enough }), items), [])
+  assert.match(progressLine(enough), /^ {3}ⓘ 規則出處欠債每版進度.*清掉 5、參考配額 5;/, '達到 → 照印、不標落後')
+  // 抄值:名單少了一行,程式這一版沒改 → 不算(M37:名單少一行 ≠ 改讀正本);程式改了 → 算
+  const headNoCopy = { ...base, copiedValues: [], gatesWithoutImplements: [], implementsMissing: ['hook:b.sh'], implementsDue: { ...base.implementsDue, 'coverage:x.spec.md': due('2027-01-10', { units: 19 }) } }
+  const fake = implementsDueQuota({ ...at, base, head: headNoCopy, changedFiles: new Set(['scripts/other.mjs']) })
+  assert.deepEqual([fake.cleared, fake.met, fake.uncredited], [4, false, ['copied:scripts/p.mjs']])
+  assert.equal(implementsDueQuota({ ...at, base, head: headNoCopy, changedFiles: new Set(['scripts/p.mjs']) }).met, true)
+  assert.equal(implementsDueQuota({ ...at, base, head: headNoCopy, changedFiles: null }).met, false, '改到的檔讀不到 → 抄值一律不算')
+  // 已過期的那筆整筆算進配額;合併基底沒記段數的規則檔這一版不列入(印出來)
+  const late = implementsDueQuota({ ...at, base: { ...base, implementsDue: { ...base.implementsDue, 'g1.mjs': due('2026-12-01'), 'g2.mjs': due('2026-12-01') } }, head: base, changedFiles: new Set() })
+  assert.equal(late.quota, 6, '過期兩筆整筆算 2 + 其餘 23 × 5/30 ≈ 3.83 → ceil(5.83) = 6(都沒過期是 5)')
+  const unknown = implementsDueQuota({ ...at, base: { ...base, implementsDue: { ...base.implementsDue, 'coverage:x.spec.md': due('2027-01-10') } }, head: base, changedFiles: new Set() })
+  assert.deepEqual([unknown.quota, unknown.baseUnknown], [1, ['coverage:x.spec.md']])
+  // 讀不到 → null → 印量不到(不當 0),同樣不進發現、不停
+  assert.equal(implementsDueQuota({ ...at, base: null, head: base }), null)
+  assert.equal(implementsDueQuota({ ...at, since: null, base, head: base }), null)
+  assert.deepEqual(defenseFindings(fullHealth({ implementsDueQuota: null }), items), [], '讀不到 → 不是發現')
+  assert.equal(stopOf(fullHealth({ implementsDueQuota: null }), []).stop, false, '讀不到 → 不停')
+  assert.match(progressLine(null), /^ {3}⚠️ 規則出處欠債每版進度:量不到\([^)]*只印不擋\)$/)
 })

@@ -1,0 +1,499 @@
+{
+  "schemaVersion": 1,
+  "verdicts": [
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-escape-focus-control",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
+      "fingerprint": "dbd8fcc21569e5ec",
+      "at": "2026-12-15T23:53:45.242Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-sweeps",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
+      "fingerprint": "e0874860a545f61c",
+      "at": "2026-12-15T23:53:45.318Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-layout",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
+      "fingerprint": "02a34137f22ffd48",
+      "at": "2026-12-15T23:53:45.387Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-overlay-rows",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
+      "fingerprint": "f0cde7dd5e3e4258",
+      "at": "2026-12-15T23:53:45.456Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-datepicker-range-underline",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
+      "fingerprint": "6b84451c3995d7db",
+      "at": "2026-12-15T23:53:45.524Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-a11y",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
+      "fingerprint": "b764bc343b29e8cf",
+      "at": "2026-12-15T23:53:45.593Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-layout-edges",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
+      "fingerprint": "48540e283cd92739",
+      "at": "2026-12-15T23:53:45.661Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-calendar-month",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
+      "fingerprint": "324a6a4f608339ee",
+      "at": "2026-12-15T23:53:45.729Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-interaction",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
+      "fingerprint": "f4dd8cc283866ffc",
+      "at": "2026-12-15T23:53:45.797Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-field-dialog-steps",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
+      "fingerprint": "3353c809d7553bdf",
+      "at": "2026-12-15T23:53:45.865Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-doc-headings",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
+      "fingerprint": "cb92eebeff902f96",
+      "at": "2026-12-15T23:53:45.934Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-nested-dismiss",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
+      "fingerprint": "509e215a01a95c63",
+      "at": "2026-12-15T23:53:46.004Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-datatable-handles",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
+      "fingerprint": "1ad6b0710dbbf4fd",
+      "at": "2026-12-15T23:53:46.072Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-focus-inputs",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
+      "fingerprint": "799bae07a4a70f3f",
+      "at": "2026-12-15T23:53:46.140Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-overlay",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
+      "fingerprint": "21839579d3f826a0",
+      "at": "2026-12-15T23:53:46.209Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-control-groups",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
+      "fingerprint": "3f5779d6e2e48e34",
+      "at": "2026-12-15T23:53:46.277Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-sidebar-keyboard",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)只改到它守的 story,機會少 = 量不到,不據以退場;突變組證明不了另有檢查會紅 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
+      "fingerprint": "5e69c70eab82091f",
+      "at": "2026-12-15T23:53:46.346Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-searchable-fields",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)只改到它守的 story,機會少 = 量不到,不據以退場;突變組證明不了另有檢查會紅 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
+      "fingerprint": "8faceb30875a38b8",
+      "at": "2026-12-15T23:53:46.415Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "hooks-ci-replay",
+      "verdict": "keep",
+      "reason": "必要:write-time hook 在 CI 的唯一重播(AGENTS.md:強制層是受保護 CI,本機 hook 不構成保證);窗內改了 26 支 hook 仍零捕獲 = 沒有回歸漏進 CI;離最長路徑 30.1 分、開跑後 3.8 分結束(那段同時 job 數到 40,不是不到 40;cost 讀數),牆鐘影響約 0 → keep",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
+      "fingerprint": "86469381baef107d",
+      "at": "2026-12-15T23:53:46.483Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-escape-focus-control",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "19b188663de8405107470cad976b9cadf602e214",
+      "fingerprint": "dbd8fcc21569e5ec",
+      "at": "2026-12-16T00:45:15.348Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-sweeps",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "19b188663de8405107470cad976b9cadf602e214",
+      "fingerprint": "e0874860a545f61c",
+      "at": "2026-12-16T00:45:15.425Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-layout",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "19b188663de8405107470cad976b9cadf602e214",
+      "fingerprint": "02a34137f22ffd48",
+      "at": "2026-12-16T00:45:15.494Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-overlay-rows",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "19b188663de8405107470cad976b9cadf602e214",
+      "fingerprint": "f0cde7dd5e3e4258",
+      "at": "2026-12-16T00:45:15.562Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-datepicker-range-underline",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "19b188663de8405107470cad976b9cadf602e214",
+      "fingerprint": "6b84451c3995d7db",
+      "at": "2026-12-16T00:45:15.632Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-a11y",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "19b188663de8405107470cad976b9cadf602e214",
+      "fingerprint": "b764bc343b29e8cf",
+      "at": "2026-12-16T00:45:15.700Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-layout-edges",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "19b188663de8405107470cad976b9cadf602e214",
+      "fingerprint": "48540e283cd92739",
+      "at": "2026-12-16T00:45:15.770Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-calendar-month",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "19b188663de8405107470cad976b9cadf602e214",
+      "fingerprint": "324a6a4f608339ee",
+      "at": "2026-12-16T00:45:15.839Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-interaction",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "19b188663de8405107470cad976b9cadf602e214",
+      "fingerprint": "f4dd8cc283866ffc",
+      "at": "2026-12-16T00:45:15.909Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-field-dialog-steps",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "19b188663de8405107470cad976b9cadf602e214",
+      "fingerprint": "3353c809d7553bdf",
+      "at": "2026-12-16T00:45:15.978Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-doc-headings",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "19b188663de8405107470cad976b9cadf602e214",
+      "fingerprint": "cb92eebeff902f96",
+      "at": "2026-12-16T00:45:16.049Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-nested-dismiss",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "19b188663de8405107470cad976b9cadf602e214",
+      "fingerprint": "509e215a01a95c63",
+      "at": "2026-12-16T00:45:16.118Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-datatable-handles",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "19b188663de8405107470cad976b9cadf602e214",
+      "fingerprint": "1ad6b0710dbbf4fd",
+      "at": "2026-12-16T00:45:16.187Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-focus-inputs",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "19b188663de8405107470cad976b9cadf602e214",
+      "fingerprint": "799bae07a4a70f3f",
+      "at": "2026-12-16T00:45:16.256Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-overlay",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "19b188663de8405107470cad976b9cadf602e214",
+      "fingerprint": "21839579d3f826a0",
+      "at": "2026-12-16T00:45:16.325Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-control-groups",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "19b188663de8405107470cad976b9cadf602e214",
+      "fingerprint": "3f5779d6e2e48e34",
+      "at": "2026-12-16T00:45:16.395Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-sidebar-keyboard",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)只改到它守的 story,機會少 = 量不到,不據以退場;突變組證明不了另有檢查會紅 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "19b188663de8405107470cad976b9cadf602e214",
+      "fingerprint": "5e69c70eab82091f",
+      "at": "2026-12-16T00:45:16.465Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-searchable-fields",
+      "verdict": "keep",
+      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)只改到它守的 story,機會少 = 量不到,不據以退場;突變組證明不了另有檢查會紅 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "19b188663de8405107470cad976b9cadf602e214",
+      "fingerprint": "8faceb30875a38b8",
+      "at": "2026-12-16T00:45:16.535Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "hooks-ci-replay",
+      "verdict": "keep",
+      "reason": "必要:write-time hook 在 CI 的唯一重播(AGENTS.md:強制層是受保護 CI,本機 hook 不構成保證);窗內改了 26 支 hook 仍零捕獲 = 沒有回歸漏進 CI;離最長路徑 30.1 分、開跑後 3.8 分結束(那段同時 job 數到 40,不是不到 40;cost 讀數),牆鐘影響約 0 → keep",
+      "window": {
+        "prs": 3,
+        "runs": 48
+      },
+      "commit": "19b188663de8405107470cad976b9cadf602e214",
+      "fingerprint": "86469381baef107d",
+      "at": "2026-12-16T00:45:16.605Z"
+    }
+  ]
+}

@@ -108,8 +108,9 @@ function verifiedRuntime(root, {
   cleanup = () => {},
   applyInstalledSecurityOverlay,
   verifyInstalledSecurityOverlay,
+  npmVersion = null,
 } = {}) {
-  const artifact = resolveExactNpmRuntimeContract(root)
+  const artifact = resolveExactNpmRuntimeContract(root, { npmVersion })
   const securityOverlay = Object.freeze({
     schemaVersion: 1,
     kind: 'verified-npm-runtime-security-overlay-receipt',
@@ -130,7 +131,7 @@ function verifiedRuntime(root, {
     artifact,
     cli: join(root, 'verified-npm.cjs'),
     securityOverlay,
-    toolchain: { npm: exactNpm.version },
+    toolchain: { npm: artifact.version },
     applyInstalledSecurityOverlay: applyInstalledSecurityOverlay || (() => installedOverlay),
     verifyInstalledSecurityOverlay: verifyInstalledSecurityOverlay || (() => installedOverlay),
     cleanup,
@@ -596,6 +597,63 @@ test('verified npm package-lock-only install requires the exact runtime overlay 
   assert.equal(result.status, 'passed')
   assert.equal(result.securityOverlay, undefined)
   assert.equal(npmCalls, 1)
+})
+
+// BL-582 規格核對必修 1(0.1.0-beta.167):DS 鎖治理版 npm 11.21.3,範本宣告消費端契約 11.19.0。
+// 對照組(第一版的做法):用 DS 根鎖那一版替範本產鎖檔 → 產出的鎖檔記 11.19.0、runtime 是 11.21.3,跑完的比對紅(發版後 mirror 那一步會停)。
+// 修好:指定 11.19.0 → runtime 照提交的 SHA-512 建那一版、實測回報 11.19.0、比對綠。另三面:目標樹宣告的 npm 跟指定的不同、
+// 非 package-lock-only 指令、不認證的版本,都紅,而且後兩種在取 runtime 之前就擋。
+const governedNpm = {
+  version: '11.21.3',
+  resolved: 'https://registry.npmjs.org/npm/-/npm-11.21.3.tgz',
+  integrity: 'sha512-5Cf+jE+XctbhH/zjOOqXC+ity7eec/Tkk4Ql38tf6w+1htp2wYPHmE4c1R1Es3DY227Ac14+SLrlYJwkBicbTg==',
+}
+function pinGovernedNpm(root) {
+  const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  manifest.devDependencies.npm = governedNpm.version
+  writeFileSync(join(root, 'package.json'), `${JSON.stringify(manifest)}\n`)
+  const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'))
+  lock.packages[''].devDependencies.npm = governedNpm.version
+  lock.packages['node_modules/npm'] = { ...governedNpm, dev: true, bin: { npm: 'bin/npm-cli.js' } }
+  writeFileSync(join(root, 'package-lock.json'), `${JSON.stringify(lock)}\n`)
+}
+test('BL-582: a package-lock for a tree that declares another certified npm is produced by that npm (control arm: the governed npm is red)', async () => {
+  const { workspace, trusted, candidate } = fixture()
+  pinGovernedNpm(trusted)
+  const lockOnly = (prefix) => ['install', '--prefix', prefix, '--package-lock-only', '--ignore-scripts', '--legacy-peer-deps', '--no-audit', '--no-fund']
+  const environment = { PATH: process.env.PATH, RUNNER_TEMP: workspace }
+  const asked = []
+  const runtimeFactory = async ({ npmVersion }) => { asked.push(npmVersion); return verifiedRuntime(trusted, { npmVersion }) }
+  const runner = () => ({ status: 0 })
+
+  await assert.rejects(
+    runVerifiedNpm({ root: trusted, environment, args: lockOnly(candidate), runtimeFactory, runner }),
+    /package-lock-only install produced a stale or substituted npm security overlay contract/,
+    'control arm: the governed npm cannot produce the lock of a tree that declares the consumer contract',
+  )
+  const result = await runVerifiedNpm({ root: trusted, environment, args: lockOnly(candidate), runtimeFactory, runner, npmVersion: exactNpm.version })
+  assert.equal(result.status, 'passed')
+  assert.equal(result.npm, exactNpm.version)
+  assert.deepEqual(asked, [null, exactNpm.version])
+  const contract = resolveExactNpmRuntimeContract(trusted, { npmVersion: exactNpm.version })
+  assert.deepEqual([contract.version, contract.resolved, contract.integrity], [exactNpm.version, exactNpm.resolved, exactNpm.integrity])
+  assert.deepEqual([contract.securityOverlay.npmVersion, contract.securityOverlay.replacedVersion, contract.securityOverlay.secondaryReplacedVersion], ['11.19.0', '5.0.7', '7.5.19'])
+
+  await assert.rejects(
+    runVerifiedNpm({ root: trusted, environment, args: lockOnly(trusted), runtimeFactory, runner, npmVersion: exactNpm.version }),
+    /package-lock-only install produced a stale or substituted npm security overlay contract/,
+    'a tree that declares a different npm than the one asked for stays red',
+  )
+  asked.length = 0
+  await assert.rejects(
+    runVerifiedNpm({ root: trusted, environment, args: ['ci', '--prefix', candidate, '--ignore-scripts'], runtimeFactory, runner, npmVersion: exactNpm.version }),
+    /only accepted for install --package-lock-only/,
+  )
+  await assert.rejects(
+    runVerifiedNpm({ root: trusted, environment, args: lockOnly(candidate), runtimeFactory, runner, npmVersion: '12.2.3' }),
+    /npm 12\.2\.3 is not a certified runtime with a committed artifact digest/,
+  )
+  assert.deepEqual(asked, [], 'rejected before any runtime is acquired')
 })
 
 test('verified npm package-lock-only install rejects generated security-overlay lock drift', async () => {

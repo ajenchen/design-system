@@ -6,19 +6,26 @@
 // add-column-meta(2026-12-04 BL-168 (2)):在「某個參數是某個字面值」的元件(例:rowHeight="hug" 的 DataTable)的欄定義裡,
 // 某幾種 meta.type 的欄補上一個 meta 鍵(例:wrap: true)。欄定義追得到才改(同檔、字面陣列 / 物件、useMemo、陣列展開);
 // 追不到的(別的檔、參數、動態組出來的、同一份欄也給不符合條件的表用)逐筆列成「要人工處理」,不改、不擋同檔的其他改寫。
+// 外部套件換大版(2026-12-15 BL-543 ③;同日第三波起只認帳本宣告):範圍裡條目的 externalMajors 宣告的套件(例 @tanstack/react-table、react-day-picker),
+// 掃描範圍內與上層資料夾的 package.json 直接相依它、大版跟已裝 DS 宣告的不同 → 範圍改成 DS 宣告的;
+// 對它做的 declare module、沒約束的型別參數傳給新版有約束的位置 → 逐筆列成要手改(見 externalSwaps 那一段)。
+// 解析不了的程式檔(2026-12-15 第三波):全文沒有 DS 套件名、範圍裡規則提到的外部套件名,也沒有 token / class 要改 → 沒有任何規則碰得到,
+// 略過不擋、列在報告「解析不了、略過」;其餘照擋(syntax-error,整檔不動)。
 // 讀不到帳本或版本 = 儀器失效,不當成「沒有要改的」。
 //
-// 改寫一律走 TypeScript AST(JSX 屬性、import 綁定)與整個名字邊界的比對(CSS 變數、class);
+// 改寫一律走 TypeScript AST(JSX 屬性、import 綁定;改 import 只動被拿掉 / 加上的名字,換行照原樣)與整個名字邊界的比對(CSS 變數、class);
 // 每一處改寫都記成 proposal(檔案 before/after 雜湊 + 編輯清單 + digest),套用走 shared/safe-filesystem 的原子交易。
 //
-// 重跑防線:(1) 掃描範圍有未 commit 的檔就拒跑;(2) 起點版本只讀 git HEAD 的宣告;(3) 套用成功後在 .git/ 底下留戳記
-// (from → to、範圍、改過的檔),同一組 from → to 在重疊範圍再跑就拒跑。三道都 --force 才放行。
-// 已知限制:--root 不是 git repo 的最上層 / 不是 git repo 時拿不到 .git,第 (3) 道不存在,報告寫明「不要再跑第二次」。
+// 重跑防線:(1) 掃描範圍有未 commit 的檔就拒跑;(2) 沒給 --from 時起點版本只讀 git HEAD 的宣告(不往 main / origin 找);
+// (3) 套用成功後在 .git/ 底下留戳記(from → to、範圍、改過的檔),同一組 from → to 在重疊範圍再跑就拒跑 —— 「已經套過」只認這一道
+// (2026-12-15 BL-543 ①:HEAD 已宣告新版不代表套過,升級交易先 commit 版號再跑 --from)。(1)(3) 都 --force 才放行。
+// 已知限制:--root 不是 git repo 的最上層 / 不是 git repo 時拿不到 .git,第 (3) 道不存在,報告寫明「不要再跑第二次」;
+// 戳記只在跑過的那一份 clone 的 .git 裡,別的 clone(同事跑完、commit 後 pull 下來)再明給舊的 --from 跑,擋不住。
 // 任何一條規則丟錯 → 只把那個檔擋下(codemod-internal-error,整檔不改),其他檔與報告照常。
 
 import { execFileSync } from 'node:child_process'
 import { lstatSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
-import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import {
@@ -34,9 +41,10 @@ import {
 } from '../shared/safe-filesystem.mjs'
 import { compareVersions, entriesBetween, LEDGER_PACKAGE_PATH, ledgerShapeProblems, parseSpecRef, parseVersion } from '../changes/ledger.mjs'
 
-export const CODEMOD_TOOL_VERSION = '2.0.0'
+export const CODEMOD_TOOL_VERSION = '2.2.0'
 export const DS_PACKAGE_NAME = '@qijenchen/design-system'
 const PROPOSAL_KIND = 'qijenchen-design-system-upgrade-proposal'
+const PROPOSAL_SCHEMA_VERSION = 3
 const PACKAGE_ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const SCRIPT_EXTENSIONS = new Set(['.js', '.jsx', '.ts', '.tsx', '.mjs', '.mts', '.cjs', '.cts'])
 const SOURCE_EXTENSIONS = new Set([...SCRIPT_EXTENSIONS, '.css'])
@@ -100,9 +108,10 @@ export function committedVersion({ repoRoot, readGit = defaultReadGit }) {
 }
 
 /**
- * 升版的起點:--from 有給就用;沒給就讀消費端 HEAD 的 package.json 宣告的 DS 版本(升版流程是先 sync-all 改版號、還沒 commit,
- * 所以 HEAD 還是舊版)。HEAD 已經宣告已裝版 = 這次升版已經 commit 過,沒有要改的(回傳已裝版,選不到任何節)——
- * 不再往 main / origin/main 找舊版,否則 commit 之後重跑會把同一批改名再套一次(xs→sm 之後又 sm→md)。
+ * 升版的起點:--from 有給就用;沒給就讀消費端 HEAD 的 package.json 宣告的 DS 版本(sync-all 改了版號、還沒 commit 時 HEAD 還是舊版)。
+ * HEAD 已經宣告已裝版 = 讀不出起點(版號已 commit:可能是這次升版已 commit 過,也可能是升級交易先 commit 版號、改寫還沒跑),
+ * 回傳已裝版(選不到任何節),報告寫明「版號先 commit 的請明給 --from」(upgradeConsumer)——
+ * 不往 main / origin/main 找舊版,否則 commit 之後重跑會把同一批改名再套一次(xs→sm 之後又 sm→md)。
  * 讀不到 HEAD 的宣告 = 儀器失效(請明給 --from),不猜。
  */
 export function resolveFromVersion({ repoRoot, from = null, installed, readGit = defaultReadGit }) {
@@ -166,8 +175,10 @@ export function recordUpgradeStamp({ repoRoot, readGit = defaultReadGit, run }) 
 
 /**
  * 改寫前的安全檢查(Next.js codemod 同樣做法:工作區不乾淨就拒跑):掃描範圍內有未 commit 的檔 → 擋(同一批改名重套會連鎖);
- * --from 明給、但 HEAD 已宣告已裝版 → 擋(這次升版已經 commit 過);.git 裡的戳記記著同一組 from → to 已在重疊的範圍跑過 → 擋
- * (src 先 commit、版號還沒 commit 時,git 狀態看不出來)。force 才放行。不是 git repo = 證明不了乾淨 → 擋。
+ * .git 裡的戳記記著同一組 from → to 已在重疊的範圍跑過 → 擋(src 先 commit、版號還沒 commit 時,git 狀態看不出來)。force 才放行。
+ * 不是 git repo = 證明不了乾淨 → 擋。
+ * 「這一組 from → to 已經套過」只認戳記(2026-12-15 BL-543 ①):HEAD 宣告的 DS 版本只說明版號 commit 了沒,不說明改寫套過沒 ——
+ * 升級交易先 commit 版號、再跑 `upgrade --from <舊版>` 時 HEAD 已宣告新版、改寫一次都還沒套,不能擋(M37)。
  */
 export function upgradePreflight({ repoRoot, sourceRoots, from, installed, readGit = defaultReadGit, force = false }) {
   if (force) return
@@ -176,10 +187,6 @@ export function upgradePreflight({ repoRoot, sourceRoots, from, installed, readG
   const dirty = status.split('\n').filter(Boolean).map((line) => line.slice(3).replace(/^.* -> /, '').replace(/^"|"$/g, ''))
     .filter((path) => !UPGRADE_DIRTY_EXEMPT.has(path.split('/').pop()))
   if (dirty.length) fail(`uncommitted changes in the source roots (${dirty.slice(0, 5).join(', ')}${dirty.length > 5 ? ', …' : ''}) — commit or stash them first so a re-run cannot apply the same renames twice, or pass --force`)
-  if (from) {
-    const committed = committedVersion({ repoRoot, readGit })
-    if (committed && compareVersions(committed, installed) >= 0) fail(`HEAD already declares ${DS_PACKAGE_NAME}@${committed}; --from ${from} would re-apply renames that are already committed — pass --force to do it anyway`)
-  }
   const fromVersion = resolveFromVersion({ repoRoot, from, installed, readGit })
   if (fromVersion === installed) return
   const stampPath = upgradeStampPath({ repoRoot, readGit })
@@ -292,6 +299,11 @@ function nameRegex(names) {
 }
 
 // ── 掃檔 ─────────────────────────────────────────────────────────────────────────
+// 消費端的 package.json(BL-543 ③):掃描範圍裡的每一份,加上範圍上層各資料夾的(`--source apps/tasks/src` → apps/tasks/package.json 與根目錄的)。
+// 跟原始碼一起進 inventory(規劃後被動過照樣擋),只有外部套件換大版時才可能改它的相依範圍。
+const MANIFEST_FILE = 'package.json'
+const isManifest = (path) => path.split('/').pop() === MANIFEST_FILE
+
 function scanSourceFiles(root, sourceRoots) {
   const found = []
   const visit = (relativePath) => {
@@ -306,13 +318,22 @@ function scanSourceFiles(root, sourceRoots) {
         continue
       }
       if (!entry.isFile()) fail(`source traversal found an unsupported filesystem entry:${child}`)
-      if (SOURCE_EXTENSIONS.has(extname(entry.name).toLowerCase())) found.push(child)
+      if (entry.name === MANIFEST_FILE || SOURCE_EXTENSIONS.has(extname(entry.name).toLowerCase())) found.push(child)
+    }
+  }
+  for (const sourceRoot of sourceRoots) {
+    const segments = sourceRoot === '.' ? [] : sourceRoot.split('/')
+    for (let depth = 0; depth < segments.length; depth += 1) {
+      const candidate = [...segments.slice(0, depth), MANIFEST_FILE].join('/')
+      let info = null
+      try { info = lstatSync(resolve(root, candidate)) } catch { /* 沒有這一份 */ }
+      if (info?.isFile()) found.push(candidate)
     }
   }
   for (const sourceRoot of sourceRoots) {
     const read = readStableFileOrDirectory(root, sourceRoot)
     if (read === 'directory') visit(sourceRoot)
-    else if (SOURCE_EXTENSIONS.has(extname(sourceRoot).toLowerCase())) found.push(sourceRoot)
+    else if (isManifest(sourceRoot) || SOURCE_EXTENSIONS.has(extname(sourceRoot).toLowerCase())) found.push(sourceRoot)
     else fail(`source root file has an unsupported extension:${sourceRoot}`)
   }
   return [...new Set(found)].sort(compareUtf8Bytes)
@@ -597,6 +618,72 @@ function columnMetaEdits({ sourceFile, rule, componentOf, literalOf, addEdit, ad
  * import 的增刪最後一次寫(同一行 import 被幾條規則動到時不會互相重疊);本檔已有同名的別的東西 = 歧義,擋下整個檔。
  * 不是字面物件的參數值(變數、函式回傳)與物件展開:逐筆列成「要人工確認」,不改。
  */
+/** node 後面(跳過空白與註解)的那個逗號位置;不是逗號回 -1 */
+function commaAfter(sourceFile, node) {
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, sourceFile.languageVariant, sourceFile.text)
+  scanner.setTextPos(node.getEnd())
+  return scanner.scan() === ts.SyntaxKind.CommaToken ? (scanner.getTokenStart?.() ?? scanner.getTokenPos()) : -1
+}
+/** element 的前導空白 / 註解裡第一個換行的位置(前一行行尾的註解留給前一個名字);沒有換行 = 前導空白的起點 */
+function lineAwareStart(sourceFile, element) {
+  const full = element.getFullStart()
+  const newline = sourceFile.text.slice(full, element.getStart(sourceFile)).indexOf('\n')
+  return newline === -1 ? full : full + newline
+}
+
+/**
+ * 具名 import `{ … }` 拿掉 gone 裡的名字(不是全部):只刪那幾個名字連同它的逗號與那一行,其餘名字、換行、縮排、註解、
+ * 結尾逗號照原樣(BL-543 ②:改寫前會把多行的清單整段重寫成一行)。回 [[start, end], …](不重疊、都非空)。
+ */
+function namedBindingRemovals(sourceFile, bindings, gone) {
+  const elements = bindings.elements
+  const ranges = []
+  for (let i = 0; i < elements.length;) {
+    if (!gone.has(elements[i])) { i += 1; continue }
+    let j = i
+    while (j + 1 < elements.length && gone.has(elements[j + 1])) j += 1
+    if (j + 1 < elements.length) ranges.push([lineAwareStart(sourceFile, elements[i]), lineAwareStart(sourceFile, elements[j + 1])])
+    else if (elements.hasTrailingComma) ranges.push([lineAwareStart(sourceFile, elements[i]), commaAfter(sourceFile, elements[j]) + 1])
+    else {
+      // 拿掉的是最後幾個、沒有結尾逗號:前一個名字的逗號一起拿掉(兩段相鄰就併成一段)
+      const comma = commaAfter(sourceFile, elements[i - 1])
+      const start = lineAwareStart(sourceFile, elements[i])
+      if (comma + 1 === start) ranges.push([comma, elements[j].getEnd()])
+      else ranges.push([comma, comma + 1], [start, elements[j].getEnd()])
+    }
+    i = j + 1
+  }
+  return ranges
+}
+
+/**
+ * 具名 import `{ … }` 最後面加上 added:原本一行 → 接在同一行(`{ A, B }` → `{ A, B, C }`);原本多行 → 一個名字一行、照最後一個名字的縮排,
+ * 結尾逗號有就留(BL-543 ②)。回 [start, end, text](從最後一個名字的結尾到 `}`,不碰前面的名字 —— 它們可能另有改名的編輯)。
+ */
+function namedBindingAddition(sourceFile, bindings, added) {
+  const source = sourceFile.text
+  const elements = bindings.elements
+  if (!elements.length) return [bindings.getStart(sourceFile), bindings.getEnd(), `{ ${added.join(', ')} }`]
+  const last = elements[elements.length - 1]
+  const tail = source.slice(last.getEnd(), bindings.getEnd())
+  const inline = [last.getEnd(), bindings.getEnd(), `, ${added.join(', ')}${tail}`]
+  if (!source.slice(bindings.getStart(sourceFile), bindings.getEnd()).includes('\n')) return inline
+  const indentOf = (element) => {
+    const lineStart = source.lastIndexOf('\n', element.getStart(sourceFile) - 1) + 1
+    const prefix = source.slice(lineStart, element.getStart(sourceFile))
+    return /^[ \t]*$/.test(prefix) ? prefix : null
+  }
+  const indent = [last, ...elements].map(indentOf).find((x) => x !== null)
+  if (indent === undefined) return inline
+  const comma = elements.hasTrailingComma ? commaAfter(sourceFile, last) : -1
+  const afterLast = comma === -1 ? last.getEnd() : comma + 1
+  const rest = source.slice(afterLast, bindings.getEnd())
+  const newline = rest.indexOf('\n')
+  if (newline === -1) return inline
+  const text = `${source.slice(last.getEnd(), afterLast) || ','}${rest.slice(0, newline)}${added.map((a) => `\n${indent}${a}`).join(',')}${comma === -1 ? '' : ','}${rest.slice(newline)}`
+  return [last.getEnd(), bindings.getEnd(), text]
+}
+
 function externalPackageEdits({ sourceFile, source, absolute, rules, componentOf, addEdit, addBlocker, addSite }) {
   if (!rules.imports.length && !rules.typeArguments.length && !rules.optionKeys.length) return
   const importDecls = sourceFile.statements.filter((st) => ts.isImportDeclaration(st) && ts.isStringLiteral(st.moduleSpecifier))
@@ -733,13 +820,13 @@ function externalPackageEdits({ sourceFile, source, absolute, rules, componentOf
     }
   }
 
-  // import 的增刪:每一行 import 只寫一次
+  // import 的增刪:每一行 import 只寫一次;只動被拿掉 / 加上的名字,其餘照原樣(原本多行就一個名字一行、照原縮排,原本一行就一行;BL-543 ②)
   const tag = [...tags].sort().join('|') || 'import'
   const fullRemoval = new Map() // decl → edit 範圍(整行拿掉)
   for (const [decl, gone] of removals) {
     const bindings = decl.importClause.namedBindings
     const kept = bindings.elements.filter((e) => !gone.has(e))
-    if (kept.length) addEdit(bindings.getStart(sourceFile), bindings.getEnd(), `{ ${kept.map((e) => e.getText(sourceFile)).join(', ')} }`, tag)
+    if (kept.length) for (const [start, end] of namedBindingRemovals(sourceFile, bindings, gone)) addEdit(start, end, '', tag)
     else if (decl.importClause.name) addEdit(decl.importClause.name.getEnd(), bindings.getEnd(), '', tag)
     else {
       let end = decl.getEnd()
@@ -755,7 +842,8 @@ function externalPackageEdits({ sourceFile, source, absolute, rules, componentOf
     if (dsRoot) {
       const bindings = dsRoot.importClause.namedBindings
       const added = additions.map((a) => `${a.typeOnly ? 'type ' : ''}${a.name}${a.alias ? ` as ${a.alias}` : ''}`)
-      addEdit(bindings.getStart(sourceFile), bindings.getEnd(), `{ ${[...bindings.elements.map((e) => e.getText(sourceFile)), ...added].join(', ')} }`, tag)
+      const [start, end, text] = namedBindingAddition(sourceFile, bindings, added)
+      addEdit(start, end, text, tag)
     } else {
       const anchor = importDecls.at(-1) ?? null
       const quote = anchor ? source[anchor.moduleSpecifier.getStart(sourceFile)] : "'"
@@ -779,12 +867,178 @@ function externalPackageEdits({ sourceFile, source, absolute, rules, componentOf
   }
 }
 
-function analyzeFile({ root, path, read, rules, watch }) {
+// ── 外部套件換大版:消費端自己的相依範圍、宣告合併、型別參數約束(BL-543 ③)──────────────────────────
+// DS 換掉底下的外部套件的大版(TanStack Table 8 → 9、react-day-picker 9 → 10)時,消費端自己 package.json 直接相依同一個套件的舊大版
+// → 兩份大版並存、型別對不上;對它做的 declare module 宣告合併型別參數要跟新版一樣;自己的泛型把沒約束的型別參數傳給新版有約束的型別 → TS2344。
+// 「DS 換了大版的外部套件」只認範圍裡條目(套完勘誤)的 externalMajors(2026-12-15 第三波):換大版不一定帶機械修法(react-day-picker 10 只有規則條目),
+// 帶外部套件修法(replace-import 等)也不代表換了大版 —— 不從 fix.module 推測。每個套件掛在範圍裡第一條宣告它的條目下(帳本順序),
+// 報告在那一條底下列出做法與規格。DS 鎖的範圍讀已裝 DS 自己的 package.json(不寫在帳本,免得兩處漂移)。
+const DEPENDENCY_SECTIONS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']
+
+function externalSwaps(selected, packageRoot) {
+  const swaps = new Map() // module → { module, id, range }
+  for (const { entry } of selected) {
+    for (const module of entry.externalMajors ?? []) if (!swaps.has(module)) swaps.set(module, { module, id: entry.id, range: null })
+  }
+  if (!swaps.size) return swaps
+  let manifest = null
+  try { manifest = JSON.parse(readFileSync(join(packageRoot, MANIFEST_FILE), 'utf8')) } catch { /* 讀不到 = 範圍未知:每一處逐筆列成要人工確認 */ }
+  for (const swap of swaps.values()) {
+    const range = ['dependencies', 'peerDependencies', 'optionalDependencies'].map((section) => manifest?.[section]?.[swap.module]).find((v) => typeof v === 'string')
+    swap.range = range ?? null
+  }
+  return swaps
+}
+
+/** 範圍屬於哪一個大版(1 以上 = 主版號;0.x = 0.次版號);看不出來(`*`、`||`、`>=`、workspace:、npm: 別名…)回 null */
+function dependencyRangeLine(range) {
+  const m = /^\s*(?:\^|~|=|v)?(\d+)(?:\.(\d+|[xX*]))?(?:\.(\d+|[xX*]))?(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?\s*$/.exec(String(range))
+  if (!m) return null
+  if (m[1] !== '0') return m[1]
+  return m[2] && /^\d+$/.test(m[2]) ? `0.${m[2]}` : null
+}
+
+/** 一份 package.json:直接相依(四種 section)DS 換掉的外部套件、而且不在 DS 鎖的同一個大版 → 範圍改成 DS 鎖的;看不出來的逐筆列出 */
+function manifestEdits({ path, source, swaps, addEdit, addBlocker, addSite }) {
+  const json = ts.parseJsonText(path, source)
+  const ids = [...swaps.values()].map((s) => s.id).join('+')
+  if (json.parseDiagnostics?.length) { addBlocker(json.parseDiagnostics[0].start ?? 0, `dependency:${ids}`, `${path} is not valid JSON; check its ${[...swaps.keys()].join(' / ')} range manually`); return }
+  const object = json.statements[0]?.expression
+  if (!object || !ts.isObjectLiteralExpression(object)) return
+  for (const section of DEPENDENCY_SECTIONS) {
+    const property = findProperty(object, section)
+    const deps = property ? unwrapExpression(property.initializer) : null
+    if (!deps || !ts.isObjectLiteralExpression(deps)) continue
+    for (const swap of swaps.values()) {
+      const dependency = findProperty(deps, swap.module)
+      if (!dependency) continue
+      const value = dependency.initializer
+      const at = dependency.getStart(json)
+      if (!ts.isStringLiteral(value)) { addSite(at, swap.id, `${section} 的 ${swap.module} 不是字串,要確認是不是 DS 鎖的 ${swap.range ?? '新大版'}`); continue }
+      if (!swap.range) { addSite(at, swap.id, `${section} 的 ${swap.module} 是「${value.text}」;已裝的 DS 沒宣告 ${swap.module} 的版本,照下面的做法手改到同一個大版`); continue }
+      const want = dependencyRangeLine(swap.range)
+      const have = dependencyRangeLine(value.text)
+      if (want === null || have === null) { addSite(at, swap.id, `${section} 的 ${swap.module} 是「${value.text}」,看不出跟 DS 鎖的 ${swap.range} 是不是同一個大版,要確認`); continue }
+      if (want !== have) addEdit(value.getStart(json), value.getEnd(), JSON.stringify(swap.range), `dependency:${swap.id}`)
+    }
+  }
+}
+
+/** 型別參考裡的識別字 name 是哪一層宣告的型別參數(由內往外找;不是型別參數回 null) */
+function typeParameterInScope(node, name) {
+  for (let n = node.parent; n; n = n.parent) {
+    const found = n.typeParameters?.find?.((tp) => tp.name.text === name)
+    if (found) return found
+  }
+  return null
+}
+
+/**
+ * 已裝的套件裡,module 的出口 names 各自的型別參數約束(依位置;沒約束 / unknown / any = null)。
+ * 從消費端那個檔所在的資料夾解析(跟它自己的 import 同一條 node_modules 路徑),只讀宣告、不做型別檢查(noLib)。
+ * 解析不到(沒裝、不是型別)= null —— 呼叫端列成「要確認」,不當成沒有約束。
+ */
+function typeParameterConstraints(cache, directory, module, names) {
+  const key = (name) => `${directory}\0${module}\0${name}`
+  const missing = names.filter((name) => !cache.has(key(name)))
+  if (missing.length) {
+    const probe = join(directory, '__qijenchen_ds_codemod_probe__.ts')
+    const options = {
+      moduleResolution: ts.ModuleResolutionKind.Bundler, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ESNext, jsx: ts.JsxEmit.ReactJSX,
+      noLib: true, types: [], skipLibCheck: true, noEmit: true,
+    }
+    const host = ts.createCompilerHost(options, true)
+    const probeFile = ts.createSourceFile(probe, `import type { ${missing.join(', ')} } from ${JSON.stringify(module)}\n`, ts.ScriptTarget.Latest, true)
+    const getSourceFile = host.getSourceFile.bind(host)
+    const fileExists = host.fileExists.bind(host)
+    host.getSourceFile = (name, ...rest) => (resolve(name) === probe ? probeFile : getSourceFile(name, ...rest))
+    host.fileExists = (name) => resolve(name) === probe || fileExists(name)
+    const checker = ts.createProgram({ rootNames: [probe], options, host }).getTypeChecker()
+    for (const specifier of probeFile.statements[0].importClause.namedBindings.elements) {
+      let constraints = null
+      try {
+        const symbol = checker.getSymbolAtLocation(specifier.name)
+        const target = symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
+        const declaration = target?.declarations?.find((d) => d.typeParameters?.length) ?? target?.declarations?.[0]
+        if (declaration) {
+          constraints = (declaration.typeParameters ?? []).map((tp) => {
+            const text = tp.constraint?.getText()
+            return text && !['unknown', 'any'].includes(text.trim()) ? { declaration: tp.getText(), constraint: text } : null
+          })
+        }
+      } catch { constraints = null }
+      cache.set(key(specifier.name.text), constraints)
+    }
+  }
+  return new Map(names.map((name) => [name, cache.get(key(name))]))
+}
+
+/** 一個程式檔:對換掉的外部套件做的 declare module、沒約束的型別參數傳給 DS / 換掉的套件有約束的型別參數位置 → 逐筆列成要手改 */
+function externalSwapSites({ sourceFile, absolute, swaps, constraintCache, addSite }) {
+  const fallback = swaps.values().next().value
+  const bindings = new Map() // 本檔名字 → { module, name }
+  const namespaces = new Map() // namespace 名字 → module
+  for (const statement of sourceFile.statements) {
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue
+    const module = statement.moduleSpecifier.text
+    if (!dsModule(module) && !swaps.has(module)) continue
+    const named = statement.importClause?.namedBindings
+    if (named && ts.isNamespaceImport(named)) namespaces.set(named.name.text, module)
+    if (named && ts.isNamedImports(named)) for (const e of named.elements) bindings.set(e.name.text, { module, name: (e.propertyName ?? e.name).text })
+  }
+  const candidates = []
+  const visit = (node) => {
+    if (ts.isModuleDeclaration(node) && ts.isStringLiteral(node.name) && swaps.has(node.name.text)) {
+      const swap = swaps.get(node.name.text)
+      addSite(node.getStart(sourceFile), swap.id, `declare module '${swap.module}' 的宣告合併:${swap.module} 換成 DS 鎖的 ${swap.range ?? '新大版'} 之後,合併進來的 interface 的型別參數要跟新版原宣告逐字相同(不同是 TS2428),照下面的做法改`)
+    }
+    if (ts.isTypeReferenceNode(node) && node.typeArguments?.length) {
+      const name = node.typeName
+      const target = ts.isIdentifier(name) ? bindings.get(name.text)
+        : ts.isQualifiedName(name) && ts.isIdentifier(name.left) && namespaces.has(name.left.text) ? { module: namespaces.get(name.left.text), name: name.right.text } : null
+      if (target) {
+        node.typeArguments.forEach((argument, index) => {
+          if (!ts.isTypeReferenceNode(argument) || !ts.isIdentifier(argument.typeName) || argument.typeArguments) return
+          const parameter = typeParameterInScope(argument, argument.typeName.text)
+          if (parameter && !parameter.constraint) candidates.push({ node, argument, index, target, parameter: parameter.name.text })
+        })
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sourceFile)
+  if (!candidates.length) return
+  const directory = dirname(absolute)
+  const declared = new Map()
+  for (const module of new Set(candidates.map((c) => c.target.module))) {
+    declared.set(module, typeParameterConstraints(constraintCache, directory, module, [...new Set(candidates.filter((c) => c.target.module === module).map((c) => c.target.name))]))
+  }
+  for (const c of candidates) {
+    const swap = swaps.get(c.target.module) ?? fallback
+    const label = `${c.node.typeName.getText(sourceFile)}<…>`
+    const constraints = declared.get(c.target.module).get(c.target.name)
+    if (!constraints) { addSite(c.argument.getStart(sourceFile), swap.id, `型別參數 ${c.parameter} 沒有約束、傳給 ${label};查不到 ${c.target.name} 在 ${c.target.module} 的型別宣告(沒裝或解析不到),要確認新版有沒有約束它`); continue }
+    const constraint = constraints[c.index]
+    if (!constraint) continue
+    addSite(c.argument.getStart(sourceFile), swap.id, `型別參數 ${c.parameter} 沒有約束、傳給 ${label} 的第 ${c.index + 1} 個型別參數,新版宣告是 \`${constraint.declaration}\`(不符是 TS2344):${c.parameter} 要加上相容的約束(例 \`${c.parameter} extends ${constraint.constraint}\` 或更窄的列型別),照下面的做法改`)
+  }
+}
+
+/**
+ * 範圍裡的規則碰得到的模組名(2026-12-15 第三波,解析不了的檔要不要擋):DS 自己(含子路徑)、條目宣告換了大版的外部套件、外部套件修法(replace-import / add-type-argument /
+ * remove-option-keys)指的模組。程式檔裡的 AST 規則全部從「從這些模組 import / declare module 這些模組」出發,全文沒有任何一個名字的檔
+ * 沒有 AST 規則碰得到。
+ */
+function ruleModuleNames(rules, swaps) {
+  return new Set([DS_PACKAGE_NAME, ...swaps.keys(), ...[...rules.imports, ...rules.typeArguments, ...rules.optionKeys].map((r) => r.module).filter(Boolean)])
+}
+
+function analyzeFile({ root, path, read, rules, watch, swaps = new Map(), constraintCache = new Map(), ruleModules = ruleModuleNames(rules, swaps) }) {
   let source
   try {
     source = fatalUtf8.decode(read.bytes)
   } catch (error) {
-    return { edits: [], blockers: [{ path, line: 1, column: 1, rule: 'utf8-source-required', message: error.message }], sites: [] }
+    return { edits: [], blockers: [{ path, line: 1, column: 1, rule: 'utf8-source-required', message: error.message }], sites: [], skipped: [] }
   }
   const edits = []
   const blockers = []
@@ -800,26 +1054,37 @@ function analyzeFile({ root, path, read, rules, watch }) {
     try { run() } catch (error) { addBlocker(position, 'codemod-internal-error', `${label} 判斷時出錯(${error?.message ?? error}),這個檔沒改;請照帳本手動處理並回報 DS`) }
   }
 
-  // CSS 變數與 class:整個名字邊界比對(CSS 檔與程式檔都適用;名字裡有連字號,不會是識別字)
-  const tokenRe = nameRegex(rules.tokens.keys())
-  const classRe = nameRegex(rules.classes.keys())
-  for (const [re, map, kind] of [[tokenRe, rules.tokens, 'token'], [classRe, rules.classes, 'class']]) {
-    if (!re) continue
-    for (const m of source.matchAll(re)) {
-      const rule = map.get(m[0])
-      addEdit(m.index, m.index + m[0].length, rule.to, `${kind}:${rule.ids.join('+')}`)
+  // package.json 只看外部套件換大版的相依範圍(BL-543 ③),不做名字比對
+  if (isManifest(path)) {
+    if (swaps.size) guarded(0, '外部套件的相依範圍', () => manifestEdits({ path, source, swaps, addEdit, addBlocker, addSite }))
+  } else {
+    // CSS 變數與 class:整個名字邊界比對(CSS 檔與程式檔都適用;名字裡有連字號,不會是識別字)
+    const tokenRe = nameRegex(rules.tokens.keys())
+    const classRe = nameRegex(rules.classes.keys())
+    for (const [re, map, kind] of [[tokenRe, rules.tokens, 'token'], [classRe, rules.classes, 'class']]) {
+      if (!re) continue
+      for (const m of source.matchAll(re)) {
+        const rule = map.get(m[0])
+        addEdit(m.index, m.index + m[0].length, rule.to, `${kind}:${rule.ids.join('+')}`)
+      }
     }
-  }
-  for (const { entry, pattern } of watch.text) {
-    for (const m of source.matchAll(pattern)) addSite(m.index, entry.id, m[0])
+    for (const { entry, pattern } of watch.text) {
+      for (const m of source.matchAll(pattern)) addSite(m.index, entry.id, m[0])
+    }
   }
 
   if (SCRIPT_EXTENSIONS.has(extname(path).toLowerCase())) {
     const absolute = resolve(root, path)
     const sourceFile = ts.createSourceFile(absolute, source, ts.ScriptTarget.Latest, true, scriptKind(path))
     if (sourceFile.parseDiagnostics.length) {
+      // 解析不了(TypeScript 認不得、node 跑得動的也有,例:換行後的 `{` 被當成箭頭函式的參數)
+      // 沒有 token / class 要改、沒有使用處要列、全文也沒有任何規則碰得到的模組名 → 沒有規則會改它,略過不擋、報告列出;其餘整檔擋下
+      if (!edits.length && !sites.length && ![...ruleModules].some((name) => source.includes(name))) {
+        const first = sourceFile.parseDiagnostics[0]
+        return { edits: [], blockers: [], sites: [], skipped: [{ path, ...lineColumn(source, first.start ?? 0), message: ts.flattenDiagnosticMessageText(first.messageText, ' ') }] }
+      }
       for (const diagnostic of sourceFile.parseDiagnostics) addBlocker(diagnostic.start ?? 0, 'syntax-error', ts.flattenDiagnosticMessageText(diagnostic.messageText, ' '))
-      return { edits: [], blockers, sites }
+      return { edits: [], blockers, sites, skipped: [] }
     }
     const directBindings = new Map() // local → imported
     const namespaces = new Set()
@@ -976,6 +1241,7 @@ function analyzeFile({ root, path, read, rules, watch }) {
       guarded(0, `規則 ${rule.ids.join('+')}`, () => columnMetaEdits({ sourceFile, rule, componentOf, literalOf, addEdit, addSite }))
     }
     guarded(0, '外部套件換版規則', () => externalPackageEdits({ sourceFile, source, absolute, rules, componentOf, addEdit, addBlocker, addSite }))
+    if (swaps.size) guarded(0, '外部套件換大版', () => externalSwapSites({ sourceFile, absolute, swaps, constraintCache, addSite }))
   }
 
   const unique =[...new Map(edits.map((edit) => [`${edit.start}:${edit.end}:${edit.to}`, edit])).values()]
@@ -1039,6 +1305,9 @@ export function planCodemod({ repoRoot = process.cwd(), sourceRoots = ['.'], fro
   const selected = entriesBetween(pkg.ledger, { from: fromVersion, to: pkg.version })
   const rules = buildRules(selected)
   const watch = watchList(selected.filter(({ entry }) => !entry.fix || entry.change === 'behavior' || entry.surface === 'default'))
+  const swaps = externalSwaps(selected, pkg.packageRoot)
+  const ruleModules = ruleModuleNames(rules, swaps)
+  const constraintCache = new Map()
   const roots = [...new Set(sourceRoots.map((item) => item === '.' ? '.' : portablePath(item, 'codemod source root', fail)))]
     .sort(compareUtf8Bytes)
   const paths = scanSourceFiles(root, roots)
@@ -1046,18 +1315,20 @@ export function planCodemod({ repoRoot = process.cwd(), sourceRoots = ['.'], fro
   const files = []
   const blockers = []
   const sites = []
+  const skipped = []
   for (const path of paths) {
     const read = readStableFile(root, path, `codemod source ${path}`, fail)
     inventory.push({ path, sha256: read.sha256, bytes: read.size, mode: read.mode })
     let result
     try {
-      result = analyzeFile({ root, path, read, rules, watch })
+      result = analyzeFile({ root, path, read, rules, watch, swaps, constraintCache, ruleModules })
     } catch (error) {
       // 最後一道:分析這個檔時任何沒接住的錯 → 這個檔擋下不改,其餘檔照常、照常出報告
       result = { edits: [], sites: [], blockers: [{ path, line: 1, column: 1, rule: 'codemod-internal-error', message: `分析這個檔時出錯(${error?.message ?? error}),這個檔沒改;請照帳本手動處理並回報 DS` }] }
     }
     blockers.push(...result.blockers)
     sites.push(...result.sites)
+    skipped.push(...(result.skipped ?? []))
     if (!result.edits.length) continue
     const source = fatalUtf8.decode(read.bytes)
     const output = applyTextEdits(source, result.edits, path)
@@ -1072,7 +1343,7 @@ export function planCodemod({ repoRoot = process.cwd(), sourceRoots = ['.'], fro
     fix: entry.fix ? entry.fix.op : null, do: entry.do, spec: entry.spec, corrected: entry.corrected ?? [],
   }))
   const proposal = {
-    schemaVersion: 2,
+    schemaVersion: PROPOSAL_SCHEMA_VERSION,
     kind: PROPOSAL_KIND,
     toolVersion: CODEMOD_TOOL_VERSION,
     typescriptVersion: ts.version,
@@ -1085,6 +1356,7 @@ export function planCodemod({ repoRoot = process.cwd(), sourceRoots = ['.'], fro
     files,
     blockers: blockers.sort(compareRows),
     sites: sites.sort(compareRows),
+    skipped: skipped.sort(compareRows),
     proposalDigest: '',
   }
   proposal.proposalDigest = codemodProposalDigest(proposal)
@@ -1093,14 +1365,14 @@ export function planCodemod({ repoRoot = process.cwd(), sourceRoots = ['.'], fro
 }
 
 export function validateCodemodProposal(proposal) {
-  exactKeys(proposal, ['schemaVersion', 'kind', 'toolVersion', 'typescriptVersion', 'from', 'to', 'ledgerSha256', 'sourceRoots', 'entries', 'inventory', 'files', 'blockers', 'sites', 'proposalDigest'], 'codemod proposal', fail)
-  if (proposal.schemaVersion !== 2 || proposal.kind !== PROPOSAL_KIND || proposal.toolVersion !== CODEMOD_TOOL_VERSION
+  exactKeys(proposal, ['schemaVersion', 'kind', 'toolVersion', 'typescriptVersion', 'from', 'to', 'ledgerSha256', 'sourceRoots', 'entries', 'inventory', 'files', 'blockers', 'sites', 'skipped', 'proposalDigest'], 'codemod proposal', fail)
+  if (proposal.schemaVersion !== PROPOSAL_SCHEMA_VERSION || proposal.kind !== PROPOSAL_KIND || proposal.toolVersion !== CODEMOD_TOOL_VERSION
     || proposal.typescriptVersion !== ts.version || !SHA256_PATTERN.test(proposal.ledgerSha256 ?? '') || !SHA256_PATTERN.test(proposal.proposalDigest)
     || proposal.proposalDigest !== codemodProposalDigest(proposal)) fail('codemod proposal identity or digest is invalid')
   if (!Array.isArray(proposal.sourceRoots) || !proposal.sourceRoots.length
     || stableStringify(proposal.sourceRoots) !== stableStringify([...new Set(proposal.sourceRoots)].sort(compareUtf8Bytes))) fail('codemod sourceRoots are not a sorted closed set')
   proposal.sourceRoots.forEach((path) => { if (path !== '.') portablePath(path, 'codemod sourceRoot', fail) })
-  for (const key of ['entries', 'inventory', 'files', 'blockers', 'sites']) if (!Array.isArray(proposal[key])) fail(`codemod proposal ${key} is missing`)
+  for (const key of ['entries', 'inventory', 'files', 'blockers', 'sites', 'skipped']) if (!Array.isArray(proposal[key])) fail(`codemod proposal ${key} is missing`)
   const inventoryPaths = []
   for (const row of proposal.inventory) {
     exactKeys(row, ['path', 'sha256', 'bytes', 'mode'], 'codemod inventory row', fail)
@@ -1138,6 +1410,12 @@ export function validateCodemodProposal(proposal) {
   }
   if (stableStringify(proposal.blockers) !== stableStringify([...proposal.blockers].sort(compareRows))) fail('codemod blockers are not canonically sorted')
   for (const site of proposal.sites) exactKeys(site, ['id', 'path', 'line', 'column', 'note'], 'codemod site', fail)
+  for (const row of proposal.skipped) {
+    exactKeys(row, ['path', 'line', 'column', 'message'], 'codemod skipped file', fail)
+    portablePath(row.path, 'codemod skipped path', fail)
+    if (!inventoryPaths.includes(row.path) || plannedPaths.includes(row.path) || proposal.blockers.some((b) => b.path === row.path)) fail(`codemod skipped file is also planned, blocked, or outside the inventory:${row.path}`)
+  }
+  if (stableStringify(proposal.skipped) !== stableStringify([...proposal.skipped].sort(compareRows))) fail('codemod skipped files are not canonically sorted')
   return true
 }
 
@@ -1262,6 +1540,13 @@ export function renderUpgradeReport(proposal, { applied = false } = {}) {
     '',
     ...(proposal.blockers.length ? proposal.blockers.map((b) => `- \`${b.path}:${b.line}\` ${b.rule}:${b.message}`) : ['(沒有)']),
     '',
+    // 解析不了、但沒有任何規則碰得到的檔 —— 沒改也沒擋,照實列出(解析不了的原因留給消費端自己判斷要不要處理)
+    ...(proposal.skipped.length ? [
+      `## 解析不了、略過(${proposal.skipped.length} 個檔;TypeScript 解析不了,全文也沒有任何規則碰得到的套件名或 token / class,沒動)`,
+      '',
+      ...proposal.skipped.map((r) => `- \`${r.path}:${r.line}\` ${r.message}`),
+      '',
+    ] : []),
     '## 要人工處理 / 確認的(逐條:做法、規格、使用處)',
     '',
   ]
@@ -1272,7 +1557,10 @@ export function renderUpgradeReport(proposal, { applied = false } = {}) {
     const sites = sitesById.get(e.id) ?? []
     lines.push(...(sites.length ? siteLines(sites) : ['- 這類只能人工查:照做法在程式裡找用到它的地方(型別檢查、lint:imports 與 governance:check 會指出一部分)']), '')
   }
-  lines.push('## 完成條件', '', '依序跑 typecheck、lint:imports、governance:check、build,全綠才算升版完成;behavior / 預設值條目逐條在 PR 說明寫「接受新行為」或「已調整」。', '')
+  const manifests = proposal.files.filter((f) => f.path.split('/').pop() === 'package.json').map((f) => `\`${f.path}\``)
+  lines.push('## 完成條件', '')
+  if (manifests.length) lines.push(`${manifests.join('、')} 的相依範圍改了:先跑 npm install 更新 lock 檔,再跑下面的檢查。`, '')
+  lines.push('依序跑 typecheck、lint:imports、governance:check、build,全綠才算升版完成;behavior / 預設值條目逐條在 PR 說明寫「接受新行為」或「已調整」。', '')
   return lines.join('\n')
 }
 
@@ -1290,6 +1578,8 @@ export function upgradeConsumer({ repoRoot = process.cwd(), sourceRoots = ['.'],
   }
   let report = renderUpgradeReport(proposal, { applied })
   if (applied && !stamped) report += '\n> 注意:--root 不是 git repo 的最上層,沒有留下重跑戳記 —— 這次升版不要再跑第二次(同一批改名會再套一次)。\n'
+  // 沒給 --from、HEAD 已宣告已裝版 = 讀不出起點(BL-543 ①):零改動不代表沒有要改的,寫明
+  if (!from && proposal.from === proposal.to) report += `\n> 注意:沒給 --from,git HEAD 已宣告 ${DS_PACKAGE_NAME}@${proposal.to},讀不出升版前的版本,所以這次沒有選到任何條目。版號是先 commit 的(升級交易),請明給 --from <升版前的版本> 再跑一次;這次升版的改寫已經套過、也 commit 了的,不用再跑。\n`
   return { proposal, applied, stamped, report }
 }
 

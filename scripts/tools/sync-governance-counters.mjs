@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#Meta-Pattern 預警 「Meta-Pattern 預警(31 active M-rules)」 sha:4f58dc361eda
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#2026-05-10 cluster cross-link 「31 M-rules(M1-M32 + M36 + M37,M16/M21/M27/M33/M34/M35 retired)分 6 cluster」 sha:ac8f5d6054ac
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#Meta-Pattern 預警 「Meta-Pattern 預警(31 active M-rules)」 sha:55c6ac488a1e
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#2026-05-10 cluster cross-link 「31 M-rules(M1-M32 + M36 + M37,M16/M21/M27/M33/M34/M35 retired)分 6 cluster」 sha:d8f7d9d96400
  * @implements-reviewed 2026-12-14: 兩段(Meta-Pattern 預警 / 2026-05-10 cluster cross-link)這版因 BL-494 甲把 12 句寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md、原處換成「機械面 → meta-patterns-enforcement.md」指向而變;M-rule 條數與 retired 清單沒變,計數判定不用改
  * @implements-reviewed 2026-12-14: 兩段(Meta-Pattern 預警 / 2026-05-10 cluster cross-link)這版因 M10「掃描不得截斷」加「rg 必加 `--no-ignore`(根 `.ignore` 略過的生成輸出也是讀者」而變(BL-495);M-rule 條數與 retired 清單沒變,計數判定不用改
+ * @implements-reviewed 2026-12-15: 兩段(Meta-Pattern 預警 / 2026-05-10 cluster cross-link)這版因 M10「掃描不得截斷」那一句把「rg 必加 `--no-ignore`」改成「rg 必加 `-uu`」(rg 預設也不讀 .claude / .agents / .codex 等隱藏目錄,盤讀者會漏;BL-535),只換旗標、要求沒變而變;M-rule 條數與 retired 清單沒變,計數判定不用改
  * @implements-reviewed 2026-12-08: 兩段(Meta-Pattern 預警 / 2026-05-10 cluster cross-link)這版因 M7 加「接手不取代」子規則、M10 / M32 / M37 各加一句而變;M-rule 條數與 retired 清單沒變,計數判定不用改
  * @implements-reviewed 2026-12-07: 兩段(Meta-Pattern 預警 / 2026-05-10 cluster cross-link)都因 M18 列的後綴清單補「Rich / Variant)」而變;M-rule 條數與 retired 清單沒變,計數不用改
  * sync-governance-counters.mjs — Dynamic counter source for governance metrics
@@ -35,7 +36,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { globSync } from 'node:fs'
 import { load as loadYaml } from 'js-yaml'
-import { resolveLiveCountFiles, scanCountDrift } from '../lib/governance-count-drift.mjs'
+import { resolveLiveCountFiles, scanCountDrift, SCOPE_LEFTOVER_ROOTS, scopeLeftoverScanned } from '../lib/governance-count-drift.mjs'
+import { runClosedGit } from '../lib/closed-tool-execution.mjs'
 
 const ROOT = process.cwd()
 const CHECK = process.argv.includes('--check')
@@ -164,15 +166,15 @@ for (const rel of mRuleTextFiles) {
 }
 
 // 2026-05-23:npm scope leftover detection(qijenchen SSOT — your-org 應 0 references)
-const scopeCheckRoots = ['packages', 'template', '.claude-plugin', '.github', 'scripts']
+// 掃描範圍的判定住 scripts/lib/governance-count-drift.mjs scopeLeftoverScanned(build graph 用同一個宣告輸入)。
 const scopeLeftovers = []
-for (const root of scopeCheckRoots) {
+const scopeScanned = new Set()
+for (const root of SCOPE_LEFTOVER_ROOTS) {
   if (!fs.existsSync(path.join(ROOT, root))) continue
   const files = globSync(`${root}/**/*.{json,md,ts,tsx,mjs,yml,yaml}`, { cwd: ROOT })
   for (const f of files) {
-    if (f.includes('node_modules/') || f.includes('storybook-static/') || f.includes('/dist/') || f.includes('governance/planning/') || f.includes('.claude/scratch/') || f.includes('.claude/tmp/')) continue
-    if (f === 'scripts/tools/sync-governance-counters.mjs') continue // self-skip drift detector references
-    if (f.includes('.claude/logs/')) continue // self-skip log output (contains drift report text)
+    if (!scopeLeftoverScanned(f)) continue
+    scopeScanned.add(f)
     const c = fs.readFileSync(path.join(ROOT, f), 'utf-8')
     // 2026-06-08 fix:原 regex 大小寫敏感 → 漏抓 scaffold 佔位 `Your-Org DS Owner`(大寫)。
     // 加 `i` flag,catch Your-Org / your-org / YOUR-ORG 全形,防 placeholder 殘留無聲漂移。
@@ -180,6 +182,14 @@ for (const root of scopeCheckRoots) {
       scopeLeftovers.push(f)
     }
   }
+}
+// git 列出、範圍內、這裡卻沒掃到的檔 ≠ 沒有殘留(M37;2026-12-15 規格核對必修):以前在治理重產的暫存工作區裡少放一個檔就
+// 靜默少掃一個。刪掉的檔請連同刪除一起暫存;工作區裡缺,代表 build graph 的 scope-leftover-scan 宣告漏了它。
+{
+  const listed = runClosedGit(['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...SCOPE_LEFTOVER_ROOTS], { cwd: ROOT, maxOutputBytes: 16 * 1024 * 1024, timeoutMs: 30_000 })
+  if (listed.error || listed.signal !== null || listed.status !== 0) throw new Error(`git ls-files failed (${listed.status ?? listed.signal ?? listed.error?.message})`)
+  const unscanned = String(listed.stdout).split('\0').filter(Boolean).filter((f) => scopeLeftoverScanned(f) && !scopeScanned.has(f)).sort()
+  if (unscanned.length) throw new Error(`your-org 殘留掃描:git 列出、在掃描範圍內的檔沒掃到(讀不到 ≠ 沒有殘留):\n  ${unscanned.join('\n  ')}`)
 }
 if (scopeLeftovers.length) {
   drifts.push(`@qijenchen scope drift — your-org leftover in ${scopeLeftovers.length} file(s):\n  ${scopeLeftovers.join('\n  ')}`)

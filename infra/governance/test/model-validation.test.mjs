@@ -945,7 +945,7 @@ test('canonical GitHub profile minima reject required-check, environment, releas
     value.ownershipPolicies.attacker = { defaultMode: 'consumer-owned', rules: [] }
   }, /ownershipPolicies must exactly cover/)
 
-  // BL-486:發版 repo 的 release-source/<tag>(Recover 補建 Release 靠它)禁刪、禁強推;只在 design-system-authority,其餘 profile 不准多一條
+  // BL-486:發版 repo 的 release-source/<tag>(Recover 補建 Release 靠它)禁刪、禁強推、禁一般前進(BL-533 B#2);只在 design-system-authority,其餘 profile 不准多一條
   const releaseSourcePoison = (mutate, pattern) => {
     const poisoned = structuredClone(liveDesired)
     mutate(poisoned)
@@ -957,6 +957,9 @@ test('canonical GitHub profile minima reject required-check, environment, releas
     value.profiles['design-system-authority'].rulesets = value.profiles['design-system-authority'].rulesets.filter(ruleset => ruleset !== releaseSource(value))
   }, /design-system-authority must contain exactly the canonical rulesets/)
   releaseSourcePoison(value => { releaseSource(value).rules = [{ type: 'deletion' }] }, /release-source-integrity must contain the exact required rule types/)
+  releaseSourcePoison(value => { releaseSource(value).rules = releaseSource(value).rules.filter(rule => rule.type !== 'update') }, /release-source-integrity must contain the exact required rule types/)
+  // 擋新建(creation)連 schema 都不收:managed ruleset 不准 bypass_actors,擋新建會連 release.yml 用 GITHUB_TOKEN 建這條分支也擋掉
+  releaseSourcePoison(value => { releaseSource(value).rules.push({ type: 'creation' }) }, /desired schema validation failed: .*rulesets\/3\/rules\/3\/type must be equal to one of the allowed values/)
   releaseSourcePoison(value => { releaseSource(value).conditions.ref_name.include = ['refs/heads/release/*'] }, /release-source-integrity has a weakened target, rollout, or ref condition/)
   releaseSourcePoison(value => {
     value.profiles['product-consumer'].rulesets.push(structuredClone(releaseSource(value)))

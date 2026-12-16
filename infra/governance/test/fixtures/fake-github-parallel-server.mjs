@@ -7,15 +7,20 @@
 //   /slow/<毫秒>/…   延遲這麼久才回 200 —— 讓完成順序與送出順序不同(curl 印 -w 的順序是完成順序)
 //   /status/<碼>/…   回那個狀態碼
 //   /drop/…          不回任何東西就把連線切掉(curl 記為 HTTP 000 = 連線層失敗)
+//   /flaky/<碼>/…    同一個路徑第一次回那個狀態碼(不帶限流標頭、內文不提限流)、之後回 200
+//   /limited/<秒|none>/…  同一個路徑第一次回 403 次級限流(<秒> 是數字就帶 retry-after: <秒>;內文寫 secondary rate limit)、之後回 200
+//   /primary/…       一直回 403 主要額度用完(x-ratelimit-remaining: 0、x-ratelimit-reset)
+//   (後三種驗 curlGitHubParallel 照 GitHub 官方做法再讀:哪些再讀、等多久)
 //   其餘             立刻回 200
 // 啟動後印一行 port;stdin 一關閉就結束(測試結束不留孤兒行程)。
 import { createServer } from 'node:http'
 
+const seenFlaky = new Set()
 const server = createServer((request, response) => {
   const path = request.url || '/'
-  const reply = code => {
-    response.writeHead(code, { 'content-type': 'application/json' })
-    response.end(JSON.stringify({ path, authorization: request.headers.authorization || null }))
+  const reply = (code, headers = {}, extra = {}) => {
+    response.writeHead(code, { 'content-type': 'application/json', ...headers })
+    response.end(JSON.stringify({ path, authorization: request.headers.authorization || null, ...extra }))
   }
   if (path.startsWith('/drop/')) {
     request.socket.destroy()
@@ -24,6 +29,25 @@ const server = createServer((request, response) => {
   const slow = /^\/slow\/(\d+)\//.exec(path)
   if (slow) {
     setTimeout(() => reply(200), Number(slow[1]))
+    return
+  }
+  const flaky = /^\/flaky\/(\d{3})\//.exec(path)
+  if (flaky) {
+    const first = !seenFlaky.has(path)
+    seenFlaky.add(path)
+    reply(first ? Number(flaky[1]) : 200)
+    return
+  }
+  const limited = /^\/limited\/(\d+|none)\//.exec(path)
+  if (limited) {
+    const first = !seenFlaky.has(path)
+    seenFlaky.add(path)
+    if (!first) { reply(200); return }
+    reply(403, /^\d+$/.test(limited[1]) ? { 'retry-after': limited[1] } : {}, { message: 'You have exceeded a secondary rate limit. Please wait a few minutes before you try again.' })
+    return
+  }
+  if (path.startsWith('/primary/')) {
+    reply(403, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Math.floor(Date.now() / 1000) + 3600) }, { message: 'API rate limit exceeded' })
     return
   }
   const status = /^\/status\/(\d{3})\//.exec(path)

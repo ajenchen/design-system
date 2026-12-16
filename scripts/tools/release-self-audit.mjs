@@ -82,6 +82,7 @@ import {
 } from './release-orchestrator.mjs'
 import { DEFENSE_MERGE_STOP, defenseMergeStop } from '../lib/defense-health.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
+import { headExcludes, IN_CHAT_TAIL, narrowHeadExcludes } from '../../packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs'
 import { MODE_IDS as FRESH_CONSUMER_MODES, ROUNDS as FRESH_CONSUMER_ROUNDS } from '../lib/registry-install-verification.mjs'
 
 const SELF_PATH = fileURLToPath(import.meta.url)
@@ -135,14 +136,53 @@ const BEFORE_POSITIVE_TAIL = [
   /(?:沒問題|沒有問題|沒意見|沒有意見|OK|ok|可以的話|確認無誤)(?:的話)?[，,、\s]*(?:就直接|就|直接|再)?\s*$/u,
   /(?:直接|只要|只需要?)\s*$/u,
 ]
-// 「沒問題就在對話說「發版」」:動詞前的「在對話(框)(裡)」是地點,比對前先拿掉。
-const IN_CHAT_TAIL = /在對話(?:框)?(?:裡|中)?\s*$/u
+// 「沒問題就在對話說「發版」」:動詞前的「在對話(框)(裡)」是地點,比對前先拿掉(IN_CHAT_TAIL 住 hooks/lib/request-exclusion.mjs)。
 const BEFORE_POSITIVE_ANYWHERE = /(?:只差|只等|只剩|就差|就等)(?:你|您)/u
 const AFTER_POSITIVE = /^\s*[，,]?\s*(?:就好|就行|就可以了|即可|我就|兩個字|這兩個字|這幾個字|幾個字|這句話|這一句|一句話)/u
-const HEAD_EXCLUDE = /之後|以後|之前|以前|才會|才能|才請|再請|會請|不會|不用|不必|不需|無需|無須|毋須|不准|不得|不能|禁止|最後會|最後才|屆時|到時|等到|我會|將會|會再|稍後|晚點|明天|下一輪|剛才|剛剛|已經|上次|那時|當時|曾經|假如/u
+// 2026-12-15(BL-539 必修 M10 同族全修 + 再驗必修):HEAD_EXCLUDE 與下方 NARROW_HEAD_EXCLUDE 同一個判法(headExcludes,fail-closed,
+// 見下方 ⓐ)。「到時候」排在「到時」前面:讓「到時候仍請你說」的排除詞吃到「候」,中間只剩填充字「仍」。
+const HEAD_EXCLUDE = /之後|以後|之前|以前|才會|才能|才請|再請|會請|不會|不用|不必|不需|無需|無須|毋須|不准|不得|不能|禁止|最後會|最後才|屆時|到時候|到時|等到|我會|將會|會再|稍後|晚點|明天|下一輪|剛才|剛剛|已經|上次|那時|當時|曾經|假如/u
+const HEAD_EXCLUDE_AT = new RegExp(HEAD_EXCLUDE.source, 'uy')
+// 時間框(以後 / 到時 / 稍後 / 剛才 / 已經 …)後面接 再次 / 仍 / 重新 還是同一個時間框(「之後再次請你說」「屆時仍請你說」「稍後重新請你說」= 以後才問)。
+// 清單來源 = 判定表實證:test-release-self-audit.mjs BL539_DEFERRAL_KEEP 與 166 規格核對再驗的「以後才問」6 句,各自需要的字,沒有多列。
+// 「正式」:兩則真實回覆都是以後才問 —— 03705210 2026-12-14T10:45:15Z「…印出零未解，我才會正式請你說「發版」」、
+// 6af75281 2026-12-10T19:57:30Z「…稽核零未解之後,我才會正式請你說「發版」」(協調者 2026-12-15 定:實證填充字,不是轉回字白名單)。
+// 已知同級風險:「…所以我才會正式請你說」若其實是真請求會被放過,但去掉「正式」的「…所以我才會請你說」本來就因「才會」緊貼而放過,風險等級不變。
+const DEFERRAL_GAP_FILLERS = ['再次', '重新', '仍', '正式']
 // 整句是在解釋規則 / 舉例 / 引述(框在句首,不一定跟動詞同一個子句):「規則是:你看過沒問題就說「發版」」。
 const SENTENCE_FRAME_EXCLUDE = /規則是|規定是|流程是|規則[:：]|規定[:：]|流程[:：]|例如|比如|舉例|錨例|原話/u
 const AFTER_EXCLUDE = /^\s*(?:之後|以後|之前|以前|後|前|才)/u
+// 2026-12-15(BL-539 A,收窄;噪音證據 = 四次誤擋,逐字):描述過去 / 引述已撤回的請求、否定、回答「何時」的時間估計,都不是「現在在要」。
+//   ① 協調者 ad1ba21e 2026-12-15T06:21:59Z 描述歷史被擋:「查出來，那 4 次擋下都是真的太早請你說「發版」，正確的修法是撤回那句話…」
+//      —— 動詞所在子句有 擋下 / 太早 / 那 N 次:在講那幾次被擋的請求。
+//   ② 9a278495 2026-12-14T05:56:15Z 撤回被擋:「所以上一則請你回「發版」先不算」—— 上一則…先不算:引述並撤回前一則的請求。
+//   ③ 03705210 2026-12-14T10:45:23Z 撤回被擋:「…現在還不是請你說「發版」的時候。」—— 否定(不是 / 並非)。
+//   ④ 03705210 2026-12-14T10:45:13Z 回答 user「何時可以發版」:「最快明天(12/15)上午，大約 10 點到中午之間，可以請你說「發版」。」
+//      —— 最快 / 最早 / 最慢 / 最晚 + 時間點(本段檔頭「回答什麼時候會問你」不算,同 到時候 / 之後);時間點在前一個子句(中間只隔純時間子句,見下方 ⓑ)。
+//      只認「最X + 時間點」,不認單獨的「最快」(「最快的做法是直接說「發版」」仍是在要)。
+//   真的請求照擋(03705210 2026-12-14T08:54Z 推播「要事先同意請直接說「發版」」、ad410fb7 2026-12-14T23:13Z「…你看過預覽，如果沒問題就說「發版」」),
+//   兩面與對照組(consentRequestInSentence 的規則開關)在 scripts/tests/tools/test-release-self-audit.mjs「BL-539」那幾格。
+// 2026-12-15(BL-539 必修,166 規格核對 M1):上面第一版「動詞所在子句任何位置有排除詞」「整句任何位置有 最X + 時間點」就放行,
+//   放過了真的請求(「這不是催促而是請你說「發版」」「撤回舊說法並請你說「發版」」「最早 3 點，現在請你說「發版」」…)。
+//   改成排除要**直接修飾這一次請求**才放行(narrowHeadExcludes / estimateFramesRequest):
+//   ⓐ 排除詞:取動詞所在子句裡最後一個排除詞,它要**緊貼**請求(「請 / 麻煩 + 你 + 直接 / 就」)才排除;中間只准夾已知安全的填充字
+//      (NARROW_GAP_FILLERS / DEFERRAL_GAP_FILLERS,清單來自判定表實證),夾了任何別的字 = 視為轉回請求、照擋(fail-closed)。
+//      (「那 4 次擋下都是真的太早請你說」太早緊貼請求 → 排除;「上一則被擋下所以重新請你說」「上一則被擋下然而這次請你說」→ 照擋。)
+//      166 規格核對再驗(必修第 2 輪):第一版列「哪些字算轉回」的白名單補不完(然而 / 而 / 這次 / 這回 / 接著 / 現已 都漏)→ 改成列「哪些字可以夾在中間」。
+//      代價(接受的誤擋):中間夾了別的字、其實是在描述過去 / 以後才問的句子會被擋(例「等到目前這批跑完請你說」「前一則的最後一段寫成像是在請你說」),
+//      不為留住它們再加清單;要描述就讓排除詞緊貼請求,或用「那句不算」/ 逗號分開。
+//   ⓑ 時間估計:只認「可能性語氣」的請求(可以 / 能 + 請你,= 到那時候才可以請你說;祈使「請你說」不算估計),請求子句沒有 現在 / 目前,
+//      且估計在請求同一子句、或前面只隔著**純時間**的子句(④「最快明天(12/15)上午，大約 10 點到中午之間，可以請你說」);
+//      估計所在子句另有述語(「最快今天 15 點可合併，請你說」)= 估計修飾的是合併、不是請求 → 不排除。
+//   「祈使不算估計」是 AI 推導(規格核對建議 + 協調者例句「最快明天上午可以請你說」= 未來許可),寧可多擋一次也不放過真請求。
+// NARROW_HEAD_EXCLUDE / NARROW_GAP_FILLERS / headExcludes / narrowHeadExcludes 住 packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs
+// (2026-12-15 BL-NEW-2 → 0.1.0-beta.167:lib/ask-route.mjs 的 M13 消費同一支,M37 一份判準兩處消費)。
+const NARROW_AFTER_EXCLUDE = /^\s*(?:那句|那段)?\s*(?:先|也)?(?:不算|作廢)/u
+const ESTIMATE_FRAME_EXCLUDE = /(?:最快|最早|最慢|最晚)\s*(?:今天|明天|後天|今晚|明早|明晚|下週|下周|週[一二三四五六日]|[0-9０-９]+\s*(?:點|號|日|\/))/u
+const MODAL_REQUEST_TAIL = /(?:可以|能夠|能)\s*(?:請|麻煩|煩請)(?:你|您)?(?:直接|就)?\s*$/u
+const PRESENT_MARK = /現在|目前|此刻|馬上|立刻|立即/u
+// 純時間子句:拿掉這些字之後什麼都不剩(「最快明天(12/15)上午」「大約 10 點到中午之間」)。
+const TIME_ONLY_TOKENS = /最快|最早|最慢|最晚|大約|大概|約莫|約|左右|前後|之間|之前|以前|到|至|今天|明天|後天|今晚|今早|明早|明晚|今日|明日|(?:下|這|本)\s*(?:週|周)[一二三四五六日]?|週[一二三四五六日]|星期[一二三四五六日天]|上午|下午|中午|晚上|早上|傍晚|凌晨|[0-9０-９]+(?:\s*(?:點半|點|時|分|號|日|月))?|[〇零一二三四五六七八九十兩]+\s*(?:點半|點|時|號|日)|[/／~～\-–—()（）\s]/gu
 
 /** 程式碼區塊、> 引用行、行內 code 都是在貼東西,不是在對 user 說話 —— 換成空白(保留長度不影響位置)。 */
 export function proseOnly(text) {
@@ -249,8 +289,50 @@ function headClause(before) {
   return blanked.slice(start)
 }
 
-/** 單句判定(抽出來讓判定表可以逐句驗)。回 null = 不是在要同意。 */
-export function consentRequestInSentence(sentence, policy = loadConsentPolicy()) {
+/** 以後才會問 / 剛才 / 已經 …(HEAD_EXCLUDE)直接修飾這一次請求。rules = 規則開關(見 consentRequestInSentence;對照組用)。 */
+export function deferredHeadExcludes(head, { directModifier = true } = {}) {
+  return headExcludes(head, HEAD_EXCLUDE_AT, DEFERRAL_GAP_FILLERS, { directModifier })
+}
+
+export { narrowHeadExcludes }
+
+function isTimeOnlyClause(clause) {
+  return Boolean(clause.trim()) && !clause.replace(TIME_ONLY_TOKENS, '')
+}
+
+/** BL-539 ⓑ:時間估計直接修飾可能性語氣的請求(同一子句,或前面只隔著純時間子句)才算在回答「何時」。blankedBefore = 動詞之前整句(已遮引號)。 */
+function estimateModifiesRequest(blankedBefore) {
+  const clauses = []
+  let current = ''
+  for (const ch of blankedBefore) {
+    if (CLAUSE_SEP.has(ch)) { clauses.push(current); current = '' } else current += ch
+  }
+  const head = current.replace(IN_CHAT_TAIL, '')
+  if (!MODAL_REQUEST_TAIL.test(head) || PRESENT_MARK.test(head)) return false
+  if (ESTIMATE_FRAME_EXCLUDE.test(head)) return true
+  for (let index = clauses.length - 1; index >= 0; index -= 1) {
+    if (!isTimeOnlyClause(clauses[index])) return false
+    if (ESTIMATE_FRAME_EXCLUDE.test(clauses[index])) return true
+  }
+  return false
+}
+
+export function estimateFramesRequest(blankedBefore, { directModifier = true } = {}) {
+  if (!ESTIMATE_FRAME_EXCLUDE.test(blankedBefore)) return false
+  if (directModifier && !estimateModifiesRequest(blankedBefore)) return false  // BL-539 必修:估計直接修飾請求
+  return true
+}
+
+/**
+ * 單句判定(抽出來讓判定表可以逐句驗)。回 null = 不是在要同意。
+ * rules = 規則開關,只給測試的對照組用(預設兩條都開 = 正式行為;hook 與其他呼叫端一律不傳),證明判定表真的靠這兩條
+ * (改用參數,不改壞原始碼再載入):
+ *   narrowing:false = 拿掉 BL-539 A 收窄那一行(描述過去被擋 / 撤回 / 否定 / 回答「何時」的估計 都不再放行)。
+ *   directModifier:false = 拿掉 BL-539 必修「排除要直接修飾這一次請求」,退回第一版「子句 / 整句任何位置有就放行」——
+ *     本檔的「估計直接修飾請求」與 hooks/lib/request-exclusion.mjs 的「排除詞緊貼請求」一起關(兩份同一個開關)。
+ */
+export function consentRequestInSentence(sentence, policy = loadConsentPolicy(), { narrowing = true, directModifier = true } = {}) {
+  const exclusionRules = { directModifier }
   for (const request of findSayRequests(sentence)) {
     const consentPhrase = request.phrases.find((phrase) => isReleaseRequestPhrase(phrase, policy))
     if (!consentPhrase) continue
@@ -262,7 +344,8 @@ export function consentRequestInSentence(sentence, policy = loadConsentPolicy())
       || BEFORE_POSITIVE_ANYWHERE.test(blankedBefore)
       || AFTER_POSITIVE.test(after)
     if (!positive) continue
-    if (HEAD_EXCLUDE.test(headClause(before)) || SENTENCE_FRAME_EXCLUDE.test(blankedBefore) || AFTER_EXCLUDE.test(after)) continue
+    if (deferredHeadExcludes(headClause(before), exclusionRules) || SENTENCE_FRAME_EXCLUDE.test(blankedBefore) || AFTER_EXCLUDE.test(after)) continue
+    if (narrowing && (narrowHeadExcludes(headClause(before), exclusionRules) || estimateFramesRequest(blankedBefore, exclusionRules) || NARROW_AFTER_EXCLUDE.test(after))) continue  // BL-539 A narrowing
     return { sentence: sentence.trim(), phrase: consentPhrase }
   }
   return null
@@ -270,9 +353,10 @@ export function consentRequestInSentence(sentence, policy = loadConsentPolicy())
 
 /**
  * @param {{reply?: string, delivered?: string[], options?: string[], currentUser?: string}} input
+ * @param {{narrowing?: boolean, directModifier?: boolean}} [rules] 規則開關,只給對照組用(見 consentRequestInSentence);正式呼叫不傳
  * @returns {{asking: boolean, acknowledged?: boolean, matches: Array<{channel: string, sentence: string, phrase: string}>}}
  */
-export function detectConsentRequest({ reply = '', delivered = [], options = [], currentUser = '' } = {}, policy = loadConsentPolicy()) {
+export function detectConsentRequest({ reply = '', delivered = [], options = [], currentUser = '' } = {}, policy = loadConsentPolicy(), { narrowing = true, directModifier = true } = {}) {
   // 受理排除只看 user 自己打的字(BL-014 同族):本輪「user 訊息」其實是背景通知 / 跨 session / 代理訊息時,裡面的「發版」
   // 不是 user 剛說的同意,AI 回覆若在要同意照樣要看紀錄。
   if (typeof currentUser === 'string' && currentUser.trim()
@@ -282,7 +366,7 @@ export function detectConsentRequest({ reply = '', delivered = [], options = [],
   const matches = []
   const scan = (channel, text) => {
     for (const sentence of splitSentences(proseOnly(text))) {
-      const hit = consentRequestInSentence(sentence, policy)
+      const hit = consentRequestInSentence(sentence, policy, { narrowing, directModifier })
       if (hit) matches.push({ channel, ...hit })
     }
   }

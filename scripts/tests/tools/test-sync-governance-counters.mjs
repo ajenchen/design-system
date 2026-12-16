@@ -176,6 +176,12 @@ try {
     '3 層級 × 6 維度。',
     '',
   ].join('\n')
+  // 夾具要是 git 工作樹:sync-governance-counters 用 git ls-files 列出佔位組織名殘留掃描的範圍,列不到就丟錯(讀不到 ≠ 沒有殘留),
+  // 不是 git 工作樹時每一面都會以 128 結束,紅面綠面都不算數。
+  {
+    const init = spawnSync('git', ['init', '-q'], { cwd: e2e, encoding: 'utf8' })
+    if (init.status !== 0) { console.error(`✗ 夾具 git init 失敗(${init.status ?? init.error?.message});fixture unavailable`); process.exit(1) }
+  }
   const AGENTS_DIM_LINE = 2 // agents() 的第 2 行是 dim rubric 那句
   const AGENTS_MRULE_LINE = 3 // 第 3 行是「N 條 M-rules」那句(反駁 B6)
   const runCounters = (check) => {

@@ -5,15 +5,21 @@
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { prepareVerifiedExactNpmRuntime } from '../lib/verified-exact-npm-runtime.mjs'
+import { NPM_RUNTIME_CURRENT_NPM_VERSION, prepareVerifiedExactNpmRuntime } from '../lib/verified-exact-npm-runtime.mjs'
 import {
   assertTokenlessNpmEnvironment,
   clearSetupNodeRegistryPlaceholder,
+  followReleaseChannelTags,
   loadReleaseContext,
   npmRegistry,
   npmResult,
   npmView,
+  prepareDistTagNpmRuntime,
+  readPublishedVersions,
   readTagVersions,
+  releaseDistTagProblem,
+  releaseFollowTags,
+  reportReleaseChannelLag,
   validateRegistryPackage,
   waitForPublishedPackage,
 } from './release-npm-lib.mjs'
@@ -87,7 +93,8 @@ async function assertStableReleaseTag({ token, repository, tag, gitHead }) {
 
 function assertTrustedPublisherRuntime(npmCli) {
   const version = execFileSync(npmCli, ['--version'], { encoding: 'utf8' }).trim()
-  if (version !== '11.19.0') throw new Error(`lock-bound npm 11.19.0 is required for Trusted Publishing; found ${version}`)
+  // 發布用 DS 自己鎖的那一版 npm(BL-582 起 11.21.3;版本住 verified-exact-npm-runtime.mjs NPM_RUNTIME_CURRENT_NPM_VERSION)。
+  if (version !== NPM_RUNTIME_CURRENT_NPM_VERSION) throw new Error(`lock-bound npm ${NPM_RUNTIME_CURRENT_NPM_VERSION} is required for Trusted Publishing; found ${version}`)
   if (process.env.GITHUB_ACTIONS !== 'true' || process.env.RUNNER_ENVIRONMENT !== 'github-hosted') {
     throw new Error('OIDC Trusted Publishing is restricted to a GitHub-hosted Actions runner')
   }
@@ -119,6 +126,17 @@ async function main() {
       tag: context.identity.tag,
       gitHead: context.identity.gitHead,
     })
+
+    // BL-508:這一版掛的標籤(BOM npmDistTag,來自 releaseNpmDistTag 的常數宣告)要與 registry 真實狀態相符 ——
+    // 還沒有正式版就必須是 latest,已有正式版的試用版不得拿走 latest。不符就一包都不發。
+    const channelProblem = releaseDistTagProblem({
+      targetVersion: context.targetVersion,
+      targetTag: context.targetTag,
+      publishedVersions: readPublishedVersions(npmCli, context.ordered),
+    })
+    if (channelProblem) throw new Error(`release channel does not match the registry: ${channelProblem}`)
+    // 發布後要跟上的標籤(試用名)只准 beta / latest:不合就在第一個 npm publish 之前擋,不留到發布之後
+    releaseFollowTags(context.targetVersion, context.targetTag)
 
     for (const item of context.ordered) {
       const existing = npmView(npmCli, `${item.name}@${item.version}`, 'dist')
@@ -168,6 +186,20 @@ async function main() {
       }
     }
     console.log(`✅ exact three-package ${context.targetTag} train and npm provenance read back successfully`)
+    // 試用版的 beta 也要指向這一版(latest 發布不動它)。版號與發布標籤上面已讀回、已是發布完成;這一步沒跟上
+    // 只印指名的說明與恢復方法(GOV-NPM-CHANNEL-LAG),不改 exit code —— 不是 publish / readback / consumer 的完成條件,
+    // 停在這裡反而擋住 GitHub Release、範本同步與 consumer(理由見 release-npm-lib.mjs describeReleaseChannelLag 上方)。
+    const channel = await followReleaseChannelTags({
+      npmCli,
+      ordered: context.ordered,
+      targetVersion: context.targetVersion,
+      targetTag: context.targetTag,
+      prepareDistTagCli: () => prepareDistTagNpmRuntime(),
+    })
+    for (const { tag, moved } of channel.followed) {
+      if (!channel.message) console.log(`✅ npm ${tag} tag ${moved.length ? `moved to ${context.targetVersion} (${moved.join(', ')})` : `already pointed to ${context.targetVersion}`}; read back for all three packages`)
+    }
+    reportReleaseChannelLag(channel.message)
   } finally {
     npmRuntime.cleanup?.()
   }

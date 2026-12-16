@@ -8,7 +8,12 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compareUtf8Bytes } from '../../lib/provider-lifecycle.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
-import { MODE_IDS as INSTALL_MODE_IDS, ROUNDS as INSTALL_ROUNDS } from '../../lib/registry-install-verification.mjs'
+import {
+  MODE_IDS as INSTALL_MODE_IDS,
+  PREVIOUS_MODE_IDS as PREVIOUS_INSTALL_MODE_IDS,
+  RETIRED_MODE_IDS as RETIRED_INSTALL_MODE_IDS,
+  ROUNDS as INSTALL_ROUNDS,
+} from '../../lib/registry-install-verification.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const WORKFLOW_DIRS = ['.github/workflows', 'template/ds-product-template/.github/workflows']
@@ -226,6 +231,8 @@ export function auditWorkflowSources(sources, {
   rootNpmrc = '',
   releaseNpmPublisher = '',
   releaseGithubPublisher = '',
+  // 共用安裝驗證的模式表(測試注入;預設讀 registry-install-verification.mjs —— 受保護基底那一份跑時就是基底自己的表)
+  installModes = { current: INSTALL_MODE_IDS, previous: PREVIOUS_INSTALL_MODE_IDS, retired: RETIRED_INSTALL_MODE_IDS },
 } = {}) {
   const findings = []
   const add = (file, rule, message) => findings.push({ file, rule, message })
@@ -395,7 +402,7 @@ export function auditWorkflowSources(sources, {
     }
   }
 
-  // 0.1.0-beta.164 hotfix(BL-514 規格核對必修):發布前的共用安裝驗證拆成平行 —— 打包(pack-release)→ 八格 matrix 驗證
+  // 0.1.0-beta.164 hotfix(BL-514 規格核對必修):發布前的共用安裝驗證拆成平行 —— 打包(pack-release)→ matrix 驗證(0.1.0-beta.166 起四格)
   // (verify-release-install)→ 發布(publish-npm)→ GitHub Release(publish-github-release)。release.yml 那段檔頭寫明要保住的性質;
   // 本段逐條守:一次建置(只有 pack-release 建置 / 打包)、發的 = 驗的(每個下游 job 都以 pack-release 的 digest 重驗同一份 artifact)、
   // 驗證任一格失敗就不發布(GOV-NPM-PUBLISH-001 經 needs 鏈判,見 auditNpmPublishVerification)、id-token 只在 publish-npm。
@@ -442,6 +449,9 @@ export function auditWorkflowSources(sources, {
     || !/actions:\s*read/.test(directGithub) || !/contents:\s*write/.test(directGithub)
     || /id-token:\s*write|attestations:\s*write/.test(directGithub)
   ) add(releaseFile, 'WF-RELEASE-PRIVILEGE', 'npm OIDC must live only in publish-npm, apart from the credential-free pack and install-verification jobs and the GitHub contents job')
+  // 模式退場分兩階段(registry-install-verification.mjs PREVIOUS_MODE_IDS 檔頭;免得受保護基底自鎖):matrix.mode 收兩種形狀 ——
+  // 現行模式表,或上一版的模式表;上一版有、現行沒有的每一種都要列在 RETIRED_MODE_IDS 並指到現行的接手模式(沒列 = 默默拿掉一格 → 紅);
+  // matrix 還寫著退場代號時,兩個指令都要帶 --retired-mode-alias(那幾格才跑得動),已是現行形狀就不准再帶(第二階段要拿掉)。
   // 發布前的共用安裝驗證:matrix = 共用驗證的模式 × 回合(唯一住處 registry-install-verification.mjs),每格先隔離自檢、
   // 下載 pack-release 那一份並以它的 digest 重驗,再以該格的 mode / round 跑。publish-npm 的 needs 必須含本 job
   // (少了它 GOV-NPM-PUBLISH-001 也會紅;這裡多指名 job,訊息直接說是哪一條 needs 掉了)。
@@ -452,8 +462,24 @@ export function auditWorkflowSources(sources, {
     const verifyStepAt = stepAt(directVerify, /node scripts\/verify-registry-install\.mjs --candidate="\$candidates" --mode="\$MODE" --round="\$ROUND"/)
     const verifyStep = workflowStepBlocks(directVerify)[verifyStepAt] || ''
     const verifyRun = stepRunSource(verifyStep) || ''
+    const currentModes = [...(installModes.current || [])]
+    const previousModes = [...(installModes.previous || currentModes)]
+    const retiredModes = installModes.retired || {}
+    const matrixModes = matrixList('mode')
+    const listsRetired = matrixModes.some(id => Object.hasOwn(retiredModes, id))
+    const aliasLines = [
+      /registry-install-runner\.mjs --isolation-self-check --mode="\$MODE"[^\n]*--retired-mode-alias/,
+      /node scripts\/verify-registry-install\.mjs --candidate="\$candidates" --mode="\$MODE" --round="\$ROUND"[^\n]*--retired-mode-alias/,
+    ].map(pattern => pattern.test(directVerify))
     const failures = [
-      matrixList('mode').join() !== INSTALL_MODE_IDS.join() && `matrix.mode must be exactly [${INSTALL_MODE_IDS.join(', ')}]`,
+      ...previousModes.filter(id => !currentModes.includes(id) && !(Object.hasOwn(retiredModes, id) && currentModes.includes(retiredModes[id])))
+        .map(id => `mode ${id} was dropped from [${currentModes.join(', ')}] without a RETIRED_MODE_IDS entry naming its successor`),
+      matrixModes.join() !== currentModes.join() && matrixModes.join() !== previousModes.join()
+        && `matrix.mode must be exactly [${currentModes.join(', ')}]${previousModes.join() !== currentModes.join() ? ` (or, while protected main still expects it, the previous [${previousModes.join(', ')}])` : ''}`,
+      listsRetired && !aliasLines.every(Boolean)
+        && `matrix.mode still lists retired modes (${matrixModes.filter(id => Object.hasOwn(retiredModes, id)).join(', ')}): the isolation self-check and the verification must both pass --retired-mode-alias so those cells run their successor`,
+      !listsRetired && aliasLines.some(Boolean) && previousModes.join() !== currentModes.join()
+        && 'matrix.mode is the current shape: drop --retired-mode-alias',
       matrixList('round').join() !== INSTALL_ROUNDS.join() && `matrix.round must be exactly [${INSTALL_ROUNDS.join(', ')}]`,
       /^\s{4}(?:if|continue-on-error):/m.test(directVerify) && 'the job may not carry if: or continue-on-error:',
       !(selfCheckAt >= 0 && selfCheckAt < stepAt(directVerify, /npm run --silent setup:dependencies/) && selfCheckAt < stepAt(directVerify, packArtifact))

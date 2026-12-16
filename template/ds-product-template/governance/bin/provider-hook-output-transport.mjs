@@ -383,6 +383,62 @@ export function resolveLegacyProviderHookGroup({ event, groupIndex, viewGroups, 
 }
 
 /**
+ * BL-536(2026-12-15):舊設定檔的入口在執行時照登記表派工(工具已知之後),不只照設定檔裡的組號。
+ * 為什麼:主資料夾的 .claude/settings.json 被平台鎖住、永遠停在舊版;登記表只要在某個 matcher 多加一組(例 Edit|Write|MultiEdit
+ * 從 3 組變 4 組),resolveLegacyProviderHookGroup 分不出誰對誰 → 那個 matcher 的每個入口都「沒登記」,那幾組全部不跑。
+ * 做法:Claude Code 對一次工具呼叫會並行觸發 matcher 命中該工具的每一個入口(F)。登記表裡 matcher 命中該工具的組 = M。
+ * 每個入口先照 resolveLegacyProviderHookGroup 拿自己的組(只留 M 裡的);M 裡沒有任何入口認領的組,由 F 裡位置最前面的入口一併跑。
+ * 每一組恰好一個入口跑(認領的照認領;沒人認領的只歸最前面那一個),不重複、不漏。純函式:呼叫端給工具名、設定檔與登記表該 event 的群組陣列。
+ * 回 { indices, base, adopted, owner, resolution }:
+ *   indices    = 這個入口這次要跑的登記表組(依登記表順序);base = 自己認領的;adopted = 代跑的沒人認領組(只有 owner 有)
+ *   owner      = 這個入口是不是 F 裡位置最前面的那一個;resolution = resolveLegacyProviderHookGroup 的結果(通知文字用)
+ * 工具命中:設定檔 matcher 空 = 全部;否則 `|` 切開後含工具名(與入口的 matcherMatches 同一個判法)。
+ */
+export function resolveLegacyProviderHookDispatch({ event, groupIndex, tool, viewGroups, registrationGroups, matcherAliases = {} } = {}) {
+  const views = Array.isArray(viewGroups) ? viewGroups : []
+  const registrations = Array.isArray(registrationGroups) ? registrationGroups : []
+  const fires = (matcher) => !matcher || String(matcher).split('|').includes(tool)
+  const groupOf = (group) => {
+    for (const hook of Array.isArray(group?.hooks) ? group.hooks : []) {
+      const command = typeof hook?.command === 'string' ? hook.command : ''
+      const groupMatch = command.match(LEGACY_GROUP_ARGUMENT)
+      const eventMatch = command.match(LEGACY_EVENT_ARGUMENT)
+      if (groupMatch && (!eventMatch || eventMatch[1] === event)) return Number(groupMatch[1])
+    }
+    return null
+  }
+  const resolveGroup = (index) => resolveLegacyProviderHookGroup({ event, groupIndex: index, viewGroups: views, registrationGroups: registrations, matcherAliases })
+  const matching = registrations.map((group, index) => [index, group]).filter(([, group]) => fires(group?.matcher || '')).map(([index]) => index)
+  const resolution = resolveGroup(groupIndex)
+  const base = resolution.indices.filter((index) => matching.includes(index))
+  const firing = views
+    .map((group, position) => ({ position, group: groupOf(group), matcher: typeof group?.matcher === 'string' ? group.matcher : '' }))
+    .filter((entry) => entry.group !== null && fires(entry.matcher))
+  const self = firing.find((entry) => entry.group === groupIndex)
+  if (!self) return { indices: base, base, adopted: [], owner: false, resolution }
+  const claimed = new Set(firing.flatMap((entry) => resolveGroup(entry.group).indices))
+  const owner = firing[0].position === self.position
+  const adopted = owner ? matching.filter((index) => !claimed.has(index)) : []
+  const indices = [...new Set([...base, ...adopted])].sort((a, b) => a - b)
+  return { indices, base, adopted, owner, resolution }
+}
+
+/**
+ * BL-536:舊設定檔裡沒有任何入口能觸發的登記表組(matcher 列的每一個工具,設定檔同 event 都沒有命中它的入口)。
+ * 這些組在本 session 真的不會跑(例:登記表新加的 mcp__claude-artifacts__… 那一組,舊設定沒有任何入口對這些工具觸發);
+ * 其餘「沒入口」的組由 resolveLegacyProviderHookDispatch 代跑,不列。純函式。
+ */
+export function legacyUnreachableProviderHookGroups({ viewGroups, registrationGroups } = {}) {
+  const views = Array.isArray(viewGroups) ? viewGroups : []
+  const registrations = Array.isArray(registrationGroups) ? registrationGroups : []
+  const viewMatchers = views.map((group) => (typeof group?.matcher === 'string' ? group.matcher : ''))
+  const reachable = (tool) => viewMatchers.some((matcher) => !matcher || matcher.split('|').includes(tool))
+  return registrations
+    .map((group, index) => ({ index, matcher: group?.matcher || '' }))
+    .filter(({ matcher }) => (matcher ? !matcher.split('|').some(reachable) : views.length === 0))
+}
+
+/**
  * Materialize the one canonical repository hook-runner invocation for an
  * event/matcher group. Generators pass the canonical event while validators
  * pass the provider-native event recovered from the materialized config; both

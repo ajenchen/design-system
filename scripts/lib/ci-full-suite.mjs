@@ -1,10 +1,23 @@
 /**
  * @implements infra/governance/release-workflow.json#steps.id=pr-checks.completion 「exact-head-full-ci-green」 sha:ca325e8b8d74
- * 合併前 exact head 一定要有一次「全套」CI 綠(BL-340,2026-12-09)—— release:auto 的 pr-checks 完成條件 exact-head-full-ci-green
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」 sha:1d2e871d959a
+ * @implements-reviewed 2026-12-15: 「合回點」v17 把合併前全套的判法從規則句拿掉、改成只引本檔(全盤稽核 167 P7 / C3);本檔本來就是判定,判法不用改。
+ * @implements-reviewed 2026-12-16: 合回 placement(v18)後「合回點」共用檔那一句加「交件前先合整合分支最新 HEAD」與「派工前查各包手寫檔交集(有就串行派或併包)」(BL-322,判定在 merge-point.mjs --overlap);本檔引的「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」一字未改,判定不用改
+ * @implements-reviewed 2026-12-15: 「合回點」v19 加了「每個合回點把各包草稿的 `goalAlignment` 彙成一張包 × 目標表」與搬段落的落地處例外(0.1.0-beta.167 quotes 包);本檔引的「怎樣算過只住」那句沒變,判法不用改。
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「合併前 exact head 要過「合併前全套」」 sha:1d2e871d959a
+ * @implements-reviewed 2026-12-16: 合回 2ae980dd(著落逐句交代)進已含 quotes v19 的整合分支:「合回點」段因 quotes 加包 × 目標表與搬段落例外而換雜湊,本檔引的「合併前 exact head 要過「合併前全套」」逐字仍在(work-process.md:44),判定不用改
+ * @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:「合回點」第一句的「合併前 exact head 要過」合併前全套,就是本檔 classifyFullSuite(release:auto pr-checks 完成條件)與 fullSuiteVerdict(必過的 Full suite)判的那件事,補宣告;判定沒改
+ * @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(判定在 merge-point.mjs:alignmentConflicts 只標 ⚠ 不擋、alignmentOpenItemProblems 擋指到已結項);本檔引的「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」與「合併前 exact head 要過「合併前全套」」兩句沒變,判法不用改
+ * 合併前 exact head 一定要有一次「全套」CI 綠(BL-340,2026-12-09;0.1.0-beta.167 起「全套」= 全部跑過,或合併前那一輪略過的 job
+ *   在比較基準 main 那一輪 push CI 都 success 的等價證據,見下「合併前那一輪」)—— release:auto 的 pr-checks 完成條件 exact-head-full-ci-green
  *(infra/governance/release-workflow.json)。
+ * 「合併前全套」怎樣算過只住本檔(全盤稽核 167 P7):rules/work-process.md「合回點」、release:auto 的合併前停點(release-orchestrator 的
+ * fullSuiteStepStatus 與合併前停下的訊息)、必過檢查名(FULL_SUITE_CHECK_NAME;infra/governance/desired/github.json 的 context 由
+ * ci-workflow-scope 測試斷言逐字相同)都只引這裡,不另寫判法。
  *
- * 為什麼要這一條:PR CI 依改動選 job 之後(scripts/gates/static/ci-steps-for-changes.mjs --scope;草稿 PR 才選、正式 PR 一律全套),
- * 必過的 Verify 在「依改動略過」時也是綠的 —— 「Verify 綠」不再等於「全套綠」。合併前那一個 commit 跑全套,
+ * 為什麼要這一條:PR CI 依改動選 job 之後(scripts/gates/static/ci-steps-for-changes.mjs --scope;草稿 PR 跟上次驗過的狀態選,
+ * 正式 PR 跟 main 選 —— 0.1.0-beta.167 起,見下「合併前那一輪」),
+ * 必過的 Verify 在「依改動略過」時也是綠的 —— 「Verify 綠」不再等於「全套綠」。合併前那一個 commit 跑全套(或略過的有等價證據),
  * 必須是機器擋的,不是約定。
  *
  * 判法(meta-patterns M37:不用名字存在、不用 MERGED、不用 rollup 代替):
@@ -17,12 +30,20 @@
  *   有一個就 green;沒有而有 run 還在跑 = running;最新那一個完成、沒被取消的 run 裡必過那一組有紅 = red;
  *   其餘(沒有 run、只有依改動略過的綠、被取消、只有提示性 job 紅)= missing → release:auto 觸發全套(草稿轉正式)並等;讀不到 / 展不開 = unreadable。
  *
+ * 合併前那一輪(BL-NEW-4 附加,0.1.0-beta.167;user 2026-12-15:「然後167沒有要改任何畫面，除非bug，所以應該檢查非常快」):
+ *   正式 PR 的 ci-scope 以「這個 PR 在 main 上的全部改動」選 job(mode pre-merge;CI 設定改了 / 分類不到 / 讀不出 → 全套)。
+ *   上面「一個 skipped 都不准」因此多一個例外,只准 skippable(skippableJobs)點名的 job 略過 —— 點名的來源是呼叫端**自己重算**的選法
+ *  (release-orchestrator readFullSuiteState → ci-steps-for-changes --scope --pre-merge,不信那一輪自己報的;M37:直接比「改到的檔 →
+ *   要的 job」集合,不拿名字或數量當全套的代理),而且略過的每個 job 在比較基準 main 那一輪 push CI 必須 completed / success
+ *  (baseEvidenceVerdict:等價證據要量;讀不到 = unreadable、還在跑 = running、不是綠 = red)。沒給 skippable = 照舊全套(最嚴)。
  * 選項 B(user 2026-12-09 授權:「可以」—— 協調者問「我就照 B 改 GitHub 的合併保護設定，改完讀回確認」):GitHub 的必過檢查再加一個
- *   「Full suite(合併前 exact head 全套)」,只有全套那一輪才會出現這個名字而且綠。名字依 ci-scope 的 mode 分流(fullSuiteNameExpression):
+ *   「Full suite(合併前 exact head 全套)」,只有全套那一輪、或合併前那一輪略過的 job 在比較基準 main 上都有綠的等價證據
+ *  (那個 job 自己用 GITHUB_TOKEN 讀:readBaseCiEvidence + baseEvidenceVerdict,與 release:auto 同一支;規格核對必修 1)時,才會出現這個名字而且綠。名字依 ci-scope 的 mode 分流(fullSuiteNameExpression):
  *   草稿依改動那一輪 job 叫另一個名字 → 必過的 context 在那一輪根本不存在(GitHub 顯示 Expected,草稿本來就不能合併);
  *   ci-scope 紅(mode 空字串)落到必過的名字、而且判紅 —— fail closed。名字常數只住本檔:ci.yml 的 name 運算式、
  *   infra/governance/desired/github.json 的 context、release-orchestrator 讀的名字由 infra/governance/test/ci-workflow-scope.test.mjs 斷言三者相同。
- *   讀回時另核:必過名字的 job 綠了,那一輪就必須是全套(有 skipped = 名字分流壞了 → red,GitHub 那一層的機器擋失效,修 ci.yml)。
+ *   讀回時另核:必過名字的 job 綠了,那一輪就必須是全套,或略過的只有選法點名、而且在 main 那一輪都 success 的(其餘 skipped = 名字分流壞了
+ *   → red,GitHub 那一層的機器擋失效,修 ci.yml)。
  */
 
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition as ciScopeCondition } from './ci-job-names.mjs'
@@ -30,14 +51,17 @@ import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition as ciScopeConditi
 const RED = new Set(['failure', 'timed_out', 'startup_failure', 'action_required', 'stale'])
 const JOB_RED = new Set(['failure', 'timed_out', 'startup_failure', 'action_required', 'cancelled', 'stale'])
 
-/** 必過檢查的名字(GitHub ruleset 19814669 的 context;infra/governance/desired/github.json 同一字串) */
+/**
+ * 必過檢查的名字(GitHub ruleset 19814669 的 context;infra/governance/desired/github.json 同一字串)。名字裡的「全套」= 全部跑過,
+ * 或合併前那一輪略過的 job 在比較基準 main 那一輪都 success(等價證據,那個 job 自己讀;規格核對必修 1 選擇保留名字、不改 ruleset 的 context)。
+ */
 export const FULL_SUITE_CHECK_NAME = 'Full suite(合併前 exact head 全套)'
 /**
  * GitHub 上 job(check run)名能完整保留的長度,以 UTF-8 bytes 算。超過就被截短、尾巴接「...」,跟 ci.yml 展開的名字對不上 ——
  * 全套判定讀成「少了 job」、必過檢查與 release-self-audit 的 fresh-consumer 以名字找 check run 也找不到(0.1.0-beta.164 PR #197 實測,
  * 經過在 BL-514 evidence)。98、99 bytes 沒量到,取量得到的 97(保守)。
  */
-// @value-source: governance/backlog/items.json:19470 「GitHub 實測把 100 bytes 的 job 名截成 97 bytes 再接「...」」
+// @value-source: governance/backlog/items.json 「GitHub 實測把 100 bytes 的 job 名截成 97 bytes 再接「...」」
 export const GITHUB_JOB_NAME_MAX_BYTES = 97
 /** 草稿依改動那一輪,同一個 job 的名字(不是必過的 context) */
 export const FULL_SUITE_SELECTIVE_NAME = 'Full suite(依改動那一輪,不是全套)'
@@ -103,7 +127,13 @@ export function expectedCiJobNames(doc, { scopeCondition = ciScopeCondition } = 
   const tooLong = names.find((name) => Buffer.byteLength(name, 'utf8') > GITHUB_JOB_NAME_MAX_BYTES)
   if (tooLong) return unreadable(`job 名「${tooLong}」${Buffer.byteLength(tooLong, 'utf8')} bytes,超過 GitHub 能完整保留的 ${GITHUB_JOB_NAME_MAX_BYTES} bytes(GitHub 會截短成尾巴「...」,跟這裡展開的對不上):把 job 名縮短`)
   const roots = Object.keys(jobs).filter((key) => key === FAN_IN_JOB || key === FULL_SUITE_JOB || String(jobs[key]?.name ?? '') === fullSuiteNameExpression())
-  if (!roots.length) return { names, gating: [...names], why: null }
+  // jobs:每個 job 鍵 → 展開後的名字、與 job 整個被 if 略過時 GitHub 給的那一個名字(skippedName = name 原字,沒有 matrix 後綴;
+  // 0.1.0-beta.166 run 49488141664 讀回 27 個 skipped job 全是這個形狀)。名字裡有運算式的 job 被略過時叫什麼沒量過 → null(不准略過)
+  const byJob = Object.fromEntries(Object.entries(namesOf).map(([key, list]) => {
+    const raw = String(jobs[key]?.name ?? key)
+    return [key, { names: list, skippedName: raw.includes('${{') ? null : raw }]
+  }))
+  if (!roots.length) return { names, gating: [...names], jobs: byJob, why: null }
   const closure = new Set()
   const visit = (key) => {
     if (closure.has(key) || !Object.hasOwn(jobs, key)) return
@@ -111,7 +141,7 @@ export function expectedCiJobNames(doc, { scopeCondition = ciScopeCondition } = 
     for (const up of [jobs[key]?.needs ?? []].flat()) visit(up)
   }
   roots.forEach(visit)
-  return { names, gating: [...closure].flatMap((key) => namesOf[key] ?? []), why: null }
+  return { names, gating: [...closure].flatMap((key) => namesOf[key] ?? []), jobs: byJob, why: null }
 }
 
 const isCiRun = (run, ciWorkflowFile) => {
@@ -120,11 +150,34 @@ const isCiRun = (run, ciWorkflowFile) => {
 }
 
 /**
+ * BL-NEW-4 附加(0.1.0-beta.167,user 2026-12-15「然後167沒有要改任何畫面，除非bug，所以應該檢查非常快」):合併前 exact head 那一輪
+ * 不再無條件要全套,改成照「這一版相對 main 改了什麼」選 job(ci-steps-for-changes.mjs --scope --pre-merge;選法只有那一份)。
+ * 這裡把「可以不跑的 job 鍵」換成 GitHub 上的名字:skipKeys = 選法回的 skip 的鍵;expected = expectedCiJobNames 的回傳。
+ * 回 { byKey: { 鍵: { names, skippedName } } };有一個鍵不在這個 head 的 ci.yml、或被略過時叫什麼量不到(skippedName = null)→ null(呼叫端當讀不到)。
+ */
+export function skippableJobs(expected, skipKeys) {
+  if (!expected?.jobs || !Array.isArray(skipKeys)) return null
+  const byKey = {}
+  for (const key of skipKeys) {
+    const entry = expected.jobs[key]
+    if (!entry || !entry.skippedName || !entry.names?.length) return null
+    byKey[key] = entry
+  }
+  return { byKey }
+}
+
+/** 略過的 job 名 → 它的鍵(只認 skippable 點名的;不認得 = null) */
+function skippedKeyOf(skippable, name) {
+  for (const [key, entry] of Object.entries(skippable?.byKey ?? {})) if (entry.skippedName === name || entry.names.includes(name)) return key
+  return null
+}
+
+/**
  * 一個 run 是不是這個 head 的全套綠:回 { full: bool, why, advisoryRed }(why = 不是全套的第一個理由;advisoryRed = 必過那一組以外、跑了但沒綠的 job 名)。
  * jobs = 這個 run 最新一次嘗試的 jobs(GET …/runs/{id}/jobs?filter=latest,翻完頁)。gatingNames 沒給 = 每個 job 都算必過那一組(最嚴)。
  * 不認得的 job 名(這個 head 的 ci.yml 展不出來的)一律當必過那一組(必須 success)。
  */
-export function runIsFullSuiteGreen({ run, jobs, headSha, expectedNames, gatingNames = null }) {
+export function runIsFullSuiteGreen({ run, jobs, headSha, expectedNames, gatingNames = null, skippable = null }) {
   if (run?.head_sha !== headSha) return { full: false, why: `run ${run?.id} 的 head_sha ${run?.head_sha} 不是 ${headSha}` }
   if (run?.status !== 'completed') return { full: false, why: `run ${run?.id} 是 ${run?.status}/${run?.conclusion}` }
   if (!Array.isArray(jobs) || !jobs.length) return { full: false, why: `run ${run?.id} 讀不到 jobs` }
@@ -135,17 +188,76 @@ export function runIsFullSuiteGreen({ run, jobs, headSha, expectedNames, gatingN
   const mustSucceed = (name) => gating.has(name) || !expected.has(name)
   const notDone = jobs.find((j) => j?.status !== 'completed')
   if (notDone) return { full: false, why: `job「${notDone.name}」是 ${notDone.status}/${notDone.conclusion}` }
-  const skipped = jobs.find((j) => j?.conclusion === 'skipped')
-  if (skipped) return { full: false, why: `job「${skipped.name}」是 completed/skipped(依改動略過 = 不是全套)` }
-  const notGreen = jobs.find((j) => mustSucceed(j?.name) && j?.conclusion !== 'success')
+  // 合併前依改動那一輪(skippable):略過的只准是選法點名可以不跑的 job(名字對得上它被略過時的名字);其餘 skipped = 不是這一輪要的
+  const skipped = jobs.find((j) => j?.conclusion === 'skipped' && !skippedKeyOf(skippable, j?.name))
+  if (skipped) return { full: false, why: `job「${skipped.name}」是 completed/skipped(${skippable ? '不在相對 main 的改動可以不跑的那一組' : '依改動略過 = 不是全套'})` }
+  const skippedKeys = [...new Set(jobs.filter((j) => j?.conclusion === 'skipped').map((j) => skippedKeyOf(skippable, j.name)))]
+  const notGreen = jobs.find((j) => j?.conclusion !== 'skipped' && mustSucceed(j?.name) && j?.conclusion !== 'success')
   if (notGreen) return { full: false, why: `job「${notGreen.name}」是 ${notGreen.status}/${notGreen.conclusion}(必過那一組)` }
   const notRun = jobs.find((j) => !mustSucceed(j?.name) && (j?.conclusion === 'cancelled' || !j?.conclusion))
   if (notRun) return { full: false, why: `job「${notRun.name}」是 ${notRun.status}/${notRun.conclusion}(沒跑完 = 不是全套)` }
   const seen = new Set(jobs.map((j) => j.name))
-  const missing = expectedNames.filter((n) => !seen.has(n))
+  const covered = new Set(skippedKeys.flatMap((key) => skippable.byKey[key].names))
+  const missing = expectedNames.filter((n) => !seen.has(n) && !covered.has(n))
   if (missing.length) return { full: false, why: `少了 ${missing.length} 個 job(例「${missing[0]}」)` }
   const advisoryRed = jobs.filter((j) => !mustSucceed(j.name) && j.conclusion !== 'success').map((j) => `${j.name}=${j.conclusion}`)
-  return { full: true, why: null, advisoryRed }
+  return { full: true, why: null, advisoryRed, skippedKeys }
+}
+
+/**
+ * 依改動略過的 job 有沒有等價證據(BL-NEW-4 附加;純函式):那幾個 job 在**比較基準那個 main commit**(baseSha)上那一輪 CI 都 success。
+ * 「main 已在同一份產品與閘上綠」不准用假設的,要量(M37):選法說它們讀的檔在這一版沒改,所以它們在 base 上的結果就是在這個 head 上的結果 ——
+ * 前提是 base 上那一輪真的跑了、而且綠。base = { status: 'read' | 'running' | 'unreadable', sha, runId, jobs, detail }(readBaseCiEvidence 讀)。
+ * 回 null(都有證據)或 { status: 'running' | 'unreadable' | 'red', detail }。
+ */
+export function baseEvidenceVerdict({ skippable, skippedKeys = [], base }) {
+  if (!skippedKeys.length) return null
+  if (!base || base.status === 'unreadable') return { status: 'unreadable', detail: `讀不到比較基準 main ${String(base?.sha ?? '').slice(0, 12)} 那一輪 CI(${base?.detail ?? '沒讀'})—— 依改動略過的 ${skippedKeys.length} 個 job 沒有等價證據` }
+  if (base.status === 'running') return { status: 'running', detail: `比較基準 main ${String(base.sha).slice(0, 12)} 那一輪 CI(run ${base.runId})還在跑 —— 依改動略過的 job 等它的結果當證據` }
+  const byName = new Map((base.jobs ?? []).map((j) => [j?.name, j]))
+  for (const key of skippedKeys) {
+    for (const name of skippable.byKey[key].names) {
+      const job = byName.get(name)
+      if (job?.status !== 'completed' || job?.conclusion !== 'success') {
+        return { status: 'red', detail: `依改動略過的「${name}」在比較基準 main ${String(base.sha).slice(0, 12)} 那一輪(run ${base.runId})是 ${job ? `${job.status}/${job.conclusion}` : '缺席'} —— 沒有等價證據,不放行:讓 main 那一輪重新取得裁決(或修好 main)後再判(release:auto 重跑;CI 的 full-suite job 重跑那一個 job)` }
+      }
+    }
+  }
+  return null
+}
+
+/**
+ * 比較基準那個 main commit 上守護 main 的那一輪 CI(event = push、ci.yml;最新那一筆、最新一次嘗試的 jobs,翻完頁)—— baseEvidenceVerdict 的 base。
+ * 回 { status: 'read' | 'running' | 'unreadable', sha, runId, jobs, detail };沒有 push 那一輪 = unreadable(沒有證據 ≠ 綠)。
+ * 讀法只有這一份,兩個呼叫端注入各自的傳輸(transport(method, path) → { ok, code, text },同步):release:auto 用 curlGitHub
+ *(release-orchestrator.mjs readBaseCiEvidence);CI 的 full-suite job 用 workflow 的 GITHUB_TOKEN(ci-steps-for-changes.mjs --full-suite;規格核對必修 1)。
+ */
+export function readBaseCiEvidence(repository, sha, ciWorkflowFile, { transport } = {}) {
+  if (typeof transport !== 'function') return { status: 'unreadable', sha, runId: null, jobs: null, detail: '沒有讀 GitHub API 的傳輸' }
+  const none = (detail) => ({ status: 'unreadable', sha, runId: null, jobs: null, detail })
+  if (!/^[0-9a-f]{40}$/.test(sha ?? '')) return none('比較基準不是 40 碼 sha')
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repository ?? '')) return none(`repository「${repository}」不是 owner/name`)
+  const response = transport('GET', `repos/${repository}/actions/runs?head_sha=${sha}&event=push&per_page=50`)
+  if (!response.ok) return none(`讀不到 run 清單(HTTP ${response.code})`)
+  let runs = null
+  try { runs = JSON.parse(response.text).workflow_runs } catch { runs = null }
+  if (!Array.isArray(runs)) return none('run 清單不是 JSON')
+  const latest = runs
+    .filter((r) => isCiRun(r, ciWorkflowFile))
+    .filter((r) => r.head_sha === sha && r.event === 'push')
+    .sort((a, b) => `${b.created_at}`.localeCompare(`${a.created_at}`) || (b.id ?? 0) - (a.id ?? 0))[0]
+  if (!latest) return none(`main ${sha.slice(0, 12)} 沒有 push 的 ${ciWorkflowFile} run`)
+  if (latest.status !== 'completed') return { status: 'running', sha, runId: latest.id, jobs: null, detail: null }
+  const jobs = []
+  for (let page = 1; page <= 5; page += 1) {
+    const res = transport('GET', `repos/${repository}/actions/runs/${latest.id}/jobs?filter=latest&per_page=100&page=${page}`)
+    let body = null
+    try { body = res.ok ? JSON.parse(res.text) : null } catch { body = null }
+    if (!body || !Array.isArray(body.jobs)) return none(`讀不到 run ${latest.id} 的 jobs`)
+    jobs.push(...body.jobs)
+    if (jobs.length >= (body.total_count ?? 0) || !body.jobs.length) break
+  }
+  return { status: 'read', sha, runId: latest.id, jobs, detail: null }
 }
 
 /**
@@ -154,26 +266,30 @@ export function runIsFullSuiteGreen({ run, jobs, headSha, expectedNames, gatingN
  * 沒讀的 run 不放(undefined)。gatingNames = expectedCiJobNames 的 gating(沒給 = 全部都是必過那一組)。
  * 回 { status: 'green' | 'running' | 'red' | 'missing' | 'unreadable', runId, detail }。
  */
-export function classifyFullSuite({ headSha, runs, jobsByRun = {}, expectedNames, gatingNames = null, ciWorkflowFile }) {
+export function classifyFullSuite({ headSha, runs, jobsByRun = {}, expectedNames, gatingNames = null, ciWorkflowFile, skippable = null, base = null }) {
   if (!/^[0-9a-f]{40}$/.test(headSha ?? '')) return { status: 'unreadable', runId: null, detail: 'head 不是 40 碼 sha' }
   if (!Array.isArray(runs)) return { status: 'unreadable', runId: null, detail: '讀不到這個 head 的 run 清單' }
   if (!Array.isArray(expectedNames) || !expectedNames.length) return { status: 'unreadable', runId: null, detail: '展不開 ci.yml 的 job 清單' }
   const gating = new Set(gatingNames ?? expectedNames)
+  const expectedSet = new Set(expectedNames)
   const candidates = runs
     .filter((r) => isCiRun(r, ciWorkflowFile) && r?.event === 'pull_request' && r?.head_sha === headSha)
     .sort((a, b) => `${b.created_at}`.localeCompare(`${a.created_at}`) || (b.id ?? 0) - (a.id ?? 0))
   // 被取消的 run 沒有裁決(concurrency 取消、手動取消):不當全套、也不當紅
   const finished = candidates.filter((r) => r.status === 'completed' && r.conclusion !== 'cancelled')
-  // 選項 B 的讀回核對:必過名字的 job 綠了,那一輪必過那一組就一個都不能 skipped —— 依改動那一輪(必過那一組有 skipped)出現必過名字的綠
-  // = 名字分流或 --full-suite 判定壞了。只看必過那一組:提示性 job 被略過只是「不是全套」(missing),不是分流壞了
+  // 選項 B 的讀回核對:必過名字的 job 綠了,那一輪必過那一組略過的只准是「相對 main 的改動可以不跑」的那幾個(skippable;沒給 = 一個都不准)——
+  // 草稿依改動那一輪(跟上次驗過的狀態比,可能略過更多)出現必過名字的綠、或合併前那一輪略過了選法說要跑的 job
+  // = 名字分流或 --full-suite / --scope 判定壞了。只看必過那一組:提示性 job 被略過只是「不是這一輪要的」(missing),不是分流壞了
   for (const run of finished) {
     const jobs = jobsByRun[run.id]
     if (!Array.isArray(jobs)) continue
-    const skipped = jobs.find((j) => gating.has(j?.name) && j?.conclusion === 'skipped')
+    // 整個被略過的 matrix job 在 GitHub 上叫原名(沒有後綴),不在展開的名字裡 —— 同 runIsFullSuiteGreen:認不得的名字當必過那一組(原本這裡漏看它)
+    const skipped = jobs.find((j) => (gating.has(j?.name) || !expectedSet.has(j?.name)) && j?.conclusion === 'skipped' && !skippedKeyOf(skippable, j?.name))
     if (skipped && jobs.some((j) => j?.name === FULL_SUITE_CHECK_NAME && j?.conclusion === 'success')) {
-      return { status: 'red', runId: run.id, detail: `run ${run.id} 必過那一組有 skipped 的 job(例「${skipped.name}」),卻出現必過名字「${FULL_SUITE_CHECK_NAME}」的綠 —— 名字分流壞了,GitHub 必過檢查那一層的機器擋失效(修 ci.yml 的 full-suite name 運算式或 --full-suite 判定)` }
+      return { status: 'red', runId: run.id, detail: `run ${run.id} 必過那一組有 skipped 的 job(例「${skipped.name}」${skippable ? ',相對 main 的改動要它跑' : ''}),卻出現必過名字「${FULL_SUITE_CHECK_NAME}」的綠 —— 名字分流壞了(或選法壞了),GitHub 必過檢查那一層的機器擋失效(修 ci.yml 的 full-suite name 運算式、--full-suite 或 --scope 判定)` }
     }
   }
+  let baseBlock = null
   const notes = []
   for (const [index, run] of finished.entries()) {
     const jobs = jobsByRun[run.id]
@@ -182,13 +298,20 @@ export function classifyFullSuite({ headSha, runs, jobsByRun = {}, expectedNames
       if (index === 0) return { status: 'unreadable', runId: run.id, detail: `最新完成的 run ${run.id} 沒有讀 jobs` }
       break
     }
-    const verdict = runIsFullSuiteGreen({ run, jobs, headSha, expectedNames, gatingNames: [...gating] })
+    const verdict = runIsFullSuiteGreen({ run, jobs, headSha, expectedNames, gatingNames: [...gating], skippable })
+    // 有依改動略過的 job:那幾個在比較基準 main 上那一輪要真的 success(等價證據要量,不是假設);沒有 → 這一輪不算,看更舊的(可能有真的全套)
+    const blocked = verdict.full ? baseEvidenceVerdict({ skippable, skippedKeys: verdict.skippedKeys, base }) : null
+    if (blocked) { baseBlock ??= { ...blocked, runId: run.id }; notes.push(blocked.detail); continue }
     if (verdict.full) {
       const advisory = verdict.advisoryRed.length ? `;必過那一組以外的 ${verdict.advisoryRed.length} 個 job 跑了沒綠(${verdict.advisoryRed.slice(0, 2).join('、')}),不擋` : ''
-      return { status: 'green', runId: run.id, detail: `run ${run.id}:${jobs.length} 個 job 都跑了,必過那一組 ${[...gating].length} 個全 success,含 ci.yml 展開的 ${expectedNames.length} 個${advisory}` }
+      if (verdict.skippedKeys.length) {
+        return { status: 'green', runId: run.id, skippedKeys: verdict.skippedKeys, detail: `run ${run.id}:相對 main 的改動要跑的 job 都跑了、必過那一組跑的全 success;依改動略過 ${verdict.skippedKeys.length} 個 job(例 ${verdict.skippedKeys[0]}),它們在比較基準 main ${String(base?.sha).slice(0, 12)} 那一輪(run ${base?.runId})都 success${advisory}` }
+      }
+      return { status: 'green', runId: run.id, skippedKeys: [], detail: `run ${run.id}:${jobs.length} 個 job 都跑了,必過那一組 ${[...gating].length} 個全 success,含 ci.yml 展開的 ${expectedNames.length} 個${advisory}` }
     }
     notes.push(verdict.why)
   }
+  if (baseBlock) return baseBlock
   const running = candidates.find((r) => r.status !== 'completed')
   if (running) return { status: 'running', runId: running.id, detail: `run ${running.id} 還在跑(${running.status})` }
   const latest = finished[0]
@@ -201,6 +324,6 @@ export function classifyFullSuite({ headSha, runs, jobsByRun = {}, expectedNames
   return {
     status: 'missing',
     runId: last?.id ?? null,
-    detail: candidates.length ? `這個 head 沒有全套綠的 run(${notes[0] ?? `最新的 run ${last.id} 是 ${last.conclusion}`})` : '這個 head 沒有任何 pull_request 的 CI run',
+    detail: candidates.length ? `這個 head 沒有全套綠(或略過的有等價證據)的 run(${notes[0] ?? `最新的 run ${last.id} 是 ${last.conclusion}`})` : '這個 head 沒有任何 pull_request 的 CI run',
   }
 }

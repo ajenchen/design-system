@@ -442,6 +442,9 @@
       "sourceResolvers": [
         "product-provider-local-state"
       ],
+      "scanResolvers": [
+        "scope-leftover-scan"
+      ],
       "sourceExcludes": [
         "packages/design-system/coverage/",
         "packages/design-system/dist/",
@@ -508,9 +511,13 @@
         "scripts/lib/closed-tool-execution.mjs",
         "scripts/lib/sentence-segments.mjs",
         "scripts/lib/direct-run.mjs",
-        "scripts/lib/browser-gate-markers.mjs"
+        "scripts/lib/browser-gate-markers.mjs",
+        "scripts/lib/anchored-ref.mjs"
       ],
       "sourceResolvers": [],
+      "scanResolvers": [
+        "backlog-content-scan"
+      ],
       "sourceExcludes": [
         "governance/backlog/user-view.md"
       ],

@@ -20,20 +20,118 @@
     "localChecks": {
       "$ref": "#/$defs/localChecks"
     },
+    "changedRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base", "head"],
+      "description": "這一包改到哪些檔的範圍(收據由合回點 PR CI 取代時用;merge-point changedPathsOfDraft):base = 這一包最後合進來的整合分支 commit、head = 這一包的 HEAD。交件 head = 工作樹 HEAD、合回 head 已合進來、base 是 head 的祖先",
+      "properties": {
+        "base": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "head": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
+      }
+    },
     "dsChanges": {
       "description": "變更帳本這一版那一節要加的條目。entry 的欄位照 packages/design-system/tools/changes/ledger.mjs(條目形狀)與 props-naming.md「相容政策」;backlog 只寫套用後是 done 的編號。",
       "type": "array",
       "items": { "$ref": "#/$defs/ledgerEntry" }
+    },
+    "goalAlignment": {
+      "description": "這一包對全部目標的交代(holistic §5;work-process「每一包」第 1 點):governance/backlog/goal-coverage.json goals[] 裡合理 / 部分合理、沒被取代的每一句恰好一列。verdict 滿足 / 部分 / 違反 / 不適用;ref = 錨點(檔 「逐字句」,可接說明;scripts/lib/anchored-ref.mjs 驗)或一句理由(不適用要寫為什麼);部分 / 違反要 item 指到正本的 BL-### 或這份草稿的 BL-NEW-n。缺列、多列、重複 → merge-point --check-draft 紅",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["goal", "verdict", "ref"],
+        "properties": {
+          "goal": { "type": "string", "pattern": "^G[1-9][0-9]*$" },
+          "verdict": { "enum": ["滿足", "部分", "違反", "不適用"] },
+          "ref": { "type": "string", "minLength": 4 },
+          "item": { "type": "string", "pattern": "^BL-(?:\\d{3,}|NEW-\\d+)$" }
+        }
+      }
+    },
+    "consumerImpact": {
+      "description": "改到會發布給使用端的檔(packages/design-system/package.json 的 files 欄,加 npm 一律打包的 package.json / README / LICENSE)時逐檔一列:使用端在有 GitHub / 沒 GitHub / 只連得到 npm 三種環境下行為有沒有變(會不會壞)、怎麼驗證。內容相同的鏡像檔可用「、」寫在同一列。沒碰到 → 寫 [](不要求)。漏寫 / 列了沒改到或不會發布的檔 → merge-point --check-draft 紅並指名檔案",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "github", "noGithub", "npmOnly", "verify"],
+        "properties": {
+          "file": { "type": "string", "minLength": 3 },
+          "github": { "type": "string", "minLength": 4 },
+          "noGithub": { "type": "string", "minLength": 4 },
+          "npmOnly": { "type": "string", "minLength": 4 },
+          "verify": { "type": "string", "minLength": 4 }
+        }
+      }
+    },
+    "basis": {
+      "description": "主要設計決策的依據(holistic S9;M36(a)):kind a = ref 帶至少 3 個讀過的一手來源網址;b = DS 既有正本錨點(檔 「逐字句」,不寫新的 檔:行);c = ref 寫「AI 推導」並指到補來源(或寫明為什麼不補)的 BL-### / BL-NEW-n。ref 前可加 a: / b: / c:",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["decision", "kind", "ref"],
+        "properties": {
+          "decision": { "type": "string", "minLength": 4 },
+          "kind": { "enum": ["a", "b", "c"] },
+          "ref": { "type": "string", "minLength": 4 }
+        }
+      }
+    },
+    "meansRefReplace": {
+      "description": "目標缺口表手段的引用換成錨點(cites 的 anchorFromLine 一次性遷移;共用檔只交草稿,合回點套):from = 現在的 means[].ref(恰好相等的才換),to = 同一個檔加「逐字句」",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "to"],
+        "properties": { "from": { "type": "string", "minLength": 3 }, "to": { "type": "string", "minLength": 8 } }
+      }
+    },
+    "goalRowReplace": {
+      "description": "目標句整列取代(goal-coverage.json goals 裡既有的列,以 id 對;只用在出處 / 也出自要指到這份草稿才登記的原話時 —— 分支上指不到還沒登記的 source)。合回點就地換那一行,再跑 goalCoverageProblems 同一套判定(逐字、塊接、原話判了 G 就要列在那一列);形狀照 infra/governance/schemas/goal-coverage.schema.json 的 goal",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "from", "text", "verdict", "reason", "basis"],
+        "properties": { "id": { "type": "string", "pattern": "^G[1-9][0-9]*$" } }
+      }
+    },
+    "blockQuotesReplace": {
+      "description": "塊引文整組取代(goal-coverage.json blocks[].quotes,以 block id 對):目標句整列取代後,引那一句的塊要跟著換成新句子的逐字片段時用",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["block", "quotes"],
+        "properties": {
+          "block": { "type": "string", "minLength": 2 },
+          "quotes": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["goal", "text"], "properties": { "goal": { "type": "string", "pattern": "^G[1-9][0-9]*$" }, "text": { "type": "string", "minLength": 2 } } } }
+        }
+      }
+    },
+    "nonTaskPrompts": {
+      "description": "協調者判定不是任務的 user 訊息(BL-314 第 3 列):合回時加進 governance/backlog/items.json 的 nonTaskPrompts(同 session 同原句不重加)。每筆 session(8 碼起頭)、quote(user 訊息逐字,可只取其中一段)、reason;at 選填。merge-point --apply 對 manifest sessions 指名的紀錄,沒登記也沒標在這裡的 user 訊息 → 不收",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object", "additionalProperties": false, "required": ["session", "quote", "reason", "goal"], "properties": { "goal": { "$ref": "#/$defs/goalJudgement" }, "session": { "type": "string", "pattern": "^[0-9a-f]{8}" }, "at": { "type": "string", "minLength": 10 }, "quote": { "type": "string", "minLength": 2 }, "reason": { "type": "string", "minLength": 4 } } }
     }
   },
   "$defs": {
     "localChecks": {
-      "description": "BL-385(2) 本機檢查收據:在這一包最後一個 commit、乾淨的工作樹跑 node scripts/gates/static/ci-steps-for-changes.mjs --base=<包基底> --run --receipt=<檔>,把寫出的 JSON 原樣放進來(scripts/gates/static/ci-steps-for-changes.mjs buildReceipt)。scripts/gates/static/merge-point.mjs 交件(--check-draft)時要 head = 這個工作樹的 HEAD;合回(--apply)時要 head 已合進來;兩邊都要 dirty false、fails 0、exitCode 0,缺這一段就拒收(協調者自己的草稿在 manifest 寫 localChecksWaiver)。",
+      "description": "BL-385(2) 本機檢查收據:在這一包最後一個 commit、乾淨的工作樹跑 node scripts/gates/static/ci-steps-for-changes.mjs --base=<包基底> --run --package --receipt=<檔>(work-process.md「本機檢查」;不帶 --package 的完整收據是退路),把寫出的 JSON 原樣放進來(scripts/gates/static/ci-steps-for-changes.mjs buildReceipt)。scripts/gates/static/merge-point.mjs 交件(--check-draft)時要 head = 這個工作樹的 HEAD;合回(--apply)時要 head 已合進來;兩邊都要 dirty false、fails 0、exitCode 0 或 2;有「沒量到」(unmeasured)的只在收據記著有可讀回的 CI(placement.ciReadable)時收 —— 交 CI 量,否則拒收(沒有人會量它);缺這一段就拒收(協調者自己的草稿在 manifest 寫 localChecksWaiver)。",
       "type": "object",
       "additionalProperties": false,
-      "required": ["tool", "base", "head", "dirty", "files", "steps", "ok", "fails", "skipped", "exitCode", "failed", "skippedSteps"],
+      "required": ["tool", "base", "head", "dirty", "files", "steps", "ok", "fails", "skipped", "exitCode", "failed", "skippedSteps", "hookSuites"],
       "properties": {
         "tool": { "const": "ci-steps-for-changes --run" },
+        "mode": { "enum": ["package", "full"], "description": "package = ci-steps-for-changes --run --package(本機 / GitHub 照 scripts/lib/check-placement.mjs 從實測算,判 GitHub 的記成 SKIP「交 PR CI(--package)」;沒有可讀回的 CI 時全部本機);full 或沒寫 = 完整收據" },
         "base": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
         "head": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
         "dirty": { "type": "boolean" },
@@ -44,7 +142,85 @@
         "skipped": { "type": "integer", "minimum": 0 },
         "exitCode": { "type": "integer" },
         "failed": { "type": "array", "items": { "type": "string" } },
-        "skippedSteps": { "type": "array", "items": { "type": "string" } }
+        "skippedSteps": { "type": "array", "items": { "type": "string" } },
+        "unmeasured": { "type": "integer", "minimum": 0, "description": "0.1.0-beta.167:沒量到的步數(儀器失效:缺前置、沙箱、高負載逾時 —— 不算過、不算紅;work-process.md「本機檢查」「量不到 ≠ 通過」)。舊收據沒有這一欄 = 0" },
+        "unmeasuredSteps": { "type": "array", "items": { "type": "string" }, "description": "沒量到的每一步與理由(<步驟>【<理由>】);merge-point 依 placement.ciReadable 判交 CI 量或要人看" },
+        "prepRuns": {
+          "description": "執行器自己跑的前置(ci-steps-for-changes AUTO_PREP:build:lib、build-storybook);沒跑就沒有這一欄",
+          "type": "array",
+          "items": { "type": "object", "additionalProperties": false, "required": ["command", "status", "seconds"], "properties": { "command": { "type": "string", "minLength": 1 }, "status": { "enum": ["OK", "FAIL"] }, "seconds": { "type": "number", "minimum": 0 } } }
+        },
+        "hookSuites": {
+          "description": "BL-527:hook 測試那一步(ci.yml hooks-linux「Run the canonical hook test suite」)本機跑了哪幾支、各因改到哪個檔(work-process.md「本機檢查」只跑改到的那幾支);沒跑的列在 notRun,同一步的其餘部分另記一筆 SKIP 進 skippedSteps。沒有那一步 = 空陣列。",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["step", "mode", "reason", "ran", "notRun", "total"],
+            "properties": {
+              "step": { "type": "string" },
+              "mode": { "enum": ["full", "subset", "none"] },
+              "reason": { "type": ["string", "null"] },
+              "ran": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["suite", "because"],
+                  "properties": {
+                    "suite": { "type": "string", "pattern": "^test_[^/]+\\.sh$" },
+                    "because": { "type": "array", "items": { "type": "string" } }
+                  }
+                }
+              },
+              "notRun": { "type": "array", "items": { "type": "string", "pattern": "^test_[^/]+\\.sh$" } },
+              "total": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "highLoad": {
+          "description": "BL-NEW-7(0.1.0-beta.167):負載超過核心數 2 倍(work-process.md「本機檢查」)的那幾步,各記開始→結束的 1 分鐘平均負載與核心數;這些步驟因逾時紅的,failed 那一筆帶【高負載逾時,低負載單格重跑再判】。沒有高負載的步驟就沒有這一欄(舊收據形狀不變)。",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["step", "load", "cores"],
+            "properties": {
+              "step": { "type": "string" },
+              "load": { "type": "array", "items": { "type": "number", "minimum": 0 }, "minItems": 2, "maxItems": 2 },
+              "cores": { "type": "integer", "minimum": 1 }
+            }
+          }
+        },
+        "stepSeconds": {
+          "description": "0.1.0-beta.167 起的收據才有:每一步本機實跑幾秒(只記 OK / FAIL;SKIP 與沒量到不列)。job = ci.yml 的 job 鍵、step = ci.yml 的步驟名;同一步拆成幾筆時,跨包那幾行記 part「cross」、hook 測試全套記 part「full」,其餘(整步、本包那幾行、只跑幾支 hook 測試)不帶 part。唯一的逐步秒數欄:合回點紀錄(scripts/tools/agent-token-readback.mjs --record --receipts)記進那一筆的 ciCost.local,check-placement 取它判本機 / GitHub、localVsCiSteps 拿它對 CI 同一步。舊收據沒有這一欄 = 本機秒數量不到。",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["job", "step", "seconds", "status"],
+            "properties": {
+              "job": { "type": "string", "minLength": 1 },
+              "step": { "type": "string", "minLength": 1 },
+              "part": { "enum": ["cross", "full"] },
+              "seconds": { "type": "number", "minimum": 0 },
+              "status": { "enum": ["OK", "FAIL"] }
+            }
+          }
+        },
+        "placement": {
+          "description": "0.1.0-beta.167:分工依據 —— 讀了哪份合回點帳本、有沒有可讀回的 CI(沒量到的步驟交不交得出去也看它)、門檻秒數、依哪幾個合回點;blind = 有可讀回的 CI 但秒數判不了的原因(scripts/lib/check-placement.mjs PLACEMENT_BLIND 的鍵,規格核對必修 5 起才寫)。舊收據沒有這一欄。",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ledger", "ciReadable", "thresholdSeconds", "basis"],
+          "properties": {
+            "ledger": { "type": "string", "minLength": 1 },
+            "ciReadable": { "type": "boolean" },
+            "thresholdSeconds": { "type": ["number", "null"] },
+            "basis": { "type": "array", "items": { "type": "string" } },
+            "blind": { "type": "array", "uniqueItems": true, "items": { "enum": ["threshold", "local"] } }
+          }
+        }
       }
     },
     "update": {
@@ -54,7 +230,7 @@
       "properties": {
         "id": { "type": "string", "pattern": "^BL-\\d{3}$" },
         "status": { "enum": ["open", "in-progress", "blocked", "done", "dropped"] },
-        "doneRef": { "type": "string", "description": "只有 status done 才寫(版號);不是 done 會被拿掉" },
+        "doneRef": { "type": "string", "description": "只有 status done 才寫:版號,或寫「這一版」(合回 --apply 換成 manifest 的版號,不用合回時手改;holistic S14);不是 done 會被拿掉" },
         "title": { "type": "string", "minLength": 1, "description": "整句取代。部分完成時改成「只剩什麼」" },
         "titleAppend": { "type": "string", "minLength": 1, "description": "接在標題後;已含同一段就不再接(可重跑)" },
         "suggestion": { "type": "string", "minLength": 1 },
@@ -65,14 +241,26 @@
         "droppedReason": { "type": "string", "minLength": 1 },
         "quoteCoverage": { "type": "array", "minItems": 1, "description": "整張取代(句子用 node scripts/generators/backlog.mjs --scaffold 取逐字)" },
         "decisions": { "type": "array", "minItems": 1, "description": "判定紀錄整張取代(governance/backlog/README.md 第 12 條:每筆點名該項每一則 source;形狀照 infra/governance/schemas/backlog.schema.json 的 decision)" },
+        "goalLink": { "type": "object", "minProperties": 1, "description": "整個取代(BL-533:重判 none);形狀照 infra/governance/schemas/backlog.schema.json 的 goalLink —— { block, component } 對到 governance/backlog/goal-coverage.json,或 { none: <理由> },套用後由正本同一套判定驗" },
         "evidenceAdd": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
         "sourceAdd": {
           "type": "array",
           "minItems": 1,
           "items": {
             "type": "object",
-            "required": ["date", "quote", "ref"],
-            "properties": { "date": { "type": "string" }, "quote": { "type": "string" }, "ref": { "type": "string" } }
+            "required": ["date", "quote", "ref", "goal"],
+            "properties": { "date": { "type": "string" }, "quote": { "type": "string" }, "ref": { "type": "string" }, "goal": { "$ref": "#/$defs/goalJudgement" } }
+          }
+        },
+        "sourceGoal": {
+          "description": "已登記的原話補判是不是長期目標:source = 第幾則(從 0 起)或 \"userHold\"",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "goal"],
+            "properties": { "source": { "oneOf": [{ "type": "integer", "minimum": 0 }, { "const": "userHold" }] }, "goal": { "$ref": "#/$defs/goalJudgement" } }
           }
         },
         "evidenceReplace": { "$ref": "#/$defs/replaceList", "description": "改正既有證據裡的一段字:from 必須在某條證據裡找得到(找不到但 to 已在 = 已套過)" },
@@ -101,15 +289,27 @@
       "required": ["id", "title", "kind", "rootCause", "status"],
       "properties": {
         "id": { "type": "string", "pattern": "^BL-NEW-\\d+$" },
-        "askUser": { "const": true, "description": "AI 判定要問 user 才寫 true;不用問就不寫這欄" }
+        "askUser": { "const": true, "description": "AI 判定要問 user 才寫 true;不用問就不寫這欄" },
+        "doneRef": { "type": "string", "description": "同 update.doneRef:可寫「這一版」" },
+        "familyOf": { "type": "string", "pattern": "^(?:BL-\\d{3,}|[\\w-]+:BL-NEW-\\d+)$", "description": "同族(holistic S3:跟未結項或別包草稿新項碰到同一批檔):正本的未結項 BL-###,或同族還沒有號碼時別包草稿的佔號 <包名>:BL-NEW-<n>。合回時不另開,標題 / 建議 / 證據轉成那一項的證據、原話併進它的 source" },
+        "notFamily": { "type": "string", "minLength": 4, "description": "不併進任何已登記的項的理由(沒有交集也寫一句);只留在草稿與合回紀錄,不寫進正本" }
       }
+    },
+    "goalJudgement": {
+      "description": "這則原話是不是長期目標(merge-point.mjs goalJudgementProblem):\"G<n>\"(收進 goal-coverage.json goals 那一列;一則含好幾句寫陣列)、false(不是長期目標)或 { notTaken: \"<理由>\" }",
+      "oneOf": [
+        { "const": false },
+        { "type": "string", "pattern": "^G[1-9][0-9]*$" },
+        { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "type": "string", "pattern": "^G[1-9][0-9]*$" } },
+        { "type": "object", "additionalProperties": false, "required": ["notTaken"], "properties": { "notTaken": { "type": "string", "minLength": 4 } } }
+      ]
     },
     "ledgerEntry": {
       "type": "object",
       "additionalProperties": false,
       "required": ["section", "entry"],
       "properties": {
-        "section": { "enum": ["changes", "errata", "added", "updated", "noVisibleChange"] },
+        "section": { "enum": ["changes", "errata", "added", "updated", "noVisibleChange", "productAwaiting"], "description": "productAwaiting = 有產品在等這一版(一條 = { repository, ref, waitsFor? },或單獨一條 { none: <理由> });形狀照 packages/design-system/tools/changes/ledger.mjs productAwaitingProblems,發版前的產品候選驗證讀它(infra/governance/release-workflow.json productCandidateVerification)" },
         "entry": { "type": "object", "minProperties": 1 }
       }
     }

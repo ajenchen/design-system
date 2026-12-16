@@ -166,7 +166,8 @@ it, so applying `X.Y.Z` on top of an older release stops before any change with
 `GOV-UPGRADE-SKIPPED-RELEASE` and names the release to apply first (`docs/04-ds-upgrade.md`, One
 release at a time); a withdrawn release is skipped, so a repository on 0.1.0-beta.163 applies
 0.1.0-beta.165 directly (0.1.0-beta.164 is withdrawn; `docs/04-ds-upgrade.md`, Withdrawn releases). An upgrade run by 0.1.0-beta.160 or later scripts (the ones on the protected base)
-also moves the template-managed security pins in the root `package.json` (`overrides` and the `npm-runtime-*-patch` devDependencies) from the
+also moves the template-managed security pins in the root `package.json` (`overrides` and the `npm-runtime-*-patch` devDependencies;
+from 0.1.0-beta.167 scripts also `devDependencies.npm`, only to an npm those scripts certify) from the
 installed release's template to the target's, keeps values the product changed or removed (printed
 as `INFO: security pins:`), and audits the protected base after the same plain `npm install` the
 candidate gets, so a stale committed lock is not reported as a finding the upgrade introduced
@@ -180,9 +181,8 @@ the protected base; incoming control-plane code runs only after the PR merges.
 The guarded apply reads the design-system GitHub Release and tag through the GitHub API. A Claude
 Code cloud session reaches only the GitHub repositories attached to it, so there an upgrade first
 needs `ajenchen/design-system` attached (measured 2026-11-27: without it the read fails with HTTP
-401 / 403 even though the repository is public). Upgrade scripts from 0.1.0-beta.152 send those reads
-through a credential-free `HTTPS_PROXY` themselves; an upgrade run by older scripts also needs
-`NODE_USE_ENV_PROXY=1`. Otherwise let the receiver below run it on a GitHub runner or run it on a
+401 / 403 even though the repository is public). The upgrade scripts send those reads
+through a credential-free `HTTPS_PROXY` themselves. Otherwise let the receiver below run it on a GitHub runner or run it on a
 local terminal (`docs/04-ds-upgrade.md`, Where to run an upgrade). From 0.1.0-beta.160 the managed
 receiver workflow passes the job's `GITHUB_TOKEN` to these reads, and an HTTP 403 / 429 with an exhausted
 rate limit is reported as a rate limit instead of a proxy problem.
@@ -194,9 +194,7 @@ the exact published snapshot. Product repositories carry one upstream-managed re
 `.github/workflows/sync-design-system.yml` (since 0.1.0-beta.152): on `repository_dispatch`
 `design-system-published` it validates the exact `{ version, tag, commit }` payload, runs
 `sync-all --apply` on a GitHub runner, and pushes only `automation/design-system-<version>`, holding
-nothing but `contents: write`. A product repository at 0.1.0-beta.151 or older receives it with its
-next upgrade, which it runs itself (`docs/04-ds-upgrade.md`, First use); later releases arrive through
-the receiver. Repository Actions defaults remain read-only, and ordinary delivery requires no hosted
+nothing but `contents: write`. Repository Actions defaults remain read-only, and ordinary delivery requires no hosted
 environment or App credential in the consumer.
 
 The provider-neutral standard release order is exactly
@@ -250,12 +248,6 @@ recomputes `entriesSha256`; an unknown id or an empty or over-long reason is ref
 `entriesSha256` binds registrations and entries, so a hand edit, or an entry without a registration and
 reason, blocks; restore the file from Git and use the commands. A green run with entries left reports
 `recordedA11yDebt=<N>`; that is registered debt, not a WCAG compliance claim.
-
-Upgrading from 0.1.0-beta.155 or older: that release added the a11y audit to `Verify consumer` without a
-list, so violations that already existed block the upgrade PR. On the upgrade branch, run
-`npm run build`, then `npm run audit:a11y -- --record --by <who> --reason <why>` (the reason names the
-accepted product decision, for example a frozen surface owned by another team), and commit
-`governance/a11y-debt-baseline.json` in the same PR.
 
 ## Claimed DS dev warnings
 

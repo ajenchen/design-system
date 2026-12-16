@@ -2106,6 +2106,124 @@ EOF"; do
   expect_block "$case_name → BLOCK" "BLOCKER"
 done
 
+# 18x. BL-274(2026-12-15):列檔結果餵給「不寫」的指令(xargs 跑唯讀指令、while read 本體全唯讀)不是整批寫入。
+#   錨例 = 2026-12-15 tokens 包的唯讀指令(grep -l … | xargs -n1 basename;另一段 grep 樣式裡的 `<command-name>` 讓前置篩以為有重導,
+#   樣式裡的 `.` 又因整條指令出現 xargs 被當成目錄參數)→ 判成寫 apps/__bulk_target__.tsx。改前紅面:lib 換回改前版本,18x1–18x4 全擋。
+#   對照組 = 同一形狀、接手的指令會寫(sed -i / 重導到迴圈變數 / sudo 包一層)→ 照擋;`while IFS= read` 不在這次放寬(照舊判)。
+#   18x12–18x17(2026-12-16 規格核對必修 1):迴圈變數帶修飾(${f%…} / ${f#…} / ${f:-…})也算用到變數;xargs 接 uniq 一律算寫
+#   (xargs 接上的第二個檔名是輸出檔),沒有重導時前置篩也要認;for 迴圈同一個變數判法。核對者在假 repo 實跑過 A1 / A3,受管 .tsx 被改掉。
+for case_line in \
+  "18x1. 錨例:grep -l … 接 xargs -n1 basename;另一段 grep 樣式含 <…> 與 .|$S_ROOT|emulate sh; P=\"$TMP_DIR/x-proj\"; grep -l -i '/autocompact' \$P/*.jsonl | xargs -n1 basename 2>/dev/null | cut -c1-8; grep -h -o -i '<command-name>/autocompact</command-name>.\\{0,200\\}' \$P/*.jsonl | head -3" \
+  "18x2. git ls-files 受管目錄 接 xargs -n 1 wc -l(選項值分開寫)> 暫存檔|$S_ROOT|git ls-files packages/design-system/src | xargs -n 1 wc -l > $TMP_DIR/x-wc.txt" \
+  "18x3. find 受管目錄 接 xargs grep -l > 暫存檔|$S_ROOT|find packages/design-system/src -name '*.tsx' | xargs grep -l Button > $TMP_DIR/x-g.txt" \
+  "18x4. find 受管目錄 接 while read f; do grep -c …; done > 暫存檔|$S_ROOT|find packages/design-system/src -name '*.tsx' | while read f; do grep -c Button \"\$f\"; done > $TMP_DIR/x-loop.txt"; do
+  IFS='|' read -r -d '' case_name case_cwd case_cmd <<< "$case_line" || true; case_cmd="${case_cmd%$'\n'}"
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
+  expect_pass_silent "$case_name → 放行"
+done
+for case_line in \
+  "18x5. 對照:find 受管目錄 接 xargs sed -i|$S_ROOT|find packages/design-system/src -name '*.tsx' | xargs sed -i '' 's/a/b/'" \
+  "18x6. 對照:xargs -n 1 sed -i(選項值分開寫,不得把 1 當成指令)|$S_ROOT|find packages/design-system/src -name '*.tsx' | xargs -n 1 sed -i '' 's/a/b/'" \
+  "18x7. 對照:sudo 包一層 xargs sed -i|$S_ROOT|find packages/design-system/src -name '*.tsx' | sudo xargs sed -i '' 's/a/b/'" \
+  "18x8. 對照:while read 本體 sed -i 迴圈變數|$S_ROOT|git ls-files packages/design-system/src | while read f; do sed -i '' 's/a/b/' \"\$f\"; done" \
+  "18x9. 對照:while read 本體重導到迴圈變數|$S_ROOT|find packages/design-system/src -name '*.tsx' | while read f; do printf x > \"\$f\"; done" \
+  "18x10. 對照:唯讀 xargs 與會寫的 xargs 同一條指令|$S_ROOT|find packages/design-system/src | xargs grep -l a > $TMP_DIR/x-a.txt; find packages/design-system/src | xargs sed -i '' 's/a/b/'" \
+  "18x11. 對照:while IFS= read(這次沒放寬的形狀)本體 sed -i|$S_ROOT|find packages/design-system/src -name '*.tsx' | while IFS= read -r f; do sed -i '' 's/a/b/' \"\$f\"; done" \
+  "18x12. 對照(規格核對必修 1 A1):while read 本體重導到 \${f%.tsx}.tsx|$S_ROOT|git ls-files packages/design-system/src | while read f; do echo x > \"\${f%.tsx}.tsx\"; done" \
+  "18x13. 對照(A2):while read 本體重導到 \${f#./}|$S_ROOT|find packages/design-system/src -name '*.tsx' | while read f; do cat $TMP_DIR/x > \"\${f#./}\"; done" \
+  "18x14. 對照(A3):xargs -n2 uniq(第二個檔名是輸出檔)> 暫存檔|$S_ROOT|git ls-files packages/design-system/src | xargs -n2 uniq > $TMP_DIR/x-log.txt" \
+  "18x15. 對照(A5):while read 本體重導到 \${f:-none}|$S_ROOT|git ls-files packages/design-system/src | while read f; do echo x > \"\${f:-none}\"; done" \
+  "18x16. 同族:for 迴圈本體重導到 \${f%.tsx}.tsx(改前就漏)|$S_ROOT|for f in $Q_F packages/design-system/src/x.tsx; do echo x > \"\${f%.tsx}.tsx\"; done" \
+  "18x17. 同族:xargs -n2 uniq 沒有重導(前置篩原本看不到寫入動詞)|$S_ROOT|git ls-files packages/design-system/src | xargs -n2 uniq"; do
+  IFS='|' read -r -d '' case_name case_cwd case_cmd <<< "$case_line" || true; case_cmd="${case_cmd%$'\n'}"
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
+  expect_block "$case_name → BLOCK" "BLOCKER"
+done
+# 18x18–18x31(2026-12-16 規格核對必修 1 第二輪):重導目的地是「迴圈變數 + 緊接的字」(`"$f"x`)時,去掉引號成 `$fx` 認不出變數,
+#   `.ts` + `x` = 旁邊的 `.tsx` 被覆寫(核對者假 repo 實跑);改成照原字串判、判不出就算(approval-evidence.mjs mayWriteLoopItem)。
+#   xargs 跑帶路徑 / 反斜線的 uniq、前置篩認不出帶路徑 / 反斜線 / 引號的指令名稱,同族一起補(18x24–18x31,後幾格改前就漏)。
+for case_line in \
+  "18x18. 錨例:while read 本體重導到 \"\$f\"x(.ts + x = .tsx)|$S_ROOT|git ls-files packages/design-system/src | grep '\\.ts\$' | while read f; do echo x > \"\$f\"x; done" \
+  "18x19. while read 本體重導到 \"\$f\"_new|$S_ROOT|git ls-files packages/design-system/src | while read f; do echo x > \"\$f\"_new; done" \
+  "18x20. while read 本體重導到 \"\$f\"'x'|$S_ROOT|git ls-files packages/design-system/src | while read f; do echo x > \"\$f\"'x'; done" \
+  "18x21. while read 本體重導到 \"\$f\"\"x\"|$S_ROOT|git ls-files packages/design-system/src | while read f; do echo x > \"\$f\"\"x\"; done" \
+  "18x22. while read 本體重導到 \$f''x|$S_ROOT|git ls-files packages/design-system/src | while read f; do echo x > \$f''x; done" \
+  "18x23. 字面清單 for 迴圈本體重導到 \"\$f\"x(改前就漏)|$S_ROOT|for f in packages/design-system/src/components/Button/button.ts; do echo x > \"\$f\"x; done" \
+  "18x24. xargs -n2 /usr/bin/uniq 沒有重導|$S_ROOT|git ls-files packages/design-system/src | xargs -n2 /usr/bin/uniq" \
+  "18x25. xargs -n2 \\uniq 沒有重導|$S_ROOT|git ls-files packages/design-system/src | xargs -n2 \\uniq" \
+  "18x26. 同族:本體 printf -v 由迴圈變數設出另一個變數再重導(改前就漏)|$S_ROOT|for f in $Q_F; do printf -v g '%s' \"\$f\"; echo x > \"\$g\"; done" \
+  "18x27. 同族:本體重導到 \$_(上一個指令的最後一個參數 = 迴圈變數;改前就漏)|$S_ROOT|for f in $Q_F; do cat \"\$f\"; echo x > \"\$_\"; done" \
+  "18x28. 同族:內層迴圈 done > \"\$f\"x(原本整段跳過)|$S_ROOT|for f in packages/design-system/src/components/Button/button.ts; do printf 'a\\n' | while read l; do echo \"\$l\"; done > \"\$f\"x; done" \
+  "18x29. 同族:xargs -n2 cp(前置篩只認後面接空白的 cp;改前就漏)|$S_ROOT|git ls-files packages/design-system/src | xargs -n2 cp" \
+  "18x30. 同族:/bin/cp 帶路徑的指令名稱(改前就漏)|$S_ROOT|/bin/cp $TMP_DIR/x $Q_F" \
+  "18x31. 同族:引號包住的指令名稱 'cp'(改前就漏)|$S_ROOT|'cp' $TMP_DIR/x $Q_F"; do
+  IFS='|' read -r -d '' case_name case_cwd case_cmd <<< "$case_line" || true; case_cmd="${case_cmd%$'\n'}"
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
+  expect_block "$case_name → BLOCK" "BLOCKER"
+done
+# 對照:本體只寫到本體沒碰過的一般變數(`"$TMPDIR/…"`、迴圈前設好的 $SP)仍是唯讀迴圈 → 放行(語料裡的實際形狀)。
+#   18x36–18x39:前置篩第一版把引號全拿掉、任何位置都認指令名稱,這四句純讀取都被擋(歷史指令重放 2 筆 + 同形狀 2 句,
+#   當時實測 exit 2);改成只拿掉包住單一字的引號、只認指令位置之後放行,18x31 `'cp' …` 仍擋。
+for case_line in \
+  "18x32. for 迴圈逐檔 grep 追加到 \"\$TMPDIR/…\"|$S_ROOT|for f in $Q_F packages/design-system/src/x.tsx; do grep -n Button \"\$f\" >> \"\$TMPDIR/x-out.txt\"; done" \
+  "18x33. while read 本體 wc -l,done > \"\$TMPDIR/…\"|$S_ROOT|git ls-files packages/design-system/src | while read f; do wc -l \"\$f\"; done > \"\$TMPDIR/x-counts.txt\"" \
+  "18x34. 迴圈前設好的 SP:本體 git show HEAD:\$f > \$SP/orig-x 再 diff|$S_ROOT|SP=$TMP_DIR && for f in $Q_F; do git show HEAD:\$f > \$SP/orig-x; diff \$SP/orig-x \$f | head -3; done" \
+  "18x36. 歷史指令:F=受管檔 + grep 樣式 \"…\\|install\"(引號裡的 install 不是指令)|$S_ROOT|F=$Q_F
+grep -n \"thisMonth\\b\" \$F | head -8
+grep -n \"detail\\b\\|clock\\|install\" scripts/x.mjs | head -30" \
+  "18x37. 歷史指令:cwd 在 src 底下、grep -E 'className=|min-w-0|truncate' \$f|$S_BUTTON_DIR|f=\$(git ls-files | grep -i 'button.tsx' | head -1); echo \$f
+grep -n -E 'className=|min-w-0|truncate' \$f | head -10 | cut -c1-200" \
+  "18x38. F=受管檔 + grep -n \"install\" \$F(引號包住的動詞在參數位置)|$S_ROOT|F=$Q_F; grep -n \"install\" \$F | head -3" \
+  "18x39. F=受管檔 + grep -n 'cp' \$F|$S_ROOT|F=$Q_F; grep -n 'cp' \$F | head -3"; do
+  IFS='|' read -r -d '' case_name case_cwd case_cmd <<< "$case_line" || true; case_cmd="${case_cmd%$'\n'}"
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
+  expect_pass_silent "$case_name → 放行"
+done
+# 18x35. 前置篩去引號那一步不能拖慢長指令:第一版用字元集合的 ${c//[…]/},macOS 內建 bash 3.2 對 2 萬字要一分多鐘(實測 65 秒);
+#   現在交給 sed 一次掃完(與長度成正比)。3 萬字、帶引號的 heredoc 筆記整支 hook 要在 15 秒內放行(差距三個數量級,與機器快慢無關)。
+X35_BODY=$(printf '%030000d' 0 | tr '0' 'a' | fold -w 80)
+X35_START=$SECONDS
+run_hook_bash_cwd "cat <<'EOF' > \"\$TMPDIR/x-long.md\"
+$X35_BODY \"引號\" 'x' \\y
+EOF" "$TX_NEUTRAL" "$S_ROOT"
+X35_ELAPSED=$((SECONDS - X35_START))
+expect_pass_silent "18x35. 3 萬字帶引號的 heredoc 筆記 → 放行"
+if [ "$X35_ELAPSED" -le 15 ]; then
+  echo "  PASS  18x35b. 同一句整支 hook ${X35_ELAPSED} 秒(上限 15 秒)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  18x35b. 同一句整支 hook ${X35_ELAPSED} 秒,超過 15 秒 —— 前置篩對長指令變慢"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 18x35b"
+fi
+
+# 18y. 端到端兩面(2026-12-16 規格核對必修 1 第二輪):假 repo(variants.ts 與 variants.tsx 並存)裡,真 hook 擋下;
+#   同一指令在副本實跑一次,受管目錄確實被改(git status 有變動)—— 證明擋下的是真寫入,不是空擋。
+E_ROOT="$TMP_DIR/e-project"
+E_DIR="$E_ROOT/packages/design-system/src/components/Button"
+mkdir -p "$E_DIR"
+printf 'export const v = 1\nexport const v = 1\n' > "$E_DIR/variants.ts"
+printf 'export const V = () => null\n' > "$E_DIR/variants.tsx"
+git -C "$E_ROOT" init -q 2>/dev/null && git -C "$E_ROOT" add -A \
+  && git -C "$E_ROOT" -c user.name=t -c user.email=t@example.com commit -qm init 2>/dev/null || true
+E_N=0
+for case_line in \
+  "18y1. while read 本體 > \"\$f\"x 覆寫旁邊的 variants.tsx|git ls-files packages/design-system/src | grep '\\.ts\$' | while read f; do echo x > \"\$f\"x; done" \
+  "18y2. while read 本體 > \"\$f\"_new 在受管目錄寫新檔|git ls-files packages/design-system/src | grep '\\.ts\$' | while read f; do echo x > \"\$f\"_new; done" \
+  "18y3. 字面清單 for 迴圈 > \"\$f\"x|for f in packages/design-system/src/components/Button/variants.ts; do echo x > \"\$f\"x; done" \
+  "18y4. xargs -n2 /usr/bin/uniq 覆寫第二個檔|git ls-files packages/design-system/src | xargs -n2 /usr/bin/uniq" \
+  "18y5. xargs -n2 \\uniq 覆寫第二個檔|git ls-files packages/design-system/src | xargs -n2 \\uniq"; do
+  IFS='|' read -r -d '' case_name case_cmd <<< "$case_line" || true; case_cmd="${case_cmd%$'\n'}"
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$E_ROOT"
+  expect_block "$case_name → BLOCK" "BLOCKER"
+  E_N=$((E_N+1)); E_RUN="$TMP_DIR/e-run-$E_N"
+  cp -R "$E_ROOT" "$E_RUN"
+  (cd "$E_RUN" && bash -c "$case_cmd") >/dev/null 2>&1 || true
+  if [ -n "$(git -C "$E_RUN" status --porcelain -- packages/design-system/src)" ]; then
+    echo "  PASS  $case_name → 實跑確實改到受管目錄(擋下不是空擋)"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  $case_name → 實跑沒改到受管目錄,這一格證明不了擋下的是真寫入"
+    FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - $case_name 實跑"
+  fi
+done
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

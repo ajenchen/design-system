@@ -6,6 +6,8 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   GOVERNANCE_CLOSED_PROJECT_NPM_CONFIG_LINES,
+  GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS,
+  GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION,
   GOVERNANCE_DEPENDENCY_MINIMUM_NODE_VERSION,
   GOVERNANCE_VULNERABILITY_POLICIES,
   runClosedBootstrapStep,
@@ -24,6 +26,9 @@ export const AUTHORITY_SETUP_COMMAND = 'node scripts/gates/static/setup-authorit
 export const AUTHORITY_DEPENDENCY_SETUP_COMMAND = 'node scripts/gates/static/setup-authority-governance.mjs --dependencies-only'
 export const AUTHORITY_RUNTIME_VERIFY_COMMAND = 'node scripts/gates/static/setup-authority-governance.mjs --verify-runtime'
 export const AUTHORITY_MINIMUM_NODE_VERSION = GOVERNANCE_DEPENDENCY_MINIMUM_NODE_VERSION
+// DS 自己這棵樹鎖的 npm(BL-582 起 11.21.3)。`--root=<參考樹>` 裝的是舊 commit,那棵樹鎖的是它當時的 npm(0.1.0-beta.166 以前 = 11.19.0),
+// 只要求是認證清單之一、且 packageManager / 鎖檔根 / npm 本體三處一致 —— 與修補層歷史釘版只給參考樹的道理相同。
+export const AUTHORITY_EXACT_NPM_VERSION = GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 // 安裝不得改到的兩類檔,住處不同:安裝輸入屬於「被安裝的那棵樹」,安裝程式屬於「正在跑的這份治理程式」。
 // 平常兩者是同一棵樹;`--root=<參考樹>` 時不是 —— 程式是 HEAD 的,參考樹可以是任何舊 commit,
@@ -103,13 +108,13 @@ export function verifyAuthorityRuntime({
   const lock = JSON.parse(regularBytes(root, 'package-lock.json').toString('utf8'))
   invariant(manifest.scripts?.['setup:dependencies'] === AUTHORITY_DEPENDENCY_SETUP_COMMAND, 'package.json authority dependency setup command drifted')
   invariant(
-    manifest.packageManager === 'npm@11.19.0' && manifest.engines?.node === `>=${AUTHORITY_MINIMUM_NODE_VERSION}`,
+    manifest.packageManager === `npm@${AUTHORITY_EXACT_NPM_VERSION}` && manifest.engines?.node === `>=${AUTHORITY_MINIMUM_NODE_VERSION}`,
     'authority runtime declaration drifted',
   )
   invariant(lock.lockfileVersion === 3 && lock.packages?.['']?.engines?.node === `>=${AUTHORITY_MINIMUM_NODE_VERSION}`, 'package-lock authority runtime declaration drifted')
-  invariant(lock.packages?.['']?.devDependencies?.npm === '11.19.0', 'package-lock root npm runtime declaration drifted')
+  invariant(lock.packages?.['']?.devDependencies?.npm === AUTHORITY_EXACT_NPM_VERSION, 'package-lock root npm runtime declaration drifted')
   const npmArtifact = resolveExactNpmArtifact(root)
-  invariant(npmArtifact.version === '11.19.0', 'authority npm runtime must remain exactly 11.19.0')
+  invariant(npmArtifact.version === AUTHORITY_EXACT_NPM_VERSION, `authority npm runtime must remain exactly ${AUTHORITY_EXACT_NPM_VERSION}`)
   return Object.freeze({
     root,
     toolchain: Object.freeze({ node: String(nodeVersion), npm: npmArtifact.version }),
@@ -198,9 +203,12 @@ export async function runAuthorityDependencySetup({
       const manifest = JSON.parse(regularBytes(authorityRoot, 'package.json').toString('utf8'))
       const lock = JSON.parse(regularBytes(authorityRoot, 'package-lock.json').toString('utf8'))
       assertTreeDependencySetupEntry(authorityRoot, manifest, { foreignTree })
-      invariant(manifest.packageManager === 'npm@11.19.0' && manifest.engines?.node === `>=${AUTHORITY_MINIMUM_NODE_VERSION}`, 'authority runtime declaration drifted')
+      const treeNpm = foreignTree ? resolveExactNpmArtifact(authorityRoot).version : AUTHORITY_EXACT_NPM_VERSION
+      invariant(GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS.includes(treeNpm), `reference tree npm runtime is not certified(${treeNpm})`)
+      invariant(manifest.packageManager === `npm@${treeNpm}` && manifest.engines?.node === `>=${AUTHORITY_MINIMUM_NODE_VERSION}`, 'authority runtime declaration drifted')
       invariant(lock.packages?.['']?.engines?.node === `>=${AUTHORITY_MINIMUM_NODE_VERSION}`, 'package-lock authority runtime declaration drifted')
-      invariant(resolveExactNpmArtifact(authorityRoot).version === '11.19.0', 'authority npm runtime must remain exactly 11.19.0')
+      invariant(lock.packages?.['']?.devDependencies?.npm === treeNpm, 'package-lock root npm runtime declaration drifted')
+      invariant(resolveExactNpmArtifact(authorityRoot).version === treeNpm, `authority npm runtime must remain exactly ${treeNpm}`)
     },
     afterStage({ index }) {
       assertGitVisibleWorktreeUnchanged(root, callerWorktree, { label: `authority dependency stage ${index + 1}` })

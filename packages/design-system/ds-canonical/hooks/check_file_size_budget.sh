@@ -35,6 +35,9 @@ set -uo pipefail
 #     套不上(old_string 不在檔裡)時那筆編輯本身也寫不進去 → 只量磁碟現況出聲,不擋。
 #   - 刪檔 → 不量。
 # 量具本身壞了(registry / provider / contract / 量法 / after-image 讀不到)不等於「沒超標」:exit 2 並說明,不默默放行(M37)。
+#   收窄(2026-12-15,BL-533 A#4):表格單格(meta-patterns 第 2 欄)只在算得出寫完的樣子(CAN_BLOCK=1)時量;
+#   算不出(Edit / MultiEdit 套不上磁碟原檔)時整段單格檢查不跑,所以單格量具壞了只有 CAN_BLOCK=1 那條路會 exit 2,
+#   CAN_BLOCK=0 那條路不量單格、也不會因單格量具壞掉而擋(整檔量測照常,壞了照樣 exit 2)。
 # 真正會讓 CI 紅的上限另有正本:memory = governance/memory/contract.json(scripts/tools/validate-memory-contract.mjs#validateMemoryContract)。
 
 # Per-hook fire logging(enables /knowledge-prune D2 dead-hook detection)
