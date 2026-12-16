@@ -158,8 +158,7 @@ import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { readPackageJsonFromTarball, spawnFakeNpmMirror } from './fake-npm-mirror.mjs'
-import { DECLARED_UNMEASURED_MARKER } from '../audit-consumer-a11y.mjs'
-import { A11Y_NOT_MEASURED_RULE, CANONICAL_NPM_REGISTRY } from './npm-registry-mirror.mjs'
+import { A11Y_NOT_MEASURED_RULE, CANONICAL_NPM_REGISTRY, DECLARED_UNMEASURED_MARKER } from './npm-registry-mirror.mjs'
 import { captureGitVisibleWorktree } from './worktree-fingerprint.mjs'
 import {
   ADVANCE_MODULE,

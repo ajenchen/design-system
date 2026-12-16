@@ -269,6 +269,12 @@ export function readNpmRegistryPolicy(repositoryRoot) {
 
 /** a11y 沒有任何地方在量時 governance:check 列的那一句的代號(BL-576 第 6、9(d) 點)。 */
 export const A11Y_NOT_MEASURED_RULE = 'GOV-A11Y-COVERAGE-001'
+/**
+ * 宣告受限、瀏覽器量測沒跑時 audit:a11y 印的那一行的開頭(scripts/audit-consumer-a11y.mjs 印、共用安裝驗證比對)。
+ * 住在這支不依賴任何套件的檔:共用安裝驗證(registry-install-runner.mjs)的隔離自檢排在裝依賴之前,
+ * 從 audit-consumer-a11y.mjs 取會連帶載入 playwright → ERR_MODULE_NOT_FOUND(0.1.0-beta.168 整合分支 d9a553ead 的 Verify fresh consumer 四格)。
+ */
+export const DECLARED_UNMEASURED_MARKER = '沒量到:'
 
 /**
  * a11y 在哪裡都量不到嗎(BL-576 第 6 點;governance:check 以 WARNING 列出,不靜默):宣告了封閉網路(連不到 Playwright CDN,

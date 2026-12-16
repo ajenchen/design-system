@@ -11,7 +11,8 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { builtinModules } from 'node:module'
 import * as net from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -105,6 +106,34 @@ test('兩格(BL-541):一般網路 https 不登入 / http 封閉要登入;發布�
   assert.equal(A11Y_NOT_RUN_LINE, '這一格的 audit:a11y 沒開瀏覽器(原因:宣告 closedNetwork、封閉網路下載不到 Playwright 瀏覽器;只量靜態規則,瀏覽器量測在一般網路那一格跑)')
   assert.doesNotMatch(leafCertificateExtensions(INSTALL_MODES), /registry\.npmjs\.org/, '鏡像不再假扮官方')
   assert.match(leafCertificateExtensions(INSTALL_MODES), /IP:127\.0\.0\.1/)
+})
+
+test('隔離自檢排在裝依賴之前:共用驗證的靜態 import 鏈不得用到任何要安裝的套件', () => {
+  // 0.1.0-beta.168 整合分支 d9a553ead:BL-576 讓本支從 audit-consumer-a11y.mjs 取一個字串常數,連帶靜態載入 playwright,
+  // CI 的 Verify fresh consumer 四格在「Isolation self-check」(排在 npm run setup:dependencies 之前)全紅 ERR_MODULE_NOT_FOUND。
+  // 量的是性質本身:從入口沿相對路徑走完整條靜態 import / export … from,列出不是 node 內建的套件名;要是空的。
+  const builtins = new Set(builtinModules)
+  const bareImports = (entry) => {
+    const seen = new Set()
+    const found = []
+    const walk = (file) => {
+      if (seen.has(file)) return
+      seen.add(file)
+      for (const match of readFileSync(file, 'utf8').matchAll(/^\s*(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|^\s*import\s*['"]([^'"]+)['"]/gm)) {
+        const specifier = match[1] || match[2]
+        if (specifier.startsWith('.')) {
+          const next = resolve(dirname(file), specifier)
+          assert.ok(existsSync(next), `${file} 引的 ${specifier} 不存在`)
+          walk(next)
+        } else if (!specifier.startsWith('node:') && !builtins.has(specifier)) found.push(`${specifier}(${file.slice(ROOT.length + 1)})`)
+      }
+    }
+    walk(entry)
+    return found
+  }
+  assert.deepEqual(bareImports(join(ROOT, 'scripts/lib/registry-install-runner.mjs')), [], '隔離自檢載不起來:共用驗證的 import 鏈用到要安裝的套件')
+  // 對照組:會用到套件的那一支本身要被指名(量具沒壞)
+  assert.ok(bareImports(join(ROOT, 'scripts/audit-consumer-a11y.mjs')).some((item) => item.startsWith('playwright(')), '量具失效:audit-consumer-a11y.mjs 的 playwright 沒被看到')
 })
 
 test('參數:產品一行呼叫、發布後、隔離自檢;退場的模式代號指名改用哪一個;寫錯一律 UsageError', () => {
