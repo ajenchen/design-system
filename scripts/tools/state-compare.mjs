@@ -200,6 +200,17 @@ export function diffDirs({ base, head, explain = {} }) {
 }
 
 // ── selftest ──────────────────────────────────────────────────────────────
+/** 對照組用:把瀏覽器 Tab 順序裡的第一個停點改成 tabindex=-1(只在頁面裡跑;回被拿掉的那一個的描述,找不到回 null)。 */
+export const FIRST_TAB_STOP_REMOVER = `(() => {
+  const sel = 'a[href], area[href], button, input, select, textarea, summary, iframe, [contenteditable=""], [contenteditable="true"], [tabindex]'
+  const visible = (el) => { if (!el.getClientRects().length) return false; for (let n = el; n; n = n.parentElement) { const cs = getComputedStyle(n); if (cs.visibility === 'hidden' || cs.display === 'none') return false; if (n.inert) return false } return true }
+  const stops = [...document.querySelectorAll(sel)].filter((el) => el.tabIndex >= 0 && !el.disabled && !(el.tagName === 'INPUT' && el.type === 'hidden') && visible(el))
+  const positive = stops.filter((el) => el.tabIndex > 0).sort((a, b) => a.tabIndex - b.tabIndex)
+  const first = positive[0] ?? stops.find((el) => el.tabIndex === 0)
+  if (!first) return null
+  first.setAttribute('tabindex', '-1')
+  return first.tagName + (first.getAttribute('aria-label') ? ' ' + first.getAttribute('aria-label') : '')
+})()`
 async function selftest() {
   let fails = 0
   const expect = (ok, what) => { console.log(`  ${ok ? '✓' : '✗'} ${what}`); if (!ok) fails++ }
@@ -244,7 +255,9 @@ async function selftest() {
     await shoot({ ...opt, out: join(tmp, 'e'), injectJs: 'document.querySelector("#storybook-root button, #storybook-root [role=checkbox]")?.setAttribute("aria-label", "selftest-改名")' })
     d = diffDirs({ base: join(tmp, 'a'), head: join(tmp, 'e') })
     expect(d.diffs.some((x) => x.key.endsWith('|static|aria')), '改一個 aria-label → 靜止格讀屏樹紅')
-    await shoot({ ...opt, out: join(tmp, 'f'), injectJs: 'for (const el of [...document.querySelectorAll("a[href], button, [tabindex=\\"0\\"], input")].slice(0, 1)) el.setAttribute("tabindex", "-1")' })
+    // 拿掉「真正的」第一個停點:照瀏覽器的 Tab 順序算(看得見、沒停用、tabindex ≥ 0;正數 tabindex 先、其餘照文件順序)——
+    // 只取選擇器的第一個命中會取到看不見的元素(Storybook 的錯誤畫面按鈕),第 1 下 Tab 照舊落在同一處,對照組就假綠
+    await shoot({ ...opt, out: join(tmp, 'f'), injectJs: FIRST_TAB_STOP_REMOVER })
     d = diffDirs({ base: join(tmp, 'a'), head: join(tmp, 'f') })
     expect(d.diffs.some((x) => /\|tab-1\|focus$/.test(x.key)), '拿掉第一個停點 → 第 1 下 Tab 的焦點落點紅')
   }
