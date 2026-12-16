@@ -165,8 +165,9 @@ jobs:
           # 2026-09-23 run #294:歸因要跑 `git log <reference>..HEAD -- <元件目錄>`,淺層簽出(預設 depth 1)沒有那段歷史。
           fetch-depth: 0
           # 拍 TARGET_REF 那棵樹(分支或 commit;預設 = 觸發當下的 commit)。歸因區間仍是 REFERENCE_REF..HEAD,HEAD 就是它。
-          # 這棵樹的 scripts/gates/static/ci-tail-keep-annotations.mjs 也是本 job 每一步的 shell(檔頭 defaults):要拍的樹得是 0.1.0-beta.161
-          # 以後的 —— 與下方 visual-audit 輸出接 ci-tail-keep-annotations 的前提相同(更舊的樹本來就跑不過那幾步)。
+          # 這棵樹的 scripts/gates/static/ci-tail-keep-annotations.mjs 也是本 job 每一步的 shell(檔頭 defaults),補直譯器與 Chromium 系統函式庫
+          # 那兩步跑這棵樹的 scripts/gates/static/ci-apt-ubuntu-signed-only.mjs(BL-587):要拍的樹得是 0.1.0-beta.168 以後的 ——
+          # 與下方 visual-audit 輸出接 ci-tail-keep-annotations 的前提同一類(更舊的樹本來就跑不過那幾步)。
           ref: ${{ env.TARGET_REF }}
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -178,10 +179,12 @@ jobs:
       # 缺一就停(PR #152 第一次跑就死在這裡:「No authenticated jq executable」)。從 Ubuntu 簽章過的套件庫補齊,
       # 再逐一斷言存在 —— 跟 hooks-linux 一樣「斷言而不是假設」。兩支 workflow 這一步必須逐字相同
       #(infra/governance/test/ci-workflow-scope.test.mjs 斷言),否則 PR 閘測的又是另一個環境。
+      # BL-587:只刷新、只從 Ubuntu 自己的套件庫裝 —— 映像另帶我們用不到的 deb.nodesource.com 來源(Playwright utils/docker/Dockerfile.noble),
+      # 它壞掉時 apt-get update 整步紅;做法與判準在 scripts/gates/static/ci-apt-ubuntu-signed-only.mjs 檔頭。apt-get 本身失敗印 INSTRUMENT-FAIL:
+      # ci.yml container-closed-git 這一步交 CI instrument-fail rerun 自動重跑一次;visual-regression.yml 那一步不在它的範圍(它只收 ci.yml),要人手重跑。
       - name: Provide the closed tool profile interpreters the image lacks
         run: |
-          apt-get update -qq
-          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends jq perl python3
+          node scripts/gates/static/ci-apt-ubuntu-signed-only.mjs --temp-dir="$RUNNER_TEMP" install jq perl python3
           for tool in bash git jq node perl python3; do
             command -v "$tool" >/dev/null || { echo "missing closed-profile interpreter: $tool" >&2; exit 1; }
           done
@@ -251,6 +254,13 @@ jobs:
 
       - name: Install and audit with the lock-verified npm runtime
         run: npm run --silent setup:dependencies
+
+      # BL-587 同族:Playwright 的 --with-deps / install-deps 自己叫 apt-get、收不到 -o。這一步讓這個 job 之後的 apt 都只讀 Ubuntu 套件庫金鑰
+      # 簽章的來源,再照 Playwright 自己的清單裝 Chromium 的系統函式庫(做法與判準:scripts/gates/static/ci-apt-ubuntu-signed-only.mjs 檔頭)。
+      # 失敗印 INSTRUMENT-FAIL 只標明是儀器失效:這支 workflow 不在 ci-instrument-rerun 的範圍(它只收 ci.yml),要人手重跑。
+      # 會讓 Playwright 叫 apt 的步驟,同一個 job 前面都要有這一步:infra/governance/test/ci-workflow-scope.test.mjs「BL-587」。
+      - name: Install Chromium's system libraries from Ubuntu's signed archive only
+        run: node scripts/gates/static/ci-apt-ubuntu-signed-only.mjs --temp-dir="$RUNNER_TEMP" playwright-deps
 
       - name: Install Playwright chromium
         run: npm run --silent setup:playwright -- --with-deps
