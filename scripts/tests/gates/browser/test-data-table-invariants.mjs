@@ -185,13 +185,7 @@ try {
   //      ⑩ 只打訂閱範例:I33 主迴圈在 SKU 範例上用 elementFromPoint 找「不屬於控件的落點」,鋪了延伸區就找不到、紅成儀器失效,那不算被抓。
   // 第十四個違規(I50 標準列高)改在上方 BREAK 依網址注入(與 ⑰ ⑱ 互斥,免得互相遮蔽)。
   const BREAK_CSS = '<style>[data-bool-stretch]::before{display:none!important}'
-    + '[data-cell-id^="C-"][data-dt-select-first] [data-bool-stretch]::before{display:block!important}'
-    // ㉝(2026-12-14,I32 步驟 3b;BL-011 規格核對 B-10):拿掉根節點焦點框的疊畫層 = B fdbc7776 的形狀(黏頂表頭格畫在根節點 outline 上、
-    //   頂邊只剩 1px)→ I32「Esc 之後根節點的框沿四邊逐點」必紅。疊畫層平常沒有框(照抄根節點的 outline),拿掉它不影響別的量測。
-    + '[data-data-table-outer]::after{content:none!important}'
-    // ㉞(2026-12-14,I32 步驟 6):停點框出現的那一刻才把列容器抬到框上面(z 5 > 框的 z 3)= main 的形狀(框是捲動盒自己的 outline,
-    //   格是它有定位的子代、畫在後面)→ I32「捲動區停點的框沿四邊逐點」必紅。只在框出現時生效,其他步驟的列與表頭層級不變。
-    + '[data-data-table-outer]:has(.dtScrollStopRing[data-visible]) [data-datatable-rows]{z-index:5!important}</style>'
+    + '[data-cell-id^="C-"][data-dt-select-first] [data-bool-stretch]::before{display:block!important}</style>'
   writeFileSync(iframeHtml, html.replace('<head>', '<head>' + BREAK + BREAK_CSS))
   // ㉒(2026-12-01,I53;BL-172):建置複本的 JS 裡,measureKeepingMountedRows「把仍掛著的列量回真實高度」那個迴圈改成空迴圈
   //   = 修前只清不量(virtualizer.measure())→ I53「寬鬆密度載入展示「自動行高」」必紅(列 0 壓到列 1)。
@@ -208,18 +202,15 @@ try {
   // ㉓(2026-12-02,I53 (d)(e);BL-175):列的 ref 量列高那一呼叫(`X.measureElement(Y)`,單一參數;虛擬化器自己的量法是三個參數,不會中)
   //   前面插一個全域旗標,iframe.html 的聽者在拖曳把手按下到放開 / Esc 之間把旗標打開 = 修前「拖曳中整個略過 measureElement」→
   //   I53「拖曳中往下捲」「拖曳中往上捲」必紅(不是儀器失效)。打中 0 處 = meta-test 無效。
-  //   2026-12-14 照 AG 37 的 lane 結構:量高在外層列元素,ref 直接是 `X.measureElement`(條件式的真分支,`?X.measureElement:void 0`)
-  //   → 旗標打開時給 undefined = 拖曳中新掛上的列不量(同修前)。舊寫法(呼叫式)也照打。
   const FREEZE_RE = /([A-Za-z_$][\w$]*)\.measureElement\(([A-Za-z_$][\w$]*)\)/g
-  const FREEZE_REF_RE = /\?([A-Za-z_$][\w$]*)\.measureElement:void 0/g
   let freezeHits = 0
   for (const f of readdirSync(join(copy, 'assets')).filter((n) => n.endsWith('.js'))) {
     const p = join(copy, 'assets', f)
     const text = readFileSync(p, 'utf8')
-    const hits = (text.match(FREEZE_RE)?.length ?? 0) + (text.match(FREEZE_REF_RE)?.length ?? 0)
-    if (hits) { writeFileSync(p, text.replace(FREEZE_RE, '(window.__dtFreeze||$1.measureElement($2))').replace(FREEZE_REF_RE, '?(window.__dtFreeze?void 0:$1.measureElement):void 0')); freezeHits += hits }
+    const hits = text.match(FREEZE_RE)?.length ?? 0
+    if (hits) { writeFileSync(p, text.replace(FREEZE_RE, '(window.__dtFreeze||$1.measureElement($2))')); freezeHits += hits }
   }
-  if (freezeHits === 0) { console.error('✗ 建置裡找不到列 ref 的 measureElement 呼叫 / ref(壓縮後的寫法變了?)—— ㉓ 打不到,meta-test 無效'); process.exit(1) }
+  if (freezeHits === 0) { console.error('✗ 建置裡找不到列 ref 的 measureElement(el) 呼叫(壓縮後的寫法變了?)—— ㉓ 打不到,meta-test 無效'); process.exit(1) }
   const FREEZE_JS = '<script>document.addEventListener("pointerdown",function(e){var t=e.target;if(t&&t.closest&&t.closest("[data-hover-row-index]"))window.__dtFreeze=true},true);'
     + 'document.addEventListener("pointerup",function(){window.__dtFreeze=false},true);document.addEventListener("keydown",function(e){if(e.key==="Escape")window.__dtFreeze=false},true);'
     // ㉔(2026-12-02,I15 切密度;BL-176):I15 切密度那兩趟(網址帶 dtswitch=1),盯 data-density / data-ui-size 的 MutationObserver 一律不掛
@@ -330,11 +321,7 @@ try {
     + '.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["aria-disabled"]})'
     + ';if(/bl084=T9(virt|pin|pinR)(&|$)/.test(q)){var efp28=Document.prototype.elementsFromPoint;var pin28=/bl084=T9pinR?(&|$)/.test(q);'
     + 'Document.prototype.elementsFromPoint=function(x,y){var all=efp28.apply(this,arguments);if(!ghost())return all;'
-    // (j) 單盒結構(2026-12-14,BL-011 照 AG 37):釘選 lane 黏在中間 lane 上面,指標在右側釘選欄時底下還有同一列的中間 lane ——
-    //   只濾掉釘選 lane 的元素,落點判定照樣從中間 lane 找到同一列,弄壞不會紅。改成「指標落在釘選 lane 上 → 整個列容器
-    //   ([data-datatable-rows])都不給」= 釘選區的列不當落點;三容器沒有 [data-datatable-rows],照舊只濾釘選面板(中間面板不在底下)。
-    + 'if(pin28){var pinSel28="[data-datatable-panel=\\"left\\"],[data-datatable-panel=\\"right\\"]";var onPin28=all.some(function(el){return el.closest&&el.closest(pinSel28)});'
-    + 'return onPin28?all.filter(function(el){return !(el.closest&&el.closest(pinSel28+",[data-datatable-rows]"))}):all}'
+    + 'if(pin28)return all.filter(function(el){return !(el.closest&&el.closest("[data-datatable-panel=\\"left\\"],[data-datatable-panel=\\"right\\"]"))});'
     + 'var c=document.querySelector("[data-data-table-outer] [data-datatable-panel=\\"center\\"]");var hit=null;'
     + 'if(c)[].forEach.call(c.querySelectorAll("[role=\\"row\\"][data-index]"),function(r){var m=/translateY\\(([-0-9.]+)px\\)/.exec(r.style.transform||"");var ty=m?parseFloat(m[1]):0;var b=r.getBoundingClientRect();if(!hit&&y>=b.top-ty&&y<b.bottom-ty)hit=r});'
     + 'var rest=all.filter(function(el){return !(el.closest&&el.closest("[data-data-table-outer]"))});return hit?[hit].concat(rest):rest}}'
@@ -361,8 +348,6 @@ try {
   else if (/✗ I44 \| 對照:點勾選框/.test(text)) { console.error('✗ 只吞開關的注入卻讓 I44 勾選框對照也紅 —— 注入打到別的東西,對照組不成立\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I44 \| 一般模式 勾選格:點格裡空白處/.test(text)) { console.error('✗ 拿掉布林格延伸區後 I44「一般模式 勾選格 點空白處」那條沒有紅 —— 不能證明整格切換會被量到\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I44 \| 一般模式 勾選格:滑過格裡空白處/.test(text)) { console.error('✗ 拿掉布林格延伸區後 I44「滑過空白處」那條沒有紅 —— 不能證明滑過回饋 ≡ 點擊範圍會被量到\n' + text.slice(-1500)); ok = false }
-  else if (!text.split('\n').some((l) => l.startsWith('✗ I32 | Esc 之後根節點的框沿四邊逐點 2px'))) { console.error('✗ 拿掉根節點焦點框的疊畫層後 I32「Esc 之後根節點的框沿四邊逐點」那條沒有紅 —— 不能證明表頭蓋掉內側 1px 會被抓(㉝)\n' + text.slice(-1500)); ok = false }
-  else if (!text.split('\n').some((l) => l.startsWith('✗ I32 | 捲動區停點的框沿四邊逐點 2px'))) { console.error('✗ 停點框出現時把列容器抬到框上面後 I32「捲動區停點的框沿四邊逐點」那條沒有紅 —— 不能證明格內容蓋過停點框會被抓(㉞)\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I33 \| 開關格已選的格再點空白處 → 切換值/.test(text)) { console.error('✗ 拿掉布林格延伸區後 I33「已選再點切換」那條沒有紅 —— 不能證明 I33 續會紅\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I44 \| 試算表 勾選格:點空白處第一下只選格/.test(text)) { console.error('✗ 沒選中的格也鋪延伸區後 I44「第一下只選格」那條沒有紅 —— 不能證明試算表第一下切換會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I44 \| 試算表 選取欄:點空白處一下就勾選這一列/.test(text)) { console.error('✗ 選取格容器吞點擊後 I44「試算表 選取欄 點空白處」那條沒有紅\n' + text.slice(-1500)); ok = false }
@@ -393,7 +378,7 @@ try {
   else if (/✗ I51 \| 同一張表明寫 top/.test(text)) { console.error('✗ 只打 middle 組合的注入卻讓 I51 對照組也紅 —— 注入打到別的東西,對照組不成立\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I52 \| 有可編輯欄 \+ verticalAlign="middle":退回第一行規則/.test(text)) { console.error('✗ 該擋下的表整格置中後 I52「退回第一行規則」那條沒有紅 —— 不能證明沒擋下會被抓\n' + text.slice(-1500)); ok = false }
   else if (/✗ I45 \| 試算表:找不到的 SKU/.test(text) || /✗ I45 \| 試算表:不進編輯/.test(text)) { console.error('✗ 只動焦點的注入卻讓 I45「找不到的 SKU」或「不進編輯」對照列也紅 —— 注入打到別的東西,對照組不成立\n' + text.slice(-1500)); ok = false }
-  else console.log('✓ 注入違規被抓(I6 @lg 字級崩 + I34 勾選格空白處點不到 + I35 Shift+方向鍵被吞 + I36 編輯中 F2 被吞 + I40 選單多一項不允許的值 / 觸發欄位只剩原始值 / 篩選值少一項 + I44 開關不接點擊 + I33 / I44 布林格延伸區拿掉 / 試算表第一下就切換 / 選取欄搬走格游標 + I45 focusCell 沒放焦點 / 沒捲過去 + I50 標準列高沒生效 / 估計值沒跟上 / 格子裡的表格吃到外層 x / 拖曳影子不跟 x(連列的行內 min-height)+ I51 置中沒生效 / 置中改了列高(只有自訂文字格)/ 預設改回靠上 + I52 該擋下的表沒退回 / 不寫時被擋卻置中 + I53 清快取不量回掛著的列 / 拖曳中不量新列 + I15 切密度沒重量 + I60 列勾選框 Space 按下就切換 + I60 焦點移走後只收到放開的那一顆也補 click(㉜) + I32 焦點框沿四邊逐點:拿掉疊畫層(㉝)/ 格內容蓋過停點框(㉞),exit ' + code + ')')
+  else console.log('✓ 注入違規被抓(I6 @lg 字級崩 + I34 勾選格空白處點不到 + I35 Shift+方向鍵被吞 + I36 編輯中 F2 被吞 + I40 選單多一項不允許的值 / 觸發欄位只剩原始值 / 篩選值少一項 + I44 開關不接點擊 + I33 / I44 布林格延伸區拿掉 / 試算表第一下就切換 / 選取欄搬走格游標 + I45 focusCell 沒放焦點 / 沒捲過去 + I50 標準列高沒生效 / 估計值沒跟上 / 格子裡的表格吃到外層 x / 拖曳影子不跟 x(連列的行內 min-height)+ I51 置中沒生效 / 置中改了列高(只有自訂文字格)/ 預設改回靠上 + I52 該擋下的表沒退回 / 不寫時被擋卻置中 + I53 清快取不量回掛著的列 / 拖曳中不量新列 + I15 切密度沒重量 + I60 列勾選框 Space 按下就切換 + I60 焦點移走後只收到放開的那一顆也補 click(㉜),exit ' + code + ')')
   // ㉕ 的判定(獨立一段:上面那串只要有一條沒抓到就停在那裡,這段不受它影響、各自判)
   {
     const miss = []

@@ -494,7 +494,7 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 - `patterns/overlay-surface/overlay-surface.spec.md` — overlay 上層 SSOT
 - `components/Sheet/sheet.spec.md` — Menu 浮層承載(`z-50`)
 - `tokens/elevation/elevation.spec.md` — 疊放順序(浮層上下)
-- `tokens/layoutSpace/layoutSpace.spec.md` — Main 內 layout 6 條規則 SSOT
+- `tokens/layoutSpace/layoutSpace.spec.md` — Main 內 layout 6 條規則 SSOT;其中內容要最大寬(表單、設定頁)時由內容那一層包 WidthContainer,寬度、置中與兩側內距住 `components/WidthContainer/width-container.spec.md`(主區與 Right panel body 不帶左右內距,這件事不歸 AppShell;BL-586)
 - `tokens/uiSize/uiSize.spec.md` — `--chrome-header-height` 等 size token
 - 本檔修訂沿革(2026-10-14 隨「版面規則」退場的舊 API 與舊判斷、2026-10-15 r1b 複驗抓到的幾處、2026-11-13 / 11-15 / 11-17 / 12-03 的改寫)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段
 
@@ -513,3 +513,4 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 - `resize-handle.spec.md`
 - `sheet.spec.md`
 - `sidebar.spec.md`
+- `width-container.spec.md`

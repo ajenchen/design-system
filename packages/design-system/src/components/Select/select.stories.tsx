@@ -92,7 +92,7 @@ export const HugWidth: Story = {
     const [priority, setPriority] = React.useState('medium')
     return (
       // 任務詳情右欄場景:label 上、hug 寬 select 下 — 框線互動與一般 field 完全相同,只有寬度依 value 收縮
-      <div className="flex w-72 flex-col gap-[var(--layout-space-loose)]">
+      <div className="flex w-72 flex-col gap-[var(--layout-space-loose)]">{/* width-container-allow: 範例外框代表一個窄區塊(w-72 模擬任務詳情右欄) */}
         <Field>
           <FieldLabel>Status</FieldLabel>
           <Select width="hug" size="sm" options={statusOptions} value={status} onChange={setStatus} aria-label="Status(hug width demo)" />

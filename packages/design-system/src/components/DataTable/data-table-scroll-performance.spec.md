@@ -6,7 +6,7 @@
 
 ### 預掛緩衝(overscan)— 隨機器能力自適應(2026-09-12)
 
-**現況(2026-12-14 起,BL-011;結構照 AG Grid 37.0.0,見 `data-table.spec.md`「三、三區域架構」)**:緩衝改成固定 AG `rowBuffer` 10(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/entities/gridOptions.ts#L1047-L1049),不低於 consumer 的 overscan;上下對稱(同 AG;試過捲動中往捲動方向多放、反面留 4 列,三輪兩面量測沒有一致的效果,拿掉)。本段以下的自適應公式與「兩個被推翻的版本」是兩容器結構時代的紀錄。新結構上的兩面量測見 `data-table.spec.md`「與標竿的差異」捲動機制;4× 節流沒有在新結構上重量(固定 10 在兩容器結構 4× 下較差,見下方被推翻的版本 1),列為未驗。以下為當時原文 —— TanStack Virtual 的 `defaultRangeExtractor` 只渲染 `[startIndex − overscan, endIndex + overscan]`
+TanStack Virtual 的 `defaultRangeExtractor` 只渲染 `[startIndex − overscan, endIndex + overscan]`
 (`@tanstack/virtual-core/dist/esm/index.js:7-14`),範圍外的列一 commit 就卸載,
 **沒有任何「保留舊列直到新列就緒」的機制**。緩衝原本固定 5 列 × 40px = 200px,
 而**一次普通滾輪就是 1000px** —— 結構上差 5 倍,所以快速捲動必然露出背景。
@@ -55,7 +55,7 @@ overscan = clamp(⌊(50 − fixedCost − 視窗列數 × costPerRow) ÷ (2 × c
 
 **機械閘** `scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs`(刻意做成**機器無關** —— 絕對門檻只是在量跑閘的那台機器):
 A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffer` 預設,https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/entities/gridOptions.ts#L836-L841) / A3 能力越強緩衝不得更小(抓公式方向反了)/
-A4 有餘裕時機制必須真的動(沒餘裕的機器明白標為不適用,不假裝驗過)。2026-12-14 起(上方「現況」)A4 與重算公式的 A5 退場,改成 A5「緩衝 = max(consumer overscan, 10)」,快慢兩台都驗。
+A4 有餘裕時機制必須真的動(沒餘裕的機器明白標為不適用,不假裝驗過)。
 對照組把回報值改成 0 與 99 → A1/A2 必紅。
 
 ### 六之三、Runtime perf budget canonical(2026-05-14 codex+Layer A)
@@ -314,16 +314,14 @@ costPerRow=2.1–4.6ms   fixed=10.0ms   budgetRows=4   slow=1   ahead=1
 
 | 層 | AG Grid 37 | 我們(2026-12-13) |
 |---|---|---|
-| 結構 | 單一捲動盒;每列一個 row 元素、三條 lane,釘選 lane 每列各自 sticky;列絕對定位 + transform | 2026-12-14 起(BL-011)相同:表頭與表身同一個原生捲動盒、表頭黏頂、每列一個列元素三條 lane、釘選 lane 每列 sticky。列位置寫 `top`(37.0.0 的 `suppressRowTransform` 那條路,不是預設的 transform;理由與兩面量測見 `data-table.spec.md`「與標竿的差異」「捲動機制」)。**已對齊** |
-| 排程 | 捲動事件只記位置 → rAF 合併 → rAF 內算範圍、`flushSync` 提交列清單 → 新列的次要工作進 60ms 預算、依捲動方向排序的佇列(`misc/animationFrameService.ts#L45-L57`) | 2026-12-14 起捲動事件不提交(`useFlushSync: false`,重畫交給 React 排程);沒有 60ms 預算與方向排序的佇列。修前 react-virtual 在捲動事件裡 `flushSync`,一幀可能好幾次 |
+| 結構 | 單一捲動盒;每列一個 row 元素、三條 lane,釘選 lane 每列各自 sticky;列絕對定位 + transform | 三容器 + JS 同步捲動 |
+| 排程 | 捲動事件只記位置 → rAF 合併 → rAF 內算範圍、`flushSync` 提交列清單 → 新列的次要工作進 60ms 預算、依捲動方向排序的佇列(`misc/animationFrameService.ts#L45-L57`) | react-virtual 在捲動事件裡 `flushSync`,一幀可能好幾次 |
 | 每格成本 | 慢格可宣告 `deferRender`:先放骨架,再用 `startTransition` 換上(`ag-grid-react/src/reactUi/cells/cellComp.tsx#L338-L353`) | 每列 6.4–7.8ms(本檔「實測」) |
 
 - **現在就能搬**:一般版面最多渲染 500 列(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/rendering/rowRenderer.ts#L1754-L1766;只套有高度約束的模式)、代理捲軸 `aria-hidden`。
 - **結構對齊後**:欄虛擬化,兩側各 200px(`columns/columnViewportService.ts#L150-L152`);`VIRTUAL_THRESHOLD` 要不要拿掉,先查它存在的理由。
 - **排程對齊後**:60ms 預算 + 方向排序、捲動事件不提交。
-- **每格成本對齊後**:固定 `rowBuffer` 10、`deferRender`、停止捲動判定 150ms(`gridBodyComp/gridBodyScrollFeature.ts#L34`)。每一項都要用本檔同一套閘重量才能定案 —— 固定 10 列被本檔「預掛緩衝」實測推翻過一次,原因正是前兩層沒對齊。2026-12-14 結構對齊後,固定 10 與 150ms 先上(重算公式在新結構上兩面量測反而較差,見上方「預掛緩衝」現況)。排程與 `deferRender` 同日各量一次加 / 不加(規格核對 B-9;CI 參數 `data-table-fast-scroll.mjs --mode=pinned --runs=3 --tick-ms=64 --trace`,同機交錯,每輪 n=3 中位數,負載 4–12;數字原文登記在待辦 BL-011 evidence):
-  - **排程**(捲動事件不提交 = `useFlushSync: false`)**採用**,兩輪都改善:中央最長連續空白 117 / 111 → 30 / 24ms(main 24 / 19)、checkerboard 250 / 122 → 64 / 94 次(main 18 / 18)、長工合計 1683 / 1448 → 1275 / 1064ms(main 1561 / 950)、推進幀距 40 / 37 → 32 / 34ms。checkerboard 仍是 main 的 3.6–5.2 倍(閘照舊紅)。60ms 預算與方向排序的佇列沒做(React 排程沒有這兩個接口)。
-  - **`deferRender`**(DS 的對應物 = 列殼:先畫輕量殼、停捲後補內容;`data-table.tsx` `SHELL_ENGAGE_DISABLED`)**不採用**:同一輪 中央最長連續空白 151ms(不加 117)、checkerboard 171 次(不加 250)、長工合計 1556ms(不加 1683)、殼幀 5 幀(最多 30 列灰殼、停捲後最慢 117ms 補齊)—— 空白更長、還多出灰殼,checkerboard 的減少抵不過。
+- **每格成本對齊後**:固定 `rowBuffer` 10、`deferRender`、停止捲動判定 150ms(`gridBodyComp/gridBodyScrollFeature.ts#L34`)。每一項都要用本檔同一套閘重量才能定案 —— 固定 10 列被本檔「預掛緩衝」實測推翻過一次,原因正是前兩層沒對齊。
 - **不搬**:Enterprise 的程式碼、主題參數、AG Grid 自己的 row model 參數(資料邏輯在 TanStack)、動畫時間(吃 motion token)。
 
 ### 比值閘的 A/A 修正子與雜訊底(2026-11-16,A28)【AI 推導 2026-11-16】
@@ -367,7 +365,7 @@ costPerRow=2.1–4.6ms   fixed=10.0ms   budgetRows=4   slow=1   ahead=1
 
 ### 規則 G-P:釘選欄步驟只比同一種捲動機制(2026-11-16,A25)【AI 推導 2026-11-16】
 
-pinned 跑法(指標停在左釘選欄上捲)在兩種結構裡走的是兩種機制:兩容器結構是**元件轉發**(`makeBindPinnedPanel` 在主執行緒寫 scrollTop),單一捲動盒結構是**瀏覽器原生捲動**(2026-12-13 BL-011 第 2 步起分支就是這一種;main 90891756 仍是轉發)。2026-11-06 擋下 Q2b 的「有釘選欄的表捲動幀距 1.26×」比的就是「原生 vs 轉發」—— 閘自己對空白那項已印「機制不同不比」,卻照比幀距與長工。本機 Tracing(下節)量到這兩種機制的成本形狀完全不同(原生捲動讓合成器多畫幀、主執行緒反而沒變),直接拿幀距比沒有意義。
+pinned 跑法(指標停在左釘選欄上捲)在兩種結構裡走的是兩種機制:兩容器結構是**元件轉發**(`makeBindPinnedPanel` 在主執行緒寫 scrollTop),單一捲動盒結構是**瀏覽器原生捲動**。2026-11-06 擋下 Q2b 的「有釘選欄的表捲動幀距 1.26×」比的就是「原生 vs 轉發」—— 閘自己對空白那項已印「機制不同不比」,卻照比幀距與長工。本機 Tracing(下節)量到這兩種機制的成本形狀完全不同(原生捲動讓合成器多畫幀、主執行緒反而沒變),直接拿幀距比沒有意義。
 
 | 參考 | 受測 | pinned 怎麼比 |
 |---|---|---|

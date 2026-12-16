@@ -18,6 +18,7 @@ import { Select } from '@/design-system/components/Select/select'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Rating } from '@/design-system/components/Rating/rating'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
+import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { InlineSearchYieldWidthProbe, ViewAlignmentProbe } from './_field-contract-probes'
 import { ReadingContextDemo, ReadingContextFixture } from './_demo-reading-context'
@@ -39,8 +40,11 @@ type Story = StoryObj
 
 export const Vertical: Story = {
   name: '垂直',
+  parameters: { layout: 'fullscreen' },
   render: () => (
-    <div className="max-w-sm">
+    // 表單限寬 = WidthContainer(width-container.spec.md「範例怎麼寫」):區塊夠寬時置中、窄了兩側固定 loose;
+    // 畫布就是內容區 → layout fullscreen(畫布外層的 1rem 內距不疊上 loose),上下由 data-layout-body 給
+    <WidthContainer maxWidth={384} data-layout-body="hug">
       <FieldGroup>
         <Field required>
           <FieldLabel>姓名</FieldLabel>
@@ -65,7 +69,7 @@ export const Vertical: Story = {
           <FieldDescription>其他專案相關說明</FieldDescription>
         </Field>
       </FieldGroup>
-    </div>
+    </WidthContainer>
   ),
 }
 
@@ -75,8 +79,9 @@ export const Vertical: Story = {
 
 export const LabelInfo: Story = {
   name: '標籤旁的說明圖示',
+  parameters: { layout: 'fullscreen' },
   render: () => (
-    <div className="max-w-sm">
+    <WidthContainer maxWidth={384} data-layout-body="hug">
       <FieldGroup>
         <Field>
           <FieldLabel info="開立公司發票才需要填寫;個人發票可以留空">統一編號</FieldLabel>
@@ -88,7 +93,7 @@ export const LabelInfo: Story = {
           <Input placeholder="billing@example.com" />
         </Field>
       </FieldGroup>
-    </div>
+    </WidthContainer>
   ),
   // 點擊範圍(2026-11-26 C8 (b) 把 ⓘ 移出 <label> 之後):標籤列上 ⓘ 以外的地方 —— 文字右邊的空白、文字與 ⓘ 之間的 4px、文字本身 —— 點了都聚焦輸入框
   //(同修前整列都是 <label>);點 ⓘ 是看說明,不聚焦。而且一下只交給控件一次:label 交給控件 = 對控件派一次 click,
@@ -142,7 +147,7 @@ function TaskFormWithLabelActions() {
   const [description, setDescription] = React.useState('')
   const [reminder, setReminder] = React.useState('1w')
   return (
-    <div className="max-w-sm">
+    <WidthContainer maxWidth={384} data-layout-body="hug">
       <FieldGroup>
         <Field>
           <FieldLabel>描述</FieldLabel>
@@ -156,13 +161,14 @@ function TaskFormWithLabelActions() {
           <FieldDescription>預設截止前 1 天寄通知給負責人</FieldDescription>
         </Field>
       </FieldGroup>
-    </div>
+    </WidthContainer>
   )
 }
 
 export const LabelAction: Story = {
   name: '標籤行的次要動作',
   parameters: {
+    layout: 'fullscreen',
     docs: {
       description: {
         story:
@@ -176,7 +182,7 @@ export const LabelAction: Story = {
 // 量測用(標籤行高度 / 右端 / 水平排 / 停用 / 長標籤換行;本機與審查的幾何探針量這一則):不是讀者看的範例
 function LabelActionGeometryCases() {
   return (
-    <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">
+    <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">{/* width-container-allow: test-only 量測範例「標籤行次要動作(量測用)」的內容,只服務量測 */}
       <section data-geometry-case="vertical">
         <Field>
           <FieldLabel>負責人</FieldLabel>
@@ -292,8 +298,9 @@ export const StateCascade: Story = {
 
 export const Horizontal: Story = {
   name: '水平',
+  parameters: { layout: 'fullscreen' },
   render: () => (
-    <div className="max-w-2xl">
+    <WidthContainer maxWidth={672} data-layout-body="hug">
       <FieldGroup labelWidth={120}>
         <Field orientation="horizontal" required>
           <FieldLabel>姓名</FieldLabel>
@@ -312,7 +319,7 @@ export const Horizontal: Story = {
           <FieldError>請輸入密碼</FieldError>
         </Field>
       </FieldGroup>
-    </div>
+    </WidthContainer>
   ),
 }
 
@@ -530,7 +537,7 @@ export const SegmentedControlInField: Story = {
 export const BlockControlRadioGroup: Story = {
   name: '區塊內控制元件 — RadioGroup',
   render: () => (
-    <ExampleStack className="max-w-3xl">
+    <ExampleStack className="max-w-3xl">{/* width-container-allow: 有說明文字的範例排版欄(ExampleStack / ExampleSection 疊好幾段範例,靠左對齊說明) */}
       <ExampleSection title="Vertical:RadioGroup 在 control area 內堆疊" description={<>單選群組會讓欄位自動切換成「多行區塊」排版——
           控件區不固定高度,而是把第一個選項的中線對齊到單行控件的中線位置。
           使用時不需要額外傳任何設定。</>}>
@@ -594,7 +601,7 @@ export const ButtonAsControl: Story = {
     // 點「上傳檔案」開檔案選擇器,選好的檔案列在按鈕下方、可移除(同 file-upload.stories 內建 files 清單的接法)
     const [files, setFiles] = React.useState<{ id: string; name: string; size?: number; status?: 'completed' }[]>([])
     return (
-      <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-3xl">
+      <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-3xl">{/* width-container-allow: 有說明文字的範例排版欄(ExampleStack / ExampleSection 疊好幾段範例,靠左對齊說明) */}
         <ExampleSection title="Upload Button 作為附件欄位的 control" description={<>Button 是「承載 file value 的輸入介面」——點擊開檔案選擇器,結果寫回 field。
             Button 高度與 <code>field-height</code> 共用同一組 token,放進 inline control area 自然對齊
             Input 中線,horizontal label 公式也直接套用,不需要任何特例。</>}>
@@ -635,7 +642,7 @@ export const ButtonAsControl: Story = {
 export const LabelWidth: Story = {
   name: '標籤寬度',
   render: () => (
-    <ExampleGroup className="max-w-2xl">
+    <ExampleGroup className="max-w-2xl">{/* width-container-allow: 只展示標籤寬度行為的對照欄(每列各一個欄位,不是一張表單) */}
       <p className="text-caption text-fg-muted">labelWidth 支援任何 CSS length 值(80px / 160px / 240px / 30% 等);同一表單依最長的 label 挑一個固定寬,讓控件起點對齊。</p>
       <div className="flex flex-col gap-[var(--layout-space-loose)]">
       <div>
@@ -675,11 +682,12 @@ export const LabelWidth: Story = {
 
 export const WithSlider: Story = {
   name: '包 Slider',
+  parameters: { layout: 'fullscreen' },
   render: () => {
     const [volume, setVolume] = React.useState([60])
     const [priceRange, setPriceRange] = React.useState([2000, 8000])
     return (
-      <div className="max-w-sm">
+      <WidthContainer maxWidth={384} data-layout-body="hug">
         <FieldGroup>
           <Field>
             <FieldLabel>音量</FieldLabel>
@@ -708,7 +716,7 @@ export const WithSlider: Story = {
             <FieldDescription>由系統管理員設定,無法自行調整</FieldDescription>
           </Field>
         </FieldGroup>
-      </div>
+      </WidthContainer>
     )
   },
 }

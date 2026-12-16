@@ -285,16 +285,19 @@ export const NoInteractionRule: Story = {
         title="❌ 需要編輯 → 用 Field 系統,不是 DescriptionList"
         note="DescriptionList 是唯讀展示。若使用者要能改(Input / Select / DatePicker),改用 Field — 有明確的 label、input、validation、submit 語義"
       >
-        <FieldGroup className="max-w-md">
-          <Field>
-            <FieldLabel>Email</FieldLabel>
-            <Input defaultValue="ada.chen@example.com" />
-          </Field>
-          <Field>
-            <FieldLabel>職稱</FieldLabel>
-            <Input defaultValue="Design Engineer" />
-          </Field>
-        </FieldGroup>
+        {/* width-container-allow: 設計原則頁的規則示意框 —— 示意框寬跟本頁 DescriptionList 示意同一個(Frame max-w-md);寬度不寫在 FieldGroup 上(field-group.spec.md「表單寬度不歸 FieldGroup」) */}
+        <Frame className="max-w-md">
+          <FieldGroup>
+            <Field>
+              <FieldLabel>Email</FieldLabel>
+              <Input defaultValue="ada.chen@example.com" />
+            </Field>
+            <Field>
+              <FieldLabel>職稱</FieldLabel>
+              <Input defaultValue="Design Engineer" />
+            </Field>
+          </FieldGroup>
+        </Frame>
         <ExampleCaption>↑ 可編輯欄位 → Field 系統;唯讀屬性 → DescriptionList</ExampleCaption>
       </TutorialRule>
 

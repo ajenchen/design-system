@@ -1,9 +1,7 @@
 #!/usr/bin/env node
 // @font-independent: 只有 A5 用 Range,取最右欄第一列(英文「Electronics」)與最後一列第一欄(英文「In progress」)那一格字的外框,判它整個進到捲動區可見範圍沒有;兩格都是英文、不經中文字型,實測字框 126px 小於欄寬 150px;直向比的也是那一格英文字的上下緣,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「header 與表身在同一個捲動盒裡,scrollLeft 只有一個」 sha:3b54fcc5e346
- * @implements-reviewed 2026-12-14: 捲軸段改寫成單盒結構(BL-011,照 AG Grid 37.0.0:表頭與每列三條 lane 在同一個 overflow:auto 捲動盒裡),引文換成新句;本檔判的「每一個畫出來的影格表頭與表身每欄左緣 |Δ| ≤ 0.5px」在新結構下仍是同一個性質(表頭在盒裡時「表頭 scrollLeft」讀盒子的 scrollLeft,量測框從表頭下緣起算、表頭框裁到盒子可視範圍)。對照組兩處改法:A1 表頭中間區另設固定寬讓它真的溢出(表頭在盒裡時寬度跟著欄寬總和、不會自己溢出);H1 在右釘選 lane 蓋住凸出把手時印「對照組不適用」不判;A5 的 block 對照組在表頭在盒裡時另攔盒內方向鍵 / Page / Home / End 的預設動作(原生捲動盒裡任何控件按方向鍵都會捲盒子)
- * @implements-reviewed 2026-12-13: 捲軸段改寫成 BL-011 第 2 步的單一直向捲動盒 + 原生代理水平捲軸,引文換成新句;本檔判的「表頭 scrollLeft = 表身 scrollLeft、每欄左緣 |Δ| ≤ 0.5px」在新結構下仍是同一個性質(表頭與表身捲動盒由 applyScrollX 同一個工作寫入),判定不用改;選擇器由中間面板改成表身捲動盒 [data-datatable-hscroll](面板不再是捲動盒)
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「header 透過 JS `onScroll` 同步 scrollLeft」 sha:07c7d4203cb2
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「**同一個理由適用於每一個「量出來、寫回 CSS 長度」的地方**」 sha:7513414b980f
  * @implements-reviewed 2026-12-13: 六之二段只把指向 AG Grid 升級文件的行號引用改成可點的 release-36.0.0 升級文件網址(owner-claims C6);規則句與寬度表沒動,判定不用改
  * @implements-reviewed 2026-12-13: 六之二這版(2dd56573,BL-011)只改段內「對照基準的版本政策」(新句「2026-12-13 起標竿改成 37.0.0」):v33.3.2 那幾條改成指向本檔「標竿:AG Grid Community 37.0.0」、刪去重複的升級文件引文;欄寬的判定句(一欄寬只算一次、header 與 body 同一個整數、誤差由下一欄吸收)一字未動,本檔判定不用改
@@ -106,30 +104,18 @@ const open = async (page, id, waitFor = '[data-datatable-hscroll] [role="row"]')
 const settle = async (page) => (await settleAfterInteraction(page, { frames: 8, capMs: 6000 })).ok
 
 // ── 頁面端:每一張「表頭中央區 + 表身中央區」的幾何 ───────────────────────────────────────────
-// 兩代結構(2026-12-14 BL-011 單盒結構):表頭中間區自己是捲動盒(main / F2),或表頭在表身捲動盒裡黏頂、沒有自己的捲動位移(單盒結構,照 AG 37)。
-// 後者表頭的捲動位移就是捲動盒的;「表頭多出來的可捲範圍」(Q2a 的根因層)改量「捲動盒實際可捲量」對「列區需要的可捲量」:
-// 表頭裡有東西凸出(拿掉裁切)時捲動盒的 scrollWidth 會比列區寬,兩者就不等。
 function tablesGeometry() {
   return [...document.querySelectorAll('[data-datatable-hscroll]')].map((body, index) => {
     const table = body.closest('[role="table"], [role="grid"]')
     const header = table?.querySelector('[data-datatable-header-panel="center"]')
     if (!header) return { index, header: false }
-    const rowsArea = body.contains(header) ? body.querySelector('[data-datatable-rows]') : null
-    // 單盒結構:捲動盒的外框含黏頂表頭、表頭中間區比可視寬寬 —— 表身的量測框從表頭下緣開始,表頭的量測框裁到捲動盒的可視範圍
-    // (指標點、screencast 掃描列都取自這兩個框;不裁的話表身掃描列落在表頭上、表頭指標點落在畫面外)
-    const b0 = body.getBoundingClientRect(), h0 = header.getBoundingClientRect()
-    const b = rowsArea ? { x: b0.x, y: h0.bottom, width: b0.width, height: b0.bottom - h0.bottom } : b0
-    const h = rowsArea ? { x: Math.max(h0.left, b0.left), y: h0.y, width: Math.min(h0.right, b0.right) - Math.max(h0.left, b0.left), height: h0.height } : h0
+    const b = body.getBoundingClientRect(), h = header.getBoundingClientRect()
     return {
       index, header: true,
-      // 單盒結構 而且有右釘選 lane:表頭中間區最後一欄的把手凸出去也落在右 lane 底下,不會撐大捲動盒 —— Q2a 那個根因在這個結構裡不可能發生,
-      // 「拿掉裁切」的對照組在這張表上量不到紅(不是儀器壞)
-      rightLaneInBox: !!rowsArea && !!table.querySelector('[data-datatable-header-panel="right"]'),
-      bodyMax: rowsArea ? rowsArea.offsetWidth - body.clientWidth : body.scrollWidth - body.clientWidth,
-      headerMax: rowsArea ? body.scrollWidth - body.clientWidth : header.scrollWidth - header.clientWidth,
+      bodyMax: body.scrollWidth - body.clientWidth,
+      headerMax: header.scrollWidth - header.clientWidth,
       // 水平捲軸厚度(這張表一定有水平溢出,否則下面判 INSTRUMENT-FAIL):overlay 幾何 = 0、classic = 15
-      // 2026-12-13 BL-011 第 2 步:水平捲軸在表身下方的原生代理上([data-datatable-hscroll-proxy];overlay 捲軸時疊在表身底部、不佔版面)
-      hGutter: (() => { const p = body.parentElement?.querySelector(':scope > [data-datatable-hscroll-proxy]'); return p && !p.hasAttribute('data-overlay') ? p.offsetHeight - p.clientHeight : 0 })(),
+      hGutter: body.offsetHeight - body.clientHeight - (parseFloat(getComputedStyle(body).borderTopWidth) || 0) - (parseFloat(getComputedStyle(body).borderBottomWidth) || 0),
       body: { x: b.x, y: b.y, w: b.width, h: b.height },
       head: { x: h.x, y: h.y, w: h.width, h: h.height },
     }
@@ -142,18 +128,15 @@ function startSampler(index) {
   const header = body.closest('[role="table"], [role="grid"]').querySelector('[data-datatable-header-panel="center"]')
   const samples = []
   let stop = false
-  // 中間區的列:一個面板(main / F2)或每列一條 lane(單盒結構)都查得到;表頭在捲動盒裡時它的捲動位移就是捲動盒的
-  const centerRows = () => (body.matches('[data-datatable-panel="center"]') ? body.querySelectorAll('[role="row"]') : body.querySelectorAll('[data-datatable-panel="center"] [role="row"]'))
-  const headerX = () => (body.contains(header) ? body.scrollLeft : header.scrollLeft)
   const tick = () => {
     if (stop) return
     const heads = [...header.querySelectorAll('[role="columnheader"]')]
-    const row = [...centerRows()].find((r) => r.querySelector(':is([role="cell"], [role="gridcell"])'))
+    const row = [...body.querySelectorAll('[role="row"]')].find((r) => r.querySelector(':is([role="cell"], [role="gridcell"])'))
     const cells = row ? [...row.querySelectorAll(':scope > :is([role="cell"], [role="gridcell"])')] : []
     const n = Math.min(heads.length, cells.length)
     let worst = 0
     for (let i = 0; i < n; i++) worst = Math.max(worst, Math.abs(heads[i].getBoundingClientRect().left - cells[i].getBoundingClientRect().left))
-    samples.push({ h: headerX(), b: body.scrollLeft, edge: +worst.toFixed(2), n })
+    samples.push({ h: header.scrollLeft, b: body.scrollLeft, edge: +worst.toFixed(2), n })
     requestAnimationFrame(tick)
   }
   requestAnimationFrame(tick)
@@ -165,20 +148,17 @@ function finalState(index) {
   const body = document.querySelectorAll('[data-datatable-hscroll]')[index]
   const header = body.closest('[role="table"], [role="grid"]').querySelector('[data-datatable-header-panel="center"]')
   const heads = [...header.querySelectorAll('[role="columnheader"]')]
-  const rowList = body.matches('[data-datatable-panel="center"]') ? body.querySelectorAll('[role="row"]') : body.querySelectorAll('[data-datatable-panel="center"] [role="row"]')
-  const row = [...rowList].find((r) => r.querySelector(':is([role="cell"], [role="gridcell"])'))
+  const row = [...body.querySelectorAll('[role="row"]')].find((r) => r.querySelector(':is([role="cell"], [role="gridcell"])'))
   const cells = row ? [...row.querySelectorAll(':scope > :is([role="cell"], [role="gridcell"])')] : []
   const n = Math.min(heads.length, cells.length)
   const deltas = []
   for (let i = 0; i < n; i++) deltas.push(+(heads[i].getBoundingClientRect().left - cells[i].getBoundingClientRect().left).toFixed(2))
-  // 表身的最右 = 列區需要的可捲量(單盒結構 的捲動盒還裝著表頭,表頭有東西凸出時 scrollWidth 會比列區寬;同 tablesGeometry 的 bodyMax)
-  const area = body.querySelector('[data-datatable-rows]')
-  return { h: body.contains(header) ? body.scrollLeft : header.scrollLeft, b: body.scrollLeft, bodyMax: (area && body.contains(header) ? area.offsetWidth : body.scrollWidth) - body.clientWidth, deltas, n }
+  return { h: header.scrollLeft, b: body.scrollLeft, bodyMax: body.scrollWidth - body.clientWidth, deltas, n }
 }
 
 // ── screencast:逐影格量表頭紅條與表身藍條的相對位移 ─────────────────────────────────────────
 const MARKER_CSS = `[data-datatable-header-panel="center"] [role="columnheader"]{box-shadow: inset 2px 0 0 rgb(255,0,0) !important}
-[data-datatable-panel="center"] [role="row"] > :is([role="cell"],[role="gridcell"]){box-shadow: inset 2px 0 0 rgb(0,0,255) !important}`
+[data-datatable-hscroll] [role="row"] > :is([role="cell"],[role="gridcell"]){box-shadow: inset 2px 0 0 rgb(0,0,255) !important}`
 // 心跳方塊:每個 rAF 換一次色,保證每一格都有畫面變動 → screencast 每一格都會送(而不是只在產品剛好有動的時候)。
 // 兩個顏色都不會被下面的紅條 / 藍條判準認成標記條(r、b 都 ≤ 128)。
 const HEARTBEAT_COLORS = [[64, 64, 128], [96, 64, 128]]
@@ -260,8 +240,7 @@ async function runSyncLane(context, page, lane) {
       if (lane.name === 'overlay' && t.hGutter !== 0) { instrument(tag, `overlay lane 量到水平捲軸厚 ${t.hGutter}px(應 0:捲軸不佔版面)`); continue }
       if (lane.name === 'classic' && !(t.hGutter > 0)) { instrument(tag, `classic lane 量到水平捲軸厚 ${t.hGutter}px(應 > 0:捲軸佔版面)`); continue }
 
-      if (SELFTEST && t.rightLaneInBox) console.log(`· H1 ${tag}:對照組不適用(表頭在捲動盒裡、最後一個中間欄的把手落在右釘選 lane 底下,拿掉裁切不會撐大可捲範圍)| 表頭 ${t.headerMax} / 表身 ${t.bodyMax}`)
-      else check(`H1 ${tag}:表頭與表身最大可捲量相等`, Math.abs(t.headerMax - t.bodyMax) <= EDGE_TOL, `表頭 ${t.headerMax} / 表身 ${t.bodyMax}`)
+      check(`H1 ${tag}:表頭與表身最大可捲量相等`, Math.abs(t.headerMax - t.bodyMax) <= EDGE_TOL, `表頭 ${t.headerMax} / 表身 ${t.bodyMax}`)
 
       // H2:指標在表身上捲到底,再移到表頭上往右推
       const bodyPt = { x: t.body.x + t.body.w / 2, y: t.body.y + Math.min(60, t.body.h / 2) }
@@ -270,7 +249,7 @@ async function runSyncLane(context, page, lane) {
       await settle(page)
       await page.mouse.move(bodyPt.x, bodyPt.y)
       for (let k = 0; k < 40; k++) {
-        const at = await page.evaluate((i) => { const b = document.querySelectorAll('[data-datatable-hscroll]')[i]; return b.scrollLeft >= (b.querySelector('[data-datatable-rows]')?.offsetWidth ?? b.scrollWidth) - b.clientWidth - 0.5 }, t.index)
+        const at = await page.evaluate((i) => { const b = document.querySelectorAll('[data-datatable-hscroll]')[i]; return b.scrollLeft >= b.scrollWidth - b.clientWidth - 0.5 }, t.index)
         if (at) break
         await page.mouse.wheel(200, 0)
         await page.waitForTimeout(16)
@@ -342,7 +321,7 @@ async function runSyncLane(context, page, lane) {
         await page.mouse.wheel(25, 0)
         await page.waitForTimeout(12)
         if (k % 10 === 9) {
-          const done = await page.evaluate((i) => { const b = document.querySelectorAll('[data-datatable-hscroll]')[i]; return b.scrollLeft >= (b.querySelector('[data-datatable-rows]')?.offsetWidth ?? b.scrollWidth) - b.clientWidth - 0.5 }, t.index)
+          const done = await page.evaluate((i) => { const b = document.querySelectorAll('[data-datatable-hscroll]')[i]; return b.scrollLeft >= b.scrollWidth - b.clientWidth - 0.5 }, t.index)
           if (done) { for (let j = 0; j < 4; j++) { await page.mouse.wheel(25, 0); await page.waitForTimeout(12) } break }
         }
       }
@@ -364,13 +343,14 @@ function layoutReport() {
   const rh = document.querySelector('[data-datatable-header-panel="right"]')
   const rb = document.querySelector('[data-datatable-panel="right"]')
   if (rh && rb) out.actions = { headW: rh.offsetWidth, bodyW: rb.offsetWidth, headVis: +rh.getBoundingClientRect().width.toFixed(2), bodyVis: +rb.getBoundingClientRect().width.toFixed(2) }
-  const center = document.querySelector('[data-datatable-hscroll]')
+  const center = document.querySelector('[data-datatable-panel="center"]')
   if (center) out.fill = parseFloat(center.style.maxHeight) || null
-  // 一張表一組:三個面板的共同父層(main / F2),或列容器 [data-datatable-rows](單盒結構:每列三條 lane)
-  for (const w of new Set([...document.querySelectorAll('[data-datatable-panel="center"]')].map((c) => c.closest('[data-datatable-rows]') ?? c.parentElement))) {
+  for (const w of [...document.querySelectorAll('[data-datatable-panel="center"]')].map((c) => c.parentElement)) {
     const byIndex = new Map()
     for (const side of ['left', 'center', 'right']) {
-      for (const row of w.querySelectorAll(`[data-datatable-panel="${side}"] [data-row-auto][data-row-index]`)) {
+      const p = w.querySelector(`:scope > [data-datatable-panel="${side}"]`)
+      if (!p) continue
+      for (const row of p.querySelectorAll('[data-row-auto][data-row-index]')) {
         const i = row.getAttribute('data-row-index')
         if (!byIndex.has(i)) byIndex.set(i, {})
         byIndex.get(i)[side] = row.offsetHeight
@@ -410,7 +390,7 @@ async function runTransformLane(page) {
     }
     if (opened && SELFTEST && scale !== 1) {
       await page.addStyleTag({ content: '[data-datatable-panel="right"]{width:30px!important}[data-datatable-panel="left"] [data-row-index="0"]{min-height:200px!important}' })
-      await page.evaluate(() => { const c = document.querySelector('[data-datatable-hscroll]'); if (c) c.style.maxHeight = `${(parseFloat(c.style.maxHeight) || 100) + 37}px` })
+      await page.evaluate(() => { const c = document.querySelector('[data-datatable-panel="center"]'); if (c) c.style.maxHeight = `${(parseFloat(c.style.maxHeight) || 100) + 37}px` })
       await settle(page)
     }
     return opened ? page.evaluate(layoutReport) : null
@@ -457,15 +437,7 @@ function headerProbeState() {
   if (!header || !body) return null
   const focusable = header.querySelectorAll('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]')
   const r = header.getBoundingClientRect()
-  // 單盒結構(表頭在捲動盒裡黏頂):表頭的溢出 / 捲動位移就是捲動盒的;指標點取表頭在可視範圍裡的中點(表頭本身比可視寬寬)
-  const inBox = body.contains(header)
-  const vb = body.getBoundingClientRect()
-  const x0 = Math.max(r.left, vb.left), x1 = Math.min(r.right, vb.right)
-  return {
-    overflow: inBox ? body.scrollWidth - body.clientWidth : header.scrollWidth - header.clientWidth,
-    focusable: focusable.length, h: inBox ? body.scrollLeft : header.scrollLeft, b: body.scrollLeft, bTop: body.scrollTop, page: window.scrollY,
-    inBox, pt: { x: (x0 + x1) / 2, y: r.y + r.height / 2 },
-  }
+  return { overflow: header.scrollWidth - header.clientWidth, focusable: focusable.length, h: header.scrollLeft, b: body.scrollLeft, pt: { x: r.x + r.width / 2, y: r.y + r.height / 2 } }
 }
 async function runNoFocusableHeaderLane(context, page) {
   const story = 'no-focusable-header-probe'
@@ -479,13 +451,7 @@ async function runNoFocusableHeaderLane(context, page) {
     return s
   }
   // A1
-  // 對照組:把表頭中間區改回自己的捲動盒(overflow-x:auto = 修前)。單盒結構 的表頭中間區跟內容等寬(inline min-width = 欄寬總和)、
-  // 本身不溢出,另外把它壓成 200px 寬讓它真的捲得動(min-width 勝過 max-width,所以三個都要寫;main / F2 本來就比內容窄,這幾條不影響)
-  const a1 = await reopen(SELFTEST ? () => {
-    const h = document.querySelector('[data-datatable-header-panel="center"]')
-    h.style.setProperty('overflow-x', 'auto', 'important')
-    if (h.closest('[data-datatable-hscroll]')) for (const [k, v] of [['flex', '0 0 200px'], ['min-width', '0'], ['max-width', '200px']]) h.style.setProperty(k, v, 'important')
-  } : null)
+  const a1 = await reopen(SELFTEST ? () => { document.querySelector('[data-datatable-header-panel="center"]').style.setProperty('overflow-x', 'auto', 'important') } : null)
   if (a1) {
     await page.addScriptTag({ path: AXE_BUNDLE })
     const nodes = await page.evaluate(async () => {
@@ -494,8 +460,7 @@ async function runNoFocusableHeaderLane(context, page) {
     })
     check(`A1 ${story}:axe scrollable-region-focusable 0 個節點`, nodes.length === 0, nodes.length ? JSON.stringify(nodes) : '')
   }
-  // 對照組破法:轉發收不到(main / F2 的 JS 轉發)+ 瀏覽器不准捲(單盒結構 是原生捲動,只攔監聽沒用)—— 兩代都會紅
-  const block = (type) => { document.addEventListener(type, (e) => { e.stopImmediatePropagation(); e.preventDefault() }, { capture: true, passive: false }) }
+  const block = (type) => { document.addEventListener(type, (e) => e.stopImmediatePropagation(), { capture: true }) }
   // A2:指標停在表頭上橫向滾輪
   const a2 = await reopen(SELFTEST ? block : null, 'wheel')
   if (a2) {
@@ -534,18 +499,14 @@ async function runNoFocusableHeaderLane(context, page) {
     await page.mouse.wheel(4, 60)
     await settle(page)
     const v = await page.evaluate(() => ({ seen: window.__a4.length, prevented: window.__a4.some(Boolean), b: document.querySelector('[data-datatable-hscroll]').scrollLeft }))
-    // 「表身不橫捲」只在表頭有自己的轉發時成立(main / F2:轉發只接橫向為主的那一筆);單盒結構 的表頭在原生捲動盒裡,
-    // 斜向滾輪兩軸照原生捲動走 —— 跟指標停在表身上一樣、跟 AG 37 一樣 —— 這時要保證的只剩「沒被吞」(BL-107 的性質本身)。
     if (v.seen === 0) instrument(`A4 ${story}`, '文件收不到這一筆滾輪事件(儀器沒有看到它,不能判吞不吞)')
-    else check(`A4 ${story}:直向為主的斜向滾輪(4, 60)不被吞${a4.inBox ? '' : '、表身不橫捲'}`, !v.prevented && (a4.inBox || v.b === 0), `preventDefault ${v.prevented}、表身 ${v.b}`)
+    else check(`A4 ${story}:直向為主的斜向滾輪(4, 60)不被吞、表身不橫捲`, !v.prevented && v.b === 0, `preventDefault ${v.prevented}、表身 ${v.b}`)
     if (!SELFTEST) {
       await page.evaluate(() => { window.__a4 = [] })
-      const b0 = v.b
       await page.mouse.wheel(60, 4)
       await settle(page)
       const h = await page.evaluate(() => ({ seen: window.__a4.length, prevented: window.__a4.some(Boolean), b: document.querySelector('[data-datatable-hscroll]').scrollLeft }))
-      // 轉發那一代靠 preventDefault 攔下、自己寫表身;原生那一代(單盒結構)不攔,表身照原生捲動往右
-      check(`A4 ${story}:橫向為主的斜向滾輪(60, 4)照舊捲到表身(對照)`, h.seen > 0 && (a4.inBox ? !h.prevented : h.prevented) && h.b > b0, `收到 ${h.seen} 筆、preventDefault ${h.prevented}、表身 ${b0} → ${h.b}`)
+      check(`A4 ${story}:橫向為主的斜向滾輪(60, 4)照舊轉給表身(對照)`, h.seen > 0 && h.prevented && h.b > 0, `收到 ${h.seen} 筆、preventDefault ${h.prevented}、表身 ${h.b}`)
     }
   }
 }
@@ -587,8 +548,7 @@ const a5Url = (cfg) => `${server.origin}/${STORY('first-line-matrix')}&tblcfg=${
 function a5Prepare({ strip, block, rootTab }) {
   const fx = document.querySelector('[data-first-line-fixture]')
   const root = fx?.querySelector('[data-data-table-outer]')
-  // 捲動區的停點:捲動盒本身(main / F2),或捲動盒裡的 [data-datatable-scroll-stop](單盒結構)
-  const body = fx?.querySelector('[data-datatable-scroll-stop]') ?? fx?.querySelector('[data-datatable-hscroll]')
+  const body = fx?.querySelector('[data-datatable-panel="center"]')
   if (strip && body) body.removeAttribute('tabindex')
   // 對照組(BL-366 修前):RadioGroup 根回到 Radix 預設的 tabindex=0(React 給的 -1 不變,不會蓋回來)
   const group = fx?.querySelector('[role="radiogroup"]')
@@ -597,14 +557,6 @@ function a5Prepare({ strip, block, rootTab }) {
     window.__a5Blocked = true
     window.addEventListener('focusin', (e) => { if (e.target === root) e.stopImmediatePropagation() }, true)
     window.addEventListener('keydown', (e) => { if (e.target === body) e.stopImmediatePropagation() }, true)
-    // 單盒結構:表頭與列都在原生捲動盒裡,焦點停在裡面任何控件上按方向鍵,瀏覽器都會捲這個盒子(原生預設動作)——
-    // 拿掉停點不足以造出「鍵盤捲不到」;對照組另外攔下盒子裡方向 / 翻頁鍵的預設動作,證明儀器量得到「到不了」
-    const box = fx?.querySelector('[data-datatable-hscroll]')
-    if (box && box.contains(fx.querySelector('[data-datatable-header-panel]'))) {
-      window.addEventListener('keydown', (e) => {
-        if (box.contains(e.target) && /^(Arrow|Page|Home$|End$)/.test(e.key)) e.preventDefault()
-      }, true)
-    }
   }
   for (const el of document.body.querySelectorAll('*')) {
     if (el.hasAttribute('tabindex')) continue
@@ -615,7 +567,7 @@ function a5Prepare({ strip, block, rootTab }) {
 }
 /** 頁面端:表身捲動位置連續 5 個影格不變(鍵盤捲動可能是動畫),上限約 2 秒 */
 function a5Quiet() {
-  const body = document.querySelector('[data-first-line-fixture] [data-datatable-hscroll]')
+  const body = document.querySelector('[data-first-line-fixture] [data-datatable-panel="center"]')
   return new Promise((resolve) => {
     let last = '', same = 0, n = 0
     const tick = () => {
@@ -631,11 +583,10 @@ function a5Quiet() {
 function a5State({ firstCol, lastCol }) {
   const fx = document.querySelector('[data-first-line-fixture]')
   const root = fx?.querySelector('[data-data-table-outer]')
-  const body = fx?.querySelector('[data-datatable-hscroll]')
+  const body = fx?.querySelector('[data-datatable-panel="center"]')
   if (!root || !body) return null
   const a = document.activeElement
-  const stopEl = fx.querySelector('[data-datatable-scroll-stop]') ?? body
-  const where = a === root ? 'root' : a === stopEl ? 'center' : a && a !== fx && fx.contains(a) ? 'other' : 'out'
+  const where = a === root ? 'root' : a === body ? 'center' : a && a !== fx && fx.contains(a) ? 'other' : 'out'
   let path = '' // 元素身分(去重用):從夾具往下的子節點序號鏈
   for (let el = a; el && el !== fx && el.parentElement; el = el.parentElement) path = `${[...el.parentElement.children].indexOf(el)}.${path}`
   const inHeader = where === 'other' && !!a.closest('[data-datatable-header-panel]')
@@ -643,15 +594,6 @@ function a5State({ firstCol, lastCol }) {
     : `${a.tagName.toLowerCase()}${a.getAttribute('role') ? `[${a.getAttribute('role')}]` : ''}${a.getAttribute('aria-label') ? ` "${a.getAttribute('aria-label')}"` : ''}${where === 'root' ? '(根節點)' : where === 'center' ? '(捲動區)' : ''}`
   const b = body.getBoundingClientRect()
   const vis = { l: b.left + body.clientLeft, t: b.top + body.clientTop, r: b.left + body.clientLeft + body.clientWidth, btm: b.top + body.clientTop + body.clientHeight }
-  // 2026-12-13 BL-011 第 2 步:捲動盒裡還有左 / 右釘選面板(畫在中間區上面)—— 中間區看得到的橫向範圍 = 左面板右緣到右面板左緣
-  const lp = body.querySelector('[data-datatable-panel="left"]'), rp = body.querySelector('[data-datatable-panel="right"]')
-  if (lp) vis.l = Math.max(vis.l, lp.getBoundingClientRect().right)
-  if (rp) vis.r = Math.min(vis.r, rp.getBoundingClientRect().left)
-  // 單盒結構:表頭在捲動盒裡黏頂(列的可見範圍從表頭下緣開始);佔版面的直向代理捲軸疊在捲動盒最右(列的可見範圍到它左緣)
-  const hdr = body.querySelector('.dtHeaderRowGroup')
-  if (hdr) vis.t = Math.max(vis.t, hdr.getBoundingClientRect().bottom)
-  const vp = fx.querySelector('[data-datatable-vscroll-proxy]:not([data-overlay])')
-  if (vp) vis.r = Math.min(vis.r, vp.getBoundingClientRect().left)
   const textRect = (el) => {
     if (!el) return null
     let u = null
@@ -667,7 +609,7 @@ function a5State({ firstCol, lastCol }) {
     }
     return u
   }
-  const rows = [...(body.matches('[data-datatable-panel="center"]') ? body.querySelectorAll('[role="row"]') : body.querySelectorAll('[data-datatable-panel="center"] [role="row"]'))]
+  const rows = [...body.querySelectorAll('[role="row"]')]
   const lastColText = textRect(rows[0]?.querySelector(`[data-column-id="${lastCol}"]`))
   const lastRowText = textRect(rows.at(-1)?.querySelector(`[data-column-id="${firstCol}"]`))
   return {
@@ -689,7 +631,7 @@ async function runKeyboardReachLane(page) {
     const prep = { strip: SELFTEST && !!combo.strip, block: SELFTEST, rootTab: SELFTEST && !!combo.rootTab }
     const load = async () => {
       try {
-        await openStory(page, a5Url(combo.cfg), { waitFor: '[data-first-line-fixture] [data-datatable-hscroll]', settleFrames: 10, notFound: server.notFound })
+        await openStory(page, a5Url(combo.cfg), { waitFor: '[data-first-line-fixture] [data-datatable-panel="center"]', settleFrames: 10, notFound: server.notFound })
       } catch (error) {
         if (!(error instanceof StoryRenderInstrumentError)) throw error
         instrument(`A5 ${combo.label}`, error.message)

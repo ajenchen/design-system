@@ -463,6 +463,11 @@ Source(AI 讀此看官方範例): src/components/TreeView/
 - **md**: default 一般導覽樹
 - **lg**: 大字級
 
+## WidthContainer(family self-contained)
+
+Storybook: https://ajenchen-design-system.netlify.app
+Source(AI 讀此看官方範例): src/components/WidthContainer/
+
 # Patterns
 
 ## ResizeHandle

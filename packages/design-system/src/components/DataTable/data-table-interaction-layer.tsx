@@ -143,41 +143,6 @@ function getCellGeometry(containerEl: HTMLElement | null, cellId: CellId): CellG
   if (!panelEl) return null
   const panel = panelEl.dataset.datatablePanel as 'left' | 'center' | 'right'
   const cellR = cellEl.getBoundingClientRect()
-  // 2026-12-13 BL-011 第 2 步:三個面板都在表身唯一的捲動盒(`data-datatable-hscroll`)裡,面板本身不裁切、不捲動,
-  // 高度是整段虛擬高 —— 可視區改由捲動盒的 client box 給;中間再扣掉左右釘選區蓋住的兩段(2026-12-14 起是同一列裡的 sticky lane,
-  // `lanes` = 列元素;F2 時是三個面板的共同父層)。
-  const scroller = panelEl.closest<HTMLElement>('[data-datatable-hscroll]')
-  if (scroller) {
-    const sR = scroller.getBoundingClientRect()
-    const kx = scroller.offsetWidth > 0 ? sR.width / scroller.offsetWidth : 1
-    const ky = scroller.offsetHeight > 0 ? sR.height / scroller.offsetHeight : 1
-    let x0 = sR.x + scroller.clientLeft * kx
-    let x1 = x0 + scroller.clientWidth * kx
-    const top = sR.y + scroller.clientTop * ky
-    const y1 = top + scroller.clientHeight * ky
-    // 2026-12-14 單盒結構(結構與出處見 data-table.spec.md「三、三區域架構」):表頭在捲動盒裡黏頂、佔版面的直向代理捲軸疊在盒子最右 ——
-    // 列的可視區從表頭下緣開始、到代理捲軸左緣為止(main 的表頭在盒外、原生直捲軸不算 client box,兩者本來就不在可視區裡)
-    const stickyHeader = scroller.querySelector<HTMLElement>(':scope > div > .dtHeaderRowGroup')
-    const y0 = stickyHeader ? Math.max(top, stickyHeader.getBoundingClientRect().bottom) : top
-    const vProxy = scroller.parentElement?.querySelector<HTMLElement>('[data-datatable-vscroll-proxy]:not([data-overlay])')
-    if (vProxy) x1 = Math.min(x1, vProxy.getBoundingClientRect().left)
-    if (panel === 'center') {
-      const lanes = panelEl.parentElement
-      const left = lanes?.querySelector<HTMLElement>(':scope > [data-datatable-panel="left"]')
-      const right = lanes?.querySelector<HTMLElement>(':scope > [data-datatable-panel="right"]')
-      if (left) x0 = Math.max(x0, left.getBoundingClientRect().right)
-      if (right) x1 = Math.min(x1, right.getBoundingClientRect().left)
-    } else {
-      const pR = panelEl.getBoundingClientRect()
-      x0 = Math.max(x0, pR.left)
-      x1 = Math.min(x1, pR.right)
-    }
-    return {
-      rect: { x: cellR.x, y: cellR.y, width: cellR.width, height: cellR.height },
-      clipRect: { x: x0, y: y0, width: Math.max(0, x1 - x0), height: Math.max(0, y1 - y0) },
-      panel,
-    }
-  }
   const panelR = panelEl.getBoundingClientRect()
   return {
     rect: { x: cellR.x, y: cellR.y, width: cellR.width, height: cellR.height },
