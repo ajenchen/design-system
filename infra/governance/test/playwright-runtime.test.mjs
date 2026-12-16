@@ -296,6 +296,34 @@ test('setup is hermetic, strips hostile Playwright overrides, and never skips Li
   }
 })
 
+test('BL-576 第 6 點:宣告 playwrightBrowserMirror → 安裝程式拿到 PLAYWRIGHT_DOWNLOAD_HOST = 那個鏡像(環境裡的同名變數照舊剝掉);沒宣告 → 不帶', t => {
+  const mirror = 'http://artifacts.corp.example/playwright'
+  const installEnv = (registryPolicy) => {
+    // 每次一個還沒裝瀏覽器的 repo;假安裝程式被叫到才把瀏覽器放進 node_modules(之後照舊讀回確切版本)
+    const root = fixture(t)
+    writeFileSync(join(root, 'node_modules/playwright/cli.js'), '')
+    const calls = []
+    const result = provisionPlaywrightBrowsers({
+      root,
+      withDeps: false,
+      environment: { HOME: join(root, 'home'), PLAYWRIGHT_DOWNLOAD_HOST: 'https://unreviewed.invalid' },
+      trustArgs: [],
+      registryPolicy,
+      runner(command, args, options) {
+        calls.push({ command, args, options })
+        if (args[0] === '--version') return { status: 0, stdout: `Google Chrome for Testing ${BROWSER_VERSION}\n`, stderr: '' }
+        provision(join(root, 'node_modules/playwright-core/.local-browsers'))
+        return { status: 0 }
+      },
+    })
+    assert.equal(result.status, 'ready')
+    assert.deepEqual(calls[0].args.slice(-2), ['install', 'chromium'])
+    return calls[0].options.env
+  }
+  assert.equal(installEnv({ closedNetwork: true, playwrightBrowserMirror: mirror }).PLAYWRIGHT_DOWNLOAD_HOST, mirror, '宣告了鏡像:從鏡像裝')
+  assert.equal(Object.hasOwn(installEnv({ closedNetwork: true }), 'PLAYWRIGHT_DOWNLOAD_HOST'), false, '沒宣告:不帶(環境裡的也剝掉)')
+})
+
 test('browser smoke readback fails closed on version drift and launch errors', () => {
   const runtime = {
     browserVersion: BROWSER_VERSION,

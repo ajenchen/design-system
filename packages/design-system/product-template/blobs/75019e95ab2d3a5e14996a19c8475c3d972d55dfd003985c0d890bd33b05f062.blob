@@ -48,10 +48,15 @@ server, or no remote yet), including a network that reaches only an `http://` np
   list lives only in that `package.json` script; `audit.yml`, `.gitlab-ci.yml`, and the pre-push hook below
   only call it, so a check added there is run everywhere. Running it anywhere gives the same verdict.
 - **GitLab CI.** `.gitlab-ci.yml` runs `npm run setup:all` (it installs through `governance/npm-registry.json`)
-  and then `npm run verify:consumer`. Set the CI/CD variable `NODE_VERSION` to the version in
-  `scripts/.node-version` (behind a closed network, point the image at your internal registry's copy of the
-  same Node image), and the mirror token variable that `governance/npm-registry.json` names as a masked
-  variable. Protect the default branch so that a merge request needs this pipeline to pass. The file is
+  and then `npm run verify:consumer`. Before the first pipeline: (1) the job image must contain `bash`, `git`,
+  `jq` and `python3` — the official `node` image has no `jq`, and `setup:all` then stops with
+  `missing required setup executables: jq` before any check runs; build an image from the official one with
+  those tools added (`FROM node:<version>` + `RUN apt-get update && apt-get install -y --no-install-recommends jq python3`),
+  push it to your registry under a tag ending in `node:<version>`, and change the `image:` prefix in
+  `.gitlab-ci.yml` (behind a closed network the image must come from your internal registry with the tools already
+  in it, because apt cannot reach the internet there); (2) set the CI/CD variable `NODE_VERSION` to the version in
+  `scripts/.node-version`; (3) add the mirror token variable that `governance/npm-registry.json` names as a
+  masked variable. Protect the default branch so that a merge request needs this pipeline to pass. The file is
   created with the repository and upgrades do not change it; repositories created before 0.1.0-beta.168 can
   copy it from the template.
 - **Before every push.** `npm run setup:all` writes a `pre-push` hook into this clone's git hooks folder

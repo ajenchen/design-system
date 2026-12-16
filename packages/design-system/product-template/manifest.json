@@ -1220,7 +1220,7 @@
     },
     {
       "path": ".gitlab-ci.yml",
-      "sha256": "ee0c4cc22f12cbf4582975527efb0c988e3c94630ff979fc4b171268ee6f411e",
+      "sha256": "c2e4008a7c8345f61756aeba22f1e015ac7e508c952d8e14984eca435e3e4c95",
       "mode": "644"
     },
     {
@@ -1330,7 +1330,7 @@
     },
     {
       "path": "docs/01-first-time-setup.md",
-      "sha256": "acf699da3851ed806ec2f7c84129435ea522e8920c9ab2b46883a7ccd8db8418",
+      "sha256": "75019e95ab2d3a5e14996a19c8475c3d972d55dfd003985c0d890bd33b05f062",
       "mode": "644"
     },
     {
