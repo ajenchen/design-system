@@ -182,6 +182,7 @@ import {
   BLOCKED_HOSTS,
   CLOSED_NETWORK_ITEMS,
   advanceProblems,
+  npmCacheHoldsIntegrity,
   advanceRuns,
   candidateLockRole,
   extraBuildScripts,
@@ -1005,6 +1006,9 @@ function packSimulatedNext(cell, ctx, envs) {
   const destination = join(root, 'packed')
   mkdirSync(destination, { recursive: true })
   const simulated = simulateNextManifests(ctx.candidates.map((item) => item.manifest))
+  // 重打用自己的快取:npm pack 會把打出來的位元組寫進它用的那份快取;寫進受測專案的快取(envs.base)→ 升級拿同一個 integrity 直接讀快取、
+  // 鏡像收不到 tarball,「鏡像送出下一版」永遠驗不到(0.1.0-beta.167 候選 TT 實測 https-open 前進誤紅)
+  const packEnv = { ...envs.base, npm_config_cache: join(root, 'pack-cache') }
   return simulated.map((entry, index) => {
     const candidate = ctx.candidates[index]
     const source = join(root, `source-${index}`)
@@ -1013,12 +1017,13 @@ function packSimulatedNext(cell, ctx, envs) {
     if (JSON.parse(readFileSync(manifestPath, 'utf8')).name !== entry.name) instrument(`[${cell.label}] 前進:解開的 ${candidate.path} 不是 ${entry.name}`)
     writeFileSync(manifestPath, `${JSON.stringify(entry.manifest, null, 2)}\n`)
     const before = new Set(readdirSync(destination))
-    const pack = run(`pack advance ${entry.name}`, [which('npm'), 'pack', join(source, 'package'), '--pack-destination', destination, '--json', '--ignore-scripts'], { cwd: cell.dir, env: envs.base })
+    const pack = run(`pack advance ${entry.name}`, [which('npm'), 'pack', join(source, 'package'), '--pack-destination', destination, '--json', '--ignore-scripts'], { cwd: cell.dir, env: packEnv })
     const packed = readdirSync(destination).filter((name) => name.endsWith('.tgz') && !before.has(name))
     if (pack.status !== 0 || packed.length !== 1) instrument(`[${cell.label}] 前進:${entry.name}@${entry.to} 重新打包失敗:\n${tail(pack.output, 20)}`)
     const path = join(destination, packed[0])
     const integrity = sha512(readFileSync(path))
     if (integrity === candidate.integrity) instrument(`[${cell.label}] 前進:${entry.name} 重打的位元組與候選相同 —— 沒有造出下一版`)
+    if (npmCacheHoldsIntegrity(envs.base.npm_config_cache, integrity, { exists: existsSync }) !== false) instrument(`[${cell.label}] 前進:${entry.name}@${entry.to} 重打的位元組已在受測專案的 npm 快取裡(或判不出)—— 升級會直接讀快取、鏡像收不到 tarball,前進驗不到`)
     return Object.freeze({ name: entry.name, version: entry.to, path, integrity })
   })
 }

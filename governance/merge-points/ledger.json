@@ -8344,7 +8344,7 @@
   "alignments": [
     {
       "version": "0.1.0-beta.167",
-      "at": "2026-12-16T02:20:40.474Z",
+      "at": "2026-12-16T02:36:28.835Z",
       "goals": [
         "G1",
         "G2",
@@ -8367,7 +8367,7 @@
       ],
       "packages": [
         {
-          "pkg": "tt167",
+          "pkg": "advfix",
           "goals": {
             "G1": "不適用",
             "G2": "不適用",
@@ -8395,7 +8395,7 @@
             "c": 0
           },
           "consumerImpact": {
-            "files": 0,
+            "files": 2,
             "unmeasured": true
           }
         }

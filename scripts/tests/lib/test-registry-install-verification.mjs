@@ -41,6 +41,7 @@ import {
   SCOPE_SKIP_REASON,
   UsageError,
   advanceProblems,
+  npmCacheHoldsIntegrity,
   advanceRuns,
   extraBuildScripts,
   governanceCheckAlreadyVerified,
@@ -704,4 +705,37 @@ test('③ 設計系統角色(範本依賴 init 套件、鎖檔記鏡像網址):�
   const withoutDs = Object.fromEntries(Object.entries(packages).filter(([key]) => key !== 'node_modules/@qijenchen/design-system'))
   const red = run(withoutDs, { name: 'made-by-ds-init' })
   assert.ok(red.failures.includes('③(fresh)鎖檔沒有 node_modules/@qijenchen/design-system'), red.failures.join('\n'))
+})
+
+test("前進:重打的模擬版不得留在受測專案的 npm 快取(npm pack 會寫進它用的快取;真 npm 兩面對照)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "advance-pack-cache-"))
+  try {
+    const source = join(dir, "pkg")
+    mkdirSync(source, { recursive: true })
+    writeFileSync(join(source, "package.json"), `${JSON.stringify({ name: "advance-pack-probe", version: "1.0.1" })}\n`)
+    writeFileSync(join(source, "index.js"), "export {}\n")
+    const exists = (path) => { try { readFileSync(path); return true } catch { return false } }
+    const pack = (cache, out) => {
+      mkdirSync(out, { recursive: true })
+      const result = spawnSync("npm", ["pack", source, "--pack-destination", out, "--json", "--ignore-scripts"], { encoding: "utf8", env: { ...process.env, npm_config_cache: cache, npm_config_update_notifier: "false" } })
+      assert.equal(result.status, 0, `npm pack 失敗:${result.stderr}`)
+      return JSON.parse(result.stdout)[0].integrity
+    }
+    const consumerCache = join(dir, "consumer-cache")
+    // 修前的做法(重打用受測專案的快取):內容寫進受測專案的快取 → 升級讀快取、鏡像收不到 tarball
+    const before = pack(consumerCache, join(dir, "out-before"))
+    assert.equal(npmCacheHoldsIntegrity(consumerCache, before, { exists }), true, "對照組:npm pack 用受測專案的快取時,快取裡要找得到那份內容(找不到 = 量具算錯路徑)")
+    // 修後(registry-install-runner.mjs packSimulatedNext 用 advance/pack-cache):受測專案的快取沒有
+    writeFileSync(join(source, "package.json"), `${JSON.stringify({ name: "advance-pack-probe", version: "1.0.2" })}\n`)
+    const after = pack(join(dir, "pack-cache"), join(dir, "out-after"))
+    assert.notEqual(after, before)
+    assert.equal(npmCacheHoldsIntegrity(consumerCache, after, { exists }), false)
+    assert.equal(npmCacheHoldsIntegrity(join(dir, "pack-cache"), after, { exists }), true)
+    // 判不出 → null(呼叫端當成停下,不當成沒有)
+    assert.equal(npmCacheHoldsIntegrity(consumerCache, "sha1-abc", { exists }), null)
+    assert.equal(npmCacheHoldsIntegrity("", after, { exists }), null)
+    assert.equal(npmCacheHoldsIntegrity(consumerCache, after, {}), null)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

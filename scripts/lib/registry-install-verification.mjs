@@ -918,6 +918,20 @@ export function simulateNextManifests(manifests) {
 }
 
 /**
+ * npm 快取(cacache)裡有沒有這個 integrity 的內容(content-v2/sha512/<hex 前 2>/<次 2>/<其餘>)。
+ * 前進要驗「升級程式向鏡像拿到下一版」:npm pack 會把打出來的位元組寫進它用的那份快取,若寫進受測專案的快取,
+ * 升級時拿同一個 integrity 就直接讀快取、鏡像收不到 tarball(0.1.0-beta.167 候選 TT 實測 https-open 前進誤紅)。
+ * exists = 判斷檔案存在的函式(呼叫端傳 existsSync;本檔不碰檔案系統)。integrity 不是 sha512-<base64> 或沒有快取目錄 → null(判不出)。
+ */
+export function npmCacheHoldsIntegrity(cacheDir, integrity, { exists }) {
+  const match = /^sha512-([A-Za-z0-9+/]+={0,2})$/.exec(String(integrity ?? ''))
+  if (!match || !cacheDir || typeof exists !== 'function') return null
+  const hex = Buffer.from(match[1], 'base64').toString('hex')
+  if (hex.length !== 128) return null
+  return Boolean(exists(`${cacheDir}/_cacache/content-v2/sha512/${hex.slice(0, 2)}/${hex.slice(2, 4)}/${hex.slice(4)}`))
+}
+
+/**
  * 前進的結論。step = 升級程式那一步({ status });served = 鏡像有沒有送出模擬版那一份 tarball;
  * 設計系統另比 result(停在差集的 reconstructExpectedUpgrade 回傳)與模擬版的位元組 simulated [{ name, version, integrity }](upgradeDryRunProblems)。
  * 回 [問題字串],每一條指名升級程式、從哪一版、到哪一版。
