@@ -277,7 +277,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | product-seed-package-contract | `apps/template/package.json` | `sha256:ac43e9255a933da736e672e21d25370773f84632210110e47a118f379e40c66b` |
 | product-shared-instruction | `scripts/fork-role-sources/AGENTS.product.md` | `sha256:d8e252bcf353b4f9d5a8ce09a94e3d0b7cf92f2bf0cfd38046b6abd9a7092657` |
 | product-template-audit-workflow | `template/ds-product-template/.github/workflows/audit.yml` | `sha256:a5ddda12a0cc4ead2d26605d3513e396a2ee7f32dfe14bb99c8e60440e36b8c8` |
-| product-template-documentation | `template/ds-product-template/docs` | `sha256:92d0561927fd948956bd3a19b62e6c28394b4615b017a0960625bfeec5560387` |
+| product-template-documentation | `template/ds-product-template/docs` | `sha256:8e7389015932486439cb0de2c65faa628b3662f98f54630dcc187d0723296cec` |
 | product-template-npm-policy | `template/ds-product-template/.npmrc` | `sha256:2984e2fb8b6ba8fad758ad0e18c3bc49be706a1e1ed56e1fc2b45ec4dfdc7f07` |
 | product-template-onboarding-banner | `template/ds-product-template/.devcontainer/onboard-banner.sh` | `sha256:762c1fda165b0f8c9d2f6e13ac313f37da65d427334328638f4445d29da50a63` |
 | product-template-package-contract | `template/ds-product-template/package.json` | `sha256:eed7b70548096e95687991464866b8b000a626dca408d56ad735720bc0c7905e` |
