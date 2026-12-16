@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // scripts/ 子資料夾分類的 CI 閘(BL-315 ①,0.1.0-beta.162)。
-// @implements packages/design-system/ds-canonical/references/repository-hygiene.md#Information architecture(BL-315,authority profile) 「住戶符合子資料夾 charter 由」 sha:85e9c08cc10a
+// @implements packages/design-system/ds-canonical/references/repository-hygiene.md#Information architecture(BL-315,authority profile) 「住戶符合子資料夾 charter 由」 sha:218a60a3a824
+// @implements-reviewed 2026-12-16: 這段只把「看過的兩對」裡 `generated/governance` 那一句換行到下一行並加「DS repo 專用」(BL-564:出貨面判定認得 generated/ 頂層資料夾後抓到它沒標);住戶符合子資料夾 charter 的那一句沒動,判定不用改
 //
 // @gate-contract
 //   保證: scripts/ 底下本分類管的每支檔(第一層的檔 + gates / tests / tools / generators / data 底下的檔)都住在

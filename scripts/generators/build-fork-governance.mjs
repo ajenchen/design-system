@@ -867,9 +867,18 @@ export function isDsScriptPointer(dir, file) {
 // 「真的只在 DS repo 成立的句子，同一行要寫「DS repo 專用」,同一段要給使用端的替代做法」)。
 // - 指標緊接著點名段落(「段名」、` M<n>`、`#錨點`、`` `# 標題` ``)→ 只看那一段(使用端被叫去讀的就是那一段);
 //   沒點名或段落找不到 → 整份檔。段落定位與 @implements 同一支(implements-trace.mjs 的 markdownRange)。
-// - 同一行寫了「DS repo 專用」的指標不跟(那一行已告訴使用端別去);`@implements` 註解是 DS repo 的追溯資料，不是讀檔指示，不跟。
-// - DS repo 路徑 = 從 DS repo 頂層資料夾起算、至少兩段、在 DS repo 真的存在的路徑(外部 repo 的引文、`apps/**` 這類版面描述不算);
-//   `packages/<套件>/<檔>` 落在該套件 package.json `files` 出貨範圍內 = 使用端在 node_modules 有，不算缺。
+// - 「DS repo 專用」只放過它所在的那一段指令(BL-564,0.1.0-beta.168;markedSpans 檔頭寫怎麼切):同一行另一段的指令照判 ——
+//   「跑 `npm run a`(DS repo 專用)再跑 `npm run b`」→ b 紅、「跑 `npm run a` 再跑 `npm run b`(DS repo 專用)」→ a 紅;
+//   記號後同一段的 DS 說明(「DS repo 專用:DS repo 自家的 `apps/template` 也算」)放過,分號後給使用端的替代做法照判。
+//   指標那一行寫了記號 = 那一行的指標不跟(清單項一行一個指標、說明接在後面);`@implements` 註解是 DS repo 的追溯資料，不跟。
+// - DS repo 路徑 = 從 DS repo 頂層資料夾起算、在 DS repo 真的存在的路徑;開頭可帶 `./`(BL-564)。至少兩段;只有一段時,
+//   後面接的萬用字元要點名檔案(`scripts/*.mjs`、`scripts/**/test-*.mjs`)才算 —— 只寫資料夾(`apps/**`、`apps/`)是版面描述,
+//   外部 repo 的引文也不算。萬用字元照整串比對檔案(dsRepoMatches / consumerMatches:DS repo 有符合的檔、使用端一個都沒有才算缺;
+//   不是只看萬用字元前的資料夾在不在)。
+//   `packages/<套件>/<檔>` 落在該套件 package.json `files` 出貨範圍內 = 使用端在 node_modules 有，不算缺;
+//   受管檔(MANAGED_FILE_SOURCES 的目的路徑與它的上層資料夾)= 使用端 repo 有，不算缺。
+// - 套件指標可以不帶 `node_modules/`(`@qijenchen/design-system/ds-canonical/…`,BL-564);副檔名認 md / mjs / cjs / json / sh / ts / py。
+// - `npm run <名稱>` 與 `npm run-script <名稱>` 同一套判(BL-564)。
 // - 指標指到套件裡沒有的檔也紅(使用端讀不到)。
 // - 出貨技能本身的每一行也照同一套判(BL-NEW-5:使用端照技能本身做也不能壞),另排除兩種不是給使用端照做的行:
 //   產生器寫的出處檔頭註解(GENERATED_HEADER:`<!-- _generated: … -->` / `<!-- provider-binding: … -->` 整行),
@@ -880,9 +889,10 @@ export function isDsScriptPointer(dir, file) {
 //   不綁 provider 的資料夾或入口檔名(M37:檔名 ≠ 身分;future provider 的入口檔叫 WORKFLOW.md 也是同一支技能)。
 export const DS_REPO_ONLY_MARK = 'DS repo 專用'
 export const GENERATED_HEADER = /^\s*<!--\s*(?:_generated|provider-binding):[^\n]*-->\s*$/
-const CONSUMER_POINTER = /node_modules\/@qijenchen\/design-system\/(ds-canonical\/[A-Za-z0-9_./-]+?\.(?:md|mjs|json|sh|ts))(?:#([^\s`)」]+))?`?[ \t]*(?:「([^」\n]+)」|(M\d+)(?![\w])|`#\s*([^`]+)`)?/g
-const DS_REPO_PATH = /(?<![A-Za-z0-9_./@~-])((?:scripts|governance|infra|packages|apps|template|docs|tools|\.github|\.claude|\.codex|\.agents|\.storybook)\/[A-Za-z0-9_./*<>{}@-]*[A-Za-z0-9_*>}/-])/g
-const NPM_RUN = /npm run ([\w:-]+)/g
+const CONSUMER_POINTER = /(?:node_modules\/|(?<![A-Za-z0-9_./@~-]))@qijenchen\/design-system\/(ds-canonical\/[A-Za-z0-9_./-]+?\.(?:md|mjs|cjs|json|sh|ts|py))(?:#([^\s`)」]+))?`?[ \t]*(?:「([^」\n]+)」|(M\d+)(?![\w])|`#\s*([^`]+)`)?/g
+// DS repo 的頂層資料夾(git ls-tree -d HEAD 去掉 src:`src/app/**` 這類寫法多半在描述使用端自己的 src,與 DS repo 同名,判不出是哪一邊)
+const DS_REPO_PATH = /(?<![A-Za-z0-9_./@~-])(?:\.\/)?((?:scripts|governance|infra|packages|apps|template|docs|tools|generated|hooks|\.github|\.claude|\.claude-plugin|\.codex|\.agents|\.storybook|\.changeset|\.husky|\.devcontainer)\/[A-Za-z0-9_./*<>{}@-]*[A-Za-z0-9_*>}/-])/g
+export const NPM_RUN = /npm run(?:-script)? ([\w:-]+)/g
 const RELATIVE_MD = /(?<![A-Za-z0-9_./-])((?:\.\.?\/)+[A-Za-z0-9_./-]*?\.md)(?![A-Za-z0-9_-])/g
 const globToRegExp = (glob) => new RegExp(`^${glob
   .replace(/[.+^$()|[\]\\]/g, '\\$&')
@@ -899,11 +909,62 @@ export function packageFilesShip(files, rel) {
     || (isDirectory && include.some((pattern) => /[*{]/.test(pattern) && pattern.split('/')[0] === rel.split('/')[0]))
   return shipped && !exclude.some((pattern) => globToRegExp(pattern).test(rel))
 }
+const cleanToken = (token) => token.replace(/#.*$/, '').replace(/:\d.*$/, '')
 const pathBase = (token) => {
-  const clean = token.replace(/#.*$/, '').replace(/:\d.*$/, '').replace(/\/+$/, '')
+  const clean = cleanToken(token).replace(/\/+$/, '')
   const glob = clean.search(/[*<>{}]/)
   return glob >= 0 ? clean.slice(0, Math.max(0, clean.lastIndexOf('/', glob))) : clean
 }
+const isGlob = (token) => /[*{]/.test(cleanToken(token))
+// 只有一段(`scripts/*.mjs`)時,萬用字元後要點名檔案(最後一段有副檔名)才算路徑;`apps/**`、`apps/` 是版面描述
+const judgedPath = (token) => pathBase(token).includes('/') || (isGlob(token) && /\.[A-Za-z0-9]+$/.test(cleanToken(token).split('/').pop()))
+/** 萬用字元 → 整串比對的正規式(`**` 可跨資料夾、`*` 不跨、`{a,b}` 擇一;`<x>` 這類佔位當成一段任意名)。 */
+export function pathGlobRegExp(glob) {
+  return new RegExp(`^${cleanToken(glob).replace(/\/+$/, '')
+    .replace(/[.+^$()|[\]\\]/g, '\\$&')
+    .replace(/\{([^}]+)\}/g, (_, alts) => `(?:${alts.split(',').join('|')})`)
+    .replace(/<[^>/]*>/g, '[^/]+')
+    .replace(/\*\*\/?/g, '\u0000')
+    .replace(/\*/g, '[^/]*')
+    .replace(/\u0000/g, '(?:.*/)?')}(?:/.*)?$`)
+}
+/**
+ * 「DS repo 專用」放過的範圍(BL-564;純函式):每個記號一段 [起, 迄)。tokenStarts = 這一行每個 DS 路徑 / npm run / 套件指標的起點。
+ * - 子句 = 括號外的 `;` `;` `。` 切開的一段。
+ * - 起 = 同一子句裡、記號前最近的那個指令 / 路徑的起點(只放過它,不放過更前面的);記號前沒有 → 子句開頭。
+ * - 迄:記號在括號裡、前面有指令 → 括號裡記號後第一個 `;` `;`(後面是給使用端的替代做法,照判)或括號收起;
+ *        記號前沒有指令(標在主詞上:「(DS repo 專用) are `x` and `y`」「機械觸發(DS repo 專用;…)= …」)或不在括號裡 → 子句結尾。
+ * - 記號那個子句前後都沒有指令(回指:「…`a`、`b`。這些閘是 DS repo 專用;使用端…」)→ 放過同一行從開頭到這個子句結尾。
+ */
+export function markedSpans(line, tokenStarts = []) {
+  const OPEN = new Set(['(', '(']); const CLOSE = new Set([')', ')']); const BREAK = new Set([';', ';', '。'])
+  const depth = []
+  let level = 0
+  for (let index = 0; index < line.length; index += 1) {
+    if (CLOSE.has(line[index])) level = Math.max(0, level - 1)
+    depth[index] = level
+    if (OPEN.has(line[index])) level += 1
+  }
+  const spans = []
+  for (let at = line.indexOf(DS_REPO_ONLY_MARK); at >= 0; at = line.indexOf(DS_REPO_ONLY_MARK, at + 1)) {
+    let clauseStart = 0
+    for (let index = at - 1; index >= 0; index -= 1) if (depth[index] === 0 && BREAK.has(line[index])) { clauseStart = index + 1; break }
+    let clauseEnd = line.length
+    for (let index = at + DS_REPO_ONLY_MARK.length; index < line.length; index += 1) if (depth[index] === 0 && BREAK.has(line[index])) { clauseEnd = index + 1; break }
+    const preceding = tokenStarts.filter((start) => start >= clauseStart && start < at)
+    if (!tokenStarts.some((start) => start >= clauseStart && start < clauseEnd)) { spans.push([0, clauseEnd]); continue }
+    let end = clauseEnd
+    if (depth[at] > 0 && preceding.length) {
+      end = line.length
+      for (let index = at + DS_REPO_ONLY_MARK.length; index < line.length; index += 1) {
+        if ((depth[index] === depth[at] && BREAK.has(line[index])) || (CLOSE.has(line[index]) && depth[index] < depth[at])) { end = index + 1; break }
+      }
+    }
+    spans.push([preceding.length ? Math.max(...preceding) : clauseStart, end])
+  }
+  return spans
+}
+const inMarkedSpan = (spans, index) => spans.some(([start, end]) => index >= start && index < end)
 
 /**
  * 純函式(測試直接餵夾具):出貨面 → 指到的 DS 文件 → 使用端跑不起來的行。
@@ -918,18 +979,25 @@ const pathBase = (token) => {
  * @param {(surface: { rel: string, skillRoot?: string }, path: string) => boolean} [input.surfaceHas]  技能自己資料夾裡有這個相對路徑
  * @param {(surface: { rel: string, abs?: string }, link: string) => boolean} [input.relativeHas]  出貨面上以 ./ ../ 開頭的 .md 指標指得到檔
  */
-export function findConsumerUnrunnableLines({ surfaces, readTarget, dsRepoHas, consumerHas, templateScripts, pending = [], sectionRange, surfaceHas = () => false, relativeHas = () => true }) {
+export function findConsumerUnrunnableLines({ surfaces, readTarget, dsRepoHas, consumerHas, templateScripts, pending = [], sectionRange, surfaceHas = () => false, relativeHas = () => true, dsRepoMatches = null, consumerMatches = null }) {
   const failures = []
   const follow = new Map()
   const pendingSeen = new Set()
-  // 一行裡使用端沒有的 DS repo 路徑與 npm run(出貨面本身與它指到的 DS 文件同一套;ownHas = 技能自己資料夾裡有)
+  // 萬用字元整串比對(沒接線的夾具退回只看萬用字元前的資料夾)
+  const dsHasToken = (token) => (isGlob(token) && dsRepoMatches ? dsRepoMatches(token) : dsRepoHas(pathBase(token)))
+  const consumerHasToken = (token) => (isGlob(token) && consumerMatches ? consumerMatches(token) : consumerHas(pathBase(token)))
+  // 一行裡使用端沒有的 DS repo 路徑與 npm run(出貨面本身與它指到的 DS 文件同一套;ownHas = 技能自己資料夾裡有;
+  // 落在「DS repo 專用」那一段的不算,BL-564)
   const missingIn = (line, ownHas = () => false) => {
     const missing = []
+    const starts = [...line.matchAll(DS_REPO_PATH), ...line.matchAll(NPM_RUN), ...line.matchAll(CONSUMER_POINTER)].map((match) => match.index)
+    const spans = markedSpans(line, starts)
     for (const match of line.matchAll(DS_REPO_PATH)) {
-      const base = pathBase(match[1])
-      if (base.includes('/') && dsRepoHas(base) && !consumerHas(base) && !ownHas(base)) missing.push(match[1])
+      if (inMarkedSpan(spans, match.index)) continue
+      const token = match[1]
+      if (judgedPath(token) && dsHasToken(token) && !consumerHasToken(token) && !ownHas(pathBase(token))) missing.push(token)
     }
-    for (const match of line.matchAll(NPM_RUN)) if (!templateScripts.has(match[1])) missing.push(`npm run ${match[1]}`)
+    for (const match of line.matchAll(NPM_RUN)) if (!inMarkedSpan(spans, match.index) && !templateScripts.has(match[1])) missing.push(`npm run ${match[1]}`)
     return [...new Set(missing)]
   }
   for (const surface of surfaces) {
@@ -939,8 +1007,9 @@ export function findConsumerUnrunnableLines({ surfaces, readTarget, dsRepoHas, c
       for (const match of line.matchAll(RELATIVE_MD)) {
         if (!relativeHas(surface, match[1])) failures.push(`${rel}:${index + 1} 指到 ${match[1]},出貨面上沒有這個檔(使用端讀不到)`)
       }
-      if (line.includes('@implements') || line.includes(DS_REPO_ONLY_MARK)) return
-      for (const match of line.matchAll(CONSUMER_POINTER)) {
+      // 指標那一行寫了記號 = 那一行的指標使用端別去(指標多半一行一個清單項,說明接在後面);指令照段判(missingIn)
+      if (line.includes('@implements')) return
+      for (const match of line.includes(DS_REPO_ONLY_MARK) ? [] : line.matchAll(CONSUMER_POINTER)) {
         const target = match[1]
         const held = pending.find((item) => item.target === target && (identity === item.surface || identity.endsWith(`/${item.surface}`)))
         if (held) { pendingSeen.add(held); continue }
@@ -951,7 +1020,7 @@ export function findConsumerUnrunnableLines({ surfaces, readTarget, dsRepoHas, c
       // 出貨技能本身這一行(BL-NEW-5):產生器寫的出處檔頭不算照做的指示
       if (GENERATED_HEADER.test(line)) return
       const own = missingIn(line, (path) => surfaceHas(surface, path))
-      if (own.length) failures.push(`${rel}:${index + 1} 寫了使用端沒有的 ${own.join('、')},同一行沒寫「${DS_REPO_ONLY_MARK}」(出貨技能本身這一行)`)
+      if (own.length) failures.push(`${rel}:${index + 1} 寫了使用端沒有的 ${own.join('、')},所在那一段沒標「${DS_REPO_ONLY_MARK}」(出貨技能本身這一行)`)
     })
   }
   for (const item of pending) {
@@ -966,12 +1035,11 @@ export function findConsumerUnrunnableLines({ surfaces, readTarget, dsRepoHas, c
     const [start, end] = range ? [range.start, range.end] : [0, lines.length]
     for (let index = start; index < end; index += 1) {
       const line = lines[index]
-      if (line.includes(DS_REPO_ONLY_MARK)) continue
       const missing = missingIn(line)
       const where = `packages/design-system/${target}:${index + 1}`
       if (!missing.length || reported.has(where)) continue
       reported.add(where)
-      failures.push(`${where} 寫了使用端沒有的 ${missing.join('、')},同一行沒寫「${DS_REPO_ONLY_MARK}」(使用端經 ${from} 被指到這裡)`)
+      failures.push(`${where} 寫了使用端沒有的 ${missing.join('、')},所在那一段沒標「${DS_REPO_ONLY_MARK}」(使用端經 ${from} 被指到這裡)`)
     }
   }
   return failures
@@ -1106,7 +1174,7 @@ function assertConsumerRoleSurface(templateRoot, corpusRoot, manifest) {
         if (/the installed immutable governance checker[A-Za-z0-9]/.test(body)) {
           failures.push(`${rel} hook rewrite corrupted adjacent prose or a hostname`)
         }
-        for (const match of body.matchAll(/npm run ([\w:-]+)/g)) if (!scripts.has(match[1])) failures.push(`${rel} missing npm script: ${match[1]}`)
+        for (const match of body.matchAll(NPM_RUN)) if (!scripts.has(match[1])) failures.push(`${rel} missing npm script: ${match[1]}`)
         if ([...body.matchAll(DS_SCRIPT_POINTER)].some((m) => isDsScriptPointer(m[1], m[2]))) failures.push(`${rel} unresolved DS-author executable pointer: ${DS_SCRIPT_POINTER}`)
         for (const pattern of [/(?:\.claude\/hooks\/(?:retired\/)?|lib\/)[a-z0-9_*<>.-]+\.sh/i]) {
           if (pattern.test(body)) failures.push(`${rel} unresolved DS-author executable pointer: ${pattern}`)
@@ -1133,8 +1201,19 @@ function assertConsumerRoleSurface(templateRoot, corpusRoot, manifest) {
   }
   collect(join(corpusRoot, 'skills'), 'packages/design-system/ds-canonical/fork/skills')
   collect(join(corpusRoot, 'codex'), 'packages/design-system/ds-canonical/fork/codex')
+  shippedSurfaces.push(...managedMarkdownSurfaces())
   failures.push(...checkShippedDsDocuments(shippedSurfaces))
   if (failures.length) throw new Error(`consumer role projection is not executable:\n${failures.join('\n')}`)
+}
+
+/**
+ * 受管的 .md(MANAGED_FILE_SOURCES 鏡像到產品 repo 的檔,例 governance/consumer-governance.md)也是出貨面(BL-564):
+ * 產品 repo 的 AI 照它做,跟出貨技能一樣要跑得起來。rel = 產品 repo 裡的目的路徑;相對指標照範本裡同一個目的路徑解(abs)。
+ */
+export function managedMarkdownSurfaces({ sources = MANAGED_FILE_SOURCES, templateDir = join(ROOT, 'template/ds-product-template') } = {}) {
+  return Object.entries(sources)
+    .filter(([destination]) => destination.endsWith('.md'))
+    .map(([destination, source]) => ({ rel: destination, body: readFileSync(source, 'utf8'), abs: join(templateDir, destination) }))
 }
 
 /**
@@ -1173,6 +1252,28 @@ export function retargetSkillEntryPointers(content, relativeSkillPath, entryFile
   })
 }
 
+// 萬用字元比對時不走進去的資料夾(建置輸出與相依套件,不是 DS repo 寫給人讀的路徑)
+const GLOB_WALK_SKIP = new Set(['node_modules', '.git', 'dist', 'storybook-static', 'coverage'])
+function filesUnder(rootDir, baseRel) {
+  const start = join(rootDir, baseRel)
+  if (!existsSync(start) || !lstatSync(start).isDirectory()) return []
+  const out = []
+  const visit = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (GLOB_WALK_SKIP.has(entry.name)) continue
+      const path = join(dir, entry.name)
+      if (entry.isDirectory()) visit(path)
+      else if (entry.isFile()) out.push(relative(rootDir, path).split(sep).join('/'))
+    }
+  }
+  visit(start)
+  return out
+}
+
+/** 使用端 repo 會有的受管檔(目的路徑)與它們的上層資料夾。 */
+export const MANAGED_DESTINATIONS = Object.freeze(Object.keys(MANAGED_FILE_SOURCES))
+const managedHas = (path) => MANAGED_DESTINATIONS.some((destination) => destination === path || destination.startsWith(`${path.replace(/\/+$/, '')}/`))
+
 /** 真實 repo 版:讀套件裡的 DS 文件、範本與 DS repo 的檔案樹(findConsumerUnrunnableLines 的接線)。 */
 export function checkShippedDsDocuments(surfaces, { root = ROOT, templateDir = join(ROOT, 'template/ds-product-template'), pending = PENDING_CONSUMER_POINTERS } = {}) {
   const packageDir = join(root, 'packages/design-system')
@@ -1180,6 +1281,29 @@ export function checkShippedDsDocuments(surfaces, { root = ROOT, templateDir = j
   const shippedPackages = Object.fromEntries(['packages/design-system', 'packages/storybook-config']
     .filter((dir) => existsSync(join(root, dir, 'package.json'))).map((dir) => [dir, packageFiles(dir)]))
   const templateScripts = new Set(Object.keys(JSON.parse(readFileSync(join(templateDir, 'package.json'), 'utf8')).scripts || {}))
+  const shippedHas = (path) => Object.entries(shippedPackages)
+    .some(([dir, files]) => path.startsWith(`${dir}/`) && packageFilesShip(files, path.slice(dir.length + 1)))
+  const globCache = new Map()
+  // 使用端用範本的 `npm run create-app` 自己建 apps/<名>:`apps/*/package.json` 這類「apps 底下任一個」的萬用字元是使用端自己的版面;
+  // 寫死名字的 `apps/template` 照判(那是 DS repo 自家的那一個)
+  const consumerLayout = (glob) => templateScripts.has('create-app') && /^apps\/(?:\*|\{|<)/.test(cleanToken(glob))
+  const matchesIn = (side, glob) => {
+    const key = `${side}\u0000${glob}`
+    if (side === 'consumer' && consumerLayout(glob)) return true
+    if (!globCache.has(key)) {
+      const regex = pathGlobRegExp(glob)
+      const base = pathBase(glob)
+      const candidates = side === 'ds'
+        ? filesUnder(root, base)
+        : [
+            ...filesUnder(templateDir, base),
+            ...MANAGED_DESTINATIONS,
+            ...filesUnder(root, base).filter((path) => shippedHas(path)),
+          ]
+      globCache.set(key, candidates.some((path) => regex.test(path)))
+    }
+    return globCache.get(key)
+  }
   return findConsumerUnrunnableLines({
     surfaces,
     readTarget: (target) => {
@@ -1187,8 +1311,9 @@ export function checkShippedDsDocuments(surfaces, { root = ROOT, templateDir = j
       return packageFilesShip(shippedPackages['packages/design-system'], target) && existsSync(file) && lstatSync(file).isFile() ? readFileSync(file, 'utf8') : null
     },
     dsRepoHas: (path) => existsSync(join(root, path)),
-    consumerHas: (path) => existsSync(join(templateDir, path)) || Object.entries(shippedPackages)
-      .some(([dir, files]) => path.startsWith(`${dir}/`) && packageFilesShip(files, path.slice(dir.length + 1))),
+    consumerHas: (path) => existsSync(join(templateDir, path)) || managedHas(path) || shippedHas(path),
+    dsRepoMatches: (glob) => matchesIn('ds', glob),
+    consumerMatches: (glob) => matchesIn('consumer', glob),
     templateScripts,
     pending,
     sectionRange: markdownRange,

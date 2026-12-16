@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:af83f2a4c6d5a76310c7f7cb58ceefd722b62ddaf6b1336c97e5a91e74e7d3e1",
+      "hash": "sha256:7078b1e212e657be63ab15136116ee2952c80034f6584360d3bcb9e56c16926b",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -954,12 +954,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:f1f8a8ae98e917c5b629d8106c70e9123de662de33d19d6b9f3e7e5bdd7ce53a",
+      "hash": "sha256:b0d599b05df7322ad2f2ea350abd967e3dabd819aaa681f31d54fcdb5e7f36c2",
       "id": "exact-fork-governance-builder",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/generators/build-fork-governance.mjs",
-      "size": 148404,
+      "size": 157035,
       "type": "file"
     },
     {
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 997,
-      "hash": "sha256:407270c7bd1419fff20106f048c8a565706934737eced49e076c75add836efc6",
+      "hash": "sha256:4bee7fb7963e8a6677f7ae3e422cef50d94f173267ccff3a938ac5dc7c50828c",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
