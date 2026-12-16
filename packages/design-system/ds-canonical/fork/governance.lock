@@ -1111,7 +1111,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/46f10bc55cdfdf834d0749eebff42ea0bb8576f361b36d2b6ba1851354c50150.blob",
-      "sha256": "b77cf2e31639fe07d6d1dc4ea265f8546d7c2fe5457cc9196866434bc0cc8a64",
+      "sha256": "f7818ca98f148843c2941966fa1477707336f8e07395ae784fa96275804f54dd",
       "source": "scripts/lib/governance-dependency-bootstrap.mjs",
       "classification": null,
       "destination": "scripts/lib/governance-dependency-bootstrap.mjs"

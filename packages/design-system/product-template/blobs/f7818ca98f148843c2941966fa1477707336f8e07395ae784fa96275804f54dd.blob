@@ -552,6 +552,12 @@ export function judgeTarAdvisory(via, { today, dispositions = TAR_ADVISORY_DISPO
   const coversReplaced = rangeCoversOrStrict(via.range, NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION)
   if (!coversOverlay && !coversReplaced) return `not-our-version:${url}(${via.range})`
   if (!coversOverlay) return null
+  return judgeAdvisoryDisposition(via, url, { today, dispositions })
+}
+
+// 逐則認列的共用判定(tar 與 semver 同一支,2026-12-16 由 judgeTarAdvisory 抽出,判法一字未改):這一則必須在處置清單裡、source / 嚴重度逐字相符,
+// exposure-0 直接放行;accepted-risk 要有 user 原話(AI 不得代填)而且今天 ≤ expiresOn。回 null = 通過,否則回擋下的理由(訊息格式兩種套件相同)。
+function judgeAdvisoryDisposition(via, url, { today, dispositions }) {
   const entry = dispositions.find((candidate) => candidate.url === via.url)
   if (!entry) return `not-in-allowlist:${url}(${via.severity} ${via.range})`
   if (entry.source !== via.source || entry.severity !== via.severity) return `drifted:${url}(source=${via.source} severity=${via.severity})`
@@ -560,6 +566,38 @@ export function judgeTarAdvisory(via, { today, dispositions = TAR_ADVISORY_DISPO
   if (typeof entry.userQuote !== 'string' || !entry.userQuote.trim()) return `awaiting-user-decision:${url}`
   if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.expiresOn || '') || today > entry.expiresOn) return `accepted-risk-expired:${url}(expiresOn=${entry.expiresOn})`
   return null
+}
+
+// semver 逐則認列(2026-12-16,DS 0.1.0-beta.167 PR #199 run 49678596793 head 2cdac9d0 的 19 個 job 全停在 setup:dependencies):
+// 上游 2026-12-15T21:16Z 新發 GHSA-rfgr-cjwv-66j6(semver 範圍解析 ReDoS,moderate,CVSS 6.2 AV:L/A:H;7.x 修在 7.8.6,另有 <5.7.3、
+// >=6.0.0 <6.3.2 兩段;registry source 1253088)。只打到 npm 11.19.0 內建的那一份(node_modules/npm/node_modules/semver 7.8.5);
+// 專案自己樹上的 semver 是 7.8.6 與 6.3.2,不受影響。修補層多換一個套件不可行(下游 package.json 要多一個別名、升級交易不改
+// devDependencies,同 glob 那段與 BL-129 的理由);npm 11.21.3 / 12.2.3 內建 7.8.6,換治理版 npm 另排待辦 —— 下游最早在 167 → 168
+// 才換 npm,所以 167 出貨的閘仍要能判 11.19.0 內建的 7.8.5。判法照 tar 的逐則認列(assertRemediatedFinding 的 semver 分支):
+//   1. 節點只准 npm 內建那一份、isDirect false、effects 不出 npm 內建封閉集合;根樹的 semver 帶這則 = 專案自己的相依受影響 → 擋(只能真升版)。
+//   2. 每一則 via 都必須是 semver 的通報物件(字串 = 經由別的套件,不該出現在 semver 這筆),並在 SEMVER_ADVISORY_DISPOSITIONS 裡
+//      (judgeAdvisoryDisposition,source / url / 嚴重度逐字;disposition 同 tar 兩類)。不在清單的新的一則一律擋:先照證據檔的方法逐則實跑,再決定放哪一類。
+//   3. finding.severity = via 裡最高的嚴重度;finding.range 不可是空字串(空字串 = npm 沒拿到 packument、算不出範圍,是量具失效,見 npm 分支)。
+// 曝險(逐則實跑,governance/planning/2026-12-16-semver-advisory-evidence.md):打得到 —— 第三方套件作者寫在自己 package.json 的相依範圍 / engines,
+// 經鎖檔或 registry packument 不設長度上限地進 7.8.5 的範圍解析(npm ci / install / audit signatures / audit 都會解;pack / publish 不讀樹,打不到)。
+// 4 萬字的範圍解析一次約 5 秒(7.8.6 上 0.07 秒),平方成長、只吃 CPU,不寫檔、不執行程式;步驟逾時即 fail closed。
+// 所以是 accepted-risk:userQuote 只能由 user 給(協調者轉問),空著 = 照設計擋在 awaiting-user-decision。user 2026-12-16 同意(原話與提案全文見該列)。
+// 建議到期 2027-01-06:換 npm 排 0.1.0-beta.168(近幾版間隔 2–6 天,估 12-23 前發布),下游的 168 升級 PR 再留約兩週;
+// 刻意不與 tar 那幾列同一天(2027-01-13),免得到期擠在同一天一起卡住發版(目標缺口 G-15)。
+const SEMVER_BUNDLED_NODE = 'node_modules/npm/node_modules/semver'
+export const SEMVER_ADVISORY_DISPOSITIONS = Object.freeze([
+  Object.freeze({ source: 1253088, url: 'https://github.com/advisories/GHSA-rfgr-cjwv-66j6', severity: 'moderate', disposition: 'accepted-risk', expiresOn: '2027-01-06', userQuote: '同意',
+    quoteSource: '2026-12-16 DS 0.1.0-beta.167 session(ad1ba21e);回覆協調者提案「我建議：在安裝依賴的供應鏈檢查裡，限期接受 npm 11.19.0 內建那一份 semver 7.8.5 的 GHSA-rfgr-cjwv-66j6(範圍字串超長時吃 CPU 的阻斷服務，不寫檔、不執行程式),到 2027-01-06 為止。只放行這一份、這一則；我們自己的 semver 出現這則、嚴重度或範圍改變、或出現新的一則，都照擋。0.1.0-beta.168 把治理用的 npm 換成內建修正版之後，移除這一筆；到期前沒換好，檢查會自動擋。」(scope legal-account-organization-business-decision);實跑證據 governance/planning/2026-12-16-semver-advisory-evidence.md',
+    mechanism: '範圍字串裡一長串 v / = 讓 COMPARATORTRIM 正則平方回溯(npm 11.19.0 內建 7.8.5;第三方 package.json 的相依範圍 / engines 經鎖檔或 packument 進解析,沒有長度上限)',
+    evidence: 'governance/planning/2026-12-16-semver-advisory-evidence.md「逐則實跑」' }),
+])
+
+/** 純函式:一則 semver 通報的判定(today = 'YYYY-MM-DD',呼叫端由「現在」算)。回 null = 通過,否則回擋下的理由。 */
+export function judgeSemverAdvisory(via, { today, dispositions = SEMVER_ADVISORY_DISPOSITIONS } = {}) {
+  if (!via || typeof via !== 'object') return `indirect-via:${String(via)}`
+  const url = typeof via.url === 'string' ? via.url : `source:${via.source}`
+  if (via.name !== 'semver' || via.dependency !== 'semver' || typeof via.range !== 'string' || !via.range.trim()) return `malformed:${url}`
+  return judgeAdvisoryDisposition(via, url, { today, dispositions })
 }
 
 function matchesVerifiedBraceExpansionAuditPreimage(finding) {
@@ -613,10 +651,20 @@ const NPM_METAVULNERABILITY_VIA_WITH_GLOB_CLOSURE = Object.freeze([
   '@sigstore/tuf', 'glob', 'libnpmdiff', 'libnpmexec', 'libnpmfund', 'libnpmpack', 'libnpmpublish',
   'minimatch', 'pacote', 'tar',
 ])
-// 形狀 (C) 的 via = 上面那份拿掉 tar(見 npm 分支 2026-11-27 說明);由同一份清單推導,不另抄一份名單。
-const NPM_METAVULNERABILITY_VIA_WITH_GLOB_CLOSURE_LOCKED_FIXED_TAR = Object.freeze(
-  NPM_METAVULNERABILITY_VIA_WITH_GLOB_CLOSURE.filter((name) => name !== 'tar'),
-)
+// 2026-12-16 semver 根(GHSA-rfgr-cjwv-66j6,說明在 SEMVER_ADVISORY_DISPOSITIONS 上方):npm 自己 bundle semver,registry 算 metavulnerability 時
+// 對 bundle 進來的相依只看範圍有沒有交集,所以 npm 那筆的 via 多一個 'semver';其餘內建套件宣告的 semver 範圍都容得下已修的 7.8.6,不算受影響。
+// 以治理版 npm 11.19.0、全新快取、正式 argv 對本 commit 鎖檔實跑(證據檔「CI 形狀」):25 筆、semver 那筆 effects 只有 npm、npm 那筆 via = 上面 14 個 + semver、
+// range `*`(與 CI 那一句的嚴重度、range、前 6 個名字相同)。semver 根只在同一份報告裡有 semver 那筆時才算進 via(那一筆另由 semver 分支逐則判):
+// 上游 12-15T21:16Z 之前、或換成內建 semver ≥ 7.8.6 的 npm 之後,報告沒有 semver 那筆,npm 的 via 就是上面 14 個名字。
+const NPM_BUNDLED_SEMVER_ADVISORY_ROOTS = Object.freeze(['semver'])
+// 形狀 (B) 的 via = 上面 14 個 + 報告裡出現的 semver 根;形狀 (C) = (B) 拿掉 tar(見 npm 分支 2026-11-27 說明)。由同一份清單推導,不另抄名單。
+function npmMetavulnerabilityViaWithBundledRoots(findings, { lockedFixedTar = false } = {}) {
+  const via = [
+    ...NPM_METAVULNERABILITY_VIA_WITH_GLOB_CLOSURE,
+    ...NPM_BUNDLED_SEMVER_ADVISORY_ROOTS.filter((root) => Object.hasOwn(findings, root)),
+  ]
+  return lockedFixedTar ? via.filter((name) => name !== 'tar') : via
+}
 
 function sameNameSet(value, expected) {
   return Array.isArray(value)
@@ -990,6 +1038,24 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
     invariant(ADVISORY_SEVERITY_RANK[finding.severity] === highest, `npm audit tar finding severity differs from its advisories(${shape})`)
     return
   }
+  if (name === 'semver') {
+    // 2026-12-16:逐則判(說明在 SEMVER_ADVISORY_DISPOSITIONS 上方)。根樹的 semver 節點出現 = 專案自己的相依受影響,不認列(nodes 不符,必紅)。
+    invariant(
+      finding.isDirect === false
+        && exactArray(finding.nodes, [SEMVER_BUNDLED_NODE])
+        && effectsStayInsideBundledGlobClosure(finding)
+        && typeof finding.range === 'string'
+        && finding.range.trim().length > 0
+        && Array.isArray(finding.via)
+        && finding.via.length > 0,
+      `npm audit semver finding is not on the npm-bundled semver node(${shape})`,
+    )
+    const blocked = finding.via.map((via) => judgeSemverAdvisory(via, { today: context.today, dispositions: context.semverAdvisoryDispositions })).filter(Boolean)
+    invariant(blocked.length === 0, `npm audit semver finding has advisories that are not verified:${blocked.join('; ')}(${shape})`)
+    const highest = Math.max(...finding.via.map((via) => ADVISORY_SEVERITY_RANK[via.severity] ?? -1))
+    invariant(ADVISORY_SEVERITY_RANK[finding.severity] === highest, `npm audit semver finding severity differs from its advisories(${shape})`)
+    return
+  }
   if (name === 'npm') {
     // Follows the tar re-score; npm 11.19.1 ships fixed tar, so the governed 11.19.0 must still be
     // listed and its next patch must not be (the fixed upgrade path exists). Moving to a fixed npm
@@ -1024,6 +1090,12 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
     // 修補層那份)都落在 25mm 範圍,報告裡多了 tar 那筆(由 tar 分支逐則判),npm 這筆隨之回到
     // high、via = (B) 的 14 個名字(含 tar)、range 仍是上面那串 —— 走 (B),不是 (C)。(C) 的條件一字不改:它描述的是
     //「報告裡沒有 tar」那一種,只在 25mm 撤回或修補層換成範圍外版本時才會再出現。
+    // 2026-12-16(DS PR #199 run 49678596793 的 19 個 job 停在這一句:severity=high range=* … via=@npmcli/arborist|@npmcli/config|
+    // @npmcli/map-workspaces|@npmcli/metavuln-calculator|@sigstore/tuf|glob):GHSA-rfgr 之後 (B) / (C) 的 via 多一個 semver 根,由
+    // npmMetavulnerabilityViaWithBundledRoots 依同一份報告有沒有 semver 那筆推導(說明在該函式上方)。range 空字串 = npm 沒拿到 packument
+    //(例:快取目錄不可寫),每一筆的 range 都會是空字串、npm 內建樹的受影響名單也會被高估成 32 個(registry 不給版本清單時,
+    // metavuln-calculator 把每個相依 semver 的套件都當成受影響)—— 那是量具失效,不是新形狀:metavulnerabilityRangeCovers 對空字串照舊擋
+    //(npm audit range must be a non-empty string),不放寬;CI 的 closed 安裝每次是全新可寫快取,回的是 `*`。
     const governed = GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION
     const shared = finding.isDirect === true
       && exactArray(finding.nodes, ['node_modules/npm'])
@@ -1035,11 +1107,11 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
       && exactArray(finding.via, ['tar'])
       && !metavulnerabilityRangeCovers(finding.range, nextPatchVersion(governed))
     const withGlobClosure = common
-      && sameNameSet(finding.via, NPM_METAVULNERABILITY_VIA_WITH_GLOB_CLOSURE)
+      && sameNameSet(finding.via, npmMetavulnerabilityViaWithBundledRoots(findings))
       && finding.via.every((entry) => Object.hasOwn(findings, entry))
     const withGlobClosureLockedFixedTar = shared
       && finding.severity === 'moderate'
-      && sameNameSet(finding.via, NPM_METAVULNERABILITY_VIA_WITH_GLOB_CLOSURE_LOCKED_FIXED_TAR)
+      && sameNameSet(finding.via, npmMetavulnerabilityViaWithBundledRoots(findings, { lockedFixedTar: true }))
       && finding.via.every((entry) => Object.hasOwn(findings, entry))
       && !Object.hasOwn(findings, 'tar')
     invariant(
@@ -1057,10 +1129,11 @@ export function evaluateVerifiedHighVulnerabilityAudit({
   npmRuntime,
   installedOverlayReceipt,
   now = new Date(),
-  // 只給測試注入(例:暫填 user 原話、到期日相對於 now);正式呼叫端一律用預設的 TAR_ADVISORY_DISPOSITIONS
-  // 與 TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS。
+  // 只給測試注入(例:暫填 user 原話、到期日相對於 now);正式呼叫端一律用預設的 TAR_ADVISORY_DISPOSITIONS、
+  // TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS 與 SEMVER_ADVISORY_DISPOSITIONS。
   tarAdvisoryDispositions = TAR_ADVISORY_DISPOSITIONS,
   tarHistoricalAdvisoryDispositions = TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS,
+  semverAdvisoryDispositions = SEMVER_ADVISORY_DISPOSITIONS,
 } = {}) {
   invariant(now instanceof Date && !Number.isNaN(now.getTime()), 'npm audit evaluator needs a valid clock')
   const today = now.toISOString().slice(0, 10)
@@ -1122,7 +1195,7 @@ export function evaluateVerifiedHighVulnerabilityAudit({
     if (finding?.severity === 'high') counted.high += 1
     else if (finding?.severity === 'moderate') counted.moderate += 1
     else continue
-    assertRemediatedFinding(name, finding, report.vulnerabilities, { today, tarAdvisoryDispositions, tarHistoricalAdvisoryDispositions, tarOverlayVersion })
+    assertRemediatedFinding(name, finding, report.vulnerabilities, { today, tarAdvisoryDispositions, tarHistoricalAdvisoryDispositions, tarOverlayVersion, semverAdvisoryDispositions })
     remediated.push(name)
   }
   invariant(
