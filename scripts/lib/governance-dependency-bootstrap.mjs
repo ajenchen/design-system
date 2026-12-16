@@ -1360,7 +1360,9 @@ export function evaluateVerifiedHighVulnerabilityAudit({
     name,
     severity: finding.severity,
     advisories: Object.freeze(finding.via.filter((via) => via && typeof via === 'object').map((via) => String(via.url || `source:${via.source}`))),
-    reason: String(error?.message || error).replace(/^GOV-DEPENDENCY-BOOTSTRAP-001:/, '').slice(0, 400),
+    // 理由照原樣、不截斷(2026-12-16):裡面是逐則的「為什麼沒過」(not-in-allowlist:<網址> …),提醒要讓使用端看到每一則沒認列的;
+    // 原本截在 400 字,22 則 tar 只印得出前 4 則(整合分支 2b55fa96b Verify fresh consumer 對照組 (a) 指名不到其餘 18 則)。
+    reason: String(error?.message || error).replace(/^GOV-DEPENDENCY-BOOTSTRAP-001:/, ''),
   }))
   for (const failure of failures.filter((item) => item.name !== 'npm')) {
     const classes = advisoryClasses(failure.finding)

@@ -2444,7 +2444,7 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0",
-   "sha": "55f8499de3d6",
+   "sha": "46f8e34062c7",
    "rest": true,
    "reason": "Q0 其餘句是 propose 前的自查步驟與判準(grep、讀 spec、讀消費端、反問),AI 照做;2026-12-16(0.1.0-beta.168,BL-NEW-6)加的 Pass criteria 最後一條:「問 user 的 product-ui-ux-decision 題,同段寫「DS 查過:<spec 檔>:<行>」,列出查過、確認沒有答案的 owner spec」由 hooks/lib/ask-route.mjs 的 dsCheckProblem 擋(stop_self_audit.sh Mechanism 13;只驗列了、檔與行指得到),「查到答案就照它做,不問」與那幾行是不是真的沒答案要讀懂規格,AI 仍要做;機械面與錨例那兩句是說明"
   },

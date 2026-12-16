@@ -3535,6 +3535,56 @@
       "key": "stories|apps-template-appshell-dashboard--default",
       "change": "0.1.0-beta.168 BL-584 範本側欄包主導覽地標",
       "reason": "【BL-584】e38aab7b0:apps/template/src/App.tsx 的 AppSidebar 在 SidebarContent 裡、導覽群組外包一層 <nav aria-label=\"主要導覽\">(app-shell.spec.md「A11y landmark」sidebar 列:AppShell / Sidebar 都不自帶導覽地標、由產品包;與同一版新增的 PrimaryHeaderApp.tsx、DS 範例 AcmeSidebar 同一寫法)。nav 沒有樣式,畫面不變;閘逐序號比元素,多一個元素後從側欄那一段起的序號整段往後挪一格,第一處差異因此顯示成 #117 DIV → NAV,不代表那些元素位置有變。實量:整合分支 d9a553ead 的 CI「Verify browser(DataTable pixel baseline gate)(0/6)」沒宣告卻有變的就是這一則,第一處差異 #117 DIV → NAV、像素 0(協調者讀 check-run 153405613086 annotation:元素 428 → 429、幾何 303、class 276、style 127、像素 0)"
+    },
+    {
+      "key": "stories|design-system-components-appshell-設計規格--overview",
+      "change": "0.1.0-beta.168 BL-597 / BL-598 DescriptionList 水平列對第一行",
+      "reason": "【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 418、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--primary-sidebar",
+      "change": "0.1.0-beta.168 BL-597 / BL-598 DescriptionList 水平列對第一行",
+      "reason": "【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 535、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--aside-footer-composer",
+      "change": "0.1.0-beta.168 BL-597 / BL-598 DescriptionList 水平列對第一行",
+      "reason": "【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 546、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--aside-header-tabs",
+      "change": "0.1.0-beta.168 BL-597 / BL-598 DescriptionList 水平列對第一行",
+      "reason": "【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 566、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--primary-sidebar-with-tabs",
+      "change": "0.1.0-beta.168 BL-597 / BL-598 DescriptionList 水平列對第一行",
+      "reason": "【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 550、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--primary-header",
+      "change": "0.1.0-beta.168 BL-597 / BL-598 DescriptionList 水平列對第一行",
+      "reason": "【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 534、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--four-regions",
+      "change": "0.1.0-beta.168 BL-597 / BL-598 DescriptionList 水平列對第一行",
+      "reason": "【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 603、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--agent-overlay",
+      "change": "0.1.0-beta.168 BL-597 / BL-598 DescriptionList 水平列對第一行",
+      "reason": "【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 624、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--menu-overlay",
+      "change": "0.1.0-beta.168 BL-597 / BL-598 DescriptionList 水平列對第一行",
+      "reason": "【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 632、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-overlay",
+      "change": "0.1.0-beta.168 BL-597 / BL-598 DescriptionList 水平列對第一行",
+      "reason": "【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 712、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變)"
     }
   ],
   "rewrites": [
