@@ -713,7 +713,9 @@ if (await open(ROADMAP, [])) {
   if (await openPanel()) {
     await page.getByRole('button', { name: '加排序' }).click(); await settle()
     await closePanel()
-    const row = page.locator('[role="row"][data-sortable-row-id]').nth(3)
+    // 第 4 列(data-row-index 3)。不用 nth(3):那預設「同一面板的列排在一起」,2026-12-14 起(BL-011 照 AG 37)每列左 / 中 / 右三條 lane
+    // 排在一起,nth(3) 變成列號 1 的左 lane(子列 RDM-100-1,本來就沒有把手)→ 儀器失效。照列號取,兩代結構都是同一列的第一個 row 元素
+    const row = page.locator('[role="row"][data-sortable-row-id][data-row-index="3"]').first()
     const rb = await row.boundingBox()
     if (!rb) instrument('S 列把手', '找不到列')
     else {
