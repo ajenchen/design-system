@@ -1681,7 +1681,9 @@
       "changes": [],
       "added": [],
       "updated": [],
-      "noVisibleChange": []
+      "noVisibleChange": [
+        {"backlog":["BL-587","BL-588"],"reason":"DS 自己的 CI(.github/workflows/ci.yml 影片技能那一關與封閉工具組那一關、visual-regression.yml 補直譯器那一步,以及六個帶 Playwright --with-deps 的 job):apt 只刷新、只從 Ubuntu 簽章套件庫裝,不再被執行機或容器內建、用不到的第三方來源 403 拖紅;apt 失敗印 INSTRUMENT-FAIL —— ci.yml 那兩步交自動重跑一次,其他 workflow 只標明是儀器失效、要人手重跑;不出貨給產品,元件畫面與 API 不變。"}
+      ]
     }
   }
 }
