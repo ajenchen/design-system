@@ -47,31 +47,12 @@ jobs:
       - name: Install and audit with the lock-verified npm runtime
         run: npm run --silent setup:dependencies
 
-      # BL-587 同族:Playwright 的 --with-deps / install-deps 自己叫 apt-get(playwright-core server/registry/dependencies.js:
-      # sudo -- sh -c "apt-get update&& apt-get install …"),不收 -o、sudo 又清掉 APT_CONFIG,會讀到執行機內建、用不到的
-      # packages.microsoft.com(Playwright 容器裡是 deb.nodesource.com),來源回 403 就 exit 100。這一步照 ci.yml verify-browser-film
-      # 那一步選出 Ubuntu 套件庫金鑰簽章的來源(那段逐字相同),寫進 apt.conf.d 讓這個 job 之後的 apt 都只讀那一份(VM / 容器用完即丟),
-      # 讀回 apt 真的採用,再照 Playwright 自己的清單裝 Chromium 的系統函式庫(失敗印 INSTRUMENT-FAIL,判準同影片那一步)。
-      # 每個帶 --with-deps 的 job 都有這一步、逐字相同、排在它前面:infra/governance/test/ci-workflow-scope.test.mjs「BL-587」。
+      # BL-587 同族:Playwright 的 --with-deps / install-deps 自己叫 apt-get、收不到 -o。這一步讓這個 job 之後的 apt 都只讀 Ubuntu 套件庫金鑰
+      # 簽章的來源,再照 Playwright 自己的清單裝 Chromium 的系統函式庫(做法與判準:scripts/gates/static/ci-apt-ubuntu-signed-only.mjs 檔頭)。
+      # 失敗印 INSTRUMENT-FAIL 只標明是儀器失效:這支 workflow 不在 ci-instrument-rerun 的範圍(它只收 ci.yml),要人手重跑。
+      # 會讓 Playwright 叫 apt 的步驟,同一個 job 前面都要有這一步:infra/governance/test/ci-workflow-scope.test.mjs「BL-587」。
       - name: Install Chromium's system libraries from Ubuntu's signed archive only
-        run: |
-          parts=/etc/apt/sources.list.d
-          only="${RUNNER_TEMP:?}/apt-ubuntu-only"
-          mkdir -p "$only"
-          ubuntu_signed='/^#/ { next } tolower($0) ~ /^types:/ { stanzas++ } tolower($0) ~ /^signed-by:/ { sub(/^[^:]*:[ \t]*/, ""); sub(/[ \t\r]+$/, ""); if ($0 == "/usr/share/keyrings/ubuntu-archive-keyring.gpg") ubuntu++; else other++ } END { exit !(stanzas > 0 && ubuntu == stanzas && other == 0) }'
-          kept=""
-          for f in "$parts"/*.sources; do
-            if [ -f "$f" ] && awk "$ubuntu_signed" "$f"; then cp "$f" "$only/"; kept="$kept ${f##*/}"; fi
-          done
-          [ -n "$kept" ] || { echo "✗ $parts 裡沒有每一段都由 Ubuntu 套件庫金鑰簽章的 .sources 檔 —— 映像的來源設定變了;不退回讀全部來源" >&2; exit 1; }
-          echo "· apt 只讀這些來源(每一段都由 Ubuntu 套件庫金鑰簽章):$kept"
-          as_root=""; [ "$(id -u)" = 0 ] || as_root=sudo
-          conf=/etc/apt/apt.conf.d/99ds-ubuntu-signed-only
-          printf 'Dir::Etc::sourcelist "/dev/null";\nDir::Etc::sourceparts "%s";\n' "$only" | $as_root tee "$conf" >/dev/null
-          eval "$(apt-config shell seen Dir::Etc::sourceparts/d)"
-          [ "${seen:-}" = "$only/" ] || { echo "✗ apt 沒採用 $conf(Dir::Etc::sourceparts = ${seen:-空});不放行,否則 Playwright 的 apt-get 照樣讀全部來源" >&2; exit 1; }
-          node node_modules/playwright/cli.js install-deps chromium \
-            || { echo "✗ INSTRUMENT-FAIL:Playwright 沒能從 Ubuntu 套件庫裝上 Chromium 的系統函式庫 —— 工具沒裝上、這一輪還沒量,不是產品裁決" >&2; exit 1; }
+        run: node scripts/gates/static/ci-apt-ubuntu-signed-only.mjs --temp-dir="$RUNNER_TEMP" playwright-deps
 
       - name: Install Playwright Chromium explicitly
         run: npm run --silent setup:playwright -- --with-deps
