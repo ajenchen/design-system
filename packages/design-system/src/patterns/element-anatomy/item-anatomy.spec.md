@@ -280,20 +280,22 @@ user 2026-09-24 原始提問:「所以所有可以被點擊且其中提供按鈕
 
 ### Prefix 垂直對齊:`items-start` + `h-[1lh]` wrapper(**永遠這樣**,不要做例外)
 
-所有 row primitives 的 outer flex 用 **`items-start`** + prefix(icon / avatar / checkbox / indicator)包在 **`h-[1lh] shrink-0 flex items-center`** 容器。這是**底層規則,不可跳過**。
+原則正本(含兩個例外、程式兩層寫法)= `element-anatomy.spec.md`「第一行中線」;本節只寫清單列的做法。
+
+所有 row primitives 的 outer flex 用 **`items-start`** + prefix(icon / avatar / checkbox / indicator)包在 **`<ItemPrefix>`**(一行高格子 `line-slot shrink-0`,錨線 = label 一行)。這是**底層規則,不可跳過**。
 
 ```tsx
 // ✅ 正確(TreeItem / SidebarMenuButton / MenuItem 都這樣)
 <div className="flex items-start gap-2">
-  <span className="h-[1lh] shrink-0 flex items-center">
+  <ItemPrefix>
     <Icon size={16} />  {/* 或 Avatar / Checkbox */}
-  </span>
+  </ItemPrefix>
   <span className="min-w-0 flex-1 truncate">{label}</span>
 </div>
 ```
 
 **為什麼**:
-- **單行 label**(`truncate` = `line-clamp-1`,絕大多數情境):prefix 透過 `h-[1lh]` 對齊第一行文字中線 → **視覺效果等同 `items-center`**,垂直置中完美
+- **單行 label**(`truncate` = `line-clamp-1`,絕大多數情境):prefix 透過一行高格子對齊第一行文字中線 → **視覺效果等同 `items-center`**,垂直置中完美
 - **多行 label**(罕見但可能發生):prefix 仍然留在第一行,不隨文字下移
 
 **禁止**:

@@ -23,7 +23,8 @@
 #     → 一律當量具壞了:stderr 印 GOVERNANCE_INTEGRITY,exit 70(fail closed,不讀成通過)。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#Trigger display SSOT canonical table 「**改 PeoplePicker 視覺前必查本表,動 trigger render / placeholder / overflowShape / tagWrapperClassName 前先 cite 對應 row。**」 sha:03e37f68619f
+# @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#Trigger display SSOT canonical table 「**改 PeoplePicker 視覺前必查本表,動 trigger render / placeholder / overflowShape / tagWrapperClassName 前先 cite 對應 row。**」 sha:4b30ef785d04
+# @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-598(dl2 包)在 D 段表格後加一句:MultiPersonDisplay 放進文字行框時靠行頂、不撐高那一行;本檔宣告的「改 PeoplePicker 視覺前必查本表」那句未改,判定不用改
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「Audit 必驗 `rect.top / .left / .height` numeric pixel」 sha:22d15cc2b50a
 # @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
 # @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M32 「Hook `post_edit_contract_dispatcher.sh`(lib `_pixel_quantified_audit.sh`)在編輯 `scripts/visual-audit*.mjs` 時擋」 sha:f11541680588

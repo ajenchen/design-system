@@ -135,6 +135,48 @@ Family 4 的 Input / Select 視覺對齊 Family 1 的 menu-item(高度、字體�
 
 ---
 
+## 第一行中線(跨 Family 對齊原則;本節是這條原則的唯一正本)
+
+**原則**:一列(一格、一個標題列)裡跟字並排的東西 —— 圖示、頭像、勾選框、開關、Tag、×、操作鈕、連接線 —— 中線放在那一列**第一行字的中線**;比那一行高的上下等量溢出,**不撐高那一行**;字換成多行時它們留在第一行,多出來的高度往下長。
+出處:這條原本在 9 份規格各寫一次(下表「錨線」各列的住處);0.1.0-beta.168 收成本節(BL-599,user 2026-12-16「確保整個ds有一致的設計語言且ssot且寫法乾淨簡潔合理有邏輯好管理」)。各元件規格只留指向本節與自己的錨線值,不重述原則。
+
+**錨線**(「那一行」有多高;值住各家族自己的規格):
+
+| 家族 | 錨線 | 住處 |
+|---|---|---|
+| 清單列(Family 1 / 2)的前綴、列尾、名字後面 / 行尾 | 一行字(`1lh`);大前綴 + 有說明見例外 1 | `item-anatomy.spec.md`「Prefix 垂直對齊」「24px 閾值對齊規則」、`row-suffix.spec.md`「列後面的東西:三個位置」 |
+| 欄位(Family 4):標籤 ↔ 控件、Switch 開關、欄位內 Tag | 控件高 `--field-height-*` / 標籤第一行 | `../../components/Field/field.spec.md`「A. Inline control」「B. Block control」、`../../components/Switch/switch.spec.md`、`../../components/Field/field-controls.spec.md` |
+| 表格 | 第一行盒 `--table-first-line`(一行字 + 上下框寬);內容高度可預期的表見例外 2 | `../../components/DataTable/data-table.spec.md`「四、行高模式」 |
+| 浮層標題列的 × / 返回 / 操作區 | 標題一行 `--surface-chrome-slot-h` | `../overlay-surface/overlay-surface.spec.md`「SurfaceHeader」 |
+| Steps 指示點、水平連接線 | 步驟名第一行(`1lh`) | `../../components/Steps/steps.spec.md`「Indicator 永遠 inline 對齊 label 第一行」「Connector 幾何」 |
+| DescriptionList 值裡的頭像、Tag | 值的第一行(`1lh`) | `../../components/DescriptionList/description-list.spec.md`「標籤與值的對齊」 |
+| Calendar 左欄第一列 ↔ 右邊工具列 | 工具列那一列 | `../../components/Calendar/calendar-parts.spec.md`「頂部對齊」 |
+
+**例外只有兩個**:
+1. **清單列有說明、前綴是大頭像(> 24px)**:前綴(與同一列的列尾、選項列的控件)對「名字 + 間距 + 說明」整塊的中線 —— `item-anatomy.spec.md`「24px 閾值對齊規則」(公式與「Avatar 尺寸選擇」)。
+2. **表格內容高度可以預期**(全部單行、沒有可編輯欄與換行欄):整列置中 —— `data-table.spec.md`「垂直對齊 `verticalAlign`」;單行時兩者逐像素相同(閘 I51)。
+
+**程式寫法兩層**:
+
+- **底層兩份,只住 `styles/base.css`**(底層只開設計上真的存在的量,不准有只一處用的開關):
+  - `line-slot` —— 一行高格子:高 = 錨線,裡面的東西置中,比錨線高的溢出。唯一設定 = 錨線高:`line-slot`(一行字)/ `line-slot-[<高>]`。能包一層格子就用它。
+  - `line-bleed-[<子層高>]` —— 往外溢出一半:上下外距各 (錨線 − 子層高) ÷ 2。設定 = 子層高與錨線:不帶 = 一行字、`/[<錨線>]` = 指定。只在沒有格子可包時用(後代選擇器、會換成多排的 Tag 列、要自動高度的操作區);已經在格子裡的不要再加。
+- **上層 = 各家族的具名預設,住各自的元件檔,只組合底層與該家族的量**:
+
+| 預設 | 組成 | 住處 |
+|---|---|---|
+| `ItemPrefix` / `ItemSuffix` / `itemPrefixAlignVariants` | `line-slot` + 清單統一寬度 `--item-prefix-slot` / 列尾跟前綴同一條線 / 例外 1 的文字塊高 | `item-anatomy.tsx` |
+| `FIRST_LINE_SLOT` | `line-slot-[var(--table-first-line)]` | `../../components/DataTable/data-table.tsx` |
+| `nakedCellTagAreaInsetView` / `Edit` | `line-bleed-[--tag-height-*]/[第一行盒(編輯扣框寬)]` | `../../components/Field/field-wrapper.tsx` |
+| `CHROME_UNBOUNDED_SLOT` / `ACTIONS_GROUP_SLOT` | `line-bleed-[--field-height-sm]/[--surface-chrome-slot-h]` | `../overlay-surface/overlay-surface.tsx` |
+| `VALUE_TAG_LINE` | `line-bleed-[--tag-height-md]`(錨線一行字) | `../../components/DescriptionList/description-list.tsx` |
+
+- **呼叫處直接用底層、自己加版面小事**(撐滿寬、不縮、間距不是底層設定):Switch 開關格 `line-slot shrink-0`(欄位控件裡只對第一行的只有它;Checkbox / Radio 經 SelectionItem 跟前綴同一條線,不另開欄位控件預設)、Steps 水平連接線 `line-slot flex-1`、名字後面 / 行尾的小盒 `LINE_SLOT_BOX`(`line-slot shrink-0 gap-2`)。
+- **同一條規則的內距版**:欄位內 Tag 的 `fieldTagInsetY`(錨線比 Tag 高、結果為正,寫成 padding)跟 `fieldTagInsetX` 成對,不併進溢出那一份。
+- **量測**:各家族既有閘量中線(`row-suffix-first-line-invariant`、`data-table-invariants` I14、`overlay-header-title-area-invariant` / `overlay-header-actions-invariant`、`description-item-first-line-invariant`、`tag-field-vertical-inset`);底層展開值 = 換寫法前的式子、tailwind-merge 登記由 `scripts/tests/test-line-anchor-utilities.mjs` 守。
+
+---
+
 ## Field Composition(不在 family 但相關)
 
 `components/Field/field.spec.md` 描述 **form field composition pattern**——Field 容器如何包 Family 4 control + label + help。不同 scope 的 pattern(composition 非 element anatomy),不列入 4-Family。
@@ -215,7 +257,9 @@ Consumer 自建 chrome-like div 帶 bg/border/shadow 時,參考上表或就近�
 
 - `button.spec.md`
 - `calendar.spec.md`
+- `data-table.spec.md`
 - `field-controls.spec.md`
 - `field.spec.md`
 - `item-anatomy.spec.md`
+- `overlay-surface.spec.md`
 - `time-picker.spec.md`

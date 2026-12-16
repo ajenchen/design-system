@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Steps/steps.spec.md#Connector 幾何 「**圓到線的縫兩端各 8px**,兩端對稱。」 sha:998421a160c7
- * @implements packages/design-system/src/components/Steps/steps.spec.md#Connector 幾何 「**線最短 = 一個步間距(「線至少一個步間距」),長度不隨說明文字有無變動**。」 sha:998421a160c7
+ * @implements packages/design-system/src/components/Steps/steps.spec.md#Connector 幾何 「**圓到線的縫兩端各 8px**,兩端對稱。」 sha:8926ff43dbfe
+ * @implements packages/design-system/src/components/Steps/steps.spec.md#Connector 幾何 「**線最短 = 一個步間距(「線至少一個步間距」),長度不隨說明文字有無變動**。」 sha:8926ff43dbfe
+ * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 把「第一行中線」原則收成 element-anatomy.spec.md「第一行中線」一份正本,本段只多一句指向正本與本元件的錨線值;本檔宣告實作的句子一字未改,判定不用改(水平連接線改寫成一行高格子 line-slot,y 仍 = 步驟名第一行中線)
  * @implements packages/design-system/src/components/Steps/steps.spec.md#水平版步驟名放不下 「水平版步驟名放不下 → 單行截斷,截斷才顯提示;直式折行」 sha:3bd54979be5c
  * @gate-contract
  *   保證: (一)垂直:Steps 垂直排列、**沒有說明文字**時,三個尺寸的連接線都符合 `steps.spec.md`「Connector 幾何」——

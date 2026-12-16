@@ -2970,7 +2970,7 @@
  },
  {
   "ref": "packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊",
-  "sha": "311fa107ac40",
+  "sha": "287ac319436b",
   "rest": true,
   "reason": "引文以外是依據(Field 第一排錨點規則、item-anatomy 一行高盒子、PersonDisplay 的 ItemPrefix)、做法(列 items-start;MultiPersonDisplay 根元素靠行頂;值裡的 Tag 一個或一組靠行頂、上下各收 (1lh − Tag 高)/2)、不用 items-baseline 的理由、三家世界級對照、M5 疊加表、邊界與量測方法:規則由 description-item-first-line-invariant.mjs 量像素(divided 開關兩面、九格:字 / 兩行 / 人員兩格 / 頭像疊 / 帶與不帶圖示 Tag / 同一排兩個 / 多排一組,含頭像列與單排 Tag 列的列高、多排的排距),做法由同一支的 --selftest 五組對照守(打回 items-baseline、拿掉 Tag 的收法、一個 Tag 不靠行頂、一組改收在每個 Tag 身上、值底下的行內盒照基線放 各自指名紅);依據、對照表與邊界是 AI 寫規格時要逐句引得出原文的部分,機器量不到引文對不對。"
  },
