@@ -31,8 +31,12 @@
 //     · 沒宣告 → 下載失敗照舊丟錯、setup:all 失敗。不做「連不到就自動降級」:那樣有人只要擋掉 CDN,就能讓所有人的
 //       a11y 量具默默不見(與 npm-registry-mirror.mjs「封閉網路宣告」同一條原則)。
 //     · 宣告了也只放寬「下載」這一步:安裝程式跑完但讀回對不上版本、找不到 CLI、解析器判定被竄改,照舊丟錯。
-//     · 少的是本機的 a11y 量具,不是 a11y 檢查本身:產品 repo 的 Verify consumer(.github/workflows/audit.yml)照常在 CI 量;
-//       本機要量就照提醒在連得到 CDN 的地方補裝(給人看的說明在範本 docs/05-troubleshooting.md「Playwright 瀏覽器」)。
+//     · 少的是本機的 a11y 量具:有 GitHub 時產品 repo 的 Verify consumer(.github/workflows/audit.yml)照常在 CI 量;
+//       沒有 GitHub 的封閉網路(BL-576 第 6 點)沒有別處替它量 —— 宣告 playwrightBrowserMirror(公司內部、照 Playwright CDN 路徑排的鏡像)
+//       後,本檔以 PLAYWRIGHT_DOWNLOAD_HOST 交給安裝程式(使用者自己設的同名變數照舊剝掉,來源只認提交的設定檔),裝完照舊讀回確切版本;
+//       沒宣告時 governance:check 列 GOV-A11Y-COVERAGE-001「a11y 的瀏覽器量測沒有任何地方在量」(npm-registry-mirror.mjs a11yNotMeasuredNotice),
+//       audit:a11y 印「沒量到」、只量四條靜態規則(audit-consumer-a11y.mjs browserMeasurementPlan)。
+//       本機要量就照提醒補裝(給人看的說明在範本 docs/05-troubleshooting.md「Playwright 瀏覽器」)。
 //   Linux 上 setup 另帶 --with-deps(裝 Chromium 要的系統函式庫,要 root / sudo),讓讀回 `--version` 的結果代表「起得來」;
 //   封閉網路裡 apt 也連不到時一樣走上面的提醒。
 
@@ -394,7 +398,7 @@ export function verifyPlaywrightBrowserReadback({
 export function closedNetworkPlaywrightBrowserNotice({ required = null, configPath = 'governance/npm-registry.json', failure = '' } = {}) {
   return `⚠️  ${PLAYWRIGHT_BROWSER_NOTICE_CODE}:已宣告封閉網路(${configPath} 的 closedNetwork),`
     + `${describeRequiredBrowser(required)}這次沒裝成(${firstLine(failure) || '安裝程式失敗'};瀏覽器從 Playwright 的 CDN 下載,不經 npm 鏡像)`
-    + ` —— setup 照常完成,但這台機器跑不了 npm run audit:a11y(CI 的 Verify consumer 照常量)。`
+    + ` —— setup 照常完成,但這台機器跑不了 npm run audit:a11y(有 GitHub 時 CI 的 Verify consumer 照常量;沒有 GitHub 時在 ${configPath} 宣告 playwrightBrowserMirror)。`
     + `要補:在連得到 Playwright CDN 的網路,於 repo 根目錄跑 ${PLAYWRIGHT_BROWSER_INSTALL_COMMAND}(說明見 docs/05-troubleshooting.md「Playwright 瀏覽器」)`
 }
 
@@ -426,6 +430,10 @@ export function provisionPlaywrightBrowsers({
   const setupEnvironment = {
     ...Object.fromEntries(Object.entries(environment).filter(([name, value]) => value !== undefined && !BLOCKED_PLAYWRIGHT_ENVIRONMENT.test(name))),
     PLAYWRIGHT_BROWSERS_PATH: '0',
+    // 公司內部的瀏覽器鏡像只認提交的 governance/npm-registry.json(BL-576;上一行已剝掉環境裡的同名變數)
+    ...(typeof registryPolicy.playwrightBrowserMirror === 'string' && registryPolicy.playwrightBrowserMirror
+      ? { PLAYWRIGHT_DOWNLOAD_HOST: registryPolicy.playwrightBrowserMirror }
+      : {}),
   }
   const currentRuntime = () => resolver({ repoRoot: root, environment: setupEnvironment })
   // Provisioner semantics:this script's job is to CREATE the pinned runtime, so a

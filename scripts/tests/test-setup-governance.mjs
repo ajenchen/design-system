@@ -27,9 +27,17 @@ import {
   SETUP_GOVERNANCE_SCRIPT,
   assertSupportedSetupPlatform,
   assertSupportedSetupRuntime,
+  installVerifyConsumerPrePush,
   runGovernanceDependencySetup,
   runGovernanceSetup,
 } from '../setup-governance.mjs'
+import {
+  PRE_PUSH_HOOK_TEXT,
+  PRE_PUSH_RECEIPT_GIT_PATH,
+  isGitHubRemoteUrl,
+  isOwnPrePushHook,
+  unverifiedPushNotice,
+} from '../lib/verify-consumer-gate.mjs'
 import { buildCorpus } from '../generators/build-fork-governance.mjs'
 import { PLAYWRIGHT_BROWSER_NOTICE_CODE, playwrightExecutableRelativePaths } from '../lib/playwright-runtime.mjs'
 import { mergeRequiredPackageScripts } from '../refresh-fork-launchers.mjs'
@@ -149,6 +157,7 @@ function fixture({
   copyFileSync('scripts/lib/worktree-fingerprint.mjs', join(root, 'scripts/lib/worktree-fingerprint.mjs'))
   copyFileSync('scripts/lib/provider-lifecycle.mjs', join(root, 'scripts/lib/provider-lifecycle.mjs'))
   copyFileSync('scripts/lib/playwright-runtime.mjs', join(root, 'scripts/lib/playwright-runtime.mjs'))
+  copyFileSync('scripts/lib/verify-consumer-gate.mjs', join(root, 'scripts/lib/verify-consumer-gate.mjs'))
   write(poisonedUserConfig, 'registry=https://attacker.invalid/\nignore-scripts=false\n')
   write(poisonedGlobalConfig, 'registry=https://attacker.invalid/\nstrict-ssl=false\n')
 
@@ -2326,8 +2335,11 @@ test('consumer desired state uses one native Verify consumer gate without an App
   const audit = readFileSync('template/ds-product-template/.github/workflows/audit.yml', 'utf8')
   assert.match(audit, /name: Verify consumer/)
   assert.match(audit, /npm ci --ignore-scripts/)
-  // npm run audit:a11y 2026-11-29 回到 Verify consumer(BL-075;順序由 infra/governance/test/governance-data.test.mjs 守)
-  for (const command of ['npm run typecheck', 'npm run lint:imports', 'npm run build', 'npm run audit:a11y']) assert.match(audit, new RegExp(command))
+  // npm run audit:a11y 2026-11-29 回到 Verify consumer(BL-075;順序由 infra/governance/test/governance-data.test.mjs 守)。
+  // 0.1.0-beta.168(BL-576):清單只住 package.json 的 verify:consumer,audit.yml 只呼叫它
+  assert.match(audit, /run: npm run verify:consumer$/m)
+  const verifyConsumer = JSON.parse(readFileSync('template/ds-product-template/package.json', 'utf8')).scripts['verify:consumer']
+  for (const command of ['npm run governance:check', 'npm run typecheck', 'npm run lint:imports', 'npm run build', 'npm run audit:a11y']) assert.ok(verifyConsumer.includes(command), command)
   assert.doesNotMatch(audit, /setup:governance|GOVERNANCE_(?:CHECK|WRITER)_APP/)
 })
 
@@ -3260,3 +3272,91 @@ test('product workspaces (BL-422): host apps may import apps and shared layers; 
   }
 })
 
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BL-576 第 2、4 點:沒有 GitHub 時的推送前關卡(setup:all 寫 pre-push 跑 npm run verify:consumer;--no-verify 由 governance:check 列出)
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('BL-576 pre-push gate: setup writes it once, keeps a foreign hook, follows core.hooksPath; a failing verify:consumer blocks the push, a passing one records the commit', () => {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'verify-consumer-pre-push-')))
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.invalid' }
+  const git = (cwd, ...args) => spawnSync('git', args, { cwd, env, encoding: 'utf8' })
+  const ok = (result, label) => { assert.equal(result.status, 0, `${label}: ${result.stderr}`); return result.stdout.trim() }
+  const runGit = (args, options) => spawnSync('git', args, { cwd: options.cwd, env, encoding: 'utf8' })
+  try {
+    const remote = join(base, 'remote.git')
+    const repo = join(base, 'product')
+    ok(git(base, 'init', '-q', '--bare', remote), 'bare remote')
+    mkdirSync(repo)
+    ok(git(repo, 'init', '-q', '-b', 'main'), 'init')
+    // verify:consumer 的替身:結束碼由環境變數決定(真的 5 項由 CI 的全新消費端格實跑,registry-install-runner.mjs 違規對照組)
+    writeFileSync(join(repo, 'package.json'), JSON.stringify({ name: 'p', private: true, scripts: { 'verify:consumer': 'node -e "process.exit(Number(process.env.VERIFY_EXIT))"' } }, null, 2) + '\n')
+    ok(git(repo, 'add', '-A'), 'add')
+    ok(git(repo, 'commit', '-q', '-m', 'c1'), 'commit')
+    ok(git(repo, 'remote', 'add', 'origin', remote), 'remote')
+
+    // 寫入:第一次寫、第二次不變(同一份),0755,第二行是標記
+    assert.equal(installVerifyConsumerPrePush({ root: repo, git: runGit, report: () => {} }), 'verify-consumer-pre-push')
+    const hookPath = join(repo, '.git/hooks/pre-push')
+    assert.equal(readFileSync(hookPath, 'utf8'), PRE_PUSH_HOOK_TEXT)
+    assert.ok(isOwnPrePushHook(readFileSync(hookPath, 'utf8')))
+    assert.equal(installVerifyConsumerPrePush({ root: repo, git: runGit, report: () => {} }), 'verify-consumer-pre-push')
+
+    // 兩面 ①:verify:consumer 沒過 → 推送被擋、遠端沒有這個 commit、沒有通過紀錄
+    const head = ok(git(repo, 'rev-parse', 'HEAD'), 'head')
+    const blocked = spawnSync('git', ['push', '-q', 'origin', 'main'], { cwd: repo, env: { ...env, VERIFY_EXIT: '1' }, encoding: 'utf8' })
+    assert.notEqual(blocked.status, 0, 'failing verify:consumer must block the push')
+    assert.match(blocked.stderr, /npm run verify:consumer failed, push blocked/)
+    assert.notEqual(git(remote, 'rev-parse', '-q', '--verify', 'refs/heads/main').status, 0, 'the remote did not receive the commit')
+    const receipt = join(repo, '.git', PRE_PUSH_RECEIPT_GIT_PATH)
+    assert.equal(existsSync(receipt), false)
+
+    // 工作樹有改動 → 擋(量到的不會是要推的 commit),連 verify:consumer 都不跑
+    writeFileSync(join(repo, 'scratch.txt'), 'x\n')
+    const dirty = spawnSync('git', ['push', '-q', 'origin', 'main'], { cwd: repo, env: { ...env, VERIFY_EXIT: '0' }, encoding: 'utf8' })
+    assert.notEqual(dirty.status, 0)
+    assert.match(dirty.stderr, /working tree has uncommitted or untracked changes/)
+    rmSync(join(repo, 'scratch.txt'))
+
+    // 兩面 ②:verify:consumer 通過 → 推送成功、通過紀錄記下這個 commit
+    const pushed = spawnSync('git', ['push', '-q', '-u', 'origin', 'main'], { cwd: repo, env: { ...env, VERIFY_EXIT: '0' }, encoding: 'utf8' })
+    assert.equal(pushed.status, 0, pushed.stderr)
+    assert.equal(ok(git(remote, 'rev-parse', 'refs/heads/main'), 'remote head'), head)
+    assert.equal(readFileSync(receipt, 'utf8').trim(), head)
+
+    // GitHub 遠端:hook 直接放行(那裡由 Verify consumer 擋),verify:consumer 會失敗也不跑
+    const github = spawnSync('sh', ['.git/hooks/pre-push', 'origin', 'git@github.com:acme/product.git'], { cwd: repo, env: { ...env, VERIFY_EXIT: '1' }, input: `refs/heads/main ${head} refs/heads/main ${'0'.repeat(40)}\n`, encoding: 'utf8' })
+    assert.equal(github.status, 0, github.stderr)
+
+    // governance:check 的判定(GOV-PRE-PUSH-001,WARNING):有紀錄 → 不列;--no-verify(沒紀錄)→ 列;GitHub → 不列;關卡沒裝 → 列
+    const hookText = readFileSync(hookPath, 'utf8')
+    const passedText = readFileSync(receipt, 'utf8')
+    assert.equal(unverifiedPushNotice({ hookText, upstreamSha: head, upstreamUrl: remote, passedText }), null)
+    assert.match(unverifiedPushNotice({ hookText, upstreamSha: head, upstreamUrl: remote, passedText: null }), /沒有 npm run verify:consumer 通過紀錄/)
+    assert.equal(unverifiedPushNotice({ hookText, upstreamSha: head, upstreamUrl: 'https://github.com/acme/product.git', passedText: null }), null)
+    assert.match(unverifiedPushNotice({ hookText: null, upstreamSha: head, upstreamUrl: remote }), /推送前的關卡沒裝/)
+    assert.equal(unverifiedPushNotice({ hookText, upstreamSha: null, upstreamUrl: remote }), null, '還沒推過:沒有東西可列')
+    assert.ok(isGitHubRemoteUrl('https://github.com/a/b.git') && isGitHubRemoteUrl('git@github.com:a/b.git') && !isGitHubRemoteUrl('https://gitlab.corp.example/a/b.git'))
+    // 已安裝的 checker 真的呼叫這支判定、以 WARNING 列(M37:純函式要有人消費)
+    const checker = readFileSync('scripts/governance-check.mjs', 'utf8')
+    assert.match(checker, /const prePushNotice = unverifiedPushNotice\(/)
+    assert.match(checker, /if \(prePushNotice\) add\(PRE_PUSH_RULE, 'WARNING', prePushNotice\)/)
+
+    // 已有別人的 pre-push → 不覆寫;repo 自己設 core.hooksPath → 寫到那個資料夾
+    writeFileSync(hookPath, '#!/bin/sh\nexit 0\n')
+    const notes = []
+    assert.equal(installVerifyConsumerPrePush({ root: repo, git: runGit, report: (line) => notes.push(line) }), 'pre-push-existing-hook-kept')
+    assert.equal(readFileSync(hookPath, 'utf8'), '#!/bin/sh\nexit 0\n')
+    assert.match(notes.join('\n'), /GOV-PRE-PUSH-001/)
+    ok(git(repo, 'config', 'core.hooksPath', '.husky'), 'hooksPath')
+    assert.equal(installVerifyConsumerPrePush({ root: repo, git: runGit, report: () => {} }), 'verify-consumer-pre-push')
+    assert.equal(readFileSync(join(repo, '.husky/pre-push'), 'utf8'), PRE_PUSH_HOOK_TEXT)
+
+    // 不在 git 工作樹 → 不寫
+    const plain = join(base, 'plain')
+    mkdirSync(plain)
+    assert.equal(installVerifyConsumerPrePush({ root: plain, git: (args, options) => spawnSync('git', args, { cwd: options.cwd, env: { ...env, GIT_CEILING_DIRECTORIES: base }, encoding: 'utf8' }), report: () => {} }), 'pre-push-not-a-git-checkout')
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})

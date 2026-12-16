@@ -431,6 +431,8 @@ const MANAGED_FILE_SOURCES = {
   'scripts/lib/tailwind-utility.cjs': join(ROOT, 'scripts/lib/tailwind-utility.cjs'),
   'scripts/lib/tailwind-utility-worker.cjs': join(ROOT, 'scripts/lib/tailwind-utility-worker.cjs'),
   'scripts/lib/verified-exact-npm-runtime.mjs': join(ROOT, 'scripts/lib/verified-exact-npm-runtime.mjs'),
+  // BL-576:推送前關卡(pre-push 跑 npm run verify:consumer);setup-governance 寫 hook、governance-check 判 GOV-PRE-PUSH-001 都 import 它。
+  'scripts/lib/verify-consumer-gate.mjs': join(ROOT, 'scripts/lib/verify-consumer-gate.mjs'),
   'scripts/lib/worktree-fingerprint.mjs': join(ROOT, 'scripts/lib/worktree-fingerprint.mjs'),
   'scripts/lib/workspace-post-create.mjs': join(ROOT, 'scripts/lib/workspace-post-create.mjs'),
   'scripts/product-template-scaffold-lock.mjs': join(ROOT, 'scripts/product-template-scaffold-lock.mjs'),
@@ -2076,6 +2078,17 @@ export function buildCorpus({
     file: 'consumer/lib/product-workspaces.mjs',
     sha256: createHash('sha256').update(productWorkspacesBody).digest('hex'),
     source: 'scripts/lib/product-workspaces.mjs',
+  })
+  // 已安裝的 checker 同樣 import ./lib/verify-consumer-gate.mjs(BL-576:推送前關卡 GOV-PRE-PUSH-001 的判定),所以這支也隨 corpus 出貨、進 lock。
+  const verifyConsumerGateBody = readFileSync(assertRegularSource(
+    join(ROOT, 'scripts/lib/verify-consumer-gate.mjs'),
+    'verify:consumer pre-push gate',
+  ))
+  writeFileSync(join(corpusConsumerDir, 'lib/verify-consumer-gate.mjs'), verifyConsumerGateBody, { mode: 0o444 })
+  lockEntries.push({
+    file: 'consumer/lib/verify-consumer-gate.mjs',
+    sha256: createHash('sha256').update(verifyConsumerGateBody).digest('hex'),
+    source: 'scripts/lib/verify-consumer-gate.mjs',
   })
   // 已安裝的 checker 同樣 import ./lib/tailwind-utility.cjs(BL-431:class 裡寫了 DS 主題產生不出樣式的 utility = GOV-UNDEFINED-UTILITY-001),
   // 它再以 worker 執行緒載 tailwind-utility-worker.cjs;兩支都隨 corpus 出貨、進 lock。ESLint 規則 no-undefined-tailwind-utility

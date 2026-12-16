@@ -44,6 +44,8 @@ import {
   npmCacheHoldsIntegrity,
   advanceRuns,
   extraBuildScripts,
+  GITLAB_CI_FILE,
+  gitlabNodeVersion,
   governanceCheckAlreadyVerified,
   installedCandidateProblems,
   isolationProbeTargets,
@@ -52,6 +54,7 @@ import {
   lockDownloadReport,
   modeById,
   nodeVersionMatches,
+  npmRunChain,
   npxInstalledEntry,
   parseVerifyArgs,
   pickCiWorkflow,
@@ -59,11 +62,13 @@ import {
   planCiSteps,
   planPublished,
   readCiWorkflowSteps,
+  readGitlabCiJob,
   registryDownloadPath,
   requiredNodeVersion,
   simulateNextManifests,
   simulatedNextVersion,
   unnamedInReverseIsolation,
+  verifyChecksOf,
 } from '../../lib/registry-install-verification.mjs'
 import { CONTROL_E_REGISTRY, assertLockThroughRegistry } from '../../lib/registry-install-runner.mjs'
 import { CANONICAL_NPM_REGISTRY } from '../../lib/npm-registry-mirror.mjs'
@@ -98,7 +103,7 @@ test('兩格(BL-541):一般網路 https 不登入 / http 封閉要登入;發布�
   assert.equal(new Set(INSTALL_MODES.map((mode) => mode.index)).size, INSTALL_MODES.length, '子網不撞')
   assert.deepEqual(Object.keys(CLOSED_NETWORK_ITEMS), ['1', '2', '3', '4', '5'])
   assert.match(CLOSED_NETWORK_ITEMS[5], new RegExp(PLAYWRIGHT_BROWSER_NOTICE_CODE))
-  assert.equal(A11Y_NOT_RUN_LINE, '這一格沒跑 audit:a11y(原因:封閉網路下載不到 Playwright 瀏覽器;a11y 在一般網路那一格跑)')
+  assert.equal(A11Y_NOT_RUN_LINE, '這一格的 audit:a11y 沒開瀏覽器(原因:宣告 closedNetwork、封閉網路下載不到 Playwright 瀏覽器;只量靜態規則,瀏覽器量測在一般網路那一格跑)')
   assert.doesNotMatch(leafCertificateExtensions(INSTALL_MODES), /registry\.npmjs\.org/, '鏡像不再假扮官方')
   assert.match(leafCertificateExtensions(INSTALL_MODES), /IP:127\.0\.0\.1/)
 })
@@ -174,6 +179,43 @@ test('候選角色:產品 = 唯一 -init / -update bin,第一版(--first-release
   assert.throws(() => planPublished({ manifest: ds[0], published: { package: ds[0].name, version: '0.1.0-beta.163' } }), /不是要驗的/)
 })
 
+test('BL-576:檢查清單只住 package.json 的 verify:consumer;GitHub 與 GitLab 兩份設定展開後是同一串;GitLab 的 Node 讀 scripts/.node-version', () => {
+  const packageScripts = JSON.parse(readFileSync(join(TEMPLATE, 'package.json'), 'utf8')).scripts
+  assert.deepEqual(npmRunChain(packageScripts, 'verify:consumer'), ['governance:check', 'typecheck', 'lint:imports', 'build', 'audit:a11y'], '範本的 5 項,照順序')
+  // 不是純 npm run 串起來的(管線、||、其他指令、只有一項、呼叫自己)→ 不展開,照原樣當一步跑
+  for (const body of ['npm run a || npm run b', 'npm run a && node x.mjs', 'npm run a', 'npm run verify:consumer && npm run a']) {
+    assert.equal(npmRunChain({ 'verify:consumer': body }, 'verify:consumer'), null, body)
+  }
+  assert.equal(npmRunChain(null, 'verify:consumer'), null)
+  const github = readCiWorkflowSteps(readFileSync(join(TEMPLATE, '.github/workflows/audit.yml'), 'utf8'))
+  const gitlab = readGitlabCiJob(readFileSync(join(TEMPLATE, GITLAB_CI_FILE), 'utf8'))
+  assert.equal(gitlab.job, 'verify-consumer')
+  assert.deepEqual(gitlab.steps.map((step) => step.run), ['npm run setup:all', 'npm run verify:consumer'], 'GitLab 只呼叫 setup:all 與 verify:consumer')
+  assert.ok(github.steps.some((step) => step.run === 'npm run verify:consumer'), 'audit.yml 也只呼叫 verify:consumer')
+  assert.ok(!github.steps.some((step) => /npm run (?:typecheck|lint:imports|build|audit:a11y)$/.test(step.run ?? '')), 'audit.yml 不再手抄那幾項')
+  for (const closedNetwork of [false, true]) {
+    const options = { closedNetwork, packageScripts }
+    assert.deepEqual(verifyChecksOf(planCiSteps(gitlab.steps, options)), verifyChecksOf(planCiSteps(github.steps, options)), `兩份設定同一串(closedNetwork=${closedNetwork})`)
+  }
+  // 弄壞:package.json 換一串 → 兩份設定照樣同一串(都讀同一個 script),而且跟著換 —— 清單只有一處
+  const changed = { ...packageScripts, 'verify:consumer': 'npm run governance:check && npm run build' }
+  assert.deepEqual(verifyChecksOf(planCiSteps(gitlab.steps, { closedNetwork: false, packageScripts: changed })), ['npm run governance:check', 'npm run build'])
+  // 弄壞:GitLab 另外手抄一項 → 與 GitHub 不同串(runner 判紅)
+  const handCopied = readGitlabCiJob('verify-consumer:\n  image: node:${NODE_VERSION}\n  script:\n    - npm run setup:all\n    - npm run verify:consumer\n    - npm run build-storybook\n')
+  assert.notDeepEqual(verifyChecksOf(planCiSteps(handCopied.steps, { closedNetwork: false, packageScripts })), verifyChecksOf(planCiSteps(github.steps, { closedNetwork: false, packageScripts })))
+  // 讀不懂 / 會改變執行方式的鍵一律丟錯
+  for (const [text, pattern] of [
+    ['a:\n  image: node:${NODE_VERSION}\n  script:\n    - npm run setup:all\nb:\n  image: x\n  script:\n    - y\n', /恰好一個/],
+    ['verify:\n  image: node:${NODE_VERSION}\n  rules:\n    - if: x\n  script:\n    - npm run setup:all\n', /rules/],
+    ['before_script:\n  - echo\nverify:\n  image: node:${NODE_VERSION}\n  script:\n    - npm run setup:all\n', /before_script/],
+    ['verify:\n  script:\n    - npm run setup:all\n', /沒有 image/],
+  ]) assert.throws(() => readGitlabCiJob(text), pattern)
+  const nodeFile = () => readFileSync(join(ROOT, 'scripts/.node-version'), 'utf8')
+  assert.equal(gitlabNodeVersion(gitlab.image, nodeFile).version, nodeFile().trim(), 'GitLab 的 Node = scripts/.node-version(CI/CD 變數 NODE_VERSION)')
+  assert.equal(gitlabNodeVersion('registry.example.internal/library/node:${NODE_VERSION}', nodeFile).version, nodeFile().trim(), '內部 registry 的同一個映像也收')
+  assert.throws(() => gitlabNodeVersion('node:24.14.0', nodeFile), /node:\$\{NODE_VERSION\}/, '寫死版號 = 會漂的第二份,紅')
+})
+
 test('CI 步驟從被測 repo 自己的 workflow 讀(真的範本 audit.yml);每種形狀跑哪幾步;Node 版本取它的版本檔;封閉格補跑 build-storybook', () => {
   const auditPath = '.github/workflows/audit.yml'
   const text = readFileSync(join(TEMPLATE, auditPath), 'utf8')
@@ -182,8 +224,11 @@ test('CI 步驟從被測 repo 自己的 workflow 讀(真的範本 audit.yml);每
   assert.throws(() => pickCiWorkflow([]), /沒有 \.github\/workflows\/audit\.yml/)
   assert.throws(() => pickCiWorkflow([{ path: auditPath, text }], '.github/workflows/missing.yml'), /不在這個 repo 裡/)
   const { steps } = readCiWorkflowSteps(text)
-  const open = planCiSteps(steps, { closedNetwork: false })
-  const closed = planCiSteps(steps, { closedNetwork: true })
+  // BL-576:audit.yml 只呼叫 npm run verify:consumer,清單住範本 package.json —— 照被測 repo 自己的 package.json 展開
+  const packageScripts = JSON.parse(readFileSync(join(TEMPLATE, 'package.json'), 'utf8')).scripts
+  const open = planCiSteps(steps, { closedNetwork: false, packageScripts })
+  const closed = planCiSteps(steps, { closedNetwork: true, packageScripts })
+  assert.throws(() => planCiSteps(steps, { closedNetwork: false }), /CI 沒有 npm run build/, '不給 package.json 就展不開 verify:consumer:量不到 build 照樣紅,不默默少跑')
   assert.equal(open[0].label, 'npm run setup:all', 'CI 的 npm ci 由 setup:all 取代(鎖定安裝 + 簽章 + 弱點 + 治理)')
   for (const label of ['npm run governance:check', 'npm run typecheck', 'npm run lint:imports', 'npm run build', 'npm run audit:a11y']) {
     assert.ok(open.some((step) => step.label === label), `一般網路跑 ${label}`)
@@ -193,17 +238,18 @@ test('CI 步驟從被測 repo 自己的 workflow 讀(真的範本 audit.yml);每
   assert.equal(closed.find((step) => step.kind === 'a11y').skip, CLOSED_A11Y_SKIP_REASON, '封閉格不跑 a11y(在一般網路那一格跑)')
   // BL-525 第 3 點:一般網路那一格只驗安裝 + governance:check + a11y(與 a11y 要量的 build);typecheck / lint 在封閉格跑一次
   const run = (plan) => plan.filter((step) => !step.skip).map((step) => step.label)
-  const openScope = planCiSteps(steps, { closedNetwork: false, scope: modeById('https-open').ciScope })
-  assert.deepEqual(run(openScope), ['npm run setup:all', 'npm run governance:check', 'npm run build', 'npx --no-install playwright install chromium', 'npm run audit:a11y'])
+  const openScope = planCiSteps(steps, { closedNetwork: false, scope: modeById('https-open').ciScope, packageScripts })
+  assert.deepEqual(run(openScope), ['npm run setup:all', 'npx --no-install playwright install chromium', 'npm run governance:check', 'npm run build', 'npm run audit:a11y'])
   for (const label of ['npm run typecheck', 'npm run lint:imports']) assert.equal(openScope.find((step) => step.label === label).skip, SCOPE_SKIP_REASON, label)
-  const closedScope = planCiSteps(steps, { closedNetwork: true, scope: modeById('http-closed').ciScope })
+  const closedScope = planCiSteps(steps, { closedNetwork: true, scope: modeById('http-closed').ciScope, packageScripts })
   assert.deepEqual(run(closedScope), ['npm run setup:all', 'npm run governance:check', 'npm run typecheck', 'npm run lint:imports', 'npm run build'], '封閉格跑全部(a11y 與瀏覽器下載除外)')
   // 兩格合起來每一步都有人跑(a11y 在 ①、其餘建置在 ②),沒有哪一步兩格都不跑
   for (const step of open) assert.ok(run(openScope).includes(step.label) || run(closedScope).includes(step.label), `${step.label} 至少一格跑`)
   // 弄壞:CI 沒有 a11y 的產品 → 一般網路那一格連 build 也不跑(只驗安裝),build 仍由封閉格驗
-  const noA11y = steps.filter((step) => !/audit:a11y/.test(step.run ?? ''))
-  assert.deepEqual(run(planCiSteps(noA11y, { closedNetwork: false, scope: 'install-a11y' })), ['npm run setup:all', 'npm run governance:check', 'npx --no-install playwright install chromium'])
-  assert.throws(() => planCiSteps(steps, { closedNetwork: false, scope: 'build-only' }), /不認得的 CI 範圍/)
+  const noA11yScripts = { ...packageScripts, 'verify:consumer': packageScripts['verify:consumer'].replace(/ && npm run audit:a11y$/, '') }
+  assert.notEqual(noA11yScripts['verify:consumer'], packageScripts['verify:consumer'], '對照組真的拿掉了 audit:a11y')
+  assert.deepEqual(run(planCiSteps(steps, { closedNetwork: false, scope: 'install-a11y', packageScripts: noA11yScripts })), ['npm run setup:all', 'npx --no-install playwright install chromium', 'npm run governance:check'])
+  assert.throws(() => planCiSteps(steps, { closedNetwork: false, scope: 'build-only', packageScripts }), /不認得的 CI 範圍/)
   // 範本原始碼樹沒有 scripts/.node-version:它是出貨時由 product-template/manifest.json 的受管檔帶進全新專案(內容 = 設計系統的 scripts/.node-version)
   const consumerFile = (relative) => readFileSync(relative === 'scripts/.node-version' ? join(ROOT, relative) : join(TEMPLATE, relative), 'utf8')
   assert.ok(readFileSync(join(ROOT, 'packages/design-system/product-template/manifest.json'), 'utf8').includes('"path": "scripts/.node-version"'), '全新專案帶得到 scripts/.node-version')

@@ -338,7 +338,16 @@ What counts as a publish and as "before", what the verification covers, and wher
 
 ## Verification boundary
 
-Use `npm run governance:check -- --hooks-off` before a PR. A local or cloud run proves deterministic
+Use `npm run verify:consumer` before a PR: it runs `governance:check` and the rest of the `Verify consumer`
+checks (typecheck, lint:imports, build, audit:a11y), listed only in that `package.json` script, which
+`audit.yml`, `.gitlab-ci.yml`, and the pre-push hook written by `setup:all` call. Without GitHub, the
+pre-push hook is the gate before a push (`git push --no-verify` skips it once and `governance:check` lists
+the pushed commit as `GOV-PRE-PUSH-001`), and a closed network without a declared Playwright browser
+mirror is listed as `GOV-A11Y-COVERAGE-001` (the browser accessibility measurement runs nowhere); both are
+warnings, not failures (docs/01-first-time-setup.md "Without GitHub"). In that declared closed network,
+`audit:a11y` without a browser prints one `沒量到:` line naming the declaration, checks only the four rules
+that need no browser, and does not fail the chain for the missing browser; every other check still fails on
+errors, and without the declaration a missing browser fails (`INSTRUMENT-FAIL`). A local or cloud run proves deterministic
 repository conformance on that host; it does not by itself prove external GitHub protection or
 provider-runtime certification. Those claims require current target-bound evidence and independent
 external readback.

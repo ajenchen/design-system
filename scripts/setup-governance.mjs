@@ -56,7 +56,9 @@ import {
 } from './lib/worktree-fingerprint.mjs'
 import {
   resolveClosedPrivateRuntimeBase,
+  runClosedGit,
 } from './lib/closed-tool-execution.mjs'
+import { PRE_PUSH_HOOK_TEXT, isOwnPrePushHook, prePushHookPath } from './lib/verify-consumer-gate.mjs'
 
 export const SETUP_GOVERNANCE_SCRIPT = 'node scripts/setup-governance.mjs'
 export const SETUP_GOVERNANCE_MINIMUM_NODE_VERSION = GOVERNANCE_DEPENDENCY_MINIMUM_NODE_VERSION
@@ -664,6 +666,44 @@ export function runPlaywrightBrowserSetup({
   return result
 }
 
+/**
+ * 沒有 GitHub 時的強制關卡(BL-576 第 2 點;規則與 hook 內容住 lib/verify-consumer-gate.mjs):在這個 clone 的 git hooks 位置
+ * (prePushHookPath:照 repo 本地的 core.hooksPath,沒設就是 <git common dir>/hooks)寫 pre-push。沒有 pre-push 或是本檔寫的那一份 → 寫成現行內容(0755);
+ * 已有別人的 pre-push → 不覆寫,印一行說明(governance:check 照樣以 GOV-PRE-PUSH-001 列出關卡沒裝)。
+ * 不在 git 工作樹裡(讀不到 hooks 位置)→ 不寫,回 'pre-push-not-a-git-checkout'。回 setup 的步驟名。
+ */
+export function installVerifyConsumerPrePush({ root, report = (line) => console.error(line), git = runClosedGit } = {}) {
+  const gitValue = (args) => {
+    try {
+      const result = git(args, { cwd: root, timeoutMs: 3000 })
+      return result?.status === 0 ? String(result.stdout ?? '').trim() || null : null
+    } catch {
+      return null
+    }
+  }
+  const hookPath = prePushHookPath(root, gitValue)
+  if (!hookPath) return 'pre-push-not-a-git-checkout'
+  let existing = null
+  try {
+    const info = lstatSync(hookPath)
+    if (info.isSymbolicLink() || !info.isFile()) existing = ''
+    else existing = readFileSync(hookPath, 'utf8')
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error
+  }
+  if (existing !== null && !isOwnPrePushHook(existing)) {
+    report(`ℹ️  GOV-PRE-PUSH-001:${relative(root, hookPath) || hookPath} 已有別的 pre-push,setup:all 不覆寫;`
+      + '推到 GitHub 以外的遠端前要跑檢查,就在裡面加一行 npm run verify:consumer(docs/01-first-time-setup.md「Without GitHub」)')
+    return 'pre-push-existing-hook-kept'
+  }
+  if (existing !== PRE_PUSH_HOOK_TEXT) {
+    mkdirSync(dirname(hookPath), { recursive: true })
+    writeFileSync(hookPath, PRE_PUSH_HOOK_TEXT, { mode: 0o755 })
+  }
+  chmodSync(hookPath, 0o755)
+  return 'verify-consumer-pre-push'
+}
+
 export async function runGovernanceSetup({
   root: rootPath = join(dirname(fileURLToPath(import.meta.url)), '..'),
   platform = process.platform,
@@ -696,9 +736,10 @@ export async function runGovernanceSetup({
   })
   // 瀏覽器在相依套件交易之後:沒裝成時,已驗過的相依套件不跟著還原(錯誤訊息照實說)。
   const browsers = runPlaywrightBrowserSetup({ root, platform, baseEnvironment, runner, registryPolicy })
+  const prePush = installVerifyConsumerPrePush({ root })
   return {
     ...setup,
-    steps: [...setup.steps, browsers.status === 'ready' ? 'exact-playwright-runtime' : 'playwright-runtime-unavailable-closed-network'],
+    steps: [...setup.steps, browsers.status === 'ready' ? 'exact-playwright-runtime' : 'playwright-runtime-unavailable-closed-network', prePush],
   }
 }
 

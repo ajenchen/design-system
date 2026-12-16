@@ -28,7 +28,8 @@
     "visual-baseline:review": "qijenchen-ds-visual-baseline",
     "governance:check": "node node_modules/@qijenchen/design-system/ds-canonical/fork/consumer/governance-check.mjs --repo . --hooks-off",
     "governance:debt": "node node_modules/@qijenchen/design-system/ds-canonical/fork/consumer/governance-content-debt.mjs --repo .",
-    "audit:a11y": "node scripts/audit-consumer-a11y.mjs"
+    "audit:a11y": "node scripts/audit-consumer-a11y.mjs",
+    "verify:consumer": "npm run governance:check && npm run typecheck && npm run lint:imports && npm run build && npm run audit:a11y"
   },
   "dependencies": {
     "@qijenchen/design-system": "0.1.0-beta.168",

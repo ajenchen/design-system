@@ -33,8 +33,8 @@
  *   | 模式        | registry 形狀                                                    | 消費端網路                       | 設定檔                          | 跑 CI 的哪幾步(ciScope)              |
  *   | https-open  | 發布前:本機 https 鏡像(不登入;供應候選、其餘轉送官方);       | 一般網路                         | registry                        | 安裝 + governance:check + audit:a11y  |
  *   |             | 發布後(--published):真的 registry.npmjs.org                  |                                  | (發布後不寫設定檔 = 預設官方)   | (與它要量的 build)                   |
- *   | http-closed | 明文 http 鏡像、要 token;全新那一輪鏡像只有套件(不轉送公鑰 /   | 真斷網(命名空間,只連得到鏡像) | registry + auth + closedNetwork | 全部(a11y 除外)+ 補跑 build /       |
- *   |             | attestation / 弱點端點),升級那一輪照轉送(= 只開 npm 的公司鏡像)|                                  |                                 | build-storybook                       |
+ *   | http-closed | 明文 http 鏡像、要 token;全新那一輪鏡像只有套件(不轉送公鑰 /   | 真斷網(命名空間,只連得到鏡像) | registry + auth + closedNetwork | 全部 + 補跑 build / build-storybook;  |
+ *   |             | attestation / 弱點端點),升級那一輪照轉送(= 只開 npm 的公司鏡像)|                                  |                                 | a11y 走宣告受限的跑法(BL-576)       |
  *   repo 擁有者 2026-12-15(TT 轉述):「我只需要測試一般沒有限制的環境，以及只能透過終端機 registry http 網址安裝 npm package且此外完全沒有外網可連的環境
  *   / 就這兩個環境，ds也只需要確保這兩個環境即可」。0.1.0-beta.164 的 https-auth(要登入的 https 鏡像)、official-direct / official-proxy(只准連官方的
  *   兩種斷網形狀)在 0.1.0-beta.166 退場;--mode 寫舊代號 = 參數錯誤,訊息指名改用哪一個(registry-install-verification.mjs RETIRED_MODE_IDS)。
@@ -158,7 +158,8 @@ import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { readPackageJsonFromTarball, spawnFakeNpmMirror } from './fake-npm-mirror.mjs'
-import { CANONICAL_NPM_REGISTRY } from './npm-registry-mirror.mjs'
+import { DECLARED_UNMEASURED_MARKER } from '../audit-consumer-a11y.mjs'
+import { A11Y_NOT_MEASURED_RULE, CANONICAL_NPM_REGISTRY } from './npm-registry-mirror.mjs'
 import { captureGitVisibleWorktree } from './worktree-fingerprint.mjs'
 import {
   ADVANCE_MODULE,
@@ -186,6 +187,8 @@ import {
   advanceRuns,
   candidateLockRole,
   extraBuildScripts,
+  gitlabNodeVersion,
+  GITLAB_CI_FILE,
   governanceCheckAlreadyVerified,
   installedCandidateProblems,
   npxInstalledEntry,
@@ -197,12 +200,14 @@ import {
   planPublished,
   previousPublishedVersion,
   readCiWorkflowSteps,
+  readGitlabCiJob,
   registryDownloadPath,
   requiredNodeVersion,
   selectAdvisoryControlRows,
   simulateNextManifests,
   unnamedInReverseIsolation,
   upgradeDryRunProblems,
+  verifyChecksOf,
   withoutDispositionRows,
 } from './registry-install-verification.mjs'
 
@@ -563,7 +568,12 @@ function buildRepo(cell, ctx, envs, state, { dir, version, closedNetwork, label 
   return sha ? { dir, sha } : null
 }
 
-/** 這個 repo 自己的 CI(從它的 .github/workflows 讀)→ 計畫。讀不到 = 紅(回 null)。 */
+/**
+ * 這個 repo 自己的 CI → 計畫。讀不到 = 紅(回 null)。
+ * 一般網路那一格讀 .github/workflows(GitHub);斷網那一格(BL-576 第 5 點)有 .gitlab-ci.yml 就照它跑(地端 GitLab 的同一串指令),
+ * 而且它展開後的檢查要與 GitHub 那份逐項相同(verifyChecksOf;清單只住 package.json 的 verify:consumer,兩份設定都只呼叫它)。
+ * 沒有 .gitlab-ci.yml(上一版建的 repo 升級後:它是範本專屬檔,升級不帶進去)→ 照 GitHub 那份跑並記一行。
+ */
 function repoCiPlan(cell, ctx, dir) {
   const workflowDir = join(dir, '.github/workflows')
   let files = []
@@ -571,16 +581,36 @@ function repoCiPlan(cell, ctx, dir) {
     files = readdirSync(workflowDir).filter((name) => /\.ya?ml$/.test(name)).map((name) => ({ path: `.github/workflows/${name}`, text: readFileSync(join(workflowDir, name), 'utf8') }))
   } catch { /* 沒有 workflows → pickCiWorkflow 丟錯 */ }
   try {
+    let packageScripts = null
+    try { packageScripts = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).scripts ?? null } catch { packageScripts = null }
+    const readRepoFile = (relative) => readFileSync(join(dir, relative), 'utf8')
+    const planOptions = { closedNetwork: cell.mode.closedNetwork, scope: cell.mode.ciScope, packageScripts }
     const workflow = pickCiWorkflow(files, ctx.options.ciWorkflow)
     const { job, steps } = readCiWorkflowSteps(workflow.text)
-    const required = requiredNodeVersion(steps, (relative) => readFileSync(join(dir, relative), 'utf8'))
+    const githubPlan = planCiSteps(steps, planOptions)
+    const gitlab = cell.mode.closedNetwork && !ctx.options.ciWorkflow && existsSync(join(dir, GITLAB_CI_FILE))
+      ? readGitlabCiJob(readRepoFile(GITLAB_CI_FILE))
+      : null
+    const required = gitlab ? gitlabNodeVersion(gitlab.image, readRepoFile) : requiredNodeVersion(steps, readRepoFile)
     const running = pathNodeVersion()
     if (!nodeVersionMatches(required.version, running)) {
       instrument(`[${cell.label}] 這個 repo 的 CI 用 Node ${required.version}(${required.source}),PATH 上的 node 是 ${running}:用那一版重跑(CI 的 setup-node 讀同一個版本檔)`)
     }
-    const plan = planCiSteps(steps, { closedNetwork: cell.mode.closedNetwork, scope: cell.mode.ciScope })
-    console.log(`  CI 步驟(${workflow.path} job ${job};Node ${running} = ${required.source} 的 ${required.version}):${plan.map((step) => step.label + (step.skip ? '(跳過)' : '')).join(' → ')}`)
-    return { workflow: workflow.path, plan }
+    let plan = githubPlan
+    let source = `${workflow.path} job ${job}`
+    if (gitlab) {
+      plan = planCiSteps(gitlab.steps, planOptions)
+      source = `${GITLAB_CI_FILE} job ${gitlab.job}`
+      const githubChecks = verifyChecksOf(githubPlan).join(' → ')
+      const gitlabChecks = verifyChecksOf(plan).join(' → ')
+      if (githubChecks !== gitlabChecks) {
+        cell.fail(`${GITLAB_CI_FILE} 與 ${workflow.path} 跑的檢查不是同一串(BL-576:清單只住 package.json 的 verify:consumer):GitLab ${gitlabChecks};GitHub ${githubChecks}`)
+        return null
+      }
+      cell.note(`${GITLAB_CI_FILE}(地端 GitLab)與 ${workflow.path} 展開後是同一串檢查:${gitlabChecks};這一格照 GitLab 那份跑`)
+    } else if (cell.mode.closedNetwork) cell.note(`這個 repo 沒有 ${GITLAB_CI_FILE}(範本專屬檔,升級不帶進去):照 ${workflow.path} 跑`)
+    console.log(`  CI 步驟(${source};Node ${running} = ${required.source} 的 ${required.version}):${plan.map((step) => step.label + (step.skip ? '(跳過)' : '')).join(' → ')}`)
+    return { workflow: gitlab ? GITLAB_CI_FILE : workflow.path, plan }
   } catch (error) {
     if (error instanceof InstrumentFailure) throw error
     cell.fail(`讀不到這個 repo 自己的 CI 步驟:${error.message}`)
@@ -640,7 +670,7 @@ function governanceCheckStep(cell, dir, envs, setup, { label, source }) {
   cell.item(2, label, check.status === 0, `${source}:結束碼 ${check.status}(照跑的原因:${decision.reasons.join(';')})${check.status === 0 ? '' : `\n${tail(check.output)}`}`)
   if (check.status === 0) cell.note(`(${label})${source} 通過(照跑:${decision.reasons.join(';')})`)
   else if (!cell.mode.closedNetwork) cell.fail(`(${label})${source} 沒過:\n${tail(check.output)}`)
-  return { ran: true, ok: check.status === 0 }
+  return { ran: true, ok: check.status === 0, output: check.output }
 }
 
 /** 跑這個 repo 自己的 CI 步驟(該格的 ciScope;封閉格另補 build / build-storybook、逐項記五項)。回 { setup } 或 null。 */
@@ -655,6 +685,7 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
   if (!ci) return null
   let setup = null
   let governanceChecked = false
+  const governanceOutputs = []
   for (const step of ci.plan) {
     if (step.skip) {
       if (step.kind === 'a11y' && cell.mode.closedNetwork) cell.a11yNotRun = A11Y_NOT_RUN_LINE
@@ -664,6 +695,7 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
     if (step.args?.[0] === 'run' && step.args?.[1] === 'governance:check') {
       governanceChecked = true
       const check = governanceCheckStep(cell, dir, envs, setup, { label, source: `CI 的「${step.source}」` })
+      if (check.output) governanceOutputs.push(check.output)
       if (!check.ok) return null
       continue
     }
@@ -695,7 +727,15 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
   }
   if (cell.mode.closedNetwork && !governanceChecked) {
     // 這個 repo 的 CI 沒有 governance:check:照樣驗一次(第 2 項不得因為 CI 沒寫就不驗;setup:all 已驗過同一棵樹就記收據、不重跑)
-    governanceCheckStep(cell, dir, envs, setup, { label, source: 'CI 步驟裡沒有 governance:check(補驗)' })
+    const check = governanceCheckStep(cell, dir, envs, setup, { label, source: 'CI 步驟裡沒有 governance:check(補驗)' })
+    if (check.output) governanceOutputs.push(check.output)
+  }
+  if (cell.mode.closedNetwork) {
+    // BL-576 第 8 點後半:這一格宣告了 closedNetwork、沒宣告 playwrightBrowserMirror(writeRegistryConfig 不寫它)→ 同一支 checker
+    //(setup:all 裡那一次,或照跑的 governance:check)必須指名「a11y 沒有任何地方在量」,不得靜默
+    const named = [setup?.output, ...governanceOutputs].some((output) => String(output ?? '').includes(A11Y_NOT_MEASURED_RULE))
+    if (named) cell.note(`(${label})governance:check 指名 ${A11Y_NOT_MEASURED_RULE}(封閉網路、沒宣告內部瀏覽器鏡像 = a11y 沒有任何地方在量)`)
+    else cell.fail(`(${label})宣告了 closedNetwork、沒宣告 playwrightBrowserMirror,setup:all 與 governance:check 的輸出卻都沒有 ${A11Y_NOT_MEASURED_RULE}(a11y 沒人量被靜默)`)
   }
   if (cell.mode.closedNetwork) {
     // TT 六條第 ⑥ 條:封閉格確定 build 與 build-storybook 都跑過(package.json 有才跑;CI 步驟已含就不重複)
@@ -706,6 +746,15 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
       if (cell.requireSuccess(extra, `⑥(${label})npm run ${script}(CI 步驟沒有、package.json 有,封閉格補跑)`)) cell.note(`⑥(${label})npm run ${script} 通過(CI 步驟沒有,封閉格補跑)`)
     }
     if (packageJson && !packageJson.scripts?.['build-storybook']) cell.note(`⑥(${label})package.json 沒有 build-storybook,不跑`)
+    // BL-576(user 2026-12-16「應該不會硬擋天生有環境限制的消費者？」):宣告 closedNetwork、沒有瀏覽器的這一格,CI 的 a11y 那一步
+    // 照實跑一次 —— 必須結束碼 0、印「沒量到」那一行(原因 = 宣告),不得以缺瀏覽器讓整串紅(audit-consumer-a11y.mjs browserMeasurementPlan)。
+    // 同一格「宣告 closedNetwork + 檢查有錯 → 紅」由 controlVerifyConsumerViolation 跑。
+    for (const step of ci.plan.filter((item) => item.kind === 'a11y' && item.skip)) {
+      const a11y = cell.consumer(`${label} ${step.label}(宣告受限)`, ['npm', ...step.args], { cwd: dir, env: envs.setup, timeoutMs: 20 * MINUTE })
+      const warned = a11y.output.includes(`${DECLARED_UNMEASURED_MARKER}audit:a11y 的瀏覽器量測`)
+      if (a11y.status === 0 && warned) cell.note(`(${label})${step.label}:宣告 closedNetwork、沒有瀏覽器 → 結束碼 0、印「沒量到」一行,只量靜態規則`)
+      else cell.fail(`(${label})${step.label} 在宣告 closedNetwork、沒有瀏覽器的環境${a11y.status === 0 ? '結束碼 0,卻沒有印「沒量到」那一行(缺量被靜默)' : `結束碼 ${a11y.status}(天生受限的環境不得因缺瀏覽器擋下)`}:\n${tail(a11y.output)}`)
+    }
   }
   const buildRan = cell.mode.closedNetwork || ci.plan.some((step) => step.label === 'npm run build' && !step.skip)
   const built = ['dist/index.html', ...listDirs(join(dir, 'apps')).map((name) => `apps/${name}/dist/index.html`)].filter((path) => existsSync(join(dir, path)))
@@ -947,6 +996,31 @@ function authLine(cell, envs, registry) {
   if (cell.mode.auth) writeFileSync(envs.userNpmrc, `${registry.replace(/^https?:/, '')}:_authToken=\${${TOKEN_VARIABLE}}\n`)
 }
 
+/**
+ * BL-576 第 4 點(兩面,斷網格全新回合):上面那個 repo 的 CI 步驟全綠(= 修好的那一面)之後,放一個故意違規的產品檔
+ * (從 DS 內部路徑 import:lint:imports 擋、typecheck 也對不上),照文件那一行 npm run verify:consumer 跑 → 必須非 0 而且輸出指名那個檔;
+ * 跑完一定刪掉並確認工作樹回到乾淨。package.json 沒有 verify:consumer(產品自己的範本沒有)→ 記一行不跑。
+ */
+function controlVerifyConsumerViolation(cell, envs, dir) {
+  let scripts = {}
+  try { scripts = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).scripts ?? {} } catch { scripts = {} }
+  if (typeof scripts['verify:consumer'] !== 'string') { cell.note('(fresh)package.json 沒有 verify:consumer:不跑違規對照組'); return }
+  const app = listDirs(join(dir, 'apps')).find((name) => existsSync(join(dir, 'apps', name, 'src')))
+  if (!app) { cell.fail('(fresh)verify:consumer 違規對照組找不到 apps/<名稱>/src 放違規檔'); return }
+  const relativePath = `apps/${app}/src/verify-consumer-control.ts`
+  writeFileSync(join(dir, relativePath), "export { Button } from '@qijenchen/design-system/src/components/Button'\n")
+  let result
+  try {
+    result = cell.consumer('fresh npm run verify:consumer(違規對照組)', ['npm', 'run', 'verify:consumer'], { cwd: dir, env: envs.setup, timeoutMs: 20 * MINUTE })
+  } finally {
+    rmSync(join(dir, relativePath), { force: true })
+  }
+  const named = String(result?.output ?? '').includes(`verify-consumer-control.ts`)
+  if (result?.status !== 0 && named) cell.note(`(fresh)違規對照組:放了 ${relativePath} → npm run verify:consumer 結束碼 ${result.status} 並指名該檔;拿掉後(上面 CI 步驟)全綠`)
+  else cell.fail(`(fresh)違規對照組:放了 ${relativePath},npm run verify:consumer 結束碼 ${result?.status}${named ? '' : '、輸出沒有指名該檔'}(必須紅並指名):\n${tail(result?.output ?? '')}`)
+  assertCleanWorktree(cell, dir, 'verify:consumer 違規對照組')
+}
+
 async function freshRound(cell, ctx, state) {
   const envs = consumerEnvironments(cell, ctx)
   authLine(cell, envs, state.registry)
@@ -959,6 +1033,8 @@ async function freshRound(cell, ctx, state) {
   assertLockThroughRegistry(cell, ctx, repo.dir, { registry: state.registry, mirror: state.mirror, label: 'fresh', npmCache: envs.base.npm_config_cache })
   assertInstalledCandidate(cell, ctx, repo.dir, 'fresh')
   assertCleanWorktree(cell, repo.dir, 'CI 步驟')
+  if (cell.failures.length) return
+  if (cell.mode.closedNetwork) controlVerifyConsumerViolation(cell, envs, repo.dir)
   if (cell.failures.length) return
   await freshControls(cell, ctx, envs, repo, state)
   if (cell.failures.length || !advanceRuns(cell.mode, { round: 'fresh', published: Boolean(ctx.published) })) return

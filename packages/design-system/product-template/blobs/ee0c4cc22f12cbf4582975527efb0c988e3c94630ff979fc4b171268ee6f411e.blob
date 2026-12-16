@@ -1,0 +1,18 @@
+# GitLab CI for this product (self-managed GitLab included). Same checks as .github/workflows/audit.yml:
+# the list lives in package.json "verify:consumer" (one place); this file, audit.yml, and the pre-push hook only call it.
+# Read docs/01-first-time-setup.md "Without GitHub" first. In short:
+# - Node: set the CI/CD variable NODE_VERSION to the version in scripts/.node-version (do not write the number here:
+#   upgrades update scripts/.node-version, not this file). Behind a closed network, point the image at your internal
+#   registry's copy of the same Node image (for example registry.example.internal/library/node:${NODE_VERSION}).
+# - npm mirror and its token: governance/npm-registry.json; for "auth": { "kind": "environment-variable", "name": X }
+#   add a masked CI/CD variable X. setup:all installs through that mirror (plain `npm ci` would not read the file).
+# - A declared closed network ("closedNetwork": true in the same file) without an internal Playwright browser mirror
+#   ("playwrightBrowserMirror") cannot run the browser part of audit:a11y: the job prints one "沒量到:" line naming the
+#   declaration, checks the four rules that need no browser, and does not fail for the missing browser
+#   (governance:check lists GOV-A11Y-COVERAGE-001). Every other check still fails the job on errors.
+# - Upgrades: GitLab has no automatic upgrade merge request; run `npm run sync-all` on a branch (docs/04-ds-upgrade.md).
+verify-consumer:
+  image: node:${NODE_VERSION}
+  script:
+    - npm run setup:all
+    - npm run verify:consumer
