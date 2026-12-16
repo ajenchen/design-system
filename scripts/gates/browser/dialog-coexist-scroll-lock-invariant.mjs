@@ -2,7 +2,7 @@
 /**
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「並存時**舞台鎖捲動**(它對宿主其餘部分仍然是 modal),**常駐區自己的捲動照常**。」 sha:b8e5c55a43a6
  * @implements-reviewed 2026-12-09: 這段這版改的是遮罩那一條 —— 新增「**遮罩不得用 clip-path 挖洞**(2026-12-09,BL-215):洞用 `mask-image` 畫」,取代 2026-12-03 那句「**洞的形狀一律一筆畫**」(一筆畫的 clip-path);本閘宣告的「並存時**舞台鎖捲動**」那一句一字未改,並存遮罩仍在 inert 範圍裡、命中照舊,判定不用改
- * @implements packages/design-system/src/components/Dialog/dialog.spec.md#效能 「捲軸不佔寬(macOS / 手機預設)時鎖上寫的也是 0px,會繼承的值沒變」 sha:86263332cdd0
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#效能 「捲軸不佔寬(macOS / 手機預設)時鎖上寫的也是 0px,會繼承的值沒變」 sha:5a404fe7cc5a
  * @implements-reviewed 2026-12-16: 效能段這次只改「INP 的主執行緒那一段」那一條 —— 關閉多出的那段改寫成「兩邊同一份整頁重算、觸發者是 Radix 還原 body 的 pointer-events、DS 只是提早強制」,同日再補一句「這份整頁重算刻意不省」的理由(疊在遮罩上的 Toast / 使用端高層級元素會變點得到);捲動鎖變數那一條的字句沒變,本閘判的「一般 modal 鎖上時 body 與根元素的值相同」不用改
  * @implements-reviewed 2026-12-16: 效能段這次改兩處 ——「Windows 傳統捲軸」那條把 MUI 更正為「容器(預設 body)補 padding-right 並設 overflow hidden」(規格核對指出),「INP 的主執行緒那一段」那條把 body pointer-events 那份整頁重算從「刻意不省」改成「2026-12-16 已拿掉」(改由遮罩擋外部指標);本檔量的「捲軸不佔寬時鎖上寫的也是 0px,會繼承的值沒變」沒變,判定不用改
  * @gate-contract
