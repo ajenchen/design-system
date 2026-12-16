@@ -1676,6 +1676,9 @@
       "productAwaiting": [
         {"repository":"ajenchen/workspace","ref":"AI 推導(協調者可改成 none 加理由):BL-541 把產品發版最後一步跑的共用安裝驗證改成擁有者要的兩種環境(TT 轉述擁有者 2026-12-15 原話,BL-541 source[0]),TT 目前以 https-auth 暫代第一種(BL-541 evidence「TT 先用現有 --mode 跑」),等這一版換掉;與 0.1.0-beta.166 同一型(共用安裝驗證的錯到產品發版最後一步才發現,BL-544)","waitsFor":["BL-541"]}
       ]
+    },
+    "0.1.0-beta.168": {
+      "changes": []
     }
   }
 }

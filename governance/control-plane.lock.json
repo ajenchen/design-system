@@ -3,70 +3,70 @@
     "contractDigest": "sha256:cfd7177287aca3c76ab897f0f0221fea1a21541d0599e4a1ec1a9141729cd15f",
     "generated": true,
     "generator": "@qijenchen/governance",
-    "generatorVersion": "0.1.0-beta.167",
+    "generatorVersion": "0.1.0-beta.168",
     "manifestId": "qijenchen-provider-neutral-governance",
     "role": "ds-author"
   },
   "contractDigest": "sha256:cfd7177287aca3c76ab897f0f0221fea1a21541d0599e4a1ec1a9141729cd15f",
   "files": [
     {
-      "hash": "sha256:774ee688a7bea99099245c3caa4bf7e659c37a75b0af0e3eaa348f688849a694",
+      "hash": "sha256:41ca4c3faa6672d1663cdc217a79b2418f1af3604d9ff291cadcacb75c2ec288",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60056,
       "type": "file"
     },
     {
-      "hash": "sha256:ecb08a53955897c04f387437e326a491e5afa6a96f6e99a5c6f632618de8f9dd",
+      "hash": "sha256:678e6509768b348d9e80edd5fdab6d5393eb82c3cab4b91a2eb71c8de5542004",
       "mode": "0755",
       "path": "adapters/claude-hook.mjs",
       "size": 303,
       "type": "file"
     },
     {
-      "hash": "sha256:23b930351953596ecb8c61bdadcf02eb60524b6746c3523f8171435189540ce8",
+      "hash": "sha256:34fb38af4554458cf386986aea60759164570923efdbcb5bbed56438abf34d18",
       "mode": "0755",
       "path": "adapters/codex-hook.mjs",
       "size": 302,
       "type": "file"
     },
     {
-      "hash": "sha256:365c54f3c969b41fd4cdb9c27821312be19fafe25bf230f59b61b6a80d45a8f9",
+      "hash": "sha256:b7a8bbb5f70ebe76a183ce61bfe728808794e80438bde6ca69154a05d630d333",
       "mode": "0755",
       "path": "adapters/generic-hook.mjs",
       "size": 304,
       "type": "file"
     },
     {
-      "hash": "sha256:145960984a939775e3e1d7c3122ef9f195e16a560afcb8e4d6c010f70da0a5b8",
+      "hash": "sha256:fe7ed96faa77631692c3c5e2ef90b92782064583cc474498152360207283375e",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 143843,
       "type": "file"
     },
     {
-      "hash": "sha256:73a4d7cd233cc443d302f7354f77071a0c79a5fd7ab57b7f3ad1a551ece096a3",
+      "hash": "sha256:778d05736fc8e3d7ecfc7ff1ff47a018769635b8cb871346463bf3d84d317591",
       "mode": "0644",
       "path": "providers/claude.json",
       "size": 10304,
       "type": "file"
     },
     {
-      "hash": "sha256:55d36ec2babd446f1bfb69ba5beeee34b09eec2b8a006ebabc77f794a0293950",
+      "hash": "sha256:b663a8ad3910cefe2d5120e4ed0ad7719d3652491d13c8b1b4a79233c690ac0a",
       "mode": "0644",
       "path": "providers/codex.json",
       "size": 7383,
       "type": "file"
     },
     {
-      "hash": "sha256:7168c4cb382cbd64b716503d6adc13cb42343313e87b26549b558728d6942a15",
+      "hash": "sha256:3246dfb13791387a60a6c2eef21c9e07c49427c376ee66c8ebb725de2b818301",
       "mode": "0644",
       "path": "providers/generic.json",
       "size": 4049,
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:e89b933f4de9dba0370ed189e8f022c2dab734bd89e793259f22283881c1fa11",
+  "inputDigest": "sha256:9d9c2c9a507933153b6be517312fdc857085969fbdf3c54484fd2f388e15da66",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -566,7 +566,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:cfe5ea86989a7a3a59bbe037c76e1540b37a11ec5c1874363addfa782d03c8a4",
+  "snapshotDigest": "sha256:a0cbfbfe5f6d3413cde7e58eb3a11db23869329ce0027bd87956a10fc4a7fdb1",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -772,7 +772,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:f0d6b4a5c49d37dfac9b9675368fb1a6e6f9ab67c151412ed5a1e69054d2d620",
+      "hash": "sha256:eb676342b6c049ae51d3647581fb41145aaed7437568a7b0d2763f4a690ba067",
       "id": "claude-managed-plugin-manifest",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -781,7 +781,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:f03c32828d7d956bb293c243c6043a985f2514f88da2a56e58f5bb0943f9b3ce",
+      "hash": "sha256:acccb2e544e56fe9d230f1d6f255a11753c78ecb8939a9bf87b6fc2a01185bb7",
       "id": "claude-managed-plugin-marketplace",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -1278,7 +1278,7 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:0d14dbddd9f7a69ca13425fc29168567135951668bc96c582aeb5d2ddfae101c",
+      "hash": "sha256:241f10dbc5ce82a6f74d62a093618b7b9194300302ee28536fc640363b08a7f3",
       "id": "design-system-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2531,7 +2531,7 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:84d2512865ad1edf7bbcd7621d35d5cb9f73c8c90604b611e34eb3e9af79dac3",
+      "hash": "sha256:c1131ef2e52a5f34e17d380c43a2dbf81a695212aa30ffb6ddac1692439830c9",
       "id": "governance-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3029,7 +3029,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:36c2059ba1378e5dbc05ed9c26103109c56da75880a49855d6e83dcb06cbc941",
+      "hash": "sha256:79a0393614111fdf0f97be4b421212d97f24cc802f51aa089ac87d3e6554ba9b",
       "id": "product-template-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3218,12 +3218,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:5a8422f252b4535b65e371f15f5cd5b7a7beb4c70da6f81fe15a0688a1702263",
+      "hash": "sha256:2ea059373e3572fb5440358f972659730bf00870e8ced98b7f5472d6e282732d",
       "id": "provider-lifecycle-ledger",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/governance/canonical/provider-lifecycle.json",
-      "size": 136269,
+      "size": 138211,
       "type": "file"
     },
     {
@@ -3784,7 +3784,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:39681f9c01a6a5491cdf5feaa45a641e9076126e167d917b44724736baa82b7a",
+      "hash": "sha256:843cdc36b75d3d629274f88028b16e0e6a9b27bfdfad6ee0fdf83f0ce1a4229c",
       "id": "storybook-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3847,7 +3847,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:05f408b41efe012d95731793757b57b1c3fd9da422410101d8a5c299b0fe3d62",
+      "hash": "sha256:78d71cf83b692a76f217675a117a3f5099c2642b9161ab1641a6da3d312e9aa9",
       "id": "workspace-lockfile",
       "mode": "0644",
       "ownerRepo": "design-system",
