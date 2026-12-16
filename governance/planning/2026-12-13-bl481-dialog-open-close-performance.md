@@ -326,3 +326,66 @@ cd /private/tmp/claude-501/ds163-work/dialog-perf && node micro.mjs 2000 && node
 - **H6:處理成本不成立,阻塞那一半沒量到**:document 上確實是 `wheel:passive=false`、`touchmove:passive=false`(CDP `DOMDebugger.getEventListeners`);每次 wheel 的主執行緒處理 DS 中位數 0.18ms(最長 1.6)、裸 Radix 0.13ms、沒掛監聽的對照組 0.24ms。主執行緒每 100ms 忙 80ms 時,trace `EventLatency` 的捲動延遲 DS 59ms、對照組 81ms(各 1 輪、4–5 筆)—— 對照組也一樣慢,headless 分不出「捲動要等主執行緒」,儀器失效,不判。
 - **H2 反向現象沒有重現**:上一輪 regprop 關閉多 29ms,這一輪 regprop 讓關閉樣式總量 102 → 56ms(少一次整頁重算)、開啟只少 4–6ms(跟 body `pointer-events` 那批併在同一次重算)。三家對標都不寫會繼承的變數(React Aria / Fluent 2 只動根元素、MUI 補 padding)。**判定:DS 不在全域登記** `@property --removed-body-scroll-bar-size { inherits: false }` —— react-remove-scroll-bar 把這個變數匯出給使用端讀(`constants.js` 的 `removedBarSizeVariable`,註解寫「might be undefined ! use will fallback!」),使用端若在 body 以下的元素讀它補捲軸寬,登記之後讀不到,Windows 上開對話框時那些元素會跳 17px;DS 無從得知誰在讀,屬於改壞使用端(BL-481 source[2]「同時不改壞任何既有好的東西」)。要拿到這 49ms 只能整個換掉 Radix 遮罩內建的捲動鎖(照三家只動根元素),那會動到捲動鎖本身的行為(滾輪不外溢、捏合縮放、並存時的常駐區),規模超出本包,記在 BL-481。
 - **真瀏覽器(第 3 項)仍是儀器失效**:內建瀏覽器分頁這次同樣是 hidden(rAF 16.7ms、`hasFocus=false`),Event Timing 的畫面呈現 464–1560ms、第二次點擊處理 0.2ms(沒被處理);改開有視窗的 Chromium(`launchBrowser({ headless: false })`)在沙箱裡建不了 ProcessSingleton,起不來。要在 user 看著的視窗量。
+
+---
+
+## 第四輪:捲動鎖的繼承變數、INP 主執行緒那一段(2026-12-16,0.1.0-beta.168 comp 包)
+
+量測頁同第三輪,另加 `variant=sheet`(DS Sheet、同一份表單)。改前 / 改後是同一個本機站的兩個路徑(`/b0` = 51e27400 原始碼、`/a1` = 加上 `styles/base.css` 那一條),交錯跑。原始輸出與量測程式在交接資料夾 `notes/b168/comp-perf/round4/`(`r4.log`、`raw-r4.json`、`parity.log`、`parity-ctrl.txt`、`i1.log`、`i4.log`、`micro3-*.txt`)。這一輪機器負載 5–11(8 核,未超過 2 倍),絕對值比第三輪高,比的是同一輪交錯的改前改後。
+
+### 做法:不換掉 Radix 的鎖,把變數的平常值宣告在根元素
+
+第三輪記下的做法是「照 React Aria / Fluent 2 / MUI 自己鎖、只動根元素」。動手前逐項查 Radix 遮罩內建的鎖做了什麼(`@radix-ui/react-dialog` 1.3.4 `dist/index.mjs` `DialogOverlayImpl`):
+
+1. `RemoveScroll` 的 shards 除了內容,還有 `context.branchNodes` —— 對話框裡打開的 Popover / 選單 / 提示經 `@radix-ui/react-focus-scope` 的 `useFocusScopeBranch` 登記進來,滾輪才捲得動它們(Radix issue #3423)。這份清單在 Dialog 的私有 context,沒有出口。
+2. 遮罩經 `useDismissableLayerSurface` 登記成「點了就關的表面」(`@radix-ui/react-dismissable-layer` 1.2.4:按下外面之後的 click 若落在不是表面的地方,就當成被攔下、不關)。
+
+自己鎖就得自己重做這兩件,做錯任何一件都是看得見的行為改變(對話框裡的下拉清單滾不動、點遮罩不關),而且使用端讀這個變數補捲軸寬的固定定位元素會在 Windows 上跳 17px。微量測(`micro3.mjs`,背景 2000 列、對話框沒開,只套 / 撤一次鎖)找到不必換鎖的做法:
+
+| 只套 / 撤一次鎖(ms,中位數 7 次) | 捲軸藏起來 | 17px 捲軸 |
+|---|---|---|
+| Radix 那套,改前(根元素沒宣告) | 73.7 / 74.7 | 77.6 / 164.9 |
+| Radix 那套,改後(根元素宣告 0px) | 3.9 / 4.1 | 76.9 / 164.3 |
+| Radix 那套拿掉變數(參考) | 5.6 / 5.7 | 5.4 / 81.6 |
+| MUI(參考) | 0.3 / 0.3 | 0.6 / 78.7 |
+
+會繼承的值鎖上前後一樣(都是 0px),瀏覽器就只重算 body;捲軸佔寬時鎖寫 17px,值變了,照舊整頁重算。Chrome 對自訂屬性值的前後空白會先修剪(根元素寫 `0px`、套件寫 ` 0px` 讀出來都是 `"0px"`,`ws.mjs`),Lightning CSS / esbuild 壓縮都保留 `0px` 不改成 `0`。
+
+### 改前 → 改後(`measure4.mjs`,N=7 交錯中位數)
+
+| 變體 | 關:樣式重算觸及元素 | 關:樣式總量 | 關:主執行緒忙碌 | 開:觸及元素 |
+|---|---|---|---|---|
+| Dialog | 52168 → **26150** | 137.6 → **71.0** | 226 → **169** | 26191 → 26138 |
+| Sheet | 52168 → **26154** | 149.9 → **82.1** | 250 → **184** | 26199 → 26138 |
+| Dialog,17px 捲軸 | 52170 → 52170 | 154.4 → 116.7 | 351 → 267 | 26201 → 26209 |
+
+17px 那一列觸及元素不變(兩次整頁),時間差是負載雜訊;捲軸佔寬時這條改動不省任何事,照設計。開啟本來就跟 `pointer-events` 併成同一次,不變。
+
+### 看得見的不變(`parity.mjs`)
+
+Dialog / Sheet × 捲軸藏起來 / 17px × 5 個狀態(捲到中段還沒開、捲回觸發鈕、開著動畫播完、按 Esc 後退場動畫暫停在 100ms、關掉卸載後)= 20 個狀態,改前與改後:整頁截圖逐像素差 0(pixelmatch threshold 0)、全部 2.2 萬個元素的版面矩形差 0、取樣元素(html、body、對話框整棵、背景前 40 列、所有固定定位元素,442–481 個)全部 computed style 差 0(自訂屬性另列:只有 `--removed-body-scroll-bar-size` 平常從沒宣告變 0px)。body 的 margin-right、data-scroll-locked、捲軸寬三者逐狀態相同。量具對照組:同一頁「背景右移 1px」報像素差 30144、版面矩形差 22016 / 22025(`parity-ctrl.mjs`);另跑一次改前對改前,退場動畫中那一格 17px 捲軸時有 5399 像素差(動畫暫停時刻的截圖本身會抖),其餘 0 —— 改前對改後在那一格是 0。
+
+### INP 的主執行緒那一段(`inp.mjs`)
+
+看得見的瀏覽器仍起不來(同第三輪)。改讀 CDP Tracing 裡 Chrome 自己的 `EventTiming` 記錄(`devtools.timeline` 類別,每個事件帶 `interactionId`、`processingStart/End`、`commitFinishTime`):每個互動取「輸入時間戳 → 下一次 commit 完成」—— commit 是主執行緒把這一幀交給合成器的時刻,不經 GPU 呈現,headless 下仍是真值;另列事件處理時間、輸入延遲、處理完到 commit。Chrome 自己的 `duration`(含呈現)只當參考。
+
+量具對照組:在 pointerdown / keydown(Escape)的捕獲階段忙等 50ms,Dialog 開 111.1 → 164.4、關 73.2 → 124.2ms,兩邊都多量到約 50ms。
+
+| 背景 2000 列(ms,中位數) | 開:輸入 → commit | 開:處理 | 關(Esc):輸入 → commit | 關:處理 |
+|---|---|---|---|---|
+| Dialog 改前(N=7) | 107.2 | 82.7 | 81.2 | 63.7 |
+| Dialog 改後(N=7) | 111.1 | 85.5 | 73.2 | 56.6 |
+| Sheet 改前 / 改後(N=7) | 109.3 / 96.4 | 83.7 / 72.6 | 92.2 / 73.7 | 72.4 / 56.9 |
+| 裸 Radix(N=7) | 99.4 | 74.9 | 74.7 | 2.5 |
+| Dialog 改前,CPU 4 倍(N=5) | 423.0 | 322.3 | 314.2 | 251.6 |
+| Dialog 改後,CPU 4 倍(N=5) | 379.6 | 284.5 | 323.4 | 259.0 |
+| 裸 Radix,CPU 4 倍(N=5) | 424.8 | 319.0 | 266.1 | 8.7 |
+
+- 捲動鎖這條省的是退場動畫播完、卸載那一刻的整頁重算,不在 Esc 那次互動裡;INP 的改前改後差在雜訊範圍內。
+- 開啟:DS 對裸 Radix 在 1 倍 +12ms、4 倍 −45ms,方向不一致,判雜訊範圍。
+- 關閉:1 倍兩者相同(73.2 對 74.7);4 倍 DS 多約 57ms,落在 Esc 的事件處理(DS 259.0、裸 Radix 8.7ms)—— 就是 dialog.spec.md「效能」寫的「按下 Esc 那一刻就把焦點還給開啟者」那一次強制重算:裸 Radix 的同一份樣式工作落在處理完之後、commit 之前,1 倍時兩邊總量相同,4 倍時 DS 這邊多一次。還焦點的時機住 `ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」,這一輪不改,數字記在 BL-481。
+- 還沒量:每幀時間與 GPU 呈現那一段,要看得見的瀏覽器(BL-481)。
+
+### 閘
+
+`scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs` 加一項:一般 modal 鎖上時 body 與根元素的 `--removed-body-scroll-bar-size` 相同(捲軸佔寬時判不出 = 儀器失效,不放行也不指控)。`--selftest` 判定表加 3 題,真對照組在一般 modal 打開前把根元素的值蓋成沒宣告,必紅在「捲動鎖變數」。這支閘要 Storybook 建置,交 CI。

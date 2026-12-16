@@ -34,6 +34,19 @@
     border-color: var(--color-neutral-5);
   }
 
+  /* 捲動鎖的「被拿掉的捲軸寬」平常就是 0px(2026-12-16,BL-481;量測與理由住 `components/Dialog/dialog.spec.md`「效能」)。
+     Dialog / Sheet / FileViewer / 選單等 Radix 浮層鎖捲動時,react-remove-scroll-bar 會寫
+     `body[data-scroll-locked] { --removed-body-scroll-bar-size: <捲軸寬>px }`。這是會繼承的變數:原本沒宣告,鎖上那一刻從「沒有」變「0px」,
+     整頁每個元素都要重算一次樣式,解鎖再一次(背景 2000 列約 50ms / 次)。這裡先把平常值宣告成 0px,
+     捲軸不佔寬(macOS / 手機預設)時鎖上寫的也是 0px,會繼承的值沒變,就只重算 body 自己。
+     畫面不變:DS 內沒有人讀這個變數;那個套件註明它可能沒定義、讀的人要自己給預設值(react-remove-scroll-bar `constants.js`),
+     沒鎖時讀到的從「自己給的預設值」變成 0px,預設值給 0 的(捲軸寬唯一說得通的預設)改前改後都是 0。
+     捲軸佔寬(Windows 傳統捲軸)時鎖上寫的是 17px,跟改前一樣會整頁重算 —— 要省那一次得拿掉變數,讀它補捲軸寬的固定定位元素會跳,不做。
+     閘:`scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs`(一般 modal 鎖上時 body 與根元素的值相同;--selftest 拿掉這條必紅)。 */
+  :root {
+    --removed-body-scroll-bar-size: 0px;
+  }
+
   /* 整頁預設字級 = text-body(字級 token 與行高跟 typography.css 的 `@utility text-body` 同一份)。
      唯一住處就是這條規則;規格 `tokens/typography/typography.spec.md`「整頁預設字級」。
      沒自己設字級的文字(浮層內文、範例裡沒帶 class 的段落)都從這裡繼承 —— 浮層經 Portal 掛在 body 底下,
