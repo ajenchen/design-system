@@ -10034,6 +10034,421 @@
         "firstReadback": "failure",
         "rounds": null
       }
+    },
+    {
+      "id": "mp3",
+      "at": "2026-12-16T12:48:12.417Z",
+      "version": "0.1.0-beta.168",
+      "head": "d9a553ead58921e9040d879f71123e6c29d8ea0f",
+      "covers": [
+        "4c8e05aa72366736d7c6ae83866b1916578e52ba",
+        "321da0c9be647b04f7d0955abea9ac471b4a7c00",
+        "5e756ae4f2b2cc975770ffd7a9f6fd43f40d966d",
+        "57927f27254c96665fbe2bc0d938c828373a216d",
+        "679fc835d8358dddd8394d07df80b27aa6953b4e",
+        "af6b45548a2932f80db7ee30299b0467b5a149b1",
+        "83134623b85a4c3e463bde4accdf09153a74134c",
+        "057a9fae9c0d5cd18bcc1c7f23f8e13c62197322",
+        "a64e328db5ff4485b4238db558a83bb6ca4ddfc3",
+        "be2fea01fd7a4dcbf0e0b4e2b529367e003167aa",
+        "a71bc5f78ef14c0aed3b3a067e73786b31d1c0f4",
+        "a18cfe63c3f235a1353fc481fffdc87be1e63f2d",
+        "bb7e313a1e0c235187b7c03b558d167d0bdbb7b4",
+        "611a628b4f1dd4a283d25f3acb7eb8173728c0a6"
+      ],
+      "packages": [
+        {
+          "name": "tblout",
+          "agents": [
+            "ad17b4edd5a2037d8"
+          ],
+          "tokens": {
+            "input": 254,
+            "output": 101821,
+            "cacheRead": 28673987,
+            "cacheWrite": 490380,
+            "total": 29266442,
+            "fresh": 592455
+          },
+          "wallMinutes": 32.99,
+          "roles": {
+            "implement": 1,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 592455,
+              "total": 29266442
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 592455,
+            "readOnly": 0
+          },
+          "backlog": [],
+          "models": [
+            "claude-opus-5-5"
+          ],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "budget"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "cons",
+          "agents": [
+            "a51717336d4511b4c",
+            "a583c31e9faf0a2ec"
+          ],
+          "tokens": {
+            "input": 2304,
+            "output": 905590,
+            "cacheRead": 279224741,
+            "cacheWrite": 5527564,
+            "total": 285660199,
+            "fresh": 6435458
+          },
+          "wallMinutes": 265.69,
+          "roles": {
+            "implement": 1,
+            "review": 1
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 4278284,
+              "total": 226609858
+            },
+            "review": {
+              "fresh": 2157174,
+              "total": 59050341
+            }
+          },
+          "split": {
+            "product": 4278284,
+            "tool": 0,
+            "readOnly": 2157174
+          },
+          "backlog": [
+            "BL-576",
+            "BL-582",
+            "BL-584",
+            "BL-589"
+          ],
+          "models": [
+            "claude-opus-5-5"
+          ],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "budget"
+          ],
+          "requiredFixes": 3
+        },
+        {
+          "name": "comp",
+          "agents": [
+            "a192da711fd5d8c72",
+            "aca582021977897ec"
+          ],
+          "tokens": {
+            "input": 1902,
+            "output": 807958,
+            "cacheRead": 224947139,
+            "cacheWrite": 4954853,
+            "total": 230711852,
+            "fresh": 5764713
+          },
+          "wallMinutes": 263.55,
+          "roles": {
+            "implement": 1,
+            "review": 1
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 4300997,
+              "total": 194125459
+            },
+            "review": {
+              "fresh": 1463716,
+              "total": 36586393
+            }
+          },
+          "split": {
+            "product": 4300997,
+            "tool": 0,
+            "readOnly": 1463716
+          },
+          "backlog": [
+            "BL-481",
+            "BL-577",
+            "BL-586"
+          ],
+          "models": [
+            "claude-opus-5-5"
+          ],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "budget"
+          ],
+          "requiredFixes": 3
+        },
+        {
+          "name": "form",
+          "agents": [
+            "a6d448faba6ad8c2c",
+            "a7ad4ea81506df331"
+          ],
+          "tokens": {
+            "input": 1352,
+            "output": 556775,
+            "cacheRead": 158392496,
+            "cacheWrite": 2900320,
+            "total": 161850943,
+            "fresh": 3458447
+          },
+          "wallMinutes": 180,
+          "roles": {
+            "implement": 1,
+            "review": 1
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 2239781,
+              "total": 122322619
+            },
+            "review": {
+              "fresh": 1218666,
+              "total": 39528324
+            }
+          },
+          "split": {
+            "product": 2239781,
+            "tool": 1218666,
+            "readOnly": 0
+          },
+          "backlog": [
+            "BL-586"
+          ],
+          "models": [
+            "claude-opus-5-5"
+          ],
+          "stops": {},
+          "budget": {
+            "agents": 2,
+            "tokens": null,
+            "metric": "fresh",
+            "wallMinutes": null
+          },
+          "over": [],
+          "unmeasured": [
+            "tokens",
+            "wall"
+          ],
+          "requiredFixes": 4
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 1348,
+          "output": 493032,
+          "cacheRead": 164297964,
+          "cacheWrite": 1809988,
+          "total": 166602332,
+          "fresh": 2304368
+        },
+        "since": null,
+        "until": null,
+        "models": [
+          "claude-opus-5-5"
+        ],
+        "stops": {
+          "M13": {
+            "blocks": 14,
+            "amended": 7,
+            "acted": 3,
+            "rewordOnly": 4,
+            "noReply": 0,
+            "fresh": 56982
+          },
+          "M6": {
+            "blocks": 24,
+            "amended": 1,
+            "acted": 23,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 322981
+          },
+          "r2": {
+            "blocks": 4,
+            "amended": 0,
+            "acted": 4,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 64940
+          },
+          "M10": {
+            "blocks": 1,
+            "amended": 0,
+            "acted": 0,
+            "rewordOnly": 1,
+            "noReply": 0,
+            "fresh": 2610
+          },
+          "M12": {
+            "blocks": 2,
+            "amended": 1,
+            "acted": 0,
+            "rewordOnly": 1,
+            "noReply": 0,
+            "fresh": 4376
+          },
+          "r1-mid": {
+            "blocks": 1,
+            "amended": 0,
+            "acted": 0,
+            "rewordOnly": 1,
+            "noReply": 0,
+            "fresh": 654
+          },
+          "untagged": {
+            "blocks": 1,
+            "amended": 0,
+            "acted": 0,
+            "rewordOnly": 1,
+            "noReply": 0,
+            "fresh": 766
+          }
+        }
+      },
+      "coordinatorAgents": [],
+      "skills": [],
+      "contextCost": {
+        "calls": 5477,
+        "toolCalls": 5519,
+        "contextTokens": 1365146875,
+        "over300kTokens": 48995721,
+        "subagentContextTokens": 1199037575,
+        "fixedLoad": {
+          "at": "2026-12-16T12:39:25.576Z",
+          "files": [
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/CLAUDE.md",
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/AGENTS.md",
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/.claude/rules/work-process.md",
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/.claude/rules/meta-patterns.md",
+            "~/.claude/projects/-Users-chenqiren-Library-CloudStorage-GoogleDrive-qijenchen-gmail-com--------my-project/memory/MEMORY.md"
+          ],
+          "instructionsChars": 61907,
+          "instructionsCjk": 14196,
+          "skillListingChars": 29692,
+          "skillListingCjk": 484,
+          "estTokens": 56907
+        },
+        "hookContext": {
+          "count": 158,
+          "chars": 168331
+        },
+        "hookLatency": {
+          "calls": 16,
+          "p50Ms": 1088,
+          "p90Ms": 3503,
+          "byEvent": {
+            "PostToolUse": {
+              "calls": 2,
+              "p50Ms": 2974,
+              "p90Ms": 3636
+            },
+            "PreToolUse": {
+              "calls": 13,
+              "p50Ms": 934,
+              "p90Ms": 3203
+            },
+            "SessionStart": {
+              "calls": 1,
+              "p50Ms": 1948,
+              "p90Ms": 1948
+            }
+          }
+        }
+      },
+      "ciCost": {
+        "after": null,
+        "before": {
+          "basis": "previous-merge-point",
+          "runIds": [
+            "49777724142"
+          ],
+          "wallMinutes": 29.57,
+          "machineMinutes": 765.73,
+          "jobs": {
+            "build-browser-artifact": 2.08,
+            "container-closed-git": 1.57,
+            "governance-control-plane": 4.65,
+            "hooks-ci-replay": 15.45,
+            "hooks-linux": 12.8,
+            "pack-release-candidate": 4.42,
+            "verify-authority-candidate": 1.5,
+            "verify-browser-a11y": 22.67,
+            "verify-browser-agent": 21.7,
+            "verify-browser-calendar-month": 39.75,
+            "verify-browser-control-groups": 14.85,
+            "verify-browser-cursor": 6.88,
+            "verify-browser-datatable": 22.48,
+            "verify-browser-datatable-baseline": 43.08,
+            "verify-browser-datatable-dpr2": 7.25,
+            "verify-browser-datatable-handles": 27.02,
+            "verify-browser-datatable-perception": 15.2,
+            "verify-browser-datatable-pinned": 11.23,
+            "verify-browser-datepicker-range-underline": 17.07,
+            "verify-browser-doc-headings": 19.22,
+            "verify-browser-escape-focus-control": 16.3,
+            "verify-browser-field-dialog-steps": 18.08,
+            "verify-browser-field-edges": 12.43,
+            "verify-browser-film": 9.45,
+            "verify-browser-focus-inputs": 22.18,
+            "verify-browser-footer-gutter": 10.85,
+            "verify-browser-horizontal-overflow": 4.72,
+            "verify-browser-interaction": 18.7,
+            "verify-browser-layout": 31.58,
+            "verify-browser-layout-edges": 46.9,
+            "verify-browser-nested-dismiss": 70.55,
+            "verify-browser-overlay": 15.42,
+            "verify-browser-overlay-rows": 15.87,
+            "verify-browser-overlay-rows-control": 8.3,
+            "verify-browser-range-latest": 10.93,
+            "verify-browser-searchable-fields": 37.95,
+            "verify-browser-searchable-menu-focus": 13.1,
+            "verify-browser-select-all": 13.1,
+            "verify-browser-sidebar-keyboard": 17.12,
+            "verify-browser-sweeps": 21.63,
+            "verify-browser-tree-navigation": 13.53,
+            "verify-fresh-consumer": 12.37,
+            "verify-nightly-harness-for-changes": 4.07,
+            "verify-static": 8.15
+          },
+          "from": "mp2"
+        },
+        "delta": null,
+        "local": null,
+        "unmeasured": [
+          "合回後(run 153425280867):讀不到 run 153425280867(HTTP 404)"
+        ]
+      },
+      "ci": {
+        "runId": "153425280867",
+        "firstReadback": "failure",
+        "rounds": null
+      }
     }
   ],
   "alignments": [

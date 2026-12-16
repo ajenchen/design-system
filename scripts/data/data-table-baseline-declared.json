@@ -3534,7 +3534,7 @@
     {
       "key": "stories|apps-template-appshell-dashboard--default",
       "change": "0.1.0-beta.168 BL-584 範本側欄包主導覽地標",
-      "reason": "【BL-584】e38aab7b0:apps/template/src/App.tsx 的 AppSidebar 在 SidebarContent 裡、導覽群組外包一層 <nav aria-label=\"主要導覽\">(app-shell.spec.md「A11y landmark」sidebar 列:AppShell / Sidebar 都不自帶導覽地標、由產品包;與同一版新增的 PrimaryHeaderApp.tsx、DS 範例 AcmeSidebar 同一寫法)。nav 沒有樣式,畫面不變;閘逐序號比元素,多一個元素後從側欄那一段起的序號整段往後挪一格,第一處差異因此顯示成 #117 DIV → NAV,不代表那些元素位置有變。實量:整合分支 d9a553ead 的 CI「Verify browser(DataTable pixel baseline gate)(0/6)」沒宣告卻有變的就是這一則,第一處差異 #117 DIV → NAV、像素 0(協調者轉述 check-run annotation;元素 / 幾何 / class / style 的計數本包沒讀到 —— 讀 annotation 的 API 呼叫被 auto mode 分類器擋下)"
+      "reason": "【BL-584】e38aab7b0:apps/template/src/App.tsx 的 AppSidebar 在 SidebarContent 裡、導覽群組外包一層 <nav aria-label=\"主要導覽\">(app-shell.spec.md「A11y landmark」sidebar 列:AppShell / Sidebar 都不自帶導覽地標、由產品包;與同一版新增的 PrimaryHeaderApp.tsx、DS 範例 AcmeSidebar 同一寫法)。nav 沒有樣式,畫面不變;閘逐序號比元素,多一個元素後從側欄那一段起的序號整段往後挪一格,第一處差異因此顯示成 #117 DIV → NAV,不代表那些元素位置有變。實量:整合分支 d9a553ead 的 CI「Verify browser(DataTable pixel baseline gate)(0/6)」沒宣告卻有變的就是這一則,第一處差異 #117 DIV → NAV、像素 0(協調者讀 check-run 153405613086 annotation:元素 428 → 429、幾何 303、class 276、style 127、像素 0)"
     }
   ],
   "rewrites": [
