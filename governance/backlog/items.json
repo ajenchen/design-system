@@ -24857,6 +24857,62 @@
         "2026-12-16 dl2 包 M10 掃描(1278 則 story,41635a43a 建置,逐元素改 align-top 消融):avatar 設計規格 size-matrix 5px、state-behavior 3.59px、HoverCard 展示 trigger-showcase 5px;rating 設計規格 color-matrix 3.59px ×5、size-matrix 1.5 / 2 / 3.59px。父層都是表格格子或一般 div"
       ],
       "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-610",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "①",
+      "rootCause": "item-prefix-1lh-overflow-eats-vertical-label-gap",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-17 拿 workspace 簽核畫面問直式 DescriptionList 頭像與標籤的距離並要求查證;同版 DescriptionList 對齊項 BL-597 / BL-598 已做完,本項是直式那一面)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "title": "直式 DescriptionItem 的值以頭像開頭(PersonDisplay md 24px)時,頭像比一行字(21px)高 3px、在一行高的前綴框裡上下各溢出 1.5px,溢出吃掉標籤 → 值的 2px 間距:頭像頂離標籤行框只剩 0.5px(字到頭像 2.5px;文字值是 4px / 6px)。自 2026-05-17 e524dc993 PersonDisplay 改成 items-start + ItemPrefix(h-[1lh])起如此,之前頭像頂離標籤行框 2px(那時值那一行被撐到約 29px)",
+      "suggestion": "讓 description-list.spec.md「間距 › Vertical orientation」的 label → value 2px 在畫面上成立:直式時值以比一行高的前綴開頭,前綴頂到標籤行框仍是 2px(值那一行只多出溢出量,不回到 5/17 前整行撐高)。同族一起判:MultiPersonDisplay 頭像疊、帶圖示 Tag、直接放 Avatar 的直式值。閘 description-item-first-line-invariant 補直式量測與兩面對照組(現行寫法要紅、修後要綠)。row-suffix.spec.md「溢出落在列的上內距」這個前提在直式不成立,規格補一句直式怎麼收。畫面變化只限直式值以前綴開頭時往下 1.5px;若量出要選別的幾何才停下回報(product-ui-ux-decision)。",
+      "source": [
+        {
+          "date": "2026-12-17",
+          "quote": "我們直式的description list,value是人的，avatar與label距離多少？",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-16T17:15:11.517Z user 訊息逐字(附 workspace 簽核 App 申請單截圖;協調者實量答:標籤行框到頭像頂 0.5px、字到頭像 2.5px)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "ds的description list有頭像的item一直以來都是長這樣嗎？查證",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-16T19:11:43.930Z user 訊息逐字(協調者查 git 歷史並重建舊寫法實量答:5/17 前 2px,5/17 起 0.5px)",
+          "goal": false
+        }
+      ],
+      "evidence": [
+        "2026-12-17 協調者在 /private/tmp/claude-501/ds168-dl2/storybook-static(DS 現行 DescriptionList 直式寫法,dd mt = --item-gap-label-desc-reading 2px)以瀏覽器實量:人員值 標籤行框底 → 頭像頂 0.50px、標籤字框底 → 頭像頂 2.50px、dd 高 21px、頭像 24px;文字值 標籤行框底 → 值字框頂 4.00px、字到字 6.00px。",
+        "同一建置把 2026-05-17 前的寫法(inline-flex items-center gap-2,頭像沿用現行)排出來量:2.00px / 4.00px、值那一行 29px(29px 會受舊頭像內部結構影響,2px 不受影響)。",
+        "git:e524dc993(2026-05-17)person-display.tsx PersonDisplay 由 inline-flex items-center 改 flex items-start + ItemPrefix(註解 person-display.tsx:168「單行視覺 = items-center 等效」);ItemPrefix 的 h-[1lh] 自 4e53ff991(2026-04-14);dd 2px 自 d2f46e36c(mt-0.5)/ 778bc15f0(token,2px);text-body 行高 14 × 1.5 = 21px、PersonAvatar md = 24px 兩期相同。",
+        "DS 沒有直式 DescriptionList 放人員值的範例:DescriptionList 範例第一次出現人員是 7b464845f(2026-12-16,水平「工單詳情」);ProfileCard、AppShell 範例的 DescriptionItem 值都不是人員。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-611",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "rootCause": "vite-645-critical-advisory-blocks-governance-setup",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168。協調者理由:9c0f193de 這一輪 CI 21 個紅,根因是每個 job 開頭的 DS-author governance setup 被這一則 critical 擋下(價值閘 ② CI 紅);main 的 vite 同為 6.4.5,main 跑 CI 一樣紅;協調者交本包單獨先合先推",
+      "title": "vite 6.4.5 有新公布的 critical 通報 GHSA-p4f5-76q4-ffq7(開發伺服器暴露在網路上時可遠端執行程式碼,影響 >=4.0.0 <6.4.6):每個 CI job 開頭的 DS-author governance setup 以 GOV-DEPENDENCY-BOOTSTRAP-001「npm audit contains an unremediated critical finding:vite」擋下,9c0f193de 一輪 21 個紅",
+      "suggestion": "vite 6.4.5 → 6.4.6:改正本 package.json(根目錄、template/ds-product-template、apps/template、ds-canonical/skills/product-story-film/assets/engine)與兩份 lock(npm install --package-lock-only,只換 vite 那一筆),其餘副本 governance:generate 重生;驗 npm audit 沒有 critical、build:lib、build-storybook、governance:check",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-install"
+      },
+      "evidence": [
+        "2026-12-17 協調者:check run https://github.com/ajenchen/design-system/runs/153759701100 的 annotation「npm audit contains an unremediated critical finding:vite」;通報 https://github.com/advisories/GHSA-p4f5-76q4-ffq7;main、a7e2d2b10、9c0f193de 的 vite 都是 6.4.5;6.4.6 於 2026-11-09 發布(協調者查 registry)",
+        "2026-12-17 vite 包:本機 npm audit(a7e2d2b10 那棵樹)vite 一筆 critical「>=4.0.0 <6.4.6」,metadata critical 1;npm view vite@6.4.6 的 integrity 與新 lock 逐字相同;npm ci exit 0 後 npm audit:起點 a7e2d2b10 那棵樹 critical 1 / high 2 / moderate 18 → 修後 critical 0 / high 2 / moderate 18,逐筆比只少 vite 那一筆 GHSA-p4f5-76q4-ffq7、沒有多出任何一筆(剩下的 high 是 npm 內建的 tar,起點本來就有、由 CI 的修補層認列);npm audit signatures exit 0(616 個套件 registry 簽章驗過);npm run build:lib exit 0(vite v6.4.6 building for production);npm run build-storybook 本機還沒量到(同機基準閘佔著機器,排在它後面補跑、補回報;慢檢查照工作規範「本機檢查」那段交 PR 的 CI 量);npm run governance:generate exit 0、governance:check exit 0;重生後 rg 不到 \"vite\": \"6.4.5\" 或 vite-6.4.5.tgz;setup-authority-governance.mjs --dependencies-only 本機沒量到:它照設計剝掉帶帳密的沙箱代理(GOV-PROXY-FORWARD),連不到 registry(getaddrinfo ENOTFOUND registry.npmjs.org),交 CI 量;本機以它的三步等價對照代替(npm ci、audit signatures、audit 差集,結果見上)"
+      ]
     }
   ],
   "nonTaskPrompts": [
@@ -25483,6 +25539,34 @@
       "at": "2026-12-16T16:21:02.105Z",
       "quote": "所以有什麼要我決策的？",
       "reason": "問句(現況);協調者查待辦正本後答:目前沒有,之後 BL-507、BL-607 與發版同意三件",
+      "goal": false
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-16T16:27:40.895Z",
+      "quote": "到時候也順便確認tt session有繼續處理該處理的任務",
+      "reason": "對 workspace 產品 session(TT)的協調,不是 DS 待辦;協調者在 03:55 例行檢查讀 TT 對話紀錄並送訊息請它續做",
+      "goal": false
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-16T16:30:41.532Z",
+      "quote": "按照這樣的用量，做完所有任務應該綽綽有餘？",
+      "reason": "問句(額度);協調者依用量截圖答週額度足夠、五小時窗會造成暫停",
+      "goal": false
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-16T16:34:16.126Z",
+      "quote": "你預計何時可以給我看？",
+      "reason": "問句(時程);協調者答各項預計給看的時間",
+      "goal": false
+    },
+    {
+      "session": "4bd070fa-d29a-4655-b827-81d1c968022e",
+      "at": "2026-12-16T17:01:44.108Z",
+      "quote": "我有傳很多訊息給tt session,確保他有看",
+      "reason": "對 workspace 產品 session(TT)的協調,不是 DS 待辦;協調者讀 TT 對話紀錄並送訊息請它逐則補處理",
       "goal": false
     }
   ]
