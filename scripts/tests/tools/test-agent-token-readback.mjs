@@ -490,16 +490,16 @@ test('擋下帳 M16 / M17 判定表:擋下後只送更正 → 補了東西;整�
     ['M17 擋下後只寫「同上一則。」', 'M17', { replies: 1, preReply: reply(REPORT_2059), followUp: reply('同上一則。') }, 'amended'],
     ['M17 擋下後換句話整則重講(2078 形狀)', 'M17', { replies: 1, preReply: reply(REPORT_2059), followUp: reply(REWRITE_2078) }, 'rewordOnly'],
     ['M17 擋下後回覆空白', 'M17', { replies: 1, preReply: reply(REPORT_2059), followUp: reply('') }, 'rewordOnly'],
-    ['M16 擋下後只送一句更正(照規定)', 'M16', { replies: 1, preBlock: reply(REPORT_2059), followUp: reply(SHORT_FIX) }, 'amended'],
-    ['M16 擋下後整則原樣重送', 'M16', { replies: 1, preBlock: reply(REPORT_2059), followUp: reply(REPORT_2059) }, 'rewordOnly'],
-    ['M16 擋下後做了事(Bash)', 'M16', { replies: 1, tooled: true, preBlock: reply(REPORT_2059), followUp: reply(REPORT_2059) }, 'acted'],
+    ['M16 擋下後只送一句更正(照規定)', 'M16', { replies: 1, preTurn: reply(REPORT_2059), followUp: reply(SHORT_FIX) }, 'amended'],
+    ['M16 擋下後整則原樣重送', 'M16', { replies: 1, preTurn: reply(REPORT_2059), followUp: reply(REPORT_2059) }, 'rewordOnly'],
+    ['M16 擋下後做了事(Bash)', 'M16', { replies: 1, tooled: true, preTurn: reply(REPORT_2059), followUp: reply(REPORT_2059) }, 'acted'],
     ['M17 擋下後沒回覆', 'M17', { replies: 0, preReply: reply(REPORT_2059), followUp: reply('') }, 'noReply'],
   ]
   for (const [label, id, stop, expected] of table) assert.equal(stopOutcomeFor(id, stop), expected, label)
-  // 範圍:M16 比整回合(preBlock,hook 從 user 訊息起算),M17 比被擋那一則(preReply)
-  assert.equal(STOP_WITHDRAWAL_RULES.M16.scope, 'turn')
+  // 範圍:M16 比自 user 訊息起的整回合(preTurn,hook 從 LAST_USER_LINE 起算),M17 比被擋那一則(preReply)
+  assert.equal(STOP_WITHDRAWAL_RULES.M16.scope, 'userTurn')
   assert.equal(STOP_WITHDRAWAL_RULES.M17.scope, 'reply')
-  assert.equal(stopOutcomeFor('M16', { replies: 1, preBlock: reply(REPORT_2059), preReply: reply('三支測試都跑過。'), followUp: reply(REPORT_2059) }), 'rewordOnly', 'M16 看得到更早那一則')
+  assert.equal(stopOutcomeFor('M16', { replies: 1, preTurn: reply(REPORT_2059), preBlock: reply(''), preReply: reply('三支測試都跑過。'), followUp: reply(REPORT_2059) }), 'rewordOnly', 'M16 看得到更早那一則(M12 擋下後重算的 preBlock 不用)')
 })
 
 test('擋下帳 M16 / M17 對照組:判定跟著 hook 原文走;取不到那一段 jq 就丟錯;拿掉規則 → 照規定的更正變回只改說法', () => {
@@ -511,6 +511,36 @@ test('擋下帳 M16 / M17 對照組:判定跟著 hook 原文走;取不到那一�
   assert.throws(() => resendJqProgram('M17', hook.replace('--argjson minblocked "$REDO_MIN_BLOCKED"', '--argjson minblockd "$REDO_MIN_BLOCKED"')), /找不到 M17 那一段 jq/)
   assert.throws(() => resendJqProgram('M16', hook.replace(/^RESEND_MIN_CHARS=\d+$/m, '')), /找不到常數 RESEND_MIN_CHARS/)
   assert.equal(stopOutcomeFor('M17', { replies: 1, preReply: reply(REPORT_2059), followUp: reply(SHORT_FIX) }, {}), 'rewordOnly', '沒有規則 = 舊判法')
+})
+
+// 規格核對 2026-12-16 再驗(價值閘 ②):M16 擋下不得清掉 M12 的整回合文字;M16 自己的範圍從 user 訊息起算、別支擋下不重算。
+// 序列照核對者探針(scratchpad eng-review/probe-m12.mjs):請發版 → M16 擋 →「同上一則。」→ M12 擋 → 撤回。
+const ASK_RELEASE_168 = '預覽已建好,確認沒問題請說「發版」,我就合併並發布 0.1.0-beta.168。'
+function runStops(events, rules = STOP_WITHDRAWAL_RULES) {
+  const acc = createUsageAccumulator({ withdrawalRules: rules })
+  let t = 0
+  const at = () => new Date(Date.UTC(2026, 11, 16, 12, 0, t++)).toISOString()
+  acc.add({ kind: 'prompt', text: '繼續', at: at() })
+  events.forEach(([kind, value], i) => acc.add(kind === 'stop'
+    ? { kind: 'stop', uuid: `s${i}`, ids: [value], at: at() }
+    : { kind: 'usage', id: `a${i}`, at: at(), say: reply(value), tools: [], touched: [], usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, model: 'x' }))
+  return acc.result().stops
+}
+const pick = (o) => Object.fromEntries(Object.entries(o).filter(([k, v]) => ['amended', 'rewordOnly', 'acted', 'noReply'].includes(k) && v))
+test('擋下帳 先 M16 後 M12:M12 撤回仍記補了東西;M16 擋下後重送 M12 擋下前那一則仍記只改說法(範圍從 user 訊息起)', () => {
+  const seq = [['say', ASK_RELEASE_168], ['stop', 'M16'], ['say', '同上一則。'], ['stop', 'M12'], ['say', '發版前的自我稽核我先補完,補完再回報。']]
+  const stops = runStops(seq)
+  assert.deepEqual(pick(stops.M12), { amended: 1 }, 'M16 擋下不清 M12 的整回合文字')
+  assert.deepEqual(pick(stops.M16), { amended: 1 })
+  // 另一面:M12 擋下後再 M16 擋,重送的是 M12 擋下之前那一則 → M16 仍看得到(不因 M12 擋下重算)→ 只改說法
+  const resend = runStops([['say', REPORT_2059], ['stop', 'M12'], ['say', '更正:上一則沒有要你發版。'], ['stop', 'M16'], ['say', REPORT_2059]])
+  assert.deepEqual(pick(resend.M16), { rewordOnly: 1 })
+})
+
+test('擋下帳 先 M16 後 M12 對照組:M16 改成跟 M12 同範圍(擋下就清整回合)→ M12 撤回變回只改說法(修正前的錯)', () => {
+  const seq = [['say', ASK_RELEASE_168], ['stop', 'M16'], ['say', '同上一則。'], ['stop', 'M12'], ['say', '發版前的自我稽核我先補完,補完再回報。']]
+  const broken = { ...STOP_WITHDRAWAL_RULES, M16: Object.assign(() => true, { followUpHits: STOP_WITHDRAWAL_RULES.M16.followUpHits }) }
+  assert.deepEqual(pick(runStops(seq, broken).M12), { rewordOnly: 1 })
 })
 
 test('擋下帳 M13 對照組:擋下後立刻清空這一則回覆 → 同一次 Stop 第二則回饋的擋下前那一段是空的、記成只改說法', () => {

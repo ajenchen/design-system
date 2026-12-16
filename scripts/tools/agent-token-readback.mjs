@@ -112,7 +112,7 @@ export const STOP_OUTCOMES = ['amended', 'acted', 'rewordOnly', 'noReply']
 /**
  * BL-539(2026-12-15,修量具):有些結束前檢查擋的就是「回覆裡的請求本身」(M12:沒有零未解的自我稽核紀錄就請 user 說「發版」),
  * 正確修法之一是撤回那句請求 —— 只有文字、沒有工具呼叫,舊判法一律記成「只改說法」,M12 因此連兩版「零真擋」。
- * 判法:這一支擋下前那一段(本回合、自上一則 user 訊息或上一次同一支擋下之後)確實在請,而擋下後的回覆有文字、已經不再請
+ * 判法:這一支擋下前那一段(本回合、自上一則 user 訊息或上一次 M12 擋下之後;別支擋下不重算)確實在請,而擋下後的回覆有文字、已經不再請
  * → 記成「補了東西」(交付物有改:請求撤回了);擋下後換句話仍在請 → 照舊「只改說法」;
  * 擋下前本來就沒在請(誤擋)→ 一律「只改說法」,擋下後就算另有工具呼叫也不算真擋。
  * 已知下限:擋下前那一段若落在時間窗(since)之外而讀不到,會被當成沒在請(誤擋)—— 只會少算真擋,不會多算。
@@ -137,10 +137,11 @@ const askRouteStillAsking = Object.assign(
  *(只送改過的那幾句,或什麼都不寫)—— 舊判法把每一次照規定做都記成「只改說法」,rule-placement.md「檢查的帳」滿 10 次過半就會誤點名。
  * 判法:擋下後那一則**不再命中同一支** = 補了東西;仍命中(又重送 / 又講一整段)= 只改說法。「命中」直接跑 stop_self_audit.sh 裡
  * 那一支的同一段 jq(執行時從 hook 原文取出,常數也從 hook 讀;不另寫平行判定,M37),輸入是照 hook 讀的紀錄形狀拼的三行:
- * 擋下前那一段(M16 取整回合 preBlock、M17 取這一則 preReply)/ 帶 [stop:<id>] 的擋下回饋 / 擋下後那一則。
+ * 擋下前那一段(M16 取 preTurn = 自上一則 user 訊息起的整回合,任何擋下都不重算,與 hook 從 LAST_USER_LINE 起算相同;M17 取這一則 preReply)/
+ * 帶 [stop:<id>] 的擋下回饋 / 擋下後那一則。
  * 擋下前那一段不重判:擋下就是 hook 判過命中(同一段 jq 再跑一次必然命中);所以這兩支量不到「hook 自己判錯」的誤擋 —— 只會多算真擋。
- * 已知下限:拼的紀錄只帶文字、不帶推播內容與工具呼叫;preBlock 在同一支上一次擋下後重算(hook 從 user 訊息起算)—— 比對的範圍只會較小,
- * 擋下後仍重送卻記成補了東西的機會只多不少(只會多算真擋)。
+ * 已知下限:拼的紀錄只帶文字、不帶推播內容與工具呼叫,也沒有本回合更早那幾次擋下回饋的分界 —— 比對的範圍只會較小,
+ * 擋下後仍重送卻記成補了東西的機會只多不少(只會多算真擋)。M16 / M17 擋下不清 M12 的整回合文字(只有 M12 自己擋下才重算)。
  */
 const STOP_HOOK_PATH = resolve(dirname(fileURLToPath(import.meta.url)), '../../packages/design-system/ds-canonical/hooks/stop_self_audit.sh')
 const RESEND_JQ = Object.freeze({
@@ -179,7 +180,7 @@ const resendRule = (id, scope) => Object.assign(() => true, { scope, followUpHit
 export const STOP_WITHDRAWAL_RULES = Object.freeze({
   M12: (say, currentUser) => detectConsentRequest({ reply: say.text, delivered: say.delivered, options: say.options, currentUser }).asking,
   M13: askRouteStillAsking,
-  M16: resendRule('M16', 'turn'),
+  M16: resendRule('M16', 'userTurn'),
   M17: resendRule('M17', 'reply'),
 })
 
@@ -191,7 +192,7 @@ export function stopOutcomeFor(id, stop, rules = STOP_WITHDRAWAL_RULES) {
   if (typeof stillAsking.followUpHits === 'function') {
     // M16 / M17:擋下前那一段不重判(擋下 = hook 判過命中);擋下後那一則有字、而且不再命中同一支 = 補了東西
     if (base !== 'rewordOnly') return base
-    const prior = (stillAsking.scope === 'reply' ? stop.preReply : stop.preBlock) ?? emptySay()
+    const prior = (stillAsking.scope === 'reply' ? stop.preReply : stillAsking.scope === 'userTurn' ? stop.preTurn : stop.preBlock) ?? emptySay()
     const followUp = stop.followUp ?? emptySay()
     return followUp.text.trim() && !stillAsking.followUpHits(prior, followUp) ? 'amended' : base
   }
@@ -476,6 +477,8 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
   // BL-539:本回合送到 user 面前的文字(自上一則 user 訊息起;擋下帳有撤回規則、範圍是整回合的那一支(M12)擋下後,從那一次擋下之後重算 ——
   // 與 stop_self_audit.sh Mechanism 12 的範圍相同),以及最後一則 user 訊息(判「受理 user 剛說的發版」用)
   let turnSay = emptySay()
+  // M16 的範圍:自上一則 user 訊息起的整回合,任何擋下都不重算(stop_self_audit.sh Mechanism 16 從 LAST_USER_LINE 起算)
+  let userTurnSay = emptySay()
   // 「這一則回覆」(M13 的範圍):上一則 user 訊息或上一次任何一支擋下之後。擋下後不立刻清空、等下一則回覆開始才清:
   // 同一次 Stop 有好幾支 hook 一起擋時,紀錄裡是連續好幾則 hook 回饋(例 2026-12-15T06:42 先「回覆語言閘」、再 [stop:M13]),
   // 它們判的都是同一則回覆(實測:立刻清空 → 後面那支的擋下前那一段是空的、被誤記成誤擋)
@@ -503,14 +506,16 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
         stopUuids.add(entry.uuid)
         openStop = { ids: entry.ids.length ? entry.ids : [UNTAGGED_STOP], at: entry.at, replies: new Set(), wrote: false, tooled: false,
           preBlock: { ...turnSay, delivered: [...turnSay.delivered], options: [...turnSay.options] },
-          preReply: { ...replySay, delivered: [...replySay.delivered], options: [...replySay.options] }, followUp: emptySay(), currentUser: lastPrompt }
+          preReply: { ...replySay, delivered: [...replySay.delivered], options: [...replySay.options] },
+          preTurn: { ...userTurnSay, delivered: [...userTurnSay.delivered], options: [...userTurnSay.options] }, followUp: emptySay(), currentUser: lastPrompt }
         stops.push(openStop)
-        if (openStop.ids.some((id) => withdrawalRules[id] && withdrawalRules[id].scope !== 'reply')) turnSay = emptySay()
+        // 只有範圍是「本回合、上一次同一支擋下之後」的規則(M12,沒有 scope)擋下才重算;M13 / M17 看這一則、M16 看自 user 訊息起的整回合,都不清
+        if (openStop.ids.some((id) => withdrawalRules[id] && withdrawalRules[id].scope === undefined)) turnSay = emptySay()
         if (clearReplyOnStop) replySay = emptySay()
         else replyStale = true
         return
       }
-      if (entry.kind === 'prompt') { openStop = null; turnSay = emptySay(); replySay = emptySay(); replyStale = false; lastPrompt = entry.text }
+      if (entry.kind === 'prompt') { openStop = null; turnSay = emptySay(); userTurnSay = emptySay(); replySay = emptySay(); replyStale = false; lastPrompt = entry.text }
       if (firstAt === null || entry.at < firstAt) firstAt = entry.at
       if (lastAt === null || entry.at > lastAt) lastAt = entry.at
       if (entry.kind === 'fixed-load') {
@@ -535,6 +540,7 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
           addSay(openStop.followUp, entry.say)
         }
         addSay(turnSay, entry.say)
+        addSay(userTurnSay, entry.say)
         if (replyStale) { replySay = emptySay(); replyStale = false }
         addSay(replySay, entry.say)
         for (const path of entry.touched || []) touched.add(path)
