@@ -576,7 +576,7 @@ function judgeAdvisoryDisposition(via, url, { today, dispositions }) {
 // 才換 npm,所以 167 出貨的閘仍要能判 11.19.0 內建的 7.8.5。判法照 tar 的逐則認列(assertRemediatedFinding 的 semver 分支):
 //   1. 節點只准 npm 內建那一份、isDirect false、effects 不出 npm 內建封閉集合;根樹的 semver 帶這則 = 專案自己的相依受影響 → 擋(只能真升版)。
 //   2. 每一則 via 都必須是 semver 的通報物件(字串 = 經由別的套件,不該出現在 semver 這筆),並在 SEMVER_ADVISORY_DISPOSITIONS 裡
-//      (judgeAdvisoryDisposition,source / url / 嚴重度逐字;disposition 同 tar 兩類)。不在清單的新的一則一律擋:先照證據檔的方法逐則實跑,再決定放哪一類。
+//      (judgeAdvisoryDisposition,source / url / 嚴重度逐字;另在 judgeSemverAdvisory 逐字比通報範圍 range;disposition 同 tar 兩類)。不在清單的新的一則一律擋:先照證據檔的方法逐則實跑,再決定放哪一類。
 //   3. finding.severity = via 裡最高的嚴重度;finding.range 不可是空字串(空字串 = npm 沒拿到 packument、算不出範圍,是量具失效,見 npm 分支)。
 // 曝險(逐則實跑,governance/planning/2026-12-16-semver-advisory-evidence.md):打得到 —— 第三方套件作者寫在自己 package.json 的相依範圍 / engines,
 // 經鎖檔或 registry packument 不設長度上限地進 7.8.5 的範圍解析(npm ci / install / audit signatures / audit 都會解;pack / publish 不讀樹,打不到)。
@@ -586,7 +586,7 @@ function judgeAdvisoryDisposition(via, url, { today, dispositions }) {
 // 刻意不與 tar 那幾列同一天(2027-01-13),免得到期擠在同一天一起卡住發版(目標缺口 G-15)。
 const SEMVER_BUNDLED_NODE = 'node_modules/npm/node_modules/semver'
 export const SEMVER_ADVISORY_DISPOSITIONS = Object.freeze([
-  Object.freeze({ source: 1253088, url: 'https://github.com/advisories/GHSA-rfgr-cjwv-66j6', severity: 'moderate', disposition: 'accepted-risk', expiresOn: '2027-01-06', userQuote: '同意',
+  Object.freeze({ source: 1253088, url: 'https://github.com/advisories/GHSA-rfgr-cjwv-66j6', severity: 'moderate', range: '>=7.0.0 <7.8.6', disposition: 'accepted-risk', expiresOn: '2027-01-06', userQuote: '同意',
     quoteSource: '2026-12-16 DS 0.1.0-beta.167 session(ad1ba21e);回覆協調者提案「我建議：在安裝依賴的供應鏈檢查裡，限期接受 npm 11.19.0 內建那一份 semver 7.8.5 的 GHSA-rfgr-cjwv-66j6(範圍字串超長時吃 CPU 的阻斷服務，不寫檔、不執行程式),到 2027-01-06 為止。只放行這一份、這一則；我們自己的 semver 出現這則、嚴重度或範圍改變、或出現新的一則，都照擋。0.1.0-beta.168 把治理用的 npm 換成內建修正版之後，移除這一筆；到期前沒換好，檢查會自動擋。」(scope legal-account-organization-business-decision);實跑證據 governance/planning/2026-12-16-semver-advisory-evidence.md',
     mechanism: '範圍字串裡一長串 v / = 讓 COMPARATORTRIM 正則平方回溯(npm 11.19.0 內建 7.8.5;第三方 package.json 的相依範圍 / engines 經鎖檔或 packument 進解析,沒有長度上限)',
     evidence: 'governance/planning/2026-12-16-semver-advisory-evidence.md「逐則實跑」' }),
@@ -597,6 +597,10 @@ export function judgeSemverAdvisory(via, { today, dispositions = SEMVER_ADVISORY
   if (!via || typeof via !== 'object') return `indirect-via:${String(via)}`
   const url = typeof via.url === 'string' ? via.url : `source:${via.source}`
   if (via.name !== 'semver' || via.dependency !== 'semver' || typeof via.range !== 'string' || !via.range.trim()) return `malformed:${url}`
+  // 通報範圍逐字比(user 2026-12-16 同意的提案「嚴重度或範圍改變…都照擋」;只在 semver 這條路,tar 的判法不變):
+  // 上游改了受影響範圍 = 曝險前提變了,要重新逐則實跑再決定。
+  const entry = dispositions.find((candidate) => candidate.url === via.url)
+  if (entry && entry.range !== via.range) return `drifted:${url}(range=${via.range})`
   return judgeAdvisoryDisposition(via, url, { today, dispositions })
 }
 
