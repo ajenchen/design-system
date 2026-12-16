@@ -69,21 +69,18 @@ export const INSTALL_MODES = Object.freeze([
 /** 發布後模式(--published)跑的模式:一般網路那一格對真的 registry.npmjs.org(BL-541)。http 鏡像那一格發布後沒有新東西可驗(候選就是已發布的位元組)。 */
 export const PUBLISHED_MODE_IDS = Object.freeze(INSTALL_MODES.filter((mode) => mode.published).map((mode) => mode.id))
 export const MODE_IDS = Object.freeze(INSTALL_MODES.map((mode) => mode.id))
-/** 退場的模式代號 → 改用哪一個(0.1.0-beta.166,BL-541):產品 workflow 還寫舊代號時,--mode 的錯誤訊息直接說要換成什麼。 */
+/**
+ * 退場的模式代號 → 改用哪一個(0.1.0-beta.166,BL-541):產品 workflow 還寫舊代號時,--mode 的錯誤訊息直接說要換成什麼。
+ * 設計系統自己 release.yml 的退場分兩階段做完(免得受保護基底自鎖,同 verify-privileged-change.mjs 檔頭「retirement is two-phase
+ * to avoid a bootstrap deadlock」):0.1.0-beta.167 matrix 維持上一版四種、帶 --retired-mode-alias 照接手模式跑;0.1.0-beta.168(BL-565)
+ * 縮成 MODE_IDS,上一版模式表(PREVIOUS_MODE_IDS)與 --retired-mode-alias 一起拿掉 —— 帶它 = 不認得的參數。下一次退場照同樣兩階段
+ *(audit-workflow-security.mjs 的 installModes.previous 是那一階段放上一版表的地方)。
+ */
 export const RETIRED_MODE_IDS = Object.freeze({
   'https-auth': 'https-open',
   'official-direct': 'https-open',
   'official-proxy': 'https-open',
 })
-/**
- * 上一版(受保護 main,0.1.0-beta.166)認得的模式表。退場分兩階段,免得受保護基底自鎖(同 verify-privileged-change.mjs 檔頭
- * 「retirement is two-phase to avoid a bootstrap deadlock」):ci.yml verify-authority-candidate 用 **main 的** audit-workflow-security.mjs
- * 驗候選的 release.yml,main 只認得它自己的模式表 —— 候選直接縮成兩種,PR 永遠過不了。
- *   第一階段(0.1.0-beta.167):release.yml 的 matrix 維持這個形狀,兩個指令帶 --retired-mode-alias,退場代號那幾格照 RETIRED_MODE_IDS 的接手模式跑;
- *     audit-workflow-security 收兩種形狀(MODE_IDS,或這一份),這一份裡不在 MODE_IDS 的每一種都要列在 RETIRED_MODE_IDS。
- *   第二階段(0.1.0-beta.168):main 換成收兩種形狀的檢查之後,release.yml 縮成 MODE_IDS、拿掉 --retired-mode-alias,本常數與該參數一起退場。
- */
-export const PREVIOUS_MODE_IDS = Object.freeze(['https-auth', 'http-closed', 'official-direct', 'official-proxy'])
 export const modeById = (id) => INSTALL_MODES.find((mode) => mode.id === id) ?? null
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -104,14 +101,12 @@ const splitList = (value) => value.split(',').map((item) => item.trim()).filter(
  *   --ci-workflow=<路徑>       選填:建出來的 repo 裡「自己的 CI」(預設見 pickCiWorkflow:audit.yml,沒有就找唯一一支 pull_request 觸發的)
  *   --published=<套件>@<版號>  發布後模式:對真的 registry.npmjs.org 驗已發布的那一版(一般網路那一格、全新建立一輪、真簽章)
  *   --isolation-self-check     只做隔離自檢(建命名空間、跑對照組探針、拆掉),不裝任何東西
- *   --retired-mode-alias       只給設計系統發版的第一階段用(見 PREVIOUS_MODE_IDS):--mode 寫退場代號時照 RETIRED_MODE_IDS 的接手模式跑,
- *                              不帶就照常以用法錯誤停下(產品不要帶;0.1.0-beta.168 拿掉)
  *   --keep                     暫存資料夾不刪(預設失敗時也保留)
  */
 export function parseVerifyArgs(argv) {
   const options = {
     candidates: [], previous: null, modes: [...MODE_IDS], rounds: [...ROUNDS], initBin: null, updateBin: null,
-    ciWorkflow: null, keep: false, isolationSelfCheck: false, published: null, firstRelease: false, retiredModeAlias: false, modeAliases: [],
+    ciWorkflow: null, keep: false, isolationSelfCheck: false, published: null, firstRelease: false,
   }
   const seen = new Set()
   for (const arg of argv) {
@@ -135,13 +130,7 @@ export function parseVerifyArgs(argv) {
     else if (key === 'keep' && value === undefined) options.keep = true
     else if (key === 'isolation-self-check' && value === undefined) options.isolationSelfCheck = true
     else if (key === 'first-release' && value === undefined) options.firstRelease = true
-    else if (key === 'retired-mode-alias' && value === undefined) options.retiredModeAlias = true
     else throw new UsageError(`不認得的參數:${arg}`)
-  }
-  if (options.retiredModeAlias) {
-    // 第一階段:退場代號那一格照接手模式跑(真的驗,不是空過);同一格寫了接手模式本身就併成一個
-    options.modeAliases = options.modes.filter((id) => Object.hasOwn(RETIRED_MODE_IDS, id)).map((id) => Object.freeze({ from: id, to: RETIRED_MODE_IDS[id] }))
-    options.modes = [...new Set(options.modes.map((id) => RETIRED_MODE_IDS[id] ?? id))]
   }
   for (const id of options.modes) {
     if (Object.hasOwn(RETIRED_MODE_IDS, id)) throw new UsageError(`--mode=${id} 在 0.1.0-beta.166 退場(BL-541:只驗一般網路與只能經 http registry 網址安裝兩種環境):一般網路改用 --mode=${RETIRED_MODE_IDS[id]},http 斷網用 --mode=http-closed;不寫 --mode = 兩種都跑`)

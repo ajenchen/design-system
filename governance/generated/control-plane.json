@@ -1632,7 +1632,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:12564c53bb33068b137add2f8061ef0eabff6092182716e9389e22190331c3bc",
+      "hash": "sha256:ce6b3c3d0637f858829cf68e192d2a47ad02eb02b10f20d67d96099dbea09c10",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3074,30 +3074,30 @@
       "type": "file"
     },
     {
-      "hash": "sha256:d57c60534ec0f357fe5caa30c43ed2411e95b21da5544d9fe3b58bb25da094bb",
+      "hash": "sha256:b8de58ba12c8da35fc1a49d5e231d5dc04e9ad1f5c94a4744811fd9b3d9c8390",
       "id": "release-workflow",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": ".github/workflows/release.yml",
-      "size": 22217,
+      "size": 21982,
       "type": "file"
     },
     {
-      "hash": "sha256:022938f9ee860e958f46a0729f78fcfbfd6a8b44e17f089aec8e1a89d972df05",
+      "hash": "sha256:c8d612af44248007b4f6f3871cc78f6b077f3e83d9c5afd032960c7fe6c7c369",
       "id": "release-workflow-security-auditor",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/gates/static/audit-workflow-security.mjs",
-      "size": 50296,
+      "size": 50185,
       "type": "file"
     },
     {
-      "hash": "sha256:882e36d770c711db54e358f3f1f6558205ae2fa6c024a4ca17afe712d1733caf",
+      "hash": "sha256:5f8cc4754e5dfb4fba223cf925cfafa040e800e015326549a4d27b50cf0338f7",
       "id": "release-workflow-security-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/test-workflow-security.mjs",
-      "size": 84192,
+      "size": 84135,
       "type": "file"
     },
     {
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 997,
-      "hash": "sha256:29ae6dd38561d8a58e5556f94572753428d7fa9373b5d28b0dab637cb50f6d85",
+      "hash": "sha256:407270c7bd1419fff20106f048c8a565706934737eced49e076c75add836efc6",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
