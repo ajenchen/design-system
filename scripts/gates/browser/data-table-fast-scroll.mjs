@@ -79,6 +79,8 @@
  * 用法:
  *   node scripts/gates/browser/data-table-fast-scroll.mjs [--static=<dir>] [--label=<名>] [--runs=3] [--mode=wheel,mouse]
  *     [--builds=main=<dir>,branch=<dir>](多個 build 對照,取代 --static/--label)
+ *     (某一份寫成 `<名>=<dir>#<頁面網址>` = 不是 Storybook 的頁面,例:標竿 AG Grid 37 示範頁 `AG=<dist>#/index.html?q=pin500`,
+ *      量測屬性在頁內補上,只供本機四組同機對照,CI 不帶)
  *     [--story=<id>] [--viewport=1400x800] [--dpr=1](deviceScaleFactor,Retina 用 2)[--smooth=on|off](off = --disable-smooth-scrolling)
  *     [--cpu-throttle=1](CDP Emulation.setCPUThrottlingRate;4–6 約等於 GitHub ubuntu runner,重現慢機器的白區)
  *     [--ticks=40] [--tick-ms=16] [--settle-ms=1000] [--start=<px>](起始 scrollTop,預設 0)
@@ -250,7 +252,9 @@ if (!['on', 'off', 'cpu'].includes(ATTRIBUTION_MODE)) { console.error(`✗ --att
 const ATTRIBUTION = ATTRIBUTION_MODE !== 'off'
 const CSS_INJECT = arg('css', '') // 消融實驗用:載入後注入一段 CSS(例:關掉某個動畫),同一個 build 比較有無
 const BUILDS = arg('builds', '')
-  ? arg('builds', '').split(',').map((s) => { const i = s.indexOf('='); return { label: s.slice(0, i), dir: resolve(s.slice(i + 1)) } })
+  // `<名>=<dir>#<頁面網址>`(2026-12-16 BL-011 四組同機):標竿 AG Grid 37 本身的示範頁(不是 Storybook)—— 量測前在頁內只加 DS 量測屬性(INIT 的 ag 段),
+  // 不改版面;只供本機對照量測用,CI 不帶。
+  ? arg('builds', '').split(',').map((s) => { const i = s.indexOf('='); const [d, u] = s.slice(i + 1).split('#'); return { label: s.slice(0, i), dir: resolve(d), ...(u ? { url: u, ag: true } : {}) } })
   : [{ label: arg('label', 'build'), dir: resolve(arg('static', process.env.DT_STATIC || join(REPO, 'storybook-static'))) }]
 {
   // A/A 那一份:參考建置的同一個目錄(selftest 與注入模式不加;參考不在 --builds 裡也不加 —— 那時比值本來就是 no-ref)
@@ -262,7 +266,7 @@ if (!SELFTEST && !(RUNS >= 1)) { console.error('✗ --runs 必須 ≥ 1(0 次會
 // 注入模式(`--inject-runs`,見下方)完全不開瀏覽器、不讀任何 build,所以不檢查 build 在不在。
 // 2026-09-20 起夜間 harness(沒有先建 Storybook)每晚都紅在這一行:meta-test 的四題行為對照組
 // 全部因為「沒有 iframe.html」在判定段之前就退出 —— 量的是環境,不是判定段的行為(M37)。
-if (!arg('inject-runs', '')) for (const b of BUILDS) if (!existsSync(join(b.dir, 'iframe.html'))) { console.error(`✗ ${b.label}:${b.dir} 沒有 iframe.html(build 不完整或路徑錯)`); process.exit(1) }
+if (!arg('inject-runs', '')) for (const b of BUILDS) if (!existsSync(join(b.dir, b.ag ? 'index.html' : 'iframe.html'))) { console.error(`✗ ${b.label}:${b.dir} 沒有 iframe.html(build 不完整或路徑錯)`); process.exit(1) }
 
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
 // (--builds 的每一份建置各自凍結;負對照頁的暫存目錄沒有 build-info.json,照舊直接服務。)
@@ -286,7 +290,23 @@ const runnerFingerprint = () => {
 }
 
 // ── 頁內:最早期樁(commit 計數 / long task / scroll 與 wheel 事件計數)──
-const INIT = ({ loaf }) => {
+const INIT = ({ loaf, ag }) => {
+  if (ag) {
+    // AG Grid 37 示範頁 → DS 量測屬性(只加屬性 / class,不改版面):捲動盒 .ag-grid-viewport、黏頂表頭 .ag-header、每列三條 lane(左 / 中 / 右段)
+    const tag = () => {
+      const vp = document.querySelector('.ag-grid-viewport'); if (vp && !vp.hasAttribute('data-datatable-hscroll')) vp.setAttribute('data-datatable-hscroll', '')
+      const hd = document.querySelector('.ag-header'); if (hd && !hd.classList.contains('dtHeaderRowGroup')) hd.classList.add('dtHeaderRowGroup')
+      for (const [cls, side] of [['ag-grid-pinned-left-cells', 'left'], ['ag-grid-scrolling-cells', 'center'], ['ag-grid-pinned-right-cells', 'right']]) {
+        for (const el of document.querySelectorAll('.ag-row[row-index] > .' + cls)) {
+          const ri = el.parentElement.getAttribute('row-index')
+          if (el.getAttribute('data-row-index') !== ri) { el.setAttribute('data-row-index', ri); el.setAttribute('data-datatable-panel', side) }
+        }
+      }
+    }
+    const mo = new MutationObserver(tag)
+    const start = () => { mo.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['row-index'] }); tag() }
+    if (document.documentElement) start(); else document.addEventListener('DOMContentLoaded', start)
+  }
   const S = (window.__fs = { commits: 0, scrollEvents: 0, wheelTs: [], longs: [], loafs: [], frames: [], on: false })
   const renderers = new Map()
   window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
@@ -605,7 +625,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
   try {
     const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: DPR })
     const errors = []; page.on('pageerror', (e) => errors.push(e.message))
-    await page.addInitScript(INIT, { loaf: ATTRIBUTION })
+    await page.addInitScript(INIT, { loaf: ATTRIBUTION, ag: !!build.ag })
     // 開 story 一律走共用的 openStory(lib/launch-browser.mjs,2026-09-25):Storybook 回報渲染完成、畫面健康、
     // **被量的東西**(捲動區裡的列)出現、畫面裡每張圖載完並解碼、版面連續靜止 30 個影格才開始取樣。
     // 頭像(2026-10-14,待辦總帳 R1e):原本用 requestsSettled 等「渲染期間的請求全部結束」—— roadmap story 唯一的外部請求是
@@ -1056,7 +1076,7 @@ const probePinnedMechanism = async ({ build, base, server }) => {
 }
 if (MODES.includes('pinned') && REF_LABEL && !SELFTEST && !INJECT_RUNS) {
   const native = new Map()
-  for (const s of served) native.set(s.build.label, await probePinnedMechanism(s))
+  for (const s of served) native.set(s.build.label, s.build.ag ? true : await probePinnedMechanism(s)) // AG 37 示範頁:釘選段就在 .ag-grid-viewport 裡,原生捲動
   const tested = [...native.entries()].filter(([l]) => isTested(l)).map(([, v]) => v)
   const mineNative = tested.length && tested.every((v) => v === true) ? true : tested.length && tested.every((v) => v === false) ? false : null
   const plan = pinnedMechanismPlan(native.get(REF_LABEL), mineNative)
