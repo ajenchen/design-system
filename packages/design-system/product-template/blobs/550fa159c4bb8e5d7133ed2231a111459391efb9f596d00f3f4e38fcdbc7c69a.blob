@@ -46,8 +46,8 @@ export const PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_COMMAND = Object.freeze([
 ])
 // 產範本 package-lock.json 的 npm = 消費端契約那一版(BL-582 規格核對必修 1,0.1.0-beta.167):範本宣告的就是它,
 // 實際產鎖檔時 generate-product-template-package-lock.mjs 也指定這一版給 run-verified-npm.mjs、並驗回報的 npm 等於它 —— 字串與做法同一個值。
-// 不寫 DS 自己的治理版 npm(11.21.3):0.1.0-beta.166 的驗證逐字比產生器字串(v0.1.0-beta.166:scripts/product-template-scaffold-lock.mjs:169),
-// 寫 11.21.3 會讓下游 166 → 167 擋在 SCAFFOLD-LOCK-003。
+// 167 這裡是 11.19.0(0.1.0-beta.166 的驗證逐字比產生器字串,v0.1.0-beta.166:scripts/product-template-scaffold-lock.mjs:169);
+// 168 起消費端契約 = 治理版 npm 11.21.3,下游 167 → 168 由 167 的這支驗(收下面整份認證清單)。
 export const PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_VERSION = NPM_RUNTIME_CONSUMER_CONTRACT_NPM_VERSION
 const packageLockGenerator = (npmVersion) => `npm@${npmVersion} ${PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_COMMAND.join(' ')}`
 const generatedEntriesFor = (npmVersion) => Object.freeze([
@@ -59,7 +59,7 @@ const generatedEntriesFor = (npmVersion) => Object.freeze([
 ])
 export const PRODUCT_TEMPLATE_PACKAGE_LOCK_GENERATOR = packageLockGenerator(PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_VERSION)
 export const PRODUCT_TEMPLATE_GENERATED_ENTRIES = generatedEntriesFor(PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_VERSION)
-// 驗證收的產生器 = 本程式認證的每一版 npm(其餘欄位照舊逐字)。本版出貨的是上面那一版;收整份清單是為了下一版:
+// 驗證收的產生器 = 本程式認證的每一版 npm(其餘欄位照舊逐字)。出貨的是上面那一版;收整份清單是為了換契約那一版:
 // 168 把消費端契約換成 11.21.3、產生器字串跟著換時,下游用 167 的這支驗才不會在同一處擋下。
 export const PRODUCT_TEMPLATE_ACCEPTED_GENERATED_ENTRIES = Object.freeze(NPM_RUNTIME_CERTIFIED_NPM_VERSIONS.map(generatedEntriesFor))
 

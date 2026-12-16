@@ -66,12 +66,13 @@ const NPM_RUNTIME_SECONDARY_OVERLAY_TARGET = 'node_modules/tar'
 // 治理版 npm 換成 11.21.3(內建 semver 7.8.6,修 GHSA-rfgr-cjwv-66j6;registry 讀回 npm@11.21.3 dependencies.semver ^7.8.6、
 // engines.node「^20.17.0 || >=22.9.0」,容得下契約最低 Node 22.13.0 與 .node-version 24.14.0。12.2.3 的 engines.node 是
 // 「^22.22.2 || ^24.15.0 || >=26.0.0」,24.14.0 與 22.13.0 都不在內,所以不選)。
-// 11.19.0 是**歷史認證版**,每一種政策都接受:消費端的 npm 由 fork manifest 的 executionRuntime.exactNpmVersion 定(本版仍是 11.19.0),
+// 11.19.0 是**歷史認證版**,每一種政策都接受:消費端的 npm 由 fork manifest 的 executionRuntime.exactNpmVersion 定,
 // 而消費端升級時跑的是**它已安裝那一版**的程式 —— 0.1.0-beta.166 以前的升級交易不對齊 devDependencies.npm,又用自己的
 // validateInstalledForkCorpus 逐字比「consumer package.json 的 npm = 目標版契約的 exactNpmVersion」(refresh-fork-launchers.mjs),
-// 所以本版若把消費端契約改成 11.21.3,下游 166 → 167 的升級交易必定擋在那一步。本版因此只換 DS 自己(authority)的 npm,
-// 消費端契約留在 11.19.0;本版的升級交易起對齊 devDependencies.npm(verify-upgrade-evidence.mjs alignTemplateSecurityPins),
-// 下一版才能把消費端契約換成 11.21.3、下游在 167 → 168 那一次升級換掉 npm。下游都換完之前,11.19.0 不得移出本表。
+// 所以 0.1.0-beta.167 只換 DS 自己(authority)的 npm、消費端契約留在 11.19.0;167 的升級交易起對齊 devDependencies.npm
+//(verify-upgrade-evidence.mjs alignTemplateSecurityPins),0.1.0-beta.168 才把消費端契約換成 11.21.3,下游在 167 → 168 那一次升級換掉 npm。
+// 168 仍要收 11.19.0:還沒升上 168 的下游在跑它,而 168 的共用安裝驗證升級回合也是先用 167 的範本建 base(鎖 11.19.0)再升上來。
+// 下游都升上 168 之前,11.19.0 不得移出本表(BL-582 第 (3) 點)。
 // 每一版 npm 內建的 brace-expansion / tar 原裝版本不同,修補層套用前逐字比對磁碟上的原裝版本(applyNpmRuntimeSecurityPatch),
 // 所以原裝版本跟著 npm 本體走,不是固定常數(M37:原本的單一常數只在「只認一個 npm」時剛好成立)。
 // 11.21.3 內建 brace-expansion 5.0.12(已是修補層版本,套用 = 換成同版的已驗位元組)、tar 7.5.22(修補層換成 7.5.24)、
@@ -90,13 +91,15 @@ export const NPM_RUNTIME_CERTIFIED_NPM_VERSIONS = Object.freeze([
 export function npmRuntimeBundledPreimage(npmVersion) {
   return NPM_RUNTIME_CERTIFIED_NPM_VERSIONS.includes(npmVersion) ? NPM_RUNTIME_BUNDLED_PREIMAGES[npmVersion] : null
 }
-// 消費端契約的 npm(product-provider-wiring.json executionRuntime.exactNpmVersion;本版仍是 11.19.0,理由見上)。
+// 消費端契約的 npm(product-provider-wiring.json executionRuntime.exactNpmVersion)。0.1.0-beta.168 起 = DS 自己鎖的治理版 npm(BL-582)。
 // 範本的 package-lock.json 由這一版 npm 產:scaffold lock 寫的產生器字串(product-template-scaffold-lock.mjs)與實際跑的 npm
-//(generate-product-template-package-lock.mjs → run-verified-npm.mjs 的 npmVersion)都讀這一個值。0.1.0-beta.166 的驗證要求產生器字串
-// 逐字是 `npm@11.19.0 …`(v0.1.0-beta.166:scripts/product-template-scaffold-lock.mjs:169),所以本版不能寫 DS 自己的 11.21.3。
-// 跟 wiring 那一欄相等由 scripts/tests/test-setup-governance.mjs「canonical execution runtime is the single machine SSOT」守。
-export const NPM_RUNTIME_CONSUMER_CONTRACT_NPM_VERSION = '11.19.0'
-// DS 根鎖檔以外要實際跑的認證 npm:tarball SHA-512 寫死在這裡(根鎖檔只鎖得了一版 npm)。現在只有消費端契約那一版。
+//(generate-product-template-package-lock.mjs → run-verified-npm.mjs 的 npmVersion)都讀這一個值。167 的驗證收認證清單內每一版的
+// 產生器字串(v0.1.0-beta.167:scripts/product-template-scaffold-lock.mjs),所以 168 換成 `npm@11.21.3 …` 時 167 的程式收得下
+//(167 本身仍是 11.19.0:166 的驗證逐字比 `npm@11.19.0 …`)。
+// 跟 wiring 那一欄相等、而且等於治理版 npm,由 scripts/tests/test-setup-governance.mjs「canonical execution runtime is the single machine SSOT」守。
+export const NPM_RUNTIME_CONSUMER_CONTRACT_NPM_VERSION = NPM_RUNTIME_CURRENT_NPM_VERSION
+// DS 根鎖檔以外要實際跑的認證 npm:tarball SHA-512 寫死在這裡(根鎖檔只鎖得了一版 npm)。0.1.0-beta.167 用它替宣告 11.19.0 的範本產鎖檔;
+// 168 起消費端契約 = 根鎖檔那一版,正式路徑不再走這裡,這一列跟 11.19.0 的歷史認證一起留、一起拿掉(BL-582 第 (3) 點)。
 // 值 = 0.1.0-beta.166 以前根 package-lock.json node_modules/npm 的 integrity;2026-12-16 讀回 registry.npmjs.org/npm/11.19.0 dist.integrity 同值。
 const NPM_RUNTIME_OFF_LOCK_ARTIFACT_INTEGRITY = Object.freeze({
   '11.19.0': 'sha512-SDd/hHg3KqHE5Ht2NHWxNYNtqCQ2pXAPLl6OtQhPyED5PHsRfrOtO199MZTIG2cQoQ1ZRI9t28shrD+2cr3AAw==',

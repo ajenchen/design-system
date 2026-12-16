@@ -49,6 +49,12 @@
 // 「哪一個」= 提醒記下的名字(DataTable = 根元素的 aria-label → aria-labelledby 指到的字 → id;讀不到名字的寫 `-`)。
 // 殘差:只看得到這支開得到的畫面(每個 app 的入口頁;要互動才出現的狀態看不到)。
 //
+// **宣告受限的環境不硬擋**(BL-576;2026-12-16 user:「沒有 github 的環境你會如何調整？應該不會硬擋天生有環境限制的消費者？」):
+// 找不到 setup 裝好的 Chromium,而且這個 repo 提交的 governance/npm-registry.json 宣告了 closedNetwork、沒宣告 playwrightBrowserMirror
+// (= 宣告了「這個環境拿不到瀏覽器」)→ 不開瀏覽器,印一行「沒量到:<哪一項>,原因 <宣告>」,改量不需瀏覽器的四條 axe 同名規則
+// (建出來的 dist/index.html:html-has-lang / html-lang-valid / document-title / meta-viewport;判定照同一份欠債清單),結束碼看這四條。
+// 沒宣告受限卻找不到瀏覽器 → 照常去量、量不到就 INSTRUMENT-FAIL 紅(不靠「裝不起來」推斷受限,M37)。判定:browserMeasurementPlan。
+//
 // 既有登記的說明寫錯(或含 repo 擁有者禁用的字)→ `npm run audit:a11y -- --amend <登記 id> --reason <新說明>`(BL-434,
 // 與 governance:debt --amend 同參數、同行為):只換那一筆的 reason,其他不動、重算 entriesSha256;不用 build、不開瀏覽器;
 // 登記不存在、新說明為空或超過上限 → 紅並指名,不寫檔。不另記修改紀錄欄位(舊說明不寫回檔案;改了什麼看 PR diff)。
@@ -63,7 +69,8 @@ import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resolveA11yStaticFile, startA11yStaticServer } from './lib/a11y-static-server.mjs'
 import { INSTRUMENT_FAIL_MARKER, SANDBOX_ARGS, StoryRenderInstrumentError, openStory } from './lib/launch-browser.mjs'
-import { launchProvisionedChromium } from './lib/playwright-runtime.mjs'
+import { launchProvisionedChromium, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from './lib/playwright-runtime.mjs'
+import { readNpmRegistryPolicy } from './lib/npm-registry-mirror.mjs'
 
 const require = createRequire(import.meta.url)
 const axeBundle = require.resolve('axe-core/axe.min.js')
@@ -162,6 +169,63 @@ export function discoverBuiltApps(appsDir = APPS_DIR) {
     apps.push(app)
   }
   return { apps, skipped }
+}
+
+/**
+ * 瀏覽器量不量(BL-576):`{ mode: 'measure' }` = 照常開瀏覽器量;`{ mode: 'declared-unmeasured', reason }` = 宣告受限、這台沒有瀏覽器 →
+ * 列「沒量到」、只量靜態規則。只有「找不到瀏覽器」**而且**「提交的設定宣告 closedNetwork、沒宣告 playwrightBrowserMirror」兩件同時成立才走後者;
+ * 宣告了內部鏡像(該裝得到)、或沒宣告受限 → 照常量,量不到就紅。
+ */
+export function browserMeasurementPlan({ policy, browserFound }) {
+  if (browserFound) return { mode: 'measure' }
+  if (policy?.closedNetwork && !policy.playwrightBrowserMirror) {
+    return {
+      mode: 'declared-unmeasured',
+      reason: `${policy.configPath ?? 'governance/npm-registry.json'} 宣告 closedNetwork、沒宣告 playwrightBrowserMirror(這個環境拿不到 Playwright 瀏覽器)`,
+    }
+  }
+  return { mode: 'measure' }
+}
+
+/** 這台找得到 setup 裝好、與鎖定版相符的 Chromium 嗎(與 launchProvisionedChromium 同一套找法)。 */
+export function provisionedBrowserFound({ root = playwrightInstallRoot(), environment = process.env } = {}) {
+  return Boolean(resolveLaunchPlaywrightRuntime({ root, environment }).runtime)
+}
+
+/** 宣告受限時補量的規則(axe-core 同名規則;只看建出來的 dist/index.html,不需瀏覽器)。 */
+export const STATIC_A11Y_RULES = Object.freeze(['html-has-lang', 'html-lang-valid', 'document-title', 'meta-viewport'])
+export const DECLARED_UNMEASURED_MARKER = '沒量到:'
+
+function htmlAttribute(tag, name) {
+  const match = tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'))
+  return match ? (match[1] ?? match[2] ?? match[3] ?? '') : null
+}
+
+/**
+ * dist/index.html 的靜態 a11y 規則(回 axe violations 同形狀,給同一份欠債清單判)。判法照 axe-core 同名規則:
+ * html-has-lang = <html> 有非空 lang;html-lang-valid = lang 是語言代碼形狀;document-title = <title> 有字;
+ * meta-viewport = viewport 不得 user-scalable=no / 0,maximum-scale 不得小於 2。
+ */
+export function staticA11yViolations(html) {
+  const text = String(html ?? '')
+  const violations = []
+  const add = (id, description, target, snippet) => violations.push({ id, description, nodes: [{ html: snippet || target, target: [target] }] })
+  const htmlTag = text.match(/<html\b[^>]*>/i)?.[0] ?? null
+  const lang = htmlTag ? htmlAttribute(htmlTag, 'lang') : null
+  if (!lang || !lang.trim()) add('html-has-lang', '<html> element must have a lang attribute', 'html', htmlTag)
+  else if (!/^[a-z]{2,3}(?:-[a-z0-9]{1,8})*$/i.test(lang.trim())) add('html-lang-valid', '<html> element must have a valid value for the lang attribute', 'html', htmlTag)
+  const title = text.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)
+  if (!title || !title[1].replace(/<[^>]*>/g, '').trim()) add('document-title', 'Documents must have <title> element to aid in navigation', 'html', title?.[0])
+  for (const meta of text.match(/<meta\b[^>]*>/gi) ?? []) {
+    if ((htmlAttribute(meta, 'name') ?? '').toLowerCase() !== 'viewport') continue
+    const settings = Object.fromEntries((htmlAttribute(meta, 'content') ?? '').toLowerCase().split(/[,;]/)
+      .map((pair) => pair.split('=').map((part) => part.trim())).filter(([key]) => key))
+    const maximum = settings['maximum-scale'] === undefined ? null : Number(settings['maximum-scale'])
+    if (['no', '0'].includes(settings['user-scalable']) || (maximum !== null && Number.isFinite(maximum) && maximum < 2)) {
+      add('meta-viewport', 'Zooming and scaling must not be disabled', 'meta[name="viewport"]', meta)
+    }
+  }
+  return violations
 }
 
 export async function startStaticServer({ distPath } = {}) {
@@ -692,6 +756,9 @@ export async function runConsumerA11yAudit({
   // 開發模式建置(收 DS 開發提醒;見 buildDevModeApp)
   buildDevApp = buildDevModeApp,
   now = () => new Date(),
+  // 宣告受限時不硬擋(見檔頭;browserMeasurementPlan)。測試注入用;預設 = 這個 repo 提交的 governance/npm-registry.json 與 setup 裝的 Chromium
+  readRegistryPolicy = readNpmRegistryPolicy,
+  browserFound = provisionedBrowserFound,
 } = {}) {
   let apps
   let skipped
@@ -744,6 +811,39 @@ export async function runConsumerA11yAudit({
   }
 
   logger.log(`Apps to audit: ${apps.join(', ')}`)
+
+  let plan
+  try {
+    plan = browserMeasurementPlan({ policy: readRegistryPolicy(dirname(appsDir)), browserFound: browserFound() })
+  } catch (error) {
+    logger.error(`❌ invalid governance/npm-registry.json:${error.message}`)
+    return 1
+  }
+  if (plan.mode === 'declared-unmeasured') {
+    if (debt.mode === 'record' || debt.mode === 'prune') {
+      logger.error(`❌ --${debt.mode} refused:瀏覽器量測這次沒量到(${plan.reason}),${A11Y_DEBT_BASELINE_PATH} was not written`)
+      return 1
+    }
+    logger.log(`⚠️  ${DECLARED_UNMEASURED_MARKER}audit:a11y 的瀏覽器量測(axe WCAG 2 A + AA 全部規則與 DS 開發提醒),原因 ${plan.reason}。`
+      + `這次只量不需瀏覽器的 ${STATIC_A11Y_RULES.join(' / ')}(建出來的 dist/index.html);要量全部:宣告 playwrightBrowserMirror 後重跑 npm run setup:all`)
+    const staticByApp = {}
+    for (const app of apps) {
+      const indexPath = resolveA11yStaticFile(join(appsDir, app, 'dist'), '/index.html')
+      staticByApp[app] = validateAxeViolations(staticA11yViolations(readFileSync(indexPath, 'utf8')))
+      logger.log(`  ${app}:${staticByApp[app].length ? staticByApp[app].map((violation) => violation.id).join(', ') : `0 violations(${STATIC_A11Y_RULES.length} static rules)`}`)
+    }
+    const fingerprints = createConsumerA11yFingerprints(staticByApp)
+    const regressions = [...fingerprints.entries()]
+      .filter(([key, count]) => count > (baseline.entries.get(key)?.nodes || 0))
+      .map(([key, count]) => ({ key, recorded: baseline.entries.get(key)?.nodes || 0, now: count }))
+    if (regressions.length > 0) {
+      logger.error(`❌ static a11y rules found issues not covered by ${A11Y_DEBT_BASELINE_PATH}:`)
+      for (const { key, recorded, now: count } of regressions) logger.error(`   - ${key.replace('|', ' › ')}:${count} node(s)${recorded ? `, ${recorded} recorded` : ', not recorded'}`)
+      return 1
+    }
+    logger.log(`✅ ${STATIC_A11Y_RULES.length} static a11y rules pass in ${apps.length} web app(s); the browser measurement was not run (see the ${DECLARED_UNMEASURED_MARKER} line above) — not a WCAG pass`)
+    return 0
+  }
 
   for (const app of apps) {
     logger.log(`\n=== Auditing ${app} ===`)

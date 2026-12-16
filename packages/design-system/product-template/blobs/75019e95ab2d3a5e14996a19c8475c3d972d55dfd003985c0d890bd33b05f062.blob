@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Node 22.13.0+ (`engines.node`; CI, the dev container, and hosted setup use the exact version in the managed `scripts/.node-version`, so install that one to match them; Netlify is pinned in its UI, see README "Local, cloud, and container setup"), npm 10+ as the launcher, Git, Bash, `jq`, and Python 3. Governance npm operations use exact lock-verified npm 11.19.0.
+- Node 22.13.0+ (`engines.node`; CI, the dev container, and hosted setup use the exact version in the managed `scripts/.node-version`, so install that one to match them; Netlify is pinned in its UI, see README "Local, cloud, and container setup"), npm 10+ as the launcher, Git, Bash, `jq`, and Python 3. Governance npm operations use exact lock-verified npm 11.21.3.
 - Claude Code, Codex, or another agent that can read `AGENTS.md`
 
 The exact governance checker intentionally fails closed when Bash, `jq`, or Python 3 is unavailable,
@@ -34,9 +34,48 @@ its system libraries, which needs root or passwordless sudo) and reading its exa
 `npm run audit:a11y` launches that copy first, not an image's default browser of another revision.
 The browser comes from the Playwright CDN, not from the npm registry or a configured npm mirror. When
 `governance/npm-registry.json` declares `"closedNetwork": true`, a failed browser download prints one
-`GOV-PLAYWRIGHT-NOTICE` line instead of failing setup (that machine cannot run `audit:a11y`; the
-`Verify consumer` check still measures it in CI); without the declaration the download failure still
-fails setup. Details: `docs/05-troubleshooting.md`, section "Playwright 瀏覽器".
+`GOV-PLAYWRIGHT-NOTICE` line instead of failing setup (the browser part of `audit:a11y` is not measured on that machine; with GitHub the
+`Verify consumer` check still measures it in CI, without GitHub see "Without GitHub" below); without the
+declaration the download failure still fails setup. Details: `docs/05-troubleshooting.md`, section "Playwright 瀏覽器".
+
+### Without GitHub
+
+For a product that is installed from npm and does not live on GitHub (self-managed GitLab, a company git
+server, or no remote yet), including a network that reaches only an `http://` npm mirror:
+
+- **The checks.** `npm run verify:consumer` runs the same checks as the `Verify consumer` CI job on GitHub:
+  `governance:check`, `typecheck`, `lint:imports`, `build`, `audit:a11y`, stopping at the first failure. The
+  list lives only in that `package.json` script; `audit.yml`, `.gitlab-ci.yml`, and the pre-push hook below
+  only call it, so a check added there is run everywhere. Running it anywhere gives the same verdict.
+- **GitLab CI.** `.gitlab-ci.yml` runs `npm run setup:all` (it installs through `governance/npm-registry.json`)
+  and then `npm run verify:consumer`. Before the first pipeline: (1) the job image must contain `bash`, `git`,
+  `jq` and `python3` — the official `node` image has no `jq`, and `setup:all` then stops with
+  `missing required setup executables: jq` before any check runs; build an image from the official one with
+  those tools added (`FROM node:<version>` + `RUN apt-get update && apt-get install -y --no-install-recommends jq python3`),
+  push it to your registry under a tag ending in `node:<version>`, and change the `image:` prefix in
+  `.gitlab-ci.yml` (behind a closed network the image must come from your internal registry with the tools already
+  in it, because apt cannot reach the internet there); (2) set the CI/CD variable `NODE_VERSION` to the version in
+  `scripts/.node-version`; (3) add the mirror token variable that `governance/npm-registry.json` names as a
+  masked variable. Protect the default branch so that a merge request needs this pipeline to pass. The file is
+  created with the repository and upgrades do not change it; repositories created before 0.1.0-beta.168 can
+  copy it from the template.
+- **Before every push.** `npm run setup:all` writes a `pre-push` hook into this clone's git hooks folder
+  (`git rev-parse --git-path hooks/pre-push`; an existing hook that setup did not write is left alone). Pushing
+  to a remote that is not GitHub runs `npm run verify:consumer` on the checked-out commit and blocks the push
+  when it fails; it also blocks when the pushed commit is not `HEAD` or the working tree has changes, because
+  the checks would then measure something else. Pushes to GitHub skip it (the protected-main `Verify consumer`
+  check blocks there). `git push --no-verify` skips it once; `npm run governance:check` then lists the pushed
+  commit as `GOV-PRE-PUSH-001` (a warning, it does not fail) until that commit passes once.
+- **Accessibility in a closed network.** The Playwright browser does not come from the npm mirror. With
+  `"closedNetwork": true` and no `"playwrightBrowserMirror"` in `governance/npm-registry.json` (README "Company
+  npm registry mirror"), the browser measurement runs nowhere: `governance:check` lists `GOV-A11Y-COVERAGE-001`,
+  and `audit:a11y` prints one `沒量到:` line naming the declaration, checks the four rules that need no browser
+  (`html-has-lang`, `html-lang-valid`, `document-title`, `meta-viewport` on each built `dist/index.html`) and
+  does not fail the chain for the missing browser. Every other check still fails on errors. Without that
+  declaration a missing browser fails `audit:a11y` (`INSTRUMENT-FAIL`): an unmeasured run is never read as a pass.
+- **Upgrades.** There is no automatic upgrade merge request outside GitHub (`sync-design-system.yml` runs only
+  there). Run `npm run sync-all -- --apply --to X.Y.Z` on a branch and open the merge request yourself; from
+  0.1.0-beta.164 an upgrade needs only the npm registry (docs/04-ds-upgrade.md, "Networks that reach only npm").
 
 A successful command prints `scope=local-bootstrap`, `providerCertification=not-checked`,
 `externalActivationRequired=false`, and `recordedContentDebt=<N>`. Treat these as an explicit boundary: the checkout bootstrap is

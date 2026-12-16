@@ -22,6 +22,14 @@
  *   紅 / 綠: `--decision-table` 的 runBrowserLaunchDecisionTable —— 假的 Playwright(照真的那套讀自己行程的 PLAYWRIGHT_BROWSERS_PATH 找執行檔)
  *         + 假瀏覽器樹,經 runConsumerA11yAudit 兩面:有 setup 那份 → 啟動拿到它的 executablePath;沒有 → INSTRUMENT-FAIL 摘要指名 revision 與安裝法。
  *         真瀏覽器的「改前整批 INSTRUMENT-FAIL、改後照跑」在 BL-021 交付時以假的 PLAYWRIGHT_BROWSERS_PATH 實跑完整 meta-test 兩面(回報附結果)。
+ *
+ *   宣告受限的環境不硬擋(BL-576,0.1.0-beta.168;user 2026-12-16「應該不會硬擋天生有環境限制的消費者？」):
+ *   保證: 找不到瀏覽器 + 提交的 governance/npm-registry.json 宣告 closedNetwork、沒宣告 playwrightBrowserMirror → 不開瀏覽器、印「沒量到:…原因 <宣告>」、
+ *         量四條靜態規則(照同一份欠債清單),乾淨就結束碼 0;沒宣告受限(或宣告了內部鏡像)卻找不到瀏覽器 → 照常量、量不到 INSTRUMENT-FAIL 紅。
+ *   紅 / 綠: `--decision-table` 的 runDeclaredRestrictedDecisionTable —— 判定表 4 格 + 靜態規則 5 格 + 經 runConsumerA11yAudit 的四面
+ *         (宣告 + 沒瀏覽器 → 0 且有「沒量到」、不碰瀏覽器;同上但 index.html 沒 lang → 紅;沒宣告 + 沒瀏覽器 → 去量、量不到紅;宣告了鏡像 → 去量)。
+ *         「宣告 closedNetwork + typecheck 錯 → 紅」由 verify:consumer 的 && 串(typecheck 在 audit:a11y 之前)與安裝驗證 http-closed 格的
+ *         controlVerifyConsumerViolation(CI)實跑。
  */
 
 import assert from 'node:assert/strict'
@@ -34,8 +42,10 @@ import { PLAYWRIGHT_BROWSER_INSTALL_COMMAND, playwrightExecutableRelativePaths }
 import {
   A11Y_DEBT_BASELINE_PATH,
   DS_DEV_WARNING_CLAIMS_PATH,
+  DECLARED_UNMEASURED_MARKER,
   amendA11yDebtBaseline,
   auditUrlWithAxe,
+  browserMeasurementPlan,
   emptyA11yDebtBaseline,
   evaluateConsumerA11yDebt,
   evaluateDsDevWarnings,
@@ -46,6 +56,7 @@ import {
   proposeA11yDebtBaseline,
   runConsumerA11yAudit as runConsumerA11yAuditWithRegistry,
   startStaticServer,
+  staticA11yViolations,
 } from '../audit-consumer-a11y.mjs'
 
 // 假的代號登記表(形狀同 DS 出口 dist/lib/dev-warnings.js 匯出的 DS_DEV_WARNINGS / DS_DEV_WARNING_COLLECTOR_KEY):
@@ -904,6 +915,74 @@ async function runMetaTest() {
   console.log('✅ consumer a11y paired mutation: owned loopback server + build integrity + real axe violation fail closed + DS dev warning collected before page scripts (unclaimed red / claimed green / claim removed red) + blank app / missing bundle = INSTRUMENT-FAIL + non-web apps skipped by name / unbuilt web app stays red / skipped-only never passes')
 }
 
+async function runDeclaredRestrictedDecisionTable() {
+  const declared = { closedNetwork: true, playwrightBrowserMirror: null, configPath: 'governance/npm-registry.json' }
+  // 判定表:只有「找不到瀏覽器 + 宣告 closedNetwork + 沒宣告內部鏡像」才不量
+  assert.equal(browserMeasurementPlan({ policy: declared, browserFound: false }).mode, 'declared-unmeasured')
+  assert.match(browserMeasurementPlan({ policy: declared, browserFound: false }).reason, /governance\/npm-registry\.json 宣告 closedNetwork/)
+  assert.equal(browserMeasurementPlan({ policy: declared, browserFound: true }).mode, 'measure', '有瀏覽器就量')
+  assert.equal(browserMeasurementPlan({ policy: { ...declared, playwrightBrowserMirror: 'http://artifacts.corp.example/playwright' }, browserFound: false }).mode, 'measure', '宣告了內部鏡像 = 該裝得到:照量、量不到紅')
+  assert.equal(browserMeasurementPlan({ policy: { closedNetwork: false, playwrightBrowserMirror: null }, browserFound: false }).mode, 'measure', '沒宣告受限:不靠裝不起來推斷受限(M37)')
+  // 靜態規則(axe 同名)
+  const ids = (html) => staticA11yViolations(html).map((violation) => violation.id)
+  assert.deepEqual(ids(VALID_PAGE), [])
+  assert.deepEqual(ids(VALID_PAGE.replace('<html lang="en">', '<html>')), ['html-has-lang'])
+  assert.deepEqual(ids(VALID_PAGE.replace('<html lang="en">', '<html lang="en_US!">')), ['html-lang-valid'])
+  assert.deepEqual(ids(VALID_PAGE.replace('<title>Consumer accessibility fixture</title>', '<title> </title>')), ['document-title'])
+  assert.deepEqual(ids(VALID_PAGE.replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="viewport" content="width=device-width, maximum-scale=1, user-scalable=no">')), ['meta-viewport'])
+
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'consumer-a11y-declared-')))
+  try {
+    const appsDir = join(root, 'apps')
+    mkdirSync(join(appsDir, 'web', 'dist'), { recursive: true })
+    writeFileSync(join(appsDir, 'web', 'index.html'), SOURCE_ENTRY)
+    writeFileSync(join(appsDir, 'web', 'dist', 'index.html'), VALID_PAGE)
+    mkdirSync(join(root, 'governance'), { recursive: true })
+    const configPath = join(root, 'governance', 'npm-registry.json')
+    const run = async (extra) => {
+      const logger = captureLogger()
+      let measured = 0
+      const status = await runConsumerA11yAudit({
+        appsDir,
+        logger,
+        browserFound: () => false,
+        startServer: async () => ({ origin: 'http://127.0.0.1:9', stop: async () => {} }),
+        auditUrl: async () => { measured += 1; throw new Error("browserType.launch: Executable doesn't exist") },
+        ...extra,
+      })
+      return { status, measured, text: logger.text() }
+    }
+    // ① 宣告 closedNetwork(真的設定檔,經 readNpmRegistryPolicy)+ 沒瀏覽器 → 0、印沒量到、不碰瀏覽器
+    writeFileSync(configPath, JSON.stringify({ schemaVersion: 1, registry: 'http://10.0.0.5:8081/repository/npm/', closedNetwork: true }))
+    const declaredRun = await run({})
+    assert.equal(declaredRun.status, 0, declaredRun.text)
+    assert.equal(declaredRun.measured, 0, '宣告受限時不開瀏覽器')
+    assert.match(declaredRun.text, new RegExp(`${DECLARED_UNMEASURED_MARKER}audit:a11y 的瀏覽器量測.*原因 governance/npm-registry\\.json 宣告 closedNetwork`))
+    assert.match(declaredRun.text, /not a WCAG pass/)
+    // ② 同上,但建出來的頁沒有 lang → 靜態規則紅(量得到的照擋)
+    writeFileSync(join(appsDir, 'web', 'dist', 'index.html'), VALID_PAGE.replace('<html lang="en">', '<html>'))
+    const staticRed = await run({})
+    assert.equal(staticRed.status, 1, staticRed.text)
+    assert.match(staticRed.text, /web › html-has-lang/)
+    writeFileSync(join(appsDir, 'web', 'dist', 'index.html'), VALID_PAGE)
+    // ③ 宣告了內部瀏覽器鏡像 → 照常去量,量不到 = INSTRUMENT-FAIL 紅
+    writeFileSync(configPath, JSON.stringify({ schemaVersion: 1, registry: 'http://10.0.0.5:8081/repository/npm/', closedNetwork: true, playwrightBrowserMirror: 'http://10.0.0.5:8081/playwright/' }))
+    const mirrorRun = await run({})
+    assert.equal(mirrorRun.status, 1, mirrorRun.text)
+    assert.equal(mirrorRun.measured, 1)
+    assert.match(mirrorRun.text, /INSTRUMENT-FAIL/)
+    // ④ 沒宣告受限(沒有設定檔 = 官方 registry)+ 沒瀏覽器 → 去量、紅,沒有「沒量到」警示代替
+    rmSync(configPath)
+    const undeclared = await run({})
+    assert.equal(undeclared.status, 1, undeclared.text)
+    assert.equal(undeclared.measured, 1)
+    assert.doesNotMatch(undeclared.text, new RegExp(DECLARED_UNMEASURED_MARKER))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+  console.log('✅ declared restricted environment: closedNetwork without browser mirror → 沒量到 line + static rules, exit 0 / static violation red / mirror declared or undeclared → measure and fail closed')
+}
+
 // --decision-table:只跑欠債清單的判定表與對照組(不起瀏覽器,約 1 秒;CI verify-static 跑這一段)
 if (process.argv[2] === CHILD_FLAG) {
   process.exitCode = await runFixtureChild(process.argv[3], process.argv[4])
@@ -911,9 +990,11 @@ if (process.argv[2] === CHILD_FLAG) {
   await runDebtDecisionTable()
   await runDevWarningDecisionTable()
   await runBrowserLaunchDecisionTable()
+  await runDeclaredRestrictedDecisionTable()
 } else {
   await runDebtDecisionTable()
   await runDevWarningDecisionTable()
   await runBrowserLaunchDecisionTable()
+  await runDeclaredRestrictedDecisionTable()
   await runMetaTest()
 }

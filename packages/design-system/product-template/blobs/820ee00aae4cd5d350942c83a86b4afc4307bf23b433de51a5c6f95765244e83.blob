@@ -1323,7 +1323,7 @@ export async function setupProviderCliToolchain({
   const registryCredential = resolveNpmRegistryCredential(registryPolicy, { environment: baseEnvironment })
   if (registryPolicy.mirror) console.error(`ℹ️  provider CLI npm 下載來源:${describeNpmRegistryPolicy(registryPolicy)}`)
   const expectedNpm = resolveExactNpmRuntimeContract(authority.root, { registryPolicy })
-  // 呼叫端 lock 綁的 npm 必須是認證清單之一(BL-582:DS 現行 11.21.3、消費端契約本版仍是 11.19.0)。
+  // 呼叫端 lock 綁的 npm 必須是認證清單之一(BL-582:DS 與 168 起的消費端契約 11.21.3、還沒升上 168 的下游 11.19.0)。
   invariant(GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS.includes(expectedNpm.version), `caller lock must bind a certified npm(${GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS.join(' / ')})`)
   const isolated = createIsolatedGovernanceNpmEnvironment(baseEnvironment, { errorPrefix: ERROR_PREFIX, registryPolicy, registryCredential })
   const { base, platformBase, protocolBase, target } = targetPath(authority, platformId)
