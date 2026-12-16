@@ -426,3 +426,4 @@ Dialog 是 modal 浮層元件,關鍵決策維度是 `width`(寬度檔位 sm 400 
 - `sheet.spec.md`
 - `textarea.spec.md`
 - `toast.spec.md`
+- `width-container.spec.md`

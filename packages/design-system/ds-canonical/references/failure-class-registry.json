@@ -2986,6 +2986,124 @@
   "ref": "packages/design-system/ds-canonical/skills/visual-audit/SKILL.md#Baseline 更新鐵律",
   "sha": "21840be3b96c",
   "reason": "AI 仍要做:覆蓋截圖基準前 Read 新舊兩張圖、寫出觀察到的具體差異。scripts/tools/apply-approved-baselines.mjs 只保證寫進去的圖與核准清單的 sha256 相同(誰核准),量不到模型有沒有看圖、寫了什麼差異。這次加的「DS repo 專用」標記由 scripts/generators/build-fork-governance.mjs 的出貨面逐行檢查量,是共用的標記規則"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#定位",
+  "sha": "8cbb4bf69f23",
+  "reason": "AI 仍要做:定位、Layout Family 與出處(user 原話、決策頁、AI 推導標記)是說明與來源,不是可量的畫面規則;AI 改這個元件時照寫"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則",
+  "sha": "b8370d6efe6a",
+  "rest": true,
+  "reason": "引文以外是說明與代入:「沒有下限」是不做的事;「不包 = 現況」由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段「拿掉上限」那一格一併量(兩側 = loose、填滿);「上下不歸它管」照 layoutSpace.spec.md 規則 2 / 4 的 data-layout-body(那邊的閘守那邊);數字例是上方公式的代入"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#狀態疊加",
+  "sha": "0b238ea0d6d0",
+  "rest": true,
+  "reason": "表中其餘格是同一條公式在主區 / 面板兩種容器的展開,版心段對每個實例(含 WidthContainer 展示的主區與面板)量現況 / 壓窄 / 撐寬 / 拿掉上限四次已一併驗;表下密度 / 捲動 / 浮層那段是說明(密度由 md / lg 兩種密度量到,浮層不包本元件)"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#為什麼是一個容器",
+  "sha": "f4bceaa47ace",
+  "rest": true,
+  "reason": "落地判斷的理由與 M29 owner 表(候選 owner、規範句引文、結論),不是畫面規則"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#為什麼是獨立元件",
+  "sha": "f5b9cdfbe6b2",
+  "rest": true,
+  "reason": "AI 仍要做:M21 三題與命名三重 test 的作答紀錄與一手出處(AI 推導),不是畫面規則;新增同類容器或改名時 AI 照這段重答"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#何時用",
+  "sha": "d4029a3591fd",
+  "reason": "AI 仍要做:一塊內容該不該限寬是內容語意(表單、設定頁、長段說明),機器分不出;寫範例與產品頁的 AI 照這段選用"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#何時不用",
+  "sha": "690c1cf209cc",
+  "reason": "AI 仍要做:浮層 / 單一欄位 / 卡片 / 整頁表格不用的判斷是內容語意,機器分不出;浮層那列的外部出處已附在表內"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#近親元件分界",
+  "sha": "976ef3176958",
+  "reason": "對照說明(差異軸與何時用),AI 選元件時照讀;沒有可量的條件"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#API",
+  "sha": "78cfa04a6ca5",
+  "reason": "maxWidth 必填由型別擋(npm run build:lib 不過),不是程式宣告;其餘是 API 說明、命名出處(props-naming.md「尺寸參數」)與範例碼"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫",
+  "sha": "d6017844b8ed",
+  "rest": true,
+  "reason": "AI 仍要做:一則範例屬於要包的表單、還是「不動的六種」的哪一種,是內容判斷;機器只擋下限 —— scripts/gates/static/sizing-props-invariant.mjs R7 擋 FieldGroup / 外層寫 max-w-* 或固定 w-* 沒用 WidthContainer、例外沒寫理由或過期;story 沒設 fullscreen 時兩側會變 1rem + loose,由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段量到"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#世界級對照",
+  "sha": "b096f57945ce",
+  "reason": "外部對照與一手出處(M22 inline 引文),不是 DS 規則"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#禁止事項",
+  "sha": "ca252e06c8b4",
+  "rest": true,
+  "reason": "引文以外四條:FieldGroup 寫 max-w-* 與用在浮層是寫法判斷,AI 照做;用 style / className 改掉內距或置中、巢狀兩層在畫面上會讓 scripts/gates/browser/header-content-sides-invariant.mjs 版心段的兩側或置中判定紅(巢狀時內層的所在區塊是外層,兩側變 2 × loose),一併量"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#邊界案例",
+  "sha": "67c4e960b452",
+  "reason": "邊界行為說明(內容比 maxWidth 窄、捲軸、面板捲動區包層、空狀態、局部密度、0 或負數);捲軸與面板兩條的幾何由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段量(區塊寬扣捲軸、面板實例),其餘不做或照寫"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#常見誤解",
+  "sha": "ae5e352f9674",
+  "reason": "說明(maxWidth 是內容寬、置中外距不是內距、不包不限寬),與「版面規則」同一件事的反面寫法"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#為何無 ColorMatrix",
+  "sha": "eda6f170a6e3",
+  "reason": "設計規格頁為何沒有三種矩陣的理由(story 檔頭 @anatomy-rationale 同一份),不是畫面規則"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#A11y 預設",
+  "sha": "dd6315e8ae35",
+  "reason": "本元件無互動、不加 role / landmark;aria 屬性原樣傳下去由 TypeScript 型別(HTMLAttributes)保證,沒有另外的機械面"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#機械強制",
+  "sha": "33e63fe49179",
+  "rest": true,
+  "reason": "引文以外是閘的盤點與量法說明(與 scripts/gates/browser/header-content-sides-invariant.mjs 檔頭版心段、scripts/gates/static/sizing-props-invariant.mjs 檔頭 R7 同一份);型別那條由 npm run build:lib 擋"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#相關",
+  "sha": "bed44ea229a5",
+  "reason": "AI 仍要做:只列近親規格與決策頁的指標,沒有可量的畫面條件;改到相關規格時 AI 照這張清單回頭看"
+ },
+ {
+  "ref": "packages/design-system/src/components/AppShell/app-shell.spec.md#相關 spec",
+  "sha": "0f3bf551104e",
+  "reason": "AI 仍要做:只列近親規格的指標(含表單內容最大寬指向 width-container.spec.md),沒有可量的畫面條件;改到相關規格時 AI 照這張清單回頭看"
+ },
+ {
+  "ref": "packages/design-system/src/components/Field/field-group.spec.md#表單寬度不歸 FieldGroup",
+  "sha": "dca622fe269d",
+  "reason": "AI 仍要做:範例與產品頁不在 FieldGroup 上寫寬;機器分不出 FieldGroup 上的 max-w-* 是不是在限表單寬。規則與量測住 width-container.spec.md"
+ },
+ {
+  "ref": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding",
+  "sha": "9b682cc00acf",
+  "quote": "不在 FieldGroup 或外層 div 寫 `max-w-*`。",
+  "reason": "AI 仍要做:範例與產品頁限表單寬時照這句改用 WidthContainer;機器分不出一個 max-w-* 是不是在限表單寬(單一欄位窄框、示意框、模擬窄區塊也用 max-w-*)"
+ },
+ {
+  "ref": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#Notes",
+  "sha": "ce1a79bcc09b",
+  "reason": "Notes 是規則的理由與沿革(不抽 LayoutBody / FormLayout primitive、data-layout-body 與 WidthContainer 為何不算那種 primitive),不是可量的畫面規則"
  }
  ],
  "frozenListDue": {

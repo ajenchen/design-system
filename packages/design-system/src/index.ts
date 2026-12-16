@@ -698,6 +698,12 @@ export type {
   TreeReorderAnnouncements,
   TreeViewProps,
 } from './components/TreeView/index'
+export {
+  WidthContainer,
+} from './components/WidthContainer/index'
+export type {
+  WidthContainerProps,
+} from './components/WidthContainer/index'
 
 // ─── Patterns(named re-exports;/Meta$/ 收窄出 front-door)────────────────
 export {
