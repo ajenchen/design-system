@@ -7815,13 +7815,14 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "f7f55380a",
+      "verifiedAt": "d944c7adb",
       "valueGate": "recordOnly",
       "title": "規格出處 / 對照債:元件規格還有 47 條「user 拍板 / 要求 / 採納」同行沒有原話(M36(a));command.spec.md 兩條硬規則拿掉無來源的世界級宣稱後沒有外部對照(M8)",
       "rootCause": "spec-provenance-and-benchmark-debt-after-prune",
       "suggestion": "逐條在 user 原始紀錄找原話:找得到補逐字、找不到改標「AI 推導」(同 0.1.0-beta.160 規格側收尾的做法);command 兩條要不要補 ≥3 家一手對照,等它被拿來當依據或改動時再做(M8)",
       "evidence": [
-        "0.1.0-beta.160 規格側收尾:照 M36 hook 同一套判定重掃 104 份規格,清單外剩 47 條(例:overlay-surface:193、agent-panel-fab:33 / 35 / 98 / 106、data-table 多處);command.spec.md「結構與分層」段改寫成 DS 內部理由"
+        "0.1.0-beta.160 規格側收尾:照 M36 hook 同一套判定重掃 104 份規格,清單外剩 47 條(例:overlay-surface:193、agent-panel-fab:33 / 35 / 98 / 106、data-table 多處);command.spec.md「結構與分層」段改寫成 DS 內部理由",
+        "2026-12-16 0.1.0-beta.167 目標覆蓋核對(Fable 5.2,goal-coverage.json review;合回 a2fa765c)交協調者:本項是 G-33(G16 不自己推導)唯一接手項,但價值閘是只記、沒排版;G-33 前半(沒需求就加的功能或範例量不到)沒有待辦接,已記在目標缺口表 G-33。"
       ]
     },
     {
@@ -20470,7 +20471,8 @@
       "evidence": [
         "2026-12-14 0.1.0-beta.164 目標覆蓋核對(包名 goal-review,claude-fable-5-2,commit 749f4083)列給協調者:(1) 是「要協調者開的項」—— BL-511、BL-515、BL-516 都是 user 提問或糾正之後才有的項,三項都沒有標記,讀數兩版都印 0 項;(2)(3) 是它的兩條非必修觀察。",
         "價值閘判定(rules/work-process.md「每一包」第 6 點):三條都不是 user 看得到的錯、不會讓 CI 紅、user 沒有要求 —— 「user 追問才查出」那一行只印不擋(scripts/lib/defense-health.mjs userFollowupCount);這一版只做讀數更正(BL-511、BL-515、BL-516 已補標記),其餘記在這裡,不修。",
-        "2026-12-15 quotes 包:目標缺口表新增 G-34「下游的 AI 用元件時照不照原則(G17)沒有讀數」指到本項(另 G-33 → BL-269、G-35 → BL-525),缺口數 24 → 27;點名 defense-health/list-growth/gaps/27(防線健康的凍結名單變長鍵)。"
+        "2026-12-15 quotes 包:目標缺口表新增 G-34「下游的 AI 用元件時照不照原則(G17)沒有讀數」指到本項(另 G-33 → BL-269、G-35 → BL-525),缺口數 24 → 27;點名 defense-health/list-growth/gaps/27(防線健康的凍結名單變長鍵)。",
+        "2026-12-16 0.1.0-beta.167 目標覆蓋核對(Fable 5.2,goal-coverage.json review;合回 a2fa765c)交協調者:G-34 的接手項已改為 BL-576,上面 2026-12-15 quotes 包那條「G-34 指到本項」不再成立。"
       ],
       "verifiedAt": "d944c7adb"
     },
@@ -20996,7 +20998,7 @@
         "block": "quality",
         "component": "quality-classes"
       },
-      "title": "0.1.0-beta.165 治理正本唯讀審查(/canonical-reviewer A / B / C 三份)與 upcompat 規格核對的非必修發現:沒有四種必修,排進 0.1.0-beta.166(檢查的檢查整包;表格版改為 167)",
+      "title": "0.1.0-beta.165 治理正本唯讀審查(/canonical-reviewer A / B / C 三份)與 upcompat 規格核對的非必修發現:沒有四種必修",
       "suggestion": "照下列 evidence 逐條修,每條附兩面(改前紅 / 改後綠)或照實改說明;源自 user 原話的規則(例 performance-audit/SKILL.md:25 引的那句)先比原題(propose-options SKILL「引原話或規格行當依據前,先比原題與所在段落」),原話不動、只改轉述。",
       "evidence": [
         "2026-12-15 來源:notes/b163/canonical-review-165.md(/canonical-reviewer,同一 provider、不構成 independent review);B 份唯一必修 #1(withdrawn 版本的說明內容不實)已在 165 修正,以下是非必修。價值閘 ②:多條是治理正本內容不實或 M37 代理(條件一變防線就靜默失效 = 弄壞既有防線);排 0.1.0-beta.166(檢查的檢查整包;表格版改為 167)。",
@@ -21024,7 +21026,8 @@
         "2026-12-15 0.1.0-beta.167 全盤稽核後(S1 / §3,7d47c2f9):出貨的 performance-audit 技能 —— 「結構照標竿、效能盡量做」把 DS 表格的原題與錨例(「A 自組 / B 照 AG Grid 37」、BL-011 decisions、BL-507、data-table-scroll-performance.spec.md:336、3.7–6.0 倍)拆成「原題與錨例(DS repo 專用)」子項,並寫使用端的「既有規格」與「不改壞」閘(範本的 governance:check / typecheck / lint:imports / build / audit:a11y 加改前改後量測);bundle-size gate 標 DS repo 專用,改寫成不被投影誤換的寫法(原本 npm run check:bundle-size 被投影成 npm run build、後半句變成亂碼),使用端改前改後各跑 npm run build 比 chunk。主句(看得見的 UI/UX 一樣就照標竿、有差別而規格沒管到就交 user)仍是 AI 推導(依據 c),沒有一手來源;留在本項等 user 或一手來源確認。",
         "2026-12-15 A#3 做完(包 hooks):stop_self_audit.sh 推播閘 —— 延遲載入清單「沒提到」PushNotification ≠ 沒有(M37);主 session 只在清單明確移除(removedNames)或呼叫回「No such tool available」時不要求,子代理紀錄(agent_id / 全 sidechain)照舊要「present」。tests/test_stop_self_audit_push_gate.sh 新格 j / k / l / l-noenv:改前(HEAD 的 hook)3 格紅,改後 20/20。governance/memory/feedback_push_always_call.md 同步判法。",
         "2026-12-15 A#4 做完(包 hooks):check_file_size_budget.sh 檔頭寫明表格單格量具只在 CAN_BLOCK=1 量、CAN_BLOCK=0 那條路不會因單格量具壞掉而擋(只改檔頭說明,判定不變)。",
-        "2026-12-15 A#5 做完(包 hooks):check_main_branch_workbench.sh 檔頭寫明「寫回已提交內容」比的是本機 HEAD(不是遠端受保護 main)、經符號連結寫入比連結指到的實體;tests/test_check_main_branch_workbench.sh Test 21 / 22 + 突變對照(比對改用原路徑 → 21、22 都紅;正本 22/22)。"
+        "2026-12-15 A#5 做完(包 hooks):check_main_branch_workbench.sh 檔頭寫明「寫回已提交內容」比的是本機 HEAD(不是遠端受保護 main)、經符號連結寫入比連結指到的實體;tests/test_check_main_branch_workbench.sh Test 21 / 22 + 突變對照(比對改用原路徑 → 21、22 都紅;正本 22/22)。",
+        "2026-12-16 0.1.0-beta.167 目標覆蓋核對(Fable 5.2,goal-coverage.json review;合回 a2fa765c)交協調者:標題原本殘留「排進 0.1.0-beta.166(檢查的檢查整包;表格版改為 167)」,排程欄空白;預定版本只看排程欄(0.1.0-beta.167 起預定版本改讀排程欄),標題拿掉舊版號。"
       ],
       "verifiedAt": "d944c7adb"
     },
@@ -21989,7 +21992,8 @@
       "status": "in-progress",
       "valueGate": "③",
       "goalLink": {
-        "none": "相容政策規則 4(BL-525)之後的舊版文件與相容程式清理;目標缺口表沒有對應組成"
+        "block": "worth-it",
+        "component": "worth-newonly"
       },
       "title": "只剩兩段(落地錨點搬家後才能拿):docs/04-ds-upgrade.md「First upgrade from 0.1.0-beta.163 or earlier」(連同改寫「No machine that reaches GitHub at all」)與「A plain http:// mirror and releases before 0.1.0-beta.163」,以及指向它們的 README.md 兩句、ds-canonical/templates/consumer-governance.md 一句、scripts/lib/npm-registry-mirror.mjs 檔頭一句;其餘為更舊版本寫的路徑與 refresh-fork-launchers.mjs 舊 manifest 讀取已在 0.1.0-beta.167 拿掉",
       "rootCause": "這些段落與程式在規則 4 之前為舊版本建的 repo 寫;規則 4 說不維護更舊的,但留著的段落每版仍要跟著改(0.1.0-beta.166 就改了一句)",
@@ -22000,7 +22004,8 @@
         "前提讀回:node tools/gh.mjs GET /repos/ajenchen/workspace/contents/package.json → @qijenchen/design-system 0.1.0-beta.166、@qijenchen/storybook-config 0.1.0-beta.166(≥ 0.1.0-beta.165)",
         "0.1.0-beta.167 install 包 ab86e0f8:拿掉為 0.1.0-beta.165 以前的版本建的 repo 寫的路徑 —— docs/04-ds-upgrade.md「First use」(≤151)、工作區版本 ≤150 的一次性修補(改成兩條規則共用的修法)、「Existing consumers at 0.1.0-beta.149 or older」、「Leaving 0.1.0-beta.151 or 0.1.0-beta.152…」、雲端那一段的 150 → 151 三次實測與 NODE_USE_ENV_PROXY(保留現行版本仍成立的「要先把 repo 加進 session」與 2026-11-27 的 401 讀數);README.md / docs/03-co-edit-workflow.md / ds-canonical/templates/consumer-governance.md 指向這幾段的句子、consumer-governance.md「Upgrading from 0.1.0-beta.155 or older」;scripts/refresh-fork-launchers.mjs 兩段舊 manifest 相容讀取(else if (manifest?.codex) 與 if (!manifest.providerSurfaces))",
         "舊 manifest 讀取是死碼的依據:validateInstalledForkCorpus 以 exactKeys 要求 manifest 有 providerSurfaces 鍵(scripts/refresh-fork-launchers.mjs:1169-1175),並無條件 Object.entries(manifest.providerSurfaces)(:1476),refreshLaunchers 只收驗過的 corpus;兩段的 label 字串在 repo 其他地方 0 個讀者(rg --no-ignore)",
-        "同族留著不拿(判定):Withdrawn releases 的 163 / 164 兩段(scripts/lib/consumer-control-plane-policy.mjs WITHDRAWN_RELEASES、release-orchestrator withdrawnInstalledRelease 與 scripts/tests/test-skipped-release-upgrade.mjs 讀它,是程式 + 文件一組,規格沒點名);「since 0.1.0-beta.152」「from 0.1.0-beta.160 on」這類事實限定語(不是給舊版的路徑);registry-install-runner.mjs:109-111 升級回合改跑 base 自己的 sync-all(協調者 2026-12-14 第 4 點記為後續,行為改動);「Existing consumers before protected-base reconstruction v2」(legacy-bootstrap-v2,有 consumerctl 程式讀者,沒有版號)"
+        "同族留著不拿(判定):Withdrawn releases 的 163 / 164 兩段(scripts/lib/consumer-control-plane-policy.mjs WITHDRAWN_RELEASES、release-orchestrator withdrawnInstalledRelease 與 scripts/tests/test-skipped-release-upgrade.mjs 讀它,是程式 + 文件一組,規格沒點名);「since 0.1.0-beta.152」「from 0.1.0-beta.160 on」這類事實限定語(不是給舊版的路徑);registry-install-runner.mjs:109-111 升級回合改跑 base 自己的 sync-all(協調者 2026-12-14 第 4 點記為後續,行為改動);「Existing consumers before protected-base reconstruction v2」(legacy-bootstrap-v2,有 consumerctl 程式讀者,沒有版號)",
+        "2026-12-16 0.1.0-beta.167 目標覆蓋核對(Fable 5.2,goal-coverage.json review;合回 a2fa765c)交協調者:G-35 已刪,只保證新版改由 worth-newonly 組成的兩條手段承接;本項剩下的兩段舊版文件清理屬這個組成,goalLink 由 none 改指 worth-newonly。"
       ],
       "orderReason": "排 0.1.0-beta.167:剩的兩段等協調者套用本草稿 BL-511 / BL-516 的落地錨點搬家後，同一版拿掉",
       "verifiedAt": "d944c7adb"
@@ -22703,7 +22708,7 @@
       "rootCause": "consumer-checks-enforced-only-by-github-ci",
       "goalLink": {
         "block": "quality",
-        "component": "quality-regress"
+        "component": "quality-downstream-ai"
       },
       "order": 94,
       "orderReason": "排 0.1.0-beta.168(user 2026-12-15 原話範圍:「除了「表格與元件功能、沒接 GitHub 的使用端相關」之外的項目，我覺得可以收在167就收」)",
@@ -22814,7 +22819,8 @@
         "2026-12-15 workspace(TT)補充條件:只改 qijenchen-ds-init 建新 repo 那一刻(還原鎖 → npm ci);升級流程(sync-all)不得拿範本的鎖蓋既有 repo 的 package-lock.json(產品自己加了相依,鎖本來就跟範本不同,蓋掉會壞);既有 repo 與已發布舊版不受影響。@qijenchen/app-examples 的 init 先跑 DS cli-init 再用產品自己的 package.json / package-lock.json 蓋上(其 init.mjs 的 MANAGED_OVERLAY_ALLOWED),附鎖也相容。",
         "2026-12-15 查證：範本 package.json 沒有 git hook(沒有 husky / simple-git-hooks);.claude 的 hook 只在寫檔與回合結束時跑，不跑這 5 項;Verify consumer 只在 GitHub 上跑(.github/workflows/audit.yml:26-56)。audit:a11y 找不到瀏覽器時判 INSTRUMENT-FAIL 紅(scripts/audit-consumer-a11y.mjs:20);setup:all 宣告 closedNetwork 時瀏覽器裝不到只印 GOV-PLAYWRIGHT-NOTICE(template/ds-product-template/docs/05-troubleshooting.md「Playwright 瀏覽器」)。",
         "排 168:user 範圍原話「除了「表格與元件功能、沒接 GitHub 的使用端相關」之外的項目，我覺得可以收在167就收」。167 只修工作規則在沒 GitHub 時不壞(placement 包)。",
-        "2026-12-16 0.1.0-beta.167 合回點:協調者 167 session 另開的同一件事(建議:沒接 GitHub 的使用端在本機合併前加一道會擋的檢查,跑範本那 5 項;量不到的項目以「沒量到」紅燈)併進本項:沒接 GitHub 的使用端，在本機合併前加一道會擋的檢查，跑範本那 5 項(governance:check / typecheck / lint:imports / build / audit:a11y)。量不到的項目(例如只連得到 npm、沒有瀏覽器時的 audit:a11y)以「沒量到」紅燈，不當成通過。"
+        "2026-12-16 0.1.0-beta.167 合回點:協調者 167 session 另開的同一件事(建議:沒接 GitHub 的使用端在本機合併前加一道會擋的檢查,跑範本那 5 項;量不到的項目以「沒量到」紅燈)併進本項:沒接 GitHub 的使用端，在本機合併前加一道會擋的檢查，跑範本那 5 項(governance:check / typecheck / lint:imports / build / audit:a11y)。量不到的項目(例如只連得到 npm、沒有瀏覽器時的 audit:a11y)以「沒量到」紅燈，不當成通過。",
+        "2026-12-16 0.1.0-beta.167 目標覆蓋核對(Fable 5.2,goal-coverage.json review;合回 a2fa765c)交協調者:本項現為 G-34(下游的 AI 照不照原則沒有讀數)的接手項,goalLink 由 quality-regress 改指 quality-downstream-ai;G-30 不再掛本項。"
       ],
       "verifiedAt": "d944c7adb"
     },
