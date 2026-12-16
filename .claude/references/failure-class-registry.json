@@ -3004,7 +3004,7 @@
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫",
-  "sha": "1661e1beff6a",
+  "sha": "d6017844b8ed",
   "rest": true,
   "reason": "AI 仍要做:一則範例屬於要包的表單、還是「不動的六種」的哪一種,是內容判斷;機器只擋下限 —— scripts/gates/static/sizing-props-invariant.mjs R7 擋 FieldGroup / 外層寫 max-w-* 或固定 w-* 沒用 WidthContainer、例外沒寫理由或過期;story 沒設 fullscreen 時兩側會變 1rem + loose,由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段量到"
  },
@@ -3041,7 +3041,7 @@
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#機械強制",
-  "sha": "c2c6593dab8c",
+  "sha": "33e63fe49179",
   "rest": true,
   "reason": "引文以外是閘的盤點與量法說明(與 scripts/gates/browser/header-content-sides-invariant.mjs 檔頭版心段、scripts/gates/static/sizing-props-invariant.mjs 檔頭 R7 同一份);型別那條由 npm run build:lib 擋"
  },

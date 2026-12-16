@@ -16,7 +16,7 @@
  * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#狀態疊加 「| 有 | 窄於門檻 | 內容 = W − 2 × loose,兩側固定 loose | 同左(面板常見寬度 320–560 多半落在這一格) |」 sha:0b238ea0d6d0
  * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#狀態疊加 「| 沒有(不包) | 不分寬窄 | 現況:填滿,左右由使用端那一層給 loose(規則 1) |」 sha:0b238ea0d6d0
  * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#禁止事項 「❌ **放進已經有 `px-[var(--layout-space-loose)]` 的那一層** —— 窄的時候兩側變 2 × loose;WidthContainer 就是左右內距那一層。」 sha:ca252e06c8b4
- * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#機械強制 「每次都跑對照組(把置中拿掉、把兩側內距拿掉、外層多一層 loose),沒紅 = 儀器失效」 sha:c2c6593dab8c
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#機械強制 「每次都跑對照組(把置中拿掉、把兩側內距拿掉、外層多一層 loose),沒紅 = 儀器失效」 sha:33e63fe49179
  * @implements-reviewed 2026-12-16: 規則 1 段加「內容要最大寬時」一段(BL-586,WidthContainer);原本引用的「任何內容左右 padding 最終 = loose」一字未改,本檔另加版心段量新的那一句(上一行宣告),CASES 的左右判定不用改
  * @gate-contract
  *   保證: chrome 標頭底下那塊內容的左 / 右 / 底三邊照 layoutSpace.spec.md(頂邊 = 規則 2,由 header-first-gap-invariant.mjs 管;兩支合起來 = 四邊):

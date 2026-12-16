@@ -131,7 +131,7 @@ import { WidthContainer } from '@qijenchen/design-system'
 
 - **多欄位表單(FieldGroup 或兩個以上 Field)要限寬** → `WidthContainer maxWidth={N}`,不在 FieldGroup / 外層 div 寫 `max-w-*` / `w-*`。
 - **Storybook 的畫布就是內容區**:用到 WidthContainer 的那則 story 設 `parameters: { layout: 'fullscreen' }`。padded / centered 版面的畫布外層自帶 1rem 內距,兩側會疊成 1rem + loose;centered 還會把畫布縮到內容寬,WidthContainer 的 `w-full` 跟著縮到比 maxWidth 還窄。上下內距由 WidthContainer 帶 `data-layout-body`(高度貼內容用 `hug`)給,不另寫 `py-*`。
-- **不動的六種**:浮層裡的表單(跟著浮層寬)、只展示單一欄位或單一控件寬度行為的窄框、有框的卡片 / 標註圖框、並排對照的格子(`grid-cols-*`)、標 `test-only` 的量測範例、有說明文字的範例排版欄(設計原則頁的規則示意,與展示頁用 `ExampleStack` / `ExampleSection` 疊好幾段範例的那一欄:欄寬是文件排版,由 `createTutorialRule({ examplesClassName })`、示意框或那一欄給,範例靠左對齊說明文字,包 WidthContainer 置中會跟說明錯開;寬寫在示意框或那一欄上,不寫在 FieldGroup 上)【展示頁那一半是 AI 推導 2026-12-16,依據同一個「靠左對齊說明」的理由】。
+- **不動的六種**:浮層裡的表單(跟著浮層寬)、只展示單一欄位或單一控件寬度行為的窄框、有框的卡片 / 標註圖框、並排對照的格子(`grid-cols-*`)、標 `test-only` 的量測範例、有說明文字的範例排版欄(設計原則頁的規則示意,與展示頁用 `ExampleStack` / `ExampleSection` 疊好幾段範例的那一欄:欄寬是文件排版,由 `createTutorialRule({ examplesClassName })`、示意框或那一欄給,範例靠左對齊說明文字,包 WidthContainer 置中會跟說明錯開;寬寫在示意框或那一欄上,不寫在 FieldGroup 上)。【整條六種是 AI 推導 2026-12-16:決策頁 `governance/planning/2026-12-16-bl586-form-content-width.md`「定案後的工作」第 2 點只分了「展示單一欄位的窄框(不動)」與「body 裡的表單(改用定案的做法)」兩種,其餘五種是 AI 依同一個判準(那個寬是不是 body 版面)細分的】
 - **範例外框代表「一個窄區塊」**(例:Select「任務詳情右欄」用 `w-72` 模擬右欄)不是表單最大寬 —— 照舊,不換成 WidthContainer。
 - **機器怎麼分**:靜態檢查(見「機械強制」)把浮層內容、`<aside>`、有框(`border*`)、並排格子(`grid-cols-*`)、`test-only` story 裡的寫法直接放行;其餘例外在那一行或上一行寫 `width-container-allow: <屬於上面哪一種、為什麼>`,沒寫就紅,寫了卻沒有對應的寫法也紅。
 
@@ -191,7 +191,7 @@ import { WidthContainer } from '@qijenchen/design-system'
 ## 機械強制
 
 - **量測閘**:`scripts/gates/browser/header-content-sides-invariant.mjs`「版心」段 —— 建置好的 Storybook 裡,原始碼用到 `<WidthContainer` 的每一個範例檔的每一則 story 都打開,頁面上每一個實例 md / lg 各量四次:現況、把所在區塊壓到門檻以下、撐到門檻以上、拿掉上限;判內容寬 = min(maxWidth, 區塊寬 − 2 × loose)、左右差 ≤ 1px、兩側 ≥ loose、窄於門檻兩側 = loose、拿掉上限 = 現況的填滿 body(兩側 = loose)。每次都跑對照組(把置中拿掉、把兩側內距拿掉、外層多一層 loose),沒紅 = 儀器失效;用到 WidthContainer 的範例檔在建置裡找不到、或一個實例都沒畫出來 = 儀器失效。
-- **靜態檢查**:`scripts/gates/static/sizing-props-invariant.mjs` R7 —— 掃 `packages/design-system/src/**/*.stories.tsx` 與 `apps/**/*.tsx`:`FieldGroup` 自己寫 `max-w-*` / 固定 `w-*`,或外層元素寫 `max-w-*` / 固定 `w-*` 又直接包著 `FieldGroup` 或兩個以上 `Field`(沒用 WidthContainer)→ 紅;放行與逐行例外照「範例怎麼寫」最後一條,例外寫了卻沒有對應的寫法也紅。`--selftest` 用合成原始碼證明每一種該紅的都紅、每一種放行都不誤報。
+- **靜態檢查**:`scripts/gates/static/sizing-props-invariant.mjs` R7 —— 掃 `packages/design-system/src/**/*.stories.tsx` 與 `apps/**/*.tsx`:`FieldGroup` 自己寫 `max-w-*` / 固定 `w-*`,或外層元素寫 `max-w-*` / 固定 `w-*` 又直接包著 `FieldGroup` 或兩個以上 `Field`(沒用 WidthContainer)→ 紅;放行與逐行例外照「範例怎麼寫」最後一條,例外寫了卻沒有對應的寫法也紅。`--selftest` 用合成原始碼證明每一種該紅的都紅、每一種放行都不誤報。**盲區**:外層 `max-w-*` 包著表單子元件(`<div className="max-w-md"><SettingsForm/></div>`,FieldGroup / Field 寫在子元件裡)R7 看不到 —— 只看同一段 JSX 裡直接寫出來的 `FieldGroup` / `Field`;className 用變數傳進來的也看不到。這兩種要靠寫範例的人照「範例怎麼寫」判(2026-12-16 Steps 兩則就是這樣人工判出來的)。
 - **型別**:`maxWidth` 必填(不傳過不了 `npm run build:lib`)。
 
 ## 相關

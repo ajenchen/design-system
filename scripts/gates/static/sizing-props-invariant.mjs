@@ -4,8 +4,8 @@
  * @implements packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名 「禁 `fullWidth` / `block` / `autoWidth` 這類同義名」 sha:63d8a4b95e77
  * @implements-reviewed 2026-12-15: 「元件 Props 命名」段在閘名後加了「(DS repo 專用,只量 DS 公開元件;使用端用到已移除的舊名由 `npm run typecheck` 報錯)」與相容政策那一列的使用端升級做法(0.1.0-beta.167 S1,出貨文件標 DS repo 專用);禁同義名的規則沒改,本檔判定不用改
  * @implements-reviewed 2026-12-10: 「尺寸參數」表 standardRowHeight 那一列由「內距、第一行位置、表頭跟著它算」改成「內距、第一行位置跟著它算(表頭不跟」(0.1.0-beta.162);本檔判的是尺寸類參數的名字與型別(standardRowHeight 收數字、舊名不回流),不管表頭,判定不用改
- * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫 「**多欄位表單(FieldGroup 或兩個以上 Field)要限寬** → `WidthContainer maxWidth={N}`,不在 FieldGroup / 外層 div 寫 `max-w-*` / `w-*`。」 sha:1661e1beff6a
- * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫 「其餘例外在那一行或上一行寫 `width-container-allow: <屬於上面哪一種、為什麼>`,沒寫就紅,寫了卻沒有對應的寫法也紅。」 sha:1661e1beff6a
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫 「**多欄位表單(FieldGroup 或兩個以上 Field)要限寬** → `WidthContainer maxWidth={N}`,不在 FieldGroup / 外層 div 寫 `max-w-*` / `w-*`。」 sha:d6017844b8ed
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫 「其餘例外在那一行或上一行寫 `width-container-allow: <屬於上面哪一種、為什麼>`,沒寫就紅,寫了卻沒有對應的寫法也紅。」 sha:d6017844b8ed
  * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#禁止事項 「在 `FieldGroup` 或外層 div 寫 `max-w-*` / `w-*` 限表單寬」 sha:ca252e06c8b4
  * @gate-contract
  *   保證: 尺寸參數只有一套名字(`ds-canonical/references/props-naming.md`「尺寸參數」,user 2026-11-11「尺寸:甲」)——
@@ -31,6 +31,8 @@
  *          放行:浮層內容(*Content)與它裡面、`<aside>`、className 有 `border*` 或 `grid-cols-*`、`tags: ['test-only']` 的 story 物件裡;
  *          其餘例外在那一行或上一行寫 `width-container-allow: <理由>`(理由 ≥ 8 字);例外寫了、那一行與下一行卻沒有命中 → 過期也紅。
  *          只看 className 裡寫死的字串(cn(…) / 樣板字串裡的字面也算);className 用變數傳進來的看不到(已知限制)。
+ *          盲區:外層 max-w 包著表單子元件(<div className="max-w-md"><SettingsForm/></div>,FieldGroup / Field 寫在子元件裡)看不到 ——
+ *          只數同一段 JSX 裡直接寫出來的 <FieldGroup> / <Field>(2026-12-16 Steps 兩則的 w-[480px] 就是這樣漏掉、靠人工判出來的)。
  *       → 指名 file:line 與修法,exit 1(閘夾具指名的是 .mjs 原檔的行)。`--selftest` 用合成原始碼證明七條各自會紅、合規寫法不誤報。
  *   綠: 七條 0 筆。純語法掃描(TypeScript createSourceFile,不做型別推論),同一份 worktree 恆等,沒有取樣。
  *        任一類掃到 0(*Props 檔 / JSX 檔 / scripts/ 腳本支數 / 其中的字串 JSX 段數)= 掃描或抽取壞了,exit 2,不讀成乾淨。
