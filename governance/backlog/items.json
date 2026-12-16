@@ -23241,7 +23241,7 @@
     {
       "session": "ad1ba21e",
       "at": "2026-12-15T05:25:28.055Z",
-      "quote": "所有工作都在 /private/tmp/claude-501/ds163 這個資料夾裡做，指令都在那裡跑。照 /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/B166-SESSION-BRIEF.md 這份任務說明開工",
+      "quote": "所有工作都在 /private/tmp/claude-501/ds163 這個資料夾裡做，指令都在那裡跑。照 /Users/<帳號>/Library/CloudStorage/GoogleDrive-<信箱>/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/B166-SESSION-BRIEF.md 這份任務說明開工",
       "reason": "開工指示:指定工作資料夾與任務說明檔,照辦;本身不是新工作",
       "goal": false
     },
