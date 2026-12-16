@@ -23133,6 +23133,101 @@
       ],
       "doneRef": "0.1.0-beta.167",
       "orderReason": "排 0.1.0-beta.167(user 2026-12-15 定 0.1.0-beta.167 全面改掉沒效率的工作流程;這一版做完)"
+    },
+    {
+      "id": "BL-581",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "title": "上游新發 semver 通報 GHSA-rfgr-cjwv-66j6(範圍解析 ReDoS),只打到治理版 npm 11.19.0 內建的 semver 7.8.5,DS PR #199 的 19 個 job 停在 setup:dependencies:閘逐則認列、實跑判打得到,照 user 2026-12-16 同意限期接受到 2027-01-06(真修 = 換 npm,BL-582)",
+      "rootCause": "npm-bundled-semver-advisory-ghsa-rfgr-2026-12-15",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.167。PR #199 的 CI 全停在 setup:dependencies,不解決 167 發不出去",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-install"
+      },
+      "suggestion": "已做:SEMVER_ADVISORY_DISPOSITIONS + judgeSemverAdvisory(與 tar 共用判定;只認 npm 內建那一份,根樹 semver、新的一則、嚴重度或範圍改變照擋),user 原話已回填。到期前換 npm 由 BL-582 接;到期沒換,setup:all 自動停在 accepted-risk-expired。",
+      "evidence": [
+        "DS PR #199 CI run 49678596793(head 2cdac9d0)19 個 job 停在 npm run setup:dependencies:「GOV-DEPENDENCY-BOOTSTRAP-001:npm audit npm metavulnerability differs from the verified tar overlay closure(severity=high range=* nodes=node_modules/npm effects=<none> via=@npmcli/arborist|@npmcli/config|@npmcli/map-workspaces|@npmcli/metavuln-calculator|@sigstore/tuf|glob)」;上一輪 4d02350f(2026-12-15T21:19Z 開跑)同一步通過",
+        "GitHub advisory API 2026-12-16 讀回:GHSA-rfgr-cjwv-66j6 發布 2026-12-15T21:16:58Z,moderate,CVSS 6.2 AV:L/A:H;受影響 <5.7.3、>=6.0.0 <6.3.2、>=7.0.0 <7.8.6;registry source 1253088",
+        "逐則實跑(governance/planning/2026-12-16-semver-advisory-evidence.md「逐則實跑」):治理版 npm 11.19.0、40,007 字的範圍字串,install --package-lock-only 0.30 s → 10.27 s、ci 0.25 s → 10.27 s、audit signatures 0.30 s → 5.26 s、audit(packument 的範圍)0.26 s → 5.32 s、pack 不變;同一份 npm 只把 semver 換成 7.8.6 全部回到 0.25–0.34 s;semver 指令本身 7.8.5 在 64,000 字 12.89 s、7.8.6 0.07 s → 打得到、無長度上限,判 accepted-risk",
+        "12-16 協調者本機量具失效:協調者的本機報告(48 筆、每筆 range 空字串、npm 那筆 via 32 個名字)是 npm 快取不可寫、讀不到 packument 造成的;實作者以全新可寫快取重跑得 25 筆、npm 那筆 via = 原 14 個 + semver、range *(與 CI 那一句的前 6 個名字一致),並以快取不可寫重跑逐位元組重現那份 48 筆報告(sha256 c415f42b…)更正(governance/planning/2026-12-16-semver-advisory-evidence.md「CI 形狀」)",
+        "627ac429:scripts/lib/governance-dependency-bootstrap.mjs 新增 SEMVER_ADVISORY_DISPOSITIONS(accepted-risk,userQuote 空、到期 2027-01-06)與 judgeSemverAdvisory;npm 那筆 (B)(C) 的 via 依報告有沒有 semver 那筆自動加 semver;scripts/tests/test-setup-governance.mjs 12-16 形狀夾具兩面對照(這一段 36 個斷言,其中 2 個驗夾具本身;67/67 綠);把閘弄壞 8 處各紅(逐處列在證據檔「對照組(閘)」),其中「npm 那筆不加 semver」印出的訊息與 CI 那一句逐字相同",
+        "user 2026-12-16 原話(逐字):「同意」,回覆協調者提案「我建議：在安裝依賴的供應鏈檢查裡，限期接受 npm 11.19.0 內建那一份 semver 7.8.5 的 GHSA-rfgr-cjwv-66j6(範圍字串超長時吃 CPU 的阻斷服務，不寫檔、不執行程式),到 2027-01-06 為止。只放行這一份、這一則；我們自己的 semver 出現這則、嚴重度或範圍改變、或出現新的一則，都照擋。0.1.0-beta.168 把治理用的 npm 換成內建修正版之後，移除這一筆；到期前沒換好，檢查會自動擋。」(DS 0.1.0-beta.167 session ad1ba21e,scope legal-account-organization-business-decision)→ scripts/lib/governance-dependency-bootstrap.mjs SEMVER_ADVISORY_DISPOSITIONS 那一列 userQuote / quoteSource;測試補「真實列(已填原話)到期前 / 到期日當天放行、隔天擋」",
+        "規格核對必修 1(範圍改變照擋):SEMVER_ADVISORY_DISPOSITIONS 那一列加通報範圍 range '>=7.0.0 <7.8.6'(CI 形狀報告逐字),judgeSemverAdvisory 逐字比、不同 → drifted:…(range=…) 並指名;tar 的判法不變(共用的 judgeAdvisoryDisposition 沒動)。補「通報範圍改必擋並指名」「白名單列沒寫範圍必擋」兩格;拿掉範圍比對 → 那格紅,還原"
+      ],
+      "doneRef": "0.1.0-beta.167",
+      "source": [
+        {
+          "date": "2026-12-16",
+          "quote": "同意\n另外好奇，這個影響會影響有接GitHub的ci?",
+          "ref": "session ad1ba21e 2026-12-16T00:33:00.725Z user 訊息(DS 0.1.0-beta.167 協調者 session)",
+          "goal": {
+            "notTaken": "第一句是對協調者提案的同意(限期接受,已逐字記進閘的 userQuote 與本項 evidence);第二句是提問,當場回答"
+          }
+        }
+      ]
+    },
+    {
+      "id": "BL-582",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "title": "治理版 npm 從 11.19.0 換成內建 semver ≥ 7.8.6 的版本(11.21.3 或 12.2.3),下游也換完後移除 SEMVER_ADVISORY_DISPOSITIONS 那一列",
+      "rootCause": "governed-npm-11.19.0-bundles-semver-7.8.5",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168。協調者理由:剩餘額度要先保 167 發完;下游最早 167 → 168 才換得到 npm(升級交易 alignTemplateSecurityPins 只對齊 overrides 與 npm-runtime-*-patch 釘版、不對齊 devDependencies.npm),延一版不影響下游能用能升",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-install"
+      },
+      "source": [
+        {
+          "date": "2026-12-16",
+          "quote": "如果你保證這一版不升級的話，消費者仍能正常使用且會來也能正常更新 那我認為也不一定要這一版升級，看你建議怎樣",
+          "ref": "session ad1ba21e 2026-12-16 user 訊息(DS 0.1.0-beta.167 協調者 session;協調者轉給實作者時逐字引用)",
+          "goal": {
+            "notTaken": "條件句是對 167 這一版的要求(這一版不升 npm 時消費者仍能用、能升);長期的意思已由 G18「不會壞掉不會被阻擋」與 G15 涵蓋,不另開"
+          }
+        },
+        {
+          "date": "2026-12-16",
+          "quote": "‘之後： 另開一項待辦，把治理用的 npm 升到內建修正版的版本。升上去以後，這筆放行就不需要了。‘為何做不完？",
+          "ref": "session ad1ba21e 2026-12-16T00:07:45.568Z user 訊息(DS 0.1.0-beta.167 協調者 session)",
+          "goal": {
+            "notTaken": "提問(為何做不完),當場查證並更正;它要的「另開一項換治理用的 npm」由本項承接"
+          }
+        }
+      ],
+      "suggestion": "(1) package.json devDependencies.npm 與 GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION、verified-exact-npm-runtime 的 tarball 契約一起換成 11.21.3(或 12.2.3,先確認 engines 與 Node 24 相容);(2) 換完以全新可寫快取對新鎖檔跑一次治理版 npm 的 audit,重量 npm 內建封閉集合(glob 13.0.6 / minimatch 10.2.5 / brace-expansion 5.0.12 / tar 7.5.22 的形狀、npm 那筆的 via 名單),閘照新形狀調整;semver 那筆與 npm via 的 semver 根會依報告自動退出(npmMetavulnerabilityViaWithBundledRoots),SEMVER_ADVISORY_DISPOSITIONS 那一列要留到下游都換掉 npm 才移除;(3) 下游怎麼換到新 npm:升級交易現在不對齊 devDependencies.npm(scripts/verify-upgrade-evidence.mjs 約 204–207 行),做之前先讀回要不要擴對齊、從哪一版的升級程式開始生效;(4) 在 2027-01-06(BL-581 建議到期日)之前做完,否則還在 167 的下游 setup:all 會停在 accepted-risk-expired",
+      "evidence": [
+        "協調者 2026-12-16 查證(unpkg 讀 node_modules/<套件>/package.json):npm 11.21.3 / 12.2.3 內建 semver 7.8.6、brace-expansion 5.0.12、tar 7.5.22、glob 13.0.6、minimatch 10.2.5",
+        "升級交易 alignTemplateSecurityPins 只對齊 overrides 與 npm-runtime-*-patch 釘版、不對齊 devDependencies.npm(scripts/verify-upgrade-evidence.mjs 約 204–207 行),所以下游最早在 167 → 168 才會換 npm,167 出貨的閘仍要接受 npm 11.19.0 內建 semver 7.8.5(BL-581)",
+        "非必修發現(價值閘 recordOnly,不另開項):scripts/gates/static/check-tar-upstream.mjs 只看 tar,semver 這一列沒有每週上游檢查;到期擋已由閘的 accepted-risk-expired 負責,真修就是本項",
+        "對照組 (a)(registry-install-verification.mjs selectAdvisoryControlRows)不納入 semver 列:本項換 npm 後全新專案不再報 semver,但列要留給還在 11.19.0 的下游,放進去會讓對照組「拿掉也不紅」(理由全文:governance/planning/2026-12-16-semver-advisory-evidence.md「共用安裝驗證對照組 (a) 不納入 semver」)"
+      ],
+      "verifiedAt": "d944c7adb"
+    },
+    {
+      "id": "BL-583",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "title": "本機檢查收據把 hook 測試「mktemp -d 寫不進去」記成 FAIL 而不是沒量到:沙箱裡 run-all.sh 印「mktemp -d is unusable」,ci-steps 的 INSTRUMENT_SIGNATURE 沒收這句,收據 fails=1 被 merge-point 拒收",
+      "rootCause": "ci-steps-instrument-signature-misses-hook-mktemp-probe",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.168。不是 user 看得到的錯、CI 不紅、user 沒要求(價值閘 recordOnly);沙箱裡改到 hook 引用的檔的包都會碰到,合回點由 localChecksWaiver + PR CI 兜底",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-local"
+      },
+      "suggestion": "INSTRUMENT_SIGNATURE 收 run-all.sh 的「mktemp -d is unusable」(兩處:TMPDIR_PROBE 與 SUITE_LOG_DIR),記成沒量到(收據有可讀回的 CI 時交 CI);兩面對照:造一份最後一行是這句的日誌 → instrumentFailure 回理由、一般 hook 測試失敗的日誌 → null。另查沙箱裡 TMPDIR=/tmp/claude-501 時 macOS mktemp 改用 /var/folders 而失敗的原因(帶 TMPDIR=<可寫的 scratchpad> 也一樣),能不能讓 run-all.sh 用可寫的暫存區",
+      "evidence": [
+        "2026-12-16 包 semver 收據(ci-steps-for-changes.mjs --base=2cdac9d0 --run --package --receipt=tmp/receipt-semver.json,HEAD 627ac429)兩次都 exit 1、fails=1:唯一紅的是 [99] Governance hooks › Run the canonical hook test suite(本機只跑 18 / 83 支),日誌「❌ mktemp -d is unusable(TMPDIR=/tmp/claude-501);hook tests cannot build fixtures」;同一沙箱 mktemp -d 回「mkdtemp failed on /var/folders/…: Operation not permitted」",
+        "scripts/gates/static/ci-steps-for-changes.mjs:1752 INSTRUMENT_SIGNATURE 沒有 mktemp 這一型;packages/design-system/ds-canonical/hooks/tests/run-all.sh:114 與 :171 印這句"
+      ],
+      "verifiedAt": "d944c7adb"
     }
   ],
   "nonTaskPrompts": [
@@ -23440,6 +23535,34 @@
       "at": "2026-12-15T10:06:26.549Z",
       "quote": "這裡可以封存了？",
       "reason": "提問(hotfix session 能不能封存),當場回答;未另開工作",
+      "goal": false
+    },
+    {
+      "session": "ad1ba21e",
+      "at": "2026-12-16T00:29:23.340Z",
+      "quote": "好，那我要附什麼原話",
+      "reason": "提問(要附什麼原話),當場回答;未另開工作",
+      "goal": false
+    },
+    {
+      "session": "ad1ba21e",
+      "at": "2026-12-16T00:30:03.329Z",
+      "quote": "那你趕快給我結果",
+      "reason": "催結果,當場請實作者先交分類並回報;未另開工作",
+      "goal": false
+    },
+    {
+      "session": "ad1ba21e",
+      "at": "2026-12-16T00:30:29.141Z",
+      "quote": "還要多久才有結果？",
+      "reason": "提問(還要多久有結果),當場查進度回答;未另開工作",
+      "goal": false
+    },
+    {
+      "session": "ad1ba21e",
+      "at": "2026-12-16T00:34:30.575Z",
+      "quote": "我的意思是只會吃cpu,指的是哪一個階段效率會被影響？,GitHub ci?",
+      "reason": "提問(只吃 CPU 是影響哪個階段),當場回答;未另開工作",
       "goal": false
     }
   ]
