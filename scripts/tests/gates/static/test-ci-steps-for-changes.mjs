@@ -550,6 +550,28 @@ try {
     // 尾端才算:很早出現、後面又有真錯 INSTRUMENT_TAIL 行以上 → 不吃
     assert.equal(instrumentFailure(1, ['MISSING-BUILD 早期警告', ...Array.from({ length: INSTRUMENT_TAIL + 1 }, (_, i) => `AssertionError ${i}`)].join('\n')), null)
   })
+  // BL-583:run-all.sh 建不出暫存區就整輪不跑(一支 suite 都沒跑)= 沒量到;一般 hook 測試失敗 = 真紅。
+  // 「那一句是誰印的」一起測(M37):從 run-all.sh 原文取那兩行 echo 的字(TMPDIR_PROBE、SUITE_LOG_DIR),展開成實際會印的樣子再判
+  check('instrumentFailure:hook 測試 run-all.sh 印「mktemp -d is unusable」(兩處)→ 沒量到;一般 hook 測試失敗的日誌 → 不是', () => {
+    const runAll = readFileSync(join(ROOT, 'packages/design-system/ds-canonical/hooks/tests/run-all.sh'), 'utf8')
+    const echoes = runAll.split('\n').filter((line) => /echo "❌ mktemp -d is unusable/.test(line))
+    assert.equal(echoes.length, 2, `run-all.sh 該有兩處(暫存區試建、摘要日誌資料夾),實際 ${echoes.length} 處 —— 改了字樣,INSTRUMENT_SIGNATURE 要跟著改`)
+    for (const echo of echoes) {
+      const printed = echo.replace(/^\s*echo "/, '').replace(/" >&2\s*$/, '').replace('${TMPDIR:-unset}', '/tmp/claude-501')
+      const log = ['> design-system@0.1.0 hooks:test', '> bash packages/design-system/ds-canonical/hooks/tests/run-all.sh test_x.sh', '✓ hook-test-fixture-guard-invariant:89 處 mktemp -d 全有防護', printed].join('\n')
+      assert.match(instrumentFailure(1, log) ?? '', /^儀器量不到:❌ mktemp -d is unusable/, printed)
+    }
+    const realRed = [
+      '▶ test_check_solo_workflow.sh',
+      '  ✗ R2 direct push to main should be blocked (exit 0)',
+      '❌ test_check_solo_workflow.sh failed',
+      '',
+      'Failed suites:',
+      '  - test_check_solo_workflow.sh',
+    ].join('\n')
+    assert.equal(instrumentFailure(1, realRed), null, '一般 hook 測試失敗 = 真紅,不吃')
+    assert.equal(instrumentFailure(1, '❌ hook tests refused:fix the unguarded mktemp -d listed above first'), null, '沒防護的 mktemp -d 是 hook 測試自己的錯(靜態閘紅),不是沙箱')
+  })
   check('runUnits 前置:要前置的步驟前自己跑一次(整張收據共用);前置失敗 → 要它的步驟沒量到、不跑;不要前置的照跑;環境前提缺 → 沒量到', () => {
     const mk = (i, prep, extra = {}) => ({ index: i, job: 'j', jobName: 'J', step: `s${i}`, cwd: null, env: {}, prep, script: 'echo ran\n', skip: null, ...extra })
     const said = []
