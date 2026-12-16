@@ -8249,7 +8249,9 @@
         "defense-health/list-growth/valueRoles/24",
         "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:gate-reachability-baseline.json valueRoles 23 → 24",
         "defense-health/check-placement/unmeasured",
-        "2026-12-16 0.1.0-beta.167 推最後一輪前 release:status 防線健康點名:本機 / GitHub 分工量不到:167-mp2 只記 CI 讀數、沒帶本機收據;本項管防線觸發模型與分工。BL-567 是只記項,點名不算"
+        "2026-12-16 0.1.0-beta.167 推最後一輪前 release:status 防線健康點名:本機 / GitHub 分工量不到:167-mp2 只記 CI 讀數、沒帶本機收據;本項管防線觸發模型與分工。BL-567 是只記項,點名不算",
+        "defense-health/list-growth/valueRoles/25",
+        "2026-12-16 0.1.0-beta.167 release:auto 合併前防線健康點名:gate-reachability-baseline.json valueRoles 24 → 25 —— 7d512f1ef 修 Verify static (b) 逾時(BL-046)加的 scripts/lib/anchored-ref.mjs LOCATE_INDEX_MAX(output-cap:快取最多留幾份全文的記憶體上限,超過只丟最舊那份、下次重建索引,不影響判定)"
       ],
       "quoteCoverage": [
         {
@@ -21280,7 +21282,8 @@
       "evidence": [
         "2026-12-15 來源:0.1.0-beta.165 目標覆蓋核對(goal-review,基準 d2ff2220;結果寫回 governance/backlog/goal-coverage.json 165 的 review)第二大的塊:帳本登記成「看得見的不變」的 Tooltip 減重(BL-481),PR CI 的 action-bar-toolbar 閘 F2 在 2026-12-14 03:55Z 就紅,約 19 小時後才定位;同一版 BL-497 合回後的紅也是兩小時後才被撞到。價值閘 ②:CI 紅而且當下沒人讀,會把已做好的弄壞拖到發版前。排 0.1.0-beta.166(檢查的檢查整包;表格版改為 167)。",
         "2026-12-15 0.1.0-beta.166 包 cost(a0e623c6):scripts/lib/defense-health.mjs ciRedUnread(純函式)/ readCiRedUnread —— 這條分支最新一次推送的 CI 終局紅、之後沒再推、合回點紀錄沒有記那一輪(ci.runId)→ defense-health/ci-red-unread/<run id>,指名紅的 job,沒點名 → release:auto 合併前停;本機 HEAD 往前走、還沒推不算讀過(165 兩次都是這樣放著)。「推送後記下 run id」就是 GitHub 那條分支的 run 清單,不另寫本機檔。",
-        "2026-12-15 對照組(真實資料重播,那個時刻之後才結束的 run 當還在跑、合回點紀錄只留那時之前的筆):12-14 05:00Z 最新一輪 run 49207885909(ab1512e9)、12-14 01:15Z 最新一輪 run 49186749923(83c0c975,BL-497 合回後)—— 改前(base 59a89382)沒有這個讀數、列不出;改後兩次都列出並指名 job(Verify browser(agent demo + toolbar + detached anchor) (b);Governance control plane、DataTable pixel gates (b)、toolbar (b))。判定表在 test-defense-health.mjs「BL-538」三題(還在跑 / 綠 / 取消 / 已讀回 / 又推了新的 → 不列),拿掉「合回點紀錄算讀回」或把「HEAD 往前走」當讀過 → 紅。"
+        "2026-12-15 對照組(真實資料重播,那個時刻之後才結束的 run 當還在跑、合回點紀錄只留那時之前的筆):12-14 05:00Z 最新一輪 run 49207885909(ab1512e9)、12-14 01:15Z 最新一輪 run 49186749923(83c0c975,BL-497 合回後)—— 改前(base 59a89382)沒有這個讀數、列不出;改後兩次都列出並指名 job(Verify browser(agent demo + toolbar + detached anchor) (b);Governance control plane、DataTable pixel gates (b)、toolbar (b))。判定表在 test-defense-health.mjs「BL-538」三題(還在跑 / 綠 / 取消 / 已讀回 / 又推了新的 → 不列),拿掉「合回點紀錄算讀回」或把「HEAD 往前走」當讀過 → 紅。",
+        "0.1.0-beta.167 合回點實際自鎖(2026-12-16):pkg/b166 run 49730870440(d2e5f391)97 個 job 只有提示性的「Verify authority candidate without credentials」紅(ci-full-suite.mjs 判必過那一組以外、結論不擋),ciRedUnread 照 red-unread 點名 defense-health/ci-red-unread/49730870440,release:auto 合併前停;記讀回要推新 commit,新的一輪同一支提示性 job 又紅、換 run id → 每推一次就再停一次。修正:scripts/lib/defense-health.mjs 新增 onlyAdvisoryRed,readCiRedUnread 收 gatingNames(readDefenseHealth 由 ci.yml 經 expectedCiJobNames 展開的 gating,與合併前全套判定同一份名單),紅的全不在必過那一組、本機 HEAD 就是那一輪的 commit → state advisory-red(ⓘ 列讀數、不點名);名單讀不到 / 必過的紅 / 本機往前走 → 照舊點名。scripts/tests/lib/test-defense-health.mjs 新題以這一輪重播:改前 red-unread 點名、改後 advisory-red 不點名,對照組三格照舊點名;拿掉判斷的突變 73 pass / 1 fail、還原 74 pass"
       ],
       "verifiedAt": "17543fe99",
       "doneRef": "0.1.0-beta.167"
@@ -23768,6 +23771,20 @@
       "at": "2026-12-16T03:56:39.981Z",
       "quote": "另外好奇這版改動對於自律的封閉網路消費者會有多少效率提升？",
       "reason": "提問(這一版對封閉網路使用端的效率影響),當場以 CI 讀回數字回答;未另開工作",
+      "goal": false
+    },
+    {
+      "session": "ad1ba21e",
+      "at": "2026-12-16T06:11:13.988Z",
+      "quote": "好奇問一下，workspace的協作者會因為這版而有效率提升嗎？",
+      "reason": "提問(這一版對 workspace 協作者的效率影響),當場依 ds-changes.json 0.1.0-beta.167 節逐條回答;未另開工作",
+      "goal": false
+    },
+    {
+      "session": "ad1ba21e",
+      "at": "2026-12-16T06:12:22.915Z",
+      "quote": "發包合併等過程呢？",
+      "reason": "追問(發包、合併、升級 PR 流程的效率),當場比對 166 / 167 產品範本 manifest 的 55 個檔回答;未另開工作",
       "goal": false
     }
   ]

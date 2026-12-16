@@ -53,6 +53,7 @@ import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { expectedCiJobNames } from './ci-full-suite.mjs'
 import { debtIdsOf, debtQuota, judgeDue } from './implements-debt.mjs'
 import { candidateMutantSources, ciJobKeys, ciStepRoles, formatOverlapLines, jobFamily, measureOverlap, scheduledRunsToRead, STEP_SEPARATOR, zeroCatchSteps } from './defense-overlap.mjs'
 import { failureClassFindings, formatFailureClassCoverageLines, readFailureClassCoverage as readFailureClassCoverageAt } from './failure-class-coverage.mjs'
@@ -1501,7 +1502,9 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   // BL-526 ②:hook 延遲(本機對話紀錄;注入才讀 —— release-orchestrator 注入,單元測試不碰本機紀錄)
   if (readHookLatencyReading) { try { health.hookLatency = readHookLatencyReading() } catch (error) { health.hookLatency = { ok: false, reason: error instanceof Error ? error.message : String(error) } } }
   // BL-538:這條分支最新一次推送的 CI 有沒有人讀到終局
-  try { health.ciRedUnread = readCiRedUnread({ repository, ciWorkflowFile, githubBatch, git, ledger }) } catch (error) { health.ciRedUnread = { state: 'unreadable', reason: error instanceof Error ? error.message : String(error) } }
+  let gatingNames = null
+  try { gatingNames = expectedCiJobNames(readWorkflowDoc(ciWorkflowFile) ?? null).gating ?? null } catch { gatingNames = null }
+  try { health.ciRedUnread = readCiRedUnread({ repository, ciWorkflowFile, githubBatch, git, ledger, gatingNames }) } catch (error) { health.ciRedUnread = { state: 'unreadable', reason: error instanceof Error ? error.message : String(error) } }
   health.findings = defenseFindings(health, backlogItems)
   // 顯示用的舊欄位跟停點同一個判法(避免「處理中:BL-x」與停點列出同一項並存)
   const trackedOf = (key) => health.findings.find((item) => item.key === key)?.trackedBy ?? (Array.isArray(backlogItems) ? [] : null)
@@ -2484,6 +2487,18 @@ export function formatHookLatencyLines(reading) {
  *   read-back(合回點紀錄記了那一輪)/ red-unread(列出、指名 job;localAhead = 本機 HEAD 已不是那個 commit,一併講)。
  * 點名鍵 = defense-health/ci-red-unread/<run id>:讀過、決定先不修的,在處理它的未結待辦 evidence 寫這一條 —— 那就是讀回紀錄。
  */
+
+/**
+ * 紅的 job 是不是全在必過那一組以外(純函式;0.1.0-beta.167 合回點)。必過那一組 = expectedCiJobNames 的 gating,與合併前全套判定
+ * (ci-full-suite.mjs runIsFullSuiteGreen:必過那一組以外的 job「要跑過,結論不擋」)同一份名單。只有提示性 job 紅時,
+ * 讀回它不改變能不能合併;照 red-unread 點名卻會自鎖:要記讀回就得推新 commit,新的一輪同一支提示性 job 又紅、換一個 run id。
+ * 名單讀不到(null)、紅的清單讀不到或空的 → false(照舊從嚴點名)。
+ */
+export function onlyAdvisoryRed(failedJobs, gatingNames) {
+  if (!Array.isArray(failedJobs) || !failedJobs.length || !Array.isArray(gatingNames) || !gatingNames.length) return false
+  const gating = new Set(gatingNames)
+  return failedJobs.every((name) => !gating.has(name))
+}
 export const CI_RED_CONCLUSIONS = ['failure', 'timed_out', 'startup_failure']
 export function ciRedUnread({ runs, headSha = null, ledger = null, failedJobs = null }) {
   const latest = Array.isArray(runs) ? runs[0] ?? null : null
@@ -2497,7 +2512,7 @@ export function ciRedUnread({ runs, headSha = null, ledger = null, failedJobs = 
 }
 
 /** 讀這條分支最新一次推送的 CI(I/O;githubBatch / git 注入)。不在分支上 = skipped;查詢讀不到或篩選沒生效 = unreadable(量不到)。 */
-export function readCiRedUnread({ repository, ciWorkflowFile = 'ci.yml', githubBatch, git, ledger = null }) {
+export function readCiRedUnread({ repository, ciWorkflowFile = 'ci.yml', githubBatch, git, ledger = null, gatingNames = null }) {
   const branchRead = git(['rev-parse', '--abbrev-ref', 'HEAD'])
   const branch = branchRead?.ok ? String(branchRead.stdout).trim() : ''
   if (!branch || branch === 'HEAD') return { state: 'skipped', reason: '不在分支上(detached HEAD 或 git 讀不到)—— 沒有「這條分支最新一次推送」可讀' }
@@ -2513,6 +2528,8 @@ export function readCiRedUnread({ repository, ciWorkflowFile = 'ci.yml', githubB
   const jobs = readJobPages([`repos/${repository}/actions/runs/${verdict.run.id}/jobs?filter=latest&per_page=100`], githubBatch)[0]
   const problem = jobListProblem(jobs, verdict.run.id)
   const failedJobs = problem ? null : parseJson(jobs).jobs.filter((job) => ['failure', 'timed_out'].includes(lower(job.conclusion))).map((job) => job.name)
+  // 必過那一組是本機 HEAD 的 ci.yml 展開的;那一輪不是本機 HEAD 的 commit 時名單可能不同 → 照舊點名
+  if (!problem && !verdict.localAhead && onlyAdvisoryRed(failedJobs, gatingNames)) return { ...verdict, state: 'advisory-red', branch, failedJobs, jobsProblem: null }
   return { ...verdict, branch, failedJobs, jobsProblem: problem }
 }
 
@@ -2526,7 +2543,7 @@ export function formatCiRedUnreadLines(readout) {
     return [`   🔴 推送後的 CI 讀到終局(BL-538):${readout.branch ?? '這條分支'} 最新一次推送的 ${where} 已終局、${run.conclusion},之後沒有再推、合回點紀錄也沒有讀回它${readout.localAhead ? '(本機 HEAD 已往前走,但還沒推)' : ''} —— 紅的 job:${jobs};${run.url ?? ''}`,
       `      處理:修好推新 commit;或讀完記進合回點紀錄(agent-token-readback.mjs --record=<合回點代號> … --ci-run=${run.id} --ci-first=${run.conclusion});或先不修就在處理它的未結待辦 evidence 寫 ${readout.key}。交件只附 run id、不等 CI 的,由收件的協調者讀到終局`]
   }
-  const text = { none: `${readout.branch ?? '這條分支'} 在 GitHub 上沒有 CI 紀錄(沒推過)`, running: `${where} 還沒終局`, green: `${where} ${run?.conclusion}`, cancelled: `${where} 被取消(沒有結論)`, 'read-back': `${where} ${run?.conclusion},合回點紀錄已讀回`, skipped: readout.reason }[readout.state] ?? readout.state
+  const text = { none: `${readout.branch ?? '這條分支'} 在 GitHub 上沒有 CI 紀錄(沒推過)`, running: `${where} 還沒終局`, green: `${where} ${run?.conclusion}`, cancelled: `${where} 被取消(沒有結論)`, 'advisory-red': `${where} ${run?.conclusion},紅的只有必過那一組以外的提示性 job(${(readout.failedJobs ?? []).join('、')}),結論不擋合併、不點名`, 'read-back': `${where} ${run?.conclusion},合回點紀錄已讀回`, skipped: readout.reason }[readout.state] ?? readout.state
   return [`   ⓘ 推送後的 CI 讀到終局(BL-538):${text}`]
 }
 

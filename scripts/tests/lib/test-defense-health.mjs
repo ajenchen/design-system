@@ -27,7 +27,7 @@ import {
 } from '../../lib/defense-health.mjs'
 import {
   ciJobCost, ciRedUnread, claudeProjectTranscriptDir, describeUnreadJobLists, formatCiCostLines, formatCiRedUnreadLines, formatHookLatencyLines, governanceCostFindings, governanceTimeText,
-  hookLatencyReading, hookLatencySamplesFromText, jobListProblem, readCiRedUnread, readHookLatency, readJobPages,
+  hookLatencyReading, hookLatencySamplesFromText, jobListProblem, onlyAdvisoryRed, readCiRedUnread, readHookLatency, readJobPages,
   ciCostDelta, ciCostSnapshot, localVsCiSteps, readRunJobCost,
   applyDefenseVerdicts, ciJobFingerprint, DEFENSE_VERDICTS_FILE, formatVerdictLines, judgeByVerdicts, recordDefenseVerdict, verdictFingerprint, verdictRecordProblems,
 } from '../../lib/defense-health.mjs'
@@ -1571,6 +1571,41 @@ test('BL-538 readCiRedUnread:不在分支上 → skipped(不出發現);查詢回
   const none = readCiRedUnread({ repository: 'o/r', githubBatch: (paths) => paths.map(() => ok({ workflow_runs: [] })), git: gitOn('pkg/b166-cost') })
   assert.equal(none.state, 'none')
   assert.deepEqual(governanceCostFindings({ ciRedUnread: none }), [])
+})
+
+// 0.1.0-beta.167 合回點實際事故:pkg/b166 run 49730870440(d2e5f391)97 個 job 只有提示性的 verify-authority-candidate 紅
+// (ci-full-suite.mjs:必過那一組以外,結論不擋)。改前照 red-unread 點名 → 記讀回要推新 commit → 新一輪同一支又紅、換 run id → 自鎖
+test('0.1.0-beta.167 readCiRedUnread:紅的只有必過那一組以外的提示性 job → advisory-red 不點名;名單讀不到 / 必過的紅 / 本機往前走 → 照舊點名', () => {
+  const ADVISORY = 'Verify authority candidate without credentials'
+  const GATING = ['CI scope', 'Verify static(tsc + tests + build) (b)', 'Verify', 'Full suite(合併前 exact head 全套)']
+  assert.equal(onlyAdvisoryRed([ADVISORY], GATING), true)
+  assert.equal(onlyAdvisoryRed([ADVISORY, 'Verify'], GATING), false, '必過那一組有一個紅 → 照舊')
+  assert.equal(onlyAdvisoryRed([ADVISORY], null), false, '名單讀不到 → 從嚴')
+  assert.equal(onlyAdvisoryRed([ADVISORY], []), false, '名單空的 → 從嚴')
+  assert.equal(onlyAdvisoryRed([], GATING), false, '紅的清單空的 → 從嚴')
+  assert.equal(onlyAdvisoryRed(null, GATING), false, '紅的清單讀不到 → 從嚴')
+  const run = { ...incidentRun(49730870440, 'd2e5f391d96a4634462daf02ce60d8f755976868'), head_branch: 'pkg/b166' }
+  const jobsOf = (failed) => ({ total_count: GATING.length + 1, jobs: [ADVISORY, ...GATING].map((name, i) => ({ id: i, run_id: run.id, name, status: 'completed', conclusion: failed.includes(name) ? 'failure' : 'success' })) })
+  const ghFor = (failed) => (paths) => paths.map((path) => (/runs\?branch=pkg%2Fb166/.test(path) ? ok({ workflow_runs: [run] }) : /runs\/49730870440\/jobs/.test(path) ? ok(jobsOf(failed)) : { ok: false, code: 404, text: '' }))
+  const gitAt = (sha) => (args) => (args.join(' ') === 'rev-parse --abbrev-ref HEAD' ? { ok: true, stdout: 'pkg/b166\n' } : args.join(' ') === 'rev-parse HEAD' ? { ok: true, stdout: `${sha}\n` } : { ok: false, stdout: '' })
+  const read = (failed, gatingNames, sha = run.head_sha) => readCiRedUnread({ repository: 'o/r', githubBatch: ghFor(failed), git: gitAt(sha), ledger: { merges: [] }, gatingNames })
+  const keyOf = (readout) => defenseFindings({ ...fullHealth(), ciRedUnread: readout }, items).filter((item) => item.key.includes('ci-red-unread')).map((item) => item.key)
+  // 改前(沒有必過名單)= 這一次實際停下的那一格
+  const before = read([ADVISORY], null)
+  assert.equal(before.state, 'red-unread')
+  assert.deepEqual(keyOf(before), ['defense-health/ci-red-unread/49730870440'])
+  // 改後:只有提示性 job 紅 → 不點名,讀數照列
+  const after = read([ADVISORY], GATING)
+  assert.equal(after.state, 'advisory-red')
+  assert.deepEqual(after.failedJobs, [ADVISORY])
+  assert.deepEqual(keyOf(after), [], '提示性 job 紅不點名')
+  assert.match(formatCiRedUnreadLines(after).join('\n'), /ⓘ 推送後的 CI 讀到終局.*提示性 job.*Verify authority candidate/)
+  // 對照組:必過那一組也紅 → 照舊點名;本機 HEAD 往前走(名單可能不是那一輪的)→ 照舊點名
+  assert.equal(read([ADVISORY, 'Verify'], GATING).state, 'red-unread')
+  assert.deepEqual(keyOf(read([ADVISORY, 'Verify'], GATING)), ['defense-health/ci-red-unread/49730870440'])
+  const ahead = read([ADVISORY], GATING, 'f'.repeat(40))
+  assert.equal(ahead.state, 'red-unread')
+  assert.equal(ahead.localAhead, true)
 })
 
 // ── BL-526:CI 各檢查的成本 ────────────────────────────────────────────────────────────────────────────────
