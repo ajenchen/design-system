@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「緩衝改成固定 AG `rowBuffer` 10」 sha:9d682024d9e8
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「不低於 consumer 的 overscan」 sha:9d682024d9e8
- * @implements-reviewed 2026-12-14: 預掛緩衝段加「現況」:結構照 AG 37 後緩衝改固定 10、不低於 consumer;A4 與重算公式的 A5 退場,A5 改驗 max(consumer, 10)
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「緩衝改成固定 AG `rowBuffer` 10」 sha:bfdf4e4a0905
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「不低於 consumer 的 overscan」 sha:bfdf4e4a0905
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「**捲動中,捲動方向那一側掛到 20 列**」 sha:bfdf4e4a0905
+ * @implements-reviewed 2026-12-17: 預掛緩衝「現況」加一句:捲動中捲動方向那一側掛到 20 列、反向仍 10 列;本檔加 A6(回報的 lead、畫面外實際掛的列數兩面都驗),A1–A5 不變
  * 預掛緩衝必須隨機器能力自適應(2026-09-12)
  *
  * ## 背景
@@ -33,6 +34,10 @@
  *   A4 退場(2026-12-14,公式退場後沒有「有餘裕才動」這件事)。
  *   A5 **緩衝 = max(consumer overscan, 10)**,快慢兩台都驗(任何機器上都有鑑別力:常數被改、
  *      被改回公式、consumer 下限被吃掉,它都會紅)。A1–A3 照舊。
+ *   A6 **捲動中,捲動方向那一側掛到 max(緩衝, 20) 列,反向仍是緩衝那幾列**(2026-12-17)。驗兩件事:回報的 `lead` 欄位 = 20,
+ *      而且捲完停住時(多掛的列留到下一次可視範圍變動才收回)畫面下緣以外實際掛著的列數與回報的 lead 相差不超過 2 列、
+ *      畫面上緣以外的列數與緩衝相差不超過 2 列 —— 只驗回報值會放過「回報 20、實際沒掛」(M37)。
+ *      對照組把 lead 欄位一起竄改成 0 / 99:回報值不對、與實際掛的列數對不上,兩條都必須紅。
  *
  * 對照組(`--selftest`):**在頁面裡竄改 `data-shell-state` 的 overscan 欄位**(快的那次改成 0、慢的那次改成 99),
  * 讓閘走**完整的讀取路徑**拿到壞值 → A1(低於下限)/ A2(高於 AG Grid 值)/ A3(能力越強反而更小)三條都必須紅。
@@ -63,6 +68,10 @@ const AG_GRID_ROW_BUFFER = 10
 const MIN_OVERSCAN = 5
 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:28 「要求它留在 **Long Tasks API 的 50ms 界線**內」
 const LONG_TASK_MS = 50
+// 捲動方向那一側的緩衝(data-table.tsx `SCROLL_LEAD_ROW_BUFFER`;spec「預掛緩衝」現況)
+const SCROLL_LEAD_ROW_BUFFER = 20
+// 畫面外列數與回報值容許差幾列:表頭黏在捲動盒頂端佔一列高、可視範圍的頭尾各可能壓到半列
+const ROW_COUNT_SLACK = 2
 const STORY = 'design-system-components-datatable-展示--roadmap-all-in-one'
 
 const server = await startA11yStaticServer({ rootDirectory: BUILD, defaultFile: 'iframe.html' })
@@ -85,7 +94,7 @@ const sample = async (cpu, forcedOverscan = null) => {
         setInterval(() => {
           for (const el of document.querySelectorAll('[data-shell-state]')) {
             const v = el.getAttribute('data-shell-state')
-            if (v && !v.includes(`overscan=${bad} `)) el.setAttribute('data-shell-state', v.replace(/overscan=\d+/, `overscan=${bad}`))
+            if (v && !v.includes(`overscan=${bad} `)) el.setAttribute('data-shell-state', v.replace(/overscan=\d+/, `overscan=${bad}`).replace(/lead=\d+/, `lead=${bad}`))
           }
         }, 50)
       }, forcedOverscan)
@@ -108,7 +117,15 @@ const sample = async (cpu, forcedOverscan = null) => {
         const state = document.querySelector('[data-shell-state]')?.getAttribute('data-shell-state') ?? ''
         const rows = [...document.querySelectorAll('[data-index]')]
         const rowHeight = rows[0]?.getBoundingClientRect().height ?? 0
-        return { state, rowHeight, viewportHeight: window.innerHeight }
+        // A6:捲動盒可視範圍以外實際掛著的列(下緣以外 = 捲動方向那一側;本閘只往下捲)
+        const box = document.querySelector('[data-datatable-hscroll]')?.getBoundingClientRect()
+        // 一列可能有不只一個帶 data-index 的元素(列外殼與裡面的列),同一個索引只算一次
+        const byIndex = new Map()
+        for (const r of rows) { const k = r.getAttribute('data-index'); if (!byIndex.has(k)) byIndex.set(k, r.getBoundingClientRect()) }
+        const rects = [...byIndex.values()]
+        const below = box ? rects.filter((r) => r.top >= box.bottom).length : NaN
+        const above = box ? rects.filter((r) => r.bottom <= box.top).length : NaN
+        return { state, rowHeight, viewportHeight: window.innerHeight, below, above }
       },
       notFound: server.notFound,
       // 4× 節流下導覽 / 渲染 / 靜止都慢:上限放寬(只是「等不到」的上限,不是「已渲染」的代理)
@@ -126,6 +143,7 @@ const sample = async (cpu, forcedOverscan = null) => {
     costPerRow: Number(kv.ocCostPerRow ?? kv.costPerRow),
     fixed: Number(kv.ocFixed ?? kv.fixed),
     visibleRowCount: Number(kv.ocRows) > 0 ? Number(kv.ocRows) : visibleRowCount,
+    lead: Number(kv.lead), below: out.below, above: out.above,
   }
 }
 
@@ -153,6 +171,13 @@ try {
   for (const [label, smp] of [['不節流', fast], [SELFTEST ? '對照' : '4×', slow]]) {
     ck(`A5 ${label}:緩衝 = max(consumer overscan ${MIN_OVERSCAN}, AG ${AG_GRID_ROW_BUFFER})`, smp.overscan === expected,
        `實際 ${smp.overscan} / 應 ${expected}(costPerRow ${smp.costPerRow} fixed ${smp.fixed} 視窗列 ${smp.visibleRowCount})`)
+  }
+  // A6(2026-12-17):捲動方向那一側 = max(緩衝, 20)。回報值與實際掛的列數都驗;對照組的 0 / 99 兩條都必紅。
+  const expectedLead = Math.max(expected, SCROLL_LEAD_ROW_BUFFER)
+  for (const [label, smp] of [['不節流', fast], [SELFTEST ? '對照' : '4×', slow]]) {
+    ck(`A6 ${label}:捲動方向那一側回報的 lead = max(緩衝 ${expected}, ${SCROLL_LEAD_ROW_BUFFER})`, smp.lead === expectedLead, `實際 ${smp.lead} / 應 ${expectedLead}`)
+    ck(`A6 ${label}:畫面下緣以外實際掛的列數與回報的 lead 相差 ≤ ${ROW_COUNT_SLACK} 列`, Number.isFinite(smp.below) && Math.abs(smp.below - smp.lead) <= ROW_COUNT_SLACK, `下緣以外 ${smp.below} 列 / 回報 lead ${smp.lead}`)
+    ck(`A6 ${label}:反向(畫面上緣以外)仍是緩衝那幾列,相差 ≤ ${ROW_COUNT_SLACK} 列`, Number.isFinite(smp.above) && Math.abs(smp.above - expected) <= ROW_COUNT_SLACK, `上緣以外 ${smp.above} 列 / 緩衝 ${expected}`)
   }
 } catch (error) {
   if (!(error instanceof StoryRenderInstrumentError)) throw error

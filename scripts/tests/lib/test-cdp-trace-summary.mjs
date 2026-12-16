@@ -15,7 +15,8 @@
  *
  *   node scripts/tests/lib/test-cdp-trace-summary.mjs [--selftest]
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「看最長缺口那段時間合成器(DrawFrame)與主執行緒在做什麼(`captureGapDiagnosis`)」 sha:e10a11a8ebdd
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#持續空白 「這一項改數 CDP 追蹤裡 cc 的 `TileBasedLayerImpl::AppendQuads checkerboard`:合成器畫到還沒光柵好的圖塊時,每張合成幀、每個缺圖塊的層記一次」 sha:54aab54676ae
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#持續空白 「這一項改數 CDP 追蹤裡 cc 的 `TileBasedLayerImpl::AppendQuads checkerboard`:合成器畫到還沒光柵好的圖塊時,每張合成幀、每個缺圖塊的層記一次」 sha:42000240a2b7
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#持續空白 「把 checkerboard 事件照「包住它的 `LayerTreeHostImpl::CalculateRenderPasses` 區間」歸回合成幀(同一條合成執行緒;沒有被任何區間包住的事件照 4ms 分群)」 sha:42000240a2b7
  * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「量測拿到 `NaN`／空集合／零筆,代表的是「這次沒看到」,不是「那件事沒發生」」 sha:9b2e8a1a6b26
  * @implements-reviewed 2026-12-08: M37 這版加了「第十三種形狀」(結束前檢查拿回覆用字代替交付物;stopChecks 標記與誤擋帳由 BL-330 / BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
  */

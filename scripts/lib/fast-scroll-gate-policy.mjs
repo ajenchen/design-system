@@ -397,7 +397,7 @@ export const ratioZoneText = (d) => (d.overCapButNoisy ? `超過 ${RATIO_HARD_CA
  *   改成「停留時間 ÷ 同一趟正常畫面的間隔」也分不開(2026-11-16 試算,【AI 推導 2026-11-16】):一張白幀落在最長那一格,單位結構上 ≥ 1
  *   (CI 30 趟上界 1.77–3.79、本機同碼 mouse / pinned 1.21–2.78),而最終(Q2b)建置本機 pinned 分支 127 / 205 / 267ms 的單位中位只比兩份參考多 0.997
  *   (最長那格多半是開跑前的靜止段;正常畫面本來就會停 125–436ms)。
- *   **持續空白改由另一個與截圖節奏無關的量具判**:pinned 步驟(帶 `--trace`)的 CDP 追蹤 checkerboard 次數(`checkerboardDecision`,下方)。
+ *   **持續空白改由另一個與截圖節奏無關的量具判**:pinned 步驟(帶 `--trace`)的 CDP 追蹤「有缺圖的合成幀數」(`checkerboardDecision`,下方)。
  *   參考為 0 時另有絕對門檻(`--assert-max-blank-ms`)。
  * 比值判紅、但分支或參考沒有白幀序列 → 'no-scale'(判不了幾張;呼叫端以「儀器失效」紅,不當過)。
  *
@@ -439,7 +439,8 @@ export function blankDecision({ mine, ref, aa = null, aaBlockedWhy = null, canAd
 }
 
 /**
- * **持續空白:CDP 追蹤的 checkerboard 次數**(2026-11-16 A25 覆核二修補;量具選擇、門檻與式子【AI 推導 2026-11-16】)。
+ * **持續空白:CDP 追蹤裡有缺圖的合成幀數**(2026-12-17 起單位是張數,不是事件筆數:事件每張幀、每個缺圖的層各一筆,
+ * 每列都有黏住圖層的結構會被層數灌大;以下寫「次」的地方都是這個張數。2026-11-16 A25 覆核二修補;量具選擇、門檻與式子【AI 推導 2026-11-16】)。
  *
  * 為什麼要另一個量具:上面的白幀張數只數「連續幾張」,整片白而且不變時截圖串流不重送,持續的白只算 1 張(本項的已知盲點,見 `blankDecision`)。
  * checkerboard = 合成器畫到還沒光柵好的圖塊時,cc 記的 `TileBasedLayerImpl::AppendQuads checkerboard`(每張合成幀、每個缺圖塊的層記一次;
@@ -573,7 +574,7 @@ export function aaMechanismCheck(refSet, aaSet) {
  * `gpPointerLabels(plan, { ref, aa })`:G-P 要把指標移到中央欄的那幾份 —— 參考**與** A/A 那份一起移(覆核 SF2:只移參考時 A/A 比的是
  *   「原生 vs 轉發」,`aaMechanismCheck` 會判 A/A 量不到;這支把「一起移」變成判定表守得到的一行)。
  * `pinnedComparable(checkKey, refSet, mineSet)`:兩邊各趟實際機制的集合(true = 原生、false = 轉發、null = 讀不到)。
- *   兩邊都只有一個值而且相同 → 比(`why: 'same'`);否則長工合計照比,空白、幀距與 checkerboard 次數不比,`why` 說為什麼:
+ *   兩邊都只有一個值而且相同 → 比(`why: 'same'`);否則長工合計照比,空白、幀距與有缺圖的合成幀數不比,`why` 說為什麼:
  *     'ref-native-mine-forwarding' = 參考原生、受測轉發(例:退回 Q2b 的 PR)—— 這一側本來就沒有同機制路徑,印 `mechanism-differs`,不當通過也不當失敗;
  *     'gp-missed' = 參考轉發、受測原生 —— 這正是 G-P 該把參考指標移到中央欄的情況,卻還是量到轉發(開跑前判定讀不到 / 沒套上)。
  *       同機制那條路沒量到 → 呼叫端以「儀器失效」紅(覆核 SF1:原本默默印 ↷,空白與幀距兩項整個沒比,M37 第八種形狀);

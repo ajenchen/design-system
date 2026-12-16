@@ -8,6 +8,7 @@
  *
  *   node scripts/tests/lib/test-fast-scroll-gate-policy.mjs
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#比值閘的 A/A 修正子與雜訊底 「分支對 `ref~aa` 也跑同一個 `refRatioDecision`:**兩份參考都判 fail → fail**」 sha:30293ad48954
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#持續空白 「摘要只有舊單位(沒有張數)= 沒量到,以儀器失效的名義紅,不拿舊單位頂替」 sha:42000240a2b7
  * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「(2) 長幀裡的 script 來源是我們建置裡的檔嗎?」 sha:22d15cc2b50a
  * @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
  * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改

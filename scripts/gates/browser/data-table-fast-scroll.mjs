@@ -17,7 +17,10 @@
  *            否則走灰區同一條路;中央區最長連續空白照舊超過 1.5 倍直接紅(放寬的證據不適用於它,見 `RATIO_CHECKS`),但另有白幀張數地板:
  *            分支要比參考(A/A 那份有量到時取兩份較多的)多出 2 張以上的連續白幀才紅,參考是不是 0 同一條式子(lib `blankDecision`,
  *            2026-11-16 覆核二 MF-R1)。白幀張數數不到「整片白而且不變」(截圖串流不重送,持續的白只算 1 張),所以持續空白另由 pinned 步驟
- *            (帶 --trace)的 CDP 追蹤 checkerboard 次數判:同一條式子、地板 15 次(lib `checkerboardDecision`,A25 覆核二修補);
+ *            (帶 --trace)的 CDP 追蹤「有缺圖的合成幀數」判:同一條式子、地板 15 張(lib `checkerboardDecision`,A25 覆核二修補;
+ *            2026-12-17 單位由事件筆數改成張數:事件是每張幀、每個缺圖的層各一筆,單一捲動盒每列兩個黏住圖層把筆數灌大(同一輪 258–383 筆 = 25–32 張),
+ *            層數不是「白了多久」。對照組(同機 n=3):AG Grid 37 示範頁與緩衝 0 列的建置紅,main、單一直向捲動盒、現行結構過;
+ *            數字、像素並排欄位與已知限制住 spec「持續空白」的「單位」);
  *            追蹤資料缺 = 儀器失效紅。1.25–1.5 的灰區先算單側精確
  *            Mann–Whitney,分得開才紅,分不開才交錯加量再判(lib `refRatioDecision`;1ef86547 零個執行期檔案改動
  *            卻量到 1.38×)。≤ 1.25 與舊判準逐位元相同。要不要加量只問 lib `nextExtraRound`:每一輪(含第一輪)
@@ -168,7 +171,7 @@ const JSON_OUT = arg('json', '')
 // + gzip 原始 trace + 靜止時的 LayerTree 摘要,並排表印進 log —— 比值紅的當下不用下載就看得到成本在哪條執行緒(lib/cdp-trace-summary.mjs;
 // headless 下每幀時間無效,CPU 工作量有效,M32(g))。Tracing 本身有開銷,所以追蹤趟一律與量空白 / 長工 / 幀距的量測趟分開跑。
 //   · pinned + `--ref`(`traceJudged`):**計分**(2026-11-16 A25 覆核二修補)—— 三份建置(含 A/A 那份)× `--runs` 輪、同一套輪轉,
-//     每趟的 checkerboard 次數進 RATIO_CHECKS.checkerboard(持續空白;lib `checkerboardDecision`)。追蹤資料缺 → 儀器失效紅。
+//     每趟有缺圖的合成幀數(`checkerboardFrames`;事件筆數並排印、不進判定)進 RATIO_CHECKS.checkerboard(持續空白;lib `checkerboardDecision`)。追蹤資料缺 → 儀器失效紅。
 //   · 其餘模式:參考與受測各 1 趟,不計分(checkerboard 的地板只用 pinned 的同碼資料定過)。
 const TRACE_DIR = arg('trace', '')
 const ASSERT_PAINT = arg('assert-max-paint-blank', '')
@@ -945,7 +948,7 @@ const RATIO_CHECKS = {
     pick: (r) => r.g?.advanceGapMean ?? NaN,
   },
   // 持續空白(2026-11-16 A25 覆核二修補;lib `checkerboardDecision`):白幀張數(上面 blank 的地板)只數連續幾張,整片白而且不變時截圖串流不重送,
-  // 持續的白只算 1 張。這一項改用 CDP 追蹤的 checkerboard 次數(合成器每畫一幀、每個缺圖塊的層記一次,不靠截圖節奏)。
+  // 持續的白只算 1 張。這一項改用 CDP 追蹤裡有缺圖的合成幀數(合成器每畫一幀、每個缺圖塊的層記一次,歸回張數;不靠截圖節奏)。
   // `source: 'trace'` = 值取自另跑的追蹤趟(traceTrips),不取自量測趟;只在 pinned + --ref + --trace 時判(`traceJudged`),不進灰區加量。
   // 不放寬(capNeedsNoiseSupport: false):與空白同理 —— 使用者看得到的白,R1d 放寬的證據不適用。needsRuntimeDiff: false 同空白。
   // **單位 = 有缺圖的合成幀數**(2026-12-16,BL-011;lib/cdp-trace-summary.mjs `checkerboardFrames`):cc 的 checkerboard 事件是每張合成幀、每個缺圖的層各一筆,
@@ -956,7 +959,7 @@ const RATIO_CHECKS = {
 const effectiveNative = (r) => (r.pinnedPointer === 'center' ? true : typeof r.setup?.pinnedInScroller === 'boolean' ? r.setup.pinnedInScroller : null)
 // 灰區加量的初判只看量測趟的那幾項(追蹤趟那一項在量測趟之後才量、不加量)
 const activeRatioChecks = () => (REF_LABEL ? Object.values(RATIO_CHECKS).filter((c) => c.source !== 'trace' && (!c.needsRuntimeDiff || runtimeDiffers())) : [])
-// 計分追蹤趟的可用與否:有 checkerboard 次數(追蹤摘要拿到了)而且這一趟真的捲了;其餘照實記為沒量到(不當 0)
+// 計分追蹤趟的可用與否:有「有缺圖的合成幀數」(追蹤摘要拿到了;只有舊單位的事件筆數不算)而且這一趟真的捲了;其餘照實記為沒量到(不當 0)
 // (只有舊單位 checkerboard、沒有 checkerboardFrames 的舊資料 = 沒量到:事件數換算不回張數)
 const traceUsable = (t) => Number.isFinite(t.checkerboardFrames) && t.scrolled > 0
 // pick 可能取不到(例:wheel 沒有截圖幾何 `r.g`),取值本身也可能丟例外 —— 一律當 NaN
@@ -1701,7 +1704,7 @@ if (ASSERTING) {
   // 修前沒有參考的那條路一行都沒有(`--assert-max-blank-ms` 只出現在 ASSERTING 與最後那句「全過」裡,覆核 MF3)。
   if (REF_LABEL) relGate(RATIO_CHECKS.blank)
   else gate(ASSERT_BLANK_MS, '中央區最長連續空白', CEILING_FACTOR.blank, (r) => r.g.blankLongestMs)
-  // 持續空白:追蹤 checkerboard 次數(2026-11-16 A25 覆核二修補;lib checkerboardDecision;【AI 推導 2026-11-16】)。上面那一項的白幀張數
+  // 持續空白:追蹤裡有缺圖的合成幀數(2026-11-16 A25 覆核二修補、2026-12-17 單位改張數;lib checkerboardDecision;【AI 推導 2026-11-16】)。上面那一項的白幀張數
   // 數不到「整片白而且不變」(截圖串流不重送 → 1 張停很久),這一項補它。只在 pinned + --ref + --trace(`traceJudged`)判;
   // 某一份建置一趟可用的追蹤都沒有 → **儀器失效**紅(沒量到不當 0、不放行,M37 第八種形狀);機制不同 / 沒量到同機制路徑 → 與空白同一套 G-P。
   if (REF_LABEL) traceGate()

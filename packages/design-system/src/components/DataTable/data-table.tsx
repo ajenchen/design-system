@@ -3025,11 +3025,17 @@ function DataTableInner<TData extends RowData>(
   // 進入 = 單次位移 > 2 倍緩衝(≈ 一個視窗,單次 GC 抖動不會誤進);退出 = 平滑值 < 0.5
   // AG Grid `rowBuffer` 的預設值(每側 10 列)。我們的上限對齊它,不自己發明數字。
   const AG_GRID_ROW_BUFFER = 10
+  // 捲動中「捲動方向那一側」的緩衝列數(2026-12-17,BL-011;與標竿的差異,data-table.spec.md「與標竿的差異」捲動機制)。
+  // 為什麼是 20:一個滾輪刻約 450px(11 列),主執行緒的重畫落後視窗一刻時,10 列(400px)蓋不住、20 列(800px)蓋得住。
+  // 同機交錯 n=3(釘選欄滾輪 `--mode=pinned --tick-ms=64`):看得見的露白面積×時間 —— 中央區 112 → 35(main 34)、
+  // 整個表身 125 → 44(main 30)、釘選欄露白幀 40 → 24;24 列沒有更好(41 / 46 / 23),30 列長工合計 386ms(20 列 113ms)。
+  // 反向那一側維持不動:試過縮成 4 列的三個變體都沒有效果(中央區 92 / 101 / 92,與不改的 86–112 相同)。
+  const SCROLL_LEAD_ROW_BUFFER = 20
   const SHELL_BEHIND_ENTER = 2
   const SHELL_BEHIND_EXIT = 0.5
   const shellRef = React.useRef({
     lastOffset: null as number | null, renderOffset: null as number | null, committedRenderOffset: null as number | null, committedRenderStart: 0, lastRows: null as unknown, renderStart: 0, lastCommitAt: 0, commitCost: 0, pendingBehind: 0, behind: 0, offsetChanged: false, slow: false, scrollCommit: false, aheadRows: 0, scrolling: false,
-    promoted: 0, newFull: 0, costPerRow: 3, costPeak: 0, fixedCost: 2, overscan: 5, promoteLeft: 0, budgetRows: 64, budgeted: false, ahead: false, hasShell: false, wasScrolling: false, aheadDir: 1,
+    promoted: 0, newFull: 0, costPerRow: 3, costPeak: 0, fixedCost: 2, overscan: 5, promoteLeft: 0, budgetRows: 64, budgeted: false, ahead: false, hasShell: false, wasScrolling: false, aheadDir: 1, lead: 0,
     decided: new Map<string, boolean>(), full: new Set<string>(), fullNow: new Set<string>(), prevShells: new Set<string>(), shellsNow: new Set<string>(), raf: 0,
     needsHeightSync: false, viewportTop: 0, viewportBottom: 0,
   })
@@ -3216,11 +3222,16 @@ function DataTableInner<TData extends RowData>(
     if (editingCellId == null || !useVirtual) return [] as number[]
     return editingRowIndexesOf(editingCellId, rows.map((r) => r.id), table.getAllLeafColumns().map((c) => c.id))
   }, [editingCellId, rows, useVirtual, table])
-  // 虛擬範圍 = 可視範圍上下各 overscan 列的緩衝(AG `rowBuffer`,對稱;見下方 virtualizer 的 overscan)+ 編輯中的列。
-  // 試過捲動中往捲動方向多放、反面只留 4 列:三輪兩面量測沒有一致的效果,拿掉(data-table.spec.md「與標竿的差異」捲動機制)。
+  // 虛擬範圍 = 可視範圍上下各 overscan 列的緩衝(AG `rowBuffer`;見下方 virtualizer 的 overscan)+ 編輯中的列;
+  // **捲動中,捲動方向那一側多掛到 SCROLL_LEAD_ROW_BUFFER 列**(反向與停住時不變;數字與量測見該常數)。
+  // 範圍只在可視範圍變動時重算(TanStack 的 memo),所以停下後多掛的那幾列留到下一次可視範圍變動才收回 —— 不另外重畫一次去收。
+  // `S.lead` 記這一次實際套用的列數,`data-shell-state` 的 lead 欄位讀它(回報的與套用的是同一個數,M37)。
   const laneRangeExtractor = React.useMemo(() => (range: { startIndex: number; endIndex: number; overscan: number; count: number }) => {
-    const from = Math.max(0, range.startIndex - range.overscan)
-    const to = Math.min(range.count - 1, range.endIndex + range.overscan)
+    const S = shellRef.current
+    const lead = S.scrolling ? Math.max(range.overscan, SCROLL_LEAD_ROW_BUFFER) : range.overscan
+    S.lead = lead
+    const from = Math.max(0, range.startIndex - (S.aheadDir < 0 ? lead : range.overscan))
+    const to = Math.min(range.count - 1, range.endIndex + (S.aheadDir >= 0 ? lead : range.overscan))
     const out: number[] = []
     // 編輯列在範圍前 / 後就補在前 / 後(TanStack 要求索引遞增)
     for (const i of editingRowIndexes) if (i < from && i < range.count) out.push(i)
@@ -6592,7 +6603,7 @@ function DataTableInner<TData extends RowData>(
            * 預設關閉:屬性變動會被 `data-table-scroll-cost.mjs` 的 R1 計數,不能無條件掛。
            */
           {...(typeof window !== 'undefined' && (window as unknown as { __DT_DEBUG_SHELL?: boolean }).__DT_DEBUG_SHELL
-            ? { 'data-shell-state': `slow=${shellRef.current.slow ? 1 : 0} budgeted=${shellRef.current.budgeted ? 1 : 0} ahead=${shellRef.current.ahead ? 1 : 0} behind=${shellRef.current.behind.toFixed(2)} pending=${shellRef.current.pendingBehind.toFixed(2)} engageMs=${SHELL_ENGAGE_VIEWPORT_MS} overscan=${shellRef.current.overscan} costPeak=${shellRef.current.costPeak.toFixed(1)} commitCost=${shellRef.current.commitCost.toFixed(1)} costPerRow=${shellRef.current.costPerRow.toFixed(1)} fixed=${shellRef.current.fixedCost.toFixed(1)}budgetRows=${shellRef.current.budgetRows} aheadRows=${shellRef.current.aheadRows}` }
+            ? { 'data-shell-state': `slow=${shellRef.current.slow ? 1 : 0} budgeted=${shellRef.current.budgeted ? 1 : 0} ahead=${shellRef.current.ahead ? 1 : 0} behind=${shellRef.current.behind.toFixed(2)} pending=${shellRef.current.pendingBehind.toFixed(2)} engageMs=${SHELL_ENGAGE_VIEWPORT_MS} overscan=${shellRef.current.overscan} lead=${shellRef.current.lead} costPeak=${shellRef.current.costPeak.toFixed(1)} commitCost=${shellRef.current.commitCost.toFixed(1)} costPerRow=${shellRef.current.costPerRow.toFixed(1)} fixed=${shellRef.current.fixedCost.toFixed(1)}budgetRows=${shellRef.current.budgetRows} aheadRows=${shellRef.current.aheadRows}` }
             : {})}
           // 捲動區的 Tab 停點不在這個盒子上(盒子裡依序是表頭與列,停點放盒子上會排在表頭控件之前),見下方 scrollStopRef。
           // Chrome 會自己把「裡面沒有可聚焦元素」的捲動盒排進 Tab 順序(https://developer.chrome.com/blog/keyboard-focusable-scrollers);

@@ -1257,7 +1257,7 @@ jobs:
           # 一趟只收到 8–9 張呈現幀,低於「呈現幀 < 10 = 儀器失效作廢」的地板,三趟全作廢 → 假紅(本機同一份程式 19 幀綠)。
           # 刻度放慢到 64ms(同一段 18000px、2.5 秒,像人轉滾輪的節奏)讓取樣窗夠長;兩個 build 同參數,比值仍公平。
           # --trace(2026-11-16 A25 覆核二修補起**計分**):三份建置(含 A/A 那份)各 3 趟另跑的 CDP Tracing(與量測趟分開:Tracing 有開銷),
-          # 每趟的 checkerboard 次數(合成器畫到還沒光柵好的圖塊)判「持續空白」—— 白幀張數地板數不到整片白而且不變(截圖串流不重送,
+          # 每趟有缺圖的合成幀數(合成器畫到還沒光柵好的圖塊的幀;2026-12-17 起數張數、不數事件筆數)判「持續空白」—— 白幀張數地板數不到整片白而且不變(截圖串流不重送,
           # 持續的白只算 1 張),這一項補它(lib checkerboardDecision:比值 + 次數地板,與空白同一條式子)。追蹤資料缺 → 儀器失效紅。
           # **拿掉 --trace = 這一項整個不判**(scripts/tests/lib/test-fast-scroll-gate-policy.mjs 檢查這一行)。並排表(各執行緒忙碌 / 合成幀 / quad / LayerTree)照舊印進 log。
           node scripts/gates/browser/data-table-fast-scroll.mjs --mode=pinned --runs=3 --tick-ms=64 \
