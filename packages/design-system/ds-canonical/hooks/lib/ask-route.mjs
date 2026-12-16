@@ -15,7 +15,7 @@
 //
 // 產品取捨的 scope(productScopes)另要「DS 查過:<spec 檔>:<行>」(0.1.0-beta.168,BL-NEW-6):同句同段列出查過、確認沒有答案的
 // owner spec,每一筆都要是 repo 裡真的 *.spec.md、行號在檔內(dsCheckProblem);沒寫或指不到 = 沒先查 DS 既有正本就丟給 user
-//(M23 / propose-options Q0)。錨例:0.1.0-beta.168 協調者兩次把 dialog.spec.md「並存模式」遮罩那句、toast.spec.md 早有答案的題目
+//(M23 / propose-options Q0)。錨例:0.1.0-beta.168 協調者兩次把 dialog.spec.md「並存」遮罩那句、toast.spec.md 早有答案的題目
 // 丟給 user 拍板,user 2026-12-16 原話「真的超級不懂你一直問我這個蠢問題的root cause是什麼，而且這是 bug 吧？」。
 // 只驗「列了、指得到」,不驗那幾行是不是真的沒答案(那要讀懂規格,AI 仍要做)。
 //

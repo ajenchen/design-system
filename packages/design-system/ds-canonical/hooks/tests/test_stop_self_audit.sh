@@ -2428,7 +2428,7 @@ else
 fi
 # ── Tests 171a-171h:Mechanism 13 產品取捨題要先查 DS(2026-12-16,0.1.0-beta.168,BL-NEW-6)──
 # 錨例 = 0.1.0-beta.168 協調者對話 52112fe1:4108「這題 product-ui-ux-decision(…)等你回覆」(Toast 能不能點)與 6851「…使用端自己疊在
-# 遮罩上面的東西…要不要也能點?」—— 答案早在 dialog.spec.md「並存模式」遮罩那句與 toast.spec.md;user 2026-12-16「真的超級不懂你
+# 遮罩上面的東西…要不要也能點?」—— 答案早在 dialog.spec.md「並存」遮罩那句與 toast.spec.md;user 2026-12-16「真的超級不懂你
 # 一直問我這個蠢問題的root cause是什麼，而且這是 bug 吧？」。舊版 ask-route 只驗 scope id 與出處:171a / 171b / 171c 放行(紅)。
 ASK_TOAST_6851='更正第 4 段:這一題屬於產品/UI 決定(product-ui-ux-decision,出處 AGENTS.md#canonical-decision-authority)。題目是:對話框開著時,除了 Toast,使用端自己疊在遮罩上面的東西(例如固定在角落的浮動按鈕)要不要也能點?'
 ASK_TOAST_4108='這題 product-ui-ux-decision(出處 AGENTS.md#canonical-decision-authority)等你回覆;元件包的核對已經開始,不受這題影響。'
