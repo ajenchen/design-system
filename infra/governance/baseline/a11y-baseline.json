@@ -2,7 +2,7 @@
   "_meta": {
     "purpose": "a11y baseline-diff gate — 現存 violation 快照;gate 只 fail 新增/增量(regression)。重建:npm run a11y:check -- --baseline-write(需先 build-storybook)",
     "generatedAt": "2026-12-16T11:10:20.513Z",
-    "stories": 1277,
+    "stories": 1278,
     "storyIds": [
       "apps-template-all-ds-components-portal--import-smoke",
       "apps-template-appshell-dashboard--default",
@@ -481,6 +481,7 @@
       "design-system-components-descriptionlist-展示--horizontal",
       "design-system-components-descriptionlist-展示--order-summary",
       "design-system-components-descriptionlist-展示--product-spec",
+      "design-system-components-descriptionlist-展示--ticket-detail",
       "design-system-components-descriptionlist-展示--user-profile",
       "design-system-components-descriptionlist-設計原則--label-alignment-rule",
       "design-system-components-descriptionlist-設計原則--layout-rule",
@@ -1282,7 +1283,7 @@
       "design-system-tokens-uisize--overview",
       "design-system-tokens-uisize--product-alignment"
     ],
-    "storyIdsSha256": "21d752d9d2ee0218407a487de6a5eca18fac108b1c5130051b6b75a336763cf3",
+    "storyIdsSha256": "a0ab3d7120811537b516e796421c297e95a2d14d95ae71fb200e60f03a90c891",
     "fingerprints": 799,
     "linuxOnly": {
       "design-system-components-calendar-展示--team-week-view|color-contrast": "週檢視「宏達工業電話」事件方塊(data-calendar-event-id=w10)裡的時間字 <span data-calendar-time class=\"ms-[var(--calendar-gap)]\">上午9:30</span>:前景 #c36100(orange-7)/ 背景 #fff3e7(orange-1)/ 對比 3.82、14px normal —— 與同一則已登記的 6 個節點同一類(CAL154 登記的 U10:淺色淡底 + 第 7 階字;同一個方塊的外層字「宏達工業電話上午9:30」已是其中一個)。macOS 本機 axe 只計外層、不另計這個內層 span,Linux(CI)另計 —— 只有 Linux 量得到(原因推測是字寬,未在本機重現)。值 7 = dd6a92e4 的 CI 實測(run 46197925071,a11y 閘逐節點印出 7 個:黃 1、橙 4、綠 2,全是這一類)",
