@@ -664,7 +664,7 @@
       ],
       "rootCause": "datatable-upgrade-all-at-once",
       "status": "in-progress",
-      "verifiedAt": "d944c7adb",
+      "verifiedAt": "2f991b841",
       "evidence": [
         "2026-12-01 BL-159 第一步(標準列高 standardRowHeight、整列置中 verticalAlign)已在 0.1.0-beta.158 做完;列高第二步(原 parts「BL-159-step2」)同日搬成獨立一項 BL-168(目標 0.1.0-beta.159,不等本項;排程理由與 user 原話在 BL-168)",
         "2026-12-01 重核(main c706cbf7):packages/design-system/package.json:106-107 `@tanstack/react-table` ^8.21.3、`@tanstack/react-virtual` ^3.13.23;:84 `@dnd-kit/core` ^6.3.1(行號從 :105-106 / :83 漂移,版本未動)",
@@ -687,7 +687,13 @@
         "2026-12-14 F2 規格核對(tbl2 ff73b1e2..7dd88502):6 條必修 —— M1 勾選表 Tab 順序反了(main:表頭 → 列勾選框 → 捲動區;分支:捲動區先)、M2 結構沒照 brief:19(AG 37 每列一 row、表頭在盒內 sticky)、M3 spec:132 不實、M4 overlay 代理捲軸吃掉表身底部 16px 點擊、M5 spec:56「比值全過」不實(最長連續空白 fail-cap 2.62–4.09×,靠白幀地板放行)、M6 過時註解。協調者判定(判定紀錄 D1、D2;M2 採甲已撤回,見下一條):M1 保留舊順序(規格沒寫先後、是舊結構順帶;APG 鍵盤介面頁要求 Tab 由左到右、Tab 順序與讀屏閱讀順序一致,WCAG 2.4.3 Understanding 兩種都可能過但建議強化版面閱讀順序 → 舊順序合理);M2 採甲(保留面板結構、表頭在盒外,依實作者實測 sticky 版 checkerboard 2.4–2.6×,差異表要附量測出處;實作者沒照 brief:47 停下回報,記一筆)。非必修記追蹤:釘選快捲最長連續空白 2.6–4.1×(價值閘 ① 未證實,協調者在真機量)、scrollbar-visibility 覆蓋清單沒記新捲動區(①②③ 皆否)、本機 gesture 目的地閘兩邊都紅(環境,以 CI 讀回為準)。已交原實作者修一次",
         "2026-12-14 更正(user 追問「是否除了這邊之外，你也犯了相同類似的錯誤？」後逐句重對):上一條「M2 採甲」是協調者自己拍板(判定紀錄 D2)—— 沒對到 source[6]「標竿訂好之後就是直接照著跑…否則拼裝車的話沒人知道該怎麼修」;派工單 tbl2-f2-brief.md:21「釘選欄不用 sticky」也是協調者自加、與 AG 37(sticky 釘選)相反,撤回;另派工單 :14 只給 --brief 第 20–21 列,實作者看不到 source[6]。結構是 user 兩句原話相拉(照標竿跑 vs BL-481 source[2]「不改壞任何既有好的東西」,第 2 步實驗 S 家族快捲空白 2.42–2.63×),屬 product-ui-ux-decision(AGENTS.md#canonical-decision-authority),協調者不選:候選 A = F2 7dd88502 原封不動、候選 B = 照 AG 37 結構(pkg/b163-tbl2-ag),A / B / main / AG Grid 37 本身四組同機量完,連同前後對照列進決策頁;A 的 M1 / M3–M6 等 user 選完再做。捲軸原話 source[7]「至少要不比 ag grid 的體驗退步」的比較對象是 AG 本身,驗收原本只比 main(data-table-scroll-performance.spec.md:336 的 1.5× 是不改壞的閘),補量 AG 37 那一組",
         "2026-12-14 由 BL-504 併入(BL-504 登記的題 2 = 結構選 A 或 B):user 回「看得見的部分一樣不就代表 ssot的 UI/UX 一樣？那如此的話是否應該對齊標竿同時盡可能地最佳化效能？」,協調者答對(判定紀錄 D2)、走 B 並最佳化效能(AI 依 user 原則推導;user 沒有逐字說「選 B」,問句 ≠ 同意,記為 AI 推導、user 原則支持)。候選 A(F2 7dd88502)留著不刪,B 若在最佳化後仍超過 spec:336 1.5×,帶 A / B / main / AG 37 四組數字回報。BL-504 原 evidence:2026-12-14 由 BL-011 F2 規格核對 M2 而來:協調者原本自己選甲(保留面板結構),user 追問後撤回(BL-011 evidence 2026-12-14 更正那一條);第 2 步實驗 S 家族(AG 37 結構)checkerboard 對 main 2.42–2.63×、最長連續空白 68–88ms 對 22ms;F2 規格核對 M5 指出 F2 釘選快捲最長連續空白也有 2.62–4.09×(headless、靠白幀地板放行,未在真瀏覽器證實);AG 37 本身 checkerboard 約 main 的 20 倍。兩個候選的數字要同機重量才可並列",
-        "2026-12-15 user 要求 168 表格全部改動(含效能)由 Fable 5.2「超高」算力檢查驗證、確保效能優化到極限。「超高」= 介面的 xhigh,不是「最高」max(同一對照早記在 BL-159 evidence「表格修正的部分用 fable 5.2 超高算力去定義和框架和驗證是否合規」那一則;2026-12-15 協調者又誤寫成「最高」,user 指正)。168 派工:model fable、effort xhigh。"
+        "2026-12-15 user 要求 168 表格全部改動(含效能)由 Fable 5.2「超高」算力檢查驗證、確保效能優化到極限。「超高」= 介面的 xhigh,不是「最高」max(同一對照早記在 BL-159 evidence「表格修正的部分用 fable 5.2 超高算力去定義和框架和驗證是否合規」那一則;2026-12-15 協調者又誤寫成「最高」,user 指正)。168 派工:model fable、effort xhigh。",
+        "同族併入(apt 原佔號 BL-NEW-3):整合分支 cc2a6314b(合回 tbl 第一段:表格 B 單一捲動盒)的「Verify browser(escape and focus contract control group)」0–5/6 六格全紅,range-latest 跑同一支閘也紅,七處都是同一句「✗ INSTRUMENT-FAIL:版面 10000ms 內等不到靜止」;每一格紅在它的第一趟,而且第 0 格(基準)、第 2 / 4 格(依賴環境的乾淨基準)、range-latest(判定模式)那一趟都沒有突變 —— 現行原始碼本身就等不到靜止,是確定性的,不是 CDN 下載失敗、也不是 apt / --with-deps 同族",
+        "同族建議(apt):(1) tbl 包先在自己的副本重現兩面:node scripts/gates/browser/escape-and-focus-contract-invariant.mjs(判定模式、不分片)在 cc2a6314b 紅、在 0.1.0-beta.167(2f991b841)綠,才算歸因到表格 B;(2) 量具訊息補場景名:scripts/lib/ds-source-harness.mjs makeDriver 的 settle 只印「版面 10000ms 內等不到靜止」,基準與乾淨基準那一趟連突變 id 都沒有,從 annotations 看不出是哪個場景 —— 讓 InstrumentError 帶場景名與那一步,再判是產品一直在動(例:捲動盒持續重算尺寸)還是靜止判定不認新結構(DataTable 場景:E-datatable-cursor / E-drag-table / E-datatable-hidden-col / E-datatable-cell-widget / F-datatable-edit-in-dialog / F-remove-table-*);(3) 修好前別指望自動重跑:重跑是同一份 commit 再量一次,七處都紅的確定性失效重跑也紅",
+        "2026-12-16 包 apt 查證(協調者交辦;只讀 notes/b168/ci-cc2a6314b-annotations.md 第 278–498 行、ci.yml / ci-instrument-rerun.yml 與閘原始碼,沒下載日誌、沒重現):六格尾段都有「Chrome Headless Shell 147.0.7727.15 … downloaded to /home/runner/.cache/ms-playwright/chromium_headless_shell-1217」與「✓ 中文字型 fonts-wqy-zenhei 0.9.45-8 已裝」,之後閘才印 INSTRUMENT-FAIL,收尾還關了 1 / 4 個瀏覽器 —— 下載與啟動都成功。註解尾段大半是進度列,是因為 ci-tail-keep-annotations 從尾端取最多 4096 位元組、閘失敗前只印 2–3 行,不是停在下載。range-latest 同一輪 16 支閘 15 支綠,只有這支同一句紅,Chromium 本身可用",
+        "不是 apt / --with-deps 同族:ci.yml verify-browser-escape-focus-control 那一步只有 `npx --no-install playwright install chromium`(不帶 --with-deps、不叫 apt)與 scripts/gates/static/ci-install-cjk-font.mjs(直接下載 .deb、比 sha256,不叫 apt-get),兩者都成功",
+        "每一格都紅在第一趟:第 0 格紅在基準(訊息沒有突變 id);MUTANTS 只有第 46、56 個帶依賴環境,46 % 6 = 4、56 % 6 = 2,所以第 2 / 4 格先跑「乾淨基準」(不突變,訊息也沒有突變 id);第 1 / 3 / 5 格點名的 link-input-consumer-first-raw / inline-edit-custom-no-escape-layer / calendar-detail-time-no-open 是第 1 / 3 / 5 個突變 = 各格的第一個,都不是 DataTable 突變(每一趟照樣量全部列)",
+        "自動重跑沒有接手,也不該接手:這個 job 在 ci.yml,六格失敗步驟自己的輸出都有不是 ✓ 開頭的 INSTRUMENT-FAIL 行,單看這個 job 合格;但 ci-instrument-rerun.yml 判的是整輪 —— 每一個失敗 job 都要帶標記才重跑,同一輪還有 Verify static (a)(改到的 data-table.spec.md 句子沒著落)/ (b)(data-table.tsx:6674 沒有 @focus-suppress)、DataTable pixel baseline(rowgroup 高 48 → 192 等沒宣告的變化)、DataTable perception(AssertionError)、overlay + theme (b)(S3 量不到佔位捲軸)等產品裁決,照原文 decide 判 rerun=false(沒讀回 decide 實際輸出)。同一輪其餘紅燈也都落在表格 B,所以併進 BL-011"
       ],
       "parts": [
         {
@@ -18671,11 +18677,17 @@
           "date": "2026-12-13",
           "quote": "…所以其中一個待辦會讓元件效能對標世界級的設計系統，對嗎？同時不改壞任何既有好的東西以及既有已經定義好的 UI/UX ，對吧？",
           "ref": "DS 0.1.0-beta.163 對話(2026-12-13 協調者 session,user 第二則訊息;2026-12-13 user 追問「我應該有這樣說吧？」後補登,原本只記在 BL-011 evidence)"
+        },
+        {
+          "date": "2026-12-16",
+          "quote": "對話框開著的時候又再出現 toast,那 toast 不是應該算是疊在對話框上面嗎？\n那 toast 不是應該要可以正常被點擊嗎？？到底你問我這個問題是哪裡有毛病？？？\n我們ds有漂移還是我有誤會你的意思？？？？",
+          "ref": "session 52112fe1-170c-4504-bbc9-1b6da4397703 2026-12-16 user 訊息逐字(DS 0.1.0-beta.168 協調者 session;指 D 項:modal 開著時畫在遮罩上面的 Toast 點不到)",
+          "goal": false
         }
       ],
       "rootCause": "component-performance-benchmark-dialog-first",
       "status": "in-progress",
-      "verifiedAt": "d944c7adb",
+      "verifiedAt": "2f991b841",
       "evidence": [
         "2026-12-13 待辦正本沒有對話框效能的未結項(grep 對話框 / Dialog + 效能 / perf 0 筆),所以新開",
         "2026-12-13 量法限制:headless 的 rAF 釘在 16.7ms,每幀時間量具無效(meta-patterns M32 (g)),要在看得見的分頁量",
@@ -18745,6 +18757,30 @@
               "anchor": "同時不改壞任何既有好的東西以及既有已經定義好的 UI/UX"
             }
           ]
+        },
+        {
+          "source": 3,
+          "sentence": "對話框開著的時候又再出現 toast,那 toast 不是應該算是疊在對話框上面嗎？",
+          "state": "open",
+          "reason": "「對話框開著的時候又再出現 toast,那 toast 不是應該算是疊在對話框上面嗎？」:是:toast.spec.md L203 寫 Toast 在所有 modal 與浮層之上;comp 包照此當修錯處理"
+        },
+        {
+          "source": 3,
+          "sentence": "那 toast 不是應該要可以正常被點擊嗎？？",
+          "state": "open",
+          "reason": "「那 toast 不是應該要可以正常被點擊嗎？？」:是:畫在最上層就該可點、可滑過暫停;現行被 Radix 把 body 設成點不到,comp 包修"
+        },
+        {
+          "source": 3,
+          "sentence": "到底你問我這個問題是哪裡有毛病？？？",
+          "state": "open",
+          "reason": "「到底你問我這個問題是哪裡有毛病？？？」:協調者在對話認錯:把規格推得出答案的事當成待決題問 user,不該問"
+        },
+        {
+          "source": 3,
+          "sentence": "我們ds有漂移還是我有誤會你的意思？？？？",
+          "state": "open",
+          "reason": "「我們ds有漂移還是我有誤會你的意思？？？？」:是 DS 漂移(程式與規格意思不一致,層級閘只量誰畫在上面、沒量能不能點),不是 user 誤會;comp 包修並在 layer-order-invariant 加「能不能點」一項"
         }
       ]
     },
@@ -22765,6 +22801,14 @@
           "quote": "「並寫明使用端該用自己專案的檢查指令。」所以確定使用端跑得起來？跑不起來也不擋只是警示嗎？",
           "ref": "ad1ba21e DS 0.1.0-beta.167 協調者 session 對話(2026-12-15)",
           "goal": false
+        },
+        {
+          "date": "2026-12-16",
+          "quote": "沒有 github 的環境你會如何調整？應該不會硬擋天生有環境限制的消費者？",
+          "ref": "session 52112fe1-170c-4504-bbc9-1b6da4397703 2026-12-16 user 訊息逐字(DS 0.1.0-beta.168 協調者 session;問句;協調者在對話答判準)",
+          "goal": {
+            "notTaken": "即既有 G6 與 G18(只保兩種環境、發版不被阻擋),不另收"
+          }
         }
       ],
       "quoteCoverage": [
@@ -22833,6 +22877,18 @@
           "sentence": "跑不起來也不擋只是警示嗎？",
           "state": "open",
           "reason": "「跑不起來也不擋只是警示嗎？」:現在是警示不擋 —— 168 本項改成會擋"
+        },
+        {
+          "source": 4,
+          "sentence": "沒有 github 的環境你會如何調整？",
+          "state": "open",
+          "reason": "「沒有 github 的環境你會如何調整？」:協調者在對話答:環境跑得了的檢查照常擋真錯;天生跑不了的只在使用端宣告 closedNetwork 時警告,沒宣告卻量不到仍紅;cons 包照此實作"
+        },
+        {
+          "source": 4,
+          "sentence": "應該不會硬擋天生有環境限制的消費者？",
+          "state": "open",
+          "reason": "「應該不會硬擋天生有環境限制的消費者？」:不會硬擋;判準同上一列,cons 包照此實作並更正第 10 列「量不到以沒量到紅燈」的寫法"
         }
       ],
       "evidence": [
@@ -22845,7 +22901,7 @@
         "2026-12-16 0.1.0-beta.167 合回點:協調者 167 session 另開的同一件事(建議:沒接 GitHub 的使用端在本機合併前加一道會擋的檢查,跑範本那 5 項;量不到的項目以「沒量到」紅燈)併進本項:沒接 GitHub 的使用端，在本機合併前加一道會擋的檢查，跑範本那 5 項(governance:check / typecheck / lint:imports / build / audit:a11y)。量不到的項目(例如只連得到 npm、沒有瀏覽器時的 audit:a11y)以「沒量到」紅燈，不當成通過。",
         "2026-12-16 0.1.0-beta.167 目標覆蓋核對(Fable 5.2,goal-coverage.json review;合回 a2fa765c)交協調者:本項現為 G-34(下游的 AI 照不照原則沒有讀數)的接手項,goalLink 由 quality-regress 改指 quality-downstream-ai;G-30 不再掛本項。"
       ],
-      "verifiedAt": "d944c7adb"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-577",
@@ -23401,6 +23457,14 @@
           "quote": "我覺得表單內容若有設定最大寬度應該要置中但要確保距離左右兩邊邊距至少loose？\n至於最大寬度則是消費者可以自行決定？\n\n可以列入待辦",
           "ref": "session ad1ba21e 2026-12-16 user 訊息逐字(DS 0.1.0-beta.167 協調者 session;前兩句是問句 = 傾向,不是拍板;第三句同意列入待辦)",
           "goal": false
+        },
+        {
+          "date": "2026-12-16",
+          "quote": "表單內容確保符合我們一致的設計語言且不違背世界級的設計就照你建議",
+          "ref": "session 52112fe1-170c-4504-bbc9-1b6da4397703 2026-12-16 user 訊息逐字(DS 0.1.0-beta.168 協調者 session;對決策頁三題照 AI 建議 = 甲 + A + 一)",
+          "goal": {
+            "notTaken": "所說的「一致的設計語言且不違背世界級」即既有 G9,不另收"
+          }
         }
       ],
       "quoteCoverage": [
@@ -23439,6 +23503,12 @@
           "sentence": "可以列入待辦",
           "state": "open",
           "reason": "「可以列入待辦」:本項即是"
+        },
+        {
+          "source": 2,
+          "sentence": "表單內容確保符合我們一致的設計語言且不違背世界級的設計就照你建議",
+          "state": "open",
+          "reason": "「表單內容確保符合我們一致的設計語言且不違背世界級的設計就照你建議」:user 核准 168 決策頁甲 + A + 一;form 包實作中"
         }
       ],
       "evidence": [
@@ -23450,7 +23520,7 @@
       "id": "BL-587",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "ci-apt-update-refreshes-unused-runner-sources",
       "valueGate": "②",
       "orderReason": "排 0.1.0-beta.168。協調者理由:167 已合併發布,改 ci.yml 要下一版的 PR;這次讓發版後 main 那一輪紅、讀回延後(價值閘 ② CI 紅)",
@@ -23469,7 +23539,52 @@
         }
       ],
       "evidence": [
-        "2026-12-16 v0.1.0-beta.167 發版後 protected main CI run 49742779283(head 2f991b84,tree 等於 PR head f7410ddd8,PR 那一輪 49737395438 同一步 06:5x 是綠的):job 153235732233「Verify browser(product film skill real capture + media self-tests)」的「Provide ffmpeg, numpy and Pillow from Ubuntu's signed archive」(ci.yml:3378-3380 sudo apt-get update -qq)annotation:E: Failed to fetch https://packages.microsoft.com/ubuntu/24.04/prod/dists/noble/InRelease 403 Forbidden / The repository ... is no longer signed,結束碼 100;下一步 make_synthetic_takes.py ModuleNotFoundError PIL。job 153251226088 Verify 與 Full suite 只因它紅。CI instrument-fail rerun run 49747795163 判「不是每個失敗步驟都印 INSTRUMENT-FAIL」→ 不重跑。公開資料:多個專案自 2026-11-27 起回報同一症狀(例 github.com/dotnet/orleans/issues/11028),沒有微軟官方說明,常見解法是 update 前移除用不到的微軟來源"
+        "2026-12-16 v0.1.0-beta.167 發版後 protected main CI run 49742779283(head 2f991b84,tree 等於 PR head f7410ddd8,PR 那一輪 49737395438 同一步 06:5x 是綠的):job 153235732233「Verify browser(product film skill real capture + media self-tests)」的「Provide ffmpeg, numpy and Pillow from Ubuntu's signed archive」(ci.yml:3378-3380 sudo apt-get update -qq)annotation:E: Failed to fetch https://packages.microsoft.com/ubuntu/24.04/prod/dists/noble/InRelease 403 Forbidden / The repository ... is no longer signed,結束碼 100;下一步 make_synthetic_takes.py ModuleNotFoundError PIL。job 153251226088 Verify 與 Full suite 只因它紅。CI instrument-fail rerun run 49747795163 判「不是每個失敗步驟都印 INSTRUMENT-FAIL」→ 不重跑。公開資料:多個專案自 2026-11-27 起回報同一症狀(例 github.com/dotnet/orleans/issues/11028),沒有微軟官方說明,常見解法是 update 前移除用不到的微軟來源",
+        "2026-12-16 實作(包 apt,6ccb7ed2):ci.yml verify-browser-film「Provide ffmpeg, numpy and Pillow」、container-closed-git 與 visual-regression.yml「Provide the closed tool profile interpreters」三步,先把 /etc/apt/sources.list.d 裡每一段 Signed-By 都是 /usr/share/keyrings/ubuntu-archive-keyring.gpg 的 .sources 檔抄到 RUNNER_TEMP,apt-get update 與 install 都帶 -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=<那份>,系統設定不動;判的是簽章不是網址(runner 的 ubuntu.sources 網址被 runner-images configure-apt-sources.sh 改成 mirror+file:,Signed-By 沒動);一個都沒有 = 一般紅、不退回讀全部來源。apt 2.7.14 apt-pkg/sourcelist.cc ReadMainList 實讀:sourcelist 不是一般檔就不讀、sourceparts 讀 *.list 與 *.sources。建議 (3):Playwright v1.59.1 noble 映像(utils/docker/Dockerfile.noble)沒有 packages.microsoft.com,但帶 deb.nodesource.com,同一類(用不到的第三方來源),兩支容器步驟一起改、仍逐字相同,選來源那段三支逐字相同(測試守)。建議 (4):apt-get 失敗印 ✗ INSTRUMENT-FAIL —— 工具沒裝上、影片閘還沒量,不是產品裁決;每次都紅的(套件名錯)最多多一次重跑,這一步在 job 開頭。",
+        "2026-12-16 兩面對照(infra/governance/test/ci-workflow-scope.test.mjs「BL-587」,步驟原文跑在假 apt 上,照 ReadMainList 讀來源、對 403 主機印 CI 原句):影片修前原文 exit 100、印 packages.microsoft.com 403 與 no longer signed、rerun 的「判」判不重跑(同 run 49747795163);修後 exit 0、update / install 只打 mirror+file 兩個來源;容器修前在 nodesource 403 上 exit 100、修後 0;Ubuntu 連不到(update / install 各一)exit 1 印 INSTRUMENT-FAIL 且「判」判重跑;沒有 Ubuntu 簽章來源(混別家金鑰、沒 Signed-By、只有 .list)exit 1、apt 沒被叫、不印 INSTRUMENT-FAIL。突變:判準放行一切 / 拿掉 install 的 INSTRUMENT-FAIL / 影片或容器 install 不帶 -o / 影片那段多抄 .list 都紅並指名。初版用 apt-config 與跨行 awk,test-ci-steps-for-changes.mjs 抓到影片 job 會被每支 PR 選上(對不出 apt-config / tolower / END),改成字面資料夾與一行 awk 後綠。真 runner 與容器上的 apt 本機量不到(macOS),交整合 PR CI 的 verify-browser-film / container-closed-git 讀回;visual-regression.yml 只在手動觸發時跑,與 ci.yml 容器步驟逐字相同。",
+        "2026-12-16 規格核對後(包 apt 第三輪,a095c12f):選來源那段原本 9 份逐字相同(M17 三處門檻)→ 抽成一支 scripts/gates/static/ci-apt-ubuntu-signed-only.mjs,CI 裡叫 apt 的只剩它:install <套件…> 模式給 ci.yml 影片 / container-closed-git 與 visual-regression.yml 補直譯器三步(update 與 install 帶 -o,系統設定不動),playwright-deps 模式給六個會讓 Playwright 叫 apt 的 job;來源資料夾改問 apt 自己(apt-config shell Dir::Etc::sourceparts/d、Dir::Etc::parts/d),不寫字面。那一行帶 --temp-dir=\"$RUNNER_TEMP\",依改動選 job 照舊判得出(實測 ci-steps-for-changes --scope --files=scripts/gates/static/ci-apt-ubuntu-signed-only.mjs 選影片 + control-groups + range-latest + field-dialog-steps 四個,後三個是任何 scripts/ 改動都會選;container-closed-git 沒有 needs / if,每支 PR 本來就跑;只改待辦不選影片 job),本機清單照舊標只在 CI。INSTRUMENT-FAIL 的去處改成照實寫:ci.yml 那兩步交 ci-instrument-rerun 自動重跑一次(它只收 ci.yml),visual-regression.yml 與其他 workflow 只標明是儀器失效、要人手重跑;visual-regression.yml 要拍的樹下限由 0.1.0-beta.161 提到 0.1.0-beta.168(那一步跑那棵樹裡的這支)。"
+      ],
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-588",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "rootCause": "playwright-with-deps-apt-update-refreshes-unused-runner-sources",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168。實作者理由:同一類來源 403 已讓 main CI 紅過一次(BL-587),focus-deep-gates 每支 PR 都跑 --with-deps,來源再回 403 就紅(價值閘 ② CI 紅);協調者 2026-12-16 交本包同一版修完",
+      "title": "Playwright --with-deps 內部的 apt-get update 一樣刷新 GitHub 執行機內建、用不到的 packages.microsoft.com 來源(容器裡是 deb.nodesource.com):來源回 403 就 exit 100(Installation process exited with code: 100),focus-deep-gates(每支 PR)、governance-harnesses(每晚)、composition-fidelity、story-screenshots、visual-regression 跟著紅",
+      "suggestion": "(1) 在 setup:playwright --with-deps(scripts/gates/static/ensure-playwright-browsers.mjs)與 visual-regression.yml 直接叫 playwright install --with-deps 的地方,先用 BL-587 同一套「只讀 Ubuntu 套件庫金鑰簽章的 .sources」選來源再讓 playwright 裝依賴(例:先 playwright install-deps --dry-run 取套件清單,自己以 -o Dir::Etc::sourceparts 裝;或把選來源抽成一支 CI 腳本,BL-587 三步與這幾處共用,取代現在三步逐字相同的測試);(2) 兩面對照比照 ci-workflow-scope.test.mjs「BL-587」:假 403 來源上改前紅、改後綠;(3) apt 失敗印 INSTRUMENT-FAIL(同 BL-587 判準)",
+      "goalLink": {
+        "block": "self-improve",
+        "component": "self-defense"
+      },
+      "evidence": [
+        "2026-12-16 包 apt 同族逐一判定(meta-patterns M10 同族全修):.github/workflows 裡會叫 apt 的 —— ci.yml verify-browser-film、container-closed-git、visual-regression.yml 補直譯器那一步(BL-587 已改);其餘全是 Playwright --with-deps:story-screenshots.yml:60、focus-deep-gates.yml:143 與 219、composition-fidelity.yml:51、governance-harnesses.yml:85、visual-regression.yml:271 與 328(ci.yml 自己只用 playwright install chromium,不帶 --with-deps)。playwright-core dependencies.js:117 先 apt-get update、:355-359 以 && 串 install,update 失敗整個安裝 exit。2026-12-16 讀回:focus-deep-gates 最近 8 輪 pull_request 全綠、governance-harnesses 最近 8 輪紅在 All-Harness browser-3 / browser-4 的「Run one part of the governance harness suite」(不是安裝步驟),還沒看到這一類紅;價值閘依同類事故已在 main 發生一次判 ②。",
+        "2026-12-16 實作(包 apt,8fc8e34a):story-screenshots、focus-deep-gates(兩個 job)、composition-fidelity、governance-harnesses、visual-regression 六個帶 --with-deps 的 job,在它前面加同一步「Install Chromium's system libraries from Ubuntu's signed archive only」:照 ci.yml 影片那一步選出 Ubuntu 套件庫金鑰簽章的 .sources(那段逐字相同),寫 /etc/apt/apt.conf.d/99ds-ubuntu-signed-only(Dir::Etc::sourcelist \"/dev/null\"、Dir::Etc::sourceparts 指那一份;Playwright 經 sudo -- sh -c 叫 apt-get,收不到 -o、sudo 清掉 APT_CONFIG,只剩設定檔這條路;job 的 VM / 容器用完即丟),用 apt-config shell 讀回 apt 真的採用(沒採用就紅、不放行),再以 node node_modules/playwright/cli.js install-deps chromium 照 Playwright 自己的清單裝,失敗印 INSTRUMENT-FAIL(六個 job 都不在 ci.yml,ci-instrument-rerun 只收 ci.yml:只標明是儀器失效、要人手重跑,不會自動重跑);非 root 走 sudo、容器(root、沒有 sudo)直接寫。visual-regression 參考樹那一處 npx playwright install --with-deps 在同一個 job,由同一份設定涵蓋;各處原本的 setup:playwright --with-deps 不動(之後的 apt 只讀 Ubuntu,套件已裝好)。",
+        "2026-12-16 驗證(infra/governance/test/ci-workflow-scope.test.mjs「BL-587」擴大):掃每支 workflow —— 叫 apt 的步驟選法都與影片那一步逐字相同、帶 --with-deps 的步驟同一個 job 前面都有這一步且六處逐字相同(掃到 7 處 --with-deps、9 支 apt 步驟);假 Playwright 照 dependencies.js:117-124 / 352-359 叫 apt、假 apt-get / apt-config 讀 apt.conf.d:runner(packages.microsoft.com 403、非 root)與容器(deb.nodesource.com 403、root、叫 sudo 就紅)各自修前 exit 1(Installation process exited with code: 100)、修後 0 且四次 apt 呼叫都只讀 Ubuntu 來源;設定檔沒寫 → 讀回紅、apt 沒被叫;Ubuntu 連不到(update / install)→ INSTRUMENT-FAIL(這一句原寫「rerun 的「判」判重跑」不實:那是拿影片 job 名去判,這六步都不在 ci.yml、rerun 收不到,第三輪已改成只標明、要人手重跑);沒有 Ubuntu 簽章來源 → 紅、不印 INSTRUMENT-FAIL、不寫設定檔。突變:拿掉一處、一處多一個空白、六處都多抄 .list、排到 --with-deps 之後 → 都紅並指名。同族另判:消費端 setup:all 在 Linux 也帶 --with-deps(scripts/setup-governance.mjs:653 → scripts/lib/playwright-runtime.mjs:461),是同族、這一包沒修 —— 開 BL-589(排 0.1.0-beta.168、cons 包做)。這一句原寫「49742779283 那一輪這幾格綠 → 價值閘不修」不成立:那幾格在網路命名空間裡跑,本來就看不到 403(M37「沒觀察到 ≠ 沒發生」)。沒量到:真 runner / 容器上的 apt.conf.d 與 apt-config 讀回(macOS),交整合 PR CI 的 focus-deep-gates 兩個 job 讀回;其餘四支 workflow 只在排程 / 手動時跑。",
+        "2026-12-16 規格核對後(包 apt 第三輪,a095c12f):六處逐字相同的「寫 apt.conf.d、讀回、install-deps」併進 scripts/gates/static/ci-apt-ubuntu-signed-only.mjs 的 playwright-deps 模式(workflow 每處剩一行);讀回 Dir::Etc::sourcelist 與 Dir::Etc::sourceparts 兩個值(原本只驗 sourceparts)。ci-workflow-scope.test.mjs「BL-587」改成:掃描是純函式、先拿合成步驟兩面驗(--with-deps、playwright install-deps、npm run setup:governance / node setup-authority-governance.mjs(腳本內部才帶 --with-deps)沒設好 → 紅;sudo apt install、apt-get -o、DEBIAN_FRONTEND=… apt-get、apt-config → 紅;設定那一步排在後面或條件比較窄 → 紅;setup:dependencies、不帶 --with-deps → 不誤擋),再掃真的 workflow(6 個設定步驟、3 個 install、7 處 Playwright 叫 apt、0 問題);scripts/ 裡出現 --with-deps / withDeps / install-deps / apt-get / apt-config / apt install 的檔逐檔分類(兩向),provisionPlaywrightBrowsers 的呼叫者都要在入口表。實跑改成那支腳本的原文跑在假 apt 上(假 apt-config 照 DoShell 答 /f、/d);突變:拿掉 -o、設定檔空的、只寫 sourceparts → 各紅在該紅處;rerun 那一條改測真的路:ci.yml 兩步用各自的 job 名判重跑,六個設定步驟與 visual-regression 那一步斷言不在 rerun 的範圍。實檔突變(拿掉一處設定步驟、workflow 加 sudo apt-get、讀回只驗 sourceparts、判準誰簽的都收、新檔出現 --with-deps)都紅並指名,還原後綠。"
+      ],
+      "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-589",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "consumer-setup-all-linux-with-deps-apt-reads-all-sources",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.168。由 cons 包做:cons 包這一版正在改同兩支檔(scripts/setup-governance.mjs、scripts/lib/playwright-runtime.mjs),由它一起改免得兩包撞檔;協調者 2026-12-16 判同族、同一版做。價值閘 ① 為預判:使用端尚未實際紅過,cons 包實測再定",
+      "title": "消費端 setup:all 在 Linux 上一樣讓 Playwright 讀機器上全部 apt 來源:scripts/setup-governance.mjs:653 在 Linux 傳 withDeps → scripts/lib/playwright-runtime.mjs:461 帶 --with-deps,Playwright 內部 apt-get update 刷新機器上每一個來源,任何一個用不到的來源回 403(GitHub runner 的 packages.microsoft.com、容器的 deb.nodesource.com,BL-587 在 main CI 實際發生過)就 exit 100、整個 setup 失敗(只寫已知會發生的 403;連不到時 apt 預設只印警告、結束碼 0 —— 協調者複驗)",
+      "suggestion": "(1) 在出貨碼源頭比照 BL-587 / BL-588:Playwright 叫 apt 前先讓 apt 只讀 Ubuntu 套件庫金鑰簽章的來源(機器設定不一定能改:使用端是自己的機器,不能像 CI 一樣寫 /etc/apt/apt.conf.d —— 可考慮自己以 -o 跑 apt-get、套件清單取 Playwright 的,或 Linux 預設不帶 --with-deps、缺系統函式庫時印出 install-deps 指令,由 cons 包依使用端兩種環境(G6)判);(2) 兩面對照比照 infra/governance/test/ci-workflow-scope.test.mjs「BL-587」(假 403 來源上修前紅、修後綠),並把消費端這條(setup-workspace.mjs → setup-governance.mjs、registry-install-runner 在網路命名空間裡跑的消費端 setup:all)接進該測試的入口表 INTERNAL_APT;(3) 宣告封閉網路時照現行「下載不到不讓 setup 失敗」的取捨,但要印出沒量到,不默默當綠",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-install"
+      },
+      "evidence": [
+        "2026-12-16 包 apt 規格核對(協調者):scripts/setup-governance.mjs:653 `withDeps: platform === 'linux'` → scripts/lib/playwright-runtime.mjs:461 `[...trustArgs, cli, 'install', ...(withDeps ? ['--with-deps'] : []), 'chromium']`;Playwright 內部 apt-get update&& apt-get install(playwright-core lib/server/registry/dependencies.js)讀機器上全部來源。main run 49742779283 的 Verify fresh consumer 幾格綠不算證據:那幾格的消費端 setup:all 在網路命名空間裡跑(scripts/lib/registry-install-runner.mjs 檔頭:只連得到鏡像),本來就看不到 403(meta-patterns M37「沒觀察到 ≠ 沒發生」)。DS 自己 CI 這一側(BL-587 / BL-588)由 ci-apt-ubuntu-signed-only.mjs 與 ci-workflow-scope.test.mjs「BL-587」守,那支測試的入口表已列 setup-governance.mjs,但第二層(誰再叫它)沒追。"
       ],
       "verifiedAt": "2f991b841"
     }
@@ -23897,6 +24012,63 @@
       "quote": "這是設計系統(npm 套件 @qijenchen/design-system,repo ajenchen/design-system)的版本工作",
       "goal": false,
       "reason": "開 session 的派工訊息,由 167 協調者 session(local_32c893df)送出、不是 user 本人打的字;派工內容是 168 任務說明檔(notes/B168-SESSION-BRIEF.md),其中的 user 原話已各自登記在原出處的待辦"
+    },
+    {
+      "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
+      "at": "2026-12-16T08:29:12.419Z",
+      "quote": "確保按照工作規範，\n全程在確保產出品質如期完整完美為前提盡可能的加速\n且確保不浪費token且確保最有效率\n\n應該不用我再耳提面命了吧？工作規範老早就寫好了",
+      "reason": "重申 goal-coverage G1 與 work-process.md v20 既有規範,不新增任務;本版派工與合回照做",
+      "goal": {
+        "notTaken": "與既有 G1 同義重申,不另收"
+      }
+    },
+    {
+      "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
+      "at": "2026-12-16T08:42:38.572Z",
+      "quote": "25%額度綽綽有餘",
+      "reason": "回覆本版額度預算(週用量上限),不是任務",
+      "goal": false
+    },
+    {
+      "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
+      "at": "2026-12-16T08:53:02.011Z",
+      "quote": "準備好可以讓我決定的就趕快先讓我決定",
+      "reason": "協作節奏指示:已備妥待決的先送 user;propose-options「一題只答一次」已涵蓋,本版照做,不是新任務",
+      "goal": {
+        "notTaken": "屬既有 G1(加速)與 G10 範圍,不另收"
+      }
+    },
+    {
+      "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
+      "at": "2026-12-16T09:00:34.959Z",
+      "quote": "表格b方案最佳化應該要有fable 5.2超高算力參與？因為其本來就會驗證表格效能？",
+      "reason": "派工方式問句(B 最佳化由誰做),協調者答是並照做;任務本身是既有 BL-011,不是新任務",
+      "goal": {
+        "notTaken": "即既有 G11,不另收"
+      }
+    },
+    {
+      "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
+      "at": "2026-12-16T09:02:26.272Z",
+      "quote": "此外，若這次表格的所有畫面變動都是因為捲軸的範圍變動造成的話，檢視頁應該只要給我幾個關鍵畫面即可？（甚至不一定要檢視畫面，因為對話中你本來就可以先把要我確認的圖出給我，我確認後沒有其他要確認的圖就不用檢視頁面了？）然後其他依此類推的畫面應該可以省略？",
+      "reason": "檢視頁做法問句;12-12 已定的規則(release-orchestrator.mjs:113「有圖給我看就先給我」)已涵蓋,本版照做:同一原因只在對話給 2–3 張關鍵圖,不是新任務",
+      "goal": {
+        "notTaken": "12-12 規則已收進 release-orchestrator.mjs:113,不另收"
+      }
+    },
+    {
+      "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
+      "at": "2026-12-16T09:04:13.889Z",
+      "quote": "然後這次其實應該主要的畫面變動都是捲軸造成，應該沒有其他的了？",
+      "reason": "事實問句(畫面變動是否只來自捲軸),已在對話答,不是新任務",
+      "goal": false
+    },
+    {
+      "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
+      "at": "2026-12-16T09:05:42.646Z",
+      "quote": "那些出入是合理修正嗎？",
+      "reason": "事實問句(表格 B 點格子後焦點落點與規格 data-table.spec.md:637 的出入是不是合理修正),已在對話答,不是新任務",
+      "goal": false
     }
   ]
 }
