@@ -529,6 +529,30 @@
       "status": "reference",
       "executable": false,
       "reason": "Evidence home for SEMVER_ADVISORY_DISPOSITIONS and the semver root of the npm metavulnerability (DS PR #199, 0.1.0-beta.167): GHSA-rfgr-cjwv-66j6 per-advisory runs against the governed npm 11.19.0 (local file: tarballs and a loopback mock registry, no exploit generators in the repo), why the 32-name report was an unwritable-cache instrument failure and the CI shape is 14 names + semver, the accepted-risk verdict awaiting the user's quote, why the shared install verification control group (a) stays tar-only, and (BL-582) the npm 11.21.3 switch: why 11.21.3 over 12.2.3 (engines), why the consumer contract stays 11.19.0 for one release (the 166 upgrade program does not align devDependencies.npm), the measured 20-finding shape without semver, and its control cases."
+    },
+    {
+      "path": "governance/planning/2026-12-16-bl573-local-only-dependencies.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "BL-573 inventory (0.1.0-beta.168 eng package): every dependency that only exists on the local machine before moving work to cloud sessions (release GitHub token and its GH_TOKEN path, transcript readers, tmp/ handoff notes, per-clone release-consent and product-candidate receipts, desktop browser preview checks, the CI rerun credential that has no environment-variable path, the rebuildable memory cache), the cloud alternative for each, what is still unmeasured without a cloud session, and the draft deletion list for the user to confirm (including the Google Drive sync caveat). Reference only; the cloud speed comparison is done by the coordinator."
+    },
+    {
+      "path": "governance/planning/2026-12-16-stop-resend-corpus.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Corpus evidence for stop_self_audit.sh Mechanism 16 (line-identical resend after a stop block or push) and Mechanism 17 (after a push or a stop block with no tool work in between, only a short line may follow; a block continuation may not re-tell the blocked reply): 18 local main transcripts, hits and estimated false blocks per shape, how each threshold was chosen, and the full text of the three rescan scripts (m16scan.py, m17scan.py, stats2.py) that extract the same jq from the hook. Reference only (0.1.0-beta.168 eng package)."
+    },
+    {
+      "path": "governance/planning/2026-12-16-ask-route-ds-check-corpus.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Corpus evidence for the Mechanism 13 (ask-route.mjs dsCheckProblem) rule that a product-ui-ux-decision question must list the DS specs already checked (DS 查過:<spec>:<line>, each resolving to a real *.spec.md line): 18 local main transcripts, how many replies carrying the product scope would be newly blocked, the anchor cases (Toast and elements above the dialog mask asked twice although dialog.spec.md and toast.spec.md already answer them), what it cannot see, and the full rescan script. Reference only (0.1.0-beta.168 eng package)."
+    },
+    {
+      "path": "governance/planning/2026-12-16-bl586-form-content-width.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Decision material for BL-586 (user-decision, product-ui-ux-decision): how form content placed in a body (overlay body, side panel, AppShell main) should handle maximum width and horizontal alignment. Inventories the current DS specs and examples with file:line, compares Polaris, Primer, GOV.UK, Atlassian and Carbon primary sources, and lists the three questions for the user (centre vs start alignment, who sets the maximum width, which layer owns it) with AI recommendations. No code or spec changes; rules land only after the user decides."
     }
   ]
 }

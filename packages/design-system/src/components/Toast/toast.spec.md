@@ -140,6 +140,10 @@ Toast 是**短暫的浮動通知，自動消失**。用於操作結果回饋（�
 
 neutral/success 的 bg + data-theme 在同一層，因為 `bg-surface-raised` 需要跟 data-theme 一起翻轉。
 
+### 為什麼 neutral / success 反色(Tooltip 卻兩種主題都固定深色)
+
+Toast 由系統從視窗角落冒出(預設右下,見「落點」),不在使用者正在看的地方,位置解決不了「注意到」,只能靠顏色 → 跟頁面反差最大 = 反色:淺色頁是內層深色主題的 `--surface-raised`(≈ #1F1F1F,對白 16.5:1),深色頁換成淺色主題的白底(對深色 canvas #0A0A0A 19.8:1)。Tooltip 是使用者自己滑過或聚焦叫出來、就在眼前,位置已經負責「注意到」,顏色只要跟背後內容分得開、不刺眼,所以兩種主題都固定深色。兩邊的分工、數字與世界級對照只寫在 `../Tooltip/tooltip.spec.md`「底色:兩種主題都固定深色」(AI 建議、user 採納,原話「照你建議」,2026-12-15;BL-577),本段不重述。info / warning / error 三個有色變體不在這條分工裡,照上表。
+
 ## API
 
 ```tsx
@@ -199,6 +203,8 @@ AI 查證後建議甲(「Toast 一律以整個視窗為準,不做任何避讓」
 Toast 在所有 modal 與浮層(Dialog、Sheet、FileViewer、Popover、DropdownMenu、HoverCard,`z-50`)與 AI agent 浮層之上,在 Tooltip 之下;頁面層的拖曳影像(拖曳元件不在任何疊放脈絡裡時;dnd-kit 的影像就地渲染、不是 portal,放進 modal / 浮層裡就被那一層封頂、在 Toast 之下)也在它上面:`<Toaster>` 以 `!z-[60]` 蓋掉 sonner 內建的 `999999999`(sonner 的樣式不在 cascade layer 裡,要 important 才蓋得過)。層級表、逐對裁示(含「所有提示都蓋在 Toast 上面」= AI 建議、user 2026-10-13 採納,原話「確保符合世界級的設計且符合我們一致的設計語言與規範就照你建議做並自行驗證到完美無瑕」)與世界級對照 → `../../tokens/elevation/elevation.spec.md`「疊放順序」。
 
 層級只管「誰畫在上面」,不動落點:入口鈕在家時 Toast 照上方「落點」疊在入口鈕上(不避讓);入口鈕的提示「問我或推走我」(鍵盤聚焦入口鈕,或指標指到入口鈕露在 Toast 外的那一小塊時打開)與 Toast 重疊時,提示在上、整塊看得到。閘:`scripts/gates/browser/layer-order-invariant.mjs`(A 入口鈕的提示、B Dialog 裡的提示蓋在 Toast 上;C Toast 蓋在一般 Dialog 與 AI agent 浮層上)。
+
+**畫在上面就操作得到**(2026-12-16 修正,BL-481):modal(Dialog、Sheet、FileViewer)開著時 Toast 照常可點(action、右上 ×)、指標滑過暫停倒數,點它不算點外面、不關 modal;遮罩底下的照舊點不到。改動前 Radix 把整頁設成點不到,Toast 畫在最上層卻跟著點不到、點它還穿到遮罩把 modal 關掉 = 程式與本節「Toast 在所有 modal 與浮層之上」的意思不一致。出處 user 2026-12-16 原話「那 toast 不是應該要可以正常被點擊嗎？？」;規則、世界級與 `portalContainer` 舞台的例外 → `../../tokens/elevation/elevation.spec.md`「疊放順序」的「畫在遮罩上面的就能操作」。閘:`scripts/gates/browser/layer-order-invariant.mjs` C3。
 
 ## 寬度（元件級常數）
 

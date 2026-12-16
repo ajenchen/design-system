@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-12T08:41:20.575Z"
+    "generatedAt": "2026-12-16T10:50:58.019Z"
   },
   "components": {
     "accordion": {
@@ -828,7 +828,8 @@
           "design-system-components-descriptionlist-展示--product-spec",
           "design-system-components-descriptionlist-展示--order-summary",
           "design-system-components-descriptionlist-展示--detail-panel",
-          "design-system-components-descriptionlist-展示--horizontal"
+          "design-system-components-descriptionlist-展示--horizontal",
+          "design-system-components-descriptionlist-展示--ticket-detail"
         ],
         "設計規格": [
           "design-system-components-descriptionlist-設計規格--overview",
@@ -2090,8 +2091,26 @@
         "design-system-components-treeview-展示--move-from-row-menu-open"
       ],
       "exception": null
+    },
+    "widthcontainer": {
+      "tiers": {
+        "展示": [
+          "design-system-components-widthcontainer-展示--settings-page-and-panel"
+        ],
+        "設計規格": [
+          "design-system-components-widthcontainer-設計規格--overview",
+          "design-system-components-widthcontainer-設計規格--inspector",
+          "design-system-components-widthcontainer-設計規格--width-states",
+          "design-system-components-widthcontainer-設計規格--accessibility"
+        ],
+        "設計原則": [
+          "design-system-components-widthcontainer-設計原則--usage-guidance"
+        ]
+      },
+      "openSnapshotIds": [],
+      "exception": null
     }
   },
-  "totalComponents": 69,
-  "totalStories": 1199
+  "totalComponents": 70,
+  "totalStories": 1206
 }

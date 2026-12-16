@@ -141,7 +141,7 @@ owner spec = `components/Dialog/dialog.spec.md`「高度」段。
 | **B. 父層管**(consumer 或 wrapper) | 父層 div | 純 layout primitive 無邊界:Table / DescriptionList / DataTable(naked structure)|
 | **C. Item 自帶**(每一列自帶左右內距,清單本身 0)| 每個 item | List with hover row,hover bg 需 flush 容器邊界:Command `gutter="surface"`(Cmd+K 這類浮層清單)/ SortableList / Calendar 日期導覽 / Sidebar nav —— 列吃 `--item-px`(預設 `--field-px` 12 = 裸選單,例 DropdownMenu),這幾個容器把它設成 `loose`(Sidebar 的列直接寫 `loose`);值與客製方式只住 `../../patterns/element-anatomy/item-anatomy.spec.md`「Token: `--item-px`」 |
 
-任何內容左右 padding 最終 = `loose`(對齊 inline 元件邊緣);**寫哪看元件本質**,不是 either-or。
+任何內容左右 padding 最終 = `loose`(對齊 inline 元件邊緣);**寫哪看元件本質**,不是 either-or。**內容要最大寬時**(表單、設定頁放在主區或右側面板;BL-586,user 2026-12-16 採納決策頁甲 / A / 一):左右內距那一層改用 `WidthContainer`(`../../components/WidthContainer/width-container.spec.md`)—— 內容寬 = min(最大寬, 區塊寬 − 2 × `loose`),區塊寬於「最大寬 + 2 × `loose`」時水平置中、多出來的空白是置中的外距,不是本規則的內距;窄了兩側固定 `loose`。不在 FieldGroup 或外層 div 寫 `max-w-*`。
 
 Pattern C 的視覺邏輯見 `overlay-surface.spec.md`「List-as-region in overlay body」的「3 條 invariant」(hover bg 0 gutter 貼邊 + content 由 item-px 推進)。
 
@@ -401,7 +401,7 @@ document.documentElement.setAttribute('data-layout-space', 'lg')
 
 ## Notes
 
-- **不抽 universal LayoutBody / FormLayout primitive**:每元件 own variant + 共享 token 就夠 —— 規則 1-6 universal,但「誰是 body、誰是 header」是 scope-relative 的角色,抽成一個 primitive 容易封錯。獨特 chrome 已在 `overlay-surface.spec.md` + `action-bar.spec.md`。**2026-11-17 的 `data-layout-body` / `data-layout-region` 不是這種 primitive**【AI 推導 2026-11-17】:不做元件、不封裝 header / body,誰是 body 仍由寫的人宣告(屬性),屬性只讓容器照規則 4 自己算底距(見規則 4「容器自己判」)
+- **不抽 universal LayoutBody / FormLayout primitive**:每元件 own variant + 共享 token 就夠 —— 規則 1-6 universal,但「誰是 body、誰是 header」是 scope-relative 的角色,抽成一個 primitive 容易封錯。獨特 chrome 已在 `overlay-surface.spec.md` + `action-bar.spec.md`。**2026-11-17 的 `data-layout-body` / `data-layout-region` 不是這種 primitive**【AI 推導 2026-11-17】:不做元件、不封裝 header / body,誰是 body 仍由寫的人宣告(屬性),屬性只讓容器照規則 4 自己算底距(見規則 4「容器自己判」)。**2026-12-16 的 `WidthContainer`(BL-586)也不是這種 primitive**【AI 推導 2026-12-16】:它不決定誰是 body / header,只管一塊內容的最大寬、置中與左右 `loose`(規則 1 的 B 那一層);上下照舊由 `data-layout-body` 給
 - **List-as-region in overlay body**(2026-05-01 canonical):Dialog / Sheet / Popover body 內容是一份清單時的寫法(`!px-0` + `data-layout-region="unbounded"` 外層 `py-2` + item 自帶 `px-loose`)、判定條件(hover 底色不是條件)與不做 `flush` body variant 的理由,owner = `overlay-surface.spec.md`「List-as-region in overlay body」;上下由容器自己判(本檔規則 2 開頭 / 規則 4「容器自己判」),不再寫 `!pt-0` / `!pb-0`。另見 `dialog.tsx#DialogBody` JSDoc
 - **Tabs-in-chrome-body 單一 gap owner**(2026-07-01 canonical):`tabsSlot` 模式下 `TabsContent` 放進 `DialogBody`/`SheetBody`/`SurfaceBody`(自帶 `pt-/py-tight`)時**必 `className="mt-0"`** — chrome body 已擁有 header→content gap(規則 2「element → tight」),TabsContent 內建 `mt-tight` 會雙重疊加(md 24 / lg 32)。同「一軸單一 spacing owner」原則(`item-anatomy.spec.md`「垂直 padding 歸屬:row 集合不加 py,由外層容器負責」)。詳 `components/Tabs/tabs.spec.md`「出現在 Dialog」段 + hook `check_tabs_content_chrome_body_double_gap.sh`
 - **v1 → v6**(2026-04-30):block-adjacent 機械 → 親疏判 + bundled-family 分權 + region 二分(bounded/unbounded)+ 多 region 限制。詳 git 歷史(原 memory `feedback_layout_v6_canonical.md` 已 prune)
@@ -432,3 +432,4 @@ document.documentElement.setAttribute('data-layout-space', 'lg')
 - `sheet.spec.md`
 - `textarea.spec.md`
 - `uiSize.spec.md`
+- `width-container.spec.md`

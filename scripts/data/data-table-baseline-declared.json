@@ -3532,6 +3532,11 @@
       "reason": "【BL-512】範例的表有沒寫 meta.type、只寫 accessorKey 或 cell 回傳字串 / 數字的欄:修前 renderCellContent 看 flexRender 的結果、函式型 cell 一律當元素不包;修後看 cell 的回傳值,字串 / 數字照純文字包 TruncatedText(單行截斷 + 截斷才出提示),每格多一層 span。這則的字都放得下,畫面不變;回傳元素的自訂格不受影響。實量(修正拿掉的建置 → 修後建置,同一台機器,2026-12-14):元素 776 → 896、幾何 623、class 546、style 261、像素 0"
     },
     {
+      "key": "stories|apps-template-appshell-dashboard--default",
+      "change": "0.1.0-beta.168 BL-584 範本側欄包主導覽地標",
+      "reason": "【BL-584】e38aab7b0:apps/template/src/App.tsx 的 AppSidebar 在 SidebarContent 裡、導覽群組外包一層 <nav aria-label=\"主要導覽\">(app-shell.spec.md「A11y landmark」sidebar 列:AppShell / Sidebar 都不自帶導覽地標、由產品包;與同一版新增的 PrimaryHeaderApp.tsx、DS 範例 AcmeSidebar 同一寫法)。nav 沒有樣式,畫面不變;閘逐序號比元素,多一個元素後從側欄那一段起的序號整段往後挪一格,第一處差異因此顯示成 #117 DIV → NAV,不代表那些元素位置有變。實量:整合分支 d9a553ead 的 CI「Verify browser(DataTable pixel baseline gate)(0/6)」沒宣告卻有變的就是這一則,第一處差異 #117 DIV → NAV、像素 0(協調者讀 check-run 153405613086 annotation:元素 428 → 429、幾何 303、class 276、style 127、像素 0)"
+    },
+    {
       "key": "stories|design-system-components-appshell-設計規格--overview",
       "change": "0.1.0-beta.168 BL-011 B 單盒結構",
       "reason": "【B 單盒結構,看起來一樣】差 1–2 共 893 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 418 → 429、幾何 225、class 209、style 107、像素 899、最大差 7"

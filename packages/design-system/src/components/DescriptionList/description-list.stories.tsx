@@ -1,5 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { CircleFadingCheck } from 'lucide-react'
 import { DescriptionList, DescriptionItem } from './description-list'
+import { Tag } from '@/design-system/components/Tag/tag'
+import { MultiPersonDisplay, PersonDisplay } from '@/design-system/components/PeoplePicker/person-display'
+import { SAMPLE_PEOPLE, samplePersonData } from '@/design-system/stories-helpers/scene/person-card'
 
 const meta: Meta<typeof DescriptionList> = {
   title: 'Design System/Components/DescriptionList/展示',
@@ -17,7 +21,7 @@ const meta: Meta<typeof DescriptionList> = {
 export default meta
 type Story = StoryObj<typeof DescriptionList>
 
-// 五則都直接放 DescriptionList(外層只給寬度),不再包手刻的卡片外框 —— DS 沒有 Card 元件,
+// 每則都直接放 DescriptionList(外層只給寬度),不再包手刻的卡片外框 —— DS 沒有 Card 元件,
 // description-list.spec.md 的使用範例也只有一層 <div>。
 /* ── User profile(Email / Role / Team)─────────────────────────────── */
 export const UserProfile: Story = {
@@ -103,6 +107,55 @@ export const Horizontal: Story = {
         <DescriptionItem label="類型">application/pdf</DescriptionItem>
         <DescriptionItem label="大小">2.4 MB</DescriptionItem>
         <DescriptionItem label="修改時間">2026-04-18</DescriptionItem>
+      </DescriptionList>
+    </div>
+  ),
+}
+
+/* ── 工單詳情(horizontal:值以頭像 / 圖示 / Tag 開頭,仍與標籤第一行對齊)──────── */
+// 值是人員(頭像 + 名字)、帶圖示與不帶圖示的 Tag、同一排兩個 Tag、換成多排的一組 Tag(Tag 之間 gap-1,tag.spec.md「圓角與間距」)、多人頭像、兩行的描述
+// —— 標籤都對值的第一行(description-list.spec.md「標籤與值的對齊」)。
+// `data-alignment-cell` 只給瀏覽器閘 scripts/gates/browser/description-item-first-line-invariant.mjs 找格子用,畫面上看不到;
+// divided 走 args,閘用 `&args=divided:!false` 量不分隔的那一面(M5 疊加)。
+export const TicketDetail: Story = {
+  name: '工單詳情',
+  args: { divided: true },
+  render: (args) => (
+    <div className="max-w-md">
+      <h3 className="text-h6 font-medium mb-[var(--layout-space-tight)]">SUP-1042 匯出報表回 500 錯誤</h3>
+      <DescriptionList orientation="horizontal" divided={args.divided}>
+        <DescriptionItem label="狀態" data-alignment-cell="tag-icon">
+          <Tag color="blue" icon={CircleFadingCheck}>處理中</Tag>
+        </DescriptionItem>
+        <DescriptionItem label="優先級" data-alignment-cell="tag-plain">
+          <Tag color="red">P1 緊急</Tag>
+        </DescriptionItem>
+        <DescriptionItem label="影響部門" data-alignment-cell="tag-row">
+          <div className="flex flex-wrap justify-end gap-1">
+            <Tag>財務部</Tag>
+            <Tag>業務部</Tag>
+          </div>
+        </DescriptionItem>
+        <DescriptionItem label="標籤" data-alignment-cell="tag-wrap">
+          <div className="flex flex-wrap justify-end gap-1">
+            {['匯出', '報表', '500 錯誤', '效能', '客戶回報', '月底結帳', '大量資料', '後端', '金流對帳', '排程任務'].map((label) => (
+              <Tag key={label}>{label}</Tag>
+            ))}
+          </div>
+        </DescriptionItem>
+        <DescriptionItem label="負責人" data-alignment-cell="person">
+          <PersonDisplay value={samplePersonData(SAMPLE_PEOPLE.alice)} />
+        </DescriptionItem>
+        <DescriptionItem label="關注者" data-alignment-cell="avatar-stack">
+          <MultiPersonDisplay value={[samplePersonData(SAMPLE_PEOPLE.bob), samplePersonData(SAMPLE_PEOPLE.carol), samplePersonData(SAMPLE_PEOPLE.dave)]} />
+        </DescriptionItem>
+        <DescriptionItem label="建立者" data-alignment-cell="creator">
+          <PersonDisplay value={samplePersonData(SAMPLE_PEOPLE.ben)} />
+        </DescriptionItem>
+        <DescriptionItem label="建立時間" data-alignment-cell="text">2026-12-16 09:42</DescriptionItem>
+        <DescriptionItem label="問題描述" data-alignment-cell="two-line">
+          匯出「十二月營收」報表超過 5 萬列時回 500 錯誤，5 萬列以下正常；客戶急著月底對帳。
+        </DescriptionItem>
       </DescriptionList>
     </div>
   ),

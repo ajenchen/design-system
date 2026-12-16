@@ -2012,10 +2012,24 @@
   },
   "M13": {
    "hook": "stop_self_audit.sh",
-   "what": "回覆請 user 決定 / 看,同句同段卻沒有合法 scope id 與出處",
+   "what": "回覆請 user 決定 / 看,同句同段卻沒有合法 scope id 與出處;scope 是產品取捨(product-ui-ux-decision)時,同句同段另要「DS 查過:<spec 檔>:<行>」而且每一筆都打得開、行號在檔內(0.1.0-beta.168,BL-NEW-6)",
    "judges": "reply-text",
-   "reads": "最後一則回覆的句子(lib/ask-route.mjs);小標題是否在複述 user 的問題另讀本回合 user 的原話",
-   "whyNotDeliverable": "要判的是「有沒有把不該交給 user 的事丟給 user」,這件事只發生在回覆文字;交付物裡沒有「請 user 決定」的紀錄可查(哪些事該由 user 決定的正本:AGENTS.md#canonical-decision-authority)"
+   "reads": "最後一則回覆的句子(lib/ask-route.mjs);小標題是否在複述 user 的問題另讀本回合 user 的原話;「DS 查過」所列的規格檔(repo 裡實際打開、數行數)",
+   "whyNotDeliverable": "要判的是「有沒有把不該交給 user 的事丟給 user」,這件事只發生在回覆文字;交付物裡沒有「請 user 決定」的紀錄可查(哪些事該由 user 決定的正本:AGENTS.md#canonical-decision-authority)。「查過 DS」的產出物是所列的規格檔與行,hook 會打開確認存在;那幾行是不是真的沒答案要讀懂規格,機器判不了"
+  },
+  "M16": {
+   "hook": "stop_self_audit.sh",
+   "what": "被結束前檢查擋下或推播之後,這一則又把這一回合已經給過 user 的內容重送一次(逐行相同的實質行 3 行以上或過半)",
+   "judges": "reply-text",
+   "reads": "本回合的 Stop hook 回饋與推播呼叫當分界;最後一個分界之後的回覆文字,與它之前本回合全部回覆文字逐行比對",
+   "whyNotDeliverable": "要保證的是 user 不會收到兩次同樣的內容;重複只存在送到 user 面前的回覆文字(被擋那一則與重送那一則都已顯示),沒有檔或紀錄可查。比的是兩段文字的行是否相同,不是回覆裡用了哪些字"
+  },
+  "M17": {
+   "hook": "stop_self_audit.sh",
+   "what": "推播之後或被結束前檢查擋下之後沒再做事,又接一段長文:推播之後超過一行或 40 字;被要求推播(M6)之後同;其他擋下(r2 除外)之後 3 行以上,而且超過 600 字或長到被擋那一則的 70%(換一個說法重講,Mechanism 16 逐行比不到)",
+   "judges": "reply-text",
+   "reads": "從最後一則 user 訊息或背景通知起算:Stop hook 回饋(取 [stop:<id>])、推播呼叫、其他工具呼叫與回覆文字的先後;最後一次推播 / 擋下之後沒有其他工具呼叫時,量之後那段文字(與被擋那一則)的行數與扣掉空白標點符號的字數",
+   "whyNotDeliverable": "要保證的是 user 不會把同一則內容收到兩次;重講只存在送到 user 面前的回覆文字,沒有檔或紀錄可查。量的是文字的長短與先後,不是回覆裡用了哪些字;門檻出自 18 份逐字稿實測(governance/planning/2026-12-16-stop-resend-corpus.md)"
   },
   "r1-mid": {
    "hook": "check_propose_discipline.sh",
@@ -2407,8 +2421,9 @@
   },
   {
    "ref": "packages/design-system/src/components/Dialog/dialog.spec.md#效能",
-   "sha": "7ce6f5a3fedb",
-   "reason": "量測數字與做法的出處(planning 檔);沒有閘量 Dialog 開關的重算次數"
+   "sha": "f6c73d4d4e5a",
+   "rest": true,
+   "reason": "閘 dialog-coexist-scroll-lock-invariant 守「捲軸不佔寬時鎖上寫的也是 0px」那一句;其餘句子是量測紀錄、做 / 不做的理由與出處(governance/planning/2026-12-13-bl481-dialog-open-close-performance.md),沒有可判的條件;body pointer-events 那份重算拿掉後的行為由 layer-order-invariant C3 守(elevation.spec.md「疊放順序」)"
   },
   {
    "ref": "packages/design-system/src/components/Pagination/pagination.spec.md#近親分界",
@@ -2425,6 +2440,18 @@
    "sha": "89f1c5249fd7",
    "rest": true,
    "reason": "只認一家標竿的理由、版本與原始碼出處;data-table-pinned-alignment 守引文那句,其餘是對照說明;2026-12-15 重判:第 4 條 BL-543 加的「消費端跟著改的型別」(產品直接相依 react-table 要同一大版、codemod upgrade 會改範圍)由 scripts/tests/test-design-system-codemod.mjs 量,其餘仍是說明;2026-12-16 重判:BL-011 改寫現況段與差異表「捲動機制」列(結構相同、兩招效能手法與試過拿掉的兩面量測、量到的數字與圖層),套件版本升 react-virtual ^3.15.1;結構錯位由 data-table-pinned-alignment 守、快捲 checkerboard 由 data-table-scroll-perception 量,其餘是出處與量測紀錄"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0",
+   "sha": "55f8499de3d6",
+   "rest": true,
+   "reason": "Q0 其餘句是 propose 前的自查步驟與判準(grep、讀 spec、讀消費端、反問),AI 照做;2026-12-16(0.1.0-beta.168,BL-NEW-6)加的 Pass criteria 最後一條:「問 user 的 product-ui-ux-decision 題,同段寫「DS 查過:<spec 檔>:<行>」,列出查過、確認沒有答案的 owner spec」由 hooks/lib/ask-route.mjs 的 dsCheckProblem 擋(stop_self_audit.sh Mechanism 13;只驗列了、檔與行指得到),「查到答案就照它做,不問」與那幾行是不是真的沒答案要讀懂規格,AI 仍要做;機械面與錨例那兩句是說明"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次",
+   "sha": "6840d2b7e54e",
+   "rest": true,
+   "reason": "第 4 點(0.1.0-beta.168):開頭「被結束前檢查擋下時,只送改過的那幾句,開頭標明是更正」由 stop_self_audit.sh Mechanism 16 守(整行重複 ≥ 3 行或過半才擋;換句話說的重述機器看不到,AI 寫的當下自查),「被要求推播時只呼叫推播。」由 hooks/lib/_stop_block.sh 的處理補充帶到每一則擋下;「推播一律放在回覆最後…推播之後只留一句(不超過一行)」與被擋下之後整則換句話重講,由 Mechanism 17 量長短(BL-NEW-3:推播之後沒做事就接超過一行或 40 字、擋下之後 3 行以上且超過 600 字或長到被擋那一則七成就擋;門檻出處 governance/planning/2026-12-16-stop-resend-corpus.md);推播之後做了事再重講、被擋那一則很短時的重講機器看不到,AI 寫的當下自查;其餘(「沒有要更正的,只寫「同上一則。」」、日期標記、機械面那一段)是說明,AI 照做"
   },
   {
    "ref": "packages/design-system/src/tokens/motion/motion.spec.md#開合動畫",
@@ -2464,9 +2491,42 @@
   },
   {
    "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設",
-   "sha": "e23bd65d7a99",
+   "sha": "527fb7e9e9af",
    "rest": true,
-   "reason": "延後判那一下不准弄丟的說明(BL-261 出處);外點關閉的行為由 calendar-outside-dismiss / overlay-nested-dismiss / inner-click-outside-dismiss 等閘一併量"
+   "reason": "延後判那一下不准弄丟的說明(BL-261 出處);外點關閉的行為由 calendar-outside-dismiss / overlay-nested-dismiss / inner-click-outside-dismiss 等閘一併量;2026-12-16 加的「modal 另多認一種」(按在畫在遮罩上面的東西不算點外面)只是指回 elevation.spec.md「疊放順序」,行為由 layer-order-invariant C3 量"
+  },
+  {
+   "ref": "packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序",
+   "sha": "cc089d916c50",
+   "rest": true,
+   "reason": "「畫在遮罩上面的就能操作」那一段 DS 元素的規則句由 layer-order-invariant C3 守(只量 Dialog);使用端疊在遮罩上的元素那一句引 dialog.spec.md「並存」遮罩與 toast.spec.md「落點」〔UD-H31〕正本、沒有閘量;其餘句子是出處(user 2026-12-16 原話)、改動前的漂移紀錄、世界級對照、實作指向與 portalContainer 舞台的例外說明,沒有可判的條件"
+  },
+  {
+   "ref": "packages/design-system/src/components/Toast/toast.spec.md#層級",
+   "sha": "a1df0ef8908b",
+   "rest": true,
+   "reason": "「畫在上面就操作得到」規則句由 layer-order-invariant C3 守;其餘新句是改動前的漂移紀錄、出處原話與指回 elevation.spec.md 的指標,沒有可判的條件"
+  },
+  {
+   "ref": "packages/design-system/src/components/Dialog/dialog.spec.md#A11y 預設",
+   "sha": "364c806eb24d",
+   "rest": true,
+   "reason": "「畫在遮罩上面的照常可操作」那一條由 layer-order-invariant C3 守;同段其餘既有條目(Overlay click、Esc、焦點)與這條的指標句沒有新條件"
+  },
+  {
+   "ref": "packages/design-system/src/components/Toast/toast.spec.md#為什麼 neutral / success 反色(Tooltip 卻兩種主題都固定深色)",
+   "sha": "dbd12110ba33",
+   "reason": "理由與世界級對照(為什麼通知反色、提示框固定深色);顏色值本身在 tokens 與元件程式,這段沒有可判的新條件"
+  },
+  {
+   "ref": "packages/design-system/src/components/Tooltip/tooltip.spec.md#底色:兩種主題都固定深色(Toast 為什麼反而反色)",
+   "sha": "cefc3bc72adc",
+   "reason": "規則句寫的是既有 token 值(--tooltip 兩種主題都深色)與世界級對照的理由;這段沒有新加的可判條件,token 值由 token 檔決定"
+  },
+  {
+   "ref": "packages/design-system/src/components/Tooltip/tooltip.spec.md#為何無 ColorMatrix / SizeMatrix / StateBehavior",
+   "sha": "4705aa6f2365",
+   "reason": "說明 Tooltip 為什麼不列 ColorMatrix / SizeMatrix / StateBehavior(固定一種視覺、指回「底色」段的理由);沒有可判的條件"
   },
   {
    "ref": "packages/design-system/src/components/DateGrid/date-grid.spec.md#Nav button canonical",
@@ -2970,6 +3030,130 @@
   "ref": "packages/design-system/ds-canonical/skills/visual-audit/SKILL.md#Baseline 更新鐵律",
   "sha": "21840be3b96c",
   "reason": "AI 仍要做:覆蓋截圖基準前 Read 新舊兩張圖、寫出觀察到的具體差異。scripts/tools/apply-approved-baselines.mjs 只保證寫進去的圖與核准清單的 sha256 相同(誰核准),量不到模型有沒有看圖、寫了什麼差異。這次加的「DS repo 專用」標記由 scripts/generators/build-fork-governance.mjs 的出貨面逐行檢查量,是共用的標記規則"
+ },
+ {
+  "ref": "packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊",
+  "sha": "ba29b3868160",
+  "rest": true,
+  "reason": "引文以外是依據(Field 第一排錨點規則、item-anatomy 一行高盒子、PersonDisplay 的 ItemPrefix)、做法(列 items-start;值裡的 Tag 一個或一組靠行頂、上下各收 (1lh − Tag 高)/2)、不用 items-baseline 的理由、三家世界級對照、M5 疊加表、邊界與量測方法:規則由 description-item-first-line-invariant.mjs 量像素(divided 開關兩面、九格:字 / 兩行 / 人員兩格 / 頭像疊 / 帶與不帶圖示 Tag / 同一排兩個 / 多排一組,含列高與排距),做法由同一支的 --selftest 四組對照守(打回 items-baseline、拿掉 Tag 的收法、一個 Tag 不靠行頂、一組改收在每個 Tag 身上 各自指名紅);依據、對照表與邊界是 AI 寫規格時要逐句引得出原文的部分,機器量不到引文對不對。"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#定位",
+  "sha": "8cbb4bf69f23",
+  "reason": "AI 仍要做:定位、Layout Family 與出處(user 原話、決策頁、AI 推導標記)是說明與來源,不是可量的畫面規則;AI 改這個元件時照寫"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則",
+  "sha": "b8370d6efe6a",
+  "rest": true,
+  "reason": "引文以外是說明與代入:「沒有下限」是不做的事;「不包 = 現況」由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段「拿掉上限」那一格一併量(兩側 = loose、填滿);「上下不歸它管」照 layoutSpace.spec.md 規則 2 / 4 的 data-layout-body(那邊的閘守那邊);數字例是上方公式的代入"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#狀態疊加",
+  "sha": "0b238ea0d6d0",
+  "rest": true,
+  "reason": "表中其餘格是同一條公式在主區 / 面板兩種容器的展開,版心段對每個實例(含 WidthContainer 展示的主區與面板)量現況 / 壓窄 / 撐寬 / 拿掉上限四次已一併驗;表下密度 / 捲動 / 浮層那段是說明(密度由 md / lg 兩種密度量到,浮層不包本元件)"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#為什麼是一個容器",
+  "sha": "f4bceaa47ace",
+  "rest": true,
+  "reason": "落地判斷的理由與 M29 owner 表(候選 owner、規範句引文、結論),不是畫面規則"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#為什麼是獨立元件",
+  "sha": "f5b9cdfbe6b2",
+  "rest": true,
+  "reason": "AI 仍要做:M21 三題與命名三重 test 的作答紀錄與一手出處(AI 推導),不是畫面規則;新增同類容器或改名時 AI 照這段重答"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#何時用",
+  "sha": "d4029a3591fd",
+  "reason": "AI 仍要做:一塊內容該不該限寬是內容語意(表單、設定頁、長段說明),機器分不出;寫範例與產品頁的 AI 照這段選用"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#何時不用",
+  "sha": "690c1cf209cc",
+  "reason": "AI 仍要做:浮層 / 單一欄位 / 卡片 / 整頁表格不用的判斷是內容語意,機器分不出;浮層那列的外部出處已附在表內"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#近親元件分界",
+  "sha": "976ef3176958",
+  "reason": "對照說明(差異軸與何時用),AI 選元件時照讀;沒有可量的條件"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#API",
+  "sha": "78cfa04a6ca5",
+  "reason": "maxWidth 必填由型別擋(npm run build:lib 不過),不是程式宣告;其餘是 API 說明、命名出處(props-naming.md「尺寸參數」)與範例碼"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫",
+  "sha": "d6017844b8ed",
+  "rest": true,
+  "reason": "AI 仍要做:一則範例屬於要包的表單、還是「不動的六種」的哪一種,是內容判斷;機器只擋下限 —— scripts/gates/static/sizing-props-invariant.mjs R7 擋 FieldGroup / 外層寫 max-w-* 或固定 w-* 沒用 WidthContainer、例外沒寫理由或過期;story 沒設 fullscreen 時兩側會變 1rem + loose,由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段量到"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#世界級對照",
+  "sha": "b096f57945ce",
+  "reason": "外部對照與一手出處(M22 inline 引文),不是 DS 規則"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#禁止事項",
+  "sha": "ca252e06c8b4",
+  "rest": true,
+  "reason": "引文以外四條:FieldGroup 寫 max-w-* 與用在浮層是寫法判斷,AI 照做;用 style / className 改掉內距或置中、巢狀兩層在畫面上會讓 scripts/gates/browser/header-content-sides-invariant.mjs 版心段的兩側或置中判定紅(巢狀時內層的所在區塊是外層,兩側變 2 × loose),一併量"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#邊界案例",
+  "sha": "67c4e960b452",
+  "reason": "邊界行為說明(內容比 maxWidth 窄、捲軸、面板捲動區包層、空狀態、局部密度、0 或負數);捲軸與面板兩條的幾何由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段量(區塊寬扣捲軸、面板實例),其餘不做或照寫"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#常見誤解",
+  "sha": "ae5e352f9674",
+  "reason": "說明(maxWidth 是內容寬、置中外距不是內距、不包不限寬),與「版面規則」同一件事的反面寫法"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#為何無 ColorMatrix",
+  "sha": "eda6f170a6e3",
+  "reason": "設計規格頁為何沒有三種矩陣的理由(story 檔頭 @anatomy-rationale 同一份),不是畫面規則"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#A11y 預設",
+  "sha": "dd6315e8ae35",
+  "reason": "本元件無互動、不加 role / landmark;aria 屬性原樣傳下去由 TypeScript 型別(HTMLAttributes)保證,沒有另外的機械面"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#機械強制",
+  "sha": "33e63fe49179",
+  "rest": true,
+  "reason": "引文以外是閘的盤點與量法說明(與 scripts/gates/browser/header-content-sides-invariant.mjs 檔頭版心段、scripts/gates/static/sizing-props-invariant.mjs 檔頭 R7 同一份);型別那條由 npm run build:lib 擋"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#相關",
+  "sha": "bed44ea229a5",
+  "reason": "AI 仍要做:只列近親規格與決策頁的指標,沒有可量的畫面條件;改到相關規格時 AI 照這張清單回頭看"
+ },
+ {
+  "ref": "packages/design-system/src/components/AppShell/app-shell.spec.md#相關 spec",
+  "sha": "0f3bf551104e",
+  "reason": "AI 仍要做:只列近親規格的指標(含表單內容最大寬指向 width-container.spec.md),沒有可量的畫面條件;改到相關規格時 AI 照這張清單回頭看"
+ },
+ {
+  "ref": "packages/design-system/src/components/Field/field-group.spec.md#表單寬度不歸 FieldGroup",
+  "sha": "dca622fe269d",
+  "reason": "AI 仍要做:範例與產品頁不在 FieldGroup 上寫寬;機器分不出 FieldGroup 上的 max-w-* 是不是在限表單寬。規則與量測住 width-container.spec.md"
+ },
+ {
+  "ref": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding",
+  "sha": "9b682cc00acf",
+  "quote": "不在 FieldGroup 或外層 div 寫 `max-w-*`。",
+  "reason": "AI 仍要做:範例與產品頁限表單寬時照這句改用 WidthContainer;機器分不出一個 max-w-* 是不是在限表單寬(單一欄位窄框、示意框、模擬窄區塊也用 max-w-*)"
+ },
+ {
+  "ref": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#Notes",
+  "sha": "ce1a79bcc09b",
+  "reason": "Notes 是規則的理由與沿革(不抽 LayoutBody / FormLayout primitive、data-layout-body 與 WidthContainer 為何不算那種 primitive),不是可量的畫面規則"
  }
  ],
  "frozenListDue": {

@@ -18,6 +18,7 @@ import { buildCorpus } from '../generators/build-fork-governance.mjs'
 import { buildPublishedTemplateMirror } from '../tools/build-published-template-mirror.mjs'
 import { collectProviderMutationPaths, validateInstalledForkCorpus } from '../refresh-fork-launchers.mjs'
 import { buildDeterministicNpmRuntimeArchive } from '../test-fixtures/verified-npm-runtime-archive.mjs'
+import { npmRuntimeBundledPreimage } from '../lib/verified-exact-npm-runtime.mjs'
 import {
   PROVIDER_CLI_SYNC_FIXTURE_RECEIPT_KIND,
   PROVIDER_CLI_SYNC_FIXTURE_SHIM_MARKER,
@@ -391,7 +392,7 @@ const installedTar = path.join(npm, 'node_modules/tar')
 fs.mkdirSync(installedBrace, { recursive: true })
 fs.mkdirSync(installedMinimatch, { recursive: true })
 fs.mkdirSync(installedTar, { recursive: true })
-fs.writeFileSync(path.join(installedBrace, 'package.json'), JSON.stringify({ name: 'brace-expansion', version: '5.0.7' }) + '\\n')
+fs.writeFileSync(path.join(installedBrace, 'package.json'), JSON.stringify({ name: 'brace-expansion', version: fixture.FAKE_NPM_BUNDLED_PREIMAGE.overlayReplacedVersion }) + '\\n')
 fs.writeFileSync(path.join(installedBrace, 'index.js'), 'exports.expand = value => [value]\\n')
 fs.writeFileSync(path.join(installedMinimatch, 'package.json'), JSON.stringify({
   name: 'minimatch',
@@ -400,7 +401,7 @@ fs.writeFileSync(path.join(installedMinimatch, 'package.json'), JSON.stringify({
   dependencies: { 'brace-expansion': '^5.0.5' },
 }) + '\\n')
 fs.writeFileSync(path.join(installedMinimatch, 'index.js'), "const { expand } = require('brace-expansion')\\nexports.minimatch = (value, pattern) => expand(pattern).includes(value)\\n")
-fs.writeFileSync(path.join(installedTar, 'package.json'), JSON.stringify({ name: 'tar', version: '7.5.19' }) + '\\n')
+fs.writeFileSync(path.join(installedTar, 'package.json'), JSON.stringify({ name: 'tar', version: fixture.FAKE_NPM_BUNDLED_PREIMAGE.secondaryReplacedVersion }) + '\\n')
 for (const [directory, manifest] of [
   ['npm-runtime-brace-expansion-patch', { name: 'brace-expansion', version: '5.0.12' }],
   ['npm-runtime-tar-patch', { name: 'tar', version: '7.5.24' }],
@@ -700,6 +701,7 @@ try {
   const pkg = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8'))
   const exactNpmVersion = pkg.devDependencies?.npm || pkg.dependencies?.npm
   if (!/^\d+\.\d+\.\d+$/.test(exactNpmVersion || '')) throw new Error('fixture product must pin an exact npm toolchain')
+  if (!npmRuntimeBundledPreimage(exactNpmVersion)) throw new Error(`fixture product npm ${exactNpmVersion} is not a certified npm version`)
   const verifiedNpmRuntime = buildDeterministicNpmRuntimeArchive({
     version: exactNpmVersion,
     cliSource: fakeNpmSource,
@@ -896,6 +898,8 @@ try {
     FAKE_UTILITY_REGISTRY: join(root, 'packages/design-system/src/tokens/utility-registry.json'),
     FAKE_PREVIOUS_VERSION: previousVersion,
     FAKE_NPM_VERSION: exactNpmVersion,
+    // 內建原裝版本跟著這一版 npm 走(npmRuntimeBundledPreimage 是唯一住處;BL-582 換 11.21.3 後寫死 11.19.0 的版本會讓 sync 判原裝版本不符)
+    FAKE_NPM_BUNDLED_PREIMAGE: npmRuntimeBundledPreimage(exactNpmVersion),
     FAKE_NPM_RUNTIME_ARTIFACT: Buffer.from(JSON.stringify(verifiedNpmRuntime.artifact)).toString('base64'),
     FAKE_NPM_RUNTIME_TARBALL: verifiedNpmRuntime.tarballBytes.toString('base64'),
     FAKE_NPM_RUNTIME_SECURITY_OVERLAY_ARTIFACT: Buffer.from(JSON.stringify(verifiedNpmRuntime.securityOverlayArtifact)).toString('base64'),

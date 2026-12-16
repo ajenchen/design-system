@@ -1034,8 +1034,11 @@ test('Visual Regression「Resolve reference ref」:git 讀不到簽出目錄 = �
 // (1) 掃描(純函式,先拿合成步驟兩面驗過,再掃真的 workflow):workflow 不得自己叫 apt(apt-get / apt install / apt-config…);
 //     會讓 Playwright 叫 apt 的步驟 —— 帶 --with-deps、playwright install-deps、跑腳本內部才帶 --with-deps 的入口(INTERNAL_APT)——
 //     同一個 job 前面要有 playwright-deps 那一步。scripts/ 裡出現這幾種寫法的檔逐檔分類(INTERNAL_APT / NOT_APT_RUNNER,多出或過期都紅)。
-//     第二層(腳本再叫這幾支入口:setup-workspace.mjs → setup-governance.mjs、消費端驗證在網路命名空間裡跑消費端 setup:all)不在這裡追 ——
-//     消費端那條在源頭修(本版草稿 apt 包 BL-NEW-2,cons 包)。
+//     第二層(腳本再叫這幾支入口:setup-workspace.mjs → setup-governance.mjs、消費端驗證在網路命名空間裡跑消費端 setup:all)不逐層追:
+//     它們最後都經 provisionPlaywrightBrowsers,源頭自己只讓 apt 讀發行版簽章的來源(BL-589,0.1.0-beta.168),不需要 workflow 先設;
+//     兩面實跑在 infra/governance/test/playwright-runtime.test.mjs「BL-587 同族:假 403 來源」,本測試只驗那一題與源頭判定還在(下面)。
+//     不把第二層的入口列進 INTERNAL_APT:那張表的意思是「同一個 job 前面要先有 playwright-deps 那一步」,而且只收自己寫了 apt 寫法的檔
+//    (兩向分類,過期就紅)—— setup-workspace.mjs、registry-install-runner.mjs 都沒有那幾種寫法。
 // (2) 實跑:macOS 跑不了 apt,把那支腳本與步驟原文跑在假工具上。假 apt-get 讀來源照 apt 2.7.14 apt-pkg/sourcelist.cc 的 ReadMainList / ReadSourceDir
 //     (Dir::Etc::sourcelist 是一般檔才讀;Dir::Etc::sourceparts 讀資料夾裡的 *.list 與 *.sources;2026-12-16 讀),逐一「抓」來源,
 //     主機被設成 403 就照 49742779283 的原話印、exit 100;假 apt-get 與假 apt-config 都讀 apt.conf.d,apt-config 照 cmdline/apt-config.cc DoShell
@@ -1056,12 +1059,12 @@ const INTERNAL_APT = {
     apt: (text) => !/(?:^|\s)--(?:dependencies-only|verify-runtime)(?:\s|$)/.test(text),
     why: '完整 setup 在 Linux 上自己帶 --with-deps 跑 ensure-playwright-browsers(runStep 那一行);--dependencies-only / --verify-runtime 不走那裡',
   },
-  'scripts/setup-governance.mjs': { apt: () => true, why: '消費端 setup:all:Linux 上 withDeps 交給 playwright-runtime(本版草稿 apt 包 BL-NEW-2,cons 包修)' },
+  'scripts/setup-governance.mjs': { apt: () => true, why: '消費端 setup:all:Linux 上 withDeps 交給 playwright-runtime(源頭只讀發行版簽章的來源,BL-589;CI 裡照樣先設)' },
 }
 // 出現那幾種寫法、但自己不讓 apt 跑的檔(理由逐檔寫)
 const NOT_APT_RUNNER = {
   [APT_GUARD]: 'CI 裡叫 apt 的唯一一支(本測試下半段實跑)',
-  'scripts/lib/playwright-runtime.mjs': '函式庫:provisionPlaywrightBrowsers 收 withDeps;呼叫它的檔都必須在 INTERNAL_APT(下面逐檔查)',
+  'scripts/lib/playwright-runtime.mjs': '函式庫:provisionPlaywrightBrowsers 收 withDeps,自己先只讓 apt 讀發行版簽章的來源(BL-589);呼叫它的檔都必須在 INTERNAL_APT(下面逐檔查)',
   'scripts/lib/registry-install-verification.mjs': '只比對消費端 CI 指令的形狀,不執行',
   'scripts/run-provider-hook.mjs': '缺工具時印給人看的安裝提示文字',
   'scripts/lib/defense-overlap.mjs': '辨認 ci.yml 環境準備行的正規式',
@@ -1151,6 +1154,9 @@ test('BL-587 CI 的 apt 只讀 Ubuntu 套件庫金鑰簽章的來源,只經一�
   const callers = codeFiles.filter((path) => path !== 'scripts/lib/playwright-runtime.mjs' && /\bprovisionPlaywrightBrowsers\s*\(/.test(readFileSync(resolve(ROOT, path), 'utf8')))
   assert.ok(callers.length >= 2, `對照組失效:只找到 ${callers.length} 個 provisionPlaywrightBrowsers 呼叫者`)
   assert.deepEqual(callers.filter((path) => !Object.hasOwn(INTERNAL_APT, path)), [], '呼叫 provisionPlaywrightBrowsers 的檔要列進 INTERNAL_APT')
+  // 第二層(setup-workspace.mjs → setup-governance.mjs、網路命名空間裡的消費端 setup:all)靠源頭擋(BL-589):源頭的判定與它的兩面實跑都要在
+  assert.match(readFileSync(resolve(ROOT, 'scripts/lib/playwright-runtime.mjs'), 'utf8'), /^export function isDistroSignedAptSource\(/m, '源頭只讓 apt 讀發行版簽章來源的判定不見了:第二層(消費端 setup:all)沒人擋')
+  assert.match(readFileSync(resolve(ROOT, 'infra/governance/test/playwright-runtime.test.mjs'), 'utf8'), /^test\('BL-587 同族:假 403 來源 —— 改前/m, '源頭的兩面實跑(假 403 來源改前紅、改後綠)不見了:第二層(消費端 setup:all)沒人量')
 
   // ── (2) 實跑 ──
   const ciSource = readWorkflow('ci.yml')

@@ -698,6 +698,12 @@ export type {
   TreeReorderAnnouncements,
   TreeViewProps,
 } from './components/TreeView/index'
+export {
+  WidthContainer,
+} from './components/WidthContainer/index'
+export type {
+  WidthContainerProps,
+} from './components/WidthContainer/index'
 
 // ─── Patterns(named re-exports;/Meta$/ 收窄出 front-door)────────────────
 export {
@@ -857,6 +863,7 @@ export type {
 //   - lib/overlay-escape.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-focus-return.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-mask-geometry.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/overlay-modal-mask.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-nesting.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-placement.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/pointer-focus-guard.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
