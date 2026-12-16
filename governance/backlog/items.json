@@ -8244,7 +8244,9 @@
         "defense-health/list-growth/elsewhereOnly/2",
         "2026-12-14 0.1.0-beta.164 hotfix(PR #197,b0a5f8c3 讀 release:status):scripts/data/gate-reachability-baseline.json 的 valueRoles 20 → 23,新增三筆都是 output-cap —— governance-check.mjs:WORKFLOW_SOURCE_MAX_BYTES 與 WORKFLOW_SCRIPT_MAX_DEPTH(ebeb4011,BL-514 產品治理檢查讀 workflow 原始碼的大小與遞迴深度上限)、lib/output-summary.mjs:MAX_LINES(7794a6bd,BL-495 冗長輸出改印摘要時保留的行數);三者都是限制讀取 / 輸出量的上限、不是通過與否的判準,逐行有 @value-role 理由。凍結名單變長要重新點名(scripts/lib/defense-health.mjs:138),下一條是 release:status 要的鍵",
         "defense-health/list-growth/valueRoles/23",
-        "0.1.0-beta.167 quotes 包 09de9e80(第二輪核對 (c)):覆蓋表落地錨點「reviewerModel」(governance/backlog/goal-coverage.json)恢復唯一 —— 本包加的 G11 目標句改寫「由同檔指定的核對模型跑」;過渡鑰匙改成「d944c7ad 那一版的檔裡就 ≥ 2 處」才算舊債(scripts/generators/backlog.mjs legacyDuplicateAnchors),這一把不再走過渡"
+        "0.1.0-beta.167 quotes 包 09de9e80(第二輪核對 (c)):覆蓋表落地錨點「reviewerModel」(governance/backlog/goal-coverage.json)恢復唯一 —— 本包加的 G11 目標句改寫「由同檔指定的核對模型跑」;過渡鑰匙改成「d944c7ad 那一版的檔裡就 ≥ 2 處」才算舊債(scripts/generators/backlog.mjs legacyDuplicateAnchors),這一把不再走過渡",
+        "defense-health/list-growth/valueRoles/24",
+        "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:gate-reachability-baseline.json valueRoles 23 → 24"
       ],
       "quoteCoverage": [
         {
@@ -10496,7 +10498,9 @@
         "2026-12-13 協調者:/canonical-reviewer 改由不同 provider(Codex,唯讀、獨立 context,工作樹指紋前後相同)審 28120206c 與 173a2b158 —— 第一輪 REVIEW-BLOCKED(本機 shell 起不來、28120206c 還沒推);推上 57f54eb09 後第二輪 FINDINGS 1 項:28120206c 當下 governance/control-plane.lock.json:2217 的基線目錄摘要沒跟著更新,已由後續 6150ee6c2(governance:generate)修正、HEAD 一致;另判手改單一鍵與 --baseline-write 全掃等價(audit-a11y.mjs:79、:339;frozenListDue 量鍵數 795 → 795 不違反只准縮)、3 個新節點屬 color.spec.md:103 已定案的同一種對比債;173a2b158 兩個雜湊重算相符。審查原文:scratchpad cxreview/reply.md、cxreview2/reply.md(不跟 repo 走)。重記執行紀錄於 57f54eb09 之後",
         "2026-12-15(0.1.0-beta.166 hotfix,分支 pkg/hotfix-166):release:status 在全新 clone 列 /governance-health 到期「本機沒有任何一次執行紀錄」;同一天 00:51:58Z 已在 0.1.0-beta.166 協調者的副本跑過(/private/tmp/claude-501/ds163/.git/governance-runtime/evidence/skill-runs/governance-health.json:{\"skill\":\"governance-health\",\"at\":\"2026-12-15T00:51:58.660Z\"})—— 執行紀錄只住各份 clone 的 git 目錄、換一份就讀不到,就是本項要解的那一半;不搬紀錄、不在 30 天內重跑。",
         "defense-health/skill-due/governance-health",
-        "2026-12-16 0.1.0-beta.167 合回點回寫:這個 PR 只在合回 main 的 commit(7b16181e)訊息提到本項,那次補的證據與防線鍵是 0.1.0-beta.166 hotfix(PR #200)在 main 上做的;167 合回 commit 另寫 Similar-Bugs-Scan 行。其餘三個技能的執行證據狀態不變"
+        "2026-12-16 0.1.0-beta.167 合回點回寫:這個 PR 只在合回 main 的 commit(7b16181e)訊息提到本項,那次補的證據與防線鍵是 0.1.0-beta.166 hotfix(PR #200)在 main 上做的;167 合回 commit 另寫 Similar-Bugs-Scan 行。其餘三個技能的執行證據狀態不變",
+        "defense-health/skill-due/canonical-reviewer",
+        "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:/canonical-reviewer 該跑(這條分支改了 AGENTS.md 等治理正本);本版沒跑,同本項其他技能沒有執行證據一起追"
       ],
       "verifiedAt": "d944c7adb"
     },
@@ -10785,7 +10789,10 @@
         "2026-12-15 兩面(scripts/tests/lib/test-defense-health.mjs,56/56):用 162–165 改量具之前的真實讀數 —— 163–165 加總 11/7 → 點名並印出加總行;只有單版不滿 10 → 不判;167 還沒進帳 → 往前加總照判;10/5(剛好一半)→ 不點名;記了 retiredIn → 不點名並印退場;M12(判交付物)不加總。突變:拿掉加總的停止條件 → 該格紅;拿掉 retiredIn 略過 → 該格紅(改完還原,cmp 一致)。",
         "2026-12-16 M13 改量具(規格核對必修 2,協調者裁定 M13 不降級、照 M12 的撤回判法):scripts/tools/agent-token-readback.mjs STOP_WITHDRAWAL_RULES 加 M13 —— 擋下前那一則回覆確實有沒寫 scope id 與出處的請 user 決定句(判法 = Mechanism 13 自己的 hooks/lib/ask-route.mjs draftProblems),擋下後補上 scope id 與出處、或改成已做的決定 → 補了東西;換句話仍沒寫 → 只改說法;擋下前那則回覆沒在請 → 誤擋、一律只改說法。範圍照 Mechanism 13 只看「這一則回覆」(上一則 user 訊息或上一次任何一支擋下之後),不看推播;同一次 Stop 連記好幾則 hook 回饋(例 166 06:42 先「回覆語言閘」、再 [stop:M13])判同一則回覆。M13 擋下不重算 M12 的整回合範圍。",
         "2026-12-16 重算(同窗、同一份紀錄;舊分類器先重現帳上原值,其他檢查讀數新舊相同):ledger.json mp13(163)擋 2:只改說法 2 → 0、補了東西 0 → 2;mp14(164)擋 7:只改說法 4 → 0、補了東西 1 → 5、別的工具 2;165-mp1 擋 2:只改說法 1 → 0、補了東西 1 → 2;166-mp1 擋 1:只改說法 1 → 0、補了東西 0 → 1。mp12(162)那份 session 紀錄已不在本機,沒重算、照原值。防線健康(167 還沒進帳,從 166 往前加):改前同一份帳本 164–166 擋 10、只改說法 6(60%)→ 點名;重算後擋 10、只改說法 0 → 不點名。",
-        "2026-12-16 逐句核對 163–166 的 12 次 M13 擋下:11 次是真的請 user 決定 / 看卻沒寫 scope id —— 10 次擋下後補上 scope id 與出處(例 164 09:03「TT 確認之後，等你說「發版」才發(發版同意，user-release-consent,出處 `infra/governance/release-workflow.json`)」),1 次改成已做的決定(163 05:20「那不是要 user 決定的事，是工程判斷，我自己定。」);1 次是 M13 自己判錯(164 16:05:回覆原樣貼了 r1-mid 的擋下說明,命中說明裡的「要 user 決定」),之後只回「This turn has no decisions waiting on you.」,量具照 M13 自己的判斷式記成補了東西 —— 已知上限,只會多算真擋,寫在 agent-token-readback.mjs 規則註解。兩面:scripts/tests/tools/test-agent-token-readback.mjs「擋下帳 M13」三格(判定表、逐行紀錄兩面、突變複本:擋下後立刻清空這一則回覆 → 同一次 Stop 第二則回饋記成只改說法);同一份測試對改前的 agent-token-readback.mjs 跑 → M13 三格紅。scripts/tests/lib/test-defense-health.mjs 加重算後讀數的對照(164–166 加總 10/0 → 不點名)。"
+        "2026-12-16 逐句核對 163–166 的 12 次 M13 擋下:11 次是真的請 user 決定 / 看卻沒寫 scope id —— 10 次擋下後補上 scope id 與出處(例 164 09:03「TT 確認之後，等你說「發版」才發(發版同意，user-release-consent,出處 `infra/governance/release-workflow.json`)」),1 次改成已做的決定(163 05:20「那不是要 user 決定的事，是工程判斷，我自己定。」);1 次是 M13 自己判錯(164 16:05:回覆原樣貼了 r1-mid 的擋下說明,命中說明裡的「要 user 決定」),之後只回「This turn has no decisions waiting on you.」,量具照 M13 自己的判斷式記成補了東西 —— 已知上限,只會多算真擋,寫在 agent-token-readback.mjs 規則註解。兩面:scripts/tests/tools/test-agent-token-readback.mjs「擋下帳 M13」三格(判定表、逐行紀錄兩面、突變複本:擋下後立刻清空這一則回覆 → 同一次 Stop 第二則回饋記成只改說法);同一份測試對改前的 agent-token-readback.mjs 跑 → M13 三格紅。scripts/tests/lib/test-defense-health.mjs 加重算後讀數的對照(164–166 加總 10/0 → 不點名)。",
+        "defense-health/unmeasured/governance-share/0.1.0-beta.167",
+        "defense-health/unmeasured/hook-latency",
+        "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:治理佔比 32.2% 但 caps 沒有這一版的計畫值;hook 延遲窗內沒有紀錄(量不到,不當成沒變慢)"
       ],
       "verifiedAt": "d944c7adb",
       "parts": [
@@ -16575,9 +16582,12 @@
         "defense-health/check-total/scripts-mjs/880",
         "defense-health/check-total/ci-jobs/47",
         "2026-12-15 0.1.0-beta.165 發版前 release:status(d2ff2220):scripts 下 .mjs 880 → 884(git diff --name-status -M v0.1.0-beta.164 HEAD -- scripts 新增 4、刪 0),knowledge-prune D1 檢查版逐支判:scripts/gates/browser/data-table-pinned-alignment.mjs(46811a45,BL-011 第 2 步釘選欄錯位幀數量具,ci.yml:1251;沒有別支量合成器每一幀的列對齊)留;scripts/gates/static/previous-release-upgrade-compat.mjs(BL-532,ci.yml:899;唯一用上一個已發布版的升級程式實跑本版套件的閘,既有升級演練跑的是候選版自己的交易)留;scripts/tools/release-source-coverage.mjs(BL-486,.github/workflows/release-recover.yml:90;Recover 建 Release 前的功能步驟,不是檢查)留;scripts/tools/skip-when-inputs-unchanged.mjs(BL-520,stop_repository_text_checks.sh 呼叫;加速用的包裝,不是檢查)留。可併 0、退場 0、沒有執行面 0。下一條是鍵。",
-        "defense-health/check-total/scripts-mjs/884"
+        "defense-health/check-total/scripts-mjs/884",
+        "defense-health/check-total/scripts-mjs/895",
+        "defense-health/ci-cost",
+        "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:scripts 下 .mjs 884 → 895;CI 貴又零捕獲 verify-fresh-consumer(機器 24.3 分)交 /knowledge-prune D6 判"
       ],
-      "verifiedAt": "17543fe99"
+      "verifiedAt": "d944c7adb"
     },
     {
       "id": "BL-443",
@@ -22144,7 +22154,9 @@
       "orderReason": "延後理由(依賴):BL-313 —— 本項要回放兩面對照(窗 3),要先有 ≥ 3 個合回點同時記到兩半:合回後第一輪的 CI 讀數(ciCost.after)與帶 stepSeconds 的收據(ciCost.local.seconds)。BL-313 剩下的那一步(協調者每個合回點以 agent-token-readback --record 記)只保證 CI 那一半;只帶 --ci-run、沒帶 --receipts 的合回點沒有本機那一半,所以還要有合回點帶一張有 stepSeconds 的收據(例:合回點本機檢查以 `ci-steps-for-changes --run --receipt` 寫的那張,記帳時 --receipts=<檔>)。合回點帳本 governance/merge-points/ledger.json 2026-12-16 讀 16 筆、0 筆有 ciCost",
       "evidence": [
         "2026-12-15 門檻種子:合回點兩輪 CI 49488141664 = 1155 秒、49481302703 = 1270 秒 → 1212.5 秒(只重跑紅的 49500594951 第 2 次 318 秒不算)。一手來源:https://abseil.io/resources/swe-book/html/ch23.html(presubmit「only fast, reliable ones」)、https://martinfowler.com/articles/continuousIntegration.html(commit build 要快,慢的放第二段)、https://chromium.googlesource.com/chromium/src/+/HEAD/docs/infra/cq.md(太慢或太貴的測試只在送出後的 CI 跑)—— 三家都給方向不給數字,數字取法是 AI 推導。",
-        "2026-12-16 規格核對必修 5:協調者照現行做法記合回點(有 --ci-run、沒有收據)時本機那一半 0 樣本,修前同一步整批改判「GitHub — 沒有本機實測秒數」、發現 0 項;修後兩半各自取窗(本機樣本不被只有 CI 讀數的合回點擠出窗、交 CI 的那一步沿用舊樣本),秒數判不了時只看秒數的步驟留本機並列 defense-health/check-placement/unmeasured(scripts/lib/check-placement.mjs measurementsOf / PLACEMENT_BLIND)。本項回看的數字因此只來自帶收據的合回點。"
+        "2026-12-16 規格核對必修 5:協調者照現行做法記合回點(有 --ci-run、沒有收據)時本機那一半 0 樣本,修前同一步整批改判「GitHub — 沒有本機實測秒數」、發現 0 項;修後兩半各自取窗(本機樣本不被只有 CI 讀數的合回點擠出窗、交 CI 的那一步沿用舊樣本),秒數判不了時只看秒數的步驟留本機並列 defense-health/check-placement/unmeasured(scripts/lib/check-placement.mjs measurementsOf / PLACEMENT_BLIND)。本項回看的數字因此只來自帶收據的合回點。",
+        "defense-health/check-placement/unmeasured",
+        "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:本機 / GitHub 分工量不到:167-mp2 記 CI 讀數,本機那一半沒有收據實測"
       ],
       "verifiedAt": "d944c7adb"
     },
@@ -23232,7 +23244,9 @@
       "suggestion": "INSTRUMENT_SIGNATURE 收 run-all.sh 的「mktemp -d is unusable」(兩處:TMPDIR_PROBE 與 SUITE_LOG_DIR),記成沒量到(收據有可讀回的 CI 時交 CI);兩面對照:造一份最後一行是這句的日誌 → instrumentFailure 回理由、一般 hook 測試失敗的日誌 → null。另查沙箱裡 TMPDIR=/tmp/claude-501 時 macOS mktemp 改用 /var/folders 而失敗的原因(帶 TMPDIR=<可寫的 scratchpad> 也一樣),能不能讓 run-all.sh 用可寫的暫存區",
       "evidence": [
         "2026-12-16 包 semver 收據(ci-steps-for-changes.mjs --base=2cdac9d0 --run --package --receipt=tmp/receipt-semver.json,HEAD 627ac429)兩次都 exit 1、fails=1:唯一紅的是 [99] Governance hooks › Run the canonical hook test suite(本機只跑 18 / 83 支),日誌「❌ mktemp -d is unusable(TMPDIR=/tmp/claude-501);hook tests cannot build fixtures」;同一沙箱 mktemp -d 回「mkdtemp failed on /var/folders/…: Operation not permitted」",
-        "scripts/gates/static/ci-steps-for-changes.mjs:1752 INSTRUMENT_SIGNATURE 沒有 mktemp 這一型;packages/design-system/ds-canonical/hooks/tests/run-all.sh:114 與 :171 印這句"
+        "scripts/gates/static/ci-steps-for-changes.mjs:1752 INSTRUMENT_SIGNATURE 沒有 mktemp 這一型;packages/design-system/ds-canonical/hooks/tests/run-all.sh:114 與 :171 印這句",
+        "defense-health/consumer-impact-unmeasured/0.1.0-beta.167",
+        "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:使用端欄量不到 1 包(協調者草稿 goalrevfix 走收據豁免,改到哪些檔量不到);同本項收據量不到的一族"
       ],
       "verifiedAt": "d944c7adb"
     }
@@ -23241,7 +23255,7 @@
     {
       "session": "ad1ba21e",
       "at": "2026-12-15T05:25:28.055Z",
-      "quote": "所有工作都在 /private/tmp/claude-501/ds163 這個資料夾裡做，指令都在那裡跑。照 /Users/<帳號>/Library/CloudStorage/GoogleDrive-<信箱>/我的雲端硬碟/my-project/tmp/wip-2026-11-25-backup/notes/B166-SESSION-BRIEF.md 這份任務說明開工",
+      "quote": "所有工作都在 /private/tmp/claude-501/ds163 這個資料夾裡做，指令都在那裡跑。",
       "reason": "開工指示:指定工作資料夾與任務說明檔,照辦;本身不是新工作",
       "goal": false
     },
@@ -23570,6 +23584,41 @@
       "at": "2026-12-16T00:34:30.575Z",
       "quote": "我的意思是只會吃cpu,指的是哪一個階段效率會被影響？,GitHub ci?",
       "reason": "提問(只吃 CPU 是影響哪個階段),當場回答;未另開工作",
+      "goal": false
+    },
+    {
+      "session": "ad1ba21e",
+      "at": "2026-12-16T01:02:03.504Z",
+      "quote": "此外也好奇像是deep audit 或是knowledge prune此類技能是否在允許使用GitHub ci 的時候也把建議在其上運行的在其上運行？我不確定，所以問你建議",
+      "reason": "提問(deep audit / knowledge-prune 能否在 GitHub CI 跑),當場查證回答並建議不另搬;未另開工作",
+      "goal": false
+    },
+    {
+      "session": "ad1ba21e",
+      "at": "2026-12-16T01:04:27.682Z",
+      "quote": "你的意思是現在deep audit這支技能每天都跑？",
+      "reason": "提問(deep audit 是否每天跑),當場查證並更正前一則說法;未另開工作",
+      "goal": false
+    },
+    {
+      "session": "ad1ba21e",
+      "at": "2026-12-16T01:06:18.169Z",
+      "quote": "所以我執行deep audit的時候會全部在本機跑？",
+      "reason": "提問(deep audit 是否全在本機跑),當場查證回答;未另開工作",
+      "goal": false
+    },
+    {
+      "session": "ad1ba21e",
+      "at": "2026-12-16T01:07:43.688Z",
+      "quote": "所以深度稽核會比以前快多少？",
+      "reason": "提問(深度稽核快多少),當場查證回答(沒有整體實測);未另開工作",
+      "goal": false
+    },
+    {
+      "session": "ad1ba21e",
+      "at": "2026-12-16T01:09:17.583Z",
+      "quote": "省多少token",
+      "reason": "提問(省多少 token),當場查證回答(沒有量測、推估幾乎沒省);未另開工作",
       "goal": false
     }
   ]
