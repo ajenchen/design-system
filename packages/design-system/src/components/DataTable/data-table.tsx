@@ -6671,7 +6671,6 @@ function DataTableInner<TData extends RowData>(
                 tabIndex={0}
                 aria-label={tableLabels.scrollRegion}
                 data-datatable-scroll-stop=""
-                // @focus-suppress C — 停點是 0 大小的 sticky 元素,自己畫不出框;框畫在與捲動區同形同大的框圖層 dtScrollStopRing(syncScrollStopRing 在停點 :focus-visible 時才標 data-visible);承擔者:data-table.tsx:6730
                 className="sticky bottom-0 h-0 w-0 shrink-0 outline-none"
                 style={{ left: hasLeft ? leftWidth : 0, marginLeft: hasLeft ? leftWidth : 0 }}
                 onFocus={syncScrollStopRing}

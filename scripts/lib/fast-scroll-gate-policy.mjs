@@ -1,5 +1,4 @@
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#規則 G-P:釘選欄步驟只比同一種捲動機制 「pinned 跑法(指標停在左釘選欄上捲)在兩種結構裡走的是兩種機制:兩容器結構是**元件轉發**(`makeBindPinnedPanel` 在主執行緒寫 scrollTop),單一捲動盒結構是**瀏覽器原生捲動**(2026-12-13 BL-011 第 2 步起分支就是這一種;main 90891756 仍是轉發)。」 sha:0a31ddd78e9d
  * 快速捲動閘的「效能門檻判定政策」(2026-09-11 從 data-table-fast-scroll.mjs 抽出成純函式,
  * 好讓 scripts/tests/lib/test-fast-scroll-gate-policy.mjs 拿真實 CI 數字當判定表驗它)。
  *
