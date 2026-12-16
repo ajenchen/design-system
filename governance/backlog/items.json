@@ -6348,7 +6348,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "90891756",
+      "verifiedAt": "d944c7adb",
       "title": "tar 上游新通報:12-02 晚 xm6h / 9hmx、12-05 9239 與 12-07 5qxq / 343g 都已逐則實跑、照 user 原話限期接受到 2027-01-13;user 條件「可以正常建置不會因此被阻擋」的下游實證已到(workspace 162 全新工作樹 setup:all exit 0、0 vulnerabilities);只剩:DS 自己 main 的 visual-regression 排程在 162 之後第一次讀回(週三 2026-12-16;12-09 那次擋在 tar 5qxq,早於 162)與 2027-01-13 到期處置(BL-193 每週排程 2027-01-11 起紅、到期自動擋;到期前再問 user)",
       "rootCause": "tar-advisories-2026-12-02-evening-unassessed",
       "valueGate": "②",
@@ -6389,7 +6389,8 @@
         "2026-12-13 下游實證(tmp/wip-2026-11-25-backup/notes/b163/consumer-feedback-2026-12-13-tt-162-readback.md,TT 經 162 session 轉來):ajenchen/workspace 全新工作樹 commit 7518c3b、lock 兩包 exact 0.1.0-beta.162,npm run setup:all exit 0,結尾「4 packages have verified registry signatures / 2 packages have verified attestations / found 0 vulnerabilities」,161 時擋住的 tar 通告沒再出現 —— user 條件「可以正常建置不會因此被阻擋」在下游成立",
         "2026-12-13 還沒結的原因:DS 自己的排程 visual-regression.yml 在 main 最近一次(2026-12-09,head 84eb821f,早於 162)擋在 tar GHSA-5qxq not-in-allowlist,這個防線鍵由本項點名;162(main 90891756)已把 5qxq / 343g 列進判定表,等下一次排程(每週三 03:23 UTC)讀回綠才結。到期處置的機制:packaging-canary.yml 的 Monitor tar upstream fixes(BL-193)12-07 那次綠,同一 run 紅的是另一個 job「Rule-provenance debt due dates(BL-311)」,與 tar 無關",
         "2026-12-13 下游 main 已升 162(tmp/wip-2026-11-25-backup/notes/b163/consumer-feedback-2026-12-13-tt-162-readback.md 第二則):workspace PR 94「升級設計系統到 0.1.0-beta.162(ENG-20)」merged 2026-12-13T11:47:55Z,merge commit 1931134f98 = workspace main head;main 的 package-lock.json @qijenchen/design-system 與 @qijenchen/storybook-config 都是 0.1.0-beta.162,integrity 與 registry 一致(163 協調者 GitHub 只讀 API + registry 實讀)。TT 說的 PR 頭 99bc5fc 的 Verify consumer / Denylist 綠、root package.json 與 governance/lock.json 釘 exact:無法驗證(治理權杖讀 workspace check-runs / status 回 403)。下游條件「可以正常建置不會因此被阻擋」在下游 main 也成立;本項剩的仍是 DS 自己 main 的 visual-regression 排程讀回與 2027-01-13 到期處置",
-        "2026-12-13 BL-488 研究報告第二版 C9 / T8(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md):排程 workflow 6 支自 08-11 起連續沒全綠,依 relstatus163.log:61–66 分屬 BL-212(a11y-and-size、focus-deep-gates、verify-published-consumer、visual-regression)、BL-055(governance-harnesses)、BL-311(packaging-canary);連續 2 次沒綠又沒有未結待辦點名時 release:auto 合併前停,本項即點名"
+        "2026-12-13 BL-488 研究報告第二版 C9 / T8(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md):排程 workflow 6 支自 08-11 起連續沒全綠,依 relstatus163.log:61–66 分屬 BL-212(a11y-and-size、focus-deep-gates、verify-published-consumer、visual-regression)、BL-055(governance-harnesses)、BL-311(packaging-canary);連續 2 次沒綠又沒有未結待辦點名時 release:auto 合併前停,本項即點名",
+        "2026-12-16 同族:上游對治理用 npm 11.19.0 內建的 semver 7.8.5 新發 GHSA-rfgr-cjwv-66j6(範圍解析 ReDoS),CI 安裝那一步全紅;比照本項 tar 的逐則清單,新增 SEMVER_ADVISORY_DISPOSITIONS 逐則實跑判 accepted-risk、user 同意限期接受到 2027-01-06(BL-581;證據 governance/planning/2026-12-16-semver-advisory-evidence.md),換 npm 排 0.1.0-beta.168(BL-582)。tar 列的判法與到期日不變(semver 只多一支 judgeSemverAdvisory 與範圍逐字比對,共用的 judgeAdvisoryDisposition 未改)。"
       ]
     },
     {
