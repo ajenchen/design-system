@@ -153,7 +153,7 @@ export function coverageRequirement(item) {
  * 原話逐句覆蓋的問題清單(空 = 符合)。
  * files:Map<repo 相對路徑, () => 檔案文字>(只收 git 追蹤或未忽略的檔;tmp/ 交接夾不算落地處)。
  */
-export function quoteCoverageProblems(doc, files, legacyAnchors = new Set()) {
+export function quoteCoverageProblems(doc, files) {
   const errors = []
   const items = new Map(doc.items.map(item => [item.id, item]))
   const textCache = new Map()
@@ -189,9 +189,8 @@ export function quoteCoverageProblems(doc, files, legacyAnchors = new Set()) {
     const freshRows = rows.map((_, index) => index).filter(index => (item.source?.[rows[index].source]?.date ?? '') > QUOTE_CLAIM_AFTER)
     for (const message of coverageReasonProblems(item, freshRows)) fail(errors, message)
     // 一個單位 = 一列,或 split 列裡的一段:已落地要驗得過、去處要接得住;做完的項不准有待合回 / 未落地
-    // 錨點 = 檔 + 逐字句,恰好一次(scripts/lib/anchored-ref.mjs,唯一定位法;行號只是提示、不比)。unique 過渡:唯一規則生效前
-    // 就已經不唯一的舊債(legacyAnchors = LANDED_UNIQUE_BASE 那一版正本的「項 + 檔 + 錨點句」,而且那句在那一版的檔裡就出現 ≥ 2 次)先不紅;
-    // 其餘一律唯一(舊列改了錨點、基準唯一後來檔裡多出同一句,都算新的)。--check 印出還有幾處,0 處時拿掉這個分支
+    // 錨點 = 檔 + 逐字句,恰好一次(scripts/lib/anchored-ref.mjs,唯一定位法;行號只是提示、不比)。舊錨點同句多處的過渡(BL-546)已收:
+    // 2026-12-16 讀數 24 處逐處換成唯一的句子後,LANDED_UNIQUE_BASE 分支拿掉,全部照唯一判
     const checkUnit = (unit, at) => {
       if (unit.state === 'landed') {
         for (const landing of unit.landed) {
@@ -200,8 +199,7 @@ export function quoteCoverageProblems(doc, files, legacyAnchors = new Set()) {
           const [, path, first, last] = match
           const text = textOf(path)
           if (text === null) { fail(errors, `${at} 落地處 ${path} 不在 repo 追蹤的檔裡(交接夾 tmp/ 不算落地處)`); continue }
-          const unique = !legacyAnchors.has(landedAnchorKey(item.id, path, landing.anchor))
-          const anchored = verifyAnchoredRef({ path, hint: [Number(first), Number(last ?? first)], quote: landing.anchor }, textOf, { unique })
+          const anchored = verifyAnchoredRef({ path, hint: [Number(first), Number(last ?? first)], quote: landing.anchor }, textOf)
           if (anchored.ok) continue
           if (anchored.count > 1) fail(errors, `${at} 錨點「${landing.anchor}」${anchored.problem}`)
           else fail(errors, `${at} 錨點「${landing.anchor}」不在 ${path} 裡 —— 落地的內容被改掉或刪掉了,重新對到落地處(實作者搬到別的檔:草稿寫新落地處後跑 node scripts/gates/static/merge-point.mjs --apply-landing <草稿>,只套 at / anchor)`)
@@ -315,64 +313,6 @@ export function decisionProblems(doc, { markerAfter = DECISION_MARKER_AFTER } = 
 // 靠人的(README 第 11 條照實寫):不寫「原話」、不寫「在 BL-xxx source」的轉述或摘要抓不到;引得對、意思被改反(斷章)抓不到。
 // @value-source: governance/backlog/README.md:34 「2026-12-15 之後(2026-12-16 起)」
 export const QUOTE_CLAIM_AFTER = '2026-12-15'
-/**
- * 落地錨點要唯一的基準(0.1.0-beta.167 規格核對 M3:直接量「這個錨點在唯一規則生效前就已經不唯一」,取代以原話登記日代替的寫法 ——
- * 登記日早的列在規則生效後改了錨點,舊寫法仍放它過渡):唯一規則合進 main 之前的 main(0.1.0-beta.166 發版合併 #200)。
- * 過渡只放那一版就有的舊債:正本已有這個「項 + 檔 + 錨點句」,而且那一句在那一版的檔裡就出現 ≥ 2 次(第二輪核對:只看「正本有這把鑰匙」
- * 會連「基準唯一、後來檔裡多出同一句」也放過 —— 代理,M37);其餘一律唯一。用固定 commit、不讀當下的 origin/main:合併後 origin/main 就含新列,
- * 新列會跟著變成過渡;治理重產的暫存工作區也只借得到物件(alternates)、沒有分支 ref。讀不到這個 commit(淺 clone)= 量不到,照紅。
- */
-export const LANDED_UNIQUE_BASE = 'd944c7adb3d5d4323b1d82df673a6c187d90b4ea'
-export const landedAnchorKey = (itemId, path, anchor) => `${itemId}\u0000${path}\u0000${anchor}`
-/** 一份正本裡每個已落地錨點的「項 + 檔 + 錨點句」(純函式;split 的每一段也算)。 */
-export function landedAnchorKeys(doc) {
-  const keys = new Set()
-  for (const item of doc?.items ?? []) for (const row of item.quoteCoverage || []) for (const unit of row.state === 'split' ? row.parts || [] : [row]) {
-    if (unit.state !== 'landed') continue
-    for (const landing of unit.landed || []) {
-      const match = LANDING_AT_RE.exec(landing.at)
-      if (match) keys.add(landedAnchorKey(item.id, match[1], landing.anchor))
-    }
-  }
-  return keys
-}
-/**
- * 基準那一版就已經不唯一的鑰匙(純函式):baseDoc 的每一把「項 + 檔 + 錨點句」,只留那一句在 baseTextOf(path)(基準那一版的檔)裡出現 ≥ 2 次的。
- * baseTextOf 回 null(基準那一版沒有這個檔)→ 不留(那時就不在,談不上舊債)。
- */
-export function legacyDuplicateAnchors(baseDoc, baseTextOf) {
-  const keys = new Set()
-  for (const key of landedAnchorKeys(baseDoc)) {
-    const [, path, anchor] = key.split('\u0000')
-    const text = baseTextOf(path)
-    if (text !== null && locateQuote(text, anchor).count >= 2) keys.add(key)
-  }
-  return keys
-}
-// LANDED_UNIQUE_BASE 是完整的 commit 編號,那一版的內容不會變:同一個 repo 在同一個行程裡只讀一次(merge-point 一次合回 / --selftest 會呼叫幾十次,
-// 每次 git show 再逐檔找重複約 2 秒,0.1.0-beta.167 的 Verify static (b) 因此超時)。讀不到照丟錯、不留快取;回傳複本,呼叫端改了也不影響下一次。
-const legacyLandedAnchorsCache = new Map()
-/** LANDED_UNIQUE_BASE 那一版就已經不唯一的已落地錨點(正本與檔都讀那一版)。讀不到正本 → 丟錯(呼叫端照紅:量不到不是過渡)。 */
-export function readLegacyLandedAnchors(root = ROOT) {
-  const key = `${root}\u0000${LANDED_UNIQUE_BASE}`
-  if (!legacyLandedAnchorsCache.has(key)) legacyLandedAnchorsCache.set(key, computeLegacyLandedAnchors(root))
-  return new Set(legacyLandedAnchorsCache.get(key))
-}
-function computeLegacyLandedAnchors(root) {
-  const show = (path) => runClosedGit(['show', `${LANDED_UNIQUE_BASE}:${path}`], { cwd: root, maxOutputBytes: 64 * 1024 * 1024, timeoutMs: 30_000 })
-  const result = show(ITEMS_PATH)
-  if (result.error || result.status !== 0) throw new Error(`讀不到 ${LANDED_UNIQUE_BASE.slice(0, 8)}(唯一規則生效前的 main)的 ${ITEMS_PATH}(${String(result.stderr || result.error?.message || result.status).trim().slice(0, 120)})—— 淺 clone 請補抓歷史;量不到哪些是舊錨點,不是全部過渡`)
-  const cache = new Map()
-  const baseTextOf = (path) => {
-    if (!cache.has(path)) {
-      const file = show(path)
-      if (file.error) throw new Error(`讀 ${LANDED_UNIQUE_BASE.slice(0, 8)}:${path} 失敗(${file.error.message})—— 量不到是不是舊債,不是過渡`)
-      cache.set(path, file.status === 0 ? String(file.stdout) : null)
-    }
-    return cache.get(path)
-  }
-  return legacyDuplicateAnchors(JSON.parse(result.stdout), baseTextOf)
-}
 const QUOTE_FRAGMENT_RE = /「([^「」]{2,})」/g
 const QUOTE_CLAIM_TARGET_RE = /^[^「」。;;\n]{0,8}?在\s*(BL-\d{3})\s*(?:的\s*)?source(?:\[(\d+)\])?/
 const ORIGINAL_MARKER_RE = /原話(?:是|為)?(?:[((][^「」()()\n]{0,16}[))])?\s*[::]?\s*$/u
@@ -1067,12 +1007,10 @@ function repositorySnapshot(root) {
 const fileReaders = (files) => new Map(files.map(file => [file.path, () => file.text]))
 
 /**
- * 落地錨點的過渡讀數(--check 印出;純函式):舊錨點同句多處幾處(legacyAnchors 過渡,0 處時拿掉 LANDED_UNIQUE_BASE 分支、全部照唯一判)、
- * 行號提示位移幾處(不紅;合回點由協調者 node scripts/lib/anchored-ref.mjs --fix governance/backlog/items.json 更新)。
+ * 落地錨點的讀數(--check 印出;純函式):行號提示位移幾處(不紅;合回點由協調者 node scripts/lib/anchored-ref.mjs --fix governance/backlog/items.json 更新)。
  */
-export function landedAnchorTransition(doc, files, legacyAnchors = new Set()) {
+export function landedAnchorTransition(doc, files) {
   const textOf = (path) => (files.has(path) ? files.get(path)() : null)
-  let multiple = 0
   let moved = 0
   for (const item of doc.items) for (const row of item.quoteCoverage || []) for (const unit of row.state === 'split' ? row.parts : [row]) {
     if (unit.state !== 'landed') continue
@@ -1080,11 +1018,10 @@ export function landedAnchorTransition(doc, files, legacyAnchors = new Set()) {
       const match = LANDING_AT_RE.exec(landing.at)
       if (!match) continue
       const anchored = verifyAnchoredRef({ path: match[1], hint: [Number(match[2]), Number(match[3] ?? match[2])], quote: landing.anchor }, textOf)
-      if (!anchored.ok && anchored.count > 1 && legacyAnchors.has(landedAnchorKey(item.id, match[1], landing.anchor))) multiple += 1
-      else if (anchored.ok && anchored.movedHint !== null) moved += 1
+      if (anchored.ok && anchored.movedHint !== null) moved += 1
     }
   }
-  return { multiple, moved }
+  return { moved }
 }
 
 export function checkRepository(root = ROOT, notes = null) {
@@ -1095,10 +1032,8 @@ export function checkRepository(root = ROOT, notes = null) {
   const { files, registry } = repositorySnapshot(root)
   errors.push(...scanSingleHome({ files, registry, knownIds: new Set(doc.items.map(item => item.id)) }))
   errors.push(...ledgerBacklogProblems(doc, readJson(root, LEDGER_REPO_PATH)))
-  let legacyAnchors = new Set()
-  try { legacyAnchors = readLegacyLandedAnchors(root) } catch (error) { fail(errors, error.message) }
-  errors.push(...quoteCoverageProblems(doc, fileReaders(files), legacyAnchors))
-  if (notes) notes.landed = landedAnchorTransition(doc, fileReaders(files), legacyAnchors)
+  errors.push(...quoteCoverageProblems(doc, fileReaders(files)))
+  if (notes) notes.landed = landedAnchorTransition(doc, fileReaders(files))
   let coverage = null
   try { coverage = readJson(root, GOAL_COVERAGE_PATH) } catch (error) { fail(errors, `${GOAL_COVERAGE_PATH} 讀不到:${error.message}`) }
   if (coverage) errors.push(...goalCoverageProblems({ coverage, doc, files: fileReaders(files), schema: readJson(root, GOAL_COVERAGE_SCHEMA_PATH) }))
@@ -1331,26 +1266,10 @@ function selftest(root = ROOT) {
     // 錨點是句子、行號只是提示(scripts/lib/anchored-ref.mjs 唯一定位法):提示偏了不紅;句子多處 → 新列紅、舊列過渡
     expect('對照:落地行號提示超出檔案、句子在 → 不紅(提示不比;合回點 anchored-ref.mjs --fix 更新提示)', covered(userItem({ quoteCoverage: rowsWith(0, row => ({ ...row, landed: [{ at: 'docs/rule.md:40', anchor: '每一句都要有落地處' }] })) })), false)
     const dupRows = rowsWith(0, row => ({ ...row, landed: [{ at: 'docs/dup.md:1', anchor: '重複句' }] }))
-    // 舊 / 新 = 這個「項 + 檔 + 錨點句」在唯一規則生效前那一版就已經不唯一(LANDED_UNIQUE_BASE 的正本有這把鑰匙,而且那一版的檔裡就 ≥ 2 處;
-    // 直接量,不看原話登記日)
-    const legacyDup = new Set([landedAnchorKey(fakeId('900'), 'docs/dup.md', '重複句')])
     const oldDated = userItem({ quoteCoverage: dupRows })
-    expect('弄壞:新錨點(規則生效前那一版沒有這個項 + 檔 + 錨點句)在落地檔出現兩次 → 紅', quoteCoverageProblems({ items: [oldDated, other, dropped] }, files, new Set()).filter(error => error.includes('出現 2 次')), true)
-    expect('弄壞:原話登記日早(舊寫法會放過渡)、但錨點是規則生效後才寫的 → 照樣紅', quoteCoverageProblems({ items: [userItem({ source: [{ date: '2026-12-01', quote, ref: 'selftest' }], quoteCoverage: dupRows }), other, dropped] }, files, new Set([landedAnchorKey(fakeId('900'), 'docs/dup.md', '別的句子')])).filter(error => error.includes('出現 2 次')), true)
-    expect('對照:舊錨點(規則生效前那一版就有同一個項 + 檔 + 錨點句)出現兩次 → 過渡不紅', quoteCoverageProblems({ items: [oldDated, other, dropped] }, files, legacyDup), false)
-    expect('讀數:舊錨點同句多處算進過渡、新的不算、提示位移另算', JSON.stringify(landedAnchorTransition({ items: [oldDated] }, files, legacyDup)) === JSON.stringify({ multiple: 1, moved: 0 }) && landedAnchorTransition({ items: [oldDated] }, files, new Set()).multiple === 0 && landedAnchorTransition({ items: [userItem({ quoteCoverage: rowsWith(0, row => ({ ...row, landed: [{ at: 'docs/rule.md:40', anchor: '每一句都要有落地處' }] })) })] }, files).moved === 1 ? [] : ['讀數不對'], false)
-    // 鑰匙怎麼算(legacyDuplicateAnchors;0.1.0-beta.167 第二輪核對 (c)):正本有這把鑰匙還不夠,要那一句在基準那一版的檔裡就 ≥ 2 處
-    const baseDocDup = { items: [{ id: fakeId('900'), quoteCoverage: [{ source: 0, sentence: 's', state: 'landed', landed: [{ at: 'docs/dup.md:1', anchor: '重複句' }] }] }] }
-    const baseOnce = (path) => (path === 'docs/dup.md' ? '重複句\n其他\n' : null)
-    const baseTwice = (path) => (path === 'docs/dup.md' ? '重複句\n重複句\n' : null)
-    expect('弄壞:基準那一版唯一、後來檔裡多出同一句 → 不是舊債,照紅(只看「正本有這把鑰匙」會放過,M37 代理)', quoteCoverageProblems({ items: [oldDated, other, dropped] }, files, legacyDuplicateAnchors(baseDocDup, baseOnce)).filter(error => error.includes('出現 2 次')), true)
-    expect('對照:基準那一版的檔裡就兩處(舊債)→ 過渡不紅', quoteCoverageProblems({ items: [oldDated, other, dropped] }, files, legacyDuplicateAnchors(baseDocDup, baseTwice)), false)
-    expect('弄壞:基準那一版沒有這個檔 → 不算舊債,照紅', quoteCoverageProblems({ items: [oldDated, other, dropped] }, files, legacyDuplicateAnchors(baseDocDup, () => null)).filter(error => error.includes('出現 2 次')), true)
-    expect('對照:基準那一版讀得到(本 repo 的 git 物件)、而且收得到舊錨點', (() => { try { return readLegacyLandedAnchors(root).size > 0 ? [] : ['基準那一版沒有任何已落地錨點'] } catch (error) { return [error.message] } })(), false)
-    expect('弄壞:讀不到基準那一版(不是 git repo 的資料夾)→ 丟錯,不當成全部過渡', (() => { const dir = mkdtempSync(join(tmpdir(), 'backlog-legacy-')); try { readLegacyLandedAnchors(dir); return [] } catch (error) { return [error.message] } })(), true)
-    // 同一行程只讀一次(0.1.0-beta.167):讀不到不留快取 —— 同一個資料夾第二次照丟錯;讀得到的回複本,呼叫端改了不影響下一次
-    expect('弄壞:讀不到的資料夾第二次照丟錯(失敗不進快取)', (() => { const dir = mkdtempSync(join(tmpdir(), 'backlog-legacy-')); const errs = []; for (let i = 0; i < 2; i += 1) { try { readLegacyLandedAnchors(dir) } catch (error) { errs.push(error.message) } } return errs.length === 2 ? errs : [] })(), true)
-    expect('對照:第二次讀(走快取)內容相同,改掉第一次拿到的那份不影響下一次', (() => { try { const first = readLegacyLandedAnchors(root); const size = first.size; first.clear(); const again = readLegacyLandedAnchors(root); return size > 0 && again.size === size ? [] : [`第一次 ${size} 把、清掉後再讀 ${again.size} 把`] } catch (error) { return [error.message] } })(), false)
+    expect('弄壞:錨點在落地檔出現兩次 → 紅(不論原話登記日;BL-546 收掉舊錨點過渡)', quoteCoverageProblems({ items: [oldDated, other, dropped] }, files).filter(error => error.includes('出現 2 次')), true)
+    expect('弄壞:原話登記日早、錨點多處 → 照樣紅', quoteCoverageProblems({ items: [userItem({ source: [{ date: '2026-12-01', quote, ref: 'selftest' }], quoteCoverage: dupRows }), other, dropped] }, files).filter(error => error.includes('出現 2 次')), true)
+    expect('讀數:只數行號提示位移(多處不再另算過渡)', JSON.stringify(landedAnchorTransition({ items: [oldDated] }, files)) === JSON.stringify({ moved: 0 }) ? [] : ['讀數不對'], false)
     expect('弄壞:做完的項有一句「未落地」', covered(userItem({ quoteCoverage: rowsWith(2, row => ({ source: row.source, sentence: row.sentence, state: 'open', review: reviewed })) })), true)
     expect('弄壞:做完的項有一句「待合回」', covered(userItem({ quoteCoverage: rowsWith(2, row => ({ source: row.source, sentence: row.sentence, state: 'pending-merge', planned: ['scripts/x.mjs'], review: reviewed })) })), true)
     expect('對照:進行中的項有「未落地」與「待合回」', covered(userItem({ status: 'in-progress', doneRef: undefined, quoteCoverage: rowsWith(2, row => ({ source: row.source, sentence: row.sentence, state: 'pending-merge', planned: ['scripts/x.mjs'] })).map((row, i) => (i === 3 ? { source: row.source, sentence: row.sentence, state: 'open' } : row)) })), false)
@@ -1398,19 +1317,17 @@ function selftest(root = ROOT) {
     expect('弄壞:split 有一段的理由沒引原話', covered(freshSplit([{ ...landedPart('第二句'), reason: '「第二句」已落地' }, { ...awayPart('也要做'), reason: '屬另一個根因' }])), true)
     // 真實正本:拿掉某一項的最後一列 → 紅且點名它;做完的項把一列的核對判定拿掉 → 紅
     const repoFiles = fileReaders(snapshot.files)
-    const repoLegacy = readLegacyLandedAnchors(root)
-    expect('原樣:真實過渡名單不含「基準唯一、後來才多處」的鑰匙(第二輪核對實測的 BL-279 reviewerModel、BL-420 檢查重疊候選)', [landedAnchorKey('BL-279', GOAL_COVERAGE_PATH, 'reviewerModel'), landedAnchorKey('BL-420', 'scripts/lib/defense-health.mjs', '檢查重疊候選')].filter(key => repoLegacy.has(key)).map(key => key.replace(/\u0000/g, ' ')), false)
-    const realBase = quoteCoverageProblems(doc, repoFiles, repoLegacy)
+    const realBase = quoteCoverageProblems(doc, repoFiles)
     expect('原樣:原話逐句覆蓋(真實正本)', realBase, null)
     const probe = doc.items.find(item => coverageRequirement(item) !== 'none' && item.quoteCoverage?.length)
     const closedProbe = doc.items.find(item => coverageRequirement(item) === 'closed' && item.quoteCoverage?.length)
     if (!probe || !closedProbe) { results.push(false); console.log('FAIL  原話逐句覆蓋真實對照:正本裡找不到有表的 user 類項(儀器失效:沒有樣本)') } else {
       const cut = clone(); cut.items.find(item => item.id === probe.id).quoteCoverage.pop()
-      const cutErrors = quoteCoverageProblems(cut, repoFiles, repoLegacy).filter(error => !realBase.includes(error))
+      const cutErrors = quoteCoverageProblems(cut, repoFiles).filter(error => !realBase.includes(error))
       results.push(cutErrors.some(error => error.startsWith(`${probe.id}: `)))
       console.log(`${cutErrors.length ? 'PASS' : 'FAIL'}  弄壞:${probe.id} 拿掉最後一列 → ${cutErrors.length ? `紅(${cutErrors[0].slice(0, 80)}…)` : '綠'}`)
       const unreviewed = clone(); delete unreviewed.items.find(item => item.id === closedProbe.id).quoteCoverage[0].review
-      const unreviewedErrors = quoteCoverageProblems(unreviewed, repoFiles, repoLegacy).filter(error => !realBase.includes(error))
+      const unreviewedErrors = quoteCoverageProblems(unreviewed, repoFiles).filter(error => !realBase.includes(error))
       results.push(unreviewedErrors.some(error => error.startsWith(`${closedProbe.id}: `)))
       console.log(`${unreviewedErrors.length ? 'PASS' : 'FAIL'}  弄壞:${closedProbe.id}(${closedProbe.status})第 1 列拿掉核對判定 → ${unreviewedErrors.length ? '紅' : '綠'}`)
     }
@@ -1761,7 +1678,7 @@ if (isMain) {
       const errors = checkRepository(root, notes)
       if (errors.length) throw new Error(`${errors.length} problem(s):\n  ${errors.join('\n  ')}`)
       console.log('Backlog PASS: 正本、單一住處、視圖皆一致')
-      if (notes.landed) console.log(`  落地錨點(scripts/lib/anchored-ref.mjs):舊錨點同句多處 ${notes.landed.multiple} 處走過渡(唯一規則生效前 ${LANDED_UNIQUE_BASE.slice(0, 8)} 那一版正本就有、而且那一版的檔裡就不唯一的舊債;0 處時拿掉 LANDED_UNIQUE_BASE 分支)、行號提示位移 ${notes.landed.moved} 處(不紅;合回點 node scripts/lib/anchored-ref.mjs --fix governance/backlog/items.json)`)
+      if (notes.landed) console.log(`  落地錨點(scripts/lib/anchored-ref.mjs):全部照唯一判;行號提示位移 ${notes.landed.moved} 處(不紅;合回點 node scripts/lib/anchored-ref.mjs --fix governance/backlog/items.json)`)
     } else if (mode === '--selftest') {
       if (!selftest(root)) process.exit(1)
     } else if (mode === '--scaffold' || mode === '--brief') {

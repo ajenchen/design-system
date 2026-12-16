@@ -177,7 +177,7 @@ import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { minimatch } from 'minimatch'
-import { GOAL_COVERAGE_PATH, GOAL_COVERAGE_SCHEMA_PATH, ITEMS_PATH, SCHEMA_PATH, coverageReasonProblems, goalCoverageProblems, goalIsActive, ledgerBacklogProblems, quoteCoverageProblems, readLegacyLandedAnchors, validateBacklog } from '../../generators/backlog.mjs'
+import { GOAL_COVERAGE_PATH, GOAL_COVERAGE_SCHEMA_PATH, ITEMS_PATH, SCHEMA_PATH, coverageReasonProblems, goalCoverageProblems, goalIsActive, ledgerBacklogProblems, quoteCoverageProblems, validateBacklog } from '../../generators/backlog.mjs'
 import { ledgerShapeProblems } from '../../../packages/design-system/tools/changes/ledger.mjs'
 import { LEDGER_PATH, formatLedgerText, lastReleaseLayoutProblems, replaceLastRelease } from '../../lib/ledger-layout.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
@@ -270,13 +270,13 @@ function scanStrings(value, where, problems) {
 const entryLabel = (entry) => entry?.id ?? (entry?.supersedes ? `supersedes ${entry.supersedes}` : entry?.paths?.[0] ?? (entry?.backlog ? `backlog ${entry.backlog.join(' ')}` : entry?.repository ?? (typeof entry?.none === 'string' ? 'none' : '(無 id)')))
 
 /** 正式檢查同一套判定的全部問題(字串)。files = Map<path, () => text>。 */
-function allProblems({ doc, ledger, ledgerText, coverage, backlogSchema, coverageSchema, files, legacyAnchors }) {
+function allProblems({ doc, ledger, ledgerText, coverage, backlogSchema, coverageSchema, files }) {
   const out = []
   out.push(...validateBacklog(doc, backlogSchema).map((p) => p.replace(/\/items\/(\d+)/, (m, i) => `${m}(${doc.items[Number(i)]?.id ?? '?'})`)))
   out.push(...ledgerShapeProblems(ledger).map((p) => `帳本形狀:${p}`))
   out.push(...ledgerBacklogProblems(doc, ledger))
   if (coverage) out.push(...goalCoverageProblems({ coverage, doc, files, schema: coverageSchema }))
-  out.push(...quoteCoverageProblems(doc, files, legacyAnchors ?? undefined))
+  out.push(...quoteCoverageProblems(doc, files))
   if (ledgerText !== undefined) out.push(...lastReleaseLayoutProblems(ledgerText))
   return out
 }
@@ -286,7 +286,7 @@ function allProblems({ doc, ledger, ledgerText, coverage, backlogSchema, coverag
  * drafts = [{ pkg, raw }];itemsDoc / ledgerText / coverageText = 套用前的內容。
  * 回 { problems(非空 = 不准寫), logs, idLog, touched, doc, ledgerText, coverageText, summary, carriedOver }。
  */
-export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, coverageText, backlogSchema, coverageSchema, draftSchema = null, files, legacyAnchors = null, verifiedAt }) {
+export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, coverageText, backlogSchema, coverageSchema, draftSchema = null, files, verifiedAt }) {
   const problems = []
   const logs = []
   let drafts = allDrafts.map((d) => ({ ...d }))
@@ -294,7 +294,7 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
   const byId = new Map(doc.items.map((it) => [it.id, it]))
   const ledger0 = JSON.parse(ledgerText)
   const coverage0 = coverageText ? JSON.parse(coverageText) : null
-  const before = new Set(allProblems({ doc: itemsDoc, ledger: ledger0, coverage: coverage0, backlogSchema, coverageSchema, files, legacyAnchors }))
+  const before = new Set(allProblems({ doc: itemsDoc, ledger: ledger0, coverage: coverage0, backlogSchema, coverageSchema, files }))
 
   // 形狀(全部草稿一次列完);形狀錯的那幾份不套,其餘照套,讓一次就看到全部問題(有任何問題都不寫檔)
   const shapeBad = new Set()
@@ -585,7 +585,7 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
   const coverage = newCoverageText ? JSON.parse(newCoverageText) : null
 
   // 正式檢查同一套判定:只擋「套用前沒有、套用後才有」的問題
-  const after = allProblems({ doc, ledger, ledgerText: newLedgerText, coverage, backlogSchema, coverageSchema, files, legacyAnchors })
+  const after = allProblems({ doc, ledger, ledgerText: newLedgerText, coverage, backlogSchema, coverageSchema, files })
   // 逐條判過的(帳本寫了未結的編號)不再由整份檢查重報一次
   const perEntryIds = new Set(problems.flatMap((p) => [...p.matchAll(/backlog 寫了 (BL-\d{3})/g)].map((m) => m[1])))
   const fresh = after.filter((p) => !before.has(p) && ![...perEntryIds].some((id) => p.includes(`寫 ${id} 已解掉`)))
@@ -620,8 +620,6 @@ export function repoInputs(repo) {
     backlogSchema: JSON.parse(readText(repo, SCHEMA_PATH)),
     coverageSchema: JSON.parse(readText(repo, GOAL_COVERAGE_SCHEMA_PATH)),
     files: trackedFileReaders(repo),
-    // 落地錨點的舊錨點(唯一規則生效前那一版正本;backlog.mjs LANDED_UNIQUE_BASE)。讀不到(臨時 repo、淺 clone)→ null = 全部照唯一判(比正式檢查嚴,不放寬)
-    legacyAnchors: (() => { try { return readLegacyLandedAnchors(repo) } catch { return null } })(),
   }
 }
 function defaultVerifiedAt(repo) {
@@ -1370,11 +1368,10 @@ export function runApplyLanding({ repo = ROOT, file, generate = true, out = cons
   out(`=== 草稿裡搬過的落地處套進 ${ITEMS_PATH}(${file};只動 landed 的 at / anchor)===`)
   for (const l of left) out(`  · 不套 ${l.id} ${l.unit}:${l.why}`)
   if (!changes.length) { out('草稿沒有要搬的已落地錨點,沒有寫檔'); return 0 }
-  const legacyAnchors = (() => { try { return readLegacyLandedAnchors(repo) } catch { return undefined } })()
-  const before = new Set(quoteCoverageProblems(itemsDoc, files, legacyAnchors))
+  const before = new Set(quoteCoverageProblems(itemsDoc, files))
   const changedIds = new Set(changes.map((c) => c.id))
   const newPaths = [...new Set(changes.flatMap((c) => c.to.map((l) => l.at.split(':')[0])))]
-  const bad = quoteCoverageProblems(doc, files, legacyAnchors).filter((p) => changedIds.has(p.split(':')[0]) && (!before.has(p) || newPaths.some((path) => p.includes(` ${path} `) || p.includes(` ${path}:`))))
+  const bad = quoteCoverageProblems(doc, files).filter((p) => changedIds.has(p.split(':')[0]) && (!before.has(p) || newPaths.some((path) => p.includes(` ${path} `) || p.includes(` ${path}:`))))
   for (const c of changes) out(`  ${c.id} ${c.unit}:${c.from.map((l) => l.at).join('、')} → ${c.to.map((l) => `${l.at}「${l.anchor}」`).join('、')}`)
   if (bad.length) {
     for (const p of bad) err(`  ✗ ${p}`)
