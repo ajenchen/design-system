@@ -37,6 +37,7 @@ import { EMPTY_DISPLAY } from '@/design-system/components/Field/field-wrapper' /
  *
  * ── 間距 ──
  * vertical: label → value（同 item 內）: `var(--item-gap-label-desc-reading)` token（2px,item-anatomy reading tier SSOT;code L115 dd 消費）
+ *   2px 量到值第一行畫出來的東西的頂;值以比一行高的頭像開頭時往下推上溢出量(VALUE_PREFIX_TOP),那一行不撐高
  * horizontal: label ↔ value: gap-x-4（16px）最小間距
  * items 之間垂直 gap: layout-space-tight（density-aware）
  * divided horizontal 模式：每 item py-[var(--layout-space-tight)]（cell-like row 高度）;最後一個 item 不帶下內距
@@ -113,6 +114,13 @@ const isEmptyValue = (value: React.ReactNode): boolean =>
 // Tag 高取 md(tag.spec「Tag md pair Field md(text-body 14px)」);只認 DS 自己的標記 data-tag-root;只在 horizontal 的值裡生效。
 const VALUE_TAG_LINE = '[&>[data-tag-root]]:align-top [&>:is([data-tag-root],:has(>[data-tag-root]))]:line-bleed-[var(--tag-height-md)]'
 
+// 直式的值以比一行高的頭像開頭(description-list.spec.md「間距 › Vertical orientation」第二點,式子的意義只寫在那裡):
+// PersonDisplay / MultiPersonDisplay 把頭像包在一行高格子(ItemPrefix = styles/base.css `line-slot`),24px 頭像在格子裡上下各溢出 (24 − 1lh)/2;
+// 上面那一截不得吃掉標籤 → 值的 2px,所以值的第一個子項以這種格子開頭時往下推上溢出量 —— 那一行不撐高,下溢出落在 item 之間的間距。
+// 24 = 人員頭像 md / lg 的直徑(PeoplePicker/avatar-stack-overflow.ts AVATAR_STACK_AVATAR_PX,sm 20 比一行矮、不溢出),
+// 也是清單列一行前綴的上限(item-anatomy.spec.md「24px 閾值對齊規則」);只認頭像自己的標記 data-avatar-size;只在 vertical 的值裡生效。
+const VALUE_PREFIX_TOP = "[&>:first-child:has(>.line-slot:first-child_[data-avatar-size='24'])]:mt-[calc((24px-1lh)/2)]"
+
 const DescriptionItem = React.forwardRef<HTMLDivElement, DescriptionItemProps>(
   ({ label, children: childrenProp, className, ...props }, ref) => {
     const { orientation, divided } = React.useContext(DescriptionContext)
@@ -142,7 +150,7 @@ const DescriptionItem = React.forwardRef<HTMLDivElement, DescriptionItemProps>(
         <dt className="text-body text-fg-secondary">{label}</dt>
         {/* text-foreground 顯式宣告(2026-07-05 fix):與 horizontal 分支一致,不靠容器繼承 —
             spec Typography 段 / tsx docblock / anatomy Overview 三處 canonical 皆宣稱 dd = text-foreground */}
-        <dd className="text-body text-foreground mt-[var(--item-gap-label-desc-reading)]">{children}</dd>
+        <dd className={cn('text-body text-foreground mt-[var(--item-gap-label-desc-reading)]', VALUE_PREFIX_TOP)}>{children}</dd>
       </div>
     )
   },
