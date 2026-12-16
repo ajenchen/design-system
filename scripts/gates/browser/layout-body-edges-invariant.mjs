@@ -48,6 +48,7 @@
  *         π(手寫三筆「檔名 + 移除鈕」+ footer → 紅,舊判法綠;底改筆距 → 綠)、ρ(三個表單欄位 + footer、勾選群組 → 不誤判、綠)、
  *         σ(並存對話框傳 maskContainer:遮罩兩段 —— 跟本體同一層那段是兄弟節點、宿主那段在畫布 → 認得出擋住頁面、fill 綠;
  *         只剩宿主那段(不是兄弟節點,走「蓋住對話框整個盒子」那一支)→ 仍認得出、綠;拿掉遮罩 → 量成 hug、紅;2026-11-29)、
+ *         σm(一般對話框:遮罩吃指標、body 可點 → 認得出擋住頁面、fill 綠;遮罩不吃指標 → hug 紅;2026-12-16)、
  *         χ(同一個複合控件的兩個觸發點共用一個浮層:DatePicker.Range 浮層開著時點另一端 → 只換作用端、記成共用、不紅;
  *         把那一端包一層 span(不是兄弟)或吞掉按下(沒換到作用端)→ 仍 INSTRUMENT-FAIL;2026-12-01,取代例外檔 triggers 的 datepicker-range-already-open)。
  *   為什麼不用清單(2026-11-17,A102):header-content-sides-invariant.mjs 只量登記的 28 處;A18(35508c15)新增的
@@ -554,7 +555,13 @@ export const probeContainer = ({ k, followStep, exSel }) => {
   const covers = (m) => { const r = m.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.left <= dlgBox.left + 1 && r.top <= dlgBox.top + 1 && r.right >= dlgBox.right - 1 && r.bottom >= dlgBox.bottom - 1 }
   const masked = !!dlg?.parentElement && ([...dlg.parentElement.children].some((c) => c !== dlg && c.hasAttribute('data-coexistence-mask'))
     || (!dlg.closest('[data-radix-popper-content-wrapper]') && [...document.querySelectorAll('[data-coexistence-mask]:not([data-agent-panel-scrim])')].some(covers)))
-  const modal = !!dlg && (dlg.getAttribute('aria-modal') === 'true' || getComputedStyle(document.body).pointerEvents === 'none' || masked)
+  // 2026-12-16(BL-481,0.1.0-beta.168 合回點 mp3 CI 紅):一般 modal 擋外部指標的改成遮罩本身(data-modal-mask 吃指標、蓋住整個視窗;lib/overlay-modal-mask.ts),
+  // body 不再 pointer-events:none(base.css 讓它保持可點,畫在遮罩上面的 Toast 才點得到;elevation.spec.md「疊放順序」)——「body 不收指標」只剩遮罩不是 body 直屬
+  //(portalContainer)時還成立,拿它當「擋住頁面」是代理(M37)。Radix Dialog 本來就不寫 aria-modal(靠 aria-hidden 藏其他兄弟、焦點困在裡面;
+  // react-dialog dist 0 處 aria-modal),所以另認「蓋住這個對話框整個盒子、吃得到指標的一般 modal 遮罩」= 量擋住頁面本身。
+  // 對照組(--selftest σm):一般 modal 現況 → 擋住頁面、量成 fill、綠;遮罩不吃指標 → 量成貼內容、紅「宣告 fill」。
+  const modalMasked = !!dlg && !dlg.closest('[data-radix-popper-content-wrapper]') && [...document.querySelectorAll('[data-modal-mask]')].some((m) => covers(m) && getComputedStyle(m).pointerEvents !== 'none')
+  const modal = !!dlg && (dlg.getAttribute('aria-modal') === 'true' || getComputedStyle(document.body).pointerEvents === 'none' || masked || modalMasked)
   const free = boxEl === body
     ? body.getBoundingClientRect().bottom - num(body, 'borderBottomWidth') - e
     : boxEl.getBoundingClientRect().bottom - e
@@ -2281,6 +2288,21 @@ async function selftestBrowser(browser, server, ex) {
       const ok = now.length === 1 && now[0].modal === true && !nowRed.length && bare.length === 1 && bare[0].modal === false && bRed.some((s) => s.includes('宣告 data-layout-body="fill"'))
       if (!ok) problems.push(`σ @${density}:並存對話框(傳 maskContainer)應認得出擋住頁面、DialogBody 量成 fill、綠;拿掉遮罩應量成 hug、紅;實得 ${JSON.stringify(now.map((r) => ({ modal: r.modal, header: r.headerText })))} ${JSON.stringify(nowRed)} / 拿掉遮罩 ${JSON.stringify(bare.map((r) => ({ modal: r.modal })))} ${JSON.stringify(bRed)}`)
       else out(`  ✓ σ @${density}:並存對話框(傳 maskContainer)→ 擋住頁面、DialogBody 量成 fill、綠;拿掉遮罩 → 量成 hug、紅「宣告 fill」`)
+    }
+    // σm(2026-12-16 BL-481,0.1.0-beta.168 合回點 mp3 CI 紅):一般 modal 擋外部指標的是遮罩本身、body 保持可點(elevation.spec.md「疊放順序」),
+    // 只認「body 不收指標」會把一般對話框量成貼內容(modal false → hug)、紅「宣告 fill」—— CI 那 16 則就是這個。現況 → 認得出擋住頁面、fill、綠;
+    // 對照組讓遮罩不吃指標(= 頁面真的沒被擋)→ 量成 hug、紅「宣告 fill」(證明綠是「遮罩吃得到指標、蓋住對話框」給的,不是別的訊號)
+    for (const density of DENSITIES) {
+      const pickM = (got) => got.rows.filter((r) => r.via !== 'initial' && r.declared === 'fill' && (r.trigger ?? '').includes(CONTROL_TRIGGER))
+      const now = pickM(await measureStory(page, server.origin, server.notFound, CONTROL_STORY, density, { exSel, explore: false }))
+      const nowRed = now.flatMap((r) => [...judgeRow(r, ex).failures, ...judgeRow(r, ex).instrument])
+      const off = pickM(await measureStory(page, server.origin, server.notFound, CONTROL_STORY, density, {
+        exSel, explore: false, beforeMeasure: (p) => p.addStyleTag({ content: '[data-modal-mask]{pointer-events:none!important}' }),
+      }))
+      const offRed = off.flatMap((r) => judgeRow(r, ex).failures)
+      const ok = now.length === 1 && now[0].modal === true && !nowRed.length && off.length === 1 && off[0].modal === false && offRed.some((s) => s.includes('宣告 data-layout-body="fill"'))
+      if (!ok) problems.push(`σm @${density}:一般對話框(遮罩吃指標、body 可點)應認得出擋住頁面、量成 fill、綠;遮罩不吃指標應量成 hug、紅;實得 ${JSON.stringify(now.map((r) => ({ modal: r.modal })))} ${JSON.stringify(nowRed)} / ${JSON.stringify(off.map((r) => ({ modal: r.modal })))} ${JSON.stringify(offRed).slice(0, 300)}`)
+      else out(`  ✓ σm @${density}:一般對話框(遮罩吃指標、body 可點)→ 擋住頁面、fill、綠;遮罩不吃指標 → 量成 hug、紅「宣告 fill」`)
     }
     // π(2026-12-11 BL-427 核對必修 3):分頁內容包層(role=tabpanel)往上數時不算一層 —— 三個分頁的撐滿容器都量成 fill、綠;
     // 對照組把 tabpanel 的 role 拿掉(= 一般包層)→ 回到「往上兩層內沒有捲動區」、量成貼內容、紅「宣告 fill」(證明綠是這一條規則給的,不是量不到)

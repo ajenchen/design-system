@@ -25,7 +25,7 @@
  *          E 並存 modal 的本體(Dialog、FileViewer 傳 persistentElements)z-index = 40,一般 FileViewer = 50;
  *          C3 畫在遮罩上面的就能操作、遮罩底下的不能(2026-12-16,BL-481;elevation.spec.md「疊放順序」「畫在遮罩上面的就能操作」):
  *            一般 Dialog 開著時,不注入任何樣式 —— Toast 正中央打到 Toast 本身、真指標滑過 Toast 讓 sonner 暫停倒數(data-expanded)、
- *            真的點 Toast 落在 Toast 上而且對話框還開著、遮罩底下的觸發鈕「建立專案」那一點打到遮罩。
+ *            真的點 Toast 落在 Toast 上而且對話框還開著、遮罩蓋在觸發鈕「建立專案」上面(那一點的命中堆疊遮罩排在觸發鈕前面、最上面不是觸發鈕)。
  *   紅: 任一條不符 → exit 1。`--selftest` 每個對照組都必須紅在它該紅的地方,少一個 = 量具沒在量它宣稱的東西 → exit 1:
  *       S:在原始碼注入未登記的值 / 在未登記的檔用已登記的值 / 拿掉一個成員 / 把 Toast 的值改到 Tooltip 之上 / 局部列塞 35 / 程式不再用某個登記值 /
  *         拖曳影像壓到 Tooltip 之下;同一個未登記值換六種非 utility 寫法注入(JSX 屬性、setProperty、cssText、樣板 CSS、簡寫、style['z-index'])、
@@ -759,6 +759,21 @@ function whoAt({ x, y, MASK }) {
   if (el.closest('button')?.textContent?.trim() === '建立專案') return 'trigger'
   return `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)}`
 }
+/**
+ * 頁面端(序列化傳入):這一點的命中堆疊(document.elementsFromPoint,只列吃得到指標的元素)裡遮罩與觸發鈕各排第幾、最上面是誰。
+ * 不只看最上面那一個(2026-12-16 mp3 合回 CI 紅「打到 div.group/field…」):這則 story 是 layout centered、對話框也置中,
+ * 觸發鈕中心恆在對話框內容底下,最上面是表單欄位 —— 那說明不了遮罩有沒有蓋住觸發鈕,是量點選錯、不是遮罩沒蓋到。
+ * 要量的是「遮罩畫在觸發鈕上面、指標到不了觸發鈕」:遮罩在堆疊裡、排在觸發鈕前面(觸發鈕不在堆疊 = 整頁不收指標,也到不了),最上面不是觸發鈕。
+ * 遮罩不吃指標(C3b)時遮罩不在堆疊裡 → 紅。
+ */
+function stackAt({ x, y, MASK }) {
+  const stack = document.elementsFromPoint(x, y)
+  const isMask = (el) => !!(el.closest(MASK) || el.closest('.fixed.inset-0.bg-overlay'))
+  const isTrigger = (el) => el.closest('button')?.textContent?.trim() === '建立專案'
+  const top = stack[0]
+  const desc = (el) => `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)}`
+  return { mask: stack.findIndex(isMask), trigger: stack.findIndex(isTrigger), top: !top ? 'null' : isMask(top) ? 'mask' : isTrigger(top) ? 'trigger' : desc(top) }
+}
 const toastCenter = (label, text) => step(`${label} 量 Toast「${text}」的中心`, async () => {
   const c = await page.evaluate((text) => {
     const t = [...document.querySelectorAll('[data-sonner-toast][data-mounted="true"]')].find((el) => (el.textContent ?? '').includes(text))
@@ -796,9 +811,11 @@ async function scenarioC3(name, control) {
       })
       await settle(`${p}14`)
     }
-    // (1) 遮罩底下的觸發鈕:那一點打到遮罩(指標進不去、沒有 hover)
-    const under = await step(`${p}15 命中測試(觸發鈕那一點)`, () => page.evaluate(whoAt, { x: trigger.x + trigger.width / 2, y: trigger.y + trigger.height / 2, MASK }))
-    rec(under === 'mask', '一般 Dialog 開著時,遮罩底下的觸發鈕「建立專案」那一點打到遮罩(點不到、滑過沒反應)', `打到 ${under}`)
+    // (1) 遮罩底下的觸發鈕:遮罩畫在它上面(命中堆疊遮罩排在觸發鈕前面)、最上面不是它(點不到、滑過沒反應)
+    const under = await step(`${p}15 命中堆疊(觸發鈕中心)`, () => page.evaluate(stackAt, { x: trigger.x + trigger.width / 2, y: trigger.y + trigger.height / 2, MASK }))
+    rec(under.top !== 'trigger' && under.mask >= 0 && (under.trigger < 0 || under.mask < under.trigger),
+      '一般 Dialog 開著時,遮罩蓋在觸發鈕「建立專案」上面(那一點的命中堆疊遮罩排在觸發鈕前面、最上面不是觸發鈕:點不到、滑過沒反應)',
+      `最上面 ${under.top};堆疊裡遮罩第 ${under.mask} 個、觸發鈕第 ${under.trigger} 個(-1 = 不在堆疊)`)
     // (2) Toast 正中央:打到 Toast 本身
     const c = await toastCenter(`${p}16`, '專案已建立')
     const atToast = await step(`${p}17 命中測試(Toast 正中央)`, () => page.evaluate(whoAt, { x: c.x, y: c.y, MASK }))

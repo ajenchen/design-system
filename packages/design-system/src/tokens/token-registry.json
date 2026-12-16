@@ -1039,6 +1039,11 @@
       "match": "--spacing",
       "class": "ignore",
       "why": "Tailwind 自己的間距單位(tailwindcss 主題宣告,設計系統不宣告它);數字間距 class(gap-2、mx-2、pr-4…)編譯出來就是 calc(var(--spacing) * N)。設計系統只在算式裡讀它,讓值跟同一處的數字 class 是同一個來源(DatePicker 區間作用端盒子撐到「gap-2 + 箭頭 mx-2」= calc(var(--spacing) * 4)、「gap-2」= calc(var(--spacing) * 2),date-picker.tsx RANGE_END_BOX_*),不是設計數值"
+    },
+    {
+      "match": "--removed-body-scroll-bar-size",
+      "class": "ignore",
+      "why": "react-remove-scroll-bar(Radix 浮層鎖捲動時用的第三方套件)的變數:鎖上時它寫 body[data-scroll-locked] { --removed-body-scroll-bar-size: <捲軸寬>px },名字與意思都是套件的,不是設計數值。設計系統只在 styles/base.css 的 :root 宣告平常值 0px(2026-12-16,BL-481),讓捲軸不佔寬時鎖上 / 解鎖不改會繼承的值、不讓整頁每個元素重算樣式;量測與理由住 components/Dialog/dialog.spec.md「效能」,閘 scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs 驗一般 modal 鎖上時 body 與根元素的值相同。設計系統沒有人讀它;讀它的人照套件說明自己給預設值,不當設計系統的 token 讀寫"
     }
   ],
   "known": {
