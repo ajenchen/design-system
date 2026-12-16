@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「標籤第一行與值第一行內容的中線在同一條錨線上 —— 錨線 = 文字一行(1lh)的中線,值以什麼開頭都一樣」 sha:849bbffdfcfa
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「值以頭像 / Tag 開頭時,頭像 / Tag 置中在值的第一行,不把標籤往下拉,也不撐高那一行」 sha:849bbffdfcfa
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「第一排中線落在那一行的中線上、其後往下長;只有一排時結果就是置中、列高等於純文字列」 sha:849bbffdfcfa
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「換行的一組 Tag 排距與 4px 差 ≤ 0.5px,最後一排下緣不超過自己這一列的下緣」 sha:849bbffdfcfa
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「標籤第一行與值第一行內容的中線在同一條錨線上 —— 錨線 = 文字一行(1lh)的中線,值以什麼開頭都一樣」 sha:ba29b3868160
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「值以頭像 / Tag 開頭時,頭像 / Tag 置中在值的第一行,不把標籤往下拉,也不撐高那一行」 sha:ba29b3868160
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「第一排中線落在那一行的中線上、其後往下長;只有一排時結果就是置中、列高等於純文字列」 sha:ba29b3868160
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「換行的一組 Tag 排距與 4px 差 ≤ 0.5px,最後一排下緣不超過自己這一列的下緣」 sha:ba29b3868160
  * @gate-contract
  *   保證: DescriptionList horizontal 的每一列,標籤第一行的字與值第一行的字在同一條基線上(差 ≤ 0.5px);值以頭像開頭時,
  *         頭像中線對標籤第一行中線(差 ≤ 0.5px);只有一排 Tag 的列(帶圖示 / 不帶圖示 / 同一排兩個)列高 = 純文字列(差 ≤ 0.5px);
@@ -11,19 +11,16 @@
  *         量展示頁「工單詳情」九格,divided 開與關各一次。
  *   紅: 任一格超過上面的差 → 指名哪一面(divided 開 / 關)、哪一格、量了什麼、差幾 px,exit 1。--selftest 跑四組對照:
  *       ① 列打回修前 `items-baseline` → 人員兩格與多人頭像疊必紅(修前實測約 6.5px,下游回報「約 6px」),字的兩格必不紅;
- *       ② 拿掉 Tag 的 `line-bleed`(一個與一組)→ 四格 Tag 必紅(列被撐高 / 第一排低 1.5px),字與人員格必不紅;
+ *       ② 拿掉 Tag 的收法(一個與一組)→ 四格 Tag 必紅(列被撐高 / 第一排低 1.5px),字與人員格必不紅;
  *       ③ 一個 Tag 不靠行頂、照基線放 → 帶圖示 Tag 必紅(以圖示合成基線,列被撐高 2.5px),字、不帶圖示 Tag、同一排兩個必不紅;
  *       ④ 一組 Tag 改收在每個 Tag 身上 → 多排那一格必紅(排距只剩 1px),字、同一排兩個、單一 Tag 必不紅 —— 四組都成立才 exit 0。
- *   另一格(不開瀏覽器,先跑):一組 Tag 的收法寫成 `line-bleed-*`(styles/base.css),它寫的是 margin-block,lib/utils.ts 把它登記在
- *       tailwind-merge 的 `my` 群組 —— 量 `cn('my-2', 'line-bleed-*')` 只留後者、`cn('line-bleed-*', 'my-2')` 只留 my-2;--selftest 另把登記
- *       那一行拿掉重打包,兩個 class 都留下(= 這格量得到登記有沒有生效)才算對照組成立。
  *   儀器失效(exit 1,不是產品裁決): story 開不起來、九格少了任一格、兩行描述沒有真的換成兩行、多排那一格沒有真的換成 ≥ 2 排、
  *         同一排那一格不是一排、找不到值的字或頭像、頭像沒載到圖片、中文字型前提不成立。
  *
  * 由來(2026-12-16,0.1.0-beta.168 dl 包):下游 workspace 回報值以非文字元素開頭的 DescriptionItem(水平)基線歪約 6px。
  * 根因:列用 `items-baseline`,PersonDisplay 的第一個子項是頭像(沒有字),flex 容器的基線以頭像盒底合成,標籤被拉到頭像底。
  * 修在列(description-list.tsx 改 `items-start`,錨線 = 文字一行;Field「Control area」核心原則),不在 PersonDisplay 補;
- * 值裡的 Tag(一個或一組)照 Field 第一排錨點規則、錨高換成文字一行:靠行頂、上下各收 (1lh − 24)/2(base.css line-bleed),排距照 tag.spec gap-1。
+ * 值裡的 Tag(一個或一組)照 Field 第一排錨點規則、錨高換成文字一行:靠行頂、上下各收 (1lh − 24)/2,排距照 tag.spec gap-1。
  *
  * 量法:
  *   基線 = 在第一個有字的文字節點前插一個 0×0、vertical-align: baseline 的 inline-block,它的底就是那一行的基線(量完拿掉);
@@ -42,43 +39,11 @@ import { fileURLToPath } from 'node:url'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
-import { build } from 'esbuild'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (name, fallback) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback
 const SELFTEST = process.argv.includes('--selftest')
 const root = path.resolve(REPO, arg('static', 'storybook-static'))
-
-// ── 另一格:tailwind-merge 認得 line-bleed(原始碼打包,不讀 dist;固定檔名見 scripts/.gate-bundles/README.md)──────────
-{
-  const UTILS = path.join(REPO, 'packages/design-system/src/lib/utils.ts')
-  const source = readFileSync(UTILS, 'utf8')
-  const REGISTRATION = /^\s*'my': \[\{ 'line-bleed': \[validators\.isArbitraryValue\] \}\],\n/m
-  if (!REGISTRATION.test(source)) { console.log('✗ 儀器失效:lib/utils.ts 找不到 line-bleed 的 my 群組登記那一行(改寫了?更新本閘的比對)'); process.exit(1) }
-  const sources = [source, source.replace(REGISTRATION, '')]
-  const result = await build({
-    stdin: { contents: sources.map((_, i) => `export { cn as cn${i} } from 'utils-variant:${i}'`).join('\n'), resolveDir: path.dirname(UTILS), loader: 'js' },
-    bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'silent',
-    plugins: [{ name: 'utils-variants', setup(b) {
-      b.onResolve({ filter: /^utils-variant:\d+$/ }, (a) => ({ path: a.path.split(':')[1], namespace: 'variant' }))
-      b.onLoad({ filter: /.*/, namespace: 'variant' }, (a) => ({ contents: sources[Number(a.path)], loader: 'ts', resolveDir: path.dirname(UTILS) }))
-    } }],
-  }).catch((e) => { console.log(`✗ 儀器失效:esbuild 打包 lib/utils.ts 失敗:${e.message}`); process.exit(1) })
-  mkdirSync(path.join(REPO, 'scripts/.gate-bundles'), { recursive: true })
-  writeFileSync(path.join(REPO, 'scripts/.gate-bundles/description-item-cn.mjs'), result.outputFiles[0].text)
-  const { cn0, cn1 } = await import('../../.gate-bundles/description-item-cn.mjs')
-  const BLEED = 'line-bleed-[var(--tag-height-md)]'
-  const merged = [cn0('my-2', BLEED), cn0(BLEED, 'my-2')]
-  const ok = merged[0] === BLEED && merged[1] === 'my-2'
-  console.log(`${ok ? '✓' : '✗'} cn('my-2', '${BLEED}') = '${merged[0]}';反過來 = '${merged[1]}'(後寫的留下,同 my-*)`)
-  if (SELFTEST) {
-    const control = cn1('my-2', BLEED)
-    const red = control !== BLEED
-    console.log(`${red ? '✓' : '✗'} selftest 拿掉 my 群組登記:cn('my-2', '${BLEED}') = '${control}'${red ? '(兩個都留,量具看得到登記)' : '(仍只留一個 —— 量具看不到登記,對照組不成立)'}`)
-    if (!red) process.exit(1)
-  } else if (!ok) process.exit(1)
-}
 
 // @value-source: packages/design-system/src/components/DescriptionList/description-list.spec.md 「標籤與值第一行的字基線差 ≤ 0.5px」
 const FIRST_LINE_TOLERANCE_PX = 0.5
@@ -106,7 +71,7 @@ const CELLS = {
 // 對照組(--selftest):把修法拿掉一塊,該紅的格要紅、不該紅的格不紅
 const SABOTAGES = [
   { name: '① 列打回修前 items-baseline', css: '[data-alignment-cell]{align-items:baseline!important}', mustRed: ['person', 'creator', 'avatar-stack'], mustStay: ['text', 'two-line'] },
-  { name: '② 拿掉 Tag 的 line-bleed(一個與一組)', css: '[data-alignment-cell]>dd>*{margin-block:0!important}', mustRed: ['tag-icon', 'tag-plain', 'tag-row', 'tag-wrap'], mustStay: ['text', 'two-line', 'person'] },
+  { name: '② 拿掉 Tag 的收法(一個與一組)', css: '[data-alignment-cell]>dd>*{margin-block:0!important}', mustRed: ['tag-icon', 'tag-plain', 'tag-row', 'tag-wrap'], mustStay: ['text', 'two-line', 'person'] },
   { name: '③ 一個 Tag 不靠行頂(照基線放)', css: '[data-alignment-cell]>dd>[data-tag-root]{vertical-align:baseline!important}', mustRed: ['tag-icon'], mustStay: ['text', 'tag-plain', 'tag-row'] },
   { name: '④ 一組 Tag 改收在每個 Tag 身上', css: '[data-alignment-cell]>dd>:has(>[data-tag-root]){margin-block:0!important}[data-alignment-cell]>dd>*>[data-tag-root]{margin-block:-1.5px!important}', mustRed: ['tag-wrap'], mustStay: ['text', 'tag-row', 'tag-plain', 'tag-icon'] },
 ]

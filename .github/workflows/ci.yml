@@ -2810,8 +2810,8 @@ jobs:
           npm run test:row-suffix-first-line
           # 描述清單水平列:標籤第一行的字 = 值第一行的字(同一條基線),值以頭像 / Tag 開頭時中線 = 標籤第一行中線(2026-12-16,下游回報值以頭像開頭的列歪約 6px;
           # description-list.spec.md「標籤與值的對齊」)。量展示頁「工單詳情」九格(字 / 兩行 / 人員 / 頭像疊 / 帶與不帶圖示 Tag / 同一排兩個 / 多排一組;≤ 0.5px,
-          # Tag 列高 = 純文字列、排距 4px),divided 開與關各一面;另驗 cn('my-2', line-bleed) 的 tailwind-merge 群組。--selftest 四組對照(打回 items-baseline、
-          # 拿掉 line-bleed、一個 Tag 不靠行頂、一組改收在每個 Tag)各自指名紅 + 拿掉 my 群組登記必兩個都留。本機主跑 + selftest 約 7 秒。
+          # Tag 列高 = 純文字列、排距 4px),divided 開與關各一面。--selftest 四組對照(打回 items-baseline、拿掉 Tag 的收法、一個 Tag 不靠行頂、
+          # 一組改收在每個 Tag)各自指名紅。本機主跑 + selftest 約 7 秒。
           npm run test:description-item-first-line
           # 浮層標題區(overlay-surface.spec.md「SurfaceHeader」標題區,2026-11-10):× 固定頂部、佔位 = 標題一行高,小標 / 說明出現與否都不移動;
           # 小標 12 / 500 / fg-secondary、一行、距標題 2px。量決策卡(有 / 無小標)與 overlay-surface test-only 夾具(Modal / 非 modal 各組),標準與寬鬆。
