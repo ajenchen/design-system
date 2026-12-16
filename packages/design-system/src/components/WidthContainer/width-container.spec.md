@@ -197,8 +197,14 @@ import { WidthContainer } from '@qijenchen/design-system'
 ## 相關
 
 - `../../tokens/layoutSpace/layoutSpace.spec.md` —— 規則 1(左右內距)、規則 2 / 4(上下內距由容器自判)
-- `../AppShell/app-shell.spec.md` —— Main slot、Aside body padding(「內容最大寬」一節指向本檔)
+- `../AppShell/app-shell.spec.md` —— Main slot、Aside body padding(「相關 spec」layoutSpace 那一列指向本檔)
 - `../Dialog/dialog.spec.md` —— 寬度檔位(同一條「最大寬、窄了往內縮」的先例)
 - `../Field/field-group.spec.md` —— FieldGroup 不管寬度
 - `../../../ds-canonical/references/props-naming.md` —— 尺寸參數(`maxWidth`)
 - `governance/planning/2026-12-16-bl586-form-content-width.md` —— 決策材料(BL-586)
+
+## 被引用(auto-maintained,Dim 3 reciprocal audit)
+
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+
+- `app-shell.spec.md`

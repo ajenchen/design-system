@@ -3047,13 +3047,13 @@
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#相關",
-  "sha": "c7b78c948043",
+  "sha": "bed44ea229a5",
   "reason": "AI 仍要做:只列近親規格與決策頁的指標,沒有可量的畫面條件;改到相關規格時 AI 照這張清單回頭看"
  },
  {
-  "ref": "packages/design-system/src/components/AppShell/app-shell.spec.md#內容最大寬",
-  "sha": "cbe5a8a13e6e",
-  "reason": "指標段:AppShell 不管內容最大寬,規則與量測住 width-container.spec.md(那邊的閘守那邊)"
+  "ref": "packages/design-system/src/components/AppShell/app-shell.spec.md#相關 spec",
+  "sha": "0f3bf551104e",
+  "reason": "AI 仍要做:只列近親規格的指標(含表單內容最大寬指向 width-container.spec.md),沒有可量的畫面條件;改到相關規格時 AI 照這張清單回頭看"
  },
  {
   "ref": "packages/design-system/src/components/Field/field-group.spec.md#表單寬度不歸 FieldGroup",
