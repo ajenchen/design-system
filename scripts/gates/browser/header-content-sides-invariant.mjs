@@ -50,7 +50,7 @@
  *            按鈕 / 連結裡的圖示或字量按鈕外框(元件邊緣是對齊線,透明按鈕的內距是元件自己的;頂邊沿用原閘的「看得見的圖示 / 字」)。
  *     底 = 收尾內距:最後一個東西(內容底最低的,按鈕同上量外框)往上加總每層 padding-bottom + border-bottom + margin-bottom(照 CSS 外距合併),
  *            同層後面看不見的佔位元素也算;撐滿高度的包層多出來的空白不算(那是容器比內容高,不是收尾內距)。
- *     容器種類(classifyBox):標頭所在的 role=dialog 是 modal(aria-modal 或 body 被鎖 pointer-events)= fill。其餘先直接量「高度是不是由內容決定」——
+ *     容器種類(classifyBox):標頭所在的 role=dialog 是 modal(aria-modal、body 被鎖 pointer-events,或吃得到指標的一般 modal 遮罩蓋住對話框)= fill。其餘先直接量「高度是不是由內容決定」——
  *            內容那塊最後一個在流裡的子元素,下外距暫時 +20px,容器跟著長足 20 = hug(量完立即還原;同步排版、不等時間,
  *            挪的是外距不是字,與機器速度 / 字型無關)。沒跟著(版面給的高 / 寫死 / 被撐住 / 被上限卡住)才往下判:容器內緣底比收尾終點低
  *            (有多出來的空白)或內容在捲而高度不是被 max-height 卡住的 = fill;capped = 在捲且捲動容器到外殼之間有一層高度 = 它的 max-height;其餘 = hug。
@@ -535,7 +535,14 @@ export const probeSides = ({ header, headerText = null, nth = 0, followStep, scr
     }
   }
   const dlg = body.closest('[role=dialog], [role=alertdialog]')
-  const modal = !!dlg && (dlg.getAttribute('aria-modal') === 'true' || getComputedStyle(document.body).pointerEvents === 'none')
+  // 2026-12-16(BL-481;同族同修 layout-body-edges-invariant.mjs 那一支):一般 modal 擋外部指標的改成遮罩本身(data-modal-mask,lib/overlay-modal-mask.ts),
+  // body 計算值保持可點、Radix Dialog 本來就不寫 aria-modal ——「body 不收指標」只剩遮罩不是 body 直屬時成立。另認蓋住對話框整個盒子、吃得到指標的一般 modal 遮罩。
+  const dlgRect = dlg?.getBoundingClientRect()
+  const modalMasked = !!dlg && !dlg.closest('[data-radix-popper-content-wrapper]') && [...document.querySelectorAll('[data-modal-mask]')].some((m) => {
+    const r = m.getBoundingClientRect()
+    return getComputedStyle(m).pointerEvents !== 'none' && r.width > 0 && r.height > 0 && r.left <= dlgRect.left + 1 && r.top <= dlgRect.top + 1 && r.right >= dlgRect.right - 1 && r.bottom >= dlgRect.bottom - 1
+  })
+  const modal = !!dlg && (dlg.getAttribute('aria-modal') === 'true' || getComputedStyle(document.body).pointerEvents === 'none' || modalMasked)
   const free = body.getBoundingClientRect().bottom - num(body, 'borderBottomWidth') - e
   // 捲動中的容器:高度被 max-height 卡住(捲動容器到標頭所在外殼之間任一層的高度 = 自己的 max-height)→ capped;否則高度由版面給 → 撐滿
   let capped = false
