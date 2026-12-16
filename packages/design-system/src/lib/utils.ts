@@ -1,5 +1,5 @@
 import { clsx, type ClassValue } from 'clsx'
-import { extendTailwindMerge } from 'tailwind-merge'
+import { extendTailwindMerge, validators } from 'tailwind-merge'
 import { dsDevWarn } from './dev-warnings'
 
 /**
@@ -15,7 +15,7 @@ import { dsDevWarn } from './dev-warnings'
  * 修法:**font-size group 和 text-color group 都明確列舉**,不留猜測空間。
  */
 // 泛型參數 = 本檔新增(非 tailwind-merge 內建)的 class group id;內建的(font-size / text-color / opacity / bg-image)只是擴充成員
-const twMerge = extendTailwindMerge<'animation-fill-mode'>({
+const twMerge = extendTailwindMerge<'animation-fill-mode' | 'line-slot'>({
   extend: {
     classGroups: {
       'font-size': [
@@ -87,6 +87,16 @@ const twMerge = extendTailwindMerge<'animation-fill-mode'>({
       // 同一個變體下遇到 `fill-current` / `fill-primary` 會被當成衝突刪掉(2026-10-07 實測:`fill-mode-forwards fill-current` → `fill-current`)。
       // 開合動畫的收尾靠它(tokens/motion/closed-end-state.ts),被刪 = 收起後的樣子又只剩 JS 補丁撐。
       'animation-fill-mode': ['fill-mode-none', 'fill-mode-forwards', 'fill-mode-backwards', 'fill-mode-both'],
+      // 「第一行中線」的兩份底層寫法(styles/base.css `@utility line-slot` / `line-bleed-*`,element-anatomy.spec.md「第一行中線」)。
+      // line-bleed 寫的是 margin-block → 登記進 my:後寫的 `my-*` 蓋掉它、它也蓋掉先寫的 `my-*`(不登記時兩個都留,
+      // 0.1.0-beta.168 試做實測 `cn('my-2', 'line-bleed-[…]')`)。`/[錨線]` 修飾:tailwind-merge 認不得就去掉修飾再比,一樣落在 my。
+      'my': [{ 'line-bleed': [validators.isArbitraryValue] }],
+      // line-slot 一次寫 display + align-items + height 三個屬性:自己一組,後寫的它蓋掉先寫的那三組(下方 conflictingClassGroups)。
+      // 反過來先寫它、後寫 `h-*` / `items-*` / `hidden` 時兩個都留 —— 單一屬性的 class 在 CSS 裡排在它後面,照樣蓋過它那一個屬性。
+      'line-slot': ['line-slot', { 'line-slot': [validators.isArbitraryValue] }],
+    },
+    conflictingClassGroups: {
+      'line-slot': ['display', 'align-items', 'h'],
     },
   },
 })

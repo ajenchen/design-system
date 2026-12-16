@@ -289,15 +289,8 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
           // rich:縮圖在內容外一層(不是排在前面的 `<ItemPrefix align="block">`),ItemSuffix 自己看不到這是大前綴的列 → 由這裡告訴它。
           // 公式仍只住 item-anatomy.tsx(PREFIX_BLOCK_FORMULA);列高不變(說明存在時內容本來就 ≥ 這個高)
           isRich && ROW_END_BLOCK_WHEN_DESCRIBED,
-          // data-unbounded chrome-canonical trick:let Button xs (24) live inside h-[1lh]
-          // wrapper(compact ~18.2 / rich ~18.2 scanning)without pushing row height。
-          // 視覺/hit area 仍 24,layout footprint 收斂到 1lh。同 overlay-surface
-          // 的 SurfaceHeader dismiss canonical(2026-04-22 v5)。
-          // rich + 有說明時對齊盒已是兩行字的高(≥ 24),這段負 margin 不再有擠壓作用,鈕照樣置中在盒子中間 —— 留著是給其餘情形(compact、rich 沒有說明)。
-          // **child selector `[&>[data-unbounded]]`(非 descendant)**:只針對 suffix
-          // wrapper **直接子元素**(statusSlot span、actions Button)套 margin,
-          // 避免 status slot 內部 hover-swap Button(nested)也套造成 layout 跳動。
-          '[&>[data-unbounded]]:my-[calc((1lh-var(--field-height-xs))/2)]',
+          // 24 的鈕(Button xs)不另加負外距:ItemSuffix 已是一行高格子(styles/base.css `line-slot`),鈕置中溢出、不撐高列
+          //(element-anatomy.spec.md「第一行中線」;0.1.0-beta.168 前這裡多寫一份 `my-[calc((1lh-…)/2)]`,拿掉前後實量 0 差)。
           // 緊貼進度條的那一行 → 列尾每一顆鈕的焦點框往內(見上方 rowEndAboveBar;外層元件承擔往內的決定,
           // 鈕本身維持預設往外 —— focus-canonical.md「同一個底層元件被另一個元件放進貼邊的位置」,寫法同 tag.tsx 頭像槽)
           rowEndAboveBar && '[&_*:focus-visible]:focus-ring-inset',

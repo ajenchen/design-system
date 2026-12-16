@@ -425,8 +425,9 @@ const Switch = React.forwardRef<
             </span>
           )}
         </span>
-        {/* @row-slot-handcraft-allow: Field 控件的 1lh 首行對齊 wrapper(selection-control 家族 Checkbox/RadioGroup 同構),非 row item slot,不消費 MenuItem */}
-        <span className="h-[1lh] flex items-center shrink-0">
+        {/* 一行高格子(styles/base.css `line-slot`,element-anatomy.spec.md「第一行中線」)+ 不縮:開關對標籤第一行中線。
+            @row-slot-handcraft-allow: Field 控件的第一行對齊格(開關只對第一行;Checkbox / Radio 經 SelectionItem 跟前綴同一條線),不是清單列的前綴 / 列尾,不消費 ItemPrefix */}
+        <span className="line-slot shrink-0">
           {rootEl}
         </span>
       </label>

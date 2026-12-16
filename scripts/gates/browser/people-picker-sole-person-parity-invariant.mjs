@@ -138,9 +138,9 @@ function restorePreFixRemove({ cases, source }) {
   for (const id of cases) {
     const avatar = document.querySelector(`[data-sole-person-case="${id}"] [data-avatar-size]`)
     if (!avatar) return { ok: false, why: `「${id}」找不到頭像` }
-    // 頭像在 ItemPrefix(h-[1lh] 槽)裡的那一個節點 = 修前包在 group/avatar 外層裡的那一個
+    // 頭像在 ItemPrefix(一行高格子 line-slot)裡的那一個節點 = 修前包在 group/avatar 外層裡的那一個
     let node = avatar
-    while (node.parentElement && !node.parentElement.classList.contains('h-[1lh]')) node = node.parentElement
+    while (node.parentElement && !node.parentElement.classList.contains('line-slot')) node = node.parentElement
     if (!node.parentElement) return { ok: false, why: `「${id}」找不到頭像所在的 ItemPrefix` }
     const wrapper = document.createElement('span')
     wrapper.className = 'relative inline-flex group/avatar'

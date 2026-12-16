@@ -688,7 +688,8 @@ function HorizontalLayout({
         <div className="min-w-0">{label}</div>
         {/* Connector 在 item 內部,flex-1 填滿剩餘寬度 */}
         {!item.isLast && (
-          <div className="h-[1lh] flex-1 flex items-center" style={{ minWidth: CONNECTOR_MIN_HORIZONTAL_PX }} aria-hidden>
+          // 一行高格子(styles/base.css `line-slot`):1px 的線置中在步驟名第一行;撐滿剩餘寬(flex-1)是這裡自己的版面
+          <div className="line-slot flex-1" style={{ minWidth: CONNECTOR_MIN_HORIZONTAL_PX }} aria-hidden>
             <div data-steps-connector="horizontal" className={cn('h-px w-full', isBlue ? 'bg-info' : 'bg-border')} />
           </div>
         )}

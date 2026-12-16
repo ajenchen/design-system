@@ -156,7 +156,7 @@ type PrefixSlotProps = {
 function PrefixSlot({ icon: Icon, avatar, sizeKey, alignClass, avatarPx, disabled }: PrefixSlotProps) {
   if (!Icon && !avatar) return null
   return (
-    <div className={cn(alignClass, 'flex items-center shrink-0')}>
+    <div className={alignClass}>
       {Icon && (
         <Icon
           size={ICON_SIZE[sizeKey]}
@@ -269,7 +269,7 @@ const SelectionItem = React.forwardRef<HTMLDivElement, SelectionItemProps>(
         style={{ '--item-row-min-h': `${rowMinH}px`, ...style } as React.CSSProperties}
         {...props}
       >
-        <div className={cn(alignClass, 'flex items-center shrink-0')}>{control}</div>
+        <div className={alignClass}>{control}</div>
         <PrefixSlot icon={Icon} avatar={avatar} sizeKey={sizeKey} alignClass={alignClass} avatarPx={avatarPx} disabled={disabled} />
         <ContentSlot
           mode={readingMode}

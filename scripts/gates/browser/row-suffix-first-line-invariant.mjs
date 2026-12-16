@@ -525,7 +525,7 @@ function measureHorizontal({ kinds, sabotage, fieldGap, list = false, only = nul
     return null
   }
   const OPEN_MENU = '[role="menu"][data-state="open"]'
-  const SUFFIX_BOX = '[class*="ml-auto"][class*="h-[1lh]"]'
+  const SUFFIX_BOX = '[class*="ml-auto"][class~="line-slot"]' // 列尾格 = 一行高格子(styles/base.css line-slot)+ ml-auto
   const FIND = {
     'menu-row-end': () => [...document.querySelectorAll(`${OPEN_MENU} [role="menuitemcheckbox"] button[role="switch"]`)]
       .map((sw) => ({ S: sw.parentElement, row: sw.parentElement.parentElement, contentRight: flow(sw.parentElement) })),

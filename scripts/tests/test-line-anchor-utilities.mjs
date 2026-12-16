@@ -1,0 +1,140 @@
+#!/usr/bin/env node
+/**
+ * 「第一行中線」的兩份底層寫法(styles/base.css `@utility line-slot` / `line-bleed-*`,0.1.0-beta.168 BL-599):
+ *
+ * (1) Tailwind 展開值 = 換寫法前各處手寫的式子(逐處:表格第一行槽、浮層標題列兩處、表格 Tag 區檢視 / 編輯 × 三尺寸、
+ *     DescriptionList Tag 值、清單一行高格子)—— 換寫法不換畫面的靜態證據(瀏覽器那一半由各元件既有閘量位置 0 差)。
+ * (2) 單一屬性的 class 排在 line-slot 後面:呼叫處加 `items-start` / `h-*` / `hidden` 就蓋過格子的那一個屬性。
+ * (3) tailwind-merge(lib/utils.ts)登記:`cn('my-2', line-bleed)` 只留後者、反過來只留 my-2;`cn('flex items-center h-[1lh]', 'line-slot')` 只留格子;
+ *     line-slot 與 line-slot-[…] 互蓋;先寫格子後寫單一屬性兩個都留。
+ *
+ * 對照組:
+ *   (a) 沒有擴充的 tailwind-merge(套件預設)跑 (3) 的第一格必紅(兩個都留)—— 證明是登記讓它過,不是預設行為剛好對;
+ *   (b) 把 base.css 的 line-bleed 改成少除 2 的式子再展開,(1) 必紅 —— 證明 (1) 真的在比式子,不是比空字串。
+ * 純運算(esbuild + Tailwind 編譯器),不開瀏覽器。
+ */
+import assert from 'node:assert/strict'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
+import { compile } from '@tailwindcss/node'
+import { twMerge as defaultTwMerge } from 'tailwind-merge'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
+let failed = 0
+const check = (name, fn) => {
+  try { fn(); console.log(`✓ ${name}`) } catch (e) { failed++; console.log(`✗ ${name}\n  ${e.message.split('\n').join('\n  ')}`) }
+}
+
+// ── 載入 cn:原始碼 → esbuild → 固定檔名(scripts/.gate-bundles/README.md)──
+const bundle = await build({
+  entryPoints: [join(ROOT, 'packages/design-system/src/lib/utils.ts')],
+  bundle: true, format: 'esm', platform: 'node', target: 'node22', write: false, logLevel: 'silent',
+})
+mkdirSync(join(ROOT, 'scripts/.gate-bundles'), { recursive: true })
+writeFileSync(join(ROOT, 'scripts/.gate-bundles/lib-utils.mjs'), bundle.outputFiles[0].text)
+const { cn } = await import('../.gate-bundles/lib-utils.mjs')
+
+// ── Tailwind 展開:base.css 裡這三條 @utility 原樣拿出來編 ──
+const BASE = readFileSync(join(ROOT, 'packages/design-system/src/styles/base.css'), 'utf8')
+const utilityBlock = (name) => {
+  const m = BASE.match(new RegExp(`@utility ${name.replace(/[*]/g, '\\*')} \\{[\\s\\S]*?\\n\\}`))
+  assert.ok(m, `base.css 找不到 @utility ${name}`)
+  return m[0]
+}
+const UTILS = ['line-slot', 'line-slot-*', 'line-bleed-*'].map(utilityBlock).join('\n')
+const expand = async (utils, classes) => {
+  const c = await compile(`@import "tailwindcss/utilities.css" layer(utilities);\n${utils}`, { base: ROOT, onDependency: () => {} })
+  return c.build(classes)
+}
+// 某個 class 生出來的最後一筆指定屬性(兩參數的 line-bleed 有兩筆 margin-block,後一筆生效)
+const lastDecl = (css, cls, prop) => {
+  const esc = cls.replace(/[^a-zA-Z0-9_-]/g, (ch) => `\\${ch}`)
+  const i = css.indexOf(`.${esc} {`)
+  assert.ok(i >= 0, `沒有生出 ${cls}`)
+  const block = css.slice(css.indexOf('{', i) + 1, css.indexOf('}', i))
+  const decls = [...block.matchAll(new RegExp(`${prop}:\\s*([^;]+);`, 'g'))].map((m) => m[1].trim())
+  assert.ok(decls.length, `${cls} 沒有 ${prop}`)
+  return decls.at(-1)
+}
+// 代數相等:兩組彼此無關的數值代進去算(式子寫法可以不同,例如 (A − 2B − C) / 2 與 (calc(A − 2B) − C) / 2)
+const VALUES = [
+  { lh: 21, '--surface-chrome-slot-h': 24, '--font-body-lg-size': 16, '--field-height-sm': 28, '--tag-height-sm': 20, '--tag-height-md': 24, '--tag-height-lg': 24, '--table-first-line': 23, '--field-border-width': 1 },
+  { lh: 18.2, '--surface-chrome-slot-h': 31, '--font-body-lg-size': 17, '--field-height-sm': 32, '--tag-height-sm': 19, '--tag-height-md': 26, '--tag-height-lg': 29, '--table-first-line': 25.5, '--field-border-width': 2 },
+]
+const evaluate = (expr, v) => {
+  let e = expr
+  for (let k = 0; k < 10 && e.includes('var('); k++) {
+    e = e.replace(/var\(\s*(--[\w-]+)\s*(?:,[^()]*(?:\([^()]*\))?[^()]*)?\)/g, (m, name) => {
+      if (!(name in v)) throw new Error(`沒給值:${name}`)
+      return String(v[name])
+    })
+  }
+  e = e.replace(/(\d*\.?\d+)lh/g, (m, n) => `(${n}*${v.lh})`).replace(/calc\(/g, '(')
+  if (!/^[\d\s+\-*/().]+$/.test(e)) throw new Error(`算不了:${expr} → ${e}`)
+  return Function(`return (${e})`)()
+}
+const same = (a, b) => VALUES.every((v) => Math.abs(evaluate(a, v) - evaluate(b, v)) < 1e-9)
+
+// 換寫法前的手寫式子(0.1.0-beta.167 原文)↔ 換寫法後的 class
+const CHROME = 'var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))'
+const PAIRS = [
+  ['表格第一行槽', 'line-slot-[var(--table-first-line)]', 'height', 'h-[var(--table-first-line)]', 'height'],
+  ['清單一行高格子', 'line-slot', 'height', 'h-[1lh]', 'height'],
+  ['浮層標題列(×/返回/操作區)', `line-bleed-[var(--field-height-sm)]/[${CHROME}]`, 'margin-block', `my-[calc((${CHROME}-var(--field-height-sm))/2)]`, 'margin-block'],
+  ['DescriptionList Tag 值', 'line-bleed-[var(--tag-height-md)]', 'margin-block', 'my-[calc((1lh-var(--tag-height-md))/2)]', 'margin-block'],
+  ...['sm', 'md', 'lg'].flatMap((s) => [
+    [`表格 Tag 區檢視 ${s}`, `line-bleed-[var(--tag-height-${s})]/[var(--table-first-line)]`, 'margin-block', `my-[calc((var(--table-first-line)_-_var(--tag-height-${s}))_/_2)]`, 'margin-block'],
+    [`表格 Tag 區編輯 ${s}`, `line-bleed-[var(--tag-height-${s})]/[calc(var(--table-first-line)_-_2_*_var(--field-border-width))]`, 'margin-block', `my-[calc((var(--table-first-line)_-_2_*_var(--field-border-width)_-_var(--tag-height-${s}))_/_2)]`, 'margin-block'],
+  ]),
+]
+const compareAll = async (utils) => {
+  const css = await expand(utils, PAIRS.flatMap(([, a, , b]) => [a, b]))
+  return PAIRS.map(([name, a, pa, b, pb]) => ({ name, now: lastDecl(css, a, pa), before: lastDecl(css, b, pb) }))
+}
+
+const rows = await compareAll(UTILS)
+for (const r of rows) check(`(1) ${r.name}:展開值 = 換寫法前的式子(兩組數值代入相等)`, () => assert.ok(same(r.now, r.before), `${r.now}  ≠  ${r.before}`))
+{
+  const css = await expand(UTILS, ['line-slot', 'line-slot-[var(--table-first-line)]'])
+  check('(1) 兩種格子都是 flex + 置中', () => {
+    for (const c of ['line-slot', 'line-slot-[var(--table-first-line)]']) {
+      assert.equal(lastDecl(css, c, 'display'), 'flex')
+      assert.equal(lastDecl(css, c, 'align-items'), 'center')
+    }
+  })
+}
+{
+  const css = await expand(UTILS, ['line-slot', 'items-start', 'hidden', 'shrink-0', 'flex-1'])
+  check('(2) 單一屬性的 class 排在 line-slot 後面(呼叫處加 items-start / hidden 蓋得過)', () => {
+    const at = (c) => css.indexOf(`.${c} {`)
+    for (const c of ['items-start', 'hidden']) assert.ok(at('line-slot') >= 0 && at(c) > at('line-slot'), `${c} 在 line-slot 前面`)
+  })
+}
+
+check('(3) cn:先 my-2 後 line-bleed → 只留 line-bleed', () => assert.equal(cn('my-2', 'line-bleed-[var(--tag-height-md)]'), 'line-bleed-[var(--tag-height-md)]'))
+check('(3) cn:先 line-bleed(帶錨線)後 my-2 → 只留 my-2', () => assert.equal(cn(`line-bleed-[var(--field-height-sm)]/[${CHROME}]`, 'my-2'), 'my-2'))
+check('(3) cn:手寫格子後寫 line-slot → 只留 line-slot', () => assert.equal(cn('flex items-center h-[1lh]', 'line-slot'), 'line-slot'))
+check('(3) cn:line-slot 與 line-slot-[…] 互蓋', () => {
+  assert.equal(cn('line-slot', 'line-slot-[var(--table-first-line)]'), 'line-slot-[var(--table-first-line)]')
+  assert.equal(cn('line-slot-[var(--table-first-line)]', 'line-slot'), 'line-slot')
+})
+check('(3) cn:先格子後單一屬性兩個都留(靠 CSS 先後蓋過)', () => {
+  assert.equal(cn('line-slot shrink-0', 'items-start'), 'line-slot shrink-0 items-start')
+  assert.equal(cn('line-slot', 'h-auto'), 'line-slot h-auto')
+})
+
+// ── 對照組 ──
+check('對照組 (a):沒擴充的 tailwind-merge 兩個都留(是登記讓 (3) 第一格過)', () => {
+  assert.equal(defaultTwMerge('my-2', 'line-bleed-[var(--tag-height-md)]'), 'my-2 line-bleed-[var(--tag-height-md)]')
+})
+{
+  const broken = UTILS.replace('calc((--modifier([*]) - --value([*])) / 2)', 'calc(--modifier([*]) - --value([*]))')
+  assert.notEqual(broken, UTILS, '對照組 (b) 要改的片段找不到')
+  const bad = (await compareAll(broken)).filter((r) => !same(r.now, r.before)).length
+  check(`對照組 (b):line-bleed 少除 2 → (1) 帶錨線的 7 格必紅(實紅 ${bad})`, () => assert.equal(bad, 7))
+}
+
+if (failed) { console.log(`\n${failed} 項失敗`); process.exit(1) }
+console.log('\n全部通過')

@@ -277,6 +277,38 @@
   }
 }
 
+/* 「第一行中線」的兩份底層寫法(0.1.0-beta.168,BL-599)——「比錨線高的東西置中在那一行、上下等量溢出、不撐高那一列」只寫在這兩條。
+ *
+ * SSOT:`patterns/element-anatomy/element-anatomy.spec.md`「第一行中線」(原則、兩個例外、兩層寫法各住哪裡)。
+ * 錨線 = 要對齊的那一行有多高:預設一行字 `1lh`(取元素自己的字級與行高);家族要別的錨線才帶值(表格第一行 `--table-first-line`、浮層標題列
+ * `--surface-chrome-slot-h`)。底層只開設計上真的存在的量 —— 格子只有錨線高、溢出只有子層高與錨線高;撐滿寬(Steps 連接線 `flex-1`)、
+ * 不縮(`shrink-0`)、間距(`gap-2`)這類版面小事由呼叫處自己加,不變成這裡的設定。
+ * 各家族的具名預設(清單前綴 / 列尾 = ItemPrefix / ItemSuffix、表格第一行 FIRST_LINE_SLOT、浮層標題列 CHROME_UNBOUNDED_SLOT / ACTIONS_GROUP_SLOT、
+ * 表格 Tag 區 nakedCellTagAreaInset*、DescriptionList Tag 值 VALUE_TAG_LINE)住在各自的元件檔,只組合這兩條。
+ * tailwind-merge 的登記在 `lib/utils.ts`(不登記時 `cn('my-2', 'line-bleed-…')` 兩個都留)。
+ *
+ * line-slot —— 一行高格子:高 = 錨線,裡面的東西置中;比錨線高的(24 的頭像 / 鈕)上下等量溢出、不把那一行撐高。
+ *   `line-slot` = 錨線一行字;`line-slot-[<高>]` = 指定錨線。能包一層格子時優先用它(子層換成多排也不影響)。
+ *   單一屬性的 class 排在它後面(Tailwind 先排多屬性的自訂 utility),呼叫處要覆寫高 / 對齊直接加 `h-*` / `items-*` 即可。
+ * line-bleed —— 往外溢出一半:上下外距各 (錨線 − 子層高) ÷ 2,子層佔位剛好一條錨線。沒有格子可包(後代選擇器、換行的 Tag 列、
+ *   要自動高度的操作區)才用它。`line-bleed-[<子層高>]` = 錨線一行字;`line-bleed-[<子層高>]/[<錨線>]` = 指定錨線。
+ *   已經在 line-slot 格子裡的東西不要再加(格子已經讓它溢出,外距是多餘的)。
+ * 同一條規則的內距版(錨線比子層高、結果為正的那一側)是 Field 的 `fieldTagInsetY`,跟 `fieldTagInsetX` 成對,不併進這裡。 */
+@utility line-slot {
+  display: flex;
+  align-items: center;
+  height: 1lh;
+}
+@utility line-slot-* {
+  display: flex;
+  align-items: center;
+  height: --value([*]);
+}
+@utility line-bleed-* {
+  margin-block: calc((1lh - --value([*])) / 2);
+  margin-block: calc((--modifier([*]) - --value([*])) / 2);
+}
+
 /* (2026-09-10 撤回 `focus-ring-outer`:當天上午為了補回「唯讀欄位零焦點指示」而加的具名外描邊,
     同日 user 指出唯讀應該跟可編輯的欄位一樣用 1px 邊框轉主色 —— 改用既有的 `focus-within:!border-primary`
     之後這條 utility 沒有消費者,留著就是第三種幾何的入口,刪掉。歷史見 field-wrapper.tsx 頂端 JSDoc。) */
