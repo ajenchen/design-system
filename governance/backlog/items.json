@@ -23253,6 +23253,58 @@
         "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:使用端欄量不到 1 包(協調者草稿 goalrevfix 走收據豁免,改到哪些檔量不到);同本項收據量不到的一族"
       ],
       "verifiedAt": "d944c7adb"
+    },
+    {
+      "id": "BL-584",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "title": "產品範本只示範 AppShell 兩種版面的其中一種:apps/template 只放 primary-sidebar,primary-header(頂部全站列 + 側欄)沒有範本可抄,而走範本的產品看不到設計系統自己的範例",
+      "rootCause": "template-seeds-one-of-two-appshell-layouts",
+      "orderReason": "不排 0.1.0-beta.167(user 原話「不是要發佈的這版要做的」,出處 session ad1ba21e 2026-12-16 user 訊息);排哪一版由下一版規劃時協調者排",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "suggestion": "範本補上 primary-header 的完整起點(全站列放 WorkspaceBrand、側欄不放 SidebarHeader、帳號在全站列右側,照 app-shell.spec.md「WorkspaceBrand 放置 SSOT」),結構抄 app-shell.stories.tsx 的 primary-header 範例;兩種都要能直接跑、都進範本 Storybook,出貨範本與 create-app 產出一起改,並補檢查擋兩份範例與 DS 規格漂移。用第二支範例還是 create-app 選版面,排進那一版時照 propose-options 先查既有做法再定。",
+      "evidence": [
+        "packages/design-system/src/components/AppShell/app-shell.spec.md:114-117 版面有兩種:primary-sidebar(預設,側欄頂天立地)與 primary-header(頂部全站列 + 側欄在其下)",
+        "apps/template/src/App.tsx:196-197 範本只用 <AppShell layout=\"primary-sidebar\">;apps/template 與 scripts/create-app.mjs 找不到 primary-header",
+        "packages/design-system/src/components/AppShell/app-shell.stories.tsx:614-645 設計系統自己有 primary-header 範例,但走出貨範本的產品(Scenario B)Storybook 只收 apps,看不到這支(packages/design-system/ds-canonical/references/scenario-definition.md「.storybook/main.ts ← apps-only glob(no DS internal)」)",
+        "meta-patterns M23(d):包既有元件前先讀最相近同目的的完整佈局範例照抄結構;範本缺 primary-header,下游 AI 做頂部全站列的產品就沒有可抄的起點"
+      ],
+      "source": [
+        {
+          "date": "2026-12-16",
+          "quote": "列一個待辦，不是要發佈的這版要做的，我們有兩種 app shell？但目前樣板只放其中一種，應該要放兩種？你應該明白我在講啥？",
+          "ref": "session ad1ba21e 2026-12-16 user 訊息(DS 0.1.0-beta.167 協調者 session,發版等候期間)",
+          "goal": {
+            "notTaken": "具體待辦(範本該示範兩種 AppShell 版面),不是目標層級原話;歸 quality-downstream-ai(下游的 AI 用元件時也照原則)"
+          }
+        }
+      ],
+      "order": 96,
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "列一個待辦，不是要發佈的這版要做的，我們有兩種 app shell？",
+          "state": "open",
+          "reason": "「列一個待辦」即本項;「不是要發佈的這版要做的」寫在 orderReason(不排 0.1.0-beta.167);「我們有兩種 app shell」= app-shell.spec.md:114-117 的 primary-sidebar / primary-header"
+        },
+        {
+          "source": 0,
+          "sentence": "但目前樣板只放其中一種，應該要放兩種？",
+          "state": "open",
+          "reason": "「但目前樣板只放其中一種」已查證:apps/template/src/App.tsx:197 只用 primary-sidebar;「應該要放兩種」協調者建議放(見 suggestion),還沒落地"
+        },
+        {
+          "source": 0,
+          "sentence": "你應該明白我在講啥？",
+          "state": "open",
+          "reason": "「你應該明白我在講啥」是確認理解的問句,2026-12-16 對話已答(指 AppShell 的兩種 layout);隨本項落地一起結"
+        }
+      ],
+      "verifiedAt": "d944c7adb"
     }
   ],
   "nonTaskPrompts": [
