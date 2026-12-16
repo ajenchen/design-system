@@ -56,13 +56,15 @@ import {
 } from './lib/worktree-fingerprint.mjs'
 import {
   resolveClosedPrivateRuntimeBase,
+  runClosedGit,
 } from './lib/closed-tool-execution.mjs'
+import { PRE_PUSH_HOOK_TEXT, isOwnPrePushHook, prePushHookPath } from './lib/verify-consumer-gate.mjs'
 
 export const SETUP_GOVERNANCE_SCRIPT = 'node scripts/setup-governance.mjs'
 export const SETUP_GOVERNANCE_MINIMUM_NODE_VERSION = GOVERNANCE_DEPENDENCY_MINIMUM_NODE_VERSION
 export const SETUP_GOVERNANCE_EXACT_NPM_VERSION = GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION
 // 產品 repo 鎖哪一版 npm 由已安裝 DS 的消費端契約(executionRuntime.exactNpmVersion,governance-check GOV-RUNTIME-001 逐字比)定;
-// 這裡只擋「不是認證過的 exact npm」(BL-582:DS 現行 11.21.3,消費端契約本版仍是歷史認證版 11.19.0)。
+// 這裡只擋「不是認證過的 exact npm」(BL-582:0.1.0-beta.168 起 DS 與消費端契約都是 11.21.3;還沒升上 168 的下游仍是歷史認證版 11.19.0)。
 export const SETUP_GOVERNANCE_CERTIFIED_NPM_VERSIONS = GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS
 export const SETUP_GOVERNANCE_REQUIRED_EXECUTABLES = GOVERNANCE_DEPENDENCY_REQUIRED_EXECUTABLES
 export const SETUP_GOVERNANCE_NPM_STEPS = GOVERNANCE_DEPENDENCY_NPM_STEPS
@@ -632,7 +634,7 @@ export async function runGovernanceDependencySetup({
 /**
  * 消費端 setup:all 的 Playwright 瀏覽器(BL-021):裝 package-lock 鎖定的那一版 Chromium 到 node_modules 並讀回確切版本,
  * audit:a11y 與共用的 launch-browser 啟動時用這一份。DS 這側同一件事在 scripts/gates/static/ensure-playwright-browsers.mjs;
- * 兩邊都呼叫 lib/playwright-runtime.mjs 的 provisionPlaywrightBrowsers —— Linux 帶 --with-deps(同 DS)、宣告封閉網路
+ * 兩邊都呼叫 lib/playwright-runtime.mjs 的 provisionPlaywrightBrowsers —— Linux 另裝系統函式庫(apt 只讀發行版簽章的來源)、宣告封閉網路
  *(governance/npm-registry.json 的 closedNetwork)時下載不到只印一行提醒,取捨與理由只住那支的檔頭。
  * 只在完整 setup 跑(--dependencies-only / --installed-check-only 不裝瀏覽器)。
  */
@@ -643,6 +645,8 @@ export function runPlaywrightBrowserSetup({
   runner = spawnSync,
   registryPolicy,
   report = (line) => console.error(line),
+  // 測試注入用;預設 = /etc/apt/sources.list.d(lib/playwright-runtime.mjs APT_SOURCE_PARTS_DIR)
+  aptSourcePartsDir,
 } = {}) {
   const root = realpathSync(resolve(rootPath))
   const callerWorktree = captureGitVisibleWorktree(root)
@@ -655,6 +659,8 @@ export function runPlaywrightBrowserSetup({
       runner,
       trustArgs: verifiedNodeTrustArgs(),
       registryPolicy: registryPolicy ?? readNpmRegistryPolicy(root),
+      ...(aptSourcePartsDir ? { aptSourcePartsDir } : {}),
+      report,
     })
   } catch (error) {
     throw new Error(`GOV-SETUP-001:Playwright 瀏覽器這一步沒過(相依套件已裝好、治理檢查已通過,node_modules 不還原):${error.message}`, { cause: error })
@@ -662,6 +668,44 @@ export function runPlaywrightBrowserSetup({
   assertGitVisibleWorktreeUnchanged(root, callerWorktree, { label: 'exact Playwright setup' })
   if (result.status === 'unavailable') report(result.notice)
   return result
+}
+
+/**
+ * 沒有 GitHub 時的強制關卡(BL-576 第 2 點;規則與 hook 內容住 lib/verify-consumer-gate.mjs):在這個 clone 的 git hooks 位置
+ * (prePushHookPath:照 repo 本地的 core.hooksPath,沒設就是 <git common dir>/hooks)寫 pre-push。沒有 pre-push 或是本檔寫的那一份 → 寫成現行內容(0755);
+ * 已有別人的 pre-push → 不覆寫,印一行說明(governance:check 照樣以 GOV-PRE-PUSH-001 列出關卡沒裝)。
+ * 不在 git 工作樹裡(讀不到 hooks 位置)→ 不寫,回 'pre-push-not-a-git-checkout'。回 setup 的步驟名。
+ */
+export function installVerifyConsumerPrePush({ root, report = (line) => console.error(line), git = runClosedGit } = {}) {
+  const gitValue = (args) => {
+    try {
+      const result = git(args, { cwd: root, timeoutMs: 3000 })
+      return result?.status === 0 ? String(result.stdout ?? '').trim() || null : null
+    } catch {
+      return null
+    }
+  }
+  const hookPath = prePushHookPath(root, gitValue)
+  if (!hookPath) return 'pre-push-not-a-git-checkout'
+  let existing = null
+  try {
+    const info = lstatSync(hookPath)
+    if (info.isSymbolicLink() || !info.isFile()) existing = ''
+    else existing = readFileSync(hookPath, 'utf8')
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error
+  }
+  if (existing !== null && !isOwnPrePushHook(existing)) {
+    report(`ℹ️  GOV-PRE-PUSH-001:${relative(root, hookPath) || hookPath} 已有別的 pre-push,setup:all 不覆寫;`
+      + '推到 GitHub 以外的遠端前要跑檢查,就在裡面加一行 npm run verify:consumer(docs/01-first-time-setup.md「Without GitHub」)')
+    return 'pre-push-existing-hook-kept'
+  }
+  if (existing !== PRE_PUSH_HOOK_TEXT) {
+    mkdirSync(dirname(hookPath), { recursive: true })
+    writeFileSync(hookPath, PRE_PUSH_HOOK_TEXT, { mode: 0o755 })
+  }
+  chmodSync(hookPath, 0o755)
+  return 'verify-consumer-pre-push'
 }
 
 export async function runGovernanceSetup({
@@ -673,6 +717,8 @@ export async function runGovernanceSetup({
   runtimeFactory,
   // 測試注入用;預設 = 這個 repo 提交的 governance/npm-registry.json(readNpmRegistryPolicy)
   registryPolicy,
+  // 測試注入用;預設 = /etc/apt/sources.list.d
+  aptSourcePartsDir,
 } = {}) {
   const root = realpathSync(resolve(rootPath))
   const setup = await withNodeModulesRollback(root, async () => {
@@ -695,10 +741,11 @@ export async function runGovernanceSetup({
     }
   })
   // 瀏覽器在相依套件交易之後:沒裝成時,已驗過的相依套件不跟著還原(錯誤訊息照實說)。
-  const browsers = runPlaywrightBrowserSetup({ root, platform, baseEnvironment, runner, registryPolicy })
+  const browsers = runPlaywrightBrowserSetup({ root, platform, baseEnvironment, runner, registryPolicy, aptSourcePartsDir })
+  const prePush = installVerifyConsumerPrePush({ root })
   return {
     ...setup,
-    steps: [...setup.steps, browsers.status === 'ready' ? 'exact-playwright-runtime' : 'playwright-runtime-unavailable-closed-network'],
+    steps: [...setup.steps, browsers.status === 'ready' ? 'exact-playwright-runtime' : 'playwright-runtime-unavailable-closed-network', prePush],
   }
 }
 

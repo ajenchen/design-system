@@ -52,9 +52,14 @@
 舊名 `horizontalLabelWidth` 已移除、不留舊名(user 2026-11-15 原話「我認為還是 beta 的狀況下都不要再顧及所有向後相容的部分」;0.x 相容政策 = `ds-canonical/references/props-naming.md`「相容政策」)。【AI 推導 2026-11-15:把這一對收成同名是「尺寸:甲」的落地,
 user 原話沒有點名這個參數;依據是盤點 audit-r7 INV-14 列在甲案遷移清單裡】
 
+## 表單寬度不歸 FieldGroup(2026-12-16,BL-586)
+
+FieldGroup 只管欄位之間的間距與水平排版的 label 欄寬,**不管整個表單多寬**:表單放在頁面主區、右側面板這類內容區、要最大寬時,外面包 `WidthContainer`(`../WidthContainer/width-container.spec.md`;最大寬由使用端給數字、區塊夠寬時置中、窄了兩側固定 loose),不在 FieldGroup 的 `className` 或外層 div 寫 `max-w-*` / `w-*`。浮層(Dialog / Sheet / Popover)裡的表單照舊填滿浮層 body。決策出處(user 2026-12-16 採納決策頁「一:掛在內容區那一層,不加在 FieldGroup」)與完整規則只住該檔。
+
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `field-control-group.spec.md`
 - `layoutSpace.spec.md`
+- `width-container.spec.md`

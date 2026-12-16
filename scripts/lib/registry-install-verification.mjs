@@ -20,6 +20,8 @@ import { compareReleaseVersions, withdrawnRelease } from './consumer-control-pla
 // BL-021(另一包)會在 scripts/lib/playwright-runtime.mjs 匯出同名常數;整合時改成 import,這裡不另定義第二份。
 export const PLAYWRIGHT_BROWSER_NOTICE_CODE = 'GOV-PLAYWRIGHT-NOTICE'
 export const DEFAULT_CI_WORKFLOW = '.github/workflows/audit.yml'
+/** 地端 GitLab 的 CI 設定(BL-576 第 5 點;範本根目錄,只呼叫 npm run verify:consumer)。 */
+export const GITLAB_CI_FILE = '.gitlab-ci.yml'
 export const DESIGN_SYSTEM_PACKAGE = '@qijenchen/design-system'
 export const REQUIRED_DESIGN_SYSTEM_PACKAGES = Object.freeze(['@qijenchen/design-system', '@qijenchen/storybook-config'])
 export const ROUNDS = Object.freeze(['fresh', 'upgrade'])
@@ -384,7 +386,7 @@ export const CLOSED_NETWORK_ITEMS = Object.freeze({
 })
 
 /** 封閉格 a11y 沒跑時,結果摘要列的那一行(TT 六條第 ⑥ 條;一般網路那一格照跑)。 */
-export const A11Y_NOT_RUN_LINE = '這一格沒跑 audit:a11y(原因:封閉網路下載不到 Playwright 瀏覽器;a11y 在一般網路那一格跑)'
+export const A11Y_NOT_RUN_LINE = '這一格的 audit:a11y 沒開瀏覽器(原因:宣告 closedNetwork、封閉網路下載不到 Playwright 瀏覽器;只量靜態規則,瀏覽器量測在一般網路那一格跑)'
 
 /** 封閉格除了 CI 步驟,還要確定跑過的建置 script(package.json 有才跑;CI 步驟已含就不重複)。回要補跑的 script 名。 */
 export function extraBuildScripts(packageJson, plan) {
@@ -428,8 +430,92 @@ function finishBlock(lines) {
 
 /** ciScope = 'install-a11y' 的格不跑的步驟,記在計畫裡的原因(BL-525 第 3 點)。 */
 export const SCOPE_SKIP_REASON = '這一格只驗安裝與 audit:a11y(含 a11y 要量的 build);typecheck / build / Storybook 等其餘步驟在完全斷網那一格(http-closed)跑一次(BL-525)'
-/** 封閉格不跑 audit:a11y 的原因:下載不到瀏覽器(BL-021 由 setup:all 印 GOV-PLAYWRIGHT-NOTICE),a11y 在一般網路那一格跑。 */
-export const CLOSED_A11Y_SKIP_REASON = '封閉網路下載不到 Playwright 瀏覽器:audit:a11y 在一般網路那一格(https-open)跑(BL-525)'
+/** 封閉格不照 CI 那一步跑 audit:a11y 的原因:下載不到瀏覽器(BL-021 由 setup:all 印 GOV-PLAYWRIGHT-NOTICE),瀏覽器量測在一般網路那一格跑;建置之後另照宣告受限的跑法跑一次。 */
+export const CLOSED_A11Y_SKIP_REASON = '封閉網路下載不到 Playwright 瀏覽器:瀏覽器量測的 audit:a11y 在一般網路那一格(https-open)跑(BL-525);這一格在建置之後照宣告受限的跑法跑一次(只量靜態規則,BL-576)'
+
+/**
+ * package.json 的一個 script 是不是只由 `npm run <script>` 以 ` && ` 串起來(BL-576 第 9 點 (a):範本的 verify:consumer =
+ * governance:check && typecheck && lint:imports && build && audit:a11y)。是 → 回那串 script 名(照順序);不是(含其他指令、
+ * 管線、|| 等)→ null(呼叫端照原樣當一步跑,不猜它裡面做什麼)。只展開一層:被串的 script 自己不再展開。
+ */
+export function npmRunChain(packageScripts, name) {
+  const body = packageScripts && typeof packageScripts === 'object' ? packageScripts[name] : undefined
+  if (typeof body !== 'string' || !body.includes('&&')) return null
+  const parts = body.split('&&').map((part) => part.trim())
+  const names = []
+  for (const part of parts) {
+    const match = /^npm run (?:--silent )?([A-Za-z0-9:._-]+)$/.exec(part)
+    if (!match || match[1] === name) return null
+    names.push(match[1])
+  }
+  return Object.freeze(names)
+}
+
+/**
+ * 地端 GitLab 的 .gitlab-ci.yml(BL-576 第 5 點)→ { job, image, steps }:只認範本那個形狀的子集,讀不懂一律丟錯(呼叫端判紅,不默默少跑):
+ *   最上層恰好一個 job(GitLab 的保留鍵 default / include / stages / variables / workflow / image / services / cache / before_script /
+ *   after_script 以外、不以 . 開頭的鍵);job 底下只有 image(一行)與 script(`- 指令` 一行一個);其他鍵(rules、before_script、
+ *   variables、services 等會改變執行方式的)→ 丟錯。steps 與 readCiWorkflowSteps 同形狀([{ name, run }]),交給 planCiSteps。
+ */
+export function readGitlabCiJob(text) {
+  const lines = String(text ?? '').replace(/\r\n/g, '\n').split('\n')
+  const meaningful = (line) => line.trim() !== '' && !line.trimStart().startsWith('#')
+  const RESERVED = new Set(['default', 'include', 'stages', 'variables', 'workflow', 'image', 'services', 'cache', 'before_script', 'after_script'])
+  const top = lines.map((line, index) => ({ line, index })).filter(({ line }) => meaningful(line) && !/^\s/.test(line))
+  for (const { line } of top) {
+    const key = /^([A-Za-z0-9_.-]+):/.exec(line)?.[1]
+    if (!key) throw new Error(`${GITLAB_CI_FILE} 讀不懂這一行:${line.trim()}`)
+    if (RESERVED.has(key)) throw new Error(`${GITLAB_CI_FILE} 最上層有 ${key}:(這裡重現不了它改變的執行方式,不能說跑的是同一組步驟)`)
+  }
+  const jobs = top.filter(({ line }) => !line.startsWith('.'))
+  if (jobs.length !== 1) throw new Error(`${GITLAB_CI_FILE} 的 job 要恰好一個(實際 ${jobs.length} 個)`)
+  const job = /^([A-Za-z0-9_-]+):\s*$/.exec(jobs[0].line.trim())?.[1]
+  if (!job) throw new Error(`讀不懂 job 標頭:${jobs[0].line.trim()}`)
+  const next = top.find(({ index }) => index > jobs[0].index)
+  const body = lines.slice(jobs[0].index + 1, next ? next.index : lines.length).filter(meaningful)
+  let image = null
+  const steps = []
+  let inScript = false
+  let keyIndent = null
+  for (const raw of body) {
+    const indent = raw.length - raw.trimStart().length
+    const text = raw.trim().replace(/\s+#.*$/, '')
+    if (keyIndent === null) keyIndent = indent
+    if (indent === keyIndent) {
+      const pair = /^([A-Za-z0-9_-]+):(?:\s+(.*))?$/.exec(text)
+      if (!pair) throw new Error(`${GITLAB_CI_FILE} job ${job} 讀不懂這一行:${text}`)
+      if (pair[1] === 'image') { image = String(pair[2] ?? '').replace(/^(['"])(.*)\1$/, '$2'); inScript = false; continue }
+      if (pair[1] === 'script') { if (pair[2]) throw new Error('script: 要寫成縮排的 - 清單'); inScript = true; continue }
+      throw new Error(`${GITLAB_CI_FILE} job ${job} 有 ${pair[1]}:(這裡重現不了它改變的執行方式,不能說跑的是同一組步驟)`)
+    }
+    if (!inScript || indent <= keyIndent || !text.startsWith('- ')) throw new Error(`${GITLAB_CI_FILE} job ${job} 讀不懂這一行:${text}`)
+    steps.push(Object.freeze({ name: null, run: text.slice(2).trim().replace(/^(['"])(.*)\1$/, '$2') }))
+  }
+  if (!image) throw new Error(`${GITLAB_CI_FILE} job ${job} 沒有 image`)
+  if (!steps.length) throw new Error(`${GITLAB_CI_FILE} job ${job} 的 script 是空的`)
+  return Object.freeze({ job, image, steps: Object.freeze(steps) })
+}
+
+/**
+ * .gitlab-ci.yml 的 image 用哪一版 Node(BL-576):範本寫 `node:${NODE_VERSION}`(GitLab CI/CD 變數 = scripts/.node-version 那一版,
+ * 同範本 netlify.toml 的作法;前面可以接內部 registry 的路徑)→ 回 { source, version } 讀 scripts/.node-version;
+ * image 寫死版號 → 丟錯(升級只更新 scripts/.node-version,寫死的那一份會漂;node-version-ssot-invariant.mjs 同一條)。
+ */
+export function gitlabNodeVersion(image, readFile) {
+  if (!/(?:^|\/)node:\$(?:\{NODE_VERSION\}|NODE_VERSION)$/.test(String(image ?? ''))) {
+    throw new Error(`${GITLAB_CI_FILE} 的 image 要是 node:\${NODE_VERSION}(CI/CD 變數 = scripts/.node-version),實際 ${image}`)
+  }
+  let content
+  try { content = readFile('scripts/.node-version') } catch (error) { throw new Error(`讀不到 scripts/.node-version:${error.message}`) }
+  const version = String(content).trim().replace(/^v/, '')
+  if (!/^\d+(?:\.\d+){0,2}$/.test(version)) throw new Error(`scripts/.node-version 的內容不是版號:${String(content).trim().slice(0, 40)}`)
+  return Object.freeze({ source: 'scripts/.node-version(.gitlab-ci.yml image node:${NODE_VERSION})', version })
+}
+
+/** 計畫裡的檢查(安裝與裝瀏覽器以外的 npm run,照順序)—— GitHub 與 GitLab 兩份設定要是同一串(BL-576 第 5 點「同一串指令」)。 */
+export function verifyChecksOf(plan) {
+  return plan.filter((step) => step.kind !== 'install' && step.kind !== 'browser-install').map((step) => step.label)
+}
 
 /**
  * workflow 步驟 → 本回合要跑的指令。每一行 run 只認這幾種(其他 → 丟錯,呼叫端判紅並指名那一行):
@@ -438,35 +524,50 @@ export const CLOSED_A11Y_SKIP_REASON = '封閉網路下載不到 Playwright 瀏�
  *   `npm run <script>`                      → 照跑;script = audit:a11y 另標 a11y
  *   `npx --no-install playwright install …` → browser-install:一般網路照跑;宣告封閉網路的回合跳過(瀏覽器照 BL-021 由 setup:all 處理,
  *                                              裝不到時印 GOV-PLAYWRIGHT-NOTICE)
- * a11y:一般網路照跑、失敗就紅;宣告封閉網路的回合不跑(CLOSED_A11Y_SKIP_REASON;setup:all 印 GOV-PLAYWRIGHT-NOTICE 由封閉項目 5 斷言)。
+ * a11y:一般網路照跑、失敗就紅;宣告封閉網路的回合不照 CI 那一步跑(CLOSED_A11Y_SKIP_REASON;setup:all 印 GOV-PLAYWRIGHT-NOTICE 由封閉項目 5 斷言),
+ *       由 registry-install-runner 在建置之後照宣告受限的跑法另跑一次(要結束碼 0、印「沒量到」,BL-576)。
  * scope(模式的 ciScope;BL-525 第 3 點,每種網路形狀只驗安裝 / 升級,建置類只在完全斷網那一格跑一次):
  *   'all'          = 上面全部照跑(封閉格);
  *   'install-a11y' = 只跑 install、governance:check、browser-install、a11y,以及 a11y 要量的 `npm run build`(範本 audit:a11y 量 apps/*\/dist;
  *                    CI 沒有 a11y 就連 build 也不跑);其餘步驟標 skip(SCOPE_SKIP_REASON)。
  * install 必須恰好一個、而且在所有 npm run 之前(順序照 workflow);CI 一定要有 npm run build(它在封閉格跑)。
  */
-export function planCiSteps(steps, { closedNetwork, scope = 'all' }) {
+export function planCiSteps(steps, { closedNetwork, scope = 'all', packageScripts = null }) {
   if (!['all', 'install-a11y'].includes(scope)) throw new Error(`不認得的 CI 範圍 ${scope}`)
   const plan = []
+  // BL-576 第 9 點 (a):`npm run verify:consumer` 這類只由 npm run 串成的 script,照那個 repo 自己 package.json 的定義逐項展開
+  //(npmRunChain),讓 a11y 照模式跳過、governance:check 照收據不重跑;source 記成「CI 的那一行 → script 名」
+  const expanded = []
+  for (const step of steps) {
+    if (step.uses !== undefined) { expanded.push(step); continue }
+    const lines = String(step.run).split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
+    for (const line of lines) {
+      const chain = /^npm run (?:--silent )?([A-Za-z0-9:._-]+)$/.exec(line) ? npmRunChain(packageScripts, /([A-Za-z0-9:._-]+)$/.exec(line)[1]) : null
+      if (chain) for (const name of chain) expanded.push({ run: `npm run ${name}`, via: line })
+      else expanded.push({ run: line })
+    }
+  }
+  steps = expanded
   for (const step of steps) {
     if (step.uses !== undefined) continue
     const commands = String(step.run).split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
     for (const command of commands) {
+      const via = step.via ? `${step.via} → ` : ''
       let match
       if (/^npm ci(?:\s|$)/.test(command)) {
-        plan.push(Object.freeze({ kind: 'install', label: 'npm run setup:all', source: command, args: ['run', 'setup:all'], mustPass: true }))
+        plan.push(Object.freeze({ kind: 'install', label: 'npm run setup:all', source: via + command, args: ['run', 'setup:all'], mustPass: true }))
       } else if ((match = /^npm run (?:--silent )?([A-Za-z0-9:._-]+)$/.exec(command))) {
         const script = match[1]
         if (script === 'setup:all') {
-          plan.push(Object.freeze({ kind: 'install', label: 'npm run setup:all', source: command, args: ['run', 'setup:all'], mustPass: true }))
+          plan.push(Object.freeze({ kind: 'install', label: 'npm run setup:all', source: via + command, args: ['run', 'setup:all'], mustPass: true }))
         } else if (script === 'audit:a11y') {
           // 封閉網路:瀏覽器下載不到 → 這一格不跑 a11y(結果摘要列 A11Y_NOT_RUN_LINE),a11y 在一般網路那一格跑、失敗就紅
-          plan.push(Object.freeze({ kind: 'a11y', label: `npm run ${script}`, source: command, args: ['run', script], mustPass: true, ...(closedNetwork ? { skip: CLOSED_A11Y_SKIP_REASON } : {}) }))
+          plan.push(Object.freeze({ kind: 'a11y', label: `npm run ${script}`, source: via + command, args: ['run', script], mustPass: true, ...(closedNetwork ? { skip: CLOSED_A11Y_SKIP_REASON } : {}) }))
         } else {
-          plan.push(Object.freeze({ kind: 'npm-run', label: `npm run ${script}`, source: command, args: ['run', script], mustPass: true }))
+          plan.push(Object.freeze({ kind: 'npm-run', label: `npm run ${script}`, source: via + command, args: ['run', script], mustPass: true }))
         }
       } else if (/^npx --no-install playwright install(?: --with-deps)?(?: chromium)?$/.test(command)) {
-        plan.push(Object.freeze({ kind: 'browser-install', label: command, source: command, npx: true, mustPass: true, ...(closedNetwork ? { skip: '封閉網路:瀏覽器照 BL-021 由 setup:all 處理' } : {}) }))
+        plan.push(Object.freeze({ kind: 'browser-install', label: command, source: via + command, npx: true, mustPass: true, ...(closedNetwork ? { skip: '封閉網路:瀏覽器照 BL-021 由 setup:all 處理' } : {}) }))
       } else {
         throw new Error(`CI 有一步這裡對不上:「${command}」(只認 npm ci / npm run <script> / npx --no-install playwright install)`)
       }

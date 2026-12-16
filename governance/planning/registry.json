@@ -541,6 +541,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Corpus evidence for the Mechanism 13 (ask-route.mjs dsCheckProblem) rule that a product-ui-ux-decision question must list the DS specs already checked (DS 查過:<spec>:<line>, each resolving to a real *.spec.md line): 18 local main transcripts, how many replies carrying the product scope would be newly blocked, the anchor cases (Toast and elements above the dialog mask asked twice although dialog.spec.md and toast.spec.md already answer them), what it cannot see, and the full rescan script. Reference only (0.1.0-beta.168 eng package)."
+    },
+    {
+      "path": "governance/planning/2026-12-16-bl586-form-content-width.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Decision material for BL-586 (user-decision, product-ui-ux-decision): how form content placed in a body (overlay body, side panel, AppShell main) should handle maximum width and horizontal alignment. Inventories the current DS specs and examples with file:line, compares Polaris, Primer, GOV.UK, Atlassian and Carbon primary sources, and lists the three questions for the user (centre vs start alignment, who sets the maximum width, which layer owns it) with AI recommendations. No code or spec changes; rules land only after the user decides."
     }
   ]
 }

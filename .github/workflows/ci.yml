@@ -837,6 +837,10 @@ jobs:
         if: matrix.part == 'a'
         run: |
           node --test infra/governance/test/ci-workflow-scope.test.mjs
+          # 出貨的 Playwright 安裝(2026-12-16,BL-589 / BL-576 第 6 點):Linux 系統函式庫的 apt 只讀發行版簽章來源 —— 假 403 來源上
+          # 改前紅、改後綠;宣告 playwrightBrowserMirror 才帶 PLAYWRIGHT_DOWNLOAD_HOST;封閉網路下載不到印「沒量到」。以前只在 build graph
+          # 登記、沒有任何 CI 步驟跑它。全用假工具(PATH 前置假 apt-get / sudo),不碰這台的 apt,本機約 3 秒。
+          node --test infra/governance/test/playwright-runtime.test.mjs
           # Harness 登記與夜間分段的一致性(2026-12-06,BL-055 夜間第一次讀回):lane 預算 = 單支預算的和 + 建置 + 清理、登記的外層上限
           # = lane 預算 + 60 秒、governance-harnesses.yml 每段上限 ≥ 外層 + 15。以前只在夜間 non-meta 段跑 → 0.1.0-beta.160 加了 lane
           # 成員 / 預算沒同步 workflow,合併後夜間才紅。純靜態,本機約 12 秒。

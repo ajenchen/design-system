@@ -58,7 +58,7 @@ const ALLOW_HEADER = {
   getRegionHeaders: 'render-time helper,本閘已展開其自由變數',
   headerCellEl: 'render-time helper,本閘已展開其自由變數',
   isLastInRegion: 'render-time helper,本閘已展開其自由變數',
-  centerBodyWidthRef: 'useRef;只在事件當下讀 .current(auto-fit 的上限;量測時與 centerBodyWidth state 一起寫),不是 render 輸入(2026-12-14 B-5:改讀 state 會被表頭快取關成舊寬)',
+  centerBodyRef: 'useRef;只在事件當下讀 .current(auto-fit),不是 render 輸入',
   liveColumnResizeRef: 'useRef;只在事件當下讀寫',
   prevColumnSizingRef: 'useRef;只在事件當下讀寫',
   tableRef: 'useRef;只在事件當下讀 .current',

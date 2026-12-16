@@ -1,18 +1,15 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#標竿:AG Grid Community 37.0.0(單一標竿,2026-12-13;https://github.com/ag-grid/ag-grid/tree/release-37.0.0) 「37.0.0 的結構是單一捲動盒」 sha:4cd3976738ef
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#標竿:AG Grid Community 37.0.0(單一標竿,2026-12-13;https://github.com/ag-grid/ag-grid/tree/release-37.0.0) 「37.0.0 的結構是單一捲動盒」 sha:5068b24d210c
  * @implements-reviewed 2026-12-13: 標竿段只改了第 4 條一句(畫面怎麼產生、怎麼排程照 AG Grid,看得見的互動時機照 DS 規格)與差異表出處句;「37.0.0 的結構是單一捲動盒」與錯位判定沒變,判定不用改
- * @implements-reviewed 2026-12-13: BL-011 第 2 步改了現況段(表身已是單一直向捲動盒)並在差異表加「捲動機制」列;「37.0.0 的結構是單一捲動盒」沒動,本檔判定(錯位幀數)不用改,CI 改成對分支斷言 0
- * @implements-reviewed 2026-12-14: BL-011 結構改成照 37.0.0(表頭與表身同一個捲動盒、每列三條 lane、釘選 lane 每列 sticky),現況段與差異表「捲動機制」列改寫並換最終量測數字;「37.0.0 的結構是單一捲動盒」沒動,釘選 lane 仍由同一個捲動盒在同一幀位移,錯位判定與對分支斷言 0 不用改
- * @implements-reviewed 2026-12-14: 規格核對 B-7 只把差異表「捲動機制」列的倍數改成實測範圍並附參數與負載(「3.7 倍 = CI 參數」);「37.0.0 的結構是單一捲動盒」沒動,錯位判定不用改
  * @implements-reviewed 2026-12-15: 標竿段只在第 4 條套件版本後加「消費端跟著改的型別」一段(BL-543:自己直接相依的 @tanstack/react-table 同大版、列型別約束成 RowData、ColumnMeta 宣告合併照 9 版原宣告);「37.0.0 的結構是單一捲動盒」與錯位判定沒變,判定不用改
  * @gate-contract
  *   保證: 捲動中**合成器真正送出的每一幀**,釘選欄的列與中央區的同一列上下對齊(錯位幀數 = 0)
  *   紅: 任何一幀裡,左釘選欄的列與中央區的同一列上下錯開(含三個獨立容器 + JS 同步 scrollTop 時,
  *       合成器先捲中央區、主執行緒下一幀才同步釘選欄的那種落後)
  *   綠: 釘選欄與中央區由同一個捲動盒一起捲(瀏覽器在同一幀位移),或由任何機制做到每一幀都對齊
- *   現況(2026-12-13 BL-011 第 2 步落地後):CI 對分支斷言 0(`--assert-zero=branch`,三種手勢);main 只量不判(三容器結構下本來就會錯位,
- *       留作「儀器看得到錯位」的動態對照)。只量不判的那一份仍會紅的只有儀器失效(對照組不成立、手勢沒捲動、可量的幀不夠)。
+ *   現況(2026-12-13):CI 只量不判(`--assert-zero=` 空)—— 三容器結構下 main 與分支本來就會錯位;單一捲動盒落地那一包改成
+ *       `--assert-zero=branch`。只量不判時仍會紅的只有儀器失效(對照組不成立、手勢沒捲動、可量的幀不夠)。
  *
  * DataTable 釘選欄錯位幀數(2026-12-13,BL-011 第 2 步,user 原話 BL-011 `source[7]`「…表格的捲軸應該至少要不比 ag grid 的體驗退步才對？
  * 因為目前我們參照舊版的ag grid會把釘選欄位水平捲軸拆開來，捲動感覺體驗很差…」)。
@@ -32,12 +29,8 @@
  *     (`Input.synthesizeScrollGesture`)。三種都走瀏覽器原生輸入管線。
  *
  * 對照組(每次都跑,M32「儀器要先有對照組」四問):
- *   (1) 弄壞會紅:靜止時截一張 → 必須 0 錯位且量得到(負對照,證明歸色與取樣點對);再注入 `translate: 0 13px`
+ *   (1) 弄壞會紅:靜止時截一張 → 必須 0 錯位且量得到(負對照,證明歸色與取樣點對);再對左取樣那一欄注入 `translate: 0 13px`
  *       截一張 → 必須判錯位、估出的錯位量 = 13 ± 1(正對照)。任一不成立 = 儀器失效(exit 2),不是產品裁決。
- *       位移的對象 = 真的錯位時會一起錯開的那一塊:釘選區是整欄面板(三容器 / 兩容器)→ 位移左取樣那一欄的格;
- *       釘選區是每列一條 lane(2026-12-14 起照 37.0.0)→ 位移每列的左 lane。只位移格在 lane 結構下量不到:格往下 13px 後,
- *       上緣露出的是 lane 的不透明底(歸不到色、不計),超出 lane 下緣那 13px 被下一列的 lane 蓋掉 —— 2026-12-14 在單盒建置上
- *       實測錯位 0px、儀器失效;真的錯位(合成器把 sticky lane 放錯位置)是整條 lane 一起錯開,所以照它位移。
  *       動態那一面(合成器先捲、主執行緒後同步)用三容器 + JS 同步的建置實證:2026-12-13 main 0aceb220 量到錯位(BL-011 回報)。
  *   (2) 誰呼叫:.github/workflows/ci.yml「DataTable pinned alignment gate (browser)」。
  *   (3) 時序:量的就是每一幀;捲動期間全部幀都算,不挑。
@@ -166,13 +159,7 @@ try {
           // 對照組(每一趟第一次開頁都跑一次,只在第一趟做):負 = 靜止 0 錯位且量得到;正 = 左取樣欄位移 13px 必判錯位、錯位量 13 ± 1
           if (run === 1) {
             const still = (await cdp.send('Page.captureScreenshot', { format: 'png' })).data
-            const cellSel = `[data-column-id="${s.leftCol}"]:is([role="cell"],[role="gridcell"])`
-            // 左取樣格所在的釘選容器只裝一列 = 每列一條 lane → 位移 lane;裝多列 = 整欄面板 → 位移格(理由見檔頭對照組 (1))
-            const perRowLane = await page.evaluate((sel) => {
-              const lane = document.querySelector(sel)?.closest('[data-datatable-panel="left"], [data-dt-lane="left"]')
-              return !!lane && lane.querySelectorAll('[role="row"], [data-row-index]').length <= 1
-            }, cellSel)
-            const sel = perRowLane ? '[data-datatable-panel="left"], [data-dt-lane="left"]' : cellSel
+            const sel = `[data-column-id="${s.leftCol}"]:is([role="cell"],[role="gridcell"])`
             const tag = await page.addStyleTag({ content: `${sel}{translate:0 13px !important}` })
             await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
             const moved = (await cdp.send('Page.captureScreenshot', { format: 'png' })).data

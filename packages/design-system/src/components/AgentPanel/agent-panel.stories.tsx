@@ -1172,7 +1172,7 @@ function ConfirmLeaveDialog({ task, onStay, onLeave, portalContainer }: {
 
 /**
  * 示意舞台(AppShell 主內容的樣子)的最小寬(示意值;同 AppShell 展示的 Main 最小 600)。
- * 它不是任務表的寬:舞台比表窄時,表格在自己裡面水平捲(`../DataTable/data-table.spec.md`「Body viewport」)。
+ * 它不是任務表的寬:舞台比表窄時,表格在自己裡面水平捲(`../DataTable/data-table.spec.md`「Center 區:flex-1,水平 overflow 自行處理」)。
  */
 const DEMO_STAGE_MIN_WIDTH = 600
 
