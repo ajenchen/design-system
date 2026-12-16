@@ -407,3 +407,17 @@ Dialog / Sheet × 捲軸藏起來 / 17px × 5 個狀態(捲到中段還沒開、
 - 整頁重算的觸發者:Radix modal Dialog `disableOutsidePointerEvents: context.open`(`node_modules/@radix-ui/react-dialog/dist/index.mjs:193`)→ 一關就由 DismissableLayer 還原 `body.style.pointerEvents`(`node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs:115-126`),`pointer-events` 會繼承。單獨量(`micro-pe.mjs`):body 的 `pointer-events` 切一次 = 26021 個元素;對照組 `outline-color`(不繼承)= 2 個、`color`(會繼承)= 26019 個。這是關閉的大頭,DS 與裸 Radix 都付,跟還焦點時機無關;要拿掉得改 Radix modal 對「對話框外點不到」的做法,屬看得見的行為,記在 BL-481。
 - 使用者面旁證(`tabprobe.mjs`,Esc 與 Tab 背靠背,CPU 4 倍與 1 倍各 N=3):DS 6/6 落點與「開啟鈕直接 Tab」相同,裸 Radix 6/6 停在對話框裡的輸入框。量測頁開啟鈕後面沒有可聚焦元素(基準 = 離開文件),權威檢查仍是 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` 的 N-esc-tab-modal。
 - 沒量到:改成下一幀 / 第一幀之後才還的變體 —— 建置量測副本時寫入前 hook(`check_substantive_edit_approval_preflight`)擋下對副本 `packages/design-system/src` 路徑的修改,照派工單停下;兩者的 INP 只有推導(寫在上面的決策材料)。
+
+### 關閉 / 開啟那一刻 body `pointer-events` 的整頁重算:原型量過,停下不改(2026-12-16)
+
+協調者要求在本包拿掉這份重算,條件是「看得見與可操作的行為完全不變」。**證不出,停下不改**;卡在哪如下。
+
+- **DS 關不掉 Radix 的寫法**:`DialogContentModal` 先展開 props、再寫 `disableOutsidePointerEvents: context.open`(`node_modules/@radix-ui/react-dialog/dist/index.mjs:189-193`),DismissableLayer 拿它直接寫 `body.style.pointerEvents`(`node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs:113-127`)。`pointer-events` 會繼承,body 一變整頁每個元素重算。並存(`persistentElements`)走非 modal(同檔 `:224` `disableOutsidePointerEvents: false`),不經這條。
+- **唯一省法**:頁面內容的 `pointer-events` 一直是 auto,外部點擊只靠遮罩擋(MUI 那一型)。原型只寫在量測頁的樣式(不進 DS):遮罩掛著時 body 固定 auto(D1);D1 再加「遮罩 open 期間 Toast 清單 `pointer-events: none`」(D2)。
+- **逐狀態探針**(`elementFromPoint` = 指標事件會打到誰,加 `:hover`;Dialog 與 Sheet、捲軸藏起來與 17px;開啟前 / 開著 / 對話框裡開選單 / Esc 關選單 / 退場動畫暫停 100ms / 卸載後):
+  - 相同:對話框底下的外部按鈕(打到遮罩、hover 無反應)、對話框裡的輸入框、對話框裡 Portal 出去的選單項(可點)、選單開著時對話框本體(點不到)、Esc 先關選單再關對話框、焦點回觸發點且 `:focus-visible` 照舊、退場動畫與卸載後全部。
+  - **不同**:Toast(`z-[60]`,sonner 就地渲染、疊在遮罩上):現行 modal 開著時點不到(body 的 `none` 繼承下去),D1 點得到;D2 保住。**使用端疊在遮罩之上的自有元素**(量測頁放一顆 `z-[100]` 固定按鈕):現行點不到、滑過無 hover,D1 / D2 都點得到、有 hover —— DS 列舉不到使用端的元素,保不住。
+  - 對照組:把遮罩的 `pointer-events` 拿掉,外部按鈕那格從「遮罩」變成「自己」、hover 變 true(探針會紅)。
+- **省下的量**(CPU 1 倍、背景 2000 列、N=5 中位數,整段開 / 關的樣式重算加總):捲軸藏起來 —— 現行開 26138 個元素 / 124.7ms、關 26154 / 119.8ms(裸 Radix 26124 / 112.9、26098 / 115.1),D2 開 117 / 20.0、關 129 / 13.0;17px 捲軸 —— 現行關 52174 / 221.1,D2 關 26157 / 121.9(剩捲動鎖那一份,照第四輪的理由不省)。
+- **世界級**:HTML `<dialog>` 開成 modal 時文件其餘部分一律 inert(<https://html.spec.whatwg.org/multipage/interaction.html#blocked-by-a-modal-dialog>),Radix 用 body 的 `pointer-events` 達到同樣的「外面全部點不到」;React Aria 把外面設成 inert 但留下 `[data-live-announcer], [data-react-aria-top-layer]`(通知)可操作(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/overlays/ariaHideOutside.ts#L95-L100>、`useModalOverlay.ts#L71-L75`);MUI 只靠遮罩、snackbar 層級 1400 在 modal 1300 之上(<https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/styles/zIndex.js#L3-L11>)。所以這是「modal 開著時,疊在遮罩上面的東西能不能點」的 UX 合約,由 user 決定;選 D2 時還要決定使用端高層級元素的合約怎麼寫。
+- 量測程式與原始輸出:`tmp/wip-2026-11-25-backup/notes/b168/comp-perf/round4/esc-focus/`(`pe-proto.mjs`、`patch-pe.cjs`、`pe-probe-p1.json`、`pe-probe-p2.json`、`pe-perf-f1.json`)。
