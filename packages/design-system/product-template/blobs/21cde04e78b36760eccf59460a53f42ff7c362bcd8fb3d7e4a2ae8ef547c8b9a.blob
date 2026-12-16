@@ -87,14 +87,18 @@ const REPORT_ONLY_VULNERABILITY_POLICIES = Object.freeze({
 // setup 失敗又把 node_modules 還原掉,sync-all 讀不到已安裝的上一版(GOV-UPGRADE-008)—— 升級這條唯一的修法也一起被鎖住。
 // 要保證的性質是「專案自己改得到的樹沒有未處理的弱點、治理工具的樹沒被換掉」,不是「今天的通報資料庫剛好等於發版當時認列的形狀」
 //(M37:後者只在發版那一刻成立)。同族先例:2026-09-29 anchor 改差集(本檔「差集式弱點稽核」)、升級交易的差集(verify-upgrade-evidence.mjs)。
-// 消費端政策 enforce-consumer-release:判法與 enforce 逐字相同,只差一種情形 —— 沒過認列的那一筆**整筆關在治理工具 npm 的樹裡**
-//(governanceNpmRuntimeConfinedFindings:節點只在 npm 內建樹或已驗的修補層別名、影響與經由都不出這個集合),
-// 而且不是「user 同意過、已到期」的那幾則 → 不擋,印 GOV-CONSUMER-RELEASE-ADVISORY 並指向升級(那一版改不了,只有設計系統的新版能修)。
-// 照舊紅:專案自己的樹(根節點)、critical、已到期的 accepted-risk(user 2026-12-16「到期前沒換好，檢查會自動擋」)、
+// 消費端政策 enforce-consumer-release:判法與 enforce 逐字相同,只差一種情形 —— 沒過認列的那一筆裡有**本版沒認列的新一則**
+//(url 與 source 都不在本版認列表上:releaseTriagedAdvisoryRows / classifyAdvisoryAgainstRelease)、沒有任何一則已認列的通報被改了
+// 嚴重度或範圍、**整筆關在治理工具 npm 的樹裡**(governanceNpmRuntimeConfinedFindings:節點只在 npm 內建樹或已驗的修補層別名、
+// 影響與經由都不出這個集合)、不是 critical,而且不是「user 同意過、已到期」的那幾則 → 不擋,印 GOV-CONSUMER-RELEASE-ADVISORY
+// 並指向升級(那一版改不了,只有設計系統的新版能修)。
+// 照舊紅:已認列通報的嚴重度或範圍改變(user 同意 semver 認列時的原句「嚴重度或範圍改變」照擋)、專案自己的樹(根節點)、critical、
+// 已到期的 accepted-risk(user 2026-12-16「到期前沒換好，檢查會自動擋」)、
 // 收據對不上、筆數 / 結束碼不符、形狀出界。設計系統自己(setup-authority-governance.mjs)與發版前的消費端驗證格
 //(registry-install-runner.mjs 看到這個代號就判失敗)仍照 enforce,新的一則照舊在發版前擋下、逐則認列。
-// 這個範圍是 user 決定的:協調者問「已發布版本遇到發版後才公布的新通報,你選甲(只提醒)還是乙(維持照擋)?」(甲 = 本段的修法,
-// 設計系統發版前那道閘仍然逐則擋),user 2026-12-16T12:30:33.065Z 回「照你建議」(session 52112fe1-170c-4504-bbc9-1b6da4397703)。
+// 這個範圍是 user 決定的:協調者問「已發布版本遇到發版後才公布的新通報,你選甲(只提醒)還是乙(維持照擋)?」(甲 = 發版後才公布、
+// 使用端自己處理不了的新通報只提醒,設計系統發版前那道閘仍然逐則擋),user 2026-12-16T12:30:33.065Z 回「照你建議」(session 52112fe1-170c-4504-bbc9-1b6da4397703)。
+// 甲只問到「新的一則」;已認列通報的嚴重度或範圍改變沒問到,協調者 12-16 決定照 user 原句照擋、不另問(本段的程式就是這個範圍)。
 export const CONSUMER_RELEASE_VULNERABILITY_POLICY = 'enforce-consumer-release'
 export const CONSUMER_RELEASE_ADVISORY_CODE = 'GOV-CONSUMER-RELEASE-ADVISORY'
 export const GOVERNANCE_VULNERABILITY_POLICIES = Object.freeze(['enforce', CONSUMER_RELEASE_VULNERABILITY_POLICY, ...Object.keys(REPORT_ONLY_VULNERABILITY_POLICIES)])
@@ -611,8 +615,8 @@ function judgeAdvisoryDisposition(via, url, { today, dispositions }) {
 //   1. 節點只准 npm 內建那一份、isDirect false、effects 不出 npm 內建封閉集合;根樹的 semver 帶這則 = 專案自己的相依受影響 → 擋(只能真升版)。
 //   2. 每一則 via 都必須是 semver 的通報物件(字串 = 經由別的套件,不該出現在 semver 這筆),並在 SEMVER_ADVISORY_DISPOSITIONS 裡
 //      (judgeAdvisoryDisposition,source / url / 嚴重度逐字;另在 judgeSemverAdvisory 逐字比通報範圍 range;disposition 同 tar 兩類)。不在清單的新的一則一律擋:先照證據檔的方法逐則實跑,再決定放哪一類。
-//      (0.1.0-beta.168 起「一律擋」只限設計系統自己與發版閘;已發布版本的使用端 setup 對整筆關在治理用 npm 樹的新一則只提醒 ——
-//      user 的決定見本檔 CONSUMER_RELEASE_VULNERABILITY_POLICY 上方註解。)
+//      (0.1.0-beta.168 起「新的一則一律擋」只限設計系統自己與發版閘;已發布版本的使用端 setup 對本版沒認列、整筆關在治理用 npm 樹、
+//      非 critical 的新一則只提醒;已認列那一則的嚴重度或範圍改變,使用端也照擋 —— 決定見本檔 CONSUMER_RELEASE_VULNERABILITY_POLICY 上方註解。)
 //   3. finding.severity = via 裡最高的嚴重度;finding.range 不可是空字串(空字串 = npm 沒拿到 packument、算不出範圍,是量具失效,見 npm 分支)。
 // 曝險(逐則實跑,governance/planning/2026-12-16-semver-advisory-evidence.md):打得到 —— 第三方套件作者寫在自己 package.json 的相依範圍 / engines,
 // 經鎖檔或 registry packument 不設長度上限地進 7.8.5 的範圍解析(npm ci / install / audit signatures / audit 都會解;pack / publish 不讀樹,打不到)。
@@ -638,6 +642,75 @@ export function judgeSemverAdvisory(via, { today, dispositions = SEMVER_ADVISORY
   const entry = dispositions.find((candidate) => candidate.url === via.url)
   if (entry && entry.range !== via.range) return `drifted:${url}(range=${via.range})`
   return judgeAdvisoryDisposition(via, url, { today, dispositions })
+}
+
+// 本版逐則認列過、整組逐字比對的 npm 內建套件通報(原本寫在 assertRemediatedFinding 各分支裡;2026-12-16 rec 包搬到這一張表,值不變),
+// 讓消費端政策判得出「已認列的通報被改了」(releaseTriagedAdvisoryRows)。
+const NPM_BUNDLED_EXACT_ADVISORY_SETS = Object.freeze({
+  'ip-address': Object.freeze([
+    Object.freeze({ source: 1130722, range: '<=10.3.0', url: 'https://github.com/advisories/GHSA-mwp4-54f8-5fhr', severity: 'high' }),
+    Object.freeze({ source: 1130723, range: '>=10.1.1 <=10.2.1', url: 'https://github.com/advisories/GHSA-4xrf-jv44-h6hh', severity: 'moderate' }),
+    Object.freeze({ source: 1130724, range: '>=10.1.1 <=10.2.0', url: 'https://github.com/advisories/GHSA-22jq-vg5j-6vgg', severity: 'moderate' }),
+    Object.freeze({ source: 1239948, range: '<=10.5.0', url: 'https://github.com/advisories/GHSA-rpw4-54j3-4h4q', severity: 'moderate' }),
+    Object.freeze({ source: 1239949, range: '>=10.2.0 <=10.5.0', url: 'https://github.com/advisories/GHSA-2vr4-cq9g-pvrc', severity: 'moderate' }),
+    Object.freeze({ source: 1240097, range: '<=10.7.0', url: 'https://github.com/advisories/GHSA-j6r3-76f7-8jcv', severity: 'moderate' }),
+    Object.freeze({ source: 1240098, range: '<=10.7.0', url: 'https://github.com/advisories/GHSA-h3mg-xc3c-68pw', severity: 'moderate' }),
+    Object.freeze({ source: 1242883, range: '<=10.7.3', url: 'https://github.com/advisories/GHSA-rxp7-6hxx-x8q5', severity: 'moderate' }),
+  ]),
+  'undici': Object.freeze([
+    Object.freeze({ source: 1130716, range: '<6.28.0', url: 'https://github.com/advisories/GHSA-8xcm-r25x-g524', severity: 'moderate' }),
+    Object.freeze({ source: 1130727, range: '<6.28.0', url: 'https://github.com/advisories/GHSA-m8rv-5g2x-5cg5', severity: 'moderate' }),
+    Object.freeze({ source: 1130732, range: '<6.28.0', url: 'https://github.com/advisories/GHSA-v3r7-h72x-cjcm', severity: 'moderate' }),
+    Object.freeze({ source: 1239934, range: '>=6.25.0 <6.28.1', url: 'https://github.com/advisories/GHSA-3wwx-pv8p-q78v', severity: 'moderate' }),
+    Object.freeze({ source: 1240039, range: '<6.28.1', url: 'https://github.com/advisories/GHSA-r53p-7pc4-xj5r', severity: 'low' }),
+    Object.freeze({ source: 1240042, range: '>=6.7.0 <6.28.1', url: 'https://github.com/advisories/GHSA-rfgv-xxqx-mfg5', severity: 'high' }),
+    Object.freeze({ source: 1243079, range: '>=6.5.0 <6.29.1', url: 'https://github.com/advisories/GHSA-4qv8-2p9j-2685', severity: 'moderate' }),
+    Object.freeze({ source: 1243114, range: '>=6.23.0 <6.29.1', url: 'https://github.com/advisories/GHSA-xjj6-f33q-929c', severity: 'high' }),
+    Object.freeze({ source: 1243476, range: '>=4.0.0 <6.29.1', url: 'https://github.com/advisories/GHSA-2m5v-pch6-74hx', severity: 'high' }),
+    Object.freeze({ source: 1243479, range: '>=4.2.1 <6.29.1', url: 'https://github.com/advisories/GHSA-qrxm-fqhp-jwvm', severity: 'high' }),
+    Object.freeze({ source: 1243482, range: '>=5.15.0 <6.29.1', url: 'https://github.com/advisories/GHSA-9fm3-97px-rjf6', severity: 'moderate' }),
+  ]),
+  'http-cache-semantics': Object.freeze([
+    Object.freeze({ source: 1240991, range: '<=4.2.0', url: 'https://github.com/advisories/GHSA-ch52-4w7c-c8xp', severity: 'high' }),
+  ]),
+  'postcss-selector-parser': Object.freeze([
+    Object.freeze({ source: 1243380, range: '>=7.0.0 <7.1.6', url: 'https://github.com/advisories/GHSA-rj75-hqrm-r3gf', severity: 'moderate' }),
+  ]),
+  'minimatch': Object.freeze([
+    Object.freeze({ source: 1244623, range: '>=7.0.0 <11.0.1', url: 'https://github.com/advisories/GHSA-g3hv-75wg-m249', severity: 'moderate' }),
+    Object.freeze({ source: 1251034, range: '>=7.4.0 <=11.0.7', url: 'https://github.com/advisories/GHSA-c859-jr93-m5j4', severity: 'moderate' }),
+  ]),
+  'glob': Object.freeze([
+    Object.freeze({ source: 1250742, range: '>=9.0.0 <13.0.7', url: 'https://github.com/advisories/GHSA-3g3m-2fjr-6pw4', severity: 'moderate' }),
+    Object.freeze({ source: 1250818, range: '>=13.0.5 <=14.0.5', url: 'https://github.com/advisories/GHSA-qxr8-q827-836c', severity: 'moderate' }),
+    Object.freeze({ source: 1251594, range: '<=14.0.5', url: 'https://github.com/advisories/GHSA-c6wh-w8c3-cv3g', severity: 'moderate' }),
+  ]),
+})
+
+/** 純函式:本版逐則認列過的通報列(url / source / severity;有寫範圍的連 range)。消費端政策用它分「新的一則」與「已認列的被改了」。 */
+export function releaseTriagedAdvisoryRows({
+  tarAdvisoryDispositions = TAR_ADVISORY_DISPOSITIONS,
+  tarHistoricalAdvisoryDispositions = TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS,
+  semverAdvisoryDispositions = SEMVER_ADVISORY_DISPOSITIONS,
+} = {}) {
+  return Object.freeze([
+    ...tarAdvisoryDispositions,
+    ...Object.values(tarHistoricalAdvisoryDispositions || {}).flat(),
+    ...semverAdvisoryDispositions,
+    ...VERIFIED_BRACE_EXPANSION_AUDIT_PREIMAGES.flatMap((preimage) => preimage.advisories),
+    ...Object.values(NPM_BUNDLED_EXACT_ADVISORY_SETS).flat(),
+  ])
+}
+
+/**
+ * 純函式:一則通報對本版認列表的判定 —— 'new' = 本版沒認列(url 與 source 都不在表上);'known' = 與某一列逐字相同
+ *(表上沒寫範圍的列不比範圍,例:tar 刻意不比整筆範圍);'changed' = 同一則(url 或 source 相同)但嚴重度、範圍或另一個識別欄不同。
+ */
+export function classifyAdvisoryAgainstRelease(via, rows) {
+  const related = rows.filter((row) => row.url === via?.url || row.source === via?.source)
+  if (!related.length) return 'new'
+  return related.some((row) => row.url === via.url && row.source === via.source && row.severity === via.severity
+    && (row.range === undefined || row.range === via.range)) ? 'known' : 'changed'
 }
 
 function matchesVerifiedBraceExpansionAuditPreimage(finding) {
@@ -870,16 +943,7 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
         && exactArray(finding.nodes, ['node_modules/npm/node_modules/ip-address'])
         && exactArray(finding.effects, [])
         && finding.range === '<=10.7.3'
-        && matchesExactAdvisorySet(finding, 'ip-address', [
-          { source: 1130722, range: '<=10.3.0', url: 'https://github.com/advisories/GHSA-mwp4-54f8-5fhr', severity: 'high' },
-          { source: 1130723, range: '>=10.1.1 <=10.2.1', url: 'https://github.com/advisories/GHSA-4xrf-jv44-h6hh', severity: 'moderate' },
-          { source: 1130724, range: '>=10.1.1 <=10.2.0', url: 'https://github.com/advisories/GHSA-22jq-vg5j-6vgg', severity: 'moderate' },
-          { source: 1239948, range: '<=10.5.0', url: 'https://github.com/advisories/GHSA-rpw4-54j3-4h4q', severity: 'moderate' },
-          { source: 1239949, range: '>=10.2.0 <=10.5.0', url: 'https://github.com/advisories/GHSA-2vr4-cq9g-pvrc', severity: 'moderate' },
-          { source: 1240097, range: '<=10.7.0', url: 'https://github.com/advisories/GHSA-j6r3-76f7-8jcv', severity: 'moderate' },
-          { source: 1240098, range: '<=10.7.0', url: 'https://github.com/advisories/GHSA-h3mg-xc3c-68pw', severity: 'moderate' },
-          { source: 1242883, range: '<=10.7.3', url: 'https://github.com/advisories/GHSA-rxp7-6hxx-x8q5', severity: 'moderate' },
-        ]),
+        && matchesExactAdvisorySet(finding, 'ip-address', NPM_BUNDLED_EXACT_ADVISORY_SETS['ip-address']),
       `npm audit ip-address finding differs from the acknowledged bundled preimage(${shape})`,
     )
     return
@@ -917,19 +981,7 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
         && exactArray(finding.nodes, ['node_modules/npm/node_modules/undici'])
         && exactArray(finding.effects, [])
         && finding.range === '<=6.29.0'
-        && matchesExactAdvisorySet(finding, 'undici', [
-          { source: 1130716, range: '<6.28.0', url: 'https://github.com/advisories/GHSA-8xcm-r25x-g524', severity: 'moderate' },
-          { source: 1130727, range: '<6.28.0', url: 'https://github.com/advisories/GHSA-m8rv-5g2x-5cg5', severity: 'moderate' },
-          { source: 1130732, range: '<6.28.0', url: 'https://github.com/advisories/GHSA-v3r7-h72x-cjcm', severity: 'moderate' },
-          { source: 1239934, range: '>=6.25.0 <6.28.1', url: 'https://github.com/advisories/GHSA-3wwx-pv8p-q78v', severity: 'moderate' },
-          { source: 1240039, range: '<6.28.1', url: 'https://github.com/advisories/GHSA-r53p-7pc4-xj5r', severity: 'low' },
-          { source: 1240042, range: '>=6.7.0 <6.28.1', url: 'https://github.com/advisories/GHSA-rfgv-xxqx-mfg5', severity: 'high' },
-          { source: 1243079, range: '>=6.5.0 <6.29.1', url: 'https://github.com/advisories/GHSA-4qv8-2p9j-2685', severity: 'moderate' },
-          { source: 1243114, range: '>=6.23.0 <6.29.1', url: 'https://github.com/advisories/GHSA-xjj6-f33q-929c', severity: 'high' },
-          { source: 1243476, range: '>=4.0.0 <6.29.1', url: 'https://github.com/advisories/GHSA-2m5v-pch6-74hx', severity: 'high' },
-          { source: 1243479, range: '>=4.2.1 <6.29.1', url: 'https://github.com/advisories/GHSA-qrxm-fqhp-jwvm', severity: 'high' },
-          { source: 1243482, range: '>=5.15.0 <6.29.1', url: 'https://github.com/advisories/GHSA-9fm3-97px-rjf6', severity: 'moderate' },
-        ]),
+        && matchesExactAdvisorySet(finding, 'undici', NPM_BUNDLED_EXACT_ADVISORY_SETS['undici']),
       `npm audit undici finding differs from the acknowledged bundled preimage(${shape})`,
     )
     return
@@ -948,9 +1000,7 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
         && exactArray(finding.nodes, ['node_modules/npm/node_modules/http-cache-semantics'])
         && exactArray(finding.effects, [])
         && finding.range === '<=4.2.0'
-        && matchesExactAdvisorySet(finding, 'http-cache-semantics', [
-          { source: 1240991, range: '<=4.2.0', url: 'https://github.com/advisories/GHSA-ch52-4w7c-c8xp', severity: 'high' },
-        ]),
+        && matchesExactAdvisorySet(finding, 'http-cache-semantics', NPM_BUNDLED_EXACT_ADVISORY_SETS['http-cache-semantics']),
       `npm audit http-cache-semantics finding differs from the acknowledged bundled preimage(${shape})`,
     )
     return
@@ -972,9 +1022,7 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
         && exactArray(finding.nodes, ['node_modules/npm/node_modules/postcss-selector-parser'])
         && exactArray(finding.effects, [])
         && finding.range === '7.0.0 - 7.1.5'
-        && matchesExactAdvisorySet(finding, 'postcss-selector-parser', [
-          { source: 1243380, range: '>=7.0.0 <7.1.6', url: 'https://github.com/advisories/GHSA-rj75-hqrm-r3gf', severity: 'moderate' },
-        ]),
+        && matchesExactAdvisorySet(finding, 'postcss-selector-parser', NPM_BUNDLED_EXACT_ADVISORY_SETS['postcss-selector-parser']),
       `npm audit postcss-selector-parser finding differs from the acknowledged bundled preimage(${shape})`,
     )
     return
@@ -998,10 +1046,7 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
         && finding.isDirect === false
         && exactArray(finding.nodes, ['node_modules/npm/node_modules/minimatch'])
         && finding.range === '7.0.0 - 11.0.7'
-        && matchesExactAdvisorySet(finding, 'minimatch', [
-          { source: 1244623, range: '>=7.0.0 <11.0.1', url: 'https://github.com/advisories/GHSA-g3hv-75wg-m249', severity: 'moderate' },
-          { source: 1251034, range: '>=7.4.0 <=11.0.7', url: 'https://github.com/advisories/GHSA-c859-jr93-m5j4', severity: 'moderate' },
-        ])
+        && matchesExactAdvisorySet(finding, 'minimatch', NPM_BUNDLED_EXACT_ADVISORY_SETS['minimatch'])
         && effectsStayInsideBundledGlobClosure(finding),
       `npm audit minimatch finding differs from the acknowledged bundled preimage(${shape})`,
     )
@@ -1025,11 +1070,7 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
         && finding.isDirect === false
         && exactArray(finding.nodes, ['node_modules/npm/node_modules/glob'])
         && finding.range === '<=14.0.5'
-        && matchesAdvisoriesAndNameVia(finding, 'glob', [
-          { source: 1250742, range: '>=9.0.0 <13.0.7', url: 'https://github.com/advisories/GHSA-3g3m-2fjr-6pw4', severity: 'moderate' },
-          { source: 1250818, range: '>=13.0.5 <=14.0.5', url: 'https://github.com/advisories/GHSA-qxr8-q827-836c', severity: 'moderate' },
-          { source: 1251594, range: '<=14.0.5', url: 'https://github.com/advisories/GHSA-c6wh-w8c3-cv3g', severity: 'moderate' },
-        ], ['minimatch'])
+        && matchesAdvisoriesAndNameVia(finding, 'glob', NPM_BUNDLED_EXACT_ADVISORY_SETS['glob'], ['minimatch'])
         && Object.hasOwn(findings, 'minimatch')
         && effectsStayInsideBundledGlobClosure(finding),
       `npm audit glob finding differs from the acknowledged bundled preimage(${shape})`,
@@ -1292,6 +1333,7 @@ export function evaluateVerifiedHighVulnerabilityAudit({
   const counted = { critical: 0, high: 0, moderate: 0 }
   const remediated = []
   const untriaged = []
+  const failures = []
   for (const [name, finding] of entries) {
     if (finding?.severity === 'critical') {
       counted.critical += 1
@@ -1304,14 +1346,37 @@ export function evaluateVerifiedHighVulnerabilityAudit({
       assertRemediatedFinding(name, finding, report.vulnerabilities, { today, tarAdvisoryDispositions, tarHistoricalAdvisoryDispositions, tarOverlayVersion, tarReplacedVersion, npmVersion, semverAdvisoryDispositions })
       remediated.push(name)
     } catch (error) {
-      if (!confinedToRuntime.has(name) || carriesExpiredAcceptance(finding)) throw error
-      untriaged.push(Object.freeze({
-        name,
-        severity: finding.severity,
-        advisories: Object.freeze(finding.via.filter((via) => via && typeof via === 'object').map((via) => String(via.url || `source:${via.source}`))),
-        reason: String(error?.message || error).replace(/^GOV-DEPENDENCY-BOOTSTRAP-001:/, '').slice(0, 400),
-      }))
+      if (untriagedRuntimeAdvisories !== 'report' || !confinedToRuntime.has(name) || carriesExpiredAcceptance(finding)) throw error
+      failures.push({ name, finding, error })
     }
+  }
+  // 只有「本版沒認列的新一則」才提醒(user 12-16 採甲的範圍):同一筆裡只要有一則已認列的通報被改了嚴重度或範圍
+  //(user 原句「嚴重度或範圍改變…都照擋」)、或沒有任何新的一則(形狀變了),照擋。npm 那筆 metavulnerability 沒有通報物件,
+  // 只在它多出來的經由全是這一輪判成「新一則」的發現時才提醒;其餘照擋。
+  const triagedRows = releaseTriagedAdvisoryRows({ tarAdvisoryDispositions, tarHistoricalAdvisoryDispositions, semverAdvisoryDispositions })
+  const advisoryClasses = (finding) => finding.via.filter((via) => via && typeof via === 'object').map((via) => classifyAdvisoryAgainstRelease(via, triagedRows))
+  const newAdvisoryNames = new Set()
+  const recordUntriaged = ({ name, finding, error }) => untriaged.push(Object.freeze({
+    name,
+    severity: finding.severity,
+    advisories: Object.freeze(finding.via.filter((via) => via && typeof via === 'object').map((via) => String(via.url || `source:${via.source}`))),
+    reason: String(error?.message || error).replace(/^GOV-DEPENDENCY-BOOTSTRAP-001:/, '').slice(0, 400),
+  }))
+  for (const failure of failures.filter((item) => item.name !== 'npm')) {
+    const classes = advisoryClasses(failure.finding)
+    if (classes.includes('changed') || !classes.includes('new')) throw failure.error
+    newAdvisoryNames.add(failure.name)
+    recordUntriaged(failure)
+  }
+  const npmFailure = failures.find((item) => item.name === 'npm')
+  if (npmFailure) {
+    const viaNames = npmFailure.finding.via.filter((via) => typeof via === 'string')
+    if (
+      advisoryClasses(npmFailure.finding).includes('changed')
+      || !viaNames.some((viaName) => newAdvisoryNames.has(viaName))
+      || !viaNames.every((viaName) => newAdvisoryNames.has(viaName) || remediated.includes(viaName))
+    ) throw npmFailure.error
+    recordUntriaged(npmFailure)
   }
   invariant(
     report.metadata.vulnerabilities.critical === counted.critical

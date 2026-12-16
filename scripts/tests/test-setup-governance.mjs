@@ -64,6 +64,8 @@ import {
   consumerReleaseAdvisoryNotice,
   evaluateVerifiedHighVulnerabilityAudit,
   governanceNpmRuntimeConfinedFindings,
+  releaseTriagedAdvisoryRows,
+  classifyAdvisoryAgainstRelease,
   judgeSemverAdvisory,
   judgeTarAdvisory,
   metavulnerabilityRangeCovers,
@@ -1884,6 +1886,24 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     })
     assert.throws(() => consumerEvaluate(newBundled, 'fail', { semverAdvisoryDispositions: decidedSemverDispositions() }), /npm metavulnerability differs|unremediated high\/moderate finding:ssri/, '設計系統自己:npm 內建樹的新一則照擋')
     assert.deepEqual(consumerEvaluate(newBundled, 'report', { semverAdvisoryDispositions: decidedSemverDispositions() }).untriagedRuntimeFindings.map((item) => item.name), ['npm', 'ssri'], '消費端:npm 與新受影響的內建套件都放行、都列出')
+    // 已認列的那一則被改了 → 消費端照擋(user 同意 semver 認列時原句「嚴重度或範圍改變…都照擋」;12-16 採甲只放「本版沒認列的新一則」)
+    const decided = { semverAdvisoryDispositions: decidedSemverDispositions() }
+    assert.equal(consumerEvaluate(dec16, 'report', decided).status, 'passed', '對照組:已認列、沒被改 → 通過、不提醒')
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.semver.via[0].range = '>=7.0.0 <7.9.0' }), 'report', decided), /npm audit semver finding/, '已認列的範圍改變 → 照擋')
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.semver.via[0].severity = 'high'; v.semver.severity = 'high' }), 'report', decided), /npm audit semver finding/, '已認列的嚴重度改變 → 照擋')
+    assert.deepEqual(consumerEvaluate(newBundled, 'report', decided).untriagedRuntimeFindings.map((item) => item.name), ['npm', 'ssri'], '同一份報告裡本版沒認列的新一則照舊只提醒')
+    const newPlusChanged = semverMutate((v) => {
+      v.semver.via[0].range = '>=7.0.0 <7.9.0'
+      v.semver.via.push({ source: 1299004, name: 'semver', dependency: 'semver', title: 'fixture', url: 'https://github.com/advisories/GHSA-new0-0000-0004', severity: 'moderate', range: '<7.9.0' })
+    })
+    assert.throws(() => consumerEvaluate(newPlusChanged, 'report', decided), /npm audit semver finding/, '同一筆裡有新一則、也有已認列的被改了 → 照擋')
+    const triagedRows = releaseTriagedAdvisoryRows(decided)
+    const rfgr = dec16.vulnerabilities.semver.via[0]
+    assert.equal(classifyAdvisoryAgainstRelease(rfgr, triagedRows), 'known')
+    assert.equal(classifyAdvisoryAgainstRelease({ ...rfgr, range: '>=7.0.0 <7.9.0' }, triagedRows), 'changed')
+    assert.equal(classifyAdvisoryAgainstRelease({ ...rfgr, severity: 'high' }, triagedRows), 'changed')
+    assert.equal(classifyAdvisoryAgainstRelease({ ...rfgr, source: 1299003, url: 'https://github.com/advisories/GHSA-new0-0000-0003' }, triagedRows), 'new')
+    assert.equal(classifyAdvisoryAgainstRelease(rfgr, releaseTriagedAdvisoryRows({ semverAdvisoryDispositions: [] })), 'new', '166 沒認列這一則 → 新一則')
     // 紅面(形狀出界 / 竄改 / user 同意過的到期):消費端照擋,每格只動一個條件
     assert.throws(() => consumerEvaluate(semverMutate((v) => { v.semver.nodes.push('node_modules/semver') }), 'report'), /npm-bundled semver node/, '專案自己的 semver 也受影響 → 照擋')
     assert.throws(() => consumerEvaluate(semverMutate((v) => { v.semver.effects.push('eslint') }), 'report'), /npm-bundled semver node/, '影響範圍出了治理用 npm 樹 → 照擋')
