@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "0ec6546e71846ac53b85f526701636b0c9d76aba418b1c2f5307c29298bd68f9",
+    "forkCorpusLockSha256": "5fe1e37b64578eb866c289076475fc74995e5dce3e522d122e3f1468feebf8fd",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
@@ -133,7 +133,7 @@
       "scripts/lib/tailwind-utility-worker.cjs": "904bc4aacbd1c34f7717fa6929f7fc22c88135d48e015f5c0e139044f7966bf7",
       "scripts/lib/tailwind-utility.cjs": "2374460f460d7186b37d4d461f964871618065fc4aa5ab046846ac1d3f619ab9",
       "scripts/lib/verified-exact-npm-runtime.mjs": "e6c88064af2259129094b3143678587a3391cbf87da0d102bf60434580f158fc",
-      "scripts/lib/verify-consumer-gate.mjs": "68465bc9df3fa5c536d5d42e323041dce41ea3c7d763cab7628ddef701241dbf",
+      "scripts/lib/verify-consumer-gate.mjs": "93dacafeabe2c2c95a6ff100dbad13ffc244129c29428e2a2604af210ae71a0a",
       "scripts/lib/workspace-post-create.mjs": "f3ddc6db740d5c4d48b1c6e16c55222325e4d1c16fe6644a455e7b7e5bea0a0d",
       "scripts/lib/worktree-fingerprint.mjs": "a2fe922b3be6ff1b782ffc7e76b0ebb61b3691ba9b46768c0d0349913228ce4a",
       "scripts/lint-ds-internal-imports.mjs": "7b59b6c8e139a25baceb593e136de12a6cdf69724edb5a42eee649ed07507ca2",

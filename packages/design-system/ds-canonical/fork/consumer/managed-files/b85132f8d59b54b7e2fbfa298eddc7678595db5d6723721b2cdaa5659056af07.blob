@@ -5,7 +5,9 @@
 //
 // 那 5 項只住一處:產品 package.json 的 "verify:consumer"(範本 = governance:check → typecheck → lint:imports → build → audit:a11y,
 // 前一項沒過就停)。GitHub 的 audit.yml、GitLab 的 .gitlab-ci.yml、本檔寫的 pre-push、DS 發版的安裝驗證都只呼叫它(BL-576 第 9 點 (a))。
-// audit:a11y 找不到瀏覽器時以 INSTRUMENT-FAIL 紅(scripts/audit-consumer-a11y.mjs)—— 這就是「沒量到」紅燈,不另寫第二份判定。
+// audit:a11y 找不到瀏覽器時(判定只住 scripts/audit-consumer-a11y.mjs browserMeasurementPlan,這裡不另寫第二份):沒宣告受限 → INSTRUMENT-FAIL 紅;
+// 宣告 closedNetwork、沒宣告瀏覽器鏡像 → 印一行「沒量到:…原因 <宣告>」、只量不需瀏覽器的靜態規則,不讓整串紅(2026-12-16 user:
+// 「應該不會硬擋天生有環境限制的消費者？」)。其餘四項環境做得到,有錯照擋。
 //
 // 關卡:setup:all(scripts/setup-governance.mjs)在這個 clone 的 git hooks 位置寫 pre-push(PRE_PUSH_HOOK_TEXT):
 //   · 推到 GitHub(遠端網址是 github.com)→ 不跑:那裡由受保護 main 的 Verify consumer 擋(重複跑只是多等)。

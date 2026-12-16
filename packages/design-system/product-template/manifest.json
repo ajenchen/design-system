@@ -1425,7 +1425,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "ed0e77e165204027c17e90d2d8edef49575a51482506c4f4648546583e8527db",
+      "sha256": "73d694488bd7a1357f74e8cc83800d5a29c5051cd47ed7133bab5820b343181a",
       "mode": "644"
     },
     {
@@ -1645,7 +1645,7 @@
     },
     {
       "path": "scripts/lib/verify-consumer-gate.mjs",
-      "sha256": "68465bc9df3fa5c536d5d42e323041dce41ea3c7d763cab7628ddef701241dbf",
+      "sha256": "93dacafeabe2c2c95a6ff100dbad13ffc244129c29428e2a2604af210ae71a0a",
       "mode": "644"
     },
     {
