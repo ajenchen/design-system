@@ -11839,6 +11839,550 @@
         "firstReadback": "failure",
         "rounds": null
       }
+    },
+    {
+      "id": "168-mp6",
+      "at": "2026-12-16T20:00:57.217Z",
+      "version": "0.1.0-beta.168",
+      "head": "df2a4fa716b4b0aebb0af22be1c454ff9bcc22f8",
+      "covers": [
+        "97e88cb4cb626cb9a3026beb8be76f20b87c4ca2",
+        "b4f2d958870393494164ba8946ab68b79e0d3fc2"
+      ],
+      "packages": [
+        {
+          "name": "coord5",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "dl2",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 1
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 440,
+          "output": 208784,
+          "cacheRead": 52122177,
+          "cacheWrite": 828212,
+          "total": 53159613,
+          "fresh": 1037436
+        },
+        "since": null,
+        "until": null,
+        "models": [
+          "<synthetic>",
+          "claude-opus-5-5"
+        ],
+        "stops": {
+          "M13": {
+            "blocks": 5,
+            "amended": 2,
+            "acted": 1,
+            "rewordOnly": 2,
+            "noReply": 0,
+            "fresh": 62674
+          },
+          "M6": {
+            "blocks": 3,
+            "amended": 0,
+            "acted": 3,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 5143
+          },
+          "r2": {
+            "blocks": 1,
+            "amended": 0,
+            "acted": 1,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 2830
+          },
+          "untagged": {
+            "blocks": 1,
+            "amended": 0,
+            "acted": 0,
+            "rewordOnly": 1,
+            "noReply": 0,
+            "fresh": 1300
+          }
+        }
+      },
+      "coordinatorAgents": [
+        "a290850177b240072"
+      ],
+      "skills": [],
+      "contextCost": {
+        "calls": 237,
+        "toolCalls": 240,
+        "contextTokens": 55868017,
+        "over300kTokens": 1423106,
+        "subagentContextTokens": 2917188,
+        "fixedLoad": {
+          "at": "2026-12-16T19:11:47.359Z",
+          "files": [
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/CLAUDE.md",
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/AGENTS.md",
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/.claude/rules/work-process.md",
+            "~/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/.claude/rules/meta-patterns.md",
+            "~/.claude/projects/-Users-chenqiren-Library-CloudStorage-GoogleDrive-qijenchen-gmail-com--------my-project/memory/MEMORY.md"
+          ],
+          "instructionsChars": 61907,
+          "instructionsCjk": 14196,
+          "skillListingChars": 29693,
+          "skillListingCjk": 484,
+          "estTokens": 56908
+        },
+        "hookContext": {
+          "count": 36,
+          "chars": 16781
+        },
+        "hookLatency": {
+          "calls": 10,
+          "p50Ms": 389,
+          "p90Ms": 561,
+          "byEvent": {
+            "PostToolUse": {
+              "calls": 1,
+              "p50Ms": 32,
+              "p90Ms": 32
+            },
+            "PreToolUse": {
+              "calls": 8,
+              "p50Ms": 389,
+              "p90Ms": 561
+            },
+            "SessionStart": {
+              "calls": 1,
+              "p50Ms": 2487,
+              "p90Ms": 2487
+            }
+          }
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": [
+            "49846361118"
+          ],
+          "wallMinutes": 35.38,
+          "machineMinutes": 872.73,
+          "jobs": {
+            "build-browser-artifact": 1.63,
+            "container-closed-git": 1.9,
+            "governance-control-plane": 5.58,
+            "hooks-ci-replay": 14.9,
+            "hooks-linux": 10.5,
+            "pack-release-candidate": 4.87,
+            "verify-authority-candidate": 1.25,
+            "verify-browser-a11y": 20.25,
+            "verify-browser-agent": 20.68,
+            "verify-browser-calendar-month": 41.17,
+            "verify-browser-control-groups": 21.4,
+            "verify-browser-cursor": 9,
+            "verify-browser-datatable": 23.02,
+            "verify-browser-datatable-baseline": 47.85,
+            "verify-browser-datatable-dpr2": 8.75,
+            "verify-browser-datatable-handles": 23.73,
+            "verify-browser-datatable-perception": 15.75,
+            "verify-browser-datatable-pinned": 12.15,
+            "verify-browser-datepicker-range-underline": 16.73,
+            "verify-browser-doc-headings": 19.55,
+            "verify-browser-escape-focus-control": 90.7,
+            "verify-browser-field-dialog-steps": 18.58,
+            "verify-browser-field-edges": 11.52,
+            "verify-browser-film": 10.38,
+            "verify-browser-focus-inputs": 23.65,
+            "verify-browser-footer-gutter": 10.83,
+            "verify-browser-horizontal-overflow": 4.85,
+            "verify-browser-interaction": 18.35,
+            "verify-browser-layout": 31.75,
+            "verify-browser-layout-edges": 54.03,
+            "verify-browser-nested-dismiss": 72.72,
+            "verify-browser-overlay": 20.3,
+            "verify-browser-overlay-rows": 17.23,
+            "verify-browser-overlay-rows-control": 8.4,
+            "verify-browser-range-latest": 10.7,
+            "verify-browser-searchable-fields": 36.93,
+            "verify-browser-searchable-menu-focus": 10.95,
+            "verify-browser-select-all": 13.95,
+            "verify-browser-sidebar-keyboard": 16.32,
+            "verify-browser-sweeps": 22.87,
+            "verify-browser-tree-navigation": 11.15,
+            "verify-fresh-consumer": 13.48,
+            "verify-nightly-harness-for-changes": 13.37,
+            "verify-static": 7.3
+          },
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "runIds": [
+            "49837526090"
+          ],
+          "wallMinutes": 32.68,
+          "machineMinutes": 891.42,
+          "jobs": {
+            "build-browser-artifact": 1.58,
+            "container-closed-git": 2.2,
+            "governance-control-plane": 1.25,
+            "hooks-ci-replay": 15.87,
+            "hooks-linux": 15.2,
+            "pack-release-candidate": 4.43,
+            "verify-authority-candidate": 1.13,
+            "verify-browser-a11y": 20.95,
+            "verify-browser-agent": 22.95,
+            "verify-browser-calendar-month": 41.25,
+            "verify-browser-control-groups": 20.85,
+            "verify-browser-cursor": 9.38,
+            "verify-browser-datatable": 25.72,
+            "verify-browser-datatable-baseline": 45.15,
+            "verify-browser-datatable-dpr2": 5.83,
+            "verify-browser-datatable-handles": 26.25,
+            "verify-browser-datatable-perception": 14.9,
+            "verify-browser-datatable-pinned": 13.48,
+            "verify-browser-datepicker-range-underline": 17.28,
+            "verify-browser-doc-headings": 18.97,
+            "verify-browser-escape-focus-control": 90.82,
+            "verify-browser-field-dialog-steps": 19.27,
+            "verify-browser-field-edges": 15.15,
+            "verify-browser-film": 11.18,
+            "verify-browser-focus-inputs": 27.75,
+            "verify-browser-footer-gutter": 10.38,
+            "verify-browser-horizontal-overflow": 5.37,
+            "verify-browser-interaction": 20.98,
+            "verify-browser-layout": 29.23,
+            "verify-browser-layout-edges": 52.83,
+            "verify-browser-nested-dismiss": 73,
+            "verify-browser-overlay": 18.88,
+            "verify-browser-overlay-rows": 19.1,
+            "verify-browser-overlay-rows-control": 8.45,
+            "verify-browser-range-latest": 11,
+            "verify-browser-searchable-fields": 40.48,
+            "verify-browser-searchable-menu-focus": 13.85,
+            "verify-browser-select-all": 15.72,
+            "verify-browser-sidebar-keyboard": 15.4,
+            "verify-browser-sweeps": 21.25,
+            "verify-browser-tree-navigation": 11.37,
+            "verify-fresh-consumer": 14.28,
+            "verify-nightly-harness-for-changes": 11.58,
+            "verify-static": 7.92
+          },
+          "from": "168-mp5"
+        },
+        "delta": {
+          "sameJobs": 44,
+          "sameJobsBefore": 889.86,
+          "sameJobsAfter": 870.97,
+          "sameJobsDelta": -18.89,
+          "onlyBefore": [],
+          "onlyAfter": [],
+          "wallMinutes": 2.7,
+          "jobs": [
+            {
+              "key": "hooks-linux",
+              "before": 15.2,
+              "after": 10.5,
+              "delta": -4.7
+            },
+            {
+              "key": "governance-control-plane",
+              "before": 1.25,
+              "after": 5.58,
+              "delta": 4.33
+            },
+            {
+              "key": "verify-browser-focus-inputs",
+              "before": 27.75,
+              "after": 23.65,
+              "delta": -4.1
+            },
+            {
+              "key": "verify-browser-field-edges",
+              "before": 15.15,
+              "after": 11.52,
+              "delta": -3.63
+            },
+            {
+              "key": "verify-browser-searchable-fields",
+              "before": 40.48,
+              "after": 36.93,
+              "delta": -3.55
+            },
+            {
+              "key": "verify-browser-datatable-dpr2",
+              "before": 5.83,
+              "after": 8.75,
+              "delta": 2.92
+            },
+            {
+              "key": "verify-browser-searchable-menu-focus",
+              "before": 13.85,
+              "after": 10.95,
+              "delta": -2.9
+            },
+            {
+              "key": "verify-browser-datatable",
+              "before": 25.72,
+              "after": 23.02,
+              "delta": -2.7
+            },
+            {
+              "key": "verify-browser-datatable-baseline",
+              "before": 45.15,
+              "after": 47.85,
+              "delta": 2.7
+            },
+            {
+              "key": "verify-browser-interaction",
+              "before": 20.98,
+              "after": 18.35,
+              "delta": -2.63
+            },
+            {
+              "key": "verify-browser-datatable-handles",
+              "before": 26.25,
+              "after": 23.73,
+              "delta": -2.52
+            },
+            {
+              "key": "verify-browser-layout",
+              "before": 29.23,
+              "after": 31.75,
+              "delta": 2.52
+            },
+            {
+              "key": "verify-browser-agent",
+              "before": 22.95,
+              "after": 20.68,
+              "delta": -2.27
+            },
+            {
+              "key": "verify-browser-overlay-rows",
+              "before": 19.1,
+              "after": 17.23,
+              "delta": -1.87
+            },
+            {
+              "key": "verify-nightly-harness-for-changes",
+              "before": 11.58,
+              "after": 13.37,
+              "delta": 1.79
+            },
+            {
+              "key": "verify-browser-select-all",
+              "before": 15.72,
+              "after": 13.95,
+              "delta": -1.77
+            },
+            {
+              "key": "verify-browser-sweeps",
+              "before": 21.25,
+              "after": 22.87,
+              "delta": 1.62
+            },
+            {
+              "key": "verify-browser-overlay",
+              "before": 18.88,
+              "after": 20.3,
+              "delta": 1.42
+            },
+            {
+              "key": "verify-browser-datatable-pinned",
+              "before": 13.48,
+              "after": 12.15,
+              "delta": -1.33
+            },
+            {
+              "key": "verify-browser-layout-edges",
+              "before": 52.83,
+              "after": 54.03,
+              "delta": 1.2
+            },
+            {
+              "key": "hooks-ci-replay",
+              "before": 15.87,
+              "after": 14.9,
+              "delta": -0.97
+            },
+            {
+              "key": "verify-browser-sidebar-keyboard",
+              "before": 15.4,
+              "after": 16.32,
+              "delta": 0.92
+            },
+            {
+              "key": "verify-browser-datatable-perception",
+              "before": 14.9,
+              "after": 15.75,
+              "delta": 0.85
+            },
+            {
+              "key": "verify-browser-film",
+              "before": 11.18,
+              "after": 10.38,
+              "delta": -0.8
+            },
+            {
+              "key": "verify-fresh-consumer",
+              "before": 14.28,
+              "after": 13.48,
+              "delta": -0.8
+            },
+            {
+              "key": "verify-browser-a11y",
+              "before": 20.95,
+              "after": 20.25,
+              "delta": -0.7
+            },
+            {
+              "key": "verify-browser-field-dialog-steps",
+              "before": 19.27,
+              "after": 18.58,
+              "delta": -0.69
+            },
+            {
+              "key": "verify-static",
+              "before": 7.92,
+              "after": 7.3,
+              "delta": -0.62
+            },
+            {
+              "key": "verify-browser-doc-headings",
+              "before": 18.97,
+              "after": 19.55,
+              "delta": 0.58
+            },
+            {
+              "key": "verify-browser-control-groups",
+              "before": 20.85,
+              "after": 21.4,
+              "delta": 0.55
+            },
+            {
+              "key": "verify-browser-datepicker-range-underline",
+              "before": 17.28,
+              "after": 16.73,
+              "delta": -0.55
+            },
+            {
+              "key": "verify-browser-horizontal-overflow",
+              "before": 5.37,
+              "after": 4.85,
+              "delta": -0.52
+            },
+            {
+              "key": "verify-browser-footer-gutter",
+              "before": 10.38,
+              "after": 10.83,
+              "delta": 0.45
+            },
+            {
+              "key": "pack-release-candidate",
+              "before": 4.43,
+              "after": 4.87,
+              "delta": 0.44
+            },
+            {
+              "key": "verify-browser-cursor",
+              "before": 9.38,
+              "after": 9,
+              "delta": -0.38
+            },
+            {
+              "key": "container-closed-git",
+              "before": 2.2,
+              "after": 1.9,
+              "delta": -0.3
+            },
+            {
+              "key": "verify-browser-range-latest",
+              "before": 11,
+              "after": 10.7,
+              "delta": -0.3
+            },
+            {
+              "key": "verify-browser-nested-dismiss",
+              "before": 73,
+              "after": 72.72,
+              "delta": -0.28
+            },
+            {
+              "key": "verify-browser-tree-navigation",
+              "before": 11.37,
+              "after": 11.15,
+              "delta": -0.22
+            },
+            {
+              "key": "verify-authority-candidate",
+              "before": 1.13,
+              "after": 1.25,
+              "delta": 0.12
+            },
+            {
+              "key": "verify-browser-escape-focus-control",
+              "before": 90.82,
+              "after": 90.7,
+              "delta": -0.12
+            },
+            {
+              "key": "verify-browser-calendar-month",
+              "before": 41.25,
+              "after": 41.17,
+              "delta": -0.08
+            },
+            {
+              "key": "build-browser-artifact",
+              "before": 1.58,
+              "after": 1.63,
+              "delta": 0.05
+            },
+            {
+              "key": "verify-browser-overlay-rows-control",
+              "before": 8.45,
+              "after": 8.4,
+              "delta": -0.05
+            }
+          ]
+        },
+        "local": null,
+        "unmeasured": []
+      },
+      "ci": {
+        "runId": "49846361118",
+        "firstReadback": "failure",
+        "rounds": null
+      }
     }
   ],
   "alignments": [
