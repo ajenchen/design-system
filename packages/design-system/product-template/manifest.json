@@ -1299,6 +1299,16 @@
       "mode": "644"
     },
     {
+      "path": "apps/template/src/PrimaryHeaderApp.stories.tsx",
+      "sha256": "5de507250d612613876162ca7be9d33ff6b8a9abea4290cbb003b99551014b3c",
+      "mode": "644"
+    },
+    {
+      "path": "apps/template/src/PrimaryHeaderApp.tsx",
+      "sha256": "d8c39badff418b4b8017a682e197360feadee621db97a1c93868351a69632602",
+      "mode": "644"
+    },
+    {
       "path": "apps/template/src/globals.css",
       "sha256": "dd5f0621fb1e1281059c71e1cf8792826cb728e7e8643d651a93b7c162c1f240",
       "mode": "644"
@@ -1325,7 +1335,7 @@
     },
     {
       "path": "docs/02-create-new-product.md",
-      "sha256": "fe31f0772a1973c1eb9d9aba38fa749bdc639e311f6b9d0324f82f17029ca155",
+      "sha256": "aed2dc8df32be23b06699a4f8249d1822cdf952499bb11b63bce269624a7702a",
       "mode": "644"
     },
     {
