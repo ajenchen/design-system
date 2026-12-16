@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import {
   buildMergeEntry, ciHeadVerdict, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, parseBudgetLine, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
-  backlogIdsOf, capsProblems, mergeStops, summarizeStops, STOP_WITHDRAWAL_RULES, stopOutcomeFor,
+  backlogIdsOf, capsProblems, mergeStops, summarizeStops, STOP_WITHDRAWAL_RULES, stopOutcomeFor, followUpStillHits, resendJqProgram,
   CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, summarizeContextCost,
   ciCostProblems, formatMergePointCiCost, readMergePointCiCost, receiptFilesOf,
 } from '../../tools/agent-token-readback.mjs'
@@ -389,7 +389,7 @@ test('擋下帳 BL-539 判定表:M12 撤回 → 補了東西;換句話仍請 →
   for (const [label, stop, expected] of table) assert.equal(stopOutcomeFor('M12', stop), expected, label)
   // 沒有撤回規則的檢查照舊(協調者誤擋那一格換成 M6 → 別的工具)
   assert.equal(stopOutcomeFor('M6', { replies: 2, tooled: true, preBlock: say(MISFIRE_1215), followUp: say(FIX_1215) }), 'acted')
-  assert.deepEqual(Object.keys(STOP_WITHDRAWAL_RULES), ['M12', 'M13'])
+  assert.deepEqual(Object.keys(STOP_WITHDRAWAL_RULES), ['M12', 'M13', 'M16', 'M17'])
 })
 
 const textLine = (id, at, text, extra = []) => JSON.stringify({ type: 'assistant', timestamp: at, message: { id, model: 'claude-opus-5-5', role: 'assistant', usage: { input_tokens: 1, output_tokens: 10, cache_read_input_tokens: 100, cache_creation_input_tokens: 50 }, content: [...(text ? [{ type: 'text', text }] : []), ...extra] } })
@@ -474,6 +474,43 @@ test('擋下帳 M13 兩面:補 scope id → 補了東西;換句話 → 只改說
   const both = [promptLine('先睡了', t(0)), textLine('a1', t(1), '已傳手機通知。', [{ type: 'tool_use', id: 'p1', name: 'PushNotification', input: { message: ASK_0854 } }]),
     m13Stop(t(2), 'b1'), textLine('a2', t(3), '補上分類。'), m12Stop(t(4), 'b2'), textLine('a3', t(5), WITHDRAW_0854)]
   assert.deepEqual(m12Row(mod, both), { blocks: 1, amended: 1, acted: 0, rewordOnly: 0, noReply: 0 })
+})
+
+// 0.1.0-beta.168 規格核對必修:M16 / M17 擋的是「擋下或推播之後又重送 / 重講」,正確處理就是只改字。判法:擋下後那一則不再命中同一支
+// = 補了東西(跑 stop_self_audit.sh 同一段 jq,執行時從 hook 取出)。句子取自 hook 測試 170a / 170f / 170g(錨例 52112fe1 2059 / 2078 的形狀)。
+const STOP_HOOK = new URL('../../../packages/design-system/ds-canonical/hooks/stop_self_audit.sh', import.meta.url)
+const REPORT_2059 = ['表格 B 已經合進 168 並推上 PR #201,Netlify 預覽建好之後就是 B。', '這一版的 B 還沒最佳化,同機量出來的快速捲動破圖仍是 main 的好幾倍,超過 1.5 倍上限。',
+  '照 12-14 那則原話的順序,先做最佳化,實機那一步排在最佳化之後。', '表格包的最佳化段做完、量到破圖倍數在上限內,會再推播一次。', 'CI 這一輪的 63 項全部通過,預覽網址跟上一版相同,不用換書籤。'].join('\n')
+const REWRITE_2078 = ['更正:表格 B 現在已在 168,PR #201 的預覽建好後看到的就是 B。', 'B 目前還沒做最佳化,快速捲動時破圖比 main 多好幾倍,超過上限 1.5 倍。',
+  '順序照 12-14 那則原話:先最佳化,實機排在後面。', '最佳化段完成、破圖倍數回到上限內之後,會再推播一次。', 'CI 63 項都過了,預覽還是同一個網址。'].join('\n')
+const SHORT_FIX = '更正上一則第 3 點:實機那一步排在最佳化之後,這一版沒有待辦。'
+test('擋下帳 M16 / M17 判定表:擋下後只送更正 → 補了東西;整則重送 / 換句話重講 → 只改說法;做了事 / 沒回覆照舊', () => {
+  const table = [
+    ['M17 擋下後只送一句更正(照規定)', 'M17', { replies: 1, preReply: reply(REPORT_2059), followUp: reply(SHORT_FIX) }, 'amended'],
+    ['M17 擋下後只寫「同上一則。」', 'M17', { replies: 1, preReply: reply(REPORT_2059), followUp: reply('同上一則。') }, 'amended'],
+    ['M17 擋下後換句話整則重講(2078 形狀)', 'M17', { replies: 1, preReply: reply(REPORT_2059), followUp: reply(REWRITE_2078) }, 'rewordOnly'],
+    ['M17 擋下後回覆空白', 'M17', { replies: 1, preReply: reply(REPORT_2059), followUp: reply('') }, 'rewordOnly'],
+    ['M16 擋下後只送一句更正(照規定)', 'M16', { replies: 1, preBlock: reply(REPORT_2059), followUp: reply(SHORT_FIX) }, 'amended'],
+    ['M16 擋下後整則原樣重送', 'M16', { replies: 1, preBlock: reply(REPORT_2059), followUp: reply(REPORT_2059) }, 'rewordOnly'],
+    ['M16 擋下後做了事(Bash)', 'M16', { replies: 1, tooled: true, preBlock: reply(REPORT_2059), followUp: reply(REPORT_2059) }, 'acted'],
+    ['M17 擋下後沒回覆', 'M17', { replies: 0, preReply: reply(REPORT_2059), followUp: reply('') }, 'noReply'],
+  ]
+  for (const [label, id, stop, expected] of table) assert.equal(stopOutcomeFor(id, stop), expected, label)
+  // 範圍:M16 比整回合(preBlock,hook 從 user 訊息起算),M17 比被擋那一則(preReply)
+  assert.equal(STOP_WITHDRAWAL_RULES.M16.scope, 'turn')
+  assert.equal(STOP_WITHDRAWAL_RULES.M17.scope, 'reply')
+  assert.equal(stopOutcomeFor('M16', { replies: 1, preBlock: reply(REPORT_2059), preReply: reply('三支測試都跑過。'), followUp: reply(REPORT_2059) }), 'rewordOnly', 'M16 看得到更早那一則')
+})
+
+test('擋下帳 M16 / M17 對照組:判定跟著 hook 原文走;取不到那一段 jq 就丟錯;拿掉規則 → 照規定的更正變回只改說法', () => {
+  const hook = readFileSync(STOP_HOOK, 'utf8')
+  assert.equal(followUpStillHits('M17', reply(REPORT_2059), reply(REWRITE_2078), hook), true)
+  // 弄壞會紅:hook 的比例常數拉到 999 → 同一則換句話重講不再命中(證明常數是從 hook 讀的,不是本檔寫死)
+  assert.equal(followUpStillHits('M17', reply(REPORT_2059), reply(REWRITE_2078), hook.replace(/^REDO_RATIO=70$/m, 'REDO_RATIO=999')), false)
+  assert.equal(followUpStillHits('M16', reply(REPORT_2059), reply(REPORT_2059), hook.replace(/^RESEND_MIN_DUP_LINES=3$/m, 'RESEND_MIN_DUP_LINES=99')), true, '過半仍命中')
+  assert.throws(() => resendJqProgram('M17', hook.replace('--argjson minblocked "$REDO_MIN_BLOCKED"', '--argjson minblockd "$REDO_MIN_BLOCKED"')), /找不到 M17 那一段 jq/)
+  assert.throws(() => resendJqProgram('M16', hook.replace(/^RESEND_MIN_CHARS=\d+$/m, '')), /找不到常數 RESEND_MIN_CHARS/)
+  assert.equal(stopOutcomeFor('M17', { replies: 1, preReply: reply(REPORT_2059), followUp: reply(SHORT_FIX) }, {}), 'rewordOnly', '沒有規則 = 舊判法')
 })
 
 test('擋下帳 M13 對照組:擋下後立刻清空這一則回覆 → 同一次 Stop 第二則回饋的擋下前那一段是空的、記成只改說法', () => {

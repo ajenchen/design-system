@@ -158,7 +158,7 @@ function citesSsot(text, ssot) {
 }
 
 // ───────────── 產品取捨題要先查 DS 既有正本 ─────────────
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0 「問 user 的 product-ui-ux-decision 題,同段寫「DS 查過:<spec 檔>:<行>」,列出查過、確認沒有答案的 owner spec」 sha:55f8499de3d6 sha:PENDING
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0 「問 user 的 product-ui-ux-decision 題,同段寫「DS 查過:<spec 檔>:<行>」,列出查過、確認沒有答案的 owner spec」 sha:55f8499de3d6
 const DS_CHECK_RE = /DS\s*查過\s*[:：]([^\n]*)/g
 const SPEC_REF_RE = /([\w./@-]*?[\w-]+\.spec\.md)\s*(?:[:：]\s*L?|\s+L)(\d+)/g
 const SPEC_SEARCH_ROOTS = ['packages/design-system/src', 'packages/design-system/ds-canonical']

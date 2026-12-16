@@ -1610,7 +1610,7 @@ fi
 #   - 防死鎖:同一回合已被本機制擋過 2 次 → 第三次起只留提醒(同 Mechanism 13 / 16)。
 # 已知看不到:推播之後又做了事、再寫一段重講(做事之後一律當新結果);被擋那一則很短(不到 REDO_MIN_BLOCKED 字)時的重講;
 #   r2 擋下之後把整則重寫、每句補上出處(逐行不同,Mechanism 16 也比不到)。
-# 兩面對照在 tests/test_stop_self_audit.sh Tests 170a–170k。
+# 兩面對照在 tests/test_stop_self_audit.sh Tests 170a–170k,突變 170m–170m4(推播上限、r2 排除、比例、推播後做事)。
 REDO_PUSH_MAX_CHARS=40
 REDO_MIN_LINES=3
 REDO_MAX_CHARS=600
