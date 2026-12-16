@@ -187,6 +187,24 @@
   outline-offset: -3px;
 }
 
+/* 比錨線高的東西坐在錨線上、上下等量外伸、不撐高那一列 —— 「在高的東西身上收負上下外距」這一招的唯一住處(2026-12-16,0.1.0-beta.168)。
+ * 同一件事 DS 有兩種寫法,先用格子:**固定高的格子**(格子 = 錨線高、`flex items-center`,高的東西自然上下溢出,不必知道它多高)
+ * 正本是 item-anatomy.tsx 的 ItemPrefix / ItemSuffix / LINE_SLOT_BOX。本 utility 只給格子做不到的地方 ——
+ * 錨線外沒有格子可以包、或子層會換成多排(固定高的格子裝不下多排):DescriptionList 值裡的 Tag、DataTable 自動行高格裡的 Tag 列
+ *(field-wrapper.tsx nakedCellTagAreaInset*;兩者都是 Field 的第一排錨點規則)、浮層標題列的無框鈕與右側操作區(overlay-surface.tsx)。
+ *
+ * 用法:`line-bleed-[<自己的高>]`,錨線 = 自己這一行(1lh);錨線另有其值時帶修飾 `line-bleed-[<自己的高>]/[<錨線高>]`。
+ *   上下外距 = (錨線高 − 自己的高) / 2:比錨線高 → 負值,佔位縮成錨線高、盒子照原高畫;多排的群組只收第一排上緣與最後一排下緣,排距不變。
+ *   沒帶修飾時第二行宣告解析不到、被 Tailwind 丟掉,留第一行的 1lh。
+ * 命名:bleed = 往外伸,同本 DS `--field-bleed`(uiSize.spec.md,就地編輯框往左右外伸)與 InlineEdit `alignBleed`;
+ *   Polaris Bleed 的 `marginBlock`「Negative vertical space around children」(https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/Bleed/Bleed.tsx)、
+ *   Braid Bleed「allows its content to extend out into the surrounding layout」(https://seek-oss.github.io/braid-design-system/components/Bleed)。
+ * 它寫的是 margin-block,tailwind-merge 登記在 `my` 群組(lib/utils.ts):`cn('my-2', 'line-bleed-*')` 留後者。 */
+@utility line-bleed-* {
+  margin-block: calc((1lh - --value([*])) / 2);
+  margin-block: calc((--modifier([*]) - --value([*])) / 2);
+}
+
 /* 滑過才出現的列尾後綴(`ItemSuffix hoverReveal`)的兩態 —— 收起 / 出現只定義在這裡(2026-12-03,BL-221)。
  *
  * SSOT:`patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」(user 2026-12-03 逐表面拍板,原話在那一節)。

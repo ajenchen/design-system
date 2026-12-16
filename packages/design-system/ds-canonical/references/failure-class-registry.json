@@ -2943,9 +2943,9 @@
  },
  {
   "ref": "packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊",
-  "sha": "6749b965f07b",
+  "sha": "849bbffdfcfa",
   "rest": true,
-  "reason": "引文以外是做法(列 items-start、值自己把頭像包成一行高的盒子)、不用 items-baseline 的理由、三家世界級對照、M5 疊加表、已知邊界的來由與量測方法:規則與已知邊界由 description-item-first-line-invariant.mjs 量像素(divided 開關兩面、六格),做法由同一支的 --selftest 守(列打回 items-baseline → 人員兩格與頭像疊必紅);其餘是出處與說明,沒有另外可判的行為"
+  "reason": "引文以外是依據(Field 第一排錨點規則、item-anatomy 一行高盒子、PersonDisplay 的 ItemPrefix)、做法(列 items-start;值裡的 Tag 一個或一組靠行頂、上下各收 (1lh − Tag 高)/2,寫法 base.css line-bleed)、不用 items-baseline 的理由、三家世界級對照、M5 疊加表、邊界與量測方法:規則由 description-item-first-line-invariant.mjs 量像素(divided 開關兩面、九格:字 / 兩行 / 人員兩格 / 頭像疊 / 帶與不帶圖示 Tag / 同一排兩個 / 多排一組,含列高與排距),做法由同一支的 --selftest 四組對照守(打回 items-baseline、拿掉 line-bleed、一個 Tag 不靠行頂、一組改收在每個 Tag 身上 各自指名紅)與 tailwind-merge 登記那一格;依據、對照表與邊界是 AI 寫規格時要逐句引得出原文的部分,機器量不到引文對不對。"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#定位",

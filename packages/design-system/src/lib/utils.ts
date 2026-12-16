@@ -1,5 +1,5 @@
 import { clsx, type ClassValue } from 'clsx'
-import { extendTailwindMerge } from 'tailwind-merge'
+import { extendTailwindMerge, validators } from 'tailwind-merge'
 import { dsDevWarn } from './dev-warnings'
 
 /**
@@ -87,6 +87,9 @@ const twMerge = extendTailwindMerge<'animation-fill-mode'>({
       // 同一個變體下遇到 `fill-current` / `fill-primary` 會被當成衝突刪掉(2026-10-07 實測:`fill-mode-forwards fill-current` → `fill-current`)。
       // 開合動畫的收尾靠它(tokens/motion/closed-end-state.ts),被刪 = 收起後的樣子又只剩 JS 補丁撐。
       'animation-fill-mode': ['fill-mode-none', 'fill-mode-forwards', 'fill-mode-backwards', 'fill-mode-both'],
+      // `line-bleed-*`(styles/base.css `@utility line-bleed-*`)寫的是 margin-block = `my-*` 同一個屬性:登記進 my 群組,
+      // `cn('my-2', 'line-bleed-*')` 留後者、與 mt / mb 的覆蓋關係照 my(不登記 = 兩個都留,誰贏看 CSS 輸出順序)。
+      'my': [{ 'line-bleed': [validators.isArbitraryValue] }],
     },
   },
 })

@@ -88,13 +88,26 @@ benchmark:
 
 ## 標籤與值的對齊(horizontal;2026-12-16)
 
-**規則**:horizontal 的一列裡,標籤第一行的字與值第一行的字在同一條基線上 —— 值以什麼開頭都一樣(字、人員的頭像、狀態圖示、狀態點)。值以頭像 / 圖示開頭時,那個頭像 / 圖示置中在值的第一行,不把標籤往下拉。
+**規則**:horizontal 的一列裡,標籤第一行與值第一行內容的中線在同一條錨線上 —— 錨線 = 文字一行(1lh)的中線,值以什麼開頭都一樣(字、人員的頭像、多人頭像、Tag、一組 Tag)。值是字時兩邊同一條基線;值以頭像 / Tag 開頭時,頭像 / Tag 置中在值的第一行,不把標籤往下拉,也不撐高那一行。
 
-**做法(住 `description-list.tsx` 列的 class)**:列用 `items-start` —— dt 與 dd 同字級同行高(上一段「兩者行高均為 1.5」),兩邊第一行從同一個頂開始,字的基線就落在同一條線;值裡的頭像 / 圖示由值自己的元件放進一行高的盒子(`../../patterns/element-anatomy/item-anatomy.spec.md`「Prefix 垂直對齊」:「所有 row primitives 的 outer flex 用 **`items-start`**」,prefix 包在 `h-[1lh]` 容器),置中在第一行。與 Field 水平佈局同一個答案(`../Field/field.spec.md`「horizontal」:「Label 與 control **垂直對齊於第一行中線**」)。
+**依據**(三個既有正本;本段只把錨高換成文字行):
+
+- `../Field/field.spec.md`「Control area:Inline vs Block」:「**核心原則:無論哪一種,「control 第一行內容的中線」都錨在 `field-height/2`**」—— Field 有欄位框,錨線是欄位高的一半;DescriptionList 沒有欄位框,錨線就是文字行本身(1lh 的一半)。
+- `../../patterns/element-anatomy/item-anatomy.spec.md`「名字後面與行尾限 24px 高;列尾可以比 24 高」:「它們是一行高的盒子(24 的鈕溢出、不撐高那一行)」;實作是 `item-anatomy.tsx` 的 `LINE_SLOT_BOX`(`h-[1lh]` + `items-center`)。
+- PersonDisplay 的頭像:`../PeoplePicker/person-display.tsx` 把頭像包在 `ItemPrefix`(item-anatomy 的一行高盒子,同檔「Prefix 垂直對齊」:「所有 row primitives 的 outer flex 用 **`items-start`**」),頭像置中在第一行、上下外凸。
+- Field 的第一排錨點規則:`../Field/field.spec.md`「**B. Block control**」「多行群組無整體中線,錨點 = 第一個 item 第一行中線在 `field-height/2`」;Tag 那一條在 `../Field/field-wrapper.tsx` `fieldTagInsetY`:「第一行 tag 的 y 因此恆等於單行時的 y,切換 wrap 不位移」—— 單排、換行是同一條規則,不分兩種寫法(DataTable 格內的 Tag 列 `nakedCellTagAreaInsetView` 也是這條,錨高是格子的第一行)。
+
+**做法(住 `description-list.tsx`)**:
+
+1. 列用 `items-start`:dt 與 dd 同字級同行高(上一段「兩者行高均為 1.5」),兩邊第一行從同一個頂開始,值是字就同一條基線。
+2. 值以頭像開頭:值自己的元件已經把頭像包成一行高的盒子(上面第三條),不另外處理。
+3. 值是 Tag(一個,或一組):照上面第四條的第一排錨點規則,錨高換成文字一行(本元件沒有欄位框,不減框)—— Tag 靠行頂、上下各收 (1lh − Tag 高)/2:第一排中線落在那一行的中線上、其後往下長;只有一排時結果就是置中、列高等於純文字列,換行時群組上緣外凸、下緣同樣收回。Tag 比一行高,結果為負,所以收的是外距,寫法 = `../../styles/base.css` 的 `@utility line-bleed-*`(式子只住那裡)。字的值套同一條式子得 0(錨高 = 一行字高),就是第 1 點。
+   - 一個 Tag = dd 底下直接放的 Tag(行內盒,靠行頂 = Field 的 `items-start`);一組 = dd 底下直接裝 Tag 的容器(consumer 寫的 `flex flex-wrap gap-1`;DS 沒有 TagGroup 元件),收在容器上,排與排之間照 `../Tag/tag.spec.md`「圓角與間距」:「Tag 與 Tag 之間：`gap-1`（4px）」,換行後仍是 4px。不收在每個 Tag 身上 —— 那樣換行後上下排只剩 1px,違反 Tag 的 4px。
+   - Tag 高取 md:值是 text-body,`../Tag/tag.spec.md`「Tag md pair Field md(text-body 14px)」。Tag 元件本身與 consumer API 不變;只認 Tag 自己的標記 `data-tag-root`;只在 horizontal 的值裡生效,vertical、DataTable、item 列裡的 Tag 不受影響。
 
 **不用 `items-baseline` 的理由**:flex 容器沒有子項參與基線對齊時,取第一個子項的基線;第一個子項裡沒有字(頭像、圖示),基線就以它的盒底合成。`PersonDisplay`(頭像 + 名字)當值時,列的基線變成頭像底,標籤被拉到比人名低 6.5px(2026-12-16 實測,下游回報「約 6px」)。
 
-**世界級對照**(三家都讓標籤與值從列頂開始,沒有一家用基線對齊整列):
+**對照(參考,不是依據)**:三家都讓標籤與值從列頂開始,沒有一家用基線對齊整列;第三家的 Tag 自己用上下負 margin(`margin-top: -2px`、`margin-bottom: -3px`)不撐高容器([來源](https://github.com/alphagov/govuk-frontend/blob/06ed254b9fb22a71b5e11343f4c15251040c74ce/packages/govuk-frontend/src/govuk/components/tag/_mixin.scss#L55-L62)),與上面第 3 點同一個收法(本 DS 收在群組、不收在 Tag)。
 
 | 系統 | 標籤與值怎麼排 | 一手來源 |
 |---|---|---|
@@ -107,20 +120,17 @@ benchmark:
 | 值的開頭 | 例 | 值一行 | 值兩行以上 |
 |---|---|---|---|
 | 字 | 日期、檔名、描述 | 同一條基線(0px) | 標籤對第一行,第二行往下長 |
-| 以頭像 / 圖示開頭、頭像包在一行高盒子裡(item-anatomy `ItemPrefix`) | `PersonDisplay`(頭像 + 名字)、`MultiPersonDisplay`(頭像疊) | 頭像置中在第一行,名字與標籤同一條基線(0px) | 同左,頭像留在第一行 |
-| 行內盒,不高於一行(≤ 21px) | `Tag size="sm"`(20px) | 同一條基線(0px) | 同左 |
-| 行內盒,高於一行(> 21px) | `Tag` md / lg(24px;有沒有圖示 / 頭像都一樣) | **已知邊界**:這一行被撐高,盒子靠列頂,盒裡的字 / 頭像中線比標籤低 1.5px | 同左 |
+| 頭像(包在一行高盒子裡,item-anatomy `ItemPrefix`) | `PersonDisplay`(頭像 + 名字)、`MultiPersonDisplay`(頭像疊) | 頭像置中在第一行,名字與標籤同一條基線(0px) | 同左,頭像留在第一行 |
+| Tag md / lg(一個或一組) | 狀態、優先級、標籤 | 第一排中線對標籤那一行(0px),列高 = 純文字列 | 一組換行:排距 4px,只有第一排對標籤;群組下緣收回,不壓到下一列 |
 
-**已知邊界(最後一列)的來由**:這不是本元件列的排法,是 Tag md / lg(24px)比文字行(21px)高,放進 dd 的文字行時把那一行撐高(同一個 Tag 放在 vertical 的值、或一段文字中間,那一行也被撐成 24)。一手來源寫的是:
+**邊界**:
 
-- GOV.UK Summary list 每一格 `vertical-align: top`,註解只說是為了讓 Tag 這類多行行內盒「don't cause the text baseline to shift」、同列其他格不錯位;沒有寫 Tag 自己的字要怎麼對([來源](https://github.com/alphagov/govuk-frontend/blob/06ed254b9fb22a71b5e11343f4c15251040c74ce/packages/govuk-frontend/src/govuk/components/summary-list/_mixin.scss#L64-L67))。
-- GOV.UK Tag 自己用上下負 margin(`margin-top: -2px`、`margin-bottom: -3px`),註解寫明是為了讓 Tag「doesn’t increase the size of its container」,否則含 Tag 的表格列會比純文字的列高([來源](https://github.com/alphagov/govuk-frontend/blob/06ed254b9fb22a71b5e11343f4c15251040c74ce/packages/govuk-frontend/src/govuk/components/tag/_mixin.scss#L55-L62))。
-- 本 DS item-anatomy「名字後面與行尾限 24px 高;列尾可以比 24 高」:「它們是一行高的盒子(24 的鈕溢出、不撐高那一行)」—— 這條管的是 item family 的列(`../../patterns/element-anatomy/item-anatomy.spec.md`),沒有管一般文字行。
+- 收的量照 Tag md 算;值裡放 Tag sm(20px,字級 caption)中線會比標籤那一行高:一組裡 2px、單一個 4.7px(單一個的 1lh 取 Tag 自己的 caption 行高;2026-12-16 實測)。值的 Tag 照 tag.spec 用 md。
+- 一組 Tag 要是 dd 底下直接裝 Tag 的容器才算群組;多包一層、或 Tag 夾在一段文字裡,那一行照一般文字行被 Tag 撐高(第一排比標籤低 1.5px)。
+- 幾個 Tag 直接並排在 dd 裡(沒有 `gap-1` 容器)而換行:每個 Tag 各自收,上下排之間沒有 4px —— 照 tag.spec 用 `gap-1` 容器。
+- `MultiPersonDisplay` 的頭像疊放進文字行時,行盒以頭像盒底當基線、比純文字列高;頭像中線仍對標籤那一行(0px),本元件不改它的列高。
 
-AI 推導,待 BL-NEW-2 決定:把「一行高、不撐高那一行」外推到一般文字行裡的 Tag 是新主張(M8 跨類別外推);照做要改 Tag 本身,會動到 vertical 既有畫面(值是 Tag 的那一行 24 → 21),本元件不在列上替它補。
-
-**量測**:瀏覽器閘 `scripts/gates/browser/description-item-first-line-invariant.mjs` 量展示頁「工單詳情」每一格(純文字 / 人員 / 帶圖示 Tag / 多人頭像 / 兩行描述),divided 開與關各一次:上表前三列的格子,標籤與值第一行的字基線差 ≤ 0.5px,值以頭像開頭時頭像中線與標籤第一行中線差也 ≤ 0.5px;最後一列(已知邊界)逐格印出實測,比已知的偏差再多出量測容差才紅(偏差變大 = 有東西改壞)。
-
+**量測**:瀏覽器閘 `scripts/gates/browser/description-item-first-line-invariant.mjs` 量展示頁「工單詳情」每一格(純文字 / 兩行描述 / 人員 / 多人頭像 / 帶圖示 Tag / 不帶圖示 Tag / 同一排兩個 Tag / 換成多排的一組 Tag),divided 開與關各一次:標籤與值第一行的字基線差 ≤ 0.5px,值以頭像開頭時頭像中線與標籤第一行中線差也 ≤ 0.5px;只有一排 Tag 的列,列高與純文字列差 ≤ 0.5px;換行的一組 Tag 排距與 4px 差 ≤ 0.5px,最後一排下緣不超過自己這一列的下緣。
 ## 間距
 
 ### Vertical orientation

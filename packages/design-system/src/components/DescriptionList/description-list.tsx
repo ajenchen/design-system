@@ -25,10 +25,12 @@ import { EMPTY_DISPLAY } from '@/design-system/components/Field/field-wrapper' /
  * 不一時需要對齊格線才易讀 → 開 divided；短列表（< 4 rows）不需要。
  *
  * ── 標籤與值的對齊(horizontal;2026-12-16)──
+ * 錨線 = 文字一行(1lh):標籤與值第一行內容的中線都在第一行的中線上(Field「Control area」核心原則,錨高換成文字行)。
  * 列是 `items-start`:dt / dd 同字級同行高(text-body 1.5),兩邊的第一行從同一個頂開始 → 值是字就同一條基線;
- * 值以頭像 / 圖示 / 狀態點開頭,由值自己把它包成一行高的盒子(item-anatomy ItemPrefix `h-[1lh]`)置中在第一行。
+ * 值以頭像開頭,由值自己把它包成一行高的盒子(item-anatomy ItemPrefix `h-[1lh]`)置中在第一行;
+ * 值是 Tag(一個或一組):同 Field 第一排錨點規則,錨高換成文字一行 —— 靠行頂、上下各收 (1lh − Tag 高)/2(VALUE_TAG_LINE)。
  * 不用 `items-baseline`:flex 容器沒有子項參與基線對齊時取第一個子項的基線,第一個子項沒有字就以盒底當基線
- * (PersonDisplay 的值 → 標籤被拉到頭像底、比人名低 6.5px)。規則、M5 疊加與已知邊界住 description-list.spec.md「標籤與值的對齊」。
+ * (PersonDisplay 的值 → 標籤被拉到頭像底、比人名低 6.5px)。規則、M5 疊加與邊界住 description-list.spec.md「標籤與值的對齊」。
  *
  * ── 空值(2026-11-26)──
  * 值空時元件自動顯示半形「-」(EMPTY_DISPLAY,與 Field 家族同一個符號;不跟可編輯表格格子的空白分流);consumer 不用自己傳。
@@ -105,6 +107,13 @@ export interface DescriptionItemProps extends React.HTMLAttributes<HTMLDivElemen
 const isEmptyValue = (value: React.ReactNode): boolean =>
   value == null || value === false || (typeof value === 'string' && value.trim() === '')
 
+// 值裡的 Tag(一個或一組)照 Field 的第一排錨點規則(description-list.spec.md「標籤與值的對齊」做法第 3 點;field-wrapper.tsx fieldTagInsetY),
+// 錨高換成文字一行:Tag 靠行頂、上下各收 (1lh − Tag 高)/2 —— 第一排中線落在那一行的中線上,其後往下長。結果為負,所以是外距
+// (styles/base.css `line-bleed`)。一個 Tag 是 dd 底下直接放的 Tag(行內盒,靠行頂 = Field 的 items-start);一組是直接裝 Tag 的容器
+// (consumer 的 `flex flex-wrap gap-1`),排距照 tag.spec gap-1 不變。Tag 高取 md:值是 text-body,tag.spec「Tag md pair Field md(text-body 14px)」。
+// 只認 DS 自己的標記 data-tag-root;只在 horizontal 的值裡生效(vertical、DataTable、item 列裡的 Tag 不受影響)。
+const VALUE_TAG_LINE = '[&>[data-tag-root]]:align-top [&>:is([data-tag-root],:has(>[data-tag-root]))]:line-bleed-[var(--tag-height-md)]'
+
 const DescriptionItem = React.forwardRef<HTMLDivElement, DescriptionItemProps>(
   ({ label, children: childrenProp, className, ...props }, ref) => {
     const { orientation, divided } = React.useContext(DescriptionContext)
@@ -125,7 +134,7 @@ const DescriptionItem = React.forwardRef<HTMLDivElement, DescriptionItemProps>(
           {...props}
         >
           <dt className="text-body text-fg-secondary shrink-0">{label}</dt>
-          <dd className="text-body text-foreground text-right break-all min-w-0">{children}</dd>
+          <dd className={cn('text-body text-foreground text-right break-all min-w-0', VALUE_TAG_LINE)}>{children}</dd>
         </div>
       )
     }

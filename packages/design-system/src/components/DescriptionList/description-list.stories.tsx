@@ -112,8 +112,9 @@ export const Horizontal: Story = {
   ),
 }
 
-/* ── 工單詳情(horizontal:值以頭像 / 圖示開頭,仍與標籤第一行對齊)──────── */
-// 值是人員(頭像 + 名字)、帶圖示的狀態 Tag、多人頭像、兩行的描述 —— 標籤都對值的第一行(description-list.spec.md「標籤與值的對齊」)。
+/* ── 工單詳情(horizontal:值以頭像 / 圖示 / Tag 開頭,仍與標籤第一行對齊)──────── */
+// 值是人員(頭像 + 名字)、帶圖示與不帶圖示的 Tag、同一排兩個 Tag、換成多排的一組 Tag(Tag 之間 gap-1,tag.spec.md「圓角與間距」)、多人頭像、兩行的描述
+// —— 標籤都對值的第一行(description-list.spec.md「標籤與值的對齊」)。
 // `data-alignment-cell` 只給瀏覽器閘 scripts/gates/browser/description-item-first-line-invariant.mjs 找格子用,畫面上看不到;
 // divided 走 args,閘用 `&args=divided:!false` 量不分隔的那一面(M5 疊加)。
 export const TicketDetail: Story = {
@@ -125,6 +126,22 @@ export const TicketDetail: Story = {
       <DescriptionList orientation="horizontal" divided={args.divided}>
         <DescriptionItem label="狀態" data-alignment-cell="tag-icon">
           <Tag color="blue" icon={CircleFadingCheck}>處理中</Tag>
+        </DescriptionItem>
+        <DescriptionItem label="優先級" data-alignment-cell="tag-plain">
+          <Tag color="red">P1 緊急</Tag>
+        </DescriptionItem>
+        <DescriptionItem label="影響部門" data-alignment-cell="tag-row">
+          <div className="flex flex-wrap justify-end gap-1">
+            <Tag>財務部</Tag>
+            <Tag>業務部</Tag>
+          </div>
+        </DescriptionItem>
+        <DescriptionItem label="標籤" data-alignment-cell="tag-wrap">
+          <div className="flex flex-wrap justify-end gap-1">
+            {['匯出', '報表', '500 錯誤', '效能', '客戶回報', '月底結帳', '大量資料', '後端', '金流對帳', '排程任務'].map((label) => (
+              <Tag key={label}>{label}</Tag>
+            ))}
+          </div>
         </DescriptionItem>
         <DescriptionItem label="負責人" data-alignment-cell="person">
           <PersonDisplay value={samplePersonData(SAMPLE_PEOPLE.alice)} />

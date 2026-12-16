@@ -512,8 +512,10 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
               {...{ [LINK_INPUT_EDIT_ENTRY_ATTR]: '' }}
               hoverReveal={viewEditAction.revealGroup != null}
               hoverGroup={viewEditAction.revealGroup}
-              // `relative`:Pencil 畫在連結延伸區上面(照樹的順序),點得到 = 滑鼠唯一的編輯入口
-              className="relative [&>[data-unbounded]]:my-[calc((1lh-var(--field-height-xs))/2)]"
+              // `relative`:Pencil 畫在連結延伸區上面(照樹的順序),點得到 = 滑鼠唯一的編輯入口。
+              // Pencil(24)不另收上下外距:ItemSuffix 是一行高的格子(item-anatomy ROW_END_FOLLOW_PREFIX `h-[1lh]` + `items-center`),
+              // 高的鈕在格子裡置中、上下等量溢出、不撐高那一行(2026-12-16 拿掉原本多餘的負外距,前後量測位置相同)
+              className="relative"
             >
               <Button
                 variant="text"
