@@ -1745,8 +1745,13 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
           new RegExp(`npm audit semver finding has advisories that are not verified:awaiting-user-decision:${entry.url.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}`), '正式常數 user 原話空著必擋在待 user 決定(AI 不得代填)')
       } else {
         assert.ok(entry.quoteSource, `${entry.url} accepted-risk 有原話就要有出處`)
-        assert.ok(evaluate(dec16, { semverAdvisoryDispositions: SEMVER_ADVISORY_DISPOSITIONS, now: new Date(`${entry.expiresOn}T23:00:00Z`) }).remediatedFindings.includes('semver'), '正式常數到期日當天必須放行')
-        assert.throws(() => evaluate(dec16, { semverAdvisoryDispositions: SEMVER_ADVISORY_DISPOSITIONS, now: new Date(new Date(`${entry.expiresOn}T00:00:00Z`).getTime() + 86_400_000 + 1_000) }), /accepted-risk-expired:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6/, '正式常數過期隔天必擋')
+        // 真實列(user 2026-12-16 已填原話):時間由到期日推(不看今天幾號);tar 列給一個晚 30 天的暫填到期,只讓 semver 這一列決定結果
+        const dayOf = (offsetDays) => new Date(new Date(`${entry.expiresOn}T00:00:00Z`).getTime() + offsetDays * 86_400_000)
+        const tarLater = decidedDispositions({ expiresOn: dayOf(30).toISOString().slice(0, 10) })
+        const real = (now) => evaluate(dec16, { semverAdvisoryDispositions: SEMVER_ADVISORY_DISPOSITIONS, tarAdvisoryDispositions: tarLater, now })
+        assert.ok(real(dayOf(-7)).remediatedFindings.includes('semver'), '正式常數(已填原話)到期前必須放行')
+        assert.ok(real(new Date(dayOf(0).getTime() + 23 * 3_600_000)).remediatedFindings.includes('semver'), '正式常數到期日當天必須放行')
+        assert.throws(() => real(new Date(dayOf(1).getTime() + 1_000)), /accepted-risk-expired:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6/, '正式常數過期隔天必擋')
       }
     }
     // accepted-risk 兩面:原話空白擋、暫填原話放行、到期(昨天)擋、到期日當天放行

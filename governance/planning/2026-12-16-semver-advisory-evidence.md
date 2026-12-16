@@ -67,7 +67,7 @@
 - 曝險:只吃 CPU(DoS),不寫檔、不執行程式、不改安裝結果;平方成長,約 40,000 字一次解析 5 s,要讓 setup 的單一步驟超過 15 分鐘逾時要數十萬字;逾時 = fail closed。攻擊者要先站上供應鏈位置(發一版會進我們鎖檔的套件,或控制 registry / 鏡像),而鎖檔差異裡會出現一行數十 KB 的範圍字串。
 - 修正:治理版 npm 換成內建 semver ≥ 7.8.6 的版本(npm 11.21.3 / 12.2.3 內建 7.8.6,協調者 unpkg 讀回)。下游最早在 167 → 168 才換得到 npm(升級交易只對齊 overrides 與修補層釘版,不對齊 `devDependencies.npm`),所以 167 出貨的閘仍要接受 11.19.0 內建的 7.8.5。
 - 到期日建議 2027-01-06:換 npm 排 0.1.0-beta.168;近幾版一般發版間隔 2–6 天(158 12-02、160 12-06、161 12-07、162 12-13、163 12-14、164 / 166 12-15),168 估 12-23 前發布,下游的 168 升級 PR 再留約兩週。刻意不與 tar 那幾列(2027-01-13)同一天:目標缺口 G-15「例外名單的到期日是同一天,到時會一起卡住發版」。
-- user 原話:**空著**(AI 不得代填),閘照設計擋在 `awaiting-user-decision`,等協調者轉問後回填 `userQuote` / `quoteSource`。
+- user 原話:2026-12-16「同意」(DS 0.1.0-beta.167 session ad1ba21e,回覆協調者提案;提案全文逐字在 `SEMVER_ADVISORY_DISPOSITIONS` 那一列的 `quoteSource`)。回填前那一列的原話空著,閘照設計擋在 `awaiting-user-decision`(AI 不得代填)。
 - 撤回條件:下游與 DS 都換成內建 semver ≥ 7.8.6 的 npm 後,報告不再有 semver 那筆,移除這一列;若上游把嚴重度調成 high、改範圍、或出現新的一則,閘照擋,重新逐則實跑。
 
 ## 共用安裝驗證對照組 (a) 不納入 semver
@@ -80,6 +80,7 @@
 |---|---|
 | npm 那筆不加 semver 根 | 紅,訊息與 CI 那一句逐字相同 |
 | 拿掉 semver 分支 | 紅:`unremediated high/moderate finding:semver(severity=moderate range=7.0.0 - 7.8.5 …)` |
-| semver 逐則判不擋 | 紅:「正式常數 user 原話空著必擋」那格 |
+| semver 逐則判不擋 | 紅:「正式常數 user 原話空著必擋」那格(回填原話前的那一輪) |
 | semver 節點放寬到含根樹 | 紅:「根樹 node_modules/semver 帶這則必擋」那格 |
 | 不檢查 user 原話 | 紅:「accepted-risk 原話空白必擋」那格 |
+| 不檢查到期(回填原話後) | 紅:「正式常數過期隔天必須擋下全部 14 則 accepted-risk」那格(tar 與 semver 共用同一支判定) |

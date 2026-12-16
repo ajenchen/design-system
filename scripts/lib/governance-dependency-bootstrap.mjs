@@ -581,13 +581,13 @@ function judgeAdvisoryDisposition(via, url, { today, dispositions }) {
 // 曝險(逐則實跑,governance/planning/2026-12-16-semver-advisory-evidence.md):打得到 —— 第三方套件作者寫在自己 package.json 的相依範圍 / engines,
 // 經鎖檔或 registry packument 不設長度上限地進 7.8.5 的範圍解析(npm ci / install / audit signatures / audit 都會解;pack / publish 不讀樹,打不到)。
 // 4 萬字的範圍解析一次約 5 秒(7.8.6 上 0.07 秒),平方成長、只吃 CPU,不寫檔、不執行程式;步驟逾時即 fail closed。
-// 所以是 accepted-risk:userQuote 只能由 user 給(協調者轉問),空著 = 照設計擋在 awaiting-user-decision。
+// 所以是 accepted-risk:userQuote 只能由 user 給(協調者轉問),空著 = 照設計擋在 awaiting-user-decision。user 2026-12-16 同意(原話與提案全文見該列)。
 // 建議到期 2027-01-06:換 npm 排 0.1.0-beta.168(近幾版間隔 2–6 天,估 12-23 前發布),下游的 168 升級 PR 再留約兩週;
 // 刻意不與 tar 那幾列同一天(2027-01-13),免得到期擠在同一天一起卡住發版(目標缺口 G-15)。
 const SEMVER_BUNDLED_NODE = 'node_modules/npm/node_modules/semver'
 export const SEMVER_ADVISORY_DISPOSITIONS = Object.freeze([
-  Object.freeze({ source: 1253088, url: 'https://github.com/advisories/GHSA-rfgr-cjwv-66j6', severity: 'moderate', disposition: 'accepted-risk', expiresOn: '2027-01-06', userQuote: '',
-    quoteSource: '',
+  Object.freeze({ source: 1253088, url: 'https://github.com/advisories/GHSA-rfgr-cjwv-66j6', severity: 'moderate', disposition: 'accepted-risk', expiresOn: '2027-01-06', userQuote: '同意',
+    quoteSource: '2026-12-16 DS 0.1.0-beta.167 session(ad1ba21e);回覆協調者提案「我建議：在安裝依賴的供應鏈檢查裡，限期接受 npm 11.19.0 內建那一份 semver 7.8.5 的 GHSA-rfgr-cjwv-66j6(範圍字串超長時吃 CPU 的阻斷服務，不寫檔、不執行程式),到 2027-01-06 為止。只放行這一份、這一則；我們自己的 semver 出現這則、嚴重度或範圍改變、或出現新的一則，都照擋。0.1.0-beta.168 把治理用的 npm 換成內建修正版之後，移除這一筆；到期前沒換好，檢查會自動擋。」(scope legal-account-organization-business-decision);實跑證據 governance/planning/2026-12-16-semver-advisory-evidence.md',
     mechanism: '範圍字串裡一長串 v / = 讓 COMPARATORTRIM 正則平方回溯(npm 11.19.0 內建 7.8.5;第三方 package.json 的相依範圍 / engines 經鎖檔或 packument 進解析,沒有長度上限)',
     evidence: 'governance/planning/2026-12-16-semver-advisory-evidence.md「逐則實跑」' }),
 ])
