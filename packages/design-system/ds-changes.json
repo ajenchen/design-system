@@ -1678,7 +1678,9 @@
       ]
     },
     "0.1.0-beta.168": {
-      "changes": [],
+      "changes": [
+        {"id":"0.1.0-beta.168/--table-row-height","surface":"token","target":"--table-row-height","change":"default","do":"值不變:表頭這一區仍是 var(--table-header-row)。宣告的位置改到表頭列群組自己(.dtHeaderRowGroup):表格改成照 AG Grid 37.0.0 的單一捲動盒後,表頭列群組住在捲動盒裡,不再是根元素([data-table-size])的直接子代;格子裡的表格仍各取自己根元素宣告的那一檔。要改表頭高照舊改 --table-header-row,不用改。","spec":"src/components/DataTable/data-table.spec.md「三、三區域架構」"}
+      ],
       "added": [],
       "updated": [],
       "noVisibleChange": [
