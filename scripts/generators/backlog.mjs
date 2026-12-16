@@ -349,8 +349,16 @@ export function legacyDuplicateAnchors(baseDoc, baseTextOf) {
   }
   return keys
 }
+// LANDED_UNIQUE_BASE 是完整的 commit 編號,那一版的內容不會變:同一個 repo 在同一個行程裡只讀一次(merge-point 一次合回 / --selftest 會呼叫幾十次,
+// 每次 git show 再逐檔找重複約 2 秒,0.1.0-beta.167 的 Verify static (b) 因此超時)。讀不到照丟錯、不留快取;回傳複本,呼叫端改了也不影響下一次。
+const legacyLandedAnchorsCache = new Map()
 /** LANDED_UNIQUE_BASE 那一版就已經不唯一的已落地錨點(正本與檔都讀那一版)。讀不到正本 → 丟錯(呼叫端照紅:量不到不是過渡)。 */
 export function readLegacyLandedAnchors(root = ROOT) {
+  const key = `${root}\u0000${LANDED_UNIQUE_BASE}`
+  if (!legacyLandedAnchorsCache.has(key)) legacyLandedAnchorsCache.set(key, computeLegacyLandedAnchors(root))
+  return new Set(legacyLandedAnchorsCache.get(key))
+}
+function computeLegacyLandedAnchors(root) {
   const show = (path) => runClosedGit(['show', `${LANDED_UNIQUE_BASE}:${path}`], { cwd: root, maxOutputBytes: 64 * 1024 * 1024, timeoutMs: 30_000 })
   const result = show(ITEMS_PATH)
   if (result.error || result.status !== 0) throw new Error(`讀不到 ${LANDED_UNIQUE_BASE.slice(0, 8)}(唯一規則生效前的 main)的 ${ITEMS_PATH}(${String(result.stderr || result.error?.message || result.status).trim().slice(0, 120)})—— 淺 clone 請補抓歷史;量不到哪些是舊錨點,不是全部過渡`)
@@ -1340,6 +1348,9 @@ function selftest(root = ROOT) {
     expect('弄壞:基準那一版沒有這個檔 → 不算舊債,照紅', quoteCoverageProblems({ items: [oldDated, other, dropped] }, files, legacyDuplicateAnchors(baseDocDup, () => null)).filter(error => error.includes('出現 2 次')), true)
     expect('對照:基準那一版讀得到(本 repo 的 git 物件)、而且收得到舊錨點', (() => { try { return readLegacyLandedAnchors(root).size > 0 ? [] : ['基準那一版沒有任何已落地錨點'] } catch (error) { return [error.message] } })(), false)
     expect('弄壞:讀不到基準那一版(不是 git repo 的資料夾)→ 丟錯,不當成全部過渡', (() => { const dir = mkdtempSync(join(tmpdir(), 'backlog-legacy-')); try { readLegacyLandedAnchors(dir); return [] } catch (error) { return [error.message] } })(), true)
+    // 同一行程只讀一次(0.1.0-beta.167):讀不到不留快取 —— 同一個資料夾第二次照丟錯;讀得到的回複本,呼叫端改了不影響下一次
+    expect('弄壞:讀不到的資料夾第二次照丟錯(失敗不進快取)', (() => { const dir = mkdtempSync(join(tmpdir(), 'backlog-legacy-')); const errs = []; for (let i = 0; i < 2; i += 1) { try { readLegacyLandedAnchors(dir) } catch (error) { errs.push(error.message) } } return errs.length === 2 ? errs : [] })(), true)
+    expect('對照:第二次讀(走快取)內容相同,改掉第一次拿到的那份不影響下一次', (() => { try { const first = readLegacyLandedAnchors(root); const size = first.size; first.clear(); const again = readLegacyLandedAnchors(root); return size > 0 && again.size === size ? [] : [`第一次 ${size} 把、清掉後再讀 ${again.size} 把`] } catch (error) { return [error.message] } })(), false)
     expect('弄壞:做完的項有一句「未落地」', covered(userItem({ quoteCoverage: rowsWith(2, row => ({ source: row.source, sentence: row.sentence, state: 'open', review: reviewed })) })), true)
     expect('弄壞:做完的項有一句「待合回」', covered(userItem({ quoteCoverage: rowsWith(2, row => ({ source: row.source, sentence: row.sentence, state: 'pending-merge', planned: ['scripts/x.mjs'], review: reviewed })) })), true)
     expect('對照:進行中的項有「未落地」與「待合回」', covered(userItem({ status: 'in-progress', doneRef: undefined, quoteCoverage: rowsWith(2, row => ({ source: row.source, sentence: row.sentence, state: 'pending-merge', planned: ['scripts/x.mjs'] })).map((row, i) => (i === 3 ? { source: row.source, sentence: row.sentence, state: 'open' } : row)) })), false)

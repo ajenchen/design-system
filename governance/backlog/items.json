@@ -2474,7 +2474,8 @@
         "2026-12-13 CI 讀回(沒參與實作的子代理逐日誌讀,報告 scratchpad/cireadback/report.md):PR 190 全套 run 49015900911:escape 對照組六格最高 1136 s(75.7% of 25 分)、TreeView 438/380 s(48.7%/42.2% of 15 分)、searchable fields 最高 856 s(57.1%)、footer gutter 347/426 s(38.6%/47.3%);layout (b) 998 s(66.5%)、Verify static 375 s(41.7%)、nested-dismiss (0/5) 1137 s(75.8%);91 個 job 無一 ≥ 80%。",
         "2026-12-13 PR 190 57f54eb09 全套 run 49024810131:Verify static(job 150794728714)913 秒撞 timeout-minutes 15 被取消(停在「Focused governance and release SSOT checks」,沒有任何測試紅);main 上同一個 job 11-30 398 秒 → 12-02 656 秒 → 12-07 587 秒(用到上限 44–73%),這一輪各步又慢約一倍(Focus and drag 448 秒 / main 175–344 秒;Registered test scripts 125 秒 / main 27–61 秒)。照 release-orchestrator.mjs「CI 時間餘裕」只拆不調高:0d0affa33 拆兩格 matrix(part b = Focus and drag invariants (static),part a = 其餘每一步、順序不變;上限 15 與 job id 不變),必過檢查只綁彙總三支(infra/governance/desired/github.json)不受影響;release-workflow.test.mjs BL-340 展開名單跟著改,ci-workflow-scope / test-ci-steps-for-changes / test-deep-audit-ci-attestation / governance:check 本機綠",
         "2026-12-13 零捕獲退場候選(defense-health/zero-catch)的逐支判定移到 BL-477;本項只管 CI 時間",
-        "2026-12-15 0.1.0-beta.166 包 prune(167 全盤稽核 C6 後併入;原草稿的加速新項撤掉,不另開項):/knowledge-prune D6 判 19 個 CI 貴又零捕獲 job 全 keep、只准加速(BL-526 source[3]);本項守的同一批 job 裡最大的三個閘步驟 —— escape-and-focus 對照組 91.4、overlay nested dismiss 70.0、layout body edges 41.4 機器分(main run 49452203349 的 jobs API,判定時讀數)—— 讀 job 日誌找固定睡眠與重複準備(meta-patterns M32 第四題「它在機器慢的時候還會綠嗎」);讀日誌在本機被自動模式分類器擋(Unauthorized Access),要由 CI 端讀。不在這條的:淺簽出與 Playwright 瀏覽器快取已由 ciaccel b6956ebb 做(快取與官方建議相反,改前改後讀數與去留由 ciaccel 收,167 稽核 S11);escape-focus 每格收尾空等由 ciaccel 查證(BL-519 同族);改前改後讀數一律取合回點 ledger 的 job 前後比較(cost 包),不手讀;拆格只在一輪沒頂到同時 job 上限時有效、重排 ci.yml job 順序無效(packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md「(a) 拆成更多並行格」那一條)。"
+        "2026-12-15 0.1.0-beta.166 包 prune(167 全盤稽核 C6 後併入;原草稿的加速新項撤掉,不另開項):/knowledge-prune D6 判 19 個 CI 貴又零捕獲 job 全 keep、只准加速(BL-526 source[3]);本項守的同一批 job 裡最大的三個閘步驟 —— escape-and-focus 對照組 91.4、overlay nested dismiss 70.0、layout body edges 41.4 機器分(main run 49452203349 的 jobs API,判定時讀數)—— 讀 job 日誌找固定睡眠與重複準備(meta-patterns M32 第四題「它在機器慢的時候還會綠嗎」);讀日誌在本機被自動模式分類器擋(Unauthorized Access),要由 CI 端讀。不在這條的:淺簽出與 Playwright 瀏覽器快取已由 ciaccel b6956ebb 做(快取與官方建議相反,改前改後讀數與去留由 ciaccel 收,167 稽核 S11);escape-focus 每格收尾空等由 ciaccel 查證(BL-519 同族);改前改後讀數一律取合回點 ledger 的 job 前後比較(cost 包),不手讀;拆格只在一輪沒頂到同時 job 上限時有效、重排 ci.yml job 順序無效(packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md「(a) 拆成更多並行格」那一條)。",
+        "2026-12-16 0.1.0-beta.167 合併前那一輪(run 49709640919)與前一輪(49703544070)的 Verify static (b) 都在 15 分上限被取消:焦點與拖曳那一步 13.9 分(main 最近三輪 4.9–7.0 分,49500806794 / 49452203349 / 49232040854)。本機逐支計時這一步 83 支合計 678 秒,merge-point --selftest 獨佔 351 秒:167 新加約 50 格端到端案例,每格對真正本整本驗一次約 5 秒(--cpu-prof:locateQuote 對同幾個大檔逐字重建去空白索引、readLegacyLandedAnchors 每次 git show 基準版再逐檔找重複)。修:locateQuote 同一份全文只建一次索引(鍵 = 全文本身)、readLegacyLandedAnchors 同一行程同一 repo 只讀一次(基準是完整 commit 編號、內容不變;讀不到不進快取、回複本);本機 merge-point --selftest 351 → 39 秒、backlog --selftest 20 → 7 秒。同一處順帶修 locateQuote 行號在表情符號等兩格字元之後偏掉(舊做法回錯行或 undefined),anchored-ref 自測加兩面對照(換回舊做法必紅);backlog 自測加兩格(讀不到第二次照丟錯、拿掉回複本必紅)。"
       ]
     },
     {
@@ -23309,6 +23310,33 @@
         }
       ],
       "verifiedAt": "d944c7adb"
+    },
+    {
+      "id": "BL-585",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "title": "release:auto 在 PR 階段遇到沒有裁決的 CI 紅(安裝失敗 / 取消 / 逾時 / 儀器失效)只印「has failed checks」就停,不用重跑憑證重跑、也不提它:協調者因此拿主 token 重跑被 403,又請 user 去 GitHub 改 token 權限,其實 user 2026-12-04 建好的 ds-actions-rerun 早就在",
+      "rootCause": "release-auto-pr-stage-has-no-rerun-path",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.168。協調者理由:要改發版程式並跑一輪 CI,167 已在合併前那一輪,現在推會讓全套重跑;這次 user 因此白跑一趟 GitHub 設定頁(價值閘 ① user 看得到的錯)",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-rounds"
+      },
+      "source": [
+        {
+          "date": "2026-12-16",
+          "quote": "白痴的root cause?",
+          "ref": "session ad1ba21e 2026-12-16T03:34:25Z user 訊息(協調者拿主 token 重跑 PR CI 被 403、請 user 改 token 權限、user 列出既有 token 之後)",
+          "goal": false
+        }
+      ],
+      "suggestion": "(1) release:auto 在 PR 階段比照 planProtectedMainCiRerun:exact head 的 CI 紅、紅的 job 全是沒有裁決的(同一支 decideMainCiRerun)而且是第 1 次 → 用 ~/.config/qijenchen-governance/github-actions-rerun-token.txt 送 rerun-failed-jobs 並等;有裁決的紅照停;補兩面測試(沒裁決 → 重跑、有裁決 → 停)。(2) governance/memory/reference_auto_mode_sandbox_boundaries.md「症狀 → 已建成的解」表補一列:重跑 403 → 用重跑憑證。(3) 協調者不再自己按重跑。",
+      "evidence": [
+        "2026-12-16 PR #199 run 49703544070 紅 2(http-closed 隔離自檢儀器失效、Verify static (b) 逾時):協調者用 ~/.config/qijenchen-governance/github-token 打 rerun-failed-jobs 回 403「Resource not accessible by personal access token」,沒先查 canonical credential reference(meta-patterns M36(b′) 第 1 問),就請 user 去 GitHub 改 token;user 列出既有 token 名稱後才查到 ds-actions-rerun(release-orchestrator.mjs ACTIONS_RERUN_TOKEN_PATH)早就在,唯讀測試 HTTP 200。重跑憑證只接在 planProtectedMainCiRerun(合併後 main);PR 階段 release-orchestrator.mjs 的 invariant「has failed checks; remediate the same PR and rerun release:auto」不重跑也不提憑證。"
+      ],
+      "verifiedAt": "d944c7adb"
     }
   ],
   "nonTaskPrompts": [
@@ -23679,6 +23707,34 @@
       "at": "2026-12-16T01:09:17.583Z",
       "quote": "省多少token",
       "reason": "提問(省多少 token),當場查證回答(沒有量測、推估幾乎沒省);未另開工作",
+      "goal": false
+    },
+    {
+      "session": "ad1ba21e",
+      "at": "2026-12-16T03:31:08.274Z",
+      "quote": "有什麼要我做的？",
+      "reason": "提問(有沒有要 user 做的事),當場回答沒有;未另開工作",
+      "goal": false
+    },
+    {
+      "session": "ad1ba21e",
+      "at": "2026-12-16T03:31:31.102Z",
+      "quote": "手把手給我連結教我",
+      "reason": "請協調者給改 token 權限的步驟,當場給;之後查明不需要改,未另開工作(缺口記在 BL-NEW-1)",
+      "goal": false
+    },
+    {
+      "session": "ad1ba21e",
+      "at": "2026-12-16T03:33:31.634Z",
+      "quote": "ds-actions-rerun, claude-agent, claude-code-push, ds-mirror-bot, token studio",
+      "reason": "回報既有 token 名稱,據此查明 ds-actions-rerun 早就在、不需改設定;未另開工作(缺口記在 BL-NEW-1)",
+      "goal": false
+    },
+    {
+      "session": "ad1ba21e",
+      "at": "2026-12-16T03:56:39.981Z",
+      "quote": "另外好奇這版改動對於自律的封閉網路消費者會有多少效率提升？",
+      "reason": "提問(這一版對封閉網路使用端的效率影響),當場以 CI 讀回數字回答;未另開工作",
       "goal": false
     }
   ]

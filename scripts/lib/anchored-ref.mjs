@@ -31,17 +31,45 @@ export function parseAnchoredRef(str) {
 export const formatAnchoredRef = ({ path, hint, quote }) =>
   `${path}${hint ? `:${hint[0]}${hint[1] !== hint[0] ? `–${hint[1]}` : ''}` : ''}${quote == null ? '' : ` 「${quote}」`}`
 
-/** 句子在全文的位置:去空白後逐字比;回 { count, lines:[每一處起始行] }(count 以去空白後的全文算,同 gate-reachability) */
+// 同一份全文的去空白索引只建一次(0.1.0-beta.167:merge-point --selftest 約 50 格各對真正本整本驗一次,每次對同幾個大檔逐字重建,
+// CI 的 Verify static (b) 因此超過 15 分上限)。鍵 = 全文本身:內容不同就是不同鍵,不會拿到別份的索引;最多留 LOCATE_INDEX_MAX 份,先進先出。
+// starts[i] = 第 i+1 行在去空白全文裡的起點,和 String#indexOf 同一種位置(UTF-16)。以前逐 code point 建表、拿 UTF-16 位置去查,
+// 一行裡有表情符號這類兩格字元之後,回的行號會偏到 undefined。
+// @value-role: output-cap — 快取最多留幾份全文的記憶體上限;超過只是丟掉最舊那份、下次重建索引,不影響任何判定結果
+const LOCATE_INDEX_MAX = 64
+const locateIndexCache = new Map()
+function locateIndex(text) {
+  const key = String(text)
+  const hit = locateIndexCache.get(key)
+  if (hit) return hit
+  const squashed = key.split('\n').map((line) => line.replace(/\s+/g, ''))
+  const starts = new Array(squashed.length)
+  let offset = 0
+  squashed.forEach((line, i) => { starts[i] = offset; offset += line.length })
+  const index = { all: squashed.join(''), starts }
+  if (locateIndexCache.size >= LOCATE_INDEX_MAX) locateIndexCache.delete(locateIndexCache.keys().next().value)
+  locateIndexCache.set(key, index)
+  return index
+}
+/** 去空白全文的位置 at 落在第幾行(1 起算):最後一個 starts[i] <= at 的 i(空行與下一行同起點,取後面那一行 = 字真正所在的行) */
+function lineAt(starts, at) {
+  let lo = 0
+  let hi = starts.length - 1
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1
+    if (starts[mid] <= at) lo = mid
+    else hi = mid - 1
+  }
+  return lo + 1
+}
+
+/** 句子在全文的位置:去空白後逐字比;回 { count, lines:[每一處起始行] }(count 以去空白後的全文算,同 gate-reachability;跨行的句子也算) */
 export function locateQuote(text, quote) {
   const q = squashSpace(quote)
   if (!q) return { count: 0, lines: [] }
-  const L = String(text).split('\n')
-  // 逐行累積去空白字串,找每一處匹配的起始行(跨行的句子也算)
-  const flat = []
-  L.forEach((line, i) => { for (const ch of line.replace(/\s+/g, '')) flat.push(i + 1); })
-  const all = L.map((l) => l.replace(/\s+/g, '')).join('')
+  const { all, starts } = locateIndex(text)
   const lines = []
-  for (let at = all.indexOf(q); at >= 0; at = all.indexOf(q, at + 1)) lines.push(flat[at])
+  for (let at = all.indexOf(q); at >= 0; at = all.indexOf(q, at + 1)) lines.push(lineAt(starts, at))
   return { count: lines.length, lines }
 }
 
@@ -147,6 +175,14 @@ export function runSelftest() {
   expect(chk.text === json && chk.fixed === 0 && chk.problems.length === 2, 'check:唯讀;2 件事(landed 位移提示、ref 沒有錨點)')
   const fx = processRefsInJsonText(json, textOf, { fix: true })
   expect(fx.fixed === 1 + 0 && fx.text.includes('"at": "a/x.md:3"') && JSON.parse(fx.text), 'fix:landed 的 at 改成 3,JSON 仍可解析、排版不動')
+  // 索引快取與行號(0.1.0-beta.167):兩格字元之後行號照對(舊做法這兩格回 3 與 undefined);同一份全文再查(走快取)結果相同;內容不同的全文不共用索引
+  const astral = '😀甲\n乙\n丙'
+  const located = JSON.stringify(locateQuote(astral, '乙'))
+  expect(located === JSON.stringify({ count: 1, lines: [2] }) && locateQuote('😀甲\n乙', '乙').lines[0] === 2, `表情符號那一行之後、句子在行尾 → 第 2 行(實得 ${located})`)
+  expect(JSON.stringify(locateQuote(astral, '乙')) === located, '同一份全文第二次查(走快取)結果相同')
+  expect(locateQuote('另一份\n\n\n乙\n', '乙').lines[0] === 4 && locateQuote(astral, '丙').lines[0] === 3, '內容不同的全文各用各的索引')
+  expect(JSON.stringify(locateQuote('甲\n乙丙\n丙丁', '丙')) === JSON.stringify({ count: 2, lines: [2, 3] }), '多處各回自己的起始行')
+  expect(locateQuote('甲\n\n\n乙丙', '乙丙').lines[0] === 4 && locateQuote('甲乙\n丙', '乙丙').lines[0] === 1, '連續空行之後取字真正所在的行;跨行的句子回起始行')
   return { fails }
 }
 
