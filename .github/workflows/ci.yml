@@ -1265,11 +1265,12 @@ jobs:
         run: |
           # **釘選欄與中央區錯位幀數**(2026-12-13,BL-011 第 2 步 (a);閘的量法與 M32 四問寫在腳本檔頭):
           # 收合成器送出的每一幀,數「左釘選欄的列與中央區同一列上下錯開」的幀。弄壞會紅 = 每份建置第一趟的正 / 負對照組(對照不成立 = 儀器失效紅)。
-          # **目前只量不判**(--assert-zero= 空):三容器 + JS 同步 scrollTop 的結構下 main 與分支本來就會錯位(2026-12-13 main 0aceb220
-          # 合成捲動手勢 65 幀裡 60 幀錯位),單一捲動盒落地的那一包把這裡改成 --assert-zero=branch。
-          # 成本:2 份建置 × 2 種手勢 × 1 趟(本機每趟約 20–40 秒);--tick-ms=64 與上一步同理(CI 截圖串流慢,取樣窗要夠長)。
+          # **對分支斷言 0**(--assert-zero=branch;2026-12-13 BL-011 第 2 步落地單一直向捲動盒之後):三種手勢(停中央 / 停釘選欄 / 合成手勢)
+          # 錯位幀都必須 0。main 只量不判(三容器 + JS 同步 scrollTop 的結構下本來就會錯位,2026-12-13 本機同參數兩趟實測 main 90891756 停中央 21/58、48/119,停釘選欄 0/26、0/38,合成手勢 36/39、61/65;本分支六格全 0),
+          # 留著當對照:同一輪 main 量得到錯位 = 這支儀器看得到錯位。
+          # 成本:2 份建置 × 3 種手勢 × 1 趟(本機每趟約 20–40 秒);--tick-ms=64 與上一步同理(CI 截圖串流慢,取樣窗要夠長)。
           node scripts/gates/browser/data-table-pinned-alignment.mjs --builds=branch=storybook-static,main=tmp/ref-storybook \
-            --modes=wheel-center,gesture --runs=1 --tick-ms=64 --assert-zero= \
+            --modes=wheel-center,wheel-pinned,gesture --runs=1 --tick-ms=64 --assert-zero=branch \
             --json=tmp/datatable-fast-scroll/pinned-alignment.json
 
       - name: Preserve DataTable pinned fast-scroll evidence
@@ -1476,9 +1477,9 @@ jobs:
           # 預掛緩衝要隨機器能力自適應(2026-09-12)。TanStack 的 rangeExtractor 沒有「保留舊列」機制,
           # 緩衝固定 5 列 = 200px 而一次滾輪 1000px,結構上差 5 倍;AG Grid 預設每側 10 列,文件逐字說
           # 那是為了「on some slower machines and browsers, a blank space can be seen as the user scrolls」。
-          # 我們比它多實測的每列成本,所以快機器加到 10(1× 空白 30 幀/67ms → 0–2 幀/0–17ms)、
-          # 慢機器縮回下限讓列殼接手(固定 10 在 4× 反而把最長空白從 451ms 惡化到 566ms)。
-          # 對照組把兩次取樣都跑同一個 CPU 檔位,自適應無從表現 → A3 必須紅。
+          # 2026-12-14 起(BL-011,結構照 AG Grid 37.0.0)緩衝固定 max(consumer overscan, 10):舊的「按每列成本自適應」公式
+          # 在新結構上兩面量測反而較差,退場(檔名保留;spec「預掛緩衝」現況)。這支驗 A1 / A2 / A3 / A5(= max(consumer, 10))。
+          # 對照組把緩衝竄改成 0 / 99 → A1 / A2 / A3 / A5 必須紅。
           node scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs --selftest
           node scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs
           # Content readiness and still-visible fading handles need separate gates from frame cadence.

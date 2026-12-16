@@ -2377,8 +2377,8 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/performance-audit/SKILL.md#改善的界線",
-   "sha": "d96a90f02046",
-   "reason": "user 原話與 AI 推導的落地做法;「不改壞」由改到的檔在 CI 對應的檢查加修前後量測證明(段內已寫),這段本身沒有閘讀"
+   "sha": "4e1e3b93c03b",
+   "reason": "user 原話與 AI 推導的落地做法;「不改壞」由改到的檔在 CI 對應的檢查加修前後量測證明(段內已寫),這段本身沒有閘讀;2026-12-16 重判:只把錨例的規格行號由 336 改成 338(表格 B 在上方加了兩行,那一列原封不動),仍只有文字"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#照搬 AG Grid 參數的前提",

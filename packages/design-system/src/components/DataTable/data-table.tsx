@@ -2101,6 +2101,10 @@ function treeDropFromCollisions(collisions: ReadonlyArray<{ id: string | number;
   return hit && position ? { id: String(hit.id), position } : null
 }
 
+/** 捲動區焦點框的框圖層(捲動區停點是 0 大小、自己畫不出框,框畫在這一層;位置與何時出現見 DataTableInner 裡掛它的那一處)。
+ *  抽成具名常數,停點的 `@focus-suppress C` 才能用宣告名指到承擔者(行號會隨上方改動偏掉)。 */
+const SCROLL_STOP_RING_CLASS = 'dtScrollStopRing pointer-events-none absolute bottom-0 z-[3] focus-ring-inset'
+
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 function DataTableInner<TData extends RowData>(
   {
@@ -6671,7 +6675,7 @@ function DataTableInner<TData extends RowData>(
                 tabIndex={0}
                 aria-label={tableLabels.scrollRegion}
                 data-datatable-scroll-stop=""
-                // @focus-suppress C — 停點是 0 大小的 sticky 元素,自己畫不出框;框畫在與捲動區同形同大的框圖層 dtScrollStopRing(syncScrollStopRing 在停點 :focus-visible 時才標 data-visible);承擔者:data-table.tsx:6730
+                // @focus-suppress C — 停點是 0 大小的 sticky 元素,自己畫不出框;框畫在與捲動區同形同大的框圖層 dtScrollStopRing(syncScrollStopRing 在停點 :focus-visible 時才標 data-visible);承擔者:data-table.tsx#SCROLL_STOP_RING_CLASS
                 className="sticky bottom-0 h-0 w-0 shrink-0 outline-none"
                 style={{ left: hasLeft ? leftWidth : 0, marginLeft: hasLeft ? leftWidth : 0 }}
                 onFocus={syncScrollStopRing}
@@ -6727,7 +6731,7 @@ function DataTableInner<TData extends RowData>(
         {/* 捲動區的焦點框:位置同 main 的中間捲動區(表頭下緣到底、含佔版面的橫向代理捲軸,左右讓過釘選區);
             只在捲動區停點 :focus-visible 時出現(syncScrollStopRing 標 data-visible;data-table.css `.dtScrollStopRing`)。不接指標、不進無障礙樹。 */}
         {centerTabStop && (
-          <div ref={scrollStopRingRef} aria-hidden className="dtScrollStopRing pointer-events-none absolute bottom-0 z-[3] focus-ring-inset" style={{ top: agHeaderH, left: hasLeft ? leftWidth : 0, right: hasRight ? rightWidth + vScrollbarSpacer : 0 }} />
+          <div ref={scrollStopRingRef} aria-hidden className={SCROLL_STOP_RING_CLASS} style={{ top: agHeaderH, left: hasLeft ? leftWidth : 0, right: hasRight ? rightWidth + vScrollbarSpacer : 0 }} />
         )}
         {/* 捲軸厚度探針:隱形、不佔版面、不接指標;吃跟代理同一組捲軸樣式(data-table.css),量這台機器的傳統捲軸厚度 */}
         <div ref={hScrollProbeRef} aria-hidden className="dtScrollbarProbe" />
@@ -6957,7 +6961,7 @@ function DataTableInner<TData extends RowData>(
   //     轉述:沒動就不該 reorder)。
   // **為什麼不讀 dnd-kit 的矩形**(@dnd-kit/core 6.3.1 `dist/core.esm.js`):預設量法 `getTransformAgnosticClientRect`
   // (:646-650;draggable 與 droppable 都用它,`defaultMeasuringConfiguration` :2478-2490)呼叫
-  // `getClientRect(element, { ignoreTransform: true })`,把元素自己的 transform 扣掉(:609-618)。虛擬捲動的列位置當時是
+  // `getClientRect(element, { ignoreTransform: true })`,把元素自己的 transform 扣掉(同檔 `getClientRect` 的 ignoreTransform 那一支)。虛擬捲動的列位置當時是
   // `transform: translateY(起點)`(2026-12-14 起改寫行內 `top`;本段留作「落點不讀 dnd-kit 矩形」的出處)→ dnd-kit 手上每一列的矩形都疊在內容最頂那一列的位置,只有高度是對的;
   // 這份矩形跟著捲動位移補正(`class Rect` :970-1004),捲在最頂時剛好落在畫面上第一列那一帶。舊寫法三處讀它,四種錯法:
   //   ① 指標 y 在 `active.rect.current.initial`(= 拖影的矩形,:2948、:3303-3306)的上下範圍內 = 原位 →
