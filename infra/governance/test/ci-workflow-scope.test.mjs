@@ -1034,7 +1034,10 @@ test('Visual Regression「Resolve reference ref」:git 讀不到簽出目錄 = �
 // 開發機裝了 ffmpeg / jq 也不會讓「apt 沒裝也找得到」矇混過去。
 // 兩面:修前原文在 403 來源上紅、rerun 的「判」不接(重現 49747795163);修後綠,update 與 install 都只讀 Ubuntu 的來源;拿掉 -o 就紅;
 // Ubuntu 套件庫連不到 → 印 INSTRUMENT-FAIL、rerun 的「判」接手;沒有 Ubuntu 簽章來源 → 紅、不印 INSTRUMENT-FAIL、apt 一次都沒叫。
-test('BL-587 apt 步驟只讀 Ubuntu 套件庫金鑰簽章的來源:假 403 來源上修前紅、修後綠;apt 失敗印 INSTRUMENT-FAIL、rerun 的「判」接得住', () => {
+// 同族:Playwright --with-deps / install-deps 自己叫 apt-get(playwright-core server/registry/dependencies.js:117-124 與 352-359:
+// 「apt-get update&& apt-get install -y --no-install-recommends …」,非 root 走 sudo -- sh -c、root 直接 sh -c),收不到 -o;
+// 每個帶 --with-deps 的 job 前面那一步把選出的來源寫進 apt.conf.d。假 Playwright 照那兩段叫 apt,假 apt-get / apt-config 也讀 apt.conf.d。
+test('BL-587 apt 步驟只讀 Ubuntu 套件庫金鑰簽章的來源(含 Playwright --with-deps 前那一步):假 403 來源上修前紅、修後綠;apt 失敗印 INSTRUMENT-FAIL、rerun 的「判」接得住', () => {
   const ciSource = readWorkflow('ci.yml')
   const runOf = (source, jobId, name) => loadYaml(source).jobs[jobId]?.steps?.find((step) => step.name === name)?.run
   const film = runOf(ciSource, 'verify-browser-film', "Provide ffmpeg, numpy and Pillow from Ubuntu's signed archive")
@@ -1043,9 +1046,39 @@ test('BL-587 apt 步驟只讀 Ubuntu 套件庫金鑰簽章的來源:假 403 來�
   assert.ok(film && container && visual, '三支 apt 步驟都要找得到(改名了?這條要跟著改)')
   assert.equal(visual, container, '兩支容器 job 的補直譯器那一步逐字相同(下面只實跑一份)')
   // 選來源那一段(第一次叫 apt-get 之前)三支逐字相同:同一個判準只有一種寫法
-  const selection = (run) => { const lines = run.split('\n'); return lines.slice(0, lines.findIndex((line) => /\bapt-get\b/.test(line))).join('\n') }
-  assert.match(selection(film), /ubuntu-archive-keyring\.gpg/, '對照組失效:影片那一步找不到選來源那一段')
+  const SELECTION_END = 'echo "· apt 只讀這些來源(每一段都由 Ubuntu 套件庫金鑰簽章):$kept"'
+  const selection = (run) => { const lines = run.split('\n'); const end = lines.indexOf(SELECTION_END); return end < 0 ? null : lines.slice(0, end + 1).join('\n') }
+  assert.match(selection(film) ?? '', /ubuntu-archive-keyring\.gpg/, '對照組失效:影片那一步找不到選來源那一段')
   assert.equal(selection(container), selection(film), '選來源那一段三支逐字相同')
+  // 每支 workflow 掃一遍:(a) 寫到 apt-get 的步驟都先選來源,選法與影片那一步逐字相同;(b) 帶 --with-deps 的步驟(Playwright 自己叫 apt-get),
+  // 同一個 job 前面都有「寫 apt.conf.d、讀回、install-deps」那一步,那一步每一處逐字相同。數量下限:掃描本身壞掉(找不到)= 對照組失效
+  const DEPS_CONF = 'conf=/etc/apt/apt.conf.d/99ds-ubuntu-signed-only\n'
+  let deps = null
+  let withDepsSites = 0
+  let aptSteps = 0
+  for (const file of readdirSync(resolve(ROOT, '.github/workflows')).filter((name) => /\.ya?ml$/.test(name))) {
+    for (const [jobId, job] of Object.entries(loadYaml(readWorkflow(file))?.jobs ?? {})) {
+      const steps = job?.steps ?? []
+      steps.forEach((step, index) => {
+        const text = typeof step?.run === 'string' ? step.run : ''
+        const where = `${file} ${jobId}「${step?.name ?? index}」`
+        if (/\bapt-get\b/.test(text) || text.includes(DEPS_CONF)) {
+          aptSteps++
+          assert.equal(selection(text), selection(film), `${where}:叫 apt 的步驟要先選 Ubuntu 簽章來源,選法與影片那一步逐字相同`)
+        }
+        if (text.includes(DEPS_CONF)) {
+          deps ??= text
+          assert.equal(text, deps, `${where}:Playwright 系統函式庫那一步每一處逐字相同`)
+        }
+        if (/--with-deps\b/.test(text)) {
+          withDepsSites++
+          assert.ok(steps.slice(0, index).some((earlier) => typeof earlier?.run === 'string' && earlier.run.includes(DEPS_CONF)),
+            `${where}:帶 --with-deps(Playwright 自己叫 apt-get)之前,同一個 job 要先有只讀 Ubuntu 簽章來源的那一步`)
+        }
+      })
+    }
+  }
+  assert.ok(deps && withDepsSites >= 7 && aptSteps >= 9, `對照組失效:掃到 ${withDepsSites} 處 --with-deps、${aptSteps} 支 apt 步驟(預期至少 7 / 9)`)
   // 修前原文(51e274003 那一版逐字):apt-get 直接讀系統全部來源。尾巴(逐一斷言)沒改,必須與現行步驟逐字相同,否則這兩份不是真的修前
   const FILM_BEFORE = [
     'sudo apt-get update -qq',
@@ -1098,19 +1131,50 @@ test('BL-587 apt 步驟只讀 Ubuntu 套件庫金鑰簽章的來源:假 403 來�
     const pool = join(base, 'pool')
     const filmBin = join(base, 'film-bin')
     const containerBin = join(base, 'container-bin')
-    for (const dir of [shared, pool, filmBin, containerBin]) mkdirSync(dir)
+    const playwrightBin = join(base, 'playwright-bin')
+    for (const dir of [shared, pool, filmBin, containerBin, playwrightBin]) mkdirSync(dir)
     // 借來的系統工具只有步驟與假工具用得到的這幾支(找 /usr/bin、/bin —— macOS 與 Ubuntu 都在這兩處)
-    for (const tool of ['bash', 'awk', 'cat', 'chmod', 'cp', 'env', 'grep', 'mkdir']) {
+    for (const tool of ['bash', 'awk', 'cat', 'chmod', 'cp', 'env', 'grep', 'mkdir', 'sh', 'tee']) {
       const real = ['/usr/bin', '/bin'].map((dir) => join(dir, tool)).find((path) => existsSync(path))
       assert.ok(real, `對照組失效:這台機器的 /usr/bin、/bin 找不到 ${tool}`)
       symlinkSync(real, join(shared, tool))
     }
-    write(shared, 'sudo', ['#!/bin/bash', 'exec env "$@"'])
+    // 假 sudo:容器(root、映像沒裝 sudo)那幾格設 FAKE_NO_SUDO,叫到就紅;假 id:-u 印 FAKE_UID
+    write(shared, 'sudo', ['#!/bin/bash', '[ -z "$FAKE_NO_SUDO" ] || { echo "sudo: command not found" >&2; exit 127; }', '[ "$1" != -- ] || shift', 'exec env "$@"'])
+    write(shared, 'id', ['#!/bin/bash', '[ "$1" = -u ] || exit 64', 'echo "${FAKE_UID:-1001}"'])
+    // apt.conf.d 裡的 Dir::Etc::sourcelist / sourceparts(假 apt-get 與 apt-config 都讀;-o 再蓋過)
+    const READ_CONF = [
+      'for c in "$FAKE_APT_ETC"/apt.conf.d/*; do',
+      '  [ -f "$c" ] || continue',
+      `  v="$(awk -F'"' '$1 ~ /^Dir::Etc::sourcelist[ \\t]*$/ { print $2 }' "$c")"; [ -z "$v" ] || list="$v"`,
+      `  v="$(awk -F'"' '$1 ~ /^Dir::Etc::sourceparts[ \\t]*$/ { print $2 }' "$c")"; [ -z "$v" ] || parts="$v"`,
+      'done',
+    ]
+    // 假 apt-config:只答 shell <變數> Dir::Etc::sourceparts/d(真的格式:變數='值',FindDir 結尾補 /)
+    write(shared, 'apt-config', [
+      '#!/bin/bash',
+      '[ "$1" = shell ] && [ "$3" = Dir::Etc::sourceparts/d ] || { echo "fake apt-config: unexpected $*" >&2; exit 64; }',
+      'list="$FAKE_APT_ETC/sources.list"; parts="$FAKE_APT_ETC/sources.list.d/"',
+      ...READ_CONF,
+      'case "$parts" in */) ;; *) parts="$parts/" ;; esac',
+      'echo "$2=\'$parts\'"',
+    ])
+    // 假 Playwright CLI(node <…>/playwright/cli.js install-deps chromium | install --with-deps chromium):照 dependencies.js 叫 apt
+    write(playwrightBin, 'node', [
+      '#!/bin/bash',
+      'case "$1" in */playwright/cli.js) ;; *) echo "fake node: unexpected $*" >&2; exit 64 ;; esac',
+      'case "$2 $3" in "install-deps chromium"|"install --with-deps") ;; *) echo "fake playwright: unexpected $*" >&2; exit 64 ;; esac',
+      'cmd="apt-get update&& apt-get install -y --no-install-recommends libnss3 libasound2t64"',
+      'if [ "$(id -u)" = 0 ]; then sh -c "$cmd"; else sudo -- sh -c "$cmd"; fi',
+      'code=$?',
+      '[ "$code" = 0 ] || { echo "Failed to install browser dependencies"; echo "Error: Installation process exited with code: $code"; exit 1; } >&2',
+    ])
     // 假 apt-get:沒給 -o 時讀系統預設($FAKE_APT_ETC);每次呼叫把讀到的來源網址記進 calls。
     // update:主機在 $FAKE_APT_403 → 印 49742779283 的原話、exit 100;$FAKE_APT_DOWN=update → 每個來源都連不到。install:$FAKE_APT_DOWN=install → 下載失敗
     write(shared, 'apt-get', [
       '#!/bin/bash',
       'list="$FAKE_APT_ETC/sources.list"; parts="$FAKE_APT_ETC/sources.list.d/"; cmd=""; pkgs=""',
+      ...READ_CONF,
       'while [ $# -gt 0 ]; do',
       '  case "$1" in',
       '    -o) shift; case "$1" in Dir::Etc::sourcelist=*) list="${1#*=}" ;; Dir::Etc::sourceparts=*) parts="${1#*=}" ;; *) echo "fake apt-get: unexpected -o $1" >&2; exit 64 ;; esac ;;',
@@ -1144,6 +1208,7 @@ test('BL-587 apt 步驟只讀 Ubuntu 套件庫金鑰簽章的來源:假 403 來�
       '        python3-numpy) cat /dev/null > "$FAKE_APT_ROOT/py/numpy" ;;',
       '        python3-pil) cat /dev/null > "$FAKE_APT_ROOT/py/PIL" ;;',
       '        jq|perl|python3) cp "$FAKE_APT_POOL/$p" "$FAKE_APT_ROOT/bin/" ;;',
+      '        lib*) mkdir -p "$FAKE_APT_ROOT/libs"; cat /dev/null > "$FAKE_APT_ROOT/libs/$p" ;;',
       '        *) echo "E: Unable to locate package $p" >&2; exit 100 ;;',
       '      esac',
       '    done ;;',
@@ -1164,9 +1229,10 @@ test('BL-587 apt 步驟只讀 Ubuntu 套件庫金鑰簽章的來源:假 403 來�
 
     // 步驟寫的系統來源資料夾是 apt 預設的字面;夾具換成這一格自己的(每支修後步驟恰好一處,修前原文沒有、靠假 apt-get 的預設)
     const SYSTEM_PARTS = 'parts=/etc/apt/sources.list.d\n'
-    for (const run of [film, container]) assert.equal(run.split(SYSTEM_PARTS).length - 1, 1, '對照組失效:步驟裡找不到系統來源資料夾那一行(改寫了?這條要跟著改)')
+    for (const run of [film, container, deps]) assert.equal(run.split(SYSTEM_PARTS).length - 1, 1, '對照組失效:步驟裡找不到系統來源資料夾那一行(改寫了?這條要跟著改)')
+    assert.equal(deps.split(DEPS_CONF).length - 1, 1, '對照組失效:Playwright 那一步找不到 apt.conf.d 設定檔那一行')
     let n = 0
-    const run = ({ script, etc, bin, forbidden = '', down = '' }) => {
+    const run = ({ script, etc, bin, forbidden = '', down = '', uid = '1001' }) => {
       const dir = join(base, `case-${n++}`)
       const etcDir = join(dir, 'etc')
       const root = join(dir, 'root')
@@ -1176,18 +1242,20 @@ test('BL-587 apt 步驟只讀 Ubuntu 套件庫金鑰簽章的來源:假 403 來�
         writeFileSync(join(etcDir, file), text)
       }
       mkdirSync(join(etcDir, 'sources.list.d'), { recursive: true })
+      mkdirSync(join(etcDir, 'apt.conf.d'), { recursive: true })
       mkdirSync(join(root, 'bin'), { recursive: true })
       mkdirSync(runnerTemp)
       const stepFile = join(dir, 'step.sh')
-      writeFileSync(stepFile, script.split(SYSTEM_PARTS).join(`parts=${join(etcDir, 'sources.list.d')}\n`))
+      writeFileSync(stepFile, script.split(SYSTEM_PARTS).join(`parts=${join(etcDir, 'sources.list.d')}\n`).split(DEPS_CONF).join(`conf=${join(etcDir, 'apt.conf.d', '99ds-ubuntu-signed-only')}\n`))
       // 同 workflow 預設 shell 的旗標(ci-tail-keep-annotations --shell = bash -eo pipefail);`--` 之後只會是腳本路徑(harness 來源政策)
       const r = spawnSync('bash', ['-eo', 'pipefail', '--', stepFile], {
         cwd: dir,
         encoding: 'utf8',
-        env: { PATH: `${bin}:${shared}:${join(root, 'bin')}`, LC_ALL: 'C', RUNNER_TEMP: runnerTemp, FAKE_APT_ETC: etcDir, FAKE_APT_ROOT: root, FAKE_APT_POOL: pool, FAKE_APT_403: forbidden, FAKE_APT_DOWN: down },
+        env: { PATH: `${bin}:${shared}:${join(root, 'bin')}`, LC_ALL: 'C', RUNNER_TEMP: runnerTemp, FAKE_APT_ETC: etcDir, FAKE_APT_ROOT: root, FAKE_APT_POOL: pool, FAKE_APT_403: forbidden, FAKE_APT_DOWN: down, FAKE_UID: uid, FAKE_NO_SUDO: uid === '0' ? '1' : '' },
       })
       const callsFile = join(root, 'calls')
-      return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '', calls: existsSync(callsFile) ? readFileSync(callsFile, 'utf8').trim().split('\n') : [] }
+      const confFile = join(etcDir, 'apt.conf.d', '99ds-ubuntu-signed-only')
+      return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '', calls: existsSync(callsFile) ? readFileSync(callsFile, 'utf8').trim().split('\n') : [], conf: existsSync(confFile) ? readFileSync(confFile, 'utf8') : null }
     }
     // rerun 的「判」原文(ci-instrument-rerun.yml decide 的 judge 那一步)吃一個 job 的日誌:GitHub 回顯區塊 + 步驟自己的輸出 + exit code 行
     const rerunDecide = loadYaml(readWorkflow('ci-instrument-rerun.yml')).jobs.decide
@@ -1271,6 +1339,44 @@ test('BL-587 apt 步驟只讀 Ubuntu 套件庫金鑰簽章的來源:假 403 來�
       assert.doesNotMatch(r.stderr, /INSTRUMENT-FAIL/, `${label}:映像設定的問題重跑也一樣,不是 INSTRUMENT-FAIL`)
       assert.deepEqual(r.calls, [], `${label}:apt-get 一次都沒叫`)
     }
+
+    // ── Playwright --with-deps(現行 setup:playwright 叫的 node <…>/playwright/cli.js install --with-deps chromium)──
+    // 修前:這一步之前沒有選來源 → Playwright 的 apt-get update 讀到 403 的來源就紅。修後:前一步寫 apt.conf.d,
+    // 它自己的 install-deps 與後面的 --with-deps 都只讀 Ubuntu 的來源;runner 走 sudo 寫設定檔,容器(root、沒有 sudo)直接寫
+    const PLAYWRIGHT_WITH_DEPS = 'node node_modules/playwright/cli.js install --with-deps chromium\n'
+    for (const [label, etc, forbidden, uid, uris] of [
+      ['runner', RUNNER, 'packages.microsoft.com', '1001', `${MIRRORS} ${MIRRORS}`],
+      ['容器', CONTAINER, 'deb.nodesource.com', '0', `${UBUNTU_ARCHIVE} ${UBUNTU_SECURITY}`],
+    ]) {
+      const before = run({ script: PLAYWRIGHT_WITH_DEPS, etc, bin: playwrightBin, forbidden, uid })
+      assert.equal(before.status, 1, `${label} 修前應紅:${before.stderr}`)
+      assert.match(before.stderr, new RegExp(`${forbidden.replace(/\./g, '\\.')}.*403 {2}Forbidden`))
+      assert.match(before.stderr, /Installation process exited with code: 100/)
+      const after = run({ script: `${deps}${PLAYWRIGHT_WITH_DEPS}`, etc, bin: playwrightBin, forbidden, uid })
+      assert.equal(after.status, 0, `${label} 修後應綠:${after.stderr}`)
+      assert.deepEqual(after.calls, [`update ${uris}`, `install ${uris}`, `update ${uris}`, `install ${uris}`], `${label}:install-deps 與後面的 --with-deps 都只讀 Ubuntu 的來源`)
+      assert.match(after.conf ?? '', /^Dir::Etc::sourcelist "\/dev\/null";\nDir::Etc::sourceparts ".*\/apt-ubuntu-only";\n$/, `${label}:apt.conf.d 設定檔`)
+    }
+    // 對照組:設定檔沒寫(拿掉 printf 那一行)→ 讀回抓到、紅,apt 一次都沒叫(不讓 Playwright 照樣讀全部來源)
+    const printfLine = deps.split('\n').findIndex((line) => line.startsWith("printf 'Dir::Etc::sourcelist"))
+    assert.ok(printfLine > 0, '對照組失效:Playwright 那一步找不到寫設定檔那一行')
+    const noConf = run({ script: deps.split('\n').filter((_, i) => i !== printfLine).join('\n'), etc: RUNNER, bin: playwrightBin, forbidden: 'packages.microsoft.com' })
+    assert.equal(noConf.status, 1, noConf.stderr)
+    assert.match(noConf.stderr, /^✗ apt 沒採用 /m)
+    assert.deepEqual(noConf.calls, [])
+    // Ubuntu 套件庫連不到 → INSTRUMENT-FAIL,rerun 的「判」接手
+    for (const down of ['update', 'install']) {
+      const r = run({ script: deps, etc: RUNNER, bin: playwrightBin, down })
+      assert.equal(r.status, 1, `${down}:${r.stderr}`)
+      assert.match(r.stderr, /^✗ INSTRUMENT-FAIL:Playwright 沒能從 Ubuntu 套件庫裝上 /m)
+      assert.equal(judge(deps, r), 'rerun=true', `Playwright 那一步 apt-get ${down} 失敗 → rerun 接手:${r.stderr}`)
+    }
+    // 沒有 Ubuntu 簽章來源 → 紅、不印 INSTRUMENT-FAIL、不寫設定檔、apt 沒被叫
+    const noUbuntu = run({ script: deps, etc: { 'sources.list.d/microsoft-prod.list': MICROSOFT_LIST }, bin: playwrightBin })
+    assert.equal(noUbuntu.status, 1, noUbuntu.stderr)
+    assert.doesNotMatch(noUbuntu.stderr, /INSTRUMENT-FAIL/)
+    assert.equal(noUbuntu.conf, null)
+    assert.deepEqual(noUbuntu.calls, [])
   } finally {
     rmSync(base, { recursive: true, force: true })
   }
