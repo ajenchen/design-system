@@ -160,6 +160,9 @@
 //   - 目標缺口表手段的引用換成錨點只交草稿 meansRefReplace(cites 的 anchorFromLine 一次性遷移),合回點套。
 //   - 目標句的出處 / 也出自要指到這份草稿才登記的原話(sourceAdd 的 BL-xxx source[n])時:分支上的 goal-coverage.json 指不到還沒登記的 source,
 //     只交草稿 goalRowReplace(goals 既有的列整列取代)與 blockQuotesReplace(塊引文整組取代),合回點跟原話同一次套,再跑同一套 goalCoverageProblems。
+//   - 缺口列的接手待辦要改(這一包把它指的項改成 done、或新開的項要進同一個缺口;0.1.0-beta.168):分支上的缺口表指不到還沒取號的佔號,
+//     先改又會讓合回前的分支少一項接手 → 只交草稿 gapBacklogReplace(既有缺口的 backlog 整組取代,可寫自己 newItems 的佔號,套用時換號),
+//     合回點就地換那一列,再跑同一套 goalCoverageProblems(done 的項、goalLink 指到該缺口組成卻不在列都紅)。
 //   - 排程(work-process「每一包」第 6 點):--check-draft / --apply 把套用前後兩份正本交 scripts/lib/schedule-deferral.mjs 的 deferralProblems
 //     (與 CI 的 schedule-deferral-gate.mjs 同一支;新項沒排、往後移沒合格理由 → 停),原話理由另對本機對話紀錄(scheduleProblems)。
 //   - --apply 另把各包的 goalAlignment 彙成包 × 目標表(alignmentTable):印出、寫進 governance/merge-points/ledger.json 的 alignments
@@ -556,6 +559,27 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
       block.quotes = swap.quotes
       if (!isDeepStrictEqual(JSON.parse(newCoverageText), table)) problems.push(`${where}:就地換塊引文後解析結果跟預期不同`)
       else logs.push(`${where}:塊引文整組取代`)
+    }
+    // 缺口列的接手待辦整組取代(gapBacklogReplace;0.1.0-beta.168):只准既有缺口;佔號只准這份草稿取到號的(別份草稿的、同族併進別項的都不行);
+    // 就地換那一列的 "backlog": [...](缺口表一列一個缺口),換完解析要等於預期,再由下面同一套 goalCoverageProblems 判
+    for (const [i, swap] of (d.raw.gapBacklogReplace ?? []).entries()) {
+      const where = `${d.pkg} gapBacklogReplace[${i}](${swap?.gap})`
+      const table = JSON.parse(newCoverageText)
+      const gap = (table.gaps ?? []).find((entry) => entry.id === swap?.gap)
+      if (!gap) { problems.push(`${where}:${GOAL_COVERAGE_PATH} gaps 沒有這個缺口 —— 只准取代既有缺口的接手待辦(新缺口由缺口表直接加)`); continue }
+      const foreign = (swap.backlog ?? []).filter((id) => /^BL-NEW-\d+$/.test(id) && !d.idMap?.has(id))
+      if (foreign.length) { problems.push(`${where}:佔號 ${foreign.join('、')} 不是這份草稿取到號的 newItems(別份草稿的、同族併進別項的都不行)`); continue }
+      const want = replaceIds(swap.backlog, d.idMap)
+      if (isDeepStrictEqual(gap.backlog, want)) { logs.push(`${where}:已套過`); continue }
+      const old = `"backlog": ${JSON.stringify(gap.backlog).replace(/","/g, '", "')}`
+      const lines = newCoverageText.split('\n')
+      const at = lines.flatMap((line, index) => line.includes(`"id": ${JSON.stringify(gap.id)}`) && line.split(old).length === 2 ? [index] : [])
+      if (at.length !== 1) { problems.push(`${where}:這個缺口在 ${GOAL_COVERAGE_PATH} 不是一行一列、backlog 一行的排版,不就地換`); continue }
+      lines[at[0]] = lines[at[0]].replace(old, () => `"backlog": ${JSON.stringify(want).replace(/","/g, '", "')}`)
+      newCoverageText = lines.join('\n')
+      gap.backlog = want
+      if (!isDeepStrictEqual(JSON.parse(newCoverageText), table)) problems.push(`${where}:就地換接手待辦後解析結果跟預期不同`)
+      else logs.push(`${where}:接手待辦 → ${want.join('、')}`)
     }
   }
   const coverage = newCoverageText ? JSON.parse(newCoverageText) : null
@@ -1886,10 +1910,17 @@ async function selftest() {
     await runCheckDraft({ repo: ROOT, file: join(tdir, 'd.json'), report: join(tdir, 'r.md'), out: () => {}, err: (m) => said.push(m) })
     expect(said.some((m) => m.includes('r.md:4 標了「記追蹤」')), '接線:--check-draft --report 把報告的「記追蹤」問題印出來(r.md:4)')
   }
-  // 形狀 3:整份 JSON.stringify 重寫帳本 → 排版紅;--format-ledger 的修法取回前段原文
-  const blown = JSON.stringify(JSON.parse(inputs.ledgerText), null, 2) + '\n'
+  // 形狀 3:整份 JSON.stringify 重寫帳本 → 排版紅;--format-ledger 的修法取回前段原文。
+  // 最後一節先種一條(0.1.0-beta.168):剛升版號時最後一節是空的,空陣列兩種排版長得一樣 → 重寫後照樣綠,這一格在每個剛升版的 head 都假紅
+  const ledgerNow = JSON.parse(inputs.ledgerText)
+  const lastVersion = Object.keys(ledgerNow.releases).at(-1)
+  const lastSection = ledgerNow.releases[lastVersion]
+  const seedKey = Object.keys(lastSection)[0] ?? 'noVisibleChange'
+  const seeded = replaceLastRelease(inputs.ledgerText, lastVersion, { ...lastSection, [seedKey]: [...(lastSection[seedKey] ?? []), { paths: ['scripts/gates/static/merge-point.mjs'], reason: 'selftest 種一條,讓最後一節不是空的。' }] })
+  const blown = JSON.stringify(JSON.parse(seeded), null, 2) + '\n'
+  expect(blown !== seeded && lastReleaseLayoutProblems(seeded).length === 0, `對照組前提:最後一節(${lastVersion})種了一條,共用排版 → 綠、整份 JSON.stringify 重寫後文字不同`)
   expect(lastReleaseLayoutProblems(blown).length === 1 && lastReleaseLayoutProblems(inputs.ledgerText).length === 0, `整份 JSON.stringify 重寫(${blown.split('\n').length} 行)→ 排版紅;現行帳本 → 綠`)
-  expect(formatLedgerText(blown, inputs.ledgerText) === inputs.ledgerText, '重排:前段取回基準原文、最後一節照共用排版 → 與原檔逐位元相同')
+  expect(formatLedgerText(blown, inputs.ledgerText) === seeded, '重排:前段取回基準原文、最後一節照共用排版 → 與共用寫回函式的輸出逐位元相同')
 
   // (b) 解衝突:臨時 git repo
   const dir = mkdtempSync(join(tmpdir(), 'merge-point-'))
@@ -2470,6 +2501,24 @@ async function selftest() {
       const bq = (quotes) => run(withAlign({ blockQuotesReplace: [{ block: speed.id, quotes }] }))
       expect(!bq(speed.quotes.filter((quote) => quote.goal !== 'G1').concat(speed.quotes.filter((quote) => quote.goal === 'G1'))).problems.length, 'blockQuotesReplace:換成同一組(順序不同)→ 綠')
       expect(bq(speed.quotes.map((quote) => (quote.goal === 'G1' ? { ...quote, text: 'selftest 不在目標句裡' } : quote))).problems.length > 0, 'blockQuotesReplace:塊引文不是目標句的逐字片段 → 紅(同一套判定)')
+    }
+    // 缺口列的接手待辦整組取代(gapBacklogReplace;0.1.0-beta.168):新開的項對到沒手段的組成 → 要進那個組成的缺口;分支上指不到佔號,只能草稿交、合回套
+    const bare = coverageNow.blocks.flatMap((block) => (block.components ?? []).filter((component) => !component.means?.length && (component.gaps ?? []).length).map((component) => ({ block: block.id, component: component.id, gap: component.gaps[0] })))[0]
+    const bareGap = bare && coverageNow.gaps.find((entry) => entry.id === bare.gap)
+    expect(Boolean(bareGap), `對照組前提:缺口表有沒手段、掛著缺口的組成(${bare?.component} / ${bare?.gap})`)
+    if (bareGap) {
+      const joiner = { id: 'BL-NEW-1', oldIds: [], title: 'selftest 新項:進缺口', kind: 'engineering', rootCause: 'selftest-merge-point-gap-backlog', status: 'open', valueGate: '③', goalLink: { block: bare.block, component: bare.component }, suggestion: 'selftest 建議一句', evidence: ['selftest 證據一句'], notFamily: 'selftest 合成項,不碰任何檔' }
+      const gb = (swap) => run(withAlign({ newItems: [joiner], ...(swap ? { gapBacklogReplace: swap } : {}) }))
+      const without = gb(null)
+      expect(has(without, '要進缺口表'), `gapBacklogReplace:新項對到沒手段的組成、沒進缺口 → 紅(實得 ${without.problems.slice(0, 1).join('') || '綠'})`)
+      const joined = gb([{ gap: bareGap.id, backlog: [...bareGap.backlog, 'BL-NEW-1'] }])
+      const joinedId = joined.idLog?.find((line) => line.startsWith('syn BL-NEW-1 → '))?.split(' → ')[1]
+      const joinedGap = JSON.parse(joined.coverageText).gaps.find((entry) => entry.id === bareGap.id)
+      expect(!joined.problems.length && joinedId && isDeepStrictEqual(joinedGap.backlog, [...bareGap.backlog, joinedId]) && !joined.coverageText.includes('BL-NEW-1'), `gapBacklogReplace:同一份草稿把佔號放進 ${bareGap.id} → 綠、套上去換成 ${joinedId}(實得 ${joined.problems.slice(0, 2).join(' | ')})`)
+      expect(has(gb([{ gap: 'G-999', backlog: ['BL-NEW-1'] }]), 'gaps 沒有這個缺口'), 'gapBacklogReplace:缺口不存在 → 紅(新缺口不走這裡)')
+      expect(has(gb([{ gap: bareGap.id, backlog: [...bareGap.backlog, 'BL-NEW-7'] }]), '不是這份草稿取到號'), 'gapBacklogReplace:佔號不是這份草稿的 → 紅')
+      const doneItem = items.find((it) => it.status === 'done')
+      expect(has(gb([{ gap: bareGap.id, backlog: [...bareGap.backlog, 'BL-NEW-1', doneItem.id] }]), `指向 ${doneItem.id}`), `gapBacklogReplace:換進已 done 的 ${doneItem.id} → 紅(同一套缺口表判定)`)
     }
   }
   cr = await checkWith({ ...good, localChecks: buildReceipt({ base: rootHead, head: rootHead, dirty: false, files: 1, results: okRun, exitCode: 0 }) }, hookBindingProblems.bind(null, dir))

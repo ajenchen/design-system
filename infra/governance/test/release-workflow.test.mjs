@@ -97,6 +97,9 @@ import {
   mainCiJobLacksVerdict,
   planProtectedMainCiRerun,
   planPullRequestCiRerun,
+  instrumentFailAwkProgram,
+  logShowsOnlyInstrumentFail,
+  mixedRedLogCandidates,
   CI_INSTRUMENT_RERUN_WORKFLOW_FILE,
   INSTRUMENT_RERUN_GRACE_MS,
   INSTRUMENT_RERUN_MAX_WAIT_MS,
@@ -3166,6 +3169,83 @@ test('BL-585:PR 階段 exact head 的 CI 紅 —— 沒有裁決、第 1 次就�
   assert.ok(at > 0 && stopAt > at, 'pr-checks 紅時要先呼叫 planPullRequestCiRerun,再停')
   assert.match(src.slice(at, at + 500), /if \(rerunPlan\.rerun \|\| rerunPlan\.wait\) \{\s*\n\s*if \(noWait\) return report\s*\n\s*sleep\(15_000\)\s*\n\s*continue/, 'runner 讀到 rerun / wait 要等一下、回頭重讀')
   assert.doesNotMatch(src, /invariant\(incomplete\.status !== 'failed', `PR #/, '對照:舊寫法(紅就直接停、不問重跑)不得回流')
+})
+
+test('混合紅(0.1.0-beta.168):一格儀器失效 + 一格逾時 —— 儀器失效那一格的日誌照 ci-instrument-rerun 同一段 awk 判,全是儀器失效才用重跑憑證重跑一次', () => {
+  // ① 判定用的 awk 就是 workflow「判」那一步 bash 寫出的 failing-steps.awk(YAML 解析出 run 字串、取 heredoc),不是另寫一份
+  const wfText = readFileSync(resolve(ROOT, '.github/workflows', CI_INSTRUMENT_RERUN_WORKFLOW_FILE), 'utf8')
+  const judge = yaml.parse(wfText).jobs.decide.steps.find(step => step.id === 'judge').run
+  const heredoc = judge.slice(judge.indexOf(`<<'AWK'\n`) + `<<'AWK'\n`.length, judge.indexOf('\nAWK\n') + 1)
+  const program = instrumentFailAwkProgram()
+  assert.ok(heredoc.includes('INSTRUMENT-FAIL') && heredoc.includes('SELFTEST-STALE'), '對照組前提:YAML 那一段真的取到判定')
+  assert.equal(program, heredoc, '取出的 awk 與 bash 寫出的 failing-steps.awk 逐字相同')
+  assert.equal(instrumentFailAwkProgram({ text: wfText.replace("<<'AWK'", "<<'EOF'") }), null, '標記改了 → 取不到(呼叫端當有裁決),不猜')
+
+  // ② 日誌判定兩面(GitHub Actions 日誌的形狀:時間戳 + ##[group] 回顯 + ##[error] 結束碼)
+  const ts = '2026-12-16T03:10:00.0000000Z'
+  const failingStep = (body) => [`${ts} ##[group]Run node scripts/lib/registry-install-runner.mjs --isolation-self-check --mode=http-closed`, `${ts} echo "✗ INSTRUMENT-FAIL 只是回顯"`, `${ts} ##[endgroup]`, ...body.map(line => `${ts} ${line}`), `${ts} ##[error]Process completed with exit code 2.`].join('\n') + '\n'
+  const instrumentLog = failingStep(['✗ INSTRUMENT-FAIL 隔離自檢量不到:容器裡的 DNS 沒回應'])
+  assert.equal(logShowsOnlyInstrumentFail(instrumentLog), true, '失敗步驟自己的輸出印了 INSTRUMENT-FAIL → 儀器失效')
+  assert.equal(logShowsOnlyInstrumentFail(failingStep(['✗ 安裝後 vite build 失敗'])), false, '失敗步驟沒印(回顯裡的字不算)→ 有裁決')
+  assert.equal(logShowsOnlyInstrumentFail(failingStep(['✓ 對照組:拿掉 registry → INSTRUMENT-FAIL exit 2', '✗ 隔離自檢紅'])), false, '只在通過行提到 → 有裁決')
+  assert.equal(logShowsOnlyInstrumentFail(failingStep(['✗ INSTRUMENT-FAIL SELFTEST-STALE 突變錨點對不上'])), false, 'SELFTEST-STALE → 每次都紅,不重跑')
+  assert.equal(logShowsOnlyInstrumentFail(''), false, '0 位元組 → 判不了')
+
+  // ③ 判定表:混合紅只在「儀器失效那幾格也標了、而且至少一格步驟就看得出沒裁決」時重跑
+  const step = (name, conclusion = 'success') => ({ name, conclusion })
+  const setup = [step('Set up job'), step('Run actions/checkout@v4'), step('Run actions/setup-node@v4')]
+  const instrumentJob = { id: 501, name: 'Verify fresh consumer (http-closed)', conclusion: 'failure', steps: [...setup, step(MAIN_CI_INSTALL_STEP), step('Isolation self-check', 'failure')] }
+  const timedOut = { id: 502, name: 'Verify static (b)', conclusion: 'timed_out', steps: [...setup, step(MAIN_CI_INSTALL_STEP), step('Static gates (b)', 'cancelled')] }
+  const gateRed = { id: 503, name: 'Verify static', conclusion: 'failure', steps: [...setup, step(MAIN_CI_INSTALL_STEP), step('TypeScript project check', 'failure')] }
+  const fanIn = { id: 504, name: 'Verify(tsc + tests + compile + build)', conclusion: 'failure', steps: [step('Set up job'), step(MAIN_CI_FAN_IN_STEP, 'failure')] }
+  const decide = (jobs, marked) => decideMainCiRerun({ runAttempt: 1, jobs, tokenAvailable: true, instrumentOnlyJobIds: marked ? new Set(marked) : null }).reason
+  for (const [label, jobs, marked, want] of [
+    ['PR #199 那一型(儀器失效 + 逾時),儀器失效那一格標了', [instrumentJob, timedOut, fanIn], [501], 'rerun'],
+    ['同一型但沒有日誌判定(舊行為)', [instrumentJob, timedOut, fanIn], null, 'has-verdict'],
+    ['儀器失效 + 真的紅 + 逾時,只有儀器失效那一格標了', [instrumentJob, gateRed, timedOut, fanIn], [501], 'has-verdict'],
+    ['全是儀器失效、沒有逾時 → 交給 ci-instrument-rerun', [instrumentJob, fanIn], [501], 'has-verdict'],
+    ['標的是別格的 id → 儀器失效那一格仍算有裁決', [instrumentJob, timedOut, fanIn], [999], 'has-verdict']
+  ]) assert.equal(decide(jobs, marked), want, label)
+  assert.deepEqual(mixedRedLogCandidates([instrumentJob, timedOut, fanIn]).map(job => job.id), [501], '只讀照步驟有裁決的 failure 那幾格')
+  assert.deepEqual(mixedRedLogCandidates([instrumentJob, fanIn]), [], '沒有任何一格步驟看得出沒裁決 → 不讀(那是 ci-instrument-rerun 的事)')
+
+  // ④ 接線(PR 階段,同一支 planCiRerun、同一把重跑憑證):只送一次 rerun-failed-jobs;日誌沒印 / 讀不到 / 另有真的紅 → 0 次
+  const workflow = { automation: { ciWorkflow: { file: 'ci.yml' } } }
+  const head = 'd'.repeat(40)
+  const doneAt = '2026-12-16T03:20:00Z'
+  const prRun = { id: 95, path: '.github/workflows/ci.yml', event: 'pull_request', head_sha: head, status: 'completed', conclusion: 'failure', run_attempt: 1, created_at: '2026-12-16T03:00:00Z', updated_at: doneAt }
+  const github = ({ jobs, logs }) => {
+    const calls = []
+    const curl = (method, path, options = {}) => {
+      calls.push({ method, path, token: options.token ?? null, follow: options.follow ?? false })
+      if (method === 'POST') return { ok: true, code: 201, text: '' }
+      const log = /\/actions\/jobs\/(\d+)\/logs$/.exec(path)
+      if (log) return logs[log[1]] === undefined ? { ok: false, code: 404, text: '' } : { ok: true, code: 200, text: logs[log[1]] }
+      if (path.includes('/jobs')) return { ok: true, code: 200, text: JSON.stringify({ total_count: jobs.length, jobs }) }
+      if (path.includes(`/workflows/${CI_INSTRUMENT_RERUN_WORKFLOW_FILE}/runs`)) return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: [{ id: 700, status: 'completed', conclusion: 'success', created_at: '2026-12-16T03:20:05Z' }] }) }
+      if (/\/actions\/runs\/\d+$/.test(path)) return { ok: true, code: 200, text: JSON.stringify(prRun) }
+      return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: [prRun] }) }
+    }
+    return { curl, calls }
+  }
+  const plan = (g) => planPullRequestCiRerun(workflow, 'o/r', head, { curl: g.curl, readToken: () => 'github_pat_rerun', requested: new Set(), now: () => Date.parse(doneAt) + 5 * 60_000 })
+  const posts = (g) => g.calls.filter(call => call.method === 'POST')
+  const mixed = github({ jobs: [instrumentJob, timedOut, fanIn], logs: { 501: instrumentLog } })
+  const mixedPlan = plan(mixed)
+  assert.equal(mixedPlan.rerun, true, mixedPlan.note)
+  assert.deepEqual(posts(mixed), [{ method: 'POST', path: 'repos/o/r/actions/runs/95/rerun-failed-jobs', token: 'github_pat_rerun', follow: false }], '只送一次、帶的是重跑憑證(BL-585 同一把)')
+  assert.deepEqual(mixed.calls.filter(call => call.path.endsWith('/logs')).map(call => [call.path, call.follow, call.token]), [['repos/o/r/actions/jobs/501/logs', true, null]], '只讀儀器失效那一格的日誌、跟著 302 走、用讀的 token(不是重跑憑證)')
+  assert.match(mixedPlan.note, /INSTRUMENT-FAIL/)
+  for (const [label, g] of [
+    ['日誌沒印 INSTRUMENT-FAIL', github({ jobs: [instrumentJob, timedOut, fanIn], logs: { 501: failingStep(['✗ 安裝後 vite build 失敗']) } })],
+    ['日誌讀不到(404)', github({ jobs: [instrumentJob, timedOut, fanIn], logs: {} })],
+    ['另有一格真的紅', github({ jobs: [instrumentJob, gateRed, timedOut, fanIn], logs: { 501: instrumentLog, 503: failingStep(['✗ TS2322']) } })],
+    ['job id 不是數字', github({ jobs: [{ ...instrumentJob, id: 'x' }, timedOut, fanIn], logs: {} })]
+  ]) {
+    const result = plan(g)
+    assert.equal(result.rerun, false, `${label}:${result.note}`)
+    assert.equal(posts(g).length, 0, `${label}:0 次 POST`)
+  }
 })
 
 test('BL-542 第 1 點:發布之後把 session 專案資料夾同步到發布的 commit(兩樹更新);沒同步 = readback 沒完成,同步不了 = 紅', () => {

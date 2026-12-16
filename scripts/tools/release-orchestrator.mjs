@@ -1306,15 +1306,16 @@ const gitHubApiUrl = path => (/^https?:/.test(path) ? path : `https://api.github
 const gitHubBaseHeaders = token => ['-H', `Authorization: Bearer ${token}`,
   '-H', 'Accept: application/vnd.github+json', '-H', 'User-Agent: release-orchestrator']
 
-function curlGitHub(method, path, { headers = [], body = null, token = null } = {}) {
+function curlGitHub(method, path, { headers = [], body = null, token = null, follow = false } = {}) {
   const url = gitHubApiUrl(path)
-  const args = ['-sS', '-X', method, ...gitHubBaseHeaders(token || governanceGitHubToken()),
+  // follow:job 日誌回 302 轉到儲存主機;curl -L 換主機時不帶自訂的 Authorization 過去(7.58 起;ci-instrument-rerun.yml「讀」同一條)
+  const args = ['-sS', ...(follow ? ['-L'] : []), '-X', method, ...gitHubBaseHeaders(token || governanceGitHubToken()),
     '-w', '\n__HTTP_STATUS__:%{http_code}']
   for (const header of headers) args.push('-H', header)
   if (body !== null) args.push('-H', 'Content-Type: application/json', '-d', body)
   args.push(url)
   for (let attempt = 0; ; attempt += 1) {
-    const result = spawnSync('curl', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
+    const result = spawnSync('curl', args, { encoding: 'utf8', maxBuffer: (follow ? 128 : 16) * 1024 * 1024 })
     if (result.error) throw result.error
     const raw = `${result.stdout}`
     const marker = raw.lastIndexOf('__HTTP_STATUS__:')
@@ -2157,12 +2158,17 @@ export function mainCiJobIsFanIn(job = {}) {
   return failed.length > 0 && failed.every(step => MAIN_CI_FAN_IN_STEPS.has(step?.name))
 }
 
-export function decideMainCiRerun({ runAttempt = 1, jobs = [], tokenAvailable = false } = {}) {
+export function decideMainCiRerun({ runAttempt = 1, jobs = [], tokenAvailable = false, instrumentOnlyJobIds = null } = {}) {
   const redJobs = jobs.filter(job => ['failure', 'cancelled', 'timed_out'].includes(`${job?.conclusion || ''}`.toLowerCase()))
   if (redJobs.length === 0) return { rerun: false, reason: 'no-red-jobs', redJobs }
   const upstream = redJobs.filter(job => !mainCiJobIsFanIn(job))
+  // 混合紅(0.1.0-beta.168):instrumentOnlyJobIds = 日誌照 ci-instrument-rerun 同一段判定、每個失敗步驟都印了 INSTRUMENT-FAIL 的那幾格,也算沒有裁決;
+  // 但至少要有一格是步驟就看得出沒裁決的(逾時 / 取消 / 安裝失敗)—— 全是儀器失效交給 ci-instrument-rerun 按(同一輪只按一次,BL-528)
+  const instrumentOnly = job => Boolean(instrumentOnlyJobIds?.has(job?.id)) && `${job?.conclusion || ''}`.toLowerCase() === 'failure'
   // 只有 fan-in 紅、上游沒有一個紅 → 解釋不了,當成有裁決照舊停
-  if (upstream.length === 0 || !upstream.every(mainCiJobLacksVerdict)) return { rerun: false, reason: 'has-verdict', redJobs }
+  if (upstream.length === 0 || !upstream.every(job => mainCiJobLacksVerdict(job) || instrumentOnly(job)) || !upstream.some(mainCiJobLacksVerdict)) {
+    return { rerun: false, reason: 'has-verdict', redJobs }
+  }
   if (Number(runAttempt) > 1) return { rerun: false, reason: 'already-rerun', redJobs }
   if (!tokenAvailable) return { rerun: false, reason: 'no-token', redJobs }
   return { rerun: true, reason: 'rerun', redJobs }
@@ -2207,6 +2213,45 @@ export function instrumentRerunPending({ ciRun, instrumentRuns, nowMs } = {}) {
   if (after.some(run => `${run?.status || ''}` !== 'completed')) return { wait: true, reason: 'deciding' }
   if (after.length === 0 && nowMs - completedAt < INSTRUMENT_RERUN_GRACE_MS) return { wait: true, reason: 'not-started' }
   return { wait: false, reason: 'decided' }
+}
+
+/**
+ * 混合紅(0.1.0-beta.168;PR #199 run 49703544070 那一型):一格「儀器失效」(失敗步驟全印 INSTRUMENT-FAIL、步驟在安裝之後)+ 一格沒裁決
+ *(逾時 / 取消 / 安裝失敗)。ci-instrument-rerun 要每個紅 job 都是儀器失效才按(逾時那一格擋下它),decideMainCiRerun 只看步驟、把儀器失效那一格
+ * 當有裁決 → 兩邊都不按、照紅停。這裡補上:只讀「結論 failure、不是 fan-in、照步驟有裁決」的那幾格日誌(同 ci-instrument-rerun「讀」只讀失敗 job),
+ * 用 ci-instrument-rerun.yml「判」那一步的同一段 awk 判(執行時從 workflow 檔取出,不另寫一份),全是儀器失效才算沒有裁決。
+ *   instrumentFailAwkProgram()        取出那段 awk(YAML 區塊的縮排去掉,等於 bash 寫出的 failing-steps.awk);取不到 → null(呼叫端當有裁決)
+ *   logShowsOnlyInstrumentFail(log)   那段 awk 對這份日誌 exit 0 = 每個失敗步驟都印了 INSTRUMENT-FAIL;0 位元組 / awk 跑不起來 → false(判不了,同 workflow)
+ *   mixedRedLogCandidates(jobs)       要讀日誌的那幾格;沒有任何一格步驟就看得出沒裁決 → [](全是儀器失效是 ci-instrument-rerun 的事)
+ */
+export function instrumentFailAwkProgram({ text = null, readFile = readFileSync } = {}) {
+  let source = text
+  if (source === null) { try { source = readFile(resolve(ROOT, '.github/workflows', CI_INSTRUMENT_RERUN_WORKFLOW_FILE), 'utf8') } catch { return null } }
+  const lines = `${source}`.split('\n')
+  const start = lines.findIndex(line => /cat > "\$work\/failing-steps\.awk" <<'AWK'\s*$/.test(line))
+  const end = start < 0 ? -1 : lines.findIndex((line, index) => index > start && line.trim() === 'AWK')
+  if (start < 0 || end < 0) return null
+  const body = lines.slice(start + 1, end)
+  const indent = Math.min(...body.filter(line => line.trim()).map(line => line.match(/^ */)[0].length))
+  if (!Number.isFinite(indent)) return null
+  return `${body.map(line => line.slice(indent)).join('\n')}\n`
+}
+
+export function logShowsOnlyInstrumentFail(logText, { program = instrumentFailAwkProgram(), awk = 'awk' } = {}) {
+  if (!program || !logText) return false
+  let dir = null
+  try {
+    dir = mkdtempSync(join(tmpdir(), 'instrument-fail-'))
+    writeFileSync(join(dir, 'failing-steps.awk'), program)
+    writeFileSync(join(dir, 'job.log'), logText)
+    return spawnSync(awk, ['-f', join(dir, 'failing-steps.awk'), join(dir, 'job.log')], { encoding: 'utf8' }).status === 0
+  } catch { return false } finally { if (dir) rmSync(dir, { recursive: true, force: true }) }
+}
+
+export function mixedRedLogCandidates(jobs = []) {
+  const upstream = jobs.filter(job => ['failure', 'cancelled', 'timed_out'].includes(`${job?.conclusion || ''}`.toLowerCase()) && !mainCiJobIsFanIn(job))
+  if (!upstream.some(mainCiJobLacksVerdict)) return []
+  return upstream.filter(job => !mainCiJobLacksVerdict(job) && `${job.conclusion}`.toLowerCase() === 'failure')
 }
 
 /**
@@ -2263,7 +2308,25 @@ function planCiRerun(workflow, repository, sha, { stage, curl = curlGitHub, read
   const jobs = readRunJobs((path) => curl('GET', path), `repos/${repository}/actions/runs/${run.id}/jobs?per_page=100`)
   if (!jobs) return { rerun: false, note: `讀不到 CI 執行 ${run.id} 的完整 job 清單(讀不到、不是 JSON 或少於 total_count),不自動重跑` }
   const token = readToken()
-  const decision = decideMainCiRerun({ runAttempt: run.run_attempt, jobs, tokenAvailable: Boolean(token) })
+  let decision = decideMainCiRerun({ runAttempt: run.run_attempt, jobs, tokenAvailable: Boolean(token) })
+  // 混合紅(0.1.0-beta.168):有一格步驟就看得出沒裁決、其餘照步驟有裁決的 → 讀那幾格的日誌,全是儀器失效才當沒有裁決;
+  // 讀不到 / job id 不是數字 / 有一格不是 → 照舊(有裁決,先等 ci-instrument-rerun 判完再照紅停)
+  let mixedNote = ''
+  const candidates = decision.reason === 'has-verdict' ? mixedRedLogCandidates(jobs) : []
+  if (candidates.length) {
+    const program = instrumentFailAwkProgram()
+    const marked = new Set()
+    for (const job of candidates) {
+      if (!/^\d+$/.test(String(job.id ?? ''))) break
+      const log = curl('GET', `repos/${repository}/actions/jobs/${job.id}/logs`, { follow: true })
+      if (!log?.ok || !logShowsOnlyInstrumentFail(log.text, { program })) break
+      marked.add(job.id)
+    }
+    if (marked.size === candidates.length) {
+      decision = decideMainCiRerun({ runAttempt: run.run_attempt, jobs, tokenAvailable: Boolean(token), instrumentOnlyJobIds: marked })
+      mixedNote = `;其中 ${candidates.map(job => job.name).filter(Boolean).join(' / ') || '(讀不出名稱)'} 每個失敗步驟都印了 INSTRUMENT-FAIL(${CI_INSTRUMENT_RERUN_WORKFLOW_FILE} 同一段判定;同一輪還有逾時 / 取消 / 安裝失敗,它不會按)`
+    }
+  }
   const names = decision.redJobs.filter(job => !mainCiJobIsFanIn(job)).map(job => job.name).filter(Boolean).join(' / ') || '(讀不出名稱)'
   if (decision.reason === 'no-token') {
     return { rerun: false, note: `這一輪沒有裁決(${names}:安裝階段失敗或被取消 / 逾時),但沒有重跑憑證 —— 找不到或是空的:${ACTIONS_RERUN_TOKEN_PATH}(只開 Actions: Read and write 的 fine-grained token),不自動重跑` }
@@ -2303,7 +2366,7 @@ function planCiRerun(workflow, repository, sha, { stage, curl = curlGitHub, read
     return { rerun: false, note: `重跑請求被拒(HTTP ${response.code}):${ACTIONS_RERUN_TOKEN_PATH} 這把憑證要能對 ${repository} 開 Actions: Read and write` }
   }
   requested.add(run.id)
-  return { rerun: true, note: `${where}那一輪沒有裁決(${names}),已用重跑憑證重跑失敗的 job 一次(CI 執行 ${run.id})` }
+  return { rerun: true, note: `${where}那一輪沒有裁決(${names}${mixedNote}),已用重跑憑證重跑失敗的 job 一次(CI 執行 ${run.id})` }
 }
 
 /**

@@ -1750,7 +1750,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:5b1defd41b46a76fcbb3418ac17e64fdd1eade87830e670ae2a51384677a3d66",
+      "hash": "sha256:af38760cb9f707bd30752ea818e050923d0d704ac87b7bfa0337d463509ac417",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 997,
-      "hash": "sha256:87415b87107fd97ba07048d42557d85decb136f537108e932cad9711ce31faf3",
+      "hash": "sha256:da5bdd4018b922360f6c4f7a01291593eb86ef3807d4acb11da7d310ea4a1dda",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3188,12 +3188,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:123c5a066f9d11561cfb0025948adacd459ef11a3e724a53b55f059eea802f30",
+      "hash": "sha256:9641b22169b8fc6dcb0838b0a1f018f5796b7f578f571cedaf04682b44ab3e4f",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-orchestrator.mjs",
-      "size": 397754,
+      "size": 402822,
       "type": "file"
     },
     {
@@ -3215,12 +3215,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e4c607382278f18e81e00ef21b4e7345b2a2b96cfb0ef02453aff012c2cbf997",
+      "hash": "sha256:22fcfd47ceaa79e412c17da586df4ab295fe2b5dbbc495a019d49a869b4287d1",
       "id": "standard-release-workflow-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/release-workflow.test.mjs",
-      "size": 373728,
+      "size": 381698,
       "type": "file"
     },
     {
