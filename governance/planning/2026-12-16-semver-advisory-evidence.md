@@ -74,7 +74,7 @@
 `registry-install-runner.mjs` 的對照組 (a) 前提是「每一列放行列在候選建出的全新專案上都會被報出」(拿掉就紅、逐列指名)。tar 的列對每一版範本 npm 都成立(修補層兩個節點都在);semver 這一列在 168 換 npm 之後,全新專案(新範本的 npm 內建 7.8.6)就不會再報出,但這一列要留給還在 11.19.0 的下游 —— 放進 (a) 會讓 168 的對照組在「拿掉也不紅」上儀器失效。這一列是否真的在承重,改由 `test-setup-governance.mjs` 的「拿掉 semver 那列必擋並指名」那一格證明。
 
 ## 對照組(閘)
-`scripts/tests/test-setup-governance.mjs` 以 `dec16`(上面第一列的 25 筆形狀,semver 那筆與 npm 的 via 逐字取自報告)兩面對照;另把閘逐處弄壞各跑一次(scratchpad 內暫改、跑完逐位元組還原):
+`scripts/tests/test-setup-governance.mjs` 以 `dec16`(上面第一列的 25 筆形狀,semver 那筆與 npm 的 via 逐字取自報告)兩面對照(這一段 36 個斷言,其中 2 個驗夾具本身的筆數與名字數);另把閘逐處弄壞各跑一次,共 8 處、每處都紅(scratchpad 內暫改、跑完逐位元組還原):
 
 | 弄壞的地方 | 結果 |
 |---|---|
@@ -84,3 +84,5 @@
 | semver 節點放寬到含根樹 | 紅:「根樹 node_modules/semver 帶這則必擋」那格 |
 | 不檢查 user 原話 | 紅:「accepted-risk 原話空白必擋」那格 |
 | 不檢查到期(回填原話後) | 紅:「正式常數過期隔天必須擋下全部 14 則 accepted-risk」那格(tar 與 semver 共用同一支判定) |
+| 正式列嚴重度改 high(回填原話後) | 紅:「正式常數(已填原話)到期前必須放行」那格,`drifted:…GHSA-rfgr-cjwv-66j6(source=1253088 severity=moderate)` |
+| 拿掉通報範圍比對(judgeSemverAdvisory 的 range 逐字比;規格核對必修 1 補) | 紅:「semver 通報範圍改必擋並指名」那格 |
