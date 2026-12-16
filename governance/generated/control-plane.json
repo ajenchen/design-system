@@ -1053,12 +1053,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:f205264c875c499d6b94d3da9e33247040aaa3e21124e6a556fde27b70cd7ee4",
+      "hash": "sha256:84f5f9c53fec12dc257376ee9e9584a56add02b724fc6b8c6d7b9338a8b6b4ad",
       "id": "exact-governance-contract-module",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/governance/src/contract.mjs",
-      "size": 49394,
+      "size": 49639,
       "type": "file"
     },
     {
@@ -1992,7 +1992,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 12,
-      "hash": "sha256:7308f4dce360f4e15b7725390fcf054514ae94191ce4a8cef3f506c95ec7b8bb",
+      "hash": "sha256:ea5c3ab11cdc4fa9c62a7ac5db73825cdb3290b749ec327c3eded2f3644c9c0e",
       "id": "governance-package-runtime-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2003,7 +2003,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 18,
-      "hash": "sha256:ea4a8d0c8282ea1d497e0f8c827c7c4eb1c325d07e56619e1caac0128c1d0e3d",
+      "hash": "sha256:387ce0ea931e7df809fa7fd2af25cf591c9fdd9b392846d5cc3a28c9ab82e6dd",
       "id": "governance-package-test-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
