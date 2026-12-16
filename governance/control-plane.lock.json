@@ -10,7 +10,7 @@
   "contractDigest": "sha256:cfd7177287aca3c76ab897f0f0221fea1a21541d0599e4a1ec1a9141729cd15f",
   "files": [
     {
-      "hash": "sha256:a65fd69a18bd6e1dfc769bf0a4f88da159a6ecbdf79e4b4ff99faaf749d8a121",
+      "hash": "sha256:293a0310fe55fb456faffa43092b47ac5efe826d7ed9e6519530230cd46da564",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60056,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:9a1b38968abd4df51ea094f04af78a66c4a2ea5c32f9b308d48b439502361452",
+      "hash": "sha256:8c8a1a99c0c2119176645afdb0c08c6ae494d4f3ccd0c6e5b7e647a7a594bd30",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 143843,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:c065bddd4dbd54eaee0e6d7620a7819001e563cfee5b08e09cec701612ea090f",
+  "inputDigest": "sha256:03d98578f09917e47dbc649e2a90f9092ec09e592e0ed698973db429dab02874",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -566,7 +566,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:460e4e58cb23ff6d5c72205d81343f54c12a4703e94792d255bbb31156b293f2",
+  "snapshotDigest": "sha256:01ca64b071cd54d2f0c364dddffcbdedc9e1fc72c48d12f55019c17f8bd37c32",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -713,7 +713,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 13,
-      "hash": "sha256:bba6c7f81cec7a2f3a7007f375785f3eefe63720bd69a059eaf366a01f46c705",
+      "hash": "sha256:d21aa23152b8df6fa80b0941298bc54927982fb9c8ed3080105e9c8452829d87",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3003,7 +3003,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 5,
-      "hash": "sha256:10223bb5fd669936a09e74f5333300f220e1a8c7d17c3be57ea14ba6efaa0ed6",
+      "hash": "sha256:e945112b41da9492a1eaeada3612bfd93734a6b97c0011719f7d8567352b9647",
       "id": "product-template-documentation",
       "mode": "0755",
       "ownerRepo": "design-system",

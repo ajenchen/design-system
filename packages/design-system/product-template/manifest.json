@@ -1330,7 +1330,7 @@
     },
     {
       "path": "docs/04-ds-upgrade.md",
-      "sha256": "f98d9c4e8dabe706fc632d543144d3798c30501eba9ade4793328d46e5c36c0f",
+      "sha256": "240d66df745c72ce41399ce10a72591de99ba7f6e44f3653d74e18cc2e340e9b",
       "mode": "644"
     },
     {
@@ -1405,12 +1405,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "35d19485766850eea579335645b206e0c10a20f7155b2515e9358009bca65014",
+      "sha256": "b68ef5e3395eed4bc865515719aa745ea71f8f6d2c13760d836debe1ab4441eb",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "d0be0f690f82c4504628c0abb259fb810b0a57aa7b4b275aef28b3896a037fed",
+      "sha256": "d432e0b0869a224a73d9da7d71005d34b58cc43ec2b0f7b2b67a8863b35ba31a",
       "mode": "644"
     },
     {
