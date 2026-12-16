@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#標竿:AG Grid Community 37.0.0(單一標竿,2026-12-13;https://github.com/ag-grid/ag-grid/tree/release-37.0.0) 「37.0.0 的結構是單一捲動盒」 sha:4cd3976738ef
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#標竿:AG Grid Community 37.0.0(單一標竿,2026-12-13;https://github.com/ag-grid/ag-grid/tree/release-37.0.0) 「37.0.0 的結構是單一捲動盒」 sha:89f1c5249fd7
  * @implements-reviewed 2026-12-13: 標竿段只改了第 4 條一句(畫面怎麼產生、怎麼排程照 AG Grid,看得見的互動時機照 DS 規格)與差異表出處句;「37.0.0 的結構是單一捲動盒」與錯位判定沒變,判定不用改
  * @implements-reviewed 2026-12-13: BL-011 第 2 步改了現況段(表身已是單一直向捲動盒)並在差異表加「捲動機制」列;「37.0.0 的結構是單一捲動盒」沒動,本檔判定(錯位幀數)不用改,CI 改成對分支斷言 0
  * @implements-reviewed 2026-12-14: BL-011 結構改成照 37.0.0(表頭與表身同一個捲動盒、每列三條 lane、釘選 lane 每列 sticky),現況段與差異表「捲動機制」列改寫並換最終量測數字;「37.0.0 的結構是單一捲動盒」沒動,釘選 lane 仍由同一個捲動盒在同一幀位移,錯位判定與對分支斷言 0 不用改
  * @implements-reviewed 2026-12-14: 規格核對 B-7 只把差異表「捲動機制」列的倍數改成實測範圍並附參數與負載(「3.7 倍 = CI 參數」);「37.0.0 的結構是單一捲動盒」沒動,錯位判定不用改
  * @implements-reviewed 2026-12-15: 標竿段只在第 4 條套件版本後加「消費端跟著改的型別」一段(BL-543:自己直接相依的 @tanstack/react-table 同大版、列型別約束成 RowData、ColumnMeta 宣告合併照 9 版原宣告);「37.0.0 的結構是單一捲動盒」與錯位判定沒變,判定不用改
+ * @implements-reviewed 2026-12-16: 標竿段第 4 條套件版本依 npm registry 讀回再升虛擬捲動(「`@tanstack/react-virtual` ^3.15.1(virtual-core 3.21.1)」);「37.0.0 的結構是單一捲動盒」與錯位判定沒變,判定不用改
  * @gate-contract
  *   保證: 捲動中**合成器真正送出的每一幀**,釘選欄的列與中央區的同一列上下對齊(錯位幀數 = 0)
  *   紅: 任何一幀裡,左釘選欄的列與中央區的同一列上下錯開(含三個獨立容器 + JS 同步 scrollTop 時,
