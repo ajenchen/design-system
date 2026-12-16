@@ -39,11 +39,15 @@ import {
 // BL-217:下載來源唯一解析處(官方,或產品 repo 提交的 governance/npm-registry.json 鏡像);corpus 也出貨同一支
 //(consumer/lib/npm-registry-mirror.mjs),已安裝的 checker 與 repo 內的這支讀同一份判定。
 import {
+  A11Y_NOT_MEASURED_RULE,
   CANONICAL_NPM_REGISTRY_POLICY,
   NPM_REGISTRY_CONFIG_PATH,
+  a11yNotMeasuredNotice,
   isRegistryTarballForPolicy,
   readNpmRegistryPolicy,
 } from './lib/npm-registry-mirror.mjs'
+// BL-576:沒有 GitHub 時的推送前關卡(pre-push 跑 npm run verify:consumer);corpus 也出貨同一支(consumer/lib/verify-consumer-gate.mjs)
+import { PRE_PUSH_RECEIPT_GIT_PATH, PRE_PUSH_RULE, prePushHookPath, unverifiedPushNotice } from './lib/verify-consumer-gate.mjs'
 // BL-153:產品 workspace 版圖(apps/* 與登記過的共用層 packages/<名稱>)與跨 app 匯入邊界唯一判定處;corpus 也出貨同一支
 //(consumer/lib/product-workspaces.mjs),consumer-source-harness 讀同一份判定。
 import {
@@ -1557,6 +1561,9 @@ try {
 } catch (error) {
   add('GOV-NPM-REGISTRY-001', 'BLOCKER', `${NPM_REGISTRY_CONFIG_PATH} is invalid:${String(error?.message || error).replace(/^GOV-NPM-REGISTRY-001:/, '')}`)
 }
+// BL-576 第 6、9(d) 點:封閉網路又沒宣告內部瀏覽器鏡像 = a11y 在哪裡都量不到 —— 列出來(WARNING,不擋;audit:a11y 在這種宣告下印一行「沒量到」、只量四條靜態規則,不讓 verify:consumer 紅 —— 2026-12-16 協調者轉來的 user 更正)
+const a11yCoverage = a11yNotMeasuredNotice(npmRegistryPolicy)
+if (a11yCoverage) add(A11Y_NOT_MEASURED_RULE, 'WARNING', a11yCoverage)
 const bomManagedFileNames = Object.keys(bom?.payload?.managedFiles || {}).sort()
 const bomManagedPortableKeys = bomManagedFileNames.map(portablePathKey)
 if (
@@ -5264,6 +5271,34 @@ const [gitHead = null, gitTree = null] = gitIdentity?.status === 0
 evidence.git = {
   head: /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(gitHead || '') ? gitHead : null,
   tree: /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(gitTree || '') ? gitTree : null,
+}
+// BL-576 第 2 點:推到 GitHub 以外的遠端、卻沒經過 pre-push 的 npm run verify:consumer(--no-verify / 關卡沒裝)→ 列出來(WARNING,不擋)。
+// 判定在 lib/verify-consumer-gate.mjs unverifiedPushNotice;這裡只讀 git 的值(讀不到一律給 null = 不列,不猜)。
+if (closedRepositoryGitReady) {
+  const gitValue = (args) => {
+    try {
+      const result = runClosedGit(args, { cwd: repo, timeoutMs: 3000 })
+      return result?.status === 0 ? String(result.stdout ?? '').trim() || null : null
+    } catch {
+      return null
+    }
+  }
+  const readOptional = (located) => {
+    if (!located) return null
+    try { return readFileSync(isAbsolute(located) ? located : join(repo, located), 'utf8') } catch { return null }
+  }
+  const branch = gitValue(['symbolic-ref', '--short', '-q', 'HEAD'])
+  // upstream 是本機分支(remote = .)不是推送,不列
+  const configuredRemote = branch ? gitValue(['config', '--get', `branch.${branch}.remote`]) : null
+  const remote = configuredRemote && configuredRemote !== '.' ? configuredRemote : null
+  const upstreamSha = remote ? gitValue(['rev-parse', '-q', '--verify', '@{u}']) : null
+  const prePushNotice = unverifiedPushNotice({
+    hookText: upstreamSha ? readOptional(prePushHookPath(repo, gitValue)) : null,
+    upstreamSha,
+    upstreamUrl: remote ? gitValue(['config', '--get', `remote.${remote}.url`]) : null,
+    passedText: upstreamSha ? readOptional(gitValue(['rev-parse', '--git-path', PRE_PUSH_RECEIPT_GIT_PATH])) : null,
+  })
+  if (prePushNotice) add(PRE_PUSH_RULE, 'WARNING', prePushNotice)
 }
 evidence.staticReplay = {
   sourceFiles: sourceFiles.length,

@@ -2,7 +2,7 @@
   "_generated": "build-fork-governance.mjs",
   "kind": "provider-hook-merge-policies",
   "schemaVersion": 1,
-  "sourceDigest": "662b350ae339afa6bf344138a7b1dd111c499645c20d3c9b376e18bfcec7ca42",
+  "sourceDigest": "198dd8ef2949dcd5d25ff4ce182fe1f416af5de09e6569957241f9a9a0810ceb",
   "surfaces": {
     "claude": {
       "schemaVersion": 1,

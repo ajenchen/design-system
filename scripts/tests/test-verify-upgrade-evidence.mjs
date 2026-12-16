@@ -94,7 +94,8 @@ const provenance = {
     { name: '@qijenchen/storybook-config', version, integrity: `sha512-${Buffer.alloc(64, 2).toString('base64')}` },
   ],
 }
-const toolchain = { node: 'v22.22.0', npm: '11.19.0' }
+// 收據記 protected base(消費端)的 npm = 消費端契約(0.1.0-beta.168 起 11.21.3;scripts/schemas/upgrade-evidence-receipt.schema.json 的 const)
+const toolchain = { node: 'v22.22.0', npm: '11.21.3' }
 
 const authority = {
   schemaVersion: 1,

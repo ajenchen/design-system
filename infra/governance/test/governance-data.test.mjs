@@ -158,21 +158,29 @@ test('live governance model encodes exact trust anchors, solo review settings, t
   }
   assert.match(templateAuditWorkflow, /name: Verify consumer/)
   assert.match(templateAuditWorkflow, /npm ci --ignore-scripts/)
-  for (const command of ['npm run typecheck', 'npm run lint:imports', 'npm run build']) assert.match(templateAuditWorkflow, new RegExp(command))
+  // 0.1.0-beta.168(BL-576 第 9 點 (a)):檢查清單只住範本 package.json 的 verify:consumer,audit.yml(與 .gitlab-ci.yml、pre-push)只呼叫它。
+  // 下面兩段順序改守「audit.yml:鎖定安裝 → 鎖定版 playwright 裝 Chromium → verify:consumer」與「verify:consumer 的串接順序」。
+  const templateVerifyConsumer = JSON.parse(readFileSync(resolve(ROOT, '../../template/ds-product-template/package.json'), 'utf8')).scripts['verify:consumer']
+  for (const command of ['npm run typecheck', 'npm run lint:imports', 'npm run build']) {
+    assert.ok(templateVerifyConsumer.includes(command), `verify:consumer runs ${command}`)
+    assert.doesNotMatch(templateAuditWorkflow, new RegExp(`run: ${command}$`, 'm'), `audit.yml must not hand-copy ${command}; it calls verify:consumer`)
+  }
   // 2026-11-27(上游判定 B2):受保護 CI 就是 hard authority 的一半(README「Hard authority」、consumer-governance.md「missing provider event
   // falls back to the exact hooks-off checker and protected CI」),所以 Verify consumer 必須在安裝後、建置前跑同一支 hooks-off checker。
   {
     const at = (needle) => templateAuditWorkflow.indexOf(needle)
-    assert.ok(at('run: npm run governance:check') > at('npm ci --ignore-scripts') && at('npm ci --ignore-scripts') >= 0, 'Verify consumer must run the hooks-off governance:check after the locked install')
-    assert.ok(at('run: npm run governance:check') < at('run: npm run build'), 'Verify consumer must run governance:check before build')
+    const step = (needle) => templateVerifyConsumer.indexOf(needle)
+    assert.ok(at('run: npm run verify:consumer') > at('npm ci --ignore-scripts') && at('npm ci --ignore-scripts') >= 0, 'Verify consumer must run verify:consumer (hooks-off governance:check first) after the locked install')
+    assert.ok(step('npm run governance:check') === 0 && step('npm run governance:check') < step('npm run build'), 'verify:consumer must run governance:check first, before build')
   }
   // 2026-11-29(BL-075,workspace 回報「產品端改不了 audit.yml,a11y 怎麼進必過 CI」):8c595fcf(2026-08-01)把 a11y 移出 Verify consumer 時
   // 一併在這裡禁掉 `audit:a11y|playwright`;0.1.0-beta.155 起 a11y 回到 build 之後(audit-consumer-a11y.mjs 只量建出來的網頁 app、
-  // 不是網頁 app 的略過並列名 —— BL-074),所以改成守順序:build → 鎖定版 playwright 裝 Chromium → audit:a11y。
+  // 不是網頁 app 的略過並列名 —— BL-074)。0.1.0-beta.168 起:Chromium 在 verify:consumer 之前裝,verify:consumer 裡 audit:a11y 在 build 之後。
   {
     const at = (needle) => templateAuditWorkflow.indexOf(needle)
-    assert.ok(at('run: npx --no-install playwright install chromium') > at('run: npm run build'), 'Verify consumer must install Chromium from the locked playwright after build')
-    assert.ok(at('run: npm run audit:a11y') > at('run: npx --no-install playwright install chromium'), 'Verify consumer must run audit:a11y on the built web apps after installing Chromium')
+    const step = (needle) => templateVerifyConsumer.indexOf(needle)
+    assert.ok(at('run: npx --no-install playwright install chromium') > at('npm ci --ignore-scripts') && at('run: npx --no-install playwright install chromium') < at('run: npm run verify:consumer'), 'Verify consumer must install Chromium from the locked playwright before verify:consumer')
+    assert.ok(step('npm run audit:a11y') > step('npm run build') && templateVerifyConsumer.endsWith('npm run audit:a11y'), 'verify:consumer must run audit:a11y last, on the built web apps')
   }
   assert.doesNotMatch(templateAuditWorkflow, /setup:governance|GOVERNANCE_(?:CHECK|WRITER)_APP/)
   // template 的接收升級 workflow(sync-design-system.yml)形狀只由 scripts/tests/test-setup-governance.mjs 一處守(0.1.0-beta.152 起出貨,R22)。

@@ -66,7 +66,7 @@ function ErrorTextDemo() {
   const [website, setWebsite] = React.useState('官網還在架設中')
   const [meetingLink, setMeetingLink] = React.useState('週三下午三點 3F 會議室')
   return (
-    <ExampleStack className="max-w-sm">
+    <ExampleStack className="max-w-sm">{/* width-container-allow: 有說明文字的範例排版欄(ExampleStack / ExampleSection 疊好幾段範例,靠左對齊說明) */}
       <ExampleSection title="預設的錯誤說明" description="這格存的是一句話、不是網址。點進框裡再離開(按 Tab 或點別處),框變紅、下面多一行說明請使用者填網址;一打字就消失,離開時再檢查一次。">
         <Field>
           <FieldLabel>公司網站</FieldLabel>
@@ -183,7 +183,7 @@ export const ValueIcon: Story = {
 function ValueIconDemo() {
   const [contract, setContract] = React.useState('https://drive.acme.com/contracts/PO-2026-0417.pdf')
   return (
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-sm">
+    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-sm">{/* width-container-allow: 只展示單一控件(LinkInput 值前圖示)的窄框,兩格各示範一種狀態,不是一張表單 */}
       <p className="text-caption text-fg-muted">連結指向的東西有固定的樣子時(核准單、合約檔),在字前面加一個圖示(icon)。圖示跟字一起是連結:一起是藍色、滑過一起變色,點圖示也會打開連結。圖示依值由你決定,DS 不會看網址自動換。</p>
       <Field>
         <FieldLabel>核准紀錄</FieldLabel>

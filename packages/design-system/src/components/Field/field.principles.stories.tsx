@@ -53,7 +53,7 @@ export const UsageGuidance: Story = {
           title="❌ 把 form submit button 包在 Field 內"
           note="破壞「Field = 資料容器」的心智模型。使用者掃 form 時看到每個 Field,submit 按鈕不該混入這個節奏"
         >
-          <div className="max-w-sm">
+          <div className="max-w-sm">{/* width-container-allow: 設計原則頁的規則示意框(寬寫在示意框上,示意靠左對齊說明) */}
             <FieldGroup>
               <Field required>
                 <FieldLabel>Email</FieldLabel>
@@ -74,7 +74,7 @@ export const UsageGuidance: Story = {
           title="Field — 表單輸入(可編輯)"
           note="使用者要輸入 / 修改 / 提交的 form 場景。含 required、error、focus、驗證等 form state 機制"
         >
-          <div className="max-w-sm">
+          <div className="max-w-sm">{/* width-container-allow: 設計原則頁的規則示意框(寬寫在示意框上,示意靠左對齊說明) */}
             <FieldGroup>
               <Field>
                 <FieldLabel>Email</FieldLabel>
@@ -96,7 +96,7 @@ export const UsageGuidance: Story = {
           title="❌ 唯讀展示:用 DescriptionList"
           note={<>「查看使用者資料」「訂單明細」這類純展示場景不該用 Field + readonly mode——DescriptionList 的 <code>dl / dt / dd</code> HTML 語義更適合唯讀屬性列表,a11y 也更清楚</>}
         >
-          <div className="max-w-sm">
+          <div className="max-w-sm">{/* width-container-allow: 設計原則頁的規則示意框(寬寫在示意框上,示意靠左對齊說明) */}
             {/* labelWidth:同表單 horizontal Field 必統一 label 寬(field-group.spec.md「FieldGroup labelWidth cascade」)*/}
             <FieldGroup labelWidth={120}>
               <Field orientation="horizontal">
@@ -136,7 +136,7 @@ export const OrientationRule: Story = {
         title="Vertical(預設)— 主要表單場景,label 在控件上方"
         note="建立 / 編輯表單、登入 / 註冊、精靈流程。每個 field 佔完整寬度,自然垂直堆疊"
       >
-        <div className="max-w-sm">
+        <div className="max-w-sm">{/* width-container-allow: 設計原則頁的規則示意框(寬寫在示意框上,示意靠左對齊說明) */}
           <FieldGroup>
             <Field required>
               <FieldLabel>姓名</FieldLabel>
@@ -155,7 +155,7 @@ export const OrientationRule: Story = {
         title="Horizontal — Settings / 詳情頁,label 在控件左側"
         note="已知屬性的修改介面(account settings、使用者偏好)。label + control 並排節省垂直空間,讓多個設定一目了然。label 固定寬度對齊縱向軸"
       >
-        <div className="max-w-xl">
+        <div className="max-w-xl">{/* width-container-allow: 設計原則頁的規則示意框(寬寫在示意框上,示意靠左對齊說明) */}
           {/* labelWidth:同表單 label 等寬 → 控件起點對齊(2026-06-10 user 抓本 story 違反自家 canonical)*/}
           <FieldGroup labelWidth={120}>
             <Field orientation="horizontal" required>
@@ -206,7 +206,7 @@ function NotForFormActionsDemo() {
         title="Field 是資料輸入容器——不放 form submit / cancel"
         note="「儲存」「取消」「頁面導覽」這類 form-level action 應該跟在欄位後面(或放進浮層 / 面板的 footer),不是包在 Field 內"
       >
-        <div className="max-w-sm">
+        <div className="max-w-sm">{/* width-container-allow: 設計原則頁的規則示意框(寬寫在示意框上,示意靠左對齊說明) */}
           <FieldGroup>
             <Field required>
               <FieldLabel>專案名稱</FieldLabel>

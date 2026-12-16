@@ -173,7 +173,7 @@ const InlineSearchAttendees = () => {
   const [cc, setCc] = React.useState<PersonValue[]>([])
   return (
     // 版面:區塊之間 layout-space-loose;區段標題 → 內容 = loose(共用 ExampleSection,user 2026-10-21 A4 甲);多個欄位走 FieldGroup
-    <ExampleStack className="max-w-xs">
+    <ExampleStack className="max-w-xs">{/* width-container-allow: 有說明文字的範例排版欄(ExampleStack / ExampleSection 疊好幾段範例,靠左對齊說明);窄寬是為了示範標籤換行 */}
       <ExampleSection title="頭像堆疊(預設)">
         <FieldGroup>
           <Field>

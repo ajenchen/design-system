@@ -599,7 +599,8 @@ test('verified npm package-lock-only install requires the exact runtime overlay 
   assert.equal(npmCalls, 1)
 })
 
-// BL-582 規格核對必修 1(0.1.0-beta.167):DS 鎖治理版 npm 11.21.3,範本宣告消費端契約 11.19.0。
+// BL-582 規格核對必修 1(0.1.0-beta.167 的情境:DS 鎖治理版 npm 11.21.3,範本宣告消費端契約 11.19.0;168 起兩者同版,
+// 「替宣告另一版認證 npm 的樹產鎖檔」這條路照留,跟 11.19.0 的歷史認證一起拿掉)。
 // 對照組(第一版的做法):用 DS 根鎖那一版替範本產鎖檔 → 產出的鎖檔記 11.19.0、runtime 是 11.21.3,跑完的比對紅(發版後 mirror 那一步會停)。
 // 修好:指定 11.19.0 → runtime 照提交的 SHA-512 建那一版、實測回報 11.19.0、比對綠。另三面:目標樹宣告的 npm 跟指定的不同、
 // 非 package-lock-only 指令、不認證的版本,都紅,而且後兩種在取 runtime 之前就擋。
