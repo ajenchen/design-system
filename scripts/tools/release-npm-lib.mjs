@@ -160,8 +160,8 @@ export function releaseFollowTags(targetVersion, targetTag) {
 
 // 發布身分用 OIDC 做 dist-tag 要 npm ≥ 11.21.0:npm/cli v11.21.0 release notes「dist-tag: support OIDC authentication
 // (#10056)」;docs.npmjs.com/trusted-publishers「Managing dist-tags with trusted publishing」另要套件的 trusted publisher
-// 勾「Allow npm dist-tag」(預設關,帳號擁有人在 npmjs.com 設)。全 repo 仍釘 11.19.0 —— 修補層(brace-expansion / tar)與
-// governance/planning/2026-12-02-tar-advisories-evidence.md 都綁那一版,不為一個標籤動它。這一份只在發布後補標籤時用:
+// 勾「Allow npm dist-tag」(預設關,帳號擁有人在 npmjs.com 設)。寫這份時全 repo 仍釘 11.19.0,所以另鎖一份;BL-582(0.1.0-beta.167)
+// 起 DS 自己鎖的 npm 也是 11.21.3(NPM_RUNTIME_CURRENT_NPM_VERSION),這一份與它同版但不套修補層,只在發布後補標籤時用:
 // 版本、網址、SHA-512 鎖死(registry 讀回 2026-12-15),由 verified-exact-npm-runtime 同一套下載、驗 SHA-512、
 // 自家封閉解壓(不經 npm 的 tar)與版本探測建出。dist-tag 不解任何封存;它帶的 tar 7.5.22 在這條指令不會被載入(實測見 BL 證據)。
 export const NPM_DIST_TAG_RUNTIME = Object.freeze({

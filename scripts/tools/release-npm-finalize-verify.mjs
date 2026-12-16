@@ -26,6 +26,7 @@ import {
 } from './release-remote-tag.mjs'
 import { validateStageRunIdentityDocument } from './release-stage-run-identity.mjs'
 import {
+  NPM_RUNTIME_CURRENT_NPM_VERSION,
   assertVerifiedExactNpmRuntimeCapability,
   prepareVerifiedExactNpmRuntime,
   resolveExactNpmRuntimeContract,
@@ -91,8 +92,8 @@ async function main() {
   const npmCli = npmRuntime.cli
   try {
     const npmVersion = execFileSync(npmCli, ['--version'], { encoding: 'utf8' }).trim()
-    if (npmVersion !== '11.19.0' || npmRuntime.toolchain?.npm !== npmVersion) {
-      throw new Error(`lock-bound npm 11.19.0 is required for final certification; found ${npmVersion}`)
+    if (npmVersion !== NPM_RUNTIME_CURRENT_NPM_VERSION || npmRuntime.toolchain?.npm !== npmVersion) {
+      throw new Error(`lock-bound npm ${NPM_RUNTIME_CURRENT_NPM_VERSION} is required for final certification; found ${npmVersion}`)
     }
   const context = loadReleaseContext({
     artifacts: resolve(args['--artifacts']),

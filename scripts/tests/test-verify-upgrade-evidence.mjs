@@ -41,8 +41,13 @@ import {
   parseAuditFindings,
 } from '../lib/governance-dependency-bootstrap.mjs'
 import {
+  NPM_RUNTIME_CERTIFIED_NPM_VERSIONS,
   NPM_RUNTIME_CERTIFIED_OVERLAY_PINS,
+  NPM_RUNTIME_CERTIFIED_PINS,
+  NPM_RUNTIME_CURRENT_NPM_VERSION,
+  NPM_RUNTIME_HISTORICAL_NPM_VERSIONS,
   NPM_RUNTIME_HISTORICAL_OVERLAY_PINS,
+  NPM_RUNTIME_HISTORICAL_PINS,
   NPM_RUNTIME_SECONDARY_OVERLAY_HISTORICAL_VERSIONS,
   NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
   npmBundledSecurityOverlaySlots,
@@ -634,6 +639,52 @@ test('BL-194: a historical template overlay pin follows the target template on t
   // 正式預設值走同一條路(不注入):161 範本 → 下一版範本、釘版 7.5.22 → 跟上現行
   const productionDefaults = alignTemplateSecurityPins({ consumer, baseTemplate: templateManifest({}, NPM_RUNTIME_CERTIFIED_OVERLAY_PINS), candidateTemplate: templateManifest({}, NPM_RUNTIME_CERTIFIED_OVERLAY_PINS) })
   assert.equal(productionDefaults.manifest.devDependencies['npm-runtime-tar-patch'], NPM_RUNTIME_CERTIFIED_OVERLAY_PINS['npm-runtime-tar-patch'])
+})
+
+// BL-582(0.1.0-beta.167 的程式起):npm 本體(devDependencies.npm)與修補層釘版同一條規則跟範本換。消費端的 npm 由目標版契約定,
+// 交易後段以本程式的 validateInstalledForkCorpus 逐字比 package.json 的 npm = 目標版 executionRuntime.exactNpmVersion;
+// 範本換 npm 而交易不跟,那一次升級必定擋在那一步(166 以前的程式就是這樣,所以範本最早在 168 才換,由 167 的這一段在 167 → 168 跟上)。
+test('BL-582: devDependencies.npm follows the target template to an npm the running program certifies', () => {
+  const certified = { ...RUNTIME_PINS, npm: '11.21.3' }
+  const historical = { npm: ['11.19.0'] }
+  const withNpm = (npm, runtimePins = RUNTIME_PINS) => ({ name: 'ds-product-template', devDependencies: { vite: '6.4.5', ...runtimePins, ...(npm === undefined ? {} : { npm }) }, overrides: {} })
+  const consumer = { devDependencies: { vite: '6.4.4', ...RUNTIME_PINS, npm: '11.19.0' }, overrides: {} }
+  // 綠:167 → 168(範本 11.19.0 → 11.21.3,本程式認證 11.21.3)→ 跟上,changes 逐字;vite 不碰
+  const moved = alignTemplateSecurityPins({ consumer, baseTemplate: withNpm('11.19.0'), candidateTemplate: withNpm('11.21.3'), certifiedRuntimePins: certified, historicalRuntimePins: historical })
+  assert.equal(moved.manifest.devDependencies.npm, '11.21.3')
+  assert.equal(moved.manifest.devDependencies.vite, '6.4.4')
+  assert.deepEqual(moved.changes, [{ field: 'devDependencies', key: 'npm', from: '11.19.0', to: '11.21.3' }])
+  assert.equal(consumer.devDependencies.npm, '11.19.0', 'the input manifest is never mutated')
+  // 本程式不認證目標 npm(例:範本跳到 11.22.0)→ 保留並說明;新版自己的程式要接受舊值
+  const held = alignTemplateSecurityPins({ consumer, baseTemplate: withNpm('11.19.0'), candidateTemplate: withNpm('11.22.0'), certifiedRuntimePins: certified, historicalRuntimePins: historical })
+  assert.equal(held.manifest.devDependencies.npm, '11.19.0')
+  assert.equal(held.changes.length, 0)
+  assert.ok(held.notes.some((note) => note.includes('devDependencies.npm kept at "11.19.0"') && note.includes('does not certify')))
+  // 下游停在以前範本給過的 npm(base 範本已是 11.21.3 但下游還在 11.19.0)→ 歷史值算範本給的值,跟上
+  const fromHistorical = alignTemplateSecurityPins({ consumer, baseTemplate: withNpm('11.21.3'), candidateTemplate: withNpm('11.21.3'), certifiedRuntimePins: certified, historicalRuntimePins: historical })
+  assert.equal(fromHistorical.manifest.devDependencies.npm, '11.21.3')
+  // 對照(歷史清單不含 11.19.0):同一格判成「consumer 自己改過」而保留
+  const noHistory = alignTemplateSecurityPins({ consumer, baseTemplate: withNpm('11.21.3'), candidateTemplate: withNpm('11.21.3'), certifiedRuntimePins: certified, historicalRuntimePins: {} })
+  assert.equal(noHistory.manifest.devDependencies.npm, '11.19.0')
+  assert.ok(noHistory.notes.some((note) => note.includes('devDependencies.npm kept at "11.19.0"') && note.includes('changed it from the template value')))
+  // consumer 自己的 npm(不是任何範本給過的)→ 保留
+  const own = alignTemplateSecurityPins({ consumer: { ...consumer, devDependencies: { ...consumer.devDependencies, npm: '11.20.0' } }, baseTemplate: withNpm('11.19.0'), candidateTemplate: withNpm('11.21.3'), certifiedRuntimePins: certified, historicalRuntimePins: historical })
+  assert.equal(own.manifest.devDependencies.npm, '11.20.0')
+  // 範本不再給 npm → 不移除(執行環境契約要它)
+  const retired = alignTemplateSecurityPins({ consumer, baseTemplate: withNpm('11.19.0'), candidateTemplate: withNpm(undefined), certifiedRuntimePins: certified, historicalRuntimePins: historical })
+  assert.equal(retired.manifest.devDependencies.npm, '11.19.0')
+  // 範本沒換(167 → 167.x,兩邊都是 11.19.0)→ 不動,也不留 note
+  const unchanged = alignTemplateSecurityPins({ consumer, baseTemplate: withNpm('11.19.0'), candidateTemplate: withNpm('11.19.0'), certifiedRuntimePins: certified, historicalRuntimePins: historical })
+  assert.equal(unchanged.changes.length, 0)
+  assert.ok(!unchanged.notes.some((note) => note.includes('devDependencies.npm')))
+  // 正式常數與預設值(不注入):認證 = 現行治理版 npm、歷史 = 仍接受的舊版,兩者不重疊;167 範本(11.19.0)→ 168 範本(現行)跟上
+  assert.equal(NPM_RUNTIME_CERTIFIED_PINS.npm, NPM_RUNTIME_CURRENT_NPM_VERSION)
+  assert.deepEqual(NPM_RUNTIME_HISTORICAL_PINS.npm, NPM_RUNTIME_HISTORICAL_NPM_VERSIONS)
+  assert.deepEqual(NPM_RUNTIME_CERTIFIED_NPM_VERSIONS, [NPM_RUNTIME_CURRENT_NPM_VERSION, ...NPM_RUNTIME_HISTORICAL_NPM_VERSIONS])
+  assert.ok(!NPM_RUNTIME_HISTORICAL_NPM_VERSIONS.includes(NPM_RUNTIME_CURRENT_NPM_VERSION))
+  const productionDefaults = alignTemplateSecurityPins({ consumer: { devDependencies: { ...NPM_RUNTIME_CERTIFIED_OVERLAY_PINS, npm: '11.19.0' }, overrides: {} }, baseTemplate: withNpm('11.19.0', NPM_RUNTIME_CERTIFIED_OVERLAY_PINS), candidateTemplate: withNpm(NPM_RUNTIME_CURRENT_NPM_VERSION, NPM_RUNTIME_CERTIFIED_OVERLAY_PINS) })
+  assert.equal(productionDefaults.manifest.devDependencies.npm, NPM_RUNTIME_CURRENT_NPM_VERSION)
+  assert.deepEqual(productionDefaults.changes, [{ field: 'devDependencies', key: 'npm', from: '11.19.0', to: NPM_RUNTIME_CURRENT_NPM_VERSION }])
 })
 
 test('BL-194: the installed product-template package.json is read through its content digest', () => {

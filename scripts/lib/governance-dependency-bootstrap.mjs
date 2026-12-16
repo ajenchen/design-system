@@ -7,13 +7,15 @@ import {
   NPM_RUNTIME_DOWNLOAD_BACKOFF_MS,
   NPM_RUNTIME_DOWNLOAD_RETRY_LIMIT,
   NPM_RUNTIME_SECONDARY_OVERLAY_ACCEPTED_VERSIONS,
+  NPM_RUNTIME_CERTIFIED_NPM_VERSIONS,
+  NPM_RUNTIME_CURRENT_NPM_VERSION,
   NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS,
-  NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION,
   NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
   assertVerifiedExactNpmRuntimeCapability,
   isGovernanceProxyFamilyName,
   isTransientTransportFailure,
   npmBundledSecurityOverlaySlots,
+  npmRuntimeBundledPreimage,
   prepareVerifiedExactNpmRuntime,
   reportGovernanceProxyNoticesOnce,
   resolveExactNpmRuntimeContract,
@@ -38,7 +40,10 @@ import {
 
 export const GOVERNANCE_DEPENDENCY_REGISTRY = 'https://registry.npmjs.org/'
 export const GOVERNANCE_DEPENDENCY_MINIMUM_NODE_VERSION = '22.13.0'
-export const GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION = '11.19.0'
+// 治理版 npm(BL-582,0.1.0-beta.167 起 11.21.3):DS 自己(authority)鎖的那一版;鎖定安裝接受的是認證清單
+//(現行 + 歷史認證版 11.19.0,消費端契約本版仍是 11.19.0,理由住 verified-exact-npm-runtime.mjs NPM_RUNTIME_CERTIFIED_NPM_VERSIONS 上方)。
+export const GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION = NPM_RUNTIME_CURRENT_NPM_VERSION
+export const GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS = NPM_RUNTIME_CERTIFIED_NPM_VERSIONS
 export const GOVERNANCE_CLOSED_PROJECT_NPM_CONFIG_LINES = Object.freeze([
   'legacy-peer-deps=true',
   'ignore-scripts=true',
@@ -394,7 +399,7 @@ function matchesExactAdvisorySet(finding, name, advisories) {
 //(CI 7cb1e0a0:6 則 / <=7.5.24;CI b0e75479:6 則 / <=8.0.1;本機:19 則),整筆比對追不上。判法(assertRemediatedFinding 的 tar 分支):
 //   1. 節點 / isDirect / effects 照 tarFindingOnOurNodes 的性質判(兩個已知節點的非空子集,不列舉形狀)。
 //   2. finding.range 要涵蓋我們節點上的版本(修補層 = **實際裝上的**修補層版本,由已驗的安裝 receipt 的 secondaryVersion 給;
-//      內建那份鎖檔記原裝 NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION 或修補層版本)—— 否則報告講的不是我們這兩份;range 字串本身不比。
+//      內建那份鎖檔記原裝版本(裝上的 npm 內建的那一份,npmRuntimeBundledPreimage;BL-582)或修補層版本)—— 否則報告講的不是我們這兩份;range 字串本身不比。
 //   3. 每一則 via 都必須是通報物件(字串 = 經由別的套件,不該出現在 tar 這筆),而且:
 //      - 範圍不含修補層版本(只因鎖檔記原裝才報;磁碟上是修補層)→ 修補層已修,不需白名單(r292;修補層 7.5.24 起 ph3c 也是);
 //      - 否則必須在 tarAdvisoryDispositionsFor(裝上的修補層版本) 回的清單裡(TAR_ADVISORY_DISPOSITIONS,加上該版若是歷史釘版
@@ -542,14 +547,16 @@ const rangeCoversOrStrict = (range, version) => {
 }
 
 // 純函式:一則 tar 通報的判定。today = 'YYYY-MM-DD'(呼叫端由「現在」算,不寫死);overlayVersion = 實際裝上的修補層版本
-//(呼叫端由已驗的安裝 receipt 取,預設現行版)。回 null = 通過,否則回擋下的理由。
-export function judgeTarAdvisory(via, { today, dispositions = TAR_ADVISORY_DISPOSITIONS, overlayVersion = NPM_RUNTIME_SECONDARY_OVERLAY_VERSION } = {}) {
+//(呼叫端由已驗的安裝 receipt 取,預設現行版);replacedVersion = 裝上的 npm 內建、被修補層換掉的原裝 tar 版本(BL-582:跟著 npm 本體走,
+// 呼叫端由 receipt 的 npmVersion 經 npmRuntimeBundledPreimage 取,預設現行 npm 的那一版)。回 null = 通過,否則回擋下的理由。
+const CURRENT_NPM_BUNDLED_TAR_VERSION = npmRuntimeBundledPreimage(NPM_RUNTIME_CURRENT_NPM_VERSION).secondaryReplacedVersion
+export function judgeTarAdvisory(via, { today, dispositions = TAR_ADVISORY_DISPOSITIONS, overlayVersion = NPM_RUNTIME_SECONDARY_OVERLAY_VERSION, replacedVersion = CURRENT_NPM_BUNDLED_TAR_VERSION } = {}) {
   if (!via || typeof via !== 'object') return `indirect-via:${String(via)}`
   const url = typeof via.url === 'string' ? via.url : `source:${via.source}`
   if (via.name !== 'tar' || via.dependency !== 'tar' || typeof via.range !== 'string' || !via.range.trim()) return `malformed:${url}`
   if (!NPM_RUNTIME_SECONDARY_OVERLAY_ACCEPTED_VERSIONS.includes(overlayVersion)) return `uncertified-overlay:${url}(${String(overlayVersion)})`
   const coversOverlay = rangeCoversOrStrict(via.range, overlayVersion)
-  const coversReplaced = rangeCoversOrStrict(via.range, NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION)
+  const coversReplaced = rangeCoversOrStrict(via.range, replacedVersion)
   if (!coversOverlay && !coversReplaced) return `not-our-version:${url}(${via.range})`
   if (!coversOverlay) return null
   return judgeAdvisoryDisposition(via, url, { today, dispositions })
@@ -1025,18 +1032,21 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
       `npm audit tar finding is not on the verified overlay nodes(${shape})`,
     )
     // 修補層版本 = 實際裝上的那一份(evaluateVerifiedHighVulnerabilityAudit 由已驗的安裝 receipt 取;BL-194)。
+    // 原裝版本 = 裝上的 npm 內建的那一份(BL-582:receipt 的 npmVersion 經 npmRuntimeBundledPreimage;11.19.0 → 7.5.19、11.21.3 → 7.5.22)。
     const overlayVersion = context.tarOverlayVersion
+    const replacedVersion = context.tarReplacedVersion
     invariant(NPM_RUNTIME_SECONDARY_OVERLAY_ACCEPTED_VERSIONS.includes(overlayVersion), `npm audit tar finding cannot be judged without the verified installed tar overlay version(${shape})`)
+    invariant(typeof replacedVersion === 'string', `npm audit tar finding cannot be judged without the certified npm runtime version(${shape})`)
     invariant(
       typeof finding.range === 'string'
         && (!finding.nodes.includes(TAR_OVERLAY_ALIAS_NODE) || rangeCoversOrStrict(finding.range, overlayVersion))
         && (!finding.nodes.includes(TAR_BUNDLED_NODE)
-          || rangeCoversOrStrict(finding.range, NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION)
+          || rangeCoversOrStrict(finding.range, replacedVersion)
           || rangeCoversOrStrict(finding.range, overlayVersion)),
       `npm audit tar finding range does not cover the tar versions on our nodes(${shape})`,
     )
     const dispositions = tarAdvisoryDispositionsFor(overlayVersion, { dispositions: context.tarAdvisoryDispositions, historical: context.tarHistoricalAdvisoryDispositions })
-    const blocked = finding.via.map((via) => judgeTarAdvisory(via, { today: context.today, dispositions, overlayVersion })).filter(Boolean)
+    const blocked = finding.via.map((via) => judgeTarAdvisory(via, { today: context.today, dispositions, overlayVersion, replacedVersion })).filter(Boolean)
     invariant(blocked.length === 0, `npm audit tar finding has advisories that are not verified:${blocked.join('; ')}(${shape})`)
     const highest = Math.max(...finding.via.map((via) => ADVISORY_SEVERITY_RANK[via.severity] ?? -1))
     invariant(ADVISORY_SEVERITY_RANK[finding.severity] === highest, `npm audit tar finding severity differs from its advisories(${shape})`)
@@ -1100,7 +1110,13 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
     //(例:快取目錄不可寫),每一筆的 range 都會是空字串、npm 內建樹的受影響名單也會被高估成 32 個(registry 不給版本清單時,
     // metavuln-calculator 把每個相依 semver 的套件都當成受影響)—— 那是量具失效,不是新形狀:metavulnerabilityRangeCovers 對空字串照舊擋
     //(npm audit range must be a non-empty string),不放寬;CI 的 closed 安裝每次是全新可寫快取,回的是 `*`。
-    const governed = GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION
+    // 2026-12-16(BL-582,治理版 npm 換 11.21.3):以 11.21.3、全新可寫快取、正式 argv 對新鎖檔實跑 = (B):high、range
+    // `7.21.0 - 8.5.4 || 8.19.0 - 8.19.2 || >=9.0.0-pre.0`、via = 上面 14 個名字(沒有 semver 那筆,semver 根自動退出);
+    // 證據檔 governance/planning/2026-12-16-semver-advisory-evidence.md「BL-582:換 npm 11.21.3 後的實跑形狀」。
+    // 「治理版仍被列為受影響」要問的是**實際裝上的那一版**(receipt 的 npmVersion;DS 是 11.21.3、消費端本版仍是 11.19.0),
+    // 不是本檔的現行常數(M37:常數只在只認一個 npm 時剛好等於裝上的版本)。
+    const governed = context.npmVersion
+    invariant(GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS.includes(governed), `npm audit npm metavulnerability cannot be judged without the certified installed npm version(${shape})`)
     const shared = finding.isDirect === true
       && exactArray(finding.nodes, ['node_modules/npm'])
       && exactArray(finding.effects, [])
@@ -1160,6 +1176,11 @@ export function evaluateVerifiedHighVulnerabilityAudit({
     && bundledTarRecord.version === installedOverlayReceipt.secondaryVersion
     ? installedOverlayReceipt.secondaryVersion
     : null
+  // BL-582:裝上的 npm 本體(現行 11.21.3 或歷史認證版 11.19.0)。來源 = 已驗的安裝 receipt 的 npmVersion(verifyAppliedNpmRuntimeSecurityOverlay
+  // 讀磁碟上 node_modules/npm/package.json 比對過;它與 runtime receipt 共用的 identityDigest 本身含 npmVersion)。不認證 → null,
+  // 報告裡出現 tar / npm 那筆就不判(fail closed)。npm 內建的原裝 tar 版本跟著它走。
+  const npmVersion = GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS.includes(installedOverlayReceipt.npmVersion) ? installedOverlayReceipt.npmVersion : null
+  const tarReplacedVersion = npmVersion ? npmRuntimeBundledPreimage(npmVersion).secondaryReplacedVersion : null
   invariant(exitStatus === 0 || exitStatus === 1, `npm audit returned an invalid exit status:${String(exitStatus)}`)
   let report
   try { report = JSON.parse(String(stdout || '')) } catch {
@@ -1199,7 +1220,7 @@ export function evaluateVerifiedHighVulnerabilityAudit({
     if (finding?.severity === 'high') counted.high += 1
     else if (finding?.severity === 'moderate') counted.moderate += 1
     else continue
-    assertRemediatedFinding(name, finding, report.vulnerabilities, { today, tarAdvisoryDispositions, tarHistoricalAdvisoryDispositions, tarOverlayVersion, semverAdvisoryDispositions })
+    assertRemediatedFinding(name, finding, report.vulnerabilities, { today, tarAdvisoryDispositions, tarHistoricalAdvisoryDispositions, tarOverlayVersion, tarReplacedVersion, npmVersion, semverAdvisoryDispositions })
     remediated.push(name)
   }
   invariant(
@@ -1903,7 +1924,8 @@ export async function runVerifiedGovernanceDependencyBootstrap({
   const npmSteps = governanceDependencyNpmSteps(registryPolicy.registry)
   const historicalOverlay = acceptsHistoricalNpmOverlay(vulnerabilityPolicy)
   const expectedNpm = resolveExactNpmRuntimeContract(root, { historicalOverlay, registryPolicy })
-  invariant(expectedNpm.version === GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION, `npm runtime must remain exactly ${GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION}`, errorPrefix)
+  // 認證清單(BL-582):DS 鎖現行 11.21.3、消費端契約本版仍是 11.19.0;兩者都由 resolveExactNpmRuntimeContract 綁修補層原裝版本。
+  invariant(GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS.includes(expectedNpm.version), `npm runtime must be one certified exact version(${GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS.join(' / ')}); found ${expectedNpm.version}`, errorPrefix)
   const snapshot = captureBootstrapAuthority(root, authorityPaths, { errorPrefix })
   const isolated = createIsolatedGovernanceNpmEnvironment(baseEnvironment, {
     errorPrefix,

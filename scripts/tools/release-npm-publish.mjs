@@ -5,7 +5,7 @@
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { prepareVerifiedExactNpmRuntime } from '../lib/verified-exact-npm-runtime.mjs'
+import { NPM_RUNTIME_CURRENT_NPM_VERSION, prepareVerifiedExactNpmRuntime } from '../lib/verified-exact-npm-runtime.mjs'
 import {
   assertTokenlessNpmEnvironment,
   clearSetupNodeRegistryPlaceholder,
@@ -93,7 +93,8 @@ async function assertStableReleaseTag({ token, repository, tag, gitHead }) {
 
 function assertTrustedPublisherRuntime(npmCli) {
   const version = execFileSync(npmCli, ['--version'], { encoding: 'utf8' }).trim()
-  if (version !== '11.19.0') throw new Error(`lock-bound npm 11.19.0 is required for Trusted Publishing; found ${version}`)
+  // 發布用 DS 自己鎖的那一版 npm(BL-582 起 11.21.3;版本住 verified-exact-npm-runtime.mjs NPM_RUNTIME_CURRENT_NPM_VERSION)。
+  if (version !== NPM_RUNTIME_CURRENT_NPM_VERSION) throw new Error(`lock-bound npm ${NPM_RUNTIME_CURRENT_NPM_VERSION} is required for Trusted Publishing; found ${version}`)
   if (process.env.GITHUB_ACTIONS !== 'true' || process.env.RUNNER_ENVIRONMENT !== 'github-hosted') {
     throw new Error('OIDC Trusted Publishing is restricted to a GitHub-hosted Actions runner')
   }

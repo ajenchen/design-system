@@ -166,7 +166,8 @@ it, so applying `X.Y.Z` on top of an older release stops before any change with
 `GOV-UPGRADE-SKIPPED-RELEASE` and names the release to apply first (`docs/04-ds-upgrade.md`, One
 release at a time); a withdrawn release is skipped, so a repository on 0.1.0-beta.163 applies
 0.1.0-beta.165 directly (0.1.0-beta.164 is withdrawn; `docs/04-ds-upgrade.md`, Withdrawn releases). An upgrade run by 0.1.0-beta.160 or later scripts (the ones on the protected base)
-also moves the template-managed security pins in the root `package.json` (`overrides` and the `npm-runtime-*-patch` devDependencies) from the
+also moves the template-managed security pins in the root `package.json` (`overrides` and the `npm-runtime-*-patch` devDependencies;
+from 0.1.0-beta.167 scripts also `devDependencies.npm`, only to an npm those scripts certify) from the
 installed release's template to the target's, keeps values the product changed or removed (printed
 as `INFO: security pins:`), and audits the protected base after the same plain `npm install` the
 candidate gets, so a stale committed lock is not reported as a finding the upgrade introduced

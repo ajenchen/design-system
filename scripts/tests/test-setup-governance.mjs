@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test, { after, afterEach } from 'node:test'
 import {
+  SETUP_GOVERNANCE_CERTIFIED_NPM_VERSIONS,
   SETUP_GOVERNANCE_EXACT_NPM_VERSION,
   SETUP_GOVERNANCE_MINIMUM_NODE_VERSION,
   SETUP_GOVERNANCE_NPM_STEPS,
@@ -881,7 +882,8 @@ test('a future tracked governance source outside the static setup list cannot be
 })
 
 for (const [label, mutate, message] of [
-  ['ranged manifest npm', (manifest) => { manifest.devDependencies.npm = '^11.19.0' }, /package\.json must pin npm 11\.19\.0/],
+  ['ranged manifest npm', (manifest) => { manifest.devDependencies.npm = '^11.19.0' }, /package\.json must pin npm 11\.21\.3 or 11\.19\.0/],
+  ['uncertified exact npm', (manifest, lock) => { manifest.devDependencies.npm = '11.20.0'; lock.packages[''].devDependencies.npm = '11.20.0' }, /package\.json must pin npm 11\.21\.3 or 11\.19\.0/],
   ['root lock mismatch', (_manifest, lock) => { lock.packages[''].devDependencies.npm = '11.18.0' }, /package-lock\.json root must pin npm 11\.19\.0/],
   ['noncanonical npm tarball', (_manifest, lock) => { lock.packages['node_modules/npm'].resolved = 'https://attacker.invalid/npm.tgz' }, /not the canonical registry tarball/],
   ['missing npm integrity', (_manifest, lock) => { delete lock.packages['node_modules/npm'].integrity }, /missing canonical SHA-512 integrity/],
@@ -1015,10 +1017,13 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       treeDigest,
     },
   }
+  // 本題的報告夾具都是治理版 npm 11.19.0 的實跑形狀(BL-582 之前;消費端契約 0.1.0-beta.167 仍是它),所以收據的 npm 是 11.19.0;
+  // 11.21.3 的實跑形狀另在下面「BL-582」那一段,換收據的 npmVersion。
   const installedOverlayReceipt = {
     status: 'verified',
     identityDigest,
     treeDigest,
+    npmVersion: '11.19.0',
     secondaryVersion: '7.5.24',
     auditClosureDigest: 'c'.repeat(64),
     auditClosure: [
@@ -1309,7 +1314,9 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.equal(metavulnerabilityRangeCovers(ph3c.range, NPM_RUNTIME_SECONDARY_OVERLAY_VERSION), false)
     assert.equal(judgeTarAdvisory(ph3c, { today: dayOffset(0), dispositions: [] }), null, 'ph3c 不含現行修補層 7.5.24 = 修補層已修,不需白名單')
     assert.ok(!TAR_ADVISORY_DISPOSITIONS.some((entry) => entry.url.endsWith('GHSA-ph3c-p786-j4rp')), 'ph3c 必須移出本版逐則清單(否則共用安裝驗證的對照組 (a)〔原發布後對照組 (f)〕拿掉它也不會紅)')
-    assert.equal(judgeTarAdvisory(at(report.vulnerabilities.tar, 'GHSA-r292-9mhp-454m'), { today: dayOffset(0), dispositions: [] }), null, 'r292 不含修補層版本 = 修補層已修,不需白名單')
+    // r292(<=7.5.20)只打到 npm 11.19.0 內建的 7.5.19:這份報告是 11.19.0 的形狀,原裝版本照它給(BL-582 起預設是現行 npm 11.21.3 內建的 7.5.22,
+    // 那一版的實跑報告裡已沒有 r292;同一則在 11.21.3 上判 not-our-version 的那一面在下面「BL-582」段)
+    assert.equal(judgeTarAdvisory(at(report.vulnerabilities.tar, 'GHSA-r292-9mhp-454m'), { today: dayOffset(0), dispositions: [], replacedVersion: '7.5.19' }), null, 'r292 不含修補層版本 = 修補層已修,不需白名單')
     assert.match(judgeTarAdvisory(ph3c, { today: dayOffset(0), overlayVersion: '7.5.22' }), /^not-in-allowlist:https:\/\/github\.com\/advisories\/GHSA-ph3c-p786-j4rp/, '歷史釘版 7.5.22 上 ph3c 打得到:只給本版清單必擋')
     assert.equal(judgeTarAdvisory(ph3c, { today: TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS['7.5.22'][0].expiresOn, overlayVersion: '7.5.22', dispositions: tarAdvisoryDispositionsFor('7.5.22') }), null, '歷史釘版 7.5.22 + 歷史列:到期日當天放行')
     assert.match(judgeTarAdvisory(ph3c, { today: dayOffset(0), overlayVersion: '7.5.21', dispositions: tarAdvisoryDispositionsFor('7.5.21') }), /^uncertified-overlay:/, '不認得的修補層版本不判')
@@ -1803,6 +1810,36 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     })
     assert.ok(evaluate(lockedFixedTarWithSemver).remediatedFindings.includes('semver'), '形狀 (C) + semver 必須放行')
     assert.throws(() => evaluate(lockedFixedTar(false, (v) => { v.semver = structuredClone(dec16.vulnerabilities.semver) })), /npm metavulnerability differs/, '形狀 (C) 報告有 semver、via 卻沒有必紅')
+
+    // 2026-12-16 BL-582(治理版 npm 換 11.21.3):以 npm 11.21.3、全新可寫快取、正式 argv 對新鎖檔實跑的真實形狀(20 筆,moderate 18 / high 2;
+    // governance/planning/2026-12-16-semver-advisory-evidence.md「BL-582」段):上面 12-16 那份拿掉 npm 11.21.3 已內建修正版的五筆
+    // (brace-expansion 5.0.12、ip-address 10.7.5、undici 6.29.1、postcss-selector-parser 7.1.6、semver 7.8.6),tar 少 r292(不含內建的 7.5.22),
+    // npm 那筆 high、range = 實測那串(不再是 `*`)、via = 14 個名字(semver 根自動退出)。收據的 npm = 11.21.3。
+    const npm213Receipt = { ...installedOverlayReceipt, npmVersion: '11.21.3' }
+    const npm213 = semverMutate((v) => {
+      for (const name of ['brace-expansion', 'ip-address', 'undici', 'postcss-selector-parser', 'semver']) delete v[name]
+      v.tar.via = v.tar.via.filter((entry) => entry.url !== 'https://github.com/advisories/GHSA-r292-9mhp-454m')
+      v.npm.range = measuredLockedFixedTarNpmRange
+      v.npm.via = npmViaDec16.filter((entry) => entry !== 'semver')
+    })
+    assert.deepEqual(npm213.metadata.vulnerabilities, { info: 0, low: 0, moderate: 18, high: 2, critical: 0, total: 20 }, '夾具筆數 = 11.21.3 實跑報告的 18 moderate / 2 high')
+    const npm213Names = evaluate(npm213, { installedOverlayReceipt: npm213Receipt, semverAdvisoryDispositions: SEMVER_ADVISORY_DISPOSITIONS }).remediatedFindings
+    assert.ok(npm213Names.length === 20 && !npm213Names.includes('semver') && npm213Names.includes('npm') && npm213Names.includes('tar'), '11.21.3 真實形狀必須放行,而且不需要 semver 那一列')
+    // 收據的 npm 不認證 / 缺 → npm 與 tar 那筆都不判(fail closed)
+    assert.throws(() => evaluate(npm213, { installedOverlayReceipt: { ...installedOverlayReceipt, npmVersion: '11.20.0' } }), /cannot be judged without the certified (?:npm runtime|installed npm) version/, '收據的 npm 不認證必擋')
+    assert.throws(() => evaluate(npm213, { installedOverlayReceipt: { ...installedOverlayReceipt, npmVersion: undefined } }), /cannot be judged without the certified (?:npm runtime|installed npm) version/, '收據沒有 npm 版本必擋')
+    // 「治理版仍被列為受影響」問的是收據上裝著的那一版(M37):範圍只涵蓋到 11.19.0 時,裝 11.19.0 放行、裝 11.21.3 擋(npm 那筆不是在講它)
+    const npmRangeTo11190 = mutate((v) => { v.npm.range = '7.21.0 - 11.19.0' })
+    assert.ok(evaluate(npmRangeTo11190).remediatedFindings.includes('npm'), '範圍涵蓋收據上的 11.19.0 → 放行')
+    assert.throws(() => evaluate(npmRangeTo11190, { installedOverlayReceipt: npm213Receipt }), /npm metavulnerability differs/, '同一份報告、收據換成 11.21.3(範圍沒涵蓋)必擋')
+    // tar 的原裝版本跟著 npm 本體走:只打到原裝 7.5.20–7.5.22 的一則,裝 11.21.3(內建 7.5.22)時是「修補層已修」放行;
+    // 裝 11.19.0(內建 7.5.19)時它打不到我們任何一份 → not-our-version(兩面只差 replacedVersion)
+    const onlyBundled213 = { source: 1299990, name: 'tar', dependency: 'tar', url: 'https://github.com/advisories/GHSA-xxxx-tar0-0022', severity: 'high', range: '>=7.5.20 <7.5.23' }
+    assert.equal(judgeTarAdvisory(onlyBundled213, { today: dayOffset(0), dispositions: [], replacedVersion: '7.5.22' }), null, '內建 7.5.22(npm 11.21.3):修補層已修 → 放行')
+    assert.match(judgeTarAdvisory(onlyBundled213, { today: dayOffset(0), dispositions: [], replacedVersion: '7.5.19' }), /^not-our-version:/, '內建 7.5.19(npm 11.19.0):打不到我們的版本 → 擋')
+    assert.equal(judgeTarAdvisory(onlyBundled213, { today: dayOffset(0), dispositions: [] }), null, '預設 replacedVersion = 現行 npm(11.21.3)內建的 7.5.22')
+    const r292 = report.vulnerabilities.tar.via.find((entry) => entry.url === 'https://github.com/advisories/GHSA-r292-9mhp-454m')
+    assert.match(judgeTarAdvisory(r292, { today: dayOffset(0), dispositions: [] }), /^not-our-version:/, 'r292 打不到 11.21.3 內建的 7.5.22 與修補層 7.5.24')
   }
   // 2026-10-06 對照組(M32):http-cache-semantics / postcss-selector-parser 的認列是 exact shape,不是名字白名單。
   // (a) 認列之前的判定 = 這兩筆一律是未處理 finding:把 evaluator 換回「沒有這兩段」等價於把它們改名 —— 必紅且指名。
@@ -2063,7 +2100,11 @@ test('canonical execution runtime is the single machine SSOT for setup, package 
     requiredPathClasses: ['plain', 'space-containing'],
   })
   assert.equal(SETUP_GOVERNANCE_MINIMUM_NODE_VERSION, runtime.minimumNodeVersion)
-  assert.equal(SETUP_GOVERNANCE_EXACT_NPM_VERSION, runtime.exactNpmVersion)
+  // BL-582(0.1.0-beta.167):消費端契約(runtime.exactNpmVersion)與 DS 自己鎖的治理版 npm(SETUP_GOVERNANCE_EXACT_NPM_VERSION)
+  // 可以不同 —— 本版契約仍是歷史認證版 11.19.0(下游 166 → 167 由 166 的程式執行,它不對齊 devDependencies.npm),DS 已是 11.21.3;
+  // 兩者都必須在認證清單裡,消費端的鎖定安裝接受整份清單。
+  assert.ok(SETUP_GOVERNANCE_CERTIFIED_NPM_VERSIONS.includes(runtime.exactNpmVersion), 'the consumer execution runtime must pin a certified npm')
+  assert.equal(SETUP_GOVERNANCE_CERTIFIED_NPM_VERSIONS[0], SETUP_GOVERNANCE_EXACT_NPM_VERSION, 'the governed npm heads the certified list')
   assert.equal(wiringSchema.properties.executionRuntime.properties.minimumNodeVersion.const, runtime.minimumNodeVersion)
   assert.equal(wiringSchema.properties.executionRuntime.properties.exactNpmVersion.const, runtime.exactNpmVersion)
   assert.ok(wiringSchema.properties.executionRuntime.required.includes('minimumNodeVersion'))
@@ -2088,12 +2129,13 @@ test('canonical execution runtime is the single machine SSOT for setup, package 
   const authorityPackage = JSON.parse(readFileSync('package.json', 'utf8'))
   const authorityAppPackage = JSON.parse(readFileSync('apps/template/package.json', 'utf8'))
   const authorityLock = JSON.parse(readFileSync('package-lock.json', 'utf8'))
-  assert.equal(authorityPackage.devDependencies.npm, runtime.exactNpmVersion)
-  assert.equal(authorityLock.packages[''].devDependencies.npm, runtime.exactNpmVersion)
-  assert.equal(authorityLock.packages['node_modules/npm'].version, runtime.exactNpmVersion)
+  assert.equal(authorityPackage.packageManager, `npm@${SETUP_GOVERNANCE_EXACT_NPM_VERSION}`)
+  assert.equal(authorityPackage.devDependencies.npm, SETUP_GOVERNANCE_EXACT_NPM_VERSION)
+  assert.equal(authorityLock.packages[''].devDependencies.npm, SETUP_GOVERNANCE_EXACT_NPM_VERSION)
+  assert.equal(authorityLock.packages['node_modules/npm'].version, SETUP_GOVERNANCE_EXACT_NPM_VERSION)
   assert.equal(
     authorityLock.packages['node_modules/npm'].resolved,
-    `https://registry.npmjs.org/npm/-/npm-${runtime.exactNpmVersion}.tgz`,
+    `https://registry.npmjs.org/npm/-/npm-${SETUP_GOVERNANCE_EXACT_NPM_VERSION}.tgz`,
   )
   assert.match(authorityLock.packages['node_modules/npm'].integrity, /^sha512-[A-Za-z0-9+/]+={0,2}$/)
   for (const dependency of ['vite', '@vitejs/plugin-react']) {
@@ -2121,6 +2163,7 @@ test('canonical execution runtime is the single machine SSOT for setup, package 
   assert.equal(authorityLock.packages[''].engines.node, `>=${runtime.minimumNodeVersion}`)
 
   const upgradeEvidenceSchema = JSON.parse(readFileSync('scripts/schemas/upgrade-evidence-receipt.schema.json', 'utf8'))
+  // 升級收據的 toolchain 記的是 protected base(消費端)的 npm,跟消費端契約走
   assert.equal(upgradeEvidenceSchema.$defs.toolchain.properties.npm.const, runtime.exactNpmVersion)
   // The invariant here is the version binding: the generator string must carry the canonical
   // exact npm version. Re-listing the flags would duplicate their SSOT, and that duplicate is
@@ -2637,7 +2680,8 @@ test('template, cloud, devcontainer, mirror and managed-file wiring share the on
   assert.equal(templatePackage.scripts['setup:governance'], SETUP_GOVERNANCE_SCRIPT)
   assert.equal(templatePackage.scripts['setup:all'], 'node scripts/setup-workspace.mjs')
   assert.equal(templatePackage.scripts['setup:provider-cli'], 'node scripts/setup-provider-cli-toolchain.mjs')
-  assert.equal(templatePackage.devDependencies.npm, SETUP_GOVERNANCE_EXACT_NPM_VERSION)
+  // 範本的 npm = 消費端契約(上一題逐字比),只要求在認證清單裡(BL-582:本版仍是 11.19.0,DS 自己是 11.21.3)
+  assert.ok(SETUP_GOVERNANCE_CERTIFIED_NPM_VERSIONS.includes(templatePackage.devDependencies.npm))
   assert.equal(templatePackage.engines.node, `>=${SETUP_GOVERNANCE_MINIMUM_NODE_VERSION}`)
 
   const devcontainer = JSON.parse(readFileSync('template/ds-product-template/.devcontainer/devcontainer.json', 'utf8'))

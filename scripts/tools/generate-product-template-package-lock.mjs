@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   PRODUCT_TEMPLATE_PACKAGE_LOCK_GENERATOR,
+  PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_VERSION,
   productTemplatePackageLockNpmArgs,
 } from '../product-template-scaffold-lock.mjs'
 import { runVerifiedNpm } from './run-verified-npm.mjs'
@@ -40,8 +41,13 @@ export function assertProductTemplateLockPinsVersion({ prefix, expectedVersion }
 export async function generateProductTemplatePackageLock({ prefix, expectedVersion = null, npmRunner = runVerifiedNpm } = {}) {
   invariant(typeof npmRunner === 'function', 'verified npm runner is missing')
   const args = productTemplatePackageLockNpmArgs(prefix)
-  const result = await npmRunner({ args })
+  // 用 scaffold lock 產生器字串寫的那一版 npm 跑,並以 runtime 實測的版本(npm --version)確認真的是它(BL-582 規格核對必修 1;M37)。
+  const result = await npmRunner({ args, npmVersion: PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_VERSION })
   invariant(result?.status === 'passed', 'verified npm runner did not report success')
+  invariant(
+    result.npm === PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_VERSION,
+    `package-lock.json was produced by npm ${String(result.npm)}, not the npm the scaffold lock declares (${PRODUCT_TEMPLATE_PACKAGE_LOCK_GENERATOR})`,
+  )
   const pinned = expectedVersion ? assertProductTemplateLockPinsVersion({ prefix, expectedVersion }) : null
   return Object.freeze({ generator: PRODUCT_TEMPLATE_PACKAGE_LOCK_GENERATOR, args, result, pinned })
 }

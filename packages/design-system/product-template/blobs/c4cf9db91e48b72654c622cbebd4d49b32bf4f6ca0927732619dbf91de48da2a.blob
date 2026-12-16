@@ -32,6 +32,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import { fileURLToPath } from 'node:url'
 import {
   GOVERNANCE_CLOSED_PROJECT_NPM_CONFIG_LINES,
+  GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS,
   GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION,
   GOVERNANCE_DEPENDENCY_MINIMUM_NODE_VERSION,
   GOVERNANCE_DEPENDENCY_NPM_STEPS,
@@ -60,6 +61,9 @@ import {
 export const SETUP_GOVERNANCE_SCRIPT = 'node scripts/setup-governance.mjs'
 export const SETUP_GOVERNANCE_MINIMUM_NODE_VERSION = GOVERNANCE_DEPENDENCY_MINIMUM_NODE_VERSION
 export const SETUP_GOVERNANCE_EXACT_NPM_VERSION = GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION
+// 產品 repo 鎖哪一版 npm 由已安裝 DS 的消費端契約(executionRuntime.exactNpmVersion,governance-check GOV-RUNTIME-001 逐字比)定;
+// 這裡只擋「不是認證過的 exact npm」(BL-582:DS 現行 11.21.3,消費端契約本版仍是歷史認證版 11.19.0)。
+export const SETUP_GOVERNANCE_CERTIFIED_NPM_VERSIONS = GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS
 export const SETUP_GOVERNANCE_REQUIRED_EXECUTABLES = GOVERNANCE_DEPENDENCY_REQUIRED_EXECUTABLES
 export const SETUP_GOVERNANCE_NPM_STEPS = GOVERNANCE_DEPENDENCY_NPM_STEPS
 
@@ -524,10 +528,12 @@ export function assertCommittedSetupSnapshot(rootPath) {
   const requiredNodeRange = `>=${SETUP_GOVERNANCE_MINIMUM_NODE_VERSION}`
   invariant(manifest?.engines?.node === requiredNodeRange, `package.json engines.node must equal ${requiredNodeRange}`)
   invariant(lockedRoot?.engines?.node === requiredNodeRange, `package-lock.json root engines.node must equal ${requiredNodeRange}`)
-  invariant(manifest?.devDependencies?.npm === SETUP_GOVERNANCE_EXACT_NPM_VERSION, `package.json must pin npm ${SETUP_GOVERNANCE_EXACT_NPM_VERSION}`)
-  invariant(lockedRoot?.devDependencies?.npm === SETUP_GOVERNANCE_EXACT_NPM_VERSION, `package-lock.json root must pin npm ${SETUP_GOVERNANCE_EXACT_NPM_VERSION}`)
+  const pinnedNpm = manifest?.devDependencies?.npm
+  const certifiedNpm = SETUP_GOVERNANCE_CERTIFIED_NPM_VERSIONS.join(' or ')
+  invariant(SETUP_GOVERNANCE_CERTIFIED_NPM_VERSIONS.includes(pinnedNpm), `package.json must pin npm ${certifiedNpm}`)
+  invariant(lockedRoot?.devDependencies?.npm === pinnedNpm, `package-lock.json root must pin npm ${pinnedNpm}`)
   const npmArtifact = resolveExactNpmArtifact(root)
-  invariant(npmArtifact.version === SETUP_GOVERNANCE_EXACT_NPM_VERSION, `package-lock.json npm artifact must equal ${SETUP_GOVERNANCE_EXACT_NPM_VERSION}`)
+  invariant(npmArtifact.version === pinnedNpm, `package-lock.json npm artifact must equal ${pinnedNpm}`)
 
   for (const name of INTERNAL_PACKAGES) {
     const declared = manifest?.dependencies?.[name]
