@@ -24,6 +24,12 @@ import { EMPTY_DISPLAY } from '@/design-system/components/Field/field-wrapper' /
  * 每個 item 下方加 `border-b border-divider`，rows 視覺對齊。長列表、key 長度
  * 不一時需要對齊格線才易讀 → 開 divided；短列表（< 4 rows）不需要。
  *
+ * ── 標籤與值的對齊(horizontal;2026-12-16)──
+ * 列是 `items-start`:dt / dd 同字級同行高(text-body 1.5),兩邊的第一行從同一個頂開始 → 值是字就同一條基線;
+ * 值以頭像 / 圖示 / 狀態點開頭,由值自己把它包成一行高的盒子(item-anatomy ItemPrefix `h-[1lh]`)置中在第一行。
+ * 不用 `items-baseline`:flex 容器沒有子項參與基線對齊時取第一個子項的基線,第一個子項沒有字就以盒底當基線
+ * (PersonDisplay 的值 → 標籤被拉到頭像底、比人名低 6.5px)。規則、M5 疊加與已知邊界住 description-list.spec.md「標籤與值的對齊」。
+ *
  * ── 空值(2026-11-26)──
  * 值空時元件自動顯示半形「-」(EMPTY_DISPLAY,與 Field 家族同一個符號;不跟可編輯表格格子的空白分流);consumer 不用自己傳。
  *
@@ -109,7 +115,8 @@ const DescriptionItem = React.forwardRef<HTMLDivElement, DescriptionItemProps>(
         <div
           ref={ref}
           className={cn(
-            'flex items-baseline justify-between gap-4',
+            // items-start:第一行對第一行(description-list.spec.md「標籤與值的對齊」;不用 items-baseline 的理由見檔頭)
+            'flex items-start justify-between gap-4',
             divided
               ? 'py-[var(--layout-space-tight)] border-b border-divider last:border-b-0 last:pb-0'
               : 'mb-[var(--layout-space-tight)] last:mb-0',

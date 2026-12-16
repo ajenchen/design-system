@@ -8,6 +8,7 @@ traits:
 benchmark:
   - Ant Design Descriptions: github.com/ant-design/ant-design/tree/master/components/descriptions
   - Polaris DescriptionList: github.com/Shopify/polaris/tree/main/polaris-react/src/components/DescriptionList
+  - GOV.UK Summary list: github.com/alphagov/govuk-frontend/tree/main/packages/govuk-frontend/src/govuk/components/summary-list
 ---
 
 
@@ -84,6 +85,35 @@ benchmark:
 - **label (dt)**：`text-body` + `text-fg-secondary`(與 DataTable 表頭、閱讀情境的 FieldLabel 同色;同色清單住 `../../tokens/color/color.spec.md` `text-fg-secondary` 用途列)
 - **value (dd)**：`text-body` + `text-foreground`
 - 兩者行高均為 1.5（閱讀模式）
+
+## 標籤與值的對齊(horizontal;2026-12-16)
+
+**規則**:horizontal 的一列裡,標籤第一行的字與值第一行的字在同一條基線上 —— 值以什麼開頭都一樣(字、人員的頭像、狀態圖示、狀態點)。值以頭像 / 圖示開頭時,那個頭像 / 圖示置中在值的第一行,不把標籤往下拉。
+
+**做法(住 `description-list.tsx` 列的 class)**:列用 `items-start` —— dt 與 dd 同字級同行高(上一段「兩者行高均為 1.5」),兩邊第一行從同一個頂開始,字的基線就落在同一條線;值裡的頭像 / 圖示由值自己的元件放進一行高的盒子(`../../patterns/element-anatomy/item-anatomy.spec.md`「Prefix 垂直對齊」:「所有 row primitives 的 outer flex 用 **`items-start`**」,prefix 包在 `h-[1lh]` 容器),置中在第一行。與 Field 水平佈局同一個答案(`../Field/field.spec.md`「horizontal」:「Label 與 control **垂直對齊於第一行中線**」)。
+
+**不用 `items-baseline` 的理由**:flex 容器沒有子項參與基線對齊時,取第一個子項的基線;第一個子項裡沒有字(頭像、圖示),基線就以它的盒底合成。`PersonDisplay`(頭像 + 名字)當值時,列的基線變成頭像底,標籤被拉到比人名低 6.5px(2026-12-16 實測,下游回報「約 6px」)。
+
+**世界級對照**(三家都讓標籤與值從列頂開始,沒有一家用基線對齊整列):
+
+| 系統 | 標籤與值怎麼排 | 一手來源 |
+|---|---|---|
+| Ant Design Descriptions | 一組 label / content 的容器 `display: 'flex'`,沒寫 `alignItems`(預設 stretch,兩個子項都從頂開始);外層格 `verticalAlign: 'top'` | [來源](https://github.com/ant-design/ant-design/blob/5cb766ba5f5f35b564eac7506be4e63ff8dac573/components/descriptions/style/index.ts#L214-L228) |
+| Polaris DescriptionList | sm 以上 `display: flex; flex-wrap: wrap; align-items: flex-start;` | [來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/DescriptionList/DescriptionList.module.css#L6-L10) |
+| GOV.UK Summary list | key / value / actions 都 `display: table-cell` + `vertical-align: top`;原始碼註解寫明理由是讓 Tag 這類多行行內盒不讓同列其他格的基線位移(「don't cause the text baseline to shift」) | [來源](https://github.com/alphagov/govuk-frontend/blob/06ed254b9fb22a71b5e11343f4c15251040c74ce/packages/govuk-frontend/src/govuk/components/summary-list/_mixin.scss#L53-L67) |
+
+**疊加組合(M5)**:divided(開 / 關)只在列的上下加同一段內距與底線,dt / dd 一起位移,不改下表任何一格;換行只發生在值(`break-all`),標籤對值的**第一行**。
+
+| 值的開頭 | 例 | 值一行 | 值兩行以上 |
+|---|---|---|---|
+| 字 | 日期、檔名、描述 | 同一條基線(0px) | 標籤對第一行,第二行往下長 |
+| 以頭像 / 圖示開頭、頭像包在一行高盒子裡(item-anatomy `ItemPrefix`) | `PersonDisplay`(頭像 + 名字)、`MultiPersonDisplay`(頭像疊) | 頭像置中在第一行,名字與標籤同一條基線(0px) | 同左,頭像留在第一行 |
+| 行內盒,不高於一行(≤ 21px) | `Tag size="sm"`(20px) | 同一條基線(0px) | 同左 |
+| 行內盒,高於一行(> 21px) | `Tag` md / lg(24px;有沒有圖示 / 頭像都一樣) | **已知邊界**:這一行被撐高,盒子靠列頂,盒裡的字 / 頭像中線比標籤低 1.5px | 同左 |
+
+**已知邊界(最後一列)的來由**:這不是本元件列的排法,是 Tag 放進一般文字行時本身比行高、把那一行撐高(同一個 Tag 放在 vertical 的值、或一段文字中間,那一行也被撐成 24)。item-anatomy 對「名字後面與行尾」的東西要求是一行高的盒子、溢出不撐高那一行(`../../patterns/element-anatomy/item-anatomy.spec.md`「名字後面與行尾限 24px 高;列尾可以比 24 高」);Tag 在一般文字行裡還沒照這條做;要照做得改 Tag 本身,會動到 vertical 既有畫面(那一行 24 → 21),本元件不在列上替它補。上表第三家那一段原始碼註解選的就是「靠頂、接受 Tag 自己的字略低」([來源](https://github.com/alphagov/govuk-frontend/blob/06ed254b9fb22a71b5e11343f4c15251040c74ce/packages/govuk-frontend/src/govuk/components/summary-list/_mixin.scss#L63-L66))。
+
+**量測**:瀏覽器閘 `scripts/gates/browser/description-item-first-line-invariant.mjs` 量展示頁「工單詳情」每一格(純文字 / 人員 / 帶圖示 Tag / 多人頭像 / 兩行描述),divided 開與關各一次:上表前三列的格子,標籤與值第一行的字基線差 ≤ 0.5px,值以頭像開頭時頭像中線與標籤第一行中線差也 ≤ 0.5px;最後一列(已知邊界)逐格印出實測,比已知的偏差再多出量測容差才紅(偏差變大 = 有東西改壞)。
 
 ## 間距
 
