@@ -141,7 +141,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | exact-mirror-run-artifact-identity | `scripts/tools/mirror-run-artifact-identity.mjs` | `sha256:e8976b4eb6fe08c3404e8aa1b14e0a0a344afe54ca1148863062c42677abe21d` |
 | exact-mirror-workflow | `.github/workflows/mirror-to-published-template.yml` | `sha256:bda360a90854b7e0539137f5f75ae43115c305690e75d99906f36105724d1a85` |
 | exact-model-validation-library | `infra/governance/lib/model-validation.mjs` | `sha256:82d3824f581c05af2cfa319298f6f4a1d7082d82cb111dc3a5ddad8d17f8ab8b` |
-| exact-npm-registry-mirror-library | `scripts/lib/npm-registry-mirror.mjs` | `sha256:339ed19ede0f8c265e87881a775d17385168e14613e246da2f30073ec3472443` |
+| exact-npm-registry-mirror-library | `scripts/lib/npm-registry-mirror.mjs` | `sha256:1c3373aedd3d0b8dfdbd698dd5440dace50aede7fbae8e4df322611b173847c1` |
 | exact-planning-registry-validator | `scripts/tools/validate-planning-registry.mjs` | `sha256:835f3b3a9b34b613c8bc9552434258d2499a2da00a284df1fe3587d0610675c6` |
 | exact-product-template-scaffold-lock | `scripts/product-template-scaffold-lock.mjs` | `sha256:550fa159c4bb8e5d7133ed2231a111459391efb9f596d00f3f4e38fcdbc7c69a` |
 | exact-provider-adapter-sync-entrypoint | `scripts/generators/sync-ds-canonical.mjs` | `sha256:64fdd249763ad431208c71b1e1e462e8928c1c7f39cb863b3a59825066e9f592` |
@@ -349,7 +349,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:b8de58ba12c8da35fc1a49d5e231d5dc04e9ad1f5c94a4744811fd9b3d9c8390` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:c8d612af44248007b4f6f3871cc78f6b077f3e83d9c5afd032960c7fe6c7c369` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:5f8cc4754e5dfb4fba223cf925cfafa040e800e015326549a4d27b50cf0338f7` |
-| repository-automation-corpus | `scripts` | `sha256:1f9d4df50a252c383f973e4d6884abcc2b62676b842b02eeff5f33df89a2959f` |
+| repository-automation-corpus | `scripts` | `sha256:f8839e1b422bfa279ce39d59ca7ec4c95b31894291fc759effabab70f0e6bd77` |
 | repository-ignore-boundary | `.gitignore` | `sha256:5d4a413c4947c7d63058cce0c93fa1adfa8c83efb41006e5b3876fd2706d81f8` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

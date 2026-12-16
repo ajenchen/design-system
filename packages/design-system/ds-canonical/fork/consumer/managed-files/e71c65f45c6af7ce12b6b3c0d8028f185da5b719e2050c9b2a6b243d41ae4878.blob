@@ -70,7 +70,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resolveA11yStaticFile, startA11yStaticServer } from './lib/a11y-static-server.mjs'
 import { INSTRUMENT_FAIL_MARKER, SANDBOX_ARGS, StoryRenderInstrumentError, openStory } from './lib/launch-browser.mjs'
 import { launchProvisionedChromium, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from './lib/playwright-runtime.mjs'
-import { readNpmRegistryPolicy } from './lib/npm-registry-mirror.mjs'
+import { DECLARED_UNMEASURED_MARKER, readNpmRegistryPolicy } from './lib/npm-registry-mirror.mjs'
 
 const require = createRequire(import.meta.url)
 const axeBundle = require.resolve('axe-core/axe.min.js')
@@ -194,7 +194,7 @@ export function provisionedBrowserFound({ root = playwrightInstallRoot(), enviro
 
 /** 宣告受限時補量的規則(axe-core 同名規則;只看建出來的 dist/index.html,不需瀏覽器)。 */
 export const STATIC_A11Y_RULES = Object.freeze(['html-has-lang', 'html-lang-valid', 'document-title', 'meta-viewport'])
-export const DECLARED_UNMEASURED_MARKER = '沒量到:'
+export { DECLARED_UNMEASURED_MARKER }
 
 function htmlAttribute(tag, name) {
   const match = tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'))
