@@ -1,5 +1,5 @@
 # 多包 / 多步工作流程
-> **v20(2026-12-16)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
+> **v21(2026-12-16)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
 
 ## 適用
 
@@ -11,9 +11,9 @@
 
 ## 每一包
 
-1. **實作**:一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)與 repo 規則實作,依 `rules/self-verify.md` 自驗後 commit;檢查照「本機檢查」,回報附每支的 commit、指令、結束碼。規則落地若改變 user 已定過的畫面(決策紀錄 / 規格出處有 user 原話),停下回報,不得自行接受;user 沒要求的不動。交件草稿另填三欄 `goalAlignment` / `consumerImpact` / `basis`(各欄怎麼填只寫在 `scripts/schemas/shared-drafts.schema.json`,`merge-point.mjs --check-draft` 驗)。
+1. **實作**:一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)與 repo 規則實作,依 `rules/self-verify.md` 自驗後 commit;檢查照「本機檢查」,回報附每支的 commit、指令、結束碼。改到預覽看得見的元件原始碼(`scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`;範例檔與只改註解的不算)時,交件另附逐狀態對照收據:`scripts/tools/state-compare.mjs` 在起點與修後兩份建置上各拍一次(靜止 / 滑過 / 點擊或進編輯 / 鍵盤焦點 × 淺深色,逐像素 + 讀屏樹 + 焦點落點),每處差異寫原因,收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅(DS repo 專用)。規則落地若改變 user 已定過的畫面(決策紀錄 / 規格出處有 user 原話),停下回報,不得自行接受;user 沒要求的不動。交件草稿另填三欄 `goalAlignment` / `consumerImpact` / `basis`(各欄怎麼填只寫在 `scripts/schemas/shared-drafts.schema.json`,`merge-point.mjs --check-draft` 驗)。
 2. **審查(規格核對)**:一位沒參與實作的審查者只做兩件事 ——
-   - 規格逐項判「做到 / 漏做 / 做錯 / 做多」,每項附 檔:行;基準同第 1 點,user 類的報告第一張表 = 逐句覆蓋表逐列判定,協調者寫回 `review`(`governance/backlog/README.md` 第 11 條);同時逐列判草稿的 `goalAlignment` / `consumerImpact` / `basis`(同意 / 不同意 + 檔:行)。
+   - 規格逐項判「做到 / 漏做 / 做錯 / 做多」,每項附 檔:行;基準同第 1 點,user 類的報告第一張表 = 逐句覆蓋表逐列判定,協調者寫回 `review`(`governance/backlog/README.md` 第 11 條);同時逐列判草稿的 `goalAlignment` / `consumerImpact` / `basis`(同意 / 不同意 + 檔:行);有逐狀態對照收據的,逐處差異判原因跟規格對不對得上,對不上 = 做錯。
    - 跑改到的檔在 CI 對應的檢查,附指令與結果;實作者同一個 commit 有紀錄的引用、不重跑,只跑缺紀錄、commit 不符、與自己判「做錯」有關的。
 
    這是規格核對,不是 AGENTS.md「Independent second opinion」;不得記成 independent review,也不得當成它的收據。
@@ -21,7 +21,7 @@
 4. **有必修**:修一次 → 再驗一次(只看修正、只跑修正改到的檢查)。之後只有價值閘才再修:user 看得到的錯、CI 紅、user 要求。
 5. **規格內列的項目一律要做**。第 3 點的必修限制只管審查新冒出的發現,不是刪減規格的理由。
 6. **非必修發現**以合回草稿交件,並標明價值閘判定(修或不修、依據哪一條);報告標「記追蹤」的每條寫草稿裡的編號(`merge-point.mjs --check-draft --report` 逐行對)。DS repo 專用;使用端記進待辦一列。這是價值閘的判定結果,不是把該做的事往後推;必修不得延後。新項要寫排程,並先查同族(`orderReason` / `familyOf` / `notFamily`,判法見 `merge-point.mjs` 檔頭)。
-7. 不另建流程工具(`scripts/gates/static/ci-steps-for-changes.mjs`、`scripts/gates/static/merge-point.mjs` 除外)、不另加審查輪數。
+7. 不另建流程工具(`scripts/gates/static/ci-steps-for-changes.mjs`、`scripts/gates/static/merge-point.mjs`、`scripts/tools/state-compare.mjs` 除外)、不另加審查輪數。
 8. 改到範例(`*.stories.tsx`)時,第 1 點實作與第 2 點規格核對都照 `rules/story-rules.md`「範例最高準則」與「Technical probe visibility」核對:只服務自動量測的 story 標 `test-only`,不做成給讀者看的範例。
 
 ## 本機檢查
@@ -97,3 +97,4 @@ v18:本機一包完整收據 4525.1 秒,依改動選 job 的 CI 一輪 19.2 分;
 | v18 | 2026-12-15 | 本機檢查先判有無 CI、照實測分工、量不到列沒量到、使用端 5 項;派工前查手寫檔交集 | `governance/planning/2026-12-15-work-process-evidence-v18.md` |
 | v19 | 2026-12-15 | 草稿三欄、新項排程與同族;包 × 目標表、搬段落例外 | `governance/planning/2026-12-15-work-process-evidence-v19.md` |
 | v20 | 2026-12-16 | 同目標不同項只標出、不擋;部分 / 違反要指到未結項 | `governance/planning/2026-12-16-work-process-evidence-v20.md` |
+| v21 | 2026-12-16 | 改到預覽看得見的元件原始碼要附逐狀態對照收據,缺了交件檢查紅;規格核對逐處判差異原因 | `governance/planning/2026-12-16-work-process-evidence-v21.md` |

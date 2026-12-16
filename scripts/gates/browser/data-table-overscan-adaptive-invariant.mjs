@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「要求它留在 **Long Tasks API 的 50ms 界線**內」 sha:a39e9aac5546
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「overscan = clamp(⌊(50 − fixedCost − 視窗列數 × costPerRow) ÷ (2 × costPerRow)⌋, consumer overscan, 10)」 sha:a39e9aac5546
- * @implements-reviewed 2026-12-11: 預掛緩衝段這版(BL-263)把「由列殼機制接手」改成「落回下限 5」並註明列殼已停用;50ms 界線與 overscan 公式兩句沒變,判定不用改
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「緩衝改成固定 AG `rowBuffer` 10」 sha:bfdf4e4a0905
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「不低於 consumer 的 overscan」 sha:bfdf4e4a0905
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「**捲動中,捲動方向那一側掛到 20 列**」 sha:bfdf4e4a0905
+ * @implements-reviewed 2026-12-17: 預掛緩衝「現況」加一句:捲動中捲動方向那一側掛到 20 列、反向仍 10 列;本檔加 A6(回報的 lead、畫面外實際掛的列數兩面都驗),A1–A5 不變
  * 預掛緩衝必須隨機器能力自適應(2026-09-12)
  *
  * ## 背景
@@ -17,9 +18,9 @@
  * (ag-grid.com/javascript-data-grid/dom-virtualisation)。連它都不宣稱能消除空白,
  * 而是用兩倍於我們的緩衝壓到看不見。
  *
- * 我們比 AG Grid 多一樣東西:**實測的每列成本**。所以緩衝按機器付得起的量給 ——
- * 快機器加到 10(實測 1× 的空白從 30 幀 / 67ms 變成 0–2 幀 / 0–17ms),
- * 慢機器縮回下限讓列殼機制接手(固定 10 在 4× 反而把最長空白從 451ms 惡化到 566ms)。
+ * 2026-09-12 起緩衝按實測的每列成本給(快機器加到 10、慢機器縮回下限);2026-12-14 結構照 AG Grid 37.0.0 之後,
+ * 那條公式在新結構上兩面量測反而較差(中央區最長連續空白 269 / 固定 10 的 35ms),改成固定 max(consumer overscan, 10)
+ * (spec「預掛緩衝」現況;4× 節流沒有在新結構上重量,列為未驗)。檔名保留,既有呼叫點不動。
  *
  * ## 這支閘驗什麼(刻意做成**機器無關**)
  *
@@ -30,12 +31,13 @@
  *   A1 緩衝永遠不低於 consumer 指定的 overscan(下限不被吃掉)
  *   A2 緩衝永遠不超過 AG Grid 的 10(不自己發明更大的數字)
  *   A3 能力越強、緩衝不得更小(不節流 ≥ 4× 節流)—— 這條抓「公式方向反了」
- *   A4 **有餘裕時機制必須真的動**:若不節流那台預測得出「一次全量 commit < 50ms」的餘裕,
- *      緩衝必須大於下限。沒餘裕的機器(CI)這條會明白標成不適用,不會假裝驗過。
- *   A5 **公式一致性(任何機器上都有鑑別力)**:用實測到的 `costPerRow` / `fixedCost` / 視窗列數
- *      重算一次公式,元件輸出必須等於它。A1–A3 在「緩衝停在下限」的機器上是恆真式
- *      (5≥5 / 5≤10 / 5≥5),A4 又會標不適用 —— 那種機器上整支閘會變成零鑑別力。
- *      A5 不依賴機器有沒有餘裕:公式寫錯、常數被改、clamp 方向反了,它都會紅。
+ *   A4 退場(2026-12-14,公式退場後沒有「有餘裕才動」這件事)。
+ *   A5 **緩衝 = max(consumer overscan, 10)**,快慢兩台都驗(任何機器上都有鑑別力:常數被改、
+ *      被改回公式、consumer 下限被吃掉,它都會紅)。A1–A3 照舊。
+ *   A6 **捲動中,捲動方向那一側掛到 max(緩衝, 20) 列,反向仍是緩衝那幾列**(2026-12-17)。驗兩件事:回報的 `lead` 欄位 = 20,
+ *      而且捲完停住時(多掛的列留到下一次可視範圍變動才收回)畫面下緣以外實際掛著的列數與回報的 lead 相差不超過 2 列、
+ *      畫面上緣以外的列數與緩衝相差不超過 2 列 —— 只驗回報值會放過「回報 20、實際沒掛」(M37)。
+ *      對照組把 lead 欄位一起竄改成 0 / 99:回報值不對、與實際掛的列數對不上,兩條都必須紅。
  *
  * 對照組(`--selftest`):**在頁面裡竄改 `data-shell-state` 的 overscan 欄位**(快的那次改成 0、慢的那次改成 99),
  * 讓閘走**完整的讀取路徑**拿到壞值 → A1(低於下限)/ A2(高於 AG Grid 值)/ A3(能力越強反而更小)三條都必須紅。
@@ -66,6 +68,10 @@ const AG_GRID_ROW_BUFFER = 10
 const MIN_OVERSCAN = 5
 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:28 「要求它留在 **Long Tasks API 的 50ms 界線**內」
 const LONG_TASK_MS = 50
+// 捲動方向那一側的緩衝(data-table.tsx `SCROLL_LEAD_ROW_BUFFER`;spec「預掛緩衝」現況)
+const SCROLL_LEAD_ROW_BUFFER = 20
+// 畫面外列數與回報值容許差幾列:表頭黏在捲動盒頂端佔一列高、可視範圍的頭尾各可能壓到半列
+const ROW_COUNT_SLACK = 2
 const STORY = 'design-system-components-datatable-展示--roadmap-all-in-one'
 
 const server = await startA11yStaticServer({ rootDirectory: BUILD, defaultFile: 'iframe.html' })
@@ -88,7 +94,7 @@ const sample = async (cpu, forcedOverscan = null) => {
         setInterval(() => {
           for (const el of document.querySelectorAll('[data-shell-state]')) {
             const v = el.getAttribute('data-shell-state')
-            if (v && !v.includes(`overscan=${bad} `)) el.setAttribute('data-shell-state', v.replace(/overscan=\d+/, `overscan=${bad}`))
+            if (v && !v.includes(`overscan=${bad} `)) el.setAttribute('data-shell-state', v.replace(/overscan=\d+/, `overscan=${bad}`).replace(/lead=\d+/, `lead=${bad}`))
           }
         }, 50)
       }, forcedOverscan)
@@ -111,7 +117,15 @@ const sample = async (cpu, forcedOverscan = null) => {
         const state = document.querySelector('[data-shell-state]')?.getAttribute('data-shell-state') ?? ''
         const rows = [...document.querySelectorAll('[data-index]')]
         const rowHeight = rows[0]?.getBoundingClientRect().height ?? 0
-        return { state, rowHeight, viewportHeight: window.innerHeight }
+        // A6:捲動盒可視範圍以外實際掛著的列(下緣以外 = 捲動方向那一側;本閘只往下捲)
+        const box = document.querySelector('[data-datatable-hscroll]')?.getBoundingClientRect()
+        // 一列可能有不只一個帶 data-index 的元素(列外殼與裡面的列),同一個索引只算一次
+        const byIndex = new Map()
+        for (const r of rows) { const k = r.getAttribute('data-index'); if (!byIndex.has(k)) byIndex.set(k, r.getBoundingClientRect()) }
+        const rects = [...byIndex.values()]
+        const below = box ? rects.filter((r) => r.top >= box.bottom).length : NaN
+        const above = box ? rects.filter((r) => r.bottom <= box.top).length : NaN
+        return { state, rowHeight, viewportHeight: window.innerHeight, below, above }
       },
       notFound: server.notFound,
       // 4× 節流下導覽 / 渲染 / 靜止都慢:上限放寬(只是「等不到」的上限,不是「已渲染」的代理)
@@ -123,19 +137,17 @@ const sample = async (cpu, forcedOverscan = null) => {
   }
   const kv = Object.fromEntries(out.state.split(' ').filter(Boolean).map((s) => s.split('=')))
   const visibleRowCount = Math.max(1, Math.ceil(out.viewportHeight / Math.max(1, out.rowHeight)))
-  // **用「算這個緩衝當下的那組輸入」(oc*),不是現在的 costPerRow / fixed。**
-  // 緩衝閒置時凍住(data-table.tsx 自適應緩衝那段的 `if (scrolling || …)`,那是刻意的),
-  // 而 costPerRow / fixedCost 在捲動停止後仍會繼續收斂 —— 拿現在的輸入重算公式去比凍住的緩衝,
-  // 就會時對時錯(2026-09-14 實測三跑二綠一紅)。這不是產品壞掉,是閘比較了兩個不同時刻的量。
+  // costPerRow / fixed 只印在報告行(2026-12-14 起緩衝不再由它們算;oc* 欄位隨公式退場,`??` 留著讀舊建置)。
   return {
     overscan: Number(kv.overscan),
     costPerRow: Number(kv.ocCostPerRow ?? kv.costPerRow),
     fixed: Number(kv.ocFixed ?? kv.fixed),
     visibleRowCount: Number(kv.ocRows) > 0 ? Number(kv.ocRows) : visibleRowCount,
+    lead: Number(kv.lead), below: out.below, above: out.above,
   }
 }
 
-// 跟元件同一條公式:一次全量 commit(視窗列 + 上下各 overscan)要留在 50ms 長工界線內
+// 報告用:一次全量 commit(視窗列 + 上下各 overscan)離 50ms 長工界線還有多少(不參與判定)
 const predictedHeadroom = (s) => LONG_TASK_MS - s.fixed - s.visibleRowCount * s.costPerRow
 
 try {
@@ -153,24 +165,19 @@ try {
   ck(`A1 緩衝不低於 consumer 的 overscan(${MIN_OVERSCAN})`, observed.every((n) => n >= MIN_OVERSCAN), `得 ${observed.join(' / ')}`)
   ck(`A2 緩衝不超過 AG Grid 的 ${AG_GRID_ROW_BUFFER}`, observed.every((n) => n <= AG_GRID_ROW_BUFFER), `得 ${observed.join(' / ')}`)
   ck('A3 能力越強、緩衝不得更小(不節流 ≥ 4× 節流)', fast.overscan >= slow.overscan, `不節流 ${fast.overscan} / ${SELFTEST ? '對照' : '4×'} ${slow.overscan}`)
-  // A5:用實測輸入重算公式(跟 data-table.tsx 同一條),元件輸出必須相符。
-  const expected = (s) => Math.max(MIN_OVERSCAN, Math.min(AG_GRID_ROW_BUFFER,
-    Math.max(0, Math.floor(predictedHeadroom(s) / Math.max(0.5, 2 * s.costPerRow)))))
+  // A5(2026-12-14 起,結構照 AG Grid 37.0.0):緩衝 = max(consumer overscan, AG 的 10),快慢兩台都一樣 ——
+  // 自適應公式退場(spec「預掛緩衝」現況),A4(有餘裕時機制要動)跟著退場。對照組的 0 / 99 在這條也必紅。
+  const expected = Math.max(MIN_OVERSCAN, AG_GRID_ROW_BUFFER)
   for (const [label, smp] of [['不節流', fast], [SELFTEST ? '對照' : '4×', slow]]) {
-    ck(`A5 ${label}:緩衝 = 公式算出的值`, smp.overscan === expected(smp),
-       `實際 ${smp.overscan} / 公式 ${expected(smp)}(costPerRow ${smp.costPerRow} fixed ${smp.fixed} 視窗列 ${smp.visibleRowCount})`)
+    ck(`A5 ${label}:緩衝 = max(consumer overscan ${MIN_OVERSCAN}, AG ${AG_GRID_ROW_BUFFER})`, smp.overscan === expected,
+       `實際 ${smp.overscan} / 應 ${expected}(costPerRow ${smp.costPerRow} fixed ${smp.fixed} 視窗列 ${smp.visibleRowCount})`)
   }
-  if (!SELFTEST) {
-    // A4 的前提必須跟元件的公式一致:光有餘裕不夠,要餘裕**算得起超過下限的列數**才會看到效果。
-    // 2026-09-12 修:原本只要求「餘裕 ≥ 一列的雙側成本」,於是機器忙碌時(餘裕 8.5ms、算得起 2 列 < 下限 5)
-    // 會誤紅 —— 元件回下限才是正確行為。
-    const headroom = predictedHeadroom(fast)
-    const affordable = Math.floor(headroom / Math.max(0.5, 2 * fast.costPerRow))
-    if (affordable > MIN_OVERSCAN) {
-      ck('A4 有餘裕時機制真的動了(緩衝 > 下限)', fast.overscan > MIN_OVERSCAN, `餘裕 ${headroom.toFixed(1)}ms → 算得起 ${affordable} 列 / 實際緩衝 ${fast.overscan}`)
-    } else {
-      console.log(`—  A4 不適用:這台機器的餘裕 ${headroom.toFixed(1)}ms 只算得起 ${affordable} 列(≤ 下限 ${MIN_OVERSCAN}),緩衝留在下限 ${fast.overscan} 才是正確行為`)
-    }
+  // A6(2026-12-17):捲動方向那一側 = max(緩衝, 20)。回報值與實際掛的列數都驗;對照組的 0 / 99 兩條都必紅。
+  const expectedLead = Math.max(expected, SCROLL_LEAD_ROW_BUFFER)
+  for (const [label, smp] of [['不節流', fast], [SELFTEST ? '對照' : '4×', slow]]) {
+    ck(`A6 ${label}:捲動方向那一側回報的 lead = max(緩衝 ${expected}, ${SCROLL_LEAD_ROW_BUFFER})`, smp.lead === expectedLead, `實際 ${smp.lead} / 應 ${expectedLead}`)
+    ck(`A6 ${label}:畫面下緣以外實際掛的列數與回報的 lead 相差 ≤ ${ROW_COUNT_SLACK} 列`, Number.isFinite(smp.below) && Math.abs(smp.below - smp.lead) <= ROW_COUNT_SLACK, `下緣以外 ${smp.below} 列 / 回報 lead ${smp.lead}`)
+    ck(`A6 ${label}:反向(畫面上緣以外)仍是緩衝那幾列,相差 ≤ ${ROW_COUNT_SLACK} 列`, Number.isFinite(smp.above) && Math.abs(smp.above - expected) <= ROW_COUNT_SLACK, `上緣以外 ${smp.above} 列 / 緩衝 ${expected}`)
   }
 } catch (error) {
   if (!(error instanceof StoryRenderInstrumentError)) throw error

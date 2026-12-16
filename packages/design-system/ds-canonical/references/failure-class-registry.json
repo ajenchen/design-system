@@ -2392,13 +2392,13 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/performance-audit/SKILL.md#改善的界線",
-   "sha": "d96a90f02046",
-   "reason": "user 原話與 AI 推導的落地做法;「不改壞」由改到的檔在 CI 對應的檢查加修前後量測證明(段內已寫),這段本身沒有閘讀"
+   "sha": "4e1e3b93c03b",
+   "reason": "user 原話與 AI 推導的落地做法;「不改壞」由改到的檔在 CI 對應的檢查加修前後量測證明(段內已寫),這段本身沒有閘讀;2026-12-16 重判:只把錨例的規格行號由 336 改成 338(表格 B 在上方加了兩行,那一列原封不動),仍只有文字"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#照搬 AG Grid 參數的前提",
-   "sha": "24eb5b24f043",
-   "reason": "【AI 推導】三層對齊的分析與出處,判斷能不能照搬參數的說明;沒有閘量「層有沒有對齊」"
+   "sha": "39f115ffea79",
+   "reason": "【AI 推導】三層對齊的分析與出處,判斷能不能照搬參數的說明;沒有閘量「層有沒有對齊」;2026-12-16 重判(BL-011 結構對齊後):結構列改「已對齊」、排程列記捲動事件不提交(採用)與 deferRender(不採用)的兩面量測,數字是量測紀錄;「層有沒有對齊」仍沒有閘量,快捲 checkerboard 倍數由 data-table-scroll-perception / data-table-fast-scroll 量,其餘仍是說明"
   },
   {
    "ref": "packages/design-system/src/components/DateGrid/date-grid.spec.md#A11y 預設",
@@ -2438,9 +2438,9 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#標竿:AG Grid Community 37.0.0",
-   "sha": "5068b24d210c",
+   "sha": "89f1c5249fd7",
    "rest": true,
-   "reason": "只認一家標竿的理由、版本與原始碼出處;data-table-pinned-alignment 守引文那句,其餘是對照說明;2026-12-15 重判:第 4 條 BL-543 加的「消費端跟著改的型別」(產品直接相依 react-table 要同一大版、codemod upgrade 會改範圍)由 scripts/tests/test-design-system-codemod.mjs 量,其餘仍是說明"
+   "reason": "只認一家標竿的理由、版本與原始碼出處;data-table-pinned-alignment 守引文那句,其餘是對照說明;2026-12-15 重判:第 4 條 BL-543 加的「消費端跟著改的型別」(產品直接相依 react-table 要同一大版、codemod upgrade 會改範圍)由 scripts/tests/test-design-system-codemod.mjs 量,其餘仍是說明;2026-12-16 重判:BL-011 改寫現況段與差異表「捲動機制」列(結構相同、兩招效能手法與試過拿掉的兩面量測、量到的數字與圖層),套件版本升 react-virtual ^3.15.1;結構錯位由 data-table-pinned-alignment 守、快捲 checkerboard 由 data-table-scroll-perception 量,其餘是出處與量測紀錄"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0",
@@ -2486,9 +2486,9 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構",
-   "sha": "40bb37b207a8",
+   "sha": "42ddcfe576ac",
    "rest": true,
-   "reason": "字型載入另聽事件的實作說明;釘選 / 寬度由 data-table-pinned-resize-invariant 守"
+   "reason": "字型載入另聽事件的實作說明;釘選 / 寬度由 data-table-pinned-resize-invariant 守;2026-12-16 重判(BL-011 單盒結構改寫):表頭與表身同一盒、每欄左緣零錯位由 data-table-header-scroll-sync 量,釘選欄錯位幀數由 data-table-pinned-alignment 量,把手可視帶由 data-table-handle-clip-invariant 量;表頭上直向滾輪捲表身是待 user 拍板的 A / B 題(BL-011);其餘是 AG 37 出處、底色疊層與代理捲軸的實作說明"
   },
   {
    "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設",
@@ -2680,6 +2680,58 @@
    "reason": "引文以外是回傳 JSX 時的三種自組做法(使用端選)與 internal 匯入的說明;回傳 JSX 不替它截斷是「bypass」那一節的行為,由同一支閘的 I60 一併量"
   },
   {
+   "ref": "packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設",
+   "sha": "f7185d80b96f",
+   "quote": "內距請放在內容上、不放在 ScrollArea 本身:本身有內距時框圖層畫在外框內緣,與 Viewport 的框分成兩圈",
+   "reason": "寫給使用端的用法建議(內距放哪)。框畫不畫得出來由 scroll-area-tab-stop-invariant (C) 量;使用端把內距放在 ScrollArea 本身時只是多一圈,沒有閘擋(2026-12-16 BL-510 判;DS 內唯一這樣寫的反例範例已改成內距放在內容上)"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
+   "sha": "9205035fc51c",
+   "quote": "聚焦後方向鍵 / PageUp/Down / Home/End / 空白鍵捲動表身、不改選取,步距同瀏覽器原生的量級(2026-12-14 起停點不是捲動盒本身,這幾個鍵由元件代為捲動盒,← / → 經 `applyScrollX`,見「三、三區域架構」Body viewport「鍵盤」)。",
+   "reason": "data-table-header-scroll-sync A5 只量「從各站按 → / ↓ 捲得到最右欄與最後一列」,會改選取的站只記不判;PageUp/Down / Home/End / 空白鍵與步距沒有閘量(2026-12-16 BL-011 判)"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
+   "sha": "9205035fc51c",
+   "quote": "2026-12-14 起(照 AG 37 結構)捲動區的 Tab 停點是捲動盒裡、表頭與所有列之後的一個停點(`[data-datatable-scroll-stop]`;捲動盒本身不是停點),三類的先後同 main:表頭控件 → 列勾選框 → 捲動區;勾選欄在 sticky 左 lane,聚焦它只會直向捲、不會橫向捲,所以勾選模式照樣給停點。",
+   "reason": "A5 量「勾選 / 單選表的捲動區是停點、根節點與捲動區不成連續兩站」;停點在 DOM 的位置與三類的先後沒有閘逐站量(2026-12-16 BL-011 判)"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
+   "sha": "9205035fc51c",
+   "quote": "**格內控件的 Tab 順序同 main**:每列一個列元素裝三條 lane,DOM 是逐列穿插(列 5 勾選框 → 列 5 頭像 → 列 6 勾選框),停點又在所有列之後;捲動盒裡按 Tab / Shift+Tab 時元件改照 main 的順序找下一站 —— 表頭控件 → 左 lane 各列 → 捲動區停點 → 中 lane 各列 → 右 lane 各列,到頭由瀏覽器從捲動盒 DOM 的同一頭往外走(`data-table.tsx` `onBodyTabKey`;閘 I60「按下 Space 後焦點離開」那條的前提就是從列勾選框按 Tab 落在另一顆列勾選框,不是就判儀器失效)。",
+   "reason": "lane 之間的 Tab 先後(onBodyTabKey)沒有閘逐站量;I60 只把「從列勾選框按 Tab 落在另一顆列勾選框」當前提(2026-12-16 BL-011 判)"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
+   "sha": "9205035fc51c",
+   "quote": "讀屏的瀏覽順序照 DOM(逐列),同 AG 37。",
+   "reason": "說明讀屏順序就是 DOM 順序,沒有另外的行為可判"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#捲軸(pinned header / column + scroll canonical)",
+   "sha": "3b54fcc5e346",
+   "rest": true,
+   "reason": "單盒結構整句裡「header 與表身在同一個捲動盒裡,scrollLeft 只有一個」由 data-table-header-scroll-sync 引文守;lane 與兩條代理捲軸的位置是 AG 37 出處與實作說明,「不用 ScrollArea 的理由」是選型說明(2026-12-16 BL-011 判)"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應(2026-09-12)",
+   "sha": "9d682024d9e8",
+   "rest": true,
+   "reason": "現況句可判的兩件(固定 AG rowBuffer 10、不低於 consumer)由 data-table-overscan-adaptive-invariant 引文守;上下對稱與試過的反例是量測紀錄;本段以下是兩容器時代的自適應公式與被推翻的版本(本段明寫是紀錄),4× 節流在新結構列為未驗(2026-12-16 BL-011 判)"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table-known-defects.spec.md#六之二之一、兩容器架構的已知缺陷清單(2026-09-03 對抗式稽核)",
+   "sha": "fcf0dae64bf2",
+   "reason": "兩容器架構的缺陷清單是稽核紀錄,每一列的閘寫在該列(例 I58);BL-011 只補單盒結構後的現況註記(角落仍交給瀏覽器、凹槽與讓位邊框退場),沒有新的可判條件"
+  },
+  {
+   "ref": "packages/design-system/src/components/ScrollArea/scroll-area.spec.md#何時用",
+   "sha": "9549c36b16ee",
+   "reason": "什麼時候用 ScrollArea 的選用說明,與 DataTable 表身不用它的例外指路(理由住 data-table.spec.md「捲軸」);都是選型判斷,沒有可機械判的條件(2026-12-16 BL-011 判)"
+  },
+  {
    "ref": "packages/design-system/src/components/DatePicker/date-picker.spec.md#A11y 預設",
    "sha": "c1d36a85cfca",
    "rest": true,
@@ -2747,7 +2799,7 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
-  "sha": "4d65f8e43b2e",
+  "sha": "4bf51300b546",
   "quote": "**非必修發現**以合回草稿交件",
   "reason": "AI 仍要做:實作者 / 審查者交件時把非必修發現寫進合回草稿(newItems / backlog)。merge-point --check-draft 只驗草稿裡寫了的項目(形狀、valueGate),看不到報告裡哪條發現沒進草稿;報告標「記追蹤」的那幾條由 --report 逐行對(merge-point.mjs 另有宣告)"
  },
@@ -2849,7 +2901,7 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#版本紀錄",
-  "sha": "13dc40fc8f13",
+  "sha": "4d1da27819d1",
   "rest": true,
   "reason": "版本紀錄每列是改版紀錄(版本 / 日期 / 改了什麼 / 證據檔),不是要求;形式由 work-process-ssot-invariant.mjs W1 量(檔頭版本 = 最後一列、各欄不空、證據欄指到存在的 governance/planning 檔)"
  },
@@ -2918,21 +2970,33 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
-  "sha": "4d65f8e43b2e",
+  "sha": "4bf51300b546",
   "quote": "各欄怎麼填只寫在 `scripts/schemas/shared-drafts.schema.json`",
   "reason": "指向句:三欄怎麼填的住處。scripts/gates/static/merge-point.mjs --check-draft 照這份 schema 驗形狀、另以 draftAlignmentProblems 判內容(另有宣告);「只寫在」這個住處限制本身沒有閘量,句子沒有另外可判的條件"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
-  "sha": "4d65f8e43b2e",
+  "sha": "4bf51300b546",
   "quote": "規格逐項判「做到 / 漏做 / 做錯 / 做多」,每項附 檔:行;基準同第 1 點,user 類的報告第一張表 = 逐句覆蓋表逐列判定",
   "reason": "AI 仍要做:規格核對者在核對報告逐項判定、附 檔:行,user 類的報告第一張表照逐句覆蓋表逐列判。沒有閘讀核對報告;判定寫回正本後,已結 user 項每列要有 review「做到」由 scripts/generators/backlog.mjs 量(同一句後半另有宣告)"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
-  "sha": "4d65f8e43b2e",
+  "sha": "4bf51300b546",
   "quote": "同時逐列判草稿的 `goalAlignment` / `consumerImpact` / `basis`(同意 / 不同意 + 檔:行)",
   "reason": "AI 仍要做:規格核對者在核對報告逐列寫同意 / 不同意與 檔:行。scripts/gates/static/merge-point.mjs 只驗實作者交的三欄本身(形狀、錨點、該寫的列),草稿與合回紀錄都沒有核對者判定的欄位,沒有閘量"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
+  "sha": "4bf51300b546",
+  "quote": "有逐狀態對照收據的,逐處差異判原因跟規格對不對得上,對不上 = 做錯",
+  "reason": "AI 仍要做:規格核對者讀收據的差異清單(state-compare.mjs --diff 印的每一處與原因),逐處對規格判原因成不成立,寫進核對報告。scripts/gates/static/merge-point.mjs 的 stateCompareProblems 只驗每處差異有寫原因(另有宣告),原因對不對得上規格要讀規格判,沒有閘量"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
+  "sha": "4bf51300b546",
+  "quote": "不另建流程工具(`scripts/gates/static/ci-steps-for-changes.mjs`、`scripts/gates/static/merge-point.mjs`、`scripts/tools/state-compare.mjs` 除外)、不另加審查輪數",
+  "reason": "AI 仍要做:協調者與實作者不在交接夾或暫存區另寫流程工具、不另加審查輪數(派工與交件時照做)。哪一支程式算「流程工具」要人判,審查輪數寫在派工單與報告裡,沒有閘量;例外的三支都在 repo、由各自的 --selftest 守"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
