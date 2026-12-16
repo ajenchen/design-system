@@ -164,9 +164,10 @@ const NOTIFY_OPTIONS = [
 
 export const AdvancedOptions: Story = {
   name: '進階選項可隱藏',
+  parameters: { layout: 'fullscreen' },
   render: () => (
     // 表單限寬 = WidthContainer(width-container.spec.md「範例怎麼寫」):區塊夠寬時置中、窄了兩側固定 loose
-    <WidthContainer maxWidth={640} className="flex flex-col gap-[var(--layout-space-loose)]">
+    <WidthContainer maxWidth={640} data-layout-body="hug" className="flex flex-col gap-[var(--layout-space-loose)]">
       <Field>
         <FieldLabel>專案名稱</FieldLabel>
         <Input defaultValue="Q2 發布計畫" />

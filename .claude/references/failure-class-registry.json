@@ -2972,9 +2972,15 @@
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#為什麼是一個容器",
-  "sha": "5e5217ab34db",
+  "sha": "f4bceaa47ace",
   "rest": true,
   "reason": "落地判斷的理由與 M29 owner 表(候選 owner、規範句引文、結論),不是畫面規則"
+ },
+ {
+  "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#為什麼是獨立元件",
+  "sha": "f5b9cdfbe6b2",
+  "rest": true,
+  "reason": "AI 仍要做:M21 三題與命名三重 test 的作答紀錄與一手出處(AI 推導),不是畫面規則;新增同類容器或改名時 AI 照這段重答"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#何時用",
@@ -2998,12 +3004,13 @@
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫",
-  "sha": "c540c3d7fb53",
-  "reason": "AI 仍要做:一則範例屬於要包的表單還是不動的六種,是內容判斷,機器分不出 max-w-* 是不是在限表單寬;包了之後的幾何由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段量"
+  "sha": "1661e1beff6a",
+  "rest": true,
+  "reason": "AI 仍要做:一則範例屬於要包的表單、還是「不動的六種」的哪一種,是內容判斷;機器只擋下限 —— scripts/gates/static/sizing-props-invariant.mjs R7 擋 FieldGroup / 外層寫 max-w-* 或固定 w-* 沒用 WidthContainer、例外沒寫理由或過期;story 沒設 fullscreen 時兩側會變 1rem + loose,由 scripts/gates/browser/header-content-sides-invariant.mjs 版心段量到"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#世界級對照",
-  "sha": "b972882a59bf",
+  "sha": "b096f57945ce",
   "reason": "外部對照與一手出處(M22 inline 引文),不是 DS 規則"
  },
  {
@@ -3034,9 +3041,9 @@
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#機械強制",
-  "sha": "ae6dd75c89b9",
+  "sha": "c2c6593dab8c",
   "rest": true,
-  "reason": "引文以外是閘的盤點與量法說明(與 scripts/gates/browser/header-content-sides-invariant.mjs 檔頭版心段同一份);型別那條由 npm run build:lib 擋"
+  "reason": "引文以外是閘的盤點與量法說明(與 scripts/gates/browser/header-content-sides-invariant.mjs 檔頭版心段、scripts/gates/static/sizing-props-invariant.mjs 檔頭 R7 同一份);型別那條由 npm run build:lib 擋"
  },
  {
   "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md#相關",

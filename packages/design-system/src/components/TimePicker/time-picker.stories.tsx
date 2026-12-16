@@ -68,12 +68,13 @@ export const Modes: Story = {
  */
 export const MeetingSlot: Story = {
   name: '會議時段',
+  parameters: { layout: 'fullscreen' },
   render: () => {
     const [start, setStart] = React.useState<string>('09:00')
     const [end, setEnd] = React.useState<string>('10:00')
     return (
       // 表單限寬 = WidthContainer(width-container.spec.md「範例怎麼寫」;不寫在 FieldGroup 上)
-      <WidthContainer maxWidth={320}>
+      <WidthContainer maxWidth={320} data-layout-body="hug">
         <FieldGroup>
           <Field>
             <FieldLabel>會議開始</FieldLabel>

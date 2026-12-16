@@ -71,7 +71,7 @@ export const UsageGuidance: Story = {
         >
           <Region width={720}>
             <div className="px-[var(--layout-space-loose)]">
-              <FieldGroup className="max-w-[400px]">
+              <FieldGroup className="max-w-[400px]">{/* width-container-allow: 反例 —— 設計原則頁「何時不用」示範各寫各的 max-w-* */}
                 <Field>
                   <FieldLabel>顯示名稱</FieldLabel>
                   <Input defaultValue="Sophia Wang" />

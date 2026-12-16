@@ -43,9 +43,10 @@ export const Default: Story = {
 //   展示層保留 typical real-product 情境(Default + InField),避免跟 anatomy trait grid 重複。
 export const InField: Story = {
   name: '在 Field 內',
+  parameters: { layout: 'fullscreen' },
   render: () => (
     // 表單限寬 = WidthContainer(width-container.spec.md「範例怎麼寫」;不寫在 FieldGroup 上)
-    <WidthContainer maxWidth={448}>
+    <WidthContainer maxWidth={448} data-layout-body="hug">
       <FieldGroup>
         {/* 字數計數(field-controls.spec.md「字數計數」):有說明時計數在說明那一行的右端;摘要欄最多 200 字,打到上限就擋住 */}
         <Field required>
