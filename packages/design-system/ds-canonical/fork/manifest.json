@@ -1885,7 +1885,7 @@
       "schemaVersion": 2,
       "engine": "node-posix-toolchain-v2",
       "minimumNodeVersion": "22.13.0",
-      "exactNpmVersion": "11.19.0",
+      "exactNpmVersion": "11.21.3",
       "supportedHostPlatforms": [
         "darwin",
         "linux"

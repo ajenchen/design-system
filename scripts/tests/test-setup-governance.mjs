@@ -2092,7 +2092,7 @@ test('canonical execution runtime is the single machine SSOT for setup, package 
     schemaVersion: 2,
     engine: 'node-posix-toolchain-v2',
     minimumNodeVersion: '22.13.0',
-    exactNpmVersion: '11.19.0',
+    exactNpmVersion: '11.21.3',
     supportedHostPlatforms: ['darwin', 'linux'],
     nativeWindowsPolicy: 'unsupported-fail-closed',
     windowsCompatibilityEnvironments: ['devcontainer-linux', 'wsl2-linux'],
@@ -2100,10 +2100,9 @@ test('canonical execution runtime is the single machine SSOT for setup, package 
     requiredPathClasses: ['plain', 'space-containing'],
   })
   assert.equal(SETUP_GOVERNANCE_MINIMUM_NODE_VERSION, runtime.minimumNodeVersion)
-  // BL-582(0.1.0-beta.167):消費端契約(runtime.exactNpmVersion)與 DS 自己鎖的治理版 npm(SETUP_GOVERNANCE_EXACT_NPM_VERSION)
-  // 可以不同 —— 本版契約仍是歷史認證版 11.19.0(下游 166 → 167 由 166 的程式執行,它不對齊 devDependencies.npm),DS 已是 11.21.3;
-  // 兩者都必須在認證清單裡,消費端的鎖定安裝接受整份清單。
-  assert.ok(SETUP_GOVERNANCE_CERTIFIED_NPM_VERSIONS.includes(runtime.exactNpmVersion), 'the consumer execution runtime must pin a certified npm')
+  // BL-582:消費端契約(runtime.exactNpmVersion)= DS 自己鎖的治理版 npm(0.1.0-beta.168 起;167 那一版契約曾是歷史認證版 11.19.0,
+  // 因為下游 166 → 167 由 166 的程式執行、它不對齊 devDependencies.npm)。歷史認證版仍在認證清單裡,給還沒升上 168 的下游。
+  assert.equal(runtime.exactNpmVersion, SETUP_GOVERNANCE_EXACT_NPM_VERSION, 'the consumer execution runtime pins the governed npm')
   assert.equal(SETUP_GOVERNANCE_CERTIFIED_NPM_VERSIONS[0], SETUP_GOVERNANCE_EXACT_NPM_VERSION, 'the governed npm heads the certified list')
   assert.equal(wiringSchema.properties.executionRuntime.properties.minimumNodeVersion.const, runtime.minimumNodeVersion)
   assert.equal(wiringSchema.properties.executionRuntime.properties.exactNpmVersion.const, runtime.exactNpmVersion)
@@ -2208,7 +2207,8 @@ test('consumer governance guide is canonical, protected, exact-hash managed and 
   assert.match(guide, /reviewed full-snapshot bootstrap PR/)
   assert.match(guide, /Product-owned root documentation stays product-owned/)
   assert.match(guide, /Node\.js 22\.13\.0 or newer/)
-  assert.match(guide, /exact npm 11\.19\.0 runtime/)
+  // 指南寫的 npm = 消費端契約 = 治理版 npm(BL-582,0.1.0-beta.168 起);取常數不手寫版號,換版時指南沒跟上就紅
+  assert.ok(guide.includes(`exact npm ${SETUP_GOVERNANCE_EXACT_NPM_VERSION} runtime`), 'the consumer guide names the governed npm')
   assert.match(guide, /scope=local-bootstrap/)
   assert.match(guide, /providerCertification=not-checked/)
   assert.match(guide, /externalActivationRequired=false/)
@@ -2680,8 +2680,8 @@ test('template, cloud, devcontainer, mirror and managed-file wiring share the on
   assert.equal(templatePackage.scripts['setup:governance'], SETUP_GOVERNANCE_SCRIPT)
   assert.equal(templatePackage.scripts['setup:all'], 'node scripts/setup-workspace.mjs')
   assert.equal(templatePackage.scripts['setup:provider-cli'], 'node scripts/setup-provider-cli-toolchain.mjs')
-  // 範本的 npm = 消費端契約(上一題逐字比),只要求在認證清單裡(BL-582:本版仍是 11.19.0,DS 自己是 11.21.3)
-  assert.ok(SETUP_GOVERNANCE_CERTIFIED_NPM_VERSIONS.includes(templatePackage.devDependencies.npm))
+  // 範本的 npm = 消費端契約 = 治理版 npm(BL-582,0.1.0-beta.168 起)
+  assert.equal(templatePackage.devDependencies.npm, SETUP_GOVERNANCE_EXACT_NPM_VERSION)
   assert.equal(templatePackage.engines.node, `>=${SETUP_GOVERNANCE_MINIMUM_NODE_VERSION}`)
 
   const devcontainer = JSON.parse(readFileSync('template/ds-product-template/.devcontainer/devcontainer.json', 'utf8'))
