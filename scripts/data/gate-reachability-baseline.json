@@ -974,7 +974,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 30
+      "units": 29
     },
     "coverage:packages/design-system/src/components/Field/form-validation.spec.md": {
       "expires": "2027-03-01",
@@ -1184,7 +1184,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 29
+      "units": 28
     },
     "coverage:packages/design-system/src/components/Switch/switch.spec.md": {
       "expires": "2027-03-01",
@@ -1202,7 +1202,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 23
+      "units": 22
     },
     "coverage:packages/design-system/src/components/Textarea/textarea.spec.md": {
       "expires": "2027-03-01",
@@ -1256,7 +1256,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 61
+      "units": 60
     },
     "coverage:packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md": {
       "expires": "2027-03-01",

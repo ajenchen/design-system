@@ -5,17 +5,17 @@
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:97b86165da12
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「列尾自己比 24px 高、又有說明時,這條線就是兩行字中間」 sha:97b86165da12
  * @implements-reviewed 2026-12-12: BL-449(user 選乙)「列尾對哪裡」改成也看列尾自己多大 —— 判定跟著改:位置段的列尾目標線在
- * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 把「第一行中線」原則收成 element-anatomy.spec.md「第一行中線」一份正本,本段只多一句指向正本與本元件的錨線值;本檔宣告實作的句子一字未改,判定不用改(段首引言多一句;本檔找列尾格的選擇器同一批改認 line-slot)
  *   「有說明 + (前綴 > 24 或列尾最高那一樣 > 24)」時取兩行字中間(measureSlots 的 rowEndPx / bigBy),判定表加「沒有前綴的兩行列,
  *   32 的下拉對第一行 = 紅 / 對兩行中間 = 綠」兩格,「列後面的三個位置」那一則加通知設定三列並要求量到 ≥ 3 處(minTallRowEnd)。
  *   item-anatomy.spec.md「24px 閾值對齊規則」核心原則同步一句(列尾大也照「> 24px」兩列算),公式與文字塊中心那句未改。
+ * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 把第一行中線原則收成 element-anatomy.spec.md 一份正本;本段段首多一句引言指向正本:「對第一行中線、比那一行高的溢出不撐高」「這條本身的原則正本(含兩個例外、程式兩層寫法)= `element-anatomy.spec.md`」「第一行中線」「;本節寫三個位置各對哪一條線。」;本檔宣告實作的句子一字未改,量的性質不變(找列尾格的選擇器同一批改認 line-slot)
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」 sha:34786e65ba38
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:06015c1019ea
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「沒有說明的那幾列一樣跟著頭像長高、名字對頭像中間」 sha:06015c1019ea
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「混著用,每一列文字的起點會左右錯開」 sha:06015c1019ea
  * @implements-reviewed 2026-12-12: 「同一份選單 / 名單只用一種頭像」補上 CheckboxGroup / RadioGroup 裡帶頭像的勾選 / 單選列也自動做到(BL-441),「消費元件預設」SelectionItem 頭像那一列跟著改。
- * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 只在本段「asChild pattern 的責任」禁止事項把手刻 wrapper 的兩種寫法(h-[1lh] shrink-0 flex items-center / line-slot shrink-0)並列;本檔宣告的三句一字未改,判定不用改
  *   判定跟著改:前綴段加 uniform(同一個名單容器頭像一樣大、文字起點同一個 x)、test-only「勾選挑人:有的列沒有說明」一則、對照組 (q),(p) 加勾選列群組閱讀那一份;對齊的兩句一字未改
+ * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 只在本段「asChild pattern 的責任」禁止事項把手刻格子的兩種寫法並列:「asChild consumer 裡手刻 `h-[1lh] shrink-0 flex items-center` 或 `line-slot shrink-0` wrapper(helper 內部已包)」;本檔宣告的三句一字未改,判定不用改
  * @implements-reviewed 2026-12-10: 「同一份選單 / 名單只用一種頭像」把「自組清單沒有說明的列,列高目前不會跟著頭像長高」改成「一樣跟著長高(ItemAvatar 在列上設最矮高度)」(BL-390)。判定跟著改:前綴段加「沒有說明的大頭像列,頭像不超出列」與 test-only「自組名單:有的列沒有說明」一則、對照組 (p);對齊的那一句一字未改
  * @implements-reviewed 2026-12-10: 「列的右端後綴與內容的最小距離」加一段「列距不是 8 的列也一樣」(BL-371),實作段改寫成「右內距 − 列距」、使用處表加頁面列表列;
  *   判定跟著改:水平段加頁面列表列(列距 gap-3)三則、A 在列給 0 時改量外面給留白的那一層、對照組 (f) 打回修前的預期值改成該列的列距(gap-2 的列照舊 8)

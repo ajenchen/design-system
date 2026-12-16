@@ -281,7 +281,7 @@ hit-area-canonical 找例外理由,但根本沒有外擴這回事。
 
 ### Connector 幾何(2026-09-29,待辦總帳 N52;user 09-26 裁「兩者都是」= 規格沒定義 + bug)
 
-- **線寬 1px,x = 指示欄中心**(垂直)/ y = label 第一行中線(水平;一行高格子 `line-slot`,原則正本(含兩個例外、程式兩層寫法)= `../../patterns/element-anatomy/element-anatomy.spec.md`「第一行中線」)。
+- **線寬 1px,x = 指示欄中心**(垂直)/ y = label 第一行中線(水平)。水平版由一行高格子 `line-slot` 把線放在第一行中線;原則正本(含兩個例外、程式兩層寫法)= `../../patterns/element-anatomy/element-anatomy.spec.md`「第一行中線」。
 - **圓到線的縫兩端各 8px**,兩端對稱。一手區間:MUI `StepLabel` vertical `padding: '8px 0'`(每側 8;[StepLabel.js#L65-L68](https://github.com/mui/material-ui/blob/e9e46749dc031d9938411bb12adbfc1054f20672/packages/mui-material/src/StepLabel/StepLabel.js#L65-L68))、Ant `marginXXS × 1.5` = 6([steps/style/vertical.ts#L25-L29](https://github.com/ant-design/ant-design/blob/5.27.4/components/steps/style/vertical.ts#L25-L29))、Chakra `--steps-gutter = spacing.3` = 12([recipes/steps.ts#L15](https://github.com/chakra-ui/chakra-ui/blob/5e9b866b65be58c2da1b087758fd2396f50bb001/packages/react/src/theme/recipes/steps.ts#L15));DS 取 8 = 區間正中,與列內 prefix / suffix 的 `gap-2` 同一個數。
 - **線最短 = 一個步間距(「線至少一個步間距」),長度不隨說明文字有無變動**。兩個方向是同一條規則,只是步間距本來就不同:**垂直 24**(步與步之間的 `pb-6`,`steps.tsx#CONNECTOR_MIN_VERTICAL_PX`)、**水平 12**(水平版的步間距 `gap-3`:字 → 線、線 → 下一步的圓都是 12,`steps.tsx#CONNECTOR_MIN_HORIZONTAL_PX`)。
 - **垂直的外部依據**:唯一一手明文地板是 MUI `StepConnector` vertical `minHeight: 24`([StepConnector.js#L90-L96](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/StepConnector/StepConnector.js#L90-L96)),只寫在垂直那一組;Ant / Chakra 沒有地板(線是列高的餘數,無說明時 Ant 32px 圓只剩 ≈ 4px)。

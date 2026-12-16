@@ -12,6 +12,9 @@
  *   (a) 沒有擴充的 tailwind-merge(套件預設)跑 (3) 的第一格必紅(兩個都留)—— 證明是登記讓它過,不是預設行為剛好對;
  *   (b) 把 base.css 的 line-bleed 改成少除 2 的式子再展開,(1) 必紅 —— 證明 (1) 真的在比式子,不是比空字串。
  * 純運算(esbuild + Tailwind 編譯器),不開瀏覽器。
+ *
+ * @implements packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#第一行中線 「`line-slot` —— 一行高格子:高 = 錨線,裡面的東西置中,比錨線高的溢出」 sha:9cfa9ef5ff37
+ * @implements packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#第一行中線 「`line-bleed-[<子層高>]` —— 往外溢出一半:上下外距各 (錨線 − 子層高) ÷ 2」 sha:9cfa9ef5ff37
  */
 import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
