@@ -2955,7 +2955,7 @@
  },
  {
   "ref": "packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊",
-  "sha": "d16af9e9ffa2",
+  "sha": "6749b965f07b",
   "rest": true,
   "reason": "引文以外是做法(列 items-start、值自己把頭像包成一行高的盒子)、不用 items-baseline 的理由、三家世界級對照、M5 疊加表、已知邊界的來由與量測方法:規則與已知邊界由 description-item-first-line-invariant.mjs 量像素(divided 開關兩面、六格),做法由同一支的 --selftest 守(列打回 items-baseline → 人員兩格與頭像疊必紅);其餘是出處與說明,沒有另外可判的行為"
  }

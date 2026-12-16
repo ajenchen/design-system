@@ -111,7 +111,13 @@ benchmark:
 | 行內盒,不高於一行(≤ 21px) | `Tag size="sm"`(20px) | 同一條基線(0px) | 同左 |
 | 行內盒,高於一行(> 21px) | `Tag` md / lg(24px;有沒有圖示 / 頭像都一樣) | **已知邊界**:這一行被撐高,盒子靠列頂,盒裡的字 / 頭像中線比標籤低 1.5px | 同左 |
 
-**已知邊界(最後一列)的來由**:這不是本元件列的排法,是 Tag 放進一般文字行時本身比行高、把那一行撐高(同一個 Tag 放在 vertical 的值、或一段文字中間,那一行也被撐成 24)。item-anatomy 對「名字後面與行尾」的東西要求是一行高的盒子、溢出不撐高那一行(`../../patterns/element-anatomy/item-anatomy.spec.md`「名字後面與行尾限 24px 高;列尾可以比 24 高」);Tag 在一般文字行裡還沒照這條做;要照做得改 Tag 本身,會動到 vertical 既有畫面(那一行 24 → 21),本元件不在列上替它補。上表第三家那一段原始碼註解選的就是「靠頂、接受 Tag 自己的字略低」([來源](https://github.com/alphagov/govuk-frontend/blob/06ed254b9fb22a71b5e11343f4c15251040c74ce/packages/govuk-frontend/src/govuk/components/summary-list/_mixin.scss#L63-L66))。
+**已知邊界(最後一列)的來由**:這不是本元件列的排法,是 Tag md / lg(24px)比文字行(21px)高,放進 dd 的文字行時把那一行撐高(同一個 Tag 放在 vertical 的值、或一段文字中間,那一行也被撐成 24)。一手來源寫的是:
+
+- GOV.UK Summary list 每一格 `vertical-align: top`,註解只說是為了讓 Tag 這類多行行內盒「don't cause the text baseline to shift」、同列其他格不錯位;沒有寫 Tag 自己的字要怎麼對([來源](https://github.com/alphagov/govuk-frontend/blob/06ed254b9fb22a71b5e11343f4c15251040c74ce/packages/govuk-frontend/src/govuk/components/summary-list/_mixin.scss#L64-L67))。
+- GOV.UK Tag 自己用上下負 margin(`margin-top: -2px`、`margin-bottom: -3px`),註解寫明是為了讓 Tag「doesn’t increase the size of its container」,否則含 Tag 的表格列會比純文字的列高([來源](https://github.com/alphagov/govuk-frontend/blob/06ed254b9fb22a71b5e11343f4c15251040c74ce/packages/govuk-frontend/src/govuk/components/tag/_mixin.scss#L55-L62))。
+- 本 DS item-anatomy「名字後面與行尾限 24px 高;列尾可以比 24 高」:「它們是一行高的盒子(24 的鈕溢出、不撐高那一行)」—— 這條管的是 item family 的列(`../../patterns/element-anatomy/item-anatomy.spec.md`),沒有管一般文字行。
+
+AI 推導,待 BL-NEW-2 決定:把「一行高、不撐高那一行」外推到一般文字行裡的 Tag 是新主張(M8 跨類別外推);照做要改 Tag 本身,會動到 vertical 既有畫面(值是 Tag 的那一行 24 → 21),本元件不在列上替它補。
 
 **量測**:瀏覽器閘 `scripts/gates/browser/description-item-first-line-invariant.mjs` 量展示頁「工單詳情」每一格(純文字 / 人員 / 帶圖示 Tag / 多人頭像 / 兩行描述),divided 開與關各一次:上表前三列的格子,標籤與值第一行的字基線差 ≤ 0.5px,值以頭像開頭時頭像中線與標籤第一行中線差也 ≤ 0.5px;最後一列(已知邊界)逐格印出實測,比已知的偏差再多出量測容差才紅(偏差變大 = 有東西改壞)。
 

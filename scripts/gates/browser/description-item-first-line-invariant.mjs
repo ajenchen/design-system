@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「horizontal 的一列裡,標籤第一行的字與值第一行的字在同一條基線上 —— 值以什麼開頭都一樣」 sha:d16af9e9ffa2
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「值以頭像 / 圖示開頭時,那個頭像 / 圖示置中在值的第一行,不把標籤往下拉」 sha:d16af9e9ffa2
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「最後一列(已知邊界)逐格印出實測,比已知的偏差再多出量測容差才紅」 sha:d16af9e9ffa2
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「horizontal 的一列裡,標籤第一行的字與值第一行的字在同一條基線上 —— 值以什麼開頭都一樣」 sha:6749b965f07b
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「值以頭像 / 圖示開頭時,那個頭像 / 圖示置中在值的第一行,不把標籤往下拉」 sha:6749b965f07b
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「最後一列(已知邊界)逐格印出實測,比已知的偏差再多出量測容差才紅」 sha:6749b965f07b
  * @gate-contract
  *   保證: DescriptionList horizontal 的每一列,標籤第一行的字與值第一行的字在同一條基線上(差 ≤ 0.5px);值以頭像開頭時,
  *         頭像中線對標籤第一行中線(差 ≤ 0.5px)。量展示頁「工單詳情」的純文字 / 人員(負責人、建立者)/ 多人頭像疊 / 兩行描述,
