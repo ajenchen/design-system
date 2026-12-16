@@ -2012,10 +2012,10 @@
   },
   "M13": {
    "hook": "stop_self_audit.sh",
-   "what": "回覆請 user 決定 / 看,同句同段卻沒有合法 scope id 與出處",
+   "what": "回覆請 user 決定 / 看,同句同段卻沒有合法 scope id 與出處;scope 是產品取捨(product-ui-ux-decision)時,同句同段另要「DS 查過:<spec 檔>:<行>」而且每一筆都打得開、行號在檔內(0.1.0-beta.168,BL-NEW-6)",
    "judges": "reply-text",
-   "reads": "最後一則回覆的句子(lib/ask-route.mjs);小標題是否在複述 user 的問題另讀本回合 user 的原話",
-   "whyNotDeliverable": "要判的是「有沒有把不該交給 user 的事丟給 user」,這件事只發生在回覆文字;交付物裡沒有「請 user 決定」的紀錄可查(哪些事該由 user 決定的正本:AGENTS.md#canonical-decision-authority)"
+   "reads": "最後一則回覆的句子(lib/ask-route.mjs);小標題是否在複述 user 的問題另讀本回合 user 的原話;「DS 查過」所列的規格檔(repo 裡實際打開、數行數)",
+   "whyNotDeliverable": "要判的是「有沒有把不該交給 user 的事丟給 user」,這件事只發生在回覆文字;交付物裡沒有「請 user 決定」的紀錄可查(哪些事該由 user 決定的正本:AGENTS.md#canonical-decision-authority)。「查過 DS」的產出物是所列的規格檔與行,hook 會打開確認存在;那幾行是不是真的沒答案要讀懂規格,機器判不了"
   },
   "M16": {
    "hook": "stop_self_audit.sh",
@@ -2023,6 +2023,13 @@
    "judges": "reply-text",
    "reads": "本回合的 Stop hook 回饋與推播呼叫當分界;最後一個分界之後的回覆文字,與它之前本回合全部回覆文字逐行比對",
    "whyNotDeliverable": "要保證的是 user 不會收到兩次同樣的內容;重複只存在送到 user 面前的回覆文字(被擋那一則與重送那一則都已顯示),沒有檔或紀錄可查。比的是兩段文字的行是否相同,不是回覆裡用了哪些字"
+  },
+  "M17": {
+   "hook": "stop_self_audit.sh",
+   "what": "推播之後或被結束前檢查擋下之後沒再做事,又接一段長文:推播之後超過一行或 40 字;被要求推播(M6)之後同;其他擋下(r2 除外)之後 3 行以上,而且超過 600 字或長到被擋那一則的 70%(換一個說法重講,Mechanism 16 逐行比不到)",
+   "judges": "reply-text",
+   "reads": "從最後一則 user 訊息或背景通知起算:Stop hook 回饋(取 [stop:<id>])、推播呼叫、其他工具呼叫與回覆文字的先後;最後一次推播 / 擋下之後沒有其他工具呼叫時,量之後那段文字(與被擋那一則)的行數與扣掉空白標點符號的字數",
+   "whyNotDeliverable": "要保證的是 user 不會把同一則內容收到兩次;重講只存在送到 user 面前的回覆文字,沒有檔或紀錄可查。量的是文字的長短與先後,不是回覆裡用了哪些字;門檻出自 18 份逐字稿實測(governance/planning/2026-12-16-stop-resend-corpus.md)"
   },
   "r1-mid": {
    "hook": "check_propose_discipline.sh",
@@ -2434,10 +2441,16 @@
    "reason": "只認一家標竿的理由、版本與原始碼出處;data-table-pinned-alignment 守引文那句,其餘是對照說明;2026-12-15 重判:第 4 條 BL-543 加的「消費端跟著改的型別」(產品直接相依 react-table 要同一大版、codemod upgrade 會改範圍)由 scripts/tests/test-design-system-codemod.mjs 量,其餘仍是說明;2026-12-16 重判:BL-011 改寫現況段與差異表「捲動機制」列(結構相同、兩招效能手法與試過拿掉的兩面量測、量到的數字與圖層);結構錯位由 data-table-pinned-alignment 守、快捲 checkerboard 由 data-table-scroll-perception 量,其餘是出處與量測紀錄"
   },
   {
-   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次",
-   "sha": "d8fa0c06c776",
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0",
+   "sha": "55f8499de3d6",
    "rest": true,
-   "reason": "第 4 點(0.1.0-beta.168):開頭「被結束前檢查擋下時,只送改過的那幾句,開頭標明是更正」由 stop_self_audit.sh Mechanism 16 守(整行重複 ≥ 3 行或過半才擋;換句話說的重述機器看不到,AI 寫的當下自查),「被要求推播時只呼叫推播,推播之後不再接一段重述」由 hooks/lib/_stop_block.sh 的處理補充帶到每一則擋下、推播之後的重述同一支 M16 判;其餘(「沒有要更正的,只寫「同上一則。」」、日期標記、機械面那一段)是說明,AI 照做"
+   "reason": "Q0 其餘句是 propose 前的自查步驟與判準(grep、讀 spec、讀消費端、反問),AI 照做;2026-12-16(0.1.0-beta.168,BL-NEW-6)加的 Pass criteria 最後一條:「問 user 的 product-ui-ux-decision 題,同段寫「DS 查過:<spec 檔>:<行>」,列出查過、確認沒有答案的 owner spec」由 hooks/lib/ask-route.mjs 的 dsCheckProblem 擋(stop_self_audit.sh Mechanism 13;只驗列了、檔與行指得到),「查到答案就照它做,不問」與那幾行是不是真的沒答案要讀懂規格,AI 仍要做;機械面與錨例那兩句是說明"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次",
+   "sha": "6840d2b7e54e",
+   "rest": true,
+   "reason": "第 4 點(0.1.0-beta.168):開頭「被結束前檢查擋下時,只送改過的那幾句,開頭標明是更正」由 stop_self_audit.sh Mechanism 16 守(整行重複 ≥ 3 行或過半才擋;換句話說的重述機器看不到,AI 寫的當下自查),「被要求推播時只呼叫推播。」由 hooks/lib/_stop_block.sh 的處理補充帶到每一則擋下;「推播一律放在回覆最後…推播之後只留一句(不超過一行)」與被擋下之後整則換句話重講,由 Mechanism 17 量長短(BL-NEW-3:推播之後沒做事就接超過一行或 40 字、擋下之後 3 行以上且超過 600 字或長到被擋那一則七成就擋;門檻出處 governance/planning/2026-12-16-stop-resend-corpus.md);推播之後做了事再重講、被擋那一則很短時的重講機器看不到,AI 寫的當下自查;其餘(「沒有要更正的,只寫「同上一則。」」、日期標記、機械面那一段)是說明,AI 照做"
   },
   {
    "ref": "packages/design-system/src/tokens/motion/motion.spec.md#開合動畫",

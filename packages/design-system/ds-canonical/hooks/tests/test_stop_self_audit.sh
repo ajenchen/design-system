@@ -1242,7 +1242,9 @@ ask_case() {
   fi
 }
 ask_case "Test 113: 「要你決定」沒有 scope id 與出處 → block" 1 '這兩種做法要你決定。'
-ask_case "Test 114: 同一句寫出 scope id 與出處 → no block" 0 "這兩種做法要你決定${SCOPE_CITE}。"
+# 產品取捨的 scope 另要「DS 查過:<spec 檔>:<行>」(0.1.0-beta.168,BL-NEW-6;Tests 171a-171h)
+ASK_DS_CHECKED='DS 查過:packages/design-system/src/components/Dialog/dialog.spec.md:298、toast.spec.md:91,都沒有寫這件事。'
+ask_case "Test 114: 同一句寫出 scope id 與出處(同段列了 DS 查過)→ no block" 0 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}"
 ask_case "Test 115: 否定句(目前沒有需要你決定的事)→ no block" 0 '目前沒有需要你決定的事,我照規格做完了。'
 ask_case "Test 116: 講過去(當時請你點頭的兩條)→ no block" 0 '當時請你點頭的兩條已經結案。'
 ask_case "Test 117: scope id 不在集合(engineering-execution 是 AUTO)→ block" 1 '這兩種做法要你決定(engineering-execution;出處 AGENTS.md#canonical-decision-authority)。'
@@ -2274,7 +2276,9 @@ T169C=$(printf '%s\n' "$RS_USER" "$(rec_text "$RS_ANSWER")" "$(rec_push '表格 
 run_test "Test 169c: 推播之後又接一段重述(3 行相同)→ block,原因寫「推播」" 1 "$T169C" "" "推播之後,這一則又寫了 3 行"
 T169D=$(printf '%s\n' "$RS_USER" "$(rec_text "$RS_ANSWER")" "$(rec_push '表格 B 的捲動改好了')" "$(rec_result "$RS_PUSH_RESULT")")
 run_test "Test 169d: 推播之後不再寫字 → no block" 0 "$T169D"
+# 169e:推播之後做了事(讀回背景檢查)再寫新結果 → 不是重送(推播之後沒做事就接一段,由 Mechanism 17 管,見 Test 170a)
 T169E=$(printf '%s\n' "$RS_USER" "$(rec_text "$RS_ANSWER")" "$(rec_push '表格 B 的捲動改好了')" "$(rec_result "$RS_PUSH_RESULT")" \
+  "$(rec_tool_use Bash toolu_rs_169e)" "$(rec_result 'safari-inertia: no diff')" \
   "$(rec_text "$(printf '%s\n%s' '背景的瀏覽器檢查剛跑回來：Safari 的捲動慣性沒有差異。' '這一項從「還沒量到」移到已量到，數字記在交接檔。')")")
 run_test "Test 169e: 推播之後寫的是新內容 → no block" 0 "$T169E"
 T169F=$(printf '%s\n' "$RS_USER" "$(rec_text "$RS_ANSWER")" "$RS_FEEDBACK" \
@@ -2342,6 +2346,105 @@ if [ -n "$RS_MIN_MUT" ] && [ -n "$RS_HALF_MUT" ] && [ -n "$RS_M9_MUT" ] && [ -n 
   fi
 else
   echo "  FAIL  Test 169n-169n4: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
+fi
+# ── Tests 170a-170m:Mechanism 17「擋下或推播之後的續跑只留短話」(2026-12-16,0.1.0-beta.168,BL-NEW-3)──
+# 規則正本 = propose-options/SKILL.md「一題只答一次」第 4 點。錨例 = 0.1.0-beta.168 協調者對話 52112fe1:2051 推播、2059 接一段 4 行正文(換了說法,
+# Mechanism 16 逐行比不到)、2061 user「為何同樣的內容要重複傳給我那麼多次？」;2068 被 M10 擋下後整則改寫重送(2078)。
+# 舊版 hook 沒有 Mechanism 17:170a / 170e / 170f 不擋(紅)。門檻與語料實測:governance/planning/2026-12-16-stop-resend-corpus.md。
+RD_USER="$(rec_user '表格 B 合進 168 了嗎')"
+RD_P1='表格 B 已經合進 168 並推上 PR #201,Netlify 預覽建好之後就是 B。'
+RD_P2='這一版的 B 還沒最佳化,同機量出來的快速捲動破圖仍是 main 的好幾倍,超過 1.5 倍上限。'
+RD_P3='照 12-14 那則原話的順序,先做最佳化,實機那一步排在最佳化之後。'
+RD_P4='表格包的最佳化段做完、量到破圖倍數在上限內,會再推播一次。'
+RD_P5='CI 這一輪的 63 項全部通過,預覽網址跟上一版相同,不用換書籤。'
+RD_REPORT="$(printf '%s\n%s\n%s\n%s\n%s' "$RD_P1" "$RD_P2" "$RD_P3" "$RD_P4" "$RD_P5")"
+RD_PUSH_RESULT='Terminal notification sent. Mobile push requested.'
+# 170a:52112fe1 2051 → 2059 的形狀 —— 推播之後沒做事,接一段 4 行正文
+T170A=$(printf '%s\n' "$RD_USER" "$(rec_tool_use Bash toolu_rd_a1)" "$(rec_result 'push exit 0')" \
+  "$(rec_push '表格 B 已搬進 168 並推上 PR #201;最佳化做完再推播')" "$(rec_result "$RD_PUSH_RESULT")" "$(rec_text "$RD_REPORT")")
+run_test "Test 170a: 推播之後沒做事、接一段 4 行正文(52112fe1 2059 那一型)→ block" 1 "$T170A" "" "REDO BLOCKER"
+run_test "Test 170a2: 同 170a → 原因寫「推播之後沒再做事」" 1 "$T170A" "" "推播之後沒再做事"
+T170A3=$(printf '%s\n' "$RD_USER" "$(rec_text "$RD_REPORT")" "$(rec_push '表格 B 已搬進 168')" "$(rec_result "$RD_PUSH_RESULT")" \
+  "$(rec_text '已推播:表格 B 已經合進 168 並推上 PR #201,這一版的 B 還沒最佳化,快速捲動破圖仍超過上限,最佳化段做完會再推播一次。')")
+run_test "Test 170a3: 推播之後只一行、但超過 40 字(把結論再講一遍)→ block" 1 "$T170A3" "" "推播之後沒再做事"
+T170B=$(printf '%s\n' "$RD_USER" "$(rec_text "$RD_REPORT")" "$(rec_push '表格 B 已搬進 168')" "$(rec_result "$RD_PUSH_RESULT")" "$(rec_text '已推播。')")
+run_test "Test 170b: 先寫正文、最後推播、推播之後只一句「已推播。」→ no block" 0 "$T170B"
+T170C=$(printf '%s\n' "$RD_USER" "$(rec_text "$RD_REPORT")" "$(rec_push '表格 B 已搬進 168')" "$(rec_result "$RD_PUSH_RESULT")")
+run_test "Test 170c: 先寫正文、推播放最後 → no block" 0 "$T170C"
+T170D=$(printf '%s\n' "$RD_USER" "$(rec_push '開始合表格 B')" "$(rec_result "$RD_PUSH_RESULT")" \
+  "$(rec_tool_use Bash toolu_rd_d1)" "$(rec_result 'merge exit 0')" "$(rec_text "$RD_REPORT")")
+run_test "Test 170d: 推播之後做了事、再寫新結果 → no block" 0 "$T170D"
+RD_M6_FEEDBACK="$(rec_stop_feedback '[stop:M6] 🚨 PUSH-NOTIFICATION BLOCKER:這一輪有實質回覆,沒有推播')"
+T170E=$(printf '%s\n' "$RD_USER" "$(rec_text "$RD_REPORT")" "$RD_M6_FEEDBACK" "$(rec_push '表格 B 已搬進 168')" "$(rec_result "$RD_PUSH_RESULT")" \
+  "$(rec_text "$(printf '%s\n%s' '推播已送出。' '表格 B 已經在 168,最佳化做完會再推播。')")")
+run_test "Test 170e: 被要求推播(M6)之後推播、又接兩行 → block,原因寫 Mechanism 6" 1 "$T170E" "" "被要求推播(Mechanism 6)之後"
+T170E2=$(printf '%s\n' "$RD_USER" "$(rec_text "$RD_REPORT")" "$RD_M6_FEEDBACK" "$(rec_push '表格 B 已搬進 168')" "$(rec_result "$RD_PUSH_RESULT")")
+run_test "Test 170e2: 被要求推播(M6)之後只推播 → no block" 0 "$T170E2"
+RD_M13_FEEDBACK="$(rec_stop_feedback '[stop:M13] 🚨 ASK-ROUTE BLOCKER(該不該問,AGENTS.md#canonical-decision-authority):這則回覆請 user 決定')"
+RD_REWRITE="$(printf '%s\n%s\n%s\n%s\n%s' '更正:表格 B 現在已在 168,PR #201 的預覽建好後看到的就是 B。' \
+  'B 目前還沒做最佳化,快速捲動時破圖比 main 多好幾倍,超過上限 1.5 倍。' \
+  '順序照 12-14 那則原話:先最佳化,實機排在後面。' '最佳化段完成、破圖倍數回到上限內之後,會再推播一次。' \
+  'CI 63 項都過了,預覽還是同一個網址。')"
+T170F=$(printf '%s\n' "$RD_USER" "$(rec_text "$RD_REPORT")" "$RD_M13_FEEDBACK" "$(rec_text "$RD_REWRITE")")
+run_test "Test 170f: 被 M13 擋下後換一個說法整則重講(逐行不同,M16 比不到)→ block" 1 "$T170F" "" "等於把被擋那一則重講了一遍"
+T170G=$(printf '%s\n' "$RD_USER" "$(rec_text "$RD_REPORT")" "$RD_M13_FEEDBACK" "$(rec_text '更正上一則第 3 點:實機那一步排在最佳化之後,這一版沒有待辦。')")
+run_test "Test 170g: 被 M13 擋下後只送一句更正 → no block" 0 "$T170G"
+T170H=$(printf '%s\n' "$RD_USER" "$(rec_text "$RD_REPORT")" "$RD_M13_FEEDBACK" \
+  "$(rec_text "$(printf '%s\n%s\n%s' '更正上一則兩句:' '第 3 點改成:實機排在最佳化之後。' '第 4 點改成:最佳化做完先自己量,過了才推播。')")")
+run_test "Test 170h: 被 M13 擋下後「更正上一則兩句」加兩行(遠短於被擋那一則)→ no block" 0 "$T170H"
+RD_R2_FEEDBACK="$(rec_stop_feedback '[stop:r2] 🚨 PROPOSE-WITHOUT-CITE BLOCKER:回覆說「規定」卻沒附出處')"
+RD_CITES="$(printf '%s\n%s\n%s\n%s' '第 1 句出處:scripts/tools/release-orchestrator.mjs 的 planPullRequestCiRerun,PR #201 那一輪的合回紀錄。' \
+  '第 2 句出處:governance/planning 的表格 B 實測檔,快速捲動破圖倍數那一節。' '第 3 句出處:user 12-14 原話,登記在待辦正本 BL-546 的 source。' \
+  '第 4 句出處:packages/design-system/ds-canonical/skills/propose-options/SKILL.md「一題只答一次」第 3 點。')"
+T170I=$(printf '%s\n' "$RD_USER" "$(rec_text "$RD_REPORT")" "$RD_R2_FEEDBACK" "$(rec_text "$RD_CITES")")
+run_test "Test 170i: 被 r2(沒附出處)擋下後逐句補出處,跟原文一樣長 → no block(r2 不量)" 0 "$T170I"
+RD_OWN_FEEDBACK="$(rec_stop_feedback '[stop:M17] 🚨 REDO BLOCKER(propose-options 技能「一題只答一次」第 4 點):推播之後沒再做事')"
+# 第三則換一種說法(逐行都不同,免得被 Mechanism 16 的整行重送先擋下)
+RD_REWRITE2="$(printf '%s\n%s\n%s\n%s\n%s\n%s' '再更正一次:B 版表格已經在 168 裡,PR #201 預覽建好就會看到。' \
+  '還沒最佳化,快捲時的破圖數量是 main 的好幾倍,比 1.5 倍的上限高。' '實機要排在最佳化之後,這是照 12-14 那則原話的順序。' \
+  '等最佳化那段做完、破圖倍數壓回上限以內,我會另外推播。' '這一輪 CI 的 63 項都綠了,預覽網址沒有變。' \
+  '兩個瀏覽器的實機差異排在最佳化之後量,量完寫進交接檔。')"
+# 第二則(被第二次擋下的那一則)要 ≥ REDO_MIN_BLOCKED 字,第三則才量得到「重講」
+RD_REWRITE_B="$(printf '%s\n%s' "$RD_REWRITE" 'Safari 與 Chrome 兩個瀏覽器的實機捲動差異,等最佳化做完之後一起量,結果記進交接檔。')"
+T170J=$(printf '%s\n' "$RD_USER" "$(rec_text "$RD_REPORT")" "$RD_OWN_FEEDBACK" "$(rec_text "$RD_REWRITE_B")" "$RD_OWN_FEEDBACK" "$(rec_text "$RD_REWRITE2")")
+run_test "Test 170j: 本回合已被本機制擋過 2 次 → 第三次不擋(防死鎖)" 0 "$T170J"
+run_warning_case "Test 170j2: 同 170j → 改留提醒,下一回合注入" 1 "$T170J" '擋下或推播之後的續跑太長'
+T170K=$(printf '%s\n' "$RD_USER" "$(rec_text "$RD_REPORT")" "$(rec_push '表格 B 已搬進 168')" "$(rec_result "$RD_PUSH_RESULT")" \
+  "$(rec_m3_wake '表格包最佳化段交件')" "$(rec_text "$(printf '%s\n%s' '表格包最佳化段交回了:破圖倍數降到 1.2 倍,在上限內。' '先合進整合分支,CI 綠了再推播。')")")
+run_test "Test 170k: 推播之後被背景通知叫醒、回的是新一輪 → no block(範圍從叫醒起算)" 0 "$T170K"
+# 170m:對照組(弄壞會紅)—— 推播後字數上限拉到 9999 → 170a3 不擋;拿掉「r2 不量」→ 170i 擋;比例拉到 999 → 170f 不擋;
+#      「做了事就不算」拿掉 → 170d 擋
+RD_PUSH_MUT=$(bl330_mutant "$TMPDIR/redo-push" stop_self_audit.sh 's/^REDO_PUSH_MAX_CHARS=40$/REDO_PUSH_MAX_CHARS=9999/' 'REDO_PUSH_MAX_CHARS=40')
+RD_R2_MUT=$(bl330_mutant "$TMPDIR/redo-r2" stop_self_audit.sh '/^            elif \$e\[\$f\]\.id == "r2" then empty$/d' '            elif $e[$f].id == "r2" then empty')
+RD_RATIO_MUT=$(bl330_mutant "$TMPDIR/redo-ratio" stop_self_audit.sh 's/^REDO_RATIO=70$/REDO_RATIO=999/' 'REDO_RATIO=70')
+RD_WORK_MUT=$(bl330_mutant "$TMPDIR/redo-work" stop_self_audit.sh 's/^      def worked_after(\$i): .*$/      def worked_after($i): false;/' '      def worked_after($i): [$e[($i + 1):][] | select(.k == "u")] | length > 0;')
+if [ -n "$RD_PUSH_MUT" ] && [ -n "$RD_R2_MUT" ] && [ -n "$RD_RATIO_MUT" ] && [ -n "$RD_WORK_MUT" ]; then
+  HOOK="$RD_PUSH_MUT" run_test "Test 170m: 複本把推播後字數上限拉到 9999 → 170a3 不再擋(對照組)" 0 "$T170A3"
+  HOOK="$RD_R2_MUT" run_test "Test 170m2: 複本拿掉「r2 不量」→ 170i 擋(對照組)" 1 "$T170I" "" "REDO BLOCKER"
+  HOOK="$RD_RATIO_MUT" run_test "Test 170m3: 複本把比例拉到 999 → 170f 不再擋(對照組)" 0 "$T170F"
+  HOOK="$RD_WORK_MUT" run_test "Test 170m4: 複本拿掉「做了事就不算」→ 170d 擋(對照組)" 1 "$T170D" "" "REDO BLOCKER"
+else
+  echo "  FAIL  Test 170m-170m4: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
+fi
+# ── Tests 171a-171h:Mechanism 13 產品取捨題要先查 DS(2026-12-16,0.1.0-beta.168,BL-NEW-6)──
+# 錨例 = 0.1.0-beta.168 協調者對話 52112fe1:4108「這題 product-ui-ux-decision(…)等你回覆」(Toast 能不能點)與 6851「…使用端自己疊在
+# 遮罩上面的東西…要不要也能點?」—— 答案早在 dialog.spec.md「並存模式」遮罩那句與 toast.spec.md;user 2026-12-16「真的超級不懂你
+# 一直問我這個蠢問題的root cause是什麼，而且這是 bug 吧？」。舊版 ask-route 只驗 scope id 與出處:171a / 171b / 171c 放行(紅)。
+ASK_TOAST_6851='更正第 4 段:這一題屬於產品/UI 決定(product-ui-ux-decision,出處 AGENTS.md#canonical-decision-authority)。題目是:對話框開著時,除了 Toast,使用端自己疊在遮罩上面的東西(例如固定在角落的浮動按鈕)要不要也能點?'
+ASK_TOAST_4108='這題 product-ui-ux-decision(出處 AGENTS.md#canonical-decision-authority)等你回覆;元件包的核對已經開始,不受這題影響。'
+ask_case "Test 171a: 語料 52112fe1:6851(遮罩上的元素能不能點,沒寫 DS 查過)→ block" 1 "$ASK_TOAST_6851"
+ask_case "Test 171b: 語料 52112fe1:4108(Toast 能不能點,沒寫 DS 查過)→ block" 1 "$ASK_TOAST_4108"
+ask_case "Test 171c: 同 114 的句子拿掉 DS 查過 → block" 1 "這兩種做法要你決定${SCOPE_CITE}。"
+ask_case "Test 171d: 同 171a、同段補「DS 查過:」兩支真的規格 → no block" 0 "${ASK_TOAST_6851}${ASK_DS_CHECKED}"
+ask_case "Test 171e: DS 查過列的規格不存在 → block" 1 "這兩種做法要你決定${SCOPE_CITE}。DS 查過:dialog-coexist.spec.md:12。"
+ask_case "Test 171f: DS 查過的行號超出檔案 → block" 1 "這兩種做法要你決定${SCOPE_CITE}。DS 查過:packages/design-system/src/components/Dialog/dialog.spec.md:99999。"
+ask_case "Test 171g: DS 查過寫在下一段(不同段)→ block" 1 "$(printf '%s\n\n%s' "這兩種做法要你決定${SCOPE_CITE}。" "$ASK_DS_CHECKED")"
+# 171h:對照組 —— 複本拿掉「產品取捨另要 DS 查過」那一行 → 171c 放行
+ASK_DS_MUT=$(bl330_mutant "$TMPDIR/ask-ds" lib/ask-route.mjs '/^            dsWhy = dsCheckProblem(unit, ssot.root)$/d' '            dsWhy = dsCheckProblem(unit, ssot.root)')
+if [ -n "$ASK_DS_MUT" ]; then
+  ask_case "Test 171h: 複本拿掉 DS 查過的判定 → 171c 不再擋(對照組)" 0 "這兩種做法要你決定${SCOPE_CITE}。" "$ASK_DS_MUT"
+else
+  echo "  FAIL  Test 171h: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
 fi
 echo "Results: $PASS PASS, $FAIL FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

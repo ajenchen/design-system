@@ -21,9 +21,11 @@
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄」 sha:10b802102ea9
 # @implements AGENTS.md#canonical-decision-authority 「Agent 先完成唯一方案與 preflight,只問**一個 exact action**」 sha:36610fbebfe3
 # @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#問句必正面回答 「第一句先給「是 / 不是 / 有條件的是(條件是什麼)」,再展開理由與代價」 sha:15d68388f81b
-# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「答完就結束這一輪,不再重述已答過的內容。」 sha:d8fa0c06c776
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「答完就結束這一輪,不再重述已答過的內容。」 sha:6840d2b7e54e
 # @implements-reviewed 2026-12-16: 「一題只答一次」加第 4 點(被擋下只送改過的那幾句、推播後不接重述;0.1.0-beta.168),機械面那一段補 Mechanism 16 與擋下出口的處理補充;本檔宣告實作的前三點字句沒變
-# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「被結束前檢查擋下時,只送改過的那幾句,開頭標明是更正」 sha:d8fa0c06c776
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「被結束前檢查擋下時,只送改過的那幾句,開頭標明是更正」 sha:6840d2b7e54e
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「推播一律放在回覆最後:先寫完回覆再推播,推播之後只留一句(不超過一行),不再接一段重述。」 sha:6840d2b7e54e
+# @implements-reviewed 2026-12-16: 第 4 點補「推播一律放在回覆最後…推播之後只留一句」、機械面那一段補 Mechanism 17(BL-NEW-3,0.1.0-beta.168);Mechanism 17 量推播 / 擋下之後續跑的長短
 # @implements packages/design-system/ds-canonical/rules/self-verify.md#Mechanical enforcement 「**觸發器 = 「宣告完成」本身,非等 user 問第二次**」 sha:f20e8f8df795
 # @implements packages/design-system/ds-canonical/rules/self-verify.md#Anti-pattern 「❌ 宣告「全做完 / 全部完成」前沒自己跑 M10「改一處看三處」全庫 stale-ref 掃描」 sha:0299224ed4c7
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「判的對象先是交付物(檔案差異、工具呼叫紀錄、待辦正本、頁面清單)」 sha:9b2e8a1a6b26
@@ -1357,6 +1359,8 @@ fi
 # infra/governance/release-workflow.json 的發版同意 gate。讀不到 = 儀器失效(70),不得當成通過。
 # 否定 / 過去 / 描述過去被擋的排除要緊貼請求才算(fail-closed),判法與 Mechanism 12 共用 lib/request-exclusion.mjs(BL-NEW-2,0.1.0-beta.167)。
 # 只看最後一則回覆:說出口的話收不回來,被擋之後只看補正那一則。字串比對輔助,已知漏網句型記在交接 ASKFIX-MATCH-AID。
+# 產品取捨的 scope(product-ui-ux-decision)另要「DS 查過:<spec 檔>:<行>」,ask-route 實際打開那幾個檔、確認行在檔內(0.1.0-beta.168,
+# BL-NEW-6;M23 / propose-options 技能 Q0)。錨例與語料:governance/planning/2026-12-16-ask-route-ds-check-corpus.md;兩面對照 Tests 171a-171h。
 ASK_ROUTE_REASON=""
 if [ -n "$LAST_ASSISTANT" ]; then
   ASK_ROUTE_ROOT="$(governance_corpus_root 2>/dev/null)" \
@@ -1586,6 +1590,87 @@ if [ -n "$RESEND_HIT" ]; then
   IFS='|' read -r RESEND_WHY RESEND_DUP RESEND_TOTAL RESEND_SAMPLE <<< "$RESEND_HIT"
   RESEND_REASON="${RESEND_WHY}之後,這一則又寫了 ${RESEND_DUP} 行這一回合已經給過 user 的內容(這一則共 ${RESEND_TOTAL} 行實質內容;第一行:「${RESEND_SAMPLE}」)。同一個內容 user 會看到兩次。"
   WARNINGS="${WARNINGS}\n  • 重送同一段內容(propose-options/SKILL.md「一題只答一次」第 4 點):${RESEND_REASON}"
+fi
+
+# ── Mechanism 17: 擋下或推播之後的續跑只留短話(2026-12-16,0.1.0-beta.168,BL-NEW-3)──
+# 規則正本 = propose-options/SKILL.md「一題只答一次」第 4 點(推播放在回覆最後、推播之後只留一句;被擋下之後只送改過的那幾句)。
+# Mechanism 16 只比逐行相同,換一個說法重講就看不到(錨例:0.1.0-beta.168 協調者對話 52112fe1 第 2051 行推播、2059 行接一段 4 行 364 字的
+#   正文、2061 行 user「為何同樣的內容要重複傳給我那麼多次？」)。本段不判語意、不比字面,只量「分界之後、中間沒再做事」那段文字有多長:
+#   - 範圍 = 最後一則 user 本人訊息或背景通知之後(WAKE_START_LINE;背景通知叫醒的新一輪回的是新內容,不跟上一輪的推播連在一起算)。
+#   - 分界 = Stop hook 回饋(擋下)與推播呼叫;做事 = 推播以外的任何工具呼叫(做了事再寫的是新結果,本段不管,重複的行仍由 Mechanism 16 管)。
+#   - 長度 = 逐行(同 Mechanism 16 的 norm)扣掉空白、標點與符號之後的字數;一個字都不剩的行不算一行。
+#   (A) 最後一次推播之後沒再做事(而且之後沒有擋下 —— 推播之後被擋,續跑歸 (B)):之後的文字只准一行、不超過 REDO_PUSH_MAX_CHARS 字
+#       (「已推播。」這類短話);要說的寫在推播之前。
+#   (B) 最後一次擋下之後沒再做事:
+#       擋下的是 Mechanism 6(要你推播):擋下之後的全部文字同 (A)。
+#       擋下的是 r2(規範宣稱沒附出處):不量 —— 它要的處理是每一句補出處,補出處那一段本來就跟原句一樣多(語料裡誤擋的全是這一型)。
+#       其他擋下:之後的文字有 REDO_MIN_LINES 行以上,而且「超過 REDO_MAX_CHARS 字」或「被擋那一則(擋下前最後一次做事之後的文字)
+#       有 REDO_MIN_BLOCKED 字以上、這一段長到它的 REDO_RATIO%」= 把被擋那一則重講了一遍 → 擋。只改兩三句的更正短很多,不擋。
+#   門檻出自 18 份主對話逐字稿實測(governance/planning/2026-12-16-stop-resend-corpus.md;算法與重算腳本都在那份)。
+#   - 防死鎖:同一回合已被本機制擋過 2 次 → 第三次起只留提醒(同 Mechanism 13 / 16)。
+# 已知看不到:推播之後又做了事、再寫一段重講(做事之後一律當新結果);被擋那一則很短(不到 REDO_MIN_BLOCKED 字)時的重講;
+#   r2 擋下之後把整則重寫、每句補上出處(逐行不同,Mechanism 16 也比不到)。
+# 兩面對照在 tests/test_stop_self_audit.sh Tests 170a–170k。
+REDO_PUSH_MAX_CHARS=40
+REDO_MIN_LINES=3
+REDO_MAX_CHARS=600
+REDO_MIN_BLOCKED=150
+REDO_RATIO=70
+REDO_HIT=""
+REDO_FEEDBACK_LINES=""
+if [ -n "${TRANSCRIPT_PATH:-}" ] && [ -f "${TRANSCRIPT_PATH:-}" ] && [ "${WAKE_START_LINE:-0}" -gt 0 ]; then
+  REDO_FEEDBACK_LINES=$(governance_turn_lines "$TURN_MARKS" feedback | awk -v from="$WAKE_START_LINE" '$1 > from + 0 { printf " %d", $1 - from }')
+  REDO_HIT=$(tail -n +$((WAKE_START_LINE + 1)) "$TRANSCRIPT_PATH" 2>/dev/null | jq -R -r -n \
+    --arg fb "${REDO_FEEDBACK_LINES} " --arg notify "$NOTIFY_TOOL_RE" \
+    --argjson pushmax "$REDO_PUSH_MAX_CHARS" --argjson minlines "$REDO_MIN_LINES" --argjson maxchars "$REDO_MAX_CHARS" \
+    --argjson minblocked "$REDO_MIN_BLOCKED" --argjson ratio "$REDO_RATIO" '
+    def norm: gsub("\\s+"; " ") | gsub("^ +| +$"; "") | gsub("^([>#*+-]+ ?|[0-9]+[.)] ?)+"; "") | gsub("^ +| +$"; "");
+    def cnt: gsub("[\\s\\p{P}\\p{S}]"; "") | length;
+    def measure: [.[] | split("\n")[] | norm | select(cnt > 0)] | {lines: length, chars: (map(cnt) | add // 0), first: (.[0] // "")};
+    def short: .lines <= 1 and .chars <= $pushmax;
+    [[inputs] | to_entries[] | (.key + 1) as $n | (.value | fromjson?) as $r
+      | if ($fb | contains(" \($n) ")) then
+          {k: "f", id: ((($r.message.content? // "") | if type == "string" then . elif type == "array" then (map(.text? // "" | strings) | join(" ")) else "" end)
+            | (capture("\\[stop:(?<id>[A-Za-z0-9_-]+)\\]")? // {id: "?"}) | .id)}
+        elif ($r | type) == "object" and ($r.type == null or $r.type == "assistant")
+          and (($r.message | type) == "object") and $r.message.role == "assistant" then
+          ($r.message.content
+            | if type == "string" then {k: "t", t: .}
+              elif type == "array" then (.[] | select(type == "object")
+                | if .type == "text" and ((.text | type) == "string") then {k: "t", t: .text}
+                  elif .type == "tool_use" then (if ((.name // "") | tostring | test($notify)) then {k: "p"} else {k: "u"} end)
+                  else empty end)
+              else empty end)
+        else empty end] as $e
+    | def last_k($k): [range(0; $e | length) as $i | select($e[$i].k == $k) | $i] | last;
+      def worked_after($i): [$e[($i + 1):][] | select(.k == "u")] | length > 0;
+      def texts($from; $to): [$e[$from:$to][] | select(.k == "t") | .t];
+      last_k("f") as $f | last_k("p") as $p
+    | [ (if $f != null and (worked_after($f) | not) then
+          (texts($f + 1; $e | length) | measure) as $a
+          | if $e[$f].id == "M6" then (if ($a | short) then empty else "M6|\($a.lines)|\($a.chars)|0|\($a.first[0:60])" end)
+            elif $e[$f].id == "r2" then empty
+            else
+              ([range(0; $f) as $i | select($e[$i].k == "u" or $e[$i].k == "f") | $i] | last) as $w
+              | (texts((if $w == null then 0 else $w + 1 end); $f) | measure) as $b
+              | if $a.lines >= $minlines and ($a.chars > $maxchars or ($b.chars >= $minblocked and $a.chars * 100 >= $b.chars * $ratio))
+                then "block:\($e[$f].id)|\($a.lines)|\($a.chars)|\($b.chars)|\($a.first[0:60])" else empty end
+            end
+        else empty end),
+        (if $p != null and ($f == null or $p > $f) and (worked_after($p) | not) then
+          (texts($p + 1; $e | length) | measure) as $a
+          | if ($a | short) then empty else "push|\($a.lines)|\($a.chars)|0|\($a.first[0:60])" end
+        else empty end) ] | first // empty' 2>/dev/null)
+fi
+REDO_REASON=""
+if [ -n "$REDO_HIT" ]; then
+  IFS='|' read -r REDO_KIND REDO_LINES REDO_CHARS REDO_BLOCKED REDO_SAMPLE <<< "$REDO_HIT"
+  case "$REDO_KIND" in
+    push) REDO_REASON="推播之後沒再做事,又寫了 ${REDO_LINES} 行、${REDO_CHARS} 字(第一行:「${REDO_SAMPLE}」)。推播要放在回覆最後;推播之後只准一行、不超過 ${REDO_PUSH_MAX_CHARS} 字。" ;;
+    M6) REDO_REASON="被要求推播(Mechanism 6)之後沒再做事,卻寫了 ${REDO_LINES} 行、${REDO_CHARS} 字(第一行:「${REDO_SAMPLE}」)。被要求推播時只呼叫推播,之後只准一行、不超過 ${REDO_PUSH_MAX_CHARS} 字。" ;;
+    *) REDO_REASON="被結束前檢查擋下(${REDO_KIND#block:})之後沒再做事,這一則寫了 ${REDO_LINES} 行、${REDO_CHARS} 字,被擋那一則是 ${REDO_BLOCKED} 字(第一行:「${REDO_SAMPLE}」)—— 等於把被擋那一則重講了一遍。只送改過的那幾句。" ;;
+  esac
+  WARNINGS="${WARNINGS}\n  • 擋下或推播之後的續跑太長(propose-options/SKILL.md「一題只答一次」第 4 點):${REDO_REASON}"
 fi
 
 # ── Mechanism 6: capability-bound PushNotification gap ────────────────────
@@ -2042,7 +2127,7 @@ if [ -n "${ASK_ROUTE_REASON:-}" ]; then
     REASON=$(printf '%s\n%s\n%s' \
       "🚨 ASK-ROUTE BLOCKER(該不該問,AGENTS.md#canonical-decision-authority):這則回覆請 user 決定 / 裁決 / 點頭 / 選 / 看,同句同段卻沒有合法 scope id 與出處 ——" \
       "$ASK_ROUTE_REASON" \
-      "處理:不屬集合的事由你自己判斷並負責(AGENTS.md「不得用問 user 代替工程判斷」),把句子改成已做的決定;真屬於集合的,同句寫出 scope id 原字(${ASK_ROUTE_ALLOWED})與出處(AGENTS.md#canonical-decision-authority / approval-evidence.mjs / release-workflow.json)。集合每次從這三處正本讀,本 hook 不帶清單。")
+      "處理:不屬集合的事由你自己判斷並負責(AGENTS.md「不得用問 user 代替工程判斷」),把句子改成已做的決定;產品取捨題先 grep DS 既有正本(M23 / propose-options 技能 Q0),查到答案就照它做、不問,查過真的沒有才同段寫「DS 查過:<spec 檔>:<行>」;真屬於集合的,同句寫出 scope id 原字(${ASK_ROUTE_ALLOWED})與出處(AGENTS.md#canonical-decision-authority / approval-evidence.mjs / release-workflow.json)。集合每次從這三處正本讀,本 hook 不帶清單。")
     governance_stop_block M13 "$REASON"
   fi
 fi
@@ -2175,6 +2260,20 @@ if [ -n "${RESEND_REASON:-}" ]; then
   fi
   if [ "$RESEND_PRIOR" -lt 2 ]; then
     governance_stop_block M16 "🚨 RESEND BLOCKER(propose-options 技能「一題只答一次」第 4 點):${RESEND_REASON}處理:下一則不要再寫一次;有要更正的,只送改過的那幾句、開頭標明「更正」;沒有要更正的,只寫「同上一則。」。"
+  fi
+fi
+
+# ── BLOCKER for Mechanism 17 擋下或推播之後的續跑太長(2026-12-16)── 在 Mechanism 16 之後:逐行重送的先由 16 擋(原因指得出哪一行)。
+# 防死鎖同 16:本回合的 hook 回饋裡已經有 2 則 REDO BLOCKER → 第三次起只留提醒。
+if [ -n "${REDO_REASON:-}" ]; then
+  REDO_PRIOR=0
+  if [ -n "${REDO_FEEDBACK_LINES:-}" ]; then
+    REDO_PRIOR=$(tail -n +$((WAKE_START_LINE + 1)) "$TRANSCRIPT_PATH" 2>/dev/null | LC_ALL=C awk \
+      -v want="${REDO_FEEDBACK_LINES} " 'index(want, " " NR " ") && index($0, "REDO BLOCKER") { n++ } END { print n + 0 }')
+    case "$REDO_PRIOR" in (''|*[!0-9]*) REDO_PRIOR=0 ;; esac
+  fi
+  if [ "$REDO_PRIOR" -lt 2 ]; then
+    governance_stop_block M17 "🚨 REDO BLOCKER(propose-options 技能「一題只答一次」第 4 點):${REDO_REASON}處理:已經送出的不用重送,下一則不要再寫字(要寫只寫一句,不超過一行);以後先寫完回覆、最後才推播。"
   fi
 fi
 
