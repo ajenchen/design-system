@@ -482,8 +482,11 @@ function selftest() {
   // 角色沒量到(量測列缺 role)→ 儀器失效
   expect(judge([row('x', 'element', null, 'md', 12)]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER) && s.includes('判不出角色')), '角色判不出來應判儀器失效')
   // 主區表格的讀屏名稱(2026-11-11 r3 審查:拿掉區段標題後,AppShell Active sprint(原 Insights)/ 範本兩張表的 aria-label 被拿掉不會有任何紅燈)
+  // 主區只有一張表、不放區段標題的頁:這份名單是下面「登記 tableName」與「放回區段標題必紅」兩題共用的一份(新增一處只改這裡;
+  // 2026-12-16 BL-584 加範本 primary-header 版面的 DashboardPage —— PrimaryHeaderApp.tsx#DashboardPage 主區只有一張 DataTable、沒有區段標題)
+  const SINGLE_TABLE = ['sidebar-dashboard-table', 'sidebar-project-table', 'appshell-active-sprint', 'template-dashboard', 'template-primary-header-dashboard']
   const named = CASES.filter((c) => c.tableName)
-  expect(named.length === 4 && ['appshell-active-sprint', 'template-dashboard', 'sidebar-dashboard-table', 'sidebar-project-table'].every((id) => named.some((c) => c.id === id)), `登記 tableName 的應是主區只有一張表的 4 處,實得 ${named.map((c) => c.id).join(', ')}`)
+  expect(named.length === SINGLE_TABLE.length && SINGLE_TABLE.every((id) => named.some((c) => c.id === id)), `登記 tableName 的應是主區只有一張表的 ${SINGLE_TABLE.length} 處(${SINGLE_TABLE.join(', ')}),實得 ${named.map((c) => c.id).join(', ')}`)
   const nameRow = (got) => ({ ...row('appshell-active-sprint', 'bounded', 'bounded', 'md', 16), tableName: 'Sprint 42 還沒完成的議題', tableNameGot: got })
   expect(judge([nameRow(['Sprint 42 還沒完成的議題'])]).length === 0, '表格讀屏名稱對 → 綠')
   expect(judge([nameRow([])]).some((s) => s.includes('讀屏名稱') && !s.includes(INSTRUMENT_FAIL_MARKER)), '表格拿掉 aria-label → 紅(產品缺名字,不是儀器失效)')
@@ -495,10 +498,9 @@ function selftest() {
   const titleLoose = judge([row('appshell-issue-detail', 'element', 'element', 'md', 16), row('appshell-issue-detail', 'element', 'element', 'lg', 24)])
   expect(titleLoose.length === 2 && titleLoose.every((s) => s.includes('element → tight')), `標題在前卻用 loose 應兩密度都紅,實得 ${JSON.stringify(titleLoose)}`)
   // 主區只有一張表格卻又放回區段標題(修前 411fcc49 建置實測的形狀:第一個 = h2 = element、頂距 tight 12 / 16)—— 登記是 bounded,必紅
-  const SINGLE_TABLE = ['sidebar-dashboard-table', 'sidebar-project-table', 'appshell-active-sprint', 'template-dashboard']
   expect(SINGLE_TABLE.every((id) => CASES.find((c) => c.id === id)?.role === 'bounded'), `主區只有一張表格的 ${SINGLE_TABLE.join(' / ')} 應登記 bounded`)
   const titleBack = judge(SINGLE_TABLE.flatMap((id) => [row(id, 'bounded', 'element', 'md', 12), row(id, 'bounded', 'element', 'lg', 16)]))
-  expect(SINGLE_TABLE.every((id) => ['md', 'lg'].every((d) => titleBack.some((s) => s.startsWith(`${id} @${d}`) && s.includes('盤點登記的是 bounded')))), `主區放回區段標題應 4 處 × 2 密度都紅,實得 ${JSON.stringify(titleBack)}`)
+  expect(SINGLE_TABLE.every((id) => ['md', 'lg'].every((d) => titleBack.some((s) => s.startsWith(`${id} @${d}`) && s.includes('盤點登記的是 bounded')))), `主區放回區段標題應 ${SINGLE_TABLE.length} 處 × 2 密度都紅,實得 ${JSON.stringify(titleBack)}`)
   expect(judge([row('x', 'unbounded', 'unbounded', 'md', 12), row('x', 'unbounded', 'unbounded', 'lg', 0)]).some((s) => s.includes('unbounded region → 0') && s.includes('@md')), '清單沒貼標頭(多了 tight)應紅')
   expect(judge([row('x', 'bounded', 'element', 'md', 12), row('x', 'bounded', 'element', 'lg', 16)]).some((s) => s.includes('盤點登記的是 bounded')), '角色與盤點不符應紅(即使頂距照新角色算是對的)')
   expect(judge([{ id: 'x', density: 'md', declared: 'bounded', err: '找不到標頭' }]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER)), '沒量到應判儀器失效')

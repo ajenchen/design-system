@@ -116,6 +116,8 @@ export const SIDES = {
   'appshell-inbox-tabs-toolbar': { last: 'bounded', box: 'fill', pattern: 'AB' },
   'appshell-issue-detail': { last: 'element', box: 'fill', pattern: 'AB' },
   'template-dashboard': { last: 'bounded', box: 'fill', pattern: 'AB' },
+  // 範本第二種版面(2026-12-16 BL-584,PrimaryHeaderApp.tsx#DashboardPage):與 template-dashboard 同一份主區結構(data-layout-body="fill"、px / pt = loose、只有一張有框的 DataTable)
+  'template-primary-header-dashboard': { last: 'bounded', box: 'fill', pattern: 'AB' },
   'agentpanel-task-list': { last: 'bounded', box: 'fill', pattern: 'AB' },
   'header-single-row': { last: 'element', box: 'hug', pattern: 'AB' },
   'header-with-tabs': { last: 'element', box: 'hug', pattern: 'AB' },
