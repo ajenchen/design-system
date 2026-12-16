@@ -424,7 +424,7 @@ Dialog / Sheet × 捲軸藏起來 / 17px × 5 個狀態(捲到中段還沒開、
 
 #### 修正(2026-12-16,照上面原型的 D1 做;協調者訊息稱「D2 方向」,指的是同一件事:遮罩擋外部點擊、body 不再被設成點不到)
 
-- **規則**:畫在遮罩上面的就能操作,遮罩底下的不能 —— `packages/design-system/src/tokens/elevation/elevation.spec.md`「疊放順序」,Toast(`toast.spec.md`「層級」)、Dialog(`dialog.spec.md`「A11y 預設」)、點外面關閉(`overlay-surface.spec.md`「A11y 預設」)各指回去。
+- **規則**:畫在遮罩上面的就能操作,遮罩底下的不能(使用端疊在遮罩上的元素那一半【AI 推導】:user 原話只講到 Toast;MUI 同樣可點,React Aria 只豁免標了 top layer 的元素、其餘 inert)—— `packages/design-system/src/tokens/elevation/elevation.spec.md`「疊放順序」,Toast(`toast.spec.md`「層級」)、Dialog(`dialog.spec.md`「A11y 預設」)、點外面關閉(`overlay-surface.spec.md`「A11y 預設」)各指回去。
 - **實作**(`packages/design-system/src/lib/overlay-modal-mask.ts`,Dialog / Sheet / FileViewer 一般 modal 接上):遮罩帶 `data-modal-mask`;`styles/base.css` 的 `body:has(> [data-modal-mask]) { pointer-events: auto !important }` 蓋過 Radix 寫在 body 的行內 `none`(Radix 那行沒有 important);Radix 的「點外面」本來會把點 Toast 當成點外面而關掉對話框,所以 modal 內容的 `onPointerDownOutside` 包一層:按下那一點 `elementsFromPoint` 裡遮罩在目標底下 = 目標畫在遮罩上面,不算點外面(直接量疊放順序,不以「是不是 Toast」代替)。並存(`persistentElements`)不是 modal、沒有遮罩,不經這裡。
 - **限制【AI 推導】**:遮罩傳到 `portalContainer` 舞台時不是 body 的直接子元素,`:has` 不命中,照舊整頁點不到(含 Toast)—— 舞台外既不在遮罩上、也不在遮罩下,沒有規格說它該不該可操作,不擴大。不支援 `:has` 的瀏覽器退回改前的行為。
 - **逐狀態對照**(量測頁同上,改前 = 本包合回點 5e756ae4f 的 DS 原始碼、改後 = 工作樹;Dialog / Sheet / FileViewer × 捲軸藏 / 17px,另加並存;`elementFromPoint` 打到誰 + `:hover`):

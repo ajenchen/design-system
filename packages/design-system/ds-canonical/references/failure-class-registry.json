@@ -2407,7 +2407,7 @@
   },
   {
    "ref": "packages/design-system/src/components/Dialog/dialog.spec.md#效能",
-   "sha": "5a404fe7cc5a",
+   "sha": "f6c73d4d4e5a",
    "rest": true,
    "reason": "閘 dialog-coexist-scroll-lock-invariant 守「捲軸不佔寬時鎖上寫的也是 0px」那一句;其餘句子是量測紀錄、做 / 不做的理由與出處(governance/planning/2026-12-13-bl481-dialog-open-close-performance.md),沒有可判的條件;body pointer-events 那份重算拿掉後的行為由 layer-order-invariant C3 守(elevation.spec.md「疊放順序」)"
   },
@@ -2465,15 +2465,15 @@
   },
   {
    "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設",
-   "sha": "7bf79d865aad",
+   "sha": "2c2bdb8bb8ee",
    "rest": true,
    "reason": "延後判那一下不准弄丟的說明(BL-261 出處);外點關閉的行為由 calendar-outside-dismiss / overlay-nested-dismiss / inner-click-outside-dismiss 等閘一併量;2026-12-16 加的「modal 另多認一種」(按在畫在遮罩上面的東西不算點外面)只是指回 elevation.spec.md「疊放順序」,行為由 layer-order-invariant C3 量"
   },
   {
    "ref": "packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序",
-   "sha": "e4f556ebb64c",
+   "sha": "8e3a2341dea1",
    "rest": true,
-   "reason": "「畫在遮罩上面的就能操作」那一段的規則句由 layer-order-invariant C3 守;其餘句子是出處(user 2026-12-16 原話)、改動前的漂移紀錄、世界級對照、實作指向與 portalContainer 舞台的例外說明,沒有可判的條件"
+   "reason": "「畫在遮罩上面的就能操作」那一段 DS 元素的規則句由 layer-order-invariant C3 守(只量 Dialog);使用端疊在遮罩上的元素那一句標【AI 推導】、沒有閘量;其餘句子是出處(user 2026-12-16 原話)、改動前的漂移紀錄、世界級對照、實作指向與 portalContainer 舞台的例外說明,沒有可判的條件"
   },
   {
    "ref": "packages/design-system/src/components/Toast/toast.spec.md#層級",
@@ -2483,7 +2483,7 @@
   },
   {
    "ref": "packages/design-system/src/components/Dialog/dialog.spec.md#A11y 預設",
-   "sha": "cf8f2150f85b",
+   "sha": "54b4bf49bcaa",
    "rest": true,
    "reason": "「畫在遮罩上面的照常可操作」那一條由 layer-order-invariant C3 守;同段其餘既有條目(Overlay click、Esc、焦點)與這條的指標句沒有新條件"
   },
