@@ -54,7 +54,6 @@ const NPM_RUNTIME_OVERLAY_ALIAS = 'npm-runtime-brace-expansion-patch'
 const NPM_RUNTIME_OVERLAY_SPEC = 'npm:brace-expansion@5.0.12'
 const NPM_RUNTIME_OVERLAY_PACKAGE = 'brace-expansion'
 const NPM_RUNTIME_OVERLAY_VERSION = '5.0.12'
-const NPM_RUNTIME_OVERLAY_REPLACED_VERSION = '5.0.7'
 const NPM_RUNTIME_OVERLAY_TARGET = 'node_modules/brace-expansion'
 const NPM_RUNTIME_OVERLAY_CONSUMER = 'node_modules/minimatch'
 const NPM_RUNTIME_OVERLAY_CONSUMER_VERSION = '10.2.5'
@@ -62,8 +61,35 @@ const NPM_RUNTIME_OVERLAY_CONSUMER_RANGE = '^5.0.5'
 export const NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS = 'npm-runtime-tar-patch'
 const NPM_RUNTIME_SECONDARY_OVERLAY_PACKAGE = 'tar'
 export const NPM_RUNTIME_SECONDARY_OVERLAY_VERSION = '7.5.24'
-export const NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION = '7.5.19'
 const NPM_RUNTIME_SECONDARY_OVERLAY_TARGET = 'node_modules/tar'
+// ── 認證的 npm 本體(BL-582,0.1.0-beta.167)────────────────────────────────────────────────────────────────────
+// 治理版 npm 換成 11.21.3(內建 semver 7.8.6,修 GHSA-rfgr-cjwv-66j6;registry 讀回 npm@11.21.3 dependencies.semver ^7.8.6、
+// engines.node「^20.17.0 || >=22.9.0」,容得下契約最低 Node 22.13.0 與 .node-version 24.14.0。12.2.3 的 engines.node 是
+// 「^22.22.2 || ^24.15.0 || >=26.0.0」,24.14.0 與 22.13.0 都不在內,所以不選)。
+// 11.19.0 是**歷史認證版**,每一種政策都接受:消費端的 npm 由 fork manifest 的 executionRuntime.exactNpmVersion 定(本版仍是 11.19.0),
+// 而消費端升級時跑的是**它已安裝那一版**的程式 —— 0.1.0-beta.166 以前的升級交易不對齊 devDependencies.npm,又用自己的
+// validateInstalledForkCorpus 逐字比「consumer package.json 的 npm = 目標版契約的 exactNpmVersion」(refresh-fork-launchers.mjs),
+// 所以本版若把消費端契約改成 11.21.3,下游 166 → 167 的升級交易必定擋在那一步。本版因此只換 DS 自己(authority)的 npm,
+// 消費端契約留在 11.19.0;本版的升級交易起對齊 devDependencies.npm(verify-upgrade-evidence.mjs alignTemplateSecurityPins),
+// 下一版才能把消費端契約換成 11.21.3、下游在 167 → 168 那一次升級換掉 npm。下游都換完之前,11.19.0 不得移出本表。
+// 每一版 npm 內建的 brace-expansion / tar 原裝版本不同,修補層套用前逐字比對磁碟上的原裝版本(applyNpmRuntimeSecurityPatch),
+// 所以原裝版本跟著 npm 本體走,不是固定常數(M37:原本的單一常數只在「只認一個 npm」時剛好成立)。
+// 11.21.3 內建 brace-expansion 5.0.12(已是修補層版本,套用 = 換成同版的已驗位元組)、tar 7.5.22(修補層換成 7.5.24)、
+// minimatch 10.2.5(依 brace-expansion ^5.0.5),逐檔讀回 npm-11.21.3.tgz(registry SHA-512 與 lock 相同)。
+export const NPM_RUNTIME_CURRENT_NPM_VERSION = '11.21.3'
+export const NPM_RUNTIME_HISTORICAL_NPM_VERSIONS = Object.freeze(['11.19.0'])
+const NPM_RUNTIME_BUNDLED_PREIMAGES = Object.freeze({
+  '11.21.3': Object.freeze({ overlayReplacedVersion: '5.0.12', secondaryReplacedVersion: '7.5.22' }),
+  '11.19.0': Object.freeze({ overlayReplacedVersion: '5.0.7', secondaryReplacedVersion: '7.5.19' }),
+})
+export const NPM_RUNTIME_CERTIFIED_NPM_VERSIONS = Object.freeze([
+  NPM_RUNTIME_CURRENT_NPM_VERSION,
+  ...NPM_RUNTIME_HISTORICAL_NPM_VERSIONS,
+])
+/** 純函式:認證的 npm 版本內建、被修補層換掉的原裝版本;不認證的版本回 null(呼叫端 fail closed)。 */
+export function npmRuntimeBundledPreimage(npmVersion) {
+  return NPM_RUNTIME_CERTIFIED_NPM_VERSIONS.includes(npmVersion) ? NPM_RUNTIME_BUNDLED_PREIMAGES[npmVersion] : null
+}
 const secondaryOverlaySpecFor = (version) => `npm:${NPM_RUNTIME_SECONDARY_OVERLAY_PACKAGE}@${version}`
 const NPM_RUNTIME_SECONDARY_OVERLAY_SPEC = secondaryOverlaySpecFor(NPM_RUNTIME_SECONDARY_OVERLAY_VERSION)
 // BL-194(0.1.0-beta.161):tar 修補層 7.5.22 → 7.5.24(7.5.24 真修 GHSA-ph3c-p786-j4rp;四個呼叫點相容,
@@ -98,6 +124,16 @@ export const NPM_RUNTIME_CERTIFIED_OVERLAY_PINS = Object.freeze({
 // 不收這份,下游停在 7.5.22 時 X ≠ B(161 範本 = 7.5.24)會被誤判成「consumer 自己改過」而永遠不跟範本升。
 export const NPM_RUNTIME_HISTORICAL_OVERLAY_PINS = Object.freeze({
   [NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS]: Object.freeze(NPM_RUNTIME_SECONDARY_OVERLAY_HISTORICAL_VERSIONS.map(secondaryOverlaySpecFor)),
+})
+// BL-582(0.1.0-beta.167):升級交易管的釘版 = 修補層兩個別名 + npm 本體(devDependencies.npm)。本版 runtime 認證的目標 npm 是現行版;
+// 歷史認證版(11.19.0)是以前的範本給過的值,下游停在那一版時跟範本換(與修補層歷史釘版同一條規則)。
+export const NPM_RUNTIME_CERTIFIED_PINS = Object.freeze({
+  ...NPM_RUNTIME_CERTIFIED_OVERLAY_PINS,
+  npm: NPM_RUNTIME_CURRENT_NPM_VERSION,
+})
+export const NPM_RUNTIME_HISTORICAL_PINS = Object.freeze({
+  ...NPM_RUNTIME_HISTORICAL_OVERLAY_PINS,
+  npm: NPM_RUNTIME_HISTORICAL_NPM_VERSIONS,
 })
 
 const invariant = (condition, message) => {
@@ -687,7 +723,9 @@ export function resolveExactNpmRuntimeContract(repositoryRoot, { historicalOverl
   const root = realpathSync(resolve(repositoryRoot))
   const policy = registryPolicy ?? readNpmRegistryPolicy(root)
   const npmArtifact = resolveExactNpmArtifact(root, { registryPolicy: policy })
-  invariant(npmArtifact.version === '11.19.0', 'npm security overlay is not certified for this exact npm version')
+  // 認證的 npm 本體:現行版或歷史認證版(NPM_RUNTIME_CERTIFIED_NPM_VERSIONS,理由見常數上方);修補層要換掉的原裝版本跟著 npm 本體走。
+  const bundledPreimage = npmRuntimeBundledPreimage(npmArtifact.version)
+  invariant(bundledPreimage, 'npm security overlay is not certified for this exact npm version')
   const manifest = readJson(join(root, 'package.json'), 'package.json')
   const lock = readJson(join(root, 'package-lock.json'), 'package-lock.json')
   const declaredOverlaySpec = manifest?.devDependencies?.[NPM_RUNTIME_OVERLAY_ALIAS]
@@ -744,7 +782,7 @@ export function resolveExactNpmRuntimeContract(repositoryRoot, { historicalOverl
     integrity: entry.integrity,
     npmVersion: npmArtifact.version,
     target: NPM_RUNTIME_OVERLAY_TARGET,
-    replacedVersion: NPM_RUNTIME_OVERLAY_REPLACED_VERSION,
+    replacedVersion: bundledPreimage.overlayReplacedVersion,
     consumer: NPM_RUNTIME_OVERLAY_CONSUMER,
     consumerVersion: NPM_RUNTIME_OVERLAY_CONSUMER_VERSION,
     consumerDependencyRange: NPM_RUNTIME_OVERLAY_CONSUMER_RANGE,
@@ -754,7 +792,7 @@ export function resolveExactNpmRuntimeContract(repositoryRoot, { historicalOverl
     secondaryResolved,
     secondaryIntegrity: secondaryEntry.integrity,
     secondaryTarget: NPM_RUNTIME_SECONDARY_OVERLAY_TARGET,
-    secondaryReplacedVersion: NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION,
+    secondaryReplacedVersion: bundledPreimage.secondaryReplacedVersion,
   }
   securityOverlay.identityDigest = npmRuntimeOverlayIdentity(securityOverlay)
   return Object.freeze({
@@ -1263,13 +1301,15 @@ function applyNpmRuntimeSecurityOverlay({
   env,
   runner,
 }) {
+  const bundledPreimage = npmRuntimeBundledPreimage(securityOverlay?.npmVersion)
   invariant(
     securityOverlay
+      && bundledPreimage
       && securityOverlay.identityDigest === npmRuntimeOverlayIdentity(securityOverlay)
       && securityOverlay.package === NPM_RUNTIME_OVERLAY_PACKAGE
       && (securityOverlay.version === NPM_RUNTIME_OVERLAY_VERSION || NPM_RUNTIME_OVERLAY_HISTORICAL_VERSIONS.includes(securityOverlay.version))
       && securityOverlay.target === NPM_RUNTIME_OVERLAY_TARGET
-      && securityOverlay.replacedVersion === NPM_RUNTIME_OVERLAY_REPLACED_VERSION
+      && securityOverlay.replacedVersion === bundledPreimage.overlayReplacedVersion
       && securityOverlay.consumer === NPM_RUNTIME_OVERLAY_CONSUMER
       && securityOverlay.consumerVersion === NPM_RUNTIME_OVERLAY_CONSUMER_VERSION
       && securityOverlay.consumerDependencyRange === NPM_RUNTIME_OVERLAY_CONSUMER_RANGE
@@ -1277,7 +1317,7 @@ function applyNpmRuntimeSecurityOverlay({
       && securityOverlay.secondaryPackage === NPM_RUNTIME_SECONDARY_OVERLAY_PACKAGE
       && NPM_RUNTIME_SECONDARY_OVERLAY_ACCEPTED_VERSIONS.includes(securityOverlay.secondaryVersion)
       && securityOverlay.secondaryTarget === NPM_RUNTIME_SECONDARY_OVERLAY_TARGET
-      && securityOverlay.secondaryReplacedVersion === NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION,
+      && securityOverlay.secondaryReplacedVersion === bundledPreimage.secondaryReplacedVersion,
     'npm security overlay contract is invalid',
   )
   const primary = applyNpmRuntimeSecurityPatch({
@@ -1658,19 +1698,17 @@ export function assertVerifiedExactNpmRuntimeCapability(runtime, expectedContrac
  * 升級交易先依 protected base 建 runtime(下游還釘 7.5.22 → 契約 7.5.22),範本釘版遷移把樹改成 7.5.24 之後,
  * 拿 base 那個 runtime 套用會在稽核閉包比對擋下(installed npm audit-closure package drifted:node_modules/npm-runtime-tar-patch)。
  * 「遷移有沒有改到 npm-runtime-*-patch」只是代理值(M37);這裡直接比性質:樹的契約身分(identityDigest)等於手上 runtime 的 →
- * 沿用;不同 → 用 createRuntime() 依這棵樹另建一個,並驗它的能力等於樹的契約。npm 本體(版本 / 網址 / integrity)不准跟著變 ——
- * 釘版遷移只動修補層。另建的那個由呼叫端清掉(回傳 created;沿用時是 null)。
+ * 沿用;不同 → 用 createRuntime() 依這棵樹另建一個,並驗它的能力等於樹的契約。另建的那個由呼叫端清掉(回傳 created;沿用時是 null)。
+ * BL-582(0.1.0-beta.167):釘版遷移也可能換 npm 本體(devDependencies.npm 跟範本換,例 11.19.0 → 11.21.3)。npm 本體不同時
+ * 照舊另建 —— 樹的 npm 必須是本程式認證的版本(resolveExactNpmRuntimeContract 對不認證的版本 fail closed),版本 / 網址 / integrity
+ * 都綁在樹的契約上、由 assertVerifiedExactNpmRuntimeCapability 逐欄比;identityDigest 本身含 npmVersion,所以 npm 一換身分必不同。
  */
 export async function verifiedRuntimeForInstalledTree({ treeRoot, runtime, registryPolicy, createRuntime }) {
   const treeContract = resolveExactNpmRuntimeContract(treeRoot, { registryPolicy })
   const current = runtime?.artifact
   invariant(current?.securityOverlay?.identityDigest, 'verified runtime has no security overlay contract to compare with the installed tree')
   if (treeContract.securityOverlay.identityDigest === current.securityOverlay.identityDigest) return Object.freeze({ runtime, created: null })
-  invariant(
-    treeContract.version === current.version && treeContract.resolved === current.resolved && treeContract.integrity === current.integrity,
-    'the installed tree pins a different npm than the verified runtime (a security pin migration may change only the overlay pins)',
-  )
-  invariant(typeof createRuntime === 'function', 'a runtime factory for the installed tree is required when its overlay pins differ')
+  invariant(typeof createRuntime === 'function', 'a runtime factory for the installed tree is required when its overlay or npm pins differ')
   const created = await createRuntime()
   try {
     assertVerifiedExactNpmRuntimeCapability(created, treeContract)

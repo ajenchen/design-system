@@ -86,3 +86,32 @@
 | 不檢查到期(回填原話後) | 紅:「正式常數過期隔天必須擋下全部 14 則 accepted-risk」那格(tar 與 semver 共用同一支判定) |
 | 正式列嚴重度改 high(回填原話後) | 紅:「正式常數(已填原話)到期前必須放行」那格,`drifted:…GHSA-rfgr-cjwv-66j6(source=1253088 severity=moderate)` |
 | 拿掉通報範圍比對(judgeSemverAdvisory 的 range 逐字比;規格核對必修 1 補) | 紅:「semver 通報範圍改必擋並指名」那格 |
+
+## BL-582:換 npm 11.21.3 後的實跑形狀
+0.1.0-beta.167(user 2026-12-16「那直接做一做好了」)。DS 自己的治理版 npm 換成 11.21.3;消費端契約(`product-provider-wiring.json` 的 `executionRuntime.exactNpmVersion`、範本 `package.json` 的 `devDependencies.npm`、升級收據 schema 的 toolchain npm)本版仍是 11.19.0,下一版才換。上面「撤回條件」的這一列照舊留著。
+
+**選 11.21.3 不選 12.2.3**(registry `https://registry.npmjs.org/npm/<版號>` 2026-12-16 讀回):12.2.3 的 `engines.node` 是 `^22.22.2 || ^24.15.0 || >=26.0.0`,不含 `.node-version` 的 24.14.0,也不含消費端契約最低 22.13.0(`product-provider-wiring.json:8`);11.21.3 是 `^20.17.0 || >=22.9.0`,兩者都在內,`dependencies.semver` 為 `^7.8.6`(內建 7.8.6)。
+
+**為什麼消費端契約本版不換**:下游 166 → 167 由 166 的程式執行。166 的 `alignTemplateSecurityPins` 只對齊 `npm-runtime-*-patch`(`v0.1.0-beta.166:scripts/verify-upgrade-evidence.mjs:193`),不動 `devDependencies.npm`;交易後段的 `validateInstalledForkCorpus`(呼叫處 `:990`、`sync-all.mjs:2497`)逐字比 `package.json` / 鎖檔的 npm = 目標版 `executionRuntime.exactNpmVersion`(`v0.1.0-beta.166:scripts/refresh-fork-launchers.mjs:1246–1252`)。167 若把契約換成 11.21.3,下游這一次升級必擋在那一步。167 的程式起,`devDependencies.npm` 照修補層同一條規則跟範本(`scripts/verify-upgrade-evidence.mjs:157–165`、`:200`),目標 npm 必須在執行中程式的認證清單內;所以最早 167 → 168 換。跳版升級(例 165 → 168)仍由舊程式執行而會擋,升級政策本來就要求逐版。
+
+**兩版都認證**:`scripts/lib/verified-exact-npm-runtime.mjs:79–90` 的 `NPM_RUNTIME_CURRENT_NPM_VERSION`(11.21.3)+ `NPM_RUNTIME_HISTORICAL_NPM_VERSIONS`(11.19.0),各自的內建原裝版本(修補層前像)查表:11.21.3 → brace-expansion 5.0.12 / tar 7.5.22;11.19.0 → 5.0.7 / 7.5.19(兩份 tarball 解開讀 `node_modules/{brace-expansion,tar}/package.json`)。不在表上的 npm → `npm security overlay is not certified for this exact npm version`。
+
+**實跑**:治理版 npm `audit --audit-level=high --json --package-lock-only --registry=https://registry.npmjs.org/ --cache=<全新可寫目錄>`(與上面「CI 形狀」第一列同一讀法),本機 macOS、Node 24.14.0。
+
+| 讀法 | 筆數 | npm 那筆 range | npm 那筆 via | sha256(報告) |
+|---|---|---|---|---|
+| npm 11.21.3 對本包鎖檔 | 20(moderate 18 / high 2) | `7.21.0 - 8.5.4 \|\| 8.19.0 - 8.19.2 \|\| >=9.0.0-pre.0` | 14(不含 `semver`) | `de24a9e2…9cca` |
+| npm 11.19.0 對基底 7d512f1e 鎖檔 | 25(moderate 20 / high 5) | `*` | 14 + `semver` = 15 | `03300b9f…74cf` |
+
+- 換版後消失的 5 筆:`brace-expansion`、`ip-address`、`postcss-selector-parser`、`semver`、`undici`(11.21.3 內建版本已是修正版:brace-expansion 5.0.12、ip-address 10.7.5、postcss-selector-parser 7.1.6、semver 7.8.6、undici 6.29.1)。`tar` 那筆少了 GHSA-r292-9mhp-454m(範圍 `<=7.5.20`,內建 7.5.22 已不在內);其餘各筆只差 `fixAvailable`。
+- 以正式常數判定(scratchpad `eval213.mjs`,sha256 `dbc86e93…47c5`,不進 repo;收據 npmVersion 照報告那一版):11.21.3 報告 PASS、remediated 20 筆、不含 semver;11.19.0 報告 PASS、25 筆、含 semver(這一列仍承重)。
+- 這兩種形狀進 `scripts/tests/test-setup-governance.mjs` 的 BL-582 段(`npm213` 夾具),另有兩面:收據 npm 為未認證的 11.20.0 或缺 → 擋;npm 那筆範圍 `7.21.0 - 11.19.0` 對收據 11.19.0 放行、對 11.21.3 擋。
+
+**對照組**(逐處弄壞、跑對應那一格、逐位元組還原):
+
+| 弄壞的地方 | 結果 |
+|---|---|
+| npm 那筆的判定改回用常數版號(不看收據實際裝的 npm) | 紅:`overlay-aware audit excludes…` 那格 |
+| tar 原裝版本固定 7.5.19(不依 npm 查表) | 紅:「內建 7.5.22(npm 11.21.3):修補層已修 → 放行」 |
+| 升級交易不對齊 `devDependencies.npm` | 紅:BL-582 對齊判定表那格 |
+| 已裝樹的 npm 與 verified runtime 不同就擋(改前行為) | 紅:`the installed tree pins a different npm than the verified runtime` |

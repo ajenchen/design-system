@@ -30,6 +30,7 @@ import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
 import { buildCorpus } from '../generators/build-fork-governance.mjs'
+import { GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS } from '../lib/governance-dependency-bootstrap.mjs'
 import {
   atomicReplaceRepositoryFile,
   authorizeDisposableProviderRefreshTransaction,
@@ -111,12 +112,15 @@ function buildFixture(dir, { seedSettings = null, installCorpus = true } = {}) {
   }
   writeFileSync(join(dir, 'package.json'), JSON.stringify(packageManifest, null, 2) + '\n')
   if (executionRuntime) {
+    // BL-582(0.1.0-beta.167):消費端契約的 npm 可以是歷史認證版(本版 11.19.0),不再等於 DS 自己鎖的那一版;
+    // 消費端鎖檔的 npm 條目照契約寫(validateInstalledForkCorpus 只比版本、網址與 sha512 格式,下載時才比位元組)。
     const authorityNpmLock = JSON.parse(readFileSync(join(ROOT, 'package-lock.json'), 'utf8'))?.packages?.['node_modules/npm']
-    if (
-      authorityNpmLock?.version !== executionRuntime.exactNpmVersion
-      || authorityNpmLock?.resolved !== `https://registry.npmjs.org/npm/-/npm-${executionRuntime.exactNpmVersion}.tgz`
-      || !/^sha512-[A-Za-z0-9+/]+={0,2}$/.test(authorityNpmLock?.integrity || '')
-    ) throw new Error('authority npm lock fixture differs from the authenticated consumer execution runtime')
+    if (!GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS.includes(executionRuntime.exactNpmVersion)) {
+      throw new Error('authenticated consumer execution runtime pins an uncertified npm')
+    }
+    const consumerNpmLock = authorityNpmLock?.version === executionRuntime.exactNpmVersion
+      ? authorityNpmLock
+      : { version: executionRuntime.exactNpmVersion, resolved: `https://registry.npmjs.org/npm/-/npm-${executionRuntime.exactNpmVersion}.tgz`, integrity: `sha512-${Buffer.alloc(64).toString('base64')}` }
     writeFileSync(join(dir, 'package-lock.json'), JSON.stringify({
       name: packageManifest.name,
       version: packageManifest.version,
@@ -130,9 +134,9 @@ function buildFixture(dir, { seedSettings = null, installCorpus = true } = {}) {
           engines: packageManifest.engines,
         },
         'node_modules/npm': {
-          version: authorityNpmLock.version,
-          resolved: authorityNpmLock.resolved,
-          integrity: authorityNpmLock.integrity,
+          version: consumerNpmLock.version,
+          resolved: consumerNpmLock.resolved,
+          integrity: consumerNpmLock.integrity,
           dev: true,
           bin: { npm: 'bin/npm-cli.js' },
         },

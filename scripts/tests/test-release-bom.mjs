@@ -241,13 +241,15 @@ test('channel follow: which tags must point at a release, and the pinned dist-ta
   assert.throws(() => releaseFollowTags('0.2.0-rc.1', 'latest'), /release channel rc is unsupported/)
   const followGuard = npmPublisher.indexOf('releaseFollowTags(context.targetVersion, context.targetTag)')
   assert.ok(followGuard > 0 && followGuard < npmPublisher.indexOf("'publish', archive,"), 'unsupported follow tags must stop before the first npm publish')
-  // dist-tag 用的 npm:鎖死的 exact 版號與 SHA-512,網址綁版號;全 repo 的 npm 釘版不動
+  // dist-tag 用的 npm:鎖死的 exact 版號與 SHA-512,網址綁版號。BL-582(0.1.0-beta.167)起 DS 自己鎖的治理版 npm 也是 11.21.3(同版、同位元組),
+  // 這一份照舊另鎖、不套修補層,只做 dist-tag
   assert.deepEqual(NPM_DIST_TAG_RUNTIME, {
     version: '11.21.3',
     resolved: 'https://registry.npmjs.org/npm/-/npm-11.21.3.tgz',
     integrity: 'sha512-5Cf+jE+XctbhH/zjOOqXC+ity7eec/Tkk4Ql38tf6w+1htp2wYPHmE4c1R1Es3DY227Ac14+SLrlYJwkBicbTg==',
   })
-  assert.equal(JSON.parse(readFileSync('package-lock.json', 'utf8')).packages['node_modules/npm'].version, '11.19.0')
+  const lockedNpm = JSON.parse(readFileSync('package-lock.json', 'utf8')).packages['node_modules/npm']
+  assert.deepEqual({ version: lockedNpm.version, resolved: lockedNpm.resolved, integrity: lockedNpm.integrity }, NPM_DIST_TAG_RUNTIME)
 })
 
 test('channel follow: beta moves to the new release for all three packages and is read back', async (t) => {

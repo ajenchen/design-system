@@ -23,7 +23,8 @@
  *   1. P 的範本(product-template manifest + blobs)實體化兩份:一份當「消費端 repo」(node_modules 放 P 的套件,git commit 當 protected base),
  *      一份當「上一版的程式」(只 import 它的 scripts/,不讓 refresh 改寫到正在執行的程式)。
  *   2. 以 P 的程式:validateInstalledForkCorpus(base)—— 驗不過 = 夾具不對,儀器失效。
- *   3. 換成 N 的套件(= 交易裡 npm install 目標版那一步的結果:相依版號、範本管的安全釘版照 P 的 alignTemplateSecurityPins 對齊、npm 執行環境照 N 的宣告),
+ *   3. 換成 N 的套件(= 交易裡 npm install 目標版那一步的結果:相依版號、範本管的安全釘版照 P 的 alignTemplateSecurityPins 對齊、鎖檔依對齊後的 package.json
+ *      重算;npm 執行環境不照 N 的宣告改,交易不改它),
  *      再以 P 的程式依交易順序跑:validateInstalledForkCorpus → validateInstalledProviderTransition → authorizeDisposableProviderRefreshTransaction
  *      → refreshLaunchers → git add → stagedUpgradeOperations / stagedWorkspaceDependencyManifests → validateUpgradeOperations
  *      → collectProviderMutationPaths。第一個丟錯的步驟就是紅,指名步驟與原訊息。
@@ -127,12 +128,19 @@ function materializeTemplate(packageRoot, dest) {
 
 const forkManifest = (packageRoot) => readJson(join(packageRoot, 'ds-canonical/fork/manifest.json'))
 
-/** 消費端的 npm 鎖檔:只寫 validateInstalledForkCorpus 讀的那幾筆(根與 npm 執行環境;同 scripts/tests/test-fork-governance.mjs 夾具)。 */
-function writeConsumerLock(repo, executionRuntime) {
+/**
+ * 消費端的 npm 鎖檔:只寫 validateInstalledForkCorpus 讀的那幾筆(根與 npm 執行環境;同 scripts/tests/test-fork-governance.mjs 夾具)。
+ * executionRuntime 有給 → 先把 package.json 的 npm / engines.node 設成它(= 用那一版範本建出來的消費端);沒給 → package.json 不動,
+ * 鎖檔照 package.json 重算(= 交易裡 npm install 依 package.json 重算鎖檔)。
+ */
+function writeConsumerLock(repo, executionRuntime = null) {
   const pkg = readJson(join(repo, 'package.json'))
-  pkg.devDependencies = { ...(pkg.devDependencies || {}), npm: executionRuntime.exactNpmVersion }
-  pkg.engines = { ...(pkg.engines || {}), node: `>=${executionRuntime.minimumNodeVersion}` }
-  writeJson(join(repo, 'package.json'), pkg)
+  if (executionRuntime) {
+    pkg.devDependencies = { ...(pkg.devDependencies || {}), npm: executionRuntime.exactNpmVersion }
+    pkg.engines = { ...(pkg.engines || {}), node: `>=${executionRuntime.minimumNodeVersion}` }
+    writeJson(join(repo, 'package.json'), pkg)
+  }
+  const npmVersion = pkg.devDependencies?.npm
   writeJson(join(repo, 'package-lock.json'), {
     name: pkg.name,
     version: pkg.version,
@@ -141,8 +149,8 @@ function writeConsumerLock(repo, executionRuntime) {
     packages: {
       '': { name: pkg.name, version: pkg.version, dependencies: pkg.dependencies, devDependencies: pkg.devDependencies, engines: pkg.engines },
       'node_modules/npm': {
-        version: executionRuntime.exactNpmVersion,
-        resolved: `https://registry.npmjs.org/npm/-/npm-${executionRuntime.exactNpmVersion}.tgz`,
+        version: npmVersion,
+        resolved: `https://registry.npmjs.org/npm/-/npm-${npmVersion}.tgz`,
         integrity: 'sha512-A3eSBeF7eSqCa3kuXymOstWCI9uLMcNxZY7glJosUTnvLJMsV9w6V8Ikirx08w6ch5bYT6BbUsQmJMyEkCfdDA==',
         dev: true,
         bin: { npm: 'bin/npm-cli.js' },
@@ -207,7 +215,10 @@ export async function runPreviousProgramOnCandidate({ previousRoot, candidateRoo
     throw new InstrumentError(`${previousVersion} 的套件在 ${previousVersion} 自己的程式下就驗不過 —— 夾具不對,不是候選版的問題:${error.message}`)
   }
 
-  // 交易的 npm install 目標版:換套件、相依版號、範本管的安全釘版照舊程式對齊、npm 執行環境照目標宣告(npm install 重算鎖檔)。
+  // 交易的 npm install 目標版:換套件、相依版號、範本管的安全釘版照舊程式對齊,再依對齊後的 package.json 重算鎖檔。
+  // npm 執行環境(devDependencies.npm、engines.node)**不**照目標宣告寫(BL-582,2026-12-16):真實交易的 `npm install <DS>@<版>` 不動這兩欄,
+  // 只有舊程式的 alignTemplateSecurityPins 會改(0.1.0-beta.167 起才管 devDependencies.npm)。原本這裡照候選的宣告寫,
+  // 等於替舊程式做了它沒做的事 —— 目標版換了消費端 npm、舊程式不跟,真實升級擋在 validateInstalledForkCorpus,本支卻量成綠。
   installPackage(repo, candidateRoot)
   setDesignSystemVersion(repo, candidateVersion)
   const steps = []
@@ -226,7 +237,7 @@ export async function runPreviousProgramOnCandidate({ previousRoot, candidateRoo
     const consumer = readJson(join(repo, 'package.json'))
     const pins = old.alignTemplateSecurityPins({ consumer, baseTemplate, candidateTemplate: old.readInstalledTemplatePackageManifest(repo) })
     writeJson(join(repo, 'package.json'), pins.manifest)
-    writeConsumerLock(repo, forkManifest(candidateRoot).consumer.executionRuntime)
+    writeConsumerLock(repo)
   })
   if (r.failed) return finish(r.failed)
   r = await step('validateInstalledForkCorpus(incoming)', () => {
