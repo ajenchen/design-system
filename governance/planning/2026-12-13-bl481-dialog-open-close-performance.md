@@ -306,3 +306,23 @@ cd /private/tmp/claude-501/ds163-work/dialog-perf && node micro.mjs 2000 && node
 - 修後剩下比裸 Radix 多的那一次強制重算,堆疊是 `returnFocusToOpener < onCloseAutoFocus < handleCloseAutoFocus`:Esc 那一刻就還焦點(`ds-canonical/references/keyboard-model-canonical.md` 定的時機),裸 Radix 等動畫播完才還,那次重算落在之後的影格。開啟這一邊兩者都只剩 Radix / DS 開啟落點的 `focus()` 那一次。
 - 驗收第 1 項「≤ 裸 Radix + 10ms」:70.5 對 63.0,達成。首幀:`isTruncated` 只決定 Tooltip 給不給、捲動區的 `overflows` 只決定 Tab 停點(開啟落點 `firstOpenFocusTarget` 不認它),兩者晚一幀都看不出來。
 - 看得見的瀏覽器(第 3 項)這一輪儀器失效:內建瀏覽器分頁 `visibilityState=visible`、rAF 16.7ms,但 session 沒顯示在任何視窗,Event Timing 的 presentation 248–1808ms、LoAF 最長 1003ms,10 次開關有一半的點擊沒被處理 —— 影格被延後送出,量不到每幀時間。不當產品裁決,留在 BL-481。
+
+---
+
+## 第三輪:H2 反向現象、H6、H8(2026-12-16,0.1.0-beta.168 comp 包)
+
+同一份量測頁(搬到 `ds168-comp` 51e27400 的原始碼重建),背景 2000 列、CPU 1 倍、headless,**N=7 交錯**(每一輪依序跑每個變體一次);新增兩個參數:`sb=1`(拿掉 `--hide-scrollbars`、`::-webkit-scrollbar{width:17px}`,造 Windows 傳統捲軸幾何)與 `tall=1`(對話框內 40 個欄位,body 會捲)。原始輸出與量測程式在交接資料夾 `notes/b168/comp-perf/`(`b1.log`、`raw-b1.json`、`wheel-w0.json`、`micro2-out.txt`)。
+
+| 變體 | 開:點擊處理 | 開:強制重算 | 關:Esc 處理 | 關:樣式總量 | 關:Layout |
+|---|---|---|---|---|---|
+| DS | 75.9 | 62.3 | 53.3 | 102.1 | 0.7 |
+| 裸 Radix | 64.2 | 53.9 | 2.0 | 100.8 | 0.3 |
+| DS,17px 捲軸 | 77.5 | 64.1 | 54.6 | 105.1 | **59.8** |
+| 裸 Radix,17px 捲軸 | 70.7 | 56.3 | 2.1 | 103.2 | **57.0** |
+| DS,變數登記成不繼承(regprop) | 70.1 | 58.4 | 53.8 | **55.7** | 0.7 |
+| 不經 Radix,17px 捲軸(下限) | 2.9 | 0.3 | 1.6 | 0.4 | 0.3 |
+
+- **H8 成立,但不是缺口**:17px 捲軸時,關閉後那一幀多一次整頁 Layout 約 57–60ms,DS 與裸 Radix 相同;開啟不變。微量測(`micro2.mjs`)單獨撤一次各家的捲動鎖:Radix 那套(拿掉繼承變數後)57.7、React Aria 59.1、Fluent 2 65.0、MUI 59.2ms —— 撤鎖時捲軸回來就整頁重排,四家同一級。不改。
+- **H6:處理成本不成立,阻塞那一半沒量到**:document 上確實是 `wheel:passive=false`、`touchmove:passive=false`(CDP `DOMDebugger.getEventListeners`);每次 wheel 的主執行緒處理 DS 中位數 0.18ms(最長 1.6)、裸 Radix 0.13ms、沒掛監聽的對照組 0.24ms。主執行緒每 100ms 忙 80ms 時,trace `EventLatency` 的捲動延遲 DS 59ms、對照組 81ms(各 1 輪、4–5 筆)—— 對照組也一樣慢,headless 分不出「捲動要等主執行緒」,儀器失效,不判。
+- **H2 反向現象沒有重現**:上一輪 regprop 關閉多 29ms,這一輪 regprop 讓關閉樣式總量 102 → 56ms(少一次整頁重算)、開啟只少 4–6ms(跟 body `pointer-events` 那批併在同一次重算)。三家對標都不寫會繼承的變數(React Aria / Fluent 2 只動根元素、MUI 補 padding)。**判定:DS 不在全域登記** `@property --removed-body-scroll-bar-size { inherits: false }` —— react-remove-scroll-bar 把這個變數匯出給使用端讀(`constants.js` 的 `removedBarSizeVariable`,註解寫「might be undefined ! use will fallback!」),使用端若在 body 以下的元素讀它補捲軸寬,登記之後讀不到,Windows 上開對話框時那些元素會跳 17px;DS 無從得知誰在讀,屬於改壞使用端(BL-481 source[2]「同時不改壞任何既有好的東西」)。要拿到這 49ms 只能整個換掉 Radix 遮罩內建的捲動鎖(照三家只動根元素),那會動到捲動鎖本身的行為(滾輪不外溢、捏合縮放、並存時的常駐區),規模超出本包,記在 BL-481。
+- **真瀏覽器(第 3 項)仍是儀器失效**:內建瀏覽器分頁這次同樣是 hidden(rAF 16.7ms、`hasFocus=false`),Event Timing 的畫面呈現 464–1560ms、第二次點擊處理 0.2ms(沒被處理);改開有視窗的 Chromium(`launchBrowser({ headless: false })`)在沙箱裡建不了 ProcessSingleton,起不來。要在 user 看著的視窗量。

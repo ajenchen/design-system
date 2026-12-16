@@ -316,7 +316,10 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
 - **open state 放在離對話框最近的那一層。** 放在頁面層,開和關都會讓整頁背景跟著重渲:2000 列時開 +29ms、關 +47ms。
 - **進出場動畫在合成器跑。** 只動不透明度與位移,規則與量測住 `../../tokens/motion/motion.spec.md`「進出場只動不透明度與位移,不動 filter」。
 - **量過、不要做的事:** 背景改用 `inert` 鎖住,比現在的 `aria-hidden` 慢(微量測 43ms 對 0ms)。
-- **還沒量:** 看得見的瀏覽器裡的每幀時間與 INP、Windows 傳統捲軸的幾何、對話框內捲動時 react-remove-scroll 的 wheel 監聽(BL-481)。
+- **Windows 傳統捲軸(17px 寬)量過、不改。** 2026-12-16 在量測頁拿掉 headless 的 `--hide-scrollbars`、造出 17px 捲軸,N=7 交錯中位數:關閉時在按下 Esc 之後那一幀多一次整頁 Layout(DS 59.8ms、裸 Radix 57.0ms;捲軸藏起來時 0.7 / 0.3ms),Esc 的處理時間與開啟都不變。單獨套 / 撤各家捲動鎖的微量測,撤鎖那一下 React Aria(根元素 overflow 加暫時的 `scrollbar-gutter: stable`,[usePreventScroll.ts#L66-L78](https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/overlays/usePreventScroll.ts#L66-L78))59.1ms、Fluent 2([useDisableBodyScroll.styles.ts#L6-L13](https://github.com/microsoft/fluentui/blob/7f3f5ea258edc85bc2181dd27f47c24def198c8a/packages/react-components/react-dialog/library/src/utils/useDisableBodyScroll.styles.ts#L6-L13))65.0ms、MUI(根元素補 padding-right,[ModalManager.ts#L129-L201](https://github.com/mui/material-ui/blob/v9.6.0/packages/mui-material/src/Modal/ModalManager.ts#L129-L201))59.2ms,Radix 那套拿掉繼承變數後 57.7ms —— 是捲軸回來讓整頁重排,四家同一級,不是 DS 多出來的。
+- **對話框內捲動的 wheel 監聽量過、不改。** react-remove-scroll 在 document 掛非 passive 的 wheel / touchmove(Radix 對話框遮罩內建,[dialog.tsx#L257-L259](https://github.com/radix-ui/primitives/blob/a45c1dfac45c50e0ccfb0a1f6c3b7dae16e82ef1/packages/react/dialog/src/dialog.tsx#L257-L259);DS 與裸 Radix 相同),每次 wheel 在主執行緒的處理中位數 0.13–0.18ms、最長 1.6ms,在 10ms 以下。「主執行緒忙時捲動要等它」這一半 headless 量不出來:不經 Radix、沒掛監聽的對照組在同樣忙碌下一樣慢(延遲中位數 81 對 59ms),儀器分不開,留給看得見的瀏覽器(BL-481)。
+- **捲動鎖寫在 body 上會繼承的變數:量過,DS 不在全域改它。** `--removed-body-scroll-bar-size` 讓關閉多一次整頁樣式重算(2000 列,關閉樣式總量 102 → 把它登記成不繼承後 56ms,N=7;開啟只差 4–6ms,因為跟 `pointer-events` 那批併在同一次)。不登記的理由:react-remove-scroll-bar 把這個變數匯出給使用端讀(`removedBarSizeVariable`),使用端若在 body 以下的固定定位元素讀它補捲軸寬,登記成不繼承之後就讀不到,Windows 上開對話框時那些元素會跳 17px —— 改壞使用端的東西。上一輪看到的「登記後關閉反而多 29ms」在現行程式上沒有重現。
+- **還沒量:** 看得見的瀏覽器裡的每幀時間與 INP(BL-481)。2026-12-16 兩條路都是儀器失效:內建瀏覽器分頁沒有顯示在任何視窗(Event Timing 的畫面呈現 464–1560ms、第二次點擊沒被處理);沙箱裡開不了有視窗的 Chromium(ProcessSingleton 建立失敗)。
 
 ---
 

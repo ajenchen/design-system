@@ -266,13 +266,14 @@
 - **不修**(第二輪規格核對非必修 2):全部截斷時 Select 的 Esc 關閉稍慢。必修 1、2 修好後同一輪重量 10 輪:修前 59.0 → 修後 62.5ms(+3.5ms;DropdownMenu 50.3 → 51.7ms),核對者 5 輪量到的 +12ms 沒有重現;全部截斷時每一列的提示都變成活的、關閉時多卸 Radix Trigger 與內容,這是修正的預期代價,在 10ms 以下 → 依 skill Non-goals 不修。
 - **不修**:其餘項目都在 10ms 以下或沒有量到代價(含 Tabs 行內動作捲動,量到最多 1.13ms / 事件),依 skill Non-goals 不修。
 - **交 user 決定**:長清單虛擬化(見上一節)。
+- **不修**(2026-12-16,0.1.0-beta.168 判定):「Radix Tooltip Root 也改成壓住時不掛」(下方建議的待辦第 2 項)。兩個理由:(1) 能拿到的上限 = 整層提示拿掉的消融,0.1.0-beta.165 同量法 15 輪交錯(安靜那一群)300 列 Select 修後 52.4 對消融 45.7ms、DropdownMenu 51.6 對 45.5ms,差 6.7 / 6.1ms,在 skill Non-goals 的 10ms 以下(CPU 4 倍沒量;判定不靠這個數字,見 (2));(2) 唯一的做法要把 consumer 寫在 `<Tooltip>` 裡的 `TooltipContent` 轉到別處畫,consumer 包在兩者之間的 context 會讀不到 —— 是對外行為改變,違反 BL-481 source[2]「同時不改壞任何既有好的東西」;React 不能在不重掛的前提下把子樹搬到新的祖先底下,沒有不改壞的路。`tooltip.tsx` 自 0.1.0-beta.165 的修正之後沒有改過(現行 HEAD 仍含 `mountedLive` / `lastRelayed` / `sameRelayValue`)。
 
 ---
 
 ## 建議的待辦
 
 1. **長清單虛擬化**(user 決定,見「長清單虛擬化」的判定)。
-2. **Radix Tooltip Root 也改成壓住時不掛**(P2E,工程):把 Root 搬到 span 旁邊、`TooltipContent` 轉到 Root 底下畫。要先解決「consumer 包在 `<Tooltip>` 與 `TooltipContent` 之間的 context 讀不到」這個對外行為改變;預期把 Select 300 列再降 7–10ms。
+2. ~~**Radix Tooltip Root 也改成壓住時不掛**~~(2026-12-16 判定不修,見「修或不修」)(P2E,工程):把 Root 搬到 span 旁邊、`TooltipContent` 轉到 Root 底下畫。要先解決「consumer 包在 `<Tooltip>` 與 `TooltipContent` 之間的 context 讀不到」這個對外行為改變;預期把 Select 300 列再降 7–10ms。
 3. **真瀏覽器每幀時間**:與第一輪同一項(BL-481 既有證據),長清單打開與 AgentPanel 動態一併量。
 
 ---
