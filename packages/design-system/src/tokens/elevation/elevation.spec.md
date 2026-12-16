@@ -235,6 +235,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 - `coachmark.spec.md`
 - `command.spec.md`
 - `data-table.spec.md`
+- `dialog.spec.md`
 - `hover-card.spec.md`
 - `motion.spec.md`
 - `overlay-surface.spec.md`
