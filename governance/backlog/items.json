@@ -23202,10 +23202,10 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "title": "治理版 npm 從 11.19.0 換成內建 semver ≥ 7.8.6 的版本(11.21.3 或 12.2.3),下游也換完後移除 SEMVER_ADVISORY_DISPOSITIONS 那一列",
+      "title": "只剩消費端那一半:0.1.0-beta.168 把消費端契約(product-provider-wiring 的 exactNpmVersion、範本 package.json 的 devDependencies.npm 與鎖檔、升級收據 schema 的 toolchain npm)換成 npm 11.21.3,下游升上去之後移除 SEMVER_ADVISORY_DISPOSITIONS 那一列與 11.19.0 的歷史認證(DS 自己的治理版 npm 已在 0.1.0-beta.167 換成 11.21.3)",
       "rootCause": "governed-npm-11.19.0-bundles-semver-7.8.5",
       "valueGate": "②",
-      "orderReason": "排 0.1.0-beta.168。協調者理由:剩餘額度要先保 167 發完;下游最早 167 → 168 才換得到 npm(升級交易 alignTemplateSecurityPins 只對齊 overrides 與 npm-runtime-*-patch 釘版、不對齊 devDependencies.npm),延一版不影響下游能用能升",
+      "orderReason": "排 0.1.0-beta.168(剩下的消費端這一半;DS 這一半已在 0.1.0-beta.167 做完,user 2026-12-16「那直接做一做好了」):下游 166 → 167 由 166 的升級程式執行,它不對齊 devDependencies.npm、交易後段又逐字比目標版契約的 exactNpmVersion(v0.1.0-beta.166:scripts/refresh-fork-launchers.mjs:1246–1252;呼叫處 v0.1.0-beta.166:scripts/verify-upgrade-evidence.mjs:990、scripts/sync-all.mjs:2497),167 換消費端契約 = 下游這次升級必擋;167 的升級程式起才照範本換 npm,最早 168。到期日 2027-01-06(SEMVER 列)在 168 之後,要趕在那之前",
       "goalLink": {
         "block": "quality",
         "component": "quality-install"
@@ -23226,14 +23226,47 @@
           "goal": {
             "notTaken": "提問(為何做不完),當場查證並更正;它要的「另開一項換治理用的 npm」由本項承接"
           }
+        },
+        {
+          "date": "2026-12-16",
+          "quote": "那直接做一做好了",
+          "ref": "session ad1ba21e 2026-12-16 user 訊息(DS 0.1.0-beta.167 協調者 session;回覆協調者估「把 npm 升級那個待辦做來這版要多花多少額度」;協調者轉給實作者時逐字引用)",
+          "goal": {
+            "notTaken": "對本項排程的指示(這一版就做 BL-582),不是長期目標;「不把該做的往後排」已由 G5 涵蓋"
+          }
+        },
+        {
+          "date": "2026-12-16",
+          "quote": "好奇如果把npm 升級那個待辦做來這版要多花多少額度？",
+          "ref": "session ad1ba21e 2026-12-16T04:21:09Z user 訊息逐字(DS 0.1.0-beta.167 協調者 session;協調者估額度後 user 回「那直接做一做好了」)",
+          "goal": {
+            "notTaken": "提問(本項改排本版的額度估計),不是長期目標;排程決定在下一則「那直接做一做好了」"
+          }
+        },
+        {
+          "date": "2026-12-16",
+          "quote": "確保按照工作規範，全程確保在以產出品質完整完美為前提盡可能地加速且不浪費token",
+          "ref": "session ad1ba21e 2026-12-16T04:27:44Z user 訊息逐字(DS 0.1.0-beta.167 協調者 session;BL-582 排進本版、實作進行中時重申)",
+          "goal": {
+            "notTaken": "同義已在 BL-314 source[2] 判 G1,不重複收(前例 BL-574 source[1])"
+          }
         }
       ],
-      "suggestion": "(1) package.json devDependencies.npm 與 GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION、verified-exact-npm-runtime 的 tarball 契約一起換成 11.21.3(或 12.2.3,先確認 engines 與 Node 24 相容);(2) 換完以全新可寫快取對新鎖檔跑一次治理版 npm 的 audit,重量 npm 內建封閉集合(glob 13.0.6 / minimatch 10.2.5 / brace-expansion 5.0.12 / tar 7.5.22 的形狀、npm 那筆的 via 名單),閘照新形狀調整;semver 那筆與 npm via 的 semver 根會依報告自動退出(npmMetavulnerabilityViaWithBundledRoots),SEMVER_ADVISORY_DISPOSITIONS 那一列要留到下游都換掉 npm 才移除;(3) 下游怎麼換到新 npm:升級交易現在不對齊 devDependencies.npm(scripts/verify-upgrade-evidence.mjs 約 204–207 行),做之前先讀回要不要擴對齊、從哪一版的升級程式開始生效;(4) 在 2027-01-06(BL-581 建議到期日)之前做完,否則還在 167 的下游 setup:all 會停在 accepted-risk-expired",
+      "suggestion": "(1) 0.1.0-beta.168:product-provider-wiring.json executionRuntime.exactNpmVersion、template/ds-product-template/package.json 的 devDependencies.npm 與範本鎖檔、scripts/schemas/upgrade-evidence-receipt.schema.json 的 toolchain npm const、consumer-governance.md「exact npm 11.19.0 runtime」與 docs/01-first-time-setup.md 一起換成 11.21.3;test-setup-governance「canonical execution runtime is the single machine SSOT」與「template, cloud, devcontainer…」兩題改回「契約 = 治理版 npm」。下游 167 → 168 由 167 的升級程式執行,它認證 11.21.3、照範本換 devDependencies.npm(scripts/verify-upgrade-evidence.mjs 的 isRuntimePinKey),所以這次升級會自動跟上;(2) 這時 previous-release-upgrade-compat --selftest 實跑「167 程式 × 168 套件(契約換 npm)」,把它當對照組:拿掉 isRuntimePinKey 的 npm 那一半必紅;(3) 下游都升上 168、它們的 audit 不再報 semver 之後的那一版,移除 SEMVER_ADVISORY_DISPOSITIONS 那一列與 NPM_RUNTIME_HISTORICAL_NPM_VERSIONS 的 11.19.0(168 的共用安裝驗證升級回合還會先裝 167 範本的 11.19.0,不能在 168 同一版拿掉);(4) 2027-01-06(那一列到期)前 168 要發布、workspace 要升上去,否則還在 11.19.0 的下游 setup:dependencies 與裝 167 範本的驗證都會被到期擋下;(5) 0.1.0-beta.167 發布後不得撤回(yank / deprecate):166 的升級程式不對齊 devDependencies.npm、只認 `npm@11.19.0 …` 的範本鎖檔產生器,167 不在,166 的下游就會直接跳 168 而被擋;(6) 168 換消費端契約時,範本鎖檔的產生器字串(scripts/product-template-scaffold-lock.mjs PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_VERSION ← NPM_RUNTIME_CONSUMER_CONTRACT_NPM_VERSION)與實際產鎖檔的 npm 一起換,167 的驗證已收認證清單內每一版。",
       "evidence": [
         "協調者 2026-12-16 查證(unpkg 讀 node_modules/<套件>/package.json):npm 11.21.3 / 12.2.3 內建 semver 7.8.6、brace-expansion 5.0.12、tar 7.5.22、glob 13.0.6、minimatch 10.2.5",
         "升級交易 alignTemplateSecurityPins 只對齊 overrides 與 npm-runtime-*-patch 釘版、不對齊 devDependencies.npm(scripts/verify-upgrade-evidence.mjs 約 204–207 行),所以下游最早在 167 → 168 才會換 npm,167 出貨的閘仍要接受 npm 11.19.0 內建 semver 7.8.5(BL-581)",
         "非必修發現(價值閘 recordOnly,不另開項):scripts/gates/static/check-tar-upstream.mjs 只看 tar,semver 這一列沒有每週上游檢查;到期擋已由閘的 accepted-risk-expired 負責,真修就是本項",
-        "對照組 (a)(registry-install-verification.mjs selectAdvisoryControlRows)不納入 semver 列:本項換 npm 後全新專案不再報 semver,但列要留給還在 11.19.0 的下游,放進去會讓對照組「拿掉也不紅」(理由全文:governance/planning/2026-12-16-semver-advisory-evidence.md「共用安裝驗證對照組 (a) 不納入 semver」)"
+        "對照組 (a)(registry-install-verification.mjs selectAdvisoryControlRows)不納入 semver 列:本項換 npm 後全新專案不再報 semver,但列要留給還在 11.19.0 的下游,放進去會讓對照組「拿掉也不紅」(理由全文:governance/planning/2026-12-16-semver-advisory-evidence.md「共用安裝驗證對照組 (a) 不納入 semver」)",
+        "0.1.0-beta.167 做完 DS 這一半(npm582 包,commit a3ec076e8 / ae0b53ae6 / b662c37a5):根 package.json(packageManager、devDependencies.npm)與鎖檔換 npm 11.21.3(integrity sha512-5Cf+jE+X…BicbTg==),發版兩支(release-npm-publish / release-npm-finalize-verify)改讀 NPM_RUNTIME_CURRENT_NPM_VERSION;認證清單 NPM_RUNTIME_CERTIFIED_NPM_VERSIONS = [11.21.3 現行, 11.19.0 歷史],修補層原裝版本依 npm 查表(11.21.3 → brace-expansion 5.0.12 / tar 7.5.22;11.19.0 → 5.0.7 / 7.5.19;scripts/lib/verified-exact-npm-runtime.mjs:79–90);不在清單的 npm → not certified。",
+        "選 11.21.3 不選 12.2.3:registry https://registry.npmjs.org/npm/12.2.3 2026-12-16 讀回 engines.node `^22.22.2 || ^24.15.0 || >=26.0.0`,不含 .node-version 的 24.14.0,也不含契約最低 22.13.0(packages/design-system/ds-canonical/templates/product-provider-wiring.json:8);11.21.3 是 `^20.17.0 || >=22.9.0`、dependencies.semver `^7.8.6`(鎖檔內建 7.8.6)。",
+        "第 (3) 點讀回結論:升級交易要擴成也對齊 devDependencies.npm,從 0.1.0-beta.167 的升級程式開始生效(scripts/verify-upgrade-evidence.mjs:165 isRuntimePinKey、:200;目標 npm 必須在執行中程式的認證清單內,下游自己改過的保留)。166 的 alignTemplateSecurityPins 只管 npm-runtime-*-patch(v0.1.0-beta.166:scripts/verify-upgrade-evidence.mjs:193),所以消費端契約本版留 11.19.0、168 才換;跳版(例 165 → 168)由舊程式執行仍會擋,升級政策本來就要求逐版(GOV-UPGRADE-SKIPPED-RELEASE)。",
+        "npm / tar 稽核判定改用收據實際裝上的 npm(installedOverlayReceipt.npmVersion),不用常數(M37):npm 那筆必須是認證版、tar 的原裝版本照那一版查表(scripts/lib/governance-dependency-bootstrap.mjs judgeTarAdvisory 的 replacedVersion)。實跑 npm 11.21.3 對本包鎖檔(全新可寫快取)20 筆(moderate 18 / high 2)、不含 semver,npm 那筆 range `7.21.0 - 8.5.4 || 8.19.0 - 8.19.2 || >=9.0.0-pre.0`、via 14;正式常數判定 PASS;11.19.0 對基底鎖檔 25 筆含 semver,SEMVER 列照留(governance/planning/2026-12-16-semver-advisory-evidence.md「BL-582:換 npm 11.21.3 後的實跑形狀」,含四處弄壞各紅的對照組)。",
+        "previous-release-upgrade-compat --selftest 原本在交易後照候選宣告寫 npm,替舊程式做了它沒做的事(契約換 npm 時會量成綠、真實升級擋);改成依對齊後的 package.json 重算鎖檔(scripts/gates/static/previous-release-upgrade-compat.mjs writeConsumerLock)。",
+        "規格核對必修 1(b662c37a5):第一版把範本鎖檔的產生器字串寫成 DS 治理版 `npm@11.21.3 …`;166 的程式在出處驗證裡逐字比 `npm@11.19.0 …`(v0.1.0-beta.166:scripts/product-template-scaffold-lock.mjs:169,呼叫鏈 verify-upgrade-provenance.mjs:593 ← verify-upgrade-evidence.mjs:976,沒宣告 closedNetwork 就走),下游 166 → 167 在一般網路會停在 SCAFFOLD-LOCK-003;發版前抓不到,因為 previous-release-upgrade-compat 原本的 7 步不含出處驗證。修法:產生器字串取消費端契約(NPM_RUNTIME_CONSUMER_CONTRACT_NPM_VERSION = 11.19.0);實際產鎖檔時 generate-product-template-package-lock.mjs 把同一個值交給 run-verified-npm.mjs(新參數 npmVersion,只給 install --package-lock-only;根鎖檔以外的認證版,tarball SHA-512 寫在 verified-exact-npm-runtime.mjs,與 registry npm/11.19.0 dist.integrity 相同),並驗 runtime 實測版本等於它(M37);驗證收認證清單內每一版的產生器字串(168 換字串時 167 收得下);test-setup-governance 斷言改回 generator = npm@<消費端契約>。同族一併修:第一版 mirror 用 11.21.3 替宣告 11.19.0 的範本產鎖檔,run-verified-npm 跑完的比對會不相等,發版後 mirror 也會停。兩面實得:previous-release-upgrade-compat --candidate-ref=ae0b53ae6(第一版)exit 1,停在 validateProductTemplateScaffoldLock(release asset) 以 SCAFFOLD-LOCK-003;候選 = 修正後工作樹 exit 0、8 步全過;--selftest 加第二個對照組(166 的程式 × 166 範本產的鎖檔、產生器改成 npm@11.21.3)照預期紅;test-install-candidate-dependencies BL-582 題:不指定 npm(第一版做法)紅「package-lock-only install produced a stale or substituted npm security overlay contract」、指定 11.19.0 綠。本機真的連 registry 產一次範本鎖檔做不到:鎖定安裝鏈不轉送帶帳密的代理(GOV-PROXY-FORWARD),停在 getaddrinfo ENOTFOUND registry.npmjs.org;要等發版後 mirror 讀回。",
+        "非必修發現(價值閘 recordOnly,不另開項,依據 governance/backlog/README.md 第 4 條:三項都不是看得到的錯、不讓 CI 紅、user 沒要求):(a) 發版的 NPM_DIST_TAG_RUNTIME(scripts/tools/release-npm-lib.mjs)與治理版 npm 現在同版同位元組,另鎖一份可能多餘,不影響正確性;(b) npm 11.21.3 內建 pacote 21.5.2 的 lib/registry.js 多了 manifest 身分檢查,bootstrap 的鏡像簽章重實作照 11.19.0 的 pacote 寫,npm 自己那層照跑、我們這層沒跟著加嚴(差異沒量到);(c) 同族掩蔽:test-future-provider-fork-surface / test-sync-atomicity 夾具的消費端鎖檔原本照 authority 版本寫,已改成照契約寫(本包一併修)。",
+        "規格核對的非必修發現(價值閘 recordOnly,不另開項,依據 governance/backlog/README.md 第 4 條:都不是看得到的錯、不讓必過檢查紅、user 沒要求):(a) 提示性 job「Verify authority candidate without credentials」這支 PR 預料會紅,它不是必過檢查(scripts/lib/ci-full-suite.mjs:27);(b) 收據 localChecks 是 ok=0、skip 115,因為改了根鎖檔,ci-steps-for-changes 把那些步驟都交給 PR CI;(e) previous-release-upgrade-compat 第一輪改寫 writeConsumerLock(交易後不寫候選宣告的 npm)那部分仍沒有兩面對照組;scaffold lock 那一步已補(--selftest 第二個對照組 + 第一版 commit 實跑紅);(f)「168 不能同版拿掉 11.19.0」還沒驗證。",
+        "規格核對第二輪非必修 (g)(價值閘 recordOnly:不是 user 看得到的錯、不讓必過檢查紅、user 沒要求):「用 npm 11.19.0 產範本鎖檔」發版前沒有任何閘實跑 —— PR CI 只跑 previous-release-upgrade-compat --selftest(ci.yml:916),第一次真跑在 mirror-to-published-template.yml:146,由 release.yml:397 觸發、排在 publish-npm(release.yml:313)之後;失敗只會讓範本鏡像 PR 開不出來。核對者判風險低:修補層 contract 與 166 鏡像用的逐字相同(版本、integrity、overlay identityDigest 034486b1…),本機只量不到 11.19.0 真的連 registry 跑 install(GOV-PROXY-FORWARD)。可考慮的加法:release.yml:210 verify-release-install(publish 之前)加一步 dry-run。協調者發版後讀回鏡像那一步時一併確認(spec-check-npm582.md)"
       ],
       "verifiedAt": "d944c7adb"
     },
