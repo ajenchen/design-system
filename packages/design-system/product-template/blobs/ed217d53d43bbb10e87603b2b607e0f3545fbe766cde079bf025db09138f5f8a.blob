@@ -634,7 +634,7 @@ export async function runGovernanceDependencySetup({
 /**
  * 消費端 setup:all 的 Playwright 瀏覽器(BL-021):裝 package-lock 鎖定的那一版 Chromium 到 node_modules 並讀回確切版本,
  * audit:a11y 與共用的 launch-browser 啟動時用這一份。DS 這側同一件事在 scripts/gates/static/ensure-playwright-browsers.mjs;
- * 兩邊都呼叫 lib/playwright-runtime.mjs 的 provisionPlaywrightBrowsers —— Linux 帶 --with-deps(同 DS)、宣告封閉網路
+ * 兩邊都呼叫 lib/playwright-runtime.mjs 的 provisionPlaywrightBrowsers —— Linux 另裝系統函式庫(apt 只讀發行版簽章的來源)、宣告封閉網路
  *(governance/npm-registry.json 的 closedNetwork)時下載不到只印一行提醒,取捨與理由只住那支的檔頭。
  * 只在完整 setup 跑(--dependencies-only / --installed-check-only 不裝瀏覽器)。
  */
@@ -645,6 +645,8 @@ export function runPlaywrightBrowserSetup({
   runner = spawnSync,
   registryPolicy,
   report = (line) => console.error(line),
+  // 測試注入用;預設 = /etc/apt/sources.list.d(lib/playwright-runtime.mjs APT_SOURCE_PARTS_DIR)
+  aptSourcePartsDir,
 } = {}) {
   const root = realpathSync(resolve(rootPath))
   const callerWorktree = captureGitVisibleWorktree(root)
@@ -657,6 +659,8 @@ export function runPlaywrightBrowserSetup({
       runner,
       trustArgs: verifiedNodeTrustArgs(),
       registryPolicy: registryPolicy ?? readNpmRegistryPolicy(root),
+      ...(aptSourcePartsDir ? { aptSourcePartsDir } : {}),
+      report,
     })
   } catch (error) {
     throw new Error(`GOV-SETUP-001:Playwright 瀏覽器這一步沒過(相依套件已裝好、治理檢查已通過,node_modules 不還原):${error.message}`, { cause: error })
@@ -713,6 +717,8 @@ export async function runGovernanceSetup({
   runtimeFactory,
   // 測試注入用;預設 = 這個 repo 提交的 governance/npm-registry.json(readNpmRegistryPolicy)
   registryPolicy,
+  // 測試注入用;預設 = /etc/apt/sources.list.d
+  aptSourcePartsDir,
 } = {}) {
   const root = realpathSync(resolve(rootPath))
   const setup = await withNodeModulesRollback(root, async () => {
@@ -735,7 +741,7 @@ export async function runGovernanceSetup({
     }
   })
   // 瀏覽器在相依套件交易之後:沒裝成時,已驗過的相依套件不跟著還原(錯誤訊息照實說)。
-  const browsers = runPlaywrightBrowserSetup({ root, platform, baseEnvironment, runner, registryPolicy })
+  const browsers = runPlaywrightBrowserSetup({ root, platform, baseEnvironment, runner, registryPolicy, aptSourcePartsDir })
   const prePush = installVerifyConsumerPrePush({ root })
   return {
     ...setup,

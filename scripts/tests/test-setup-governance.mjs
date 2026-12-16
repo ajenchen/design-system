@@ -486,7 +486,8 @@ appendFileSync(process.env.FAKE_SETUP_LOG, "TAMPERED-LIVE-CHECKER-WAS-EXECUTED\\
 }
 try {
   const registryPolicy = process.env.FAKE_SETUP_REGISTRY_POLICY ? JSON.parse(process.env.FAKE_SETUP_REGISTRY_POLICY) : undefined
-  const result = await runSetup({ root: process.cwd(), runtimeFactory, runner, registryPolicy })
+  // 系統函式庫的 apt 選來源另在 infra/governance/test/playwright-runtime.test.mjs 驗;這裡指一個空資料夾 = 照 Playwright 原本的 --with-deps(與主機無關)
+  const result = await runSetup({ root: process.cwd(), runtimeFactory, runner, registryPolicy, aptSourcePartsDir: join(process.cwd(), 'no-apt-sources') })
   console.log('SETUP-STEPS ' + JSON.stringify(result?.steps ?? null))
 } catch (error) {
   console.error(error.message)

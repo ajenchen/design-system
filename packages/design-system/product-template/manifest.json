@@ -1350,7 +1350,7 @@
     },
     {
       "path": "docs/05-troubleshooting.md",
-      "sha256": "f8f8581465e0a45e38e2f03c8ed84a1aff299d0d834e172288ebb5696491d333",
+      "sha256": "3e3d92772677e6b053915045326c1247fd5b2ff9cb1a38ed257007ed59324d6a",
       "mode": "644"
     },
     {
@@ -1425,7 +1425,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "8a330fd3182315cc24b5eaf9e739ddc59b27b4d7d931e459818af9026f1dc8a2",
+      "sha256": "ed0e77e165204027c17e90d2d8edef49575a51482506c4f4648546583e8527db",
       "mode": "644"
     },
     {
@@ -1585,7 +1585,7 @@
     },
     {
       "path": "scripts/lib/playwright-runtime.mjs",
-      "sha256": "a6f866a06409603c938de3e4eda8a37285aa6f12b32688112478500c65a982f1",
+      "sha256": "836145c2576606e7e414cf820252e162b596d2d13d96c1963979d9fe6e8bd00a",
       "mode": "644"
     },
     {
@@ -1695,7 +1695,7 @@
     },
     {
       "path": "scripts/setup-governance.mjs",
-      "sha256": "861c4197bc277f316717536b2dfc8358003433ddf71e1ce7dc46a7ba17d54907",
+      "sha256": "ed217d53d43bbb10e87603b2b607e0f3545fbe766cde079bf025db09138f5f8a",
       "mode": "644"
     },
     {

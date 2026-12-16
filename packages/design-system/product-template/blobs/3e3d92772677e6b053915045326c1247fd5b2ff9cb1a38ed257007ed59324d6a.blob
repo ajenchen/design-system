@@ -31,6 +31,7 @@
 | `audit:a11y` 印「沒量到:audit:a11y 的瀏覽器量測 …,原因 governance/npm-registry.json 宣告 closedNetwork …」 | 同上一列:宣告受限、這台沒有瀏覽器,只量了四條靜態規則(那四條有錯照樣紅)。要量全部:宣告 `playwrightBrowserMirror` 後重跑 `npm run setup:all` |
 | `GOV-PRE-PUSH-001`(`governance:check` 的 WARNING,不擋) | 推到 GitHub 以外的遠端的 commit 在這個 clone 沒有 `npm run verify:consumer` 通過紀錄(`git push --no-verify`、別台機器推的,或 pre-push 關卡沒裝)。在那個 commit 上跑一次 `npm run verify:consumer`;關卡沒裝就重跑 `npm run setup:all`([01](01-first-time-setup.md)「Without GitHub」) |
 | `GOV-SETUP-001:Playwright 瀏覽器這一步沒過 … Playwright setup failed` | 沒宣告封閉網路,但瀏覽器沒裝成(連不到 Playwright CDN,或 Linux 上裝系統函式庫沒有 root / sudo)。相依套件已裝好、治理檢查已通過,`node_modules` 不還原。網路本來就只開 npm → 在 `governance/npm-registry.json` 寫 `"closedNetwork": true`(README「Company npm registry mirror」)後重跑;否則修好網路 / 權限後重跑 `npm run setup:all` |
+| `Playwright setup failed:install-deps(系統函式庫)…`,或 `apt-get update` 印某個來源 `403 Forbidden` | Linux 上 `setup:all` 裝 Chromium 的系統函式庫時,apt 只讀發行版(Ubuntu / Debian)套件庫金鑰簽章的 `.sources` 檔(印「· Chromium 的系統函式庫:apt 只讀…」;不改系統的 apt 設定),執行機內建、用不到的第三方來源(例 `packages.microsoft.com`)回 403 不影響。還是失敗 = 發行版自己的來源連不到,修網路後重跑;印 `ℹ️ … 照 Playwright 原本的 --with-deps 裝` 時(舊式一行 `sources.list`、非 Debian 系,或不是 root 又沒有 sudo)apt 讀全部來源,任一個回錯就會失敗:修好或停用那個來源後重跑 `npm run setup:all` |
 | `Playwright setup blocked:Chromium … version readback failed`(訊息帶 `ETIMEDOUT`) | 裝好的瀏覽器跑 `--version` 讀回版本,每支最多等 15 秒,超過就算沒裝成(不讀成「裝好了」)。機器很忙或防毒軟體攔下新的執行檔時會這樣:等機器空下來重跑 `npm run setup:all`;一直如此就照第一列那一行重裝 |
 
 ## Render

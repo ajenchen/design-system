@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "832769a7c56a41edfa54d6d97e7726cfe629f5957b6138a1864d078208188731",
+    "forkCorpusLockSha256": "0ec6546e71846ac53b85f526701636b0c9d76aba418b1c2f5307c29298bd68f9",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
@@ -121,7 +121,7 @@
       "scripts/lib/governance-dependency-bootstrap.mjs": "9436ffb2286b847b264ea066215d05f4d5b641bbd4c79b1a114f51d597120296",
       "scripts/lib/launch-browser.mjs": "ea6fc1416e65d348ea0613cdca062f2594c9dc7168951bac4a2c03d7345ba21f",
       "scripts/lib/npm-registry-mirror.mjs": "9d364002fa866eb4f00d9d2ba65a12c9ad8d160654b617daf3221064a8abe032",
-      "scripts/lib/playwright-runtime.mjs": "a6f866a06409603c938de3e4eda8a37285aa6f12b32688112478500c65a982f1",
+      "scripts/lib/playwright-runtime.mjs": "836145c2576606e7e414cf820252e162b596d2d13d96c1963979d9fe6e8bd00a",
       "scripts/lib/product-workspaces.mjs": "09f8bf5922e3ad0487d7d9718655b788d5719ac78aa31efa9bc9b49b3bb16ea8",
       "scripts/lib/provider-lifecycle.mjs": "9aabb2c98efc454b8555308a34830e6590b034b10a63f76f788fbd4cf37ce7e7",
       "scripts/lib/registry-egress-gateway.mjs": "fefd2b2eb0a89c4ba6e2e4b501a58934cf0bffc2fa8c8ec5bee4bade1596f655",
@@ -143,7 +143,7 @@
       "scripts/schemas/product-template-scaffold-lock.schema.json": "1318af59f12546b3cda059a1d94923d9a969bef4c5a476ebb46e42f8c853d19a",
       "scripts/schemas/release-bom.schema.json": "6969482588a25533dc1896be63c3c9629aced1cbeb745b99822db764682dc4a4",
       "scripts/schemas/upgrade-evidence-receipt.schema.json": "efc563e6d1512e81ad824158051230a6a89b0db3afaf527c7abf3028e9811f6b",
-      "scripts/setup-governance.mjs": "861c4197bc277f316717536b2dfc8358003433ddf71e1ce7dc46a7ba17d54907",
+      "scripts/setup-governance.mjs": "ed217d53d43bbb10e87603b2b607e0f3545fbe766cde079bf025db09138f5f8a",
       "scripts/setup-provider-cli-toolchain.mjs": "820ee00aae4cd5d350942c83a86b4afc4307bf23b433de51a5c6f95765244e83",
       "scripts/setup-workspace.mjs": "e956824746f3030e4351e69bebed95cb3e6226926ff3f5b58218537fef00d488",
       "scripts/sync-all.mjs": "70b3258bae905ea402cd5e35faa7f739cc99457c7bcf7e200d4417f81ed3f2e6",
