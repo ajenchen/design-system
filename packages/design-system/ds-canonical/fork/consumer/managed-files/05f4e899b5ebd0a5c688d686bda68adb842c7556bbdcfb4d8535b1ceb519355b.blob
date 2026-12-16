@@ -87,7 +87,7 @@
 //     · 弱點通報:先問 registry 的 -/npm/v1/security/advisories/bulk(probeMirrorAdvisoryEndpoint)。在 → 照跑、真弱點照擋;不在 → 不擋,提醒「這次沒有查弱點通報」。
 //     · 鎖檔 SHA-512:照比,不放寬。
 //     · Playwright 瀏覽器(setup:all 最後一步,0.1.0-beta.164 起,BL-021):從 Playwright CDN 下載、不經鏡像;下載不到不讓 setup 失敗,
-//       改印一行 GOV-PLAYWRIGHT-NOTICE(這台機器跑不了 audit:a11y、補裝指令)。取捨唯一住處:scripts/lib/playwright-runtime.mjs 檔頭。
+//       改印一行 GOV-PLAYWRIGHT-NOTICE(沒量到:這台機器上 audit:a11y 的瀏覽器量測、補裝指令)。取捨唯一住處:scripts/lib/playwright-runtime.mjs 檔頭。
 //   這次沒做的檢查逐項列進安裝提醒,與明文 http 那幾點同一個區塊(npmRegistryInstallNotices)。
 //
 // ── 只連得到 npm 的環境也能升級(BL-516,0.1.0-beta.164 hotfix)──

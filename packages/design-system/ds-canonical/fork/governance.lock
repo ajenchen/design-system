@@ -991,7 +991,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/lib/npm-registry-mirror.mjs",
-      "sha256": "9d364002fa866eb4f00d9d2ba65a12c9ad8d160654b617daf3221064a8abe032",
+      "sha256": "339ed19ede0f8c265e87881a775d17385168e14613e246da2f30073ec3472443",
       "source": "scripts/lib/npm-registry-mirror.mjs",
       "classification": null,
       "destination": null
@@ -1039,7 +1039,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/05f4e899b5ebd0a5c688d686bda68adb842c7556bbdcfb4d8535b1ceb519355b.blob",
-      "sha256": "9d364002fa866eb4f00d9d2ba65a12c9ad8d160654b617daf3221064a8abe032",
+      "sha256": "339ed19ede0f8c265e87881a775d17385168e14613e246da2f30073ec3472443",
       "source": "scripts/lib/npm-registry-mirror.mjs",
       "classification": null,
       "destination": "scripts/lib/npm-registry-mirror.mjs"
@@ -1351,7 +1351,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/a7bac4ccd0a72b8edd7808bd9b3a7535a7bf2aed928385311fff1f0eb938e80a.blob",
-      "sha256": "836145c2576606e7e414cf820252e162b596d2d13d96c1963979d9fe6e8bd00a",
+      "sha256": "851743fd7a810f9a88a56161e7aafbcf5890ce8450649e97ddb6aba7919de468",
       "source": "scripts/lib/playwright-runtime.mjs",
       "classification": null,
       "destination": "scripts/lib/playwright-runtime.mjs"
@@ -1367,7 +1367,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/ad079d8ec3ae0e9397fdd58ee4bb4520f88816bd9b3079a6bd26e4eb01e9ab0f.blob",
-      "sha256": "307425d9d0af2db1172be94a4e363448f235f6ef971d05f6523c8f42f5e715d4",
+      "sha256": "a9d87978b02450c16f41f5a28c62d39ff83d1db9496522c2292fb6d4481756ba",
       "source": "scripts/lib/registry-install-verification.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-verification.mjs"

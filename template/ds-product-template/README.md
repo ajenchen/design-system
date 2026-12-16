@@ -232,8 +232,8 @@ network that can reach only a company mirror commits one file, `governance/npm-r
   `GOV-NPM-REGISTRY-002` or, when npm's own registry-signature audit cannot reach the Sigstore trust
   root, with the failing setup step's own error. With the key, `setup:all` also continues when the
   Playwright Chromium download fails (the browser comes from the Playwright CDN, not the npm mirror): it
-  prints one `GOV-PLAYWRIGHT-NOTICE` line saying this machine cannot run `npm run audit:a11y` and how to
-  install the browser later (docs/05-troubleshooting.md, "Playwright 瀏覽器"). With GitHub, `Verify consumer`
+  prints one `GOV-PLAYWRIGHT-NOTICE` line saying the browser part of `npm run audit:a11y` is not measured
+  on this machine (`沒量到`) and how to install the browser later (docs/05-troubleshooting.md, "Playwright 瀏覽器"). With GitHub, `Verify consumer`
   still runs the audit in CI; without GitHub nothing else measures it, so `governance:check` lists
   `GOV-A11Y-COVERAGE-001` and `audit:a11y` prints one `沒量到:` line (browser measurement not run, reason: this
   declaration), checks only the four rules that need no browser, and does not fail `npm run verify:consumer` for

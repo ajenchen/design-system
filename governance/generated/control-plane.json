@@ -1188,12 +1188,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:9d364002fa866eb4f00d9d2ba65a12c9ad8d160654b617daf3221064a8abe032",
+      "hash": "sha256:339ed19ede0f8c265e87881a775d17385168e14613e246da2f30073ec3472443",
       "id": "exact-npm-registry-mirror-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/npm-registry-mirror.mjs",
-      "size": 35555,
+      "size": 35578,
       "type": "file"
     },
     {
@@ -1750,7 +1750,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:56ae4ad4539391070afe7ec6f661d3a3bfe21e8f303fc62ac598b25dc3abd8ab",
+      "hash": "sha256:0d46a5eb413dc6c98491e13ce9fa587b3ee9ff4ba837d8a752433b08ff6d6cdd",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2011,21 +2011,21 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:836145c2576606e7e414cf820252e162b596d2d13d96c1963979d9fe6e8bd00a",
+      "hash": "sha256:851743fd7a810f9a88a56161e7aafbcf5890ce8450649e97ddb6aba7919de468",
       "id": "governance-playwright-runtime-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/playwright-runtime.mjs",
-      "size": 42121,
+      "size": 42246,
       "type": "file"
     },
     {
-      "hash": "sha256:c30c9c647991103c9c1ea94975a112b4a8d8ea66518d32e864fad780c4081578",
+      "hash": "sha256:a56fed5d8b1108f60440597efaee01799a59d96c1fc987b3937e73ccd1873f79",
       "id": "governance-playwright-runtime-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/playwright-runtime.test.mjs",
-      "size": 30253,
+      "size": 30434,
       "type": "file"
     },
     {
@@ -2443,7 +2443,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 5,
-      "hash": "sha256:fcfccfab15f213e8b225b691de8d60ec6d176f9773543968286289f6a88fee60",
+      "hash": "sha256:a4703fd7c2b507a9f3f18d5ffa774c34396e40619555cc9d1806e7b289425413",
       "id": "product-template-documentation",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2487,12 +2487,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:f629a1710dc361a6688bfb53ef9e73051bf605e674be7798a2bc04afe9d4d460",
+      "hash": "sha256:4f89c08359a22cfdfe0920dbbb0b3957822c526bdf42894531940a3d9f470690",
       "id": "product-template-readme",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "template/ds-product-template/README.md",
-      "size": 38663,
+      "size": 38705,
       "type": "file"
     },
     {
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 999,
-      "hash": "sha256:fea4373c6f68f0a3f39b8693554435c721e96f9d6757c3d04933e3035d98c8fb",
+      "hash": "sha256:5a4ca50f9956d0a5b0655c8742c86604dd85839f4388466a1c10e7c9594839f9",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

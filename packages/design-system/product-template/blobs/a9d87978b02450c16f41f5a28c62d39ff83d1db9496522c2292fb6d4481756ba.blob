@@ -441,7 +441,7 @@ function finishBlock(lines) {
 
 /** ciScope = 'install-a11y' 的格不跑的步驟,記在計畫裡的原因(BL-525 第 3 點)。 */
 export const SCOPE_SKIP_REASON = '這一格只驗安裝與 audit:a11y(含 a11y 要量的 build);typecheck / build / Storybook 等其餘步驟在完全斷網那一格(http-closed)跑一次(BL-525)'
-/** 封閉格不跑 audit:a11y 的原因:下載不到瀏覽器(BL-021 由 setup:all 印 GOV-PLAYWRIGHT-NOTICE),a11y 在一般網路那一格跑。 */
+/** 封閉格不照 CI 那一步跑 audit:a11y 的原因:下載不到瀏覽器(BL-021 由 setup:all 印 GOV-PLAYWRIGHT-NOTICE),瀏覽器量測在一般網路那一格跑;建置之後另照宣告受限的跑法跑一次。 */
 export const CLOSED_A11Y_SKIP_REASON = '封閉網路下載不到 Playwright 瀏覽器:瀏覽器量測的 audit:a11y 在一般網路那一格(https-open)跑(BL-525);這一格在建置之後照宣告受限的跑法跑一次(只量靜態規則,BL-576)'
 
 /**
@@ -535,7 +535,8 @@ export function verifyChecksOf(plan) {
  *   `npm run <script>`                      → 照跑;script = audit:a11y 另標 a11y
  *   `npx --no-install playwright install …` → browser-install:一般網路照跑;宣告封閉網路的回合跳過(瀏覽器照 BL-021 由 setup:all 處理,
  *                                              裝不到時印 GOV-PLAYWRIGHT-NOTICE)
- * a11y:一般網路照跑、失敗就紅;宣告封閉網路的回合不跑(CLOSED_A11Y_SKIP_REASON;setup:all 印 GOV-PLAYWRIGHT-NOTICE 由封閉項目 5 斷言)。
+ * a11y:一般網路照跑、失敗就紅;宣告封閉網路的回合不照 CI 那一步跑(CLOSED_A11Y_SKIP_REASON;setup:all 印 GOV-PLAYWRIGHT-NOTICE 由封閉項目 5 斷言),
+ *       由 registry-install-runner 在建置之後照宣告受限的跑法另跑一次(要結束碼 0、印「沒量到」,BL-576)。
  * scope(模式的 ciScope;BL-525 第 3 點,每種網路形狀只驗安裝 / 升級,建置類只在完全斷網那一格跑一次):
  *   'all'          = 上面全部照跑(封閉格);
  *   'install-a11y' = 只跑 install、governance:check、browser-install、a11y,以及 a11y 要量的 `npm run build`(範本 audit:a11y 量 apps/*\/dist;

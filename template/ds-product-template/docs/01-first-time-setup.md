@@ -34,7 +34,7 @@ its system libraries, which needs root or passwordless sudo) and reading its exa
 `npm run audit:a11y` launches that copy first, not an image's default browser of another revision.
 The browser comes from the Playwright CDN, not from the npm registry or a configured npm mirror. When
 `governance/npm-registry.json` declares `"closedNetwork": true`, a failed browser download prints one
-`GOV-PLAYWRIGHT-NOTICE` line instead of failing setup (that machine cannot run `audit:a11y`; with GitHub the
+`GOV-PLAYWRIGHT-NOTICE` line instead of failing setup (the browser part of `audit:a11y` is not measured on that machine; with GitHub the
 `Verify consumer` check still measures it in CI, without GitHub see "Without GitHub" below); without the
 declaration the download failure still fails setup. Details: `docs/05-troubleshooting.md`, section "Playwright 瀏覽器".
 

@@ -26,7 +26,7 @@
 //   這類消費者連相依套件裝好、治理檢查跑完的 setup:all 都過不了 —— 而瀏覽器只有 audit:a11y 一支在用。所以:
 //     · 只有 readNpmRegistryPolicy(root).closedNetwork === true(消費者在 governance/npm-registry.json 明寫 "closedNetwork": true)
 //       時,安裝程式失敗(結束碼非 0 / 起不來)→ 不丟錯,回 { status: 'unavailable', notice };呼叫端印那一行提醒
-//      (GOV-PLAYWRIGHT-NOTICE):這台機器跑不了 npm run audit:a11y、要在連得到 CDN 的地方跑哪一行補。只看 closedNetwork,
+//      (GOV-PLAYWRIGHT-NOTICE):「沒量到」這台機器上 audit:a11y 的瀏覽器量測、要在連得到 CDN 的地方跑哪一行補(不默默當綠,BL-589)。只看 closedNetwork,
 //       不另要求 mirror(宣告封閉網路與用不用鏡像是兩件事)。
 //     · 沒宣告 → 下載失敗照舊丟錯、setup:all 失敗。不做「連不到就自動降級」:那樣有人只要擋掉 CDN,就能讓所有人的
 //       a11y 量具默默不見(與 npm-registry-mirror.mjs「封閉網路宣告」同一條原則)。
@@ -408,7 +408,7 @@ export function verifyPlaywrightBrowserReadback({
 export function closedNetworkPlaywrightBrowserNotice({ required = null, configPath = 'governance/npm-registry.json', failure = '' } = {}) {
   return `⚠️  ${PLAYWRIGHT_BROWSER_NOTICE_CODE}:已宣告封閉網路(${configPath} 的 closedNetwork),`
     + `${describeRequiredBrowser(required)}這次沒裝成(${firstLine(failure) || '安裝程式失敗'};瀏覽器從 Playwright 的 CDN 下載,不經 npm 鏡像)`
-    + ` —— setup 照常完成,但這台機器跑不了 npm run audit:a11y(有 GitHub 時 CI 的 Verify consumer 照常量;沒有 GitHub 時在 ${configPath} 宣告 playwrightBrowserMirror)。`
+    + ` —— setup 照常完成;沒量到:這台機器上 npm run audit:a11y 的瀏覽器量測(它只印「沒量到」、量四條不需瀏覽器的規則;有 GitHub 時 CI 的 Verify consumer 照常量;沒有 GitHub 時在 ${configPath} 宣告 playwrightBrowserMirror)。`
     + `要補:在連得到 Playwright CDN 的網路,於 repo 根目錄跑 ${PLAYWRIGHT_BROWSER_INSTALL_COMMAND}(說明見 docs/05-troubleshooting.md「Playwright 瀏覽器」)`
 }
 

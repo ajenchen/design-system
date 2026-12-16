@@ -1265,7 +1265,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "f629a1710dc361a6688bfb53ef9e73051bf605e674be7798a2bc04afe9d4d460",
+      "sha256": "4f89c08359a22cfdfe0920dbbb0b3957822c526bdf42894531940a3d9f470690",
       "mode": "644"
     },
     {
@@ -1330,7 +1330,7 @@
     },
     {
       "path": "docs/01-first-time-setup.md",
-      "sha256": "c476fc3d36e05698a07836b852524cc9986f0d71b4a5b74f69eced38b20655cc",
+      "sha256": "acf699da3851ed806ec2f7c84129435ea522e8920c9ab2b46883a7ccd8db8418",
       "mode": "644"
     },
     {
@@ -1350,7 +1350,7 @@
     },
     {
       "path": "docs/05-troubleshooting.md",
-      "sha256": "3e3d92772677e6b053915045326c1247fd5b2ff9cb1a38ed257007ed59324d6a",
+      "sha256": "39a4bc1ea307e2e728ddd01de6837357aab5457d9df67b380d471308fcb84c5e",
       "mode": "644"
     },
     {
@@ -1425,7 +1425,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "413882eb3596f323371dfd72fc7ec8f0c898e08d5c72916605716c0199bbc1ae",
+      "sha256": "692acc8e287aa5cf58d3cf4e60e1ccdc843313977557318e9034a2ca8a5cdb51",
       "mode": "644"
     },
     {
@@ -1580,12 +1580,12 @@
     },
     {
       "path": "scripts/lib/npm-registry-mirror.mjs",
-      "sha256": "9d364002fa866eb4f00d9d2ba65a12c9ad8d160654b617daf3221064a8abe032",
+      "sha256": "339ed19ede0f8c265e87881a775d17385168e14613e246da2f30073ec3472443",
       "mode": "644"
     },
     {
       "path": "scripts/lib/playwright-runtime.mjs",
-      "sha256": "836145c2576606e7e414cf820252e162b596d2d13d96c1963979d9fe6e8bd00a",
+      "sha256": "851743fd7a810f9a88a56161e7aafbcf5890ce8450649e97ddb6aba7919de468",
       "mode": "644"
     },
     {
@@ -1610,7 +1610,7 @@
     },
     {
       "path": "scripts/lib/registry-install-verification.mjs",
-      "sha256": "307425d9d0af2db1172be94a4e363448f235f6ef971d05f6523c8f42f5e715d4",
+      "sha256": "a9d87978b02450c16f41f5a28c62d39ff83d1db9496522c2292fb6d4481756ba",
       "mode": "644"
     },
     {
