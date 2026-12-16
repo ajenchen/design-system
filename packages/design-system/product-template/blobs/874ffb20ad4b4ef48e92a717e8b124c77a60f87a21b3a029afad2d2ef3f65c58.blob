@@ -15,7 +15,7 @@ import {
 } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION } from './lib/governance-dependency-bootstrap.mjs'
+import { NPM_RUNTIME_CERTIFIED_NPM_VERSIONS, NPM_RUNTIME_CONSUMER_CONTRACT_NPM_VERSION } from './lib/verified-exact-npm-runtime.mjs'
 import { isRegistryTarballForPolicy, readNpmRegistryPolicy } from './lib/npm-registry-mirror.mjs'
 
 // 出貨給消費端的檔(消費端以同一路徑收到),不 import 沒出貨的 scripts/lib/direct-run.mjs;判法與它的 isDirectRun 相同:
@@ -44,14 +44,24 @@ export const PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_COMMAND = Object.freeze([
   // mirror 照樣開 PR,直到 consumer 的 `npm ci` 才炸(beta.112 / beta.113 兩次實證)。
   '--prefer-online',
 ])
-export const PRODUCT_TEMPLATE_PACKAGE_LOCK_GENERATOR = `npm@${GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION} ${PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_COMMAND.join(' ')}`
-export const PRODUCT_TEMPLATE_GENERATED_ENTRIES = Object.freeze([
+// 產範本 package-lock.json 的 npm = 消費端契約那一版(BL-582 規格核對必修 1,0.1.0-beta.167):範本宣告的就是它,
+// 實際產鎖檔時 generate-product-template-package-lock.mjs 也指定這一版給 run-verified-npm.mjs、並驗回報的 npm 等於它 —— 字串與做法同一個值。
+// 不寫 DS 自己的治理版 npm(11.21.3):0.1.0-beta.166 的驗證逐字比產生器字串(v0.1.0-beta.166:scripts/product-template-scaffold-lock.mjs:169),
+// 寫 11.21.3 會讓下游 166 → 167 擋在 SCAFFOLD-LOCK-003。
+export const PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_VERSION = NPM_RUNTIME_CONSUMER_CONTRACT_NPM_VERSION
+const packageLockGenerator = (npmVersion) => `npm@${npmVersion} ${PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_COMMAND.join(' ')}`
+const generatedEntriesFor = (npmVersion) => Object.freeze([
   Object.freeze({
     path: 'package-lock.json',
     mode: '644',
-    generator: PRODUCT_TEMPLATE_PACKAGE_LOCK_GENERATOR,
+    generator: packageLockGenerator(npmVersion),
   }),
 ])
+export const PRODUCT_TEMPLATE_PACKAGE_LOCK_GENERATOR = packageLockGenerator(PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_VERSION)
+export const PRODUCT_TEMPLATE_GENERATED_ENTRIES = generatedEntriesFor(PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_VERSION)
+// 驗證收的產生器 = 本程式認證的每一版 npm(其餘欄位照舊逐字)。本版出貨的是上面那一版;收整份清單是為了下一版:
+// 168 把消費端契約換成 11.21.3、產生器字串跟著換時,下游用 167 的這支驗才不會在同一處擋下。
+export const PRODUCT_TEMPLATE_ACCEPTED_GENERATED_ENTRIES = Object.freeze(NPM_RUNTIME_CERTIFIED_NPM_VERSIONS.map(generatedEntriesFor))
 
 const LOCK_KEYS = ['schemaVersion', 'kind', 'releaseVersion', 'staticTreeSha256', 'publishedPathCount', 'entries', 'generatedEntries']
 const ENTRY_KEYS = ['path', 'mode', 'size', 'sha256']
@@ -166,7 +176,7 @@ export function validateProductTemplateScaffoldLock(lock) {
     previous = path
   }
   invariant(
-    canonicalJson(lock.generatedEntries) === canonicalJson(PRODUCT_TEMPLATE_GENERATED_ENTRIES),
+    PRODUCT_TEMPLATE_ACCEPTED_GENERATED_ENTRIES.some((accepted) => canonicalJson(lock.generatedEntries) === canonicalJson(accepted)),
     'SCAFFOLD-LOCK-003: generated path/generator contract differs from the closed release contract',
   )
   invariant(lock.publishedPathCount === paths.size, 'SCAFFOLD-LOCK-001: published path count is stale')

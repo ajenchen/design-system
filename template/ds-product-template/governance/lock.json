@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "6ee3691f8ca74a041f6e19fa34b250c1c5b0143110020dc8444ae998d9acf629",
+    "forkCorpusLockSha256": "df6893a8bbb6ae6613b37154e3dfce30d678c5edb124bc477fc94edc7f8f8557",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "be58815fdce3f0ba1d9ddc9e2230ed0a279dfb4d66ec74ba53e824871afeec03",
@@ -131,11 +131,11 @@
       "scripts/lib/storybook-static-snapshot.mjs": "53505845c49d336547c47865e5d4d73c8c2fbf61f089bf0919b095f2d887429c",
       "scripts/lib/tailwind-utility-worker.cjs": "904bc4aacbd1c34f7717fa6929f7fc22c88135d48e015f5c0e139044f7966bf7",
       "scripts/lib/tailwind-utility.cjs": "2374460f460d7186b37d4d461f964871618065fc4aa5ab046846ac1d3f619ab9",
-      "scripts/lib/verified-exact-npm-runtime.mjs": "8e48969c9cc3556beaef6a4f01c6ca7d8f43bc5f6da211b5d29ba354809313f1",
+      "scripts/lib/verified-exact-npm-runtime.mjs": "b9a6e88df73d02c41d2e954762103dd861889209caec40a3a30456ab6f98f22b",
       "scripts/lib/workspace-post-create.mjs": "f3ddc6db740d5c4d48b1c6e16c55222325e4d1c16fe6644a455e7b7e5bea0a0d",
       "scripts/lib/worktree-fingerprint.mjs": "a2fe922b3be6ff1b782ffc7e76b0ebb61b3691ba9b46768c0d0349913228ce4a",
       "scripts/lint-ds-internal-imports.mjs": "7b59b6c8e139a25baceb593e136de12a6cdf69724edb5a42eee649ed07507ca2",
-      "scripts/product-template-scaffold-lock.mjs": "be2a22ccfe01da55aebdadace45a6a863b428d5f2112b903303a47355d476a2e",
+      "scripts/product-template-scaffold-lock.mjs": "874ffb20ad4b4ef48e92a717e8b124c77a60f87a21b3a029afad2d2ef3f65c58",
       "scripts/refresh-fork-launchers.mjs": "1a85f2d14ded036df6f9b1f719234feb91fa5866a883c477154b0d547ddb8128",
       "scripts/release-bom-contract.mjs": "75d736f86c7f695dc88a1982d547998d510e8050c4847abe387227b6662b87c2",
       "scripts/schemas/product-template-scaffold-lock.schema.json": "1318af59f12546b3cda059a1d94923d9a969bef4c5a476ebb46e42f8c853d19a",

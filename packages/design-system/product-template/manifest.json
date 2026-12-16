@@ -1410,7 +1410,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "d432e0b0869a224a73d9da7d71005d34b58cc43ec2b0f7b2b67a8863b35ba31a",
+      "sha256": "7d0dbd091ce92ffd6ba630a5033c277152cbb26a8a08fbdcebf91f54b5992456",
       "mode": "644"
     },
     {
@@ -1625,7 +1625,7 @@
     },
     {
       "path": "scripts/lib/verified-exact-npm-runtime.mjs",
-      "sha256": "8e48969c9cc3556beaef6a4f01c6ca7d8f43bc5f6da211b5d29ba354809313f1",
+      "sha256": "b9a6e88df73d02c41d2e954762103dd861889209caec40a3a30456ab6f98f22b",
       "mode": "644"
     },
     {
@@ -1645,7 +1645,7 @@
     },
     {
       "path": "scripts/product-template-scaffold-lock.mjs",
-      "sha256": "be2a22ccfe01da55aebdadace45a6a863b428d5f2112b903303a47355d476a2e",
+      "sha256": "874ffb20ad4b4ef48e92a717e8b124c77a60f87a21b3a029afad2d2ef3f65c58",
       "mode": "644"
     },
     {

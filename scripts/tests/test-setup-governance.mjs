@@ -2165,13 +2165,12 @@ test('canonical execution runtime is the single machine SSOT for setup, package 
   const upgradeEvidenceSchema = JSON.parse(readFileSync('scripts/schemas/upgrade-evidence-receipt.schema.json', 'utf8'))
   // 升級收據的 toolchain 記的是 protected base(消費端)的 npm,跟消費端契約走
   assert.equal(upgradeEvidenceSchema.$defs.toolchain.properties.npm.const, runtime.exactNpmVersion)
-  // The invariant here is the version binding: the generator string must carry the exact npm that
-  // actually runs it — DS's own verified npm (run-verified-npm from the release source tree), not the
-  // consumer contract. Re-listing the flags would duplicate their SSOT, and that duplicate is
+  // The invariant here is the version binding: the generator string must carry the canonical
+  // exact npm version. Re-listing the flags would duplicate their SSOT, and that duplicate is
   // exactly what went stale when `--prefer-online` was added to the canonical command (#63).
   assert.equal(
     PRODUCT_TEMPLATE_PACKAGE_LOCK_GENERATOR,
-    `npm@${SETUP_GOVERNANCE_EXACT_NPM_VERSION} ${PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_COMMAND.join(' ')}`,
+    `npm@${runtime.exactNpmVersion} ${PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_COMMAND.join(' ')}`,
   )
 
   // 每個 workflow / dev container / Netlify 都等於 .node-version 那一版,由 scripts/gates/static/node-version-ssot-invariant.mjs 守(CI verify-static);

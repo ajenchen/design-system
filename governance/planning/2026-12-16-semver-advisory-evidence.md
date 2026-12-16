@@ -115,3 +115,15 @@
 | tar 原裝版本固定 7.5.19(不依 npm 查表) | 紅:「內建 7.5.22(npm 11.21.3):修補層已修 → 放行」 |
 | 升級交易不對齊 `devDependencies.npm` | 紅:BL-582 對齊判定表那格 |
 | 已裝樹的 npm 與 verified runtime 不同就擋(改前行為) | 紅:`the installed tree pins a different npm than the verified runtime` |
+
+**範本鎖檔的產生器(BL-582 規格核對必修 1,2026-12-16)**:`product-template-scaffold.lock.json` 的產生器字串第一版取 DS 的治理版 npm(11.21.3)。166 的程式在出處驗證裡逐字比 `npm@11.19.0 …`(`v0.1.0-beta.166:scripts/product-template-scaffold-lock.mjs:169`,呼叫鏈 `verify-upgrade-provenance.mjs:593` ← `verify-upgrade-evidence.mjs:976`),下游 166 → 167 在一般網路會停在 SCAFFOLD-LOCK-003;發布後的 mirror 也會停,因為 DS 的 11.21.3 替宣告 11.19.0 的範本產鎖檔,`run-verified-npm.mjs` 跑完的比對不相等。改成:產生器字串 = 消費端契約那一版(`NPM_RUNTIME_CONSUMER_CONTRACT_NPM_VERSION`),產鎖檔時把同一個值交給 `run-verified-npm.mjs`(根鎖檔以外的認證版,tarball SHA-512 寫在 `verified-exact-npm-runtime.mjs`,值與 registry `npm/11.19.0` 的 `dist.integrity` 相同),runtime 實測版本不同即失敗;驗證收每一版認證 npm 的產生器字串,留給 168 換。
+
+| 對照 | 結果 |
+|---|---|
+| `previous-release-upgrade-compat.mjs --candidate-ref=ae0b53ae6`(第一版) | 紅,exit 1:停在 `validateProductTemplateScaffoldLock(release asset)`,SCAFFOLD-LOCK-003 |
+| 同一支,候選 = 修正後工作樹 | 綠:8 步全過 |
+| `--selftest` 第二個對照組(166 的程式 × 166 範本產的鎖檔、產生器改成 `npm@11.21.3 …`) | 照預期紅在同一步 |
+| `run-verified-npm` 不指定 npm 替宣告 11.19.0 的樹產鎖檔(第一版做法) | 紅:`package-lock-only install produced a stale or substituted npm security overlay contract` |
+| 同上、指定 11.19.0 | 綠,回報 npm 11.19.0 |
+
+真的連 registry 產一次範本鎖檔在本機做不到:鎖定安裝鏈不轉送帶帳密的代理(`GOV-PROXY-FORWARD`),下載停在 `getaddrinfo ENOTFOUND registry.npmjs.org`。

@@ -168,9 +168,17 @@ export async function runVerifiedNpm({
   environment = process.env,
   runner = spawnSync,
   runtimeFactory = prepareVerifiedExactNpmRuntime,
+  // BL-582 規格核對必修 1(0.1.0-beta.167):替「宣告另一版認證 npm 的樹」產鎖檔時用那一版跑(範本:DS 鎖 11.21.3、範本宣告消費端契約 11.19.0)。
+  // 只給 `install --package-lock-only`;版本要認證、tarball SHA-512 綁 verified-exact-npm-runtime.mjs 提交的值。跑完照舊比
+  // 「產出鎖檔的 npm 契約 = 實際跑的 runtime」,目標樹宣告的 npm 跟這一版不同就紅。不給 = DS 根鎖檔那一版(原行為)。
+  npmVersion = null,
 } = {}) {
   const root = realpathSync(resolve(rootPath))
   let verifiedArgs = validateArgs(args, environment, root)
+  invariant(
+    npmVersion === null || (verifiedArgs[0] === 'install' && verifiedArgs.includes('--package-lock-only')),
+    'an explicit npm version is only accepted for install --package-lock-only',
+  )
   assertNoRootNpmShrinkwrap(root, { errorPrefix: 'GOV-VERIFIED-NPM-001' })
   const prefixIndex = verifiedArgs.indexOf('--prefix')
   if (prefixIndex >= 0) {
@@ -183,10 +191,10 @@ export async function runVerifiedNpm({
     NPM_CONFIG_IGNORE_SCRIPTS: 'true',
     NPM_CONFIG_STRICT_SSL: 'true',
   }
-  const expectedRuntime = resolveExactNpmRuntimeContract(root)
+  const expectedRuntime = resolveExactNpmRuntimeContract(root, { npmVersion })
   let runtime = null
   try {
-    runtime = await runtimeFactory({ repositoryRoot: root, env: sanitized, runner })
+    runtime = await runtimeFactory({ repositoryRoot: root, env: sanitized, runner, npmVersion })
     assertVerifiedExactNpmRuntimeCapability(runtime, expectedRuntime)
     invariant(realpathSync(resolve(rootPath)) === root, 'repository root changed before npm execution')
     verifiedArgs = validateArgs(args, environment, root)

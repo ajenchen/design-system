@@ -1175,7 +1175,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/65410b66e8799a560e07b71779c186fed2a0ef50575ac44745df7a0938a9c2b4.blob",
-      "sha256": "be2a22ccfe01da55aebdadace45a6a863b428d5f2112b903303a47355d476a2e",
+      "sha256": "874ffb20ad4b4ef48e92a717e8b124c77a60f87a21b3a029afad2d2ef3f65c58",
       "source": "scripts/product-template-scaffold-lock.mjs",
       "classification": null,
       "destination": "scripts/product-template-scaffold-lock.mjs"
@@ -1255,7 +1255,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7eb6cc60abfdabaf6617c336058fad1454ccde08889295767bfd9b7fd153cc6e.blob",
-      "sha256": "8e48969c9cc3556beaef6a4f01c6ca7d8f43bc5f6da211b5d29ba354809313f1",
+      "sha256": "b9a6e88df73d02c41d2e954762103dd861889209caec40a3a30456ab6f98f22b",
       "source": "scripts/lib/verified-exact-npm-runtime.mjs",
       "classification": null,
       "destination": "scripts/lib/verified-exact-npm-runtime.mjs"

@@ -90,6 +90,17 @@ export const NPM_RUNTIME_CERTIFIED_NPM_VERSIONS = Object.freeze([
 export function npmRuntimeBundledPreimage(npmVersion) {
   return NPM_RUNTIME_CERTIFIED_NPM_VERSIONS.includes(npmVersion) ? NPM_RUNTIME_BUNDLED_PREIMAGES[npmVersion] : null
 }
+// 消費端契約的 npm(product-provider-wiring.json executionRuntime.exactNpmVersion;本版仍是 11.19.0,理由見上)。
+// 範本的 package-lock.json 由這一版 npm 產:scaffold lock 寫的產生器字串(product-template-scaffold-lock.mjs)與實際跑的 npm
+//(generate-product-template-package-lock.mjs → run-verified-npm.mjs 的 npmVersion)都讀這一個值。0.1.0-beta.166 的驗證要求產生器字串
+// 逐字是 `npm@11.19.0 …`(v0.1.0-beta.166:scripts/product-template-scaffold-lock.mjs:169),所以本版不能寫 DS 自己的 11.21.3。
+// 跟 wiring 那一欄相等由 scripts/tests/test-setup-governance.mjs「canonical execution runtime is the single machine SSOT」守。
+export const NPM_RUNTIME_CONSUMER_CONTRACT_NPM_VERSION = '11.19.0'
+// DS 根鎖檔以外要實際跑的認證 npm:tarball SHA-512 寫死在這裡(根鎖檔只鎖得了一版 npm)。現在只有消費端契約那一版。
+// 值 = 0.1.0-beta.166 以前根 package-lock.json node_modules/npm 的 integrity;2026-12-16 讀回 registry.npmjs.org/npm/11.19.0 dist.integrity 同值。
+const NPM_RUNTIME_OFF_LOCK_ARTIFACT_INTEGRITY = Object.freeze({
+  '11.19.0': 'sha512-SDd/hHg3KqHE5Ht2NHWxNYNtqCQ2pXAPLl6OtQhPyED5PHsRfrOtO199MZTIG2cQoQ1ZRI9t28shrD+2cr3AAw==',
+})
 const secondaryOverlaySpecFor = (version) => `npm:${NPM_RUNTIME_SECONDARY_OVERLAY_PACKAGE}@${version}`
 const NPM_RUNTIME_SECONDARY_OVERLAY_SPEC = secondaryOverlaySpecFor(NPM_RUNTIME_SECONDARY_OVERLAY_VERSION)
 // BL-194(0.1.0-beta.161):tar 修補層 7.5.22 → 7.5.24(7.5.24 真修 GHSA-ph3c-p786-j4rp;四個呼叫點相容,
@@ -719,10 +730,29 @@ export function resolveExactNpmArtifact(repositoryRoot, { registryPolicy } = {})
   return Object.freeze({ integrity: entry.integrity, resolved, version })
 }
 
-export function resolveExactNpmRuntimeContract(repositoryRoot, { historicalOverlay = false, registryPolicy } = {}) {
+/**
+ * 根鎖檔以外的認證 npm(NPM_RUNTIME_OFF_LOCK_ARTIFACT_INTEGRITY):版本要認證、SHA-512 要有提交過的值,否則 fail closed。
+ * 下載的位元組照舊由 materializeVerifiedExactNpmRuntime 比這個 SHA-512。
+ */
+function offLockNpmArtifact(npmVersion) {
+  invariant(
+    NPM_RUNTIME_CERTIFIED_NPM_VERSIONS.includes(npmVersion) && Object.hasOwn(NPM_RUNTIME_OFF_LOCK_ARTIFACT_INTEGRITY, npmVersion),
+    `npm ${String(npmVersion)} is not a certified runtime with a committed artifact digest`,
+  )
+  const integrity = NPM_RUNTIME_OFF_LOCK_ARTIFACT_INTEGRITY[npmVersion]
+  integrityBytes(integrity)
+  return Object.freeze({ integrity, resolved: `${NPM_REGISTRY_ORIGIN}/npm/-/npm-${npmVersion}.tgz`, version: npmVersion })
+}
+
+// npmVersion(BL-582 規格核對必修 1):不給 = 根鎖檔鎖的那一版;給了而且不同 = 根鎖檔以外的認證版(offLockNpmArtifact),
+// 修補層照舊讀根鎖檔,修補層要換掉的原裝版本跟著這一版 npm 走。
+export function resolveExactNpmRuntimeContract(repositoryRoot, { historicalOverlay = false, registryPolicy, npmVersion = null } = {}) {
   const root = realpathSync(resolve(repositoryRoot))
   const policy = registryPolicy ?? readNpmRegistryPolicy(root)
-  const npmArtifact = resolveExactNpmArtifact(root, { registryPolicy: policy })
+  const lockedNpmArtifact = resolveExactNpmArtifact(root, { registryPolicy: policy })
+  const npmArtifact = npmVersion === null || npmVersion === lockedNpmArtifact.version
+    ? lockedNpmArtifact
+    : offLockNpmArtifact(npmVersion)
   // 認證的 npm 本體:現行版或歷史認證版(NPM_RUNTIME_CERTIFIED_NPM_VERSIONS,理由見常數上方);修補層要換掉的原裝版本跟著 npm 本體走。
   const bundledPreimage = npmRuntimeBundledPreimage(npmArtifact.version)
   invariant(bundledPreimage, 'npm security overlay is not certified for this exact npm version')
@@ -1647,9 +1677,11 @@ export async function prepareVerifiedExactNpmRuntime({
   //(env 是剝除過的隔離環境,裡面本來就不會有憑證)。
   registryPolicy,
   registryCredential = null,
+  // 根鎖檔以外的認證 npm(resolveExactNpmRuntimeContract 的 npmVersion);不給 = 根鎖檔那一版。
+  npmVersion = null,
 } = {}) {
   const policy = registryPolicy ?? readNpmRegistryPolicy(repositoryRoot)
-  const artifact = resolveExactNpmRuntimeContract(repositoryRoot, { historicalOverlay, registryPolicy: policy })
+  const artifact = resolveExactNpmRuntimeContract(repositoryRoot, { historicalOverlay, registryPolicy: policy, npmVersion })
   // 下載與之後的鎖定 npm 子行程用同一份環境決定代理路由(resolveGovernanceProxyRoute);原因只印一次。
   reportGovernanceProxyNoticesOnce(resolveGovernanceProxyForwarding(env))
   const via = { environment: env, ...(policy.mirror ? { registryPolicy: policy, authorization: registryCredential?.header ?? null } : {}) }

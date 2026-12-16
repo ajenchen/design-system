@@ -334,6 +334,43 @@ test('runtime contract fails closed when either content-addressed security overl
   )
 })
 
+// BL-582 規格核對必修 1:根鎖檔鎖 11.21.3 時,替宣告 11.19.0 的範本產鎖檔要真的跑 11.19.0。那一版不在根鎖檔裡,
+// tarball SHA-512 綁本程式提交的值:下載網址是 11.19.0 的、位元組不是那一份就在解開前擋;不認證、或認證但沒有提交 SHA-512 的版本都擋。
+test('BL-582: an off-lock certified npm is downloaded from its own URL and bound to the committed SHA-512', async () => {
+  const bytes = tarball(npmEntriesWithSecurityOverlayPreimage({ npmVersion: '11.21.3', braceVersion: '5.0.12', tarVersion: '7.5.22' }))
+  const overlayBytes = securityOverlayArchive()
+  const secondaryOverlayBytes = secondarySecurityOverlayArchive()
+  const repository = repositoryFixture(bytes, { overlayBytes, secondaryOverlayBytes, npmVersion: '11.21.3' })
+  const locked = resolveExactNpmRuntimeContract(repository.root)
+  assert.equal(locked.version, '11.21.3')
+  assert.equal(resolveExactNpmRuntimeContract(repository.root, { npmVersion: '11.21.3' }).integrity, locked.integrity, 'asking for the locked npm is the locked artifact')
+  const offLock = resolveExactNpmRuntimeContract(repository.root, { npmVersion: '11.19.0' })
+  assert.deepEqual(
+    [offLock.version, offLock.resolved, offLock.integrity],
+    ['11.19.0', 'https://registry.npmjs.org/npm/-/npm-11.19.0.tgz', 'sha512-SDd/hHg3KqHE5Ht2NHWxNYNtqCQ2pXAPLl6OtQhPyED5PHsRfrOtO199MZTIG2cQoQ1ZRI9t28shrD+2cr3AAw=='],
+  )
+  assert.deepEqual(
+    [offLock.securityOverlay.npmVersion, offLock.securityOverlay.replacedVersion, offLock.securityOverlay.secondaryReplacedVersion],
+    ['11.19.0', '5.0.7', '7.5.19'],
+    'the overlay preimages follow the npm that runs',
+  )
+  assert.notEqual(offLock.securityOverlay.identityDigest, locked.securityOverlay.identityDigest)
+  assert.equal(offLock.securityOverlay.integrity, locked.securityOverlay.integrity, 'the overlay artifacts still come from the root lock')
+  assert.throws(() => resolveExactNpmRuntimeContract(repository.root, { npmVersion: '12.2.3' }), /npm 12\.2\.3 is not a certified runtime with a committed artifact digest/)
+  const urls = []
+  await assert.rejects(
+    prepareVerifiedExactNpmRuntime({
+      repositoryRoot: repository.root,
+      parentDirectory: temporaryDirectory(),
+      npmVersion: '11.19.0',
+      download: async (url) => { urls.push(url); return bytes },
+      downloadSecurityOverlay: async (url) => (url === repository.overlayArtifact.resolved ? overlayBytes : secondaryOverlayBytes),
+    }),
+    /npm tarball SHA-512 differs from the committed lock/,
+  )
+  assert.deepEqual(urls, ['https://registry.npmjs.org/npm/-/npm-11.19.0.tgz'])
+})
+
 test('wrong compressed SHA-512 fails before extraction', () => {
   const bytes = tarball(npmEntries())
   const parentDirectory = temporaryDirectory('verified npm integrity ')
