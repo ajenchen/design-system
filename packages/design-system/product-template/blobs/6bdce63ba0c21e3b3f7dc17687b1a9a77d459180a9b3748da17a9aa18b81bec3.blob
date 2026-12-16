@@ -85,19 +85,23 @@ function AppSidebar() {
         </div>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {NAV.map(({ id, label, icon }) => (
-                <SidebarMenuItem key={id}>
-                  <SidebarMenuButton id={id} startIcon={icon} tooltip={label}>
-                    {label}
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {/* 主導覽地標:AppShell / Sidebar 都不自帶 <nav>,由產品包在 SidebarContent 裡、導覽群組外
+            (DS app-shell.spec.md「A11y landmark」sidebar 列;與 PrimaryHeaderApp.tsx 同一寫法) */}
+        <nav aria-label="主要導覽">
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {NAV.map(({ id, label, icon }) => (
+                  <SidebarMenuItem key={id}>
+                    <SidebarMenuButton id={id} startIcon={icon} tooltip={label}>
+                      {label}
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </nav>
       </SidebarContent>
       <SidebarFooter>
         {/* 對齊 DS canonical UserFooter(sidebar.stories.tsx):footer user 行 = 帳號入口,點開帳號選單
