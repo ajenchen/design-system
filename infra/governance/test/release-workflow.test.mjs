@@ -96,6 +96,7 @@ import {
   decideMainCiRerun,
   mainCiJobLacksVerdict,
   planProtectedMainCiRerun,
+  planPullRequestCiRerun,
   CI_INSTRUMENT_RERUN_WORKFLOW_FILE,
   INSTRUMENT_RERUN_GRACE_MS,
   INSTRUMENT_RERUN_MAX_WAIT_MS,
@@ -3084,6 +3085,87 @@ test('BL-528:main CI 的重跑與 ci-instrument-rerun 對齊 —— 同一輪只
   assert.ok(at > 0, '找不到 runner 呼叫 planProtectedMainCiRerun 的那一行')
   const after = source.slice(at, at + 600)
   assert.match(after, /if \(rerunPlan\.rerun \|\| rerunPlan\.wait\) \{\s*\n\s*if \(noWait\) return report\s*\n\s*sleep\(15_000\)\s*\n\s*continue/, 'runner 讀到 wait 要等一下、回頭重讀')
+})
+
+test('BL-585:PR 階段 exact head 的 CI 紅 —— 沒有裁決、第 1 次就用重跑憑證重跑並等;有裁決的紅照停;只看這個 head 的最新一輪', () => {
+  const workflow = { automation: { ciWorkflow: { file: 'ci.yml' } } }
+  const head = 'b'.repeat(40)
+  const step = (name, conclusion = 'success') => ({ name, conclusion })
+  const setup = [step('Set up job'), step('Run actions/checkout@v4'), step('Run actions/setup-node@v4')]
+  const installDied = { name: 'Verify static (b)', conclusion: 'failure', steps: [...setup, step(MAIN_CI_INSTALL_STEP, 'failure')] }
+  const timedOut = { name: 'Verify static (b)', conclusion: 'timed_out', steps: [...setup, step(MAIN_CI_INSTALL_STEP), step('Static gates (b)', 'cancelled')] }
+  const gateRed = { name: 'Verify static', conclusion: 'failure', steps: [...setup, step(MAIN_CI_INSTALL_STEP), step('TypeScript project check', 'failure')] }
+  const fanIn = { name: 'Verify(tsc + tests + compile + build)', conclusion: 'failure', steps: [step('Set up job'), step(MAIN_CI_FAN_IN_STEP, 'failure')] }
+  const doneAt = '2026-12-16T03:20:00Z'
+  const prRun = (over = {}) => ({ id: 90, path: '.github/workflows/ci.yml', event: 'pull_request', head_sha: head, status: 'completed', conclusion: 'failure', run_attempt: 1, created_at: '2026-12-16T03:00:00Z', updated_at: doneAt, ...over })
+  // 照真實 API 的形狀;ci-instrument-rerun 的執行紀錄預設「完成後它已判完、沒按」
+  const github = ({ listed = [prRun()], jobs = [installDied, fanIn], latest = prRun(), instrumentRuns = [{ id: 600, status: 'completed', conclusion: 'success', created_at: '2026-12-16T03:20:05Z' }] } = {}) => {
+    const calls = []
+    const curl = (method, path, options = {}) => {
+      calls.push({ method, path, token: options.token ?? null })
+      if (method === 'POST') return { ok: true, code: 201, text: '' }
+      if (path.includes('/jobs')) return { ok: true, code: 200, text: JSON.stringify({ total_count: jobs.length, jobs }) }
+      if (path.includes(`/workflows/${CI_INSTRUMENT_RERUN_WORKFLOW_FILE}/runs`)) return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: instrumentRuns }) }
+      if (/\/actions\/runs\/\d+$/.test(path)) return { ok: true, code: 200, text: JSON.stringify(latest) }
+      return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: listed }) }
+    }
+    return { curl, calls }
+  }
+  const plan = (g, { token = 'github_pat_rerun' } = {}) => planPullRequestCiRerun(workflow, 'o/r', head, { curl: g.curl, readToken: () => token, requested: new Set(), now: () => Date.parse(doneAt) + 5 * 60_000 })
+  const posts = (g) => g.calls.filter(call => call.method === 'POST')
+
+  // ① 沒有裁決(安裝失敗 / 逾時)、第 1 次 → 用重跑憑證送一次 rerun-failed-jobs、等;查詢只要這個 head 的 pull_request 那幾輪
+  for (const [label, jobs] of [['安裝失敗', [installDied, fanIn]], ['逾時(PR #199 run 49703544070 那一型)', [timedOut, fanIn]]]) {
+    const g = github({ jobs })
+    const result = plan(g)
+    assert.equal(result.rerun, true, `${label}:${result.note}`)
+    assert.deepEqual(posts(g), [{ method: 'POST', path: 'repos/o/r/actions/runs/90/rerun-failed-jobs', token: 'github_pat_rerun' }], `${label}:只送一次、帶的是重跑憑證`)
+    assert.ok(g.calls[0].path.includes(`head_sha=${head}&event=pull_request`), '只讀這個 PR head 的 pull_request 那幾輪')
+    assert.match(result.note, /PR head/)
+  }
+  // ② 有裁決的紅(閘真的紅了)、ci-instrument-rerun 判完沒按 → 照停,0 次 POST
+  const verdict = github({ jobs: [gateRed, fanIn] })
+  assert.deepEqual(plan(verdict), { rerun: false, note: null })
+  assert.equal(posts(verdict).length, 0)
+  // 有裁決的紅、ci-instrument-rerun 還在判(它也收 pull_request 那一輪)→ 等,不按
+  const deciding = github({ jobs: [gateRed, fanIn], instrumentRuns: [{ id: 601, status: 'in_progress', created_at: '2026-12-16T03:20:05Z' }] })
+  assert.equal(plan(deciding).wait, true)
+  assert.equal(posts(deciding).length, 0)
+  // ③ 沒有重跑憑證 → 不送,note 指名那個檔(不提它 = 協調者拿錯 token 的根因)
+  const noToken = github()
+  const stop = planPullRequestCiRerun(workflow, 'o/r', head, { curl: noToken.curl, readToken: () => null, requested: new Set() })
+  assert.equal(stop.rerun, false)
+  assert.match(stop.note, /github-actions-rerun-token/)
+  assert.equal(posts(noToken).length, 0)
+  // ④ 已重跑過(第 2 次)仍沒有裁決 → 不再按
+  const again = github({ listed: [prRun({ run_attempt: 2 })], latest: prRun({ run_attempt: 2 }) })
+  assert.equal(plan(again).rerun, false)
+  assert.match(plan(again).note, /已經重跑過/)
+  assert.equal(posts(again).length, 0)
+  // ⑤ 同一個 head 好幾輪:只看最新一輪 —— 最新一輪還在跑 → 等;最新一輪綠(紅的必過項來自被取消的舊一輪)→ 不重跑;別的 head / push 事件的不算
+  const olderCancelled = prRun({ id: 80, conclusion: 'cancelled', created_at: '2026-12-16T02:00:00Z' })
+  const running = github({ listed: [olderCancelled, prRun({ id: 91, status: 'in_progress', conclusion: null, created_at: '2026-12-16T03:30:00Z' })] })
+  const runningPlan = plan(running)
+  assert.equal(runningPlan.wait, true, runningPlan.note)
+  assert.equal(posts(running).length, 0)
+  const greenLatest = github({ listed: [olderCancelled, prRun({ id: 92, conclusion: 'success', created_at: '2026-12-16T03:30:00Z' })] })
+  const greenPlan = plan(greenLatest)
+  assert.equal(greenPlan.rerun, false)
+  assert.match(greenPlan.note, /不是紅的/)
+  assert.equal(posts(greenLatest).length, 0)
+  const foreign = github({ listed: [prRun({ id: 93, head_sha: 'c'.repeat(40), created_at: '2026-12-16T04:00:00Z' }), prRun({ id: 94, event: 'push', created_at: '2026-12-16T04:00:00Z' })] })
+  const foreignPlan = plan(foreign)
+  assert.equal(foreignPlan.rerun, false)
+  assert.match(foreignPlan.note, /讀不到任何一輪/)
+  assert.equal(posts(foreign).length, 0)
+
+  // ⑥ runner 真的消費它:pr-checks 紅時先問重跑(rerun / wait → 等一下回頭重讀),之後才停在「has failed checks」;不是平行實作
+  const src = readFileSync(resolve(ROOT, 'scripts/tools/release-orchestrator.mjs'), 'utf8')
+  const at = src.indexOf('const rerunPlan = planPullRequestCiRerun(workflow, observation.repository, observation.headSha)')
+  const stopAt = src.indexOf('has failed checks${rerunPlan.note')
+  assert.ok(at > 0 && stopAt > at, 'pr-checks 紅時要先呼叫 planPullRequestCiRerun,再停')
+  assert.match(src.slice(at, at + 500), /if \(rerunPlan\.rerun \|\| rerunPlan\.wait\) \{\s*\n\s*if \(noWait\) return report\s*\n\s*sleep\(15_000\)\s*\n\s*continue/, 'runner 讀到 rerun / wait 要等一下、回頭重讀')
+  assert.doesNotMatch(src, /invariant\(incomplete\.status !== 'failed', `PR #/, '對照:舊寫法(紅就直接停、不問重跑)不得回流')
 })
 
 test('BL-542 第 1 點:發布之後把 session 專案資料夾同步到發布的 commit(兩樹更新);沒同步 = readback 沒完成,同步不了 = 紅', () => {
