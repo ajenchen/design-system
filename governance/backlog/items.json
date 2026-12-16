@@ -660,6 +660,12 @@
           "goal": {
             "notTaken": "主題限定:只管 168 表格增刪改(含效能)那一項的驗證者與算力,不外推成長期目標"
           }
+        },
+        {
+          "date": "2026-12-16",
+          "quote": "那不然就表格下一版再做？然後跟tt說因為這次不發表格更新，所以可以等ds發版tt版更後再一起發版就好",
+          "ref": "52112fe1 DS 0.1.0-beta.168 協調者 session 對話(2026-12-16)",
+          "goal": false
         }
       ],
       "rootCause": "datatable-upgrade-all-at-once",
@@ -693,7 +699,9 @@
         "2026-12-16 包 apt 查證(協調者交辦;只讀 notes/b168/ci-cc2a6314b-annotations.md 第 278–498 行、ci.yml / ci-instrument-rerun.yml 與閘原始碼,沒下載日誌、沒重現):六格尾段都有「Chrome Headless Shell 147.0.7727.15 … downloaded to /home/runner/.cache/ms-playwright/chromium_headless_shell-1217」與「✓ 中文字型 fonts-wqy-zenhei 0.9.45-8 已裝」,之後閘才印 INSTRUMENT-FAIL,收尾還關了 1 / 4 個瀏覽器 —— 下載與啟動都成功。註解尾段大半是進度列,是因為 ci-tail-keep-annotations 從尾端取最多 4096 位元組、閘失敗前只印 2–3 行,不是停在下載。range-latest 同一輪 16 支閘 15 支綠,只有這支同一句紅,Chromium 本身可用",
         "不是 apt / --with-deps 同族:ci.yml verify-browser-escape-focus-control 那一步只有 `npx --no-install playwright install chromium`(不帶 --with-deps、不叫 apt)與 scripts/gates/static/ci-install-cjk-font.mjs(直接下載 .deb、比 sha256,不叫 apt-get),兩者都成功",
         "每一格都紅在第一趟:第 0 格紅在基準(訊息沒有突變 id);MUTANTS 只有第 46、56 個帶依賴環境,46 % 6 = 4、56 % 6 = 2,所以第 2 / 4 格先跑「乾淨基準」(不突變,訊息也沒有突變 id);第 1 / 3 / 5 格點名的 link-input-consumer-first-raw / inline-edit-custom-no-escape-layer / calendar-detail-time-no-open 是第 1 / 3 / 5 個突變 = 各格的第一個,都不是 DataTable 突變(每一趟照樣量全部列)",
-        "自動重跑沒有接手,也不該接手:這個 job 在 ci.yml,六格失敗步驟自己的輸出都有不是 ✓ 開頭的 INSTRUMENT-FAIL 行,單看這個 job 合格;但 ci-instrument-rerun.yml 判的是整輪 —— 每一個失敗 job 都要帶標記才重跑,同一輪還有 Verify static (a)(改到的 data-table.spec.md 句子沒著落)/ (b)(data-table.tsx:6674 沒有 @focus-suppress)、DataTable pixel baseline(rowgroup 高 48 → 192 等沒宣告的變化)、DataTable perception(AssertionError)、overlay + theme (b)(S3 量不到佔位捲軸)等產品裁決,照原文 decide 判 rerun=false(沒讀回 decide 實際輸出)。同一輪其餘紅燈也都落在表格 B,所以併進 BL-011"
+        "自動重跑沒有接手,也不該接手:這個 job 在 ci.yml,六格失敗步驟自己的輸出都有不是 ✓ 開頭的 INSTRUMENT-FAIL 行,單看這個 job 合格;但 ci-instrument-rerun.yml 判的是整輪 —— 每一個失敗 job 都要帶標記才重跑,同一輪還有 Verify static (a)(改到的 data-table.spec.md 句子沒著落)/ (b)(data-table.tsx:6674 沒有 @focus-suppress)、DataTable pixel baseline(rowgroup 高 48 → 192 等沒宣告的變化)、DataTable perception(AssertionError)、overlay + theme (b)(S3 量不到佔位捲軸)等產品裁決,照原文 decide 判 rerun=false(沒讀回 decide 實際輸出)。同一輪其餘紅燈也都落在表格 B,所以併進 BL-011",
+        "2026-12-16 包 tblout(source[13] 的前半句):整合分支 pkg/b168 以 git revert -m 1 退掉 9b558fa4c(合回 tbl 第二段 p1,內容 = 3eb89cc70)與 cc2a6314b(合回 tbl 第一段:表格 B 單一捲動盒,內容 = 0a3d41cbf),歷史保留、不改寫;生成檔衝突逐塊取現行一側後 governance:generate 重生。git diff 51e274003 HEAD 逐檔對表格 B 兩段改過的 38 個檔加 ds-changes.json(合入整合分支 a18cfe63c 之後):32 個與 mp0 相同;failure-class-registry.json 兩份與 gate-reachability-baseline.json 逐檔驗過「mp0 + comp 合回 + form 合回的改動 = HEAD」;生成檔 3 個(control-plane.lock、PROVENANCE、control-plane.json)由 governance:generate 重生;ds-changes.json 剩 apt 的 noVisibleChange 一條 + 表格 B 的 --table-row-height 一條。git diff a18cfe63c HEAD 只碰這 38 個檔。發給使用端、這一包改到的 12 個檔:11 個與 0.1.0-beta.167(2f991b841)逐檔相同,failure-class-registry.json 只差 comp / form 兩包加的條目。帳本 0.1.0-beta.168 changes 的 --table-row-height 一條(196f17996 由 tbl 部分草稿登記)合回工具的草稿拿不掉(dsChanges 只加 / 取代),交協調者合回時拿掉(BL-590 記工具缺口)",
+        "2026-12-16 包 tblout:整合分支 cc2a6314b 那一輪 CI 屬表格 B 的紅(escape-focus 對照組六格與 range-latest 的「版面 10000ms 內等不到靜止」、DataTable 像素基準 rowgroup 高度、perception、overlay (b) S3、control-groups 待歸因;協調者交接 tbl-handover.md)隨表格 B 一起離開 0.1.0-beta.168,歸因與修正留在 0.1.0-beta.169 的表格包;分支 pkg/b168-tbl 157cbe05e 起已含 B 最佳化中途成果、@tanstack/react-virtual 3.15.1(ac31c504e)、基準宣告版號 168(681a0d6f8,到 169 要再改)"
       ],
       "parts": [
         {
@@ -702,7 +710,7 @@
         }
       ],
       "order": 10,
-      "orderReason": "排 0.1.0-beta.168(表格與元件功能那一版)。延後理由(user 原話):「然後再下個版本才是表格相關，工作流程改善了才能有效率的做表格等其他元件功能」(出處:session ad1ba21e 2026-12-15 user 訊息,0.1.0-beta.167 協調者 session)。先前:你 2026-12-13 說「順便開始」,0.1.0-beta.163 開工(先前的時機:11-17「等你把所有該做的任務都做完再說吧？」)",
+      "orderReason": "排 0.1.0-beta.169(表格那一版)。延後理由(user 原話):「那不然就表格下一版再做？然後跟tt說因為這次不發表格更新，所以可以等ds發版tt版更後再一起發版就好」(出處:session 52112fe1 2026-12-16 user 訊息,0.1.0-beta.168 協調者 session)。0.1.0-beta.168 的表格 B 已退出(tblout 包 git revert),表格成果留在分支 pkg/b168-tbl。先前:原排 0.1.0-beta.168,依你 2026-12-15 原話「然後再下個版本才是表格相關，工作流程改善了才能有效率的做表格等其他元件功能」(出處:session ad1ba21e 2026-12-15 user 訊息,0.1.0-beta.167 協調者 session);你 2026-12-13 說「順便開始」,0.1.0-beta.163 開工(先前的時機:11-17「等你把所有該做的任務都做完再說吧？」)",
       "quoteCoverage": [
         {
           "source": 0,
@@ -982,11 +990,11 @@
           "source": 8,
           "sentence": "仔細查證",
           "state": "landed",
-          "reason": "2026-12-13 逐句重核紀錄(覆蓋表 × 派工單 × 研究檔 × 實際套件版本)",
+          "reason": "「仔細查證」:2026-12-13 逐句重核紀錄(覆蓋表 × 派工單 × 研究檔 × 實際套件版本)",
           "landed": [
             {
-              "at": "governance/backlog/items.json:678",
-              "anchor": "逐句重核"
+              "at": "governance/backlog/items.json:677",
+              "anchor": ", \"2026-12-13 user 問「你確保表格升級的部分的目標會包括我原話的所有目標嗎？」後逐句重核"
             }
           ]
         },
@@ -1050,7 +1058,22 @@
           "source": 12,
           "sentence": "另外我想調整在下一版的那個待辦，表格整個增刪改的部分包括效能應該請 fable 5.2 超高算力檢查驗證並確保效能已經優化到極限",
           "state": "open",
-          "reason": "「表格整個增刪改的部分包括效能應該請 fable 5.2 超高算力檢查驗證並確保效能已經優化到極限」:0.1.0-beta.168 表格增刪改與效能做完後,派 Fable 5.2 超高算力(model fable、effort xhigh)只就這個主題檢查驗證,效能讀數照元件效能那一套量法附改前改後"
+          "reason": "「表格整個增刪改的部分包括效能應該請 fable 5.2 超高算力檢查驗證並確保效能已經優化到極限」:0.1.0-beta.169 表格增刪改與效能做完後(表格 B 依 source[13] 移到 0.1.0-beta.169),派 Fable 5.2 超高算力(model fable、effort xhigh)只就這個主題檢查驗證,效能讀數照元件效能那一套量法附改前改後"
+        },
+        {
+          "source": 13,
+          "sentence": "那不然就表格下一版再做？",
+          "state": "pending-merge",
+          "planned": [
+            "governance/backlog/items.json(BL-011、BL-507、BL-509、BL-510 的 orderReason「排 0.1.0-beta.169」,tblout 草稿合回時套)"
+          ],
+          "reason": "「那不然就表格下一版再做？」:整合分支上的表格 B 由 tblout 包 git revert 退出 0.1.0-beta.168 —— DataTable / ScrollArea / 相關閘與基線逐檔回到合回點 mp0(51e274003),發給使用端的檔與 0.1.0-beta.167 相同;表格四項改排 0.1.0-beta.169 在草稿裡,合回後落到正本 orderReason。表格成果留在分支 pkg/b168-tbl"
+        },
+        {
+          "source": 13,
+          "sentence": "然後跟tt說因為這次不發表格更新，所以可以等ds發版tt版更後再一起發版就好",
+          "state": "open",
+          "reason": "「然後跟tt說因為這次不發表格更新，所以可以等ds發版tt版更後再一起發版就好」:協調者 2026-12-16 SendMessage session_01SyfCTGNkfnADJuAKH9LC1s 已逐字轉給 workspace / TT;落地處在 repo 外(跨 session 訊息),覆蓋表的落地處只收 repo 檔,所以記在這裡、狀態維持 open"
         }
       ],
       "decisions": [
@@ -1135,6 +1158,11 @@
               "source": 12,
               "verdict": "無關",
               "reason": "這一則管 168 表格增刪改與效能交 Fable 5.2 超高算力檢查驗證;不改勾選表的 Tab 順序這一題的判定"
+            },
+            {
+              "source": 13,
+              "verdict": "無關",
+              "reason": "這一則改的是表格那一版的排程(表格 B 退出 0.1.0-beta.168)與通知 TT;勾選表 Tab 順序是 main 已出貨的行為,表格 B 退出不動它"
             }
           ]
         },
@@ -1231,6 +1259,12 @@
               "source": 12,
               "verdict": "無關",
               "reason": "這一則管 168 表格增刪改與效能交 Fable 5.2 超高算力檢查驗證;不改表格結構候選的取捨這一題的判定"
+            },
+            {
+              "source": 13,
+              "verdict": "相關",
+              "quote": "那不然就表格下一版再做",
+              "how": "表格 B(本筆判走的 B)整包退出 0.1.0-beta.168(tblout 包 git revert);判定本身不變,B 的最佳化與 A / B 交 user 決定(BL-507)一起移到 0.1.0-beta.169,168 的表格維持 main 結構"
             }
           ]
         },
@@ -1324,6 +1358,11 @@
               "source": 12,
               "verdict": "無關",
               "reason": "這一則管 168 表格增刪改與效能交 Fable 5.2 超高算力檢查驗證;不改列勾選框按 Space 的時機這一題的判定"
+            },
+            {
+              "source": 13,
+              "verdict": "無關",
+              "reason": "這一則只改表格 B 的排程;列勾選框放開才切換已在 main(BL-483 / BL-503,0.1.0-beta.167 已出貨),表格 B 退出不動它"
             }
           ]
         }
@@ -18660,7 +18699,7 @@
     {
       "id": "BL-481",
       "oldIds": [],
-      "title": "元件效能對標世界級設計系統:對話框與 DataTable 以外全部元件已盤點、≥ 3 家一手來源已比,長清單截斷提示層已減重(300 列 DropdownMenu 76 → 52ms、Select 76 → 58ms);只剩 Select 再降 5ms(Radix Root 也不掛)、DataTable 同一套量法再做一次(表格捲動結構定案合回後:首次渲染 / 排序篩選 / 格內編輯 / 欄寬)、真瀏覽器每幀時間、兩處改前改後對照補做(見 BL-509);長清單虛擬化已拆到 BL-505",
+      "title": "元件效能對標世界級設計系統:對話框與 DataTable 以外全部元件已盤點、≥ 3 家一手來源已比,長清單截斷提示層已減重(300 列 DropdownMenu 76 → 52ms、Select 76 → 58ms;再降的唯一做法會讓 consumer 的 context 讀不到,0.1.0-beta.168 判定不做);對話框 0.1.0-beta.168 量完 Windows 捲軸 / wheel 監聽 / INP 主執行緒那一段,捲動鎖的捲軸寬變數平常值宣告在根元素(捲軸不佔寬時關閉少一次整頁樣式重算:Dialog 137.6 → 71.0ms、Sheet 149.9 → 82.1ms,20 個狀態畫面逐像素不變);只剩 DataTable 同一套量法再做一次(表格捲動結構定案合回後:首次渲染 / 排序篩選 / 格內編輯 / 欄寬)、兩處改前改後對照補做(見 BL-509)、看得見的瀏覽器每幀時間與 GPU 呈現那一段(沙箱與沒顯示的分頁都量不到);長清單虛擬化已拆到 BL-505",
       "kind": "user-directed",
       "source": [
         {
@@ -18683,6 +18722,14 @@
           "quote": "對話框開著的時候又再出現 toast,那 toast 不是應該算是疊在對話框上面嗎？\n那 toast 不是應該要可以正常被點擊嗎？？到底你問我這個問題是哪裡有毛病？？？\n我們ds有漂移還是我有誤會你的意思？？？？",
           "ref": "session 52112fe1-170c-4504-bbc9-1b6da4397703 2026-12-16 user 訊息逐字(DS 0.1.0-beta.168 協調者 session;指 D 項:modal 開著時畫在遮罩上面的 Toast 點不到)",
           "goal": false
+        },
+        {
+          "date": "2026-12-16",
+          "quote": "照你建議，而且我依然覺得這個原則我們ds一定有某一條有講過吧？真的超級不懂你一直問我這個蠢問題的root cause是什麼，而且這是 bug 吧？",
+          "ref": "session 52112fe1-170c-4504-bbc9-1b6da4397703 2026-12-16 user 訊息逐字(DS 0.1.0-beta.168 協調者 session;接在 source[3] 之後:使用端疊在遮罩上的元素可點是不是 DS 早有正本、為什麼一直問 user)",
+          "goal": {
+            "notTaken": "問 user 前先查 DS 既有正本是長期要求,但已由 AGENTS.md「遇不確定時的協議」與 meta-patterns M18 Q0 / M23 涵蓋,屬 G9(最 SSOT、避免漂移)同族,不另開目標;機制由協調者回覆與 eng 包處理"
+          }
         }
       ],
       "rootCause": "component-performance-benchmark-dialog-first",
@@ -18711,7 +18758,16 @@
         "2026-12-14 user 問「此外我們有元件效能的那項任務，最終會檢查表格嗎？還是你再重做表格的時候就會順手檢查？」:照 evidence[10] 已排「表格結構定案合回後同一套量法再做一次」,這次把它寫進標題的只剩清單(原標題漏列、而且還寫著已由 user 決定的虛擬化)",
         "2026-12-14 協調者盤點 163 改到元件的每一項有沒有改前改後對照:提示層減重的對照只做了 DropdownMenu / Select(evidence[15]),同一改動用在 Tag、Chip、DatePicker、行事曆事件塊、Sidebar 收合列、DataTable 字串格的截斷提示沒有逐一比滑過出提示;對話框開啟不在掛載當下讀版面,報告原訂「首幀截圖兩面對照證明不閃」(governance/planning/2026-12-13-bl481-dialog-open-close-performance.md:248、:253),實際只寫推理「晚一幀都看不出來」(:307),沒有截圖。兩處都併入 BL-509 補做",
         "2026-12-15 0.1.0-beta.165 合回點 CI 讀回(PR #195 head 26897a96,run 49411655405 job 152089826405「Verify browser(agent demo + toolbar + detached anchor) (b)」→ npm run test:action-bar-toolbar-scan):唯一的紅 = scripts/gates/browser/action-bar-toolbar-invariant.mjs F2「只剩圖示時鍵盤焦點的 Tooltip 念原本的字」—— 第 0 顆「匯出」450px 握焦點 → 449px 只剩圖示、焦點仍在它身上,Tooltip 是空的(應念「匯出」)。合回前的 head ab1512e9(12-14 03:55Z)同一格已紅,不是合回造成;main 17543fe9 同一格綠。本機兩面對照(同一工作樹、只換 packages/design-system/src/components/Tooltip/tooltip.tsx,各重建 Storybook):本分支版 → F2 紅;換成 main 版 → F2 綠(Tooltip「匯出」)。= BL-481 提示層減重(TriggerBridge 把 Radix 的 props 與 handler 在 layout effect 裡 relay、下一次重繪才接到元素上)讓這個情境的提示不開。機制是 AI 推導、未逐步證實:收成只剩圖示時 Button 換成包 Tooltip,use-overflow-items.ts:605 在掛上當下重新聚焦,那一刻元素上還沒有 Radix 的 onFocus。使用者看得到(鍵盤使用者在收合的工具列上看不到按鈕名稱),也讓必過的 Verify 紅;修法(提早接上 handler 或改回)要照 BL-481 的量法重驗長清單打開效能。",
-        "2026-12-15 165 修鍵盤焦點空提示,commit 6de7b166(packages/design-system/src/components/Tooltip/tooltip.tsx),兩面證據:根因 = 0b7e37f6 讓所有觸發點都經 TriggerBridge 轉接,Radix 的 handler 在 TriggerBridge 的 layout effect 才交回、下一次重繪才接到元素上;收成只剩圖示時 hooks/use-overflow-items.ts 在新元素的 ref 掛上當下 el.focus(),那一次 focus Radix 收不到(不是只有指標會掛:Button 的提示沒壓住、Radix 觸發點有掛,只是 handler 晚一次重繪)。修法在根層:掛上時提示就活著的觸發點照 main 由 Radix 以 asChild 直接包(mountedLive),轉接只留給掛上時壓住的(長清單截斷提示)。兩面:npm run test:action-bar-toolbar-scan 83af2bcb exit 1(F2 紅)→ 6de7b166 exit 0(F2 Tooltip「匯出」);scripts/gates/browser/overlay-placement-invariant.mjs 擴 T 列 T-focus-on-mount(掛上那一個 commit 收到焦點,一般模式與 StrictMode),--root=83af2bcb 的樹只有這一列紅、修後全綠;T-trigger-style 加「掛上時壓住後放開」那一型,--selftest 加突變 tooltip-live-at-mount-relayed,16 個突變各自剛好紅、契約 29 條全覆蓋、exit 0(63770f61 兩個突變照樣紅)。效能同量法重量 15 輪交錯(安靜那一群):300 列 DropdownMenu main 70.6 / 83af2bcb 50.6 / 修後 51.6 / 消融 45.5ms、Select 68.7 / 52.0 / 52.4 / 45.7ms,長清單改善還在。帳本 165 節 Tooltip 條目補上這一格。報告 governance/planning/2026-12-13-bl481-component-performance.md「合回點 CI 讀回:鍵盤焦點的提示是空的」;原始輸出在交接資料夾 component-perf/out/(interleave-165fix-15.txt、overlay-placement-T-focus-83af2bcb.txt、overlay-placement-selftest-165fix.txt、action-bar-toolbar-scan-165fix.txt)。"
+        "2026-12-15 165 修鍵盤焦點空提示,commit 6de7b166(packages/design-system/src/components/Tooltip/tooltip.tsx),兩面證據:根因 = 0b7e37f6 讓所有觸發點都經 TriggerBridge 轉接,Radix 的 handler 在 TriggerBridge 的 layout effect 才交回、下一次重繪才接到元素上;收成只剩圖示時 hooks/use-overflow-items.ts 在新元素的 ref 掛上當下 el.focus(),那一次 focus Radix 收不到(不是只有指標會掛:Button 的提示沒壓住、Radix 觸發點有掛,只是 handler 晚一次重繪)。修法在根層:掛上時提示就活著的觸發點照 main 由 Radix 以 asChild 直接包(mountedLive),轉接只留給掛上時壓住的(長清單截斷提示)。兩面:npm run test:action-bar-toolbar-scan 83af2bcb exit 1(F2 紅)→ 6de7b166 exit 0(F2 Tooltip「匯出」);scripts/gates/browser/overlay-placement-invariant.mjs 擴 T 列 T-focus-on-mount(掛上那一個 commit 收到焦點,一般模式與 StrictMode),--root=83af2bcb 的樹只有這一列紅、修後全綠;T-trigger-style 加「掛上時壓住後放開」那一型,--selftest 加突變 tooltip-live-at-mount-relayed,16 個突變各自剛好紅、契約 29 條全覆蓋、exit 0(63770f61 兩個突變照樣紅)。效能同量法重量 15 輪交錯(安靜那一群):300 列 DropdownMenu main 70.6 / 83af2bcb 50.6 / 修後 51.6 / 消融 45.5ms、Select 68.7 / 52.0 / 52.4 / 45.7ms,長清單改善還在。帳本 165 節 Tooltip 條目補上這一格。報告 governance/planning/2026-12-13-bl481-component-performance.md「合回點 CI 讀回:鍵盤焦點的提示是空的」;原始輸出在交接資料夾 component-perf/out/(interleave-165fix-15.txt、overlay-placement-T-focus-83af2bcb.txt、overlay-placement-selftest-165fix.txt、action-bar-toolbar-scan-165fix.txt)。",
+        "2026-12-16 第三輪(0.1.0-beta.168 comp 包,ds168-comp 51e27400 的原始碼重建量測頁,headless、CPU 1 倍、背景 2000 列、N=7 交錯;報告 governance/planning/2026-12-13-bl481-dialog-open-close-performance.md「第三輪」,規格 packages/design-system/src/components/Dialog/dialog.spec.md「效能」):H8 Windows 傳統捲軸 17px —— 關閉後那一幀多一次整頁 Layout DS 59.8 / 裸 Radix 57.0ms(藏捲軸時 0.7 / 0.3),開啟與 Esc 處理不變;微量測撤鎖 React Aria 59.1、Fluent 2 65.0、MUI 59.2、Radix(去變數)57.7ms → 捲軸回來本身整頁重排、四家同級,不改。H6 —— document 上 wheel / touchmove passive=false 已證;每次 wheel 主執行緒處理中位數 DS 0.18、裸 Radix 0.13、沒掛監聽的對照組 0.24ms → 不改;主執行緒每 100ms 忙 80ms 時捲動延遲 DS 59 / 對照組 81ms,對照組也慢 = headless 分不開,沒量到。H2 —— 上一輪 regprop 關閉 +29ms 的反向沒有重現;登記成不繼承讓關閉樣式總量 102 → 56ms、開啟 −4~6ms,但 react-remove-scroll-bar 匯出這個變數給使用端讀(constants.js removedBarSizeVariable),登記之後使用端在 body 以下讀它會讀不到、Windows 上開對話框時那些元素跳 17px → DS 不在全域登記;要拿到這 49ms 要照三家換成不在 body 寫會繼承變數的捲動鎖(React Aria / Fluent 2 動根元素,MUI 動容器、預設 body —— 原寫「三家只動根元素」,MUI 那家 2026-12-16 規格核對更正;不換的理由見同版第四輪那條)。原始輸出 tmp/wip-2026-11-25-backup/notes/b168/comp-perf/(b1.log、raw-b1.json、wheel-w0.json、micro2-out.txt)。",
+        "2026-12-16 Select 300 列「Radix Tooltip Root 也不掛」判定不做(e0b4c0320,報告 governance/planning/2026-12-13-bl481-component-performance.md「修或不修」):上限 = 整層提示拿掉的消融,0.1.0-beta.165 同量法 15 輪交錯 Select 52.4 對 45.7、DropdownMenu 51.6 對 45.5ms(差 6.7 / 6.1ms,在效能稽核技能 Non-goals 的 10ms 以下;tooltip.tsx 自那之後沒改);唯一做法要把 TooltipContent 轉到別處畫,consumer 在 Tooltip 與 TooltipContent 之間包的 context 會讀不到 = 對外行為改變,違反「同時不改壞任何既有好的東西」在 BL-481 source[2]。",
+        "2026-12-16 第四輪捲動鎖(0.1.0-beta.168 comp 包 406e0c940;報告 governance/planning/2026-12-13-bl481-dialog-open-close-performance.md「第四輪」,規格 packages/design-system/src/components/Dialog/dialog.spec.md「效能」):packages/design-system/src/styles/base.css 在根元素宣告 --removed-body-scroll-bar-size: 0px。react-remove-scroll-bar 鎖捲動時把這個會繼承的變數寫在 body,原本沒宣告 → 鎖上、解鎖各一次整頁樣式重算;平常值宣告成 0px 後,捲軸不佔寬時鎖上寫的也是 0px、會繼承的值不變。同一個本機站 /b0(51e27400)對 /a1 交錯 N=7,背景 2000 列:Dialog 關閉樣式重算觸及元素 52168 → 26150、樣式總量 137.6 → 71.0ms、主執行緒忙碌 226 → 169ms;Sheet 52168 → 26154、149.9 → 82.1、250 → 184ms;17px 捲軸時觸及元素 52170 → 52170(照設計不省)。微量測只套 / 撤一次鎖:改前 73.7 / 74.7ms、改後 3.9 / 4.1ms(17px 捲軸 77.6 / 164.9 對 76.9 / 164.3)。看得見的不變:Dialog / Sheet × 捲軸藏 / 17px × 5 個狀態(捲到中段、觸發鈕、開著、退場動畫暫停 100ms、關掉後)20 格,整頁截圖 pixelmatch threshold 0 差 0、2.2 萬元素版面矩形差 0、取樣 442–481 元素 computed style 差 0;量具對照組「背景右移 1px」報 30144 像素差、22016 / 22025 矩形差。不換掉 Radix 遮罩內建鎖的理由:@radix-ui/react-dialog 1.3.4 DialogOverlayImpl 把巢狀 Popover / 選單 / 提示登記進可捲區(context.branchNodes,私有 context 沒出口)、遮罩經 useDismissableLayerSurface 登記成點了就關的表面,自己鎖要重做這兩件;使用端讀這個變數補捲軸寬的元素(react-remove-scroll-bar 匯出 removedBarSizeVariable)在 Windows 開對話框時會跳 17px → 捲軸佔寬那一次不省。閘 scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs 加「一般 modal 鎖上時 body 與根元素的值相同」,--selftest 判定表 +3 題、真對照組蓋掉根元素的值必紅(要 Storybook 建置,交 CI;本機以 node 匯入 judge() 跑 6 格判定:正確綠、根元素沒宣告紅、17px / 沒鎖 / 沒量 = 儀器失效)。",
+        "2026-12-16 INP 主執行緒那一段(0.1.0-beta.168 comp 包;報告 governance/planning/2026-12-13-bl481-dialog-open-close-performance.md「第四輪」):看得見的瀏覽器仍起不來(沙箱開不了有視窗的 Chromium、內建瀏覽器分頁沒顯示),改讀 CDP Tracing 的 EventTiming(interactionId、processingStart/End、commitFinishTime):輸入時間戳 → 下一次 commit 完成,不經 GPU 呈現,headless 下仍是真值。對照組在 pointerdown / keydown 忙等 50ms:開 111.1 → 164.4、關 73.2 → 124.2ms。背景 2000 列 CPU 1 倍 N=7:Dialog 開 111.1(改前 107.2,裸 Radix 99.4)、Esc 關 73.2(改前 81.2,裸 Radix 74.7);Sheet 開 96.4、關 73.7ms;CPU 4 倍 N=5:Dialog 開 379.6(裸 Radix 424.8)、關 323.4(裸 Radix 266.1,多的落在 Esc 處理 259.0 對 8.7ms = 按下 Esc 就還焦點那一次強制重算,照 dialog.spec.md「效能」不改)。每幀時間與 GPU 呈現那一段仍沒量到(儀器失效,不是產品裁決)。原始輸出 tmp/wip-2026-11-25-backup/notes/b168/comp-perf/round4/(i1.log、i4.log、inp-i1.json、inp-i4.json、inp.mjs)。",
+        "2026-12-16 Esc 還焦點那段的歸因(0.1.0-beta.168 comp 包 62e020186;報告 governance/planning/2026-12-13-bl481-dialog-open-close-performance.md「Esc 還焦點那段的歸因」,規格 packages/design-system/src/components/Dialog/dialog.spec.md「效能」):同一次 Esc 互動切成事件處理 / 處理完 → commit 兩段,CPU 4 倍、背景 2000 列、N=5 交錯(期間機器負載 5 → 21):DS 輸入 → commit 439.1、處理 347.4(強制樣式重算 318.2ms、26107 個元素),裸 Radix 404.9、處理 20.1、下一幀例行樣式重算 307.7ms、26027 個元素;對照組 keydown 忙等 50ms 多量到 56.6 / 56.8ms。兩邊同一份整頁重算,DS 提早強制;多出的 = 強制稍慢 + DS 腳本 + 繪製各約 10ms。觸發者:body 的 pointer-events 單獨切一次 26021 個元素(對照 outline-color 2、color 26019)。使用者面:Esc 與 Tab 背靠背,CPU 4 / 1 倍各 N=3,DS 6/6 落點正確、裸 Radix 6/6 停在對話框裡。還焦點時機有明文,不改;改成下一幀 / 第一幀之後的變體沒量到(建置量測副本被寫入前 hook check_substantive_edit_approval_preflight 擋下,照派工單停下)。原始輸出 tmp/wip-2026-11-25-backup/notes/b168/comp-perf/round4/esc-focus/。",
+        "2026-12-16 body pointer-events 整頁重算的原型(0.1.0-beta.168 comp 包 c516e4c70;報告 governance/planning/2026-12-13-bl481-dialog-open-close-performance.md「關閉 / 開啟那一刻 body pointer-events 的整頁重算」):停下不改(這個結論後來改判,見下一條)。Radix 1.3.4 DialogContentModal 先展開 props 再寫 disableOutsidePointerEvents: context.open(react-dialog dist/index.mjs:189-193),DS 關不掉;唯一省法 = 頁面內容一直可點、遮罩擋外部點擊。原型只寫在量測頁樣式,逐狀態 elementFromPoint + :hover 探針(Dialog / Sheet × 藏捲軸 / 17px × 開啟前、開著、對話框內開選單、Esc 關選單、退場動畫暫停 100ms、卸載後):外部按鈕(打到遮罩、無 hover)、對話框內輸入框、Portal 出去的選單項、選單開著時對話框本體、Esc 逐層、焦點回觸發點與 :focus-visible 都相同;不同 = Toast(z-[60],現行點不到 → 原型點得到;加一條樣式可保住)與使用端疊在遮罩上的自有元素(量測頁 z-[100] 按鈕:現行點不到、無 hover → 點得到、有 hover,DS 列舉不到、保不住)。對照組拿掉遮罩 pointer-events,外部按鈕那格從遮罩變自己、hover 變 true。省下的量(CPU 1 倍、背景 2000 列、N=5):藏捲軸開 26138 / 124.7ms → 117 / 20.0、關 26154 / 119.8 → 129 / 13.0(裸 Radix 26124 / 112.9、26098 / 115.1);17px 關 52174 / 221.1 → 26157 / 121.9。並存(persistentElements)走非 modal(dist :224 disableOutsidePointerEvents: false),不經這條。原始輸出 tmp/wip-2026-11-25-backup/notes/b168/comp-perf/round4/esc-focus/(pe-proto.mjs、pe-probe-p1/p2.json、pe-perf-f1.json)。",
+        "2026-12-16 body pointer-events 整頁重算改判修錯、已做(0.1.0-beta.168 comp 包 37180ed14、682f891a4;依據 user 2026-12-16 問「我們ds有漂移還是我有誤會你的意思？？？？」(source[3]),查證 Toast 畫在對話框上面卻點不到是漂移(依 toast.spec.md「層級」);使用端疊在遮罩上的元素同樣可點,依據 DS 既有正本:dialog.spec.md「並存」遮罩那一條「洞裡沒有遮罩像素也沒有命中區,常駐區域照常可見可點」(遮罩只擋它畫到的地方)與 toast.spec.md「落點」〔UD-H31〕user 2026-10-13 那句「而且又不是關不掉toast」;一度誤標 AI 推導,協調者 2026-12-16 查到正本更正(MUI 同樣可點,React Aria 只豁免標了 top layer 的元素、其餘 inert);規則 packages/design-system/src/tokens/elevation/elevation.spec.md「疊放順序」「畫在遮罩上面的就能操作,遮罩底下的不能」,報告 governance/planning/2026-12-13-bl481-dialog-open-close-performance.md 同節「修正」):lib/overlay-modal-mask.ts 遮罩帶 data-modal-mask,styles/base.css body:has(> [data-modal-mask]) { pointer-events: auto !important } 蓋過 Radix 寫在 body 的行內 none;modal 內容的 onPointerDownOutside 包一層,按下那一點 elementsFromPoint 裡遮罩在目標底下 = 畫在遮罩上面,不算點外面(Radix deferPointerDownOutside 下點 Toast 本來會關對話框)。逐狀態對照(改前 = 5e756ae4f 的 DS 原始碼,改後 = 工作樹;Dialog / Sheet / FileViewer × 捲軸藏 / 17px + 並存,elementFromPoint + :hover + 真指標):Dialog 38 格變 10、Sheet 38 格變 9、FileViewer 29 格變 9,變的全是 Toast / 使用端 z-[100] 按鈕打到自己、hover 有、body none → auto、滑過暫停倒數、點 Toast 的「復原」執行且對話框還開著;外部按鈕、對話框內輸入框與 Portal 選單、Esc 先關選單再關對話框、焦點回觸發點與 :focus-visible、退場與卸載不變;並存 38 格逐格相同。對照組(遮罩不吃指標)外部按鈕那格遮罩 → 自己、hover 否 → 是。重算(CPU 1 倍、背景 2000 列、N=5,觸及元素 / 樣式總量):藏捲軸 Dialog 開 26134 / 74.5ms → 129 / 16.5、關 26150 / 65.8 → 133 / 11.2;Sheet 開 26146 / 96.1 → 125 / 14.6、關 26154 / 89.8 → 129 / 10.0;FileViewer 開 26203 / 95.0 → 188 / 17.1、關 26153 / 93.0 → 130 / 12.2;17px 關閉 52174 → 26153(Dialog 171.7 → 68.3ms),開啟不變(捲動鎖那一份)。閘 scripts/gates/browser/layer-order-invariant.mjs C3(--selftest C3 拿掉遮罩標記、C3b 遮罩不吃指標必紅;本機沒建 Storybook,交 CI 量)。原始輸出 tmp/wip-2026-11-25-backup/notes/b168/comp-perf/round4/esc-focus/d2/(pe-d2.mjs、main.tsx、d2-probe-p1.json、d2-perf-f1.json)。",
+        "2026-12-16 閘的盲點(0.1.0-beta.168 comp 包,複驗指出、不另開項):scripts/gates/browser/layer-order-invariant.mjs C3 只用 Dialog(components-dialog-*--with-form)量;Sheet、FileViewer 的遮罩拿掉 data-modal-mask 或內容沒接 withModalMaskOutsidePress 時 CI 抓不到。Sheet / FileViewer 的改前改後只由本包量測頁的逐狀態探針量過(tmp/wip-2026-11-25-backup/notes/b168/comp-perf/round4/esc-focus/d2/d2-probe-p1.json),不在 CI。",
+        "2026-12-16 0.1.0-beta.168 comp 包規格核對第 1、2 輪的非必修(tmp/merge168/reports/comp-review-r1.md 第 70 行、comp-review-r2.md 第 42 行起;價值閘都不屬 ①②③,併進本項、不另開):dialog.spec.md:321 狀態數與「20 格」對不上、「整頁截圖」實為視窗截圖;toast.spec.md:145 與 tooltip.spec.md:80 互相重述同一套分工;使用端不帶 fallback 讀 --removed-body-scroll-bar-size 而初值不是 0 時,沒鎖的值由無效變 0px;layer-order C3 只量 Dialog(Sheet、FileViewer 拿掉 modalMaskProps CI 抓不到,另一則 evidence 已記);Toast 仍被 aria-hidden(滑鼠點得到),規格沒寫範圍;base.css noVisibleChange 的 reason 仍寫「整頁截圖」、第三輪 evidence 寫「三家只動根元素」(MUI 不是)"
       ],
       "order": 78,
       "orderReason": "排 0.1.0-beta.168(表格與元件功能那一版)。延後理由(user 原話):「然後再下個版本才是表格相關，工作流程改善了才能有效率的做表格等其他元件功能」(出處:session ad1ba21e 2026-12-15 user 訊息,0.1.0-beta.167 協調者 session)。原排程:你 2026-12-13 同一句交代(表格升級之後提到),0.1.0-beta.163 起一起做;現行排程:兩處改前改後對照併入 BL-509(原排 0.1.0-beta.167,表格版),DataTable 量法在表格結構(BL-011 第 2 步,原排 167)合回後做,Select 再降 5ms 與真瀏覽器每幀時間未排版本",
@@ -18720,7 +18776,7 @@
           "source": 0,
           "sentence": "…另外元件的效能感覺也可以檢查一下對標世界級的設計系統，尤其是對話框的效能等等",
           "state": "open",
-          "reason": "0.1.0-beta.163 進行中:headless 稽核與 ≥ 3 家對標完成(governance/planning/2026-12-13-bl481-dialog-open-close-performance.md);已修兩件 —— 浮層動畫交給合成器(packages/design-system/src/tokens/motion/motion.spec.md「進出場只動不透明度與位移,不動 filter」;7 種浮層與 AgentPanel 九個範例 compositeFailed 4096 → 0,逐幀像素最大差 2/255)、開啟不在掛載當下讀版面(packages/design-system/src/components/Dialog/dialog.spec.md「效能」);還沒做:對話框以外的元件(範圍是全部元件,對話框優先)、看得見的瀏覽器每幀時間 / INP(這一輪儀器失效)、Windows 捲軸幾何、對話框內捲動的 wheel 監聽、Radix 內建整頁失效的反向現象"
+          "reason": "「…另外元件的效能感覺也可以檢查一下對標世界級的設計系統，尤其是對話框的效能等等」:對話框(governance/planning/2026-12-13-bl481-dialog-open-close-performance.md,0.1.0-beta.168「第三輪」Windows 捲軸、wheel 監聽、捲動鎖變數量完,「第四輪」捲動鎖的捲軸寬變數平常值宣告在根元素、INP 主執行緒那一段量完,body pointer-events 那份整頁重算照 source[3] 當修錯拿掉,結果寫進 packages/design-system/src/components/Dialog/dialog.spec.md「效能」)與 DataTable 以外的元件(governance/planning/2026-12-13-bl481-component-performance.md)已做;還沒做:DataTable 同一套量法(表格捲動結構合回後)、看得見的瀏覽器每幀時間與 GPU 呈現那一段(兩條路都儀器失效)"
         },
         {
           "source": 1,
@@ -18737,14 +18793,20 @@
         {
           "source": 1,
           "sentence": "如果我們定義的SSOT UI/UX合情合理就確保不要改壞",
-          "state": "open",
-          "reason": "同一個原則:只改效能做法、不改看得到的樣子(DS 規格合理的不改)。已做的浮層進出場只拿掉 keyframe 裡值為 0 的 blur 那一行(motion.spec.md「進出場只動不透明度與位移」);非對話框元件的對標 0.1.0-beta.163 進行中"
+          "state": "landed",
+          "reason": "「如果我們定義的SSOT UI/UX合情合理就確保不要改壞」:寫進效能稽核技能「改善的界線」—— 「合情合理」要先拿一手來源判,合理的保留不改;0.1.0-beta.168 照它否決了兩個會改壞使用端的做法(Select 的 Radix Root 搬位、全域登記捲動鎖變數不繼承)",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/performance-audit/SKILL.md:25",
+              "anchor": "「合情合理」這個前提要先判,不能跳過"
+            }
+          ]
         },
         {
           "source": 2,
           "sentence": "…所以其中一個待辦會讓元件效能對標世界級的設計系統，對嗎？",
           "state": "open",
-          "reason": "同 source[0]:對話框已做;其他元件 0.1.0-beta.163 進行中(pkg/b163-perf);表格本身的效能在捲動結構合回後補做"
+          "reason": "「…所以其中一個待辦會讓元件效能對標世界級的設計系統，對嗎？」:對,就是本項;對話框與 DataTable 以外的元件已做(兩份 2026-12-13 報告,對話框 0.1.0-beta.168 補第三、四輪:捲動鎖少一次整頁重算、INP 主執行緒那一段);表格本身的效能在捲動結構合回後用同一套量法做"
         },
         {
           "source": 2,
@@ -18761,28 +18823,113 @@
         {
           "source": 3,
           "sentence": "對話框開著的時候又再出現 toast,那 toast 不是應該算是疊在對話框上面嗎？",
-          "state": "open",
-          "reason": "「對話框開著的時候又再出現 toast,那 toast 不是應該算是疊在對話框上面嗎？」:是:toast.spec.md L203 寫 Toast 在所有 modal 與浮層之上;comp 包照此當修錯處理"
+          "state": "landed",
+          "reason": "「對話框開著的時候又再出現 toast,那 toast 不是應該算是疊在對話框上面嗎？」:是。疊放順序表本來就寫 Toast 在第 1–7 列(含一般 modal)之上;這次把「畫在最上層、看得到也操作得到」寫成同一節的原則",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:202",
+              "anchor": "上表「Toast 在第 1–7 列之上」就是畫在最上層、看得到也操作得到"
+            }
+          ]
         },
         {
           "source": 3,
           "sentence": "那 toast 不是應該要可以正常被點擊嗎？？",
-          "state": "open",
-          "reason": "「那 toast 不是應該要可以正常被點擊嗎？？」:是:畫在最上層就該可點、可滑過暫停;現行被 Radix 把 body 設成點不到,comp 包修"
+          "state": "landed",
+          "reason": "「那 toast 不是應該要可以正常被點擊嗎？？」:是。modal 開著時 Toast 照常可點、滑過暫停倒數、點它不關對話框(lib/overlay-modal-mask.ts + styles/base.css,Dialog / Sheet / FileViewer 接上);閘 layer-order-invariant C3 不注入樣式量真指標",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Toast/toast.spec.md:207",
+              "anchor": "modal(Dialog、Sheet、FileViewer)開著時 Toast 照常可點(action、右上 ×)、指標滑過暫停倒數"
+            },
+            {
+              "at": "scripts/gates/browser/layer-order-invariant.mjs:28",
+              "anchor": "真的點 Toast 落在 Toast 上而且對話框還開著"
+            }
+          ]
         },
         {
           "source": 3,
           "sentence": "到底你問我這個問題是哪裡有毛病？？？",
-          "state": "open",
-          "reason": "「到底你問我這個問題是哪裡有毛病？？？」:協調者在對話認錯:把規格推得出答案的事當成待決題問 user,不該問"
+          "state": "landed",
+          "reason": "「到底你問我這個問題是哪裡有毛病？？？」:規格推得出答案的事被當成待決題問 user;規格與報告記明這一題是誤列、照修錯做,草稿不登記 askUser",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Dialog/dialog.spec.md:322",
+              "anchor": "這一步原本誤列成待 user 決定的題目"
+            }
+          ]
         },
         {
           "source": 3,
           "sentence": "我們ds有漂移還是我有誤會你的意思？？？？",
-          "state": "open",
-          "reason": "「我們ds有漂移還是我有誤會你的意思？？？？」:是 DS 漂移(程式與規格意思不一致,層級閘只量誰畫在上面、沒量能不能點),不是 user 誤會;comp 包修並在 layer-order-invariant 加「能不能點」一項"
+          "state": "landed",
+          "reason": "「我們ds有漂移還是我有誤會你的意思？？？？」:是 DS 漂移、不是 user 誤會 —— 程式把畫在最上層的 Toast 設成點不到,層級閘只量誰畫在上面、沒量能不能點;規格寫明改動前的不一致,閘加 C3 量能不能點",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:202",
+              "anchor": "層級閘當時只量誰畫在上面、沒量能不能點"
+            }
+          ]
+        },
+        {
+          "source": 4,
+          "sentence": "照你建議，而且我依然覺得這個原則我們ds一定有某一條有講過吧？",
+          "state": "split",
+          "parts": [
+            {
+              "text": "照你建議",
+              "state": "landed",
+              "reason": "「照你建議」:照協調者建議做:使用端疊在遮罩上的元素改引 DS 既有正本、拿掉 AI 推導標記",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:202",
+                  "anchor": "畫在遮罩上面的就能操作,遮罩底下的不能"
+                }
+              ]
+            },
+            {
+              "text": "而且我依然覺得這個原則我們ds一定有某一條有講過吧",
+              "state": "landed",
+              "reason": "「而且我依然覺得這個原則我們ds一定有某一條有講過吧」:有:dialog.spec.md「並存」遮罩那一條「洞裡沒有遮罩像素也沒有命中區,常駐區域照常可見可點」與 toast.spec.md「落點」〔UD-H31〕user 2026-10-13 那句「而且又不是關不掉toast」;規則段改引這兩句正本",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:202",
+                  "anchor": "不是新外推,DS 既有正本早有"
+                },
+                {
+                  "at": "packages/design-system/src/components/Dialog/dialog.spec.md:365",
+                  "anchor": "依據是本檔「並存」遮罩那一條"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "source": 4,
+          "sentence": "真的超級不懂你一直問我這個蠢問題的root cause是什麼，而且這是 bug 吧？",
+          "state": "split",
+          "parts": [
+            {
+              "text": "真的超級不懂你一直問我這個蠢問題的root cause是什麼",
+              "state": "open",
+              "reason": "「真的超級不懂你一直問我這個蠢問題的root cause是什麼」:協調者 2026-12-16 回覆;eng 包(ASK 前先查 DS 既有正本的機制)處理,本包沒有落地處"
+            },
+            {
+              "text": "而且這是 bug 吧",
+              "state": "landed",
+              "reason": "「而且這是 bug 吧」:是:畫在最上層的 Toast 點不到是程式與規格不一致,本包照修錯做(遮罩擋外部指標、body 保持可點,閘 layer-order-invariant C3)",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:202",
+                  "anchor": "改動前不一致(漂移)"
+                }
+              ]
+            }
+          ]
         }
-      ]
+      ],
+      "suggestion": "剩下三件:(1) DataTable 同一套量法(tbl 包,表格捲動結構合回後);(2) BL-509 的兩處改前改後對照;(3) 看得見的瀏覽器每幀時間與 GPU 呈現那一段 —— 在 user 看著的視窗跑(協調者 session 顯示中的內建瀏覽器分頁,或可見的 Chrome),同網域、CPU 1 / 4 倍、17px 捲軸、每變體 10 次、web-vitals INP attribution;量測程式在 tmp/wip-2026-11-25-backup/notes/b168/comp-perf/(round4/inp.mjs 是 headless 下 INP 主執行緒那一段的量法,可直接比對)。(4) 開 / 關 Dialog、Sheet、FileViewer 時 body pointer-events 造成的整頁樣式重算:0.1.0-beta.168 已做 —— 原本誤列成待 user 決定的題目,user 2026-12-16 問「我們ds有漂移還是我有誤會你的意思？？？？」(source[3]),查證是漂移(依 toast.spec.md「層級」),照修錯做:遮罩擋外部指標、body 保持可點,畫在遮罩上面的 Toast 可點可滑過、點它不關對話框(使用端疊在遮罩上的元素同樣可點,依據 DS 既有正本:dialog.spec.md「並存」遮罩那一條「洞裡沒有遮罩像素也沒有命中區,常駐區域照常可見可點」(遮罩只擋它畫到的地方)與 toast.spec.md「落點」〔UD-H31〕user 2026-10-13 那句「而且又不是關不掉toast」;一度誤標 AI 推導,協調者 2026-12-16 查到正本更正;MUI 同樣可點,React Aria 只豁免標了 top layer 的元素、其餘 inert,DS 屬 MUI 那派)(packages/design-system/src/tokens/elevation/elevation.spec.md「疊放順序」;藏捲軸時關閉 Dialog 26150 → 133 個元素)。同族另記、不是本項待做:使用端明寫 modal 的 DropdownMenu / ContextMenu 仍由 Radix 把 body 設成點不到;React Aria 的 top layer 另讓焦點可進通知、不 aria-hidden,DS 沒做(點 Toast 後焦點仍被對話框留住);遮罩傳到 portalContainer 舞台時照舊整頁點不到(沒有規格說舞台外該不該可操作)。另記、不是待做:CPU 4 倍時 Esc 比裸 Radix 多 34–57ms 的那份整頁重算,(4) 拿掉之後已不存在(沒重量);還焦點時機有明文(ds-canonical/references/keyboard-model-canonical.md「關了之後焦點去哪」「什麼時候還:關閉的那一刻,不等收起動畫」),不動。"
     },
     {
       "id": "BL-482",
@@ -19465,7 +19612,7 @@
       "goalLink": {
         "none": "產品元件的結構取捨(由 user 交代的 BL-011 第 2 步拆出,等 user 決定);八塊(改一處全部跟著改 / 每道檢查要划算 / 快、如期 / 做出來的東西是對的 / 長久不變肥 / 自己會改進 / 不用你追問 / 機器接手後不能少做)量的是治理與檢查本身,「做出來的東西是對的」那塊的組成不量元件結構選哪一種"
       },
-      "title": "表格第 2 步選 A 還是 B:兩者靜止畫面一樣(水平捲軸一整條跨過釘選欄、直捲軸在整表最右,都比 main 好),差在結構與快速捲動 —— B 照 AG Grid 37 的單一捲動盒結構,但滑鼠停在釘選欄上快速滾輪時露白次數是 main 的 3.7–6.0 倍(閘上限 1.5 倍,最佳化已做盡;AG 37 本身約 33 倍);A 是 DS 自己組的結構(單一直向捲動盒 + 原生代理水平捲軸),露白 1.27 倍 —— 交 user 決定(目標 0.1.0-beta.167)",
+      "title": "表格第 2 步選 A 還是 B:兩者靜止畫面一樣(水平捲軸一整條跨過釘選欄、直捲軸在整表最右,都比 main 好),差在結構與快速捲動 —— B 照 AG Grid 37 的單一捲動盒結構,但滑鼠停在釘選欄上快速滾輪時露白次數是 main 的 3.7–6.0 倍(閘上限 1.5 倍,最佳化已做盡;AG 37 本身約 33 倍);A 是 DS 自己組的結構(單一直向捲動盒 + 原生代理水平捲軸),露白 1.27 倍 —— 交 user 決定(目標 0.1.0-beta.169)",
       "suggestion": "決策頁出題(product-ui-ux-decision,AGENTS.md#canonical-decision-authority):附 main / A / B 靜止畫面(tmp/wip-2026-11-25-backup/notes/b163/decision-shots/pinned-*.png,A 與 B 相同)與四組同機數字表。選 A → 合回 pkg/b163-tbl2 7dd88502;選 B → 合回 pkg/b163-tbl2-ag fdbc7776,且 data-table-scroll-performance.spec.md:336 的 checkerboard 上限要照 user 原話改,否則 CI 紅;本機收據要在不含 tmp/proto-src、tmp/ref-src 兩個巢狀 checkout 的乾淨副本重跑(實作者移它們被 hook 擋,沒有繞過)。兩段都在規格核對中。",
       "evidence": [
         "2026-12-14 BL-011 D2(走 B 並盡可能最佳化,最佳化後仍超過 → 帶 A / B / main / AG 37 四組同機數字交 user,協調者不放行)。接手者交件(協調者存 tmp/wip-2026-11-25-backup/notes/b163/tbl2-B-final.md):釘選欄滾輪同機交錯 n=3 中位數,fs4 第 8 輪負載 5.9–7.5 —— checkerboard B 90 / A 19 / main 15 / AG 37 本身 490;中央最長連續空白 B 107 / A 105 / main 49 / AG 1096 ms;EventLatency B 170 / A 94 / main 136 / AG 29 ms;合成層 B 101(sticky 84)/ A 12(0)/ main 7(0)/ AG 123(77)。高負載輪(21.6–35.0)checkerboard B / A / main / AG = 93 / 16 / 19 / 688;CI 參數 pinned 閘 B 70 對 main 19 = 3.68 倍。",
@@ -19477,10 +19624,11 @@
         "2026-12-14 B-12(user 截圖問勾選框蓋住外框):probe-ring.mjs 沿四邊逐點量 inline-edit,main 90891756 與起點 ff73b1e2 中間捲動盒焦點框右緣 4 列各被蓋 14px(button[checkbox][data-bool-stretch],所在圖層 div[cell] position:relative);B 停點框 .dtScrollStopRing 同位仍被蓋 3/9/3/9px。與 B-10 同根因,派 B 實作者一起修(框改獨立最上層);DS 全域見 BL-510",
         "2026-12-14 更正(B 實作者 09:50 抓到):協調者 probe-ring.mjs 沒有對照組 —— 框色 --ring 與勾選後勾選框底色 --primary 同色(淺 0065ea、深 1982ff),實心那幾列聚焦前後截圖無差,被誤判「被蓋」;上一條寫的「B fdbc7776 .dtScrollStopRing 同框位仍被蓋 3/9/3/9px」不實(那 3/9px 正是勾選框實心列,抗鋸齒列聚焦後有變 = 框畫在勾選框之上)。洋紅框加嚴版(probe-ring2.mjs:--ring 改 rgb(255,0,255)、內側兩格少一格即缺、排除圓角 8px)全掃:B 修前 fdbc7776 與 B 2e3c4f41 停點框淺深色 0 被蓋;main 90891756 inline-edit 停點框(中間捲動盒 outline)右緣 4 列各 16px 被 div[cell](relative)蓋 —— 真的;main spreadsheet-cursor-contract 根節點框右內側 233px、底邊 8px 被捲動盒蓋。B 的疊放:停點框 = bodyRef 內 absolute z3,勾選框所在列容器 isolation:isolate z auto 整個排在 z0 層,在框下;B-10 根節點框 B 修前頂邊被 columnheader 蓋 1232px、B 2e3c4f41 淺深色 0。B-12 撤回必修;統一框層照價值閘不修(洋紅全掃 0 被蓋);I32 擴洋紅沿四邊逐點當回歸防線。量具教訓:量顏色前先用與內容不同色的框做兩面對照(M32 對照組)",
         "2026-12-15 user 原話(協調者 session ad410fb7):「167的問題在167那邊研究查證並最佳化到極致再來問我」—— 本項排 0.1.0-beta.167,在 167 研究、查證、最佳化到極致之後才問 user。本項 kind 是 engineering,schema 不收 source 與 orderReason,排程與原話都只能寫在這一條 evidence",
-        "2026-12-15 BL-540:標題補上目標版本那一段 —— 檢視頁 / 決策頁逐題的目標版本現在由 user-review-page.mjs plannedVersion 讀標題;user 原話在 evidence[8]。本項 kind 是 engineering,backlog.schema.json 不收 orderReason,收斂成 orderReason 單一正本(全盤稽核 P1)前這是現行讀法唯一讀得到的位置"
+        "2026-12-15 BL-540:標題補上目標版本那一段 —— 檢視頁 / 決策頁逐題的目標版本現在由 user-review-page.mjs plannedVersion 讀標題;user 原話在 evidence[8]。本項 kind 是 engineering,backlog.schema.json 不收 orderReason,收斂成 orderReason 單一正本(全盤稽核 P1)前這是現行讀法唯一讀得到的位置",
+        "2026-12-16 包 tblout:user 說表格下一版再做(原話在 BL-011 source[13]);表格 B 退出 0.1.0-beta.168(git revert 9b558fa4c、cc2a6314b),168 的 Netlify 預覽不是 B。evidence[3] 你要在實機跑 B 再選 A / B,這一步移到 0.1.0-beta.169;B 的最佳化在分支 pkg/b168-tbl 續做,1.5 倍上限照舊不動"
       ],
-      "verifiedAt": "d944c7adb",
-      "orderReason": "排 0.1.0-beta.168(表格與元件功能那一版:表格第 2 步選 A 還是 B 的待決題)。延後理由(user 原話):「然後再下個版本才是表格相關，工作流程改善了才能有效率的做表格等其他元件功能」(出處:session ad1ba21e 2026-12-15 user 訊息,0.1.0-beta.167 協調者 session)"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.169(表格那一版:表格第 2 步選 A 還是 B 的待決題)。延後理由(user 原話):「那不然就表格下一版再做？然後跟tt說因為這次不發表格更新，所以可以等ds發版tt版更後再一起發版就好」(出處:session 52112fe1 2026-12-16 user 訊息,0.1.0-beta.168 協調者 session)。0.1.0-beta.168 的預覽不含表格 B(tblout 包 git revert)。先前:原排 0.1.0-beta.168,依你 2026-12-15 原話「然後再下個版本才是表格相關，工作流程改善了才能有效率的做表格等其他元件功能」(出處:session ad1ba21e 2026-12-15 user 訊息,0.1.0-beta.167 協調者 session)"
     },
     {
       "id": "BL-508",
@@ -19530,7 +19678,7 @@
         "component": "quality-classes"
       },
       "order": 91,
-      "orderReason": "排 0.1.0-beta.168(表格與元件功能那一版)。延後理由(user 原話):「然後再下個版本才是表格相關，工作流程改善了才能有效率的做表格等其他元件功能」(出處:session ad1ba21e 2026-12-15 user 訊息,0.1.0-beta.167 協調者 session)。原排程:原排 0.1.0-beta.167(表格版);AI 排程,依 user 2026-12-14 提議「這一整包相關的應該完整做完…接著才繼續表格未完的部分」(問句,協調者採用,不是 user 拍板)。原因:你 2026-12-14 問為何「是否有改壞」要你提醒:補做並把逐狀態對照變成固定步驟",
+      "orderReason": "排 0.1.0-beta.169(表格那一版)。延後理由(user 原話):「那不然就表格下一版再做？然後跟tt說因為這次不發表格更新，所以可以等ds發版tt版更後再一起發版就好」(出處:session 52112fe1 2026-12-16 user 訊息,0.1.0-beta.168 協調者 session)。本項在 0.1.0-beta.168 整項派給表格包((1) B 表格逐狀態對照、(2) 固定步驟 —— 逐狀態對照工具 scripts/tools/state-compare.mjs 與工作流程 v21 都在分支 pkg/b168-tbl、(3) 像素基準),表格包整包移到 0.1.0-beta.169。(2) 不是表格 B 結構本身,要不要單獨拆進 0.1.0-beta.168 交協調者(G5)。先前:原排 0.1.0-beta.168,依你 2026-12-15 原話「然後再下個版本才是表格相關，工作流程改善了才能有效率的做表格等其他元件功能」(出處:session ad1ba21e 2026-12-15 user 訊息,0.1.0-beta.167 協調者 session);原排 0.1.0-beta.167(表格版);AI 排程,依 user 2026-12-14 提議「這一整包相關的應該完整做完…接著才繼續表格未完的部分」(問句,協調者採用,不是 user 拍板)。原因:你 2026-12-14 問為何「是否有改壞」要你提醒:補做並把逐狀態對照變成固定步驟",
       "title": "宣稱「看得見的不變」的改動,只靠既有檢查綠燈當證明、沒有改前改後逐狀態對照:B 表格的兩個焦點差異(B-10、B-11)既有 1806 條表格檢查與三支欄位檢查全綠、靜態截圖看不出,是 user 問了才逐格比出來",
       "suggestion": "(1) 163 補做:B 表格全部 story 淺色 + 深色逐狀態對照(B 實作者,交件附摘要)、BL-505 預設關三元件逐狀態對照(實作者)、BL-481 兩處(提示層其他截斷提示使用者的滑過出提示、對話框首幀)。(2) 變成固定步驟:凡宣稱看得見不變的改動,交件必附逐狀態對照收據(起點與修後兩份建置;靜止 / 滑過 / 點擊或進編輯 / 鍵盤後焦點 / 淺深色;逐像素 + 讀屏樹 + 焦點落點),規格核對逐項查收據;住處照 rules/work-process.md「迭代」帶量測證據改,能擴既有閘(ci-steps 或 merge-point --check-draft)擋缺收據就擴,工具收進 repo(現在在協調者暫存 $TMPDIR/fieldcheck/)。(3) 像素基準宣告前逐張對照說明原因,改壞的不准宣告",
       "source": [
@@ -19549,7 +19697,8 @@
         "2026-12-14 量具抽樣也是同一病:B 實作者 B-10 量具取 7 個點,剛好沒取到右緣被裁勾選框那幾列,起點版判全綠;全邊逐點掃(probe-ring.mjs)才量到 main 起就被蓋 14px(BL-510)",
         "2026-12-14 同一病再一次(協調者自己):probe-ring.mjs 判「框有沒有畫出來」只看聚焦前後兩張的差,沒證明它分得出「框色 = 底下內容色」—— 勾選後勾選框與框同為 --primary,誤判 B 被蓋並已對 user 說出口(已更正)。逐狀態對照工具收進 repo 時,顏色類判定一律先換成內容不會用到的顏色(洋紅)並附故意弄壞的對照組",
         "2026-12-15 同一病實際造成回歸:BL-481 提示層減重宣稱看得見不變,沒有逐狀態對照「鍵盤焦點在收成只剩圖示的按鈕上」這一格,結果 Tooltip 不開(action-bar-toolbar 閘 F2 紅,A/B 換回 main 的 tooltip.tsx 即綠;細節在 BL-481 同日 evidence)。",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "2026-12-16 包 tblout:user 說表格下一版再做(原話在 BL-011 source[13]),0.1.0-beta.168 表格包整包移到 0.1.0-beta.169。本項已做的在分支 pkg/b168-tbl:e392d81dc 逐狀態對照工具初版(scripts/tools/state-compare.mjs)、9cb278183(--selftest「拿掉第一個停點」對照組改成拿掉真正的第一個停點)、cf818bb8e(工作流程 v21:改到看得見的元件原始碼要附逐狀態對照收據,缺了交件檢查紅;改 merge-point.mjs、shared-drafts.schema.json、work-process.md)。(2) 那兩個 commit 沒有改表格 B 的元件檔,可單獨拆進 168,交協調者判(G5)"
       ],
       "quoteCoverage": [
         {
@@ -19571,7 +19720,7 @@
           "reason": "163 盤點出 B 表格其他部分、BL-505 預設關、BL-481 兩處,建議 (1) 補做中,還沒落地"
         }
       ],
-      "verifiedAt": "d944c7adb"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-510",
@@ -19584,7 +19733,7 @@
         "component": "quality-classes"
       },
       "order": 92,
-      "orderReason": "排 0.1.0-beta.168(表格與元件功能那一版)。延後理由(user 原話):「然後再下個版本才是表格相關，工作流程改善了才能有效率的做表格等其他元件功能」(出處:session ad1ba21e 2026-12-15 user 訊息,0.1.0-beta.167 協調者 session)。原排程:原排 0.1.0-beta.167(表格版);AI 排程,依 user 2026-12-14 提議「這一整包相關的應該完整做完…接著才繼續表格未完的部分」(問句,協調者採用,不是 user 拍板)。原因:你 2026-12-14 截圖問勾選框蓋住表格外框:已出貨版就有、依焦點框正本要整圈看得見",
+      "orderReason": "排 0.1.0-beta.169(表格那一版)。延後理由(user 原話):「那不然就表格下一版再做？然後跟tt說因為這次不發表格更新，所以可以等ds發版tt版更後再一起發版就好」(出處:session 52112fe1 2026-12-16 user 訊息,0.1.0-beta.168 協調者 session)。DataTable 這一半的修法是表格 B 的單一捲動盒與停點框,隨表格 B 移到 0.1.0-beta.169;ScrollArea 與 AppShell 主內容區那一半在分支 pkg/b168-tbl 160abfbc6 已修、沒有改表格 B 的元件檔,要不要單獨拆進 0.1.0-beta.168 交協調者(G5)。先前:原排 0.1.0-beta.168,依你 2026-12-15 原話「然後再下個版本才是表格相關，工作流程改善了才能有效率的做表格等其他元件功能」(出處:session ad1ba21e 2026-12-15 user 訊息,0.1.0-beta.167 協調者 session);原排 0.1.0-beta.167(表格版);AI 排程,依 user 2026-12-14 提議「這一整包相關的應該完整做完…接著才繼續表格未完的部分」(問句,協調者採用,不是 user 拍板)。原因:你 2026-12-14 截圖問勾選框蓋住表格外框:已出貨版就有、依焦點框正本要整圈看得見",
       "title": "捲動區的內描邊焦點框被裡面設了定位的內容蓋掉:表格(已出貨 0.1.0-beta.162 起)右緣格子蓋住捲動區外框、每列 16px,試算表範例根節點框右側 233px 被捲動盒蓋;B(單盒結構 + B-10)已量到 0 被蓋;同寫法還有 ScrollArea 捲動區與 AppShell 主內容區待掃",
       "suggestion": "框不要畫成捲動區自己的 outline(base.css:144 focus-ring-inset 在捲動區上),改畫在疊在捲動區上方的獨立層:不跟內容捲、pointer-events:none、z-index 高過表頭 / 釘選 lane / 格子內容;DataTable 在 B 一起修(B-12,停點框與試算表根節點框同一套)。DS 全域:probe-ring.mjs 全掃 77 則 DataTable 範例 × main / 起點 / B,並擴到 scroll-area.tsx:81 與 app-shell.tsx:699 的範例;有被蓋的照同一做法修，做法若要抽成共用框層就收進 base.css / focus-canonical.md 同一處。量具沿四邊逐點、不抽樣，附兩面對照(修前紅、修後綠，淺深色);擴既有閘(data-table-invariants I32 / scroll-area-tab-stop)擋回歸",
       "source": [
@@ -19618,9 +19767,10 @@
         "2026-12-14 probe-ring.mjs(協調者 $TMPDIR/fieldcheck/,鍵盤模式聚焦停點拍一張、移開焦點拍一張，差 = 框實際像素，沿四邊逐點):inline-edit main 90891756 / ff73b1e2 右緣 4 段各 14px 被 button[checkbox][data-bool-stretch] 蓋(圖層 div[cell] relative、z auto);B fdbc7776 .dtScrollStopRing 同框位 3/9/3/9px。輸出 ring-inline-rev5-main.json / ring-inline-rev6.json / ring-inline-rev4.json",
         "依據:packages/design-system/ds-canonical/references/focus-canonical.md:218(位置被裁切 / 貼鄰居 → 往內 outline-offset -2px)、data-table.spec.md:637(試算表根節點 2px --ring 往內)",
         "同寫法:scroll-area.tsx:81 viewport、app-shell.tsx:699 主內容區都是 focus-visible:focus-ring-inset 畫在捲動區上(rev4 grep)",
-        "2026-12-14 更正(B 實作者 09:50 抓到):協調者 probe-ring.mjs 沒有對照組 —— 框色 --ring 與勾選後勾選框底色 --primary 同色(淺 0065ea、深 1982ff),實心那幾列聚焦前後截圖無差,被誤判「被蓋」;上一條寫的「B fdbc7776 .dtScrollStopRing 同框位仍被蓋 3/9/3/9px」不實(那 3/9px 正是勾選框實心列,抗鋸齒列聚焦後有變 = 框畫在勾選框之上)。洋紅框加嚴版(probe-ring2.mjs:--ring 改 rgb(255,0,255)、內側兩格少一格即缺、排除圓角 8px)全掃:B 修前 fdbc7776 與 B 2e3c4f41 停點框淺深色 0 被蓋;main 90891756 inline-edit 停點框(中間捲動盒 outline)右緣 4 列各 16px 被 div[cell](relative)蓋 —— 真的;main spreadsheet-cursor-contract 根節點框右內側 233px、底邊 8px 被捲動盒蓋。B 的疊放:停點框 = bodyRef 內 absolute z3,勾選框所在列容器 isolation:isolate z auto 整個排在 z0 層,在框下;B-10 根節點框 B 修前頂邊被 columnheader 蓋 1232px、B 2e3c4f41 淺深色 0。B-12 撤回必修;統一框層照價值閘不修(洋紅全掃 0 被蓋);I32 擴洋紅沿四邊逐點當回歸防線。量具教訓:量顏色前先用與內容不同色的框做兩面對照(M32 對照組)"
+        "2026-12-14 更正(B 實作者 09:50 抓到):協調者 probe-ring.mjs 沒有對照組 —— 框色 --ring 與勾選後勾選框底色 --primary 同色(淺 0065ea、深 1982ff),實心那幾列聚焦前後截圖無差,被誤判「被蓋」;上一條寫的「B fdbc7776 .dtScrollStopRing 同框位仍被蓋 3/9/3/9px」不實(那 3/9px 正是勾選框實心列,抗鋸齒列聚焦後有變 = 框畫在勾選框之上)。洋紅框加嚴版(probe-ring2.mjs:--ring 改 rgb(255,0,255)、內側兩格少一格即缺、排除圓角 8px)全掃:B 修前 fdbc7776 與 B 2e3c4f41 停點框淺深色 0 被蓋;main 90891756 inline-edit 停點框(中間捲動盒 outline)右緣 4 列各 16px 被 div[cell](relative)蓋 —— 真的;main spreadsheet-cursor-contract 根節點框右內側 233px、底邊 8px 被捲動盒蓋。B 的疊放:停點框 = bodyRef 內 absolute z3,勾選框所在列容器 isolation:isolate z auto 整個排在 z0 層,在框下;B-10 根節點框 B 修前頂邊被 columnheader 蓋 1232px、B 2e3c4f41 淺深色 0。B-12 撤回必修;統一框層照價值閘不修(洋紅全掃 0 被蓋);I32 擴洋紅沿四邊逐點當回歸防線。量具教訓:量顏色前先用與內容不同色的框做兩面對照(M32 對照組)",
+        "2026-12-16 包 tblout:user 說表格下一版再做(原話在 BL-011 source[13]),表格 B 退出 0.1.0-beta.168,main 的 DataTable 右緣格子蓋住捲動區外框(inline-edit 右緣 4 列各 16px,evidence 2026-12-14 更正那一條)在 168 照舊,隨表格 B 在 169 修。分支 pkg/b168-tbl 160abfbc6(ScrollArea Root 與 AppShell 主欄另疊 ::after 框圖層;scroll-area-tab-stop-invariant 加 (C) 洋紅逐點量,共用量具 scripts/lib/ring-edge-probe.mjs)commit 說明記全域掃描 1270 則淺深兩色:修前 main 20 列有缺口、修後 0 缺口;這一半沒有改表格 B 的元件檔,可單獨拆進 168,交協調者判(G5)"
       ],
-      "verifiedAt": "d944c7adb"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-511",
@@ -22763,7 +22913,7 @@
       "id": "BL-576",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "in-progress",
       "rootCause": "consumer-checks-enforced-only-by-github-ci",
       "goalLink": {
         "block": "quality",
@@ -22771,7 +22921,7 @@
       },
       "order": 94,
       "orderReason": "排 0.1.0-beta.168(user 2026-12-15 原話範圍:「除了「表格與元件功能、沒接 GitHub 的使用端相關」之外的項目，我覺得可以收在167就收」)",
-      "title": "沒接 GitHub 的消費者(只從 npm 裝、或只連得到內網 http registry 並用地端 GitLab):檢查都能在本機跑,但沒有任何關卡強制跑、範本沒附 GitLab 設定;封閉網路裝不到 Playwright 瀏覽器時 audit:a11y 在哪裡都不會跑(文件寫「CI 照常量」只在有 GitHub 時成立);只用元件的既有專案 README 沒指向 eslint plugin",
+      "title": "沒接 GitHub 的消費者(只從 npm 裝、或只連得到內網 http registry 並用地端 GitLab):檢查都能在本機跑,但沒有任何關卡強制跑、範本沒附 GitLab 設定;封閉網路裝不到 Playwright 瀏覽器時 audit:a11y 在哪裡都不會跑(文件寫「CI 照常量」只在有 GitHub 時成立);只用元件的既有專案 README 沒指向 eslint plugin;0.1.0-beta.168 已做完(verify:consumer 一處清單、GitLab 設定、推送前關卡、內部瀏覽器鏡像宣告、宣告受限的環境不硬擋),只剩規格核對逐列判定後改 done",
       "suggestion": "1. 範本文件補「沒有 GitHub 時」一段:列出 GitHub 上 Verify consumer 跑的同一串指令(template/ds-product-template/.github/workflows/audit.yml 的 governance:check、typecheck、lint:imports、build、audit:a11y),由 audit.yml 產生、不手抄(避免兩份漂移),寫明放進任何一家 CI 或本機都是同一個判定。2. 沒有 CI 時的強制關卡:評估 git pre-push 掛 governance:check --hooks-off(先量一次在一般產品 repo 要跑多久;太慢就只掛改到的檔,全套留給 CI),setup:all 裝好、可用 --no-verify 跳過但 governance:check 會列出來。3. 只用元件的既有專案(packages/design-system/README.md「Quick start」):補一行指向 @qijenchen/eslint-plugin-design-system(打字當下就紅)與開發模式的 DS 提醒;寫明它們拿不到 hooks 與 governance:check,要的話走 qijenchen-ds-init。4. 兩面:一個故意違規的產品檔,本機照文件那串指令跑必紅、修好轉綠;pre-push 掛上時推送被擋。 5. 地端 GitLab:範本附一份 GitLab CI 設定,由 audit.yml 同一份來源產生(同一串指令、同一個判定),鏡像與憑證照 governance/npm-registry.json 走;DS 發版時的安裝驗證 http-closed 那一格加跑這份設定的指令(現在只讀 .github/workflows/audit.yml)。6. 封閉網路的 a11y:現在 closedNetwork 時瀏覽器裝不到只印 GOV-PLAYWRIGHT-NOTICE、改由 GitHub 的 Verify consumer 量(template/ds-product-template/docs/05-troubleshooting.md:24);沒有 GitHub 時這一項就永遠沒人量 —— 讓 governance/npm-registry.json 可宣告公司內部的 Playwright 瀏覽器鏡像(setup:all 讀它、仍驗確切版本),沒宣告也沒 GitHub 時 governance:check 要列出「a11y 沒有任何地方在量」而不是靜默。7. 升級:GitLab 上沒有自動升級 PR(sync-design-system.yml 只在 GitHub),文件寫明在 GitLab 上手動 npm run sync-all(只要 npm registry,0.1.0-beta.164 起)。8. 兩面:http-closed 真斷網格照 GitLab 設定的指令跑全綠;拿掉瀏覽器鏡像宣告 → governance:check 指名 a11y 沒人量。 9. SSOT 與等價範圍(依 user 2026-12-15「限制的環境就盡力等價就好不用完全等價，讓我們好維持SSOT即可？」,AI 定案):(a) 第 1、5 點改成「檢查指令清單只住一處」—— 把 audit.yml 那串收成範本 package.json 的一個 npm 指令,GitHub 與 GitLab 的設定檔都只呼叫它(不另寫產生器);DS 安裝驗證讀同一個指令;(b) 自動開升級 PR 不在 GitLab 重做,只寫明手動 sync-all(第 7 點);(c) a11y 盡力:有內部瀏覽器鏡像就照跑,沒有就明列「沒量」(第 6 點);(d) 每一個沒做到等價的地方都要在 governance:check 輸出或文件裡明列,不得靜默。",
       "source": [
         {
@@ -22815,80 +22965,214 @@
         {
           "source": 0,
           "sentence": "此外也好奇如果是安裝npm package的且沒有接到 github 的消費者該如何檢查？",
-          "state": "open",
-          "reason": "「此外也好奇如果是安裝npm package的且沒有接到 github 的消費者該如何檢查？」:已在對話答:從範本開的產品照樣有寫的當下檢查與 npm run governance:check 等同一串指令可在本機跑,升級也不需要 GitHub;缺的是沒人強制跑、只用元件的專案 README 沒指向 eslint plugin —— 本項第 1–3 點"
+          "state": "landed",
+          "reason": "「此外也好奇如果是安裝npm package的且沒有接到 github 的消費者該如何檢查？」:從範本開的產品:docs/01「Without GitHub」寫明同一串檢查 npm run verify:consumer、GitLab 設定、推送前關卡與手動升級;只用元件的既有專案:README Quick start 寫明拿得到與拿不到什麼(0.1.0-beta.168,cb43598c0)",
+          "landed": [
+            {
+              "at": "template/ds-product-template/docs/01-first-time-setup.md:43",
+              "anchor": "For a product that is installed from npm and does not live on GitHub"
+            },
+            {
+              "at": "packages/design-system/README.md:46",
+              "anchor": "只用元件的既有專案拿到什麼、拿不到什麼"
+            }
+          ]
         },
         {
           "source": 1,
           "sentence": "如果是在只能靠終端機 registry http 安裝npm package且無法連其他外網且內網有地端 gitlab 的使用者呢？",
-          "state": "open",
-          "reason": "「如果是在只能靠終端機 registry http 安裝npm package且無法連其他外網且內網有地端 gitlab 的使用者呢？」:已在對話答:安裝、升級、寫的當下與 governance:check 等檢查都能跑(DS 每次發版都在真斷網、只連得到 http 鏡像的格子實跑過);缺:範本沒附 GitLab 設定、a11y 量不到且沒有別處補量、沒有強制關卡 —— 本項第 2、5、6、7 點"
+          "state": "landed",
+          "reason": "「如果是在只能靠終端機 registry http 安裝npm package且無法連其他外網且內網有地端 gitlab 的使用者呢？」:範本附 .gitlab-ci.yml(setup:all 照 governance/npm-registry.json 走鏡像,再跑 verify:consumer);DS 每次發版的共用安裝驗證 http-closed 那一格(真斷網、只連 http 鏡像)改照這份設定的指令跑,並比對它與 audit.yml 是同一串(0.1.0-beta.168,cb43598c0)",
+          "landed": [
+            {
+              "at": "template/ds-product-template/.gitlab-ci.yml:14",
+              "anchor": "verify-consumer:"
+            },
+            {
+              "at": "template/ds-product-template/docs/01-first-time-setup.md:44",
+              "anchor": "including a network that reaches only an `http://` npm mirror"
+            },
+            {
+              "at": "scripts/lib/registry-install-runner.mjs:607",
+              "anchor": "跑的檢查不是同一串(BL-576:清單只住 package.json 的 verify:consumer)"
+            }
+          ]
         },
         {
           "source": 1,
           "sentence": "你列的所有新待辦都會以確保產出品質如期完整完美為前提盡可能地加速且不浪費token且最有效率對嗎？",
-          "state": "open",
-          "reason": "「你列的所有新待辦都會以確保產出品質如期完整完美為前提盡可能地加速且不浪費token且最有效率對嗎？」:已答:對,AGENTS.md:128「品質是前提,其下才求快求省」每個 session 載入、每一包照 work-process.md 實作 + 規格核對 + CI;本項做的時候同樣適用"
+          "state": "landed",
+          "reason": "「你列的所有新待辦都會以確保產出品質如期完整完美為前提盡可能地加速且不浪費token且最有效率對嗎？」:已答:對;本項照 work-process.md 實作、本機只跑改到的檔對應的檢查,慢的與瀏覽器、真斷網格交 CI",
+          "landed": [
+            {
+              "at": "AGENTS.md:115",
+              "anchor": "品質是前提,其下才求快求省"
+            }
+          ]
         },
         {
           "source": 2,
           "sentence": "「缺口一：範本沒附 GitLab 的設定檔。",
-          "state": "open",
-          "reason": "「缺口一：範本沒附 GitLab 的設定檔。」:user 引用協調者上一則回覆的原句(不是新要求);對應本項第 5、7 點"
+          "state": "landed",
+          "reason": "「「缺口一：範本沒附 GitLab 的設定檔。」:user 引用協調者回覆的原句;範本這一版附上 .gitlab-ci.yml,job 映像的前提(bash / git / jq / python3)寫在檔頭與 docs/01(0.1.0-beta.168,cb43598c0、c99487fbe)",
+          "landed": [
+            {
+              "at": "template/ds-product-template/.gitlab-ci.yml:14",
+              "anchor": "verify-consumer:"
+            }
+          ]
         },
         {
           "source": 2,
           "sentence": "範本只附了 GitHub 的設定，所以在地端 GitLab 上不會自動跑檢查，要自己照同一串指令寫一份。",
-          "state": "open",
-          "reason": "「範本只附了 GitHub 的設定，所以在地端 GitLab 上不會自動跑檢查，要自己照同一串指令寫一份。」:user 引用協調者上一則回覆的原句(不是新要求);對應本項第 5、7 點"
+          "state": "landed",
+          "reason": "「範本只附了 GitHub 的設定，所以在地端 GitLab 上不會自動跑檢查，要自己照同一串指令寫一份。」:user 引用協調者回覆的原句;不用自己寫:範本的 .gitlab-ci.yml 只呼叫 npm run verify:consumer(0.1.0-beta.168,cb43598c0)",
+          "landed": [
+            {
+              "at": "template/ds-product-template/.gitlab-ci.yml:2",
+              "anchor": "the list lives in package.json \"verify:consumer\" (one place); this file, audit.yml, and the pre-push hook only call it."
+            }
+          ]
         },
         {
           "source": 2,
           "sentence": "自動開升級 PR 的功能也只有 GitHub 有。」",
-          "state": "open",
-          "reason": "「自動開升級 PR 的功能也只有 GitHub 有。」:user 引用協調者上一則回覆的原句(不是新要求);對應本項第 5、7 點"
+          "state": "landed",
+          "reason": "「自動開升級 PR 的功能也只有 GitHub 有。」」:user 引用協調者回覆的原句;不在 GitLab 重做(第 9 點 (b)),文件寫明在分支上跑 npm run sync-all 再自己開合併請求(0.1.0-beta.168,cb43598c0)",
+          "landed": [
+            {
+              "at": "template/ds-product-template/docs/01-first-time-setup.md:71",
+              "anchor": "There is no automatic upgrade merge request outside GitHub"
+            }
+          ]
         },
         {
           "source": 2,
           "sentence": "這個如果要做應該要一樣確保SSOT?",
-          "state": "open",
-          "reason": "「這個如果要做應該要一樣確保SSOT?」:已答:要 —— 檢查指令清單只住一處(一個 npm 指令),GitHub / GitLab 設定檔只呼叫它;本項第 9 點"
+          "state": "landed",
+          "reason": "「這個如果要做應該要一樣確保SSOT?」:清單只住範本 package.json 的 verify:consumer;audit.yml、.gitlab-ci.yml、推送前關卡、DS 安裝驗證都只呼叫它,安裝驗證另比對兩份設定展開後是同一串(0.1.0-beta.168,cb43598c0)",
+          "landed": [
+            {
+              "at": "template/ds-product-template/package.json:32",
+              "anchor": "\"verify:consumer\": \"npm run governance:check && npm run typecheck && npm run lint:imports && npm run build && npm run audit:a11y\""
+            },
+            {
+              "at": "template/ds-product-template/.github/workflows/audit.yml:43",
+              "anchor": "run: npm run verify:consumer"
+            }
+          ]
         },
         {
           "source": 2,
           "sentence": "然後我是覺得限制的環境就盡力等價就好不用完全等價，讓我們好維持SSOT即可？",
-          "state": "open",
-          "reason": "「然後我是覺得限制的環境就盡力等價就好不用完全等價，讓我們好維持SSOT即可？」:已答:同意 —— 限制環境盡力等價、差的部分明列不靜默;本項第 9 點"
+          "state": "landed",
+          "reason": "「然後我是覺得限制的環境就盡力等價就好不用完全等價，讓我們好維持SSOT即可？」:盡力等價:有公司內部瀏覽器鏡像就照量(playwrightBrowserMirror);沒有又宣告 closedNetwork → governance:check 列 GOV-A11Y-COVERAGE-001、audit:a11y 印一行「沒量到」並改量四條不需瀏覽器的規則;每個沒等價的地方都明列(第 9 點 (c)(d);0.1.0-beta.168,cb43598c0)",
+          "landed": [
+            {
+              "at": "scripts/audit-consumer-a11y.mjs:52",
+              "anchor": "**宣告受限的環境不硬擋**"
+            },
+            {
+              "at": "template/ds-product-template/README.md:241",
+              "anchor": "\"playwrightBrowserMirror\": \"<url>\""
+            },
+            {
+              "at": "scripts/lib/npm-registry-mirror.mjs:281",
+              "anchor": "a11y 的瀏覽器量測沒有任何地方在量"
+            }
+          ]
         },
         {
           "source": 3,
           "sentence": "「並寫明使用端該用自己專案的檢查指令。」",
-          "state": "open",
-          "reason": "「並寫明使用端該用自己專案的檢查指令。」:168 本項第一步就是在沒接 GitHub 的環境實跑範本那 5 項,確認跑得起來"
+          "state": "landed",
+          "reason": "「「並寫明使用端該用自己專案的檢查指令。」」:user 引用協調者回覆的原句;使用端的檢查指令 = 自己專案的 npm run verify:consumer,範本文件與治理說明兩處寫明(0.1.0-beta.168,cb43598c0)",
+          "landed": [
+            {
+              "at": "template/ds-product-template/docs/01-first-time-setup.md:46",
+              "anchor": "`npm run verify:consumer` runs the same checks as the `Verify consumer` CI job on GitHub"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/templates/consumer-governance.md:341",
+              "anchor": "Use `npm run verify:consumer` before a PR"
+            }
+          ]
         },
         {
           "source": 3,
           "sentence": "所以確定使用端跑得起來？",
-          "state": "open",
-          "reason": "「所以確定使用端跑得起來？」:168 本項把它改成會擋的檢查;量不到的項目以「沒量到」紅燈,不默默放行"
+          "state": "landed",
+          "reason": "「所以確定使用端跑得起來？」:去處依協調者 2026-12-16 轉來的 user 原話「應該不會硬擋天生有環境限制的消費者？」改寫:檢查那一串跑得起來 —— DS 每次發版的共用安裝驗證 http-closed 那一格(真斷網、只連 http 鏡像、宣告 closedNetwork)在 DS 自己的 CI 機器上照 .gitlab-ci.yml 的指令跑 setup:all → verify:consumer,要結束碼 0;再放一個型別錯的產品檔證明紅在 typecheck、拿掉轉綠。GitLab 的 job 映像要先帶 bash / git / jq / python3(官方 node 映像缺 jq,setup:all 會停在缺工具那一句),設定檔頭與 docs/01 寫明前提與做法;沒在 GitLab 的映像裡實跑(沒量到);環境跑得起的 governance:check / typecheck / lint:imports / build 有錯照擋;天生做不到的見下一列(0.1.0-beta.168,cb43598c0、96a5b3fae)",
+          "landed": [
+            {
+              "at": "scripts/lib/registry-install-runner.mjs:1007",
+              "anchor": "export function controlVerifyConsumerViolation"
+            },
+            {
+              "at": "template/ds-product-template/docs/01-first-time-setup.md:69",
+              "anchor": "does not fail the chain for the missing browser. Every other check still fails on errors."
+            },
+            {
+              "at": "template/ds-product-template/.gitlab-ci.yml:7",
+              "anchor": "Image tools: setup:all needs bash, git, jq and python3 in the image."
+            }
+          ]
         },
         {
           "source": 3,
           "sentence": "跑不起來也不擋只是警示嗎？",
-          "state": "open",
-          "reason": "「跑不起來也不擋只是警示嗎？」:現在是警示不擋 —— 168 本項改成會擋"
+          "state": "landed",
+          "reason": "「跑不起來也不擋只是警示嗎？」:去處依協調者 2026-12-16 轉來的 user 原話「應該不會硬擋天生有環境限制的消費者？」改寫(原寫「168 改成會擋」):(a) 環境跑得起的四項有錯照擋;(b) 天生做不到的(封閉網路下載不到瀏覽器時 audit:a11y 的瀏覽器量測)只有使用端在 governance/npm-registry.json 宣告 closedNetwork、沒宣告瀏覽器鏡像時才只警示 —— 印一行「沒量到:<哪一項>,原因 <宣告>」、整串不紅,改量四條靜態規則;(c) 沒宣告卻量不到 → 紅(INSTRUMENT-FAIL,不靠「裝不起來」推斷受限);(d) GitLab 與 GitHub 設定呼叫同一個 npm 指令(0.1.0-beta.168,cb43598c0)",
+          "landed": [
+            {
+              "at": "scripts/audit-consumer-a11y.mjs:179",
+              "anchor": "export function browserMeasurementPlan"
+            },
+            {
+              "at": "template/ds-product-template/docs/01-first-time-setup.md:69",
+              "anchor": "Without that\n  declaration a missing browser fails `audit:a11y` (`INSTRUMENT-FAIL`)"
+            }
+          ]
         },
         {
           "source": 4,
           "sentence": "沒有 github 的環境你會如何調整？",
-          "state": "open",
-          "reason": "「沒有 github 的環境你會如何調整？」:協調者在對話答:環境跑得了的檢查照常擋真錯;天生跑不了的只在使用端宣告 closedNetwork 時警告,沒宣告卻量不到仍紅;cons 包照此實作"
+          "state": "landed",
+          "reason": "「沒有 github 的環境你會如何調整？」:四件:同一串檢查 npm run verify:consumer;範本 .gitlab-ci.yml;setup:all 寫推送前關卡(推到 GitHub 以外的遠端前跑 verify:consumer,沒過就擋,--no-verify 跳過由 governance:check 以 GOV-PRE-PUSH-001 列出);升級手動 sync-all —— 都寫在 docs/01「Without GitHub」(0.1.0-beta.168,cb43598c0)",
+          "landed": [
+            {
+              "at": "template/ds-product-template/docs/01-first-time-setup.md:41",
+              "anchor": "### Without GitHub"
+            },
+            {
+              "at": "scripts/lib/verify-consumer-gate.mjs:34",
+              "anchor": "export const PRE_PUSH_HOOK_TEXT"
+            },
+            {
+              "at": "template/ds-product-template/.gitlab-ci.yml:14",
+              "anchor": "verify-consumer:"
+            }
+          ]
         },
         {
           "source": 4,
           "sentence": "應該不會硬擋天生有環境限制的消費者？",
-          "state": "open",
-          "reason": "「應該不會硬擋天生有環境限制的消費者？」:不會硬擋;判準同上一列,cons 包照此實作並更正第 10 列「量不到以沒量到紅燈」的寫法"
+          "state": "landed",
+          "reason": "「應該不會硬擋天生有環境限制的消費者？」:對:宣告受限時天生做不到的瀏覽器量測只印「沒量到」一行、不讓整串紅,環境做得到的照擋,沒宣告卻量不到才紅。兩面:宣告 + 沒瀏覽器 → 結束碼 0、印沒量到、不開瀏覽器;沒宣告 + 沒瀏覽器 → 紅、沒有沒量到那一行;宣告 + 型別錯 → 紅在 typecheck(本機判定表與單元題;真斷網格在 CI)(0.1.0-beta.168,cb43598c0、96a5b3fae)",
+          "landed": [
+            {
+              "at": "scripts/audit-consumer-a11y.mjs:52",
+              "anchor": "**宣告受限的環境不硬擋**"
+            },
+            {
+              "at": "scripts/tests/test-audit-consumer-a11y.mjs:918",
+              "anchor": "function runDeclaredRestrictedDecisionTable"
+            },
+            {
+              "at": "scripts/tests/lib/test-registry-install-verification.mjs:325",
+              "anchor": "BL-576 違規對照組(宣告受限 + typecheck 錯 → 紅)"
+            }
+          ]
         }
       ],
       "evidence": [
@@ -22899,7 +23183,14 @@
         "2026-12-15 查證：範本 package.json 沒有 git hook(沒有 husky / simple-git-hooks);.claude 的 hook 只在寫檔與回合結束時跑，不跑這 5 項;Verify consumer 只在 GitHub 上跑(.github/workflows/audit.yml:26-56)。audit:a11y 找不到瀏覽器時判 INSTRUMENT-FAIL 紅(scripts/audit-consumer-a11y.mjs:20);setup:all 宣告 closedNetwork 時瀏覽器裝不到只印 GOV-PLAYWRIGHT-NOTICE(template/ds-product-template/docs/05-troubleshooting.md「Playwright 瀏覽器」)。",
         "排 168:user 範圍原話「除了「表格與元件功能、沒接 GitHub 的使用端相關」之外的項目，我覺得可以收在167就收」。167 只修工作規則在沒 GitHub 時不壞(placement 包)。",
         "2026-12-16 0.1.0-beta.167 合回點:協調者 167 session 另開的同一件事(建議:沒接 GitHub 的使用端在本機合併前加一道會擋的檢查,跑範本那 5 項;量不到的項目以「沒量到」紅燈)併進本項:沒接 GitHub 的使用端，在本機合併前加一道會擋的檢查，跑範本那 5 項(governance:check / typecheck / lint:imports / build / audit:a11y)。量不到的項目(例如只連得到 npm、沒有瀏覽器時的 audit:a11y)以「沒量到」紅燈，不當成通過。",
-        "2026-12-16 0.1.0-beta.167 目標覆蓋核對(Fable 5.2,goal-coverage.json review;合回 a2fa765c)交協調者:本項現為 G-34(下游的 AI 照不照原則沒有讀數)的接手項,goalLink 由 quality-regress 改指 quality-downstream-ai;G-30 不再掛本項。"
+        "2026-12-16 0.1.0-beta.167 目標覆蓋核對(Fable 5.2,goal-coverage.json review;合回 a2fa765c)交協調者:本項現為 G-34(下游的 AI 照不照原則沒有讀數)的接手項,goalLink 由 quality-regress 改指 quality-downstream-ai;G-30 不再掛本項。",
+        "2026-12-16 0.1.0-beta.168 cons 包(cb43598c0):第 1、5、9(a) 點 —— 範本 package.json 加 \"verify:consumer\"(governance:check → typecheck → lint:imports → build → audit:a11y,前一項沒過就停),audit.yml、新的 .gitlab-ci.yml、推送前關卡、DS 安裝驗證都只呼叫它;安裝驗證 http-closed 那一格改照 .gitlab-ci.yml 的指令跑,並比對 GitLab 與 GitHub 兩份展開後是同一串;GitLab 的 Node 版本讀 scripts/.node-version(node-version-ssot N5)。第 2 點 —— setup:all 在 clone 的 git hooks 位置寫 pre-push:推到 GitHub 不跑(受保護 main 的 Verify consumer 擋),其他遠端跑 verify:consumer、沒過就擋;要推的不是 HEAD 或工作樹有改動也擋(量到的才是要推的那一個 commit);--no-verify 跳過由 governance:check 以 GOV-PRE-PUSH-001(WARNING)列出;已有別人的 pre-push 不覆寫、照樣列出。第 3 點 —— packages/design-system/README.md Quick start 寫明只用元件的專案拿到 / 拿不到什麼,eslint plugin 目前沒發布(另開 BL-593)。第 6、8、9(c)(d) 點 —— governance/npm-registry.json 可宣告 playwrightBrowserMirror(setup:all 照它下載、仍驗確切版本);封閉網路又沒宣告 → governance:check 列 GOV-A11Y-COVERAGE-001。第 7 點 —— docs/01「Without GitHub」寫明手動 sync-all。",
+        "2026-12-16 cons 包依協調者轉來的 user 原話(source[4])更正:audit:a11y 找不到瀏覽器時,只有宣告 closedNetwork、沒宣告瀏覽器鏡像才不量 —— 印一行「沒量到:audit:a11y 的瀏覽器量測…原因 <宣告>」、改量 html-has-lang / html-lang-valid / document-title / meta-viewport 四條(照同一份欠債清單判)、--record / --prune 拒寫;沒宣告受限照量、量不到 INSTRUMENT-FAIL 紅(不靠「裝不起來」推斷受限,M37)。判定只住 scripts/audit-consumer-a11y.mjs browserMeasurementPlan;安裝驗證封閉格在建置之後照實跑一次 a11y 那一步,要結束碼 0 而且印出那一行。兩面:test-audit-consumer-a11y --decision-table 判定表四格 + 靜態規則五格 + 端到端四例(宣告 → 0、不開瀏覽器;宣告但缺 lang → 紅;宣告了鏡像 → 照量、紅;沒宣告 → 照量、紅、沒有沒量到那一行)。",
+        "2026-12-16 cons 包(c99487fbe,規格核對必修):.gitlab-ci.yml 的 node:${NODE_VERSION} 官方映像沒有 jq,setup:all 缺 jq 直接停(scripts/lib/governance-dependency-bootstrap.mjs GOVERNANCE_DEPENDENCY_REQUIRED_EXECUTABLES);文件原寫只要設 NODE_VERSION 與 token = 不實。依「環境跑得了的照常擋」不加 before_script 裝 jq(封閉網路 apt 連不到;DS 安裝驗證讀 .gitlab-ci.yml 只認 image + script,重現不了 before_script),改在設定檔頭與 docs/01「Without GitHub」寫明映像前提(bash / git / jq / python3)、官方映像缺 jq 會停在哪一句、怎麼做帶工具的映像(tag 仍以 node:${NODE_VERSION} 結尾),封閉網路要用內部映像。沒在 GitLab 的映像裡實跑:沒量到。",
+        "2026-12-16 cons 包(df2c6bc21、944eafbea):同族更正 —— setup:all 封閉網路的 GOV-PLAYWRIGHT-NOTICE 原寫「這台機器跑不了 audit:a11y」、scripts/governance-check.mjs 註解原寫「verify:consumer 會在 audit:a11y 以沒量到紅」,都跟 source[4] 定的行為不符,改成「沒量到」、不讓整串紅(提醒斷言加「沒量到:」,突變紅)。",
+        "2026-12-16 cons 包(96a5b3fae):第 4 點與協調者要的「宣告受限 + typecheck 錯 → 紅」:安裝驗證 http-closed 格(宣告 closedNetwork)在 CI 步驟全綠之後放一個只有型別錯的產品檔(apps/<名稱>/src/verify-consumer-control.ts),跑 npm run verify:consumer 必須非 0、指名該檔而且紅在 typecheck(TS2322),跑完拿掉、工作樹回到乾淨;controlVerifyConsumerViolation 的判定有本機單元題(真的 git;紅在 governance:check / 結束碼 0 / 沒指名各紅),突變拿掉「紅在 typecheck」→ 該題紅。真的斷網格本機沒量到,交 CI 的共用安裝驗證。",
+        "2026-12-16 cons 包沒量到:第 2 點「先量一次在一般產品 repo 要跑多久」—— 本機建不出產品 repo(沙箱連不到 registry);推送前關卡跑完整 verify:consumer(推到 GitHub 不跑),時間由 CI 共用安裝驗證 http-closed 格逐步印的秒數讀回,太慢再改只跑改到的檔。",
+        "2026-12-16 cons 包照本項 evidence「排入本項時先跑」對 TT 的建議(npm 入口附發版時的 package-lock.json)跑 /consumer-feedback-triage:事實屬實(packages/design-system/cli-init.mjs 的 --setup 跑 npm install --package-lock-only、範本 repo 的鎖由發版產生 scripts/product-template-scaffold-lock.mjs),判功能缺口、工程類,不在本項第 1–9 點,另開 BL-592 記追蹤。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -22907,12 +23198,12 @@
       "id": "BL-577",
       "oldIds": [],
       "kind": "user-decision",
-      "status": "open",
+      "status": "in-progress",
       "scope": "product-ui-ux-decision",
       "rootCause": "tooltip-toast-dark-mode-inverse-split-without-rationale",
       "order": 95,
       "orderReason": "排 0.1.0-beta.168(表格與其他元件功能那一版;user 2026-12-15「照你建議」= 維持現狀、把理由寫進 tooltip.spec.md 與 toast.spec.md,文字在 168 成品頁給 user 看)",
-      "title": "Tooltip 與 Toast(neutral / success)在深色模式要不要同一派(都反色 / 都固定深色),並把理由寫進兩份 spec —— 現在 tooltip 固定深色、toast 反色,兩份 spec 都沒寫差異理由 (user 傾向維持現狀、找合理理由寫進 spec)—— 目標 0.1.0-beta.168",
+      "title": "提示框(Tooltip)兩種主題都固定深色、通知(Toast)neutral / success 反色:維持現狀,理由已寫進 tooltip.spec.md 與 toast.spec.md(位置負責注意到、顏色只負責分得開不刺眼;通知從角落冒出靠顏色);只剩規格核對逐列判定後改 done",
       "suggestion": "user 2026-12-15「照你建議」= 採丙(維持現狀 + 理由寫進規格)。168 照 quoteCoverage 最後一列的理由寫進 tooltip.spec.md「何時用 / 視覺」與 toast.spec.md「視覺」段,畫面與 token 不動;文字在 168 成品頁給 user 看。",
       "source": [
         {
@@ -22956,20 +23247,42 @@
         {
           "source": 0,
           "sentence": "好奇問個題外話，為何 tooltip 不同主題都仍是維持深色背景但是 toast 在light mode的黑底樣式的那種在dark mode會變白？",
-          "state": "open",
-          "reason": "「好奇問個題外話，為何 tooltip 不同主題都仍是維持深色背景但是 toast 在light mode的黑底樣式的那種在dark mode會變白？」:已在對話答:兩份 spec 都沒寫差異理由(tooltip.spec.md:126 只寫「不隨頁面主題反轉」;toast.spec.md:135 只有表、依據是 Material Snackbar 反色底);要不要統一是本項的待決題"
+          "state": "landed",
+          "reason": "「好奇問個題外話，為何 tooltip 不同主題都仍是維持深色背景但是 toast 在light mode的黑底樣式的那種在dark mode會變白？」:理由寫進兩份規格:Toast 由系統從角落冒出、位置解決不了「注意到」→ 反色;Tooltip 是使用者自己叫出、就在眼前,顏色只要分得開、不刺眼 → 兩種主題都固定深色(0.1.0-beta.168,65e94a875)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Toast/toast.spec.md:143",
+              "anchor": "為什麼 neutral / success 反色(Tooltip 卻兩種主題都固定深色)"
+            }
+          ]
         },
         {
           "source": 0,
           "sentence": "當初應該有參照世界級的設計，但合理的理由是什麼？",
-          "state": "open",
-          "reason": "「當初應該有參照世界級的設計，但合理的理由是什麼？」:已在對話答:查四家一手原始碼,Material 3 / Carbon 兩者都反色、Ant / Primer 的 tooltip 固定深色(Ant 的 notification 也不反色),本 DS 的組合四家無一相同;理由待你選定一派後寫進 spec"
+          "state": "landed",
+          "reason": "「當初應該有參照世界級的設計，但合理的理由是什麼？」:理由三點寫進 tooltip.spec.md「底色:兩種主題都固定深色」,世界級對照五家一手原始碼(固定 commit + 行號)(0.1.0-beta.168,65e94a875)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Tooltip/tooltip.spec.md:76",
+              "anchor": "理由**(AI 建議、user 採納"
+            },
+            {
+              "at": "packages/design-system/src/components/Tooltip/tooltip.spec.md:83",
+              "anchor": "同一種分法的先例:Fluent 2 的 `inverted` 外觀"
+            }
+          ]
         },
         {
           "source": 1,
           "sentence": "如果選乙的話，那整個配色和主題配置是否跟 tooltip 要一致？",
-          "state": "open",
-          "reason": "「如果選乙的話，那整個配色和主題配置是否跟 tooltip 要一致？」:已在對話答:選乙時 toast neutral / success 的底色用同一顆 token(淺色頁 #262626、深色頁 #404040)、內容同樣固定深色主題;陰影分層、按鈕與 × 的深色 hover、info / warning / error 三個有色變體不變;共用後 token 改成按角色命名。決策頁照此畫乙的圖"
+          "state": "landed",
+          "reason": "「如果選乙的話，那整個配色和主題配置是否跟 tooltip 要一致？」:user 選維持現狀(source[5]「照你建議」),沒有選乙:提示框與通知的配色刻意不同,分工寫進規格(0.1.0-beta.168,65e94a875)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Tooltip/tooltip.spec.md:74",
+              "anchor": "兩者分工如下,畫面維持現狀"
+            }
+          ]
         },
         {
           "source": 2,
@@ -23005,56 +23318,126 @@
         {
           "source": 2,
           "sentence": "關於提示框和通知的部分，是否有任何世界級的設計與我們一樣，在 tooltip不反色，通知才反色？",
-          "state": "open",
-          "reason": "「關於提示框和通知的部分，是否有任何世界級的設計與我們一樣，在 tooltip不反色，通知才反色？」:已在對話答:有 —— Fluent 2 的 inverted 外觀(tooltip 用 colorNeutralBackgroundStatic 兩種模式都深、toast 用 colorNeutralBackgroundInverted 深色模式變白),但兩者都是選用外觀、預設是跟著頁面;Material 3 / Carbon / Ant / Primer 沒有"
+          "state": "landed",
+          "reason": "「關於提示框和通知的部分，是否有任何世界級的設計與我們一樣，在 tooltip不反色，通知才反色？」:有:Fluent 2 的 inverted 外觀(Tooltip 兩種主題都深、Toast 深色模式變白),但兩者都是選用外觀、預設跟著頁面;Material 3 / Carbon 兩者都反色、Ant Design / Primer 提示框固定深色 —— 都寫進規格的世界級對照(0.1.0-beta.168,65e94a875)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Tooltip/tooltip.spec.md:83",
+              "anchor": "同一種分法的先例:Fluent 2 的 `inverted` 外觀"
+            }
+          ]
         },
         {
           "source": 2,
           "sentence": "因為 tooltip 其實 hover才出現且其用黑底其實在兩種模式都仍有靜默的感覺，然後通知應該要很明顯所以才會選擇反色的設計？",
-          "state": "open",
-          "reason": "「因為 tooltip 其實 hover才出現且其用黑底其實在兩種模式都仍有靜默的感覺，然後通知應該要很明顯所以才會選擇反色的設計？」:已在對話答:不矛盾,但「兩種模式都靜默」只在深色模式成立(淺色頁上黑底提示框跟通知一樣醒目);能自洽的理由是「提示框出現在使用者正在看的地方、不需要搶注意;通知從畫面邊緣由系統冒出、要搶注意 → 跟頁面反差最大」。寫進 spec 時用這個說法"
+          "state": "landed",
+          "reason": "「因為 tooltip 其實 hover才出現且其用黑底其實在兩種模式都仍有靜默的感覺，然後通知應該要很明顯所以才會選擇反色的設計？」:寫成「位置負責注意到、顏色只負責分得開不刺眼;通知位置解決不了注意、只能靠顏色」(0.1.0-beta.168,65e94a875)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Tooltip/tooltip.spec.md:78",
+              "anchor": "「注意到、知道在說明誰」由位置負責"
+            },
+            {
+              "at": "packages/design-system/src/components/Toast/toast.spec.md:143",
+              "anchor": "為什麼 neutral / success 反色(Tooltip 卻兩種主題都固定深色)"
+            }
+          ]
         },
         {
           "source": 2,
           "sentence": "這種說法是否矛盾？",
-          "state": "open",
-          "reason": "「這種說法是否矛盾？」:已在對話答:不矛盾,但「兩種模式都靜默」只在深色模式成立(淺色頁上黑底提示框跟通知一樣醒目);能自洽的理由是「提示框出現在使用者正在看的地方、不需要搶注意;通知從畫面邊緣由系統冒出、要搶注意 → 跟頁面反差最大」。寫進 spec 時用這個說法"
+          "state": "landed",
+          "reason": "「這種說法是否矛盾？」:不矛盾:寫成兩者分工(提示框位置已負責注意到,通知要靠顏色)(0.1.0-beta.168,65e94a875)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Tooltip/tooltip.spec.md:80",
+              "anchor": "Toast 相反**:由系統從視窗角落冒出"
+            }
+          ]
         },
         {
           "source": 3,
           "sentence": "「提示框是你自己滑過才出現，就在你眼睛正在看的地方，不需要再搶注意，所以固定深色、保持穩定。」",
-          "state": "open",
-          "reason": "「提示框是你自己滑過才出現，就在你眼睛正在看的地方，不需要再搶注意，所以固定深色、保持穩定。」:user 傾向維持現狀(原話「傾向」,不是已拍板,M36);協調者改提理由:提示框 = 跟頁面上所有面板分得開但不刺眼(淺色頁面板全白 → 深色;深色頁面板近黑 → 比所有面板亮一階的 #404040,掃過工具列時會連續出現,tooltip.tsx:21 skipDelayDuration);通知 = 整個畫面最醒目(少見、常帶 10 秒限時的復原,toast.spec.md:158;出現在右下角視線外,toast.tsx:203)→ 反色。等 user 對這段理由說可,168 寫進 tooltip.spec.md 與 toast.spec.md,不改畫面"
+          "state": "landed",
+          "reason": "「「提示框是你自己滑過才出現，就在你眼睛正在看的地方，不需要再搶注意，所以固定深色、保持穩定。」」:協調者那句理由被 user 判不夠站得住;規格寫的是 user 延伸後的版本(位置 / 顏色分工)(0.1.0-beta.168,65e94a875)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Tooltip/tooltip.spec.md:76",
+              "anchor": "理由**(AI 建議、user 採納"
+            }
+          ]
         },
         {
           "source": 3,
           "sentence": "好像沒有真的很站得住腳，但我傾向結果維持現狀，只要找到合理理由即可",
-          "state": "open",
-          "reason": "「好像沒有真的很站得住腳，但我傾向結果維持現狀，只要找到合理理由即可」:user 傾向維持現狀(原話「傾向」,不是已拍板,M36);協調者改提理由:提示框 = 跟頁面上所有面板分得開但不刺眼(淺色頁面板全白 → 深色;深色頁面板近黑 → 比所有面板亮一階的 #404040,掃過工具列時會連續出現,tooltip.tsx:21 skipDelayDuration);通知 = 整個畫面最醒目(少見、常帶 10 秒限時的復原,toast.spec.md:158;出現在右下角視線外,toast.tsx:203)→ 反色。等 user 對這段理由說可,168 寫進 tooltip.spec.md 與 toast.spec.md,不改畫面"
+          "state": "landed",
+          "reason": "「好像沒有真的很站得住腳，但我傾向結果維持現狀，只要找到合理理由即可」:維持現狀,理由寫進規格(0.1.0-beta.168,65e94a875)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Tooltip/tooltip.spec.md:74",
+              "anchor": "兩者分工如下,畫面維持現狀"
+            },
+            {
+              "at": "packages/design-system/src/components/Tooltip/tooltip.spec.md:76",
+              "anchor": "理由**(AI 建議、user 採納"
+            }
+          ]
         },
         {
           "source": 4,
           "sentence": "比較合理一點，且tooltip hover才出現，對於使用者來說非常容易知道哪裡有出現東西，因為就是隨著滑鼠，以及該東西在說明什麼，所以門檻就是可以跟背後內容區分？",
-          "state": "open",
-          "reason": "「比較合理一點，且tooltip hover才出現，對於使用者來說非常容易知道哪裡有出現東西，因為就是隨著滑鼠，以及該東西在說明什麼，所以門檻就是可以跟背後內容區分？」:已在對話答:合理,而且比協調者原版更站得住 —— 提示框的位置(跟著滑鼠、使用者自己叫出)已經解決「注意到、知道在說明誰」,顏色只負責「跟背後內容分得開、不刺眼」;通知的位置解決不了注意(系統從右下角冒出),顏色要負責「被注意到」→ 反差最大 = 反色。168 照這段寫進 tooltip.spec.md 與 toast.spec.md、畫面不動,寫好的文字在 168 成品頁給 user 看"
+          "state": "landed",
+          "reason": "「比較合理一點，且tooltip hover才出現，對於使用者來說非常容易知道哪裡有出現東西，因為就是隨著滑鼠，以及該東西在說明什麼，所以門檻就是可以跟背後內容區分？」:寫成理由第 1 點(0.1.0-beta.168,65e94a875)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Tooltip/tooltip.spec.md:78",
+              "anchor": "「注意到、知道在說明誰」由位置負責"
+            }
+          ]
         },
         {
           "source": 4,
           "sentence": "確保視覺容易分辨但又不刺眼？",
-          "state": "open",
-          "reason": "「確保視覺容易分辨但又不刺眼？」:已在對話答:合理,而且比協調者原版更站得住 —— 提示框的位置(跟著滑鼠、使用者自己叫出)已經解決「注意到、知道在說明誰」,顏色只負責「跟背後內容分得開、不刺眼」;通知的位置解決不了注意(系統從右下角冒出),顏色要負責「被注意到」→ 反差最大 = 反色。168 照這段寫進 tooltip.spec.md 與 toast.spec.md、畫面不動,寫好的文字在 168 成品頁給 user 看"
+          "state": "landed",
+          "reason": "「確保視覺容易分辨但又不刺眼？」:寫成理由第 2 點,附反差數字(淺色頁 15.1:1、深色頁對 canvas 1.9:1、對 surface-raised 1.6:1,白字 10.4:1)(0.1.0-beta.168,65e94a875)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Tooltip/tooltip.spec.md:79",
+              "anchor": "顏色只負責「跟背後內容分得開、不刺眼」"
+            }
+          ]
         },
         {
           "source": 4,
           "sentence": "基於這樣延伸合理嗎？",
-          "state": "open",
-          "reason": "「基於這樣延伸合理嗎？」:已在對話答:合理,而且比協調者原版更站得住 —— 提示框的位置(跟著滑鼠、使用者自己叫出)已經解決「注意到、知道在說明誰」,顏色只負責「跟背後內容分得開、不刺眼」;通知的位置解決不了注意(系統從右下角冒出),顏色要負責「被注意到」→ 反差最大 = 反色。168 照這段寫進 tooltip.spec.md 與 toast.spec.md、畫面不動,寫好的文字在 168 成品頁給 user 看"
+          "state": "landed",
+          "reason": "「基於這樣延伸合理嗎？」:合理:規格採這個延伸,並附 Fluent 2 inverted(約 1.3:1)、Ant Design(約 1.8:1)同一區間的反差對照(0.1.0-beta.168,65e94a875)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Tooltip/tooltip.spec.md:86",
+              "anchor": "「分得開但不刺眼」的反差:Fluent 2 inverted"
+            },
+            {
+              "at": "packages/design-system/src/components/Tooltip/tooltip.spec.md:76",
+              "anchor": "理由**(AI 建議、user 採納"
+            }
+          ]
         },
         {
           "source": 5,
           "sentence": "照你建議",
-          "state": "open",
-          "reason": "「照你建議」:user 採協調者建議:維持現狀(提示框兩種模式固定深色、通知反色,畫面不動);168 把理由寫進 tooltip.spec.md 與 toast.spec.md —— 提示框的位置(跟著滑鼠、使用者自己叫出)已解決「注意到、知道在說明誰」,顏色只負責跟背後內容(含浮起來的面板)分得開、不刺眼(深色模式 #404040 對 canvas 約 1.9:1、對 #1F1F1F 約 1.6:1,白字約 10.4:1;Fluent 2 inverted 約 1.3:1、Ant 約 1.8:1);通知由系統從右下角冒出、位置解決不了注意 → 顏色負責被注意到 → 反差最大 = 反色;先例 Fluent 2 inverted 外觀。寫好的規格文字在 168 成品頁給 user 看"
+          "state": "landed",
+          "reason": "「照你建議」:照建議:畫面不動,理由寫進 tooltip.spec.md 與 toast.spec.md(標 AI 建議、user 採納)(0.1.0-beta.168,65e94a875)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Tooltip/tooltip.spec.md:76",
+              "anchor": "理由**(AI 建議、user 採納"
+            },
+            {
+              "at": "packages/design-system/src/components/Toast/toast.spec.md:143",
+              "anchor": "為什麼 neutral / success 反色(Tooltip 卻兩種主題都固定深色)"
+            }
+          ]
         }
       ],
       "evidence": [
@@ -23065,9 +23448,10 @@
         "本 DS 現狀:packages/design-system/src/tokens/color/semantic.css:201 --tooltip(淺色主題)= neutral-9-opaque、:490(深色主題)= neutral-5-opaque,tooltip 內層固定 data-theme=\"dark\"(tooltip.spec.md:70、:126);toast neutral / success = bg-surface-raised + data-theme {inverse}(toast.spec.md:135–136)。",
         "2026-12-15 協調者算(primitives.css:77–78、:270–271 的 --_na 百分比):淺色頁 tooltip = neutral-9-opaque(黑 85%)≈ #262626,toast neutral = 內層 dark 主題的 surface-raised = neutral-3-opaque(白 12% 疊黑)≈ #1F1F1F —— 淺色頁上兩者現在就不是同一色;深色頁 tooltip = neutral-5-opaque(白 25%)≈ #404040,頁面 canvas ≈ #0A0A0A、surface-raised ≈ #1F1F1F。同族掃描:--inverse-* namespace 的 Tag / Avatar neutral solid 是頁內元素、不是浮層,不在本題範圍(color.spec.md:430–444)。",
         "2026-12-15 協調者查證 Fluent 2(GitHub API 讀 microsoft/fluentui):react-tooltip useTooltipStyles.styles.ts:30 預設 backgroundColor = colorNeutralBackground1、:48–50 inverted = colorNeutralBackgroundStatic;Tooltip.types.ts:54–60 appearance 預設 normal;react-toast ToastContainer useToastContainerStyles.styles.ts:23 預設 colorNeutralBackground1、:27–29 inverted = colorNeutralBackgroundInverted;tokens alias lightColor.ts:93 / :97 Inverted = grey16 #292929、Static = grey20 #333333;darkColor.ts:93 / :97 Inverted = white #ffffff、Static = grey24 #3d3d3d —— 即 inverted 外觀下 tooltip 兩種模式都深、toast 深色模式變白,與本 DS 現狀同(本 DS 淺 #262626 / 深 #404040,toast 淺 #1F1F1F / 深白)。",
-        "2026-12-15 協調者算(WCAG 相對亮度):本 DS 深色模式 tooltip #404040 對頁面 canvas #0A0A0A 約 1.9:1、對 surface-raised #1F1F1F 約 1.6:1,白字對 #404040 約 10.4:1;淺色模式 #262626 對白約 15:1。同類比較:Fluent 2 inverted tooltip 深色 #3d3d3d 對 colorNeutralBackground1 #292929 約 1.3:1;Ant 深色 colorBgSpotlight #424242 對 colorBgContainer #141414 約 1.8:1 —— 「分得開但不刺眼」的區間與兩家相同。"
+        "2026-12-15 協調者算(WCAG 相對亮度):本 DS 深色模式 tooltip #404040 對頁面 canvas #0A0A0A 約 1.9:1、對 surface-raised #1F1F1F 約 1.6:1,白字對 #404040 約 10.4:1;淺色模式 #262626 對白約 15:1。同類比較:Fluent 2 inverted tooltip 深色 #3d3d3d 對 colorNeutralBackground1 #292929 約 1.3:1;Ant 深色 colorBgSpotlight #424242 對 colorBgContainer #141414 約 1.8:1 —— 「分得開但不刺眼」的區間與兩家相同。",
+        "2026-12-16 0.1.0-beta.168 comp 包(65e94a875):packages/design-system/src/components/Tooltip/tooltip.spec.md 新增「底色:兩種主題都固定深色(Toast 為什麼反而反色)」(規則、三點理由、五家一手原始碼對照:Fluent 2、Material 3、Carbon、Ant Design、Primer,全部固定 commit + 行號,2026-12-16 下載原檔核對),packages/design-system/src/components/Toast/toast.spec.md「Variant × Theme 策略」加「為什麼 neutral / success 反色」並指回;畫面與 token 不動。反差數字以 WCAG 相對亮度公式計算:淺色頁 #262626 對白 15.1:1、深色頁 #404040 對 canvas #0A0A0A 1.9:1、對 #1F1F1F 1.6:1、白字 10.4:1。檢查:benchmark-citation-invariant、audit-content-quality --check exit 0。"
       ],
-      "verifiedAt": "d944c7adb"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-578",
@@ -23260,7 +23644,7 @@
       "id": "BL-582",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "title": "只剩消費端那一半:0.1.0-beta.168 把消費端契約(product-provider-wiring 的 exactNpmVersion、範本 package.json 的 devDependencies.npm 與鎖檔、升級收據 schema 的 toolchain npm)換成 npm 11.21.3,下游升上去之後移除 SEMVER_ADVISORY_DISPOSITIONS 那一列與 11.19.0 的歷史認證(DS 自己的治理版 npm 已在 0.1.0-beta.167 換成 11.21.3)",
       "rootCause": "governed-npm-11.19.0-bundles-semver-7.8.5",
       "valueGate": "②",
@@ -23325,9 +23709,12 @@
         "規格核對必修 1(b662c37a5):第一版把範本鎖檔的產生器字串寫成 DS 治理版 `npm@11.21.3 …`;166 的程式在出處驗證裡逐字比 `npm@11.19.0 …`(v0.1.0-beta.166:scripts/product-template-scaffold-lock.mjs:169,呼叫鏈 verify-upgrade-provenance.mjs:593 ← verify-upgrade-evidence.mjs:976,沒宣告 closedNetwork 就走),下游 166 → 167 在一般網路會停在 SCAFFOLD-LOCK-003;發版前抓不到,因為 previous-release-upgrade-compat 原本的 7 步不含出處驗證。修法:產生器字串取消費端契約(NPM_RUNTIME_CONSUMER_CONTRACT_NPM_VERSION = 11.19.0);實際產鎖檔時 generate-product-template-package-lock.mjs 把同一個值交給 run-verified-npm.mjs(新參數 npmVersion,只給 install --package-lock-only;根鎖檔以外的認證版,tarball SHA-512 寫在 verified-exact-npm-runtime.mjs,與 registry npm/11.19.0 dist.integrity 相同),並驗 runtime 實測版本等於它(M37);驗證收認證清單內每一版的產生器字串(168 換字串時 167 收得下);test-setup-governance 斷言改回 generator = npm@<消費端契約>。同族一併修:第一版 mirror 用 11.21.3 替宣告 11.19.0 的範本產鎖檔,run-verified-npm 跑完的比對會不相等,發版後 mirror 也會停。兩面實得:previous-release-upgrade-compat --candidate-ref=ae0b53ae6(第一版)exit 1,停在 validateProductTemplateScaffoldLock(release asset) 以 SCAFFOLD-LOCK-003;候選 = 修正後工作樹 exit 0、8 步全過;--selftest 加第二個對照組(166 的程式 × 166 範本產的鎖檔、產生器改成 npm@11.21.3)照預期紅;test-install-candidate-dependencies BL-582 題:不指定 npm(第一版做法)紅「package-lock-only install produced a stale or substituted npm security overlay contract」、指定 11.19.0 綠。本機真的連 registry 產一次範本鎖檔做不到:鎖定安裝鏈不轉送帶帳密的代理(GOV-PROXY-FORWARD),停在 getaddrinfo ENOTFOUND registry.npmjs.org;要等發版後 mirror 讀回。",
         "非必修發現(價值閘 recordOnly,不另開項,依據 governance/backlog/README.md 第 4 條:三項都不是看得到的錯、不讓 CI 紅、user 沒要求):(a) 發版的 NPM_DIST_TAG_RUNTIME(scripts/tools/release-npm-lib.mjs)與治理版 npm 現在同版同位元組,另鎖一份可能多餘,不影響正確性;(b) npm 11.21.3 內建 pacote 21.5.2 的 lib/registry.js 多了 manifest 身分檢查,bootstrap 的鏡像簽章重實作照 11.19.0 的 pacote 寫,npm 自己那層照跑、我們這層沒跟著加嚴(差異沒量到);(c) 同族掩蔽:test-future-provider-fork-surface / test-sync-atomicity 夾具的消費端鎖檔原本照 authority 版本寫,已改成照契約寫(本包一併修)。",
         "規格核對的非必修發現(價值閘 recordOnly,不另開項,依據 governance/backlog/README.md 第 4 條:都不是看得到的錯、不讓必過檢查紅、user 沒要求):(a) 提示性 job「Verify authority candidate without credentials」這支 PR 預料會紅,它不是必過檢查(scripts/lib/ci-full-suite.mjs:27);(b) 收據 localChecks 是 ok=0、skip 115,因為改了根鎖檔,ci-steps-for-changes 把那些步驟都交給 PR CI;(e) previous-release-upgrade-compat 第一輪改寫 writeConsumerLock(交易後不寫候選宣告的 npm)那部分仍沒有兩面對照組;scaffold lock 那一步已補(--selftest 第二個對照組 + 第一版 commit 實跑紅);(f)「168 不能同版拿掉 11.19.0」還沒驗證。",
-        "規格核對第二輪非必修 (g)(價值閘 recordOnly:不是 user 看得到的錯、不讓必過檢查紅、user 沒要求):「用 npm 11.19.0 產範本鎖檔」發版前沒有任何閘實跑 —— PR CI 只跑 previous-release-upgrade-compat --selftest(ci.yml:916),第一次真跑在 mirror-to-published-template.yml:146,由 release.yml:397 觸發、排在 publish-npm(release.yml:313)之後;失敗只會讓範本鏡像 PR 開不出來。核對者判風險低:修補層 contract 與 166 鏡像用的逐字相同(版本、integrity、overlay identityDigest 034486b1…),本機只量不到 11.19.0 真的連 registry 跑 install(GOV-PROXY-FORWARD)。可考慮的加法:release.yml:210 verify-release-install(publish 之前)加一步 dry-run。協調者發版後讀回鏡像那一步時一併確認(spec-check-npm582.md)"
+        "規格核對第二輪非必修 (g)(價值閘 recordOnly:不是 user 看得到的錯、不讓必過檢查紅、user 沒要求):「用 npm 11.19.0 產範本鎖檔」發版前沒有任何閘實跑 —— PR CI 只跑 previous-release-upgrade-compat --selftest(ci.yml:916),第一次真跑在 mirror-to-published-template.yml:146,由 release.yml:397 觸發、排在 publish-npm(release.yml:313)之後;失敗只會讓範本鏡像 PR 開不出來。核對者判風險低:修補層 contract 與 166 鏡像用的逐字相同(版本、integrity、overlay identityDigest 034486b1…),本機只量不到 11.19.0 真的連 registry 跑 install(GOV-PROXY-FORWARD)。可考慮的加法:release.yml:210 verify-release-install(publish 之前)加一步 dry-run。協調者發版後讀回鏡像那一步時一併確認(spec-check-npm582.md)",
+        "2026-12-16 0.1.0-beta.168 cons 包(f0a70efb4):建議 (1) product-provider-wiring.json 的 exactNpmVersion、範本 package.json 的 devDependencies.npm、upgrade-evidence-receipt.schema.json 的 toolchain npm、consumer-governance.md 與 docs/01-first-time-setup.md 換成 11.21.3;(6) 範本鎖檔的產生器字串與實際產鎖檔的 npm 跟著消費端契約(NPM_RUNTIME_CONSUMER_CONTRACT_NPM_VERSION = 治理版 npm);test-setup-governance 兩題改回「契約 = 治理版 npm」;docs/04-ds-upgrade.md 寫明 167 → 168 由 167 的升級程式換。(2) previous-release-upgrade-compat --selftest 加第三個對照組(167 的程式拿掉 isRuntimePinKey 的 npm 那一半 × 168 的套件 → 停在 validateInstalledForkCorpus(incoming)「engines/npm lock differs」);本包最後 commit 96a5b3fae 重跑:三個對照組照預期紅、167 × 168 八步全過,exit 0。",
+        "2026-12-16 cons 包:建議 (3)(移除 SEMVER_ADVISORY_DISPOSITIONS 那一列與 NPM_RUNTIME_HISTORICAL_NPM_VERSIONS 的 11.19.0)照本項自己寫的條件不在 168 做(168 的共用安裝驗證升級回合還要先裝 167 範本的 11.19.0),連同 (4) 到期日與 (5) 167 不得撤回,另開 BL-591 排 0.1.0-beta.169。非必修 (g)「用 npm 11.19.0 產範本鎖檔,發版前沒有閘實跑」在 168 風險變小:產範本鎖檔的 npm 改成 11.21.3,與 DS 自己 CI 每天跑的治理版同一版;鏡像那一步仍是發布後第一次真跑,協調者發版後讀回時照舊確認。"
       ],
-      "verifiedAt": "d944c7adb"
+      "verifiedAt": "d944c7adb",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-583",
@@ -23355,8 +23742,8 @@
       "id": "BL-584",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
-      "title": "產品範本只示範 AppShell 兩種版面的其中一種:apps/template 只放 primary-sidebar,primary-header(頂部全站列 + 側欄)沒有範本可抄,而走範本的產品看不到設計系統自己的範例",
+      "status": "in-progress",
+      "title": "產品範本只示範 AppShell 兩種版面的其中一種:apps/template 只放 primary-sidebar,primary-header(頂部全站列 + 側欄)沒有範本可抄,而走範本的產品看不到設計系統自己的範例;0.1.0-beta.168 已做完(範本加 primary-header 起點與 story、A7 擋少一種版面的範例),只剩規格核對逐列判定後改 done",
       "rootCause": "template-seeds-one-of-two-appshell-layouts",
       "orderReason": "不排 0.1.0-beta.167(user 原話「不是要發佈的這版要做的」,出處 session ad1ba21e 2026-12-16 user 訊息);排哪一版由下一版規劃時協調者排",
       "goalLink": {
@@ -23368,7 +23755,11 @@
         "packages/design-system/src/components/AppShell/app-shell.spec.md:114-117 版面有兩種:primary-sidebar(預設,側欄頂天立地)與 primary-header(頂部全站列 + 側欄在其下)",
         "apps/template/src/App.tsx:196-197 範本只用 <AppShell layout=\"primary-sidebar\">;apps/template 與 scripts/create-app.mjs 找不到 primary-header",
         "packages/design-system/src/components/AppShell/app-shell.stories.tsx:614-645 設計系統自己有 primary-header 範例,但走出貨範本的產品(Scenario B)Storybook 只收 apps,看不到這支(packages/design-system/ds-canonical/references/scenario-definition.md「.storybook/main.ts ← apps-only glob(no DS internal)」)",
-        "meta-patterns M23(d):包既有元件前先讀最相近同目的的完整佈局範例照抄結構;範本缺 primary-header,下游 AI 做頂部全站列的產品就沒有可抄的起點"
+        "meta-patterns M23(d):包既有元件前先讀最相近同目的的完整佈局範例照抄結構;範本缺 primary-header,下游 AI 做頂部全站列的產品就沒有可抄的起點",
+        "2026-12-16 0.1.0-beta.168 cons 包(e56f8ebc9):apps/template/src/PrimaryHeaderApp.tsx 照 app-shell.stories.tsx#PrimaryHeader 的完整佈局寫一份可跑的起點(全站列左放 WorkspaceBrand、右放帳號入口,側欄不放 SidebarHeader 與 SidebarFooter,手機抽屜才補品牌),PrimaryHeaderApp.stories.tsx 進範本 Storybook;出貨範本與 create-app 都整個複製 apps/template,一起帶上;docs/02「兩種 AppShell 起點(選一種)」寫明怎麼留一種。防漂移:test-2-scenario-architecture A7 從 app-shell.tsx 的 AppShellLayout 讀出所有版面,每種都要有範本範例與 story(拿掉 story 實跑紅);header-first-gap 瀏覽器閘加這一頁、a11y 基線補 story id(瀏覽器量測交 CI)。",
+        "2026-12-16 cons 包(e38aab7b0):原本那支 apps/template/src/App.tsx 的側欄沒有主導覽地標,照 app-shell.spec.md「A11y landmark」sidebar 列補 <nav aria-label=\"主要導覽\">(包在 SidebarContent 裡、導覽群組外,與 PrimaryHeaderApp.tsx 同一寫法;畫面不變)。同族逐一判定:AppShell 範例 _demo-helpers.tsx 已有;Sidebar 元件自己的範例(sidebar.stories.tsx 等)沒包,sidebar.spec.md 寫的是「consumer 若要 page-level navigation landmark」才包,不算違規,不開項。",
+        "2026-12-16 cons 包(c99487fbe,規格核對必修):e38aab7b0 改了 apps/template/src/App.tsx 沒同步出貨副本 packages/design-system/ds-canonical/templates/dashboard-app.tsx(test:template-canonical-app 與 repository-hygiene R4 會紅;改前 --check exit 1)。跑 sync-template-canonical-app.mjs 後兩支 exit 0。",
+        "2026-12-16 cons 包:「用第二支範例還是 create-app 選版面」照建議先查既有做法:本項規格要「兩種都要能直接跑、都進範本 Storybook」,create-app 選項只會在產出時二選一、範本 Storybook 看不到另一種,所以用第二支範例(工程判斷,不改任何元件或規格的畫面)。"
       ],
       "source": [
         {
@@ -23385,23 +23776,49 @@
         {
           "source": 0,
           "sentence": "列一個待辦，不是要發佈的這版要做的，我們有兩種 app shell？",
-          "state": "open",
-          "reason": "「列一個待辦」即本項;「不是要發佈的這版要做的」寫在 orderReason(不排 0.1.0-beta.167);「我們有兩種 app shell」= app-shell.spec.md:114-117 的 primary-sidebar / primary-header"
+          "state": "landed",
+          "reason": "「列一個待辦，不是要發佈的這版要做的，我們有兩種 app shell？」:「列一個待辦」即本項;「不是要發佈的這版要做的」= 不排 167,本項在 168 做;「我們有兩種 app shell」= app-shell.spec.md 的 primary-sidebar 與 primary-header,範本文件寫明兩種起點(0.1.0-beta.168,e56f8ebc9)",
+          "landed": [
+            {
+              "at": "template/ds-product-template/docs/02-create-new-product.md:37",
+              "anchor": "## 兩種 AppShell 起點(選一種)"
+            }
+          ]
         },
         {
           "source": 0,
           "sentence": "但目前樣板只放其中一種，應該要放兩種？",
-          "state": "open",
-          "reason": "「但目前樣板只放其中一種」已查證:apps/template/src/App.tsx:197 只用 primary-sidebar;「應該要放兩種」協調者建議放(見 suggestion),還沒落地"
+          "state": "landed",
+          "reason": "「但目前樣板只放其中一種，應該要放兩種？」:放兩種:範本加 primary-header 的完整起點與 story(品牌與帳號只在全站列、側欄不放 SidebarFooter),出貨範本與 create-app 整個複製 apps/template 一起帶上;A7 從 AppShellLayout 讀出所有版面,少一種範例或 story 就紅;原本那支 primary-sidebar 也補上主導覽地標,兩支寫法一致(0.1.0-beta.168,e56f8ebc9、e38aab7b0)",
+          "landed": [
+            {
+              "at": "apps/template/src/PrimaryHeaderApp.tsx:197",
+              "anchor": "export default function PrimaryHeaderApp()"
+            },
+            {
+              "at": "apps/template/src/PrimaryHeaderApp.stories.tsx:8",
+              "anchor": "title: 'Apps/template/AppShell Primary header'"
+            },
+            {
+              "at": "scripts/tests/test-2-scenario-architecture.mjs:215",
+              "anchor": "AppShell 每一種版面(DS 原始碼 app-shell.tsx 的 AppShellLayout,不在這裡另抄一份)在 apps/template/src 都有一支完整範例"
+            }
+          ]
         },
         {
           "source": 0,
           "sentence": "你應該明白我在講啥？",
-          "state": "open",
-          "reason": "「你應該明白我在講啥」是確認理解的問句,2026-12-16 對話已答(指 AppShell 的兩種 layout);隨本項落地一起結"
+          "state": "landed",
+          "reason": "「你應該明白我在講啥？」:確認理解的問句:指 AppShell 的兩種版面,隨本項落地(0.1.0-beta.168,e56f8ebc9)",
+          "landed": [
+            {
+              "at": "template/ds-product-template/docs/02-create-new-product.md:39",
+              "anchor": "範本帶兩支完整的 AppShell 範例"
+            }
+          ]
         }
       ],
-      "verifiedAt": "d944c7adb"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-585",
@@ -23434,13 +23851,13 @@
       "id": "BL-586",
       "oldIds": [],
       "kind": "user-decision",
-      "status": "open",
+      "status": "in-progress",
       "scope": "product-ui-ux-decision",
       "rootCause": "form-content-max-width-alignment-unspecified",
       "order": 97,
       "orderReason": "排 0.1.0-beta.168(元件與版面那一版;user 2026-12-16「可以列入待辦」)。167 只修 bug、不改畫面",
-      "title": "表單內容放在 body(浮層 body、側板、主區)時:要不要有最大寬度、有的話在 body 裡水平置中並保證左右至少 loose、最大寬度由消費端決定 —— 現在規格沒寫,範例寬度各寫各的且全靠左 (user 傾向:設了最大寬度就置中、左右至少 loose,最大寬度由消費端定;原話是問句,未拍板)—— 目標 0.1.0-beta.168",
-      "suggestion": "168 決策頁:(1) 先 WebFetch ≥ 3 家世界級(表單 / 頁面內容寬度與對齊)一手來源;(2) DS 內先例 = Dialog「最大寬 + 四邊至少 48、窄了往內縮」(dialog.spec.md:163)與 Sheet / Dialog 的 width 數字 prop(消費端給、DS 有預設);(3) 待 user 拍板:置中 + 左右至少 loose 是否定案、最大寬度只由消費端給還是 DS 另給預設與檔位、放在哪個元件或排版容器(FieldGroup / 新容器 / body 屬性);(4) 定案後改規格與範例(把各寫各的 max-w 收成同一個做法),補量測閘",
+      "title": "表單內容放在 body(頁面主區、右側面板)要最大寬時:包 WidthContainer(最大寬由使用端給數字,DS 不給預設與檔位),區塊寬時水平置中、兩側至少 loose,窄於「最大寬 + 2 × loose」時內容跟著縮、兩側固定 loose;浮層裡的表單照舊填滿(user 2026-12-16 定案甲 + A + 一)",
+      "suggestion": "新範例與產品頁的多欄位表單要限寬一律包 WidthContainer(width-container.spec.md「範例怎麼寫」),不在 FieldGroup 或外層 div 寫 max-w-*(scripts/gates/static/sizing-props-invariant.mjs R7 擋,例外逐行寫 width-container-allow: 理由);Storybook 範例用到 WidthContainer 時設 layout fullscreen;浮層裡的表單不包",
       "goalLink": {
         "block": "quality",
         "component": "quality-design"
@@ -23471,48 +23888,116 @@
         {
           "source": 0,
           "sentence": "好奇問一下，根據 ai 自己產的東西來看，如果body的內容是表單內容，該表單內容會有最大寬度嗎？",
-          "state": "open",
-          "reason": "「好奇問一下，根據 ai 自己產的東西來看，如果body的內容是表單內容，該表單內容會有最大寬度嗎？」:已在對話答:規格沒有;範例各寫各的(evidence[0])"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:18",
+              "anchor": "WidthContainer 是**內容區裡「有最大寬的內容」那一層**"
+            },
+            {
+              "at": "packages/design-system/src/components/AppShell/app-shell.spec.md:497",
+              "anchor": "其中內容要最大寬(表單、設定頁)時由內容那一層包 WidthContainer"
+            }
+          ],
+          "reason": "「如果body的內容是表單內容，該表單內容會有最大寬度嗎？」:現在有規則了 —— 要最大寬就包 WidthContainer(使用端給數字),不包 = 填滿;浮層裡照舊跟著浮層寬"
         },
         {
           "source": 0,
           "sentence": "以及若有最大寬度，其水平對齊是與body水平置中同時確保內容與左右邊距至少loose嗎？",
-          "state": "open",
-          "reason": "「以及若有最大寬度，其水平對齊是與body水平置中同時確保內容與左右邊距至少loose嗎？」:已在對話答:沒有;範例全部靠左、沒有 mx-auto(evidence[0])"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:33",
+              "anchor": "W ≥ 門檻:內容停在 maxWidth、在區塊裡水平置中"
+            },
+            {
+              "at": "scripts/gates/browser/header-content-sides-invariant.mjs:638",
+              "anchor": "export function judgeWidthContainer(rows) {"
+            }
+          ],
+          "reason": "「其水平對齊是與body水平置中同時確保內容與左右邊距至少loose嗎？」:是 —— 規格寫置中、兩側至少 loose,header-content-sides 閘逐則量(|左−右| ≤ 1px、兩側 ≥ loose)"
         },
         {
           "source": 0,
           "sentence": "查證一下",
-          "state": "open",
-          "reason": "「查證一下」:協調者讀規格與程式查證,出處在 evidence[0];沒查到的三處也寫明"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "governance/planning/2026-12-16-bl586-form-content-width.md:12",
+              "anchor": "## 一、DS 現況(檔:行,2026-12-16 本分支讀)"
+            }
+          ],
+          "reason": "「查證一下」:決策頁第一節逐處列規格與程式的 檔:行,上一輪沒查到的兩處也補查"
         },
         {
           "source": 1,
           "sentence": "我覺得表單內容若有設定最大寬度應該要置中但要確保距離左右兩邊邊距至少loose？",
-          "state": "open",
-          "reason": "「我覺得表單內容若有設定最大寬度應該要置中但要確保距離左右兩邊邊距至少loose？」:user 傾向(問句,未拍板);168 決策頁附世界級對照與 Dialog 先例後定案"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:32",
+              "anchor": "**內容寬 = min(maxWidth, W − 2 × loose)**。"
+            },
+            {
+              "at": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:144",
+              "anchor": "**內容要最大寬時**(表單、設定頁放在主區或右側面板"
+            }
+          ],
+          "reason": "「應該要置中但要確保距離左右兩邊邊距至少loose？」:照做(決策甲)—— 寬時置中,窄於「最大寬 + 2 × loose」時內容跟著縮、兩側固定 loose"
         },
         {
           "source": 1,
           "sentence": "至於最大寬度則是消費者可以自行決定？",
-          "state": "open",
-          "reason": "「至於最大寬度則是消費者可以自行決定？」:user 傾向(問句,未拍板);168 決策頁一併定 DS 要不要另給預設 / 檔位"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:101",
+              "anchor": "**為什麼必填、沒有預設**:決策 A「最大寬只由使用端給數字」"
+            }
+          ],
+          "reason": "「至於最大寬度則是消費者可以自行決定？」:是(決策 A)—— maxWidth 必填數字,DS 不給預設與檔位"
         },
         {
           "source": 1,
           "sentence": "可以列入待辦",
-          "state": "open",
-          "reason": "「可以列入待辦」:本項即是"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "governance/planning/2026-12-16-bl586-form-content-width.md:4",
+              "anchor": "本檔是 0.1.0-beta.168 comp 包替 BL-586 準備的決策頁材料"
+            }
+          ],
+          "reason": "「可以列入待辦」:已登記為 BL-586,本版出決策頁並照定案做完"
         },
         {
           "source": 2,
           "sentence": "表單內容確保符合我們一致的設計語言且不違背世界級的設計就照你建議",
-          "state": "open",
-          "reason": "「表單內容確保符合我們一致的設計語言且不違背世界級的設計就照你建議」:user 核准 168 決策頁甲 + A + 一;form 包實作中"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:22",
+              "anchor": "形狀照 DS 唯一先例 Dialog"
+            },
+            {
+              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:128",
+              "anchor": "| Primer | `PageLayout.Content` 的 `width`"
+            },
+            {
+              "at": "packages/design-system/src/components/Field/field-group.spec.md:55",
+              "anchor": "## 表單寬度不歸 FieldGroup(2026-12-16,BL-586)"
+            }
+          ],
+          "reason": "「表單內容確保符合我們一致的設計語言且不違背世界級的設計就照你建議」:照建議做甲 + A + 一 —— 形狀沿用 DS 的 Dialog 先例,Primer / Polaris / GOV.UK / MUI 都把最大寬放在內容區那一層且置中;浮層裡的表單照舊填滿"
         }
       ],
       "evidence": [
-        "2026-12-16 協調者查證(0.1.0-beta.167 發版中,ds163 HEAD f7410ddd8):規格沒有「表單內容最大寬度」—— 浮層 body(SurfaceBody)只定左右 loose(patterns/overlay-surface/overlay-surface.spec.md:52),表單寬由外框決定(Dialog 檔位 md 480「多欄位表單」dialog.spec.md:7、最大寬 = min(檔位, 區塊寬 − 2×48) dialog.spec.md:163;Sheet 預設 w-3/4 sm:max-w-md sheet.spec.md:129);AppShell Main 只有最小寬、填滿(app-shell.spec.md:226);Aside body 不帶留白(app-shell.spec.md:77);field-group.spec.md:46 只定 label 欄固定寬。程式:範例包表單的外層寬度各寫各的(field.principles.stories.tsx / field.anatomy.stories.tsx 十幾處 max-w-sm / md / xl / 2xl、field-control-group.principles.stories.tsx:28 max-w-[640px]),全部靠左、沒有 mx-auto(全 DS 只有 file-viewer.tsx:652 縮圖列用 mx-auto)。沒查到:Sheet / Dialog 範例裡的表單、產品範本頁面(查詢被寫入前檢查誤判擋下,未繞過)"
+        "2026-12-16 協調者查證(0.1.0-beta.167 發版中,ds163 HEAD f7410ddd8):規格沒有「表單內容最大寬度」—— 浮層 body(SurfaceBody)只定左右 loose(patterns/overlay-surface/overlay-surface.spec.md:52),表單寬由外框決定(Dialog 檔位 md 480「多欄位表單」dialog.spec.md:7、最大寬 = min(檔位, 區塊寬 − 2×48) dialog.spec.md:163;Sheet 預設 w-3/4 sm:max-w-md sheet.spec.md:129);AppShell Main 只有最小寬、填滿(app-shell.spec.md:226);Aside body 不帶留白(app-shell.spec.md:77);field-group.spec.md:46 只定 label 欄固定寬。程式:範例包表單的外層寬度各寫各的(field.principles.stories.tsx / field.anatomy.stories.tsx 十幾處 max-w-sm / md / xl / 2xl、field-control-group.principles.stories.tsx:28 max-w-[640px]),全部靠左、沒有 mx-auto(全 DS 只有 file-viewer.tsx:652 縮圖列用 mx-auto)。沒查到:Sheet / Dialog 範例裡的表單、產品範本頁面(查詢被寫入前檢查誤判擋下,未繞過)",
+        "2026-12-16 form 包實作(commit 17a321147,基底 cc2a6314b):新元件 WidthContainer(width-container.tsx / spec / 展示 / 設計規格 / 設計原則三層範例);Field 垂直 / 標籤旁的說明圖示 / 標籤行的次要動作 / 水平 / 包 Slider、Textarea 在 Field 內、TimePicker 會議時段、Accordion 進階選項可隱藏 改用 WidthContainer;app-shell / layoutSpace 規則 1 / field-group / ssot-index 補指向;header-content-sides 閘加版心段(三組對照組每次都跑,selftest 拿掉每條判定都紅)",
+        "2026-12-16 form 包本機檢查(17a321147 同一份工作樹):build:lib 0、typecheck:stories 0、governance:check 0、header-content-sides --selftest 0、implements-trace --check-files 0、reciprocal-pointers / benchmark-citation / tutorial-page / story-layer-drift / sizing-props / owner-claims(本包部分)0;瀏覽器量測(header-content-sides 實跑)、視覺基線(field-vertical / field-vertical--dark / timepicker-meeting 會變)、a11y 基線 story 清單(新增 6 則)交 CI 與合回點",
+        "2026-12-16 form 包規格核對 3 條必修修正(commit 6c9c234b5,合入整合分支 196f17996 後):Field 5 則、Textarea、TimePicker、Accordion 的表單範例改 layout fullscreen + data-layout-body(畫布外層 1rem 不再疊上 loose;TimePicker 會議時段的內容寬回到 320),Steps 預設 / 非線性的多步表單改包 WidthContainer 480;llms.txt / llms-full.txt / ds-story-manifest.json / a11y 基線重生;sizing-props-invariant 加 R7(表單寬度不寫在 FieldGroup / 外層,既有 16 處逐行寫例外理由),注入一處違規實跑紅、還原綠;header-content-sides 實跑 19 個實例 md / lg 全綠",
+        "2026-12-16 form 包修正輪本機檢查(6c9c234b5 同一份工作樹):check:llms-txt 0、test:a11y-corpus 0、test:sizing-props(含 --selftest 與注入違規紅 / 還原綠)0、gate-reachability 0、governance:check 0、implements-trace --check-files 0、header-content-sides 實跑與 --selftest 0、layout-body-edges --only 改到的 10 則 0、typecheck:stories 0、react-hooks / storybook-third-party-notices 0;benchmark-citation 與 owner-claims 只剩整合分支帶進來的 ScrollArea / DataTable 項;視覺基線與 axe 全掃判定交 PR CI",
+        "2026-12-16 form 包(commit c69c47b8b):app-shell.spec.md 手寫量回到 500(過渡上限 500)—— 本包加的「內容最大寬」整段拿掉,規則本來就住 width-container.spec.md,原處改成「相關 spec」layoutSpace 那一列的一句指向;textOnlyRules 與 width-container.spec.md 的反向指向同一個 commit 更新",
+        "2026-12-16 0.1.0-beta.168 form 包規格核對的非必修(tmp/merge168/reports/form-review-r1.md 第 52、54、55 行、form-review-r2.md 第 28 行;協調者合回時判):第 1 輪 52(命名三重 test 沒留紀錄)與 54(Steps「註冊精靈」w-[480px])已在第 2 輪修掉(steps.stories.tsx:152、:331 改包 WidthContainer;width-container.spec.md 引 naming-conventions);55 與第 2 輪 28 同一件 —— width-container.spec.md「不在 FieldGroup / 外層 div 寫 max-w-*」只有 sizing-props R7 守 className 字面,看不到「外層 max-w 包著表單子元件」(<div className=\"max-w-md\"><SettingsForm/></div>)這種產品最常見的寫法,下游照舊各寫各的 max-w 靠左也沒有檢查看得到;價值閘不屬 ①②③,本項仍未結,留在本項追蹤"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -23573,7 +24058,7 @@
       "id": "BL-589",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "consumer-setup-all-linux-with-deps-apt-reads-all-sources",
       "valueGate": "①",
       "orderReason": "排 0.1.0-beta.168。由 cons 包做:cons 包這一版正在改同兩支檔(scripts/setup-governance.mjs、scripts/lib/playwright-runtime.mjs),由它一起改免得兩包撞檔;協調者 2026-12-16 判同族、同一版做。價值閘 ① 為預判:使用端尚未實際紅過,cons 包實測再定",
@@ -23584,7 +24069,146 @@
         "component": "quality-install"
       },
       "evidence": [
-        "2026-12-16 包 apt 規格核對(協調者):scripts/setup-governance.mjs:653 `withDeps: platform === 'linux'` → scripts/lib/playwright-runtime.mjs:461 `[...trustArgs, cli, 'install', ...(withDeps ? ['--with-deps'] : []), 'chromium']`;Playwright 內部 apt-get update&& apt-get install(playwright-core lib/server/registry/dependencies.js)讀機器上全部來源。main run 49742779283 的 Verify fresh consumer 幾格綠不算證據:那幾格的消費端 setup:all 在網路命名空間裡跑(scripts/lib/registry-install-runner.mjs 檔頭:只連得到鏡像),本來就看不到 403(meta-patterns M37「沒觀察到 ≠ 沒發生」)。DS 自己 CI 這一側(BL-587 / BL-588)由 ci-apt-ubuntu-signed-only.mjs 與 ci-workflow-scope.test.mjs「BL-587」守,那支測試的入口表已列 setup-governance.mjs,但第二層(誰再叫它)沒追。"
+        "2026-12-16 包 apt 規格核對(協調者):scripts/setup-governance.mjs:653 `withDeps: platform === 'linux'` → scripts/lib/playwright-runtime.mjs:461 `[...trustArgs, cli, 'install', ...(withDeps ? ['--with-deps'] : []), 'chromium']`;Playwright 內部 apt-get update&& apt-get install(playwright-core lib/server/registry/dependencies.js)讀機器上全部來源。main run 49742779283 的 Verify fresh consumer 幾格綠不算證據:那幾格的消費端 setup:all 在網路命名空間裡跑(scripts/lib/registry-install-runner.mjs 檔頭:只連得到鏡像),本來就看不到 403(meta-patterns M37「沒觀察到 ≠ 沒發生」)。DS 自己 CI 這一側(BL-587 / BL-588)由 ci-apt-ubuntu-signed-only.mjs 與 ci-workflow-scope.test.mjs「BL-587」守,那支測試的入口表已列 setup-governance.mjs,但第二層(誰再叫它)沒追。",
+        "2026-12-16 0.1.0-beta.168 cons 包(e50a5380d):建議 (1) —— 出貨碼源頭 scripts/lib/playwright-runtime.mjs provisionPlaywrightBrowsers 在 Linux 要裝系統函式庫時,先從 /etc/apt/sources.list.d 選出每一段 Signed-By 都是 ubuntu-archive-keyring.gpg 或 debian-archive-keyring.gpg 的 .sources(判簽章,不判網址;isDistroSignedAptSource),寫一份暫存 APT_CONFIG(Dir::Etc::sourcelist /dev/null、Dir::Etc::sourceparts 指暫存資料夾、空的 pkgcache),root 直接帶、非 root 走 sudo -- env APT_CONFIG=… 跑 playwright install-deps chromium,再 install chromium;不寫 /etc/apt(使用端的機器設定不歸我們管),暫存設定用完就刪。沒有發行版簽章的來源、或不是 root 又沒有 sudo → 照原本的 --with-deps 並印一行說明。改在源頭,所有呼叫者(setup-governance.mjs、ensure-playwright-browsers.mjs、經 setup-workspace.mjs 的 setup:all、網路命名空間裡的消費端 setup:all)一起換。install-deps 失敗的錯誤訊息標「install-deps(系統函式庫)」,docs/05-troubleshooting.md 加一列。價值閘 ① 依實測:假 403 來源上改前的做法真的紅(下一則)。一手來源本包沒重讀:apt 讀來源的方式(Dir::Etc::sourcelist / sourceparts)照 apt 包 ci-workflow-scope.test.mjs 檔頭引的 apt 2.7.14 apt-pkg/sourcelist.cc;sudo 預設清掉環境變數(env_reset)以假 sudo 清環境的突變對照組驗,不是讀 sudoers 手冊。",
+        "2026-12-16 建議 (2) 前半:infra/governance/test/playwright-runtime.test.mjs「BL-587 同族:假 403 來源」—— 假 apt-get 對 packages.microsoft.com 回 403,改前(原本的 --with-deps)紅、改後綠;假 sudo 會清掉環境變數,所以 APT_CONFIG 必須經 env 帶進去;暫存設定跑完刪掉、系統來源沒被改;另有判定表(Ubuntu / Debian 簽章收、混別家金鑰 / 沒 Signed-By / .list 不收)、root 容器、只有第三方來源退回原做法、install-deps 失敗 closed / open、沒有 sudo 退回。突變:APT_CONFIG 只放進 sudo 自己的環境(沒經 env)→ 12/1 紅,還原後 13/0。真的 apt / sudo 本機量不到(macOS),交 CI。",
+        "2026-12-16 建議 (2) 後半「把消費端這條接進 ci-workflow-scope.test.mjs 的入口表 INTERNAL_APT」改成指向源頭(df2c6bc21,AI 推導、交規格核對判):那張表的意思是「同一個 job 前面要先有 playwright-deps 那一步」,而且只收自己寫了 apt 寫法的檔、兩向分類過期就紅;setup-workspace.mjs、registry-install-runner.mjs 都沒有那幾種寫法,列進去會紅在「過期」。第二層最後都經 provisionPlaywrightBrowsers、源頭已自己擋,所以該測試改成:註解寫明不逐層追的理由,並斷言源頭判定 isDistroSignedAptSource 與兩面實跑那一題還在(突變:改那一題的名字 → 紅)。setup-governance.mjs 的 INTERNAL_APT 理由與 playwright-runtime.mjs 的 NOT_APT_RUNNER 理由改指 BL-589。",
+        "2026-12-16 非必修順手做(c99487fbe):playwright-runtime.test.mjs 以前沒有任何 CI 步驟跑,加進 ci.yml「Focused governance and release SSOT checks」(約 3 秒);補一題宣告 playwrightBrowserMirror → 安裝程式拿到 PLAYWRIGHT_DOWNLOAD_HOST、沒宣告 → 不帶(突變:拿掉帶鏡像那一行 → 該題紅)。在 Linux 的 CI 機器上跑沒量到,等這一輪 PR CI 讀回。",
+        "2026-12-16 建議 (3)(df2c6bc21):宣告 closedNetwork 時照現行「下載不到不讓 setup 失敗」,GOV-PLAYWRIGHT-NOTICE 那一行原寫「這台機器跑不了 npm run audit:a11y」—— BL-576 更正後 audit:a11y 在宣告受限時照跑(印沒量到、量四條靜態規則),這句已不實;改寫成「沒量到:這台機器上 npm run audit:a11y 的瀏覽器量測…」,同族逐處改(playwright-runtime.mjs 檔頭、npm-registry-mirror.mjs 註解、範本 README / docs/01 / docs/05、registry-install-verification.mjs 兩處說明)。playwright-runtime.test 與 test-setup-governance 的提醒斷言加「沒量到:」;突變:提醒拿掉沒量到 → 2 題紅,還原綠。"
+      ],
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-590",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "merge-point-draft-cannot-remove-ledger-entry",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.168。recordOnly:這一版 --table-row-height 那一條由協調者合回時拿掉就不會出錯;工具缺口本身不是 user 看得到的錯、CI 不紅、user 沒要求",
+      "title": "合回工具的變更帳本草稿只能加或取代條目、不能拿掉這一版那一節的條目:表格 B 退出 0.1.0-beta.168 時,tbl 部分草稿已登記的 --table-row-height 條目(0.1.0-beta.168 changes)沒有草稿寫法可以拿掉,只能交協調者",
+      "suggestion": "在 scripts/schemas/shared-drafts.schema.json 與 scripts/gates/static/merge-point.mjs 加一種只限最後一節(還沒發布)的拿掉寫法(例:dsChangesRemove: [{ section, id }]);套用前驗那一條在最後一節、拿掉後帳本形狀與 ledgerBacklogProblems 照驗;--selftest 兩面:指到已發布的節 / 不存在的 id → 紅,最後一節的條目 → 綠",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "evidence": [
+        "2026-12-16 包 tblout:派工單要把帳本 0.1.0-beta.168 裡表格 B 的條目移除、而且不直接改正本;merge-point.mjs 草稿的 dsChanges 只加條目、同 id 內容不同才以草稿取代(檔頭「帳本整條相同不重加,同 id 內容不同 → 以草稿取代並印出」),shared-drafts.schema.json 也沒有拿掉的欄位 → 本包照派工單不直接改,交協調者合回時處理。不處理的話 0.1.0-beta.168 的發版說明與升版指令會讀到一條沒出貨的 token 變更"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-591",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "②",
+      "rootCause": "historical-npm-11.19.0-certification-kept-until-downstreams-upgrade",
+      "orderReason": "排 0.1.0-beta.169(BL-582 建議 (3):168 的共用安裝驗證升級回合還要先裝 167 範本的 npm 11.19.0,不能在 168 同一版拿掉;前提:先讀回 workspace 等下游已升上 168,才拿)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-install"
+      },
+      "title": "下游都升上 0.1.0-beta.168 之後,移除 SEMVER_ADVISORY_DISPOSITIONS 那一列與 NPM_RUNTIME_HISTORICAL_NPM_VERSIONS 的 11.19.0;2027-01-06(那一列到期)前 168 要發布、workspace 要升上去",
+      "suggestion": "(1) 168 發布後讀回 workspace 等下游已升上 168、audit 不再報 semver,再移除 SEMVER_ADVISORY_DISPOSITIONS 那一列與歷史認證 11.19.0(scripts/lib/verified-exact-npm-runtime.mjs),連同只為 11.19.0 留的 off-lock 摘要;(2) 2027-01-06 前若還有下游停在 11.19.0,它的 setup:dependencies 與裝 167 範本的驗證都會被到期擋下 —— 發版排程要趕在那之前;(3) 0.1.0-beta.167 發布後不得撤回(yank / deprecate):166 的升級程式不對齊 devDependencies.npm,167 不在,166 的下游就會直接跳 168 而被擋。",
+      "evidence": [
+        "2026-12-16 從 BL-582 拆出:BL-582 建議 (3)(4)(5) 原文與理由見該項 suggestion;168 的消費端契約已換 11.21.3(f0a70efb4)。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-592",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "npm-init-entry-resolves-lockfile-at-init-time",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:不是 user 看得到的錯、CI 不紅、user 沒要求;要動出貨的 cli-init 與範本鎖檔產生器,與這一版 BL-582 改的同一支產生器,放下一版不撞檔)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-install"
+      },
+      "title": "qijenchen-ds-init 的 npm 入口不附發版時的 package-lock.json:每次 init 才解析相依,同一版不同天建出的專案傳遞相依可能不同,封閉網路也無法照清單先備好確切版本(workspace TT 建議)",
+      "suggestion": "照 TT 的條件:只改 qijenchen-ds-init 建新 repo 那一刻(product-template 照現有 manifest + sha256 blob 附上發版產生的鎖,init 時還原、--setup 改跑 npm ci);升級流程(sync-all)不得拿範本的鎖蓋既有 repo 的 package-lock.json;@qijenchen/app-examples 的 init 先跑 DS cli-init 再用自己的 package.json / package-lock.json 蓋上,要相容。做之前先量一次附鎖後封閉網路格(http-closed)的 init 是否仍過。",
+      "evidence": [
+        "2026-12-16 /consumer-feedback-triage(cons 包):來源 = BL-576 evidence 的 workspace(TT)2026-12-15 建議與補充條件(原文在 BL-576)。逐句查證:「npm 入口要使用者首次 npm install --package-lock-only 自己解析」屬實(packages/design-system/cli-init.mjs 的 --setup 參數跑 install --package-lock-only;template/ds-product-template/README.md「The one exception is `package-lock.json`」);「GitHub 範本 repo 附發版產生的鎖」屬實(scripts/product-template-scaffold-lock.mjs 檔頭「package-lock.json is the only」那段);「第一份鎖沒經過 DS 發版的檢查」部分屬實(DS 發版的共用安裝驗證全新回合會在沒有鎖時自己產一份再跑,scripts/lib/registry-install-runner.mjs 檔頭「沒有鎖檔才」那句 —— 驗的是發版當下解析的那一份,使用者之後 init 解析的不是同一份);「封閉網路有鎖才能預先備好確切版本」合理、無法在本機驗證。",
+        "分類:功能缺口(工程:安裝可重現,不改 UI / UX)。通用性:每個從 npm 入口建的產品都適用,不是單一產品的特定功能;既有寫法可部分組出(有 GitHub 的人可抄範本 repo 的鎖,封閉網路的人做不到)。根因(M12):要保證的是「同一版 DS 建出的專案用的是發版驗過的那一份相依樹」;症狀在 init 當下才解析;修在出貨層(把發版的鎖當出貨檔附上、init 還原)。決定 = 記追蹤(backlog),價值閘 recordOnly。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-593",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "eslint-plugin-design-system-not-published",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:不是 user 看得到的錯、CI 不紅、user 沒要求;只用元件的專案現在由 README 寫明拿不到)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "title": "@qijenchen/eslint-plugin-design-system(packages/eslint-plugin)沒有發布到 npm:只用元件、沒有走 qijenchen-ds-init 的既有專案拿不到打字當下就紅的 DS 規則,README Quick start 只能寫「目前裝不到」",
+      "suggestion": "評估把 packages/eslint-plugin 納入發版(跟 design-system / governance / storybook-config 同一條發布與讀回),或在 README 寫明不打算發布的理由;發布前先接上 BL-433(單元測試進 CI),免得發出去的規則沒被量過。",
+      "evidence": [
+        "2026-12-16 cons 包做 BL-576 第 3 點時查證:packages/design-system/README.md Quick start 已改成寫明 plugin「目前還沒發布到 npm,npm install 裝不到」;BL-406 的標題也記了 eslint-plugin 沒發布。"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-594",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "playwright-runtime-behavior-test-nightly-only",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:不是 user 看得到的錯、CI 不紅、user 沒要求;cons 包規格核對第 1 輪非必修 1、2,協調者合回時登記)",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-install"
+      },
+      "title": "BL-589 的 apt 簽章來源與宣告的瀏覽器鏡像:行為兩面測試(playwright-runtime.test)只在夜間 harness 跑,PR CI 只查名字;鏡像傳給安裝程式那一段(playwright-runtime.mjs:536)沒有正向測試,拿掉它 CI 照綠",
+      "suggestion": "把 playwright-runtime.test 併進 ci.yml「Focused governance」那一步;補一題:宣告了鏡像 → 安裝程式拿到的環境變數含該網址(拿掉傳遞那一行 → 紅)",
+      "evidence": [
+        "2026-12-16 0.1.0-beta.168 cons 包規格核對第 1 輪(tmp/merge168/reports/cons-review-r1.md 第 65、66 行)非必修 1、2;價值閘 recordOnly"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-595",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "readback-amended-judged-by-reply-text",
+      "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「可以發版就發版並在之後通知TT版更」",
+      "goalLink": {
+        "block": "self-improve",
+        "component": "self-defense"
+      },
+      "title": "合回點讀回把「被結束前檢查擋下之後補了東西」看回覆文字判定:協調者補一行範圍編號與出處就算「補了東西」,沒有真的去查規格或改交付物也算數(168 協調者 M13 擋 11 次、記成補了東西 9 次);擋下之後只改說法的病看不見",
+      "suggestion": "scripts/tools/agent-token-readback.mjs 的擋下分類改看交付物:擋下之後到下一則回覆之間,有沒有讀到 / 改到與那條檢查要求相關的檔(例:M13 要求「DS 查過:<檔>:<行>」→ 這段時間有沒有 Read / grep 那個檔),只多出回覆文字不算補了東西;兩面對照組(只補字 → 只改說法、真的去查 → 補了東西),用 168 協調者 session 的 M13 擋下逐筆回測",
+      "source": [
+        {
+          "date": "2026-12-16",
+          "quote": "「兩處的共同點是:檢查只看我寫了什麼字,不看我有沒有真的做那件事。所以我都是被擋下、或被你追問了,才回頭補。」這個的root cause呢？",
+          "ref": "session 52112fe1-170c-4504-bbc9-1b6da4397703 2026-12-16T11:32:28.744Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session;同一則後半是發版指示,這裡只取問根因的那段)",
+          "goal": {
+            "notTaken": "問根因的問句;要求檢查判交付物而不是回覆用字,已是既有 G4(自動自我迭代、確保永遠符合目標),不另立目標句"
+          }
+        },
+        {
+          "date": "2026-12-16",
+          "quote": "為何要我一直質問你你才知錯？root cause到底是啥？工作規範不是都寫得一清二楚？",
+          "ref": "session 52112fe1-170c-4504-bbc9-1b6da4397703 2026-12-16T11:26:53.308Z user 訊息逐字(同一則前半問 MUI 與 React Aria 的做法差異,協調者在對話答;這裡只取問根因的那段)",
+          "goal": {
+            "notTaken": "同上,即既有 G4,不另收"
+          }
+        }
+      ],
+      "evidence": [
+        "2026-12-16 協調者(0.1.0-beta.168):user 問「這個的 root cause 呢」,協調者答:規則要求在決策點做的動作(派工寫牆鐘預算、問產品題前先 grep DS)不留機器看得到的產物,檢查只能讀回覆文字,被擋下時最便宜的路就是改說法;連讀回都把補的範圍編號文字記成「補了東西」(agent-token-readback 168 協調者:M13 擋 11 次、補了東西 9 次)。決策點的兩道由 eng 包這一版補(派工預算 PreToolUse、ASK 要求 DS 查過並開檔驗行);讀回分類這一道 user 定先發版,排下一版"
       ],
       "verifiedAt": "2f991b841"
     }
@@ -24069,6 +24693,93 @@
       "quote": "那些出入是合理修正嗎？",
       "reason": "事實問句(表格 B 點格子後焦點落點與規格 data-table.spec.md:637 的出入是不是合理修正),已在對話答,不是新任務",
       "goal": false
+    },
+    {
+      "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
+      "at": "2026-12-16T10:27:28.397Z",
+      "quote": "我是否可以把你分離至頂層？會有什麼差？",
+      "reason": "問句(session 結構),協調者在對話答,不是任務",
+      "goal": false
+    },
+    {
+      "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
+      "at": "2026-12-16T11:02:06.087Z",
+      "quote": "大概何時可以發版",
+      "reason": "問進度,協調者在對話答,不是任務",
+      "goal": false
+    },
+    {
+      "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
+      "at": "2026-12-16T11:03:35.666Z",
+      "quote": "所以到底要我做什麼？你他媽明明就要我做然後又不講",
+      "reason": "指協調者要 user 做事卻沒講是哪一個動作;AGENTS.md「Human-only boundaries」已寫「只問一個 exact action」,協調者在對話補答,不新增任務",
+      "goal": {
+        "notTaken": "即既有 G10(要我決策的東西講具體人話),不另收"
+      }
+    },
+    {
+      "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
+      "at": "2026-12-16T11:13:58.982Z",
+      "quote": "為何要那麼久？而且應該都沒有畫面變動的東西，可以發版的話就可以直接發了",
+      "reason": "問為何久與畫面變動;不是發版同意(hook 判為條件句、未記錄),協調者在對話答流程與預覽後才能發版",
+      "goal": {
+        "notTaken": "即既有 G1(加速且最有效率)與 G13(預覽後才發版),不另收"
+      }
+    },
+    {
+      "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
+      "at": "2026-12-16T11:40:07.237Z",
+      "quote": "你跟 tt 現在是誰花比較多的 token?",
+      "reason": "問 token 用量,協調者在對話答,不是任務",
+      "goal": false
+    },
+    {
+      "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
+      "at": "2026-12-16T11:42:00.471Z",
+      "quote": "你這邊到發版大概還需要多少額度",
+      "reason": "問額度,協調者在對話答,不是任務",
+      "goal": false
+    },
+    {
+      "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
+      "at": "2026-12-16T11:43:04.431Z",
+      "quote": "還要 250 萬到 450 萬 token大概幾%",
+      "reason": "問換算,協調者在對話答,不是任務",
+      "goal": false
+    },
+    {
+      "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
+      "at": "2026-12-16T11:45:02.673Z",
+      "quote": "我還有5%和65美元，讓你和 tt 都如期發版應該綽綽有餘",
+      "reason": "給本版額度預算(週剩 5% 與額外用量 65 美元),不是任務",
+      "goal": false
+    },
+    {
+      "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
+      "at": "2026-12-16T11:52:12.146Z",
+      "quote": "你目前應該沒有用到fable吧",
+      "reason": "問句(本版用了哪些模型),協調者在對話答:協調者與 13 支代理全是 Opus,Fable 只在目標覆蓋核對用",
+      "goal": {
+        "notTaken": "即既有 G11(評估 fable 在最需要的地方加入),不另收"
+      }
+    },
+    {
+      "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
+      "at": "2026-12-16T11:56:45.678Z",
+      "quote": "「Tag 那一題,核對者證實找不到兩全的修法:\n\n• 甲:在 DescriptionList 的水平列裡,Tag 的字比標籤低 1.5px。\n• 乙:改 Tag 本身,讓它不撐高那一行。代價是其他地方用 Tag 的直式清單,列高也會跟著變矮 3px。」這是什麼問題？為何突然會有這個問題？具體說明",
+      "reason": "問句(dl 包 Tag 對齊那題是什麼),協調者在對話說明;題目本身在 dl 草稿的 Tag 對齊新項(askUser)",
+      "goal": {
+        "notTaken": "即既有 G10(要我決策的東西講具體人話),不另收"
+      }
+    },
+    {
+      "session": "52112fe1-170c-4504-bbc9-1b6da4397703",
+      "at": "2026-12-16T12:00:15.817Z",
+      "quote": "給我圖片，而且頭像和tag照理說不是同高嗎？查證",
+      "reason": "要截圖與查證(頭像與 Tag 是否同高),協調者在對話給三張截圖與查證結果(兩者都 24px,差在頭像包在一行高的格子裡),不改 repo",
+      "goal": {
+        "notTaken": "即既有 G10,不另收"
+      }
     }
   ]
 }
