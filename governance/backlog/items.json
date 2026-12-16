@@ -8246,7 +8246,9 @@
         "defense-health/list-growth/valueRoles/23",
         "0.1.0-beta.167 quotes 包 09de9e80(第二輪核對 (c)):覆蓋表落地錨點「reviewerModel」(governance/backlog/goal-coverage.json)恢復唯一 —— 本包加的 G11 目標句改寫「由同檔指定的核對模型跑」;過渡鑰匙改成「d944c7ad 那一版的檔裡就 ≥ 2 處」才算舊債(scripts/generators/backlog.mjs legacyDuplicateAnchors),這一把不再走過渡",
         "defense-health/list-growth/valueRoles/24",
-        "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:gate-reachability-baseline.json valueRoles 23 → 24"
+        "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:gate-reachability-baseline.json valueRoles 23 → 24",
+        "defense-health/check-placement/unmeasured",
+        "2026-12-16 0.1.0-beta.167 推最後一輪前 release:status 防線健康點名:本機 / GitHub 分工量不到:167-mp2 只記 CI 讀數、沒帶本機收據;本項管防線觸發模型與分工。BL-567 是只記項,點名不算"
       ],
       "quoteCoverage": [
         {
@@ -10792,7 +10794,9 @@
         "2026-12-16 逐句核對 163–166 的 12 次 M13 擋下:11 次是真的請 user 決定 / 看卻沒寫 scope id —— 10 次擋下後補上 scope id 與出處(例 164 09:03「TT 確認之後，等你說「發版」才發(發版同意，user-release-consent,出處 `infra/governance/release-workflow.json`)」),1 次改成已做的決定(163 05:20「那不是要 user 決定的事，是工程判斷，我自己定。」);1 次是 M13 自己判錯(164 16:05:回覆原樣貼了 r1-mid 的擋下說明,命中說明裡的「要 user 決定」),之後只回「This turn has no decisions waiting on you.」,量具照 M13 自己的判斷式記成補了東西 —— 已知上限,只會多算真擋,寫在 agent-token-readback.mjs 規則註解。兩面:scripts/tests/tools/test-agent-token-readback.mjs「擋下帳 M13」三格(判定表、逐行紀錄兩面、突變複本:擋下後立刻清空這一則回覆 → 同一次 Stop 第二則回饋記成只改說法);同一份測試對改前的 agent-token-readback.mjs 跑 → M13 三格紅。scripts/tests/lib/test-defense-health.mjs 加重算後讀數的對照(164–166 加總 10/0 → 不點名)。",
         "defense-health/unmeasured/governance-share/0.1.0-beta.167",
         "defense-health/unmeasured/hook-latency",
-        "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:治理佔比 32.2% 但 caps 沒有這一版的計畫值;hook 延遲窗內沒有紀錄(量不到,不當成沒變慢)"
+        "2026-12-16 0.1.0-beta.167 合回點(a593f389)release:status 防線健康點名:治理佔比 32.2% 但 caps 沒有這一版的計畫值;hook 延遲窗內沒有紀錄(量不到,不當成沒變慢)",
+        "defense-health/consumer-impact-unmeasured/0.1.0-beta.167",
+        "2026-12-16 0.1.0-beta.167 推最後一輪前 release:status 防線健康點名:使用端欄量不到(協調者草稿 goalrevfix / defense 走收據豁免);同本項合回點讀數量不到一族。BL-583 是只記項,點名不算(scripts/lib/defense-health.mjs openItemsNaming 排除 recordOnly)"
       ],
       "verifiedAt": "d944c7adb",
       "parts": [
