@@ -34,6 +34,16 @@ npm run build      # production build to dist/
 npm run typecheck  # tsc no-emit
 ```
 
+## 兩種 AppShell 起點(選一種)
+
+範本帶兩支完整的 AppShell 範例,Storybook 的「Apps/<name>」下兩則都看得到(DS `app-shell.spec.md` 的兩種版面):
+
+- `src/App.tsx`(`main.tsx` 預設畫它)—— `primary-sidebar`:側欄頂天立地,品牌在側欄頂、帳號在側欄底。
+- `src/PrimaryHeaderApp.tsx` —— `primary-header`:全站列橫跨頂部(品牌左、帳號右),側欄與主內容在它下方,主內容欄仍有自己的頁首。
+
+兩支的導覽與主內容同一份起點,只差外框。產品只留一種:用 primary-header 就把 `main.tsx` 改 import `./PrimaryHeaderApp`,
+刪掉 `App.tsx` 與 `App.stories.tsx`;用 primary-sidebar 就刪 `PrimaryHeaderApp.tsx` 與 `PrimaryHeaderApp.stories.tsx`。
+
 ## 第一個 component
 
 `apps/<name>/src/App.tsx` 用 DS:
