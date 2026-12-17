@@ -387,6 +387,8 @@ TreeItem 填滿容器寬度(hover / selected bg 全幅)。水平 padding 由 `co
 | `'sidebar'`(預設) | `--layout-space-loose`(md=16px / lg=24px) | 頁面側邊欄 |
 | `'menu'` | `12px`(對齊 MenuItem) | 浮層選單 / tree select dropdown |
 
+放在開了 `uniformPrefix` 的 Sidebar 裡時,樹照本元件的幾何(本節與「Indent」),不跟著選單列的固定前綴槽對齊(`../Sidebar/sidebar.spec.md`「Sidebar 全域 prefix 對齊」,BL-616)。
+
 **垂直 padding 的歸屬**——TreeView root 不加任何 py,呼吸空間由**外層容器負責**(SidebarGroup / DropdownMenuContent / story wrapper 自己加 `py-2`)。詳見 `item-anatomy.spec.md` 的「垂直 padding 歸屬」一節,這是 row primitive 的共同規則不是 TreeView 專屬。
 
 ### 為什麼 sidebar 用 layout-space-loose
