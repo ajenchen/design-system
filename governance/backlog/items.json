@@ -25188,11 +25188,18 @@
           "quote": "2) 168 的 uniformPrefix 修正(只套在 sidebar 導覽項目)會產生新的不對齊,我在 Docs 實測(md 密度):選單的 16px icon 置中在 24 槽 → icon 左緣 x=20、文字 x=48;TreeView 回到 8/8 後 chevron 左緣 x=16、文件 icon x=40、文字 x=64。chevron 比選單 icon 左 4px,樹的 icon 比選單文字左 8px。也就是 uniformPrefix 跟同一個 sidebar 裡的 TreeView 一起用就一定會錯開,目前規格沒寫這個組合怎麼辦。",
           "ref": "session_01X4t6KtU5gU4tphkFNGJ5ic 2026-12-17 workspace 產品 session(TT)傳給協調者的跨 session 訊息(下游資料,非 user 在 DS 這裡的核准;其中 repo 擁有者原話是轉述)",
           "goal": false
+        },
+        {
+          "date": "2026-12-17",
+          "quote": "「Sidebar 加 TreeView 的對齊(BL-616):目前在從既有規格推導。推得出來就不用問你;推不出來才會變成一題給你,同樣附圖(類別 product-ui-ux-decision,出處 AGENTS.md#canonical-decision-authority)。」照tt那個情境，按照我們規格的話應該長怎樣？給圖",
+          "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T03:40:03.864Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
+          "goal": false
         }
       ],
       "evidence": [
         "2026-12-17 協調者查證(整合分支 5464f7ab2):packages/design-system/src/components/Sidebar/sidebar.tsx:418–431 規則掛在 data-sidebar=\"wrapper\"(class group/sidebar-wrapper flex min-h-svh w-full,包住 sidebar 與主內容),只在 uniformPrefix=true 時掛;TreeView 前綴用 ItemPrefix(tree-view.tsx:1823),ItemPrefix 吃 min-w-[var(--item-prefix-slot,auto)](item-anatomy.tsx:338)。sidebar.spec.md:367 起寫 uniformPrefix 預設關、只為 sidebar 內 logo 與 icon 混用;「純 TreeView」列在不需要的情境。產品端要不要開 uniformPrefix 另照同段「不是這個 use case 就不要開」自查(已轉告 TT)。",
-        "2026-12-17 協調者查證:sidebar.spec.md:118 寫 row 幾何與 TreeView / MenuItem 完全一致、跨元件視覺無縫;tree-view.spec.md:109 子 chevron 對齊父 icon 起始、子 icon 對齊父 label 起始;不開 uniformPrefix 時選單 icon 與樹的 chevron 同起點,開了以後選單 icon 置中在 24 槽、文字右移 8px,兩條既有規則在這個組合下無法同時成立,規格沒寫這個組合。workspace 那邊打算請 user 決定 Docs 改成預設不開、把 space 切換獨立成一組(產品端的事)。"
+        "2026-12-17 協調者查證:sidebar.spec.md:118 寫 row 幾何與 TreeView / MenuItem 完全一致、跨元件視覺無縫;tree-view.spec.md:109 子 chevron 對齊父 icon 起始、子 icon 對齊父 label 起始;不開 uniformPrefix 時選單 icon 與樹的 chevron 同起點,開了以後選單 icon 置中在 24 槽、文字右移 8px,兩條既有規則在這個組合下無法同時成立,規格沒寫這個組合。workspace 那邊打算請 user 決定 Docs 改成預設不開、把 space 切換獨立成一組(產品端的事)。",
+        "2026-12-17 協調者查證 TT 情境(workspace apps/docs/src/App.tsx:224–480):SidebarProvider 開 uniformPrefix,同一個 SidebarMenu 裡只有一列「知識庫切換」用 ItemAvatar,其餘兩列是 icon,下方另一組放 TreeView。照 sidebar.spec.md「什麼時候 opt-in」:「偶爾一兩個 avatar 混在 icon 群裡 → 通常代表設計分組沒做好,先檢查語意,別用 `uniformPrefix` 補」(字面最窄讀法:opt-in 的 workspace switcher 指「每個 workspace 有自己的 brand logo」的多列清單,這裡只有一列);同檔「頂部 workspace switcher + 下方常用功能」。所以照現行規格這個情境不開 uniformPrefix、切換自成一組,選單圖示與樹箭頭同一條左緣、樹圖示對選單名字;第 2 項(真的該開 uniformPrefix 的側欄又放 TreeView)仍是規格沒寫的組合,實作 session 推不出、列甲乙丙待 user 決定。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -25356,6 +25363,26 @@
         "component": "quality-design"
       },
       "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-624",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "rootCause": "unify-merge-ci-red-followups",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168(協調者理由:整合分支 CI 紅,排在 BL-610 前面先修;價值閘 ② CI 紅)",
+      "title": "unify 合回後整合分支 CI(run 49951656755 @ f9c61f3fc)新紅 5 項:harness 清單排序、hook CI 重播 link-input.tsx 越過 800 行、release-notes-coverage 13 筆、row-suffix 閘對照組 (k) 量具無效、ask-route.mjs 舊段名被當段落指標",
+      "suggestion": "逐項本機重現再修;release-notes-coverage 的 12 個只改註解的檔登記成 noVisibleChange,advisory 那筆 spec 改指出貨的消費端合約",
+      "goalLink": {
+        "block": "sustainable",
+        "component": "sus-checks"
+      },
+      "evidence": [
+        "2026-12-17 ufix 包(b166a3a64):harness-source-inventory.test.mjs(node --test)exit 0;test-line-anchor-utilities.mjs exit 0(全部通過);link-input.tsx 回到 800 行(tsx 上限 800);hook-ci-replay-invariant --selftest exit 0(全樹重播交 PR CI);release-notes-coverage 在合併 fbd4245bc 後跑:漏登記 10 檔全在草稿兩筆 noVisibleChange 的 paths 裡,另兩筆 spec 錯(advisory 不是出貨檔、BL-610 那條段名找不到)由草稿同 id 取代修正;帳本由協調者套草稿後 CI 讀回;--selftest exit 0(對照組 (k) 26 / 120 處紅、其餘照綠;修前指名 FileItem 已上傳範例 data.csv / backup.json 標準與寬鬆 4 格不符);audit-spec-deadlinks exit 0(0 死連結、段落指標都找得到段)",
+        "2026-12-17 ufix 包規格核對 r1(tmp/merge168/reports/ufix-review-r1.md):規格五項與兩筆 spec 取代都做到;必修 2(M1 消費端合約那句自己摘要哪些通報不擋 setup、漏了照樣會擋的幾種 → b1fad4b20 改成只指向範本文件;M2 草稿 basis 說出貨檔沒有提到這個行為不精確 → 改寫),非必修 4 條價值閘判不修"
+      ]
     }
   ],
   "nonTaskPrompts": [
