@@ -14,6 +14,10 @@ Node.js version source: CI `setup-node`, the dev container image, and `scripts/c
 Netlify is pinned in its UI as the template README says). Session-start hooks never install or repair
 dependencies.
 
+If `npm run setup:all` stops on an advisory published after your release, follow the template
+`docs/04-ds-upgrade.md`, "Releases that setup no longer accepts" (the only description; from 0.1.0-beta.168 an
+advisory that sits only inside the governance npm prints `GOV-CONSUMER-RELEASE-ADVISORY` and setup completes).
+
 On Claude Code on the web and Codex Cloud, use the Setup script in the template README ("Local,
 cloud, and container setup"; Codex Cloud also as its maintenance script). That section is the only
 description of it (it runs the managed `scripts/cloud-setup.sh`: exact `scripts/.node-version` Node.js,

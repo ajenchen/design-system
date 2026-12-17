@@ -1279,7 +1279,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "74fdc5eded1f41c0e8fb68f1681aacb836c78785ca3c87540a066a762737e62b",
+      "sha256": "048a462f543bb8f78530d025f5771219c782f0ef33aa3aa2cdf83227cbb0db02",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
