@@ -460,6 +460,15 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 先前這段寫「stays out of verify」與同檔斷言矛盾。hook 失敗仍以自己的 job 名稱呈現,可讀性不變。)
   assert.equal(workflow.jobs['hooks-linux'].name, 'Governance hooks(Linux portability)')
   assert.equal(workflow.jobs['hooks-linux'].timeoutMinutes, 15)
+  // 2026-12-18(BL-639):拆三片 matrix(同 hooks-ci-replay 的輪流分 --shard;不調高上限、名字不變 —— GitHub 在名字後面自己接「 (0/3)」)。
+  // 三片合起來 = 全套:run-all.sh --shard=i/n 把排序後第 k 支給第 k mod n 片(切法只住 run-all.sh)。
+  {
+    const raw = loadYaml(source).jobs['hooks-linux']
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/3', '1/3', '2/3'] } })
+    const suite = raw.steps.find((s) => s.name === 'Run the canonical hook test suite')
+    assert.equal(suite?.run?.trim(), 'npm run hooks:test -- --shard="$SHARD"', 'hook 測試那一步每格跑自己那一片')
+    assert.equal(suite?.env?.SHARD, '${{ matrix.shard }}')
+  }
   // 2026-09-21:governance-control-plane 進 fan-in。這四支治理套件從 2026-09-08 起就被
   // ci-gate-coverage 的 NOT_A_PR_GATE 明列為「目前是紅的」—— 而正因為沒人跑,紅了就沒人修。
   assert.equal(workflow.jobs['governance-control-plane'].name, 'Governance control plane(套件測試 + provider-neutral 殘留)')
