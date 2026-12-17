@@ -3119,7 +3119,7 @@
  },
  {
   "ref": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#前綴比兩行字高:字對前綴置中",
-  "sha": "aab6e7fed69f",
+  "sha": "8225f8ee6d82",
   "reason": "前綴比兩行字高時文字欄對前綴置中(justify-center + minHeight = 前綴高)的條件與寫法;用到它的三處(ProfileCard 頭像那一列、FileItem rich、HoverCard repo 卡片範例)各自照寫法寫,畫面由像素基線守;「前綴高 > 名字一行 + 間距 + 說明一行」這個條件目前沒有程式量,也沒有程式宣告實作這一段(0.1.0-beta.168 BL-608 改名時判)"
  },
  {

@@ -313,7 +313,7 @@ Row label / description 的**單行截斷**(`truncate`,或 `line-clamp-1` 單行
 
 ### 前綴比兩行字高:字對前綴置中
 
-下方「24px 閾值對齊規則」管前綴不比兩行字高的列 —— 清單列的頭像照「Avatar 尺寸選擇」表選，表的第 ① 條保證頭像不超過兩行字高。**前綴比兩行字高**時改用本節：前綴高 > 名字一行 + 間距 + 說明一行(= 同檔「Avatar 尺寸選擇」的「兩行字高」,照這一列名字與說明實際的字級行高算)。例:ProfileCard 64px 頭像、FileItem rich 48px 縮圖、HoverCard repo 卡片範例 40px 圖示方塊(名字 body 一行 21 + 間距 2 + 說明 caption 一行 15.6 = 38.6)。
+下方「24px 閾值對齊規則」管前綴不比兩行字高的列 —— 清單列的頭像照「Avatar 尺寸選擇」表選、沒用 `size` 換一欄時，表的第 ① 條保證頭像不超過兩行字高。**前綴比兩行字高**時改用本節：前綴高 > 名字一行 + 間距 + 說明一行(= 同檔「Avatar 尺寸選擇」的「兩行字高」,照這一列名字與說明實際的字級行高算)。例:ProfileCard 64px 頭像、FileItem rich 48px 縮圖、HoverCard repo 卡片範例 40px 圖示方塊(名字 body 一行 21 + 間距 2 + 說明 caption 一行 15.6 = 38.6)。
 
 (2026-12-17 前本節叫「Card header 大 prefix 對齊」:名字照用途取、條件寫「prefix 遠大於 text block」量不到,「大 prefix」在本檔別處又是「> 24px」的意思,已有兩處照名字誤讀成「卡片的標頭」(HoverCard 範例註解、`overlay-chrome-sizing.spec.md` HoverCard 那一格)。BL-608 改成條件 + 行為,新名字是 AI 照待辦建議取的;出處:user 2026-12-16(逐字)「「card header 模式」反而是這個詞用得感覺不夠精確吧」。)
 
@@ -337,7 +337,7 @@ Row label / description 的**單行截斷**(`truncate`,或 `line-clamp-1` 單行
 | 長文字（> prefix 高度） | 文字自然撐高，`items-start` 讓 prefix 頂部對齊 |
 
 適用場景：ProfileCard 頭像那一列、FileItem rich、HoverCard repo 卡片範例、未來的個人頁頭像那一列 —— 判準只有上面那個高度條件，不看它在不在卡片裡、是不是標頭。
-不適用：清單列（MenuItem / TreeItem / Sidebar）——頭像照「Avatar 尺寸選擇」表選、不超過兩行字高，走 24px 閾值。
+不適用：清單列（MenuItem / TreeItem / Sidebar）——頭像照「Avatar 尺寸選擇」表選(沒用 `size` 換欄)、不超過兩行字高，走 24px 閾值。
 
 ---
 
