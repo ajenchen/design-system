@@ -1501,7 +1501,8 @@ export const IconActionPrimitiveDecision = {
         paragraph={false}
         title="決策樹"
       >
-        <div className="overflow-x-auto">
+        {/* 表格欄不換行,Q3 那列的例外說明讓表寬超過內容區(CI 的 1440 視窗、本機 1280 視窗都會捲),捲得動的區域要鍵盤到得了(axe scrollable-region-focusable;寫法照 steps.spec.md「StepContent 內的 consumer-owned scroll region」:tabIndex 0 + region + 名稱;四周淨空 ≥ 4px,框用全域外描邊,focus-canonical.md「問題二」) */}
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="圖示動作 3 步決策樹(可橫向捲動)">
           <table className="border-collapse text-caption">
             <thead>
               <tr>

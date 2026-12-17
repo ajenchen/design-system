@@ -3140,8 +3140,8 @@
  },
  {
   "ref": "packages/design-system/src/components/FileItem/file-item.spec.md#Actions（suffix,row dedicated region canonical）",
-  "sha": "4e300f8b6dfe",
-  "reason": "列尾動作區的版式(rich / compact 各用哪種鈕、尺寸、放在列尾一行高格子置中溢出、不撐高列);目前沒有程式宣告實作這一段(列尾對齊由 row-suffix-first-line-invariant 依「Suffix 24px 閾值」量;0.1.0-beta.168 BL-599 規格核對必修把 compact 那列的舊負外距寫法更正時判)"
+  "sha": "7aa961217579",
+  "reason": "列尾動作區的版式(rich / compact 各用哪種鈕、尺寸、放在列尾一行高格子置中溢出、不撐高列);目前沒有程式宣告實作這一段(列尾對齊由 row-suffix-first-line-invariant 依「Suffix 24px 閾值」量;0.1.0-beta.168 BL-599 規格核對必修把 compact 那列的舊負外距寫法更正時判;同版 BL-644 相似 bug 掃描文字族把「為什麼 row action 固定 Button xs(24)」那段的舊寫法改成同一句「放在 ItemSuffix 的一行高格子裡置中溢出,不撐高 row」後重判:仍是版式說明、沒有新的可判條件)"
  },
  {
   "ref": "packages/design-system/src/components/FileItem/file-item.spec.md#Status ↔ Action hover-swap",
@@ -3286,6 +3286,16 @@
   "sha": "596042bc148c",
   "rest": true,
   "reason": "引文以外的句子判過、不必另加檢查:Aside body padding 段尾加的一句(內容自帶的留白放在捲動內容裡、不放在 aside 捲動區外面,指向 scroll-area.spec.md 通用規則)是 consumer 在 aside 裡放內容時照做的寫法,app-shell-aside-footer-invariant 管的 footer 那一句一字未改(同檔 @implements-reviewed 2026-12-17)(0.1.0-beta.168 BL-632 加句時判)"
+ },
+ {
+  "ref": "packages/design-system/src/components/DateGrid/date-grid.spec.md#五種 cell state canonical(2026-04-21,AR43 定案)",
+  "sha": "2bc92061d057",
+  "reason": "只有文字、AI 仍要做:日期格各狀態(today / 選中 / 區間端點與中段 / 滑過 / 停用 / 鄰月 / 區間預覽框 / 鍵盤焦點)的視覺與 token 角色對照表,AI 改 date-grid.tsx 的 classNames 鏡射與 EMPHASIS_FOCUS_RING_CLASSNAME / RANGE_PREVIEW_CLASSNAMES 等常數、或 date-picker.tsx 的 modifier class 時照著寫;沒有程式宣告實作這一段、也沒有閘逐格量這張表(焦點框只准三種幾何由 focus-geometry-invariant 守 focus-canonical.md,不管哪幾格掛哪一種;預覽框的畫法由 datepicker-range-preview 守「區間預覽框」段)。0.1.0-beta.168 BL-644 相似 bug 掃描文字族把鍵盤焦點那列 EMPHASIS_FOCUS_RING_CLASSNAME 的值照 date-grid.tsx 抄全時判"
+ },
+ {
+  "ref": "packages/design-system/src/tokens/uiSize/uiSize.spec.md#新元件 chrome 建立 checklist",
+  "sha": "2de08b52d791",
+  "reason": "只有文字、AI 仍要做:新建帶標頭的 surface 前逐條過的檢查清單(標頭會不會長高 → 固定高或靠內距、浮層用 SurfaceHeader / SurfaceFooter、非浮層操作鈕用 line-bleed / line-slot、關閉鈕尺寸),AI 在新元件的 tsx 標頭那一區與規格的 rationale 段照著做;清單本身沒有程式宣告實作(第 3 條「不自訂高度」與 header-canonical.spec.md「禁止事項」同一件事,由 chrome_header_dispatcher 守那邊的段;line-bleed / line-slot 展開值由 test-line-anchor-utilities 守 element-anatomy.spec.md「第一行中線」)。0.1.0-beta.168 BL-644 相似 bug 掃描文字族把第 5 條手寫 my-[calc(...)] 改指底層寫法時判"
  }
  ],
  "frozenListDue": {
