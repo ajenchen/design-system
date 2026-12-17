@@ -25463,16 +25463,22 @@
       "id": "BL-623",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "vertical-dd-inline-box-baseline-stretch",
       "valueGate": "①",
-      "orderReason": "排 0.1.0-beta.168(協調者判;收掉會讓下面的 item 往上 1px,超出 BL-610 只准頭像值往下 1.5px 的許可,所以先登記不做)",
+      "orderReason": "排 0.1.0-beta.168。原本「先登記不做」不成立:理由「收掉會讓下面的 item 往上 1px,超出 BL-610 只准頭像值往下 1.5px 的許可」是協調者自己寫的範圍,不是 user 定的;這兩種情況(帶圖示 Tag 25px、直接放的頭像 29px)違反直式 label → value 的間距規則(值那一格多出一截、下面的 item 跟著往下),屬修錯,工程 AUTO(協調者 2026-12-17 更正派工)",
       "title": "直式 DescriptionItem 的值是行內盒照基線放時把 dd 撐高:帶圖示 Tag 那一列比不帶圖示的高 1px(dd 25px、不帶圖示 24px),直接放進 dd 的頭像那一行 29px(頭像 24px);水平已由 VALUE_TAG_LINE 的 align-top 收掉,直式沒套;直式「值那一行的高」只量第一個子項,也量不到這一種撐高",
       "suggestion": "直式的值裡 dd 直接放的 Tag 與頭像也靠行頂(align-top),只收行框多出來的那一截、頂仍在標籤下 2px;改了下面的 item 往上 1px / 5px,要協調者判這一版要不要一起收。量法同時改成「dd 底 − 第一個子項的頂」,加一組對照組(修好 21px / 對照組 ⑦ 24px / 照基線 27.5px 分得開)",
       "evidence": [
         "2026-12-17 bl610 包實量(unify 60267d1ad 建置,工單詳情換直式 class):帶圖示 Tag dd 25px、Tag 24px、Tag 底到 dd 底 1px;不帶圖示 Tag dd 24px、差 0",
         "2026-12-17 bl610 規格核對 r1 實量(561bacbae 建置;tmp/merge168/reports/bl610-review-r1.md 非必修 1 / 2):直接放進 dd 的頭像那一行 29px;值是行內盒又改照基線放時 dd 29px、列 47 → 52px,頭像頂仍 2px、第一個子項仍 21px,直式兩條檢查都綠",
-        "2026-12-17 協調者:user 問直式頭像與標籤距離的處理狀況後,判定原「先登記不做」的理由(超出 BL-610 只准頭像值往下 1.5px)是協調者自己寫的範圍、不是 user 定的,改排本版交 168 其餘收尾做;目標 = 值那一格的高等於裡面東西本身的高(帶圖示 Tag 25 → 24、直接放的頭像 29 → 24),頂端維持 2px —— 不是「回到一行字高」(那會讓 Tag 上溢吃掉 2px,協調者一度講錯已更正);修好後補一張前後對照圖給 user(BL-610 的對照圖已用本機建置截給 user:頭像頂到標籤 0.5px → 2px)。歷史:直式 dd 從第一版(2026-05-22 b7b34721b)就是純文字塊,帶圖示 Tag / 直接放的頭像坐在字的基線上多出下伸空間,一開始就有,不是被改壞;規格最早只寫 label → value 2px 與 items 間距 tight,沒寫值那一格的高。"
+        "2026-12-17 協調者:user 問直式頭像與標籤距離的處理狀況後,判定原「先登記不做」的理由(超出 BL-610 只准頭像值往下 1.5px)是協調者自己寫的範圍、不是 user 定的,改排本版交 168 其餘收尾做;目標 = 值那一格的高等於裡面東西本身的高(帶圖示 Tag 25 → 24、直接放的頭像 29 → 24),頂端維持 2px —— 不是「回到一行字高」(那會讓 Tag 上溢吃掉 2px,協調者一度講錯已更正);修好後補一張前後對照圖給 user(BL-610 的對照圖已用本機建置截給 user:頭像頂到標籤 0.5px → 2px)。歷史:直式 dd 從第一版(2026-05-22 b7b34721b)就是純文字塊,帶圖示 Tag / 直接放的頭像坐在字的基線上多出下伸空間,一開始就有,不是被改壞;規格最早只寫 label → value 2px 與 items 間距 tight,沒寫值那一格的高。",
+        "2026-12-17 0.1.0-beta.168 包 bl623(6bb18f90b):packages/design-system/src/components/DescriptionList/description-list.tsx 直式 dd 加 VALUE_INLINE_TOP —— dd 底下直接放的 Tag(data-tag-root)與頭像(Avatar 根元素,子層有 data-avatar-size)靠行頂;頂仍在標籤下 2px,值那一格的高 = 它本身的高。不照水平 VALUE_TAG_LINE 上下收(上面那一截會吃掉標籤 → 值的 2px,違反 packages/design-system/src/components/DescriptionList/description-list.spec.md「間距 › Vertical orientation」)。規格那一句原寫「頂在 2px,不另外處理」,改寫成靠行頂、值那一格 = 它本身的高;量測句補直接放的頭像那一格與新的量法。",
+        "2026-12-17 量法(scripts/gates/browser/description-item-first-line-invariant.mjs 直式那一面):量具在「不帶圖示 Tag」那一列後插一列,值換成「人員」那格頭像的外層複本直接放進 dd(consumer 寫 <DescriptionItem><Avatar /></DescriptionItem> 的 DOM;不改範例);值是 Tag 或頭像的格多量「dd 底 − 值裡頭像 / Tag 的底」(單向 ≤ 0.5px;頭像格子的下溢出本來就比 dd 底低)。原本「值那一行的高」只量 dd 的第一個子項,量不到這兩種撐高。",
+        "2026-12-17 兩面對照組:修前建置(包 arrowmask 4ab8f5cb3,DescriptionList 與整合相同)新量法 exit 1 —— 帶圖示 Tag 那一格 dd 底比 Tag 底多 1px、直接放的頭像 5px,其餘各格 0(reports/bl623-gate-pre.txt);修後建置(6bb18f90b)exit 0 —— 兩格都 0,直式 7 格、水平 2 面 18 格全綠,共 25 格(reports/bl623-gate-post.txt);--selftest 八組成立(新加 ⑧ 直式照基線放 → 帶圖示 Tag、直接放的頭像(與多人頭像疊)紅,字、兩行、不帶圖示 Tag、人員不紅(reports/bl623-gate-selftest.txt))。dd 高:頂端與 dd 頂同高(頂端差 0),dd 高 = 24 + 多出的那一截 → 帶圖示 Tag 25 → 24px、直接放的頭像 29 → 24px,下面的 item 往上 1px / 5px。頂端 2px、純文字、兩行描述、人員、多人頭像疊各格不變。",
+        "2026-12-17 同族逐一判(M10):dd 底下直接放的行內盒照基線放就會撐高 —— 直式:直接放的 Tag、直接放的頭像本包改;多人頭像疊(person-display.tsx 根元素 align-top)、連結(LinkInput 同寫法)本來就靠行頂;PersonDisplay 根元素是 flex 區塊盒、不在行框裡(VALUE_PREFIX_TOP 管上溢出);一組 Tag 的容器是區塊盒;行內 span 再包一層的 Tag / 頭像照一般排法(與水平「邊界」同一條,規格已寫明不收)。水平:直接放進 dd 的頭像(沒包一行高格子)照基線放,本包量到列比純文字列高 8px、頭像中線比標籤那一行低 1.5px(修前修後相同,divided 開 / 關都一樣;量具臨時插列,不是閘)—— 收法要依頭像尺寸另選(Tag 是固定 md 高),屬另選幾何,照派工停下不改,開 BL-642(recordOnly)",
+        "2026-12-17 本機檢查 exit 0:description-item-first-line 修後與 --selftest(八組)、gate-reachability、governance:generate / check、item-content-leading-coherence、implements-trace --check-files(元件、規格、閘)、audit-spec-deadlinks、add-reciprocal-pointers --check、owner-claims --base=28ebe970c、eslint(元件、閘)、build:lib;核對後字句修正(4cdc9d6f3:規格量測句寫明「值以頭像開頭的兩格」、閘檔頭五組改八組、閘引文重蓋)再跑 gate-reachability、governance:generate / check、implements-trace --check-files、audit-spec-deadlinks、item-content-leading-coherence、eslint exit 0,瀏覽器閘沒重跑(只改字句與註解,判定程式沒動);沒量到:寫入前檢查 check_ds_anchor_preflight.sh 這一次因為不在主資料夾沒跑完(SIBLING_CHECKOUT_CONVERSATION_EVIDENCE_NOT_CARRIED),等於沒檢查",
+        "2026-12-17 規格核對 r1(reports/bl623-review-r1.md):必修 1(草稿 G3 誤判不適用 —— BL-623 有 user 原話,已改判滿足);非必修 9 條,本包順手改其中 5 條(第 1 條規格量測句寫明兩格、第 2 條閘檔頭五組改八組、第 3 條影響列補「帶圖示」、第 4 條 BL-642 rootCause 與量具路徑、第 9 條 basis 補「靠行頂」錨點),其餘交協調者(第 7 條前後對照圖、第 8 條 BL-642 要不要拉進 168)或判不修(第 5、6 條)。"
       ],
       "goalLink": {
         "block": "quality",
@@ -25486,7 +25492,8 @@
           "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T11:33:46.964Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session)",
           "goal": false
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-624",
@@ -26070,12 +26077,32 @@
       "suggestion": "先看 packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh 為什麼慢(每一題各起一次 hook 與 node?共用的前置能不能只做一次),再決定:縮短單題時間,或照 Mechanism 拆成幾支 suite(共用的輔助函式放 hooks/tests/lib,每支都要過 run-all.sh 的 mktemp 防護與寫入偵測)讓輪流分攤得開。合回後先從 hooks-linux 每片結尾的 ::notice 讀 CI 上這一支的實際時長與占比(run-all.sh「Timing」)",
       "evidence": [
         "2026-12-18 BL-639 本機全套逐支(83 支全過,逐支加總 1222 秒):test_stop_self_audit.sh 414.7 秒,其次 test_check_substantive_edit_approval_preflight.sh 88.1、test_check_consumer_app_invariants.sh 64.4、test_check_story_invariants.sh 63.3 秒;三片輪流分 247 / 326 / 649 秒,它所在的那片 649 秒(0.531);理想三等分的下限 = 它自己 414.7 / 1222 = 0.339",
-        "git log:test_stop_self_audit.sh 2e5c1b0cb(2026-11-23)1337 行 → a40acfca0(11-29)1570 行 → 2026-12-18 2451 行,11-23 起 13 個 commit"
+        "git log:test_stop_self_audit.sh 2e5c1b0cb(2026-11-23)1337 行 → a40acfca0(11-29)1570 行 → 2026-12-18 2451 行,11-23 起 13 個 commit",
+        "2026-12-18 合回點 168-mp34 那一輪 CI(run 50146516528,head bc0e28e30)從 hooks-linux 三片結尾的 ::notice(check-run annotations)讀回:0/3 28 支 112.9 秒(job 牆鐘 2.78 分)、1/3 28 支 164.1 秒(3.58 分)、2/3 27 支 435.6 秒(8.27 分);test_stop_self_audit.sh 一支 298.0 秒 = 全套 712.6 秒的 42%(本機 414.7 / 1222 秒 = 34%),最大一片佔 0.611(BL-639 交件時用本機比例估 0.531)。最大片牆鐘 8.27 分 = 15 分上限的 0.55,在 BL-639 推的上限 8.6 分內;再往下降只能拆這一支 suite 本身(本項)。"
       ],
       "goalLink": {
         "block": "speed",
         "component": "speed-timeout"
       },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-642",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "horizontal-dd-direct-avatar-baseline-stretch",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:DS 範例與已知產品都沒有在水平 DescriptionItem 直接放頭像 —— 頭像值都用 PersonDisplay / MultiPersonDisplay,已對齊;沒有 user 看得到的錯、CI 不紅、user 沒要求。收法要依頭像尺寸另選,不塞進 168)",
+      "title": "水平 DescriptionItem 值裡直接放的頭像(沒包一行高格子)照基線放:列比純文字列高 8px、頭像中線比標籤那一行低 1.5px(規格「標籤與值的對齊」說值以頭像開頭要置中在第一行、列高 = 純文字列)",
+      "suggestion": "照「標籤與值的對齊」做法第 3 點同一條式子:dd 底下直接放的頭像靠行頂、上下各收 (1lh − 頭像高)/2(Tag 用 line-bleed 收固定的 md 高;頭像高要跟著 data-avatar-size,或規格改寫成頭像值一律用 PersonDisplay 並由閘擋);description-item-first-line 水平那一面照直式的做法由量具插一格直接放的頭像,加對照組",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "evidence": [
+        "2026-12-17 0.1.0-beta.168 包 bl623 量(臨時量具 /private/tmp/claude-501/s/554901159354/scratchpad/dl-h-avatar-probe.mjs,不在 repo、不是閘;量法同 description-item-first-line 直式那一面的插列 ——展示頁「工單詳情」在「純文字」那一列後插一列,值換成「人員」那格頭像的外層複本):divided 開列高 54 / 純文字列 46、divided 關 29 / 21,頭像中線比標籤那一行低 1.5px,dd 29px;BL-623 修正(6bb18f90b)前後相同。BL-623 的修正只改直式。"
+      ],
       "verifiedAt": "2f991b841"
     }
   ],
