@@ -25108,6 +25108,47 @@
         "2026-12-17 協調者查證(整合分支 5464f7ab2):packages/design-system/src/components/Sidebar/sidebar.tsx:418–431 規則掛在 data-sidebar=\"wrapper\"(class group/sidebar-wrapper flex min-h-svh w-full,包住 sidebar 與主內容),只在 uniformPrefix=true 時掛;TreeView 前綴用 ItemPrefix(tree-view.tsx:1823),ItemPrefix 吃 min-w-[var(--item-prefix-slot,auto)](item-anatomy.tsx:338)。sidebar.spec.md:367 起寫 uniformPrefix 預設關、只為 sidebar 內 logo 與 icon 混用;「純 TreeView」列在不需要的情境。產品端要不要開 uniformPrefix 另照同段「不是這個 use case 就不要開」自查(已轉告 TT)。"
       ],
       "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-617",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "rootCause": "upgrade-base-inherits-advisory-published-after-previous-release",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168。協調者理由:Verify fresh consumer(http-closed, upgrade)這格不修,合併前全套(Full suite)會一直紅(價值閘 ② CI 紅)",
+      "title": "共用安裝驗證的升級回合用上一版(0.1.0-beta.167)範本建 base,範本釘 vite 6.4.5;https://github.com/advisories/GHSA-p4f5-76q4-ffq7 事後公布(critical)後,升上候選版再跑那個專案自己的 CI,setup 以 GOV-DEPENDENCY-BOOTSTRAP-001「npm audit contains an unremediated critical finding:vite」擋下,http-closed 升級格 items 1/2/3/5 紅 —— 紅的是 base 沿用的舊相依,不是候選",
+      "suggestion": "升級回合建完 base、升級之前,先像產品一樣修它自己的直接相依 critical:npm audit 判出 critical、產品自己直接相依、npm 給得出不跨大版的修法時,npm install --save-exact(--save-dev、每個宣告它的 workspace 同一條指令)升到修法版號並 commit;修後再稽核,還是 critical 就紅;其餘(經由別的套件、設計系統的套件、npm、跨大版、high / moderate)不代修,照舊交升級後的 CI 判。產品文件 04-ds-upgrade.md 同步寫明",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-install"
+      },
+      "evidence": [
+        "2026-12-17 協調者:CI 49907116669 @ da47966e0 的 Verify fresh consumer(http-closed, upgrade):base/scripts/setup-governance.mjs(= 已發布 0.1.0-beta.167)GOV-DEPENDENCY-BOOTSTRAP-001「npm audit contains an unremediated critical finding:vite」→ GOV-WORKSPACE-SETUP-002,REGISTRY-INSTALL-RESULT http-closed/upgrade red,items 1/2/3/5 fail、4 pass;合表格 B 之前(df2a4fa71)這格是綠的",
+        "2026-12-17 upgbase 包(11cac6f82):本機兩面對照(scratchpad upgbase-twoside2.mjs,真的 0.1.0-beta.167 範本、npm 11.9.0 = CI 的 Node 24.14.0 自帶版、呼叫真的 remediateBaseOwnCritical):修前 npm audit critical = vite(node_modules/vite),修後 critical 0、commit 只動根目錄與 apps/template 的 package.json 加鎖檔、base.sha 換成修補那一筆;對照組只升根目錄 → 修後檢查仍抓到 vite critical(規格核對者重跑一次相同,exit 0);完整那一格要 Linux + 命名空間,交 CI",
+        "2026-12-17 upgbase 包:node --test scripts/tests/lib/test-registry-install-verification.mjs 27/27(判定表:實跑形狀的 vite、workspace 雙位置、未宣告的 ws 節點、workspace:* 寫法、範圍內修法、七種不代修、high 不處理、稽核報告不是 v2 = 儀器失效);implements-trace --check-files exit 0;gate-reachability --base=2f991b841(main,PR CI 的基底)exit 0;audit-content-quality --check exit 0;governance:generate / check exit 0;pre-commit 過",
+        "2026-12-17 upgbase 包規格核對 r1(tmp/merge168/reports/upgbase-review-r1.md):必修 3 條 —— 帳本 vite 那條教產品的指令只升根目錄(本草稿以同 id 更正)、04-ds-upgrade.md 漏寫 npm update 分支(11cac6f82 補,另補修完仍是 critical 就紅)、dispatcher 雜湊理由只引半句(撤回本包那一筆 9eb6bcd30,改用 unify 已合回的整句版本,以 main 為基底 gate-reachability exit 0)"
+      ]
+    },
+    {
+      "id": "BL-618",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "upgrade-base-remediation-scope-gaps",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:現在這一格只會被產品自己的直接相依 critical 卡住,BL-617 已修;下面三種都還沒發生,不是 user 看得到的錯、CI 不紅、user 沒要求;upgbase 包規格核對 N1 / N2 / N3)",
+      "title": "共用安裝驗證升級回合的代修補只處理「產品自己的直接相依、不跨大版」:(a) 經產品自己的相依帶進來的間接套件(例:vite 底下的 esbuild)出 critical,或修法要跨大版時,上一版已發布改不了,這一格會以同樣的形狀卡住;(b) 產品角色時,產品自己的候選套件不在不代修名單(registry-install-verification.mjs UPGRADE_BASE_NOT_REMEDIATED 只列設計系統兩個套件與 npm),npm 給的修法若就是候選版本身,升級回合會空轉;(c) 代修照 npm audit 的正確做法修,這一格驗不到帳本教產品的指令對不對(vite 那條只升根目錄就是例子)",
+      "suggestion": "(a) 間接 / 跨大版:先查產品升級說明對這兩種的既有立場,再決定這一格是照說明代修、還是以「上一版的已知通報」名義改判(不得放寬 setup 的 critical 政策);不修理由字串「不是產品自己的直接相依」對經產品自己相依帶進來的那種改寫;(b) UPGRADE_BASE_NOT_REMEDIATED 加上這次驗的候選套件名(cell 的 packages),判定表補一格;(c) 帳本條目若有機器讀得懂的修補指令欄位,這一格照它做,就能順便驗帳本",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-install"
+      },
+      "evidence": [
+        "2026-12-17 upgbase 包規格核對 r1(tmp/merge168/reports/upgbase-review-r1.md 第三節 N1 / N2 / N3,與第一節 (6)「最大的沒被處理的塊」)"
+      ],
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [
