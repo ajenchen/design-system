@@ -361,7 +361,8 @@ function queuedConsentProvenance(text, { promptId, key, recorded, allowWindow })
  *   unmeasured   = 找不到這個 session 的紀錄(雲端 session、別台電腦)—— 量不到,不是通過;
  *   no-reference = 沒有 prompt_id / session_id(舊版 hook、沒轉交這兩個欄位的入口)。
  * 只有 user 算數;其餘一律不算(fail closed),呼叫端照 reason 說出來。
- * 回合開頭那一筆字對不上時不拒(那一筆是回合的開頭,可能是排程 / 別的 session 開的回合;user 的話在排隊訊息裡),改找排隊訊息。
+ * 回合開頭那一筆字對不上時不拒(那一筆是回合的開頭,可能是排程 / 別的 session 開的回合;user 的話在排隊訊息裡),改找排隊訊息;
+ * 開頭只是「含」原話、來源又不是 user 的也一樣(規格核對 r2 必修 1:那種回合開頭常提到發版),只有整則等於原話才照開頭的來源判。
  * recordedAt = 收據記下的時間(排隊訊息對不上編號時的時間窗);transcripts = 呼叫端另外給的紀錄檔(hook 當下的快照);
  * roots = 找 session 紀錄的資料夾(transcriptRoots)。
  */
@@ -380,9 +381,14 @@ export function consentPromptProvenance({ promptId, sessionId, quote, recordedAt
     let text
     try { text = readFileSync(file, 'utf8'); read += 1 } catch { continue }
     const record = promptRecordOfTranscript(text, promptId)
-    if (record && key && quoteKey(plainText(record.message?.content)).includes(key)) {
+    // 回合開頭那一筆什麼時候能拿來下結論(規格核對 r2 必修 1):字**整則等於**原話(hook 的原話就是 stdin 整則 prompt;事故那則排程提示
+    // 整則相等 → 照舊當場拒),或來源是 user 而且字含原話(貼圖附字等)。只是「含」原話、來源不是 user 的 —— 別的 session / 背景通知 /
+    // 排程開的回合開頭也提到「發版」,user 的「發版」是 AI 忙時送來、被這一回合吸收的 —— 不下結論,往下找排隊訊息。
+    const recordKey = record && key ? quoteKey(plainText(record.message?.content)) : ''
+    const recordOrigin = record && key ? promptRecordOrigin(record) : null
+    if (record && key && (recordKey === key || (recordOrigin.origin === 'user' && recordKey.includes(key)))) {
       const at = record.timestamp ?? ''
-      const { origin, reason } = promptRecordOrigin(record)
+      const { origin, reason } = recordOrigin
       if (origin === 'unlabeled') return { status: 'unlabeled', reason: `對話紀錄裡 prompt_id ${promptId} 那一則確認不了是 user 打的字(${reason})`, file, at }
       if (origin !== 'user') return { status: 'not-user', reason: `對話紀錄裡 prompt_id ${promptId} 那一則的來源是「${reason}」`, file, at }
       const said = userVoiceText(record)

@@ -349,12 +349,12 @@ run "先不要發版" >/dev/null
 #     hook 的 prompt_id 是那一回合的、當下紀錄只有回合開頭(2026-12-18 實測)。改前:回合開頭字對不上 → 當場拒(18g 紅);
 #     回合是別的 session 開的 → 「這則不是你打的字」(18g'' 紅)。18g' 排隊訊息是別的 session 送的 → 丟掉(改前改後都不記)。
 SESSION_FILE="$GOVERNANCE_TRANSCRIPT_ROOTS/proj/$SESSION.jsonl"
-busy_turn() { # busy_turn <回合編號> <回合來源 human|peer>:回合開頭寫進快照與紀錄,hook 收到「發版」與那一回合的 prompt_id
+busy_turn() { # busy_turn <回合編號> <回合來源 human|peer> [回合開頭的字]:回合開頭寫進快照與紀錄,hook 收到「發版」與那一回合的 prompt_id
   case "$2" in
     peer) ORIGIN_JSON='{"turnOrigin":"peer","origin":{"kind":"peer"}}' ;;
     *) ORIGIN_JSON='{"promptSource":"sdk","turnOrigin":"human","origin":{"kind":"human"}}' ;;
   esac
-  jq -cn --arg id "$1" --argjson o "$ORIGIN_JSON" '{type:"user",promptId:$id,turnPromptId:$id,message:{role:"user",content:"跑全套測試"}} + $o' > "$TMP/snap-$1.jsonl"
+  jq -cn --arg id "$1" --arg t "${3:-跑全套測試}" --argjson o "$ORIGIN_JSON" '{type:"user",promptId:$id,turnPromptId:$id,message:{role:"user",content:$t}} + $o' > "$TMP/snap-$1.jsonl"
   cat "$TMP/snap-$1.jsonl" >> "$SESSION_FILE"
   jq -cn --arg id "$1" --arg s "$SESSION" --arg tx "$TMP/snap-$1.jsonl" '{prompt:"發版",prompt_id:$id,session_id:$s,transcript_path:$tx}' | bash "$HOOK"
 }
@@ -381,6 +381,15 @@ SAID=$(busy_turn prompt-busy-turn-0003 peer 2>/dev/null)
 assert "18g''. 回合是別的 session 開的、user 的「發版」在排隊訊息裡 → 暫存,不當場說「不是你打的」" $?
 absorbed prompt-busy-turn-0003 human
 settle | grep -q "正式記下"; assert "18g''. 寫進紀錄後轉正" $?
+rm -rf "$FILE" "$PENDING" "$CANDIDATES"
+# 18g'''(規格核對 r2 必修 1):別的 session 開的回合開頭也提到「發版」(不是整則等於)→ 改前當場說「這則不是你打的字…請你本人直接說「發版」」、
+#     沒有暫存;改後暫存,user 的「發版」寫進紀錄後轉正。整則就是「發版」的排程提示照舊當場拒(18a)。
+SAID=$(busy_turn prompt-busy-turn-0004 peer '進度回報:等擁有者說「發版」後合回' 2>/dev/null)
+[ ! -f "$FILE" ] && [ -f "$CANDIDATES/prompt-busy-turn-0004.json" ]
+assert "18g'''. 回合開頭提到「發版」的別的 session 回合吸收了 user 的「發版」→ 暫存" $?
+printf '%s' "$SAID" | grep -q "不是你打的字"; [ $? -ne 0 ]; assert "18g'''. 而且不叫 user 再說一次(不說「不是你打的字」)" $?
+absorbed prompt-busy-turn-0004 human
+settle | grep -q "正式記下"; assert "18g'''. 寫進紀錄後轉正" $?
 rm -rf "$FILE" "$PENDING" "$CANDIDATES"
 # 19(2026-12-18 包 consentlist;M37:有標點 ≠ 說完一句):user 自己打列舉裡提到「發版」→ 先前判同意、記成收據。
 #     頓號「、」只連接並列的項目,不算句尾(infra/governance/release-workflow.json directiveEndings)。
