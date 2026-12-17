@@ -111,7 +111,7 @@ DropdownMenu                    ← Radix Root，管理開關狀態
 </DropdownMenuContent>
 ```
 
-- **捲動區直接貼兩條分隔線**:分隔線自帶上下 `my-2`,朝捲動區那一側的外距拿掉(上面那條 `mb-0`、下面那條 `mt-0`),那 8px 改由捲動內容的 `py-2` 給 —— 靜止時跟一般分隔一樣上下各 8px,捲動時清單一路捲到分隔線才被切(`../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界」)。直接把 ScrollArea 夾在兩條預設分隔線中間 = 8px 落在捲動區外,清單捲到一半時在離分隔線 8px 處被切(workspace Docs 切換 space 選單的回報)。
+- **捲動區直接貼兩條分隔線**:分隔線自帶上下 `my-2`,朝捲動區那一側的外距拿掉(上面那條 `mb-0`、下面那條 `mt-0`),那 8px 改由捲動內容的 `py-2` 給 —— 捲在最頂時第一項離上面的分隔線 8px、捲到最底時最後一項離下面的分隔線 8px(跟一般分隔一樣),清單放不下時被切的那一端切在分隔線上(`../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界」)。直接把 ScrollArea 夾在兩條預設分隔線中間 = 8px 落在捲動區外,清單捲到一半時在離分隔線 8px 處被切(workspace Docs 切換 space 選單的回報)。
 - **`viewportTabIndex={null}`**:選單是 `role="menu"`,鍵盤與焦點歸選單項,捲動區不當停點(同選單本體;`../ScrollArea/scroll-area.spec.md`「A11y 預設」)。
 - **只讓中間那段捲**:`max-h` 由產品給,要讓整份選單放得進選單本身的高度上限(「浮層規格」);放不進時選單本體也會捲,變成兩層捲動(`../ScrollArea/scroll-area.spec.md`「禁止事項」不巢狀)。
 - **清單長到要打字找**:改用由按鈕觸發的 SelectMenu 型清單(內建搜尋與捲動清單),不在 DropdownMenu 裡自己加搜尋框(判準 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」)。

@@ -29,7 +29,7 @@
 #   控 false-positive。Escape:`// @tabs-content-gap-ok: <rationale>`(同行或前一註解行)。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「此時 TabsContent **必 `className="mt-0"`** 把 ownership 轉」 sha:740e3e605879
+# @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「此時 TabsContent **必 `className="mt-0"`** 把 ownership 轉」 sha:459858524981
 # @implements-reviewed 2026-12-17: 「header 注入的內距加在哪一層」之後新增一段「溢出模式的捲動區撐到邊、兩端內距放進捲動內容」(BL-632:menu 模式捲動區撐到 header 邊與 ⌄),只管分頁列橫向幾何;本檔管的 TabsContent 在 chrome body 裡 mt-0 那一句一字未改,判定不用改
 # @implements-reviewed 2026-12-12: 「TabsContent 與 TabsList 間距」那一句的括號改成「兩處 Empty 都靠上、上下各 2 × bottom」(右側面板由置中改靠上);不給上外距的範圍與本檔引用那一句一字未改,判定不用改
 # @implements-reviewed 2026-12-12: 規格核對必修 2 —— 不給上外距那一句收窄成「DS 自己擺空狀態的兩處,面板裡只有一個沒傳 `placement` 的 Empty 時不給上外距」(自己寫的卡片裡與有傳 placement 的照舊給);本檔管的「TabsContent 在 chrome body 裡必寫 mt-0」那一句一字未改,判定不用改
