@@ -101,7 +101,7 @@ export const UsageGuidance: Story = {
         <TutorialRule
           title="和其他寬度設定怎麼選"
           note={<>
-            整塊內容(表單、設定頁、長段說明)在主區或面板裡要最大寬 → WidthContainer;
+            整塊內容(不分種類:表單、設定頁、文件文章、總覽卡片清單、長段說明)在主區或面板裡要最大寬 → WidthContainer;
             單一欄位要短一點(郵遞區號、數量)→ 欄位自己的 <code>width</code>;
             對話框 / 側滑面板多寬 → 浮層的 <code>width</code>;
             主區、面板本身多寬 → AppShell 的寬度設定。版面關係見{' '}
