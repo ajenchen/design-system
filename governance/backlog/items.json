@@ -26359,6 +26359,25 @@
         "component": "miss-similar"
       },
       "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-656",
+      "oldIds": [],
+      "title": "範例頁表格捲動區的鍵盤停點只在「量到的那個寬度」成立:item-anatomy 的 icon-action-primitive-decision 說明頁(docs)內容區 938px,「實戰情境對照」表寬 1235px 溢出卻沒有鍵盤停點;反過來,決策樹捲動區在放得下的寬度(1440 / 1920)仍掛固定停點,與 scroll-area.spec.md「放得下時不掛 tabindex」不一致。axe 只掃 type === story,看不到 docs 頁",
+      "kind": "engineering",
+      "rootCause": "static-tabindex-on-width-dependent-overflow",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169(recordOnly:改字前的舊字實量 1146px 也溢出,不是本版造成;CI 不紅(axe 只掃 story 不掃 docs);user 沒要求)",
+      "suggestion": "先查 DS 既有的「溢出才掛停點」做法(scroll-area.spec.md;ScrollArea 元件是否已有依 scrollWidth > clientWidth 切換 tabindex 的機制),範例頁的表格捲動區改用同一機制,讓 story 與 docs 兩種寬度都成立;同時判 audit-a11y.mjs:101 只掃 story 是否該把 docs 頁也納入",
+      "evidence": [
+        "2026-12-18 mp37fix 規格核對(reports/mp37fix-review.md「非必修」N1):本機 storybook-static 實量 docs 內容區 938px、「實戰情境對照」表 1235px(改字前舊字 1146px)、決策樹在 1440 / 1920 不溢出仍有 tabIndex={0};audit-a11y.mjs:101 只掃 type === story"
+      ],
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-similar"
+      },
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [
