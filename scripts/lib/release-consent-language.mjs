@@ -37,6 +37,7 @@
 //    前面緊接 mentionPrefixes(上次 / 已 / 沒 …),或後面接的不是 directiveEndings(句尾或標點,中間可夾語助詞、
 //    收尾的引號 / 括號、刪節號、emoji;同意詞後面到訊息結尾只剩這些加 courtesyTails 的禮貌 / 附和詞 —— 謝謝 / OK / 好的 … —— 也算)。
 //    例:「自上次發版後的異動」「還原已發布的 Button」。不記錄也不撤回,hook 要出聲。理由與邊界寫在函式內第 7 步。
+//    頓號「、」不算句尾(2026-12-18):同意詞後面接「、」= 列舉還沒列完,例「需要我決定的事(BL-507、發版、視覺基準圖)」→ mention。
 // 8. 其餘 → consent。
 //
 // AI 那一側(release-self-audit Mechanism 12:AI 是不是在請 user 說同意)用 `isReleaseRequestPhrase`,
@@ -279,6 +280,18 @@ export function classifyConsentPrompt(text, policy = loadConsentPolicy()) {
   //    「發版 謝謝你們之前的幫忙,但先不要」—— 照原文比對,判定與沒有詞表時相同(mention);同意詞後面先接受詞(「發版到 npm 謝謝」)也是 mention。
   //    刻意保守的邊界:「發版 謝謝。另外那個也看一下」這種禮貌詞後面另起一句的也照原文判 mention(hook 會出聲)。
   //    沒有禮貌詞、標點直接接字的(「發版，但先不要」= consent)是 RC-LANG-FP 既有的標點邊界,這次不動。
+  //    **頓號「、」不算句尾(2026-12-18,包 consentlist)**:2026-12-18 02:42 協調者的排程提示「需要擁有者決定的事(BL-507 A/B、發版、
+  //    BL-634 的 4 張視覺基準圖)只記進…清單」判成 consent、hook 記成待綁定同意(來源核對已另外擋下非 user 打的那一則);user 自己打同一種列舉
+  //    (「需要我決定的事(BL-507 A/B、發版、4 張視覺基準圖)先列成清單」)也判 consent。根因:directiveEndings 的標點類含「、」,
+  //    同意詞後面接「、」被當成「指示說完了」—— 但頓號只連接並列的項目,後面一定還接著同一串的下一項,句子沒有結束(M37:有標點 ≠ 說完一句)。
+  //    拿掉「、」只是讓它跟「後面還接著字」同判:「發版、更新 Storybook」與既有的「立刻發版並更新 Storybook」「發版到 npm」一樣判 mention、
+  //    hook 出聲請 user 直接說「發版」(skills/standard-release/SKILL.md 1.5「user 看過預覽後在對話說「發版」」)。
+  //    逗號 / 分號 / 換行仍是句尾:它們真的會結束一句指示(user 原話「可以發版，但你的檢視頁…」是同意,拿掉逗號實測會改判),
+  //    所以用逗號、換行列的清單(「待決:BL-507,發版,視覺基準圖」「- 發版」單獨一行)仍判 consent;
+  //    列在最後一項的(「…、視覺基準圖、發版」「(BL-507、發版)」)後面是句尾 / 收尾括號,也仍判 consent ——
+  //    字面上與「修 A、修 B、發版」這種真指示分不開,不另猜語意。這幾類是已知分界,5k 逐句鎖住;
+  //    非 user 打的提示靠來源核對擋(scripts/lib/user-prompt-quotes.mjs consentPromptProvenance)。
+  //    本機 27 份紀錄裡 user 本人打、含同意詞的 128 則判定改前改後全部不變(沒有一則在同意詞旁用「、」)。
   //    否定 / 條件 / 問句在前面幾步就判定,不受詞表影響。`scripts/tests/test-release-consent.mjs` 5i 兩面鎖住:逐條拿掉詞證明量得到,
   //    並把每一句只接禮貌詞的同意句後面接上「，但先不要」這類尾巴,逐句核對判定與沒有詞表時相同。
   if (!consentPhraseUses(value, policy).directive) {

@@ -240,7 +240,8 @@ if [ -n "$U_GROUP" ]; then
   #     用排程提示(改後一律拒收,不寫任何收據 —— 入口不轉交 GOVERNANCE_RELEASE_CONSENT_DIR,寫了就會寫進真 repo,第 12 格會抓到)。
   #     入口沒轉交 prompt_id → 印「收不到這一則在對話紀錄裡的編號」;轉交了、快照裡那一筆是排程 → 印「這則不是你打的字」。
   U_TX2="$(cd "$TMP" && pwd -P)/u-transcript-cron.jsonl"
-  U_CRON="排程巡檢:需要擁有者決定的事(BL-507 A/B、發版、4 張視覺基準圖)只記進清單"
+  # 照語言判準是同意的排程提示(事故原文的列舉 2026-12-18 起照語言也只是提到,見第 19 格),這格才量得到來源核對
+  U_CRON="排程巡檢:預覽沒有要擁有者看的,發版"
   jq -cn --arg t "$U_CRON" '{type:"user",isMeta:true,promptId:"prompt-runner-cron",turnPromptId:"prompt-runner-cron",promptSource:"system",turnOrigin:"scheduled",wakeupSource:"schedule_wakeup",message:{role:"user",content:$t}}' > "$U_TX2"
   U_OUT2=$(jq -cn --arg tx "$U_TX2" --arg cwd "$U_REPO" --arg p "$U_CRON" \
       '{hook_event_name:"UserPromptSubmit",prompt:$p,prompt_id:"prompt-runner-cron",transcript_path:$tx,session_id:"consent-runner-test",cwd:$cwd}' \
@@ -285,8 +286,10 @@ assert "17. 本支在 UserPromptSubmit 自成一組、同步(groups=${C_GROUPS:-
 
 # 18(2026-12-18 事故;M37:「UserPromptSubmit 的 prompt」≠「user 打的字」):協調者的排程提示含「發版」→ 記成待綁定。
 #     三面對照(改前:18a / 18c / 18e 紅 —— 改前 hook 不看來源,三格都寫出收據;18b / 18d / 18f 改前改後都綠)。
-#     排程提示取自事故那一則(session 4bd070fa 第 15654 行)的第 4 點,前置格證明它照語言判準是「同意」,所以只能靠來源擋。
-CRON='ds-168 協調者定時巡檢(擁有者睡覺中)。4. 需要擁有者決定的事(BL-507 A/B、發版、BL-634 的 4 張視覺基準圖)只記進「待擁有者」清單,不要停工'
+#     事故那一則(session 4bd070fa 第 15654 行)第 4 點的列舉,2026-12-18 起照語言判準也只是提到(頓號不算句尾,第 19 格);
+#     這幾格量的是來源核對,所以改用照語言判準是「同意」的排程提示(前置格證明),只能靠來源擋。
+INCIDENT='ds-168 協調者定時巡檢(擁有者睡覺中)。4. 需要擁有者決定的事(BL-507 A/B、發版、BL-634 的 4 張視覺基準圖)只記進「待擁有者」清單,不要停工'
+CRON='ds-168 協調者定時巡檢(擁有者睡覺中):預覽沒有要擁有者看的,發版'
 CANDIDATES="$GOVERNANCE_RELEASE_CONSENT_DIR/candidates"
 SETTLE="$TMP/settle.mjs"
 cat > "$SETTLE" <<'MJS'
@@ -295,7 +298,7 @@ for (const line of m.describeSettledConsent(m.settleConsentCandidates())) consol
 MJS
 settle() { node "$SETTLE" "$REPO_ROOT/scripts/tools/release-orchestrator.mjs" 2>/dev/null; }
 printf '%s' "$CRON" | node "$REPO_ROOT/scripts/lib/release-consent-language.mjs" 2>/dev/null | grep -q '^consent'
-assert "18. 前置:事故那則排程提示照語言判準是「同意」(下面幾格才不是空跑)" $?
+assert "18. 前置:這則排程提示照語言判準是「同意」(下面幾格才不是空跑)" $?
 for WHERE in claude/another-branch main; do
   git switch -q -C "$WHERE"
   rm -rf "$FILE" "$PENDING" "$CANDIDATES"
@@ -341,6 +344,20 @@ assert "18e. 丟掉之後 user 的同意原封不動" $?
 run_as later "發版" >/dev/null
 run "先不要發版" >/dev/null
 [ ! -f "$FILE" ] && [ ! -d "$CANDIDATES" ]; assert "18f. 撤回連暫存一起撤" $?
+
+# 19(2026-12-18 包 consentlist;M37:有標點 ≠ 說完一句):user 自己打列舉裡提到「發版」→ 先前判同意、記成收據。
+#     頓號「、」只連接並列的項目,不算句尾(infra/governance/release-workflow.json directiveEndings)。
+#     兩面:19a / 19b 改前落地(紅)、改後不落地且出聲;19c「發版」、19d 問句、19e 否定改前改後同判。
+rm -f "$FILE" "$GOVERNANCE_RELEASE_CONSENT_DIR/pending.json"
+git switch -q claude/another-branch
+LIST='需要我決定的事(BL-507 A/B、發版、4 張視覺基準圖)先列成清單'
+run "$LIST" >/dev/null; check "19a. user 打列舉「…(BL-507 A/B、發版、4 張視覺基準圖)…」→ 不落地" no "$FILE"
+run "$LIST" 2>/dev/null | envelope_ok "只是提到"; assert "19a. 而且出聲:只是提到、未記錄為同意(合格外殼)" $?
+run "$INCIDENT" >/dev/null; check "19b. 事故原文就算是 user 打的,照語言判準也不落地" no "$FILE"
+run "發版" >/dev/null; check "19c. user 打「發版」→ 落地(改前改後同判)" yes "$FILE"
+run "要發版嗎?" >/dev/null; check "19d. 問句「要發版嗎?」→ 不撤回剛才的同意" yes "$FILE"
+run "要發版嗎?" 2>/dev/null | grep -q "未記錄為同意"; assert "19d. 而且出聲:問句未記錄為同意" $?
+run "先不要發版" >/dev/null; check "19e. 否定「先不要發版」→ 撤回" no "$FILE"
 
 # 12. **隔離對照**:整支測試跑完,真 repo 的同意收據必須完全沒被動過
 REAL_AFTER=$(real_fingerprint)

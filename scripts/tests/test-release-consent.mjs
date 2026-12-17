@@ -549,6 +549,44 @@ try {
       `「${text.slice(0, 40)}」的判定被 BL-455 的新詞牽動了 —— 這次只該改「發版是目的 / 條件在 user 身上 / 沒問號的問句」那幾類`)
   }
 
+  // 5k. 頓號「、」不算句尾(2026-12-18,包 consentlist;M37:有標點 ≠ 說完一句)。2026-12-18 02:42 協調者的排程提示
+  //     「需要擁有者決定的事(BL-507 A/B、發版、…)」判 consent、hook 記成待綁定同意;user 自己打同一種列舉也判 consent。
+  //     頓號只連接並列的項目,同意詞後面接「、」= 列舉還沒列完。判準:skills/standard-release/SKILL.md 1.5「user 看過預覽後在對話說「發版」」、
+  //     「問句／否定不算同意」;release-workflow.json userVerbatim「主動說要發版」。
+  {
+    const INCIDENT = 'ds-168 協調者定時巡檢(擁有者睡覺中)。4. 需要擁有者決定的事(BL-507 A/B、發版、BL-634 的 4 張視覺基準圖)只記進「待擁有者」清單,不要停工'
+    const LISTED = [
+      ['user 會打的列舉(包 cronconsent 實測)', '需要我決定的事(BL-507 A/B、發版、4 張視覺基準圖)先列成清單'],
+      ['冒號後列舉', '待你決定:BL-507、發版、視覺基準圖'],
+      ['事故原文', INCIDENT],
+      ['頓號接下一個動作,與既有「立刻發版並更新 Storybook」同判', '發版、更新 Storybook'],
+    ]
+    for (const [label, text] of LISTED) {
+      assert.equal(classifyConsentPrompt(userVoiceOfPrompt(text)).verdict, 'mention', `5k:${label}「${text.slice(0, 40)}」是列舉裡提到,不是在說要發版`)
+      assert.throws(() => writeReleaseConsent({ headSha: head, branch, quote: text, source: 'manual-agent' }), /不構成發版同意/, `5k:${label} 不得被手動落地成同意`)
+    }
+    //     會紅的對照組(只在記憶體裡):句尾條件換回含「、」的樣子(改前)→ 上面四句改判 consent,證明擋下它們的是拿掉「、」這一步
+    const withEnumComma = { ...livePolicy, directiveEndings: livePolicy.directiveEndings.map((item) => item.replace('；;\\n]', '；;、\\n]')) }
+    assert.notDeepEqual(withEnumComma.directiveEndings, livePolicy.directiveEndings, '5k 對照組:換回含「、」的句尾條件(這一步沒換到 = 下面的對照組量不到)')
+    for (const [label, text] of LISTED) {
+      assert.equal(classifyConsentPrompt(userVoiceOfPrompt(text), withEnumComma).verdict, 'consent', `5k 對照組:句尾條件含「、」時 ${label} 判 consent(改前的樣子)`)
+    }
+    //     另一面:SKILL 1.5 的「發版」、5h 的「可以改，發版」、5g 的 user 真實原話(上方逐句鎖)照舊;問句、否定照舊。
+    for (const [text, verdict] of [['發版', 'consent'], ['可以改，發版', 'consent'], ['可以發版了', 'consent'], ['要發版嗎?', 'question'], ['要不要發版?', 'question'],
+      ['需要我決定的事(BL-507 A/B、發版、4 張視覺基準圖)要先列嗎?', 'question'], ['先不要發版', 'withdraw'], ['不要發版', 'withdraw']]) {
+      assert.equal(classifyConsentPrompt(text).verdict, verdict, `5k:「${text}」必須判 ${verdict}(改前改後同判)`)
+      assert.equal(classifyConsentPrompt(text, withEnumComma).verdict, verdict, `5k:「${text}」改前也判 ${verdict}`)
+    }
+    for (const [when, text, verdict] of REAL_USER) {
+      assert.equal(classifyConsentPrompt(text, withEnumComma).verdict, verdict, `5k:user ${when} 的原話改前改後同判`)
+    }
+    //     已知分界(release-consent-language.mjs 第 7 步「頓號」段):逗號 / 換行列的清單、列在最後一項的,字面上與真指示分不開,仍判 consent;
+    //     非 user 打的提示靠來源核對擋(第 13 段)。改這幾格要先拿新證據改那一段。
+    for (const text of ['待決:BL-507,發版,視覺基準圖', '待決:\n- BL-507\n- 發版\n- 視覺基準圖', '待你決定:BL-507、視覺基準圖、發版', '需要我決定的事(BL-507 A/B、發版)']) {
+      assert.equal(classifyConsentPrompt(text).verdict, 'consent', `5k 已知分界:「${text.replace(/\n/g, '⏎')}」仍判 consent(改這格先改第 7 步的分界說明)`)
+    }
+  }
+
   // 重新落地一份乾淨的同意,讓後面的格子有東西可用
   writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'test' })
 
@@ -1204,9 +1242,10 @@ export const PaidStampProbe: Story = {
     const PENDING = resolve(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, PENDING_CONSENT_FILE)
     const CANDIDATES = resolve(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, CONSENT_CANDIDATE_DIR)
     const SESSION_FILE = resolve(SANDBOX, 'transcripts', 'proj', `${PROMPT_REF.sessionId}.jsonl`)
-    const CRON = 'ds-168 協調者定時巡檢(擁有者睡覺中)。4. 需要擁有者決定的事(BL-507 A/B、發版、BL-634 的 4 張視覺基準圖)只記進「待擁有者」清單,不要停工'
+    // 事故原文(第 4 點的列舉)2026-12-18 起照語言判準也只是提到(5k:頓號不算句尾);這一段量來源核對,改用照語言判準是同意的排程提示
+    const CRON = 'ds-168 協調者定時巡檢(擁有者睡覺中):預覽沒有要擁有者看的,發版'
     rmSync(CURRENT, { force: true }); rmSync(PENDING, { force: true }); rmSync(CANDIDATES, { recursive: true, force: true }); rmSync(SESSION_FILE, { force: true })
-    assert.equal(classifyConsentPrompt(userVoiceOfPrompt(CRON)).verdict, 'consent', '前置:事故那則排程提示照語言判準是「同意」(所以只能靠來源擋)')
+    assert.equal(classifyConsentPrompt(userVoiceOfPrompt(CRON)).verdict, 'consent', '前置:這則排程提示照語言判準是「同意」(所以只能靠來源擋)')
     const record = (promptId, extra, text) => JSON.stringify({ type: 'user', promptId, turnPromptId: promptId, timestamp: '2026-12-18T02:42:41.694Z', ...extra, message: { role: 'user', content: text } })
     const SCHEDULED = { isMeta: true, promptSource: 'system', turnOrigin: 'scheduled', wakeupSource: 'schedule_wakeup' }
     const HUMAN = { promptSource: 'sdk', turnOrigin: 'human', origin: { kind: 'human' } }
